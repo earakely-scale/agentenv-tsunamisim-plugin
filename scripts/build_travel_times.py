@@ -27,9 +27,10 @@ sys.path.insert(0, str(ROOT / "src"))
 from tsunamisim_core import forecast as F
 from tsunamisim_core.geo import load_bathy
 
-SOURCE = "Derived: TsunamiSimEnv forecast engine travel-time field (Dijkstra on the 0.25 deg ETOPO1 grid)"
+SOURCE = "Derived: TsunamiSimEnv forecast engine travel-time field (Dijkstra on the 0.25 deg ETOPO 2022 grid)"
 SOURCE_URL = "https://github.com/earakely-scale/agentenv-tsunamisim-plugin/blob/main/scripts/build_travel_times.py"
-LICENCE = "Apache-2.0 (derived; input bathymetry NOAA ETOPO1, public domain; event origins USGS ComCat, public domain)"
+LICENCE = ("Apache-2.0 (derived; input bathymetry NOAA NCEI ETOPO 2022, public domain; event origins USGS ComCat, "
+           "public domain)")
 
 
 def _load(p: Path, default):
