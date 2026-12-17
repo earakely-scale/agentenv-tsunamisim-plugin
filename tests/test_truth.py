@@ -403,3 +403,52 @@ def test_truth_files_carry_version_and_noise_flags():
                 ts = rec["threshold_scored"]
                 assert set(ts) == {"0.3", "1", "3"}
                 assert ts == truth.threshold_scored(rec["H2"], rec["Z"], rec["qc_hf_sigma"])
+
+
+# ------------------------------------------------------------------------------------- IOC unit check (finding B)
+
+def _script(name: str):
+    import importlib.util
+
+    sys.path.insert(0, str(ROOT / "scripts"))
+    spec = importlib.util.spec_from_file_location(f"tt_{name}", ROOT / "scripts" / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_amplitude_rms():
+    m = tides.TideModel(mean=0.0, amp={"M2": 0.5, "K1": 0.3}, phase={"M2": 0.0, "K1": 0.0},
+                        nodal={"M2": (1.0, 0.0), "K1": (1.0, 0.0)})
+    assert m.amplitude_rms == pytest.approx(math.sqrt(0.5 * (0.25 + 0.09)))
+
+
+def test_ioc_unit_check_drops_unlisted_sensor_at_the_wrong_scale():
+    """A sensor missing from the IOC station list (units unknown) is used only if its tide is within a factor 2 of
+    the station's tide scale; listed sensors are never checked (Malakal 2006-07: rad 3.1 x, listed prs kept)."""
+    fs = _script("fetch_sealevel")
+    origin = T0
+    t = origin + np.arange(-7 * 86400, 2 * 86400, 60.0)
+    tide = _synthetic_tide(t)
+    sensors = {"rad": (t, 3.1 * tide), "prs": (t, tide)}
+    units = {"prs": "M"}
+    amps = {"rad": 3.1 * 0.4, "prs": 0.4}
+    assert fs.choose_ioc_sensor(sensors, origin, units)[2] == "rad"                    # preference order alone
+    assert fs.choose_ioc_sensor(sensors, origin, units, amp_of=amps.get, scale=0.4)[2] == "prs"
+    assert fs.choose_ioc_sensor(sensors, origin, units, amp_of=amps.get, scale=1.24)[2] == "rad"
+    assert fs.choose_ioc_sensor({"rad": sensors["rad"]}, origin, {}, amp_of=amps.get, scale=0.4) is None
+    assert fs.unit_check(0.2, 0.4) and fs.unit_check(0.8, 0.4) and not fs.unit_check(0.19, 0.4)
+    assert fs.unit_check(None, 0.4) and fs.unit_check(0.1, None)
+    amp = fs.sensor_tide_amp(t, tide, origin)
+    assert amp == pytest.approx(math.sqrt(0.5 * (0.5**2 + 0.2**2 + 0.3**2 + 0.18**2)), rel=0.05)
+
+
+def test_shipped_gauge_files_use_the_checked_sensors():
+    ev = DATA / "events"
+    if not (ev / "2006-11-15-kuril" / "gauges").exists():
+        pytest.skip("gauge files not built")
+    for eid in ("2006-11-15-kuril", "2007-08-15-pisco"):
+        assert json.loads((ev / eid / "gauges" / "ioc_mala.json").read_text())["sensor"] == "prs"
+    assert json.loads((ev / "2010-02-27-maule" / "gauges" / "ioc_mala.json").read_text())["sensor"] == "rad"
+    assert json.loads((ev / "2025-09-18-kamchatka-m78" / "gauges" / "ioc_balt.json").read_text())["sensor"] == "ras"
+    assert not (ev / "2021-07-29-chignik" / "gauges" / "ioc_quepo.json").exists()

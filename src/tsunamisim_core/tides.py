@@ -121,6 +121,13 @@ class TideModel:
     def span_days(self) -> float:
         return (self.t_end - self.t_start) / 86400.0
 
+    @property
+    def amplitude_rms(self) -> float:
+        """The tide's size: the standard deviation of a sum of cosines with these amplitudes, sqrt(sum(A^2) / 2), in
+        the record's units. Unlike one constituent it does not depend on the tidal regime (diurnal or semidiurnal),
+        so it compares records of one station across years (data QC in fetch_sealevel.py and build_truth.py)."""
+        return math.sqrt(0.5 * sum(a * a for a in self.amp.values()))
+
     def predict(self, t) -> np.ndarray:
         t = np.asarray(t, dtype=float)
         out = np.full(t.shape, self.mean, dtype=float)

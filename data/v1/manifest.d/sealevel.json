@@ -199,8 +199,8 @@
  },
  {
   "path": "data/v1/events/2006-11-15-kuril/gauges/ioc_mala.json",
-  "sha256": "bf991ecafde237a280c55837f9b406c126c982c88027805faebaa7b2797e49a1",
-  "bytes": 49987,
+  "sha256": "4617ad298b630dfbe2b27d28f9cae71fbfe46a7f6b8ff363358f59bbf3b5b1ef",
+  "bytes": 42791,
   "source": "IOC SLSMF",
   "source_url": "https://www.ioc-sealevelmonitoring.org/service.php?query=data&code=mala",
   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
@@ -397,8 +397,8 @@
  },
  {
   "path": "data/v1/events/2007-08-15-pisco/gauges/ioc_mala.json",
-  "sha256": "22f0ea9cd31b3ca651074cef8e6b1fac9bb9661ea301162cb07b21263dd1aef8",
-  "bytes": 49995,
+  "sha256": "d9cd772d845fdafc710df67ed5251bb5869852b8790ba658d92b0adb2131d198",
+  "bytes": 42756,
   "source": "IOC SLSMF",
   "source_url": "https://www.ioc-sealevelmonitoring.org/service.php?query=data&code=mala",
   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
@@ -7740,15 +7740,6 @@
   "nc": true
  },
  {
-  "path": "data/v1/events/2021-07-29-chignik/gauges/ioc_quepo.json",
-  "sha256": "66716796aff40b0ea602ede9ce2468dd43dd4f4406d2d75ae530b895d18aa796",
-  "bytes": 49690,
-  "source": "IOC SLSMF",
-  "source_url": "https://www.ioc-sealevelmonitoring.org/service.php?query=data&code=quepo",
-  "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
-  "nc": true
- },
- {
   "path": "data/v1/events/2021-07-29-chignik/gauges/ioc_raro.json",
   "sha256": "b3a12ddcce105132a713b87b2f0a285ac98e27c2eb480e3fa5ab3c7adaa5e159",
   "bytes": 42744,
@@ -10792,8 +10783,8 @@
  },
  {
   "path": "data/v1/events/2025-09-18-kamchatka-m78/gauges/ioc_balt.json",
-  "sha256": "0538a08b16a3cf715efa38981c9767ece1f6521a93cb0e0a7a7b83246aa0b4f9",
-  "bytes": 50343,
+  "sha256": "6afa0aa214f2f89c7c11d66cbf0dd3edfe248f26af963ca535ec5154ac4ea5a7",
+  "bytes": 42581,
   "source": "IOC SLSMF",
   "source_url": "https://www.ioc-sealevelmonitoring.org/service.php?query=data&code=balt",
   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",

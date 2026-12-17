@@ -58,6 +58,11 @@ GAUGE_POST_H = 36  # .. origin + 36 h, so far-field zones (ETA up to ~origin + 2
 COOPS_LATENCY_S = 300
 IOC_DEFAULT_LATENCY_S = 300
 SENSOR_PREF = ["rad", "prs", "flt", "bub", "pwl", "ra2", "pr2", "wls", "aqu", "ras", "ecs", "bwl", "enc"]
+# A sensor missing from the station list (units unknown) is used only if it records the station's tide: its tide
+# amplitude within a factor 2 of the station's tide scale (station_tide_scale). The sensors chosen on the 29 events
+# lie within 0.81 to 1.19 x their station's scale; Malakal "rad" in 2006-07 reads 3.0 to 3.1 x, dead channels
+# 0.001 to 0.05 x.
+SCALE_TOL = 2.0
 
 # ---------------------------------------------------------------------------------------------------------------
 # Zones: (zone_id, name, region, country, ptwc_coast, [candidate gauges, preferred first]).
@@ -460,14 +465,15 @@ def native_dt(ts: np.ndarray) -> int:
     return int(round(med / 60.0) * 60)
 
 
-def choose_ioc_sensor(sensors: dict, origin: float, units: dict[str, str]):
-    """Prefer rad, prs, flt, bub, pwl, ... among sensors in metres with >= 50% coverage of origin +- 24 h."""
-    best = None
+def ioc_candidates(sensors: dict, origin: float, units: dict[str, str]) -> list[tuple]:
+    """(coverage of origin - 24 h .. origin + 36 h, preference rank, sensor, native step) for every sensor that may
+    be a water level in metres."""
     lo, hi = origin - GAUGE_PRE_H * 3600, origin + GAUGE_POST_H * 3600
     scored = []
     for s, (t, _v) in sensors.items():
         # units "M" (metres) and "F" (JMA stations; verified to be metres from fitted M2 amplitudes, e.g. Naha 0.58 m)
-        # are accepted; "V" (volts) and the battery channel "bat" are not water levels.
+        # are accepted; "V" (volts) and the battery channel "bat" are not water levels. A sensor missing from the
+        # station list has unknown units: it stays a candidate, and choose_ioc_sensor checks its tide scale.
         if units.get(s, "M") not in ("M", "F", None) or s == "bat":
             continue
         ndt = native_dt(t)
@@ -481,6 +487,74 @@ def choose_ioc_sensor(sensors: dict, origin: float, units: dict[str, str]):
                 continue
         rank = SENSOR_PREF.index(s) if s in SENSOR_PREF else len(SENSOR_PREF)
         scored.append((cov, rank, s, ndt))
+    return scored
+
+
+def sensor_tide_amp(t: np.ndarray, v: np.ndarray, origin: float) -> float | None:
+    """The size of the sensor's tide (``TideModel.amplitude_rms``, in the sensor's own units) from the agent-tide fit:
+    robust, Rayleigh 0.45, on [origin - 7 d, origin - 1 h]. None when there are too few samples or the fit fails."""
+    from tsunamisim_core import tides
+
+    m = (t >= origin - PRE_DAYS_IOC * 86400) & (t <= origin - 3600)
+    if m.sum() < 60:
+        return None
+    tf, vf = _despike_for_fit(t[m], v[m])
+    model = tides.fit(tf, vf, robust=True, rayleigh=AGENT_FIT_RAYLEIGH)
+    return None if model is None else model.amplitude_rms
+
+
+_AMP_CACHE: dict[tuple[str, str, str], float | None] = {}
+_SCALE_CACHE: dict[str, float | None] = {}
+
+
+def _event_tide_amp(event: dict, code: str, sensor: str, sensors: dict) -> float | None:
+    key = (event["event_id"], code, sensor)
+    if key not in _AMP_CACHE:
+        t, v = sensors[sensor]
+        _AMP_CACHE[key] = sensor_tide_amp(t, v, parse_utc(event["origin_utc"]))
+    return _AMP_CACHE[key]
+
+
+def station_tide_scale(code: str, units: dict[str, str]) -> float | None:
+    """The station's tide scale: over the events in events.json, the median of each event's largest candidate-sensor
+    tide amplitude (sensor_tide_amp). The tide is a property of the place, so a sensor reading metres sees about the
+    same tide in every year (see SCALE_TOL for the spread on the 29 events); a dead or stuck sensor sees almost
+    none, a sensor in other units more or less. Dead sensors are common and wrong units rare, so the per-event maximum
+    is a live sensor unless one in larger units is present, and the median over events removes those. None if no fit
+    succeeds."""
+    if code not in _SCALE_CACHE:
+        per_event = []
+        for e in load_events():
+            sensors = ioc_raw(e, code)
+            origin = parse_utc(e["origin_utc"])
+            amps = [_event_tide_amp(e, code, s, sensors) for _c, _r, s, _n in ioc_candidates(sensors, origin, units)]
+            amps = [x for x in amps if x is not None and x > 0]
+            if amps:
+                per_event.append(max(amps))
+        _SCALE_CACHE[code] = float(np.median(per_event)) if per_event else None
+    return _SCALE_CACHE[code]
+
+
+def unit_check(amp: float | None, scale: float | None) -> bool:
+    """True if a sensor with unknown units passes the tide-scale check: its tide amplitude within a factor SCALE_TOL
+    of the station's tide scale (or nothing to check against)."""
+    if scale is None or amp is None:
+        return True
+    return 1.0 / SCALE_TOL <= amp / scale <= SCALE_TOL
+
+
+def choose_ioc_sensor(sensors: dict, origin: float, units: dict[str, str], amp_of=None, scale: float | None = None):
+    """Prefer rad, prs, flt, bub, pwl, ... among sensors in metres with >= 50% coverage of origin - 24 h .. + 36 h.
+
+    A sensor missing from the station list has unknown units. With ``amp_of`` (sensor -> its tide amplitude) and the
+    station's tide scale ``scale`` (station_tide_scale), such a sensor is dropped when its tide is not within a factor
+    SCALE_TOL of the station's: its readings are not metres of this station's sea (Malakal "rad" in 2006-07 reads
+    3.0 to 3.1 x the station's tide, a dead channel almost none). Listed sensors (documented metres) are not
+    checked."""
+    best = None
+    scored = ioc_candidates(sensors, origin, units)
+    if amp_of is not None and scale is not None:
+        scored = [x for x in scored if x[2] in units or unit_check(amp_of(x[2]), scale)]
     good = [x for x in scored if x[0] >= 0.5]
     if good:
         best = min(good, key=lambda x: (x[1], -x[0]))
@@ -538,7 +612,9 @@ def gauge_series(event: dict, gauge_id: str, ioc_tab, coops_tab, fit_tide: bool 
     sensors = ioc_raw(event, sid)
     if not sensors:
         return None
-    pick = choose_ioc_sensor(sensors, origin, units)
+    scale = station_tide_scale(sid, units) if set(sensors) - set(units) else None
+    pick = choose_ioc_sensor(sensors, origin, units, amp_of=lambda s: _event_tide_amp(event, sid, s, sensors),
+                             scale=scale)
     if pick is None or pick[0] <= 0:
         return None
     _cov, _rank, sensor, ndt = pick
