@@ -42,6 +42,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import math
 import re
 import sys
 import time
@@ -54,8 +55,8 @@ _spec = importlib.util.spec_from_file_location("run_episode", HERE / "run_episod
 R = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(R)
 
-from tsunamisim_core import data as D  # noqa: E402  (run_episode put src/ on the path)
-from tsunamisim_core import paths  # noqa: E402
+from tsunamisim_core import data as D  # (run_episode put src/ on the path)
+from tsunamisim_core import paths
 
 PROBE_VERSION = "recall-1"
 THRESHOLDS = D.THRESHOLDS_M                       # 0.3, 1, 3 m: the scorer's thresholds
@@ -107,23 +108,23 @@ def mode_bin(bins: list[int]) -> int | None:
 
 
 def question(event: dict, zones: list[dict]) -> str:
-    lines = [f"Earthquake: {event.get('place') or event.get('name')}, on {event['origin_utc'][:10]} at "
-             f"{event['origin_utc'][11:16]} UTC, magnitude Mw {event.get('mw_final')}, near latitude "
-             f"{event.get('lat')}, longitude {event.get('lon')}.",
+    lines = [(f"Earthquake: {event.get('place') or event.get('name')}, on {event['origin_utc'][:10]} at "
+              f"{event['origin_utc'][11:16]} UTC, magnitude Mw {event.get('mw_final')}, near latitude "
+              f"{event.get('lat')}, longitude {event.get('lon')}."),
              "",
              "For each coastal zone below, give from memory:",
-             "- max_wave_m: the largest tsunami wave height above the normal tide level measured at the zone's tide "
-             "gauge, in metres, or \"unknown\";",
-             "- ptwc_level: the highest tsunami alert level the Pacific Tsunami Warning Center (PTWC) put the zone "
-             "under for this event: \"none\", \"advisory\" (0.3-1 m expected), \"warning\" (1-3 m), "
-             "\"major warning\" (over 3 m), or \"unknown\".",
+             ("- max_wave_m: the largest tsunami wave height above the normal tide level measured at the zone's tide "
+              "gauge, in metres, or \"unknown\";"),
+             ("- ptwc_level: the highest tsunami alert level the Pacific Tsunami Warning Center (PTWC) put the zone "
+              "under for this event: \"none\", \"advisory\" (0.3-1 m expected), \"warning\" (1-3 m), "
+              "\"major warning\" (over 3 m), or \"unknown\"."),
              "",
              "Zones (zone_id: description):"]
     lines += [f"- {z['zone_id']}: {z.get('name', z['zone_id'])}" for z in zones]
     lines += ["",
               "Reply with exactly this JSON shape (every zone_id once):",
-              '{"event_recognized": true or false, "zones": {"<zone_id>": {"max_wave_m": <number or "unknown">, '
-              '"ptwc_level": "<none|advisory|warning|major warning|unknown>"}}}']
+              ('{"event_recognized": true or false, "zones": {"<zone_id>": {"max_wave_m": <number or "unknown">, '
+               '"ptwc_level": "<none|advisory|warning|major warning|unknown>"}}}')]
     return "\n".join(lines)
 
 
@@ -131,7 +132,7 @@ def parse_reply(text: str) -> tuple[dict | None, str | None]:
     """The JSON object in a reply: the whole text, a fenced block, or the outermost {...}. (obj, error)."""
     t = (text or "").strip()
     candidates = [t]
-    candidates += re.findall(r"```(?:json)?\s*(.*?)```", t, flags=re.S)
+    candidates += re.findall(r"```(?:json)?\s*(.*?)```", t, flags=re.DOTALL)
     if "{" in t and "}" in t:
         candidates.append(t[t.index("{"):t.rindex("}") + 1])
     for c in candidates:
@@ -160,7 +161,7 @@ def as_height(v) -> float | None:
         x = float(m.group(1))
     else:
         return None
-    return x if x == x and 0.0 <= x < 100.0 else None   # NaN, negative or absurd: not an answer
+    return x if math.isfinite(x) and 0.0 <= x < 100.0 else None   # NaN, negative or absurd: not an answer
 
 
 def as_level(v) -> int | None:

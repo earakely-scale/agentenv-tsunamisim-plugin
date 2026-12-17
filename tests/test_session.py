@@ -70,8 +70,8 @@ def test_dart_digest_dates_event_mode_to_the_trigger():
         if not out.get("done") and "dart_trigger" in out["wake"]["reasons"]:
             break
     lines = [ln for ln in s.wakes[-1]["digest"].splitlines() if "DART 99001" in ln]
-    assert lines == ["- DART 99001 entered event mode at 2099-01-01T00:30:00Z (announced at 2099-01-01T00:33:00Z, "
-                     "when its first event-mode sample was released)"]
+    assert lines == [("- DART 99001 entered event mode at 2099-01-01T00:30:00Z (announced at 2099-01-01T00:33:00Z, "
+                      "when its first event-mode sample was released)")]
     assert s.wakes[-1]["t_utc"] == "2099-01-01T00:33:00Z"
 
 

@@ -263,7 +263,7 @@ def test_dataset_card(dataset):
 
 
 def test_dataset_provisional_alpha_cutoff_and_recall(dataset):
-    out, res = dataset
+    out, _ = dataset
     lb = json.loads((out / "leaderboard.json").read_text())
     assert lb["provisional"] is True and "external review" in lb["provisional_note"] and "**" not in lb["provisional_note"]
     assert lb["slices"] == ["eval", "recent", "dev", "showcase"] and lb["recent_from"] == "2025-01-01"

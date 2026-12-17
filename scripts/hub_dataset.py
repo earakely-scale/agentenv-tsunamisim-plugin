@@ -522,8 +522,8 @@ def leaderboard_md(lb: list[dict], rows: list[dict], note: str | None, origins: 
         if not sel:
             continue
         if split == "recent" and set(strata.get("recent", {})) == set(strata.get("eval", {})):
-            parts += [f"**{titles[split]}:** the same {len(strata['recent'])} events as eval in this build, so the "
-                      "same table (the `recent` rows of the leaderboard repeat the eval rows).", ""]
+            parts += [(f"**{titles[split]}:** the same {len(strata['recent'])} events as eval in this build, so the "
+                       "same table (the `recent` rows of the leaderboard repeat the eval rows)."), ""]
             continue
         cnt = Counter(strata.get(split, {}).values())
         live = sorted(e for e, s in strata.get(split, {}).items() if s != "null")
@@ -560,8 +560,9 @@ def alpha_md(sens: dict | None) -> str:
     sel = [r for r in rows if r["split"] == split]
     f = sens["factor"]
     lead = "" if split == "eval" else f"(No eval episodes in this build: {split} shown.) "
-    out = [f"{lead}Pooled {split} S re-scored from the same episode logs with every false-alarm rate α multiplied by {f} "
-           f"(α = {', '.join(f'{a:g}' for a in sens['alpha_scaled'])} per hour), everything else unchanged:", "",
+    scaled = ", ".join(f"{a:g}" for a in sens["alpha_scaled"])
+    out = [(f"{lead}Pooled {split} S re-scored from the same episode logs with every false-alarm rate α multiplied by "
+            f"{f} (α = {scaled} per hour), everything else unchanged:"), "",
            f"| Player | Events | S (α as built) | S (α × {f}) | C(idle) | C (α × {f}) |", "|---|---:|---:|---:|---:|---:|"]
     names = Counter(r["name"] for r in sel)
     for r in sorted(sel, key=lambda r: -(r[f"S_x{f}"] if r[f"S_x{f}"] is not None else -1e9)):
@@ -588,8 +589,8 @@ def contamination_md(cmp: list[dict], recall: list[dict], cutoffs: dict) -> str:
             "And a **recall probe** asks each model, with no tools, for the wave heights and PTWC levels of each "
             "event from memory.")]
     if cmp:
-        out += ["", "| Model | Cutoff | Side | Events (non-null) | S | Mean S, non-null | FA on null | S - R5 "
-                "| Mean S non-null - R5 | S - R3 | Mean S non-null - R3 |",
+        out += ["", ("| Model | Cutoff | Side | Events (non-null) | S | Mean S, non-null | FA on null | S - R5 "
+                     "| Mean S non-null - R5 | S - R3 | Mean S non-null - R3 |"),
                 "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
         notes = []
         for e in cmp:
@@ -614,8 +615,8 @@ def contamination_md(cmp: list[dict], recall: list[dict], cutoffs: dict) -> str:
         out += ["", f"No model run in this build has a known training cutoff (known: {known}; `hub/model_cutoffs.json`)."]
     if recall:
         out += ["", "**Recall probe** (`scripts/recall_probe.py`; definitions in the repository's `docs/runner.md`):", "",
-                "| Model | Events | Recognized | Heights answered | Height accuracy | Baseline | Height recall "
-                "| PTWC answered | PTWC accuracy | PTWC recall | Height recall before / after cutoff |",
+                ("| Model | Events | Recognized | Heights answered | Height accuracy | Baseline | Height recall "
+                 "| PTWC answered | PTWC accuracy | PTWC recall | Height recall before / after cutoff |"),
                 "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|"]
         for e in recall:
             h, lv = e.get("height") or {}, e.get("ptwc_level") or {}

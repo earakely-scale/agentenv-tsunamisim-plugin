@@ -489,11 +489,11 @@ def test_reward_bound_holds_for_any_levels():
         grid = minute_grid(s.t_start, s.horizon)
         pops = {z["zone_id"]: float(z.get("population", 1.0)) for z in s.zones}
         shape = (len(s.zone_ids), grid.size)
-        cost = lambda lv: score_levels(s.zone_ids, truth, grid, lv, pops, s.horizon)["C"]   # noqa: E731
-        c_idle, c_max = cost(np.zeros(shape, dtype=np.int8)), cost(np.full(shape, 3, dtype=np.int8))
+        args = (s.zone_ids, truth, grid)
+        c_idle, c_max = (score_levels(*args, np.full(shape, lv, dtype=np.int8), pops, s.horizon)["C"] for lv in (0, 3))
         for _ in range(25):
             levels = rng.integers(0, 4, size=shape).astype(np.int8)
-            c = cost(levels)
+            c = score_levels(*args, levels, pops, s.horizon)["C"]
             assert c <= c_idle + c_max + 1e-6
             r, basis = reward(c, c_idle, c_max)
             assert 0.0 <= r <= 1.0 and basis == ("anchored_idle" if c_idle > 0 else "null")
