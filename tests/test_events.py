@@ -468,16 +468,37 @@ def test_event_list_and_splits():
     assert len(ids) == 29 and len(set(ids)) == 29
     assert [e["origin_utc"] for e in EVENTS] == sorted(e["origin_utc"] for e in EVENTS)
     split = {e["event_id"]: e["split"] for e in EVENTS}
-    assert sum(s == "dev" for s in split.values()) == 18
     assert [i for i, s in split.items() if s == "showcase"] == ["2011-03-11-tohoku"]
-    assert sorted(i for i, s in split.items() if s == "eval") == sorted(i for i in ids if i >= "2025-07-16")
-    assert sum(s == "eval" for s in split.values()) == 10
-    # added events: provisional dev split (the next step re-splits), each with every per-event file built
-    assert all(split[i] == "dev" for i in ADDED_2026_12_17)
+    # decision Q2 (2026-12-17): every 2025-2026 event is eval (the "recent" slice), dev holds only pre-2025 events
+    recent = {e["event_id"] for e in EVENTS if e["origin_utc"] >= "2025-01-01"}
+    assert len(recent) == 10 and all(split[i] == "eval" for i in recent)
+    assert all(e["origin_utc"] < "2025-01-01" for e in EVENTS if e["split"] == "dev")
+    assert sum(s == "dev" for s in split.values()) == 9 and sum(s == "eval" for s in split.values()) == 19
+    # the prompt was developed on these in the 2026-12-16 pilot (docs/runner.md), so they never enter eval
+    assert all(split[i] == "dev" for i in ("2012-10-28-haida-gwaii", "2014-04-01-iquique", "2021-07-29-chignik"))
+    # every per-event file built for the events added on 2026-12-17
     for eid in ADDED_2026_12_17:
         for name in ("comcat_versions.json", "bulletins.json", "operator_raw.json", "operator.json",
                      "travel_times.json", "truth.json"):
             assert (DATA / "events" / eid / name).exists(), (eid, name)
+
+
+def test_split_follows_the_rule_and_the_strata_targets():
+    """events.json carries exactly the split scripts/split_events.py derives (docs/data-events.md section 4). If a
+    truth change moves an event to another stratum this fails: re-splitting is then a decision, not a drift."""
+    sp = load_script("split_events")
+    strata = sp.event_strata(EVENTS)
+    split = {e["event_id"]: e["split"] for e in EVENTS}
+    assert sp.assign(EVENTS, strata) == split
+    c = sp.counts(split, strata, EVENTS)
+    assert c["eval"] == {"n": 19, "threat": 4, "advisory": 3, "null": 12}
+    assert c["dev"] == {"n": 9, "threat": 1, "advisory": 3, "null": 5}
+    assert c["eval-recent"] == {"n": 10, "threat": 1, "advisory": 1, "null": 8}
+    assert c["showcase"] == {"n": 1, "threat": 1, "advisory": 0, "null": 0}
+    # both splits hold advisory and null events; eval has at least 4 threat events (decision Q2)
+    assert c["eval"]["threat"] >= 4 and all(c[s][k] > 0 for s in ("dev", "eval") for k in ("advisory", "null"))
+    # the rule is deterministic and independent of the input order
+    assert sp.assign(list(reversed(EVENTS)), strata) == split
 
 
 def test_bulletin_parameters_depth_in_miles():

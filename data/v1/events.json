@@ -20,7 +20,7 @@
   "lon": -76.603,
   "depth_km": 39,
   "mw_final": 8,
-  "split": "dev",
+  "split": "eval",
   "place": "2007 Pisco, Peru Earthquake"
  },
  {
@@ -32,7 +32,7 @@
   "lon": -172.095,
   "depth_km": 18,
   "mw_final": 8.1,
-  "split": "dev",
+  "split": "eval",
   "place": "2009 Samoa Earthquake"
  },
  {
@@ -44,7 +44,7 @@
   "lon": -72.898,
   "depth_km": 22.9,
   "mw_final": 8.8,
-  "split": "dev",
+  "split": "eval",
   "place": "2010 Maule, Chile Earthquake"
  },
  {
@@ -116,7 +116,7 @@
   "lon": -71.674,
   "depth_km": 22.4,
   "mw_final": 8.3,
-  "split": "dev",
+  "split": "eval",
   "place": "2015 Illapel Earthquake, Chile"
  },
  {
@@ -128,7 +128,7 @@
   "lon": -79.922,
   "depth_km": 20.6,
   "mw_final": 7.8,
-  "split": "dev",
+  "split": "eval",
   "place": "27 km SSE of Muisne, Ecuador"
  },
  {
@@ -152,7 +152,7 @@
   "lon": 153.522,
   "depth_km": 94.5,
   "mw_final": 7.9,
-  "split": "dev",
+  "split": "eval",
   "place": "140 km E of Kokopo, Papua New Guinea"
  },
  {
@@ -176,7 +176,7 @@
   "lon": 171.657,
   "depth_km": 10,
   "mw_final": 7.7,
-  "split": "dev",
+  "split": "eval",
   "place": "southeast of the Loyalty Islands"
  },
  {
@@ -212,7 +212,7 @@
   "lon": -102.956,
   "depth_km": 26.9,
   "mw_final": 7.6,
-  "split": "dev",
+  "split": "eval",
   "place": "35 km SSW of Aguililla, Mexico"
  },
  {
@@ -224,7 +224,7 @@
   "lon": 126.416,
   "depth_km": 40,
   "mw_final": 7.6,
-  "split": "dev",
+  "split": "eval",
   "place": "19 km E of Gamut, Philippines"
  },
  {

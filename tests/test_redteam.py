@@ -725,10 +725,11 @@ class GatedMax(Policy):
             self.fired = True
 
 
-@pytest.mark.xfail(strict=True, reason="G3 (metric validity): pooled eval skill is one event. Kamchatka 2025 holds "
-                   "216.0 of the eval split's 221.2 idle cost (8 of 10 eval events are null); a policy that sets level "
-                   "3 on all 46 zones for 24 h once Mw >= 8.2 is released (no forecast, no gauges) scores S_eval = "
-                   "0.8185, level with PTWC's real products (R5 0.821) and far above the forecast rule (R3 0.095). "
+@pytest.mark.xfail(strict=True, reason="G3 (metric validity): pooled eval skill is dominated by a few great events. "
+                   "Since the 2026-12-17 re-split Kamchatka 2025 holds 216.0 of the eval split's 504.2 idle cost (4 "
+                   "threat events; before: 216.0 of 221.2). A policy that sets level 3 on all 46 zones for 24 h once "
+                   "Mw >= 8.2 is released (no forecast, no gauges) scores S_eval = 0.690 (0.8185 before the re-split): "
+                   "below PTWC's real products (R5 0.758) and the forecast rule (R3 0.721), still above 0.6. "
                    "Fix: see docs/redteam-v1.md G3.")
 def test_one_bit_policy_cannot_match_operator_eval_skill():
     rows = []

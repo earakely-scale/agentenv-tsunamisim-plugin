@@ -377,9 +377,8 @@ def test_shipped_calibration_is_dev_only_and_sane():
     p = F.load_params()
     cal, u = p["calibration"], p["uncertainty"]
     fit = cal["fitted"]
-    # The 11 historical events added on 2026-12-17 have a provisional dev split and are not in the fit yet
-    # (re-split and recalibration pending); the fit must still use dev events only.
-    assert fit and fit["split"] == "dev" and fit["events"] and set(fit["events"]) <= dev
+    # Fitted on 2026-12-17 after the re-split (decision Q2): every dev event and nothing else.
+    assert fit and fit["split"] == "dev" and set(fit["events"]) == dev
     assert set(cal["site_log"]) <= zones and all(abs(v) < 2.0 for v in cal["site_log"].values())
     lo, hi = cal["sigma_clip"]
     assert lo <= u["sigma_ln"] <= hi and u["sigma_ln_dart"] <= u["sigma_ln"]
@@ -403,9 +402,6 @@ def test_calibrated_forecast_applies_every_term():
     assert set(out) == {"eta_utc", "median_m", "median_z_m", "sigma_ln", "p03", "p1", "p3"}  # tools.py reads these
 
 
-@pytest.mark.xfail(strict=True, reason="recalibration pending: the shipped block was fitted on the ETOPO1 grid and "
-                   "truth v1a-1; on the ETOPO 2022 grid and truth v1b-1 the same 7 events refit slightly differently "
-                   "(docs/forecast-v1.md, Limitations). Remove this mark after re-running scripts/calibrate_forecast.py")
 def test_calibration_script_reproduces_shipped_params():
     """scripts/calibrate_forecast.py on the shipped data of the fitted events gives exactly the shipped block."""
     cal_mod = _load_script("calibrate_forecast")
