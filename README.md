@@ -101,6 +101,53 @@ their logs.
 ## Results
 
 <!-- RESULTS -->
+Every number below comes from episodes in the [dataset](https://huggingface.co/datasets/earakely-scale/TsunamiSimEnv-AgentEnv)
+(`runs/`), scored by `tsunamisim_core.scoring` (version v1a-2). The models ran on 2026-12-17 through an
+OpenAI-compatible endpoint with `scripts/run_episode.py`, reasoning effort high, prompt version p3. Each played every
+event once, then the 10 eval events twice more.
+
+**Held-out events (eval, 2025-2026: 1 threat, 1 advisory, 8 null).** S is pooled skill, 1 − ΣC / ΣC(idle). "Mean S,
+non-null" averages per-event S over the two events where doing nothing has a cost (each clipped at −1). The
+false-alarm column is the cost paid on the 8 null events.
+
+| Player | S (pooled) | Mean S, non-null | False-alarm cost on null events |
+|---|---:|---:|---:|
+| Clairvoyant (knows truth) | 1.000 | 1.000 | 0.00 |
+| GPT-6.1 Terra, 3 runs | 0.890 (0.868–0.908) | 0.909 (0.888–0.921) | 2.51 (2.35–2.75) |
+| R5: PTWC's real products | 0.821 | 0.787 | 1.55 |
+| Claude Opus 5.5, 3 runs | 0.726 (0.682–0.807) | 0.838 (0.817–0.877) | 0.56 (0.45–0.67) |
+| R3: forecast rule (SIFT-lite) | 0.657 | 0.455 | 13.55 |
+| R2: magnitude rule | 0.431 | 0.467 | 1.28 |
+| R0: idle | 0.000 | 0.000 | 0.00 |
+| R1: always level 3 | −1.337 | −0.084 | 426.20 |
+
+**Dev events (7, 2010-2021; the forecast was calibrated on them, so R3 is in-sample) and showcase (Tohoku 2011).**
+
+| Player | Dev S | Dev mean S, non-null | Dev false-alarm cost on null | Tohoku S |
+|---|---:|---:|---:|---:|
+| Claude Opus 5.5 | 0.867 | 0.837 | 0.29 | 0.877 |
+| GPT-6.1 Terra | 0.850 | 0.858 | 6.55 | 0.960 |
+| R3 | 0.733 | 0.572 | 8.33 | 0.964 |
+| R5 | 0.652 | 0.690 | 16.62 | 0.745 |
+| R2 | 0.119 | 0.116 | 42.49 | 0.418 |
+
+How to read this:
+- **Both models beat the forecast rule and are close to, or above, PTWC's real products.** They still leave room
+  below the clairvoyant.
+- **Terra wins by warning widely.** On Kamchatka 2025 it put nearly every zone at warning or major warning, missed
+  nothing, and paid 20.8 in false alarms; Claude under-warned the far field (Vanuatu, Costa Rica, Mexico, Galápagos)
+  and paid 64.4 in misses. With the current false-alarm weights (α = 0.05, 0.005, 0.001 per zone-hour) over-warning
+  is cheap.
+- **The ranking depends on those weights.** Re-scoring the same logs with α × 10 gives Claude 0.37–0.38, idle 0,
+  Terra −0.58 to −0.84 and R5 −1.49 (pooled eval S). That is only indicative, because agents told of higher costs
+  would act differently. The weights are to be derived from measured costs and reviewed externally.
+- **The eval split rests on one threat event.** Kamchatka 2025 carries about 98% of the eval idle cost. Read the
+  pooled S together with the mean non-null S and the false-alarm cost on null events.
+- **Recall is possible.** The agent sees the real origin time and location, and the 2025-2026 events may be in a
+  model's training data. No model's visible text mentioned the real outcome, but that does not rule recall out.
+- **Terra hit the 400 tool-call cap** in 5 of its 18 first-run episodes and in 1 episode of each eval repeat (its
+  levels then stay as they were to the horizon). Claude hit it once, in its third eval run.
+<!-- /RESULTS -->
 
 ## The desk
 
