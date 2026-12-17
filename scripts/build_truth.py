@@ -35,6 +35,7 @@ TRUTH_FIT_RAYLEIGH = 0.45
 QC_OFFSET_M = 0.35  # reject a gauge whose 2-h running-median residual leaves zero by > 0.35 m (see truth.py)
 QC_MAX_FLAGS = 16  # reject a record with more than 16 despiked samples in its 12-h window (see truth.py)
 GAP_TOL_S = 360.0   # missing runs up to 6 min count as covered for the 90 % completeness rule
+QC_FROZEN_TOL_M = 0.01   # frozen-gauge censor (Q7a): raw within 1 cm for >= 2 h to the window's end (truth.py)
 CONTROL_OFFSET_S = 13 * 3600.0   # control window for the pre-event QC check
 CONTROL_FRAC = 0.5
 PROVISIONAL_SPEED = 200.0
@@ -127,7 +128,7 @@ def process_event(event: dict, zones: list[dict], extras: list[dict], eta_spec: 
                     "detide": None, "eta": truth._iso(eta), "reason": "no tide available"}
         rec = truth.zone_truth(g["t0"], g["dt_s"], g["raw"], tide, origin, eta, gauge=gauge_id, detide=label,
                                qc_offset_m=QC_OFFSET_M, qc_max_flags=QC_MAX_FLAGS,
-                               gap_tol_s=GAP_TOL_S)
+                               gap_tol_s=GAP_TOL_S, qc_frozen_tol_m=QC_FROZEN_TOL_M)
         log = rec.pop("_despike_log")
         if log:
             res["despike_log"][gauge_id] = log
@@ -138,7 +139,8 @@ def process_event(event: dict, zones: list[dict], extras: list[dict], eta_spec: 
         if rec.get("observed") and (rec.get("H2") or 0) >= 0.3 and g["t0"] <= origin - 16 * 3600:
             o2 = origin - CONTROL_OFFSET_S
             ctl = truth.zone_truth(g["t0"], g["dt_s"], g["raw"], tide, o2, o2, gauge=gauge_id, detide=label,
-                                   qc_offset_m=QC_OFFSET_M, qc_max_flags=QC_MAX_FLAGS, gap_tol_s=GAP_TOL_S)
+                                   qc_offset_m=QC_OFFSET_M, qc_max_flags=QC_MAX_FLAGS, gap_tol_s=GAP_TOL_S,
+                                   qc_frozen_tol_m=QC_FROZEN_TOL_M)
             ctl.pop("_despike_log", None)
             rec["qc_control_H2"] = ctl.get("H2")
             if ctl.get("observed") and (ctl.get("H2") or 0) >= CONTROL_FRAC * rec["H2"]:
@@ -158,6 +160,11 @@ def process_event(event: dict, zones: list[dict], extras: list[dict], eta_spec: 
         d = d[np.isfinite(d)]
         rec["qc_hf_sigma"] = round(float(1.4826 * np.median(np.abs(d - np.median(d))) / np.sqrt(2)), 3) \
             if d.size > 60 else None
+        # Noise band (Q7b): a threshold whose reading lies within 3 x qc_hf_sigma of it is not scored (truth.py,
+        # scoring.truth_arrays).
+        rec["noise_band_m"] = None if rec["qc_hf_sigma"] is None else \
+            round(truth.NOISE_BAND_K * rec["qc_hf_sigma"], 3)
+        rec["threshold_scored"] = truth.threshold_scored(rec.get("H2"), rec.get("Z"), rec["qc_hf_sigma"])
         return rec
 
     zeta = (tt or {}).get("zones", {})

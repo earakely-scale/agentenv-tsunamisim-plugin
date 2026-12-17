@@ -26,8 +26,14 @@ Optional QC (off by default; build_truth.py turns it on with 0.35 m): if the 2-h
 leaves zero inside the window by more than both ``qc_offset_m`` and ``qc_offset_frac`` x H2 (datum jump, failing or
 destroyed sensor; a real tsunami's slow components stay well below its own half-swing) the gauge is not used, unless
 the record was good before the offset began (>= 90 % complete, H2 >= 0.3 m, offset started before T_onset + 5.4 h):
-then the gauge is treated as lost when the offset began and is censored there (``qc_censor`` says so). Also
-optional: more than ``qc_max_flags`` despiked samples inside the window marks the record unreliable (not used).
+then the gauge is treated as lost when the offset began and is censored there (``qc_censor`` says so). If the
+record before the offset does not qualify, the 'gauge failed during the wave' test (``qc_frozen_tol_m``, off by
+default; ``frozen_plateau``) still censors a record that climbs into a reading that then never changes: censored at
+the plateau's first sample, that reading (and the swing into it) a lower bound, whatever the completeness before it.
+Also optional: more than ``qc_max_flags`` despiked samples inside the window marks the record unreliable (not used).
+
+Noise band (``threshold_scored``, applied by build_truth.py and read by scoring.truth_arrays): threshold k is not
+scored for a zone when its reading Y_zk lies within 3 x the gauge's high-frequency noise of theta_k.
 """
 
 from __future__ import annotations
@@ -40,15 +46,17 @@ import numpy as np
 __all__ = [
     "THRESHOLDS",
     "despike",
+    "frozen_plateau",
     "great_circle_m",
     "provisional_eta",
     "residual",
+    "threshold_scored",
     "zigzag_extrema",
     "zone_truth",
 ]
 
 THRESHOLDS = (0.3, 1.0, 3.0)
-TRUTH_VERSION = "v1a-1"
+TRUTH_VERSION = "v1b-1"   # v1b-1: frozen-gauge censor (Q7a) and per-threshold noise-band flags (Q7b)
 
 
 def _iso(t: float | None) -> str | None:
@@ -191,11 +199,79 @@ def _covered(ok: np.ndarray, max_gap: int) -> np.ndarray:
     return ok
 
 
+NOISE_BAND_K = 3.0
+
+
+def threshold_scored(h2: float | None, z: float | None, hf_sigma: float | None, k: float = NOISE_BAND_K) -> dict:
+    """Noise band (Q7b): {"0.3": bool, "1": bool, "3": bool}, False where the zone's reading for that threshold
+    (H2 for 0.3 m, Z for 1 m and 3 m, decision D1) lies within k x the gauge's high-frequency noise of the threshold,
+    |Y_zk - theta_k| < k x hf_sigma: the gauge cannot tell which side of the threshold the sea was, so that threshold
+    scores neither a miss nor a false alarm. No reading or no noise estimate: every threshold is scored."""
+    out = {}
+    for th, y in zip(THRESHOLDS, (h2, z, z)):
+        key = f"{th:g}"
+        if y is None or hf_sigma is None or not math.isfinite(float(y)) or not math.isfinite(float(hf_sigma)):
+            out[key] = True
+        else:
+            out[key] = bool(abs(float(y) - th) >= k * float(hf_sigma))
+    return out
+
+
+def frozen_plateau(t: np.ndarray, raw: np.ndarray, r: np.ndarray, t_on: float, t_w1: float, t_latest: float, *,
+                   tol_m: float = 0.01, min_s: float = 7200.0, min_step_m: float = 0.35, max_gap_s: float = 600.0,
+                   min_valid: float = 0.5, climb_frac: float = 0.5) -> dict | None:
+    """The 'gauge failed during the wave' test (Q7a). Returns {"i", "value", "t_end", "r_step"} or None.
+
+    A frozen record is unambiguous when all of these hold:
+      1. Plateau: going back from the last valid sample in [t_on, t_w1], every valid raw reading lies within
+         ``tol_m`` of that last reading; the plateau starts at the first valid sample of that run (index ``i``).
+         A gauge that measures the sea moves by more than 1 cm in 2 h (tide, noise), so a run like this is a stuck,
+         pegged or destroyed sensor, or a repeated last value.
+      2. It never recovers: the plateau lasts at least ``min_s`` (2 h) to the end of the window or of the record,
+         and at least ``min_valid`` of its samples are valid.
+      3. Onset within the arrival window: t_on <= t[i] <= ``t_latest`` (T_onset + 5.4 h, as for a lost gauge).
+      4. Sustained offset: the residual at the plateau's start, |r[i]|, is at least ``min_step_m`` (the offset QC
+         limit; the pre-event level is zero after the mean removal).
+      5. The record climbs into it: the last valid sample before the plateau is at most ``max_gap_s`` earlier and
+         its residual has the plateau's sign and at least ``climb_frac`` of r[i]. A datum jump, a fill value or a
+         restart after a gap arrives in one step from the tide level and fails this.
+    """
+    raw = np.asarray(raw, dtype=float)
+    win = np.flatnonzero((t >= t_on) & (t <= t_w1) & np.isfinite(raw) & np.isfinite(r))
+    if win.size < 2:
+        return None
+    i_end = int(win[-1])
+    v = float(raw[i_end])
+    i_p = i_end
+    for j in win[::-1]:
+        if abs(float(raw[j]) - v) > tol_m:
+            break
+        i_p = int(j)
+    t_end = float(t[i_end])
+    if t_end - float(t[i_p]) < min_s or not (t_on <= float(t[i_p]) <= t_latest):
+        return None
+    span = (t >= t[i_p]) & (t <= t_end)
+    if np.isfinite(raw[span]).mean() < min_valid:
+        return None
+    r_step = float(r[i_p])
+    if abs(r_step) < min_step_m:
+        return None
+    before = np.flatnonzero(np.isfinite(r[:i_p]) & np.isfinite(raw[:i_p]))
+    if before.size == 0:
+        return None
+    i_b = int(before[-1])
+    if float(t[i_p] - t[i_b]) > max_gap_s or np.sign(r[i_b]) != np.sign(r_step) or \
+            abs(float(r[i_b])) < climb_frac * abs(r_step):
+        return None
+    return {"i": i_p, "value": v, "t_end": t_end, "r_step": r_step}
+
+
 def zone_truth(t0: float, dt: float, raw, tide, origin: float, eta: float, *, zigzag_m: float = 0.02,
                onset_lead_s: float = 1800.0, window_s: float = 12 * 3600.0, obs_window_s: float = 6 * 3600.0,
                obs_frac: float = 0.9, tz_m: float = 0.1, end_pad_s: float = 3600.0, gauge: str | None = None,
                detide: str | None = None, qc_offset_m: float | None = None, qc_offset_frac: float = 0.6,
-               qc_offset_window_s: float = 7200.0, qc_max_flags: int | None = None, gap_tol_s: float = 0.0) -> dict:
+               qc_offset_window_s: float = 7200.0, qc_max_flags: int | None = None, gap_tol_s: float = 0.0,
+               qc_frozen_tol_m: float | None = None, qc_frozen_min_s: float = 7200.0) -> dict:
     """Truth record for one zone (contract section 4). Times in epoch seconds; returns ISO strings."""
     raw = np.asarray(raw, dtype=float)
     r, flags, mean = residual(t0, dt, raw, tide, origin, eta)
@@ -285,6 +361,10 @@ def zone_truth(t0: float, dt: float, raw, tide, origin: float, eta: float, *, zi
             x = max(h2p, zp)
             good_before = (pre.any() and np.isfinite(r[pre]).mean() >= obs_frac and h2p >= THRESHOLDS[0]
                            and off_p <= max(qc_offset_m, qc_offset_frac * h2p))
+        frozen = None
+        if not good_before and qc_frozen_tol_m is not None:
+            frozen = frozen_plateau(t, raw, r, t_on, t_w1, t_on + obs_window_s * obs_frac, tol_m=qc_frozen_tol_m,
+                                    min_s=qc_frozen_min_s, min_step_m=qc_offset_m)
         if good_before:
             observed, censored = True, True
             censor_value = round(x, 3) if censor_value is None else min(censor_value, round(x, 3))
@@ -293,7 +373,27 @@ def zone_truth(t0: float, dt: float, raw, tide, origin: float, eta: float, *, zi
             h2, z, half, et, swing = _window_stats(tw, rw, zigzag_m)
             qc_reject = None
             qc_censor = f"residual offset {qc_offset:.2f} m from {_iso(t_bad)}: gauge treated as lost there"
-        else:
+        elif frozen is not None:
+            # Gauge failed during the wave (Q7a): the record climbs into a reading that then never changes. Censor
+            # at the plateau's first sample, keeping it: the water reached at least that level, so the reading
+            # there (and the swing into it) is a lower bound, whatever the completeness before the step.
+            i_p = frozen["i"]
+            m2 = w & (t <= t[i_p])
+            h2p, zp, _, _, _ = _window_stats(t[m2], r[m2], zigzag_m)
+            x = max(h2p, zp)
+            if x >= THRESHOLDS[0]:
+                observed, censored = True, True
+                censor_value = round(x, 3)
+                t_last = float(t[i_p])
+                tw, rw = t[m2], r[m2]
+                h2, z, half, et, swing = _window_stats(tw, rw, zigzag_m)
+                qc_reject = None
+                qc_censor = (f"gauge frozen at raw {frozen['value']:.3f} m from {_iso(t_last)} to "
+                             f"{_iso(frozen['t_end'])} (residual {frozen['r_step']:+.2f} m at the step): censored "
+                             f"there, its reading a lower bound")
+            else:
+                frozen = None
+        if not good_before and frozen is None:
             observed, censored = False, False
             qc_reject = f"residual offset {qc_offset:.2f} m > max({qc_offset_m:g} m, {qc_offset_frac:g} x H2)"
     n_flag_win = sum(1 for f in flags if t_on <= _parse_iso(f["t_utc"]) <= t_w1)

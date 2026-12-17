@@ -796,20 +796,23 @@ def test_hand_computed_single_zone_warning_kamchatka_kahului():
 
 
 def _d1_zones():
-    """Observed, uncensored zones where H2 and Z fall on different sides of a threshold (D1 matters)."""
+    """Observed, uncensored zones where H2 and Z fall on different sides of a threshold (D1 matters). A threshold in
+    the truth v1b-1 noise band (`threshold_scored` false, e.g. 2011 Tohoku HI-KAWAIHAE 1 m, Z 0.995) is not scored
+    and is left out here; tests/test_scoring.py covers it."""
     out = {"h2_ge1_z_lt1": [], "z_ge1_h2_lt1": [], "z_ge03_h2_lt03": [], "h2_ge03_z_lt03": []}
     for eid in EVENT_IDS:
         for zid, z in _truth(eid)["zones"].items():
             if not z.get("observed") or z.get("censored"):
                 continue
             h2, zz = z["H2"], z["Z"]
-            if h2 >= 1 > zz:
+            sc = z.get("threshold_scored", {})
+            if h2 >= 1 > zz and sc.get("1", True):
                 out["h2_ge1_z_lt1"].append((eid, zid))
-            if zz >= 1 > h2:
+            if zz >= 1 > h2 and sc.get("1", True):
                 out["z_ge1_h2_lt1"].append((eid, zid))
-            if zz >= 0.3 > h2:
+            if zz >= 0.3 > h2 and sc.get("0.3", True):
                 out["z_ge03_h2_lt03"].append((eid, zid))
-            if h2 >= 0.3 > zz:
+            if h2 >= 0.3 > zz and sc.get("0.3", True):
                 out["h2_ge03_z_lt03"].append((eid, zid))
     return out
 
@@ -936,6 +939,8 @@ def _naive_cost(zone_ids, truth, grid, levels) -> dict[str, tuple[float, float]]
         y = (z["H2"], z["Z"], z["Z"])
         tz = ep(z["T_z"])
         for k in range(3):
+            if not z.get("threshold_scored", {}).get(("0.3", "1", "3")[k], True):
+                continue                                   # truth v1b-1 noise band: threshold not scored
             te = ep(z["T_end"][("0.3", "1", "3")[k]])
             reached = y[k] >= th[k]
             for j, t in enumerate(grid):
