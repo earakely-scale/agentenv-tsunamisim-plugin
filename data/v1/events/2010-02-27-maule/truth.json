@@ -31,7 +31,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.906,
+   "completeness": 0.989,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2010-02-27T21:13:35Z",
@@ -61,7 +61,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.967,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2010-02-27T21:19:50Z",
@@ -91,7 +91,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.933,
+   "completeness": 0.967,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2010-02-27T21:32:36Z",
@@ -121,7 +121,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.933,
+   "completeness": 0.967,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2010-02-27T21:45:20Z",
@@ -151,7 +151,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.983,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2010-02-27T19:40:41Z",
@@ -241,7 +241,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.997,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2010-02-28T04:53:00Z",
@@ -386,7 +386,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.967,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2010-02-28T02:14:57Z",
@@ -416,7 +416,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.992,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2010-02-27T23:33:03Z",
@@ -493,7 +493,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.914,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2010-02-27T20:49:09Z",
@@ -530,7 +530,7 @@
    "reason": "no gauge data for this event"
   },
   "WS-APIA": {
-   "observed": false,
+   "observed": true,
    "gauge": "ioc:upol",
    "H2": 0.25,
    "Z": 0.32,
@@ -540,7 +540,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.889,
+   "completeness": 0.95,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2010-02-27T19:49:29Z",
@@ -630,7 +630,7 @@
     "1": "2010-02-27T20:27:00Z",
     "3": null
    },
-   "completeness": 0.975,
+   "completeness": 1.0,
    "censored": true,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2010-02-27T17:16:55Z",
@@ -723,7 +723,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.994,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2010-02-27T08:28:35Z",
@@ -753,7 +753,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.983,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2010-02-27T08:01:04Z",
@@ -813,7 +813,7 @@
     "1": "2010-02-27T14:26:00Z",
     "3": null
    },
-   "completeness": 0.989,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2010-02-27T06:48:25Z",
@@ -843,7 +843,7 @@
     "1": "2010-02-27T09:28:00Z",
     "3": null
    },
-   "completeness": 0.306,
+   "completeness": 0.322,
    "censored": true,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2010-02-27T06:34:11Z",
@@ -940,7 +940,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.994,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2010-02-27T12:33:13Z",
@@ -1038,7 +1038,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.983,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2010-02-27T13:43:45Z",
@@ -1157,7 +1157,7 @@
     "1": "2010-02-28T10:12:00Z",
     "3": "2010-02-28T06:36:00Z"
    },
-   "completeness": 0.617,
+   "completeness": 0.75,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2010-02-28T04:26:35Z",
@@ -1189,7 +1189,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.914,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2010-02-27T21:15:28Z",
@@ -1219,7 +1219,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.944,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2010-02-27T20:39:10Z",
@@ -1269,7 +1269,7 @@
    "qc_hf_sigma": 0.014
   },
   "coops:9443090": {
-   "observed": false,
+   "observed": true,
    "gauge": "coops:9443090",
    "H2": 0.231,
    "Z": 0.167,
@@ -1279,7 +1279,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.864,
+   "completeness": 0.914,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2010-02-27T22:38:27Z",
@@ -1309,7 +1309,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.95,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2010-02-28T00:04:23Z",
@@ -1339,7 +1339,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.947,
+   "completeness": 0.967,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2010-02-28T01:18:13Z",
@@ -1369,7 +1369,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.95,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2010-02-28T00:49:41Z",
@@ -1399,7 +1399,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.931,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2010-02-28T01:00:21Z",
@@ -1429,7 +1429,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.967,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2010-02-28T00:55:36Z",
@@ -1506,7 +1506,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.95,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2010-02-28T01:06:46Z",
@@ -1536,7 +1536,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.947,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2010-02-28T01:14:02Z",
@@ -1566,7 +1566,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.95,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2010-02-28T00:11:00Z",
@@ -1596,7 +1596,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.917,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2010-02-28T01:11:18Z",

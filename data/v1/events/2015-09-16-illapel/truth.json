@@ -74,7 +74,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.997,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2015-09-17T13:31:04Z",
@@ -468,7 +468,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.842,
+   "completeness": 0.844,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2015-09-17T16:30:59Z",
@@ -498,7 +498,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.836,
+   "completeness": 0.839,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2015-09-17T14:50:31Z",
@@ -558,7 +558,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.836,
+   "completeness": 0.839,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2015-09-17T13:47:05Z",
@@ -588,7 +588,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.836,
+   "completeness": 0.839,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2015-09-17T12:17:04Z",
@@ -618,7 +618,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.836,
+   "completeness": 0.839,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2015-09-17T12:46:59Z",
@@ -708,7 +708,7 @@
     "1": "2015-09-17T11:29:00Z",
     "3": null
    },
-   "completeness": 0.975,
+   "completeness": 1.0,
    "censored": true,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2015-09-17T09:47:05Z",
@@ -801,7 +801,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.942,
+   "completeness": 0.972,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2015-09-17T00:19:39Z",
@@ -831,7 +831,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.972,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2015-09-16T23:52:08Z",
@@ -891,7 +891,7 @@
     "1": "2015-09-17T04:50:00Z",
     "3": null
    },
-   "completeness": 0.967,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2015-09-16T22:57:36Z",
@@ -951,7 +951,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.983,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2015-09-17T04:12:48Z",
@@ -981,7 +981,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.986,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2015-09-17T01:44:08Z",
@@ -1142,7 +1142,7 @@
    "qc_hf_sigma": 0.01
   },
   "CR-QUEPOS": {
-   "observed": false,
+   "observed": true,
    "gauge": "ioc:quepo",
    "H2": 0.159,
    "Z": 0.241,
@@ -1152,7 +1152,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.872,
+   "completeness": 0.914,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2015-09-17T05:34:48Z",
@@ -1182,7 +1182,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.844,
+   "completeness": 0.847,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2015-09-17T16:31:52Z",
@@ -1212,7 +1212,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.836,
+   "completeness": 0.839,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2015-09-17T15:48:27Z",
@@ -1364,7 +1364,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.997,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2015-09-17T12:41:49Z",

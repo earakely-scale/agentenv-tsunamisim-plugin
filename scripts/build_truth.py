@@ -34,6 +34,7 @@ DATA = ROOT / "data" / "v1"
 TRUTH_FIT_RAYLEIGH = 0.45
 QC_OFFSET_M = 0.35  # reject a gauge whose 2-h running-median residual leaves zero by > 0.35 m (see truth.py)
 QC_MAX_FLAGS = 16  # reject a record with more than 16 despiked samples in its 12-h window (see truth.py)
+GAP_TOL_S = 360.0   # missing runs up to 6 min count as covered for the 90 % completeness rule
 PROVISIONAL_SPEED = 200.0
 
 
@@ -123,7 +124,8 @@ def process_event(event: dict, zones: list[dict], extras: list[dict], eta_spec: 
                     "T_end": {"0.3": None, "1": None, "3": None}, "completeness": 0.0, "censored": False,
                     "detide": None, "eta": truth._iso(eta), "reason": "no tide available"}
         rec = truth.zone_truth(g["t0"], g["dt_s"], g["raw"], tide, origin, eta, gauge=gauge_id, detide=label,
-                               qc_offset_m=QC_OFFSET_M, qc_max_flags=QC_MAX_FLAGS)
+                               qc_offset_m=QC_OFFSET_M, qc_max_flags=QC_MAX_FLAGS,
+                               gap_tol_s=GAP_TOL_S)
         log = rec.pop("_despike_log")
         if log:
             res["despike_log"][gauge_id] = log

@@ -74,7 +74,7 @@
     "1": "2011-03-11T16:47:00Z",
     "3": null
    },
-   "completeness": 0.947,
+   "completeness": 0.95,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2011-03-11T13:07:25Z",
@@ -134,7 +134,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.947,
+   "completeness": 0.95,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2011-03-11T12:44:32Z",
@@ -154,7 +154,7 @@
    "qc_hf_sigma": 0.004
   },
   "AS-PAGOPAGO": {
-   "observed": false,
+   "observed": true,
    "gauge": "coops:1770000",
    "H2": 0.619,
    "Z": 0.675,
@@ -164,7 +164,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.883,
+   "completeness": 0.933,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2011-03-11T14:42:49Z",
@@ -194,7 +194,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.983,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2011-03-11T08:51:01Z",
@@ -224,7 +224,7 @@
     "1": "2011-03-11T18:26:00Z",
     "3": null
    },
-   "completeness": 0.914,
+   "completeness": 0.931,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2011-03-11T06:11:28Z",
@@ -254,7 +254,7 @@
     "1": "2011-03-11T18:46:00Z",
     "3": "2011-03-11T08:51:00Z"
    },
-   "completeness": 0.969,
+   "completeness": 0.997,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2011-03-11T05:46:24Z",
@@ -427,7 +427,7 @@
     "1": "2011-03-11T17:04:00Z",
     "3": null
    },
-   "completeness": 0.947,
+   "completeness": 0.969,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2011-03-11T11:05:24Z",
@@ -487,7 +487,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.981,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2011-03-11T14:16:04Z",
@@ -645,7 +645,7 @@
     "1": "2011-03-12T00:52:00Z",
     "3": null
    },
-   "completeness": 0.981,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2011-03-11T17:24:19Z",
@@ -735,7 +735,7 @@
     "1": "2011-03-12T08:57:00Z",
     "3": null
    },
-   "completeness": 0.875,
+   "completeness": 0.889,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2011-03-12T02:48:19Z",
@@ -765,7 +765,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.931,
+   "completeness": 0.947,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2011-03-12T03:04:43Z",
@@ -885,7 +885,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.972,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2011-03-11T22:53:53Z",
@@ -975,7 +975,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.994,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2011-03-11T23:04:57Z",
@@ -1086,7 +1086,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.997,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2011-03-11T22:29:37Z",
@@ -1210,7 +1210,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.997,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2011-03-11T09:55:56Z",
@@ -1242,7 +1242,7 @@
     "1": "2011-03-12T03:29:00Z",
     "3": null
    },
-   "completeness": 0.919,
+   "completeness": 0.933,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2011-03-11T15:09:26Z",
@@ -1332,7 +1332,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.947,
+   "completeness": 0.95,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2011-03-11T14:52:54Z",
@@ -1362,7 +1362,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.928,
+   "completeness": 0.933,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2011-03-11T13:09:05Z",
@@ -1542,7 +1542,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.997,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2011-03-11T10:16:59Z",
@@ -1589,7 +1589,7 @@
     "1": "2011-03-11T19:45:00Z",
     "3": null
    },
-   "completeness": 0.994,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2011-03-11T09:36:44Z",
@@ -1679,7 +1679,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.992,
+   "completeness": 0.994,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2011-03-11T10:30:23Z",

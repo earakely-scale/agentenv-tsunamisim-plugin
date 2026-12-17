@@ -378,7 +378,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.917,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-10-10T02:02:50Z",
@@ -408,7 +408,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.931,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-10-10T02:45:08Z",
@@ -648,7 +648,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.958,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-10-10T13:18:35Z",
@@ -678,7 +678,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.708,
+   "completeness": 0.778,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-10-10T14:21:34Z",
@@ -708,7 +708,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.711,
+   "completeness": 0.758,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-10-10T14:58:53Z",
@@ -738,7 +738,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.844,
+   "completeness": 0.85,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-10-10T13:13:31Z",
@@ -768,7 +768,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.844,
+   "completeness": 0.85,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-10-10T12:01:01Z",
@@ -798,7 +798,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.097,
+   "completeness": 0.125,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-10-11T01:48:25Z",
@@ -828,7 +828,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.719,
+   "completeness": 0.789,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-10-11T01:52:27Z",
@@ -858,7 +858,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.917,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-10-11T01:33:47Z",
@@ -888,7 +888,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.928,
+   "completeness": 0.969,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-10-11T01:14:53Z",
@@ -918,7 +918,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.958,
+   "completeness": 0.972,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-10-11T00:51:56Z",
@@ -948,7 +948,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.931,
+   "completeness": 0.944,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-10-10T20:27:27Z",
@@ -978,7 +978,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.944,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-10-11T00:36:38Z",
@@ -998,7 +998,7 @@
    "qc_hf_sigma": 0.012
   },
   "EC-LIBERTAD": {
-   "observed": false,
+   "observed": true,
    "gauge": "ioc:lali",
    "H2": 0.08,
    "Z": 0.053,
@@ -1008,7 +1008,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.889,
+   "completeness": 0.917,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-10-11T00:03:47Z",
@@ -1038,7 +1038,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.958,
+   "completeness": 0.972,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-10-10T22:23:15Z",
@@ -1160,7 +1160,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.944,
+   "completeness": 0.958,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-10-10T21:37:30Z",
@@ -1190,7 +1190,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.917,
+   "completeness": 0.972,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-10-10T22:32:19Z",
@@ -1280,7 +1280,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.75,
+   "completeness": 0.778,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-10-10T12:07:57Z",
@@ -1340,7 +1340,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.972,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-10-10T02:42:39Z",
@@ -1582,7 +1582,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.997,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2025-10-10T12:18:04Z",
@@ -1612,7 +1612,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.994,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2025-10-10T12:04:33Z",
@@ -1719,7 +1719,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.997,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2025-10-10T10:24:48Z",

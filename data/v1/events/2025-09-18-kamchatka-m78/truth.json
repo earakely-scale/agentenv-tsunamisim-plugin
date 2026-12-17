@@ -74,7 +74,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.997,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2025-09-19T01:06:47Z",
@@ -368,7 +368,7 @@
    "reason": "no gauge data for this event"
   },
   "PH-MINDANAO": {
-   "observed": false,
+   "observed": true,
    "gauge": "ioc:davo",
    "H2": 0.03,
    "Z": 0.04,
@@ -378,7 +378,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.889,
+   "completeness": 0.972,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-09-19T02:17:47Z",
@@ -408,7 +408,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.931,
+   "completeness": 0.986,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-09-19T02:57:52Z",
@@ -445,7 +445,7 @@
    "reason": "no gauge data for this event"
   },
   "SB-HONIARA": {
-   "observed": false,
+   "observed": true,
    "gauge": "ioc:solo",
    "H2": 0.097,
    "Z": 0.121,
@@ -455,7 +455,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.881,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-09-19T04:08:55Z",
@@ -485,7 +485,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.992,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-09-19T05:10:23Z",
@@ -545,7 +545,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.992,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-09-19T05:31:21Z",
@@ -575,7 +575,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.992,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-09-19T05:41:49Z",
@@ -605,7 +605,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.992,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-09-19T04:39:09Z",
@@ -652,7 +652,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.931,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-09-19T06:25:47Z",
@@ -672,7 +672,7 @@
    "qc_hf_sigma": 0.002
   },
   "PF-MARQUESAS": {
-   "observed": false,
+   "observed": true,
    "gauge": "ioc:nuku",
    "H2": 0.102,
    "Z": 0.168,
@@ -682,7 +682,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.875,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-09-19T06:01:24Z",
@@ -712,7 +712,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.994,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-09-19T07:52:33Z",
@@ -742,7 +742,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.992,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-09-19T06:37:55Z",
@@ -772,7 +772,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.958,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-09-19T14:28:53Z",
@@ -802,7 +802,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.931,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-09-19T14:46:07Z",
@@ -832,7 +832,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.944,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-09-19T15:11:39Z",
@@ -852,7 +852,7 @@
    "qc_hf_sigma": 0.005
   },
   "CL-VALPARAISO": {
-   "observed": false,
+   "observed": true,
    "gauge": "ioc:valp",
    "H2": 0.063,
    "Z": 0.069,
@@ -862,7 +862,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.861,
+   "completeness": 0.903,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-09-19T15:26:58Z",
@@ -892,7 +892,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.917,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-09-19T15:42:49Z",
@@ -922,7 +922,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.986,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-09-19T11:06:08Z",
@@ -952,7 +952,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.972,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-09-19T13:13:37Z",
@@ -1072,7 +1072,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.997,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-09-19T07:04:04Z",
@@ -1132,7 +1132,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.953,
+   "completeness": 0.994,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-09-19T08:57:06Z",
@@ -1162,7 +1162,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.972,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-09-19T09:51:55Z",
@@ -1252,7 +1252,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.917,
+   "completeness": 0.972,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-09-19T03:29:49Z",
@@ -1312,7 +1312,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.903,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2025-09-19T01:44:00Z",
@@ -1344,7 +1344,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.986,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2025-09-19T02:26:29Z",
@@ -1434,7 +1434,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.994,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2025-09-19T02:09:58Z",
@@ -1494,7 +1494,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.997,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2025-09-19T00:18:30Z",
@@ -1789,7 +1789,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.997,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2025-09-19T00:57:22Z",

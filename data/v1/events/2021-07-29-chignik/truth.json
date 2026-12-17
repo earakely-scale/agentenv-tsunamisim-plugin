@@ -104,7 +104,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.997,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2021-07-29T10:49:08Z",
@@ -134,7 +134,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.958,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2021-07-29T10:45:56Z",
@@ -181,7 +181,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.967,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2021-07-29T14:23:16Z",
@@ -468,7 +468,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.947,
+   "completeness": 0.95,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2021-07-29T17:05:11Z",
@@ -528,7 +528,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.95,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2021-07-29T17:56:45Z",
@@ -648,7 +648,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.906,
+   "completeness": 0.908,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2021-07-29T16:57:00Z",
@@ -678,7 +678,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.997,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2021-07-29T16:28:49Z",
@@ -708,7 +708,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.997,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2021-07-29T15:33:12Z",
@@ -768,7 +768,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.608,
+   "completeness": 0.625,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2021-07-29T18:06:56Z",
@@ -858,7 +858,7 @@
     "1": "2021-07-30T12:15:00Z",
     "3": null
    },
-   "completeness": 0.886,
+   "completeness": 0.997,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2021-07-29T23:45:58Z",
@@ -873,6 +873,7 @@
    "n_despiked": 163,
    "qc_offset": 1.078,
    "n_despiked_window": 62,
+   "qc_reject": "residual offset 1.08 m > max(0.35 m, 0.6 x H2)",
    "dt_s": 60,
    "qc_pre_sigma": 0.032,
    "qc_hf_sigma": 0.015
@@ -888,7 +889,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.903,
+   "completeness": 0.972,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2021-07-30T00:03:14Z",
@@ -918,7 +919,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.903,
+   "completeness": 0.972,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2021-07-30T00:20:21Z",
@@ -948,7 +949,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.917,
+   "completeness": 0.972,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2021-07-29T19:58:15Z",
@@ -978,7 +979,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.708,
+   "completeness": 0.817,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2021-07-29T21:35:11Z",
@@ -1038,7 +1039,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.986,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2021-07-29T18:54:16Z",
@@ -1068,7 +1069,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.942,
+   "completeness": 0.997,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2021-07-29T19:54:39Z",
@@ -1133,7 +1134,7 @@
     "1": "2021-07-30T02:52:00Z",
     "3": null
    },
-   "completeness": 0.942,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2021-07-29T17:12:21Z",
@@ -1164,7 +1165,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.853,
+   "completeness": 0.881,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2021-07-29T18:07:10Z",
@@ -1497,7 +1498,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.994,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2021-07-29T08:05:10Z",
@@ -1527,7 +1528,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.994,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2021-07-29T07:19:10Z",

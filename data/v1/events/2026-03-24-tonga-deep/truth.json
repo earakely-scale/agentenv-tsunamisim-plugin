@@ -373,7 +373,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.944,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2026-03-24T15:12:33Z",
@@ -527,7 +527,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.156,
+   "completeness": 0.231,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2026-03-24T05:46:50Z",
@@ -624,7 +624,7 @@
    "qc_hf_sigma": 0.015
   },
   "PF-TAHITI": {
-   "observed": false,
+   "observed": true,
    "gauge": "ioc:pape",
    "H2": 0.024,
    "Z": 0.02,
@@ -634,7 +634,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.861,
+   "completeness": 0.917,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2026-03-24T08:14:06Z",
@@ -664,7 +664,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.931,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2026-03-24T09:47:46Z",
@@ -711,7 +711,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.972,
+   "completeness": 0.975,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2026-03-24T06:20:57Z",
@@ -741,7 +741,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.869,
+   "completeness": 0.883,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2026-03-24T19:45:37Z",
@@ -801,7 +801,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.986,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2026-03-24T18:47:03Z",
@@ -831,7 +831,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.917,
+   "completeness": 0.944,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2026-03-24T18:28:13Z",
@@ -861,7 +861,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.903,
+   "completeness": 0.972,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2026-03-24T18:05:15Z",
@@ -891,7 +891,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.972,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2026-03-24T14:02:48Z",
@@ -921,7 +921,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.944,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2026-03-24T19:19:50Z",
@@ -1011,7 +1011,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.564,
+   "completeness": 0.575,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2026-03-24T20:12:45Z",
@@ -1091,7 +1091,7 @@
    "qc_hf_sigma": 0.006
   },
   "SV-ACAJUTLA": {
-   "observed": false,
+   "observed": true,
    "gauge": "ioc:acaj",
    "H2": 0.043,
    "Z": 0.09,
@@ -1101,7 +1101,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.889,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2026-03-24T18:27:45Z",
@@ -1121,7 +1121,7 @@
    "qc_hf_sigma": 0.016
   },
   "CR-QUEPOS": {
-   "observed": false,
+   "observed": true,
    "gauge": "ioc:quepo",
    "H2": 0.043,
    "Z": 0.084,
@@ -1131,7 +1131,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.875,
+   "completeness": 0.958,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2026-03-24T19:18:04Z",
@@ -1161,7 +1161,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.806,
+   "completeness": 0.808,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2026-03-24T09:01:04Z",
@@ -1281,7 +1281,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.972,
+   "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
    "eta": "2026-03-24T13:56:23Z",
@@ -1343,7 +1343,7 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.997,
+   "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
    "eta": "2026-03-24T15:31:05Z",

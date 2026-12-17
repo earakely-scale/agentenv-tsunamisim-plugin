@@ -172,11 +172,30 @@ def _window_stats(t: np.ndarray, r: np.ndarray, zigzag_m: float):
     return h2, z, half, et, swing
 
 
+def _covered(ok: np.ndarray, max_gap: int) -> np.ndarray:
+    """ok with interior runs of False no longer than max_gap samples set to True."""
+    ok = np.asarray(ok, dtype=bool).copy()
+    if max_gap <= 0 or ok.size == 0:
+        return ok
+    i, n = 0, ok.size
+    while i < n:
+        if ok[i]:
+            i += 1
+            continue
+        j = i
+        while j < n and not ok[j]:
+            j += 1
+        if i > 0 and j < n and (j - i) <= max_gap:
+            ok[i:j] = True
+        i = j
+    return ok
+
+
 def zone_truth(t0: float, dt: float, raw, tide, origin: float, eta: float, *, zigzag_m: float = 0.02,
                onset_lead_s: float = 1800.0, window_s: float = 12 * 3600.0, obs_window_s: float = 6 * 3600.0,
                obs_frac: float = 0.9, tz_m: float = 0.1, end_pad_s: float = 3600.0, gauge: str | None = None,
                detide: str | None = None, qc_offset_m: float | None = None, qc_offset_frac: float = 0.6,
-               qc_offset_window_s: float = 7200.0, qc_max_flags: int | None = None) -> dict:
+               qc_offset_window_s: float = 7200.0, qc_max_flags: int | None = None, gap_tol_s: float = 0.0) -> dict:
     """Truth record for one zone (contract section 4). Times in epoch seconds; returns ISO strings."""
     raw = np.asarray(raw, dtype=float)
     r, flags, mean = residual(t0, dt, raw, tide, origin, eta)
@@ -186,7 +205,9 @@ def zone_truth(t0: float, dt: float, raw, tide, origin: float, eta: float, *, zi
     w = (t >= t_on) & (t <= t_w1)
     ow = (t >= t_on) & (t < t_on + obs_window_s)
     n_obs = int(ow.sum())
-    completeness = float(np.isfinite(r[ow]).mean()) if n_obs else 0.0
+    # gap_tol_s > 0: missing runs no longer than gap_tol_s count as covered (routine 5-min IOC/GOES transmission
+    # gaps are far shorter than tsunami periods and do not hide a crest or trough pair).
+    completeness = float(_covered(np.isfinite(r[ow]), int(gap_tol_s // dt)).mean()) if n_obs else 0.0
     observed = completeness >= obs_frac and n_obs > 0
     censored, censor_value, t_last = False, None, None
     tw, rw = t[w], r[w]
