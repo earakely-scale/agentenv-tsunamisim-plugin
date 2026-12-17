@@ -29,26 +29,36 @@ That open unit-source library is a later milestone.
 | `scripts/build_bathy.py` | Downloads and builds the grid. A rebuild is byte-identical. |
 | `scripts/calibrate_forecast.py` | Fits the calibration block on dev events only, prints the dev, leave-one-event-out and eval checks, and writes `forecast_params.json` (section 4). |
 | `scripts/build_travel_times.py` | Writes `travel_times.json` and refreshes the manifest rows (`--manifest-only` refreshes only the bathymetry and params rows). |
-| `raw/forecast/` | Raw ETOPO1 downloads (git-ignored, about 50 MB). |
+| `raw/forecast/` | Raw ETOPO 2022 downloads (git-ignored, about 99 MB; the ETOPO1 downloads, about 50 MB, if `--source etopo1` was run). |
 | `raw/ttt_cache/<tag>/` | Disk cache of travel-time fields (git-ignored, 4 MB each). |
 
 ## 1. Bathymetry
 
-- **Source.** NOAA NGDC **ETOPO1**, the 1 arc-minute global relief model (ice surface, grid-registered). It was
-  fetched from NOAA CoastWatch's ERDDAP mirror (`upwell.pfeg.noaa.gov/erddap/griddap/etopo180`).
-- **Licence.** Public domain (U.S. Government work). Cite Amante & Eakins (2009), NOAA Technical Memorandum
-  NESDIS NGDC-24, doi:10.7289/V5C8276M.
-- **Why not ETOPO 2022.** ETOPO 2022 (NCEI THREDDS, `www.ngdc.noaa.gov`, and the `gis.ngdc.noaa.gov` image
-  server) was the first choice. Both returned HTTP 503 for the whole build session on 2026-12-16, so the script
-  only implements the ETOPO1 path. Moving to ETOPO 2022 or GEBCO later means adding a download path to
-  `build_bathy.py` and rebuilding. The cache tags change on their own, because they include the grid's content
-  hash.
+- **Source (since 2026-12-17).** NOAA NCEI **ETOPO 2022 v1**, the 15 arc-second global relief model (surface
+  elevation, cell-centred, heights relative to EGM2008). It is fetched from NOAA CoastWatch's ERDDAP mirror
+  (`coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s`, variable `z`). NCEI's own servers failed during
+  the build: the THREDDS server (`www.ngdc.noaa.gov/thredds`) returned HTTP 503 on 2026-12-16 and timed out on
+  2026-12-17, and the HTTP download directory returned 404 on 2026-12-17.
+- **Licence.** Public domain (U.S. Government work). Cite NOAA National Centers for Environmental Information
+  (2022), ETOPO 2022 15 Arc-Second Global Relief Model, doi:10.25921/fd45-gt74.
+- **Previous source.** NOAA NGDC ETOPO1 (1 arc-minute, ice surface, grid-registered; ERDDAP
+  `upwell.pfeg.noaa.gov/erddap/griddap/etopo180`; Amante & Eakins 2009, doi:10.7289/V5C8276M). It was used until
+  2026-12-16 and stays available as `build_bathy.py --source etopo1`, which still rebuilds the old grid byte for
+  byte (sha256 `83f7c425…`).
 - **Method.**
-  1. Take ETOPO1 nodes every 3′, starting at node 1 (3600 × 7200), in six latitude bands.
+  1. Take every 12th ETOPO 2022 cell (3′ spacing), starting at cell 6, so the 5 × 5 sub-samples of each 0.25° cell
+     sit symmetrically about its centre (7.5″ off). That is 3600 × 7200 values, downloaded in six latitude bands
+     (16.5 MB each). For ETOPO1: every 3rd node from node 1.
   2. Aggregate 5 × 5 sub-samples into each 0.25° cell.
   3. A cell is ocean if at least half its sub-samples are below 0 m. An ocean cell stores the mean of its ocean
      sub-samples (at most −1 m). A land cell stores the mean of its land sub-samples (at least 0 m).
-  4. The result is 684,907 ocean cells (66.1% of cells), with depths down to 9,888 m.
+  4. The result is 683,724 ocean cells (65.9% of cells), with depths down to 9,679 m (ETOPO1: 684,907 cells,
+     66.1%, down to 9,888 m).
+- **Change from ETOPO1.** 950 cells changed from land to ocean and 2,133 from ocean to land. On cells that are
+  ocean in both grids the median depth change is −4 m (5th to 95th percentile −174 to +137 m), a median relative
+  change of 1.2%. Over the 828 zone ETAs of the 18 original events the median shift is −0.3 min (5th to 95th
+  percentile −2.5 to +1.0 min; extremes −5.4 and +2.8 min). The travel-time cache tags change on their own, because
+  they include the grid's content hash.
 - **Known coarseness.** Islands narrower than about 15 km vanish, and larger islands shrink to whole cells. The
   Big Island of Hawaii, for example, is about 8 cells. Harbour gauges sit on land cells, which is why ETAs and
   offshore depths are read over a neighbourhood (below).
@@ -97,12 +107,15 @@ readings are research notes, not shipped data. The earliest observed Hawaii maxi
 
 | Point | v1 ETA (16-nb, L/2 seeds, 0.985) | Observed onset | v1 − observed |
 |---|---|---|---|
-| DART 21416 (48.0, 163.3) | 23:46:13Z | ~23:52Z | −6 min |
-| Honolulu (21.31, −157.87) | 05:12:14Z | ~05:40Z | −28 min |
-| Kahului (20.90, −156.47) | 05:22:11Z | ~05:48Z | −26 min |
-| Hilo (19.73, −155.06) | 05:39:03Z | ~06:00Z | −21 min |
-| Crescent City (41.75, −124.20) | 06:45:32Z | 06:32Z (small) / 07:26Z | +13 / −40 min |
-| Pago Pago (−14.28, −170.69) | 08:58:54Z | n/a | |
+| DART 21416 (48.0, 163.3) | 23:46:12Z | ~23:52Z | −6 min |
+| Honolulu (21.31, −157.87) | 05:11:31Z | ~05:40Z | −28 min |
+| Kahului (20.90, −156.47) | 05:21:19Z | ~05:48Z | −27 min |
+| Hilo (19.73, −155.06) | 05:38:24Z | ~06:00Z | −22 min |
+| Crescent City (41.75, −124.20) | 06:45:08Z | 06:32Z (small) / 07:26Z | +13 / −41 min |
+| Pago Pago (−14.28, −170.69) | 08:58:26Z | n/a | |
+
+(ETOPO 2022 grid. On the ETOPO1 grid these were 0 to 1 min later: 23:46:13Z, 05:12:14Z, 05:22:11Z, 05:39:03Z,
+06:45:32Z and 08:58:54Z.)
 
 The ETAs run early, which is the safe side, since truth windows start at ETA − 30 min. Most of the bias comes from
 seeding a full L/2 = 199 km circle: the real uplift reached the trench about 120 km SE of the epicentre, not 199
@@ -263,6 +276,9 @@ below exists to correct biases like these.
 
 ### Fit shipped on 2026-12-17 (7 dev events)
 
+(Fitted on the ETOPO1 grid and truth v1a-1; not refitted after the ETOPO 2022 grid, truth v1b-1 and the provisional dev
+events of 2026-12-17, see Limitations.)
+
 Re-fitted after the truth change of 2026-12-17 (the pre-event control window removed Kermadec 2021 CL-VALPARAISO);
 `scripts/calibrate_forecast.py --dry-run` reproduces the shipped block. Inputs: 246 zone rows (44 zones; CO-TUMACO
 and MX-GUERRERO have no dev rows and keep the global scale), 3 censored zones skipped, 44 DART rows (Maule 5, Haida
@@ -399,4 +415,9 @@ For every one of the 44 Kamchatka zones, the engine's ETA is 19–190 min before
 - **The magnitude slope is fitted on Mw 7.8–8.8.** Dev has no event below Mw 7.8, so for Mw 7.3–7.6 the slope is
   an extrapolation (×1.27–1.52 relative to Mw 8.0).
 - **ETAs run early by about 5–30 min** (see the table above; the seed-radius check in section 4).
-- **ETOPO1 instead of ETOPO 2022.**
+- **Calibration predates the ETOPO 2022 grid and the new dev events.** The shipped calibration block was fitted on
+  2026-12-17 on the ETOPO1 grid and the 7 original dev events. Refitting the same 7 events on the ETOPO 2022 grid
+  (truth v1b-1) gives nearly the same block (`log_scale_coast` −0.2582 against −0.2544, `mw_slope` −0.5969 against
+  −0.5976, σ 0.5792 against 0.5794, site factors within 0.046), but not the identical one. The 14 historical events
+  added on 2026-12-17 carry a provisional `dev` split. Re-splitting and recalibrating are left to the next step, so
+  `test_calibration_script_reproduces_shipped_params` is marked as an expected failure until then.

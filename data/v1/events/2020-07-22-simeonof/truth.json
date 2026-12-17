@@ -1,5 +1,5 @@
 {
- "truth_version": "v1a-1",
+ "truth_version": "v1b-1",
  "event_id": "2020-07-22-simeonof",
  "eta_source": "travel_times.json (auto)",
  "zones": {
@@ -8,7 +8,7 @@
    "gauge": "coops:1617760",
    "H2": 0.051,
    "Z": 0.09,
-   "T_z": "2020-07-22T11:02:38Z",
+   "T_z": "2020-07-22T11:02:58Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -17,8 +17,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2020-07-22T11:02:38Z",
-   "T_onset": "2020-07-22T10:32:38Z",
+   "eta": "2020-07-22T11:02:58Z",
+   "T_onset": "2020-07-22T10:32:58Z",
    "mean_removed": 0.1817,
    "max_swing": {
     "t1": "2020-07-22T11:41:00Z",
@@ -31,14 +31,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.021,
-   "qc_hf_sigma": 0.004
+   "qc_hf_sigma": 0.004,
+   "noise_band_m": 0.012,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "HI-KAWAIHAE": {
    "observed": true,
    "gauge": "coops:1617433",
    "H2": 0.02,
    "Z": 0.025,
-   "T_z": "2020-07-22T11:00:20Z",
+   "T_z": "2020-07-22T11:00:25Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -47,8 +53,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2020-07-22T11:00:20Z",
-   "T_onset": "2020-07-22T10:30:20Z",
+   "eta": "2020-07-22T11:00:25Z",
+   "T_onset": "2020-07-22T10:30:25Z",
    "mean_removed": 0.2401,
    "max_swing": {
     "t1": "2020-07-22T12:42:00Z",
@@ -61,7 +67,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.01,
-   "qc_hf_sigma": 0.003
+   "qc_hf_sigma": 0.003,
+   "noise_band_m": 0.009,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "HI-KAHULUI": {
    "observed": true,
@@ -77,8 +89,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2020-07-22T10:51:56Z",
-   "T_onset": "2020-07-22T10:21:56Z",
+   "eta": "2020-07-22T10:51:53Z",
+   "T_onset": "2020-07-22T10:21:53Z",
    "mean_removed": 0.1865,
    "max_swing": {
     "t1": "2020-07-22T11:46:00Z",
@@ -91,14 +103,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.028,
-   "qc_hf_sigma": 0.005
+   "qc_hf_sigma": 0.005,
+   "noise_band_m": 0.015,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "HI-HONOLULU": {
    "observed": true,
    "gauge": "coops:1612340",
    "H2": 0.077,
    "Z": 0.083,
-   "T_z": "2020-07-22T10:47:01Z",
+   "T_z": "2020-07-22T10:46:18Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -107,8 +125,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2020-07-22T10:47:01Z",
-   "T_onset": "2020-07-22T10:17:01Z",
+   "eta": "2020-07-22T10:46:18Z",
+   "T_onset": "2020-07-22T10:16:18Z",
    "mean_removed": 0.1931,
    "max_swing": {
     "t1": "2020-07-22T13:23:00Z",
@@ -121,14 +139,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.033,
-   "qc_hf_sigma": 0.005
+   "qc_hf_sigma": 0.005,
+   "noise_band_m": 0.015,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "HI-NAWILIWILI": {
    "observed": true,
    "gauge": "coops:1611400",
    "H2": 0.028,
    "Z": 0.043,
-   "T_z": "2020-07-22T10:43:20Z",
+   "T_z": "2020-07-22T10:43:04Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -137,8 +161,8 @@
    "completeness": 0.981,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2020-07-22T10:43:20Z",
-   "T_onset": "2020-07-22T10:13:20Z",
+   "eta": "2020-07-22T10:43:04Z",
+   "T_onset": "2020-07-22T10:13:04Z",
    "mean_removed": 0.0527,
    "max_swing": {
     "t1": "2020-07-22T18:08:00Z",
@@ -151,7 +175,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.015,
-   "qc_hf_sigma": 0.004
+   "qc_hf_sigma": 0.004,
+   "noise_band_m": 0.012,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "AS-PAGOPAGO": {
    "observed": false,
@@ -167,7 +197,7 @@
    "completeness": 0.0,
    "censored": false,
    "detide": null,
-   "eta": "2020-07-22T16:00:14Z",
+   "eta": "2020-07-22T15:59:43Z",
    "reason": "no gauge data for this event"
   },
   "GU-APRA": {
@@ -175,7 +205,7 @@
    "gauge": "coops:1630000",
    "H2": 0.027,
    "Z": 0.032,
-   "T_z": "2020-07-22T14:20:11Z",
+   "T_z": "2020-07-22T14:20:22Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -184,8 +214,8 @@
    "completeness": 0.981,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2020-07-22T14:20:11Z",
-   "T_onset": "2020-07-22T13:50:11Z",
+   "eta": "2020-07-22T14:20:22Z",
+   "T_onset": "2020-07-22T13:50:22Z",
    "mean_removed": 0.1317,
    "max_swing": {
     "t1": "2020-07-22T14:07:00Z",
@@ -198,14 +228,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.016,
-   "qc_hf_sigma": 0.001
+   "qc_hf_sigma": 0.001,
+   "noise_band_m": 0.003,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "JP-HOKKAIDO-E": {
    "observed": true,
    "gauge": "ioc:hana",
    "H2": 0.037,
    "Z": 0.064,
-   "T_z": "2020-07-22T11:24:04Z",
+   "T_z": "2020-07-22T11:22:45Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -214,8 +250,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T11:24:04Z",
-   "T_onset": "2020-07-22T10:54:04Z",
+   "eta": "2020-07-22T11:22:45Z",
+   "T_onset": "2020-07-22T10:52:45Z",
    "mean_removed": 0.0044,
    "max_swing": {
     "t1": "2020-07-22T17:52:00Z",
@@ -228,14 +264,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.018,
-   "qc_hf_sigma": 0.003
+   "qc_hf_sigma": 0.003,
+   "noise_band_m": 0.009,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "JP-SANRIKU": {
    "observed": true,
    "gauge": "ioc:ofun",
    "H2": 0.028,
    "Z": 0.047,
-   "T_z": "2020-07-22T12:02:45Z",
+   "T_z": "2020-07-22T12:00:57Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -244,8 +286,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T12:02:45Z",
-   "T_onset": "2020-07-22T11:32:45Z",
+   "eta": "2020-07-22T12:00:57Z",
+   "T_onset": "2020-07-22T11:30:57Z",
    "mean_removed": -0.01,
    "max_swing": {
     "t1": "2020-07-22T20:01:00Z",
@@ -258,14 +300,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.015,
-   "qc_hf_sigma": 0.006
+   "qc_hf_sigma": 0.006,
+   "noise_band_m": 0.018,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "JP-BOSO": {
    "observed": true,
    "gauge": "ioc:mera",
    "H2": 0.027,
    "Z": 0.061,
-   "T_z": "2020-07-22T12:32:46Z",
+   "T_z": "2020-07-22T12:30:58Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -274,8 +322,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T12:32:46Z",
-   "T_onset": "2020-07-22T12:02:46Z",
+   "eta": "2020-07-22T12:30:58Z",
+   "T_onset": "2020-07-22T12:00:58Z",
    "mean_removed": -0.0061,
    "max_swing": {
     "t1": "2020-07-22T15:29:00Z",
@@ -288,14 +336,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.025,
-   "qc_hf_sigma": 0.007
+   "qc_hf_sigma": 0.007,
+   "noise_band_m": 0.021,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "JP-KII": {
    "observed": true,
    "gauge": "ioc:kusm",
    "H2": 0.035,
    "Z": 0.071,
-   "T_z": "2020-07-22T13:19:31Z",
+   "T_z": "2020-07-22T13:17:48Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -304,8 +358,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T13:19:31Z",
-   "T_onset": "2020-07-22T12:49:31Z",
+   "eta": "2020-07-22T13:17:48Z",
+   "T_onset": "2020-07-22T12:47:48Z",
    "mean_removed": -0.0166,
    "max_swing": {
     "t1": "2020-07-22T21:15:00Z",
@@ -318,7 +372,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.021,
-   "qc_hf_sigma": 0.005
+   "qc_hf_sigma": 0.005,
+   "noise_band_m": 0.015,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "RU-KAMCHATKA": {
    "observed": true,
@@ -334,8 +394,8 @@
    "completeness": 0.975,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T10:00:31Z",
-   "T_onset": "2020-07-22T09:30:31Z",
+   "eta": "2020-07-22T10:00:47Z",
+   "T_onset": "2020-07-22T09:30:47Z",
    "mean_removed": 0.0081,
    "max_swing": {
     "t1": "2020-07-22T17:29:00Z",
@@ -348,7 +408,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.019,
-   "qc_hf_sigma": 0.003
+   "qc_hf_sigma": 0.003,
+   "noise_band_m": 0.009,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "RU-KURILS": {
    "observed": false,
@@ -364,7 +430,7 @@
    "completeness": 0.0,
    "censored": false,
    "detide": null,
-   "eta": "2020-07-22T11:23:21Z",
+   "eta": "2020-07-22T11:18:50Z",
    "reason": "no gauge data for this event"
   },
   "PH-MINDANAO": {
@@ -372,7 +438,7 @@
    "gauge": "ioc:davo",
    "H2": 0.037,
    "Z": 0.075,
-   "T_z": "2020-07-22T16:49:11Z",
+   "T_z": "2020-07-22T16:49:31Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -381,8 +447,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T16:49:11Z",
-   "T_onset": "2020-07-22T16:19:11Z",
+   "eta": "2020-07-22T16:49:31Z",
+   "T_onset": "2020-07-22T16:19:31Z",
    "mean_removed": -0.0029,
    "max_swing": {
     "t1": "2020-07-22T19:31:00Z",
@@ -395,14 +461,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.022,
-   "qc_hf_sigma": 0.002
+   "qc_hf_sigma": 0.002,
+   "noise_band_m": 0.006,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "ID-SULAWESI-N": {
    "observed": true,
    "gauge": "ioc:bitu",
    "H2": 0.045,
    "Z": 0.088,
-   "T_z": "2020-07-22T17:29:16Z",
+   "T_z": "2020-07-22T17:29:32Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -411,8 +483,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T17:29:16Z",
-   "T_onset": "2020-07-22T16:59:16Z",
+   "eta": "2020-07-22T17:29:32Z",
+   "T_onset": "2020-07-22T16:59:32Z",
    "mean_removed": null,
    "max_swing": {
     "t1": "2020-07-22T18:48:00Z",
@@ -425,7 +497,13 @@
    "n_despiked_window": 0,
    "dt_s": 180,
    "qc_pre_sigma": 0.019,
-   "qc_hf_sigma": 0.002
+   "qc_hf_sigma": 0.002,
+   "noise_band_m": 0.006,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "PG-MANUS": {
    "observed": false,
@@ -441,7 +519,7 @@
    "completeness": 0.0,
    "censored": false,
    "detide": null,
-   "eta": "2020-07-22T16:11:14Z",
+   "eta": "2020-07-22T16:10:50Z",
    "reason": "no gauge data for this event"
   },
   "SB-HONIARA": {
@@ -449,7 +527,7 @@
    "gauge": "ioc:solo",
    "H2": 0.068,
    "Z": 0.099,
-   "T_z": "2020-07-22T17:02:06Z",
+   "T_z": "2020-07-22T17:00:12Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -458,8 +536,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T17:02:06Z",
-   "T_onset": "2020-07-22T16:32:06Z",
+   "eta": "2020-07-22T17:00:12Z",
+   "T_onset": "2020-07-22T16:30:12Z",
    "mean_removed": -0.004,
    "max_swing": {
     "t1": "2020-07-22T20:16:00Z",
@@ -472,14 +550,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.018,
-   "qc_hf_sigma": 0.001
+   "qc_hf_sigma": 0.001,
+   "noise_band_m": 0.003,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "VU-EFATE": {
    "observed": true,
    "gauge": "ioc:vanu",
    "H2": 0.017,
    "Z": 0.028,
-   "T_z": "2020-07-22T17:19:11Z",
+   "T_z": "2020-07-22T17:18:45Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -488,8 +572,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T17:19:11Z",
-   "T_onset": "2020-07-22T16:49:11Z",
+   "eta": "2020-07-22T17:18:45Z",
+   "T_onset": "2020-07-22T16:48:45Z",
    "mean_removed": -0.026,
    "max_swing": {
     "t1": "2020-07-22T23:07:00Z",
@@ -502,14 +586,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.014,
-   "qc_hf_sigma": 0.0
+   "qc_hf_sigma": 0.0,
+   "noise_band_m": 0.0,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "NC-LOYALTY": {
    "observed": true,
    "gauge": "ioc:lifo",
    "H2": 0.03,
-   "Z": 0.018,
-   "T_z": "2020-07-22T17:53:40Z",
+   "Z": 0.016,
+   "T_z": "2020-07-22T17:54:21Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -518,8 +608,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T17:53:40Z",
-   "T_onset": "2020-07-22T17:23:40Z",
+   "eta": "2020-07-22T17:54:21Z",
+   "T_onset": "2020-07-22T17:24:21Z",
    "mean_removed": -0.028,
    "max_swing": {
     "t1": "2020-07-23T00:09:00Z",
@@ -532,14 +622,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.014,
-   "qc_hf_sigma": 0.001
+   "qc_hf_sigma": 0.001,
+   "noise_band_m": 0.003,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "FJ-SUVA": {
    "observed": true,
    "gauge": "ioc:viti",
    "H2": 0.041,
    "Z": 0.0,
-   "T_z": "2020-07-22T17:23:41Z",
+   "T_z": "2020-07-22T17:23:49Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -548,8 +644,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T17:23:41Z",
-   "T_onset": "2020-07-22T16:53:41Z",
+   "eta": "2020-07-22T17:23:49Z",
+   "T_onset": "2020-07-22T16:53:49Z",
    "mean_removed": -0.0246,
    "max_swing": {
     "t1": "2020-07-22T23:29:00Z",
@@ -562,14 +658,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.013,
-   "qc_hf_sigma": 0.002
+   "qc_hf_sigma": 0.002,
+   "noise_band_m": 0.006,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "TO-TONGATAPU": {
    "observed": true,
    "gauge": "ioc:nkfa",
    "H2": 0.031,
    "Z": 0.017,
-   "T_z": "2020-07-22T17:07:56Z",
+   "T_z": "2020-07-22T17:07:49Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -578,8 +680,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T17:07:56Z",
-   "T_onset": "2020-07-22T16:37:56Z",
+   "eta": "2020-07-22T17:07:49Z",
+   "T_onset": "2020-07-22T16:37:49Z",
    "mean_removed": -0.0081,
    "max_swing": {
     "t1": "2020-07-22T18:27:00Z",
@@ -592,14 +694,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.021,
-   "qc_hf_sigma": 0.002
+   "qc_hf_sigma": 0.002,
+   "noise_band_m": 0.006,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "WS-APIA": {
    "observed": true,
    "gauge": "ioc:upol",
    "H2": 0.022,
    "Z": 0.023,
-   "T_z": "2020-07-22T15:57:48Z",
+   "T_z": "2020-07-22T15:57:15Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -608,8 +716,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T15:57:48Z",
-   "T_onset": "2020-07-22T15:27:48Z",
+   "eta": "2020-07-22T15:57:15Z",
+   "T_onset": "2020-07-22T15:27:15Z",
    "mean_removed": 0.0012,
    "max_swing": {
     "t1": "2020-07-22T15:36:00Z",
@@ -622,14 +730,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.016,
-   "qc_hf_sigma": 0.002
+   "qc_hf_sigma": 0.002,
+   "noise_band_m": 0.006,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "CK-RAROTONGA": {
    "observed": true,
    "gauge": "ioc:raro",
    "H2": 0.027,
    "Z": 0.026,
-   "T_z": "2020-07-22T16:55:42Z",
+   "T_z": "2020-07-22T16:55:12Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -638,8 +752,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T16:55:42Z",
-   "T_onset": "2020-07-22T16:25:42Z",
+   "eta": "2020-07-22T16:55:12Z",
+   "T_onset": "2020-07-22T16:25:12Z",
    "mean_removed": 0.0157,
    "max_swing": {
     "t1": "2020-07-22T23:01:00Z",
@@ -652,14 +766,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.015,
-   "qc_hf_sigma": 0.011
+   "qc_hf_sigma": 0.011,
+   "noise_band_m": 0.033,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "PF-TAHITI": {
    "observed": true,
    "gauge": "ioc:pape",
    "H2": 0.023,
    "Z": 0.035,
-   "T_z": "2020-07-22T16:27:31Z",
+   "T_z": "2020-07-22T16:27:45Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -668,8 +788,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T16:27:31Z",
-   "T_onset": "2020-07-22T15:57:31Z",
+   "eta": "2020-07-22T16:27:45Z",
+   "T_onset": "2020-07-22T15:57:45Z",
    "mean_removed": -0.0246,
    "max_swing": {
     "t1": "2020-07-22T18:25:00Z",
@@ -682,7 +802,13 @@
    "n_despiked_window": 2,
    "dt_s": 60,
    "qc_pre_sigma": 0.021,
-   "qc_hf_sigma": 0.001
+   "qc_hf_sigma": 0.001,
+   "noise_band_m": 0.003,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "PF-MARQUESAS": {
    "observed": true,
@@ -698,8 +824,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T15:31:56Z",
-   "T_onset": "2020-07-22T15:01:56Z",
+   "eta": "2020-07-22T15:32:28Z",
+   "T_onset": "2020-07-22T15:02:28Z",
    "mean_removed": -0.0125,
    "max_swing": {
     "t1": "2020-07-22T22:16:00Z",
@@ -712,7 +838,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.025,
-   "qc_hf_sigma": 0.007
+   "qc_hf_sigma": 0.007,
+   "noise_band_m": 0.021,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "NZ-EAST": {
    "observed": true,
@@ -728,8 +860,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T19:18:40Z",
-   "T_onset": "2020-07-22T18:48:40Z",
+   "eta": "2020-07-22T19:18:09Z",
+   "T_onset": "2020-07-22T18:48:09Z",
    "mean_removed": 0.1648,
    "max_swing": {
     "t1": "2020-07-22T23:55:00Z",
@@ -742,14 +874,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.037,
-   "qc_hf_sigma": 0.006
+   "qc_hf_sigma": 0.006,
+   "noise_band_m": 0.018,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "NZ-KERMADEC": {
    "observed": true,
    "gauge": "ioc:rbct",
    "H2": 0.062,
    "Z": 0.0,
-   "T_z": "2020-07-22T17:35:00Z",
+   "T_z": "2020-07-22T17:34:00Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -758,8 +896,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T18:04:02Z",
-   "T_onset": "2020-07-22T17:34:02Z",
+   "eta": "2020-07-22T18:03:40Z",
+   "T_onset": "2020-07-22T17:33:40Z",
    "mean_removed": -0.0068,
    "max_swing": {
     "t1": "2020-07-22T19:42:00Z",
@@ -772,7 +910,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.031,
-   "qc_hf_sigma": 0.009
+   "qc_hf_sigma": 0.009,
+   "noise_band_m": 0.027,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "CL-IQUIQUE": {
    "observed": false,
@@ -785,11 +929,11 @@
     "1": null,
     "3": null
    },
-   "completeness": 0.819,
+   "completeness": 0.822,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T22:53:34Z",
-   "T_onset": "2020-07-22T22:23:34Z",
+   "eta": "2020-07-22T22:54:21Z",
+   "T_onset": "2020-07-22T22:24:21Z",
    "mean_removed": -0.0084,
    "max_swing": {
     "t1": "2020-07-23T01:20:00Z",
@@ -802,14 +946,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.024,
-   "qc_hf_sigma": 0.011
+   "qc_hf_sigma": 0.011,
+   "noise_band_m": 0.033,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "CL-ANTOFAGASTA": {
    "observed": false,
    "gauge": "ioc:anto",
-   "H2": 0.033,
+   "H2": 0.036,
    "Z": 0.01,
-   "T_z": "2020-07-22T23:13:45Z",
+   "T_z": "2020-07-22T23:14:22Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -818,21 +968,27 @@
    "completeness": 0.861,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T23:13:45Z",
-   "T_onset": "2020-07-22T22:43:45Z",
+   "eta": "2020-07-22T23:14:22Z",
+   "T_onset": "2020-07-22T22:44:22Z",
    "mean_removed": -0.006,
    "max_swing": {
-    "t1": "2020-07-23T04:08:00Z",
-    "r1": -0.057,
-    "t2": "2020-07-23T04:20:00Z",
-    "r2": 0.009
+    "t1": "2020-07-23T10:30:00Z",
+    "r1": -0.082,
+    "t2": "2020-07-23T10:44:00Z",
+    "r2": -0.009
    },
    "n_despiked": 0,
    "qc_offset": 0.061,
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.019,
-   "qc_hf_sigma": 0.005
+   "qc_hf_sigma": 0.005,
+   "noise_band_m": 0.015,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "CL-COQUIMBO": {
    "observed": true,
@@ -848,8 +1004,8 @@
    "completeness": 0.914,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T23:47:45Z",
-   "T_onset": "2020-07-22T23:17:45Z",
+   "eta": "2020-07-22T23:47:50Z",
+   "T_onset": "2020-07-22T23:17:50Z",
    "mean_removed": -0.0206,
    "max_swing": {
     "t1": "2020-07-23T07:42:00Z",
@@ -862,24 +1018,30 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.027,
-   "qc_hf_sigma": 0.009
+   "qc_hf_sigma": 0.009,
+   "noise_band_m": 0.027,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "CL-VALPARAISO": {
    "observed": false,
    "gauge": "ioc:valp",
    "H2": 0.032,
    "Z": 0.043,
-   "T_z": "2020-07-23T00:04:26Z",
+   "T_z": "2020-07-23T00:06:00Z",
    "T_end": {
     "0.3": null,
     "1": null,
     "3": null
    },
-   "completeness": 0.819,
+   "completeness": 0.822,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-23T00:04:26Z",
-   "T_onset": "2020-07-22T23:34:26Z",
+   "eta": "2020-07-23T00:06:00Z",
+   "T_onset": "2020-07-22T23:36:00Z",
    "mean_removed": -0.0128,
    "max_swing": {
     "t1": "2020-07-23T06:32:00Z",
@@ -892,7 +1054,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.016,
-   "qc_hf_sigma": 0.005
+   "qc_hf_sigma": 0.005,
+   "noise_band_m": 0.015,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "CL-TALCAHUANO": {
    "observed": true,
@@ -908,8 +1076,8 @@
    "completeness": 0.958,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-23T00:21:29Z",
-   "T_onset": "2020-07-22T23:51:29Z",
+   "eta": "2020-07-23T00:22:50Z",
+   "T_onset": "2020-07-22T23:52:50Z",
    "mean_removed": -0.0619,
    "max_swing": {
     "t1": "2020-07-23T02:50:00Z",
@@ -922,7 +1090,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.041,
-   "qc_hf_sigma": 0.005
+   "qc_hf_sigma": 0.005,
+   "noise_band_m": 0.015,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "CL-RAPANUI": {
    "observed": false,
@@ -938,8 +1112,8 @@
    "completeness": 0.889,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T19:58:58Z",
-   "T_onset": "2020-07-22T19:28:58Z",
+   "eta": "2020-07-22T19:59:27Z",
+   "T_onset": "2020-07-22T19:29:27Z",
    "mean_removed": 0.0188,
    "max_swing": {
     "t1": "2020-07-23T02:55:00Z",
@@ -952,7 +1126,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.024,
-   "qc_hf_sigma": 0.018
+   "qc_hf_sigma": 0.018,
+   "noise_band_m": 0.054,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "PE-CALLAO": {
    "observed": true,
@@ -968,8 +1148,8 @@
    "completeness": 0.958,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T21:36:58Z",
-   "T_onset": "2020-07-22T21:06:58Z",
+   "eta": "2020-07-22T21:37:52Z",
+   "T_onset": "2020-07-22T21:07:52Z",
    "mean_removed": -0.0284,
    "max_swing": {
     "t1": "2020-07-23T07:23:00Z",
@@ -982,7 +1162,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.039,
-   "qc_hf_sigma": 0.016
+   "qc_hf_sigma": 0.016,
+   "noise_band_m": 0.048,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "EC-LIBERTAD": {
    "observed": true,
@@ -998,8 +1184,8 @@
    "completeness": 0.944,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T20:15:46Z",
-   "T_onset": "2020-07-22T19:45:46Z",
+   "eta": "2020-07-22T20:15:50Z",
+   "T_onset": "2020-07-22T19:45:50Z",
    "mean_removed": -0.0177,
    "max_swing": {
     "t1": "2020-07-22T21:44:00Z",
@@ -1012,7 +1198,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.031,
-   "qc_hf_sigma": 0.009
+   "qc_hf_sigma": 0.009,
+   "noise_band_m": 0.027,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "EC-GALAPAGOS": {
    "observed": true,
@@ -1028,8 +1220,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T18:56:03Z",
-   "T_onset": "2020-07-22T18:26:03Z",
+   "eta": "2020-07-22T18:55:07Z",
+   "T_onset": "2020-07-22T18:25:07Z",
    "mean_removed": 0.034,
    "max_swing": {
     "t1": "2020-07-23T05:07:00Z",
@@ -1042,7 +1234,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.029,
-   "qc_hf_sigma": 0.005
+   "qc_hf_sigma": 0.005,
+   "noise_band_m": 0.015,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "CO-TUMACO": {
    "observed": false,
@@ -1073,7 +1271,13 @@
    "qc_reject": "46 despiked samples in the window > 16 (unreliable record)",
    "dt_s": 60,
    "qc_pre_sigma": 0.059,
-   "qc_hf_sigma": 0.004
+   "qc_hf_sigma": 0.004,
+   "noise_band_m": 0.012,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "MX-GUERRERO": {
    "observed": false,
@@ -1089,7 +1293,7 @@
    "completeness": 0.0,
    "censored": false,
    "detide": null,
-   "eta": "2020-07-22T15:21:05Z",
+   "eta": "2020-07-22T15:22:09Z",
    "reason": "no gauge data for this event"
   },
   "MX-MANZANILLO": {
@@ -1106,8 +1310,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T14:50:26Z",
-   "T_onset": "2020-07-22T14:20:26Z",
+   "eta": "2020-07-22T14:51:20Z",
+   "T_onset": "2020-07-22T14:21:20Z",
    "mean_removed": -0.0099,
    "max_swing": {
     "t1": "2020-07-22T15:52:00Z",
@@ -1120,7 +1324,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.036,
-   "qc_hf_sigma": 0.009
+   "qc_hf_sigma": 0.009,
+   "noise_band_m": 0.027,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "SV-ACAJUTLA": {
    "observed": true,
@@ -1136,8 +1346,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T17:14:08Z",
-   "T_onset": "2020-07-22T16:44:08Z",
+   "eta": "2020-07-22T17:16:24Z",
+   "T_onset": "2020-07-22T16:46:24Z",
    "mean_removed": -0.0222,
    "max_swing": {
     "t1": "2020-07-23T03:37:00Z",
@@ -1150,14 +1360,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.0,
-   "qc_hf_sigma": 0.0
+   "qc_hf_sigma": 0.0,
+   "noise_band_m": 0.0,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "CR-QUEPOS": {
    "observed": true,
    "gauge": "ioc:quepo",
    "H2": 0.041,
    "Z": 0.048,
-   "T_z": "2020-07-22T18:08:57Z",
+   "T_z": "2020-07-22T18:10:13Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -1166,8 +1382,8 @@
    "completeness": 0.903,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T18:08:57Z",
-   "T_onset": "2020-07-22T17:38:57Z",
+   "eta": "2020-07-22T18:10:13Z",
+   "T_onset": "2020-07-22T17:40:13Z",
    "mean_removed": -0.0004,
    "max_swing": {
     "t1": "2020-07-22T18:01:00Z",
@@ -1180,7 +1396,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.021,
-   "qc_hf_sigma": 0.009
+   "qc_hf_sigma": 0.009,
+   "noise_band_m": 0.027,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "MH-MAJURO": {
    "observed": true,
@@ -1196,8 +1418,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T13:41:03Z",
-   "T_onset": "2020-07-22T13:11:03Z",
+   "eta": "2020-07-22T13:41:20Z",
+   "T_onset": "2020-07-22T13:11:20Z",
    "mean_removed": 0.0026,
    "max_swing": {
     "t1": "2020-07-22T22:31:00Z",
@@ -1210,14 +1432,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.062,
-   "qc_hf_sigma": 0.001
+   "qc_hf_sigma": 0.001,
+   "noise_band_m": 0.003,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "KI-TARAWA": {
    "observed": true,
    "gauge": "ioc:tara",
    "H2": 0.035,
    "Z": 0.038,
-   "T_z": "2020-07-22T14:16:08Z",
+   "T_z": "2020-07-22T14:16:32Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -1226,8 +1454,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T14:16:08Z",
-   "T_onset": "2020-07-22T13:46:08Z",
+   "eta": "2020-07-22T14:16:32Z",
+   "T_onset": "2020-07-22T13:46:32Z",
    "mean_removed": 0.0217,
    "max_swing": {
     "t1": "2020-07-22T14:10:00Z",
@@ -1240,14 +1468,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.018,
-   "qc_hf_sigma": 0.002
+   "qc_hf_sigma": 0.002,
+   "noise_band_m": 0.006,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "KI-KIRITIMATI": {
    "observed": true,
    "gauge": "ioc:xmas",
    "H2": 0.033,
    "Z": 0.023,
-   "T_z": "2020-07-22T13:37:40Z",
+   "T_z": "2020-07-22T13:37:16Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -1256,8 +1490,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T13:37:40Z",
-   "T_onset": "2020-07-22T13:07:40Z",
+   "eta": "2020-07-22T13:37:16Z",
+   "T_onset": "2020-07-22T13:07:16Z",
    "mean_removed": -0.0171,
    "max_swing": {
     "t1": "2020-07-22T14:39:00Z",
@@ -1270,14 +1504,20 @@
    "n_despiked_window": 0,
    "dt_s": 180,
    "qc_pre_sigma": 0.032,
-   "qc_hf_sigma": 0.004
+   "qc_hf_sigma": 0.004,
+   "noise_band_m": 0.012,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "FM-POHNPEI": {
    "observed": true,
    "gauge": "ioc:deke",
    "H2": 0.033,
    "Z": 0.038,
-   "T_z": "2020-07-22T14:16:39Z",
+   "T_z": "2020-07-22T14:16:52Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -1286,8 +1526,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T14:16:39Z",
-   "T_onset": "2020-07-22T13:46:39Z",
+   "eta": "2020-07-22T14:16:52Z",
+   "T_onset": "2020-07-22T13:46:52Z",
    "mean_removed": -0.0013,
    "max_swing": {
     "t1": "2020-07-22T22:27:00Z",
@@ -1300,14 +1540,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.011,
-   "qc_hf_sigma": 0.001
+   "qc_hf_sigma": 0.001,
+   "noise_band_m": 0.003,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "PW-MALAKAL": {
    "observed": false,
    "gauge": "ioc:mala",
    "H2": 0.03,
    "Z": 0.002,
-   "T_z": "2020-07-22T15:51:10Z",
+   "T_z": "2020-07-22T15:51:25Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -1316,8 +1562,8 @@
    "completeness": 0.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2020-07-22T15:51:10Z",
-   "T_onset": "2020-07-22T15:21:10Z",
+   "eta": "2020-07-22T15:51:25Z",
+   "T_onset": "2020-07-22T15:21:25Z",
    "mean_removed": 0.001,
    "max_swing": {
     "t1": "2020-07-22T23:01:00Z",
@@ -1330,7 +1576,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.017,
-   "qc_hf_sigma": 0.001
+   "qc_hf_sigma": 0.001,
+   "noise_band_m": 0.003,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   }
  },
  "extra_gauges": {
@@ -1348,8 +1600,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2020-07-22T10:24:48Z",
-   "T_onset": "2020-07-22T09:54:48Z",
+   "eta": "2020-07-22T10:25:41Z",
+   "T_onset": "2020-07-22T09:55:41Z",
    "mean_removed": 0.0887,
    "max_swing": {
     "t1": "2020-07-22T12:17:00Z",
@@ -1362,14 +1614,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.036,
-   "qc_hf_sigma": 0.006
+   "qc_hf_sigma": 0.006,
+   "noise_band_m": 0.018,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:9416841": {
    "observed": true,
    "gauge": "coops:9416841",
    "H2": 0.032,
    "Z": 0.055,
-   "T_z": "2020-07-22T10:36:08Z",
+   "T_z": "2020-07-22T10:36:37Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -1378,8 +1636,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2020-07-22T10:36:08Z",
-   "T_onset": "2020-07-22T10:06:08Z",
+   "eta": "2020-07-22T10:36:37Z",
+   "T_onset": "2020-07-22T10:06:37Z",
    "mean_removed": 0.107,
    "max_swing": {
     "t1": "2020-07-22T19:17:00Z",
@@ -1392,7 +1650,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.018,
-   "qc_hf_sigma": 0.008
+   "qc_hf_sigma": 0.008,
+   "noise_band_m": 0.024,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:9412110": {
    "observed": true,
@@ -1408,8 +1672,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2020-07-22T11:15:58Z",
-   "T_onset": "2020-07-22T10:45:58Z",
+   "eta": "2020-07-22T11:16:43Z",
+   "T_onset": "2020-07-22T10:46:43Z",
    "mean_removed": 0.0423,
    "max_swing": {
     "t1": "2020-07-22T12:15:00Z",
@@ -1422,14 +1686,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.027,
-   "qc_hf_sigma": 0.007
+   "qc_hf_sigma": 0.007,
+   "noise_band_m": 0.021,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:9443090": {
    "observed": true,
    "gauge": "coops:9443090",
    "H2": 0.056,
    "Z": 0.071,
-   "T_z": "2020-07-22T10:06:33Z",
+   "T_z": "2020-07-22T10:07:36Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -1438,8 +1708,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2020-07-22T10:06:33Z",
-   "T_onset": "2020-07-22T09:36:33Z",
+   "eta": "2020-07-22T10:07:36Z",
+   "T_onset": "2020-07-22T09:37:36Z",
    "mean_removed": 0.021,
    "max_swing": {
     "t1": "2020-07-22T13:21:00Z",
@@ -1452,14 +1722,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.039,
-   "qc_hf_sigma": 0.003
+   "qc_hf_sigma": 0.003,
+   "noise_band_m": 0.009,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:9451600": {
    "observed": true,
    "gauge": "coops:9451600",
    "H2": 0.029,
    "Z": 0.005,
-   "T_z": "2020-07-22T08:17:34Z",
+   "T_z": "2020-07-22T08:17:57Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -1468,8 +1744,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2020-07-22T08:17:34Z",
-   "T_onset": "2020-07-22T07:47:34Z",
+   "eta": "2020-07-22T08:17:57Z",
+   "T_onset": "2020-07-22T07:47:57Z",
    "mean_removed": -0.0305,
    "max_swing": {
     "t1": "2020-07-22T07:58:00Z",
@@ -1482,24 +1758,30 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.024,
-   "qc_hf_sigma": 0.001
+   "qc_hf_sigma": 0.001,
+   "noise_band_m": 0.003,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:9455090": {
    "observed": true,
    "gauge": "coops:9455090",
    "H2": 0.05,
    "Z": 0.057,
-   "T_z": "2020-07-22T08:09:56Z",
+   "T_z": "2020-07-22T08:10:48Z",
    "T_end": {
     "0.3": null,
     "1": null,
     "3": null
    },
-   "completeness": 0.994,
+   "completeness": 0.997,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2020-07-22T08:09:56Z",
-   "T_onset": "2020-07-22T07:39:56Z",
+   "eta": "2020-07-22T08:10:48Z",
+   "T_onset": "2020-07-22T07:40:48Z",
    "mean_removed": -0.1143,
    "max_swing": {
     "t1": "2020-07-22T09:46:00Z",
@@ -1512,14 +1794,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.054,
-   "qc_hf_sigma": 0.002
+   "qc_hf_sigma": 0.002,
+   "noise_band_m": 0.006,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:9457292": {
    "observed": true,
    "gauge": "coops:9457292",
    "H2": 0.07,
    "Z": 0.093,
-   "T_z": "2020-07-22T07:23:56Z",
+   "T_z": "2020-07-22T07:24:47Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -1528,8 +1816,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2020-07-22T07:23:56Z",
-   "T_onset": "2020-07-22T06:53:56Z",
+   "eta": "2020-07-22T07:24:47Z",
+   "T_onset": "2020-07-22T06:54:47Z",
    "mean_removed": -0.0924,
    "max_swing": {
     "t1": "2020-07-22T15:37:00Z",
@@ -1542,13 +1830,19 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.039,
-   "qc_hf_sigma": 0.001
+   "qc_hf_sigma": 0.001,
+   "noise_band_m": 0.003,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:9459450": {
    "observed": true,
    "gauge": "coops:9459450",
    "H2": 0.211,
-   "Z": 0.308,
+   "Z": 0.31,
    "T_z": "2020-07-22T06:53:00Z",
    "T_end": {
     "0.3": null,
@@ -1558,21 +1852,27 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2020-07-22T06:25:23Z",
+   "eta": "2020-07-22T06:19:54Z",
    "T_onset": "2020-07-22T06:12:44Z",
-   "mean_removed": -0.0284,
+   "mean_removed": -0.0298,
    "max_swing": {
     "t1": "2020-07-22T07:58:00Z",
-    "r1": -0.164,
+    "r1": -0.162,
     "t2": "2020-07-22T08:25:00Z",
-    "r2": 0.258
+    "r2": 0.26
    },
    "n_despiked": 0,
-   "qc_offset": 0.134,
+   "qc_offset": 0.136,
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.039,
-   "qc_hf_sigma": 0.003
+   "qc_hf_sigma": 0.003,
+   "noise_band_m": 0.009,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:9459881": {
    "observed": true,
@@ -1588,9 +1888,9 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2020-07-22T07:01:33Z",
-   "T_onset": "2020-07-22T06:31:33Z",
-   "mean_removed": -0.1033,
+   "eta": "2020-07-22T07:02:36Z",
+   "T_onset": "2020-07-22T06:32:36Z",
+   "mean_removed": -0.1032,
    "max_swing": {
     "t1": "2020-07-22T11:27:00Z",
     "r1": 0.201,
@@ -1602,7 +1902,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.027,
-   "qc_hf_sigma": 0.004
+   "qc_hf_sigma": 0.004,
+   "noise_band_m": 0.012,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:9462620": {
    "observed": true,
@@ -1618,9 +1924,9 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2020-07-22T07:03:59Z",
-   "T_onset": "2020-07-22T06:33:59Z",
-   "mean_removed": -0.172,
+   "eta": "2020-07-22T07:05:56Z",
+   "T_onset": "2020-07-22T06:35:56Z",
+   "mean_removed": -0.1719,
    "max_swing": {
     "t1": "2020-07-22T12:43:00Z",
     "r1": 0.001,
@@ -1632,7 +1938,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.027,
-   "qc_hf_sigma": 0.001
+   "qc_hf_sigma": 0.001,
+   "noise_band_m": 0.003,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:9462450": {
    "observed": true,
@@ -1648,8 +1960,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2020-07-22T07:10:41Z",
-   "T_onset": "2020-07-22T06:40:41Z",
+   "eta": "2020-07-22T07:11:20Z",
+   "T_onset": "2020-07-22T06:41:20Z",
    "mean_removed": -0.1414,
    "max_swing": {
     "t1": "2020-07-22T10:00:00Z",
@@ -1662,14 +1974,20 @@
    "n_despiked_window": 0,
    "dt_s": 360,
    "qc_pre_sigma": 0.016,
-   "qc_hf_sigma": 0.01
+   "qc_hf_sigma": 0.01,
+   "noise_band_m": 0.03,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:9461710": {
    "observed": true,
    "gauge": "coops:9461710",
    "H2": 0.051,
    "Z": 0.1,
-   "T_z": "2020-07-22T07:41:33Z",
+   "T_z": "2020-07-22T07:42:29Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -1678,8 +1996,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2020-07-22T07:41:33Z",
-   "T_onset": "2020-07-22T07:11:33Z",
+   "eta": "2020-07-22T07:42:29Z",
+   "T_onset": "2020-07-22T07:12:29Z",
    "mean_removed": -0.1299,
    "max_swing": {
     "t1": "2020-07-22T09:53:00Z",
@@ -1692,7 +2010,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.019,
-   "qc_hf_sigma": 0.002
+   "qc_hf_sigma": 0.002,
+   "noise_band_m": 0.006,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:9461380": {
    "observed": true,
@@ -1708,8 +2032,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2020-07-22T07:51:39Z",
-   "T_onset": "2020-07-22T07:21:39Z",
+   "eta": "2020-07-22T07:52:16Z",
+   "T_onset": "2020-07-22T07:22:16Z",
    "mean_removed": -0.0894,
    "max_swing": {
     "t1": "2020-07-22T15:24:00Z",
@@ -1722,14 +2046,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.021,
-   "qc_hf_sigma": 0.003
+   "qc_hf_sigma": 0.003,
+   "noise_band_m": 0.009,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:1619910": {
    "observed": true,
    "gauge": "coops:1619910",
    "H2": 0.022,
    "Z": 0.043,
-   "T_z": "2020-07-22T10:17:48Z",
+   "T_z": "2020-07-22T10:18:07Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -1738,8 +2068,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2020-07-22T10:17:48Z",
-   "T_onset": "2020-07-22T09:47:48Z",
+   "eta": "2020-07-22T10:18:07Z",
+   "T_onset": "2020-07-22T09:48:07Z",
    "mean_removed": -0.0131,
    "max_swing": {
     "t1": "2020-07-22T18:31:00Z",
@@ -1752,14 +2082,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.013,
-   "qc_hf_sigma": 0.006
+   "qc_hf_sigma": 0.006,
+   "noise_band_m": 0.018,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:1890000": {
    "observed": true,
    "gauge": "coops:1890000",
    "H2": 0.025,
    "Z": 0.076,
-   "T_z": "2020-07-22T12:16:06Z",
+   "T_z": "2020-07-22T12:16:39Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -1768,8 +2104,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2020-07-22T12:16:06Z",
-   "T_onset": "2020-07-22T11:46:06Z",
+   "eta": "2020-07-22T12:16:39Z",
+   "T_onset": "2020-07-22T11:46:39Z",
    "mean_removed": -0.0501,
    "max_swing": {
     "t1": "2020-07-22T19:19:00Z",
@@ -1782,14 +2118,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.018,
-   "qc_hf_sigma": 0.003
+   "qc_hf_sigma": 0.003,
+   "noise_band_m": 0.009,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:1820000": {
    "observed": true,
    "gauge": "coops:1820000",
    "H2": 0.033,
    "Z": 0.005,
-   "T_z": "2020-07-22T13:38:21Z",
+   "T_z": "2020-07-22T13:38:31Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -1798,8 +2140,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2020-07-22T13:38:21Z",
-   "T_onset": "2020-07-22T13:08:21Z",
+   "eta": "2020-07-22T13:38:31Z",
+   "T_onset": "2020-07-22T13:08:31Z",
    "mean_removed": 0.1044,
    "max_swing": {
     "t1": "2020-07-22T14:48:00Z",
@@ -1812,7 +2154,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.016,
-   "qc_hf_sigma": 0.005
+   "qc_hf_sigma": 0.005,
+   "noise_band_m": 0.015,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   }
  },
  "despike_log": {

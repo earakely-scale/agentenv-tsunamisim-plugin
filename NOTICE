@@ -22,9 +22,11 @@ Data sources (see data/LICENSE for terms and citations):
   University.
 - IOC Sea Level Station Monitoring Facility (UNESCO-IOC / VLIZ), DOI 10.14284/482: CC BY-NC 4.0 (non-commercial).
   The truth files derive in part from it and carry the same terms.
-- Bathymetry: NOAA NGDC ETOPO1 1 arc-minute global relief model (public domain), retrieved through NOAA CoastWatch
-  ERDDAP (dataset etopo180). Amante, C. and B.W. Eakins, 2009: ETOPO1 1 Arc-Minute Global Relief Model: Procedures,
-  Data Sources and Analysis. NOAA Technical Memorandum NESDIS NGDC-24, doi:10.7289/V5C8276M.
+- Bathymetry: NOAA NCEI ETOPO 2022 15 arc-second global relief model (public domain), retrieved through NOAA
+  CoastWatch ERDDAP (dataset ETOPO_2022_v1_15s). NOAA National Centers for Environmental Information, 2022: ETOPO 2022
+  15 Arc-Second Global Relief Model. doi:10.25921/fd45-gt74. (Before 2026-12-17 the grid came from ETOPO1: Amante,
+  C. and B.W. Eakins, 2009, NOAA Technical Memorandum NESDIS NGDC-24, doi:10.7289/V5C8276M; `scripts/build_bathy.py
+  --source etopo1` still builds it.)
 - Coastlines in the viewer (hub/space/data/land.json): Natural Earth (public domain).
 
 Forward collector (collector/; data stored on the separate "collect" branch, not used by any V1 task):

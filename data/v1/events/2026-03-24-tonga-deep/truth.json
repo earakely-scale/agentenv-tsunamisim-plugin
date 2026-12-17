@@ -1,5 +1,5 @@
 {
- "truth_version": "v1a-1",
+ "truth_version": "v1b-1",
  "event_id": "2026-03-24-tonga-deep",
  "eta_source": "travel_times.json (auto)",
  "zones": {
@@ -17,8 +17,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2026-03-24T10:56:19Z",
-   "T_onset": "2026-03-24T10:26:19Z",
+   "eta": "2026-03-24T10:55:54Z",
+   "T_onset": "2026-03-24T10:25:54Z",
    "mean_removed": 0.1833,
    "max_swing": {
     "t1": "2026-03-24T17:36:00Z",
@@ -31,14 +31,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.025,
-   "qc_hf_sigma": 0.005
+   "qc_hf_sigma": 0.005,
+   "noise_band_m": 0.015,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "HI-KAWAIHAE": {
    "observed": false,
    "gauge": "coops:1617433",
    "H2": 0.0,
    "Z": 0.0,
-   "T_z": "2026-03-24T10:52:28Z",
+   "T_z": "2026-03-24T10:52:08Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -47,8 +53,8 @@
    "completeness": 0.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2026-03-24T10:52:28Z",
-   "T_onset": "2026-03-24T10:22:28Z",
+   "eta": "2026-03-24T10:52:08Z",
+   "T_onset": "2026-03-24T10:22:08Z",
    "mean_removed": null,
    "max_swing": null,
    "n_despiked": 0,
@@ -56,14 +62,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": null,
-   "qc_hf_sigma": null
+   "qc_hf_sigma": null,
+   "noise_band_m": null,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "HI-KAHULUI": {
    "observed": true,
    "gauge": "coops:1615680",
    "H2": 0.052,
    "Z": 0.065,
-   "T_z": "2026-03-24T10:57:30Z",
+   "T_z": "2026-03-24T10:57:06Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -72,8 +84,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2026-03-24T10:57:30Z",
-   "T_onset": "2026-03-24T10:27:30Z",
+   "eta": "2026-03-24T10:57:06Z",
+   "T_onset": "2026-03-24T10:27:06Z",
    "mean_removed": 0.1567,
    "max_swing": {
     "t1": "2026-03-24T13:50:00Z",
@@ -86,14 +98,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.027,
-   "qc_hf_sigma": 0.007
+   "qc_hf_sigma": 0.007,
+   "noise_band_m": 0.021,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "HI-HONOLULU": {
    "observed": true,
    "gauge": "coops:1612340",
    "H2": 0.027,
    "Z": 0.022,
-   "T_z": "2026-03-24T10:55:13Z",
+   "T_z": "2026-03-24T10:54:46Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -102,8 +120,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2026-03-24T10:55:13Z",
-   "T_onset": "2026-03-24T10:25:13Z",
+   "eta": "2026-03-24T10:54:46Z",
+   "T_onset": "2026-03-24T10:24:46Z",
    "mean_removed": 0.151,
    "max_swing": {
     "t1": "2026-03-24T13:48:00Z",
@@ -116,14 +134,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.027,
-   "qc_hf_sigma": 0.004
+   "qc_hf_sigma": 0.004,
+   "noise_band_m": 0.012,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "HI-NAWILIWILI": {
    "observed": true,
    "gauge": "coops:1611400",
    "H2": 0.019,
    "Z": 0.027,
-   "T_z": "2026-03-24T10:55:31Z",
+   "T_z": "2026-03-24T10:55:06Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -132,8 +156,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2026-03-24T10:55:31Z",
-   "T_onset": "2026-03-24T10:25:31Z",
+   "eta": "2026-03-24T10:55:06Z",
+   "T_onset": "2026-03-24T10:25:06Z",
    "mean_removed": 0.1418,
    "max_swing": {
     "t1": "2026-03-24T13:58:00Z",
@@ -146,14 +170,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.022,
-   "qc_hf_sigma": 0.006
+   "qc_hf_sigma": 0.006,
+   "noise_band_m": 0.018,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "AS-PAGOPAGO": {
    "observed": true,
    "gauge": "coops:1770000",
    "H2": 0.026,
    "Z": 0.048,
-   "T_z": "2026-03-24T05:37:56Z",
+   "T_z": "2026-03-24T05:38:03Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -162,8 +192,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2026-03-24T05:37:56Z",
-   "T_onset": "2026-03-24T05:07:56Z",
+   "eta": "2026-03-24T05:38:03Z",
+   "T_onset": "2026-03-24T05:08:03Z",
    "mean_removed": 0.1622,
    "max_swing": {
     "t1": "2026-03-24T10:24:00Z",
@@ -176,14 +206,20 @@
    "n_despiked_window": 0,
    "dt_s": 360,
    "qc_pre_sigma": 0.024,
-   "qc_hf_sigma": 0.012
+   "qc_hf_sigma": 0.012,
+   "noise_band_m": 0.036,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "GU-APRA": {
    "observed": true,
    "gauge": "coops:1630000",
    "H2": 0.042,
    "Z": 0.043,
-   "T_z": "2026-03-24T12:28:12Z",
+   "T_z": "2026-03-24T12:28:27Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -192,8 +228,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2026-03-24T12:28:12Z",
-   "T_onset": "2026-03-24T11:58:12Z",
+   "eta": "2026-03-24T12:28:27Z",
+   "T_onset": "2026-03-24T11:58:27Z",
    "mean_removed": 0.2073,
    "max_swing": {
     "t1": "2026-03-24T20:28:00Z",
@@ -206,14 +242,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.043,
-   "qc_hf_sigma": 0.003
+   "qc_hf_sigma": 0.003,
+   "noise_band_m": 0.009,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "JP-HOKKAIDO-E": {
    "observed": true,
    "gauge": "ioc:hana",
    "H2": 0.034,
    "Z": 0.049,
-   "T_z": "2026-03-24T14:42:48Z",
+   "T_z": "2026-03-24T14:42:40Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -222,8 +264,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T14:42:48Z",
-   "T_onset": "2026-03-24T14:12:48Z",
+   "eta": "2026-03-24T14:42:40Z",
+   "T_onset": "2026-03-24T14:12:40Z",
    "mean_removed": 0.0139,
    "max_swing": {
     "t1": "2026-03-24T21:34:00Z",
@@ -236,14 +278,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.019,
-   "qc_hf_sigma": 0.003
+   "qc_hf_sigma": 0.003,
+   "noise_band_m": 0.009,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "JP-SANRIKU": {
    "observed": true,
    "gauge": "ioc:ofun",
    "H2": 0.028,
    "Z": 0.0,
-   "T_z": "2026-03-24T14:42:42Z",
+   "T_z": "2026-03-24T14:42:27Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -252,8 +300,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T14:42:42Z",
-   "T_onset": "2026-03-24T14:12:42Z",
+   "eta": "2026-03-24T14:42:27Z",
+   "T_onset": "2026-03-24T14:12:27Z",
    "mean_removed": 0.0009,
    "max_swing": {
     "t1": "2026-03-24T20:36:00Z",
@@ -266,14 +314,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.023,
-   "qc_hf_sigma": 0.01
+   "qc_hf_sigma": 0.01,
+   "noise_band_m": 0.03,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "JP-BOSO": {
    "observed": true,
    "gauge": "ioc:mera",
    "H2": 0.043,
    "Z": 0.067,
-   "T_z": "2026-03-24T14:26:31Z",
+   "T_z": "2026-03-24T14:26:03Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -282,8 +336,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T14:26:31Z",
-   "T_onset": "2026-03-24T13:56:31Z",
+   "eta": "2026-03-24T14:26:03Z",
+   "T_onset": "2026-03-24T13:56:03Z",
    "mean_removed": -0.044,
    "max_swing": {
     "t1": "2026-03-24T23:14:00Z",
@@ -296,7 +350,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.026,
-   "qc_hf_sigma": 0.01
+   "qc_hf_sigma": 0.01,
+   "noise_band_m": 0.03,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "JP-KII": {
    "observed": true,
@@ -312,8 +372,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T15:06:28Z",
-   "T_onset": "2026-03-24T14:36:28Z",
+   "eta": "2026-03-24T15:05:36Z",
+   "T_onset": "2026-03-24T14:35:36Z",
    "mean_removed": -0.0514,
    "max_swing": {
     "t1": "2026-03-24T20:35:00Z",
@@ -326,7 +386,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.028,
-   "qc_hf_sigma": 0.005
+   "qc_hf_sigma": 0.005,
+   "noise_band_m": 0.015,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "RU-KAMCHATKA": {
    "observed": false,
@@ -342,7 +408,7 @@
    "completeness": 0.0,
    "censored": false,
    "detide": null,
-   "eta": "2026-03-24T15:12:12Z",
+   "eta": "2026-03-24T15:13:11Z",
    "reason": "no gauge data for this event"
   },
   "RU-KURILS": {
@@ -359,7 +425,7 @@
    "completeness": 0.0,
    "censored": false,
    "detide": null,
-   "eta": "2026-03-24T14:59:47Z",
+   "eta": "2026-03-24T14:55:34Z",
    "reason": "no gauge data for this event"
   },
   "PH-MINDANAO": {
@@ -367,7 +433,7 @@
    "gauge": "ioc:davo",
    "H2": 0.058,
    "Z": 0.094,
-   "T_z": "2026-03-24T15:12:33Z",
+   "T_z": "2026-03-24T15:12:38Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -376,8 +442,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T15:12:33Z",
-   "T_onset": "2026-03-24T14:42:33Z",
+   "eta": "2026-03-24T15:12:38Z",
+   "T_onset": "2026-03-24T14:42:38Z",
    "mean_removed": -0.0232,
    "max_swing": {
     "t1": "2026-03-24T22:15:00Z",
@@ -390,7 +456,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.027,
-   "qc_hf_sigma": 0.003
+   "qc_hf_sigma": 0.003,
+   "noise_band_m": 0.009,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "ID-SULAWESI-N": {
    "observed": false,
@@ -406,7 +478,7 @@
    "completeness": 0.0,
    "censored": false,
    "detide": null,
-   "eta": "2026-03-24T15:31:08Z",
+   "eta": "2026-03-24T15:30:04Z",
    "reason": "no gauge data for this event"
   },
   "PG-MANUS": {
@@ -414,7 +486,7 @@
    "gauge": "ioc:lomb",
    "H2": 0.04,
    "Z": 0.044,
-   "T_z": "2026-03-24T11:52:58Z",
+   "T_z": "2026-03-24T11:51:38Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -423,8 +495,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T11:52:58Z",
-   "T_onset": "2026-03-24T11:22:58Z",
+   "eta": "2026-03-24T11:51:38Z",
+   "T_onset": "2026-03-24T11:21:38Z",
    "mean_removed": -0.0147,
    "max_swing": {
     "t1": "2026-03-24T13:00:00Z",
@@ -437,14 +509,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.019,
-   "qc_hf_sigma": 0.003
+   "qc_hf_sigma": 0.003,
+   "noise_band_m": 0.009,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "SB-HONIARA": {
    "observed": true,
    "gauge": "ioc:solo",
    "H2": 0.03,
    "Z": 0.05,
-   "T_z": "2026-03-24T09:12:17Z",
+   "T_z": "2026-03-24T09:11:39Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -453,8 +531,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T09:12:17Z",
-   "T_onset": "2026-03-24T08:42:17Z",
+   "eta": "2026-03-24T09:11:39Z",
+   "T_onset": "2026-03-24T08:41:39Z",
    "mean_removed": -0.0322,
    "max_swing": {
     "t1": "2026-03-24T13:58:00Z",
@@ -467,7 +545,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.016,
-   "qc_hf_sigma": 0.004
+   "qc_hf_sigma": 0.004,
+   "noise_band_m": 0.012,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "VU-EFATE": {
    "observed": false,
@@ -483,7 +567,7 @@
    "completeness": 0.0,
    "censored": false,
    "detide": null,
-   "eta": "2026-03-24T07:34:57Z",
+   "eta": "2026-03-24T07:34:37Z",
    "reason": "no gauge data for this event"
   },
   "NC-LOYALTY": {
@@ -491,7 +575,7 @@
    "gauge": "ioc:lifo",
    "H2": 0.04,
    "Z": 0.066,
-   "T_z": "2026-03-24T07:28:08Z",
+   "T_z": "2026-03-24T07:27:14Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -500,8 +584,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T07:28:08Z",
-   "T_onset": "2026-03-24T06:58:08Z",
+   "eta": "2026-03-24T07:27:14Z",
+   "T_onset": "2026-03-24T06:57:14Z",
    "mean_removed": -0.0096,
    "max_swing": {
     "t1": "2026-03-24T11:55:00Z",
@@ -514,24 +598,30 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.016,
-   "qc_hf_sigma": 0.012
+   "qc_hf_sigma": 0.012,
+   "noise_band_m": 0.036,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "FJ-SUVA": {
    "observed": false,
    "gauge": "ioc:viti",
    "H2": 0.044,
    "Z": 0.075,
-   "T_z": "2026-03-24T05:46:50Z",
+   "T_z": "2026-03-24T05:47:24Z",
    "T_end": {
     "0.3": null,
     "1": null,
     "3": null
    },
-   "completeness": 0.231,
+   "completeness": 0.233,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T05:46:50Z",
-   "T_onset": "2026-03-24T05:16:50Z",
+   "eta": "2026-03-24T05:47:24Z",
+   "T_onset": "2026-03-24T05:17:24Z",
    "mean_removed": -0.0338,
    "max_swing": {
     "t1": "2026-03-24T06:22:00Z",
@@ -544,14 +634,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.013,
-   "qc_hf_sigma": 0.002
+   "qc_hf_sigma": 0.002,
+   "noise_band_m": 0.006,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "TO-TONGATAPU": {
    "observed": true,
    "gauge": "ioc:nkfa",
    "H2": 0.025,
    "Z": 0.058,
-   "T_z": "2026-03-24T05:01:33Z",
+   "T_z": "2026-03-24T05:01:49Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -560,7 +656,7 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T05:01:33Z",
+   "eta": "2026-03-24T05:01:49Z",
    "T_onset": "2026-03-24T04:37:51Z",
    "mean_removed": -0.0009,
    "max_swing": {
@@ -574,7 +670,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.018,
-   "qc_hf_sigma": 0.003
+   "qc_hf_sigma": 0.003,
+   "noise_band_m": 0.009,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "WS-APIA": {
    "observed": false,
@@ -590,7 +692,7 @@
    "completeness": 0.0,
    "censored": false,
    "detide": null,
-   "eta": "2026-03-24T05:37:15Z",
+   "eta": "2026-03-24T05:37:24Z",
    "reason": "no gauge data for this event"
   },
   "CK-RAROTONGA": {
@@ -598,7 +700,7 @@
    "gauge": "ioc:raro",
    "H2": 0.042,
    "Z": 0.074,
-   "T_z": "2026-03-24T06:47:51Z",
+   "T_z": "2026-03-24T06:47:30Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -607,8 +709,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T06:47:51Z",
-   "T_onset": "2026-03-24T06:17:51Z",
+   "eta": "2026-03-24T06:47:30Z",
+   "T_onset": "2026-03-24T06:17:30Z",
    "mean_removed": -0.0227,
    "max_swing": {
     "t1": "2026-03-24T08:34:00Z",
@@ -621,14 +723,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.02,
-   "qc_hf_sigma": 0.015
+   "qc_hf_sigma": 0.015,
+   "noise_band_m": 0.045,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "PF-TAHITI": {
    "observed": true,
    "gauge": "ioc:pape",
    "H2": 0.024,
    "Z": 0.02,
-   "T_z": "2026-03-24T08:14:06Z",
+   "T_z": "2026-03-24T08:14:37Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -637,8 +745,8 @@
    "completeness": 0.917,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T08:14:06Z",
-   "T_onset": "2026-03-24T07:44:06Z",
+   "eta": "2026-03-24T08:14:37Z",
+   "T_onset": "2026-03-24T07:44:37Z",
    "mean_removed": -0.0209,
    "max_swing": {
     "t1": "2026-03-24T09:08:00Z",
@@ -651,14 +759,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.011,
-   "qc_hf_sigma": 0.002
+   "qc_hf_sigma": 0.002,
+   "noise_band_m": 0.006,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "PF-MARQUESAS": {
    "observed": true,
    "gauge": "ioc:nuku",
    "H2": 0.041,
    "Z": 0.059,
-   "T_z": "2026-03-24T09:47:46Z",
+   "T_z": "2026-03-24T09:48:11Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -667,8 +781,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T09:47:46Z",
-   "T_onset": "2026-03-24T09:17:46Z",
+   "eta": "2026-03-24T09:48:11Z",
+   "T_onset": "2026-03-24T09:18:11Z",
    "mean_removed": -0.0209,
    "max_swing": {
     "t1": "2026-03-24T17:46:00Z",
@@ -681,7 +795,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.019,
-   "qc_hf_sigma": 0.008
+   "qc_hf_sigma": 0.008,
+   "noise_band_m": 0.024,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "NZ-EAST": {
    "observed": false,
@@ -697,7 +817,7 @@
    "completeness": 0.0,
    "censored": false,
    "detide": null,
-   "eta": "2026-03-24T07:35:35Z",
+   "eta": "2026-03-24T07:34:51Z",
    "reason": "no gauge data for this event"
   },
   "NZ-KERMADEC": {
@@ -705,7 +825,7 @@
    "gauge": "ioc:rbct",
    "H2": 0.027,
    "Z": 0.062,
-   "T_z": "2026-03-24T06:20:57Z",
+   "T_z": "2026-03-24T06:20:22Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -714,8 +834,8 @@
    "completeness": 0.975,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T06:20:57Z",
-   "T_onset": "2026-03-24T05:50:57Z",
+   "eta": "2026-03-24T06:20:22Z",
+   "T_onset": "2026-03-24T05:50:22Z",
    "mean_removed": -0.1033,
    "max_swing": {
     "t1": "2026-03-24T12:58:00Z",
@@ -728,24 +848,30 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.015,
-   "qc_hf_sigma": 0.009
+   "qc_hf_sigma": 0.009,
+   "noise_band_m": 0.027,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "CL-IQUIQUE": {
    "observed": false,
    "gauge": "ioc:iqui",
    "H2": 0.034,
    "Z": 0.061,
-   "T_z": "2026-03-24T19:45:37Z",
+   "T_z": "2026-03-24T19:42:58Z",
    "T_end": {
     "0.3": null,
     "1": null,
     "3": null
    },
-   "completeness": 0.883,
+   "completeness": 0.892,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T19:45:37Z",
-   "T_onset": "2026-03-24T19:15:37Z",
+   "eta": "2026-03-24T19:42:58Z",
+   "T_onset": "2026-03-24T19:12:58Z",
    "mean_removed": -0.0315,
    "max_swing": {
     "t1": "2026-03-25T01:53:00Z",
@@ -754,28 +880,34 @@
     "r2": 0.003
    },
    "n_despiked": 0,
-   "qc_offset": 0.042,
+   "qc_offset": 0.041,
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.016,
-   "qc_hf_sigma": 0.008
+   "qc_hf_sigma": 0.008,
+   "noise_band_m": 0.024,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "CL-ANTOFAGASTA": {
    "observed": true,
    "gauge": "ioc:anto",
    "H2": 0.028,
-   "Z": 0.041,
-   "T_z": "2026-03-24T19:24:50Z",
+   "Z": 0.035,
+   "T_z": "2026-03-24T19:22:27Z",
    "T_end": {
     "0.3": null,
     "1": null,
     "3": null
    },
-   "completeness": 0.931,
+   "completeness": 0.933,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T19:24:50Z",
-   "T_onset": "2026-03-24T18:54:50Z",
+   "eta": "2026-03-24T19:22:27Z",
+   "T_onset": "2026-03-24T18:52:27Z",
    "mean_removed": -0.0067,
    "max_swing": {
     "t1": "2026-03-25T05:03:00Z",
@@ -788,14 +920,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.018,
-   "qc_hf_sigma": 0.004
+   "qc_hf_sigma": 0.004,
+   "noise_band_m": 0.012,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "CL-COQUIMBO": {
    "observed": true,
    "gauge": "ioc:coqu",
    "H2": 0.058,
    "Z": 0.069,
-   "T_z": "2026-03-24T18:47:03Z",
+   "T_z": "2026-03-24T18:45:13Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -804,8 +942,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T18:47:03Z",
-   "T_onset": "2026-03-24T18:17:03Z",
+   "eta": "2026-03-24T18:45:13Z",
+   "T_onset": "2026-03-24T18:15:13Z",
    "mean_removed": 0.0035,
    "max_swing": {
     "t1": "2026-03-24T18:48:00Z",
@@ -818,14 +956,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.023,
-   "qc_hf_sigma": 0.005
+   "qc_hf_sigma": 0.005,
+   "noise_band_m": 0.015,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "CL-VALPARAISO": {
    "observed": true,
    "gauge": "ioc:valp",
    "H2": 0.026,
    "Z": 0.037,
-   "T_z": "2026-03-24T18:28:13Z",
+   "T_z": "2026-03-24T18:27:13Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -834,8 +978,8 @@
    "completeness": 0.944,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T18:28:13Z",
-   "T_onset": "2026-03-24T17:58:13Z",
+   "eta": "2026-03-24T18:27:13Z",
+   "T_onset": "2026-03-24T17:57:13Z",
    "mean_removed": -0.0078,
    "max_swing": {
     "t1": "2026-03-24T19:44:00Z",
@@ -848,7 +992,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.027,
-   "qc_hf_sigma": 0.005
+   "qc_hf_sigma": 0.005,
+   "noise_band_m": 0.015,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "CL-TALCAHUANO": {
    "observed": true,
@@ -864,8 +1014,8 @@
    "completeness": 0.972,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T18:05:15Z",
-   "T_onset": "2026-03-24T17:35:15Z",
+   "eta": "2026-03-24T18:05:31Z",
+   "T_onset": "2026-03-24T17:35:31Z",
    "mean_removed": -0.0237,
    "max_swing": {
     "t1": "2026-03-24T21:43:00Z",
@@ -878,14 +1028,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.035,
-   "qc_hf_sigma": 0.003
+   "qc_hf_sigma": 0.003,
+   "noise_band_m": 0.009,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "CL-RAPANUI": {
    "observed": true,
    "gauge": "ioc:east",
    "H2": 0.055,
    "Z": 0.065,
-   "T_z": "2026-03-24T14:02:48Z",
+   "T_z": "2026-03-24T14:01:49Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -894,8 +1050,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T14:02:48Z",
-   "T_onset": "2026-03-24T13:32:48Z",
+   "eta": "2026-03-24T14:01:49Z",
+   "T_onset": "2026-03-24T13:31:49Z",
    "mean_removed": -0.0058,
    "max_swing": {
     "t1": "2026-03-24T14:39:00Z",
@@ -908,14 +1064,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.023,
-   "qc_hf_sigma": 0.013
+   "qc_hf_sigma": 0.013,
+   "noise_band_m": 0.039,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "PE-CALLAO": {
    "observed": true,
    "gauge": "ioc:call",
    "H2": 0.058,
    "Z": 0.093,
-   "T_z": "2026-03-24T19:19:50Z",
+   "T_z": "2026-03-24T19:18:34Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -924,8 +1086,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T19:19:50Z",
-   "T_onset": "2026-03-24T18:49:50Z",
+   "eta": "2026-03-24T19:18:34Z",
+   "T_onset": "2026-03-24T18:48:34Z",
    "mean_removed": -0.0101,
    "max_swing": {
     "t1": "2026-03-25T05:31:00Z",
@@ -938,14 +1100,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.026,
-   "qc_hf_sigma": 0.01
+   "qc_hf_sigma": 0.01,
+   "noise_band_m": 0.03,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "EC-LIBERTAD": {
    "observed": true,
    "gauge": "ioc:lali",
    "H2": 0.043,
    "Z": 0.048,
-   "T_z": "2026-03-24T19:18:37Z",
+   "T_z": "2026-03-24T19:17:49Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -954,8 +1122,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T19:18:37Z",
-   "T_onset": "2026-03-24T18:48:37Z",
+   "eta": "2026-03-24T19:17:49Z",
+   "T_onset": "2026-03-24T18:47:49Z",
    "mean_removed": -0.0284,
    "max_swing": {
     "t1": "2026-03-25T01:49:00Z",
@@ -968,14 +1136,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.022,
-   "qc_hf_sigma": 0.008
+   "qc_hf_sigma": 0.008,
+   "noise_band_m": 0.024,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "EC-GALAPAGOS": {
    "observed": true,
    "gauge": "ioc:balt",
    "H2": 0.034,
    "Z": 0.054,
-   "T_z": "2026-03-24T18:06:11Z",
+   "T_z": "2026-03-24T18:05:19Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -984,8 +1158,8 @@
    "completeness": 0.972,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T18:06:11Z",
-   "T_onset": "2026-03-24T17:36:11Z",
+   "eta": "2026-03-24T18:05:19Z",
+   "T_onset": "2026-03-24T17:35:19Z",
    "mean_removed": -0.0192,
    "max_swing": {
     "t1": "2026-03-25T04:07:00Z",
@@ -998,24 +1172,30 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.022,
-   "qc_hf_sigma": 0.003
+   "qc_hf_sigma": 0.003,
+   "noise_band_m": 0.009,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "CO-TUMACO": {
    "observed": false,
    "gauge": "ioc:tumc2",
    "H2": 0.044,
    "Z": 0.02,
-   "T_z": "2026-03-24T20:12:45Z",
+   "T_z": "2026-03-24T20:10:18Z",
    "T_end": {
     "0.3": null,
     "1": null,
     "3": null
    },
-   "completeness": 0.575,
+   "completeness": 0.581,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T20:12:45Z",
-   "T_onset": "2026-03-24T19:42:45Z",
+   "eta": "2026-03-24T20:10:18Z",
+   "T_onset": "2026-03-24T19:40:18Z",
    "mean_removed": -0.0251,
    "max_swing": {
     "t1": "2026-03-24T21:43:00Z",
@@ -1028,7 +1208,13 @@
    "n_despiked_window": 4,
    "dt_s": 60,
    "qc_pre_sigma": 0.018,
-   "qc_hf_sigma": 0.004
+   "qc_hf_sigma": 0.004,
+   "noise_band_m": 0.012,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "MX-GUERRERO": {
    "observed": true,
@@ -1044,8 +1230,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T16:49:51Z",
-   "T_onset": "2026-03-24T16:19:51Z",
+   "eta": "2026-03-24T16:50:18Z",
+   "T_onset": "2026-03-24T16:20:18Z",
    "mean_removed": null,
    "max_swing": {
     "t1": "2026-03-24T21:29:00Z",
@@ -1058,7 +1244,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.038,
-   "qc_hf_sigma": 0.033
+   "qc_hf_sigma": 0.033,
+   "noise_band_m": 0.099,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "MX-MANZANILLO": {
    "observed": true,
@@ -1074,8 +1266,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T16:33:44Z",
-   "T_onset": "2026-03-24T16:03:44Z",
+   "eta": "2026-03-24T16:34:03Z",
+   "T_onset": "2026-03-24T16:04:03Z",
    "mean_removed": -0.013,
    "max_swing": {
     "t1": "2026-03-25T01:32:00Z",
@@ -1088,14 +1280,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.02,
-   "qc_hf_sigma": 0.006
+   "qc_hf_sigma": 0.006,
+   "noise_band_m": 0.018,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "SV-ACAJUTLA": {
    "observed": true,
    "gauge": "ioc:acaj",
    "H2": 0.043,
    "Z": 0.09,
-   "T_z": "2026-03-24T18:27:45Z",
+   "T_z": "2026-03-24T18:29:43Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -1104,8 +1302,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T18:27:45Z",
-   "T_onset": "2026-03-24T17:57:45Z",
+   "eta": "2026-03-24T18:29:43Z",
+   "T_onset": "2026-03-24T17:59:43Z",
    "mean_removed": -0.0172,
    "max_swing": {
     "t1": "2026-03-24T23:00:00Z",
@@ -1118,14 +1316,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.023,
-   "qc_hf_sigma": 0.016
+   "qc_hf_sigma": 0.016,
+   "noise_band_m": 0.048,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "CR-QUEPOS": {
    "observed": true,
    "gauge": "ioc:quepo",
    "H2": 0.043,
    "Z": 0.084,
-   "T_z": "2026-03-24T19:18:04Z",
+   "T_z": "2026-03-24T19:18:30Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -1134,8 +1338,8 @@
    "completeness": 0.958,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T19:18:04Z",
-   "T_onset": "2026-03-24T18:48:04Z",
+   "eta": "2026-03-24T19:18:30Z",
+   "T_onset": "2026-03-24T18:48:30Z",
    "mean_removed": 0.0043,
    "max_swing": {
     "t1": "2026-03-24T23:36:00Z",
@@ -1148,24 +1352,30 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.024,
-   "qc_hf_sigma": 0.012
+   "qc_hf_sigma": 0.012,
+   "noise_band_m": 0.036,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "MH-MAJURO": {
    "observed": false,
    "gauge": "ioc:marsh",
    "H2": 0.035,
    "Z": 0.015,
-   "T_z": "2026-03-24T09:01:04Z",
+   "T_z": "2026-03-24T09:00:59Z",
    "T_end": {
     "0.3": null,
     "1": null,
     "3": null
    },
-   "completeness": 0.808,
+   "completeness": 0.811,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T09:01:04Z",
-   "T_onset": "2026-03-24T08:31:04Z",
+   "eta": "2026-03-24T09:00:59Z",
+   "T_onset": "2026-03-24T08:30:59Z",
    "mean_removed": -0.0008,
    "max_swing": {
     "t1": "2026-03-24T09:19:00Z",
@@ -1178,14 +1388,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.017,
-   "qc_hf_sigma": 0.004
+   "qc_hf_sigma": 0.004,
+   "noise_band_m": 0.012,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "KI-TARAWA": {
    "observed": true,
    "gauge": "ioc:tara",
    "H2": 0.037,
    "Z": 0.06,
-   "T_z": "2026-03-24T08:15:44Z",
+   "T_z": "2026-03-24T08:15:28Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -1194,8 +1410,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T08:15:44Z",
-   "T_onset": "2026-03-24T07:45:44Z",
+   "eta": "2026-03-24T08:15:28Z",
+   "T_onset": "2026-03-24T07:45:28Z",
    "mean_removed": 0.0129,
    "max_swing": {
     "t1": "2026-03-24T13:04:00Z",
@@ -1208,7 +1424,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.02,
-   "qc_hf_sigma": 0.009
+   "qc_hf_sigma": 0.009,
+   "noise_band_m": 0.027,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "KI-KIRITIMATI": {
    "observed": false,
@@ -1224,8 +1446,8 @@
    "completeness": 0.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T08:41:36Z",
-   "T_onset": "2026-03-24T08:11:36Z",
+   "eta": "2026-03-24T08:41:41Z",
+   "T_onset": "2026-03-24T08:11:41Z",
    "mean_removed": -0.0194,
    "max_swing": {
     "t1": "2026-03-24T16:44:00Z",
@@ -1238,7 +1460,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.015,
-   "qc_hf_sigma": 0.008
+   "qc_hf_sigma": 0.008,
+   "noise_band_m": 0.024,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "FM-POHNPEI": {
    "observed": true,
@@ -1268,14 +1496,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.023,
-   "qc_hf_sigma": 0.002
+   "qc_hf_sigma": 0.002,
+   "noise_band_m": 0.006,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "PW-MALAKAL": {
    "observed": true,
    "gauge": "ioc:mala",
    "H2": 0.054,
    "Z": 0.087,
-   "T_z": "2026-03-24T13:56:23Z",
+   "T_z": "2026-03-24T13:56:24Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -1284,8 +1518,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "harmonic-fit-robust-whole-window",
-   "eta": "2026-03-24T13:56:23Z",
-   "T_onset": "2026-03-24T13:26:23Z",
+   "eta": "2026-03-24T13:56:24Z",
+   "T_onset": "2026-03-24T13:26:24Z",
    "mean_removed": -0.0273,
    "max_swing": {
     "t1": "2026-03-24T14:23:00Z",
@@ -1298,7 +1532,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.031,
-   "qc_hf_sigma": 0.001
+   "qc_hf_sigma": 0.001,
+   "noise_band_m": 0.003,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   }
  },
  "extra_gauges": {
@@ -1316,8 +1556,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2026-03-24T15:47:17Z",
-   "T_onset": "2026-03-24T15:17:17Z",
+   "eta": "2026-03-24T15:47:11Z",
+   "T_onset": "2026-03-24T15:17:11Z",
    "mean_removed": -0.0363,
    "max_swing": {
     "t1": "2026-03-24T16:24:00Z",
@@ -1330,14 +1570,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.047,
-   "qc_hf_sigma": 0.009
+   "qc_hf_sigma": 0.009,
+   "noise_band_m": 0.027,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:9416841": {
    "observed": true,
    "gauge": "coops:9416841",
    "H2": 0.036,
    "Z": 0.067,
-   "T_z": "2026-03-24T15:31:05Z",
+   "T_z": "2026-03-24T15:30:07Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -1346,8 +1592,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2026-03-24T15:31:05Z",
-   "T_onset": "2026-03-24T15:01:05Z",
+   "eta": "2026-03-24T15:30:07Z",
+   "T_onset": "2026-03-24T15:00:07Z",
    "mean_removed": 0.0822,
    "max_swing": {
     "t1": "2026-03-24T15:16:00Z",
@@ -1360,14 +1606,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.025,
-   "qc_hf_sigma": 0.018
+   "qc_hf_sigma": 0.018,
+   "noise_band_m": 0.054,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:9412110": {
    "observed": true,
    "gauge": "coops:9412110",
    "H2": 0.043,
    "Z": 0.021,
-   "T_z": "2026-03-24T15:34:05Z",
+   "T_z": "2026-03-24T15:33:50Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -1376,8 +1628,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2026-03-24T15:34:05Z",
-   "T_onset": "2026-03-24T15:04:05Z",
+   "eta": "2026-03-24T15:33:50Z",
+   "T_onset": "2026-03-24T15:03:50Z",
    "mean_removed": 0.1827,
    "max_swing": {
     "t1": "2026-03-24T17:34:00Z",
@@ -1390,14 +1642,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.022,
-   "qc_hf_sigma": 0.008
+   "qc_hf_sigma": 0.008,
+   "noise_band_m": 0.024,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:9443090": {
    "observed": true,
    "gauge": "coops:9443090",
    "H2": 0.039,
    "Z": 0.344,
-   "T_z": "2026-03-24T16:11:00Z",
+   "T_z": "2026-03-24T16:10:00Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -1406,8 +1664,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2026-03-24T16:40:11Z",
-   "T_onset": "2026-03-24T16:10:11Z",
+   "eta": "2026-03-24T16:39:45Z",
+   "T_onset": "2026-03-24T16:09:45Z",
    "mean_removed": -0.1617,
    "max_swing": {
     "t1": "2026-03-24T21:29:00Z",
@@ -1420,7 +1678,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.033,
-   "qc_hf_sigma": 0.003
+   "qc_hf_sigma": 0.003,
+   "noise_band_m": 0.009,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:9451600": {
    "observed": true,
@@ -1436,8 +1700,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2026-03-24T16:39:47Z",
-   "T_onset": "2026-03-24T16:09:47Z",
+   "eta": "2026-03-24T16:39:27Z",
+   "T_onset": "2026-03-24T16:09:27Z",
    "mean_removed": -0.1515,
    "max_swing": {
     "t1": "2026-03-24T16:17:00Z",
@@ -1450,14 +1714,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.021,
-   "qc_hf_sigma": 0.002
+   "qc_hf_sigma": 0.002,
+   "noise_band_m": 0.006,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:9455090": {
    "observed": true,
    "gauge": "coops:9455090",
    "H2": 0.052,
    "Z": 0.092,
-   "T_z": "2026-03-24T17:00:48Z",
+   "T_z": "2026-03-24T16:59:42Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -1466,8 +1736,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2026-03-24T17:00:48Z",
-   "T_onset": "2026-03-24T16:30:48Z",
+   "eta": "2026-03-24T16:59:42Z",
+   "T_onset": "2026-03-24T16:29:42Z",
    "mean_removed": -0.1918,
    "max_swing": {
     "t1": "2026-03-24T17:56:00Z",
@@ -1480,14 +1750,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.043,
-   "qc_hf_sigma": 0.002
+   "qc_hf_sigma": 0.002,
+   "noise_band_m": 0.006,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:9457292": {
    "observed": true,
    "gauge": "coops:9457292",
    "H2": 0.053,
    "Z": 0.092,
-   "T_z": "2026-03-24T16:18:55Z",
+   "T_z": "2026-03-24T16:17:31Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -1496,8 +1772,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2026-03-24T16:18:55Z",
-   "T_onset": "2026-03-24T15:48:55Z",
+   "eta": "2026-03-24T16:17:31Z",
+   "T_onset": "2026-03-24T15:47:31Z",
    "mean_removed": -0.169,
    "max_swing": {
     "t1": "2026-03-24T18:40:00Z",
@@ -1510,7 +1786,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.064,
-   "qc_hf_sigma": 0.002
+   "qc_hf_sigma": 0.002,
+   "noise_band_m": 0.006,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:9459450": {
    "observed": false,
@@ -1526,7 +1808,7 @@
    "completeness": 0.0,
    "censored": false,
    "detide": null,
-   "eta": "2026-03-24T15:45:27Z",
+   "eta": "2026-03-24T15:47:26Z",
    "reason": "no gauge data for this event"
   },
   "coops:9459881": {
@@ -1543,8 +1825,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2026-03-24T15:34:13Z",
-   "T_onset": "2026-03-24T15:04:13Z",
+   "eta": "2026-03-24T15:33:56Z",
+   "T_onset": "2026-03-24T15:03:56Z",
    "mean_removed": -0.1889,
    "max_swing": {
     "t1": "2026-03-25T02:27:00Z",
@@ -1557,7 +1839,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.036,
-   "qc_hf_sigma": 0.005
+   "qc_hf_sigma": 0.005,
+   "noise_band_m": 0.015,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:9462620": {
    "observed": true,
@@ -1573,8 +1861,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2026-03-24T15:01:34Z",
-   "T_onset": "2026-03-24T14:31:34Z",
+   "eta": "2026-03-24T15:01:33Z",
+   "T_onset": "2026-03-24T14:31:33Z",
    "mean_removed": -0.2159,
    "max_swing": {
     "t1": "2026-03-24T22:29:00Z",
@@ -1587,14 +1875,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.031,
-   "qc_hf_sigma": 0.002
+   "qc_hf_sigma": 0.002,
+   "noise_band_m": 0.006,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:9462450": {
    "observed": true,
    "gauge": "coops:9462450",
    "H2": 0.026,
    "Z": 0.093,
-   "T_z": "2026-03-24T14:46:13Z",
+   "T_z": "2026-03-24T14:46:02Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -1603,8 +1897,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2026-03-24T14:46:13Z",
-   "T_onset": "2026-03-24T14:16:13Z",
+   "eta": "2026-03-24T14:46:02Z",
+   "T_onset": "2026-03-24T14:16:02Z",
    "mean_removed": -0.2293,
    "max_swing": {
     "t1": "2026-03-25T01:06:00Z",
@@ -1617,14 +1911,20 @@
    "n_despiked_window": 0,
    "dt_s": 360,
    "qc_pre_sigma": 0.032,
-   "qc_hf_sigma": 0.008
+   "qc_hf_sigma": 0.008,
+   "noise_band_m": 0.024,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:9461710": {
    "observed": true,
    "gauge": "coops:9461710",
    "H2": 0.022,
    "Z": 0.071,
-   "T_z": "2026-03-24T14:39:10Z",
+   "T_z": "2026-03-24T14:39:17Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -1633,8 +1933,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2026-03-24T14:39:10Z",
-   "T_onset": "2026-03-24T14:09:10Z",
+   "eta": "2026-03-24T14:39:17Z",
+   "T_onset": "2026-03-24T14:09:17Z",
    "mean_removed": -0.2251,
    "max_swing": {
     "t1": "2026-03-24T21:24:00Z",
@@ -1647,7 +1947,13 @@
    "n_despiked_window": 0,
    "dt_s": 360,
    "qc_pre_sigma": 0.015,
-   "qc_hf_sigma": 0.008
+   "qc_hf_sigma": 0.008,
+   "noise_band_m": 0.024,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:9461380": {
    "observed": true,
@@ -1663,8 +1969,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2026-03-24T14:34:10Z",
-   "T_onset": "2026-03-24T14:04:10Z",
+   "eta": "2026-03-24T14:34:26Z",
+   "T_onset": "2026-03-24T14:04:26Z",
    "mean_removed": -0.2344,
    "max_swing": {
     "t1": "2026-03-24T23:50:00Z",
@@ -1677,14 +1983,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.021,
-   "qc_hf_sigma": 0.005
+   "qc_hf_sigma": 0.005,
+   "noise_band_m": 0.015,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:1619910": {
    "observed": true,
    "gauge": "coops:1619910",
    "H2": 0.055,
    "Z": 0.048,
-   "T_z": "2026-03-24T11:20:39Z",
+   "T_z": "2026-03-24T11:20:28Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -1693,8 +2005,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2026-03-24T11:20:39Z",
-   "T_onset": "2026-03-24T10:50:39Z",
+   "eta": "2026-03-24T11:20:28Z",
+   "T_onset": "2026-03-24T10:50:28Z",
    "mean_removed": -0.0172,
    "max_swing": {
     "t1": "2026-03-24T14:42:00Z",
@@ -1707,14 +2019,20 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.016,
-   "qc_hf_sigma": 0.009
+   "qc_hf_sigma": 0.009,
+   "noise_band_m": 0.027,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:1890000": {
    "observed": false,
    "gauge": "coops:1890000",
    "H2": 0.0,
    "Z": 0.0,
-   "T_z": "2026-03-24T10:41:56Z",
+   "T_z": "2026-03-24T10:42:03Z",
    "T_end": {
     "0.3": null,
     "1": null,
@@ -1723,8 +2041,8 @@
    "completeness": 0.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2026-03-24T10:41:56Z",
-   "T_onset": "2026-03-24T10:11:56Z",
+   "eta": "2026-03-24T10:42:03Z",
+   "T_onset": "2026-03-24T10:12:03Z",
    "mean_removed": 0.0763,
    "max_swing": null,
    "n_despiked": 1,
@@ -1732,7 +2050,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.022,
-   "qc_hf_sigma": 0.004
+   "qc_hf_sigma": 0.004,
+   "noise_band_m": 0.012,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   },
   "coops:1820000": {
    "observed": true,
@@ -1748,8 +2072,8 @@
    "completeness": 1.0,
    "censored": false,
    "detide": "coops-prediction",
-   "eta": "2026-03-24T09:36:43Z",
-   "T_onset": "2026-03-24T09:06:43Z",
+   "eta": "2026-03-24T09:36:27Z",
+   "T_onset": "2026-03-24T09:06:27Z",
    "mean_removed": 0.1474,
    "max_swing": {
     "t1": "2026-03-24T15:17:00Z",
@@ -1762,7 +2086,13 @@
    "n_despiked_window": 0,
    "dt_s": 60,
    "qc_pre_sigma": 0.028,
-   "qc_hf_sigma": 0.01
+   "qc_hf_sigma": 0.01,
+   "noise_band_m": 0.03,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
   }
  },
  "despike_log": {

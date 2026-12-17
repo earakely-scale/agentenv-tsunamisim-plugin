@@ -15,8 +15,8 @@ keeps its source's terms. `data/v1/manifest.d/*.json` (one file per build pipeli
 | TsunamiSimEnv truth processor, derived from the CO-OPS and IOC gauge files | **CC BY-NC 4.0** (derived in part from IOC data); flagged `nc: true` | `events/*/truth.json`, `events/*/truth_prelim.json` |
 | NOAA NDBC DART, NDBC-owned stations, with deployment positions from NOAA NCEI | U.S. Government work, public domain | `events/*/dart/*.json` of NDBC-owned stations, `darts.json` |
 | DART stations owned by other agencies, distributed by NOAA NDBC | Distributed openly by NDBC; no licence stated by the owner (see below) | 81 of the 450 `events/*/dart/*.json` files; each file's `owner` and `licence` say which |
-| NOAA NGDC ETOPO1, via NOAA CoastWatch ERDDAP (dataset `etopo180`) | U.S. Government work, public domain; cite Amante & Eakins (2009) | `bathy/global_0p25.npz` |
-| TsunamiSimEnv (station metadata from the CO-OPS and IOC station lists; engine output and parameters) | Apache-2.0 | `zones.json`, `gauges_extra.json`, `events/*/travel_times.json`, `forecast_params.json` |
+| NOAA NCEI ETOPO 2022 (15 arc-second), via NOAA CoastWatch ERDDAP (dataset `ETOPO_2022_v1_15s`) | U.S. Government work, public domain; cite NOAA NCEI (2022), doi:10.25921/fd45-gt74 | `bathy/global_0p25.npz` |
+| TsunamiSimEnv (zone definitions; engine output and parameters). The station codes, names and positions in `zones.json` and `gauges_extra.json` are factual metadata from the NOAA CO-OPS station list (public domain) and the IOC SLSMF station list (DOI 10.14284/482), credited to them | Apache-2.0 | `zones.json`, `gauges_extra.json`, `events/*/travel_times.json`, `forecast_params.json` |
 
 ## Non-commercial files
 
@@ -46,8 +46,10 @@ string begins "Distributed openly by NOAA NDBC") or ask the owner.
   via the Iowa Environmental Mesonet, Iowa State University, https://mesonet.agron.iastate.edu/.
 - Tide gauges: NOAA Center for Operational Oceanographic Products and Services (CO-OPS).
 - DART: NOAA National Data Buoy Center; deployment positions, NOAA National Centers for Environmental Information.
-- Bathymetry: Amante, C. and B.W. Eakins, 2009. ETOPO1 1 Arc-Minute Global Relief Model: Procedures, Data Sources and
-  Analysis. NOAA Technical Memorandum NESDIS NGDC-24. National Geophysical Data Center, NOAA. doi:10.7289/V5C8276M.
+- Bathymetry: NOAA National Centers for Environmental Information, 2022. ETOPO 2022 15 Arc-Second Global Relief
+  Model. NOAA National Centers for Environmental Information. doi:10.25921/fd45-gt74. (Grids built before 2026-12-17:
+  Amante, C. and B.W. Eakins, 2009. ETOPO1 1 Arc-Minute Global Relief Model: Procedures, Data Sources and Analysis.
+  NOAA Technical Memorandum NESDIS NGDC-24. doi:10.7289/V5C8276M.)
 
 ## Forward collector data (branch `collect`, not under data/)
 
