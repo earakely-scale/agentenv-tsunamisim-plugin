@@ -6,12 +6,13 @@ name: collect
 #
 #   fast  every 10 min   JMA XML + bosai JSON, tsunami.gov Atom + CAP/text, NWS alerts + TSU/TIB products,
 #                        USGS feeds, BMKG; IOC station list hourly; NDBC activestations.xml daily
-#   dart  every 6 h      polls every NDBC realtime2 DART file every 2 min for ~5 h 50 min, commits every 15 min
+#   dart  manual only    polls every NDBC realtime2 DART file every 2 min for up to ~5 h 50 min, commits every
+#                        15 min. Its 6-hourly schedule is off pending a decision on running it 24/7 on Actions
+#                        versus a small VM (same command: python -m collector dart); re-add cron "0 */6 * * *".
 
 on:
   schedule:
     - cron: "*/10 * * * *"
-    - cron: "0 */6 * * *"
   workflow_dispatch:
     inputs:
       job:
