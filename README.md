@@ -167,7 +167,8 @@ How to read this:
   reported as their own "recent" slice.
 
 The results above were run on the original 18 events with the earlier split (7 dev, 10 eval), before 11 historical
-events were added (³ below). The truth columns come from each event's `truth.json`: a zone (of 46) is observed when its gauge
+events were added (³ below). The current reference results on all 29 events (`runs/refs-v1b2`, truth v1b-2) are in
+[`docs/runner.md`](docs/runner.md). The truth columns come from each event's `truth.json`: a zone (of 46) is observed when its gauge
 recorded at least 90% of the first 6 hours of its window, which opens 30 min before the expected arrival, and the
 record passes the quality checks ([Scoring](#scoring), [Known gaps](#known-gaps)).
 
@@ -178,15 +179,15 @@ record passes the quality checks ([Scoring](#scoring), [Known gaps](#known-gaps)
 | Samoa | 2009-09-29 17:48 | 8.1 | eval³ | +13.8 min, NTWC bulletin¹ | 31 | 5 | 2.030 (AS-PAGOPAGO) | 2.164 (AS-PAGOPAGO) | threat |
 | Maule, Chile | 2010-02-27 06:34 | 8.8 | eval | +14.8 min, NTWC bulletin¹ | 28 (2 censored) | 18 | 1.905 (CL-VALPARAISO) | 2.505 (CL-VALPARAISO) | threat |
 | Tohoku, Japan | 2011-03-11 05:46 | 9.1 | showcase | +11.6 min, NTWC bulletin¹ | 31 (1 censored) | 24 | 1.985 (HI-KAHULUI) | 3.353 (JP-SANRIKU) | threat |
-| Haida Gwaii, Canada | 2012-10-28 03:04 | 7.8 | dev | +2.9 min, NTWC bulletin¹ | 40 | 4 | 0.762 (HI-KAHULUI) | 0.770 (HI-KAHULUI) | advisory |
+| Haida Gwaii, Canada | 2012-10-28 03:04 | 7.8 | dev | +2.9 min, NTWC bulletin¹ | 39 | 4 | 0.762 (HI-KAHULUI) | 0.770 (HI-KAHULUI) | advisory |
 | Santa Cruz Islands | 2013-02-06 01:12 | 8.0 | dev³ | +10.0 min, NTWC (ComCat) | 35 | 2 | 0.448 (NC-LOYALTY) | 0.315 (VU-EFATE) | advisory |
-| Iquique, Chile | 2014-04-01 23:46 | 8.2 | dev | +9.8 min, NTWC (ComCat) | 40 | 6 | 2.084 (CL-IQUIQUE) | 1.827 (CL-IQUIQUE) | threat |
-| Iquique M7.7 aftershock | 2014-04-03 02:43 | 7.7 | dev³ | +10.0 min, NTWC (ComCat) | 38 | 0 | 0.230 (CL-COQUIMBO) | 0.494 (JP-SANRIKU) | null |
+| Iquique, Chile | 2014-04-01 23:46 | 8.2 | dev | +9.8 min, NTWC (ComCat) | 39 | 6 | 2.084 (CL-IQUIQUE) | 1.827 (CL-IQUIQUE) | threat |
+| Iquique M7.7 aftershock | 2014-04-03 02:43 | 7.7 | dev³ | +10.0 min, NTWC (ComCat) | 37 | 0 | 0.230 (CL-COQUIMBO) | 0.494 (JP-SANRIKU) | null |
 | Illapel, Chile | 2015-09-16 22:54 | 8.3 | eval | +7.6 min, NTWC (ComCat) | 33 (1 censored) | 10 | 3.425 (CL-COQUIMBO) | 4.614 (CL-COQUIMBO) | threat |
 | Muisne, Ecuador | 2016-04-16 23:58 | 7.8 | eval³ | +8.6 min, NTWC (ComCat) | 39 | 0 | 0.229 (EC-LIBERTAD) | 0.286 (EC-LIBERTAD) | null |
 | Kaikoura, New Zealand | 2016-11-13 11:02 | 7.8 | dev³ | +11.8 min, NTWC (ComCat) | 31 | 0 | 0.181 (CL-IQUIQUE) | 0.264 (KI-KIRITIMATI) | null |
 | New Ireland, Papua New Guinea | 2016-12-17 10:51 | 7.9 | eval³ | +9.9 min, NTWC (ComCat) | 31 | 0 | 0.092 (HI-KAHULUI) | 0.237 (EC-LIBERTAD) | null |
-| Simeonof, Alaska | 2020-07-22 06:12 | 7.8 | dev | +7.5 min, NTWC (ComCat) | 36 | 0 | 0.108 (CL-TALCAHUANO) | 0.127 (CL-TALCAHUANO) | null |
+| Simeonof, Alaska | 2020-07-22 06:12 | 7.8 | dev | +7.5 min, NTWC (ComCat) | 35 | 0 | 0.108 (CL-TALCAHUANO) | 0.127 (CL-TALCAHUANO) | null |
 | Loyalty Islands | 2021-02-10 13:19 | 7.7 | eval³ | +11.1 min, NTWC (ComCat) | 31 | 0 | 0.195 (NC-LOYALTY) | 0.236 (PF-MARQUESAS) | null |
 | Kermadec Islands | 2021-03-04 19:28 | 8.1 | dev | +10.2 min, NTWC (ComCat) | 38 | 0 | 0.218 (PF-MARQUESAS) | 0.234 (EC-LIBERTAD) | null |
 | Chignik, Alaska | 2021-07-29 06:15 | 8.2 | dev | +4.2 min, Alaska EQ Center (ComCat) | 34 | 0 | 0.191 (CL-RAPANUI) | 0.221 (CL-RAPANUI) | null |
@@ -272,7 +273,9 @@ wave scores only the thresholds it saw, and nothing from an hour after it failed
 when the same processing, run on a no-tsunami control window from origin − 13 h to origin − 1 h, finds at least half of
 it on the same gauge (this removes Kermadec 2021's only zone above 0.3 m, CL-VALPARAISO, 0.403 m). A threshold whose
 reading lies within three times the gauge's sample-to-sample noise of it is not scored for that zone (truth v1b-1,
-scoring v1b-1).
+scoring v1b-1). A record whose fitted tide is less than half the same gauge's usual tide (a stuck or dead sensor) is
+not used, and an IOC sensor whose units the station list does not give is used only if it records the station's tide
+at the right scale (truth v1b-2).
 
 **Cost.** Every minute t from the page to origin + 24 h, for every zone z and threshold k (0.3, 1, 3 m):
 
@@ -342,13 +345,17 @@ are in `data/LICENSE` and [`docs/collector.md`](docs/collector.md).
 - **No JMA bulletins.** JMA's tsunami bulletins for past events are not publicly archived; the agent reads NTWC's
   only. The forward collector now saves JMA's XML products for future events. A few PTWC and NTWC messages are missing from the IEM archive (listed in
   [`docs/data-events.md`](docs/data-events.md)), and bulletin times are the header minute, up to a minute early.
+  Before 2011 NTWC's bulletins sometimes say what PTWC issued; those 13 sentences (Kuril 2006, Pisco 2007, Samoa
+  2009, Maule 2010) are replaced by a marker, since the agent plays PTWC.
 - **Gauge coverage and latency.** Older events have fewer zones with data (8 for Kuril 2006 and Pisco 2007, 30 for
-  Maule, 34 for Tohoku); Taiwan has no zone (its IOC stations report hourly); 41 zone-events on the 29 events stay
+  Maule, 34 for Tohoku); Taiwan has no zone (its IOC stations report hourly); 40 zone-events on the 29 events stay
   unobserved at 80 to 89% completeness even counting gaps of up to 6 min as covered. Each station's present-day
   reporting delay is applied to every event, 2006 included.
 - **Truth quirks.** Build-time quality checks reject or censor gauges with datum jumps, clipping or heavy spikes. A
   gauge that froze as the wave arrived is censored at the freeze with its last reading as a lower bound (Ofunato 2011:
-  3.35 m). A threshold within three times a gauge's sample-to-sample noise of the reading is not scored (22
+  3.35 m). A record that does not show the gauge's tide is a stuck or dead sensor and is not used (El Salvador's
+  Acajutla in 2012, 2014 twice and 2020; its second sensor recorded the tide but is not the station's listed one).
+  A threshold within three times a gauge's sample-to-sample noise of the reading is not scored (22
   zone-thresholds, almost all at 0.3 m). The pre-event control window
   rejects Kermadec 2021's CL-VALPARAISO reading (0.403 m, a +0.75 m box that also appears 5.6 h before the earthquake),
   so Kermadec 2021 is a null event. Easter Island's noisy record reaches H2 0.297 m in a null event, below the

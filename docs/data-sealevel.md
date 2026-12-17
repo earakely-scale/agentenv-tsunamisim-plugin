@@ -64,22 +64,22 @@ Format: contract section 3. Window: origin - 24 h to origin + 36 h on a regular 
   `sensor = "6-min"`). `tide_agent` is CO-OPS's official prediction (1-minute interval; a cubic spline through the
   6-minute prediction if the 1-minute one is unavailable). `latency_s = 300`.
 - IOC: one request per gauge and event, origin - 7 d to origin + 2 d (a few 2025 events were first fetched with
-  origin - 15 d; the extra days are ignored by the agent fit). One sensor per station and event: the first of
-  rad, prs, flt, bub, pwl, ra2, pr2, wls, aqu, ras, ecs, bwl, enc that has at least 50 % coverage of the event window
-  (else the best covered). Units `M` and `F` are accepted (`F` is used by the JMA stations; their fitted M2
-  amplitudes, e.g. Naha 0.58 m, Hanasaki 0.29 m, show the values are metres); `V` and the battery channel `bat` are
-  rejected. Unit check (2026-12-17): the IOC station list gives units for one sensor per station only; any other
-  sensor (units unknown) is used only if it records the station's tide at the right scale. Its tide amplitude
+  origin - 15 d; the extra days are ignored by the agent fit). One sensor per station and event: the first of rad,
+  prs, flt, bub, pwl, ra2, pr2, wls, aqu, ras, ecs, bwl, enc that has at least 50 % coverage of the event window (else
+  the best covered). Units `M` and `F` are accepted (`F` is used by the JMA stations; their fitted M2 amplitudes, e.g.
+  Naha 0.58 m, Hanasaki 0.29 m, show the values are metres); `V` and the battery channel `bat` are rejected. Unit
+  check (2026-12-17): the IOC station list gives units for one sensor per station only; any other sensor (units
+  unknown) is used only if it records the station's tide at the right scale. Its tide amplitude
   (`TideModel.amplitude_rms`, the same fit as `tide_agent`) must lie within a factor 2 (`SCALE_TOL`) of the station's
   tide scale: the median over the 29 events of the largest tide amplitude among the station's candidate sensors.
-  Reason: Malakal's `rad` in 2006 and 2007 reads 3.1 and 3.0 x the station's tide (a different gain; its 2010
-  readings are right), so its truth was about 3 x too large (red team finding B); the sensors kept on the 29 events
-  lie within 0.81 to 1.19 x. The check changes 4 gauge files and no other: PW-MALAKAL 2006 Kuril and 2007 Pisco (`rad`
-  -> `prs`, listed sensor), EC-GALAPAGOS 2025 Kamchatka M7.8 (`prs`, 0.001 x, a dead channel -> `ras`, 1.0 x) and
-  CR-QUEPOS 2021 Chignik (`prs`, 0.03 x, its only sensor -> no gauge file; the zone was already unobserved, 88 %
-  complete). Malakal `rad` in 2010 Maule (1.1 x) passes and is kept. Resampled to 60 s by nearest sample within 30 s (stations whose native step is longer keep their native
-  step as `dt_s`); NaN where there is none. `latency_s` is the station's median `lastupdate - lasttime` from the
-  station list, rounded to the minute (300 s if unknown).
+  Reason: Malakal's `rad` in 2006 and 2007 reads 3.1 and 3.0 x the station's tide (a different gain; its 2010 readings
+  are right), so its truth was about 3 x too large (red team finding B); the sensors kept on the 29 events lie within
+  0.81 to 1.19 x. The check changes 4 gauge files and no other: PW-MALAKAL 2006 Kuril and 2007 Pisco (`rad` -> `prs`,
+  listed sensor), EC-GALAPAGOS 2025 Kamchatka M7.8 (`prs`, 0.001 x, a dead channel -> `ras`, 1.0 x) and CR-QUEPOS 2021
+  Chignik (`prs`, 0.03 x, its only sensor -> no gauge file; the zone was already unobserved, 88 % complete). Malakal
+  `rad` in 2010 Maule (1.1 x) passes and is kept. Resampled to 60 s by nearest sample within 30 s (stations whose
+  native step is longer keep their native step as `dt_s`); NaN where there is none. `latency_s` is the station's
+  median `lastupdate - lasttime` from the station list, rounded to the minute (300 s if unknown).
 - `tide_agent` for IOC: harmonic fit on `[origin - 7 d, origin - 1 h]` only (information-feasible), robust (3 sigma
   clipping), Rayleigh factor 0.45 (see below). The method string is stored as `tide_agent_method`.
 

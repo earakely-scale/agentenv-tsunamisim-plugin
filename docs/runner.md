@@ -41,37 +41,47 @@ No SDK is needed: the client is standard-library `urllib` (an OpenAI-SDK-style c
   models `usage`, `error`, `reasoning_effort`, `prompt_version`, `params_dropped`. If an event was run more than once under one tag
   (an errored row, then a resumed run), the last row wins; `score_run.py` reads the episode logs, which are replaced.
 - stdout: one JSON line per finished episode; stderr: a table per run with C, C_idle, S_event, the reference C for
-  the same event (R2, R3, R5 from `--refs`, default `runs/refs-pre/results.jsonl`), turns, model calls, tokens and wall
-  time, then the pooled skill S = 1 - sum C / sum C_idle overall and per stratum. `refs-pre` predates the forecast
-  calibration and the 2026-12-17 truth and session fixes.
+  the same event (R2, R3, R5 from `--refs`, default `runs/refs-v1b2/results.jsonl`, the current references below),
+  turns, model calls, tokens and wall time, then the pooled skill S = 1 - sum C / sum C_idle overall and per stratum.
 
-**References (2026-12-17, scoring v1b).** The current references are `runs/refs-v1b`; pass
-`--refs runs/refs-v1b/results.jsonl`. They ran on the 29 events of the re-split (`docs/data-events.md` section 4)
-with truth v1b-1, the ETOPO 2022 grid and the calibration refit on the 9 dev events, using
-`for p in R0 R1 R2 R3 R5 clairvoyant; do ... --policy $p --split dev,eval,showcase --run refs-v1b; done`.
+**References (2026-12-17, scoring v1b-1, truth v1b-2).** The current references are `runs/refs-v1b2`, the runner's
+default `--refs`. They ran on the 29 events of the re-split (`docs/data-events.md` section 4) with truth v1b-2 (the
+IOC unit check, the tide QC and the PTWC-sentence redaction of the bulletins), the ETOPO 2022 grid, the calibration
+refit on the 9 dev events on that truth, and the session's 1000-call budget, using
+`for p in R0 R1 R2 R3 R5 clairvoyant; do ... --policy $p --split dev,eval,showcase --run refs-v1b2; done`.
 
 Pooled S, with the mean per-event S over non-null events in brackets:
 
 | Split (events: threat / advisory / null; ΣC(idle)) | R1 | R2 | R3 | R5 |
 |---|---:|---:|---:|---:|
-| eval (19: 4 / 3 / 12; 504.21) | −0.684 (−0.193) | 0.308 (0.138) | 0.721 (0.576) | 0.758 (0.569) |
-| eval, historical before 2025 (9: 3 / 2 / 4; 283.03) | −0.211 (−0.238) | 0.210 (0.005) | 0.791 (0.624) | 0.704 (0.480) |
-| eval, recent 2025–2026 (10: 1 / 1 / 8; 221.19) | −1.289 (−0.081) | 0.433 (0.468) | 0.632 (0.456) | 0.826 (0.790) |
-| dev (9: 1 / 3 / 5; 80.24) | −3.834 (−0.369) | −0.685 (−0.178) | 0.488 (0.490) | 0.138 (0.392) |
-| showcase, Tohoku (1: 1 / 0 / 0; 241.43) | 0.933 | 0.421 | 0.955 | 0.743 |
+| eval (19: 4 / 3 / 12; 504.21) | −0.684 (−0.193) | 0.308 (0.138) | 0.721 (0.575) | 0.758 (0.569) |
+| eval, historical before 2025 (9: 3 / 2 / 4; 283.03) | −0.211 (−0.238) | 0.210 (0.005) | 0.788 (0.622) | 0.704 (0.480) |
+| eval, recent 2025–2026 (10: 1 / 1 / 8; 221.19) | −1.289 (−0.081) | 0.433 (0.468) | 0.635 (0.457) | 0.826 (0.790) |
+| dev (9: 1 / 3 / 5; 80.24) | −3.767 (−0.361) | −0.679 (−0.176) | 0.489 (0.492) | 0.139 (0.393) |
+| showcase, Tohoku (1: 1 / 0 / 0; 241.43) | 0.933 | 0.421 | 0.864 | 0.743 |
 
 R0 is 0 and the clairvoyant 1 everywhere. R3 on dev is in-sample, since the calibration used dev; refit without each
-dev event in turn, it is 0.406 (`docs/forecast-v1.md` section 4).
+dev event in turn, it is 0.407 (`docs/forecast-v1.md` section 4).
 
-False-alarm cost on null events, eval: R1 605.32, R2 25.09, R3 7.13, R5 3.01. On dev: R1 234.83, R2 42.81, R3 4.56,
+False-alarm cost on null events, eval: R1 605.32, R2 25.09, R3 6.87, R5 3.01. On dev: R1 232.15, R2 42.81, R3 4.56,
 R5 16.79.
+
+Against `runs/refs-v1b` (truth v1b-1, the 400-call cap): the strata and every ΣC(idle) are unchanged, and R2, R5 and
+the eval R1 are unchanged. On dev, R1 and R2 gain a little because SV-ACAJUTLA is no longer an observed zone in two
+null events (false-alarm cost there drops). R3 moves on eval historical (0.791 → 0.788: Maule C 25.16 → 26.05),
+eval recent (0.632 → 0.635: Kamchatka 73.22 → 72.71) and showcase (0.955 → 0.864: Tohoku C 10.85 → 32.89). The
+Tohoku change comes from the call budget, not the data: in `refs-v1b` R3 hit the 400-call cap on Tohoku and its
+levels stayed as they were to the horizon; with the 1000-call budget it keeps changing levels after call 400 (718
+calls), and its later levels leave six far-field zones (HI-HONOLULU, HI-NAWILIWILI, PF-TAHITI, NZ-EAST, SV-ACAJUTLA,
+CR-QUEPOS) below thresholds the wave reached: miss 2.76 → 26.48, false alarm 8.09 → 6.41. Run with
+`--max-tool-calls 400` on the v1b-2 data, R3's Tohoku C is 10.85 (S 0.955).
 
 The recent slice equals the earlier eval split, so it compares with the `refs-v1` eval numbers (truth v1a-1,
 scoring v1a-2, ETOPO1): R2 0.431, R3 0.657, R5 0.821.
 
-Caps (still 400 tool calls and 120 turns per episode here): R3 reaches the tool-call cap on Maule 2010, Kamchatka
-2025 and Tohoku 2011, and its levels then stay as they were to the horizon. No other reference reaches either cap.
-The most turns are 105, R2 on Kamchatka 2025.
+Caps (1000-call budget, hard stop at 5000 calls, 120 turns): no reference reaches any cap; every episode ends at the
+horizon. The most tool calls are 718 (R3 on Tohoku 2011; then 528 R3 Kamchatka 2025 and 524 R3 Maule 2010), and the
+most turns are 105 (R2 on Kamchatka 2025).
 
 `usage` fields: `prompt_tokens`, `completion_tokens`, `reasoning_tokens`, `cached_tokens` (prompt tokens read from a
 cache), `cache_write_tokens` (Anthropic cache writes), `calls` (model calls), `max_prompt_tokens`, `api_s` (seconds

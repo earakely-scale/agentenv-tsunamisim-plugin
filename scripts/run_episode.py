@@ -88,7 +88,7 @@ OPTIONAL_PARAMS = ("reasoning_effort", "max_completion_tokens", "temperature")
 ECHO_FIELDS = ("reasoning_content", "thinking_blocks", "provider_specific_fields")
 COST_HEADER = "x-litellm-response-cost"
 FINISHED = ("horizon", "turn_cap", "tool_cap")
-DEFAULT_REFS = ROOT / "runs" / "refs-v1" / "results.jsonl"
+DEFAULT_REFS = ROOT / "runs" / "refs-v1b2" / "results.jsonl"   # current references (docs/runner.md)
 
 NUDGE = ("[harness] Your reply had no tool call. Continue working with the tools, or call end_turn to end this turn "
          "(the clock then jumps to the next wake-up).")
