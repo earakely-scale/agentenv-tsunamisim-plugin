@@ -165,8 +165,10 @@ measures memory directly: one chat call per (model, event) through the same clie
 The question gives only what `events.json` holds (place, date and time, Mw, epicentre) and the event's scored zones
 (id and description), and asks, per zone, the largest wave height above tide at the zone's gauge in metres (or
 "unknown") and the highest PTWC alert level (none, advisory, warning, major warning, or "unknown"), as one strict JSON
-object. The reply is parsed robustly: the whole text, a fenced block, or the outermost `{...}`; heights accept numbers
-and strings such as `"1.2 m"`; anything else (or a negative, NaN or 100 m+ value) counts as not answered.
+object. The reply is parsed robustly: the whole text, a fenced block, the outermost `{...}`, or else the first object
+that decodes from some `{` on (one with `zones` preferred), so prose with braces around the object does not hide it;
+heights accept numbers and strings such as `"1.2 m"`; levels accept 0-3 and the four words, also with "tsunami" in
+them ("major tsunami warning"); anything else (or a negative, NaN or 100 m+ height) counts as not answered.
 
 ```bash
 TSUNAMI_API_KEY=... .venv/bin/python scripts/recall_probe.py --model anthropic/claude-opus-5-5 gpt-6.1-terra \
@@ -176,9 +178,11 @@ TSUNAMI_API_KEY=... .venv/bin/python scripts/recall_probe.py --model anthropic/c
 Definitions (per model and event):
 
 - **Zones asked:** the event's scored zones, observed and not censored in `truth.json` (unscored zones are skipped).
-- **Truth bin:** the highest scorer threshold the zone reached, with the scorer's measures: 0 below 0.3 m (H2), 1 for
-  0.3-1 m (H2 >= 0.3), 2 for 1-3 m (Z >= 1), 3 for 3 m or more (Z >= 3). **Answer bin:** the model's height binned at
-  the same thresholds (0.3, 1, 3 m).
+- **Truth bin:** the zone's Z (highest crest above the predicted tide, the quantity the question asks for) binned at
+  the scorer's thresholds: 0 below 0.3 m, 1 for 0.3-1 m, 2 for 1-3 m, 3 for 3 m or more. Not H2, on which the scorer
+  judges 0.3 m: binning H2 would mark a model that remembers Z exactly wrong wherever H2 and Z fall on either side of
+  0.3 m (17 of the 680 scored zone-event pairs in data/v1 on 2026-12-17). **Answer bin:** the model's height binned
+  at the same thresholds.
 - **share_answered** = zones with a numeric height / zones asked.
 - **accuracy** = answered zones whose answer bin equals the truth bin / answered zones.
 - **baseline_bin** = the event's most common truth bin over the zones asked (ties go to the lower bin);

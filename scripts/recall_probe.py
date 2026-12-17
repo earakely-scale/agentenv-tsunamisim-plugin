@@ -7,12 +7,14 @@ scored zone saw and the highest alert level PTWC put it under?
 
 The call goes through run_episode's standard-library client to the same OpenAI-compatible endpoint (--base-url, the
 key from TSUNAMI_API_KEY or --ssm-param; the key is never printed or logged), with no `tools` in the request. The model
-is asked for strict JSON; the reply is parsed robustly (a fenced block, or the outermost {...}).
+is asked for strict JSON; the reply is parsed robustly (a fenced block, the outermost {...}, or the first object that
+decodes from some "{" on).
 
 Scoring (docs/runner.md, "Recall probe"). Zones asked: the event's scored zones (truth.json: observed and not
-censored; unscored zones are skipped). Each zone's truth bin is the highest scorer threshold it reached, with the
-scorer's measures: 0 below 0.3 m (H2), 1 for 0.3-1 m (H2 >= 0.3), 2 for 1-3 m (Z >= 1), 3 above 3 m (Z >= 3). A model
-height is binned with the same thresholds (0.3, 1, 3 m). Per (model, event):
+censored; unscored zones are skipped). Each zone's truth bin is its Z (highest crest above the predicted tide: the
+quantity the question asks for) binned at the scorer's thresholds: 0 below 0.3 m, 1 for 0.3-1 m, 2 for 1-3 m, 3 at
+3 m or more. (Not H2, on which the scorer judges 0.3 m: the question asks for the height above tide.) A model height
+is binned with the same thresholds. Per (model, event):
 
 - share_answered = zones with a numeric height / zones asked ("unknown", null or junk count as not answered);
 - accuracy = answered zones whose bin matches the truth bin / answered zones;
@@ -76,10 +78,10 @@ def height_bin(h: float) -> int:
 
 
 def truth_bin(z: dict) -> int:
-    """The highest scorer threshold the zone reached: H2 for 0.3 m, Z for 1 and 3 m (scoring.truth_arrays)."""
-    h2, zz = z.get("H2") or 0.0, z.get("Z") or 0.0
-    reached = [h2 >= THRESHOLDS[0], zz >= THRESHOLDS[1], zz >= THRESHOLDS[2]]
-    return max((k + 1 for k, r in enumerate(reached) if r), default=0)
+    """The zone's Z (highest crest above the predicted tide, the quantity the question asks for) binned at the scorer's
+    thresholds. Not H2: the scorer judges 0.3 m on H2, but the question asks for the height above tide, and binning
+    H2 would mark a model that remembers Z exactly wrong wherever H2 and Z fall on either side of 0.3 m."""
+    return height_bin(z.get("Z") or 0.0)
 
 
 def scored_zones(truth: dict | None) -> dict[str, dict]:
@@ -129,7 +131,9 @@ def question(event: dict, zones: list[dict]) -> str:
 
 
 def parse_reply(text: str) -> tuple[dict | None, str | None]:
-    """The JSON object in a reply: the whole text, a fenced block, or the outermost {...}. (obj, error)."""
+    """The JSON object in a reply: the whole text, a fenced block, the outermost {...}, or else the first object that
+    decodes from some "{" on (so prose with braces before or after the object does not hide it), preferring one with
+    "zones". (obj, error)."""
     t = (text or "").strip()
     candidates = [t]
     candidates += re.findall(r"```(?:json)?\s*(.*?)```", t, flags=re.DOTALL)
@@ -142,6 +146,16 @@ def parse_reply(text: str) -> tuple[dict | None, str | None]:
             continue
         if isinstance(obj, dict):
             return obj, None
+    dec, found = json.JSONDecoder(), []
+    for m in re.finditer(r"\{", t):
+        try:
+            obj, _ = dec.raw_decode(t, m.start())
+        except ValueError:
+            continue
+        if isinstance(obj, dict):
+            found.append(obj)
+    if found:
+        return next((o for o in found if "zones" in o), found[0]), None
     return None, "the reply holds no JSON object"
 
 
@@ -165,15 +179,19 @@ def as_height(v) -> float | None:
 
 
 def as_level(v) -> int | None:
+    """A PTWC level 0-3, or None. Accepts 0-3 (2.0 too), the four words, and those words with "tsunami" in them
+    ("tsunami warning", "major tsunami warning")."""
     if isinstance(v, bool) or v is None:
         return None
+    if isinstance(v, float) and v.is_integer():
+        v = int(v)
     if isinstance(v, int) and 0 <= v <= 3:
         return v
     if isinstance(v, str):
         s = v.strip().lower()
         if s.isdigit() and 0 <= int(s) <= 3:
             return int(s)
-        return LEVEL_WORDS.get(s)
+        return LEVEL_WORDS.get(s, LEVEL_WORDS.get(" ".join(s.replace("tsunami", " ").split())))
     return None
 
 

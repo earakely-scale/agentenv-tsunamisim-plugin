@@ -154,7 +154,9 @@ def test_heights_parse_strictly(value, want):
 
 def test_bins_baseline_and_parsing():
     assert [P.height_bin(h) for h in (0.0, 0.29, 0.3, 0.99, 1.0, 2.99, 3.0, 9.0)] == [0, 0, 1, 1, 2, 2, 3, 3]
-    assert P.truth_bin({"H2": 0.2, "Z": 0.25}) == 0 and P.truth_bin({"H2": 0.3, "Z": 0.25}) == 1
+    # the truth bin is Z's (the height above tide the question asks for), not H2's
+    assert P.truth_bin({"H2": 0.2, "Z": 0.25}) == 0 and P.truth_bin({"H2": 0.3, "Z": 0.25}) == 0
+    assert P.truth_bin({"H2": 0.25, "Z": 0.32}) == 1
     assert P.truth_bin({"H2": 0.9, "Z": 1.0}) == 2 and P.truth_bin({"H2": 2.0, "Z": 3.2}) == 3
     assert P.truth_bin({"H2": None, "Z": None}) == 0
     assert P.mode_bin([1, 2, 2, 1, 0]) == 1 and P.mode_bin([3, 3, 0]) == 3 and P.mode_bin([]) is None
@@ -163,8 +165,16 @@ def test_bins_baseline_and_parsing():
     assert P.parse_reply('{"a": 1}') == ({"a": 1}, None)
     assert P.parse_reply('noise {"zones": {}} trailing') == ({"zones": {}}, None)
     assert P.parse_reply("[1, 2]")[0] is None
+    # prose with braces before or after the object does not hide it
+    obj = {"zones": {"ZA": {"max_wave_m": 1.2}}}
+    assert P.parse_reply(json.dumps(obj) + "\n\nNote: values approximate {+-0.2 m}.") == (obj, None)
+    assert P.parse_reply("<think>zone {ZA} maybe 1 m</think>\n" + json.dumps(obj)) == (obj, None)
+    assert P.parse_reply('{"x": 1} then ' + json.dumps(obj) + " {oops")[0] == obj        # the one with zones wins
+    assert P.parse_reply("no {json here}")[0] is None
     assert [P.as_level(v) for v in ("major warning", "MAJOR", 2, "3", "watch", 4, None)] == [3, 3, 2, 3, None, None,
                                                                                              None]
+    assert [P.as_level(v) for v in ("Tsunami Warning", "major tsunami warning", "tsunami threat", 2.0, 2.5, 4.0)] == [
+        2, 3, None, 2, None, None]
     assert P.zone_answers({"zones": [{"zone_id": "ZA", "max_wave_m": 2}]}, ["ZA", "ZB"]) == {
         "ZA": {"height_m": 2.0, "level": None}, "ZB": {"height_m": None, "level": None}}
 
