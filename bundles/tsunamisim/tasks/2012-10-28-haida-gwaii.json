@@ -46,7 +46,12 @@
     "type": "deploy_agent",
     "env_ids": [
       "tsunamisim"
-    ]
+    ],
+    "builtin_tools": {
+      "disable": "*"
+    },
+    "web_tools": false,
+    "peer_tools": false
   },
   {
     "id": "clock",

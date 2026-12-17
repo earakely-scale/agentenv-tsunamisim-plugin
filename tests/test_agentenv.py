@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 pytest.importorskip("agentenv_protocol")
@@ -24,7 +25,7 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 
 from agentenv_tsunamisim import desk_tasks
-from agentenv_tsunamisim.grading import grade
+from agentenv_tsunamisim.grading import grade, reward
 from agentenv_tsunamisim.server import (
     HIDDEN,
     MAX_CALLS_PER_TURN,
@@ -35,9 +36,12 @@ from agentenv_tsunamisim.server import (
     parse_time,
 )
 from agentenv_tsunamisim.shadow import Shadow, make_policy
+from tsunamisim_core import data as D
+from tsunamisim_core import references
 from tsunamisim_core.logs import episode_log, score_session
 from tsunamisim_core.prompt import system_prompt
 from tsunamisim_core.references import run_policy
+from tsunamisim_core.scoring import minute_grid, score_levels
 from tsunamisim_core.session import Session
 from tsunamisim_core.tools import TOOL_SPECS, call_tool
 
@@ -46,6 +50,7 @@ HOOK_META = {"agentenv.io/role": "hook"}
 ROOT = str(FIXTURE_ROOT)
 REAL_EVENT = "2021-03-04-kermadec"
 NULL_EVENT = "2021-07-29-chignik"      # no observed zone reached 0.3 m: C_idle = 0
+ADVISORY_EVENT = "2012-10-28-haida-gwaii"   # an advisory where always-max costs more than idle
 # Keys only truth.json and the scorer carry: no agent tool output may hold one.
 TRUTH_KEYS = {"H2", "T_z", "T_end", "completeness", "censored", "detide", "truth_version", "S_event", "C_idle",
               "miss", "fa", "fa_zone_hours", "stratum", "score", "per_zone", "per_threshold", "has_truth"}
@@ -336,7 +341,8 @@ def test_r3_parity_fixture(r3_fixture):
     notes = {k: {"text": [v]} for k, v in rep["replies"].items()}
     assert rep["episode"] == json.loads(dumps(episode_log(shadow, "agent", "agentenv", turn_notes=notes)))
     assert [c["name"] for c in rep["env"].session.calls] == [c["name"] for c in ref.calls]
-    assert rep["grade"]["reward_basis"] == "S_event" and rep["grade"]["reward"] == want["score"]["S_event"]
+    g = rep["grade"]
+    assert g["reward_basis"] == "anchored_idle" and g["reward"] == round(0.5 + 0.5 * want["score"]["S_event"], 6)
 
 
 def test_truth_isolation(r3_fixture):
@@ -414,6 +420,61 @@ def test_null_event_reward():
     assert loud["reward"] == round(1 - loud["C"] / loud["C_max"], 6)
 
 
+def test_reward_worked_numbers():
+    """The anchored reward by hand: C_idle 10, C_max 100 (non-null) and C_idle 0, C_max 50 (null)."""
+    cases = [(0.0, 1.0), (5.0, 0.75), (10.0, 0.5), (60.0, 0.25), (110.0, 0.0)]
+    assert [reward(c, 10.0, 100.0) for c, _ in cases] == [(r, "anchored_idle") for _, r in cases]
+    assert [reward(c, 0.0, 50.0) for c in (0.0, 10.0, 50.0)] == [(1.0, "null"), (0.8, "null"), (0.0, "null")]
+    assert reward(110.000004, 10.0, 100.0) == (0.0, "anchored_idle")       # rounding residue is clamped
+    with pytest.raises(ValueError, match="outside"):
+        reward(120.0, 10.0, 100.0)                                           # C > C_idle + C_max: a scorer bug
+
+
+def test_reward_is_anchored_at_idle():
+    """On the fixture (a threat): idle 0.5, the clairvoyant 1, R3 in between at 0.5 + 0.5 S_event. On a real advisory
+    where always-max costs more than idle (Haida Gwaii 2012), level 3 everywhere from the first minute costs C_max
+    (it misses nothing) and gets 0.5 C_idle / C_max, in (0, 0.5): worse than idle, as it should be."""
+    got = {}
+    for name in ("R0", "clairvoyant", "R3"):
+        s = Session(EID, ROOT, SETTINGS)
+        run_policy(s, references.make_policy(name))
+        got[name] = grade(s)
+    assert got["R0"]["reward"] == 0.5 and got["R0"]["S_event"] == 0.0
+    assert got["clairvoyant"]["C"] == 0.0 and got["clairvoyant"]["reward"] == 1.0
+    r3 = got["R3"]
+    assert 0.5 < r3["reward"] < 1.0 and r3["reward"] == round(0.5 + 0.5 * r3["S_event"], 6)
+    assert all(g["reward_basis"] == "anchored_idle" and g["C_max"] > 0 for g in got.values())
+
+    s = Session(ADVISORY_EVENT)
+    s.schedule_product(s.t_start, {z: 3 for z in s.zone_ids}, "always-max from the first minute", by="test")
+    run_policy(s, references.make_policy("R0"))
+    g = grade(s)
+    assert g["stratum"] == "advisory" and g["C"] == pytest.approx(g["C_max"], abs=1e-5) and g["C"] > g["C_idle"] > 0
+    assert 0.0 < g["reward"] < 0.5
+    assert g["reward"] == pytest.approx(0.5 * g["C_idle"] / g["C_max"], abs=1e-5)
+    assert g["reward"] == pytest.approx(0.5 * (1 - (g["C"] - g["C_idle"]) / g["C_max"]), abs=1e-6)
+
+
+def test_reward_bound_holds_for_any_levels():
+    """No level matrix costs more than C_idle + C_max (miss at most idle's, false alarms at most always-max's), so the
+    reward of random level matrices on the fixture and on a real advisory never leaves [0, 1] and never raises."""
+    rng = np.random.default_rng(20261217)
+    for event_id, root, settings in ((EID, ROOT, SETTINGS), (ADVISORY_EVENT, None, None)):
+        s = Session(event_id, root, settings)
+        truth = D.load_truth(s.root, s.event_id)
+        grid = minute_grid(s.t_start, s.horizon)
+        pops = {z["zone_id"]: float(z.get("population", 1.0)) for z in s.zones}
+        shape = (len(s.zone_ids), grid.size)
+        cost = lambda lv: score_levels(s.zone_ids, truth, grid, lv, pops, s.horizon)["C"]   # noqa: E731
+        c_idle, c_max = cost(np.zeros(shape, dtype=np.int8)), cost(np.full(shape, 3, dtype=np.int8))
+        for _ in range(25):
+            levels = rng.integers(0, 4, size=shape).astype(np.int8)
+            c = cost(levels)
+            assert c <= c_idle + c_max + 1e-6
+            r, basis = reward(c, c_idle, c_max)
+            assert 0.0 <= r <= 1.0 and basis == ("anchored_idle" if c_idle > 0 else "null")
+
+
 def test_r3_parity_real_event():
     rep = asyncio.run(play(REAL_EVENT, None, None, "R3"))
     assert rep["problems"] == []
@@ -443,9 +504,25 @@ def test_task_steps():
     assert play_step["max_conversation_turns"] == 120
     assert play_step["post_turn_hooks"] == [{"file_artifact_id": desk_tasks.HOOK, "params": {"env_id": "tsunamisim"}}]
     assert task[7]["file_artifact_id"] == desk_tasks.VERIFIER
+    assert task[4] == {"id": "deploy-agent", "type": "deploy_agent", "env_ids": ["tsunamisim"],
+                       "builtin_tools": {"disable": "*"}, "web_tools": False, "peer_tools": False}
     registry = pytest.importorskip("agent_env.task_step.registry").get_task_step_registry()
     built = [registry[st["type"]].from_dict(st) for st in task]
     assert built[6].post_turn_hooks == play_step["post_turn_hooks"]
+    assert built[4].web_tools is False and built[4].peer_tools is False and built[4].network_policy is None
+
+
+def test_task_steps_egress_allowlist():
+    """--egress-allow adds an allowlist network policy to deploy_agent (for providers that enforce one)."""
+    task = desk_tasks.steps(EID, data_root=ROOT, settings=SETTINGS, egress_allow=["llm.example.com", "llm.example.com"])
+    agent = task[4]
+    assert agent["network_policy"] == {"mode": "allowlist", "allow_hosts": ["llm.example.com"], "allow_cidrs": []}
+    assert agent["builtin_tools"] == {"disable": "*"} and agent["web_tools"] is False
+    with pytest.raises(ValueError):
+        desk_tasks.steps(EID, data_root=ROOT, settings=SETTINGS, egress_allow=["*"])
+    registry = pytest.importorskip("agent_env.task_step.registry").get_task_step_registry()
+    built = registry["deploy_agent"].from_dict(agent)
+    assert built.network_policy is not None
 
 
 def test_bundle_matches_the_generator():

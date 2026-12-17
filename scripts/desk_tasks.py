@@ -5,6 +5,11 @@ the bundle with `agent-env run bundles/tsunamisim --task <event_id>` or scripts/
     .venv/bin/python scripts/desk_tasks.py                      # every event, into bundles/tsunamisim
     .venv/bin/python scripts/desk_tasks.py --split eval         # the eval split only
     .venv/bin/python scripts/desk_tasks.py --events 2021-03-04-kermadec --agent <a2a agent id> --out /tmp/b
+    .venv/bin/python scripts/desk_tasks.py --egress-allow <model endpoint host> --out /tmp/b   # + egress allowlist
+
+Every task deploys the agent with its own tools off (no shell, files, web search or fetch: the env's tools are its
+only ones). --egress-allow also writes an egress allowlist (deploy_agent network_policy) for sandbox providers that
+enforce one; local Docker does not (it refuses an allowlist with hosts), so the default bundle has none.
 """
 
 from __future__ import annotations
@@ -30,6 +35,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--data-root", help="data root (default: $TSUNAMISIM_DATA or data/v1)")
     ap.add_argument("--settings", type=json.loads, help="session settings JSON passed to the env's load")
     ap.add_argument("--clean", action="store_true", help="remove --out's tasks/ first (drop tasks of removed events)")
+    ap.add_argument("--egress-allow", nargs="+", metavar="HOST",
+                    help="hosts the agent's sandbox may reach (deploy_agent network_policy allowlist), e.g. the model "
+                         "endpoint's host; the provider adds its own tunnel hosts for the env")
     a = ap.parse_args(argv)
     events = a.events
     if a.split:
@@ -37,7 +45,8 @@ def main(argv: list[str] | None = None) -> int:
         events = [e for e in (events or in_split) if e in in_split]
     if a.clean and (a.out / "tasks").is_dir():
         shutil.rmtree(a.out / "tasks")
-    written = desk_tasks.generate(a.out, events=events, data_root=a.data_root, agent=a.agent, settings=a.settings)
+    written = desk_tasks.generate(a.out, events=events, data_root=a.data_root, agent=a.agent, settings=a.settings,
+                                  egress_allow=a.egress_allow)
     print(f"wrote {len(written)} tasks to {a.out}")
     for event_id in written:
         print(f"  tasks/{event_id}.json")

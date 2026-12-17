@@ -1,9 +1,11 @@
 """Score a TsunamiSimEnv episode, read through the env's hidden grade and episode tools as the hook role.
 
-The score is the reward: the event's skill S_event = 1 - C / C_idle, or on a null event (C_idle = 0, where S_event is
-undefined) 1 - C / C_max, C_max being the cost of level 3 in every zone for the whole episode. The framework's
-weighted_average clips the run's score to [0, 1]; the raw reward, S_event, C, miss, fa and C_idle ride along in the
-metadata and as weight-0 rows. An episode that is not over raises, so the run is not scored."""
+The score is the reward, anchored at idle. On an event where idling costs something (C_idle > 0), with
+S_event = 1 - C / C_idle: 0.5 + 0.5 * S_event when C <= C_idle (idle 0.5, a perfect run 1), and
+0.5 * (1 - (C - C_idle) / C_max) when C > C_idle; on a null event (C_idle = 0, where S_event is undefined)
+1 - C / C_max. C_max is the cost of level 3 in every zone for the whole episode. The reward lies in [0, 1] by
+construction, so the framework's weighted_average records it unchanged; S_event, C, miss, fa, C_idle and C_max ride
+along in the metadata and as weight-0 rows. An episode that is not over raises, so the run is not scored."""
 
 import json
 
@@ -16,11 +18,13 @@ async def verify(mcp_url: str) -> list[dict]:
     grade = await _hidden(mcp_url, "grade")
     episode = await _hidden(mcp_url, "episode")
     reward, s_event = grade["reward"], grade["S_event"]
-    passed = (s_event is not None and s_event > 0) if grade["reward_basis"] == "S_event" else grade["C"] == 0
+    passed = (s_event is not None and s_event > 0) if grade["reward_basis"] == "anchored_idle" else grade["C"] == 0
     details = {k: grade.get(k) for k in ("S_event", "C", "miss", "fa", "C_idle", "C_max", "fa_zone_hours", "stratum",
                                         "reward", "reward_basis")}
-    return [{"criterion": "tsunamisim", "description": "reward: S_event = 1 - C / C_idle; on a null event (C_idle = 0) "
-                                                       "1 - C / C_max (C_max: level 3 everywhere, all episode)",
+    return [{"criterion": "tsunamisim", "description": "reward anchored at idle: 0.5 + 0.5 S_event if C <= C_idle, "
+                                                       "0.5 (1 - (C - C_idle) / C_max) if C > C_idle; on a null event "
+                                                       "(C_idle = 0) 1 - C / C_max (C_max: level 3 everywhere, all "
+                                                       "episode)",
              "result": passed, "score": reward, "weight": 1.0, "metadata": {"grade": grade, **details},
              "episode": episode},
             {"criterion": "S_event", "description": "1 - C / C_idle (null when C_idle = 0)",

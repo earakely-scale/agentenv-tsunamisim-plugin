@@ -4,7 +4,13 @@ tsunamisim-hook post-turn hook and graded by tsunamisim-verifier through the env
 
 The step DAG is GridSim desk's: deploy_env, apply_server_config (load the event), modify_env_tool_access (show the
 hidden tools to the hook role; hide the gateway's get_time from the agent), deploy_agent, sync_env_clock (frozen),
-prompt_agent with the post-turn hook, env_outcome_verifier."""
+prompt_agent with the post-turn hook, env_outcome_verifier.
+
+No internet for the agent (contract section 0): deploy_agent turns off every tool of the agent's own
+(builtin_tools {"disable": "*"}: no shell, files, web search or fetch; only the MCP servers the task gives it, i.e.
+the env), its own web tools (web_tools false) and the peer_agents tools (peer_tools false). The framework refuses to
+deploy an agent whose card can't take these, so no agent runs a task with tools of its own. An egress allowlist
+(network_policy) can be added with ``egress_allow``, for sandbox providers that enforce one."""
 
 from __future__ import annotations
 
@@ -26,6 +32,8 @@ CLOCK_TOOL = "get_time"
 MODEL_PARAMS = {"max_tokens": 8192}
 EFFORT = "high"
 PLAY_SECONDS = 6 * 3600
+# The agent's own tools are all off; the env's MCP tools are its only ones (no internet: contract section 0).
+AGENT_TOOLS = {"builtin_tools": {"disable": "*"}, "web_tools": False, "peer_tools": False}
 BUNDLE = "tsunamisim"
 LICENCE = ("Data: USGS ComCat earthquake solutions and NWS PTWC/NTWC products (public domain); NOAA NDBC DART and "
            "CO-OPS tide gauges (public domain); IOC Sea Level Station Monitoring Facility gauges and the truth derived "
@@ -33,12 +41,25 @@ LICENCE = ("Data: USGS ComCat earthquake solutions and NWS PTWC/NTWC products (p
            "data/LICENSE and data/v1/manifest.d/*.json give every file's source and terms.")
 
 
+def network_policy(egress_allow: list[str] | None) -> dict | None:
+    """An egress allowlist for the agent's sandbox: only ``egress_allow`` (the model endpoint's host, typically; each
+    provider adds its own tunnel hosts, through which the agent reaches the env). None leaves egress to the provider."""
+    if not egress_allow:
+        return None
+    hosts = list(dict.fromkeys(h.strip() for h in egress_allow if h and h.strip()))
+    if not hosts or "*" in hosts:
+        raise ValueError(f"egress_allow must name hosts, not {egress_allow!r}")
+    return {"mode": "allowlist", "allow_hosts": hosts, "allow_cidrs": []}
+
+
 def steps(event_id: str, *, data_root: str | None = None, settings: dict | None = None,
-          agent: str | None = None) -> list[dict]:
-    """The task for one event. ``settings`` are passed to the env's load as they are (the env refuses unknown keys)."""
+          agent: str | None = None, egress_allow: list[str] | None = None) -> list[dict]:
+    """The task for one event. ``settings`` are passed to the env's load as they are (the env refuses unknown keys);
+    ``egress_allow`` adds an egress allowlist to the agent's sandbox (``network_policy``)."""
     s = Session(event_id, data_root, settings)
     page = s.wakes[0]
     load_args = {"event_id": event_id} | ({"settings": settings} if settings else {})
+    policy = network_policy(egress_allow)
     return [
         {"id": "deploy", "type": "deploy_env", "env_id": ENV},
         {"id": "load-event", "type": "apply_server_config", "env_id": ENV,
@@ -47,7 +68,8 @@ def steps(event_id: str, *, data_root: str | None = None, settings: dict | None 
          "tools": list(HIDDEN)},
         {"id": "hide-clock", "type": "modify_env_tool_access", "env_id": ENV, "action": "disable", "role": "default",
          "tools": [CLOCK_TOOL]},
-        {"id": "deploy-agent", "type": "deploy_agent", "env_ids": [ENV]} | ({"a2a_agent_id": agent} if agent else {}),
+        {"id": "deploy-agent", "type": "deploy_agent", "env_ids": [ENV], **AGENT_TOOLS}
+        | ({"a2a_agent_id": agent} if agent else {}) | ({"network_policy": policy} if policy else {}),
         {"id": "clock", "type": "sync_env_clock", "env_id": ENV, "virtual_time": clock_iso(page["t"]),
          "virtual_seconds_per_real_second": 0, "tolerate_missing_sync_time": False},
         {"id": "play", "type": "prompt_agent", "prompt_id": f"tsunamisim-v1-{event_id}",
@@ -76,9 +98,18 @@ def readme(rows: list[dict]) -> str:
          "`advance_to`, `episode` and `grade` are hidden by default and answer the `hook` role only, and the gateway's "
          "`get_time` is hidden from the agent. The clock is armed frozen at the page time; after each turn the "
          f"`{HOOK}` post-turn hook moves it to the desk's next wake-up and wakes the agent with the wake digest. "
-         f"`{VERIFIER}` reads the grade through the hidden `grade` tool: the score is S_event = 1 - C / C_idle, or "
-         "1 - C / C_max on a null event (C_idle = 0), with C, miss and fa in the result's metadata. The run's "
-         "score is clipped to [0, 1] by the weighted_average aggregator; the raw reward is in the metadata."),
+         f"`{VERIFIER}` reads the grade through the hidden `grade` tool. The score is a reward in [0, 1] anchored "
+         "at idle: with S_event = 1 - C / C_idle, it is 0.5 + 0.5 S_event when C <= C_idle (idle 0.5, a perfect "
+         "run 1) and 0.5 (1 - (C - C_idle) / C_max) when C > C_idle, C_max being the cost of level 3 everywhere "
+         "for the whole episode; on a null event (C_idle = 0) it is 1 - C / C_max. It needs no clipping, so the "
+         "weighted_average aggregator records it unchanged; S_event, C, miss, fa, C_idle and C_max are in the "
+         "result's metadata."),
+        "",
+        ("No internet for the agent: `deploy_agent` turns off every tool of the agent's own (`builtin_tools` "
+         "`{\"disable\": \"*\"}`: no shell, files, web search or fetch), its web tools (`web_tools: false`) and "
+         "its peer tools (`peer_tools: false`), so its only tools are the env's twelve; the framework refuses an "
+         "agent that can't take this. `scripts/desk_tasks.py --egress-allow <host> ...` also writes an egress "
+         "allowlist (`network_policy`) for sandbox providers that enforce one."),
         "",
         ("Written by `scripts/desk_tasks.py`; `scripts/desk_e2e.py` plays one end to end with a scripted reference "
          "policy and checks it against an in-process Session. The tasks deploy the framework's default agent; "
@@ -92,7 +123,7 @@ def readme(rows: list[dict]) -> str:
 
 
 def generate(out: Path, *, events: list[str] | None = None, data_root: str | None = None, agent: str | None = None,
-             settings: dict | None = None) -> list[str]:
+             settings: dict | None = None, egress_allow: list[str] | None = None) -> list[str]:
     """Write the bundle into ``out``: README.md, the hook, the verifier and tasks/<event_id>.json for ``events`` or
     every event with data, in events.json's order."""
     known = event_ids(data_root)
@@ -104,7 +135,7 @@ def generate(out: Path, *, events: list[str] | None = None, data_root: str | Non
     for artifact, name in ARTIFACT_FILES.items():
         _write(out / "artifacts" / artifact / name, (ARTIFACTS / artifact / name).read_bytes())
     for event_id in events:
-        task = steps(event_id, data_root=data_root, settings=settings, agent=agent)
+        task = steps(event_id, data_root=data_root, settings=settings, agent=agent, egress_allow=egress_allow)
         _write(out / "tasks" / f"{event_id}.json", (json.dumps(task, indent=2, ensure_ascii=False) + "\n").encode())
     return events
 
@@ -114,4 +145,5 @@ def _write(path: Path, data: bytes) -> None:
     path.write_bytes(data)
 
 
-__all__ = ["ARTIFACTS", "BUNDLE", "HOOK", "VERIFIER", "event_ids", "generate", "steps"]
+__all__ = ["AGENT_TOOLS", "ARTIFACTS", "BUNDLE", "HOOK", "VERIFIER", "event_ids", "generate", "network_policy",
+           "steps"]
