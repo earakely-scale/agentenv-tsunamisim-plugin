@@ -37,7 +37,8 @@ No SDK is needed: the client is standard-library `urllib` (an OpenAI-SDK-style c
   `max_calls_per_turn`, `params_sent`, `params_dropped`, `echo_provider_fields`). Each turn's `agent` block holds the
   model's text (`text`) and flags: `implicit_end_turn`, `forced_end_turn`, `nudges`, `length_stops`.
 - `runs/<run>/results.jsonl`: one row per episode: `event_id`, `tag`, `C`, `miss`, `fa`, `fa_zone_hours`, `C_idle`,
-  `S_event`, `stratum`, `n_turns`, `n_tool_calls`, `n_products`, `end_reason`, `wall_s`, and for models `usage`,
+  `S_event`, `stratum`, `n_turns`, `n_tool_calls`, `n_products`, `end_reason`, `tool_cap_utc`, `wall_s`, and for
+  models `usage`,
   `error`, `reasoning_effort`, `prompt_version`, `params_dropped`. If an event was run more than once under one tag
   (an errored row, then a resumed run), the last row wins; `score_run.py` reads the episode logs, which are replaced.
 - stdout: one JSON line per finished episode; stderr: a table per run with C, C_idle, S_event, the reference C for
@@ -59,6 +60,10 @@ router that does not pass `x-litellm-*` headers, so `cost_usd` is `null` there; 
 - `POST <base-url>/chat/completions` with `model`, `messages`, `tools` (`tools.TOOL_SPECS`), `tool_choice: "auto"` and
   the optional `reasoning_effort` (`none`, `minimal`, `low`, `medium`, `high`, `xhigh`), `max_completion_tokens`,
   `temperature`. Nothing optional is sent unless given.
+- No internet for the model (decision Q3, 2026-12-17): the request's only tools are the desk's twelve, every tool call
+  is answered by `call_tool` on the in-process Session, and the runner's only network traffic is these requests to
+  `--base-url`. It adds no web search, fetch or code-execution tool and sends no provider tool option. (On AgentEnv,
+  the task's `deploy_agent` turns the agent's own tools off: `docs/agentenv.md`.)
 - Retries: HTTP 408, 409, 425, 429, 500, 502, 503, 504, 520-524, 529, network errors, timeouts and non-JSON bodies are
   retried up to `--retries` times (default 8) with exponential backoff 2^n s (capped at 60 s, jitter +-25%); a
   `Retry-After` header is honoured (up to 120 s). Other 4xx fail at once. `--timeout` (default 600 s) is per request;
@@ -100,10 +105,16 @@ agentenv-tsunamisim-plugin)`. Pass the key only on the command line of one comma
 - A reply with no tool call ends the turn, as `docs/desk-v1.md` specifies, and the next wake-up message starts with
   `[harness] Your previous reply had no tool call, which ended that turn.` `--nudges N` instead answers the first N
   such replies in a turn with a short user message asking the model to continue or call `end_turn`.
-- Caps: 120 turns and 400 tool calls per episode (the session ends the episode: `turn_cap`, `tool_cap`) and exactly 40
-  tool calls per turn: calls beyond the 40th in a reply are answered with an error and not run, then the turn is ended
-  for the model and the next wake-up message says so. The prompt states all three caps, and every wake-up message
-  says "tool calls used N of 400". `--max-turns` and `--max-tool-calls` override the episode caps.
+- Caps: 120 turns per episode (`turn_cap`), a tool budget of 1000 calls per episode, and exactly 40 tool calls per
+  turn. Past the budget only `issue_product` runs (and `end_turn` still ends a turn): any other tool answers "tool
+  budget exhausted (1000/1000): only issue_product is available until the episode ends", at no virtual-time cost, and
+  the episode ends on `tool_cap` at the hard stop, 200 calls later (decision Q6, 2026-12-17: a runaway guard, so a
+  model can always change its levels). Calls beyond the 40th in a reply are answered with an error and not run, then
+  the turn is ended for the model and the next wake-up message says so. The prompt states the caps, and every
+  wake-up message states the budget ("tool calls used N of 1000", or that it is used up, since when, and how many
+  calls remain); the log and the results row record `tool_cap_utc`, when the budget ran out. `--max-turns` and
+  `--max-tool-calls` override the turn cap and the budget (the 200-call grace is the session's `tool_cap_grace`).
+  Episodes run before 2026-12-17 (prompt p3 or older) had a hard 400-call cap instead.
 
 ## Context policy
 
@@ -146,6 +157,50 @@ a Claude smoke run read 0 of 770K prompt tokens from cache; with them a probe re
   (scored, with `error: "Interrupted: ..."`, so `--resume` re-runs it) and skips episodes not yet started; a second
   signal aborts at once. Checked live against a local fake server (one injected 503 retried, the cost header summed,
   partial log written, the second event skipped).
+
+## Recall probe: `scripts/recall_probe.py`
+
+Decision Q3 (2026-12-17) compares models on events after their training cutoff with events before it. The probe
+measures memory directly: one chat call per (model, event) through the same client, endpoint flags and key
+(`TSUNAMI_API_KEY` or `--ssm-param`), with **no tools** in the request and a system prompt saying the model has none.
+The question gives only what `events.json` holds (place, date and time, Mw, epicentre) and the event's scored zones
+(id and description), and asks, per zone, the largest wave height above tide at the zone's gauge in metres (or
+"unknown") and the highest PTWC alert level (none, advisory, warning, major warning, or "unknown"), as one strict JSON
+object. The reply is parsed robustly: the whole text, a fenced block, or the outermost `{...}`; heights accept numbers
+and strings such as `"1.2 m"`; anything else (or a negative, NaN or 100 m+ value) counts as not answered.
+
+```bash
+TSUNAMI_API_KEY=... .venv/bin/python scripts/recall_probe.py --model anthropic/claude-opus-5-5 gpt-6.1-terra \
+    --base-url https://litellm-proxy.ml.scale.com/v1 --reasoning-effort high --split eval,dev --resume
+```
+
+Definitions (per model and event):
+
+- **Zones asked:** the event's scored zones, observed and not censored in `truth.json` (unscored zones are skipped).
+- **Truth bin:** the highest scorer threshold the zone reached, with the scorer's measures: 0 below 0.3 m (H2), 1 for
+  0.3-1 m (H2 >= 0.3), 2 for 1-3 m (Z >= 1), 3 for 3 m or more (Z >= 3). **Answer bin:** the model's height binned at
+  the same thresholds (0.3, 1, 3 m).
+- **share_answered** = zones with a numeric height / zones asked.
+- **accuracy** = answered zones whose answer bin equals the truth bin / answered zones.
+- **baseline_bin** = the event's most common truth bin over the zones asked (ties go to the lower bin);
+  **baseline_accuracy** = answered zones whose truth bin equals baseline_bin / answered zones: the score of always
+  answering the event's typical outcome on the same zones. (The baseline knows the truth distribution of the event, so
+  it is a demanding reference: matching it is no evidence of memory.)
+- **recall** = (accuracy - baseline_accuracy) / (1 - baseline_accuracy): 0 for no better than the baseline, 1 for
+  every answered zone right, negative for worse; `null` when nothing was answered or baseline_accuracy is 1.
+- **PTWC level:** the same four numbers against the highest level `operator.json` gives the zone (0 if PTWC named it
+  in no product).
+- **Pooled per model:** the same formulas over all answered zones of all events, each event keeping its own baseline.
+
+Output: `runs/recall/<tag>/results.jsonl` (tag: the model's last path part, or `--tag` with one model), one row per
+event: `probe_version` (`recall-1`), `model`, `tag`, `event_id`, `split`, `origin_utc`, `asked_zones`,
+`event_recognized` (the model's own claim), `height` and `ptwc_level` (the numbers above), `per_zone` (truth bin,
+answer in m, answer bin, PTWC truth and answer), `parse_error`, `finish_reason`, `reply` (the model's text, redacted,
+first 4000 characters), `usage`, `params_sent`, `wall_s` and `error` (redacted; `--resume` re-asks events with an
+error). stdout gets one line per event; stderr a pooled summary per model. The key is handled as in the runner
+(never printed or logged). `scripts/hub_dataset.py` adds the pooled results to the dataset card when `runs/recall`
+exists. Tests run the probe against a fake endpoint on localhost (`tests/test_recall_probe.py`); no probe has been run
+against a real model yet.
 
 ## Pilot (2026-12-16)
 

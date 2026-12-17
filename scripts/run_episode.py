@@ -24,6 +24,11 @@ and a tool budget of 1000 calls, past which only issue_product runs, with a hard
 later (the session enforces all three), and exactly 40 tool calls per turn (later calls in the same reply are not run,
 then the turn is ended for the model).
 
+No internet for the model: the only tools in a request are the desk's twelve (tsunamisim_core.tools.TOOL_SPECS), every
+tool call is answered by tsunamisim_core.tools.call_tool on the in-process Session, and the only network traffic is the
+HTTP client's requests to --base-url. The runner adds no web search, fetch or code tool, and sends no provider tool
+option (only `tools`, `tool_choice: auto` and the optional reasoning_effort, temperature, max_completion_tokens).
+
 Examples:
   python scripts/run_episode.py --policy R3 --split dev --run refs
   TSUNAMI_API_KEY=... python scripts/run_episode.py --model gpt-6.1-terra --base-url https://proxy/v1 \\
@@ -452,7 +457,8 @@ class ModelDriver:
             send = msgs if echo else strip_echo(msgs)
             if self.cache_marks and marks:
                 send = with_cache_marks(send, marks)
-            payload = {"model": self.a.model, "messages": send, "tools": self.tools, "tool_choice": "auto", **params}
+            tools = {"tools": self.tools, "tool_choice": "auto"} if self.tools else {}   # none: a plain chat call
+            payload = {"model": self.a.model, "messages": send, **tools, **params}
             t0 = time.time()
             try:
                 body, hdrs = self._post(payload, usage)
