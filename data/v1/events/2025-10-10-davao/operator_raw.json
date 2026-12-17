@@ -1,0 +1,278 @@
+{
+ "event_id": "2025-10-10-davao",
+ "source": "NWS PTWC products via IEM AFOS archive",
+ "products": [
+  {
+   "pil": "TSUPAC",
+   "wmo": "WEPA40 PHEB 100154",
+   "kind": "ptws",
+   "message_number": 1,
+   "headline": "PTWC TSUNAMI THREAT MESSAGE",
+   "hawaii": null,
+   "territory": null,
+   "countries": {
+    "PHILIPPINES": 2
+   },
+   "flags": [
+    "unquantified"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2025-10-10T01:54:00Z",
+   "product_id": "202510100153-PHEB-WEPA40-TSUPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBHWX",
+   "wmo": "WEHW42 PHEB 100155",
+   "kind": "hawaii",
+   "message_number": 1,
+   "headline": "TSUNAMI INFORMATION STATEMENT",
+   "hawaii": {
+    "level": 0,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2025-10-10T01:55:00Z",
+   "product_id": "202510100155-PHEB-WEHW42-TIBHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBPPG",
+   "wmo": "WEZS42 PHEB 100155",
+   "kind": "samoa",
+   "message_number": 1,
+   "headline": "NO TSUNAMI THREAT FROM A DISTANT EARTHQUAKE",
+   "hawaii": null,
+   "territory": {
+    "level": 0,
+    "watch": false
+   },
+   "countries": {
+    "AMERICAN SAMOA": 0
+   },
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2025-10-10T01:55:00Z",
+   "product_id": "202510100155-PHEB-WEZS42-TIBPPG",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBGUM",
+   "wmo": "WEGM42 PHEB 100156",
+   "kind": "guam",
+   "message_number": 1,
+   "headline": "NO TSUNAMI THREAT TO GUAM/CNMI FROM A DISTANT EARTHQUAKE",
+   "hawaii": null,
+   "territory": {
+    "level": 0,
+    "watch": false
+   },
+   "countries": {
+    "GUAM": 0,
+    "NORTHERN MARIANAS": 0
+   },
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2025-10-10T01:56:00Z",
+   "product_id": "202510100156-PHEB-WEGM42-TIBGUM",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUPAC",
+   "wmo": "WEPA40 PHEB 100216",
+   "kind": "ptws",
+   "message_number": 2,
+   "headline": "PTWC TSUNAMI THREAT MESSAGE",
+   "hawaii": null,
+   "territory": null,
+   "countries": {
+    "PHILIPPINES": 2,
+    "INDONESIA": 1,
+    "PALAU": 1
+   },
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2025-10-10T02:16:00Z",
+   "product_id": "202510100214-PHEB-WEPA40-TSUPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUPAC",
+   "wmo": "WEPA40 PHEB 100318",
+   "kind": "ptws",
+   "message_number": 3,
+   "headline": "PTWC TSUNAMI THREAT MESSAGE",
+   "hawaii": null,
+   "territory": null,
+   "countries": {
+    "PHILIPPINES": 2,
+    "INDONESIA": 1,
+    "PALAU": 1
+   },
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2025-10-10T03:18:00Z",
+   "product_id": "202510100317-PHEB-WEPA40-TSUPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUPAC",
+   "wmo": "WEPA40 PHEB 100358",
+   "kind": "ptws",
+   "message_number": 4,
+   "headline": "PTWC FINAL TSUNAMI THREAT MESSAGE",
+   "hawaii": null,
+   "territory": null,
+   "countries": {
+    "INDONESIA": 0,
+    "PALAU": 0,
+    "PHILIPPINES": 0
+   },
+   "flags": [],
+   "passed": true,
+   "cancellation": true,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2025-10-10T03:58:00Z",
+   "product_id": "202510100357-PHEB-WEPA40-TSUPAC",
+   "origin_stated": true,
+   "implied_zero": [
+    "INDONESIA",
+    "PALAU",
+    "PHILIPPINES"
+   ]
+  }
+ ],
+ "skipped_other_quake": [
+  {
+   "product_id": "202510101122-PHEB-WEPA42-TIBPAC",
+   "issued_utc": "2025-10-10T11:22:00Z",
+   "pil": "TIBPAC",
+   "reason": "stated origin 2025-10-10T11:12:00Z is not the event origin"
+  },
+  {
+   "product_id": "202510101123-PAAQ-WEAK53-TIBAK1",
+   "issued_utc": "2025-10-10T11:23:00Z",
+   "pil": "TIBAK1",
+   "reason": "stated origin 2025-10-10T11:12:00Z is not the event origin"
+  },
+  {
+   "product_id": "202510101123-PHEB-WEHW42-TIBHWX",
+   "issued_utc": "2025-10-10T11:23:00Z",
+   "pil": "TIBHWX",
+   "reason": "stated origin 2025-10-10T11:12:00Z is not the event origin"
+  },
+  {
+   "product_id": "202510101123-PHEB-WEZS42-TIBPPG",
+   "issued_utc": "2025-10-10T11:23:00Z",
+   "pil": "TIBPPG",
+   "reason": "stated origin 2025-10-10T11:12:00Z is not the event origin"
+  },
+  {
+   "product_id": "202510101124-PHEB-WEGM42-TIBGUM",
+   "issued_utc": "2025-10-10T11:24:00Z",
+   "pil": "TIBGUM",
+   "reason": "stated origin 2025-10-10T11:12:00Z is not the event origin"
+  },
+  {
+   "product_id": "202510102039-PHEB-WEPA40-TSUPAC",
+   "issued_utc": "2025-10-10T20:39:00Z",
+   "pil": "TSUPAC",
+   "reason": "stated origin 2025-10-10T20:29:00Z is not the event origin"
+  },
+  {
+   "product_id": "202510102040-PHEB-WEHW42-TIBHWX",
+   "issued_utc": "2025-10-10T20:40:00Z",
+   "pil": "TIBHWX",
+   "reason": "stated origin 2025-10-10T20:29:00Z is not the event origin"
+  },
+  {
+   "product_id": "202510102040-PHEB-WEZS42-TIBPPG",
+   "issued_utc": "2025-10-10T20:40:00Z",
+   "pil": "TIBPPG",
+   "reason": "stated origin 2025-10-10T20:29:00Z is not the event origin"
+  },
+  {
+   "product_id": "202510102041-PAAQ-WEXX32-TIBATE",
+   "issued_utc": "2025-10-10T20:41:00Z",
+   "pil": "TIBATE",
+   "reason": "stated origin 2025-10-10T20:29:00Z is not the event origin"
+  },
+  {
+   "product_id": "202510102041-PHEB-WEGM42-TIBGUM",
+   "issued_utc": "2025-10-10T20:41:00Z",
+   "pil": "TIBGUM",
+   "reason": "stated origin 2025-10-10T20:29:00Z is not the event origin"
+  },
+  {
+   "product_id": "202510102044-PAAQ-WEAK53-TIBAK1",
+   "issued_utc": "2025-10-10T20:44:00Z",
+   "pil": "TIBAK1",
+   "reason": "stated origin 2025-10-10T20:29:00Z is not the event origin"
+  },
+  {
+   "product_id": "202510102046-PHEB-WEPA40-TSUPAC",
+   "issued_utc": "2025-10-10T20:48:00Z",
+   "pil": "TSUPAC",
+   "reason": "stated origin 2025-10-10T20:29:00Z is not the event origin"
+  },
+  {
+   "product_id": "202510102051-PHEB-WECA43-TIBCAX",
+   "issued_utc": "2025-10-10T20:52:00Z",
+   "pil": "TIBCAX",
+   "reason": "stated origin 2025-10-10T20:29:00Z is not the event origin"
+  },
+  {
+   "product_id": "202510102052-PHEB-WECA42-TIBCAR",
+   "issued_utc": "2025-10-10T20:52:00Z",
+   "pil": "TIBCAR",
+   "reason": "stated origin 2025-10-10T20:29:00Z is not the event origin"
+  },
+  {
+   "product_id": "202510102117-PHEB-WEPA40-TSUPAC",
+   "issued_utc": "2025-10-10T21:20:00Z",
+   "pil": "TSUPAC",
+   "reason": "stated origin 2025-10-10T20:29:00Z is not the event origin"
+  },
+  {
+   "product_id": "202510102215-PHEB-WEPA40-TSUPAC",
+   "issued_utc": "2025-10-10T22:19:00Z",
+   "pil": "TSUPAC",
+   "reason": "stated origin 2025-10-10T20:29:00Z is not the event origin"
+  },
+  {
+   "product_id": "202510102243-PHEB-WEPA40-TSUPAC",
+   "issued_utc": "2025-10-10T22:44:00Z",
+   "pil": "TSUPAC",
+   "reason": "stated origin 2025-10-10T20:29:00Z is not the event origin"
+  }
+ ]
+}

@@ -1,0 +1,84 @@
+{
+ "calibration": {
+  "fitted": null,
+  "log_scale_coast": 0.0,
+  "log_scale_source": 0.0,
+  "mw_ref": 8.0,
+  "mw_slope": 0.0,
+  "mw_slope_lambda": 4.0,
+  "obs_floor_m": 0.05,
+  "ridge_lambda": 1.0,
+  "sigma_clip": [
+   0.4,
+   1.5
+  ],
+  "site_log": {},
+  "zh_log_ratio": 0.0
+ },
+ "coast": {
+  "green_exponent": 0.25,
+  "h_coast_m": 10.0,
+  "h_off_annulus_deg": [
+   0.35,
+   0.65
+  ],
+  "h_off_clip_m": [
+   10.0,
+   6000.0
+  ],
+  "h_off_fallback_deg": 2.0
+ },
+ "propagation": {
+  "antipode_floor_km": 2000.0,
+  "directivity_gmax": 0.6,
+  "r0_over_l": 0.5,
+  "spherical": true,
+  "split": 0.5
+ },
+ "source": {
+  "c_normal": 0.2,
+  "c_strike_slip": 0.05,
+  "c_thrust": 0.3,
+  "default_depth_km": 20.0,
+  "depth_taper_km": [
+   [
+    0.0,
+    1.0
+   ],
+   [
+    60.0,
+    1.0
+   ],
+   [
+    100.0,
+    0.05
+   ],
+   [
+    200.0,
+    0.01
+   ]
+  ],
+  "l_a": 0.5,
+  "l_b": -1.8,
+  "mu_pa": 40000000000.0,
+  "w_max_km": 150.0
+ },
+ "travel_time": {
+  "eta_radius_deg": 0.6,
+  "h_min_m": 20.0,
+  "neighbours": 16,
+  "seed_radius_over_l": 0.5,
+  "speed_factor": 0.985
+ },
+ "uncertainty": {
+  "dart_min_minutes_after_eta": 15.0,
+  "dart_scale_clip": [
+   0.1,
+   10.0
+  ],
+  "min_amp_m": 0.001,
+  "sigma_ln": 0.9,
+  "sigma_ln_dart": 0.6
+ },
+ "version": "v1-sift-lite-1"
+}

@@ -1,0 +1,18 @@
+TsunamiSimEnv
+Copyright 2026 Scale AI
+
+Code is licensed under the Apache License, Version 2.0 (LICENSE). The data under data/ is NOT relicensed: each file
+keeps its source's terms, listed per file in data/v1/manifest.json and summarised in data/LICENSE.
+
+Data sources (see data/LICENSE for terms):
+- USGS ComCat earthquake solutions (U.S. Geological Survey; public domain, credit requested).
+- NOAA CO-OPS tide-gauge water levels and tide predictions (NOAA National Ocean Service; U.S. Government work).
+- NOAA NDBC DART bottom-pressure records (NOAA National Data Buoy Center; U.S. Government work).
+- NWS tsunami warning products of the Pacific Tsunami Warning Center and the National Tsunami Warning Center,
+  retrieved from the Iowa Environmental Mesonet's NWS text archive (Iowa State University).
+- IOC Sea Level Station Monitoring Facility (UNESCO-IOC / VLIZ), DOI 10.14284/482: CC BY-NC 4.0 (non-commercial).
+- Bathymetry: NOAA NCEI ETOPO 2022 or GEBCO (public domain), as recorded in the manifest.
+- Coastlines in the viewer: Natural Earth (public domain).
+
+No agency named above is affiliated with this project or endorses it. TsunamiSimEnv is a research simulation; it is
+not a warning service, and every product an agent issues in it is stamped EXERCISE.

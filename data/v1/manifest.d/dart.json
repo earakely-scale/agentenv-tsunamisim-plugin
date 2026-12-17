@@ -1,0 +1,4061 @@
+[
+ {
+  "path": "data/v1/darts.json",
+  "sha256": "4cf8313668d99fd1687f3de76208cc8fad28abe07320f0d41be29c5899dad61c",
+  "bytes": 395500,
+  "source": "NOAA NDBC DART (derived index) + NCEI DART deployments",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/ https://www.ngdc.noaa.gov/hazard/dart/deployments/",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC / NCEI)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2010-02-27-maule/dart/32411.json",
+  "sha256": "22015a54a6251d44f0dbb2691e22e4a4975bf73274dabeed574056c2c353d4a7",
+  "bytes": 76711,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/32411t2010.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2010-02-27-maule/dart/32412.json",
+  "sha256": "42ee4b2f23a906198c05fd8b431d4f56befb97511743f0a00a4f1333bd115f6d",
+  "bytes": 91292,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/32412t2010.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2010-02-27-maule/dart/41420.json",
+  "sha256": "e13c14477d87e6a2db17794b1ef5a8a47ddbd2fbb1c06271a4b5602b5a8e2566",
+  "bytes": 29868,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/41420t2010.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2010-02-27-maule/dart/41421.json",
+  "sha256": "11bc86559516b39e78644fc819a0043a438930ccf1a77555b080ae772d1f44a4",
+  "bytes": 46940,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/41421t2010.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2010-02-27-maule/dart/41424.json",
+  "sha256": "865b96f40c9ca07e73ce9e14d677255618f52661337ff66b8c790307c6098d19",
+  "bytes": 46797,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/41424t2010.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2010-02-27-maule/dart/42407.json",
+  "sha256": "0f442816085d3e4ebdc26805cef2194ab396a70b0e7442e11e7932fafb6fb848",
+  "bytes": 46934,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/42407t2010.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2010-02-27-maule/dart/43412.json",
+  "sha256": "49cabed6a52908199ce56cdcebb9231643b7ebacf068939f68ae067781a77682",
+  "bytes": 50571,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/43412t2010.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2010-02-27-maule/dart/44401.json",
+  "sha256": "efbbfe614bf0305b2166fc7462d2af5c800663540cb1976422e5abf8e8ee8366",
+  "bytes": 46970,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/44401t2010.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2010-02-27-maule/dart/44402.json",
+  "sha256": "ca54ebd9d8531c3f7e833439d5126bc92a15563df2781d99b31c6192312d66a6",
+  "bytes": 27816,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/44402t2010.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2010-02-27-maule/dart/51406.json",
+  "sha256": "08ecf5f74d250adfe5e734733b2c2f943126721f9672392d2797d39f37e1970c",
+  "bytes": 105354,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/51406t2010.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by unknown; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2010-02-27-maule/dart/51426.json",
+  "sha256": "d32becef2edfcb037bbb19d3425215080d1c76ea852d4f7f4a61a6ee68527d67",
+  "bytes": 101652,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/51426t2010.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2010-02-27-maule/dart/54401.json",
+  "sha256": "a4e81e8e59d1f762edf6b2785b19614f4a96cd17c6f438be39b2bb07418d9bd7",
+  "bytes": 46745,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/54401t2010.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/dart/21401.json",
+  "sha256": "d8864843471f306c8bdb033bb6cda2dcb113acc76d1ec789bcbc28030c455c99",
+  "bytes": 145274,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21401t2011.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Russian HYDROMET, the Far Eastern Regional Hydrometeorological Research Institute (FERHRI); no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/dart/21413.json",
+  "sha256": "14b8ed9dabf28188574493887d112fe188130caefd4d8fbc45bfd8bdb0c3cc33",
+  "bytes": 145025,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21413t2011.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/dart/21414.json",
+  "sha256": "8ea3daa6d5a3642bd7243143befbd01577d2b008cf3264541b5bc140fc89927a",
+  "bytes": 86326,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21414t2011.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/dart/21415.json",
+  "sha256": "89e80b4fb33ef29bd7454b5f63384e99f7cfa932c07c1eb87bf5e6bb36bc6a5a",
+  "bytes": 117476,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21415t2011.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/dart/21416.json",
+  "sha256": "25a10122aa08a2cef0e90e5f7c62b208155fdf014722c7ba8f19055603623531",
+  "bytes": 89443,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21416t2011.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/dart/21418.json",
+  "sha256": "e16ee874ba7244e23793aa3f2017672b05879f291331298174cf79018ab95d70",
+  "bytes": 175048,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21418t2011.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/dart/21419.json",
+  "sha256": "3064890fb47ab4427e7136343498de01fe37dacbf850849f36e51d2c7ed7c0e3",
+  "bytes": 145061,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21419t2011.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/dart/46402.json",
+  "sha256": "f0d2e305ab6b990bd4a298dda79eebefaeacc4db2d870172071720f5846b18c8",
+  "bytes": 119586,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46402t2011.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/dart/46403.json",
+  "sha256": "c48d959db6ad393c1e4b841f3e96c7146f26c7a7cd8240e82e820d91f1473c15",
+  "bytes": 120400,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46403t2011.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/dart/46404.json",
+  "sha256": "61ac0c6f1641842d533122ac9b82a28005f08977243fd8598c51c0b892fd3d3a",
+  "bytes": 89702,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46404t2011.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/dart/46407.json",
+  "sha256": "9533e0cd7d011a5bc187bb4b820ce34298f3e75cb5da2a1e9ae39b263dd61ab6",
+  "bytes": 62909,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46407t2011.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/dart/46408.json",
+  "sha256": "e4720b7e37b2dddc933dcb200f313c1c96b14477186feb103c6810bcdf580240",
+  "bytes": 120368,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46408t2011.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/dart/46409.json",
+  "sha256": "9a2eb8eb17bd89291990b4260c364c6cf1d83859e259ff885c528a355b35cbab",
+  "bytes": 116066,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46409t2011.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/dart/46410.json",
+  "sha256": "1a0b28b2649515b98ba11639c785cf2c5ada56a2c94b95bd3d570fd94f26f07e",
+  "bytes": 112432,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46410t2011.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/dart/46411.json",
+  "sha256": "e3b0543ff5458e1dd99eed908b13d226066b701d7cccd749a6ecf53030c35acd",
+  "bytes": 108819,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46411t2011.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/dart/46412.json",
+  "sha256": "23ca7e4d043789303e65d78d0d925cc32355d40b9db557a46ab8962def36b29b",
+  "bytes": 72333,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46412t2011.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/dart/51407.json",
+  "sha256": "10a5e1451d4f9326ebdc8a84b1f87a7f6458a793d4714defd96658ffce9eb8c8",
+  "bytes": 113891,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/51407t2011.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/dart/51425.json",
+  "sha256": "d159e6e6dfbc3172122b0c873ed1f453ea5496efed6978b2f3aab08a3edbdfbc",
+  "bytes": 112428,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/51425t2011.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/dart/52402.json",
+  "sha256": "ae02ec969e52648c81f6e2260d31ed692a9ae188273091dcc87f29adcf708da0",
+  "bytes": 123982,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52402t2011.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/dart/52403.json",
+  "sha256": "c74788954493ce4a497a3f504b5f86839e7f09039d64a609dece409bcc05384e",
+  "bytes": 119788,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52403t2011.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/dart/52405.json",
+  "sha256": "1efb2246c619bd054d698214cee1545a1f667d8c567575aec32ea6b3de0e4078",
+  "bytes": 123240,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52405t2011.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/dart/52406.json",
+  "sha256": "8b925b1e7dcd4b12be9a02d7cf21c345c0c66fc247ffdeb01d15d8314fd059c7",
+  "bytes": 96976,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52406t2011.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/dart/55012.json",
+  "sha256": "139dc5a2850dc99a69bd6a58e4a80f355744f1ded20d72a169b97228d98623a2",
+  "bytes": 104462,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/55012t2011.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/dart/55023.json",
+  "sha256": "5a9cd2de37316328a8da3ef3a8a9a96ca82a8df99db5c18bf0f344c996429ee2",
+  "bytes": 77781,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/55023t2011.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/dart/56001.json",
+  "sha256": "daf9e3e11970885eafa9cc803e6ee66147680ad85c1776f0c88f50112a2554a1",
+  "bytes": 46970,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/56001t2011.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/dart/56003.json",
+  "sha256": "86c7fc4b17fcf81fec4671b30ee81587c74fd5a84a385e62db07cb7050ef1325",
+  "bytes": 32701,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/56003t2011.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/21402.json",
+  "sha256": "0836c58b703b8e534c845a884638915dee89ec28f403889495ceee8c759246b8",
+  "bytes": 27960,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21402t2012.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Russian HYDROMET, the Far Eastern Regional Hydrometeorological Research Institute (FERHRI); no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/21413.json",
+  "sha256": "18453ef82ac9d8648846078668c4dbfbcaf4e85379a0a1c6d14b0e33c0b953f2",
+  "bytes": 27816,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21413t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/21415.json",
+  "sha256": "6ba87643e83a62378ca6a31458ad14412ac95dab093959c75ba1f26b5af142ec",
+  "bytes": 27797,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21415t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/21416.json",
+  "sha256": "82b91811fa3a58bba87d18e53ae45d34949ccc45deb1860dbd2563bdbdad0762",
+  "bytes": 27839,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21416t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/21419.json",
+  "sha256": "deff7b1b2a04a7c31267847bddcff6bf85c3bcca897d87c58aed3923c4955666",
+  "bytes": 26215,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21419t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/32411.json",
+  "sha256": "d384cf4591a301d67ead5d56c91a28f0675436ec274d6a255a8bcc7150f740ac",
+  "bytes": 27812,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/32411t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/41420.json",
+  "sha256": "150b7be8f6fb0ad0b5a49ccb638b99652ab1aa4876c08de3fabc4789c4961682",
+  "bytes": 27826,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/41420t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/41424.json",
+  "sha256": "b2ef86b2b6a489989269120c8e82aba7c41aea77e0527af4a9b805d15fdf6c26",
+  "bytes": 27298,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/41424t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/42407.json",
+  "sha256": "a6efd80174d315fe326977493632f09292969711ee4a0567b7d411bb082be223",
+  "bytes": 27295,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/42407t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/43412.json",
+  "sha256": "2f4b91de4ebd18c0b5801b63ca5054f4d0b9895ff4111fcc9715ca952c2004c3",
+  "bytes": 27832,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/43412t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/43413.json",
+  "sha256": "7efa57083c6799db8d9c52aebf28b525e404b2a11936ff9d90fe19f2945c7ec2",
+  "bytes": 27819,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/43413t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/44401.json",
+  "sha256": "5e385ae0ea6c9e4d856f8376a898af0a37fc26cdcd612a1a20fd48ab6a2caa08",
+  "bytes": 27840,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/44401t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/44402.json",
+  "sha256": "39d5c7ac556e1f198963b8c5b68f50b73da060e3b4ac35fc14bcf063ca39a13b",
+  "bytes": 27826,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/44402t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/46402.json",
+  "sha256": "c02c1714bef8ee51078b1ad741bf67e05669827538b947b6a887a9d419ac63f6",
+  "bytes": 50565,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46402t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/46403.json",
+  "sha256": "30cebc4fd6fb59ef6235e91d23668ea955ea58730d36734649c04d5ffb047832",
+  "bytes": 54204,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46403t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/46404.json",
+  "sha256": "e0aa432a351342447e5c198eb6136e39bf53f26352816032c6d2ffa5634ca7af",
+  "bytes": 50544,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46404t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/46407.json",
+  "sha256": "ffda75a40fd786689d8cd6e3899bd04683a463c2f0cd615d2cf5f1889ae77cc3",
+  "bytes": 54172,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46407t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/46408.json",
+  "sha256": "b655f5cef4fbb3f6badd153a512fead6fad8e63bfa9a5bd1f17f7897ce84a7f1",
+  "bytes": 38818,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46408t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/46409.json",
+  "sha256": "f8485f7b916b9f3e58b4459e7fa7356844b91ab3021123bbc1077b28f3e9edbc",
+  "bytes": 50555,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46409t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/46410.json",
+  "sha256": "54146ad631d3ae245c8e1d73448b1f7675fb8354bc330cf679c6c4e947a4c9df",
+  "bytes": 50567,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46410t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/46411.json",
+  "sha256": "173d3e2084b49e55f19e235ca2b3dcd2c817850230dc9c166bb6da852e15204f",
+  "bytes": 54172,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46411t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/46412.json",
+  "sha256": "39012f5a4ef8a30d184b826c0cc612e28ffcd0a6897e2a6759fa36935cd52870",
+  "bytes": 27795,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46412t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/46413.json",
+  "sha256": "02d12da528304e80c53ee324678913169242e8595466786e62de87468c214d9f",
+  "bytes": 65223,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46413t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/46419.json",
+  "sha256": "2eaab399f81e85fd3810bc4625d64b179360f5e186d272d11c7587e04475afd7",
+  "bytes": 50561,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46419t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/51406.json",
+  "sha256": "36e50d84bd423e814341b92a8c0127ea358d2a76fbcc93eb87acf1e8ee736c1b",
+  "bytes": 27795,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/51406t2012.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by unknown; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/51407.json",
+  "sha256": "c4354d8b05c40a40f790ec8bc4108e4baff9a2d320c30c916a6110f5b0421612",
+  "bytes": 119624,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/51407t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/51425.json",
+  "sha256": "915b22a64cb7c68feb2fd2889ebf853e344fcfca0d2196e8d66592e0ade9d498",
+  "bytes": 27814,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/51425t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/52401.json",
+  "sha256": "fb858713ac2c3578e2075a05557e3fd2c1c85e31753e0205c58fdbd6f0f58dd1",
+  "bytes": 27820,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52401t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/52402.json",
+  "sha256": "a48031f78944c7080ce9c045e6cb6ea01d2c684af37379ed336adec7ed8ebde9",
+  "bytes": 27795,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52402t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/52404.json",
+  "sha256": "7a6bdb13f394f3d0128d42ba2b4c142b56db375c9d51f2a264c503cdcb83c0f5",
+  "bytes": 27560,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52404t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/dart/52406.json",
+  "sha256": "a05290659c78b8e8c5512966bd5996e2b48152b99820bc416e98bb105986d2f8",
+  "bytes": 27015,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52406t2012.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2014-04-01-iquique/dart/32401.json",
+  "sha256": "dc8105ccc172acc5452ca6f399ba0ca4da95d600ef698c0ca203ab5cfaca5be1",
+  "bytes": 70165,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/32401t2014.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Hydrographic and Oceanographic Service of the Chilean Navy (SHOA); no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2014-04-01-iquique/dart/32402.json",
+  "sha256": "dd47de0c4b7234e4cb4051c2d4c56e779a8bfc6f08e582b0ebb58fb81ffb6b88",
+  "bytes": 57935,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/32402t2014.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Hydrographic and Oceanographic Service of the Chilean Navy (SHOA); no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2014-04-01-iquique/dart/32411.json",
+  "sha256": "0fb4c36722e6961edd590004a10efb659f2978120a2ddf783933a42fd29b8ad1",
+  "bytes": 45450,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/32411t2014.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2014-04-01-iquique/dart/32412.json",
+  "sha256": "fc5ca3f048a73512cffb02062be61d3cdcd87d7f3b7ecc1ca7acd8b782faea31",
+  "bytes": 71224,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/32412t2014.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2014-04-01-iquique/dart/32413.json",
+  "sha256": "e3c8b3364324c9780f7715d7e8d8c8a4611b35b9f43a1cffd23fef98b0ac9722",
+  "bytes": 69950,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/32413t2014.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2014-04-01-iquique/dart/41420.json",
+  "sha256": "4cf329127cbc1c968d7b1e02f64bf26796691632e86fd773b70a4206608d7c0b",
+  "bytes": 45355,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/41420t2014.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2014-04-01-iquique/dart/41421.json",
+  "sha256": "035954b40dd9f8cfb283eb134dc9684dcea3b0e3cb6aff464c23070b48fb4a21",
+  "bytes": 27826,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/41421t2014.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2014-04-01-iquique/dart/41424.json",
+  "sha256": "7d81e140ce1d485b44d90346bdbe551f06572610cda9957c93b36ff0710868b4",
+  "bytes": 45285,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/41424t2014.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2014-04-01-iquique/dart/42407.json",
+  "sha256": "aa422eac32bc25b9335ddc399912679b4eaaede48aa3d832546b817917347b6f",
+  "bytes": 46951,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/42407t2014.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2014-04-01-iquique/dart/43412.json",
+  "sha256": "2825677e031ebe2794c2c9c840ab2228df53a96116a332336a9da1b0b97289b5",
+  "bytes": 46634,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/43412t2014.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2014-04-01-iquique/dart/43413.json",
+  "sha256": "c9d51782d9f91b2de5a4c1fb4a2f6718e5ec853c255dcbcab5192baf1c033908",
+  "bytes": 47588,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/43413t2014.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2014-04-01-iquique/dart/46411.json",
+  "sha256": "f06b3c59a8710419d06641f71e8ade859e352a768797487505cd181d7d69fb03",
+  "bytes": 47139,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46411t2014.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2014-04-01-iquique/dart/46412.json",
+  "sha256": "dde03085f368af5011df8adcca534a1f24e47f1266bb1fed735071439a01450d",
+  "bytes": 46630,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46412t2014.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2015-09-16-illapel/dart/32401.json",
+  "sha256": "a00977762966e7fa0db406e58940f3222093f6f034303b1bf8f1cd3e20ea96dc",
+  "bytes": 57928,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/32401t2015.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Hydrographic and Oceanographic Service of the Chilean Navy (SHOA); no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2015-09-16-illapel/dart/32402.json",
+  "sha256": "0f5c2ceddccad005b2b4d15a321f6a2aae94fd44386d710a947dc4ef0c267d79",
+  "bytes": 68794,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/32402t2015.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Hydrographic and Oceanographic Service of the Chilean Navy (SHOA); no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2015-09-16-illapel/dart/32411.json",
+  "sha256": "d22c1888657d3bd68a2fca398fdec9c3b516a2064181aab93e540b13a04df57f",
+  "bytes": 48050,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/32411t2015.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2015-09-16-illapel/dart/32412.json",
+  "sha256": "9840b251bcf00b3583f8ba925251aa337d4023e5a0fe856a517d01b657e1998e",
+  "bytes": 56786,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/32412t2015.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2015-09-16-illapel/dart/32489.json",
+  "sha256": "7db2ba482d2970fb4320e423cb80235416e0c8bd9210b6fd12fe772a89d51680",
+  "bytes": 26333,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/32489t2015.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Direcci&#243;n General Mar&#237;tima (DIMAR) - Colombia; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2015-09-16-illapel/dart/41420.json",
+  "sha256": "1c7366322d47763cf46b5ae3fa4130f5f00a9dfbdf3387e11cc08b61ea65d77a",
+  "bytes": 27812,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/41420t2015.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2015-09-16-illapel/dart/41421.json",
+  "sha256": "47390e720aa68dca860f3ef97dc7b8697138cffe5a0c50bdbb3f50ee546c1dc7",
+  "bytes": 46937,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/41421t2015.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2015-09-16-illapel/dart/41424.json",
+  "sha256": "6ccfe30b6c99369705eda8885aeee6a125b8d9f72e8a8ee7156d23722c4df221",
+  "bytes": 27820,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/41424t2015.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2015-09-16-illapel/dart/42407.json",
+  "sha256": "108c7f2c4398f2a6dffd5f06a341dec68403561adff3843e41a54c24d904ef6d",
+  "bytes": 27817,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/42407t2015.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2015-09-16-illapel/dart/43412.json",
+  "sha256": "56ccc6fd58e791e4d4d3b5163c3e6736e65d6ca1ad056d7f12932b2a3e50708b",
+  "bytes": 54185,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/43412t2015.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2015-09-16-illapel/dart/43413.json",
+  "sha256": "38f9ff71b196bfdd340700ef8de786763a38335c0db6a36df201ff90bf72a553",
+  "bytes": 47598,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/43413t2015.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2015-09-16-illapel/dart/44401.json",
+  "sha256": "e5df25478623ae386ef272ef70a61ca5f103804b7970d7a0a8f8a5ef0212e26d",
+  "bytes": 46958,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/44401t2015.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2015-09-16-illapel/dart/44402.json",
+  "sha256": "82070b29be6385af0f6cb240e10426be0f99eda8378b44559c4007b224d3b293",
+  "bytes": 27807,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/44402t2015.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/21413.json",
+  "sha256": "b1309a065cd8194f165b6fed1a493e80b301c082b281bd6a8ffc1d5734e32c2e",
+  "bytes": 26223,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21413t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/21414.json",
+  "sha256": "3edb1c4bb932a4670fb3952f9accca37efc7742ca58d90b1be1431c67db30f9f",
+  "bytes": 46933,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21414t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/21416.json",
+  "sha256": "96656b9c83f41d3c8770a1ab6e0e08948b94367501e741be756a96d86596eb82",
+  "bytes": 46955,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21416t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/21418.json",
+  "sha256": "3f7bc715414dfbb97c7b253ac57005a6a27defd5ec6c3fbf896d82854eec5f68",
+  "bytes": 46648,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21418t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/21419.json",
+  "sha256": "0d9136593ec479e4d2600437152df18122412b1a16d20e28f82736a9c85a4552",
+  "bytes": 46925,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21419t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/21420.json",
+  "sha256": "c708403f8ea35429ab6bbb0a612f9d73318d4eae851c1dab9aaa8e53180282c5",
+  "bytes": 26758,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21420t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/32411.json",
+  "sha256": "17494ab918af44e7e49eca97b513e255cd401fd7639cb00771ebfb48b97f66b2",
+  "bytes": 27817,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/32411t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/41420.json",
+  "sha256": "be57f7662b0c95b5df159da7f51396027e0d9787f7a8601ba2391fd5d4a3958e",
+  "bytes": 27534,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/41420t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/41421.json",
+  "sha256": "096c9004b6b9f062f38767969d29e43e25691242f91fe4e30308491d6f5f98dc",
+  "bytes": 27822,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/41421t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/42407.json",
+  "sha256": "61507e6797d022a4a678caefd44e35a68d99ab185ec074658de8aa4a0914234a",
+  "bytes": 27813,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/42407t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/42409.json",
+  "sha256": "0595b68226b67f56f6cb09b61c438e9c919891f771239758c0e7e79ccfcc2565",
+  "bytes": 27815,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/42409t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/43412.json",
+  "sha256": "83522eb1b7ba64d964213a5c9ae565e8066997a44bd5e6e5aa4d1df34e9e1afd",
+  "bytes": 27830,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/43412t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/43413.json",
+  "sha256": "6b6e6fa8a615ccabe57cbf3e5d7e5fde57b9b1da2ca1b1563f83dd4071ff2c65",
+  "bytes": 27802,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/43413t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/44402.json",
+  "sha256": "2b660397c7d7c45fce7417c6442a671f18d8ed157f52994dc40a0f5eae2de2e5",
+  "bytes": 26231,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/44402t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/44403.json",
+  "sha256": "65deb7341cf055d03fee329376cfbe281b71fae3b1aa5cd4be5856bdfe609125",
+  "bytes": 26221,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/44403t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/46402.json",
+  "sha256": "1595022b1c45c7ea2901cddd985364f042ec1c547aec8ee55669558ce329be1a",
+  "bytes": 50587,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46402t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/46404.json",
+  "sha256": "e837aea83f541fb3955e96ee916ca267162d346ed11e19abb8ec27691fd6058e",
+  "bytes": 46927,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46404t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/46407.json",
+  "sha256": "c1fdb01ddfd90661167337c05fa43baa5900890b79947d05d26b1ab1cb31e8e5",
+  "bytes": 27799,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46407t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/46408.json",
+  "sha256": "7b93dcb0c64c34a5647094a2ef3ab2bc15c035b07e715a530b2fa3a831e53c1b",
+  "bytes": 46928,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46408t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/46409.json",
+  "sha256": "e9c3712e6efeb5e168f929473c77f83fc723c9526c125fc4b04ff5747d8bcf01",
+  "bytes": 46411,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46409t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/46411.json",
+  "sha256": "15d1ebdd9cca398b2a666fb9fbd8ea51a2c18ed4b35d63b254bfcd9b23acf8d5",
+  "bytes": 45347,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46411t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/46413.json",
+  "sha256": "2d76919613310b4632f23953c66b56549240993bece9b671d9b29b06dc177db3",
+  "bytes": 46954,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46413t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/46414.json",
+  "sha256": "c63e86dfbfa507bd39835e6c71f6e291d9cba03471b133ce929fff17cc96cd46",
+  "bytes": 46938,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46414t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/46415.json",
+  "sha256": "18f7dbd54f9a87c97ec188777f7c7a3ea3d5f690827ca898299cc17ae975d1b5",
+  "bytes": 46909,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46415t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/46416.json",
+  "sha256": "187b25811429e57cb580811bdfeed6d3d1994917ef0d40343a7e855f792fee5f",
+  "bytes": 46936,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46416t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/46419.json",
+  "sha256": "298f63577fcf8b66823aa8ddd7babfdc721b1f543b9d3dd865ad455188b7b13b",
+  "bytes": 27810,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46419t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/51407.json",
+  "sha256": "51e717f6d80d754de8183dc3c427dc99209be0e3ed46322538709a6d3ce1534f",
+  "bytes": 27814,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/51407t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/52402.json",
+  "sha256": "e4dbe5344d3fbf814cedc6c3caacabb85c49736b72b54a04290bd826e4319c0e",
+  "bytes": 27795,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52402t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/52406.json",
+  "sha256": "43860a5c370ba4fecc08bf2d8580b937635a1bf5c76c7f561ffe12296dc5a6d9",
+  "bytes": 27812,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52406t2020.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/55012.json",
+  "sha256": "b237022a9986cf46567e191089072313fa4dfc47d52d2f374e77964ec57a607b",
+  "bytes": 27856,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/55012t2020.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/dart/55023.json",
+  "sha256": "4512cb0e30dfac7e245e1e37d8e6d930245870b5376f9eb0e8a3eb7aa528231f",
+  "bytes": 27851,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/55023t2020.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-03-04-kermadec/dart/21414.json",
+  "sha256": "a223b05ced57f66c6a58df23785d6d22c90213b16f8f9b84ebb2ef43340dc6d1",
+  "bytes": 32490,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21414t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-03-04-kermadec/dart/21416.json",
+  "sha256": "c67cc8245fefa6807b7febe59826144b7f2093e67f47954dffd1adfee8792b4c",
+  "bytes": 25713,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21416t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-03-04-kermadec/dart/21419.json",
+  "sha256": "c0daf13e78dd049f9fc4ec96cef05e3c3403f39d0137583d10be4b0102086b1c",
+  "bytes": 26218,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21419t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-03-04-kermadec/dart/21420.json",
+  "sha256": "93ff4fcf6549c8b0a10e401e56a10e73899292e0887b0bd813ffe1672bf0d700",
+  "bytes": 22281,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21420t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-03-04-kermadec/dart/51407.json",
+  "sha256": "dfaa73ab6cb9e6d0d8530566d6c43545dc897c3378274dddb43bbd6606e3cb2f",
+  "bytes": 42998,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/51407t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-03-04-kermadec/dart/51425.json",
+  "sha256": "64c093ec1a82263512d541d62443906fe56d339c0f5d3e37a4e55250571d6004",
+  "bytes": 44749,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/51425t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-03-04-kermadec/dart/52401.json",
+  "sha256": "e84b05fe46dffe2ec5728506e24f43758df5917153bf87649740f10ba222655a",
+  "bytes": 24645,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52401t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-03-04-kermadec/dart/52402.json",
+  "sha256": "e171244f064ac76881b93b56dca17a831e49451adf0ac68b92b8b06ad9f88fa0",
+  "bytes": 24650,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52402t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-03-04-kermadec/dart/52404.json",
+  "sha256": "18ce3640377909508056b8a7c3ce4eb8410963ec3256596f6944abee4d1717b0",
+  "bytes": 16225,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52404t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-03-04-kermadec/dart/52406.json",
+  "sha256": "db9bfced25851696d8aa032644960d99203f92790cd202088521852f0abd7adc",
+  "bytes": 42606,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52406t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-03-04-kermadec/dart/55012.json",
+  "sha256": "b14ec6a491f4aac844db04ea90df9d35305e67ed47ab26efbf500fd0ca4a0f83",
+  "bytes": 24432,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/55012t2021.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-03-04-kermadec/dart/55015.json",
+  "sha256": "3eb94b19a7667149df0898f57a2ebb13db7a68e4ea42dc80ec4bb0a653bb6801",
+  "bytes": 37123,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/55015t2021.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-03-04-kermadec/dart/55023.json",
+  "sha256": "4bbe8e54eccd39653a4ee6d57639694c2baf0f0cbb28b5290a1d391d6bff94ba",
+  "bytes": 24684,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/55023t2021.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-03-04-kermadec/dart/56003.json",
+  "sha256": "6db250cde96b7afc69e49a15a0d0e38a9473e209f5e317d0fe30de6b63432f02",
+  "bytes": 26272,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/56003t2021.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/21414.json",
+  "sha256": "1db47c121a8a37312b918ed6e9eb86c3d0217adcc725c7c75059b17187b207b6",
+  "bytes": 50550,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21414t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/21415.json",
+  "sha256": "d1a8aa36a07a4e1c47cffc2d3809ce9cdab9bd857ffe262574439bad108f4937",
+  "bytes": 50541,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21415t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/21416.json",
+  "sha256": "0ca71a8704a96f05fea9a12dad401c0858dfd03ff76775b2499bba507fe50a36",
+  "bytes": 46938,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21416t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/21418.json",
+  "sha256": "976210c03739f1b8829e037933a308a5c09334305c132f050e135dafc7722dcb",
+  "bytes": 46924,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21418t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/21419.json",
+  "sha256": "53ed7922103fb403f5abb3cc64a5cdde2b804f2698fd85bf43b2433bbf596804",
+  "bytes": 46638,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21419t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/21420.json",
+  "sha256": "fc422d0b0b91ebb3379dad46caf0430e6ec175313437d4db2d0a465ef9f916a8",
+  "bytes": 27812,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21420t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/32411.json",
+  "sha256": "ad50087ce86b782d7f6b6de7cb43d267dc597da373bcd982c14465df364f96b2",
+  "bytes": 27812,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/32411t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/41420.json",
+  "sha256": "d4ff9bfe056a2ec32e5f5813dd4b6a67b75ab2eb918f32d69dc484c9d7a17614",
+  "bytes": 50576,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/41420t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/42407.json",
+  "sha256": "c8e13f980d0dd4475b2deeb1393a60ae503138e7c823560b454d2d2747f48044",
+  "bytes": 50581,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/42407t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/42409.json",
+  "sha256": "95cc9daf06f57e5aae35952129db4c2b2c60afd3ccc1cf45cfae3e38686e428b",
+  "bytes": 23802,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/42409t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/43412.json",
+  "sha256": "b565e8a4a772fbb073e0a4da81599a2d7a7891f9915d19fc8b7de22c826c4c68",
+  "bytes": 27820,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/43412t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/44402.json",
+  "sha256": "b4839db243e82b8b49f296ae767559ad0cbcfe903db91bc3eb9b497b9f8d3414",
+  "bytes": 47130,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/44402t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/44403.json",
+  "sha256": "a62a8a3b8ed2cb1511a38a59a1da49c0cb0c7c012f3bf046e9d67a137f17b3e6",
+  "bytes": 46924,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/44403t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/46402.json",
+  "sha256": "c922f39b56e3e417d0b73efe7a2f01b92a98b9aba8219990fa02c64d2d15f9c1",
+  "bytes": 50579,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46402t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/46403.json",
+  "sha256": "e2337f32c1a035655e8da23fe6f83e163652389c79cd21b2d465c3e0a183ae76",
+  "bytes": 121137,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46403t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/46404.json",
+  "sha256": "2e8158cfef21973b1565f0af8db4ef7d9c4cb104a94f616897f1a28cced215fb",
+  "bytes": 46930,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46404t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/46407.json",
+  "sha256": "f8cd45b569c716fcc30f23ee3655af16a5babd0cfe0545bae1f2149cdd0d1e8f",
+  "bytes": 50538,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46407t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/46408.json",
+  "sha256": "4d1ce30ae8f68c83318a8bb9bf36d5889f81e672caa4cb7fa066f39ee0a0d81d",
+  "bytes": 54180,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46408t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/46409.json",
+  "sha256": "8fdf4110adcc7dba7065eefd883e90ec6024eb2a3a0888f84a9c327308f07679",
+  "bytes": 50558,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46409t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/46410.json",
+  "sha256": "643e13fafb87af3206c0dc110393be72b63ca59f975465aab643bf2883e87d6e",
+  "bytes": 51178,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46410t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/46413.json",
+  "sha256": "26b120874c721760a60d16ec2cf6e2f906b63e1e17e69ee56279a0563322f566",
+  "bytes": 50316,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46413t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/46414.json",
+  "sha256": "fa9b5f65d5b8d9271ee11e7afd9dca2d882b25cb6ab914b3c09908f1c0555f7d",
+  "bytes": 50572,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46414t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/46415.json",
+  "sha256": "364d97e953805e410c482b57cb8e70e14998e61c5803076df65e37778d90d255",
+  "bytes": 50568,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46415t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/46416.json",
+  "sha256": "8fa85dc98e28d0862938780e42cabbff8616cc66cb9037c5211008dacda803eb",
+  "bytes": 46939,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46416t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/46419.json",
+  "sha256": "cc2d940b4a8aa77d8a3abfdb74a2c10b3ce66b96914133eac9ca14ebfd10365b",
+  "bytes": 46938,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46419t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/51407.json",
+  "sha256": "edf0be87ed332cf64ceafecad673279e59725407ae59023a751b5ca12402e488",
+  "bytes": 46921,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/51407t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/51425.json",
+  "sha256": "f48ab3d889c9e157e631dfd29d59c23feb8e1cc3996af93e7c876678111b8141",
+  "bytes": 27817,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/51425t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/52401.json",
+  "sha256": "e3a7c2dccfee2dd4d11fc1862172547fd30d8fd7f35e4e5d175b21c5172d1ec0",
+  "bytes": 27800,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52401t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/52402.json",
+  "sha256": "31f7874f49c596be1eadffea612723818c15252ff71caee09e7def51bbd4e5c3",
+  "bytes": 27549,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52402t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/52404.json",
+  "sha256": "8f6c9a9dd634642675c11a672bdd8d740dd1f41a973ec44a8d4a37f5f189203c",
+  "bytes": 19845,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52404t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/52406.json",
+  "sha256": "68b9be3fe236851ee174d42e4b4802bcb73b6088675a02ff0f37962174fa892c",
+  "bytes": 27808,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52406t2021.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/dart/55012.json",
+  "sha256": "7a1fd2fa92968f9ae7634383f2c142a3e54f12f26c71dc7e69d50f512751ae34",
+  "bytes": 27865,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/55012t2021.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/21414.json",
+  "sha256": "89e2ce0ff1cb0ca73ce8c5a18fcb8a711014578048d1bcff7f96f59b65a847e5",
+  "bytes": 43765,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21414t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/21415.json",
+  "sha256": "107e1a2bd559ca65b75577b710fcc1836971cc5e59f207f2af60f2327d161652",
+  "bytes": 27786,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21415t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/21416.json",
+  "sha256": "730b7f24135bef94b387591de5c37536127ae934f84d84294c5ed2378fe3bf5a",
+  "bytes": 27802,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21416t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/21419.json",
+  "sha256": "da4bd9060adc942965194520f68c765f4ec67a849e21d3c854a7f7d11b864c3a",
+  "bytes": 26201,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21419t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/41420.json",
+  "sha256": "c46421119d774d618ffe13c289e8491ac9fabc71d956d3fc42c151c4fc91ec27",
+  "bytes": 25952,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/41420t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/41421.json",
+  "sha256": "587eeeec393dd8450e21262a971b54f4920756f1f647fcf9afacc2cb95829760",
+  "bytes": 27549,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/41421t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/41425.json",
+  "sha256": "008d267faa55a0e25bf9d175c842560c6eea9f414245e346c5543fbc92be6dce",
+  "bytes": 27812,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/41425t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/42407.json",
+  "sha256": "d9da84acbdd51542756c637dff5b6c6b9e0cef9ba8705048b08db83ab49e0e79",
+  "bytes": 27805,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/42407t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/42409.json",
+  "sha256": "1cded5aa717a72274e4f3e922ca5f61c339caca48f9d4d1b61b487a89bf88b45",
+  "bytes": 27788,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/42409t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/43412.json",
+  "sha256": "9b1e5d7103696a74bc00218903c7a44c82a1808cf23d9e1945ece775e46096af",
+  "bytes": 27795,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/43412t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/43413.json",
+  "sha256": "a5abdb4a5f692f781f41ff9f0e721a902061222023617cd3177c51adc8de2dd9",
+  "bytes": 27786,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/43413t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/44402.json",
+  "sha256": "61f24449482837c6ee8eedceb122c04f5de09ecd69af0151dc1126be6e3ef22e",
+  "bytes": 27808,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/44402t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/44403.json",
+  "sha256": "55e228177fb8a73bd0a44abbf82cf0fdce7b3e85351635b65c411f702d6d6167",
+  "bytes": 27785,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/44403t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/46402.json",
+  "sha256": "1a77a6bd9172a0be8734086f412f278951558da885df23aca321c94c1a43259b",
+  "bytes": 50277,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46402t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/46403.json",
+  "sha256": "d7a3d77dd95b806573ef9d6034951e459996bf18755d87afe12a3a04eed33a92",
+  "bytes": 39896,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46403t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/46404.json",
+  "sha256": "8787e377ead052168fc1c6f4b17972922fdc7d7054a82e850499123e456d201b",
+  "bytes": 27813,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46404t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/46407.json",
+  "sha256": "166e6bb50e5ad372ed7dc3bb82cd62e3ac1bb5656b0bdbdcce0f5dff951bfb62",
+  "bytes": 27781,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46407t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/46408.json",
+  "sha256": "fe465c95d7750ec3db0042738f68389f7471cf853b445b63a6b44ce6868d2b2c",
+  "bytes": 46922,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46408t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/46409.json",
+  "sha256": "628296f45e478ccd7fb067880b5e91d4e85e077437aa2534867b6a300644557b",
+  "bytes": 46903,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46409t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/46410.json",
+  "sha256": "f55f64042259a63f1166589f99b39b2f69605989c6ed282dbaa4dce6900fc9ab",
+  "bytes": 167743,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46410t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/46411.json",
+  "sha256": "491ea4b9bec6d9d09b79ddff4a68a57e7370f0ee3e21c6d3ed10fb63662858d7",
+  "bytes": 14488,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46411t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/46413.json",
+  "sha256": "fdffc74b9d2dfc34657bd9212649a715a452052d47f2bcd84cc8bbe62d2d2baa",
+  "bytes": 45417,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46413t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/46414.json",
+  "sha256": "83bfc0cd979fdcd41314547fed757d2d63adad1c1126a9a8d3cb6bf7ae77699e",
+  "bytes": 50555,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46414t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/46415.json",
+  "sha256": "0a4b4a14746cbccc5fe19cc8c0627dbdfc09fc3d7646529c4b5a7ed37f6ed71a",
+  "bytes": 27803,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46415t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/46416.json",
+  "sha256": "28695e37d91e90bad7a22c9082cb9e93536463e7a9e274c5b65fbd7a8279d413",
+  "bytes": 27787,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46416t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/46419.json",
+  "sha256": "b007f23b592ab6da8249483d1ea25417a3615394c809e57b09061a0d85aded00",
+  "bytes": 27539,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46419t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/51425.json",
+  "sha256": "304e9ff2ec8ee2190f0c249d7a9deb1e716a4bde2ca7f06dbb11fc31dce4eca8",
+  "bytes": 26209,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/51425t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/52402.json",
+  "sha256": "89a08384f2c070edfdc6c2e1263e1b0d764e16d820080788cc8248f75896de56",
+  "bytes": 27796,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52402t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/52405.json",
+  "sha256": "1b1f0d3d974508bd9dfcb882d7b5350019162ed71a6b0869d7889a38cf3e7678",
+  "bytes": 26744,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52405t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/55012.json",
+  "sha256": "a06df85054f8704b5a66dd079013bf29f7235839a047e94f1f21337e2e4c7d87",
+  "bytes": 27854,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/55012t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/dart/55023.json",
+  "sha256": "c06aed548d6a4293d6ae699bf3774bf9f5157c50613d254dd6a07865e6ab94ec",
+  "bytes": 27849,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/55023t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/21414.json",
+  "sha256": "f4576ede681598696484c4c9b3773ca4752c40a7f4c61f1b75d5e8a1f1efa01b",
+  "bytes": 27539,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21414t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/21415.json",
+  "sha256": "ee3bf7a76b6241dcd389293ad8a32e05520b6a73eeb9cf595f559dd76cafe15c",
+  "bytes": 27784,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21415t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/21416.json",
+  "sha256": "5756cce3a18e1f95d3cf0481c9efaf912199cbdf16456f836a6866acfbbae0df",
+  "bytes": 50532,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21416t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/21418.json",
+  "sha256": "0e88dfa82eff40f4e916045a2bbc24dcb94b4635442b4ad456d7bd41c8380fe2",
+  "bytes": 108336,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21418t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/21419.json",
+  "sha256": "0f30c316370f18b89e233194e392d5f86861e3ebca4d34a26d842ac2fb1b67c3",
+  "bytes": 50544,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21419t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/23218.json",
+  "sha256": "b38606d1828dc708b00683777a0a6829395cd432178458b6308ab0cedeffc49f",
+  "bytes": 27593,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/23218t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by National Institute for Ocean Technology INDIA; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/23223.json",
+  "sha256": "3a99f8046d237ce9bf71649bb7e054588cc27a1f73bdc741e7cd0b2e8023d2d2",
+  "bytes": 27604,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/23223t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by National Institute for Ocean Technology INDIA; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/23228.json",
+  "sha256": "35e5311c2e6f84a9aaa8fb62a6d210af2160d03e10a6628748ce72e1f99139f7",
+  "bytes": 27892,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/23228t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Indian National Center for Ocean Information Services INDIA; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/23401.json",
+  "sha256": "d981b40de0ced6940bb9bd0f49e8dc5e4da66fb0abfbb4e69f1ff47bf2eb4f65",
+  "bytes": 28047,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/23401t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by National Disaster Warning Center (NDWC), Department of Disaster Prevention and Mitigation, Ministry of the Interior, Thailand; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/23461.json",
+  "sha256": "5e8684d8324b19c482d8a2e3f0e14f4fc5e7d290bdb5066d25ee4afa70e7543e",
+  "bytes": 27792,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/23461t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by National Disaster Warning Center (NDWC), Department of Disaster Prevention and Mitigation, Ministry of the Interior, Thailand; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/42409.json",
+  "sha256": "e587ea59a4652e9be675de43142f94a6c7c4efbb1ad191ac2ac0f637e7864d55",
+  "bytes": 27812,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/42409t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/43412.json",
+  "sha256": "6ed58b77274356e98eb09b50cb5e1befd40b65260038e5defd9dd218e5b6e556",
+  "bytes": 27803,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/43412t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/44402.json",
+  "sha256": "fdee894acfedfd53d0869d0d617f7ec1e239ebd6cc2e206a6752f3aeeac9cb60",
+  "bytes": 27814,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/44402t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/44403.json",
+  "sha256": "d53ae3c95554cda23bd8fa2139510b6cee02bc7260d1454b128c43933544e053",
+  "bytes": 27800,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/44403t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/46402.json",
+  "sha256": "a655fea57f01039f56dc965019d925331b82c1e9c8bbcac7507bfdbe0e3488e2",
+  "bytes": 27807,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46402t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/46403.json",
+  "sha256": "6fdfa10d7dd00b4ed13a32af1e9e150280127528868c41d35b79f9f6fd719efe",
+  "bytes": 22022,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46403t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/46404.json",
+  "sha256": "ad0bf31e2b53361cfcd189127181683b0c72e81d89aa508bd373f27afe39c618",
+  "bytes": 27823,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46404t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/46407.json",
+  "sha256": "f8a1649411e51e84bd1b3400bfdc5824e93188dd4cf0ab59e13b2a7139cbd9b8",
+  "bytes": 27792,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46407t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/46408.json",
+  "sha256": "766d66c1fccc3bbfa4e2822eb3404fccf4f0aef5e2d328864fb9cc162253c9cf",
+  "bytes": 27803,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46408t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/46409.json",
+  "sha256": "c2188d55643b35eb6ba40761214ae9a0d23f1a1e72ec6c4ddc92d590af083633",
+  "bytes": 44907,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46409t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/46410.json",
+  "sha256": "fb533198e081576ea8aaba54b756c34231c4df5ef86576e8ebcf137f8417b953",
+  "bytes": 152215,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46410t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/46411.json",
+  "sha256": "745acb7009713f57cf2392fe33c5155a7954fc4d10da2abc475741a945c23cee",
+  "bytes": 23064,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46411t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/46413.json",
+  "sha256": "9b2854bc6359d2f85081548cb823228c243465b24eba91c55661da219179e291",
+  "bytes": 25438,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46413t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/46414.json",
+  "sha256": "c221922927e6a028e36d5c4fbc3d2308c97ea027ce0c23f7b5bb1dba6172a015",
+  "bytes": 43931,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46414t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/46415.json",
+  "sha256": "67869966076c98905455b5d4a7eebe36fd9d812f719534e3af606f8bb9166abe",
+  "bytes": 27817,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46415t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/46416.json",
+  "sha256": "27d2a95ead0abd973cd51cb02e314061b3d019ed771e5617391e14e5fabd7d59",
+  "bytes": 27794,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46416t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/46419.json",
+  "sha256": "62ed078950a2037579969c3ff5ec056f66b57616932a7c84813ef22278f8cf94",
+  "bytes": 27809,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46419t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/51425.json",
+  "sha256": "e9fd27c0d99f9ac167d44f765376e09dca27073f8f797dcfe3d211c6356521b5",
+  "bytes": 27801,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/51425t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/52402.json",
+  "sha256": "314602728ab967fb72edd589695744a033bb6507198be61516bdd14741cd455c",
+  "bytes": 27791,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52402t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/52405.json",
+  "sha256": "2a626e4d0e6a69688adda82342416726aef85866de21ccd5c959c6b924070dde",
+  "bytes": 27288,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52405t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/55012.json",
+  "sha256": "41caa8197ea5110c68218da2810f3b17ac87dbcb0609c98ae9d43100361d8dd8",
+  "bytes": 27863,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/55012t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/55023.json",
+  "sha256": "6010b9f2e304c62659024eec4ddb86fd96f40fbba2e22fc784e10529b796baa6",
+  "bytes": 27845,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/55023t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/dart/56003.json",
+  "sha256": "0b686d69399938fd5fd9e79963fdd2b46e4152eaf63e84897e451b7968a66e0d",
+  "bytes": 27865,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/56003t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/21413.json",
+  "sha256": "1745d4b399183f2e7cad2a1cc24010633be16c589766b6e78957c0b32bec6561",
+  "bytes": 93884,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21413t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/21414.json",
+  "sha256": "1fcec172db8d325c37d4a1d322d08e6601dde112face268cafa29963e04aedbb",
+  "bytes": 82146,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21414t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/21415.json",
+  "sha256": "d99f1b9316c3a8a61b0d917f7bfc167b6c0b2ceecf1d13cd044aac4ed0c84b2b",
+  "bytes": 94078,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21415t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/21416.json",
+  "sha256": "20526512bb28ce52581db724062ab6804a00f5149df166a8b62908a24eb3d7e0",
+  "bytes": 109458,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21416t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/21418.json",
+  "sha256": "29165936a03659a0420648cc53e518192cc61b6cbb5d012766e4032dfc135901",
+  "bytes": 94894,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21418t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/21419.json",
+  "sha256": "8f6c674b76a9e03f5eb4952d4c9af2622062a680cd3ec795766fffb393c93a6a",
+  "bytes": 101340,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21419t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/21420.json",
+  "sha256": "a585ad98aa8474e19c6bf827860f11c1f03eb3ec9a3e31480f743eff2be2f385",
+  "bytes": 63456,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21420t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/23218.json",
+  "sha256": "b875e7db77284d7ad5291fba80cd62ac5b306da821590eb551af57543cfa7b40",
+  "bytes": 28875,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/23218t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by National Institute for Ocean Technology INDIA; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/23223.json",
+  "sha256": "9f5c7bf755d9093817ab6ad9124731cc7e17488e2dfb74f0e6304afc9462577d",
+  "bytes": 27588,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/23223t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by National Institute for Ocean Technology INDIA; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/23226.json",
+  "sha256": "d24291443782c18381e861d9823bad5fe16215be66736de2e196158f37438506",
+  "bytes": 15267,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/23226t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by National Institute for Ocean Technology INDIA; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/23228.json",
+  "sha256": "106f2220303617d03ddc6327a9b1d0d5914c2e5008b9ee42ebe09458487598cc",
+  "bytes": 27888,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/23228t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Indian National Center for Ocean Information Services INDIA; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/23401.json",
+  "sha256": "dc2665a98468ddd5f100ab8b9b604a1d3cd87e4bb5990ac6ac005ed2d93557d9",
+  "bytes": 90254,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/23401t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by National Disaster Warning Center (NDWC), Department of Disaster Prevention and Mitigation, Ministry of the Interior, Thailand; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/23461.json",
+  "sha256": "f0cdda546654d68abe9bf3d03637c1e11b5dbe70a4f10ed63f8fbf6340c85223",
+  "bytes": 28053,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/23461t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by National Disaster Warning Center (NDWC), Department of Disaster Prevention and Mitigation, Ministry of the Interior, Thailand; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/43412.json",
+  "sha256": "d06bbe6b9e53910e81736bcc4ac6dc1535227bc10459e635aed6a96f2e6b48a7",
+  "bytes": 71186,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/43412t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/44402.json",
+  "sha256": "25dd720c1da413572b864fdfc8070ea5ac832e022d235c6b7cce70399cb0a9d1",
+  "bytes": 27795,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/44402t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/44403.json",
+  "sha256": "65cd666ad75361e2b9e31bc934b5e53337f6bbdaf2c28fa76bc2a8f75e10e830",
+  "bytes": 27785,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/44403t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/46402.json",
+  "sha256": "c865a77a4152134d9fbf1880a6a555e08f55a1d1ca5f674ca0d8f304f398a193",
+  "bytes": 65043,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46402t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/46403.json",
+  "sha256": "fd1ee8ce5fcca9411472953af843afaedcc21e36a7fcbef86bd04cfa568ddfb2",
+  "bytes": 210493,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46403t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/46404.json",
+  "sha256": "4bb166840b2cc852496466222a75da797574c125a1ae01107cf013ffe7854e4c",
+  "bytes": 85717,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46404t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/46407.json",
+  "sha256": "c5021edd58af0daaedff269db99440349460918385abf78d89ee5742cf8431a1",
+  "bytes": 72316,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46407t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/46408.json",
+  "sha256": "a13ac3634ea3c4e5404129f77f3fb6ac109416fc4772d3b1070531538dd16a16",
+  "bytes": 98671,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46408t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/46409.json",
+  "sha256": "ae51cbd567892d9ac88f290aa1d4799a26fb3a82e13211477c3a67a040aca9e2",
+  "bytes": 46911,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46409t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/46410.json",
+  "sha256": "27612456ab868f91d60e5d9c3d546eb582dae8974604589d8be8df99d0aa09d9",
+  "bytes": 89980,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46410t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/46411.json",
+  "sha256": "fca517426806a10eb6686ae90e1eaac5c14309e9631c05e0e5c41260dede40ac",
+  "bytes": 87513,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46411t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/46413.json",
+  "sha256": "515ed0359dd73e3f99528861958bbdfc2b28514e777d4684f98225bf2545a495",
+  "bytes": 85801,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46413t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/46414.json",
+  "sha256": "1a7ce865d81b720738ad4632a293fed511be708de6206b53cfbac97bded42034",
+  "bytes": 50543,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46414t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/46415.json",
+  "sha256": "7e0dc06b2400d189769b102e50d2089eefb1a4d793646cb029d3528c2011efd6",
+  "bytes": 80523,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46415t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/46416.json",
+  "sha256": "4cfb7cc095df6cc54fc709e61cb7dacac4fdf8e863c9ad595099276ee845f7ed",
+  "bytes": 78440,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46416t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/46419.json",
+  "sha256": "ba8487d89113b302a4d52c5d77ef878b0d853be0027a9d099f7e19bc4627b8a6",
+  "bytes": 69521,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46419t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/51425.json",
+  "sha256": "772c2e8ca999f2583ebdf48202133b85b133d850411d240cd8a74d2a94a6dcf4",
+  "bytes": 94423,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/51425t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/52402.json",
+  "sha256": "8538ebcf5897cd9753dcd48f75b86cbde315858d630975b6209c5797afce2f79",
+  "bytes": 98559,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52402t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/52405.json",
+  "sha256": "b7c361a342c630cfedaf73731f9878bc95f6c9325452f13a6b3b401743e31c2c",
+  "bytes": 49491,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52405t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/55012.json",
+  "sha256": "a333567f79b38335a940f0c452d419a59b30bfd120f02749042cb36bd3e552a5",
+  "bytes": 44641,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/55012t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/55023.json",
+  "sha256": "6c8ed425e550c114cb2ebef72aa56b25fa73f775c389e2e15c9e54ddd70fb2db",
+  "bytes": 47036,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/55023t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/dart/56003.json",
+  "sha256": "cf189c4ea954244b0f55df5cd58bfb8d8e95fcebf8916d671af8546de83e05fa",
+  "bytes": 46974,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/56003t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/21413.json",
+  "sha256": "780b9399032fbbb4b748bc023e8e3b2daa96df5bb2ccc28a01eaf44974f16ad6",
+  "bytes": 46888,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21413t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/21414.json",
+  "sha256": "ad1f3ebd92f0f1224f5a2b2f094005090c16712202bcc1b4efa26a37fb3770ed",
+  "bytes": 45075,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21414t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/21415.json",
+  "sha256": "1995d511a239aa5148321cb6efdf95565d39b7a67db2479a2f388fde5a14ad0e",
+  "bytes": 50271,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21415t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/21416.json",
+  "sha256": "3c2d96636f15c0b1fa266e4be506e1f656eb1d793cc7e6fa14c8f312b2286d1a",
+  "bytes": 48064,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21416t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/21419.json",
+  "sha256": "a22d667a347f613bbdbe82a8fd8cc6a02e02720ec5bf816e8ba509737e5cee29",
+  "bytes": 48682,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21419t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/21420.json",
+  "sha256": "6ce036b1adcc318ec2c66c64df0b17c7d700091d6d06091d6ba27a34a4e9fd3d",
+  "bytes": 27804,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21420t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/23223.json",
+  "sha256": "a644e15b3fe56e285a209e9c057aabb30462ac27dc8c0312006a6a0b856fb6be",
+  "bytes": 27598,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/23223t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by National Institute for Ocean Technology INDIA; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/23228.json",
+  "sha256": "e6cd82844d8647f2531070da10ebaf22ac75e1a9ce79a364859e54b388a6be58",
+  "bytes": 27890,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/23228t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Indian National Center for Ocean Information Services INDIA; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/23401.json",
+  "sha256": "f859d14178dbe4433164f087bbc4fd2a4eb304ed766d1bde469ba5c2ec860076",
+  "bytes": 28049,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/23401t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by National Disaster Warning Center (NDWC), Department of Disaster Prevention and Mitigation, Ministry of the Interior, Thailand; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/23461.json",
+  "sha256": "2e3f3ecd6ede4e24cb402228a038791675503fa7062e23d7cb456546e737f350",
+  "bytes": 28041,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/23461t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by National Disaster Warning Center (NDWC), Department of Disaster Prevention and Mitigation, Ministry of the Interior, Thailand; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/42409.json",
+  "sha256": "6311d0669640f335814fa25dd5f3f9398cf0454ef930f9ad24ca0bceaa056308",
+  "bytes": 27541,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/42409t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/43412.json",
+  "sha256": "cddcfcf01c16c0c4750ea79bb2cf611ddc7004b9e38fa69286647ca697f1b4d8",
+  "bytes": 27804,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/43412t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/44402.json",
+  "sha256": "5bf975cfab63ea008f29b82ba4c33392b27fcbd648fdfc2c9fbe72917c898dd6",
+  "bytes": 10406,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/44402t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/44403.json",
+  "sha256": "d2a3fca566b1561c7ad11972cf763195aa1b42cd06ce3834be1b766b2aa40d70",
+  "bytes": 27787,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/44403t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/46403.json",
+  "sha256": "3748e541c1fcd740ba23a6f9d86c44e6be54e570a033706679df7e2b5e5c514c",
+  "bytes": 45067,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46403t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/46407.json",
+  "sha256": "6fc465054fe79711b34f427ab7195d24a99dbc07dac4838e9261de57f214be51",
+  "bytes": 27794,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46407t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/46409.json",
+  "sha256": "057e86ed6caa68a100ff09b16a1d0fe981db30287304926e58cd26289d4817b2",
+  "bytes": 27783,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46409t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/46410.json",
+  "sha256": "71b920cee49dc34d1dcf36afe5dd0255ef73b42700c795d256f89f00ecc4f937",
+  "bytes": 27789,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46410t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/46411.json",
+  "sha256": "70d3205b786d150665c3f09c511dd87336457dde8e1758ba207fcd81737b820f",
+  "bytes": 12183,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46411t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/46413.json",
+  "sha256": "b12d8356e199c6a1044b681a41b10a13410ff0a54c332ba721f43949e3eb2585",
+  "bytes": 51810,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46413t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/46414.json",
+  "sha256": "4c25ffb5b6615cf3775056954e33fb3d0ea9760ba5fd5bd4eefc51c4e8e103d4",
+  "bytes": 27805,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46414t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/46415.json",
+  "sha256": "131b5785fe74469b7d8b5846c72201671b6f0a023ce938a1e6bba871e81923cb",
+  "bytes": 27789,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46415t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/46416.json",
+  "sha256": "45203754acd8540e27ea63a4726e9fd41d004e4e091bbd454e275d1a2af79d0e",
+  "bytes": 27799,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46416t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/46419.json",
+  "sha256": "d74a9cf8cfb8c9ce91f11ccbf5f007af35d29478a2d5aa464aa553f6ecab0c72",
+  "bytes": 26026,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46419t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/51425.json",
+  "sha256": "96fe900c43e3f4cd885d891bf684556e0591064e2b2b049902532c15aeb10c3c",
+  "bytes": 27804,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/51425t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/52402.json",
+  "sha256": "ea3288117b6cf61570991e6e8d53ffcb2402ba4df79e96d93cacf12f456d7287",
+  "bytes": 60751,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52402t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/52403.json",
+  "sha256": "4da7dc36f4c56dd213176b251b66aa39e8de764157c5e6af1f9975a98a4eb0cd",
+  "bytes": 27805,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52403t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/52405.json",
+  "sha256": "6359e467d65db0c4fd78e485fcb88abfd8ad2be944faaab7f9b3be84bdba0eca",
+  "bytes": 27283,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52405t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/52406.json",
+  "sha256": "999dddbf6cd5300b62a06d871aab24b386859efef5051c25cc832ae0f2b2a079",
+  "bytes": 27795,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52406t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/55012.json",
+  "sha256": "b714a1724569b4e6c7b86cf2dd04ad8ef8d59b635f105e575c1c05f9618d8d07",
+  "bytes": 27856,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/55012t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/55023.json",
+  "sha256": "a2e1df97d4f14a9f02cb7ee5892e04976e2506485919ba812ce8b4fd3540c1a6",
+  "bytes": 27865,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/55023t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/dart/56003.json",
+  "sha256": "33c861fdf4b2710d2069ecd909cbee44199e7fc9c4bd44771470370e56c0b82d",
+  "bytes": 27859,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/56003t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-10-10-davao/dart/21413.json",
+  "sha256": "bed0c24e813ba9e7ca1df3463cd502b43193dac1dbeaa04dfcc0e56d20d8cf92",
+  "bytes": 27795,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21413t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-10-10-davao/dart/21414.json",
+  "sha256": "2882072c63363dc75d72956f542433540684fc11117411e5ea4122cca33ee78e",
+  "bytes": 20669,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21414t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-10-10-davao/dart/21415.json",
+  "sha256": "4042c07274ef6a15287dbfb107b3c3b53ccd3dbb1b7fd60dfd608cb566db58a5",
+  "bytes": 25800,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21415t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-10-10-davao/dart/21416.json",
+  "sha256": "f9a0e8bf3c8a24e4bc442a7d24b0136af0b36af980a0b3a7288a992203e1568b",
+  "bytes": 15811,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21416t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-10-10-davao/dart/21419.json",
+  "sha256": "1fc172dc33c69f4195e182c02e67c50d79102cdffbf0a98ff80cfc52d411efb2",
+  "bytes": 27783,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21419t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-10-10-davao/dart/21420.json",
+  "sha256": "9590e943148a125a4d1e577897dad69416ed53c83f3be2cc4e525f0d9904716f",
+  "bytes": 27797,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21420t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-10-10-davao/dart/23223.json",
+  "sha256": "85d3f9acb8137da571026b8f40fa05034aa17fa4ce9620578a33c499e5fd5a95",
+  "bytes": 27865,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/23223t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by National Institute for Ocean Technology INDIA; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-10-10-davao/dart/23228.json",
+  "sha256": "a2709d265a65ba04bbff3509114c1c4a6a789778521a3a57a6a554701b27b43a",
+  "bytes": 27887,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/23228t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Indian National Center for Ocean Information Services INDIA; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-10-10-davao/dart/23401.json",
+  "sha256": "9d80e4379d6895af9236b7b8acae4a7d934e8d525fb0ec710582280201da7540",
+  "bytes": 28047,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/23401t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by National Disaster Warning Center (NDWC), Department of Disaster Prevention and Mitigation, Ministry of the Interior, Thailand; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-10-10-davao/dart/23461.json",
+  "sha256": "7e95d2a785e602b400a5b0e1093fecf315000271e6e98e88780b4db37e43a83f",
+  "bytes": 28034,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/23461t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by National Disaster Warning Center (NDWC), Department of Disaster Prevention and Mitigation, Ministry of the Interior, Thailand; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-10-10-davao/dart/46403.json",
+  "sha256": "2a0a958f539e91129aef620b32a075f99c5d92a6bb93d87d1c11dd853538678a",
+  "bytes": 16076,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46403t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-10-10-davao/dart/46413.json",
+  "sha256": "4b0efb550d91e4912531e0bce878d722c6909aefea416e6e6912e2f06eba9b24",
+  "bytes": 24359,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46413t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-10-10-davao/dart/46414.json",
+  "sha256": "bd7153991d37e6322d7d7f3d56d8a74b305329f507f66a0c31d06347fe360289",
+  "bytes": 27797,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46414t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-10-10-davao/dart/51425.json",
+  "sha256": "03f503a22c4302e5dc314b77d940ee36d68d85b06e55c621bdb4484035dc0c98",
+  "bytes": 27773,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/51425t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-10-10-davao/dart/52402.json",
+  "sha256": "08f97853ded6884639ce5bdd34aee49dd9f0d170db898c17023a2cf07a94df68",
+  "bytes": 27237,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52402t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-10-10-davao/dart/52403.json",
+  "sha256": "bd96c526ecf13106e05e6670b2851022de55561a921b84997bf62c5d567255b8",
+  "bytes": 46913,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52403t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-10-10-davao/dart/52405.json",
+  "sha256": "b578a422de692654462e9702bd1e33ba596e131ac6386fcf39d1c1fa8177d66b",
+  "bytes": 50806,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52405t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-10-10-davao/dart/52406.json",
+  "sha256": "3645988a1b94ca755b5e41aababb546ee224ee1a5842dd3c605ec990eee99c80",
+  "bytes": 27792,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52406t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-10-10-davao/dart/55012.json",
+  "sha256": "fadd496dee808141af0ab55d6f784424fe6495343872b02efc1200c2ac4c3044",
+  "bytes": 26276,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/55012t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-10-10-davao/dart/55015.json",
+  "sha256": "b90d3b058e005b0d801314ee355fc5cb91853e5ad2eff35c1387727c2bd84923",
+  "bytes": 26278,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/55015t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-10-10-davao/dart/55023.json",
+  "sha256": "664f4c6244bcd3a6c53357eda0db04c2780bfdd1eb75e286a54c65e001d1d191",
+  "bytes": 26269,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/55023t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-10-10-davao/dart/56003.json",
+  "sha256": "29ee45a56b57bee3e1099450c5e3422c58701814dafdceaedc911d7ecc33f1eb",
+  "bytes": 26273,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/56003t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/21413.json",
+  "sha256": "cd3a57441adc2d25fc9feac5f5507c9fd17ab4d272bf33e5d2184fe8c0bf0b7a",
+  "bytes": 46892,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21413t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/21414.json",
+  "sha256": "2c26c4be8686af14fce35383266962ad5089f70de141d833f7a22c04e0385593",
+  "bytes": 49468,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21414t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/21415.json",
+  "sha256": "0cf3e2386e5d117afa3d90466ef2356e0002cfa8d9a4cf44cf6ecafe97d72386",
+  "bytes": 40894,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21415t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/21416.json",
+  "sha256": "7ac54c6e4b55b599cddfab5d403928a4402a614139b598b652e4b6ba6ce1a990",
+  "bytes": 20777,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21416t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/21419.json",
+  "sha256": "da9be8f7fb33ae49c6f6c469f2f7deb3d3701ba3e6fd08f1f370023f687a89e3",
+  "bytes": 46639,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21419t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/21420.json",
+  "sha256": "f3339f7d3194d1913c702762f6920e932af53bb6ce9d421932007899d815a39d",
+  "bytes": 27794,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/21420t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/23223.json",
+  "sha256": "49561fe824ddfb41ee49eca57704c6e6f674b7391190204f98c141a818973ef5",
+  "bytes": 27334,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/23223t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by National Institute for Ocean Technology INDIA; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/23228.json",
+  "sha256": "c856e3cd9744d08ff7a02e6833415e8439977d427dfef2d8bc8adbe49e0bf591",
+  "bytes": 27618,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/23228t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Indian National Center for Ocean Information Services INDIA; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/23401.json",
+  "sha256": "6799c175374e4fb7e1707dcc338ab9cff4d533ee57d5996ce37adfb48c03d6b2",
+  "bytes": 28039,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/23401t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by National Disaster Warning Center (NDWC), Department of Disaster Prevention and Mitigation, Ministry of the Interior, Thailand; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/23461.json",
+  "sha256": "13c171ebcc1b87f04cea15f9028be0059a4f151ffe3afb6e27809244711f71d2",
+  "bytes": 28047,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/23461t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by National Disaster Warning Center (NDWC), Department of Disaster Prevention and Mitigation, Ministry of the Interior, Thailand; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/46403.json",
+  "sha256": "3e31e416c27803c69467fc6a46a0a30eff7512b091727cbec4e7915e14aa0276",
+  "bytes": 20742,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46403t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/46404.json",
+  "sha256": "f3d67441d292de9a17e7e34aec5567d38799e4d991085ef1e6328fa847d2717d",
+  "bytes": 27783,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46404t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/46407.json",
+  "sha256": "d8c67295a31d8c381987b9ae217656189a772c5bb9aafc63f5d126f5b0884b6b",
+  "bytes": 27779,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46407t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/46409.json",
+  "sha256": "2cdffa17758dd19b555cf586004fe36cc279ed8bbdcad0cde25e62d7a31af103",
+  "bytes": 50519,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46409t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/46410.json",
+  "sha256": "55d44a39564612875bb2af3ae14f416b2279378fcb7b39782b5bbf6903a8b42c",
+  "bytes": 27769,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46410t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/46411.json",
+  "sha256": "401273aa4e18402b4a49a64cd0f4a1470836e4308c81541ad92c158b52a96c74",
+  "bytes": 23588,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46411t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/46413.json",
+  "sha256": "f890a34206f1cf5ed71b131db29386a071ea4c57d4c0cb6d32268ece076c63a0",
+  "bytes": 28760,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46413t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/46414.json",
+  "sha256": "088094286b7ce8ee672bbe51fdfd47f43e717bd0ea4b6d0a35962a412eb58f7f",
+  "bytes": 46625,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46414t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/46416.json",
+  "sha256": "db93afed9df021786f70b53986cd741512fd399b4944f0ac7eb804852625b33d",
+  "bytes": 27074,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46416t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/46419.json",
+  "sha256": "4a956e3b74cf14361cecd7a9ce28078ad9e595a0cec6595c1ffd3ace63d13d8d",
+  "bytes": 17519,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/46419t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/51407.json",
+  "sha256": "4a8d06b20512380b49eabf0e4a80cf6b5b2cebfad6b84ec70b5b8e541c768f14",
+  "bytes": 27773,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/51407t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/51425.json",
+  "sha256": "dfad9ebfd2ad288feb03de7a49529333c6fedcd06ca9cab3c23568fd4947f039",
+  "bytes": 27798,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/51425t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/52402.json",
+  "sha256": "74c812cc6397ef1ab3bb9b1953fdb071a78c23b6c8856e98b70e5ea3fbc96f59",
+  "bytes": 26993,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52402t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/52403.json",
+  "sha256": "8c8a218b6569604217f74af15adc8e3e467e124080b79d8a7ca74f2d9d14dc66",
+  "bytes": 27794,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52403t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/52405.json",
+  "sha256": "f6884e238cc9303ece0415841c1c1f8fb0f61001af6ee317c164941d8c50b969",
+  "bytes": 27009,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52405t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/52406.json",
+  "sha256": "09f4c38ec87d473ac7e88b4d3f93873f01eafdeb867145b35f8b4c8e836fe7f4",
+  "bytes": 27785,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/52406t2025.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/55012.json",
+  "sha256": "2fb79aab4c3bfd38e0f1f2db7a17dd98c6ca8e28440e6e3d1725a3bbd0690dde",
+  "bytes": 27853,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/55012t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/55023.json",
+  "sha256": "a33c8e16a3c631ade495e7a86328f3327863c8ed08fc76ef86f2c887dfcde525",
+  "bytes": 27843,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/55023t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/dart/56003.json",
+  "sha256": "2f94824ee55bbf1b418fb8befb7d2c4cf9499ccdd8a0d3a414b15ef22798a1a7",
+  "bytes": 27848,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/historical/dart/56003t2025.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-03-24-tonga-deep/dart/21413.json",
+  "sha256": "7201b43c4dd73b9d99d3d11dfd1e4d6736bce8bb77c18c58a312a802f6b2b55c",
+  "bytes": 27241,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Mar/2141332026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-03-24-tonga-deep/dart/21415.json",
+  "sha256": "66cad9bef2aac5829b699658b41925dddd4479ade374096b4e35aa5b2e6e7da3",
+  "bytes": 16426,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Mar/2141532026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-03-24-tonga-deep/dart/21416.json",
+  "sha256": "e093eec136465557334fc32ea960b13c421012bb794e4074d64feb801ba7e329",
+  "bytes": 10389,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Mar/2141632026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-03-24-tonga-deep/dart/21419.json",
+  "sha256": "6aae84b967abea061b5f218958466f8d1a601b988177b4f9e1f75378adf74875",
+  "bytes": 27505,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Mar/2141932026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-03-24-tonga-deep/dart/21420.json",
+  "sha256": "e0d6a40982d59b61d361fd156c965623c57702b842c6e8fc7f82fc55cfcca7d9",
+  "bytes": 27777,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Mar/2142032026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-03-24-tonga-deep/dart/32413.json",
+  "sha256": "455f4cc8216efc29a68c0f7cfcedd84b7d68f50889bcdd1df2983f49fe7fbb9f",
+  "bytes": 27767,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Mar/3241332026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-03-24-tonga-deep/dart/43413.json",
+  "sha256": "b8fe6bb5c70cbf5db75b95afe3846d7312a772c65687c71dfed12ff4c8e1d1e6",
+  "bytes": 27774,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Mar/4341332026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-03-24-tonga-deep/dart/46404.json",
+  "sha256": "229ad33f012f01d4a22ef033941c87e97272e20ce708ea593aa7207cbdc3d393",
+  "bytes": 27776,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Mar/4640432026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-03-24-tonga-deep/dart/46407.json",
+  "sha256": "c5c01eb48b11129917b4e0cba612aeeb0f487ecf033f51dfb3df27124994b85e",
+  "bytes": 27764,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Mar/4640732026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-03-24-tonga-deep/dart/46409.json",
+  "sha256": "615263f5c153407edda80b81a1d8864ce05b2c31fdb2bbc00df0e504bf8a0eef",
+  "bytes": 27765,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Mar/4640932026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-03-24-tonga-deep/dart/46411.json",
+  "sha256": "5b9892bfb22c06a9413cf1382e21101db66fd9a604a7af624d1eb7f6e3675d80",
+  "bytes": 9462,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Mar/4641132026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-03-24-tonga-deep/dart/46413.json",
+  "sha256": "226a82c6c221739dffcd3510bd7f1d4ba5030e97fd2e7d3c3eb54b8842822d03",
+  "bytes": 7616,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Mar/4641332026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-03-24-tonga-deep/dart/46414.json",
+  "sha256": "783dde52601f5541bc5d68d5602eba5e2e9c2ed006966aa1c9cbd6f590502255",
+  "bytes": 26205,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Mar/4641432026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-03-24-tonga-deep/dart/46416.json",
+  "sha256": "cbec7434cb248b61da10dd7745a4e596f7b9901d05b9030f1d93522b733bc66d",
+  "bytes": 25945,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Mar/4641632026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-03-24-tonga-deep/dart/46419.json",
+  "sha256": "249e47815e681f0d5741aeed945ad4e5cedfeb047252d1d208a39adcb09506d1",
+  "bytes": 23950,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Mar/4641932026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-03-24-tonga-deep/dart/51407.json",
+  "sha256": "6062f10083497972822d887200822a56cfc0d4c074aeb81ec1574efd476b0f2f",
+  "bytes": 27759,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Mar/5140732026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-03-24-tonga-deep/dart/51425.json",
+  "sha256": "9050a1747e32cdbe4fb56d7465f094cb5afdfd722592484b3a9e872e977e49fe",
+  "bytes": 46888,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Mar/5142532026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-03-24-tonga-deep/dart/52402.json",
+  "sha256": "8c2754e01ff064d41f10f7f4da480fa5bd969f4d43b974332878f52576e16168",
+  "bytes": 26450,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Mar/5240232026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-03-24-tonga-deep/dart/52403.json",
+  "sha256": "64e760e02c108082d6af0ee07758c67cf983767854093c051c2ab1a2edf0a6fc",
+  "bytes": 27249,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Mar/5240332026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-03-24-tonga-deep/dart/52405.json",
+  "sha256": "a6be5d874cb402c6ce80f4b066e155a4f02d929d5bf110656b15685231871b5e",
+  "bytes": 25932,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Mar/5240532026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-03-24-tonga-deep/dart/52406.json",
+  "sha256": "5de2d688a8700e266de334a614dd6b88ed384ff631cd54e61f6a9d51903b8510",
+  "bytes": 27756,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Mar/5240632026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-03-24-tonga-deep/dart/55012.json",
+  "sha256": "9660ac307aa763f15a75b91e5d4dd7561fc94428c52fb51d9d41ccd15ec5b53d",
+  "bytes": 27850,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Mar/5501232026.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-03-24-tonga-deep/dart/55015.json",
+  "sha256": "f5929f20e86dd73f187f9b421f3e47aaabbbd0d0fdd34611049ba947df9f8147",
+  "bytes": 27831,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Mar/5501532026.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-03-24-tonga-deep/dart/55023.json",
+  "sha256": "f77f70d20bde8c3bcf2d7a8f874b0c0092c9810b6ebb38ac46e4d046638297c1",
+  "bytes": 27834,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Mar/5502332026.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-03-24-tonga-deep/dart/56003.json",
+  "sha256": "0c0d3da03b7b222bd7b6d0968a835d210adc5b7e6f6f3320a546a87be1dca7af",
+  "bytes": 27843,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Mar/5600332026.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/21413.json",
+  "sha256": "cc22186a2955899d3ad1ef748ebb57d51c988d85788e4880dea43afc8c9599f4",
+  "bytes": 48001,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/2141342026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/21415.json",
+  "sha256": "0596da4057025974bea74b2d13dd26727763b0bcafa26e1a9da46c36f55efbb6",
+  "bytes": 10427,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/2141542026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/21416.json",
+  "sha256": "88cebe49655673931251b72df6bcfe56330c480d09699a35e2622e8eabc8f886",
+  "bytes": 5906,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/2141642026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/21419.json",
+  "sha256": "54af5c60ac03ac0937b6d803d57886948f44a915d04dc33ddeeaca6b8253595a",
+  "bytes": 46605,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/2141942026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/21420.json",
+  "sha256": "b08c183cd3a2b4a4b47135121a4f5e215552debbd1ab6bc02f5a2609fbe57a77",
+  "bytes": 46874,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/2142042026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/23220.json",
+  "sha256": "513f75d19d6c0045a47c17391075ebd7f48365e32c0a0e07032549c101132d1d",
+  "bytes": 27580,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/2322042026.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by National Institute for Ocean Technology INDIA; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/23223.json",
+  "sha256": "af35442bb3abbc059cddc9d0ba909ea6d307668ea73d852d52ca2134a1b6cbbd",
+  "bytes": 27846,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/2322342026.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by National Institute for Ocean Technology INDIA; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/23226.json",
+  "sha256": "3357208046c8fba81e522181d11ae92e45e70b9eb6245c31a4d5e5b41982037b",
+  "bytes": 27836,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/2322642026.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by National Institute for Ocean Technology INDIA; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/23401.json",
+  "sha256": "9b93a4dc8fcbb20fe17c2be8331d083fae3deefd6b87933a48b91b0914fefd94",
+  "bytes": 26439,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/2340142026.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by National Disaster Warning Center (NDWC), Department of Disaster Prevention and Mitigation, Ministry of the Interior, Thailand; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/23461.json",
+  "sha256": "880481a4dfe3c25dd30debab202c1e811310c5ce83df18629a77aed0caff78f6",
+  "bytes": 28022,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/2346142026.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by National Disaster Warning Center (NDWC), Department of Disaster Prevention and Mitigation, Ministry of the Interior, Thailand; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/46404.json",
+  "sha256": "d6fa6c04dbebf7e12484e975ce69f28ba00d02887e7051c07a0f7c943ad8e507",
+  "bytes": 27768,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/4640442026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/46407.json",
+  "sha256": "dc4c095da6665393969d8a8007e3016505b5332b6a813753dda3a6c6966ce2c5",
+  "bytes": 27773,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/4640742026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/46409.json",
+  "sha256": "925488c247ab9c49002abd6af3330b16fc077b3616d841b1be4aabaf732f3e32",
+  "bytes": 27760,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/4640942026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/46411.json",
+  "sha256": "deea067de9ad68afebc0d19bcd299185a3d2612aa6c7b11a64132068598f72ba",
+  "bytes": 17449,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/4641142026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/46413.json",
+  "sha256": "06058628c048804041311fd36d998e61e30d8b1f27201fd784e95d3c7b624b6f",
+  "bytes": 5378,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/4641342026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/46414.json",
+  "sha256": "29c1a48675c76ddacefc86b6027faecfd25e7bc8e0fbd4c0d1ae0b2319d3e42e",
+  "bytes": 27250,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/4641442026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/46416.json",
+  "sha256": "b31281b1b0008b180cf9ce72c53e043aa2ef73e69aee80ecd2a33b3daaa9df5f",
+  "bytes": 25673,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/4641642026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/46419.json",
+  "sha256": "07634bf4ffbce8fcb55edd070bd0bacd3f30abd18633eb6b3b4bddfd09290341",
+  "bytes": 23890,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/4641942026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/51407.json",
+  "sha256": "9bfdcf46f9a98276525ca467ca869464c3a8cb05f3b533f81911480553a1d892",
+  "bytes": 27754,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/5140742026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/51425.json",
+  "sha256": "4be5c569bd5d99058bdeea539f7a2287db86e30818e705c366fc244af5dd9e5c",
+  "bytes": 27772,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/5142542026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/52402.json",
+  "sha256": "a1e8a3175dfa2145c7d8345d2b8a61105d44ad78cd4e1a5245c31567ef4a2944",
+  "bytes": 27769,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/5240242026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/52403.json",
+  "sha256": "72706ba01246794fb5534b37f600ca95499a50b3f00df5c96abe3e3725b9652c",
+  "bytes": 27766,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/5240342026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/52405.json",
+  "sha256": "9b580a5de4b0b6c87ed1ac38bcef7231eb4364166cf49d60ec83540c6a4880e9",
+  "bytes": 27773,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/5240542026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/52406.json",
+  "sha256": "a4d29a2ce7b807ca0a7286d9d363a2f3bad76e3589f908b91b113c0ec349ae2c",
+  "bytes": 27781,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/5240642026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/55012.json",
+  "sha256": "cfcb0c18faa8de9d1bfb395d63b5578cb33c0dc33d2ef6cf1b2222c83ba477e2",
+  "bytes": 27845,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/5501242026.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/55023.json",
+  "sha256": "3a2bf9dd1dc8d18e06d91a2e4d0904eb3cbd317aeabad56e4ae4b27587939819",
+  "bytes": 27827,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/5502342026.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/dart/56003.json",
+  "sha256": "0ca4d2ca1989843cd462d12a278970b173af06be0f90da5f560504d185cf9ed0",
+  "bytes": 27835,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Apr/5600342026.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-06-07-sarangani/dart/21413.json",
+  "sha256": "e15aa931fe9e93daace9392797c7e760fcf623c29e62cb2d2a3e9f89905f22fb",
+  "bytes": 26711,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Jun/2141362026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-06-07-sarangani/dart/21415.json",
+  "sha256": "a08a48bf7eed9842a71a52470872e0ceb25b26dcf4da4cd229de5aa493f7c6d7",
+  "bytes": 22616,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Jun/2141562026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-06-07-sarangani/dart/21416.json",
+  "sha256": "efcde2b7f6132200c3410821cbf7548f3dd6548db4a39bd2775fe3dbceb98bce",
+  "bytes": 19754,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Jun/2141662026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-06-07-sarangani/dart/21419.json",
+  "sha256": "da4936733ce6ba29a42dba16c2d2c0335f6c50ab8a998f5c1fcfafd20ab406fe",
+  "bytes": 27509,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Jun/2141962026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-06-07-sarangani/dart/21420.json",
+  "sha256": "1d41801fd008100ca8dfe7cb4ab03342d232d49b40b8d80e2e5b2c65c93adb2b",
+  "bytes": 50517,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Jun/2142062026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-06-07-sarangani/dart/46402.json",
+  "sha256": "a6ea82f415b9b972f15200dd1d55bbdf09cafc38608c1781981b88ee18104092",
+  "bytes": 13568,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Jun/4640262026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-06-07-sarangani/dart/46403.json",
+  "sha256": "fc81163e0abdc70947ce1ce5558cce3847831ae1490319635efe565f7573182b",
+  "bytes": 27773,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Jun/4640362026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-06-07-sarangani/dart/46413.json",
+  "sha256": "d17ab633a89b9e96da4372096dcf78648e692765608eecd26b0c52c54b4c588d",
+  "bytes": 23966,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Jun/4641362026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-06-07-sarangani/dart/51407.json",
+  "sha256": "14c5bf6edd2a86c876e47c579918f82030e4333ac4f1baaa8a89202762ef821b",
+  "bytes": 27233,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Jun/5140762026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-06-07-sarangani/dart/51425.json",
+  "sha256": "0875ea7f3aa1b635ec43664225e99df96f46a49ac25e37fd516c796a8c58b22f",
+  "bytes": 27765,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Jun/5142562026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-06-07-sarangani/dart/52402.json",
+  "sha256": "026df4f7f57c6c9db700d99b8a7023c3c1c4e7af5a18e4688a76217c7917fec7",
+  "bytes": 48681,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Jun/5240262026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-06-07-sarangani/dart/52405.json",
+  "sha256": "c0ccf484817fdbe3f68ab8e44b4b2e956537f721cceac1761f39be91de72f489",
+  "bytes": 48673,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Jun/5240562026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-06-07-sarangani/dart/52406.json",
+  "sha256": "fbf1fb8a1fde84c5e8534522cf4b616adcc93fafb64642a3369258753a5c092a",
+  "bytes": 27767,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Jun/5240662026.txt.gz",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-06-07-sarangani/dart/55012.json",
+  "sha256": "48ecf6cd89bfe07431da1956cf5a7fcf1af0f101b2252d8e212fd4c09a12bdc7",
+  "bytes": 27835,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Jun/5501262026.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-06-07-sarangani/dart/55015.json",
+  "sha256": "d4c20b5c6c4c658a034799b24cdde8bed5ceef66ccfd869ed42d25ad4dec3246",
+  "bytes": 27834,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Jun/5501562026.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-06-07-sarangani/dart/55023.json",
+  "sha256": "77b3f5915f744bddbe9deffde1ea937fe2cf3a1ae0ac6a5fd4c03a207e301343",
+  "bytes": 47000,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Jun/5502362026.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-06-07-sarangani/dart/56003.json",
+  "sha256": "5bed97335e54c5d7dce5e1faf032b337154f7249ca02e9201ac9b7e9f698e9b5",
+  "bytes": 27838,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Jun/5600362026.txt.gz",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/21415.json",
+  "sha256": "81f2fffb213876d1bda5a995f0529575efe43157020c09b8975bc3d9ceeeae15",
+  "bytes": 90010,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/21415.txt https://www.ndbc.noaa.gov/data/realtime2/21415.dart",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/21418.json",
+  "sha256": "8447c27875ff317274f28ac044ba999479575f6d71665e7955a96de77b166ade",
+  "bytes": 22817,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/21418.txt https://www.ndbc.noaa.gov/data/realtime2/21418.dart",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/21420.json",
+  "sha256": "a43caa81f668d384b76880b01283f2f076dde3360206dad34630dfd4bc33d0b6",
+  "bytes": 28107,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/21420.txt https://www.ndbc.noaa.gov/data/realtime2/21420.dart",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/23220.json",
+  "sha256": "ef17df17e69c4062d523d7507a21612be1e954a4fafb64ae145ddf18be4b0f7c",
+  "bytes": 27873,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/23220.txt https://www.ndbc.noaa.gov/data/realtime2/23220.dart",
+  "licence": "Distributed openly by NOAA NDBC; station owned by National Institute for Ocean Technology INDIA; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/23223.json",
+  "sha256": "6d0791682f55403dd7bfe0ebec708fea2155a6a13c7ef323ca3b7a41823cd385",
+  "bytes": 27877,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/23223.txt https://www.ndbc.noaa.gov/data/realtime2/23223.dart",
+  "licence": "Distributed openly by NOAA NDBC; station owned by National Institute for Ocean Technology INDIA; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/42409.json",
+  "sha256": "dc77df8973242b196758ffab0f426e30451205139b1373d41f3de448196cf320",
+  "bytes": 28091,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/42409.txt https://www.ndbc.noaa.gov/data/realtime2/42409.dart",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/44403.json",
+  "sha256": "11153845085de240dbd5cad9f2c850a272ecc9b904b8a1aff83de11adf9c44ca",
+  "bytes": 24665,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/44403.txt https://www.ndbc.noaa.gov/data/realtime2/44403.dart",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/46402.json",
+  "sha256": "f5e67ab957ec8fa22ee3ff59484e2b09be8f61a2059c352c21e3d94b14c4b09b",
+  "bytes": 44525,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/46402.txt https://www.ndbc.noaa.gov/data/realtime2/46402.dart",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/46403.json",
+  "sha256": "e15fd921a3278df85393c06bb20612b9ca514a177c740a39dbcf3b8dd427cea7",
+  "bytes": 90298,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/46403.txt https://www.ndbc.noaa.gov/data/realtime2/46403.dart",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/46404.json",
+  "sha256": "c248aa63fc3c2fc4491c5d3f4757360d01bb114b76b672e26d937e856369e367",
+  "bytes": 18865,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/46404.txt https://www.ndbc.noaa.gov/data/realtime2/46404.dart",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/46407.json",
+  "sha256": "0fabf7597f16cb35023771de38bab25ff5912a50c81127942b4f8c7c75fcceab",
+  "bytes": 21247,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/46407.txt https://www.ndbc.noaa.gov/data/realtime2/46407.dart",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/46408.json",
+  "sha256": "10a1c3a998908a0dc1d0309d4895626512f0f6c2b088bc513096df3045d07065",
+  "bytes": 12371,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/46408.txt https://www.ndbc.noaa.gov/data/realtime2/46408.dart",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/46409.json",
+  "sha256": "227e211cfcb212732081a9f9fde1d785663d477ae19897d2352ac5eeb7d31b26",
+  "bytes": 40969,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/46409.txt https://www.ndbc.noaa.gov/data/realtime2/46409.dart",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/46410.json",
+  "sha256": "047a51b6c02ce95c2d45f5aded3fa1176f88bc6dbf3d7caa5929f98dcd123308",
+  "bytes": 84420,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/46410.txt https://www.ndbc.noaa.gov/data/realtime2/46410.dart",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/46411.json",
+  "sha256": "d16c41560128ca21206346d5728fb6509d08f3045f9834252b79f8bfe18452b9",
+  "bytes": 19661,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/46411.txt https://www.ndbc.noaa.gov/data/realtime2/46411.dart",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/46414.json",
+  "sha256": "6b2e42b18162534125bdab611f4eeffee2338b7ddba44a2d3da108bec3956293",
+  "bytes": 47221,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/46414.txt https://www.ndbc.noaa.gov/data/realtime2/46414.dart",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/46415.json",
+  "sha256": "2788d0bb4d62b7db419ef6bfe56c4c1f0fb667134a97d36020cdab50cb88670f",
+  "bytes": 28106,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/46415.txt https://www.ndbc.noaa.gov/data/realtime2/46415.dart",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/46416.json",
+  "sha256": "4410330bf6f44b09eb1b8026639ad6ff9a8090af7134cb55709a7cdb7174212a",
+  "bytes": 21523,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/46416.txt https://www.ndbc.noaa.gov/data/realtime2/46416.dart",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/46419.json",
+  "sha256": "feecbacd8d8026e3549bc09e8d72b6e320ab468db371b23c561dd618c9158309",
+  "bytes": 28107,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/46419.txt https://www.ndbc.noaa.gov/data/realtime2/46419.dart",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/51407.json",
+  "sha256": "f529d245462ea251782d9d195ee831f6119912527b2ee201436fef8f0f1b2875",
+  "bytes": 26517,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/51407.txt https://www.ndbc.noaa.gov/data/realtime2/51407.dart",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/52401.json",
+  "sha256": "604f93fdc289923b8fad11ea1aff1427bec4c3358ff0d04caade006ba44c203a",
+  "bytes": 28104,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/52401.txt https://www.ndbc.noaa.gov/data/realtime2/52401.dart",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/52402.json",
+  "sha256": "bdd4f7ccf26f13eaca075be00cd1378d4ade2b0b3754f026deb8cd9319772e14",
+  "bytes": 19916,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/52402.txt https://www.ndbc.noaa.gov/data/realtime2/52402.dart",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/52404.json",
+  "sha256": "0d2aeb5004f34506139625c713ead2d6d2ee4fe945687858059467ee29879af3",
+  "bytes": 28125,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/52404.txt https://www.ndbc.noaa.gov/data/realtime2/52404.dart",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/52405.json",
+  "sha256": "3ad78dcac548718323386cafa0b7b9043b772b69fcdf7d4b9a7fdfbecb19fdcc",
+  "bytes": 27288,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/52405.txt https://www.ndbc.noaa.gov/data/realtime2/52405.dart",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/52406.json",
+  "sha256": "69b9c65a7964df84e7d901c80b9a5d563d95e8d9d1391c9d94d168a0ad22a8e6",
+  "bytes": 28087,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/52406.txt https://www.ndbc.noaa.gov/data/realtime2/52406.dart",
+  "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/55012.json",
+  "sha256": "69ccf57dc48c0007958ed16ad28bd9dc8bbbec6d44e264ea4f328d3370da05bd",
+  "bytes": 28163,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/55012.txt https://www.ndbc.noaa.gov/data/realtime2/55012.dart",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/dart/55023.json",
+  "sha256": "b21b79fa063d3a0d5949e381b73507c633e215fa7b4600e11f9b47f041d89f82",
+  "bytes": 26319,
+  "source": "NOAA NDBC DART",
+  "source_url": "https://www.ndbc.noaa.gov/data/dart/Nov/55023.txt https://www.ndbc.noaa.gov/data/realtime2/55023.dart",
+  "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+  "nc": false
+ }
+]

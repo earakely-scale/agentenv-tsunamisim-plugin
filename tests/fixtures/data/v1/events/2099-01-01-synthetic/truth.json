@@ -1,0 +1,39 @@
+{
+ "truth_version": "synthetic",
+ "zones": {
+  "ZC": {
+   "observed": false,
+   "gauge": "ioc:sync"
+  },
+  "ZA": {
+   "observed": true,
+   "gauge": "coops:9000001",
+   "H2": 1.498,
+   "Z": 1.548,
+   "T_z": "2099-01-01T02:01:00Z",
+   "T_end": {
+    "0.3": "2099-01-01T07:15:00Z",
+    "1": "2099-01-01T04:05:00Z",
+    "3": null
+   },
+   "completeness": 1.0,
+   "censored": false,
+   "detide": "synthetic"
+  },
+  "ZB": {
+   "observed": true,
+   "gauge": "ioc:synb",
+   "H2": 0.468,
+   "Z": 0.484,
+   "T_z": "2099-01-01T04:01:00Z",
+   "T_end": {
+    "0.3": "2099-01-01T06:15:00Z",
+    "1": null,
+    "3": null
+   },
+   "completeness": 1.0,
+   "censored": false,
+   "detide": "synthetic"
+  }
+ }
+}

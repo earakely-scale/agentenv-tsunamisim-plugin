@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TsunamiSimEnv V1 replays</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>TsunamiSimEnv <span class="ver">V1</span></h1>
+    <p class="sub">Replays of the PTWC desk: real earthquakes, real buoys and real tide gauges on their real clock. Every product the agent issued is stamped EXERCISE.</p>
+  </div>
+  <div class="pickers">
+    <label>Event <select id="pickEvent"></select></label>
+    <label>Player <select id="pickPlayer"></select></label>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="mapwrap">
+    <canvas id="map" role="img" aria-label="Pacific map: each forecast zone coloured by the level in effect at the current replay time"></canvas>
+    <div class="legend">
+      <span><i class="lv0"></i>no threat</span><span><i class="lv1"></i>advisory 0.3–1 m</span>
+      <span><i class="lv2"></i>warning 1–3 m</span><span><i class="lv3"></i>major &gt;3 m</span>
+      <span><i class="ring"></i>outer ring: what the gauge measured (after the wave arrived)</span>
+    </div>
+    <div id="clock" class="clock"></div>
+  </section>
+
+  <aside class="side">
+    <div class="card score" id="score"></div>
+    <div class="card"><h3>Desk log</h3><ol id="log" class="log"></ol></div>
+  </aside>
+
+  <section class="card chartwrap">
+    <div class="charthead"><h3 id="chartTitle">Tide gauge</h3><span class="note">Click a zone on the map to see its gauge. Shaded band: the level the player had in effect.</span></div>
+    <canvas id="chart" role="img" aria-label="Detided water level at the selected zone's gauge, with the 0.3, 1 and 3 m thresholds and the level in effect"></canvas>
+  </section>
+
+  <section class="card timeline">
+    <button id="play" class="play" aria-label="Play">Play</button>
+    <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Replay time">
+    <select id="speed" aria-label="Replay speed"><option value="60">1 min/s</option><option value="300" selected>5 min/s</option><option value="900">15 min/s</option></select>
+  </section>
+
+  <section class="card compare">
+    <h3>Every player on this event</h3>
+    <table id="cmp"></table>
+    <p class="note">Cost C counts, per zone and minute, people left unwarned when a real threat arrived (misses) and needless warning time (false alarms), on the contract's weights. Lower is better; idle = doing nothing. Skill S = 1 − C/C(idle) is reported when idle has a cost.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Code: <a href="https://github.com/earakely-scale/agentenv-tsunamisim-plugin">github.com/earakely-scale/agentenv-tsunamisim-plugin</a> (Apache-2.0) · Data, runs and tasks: <a href="https://huggingface.co/datasets/earakely-scale/TsunamiSimEnv-AgentEnv">the dataset</a> · Built on the <a href="https://www.agentenvframework.com">AgentEnv Framework</a>. Sea-level data: NOAA CO-OPS (public domain) and IOC SLSMF (CC BY-NC 4.0, DOI 10.14284/482); DART: NOAA NDBC; earthquakes: USGS ComCat; warning products: NWS via the Iowa Environmental Mesonet; coastlines: Natural Earth. No agency endorses this work. A simulation, not a warning service.</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

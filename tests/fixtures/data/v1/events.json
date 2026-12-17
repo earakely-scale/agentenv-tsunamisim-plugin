@@ -1,0 +1,14 @@
+[
+ {
+  "event_id": "2099-01-01-synthetic",
+  "name": "SYNTHETIC test event",
+  "comcat_id": "synthetic0001",
+  "origin_utc": "2099-01-01T00:00:00Z",
+  "lat": 10.0,
+  "lon": -160.0,
+  "depth_km": 20.0,
+  "mw_final": 8.5,
+  "split": "dev",
+  "place": "SYNTHETIC: made up for tests"
+ }
+]

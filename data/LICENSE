@@ -1,0 +1,20 @@
+# Data licence
+
+The code in this repository is Apache-2.0. The data in this directory is not relicensed under Apache-2.0: every file
+keeps its source's terms. data/v1/manifest.json lists each file with its source, URL, licence and an `nc` flag.
+
+| Source | Terms | Files |
+|---|---|---|
+| USGS ComCat | U.S. Government work, public domain; USGS asks for credit | `events/*/comcat_versions.json`, `events.json` |
+| NOAA CO-OPS | U.S. Government work, public domain | `events/*/gauges/coops_*.json` |
+| NOAA NDBC DART | U.S. Government work, public domain | `events/*/dart/*.json`, `darts.json` |
+| NWS PTWC and NTWC products (via the Iowa Environmental Mesonet archive) | U.S. Government work, public domain | `events/*/bulletins.json`, `events/*/operator*.json` |
+| IOC Sea Level Station Monitoring Facility | **CC BY-NC 4.0** (non-commercial), cite DOI 10.14284/482; flagged `nc: true` | `events/*/gauges/ioc_*.json` |
+| NOAA NCEI ETOPO 2022 / GEBCO | Public domain | `bathy/*` |
+
+Non-commercial files: anyone may use and redistribute the files flagged `nc: true` for non-commercial purposes with
+attribution. A commercial user should drop them (the manifest's `nc` flag makes this deterministic) or obtain
+permission from IOC/VLIZ.
+
+Citation for IOC data: Flanders Marine Institute (VLIZ); Intergovernmental Oceanographic Commission (IOC) (2026):
+Sea level station monitoring facility. Accessed at https://www.ioc-sealevelmonitoring.org. DOI 10.14284/482.

@@ -1,0 +1,93 @@
+{
+ "products": [
+  {
+   "issued_utc": "2025-07-20T07:01:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws",
+   "levels": {
+    "RU-KAMCHATKA": 2,
+    "RU-KURILS": 2
+   },
+   "headline": "PTWC TSUNAMI THREAT MESSAGE"
+  },
+  {
+   "issued_utc": "2025-07-20T07:02:00Z",
+   "pil": "TIBGUM",
+   "kind": "ptws",
+   "subkind": "guam",
+   "levels": {
+    "GU-APRA": 0
+   },
+   "headline": "NO TSUNAMI THREAT TO GUAM/CNMI FROM A DISTANT EARTHQUAKE"
+  },
+  {
+   "issued_utc": "2025-07-20T07:02:00Z",
+   "pil": "TIBPPG",
+   "kind": "ptws",
+   "subkind": "samoa",
+   "levels": {
+    "AS-PAGOPAGO": 0
+   },
+   "headline": "NO TSUNAMI THREAT FROM A DISTANT EARTHQUAKE"
+  },
+  {
+   "issued_utc": "2025-07-20T07:03:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "TSUNAMI WATCH"
+  },
+  {
+   "issued_utc": "2025-07-20T07:43:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "TSUNAMI WATCH CANCELLATION"
+  },
+  {
+   "issued_utc": "2025-07-20T08:05:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws",
+   "levels": {
+    "JP-BOSO": 0,
+    "JP-HOKKAIDO-E": 0,
+    "JP-KII": 0,
+    "JP-SANRIKU": 0,
+    "RU-KAMCHATKA": 1,
+    "RU-KURILS": 1
+   },
+   "headline": "PTWC TSUNAMI THREAT MESSAGE"
+  },
+  {
+   "issued_utc": "2025-07-20T08:54:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws",
+   "levels": {
+    "JP-BOSO": 0,
+    "JP-HOKKAIDO-E": 0,
+    "JP-KII": 0,
+    "JP-SANRIKU": 0,
+    "RU-KAMCHATKA": 0,
+    "RU-KURILS": 0
+   },
+   "headline": "PTWC FINAL TSUNAMI THREAT MESSAGE"
+  }
+ ]
+}

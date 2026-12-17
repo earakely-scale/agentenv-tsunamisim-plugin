@@ -1,0 +1,41 @@
+[
+ {
+  "zone_id": "ZA",
+  "name": "Synthetic zone A",
+  "region": "hawaii",
+  "country": "USA-HAWAII",
+  "lat": 19.7,
+  "lon": -155.1,
+  "gauges": [
+   "coops:9000001"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "SYNTH A"
+ },
+ {
+  "zone_id": "ZB",
+  "name": "Synthetic zone B",
+  "region": "intl",
+  "country": "SYNTHLAND",
+  "lat": -14.3,
+  "lon": -170.7,
+  "gauges": [
+   "ioc:synb"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "SYNTH B"
+ },
+ {
+  "zone_id": "ZC",
+  "name": "Synthetic zone C",
+  "region": "intl",
+  "country": "SYNTHLAND",
+  "lat": 13.4,
+  "lon": 144.7,
+  "gauges": [
+   "ioc:sync"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "SYNTH C"
+ }
+]

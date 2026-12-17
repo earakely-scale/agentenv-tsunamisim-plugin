@@ -1,0 +1,38 @@
+{
+ "products": [
+  {
+   "issued_utc": "2026-03-24T04:44:00Z",
+   "pil": "TIBPPG",
+   "kind": "ptws",
+   "subkind": "samoa",
+   "levels": {
+    "AS-PAGOPAGO": 0
+   },
+   "headline": "NO TSUNAMI THREAT FROM A DISTANT EARTHQUAKE"
+  },
+  {
+   "issued_utc": "2026-03-24T04:47:00Z",
+   "pil": "TIBGUM",
+   "kind": "ptws",
+   "subkind": "guam",
+   "levels": {
+    "GU-APRA": 0
+   },
+   "headline": "NO TSUNAMI THREAT TO GUAM/CNMI FROM A DISTANT EARTHQUAKE"
+  },
+  {
+   "issued_utc": "2026-03-24T04:47:00Z",
+   "pil": "TIBHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "TSUNAMI INFORMATION STATEMENT"
+  }
+ ]
+}

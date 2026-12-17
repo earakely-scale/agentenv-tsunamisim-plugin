@@ -1,0 +1,317 @@
+{
+ "event_id": "2020-07-22-simeonof",
+ "source": "NWS PTWC products via IEM AFOS archive",
+ "products": [
+  {
+   "pil": "TSUPAC",
+   "wmo": "WEPA40 PHEB 220624",
+   "kind": "ptws",
+   "message_number": 1,
+   "headline": "PTWC TSUNAMI THREAT MESSAGE",
+   "hawaii": null,
+   "territory": null,
+   "countries": {},
+   "flags": [
+    "unquantified"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2020-07-22T06:24:00Z",
+   "product_id": "202007220623-PHEB-WEPA40-TSUPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBHWX",
+   "wmo": "WEHW42 PHEB 220626",
+   "kind": "hawaii",
+   "message_number": 1,
+   "headline": "TSUNAMI INFORMATION STATEMENT",
+   "hawaii": {
+    "level": 0,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2020-07-22T06:26:00Z",
+   "product_id": "202007220626-PHEB-WEHW42-TIBHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBPPG",
+   "wmo": "WEZS42 PHEB 220626",
+   "kind": "samoa",
+   "message_number": 1,
+   "headline": "NO TSUNAMI THREAT FROM A DISTANT EARTHQUAKE",
+   "hawaii": null,
+   "territory": {
+    "level": 0,
+    "watch": false
+   },
+   "countries": {
+    "AMERICAN SAMOA": 0
+   },
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2020-07-22T06:26:00Z",
+   "product_id": "202007220626-PHEB-WEZS42-TIBPPG",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBGUM",
+   "wmo": "WEGM42 PHEB 220627",
+   "kind": "guam",
+   "message_number": 1,
+   "headline": "NO TSUNAMI THREAT TO GUAM/CNMI FROM A DISTANT EARTHQUAKE",
+   "hawaii": null,
+   "territory": {
+    "level": 0,
+    "watch": false
+   },
+   "countries": {
+    "GUAM": 0,
+    "NORTHERN MARIANAS": 0
+   },
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2020-07-22T06:27:00Z",
+   "product_id": "202007220627-PHEB-WEGM42-TIBGUM",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUPAC",
+   "wmo": "WEPA40 PHEB 220700",
+   "kind": "ptws",
+   "message_number": 2,
+   "headline": "PTWC TSUNAMI THREAT MESSAGE",
+   "hawaii": null,
+   "territory": null,
+   "countries": {
+    "CHUUK": 0,
+    "GUAM": 0,
+    "HAWAII": 0,
+    "HOWLAND AND BAKER": 0,
+    "JAPAN": 0,
+    "JOHNSTON ATOLL": 0,
+    "KIRIBATI": 0,
+    "KOSRAE": 0,
+    "MARSHALL ISLANDS": 0,
+    "MEXICO": 0,
+    "MIDWAY ISLAND": 0,
+    "NORTHERN MARIANAS": 0,
+    "NORTHWESTERN HAWAIIAN ISLANDS": 0,
+    "PALAU": 0,
+    "PALMYRA ISLAND": 0,
+    "POHNPEI": 0,
+    "RUSSIA": 0,
+    "WAKE ISLAND": 0,
+    "YAP": 0
+   },
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2020-07-22T07:00:00Z",
+   "product_id": "202007220655-PHEB-WEPA40-TSUPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBHWX",
+   "wmo": "WEHW42 PHEB 220701",
+   "kind": "hawaii",
+   "message_number": 2,
+   "headline": "TSUNAMI INFORMATION STATEMENT",
+   "hawaii": {
+    "level": 0,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2020-07-22T07:01:00Z",
+   "product_id": "202007220701-PHEB-WEHW42-TIBHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUPAC",
+   "wmo": "WEPA40 PHEB 220732",
+   "kind": "ptws",
+   "message_number": 3,
+   "headline": "PTWC FINAL TSUNAMI THREAT MESSAGE",
+   "hawaii": null,
+   "territory": null,
+   "countries": {
+    "CHUUK": 0,
+    "GUAM": 0,
+    "HAWAII": 0,
+    "HOWLAND AND BAKER": 0,
+    "JAPAN": 0,
+    "JOHNSTON ATOLL": 0,
+    "KIRIBATI": 0,
+    "KOSRAE": 0,
+    "MARSHALL ISLANDS": 0,
+    "MEXICO": 0,
+    "MIDWAY ISLAND": 0,
+    "NORTHERN MARIANAS": 0,
+    "NORTHWESTERN HAWAIIAN ISLANDS": 0,
+    "PALAU": 0,
+    "PALMYRA ISLAND": 0,
+    "POHNPEI": 0,
+    "RUSSIA": 0,
+    "WAKE ISLAND": 0,
+    "YAP": 0
+   },
+   "flags": [],
+   "passed": true,
+   "cancellation": true,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2020-07-22T07:32:00Z",
+   "product_id": "202007220729-PHEB-WEPA40-TSUPAC",
+   "origin_stated": true,
+   "implied_zero": [
+    "CHUUK",
+    "GUAM",
+    "HAWAII",
+    "HOWLAND AND BAKER",
+    "JAPAN",
+    "JOHNSTON ATOLL",
+    "KIRIBATI",
+    "KOSRAE",
+    "MARSHALL ISLANDS",
+    "MEXICO",
+    "MIDWAY ISLAND",
+    "NORTHERN MARIANAS",
+    "NORTHWESTERN HAWAIIAN ISLANDS",
+    "PALAU",
+    "PALMYRA ISLAND",
+    "POHNPEI",
+    "RUSSIA",
+    "WAKE ISLAND",
+    "YAP"
+   ]
+  },
+  {
+   "pil": "TIBHWX",
+   "wmo": "WEHW42 PHEB 220733",
+   "kind": "hawaii",
+   "message_number": 3,
+   "headline": "TSUNAMI INFORMATION STATEMENT",
+   "hawaii": {
+    "level": 0,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2020-07-22T07:33:00Z",
+   "product_id": "202007220733-PHEB-WEHW42-TIBHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBGUM",
+   "wmo": "WEGM42 PHEB 220752",
+   "kind": "guam",
+   "message_number": 2,
+   "headline": "NO TSUNAMI THREAT TO GUAM/CNMI FROM A DISTANT EARTHQUAKE - UPDATE",
+   "hawaii": null,
+   "territory": {
+    "level": 0,
+    "watch": false
+   },
+   "countries": {
+    "GUAM": 0,
+    "NORTHERN MARIANAS": 0
+   },
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2020-07-22T07:52:00Z",
+   "product_id": "202007220752-PHEB-WEGM42-TIBGUM",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBPPG",
+   "wmo": "WEZS42 PHEB 220754",
+   "kind": "samoa",
+   "message_number": 2,
+   "headline": "NO TSUNAMI THREAT FROM A DISTANT EARTHQUAKE - UPDATE",
+   "hawaii": null,
+   "territory": {
+    "level": 0,
+    "watch": false
+   },
+   "countries": {
+    "AMERICAN SAMOA": 0
+   },
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2020-07-22T07:54:00Z",
+   "product_id": "202007220754-PHEB-WEZS42-TIBPPG",
+   "origin_stated": true
+  }
+ ],
+ "skipped_other_quake": [
+  {
+   "product_id": "202007221141-PAAQ-WEAK53-TIBAK1",
+   "issued_utc": "2020-07-22T11:41:00Z",
+   "pil": "TIBAK1",
+   "reason": "stated origin 2020-07-22T11:33:00Z is not the event origin"
+  },
+  {
+   "product_id": "202007222145-PAAQ-WEAK53-TIBAK1",
+   "issued_utc": "2020-07-22T21:45:00Z",
+   "pil": "TIBAK1",
+   "reason": "stated origin 2020-07-22T21:40:00Z is not the event origin"
+  },
+  {
+   "product_id": "202007231113-PAAQ-WEAK53-TIBAK1",
+   "issued_utc": "2020-07-23T11:13:00Z",
+   "pil": "TIBAK1",
+   "reason": "stated origin 2020-07-23T11:09:00Z is not the event origin"
+  }
+ ]
+}

@@ -1,0 +1,374 @@
+{
+ "event_id": "2012-10-28-haida-gwaii",
+ "source": "NWS PTWC products via IEM AFOS archive",
+ "products": [
+  {
+   "pil": "TIBPAC",
+   "wmo": "WEPA42 PHEB 280313",
+   "kind": "ptws-legacy",
+   "message_number": 1,
+   "headline": "TSUNAMI INFORMATION BULLETIN",
+   "hawaii": null,
+   "territory": null,
+   "countries": {},
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2012-10-28T03:13:00Z",
+   "product_id": "201210280313-PHEB-WEPA42-TIBPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBPAC",
+   "wmo": "WEPA42 PHEB 280320",
+   "kind": "ptws-legacy",
+   "message_number": 2,
+   "headline": "TSUNAMI INFORMATION BULLETIN",
+   "hawaii": null,
+   "territory": null,
+   "countries": {},
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2012-10-28T03:20:00Z",
+   "product_id": "201210280320-PHEB-WEPA42-TIBPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBHWX",
+   "wmo": "WEHW42 PHEB 280321",
+   "kind": "hawaii",
+   "message_number": 1,
+   "headline": "TSUNAMI INFORMATION STATEMENT",
+   "hawaii": {
+    "level": 0,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2012-10-28T03:21:00Z",
+   "product_id": "201210280321-PHEB-WEHW42-TIBHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBPAC",
+   "wmo": "WEPA42 PHEB 280341",
+   "kind": "ptws-legacy",
+   "message_number": 3,
+   "headline": "TSUNAMI INFORMATION BULLETIN",
+   "hawaii": null,
+   "territory": null,
+   "countries": {},
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2012-10-28T03:41:00Z",
+   "product_id": "201210280341-PHEB-WEPA42-TIBPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBHWX",
+   "wmo": "WEHW42 PHEB 280345",
+   "kind": "hawaii",
+   "message_number": 2,
+   "headline": "TSUNAMI INFORMATION STATEMENT",
+   "hawaii": {
+    "level": 0,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2012-10-28T03:45:00Z",
+   "product_id": "201210280345-PHEB-WEHW42-TIBHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUHWX",
+   "wmo": "WEHW40 PHEB 280514",
+   "kind": "hawaii",
+   "message_number": 3,
+   "headline": "TSUNAMI WARNING",
+   "hawaii": {
+    "level": 2,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [
+    "NEW.TS.W.0001"
+   ],
+   "issued_utc": "2012-10-28T05:14:00Z",
+   "product_id": "201210280509-PHEB-WEHW40-TSUHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUHWX",
+   "wmo": "WEHW40 PHEB 280613",
+   "kind": "hawaii",
+   "message_number": 4,
+   "headline": "TSUNAMI WARNING SUPPLEMENT",
+   "hawaii": {
+    "level": 2,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [
+    "CON.TS.W.0001"
+   ],
+   "issued_utc": "2012-10-28T06:13:00Z",
+   "product_id": "201210280612-PHEB-WEHW40-TSUHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUHWX",
+   "wmo": "WEHW40 PHEB 280707",
+   "kind": "hawaii",
+   "message_number": 5,
+   "headline": "TSUNAMI WARNING SUPPLEMENT",
+   "hawaii": {
+    "level": 2,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [
+    "CON.TS.W.0001"
+   ],
+   "issued_utc": "2012-10-28T07:07:00Z",
+   "product_id": "201210280707-PHEB-WEHW40-TSUHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUHWX",
+   "wmo": "WEHW40 PHEB 280804",
+   "kind": "hawaii",
+   "message_number": 6,
+   "headline": "TSUNAMI WARNING SUPPLEMENT",
+   "hawaii": {
+    "level": 2,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [
+    "CON.TS.W.0001"
+   ],
+   "issued_utc": "2012-10-28T08:04:00Z",
+   "product_id": "201210280803-PHEB-WEHW40-TSUHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUHWX",
+   "wmo": "WEHW40 PHEB 280904",
+   "kind": "hawaii",
+   "message_number": 7,
+   "headline": "TSUNAMI WARNING SUPPLEMENT",
+   "hawaii": {
+    "level": 2,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [
+    "CON.TS.W.0001"
+   ],
+   "issued_utc": "2012-10-28T09:04:00Z",
+   "product_id": "201210280902-PHEB-WEHW40-TSUHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUHWX",
+   "wmo": "WEHW40 PHEB 280910",
+   "kind": "hawaii",
+   "message_number": 8,
+   "headline": "TSUNAMI WARNING SUPPLEMENT",
+   "hawaii": {
+    "level": 2,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [
+    "CON.TS.W.0001"
+   ],
+   "issued_utc": "2012-10-28T09:10:00Z",
+   "product_id": "201210280906-PHEB-WEHW40-TSUHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUHWX",
+   "wmo": "WEHW40 PHEB 281022",
+   "kind": "hawaii",
+   "message_number": 9,
+   "headline": "TSUNAMI WARNING SUPPLEMENT",
+   "hawaii": {
+    "level": 2,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [
+    "CON.TS.W.0001"
+   ],
+   "issued_utc": "2012-10-28T10:22:00Z",
+   "product_id": "201210281016-PHEB-WEHW40-TSUHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUHWX",
+   "wmo": "WEHW40 PHEB 281101",
+   "kind": "hawaii",
+   "message_number": 10,
+   "headline": "TSUNAMI ADVISORY",
+   "hawaii": {
+    "level": 1,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [
+    "CAN.TS.W.0001",
+    "NEW.TS.Y.0001"
+   ],
+   "issued_utc": "2012-10-28T11:01:00Z",
+   "product_id": "201210281101-PHEB-WEHW40-TSUHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUHWX",
+   "wmo": "WEHW40 PHEB 281200",
+   "kind": "hawaii",
+   "message_number": 11,
+   "headline": "TSUNAMI ADVISORY SUPPLEMENT",
+   "hawaii": {
+    "level": 1,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [
+    "CON.TS.Y.0001"
+   ],
+   "issued_utc": "2012-10-28T12:00:00Z",
+   "product_id": "201210281200-PHEB-WEHW40-TSUHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUHWX",
+   "wmo": "WEHW40 PHEB 281300",
+   "kind": "hawaii",
+   "message_number": 12,
+   "headline": "TSUNAMI ADVISORY SUPPLEMENT",
+   "hawaii": {
+    "level": 1,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [
+    "CON.TS.Y.0001"
+   ],
+   "issued_utc": "2012-10-28T13:00:00Z",
+   "product_id": "201210281300-PHEB-WEHW40-TSUHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUHWX",
+   "wmo": "WEHW40 PHEB 281359",
+   "kind": "hawaii",
+   "message_number": 13,
+   "headline": "FINAL TSUNAMI ADVISORY",
+   "hawaii": {
+    "level": 0,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [],
+   "passed": false,
+   "cancellation": true,
+   "info": false,
+   "vtec": [
+    "CAN.TS.Y.0001"
+   ],
+   "issued_utc": "2012-10-28T13:59:00Z",
+   "product_id": "201210281359-PHEB-WEHW40-TSUHWX",
+   "origin_stated": true
+  }
+ ],
+ "skipped_other_quake": []
+}

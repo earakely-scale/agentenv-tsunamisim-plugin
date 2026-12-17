@@ -1,0 +1,59 @@
+[
+ {
+  "release_utc": "2099-01-01T00:02:00Z",
+  "source": "us",
+  "product": "origin",
+  "origin_utc": "2099-01-01T00:00:00Z",
+  "lat": 10.1,
+  "lon": -160.2,
+  "depth_km": 25.0,
+  "mag": 7.9,
+  "mag_type": "mi",
+  "strike": null,
+  "dip": null,
+  "rake": null
+ },
+ {
+  "release_utc": "2099-01-01T00:05:00Z",
+  "source": "pt",
+  "product": "origin",
+  "origin_utc": "2099-01-01T00:00:00Z",
+  "lat": 10.1,
+  "lon": -160.2,
+  "depth_km": 25.0,
+  "mag": 8.2,
+  "mag_type": "mwp",
+  "strike": null,
+  "dip": null,
+  "rake": null
+ },
+ {
+  "release_utc": "2099-01-01T00:20:00Z",
+  "source": "us",
+  "product": "moment-tensor",
+  "origin_utc": "2099-01-01T00:00:00Z",
+  "lat": 10.1,
+  "lon": -160.2,
+  "depth_km": 25.0,
+  "mag": 8.5,
+  "mag_type": "Mww",
+  "strike": 200.0,
+  "dip": 15.0,
+  "rake": 90.0
+ },
+ {
+  "release_utc": "2099-01-01T00:40:00Z",
+  "source": "us",
+  "product": "origin",
+  "origin_utc": "2099-01-01T00:00:00Z",
+  "lat": 10.1,
+  "lon": -160.2,
+  "depth_km": 25.0,
+  "mag": 8.6,
+  "mag_type": "mww",
+  "strike": null,
+  "dip": null,
+  "rake": null,
+  "withheld": true
+ }
+]

@@ -1,0 +1,146 @@
+[
+ {
+  "gauge_id": "coops:9419750",
+  "name": "Crescent City",
+  "country": "USA-CALIFORNIA",
+  "lat": 41.7456,
+  "lon": -124.1844,
+  "scored": false,
+  "note": "NTWC area (US West Coast)"
+ },
+ {
+  "gauge_id": "coops:9416841",
+  "name": "Arena Cove",
+  "country": "USA-CALIFORNIA",
+  "lat": 38.9146,
+  "lon": -123.7111,
+  "scored": false,
+  "note": "NTWC area (US West Coast)"
+ },
+ {
+  "gauge_id": "coops:9412110",
+  "name": "Port San Luis",
+  "country": "USA-CALIFORNIA",
+  "lat": 35.1689,
+  "lon": -120.7542,
+  "scored": false,
+  "note": "NTWC area (US West Coast)"
+ },
+ {
+  "gauge_id": "coops:9443090",
+  "name": "Neah Bay",
+  "country": "USA-WASHINGTON",
+  "lat": 48.3707,
+  "lon": -124.6016,
+  "scored": false,
+  "note": "NTWC area (US West Coast)"
+ },
+ {
+  "gauge_id": "coops:9451600",
+  "name": "Sitka",
+  "country": "USA-ALASKA",
+  "lat": 57.0511,
+  "lon": -135.3441,
+  "scored": false,
+  "note": "NTWC area (Alaska)"
+ },
+ {
+  "gauge_id": "coops:9455090",
+  "name": "Seward",
+  "country": "USA-ALASKA",
+  "lat": 60.1193,
+  "lon": -149.4281,
+  "scored": false,
+  "note": "NTWC area (Alaska)"
+ },
+ {
+  "gauge_id": "coops:9457292",
+  "name": "Kodiak Island",
+  "country": "USA-ALASKA",
+  "lat": 57.7317,
+  "lon": -152.512,
+  "scored": false,
+  "note": "NTWC area (Alaska)"
+ },
+ {
+  "gauge_id": "coops:9459450",
+  "name": "Sand Point",
+  "country": "USA-ALASKA",
+  "lat": 55.3317,
+  "lon": -160.5043,
+  "scored": false,
+  "note": "NTWC area (Alaska)"
+ },
+ {
+  "gauge_id": "coops:9459881",
+  "name": "King Cove",
+  "country": "USA-ALASKA",
+  "lat": 55.0599,
+  "lon": -162.3261,
+  "scored": false,
+  "note": "NTWC area (Alaska)"
+ },
+ {
+  "gauge_id": "coops:9462620",
+  "name": "Unalaska",
+  "country": "USA-ALASKA",
+  "lat": 53.8792,
+  "lon": -166.5403,
+  "scored": false,
+  "note": "NTWC area (Alaska)"
+ },
+ {
+  "gauge_id": "coops:9462450",
+  "name": "Nikolski",
+  "country": "USA-ALASKA",
+  "lat": 52.9406,
+  "lon": -168.8713,
+  "scored": false,
+  "note": "NTWC area (Alaska)"
+ },
+ {
+  "gauge_id": "coops:9461710",
+  "name": "Atka",
+  "country": "USA-ALASKA",
+  "lat": 52.2319,
+  "lon": -174.1725,
+  "scored": false,
+  "note": "NTWC area (Alaska)"
+ },
+ {
+  "gauge_id": "coops:9461380",
+  "name": "Adak Island",
+  "country": "USA-ALASKA",
+  "lat": 51.8606,
+  "lon": -176.6376,
+  "scored": false,
+  "note": "NTWC area (Alaska)"
+ },
+ {
+  "gauge_id": "coops:1619910",
+  "name": "Sand Island, Midway Islands",
+  "country": "MIDWAY ISLAND",
+  "lat": 28.2117,
+  "lon": -177.36,
+  "scored": false,
+  "note": "remote (Midway)"
+ },
+ {
+  "gauge_id": "coops:1890000",
+  "name": "Wake Island, Pacific Ocean",
+  "country": "WAKE ISLAND",
+  "lat": 19.2906,
+  "lon": 166.6175,
+  "scored": false,
+  "note": "remote (Wake)"
+ },
+ {
+  "gauge_id": "coops:1820000",
+  "name": "Kwajalein, Marshall Islands",
+  "country": "MARSHALL ISLANDS",
+  "lat": 8.7317,
+  "lon": 167.7361,
+  "scored": false,
+  "note": "remote (Kwajalein)"
+ }
+]

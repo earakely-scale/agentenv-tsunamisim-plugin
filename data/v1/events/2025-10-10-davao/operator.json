@@ -1,0 +1,84 @@
+{
+ "products": [
+  {
+   "issued_utc": "2025-10-10T01:54:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws",
+   "levels": {
+    "PH-MINDANAO": 2
+   },
+   "headline": "PTWC TSUNAMI THREAT MESSAGE"
+  },
+  {
+   "issued_utc": "2025-10-10T01:55:00Z",
+   "pil": "TIBHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "TSUNAMI INFORMATION STATEMENT"
+  },
+  {
+   "issued_utc": "2025-10-10T01:55:00Z",
+   "pil": "TIBPPG",
+   "kind": "ptws",
+   "subkind": "samoa",
+   "levels": {
+    "AS-PAGOPAGO": 0
+   },
+   "headline": "NO TSUNAMI THREAT FROM A DISTANT EARTHQUAKE"
+  },
+  {
+   "issued_utc": "2025-10-10T01:56:00Z",
+   "pil": "TIBGUM",
+   "kind": "ptws",
+   "subkind": "guam",
+   "levels": {
+    "GU-APRA": 0
+   },
+   "headline": "NO TSUNAMI THREAT TO GUAM/CNMI FROM A DISTANT EARTHQUAKE"
+  },
+  {
+   "issued_utc": "2025-10-10T02:16:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws",
+   "levels": {
+    "ID-SULAWESI-N": 1,
+    "PH-MINDANAO": 2,
+    "PW-MALAKAL": 1
+   },
+   "headline": "PTWC TSUNAMI THREAT MESSAGE"
+  },
+  {
+   "issued_utc": "2025-10-10T03:18:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws",
+   "levels": {
+    "ID-SULAWESI-N": 1,
+    "PH-MINDANAO": 2,
+    "PW-MALAKAL": 1
+   },
+   "headline": "PTWC TSUNAMI THREAT MESSAGE"
+  },
+  {
+   "issued_utc": "2025-10-10T03:58:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws",
+   "levels": {
+    "ID-SULAWESI-N": 0,
+    "PH-MINDANAO": 0,
+    "PW-MALAKAL": 0
+   },
+   "headline": "PTWC FINAL TSUNAMI THREAT MESSAGE"
+  }
+ ]
+}

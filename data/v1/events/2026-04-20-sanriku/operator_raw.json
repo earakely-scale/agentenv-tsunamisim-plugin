@@ -1,0 +1,195 @@
+{
+ "event_id": "2026-04-20-sanriku",
+ "source": "NWS PTWC products via IEM AFOS archive",
+ "products": [
+  {
+   "pil": "TSUPAC",
+   "wmo": "WEPA40 PHEB 200802",
+   "kind": "ptws",
+   "message_number": 1,
+   "headline": "PTWC TSUNAMI THREAT MESSAGE",
+   "hawaii": null,
+   "territory": null,
+   "countries": {
+    "JAPAN": 2
+   },
+   "flags": [
+    "unquantified"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2026-04-20T08:02:00Z",
+   "product_id": "202604200801-PHEB-WEPA40-TSUPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBHWX",
+   "wmo": "WEHW42 PHEB 200803",
+   "kind": "hawaii",
+   "message_number": 1,
+   "headline": "TSUNAMI INFORMATION STATEMENT",
+   "hawaii": {
+    "level": 0,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2026-04-20T08:03:00Z",
+   "product_id": "202604200803-PHEB-WEHW42-TIBHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBPPG",
+   "wmo": "WEZS42 PHEB 200803",
+   "kind": "samoa",
+   "message_number": 1,
+   "headline": "NO TSUNAMI THREAT FROM A DISTANT EARTHQUAKE",
+   "hawaii": null,
+   "territory": {
+    "level": 0,
+    "watch": false
+   },
+   "countries": {
+    "AMERICAN SAMOA": 0
+   },
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2026-04-20T08:03:00Z",
+   "product_id": "202604200803-PHEB-WEZS42-TIBPPG",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBGUM",
+   "wmo": "WEGM42 PHEB 200804",
+   "kind": "guam",
+   "message_number": 1,
+   "headline": "NO TSUNAMI THREAT TO GUAM/CNMI FROM A DISTANT EARTHQUAKE",
+   "hawaii": null,
+   "territory": {
+    "level": 0,
+    "watch": false
+   },
+   "countries": {
+    "GUAM": 0,
+    "NORTHERN MARIANAS": 0
+   },
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2026-04-20T08:04:00Z",
+   "product_id": "202604200804-PHEB-WEGM42-TIBGUM",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUPAC",
+   "wmo": "WEPA40 PHEB 200844",
+   "kind": "ptws",
+   "message_number": 2,
+   "headline": "PTWC TSUNAMI THREAT MESSAGE",
+   "hawaii": null,
+   "territory": null,
+   "countries": {
+    "JAPAN": 2,
+    "DPR OF KOREA": 0,
+    "GUAM": 0,
+    "MARSHALL ISLANDS": 0,
+    "MIDWAY ISLAND": 0,
+    "NORTHERN MARIANAS": 0,
+    "PHILIPPINES": 0,
+    "RUSSIA": 0,
+    "WAKE ISLAND": 0
+   },
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2026-04-20T08:44:00Z",
+   "product_id": "202604200844-PHEB-WEPA40-TSUPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBHWX",
+   "wmo": "WEHW42 PHEB 200846",
+   "kind": "hawaii",
+   "message_number": 2,
+   "headline": "TSUNAMI INFORMATION STATEMENT",
+   "hawaii": {
+    "level": 0,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2026-04-20T08:46:00Z",
+   "product_id": "202604200846-PHEB-WEHW42-TIBHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUPAC",
+   "wmo": "WEPA40 PHEB 200924",
+   "kind": "ptws",
+   "message_number": 3,
+   "headline": "PTWC FINAL TSUNAMI THREAT MESSAGE",
+   "hawaii": null,
+   "territory": null,
+   "countries": {
+    "DPR OF KOREA": 0,
+    "GUAM": 0,
+    "JAPAN": 0,
+    "MARSHALL ISLANDS": 0,
+    "MIDWAY ISLAND": 0,
+    "NORTHERN MARIANAS": 0,
+    "PHILIPPINES": 0,
+    "RUSSIA": 0,
+    "WAKE ISLAND": 0
+   },
+   "flags": [],
+   "passed": true,
+   "cancellation": true,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2026-04-20T09:24:00Z",
+   "product_id": "202604200923-PHEB-WEPA40-TSUPAC",
+   "origin_stated": true,
+   "implied_zero": [
+    "DPR OF KOREA",
+    "GUAM",
+    "JAPAN",
+    "MARSHALL ISLANDS",
+    "MIDWAY ISLAND",
+    "NORTHERN MARIANAS",
+    "PHILIPPINES",
+    "RUSSIA",
+    "WAKE ISLAND"
+   ]
+  }
+ ],
+ "skipped_other_quake": []
+}

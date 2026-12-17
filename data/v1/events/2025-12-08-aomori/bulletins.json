@@ -1,0 +1,22 @@
+[
+ {
+  "issued_utc": "2025-12-08T14:30:00Z",
+  "center": "NTWC",
+  "pil": "TIBAK1",
+  "wmo": "WEAK53 PAAQ 081430",
+  "product_id": "202512081430-PAAQ-WEAK53-TIBAK1",
+  "message_number": 1,
+  "headline": "THIS IS A TSUNAMI INFORMATION STATEMENT FOR ALASKA, BRITISH COLUMBIA, WASHINGTON, OREGON AND CALIFORNIA",
+  "text": "WEAK53 PAAQ 081430\nTIBAK1\n\nTsunami Information Statement Number 1\nNWS National Tsunami Warning Center Palmer AK\n630 AM PST Mon Dec 8 2025\n\n...THIS IS A TSUNAMI INFORMATION STATEMENT FOR ALASKA, BRITISH\n   COLUMBIA, WASHINGTON, OREGON AND CALIFORNIA...\n\nEVALUATION\n----------\n * There is no tsunami danger for the U.S. West Coast, British\n   Columbia, or Alaska.\n\n * Based on earthquake information and historic tsunami records,\n   the earthquake is not expected to generate a tsunami.\n\n * An earthquake has occurred with parameters listed below.\n\n\nPRELIMINARY EARTHQUAKE PARAMETERS\n---------------------------------\n\n * The following parameters are based on a rapid preliminary\n   assessment of the earthquake and changes may occur.\n\n * Magnitude      7.6\n * Origin Time    0515 AKST Dec 08 2025\n                  0615  PST Dec 08 2025\n                  1415  UTC Dec 08 2025\n * Coordinates    41.0 North 142.3 East\n * Depth          32 miles\n * Location       in the Hokkaido, Japan region\n\n\nADDITIONAL INFORMATION AND NEXT UPDATE\n--------------------------------------\n * Refer to the internet site tsunami.gov for more information.\n\n * Pacific coastal regions outside California, Oregon, Washington,\n   British Columbia, and Alaska should refer to the Pacific Tsunami\n   Warning Center messages at tsunami.gov.\n\n * This will be the only U.S. National Tsunami Warning Center\n   message issued for this event unless additional information\n   becomes available.\n\n$$\n"
+ },
+ {
+  "issued_utc": "2025-12-08T16:29:00Z",
+  "center": "NTWC",
+  "pil": "TIBAK1",
+  "wmo": "WEAK53 PAAQ 081629",
+  "product_id": "202512081629-PAAQ-WEAK53-TIBAK1",
+  "message_number": 1,
+  "headline": "THIS IS A TSUNAMI INFORMATION STATEMENT FOR ALASKA, BRITISH COLUMBIA, WASHINGTON, OREGON AND CALIFORNIA",
+  "text": "WEAK53 PAAQ 081629\nTIBAK1\n\nTsunami Information Statement Number 1\nNWS National Tsunami Warning Center Palmer AK\n829 AM PST Mon Dec 8 2025\n\n...THIS IS A TSUNAMI INFORMATION STATEMENT FOR ALASKA, BRITISH\n   COLUMBIA, WASHINGTON, OREGON AND CALIFORNIA...\n\nEVALUATION\n----------\n * There is no tsunami danger for the U.S. West Coast, British\n   Columbia, or Alaska.\n\n * Some of the areas listed above may experience non-damaging\n   sea level changes.\n\n * Sea level observations indicate a tsunami was generated.\n\n\nPRELIMINARY EARTHQUAKE PARAMETERS\n---------------------------------\n\n * The following parameters are based on a rapid preliminary\n   assessment of the earthquake and changes may occur.\n\n * Magnitude      7.6\n * Origin Time    0515 AKST Dec 08 2025\n                  0615  PST Dec 08 2025\n                  1415  UTC Dec 08 2025\n * Coordinates    41.1 North 142.3 East\n * Depth          32 miles\n * Location       in the Hokkaido, Japan region\n\n\nOBSERVATIONS OF TSUNAMI ACTIVITY - UPDATED\n------------------------------------------\n * Observed max tsunami height is the highest recorded water level\n   above the tide level up to the time of this message.\n\n                                  TIME               OBSERVED MAX\n SITE                         OF MEASUREMENT         TSUNAMI HEIGHT\n ---------------------------- ----------------       --------------\n Kushiro  Japan               0720  PST Dec  8           0.4ft\n Ofunato  Japan               0712  PST Dec  8           0.5ft\n\n\nADDITIONAL INFORMATION AND NEXT UPDATE\n--------------------------------------\n * Refer to the internet site tsunami.gov for more information.\n\n * Pacific coastal regions outside California, Oregon, Washington,\n   British Columbia, and Alaska should refer to the Pacific Tsunami\n   Warning Center messages at tsunami.gov.\n\n * This will be the final U.S. National Tsunami Warning Center\n   message issued for this event unless additional information\n   becomes available.\n\n$$\n"
+ }
+]

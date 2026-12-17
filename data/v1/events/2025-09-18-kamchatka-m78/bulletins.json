@@ -1,0 +1,32 @@
+[
+ {
+  "issued_utc": "2025-09-18T19:07:00Z",
+  "center": "NTWC",
+  "pil": "TSUWCA",
+  "wmo": "WEPA41 PAAQ 181907",
+  "product_id": "202509181907-PAAQ-WEPA41-TSUWCA",
+  "message_number": 1,
+  "headline": "A TSUNAMI ADVISORY IS NOW IN EFFECT WHICH INCLUDES THE COASTAL AREAS OF ALASKA FROM AMCHITKA PASS ALASKA, WHICH IS LOCATED 125 MILES W OF ADAK TO ATTU ALASKA",
+  "text": "WEPA41 PAAQ 181907\nTSUWCA\n\nBULLETIN\nTsunami Message Number 1\nNWS National Tsunami Warning Center Palmer AK\n1207 PM PDT Thu Sep 18 2025\n\nAKZ791-182037-\n/O.NEW.PAAQ.TS.Y.0019.250918T1907Z-000000T0000Z/\nCoastal areas between and including Amchitka Pass, Alaska\n(125 miles W of Adak) to Attu, Alaska\n1207 PM PDT Thu Sep 18 2025\n\n...A TSUNAMI ADVISORY IS NOW IN EFFECT WHICH INCLUDES THE\n   COASTAL AREAS OF ALASKA FROM AMCHITKA PASS ALASKA, WHICH IS\n   LOCATED 125 MILES W OF ADAK TO ATTU ALASKA...\n\nIf you are located in this coastal area, move off the\nbeach and out of harbors and marinas.\n\nTsunami advisories mean that a tsunami capable of producing\nstrong currents or waves dangerous to persons in or very near\nthe water is expected or is already occurring.  Areas in the\nadvisory should not expect widespread inundation.  Tsunamis\nare a series of waves dangerous many hours after initial\narrival time.  The first wave may not be the largest.\n\nAt 1158 AM Pacific Daylight Time on September 18 an earthquake with\npreliminary magnitude 7.8 occurred 90 miles east of\nPetropavlovsk Kamchatka.\n\nEstimated tsunami start times for selected sites are;\n\nShemya             Alaska             1220 PM. AKDT. September 18.\n\nThe tsunami advisory will remain in effect until further notice.\nRefer to the internet site tsunami.gov for more information.\n\n$$\n"
+ },
+ {
+  "issued_utc": "2025-09-18T20:08:00Z",
+  "center": "NTWC",
+  "pil": "TSUWCA",
+  "wmo": "WEPA41 PAAQ 182008",
+  "product_id": "202509182008-PAAQ-WEPA41-TSUWCA",
+  "message_number": 2,
+  "headline": "THE TSUNAMI ADVISORY REMAINS IN EFFECT FOR THE COASTAL AREAS OF ALASKA FROM AMCHITKA PASS ALASKA, WHICH IS LOCATED 125 MILES W OF ADAK TO ATTU ALASKA",
+  "text": "WEPA41 PAAQ 182008\nTSUWCA\n\nBULLETIN\nTsunami Message Number 2\nNWS National Tsunami Warning Center Palmer AK\n108 PM PDT Thu Sep 18 2025\n\nAKZ791-182138-\n/O.CON.PAAQ.TS.Y.0019.000000T0000Z-000000T0000Z/\nCoastal areas between and including Amchitka Pass, Alaska\n(125 miles W of Adak) to Attu, Alaska\n108 PM PDT Thu Sep 18 2025\n\n...THE TSUNAMI ADVISORY REMAINS IN EFFECT FOR THE COASTAL\n   AREAS OF ALASKA FROM AMCHITKA PASS ALASKA, WHICH IS LOCATED\n   125 MILES W OF ADAK TO ATTU ALASKA...\n\nIf you are located in this coastal area, move off the\nbeach and out of harbors and marinas.\n\nTsunami advisories mean that a tsunami capable of producing\nstrong currents or waves dangerous to persons in or very near\nthe water is expected or is already occurring.  Areas in the\nadvisory should not expect widespread inundation.  Tsunamis\nare a series of waves dangerous many hours after initial\narrival time.  The first wave may not be the largest.\n\nAt 1158 AM Pacific Daylight Time on September 18 an earthquake with\npreliminary magnitude 7.8 occurred 75 miles east of\nPetropavlovsk Kamchatka.\n\nEstimated tsunami start times for selected sites are;\n\nShemya             Alaska             1225 PM. AKDT. September 18.\n\nThe tsunami advisory will remain in effect until further notice.\nRefer to the internet site tsunami.gov for more information.\n\n$$\n"
+ },
+ {
+  "issued_utc": "2025-09-18T21:06:00Z",
+  "center": "NTWC",
+  "pil": "TSUWCA",
+  "wmo": "WEPA41 PAAQ 182106",
+  "product_id": "202509182106-PAAQ-WEPA41-TSUWCA",
+  "message_number": 3,
+  "headline": "THE TSUNAMI ADVISORY IS CANCELED FOR THE COASTAL AREAS OF ALASKA",
+  "text": "WEPA41 PAAQ 182106\nTSUWCA\n\nBULLETIN\nTsunami Message Number 3\nNWS National Tsunami Warning Center Palmer AK\n206 PM PDT Thu Sep 18 2025\n\nAKZ791-182306-\n/O.CAN.PAAQ.TS.Y.0019.000000T0000Z-000000T0000Z/\nCoastal areas between and including Amchitka Pass, Alaska\n(125 miles W of Adak) to Attu, Alaska\n206 PM PDT Thu Sep 18 2025\n\n...THE TSUNAMI ADVISORY IS CANCELED FOR THE COASTAL AREAS\n   OF ALASKA...\n\nNo tsunami danger presently exists for this area.\n\nThis will be the final U.S. National Tsunami Warning Center\nmessage for this region.  Refer to the internet site\ntsunami.gov for more information.\n\n$$\n"
+ }
+]

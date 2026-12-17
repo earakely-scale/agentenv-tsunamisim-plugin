@@ -1,0 +1,12 @@
+[
+ {
+  "issued_utc": "2025-10-10T01:56:00Z",
+  "center": "NTWC",
+  "pil": "TIBAK1",
+  "wmo": "WEAK53 PAAQ 100156",
+  "product_id": "202510100156-PAAQ-WEAK53-TIBAK1",
+  "message_number": 1,
+  "headline": "THIS IS A TSUNAMI INFORMATION STATEMENT FOR ALASKA, BRITISH COLUMBIA, WASHINGTON, OREGON AND CALIFORNIA",
+  "text": "WEAK53 PAAQ 100156\nTIBAK1\n\nTsunami Information Statement Number 1\nNWS National Tsunami Warning Center Palmer AK\n656 PM PDT Thu Oct 9 2025\n\n...THIS IS A TSUNAMI INFORMATION STATEMENT FOR ALASKA, BRITISH\n   COLUMBIA, WASHINGTON, OREGON AND CALIFORNIA...\n\nEVALUATION\n----------\n * There is no tsunami danger for the U.S. West Coast, British\n   Columbia, or Alaska.\n\n * Based on earthquake information and historic tsunami records,\n   the earthquake is not expected to generate a tsunami.\n\n * An earthquake has occurred with parameters listed below.\n\n\nPRELIMINARY EARTHQUAKE PARAMETERS\n---------------------------------\n\n * The following parameters are based on a rapid preliminary\n   assessment of the earthquake and changes may occur.\n\n * Magnitude      7.4\n * Origin Time    1744 AKDT Oct 09 2025\n                  1844  PDT Oct 09 2025\n                  0144  UTC Oct 10 2025\n * Coordinates    7.4 North 126.9 East\n * Depth          14 miles\n * Location       in Mindanao, Philippine Islands\n\n\nADDITIONAL INFORMATION AND NEXT UPDATE\n--------------------------------------\n * Refer to the internet site tsunami.gov for more information.\n\n * Pacific coastal regions outside California, Oregon, Washington,\n   British Columbia, and Alaska should refer to the Pacific Tsunami\n   Warning Center messages at tsunami.gov.\n\n * This will be the only U.S. National Tsunami Warning Center\n   message issued for this event unless additional information\n   becomes available.\n\n$$\n"
+ }
+]

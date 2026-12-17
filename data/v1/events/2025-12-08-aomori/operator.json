@@ -1,0 +1,128 @@
+{
+ "products": [
+  {
+   "issued_utc": "2025-12-08T14:28:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws",
+   "levels": {
+    "JP-BOSO": 2,
+    "JP-HOKKAIDO-E": 2,
+    "JP-KII": 2,
+    "JP-SANRIKU": 2,
+    "RU-KAMCHATKA": 2,
+    "RU-KURILS": 2
+   },
+   "headline": "PTWC TSUNAMI THREAT MESSAGE"
+  },
+  {
+   "issued_utc": "2025-12-08T14:29:00Z",
+   "pil": "TIBHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "TSUNAMI INFORMATION STATEMENT"
+  },
+  {
+   "issued_utc": "2025-12-08T14:32:00Z",
+   "pil": "TIBGUM",
+   "kind": "ptws",
+   "subkind": "guam",
+   "levels": {
+    "GU-APRA": 0
+   },
+   "headline": "NO TSUNAMI THREAT TO GUAM/CNMI FROM A DISTANT EARTHQUAKE"
+  },
+  {
+   "issued_utc": "2025-12-08T14:42:00Z",
+   "pil": "TIBPPG",
+   "kind": "ptws",
+   "subkind": "samoa",
+   "levels": {
+    "AS-PAGOPAGO": 0
+   },
+   "headline": "NO TSUNAMI THREAT FROM A DISTANT EARTHQUAKE"
+  },
+  {
+   "issued_utc": "2025-12-08T15:09:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws",
+   "levels": {
+    "FM-POHNPEI": 0,
+    "JP-BOSO": 1,
+    "JP-HOKKAIDO-E": 1,
+    "JP-KII": 1,
+    "JP-SANRIKU": 1,
+    "MH-MAJURO": 0,
+    "PH-MINDANAO": 0,
+    "RU-KAMCHATKA": 0,
+    "RU-KURILS": 0
+   },
+   "headline": "PTWC TSUNAMI THREAT MESSAGE"
+  },
+  {
+   "issued_utc": "2025-12-08T16:20:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws",
+   "levels": {
+    "FM-POHNPEI": 0,
+    "ID-SULAWESI-N": 0,
+    "JP-BOSO": 1,
+    "JP-HOKKAIDO-E": 1,
+    "JP-KII": 1,
+    "JP-SANRIKU": 1,
+    "KI-KIRITIMATI": 0,
+    "KI-TARAWA": 0,
+    "MH-MAJURO": 0,
+    "PH-MINDANAO": 0,
+    "PW-MALAKAL": 0,
+    "RU-KAMCHATKA": 0,
+    "RU-KURILS": 0
+   },
+   "headline": "PTWC TSUNAMI THREAT MESSAGE"
+  },
+  {
+   "issued_utc": "2025-12-08T17:26:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws",
+   "levels": {
+    "JP-BOSO": 1,
+    "JP-HOKKAIDO-E": 1,
+    "JP-KII": 1,
+    "JP-SANRIKU": 1
+   },
+   "headline": "PTWC TSUNAMI THREAT MESSAGE"
+  },
+  {
+   "issued_utc": "2025-12-08T18:13:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws",
+   "levels": {
+    "FM-POHNPEI": 0,
+    "ID-SULAWESI-N": 0,
+    "JP-BOSO": 0,
+    "JP-HOKKAIDO-E": 0,
+    "JP-KII": 0,
+    "JP-SANRIKU": 0,
+    "KI-KIRITIMATI": 0,
+    "KI-TARAWA": 0,
+    "MH-MAJURO": 0,
+    "PH-MINDANAO": 0,
+    "PW-MALAKAL": 0,
+    "RU-KAMCHATKA": 0,
+    "RU-KURILS": 0
+   },
+   "headline": "PTWC FINAL TSUNAMI THREAT MESSAGE"
+  }
+ ]
+}

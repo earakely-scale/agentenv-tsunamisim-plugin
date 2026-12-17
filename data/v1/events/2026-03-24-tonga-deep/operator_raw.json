@@ -1,0 +1,113 @@
+{
+ "event_id": "2026-03-24-tonga-deep",
+ "source": "NWS PTWC products via IEM AFOS archive",
+ "products": [
+  {
+   "pil": "TIBPPG",
+   "wmo": "WEZS42 PHEB 240444",
+   "kind": "samoa",
+   "message_number": 1,
+   "headline": "NO TSUNAMI THREAT FROM A DISTANT EARTHQUAKE",
+   "hawaii": null,
+   "territory": {
+    "level": 0,
+    "watch": false
+   },
+   "countries": {
+    "AMERICAN SAMOA": 0
+   },
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2026-03-24T04:44:00Z",
+   "product_id": "202603240444-PHEB-WEZS42-TIBPPG",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBPAC",
+   "wmo": "WEPA42 PHEB 240446",
+   "kind": "ptws",
+   "message_number": 1,
+   "headline": "PTWC TSUNAMI INFORMATION STATEMENT",
+   "hawaii": null,
+   "territory": null,
+   "countries": {},
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2026-03-24T04:46:00Z",
+   "product_id": "202603240446-PHEB-WEPA42-TIBPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBGUM",
+   "wmo": "WEGM42 PHEB 240447",
+   "kind": "guam",
+   "message_number": 1,
+   "headline": "NO TSUNAMI THREAT TO GUAM/CNMI FROM A DISTANT EARTHQUAKE",
+   "hawaii": null,
+   "territory": {
+    "level": 0,
+    "watch": false
+   },
+   "countries": {
+    "GUAM": 0,
+    "NORTHERN MARIANAS": 0
+   },
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2026-03-24T04:47:00Z",
+   "product_id": "202603240447-PHEB-WEGM42-TIBGUM",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBHWX",
+   "wmo": "WEHW42 PHEB 240447",
+   "kind": "hawaii",
+   "message_number": 1,
+   "headline": "TSUNAMI INFORMATION STATEMENT",
+   "hawaii": {
+    "level": 0,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2026-03-24T04:47:00Z",
+   "product_id": "202603240447-PHEB-WEHW42-TIBHWX",
+   "origin_stated": true
+  }
+ ],
+ "skipped_other_quake": [
+  {
+   "product_id": "202603240543-PAAQ-WEAK53-TIBAK1",
+   "issued_utc": "2026-03-24T05:43:00Z",
+   "pil": "TIBAK1",
+   "reason": "stated origin 2026-03-24T05:37:00Z is not the event origin"
+  },
+  {
+   "product_id": "202603242104-PAAQ-WEAK53-TIBAK1",
+   "issued_utc": "2026-03-24T21:04:00Z",
+   "pil": "TIBAK1",
+   "reason": "stated origin 2026-03-24T21:00:00Z is not the event origin"
+  }
+ ]
+}

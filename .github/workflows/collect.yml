@@ -1,0 +1,83 @@
+name: collect
+
+# Forward collection: capture live tsunami warning products and sensor feeds into the orphan branch "collect"
+# of this repository, so future events come with complete timelines (JMA keeps only ~7 days of XML online) and
+# DART reporting delay can be measured. What, where and licences: docs/collector.md.
+#
+#   fast  every 10 min   JMA XML + bosai JSON, tsunami.gov Atom + CAP/text, NWS alerts + TSU/TIB products,
+#                        USGS feeds, BMKG; IOC station list hourly; NDBC activestations.xml daily
+#   dart  every 6 h      polls every NDBC realtime2 DART file every 2 min for ~5 h 50 min, commits every 15 min
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "Which job to run"
+        type: choice
+        options: [fast, dart]
+        default: fast
+      duration:
+        description: "dart only: polling duration, e.g. 20m or 5h50m"
+        default: "5h50m"
+
+permissions:
+  contents: write
+
+jobs:
+  fast:
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '*/10 * * * *') ||
+      (github.event_name == 'workflow_dispatch' && inputs.job == 'fast')
+    runs-on: ubuntu-24.04  # system python3 is 3.12 (the collector needs >= 3.11, stdlib only)
+    timeout-minutes: 15
+    concurrency:
+      group: collect-fast
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: collector
+          persist-credentials: false
+      - name: Check out the collect branch (shallow, sparse)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash collector/checkout_store.sh "$RUNNER_TEMP/store"
+      - name: Collect one cycle
+        run: python3 -m collector fast --out "$RUNNER_TEMP/store"
+      - name: Commit and push
+        if: always()
+        run: |
+          bash collector/commit.sh "$RUNNER_TEMP/store" "collect: fast $(date -u +%Y-%m-%dT%H:%MZ)"
+
+  dart:
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '0 */6 * * *') ||
+      (github.event_name == 'workflow_dispatch' && inputs.job == 'dart')
+    runs-on: ubuntu-24.04  # system python3 is 3.12 (the collector needs >= 3.11, stdlib only)
+    timeout-minutes: 358
+    concurrency:
+      group: collect-dart
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: collector
+          persist-credentials: false
+      - name: Check out the collect branch (shallow, sparse)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash collector/checkout_store.sh "$RUNNER_TEMP/store"
+      - name: Poll DART files (commits every 15 min)
+        env:
+          DURATION: ${{ inputs.duration || '5h50m' }}
+        run: >-
+          python3 -m collector dart --out "$RUNNER_TEMP/store" --duration "$DURATION" --interval 2m
+          --commit-every 15m --stop-before-boundary 6h --boundary-margin 4m
+          --commit-cmd "bash collector/commit.sh '$RUNNER_TEMP/store' 'collect: dart'"
+      - name: Commit and push leftovers
+        if: always()
+        run: |
+          bash collector/commit.sh "$RUNNER_TEMP/store" "collect: dart (final)"

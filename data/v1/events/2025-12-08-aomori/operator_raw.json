@@ -1,0 +1,272 @@
+{
+ "event_id": "2025-12-08-aomori",
+ "source": "NWS PTWC products via IEM AFOS archive",
+ "products": [
+  {
+   "pil": "TSUPAC",
+   "wmo": "WEPA40 PHEB 081428",
+   "kind": "ptws",
+   "message_number": 1,
+   "headline": "PTWC TSUNAMI THREAT MESSAGE",
+   "hawaii": null,
+   "territory": null,
+   "countries": {
+    "JAPAN": 2,
+    "RUSSIA": 2
+   },
+   "flags": [
+    "unquantified"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2025-12-08T14:28:00Z",
+   "product_id": "202512081427-PHEB-WEPA40-TSUPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBHWX",
+   "wmo": "WEHW42 PHEB 081429",
+   "kind": "hawaii",
+   "message_number": 1,
+   "headline": "TSUNAMI INFORMATION STATEMENT",
+   "hawaii": {
+    "level": 0,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2025-12-08T14:29:00Z",
+   "product_id": "202512081429-PHEB-WEHW42-TIBHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBGUM",
+   "wmo": "WEGM42 PHEB 081432",
+   "kind": "guam",
+   "message_number": 1,
+   "headline": "NO TSUNAMI THREAT TO GUAM/CNMI FROM A DISTANT EARTHQUAKE",
+   "hawaii": null,
+   "territory": {
+    "level": 0,
+    "watch": false
+   },
+   "countries": {
+    "GUAM": 0,
+    "NORTHERN MARIANAS": 0
+   },
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2025-12-08T14:32:00Z",
+   "product_id": "202512081432-PHEB-WEGM42-TIBGUM",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBPPG",
+   "wmo": "WEZS42 PHEB 081442",
+   "kind": "samoa",
+   "message_number": 1,
+   "headline": "NO TSUNAMI THREAT FROM A DISTANT EARTHQUAKE",
+   "hawaii": null,
+   "territory": {
+    "level": 0,
+    "watch": false
+   },
+   "countries": {
+    "AMERICAN SAMOA": 0
+   },
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2025-12-08T14:42:00Z",
+   "product_id": "202512081442-PHEB-WEZS42-TIBPPG",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUPAC",
+   "wmo": "WEPA40 PHEB 081509",
+   "kind": "ptws",
+   "message_number": 2,
+   "headline": "PTWC TSUNAMI THREAT MESSAGE",
+   "hawaii": null,
+   "territory": null,
+   "countries": {
+    "JAPAN": 1,
+    "CHUUK": 0,
+    "DPR OF KOREA": 0,
+    "GUAM": 0,
+    "JOHNSTON ATOLL": 0,
+    "KOSRAE": 0,
+    "MARSHALL ISLANDS": 0,
+    "MIDWAY ISLAND": 0,
+    "NORTHERN MARIANAS": 0,
+    "NORTHWESTERN HAWAIIAN ISLANDS": 0,
+    "PHILIPPINES": 0,
+    "POHNPEI": 0,
+    "RUSSIA": 0,
+    "WAKE ISLAND": 0,
+    "YAP": 0
+   },
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2025-12-08T15:09:00Z",
+   "product_id": "202512081507-PHEB-WEPA40-TSUPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUPAC",
+   "wmo": "WEPA40 PHEB 081620",
+   "kind": "ptws",
+   "message_number": 3,
+   "headline": "PTWC TSUNAMI THREAT MESSAGE",
+   "hawaii": null,
+   "territory": null,
+   "countries": {
+    "JAPAN": 1,
+    "CHUUK": 0,
+    "DPR OF KOREA": 0,
+    "GUAM": 0,
+    "HAWAII": 0,
+    "INDONESIA": 0,
+    "JOHNSTON ATOLL": 0,
+    "KIRIBATI": 0,
+    "KOSRAE": 0,
+    "MARSHALL ISLANDS": 0,
+    "MIDWAY ISLAND": 0,
+    "NORTHERN MARIANAS": 0,
+    "NORTHWESTERN HAWAIIAN ISLANDS": 0,
+    "PALAU": 0,
+    "PALMYRA ISLAND": 0,
+    "PHILIPPINES": 0,
+    "POHNPEI": 0,
+    "REPUBLIC OF KOREA": 0,
+    "RUSSIA": 0,
+    "TAIWAN": 0,
+    "WAKE ISLAND": 0,
+    "YAP": 0
+   },
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2025-12-08T16:20:00Z",
+   "product_id": "202512081619-PHEB-WEPA40-TSUPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUPAC",
+   "wmo": "WEPA40 PHEB 081726",
+   "kind": "ptws",
+   "message_number": 4,
+   "headline": "PTWC TSUNAMI THREAT MESSAGE",
+   "hawaii": null,
+   "territory": null,
+   "countries": {
+    "JAPAN": 1
+   },
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2025-12-08T17:26:00Z",
+   "product_id": "202512081717-PHEB-WEPA40-TSUPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUPAC",
+   "wmo": "WEPA40 PHEB 081813",
+   "kind": "ptws",
+   "message_number": 5,
+   "headline": "PTWC FINAL TSUNAMI THREAT MESSAGE",
+   "hawaii": null,
+   "territory": null,
+   "countries": {
+    "CHUUK": 0,
+    "DPR OF KOREA": 0,
+    "GUAM": 0,
+    "HAWAII": 0,
+    "INDONESIA": 0,
+    "JAPAN": 0,
+    "JOHNSTON ATOLL": 0,
+    "KIRIBATI": 0,
+    "KOSRAE": 0,
+    "MARSHALL ISLANDS": 0,
+    "MIDWAY ISLAND": 0,
+    "NORTHERN MARIANAS": 0,
+    "NORTHWESTERN HAWAIIAN ISLANDS": 0,
+    "PALAU": 0,
+    "PALMYRA ISLAND": 0,
+    "PHILIPPINES": 0,
+    "POHNPEI": 0,
+    "REPUBLIC OF KOREA": 0,
+    "RUSSIA": 0,
+    "TAIWAN": 0,
+    "WAKE ISLAND": 0,
+    "YAP": 0
+   },
+   "flags": [],
+   "passed": true,
+   "cancellation": true,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2025-12-08T18:13:00Z",
+   "product_id": "202512081810-PHEB-WEPA40-TSUPAC",
+   "origin_stated": true,
+   "implied_zero": [
+    "CHUUK",
+    "DPR OF KOREA",
+    "GUAM",
+    "HAWAII",
+    "INDONESIA",
+    "JAPAN",
+    "JOHNSTON ATOLL",
+    "KIRIBATI",
+    "KOSRAE",
+    "MARSHALL ISLANDS",
+    "MIDWAY ISLAND",
+    "NORTHERN MARIANAS",
+    "NORTHWESTERN HAWAIIAN ISLANDS",
+    "PALAU",
+    "PALMYRA ISLAND",
+    "PHILIPPINES",
+    "POHNPEI",
+    "REPUBLIC OF KOREA",
+    "RUSSIA",
+    "TAIWAN",
+    "WAKE ISLAND",
+    "YAP"
+   ]
+  }
+ ],
+ "skipped_other_quake": [
+  {
+   "product_id": "202512081751-PAAQ-WEAK53-TIBAK1",
+   "issued_utc": "2025-12-08T17:51:00Z",
+   "pil": "TIBAK1",
+   "reason": "stated origin 2025-12-08T17:46:00Z is not the event origin"
+  }
+ ]
+}

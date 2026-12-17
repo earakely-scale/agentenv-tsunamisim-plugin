@@ -1,0 +1,449 @@
+{
+ "products": [
+  {
+   "issued_utc": "2014-04-01T23:55:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws-legacy",
+   "levels": {
+    "CL-ANTOFAGASTA": 2,
+    "CL-COQUIMBO": 2,
+    "CL-IQUIQUE": 2,
+    "CL-RAPANUI": 2,
+    "CL-TALCAHUANO": 2,
+    "CL-VALPARAISO": 2,
+    "CO-TUMACO": 1,
+    "CR-QUEPOS": 1,
+    "EC-GALAPAGOS": 2,
+    "EC-LIBERTAD": 2,
+    "PE-CALLAO": 2
+   },
+   "headline": "A TSUNAMI WARNING AND WATCH ARE IN EFFECT"
+  },
+  {
+   "issued_utc": "2014-04-01T23:56:00Z",
+   "pil": "TIBHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "TSUNAMI INFORMATION STATEMENT"
+  },
+  {
+   "issued_utc": "2014-04-02T00:14:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws-legacy",
+   "levels": {
+    "CL-ANTOFAGASTA": 2,
+    "CL-COQUIMBO": 2,
+    "CL-IQUIQUE": 2,
+    "CL-RAPANUI": 2,
+    "CL-TALCAHUANO": 2,
+    "CL-VALPARAISO": 2,
+    "CO-TUMACO": 1,
+    "CR-QUEPOS": 1,
+    "EC-GALAPAGOS": 2,
+    "EC-LIBERTAD": 2,
+    "PE-CALLAO": 2
+   },
+   "headline": "A TSUNAMI WARNING AND WATCH ARE IN EFFECT"
+  },
+  {
+   "issued_utc": "2014-04-02T00:15:00Z",
+   "pil": "TIBHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "TSUNAMI INFORMATION STATEMENT"
+  },
+  {
+   "issued_utc": "2014-04-02T00:34:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws-legacy",
+   "levels": {
+    "CL-ANTOFAGASTA": 2,
+    "CL-COQUIMBO": 2,
+    "CL-IQUIQUE": 2,
+    "CL-RAPANUI": 2,
+    "CL-TALCAHUANO": 2,
+    "CL-VALPARAISO": 2,
+    "CO-TUMACO": 1,
+    "CR-QUEPOS": 1,
+    "EC-GALAPAGOS": 2,
+    "EC-LIBERTAD": 2,
+    "PE-CALLAO": 2,
+    "SV-ACAJUTLA": 1
+   },
+   "headline": "A TSUNAMI WARNING AND WATCH ARE IN EFFECT"
+  },
+  {
+   "issued_utc": "2014-04-02T00:35:00Z",
+   "pil": "TIBHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "TSUNAMI INFORMATION STATEMENT"
+  },
+  {
+   "issued_utc": "2014-04-02T01:31:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws-legacy",
+   "levels": {
+    "CL-ANTOFAGASTA": 2,
+    "CL-COQUIMBO": 2,
+    "CL-IQUIQUE": 2,
+    "CL-RAPANUI": 2,
+    "CL-TALCAHUANO": 2,
+    "CL-VALPARAISO": 2,
+    "CO-TUMACO": 2,
+    "CR-QUEPOS": 1,
+    "EC-GALAPAGOS": 2,
+    "EC-LIBERTAD": 2,
+    "MX-GUERRERO": 1,
+    "MX-MANZANILLO": 1,
+    "PE-CALLAO": 2,
+    "SV-ACAJUTLA": 1
+   },
+   "headline": "A TSUNAMI WARNING AND WATCH ARE IN EFFECT"
+  },
+  {
+   "issued_utc": "2014-04-02T01:32:00Z",
+   "pil": "TIBHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "TSUNAMI INFORMATION STATEMENT"
+  },
+  {
+   "issued_utc": "2014-04-02T02:35:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws-legacy",
+   "levels": {
+    "CL-ANTOFAGASTA": 2,
+    "CL-COQUIMBO": 2,
+    "CL-IQUIQUE": 2,
+    "CL-RAPANUI": 2,
+    "CL-TALCAHUANO": 2,
+    "CL-VALPARAISO": 2,
+    "CO-TUMACO": 0,
+    "CR-QUEPOS": 0,
+    "EC-GALAPAGOS": 0,
+    "EC-LIBERTAD": 0,
+    "MX-GUERRERO": 0,
+    "MX-MANZANILLO": 0,
+    "PE-CALLAO": 2,
+    "SV-ACAJUTLA": 0
+   },
+   "headline": "A TSUNAMI WARNING AND WATCH ARE IN EFFECT"
+  },
+  {
+   "issued_utc": "2014-04-02T02:47:00Z",
+   "pil": "TIBHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "TSUNAMI INFORMATION STATEMENT"
+  },
+  {
+   "issued_utc": "2014-04-02T03:44:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws-legacy",
+   "levels": {
+    "CL-ANTOFAGASTA": 2,
+    "CL-COQUIMBO": 2,
+    "CL-IQUIQUE": 2,
+    "CL-RAPANUI": 2,
+    "CL-TALCAHUANO": 2,
+    "CL-VALPARAISO": 2,
+    "CO-TUMACO": 0,
+    "CR-QUEPOS": 0,
+    "EC-GALAPAGOS": 0,
+    "EC-LIBERTAD": 0,
+    "MX-GUERRERO": 0,
+    "MX-MANZANILLO": 0,
+    "PE-CALLAO": 2,
+    "SV-ACAJUTLA": 0
+   },
+   "headline": "A TSUNAMI WARNING AND WATCH ARE IN EFFECT"
+  },
+  {
+   "issued_utc": "2014-04-02T03:46:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 1,
+    "HI-HONOLULU": 1,
+    "HI-KAHULUI": 1,
+    "HI-KAWAIHAE": 1,
+    "HI-NAWILIWILI": 1
+   },
+   "headline": "TSUNAMI ADVISORY"
+  },
+  {
+   "issued_utc": "2014-04-02T04:18:00Z",
+   "pil": "TIBPPG",
+   "kind": "ptws",
+   "subkind": "samoa",
+   "levels": {
+    "AS-PAGOPAGO": 0
+   },
+   "headline": "NO TSUNAMI THREAT FROM A DISTANT EARTHQUAKE"
+  },
+  {
+   "issued_utc": "2014-04-02T04:43:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws-legacy",
+   "levels": {
+    "CL-ANTOFAGASTA": 0,
+    "CL-COQUIMBO": 0,
+    "CL-IQUIQUE": 0,
+    "CL-RAPANUI": 0,
+    "CL-TALCAHUANO": 0,
+    "CL-VALPARAISO": 0,
+    "CO-TUMACO": 0,
+    "CR-QUEPOS": 0,
+    "EC-GALAPAGOS": 0,
+    "EC-LIBERTAD": 0,
+    "MX-GUERRERO": 0,
+    "MX-MANZANILLO": 0,
+    "PE-CALLAO": 0,
+    "PF-MARQUESAS": 0,
+    "PF-TAHITI": 0,
+    "SV-ACAJUTLA": 0
+   },
+   "headline": "TSUNAMI WARNING AND WATCH CANCELLATION"
+  },
+  {
+   "issued_utc": "2014-04-02T04:48:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 1,
+    "HI-HONOLULU": 1,
+    "HI-KAHULUI": 1,
+    "HI-KAWAIHAE": 1,
+    "HI-NAWILIWILI": 1
+   },
+   "headline": "TSUNAMI ADVISORY SUPPLEMENT"
+  },
+  {
+   "issued_utc": "2014-04-02T05:48:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 1,
+    "HI-HONOLULU": 1,
+    "HI-KAHULUI": 1,
+    "HI-KAWAIHAE": 1,
+    "HI-NAWILIWILI": 1
+   },
+   "headline": "TSUNAMI ADVISORY SUPPLEMENT"
+  },
+  {
+   "issued_utc": "2014-04-02T06:50:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 1,
+    "HI-HONOLULU": 1,
+    "HI-KAHULUI": 1,
+    "HI-KAWAIHAE": 1,
+    "HI-NAWILIWILI": 1
+   },
+   "headline": "TSUNAMI ADVISORY SUPPLEMENT"
+  },
+  {
+   "issued_utc": "2014-04-02T07:49:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 1,
+    "HI-HONOLULU": 1,
+    "HI-KAHULUI": 1,
+    "HI-KAWAIHAE": 1,
+    "HI-NAWILIWILI": 1
+   },
+   "headline": "TSUNAMI ADVISORY SUPPLEMENT"
+  },
+  {
+   "issued_utc": "2014-04-02T08:57:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 1,
+    "HI-HONOLULU": 1,
+    "HI-KAHULUI": 1,
+    "HI-KAWAIHAE": 1,
+    "HI-NAWILIWILI": 1
+   },
+   "headline": "TSUNAMI ADVISORY SUPPLEMENT"
+  },
+  {
+   "issued_utc": "2014-04-02T09:57:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 1,
+    "HI-HONOLULU": 1,
+    "HI-KAHULUI": 1,
+    "HI-KAWAIHAE": 1,
+    "HI-NAWILIWILI": 1
+   },
+   "headline": "TSUNAMI ADVISORY SUPPLEMENT"
+  },
+  {
+   "issued_utc": "2014-04-02T10:56:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 1,
+    "HI-HONOLULU": 1,
+    "HI-KAHULUI": 1,
+    "HI-KAWAIHAE": 1,
+    "HI-NAWILIWILI": 1
+   },
+   "headline": "TSUNAMI ADVISORY SUPPLEMENT"
+  },
+  {
+   "issued_utc": "2014-04-02T11:58:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 1,
+    "HI-HONOLULU": 1,
+    "HI-KAHULUI": 1,
+    "HI-KAWAIHAE": 1,
+    "HI-NAWILIWILI": 1
+   },
+   "headline": "TSUNAMI ADVISORY SUPPLEMENT"
+  },
+  {
+   "issued_utc": "2014-04-02T12:57:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 1,
+    "HI-HONOLULU": 1,
+    "HI-KAHULUI": 1,
+    "HI-KAWAIHAE": 1,
+    "HI-NAWILIWILI": 1
+   },
+   "headline": "TSUNAMI ADVISORY SUPPLEMENT"
+  },
+  {
+   "issued_utc": "2014-04-02T14:10:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 1,
+    "HI-HONOLULU": 1,
+    "HI-KAHULUI": 1,
+    "HI-KAWAIHAE": 1,
+    "HI-NAWILIWILI": 1
+   },
+   "headline": "TSUNAMI ADVISORY SUPPLEMENT"
+  },
+  {
+   "issued_utc": "2014-04-02T14:40:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 1,
+    "HI-HONOLULU": 1,
+    "HI-KAHULUI": 1,
+    "HI-KAWAIHAE": 1,
+    "HI-NAWILIWILI": 1
+   },
+   "headline": "TSUNAMI ADVISORY SUPPLEMENT"
+  },
+  {
+   "issued_utc": "2014-04-02T15:33:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 1,
+    "HI-HONOLULU": 1,
+    "HI-KAHULUI": 1,
+    "HI-KAWAIHAE": 1,
+    "HI-NAWILIWILI": 1
+   },
+   "headline": "TSUNAMI ADVISORY SUPPLEMENT"
+  },
+  {
+   "issued_utc": "2014-04-02T16:34:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 1,
+    "HI-HONOLULU": 1,
+    "HI-KAHULUI": 1,
+    "HI-KAWAIHAE": 1,
+    "HI-NAWILIWILI": 1
+   },
+   "headline": "TSUNAMI ADVISORY SUPPLEMENT"
+  },
+  {
+   "issued_utc": "2014-04-02T17:26:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "TSUNAMI ADVISORY CANCELLATION"
+  }
+ ]
+}

@@ -1,0 +1,600 @@
+[
+ {
+  "zone_id": "HI-HILO",
+  "name": "Hawaii Island, east (Hilo)",
+  "region": "hawaii",
+  "country": "USA-HAWAII",
+  "lat": 19.7303,
+  "lon": -155.0556,
+  "gauges": [
+   "coops:1617760"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "HAWAII"
+ },
+ {
+  "zone_id": "HI-KAWAIHAE",
+  "name": "Hawaii Island, northwest (Kawaihae)",
+  "region": "hawaii",
+  "country": "USA-HAWAII",
+  "lat": 20.0366,
+  "lon": -155.8294,
+  "gauges": [
+   "coops:1617433"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "HAWAII"
+ },
+ {
+  "zone_id": "HI-KAHULUI",
+  "name": "Maui, north (Kahului)",
+  "region": "hawaii",
+  "country": "USA-HAWAII",
+  "lat": 20.8949,
+  "lon": -156.469,
+  "gauges": [
+   "coops:1615680"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "HAWAII"
+ },
+ {
+  "zone_id": "HI-HONOLULU",
+  "name": "Oahu, south (Honolulu)",
+  "region": "hawaii",
+  "country": "USA-HAWAII",
+  "lat": 21.3033,
+  "lon": -157.8645,
+  "gauges": [
+   "coops:1612340"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "HAWAII"
+ },
+ {
+  "zone_id": "HI-NAWILIWILI",
+  "name": "Kauai, east (Nawiliwili)",
+  "region": "hawaii",
+  "country": "USA-HAWAII",
+  "lat": 21.9544,
+  "lon": -159.3561,
+  "gauges": [
+   "coops:1611400"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "HAWAII"
+ },
+ {
+  "zone_id": "AS-PAGOPAGO",
+  "name": "American Samoa (Pago Pago)",
+  "region": "intl",
+  "country": "AMERICAN SAMOA",
+  "lat": -14.28,
+  "lon": -170.69,
+  "gauges": [
+   "coops:1770000"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "AMERICAN SAMOA"
+ },
+ {
+  "zone_id": "GU-APRA",
+  "name": "Guam (Apra Harbor)",
+  "region": "intl",
+  "country": "GUAM",
+  "lat": 13.4434,
+  "lon": 144.6564,
+  "gauges": [
+   "coops:1630000"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "GUAM"
+ },
+ {
+  "zone_id": "JP-HOKKAIDO-E",
+  "name": "Japan, Hokkaido Pacific coast (Hanasaki)",
+  "region": "intl",
+  "country": "JAPAN",
+  "lat": 43.28,
+  "lon": 145.57,
+  "gauges": [
+   "ioc:hana"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "JAPAN"
+ },
+ {
+  "zone_id": "JP-SANRIKU",
+  "name": "Japan, Sanriku coast (Ofunato)",
+  "region": "intl",
+  "country": "JAPAN",
+  "lat": 39.02,
+  "lon": 141.75,
+  "gauges": [
+   "ioc:ofun"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "JAPAN"
+ },
+ {
+  "zone_id": "JP-BOSO",
+  "name": "Japan, Boso and Izu (Mera)",
+  "region": "intl",
+  "country": "JAPAN",
+  "lat": 34.92,
+  "lon": 139.83,
+  "gauges": [
+   "ioc:mera"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "JAPAN"
+ },
+ {
+  "zone_id": "JP-KII",
+  "name": "Japan, Kii and Shikoku (Kushimoto)",
+  "region": "intl",
+  "country": "JAPAN",
+  "lat": 33.48,
+  "lon": 135.77,
+  "gauges": [
+   "ioc:kusm"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "JAPAN"
+ },
+ {
+  "zone_id": "RU-KAMCHATKA",
+  "name": "Russia, Kamchatka (Petropavlovsk)",
+  "region": "intl",
+  "country": "RUSSIA",
+  "lat": 53.0167,
+  "lon": 158.65,
+  "gauges": [
+   "ioc:petr"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "RUSSIA"
+ },
+ {
+  "zone_id": "RU-KURILS",
+  "name": "Russia, Kuril Islands (Kurilsk, Iturup)",
+  "region": "intl",
+  "country": "RUSSIA",
+  "lat": 45.23,
+  "lon": 147.88,
+  "gauges": [
+   "ioc:kuri"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "RUSSIA"
+ },
+ {
+  "zone_id": "PH-MINDANAO",
+  "name": "Philippines, Mindanao (Davao)",
+  "region": "intl",
+  "country": "PHILIPPINES",
+  "lat": 7.1537,
+  "lon": 125.6629,
+  "gauges": [
+   "ioc:davo"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "PHILIPPINES"
+ },
+ {
+  "zone_id": "ID-SULAWESI-N",
+  "name": "Indonesia, north Sulawesi (Bitung)",
+  "region": "intl",
+  "country": "INDONESIA",
+  "lat": 1.4389,
+  "lon": 125.1904,
+  "gauges": [
+   "ioc:bitu"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "INDONESIA"
+ },
+ {
+  "zone_id": "PG-MANUS",
+  "name": "Papua New Guinea (Lombrum, Manus)",
+  "region": "intl",
+  "country": "PAPUA NEW GUINEA",
+  "lat": -2.0421,
+  "lon": 147.3737,
+  "gauges": [
+   "ioc:lomb"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "PAPUA NEW GUINEA"
+ },
+ {
+  "zone_id": "SB-HONIARA",
+  "name": "Solomon Islands (Honiara)",
+  "region": "intl",
+  "country": "SOLOMON ISLANDS",
+  "lat": -9.4289,
+  "lon": 159.9555,
+  "gauges": [
+   "ioc:solo"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "SOLOMON ISLANDS"
+ },
+ {
+  "zone_id": "VU-EFATE",
+  "name": "Vanuatu (Port Vila)",
+  "region": "intl",
+  "country": "VANUATU",
+  "lat": -17.7553,
+  "lon": 168.3077,
+  "gauges": [
+   "ioc:vanu"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "VANUATU"
+ },
+ {
+  "zone_id": "NC-LOYALTY",
+  "name": "New Caledonia (Lifou)",
+  "region": "intl",
+  "country": "NEW CALEDONIA",
+  "lat": -20.9185,
+  "lon": 167.2787,
+  "gauges": [
+   "ioc:lifo"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "NEW CALEDONIA"
+ },
+ {
+  "zone_id": "FJ-SUVA",
+  "name": "Fiji (Suva)",
+  "region": "intl",
+  "country": "FIJI",
+  "lat": -18.1342,
+  "lon": 178.4236,
+  "gauges": [
+   "ioc:viti"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "FIJI"
+ },
+ {
+  "zone_id": "TO-TONGATAPU",
+  "name": "Tonga (Nuku'alofa)",
+  "region": "intl",
+  "country": "TONGA",
+  "lat": -21.1303,
+  "lon": -175.1967,
+  "gauges": [
+   "ioc:nkfa"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "TONGA"
+ },
+ {
+  "zone_id": "WS-APIA",
+  "name": "Samoa (Apia)",
+  "region": "intl",
+  "country": "SAMOA",
+  "lat": -13.8268,
+  "lon": -171.7613,
+  "gauges": [
+   "ioc:upol"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "SAMOA"
+ },
+ {
+  "zone_id": "CK-RAROTONGA",
+  "name": "Cook Islands (Rarotonga)",
+  "region": "intl",
+  "country": "COOK ISLANDS",
+  "lat": -21.2,
+  "lon": -159.783,
+  "gauges": [
+   "ioc:raro"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "COOK ISLANDS"
+ },
+ {
+  "zone_id": "PF-TAHITI",
+  "name": "French Polynesia, Society Islands (Papeete)",
+  "region": "intl",
+  "country": "FRENCH POLYNESIA",
+  "lat": -17.5331,
+  "lon": -149.5727,
+  "gauges": [
+   "ioc:pape"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "FRENCH POLYNESIA"
+ },
+ {
+  "zone_id": "PF-MARQUESAS",
+  "name": "French Polynesia, Marquesas (Nuku Hiva)",
+  "region": "intl",
+  "country": "FRENCH POLYNESIA",
+  "lat": -8.9148,
+  "lon": -140.0847,
+  "gauges": [
+   "ioc:nuku"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "FRENCH POLYNESIA"
+ },
+ {
+  "zone_id": "NZ-EAST",
+  "name": "New Zealand, North Island east coast (Gisborne)",
+  "region": "intl",
+  "country": "NEW ZEALAND",
+  "lat": -38.6754,
+  "lon": 178.0229,
+  "gauges": [
+   "ioc:gist"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "NEW ZEALAND"
+ },
+ {
+  "zone_id": "NZ-KERMADEC",
+  "name": "Kermadec Islands (Raoul Island)",
+  "region": "intl",
+  "country": "KERMADEC ISLANDS",
+  "lat": -29.28,
+  "lon": -177.8944,
+  "gauges": [
+   "ioc:rbct"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "KERMADEC ISLANDS"
+ },
+ {
+  "zone_id": "CL-IQUIQUE",
+  "name": "Chile, Tarapaca (Iquique)",
+  "region": "intl",
+  "country": "CHILE",
+  "lat": -20.2046,
+  "lon": -70.1478,
+  "gauges": [
+   "ioc:iqui"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "CHILE"
+ },
+ {
+  "zone_id": "CL-ANTOFAGASTA",
+  "name": "Chile, Antofagasta",
+  "region": "intl",
+  "country": "CHILE",
+  "lat": -23.6542,
+  "lon": -70.4046,
+  "gauges": [
+   "ioc:anto"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "CHILE"
+ },
+ {
+  "zone_id": "CL-COQUIMBO",
+  "name": "Chile, Coquimbo",
+  "region": "intl",
+  "country": "CHILE",
+  "lat": -29.9501,
+  "lon": -71.3353,
+  "gauges": [
+   "ioc:coqu"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "CHILE"
+ },
+ {
+  "zone_id": "CL-VALPARAISO",
+  "name": "Chile, Valparaiso",
+  "region": "intl",
+  "country": "CHILE",
+  "lat": -33.0277,
+  "lon": -71.6279,
+  "gauges": [
+   "ioc:valp"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "CHILE"
+ },
+ {
+  "zone_id": "CL-TALCAHUANO",
+  "name": "Chile, Biobio (Talcahuano)",
+  "region": "intl",
+  "country": "CHILE",
+  "lat": -36.7009,
+  "lon": -73.106,
+  "gauges": [
+   "ioc:talc"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "CHILE"
+ },
+ {
+  "zone_id": "CL-RAPANUI",
+  "name": "Chile, Easter Island (Rapa Nui)",
+  "region": "intl",
+  "country": "CHILE",
+  "lat": -27.1548,
+  "lon": -109.4394,
+  "gauges": [
+   "ioc:east"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "CHILE"
+ },
+ {
+  "zone_id": "PE-CALLAO",
+  "name": "Peru, central (Callao)",
+  "region": "intl",
+  "country": "PERU",
+  "lat": -12.069,
+  "lon": -77.1668,
+  "gauges": [
+   "ioc:call"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "PERU"
+ },
+ {
+  "zone_id": "EC-LIBERTAD",
+  "name": "Ecuador, mainland (La Libertad)",
+  "region": "intl",
+  "country": "ECUADOR",
+  "lat": -2.2177,
+  "lon": -80.9064,
+  "gauges": [
+   "ioc:lali"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "ECUADOR"
+ },
+ {
+  "zone_id": "EC-GALAPAGOS",
+  "name": "Ecuador, Galapagos (Baltra)",
+  "region": "intl",
+  "country": "ECUADOR",
+  "lat": -0.433,
+  "lon": -90.283,
+  "gauges": [
+   "ioc:balt"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "ECUADOR"
+ },
+ {
+  "zone_id": "CO-TUMACO",
+  "name": "Colombia, Pacific coast (Tumaco)",
+  "region": "intl",
+  "country": "COLOMBIA",
+  "lat": 1.82,
+  "lon": -78.7287,
+  "gauges": [
+   "ioc:tumc2"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "COLOMBIA"
+ },
+ {
+  "zone_id": "MX-GUERRERO",
+  "name": "Mexico, Guerrero (Zihuatanejo)",
+  "region": "intl",
+  "country": "MEXICO",
+  "lat": 17.6367,
+  "lon": -101.5583,
+  "gauges": [
+   "ioc:zihu"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "MEXICO"
+ },
+ {
+  "zone_id": "MX-MANZANILLO",
+  "name": "Mexico, Colima and Jalisco (Manzanillo)",
+  "region": "intl",
+  "country": "MEXICO",
+  "lat": 19.0605,
+  "lon": -104.3005,
+  "gauges": [
+   "ioc:mnza"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "MEXICO"
+ },
+ {
+  "zone_id": "SV-ACAJUTLA",
+  "name": "El Salvador (Acajutla)",
+  "region": "intl",
+  "country": "EL SALVADOR",
+  "lat": 13.5738,
+  "lon": -89.8381,
+  "gauges": [
+   "ioc:acaj"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "EL SALVADOR"
+ },
+ {
+  "zone_id": "CR-QUEPOS",
+  "name": "Costa Rica, Pacific coast (Quepos)",
+  "region": "intl",
+  "country": "COSTA RICA",
+  "lat": 9.4255,
+  "lon": -84.1702,
+  "gauges": [
+   "ioc:quepo"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "COSTA RICA"
+ },
+ {
+  "zone_id": "MH-MAJURO",
+  "name": "Marshall Islands (Majuro)",
+  "region": "intl",
+  "country": "MARSHALL ISLANDS",
+  "lat": 7.1061,
+  "lon": 171.3725,
+  "gauges": [
+   "ioc:marsh"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "MARSHALL ISLANDS"
+ },
+ {
+  "zone_id": "KI-TARAWA",
+  "name": "Kiribati, Gilbert Islands (Tarawa)",
+  "region": "intl",
+  "country": "KIRIBATI",
+  "lat": 1.3625,
+  "lon": 172.93,
+  "gauges": [
+   "ioc:tara"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "KIRIBATI"
+ },
+ {
+  "zone_id": "KI-KIRITIMATI",
+  "name": "Kiribati, Line Islands (Kiritimati)",
+  "region": "intl",
+  "country": "KIRIBATI",
+  "lat": 1.984,
+  "lon": -157.473,
+  "gauges": [
+   "ioc:xmas"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "KIRIBATI"
+ },
+ {
+  "zone_id": "FM-POHNPEI",
+  "name": "Micronesia, Pohnpei (Dekehtik)",
+  "region": "intl",
+  "country": "MICRONESIA",
+  "lat": 6.9806,
+  "lon": 158.2001,
+  "gauges": [
+   "ioc:deke"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "POHNPEI"
+ },
+ {
+  "zone_id": "PW-MALAKAL",
+  "name": "Palau (Malakal)",
+  "region": "intl",
+  "country": "PALAU",
+  "lat": 7.3282,
+  "lon": 134.4502,
+  "gauges": [
+   "ioc:mala"
+  ],
+  "population": 1.0,
+  "ptwc_coast": "PALAU"
+ }
+]

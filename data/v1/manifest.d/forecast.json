@@ -1,0 +1,182 @@
+[
+ {
+  "path": "data/v1/bathy/global_0p25.npz",
+  "sha256": "83f7c425b595a7308413a2f9b91a8027adf708e1fb41767ff117dc7faa398727",
+  "bytes": 1676578,
+  "source": "NOAA NGDC ETOPO1 1 arc-minute global relief model (ice surface, grid-registered), via NOAA CoastWatch ERDDAP etopo180",
+  "source_url": "https://upwell.pfeg.noaa.gov/erddap/griddap/etopo180.html",
+  "licence": "Public domain (U.S. Government work, NOAA NGDC/NCEI); cite Amante & Eakins (2009) NOAA Tech. Memo. NESDIS NGDC-24, doi:10.7289/V5C8276M",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2010-02-27-maule/travel_times.json",
+  "sha256": "c61e2c2f1ae1723ed502a41fc4cae2d3f70e0ce6bf8906e236382f758526b4c6",
+  "bytes": 5202,
+  "source": "Derived: TsunamiSimEnv forecast engine travel-time field (Dijkstra on the 0.25 deg ETOPO1 grid)",
+  "source_url": "https://github.com/earakely-scale/agentenv-tsunamisim-plugin/blob/main/scripts/build_travel_times.py",
+  "licence": "Apache-2.0 (derived; input bathymetry NOAA ETOPO1, public domain; event origins USGS ComCat, public domain)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2011-03-11-tohoku/travel_times.json",
+  "sha256": "a27a71149839328468bfdb6d9bf8da27bb792381c2c8bdaec3427857dc377194",
+  "bytes": 5690,
+  "source": "Derived: TsunamiSimEnv forecast engine travel-time field (Dijkstra on the 0.25 deg ETOPO1 grid)",
+  "source_url": "https://github.com/earakely-scale/agentenv-tsunamisim-plugin/blob/main/scripts/build_travel_times.py",
+  "licence": "Apache-2.0 (derived; input bathymetry NOAA ETOPO1, public domain; event origins USGS ComCat, public domain)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2012-10-28-haida-gwaii/travel_times.json",
+  "sha256": "3d7b672524b9e6dfff15efbbc19e3fa1def5a5326480577cfcfdd6f6c6ae21ad",
+  "bytes": 5867,
+  "source": "Derived: TsunamiSimEnv forecast engine travel-time field (Dijkstra on the 0.25 deg ETOPO1 grid)",
+  "source_url": "https://github.com/earakely-scale/agentenv-tsunamisim-plugin/blob/main/scripts/build_travel_times.py",
+  "licence": "Apache-2.0 (derived; input bathymetry NOAA ETOPO1, public domain; event origins USGS ComCat, public domain)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2014-04-01-iquique/travel_times.json",
+  "sha256": "4fe40ebfd21e6a7fdae2c5bcaef509a5b3afda6ba7d41c71a3e69925abd46fcb",
+  "bytes": 5236,
+  "source": "Derived: TsunamiSimEnv forecast engine travel-time field (Dijkstra on the 0.25 deg ETOPO1 grid)",
+  "source_url": "https://github.com/earakely-scale/agentenv-tsunamisim-plugin/blob/main/scripts/build_travel_times.py",
+  "licence": "Apache-2.0 (derived; input bathymetry NOAA ETOPO1, public domain; event origins USGS ComCat, public domain)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2015-09-16-illapel/travel_times.json",
+  "sha256": "9d5a4738fc74158b0ffc8b03ece434faf594ec05236ab1e3434e986ae0561eb0",
+  "bytes": 5237,
+  "source": "Derived: TsunamiSimEnv forecast engine travel-time field (Dijkstra on the 0.25 deg ETOPO1 grid)",
+  "source_url": "https://github.com/earakely-scale/agentenv-tsunamisim-plugin/blob/main/scripts/build_travel_times.py",
+  "licence": "Apache-2.0 (derived; input bathymetry NOAA ETOPO1, public domain; event origins USGS ComCat, public domain)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2020-07-22-simeonof/travel_times.json",
+  "sha256": "714155d52be3d0b6bfa2adb98e63c8875a9e72223a6b0f284d4b4a6f53cb85eb",
+  "bytes": 5867,
+  "source": "Derived: TsunamiSimEnv forecast engine travel-time field (Dijkstra on the 0.25 deg ETOPO1 grid)",
+  "source_url": "https://github.com/earakely-scale/agentenv-tsunamisim-plugin/blob/main/scripts/build_travel_times.py",
+  "licence": "Apache-2.0 (derived; input bathymetry NOAA ETOPO1, public domain; event origins USGS ComCat, public domain)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-03-04-kermadec/travel_times.json",
+  "sha256": "115d2fbb80a1d435b594f9afce8577cf995b8be6aae1969a2fe1f8e0afdf7a11",
+  "bytes": 5274,
+  "source": "Derived: TsunamiSimEnv forecast engine travel-time field (Dijkstra on the 0.25 deg ETOPO1 grid)",
+  "source_url": "https://github.com/earakely-scale/agentenv-tsunamisim-plugin/blob/main/scripts/build_travel_times.py",
+  "licence": "Apache-2.0 (derived; input bathymetry NOAA ETOPO1, public domain; event origins USGS ComCat, public domain)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-07-29-chignik/travel_times.json",
+  "sha256": "0cb7bdfa12b2b93e4ad489f5f21aa9cb6c121084d23dfdefefd71d0292c97f2c",
+  "bytes": 5902,
+  "source": "Derived: TsunamiSimEnv forecast engine travel-time field (Dijkstra on the 0.25 deg ETOPO1 grid)",
+  "source_url": "https://github.com/earakely-scale/agentenv-tsunamisim-plugin/blob/main/scripts/build_travel_times.py",
+  "licence": "Apache-2.0 (derived; input bathymetry NOAA ETOPO1, public domain; event origins USGS ComCat, public domain)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-16-sand-point/travel_times.json",
+  "sha256": "5469a2b1218ff983c1b79c519e7e679a3dc8a786886f9018a3dd9db7f88a58cf",
+  "bytes": 5867,
+  "source": "Derived: TsunamiSimEnv forecast engine travel-time field (Dijkstra on the 0.25 deg ETOPO1 grid)",
+  "source_url": "https://github.com/earakely-scale/agentenv-tsunamisim-plugin/blob/main/scripts/build_travel_times.py",
+  "licence": "Apache-2.0 (derived; input bathymetry NOAA ETOPO1, public domain; event origins USGS ComCat, public domain)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-20-kamchatka-foreshock/travel_times.json",
+  "sha256": "8260c3c0a96528dff0642a78c5d858ada341f3e68a50c904fdabaa6c861b0166",
+  "bytes": 5934,
+  "source": "Derived: TsunamiSimEnv forecast engine travel-time field (Dijkstra on the 0.25 deg ETOPO1 grid)",
+  "source_url": "https://github.com/earakely-scale/agentenv-tsunamisim-plugin/blob/main/scripts/build_travel_times.py",
+  "licence": "Apache-2.0 (derived; input bathymetry NOAA ETOPO1, public domain; event origins USGS ComCat, public domain)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-07-29-kamchatka/travel_times.json",
+  "sha256": "47e42b36632957486b687e81f2c19f8d3aa2864eb0a2f9756130a97646b00435",
+  "bytes": 6005,
+  "source": "Derived: TsunamiSimEnv forecast engine travel-time field (Dijkstra on the 0.25 deg ETOPO1 grid)",
+  "source_url": "https://github.com/earakely-scale/agentenv-tsunamisim-plugin/blob/main/scripts/build_travel_times.py",
+  "licence": "Apache-2.0 (derived; input bathymetry NOAA ETOPO1, public domain; event origins USGS ComCat, public domain)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-09-18-kamchatka-m78/travel_times.json",
+  "sha256": "dd9cf87107dfea07e05f30dd71ce2c9f560d954f28ecf536aa453a3ce5973eb5",
+  "bytes": 5900,
+  "source": "Derived: TsunamiSimEnv forecast engine travel-time field (Dijkstra on the 0.25 deg ETOPO1 grid)",
+  "source_url": "https://github.com/earakely-scale/agentenv-tsunamisim-plugin/blob/main/scripts/build_travel_times.py",
+  "licence": "Apache-2.0 (derived; input bathymetry NOAA ETOPO1, public domain; event origins USGS ComCat, public domain)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-10-10-davao/travel_times.json",
+  "sha256": "341fcd7c90649038f7397423b1fe9eb4c4cf2c54d53cdfe14d092af22058a81b",
+  "bytes": 5547,
+  "source": "Derived: TsunamiSimEnv forecast engine travel-time field (Dijkstra on the 0.25 deg ETOPO1 grid)",
+  "source_url": "https://github.com/earakely-scale/agentenv-tsunamisim-plugin/blob/main/scripts/build_travel_times.py",
+  "licence": "Apache-2.0 (derived; input bathymetry NOAA ETOPO1, public domain; event origins USGS ComCat, public domain)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2025-12-08-aomori/travel_times.json",
+  "sha256": "a9c86386d53c5636b81d7f867d78ef51b8d07133f265a819ac9a01491a44e062",
+  "bytes": 5795,
+  "source": "Derived: TsunamiSimEnv forecast engine travel-time field (Dijkstra on the 0.25 deg ETOPO1 grid)",
+  "source_url": "https://github.com/earakely-scale/agentenv-tsunamisim-plugin/blob/main/scripts/build_travel_times.py",
+  "licence": "Apache-2.0 (derived; input bathymetry NOAA ETOPO1, public domain; event origins USGS ComCat, public domain)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-03-24-tonga-deep/travel_times.json",
+  "sha256": "e64486ea21438181aa95e9a4d964bad472d618c6d4f990e825d8910cdac44bd5",
+  "bytes": 5659,
+  "source": "Derived: TsunamiSimEnv forecast engine travel-time field (Dijkstra on the 0.25 deg ETOPO1 grid)",
+  "source_url": "https://github.com/earakely-scale/agentenv-tsunamisim-plugin/blob/main/scripts/build_travel_times.py",
+  "licence": "Apache-2.0 (derived; input bathymetry NOAA ETOPO1, public domain; event origins USGS ComCat, public domain)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-04-20-sanriku/travel_times.json",
+  "sha256": "065a1d4ce2f5ffcf773afaaa8ba1311ed6b8b6a47cbfba299eb83405f27a5448",
+  "bytes": 5725,
+  "source": "Derived: TsunamiSimEnv forecast engine travel-time field (Dijkstra on the 0.25 deg ETOPO1 grid)",
+  "source_url": "https://github.com/earakely-scale/agentenv-tsunamisim-plugin/blob/main/scripts/build_travel_times.py",
+  "licence": "Apache-2.0 (derived; input bathymetry NOAA ETOPO1, public domain; event origins USGS ComCat, public domain)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-06-07-sarangani/travel_times.json",
+  "sha256": "1411861b22e388220d203d0cbd30b2da9f75fbc5335bd065b56da4e2e979624f",
+  "bytes": 5373,
+  "source": "Derived: TsunamiSimEnv forecast engine travel-time field (Dijkstra on the 0.25 deg ETOPO1 grid)",
+  "source_url": "https://github.com/earakely-scale/agentenv-tsunamisim-plugin/blob/main/scripts/build_travel_times.py",
+  "licence": "Apache-2.0 (derived; input bathymetry NOAA ETOPO1, public domain; event origins USGS ComCat, public domain)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2026-11-30-rat-islands/travel_times.json",
+  "sha256": "cc0239bd128b7c08254313659e4e6abb3fdccdc0e3aa11bb30a9c2a11a0e04f0",
+  "bytes": 5725,
+  "source": "Derived: TsunamiSimEnv forecast engine travel-time field (Dijkstra on the 0.25 deg ETOPO1 grid)",
+  "source_url": "https://github.com/earakely-scale/agentenv-tsunamisim-plugin/blob/main/scripts/build_travel_times.py",
+  "licence": "Apache-2.0 (derived; input bathymetry NOAA ETOPO1, public domain; event origins USGS ComCat, public domain)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/forecast_params.json",
+  "sha256": "276b60017bb7517aab89248e8b622b53ed5d610a9cc9352eee2f5c2ee186d8be",
+  "bytes": 1265,
+  "source": "TsunamiSimEnv forecast engine parameters (defaults in docs/forecast-v1.md; the calibration block is fitted by tsunamisim_core.forecast.calibrate on dev events only)",
+  "source_url": "https://github.com/earakely-scale/agentenv-tsunamisim-plugin/blob/main/docs/forecast-v1.md",
+  "licence": "Apache-2.0",
+  "nc": false
+ }
+]

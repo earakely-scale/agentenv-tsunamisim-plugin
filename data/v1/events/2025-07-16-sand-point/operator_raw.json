@@ -1,0 +1,119 @@
+{
+ "event_id": "2025-07-16-sand-point",
+ "source": "NWS PTWC products via IEM AFOS archive",
+ "products": [
+  {
+   "pil": "TIBPAC",
+   "wmo": "WEPA42 PHEB 162049",
+   "kind": "ptws",
+   "message_number": 1,
+   "headline": "PTWC TSUNAMI INFORMATION STATEMENT",
+   "hawaii": null,
+   "territory": null,
+   "countries": {},
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2025-07-16T20:49:00Z",
+   "product_id": "202507162048-PHEB-WEPA42-TIBPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBGUM",
+   "wmo": "WEGM42 PHEB 162050",
+   "kind": "guam",
+   "message_number": 1,
+   "headline": "NO TSUNAMI THREAT TO GUAM/CNMI FROM A DISTANT EARTHQUAKE",
+   "hawaii": null,
+   "territory": {
+    "level": 0,
+    "watch": false
+   },
+   "countries": {
+    "GUAM": 0,
+    "NORTHERN MARIANAS": 0
+   },
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2025-07-16T20:50:00Z",
+   "product_id": "202507162050-PHEB-WEGM42-TIBGUM",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBHWX",
+   "wmo": "WEHW42 PHEB 162050",
+   "kind": "hawaii",
+   "message_number": 1,
+   "headline": "TSUNAMI INFORMATION STATEMENT",
+   "hawaii": {
+    "level": 0,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2025-07-16T20:50:00Z",
+   "product_id": "202507162050-PHEB-WEHW42-TIBHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBPPG",
+   "wmo": "WEZS42 PHEB 162050",
+   "kind": "samoa",
+   "message_number": 1,
+   "headline": "NO TSUNAMI THREAT FROM A DISTANT EARTHQUAKE",
+   "hawaii": null,
+   "territory": {
+    "level": 0,
+    "watch": false
+   },
+   "countries": {
+    "AMERICAN SAMOA": 0
+   },
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2025-07-16T20:50:00Z",
+   "product_id": "202507162050-PHEB-WEZS42-TIBPPG",
+   "origin_stated": true
+  }
+ ],
+ "skipped_other_quake": [
+  {
+   "product_id": "202507170116-PAAQ-WEAK53-TIBAK1",
+   "issued_utc": "2025-07-17T01:16:00Z",
+   "pil": "TIBAK1",
+   "reason": "stated origin 2025-07-17T01:12:00Z is not the event origin"
+  },
+  {
+   "product_id": "202507170215-PAAQ-WEAK53-TIBAK1",
+   "issued_utc": "2025-07-17T02:15:00Z",
+   "pil": "TIBAK1",
+   "reason": "stated origin 2025-07-17T02:10:00Z is not the event origin"
+  },
+  {
+   "product_id": "202507170434-PAAQ-WEAK53-TIBAK1",
+   "issued_utc": "2025-07-17T04:34:00Z",
+   "pil": "TIBAK1",
+   "reason": "stated origin 2025-07-17T04:31:00Z is not the event origin"
+  }
+ ]
+}
