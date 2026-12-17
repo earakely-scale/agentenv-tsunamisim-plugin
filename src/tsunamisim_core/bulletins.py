@@ -227,6 +227,68 @@ def headline(body: str) -> str:
 
 
 # --------------------------------------------------------------------------------------------------------------------
+# Redacting PTWC's own decisions from NTWC bulletins (contract section 3: no product PTWC released is shown)
+# --------------------------------------------------------------------------------------------------------------------
+
+PTWC_REDACTION = "[SENTENCE ON PTWC'S OWN PRODUCTS REMOVED FOR THIS EXERCISE]"
+PTWC_NAME_RE = re.compile(r"PACIFIC\s+TSUNAMI\s+WARNING\s+CENTER|\bPTWC\b", re.IGNORECASE)
+# The sentence's subject is PTWC: it begins with the centre's name (any spelling, optional "THE", "NOAA", "NWS").
+_PTWC_SUBJECT_RE = re.compile(
+    r"^\W*(?:THE\s+)?(?:NOAA\s+|NWS\s+)?(?:PACIFIC\s+TSUNAMI\s+WARNING\s+CENTER|PTWC)\b(?P<rest>.*)$",
+    re.IGNORECASE | re.DOTALL)
+# ...and the rest of it reports one of PTWC's products or a change to them: a product named by its level or kind
+# (warning, watch, advisory, information statement, cancellation, final message, threat message) or an action on one
+# (cancelled, continued, extended, expanded, upgraded, downgraded, ended, lifted, rescinded, closing its
+# investigation). "WILL ISSUE MESSAGES FOR HAWAII ..." names neither and is kept.
+_PTWC_ACTION_RE = re.compile(
+    r"\b(?:WARNINGS?|WATCH(?:ES)?|ADVISOR(?:Y|IES)|CANCELL?ATIONS?|FINAL\s+(?:MESSAGE|BULLETIN|STATEMENT)S?"
+    r"|INFORMATION\s+(?:STATEMENT|BULLETIN)S?|THREAT\s+MESSAGES?|CANCEL(?:L?ED|L?ING|S)?|CONTINU(?:E|ED|ES|ING)"
+    r"|EXTEND(?:ED|ING|S)?|EXPAND(?:ED|ING|S)?|UPGRAD(?:E|ED|ES|ING)|DOWNGRAD(?:E|ED|ES|ING)|END(?:ED|ING|S)?"
+    r"|LIFT(?:ED|ING|S)?|RESCIND(?:ED|ING|S)?|CLOS(?:E|ED|ES|ING)\s+(?:ITS|THEIR)\s+INVESTIGATION)\b",
+    re.IGNORECASE)
+_PARA_SPLIT_RE = re.compile(r"(\n[ \t]*\n)")
+_SENTENCE_SPLIT_RE = re.compile(r"(?<=[^.]\.)(\s+)")   # one period (not an ellipsis) followed by white space
+
+
+def ptwc_action_sentence(sentence: str) -> bool:
+    """True if this sentence (any line breaks) has PTWC as its subject and reports one of PTWC's products."""
+    m = _PTWC_SUBJECT_RE.match(" ".join(sentence.split()))
+    return bool(m) and bool(_PTWC_ACTION_RE.search(PTWC_NAME_RE.sub(" ", m.group("rest"))))
+
+
+def bulletin_sentences(text: str) -> list[str]:
+    """The sentences of a bulletin: paragraphs split at blank lines, then at a period followed by white space."""
+    out = []
+    for i, part in enumerate(_PARA_SPLIT_RE.split(text)):
+        if i % 2 == 0:
+            out.extend(p for p in _SENTENCE_SPLIT_RE.split(part)[::2] if p.strip())
+    return out
+
+
+def redact_ptwc_actions(text: str) -> tuple[str, int]:
+    """Replace every sentence of an NTWC bulletin that states one of PTWC's own product decisions (for example "THE
+    PACIFIC TSUNAMI WARNING CENTER ... HAS ISSUED A TSUNAMI WARNING FOR AREAS OF THE PACIFIC OUTSIDE ...") with
+    PTWC_REDACTION. The agent plays PTWC, so the bulletins it reads must not tell it what PTWC decided (contract
+    section 3). Sentences that only point readers to PTWC's messages ("... SHOULD REFER TO THE PACIFIC TSUNAMI WARNING
+    CENTER MESSAGES ...", "... UNTIL THE PACIFIC TSUNAMI WARNING CENTER ISSUES A CANCELLATION ...") do not have PTWC as
+    their subject and are kept. Everything else, line breaks included, is unchanged. Returns (text, sentences
+    removed)."""
+    parts = _PARA_SPLIT_RE.split(text)
+    n = 0
+    for i in range(0, len(parts), 2):
+        if not PTWC_NAME_RE.search(parts[i]):
+            continue
+        pieces = _SENTENCE_SPLIT_RE.split(parts[i])
+        for j in range(0, len(pieces), 2):
+            p = pieces[j]
+            if p.strip() and ptwc_action_sentence(p):
+                pieces[j] = p[: len(p) - len(p.lstrip())] + PTWC_REDACTION + p[len(p.rstrip()):]
+                n += 1
+        parts[i] = "".join(pieces)
+    return "".join(parts), n
+
+
+# --------------------------------------------------------------------------------------------------------------------
 # PTWC product parsing
 # --------------------------------------------------------------------------------------------------------------------
 

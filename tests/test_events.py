@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import re
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -420,6 +421,58 @@ def test_bulletins_and_operator_raw_files(ev):
         assert all(v in (0, 1, 2, 3) for v in p["countries"].values())
         assert all(B.canon_country(c) in B.KNOWN_COUNTRIES for c in p["countries"])
     assert [p["issued_utc"] for p in prods] == sorted(p["issued_utc"] for p in prods)
+
+
+# A looser pattern than the build rule, so it also catches a decision stated mid-sentence: PTWC's name, then (in the
+# same whitespace-normalised sentence) a verb reporting one of its product actions.
+_PTWC_LEAK_RE = re.compile(
+    r"(PACIFIC TSUNAMI WARNING CENTER|\bPTWC\b)[^.]*?\b("
+    r"HA(S|VE|D) (ISSUED|CANCEL+ED|UPGRADED|DOWNGRADED|EXTENDED|EXPANDED|CONTINUED|ENDED|LIFTED)|"
+    r"IS (ISSUING|CANCEL+ING|CONTINUING|CLOSING|UPGRADING|DOWNGRADING|EXTENDING|EXPANDING)|"
+    r"CANCEL+(ED|S)\b|CONTINUE[SD]\b|UPGRADE[SD]\b|DOWNGRADE[SD]\b|"
+    r"WILL (ISSUE|CANCEL|CONTINUE|UPGRADE|DOWNGRADE|EXTEND|EXPAND) (A |AN |ITS |THE |THEIR )?"
+    r"(TSUNAMI )?(WARNING|WATCH|ADVISOR|CANCELLATION|FINAL|INFORMATION|THREAT))")
+
+# PTWC-product sentences the build rule removes (fetch_bulletins.py, docs/data-events.md section 2), per event
+PTWC_REDACTED = {"2006-11-15-kuril": 1, "2007-08-15-pisco": 3, "2009-09-29-samoa": 4, "2010-02-27-maule": 5}
+
+
+def test_no_bulletin_states_a_ptwc_product_decision():
+    """The agent plays PTWC, so no NTWC bulletin may tell it what PTWC issued, cancelled or continued (finding C)."""
+    hits, marks = [], {}
+    for ev in EVENTS:
+        eid = ev["event_id"]
+        for b in _load(eid, "bulletins.json"):
+            text = " ".join(((b["headline"] or "") + "\n" + (b["text"] or "")).split())
+            for sent in re.split(r"(?<=\.)\s+", text):
+                if _PTWC_LEAK_RE.search(sent):
+                    hits.append((eid, b["issued_utc"], sent))
+            marks[eid] = marks.get(eid, 0) + text.count(B.PTWC_REDACTION)
+    assert not hits, hits
+    assert {k: v for k, v in marks.items() if v} == PTWC_REDACTED
+
+
+def test_ptwc_redaction_rule():
+    keep = (("THE PACIFIC TSUNAMI WARNING CENTER IN EWA BEACH HAWAII WILL ISSUE MESSAGES FOR HAWAII AND OTHER AREAS OF "
+            "THE PACIFIC."),
+            "PACIFIC COASTAL REGIONS OUTSIDE CALIFORNIA SHOULD REFER TO THE PACIFIC TSUNAMI WARNING CENTER MESSAGES.",
+            ("MESSAGES WILL BE ISSUED HOURLY UNTIL THE PACIFIC TSUNAMI WARNING CENTER ISSUES A CANCELLATION OR FINAL "
+            "MESSAGE."))
+    drop = (("THE PACIFIC TSUNAMI WARNING CENTER IN EWA BEACH HAWAII HAS ISSUED A TSUNAMI WARNING FOR AREAS OF THE "
+            "PACIFIC OUTSIDE OF\nCALIFORNIA/ OREGON/ WASHINGTON/ BRITISH COLUMBIA AND ALASKA."),
+            ("THE PACIFIC TSUNAMI WARNING CENTER HAS CANCELLED THEIR WARNING FOR COUNTRIES AROUND SAMOA AND CONTINUED "
+            "THE ADVISORY FOR HAWAII."),
+            "THE PACIFIC TSUNAMI WARNING CENTER IN EWA BEACH HAWAII IS CLOSING ITS INVESTIGATION.",
+            ("THE PACIFIC TSUNAMI WARNING CENTER IN EWA BEACH HAWAII WILL ISSUE A TSUNAMI WARNING FOR REGIONS NEAR THE "
+            "EPICENTER."))
+    assert not any(B.ptwc_action_sentence(s) for s in keep)
+    assert all(B.ptwc_action_sentence(s) for s in drop)
+    params = "PRELIMINARY EARTHQUAKE PARAMETERS\n MAGNITUDE - 7.7\n DEPTH     - 21 MILES\n"
+    text = f"HEADER\n\n{params}\n{keep[0]} {drop[0]}\n{keep[1]}\n\n{drop[2]}\n\n$$\n"
+    out, n = B.redact_ptwc_actions(text)
+    assert n == 2 and out.count(B.PTWC_REDACTION) == 2
+    assert out.startswith(f"HEADER\n\n{params}\n{keep[0]} {B.PTWC_REDACTION}\n{keep[1]}\n\n{B.PTWC_REDACTION}\n\n$$")
+    assert B.redact_ptwc_actions(out) == (out, 0)
 
 
 def test_kamchatka_ptwc_products():

@@ -28,7 +28,7 @@ is marked **(as built)** with a one-line reason, and the marked text is binding.
 - Determinism: same inputs, same outputs, bit for bit. No randomness without an explicit seed.
 - Information feasibility: nothing the agent sees may depend on data released after the current virtual time. In
   particular the tide prediction shown to the agent for a gauge is fitted on data before the earthquake only, and no
-  product PTWC itself released is shown (section 3).
+  product PTWC itself released is shown, nor any bulletin sentence reporting one (section 3).
 - **(as built)** No internet for the agent (decision Q3, 2026-12-17). The agent's only tools are the twelve desk tools
   of section 6; it gets no web search, fetch, shell, file or code tool and no network access of its own. In-process
   (`scripts/run_episode.py`) the request's only tools are the desk's and the runner's only traffic is to the model
@@ -121,6 +121,15 @@ after its own event time). Reason: they let the session apply the visibility rul
 when no `TIBWCA` came within 3 min), from the Iowa Environmental Mesonet's AFOS archive of NWS text products, with
 extra fields `wmo`, `product_id`, `message_number`. `issued_utc` is the WMO header minute. Reason: no public archive of
 JMA's bulletins exists for these dates.
+
+- **(as built)** Every sentence of an NTWC bulletin whose subject is PTWC and that reports one of PTWC's product
+  actions (issued, will issue, cancelled, continued, upgraded, closing its investigation, a final message ... of a
+  warning, watch, advisory or statement) is replaced by `[SENTENCE ON PTWC'S OWN PRODUCTS REMOVED FOR THIS EXERCISE]`
+  when `bulletins.json` is built (`tsunamisim_core.bulletins.redact_ptwc_actions`; the rule and the list are in
+  `docs/data-events.md` section 2). Sentences that only point readers to PTWC's messages, or say PTWC covers the other
+  areas, stay. Reason: the agent is PTWC; "THE PACIFIC TSUNAMI WARNING CENTER ... HAS ISSUED A TSUNAMI WARNING" in an
+  NTWC bulletin tells it PTWC's real decision (red team finding C). 13 sentences in 2006 Kuril, 2007 Pisco, 2009
+  Samoa and 2010 Maule are replaced; the other bulletins are byte-identical to the archive text.
 
 `operator.json`: PTWC's real products (reference R5, never shown to the agent):
 `{"products": [{"issued_utc", "pil", "kind": "hawaii"|"ptws", "levels": {"<zone_id>": 0..3}, "headline"}]}`.

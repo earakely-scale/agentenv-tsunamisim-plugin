@@ -1,8 +1,8 @@
 [
  {
   "path": "data/v1/events/2006-11-15-kuril/bulletins.json",
-  "sha256": "cf54ea65861f92728a23e8dedaecd15888024c146f6c29ce7a2f22fb4b9d13cc",
-  "bytes": 24705,
+  "sha256": "6ed9279bf30b4d9ed5990214be6cb1e8898cfd743edcaf55b9e907a6ad5a972c",
+  "bytes": 24582,
   "source": "NWS NTWC products via IEM AFOS archive",
   "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
   "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
@@ -37,8 +37,8 @@
  },
  {
   "path": "data/v1/events/2007-08-15-pisco/bulletins.json",
-  "sha256": "c581f5abdc437453065c2562b9ccd4cb7133cb3783f845bd6f7b35ff5bca3084",
-  "bytes": 8599,
+  "sha256": "6f43bf6bb071234a0292300cf6d200704f7c8b0faf9017a2f3ea4eb64e9df3e9",
+  "bytes": 8217,
   "source": "NWS NTWC products via IEM AFOS archive",
   "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
   "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
@@ -73,8 +73,8 @@
  },
  {
   "path": "data/v1/events/2009-09-29-samoa/bulletins.json",
-  "sha256": "ce81abf86ac24b6b0d2da988685178348f22192f20d6582454b664aa7e3da7eb",
-  "bytes": 37053,
+  "sha256": "32968df94c52b85a136a59e31ba583f46f056199aa6f3384e71cc002251e56c4",
+  "bytes": 36837,
   "source": "NWS NTWC products via IEM AFOS archive",
   "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
   "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
@@ -109,8 +109,8 @@
  },
  {
   "path": "data/v1/events/2010-02-27-maule/bulletins.json",
-  "sha256": "9749d5520078802ac53fbf47219967fce8789d92e93f4241c450594faac4339c",
-  "bytes": 132977,
+  "sha256": "ca1c94246f37c49316227feea9244177575b8e4d5b9152433c8209fdf6f4dad4",
+  "bytes": 132654,
   "source": "NWS NTWC products via IEM AFOS archive",
   "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
   "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",

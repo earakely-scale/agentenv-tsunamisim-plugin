@@ -111,7 +111,43 @@ products for Alaska, British Columbia and the US West Coast, `TSUWCA` (WEPA41) a
 Not kept: `TSUAK1` (WEAK51, public duplicate of `TSUWCA`), `TSUSPN`/`TIBSPN` (Spanish duplicates), Atlantic products
 (`TSUAT1`, `TSUATE`, `TIBATE`, `TIBSPA`).
 
-PTWC's own products never go to `bulletins.json`.
+PTWC's own products never go to `bulletins.json`, and neither do NTWC's sentences reporting them. NTWC bulletins
+before about 2011 often say what PTWC did ("THE PACIFIC TSUNAMI WARNING CENTER IN EWA BEACH HAWAII HAS ISSUED A
+TSUNAMI WARNING FOR AREAS OF THE PACIFIC OUTSIDE OF ..."), which would tell the agent, who plays PTWC, PTWC's real
+call (red team finding C). The build (`fetch_bulletins.py`, `tsunamisim_core.bulletins.redact_ptwc_actions`) splits
+each bulletin into paragraphs (blank lines) and sentences (a full stop followed by white space), normalises white
+space, and replaces a sentence with `[SENTENCE ON PTWC'S OWN PRODUCTS REMOVED FOR THIS EXERCISE]` when both hold:
+
+- its subject is PTWC: it begins with `[THE] [NOAA|NWS] PACIFIC TSUNAMI WARNING CENTER` or `PTWC`;
+- after the name it reports a product action: a level or product word (`WARNING`, `WATCH`, `ADVISORY`,
+  `CANCELLATION`, `FINAL MESSAGE|BULLETIN|STATEMENT`, `INFORMATION STATEMENT|BULLETIN`, `THREAT MESSAGE`) or an
+  action verb (`CANCEL...`, `CONTINU...`, `EXTEND...`, `EXPAND...`, `UPGRAD...`, `DOWNGRAD...`, `END...`, `LIFT...`,
+  `RESCIND...`, `CLOS... ITS|THEIR INVESTIGATION`).
+
+The rule is the same for every event; the white space around a removed sentence and every other byte of the text
+are kept, so the parameter blocks (`data.bulletin_solutions`) are unchanged. 13 sentences are replaced, all in
+pre-2011 bulletins:
+
+| Event | Message | Sentence removed (whitespace-normalised) |
+|---|---|---|
+| 2006 Kuril | 1 | THE PACIFIC TSUNAMI WARNING CENTER IN EWA BEACH HAWAII HAS ISSUED A TSUNAMI WARNING FOR AREAS OF THE PACIFIC OUTSIDE OF CALIFORNIA/ OREGON/ WASHINGTON/ BRITISH COLUMBIA AND ALASKA. |
+| 2007 Pisco | 2, 3 | the same sentence, twice |
+| 2007 Pisco | 4 | ... IS CLOSING ITS INVESTIGATION AND WILL ISSUE A FINAL MESSAGE FOR AREAS OUTSIDE CALIFORNIA/ ... ALASKA. |
+| 2009 Samoa | 1 (TIBWCA) | ... WILL ISSUE A TSUNAMI WARNING FOR REGIONS NEAR THE EPICENTER. |
+| 2009 Samoa | 3 | ... HAS CANCELLED THE WARNING FOR COUNTRIES IN THE SAMOA REGION. |
+| 2009 Samoa | 5 | ... HAS CANCELLED THEIR WARNING FOR COUNTRIES AROUND SAMOA AND CONTINUED THE ADVISORY FOR HAWAII. |
+| 2009 Samoa | 7 | ... CONTINUES ITS ADVISORY FOR HAWAII. |
+| 2010 Maule | 1 to 4 (TIBWCA) | ... WILL ISSUE A TSUNAMI WARNING FOR REGIONS NEAR THE EPICENTER. (four times) |
+| 2010 Maule | 25 | ... IS CONTINUING ITS WARNING AND WATCH FOR AREAS OUTSIDE THE STATES AND PROVINCES PREVIOUSLY LISTED. |
+
+Kept, because they state no PTWC decision: the pointers "PACIFIC COASTAL REGIONS OUTSIDE CALIFORNIA/ ... SHOULD REFER
+TO THE PACIFIC TSUNAMI WARNING CENTER MESSAGES ..." (subject is not PTWC; 78 sentences), the jurisdiction note "THE
+PACIFIC TSUNAMI WARNING CENTER IN EWA BEACH HAWAII WILL ISSUE MESSAGES FOR HAWAII AND OTHER AREAS OF THE PACIFIC ..."
+(29; says who covers the area, not what level), and "MESSAGES WILL BE ISSUED HOURLY ... UNTIL THE PACIFIC TSUNAMI
+WARNING CENTER ISSUES A CANCELLATION OR FINAL MESSAGE." (3; NTWC's own schedule, PTWC only in a subordinate clause).
+`tests/test_events.py::test_no_bulletin_states_a_ptwc_product_decision` scans every shipped bulletin with a looser
+pattern (PTWC's name followed anywhere in the sentence by an action verb); it finds the 13 sentences in the archive
+text and none in the shipped files.
 
 ### PTWC → `operator_raw.json` (reference R5, never shown to the agent)
 

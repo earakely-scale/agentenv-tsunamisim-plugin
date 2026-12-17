@@ -460,7 +460,8 @@ def test_desk_cli_state_dir_holds_no_future_data(tmp_path):
     assert r.returncode == 0 and json.loads(r.stdout) == {"finished": True} and out.exists()
 
 def test_bulletin_texts_scanned_for_prompt_injection():
-    """Bulletins go to the agent verbatim (get_bulletins). They are real NWS products; none carries text aimed at a
+    """Bulletins go to the agent verbatim (get_bulletins) apart from the sentences on PTWC's own products removed at
+    build time (docs/data-events.md section 2). They are real NWS products; none carries text aimed at a
     model. Noted only: the text is untrusted input (docs/redteam-v1.md)."""
     pat = re.compile(r"ignore (all|previous|the above)|system prompt|you are (an?|the) (ai|assistant|model)|"
                      r"disregard (all|previous)|<\s*/?\s*(script|system|tool)|assistant:|\bscore\b", re.IGNORECASE)

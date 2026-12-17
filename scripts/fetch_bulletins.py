@@ -10,7 +10,8 @@ Raw responses are cached under raw/events/iem/ (git-ignored). Then:
 
 - products are de-duplicated on (WMO header, issue time, text hash);
 - products about a different earthquake (their stated origin time is more than 10 min from the event's) are dropped;
-- NTWC products go to data/v1/events/<event_id>/bulletins.json (center "NTWC"), for the agent;
+- NTWC products go to data/v1/events/<event_id>/bulletins.json (center "NTWC"), for the agent, with every sentence
+  that states one of PTWC's own product decisions replaced by a marker (tsunamisim_core.bulletins.redact_ptwc_actions);
 - PTWC products never go to bulletins.json; they are parsed into data/v1/events/<event_id>/operator_raw.json
   (reference R5), see tsunamisim_core.bulletins.parse_ptwc_product.
 
@@ -181,7 +182,7 @@ def process_event(ev: dict, refresh: bool, offline: bool, pool: ThreadPoolExecut
     texts = dict(zip(pids, pool.map(lambda p: fetch_text(p, refresh, offline), pids)))
 
     stats = {"listed": len(listed), "unique_ids": len(pids), "dupes": 0, "other_quake": 0, "no_origin": 0,
-             "missing_text": 0, "not_used_pil": {}, "by_pil": {}}
+             "missing_text": 0, "not_used_pil": {}, "by_pil": {}, "ptwc_sentences_removed": 0}
     # Pass 1: split, de-duplicate, read issue time, stated origin and VTEC event numbers.
     seen: set[tuple] = set()
     items = []
@@ -248,15 +249,18 @@ def process_event(ev: dict, refresh: bool, offline: bool, pool: ThreadPoolExecut
             continue
         stats["by_pil"][pil] = stats["by_pil"].get(pil, 0) + 1
         stats["no_origin"] += it["origin"] is None
+        # The agent plays PTWC: sentences stating PTWC's own product decisions are replaced by a marker.
+        body, n_red = B.redact_ptwc_actions(it["prod"]["body"])
+        stats["ptwc_sentences_removed"] += n_red
         ntwc_bulletins.append({
             "issued_utc": iso(it["issued"]),
             "center": "NTWC",
             "pil": pil,
             "wmo": it["prod"]["wmo"],
             "product_id": it["row"]["product_id"],
-            "message_number": B.message_number(it["prod"]["body"]),
-            "headline": B.headline(it["prod"]["body"]),
-            "text": it["prod"]["body"],
+            "message_number": B.message_number(body),
+            "headline": B.headline(body),
+            "text": body,
         })
     order = lambda x: (x["issued_utc"], x["pil"], x["product_id"])
     ntwc_bulletins.sort(key=order)
@@ -299,7 +303,8 @@ def main(argv: list[str] | None = None) -> int:
             summary[eid] = {"ptwc": len(res["ptwc"]), "ntwc": len(res["ntwc"]), **st}
             print(f"[bulletins] {eid}: PTWC={len(res['ptwc'])} NTWC={len(res['ntwc'])} (of {st['ntwc_listed_all']})"
                   f" listed={st['listed']} dupes={st['dupes']} other_quake={st['other_quake']}"
-                  f" no_origin={st['no_origin']} missing_text={st['missing_text']} used={st['by_pil']}"
+                  f" no_origin={st['no_origin']} missing_text={st['missing_text']}"
+                  f" ptwc_sentences_removed={st['ptwc_sentences_removed']} used={st['by_pil']}"
                   f" not_used={st['not_used_pil']}")
     write_json(RAW / "summary.json", summary)
     if mrows:
