@@ -1,0 +1,10 @@
+{
+ "anthropic/claude-opus-5-5": {
+  "cutoff": "2026-06",
+  "source": "Anthropic: Claude Opus 5.5 knowledge cutoff, June 2026"
+ },
+ "gpt-6.1-terra": {
+  "cutoff": "2026-06",
+  "source": "OpenAI platform model page for gpt-6.1-terra (https://platform.openai.com/docs/models/gpt-6.1-terra), retrieved 2026-12-17: \"Jun 01, 2026 knowledge cutoff\""
+ }
+}

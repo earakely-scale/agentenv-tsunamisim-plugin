@@ -57,10 +57,29 @@ def space(run_dirs, tmp_path_factory):
     return out, res
 
 
+RECALL_ROW = {"probe_version": "recall-1", "model": "synthetic/gpt-0.1-test", "tag": "gpt-0.1-test", "event_id": EID,
+              "split": "dev", "origin_utc": "2099-01-01T00:00:00Z", "asked_zones": ["ZA", "ZB"], "error": None,
+              "event_recognized": False,
+              "height": {"n_asked": 2, "n_answered": 1, "share_answered": 0.5, "accuracy": 1.0, "baseline_bin": 1,
+                         "baseline_accuracy": 0.0, "recall": 1.0},
+              "ptwc_level": None,
+              "per_zone": {"ZA": {"truth_bin": 2, "answer_m": 1.5, "answer_bin": 2, "ptwc_truth": None,
+                                  "ptwc_answer": None},
+                           "ZB": {"truth_bin": 1, "answer_m": None, "answer_bin": None, "ptwc_truth": None,
+                                  "ptwc_answer": None}}}
+
+
 @pytest.fixture(scope="module")
 def dataset(run_dirs, tmp_path_factory):
-    out = tmp_path_factory.mktemp("dataset") / "hf-dataset"
-    res = HD.build(run_dirs, out, data_root=FIXTURE_ROOT, gzip_mode="all")
+    base = tmp_path_factory.mktemp("dataset")
+    out = base / "hf-dataset"
+    cutoffs = base / "cutoffs.json"
+    cutoffs.write_text(json.dumps({"synthetic/gpt-0.1-test": {"cutoff": "2098-12", "source": "SYNTHETIC test"}}))
+    recall = base / "recall"
+    (recall / "gpt-0.1-test").mkdir(parents=True)
+    (recall / "gpt-0.1-test" / "results.jsonl").write_text(json.dumps({**RECALL_ROW, "error": "APIError: HTTP 500"})
+                                                           + "\n" + json.dumps(RECALL_ROW) + "\n")
+    res = HD.build(run_dirs, out, data_root=FIXTURE_ROOT, gzip_mode="all", cutoffs_path=cutoffs, recall_dir=recall)
     return out, res
 
 
@@ -186,6 +205,7 @@ def test_space_readme_and_viewer(space):
     assert len(sd) <= 60
     for f in ("README.md", "index.html"):
         assert not re.search(r"\bV1\b|\bv1\b", (out / f).read_text()), f   # no talk of versions
+        assert "provisional" in (out / f).read_text().lower(), f
     app = (out / "app.js").read_text()
     assert "LV[lv] + '55'" in app and "LV[lv] + '33'" not in app
 
@@ -235,5 +255,69 @@ def test_dataset_card(dataset):
     assert "path: results/dev.jsonl" in front and "results/eval.jsonl" not in front   # only splits that exist
     assert "<!--" not in card                                                         # every block filled
     for must in ("EXERCISE", "not for operational use", "NOAA", "IOC", "USGS", "NDBC", "CC BY-NC 4.0",
-                 "Apache-2.0", "ETOPO1", "JMA", "latenc", "at-bulletin", "near-null"):
+                 "Apache-2.0", "ETOPO1", "JMA", "latenc", "at-bulletin", "near-null", "Provisional weights",
+                 "pending derivation from measured costs and external review", "α × 10", "no internet",
+                 "Recall probe", "1000 tool calls"):
         assert must.lower() in card.lower(), must
+    assert "400 tool calls per episode" not in card
+
+
+def test_dataset_provisional_alpha_cutoff_and_recall(dataset):
+    out, res = dataset
+    lb = json.loads((out / "leaderboard.json").read_text())
+    assert lb["provisional"] is True and "external review" in lb["provisional_note"] and "**" not in lb["provisional_note"]
+    assert lb["slices"] == ["eval", "recent", "dev", "showcase"] and lb["recent_from"] == "2025-01-01"
+    sens = {r["player"]: r for r in lb["alpha_sensitivity"]["rows"]}
+    assert lb["alpha_sensitivity"]["factor"] == 10 and lb["alpha_sensitivity"]["max_abs_dC"] < 1e-5
+    rows = {r["player"]: r for r in lb["rows"]}
+    for player, r in sens.items():
+        assert r["S"] == rows[player]["S"] and r["C_idle"] == pytest.approx(rows[player]["C_idle"], abs=1e-3)
+    assert sens["R0"]["S"] == sens["R0"]["S_x10"] == 0.0
+    assert sens["clairvoyant"]["S_x10"] == 1.0
+    assert sens["R1"]["S_x10"] < sens["R1"]["S"]                       # always-max pays 10x the false-alarm rate
+    assert sens["R0"]["C_idle_x10"] < sens["R0"]["C_idle"]             # misses weigh (1 - 10 alpha) / (1 - alpha)
+
+    (cmp,) = lb["cutoff_comparison"]
+    assert cmp["model"] == "synthetic/gpt-0.1-test" and cmp["after_from"] == "2099-01-01"
+    before, after = cmp["sides"]["before"], cmp["sides"]["after"]
+    assert before["n_events"] == 0 and before["too_few"] and after["events"] == [EID] and after["n_non_null"] == 1
+    assert after["too_few"] and after["note"] == "only 1 non-null event: too few to compare skill"
+    assert after["diff_vs_R3"]["S"] == 0.0                              # the model run is R3's log relabelled
+    assert after["model"]["S"] == rows["gpt-0.1-test"]["S"]
+    assert after["diff_vs_R5"]["S"] == round(after["model"]["S"] - after["R5"]["S"], 4)
+
+    (rec,) = lb["recall_probe"]
+    assert rec["tag"] == "gpt-0.1-test" and rec["n_events"] == 1 and rec["n_errors"] == 0   # the last row wins
+    assert rec["height"]["recall"] == 1.0 and rec["after"]["n_events"] == 1 and rec["before"]["n_events"] == 0
+    card = (out / "README.md").read_text()
+    assert "only 1 non-null event: too few to compare skill" in card and "| synthetic" not in card.lower()
+    assert "1.000 (0 ev) / 1.000 (1 ev)" not in card and "- (0 ev) / 1.000 (1 ev)" in card
+
+
+def test_recent_slice_and_cutoff_helpers():
+    base = {"name": "x", "kind": "reference", "model": None, "stratum": "threat", "miss": 1.0, "fa": 0.0,
+            "fa_zone_hours": 0.0, "run": "r", "player": "R3"}
+    rows = [{**base, "event_id": "old", "split": "eval", "C": 1.0, "C_idle": 4.0},
+            {**base, "event_id": "new", "split": "eval", "C": 3.0, "C_idle": 4.0},
+            {**base, "event_id": "dev1", "split": "dev", "C": 2.0, "C_idle": 4.0}]
+    origins = {"old": "2024-12-31T23:59:00Z", "new": "2025-01-01T00:00:00Z", "dev1": "2026-01-01T00:00:00Z"}
+    lb = {r["split"]: r for r in HD.leaderboard(rows, origins)}
+    assert [r["split"] for r in HD.leaderboard(rows, origins)] == ["eval", "recent", "dev"]
+    assert lb["eval"]["n_events"] == 2 and lb["eval"]["S"] == 0.5
+    assert lb["recent"]["n_events"] == 1 and lb["recent"]["S"] == 0.25      # eval events from 2025-01-01 only
+    assert "recent" not in {r["split"] for r in HD.leaderboard(rows)}       # no origins: no recent slice
+    assert HD.cutoff_boundary("2026-06") == "2026-07-01" and HD.cutoff_boundary("2026-12") == "2027-01-01"
+    reps = [{"event_id": "a", "C": 1.0, "C_idle": 4.0, "fa": 0.0}, {"event_id": "a", "C": 3.0, "C_idle": 4.0, "fa": 0.0},
+            {"event_id": "n", "C": 0.5, "C_idle": 0.0, "fa": 0.5}, {"event_id": "n", "C": 1.5, "C_idle": 0.0, "fa": 1.5}]
+    st = HD.side_stats(reps)
+    # repeats averaged per event: a mean C 2 (S 0.5), the null event adds mean C 1 and mean FA 1: pooled 1 - 3 / 4
+    assert st == {"n_events": 2, "n_runs": 4, "S": 0.25, "S_mean_non_null": 0.5, "fa_null": 1.0}
+
+
+def test_alpha_scaled_cost_is_exact_and_refuses_x100():
+    pt = {"0.3": {"miss": 0.95, "fa": 0.05}, "1": {"miss": 0.0, "fa": 0.01}, "3": {"miss": 0.999, "fa": 0.0}}
+    assert HD.alpha_scaled_cost(pt, 1) == pytest.approx(0.95 + 0.05 + 0.01 + 0.999)
+    # x10: miss_0.3 0.95 (1 - 0.5) / 0.95 = 0.5, fa 0.5 + 0.1; miss_3 0.999 * 0.99 / 0.999 = 0.99
+    assert HD.alpha_scaled_cost(pt, 10) == pytest.approx(0.5 + 0.5 + 0.1 + 0.99)
+    with pytest.raises(ValueError, match="negative"):
+        HD.alpha_scaled_cost(pt, 100)

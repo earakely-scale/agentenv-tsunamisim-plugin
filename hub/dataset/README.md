@@ -16,7 +16,8 @@ timeline, and is scored zone by zone and minute by minute against what real tide
   zones: 0 none, 1 advisory (0.3-1 m), 2 warning (1-3 m), 3 major warning (> 3 m).
 - **Scored against the gauges.** A deterministic verifier charges missed threats (people not yet warned when the
   wave arrived) and needless warning time, per zone and minute, using the de-tided water level each zone's tide gauge
-  recorded. Skill S = 1 - C / C(idle), pooled over events.
+  recorded. Skill S = 1 - C / C(idle), pooled over events. The scoring weights are provisional placeholders pending
+  derivation from measured costs and external review, so the rankings may change.
 - **Against PTWC itself.** Reference R5 replays PTWC's real products for the event through the same scorer.
 
 ## Leaderboard
@@ -37,7 +38,10 @@ the levels it sets with `issue_product` stay in effect until it changes them. Th
   (`set_reminder`, 5 to 240 min), or 60 min after the previous wake-up. The agent wakes at the first of these, but
   never sooner than 10 min after its last wake-up, and a later release never moves a wake-up. Each wake-up message
   lists what was released since the last one and the tool calls used so far.
-- **Caps.** At most 120 turns and 400 tool calls per episode.
+- **Caps.** At most 120 turns per episode, at most 40 tool calls per turn, and a budget of 1000 tool calls per
+  episode. Past the budget only `issue_product` still runs (so the agent can always change its levels) and the
+  episode ends 200 calls later. Runs made before 2026-12-17 had a hard cap of 400 tool calls instead.
+- **No internet.** The agent's only tools are the twelve below: no web search, fetch, shell or files.
 - **What the agent sees.** Only what was public at the current virtual time: ComCat versions by their release time
   (PTWC's own ComCat contributions withheld), bulletins by issue time, gauge and DART samples after their transmission
   latency, and the tide prediction for each gauge (CO-OPS's official prediction, or a harmonic fit on pre-event data
@@ -75,6 +79,12 @@ c<sub>z</sub>(t) = P<sub>z</sub> Σ<sub>k</sub> w<sub>k</sub> [ (1 - α<sub>k</s
   zone reached Z ≥ 1 m), advisory (max H2 0.3-1 m) or null (all below 0.3 m); a null event has C(idle) = 0, so it adds
   only false-alarm cost to a pool. Because one large event can dominate a pool, the leaderboard also gives
   "Mean S, non-null": the mean per-event S over events with C(idle) > 0, each clipped at -1.
+- **Provisional weights (decision D2).** θ, w, α and F above are provisional placeholders, to be derived from
+  measured costs and reviewed externally; the rankings may change when they are set. The table below shows how far
+  the ranking moves when α changes.
+- **Reward on AgentEnv.** The verifier's reward is anchored at idle and lies in [0, 1]: 0.5 + 0.5 S<sub>event</sub>
+  when C ≤ C(idle), 0.5 (1 - (C - C(idle)) / C<sub>max</sub>) when C > C(idle), and 1 - C / C<sub>max</sub> on a
+  null event, with C<sub>max</sub> the cost of level 3 everywhere for the whole episode. The leaderboard reports S.
 - **Truth.** Per zone, from its gauge: the residual is raw minus the tide (CO-OPS's prediction, or a robust harmonic
   fit on the whole downloaded window), despiked and de-meaned; H2, Z, T<sub>z</sub> and T<sub>end</sub> come from the
   window ETA - 30 min to + 12 h, with engine ETAs from the final epicentre. A zone is observed if its gauge has ≥ 90%
@@ -82,6 +92,10 @@ c<sub>z</sub>(t) = P<sub>z</sub> Σ<sub>k</sub> w<sub>k</sub> [ (1 - α<sub>k</s
   the wave is censored and scores only the thresholds it established, and nothing from an hour after the loss. A
   reading of 0.3 m or more is rejected when the same processing finds half of it in a no-tsunami window before the
   earthquake (origin - 13 h to origin - 1 h). Unobserved zones are not scored.
+
+**Weight sensitivity.**
+
+<!-- alpha -->
 
 ## References
 
@@ -95,6 +109,10 @@ All run through the same session, tools and scorer:
 | R3 | Forecast rule (SIFT-lite): `forecast(use_dart=true)` at every wake-up, each zone at the highest k with P(Y ≥ θ<sub>k</sub>) ≥ α<sub>k</sub>; cancelled 3 h after its ETA unless a gauge there still shows ≥ 0.3 m in the last hour. |
 | R5 | PTWC's real products for the event (from the NWS archive), mapped to the zones and scored by the same code. |
 | clairvoyant | Knows the truth: the per-minute cheapest level (C = 0 by construction; checks the scorer). |
+
+## Training data and recall
+
+<!-- contamination -->
 
 ## Events
 

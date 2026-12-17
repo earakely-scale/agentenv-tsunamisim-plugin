@@ -763,6 +763,9 @@ advisory is judged on half the largest swing (H2), the 1 m and 3 m warnings on t
 tide (Z). Pooled skill S = 1 - sum C / sum C(idle) over a set of events. Details: the dataset card and the
 contract in the repository's `docs/` folder.
 
+**The weights are provisional:** placeholders pending derivation from measured costs and external review, so the
+scores and rankings shown here may change.
+
 ## Links
 
 - Code, the environment and this viewer: [agentenv-tsunamisim-plugin]({repo}) (Apache-2.0).

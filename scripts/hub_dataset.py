@@ -9,8 +9,11 @@ Writes, under --out:
 - README.md: the dataset card. The prose is hub/dataset/README.md; the script adds the YAML front matter (licence,
   tags, configs) and fills the generated blocks: the leaderboard, the tools table, the events, the file list, the data
   sources and the known gaps.
-- leaderboard.csv / leaderboard.json: pooled skill S = 1 - sum C / sum C_idle per player and split
-  (tsunamisim_core.scoring.skill), with C, miss, false-alarm cost, false-alarm zone-hours and S per stratum.
+- leaderboard.csv / leaderboard.json: pooled skill S = 1 - sum C / sum C_idle per player and slice (the splits, plus
+  "recent": the eval events from 2025-01-01 on; tsunamisim_core.scoring.skill), with C, miss, false-alarm cost,
+  false-alarm zone-hours and S per stratum. leaderboard.json also holds the provisional-weights note, the alpha x 10
+  sensitivity (re-scored from the episode logs), the before/after training-cutoff comparison (hub/model_cutoffs.json)
+  and, when runs/recall exists, the recall probe's pooled results (scripts/recall_probe.py).
 - results/<split>.jsonl: one row per episode with a fixed set of columns (the `results` config).
 - runs/<run>/results.jsonl and runs/<run>/episodes/*.json[.gz]: the run folders as given, less duplicate rows for the
   same event and tag (the last row kept) and rows a later run folder replaces. Each row's `log` is its path in the
@@ -46,14 +49,24 @@ from tsunamisim_core import paths
 from tsunamisim_core.scoring import skill
 
 CARD = ROOT / "hub" / "dataset" / "README.md"
+CUTOFFS = ROOT / "hub" / "model_cutoffs.json"
+RECALL_DIR = ROOT / "runs" / "recall"
 REPO = HS.REPO
 DATASET = HS.DATASET
 SPACE = "https://huggingface.co/spaces/earakely-scale/TsunamiSimEnv-AgentEnv"
 SPLITS = ("eval", "dev", "showcase")
+LB_SLICES = ("eval", "recent", "dev", "showcase")     # "recent": eval events with origin_utc >= RECENT_FROM
+RECENT_FROM = "2025-01-01"
+CUTOFF_SPLITS = ("eval", "dev")                      # the showcase never enters a headline
+ALPHA_FACTOR = 10
+PROVISIONAL = ("**Provisional weights.** The scoring weights (thresholds θ, false-alarm rates α, threshold weights w "
+               "and the time-to-safety curve F) are provisional placeholders pending derivation from measured costs "
+               "and external review (decision D2); the rankings may change when they are set.")
 GZIP_AUTO_BYTES = 8 * 1024 * 1024
 RESULT_COLUMNS = ("run", "task_id", "event_id", "split", "player", "name", "kind", "policy", "model",
                   "reasoning_effort", "end_reason", "n_turns", "n_tool_calls", "n_products", "C", "miss", "fa",
-                  "fa_zone_hours", "C_idle", "S_event", "stratum", "has_truth", "wall_s", "prompt_tokens",
+                  "fa_zone_hours", "C_idle", "S_event", "stratum", "has_truth", "tool_cap_utc", "wall_s",
+                  "prompt_tokens",
                   "completion_tokens", "reasoning_tokens", "api_calls", "error", "log")
 LB_COLUMNS = ("split", "player", "name", "kind", "model", "n_events", "S", "C", "C_idle", "miss", "fa",
               "fa_zone_hours", "S_threat", "S_advisory", "n_null", "fa_null", "runs")
@@ -143,7 +156,7 @@ def normalize(r: dict, labels: dict | None, log_path: str | None) -> dict:
         "n_turns": r.get("n_turns"), "n_tool_calls": r.get("n_tool_calls"), "n_products": r.get("n_products"),
         "C": r.get("C"), "miss": r.get("miss"), "fa": r.get("fa"), "fa_zone_hours": r.get("fa_zone_hours"),
         "C_idle": r.get("C_idle"), "S_event": r.get("S_event"), "stratum": r.get("stratum"),
-        "has_truth": r.get("has_truth"), "wall_s": r.get("wall_s"),
+        "has_truth": r.get("has_truth"), "tool_cap_utc": r.get("tool_cap_utc"), "wall_s": r.get("wall_s"),
         "prompt_tokens": u.get("prompt_tokens"), "completion_tokens": u.get("completion_tokens"),
         "reasoning_tokens": u.get("reasoning_tokens"), "api_calls": u.get("calls"),
         "error": r.get("error"), "log": log_path,
@@ -158,13 +171,27 @@ def normalize(r: dict, labels: dict | None, log_path: str | None) -> dict:
     return {k: out[k] for k in RESULT_COLUMNS}
 
 
-def leaderboard(rows: list[dict]) -> list[dict]:
-    """Pooled skill per (split, player) over the normalized result rows."""
+def slices_of(r: dict, origins: dict | None) -> list[str]:
+    """The leaderboard slices a result row counts in: its split, and "recent" for an eval event from RECENT_FROM on."""
+    out = [r["split"]]
+    if r["split"] == "eval" and origins and (origins.get(r["event_id"]) or "") >= RECENT_FROM:
+        out.append("recent")
+    return out
+
+
+def slice_order(name: str) -> int:
+    return LB_SLICES.index(name) if name in LB_SLICES else 9
+
+
+def leaderboard(rows: list[dict], origins: dict | None = None) -> list[dict]:
+    """Pooled skill per (slice, player) over the normalized result rows; ``origins`` (event id -> origin_utc) adds the
+    "recent" slice."""
     groups: dict[tuple, list] = defaultdict(list)
     for r in rows:
         if r["C"] is None or r["C_idle"] is None:
             continue
-        groups[(r["split"], r["player"])].append(r)
+        for sl in slices_of(r, origins):
+            groups[(sl, r["player"])].append(r)
     out = []
     for (split, player), rs in groups.items():
         sk = skill([{"C": r["C"], "C_idle": r["C_idle"], "stratum": r["stratum"], "fa": r["fa"] or 0.0,
@@ -178,8 +205,217 @@ def leaderboard(rows: list[dict]) -> list[dict]:
                     "fa_zone_hours": o["fa_zone_hours"], "S_threat": sk["threat"]["S"],
                     "S_advisory": sk["advisory"]["S"], "n_null": sk["null"]["n"], "fa_null": sk["null"]["fa"],
                     "runs": " ".join(sorted({r["run"] for r in rs}))})
-    out.sort(key=lambda r: (SPLITS.index(r["split"]) if r["split"] in SPLITS else 9,
-                            -(r["S"] if r["S"] is not None else -1e9), r["C"], r["player"]))
+    out.sort(key=lambda r: (slice_order(r["split"]), -(r["S"] if r["S"] is not None else -1e9), r["C"], r["player"]))
+    return out
+
+
+# ---------------------------------------------------------------- weight sensitivity (alpha x 10)
+
+def alpha_scaled_cost(per_threshold: dict, factor: float) -> float:
+    """C with every false-alarm rate alpha_k multiplied by ``factor``, from a score's per-threshold miss and fa.
+    The miss term carries (1 - alpha_k) and the false-alarm term alpha_k (scoring.score_levels), so
+    miss'_k = miss_k (1 - factor alpha_k) / (1 - alpha_k) and fa'_k = factor fa_k, exactly. Valid while
+    factor * alpha_k < 1: at x100, alpha_1 = 5 would make the miss weight negative."""
+    from tsunamisim_core.scoring import ALPHA, THETA
+
+    total = 0.0
+    for k, theta in enumerate(THETA):
+        a = float(ALPHA[k])
+        if factor * a >= 1.0:
+            raise ValueError(f"alpha x {factor:g} gives alpha_{k + 1} = {factor * a:g} >= 1: the miss weight "
+                             "1 - alpha would be negative")
+        pt = per_threshold[f"{theta:g}"]
+        total += pt["miss"] * (1.0 - factor * a) / (1.0 - a) + pt["fa"] * factor
+    return total
+
+
+def rescore_log(log: dict, root: Path, factors=(1, ALPHA_FACTOR)) -> dict | None:
+    """Re-score an episode log's products against the data root's truth, for the policy and for idle, at each alpha
+    factor: {factor: (C, C_idle)}. None when the event has no truth."""
+    import numpy as np
+
+    from tsunamisim_core.products import level_matrix
+    from tsunamisim_core.scoring import minute_grid, score_levels
+
+    eid = log["event"]["event_id"]
+    truth = D.load_truth(root, eid)
+    if truth is None:
+        return None
+    zone_ids = [z["zone_id"] for z in log["zones"]]
+    pops = {z["zone_id"]: float(z.get("population", 1.0)) for z in D.load_zones(root)}
+    t0, hz = D.iso_to_epoch(log["t_start_utc"]), D.iso_to_epoch(log["horizon_utc"])
+    grid = minute_grid(t0, hz)
+    prods = [{"seq": p["seq"], "t": D.iso_to_epoch(p["issued_utc"]), "levels": p["levels"]} for p in log["products"]]
+    pol = score_levels(zone_ids, truth, grid, level_matrix(prods, zone_ids, grid), pops, hz)["per_threshold"]
+    idle = score_levels(zone_ids, truth, grid, np.zeros((len(zone_ids), grid.size), dtype=np.int8), pops,
+                        hz)["per_threshold"]
+    return {f: (alpha_scaled_cost(pol, f), alpha_scaled_cost(idle, f)) for f in factors}
+
+
+def read_log(path: Path) -> dict | None:
+    if not path.exists():
+        return None
+    raw = path.read_bytes()
+    return json.loads(gzip.decompress(raw) if path.suffix == ".gz" else raw)
+
+
+def alpha_sensitivity(rows_raw: list[dict], rows: list[dict], root: Path, origins: dict | None) -> dict:
+    """Pooled S per (slice, player) re-scored from the episode logs at alpha and at alpha x ALPHA_FACTOR. ``rows`` are
+    the normalized rows of ``rows_raw``, in the same order. The re-score at alpha uses the current truth, so it
+    matches the leaderboard unless truth changed after the run (max_abs_dC says by how much)."""
+    groups: dict[tuple, list] = defaultdict(list)
+    max_dc = 0.0
+    n_logs = 0
+    for raw, r in zip(rows_raw, rows, strict=True):
+        if r["C"] is None or r["C_idle"] is None:
+            continue
+        log = read_log(Path(raw["_run_dir"]) / (raw.get("log") or f"episodes/{raw['event_id']}.{raw['tag']}.json"))
+        res = rescore_log(log, root) if log else None
+        if res is None:
+            continue
+        n_logs += 1
+        max_dc = max(max_dc, abs(res[1][0] - r["C"]))
+        for sl in slices_of(r, origins):
+            groups[(sl, r["player"])].append((r, res))
+    out = []
+    for (sl, player), items in groups.items():
+        row = {"split": sl, "player": player, "name": items[0][0]["name"], "kind": items[0][0]["kind"],
+               "n_events": len(items)}
+        for f in (1, ALPHA_FACTOR):
+            c = sum(res[f][0] for _, res in items)
+            ci = sum(res[f][1] for _, res in items)
+            key = "" if f == 1 else f"_x{f}"
+            row[f"C{key}"] = round(c, 4)
+            row[f"C_idle{key}"] = round(ci, 4)
+            row[f"S{key}"] = round(1.0 - c / ci, 4) if ci > 0 else None
+        out.append(row)
+    out.sort(key=lambda r: (slice_order(r["split"]), -(r["S"] if r["S"] is not None else -1e9), r["player"]))
+    return {"factor": ALPHA_FACTOR, "alpha": [0.05, 0.005, 0.001],
+            "alpha_scaled": [round(ALPHA_FACTOR * a, 6) for a in (0.05, 0.005, 0.001)],
+            "method": ("each episode's products re-scored against truth (scoring.score_levels) for the policy and for "
+                       "idle; per threshold k, miss_k scaled by (1 - f alpha_k) / (1 - alpha_k) and fa_k by f"),
+            "invalid_factors": "x100: alpha_1 x 100 = 5 > 1 makes the miss weight 1 - alpha negative",
+            "n_logs": n_logs, "max_abs_dC": round(max_dc, 6), "rows": out}
+
+
+# ---------------------------------------------------------------- training cutoffs and recall
+
+def load_cutoffs(path: Path | None) -> dict:
+    if path is None or not Path(path).exists():
+        return {}
+    return json.loads(Path(path).read_text())
+
+
+def cutoff_boundary(cutoff: str) -> str:
+    """The first day of the month after the cutoff month: events from then on are "after" the cutoff (an event in the
+    cutoff month itself counts as before, since the model may know it)."""
+    y, m = (int(x) for x in cutoff.split("-")[:2])
+    y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    return f"{y:04d}-{m:02d}-01"
+
+
+def side_stats(rows: list[dict]) -> dict:
+    """Per-event mean C over a player's runs, then pooled S, mean non-null S (each event's S clipped at -1) and the
+    false-alarm cost on null events."""
+    by_ev: dict[str, list] = defaultdict(list)
+    for r in rows:
+        by_ev[r["event_id"]].append(r)
+    c = ci = fa_null = 0.0
+    live = []
+    for rs in by_ev.values():
+        mc = sum(r["C"] for r in rs) / len(rs)
+        cid = rs[0]["C_idle"]
+        c += mc
+        ci += cid
+        if cid > 0:
+            live.append(max(-1.0, 1.0 - mc / cid))
+        else:
+            fa_null += sum(r["fa"] or 0.0 for r in rs) / len(rs)
+    return {"n_events": len(by_ev), "n_runs": len(rows), "S": round(1.0 - c / ci, 4) if ci > 0 else None,
+            "S_mean_non_null": round(sum(live) / len(live), 4) if live else None, "fa_null": round(fa_null, 4)}
+
+
+def _diff(a, b):
+    return None if a is None or b is None else round(a - b, 4)
+
+
+def cutoff_comparison(rows: list[dict], origins: dict, cutoffs: dict, refs=("R5", "R3")) -> list[dict]:
+    """Per model with a known cutoff: its skill on eval and dev events before and after the cutoff, R5's and R3's on
+    the same events, and the differences (model minus reference)."""
+    out = []
+    models = sorted({r["model"] for r in rows if r["kind"] == "model" and r["model"]})
+    for m in models:
+        info = cutoffs.get(m) or {}
+        if not info.get("cutoff"):
+            continue
+        boundary = cutoff_boundary(info["cutoff"])
+        mine = [r for r in rows if r["model"] == m and r["kind"] == "model" and r["split"] in CUTOFF_SPLITS
+                and r["C"] is not None and r["C_idle"] is not None]
+        name = next((r["name"] for r in mine), None) or HS.model_label(m, m.split("/")[-1])
+        entry = {"model": m, "name": name, "cutoff": info["cutoff"],
+                 "source": info.get("source"), "after_from": boundary, "splits": list(CUTOFF_SPLITS),
+                 "players": sorted({r["player"] for r in mine}), "sides": {}}
+        for side in ("before", "after"):
+            sel = [r for r in mine if ((origins.get(r["event_id"]) or "") >= boundary) == (side == "after")]
+            events = sorted({r["event_id"] for r in sel})
+            st = side_stats(sel) if sel else {"n_events": 0, "n_runs": 0, "S": None, "S_mean_non_null": None,
+                                              "fa_null": 0.0}
+            n_live = len({r["event_id"] for r in sel if r["C_idle"] > 0})
+            block = {"events": events, "n_events": len(events), "n_non_null": n_live, "model": st}
+            for ref in refs:
+                rr = [r for r in rows if r["player"] == ref and r["event_id"] in events and r["C"] is not None]
+                rs = side_stats(rr) if rr else None
+                block[ref] = rs
+                block[f"diff_vs_{ref}"] = None if rs is None else {
+                    "S": _diff(st["S"], rs["S"]), "S_mean_non_null": _diff(st["S_mean_non_null"], rs["S_mean_non_null"]),
+                    "fa_null": _diff(st["fa_null"], rs["fa_null"])}
+            block["too_few"] = n_live < 2
+            block["note"] = (None if n_live >= 2 else "no non-null event: too few to compare skill" if n_live == 0
+                             else "only 1 non-null event: too few to compare skill")
+            entry["sides"][side] = block
+        out.append(entry)
+    return out
+
+
+def load_recall(recall_dir: Path | None) -> list[dict]:
+    """The recall probe's rows (scripts/recall_probe.py), the last row per (tag, event)."""
+    if recall_dir is None or not Path(recall_dir).is_dir():
+        return []
+    rows = []
+    for p in sorted(Path(recall_dir).glob("*/results.jsonl")):
+        last = {}
+        for ln in p.read_text().splitlines():
+            try:
+                r = json.loads(ln)
+            except ValueError:
+                continue
+            last[r.get("event_id")] = r
+        rows += last.values()
+    return rows
+
+
+def recall_summary(recall_rows: list[dict], origins: dict, cutoffs: dict) -> list[dict]:
+    """Pooled recall per (model, tag): overall and, with a known cutoff, before and after it."""
+    if not recall_rows:
+        return []
+    import recall_probe as RP
+
+    out = []
+    groups: dict[tuple, list] = defaultdict(list)
+    for r in recall_rows:
+        groups[(r.get("model"), r.get("tag"))].append(r)
+    for (m, tag), rs in sorted(groups.items(), key=lambda kv: (str(kv[0][0]), str(kv[0][1]))):
+        e = {"model": m, "tag": tag, "name": HS.model_label(m, tag or ""), **RP.summary(rs)}
+        cut = (cutoffs.get(m) or {}).get("cutoff")
+        if cut:
+            b = cutoff_boundary(cut)
+            e["after_from"] = b
+            for side in ("before", "after"):
+                sel = [r for r in rs if ((origins.get(r["event_id"]) or r.get("origin_utc") or "") >= b)
+                       == (side == "after")]
+                e[side] = {"n_events": len({r["event_id"] for r in sel if not r.get("error")}),
+                           "height": RP.pooled(sel, "height"), "ptwc_level": RP.pooled(sel, "ptwc_level")}
+        out.append(e)
     return out
 
 
@@ -193,7 +429,7 @@ def task_record(root: Path, event_id: str) -> dict:
 
     s = Session(event_id, root)
     st = {k: v for k, v in s.settings.items() if k not in ("forecast_module", "forecast_params")}
-    st.setdefault("max_tool_calls", 400)
+    st.setdefault("max_tool_calls", 1000)
     zones = [{k: z.get(k) for k in ("zone_id", "name", "region", "country", "lat", "lon", "gauges", "population")}
              for z in s.zones]
     return {"task_id": f"tsunamisim-v1/{event_id}", "event_id": event_id, "split": s.event["split"],
@@ -272,16 +508,22 @@ def _f(x, nd=3):
     return "-" if x is None else f"{x:.{nd}f}"
 
 
-def leaderboard_md(lb: list[dict], rows: list[dict], note: str | None) -> str:
-    parts = []
+def leaderboard_md(lb: list[dict], rows: list[dict], note: str | None, origins: dict | None = None) -> str:
+    parts = [PROVISIONAL, ""]
     strata = {}
     for r in rows:
-        strata.setdefault(r["split"], {})[r["event_id"]] = r["stratum"]
+        for sl in slices_of(r, origins):
+            strata.setdefault(sl, {})[r["event_id"]] = r["stratum"]
     titles = {"eval": "Held-out events (eval, 2025-2026)", "dev": "Development events (dev)",
+              "recent": f"Recent events (eval events from {RECENT_FROM} on)",
               "showcase": "Showcase (2011 Tohoku; never in a headline)"}
-    for split in SPLITS:
+    for split in LB_SLICES:
         sel = [r for r in lb if r["split"] == split]
         if not sel:
+            continue
+        if split == "recent" and set(strata.get("recent", {})) == set(strata.get("eval", {})):
+            parts += [f"**{titles[split]}:** the same {len(strata['recent'])} events as eval in this build, so the "
+                      "same table (the `recent` rows of the leaderboard repeat the eval rows).", ""]
             continue
         cnt = Counter(strata.get(split, {}).values())
         live = sorted(e for e, s in strata.get(split, {}).items() if s != "null")
@@ -308,6 +550,90 @@ def leaderboard_md(lb: list[dict], rows: list[dict], note: str | None) -> str:
     if note:
         parts += ["", note]
     return "\n".join(parts)
+
+
+def alpha_md(sens: dict | None) -> str:
+    rows = (sens or {}).get("rows", [])
+    split = next((sp for sp in ("eval", "dev", "showcase") if any(r["split"] == sp for r in rows)), None)
+    if split is None:
+        return "No episodes with logs in this build, so no weight-sensitivity table."
+    sel = [r for r in rows if r["split"] == split]
+    f = sens["factor"]
+    lead = "" if split == "eval" else f"(No eval episodes in this build: {split} shown.) "
+    out = [f"{lead}Pooled {split} S re-scored from the same episode logs with every false-alarm rate α multiplied by {f} "
+           f"(α = {', '.join(f'{a:g}' for a in sens['alpha_scaled'])} per hour), everything else unchanged:", "",
+           f"| Player | Events | S (α as built) | S (α × {f}) | C(idle) | C (α × {f}) |", "|---|---:|---:|---:|---:|---:|"]
+    names = Counter(r["name"] for r in sel)
+    for r in sorted(sel, key=lambda r: -(r[f"S_x{f}"] if r[f"S_x{f}"] is not None else -1e9)):
+        name = r["name"] if names[r["name"]] == 1 else f"{r['name']} `{r['player']}`"
+        out.append(f"| {name} | {r['n_events']} | {_f(r['S'])} | {_f(r[f'S_x{f}'])} | {_f(r['C_idle'], 2)} "
+                   f"| {_f(r[f'C_x{f}'], 2)} |")
+    out += ["", (f"Each episode's products are re-scored against the current truth for the player and for idle; per "
+                 f"threshold the miss cost scales by (1 - {f}α<sub>k</sub>) / (1 - α<sub>k</sub>) and the false-alarm "
+                 f"cost by {f}, which is exact for this scorer. A factor of 100 is not meaningful: α<sub>1</sub> × 100 "
+                 "= 5 > 1 would make the miss weight 1 - α negative. Indicative only: agents told of higher "
+                 "false-alarm costs would act differently. Each row is one player tag (a model's repeat runs are separate "
+                 "rows), as in the leaderboard.")]
+    if sens.get("max_abs_dC", 0) > 1e-4:
+        out.append(f"(The re-score at α as built differs from the logged C by up to {sens['max_abs_dC']:.4f}: truth "
+                   "changed after some runs.)")
+    return "\n".join(out)
+
+
+def contamination_md(cmp: list[dict], recall: list[dict], cutoffs: dict) -> str:
+    out = [("The agent sees the real origin time of a real earthquake, so a model may remember the outcome. Three "
+            "things bound this. The agent has **no internet**: its only tools are the desk's twelve (the runner sends "
+            "no other tool; on AgentEnv the agent is deployed with its own tools off). Skill on events **after a "
+            "model's training cutoff** is compared with skill before it, next to the references on the same events. "
+            "And a **recall probe** asks each model, with no tools, for the wave heights and PTWC levels of each "
+            "event from memory.")]
+    if cmp:
+        out += ["", "| Model | Cutoff | Side | Events (non-null) | S | Mean S, non-null | FA on null | S - R5 "
+                "| Mean S non-null - R5 | S - R3 | Mean S non-null - R3 |",
+                "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+        notes = []
+        for e in cmp:
+            for side in ("before", "after"):
+                b = e["sides"][side]
+                m = b["model"]
+                d5, d3 = b.get("diff_vs_R5") or {}, b.get("diff_vs_R3") or {}
+                out.append(f"| {e['name']} | {e['cutoff']} | {side} | {b['n_events']} ({b['n_non_null']}) "
+                           f"| {_f(m['S'])} | {_f(m['S_mean_non_null'])} | {_f(m['fa_null'], 2)} | {_f(d5.get('S'))} "
+                           f"| {_f(d5.get('S_mean_non_null'))} | {_f(d3.get('S'))} | {_f(d3.get('S_mean_non_null'))} |")
+                if b["note"]:
+                    notes.append(f"{e['name']}, {side} the cutoff: {b['note']}.")
+            notes.append(f"{e['name']}: cutoff {e['cutoff']} ({e['source']}); events from {e['after_from']} on count "
+                         "as after.")
+        out += ["", ("Eval and dev events (the showcase is left out); a model's repeat runs are averaged per event "
+                     "before pooling; S is pooled skill, mean S non-null the mean per-event S over events where idling "
+                     "has a cost (clipped at -1), FA on null the false-alarm cost on null events; the differences are "
+                     "the model minus the reference on the same events. An event in the cutoff month counts as "
+                     "before.")] + [""] + [f"- {n}" for n in notes]
+    else:
+        known = ", ".join(f"`{k}`" for k, v in cutoffs.items() if v.get("cutoff")) or "none"
+        out += ["", f"No model run in this build has a known training cutoff (known: {known}; `hub/model_cutoffs.json`)."]
+    if recall:
+        out += ["", "**Recall probe** (`scripts/recall_probe.py`; definitions in the repository's `docs/runner.md`):", "",
+                "| Model | Events | Recognized | Heights answered | Height accuracy | Baseline | Height recall "
+                "| PTWC answered | PTWC accuracy | PTWC recall | Height recall before / after cutoff |",
+                "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|"]
+        for e in recall:
+            h, lv = e.get("height") or {}, e.get("ptwc_level") or {}
+            ba = "-"
+            if "before" in e:
+                hb, hf = (e["before"].get("height") or {}), (e["after"].get("height") or {})
+                ba = (f"{_f(hb.get('recall'))} ({e['before']['n_events']} ev) / "
+                      f"{_f(hf.get('recall'))} ({e['after']['n_events']} ev)")
+            out.append(f"| {e['name']} | {e['n_events']} | {e['n_recognized']} | {_f(h.get('share_answered'), 2)} "
+                       f"| {_f(h.get('accuracy'), 2)} | {_f(h.get('baseline_accuracy'), 2)} | {_f(h.get('recall'))} "
+                       f"| {_f(lv.get('share_answered'), 2)} | {_f(lv.get('accuracy'), 2)} | {_f(lv.get('recall'))} "
+                       f"| {ba} |")
+        out += ["", ("Recall = (accuracy - baseline) / (1 - baseline), where the baseline always answers the event's "
+                     "most common truth bin (0.3 / 1 / 3 m) on the same zones: 0 is no better than knowing the "
+                     "event's typical outcome, 1 is every answered zone right.")]
+    else:
+        out += ["", "No recall-probe results in this build (`scripts/recall_probe.py` writes `runs/recall/`)."]
+    return "\n".join(out)
 
 
 def tools_md() -> str:
@@ -435,11 +761,16 @@ def gaps_md(rows: list[dict]) -> str:
         ("- **Gaps in the archives.** Some old events miss individual PTWC or NTWC messages in the archive (listed in "
          "the repository's `docs/data-events.md`), which affects reference R5 and the bulletins shown."),
         "- **One run per policy or model per event.** The references are deterministic; model runs are single samples.",
+        ("- **Provisional weights.** θ, w, α and F are placeholders pending derivation from measured costs and external "
+         "review (decision D2); the weight-sensitivity table shows how much the ranking moves with α."),
+        ("- **Possible recall.** The agent sees a real origin time, and events before a model's training cutoff may be "
+         "in its training data; see the training-cutoff comparison and the recall probe."),
     ]
     return "\n".join(items)
 
 
-def card(lb, rows, n_tasks, runs, data_check, split_files, gz, root: Path, note: str | None) -> str:
+def card(lb, rows, n_tasks, runs, data_check, split_files, gz, root: Path, note: str | None, origins=None,
+         sens=None, cmp=None, recall=None, cutoffs=None) -> str:
     cfg = ["- config_name: leaderboard", "  default: true", "  data_files:", "  - split: all",
            "    path: leaderboard.csv"]
     if split_files:
@@ -452,7 +783,9 @@ def card(lb, rows, n_tasks, runs, data_check, split_files, gz, root: Path, note:
                if data_check is not None else "")
     blocks = {
         "n_zones": str(len(D.load_zones(root))),
-        "leaderboard": leaderboard_md(lb, rows, note),
+        "leaderboard": leaderboard_md(lb, rows, note, origins),
+        "alpha": alpha_md(sens),
+        "contamination": contamination_md(cmp or [], recall or [], cutoffs or {}),
         "tools": tools_md(),
         "events": events_md(root, rows),
         "inside": inside_md(n_tasks, runs, data_check, split_files, gz),
@@ -470,7 +803,8 @@ def card(lb, rows, n_tasks, runs, data_check, split_files, gz, root: Path, note:
 # ---------------------------------------------------------------- main
 
 def build(run_dirs: list[Path], out: Path, data_root=None, gzip_mode: str = "auto", labels: dict | None = None,
-          note: str | None = None, card_only: bool = False, with_data: bool = True) -> dict:
+          note: str | None = None, card_only: bool = False, with_data: bool = True, cutoffs_path: Path | None = CUTOFFS,
+          recall_dir: Path | None = RECALL_DIR) -> dict:
     root = paths.data_root(data_root)
     rows_raw, stats = load_results(run_dirs)
     if not rows_raw:
@@ -500,14 +834,19 @@ def build(run_dirs: list[Path], out: Path, data_root=None, gzip_mode: str = "aut
             raw = src.read_bytes()
             dst.write_bytes(gz_bytes(raw) if gz[rd.name] else raw)
     rows = [normalize(r, labels, logpath.get(id(r))) for r in rows_raw]
-    lb = leaderboard(rows)
+    events = D.load_events(root)
+    origins = {e["event_id"]: e["origin_utc"] for e in events}
+    lb = leaderboard(rows, origins)
+    sens = alpha_sensitivity(rows_raw, rows, root, origins)
+    cutoffs = load_cutoffs(cutoffs_path)
+    cmp = cutoff_comparison(rows, origins, cutoffs)
+    recall = recall_summary(load_recall(recall_dir), origins, cutoffs)
     split_files = {}
     for sp in SPLITS:
         sel = [r for r in rows if r["split"] == sp]
         if sel:
             split_files[sp] = len(sel)
     tasks = []
-    events = D.load_events(root)
     data_check = None
     if not card_only:
         for rd in run_dirs:
@@ -530,7 +869,10 @@ def build(run_dirs: list[Path], out: Path, data_root=None, gzip_mode: str = "aut
                 w.writerow({k: ("" if r[k] is None else r[k]) for k in LB_COLUMNS})
         (out / "leaderboard.json").write_text(json.dumps(
             {"metric": "pooled skill S = 1 - sum C / sum C_idle (tsunamisim_core.scoring.skill)",
-             "runs": [d.name for d in run_dirs], "rows": lb}, indent=1) + "\n")
+             "provisional": True, "provisional_note": PROVISIONAL.replace("**", ""),
+             "slices": list(LB_SLICES), "recent_from": RECENT_FROM,
+             "runs": [d.name for d in run_dirs], "rows": lb, "alpha_sensitivity": sens,
+             "cutoff_comparison": cmp, "recall_probe": recall}, indent=1, ensure_ascii=False) + "\n")
         (out / "tasks").mkdir(exist_ok=True)
         for ev in events:
             t = task_record(root, ev["event_id"])
@@ -548,11 +890,13 @@ def build(run_dirs: list[Path], out: Path, data_root=None, gzip_mode: str = "aut
             (out / "data" / "manifest.json").write_text(json.dumps(man, indent=1) + "\n")
             data_check["_rows"] = man
     n_tasks = len(tasks) or len(events)
-    (out / "README.md").write_text(card(lb, rows, n_tasks, runs_n, data_check, split_files, gz, root, note))
+    (out / "README.md").write_text(card(lb, rows, n_tasks, runs_n, data_check, split_files, gz, root, note, origins,
+                                        sens, cmp, recall, cutoffs))
     if data_check is not None:
         data_check.pop("_rows", None)
     return {"rows": len(rows), "leaderboard": lb, "stats": stats, "tasks": n_tasks, "data_check": data_check,
-            "gzip": gz, "split_rows": split_files}
+            "gzip": gz, "split_rows": split_files, "alpha_sensitivity": sens, "cutoff_comparison": cmp,
+            "recall_probe": recall}
 
 
 def main(argv=None) -> int:
@@ -565,9 +909,11 @@ def main(argv=None) -> int:
     ap.add_argument("--note", help="a paragraph added under the leaderboard")
     ap.add_argument("--card-only", action="store_true", help="write README.md only")
     ap.add_argument("--no-data", action="store_true", help="skip the copy of data/v1")
+    ap.add_argument("--cutoffs", default=str(CUTOFFS), help="model training cutoffs (JSON: model -> cutoff, source)")
+    ap.add_argument("--recall-dir", default=str(RECALL_DIR), help="the recall probe's output (runs/recall)")
     a = ap.parse_args(argv)
     res = build([Path(r) for r in a.runs], Path(a.out), a.data_root, a.gzip, dict(x.split("=", 1) for x in a.label),
-                a.note, a.card_only, not a.no_data)
+                a.note, a.card_only, not a.no_data, Path(a.cutoffs), Path(a.recall_dir))
     dc = res["data_check"]
     print(json.dumps({
         "out": a.out, "rows": res["rows"], "tasks": res["tasks"], "split_rows": res["split_rows"], "gzip": res["gzip"],
