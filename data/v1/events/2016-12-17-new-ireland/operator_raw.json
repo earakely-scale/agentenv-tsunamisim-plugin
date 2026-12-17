@@ -1,0 +1,306 @@
+{
+ "event_id": "2016-12-17-new-ireland",
+ "source": "NWS PTWC products via IEM AFOS archive",
+ "products": [
+  {
+   "pil": "TSUPAC",
+   "wmo": "WEPA40 PHEB 171058",
+   "kind": "ptws",
+   "message_number": 1,
+   "headline": "PTWC TSUNAMI THREAT MESSAGE",
+   "hawaii": null,
+   "territory": null,
+   "countries": {
+    "PAPUA NEW GUINEA": 2,
+    "SOLOMON ISLANDS": 2,
+    "POHNPEI": 2,
+    "CHUUK": 2,
+    "INDONESIA": 2,
+    "NAURU": 2,
+    "KOSRAE": 2,
+    "VANUATU": 2
+   },
+   "flags": [
+    "unquantified"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2016-12-17T10:58:00Z",
+   "product_id": "201612171058-PHEB-WEPA40-TSUPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBHWX",
+   "wmo": "WEHW42 PHEB 171101",
+   "kind": "hawaii",
+   "message_number": 1,
+   "headline": "TSUNAMI INFORMATION STATEMENT",
+   "hawaii": {
+    "level": 0,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2016-12-17T11:01:00Z",
+   "product_id": "201612171101-PHEB-WEHW42-TIBHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUPPG",
+   "wmo": "WEZS40 PHEB 171101",
+   "kind": "samoa",
+   "message_number": 1,
+   "headline": "A TSUNAMI WATCH IS NOW IN EFFECT FOR AMERICAN SAMOA",
+   "hawaii": null,
+   "territory": {
+    "level": 0,
+    "watch": true
+   },
+   "countries": {
+    "AMERICAN SAMOA": 0
+   },
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [
+    "NEW.TS.A.0002"
+   ],
+   "issued_utc": "2016-12-17T11:01:00Z",
+   "product_id": "201612171101-PHEB-WEZS40-TSUPPG",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUGUM",
+   "wmo": "WEGM40 PHEB 171104",
+   "kind": "guam",
+   "message_number": 1,
+   "headline": "A TSUNAMI WATCH IS NOW IN EFFECT FOR GUAM AND CNMI",
+   "hawaii": null,
+   "territory": {
+    "level": 0,
+    "watch": true
+   },
+   "countries": {
+    "GUAM": 0,
+    "NORTHERN MARIANAS": 0
+   },
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [
+    "NEW.TS.A.0002"
+   ],
+   "issued_utc": "2016-12-17T11:04:00Z",
+   "product_id": "201612171104-PHEB-WEGM40-TSUGUM",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUPAC",
+   "wmo": "WEPA40 PHEB 171125",
+   "kind": "ptws",
+   "message_number": 2,
+   "headline": "PTWC TSUNAMI THREAT MESSAGE",
+   "hawaii": null,
+   "territory": null,
+   "countries": {
+    "PAPUA NEW GUINEA": 2
+   },
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2016-12-17T11:25:00Z",
+   "product_id": "201612171123-PHEB-WEPA40-TSUPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBHWX",
+   "wmo": "WEHW42 PHEB 171127",
+   "kind": "hawaii",
+   "message_number": 2,
+   "headline": "TSUNAMI INFORMATION STATEMENT",
+   "hawaii": {
+    "level": 0,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2016-12-17T11:27:00Z",
+   "product_id": "201612171127-PHEB-WEHW42-TIBHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUPPG",
+   "wmo": "WEZS40 PHEB 171131",
+   "kind": "samoa",
+   "message_number": 2,
+   "headline": "THE TSUNAMI WATCH IS NOW CANCELED FOR AMERICAN SAMOA",
+   "hawaii": null,
+   "territory": {
+    "level": 0,
+    "watch": false
+   },
+   "countries": {
+    "AMERICAN SAMOA": 0
+   },
+   "flags": [],
+   "passed": false,
+   "cancellation": true,
+   "info": false,
+   "vtec": [
+    "CAN.TS.A.0002"
+   ],
+   "issued_utc": "2016-12-17T11:31:00Z",
+   "product_id": "201612171131-PHEB-WEZS40-TSUPPG",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUGUM",
+   "wmo": "WEGM40 PHEB 171132",
+   "kind": "guam",
+   "message_number": 2,
+   "headline": "THE TSUNAMI WATCH IS NOW CANCELED FOR GUAM AND CNMI",
+   "hawaii": null,
+   "territory": {
+    "level": 0,
+    "watch": false
+   },
+   "countries": {
+    "GUAM": 0,
+    "NORTHERN MARIANAS": 0
+   },
+   "flags": [],
+   "passed": false,
+   "cancellation": true,
+   "info": false,
+   "vtec": [
+    "CAN.TS.A.0002"
+   ],
+   "issued_utc": "2016-12-17T11:32:00Z",
+   "product_id": "201612171132-PHEB-WEGM40-TSUGUM",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUPAC",
+   "wmo": "WEPA40 PHEB 171225",
+   "kind": "ptws",
+   "message_number": 3,
+   "headline": "PTWC TSUNAMI THREAT MESSAGE",
+   "hawaii": null,
+   "territory": null,
+   "countries": {
+    "PAPUA NEW GUINEA": 2
+   },
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2016-12-17T12:25:00Z",
+   "product_id": "201612171222-PHEB-WEPA40-TSUPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUPAC",
+   "wmo": "WEPA40 PHEB 171257",
+   "kind": "ptws",
+   "message_number": 4,
+   "headline": "PTWC FINAL TSUNAMI THREAT MESSAGE",
+   "hawaii": null,
+   "territory": null,
+   "countries": {
+    "CHUUK": 0,
+    "INDONESIA": 0,
+    "KOSRAE": 0,
+    "NAURU": 0,
+    "PAPUA NEW GUINEA": 0,
+    "POHNPEI": 0,
+    "SOLOMON ISLANDS": 0,
+    "VANUATU": 0
+   },
+   "flags": [],
+   "passed": true,
+   "cancellation": true,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2016-12-17T12:57:00Z",
+   "product_id": "201612171255-PHEB-WEPA40-TSUPAC",
+   "origin_stated": true,
+   "implied_zero": [
+    "CHUUK",
+    "INDONESIA",
+    "KOSRAE",
+    "NAURU",
+    "PAPUA NEW GUINEA",
+    "POHNPEI",
+    "SOLOMON ISLANDS",
+    "VANUATU"
+   ]
+  }
+ ],
+ "skipped_other_quake": [
+  {
+   "product_id": "201612180958-PHEB-WEGM42-TIBGUM",
+   "issued_utc": "2016-12-18T09:58:00Z",
+   "pil": "TIBGUM",
+   "reason": "stated origin 2016-12-18T09:47:00Z is not the event origin"
+  },
+  {
+   "product_id": "201612180959-PHEB-WEPA42-TIBPAC",
+   "issued_utc": "2016-12-18T09:59:00Z",
+   "pil": "TIBPAC",
+   "reason": "stated origin 2016-12-18T09:47:00Z is not the event origin"
+  },
+  {
+   "product_id": "201612181000-PAAQ-WEAK53-TIBAK1",
+   "issued_utc": "2016-12-18T10:00:00Z",
+   "pil": "TIBAK1",
+   "reason": "stated origin 2016-12-18T09:47:00Z is not the event origin"
+  },
+  {
+   "product_id": "201612181000-PHEB-WEHW42-TIBHWX",
+   "issued_utc": "2016-12-18T10:00:00Z",
+   "pil": "TIBHWX",
+   "reason": "stated origin 2016-12-18T09:47:00Z is not the event origin"
+  },
+  {
+   "product_id": "201612181003-PHEB-WEZS42-TIBPPG",
+   "issued_utc": "2016-12-18T10:03:00Z",
+   "pil": "TIBPPG",
+   "reason": "stated origin 2016-12-18T09:47:00Z is not the event origin"
+  },
+  {
+   "product_id": "201612181139-PAAQ-WEAK53-TIBAK1",
+   "issued_utc": "2016-12-18T11:39:00Z",
+   "pil": "TIBAK1",
+   "reason": "stated origin 2016-12-18T09:47:00Z is not the event origin"
+  },
+  {
+   "product_id": "201612181634-PHEB-WEHW42-TIBHWX",
+   "issued_utc": "2016-12-18T16:34:00Z",
+   "pil": "TIBHWX",
+   "reason": "stated origin 2016-12-18T16:31:00Z is not the event origin"
+  }
+ ]
+}

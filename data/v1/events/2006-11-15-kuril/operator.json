@@ -1,0 +1,177 @@
+{
+ "products": [
+  {
+   "issued_utc": "2006-11-15T11:30:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws-legacy",
+   "levels": {
+    "JP-BOSO": 2,
+    "JP-HOKKAIDO-E": 2,
+    "JP-KII": 2,
+    "JP-SANRIKU": 2,
+    "RU-KAMCHATKA": 2,
+    "RU-KURILS": 2
+   },
+   "headline": "A TSUNAMI WARNING IS IN EFFECT"
+  },
+  {
+   "issued_utc": "2006-11-15T11:31:00Z",
+   "pil": "TIBHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "TSUNAMI INFORMATION"
+  },
+  {
+   "issued_utc": "2006-11-15T11:33:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 1,
+    "HI-HONOLULU": 1,
+    "HI-KAHULUI": 1,
+    "HI-KAWAIHAE": 1,
+    "HI-NAWILIWILI": 1
+   },
+   "headline": "TSUNAMI ADVISORY"
+  },
+  {
+   "issued_utc": "2006-11-15T11:35:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 1,
+    "HI-HONOLULU": 1,
+    "HI-KAHULUI": 1,
+    "HI-KAWAIHAE": 1,
+    "HI-NAWILIWILI": 1
+   },
+   "headline": "TSUNAMI ADVISORY"
+  },
+  {
+   "issued_utc": "2006-11-15T12:14:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws-legacy",
+   "levels": {
+    "FM-POHNPEI": 1,
+    "GU-APRA": 1,
+    "ID-SULAWESI-N": 1,
+    "JP-BOSO": 2,
+    "JP-HOKKAIDO-E": 2,
+    "JP-KII": 2,
+    "JP-SANRIKU": 2,
+    "KI-KIRITIMATI": 1,
+    "KI-TARAWA": 1,
+    "MH-MAJURO": 1,
+    "PG-MANUS": 1,
+    "PH-MINDANAO": 1,
+    "PW-MALAKAL": 1,
+    "RU-KAMCHATKA": 2,
+    "RU-KURILS": 2
+   },
+   "headline": "A TSUNAMI WARNING AND WATCH ARE IN EFFECT"
+  },
+  {
+   "issued_utc": "2006-11-15T12:21:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "TSUNAMI WATCH"
+  },
+  {
+   "issued_utc": "2006-11-15T13:17:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws-legacy",
+   "levels": {
+    "FM-POHNPEI": 1,
+    "GU-APRA": 2,
+    "ID-SULAWESI-N": 1,
+    "JP-BOSO": 2,
+    "JP-HOKKAIDO-E": 2,
+    "JP-KII": 2,
+    "JP-SANRIKU": 2,
+    "KI-KIRITIMATI": 1,
+    "KI-TARAWA": 1,
+    "MH-MAJURO": 2,
+    "PG-MANUS": 1,
+    "PH-MINDANAO": 1,
+    "PW-MALAKAL": 1,
+    "RU-KAMCHATKA": 2,
+    "RU-KURILS": 2,
+    "SB-HONIARA": 1
+   },
+   "headline": "A TSUNAMI WARNING AND WATCH ARE IN EFFECT"
+  },
+  {
+   "issued_utc": "2006-11-15T13:20:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "TSUNAMI WATCH SUPPLEMENT"
+  },
+  {
+   "issued_utc": "2006-11-15T14:58:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws-legacy",
+   "levels": {
+    "FM-POHNPEI": 0,
+    "GU-APRA": 0,
+    "ID-SULAWESI-N": 0,
+    "JP-BOSO": 0,
+    "JP-HOKKAIDO-E": 0,
+    "JP-KII": 0,
+    "JP-SANRIKU": 0,
+    "KI-KIRITIMATI": 0,
+    "KI-TARAWA": 0,
+    "MH-MAJURO": 0,
+    "PG-MANUS": 0,
+    "PH-MINDANAO": 0,
+    "PW-MALAKAL": 0,
+    "RU-KAMCHATKA": 0,
+    "RU-KURILS": 0,
+    "SB-HONIARA": 0
+   },
+   "headline": "TSUNAMI WARNING AND WATCH CANCELLATION"
+  },
+  {
+   "issued_utc": "2006-11-15T15:04:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "TSUNAMI WATCH CANCELLATION"
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+[
+ {
+  "issued_utc": "2016-12-17T11:00:00Z",
+  "center": "NTWC",
+  "pil": "TIBAK1",
+  "wmo": "WEAK53 PAAQ 171100",
+  "product_id": "201612171100-PAAQ-WEAK53-TIBAK1",
+  "message_number": 1,
+  "headline": "THIS IS A TSUNAMI INFORMATION STATEMENT FOR ALASKA, BRITISH COLUMBIA, WASHINGTON, OREGON AND CALIFORNIA",
+  "text": "WEAK53 PAAQ 171100\nTIBAK1\n\nTsunami Information Statement Number 1\nNWS National Tsunami Warning Center Palmer AK\n300 AM PST Sat Dec 17 2016\n\n...THIS IS A TSUNAMI INFORMATION STATEMENT FOR ALASKA, BRITISH\n   COLUMBIA, WASHINGTON, OREGON AND CALIFORNIA...\n\nEVALUATION\n----------\n * Earthquakes of this size are known to generate tsunamis\n   potentially dangerous to coasts outside the source region.\n\n * The U.S. National Tsunami Warning Center is analyzing\n   the event to determine the level of danger.\n\n * More information will be issued as it becomes available.\n\n * This earthquake has the potential to generate a destructive\n   tsunami in the source region.\n\n\nPRELIMINARY EARTHQUAKE PARAMETERS\n---------------------------------\n * The following parameters are based on a rapid preliminary\n   assessment and changes may occur.\n\n * Magnitude      8.0\n * Origin Time    0151 AKST Dec 17 2016\n                  0251  PST Dec 17 2016\n                  1051  UTC Dec 17 2016\n * Coordinates    4.5 South 153.6 East\n * Depth          45 miles\n * Location       in the New Ireland region, PNG\n\n\nADDITIONAL INFORMATION AND NEXT UPDATE\n--------------------------------------\n * Refer to the internet site ntwc.arh.noaa.gov for\n   additional information.\n\n * Pacific coastal regions outside California, Oregon,\n   Washington, British Columbia and Alaska should refer to the\n   Pacific Tsunami Warning Center messages at ptwc.weather.gov.\n\n * Messages will be issued hourly to keep you informed of the\n   progress of this event.\n\n$$\n"
+ },
+ {
+  "issued_utc": "2016-12-17T11:41:00Z",
+  "center": "NTWC",
+  "pil": "TIBAK1",
+  "wmo": "WEAK53 PAAQ 171141",
+  "product_id": "201612171141-PAAQ-WEAK53-TIBAK1",
+  "message_number": 2,
+  "headline": "THIS IS A TSUNAMI INFORMATION STATEMENT FOR ALASKA, BRITISH COLUMBIA, WASHINGTON, OREGON AND CALIFORNIA",
+  "text": "WEAK53 PAAQ 171141\nTIBAK1\n\nTsunami Information Statement Number 2\nNWS National Tsunami Warning Center Palmer AK\n341 AM PST Sat Dec 17 2016\n\nUPDATES\n-------\n * Revised magnitude\n * Revised forecast information\n\n\n...THIS IS A TSUNAMI INFORMATION STATEMENT FOR ALASKA, BRITISH\n   COLUMBIA, WASHINGTON, OREGON AND CALIFORNIA...\n\nEVALUATION\n----------\n * No tsunami threat exists for the areas listed above.\n\n * Some of the areas listed above may experience non-damaging\n   sea level changes.\n\n\nPRELIMINARY EARTHQUAKE PARAMETERS - UPDATED\n-------------------------------------------\n * The following parameters are based on a rapid preliminary\n   assessment and changes may occur.\n\n * Magnitude      7.9\n * Origin Time    0151 AKST Dec 17 2016\n                  0251  PST Dec 17 2016\n                  1051  UTC Dec 17 2016\n * Coordinates    4.5 South 153.6 East\n * Depth          45 miles\n * Location       in the New Ireland region, PNG\n\n\nADDITIONAL INFORMATION AND NEXT UPDATE\n--------------------------------------\n * Refer to the internet site ntwc.arh.noaa.gov for\n   additional information.\n\n * Pacific coastal regions outside California, Oregon,\n   Washington, British Columbia and Alaska should refer to the\n   Pacific Tsunami Warning Center messages at ptwc.weather.gov.\n\n * This will be the final U.S. National Tsunami Warning Center\n   message for this event unless additional information\n   becomes available.\n\n$$\n"
+ }
+]

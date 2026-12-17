@@ -339,10 +339,17 @@ SINGAPORE|SOLOMON ISLANDS|TAIWAN|THAILAND|TIMOR-LESTE|TOKELAU|TONGA|TUVALU|UNITE
 WAKE ISLAND|WALLIS AND FUTUNA|YAP""".replace("\n", "").split("|"))
 
 
+# Names PTWC ran together without even a space. Santa Cruz Islands 2013 bulletins 6 and 8 list "CHUUKJARVIS ISLAND";
+# their forecast-point tables list CHUUK and JARVIS ISLAND separately.
+_RUN_TOGETHER = {"CHUUKJARVIS ISLAND": ["CHUUK", "JARVIS ISLAND"]}
+
+
 def _segment(name: str) -> list[str]:
     """Split a name that PTWC ran together without a separator (e.g. 'COLOMBIA COSTA RICA') into known names."""
     if canon_country(name) in KNOWN_COUNTRIES:
         return [name]
+    if name in _RUN_TOGETHER:
+        return list(_RUN_TOGETHER[name])
     words = name.split()
     n = len(words)
     best: list[list[str] | None] = [None] * (n + 1)
@@ -572,6 +579,8 @@ COUNTRY_ALIASES = {
     "WAKE IS": "WAKE ISLAND",
     "MIDWAY IS": "MIDWAY ISLAND",
     "MARCUS IS": "MARCUS ISLAND",
+    "MINAMITORISHIMA": "MARCUS ISLAND",      # legacy bulletins (2013) use the Japanese name of Marcus Island
+    "MINAMI-TORISHIMA": "MARCUS ISLAND",
     "JOHNSTON IS": "JOHNSTON ATOLL",
     "JOHNSTON ISLAND": "JOHNSTON ATOLL",
     "JARVIS IS": "JARVIS ISLAND",

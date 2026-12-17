@@ -35,7 +35,9 @@
    },
    "deployments": [],
    "events": [
-    "2012-10-28-haida-gwaii"
+    "2012-10-28-haida-gwaii",
+    "2013-02-06-santa-cruz",
+    "2016-12-17-new-ireland"
    ]
   },
   {
@@ -130,9 +132,12 @@
     }
    ],
    "events": [
+    "2009-09-29-samoa",
     "2011-03-11-tohoku",
     "2012-10-28-haida-gwaii",
+    "2013-02-06-santa-cruz",
     "2020-07-22-simeonof",
+    "2023-12-02-mindanao",
     "2025-07-29-kamchatka",
     "2025-09-18-kamchatka-m78",
     "2025-10-10-davao",
@@ -250,10 +255,15 @@
     }
    ],
    "events": [
+    "2006-11-15-kuril",
     "2011-03-11-tohoku",
+    "2016-12-17-new-ireland",
     "2020-07-22-simeonof",
+    "2021-02-10-loyalty",
     "2021-03-04-kermadec",
     "2021-07-29-chignik",
+    "2022-09-19-michoacan",
+    "2023-12-02-mindanao",
     "2025-07-16-sand-point",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka",
@@ -362,9 +372,14 @@
     }
    ],
    "events": [
+    "2009-09-29-samoa",
     "2011-03-11-tohoku",
     "2012-10-28-haida-gwaii",
+    "2013-02-06-santa-cruz",
+    "2016-12-17-new-ireland",
     "2021-07-29-chignik",
+    "2022-09-19-michoacan",
+    "2023-12-02-mindanao",
     "2025-07-16-sand-point",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka",
@@ -477,11 +492,16 @@
     }
    ],
    "events": [
+    "2009-09-29-samoa",
     "2011-03-11-tohoku",
     "2012-10-28-haida-gwaii",
+    "2016-12-17-new-ireland",
     "2020-07-22-simeonof",
+    "2021-02-10-loyalty",
     "2021-03-04-kermadec",
     "2021-07-29-chignik",
+    "2022-09-19-michoacan",
+    "2023-12-02-mindanao",
     "2025-07-16-sand-point",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka",
@@ -617,9 +637,11 @@
     }
    ],
    "events": [
+    "2009-09-29-samoa",
     "2011-03-11-tohoku",
     "2020-07-22-simeonof",
     "2021-07-29-chignik",
+    "2023-12-02-mindanao",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka",
     "2026-11-30-rat-islands"
@@ -719,9 +741,12 @@
    "events": [
     "2011-03-11-tohoku",
     "2012-10-28-haida-gwaii",
+    "2013-02-06-santa-cruz",
     "2020-07-22-simeonof",
+    "2021-02-10-loyalty",
     "2021-03-04-kermadec",
     "2021-07-29-chignik",
+    "2023-12-02-mindanao",
     "2025-07-16-sand-point",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka",
@@ -762,8 +787,10 @@
    ],
    "events": [
     "2020-07-22-simeonof",
+    "2021-02-10-loyalty",
     "2021-03-04-kermadec",
     "2021-07-29-chignik",
+    "2023-12-02-mindanao",
     "2025-07-29-kamchatka",
     "2025-09-18-kamchatka-m78",
     "2025-10-10-davao",
@@ -785,8 +812,23 @@
    },
    "deployments": [],
    "events": [
+    "2016-12-17-new-ireland",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka"
+   ]
+  },
+  {
+   "station": "23219",
+   "name": "Bay of Bengal",
+   "owner": "Indian National Center for Ocean Information Services INDIA",
+   "current": {
+    "lat": 13.472,
+    "lon": 88.998,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [],
+   "events": [
+    "2016-12-17-new-ireland"
    ]
   },
   {
@@ -800,6 +842,8 @@
    },
    "deployments": [],
    "events": [
+    "2016-12-17-new-ireland",
+    "2023-12-02-mindanao",
     "2026-04-20-sanriku",
     "2026-11-30-rat-islands"
    ]
@@ -815,6 +859,8 @@
    },
    "deployments": [],
    "events": [
+    "2016-12-17-new-ireland",
+    "2023-12-02-mindanao",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka",
     "2025-09-18-kamchatka-m78",
@@ -840,6 +886,21 @@
    ]
   },
   {
+   "station": "23227",
+   "name": "Bay of Bengal",
+   "owner": "Indian National Center for Ocean Information Services INDIA",
+   "current": {
+    "lat": 6.265,
+    "lon": 88.653,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [],
+   "events": [
+    "2016-12-17-new-ireland",
+    "2023-12-02-mindanao"
+   ]
+  },
+  {
    "station": "23228",
    "name": "Arabian Sea",
    "owner": "Indian National Center for Ocean Information Services INDIA",
@@ -850,6 +911,7 @@
    },
    "deployments": [],
    "events": [
+    "2023-12-02-mindanao",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka",
     "2025-09-18-kamchatka-m78",
@@ -868,6 +930,8 @@
    },
    "deployments": [],
    "events": [
+    "2013-02-06-santa-cruz",
+    "2023-12-02-mindanao",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka",
     "2025-09-18-kamchatka-m78",
@@ -896,6 +960,20 @@
    ]
   },
   {
+   "station": "32067",
+   "name": "ECUADOR INOCAR",
+   "owner": "Instituto Oceanogr\u00e1fico y Ant\u00e1rtico de la Armada (INOCAR)",
+   "current": {
+    "lat": 0.641,
+    "lon": -81.262,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [],
+   "events": [
+    "2016-04-16-ecuador"
+   ]
+  },
+  {
    "station": "32401",
    "name": "180 NM West of Iquique, Chile",
    "owner": "Hydrographic and Oceanographic Service of the Chilean Navy (SHOA)",
@@ -906,8 +984,12 @@
    },
    "deployments": [],
    "events": [
+    "2007-08-15-pisco",
     "2014-04-01-iquique",
-    "2015-09-16-illapel"
+    "2014-04-03-iquique-aftershock",
+    "2015-09-16-illapel",
+    "2016-04-16-ecuador",
+    "2022-09-19-michoacan"
    ]
   },
   {
@@ -922,7 +1004,38 @@
    "deployments": [],
    "events": [
     "2014-04-01-iquique",
-    "2015-09-16-illapel"
+    "2014-04-03-iquique-aftershock",
+    "2015-09-16-illapel",
+    "2016-04-16-ecuador",
+    "2022-09-19-michoacan"
+   ]
+  },
+  {
+   "station": "32403",
+   "name": "91NM West of Antofagasta, Chile",
+   "owner": "Cooperative Effort DART\u00ae 4G",
+   "current": {
+    "lat": -23.163,
+    "lon": -72.037,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [],
+   "events": [
+    "2022-09-19-michoacan"
+   ]
+  },
+  {
+   "station": "32404",
+   "name": "120 NM NW of Valparaiso",
+   "owner": "Cooperative Effort DART\u00ae 4G",
+   "current": {
+    "lat": -32.13,
+    "lon": -73.797,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [],
+   "events": [
+    "2022-09-19-michoacan"
    ]
   },
   {
@@ -1017,10 +1130,13 @@
     }
    ],
    "events": [
+    "2007-08-15-pisco",
     "2010-02-27-maule",
     "2012-10-28-haida-gwaii",
     "2014-04-01-iquique",
+    "2014-04-03-iquique-aftershock",
     "2015-09-16-illapel",
+    "2016-04-16-ecuador",
     "2020-07-22-simeonof",
     "2021-07-29-chignik"
    ]
@@ -1079,6 +1195,7 @@
    "events": [
     "2010-02-27-maule",
     "2014-04-01-iquique",
+    "2014-04-03-iquique-aftershock",
     "2015-09-16-illapel"
    ]
   },
@@ -1167,13 +1284,16 @@
    ],
    "events": [
     "2014-04-01-iquique",
+    "2014-04-03-iquique-aftershock",
+    "2016-04-16-ecuador",
+    "2022-09-19-michoacan",
     "2026-03-24-tonga-deep"
    ]
   },
   {
    "station": "32489",
    "name": "Colombia 121NM SW of Buenaventura, Colombia",
-   "owner": "Direcci&#243;n General Mar&#237;tima (DIMAR) - Colombia",
+   "owner": "Direcci\u00f3n General Mar\u00edtima (DIMAR) - Colombia",
    "current": {
     "lat": 2.998,
     "lon": -79.101,
@@ -1181,7 +1301,22 @@
    },
    "deployments": [],
    "events": [
-    "2015-09-16-illapel"
+    "2015-09-16-illapel",
+    "2016-04-16-ecuador"
+   ]
+  },
+  {
+   "station": "34420",
+   "name": "119NM NW of Concepcion, Chile",
+   "owner": "Cooperative Effort DART\u00ae 4G",
+   "current": {
+    "lat": -35.758,
+    "lon": -75.243,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [],
+   "events": [
+    "2022-09-19-michoacan"
    ]
   },
   {
@@ -1292,12 +1427,15 @@
     }
    ],
    "events": [
+    "2007-08-15-pisco",
     "2010-02-27-maule",
     "2012-10-28-haida-gwaii",
     "2014-04-01-iquique",
+    "2014-04-03-iquique-aftershock",
     "2015-09-16-illapel",
     "2020-07-22-simeonof",
     "2021-07-29-chignik",
+    "2022-09-19-michoacan",
     "2025-07-16-sand-point"
    ]
   },
@@ -1393,10 +1531,14 @@
     }
    ],
    "events": [
+    "2007-08-15-pisco",
     "2010-02-27-maule",
     "2014-04-01-iquique",
+    "2014-04-03-iquique-aftershock",
     "2015-09-16-illapel",
+    "2016-04-16-ecuador",
     "2020-07-22-simeonof",
+    "2022-09-19-michoacan",
     "2025-07-16-sand-point"
    ]
   },
@@ -1508,10 +1650,13 @@
     }
    ],
    "events": [
+    "2007-08-15-pisco",
     "2010-02-27-maule",
     "2012-10-28-haida-gwaii",
     "2014-04-01-iquique",
-    "2015-09-16-illapel"
+    "2014-04-03-iquique-aftershock",
+    "2015-09-16-illapel",
+    "2016-04-16-ecuador"
    ]
   },
   {
@@ -1534,6 +1679,7 @@
     }
    ],
    "events": [
+    "2022-09-19-michoacan",
     "2025-07-16-sand-point"
    ]
   },
@@ -1637,13 +1783,55 @@
     }
    ],
    "events": [
+    "2007-08-15-pisco",
     "2010-02-27-maule",
     "2012-10-28-haida-gwaii",
     "2014-04-01-iquique",
+    "2014-04-03-iquique-aftershock",
     "2015-09-16-illapel",
+    "2016-04-16-ecuador",
     "2020-07-22-simeonof",
     "2021-07-29-chignik",
     "2025-07-16-sand-point"
+   ]
+  },
+  {
+   "station": "42408",
+   "name": "EAST GULF of AMERICA - 225NM WNW of Loggerhead Key, FL",
+   "owner": "National Data Buoy Center",
+   "current": {
+    "lat": 25.2,
+    "lon": -87.0,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [
+    {
+     "id": "42408_20060818to20070523",
+     "start_utc": "2006-08-18T00:00:00Z",
+     "end_utc": "2007-05-24T00:00:00Z",
+     "lat": 25.4099,
+     "lon": -86.7968,
+     "source": "ncei_deployment"
+    },
+    {
+     "id": "42408_20070523to20080818",
+     "start_utc": "2007-05-23T00:00:00Z",
+     "end_utc": "2008-08-19T00:00:00Z",
+     "lat": 25.4102,
+     "lon": -86.7967,
+     "source": "ncei_deployment"
+    },
+    {
+     "id": "42408_20080817to20081220",
+     "start_utc": "2008-08-17T00:00:00Z",
+     "end_utc": "2008-12-21T00:00:00Z",
+     "lat": 25.2083,
+     "lon": -86.9875,
+     "source": "ncei_deployment"
+    }
+   ],
+   "events": [
+    "2007-08-15-pisco"
    ]
   },
   {
@@ -1730,8 +1918,10 @@
     }
    ],
    "events": [
+    "2016-04-16-ecuador",
     "2020-07-22-simeonof",
     "2021-07-29-chignik",
+    "2022-09-19-michoacan",
     "2025-07-16-sand-point",
     "2025-07-20-kamchatka-foreshock",
     "2025-09-18-kamchatka-m78",
@@ -1814,12 +2004,17 @@
     }
    ],
    "events": [
+    "2007-08-15-pisco",
+    "2009-09-29-samoa",
     "2010-02-27-maule",
     "2012-10-28-haida-gwaii",
     "2014-04-01-iquique",
+    "2014-04-03-iquique-aftershock",
     "2015-09-16-illapel",
+    "2016-04-16-ecuador",
     "2020-07-22-simeonof",
     "2021-07-29-chignik",
+    "2022-09-19-michoacan",
     "2025-07-16-sand-point",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka",
@@ -1918,9 +2113,12 @@
     }
    ],
    "events": [
+    "2007-08-15-pisco",
     "2012-10-28-haida-gwaii",
     "2014-04-01-iquique",
+    "2014-04-03-iquique-aftershock",
     "2015-09-16-illapel",
+    "2016-04-16-ecuador",
     "2020-07-22-simeonof",
     "2025-07-16-sand-point",
     "2026-03-24-tonga-deep"
@@ -2086,8 +2284,10 @@
     "2010-02-27-maule",
     "2012-10-28-haida-gwaii",
     "2015-09-16-illapel",
+    "2016-04-16-ecuador",
     "2020-07-22-simeonof",
     "2021-07-29-chignik",
+    "2022-09-19-michoacan",
     "2025-07-16-sand-point",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka",
@@ -2263,10 +2463,17 @@
     }
    ],
    "events": [
+    "2006-11-15-kuril",
+    "2009-09-29-samoa",
     "2011-03-11-tohoku",
     "2012-10-28-haida-gwaii",
+    "2013-02-06-santa-cruz",
+    "2016-12-17-new-ireland",
     "2020-07-22-simeonof",
+    "2021-02-10-loyalty",
     "2021-07-29-chignik",
+    "2022-09-19-michoacan",
+    "2023-12-02-mindanao",
     "2025-07-16-sand-point",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka",
@@ -2398,9 +2605,14 @@
     }
    ],
    "events": [
+    "2006-11-15-kuril",
+    "2009-09-29-samoa",
     "2011-03-11-tohoku",
     "2012-10-28-haida-gwaii",
+    "2016-12-17-new-ireland",
     "2021-07-29-chignik",
+    "2022-09-19-michoacan",
+    "2023-12-02-mindanao",
     "2025-07-16-sand-point",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka",
@@ -2543,8 +2755,12 @@
     }
    ],
    "events": [
+    "2006-11-15-kuril",
+    "2007-08-15-pisco",
+    "2009-09-29-samoa",
     "2011-03-11-tohoku",
     "2012-10-28-haida-gwaii",
+    "2016-04-16-ecuador",
     "2020-07-22-simeonof",
     "2021-07-29-chignik",
     "2025-07-16-sand-point",
@@ -2554,6 +2770,42 @@
     "2026-03-24-tonga-deep",
     "2026-04-20-sanriku",
     "2026-11-30-rat-islands"
+   ]
+  },
+  {
+   "station": "46405",
+   "name": null,
+   "owner": "unknown",
+   "current": null,
+   "deployments": [
+    {
+     "id": "46405_20020618to20040716",
+     "start_utc": "2002-06-18T00:00:00Z",
+     "end_utc": "2004-07-17T00:00:00Z",
+     "lat": 42.54,
+     "lon": -130.53,
+     "source": "ncei_deployment"
+    },
+    {
+     "id": "46405_20040716to20060410",
+     "start_utc": "2004-07-16T00:00:00Z",
+     "end_utc": "2006-04-11T00:00:00Z",
+     "lat": 42.5438,
+     "lon": -130.5302,
+     "source": "ncei_deployment"
+    },
+    {
+     "id": "46405_20060410to20070926",
+     "start_utc": "2006-04-10T00:00:00Z",
+     "end_utc": "2007-09-27T00:00:00Z",
+     "lat": 42.8935,
+     "lon": -130.9122,
+     "source": "ncei_deployment"
+    }
+   ],
+   "events": [
+    "2006-11-15-kuril",
+    "2007-08-15-pisco"
    ]
   },
   {
@@ -2616,10 +2868,13 @@
     }
    ],
    "events": [
+    "2009-09-29-samoa",
     "2011-03-11-tohoku",
     "2012-10-28-haida-gwaii",
+    "2013-02-06-santa-cruz",
     "2020-07-22-simeonof",
     "2021-07-29-chignik",
+    "2022-09-19-michoacan",
     "2025-07-16-sand-point",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka",
@@ -2722,10 +2977,16 @@
     }
    ],
    "events": [
+    "2006-11-15-kuril",
+    "2009-09-29-samoa",
     "2011-03-11-tohoku",
     "2012-10-28-haida-gwaii",
+    "2013-02-06-santa-cruz",
+    "2016-12-17-new-ireland",
     "2020-07-22-simeonof",
     "2021-07-29-chignik",
+    "2022-09-19-michoacan",
+    "2023-12-02-mindanao",
     "2025-07-16-sand-point",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka",
@@ -2856,10 +3117,17 @@
     }
    ],
    "events": [
+    "2006-11-15-kuril",
+    "2009-09-29-samoa",
     "2011-03-11-tohoku",
     "2012-10-28-haida-gwaii",
+    "2013-02-06-santa-cruz",
+    "2016-04-16-ecuador",
+    "2016-12-17-new-ireland",
     "2020-07-22-simeonof",
     "2021-07-29-chignik",
+    "2022-09-19-michoacan",
+    "2023-12-02-mindanao",
     "2025-07-16-sand-point",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka",
@@ -2970,9 +3238,15 @@
     }
    ],
    "events": [
+    "2006-11-15-kuril",
+    "2009-09-29-samoa",
     "2011-03-11-tohoku",
     "2012-10-28-haida-gwaii",
+    "2013-02-06-santa-cruz",
+    "2016-04-16-ecuador",
+    "2016-12-17-new-ireland",
     "2021-07-29-chignik",
+    "2022-09-19-michoacan",
     "2025-07-16-sand-point",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka",
@@ -3097,9 +3371,15 @@
     }
    ],
    "events": [
+    "2006-11-15-kuril",
+    "2007-08-15-pisco",
+    "2009-09-29-samoa",
     "2011-03-11-tohoku",
     "2012-10-28-haida-gwaii",
+    "2013-02-06-santa-cruz",
     "2014-04-01-iquique",
+    "2014-04-03-iquique-aftershock",
+    "2016-04-16-ecuador",
     "2020-07-22-simeonof",
     "2025-07-16-sand-point",
     "2025-07-20-kamchatka-foreshock",
@@ -3203,9 +3483,14 @@
     }
    ],
    "events": [
+    "2006-11-15-kuril",
+    "2007-08-15-pisco",
+    "2009-09-29-samoa",
     "2011-03-11-tohoku",
     "2012-10-28-haida-gwaii",
-    "2014-04-01-iquique"
+    "2014-04-01-iquique",
+    "2014-04-03-iquique-aftershock",
+    "2016-04-16-ecuador"
    ]
   },
   {
@@ -3300,9 +3585,14 @@
     }
    ],
    "events": [
+    "2006-11-15-kuril",
+    "2009-09-29-samoa",
     "2012-10-28-haida-gwaii",
+    "2016-12-17-new-ireland",
     "2020-07-22-simeonof",
     "2021-07-29-chignik",
+    "2022-09-19-michoacan",
+    "2023-12-02-mindanao",
     "2025-07-16-sand-point",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka",
@@ -3336,6 +3626,8 @@
    "events": [
     "2020-07-22-simeonof",
     "2021-07-29-chignik",
+    "2022-09-19-michoacan",
+    "2023-12-02-mindanao",
     "2025-07-16-sand-point",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka",
@@ -3377,6 +3669,7 @@
    "events": [
     "2020-07-22-simeonof",
     "2021-07-29-chignik",
+    "2022-09-19-michoacan",
     "2025-07-16-sand-point",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka",
@@ -3430,6 +3723,7 @@
    "events": [
     "2020-07-22-simeonof",
     "2021-07-29-chignik",
+    "2022-09-19-michoacan",
     "2025-07-16-sand-point",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka",
@@ -3532,9 +3826,14 @@
     }
    ],
    "events": [
+    "2006-11-15-kuril",
+    "2007-08-15-pisco",
+    "2009-09-29-samoa",
     "2012-10-28-haida-gwaii",
+    "2016-04-16-ecuador",
     "2020-07-22-simeonof",
     "2021-07-29-chignik",
+    "2022-09-19-michoacan",
     "2025-07-16-sand-point",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka",
@@ -3601,8 +3900,11 @@
     }
    ],
    "events": [
+    "2007-08-15-pisco",
+    "2009-09-29-samoa",
     "2010-02-27-maule",
-    "2012-10-28-haida-gwaii"
+    "2012-10-28-haida-gwaii",
+    "2013-02-06-santa-cruz"
    ]
   },
   {
@@ -3697,11 +3999,20 @@
     }
    ],
    "events": [
+    "2006-11-15-kuril",
+    "2009-09-29-samoa",
     "2011-03-11-tohoku",
     "2012-10-28-haida-gwaii",
+    "2013-02-06-santa-cruz",
+    "2016-04-16-ecuador",
+    "2016-11-13-kaikoura",
+    "2016-12-17-new-ireland",
     "2020-07-22-simeonof",
+    "2021-02-10-loyalty",
     "2021-03-04-kermadec",
     "2021-07-29-chignik",
+    "2022-09-19-michoacan",
+    "2023-12-02-mindanao",
     "2025-12-08-aomori",
     "2026-03-24-tonga-deep",
     "2026-04-20-sanriku",
@@ -3793,10 +4104,16 @@
     }
    ],
    "events": [
+    "2009-09-29-samoa",
     "2011-03-11-tohoku",
     "2012-10-28-haida-gwaii",
+    "2013-02-06-santa-cruz",
+    "2016-11-13-kaikoura",
+    "2016-12-17-new-ireland",
+    "2021-02-10-loyalty",
     "2021-03-04-kermadec",
     "2021-07-29-chignik",
+    "2022-09-19-michoacan",
     "2025-07-16-sand-point",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka",
@@ -3868,7 +4185,10 @@
     }
    ],
    "events": [
-    "2010-02-27-maule"
+    "2009-09-29-samoa",
+    "2010-02-27-maule",
+    "2016-11-13-kaikoura",
+    "2016-12-17-new-ireland"
    ]
   },
   {
@@ -3955,9 +4275,15 @@
     }
    ],
    "events": [
+    "2009-09-29-samoa",
     "2012-10-28-haida-gwaii",
+    "2013-02-06-santa-cruz",
+    "2016-11-13-kaikoura",
+    "2016-12-17-new-ireland",
+    "2021-02-10-loyalty",
     "2021-03-04-kermadec",
     "2021-07-29-chignik",
+    "2023-12-02-mindanao",
     "2026-11-30-rat-islands"
    ]
   },
@@ -4063,7 +4389,11 @@
    "events": [
     "2011-03-11-tohoku",
     "2012-10-28-haida-gwaii",
+    "2013-02-06-santa-cruz",
+    "2016-11-13-kaikoura",
+    "2016-12-17-new-ireland",
     "2020-07-22-simeonof",
+    "2021-02-10-loyalty",
     "2021-03-04-kermadec",
     "2021-07-29-chignik",
     "2025-07-16-sand-point",
@@ -4186,7 +4516,12 @@
     }
    ],
    "events": [
+    "2009-09-29-samoa",
     "2011-03-11-tohoku",
+    "2013-02-06-santa-cruz",
+    "2016-11-13-kaikoura",
+    "2016-12-17-new-ireland",
+    "2023-12-02-mindanao",
     "2025-09-18-kamchatka-m78",
     "2025-10-10-davao",
     "2025-12-08-aomori",
@@ -4286,9 +4621,12 @@
     }
    ],
    "events": [
+    "2009-09-29-samoa",
     "2012-10-28-haida-gwaii",
+    "2021-02-10-loyalty",
     "2021-03-04-kermadec",
     "2021-07-29-chignik",
+    "2023-12-02-mindanao",
     "2026-11-30-rat-islands"
    ]
   },
@@ -4377,6 +4715,9 @@
    ],
    "events": [
     "2011-03-11-tohoku",
+    "2016-11-13-kaikoura",
+    "2016-12-17-new-ireland",
+    "2023-12-02-mindanao",
     "2025-07-16-sand-point",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka",
@@ -4483,9 +4824,14 @@
    "events": [
     "2011-03-11-tohoku",
     "2012-10-28-haida-gwaii",
+    "2013-02-06-santa-cruz",
+    "2016-11-13-kaikoura",
+    "2016-12-17-new-ireland",
     "2020-07-22-simeonof",
+    "2021-02-10-loyalty",
     "2021-03-04-kermadec",
     "2021-07-29-chignik",
+    "2023-12-02-mindanao",
     "2025-09-18-kamchatka-m78",
     "2025-10-10-davao",
     "2025-12-08-aomori",
@@ -4555,6 +4901,7 @@
     }
    ],
    "events": [
+    "2009-09-29-samoa",
     "2010-02-27-maule"
    ]
   },
@@ -4578,10 +4925,16 @@
     }
    ],
    "events": [
+    "2009-09-29-samoa",
     "2011-03-11-tohoku",
+    "2013-02-06-santa-cruz",
+    "2016-11-13-kaikoura",
+    "2016-12-17-new-ireland",
     "2020-07-22-simeonof",
+    "2021-02-10-loyalty",
     "2021-03-04-kermadec",
     "2021-07-29-chignik",
+    "2023-12-02-mindanao",
     "2025-07-16-sand-point",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka",
@@ -4592,6 +4945,21 @@
     "2026-04-20-sanriku",
     "2026-06-07-sarangani",
     "2026-11-30-rat-islands"
+   ]
+  },
+  {
+   "station": "55013",
+   "name": "TASMAN SEA 3 - 1160km ESE of Hobart",
+   "owner": "Australian Bureau of Meteorology",
+   "current": {
+    "lat": -46.665,
+    "lon": 161.001,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [],
+   "events": [
+    "2009-09-29-samoa",
+    "2013-02-06-santa-cruz"
    ]
   },
   {
@@ -4614,6 +4982,11 @@
     }
    ],
    "events": [
+    "2009-09-29-samoa",
+    "2013-02-06-santa-cruz",
+    "2016-11-13-kaikoura",
+    "2016-12-17-new-ireland",
+    "2021-02-10-loyalty",
     "2021-03-04-kermadec",
     "2025-10-10-davao",
     "2026-03-24-tonga-deep",
@@ -4631,9 +5004,15 @@
    },
    "deployments": [],
    "events": [
+    "2009-09-29-samoa",
     "2011-03-11-tohoku",
+    "2013-02-06-santa-cruz",
+    "2016-11-13-kaikoura",
+    "2016-12-17-new-ireland",
     "2020-07-22-simeonof",
+    "2021-02-10-loyalty",
     "2021-03-04-kermadec",
+    "2023-12-02-mindanao",
     "2025-07-16-sand-point",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka",
@@ -4657,7 +5036,10 @@
    },
    "deployments": [],
    "events": [
-    "2011-03-11-tohoku"
+    "2011-03-11-tohoku",
+    "2013-02-06-santa-cruz",
+    "2016-11-13-kaikoura",
+    "2016-12-17-new-ireland"
    ]
   },
   {
@@ -4672,7 +5054,12 @@
    "deployments": [],
    "events": [
     "2011-03-11-tohoku",
+    "2013-02-06-santa-cruz",
+    "2016-11-13-kaikoura",
+    "2016-12-17-new-ireland",
+    "2021-02-10-loyalty",
     "2021-03-04-kermadec",
+    "2023-12-02-mindanao",
     "2025-07-20-kamchatka-foreshock",
     "2025-07-29-kamchatka",
     "2025-09-18-kamchatka-m78",
@@ -4685,6 +5072,1444 @@
   }
  ],
  "events": {
+  "2006-11-15-kuril": {
+   "origin_utc": "2006-11-15T11:14:13Z",
+   "lat": 46.592,
+   "lon": 153.266,
+   "radius_km": 9000.0,
+   "darts": [
+    {
+     "station": "21414",
+     "lat": 48.942,
+     "lon": 178.27,
+     "position_source": "ncei_deployment:21414_20060810to20080507",
+     "distance_km": 1878.3,
+     "triggered": true,
+     "trigger_utc": "2006-11-15T11:22:15Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 488,
+     "counts_by_mode": {
+      "15": 284,
+      "1": 188,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2006-11-15-kuril/dart/21414.json"
+    },
+    {
+     "station": "46413",
+     "lat": 48.8719,
+     "lon": -175.5741,
+     "position_source": "ncei_deployment:46413_20060810to20080508",
+     "distance_km": 2327.7,
+     "triggered": true,
+     "trigger_utc": "2006-11-15T11:23:00Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 899,
+     "counts_by_mode": {
+      "15": 347,
+      "1": 536,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2006-11-15-kuril/dart/46413.json"
+    },
+    {
+     "station": "46408",
+     "lat": 49.677,
+     "lon": -169.825,
+     "position_source": "ndbc_current_position (no NCEI deployment covers this time)",
+     "distance_km": 2732.4,
+     "triggered": true,
+     "trigger_utc": "2006-11-15T11:26:00Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 955,
+     "counts_by_mode": {
+      "15": 343,
+      "1": 596,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2006-11-15-kuril/dart/46408.json"
+    },
+    {
+     "station": "46402",
+     "lat": 51.069,
+     "lon": -164.01,
+     "position_source": "ncei_deployment:46402_20060816to20061119",
+     "distance_km": 3121.5,
+     "triggered": true,
+     "trigger_utc": "2006-11-15T11:33:30Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 1079,
+     "counts_by_mode": {
+      "15": 335,
+      "1": 712,
+      "0.25": 32
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2006-11-15-kuril/dart/46402.json"
+    },
+    {
+     "station": "46403",
+     "lat": 52.6556,
+     "lon": -156.9381,
+     "position_source": "ncei_deployment:46403_20050817to20070820",
+     "distance_km": 3575.2,
+     "triggered": true,
+     "trigger_utc": "2006-11-15T11:30:00Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 1071,
+     "counts_by_mode": {
+      "15": 327,
+      "1": 712,
+      "0.25": 32
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2006-11-15-kuril/dart/46403.json"
+    },
+    {
+     "station": "46409",
+     "lat": 55.1357,
+     "lon": -148.191,
+     "position_source": "ncei_deployment:46409_20050818to20070824",
+     "distance_km": 4088.3,
+     "triggered": true,
+     "trigger_utc": "2006-11-15T16:22:45Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 839,
+     "counts_by_mode": {
+      "15": 347,
+      "1": 476,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2006-11-15-kuril/dart/46409.json"
+    },
+    {
+     "station": "46410",
+     "lat": 57.5025,
+     "lon": -143.989,
+     "position_source": "ncei_deployment:46410_20060727to20080520",
+     "distance_km": 4289.3,
+     "triggered": true,
+     "trigger_utc": "2006-11-15T16:01:45Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 296,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2006-11-15-kuril/dart/46410.json"
+    },
+    {
+     "station": "51407",
+     "lat": 19.6269,
+     "lon": -156.5261,
+     "position_source": "ncei_deployment:51407_20050324to20070807",
+     "distance_km": 5429.9,
+     "triggered": true,
+     "trigger_utc": "2006-11-15T16:39:15Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 296,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2006-11-15-kuril/dart/51407.json"
+    },
+    {
+     "station": "46419",
+     "lat": 48.4785,
+     "lon": -129.3593,
+     "position_source": "ncei_deployment:46419_20060723to20100502",
+     "distance_km": 5553.9,
+     "triggered": true,
+     "trigger_utc": "2006-11-15T18:47:00Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 815,
+     "counts_by_mode": {
+      "15": 327,
+      "1": 472,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2006-11-15-kuril/dart/46419.json"
+    },
+    {
+     "station": "46404",
+     "lat": 45.8596,
+     "lon": -128.776,
+     "position_source": "ncei_deployment:46404_20060324to20071207",
+     "distance_km": 5737.3,
+     "triggered": true,
+     "trigger_utc": "2006-11-15T20:33:45Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 728,
+     "counts_by_mode": {
+      "15": 356,
+      "1": 356,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2006-11-15-kuril/dart/46404.json"
+    },
+    {
+     "station": "46405",
+     "lat": 42.8935,
+     "lon": -130.9122,
+     "position_source": "ncei_deployment:46405_20060410to20070926",
+     "distance_km": 5765.0,
+     "triggered": true,
+     "trigger_utc": "2006-11-15T19:28:30Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 835,
+     "counts_by_mode": {
+      "15": 352,
+      "1": 479,
+      "0.25": 4
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2006-11-15-kuril/dart/46405.json"
+    },
+    {
+     "station": "46411",
+     "lat": 39.4905,
+     "lon": -127.0076,
+     "position_source": "ncei_deployment:46411_20050927to20071207",
+     "distance_km": 6246.9,
+     "triggered": true,
+     "trigger_utc": "2006-11-15T19:12:30Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 904,
+     "counts_by_mode": {
+      "15": 352,
+      "1": 536,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2006-11-15-kuril/dart/46411.json"
+    },
+    {
+     "station": "46412",
+     "lat": 32.2486,
+     "lon": -120.698,
+     "position_source": "ncei_deployment:46412_20061026to20080301",
+     "distance_km": 7191.0,
+     "triggered": true,
+     "trigger_utc": "2006-11-15T18:32:00Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 723,
+     "counts_by_mode": {
+      "15": 355,
+      "1": 353,
+      "0.25": 15
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2006-11-15-kuril/dart/46412.json"
+    }
+   ],
+   "within_radius_without_data": [
+    {
+     "station": "21413",
+     "distance_km": 1793.5,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/21413t2006.txt.gz",
+       "rows_in": 5856,
+       "fill": 2561,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 1
+      }
+     ]
+    },
+    {
+     "station": "52401",
+     "distance_km": 3045.2,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/52401t2006.txt.gz",
+       "rows_in": 2976,
+       "fill": 2484,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 1
+      }
+     ]
+    },
+    {
+     "station": "52404",
+     "distance_km": 3459.3,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/52404t2006.txt.gz",
+       "rows_in": 35356,
+       "fill": 32113,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "52402",
+     "distance_km": 3854.9,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/52402t2006.txt.gz",
+       "rows_in": 2976,
+       "fill": 1409,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 1
+      }
+     ]
+    },
+    {
+     "station": "52405",
+     "distance_km": 4222.4,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/52405t2006.txt.gz",
+       "rows_in": 35160,
+       "fill": 32435,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "52403",
+     "distance_km": 4791.0,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/52403t2006.txt.gz",
+       "rows_in": 35328,
+       "fill": 33861,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "23401",
+     "distance_km": 7372.6,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/23401t2006.txt.gz",
+       "rows_in": 2603,
+       "fill": 0,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 1
+      }
+     ]
+    }
+   ]
+  },
+  "2007-08-15-pisco": {
+   "origin_utc": "2007-08-15T23:40:57Z",
+   "lat": -13.386,
+   "lon": -76.603,
+   "radius_km": 9000.0,
+   "darts": [
+    {
+     "station": "32401",
+     "lat": -20.611,
+     "lon": -73.394,
+     "position_source": "ndbc_current_position",
+     "distance_km": 872.7,
+     "triggered": true,
+     "trigger_utc": "2007-08-15T23:43:15Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 787,
+     "counts_by_mode": {
+      "15": 355,
+      "1": 416,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2007-08-15-pisco/dart/32401.json"
+    },
+    {
+     "station": "32411",
+     "lat": 4.924,
+     "lon": -90.685,
+     "position_source": "ncei_deployment:32411_20070327to20090430",
+     "distance_km": 2561.7,
+     "triggered": true,
+     "trigger_utc": "2007-08-16T04:23:00Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 296,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2007-08-15-pisco/dart/32411.json"
+    },
+    {
+     "station": "42407",
+     "lat": 15.2555,
+     "lon": -68.2362,
+     "position_source": "ncei_deployment:42407_20060410to20080504",
+     "distance_km": 3315.1,
+     "triggered": true,
+     "trigger_utc": "2007-08-16T00:07:30Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 367,
+      "1": 292,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2007-08-15-pisco/dart/42407.json"
+    },
+    {
+     "station": "43413",
+     "lat": 10.846,
+     "lon": -100.0843,
+     "position_source": "ncei_deployment:43413_20070323to20090503",
+     "distance_km": 3737.9,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2007-08-15-pisco/dart/43413.json"
+    },
+    {
+     "station": "41420",
+     "lat": 23.3019,
+     "lon": -67.6619,
+     "position_source": "ncei_deployment:41420_20060402to20080624",
+     "distance_km": 4193.9,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2007-08-15-pisco/dart/41420.json"
+    },
+    {
+     "station": "41421",
+     "lat": 23.4008,
+     "lon": -63.9117,
+     "position_source": "ncei_deployment:41421_20060404to20080627",
+     "distance_km": 4317.2,
+     "triggered": true,
+     "trigger_utc": "2007-08-16T00:08:00Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 791,
+     "counts_by_mode": {
+      "15": 367,
+      "1": 408,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2007-08-15-pisco/dart/41421.json"
+    },
+    {
+     "station": "42408",
+     "lat": 25.4102,
+     "lon": -86.7967,
+     "position_source": "ncei_deployment:42408_20070523to20080818",
+     "distance_km": 4453.1,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2007-08-15-pisco/dart/42408.json"
+    },
+    {
+     "station": "43412",
+     "lat": 16.031,
+     "lon": -107.0,
+     "position_source": "ncei_deployment:43412_20070320to20090506",
+     "distance_km": 4675.9,
+     "triggered": true,
+     "trigger_utc": "2007-08-16T04:17:15Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 296,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2007-08-15-pisco/dart/43412.json"
+    },
+    {
+     "station": "41424",
+     "lat": 32.9283,
+     "lon": -72.4739,
+     "position_source": "ncei_deployment:41424_20070125to20080111",
+     "distance_km": 5168.6,
+     "triggered": true,
+     "trigger_utc": "2007-08-16T00:08:30Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 651,
+     "counts_by_mode": {
+      "15": 343,
+      "1": 292,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2007-08-15-pisco/dart/41424.json"
+    },
+    {
+     "station": "51406",
+     "lat": -8.489,
+     "lon": -125.0167,
+     "position_source": "ncei_deployment:51406_20060904to20080518",
+     "distance_km": 5305.7,
+     "triggered": true,
+     "trigger_utc": "2007-08-16T00:04:30Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 910,
+     "counts_by_mode": {
+      "15": 350,
+      "1": 528,
+      "0.25": 32
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2007-08-15-pisco/dart/51406.json"
+    },
+    {
+     "station": "46412",
+     "lat": 32.2486,
+     "lon": -120.698,
+     "position_source": "ncei_deployment:46412_20061026to20080301",
+     "distance_km": 6909.3,
+     "triggered": true,
+     "trigger_utc": "2007-08-16T09:55:00Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 296,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2007-08-15-pisco/dart/46412.json"
+    },
+    {
+     "station": "46411",
+     "lat": 39.4905,
+     "lon": -127.0076,
+     "position_source": "ncei_deployment:46411_20050927to20071207",
+     "distance_km": 7856.3,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 380,
+     "counts_by_mode": {
+      "15": 380,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2007-08-15-pisco/dart/46411.json"
+    },
+    {
+     "station": "46405",
+     "lat": 42.8935,
+     "lon": -130.9122,
+     "position_source": "ncei_deployment:46405_20060410to20070926",
+     "distance_km": 8343.5,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 380,
+     "counts_by_mode": {
+      "15": 380,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2007-08-15-pisco/dart/46405.json"
+    },
+    {
+     "station": "46404",
+     "lat": 45.8596,
+     "lon": -128.776,
+     "position_source": "ncei_deployment:46404_20060324to20071207",
+     "distance_km": 8402.0,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 380,
+     "counts_by_mode": {
+      "15": 380,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2007-08-15-pisco/dart/46404.json"
+    },
+    {
+     "station": "46419",
+     "lat": 48.4785,
+     "lon": -129.3593,
+     "position_source": "ncei_deployment:46419_20060723to20100502",
+     "distance_km": 8614.2,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2007-08-15-pisco/dart/46419.json"
+    }
+   ],
+   "within_radius_without_data": [
+    {
+     "station": "32412",
+     "distance_km": 1163.9,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/32412t2007.txt.gz",
+       "rows_in": 3256,
+       "fill": 165,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "44402",
+     "distance_km": 5806.8,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/44402t2007.txt.gz",
+       "rows_in": 13616,
+       "fill": 4536,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 60,
+       "conflict": 0,
+       "off_grid_kept": 60,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "44401",
+     "distance_km": 6311.1,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/44401t2007.txt.gz",
+       "rows_in": 19496,
+       "fill": 792,
+       "exact_duplicate": 3040,
+       "shifted_duplicate": 2040,
+       "conflict": 158,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "46407",
+     "distance_km": 8197.8,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/46407t2007.txt.gz",
+       "rows_in": 2880,
+       "fill": 817,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    }
+   ]
+  },
+  "2009-09-29-samoa": {
+   "origin_utc": "2009-09-29T17:48:10Z",
+   "lat": -15.489,
+   "lon": -172.095,
+   "radius_km": 9000.0,
+   "darts": [
+    {
+     "station": "51425",
+     "lat": -9.5013,
+     "lon": -176.2468,
+     "position_source": "ncei_deployment:51425_20080228to20100711",
+     "distance_km": 803.9,
+     "triggered": true,
+     "trigger_utc": "2009-09-29T17:52:00Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 899,
+     "counts_by_mode": {
+      "15": 347,
+      "1": 536,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/51425.json"
+    },
+    {
+     "station": "51426",
+     "lat": -23.0068,
+     "lon": -168.1114,
+     "position_source": "ncei_deployment:51426_20080220to20100720",
+     "distance_km": 934.5,
+     "triggered": true,
+     "trigger_utc": "2009-09-29T17:52:15Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 843,
+     "counts_by_mode": {
+      "15": 351,
+      "1": 476,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/51426.json"
+    },
+    {
+     "station": "54401",
+     "lat": -33.0031,
+     "lon": -172.9867,
+     "position_source": "ncei_deployment:54401_20090912to20130903",
+     "distance_km": 1949.6,
+     "triggered": true,
+     "trigger_utc": "2009-09-29T17:56:00Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 1011,
+     "counts_by_mode": {
+      "15": 339,
+      "1": 656,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/54401.json"
+    },
+    {
+     "station": "55012",
+     "lat": -15.664,
+     "lon": 158.453,
+     "position_source": "ndbc_current_position",
+     "distance_km": 3152.1,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/55012.json"
+    },
+    {
+     "station": "55023",
+     "lat": -14.715,
+     "lon": 153.537,
+     "position_source": "ndbc_current_position",
+     "distance_km": 3686.7,
+     "triggered": true,
+     "trigger_utc": "2009-09-29T18:04:45Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 544,
+     "counts_by_mode": {
+      "15": 236,
+      "1": 292,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/55023.json"
+    },
+    {
+     "station": "51407",
+     "lat": 19.6368,
+     "lon": -156.5192,
+     "position_source": "ncei_deployment:51407_20090804to20100530",
+     "distance_km": 4261.0,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 325,
+     "counts_by_mode": {
+      "15": 325,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/51407.json"
+    },
+    {
+     "station": "55013",
+     "lat": -46.665,
+     "lon": 161.001,
+     "position_source": "ndbc_current_position",
+     "distance_km": 4266.7,
+     "triggered": true,
+     "trigger_utc": "2009-09-29T18:02:15Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 663,
+     "counts_by_mode": {
+      "15": 355,
+      "1": 292,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/55013.json"
+    },
+    {
+     "station": "55015",
+     "lat": -46.956,
+     "lon": 160.343,
+     "position_source": "ndbc_current_position",
+     "distance_km": 4325.0,
+     "triggered": true,
+     "trigger_utc": "2009-09-29T18:07:15Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 367,
+      "1": 292,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/55015.json"
+    },
+    {
+     "station": "52403",
+     "lat": 4.0232,
+     "lon": 145.5805,
+     "position_source": "ncei_deployment:52403_20080324to20100107",
+     "distance_km": 5138.5,
+     "triggered": true,
+     "trigger_utc": "2009-09-29T18:13:15Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 367,
+      "1": 292,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/52403.json"
+    },
+    {
+     "station": "51406",
+     "lat": -8.4925,
+     "lon": -125.0214,
+     "position_source": "ncei_deployment:51406_20080518to20100416",
+     "distance_km": 5168.7,
+     "triggered": true,
+     "trigger_utc": "2009-09-30T00:53:00Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 367,
+      "1": 292,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/51406.json"
+    },
+    {
+     "station": "52401",
+     "lat": 19.2561,
+     "lon": 155.7569,
+     "position_source": "ncei_deployment:52401_20090907to20100618",
+     "distance_km": 5224.4,
+     "triggered": true,
+     "trigger_utc": "2009-09-29T18:10:45Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 367,
+      "1": 292,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/52401.json"
+    },
+    {
+     "station": "21413",
+     "lat": 30.546,
+     "lon": 152.114,
+     "position_source": "ncei_deployment:21413_20080423to20100615",
+     "distance_km": 6392.3,
+     "triggered": true,
+     "trigger_utc": "2009-09-29T18:15:45Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 634,
+     "counts_by_mode": {
+      "15": 367,
+      "1": 251,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/21413.json"
+    },
+    {
+     "station": "46413",
+     "lat": 48.673,
+     "lon": -174.6143,
+     "position_source": "ncei_deployment:46413_20081119to20100523",
+     "distance_km": 7138.8,
+     "triggered": true,
+     "trigger_utc": "2009-09-30T01:53:00Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 671,
+     "counts_by_mode": {
+      "15": 359,
+      "1": 296,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/46413.json"
+    },
+    {
+     "station": "46408",
+     "lat": 49.6244,
+     "lon": -169.8531,
+     "position_source": "ncei_deployment:46408_20090622to20110701",
+     "distance_km": 7243.6,
+     "triggered": true,
+     "trigger_utc": "2009-09-30T02:01:30Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 624,
+     "counts_by_mode": {
+      "15": 367,
+      "1": 241,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/46408.json"
+    },
+    {
+     "station": "21418",
+     "lat": 38.7178,
+     "lon": 148.6983,
+     "position_source": "ncei_deployment:21418_20090709to20110713",
+     "distance_km": 7277.0,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/21418.json"
+    },
+    {
+     "station": "52404",
+     "lat": 20.9478,
+     "lon": 132.3122,
+     "position_source": "ncei_deployment:52404_20080417to20091226",
+     "distance_km": 7294.6,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/52404.json"
+    },
+    {
+     "station": "46402",
+     "lat": 51.0614,
+     "lon": -164.0017,
+     "position_source": "ncei_deployment:46402_20090612to20100520",
+     "distance_km": 7441.9,
+     "triggered": true,
+     "trigger_utc": "2009-09-30T01:47:30Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 627,
+     "counts_by_mode": {
+      "15": 324,
+      "1": 299,
+      "0.25": 4
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/46402.json"
+    },
+    {
+     "station": "21416",
+     "lat": 48.0456,
+     "lon": 163.4906,
+     "position_source": "ncei_deployment:21416_20090702to20100601",
+     "distance_km": 7468.6,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 149,
+     "counts_by_mode": {
+      "15": 149,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/21416.json"
+    },
+    {
+     "station": "21415",
+     "lat": 50.1762,
+     "lon": 171.8486,
+     "position_source": "ncei_deployment:21415_20090630to20110707",
+     "distance_km": 7469.0,
+     "triggered": true,
+     "trigger_utc": "2009-09-30T01:53:30Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 677,
+     "counts_by_mode": {
+      "15": 368,
+      "1": 293,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/21415.json"
+    },
+    {
+     "station": "46411",
+     "lat": 39.3271,
+     "lon": -127.013,
+     "position_source": "ncei_deployment:46411_20090524to20100917",
+     "distance_km": 7681.0,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/46411.json"
+    },
+    {
+     "station": "46412",
+     "lat": 32.4553,
+     "lon": -120.0,
+     "position_source": "ncei_deployment:46412_20080701to20091206",
+     "distance_km": 7686.8,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 377,
+     "counts_by_mode": {
+      "15": 377,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/46412.json"
+    },
+    {
+     "station": "46403",
+     "lat": 52.3822,
+     "lon": -156.9328,
+     "position_source": "ncei_deployment:46403_20090609to20100519",
+     "distance_km": 7687.1,
+     "triggered": true,
+     "trigger_utc": "2009-09-30T02:02:30Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 642,
+     "counts_by_mode": {
+      "15": 367,
+      "1": 243,
+      "0.25": 32
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/46403.json"
+    },
+    {
+     "station": "46407",
+     "lat": 42.5428,
+     "lon": -128.9003,
+     "position_source": "ncei_deployment:46407_20090527to20110529",
+     "distance_km": 7817.3,
+     "triggered": true,
+     "trigger_utc": "2009-09-30T02:16:30Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 638,
+     "counts_by_mode": {
+      "15": 366,
+      "1": 256,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/46407.json"
+    },
+    {
+     "station": "43412",
+     "lat": 16.0306,
+     "lon": -107.0014,
+     "position_source": "ncei_deployment:43412_20090506to20111205",
+     "distance_km": 7957.1,
+     "triggered": true,
+     "trigger_utc": "2009-09-30T04:47:45Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 687,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 292,
+      "0.25": 32
+     },
+     "quality_flags": [
+      "spikes"
+     ],
+     "file": "data/v1/events/2009-09-29-samoa/dart/43412.json"
+    },
+    {
+     "station": "46404",
+     "lat": 45.8628,
+     "lon": -128.7736,
+     "position_source": "ncei_deployment:46404_20090529to20100505",
+     "distance_km": 8089.2,
+     "triggered": true,
+     "trigger_utc": "2009-09-30T02:32:00Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 296,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/46404.json"
+    },
+    {
+     "station": "46409",
+     "lat": 55.3011,
+     "lon": -148.4947,
+     "position_source": "ncei_deployment:46409_20090606to20100508",
+     "distance_km": 8178.6,
+     "triggered": true,
+     "trigger_utc": "2009-09-30T02:53:00Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 296,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/46409.json"
+    },
+    {
+     "station": "46419",
+     "lat": 48.4785,
+     "lon": -129.3593,
+     "position_source": "ncei_deployment:46419_20060723to20100502",
+     "distance_km": 8270.6,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/46419.json"
+    },
+    {
+     "station": "46410",
+     "lat": 57.6317,
+     "lon": -143.8017,
+     "position_source": "ncei_deployment:46410_20090604to20110614",
+     "distance_km": 8537.3,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2009-09-29-samoa/dart/46410.json"
+    }
+   ],
+   "within_radius_without_data": [
+    {
+     "station": "52406",
+     "distance_km": 2736.6,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/52406t2009.txt.gz",
+       "rows_in": 45714,
+       "fill": 3652,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 540,
+       "conflict": 0,
+       "off_grid_kept": 60,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "52402",
+     "distance_km": 4787.1,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/52402t2009.txt.gz",
+       "rows_in": 26416,
+       "fill": 10601,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "52405",
+     "distance_km": 6878.6,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/52405t2009.txt.gz",
+       "rows_in": 11928,
+       "fill": 6003,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "21414",
+     "distance_km": 7228.1,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/21414t2009.txt.gz",
+       "rows_in": 11712,
+       "fill": 4948,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "21419",
+     "distance_km": 7404.9,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/21419t2009.txt.gz",
+       "rows_in": 5952,
+       "fill": 638,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "56003",
+     "distance_km": 7454.4,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/56003t2009.txt.gz",
+       "rows_in": 9144,
+       "fill": 1909,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "56001",
+     "distance_km": 8324.3,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/56001t2009.txt.gz",
+       "rows_in": 9183,
+       "fill": 689,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 60,
+       "conflict": 0,
+       "off_grid_kept": 60,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "43413",
+     "distance_km": 8449.9,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/43413t2009.txt.gz",
+       "rows_in": 21224,
+       "fill": 1762,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    }
+   ]
+  },
   "2010-02-27-maule": {
    "origin_utc": "2010-02-27T06:34:11Z",
    "lat": -36.122,
@@ -6395,6 +8220,749 @@
     }
    ]
   },
+  "2013-02-06-santa-cruz": {
+   "origin_utc": "2013-02-06T01:12:25Z",
+   "lat": -10.799,
+   "lon": 165.114,
+   "radius_km": 9000.0,
+   "darts": [
+    {
+     "station": "52406",
+     "lat": -5.2936,
+     "lon": 165.0019,
+     "position_source": "ncei_deployment:52406_20100705to20130817",
+     "distance_km": 612.3,
+     "triggered": true,
+     "trigger_utc": "2013-02-06T01:16:30Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 791,
+     "counts_by_mode": {
+      "15": 359,
+      "1": 416,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2013-02-06-santa-cruz/dart/52406.json"
+    },
+    {
+     "station": "55012",
+     "lat": -15.664,
+     "lon": 158.453,
+     "position_source": "ndbc_current_position",
+     "distance_km": 901.2,
+     "triggered": true,
+     "trigger_utc": "2013-02-06T01:16:00Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 903,
+     "counts_by_mode": {
+      "15": 351,
+      "1": 536,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2013-02-06-santa-cruz/dart/55012.json"
+    },
+    {
+     "station": "55023",
+     "lat": -14.715,
+     "lon": 153.537,
+     "position_source": "ndbc_current_position",
+     "distance_km": 1328.5,
+     "triggered": true,
+     "trigger_utc": "2013-02-06T01:23:30Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 791,
+     "counts_by_mode": {
+      "15": 359,
+      "1": 416,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2013-02-06-santa-cruz/dart/55023.json"
+    },
+    {
+     "station": "51425",
+     "lat": -9.5219,
+     "lon": -176.2478,
+     "position_source": "ncei_deployment:51425_20110818to20130824",
+     "distance_km": 2044.6,
+     "triggered": true,
+     "trigger_utc": "2013-02-06T01:29:15Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 296,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2013-02-06-santa-cruz/dart/51425.json"
+    },
+    {
+     "station": "52403",
+     "lat": 4.0522,
+     "lon": 145.6078,
+     "position_source": "ncei_deployment:52403_20120731to20130801",
+     "distance_km": 2718.2,
+     "triggered": true,
+     "trigger_utc": "2013-02-06T05:01:45Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 638,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 243,
+      "0.25": 32
+     },
+     "quality_flags": [
+      "spikes"
+     ],
+     "file": "data/v1/events/2013-02-06-santa-cruz/dart/52403.json"
+    },
+    {
+     "station": "52402",
+     "lat": 11.8628,
+     "lon": 154.0244,
+     "position_source": "ncei_deployment:52402_20120804to20130807",
+     "distance_km": 2801.8,
+     "triggered": true,
+     "trigger_utc": "2013-02-06T01:38:45Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 984,
+     "counts_by_mode": {
+      "15": 347,
+      "1": 605,
+      "0.25": 32
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2013-02-06-santa-cruz/dart/52402.json"
+    },
+    {
+     "station": "52401",
+     "lat": 19.2514,
+     "lon": 155.7842,
+     "position_source": "ncei_deployment:52401_20120801to20140901",
+     "distance_km": 3494.4,
+     "triggered": true,
+     "trigger_utc": "2013-02-06T05:31:45Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 670,
+     "counts_by_mode": {
+      "15": 365,
+      "1": 273,
+      "0.25": 32
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2013-02-06-santa-cruz/dart/52401.json"
+    },
+    {
+     "station": "55013",
+     "lat": -46.665,
+     "lon": 161.001,
+     "position_source": "ndbc_current_position",
+     "distance_km": 4007.0,
+     "triggered": true,
+     "trigger_utc": "2013-02-06T01:56:00Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 679,
+     "counts_by_mode": {
+      "15": 307,
+      "1": 356,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2013-02-06-santa-cruz/dart/55013.json"
+    },
+    {
+     "station": "55015",
+     "lat": -46.956,
+     "lon": 160.343,
+     "position_source": "ndbc_current_position",
+     "distance_km": 4045.5,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2013-02-06-santa-cruz/dart/55015.json"
+    },
+    {
+     "station": "21413",
+     "lat": 30.52,
+     "lon": 152.1103,
+     "position_source": "ncei_deployment:21413_20120714to20140905",
+     "distance_km": 4800.1,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2013-02-06-santa-cruz/dart/21413.json"
+    },
+    {
+     "station": "56003",
+     "lat": -15.019,
+     "lon": 118.073,
+     "position_source": "ndbc_current_position",
+     "distance_km": 5111.1,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2013-02-06-santa-cruz/dart/56003.json"
+    },
+    {
+     "station": "51407",
+     "lat": 19.5778,
+     "lon": -156.5856,
+     "position_source": "ncei_deployment:51407_20110928to20130917",
+     "distance_km": 5385.3,
+     "triggered": true,
+     "trigger_utc": "2013-02-06T07:33:45Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 834,
+     "counts_by_mode": {
+      "15": 342,
+      "1": 476,
+      "0.25": 16
+     },
+     "quality_flags": [
+      "spikes"
+     ],
+     "file": "data/v1/events/2013-02-06-santa-cruz/dart/51407.json"
+    },
+    {
+     "station": "56001",
+     "lat": -14.046,
+     "lon": 110.028,
+     "position_source": "ndbc_current_position",
+     "distance_km": 5980.2,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2013-02-06-santa-cruz/dart/56001.json"
+    },
+    {
+     "station": "21419",
+     "lat": 44.4547,
+     "lon": 155.735,
+     "position_source": "ncei_deployment:21419_20120709to20130711",
+     "distance_km": 6216.3,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 220,
+     "counts_by_mode": {
+      "15": 220,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2013-02-06-santa-cruz/dart/21419.json"
+    },
+    {
+     "station": "21402",
+     "lat": 46.488,
+     "lon": 158.343,
+     "position_source": "ndbc_current_position",
+     "distance_km": 6405.7,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 372,
+     "counts_by_mode": {
+      "15": 372,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2013-02-06-santa-cruz/dart/21402.json"
+    },
+    {
+     "station": "21415",
+     "lat": 50.1804,
+     "lon": 171.8458,
+     "position_source": "ncei_deployment:21415_20110706to20130531",
+     "distance_km": 6812.2,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 795,
+     "counts_by_mode": {
+      "15": 179,
+      "1": 600,
+      "0.25": 16
+     },
+     "quality_flags": [
+      "spikes",
+      "noisy_pre_origin"
+     ],
+     "file": "data/v1/events/2013-02-06-santa-cruz/dart/21415.json"
+    },
+    {
+     "station": "46408",
+     "lat": 49.6353,
+     "lon": -169.8778,
+     "position_source": "ncei_deployment:46408_20120629to20130628",
+     "distance_km": 7149.0,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 340,
+     "counts_by_mode": {
+      "15": 340,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2013-02-06-santa-cruz/dart/46408.json"
+    },
+    {
+     "station": "46402",
+     "lat": 51.0675,
+     "lon": -164.0233,
+     "position_source": "ncei_deployment:46402_20120628to20140928",
+     "distance_km": 7495.7,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2013-02-06-santa-cruz/dart/46402.json"
+    },
+    {
+     "station": "51406",
+     "lat": -8.48,
+     "lon": -125.03,
+     "position_source": "ncei_deployment:51406_20100417to20140910",
+     "distance_km": 7646.2,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2013-02-06-santa-cruz/dart/51406.json"
+    },
+    {
+     "station": "46409",
+     "lat": 55.3006,
+     "lon": -148.4994,
+     "position_source": "ncei_deployment:46409_20120623to20141006",
+     "distance_km": 8518.0,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2013-02-06-santa-cruz/dart/46409.json"
+    },
+    {
+     "station": "23401",
+     "lat": 8.86,
+     "lon": 88.55,
+     "position_source": "ndbc_current_position",
+     "distance_km": 8746.4,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2013-02-06-santa-cruz/dart/23401.json"
+    },
+    {
+     "station": "46410",
+     "lat": 57.6353,
+     "lon": -143.7992,
+     "position_source": "ncei_deployment:46410_20110613to20130620",
+     "distance_km": 8906.0,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2013-02-06-santa-cruz/dart/46410.json"
+    },
+    {
+     "station": "46411",
+     "lat": 39.3425,
+     "lon": -127.0208,
+     "position_source": "ncei_deployment:46411_20110531to20131025",
+     "distance_km": 8935.6,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2013-02-06-santa-cruz/dart/46411.json"
+    },
+    {
+     "station": "46407",
+     "lat": 42.6639,
+     "lon": -128.8136,
+     "position_source": "ncei_deployment:46407_20121005to20140307",
+     "distance_km": 8945.1,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2013-02-06-santa-cruz/dart/46407.json"
+    }
+   ],
+   "within_radius_without_data": [
+    {
+     "station": "51426",
+     "distance_km": 3143.3,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/51426t2013.txt.gz",
+       "rows_in": 9148,
+       "fill": 20,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "55042",
+     "distance_km": 3793.7,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/55042t2013.txt.gz",
+       "rows_in": 8928,
+       "fill": 4176,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "52405",
+     "distance_km": 4474.8,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/52405t2013.txt.gz",
+       "rows_in": 18100,
+       "fill": 2225,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 120,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "52404",
+     "distance_km": 5030.8,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/52404t2013.txt.gz",
+       "rows_in": 11808,
+       "fill": 3967,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "53046",
+     "distance_km": 5612.5,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/53046t2013.txt.gz",
+       "rows_in": 19194,
+       "fill": 11839,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "21418",
+     "distance_km": 5761.8,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/21418t2013.txt.gz",
+       "rows_in": 20065,
+       "fill": 1737,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 120,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "21348",
+     "distance_km": 5876.4,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/21348t2013.txt.gz",
+       "rows_in": 29692,
+       "fill": 7480,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "21347",
+     "distance_km": 5948.9,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/21347t2013.txt.gz",
+       "rows_in": 29692,
+       "fill": 5061,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "21346",
+     "distance_km": 6007.0,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/21346t2013.txt.gz",
+       "rows_in": 29528,
+       "fill": 5469,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "21401",
+     "distance_km": 6075.2,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/21401t2013.txt.gz",
+       "rows_in": 2992,
+       "fill": 2972,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "21416",
+     "distance_km": 6546.5,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/21416t2013.txt.gz",
+       "rows_in": 8956,
+       "fill": 5588,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "21414",
+     "distance_km": 6767.6,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/21414t2013.txt.gz",
+       "rows_in": 18279,
+       "fill": 449,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "46413",
+     "distance_km": 6879.5,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/46413t2013.txt.gz",
+       "rows_in": 13044,
+       "fill": 6118,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "46403",
+     "distance_km": 7924.8,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/46403t2013.txt.gz",
+       "rows_in": 27071,
+       "fill": 5895,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "23227",
+     "distance_km": 8671.7,
+     "reason": "no data in window (pre-origin 140, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/23227t2013.txt.gz",
+       "rows_in": 40782,
+       "fill": 10914,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 300,
+       "conflict": 0,
+       "off_grid_kept": 60,
+       "malformed": 0
+      }
+     ]
+    }
+   ]
+  },
   "2014-04-01-iquique": {
    "origin_utc": "2014-04-01T23:46:47Z",
    "lat": -19.61,
@@ -6709,6 +9277,337 @@
     {
      "station": "44401",
      "distance_km": 6717.7,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/44401t2014.txt.gz",
+       "rows_in": 26400,
+       "fill": 2609,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    }
+   ]
+  },
+  "2014-04-03-iquique-aftershock": {
+   "origin_utc": "2014-04-03T02:43:13Z",
+   "lat": -20.571,
+   "lon": -70.493,
+   "radius_km": 9000.0,
+   "darts": [
+    {
+     "station": "32401",
+     "lat": -20.611,
+     "lon": -73.394,
+     "position_source": "ndbc_current_position",
+     "distance_km": 302.0,
+     "triggered": true,
+     "trigger_utc": "2014-04-04T01:40:45Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": true,
+     "n_samples": 1412,
+     "counts_by_mode": {
+      "15": 257,
+      "1": 1131,
+      "0.25": 24
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2014-04-03-iquique-aftershock/dart/32401.json"
+    },
+    {
+     "station": "32402",
+     "lat": -26.743,
+     "lon": -73.983,
+     "position_source": "ndbc_current_position",
+     "distance_km": 772.8,
+     "triggered": true,
+     "trigger_utc": "2014-04-03T02:50:30Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 1190,
+     "counts_by_mode": {
+      "15": 326,
+      "1": 832,
+      "0.25": 32
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2014-04-03-iquique-aftershock/dart/32402.json"
+    },
+    {
+     "station": "32412",
+     "lat": -17.98,
+     "lon": -86.3456,
+     "position_source": "ncei_deployment:32412_20140305to20170530",
+     "distance_km": 1687.9,
+     "triggered": true,
+     "trigger_utc": "2014-04-03T02:50:45Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 1395,
+     "counts_by_mode": {
+      "15": 316,
+      "1": 967,
+      "0.25": 112
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2014-04-03-iquique-aftershock/dart/32412.json"
+    },
+    {
+     "station": "32413",
+     "lat": -7.4056,
+     "lon": -93.5017,
+     "position_source": "ncei_deployment:32413_20140327to20160317",
+     "distance_km": 2875.6,
+     "triggered": true,
+     "trigger_utc": "2014-04-03T02:55:15Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 1319,
+     "counts_by_mode": {
+      "15": 321,
+      "1": 902,
+      "0.25": 96
+     },
+     "quality_flags": [
+      "spikes"
+     ],
+     "file": "data/v1/events/2014-04-03-iquique-aftershock/dart/32413.json"
+    },
+    {
+     "station": "32411",
+     "lat": 4.8428,
+     "lon": -90.8442,
+     "position_source": "ncei_deployment:32411_20140324to20160317",
+     "distance_km": 3594.7,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 652,
+     "counts_by_mode": {
+      "15": 365,
+      "1": 271,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2014-04-03-iquique-aftershock/dart/32411.json"
+    },
+    {
+     "station": "42407",
+     "lat": 15.3067,
+     "lon": -68.1856,
+     "position_source": "ncei_deployment:42407_20120429to20140528",
+     "distance_km": 3997.4,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 367,
+      "1": 292,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2014-04-03-iquique-aftershock/dart/42407.json"
+    },
+    {
+     "station": "43413",
+     "lat": 10.8358,
+     "lon": -100.1406,
+     "position_source": "ncei_deployment:43413_20140321to20160314",
+     "distance_km": 4765.0,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 685,
+     "counts_by_mode": {
+      "15": 364,
+      "1": 289,
+      "0.25": 32
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2014-04-03-iquique-aftershock/dart/43413.json"
+    },
+    {
+     "station": "41420",
+     "lat": 23.4964,
+     "lon": -67.3256,
+     "position_source": "ncei_deployment:41420_20120510to20140517",
+     "distance_km": 4912.1,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 655,
+     "counts_by_mode": {
+      "15": 347,
+      "1": 292,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2014-04-03-iquique-aftershock/dart/41420.json"
+    },
+    {
+     "station": "41421",
+     "lat": 23.3992,
+     "lon": -63.9061,
+     "position_source": "ncei_deployment:41421_20130427to20140518",
+     "distance_km": 4941.1,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2014-04-03-iquique-aftershock/dart/41421.json"
+    },
+    {
+     "station": "43412",
+     "lat": 16.0106,
+     "lon": -106.9944,
+     "position_source": "ncei_deployment:43412_20140318to20160311",
+     "distance_km": 5694.2,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 670,
+     "counts_by_mode": {
+      "15": 365,
+      "1": 273,
+      "0.25": 32
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2014-04-03-iquique-aftershock/dart/43412.json"
+    },
+    {
+     "station": "41424",
+     "lat": 32.9319,
+     "lon": -72.4758,
+     "position_source": "ncei_deployment:41424_20120806to20140417",
+     "distance_km": 5953.0,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 650,
+     "counts_by_mode": {
+      "15": 351,
+      "1": 295,
+      "0.25": 4
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2014-04-03-iquique-aftershock/dart/41424.json"
+    },
+    {
+     "station": "46412",
+     "lat": 32.4628,
+     "lon": -120.5658,
+     "position_source": "ncei_deployment:46412_20140312to20170114",
+     "distance_km": 7943.1,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 670,
+     "counts_by_mode": {
+      "15": 365,
+      "1": 273,
+      "0.25": 32
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2014-04-03-iquique-aftershock/dart/46412.json"
+    },
+    {
+     "station": "46411",
+     "lat": 39.3487,
+     "lon": -127.0153,
+     "position_source": "ncei_deployment:46411_20131025to20150312",
+     "distance_km": 8876.6,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 678,
+     "counts_by_mode": {
+      "15": 364,
+      "1": 282,
+      "0.25": 32
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2014-04-03-iquique-aftershock/dart/46411.json"
+    }
+   ],
+   "within_radius_without_data": [
+    {
+     "station": "32066",
+     "distance_km": 2483.8,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/32066t2014.txt.gz",
+       "rows_in": 29184,
+       "fill": 14445,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "32067",
+     "distance_km": 2633.8,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/32067t2014.txt.gz",
+       "rows_in": 26744,
+       "fill": 9405,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 136,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "44402",
+     "distance_km": 6668.8,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/44402t2014.txt.gz",
+       "rows_in": 24061,
+       "fill": 233,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "44401",
+     "distance_km": 6809.8,
      "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
      "sources": [
       {
@@ -7101,6 +10000,1609 @@
        "url": "https://www.ndbc.noaa.gov/data/historical/dart/46412t2015.txt.gz",
        "rows_in": 35040,
        "fill": 4316,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    }
+   ]
+  },
+  "2016-04-16-ecuador": {
+   "origin_utc": "2016-04-16T23:58:36Z",
+   "lat": 0.382,
+   "lon": -79.922,
+   "radius_km": 9000.0,
+   "darts": [
+    {
+     "station": "32067",
+     "lat": 0.641,
+     "lon": -81.262,
+     "position_source": "ndbc_current_position",
+     "distance_km": 151.8,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 339,
+     "counts_by_mode": {
+      "15": 339,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-04-16-ecuador/dart/32067.json"
+    },
+    {
+     "station": "32489",
+     "lat": 2.998,
+     "lon": -79.101,
+     "position_source": "ndbc_current_position",
+     "distance_km": 304.9,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-04-16-ecuador/dart/32489.json"
+    },
+    {
+     "station": "32411",
+     "lat": 4.9925,
+     "lon": -90.8436,
+     "position_source": "ncei_deployment:32411_20160317to20180201",
+     "distance_km": 1316.7,
+     "triggered": true,
+     "trigger_utc": "2016-04-17T00:04:45Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 367,
+      "1": 292,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-04-16-ecuador/dart/32411.json"
+    },
+    {
+     "station": "32413",
+     "lat": -7.3867,
+     "lon": -93.48,
+     "position_source": "ncei_deployment:32413_20160317to20170624",
+     "distance_km": 1734.1,
+     "triggered": true,
+     "trigger_utc": "2016-04-17T00:05:30Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 367,
+      "1": 292,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-04-16-ecuador/dart/32413.json"
+    },
+    {
+     "station": "42407",
+     "lat": 15.2528,
+     "lon": -68.2319,
+     "position_source": "ncei_deployment:42407_20140527to20170313",
+     "distance_km": 2093.5,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-04-16-ecuador/dart/42407.json"
+    },
+    {
+     "station": "32401",
+     "lat": -20.611,
+     "lon": -73.394,
+     "position_source": "ndbc_current_position",
+     "distance_km": 2440.0,
+     "triggered": true,
+     "trigger_utc": "2016-04-17T00:10:30Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 367,
+      "1": 292,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-04-16-ecuador/dart/32401.json"
+    },
+    {
+     "station": "43413",
+     "lat": 10.8361,
+     "lon": -100.14,
+     "position_source": "ncei_deployment:43413_20160314to20180203",
+     "distance_km": 2518.4,
+     "triggered": true,
+     "trigger_utc": "2016-04-17T00:14:45Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 367,
+      "1": 292,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-04-16-ecuador/dart/43413.json"
+    },
+    {
+     "station": "42409",
+     "lat": 25.8675,
+     "lon": -89.265,
+     "position_source": "ncei_deployment:42409_20151029to20180218",
+     "distance_km": 3005.8,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-04-16-ecuador/dart/42409.json"
+    },
+    {
+     "station": "32402",
+     "lat": -26.743,
+     "lon": -73.983,
+     "position_source": "ndbc_current_position",
+     "distance_km": 3082.5,
+     "triggered": true,
+     "trigger_utc": "2016-04-17T00:12:15Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 367,
+      "1": 292,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-04-16-ecuador/dart/32402.json"
+    },
+    {
+     "station": "41421",
+     "lat": 23.41,
+     "lon": -63.895,
+     "position_source": "ncei_deployment:41421_20140518to20170401",
+     "distance_km": 3090.3,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-04-16-ecuador/dart/41421.json"
+    },
+    {
+     "station": "43412",
+     "lat": 16.02,
+     "lon": -106.9892,
+     "position_source": "ncei_deployment:43412_20160311to20180131",
+     "distance_km": 3440.3,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-04-16-ecuador/dart/43412.json"
+    },
+    {
+     "station": "41424",
+     "lat": 32.9433,
+     "lon": -72.4831,
+     "position_source": "ncei_deployment:41424_20150421to20160430",
+     "distance_km": 3703.4,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-04-16-ecuador/dart/41424.json"
+    },
+    {
+     "station": "44402",
+     "lat": 39.2964,
+     "lon": -70.6531,
+     "position_source": "ncei_deployment:44402_20140503to20160423",
+     "distance_km": 4428.6,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-04-16-ecuador/dart/44402.json"
+    },
+    {
+     "station": "46412",
+     "lat": 32.4628,
+     "lon": -120.5658,
+     "position_source": "ncei_deployment:46412_20140312to20170114",
+     "distance_km": 5551.6,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 380,
+     "counts_by_mode": {
+      "15": 380,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-04-16-ecuador/dart/46412.json"
+    },
+    {
+     "station": "46411",
+     "lat": 39.3364,
+     "lon": -127.0754,
+     "position_source": "ncei_deployment:46411_20151017to20170528",
+     "distance_km": 6447.3,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-04-16-ecuador/dart/46411.json"
+    },
+    {
+     "station": "46404",
+     "lat": 45.8663,
+     "lon": -128.7445,
+     "position_source": "ncei_deployment:46404_20150308to20170601",
+     "distance_km": 6939.0,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-04-16-ecuador/dart/46404.json"
+    },
+    {
+     "station": "46419",
+     "lat": 48.788,
+     "lon": -129.6173,
+     "position_source": "ncei_deployment:46419_20151014to20170603",
+     "distance_km": 7167.3,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-04-16-ecuador/dart/46419.json"
+    },
+    {
+     "station": "46410",
+     "lat": 57.6494,
+     "lon": -143.8025,
+     "position_source": "ncei_deployment:46410_20151007to20170608",
+     "distance_km": 8455.5,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-04-16-ecuador/dart/46410.json"
+    },
+    {
+     "station": "51407",
+     "lat": 19.5606,
+     "lon": -156.5472,
+     "position_source": "ncei_deployment:51407_20140708to20170206",
+     "distance_km": 8593.1,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 360,
+     "counts_by_mode": {
+      "15": 360,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-04-16-ecuador/dart/51407.json"
+    },
+    {
+     "station": "46409",
+     "lat": 55.3014,
+     "lon": -148.4992,
+     "position_source": "ncei_deployment:46409_20141007to20160703",
+     "distance_km": 8637.5,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-04-16-ecuador/dart/46409.json"
+    }
+   ],
+   "within_radius_without_data": [
+    {
+     "station": "32412",
+     "distance_km": 2159.3,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/32412t2016.txt.gz",
+       "rows_in": 8736,
+       "fill": 2415,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "32403",
+     "distance_km": 2753.4,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/32403t2016.txt.gz",
+       "rows_in": 35136,
+       "fill": 35136,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "41420",
+     "distance_km": 2905.4,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/41420t2016.txt.gz",
+       "rows_in": 35136,
+       "fill": 2988,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "32404",
+     "distance_km": 3672.1,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/32404t2016.txt.gz",
+       "rows_in": 2976,
+       "fill": 2976,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "34420",
+     "distance_km": 4047.7,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/34420t2016.txt.gz",
+       "rows_in": 35136,
+       "fill": 35136,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "44401",
+     "distance_km": 5145.8,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/44401t2016.txt.gz",
+       "rows_in": 8640,
+       "fill": 4391,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "46451",
+     "distance_km": 6675.7,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/46451t2016.txt.gz",
+       "rows_in": 35136,
+       "fill": 35136,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "46452",
+     "distance_km": 6679.1,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/46452t2016.txt.gz",
+       "rows_in": 35136,
+       "fill": 35136,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "46407",
+     "distance_km": 6759.7,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/46407t2016.txt.gz",
+       "rows_in": 26304,
+       "fill": 1928,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    }
+   ]
+  },
+  "2016-11-13-kaikoura": {
+   "origin_utc": "2016-11-13T11:02:56Z",
+   "lat": -42.737,
+   "lon": 173.054,
+   "radius_km": 9000.0,
+   "darts": [
+    {
+     "station": "55015",
+     "lat": -46.956,
+     "lon": 160.343,
+     "position_source": "ndbc_current_position",
+     "distance_km": 1104.7,
+     "triggered": true,
+     "trigger_utc": "2016-11-13T11:09:30Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 296,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-11-13-kaikoura/dart/55015.json"
+    },
+    {
+     "station": "51426",
+     "lat": -23.0917,
+     "lon": -168.4067,
+     "position_source": "ncei_deployment:51426_20160913to20190706",
+     "distance_km": 2773.5,
+     "triggered": true,
+     "trigger_utc": "2016-11-13T11:13:45Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 874,
+     "counts_by_mode": {
+      "15": 353,
+      "1": 441,
+      "0.25": 80
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-11-13-kaikoura/dart/51426.json"
+    },
+    {
+     "station": "55012",
+     "lat": -15.664,
+     "lon": 158.453,
+     "position_source": "ndbc_current_position",
+     "distance_km": 3315.9,
+     "triggered": true,
+     "trigger_utc": "2016-11-13T11:17:45Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 296,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-11-13-kaikoura/dart/55012.json"
+    },
+    {
+     "station": "55023",
+     "lat": -14.715,
+     "lon": 153.537,
+     "position_source": "ndbc_current_position",
+     "distance_km": 3630.9,
+     "triggered": true,
+     "trigger_utc": "2016-11-13T11:22:00Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 296,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-11-13-kaikoura/dart/55023.json"
+    },
+    {
+     "station": "51425",
+     "lat": -9.515,
+     "lon": -176.32,
+     "position_source": "ncei_deployment:51425_20160905to20180822",
+     "distance_km": 3836.2,
+     "triggered": true,
+     "trigger_utc": "2016-11-13T11:21:30Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 296,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-11-13-kaikoura/dart/51425.json"
+    },
+    {
+     "station": "52406",
+     "lat": -5.3061,
+     "lon": 164.9761,
+     "position_source": "ncei_deployment:52406_20160714to20170814",
+     "distance_km": 4237.6,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-11-13-kaikoura/dart/52406.json"
+    },
+    {
+     "station": "52403",
+     "lat": 4.0183,
+     "lon": 145.54,
+     "position_source": "ncei_deployment:52403_20150817to20170128",
+     "distance_km": 5889.9,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-11-13-kaikoura/dart/52403.json"
+    },
+    {
+     "station": "56003",
+     "lat": -15.019,
+     "lon": 118.073,
+     "position_source": "ndbc_current_position",
+     "distance_km": 6042.6,
+     "triggered": true,
+     "trigger_utc": "2016-11-13T11:35:00Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 296,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-11-13-kaikoura/dart/56003.json"
+    },
+    {
+     "station": "52402",
+     "lat": 11.8589,
+     "lon": 154.0211,
+     "position_source": "ncei_deployment:52402_20150820to20170201",
+     "distance_km": 6373.0,
+     "triggered": true,
+     "trigger_utc": "2016-11-13T11:42:00Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 296,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-11-13-kaikoura/dart/52402.json"
+    },
+    {
+     "station": "56001",
+     "lat": -14.046,
+     "lon": 110.028,
+     "position_source": "ndbc_current_position",
+     "distance_km": 6760.4,
+     "triggered": true,
+     "trigger_utc": "2016-11-13T11:36:30Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 296,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-11-13-kaikoura/dart/56001.json"
+    },
+    {
+     "station": "52401",
+     "lat": 19.2656,
+     "lon": 155.7344,
+     "position_source": "ncei_deployment:52401_20140902to20170202",
+     "distance_km": 7119.1,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-11-13-kaikoura/dart/52401.json"
+    },
+    {
+     "station": "52405",
+     "lat": 12.985,
+     "lon": 132.165,
+     "position_source": "ncei_deployment:52405_20150831to20180719",
+     "distance_km": 7465.0,
+     "triggered": true,
+     "trigger_utc": "2016-11-13T11:42:45Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 296,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-11-13-kaikoura/dart/52405.json"
+    },
+    {
+     "station": "51407",
+     "lat": 19.5606,
+     "lon": -156.5472,
+     "position_source": "ncei_deployment:51407_20140708to20170206",
+     "distance_km": 7594.7,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-11-13-kaikoura/dart/51407.json"
+    }
+   ],
+   "within_radius_without_data": [
+    {
+     "station": "55042",
+     "distance_km": 939.1,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/55042t2016.txt.gz",
+       "rows_in": 34116,
+       "fill": 5951,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 420,
+       "conflict": 0,
+       "off_grid_kept": 60,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "54401",
+     "distance_km": 1611.4,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/54401t2016.txt.gz",
+       "rows_in": 2912,
+       "fill": 2236,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "52404",
+     "distance_km": 8200.6,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/52404t2016.txt.gz",
+       "rows_in": 9052,
+       "fill": 783,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "34420",
+     "distance_km": 8879.3,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/34420t2016.txt.gz",
+       "rows_in": 35136,
+       "fill": 35136,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    }
+   ]
+  },
+  "2016-12-17-new-ireland": {
+   "origin_utc": "2016-12-17T10:51:10Z",
+   "lat": -4.505,
+   "lon": 153.522,
+   "radius_km": 9000.0,
+   "darts": [
+    {
+     "station": "55023",
+     "lat": -14.715,
+     "lon": 153.537,
+     "position_source": "ndbc_current_position",
+     "distance_km": 1135.3,
+     "triggered": true,
+     "trigger_utc": "2016-12-17T10:56:15Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 731,
+     "counts_by_mode": {
+      "15": 359,
+      "1": 356,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/55023.json"
+    },
+    {
+     "station": "52406",
+     "lat": -5.3061,
+     "lon": 164.9761,
+     "position_source": "ncei_deployment:52406_20160714to20170814",
+     "distance_km": 1272.1,
+     "triggered": true,
+     "trigger_utc": "2016-12-17T10:57:30Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 676,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 297,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/52406.json"
+    },
+    {
+     "station": "52403",
+     "lat": 4.0183,
+     "lon": 145.54,
+     "position_source": "ncei_deployment:52403_20150817to20170128",
+     "distance_km": 1297.9,
+     "triggered": true,
+     "trigger_utc": "2016-12-17T11:11:45Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 296,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/52403.json"
+    },
+    {
+     "station": "55012",
+     "lat": -15.664,
+     "lon": 158.453,
+     "position_source": "ndbc_current_position",
+     "distance_km": 1352.8,
+     "triggered": true,
+     "trigger_utc": "2016-12-17T10:54:00Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 731,
+     "counts_by_mode": {
+      "15": 359,
+      "1": 356,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/55012.json"
+    },
+    {
+     "station": "52402",
+     "lat": 11.8589,
+     "lon": 154.0211,
+     "position_source": "ncei_deployment:52402_20150820to20170201",
+     "distance_km": 1820.4,
+     "triggered": true,
+     "trigger_utc": "2016-12-17T11:11:00Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 296,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/52402.json"
+    },
+    {
+     "station": "52401",
+     "lat": 19.2656,
+     "lon": 155.7344,
+     "position_source": "ncei_deployment:52401_20140902to20170202",
+     "distance_km": 2654.2,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/52401.json"
+    },
+    {
+     "station": "52405",
+     "lat": 12.985,
+     "lon": 132.165,
+     "position_source": "ncei_deployment:52405_20150831to20180719",
+     "distance_km": 3057.2,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/52405.json"
+    },
+    {
+     "station": "51425",
+     "lat": -9.515,
+     "lon": -176.32,
+     "position_source": "ncei_deployment:51425_20160905to20180822",
+     "distance_km": 3373.0,
+     "triggered": true,
+     "trigger_utc": "2016-12-17T11:07:15Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 296,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/51425.json"
+    },
+    {
+     "station": "56003",
+     "lat": -15.019,
+     "lon": 118.073,
+     "position_source": "ndbc_current_position",
+     "distance_km": 4049.3,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/56003.json"
+    },
+    {
+     "station": "51426",
+     "lat": -23.0917,
+     "lon": -168.4067,
+     "position_source": "ncei_deployment:51426_20160913to20190706",
+     "distance_km": 4578.1,
+     "triggered": true,
+     "trigger_utc": "2016-12-17T11:12:30Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 296,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/51426.json"
+    },
+    {
+     "station": "55015",
+     "lat": -46.956,
+     "lon": 160.343,
+     "position_source": "ndbc_current_position",
+     "distance_km": 4765.6,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 380,
+     "counts_by_mode": {
+      "15": 380,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/55015.json"
+    },
+    {
+     "station": "56001",
+     "lat": -14.046,
+     "lon": 110.028,
+     "position_source": "ndbc_current_position",
+     "distance_km": 4880.6,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 372,
+     "counts_by_mode": {
+      "15": 372,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/56001.json"
+    },
+    {
+     "station": "21402",
+     "lat": 46.488,
+     "lon": 158.343,
+     "position_source": "ndbc_current_position",
+     "distance_km": 5690.0,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 212,
+     "counts_by_mode": {
+      "15": 212,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/21402.json"
+    },
+    {
+     "station": "21416",
+     "lat": 48.1283,
+     "lon": 163.3117,
+     "position_source": "ncei_deployment:21416_20160715to20180618",
+     "distance_km": 5929.9,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 380,
+     "counts_by_mode": {
+      "15": 380,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/21416.json"
+    },
+    {
+     "station": "51407",
+     "lat": 19.5606,
+     "lon": -156.5472,
+     "position_source": "ncei_deployment:51407_20140708to20170206",
+     "distance_km": 6078.2,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/51407.json"
+    },
+    {
+     "station": "21415",
+     "lat": 50.1667,
+     "lon": 171.915,
+     "position_source": "ncei_deployment:21415_20160713to20170629",
+     "distance_km": 6330.5,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/21415.json"
+    },
+    {
+     "station": "21414",
+     "lat": 48.9567,
+     "lon": 178.2167,
+     "position_source": "ncei_deployment:21414_20160711to20180614",
+     "distance_km": 6407.3,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 344,
+     "counts_by_mode": {
+      "15": 344,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/21414.json"
+    },
+    {
+     "station": "46413",
+     "lat": 48.0017,
+     "lon": -174.2017,
+     "position_source": "ncei_deployment:46413_20160710to20200629",
+     "distance_km": 6630.4,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/46413.json"
+    },
+    {
+     "station": "46408",
+     "lat": 49.6625,
+     "lon": -169.8719,
+     "position_source": "ncei_deployment:46408_20140925to20170620",
+     "distance_km": 6975.6,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/46408.json"
+    },
+    {
+     "station": "23227",
+     "lat": 6.265,
+     "lon": 88.653,
+     "position_source": "ndbc_current_position",
+     "distance_km": 7300.2,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 360,
+     "counts_by_mode": {
+      "15": 360,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/23227.json"
+    },
+    {
+     "station": "46402",
+     "lat": 51.02,
+     "lon": -164.0711,
+     "position_source": "ncei_deployment:46402_20151001to20170619",
+     "distance_km": 7372.0,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/46402.json"
+    },
+    {
+     "station": "23220",
+     "lat": 14.433,
+     "lon": 89.333,
+     "position_source": "ndbc_current_position",
+     "distance_km": 7380.3,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 360,
+     "counts_by_mode": {
+      "15": 360,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/23220.json"
+    },
+    {
+     "station": "23218",
+     "lat": 10.165,
+     "lon": 88.5,
+     "position_source": "ndbc_current_position",
+     "distance_km": 7382.3,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 360,
+     "counts_by_mode": {
+      "15": 360,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/23218.json"
+    },
+    {
+     "station": "23219",
+     "lat": 13.472,
+     "lon": 88.998,
+     "position_source": "ndbc_current_position",
+     "distance_km": 7394.8,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 360,
+     "counts_by_mode": {
+      "15": 360,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/23219.json"
+    },
+    {
+     "station": "23223",
+     "lat": 17.333,
+     "lon": 89.483,
+     "position_source": "ndbc_current_position",
+     "distance_km": 7433.0,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/23223.json"
+    },
+    {
+     "station": "46403",
+     "lat": 52.665,
+     "lon": -156.9467,
+     "position_source": "ncei_deployment:46403_20160705to20180608",
+     "distance_km": 7865.3,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/46403.json"
+    },
+    {
+     "station": "46409",
+     "lat": 55.3,
+     "lon": -148.5153,
+     "position_source": "ncei_deployment:46409_20160703to20180606",
+     "distance_km": 8486.5,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/46409.json"
+    },
+    {
+     "station": "46410",
+     "lat": 57.6494,
+     "lon": -143.8025,
+     "position_source": "ncei_deployment:46410_20151007to20170608",
+     "distance_km": 8864.1,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2016-12-17-new-ireland/dart/46410.json"
+    }
+   ],
+   "within_radius_without_data": [
+    {
+     "station": "52404",
+     "distance_km": 3639.0,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/52404t2016.txt.gz",
+       "rows_in": 9052,
+       "fill": 783,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "55042",
+     "distance_km": 4549.9,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/55042t2016.txt.gz",
+       "rows_in": 34116,
+       "fill": 5951,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 420,
+       "conflict": 0,
+       "off_grid_kept": 60,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "54401",
+     "distance_km": 4691.7,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/54401t2016.txt.gz",
+       "rows_in": 2912,
+       "fill": 2236,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "21418",
+     "distance_km": 4827.4,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/21418t2016.txt.gz",
+       "rows_in": 2976,
+       "fill": 2960,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "21348",
+     "distance_km": 4885.6,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/21348t2016.txt.gz",
+       "rows_in": 23616,
+       "fill": 9287,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "21347",
+     "distance_km": 4967.8,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/21347t2016.txt.gz",
+       "rows_in": 27184,
+       "fill": 3115,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "21346",
+     "distance_km": 5038.2,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/21346t2016.txt.gz",
+       "rows_in": 26916,
+       "fill": 4799,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "21419",
+     "distance_km": 5441.8,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/21419t2016.txt.gz",
+       "rows_in": 20448,
+       "fill": 911,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "23217",
+     "distance_km": 6929.7,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/23217t2016.txt.gz",
+       "rows_in": 8832,
+       "fill": 3700,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "23401",
+     "distance_km": 7353.6,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/23401t2016.txt.gz",
+       "rows_in": 9052,
+       "fill": 1263,
        "exact_duplicate": 0,
        "shifted_duplicate": 0,
        "conflict": 0,
@@ -7865,6 +12367,481 @@
        "exact_duplicate": 0,
        "shifted_duplicate": 0,
        "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    }
+   ]
+  },
+  "2021-02-10-loyalty": {
+   "origin_utc": "2021-02-10T13:19:55Z",
+   "lat": -23.051,
+   "lon": 171.657,
+   "radius_km": 9000.0,
+   "darts": [
+    {
+     "station": "55012",
+     "lat": -15.664,
+     "lon": 158.453,
+     "position_source": "ndbc_current_position",
+     "distance_km": 1609.0,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2021-02-10-loyalty/dart/55012.json"
+    },
+    {
+     "station": "51425",
+     "lat": -9.5092,
+     "lon": -176.2586,
+     "position_source": "ncei_deployment:51425_20200921to20220904",
+     "distance_km": 1980.1,
+     "triggered": true,
+     "trigger_utc": "2021-02-10T13:31:00Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 296,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2021-02-10-loyalty/dart/51425.json"
+    },
+    {
+     "station": "52406",
+     "lat": -5.3736,
+     "lon": 164.991,
+     "position_source": "ncei_deployment:52406_20191008to20230821",
+     "distance_km": 2091.7,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2021-02-10-loyalty/dart/52406.json"
+    },
+    {
+     "station": "55023",
+     "lat": -14.715,
+     "lon": 153.537,
+     "position_source": "ndbc_current_position",
+     "distance_km": 2117.0,
+     "triggered": true,
+     "trigger_utc": "2021-02-10T13:31:30Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 296,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2021-02-10-loyalty/dart/55023.json"
+    },
+    {
+     "station": "55015",
+     "lat": -46.956,
+     "lon": 160.343,
+     "position_source": "ndbc_current_position",
+     "distance_km": 2843.9,
+     "triggered": true,
+     "trigger_utc": "2021-02-10T13:48:45Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 651,
+     "counts_by_mode": {
+      "15": 351,
+      "1": 284,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2021-02-10-loyalty/dart/55015.json"
+    },
+    {
+     "station": "52402",
+     "lat": 11.9259,
+     "lon": 153.9061,
+     "position_source": "ncei_deployment:52402_20190925to20210903",
+     "distance_km": 4342.9,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2021-02-10-loyalty/dart/52402.json"
+    },
+    {
+     "station": "52401",
+     "lat": 19.2394,
+     "lon": 155.7292,
+     "position_source": "ncei_deployment:52401_20190922to20220815",
+     "distance_km": 5010.2,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2021-02-10-loyalty/dart/52401.json"
+    },
+    {
+     "station": "56003",
+     "lat": -15.019,
+     "lon": 118.073,
+     "position_source": "ndbc_current_position",
+     "distance_km": 5673.1,
+     "triggered": true,
+     "trigger_utc": "2021-02-10T13:58:00Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 677,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 298,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2021-02-10-loyalty/dart/56003.json"
+    },
+    {
+     "station": "51407",
+     "lat": 19.5389,
+     "lon": -156.5381,
+     "position_source": "ncei_deployment:51407_20200412to20220922",
+     "distance_km": 5859.8,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2021-02-10-loyalty/dart/51407.json"
+    },
+    {
+     "station": "52404",
+     "lat": 20.6267,
+     "lon": 132.1447,
+     "position_source": "ncei_deployment:52404_20200805to20230723",
+     "distance_km": 6475.3,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 635,
+     "counts_by_mode": {
+      "15": 323,
+      "1": 296,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2021-02-10-loyalty/dart/52404.json"
+    },
+    {
+     "station": "21420",
+     "lat": 28.8906,
+     "lon": 135.0228,
+     "position_source": "ncei_deployment:21420_20190906to20210820",
+     "distance_km": 6981.5,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 375,
+     "counts_by_mode": {
+      "15": 375,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2021-02-10-loyalty/dart/21420.json"
+    },
+    {
+     "station": "21419",
+     "lat": 44.435,
+     "lon": 155.7167,
+     "position_source": "ncei_deployment:21419_20180619to20210717",
+     "distance_km": 7677.4,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2021-02-10-loyalty/dart/21419.json"
+    },
+    {
+     "station": "21416",
+     "lat": 48.1169,
+     "lon": 163.4167,
+     "position_source": "ncei_deployment:21416_20200714to20220630",
+     "distance_km": 7956.2,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 356,
+     "counts_by_mode": {
+      "15": 356,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2021-02-10-loyalty/dart/21416.json"
+    },
+    {
+     "station": "21414",
+     "lat": 48.9669,
+     "lon": 178.2275,
+     "position_source": "ncei_deployment:21414_20200627to20220625",
+     "distance_km": 8034.6,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2021-02-10-loyalty/dart/21414.json"
+    },
+    {
+     "station": "46402",
+     "lat": 50.9783,
+     "lon": -163.9483,
+     "position_source": "ncei_deployment:46402_20190813to20240519",
+     "distance_km": 8572.0,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2021-02-10-loyalty/dart/46402.json"
+    }
+   ],
+   "within_radius_without_data": [
+    {
+     "station": "55042",
+     "distance_km": 2581.2,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/55042t2021.txt.gz",
+       "rows_in": 2976,
+       "fill": 1263,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "52403",
+     "distance_km": 4131.7,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/52403t2021.txt.gz",
+       "rows_in": 13595,
+       "fill": 0,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "52405",
+     "distance_km": 5881.1,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/52405t2021.txt.gz",
+       "rows_in": 14688,
+       "fill": 1401,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "21413",
+     "distance_km": 6312.1,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/21413t2021.txt.gz",
+       "rows_in": 19972,
+       "fill": 7715,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 360,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "56001",
+     "distance_km": 6529.6,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/56001t2021.txt.gz",
+       "rows_in": 19272,
+       "fill": 9268,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "21418",
+     "distance_km": 7276.2,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/21418t2021.txt.gz",
+       "rows_in": 17984,
+       "fill": 3001,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "46413",
+     "distance_km": 8025.7,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/46413t2021.txt.gz",
+       "rows_in": 18040,
+       "fill": 3608,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "21415",
+     "distance_km": 8140.0,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/21415t2021.txt.gz",
+       "rows_in": 27300,
+       "fill": 0,
+       "exact_duplicate": 1,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "46408",
+     "distance_km": 8288.6,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/46408t2021.txt.gz",
+       "rows_in": 18100,
+       "fill": 1325,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "46403",
+     "distance_km": 8956.7,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/46403t2021.txt.gz",
+       "rows_in": 30915,
+       "fill": 0,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 179,
        "off_grid_kept": 0,
        "malformed": 0
       }
@@ -9028,6 +14005,1323 @@
        "url": "https://www.ndbc.noaa.gov/data/historical/dart/41421t2021.txt.gz",
        "rows_in": 17376,
        "fill": 3843,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    }
+   ]
+  },
+  "2022-09-19-michoacan": {
+   "origin_utc": "2022-09-19T18:05:08Z",
+   "lat": 18.455,
+   "lon": -102.956,
+   "radius_km": 9000.0,
+   "darts": [
+    {
+     "station": "43412",
+     "lat": 16.0014,
+     "lon": -106.9864,
+     "position_source": "ncei_deployment:43412_20211025to20250409",
+     "distance_km": 507.6,
+     "triggered": true,
+     "trigger_utc": "2022-09-19T18:08:00Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 651,
+     "counts_by_mode": {
+      "15": 343,
+      "1": 292,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/43412.json"
+    },
+    {
+     "station": "42409",
+     "lat": 25.9008,
+     "lon": -89.2847,
+     "position_source": "ncei_deployment:42409_20210420to20230401",
+     "distance_km": 1631.4,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/42409.json"
+    },
+    {
+     "station": "32413",
+     "lat": -7.3931,
+     "lon": -93.4811,
+     "position_source": "ncei_deployment:32413_20211108to20230327",
+     "distance_km": 3056.4,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 376,
+     "counts_by_mode": {
+      "15": 376,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/32413.json"
+    },
+    {
+     "station": "46407",
+     "lat": 42.704,
+     "lon": -128.895,
+     "position_source": "ndbc_current_position",
+     "distance_km": 3635.7,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/46407.json"
+    },
+    {
+     "station": "41420",
+     "lat": 23.3475,
+     "lon": -67.3944,
+     "position_source": "ncei_deployment:41420_20220726to20230503",
+     "distance_km": 3724.6,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 376,
+     "counts_by_mode": {
+      "15": 376,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/41420.json"
+    },
+    {
+     "station": "44402",
+     "lat": 39.2878,
+     "lon": -70.6333,
+     "position_source": "ncei_deployment:44402_20210622to20230525",
+     "distance_km": 3872.8,
+     "triggered": true,
+     "trigger_utc": "2022-09-19T18:30:45Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 667,
+     "counts_by_mode": {
+      "15": 359,
+      "1": 292,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/44402.json"
+    },
+    {
+     "station": "41425",
+     "lat": 28.639,
+     "lon": -65.774,
+     "position_source": "ndbc_current_position",
+     "distance_km": 3937.6,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/41425.json"
+    },
+    {
+     "station": "41421",
+     "lat": 23.3722,
+     "lon": -63.9092,
+     "position_source": "ncei_deployment:41421_20220728to20250412",
+     "distance_km": 4080.3,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/41421.json"
+    },
+    {
+     "station": "46419",
+     "lat": 48.8128,
+     "lon": -129.6219,
+     "position_source": "ncei_deployment:46419_20220515to20240429",
+     "distance_km": 4137.3,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/46419.json"
+    },
+    {
+     "station": "46416",
+     "lat": 49.9019,
+     "lon": -134.4042,
+     "position_source": "ncei_deployment:46416_20220517to20230523",
+     "distance_km": 4474.1,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/46416.json"
+    },
+    {
+     "station": "46415",
+     "lat": 53.0361,
+     "lon": -139.8903,
+     "position_source": "ncei_deployment:46415_20220518to20250605",
+     "distance_km": 4987.9,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/46415.json"
+    },
+    {
+     "station": "32401",
+     "lat": -20.611,
+     "lon": -73.394,
+     "position_source": "ndbc_current_position",
+     "distance_km": 5408.1,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/32401.json"
+    },
+    {
+     "station": "46410",
+     "lat": 57.6328,
+     "lon": -143.7492,
+     "position_source": "ncei_deployment:46410_20220523to20240505",
+     "distance_km": 5484.2,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/46410.json"
+    },
+    {
+     "station": "46409",
+     "lat": 55.3092,
+     "lon": -148.5406,
+     "position_source": "ncei_deployment:46409_20210618to20230609",
+     "distance_km": 5598.4,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/46409.json"
+    },
+    {
+     "station": "51407",
+     "lat": 19.5389,
+     "lon": -156.5381,
+     "position_source": "ncei_deployment:51407_20200412to20220922",
+     "distance_km": 5611.2,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/51407.json"
+    },
+    {
+     "station": "32403",
+     "lat": -23.163,
+     "lon": -72.037,
+     "position_source": "ndbc_current_position",
+     "distance_km": 5717.2,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 360,
+     "counts_by_mode": {
+      "15": 360,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/32403.json"
+    },
+    {
+     "station": "46414",
+     "lat": 53.756,
+     "lon": -152.456,
+     "position_source": "ndbc_current_position",
+     "distance_km": 5750.8,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/46414.json"
+    },
+    {
+     "station": "32402",
+     "lat": -26.743,
+     "lon": -73.983,
+     "position_source": "ndbc_current_position",
+     "distance_km": 5918.6,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/32402.json"
+    },
+    {
+     "station": "46403",
+     "lat": 52.6633,
+     "lon": -156.7783,
+     "position_source": "ncei_deployment:46403_20200616to20230614",
+     "distance_km": 5976.9,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/46403.json"
+    },
+    {
+     "station": "46402",
+     "lat": 50.9783,
+     "lon": -163.9483,
+     "position_source": "ncei_deployment:46402_20190813to20240519",
+     "distance_km": 6406.9,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/46402.json"
+    },
+    {
+     "station": "32404",
+     "lat": -32.13,
+     "lon": -73.797,
+     "position_source": "ndbc_current_position",
+     "distance_km": 6425.1,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/32404.json"
+    },
+    {
+     "station": "34420",
+     "lat": -35.758,
+     "lon": -75.243,
+     "position_source": "ndbc_current_position",
+     "distance_km": 6697.6,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/34420.json"
+    },
+    {
+     "station": "46408",
+     "lat": 49.6517,
+     "lon": -169.8942,
+     "position_source": "ncei_deployment:46408_20210709to20250626",
+     "distance_km": 6804.6,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/46408.json"
+    },
+    {
+     "station": "46413",
+     "lat": 48.0383,
+     "lon": -173.9169,
+     "position_source": "ncei_deployment:46413_20210707to20230629",
+     "distance_km": 7088.7,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 380,
+     "counts_by_mode": {
+      "15": 380,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/46413.json"
+    },
+    {
+     "station": "21414",
+     "lat": 48.9672,
+     "lon": 178.2303,
+     "position_source": "ncei_deployment:21414_20220625to20240612",
+     "distance_km": 7664.0,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 340,
+     "counts_by_mode": {
+      "15": 340,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/21414.json"
+    },
+    {
+     "station": "21415",
+     "lat": 50.1527,
+     "lon": 171.8938,
+     "position_source": "ncei_deployment:21415_20220628to20240615",
+     "distance_km": 8103.5,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/21415.json"
+    },
+    {
+     "station": "51425",
+     "lat": -9.5114,
+     "lon": -176.2578,
+     "position_source": "ncei_deployment:51425_20220904to20240823",
+     "distance_km": 8617.2,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/51425.json"
+    },
+    {
+     "station": "21416",
+     "lat": 48.1197,
+     "lon": 163.43,
+     "position_source": "ncei_deployment:21416_20220630to20240617",
+     "distance_km": 8752.1,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2022-09-19-michoacan/dart/21416.json"
+    }
+   ],
+   "within_radius_without_data": [
+    {
+     "station": "43413",
+     "distance_km": 893.7,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/43413t2022.txt.gz",
+       "rows_in": 2976,
+       "fill": 1815,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "32411",
+     "distance_km": 1994.3,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/32411t2022.txt.gz",
+       "rows_in": 9812,
+       "fill": 2027,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 120,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "32069",
+     "distance_km": 3120.3,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/32069t2022.txt.gz",
+       "rows_in": 27044,
+       "fill": 2976,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 688,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "32068",
+     "distance_km": 3171.5,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/32068t2022.txt.gz",
+       "rows_in": 26844,
+       "fill": 2976,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 680,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "46411",
+     "distance_km": 3281.7,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/46411t2022.txt.gz",
+       "rows_in": 26764,
+       "fill": 4811,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "46404",
+     "distance_km": 3861.9,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/46404t2022.txt.gz",
+       "rows_in": 15112,
+       "fill": 4371,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "44403",
+     "distance_km": 4684.4,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/44403t2022.txt.gz",
+       "rows_in": 21008,
+       "fill": 6954,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    }
+   ]
+  },
+  "2023-12-02-mindanao": {
+   "origin_utc": "2023-12-02T14:37:04Z",
+   "lat": 8.527,
+   "lon": 126.416,
+   "radius_km": 9000.0,
+   "darts": [
+    {
+     "station": "52405",
+     "lat": 12.992,
+     "lon": 132.232,
+     "position_source": "ndbc_current_position",
+     "distance_km": 806.2,
+     "triggered": true,
+     "trigger_utc": "2023-12-02T14:39:45Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 1394,
+     "counts_by_mode": {
+      "15": 312,
+      "1": 1050,
+      "0.25": 32
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/52405.json"
+    },
+    {
+     "station": "52404",
+     "lat": 20.625,
+     "lon": 132.228,
+     "position_source": "ndbc_current_position",
+     "distance_km": 1482.9,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 1799,
+     "counts_by_mode": {
+      "15": 360,
+      "1": 0,
+      "0.25": 1439
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/52404.json"
+    },
+    {
+     "station": "52403",
+     "lat": 4.018,
+     "lon": 145.628,
+     "position_source": "ndbc_current_position",
+     "distance_km": 2181.2,
+     "triggered": true,
+     "trigger_utc": "2023-12-02T14:46:00Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 933,
+     "counts_by_mode": {
+      "15": 346,
+      "1": 539,
+      "0.25": 48
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/52403.json"
+    },
+    {
+     "station": "21420",
+     "lat": 28.98,
+     "lon": 134.973,
+     "position_source": "ndbc_current_position",
+     "distance_km": 2443.8,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/21420.json"
+    },
+    {
+     "station": "56003",
+     "lat": -15.019,
+     "lon": 118.073,
+     "position_source": "ndbc_current_position",
+     "distance_km": 2775.0,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/56003.json"
+    },
+    {
+     "station": "52401",
+     "lat": 19.282,
+     "lon": 155.759,
+     "position_source": "ndbc_current_position",
+     "distance_km": 3378.3,
+     "triggered": true,
+     "trigger_utc": "2023-12-02T14:51:45Z",
+     "trigger_basis": "15-s burst",
+     "event_mode_at_origin": false,
+     "n_samples": 675,
+     "counts_by_mode": {
+      "15": 363,
+      "1": 296,
+      "0.25": 16
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/52401.json"
+    },
+    {
+     "station": "21413",
+     "lat": 30.5139,
+     "lon": 152.1314,
+     "position_source": "ncei_deployment:21413_20230712to20240626",
+     "distance_km": 3619.8,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 332,
+     "counts_by_mode": {
+      "15": 332,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/21413.json"
+    },
+    {
+     "station": "55023",
+     "lat": -14.715,
+     "lon": 153.537,
+     "position_source": "ndbc_current_position",
+     "distance_km": 3952.3,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/55023.json"
+    },
+    {
+     "station": "21418",
+     "lat": 38.7236,
+     "lon": 148.8369,
+     "position_source": "ncei_deployment:21418_20220705to20240623",
+     "distance_km": 4035.8,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 142,
+     "counts_by_mode": {
+      "15": 142,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/21418.json"
+    },
+    {
+     "station": "23220",
+     "lat": 14.433,
+     "lon": 89.333,
+     "position_source": "ndbc_current_position",
+     "distance_km": 4089.1,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/23220.json"
+    },
+    {
+     "station": "23223",
+     "lat": 17.333,
+     "lon": 89.483,
+     "position_source": "ndbc_current_position",
+     "distance_km": 4112.7,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 380,
+     "counts_by_mode": {
+      "15": 380,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/23223.json"
+    },
+    {
+     "station": "23401",
+     "lat": 8.86,
+     "lon": 88.55,
+     "position_source": "ndbc_current_position",
+     "distance_km": 4160.5,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/23401.json"
+    },
+    {
+     "station": "23227",
+     "lat": 6.265,
+     "lon": 88.653,
+     "position_source": "ndbc_current_position",
+     "distance_km": 4170.1,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/23227.json"
+    },
+    {
+     "station": "55012",
+     "lat": -15.664,
+     "lon": 158.453,
+     "position_source": "ndbc_current_position",
+     "distance_km": 4436.7,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/55012.json"
+    },
+    {
+     "station": "52406",
+     "lat": -5.3778,
+     "lon": 164.9931,
+     "position_source": "ncei_deployment:52406_20230821to20240806",
+     "distance_km": 4548.1,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 642,
+     "counts_by_mode": {
+      "15": 367,
+      "1": 243,
+      "0.25": 32
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/52406.json"
+    },
+    {
+     "station": "21419",
+     "lat": 44.4011,
+     "lon": 155.6534,
+     "position_source": "ncei_deployment:21419_20210717to20240619",
+     "distance_km": 4883.8,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 356,
+     "counts_by_mode": {
+      "15": 356,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/21419.json"
+    },
+    {
+     "station": "21416",
+     "lat": 48.1197,
+     "lon": 163.43,
+     "position_source": "ncei_deployment:21416_20220630to20240617",
+     "distance_km": 5603.1,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 258,
+     "counts_by_mode": {
+      "15": 258,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/21416.json"
+    },
+    {
+     "station": "21415",
+     "lat": 50.1527,
+     "lon": 171.8938,
+     "position_source": "ncei_deployment:21415_20220628to20240615",
+     "distance_km": 6234.9,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 356,
+     "counts_by_mode": {
+      "15": 356,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/21415.json"
+    },
+    {
+     "station": "21414",
+     "lat": 48.9672,
+     "lon": 178.2303,
+     "position_source": "ncei_deployment:21414_20220625to20240612",
+     "distance_km": 6574.1,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 336,
+     "counts_by_mode": {
+      "15": 336,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/21414.json"
+    },
+    {
+     "station": "23228",
+     "lat": 20.764,
+     "lon": 65.284,
+     "position_source": "ndbc_current_position",
+     "distance_km": 6679.0,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/23228.json"
+    },
+    {
+     "station": "46413",
+     "lat": 48.031,
+     "lon": -173.766,
+     "position_source": "ndbc_current_position",
+     "distance_km": 7085.5,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 312,
+     "counts_by_mode": {
+      "15": 312,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/46413.json"
+    },
+    {
+     "station": "46408",
+     "lat": 49.6517,
+     "lon": -169.8942,
+     "position_source": "ncei_deployment:46408_20210709to20250626",
+     "distance_km": 7408.0,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 372,
+     "counts_by_mode": {
+      "15": 372,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/46408.json"
+    },
+    {
+     "station": "46402",
+     "lat": 50.9783,
+     "lon": -163.9483,
+     "position_source": "ncei_deployment:46402_20190813to20240519",
+     "distance_km": 7852.3,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/46402.json"
+    },
+    {
+     "station": "51407",
+     "lat": 19.53,
+     "lon": -156.601,
+     "position_source": "ndbc_current_position",
+     "distance_km": 8335.1,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/51407.json"
+    },
+    {
+     "station": "46403",
+     "lat": 52.6617,
+     "lon": -156.7783,
+     "position_source": "ncei_deployment:46403_20230614to20240515",
+     "distance_km": 8366.1,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 356,
+     "counts_by_mode": {
+      "15": 356,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/46403.json"
+    },
+    {
+     "station": "46414",
+     "lat": 53.756,
+     "lon": -152.456,
+     "position_source": "ndbc_current_position",
+     "distance_km": 8661.2,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 384,
+     "counts_by_mode": {
+      "15": 384,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/46414.json"
+    },
+    {
+     "station": "46409",
+     "lat": 55.3092,
+     "lon": -148.5406,
+     "position_source": "ncei_deployment:46409_20230609to20240508",
+     "distance_km": 8915.6,
+     "triggered": false,
+     "trigger_utc": null,
+     "trigger_basis": null,
+     "event_mode_at_origin": false,
+     "n_samples": 360,
+     "counts_by_mode": {
+      "15": 360,
+      "1": 0,
+      "0.25": 0
+     },
+     "quality_flags": [],
+     "file": "data/v1/events/2023-12-02-mindanao/dart/46409.json"
+    }
+   ],
+   "within_radius_without_data": [
+    {
+     "station": "52402",
+     "distance_km": 3032.3,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/52402t2023.txt.gz",
+       "rows_in": 32380,
+       "fill": 1247,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "56001",
+     "distance_km": 3093.5,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/56001t2023.txt.gz",
+       "rows_in": 18435,
+       "fill": 6044,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "23461",
+     "distance_km": 3377.1,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/23461t2023.txt.gz",
+       "rows_in": 20352,
+       "fill": 115,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "23218",
+     "distance_km": 4161.8,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/23218t2023.txt.gz",
+       "rows_in": 18296,
+       "fill": 2881,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "23226",
+     "distance_km": 6463.2,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/23226t2023.txt.gz",
+       "rows_in": 9597,
+       "fill": 0,
+       "exact_duplicate": 877,
+       "shifted_duplicate": 0,
+       "conflict": 28,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "51425",
+     "distance_km": 6656.6,
+     "reason": "no data in window (pre-origin 0, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/51425t2023.txt.gz",
+       "rows_in": 33169,
+       "fill": 2535,
+       "exact_duplicate": 0,
+       "shifted_duplicate": 0,
+       "conflict": 0,
+       "off_grid_kept": 0,
+       "malformed": 0
+      }
+     ]
+    },
+    {
+     "station": "55015",
+     "distance_km": 7021.4,
+     "reason": "no data in window (pre-origin 48, post-origin 0 samples)",
+     "sources": [
+      {
+       "kind": "historical",
+       "url": "https://www.ndbc.noaa.gov/data/historical/dart/55015t2023.txt.gz",
+       "rows_in": 21260,
+       "fill": 17040,
        "exact_duplicate": 0,
        "shifted_duplicate": 0,
        "conflict": 0,

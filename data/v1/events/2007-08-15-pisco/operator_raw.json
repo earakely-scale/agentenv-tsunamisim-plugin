@@ -1,0 +1,234 @@
+{
+ "event_id": "2007-08-15-pisco",
+ "source": "NWS PTWC products via IEM AFOS archive",
+ "products": [
+  {
+   "pil": "TIBPAC",
+   "wmo": "WEPA42 PHEB 152353",
+   "kind": "ptws-legacy",
+   "message_number": 1,
+   "headline": "TSUNAMI INFORMATION BULLETIN",
+   "hawaii": null,
+   "territory": null,
+   "countries": {},
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2007-08-15T23:53:00Z",
+   "product_id": "200708152353-PHEB-WEPA42-TIBPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBHWX",
+   "wmo": "WEHW42 PHEB 152354",
+   "kind": "hawaii",
+   "message_number": 1,
+   "headline": "TSUNAMI INFORMATION",
+   "hawaii": {
+    "level": 0,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2007-08-15T23:54:00Z",
+   "product_id": "200708152354-PHEB-WEHW42-TIBHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUPAC",
+   "wmo": "WEPA40 PHEB 160019",
+   "kind": "ptws-legacy",
+   "message_number": 1,
+   "headline": "A TSUNAMI WARNING AND WATCH ARE IN EFFECT",
+   "hawaii": null,
+   "territory": null,
+   "countries": {
+    "PANAMA": 1,
+    "COSTA RICA": 1,
+    "NICARAGUA": 1,
+    "GUATEMALA": 1,
+    "EL SALVADOR": 1,
+    "MEXICO": 1,
+    "HONDURAS": 1
+   },
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2007-08-16T00:19:00Z",
+   "product_id": "200708160019-PHEB-WEPA40-TSUPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUHWX",
+   "wmo": "WEHW40 PHEB 160020",
+   "kind": "hawaii",
+   "message_number": 2,
+   "headline": "TSUNAMI ADVISORY",
+   "hawaii": {
+    "level": 1,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2007-08-16T00:20:00Z",
+   "product_id": "200708160020-PHEB-WEHW40-TSUHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUPAC",
+   "wmo": "WEPA40 PHEB 160126",
+   "kind": "ptws-legacy",
+   "message_number": 3,
+   "headline": "A TSUNAMI WARNING AND WATCH ARE IN EFFECT",
+   "hawaii": null,
+   "territory": null,
+   "countries": {
+    "PERU": 2,
+    "CHILE": 2,
+    "ECUADOR": 2,
+    "COLOMBIA": 2,
+    "PANAMA": 2,
+    "COSTA RICA": 2,
+    "NICARAGUA": 1,
+    "GUATEMALA": 1,
+    "EL SALVADOR": 1,
+    "MEXICO": 1,
+    "HONDURAS": 1
+   },
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2007-08-16T01:26:00Z",
+   "product_id": "200708160126-PHEB-WEPA40-TSUPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUHWX",
+   "wmo": "WEHW40 PHEB 160129",
+   "kind": "hawaii",
+   "message_number": 3,
+   "headline": "TSUNAMI ADVISORY SUPPLEMENT",
+   "hawaii": {
+    "level": 1,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2007-08-16T01:29:00Z",
+   "product_id": "200708160129-PHEB-WEHW40-TSUHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUPAC",
+   "wmo": "WEPA40 PHEB 160209",
+   "kind": "ptws-legacy",
+   "message_number": 4,
+   "headline": "TSUNAMI WARNING AND WATCH CANCELLATION",
+   "hawaii": null,
+   "territory": null,
+   "countries": {
+    "PERU": 0,
+    "CHILE": 0,
+    "ECUADOR": 0,
+    "COLOMBIA": 0,
+    "PANAMA": 0,
+    "COSTA RICA": 0,
+    "NICARAGUA": 0,
+    "GUATEMALA": 0,
+    "EL SALVADOR": 0,
+    "MEXICO": 0,
+    "HONDURAS": 0
+   },
+   "flags": [
+    "cancelled-for-listed"
+   ],
+   "passed": false,
+   "cancellation": true,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2007-08-16T02:09:00Z",
+   "product_id": "200708160209-PHEB-WEPA40-TSUPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUHWX",
+   "wmo": "WEHW40 PHEB 160210",
+   "kind": "hawaii",
+   "message_number": 4,
+   "headline": "FINAL TSUNAMI ADVISORY",
+   "hawaii": {
+    "level": 0,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2007-08-16T02:10:00Z",
+   "product_id": "200708160212-PHEB-WEHW40-TSUHWX",
+   "origin_stated": true
+  }
+ ],
+ "skipped_other_quake": [
+  {
+   "product_id": "200708160856-PAAQ-WEAK53-TIBAK1",
+   "issued_utc": "2007-08-16T08:56:00Z",
+   "pil": "TIBAK1",
+   "reason": "stated origin 2007-08-16T08:40:00Z is not the event origin"
+  },
+  {
+   "product_id": "200708160856-PAAQ-WEPA43-TIBWCA",
+   "issued_utc": "2007-08-16T08:56:00Z",
+   "pil": "TIBWCA",
+   "reason": "stated origin 2007-08-16T08:40:00Z is not the event origin"
+  },
+  {
+   "product_id": "200708160900-PHEB-WEPA42-TIBPAC",
+   "issued_utc": "2007-08-16T09:00:00Z",
+   "pil": "TIBPAC",
+   "reason": "stated origin 2007-08-16T08:39:00Z is not the event origin"
+  },
+  {
+   "product_id": "200708160902-PHEB-WEHW42-TIBHWX",
+   "issued_utc": "2007-08-16T09:02:00Z",
+   "pil": "TIBHWX",
+   "reason": "stated origin 2007-08-16T08:39:00Z is not the event origin"
+  }
+ ]
+}

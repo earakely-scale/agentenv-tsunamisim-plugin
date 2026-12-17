@@ -1,5 +1,113 @@
 [
  {
+  "path": "data/v1/events/2006-11-15-kuril/bulletins.json",
+  "sha256": "cf54ea65861f92728a23e8dedaecd15888024c146f6c29ce7a2f22fb4b9d13cc",
+  "bytes": 24705,
+  "source": "NWS NTWC products via IEM AFOS archive",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2006-11-15-kuril/comcat_versions.json",
+  "sha256": "b5b96034f2b582241136230bf77348080447da83dc31f4c29956f5c56981562b",
+  "bytes": 8592,
+  "source": "USGS ComCat (includesuperseded)",
+  "source_url": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=usp000exfn&format=geojson&includesuperseded=true",
+  "licence": "Public domain (USGS)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2006-11-15-kuril/operator.json",
+  "sha256": "497523f629c4f8566e3ce4329d1e59aa442986384b05799712dff45f09963fc1",
+  "bytes": 3570,
+  "source": "Derived: PTWC products (IEM AFOS archive) mapped to data/v1/zones.json",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2006-11-15-kuril/operator_raw.json",
+  "sha256": "5f120461cb62990664509535b43774581d02f8d4c054e54f445da7f422d720df",
+  "bytes": 6960,
+  "source": "NWS PTWC products via IEM AFOS archive",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2007-08-15-pisco/bulletins.json",
+  "sha256": "c581f5abdc437453065c2562b9ccd4cb7133cb3783f845bd6f7b35ff5bca3084",
+  "bytes": 8599,
+  "source": "NWS NTWC products via IEM AFOS archive",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2007-08-15-pisco/comcat_versions.json",
+  "sha256": "a713c7d7e8aaf52fb1875f88d97f664b38169002293bb92d26d174e4e9a674fd",
+  "bytes": 8636,
+  "source": "USGS ComCat (includesuperseded)",
+  "source_url": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=usp000fjta&format=geojson&includesuperseded=true",
+  "licence": "Public domain (USGS)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2007-08-15-pisco/operator.json",
+  "sha256": "d35f025a2351eee0fc418470acb737ab8fd72ef261b4358013fad111038f9413",
+  "bytes": 2441,
+  "source": "Derived: PTWC products (IEM AFOS archive) mapped to data/v1/zones.json",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2007-08-15-pisco/operator_raw.json",
+  "sha256": "e8411ed69211a4f09d9aa3f97a6d0edea91d9e40292d0d4d803d4bebdc000f92",
+  "bytes": 5277,
+  "source": "NWS PTWC products via IEM AFOS archive",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2009-09-29-samoa/bulletins.json",
+  "sha256": "ce81abf86ac24b6b0d2da988685178348f22192f20d6582454b664aa7e3da7eb",
+  "bytes": 37053,
+  "source": "NWS NTWC products via IEM AFOS archive",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2009-09-29-samoa/comcat_versions.json",
+  "sha256": "18719902ecad869be13ebdade3ec66fa5fdefaa72d41a9c5d554881250267101",
+  "bytes": 8681,
+  "source": "USGS ComCat (includesuperseded)",
+  "source_url": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=usp000h1ys&format=geojson&includesuperseded=true",
+  "licence": "Public domain (USGS)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2009-09-29-samoa/operator.json",
+  "sha256": "8f2a628fa8fb83398095b1680c7ab93217f5899d4ec56ccf77b28ecf8848bb5e",
+  "bytes": 4295,
+  "source": "Derived: PTWC products (IEM AFOS archive) mapped to data/v1/zones.json",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2009-09-29-samoa/operator_raw.json",
+  "sha256": "2c156cd3892f6428234d933e1301d322ae9cd6dbd5e3be419f7e0f65e8e01110",
+  "bytes": 9043,
+  "source": "NWS PTWC products via IEM AFOS archive",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
   "path": "data/v1/events/2010-02-27-maule/bulletins.json",
   "sha256": "9749d5520078802ac53fbf47219967fce8789d92e93f4241c450594faac4339c",
   "bytes": 132977,
@@ -108,6 +216,42 @@
   "nc": false
  },
  {
+  "path": "data/v1/events/2013-02-06-santa-cruz/bulletins.json",
+  "sha256": "9b43f761b1634cc6609c0148bf2cbc2aba7c5b34611bc8d3089122330c9f1845",
+  "bytes": 6493,
+  "source": "NWS NTWC products via IEM AFOS archive",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2013-02-06-santa-cruz/comcat_versions.json",
+  "sha256": "5983183cf40a99a8eb912e6035591ff57750c72f0b457840eea229c716e81632",
+  "bytes": 8245,
+  "source": "USGS ComCat (includesuperseded)",
+  "source_url": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=usc000f1s0&format=geojson&includesuperseded=true",
+  "licence": "Public domain (USGS)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2013-02-06-santa-cruz/operator.json",
+  "sha256": "9b482be89fad879b5fa4062c30d4fc50e2ed6c2f4a1059d9bd5499e3c4afe5d1",
+  "bytes": 5303,
+  "source": "Derived: PTWC products (IEM AFOS archive) mapped to data/v1/zones.json",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2013-02-06-santa-cruz/operator_raw.json",
+  "sha256": "98f838ba5fb6f1430065243aac4742d49ef19af99152d674deea0ee2225edb53",
+  "bytes": 10409,
+  "source": "NWS PTWC products via IEM AFOS archive",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
   "path": "data/v1/events/2014-04-01-iquique/bulletins.json",
   "sha256": "6e5c71974a2c2998c22877ae30c8320a8f50891386a9cf59fc7ea955458d7996",
   "bytes": 10158,
@@ -138,6 +282,42 @@
   "path": "data/v1/events/2014-04-01-iquique/operator_raw.json",
   "sha256": "1e9d619ca0b9728518c360d4135580ed0f4225275833d0df644eb91aaaff524d",
   "bytes": 17688,
+  "source": "NWS PTWC products via IEM AFOS archive",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2014-04-03-iquique-aftershock/bulletins.json",
+  "sha256": "773df459b454b7306cacd439cfe21227e188f2f0972a7b9b90336cd91b66e178",
+  "bytes": 3365,
+  "source": "NWS NTWC products via IEM AFOS archive",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2014-04-03-iquique-aftershock/comcat_versions.json",
+  "sha256": "9aced9779f90f5113c489041c4b3c5dd83debe2d2543c8739607b94c26a67a5b",
+  "bytes": 18892,
+  "source": "USGS ComCat (includesuperseded)",
+  "source_url": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=usc000p27i&format=geojson&includesuperseded=true",
+  "licence": "Public domain (USGS)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2014-04-03-iquique-aftershock/operator.json",
+  "sha256": "250e7fb66cb430a24a2cd8df7c894f63d834dad0d11fe44ca4579fff95e9a678",
+  "bytes": 1722,
+  "source": "Derived: PTWC products (IEM AFOS archive) mapped to data/v1/zones.json",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2014-04-03-iquique-aftershock/operator_raw.json",
+  "sha256": "c3f901411a347886e933bb2289ced13e58c3783793bb20379adef73d43ab961b",
+  "bytes": 3638,
   "source": "NWS PTWC products via IEM AFOS archive",
   "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
   "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
@@ -180,6 +360,114 @@
   "nc": false
  },
  {
+  "path": "data/v1/events/2016-04-16-ecuador/bulletins.json",
+  "sha256": "b6fb5943627cc3bccbecbeed42a91a1fc75f44dfb5f3e9aca8cc46ac97245db3",
+  "bytes": 3579,
+  "source": "NWS NTWC products via IEM AFOS archive",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2016-04-16-ecuador/comcat_versions.json",
+  "sha256": "0dc52e75b294185315dda17f629430d14dc3f4e307729962372f0d0b16bb5d42",
+  "bytes": 13153,
+  "source": "USGS ComCat (includesuperseded)",
+  "source_url": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=us20005j32&format=geojson&includesuperseded=true",
+  "licence": "Public domain (USGS)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2016-04-16-ecuador/operator.json",
+  "sha256": "4afbafddd6c4e58b4088fbd8aa4c3f30a8b6899780fce1ae57103a2b7a1569f9",
+  "bytes": 3509,
+  "source": "Derived: PTWC products (IEM AFOS archive) mapped to data/v1/zones.json",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2016-04-16-ecuador/operator_raw.json",
+  "sha256": "bbf439d21904ac147fcbed374c7927ae3c411e000afe7cb25aacb6a9729f7e31",
+  "bytes": 7122,
+  "source": "NWS PTWC products via IEM AFOS archive",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2016-11-13-kaikoura/bulletins.json",
+  "sha256": "2ca75cb79bbd411b2a2909a3744e4c5cffc28339f87eccff8a5953708013fbe7",
+  "bytes": 5288,
+  "source": "NWS NTWC products via IEM AFOS archive",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2016-11-13-kaikoura/comcat_versions.json",
+  "sha256": "68e14c0cddb30610558c5d3e664c780188290a64090c365786d6d102b3e4d64a",
+  "bytes": 11952,
+  "source": "USGS ComCat (includesuperseded)",
+  "source_url": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=us1000778i&format=geojson&includesuperseded=true",
+  "licence": "Public domain (USGS)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2016-11-13-kaikoura/operator.json",
+  "sha256": "10f4a09c9ef2d807dc151b2a47564e1f44fa096ef27921facdcc7f2d02dca9a2",
+  "bytes": 1493,
+  "source": "Derived: PTWC products (IEM AFOS archive) mapped to data/v1/zones.json",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2016-11-13-kaikoura/operator_raw.json",
+  "sha256": "36260982e0257abefe0cbe3ae28a1df1934af83bf0a812d0ab41b2fe6d0a551d",
+  "bytes": 6187,
+  "source": "NWS PTWC products via IEM AFOS archive",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2016-12-17-new-ireland/bulletins.json",
+  "sha256": "facac9dc81d81cff442e09b09b3ef6971a10a9d097534544cf47237e31f9598a",
+  "bytes": 3700,
+  "source": "NWS NTWC products via IEM AFOS archive",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2016-12-17-new-ireland/comcat_versions.json",
+  "sha256": "037a3900d55bbbda7a55ad3b45c415e6404b3b1136143519ad05aa0f11bca56a",
+  "bytes": 8222,
+  "source": "USGS ComCat (includesuperseded)",
+  "source_url": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=us200081v8&format=geojson&includesuperseded=true",
+  "licence": "Public domain (USGS)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2016-12-17-new-ireland/operator.json",
+  "sha256": "07664902557400847dcb33e0c39dca6a7d7d8d2e50b824c1d1c735dabb497b0a",
+  "bytes": 2437,
+  "source": "Derived: PTWC products (IEM AFOS archive) mapped to data/v1/zones.json",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2016-12-17-new-ireland/operator_raw.json",
+  "sha256": "ecbf4e9d4477976231774c42ec7f4011506141fe047624481d5c313007ba9dba",
+  "bytes": 6981,
+  "source": "NWS PTWC products via IEM AFOS archive",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
   "path": "data/v1/events/2020-07-22-simeonof/bulletins.json",
   "sha256": "608dcb350b47f76fc7e5550bdafad954a4de0286114f6e45a0384af0db1824a8",
   "bytes": 15791,
@@ -210,6 +498,42 @@
   "path": "data/v1/events/2020-07-22-simeonof/operator_raw.json",
   "sha256": "d93ee117771c1b0d371c13645260a7b4cc2d020489e6f9b515fbb520134bfeef",
   "bytes": 6904,
+  "source": "NWS PTWC products via IEM AFOS archive",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-02-10-loyalty/bulletins.json",
+  "sha256": "b1b82a4ba41ab1d8aac5959979875e26fd920885f67dcda88c9e4f1a07197a03",
+  "bytes": 4355,
+  "source": "NWS NTWC products via IEM AFOS archive",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-02-10-loyalty/comcat_versions.json",
+  "sha256": "063d04c479a87a7d2f5fe2ee8a81858006293a301bfa3143020c6577cc20bab8",
+  "bytes": 10307,
+  "source": "USGS ComCat (includesuperseded)",
+  "source_url": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=us6000dg77&format=geojson&includesuperseded=true",
+  "licence": "Public domain (USGS)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-02-10-loyalty/operator.json",
+  "sha256": "4207297c46e5f27121a9d274a663476d1f5517d2c09ea037d3f21a87e0189b63",
+  "bytes": 4586,
+  "source": "Derived: PTWC products (IEM AFOS archive) mapped to data/v1/zones.json",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2021-02-10-loyalty/operator_raw.json",
+  "sha256": "6166a217ad77dcb339fdcefc0d0bec6d81eebf84a408664aeb70d749f2a88037",
+  "bytes": 10901,
   "source": "NWS PTWC products via IEM AFOS archive",
   "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
   "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
@@ -282,6 +606,78 @@
   "path": "data/v1/events/2021-07-29-chignik/operator_raw.json",
   "sha256": "d45c8d9c976936ceed16d3ae3a158aa2fec5c464ba9c679b7ac4cfe4dffc6c91",
   "bytes": 8476,
+  "source": "NWS PTWC products via IEM AFOS archive",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2022-09-19-michoacan/bulletins.json",
+  "sha256": "a4847ac38c86be2009a1036d1b60f864dc732442b575c3a2056563e012f6e477",
+  "bytes": 1850,
+  "source": "NWS NTWC products via IEM AFOS archive",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2022-09-19-michoacan/comcat_versions.json",
+  "sha256": "645ae3db11361227d9d45729d990bb2f084891a882a345ee418958eff67cebcc",
+  "bytes": 13809,
+  "source": "USGS ComCat (includesuperseded)",
+  "source_url": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=us7000i9bw&format=geojson&includesuperseded=true",
+  "licence": "Public domain (USGS)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2022-09-19-michoacan/operator.json",
+  "sha256": "28e3854cb06ce65fd8e7a17e2b20c54087cb77c449b204fcc348446d4bc04128",
+  "bytes": 4292,
+  "source": "Derived: PTWC products (IEM AFOS archive) mapped to data/v1/zones.json",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2022-09-19-michoacan/operator_raw.json",
+  "sha256": "b563a722dde6289665be33116d07b63c6e237afe41d431cc80ed0d179f17af5b",
+  "bytes": 8868,
+  "source": "NWS PTWC products via IEM AFOS archive",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2023-12-02-mindanao/bulletins.json",
+  "sha256": "5c30834751ac52084c9910d2e64ef8e97437db7b2a268747320d1196778f722b",
+  "bytes": 1844,
+  "source": "NWS NTWC products via IEM AFOS archive",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2023-12-02-mindanao/comcat_versions.json",
+  "sha256": "5831a168961e4dab5b26cc529c320a57e5c4467467a9077e8d9c264fafb721db",
+  "bytes": 10321,
+  "source": "USGS ComCat (includesuperseded)",
+  "source_url": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=us7000lff4&format=geojson&includesuperseded=true",
+  "licence": "Public domain (USGS)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2023-12-02-mindanao/operator.json",
+  "sha256": "72dfce1928e93272e1798a67ca7a2c9b710febac51c49463fc4a581a48efa045",
+  "bytes": 2647,
+  "source": "Derived: PTWC products (IEM AFOS archive) mapped to data/v1/zones.json",
+  "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB",
+  "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",
+  "nc": false
+ },
+ {
+  "path": "data/v1/events/2023-12-02-mindanao/operator_raw.json",
+  "sha256": "c61273c64093a2b0dcbf7a5e66bfd1e83e9416fb1b02de9ec00ed87d6fef0e07",
+  "bytes": 9446,
   "source": "NWS PTWC products via IEM AFOS archive",
   "source_url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?cccc=PHEB|PAAQ&date=<dates>",
   "licence": "Public domain (US NWS products; archive: Iowa Environmental Mesonet)",

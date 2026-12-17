@@ -319,8 +319,12 @@ def test_operator_levels_mapping():
 def test_canon_country_variants():
     for a, b in [("N. MARIANAS", "NORTHERN MARIANAS"), ("CNMI", "NORTHERN MARIANAS"), ("FR. POLYNESIA",
                  "FRENCH POLYNESIA"), ("SOLOMON IS.", "SOLOMON ISLANDS"), ("usa-guam", "GUAM"),
-                 ("BELAU", "PALAU"), ("CHINESE TAIPEI", "TAIWAN"), ("RUSSIAN FEDERATION", "RUSSIA")]:
+                 ("BELAU", "PALAU"), ("CHINESE TAIPEI", "TAIWAN"), ("RUSSIAN FEDERATION", "RUSSIA"),
+                 ("MINAMITORISHIMA", "MARCUS ISLAND")]:
         assert B.canon_country(a) == b
+    # Santa Cruz Islands 2013, PTWC bulletin 6: "WAKE ISLAND / CHUUKJARVIS ISLAND / GUAM"
+    assert B._split_countries("WAKE ISLAND / CHUUKJARVIS ISLAND / GUAM") == ["WAKE ISLAND", "CHUUK", "JARVIS ISLAND",
+                                                                            "GUAM"]
 
 
 def test_extract_comcat_versions_synthetic():
@@ -448,3 +452,55 @@ def test_manifest_rows_match_files():
         assert hashlib.sha256(f.read_bytes()).hexdigest() == r["sha256"], r["path"]
         assert f.stat().st_size == r["bytes"]
         assert r["nc"] is False
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Event list (contract section 1) and the historical events added on 2026-12-17
+# ---------------------------------------------------------------------------------------------------------------
+
+ADDED_2026_12_17 = ["2006-11-15-kuril", "2007-08-15-pisco", "2009-09-29-samoa", "2013-02-06-santa-cruz",
+                    "2014-04-03-iquique-aftershock", "2016-04-16-ecuador", "2016-11-13-kaikoura",
+                    "2016-12-17-new-ireland", "2021-02-10-loyalty", "2022-09-19-michoacan", "2023-12-02-mindanao"]
+
+
+def test_event_list_and_splits():
+    ids = [e["event_id"] for e in EVENTS]
+    assert len(ids) == 29 and len(set(ids)) == 29
+    assert [e["origin_utc"] for e in EVENTS] == sorted(e["origin_utc"] for e in EVENTS)
+    split = {e["event_id"]: e["split"] for e in EVENTS}
+    assert sum(s == "dev" for s in split.values()) == 18
+    assert [i for i, s in split.items() if s == "showcase"] == ["2011-03-11-tohoku"]
+    assert sorted(i for i, s in split.items() if s == "eval") == sorted(i for i in ids if i >= "2025-07-16")
+    assert sum(s == "eval" for s in split.values()) == 10
+    # added events: provisional dev split (the next step re-splits), each with every per-event file built
+    assert all(split[i] == "dev" for i in ADDED_2026_12_17)
+    for eid in ADDED_2026_12_17:
+        for name in ("comcat_versions.json", "bulletins.json", "operator_raw.json", "operator.json",
+                     "travel_times.json", "truth.json"):
+            assert (DATA / "events" / eid / name).exists(), (eid, name)
+
+
+def test_bulletin_parameters_depth_in_miles():
+    """NTWC bulletins before about 2010 give the depth in miles only (2006 Kuril, message 1)."""
+    from tsunamisim_core import data as D
+
+    text = ("PRELIMINARY EARTHQUAKE PARAMETERS\n MAGNITUDE - 7.7\n TIME      - 0214 AKST NOV 15 2006\n"
+            "             0314  PST NOV 15 2006\n             1114  UTC NOV 15 2006\n"
+            " LOCATION  - 46.7 NORTH 153.5 EAST\n           - KURIL ISLANDS\n DEPTH     - 21 MILES\n")
+    p = D.parse_bulletin_parameters(text)
+    assert p == {"mag": 7.7, "lat": 46.7, "lon": 153.5, "depth_km": 34.0, "origin_utc": "2006-11-15T11:14:00Z"}
+    both = text.replace("21 MILES", "21 MILES/34 KM")
+    assert D.parse_bulletin_parameters(both)["depth_km"] == 34.0
+
+
+def test_every_data_file_has_a_current_manifest_row():
+    rows = {}
+    for mf in sorted((DATA / "manifest.d").glob("*.json")):
+        for r in json.loads(mf.read_text()):
+            assert r["path"] not in rows, (r["path"], mf.name, rows.get(r["path"]))
+            rows[r["path"]] = r
+    files = {str(p.relative_to(ROOT)) for p in DATA.rglob("*") if p.is_file() and "manifest.d" not in p.parts}
+    assert set(rows) == files
+    for path, r in rows.items():
+        b = (ROOT / path).read_bytes()
+        assert r["sha256"] == hashlib.sha256(b).hexdigest() and r["bytes"] == len(b), path

@@ -1,0 +1,210 @@
+{
+ "products": [
+  {
+   "issued_utc": "2009-09-29T18:04:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws-legacy",
+   "levels": {
+    "AS-PAGOPAGO": 2,
+    "CK-RAROTONGA": 2,
+    "FJ-SUVA": 2,
+    "FM-POHNPEI": 1,
+    "KI-KIRITIMATI": 2,
+    "KI-TARAWA": 2,
+    "MH-MAJURO": 1,
+    "NC-LOYALTY": 1,
+    "NZ-EAST": 2,
+    "NZ-KERMADEC": 2,
+    "PF-MARQUESAS": 2,
+    "PF-TAHITI": 2,
+    "PG-MANUS": 1,
+    "SB-HONIARA": 1,
+    "TO-TONGATAPU": 2,
+    "VU-EFATE": 1,
+    "WS-APIA": 2
+   },
+   "headline": "A TSUNAMI WARNING AND WATCH ARE IN EFFECT"
+  },
+  {
+   "issued_utc": "2009-09-29T18:06:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "TSUNAMI WATCH"
+  },
+  {
+   "issued_utc": "2009-09-29T18:56:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws-legacy",
+   "levels": {
+    "AS-PAGOPAGO": 2,
+    "CK-RAROTONGA": 2,
+    "FJ-SUVA": 2,
+    "FM-POHNPEI": 1,
+    "KI-KIRITIMATI": 2,
+    "KI-TARAWA": 2,
+    "MH-MAJURO": 2,
+    "NC-LOYALTY": 1,
+    "NZ-EAST": 2,
+    "NZ-KERMADEC": 2,
+    "PF-MARQUESAS": 2,
+    "PF-TAHITI": 2,
+    "PG-MANUS": 1,
+    "SB-HONIARA": 2,
+    "TO-TONGATAPU": 2,
+    "VU-EFATE": 2,
+    "WS-APIA": 2
+   },
+   "headline": "A TSUNAMI WARNING AND WATCH ARE IN EFFECT"
+  },
+  {
+   "issued_utc": "2009-09-29T18:59:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "TSUNAMI WATCH SUPPLEMENT"
+  },
+  {
+   "issued_utc": "2009-09-29T20:22:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws-legacy",
+   "levels": {
+    "AS-PAGOPAGO": 2,
+    "CK-RAROTONGA": 2,
+    "FJ-SUVA": 2,
+    "FM-POHNPEI": 2,
+    "GU-APRA": 1,
+    "ID-SULAWESI-N": 1,
+    "KI-KIRITIMATI": 2,
+    "KI-TARAWA": 2,
+    "MH-MAJURO": 2,
+    "NC-LOYALTY": 2,
+    "NZ-EAST": 2,
+    "NZ-KERMADEC": 2,
+    "PF-MARQUESAS": 2,
+    "PF-TAHITI": 2,
+    "PG-MANUS": 2,
+    "SB-HONIARA": 2,
+    "TO-TONGATAPU": 2,
+    "VU-EFATE": 2,
+    "WS-APIA": 2
+   },
+   "headline": "A TSUNAMI WARNING AND WATCH ARE IN EFFECT"
+  },
+  {
+   "issued_utc": "2009-09-29T20:29:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "TSUNAMI WATCH CANCELLATION...TSUNAMI ADVISORY IN"
+  },
+  {
+   "issued_utc": "2009-09-29T21:36:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws-legacy",
+   "levels": {
+    "AS-PAGOPAGO": 0,
+    "CK-RAROTONGA": 0,
+    "FJ-SUVA": 0,
+    "FM-POHNPEI": 0,
+    "GU-APRA": 0,
+    "ID-SULAWESI-N": 0,
+    "KI-KIRITIMATI": 0,
+    "KI-TARAWA": 0,
+    "MH-MAJURO": 0,
+    "NC-LOYALTY": 0,
+    "NZ-EAST": 0,
+    "NZ-KERMADEC": 0,
+    "PF-MARQUESAS": 0,
+    "PF-TAHITI": 0,
+    "PG-MANUS": 0,
+    "SB-HONIARA": 0,
+    "TO-TONGATAPU": 0,
+    "VU-EFATE": 0,
+    "WS-APIA": 0
+   },
+   "headline": "TSUNAMI WARNING AND WATCH CANCELLATION"
+  },
+  {
+   "issued_utc": "2009-09-30T02:12:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 1,
+    "HI-HONOLULU": 1,
+    "HI-KAHULUI": 1,
+    "HI-KAWAIHAE": 1,
+    "HI-NAWILIWILI": 1
+   },
+   "headline": "TSUNAMI ADVISORY"
+  },
+  {
+   "issued_utc": "2009-09-30T03:06:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 1,
+    "HI-HONOLULU": 1,
+    "HI-KAHULUI": 1,
+    "HI-KAWAIHAE": 1,
+    "HI-NAWILIWILI": 1
+   },
+   "headline": "TSUNAMI ADVISORY SUPPLEMENT"
+  },
+  {
+   "issued_utc": "2009-09-30T04:01:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 1,
+    "HI-HONOLULU": 1,
+    "HI-KAHULUI": 1,
+    "HI-KAWAIHAE": 1,
+    "HI-NAWILIWILI": 1
+   },
+   "headline": "TSUNAMI ADVISORY SUPPLEMENT"
+  },
+  {
+   "issued_utc": "2009-09-30T05:03:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "FINAL TSUNAMI ADVISORY"
+  }
+ ]
+}

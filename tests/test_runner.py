@@ -384,7 +384,8 @@ def test_prompt_states_the_scorer_constants_and_names_no_event():
     words = set(re.findall(r"[a-z]+", body.lower()))
     for e in D.load_events(REPO / "data" / "v1"):
         place = e["event_id"].split("-", 3)[3].replace("-", " ")
-        assert place not in body.lower() and place.split()[0] not in words - {"rat"}, place
+        # "rat" (Rat Islands) and "new" (New Ireland) are common words; the full place name is still checked
+        assert place not in body.lower() and place.split()[0] not in words - {"rat", "new"}, place
         assert e["origin_utc"][:4] not in body
     assert "origin + 6 h" in system_prompt(zones, {**DEFAULTS, "horizon_mode": "truth"})
 

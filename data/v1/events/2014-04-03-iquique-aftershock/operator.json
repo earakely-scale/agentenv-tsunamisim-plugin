@@ -1,0 +1,84 @@
+{
+ "products": [
+  {
+   "issued_utc": "2014-04-03T02:52:00Z",
+   "pil": "TIBHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "TSUNAMI INFORMATION STATEMENT"
+  },
+  {
+   "issued_utc": "2014-04-03T02:52:00Z",
+   "pil": "TIBPPG",
+   "kind": "ptws",
+   "subkind": "samoa",
+   "levels": {
+    "AS-PAGOPAGO": 0
+   },
+   "headline": "NO TSUNAMI THREAT FROM A DISTANT EARTHQUAKE"
+  },
+  {
+   "issued_utc": "2014-04-03T03:13:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws-legacy",
+   "levels": {
+    "CL-ANTOFAGASTA": 2,
+    "CL-COQUIMBO": 2,
+    "CL-IQUIQUE": 2,
+    "CL-RAPANUI": 2,
+    "CL-TALCAHUANO": 2,
+    "CL-VALPARAISO": 2,
+    "PE-CALLAO": 2
+   },
+   "headline": "A TSUNAMI WARNING IS IN EFFECT"
+  },
+  {
+   "issued_utc": "2014-04-03T03:16:00Z",
+   "pil": "TIBHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "TSUNAMI INFORMATION STATEMENT"
+  },
+  {
+   "issued_utc": "2014-04-03T03:17:00Z",
+   "pil": "TIBPPG",
+   "kind": "ptws",
+   "subkind": "samoa",
+   "levels": {
+    "AS-PAGOPAGO": 0
+   },
+   "headline": "NO TSUNAMI THREAT FROM A DISTANT EARTHQUAKE - UPDATE"
+  },
+  {
+   "issued_utc": "2014-04-03T03:59:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws-legacy",
+   "levels": {
+    "CL-ANTOFAGASTA": 0,
+    "CL-COQUIMBO": 0,
+    "CL-IQUIQUE": 0,
+    "CL-RAPANUI": 0,
+    "CL-TALCAHUANO": 0,
+    "CL-VALPARAISO": 0,
+    "PE-CALLAO": 0
+   },
+   "headline": "TSUNAMI WARNING CANCELLATION"
+  }
+ ]
+}
