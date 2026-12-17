@@ -340,9 +340,10 @@ Per zone z, minute t (one-minute steps from the first wake-up to the horizon), t
   so S = 1 is perfect and S = 0 is no better than doing nothing). Reported per stratum (threat: some observed zone
   with Z ≥ 1 m; advisory: no such zone, but some observed zone with H2 ≥ 0.3 m; null: every observed H2 < 0.3 m and
   Z < 1 m) and overall. For null events C(idle) = 0, so only their false-alarm cost is reported.
-- **(as built)** The weights θ, w, α and F are provisional placeholders pending derivation from measured costs and
-  external review (decision D2); results and rankings are labelled provisional, and the dataset card shows the
-  pooled eval S re-scored with α × 10 (decision Q1, 2026-12-17).
+- **(as built)** The weights θ, w, α, the zone exposure P_z (1 for every zone) and F are provisional placeholders
+  pending derivation from measured costs and external review (decision D2; decision Q1, 2026-12-17, names α, w and
+  P_z); results and rankings are labelled provisional, and the dataset card shows the pooled eval S re-scored with
+  α × 10.
 - **(as built)** The AgentEnv verifier's reward (`agentenv_tsunamisim.grading`, decision Q4) is anchored at idle:
   with C(idle) > 0, 0.5 + 0.5 S_e when C ≤ C(idle) and 0.5 (1 − (C − C(idle)) / C_max) when C > C(idle); with
   C(idle) = 0, 1 − C / C_max; C_max is C of level 3 in every zone for the whole episode. It lies in [0, 1] because no

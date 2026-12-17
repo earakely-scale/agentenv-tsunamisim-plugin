@@ -59,9 +59,10 @@ LB_SLICES = ("eval", "recent", "dev", "showcase")     # "recent": eval events wi
 RECENT_FROM = "2025-01-01"
 CUTOFF_SPLITS = ("eval", "dev")                      # the showcase never enters a headline
 ALPHA_FACTOR = 10
-PROVISIONAL = ("**Provisional weights.** The scoring weights (thresholds θ, false-alarm rates α, threshold weights w "
-               "and the time-to-safety curve F) are provisional placeholders pending derivation from measured costs "
-               "and external review (decision D2); the rankings may change when they are set.")
+PROVISIONAL = ("**Provisional weights.** The scoring weights (thresholds θ, false-alarm rates α, threshold weights w, "
+               "zone exposure P_z, 1 for every zone, and the time-to-safety curve F) are provisional placeholders "
+               "pending derivation from measured costs and external review (decision D2); the rankings may change "
+               "when they are set.")
 GZIP_AUTO_BYTES = 8 * 1024 * 1024
 RESULT_COLUMNS = ("run", "task_id", "event_id", "split", "player", "name", "kind", "policy", "model",
                   "reasoning_effort", "end_reason", "n_turns", "n_tool_calls", "n_products", "C", "miss", "fa",
@@ -263,6 +264,8 @@ def alpha_sensitivity(rows_raw: list[dict], rows: list[dict], root: Path, origin
     """Pooled S per (slice, player) re-scored from the episode logs at alpha and at alpha x ALPHA_FACTOR. ``rows`` are
     the normalized rows of ``rows_raw``, in the same order. The re-score at alpha uses the current truth, so it
     matches the leaderboard unless truth changed after the run (max_abs_dC says by how much)."""
+    from tsunamisim_core.scoring import ALPHA
+
     groups: dict[tuple, list] = defaultdict(list)
     max_dc = 0.0
     n_logs = 0
@@ -290,8 +293,8 @@ def alpha_sensitivity(rows_raw: list[dict], rows: list[dict], root: Path, origin
             row[f"S{key}"] = round(1.0 - c / ci, 4) if ci > 0 else None
         out.append(row)
     out.sort(key=lambda r: (slice_order(r["split"]), -(r["S"] if r["S"] is not None else -1e9), r["player"]))
-    return {"factor": ALPHA_FACTOR, "alpha": [0.05, 0.005, 0.001],
-            "alpha_scaled": [round(ALPHA_FACTOR * a, 6) for a in (0.05, 0.005, 0.001)],
+    return {"factor": ALPHA_FACTOR, "alpha": [float(a) for a in ALPHA],
+            "alpha_scaled": [round(ALPHA_FACTOR * float(a), 6) for a in ALPHA],
             "method": ("each episode's products re-scored against truth (scoring.score_levels) for the policy and for "
                        "idle; per threshold k, miss_k scaled by (1 - f alpha_k) / (1 - alpha_k) and fa_k by f"),
             "invalid_factors": "x100: alpha_1 x 100 = 5 > 1 makes the miss weight 1 - alpha negative",
@@ -773,8 +776,9 @@ def gaps_md(rows: list[dict]) -> str:
         ("- **Gaps in the archives.** Some old events miss individual PTWC or NTWC messages in the archive (listed in "
          "the repository's `docs/data-events.md`), which affects reference R5 and the bulletins shown."),
         "- **One run per policy or model per event.** The references are deterministic; model runs are single samples.",
-        ("- **Provisional weights.** θ, w, α and F are placeholders pending derivation from measured costs and external "
-         "review (decision D2); the weight-sensitivity table shows how much the ranking moves with α."),
+        ("- **Provisional weights.** θ, w, α, the zone exposure P_z (1 for every zone) and F are placeholders pending "
+         "derivation from measured costs and external review (decision D2); the weight-sensitivity table shows how "
+         "much the ranking moves with α."),
         ("- **Possible recall.** The agent sees a real origin time, and events before a model's training cutoff may be "
          "in its training data; see the training-cutoff comparison and the recall probe."),
     ]

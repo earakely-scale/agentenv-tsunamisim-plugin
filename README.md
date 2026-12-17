@@ -101,10 +101,10 @@ their logs.
 ## Results
 
 <!-- RESULTS -->
-**Provisional.** The scoring weights (θ, α, w and F) are provisional placeholders pending derivation from measured
-costs and external review (decision D2), so the rankings below may change. These runs predate the 2026-12-17
-changes: they had a hard cap of 400 tool calls (now a 1000-call budget, then products only) and were scored as skill
-S, not the anchored AgentEnv reward.
+**Provisional.** The scoring weights (θ, α, w, the zone exposure P_z and F) are provisional placeholders pending
+derivation from measured costs and external review (decision D2), so the rankings below may change. These runs
+predate the 2026-12-17 changes: they had a hard cap of 400 tool calls (now a 1000-call budget, then products only)
+and were scored as skill S, not the anchored AgentEnv reward.
 
 Every number below comes from episodes in the [dataset](https://huggingface.co/datasets/earakely-scale/TsunamiSimEnv-AgentEnv)
 (`runs/`), scored by `tsunamisim_core.scoring` (version v1a-2). The models ran on 2026-12-17 through an

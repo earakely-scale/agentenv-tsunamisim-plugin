@@ -79,8 +79,8 @@ c<sub>z</sub>(t) = P<sub>z</sub> Σ<sub>k</sub> w<sub>k</sub> [ (1 - α<sub>k</s
   zone reached Z ≥ 1 m), advisory (max H2 0.3-1 m) or null (all below 0.3 m); a null event has C(idle) = 0, so it adds
   only false-alarm cost to a pool. Because one large event can dominate a pool, the leaderboard also gives
   "Mean S, non-null": the mean per-event S over events with C(idle) > 0, each clipped at -1.
-- **Provisional weights (decision D2).** θ, w, α and F above are provisional placeholders, to be derived from
-  measured costs and reviewed externally; the rankings may change when they are set. The table below shows how far
+- **Provisional weights (decision D2).** θ, w, α, the zone exposure P<sub>z</sub> (1 for every zone) and F above are
+  provisional placeholders, to be derived from measured costs and reviewed externally; the rankings may change when they are set. The table below shows how far
   the ranking moves when α changes.
 - **Reward on AgentEnv.** The verifier's reward is anchored at idle and lies in [0, 1]: 0.5 + 0.5 S<sub>event</sub>
   when C ≤ C(idle), 0.5 (1 - (C - C(idle)) / C<sub>max</sub>) when C > C(idle), and 1 - C / C<sub>max</sub> on a
