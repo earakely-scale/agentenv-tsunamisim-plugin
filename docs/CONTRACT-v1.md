@@ -202,12 +202,12 @@ never read it. Reason: it is built from information no duty scientist has (red t
 ```
 
 **(as built)** `truth.json` exists for every event, built with the engine ETAs (`eta_source`). Extra keys per zone:
-`eta`, `T_onset`, `mean_removed`, `max_swing`, `n_despiked`, `n_despiked_window`, `dt_s`, `qc_offset`,
-`qc_pre_sigma`, `qc_hf_sigma`, `noise_band_m`, `threshold_scored` (section 4, item 10), and where relevant
-`qc_tide_ratio` (section 4, item 9), `qc_control_H2`, `qc_reject`, `qc_censor`, `censor_value`, `t_lost`, `reason`;
-at the top level `truth_version` ("v1b-2"), `event_id`, `eta_source`, `extra_gauges`, `despike_log`, `tide_models`. Reason: truth can be audited and
-recomputed from the repository alone. `truth_prelim.json` has the same format with provisional ETAs (origin +
-great-circle distance / 200 m/s) and is a diagnostic only.
+`eta`, `T_onset`, `mean_removed`, `max_swing`, `n_despiked`, `n_despiked_window`, `dt_s`, `qc_offset`, `qc_pre_sigma`,
+`qc_hf_sigma`, `noise_band_m`, `threshold_scored` (section 4, item 10), and where relevant `qc_tide_ratio` (section 4,
+item 9), `qc_control_H2`, `qc_reject`, `qc_censor`, `censor_value`, `t_lost`, `reason`; at the top level
+`truth_version` ("v1b-2"), `event_id`, `eta_source`, `extra_gauges`, `despike_log`, `tide_models`. Reason: truth can
+be audited and recomputed from the repository alone. `truth_prelim.json` has the same format with provisional ETAs
+(origin + great-circle distance / 200 m/s) and is a diagnostic only.
 
 ## 4. Truth processing (`tsunamisim_core.truth`, `scripts/build_truth.py`)
 
@@ -385,7 +385,7 @@ tunable number in `data/v1/forecast_params.json`):
   term and a coast term when DART rows are given), per-zone site factors and an optional magnitude slope; the result
   is written to the `calibration` block of `forecast_params.json`, whose `fitted` entry records the events, row counts
   and fit statistics. Reason: the eval and showcase events stay held out. **(as built)** The shipped block was fitted
-  on 2026-12-17 on the 9 dev events of the re-split, on the ETOPO 2022 grid and truth v1b-1 (`docs/forecast-v1.md`
+  on 2026-12-17 on the 9 dev events of the re-split, on the ETOPO 2022 grid and truth v1b-2 (`docs/forecast-v1.md`
   section 4).
 
 ## 7. Scoring (`tsunamisim_core.scoring`)

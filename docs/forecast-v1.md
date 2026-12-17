@@ -176,7 +176,7 @@ Sanity checks on other events:
    - DARTs get the deep-water value only.
    - Every point is multiplied by exp(`log_scale_source`).
 5. **Uncertainty.** Probabilities come from a lognormal with σ = `sigma_ln`, or `sigma_ln_dart` when DART scaling
-   applied (defaults 0.9 and 0.6; both 0.498 as calibrated). P(Y ≥ θ) = ½·erfc((ln θ − ln median) / (σ√2)).
+   applied (defaults 0.9 and 0.6; both 0.495 as calibrated). P(Y ≥ θ) = ½·erfc((ln θ − ln median) / (σ√2)).
 
 ### DART scaling
 
@@ -212,7 +212,8 @@ smaller than any dev event (the smallest is Mw 7.8). The previous behaviour is
 **Re-check on the new dev set (2026-12-17, scoring v1b; not changed).** The rules above were chosen on the dev set of
 2026-12-16. Two of its events, Maule and Illapel, are eval since the re-split (`docs/data-events.md` section 4). The
 check was re-run on the 9 new dev events only, with the new calibration (section 4) held fixed and one rule changed at
-a time. R3's pooled dev S (dev ΣC(idle) = 80.24, one threat event):
+a time, on truth v1b-1 and the calibration fitted on it (not re-run for truth v1b-2, which moves the shipped row to
+0.489). R3's pooled dev S (dev ΣC(idle) = 80.24, one threat event):
 
 | Variant | dev S | ΣC | false-alarm cost, null events |
 |---|---:|---:|---:|
@@ -294,15 +295,23 @@ below exists to correct biases like these.
   requires the shipped block exactly. When dev truth or DART files change, re-run the script and the manifest
   refresh.
 
-### Fit shipped on 2026-12-17 (9 dev events, after the re-split)
+### Fit shipped on 2026-12-17 (9 dev events, after the re-split; refit on truth v1b-2)
 
 The block was fitted on 2026-12-17 on the 9 dev events of the re-split (`docs/data-events.md` section 4), on the
-ETOPO 2022 grid and truth v1b-1. `scripts/calibrate_forecast.py --dry-run` reproduces it exactly, and a test checks
-that it does.
+ETOPO 2022 grid, and refit the same day on truth v1b-2 (the IOC unit check and the tide QC, `docs/data-sealevel.md`).
+`scripts/calibrate_forecast.py --dry-run` reproduces it exactly, and a test checks that it does.
+
+Truth v1b-2 removed four dev zone rows (SV-ACAJUTLA in Haida Gwaii 2012, Iquique 2014, the Iquique aftershock and
+Simeonof 2020, whose sensor did not record the tide) and lowered PW-MALAKAL's Kuril 2006 reading (0.057 → 0.027 m, the
+right sensor). Against the block fitted on truth v1b-1: global b −0.6890 → −0.6925, `log_scale_coast` −0.4140 →
+−0.4175 (`log_scale_source` −0.2751, unchanged: the DART rows did not change), `mw_slope` −0.9442 → −0.9290,
+`zh_log_ratio` +0.2087 → +0.2022, σ 0.4980 → 0.4954, LOEO RMS 0.5196 → 0.5168, LOEO mean log score −0.082 → −0.0825.
+The site factor of SV-ACAJUTLA drops from +0.59 to +0.46 and PW-MALAKAL's from −0.65 to −0.66; no other zone moves by
+more than 0.005.
 
 Inputs:
 
-- 300 zone rows over 44 zones. CO-TUMACO and MX-GUERRERO have no dev rows and keep the global scale.
+- 296 zone rows over 44 zones. CO-TUMACO and MX-GUERRERO have no dev rows and keep the global scale.
 - No censored zones skipped.
 - 56 DART rows: Kuril 13, Haida Gwaii 5, Santa Cruz 7, Iquique 9, Iquique aftershock 3, Simeonof 6, Kermadec 2,
   Chignik 11.
@@ -316,68 +325,69 @@ old 7 events on the ETOPO 2022 grid and truth v1b-1 gives nearly the old block: 
 
 | | Before: 7 dev events | After: 9 dev events (shipped) |
 |---|---|---|
-| zone rows / zones / DART rows | 246 / 44 / 44 | 300 / 44 / 56 |
+| zone rows / zones / DART rows | 246 / 44 / 44 | 296 / 44 / 56 |
 | Mw range of the fit | 7.8–8.8 | 7.7–8.3 |
-| global b (`fitted.global_log_scale`) | −0.646 (×0.52 at Mw 8.0) | −0.689 (×0.50 at Mw 8.0) |
+| global b (`fitted.global_log_scale`) | −0.646 (×0.52 at Mw 8.0) | −0.693 (×0.50 at Mw 8.0) |
 | `log_scale_source` | −0.392 | −0.275 |
-| `log_scale_coast` | −0.254 | −0.414 |
-| `mw_slope` | −0.598 (×0.62 at Mw 8.8) | −0.944 (×0.47 at Mw 8.8, ×1.76 at Mw 7.4) |
-| `zh_log_ratio` | +0.166 (Z ≈ 1.18 × H2) | +0.209 (Z ≈ 1.23 × H2) |
-| `sigma_ln` = `sigma_ln_dart` | 0.579 (208.3 dof) | 0.498 (261.5 dof) |
-| `site_log` | −0.79 to +1.06 | −0.65 to +0.95 |
-| uncalibrated residual, mean (sd), RMS | −0.72 (0.81), 1.09 | −0.65 (0.72), 0.96 |
+| `log_scale_coast` | −0.254 | −0.417 |
+| `mw_slope` | −0.598 (×0.62 at Mw 8.8) | −0.929 (×0.48 at Mw 8.8, ×1.75 at Mw 7.4) |
+| `zh_log_ratio` | +0.166 (Z ≈ 1.18 × H2) | +0.202 (Z ≈ 1.22 × H2) |
+| `sigma_ln` = `sigma_ln_dart` | 0.579 (208.3 dof) | 0.495 (257.6 dof) |
+| `site_log` | −0.79 to +1.06 | −0.66 to +0.95 |
+| uncalibrated residual, mean (sd), RMS | −0.72 (0.81), 1.09 | −0.66 (0.71), 0.97 |
 | in-sample residual, mean (sd), RMS | −0.04 (0.51), 0.51 | −0.03 (0.45), 0.45 |
 | LOEO residual, mean, RMS | −0.03, 0.61 | −0.04, 0.52 |
-| LOEO mean log score (H2 ≥ 0.3 m, Z ≥ 1 m) | −0.153 | −0.082 |
+| LOEO mean log score (H2 ≥ 0.3 m, Z ≥ 1 m) | −0.153 | −0.0825 |
 
 **Site factors.**
 
-- Lowest: PW-MALAKAL −0.65, MH-MAJURO −0.63, KI-TARAWA −0.54, FM-POHNPEI −0.53, KI-KIRITIMATI −0.49.
-- Highest: PE-CALLAO +0.95, CL-TALCAHUANO +0.89, HI-KAHULUI +0.80, SV-ACAJUTLA +0.59, JP-HOKKAIDO-E +0.53.
-- Hawaii: Honolulu −0.17, Nawiliwili −0.12, Kawaihae +0.06, Hilo +0.30, Kahului +0.80.
-- Change from the old block: median 0.11, largest 0.48. The largest changes are CL-VALPARAISO +0.26 → −0.22,
-  AS-PAGOPAGO +0.49 → +0.08 and GU-APRA −0.79 → −0.46. Maule and Samoa 2009 gave those zones their largest dev
-  readings, and both are eval now.
+- Lowest: PW-MALAKAL −0.66, MH-MAJURO −0.63, KI-TARAWA −0.54, FM-POHNPEI −0.53, KI-KIRITIMATI −0.48.
+- Highest: PE-CALLAO +0.95, CL-TALCAHUANO +0.89, HI-KAHULUI +0.80, JP-HOKKAIDO-E +0.53, CL-IQUIQUE +0.53
+  (SV-ACAJUTLA +0.46, +0.59 before the truth v1b-2 refit).
+- Hawaii: Honolulu −0.17, Nawiliwili −0.11, Kawaihae +0.06, Hilo +0.30, Kahului +0.80.
+- Change from the old 7-event block (computed on truth v1b-1): median 0.11, largest 0.48. The largest changes are
+  CL-VALPARAISO +0.26 → −0.22, AS-PAGOPAGO +0.49 → +0.08 and GU-APRA −0.79 → −0.46. Maule and Samoa 2009 gave those
+  zones their largest dev readings, and both are eval now.
 
 **Residuals.** The residual is ln(observed H2 / median), with f = 0.05 m. LOEO refits without the event and scores it:
 
 | Event | Mw | n | uncalibrated mean (sd) | in-sample mean (sd) | LOEO mean (sd) |
 |---|---|---|---|---|---|
-| 2006-11-15-kuril | 8.3 | 8 | −0.51 (0.83) | +0.48 (0.45) | +0.57 (0.50) |
-| 2012-10-28-haida-gwaii | 7.8 | 40 | −0.16 (0.72) | +0.27 (0.48) | +0.32 (0.53) |
-| 2013-02-06-santa-cruz | 8.0 | 35 | −0.56 (0.69) | +0.09 (0.47) | +0.11 (0.53) |
-| 2014-04-01-iquique | 8.2 | 40 | −0.94 (0.90) | −0.04 (0.57) | −0.07 (0.66) |
-| 2014-04-03-iquique-aftershock | 7.7 | 38 | −0.50 (0.57) | −0.05 (0.23) | −0.08 (0.27) |
+| 2006-11-15-kuril | 8.3 | 8 | −0.53 (0.85) | +0.46 (0.46) | +0.55 (0.52) |
+| 2012-10-28-haida-gwaii | 7.8 | 39 | −0.19 (0.69) | +0.25 (0.45) | +0.29 (0.51) |
+| 2013-02-06-santa-cruz | 8.0 | 35 | −0.56 (0.69) | +0.10 (0.47) | +0.11 (0.53) |
+| 2014-04-01-iquique | 8.2 | 39 | −0.94 (0.91) | −0.03 (0.58) | −0.06 (0.66) |
+| 2014-04-03-iquique-aftershock | 7.7 | 37 | −0.51 (0.57) | −0.05 (0.24) | −0.07 (0.27) |
 | 2016-11-13-kaikoura | 7.8 | 31 | −0.41 (0.45) | −0.02 (0.31) | −0.02 (0.34) |
-| 2020-07-22-simeonof | 7.8 | 36 | −0.55 (0.42) | −0.17 (0.32) | −0.20 (0.36) |
-| 2021-03-04-kermadec | 8.1 | 38 | −0.85 (0.72) | −0.10 (0.40) | −0.12 (0.46) |
-| 2021-07-29-chignik | 8.2 | 34 | −1.26 (0.46) | −0.36 (0.39) | −0.47 (0.44) |
-| all dev | | 300 | −0.65 (0.72), RMS 0.96 | −0.03 (0.45), RMS 0.45 | −0.04, RMS 0.52 |
+| 2020-07-22-simeonof | 7.8 | 35 | −0.57 (0.41) | −0.17 (0.32) | −0.20 (0.37) |
+| 2021-03-04-kermadec | 8.1 | 38 | −0.85 (0.72) | −0.10 (0.40) | −0.12 (0.47) |
+| 2021-07-29-chignik | 8.2 | 34 | −1.26 (0.46) | −0.36 (0.39) | −0.48 (0.44) |
+| all dev | | 296 | −0.66 (0.71), RMS 0.97 | −0.03 (0.45), RMS 0.45 | −0.04, RMS 0.52 |
 
 **LOEO variants.** RMS, then the mean log score of the binary outcomes H2 ≥ 0.3 m and Z ≥ 1 m (higher is better):
 
-- shipped: 0.520 / −0.082
-- without the magnitude slope: 0.557 / −0.081
-- global scale and slope only, no site factors: 0.658 / −0.087
+- shipped: 0.517 / −0.0825
+- without the magnitude slope: 0.554 / −0.0815
+- global scale and slope only, no site factors: 0.656 / −0.0877
 
 DART rows do not change these numbers. The shipped variant (slope and DART rows) is the one specified before; it was
 not changed after the eval check below.
 
 **Exceedances.** The engine still forecasts fewer exceedances than dev observed:
 
-- LOEO: H2 ≥ 0.3 m expected 10.1 against 15 observed; Z ≥ 1 m expected 0.47 against 1 observed (CL-IQUIQUE in Iquique
+- LOEO: H2 ≥ 0.3 m expected 10.0 against 15 observed; Z ≥ 1 m expected 0.46 against 1 observed (CL-IQUIQUE in Iquique
   2014).
-- In-sample: 9.6 against 15, and 0.57 against 1.
+- In-sample: 9.5 against 15, and 0.56 against 1.
 
-σ = 0.498 is the in-sample spread at the final solution over Mw 7.7 to 8.3. It is smaller than the LOEO spread
+σ = 0.495 is the in-sample spread at the final solution over Mw 7.7 to 8.3. It is smaller than the LOEO spread
 (0.52), than the old σ (0.579, fitted with Maule and Illapel) and than the run-time error.
 
-**R3 on dev (dev-only check; 2026-12-17, scoring v1b).** Pooled dev S, with dev ΣC(idle) = 80.24, 54% of it from
-Iquique:
+**R3 on dev (dev-only check; 2026-12-17, scoring v1b, truth v1b-2).** Pooled dev S, with dev ΣC(idle) = 80.24, 54% of
+it from Iquique:
 
-- `runs/refs-v1b`, in-sample: 0.488.
-- Refit on 8 dev events, R3 run on the 9th (LOEO): 0.406.
-- R5 on the same events: 0.138.
+- `runs/refs-v1b2`, in-sample: 0.489 (0.488 in `runs/refs-v1b`, truth v1b-1).
+- Refit on 8 dev events, R3 run on the 9th (LOEO): 0.407 (0.406 on truth v1b-1).
+- R5 on the same events: 0.139.
 
 These numbers do not compare with the earlier dev S of 0.733, which was on other events.
 
@@ -386,22 +396,22 @@ event outside dev:
 
 | Event | split | Mw | n | uncalibrated | calibrated |
 |---|---|---|---|---|---|
-| 2007-08-15-pisco | eval | 8.0 | 8 | −0.51 (0.96) | +0.20 (0.56) |
+| 2007-08-15-pisco | eval | 8.0 | 8 | −0.51 (0.96) | +0.21 (0.56) |
 | 2009-09-29-samoa | eval | 8.1 | 31 | +0.08 (0.84) | +0.74 (0.66) |
-| 2010-02-27-maule | eval | 8.8 | 26 | −0.98 (0.86) | +0.46 (0.62) |
-| 2011-03-11-tohoku | showcase | 9.1 | 30 | −1.26 (0.78) | +0.43 (0.53) |
+| 2010-02-27-maule | eval | 8.8 | 26 | −0.98 (0.86) | +0.45 (0.62) |
+| 2011-03-11-tohoku | showcase | 9.1 | 30 | −1.26 (0.78) | +0.42 (0.53) |
 | 2015-09-16-illapel | eval | 8.3 | 32 | −0.44 (0.98) | +0.45 (0.70) |
-| 2016-04-16-ecuador | eval | 7.8 | 39 | −0.71 (0.45) | −0.27 (0.39) |
+| 2016-04-16-ecuador | eval | 7.8 | 39 | −0.71 (0.45) | −0.26 (0.39) |
 | 2016-12-17-new-ireland | eval | 7.9 | 31 | +0.09 (0.17) | +0.09 (0.17) |
 | 2021-02-10-loyalty | eval | 7.7 | 31 | −0.61 (0.51) | −0.17 (0.35) |
 | 2022-09-19-michoacan | eval | 7.6 | 42 | −0.01 (0.43) | +0.14 (0.34) |
-| 2023-12-02-mindanao | eval | 7.6 | 38 | −0.47 (0.55) | −0.18 (0.41) |
+| 2023-12-02-mindanao | eval | 7.6 | 38 | −0.47 (0.55) | −0.17 (0.41) |
 | 2025-07-16-sand-point | eval | 7.3 | 44 | +0.17 (0.36) | +0.17 (0.36) |
 | 2025-07-20-kamchatka-foreshock | eval | 7.4 | 45 | −0.11 (0.40) | −0.05 (0.35) |
-| 2025-07-29-kamchatka | eval | 8.8 | 45 | −1.00 (0.95) | +0.45 (0.73) |
-| 2025-09-18-kamchatka-m78 | eval | 7.8 | 41 | −0.50 (0.49) | −0.06 (0.31) |
-| 2025-10-10-davao | eval | 7.4 | 35 | −0.09 (0.43) | −0.01 (0.34) |
-| 2025-12-08-aomori | eval | 7.6 | 38 | −0.47 (0.42) | −0.25 (0.42) |
+| 2025-07-29-kamchatka | eval | 8.8 | 45 | −1.00 (0.95) | +0.44 (0.73) |
+| 2025-09-18-kamchatka-m78 | eval | 7.8 | 41 | −0.48 (0.52) | −0.03 (0.34) |
+| 2025-10-10-davao | eval | 7.4 | 35 | −0.09 (0.43) | +0.00 (0.34) |
+| 2025-12-08-aomori | eval | 7.6 | 38 | −0.47 (0.42) | −0.24 (0.42) |
 | 2026-03-24-tonga-deep | eval | 7.5 | 34 | +0.08 (0.14) | +0.08 (0.14) |
 | 2026-04-20-sanriku | eval | 7.4 | 38 | −0.22 (0.34) | −0.15 (0.32) |
 | 2026-06-07-sarangani | eval | 7.8 | 41 | −0.57 (0.58) | −0.07 (0.43) |
@@ -411,12 +421,13 @@ Four events do not change: Sand Point (strike-slip), New Ireland 2016, Tonga (23
 (strike-slip). Every median there is below the 0.05 m floor both before and after calibration, and the positive means
 are gauge noise above the floor.
 
-The events above Mw 8 outside dev have calibrated means of +0.43 to +0.74. At the final solution, before DART
+The events above Mw 8 outside dev have calibrated means of +0.42 to +0.74. At the final solution, before DART
 scaling, their median is therefore 1.5 to 2.1 times below the observed H2. The magnitude slope, fitted on Mw 7.7 to
 8.3, is extrapolated there.
 
 The same fit with Maule 2010 added to dev (the alternative split, `docs/data-events.md` section 4) gives slope −0.66.
-Its means are then Kamchatka +0.19, Tohoku +0.09, Illapel +0.33 and Samoa +0.70.
+Its means are then Kamchatka +0.19, Tohoku +0.09, Illapel +0.33 and Samoa +0.70. (This comparison and the R3 table
+below are on truth v1b-1 and the 400-call cap; they were not re-run for truth v1b-2.)
 
 R3 barely changes between the two calibrations. Once DARTs have seen the wave, DART scaling replaces the source term
 and the slope. R3's C under the shipped and the alternative calibration:
@@ -478,11 +489,11 @@ For every one of the 44 Kamchatka zones, the engine's ETA is 19–190 min before
 | | directivity_gmax | 0.6 | directivity gain scale |
 | coast | h_coast_m, green_exponent | 10, 0.25 | Green's law |
 | | h_off_annulus_deg, h_off_fallback_deg, h_off_clip_m | [0.35, 0.65], 2, [10, 6000] | offshore depth |
-| uncertainty | sigma_ln, sigma_ln_dart | 0.9, 0.6 (shipped: 0.498, 0.498) | lognormal σ |
+| uncertainty | sigma_ln, sigma_ln_dart | 0.9, 0.6 (shipped: 0.495, 0.495) | lognormal σ |
 | | dart_min_minutes_after_eta, dart_scale_clip, min_amp_m | 15, [0.1, 10], 0.001 | DART rule, median floor |
 | | dart_window_h, dart_spike_m, dart_min_pred_m, dart_aggregate | 2, 3, 0.05, "median" | DART observation and selection rules |
-| calibration | log_scale_source, log_scale_coast, zh_log_ratio, site_log | 0, 0, 0, {} (shipped: −0.275, −0.414, 0.209, 44 zones) | fitted by `calibrate` |
-| | mw_slope, mw_ref, mw_slope_lambda | 0, 8.0, 4 (shipped slope −0.944) | optional magnitude-dependent bias (source side) |
+| calibration | log_scale_source, log_scale_coast, zh_log_ratio, site_log | 0, 0, 0, {} (shipped: −0.275, −0.417, 0.202, 44 zones) | fitted by `calibrate` |
+| | mw_slope, mw_ref, mw_slope_lambda | 0, 8.0, 4 (shipped slope −0.929) | optional magnitude-dependent bias (source side) |
 | | ridge_lambda, obs_floor_m, sigma_clip | 1, 0.05, [0.4, 1.5] | fit settings |
 
 ## Limitations (v1)
@@ -496,15 +507,15 @@ For every one of the 44 Kamchatka zones, the engine's ETA is 19–190 min before
   shore) are overpredicted by about 3 times, and small islands and atolls by 5–10 times. The site factors come
   from 9 dev events (1 to 9 rows per zone, ridge-shrunk), so they are rough.
 - **Calibrated at the final solution only.** The fit uses each dev event's final epicentre, magnitude and
-  mechanism. Early solutions (magnitude underestimates, no mechanism) add error that σ = 0.498 does not include.
+  mechanism. Early solutions (magnitude underestimates, no mechanism) add error that σ = 0.495 does not include.
 - **The magnitude slope is fitted on Mw 7.7–8.3 only.** Since the 2026-12-17 re-split, dev has no event above
-  Mw 8.3 and none below 7.7. The slope of −0.944 is therefore an extrapolation on both sides: ×0.47 at Mw 8.8 and
-  ×0.35 at Mw 9.1, against ×1.76 at Mw 7.4 and ×1.94 at Mw 7.3, all relative to Mw 8.0. At the final solution, the
+  Mw 8.3 and none below 7.7. The slope of −0.929 is therefore an extrapolation on both sides: ×0.48 at Mw 8.8 and
+  ×0.36 at Mw 9.1, against ×1.75 at Mw 7.4 and ×1.92 at Mw 7.3, all relative to Mw 8.0. At the final solution, the
   report-only eval check shows the Mw 8.1–9.1 events outside dev forecast 1.5 to 2.1 times too low before DART
   scaling (section 4). The slope sits on the source side, so DART scaling cancels it once DARTs have seen the wave.
-  σ = 0.498 comes from moderate events only.
+  σ = 0.495 comes from moderate events only.
 - **ETAs run early by about 5–30 min** (see the table above; the seed-radius check in section 4).
 - **Calibration and the re-split.** The block was refit on 2026-12-17 on the 9 dev events of the re-split, on
-  the ETOPO 2022 grid and truth v1b-1 (section 4). `test_calibration_script_reproduces_shipped_params` requires the
+  the ETOPO 2022 grid and truth v1b-2 (section 4). `test_calibration_script_reproduces_shipped_params` requires the
   shipped block exactly. Maule and Illapel, which the previous block was fitted on, are eval events now. The DART
   run-time rules chosen with them on 2026-12-16 are unchanged; see section 3 for their re-check on the new dev set.
