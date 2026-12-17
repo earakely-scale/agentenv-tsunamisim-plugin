@@ -128,7 +128,8 @@ class TsunamiSimEnv(AgentEnvEnvironment):
     # ------------------------------------------------------------ hidden tools (hook role)
 
     @tool(hidden_by_default=True, description="The desk's next wake-up as {at_utc, reasons}, at_utc null when the "
-                                              "next step ends the episode (end: horizon or turn_cap); advance_utc is "
+                                              "next step ends the episode (end: horizon, turn_cap, or tool_cap when "
+                                              "that end_turn is the tool budget's hard stop); advance_utc is "
                                               "the time advance_to must be called with, done whether the episode is "
                                               "over. Hook role only.")
     def next_wakeup(self) -> str:
