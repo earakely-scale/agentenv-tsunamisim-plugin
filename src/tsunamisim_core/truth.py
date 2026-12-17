@@ -19,8 +19,9 @@ Steps (contract section 4):
     swing's completing extremum), the crest above tide for 1 m and 3 m. None if never.
  7. Observed if >= 90 % of samples in [T_onset, T_onset + 6 h] are valid. A gauge whose record is >= 90 % complete
     up to its last valid sample and then stops (lost) is ``censored`` with ``censor_value`` = the largest quantity
-    it read (max of H2 and Z so far); only thresholds <= censor_value are scored. A lost gauge that read less than
-    0.3 m has nothing scoreable and is not observed.
+    it read (max of H2 and Z so far). Scoring (scoring.truth_arrays) then scores threshold k of a censored zone only
+    where its own reading reached it, Y_zk >= theta_k (Y = H2 for 0.3 m, Z for 1 m and 3 m), and nothing after the
+    loss + 1 h. A lost gauge that read less than 0.3 m has nothing scoreable and is not observed.
 
 Optional QC (off by default; build_truth.py turns it on with 0.35 m): if the 2-hour running median of the residual
 leaves zero inside the window by more than both ``qc_offset_m`` and ``qc_offset_frac`` x H2 (datum jump, failing or

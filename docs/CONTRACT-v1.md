@@ -232,8 +232,12 @@ great-circle distance / 200 m/s) and is a diagnostic only.
    runs of up to 6 min count as covered. Reason: routine 5-minute IOC/GOES transmission gaps are far shorter than
    tsunami periods and do not hide a crest-trough pair.
 8. Censoring: a gauge whose record is ≥ 90% complete up to its last valid sample and then stops before
-   T_onset + 5.4 h is `censored`, with `censor_value` = max(H2, Z) read before the loss; only thresholds ≤
-   `censor_value` are scored. A lost gauge that read less than 0.3 m is not observed.
+   T_onset + 5.4 h is `censored`, with `censor_value` = max(H2, Z) read before the loss. A censored zone scores
+   threshold k only where its own reading reached it, Y_zk ≥ θ_k (decision D1: H2 for 0.3 m, Z for 1 m and 3 m), and
+   nothing after the loss + 1 h (section 7). A lost gauge that read less than 0.3 m is not observed. **(as built)**
+   `censor_value` is the larger of H2 and Z, so it can exceed a threshold whose own quantity did not: 2025 Davao
+   MX-GUERRERO is censored with `censor_value` 0.342 m (its Z) and H2 0.094 m, and none of its thresholds is scored.
+   Reason: a threshold is established only by the quantity it is scored on (`scoring.truth_arrays`).
 9. **(as built)** Build-time QC, on in `build_truth.py` (`zone_truth` with default arguments is the contract without
    it). Offset rule: if the 2-hour running median of r leaves zero inside the window by more than both 0.35 m and
    0.6 × H2, the zone is not observed (`qc_reject`), unless the record before the offset was ≥ 90% complete with
@@ -405,8 +409,9 @@ Per zone z, minute t (one-minute steps from the first wake-up to the horizon), t
   S_e = 1 − C / C(idle) over the events with C(idle) > 0, each clipped at −1, next to the pooled S. Reason: before
   the 2026-12-17 re-split Kamchatka 2025 held 98% of the eval idle cost, so the pooled eval S was close to one
   event's score (red team G3). After the re-split it holds 43%, spread over 4 threat events (section 1).
-- Censored zones score only thresholds at or below the censoring value. Unobserved zones are not scored. A threshold
-  reached with a null `T_end` is scored to the horizon, with a note in the log.
+- A censored zone scores threshold k only where its reading reached it, Y_zk ≥ θ_k (section 4 item 8;
+  `scoring.truth_arrays` `reached`). Unobserved zones are not scored. A threshold reached with a null `T_end` is
+  scored to the horizon, with a note in the log.
 - **(as built)** A threshold whose `threshold_scored` flag is false (the truth noise band, section 4 item 10) is not
   scored for that zone: no miss and no false alarm at any minute (`scoring.truth_arrays` `noise_ok`;
   `SCORING_VERSION` "v1b-1"). The strata are unchanged: they use H2 and Z as before, and no event's stratum depends
