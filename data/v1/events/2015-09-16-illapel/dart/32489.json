@@ -1,7 +1,7 @@
 {
  "station": "32489",
  "name": "Colombia 121NM SW of Buenaventura, Colombia",
- "owner": "Direcci&#243;n General Mar&#237;tima (DIMAR) - Colombia",
+ "owner": "Direcci\u00f3n General Mar\u00edtima (DIMAR) - Colombia",
  "event_id": "2015-09-16-illapel",
  "origin_utc": "2015-09-16T22:54:32Z",
  "lat": 2.998,
@@ -47,7 +47,7 @@
  "source_urls": [
   "https://www.ndbc.noaa.gov/data/historical/dart/32489t2015.txt.gz"
  ],
- "licence": "Distributed openly by NOAA NDBC; station owned by Direcci&#243;n General Mar&#237;tima (DIMAR) - Colombia; no separate licence stated",
+ "licence": "Distributed openly by NOAA NDBC; station owned by Direcci\u00f3n General Mar\u00edtima (DIMAR) - Colombia; no separate licence stated",
  "nc": false,
  "processing": {
   "files": [
