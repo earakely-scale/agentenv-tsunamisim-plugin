@@ -153,34 +153,40 @@ How to read this:
 
 ### Events
 
-29 real earthquakes in three splits: **dev** (18) is the only split anything may be calibrated on; **showcase** is
-2011 Tohoku, a blinded showcase that never appears in a headline; **eval** (10) holds every event from 16 July 2025
-on. Eleven of the dev events are historical events added on 2026-12-17 with a provisional split (³ below); the
-results above were run on the original 18 events. The truth columns come from each event's `truth.json`: a zone (of 46) is observed when its gauge
+29 real earthquakes in three splits, assigned on 2026-12-17 by the rule in
+[`docs/data-events.md`](docs/data-events.md) section 4 (`scripts/split_events.py`):
+
+- **dev** (9) is the only split anything may be calibrated or tuned on.
+- **showcase** is 2011 Tohoku, a blinded showcase that never appears in a headline.
+- **eval** (19) holds 9 historical events and every event from 16 July 2025 on. Those 10 recent events are also
+  reported as their own "recent" slice.
+
+The results above were run on the original 18 events with the earlier split (7 dev, 10 eval), before 11 historical
+events were added (³ below). The truth columns come from each event's `truth.json`: a zone (of 46) is observed when its gauge
 recorded at least 90% of the first 6 hours of its window, which opens 30 min before the expected arrival, and the
 record passes the quality checks ([Scoring](#scoring), [Known gaps](#known-gaps)).
 
 | Event | Origin (UTC) | Mw | Split | First solution | Zones observed | Zones with H2 ≥ 0.3 m | Max H2, m (zone) | Max Z, m (zone) | Stratum |
 |---|---|---:|---|---|---:|---:|---|---|---|
 | Kuril Islands | 2006-11-15 11:14 | 8.3 | dev³ | +16.8 min, NTWC bulletin¹ | 8 | 3 | 0.802 (HI-KAHULUI) | 0.816 (HI-KAHULUI) | advisory |
-| Pisco, Peru | 2007-08-15 23:40 | 8.0 | dev³ | +14.1 min, NTWC bulletin¹ | 8 | 1 | 0.338 (HI-HILO) | 0.345 (HI-HILO) | advisory |
-| Samoa | 2009-09-29 17:48 | 8.1 | dev³ | +13.8 min, NTWC bulletin¹ | 31 | 5 | 2.030 (AS-PAGOPAGO) | 2.164 (AS-PAGOPAGO) | threat |
-| Maule, Chile | 2010-02-27 06:34 | 8.8 | dev | +14.8 min, NTWC bulletin¹ | 28 (2 censored) | 18 | 1.905 (CL-VALPARAISO) | 2.505 (CL-VALPARAISO) | threat |
+| Pisco, Peru | 2007-08-15 23:40 | 8.0 | eval³ | +14.1 min, NTWC bulletin¹ | 8 | 1 | 0.338 (HI-HILO) | 0.345 (HI-HILO) | advisory |
+| Samoa | 2009-09-29 17:48 | 8.1 | eval³ | +13.8 min, NTWC bulletin¹ | 31 | 5 | 2.030 (AS-PAGOPAGO) | 2.164 (AS-PAGOPAGO) | threat |
+| Maule, Chile | 2010-02-27 06:34 | 8.8 | eval | +14.8 min, NTWC bulletin¹ | 28 (2 censored) | 18 | 1.905 (CL-VALPARAISO) | 2.505 (CL-VALPARAISO) | threat |
 | Tohoku, Japan | 2011-03-11 05:46 | 9.1 | showcase | +11.6 min, NTWC bulletin¹ | 31 (1 censored) | 24 | 1.985 (HI-KAHULUI) | 3.353 (JP-SANRIKU) | threat |
 | Haida Gwaii, Canada | 2012-10-28 03:04 | 7.8 | dev | +2.9 min, NTWC bulletin¹ | 40 | 4 | 0.762 (HI-KAHULUI) | 0.770 (HI-KAHULUI) | advisory |
 | Santa Cruz Islands | 2013-02-06 01:12 | 8.0 | dev³ | +10.0 min, NTWC (ComCat) | 35 | 2 | 0.448 (NC-LOYALTY) | 0.315 (VU-EFATE) | advisory |
 | Iquique, Chile | 2014-04-01 23:46 | 8.2 | dev | +9.8 min, NTWC (ComCat) | 40 | 6 | 2.084 (CL-IQUIQUE) | 1.827 (CL-IQUIQUE) | threat |
 | Iquique M7.7 aftershock | 2014-04-03 02:43 | 7.7 | dev³ | +10.0 min, NTWC (ComCat) | 38 | 0 | 0.230 (CL-COQUIMBO) | 0.494 (JP-SANRIKU) | null |
-| Illapel, Chile | 2015-09-16 22:54 | 8.3 | dev | +7.6 min, NTWC (ComCat) | 33 (1 censored) | 10 | 3.425 (CL-COQUIMBO) | 4.614 (CL-COQUIMBO) | threat |
-| Muisne, Ecuador | 2016-04-16 23:58 | 7.8 | dev³ | +8.6 min, NTWC (ComCat) | 39 | 0 | 0.229 (EC-LIBERTAD) | 0.286 (EC-LIBERTAD) | null |
+| Illapel, Chile | 2015-09-16 22:54 | 8.3 | eval | +7.6 min, NTWC (ComCat) | 33 (1 censored) | 10 | 3.425 (CL-COQUIMBO) | 4.614 (CL-COQUIMBO) | threat |
+| Muisne, Ecuador | 2016-04-16 23:58 | 7.8 | eval³ | +8.6 min, NTWC (ComCat) | 39 | 0 | 0.229 (EC-LIBERTAD) | 0.286 (EC-LIBERTAD) | null |
 | Kaikoura, New Zealand | 2016-11-13 11:02 | 7.8 | dev³ | +11.8 min, NTWC (ComCat) | 31 | 0 | 0.181 (CL-IQUIQUE) | 0.264 (KI-KIRITIMATI) | null |
-| New Ireland, Papua New Guinea | 2016-12-17 10:51 | 7.9 | dev³ | +9.9 min, NTWC (ComCat) | 31 | 0 | 0.092 (HI-KAHULUI) | 0.237 (EC-LIBERTAD) | null |
+| New Ireland, Papua New Guinea | 2016-12-17 10:51 | 7.9 | eval³ | +9.9 min, NTWC (ComCat) | 31 | 0 | 0.092 (HI-KAHULUI) | 0.237 (EC-LIBERTAD) | null |
 | Simeonof, Alaska | 2020-07-22 06:12 | 7.8 | dev | +7.5 min, NTWC (ComCat) | 36 | 0 | 0.108 (CL-TALCAHUANO) | 0.127 (CL-TALCAHUANO) | null |
-| Loyalty Islands | 2021-02-10 13:19 | 7.7 | dev³ | +11.1 min, NTWC (ComCat) | 31 | 0 | 0.195 (NC-LOYALTY) | 0.236 (PF-MARQUESAS) | null |
+| Loyalty Islands | 2021-02-10 13:19 | 7.7 | eval³ | +11.1 min, NTWC (ComCat) | 31 | 0 | 0.195 (NC-LOYALTY) | 0.236 (PF-MARQUESAS) | null |
 | Kermadec Islands | 2021-03-04 19:28 | 8.1 | dev | +10.2 min, NTWC (ComCat) | 38 | 0 | 0.218 (PF-MARQUESAS) | 0.234 (EC-LIBERTAD) | null |
 | Chignik, Alaska | 2021-07-29 06:15 | 8.2 | dev | +4.2 min, Alaska EQ Center (ComCat) | 34 | 0 | 0.191 (CL-RAPANUI) | 0.221 (CL-RAPANUI) | null |
-| Michoacan, Mexico | 2022-09-19 18:05 | 7.6 | dev³ | +6.1 min, NTWC (ComCat) | 42 | 2 | 0.813 (MX-MANZANILLO) | 0.876 (MX-MANZANILLO) | advisory |
-| Hinatuan, Mindanao | 2023-12-02 14:37 | 7.6 | dev³ | +9.8 min, NTWC (ComCat) | 38 | 0 | 0.221 (CL-IQUIQUE) | 0.287 (CL-IQUIQUE) | null |
+| Michoacan, Mexico | 2022-09-19 18:05 | 7.6 | eval³ | +6.1 min, NTWC (ComCat) | 42 | 2 | 0.813 (MX-MANZANILLO) | 0.876 (MX-MANZANILLO) | advisory |
+| Hinatuan, Mindanao | 2023-12-02 14:37 | 7.6 | eval³ | +9.8 min, NTWC (ComCat) | 38 | 0 | 0.221 (CL-IQUIQUE) | 0.287 (CL-IQUIQUE) | null |
 | Sand Point, Alaska | 2025-07-16 20:37 | 7.3 | eval | +5.2 min, NTWC (ComCat) | 44 | 0 | 0.263 (CL-RAPANUI) | 0.201 (MX-GUERRERO) | null |
 | Kamchatka foreshock | 2025-07-20 06:49 | 7.4 | eval | +13.7 min, NTWC (ComCat) | 45 | 0 | 0.118 (PE-CALLAO) | 0.165 (CL-TALCAHUANO) | null |
 | Kamchatka | 2025-07-29 23:24 | 8.8 | eval | +11.2 min, NTWC (ComCat) | 45 | 25 | 1.743 (HI-KAHULUI) | 1.620 (CL-TALCAHUANO) | threat |
@@ -197,11 +203,11 @@ it. ¹ ComCat re-released every solution of the 2006 to 2012 events in 2014 or l
 gets the earthquake parameters printed in NTWC's bulletins, released at each bulletin's issue time. ² An earlier NTWC
 solution has a ComCat release time equal to the earthquake's own time, which is not a real publication time, so the
 session never shows it (see [Known gaps](#known-gaps)). Stratum: **threat** when some observed zone had a crest
-Z ≥ 1 m, **advisory** when none did but some zone had H2 ≥ 0.3 m, **null** otherwise. The original dev events are 3
-threat, 1 advisory and 3 null; the added ones 1 threat, 4 advisory and 6 null. In the eval split, Kamchatka 2025 is
-the only threat event and Sarangani 2026 the only advisory event; the other eight are null events, where the right
-call is to stand down early. ³ Added on 2026-12-17 with a provisional dev split, to be re-split; the forecast
-calibration does not use them yet. The 2006 and 2007 events have gauge records for 8 zones only (the CO-OPS zones and
+Z ≥ 1 m, **advisory** when none did but some zone had H2 ≥ 0.3 m, **null** otherwise. Dev is 1 threat, 3 advisory
+and 5 null; eval is 4 threat, 3 advisory and 12 null. In the recent slice of eval, Kamchatka 2025 is the only threat
+event and Sarangani 2026 the only advisory event; the other eight are null events, where the right call is to stand
+down early. ³ Added on 2026-12-17. The forecast calibration uses every dev event and nothing else. The 2006 and 2007
+events have gauge records for 8 zones only (the CO-OPS zones and
 Palau), so their other zones are not scored ([`docs/data-events.md`](docs/data-events.md),
 [`docs/data-sealevel.md`](docs/data-sealevel.md)).
 
@@ -284,8 +290,8 @@ where ok_zk(t) means the threshold was reached and t ≤ T_end. Skill S is poole
 than never issuing, 1 is the clairvoyant, and below 0 is worse than doing nothing. It is reported overall and per
 stratum. Null events have C_idle = 0, so they add only false-alarm cost to the pool; their false-alarm cost and
 false-alarm zone-hours are reported separately. Because one large event can dominate the pool (Kamchatka 2025 holds
-98% of the eval idle cost), the leaderboard also gives the mean per-event S over events with C_idle > 0, each clipped
-at −1.
+43% of the eval idle cost, and held 98% before the 2026-12-17 re-split), the leaderboard also gives the mean per-event
+S over events with C_idle > 0, each clipped at −1.
 
 ## References
 
@@ -347,12 +353,13 @@ are in `data/LICENSE` and [`docs/collector.md`](docs/collector.md).
   out.
 - **Forecast engine.** The 0.25° grid (from ETOPO 2022 since 2026-12-17) drops islands narrower than about 15 km;
   ETAs run early, by about 5 to 30 min in the engine's checks against observed arrivals; amplitudes use great-circle
-  distance, and local physics rests on per-zone site factors fitted on the seven original dev events, on the earlier
-  ETOPO1 grid (a refit is pending).
-- **Small eval split.** Ten eval events, eight of them null: the idle cost in the eval skill's denominator comes only
-  from Kamchatka 2025 (98%) and Sarangani 2026, and the null events add only false-alarm cost. Pooled eval S therefore
-  rewards a policy that handles one large event; read it with the mean per-event S over non-null events and the
-  null-event false-alarm cost. Zones are weighted equally, not by population.
+  distance, and local physics rests on per-zone site factors fitted on the nine dev events (Mw 7.7 to 8.3). The
+  magnitude slope is therefore extrapolated for the Mw 8.8 and 9.1 events. At the final solution, before DART scaling,
+  their median is about 1.5 times too low (`docs/forecast-v1.md` section 4).
+- **Eval split.** 19 eval events: 4 threat (Samoa 2009, Maule 2010, Illapel 2015, Kamchatka 2025), 3 advisory and 12
+  null. Kamchatka 2025 holds 43% of the eval idle cost, and null events add only false-alarm cost. Read pooled eval S
+  with the mean per-event S over non-null events and the null-event false-alarm cost. Dev has only one threat event
+  (Iquique 2014). Zones are weighted equally, not by population.
 
 ## Repository layout
 

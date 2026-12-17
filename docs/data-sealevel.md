@@ -235,11 +235,11 @@ this event"); 46 zones in all. "Observed" includes censored zones.
 
 Over the 29 events: 1583 gauge files (936 IOC, 647 CO-OPS), 1133 zone-events with a record, 1017 observed (5 of them
 censored). The 18 original events alone: 1034 gauge files, 757 zone-events with a record, 685 observed (5 censored;
-2011 Tohoku JP-SANRIKU became censored under the frozen-gauge rule). Only 2025 Kamchatka (25 zones with H2 >= 0.3 m)
-and 2026 Sarangani (PH-MINDANAO, 0.621 m) of the eval events have a scoreable wave above 0.3 m; the other eval events
-are near-null events whose truth is "no zone reaches 0.3 m". Of the 11 added (provisional dev) events, 2009 Samoa is a
+2011 Tohoku JP-SANRIKU became censored under the frozen-gauge rule). Of the 2025-2026 events only Kamchatka 2025 (25
+zones with H2 >= 0.3 m) and Sarangani 2026 (PH-MINDANAO, 0.621 m) have a scoreable wave above 0.3 m; the other eight
+are near-null events whose truth is "no zone reaches 0.3 m". Of the 11 events added on 2026-12-17, 2009 Samoa is a
 threat event (AS-PAGOPAGO H2 2.030 m, Z 2.164 m), 2006 Kuril, 2007 Pisco, 2013 Santa Cruz and 2022 Michoacan are
-advisory events, and the other six are null.
+advisory events, and the other six are null. The split of all 29 events is in `docs/data-events.md` section 4.
 
 ### Gaps and known issues
 

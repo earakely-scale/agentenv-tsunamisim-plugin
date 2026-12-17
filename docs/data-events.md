@@ -222,3 +222,83 @@ text 0157 UTC) sets 59 countries to 0.
   = ComCat `pt` origin code without `pt`) has seconds for recent events; not used in V1.
 - **No per-island Hawaii products and no level-3 Hawaii products** occur in this data; the code paths exist and are
   unit-tested on synthetic text only.
+
+## 4. Splits (decision Q2, 2026-12-17)
+
+`scripts/split_events.py` writes the `split` field of `events.json` and refreshes its manifest row (`--write`);
+`--check` and `tests/test_events.py::test_split_follows_the_rule_and_the_strata_targets` fail if the file and the rule
+disagree. The rule:
+
+1. 2011 Tohoku is the showcase, and every event from 2025 or 2026 is eval (the "recent" slice, reported alongside).
+2. The three events the prompt was developed on in the 2026-12-16 pilot (Haida Gwaii 2012, Iquique 2014, Chignik
+   2021; `docs/runner.md`) stay dev.
+3. Every other pre-2025 threat event goes to eval; the other pre-2025 advisory and null events alternate dev, eval,
+   dev, … in origin-time order within their stratum.
+
+Strata are `scoring.stratum` on truth v1b-1: threat when some observed zone has Z ≥ 1 m, advisory when some observed
+zone has H2 ≥ 0.3 m, null otherwise.
+
+Why this rule:
+
+- Q2 asks for at least 4 threat events in eval. Only 6 events are threat events, and Tohoku is the showcase. With 4 in
+  eval, dev keeps 1: Iquique 2014.
+- Rule 2 keeps out of eval every event that a model was run on while the prompt was being tuned.
+- Strata are fixed by truth, so the split cannot change with any player's result.
+- Related events stay together. The Iquique mainshock and its aftershock are both dev, and the three Kamchatka 2025
+  events are all eval.
+- The two 8-zone events, 2006 Kuril and 2007 Pisco, go one to each split.
+
+| Event | Stratum | Split | Rule |
+|---|---|---|---|
+| 2006-11-15-kuril | advisory | dev | 3 (advisory 1) |
+| 2007-08-15-pisco | advisory | eval | 3 (advisory 2) |
+| 2009-09-29-samoa | threat | eval | 3 |
+| 2010-02-27-maule | threat | eval | 3 |
+| 2011-03-11-tohoku | threat | showcase | 1 |
+| 2012-10-28-haida-gwaii | advisory | dev | 2 |
+| 2013-02-06-santa-cruz | advisory | dev | 3 (advisory 3) |
+| 2014-04-01-iquique | threat | dev | 2 |
+| 2014-04-03-iquique-aftershock | null | dev | 3 (null 1) |
+| 2015-09-16-illapel | threat | eval | 3 |
+| 2016-04-16-ecuador | null | eval | 3 (null 2) |
+| 2016-11-13-kaikoura | null | dev | 3 (null 3) |
+| 2016-12-17-new-ireland | null | eval | 3 (null 4) |
+| 2020-07-22-simeonof | null | dev | 3 (null 5) |
+| 2021-02-10-loyalty | null | eval | 3 (null 6) |
+| 2021-03-04-kermadec | null | dev | 3 (null 7) |
+| 2021-07-29-chignik | null | dev | 2 |
+| 2022-09-19-michoacan | advisory | eval | 3 (advisory 4) |
+| 2023-12-02-mindanao | null | eval | 3 (null 8) |
+| 2025-07-29-kamchatka | threat | eval | 1 |
+| 2026-06-07-sarangani | advisory | eval | 1 |
+| the other eight 2025-2026 events | null | eval | 1 |
+
+| Split | Events | Threat | Advisory | Null | Idle cost ΣC(idle) | Mw |
+|---|---:|---:|---:|---:|---:|---|
+| dev | 9 | 1 | 3 | 5 | 80.24 | 7.7–8.3 |
+| eval | 19 | 4 | 3 | 12 | 504.21 | 7.3–8.8 |
+| eval, historical (before 2025) | 9 | 3 | 2 | 4 | 283.03 | 7.6–8.8 |
+| eval, recent (2025–2026) | 10 | 1 | 1 | 8 | 221.19 | 7.3–8.8 |
+| showcase | 1 | 1 | 0 | 0 | 241.43 | 9.1 |
+
+Kamchatka 2025 now holds 43% of the eval idle cost (216.05 of 504.21). Before the re-split it held 98% (red team
+G3).
+
+What used which events (nothing calibrated or tuned may use eval events):
+
+- **Forecast calibration:** refit on the 9 dev events only on 2026-12-17 (`docs/forecast-v1.md` section 4). The
+  tests require `fitted.events` to equal the dev split.
+- **Prompt p1–p3:** tuned in the 2026-12-16 pilot on Haida Gwaii, Iquique and Chignik. All three are dev.
+- **DART run-time rules** (`dart_window_h`, `dart_spike_m`, `dart_min_pred_m`, `dart_aggregate`): chosen on
+  2026-12-16 on the dev set of that day, which included Maule and Illapel, both eval now. Re-checked on the new dev set
+  only, they no longer give R3 its best dev skill (`docs/forecast-v1.md` section 3). They are unchanged, pending a
+  decision.
+- **Truth QC rules:** the same rules apply to every event. The control-window rule was motivated by Kermadec 2021,
+  which is dev.
+
+**Open:** the brief also asked for at least 2 threat events in dev. That cannot hold together with 4 in eval. The
+alternative is rule 3 with the threat events alternating eval, dev in origin-time order: Samoa eval, Maule dev,
+Illapel eval. That split gives 18 eval events (3 threat) and 10 dev events (2 threat), and Kamchatka would hold 60% of
+the eval idle cost. Its calibration, with Maule in dev, fits a magnitude slope of −0.66 against −0.94 (see
+`docs/forecast-v1.md` section 4, Limitations). Switching means changing rule 3 and re-running `split_events.py --write`,
+`calibrate_forecast.py`, `build_travel_times.py --manifest-only` and the references.

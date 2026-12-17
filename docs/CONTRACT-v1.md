@@ -38,15 +38,23 @@ A list of `{event_id, name, comcat_id, origin_utc, lat, lon, depth_km, mw_final,
 **(as built)** 29 events in three splits. Reason: the list and the splits are frozen here so that nothing is tuned on
 held-out events.
 
-- `dev` (18): the 7 original dev events 2010-02-27-maule, 2012-10-28-haida-gwaii, 2014-04-01-iquique,
-  2015-09-16-illapel, 2020-07-22-simeonof, 2021-03-04-kermadec, 2021-07-29-chignik, and 11 historical Pacific events
-  added on 2026-12-17 with a **provisional** dev split: 2006-11-15-kuril, 2007-08-15-pisco, 2009-09-29-samoa,
-  2013-02-06-santa-cruz, 2014-04-03-iquique-aftershock, 2016-04-16-ecuador, 2016-11-13-kaikoura,
-  2016-12-17-new-ireland, 2021-02-10-loyalty, 2022-09-19-michoacan, 2023-12-02-mindanao. Only dev events may be used
-  to calibrate anything. The provisional events are to be re-split; until then the shipped forecast calibration uses
-  the 7 original dev events only (its `fitted.events`), fitted before the ETOPO 2022 grid (section 6a).
+- **(as built, re-split on 2026-12-17, decision Q2)** `scripts/split_events.py` assigns the splits by a fixed rule
+  and checks them (`docs/data-events.md` section 4):
+  1. Tohoku is the showcase, and every 2025-2026 event is eval.
+  2. The three events the prompt was developed on in the 2026-12-16 pilot (Haida Gwaii, Iquique, Chignik) stay dev.
+  3. Every other pre-2025 threat event goes to eval; the other pre-2025 advisory and null events alternate dev,
+     eval, … in origin-time order within their stratum (section 7).
+- `dev` (9; 1 threat, 3 advisory, 5 null): 2006-11-15-kuril, 2012-10-28-haida-gwaii, 2013-02-06-santa-cruz,
+  2014-04-01-iquique, 2014-04-03-iquique-aftershock, 2016-11-13-kaikoura, 2020-07-22-simeonof, 2021-03-04-kermadec,
+  2021-07-29-chignik. Only dev events may be used to calibrate or tune anything. The shipped forecast calibration
+  uses exactly these (its `fitted.events`; section 6a).
 - `showcase` (1): 2011-03-11-tohoku. Blinded showcase, never in a headline.
-- `eval` (10): every event from 16 July 2025 on, 2025-07-16-sand-point to 2026-11-30-rat-islands. Held out.
+- `eval` (19; 4 threat, 3 advisory, 12 null). Held out. Nine historical events: 2007-08-15-pisco,
+  2009-09-29-samoa, 2010-02-27-maule, 2015-09-16-illapel, 2016-04-16-ecuador, 2016-12-17-new-ireland,
+  2021-02-10-loyalty, 2022-09-19-michoacan, 2023-12-02-mindanao. Plus every event from 16 July 2025 on,
+  2025-07-16-sand-point to 2026-11-30-rat-islands: the "recent" slice (10 events), reported alongside the eval
+  results. Maule and Illapel were dev events before 2026-12-17. The run-time DART rules chosen on 2026-12-16 used
+  them; those rules are unchanged (`docs/forecast-v1.md` section 3).
 - **(as built)** The 2006 and 2007 events have gauge records for 8 zones only (no IOC data at the zone stations for
   those dates); their other zones are unobserved and unscored. Reason: they are kept for their Hawaii advisory records
   (`docs/data-sealevel.md`).
@@ -333,8 +341,9 @@ tunable number in `data/v1/forecast_params.json`):
 - Calibration (`forecast.calibrate`): a ridge fit, on dev-split truth only, of a global log scale (split into a source
   term and a coast term when DART rows are given), per-zone site factors and an optional magnitude slope; the result
   is written to the `calibration` block of `forecast_params.json`, whose `fitted` entry records the events, row counts
-  and fit statistics. Reason: the eval and showcase events stay held out. **(as built)** The shipped block predates
-  the ETOPO 2022 grid, truth v1b-1 and the provisional dev events; a refit is pending (`docs/forecast-v1.md`).
+  and fit statistics. Reason: the eval and showcase events stay held out. **(as built)** The shipped block was fitted
+  on 2026-12-17 on the 9 dev events of the re-split, on the ETOPO 2022 grid and truth v1b-1 (`docs/forecast-v1.md`
+  section 4).
 
 ## 7. Scoring (`tsunamisim_core.scoring`)
 
@@ -353,9 +362,9 @@ Per zone z, minute t (one-minute steps from the first wake-up to the horizon), t
   with Z ≥ 1 m; advisory: no such zone, but some observed zone with H2 ≥ 0.3 m; null: every observed H2 < 0.3 m and
   Z < 1 m) and overall. For null events C(idle) = 0, so only their false-alarm cost is reported.
 - **(as built)** The leaderboard (`scripts/hub_dataset.py`) also reports "Mean S, non-null": the mean of the per-event
-  S_e = 1 − C / C(idle) over the events with C(idle) > 0, each clipped at −1, next to the pooled S. Reason:
-  Kamchatka 2025 holds 98% of the eval idle cost, so the pooled eval S is close to one event's score (red team G3,
-  still open).
+  S_e = 1 − C / C(idle) over the events with C(idle) > 0, each clipped at −1, next to the pooled S. Reason: before
+  the 2026-12-17 re-split Kamchatka 2025 held 98% of the eval idle cost, so the pooled eval S was close to one
+  event's score (red team G3). After the re-split it holds 43%, spread over 4 threat events (section 1).
 - Censored zones score only thresholds at or below the censoring value. Unobserved zones are not scored. A threshold
   reached with a null `T_end` is scored to the horizon, with a note in the log.
 - **(as built)** A threshold whose `threshold_scored` flag is false (the truth noise band, section 4 item 10) is not
