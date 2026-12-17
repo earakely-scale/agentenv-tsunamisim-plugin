@@ -38,8 +38,8 @@ products often carry a date-only `00:00:00` time, kept as published), `review_st
 - `release_suspect: true` marks an origin or moment tensor released less than 60 s after its own event time, which is
   not physically possible for a magnitude 7+ solution: ComCat's `updateTime` is then not a real publication time. One
   case: Rat Islands 2026, NTWC origin `attpaoox` (Mwp 7.5), whose `updateTime` equals its event time (03:07:45Z). The
-  row is kept unchanged. The session does not hold it back yet, so it is visible from the page (open item, listed in
-  the README's known gaps).
+  row is kept unchanged in the file, and the session never shows a `release_suspect` row (`Session.__init__`; red
+  team W3), so the agent's first Rat Islands solution is USGS's (`us`, Mww 7.4) at origin + 11.8 min.
 - ComCat's `internal-origin` and `internal-moment-tensor` products are not public and are not included.
 
 Kamchatka 2025 (`us6000qw60`), first releases:
@@ -181,7 +181,8 @@ text 0157 UTC) sets 59 countries to 0.
 ## 3. Gaps and known limits
 
 - **ComCat, 2010 to 2012**: no real-time solution versions (section 1); the session uses NTWC bulletin parameters.
-- **JMA**: no public archive of JMA's tsunami bulletins for these dates; no JMA products in `bulletins.json`.
+- **JMA**: no public archive of JMA's tsunami bulletins for these dates; no JMA products in `bulletins.json`, and the
+  `get_bulletins` tool says it returns NTWC's bulletins only.
 - **Missing messages in IEM** (message-number gaps): Maule 2010 Hawaii message 1 (the stream starts at message 2, an
   advisory, 06:49Z) and NTWC TSUWCA messages 1 to 4; PTWS bulletin 26 is absent but a bulletin numbered 20 appears at
   08:59Z on 28 Feb (likely PTWC's typo for 26). Tohoku 2011 Hawaii message 14 and NTWC TSUWCA messages 1 to 2.

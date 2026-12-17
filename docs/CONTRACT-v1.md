@@ -80,9 +80,9 @@ after its own event time). Reason: they let the session apply the visibility rul
   (`data.bulletin_solutions`): one per change, `source: "at-bulletin"`, `product: "bulletin-parameters"`, released at
   the bulletin's `issued_utc`. Reason: ComCat re-released those versions in 2014 or later, and the bulletins carry the
   parameters the warning centres actually broadcast at the time.
-- Open item: the session does not hold back `release_suspect` versions. There is one: Rat Islands 2026, NTWC origin
-  `attpaoox` (Mwp 7.5), whose `updateTime` equals its event time, so it is visible from the page (`README.md`, known
-  gaps).
+- **(as built)** A `release_suspect` version is never shown either. Reason: its `updateTime` is not a real
+  publication time. There is one: Rat Islands 2026, NTWC origin `attpaoox` (Mwp 7.5), whose `updateTime` equals its
+  event time; without the rule it was visible from the page (red team W3).
 
 `bulletins.json`: other centres' real bulletins the agent may read, at their real issue times (never PTWC's own):
 `[{"issued_utc", "center", "pil", "headline", "text"}]`. **(as built)** NTWC only (`TSUWCA`, `TIBWCA`, and `TIBAK1`
@@ -149,7 +149,8 @@ session reads the per-event files, not this index (`docs/data-dart.md`).
 
 `travel_times.json`: `{"zones": {zone_id: eta_utc}, "gauges": {gauge_id: eta_utc}, "darts": {station: eta_utc},
 "meta": {...}}` from the forecast engine's travel-time field for the final epicentre and `mw_final` in `events.json`;
-null where unreachable. Used by the truth processor, the gauge-alarm start (section 5) and as the tools' fallback ETAs.
+null where unreachable. **(as built)** Used only by the truth processor (truth windows); the session and the tools
+never read it. Reason: it is built from information no duty scientist has (red team W2, W5).
 
 `truth.json`: per zone, never shown to the agent:
 
@@ -161,7 +162,8 @@ null where unreachable. Used by the truth processor, the gauge-alarm start (sect
 
 **(as built)** `truth.json` exists for every event, built with the engine ETAs (`eta_source`). Extra keys per zone:
 `eta`, `T_onset`, `mean_removed`, `max_swing`, `n_despiked`, `n_despiked_window`, `dt_s`, `qc_offset`,
-`qc_pre_sigma`, `qc_hf_sigma`, and where relevant `qc_reject`, `qc_censor`, `censor_value`, `t_lost`, `reason`; at the
+`qc_pre_sigma`, `qc_hf_sigma`, and where relevant `qc_control_H2`, `qc_reject`, `qc_censor`, `censor_value`, `t_lost`,
+`reason`; at the
 top level `event_id`, `eta_source`, `extra_gauges`, `despike_log`, `tide_models`. Reason: truth can be audited and
 recomputed from the repository alone. `truth_prelim.json` has the same format with provisional ETAs (origin +
 great-circle distance / 200 m/s) and is a diagnostic only.
@@ -197,7 +199,13 @@ great-circle distance / 200 m/s) and is a diagnostic only.
    H2 ≥ 0.3 m and the offset began before T_onset + 5.4 h, in which case the gauge is censored where the offset began
    (`qc_censor`). Spiky-record rule: more than 16 despiked samples in the 12-hour window marks the zone not observed.
    Reason: datum jumps and clipped or destroyed sensors otherwise produce false or inflated heights (calibration in
-   `docs/data-sealevel.md`).
+   `docs/data-sealevel.md`). Control-window rule: for an observed zone with H2 ≥ 0.3 m, the same processing runs on a
+   pre-event window (origin and ETA both set to origin − 13 h, so the window is origin − 13 h to origin − 1 h) and
+   stores its H2 as `qc_control_H2`; if that control reading is observed with H2 ≥ 0.5 × the event H2, the zone is
+   not observed (`qc_reject`). Reason: a reading the gauge also produces before the earthquake is instrument
+   behaviour, not a tsunami. Of the 88 zone-events with H2 ≥ 0.3 m, only Kermadec 2021 CL-VALPARAISO fails (H2
+   0.403 m, control 0.400 m: a +0.75 m box that also appears 5.6 h before the earthquake), so Kermadec 2021 is a null
+   event (red team T1).
 
 **Decision D1, hazard matching.** The 0.3 m advisory is scored on H2; the 1 m and 3 m warnings on Z:
 Y_z1 = H2, Y_z2 = Y_z3 = Z. Reason: NWS defines an advisory by strong currents and waves dangerous near the water,
@@ -218,17 +226,28 @@ which follow the wave's swing, and a warning by coastal flooding, which follows 
   or 60 min after the previous wake-up. A gauge alarm is the visibility time of the first sample at or after
   max(origin, ETA − 30 min) whose agent-visible residual (raw − tide_agent − its pre-origin mean) reaches 0.1 m; one
   per gauge. If a turn's tool time runs past the 60-min wake-up, it moves to now + 10 min.
-- **(as built)** Wake-ups within 10 min merge (was 5): every cause within 10 min after the earliest pending one is
-  merged in, the agent wakes at the last of them, and wake-ups are at least 10 min apart. Reason: an agent that only
-  ends turns needs at most 58 wake-ups on any event with 10 min (Kamchatka 2025), against 75 with 5 min, close to the
-  80-turn cap.
+- **(as built)** Gauge-alarm ETAs come from the forecast engine at the first released solution with a location and
+  a magnitude (`Session._alarm_etas`), never from `travel_times.json`, and an alarm is never raised before that
+  solution's release. With no such solution, or if the engine fails, the window starts at the origin (the release
+  bound still holds when a solution exists). Reason: `travel_times.json` is built from the final epicentre, so the
+  set and times of alarms leaked it (red team W2).
+- **(as built)** A DART trigger wakes the agent at `trigger_utc` + `latency_s` (180 s), when the first event-mode
+  sample is released; `list_darts` reports `triggered` and `trigger_utc` from then on. Reason: before that the trigger
+  message does not exist (red team W4).
+- **(as built)** Merging with no look-ahead (`merge_s` 600 s): the next wake-up is max(the first pending cause or
+  timer, the last wake-up + 10 min), and every cause up to that time is in its digest. Reason: the earlier rule moved
+  the wake-up forward to the last cause within 10 min of the first, so wake times depended on releases that had not
+  happened yet (red team W1). The 10-min gap (5 min in the draft) bounds the number of turns.
 - **(as built)** `set_reminder(minutes)`: 5 to 240 min (clamped). The latest call wins, and a pending reminder
   replaces the 60-min heartbeat until it fires or is replaced; data releases still wake the agent sooner. Reason: the
   agent can sleep up to 4 h through a quiet ocean crossing or look again sooner than 60 min.
-- **(as built)** Caps: 80 turns and 400 tool calls per episode (the session ends the episode: `turn_cap`, `tool_cap`);
-  the model runner also ends a turn after 40 tool calls in it. Reason: bounded cost per episode.
+- **(as built)** Caps: 120 turns and 400 tool calls per episode (the session ends the episode: `turn_cap`,
+  `tool_cap`); the model runner and the AgentEnv server also end a turn after 40 tool calls in it. Reason: bounded
+  cost per episode; with no look-ahead an agent that only ends turns has 45 to 79 turns per event (79 on Kamchatka
+  2025), too close to the earlier 80-turn cap.
 - Each wake-up message lists what was released since the last one (new solutions, bulletins, DART triggers, gauge
-  alarms), the levels in effect and the next scheduled wake-up, which never reveals a future data release.
+  alarms), the levels in effect, the turn and tool calls used against their caps ("tool calls used N of 400") and the
+  next scheduled wake-up, which never reveals a future data release.
 
 ## 6. Tools (all return JSON; times in UTC ISO)
 
@@ -236,22 +255,32 @@ which follow the wave's swing, and a warning by coastal flooding, which follows 
 |---|---|---|
 | `get_situation()` | 0.5 min | virtual time, time since origin, latest released quake solution, levels in effect, next scheduled wake-up |
 | `get_earthquake()` | 0.5 min | every visible earthquake solution released so far |
-| `get_bulletins(since?)` | 0.5 min | other centres' bulletins released so far (text truncated after 6,000 characters) |
+| `get_bulletins(since?)` | 0.5 min | other centres' bulletins released so far (text truncated after 6,000 characters); **(as built)** NTWC only, since the data hold no JMA bulletins |
 | `list_zones()` | 0 | zones with coordinates, region, country, their gauges and travel time from the current source |
-| `get_gauge(gauge_id, minutes=180)` | 0.5 min | visible samples (raw, tide_agent, residual) for the last `minutes` (at most 1440), at most 1-min resolution |
-| `list_gauges()` | 0 | all gauges incl. NTWC-area observations, with ETA and last visible sample time |
+| `get_gauge(gauge_id, minutes=180)` | 0.5 min | visible samples (raw, tide_agent, residual) for the last `minutes` (at most 1440), at most 1-min resolution; **(as built)** also `pre_event_sigma_m`, the standard deviation of the visible residual over the 24 h before the origin (pre-origin samples only; null with fewer than 60) |
+| `list_gauges(zone_id?, region?)` | 0 | all gauges incl. NTWC-area observations, with ETA and last visible sample time; **(as built)** optionally only the gauges of one zone or of one region (`hawaii`, `intl`) |
 | `get_dart(station, minutes=180)` | 0.5 min | visible DART samples (height, a de-tided residual from a fit on visible pre-origin samples), at least 60 s apart |
-| `list_darts()` | 0 | DART stations with ETA and trigger state |
+| `list_darts()` | 0 | DART stations with ETA and trigger state (a trigger shows from `trigger_utc` + 180 s, section 5) |
 | `forecast(use_dart=true)` | 2 min | per zone: ETA, `median_m` (H2), `median_crest_m` (Z), log-error σ, P(≥0.3) on H2, P(≥1) and P(≥3) on Z, from the engine on the current source; with `use_dart`, scaled by visible DART data |
 | `issue_product(levels, headline)` | 1 min | sets levels (0 none, 1 advisory 0.3–1 m, 2 warning 1–3 m, 3 major >3 m) for the listed zones from its issue time (after the 1-min cost); others unchanged; any invalid entry rejects the whole product; every product is stamped EXERCISE |
 | `set_reminder(minutes)` | 0 | a wake-up in 5 to 240 min (section 5) |
 | `end_turn()` | 0 | ends the turn |
 
-- **(as built)** The current source is the latest visible solution with a magnitude, with location, depth and origin
-  time from the latest visible hypocentre (an origin or bulletin solution, never a moment-tensor centroid) and strike,
-  dip and rake from the latest visible moment tensor (`tools.current_source`). ETAs in `list_zones`, `list_gauges`
-  and `list_darts` and the `forecast` tool use it; before any solution, ETAs are null and `forecast` returns an error.
-  Reason: warning centres compute travel times from the hypocentre, while the magnitude improves with each solution.
+- **(as built)** The current source (`tools.current_source`) takes its magnitude from the visible located solution
+  with the most reliable magnitude type: Mww, Mw, Mwc, Mwb and Mwr rank first, then Mi and Mwp, then M, then all
+  others (such as ml), and the latest solution of the best rank wins. Location, depth and origin time come from the
+  latest visible hypocentre: any located solution that is not a moment-tensor or finite-fault product (finite-fault
+  products carry a date-only 00:00:00Z origin time in ComCat). Strike, dip and rake come from the latest visible
+  moment tensor. ETAs in `list_zones`, `list_gauges` and `list_darts` and the `forecast` tool use it; before any
+  solution, ETAs are null and `forecast` returns an error. Reason: warning centres compute travel times from the
+  hypocentre, and a later local magnitude must not replace a W-phase or moment magnitude, since local magnitudes
+  saturate.
+- **(as built)** If the forecast engine fails, the ETAs are empty and `eta_basis` is `"unavailable (<error type>)"`;
+  they never fall back to `travel_times.json`. Reason: that file uses the final epicentre (red team W5).
+- **(as built)** Arguments: `set_reminder` refuses NaN (±Infinity clamp to 240 and 5 min); `get_gauge` and
+  `get_dart` refuse a non-finite `minutes`, and `issue_product` a non-finite level. A refused call costs nothing.
+  Reason: JSON parsing accepts NaN and Infinity, which otherwise reached the log as invalid JSON or an internal error
+  (red team G1).
 
 ## 6a. Forecast engine (`tsunamisim_core.forecast`) (as built)
 
@@ -291,8 +320,16 @@ Per zone z, minute t (one-minute steps from the first wake-up to the horizon), t
   so S = 1 is perfect and S = 0 is no better than doing nothing). Reported per stratum (threat: some observed zone
   with Z ≥ 1 m; advisory: no such zone, but some observed zone with H2 ≥ 0.3 m; null: every observed H2 < 0.3 m and
   Z < 1 m) and overall. For null events C(idle) = 0, so only their false-alarm cost is reported.
+- **(as built)** The leaderboard (`scripts/hub_dataset.py`) also reports "Mean S, non-null": the mean of the per-event
+  S_e = 1 − C / C(idle) over the events with C(idle) > 0, each clipped at −1, next to the pooled S. Reason:
+  Kamchatka 2025 holds 98% of the eval idle cost, so the pooled eval S is close to one event's score (red team G3,
+  still open).
 - Censored zones score only thresholds at or below the censoring value. Unobserved zones are not scored. A threshold
   reached with a null `T_end` is scored to the horizon, with a note in the log.
+- **(as built)** A censored zone is not scored at all after its gauge was lost + 1 h (`t_lost` + 60 min): no miss and
+  no false alarm (`scoring.truth_arrays` `tlost`, the live mask in `_terms`; `SCORING_VERSION` "v1a-2"). Reason:
+  nothing is known about the zone after the loss, so keeping a warning there must not count as a false alarm (red team
+  S1).
 
 ## 8. References (`tsunamisim_core.references`)
 
@@ -319,7 +356,15 @@ An episode log (`runs/<run>/episodes/<event_id>.<tag>.json`, schema `tsunamisim-
 or model, the settings, every wake-up, every tool call with its arguments, virtual time and output, every product, the
 final levels timeline and the score breakdown. It has no wall-clock field, so a deterministic policy writes
 byte-identical logs. `runs/<run>/results.jsonl` has one row per episode. The same log drives the viewer Space's
-replays.
+replays. **(as built)** A tool call's arguments and output are each cut to a 4 KB preview with a marker when longer.
+Reason: a bounded log for the runner, the results tooling and the viewer (red team G2).
+
+**(as built)** The shell driver `scripts/desk_cli.py` keeps only `state.json` (the event, the run options and the
+agent's actions), the system prompt and the tool definitions in its directory, and rebuilds the session by replaying
+the actions on every command; `finish` writes the scored log to `--score-out`, which must lie outside that directory,
+and prints only `{"finished": true}`. A scored
+shell run must keep `data/v1` and the script out of the agent's reach. Reason: an earlier version pickled the whole
+session, future data included, into the agent's directory and printed the score (red team W6).
 
 ## 10. Forward collector (as built)
 

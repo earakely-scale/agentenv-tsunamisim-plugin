@@ -3,7 +3,7 @@
 An episode runs from origin + 3 min (the agent is paged) to the horizon. The clock is frozen while the agent works
 except that every tool call costs virtual time. When the agent ends a turn the clock jumps to the next wake-up: the
 earliest of a new ComCat version, a new bulletin, a DART trigger, a gauge alarm (the first time a gauge's agent-visible
-residual reaches 0.1 m), the agent's reminder, or 60 min after the previous wake-up. Wake-ups closer than 5 min merge.
+residual reaches 0.1 m), the agent's reminder, or 60 min after the previous wake-up. A wake-up never comes sooner than 10 min after the previous one and never waits for a later release (no look-ahead).
 
 Visibility: a gauge sample at t is visible from t + latency_s; a DART sample from its release time (4th column, else
 t + latency_s); a ComCat version from release_utc; a bulletin from issued_utc. Deterministic: no randomness and no wall

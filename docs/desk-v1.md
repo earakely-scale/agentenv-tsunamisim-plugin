@@ -26,28 +26,34 @@ Causes, computed once per session (deterministic):
 
 | cause | time |
 |---|---|
-| ComCat version | `release_utc` (versions with `withheld: true` or `source: "pt"`, PTWC's own, are never released); for pre-2014 events, the NTWC bulletin solutions (below) at their `issued_utc` |
+| ComCat version | `release_utc` (versions with `withheld: true` or `source: "pt"`, PTWC's own, and `release_suspect` versions are never released); for pre-2014 events, the NTWC bulletin solutions (below) at their `issued_utc` |
 | bulletin | `issued_utc` |
-| DART trigger | `trigger_utc` |
-| gauge alarm | visibility time (t + latency) of the first sample whose agent-visible residual has \|r\| >= 0.1 m |
+| DART trigger | `trigger_utc` + `latency_s` (180 s), when the first event-mode sample is released |
+| gauge alarm | visibility time (t + latency) of the first sample whose agent-visible residual has \|r\| >= 0.1 m, and never before the release of the solution its ETA comes from (below) |
 | reminder | `set_reminder` time |
 | scheduled | 60 min after the previous wake-up |
 
 - Gauge alarm residual: raw - tide_agent - offset, where offset is the mean of raw - tide_agent over origin - 3 h to
   origin using samples visible at the page time (the median over the 24 h before origin if fewer than 30). Only
-  samples at or after max(origin, ETA - 30 min) count (the truth window's T_onset; ETA from `travel_times.json`,
-  origin if absent), so pre-arrival noise does not raise an alarm. One alarm per gauge.
+  samples at or after max(origin, ETA - 30 min) count (the truth window's T_onset), so pre-arrival noise does not
+  raise an alarm. One alarm per gauge.
+- Alarm ETAs (`Session._alarm_etas`): the engine's `etas` for every gauge with data, at the first released solution
+  that has a location and a magnitude, with no mechanism; never `travel_times.json`, which uses the final epicentre.
+  An alarm becomes a cause at max(its sample's visibility time, that solution's release time). With no such solution
+  the window starts at the origin; if the engine fails it also starts at the origin, but the release bound stays.
 - A reminder (5 to 240 min, clamped) replaces the 60-min heartbeat until it fires or is replaced; data causes still
   wake the agent sooner. The latest `set_reminder` call wins.
 - If a turn's tool time runs past the heartbeat, the heartbeat moves to now + 10 min.
-- Merging (`merge_s` = 600): the next wake-up is the earliest pending cause or timer; every cause within 10 min after
-  it is merged in and the agent wakes at the last of them. Wake-ups are also at least 10 min apart. With 10 min an
-  agent that only ends turns wakes at most 58 times on any event (Kamchatka 2025); with 5 min it was 75.
+- Merging (`merge_s` = 600), with no look-ahead (`Session._next_wake`): the next wake-up is max(the earliest pending
+  cause or timer, the last wake-up + 10 min); every cause released by then is in that wake-up's reasons and digest. A
+  later release never moves a wake-up. An agent that only ends turns has 45 to 79 turns per event (79 on Kamchatka
+  2025; 1,003 over the 18 events).
 - Each wake-up digest lists everything released since the previous wake-up (including what was released during the
   previous turn's tool time): new solutions, bulletins (headline), DART triggers, gauge alarms, then the levels in
-  effect and the next scheduled wake-up. The scheduled time shown never reveals future data releases.
-- Caps: 80 turns and 400 tool calls per episode (the session ends the episode: `turn_cap`, `tool_cap`); the runner
-  also ends a model's turn after 40 tool calls in it.
+  effect, the turn number against the cap, "tool calls used N of 400", and the next scheduled wake-up. The scheduled
+  time shown never reveals future data releases.
+- Caps: 120 turns (`DEFAULTS["max_turns"]`) and 400 tool calls per episode (the session ends the episode:
+  `turn_cap`, `tool_cap`); the runner and the AgentEnv server also end a model's turn after 40 tool calls in it.
 
 ## Visibility
 
@@ -55,7 +61,10 @@ Causes, computed once per session (deterministic):
 - DART sample: visible from its release time (the 4th column written by `dart.py`; t + `latency_s` if absent).
   `get_dart` thins to at least 60 s between samples. The de-tided residual is `dart.residual`: a tide fit on the
   visible pre-origin samples only (it can improve as later pre-event six-hour batches are released).
-- ComCat by `release_utc`, bulletins by `issued_utc`.
+- ComCat by `release_utc`, bulletins by `issued_utc`. A `release_suspect` version (released less than 60 s after its
+  own event time, so not a real publication time) is never visible; the one such row is Rat Islands 2026's first NTWC
+  origin, whose first visible solution is then USGS's at origin + 11.8 min.
+- DART trigger state (`list_darts` `triggered`, `trigger_utc`) shows from `trigger_utc` + `latency_s`.
 - Pre-2014 events (2010 Maule, 2011 Tohoku, 2012 Haida Gwaii): ComCat re-released every version in 2014 or later, so
   no version is visible by origin + 24 h. The session then uses `data.bulletin_solutions`: the earthquake parameters
   in NTWC's bulletins, one solution per change, `source: "at-bulletin"`, released at the bulletin's issue time
@@ -66,17 +75,28 @@ Causes, computed once per session (deterministic):
 
 OpenAI function definitions are in `tools.TOOL_SPECS`. Notes:
 
-- The "current source" (`tools.current_source`) is the latest released solution that has a magnitude, with
-  location, depth and origin time from the latest released hypocentre (an origin or bulletin solution, not a
-  moment-tensor centroid) and strike/dip/rake from the latest released moment tensor. ETAs in `list_zones`, `list_gauges`, `list_darts` come from the engine (`forecast.etas`) on
-  the current source, cached per source; if the engine fails they fall back to `travel_times.json` (`eta_basis` says
-  which). Before any solution, ETAs are null and `forecast` returns an error.
+- The "current source" (`tools.current_source`): the magnitude of the released located solution with the most
+  reliable magnitude type (rank 3: Mww, Mw, Mwc, Mwb, Mwr; rank 2: Mi, Mwp; rank 1: M; rank 0: anything else, such as
+  ml; the latest release of the best rank wins, so a later ml never replaces an Mww); location, depth and origin time
+  from the latest released hypocentre, i.e. the latest located solution that is not a `moment-tensor` or
+  `finite-fault` product (finite-fault products carry a date-only 00:00:00Z origin time in ComCat); strike/dip/rake
+  from the latest released moment tensor. ETAs in `list_zones`, `list_gauges`, `list_darts` come from the engine
+  (`forecast.etas`) on the current source, cached per source; if the engine fails they are empty and `eta_basis` is
+  `unavailable (<error type>)`, never `travel_times.json`. Before any solution, ETAs are null and `forecast` returns
+  an error.
+- `get_gauge` also returns `pre_event_sigma_m`: the standard deviation of the visible residual over the 24 h before
+  the origin (pre-origin, already visible samples only; null with fewer than 60), the gauge's noise level.
+  `list_gauges` takes optional `zone_id` and `region` (`hawaii` or `intl`) filters.
 - `forecast(use_dart)` calls `forecast.forecast(source, zone points, dart_obs, params)`. `dart_obs` is
   `{station: {lat, lon, eta_utc, t_utc, residual_m}}` with the visible residuals recorded at or after each DART's ETA.
   The output gives `median_m` (half-swing, the advisory measure) and `median_crest_m` (crest, the warning measure).
-- `issue_product(levels, headline)`: levels is `{zone_id: 0..3}`; any unknown zone, non-integer or out-of-range level,
-  empty list or empty headline rejects the whole product. Headlines are stamped `EXERCISE EXERCISE EXERCISE`.
-- `get_bulletins` truncates a bulletin's text after 6000 characters with a marker.
+- `issue_product(levels, headline)`: levels is `{zone_id: 0..3}`; any unknown zone, non-integer, non-finite or
+  out-of-range level, empty list or empty headline rejects the whole product. Headlines are stamped
+  `EXERCISE EXERCISE EXERCISE`.
+- Non-finite numbers: `set_reminder` refuses NaN (±Infinity clamp to 240 and 5 min); `get_gauge` and `get_dart`
+  refuse a NaN or infinite `minutes`. Refused calls cost nothing.
+- `get_bulletins` returns NTWC's bulletins (the data hold no JMA bulletins) and truncates a bulletin's text after 6000
+  characters with a marker.
 
 ## Scoring (contract section 7)
 
@@ -86,11 +106,14 @@ OpenAI function definitions are in `tools.TOOL_SPECS`. Notes:
   so a warning in place L minutes before T_z protects exactly F(L) on a minute grid. Lead minutes before the page are
   lost (not charged).
 - If Y_zk >= θ_k but T_end is null (inconsistent truth) T_end is taken as the horizon and a note is logged.
-- A censored zone scores only thresholds its reading established (Y_zk >= θ_k); unobserved zones are not scored.
+- A censored zone scores only thresholds its reading established (Y_zk >= θ_k), and nothing after its gauge was lost
+  + 1 h (`t_lost` + 60 min): no miss and no false alarm (`SCORING_VERSION` "v1a-2"); unobserved zones are not scored.
 - False-alarm zone-hours: zone-minutes with any false-alarm term, / 60.
 - `score_products` also returns C_idle (the same grid with every level 0), S_event and the stratum (threat: an
   observed zone with Z >= 1 m; advisory: max H2 0.3-1 m; null). `scoring.skill(rows)` pools S over events, overall and
-  per stratum; null events (C_idle = 0) contribute their false-alarm cost only.
+  per stratum; null events (C_idle = 0) contribute their false-alarm cost only. The leaderboard
+  (`scripts/hub_dataset.py`) adds "Mean S, non-null": the mean of S_event over events with C_idle > 0, each clipped
+  at -1, because one event can dominate the pool (Kamchatka 2025 holds 98% of the eval idle cost).
 - The clairvoyant level is the per-minute cheapest level (ties to the lower); it reaches C = 0 whenever truth is
   monotone in k (k = 3 reached implies k = 2 implies k = 1, with nested T_end).
 
@@ -114,9 +137,9 @@ All run through the same Session and `tools.call_tool`, and are scored and logge
 `schema: tsunamisim-episode/1`: task id, event, policy, model, tag, settings, t_start/horizon/end, end reason, zones,
 `turns` (each wake-up with its reasons, released items, digest, every tool call with args, virtual time, cost and
 output, and for models the assistant text), `products`, `levels_timeline` (per zone change points), `score`, and for
-models `usage` and `error`. Tool outputs over 4 KB become `{"_truncated": "[truncated: N bytes; first K shown]",
-"preview": ...}`. No wall-clock fields, so a deterministic policy writes byte-identical logs. `results.jsonl` has one
-row per episode (with wall time).
+models `usage` and `error`. Tool arguments and outputs over 4 KB each become `{"_truncated": "[truncated: N bytes;
+first K shown]", "preview": ...}`. No wall-clock fields, so a deterministic policy writes byte-identical logs.
+`results.jsonl` has one row per episode (with wall time).
 
 ## Drivers
 
@@ -128,17 +151,23 @@ row per episode (with wall time).
     --aws-profile <p> --aws-region us-west-2 --reasoning-effort high --events 2021-03-04-kermadec --run m1 --parallel 4
 # re-score a run and print the table per policy/model
 .venv/bin/python scripts/score_run.py runs/refs
-# a shell-driven agent, one command at a time (nothing before `finish` prints truth or scores)
+# a shell-driven agent, one command at a time (nothing it prints reveals truth or a score)
 .venv/bin/python scripts/desk_cli.py start --event 2021-03-04-kermadec --dir /tmp/ep
 .venv/bin/python scripts/desk_cli.py tool forecast '{"use_dart": true}' --dir /tmp/ep
 .venv/bin/python scripts/desk_cli.py end-turn --dir /tmp/ep
-.venv/bin/python scripts/desk_cli.py finish --dir /tmp/ep
+.venv/bin/python scripts/desk_cli.py finish --dir /tmp/ep --score-out /tmp/harness/episode.json
 ```
 
-Model context policy: the system prompt plus the full messages of the last 6 turns; each older turn is reduced to its
-wake-up digest and an assistant line listing the products issued in it. A reply with no tool call ends the turn.
-API errors are retried with exponential backoff (2^n s, at most 60 s); a failed episode is still logged and scored
-with the levels it had set (`error` in the log).
+Model context policy and harness: see docs/runner.md (system prompt plus the last 6 turns in full; tool outputs older
+than 2 turns and over 600 characters replaced by a pointer; older turns reduced to their digest and products;
+Anthropic cache marks; retries with backoff; key redaction; resume). A reply with no tool call ends the turn.
+
+Shell driver: `desk_cli.py` never pickles the session. `--dir` holds `state.json` (the event, the run options and the
+agent's actions so far), the system prompt and the tool definitions, and every command rebuilds the session by
+replaying the actions (deterministic). `finish` needs `--score-out` outside `--dir`, writes the scored log there (and
+a `.result.json` row beside it) and prints only `{"finished": true}`. A scored shell run must keep `data/v1` (it holds
+`truth.json`) and the script out of the agent's reach, and the harness, not the agent, chooses the event and the
+directory (red team W6; the script's docstring).
 
 ## Test fixture
 

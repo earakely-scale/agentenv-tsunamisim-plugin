@@ -19,7 +19,7 @@ Context policy (deterministic): the system prompt plus the messages of the last 
 the last 2 turns that are longer than 600 characters become a one-line stub (call the tool again for current data); each
 older turn is reduced to its wake-up digest and one harness line with the products issued in it and the model's last
 note (300 chars). Anthropic models get prompt-caching marks (--cache-control). A reply with no tool call ends the turn
-(noted in the next wake-up message); --nudges N first asks the model to continue N times. Caps: 80 turns and 400 tool
+(noted in the next wake-up message); --nudges N first asks the model to continue N times. Caps: 120 turns and 400 tool
 calls per episode (the session enforces both), and exactly 40 tool calls per turn (later calls in the same reply are not
 run, then the turn is ended for the model).
 
@@ -82,7 +82,7 @@ OPTIONAL_PARAMS = ("reasoning_effort", "max_completion_tokens", "temperature")
 ECHO_FIELDS = ("reasoning_content", "thinking_blocks", "provider_specific_fields")
 COST_HEADER = "x-litellm-response-cost"
 FINISHED = ("horizon", "turn_cap", "tool_cap")
-DEFAULT_REFS = ROOT / "runs" / "refs-pre" / "results.jsonl"
+DEFAULT_REFS = ROOT / "runs" / "refs-v1" / "results.jsonl"
 
 NUDGE = ("[harness] Your reply had no tool call. Continue working with the tools, or call end_turn to end this turn "
          "(the clock then jumps to the next wake-up).")

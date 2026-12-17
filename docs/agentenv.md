@@ -25,7 +25,7 @@ Two rules come from the runner's model driver rather than the session, because a
   calling `end_turn` ends its turn the same way.
 - After 40 tool calls in a turn, the turn is closed the same way.
 
-The session's caps (80 turns, 400 tool calls), tool costs and wake-up rules are core's, unchanged.
+The session's caps (120 turns, 400 tool calls), tool costs and wake-up rules are core's, unchanged.
 
 **Load.** `urn:tsunamisim:load-event/v1` (`POST /agentenv/ext/load {event_id, settings?}`) creates the `Session`,
 paged at origin + 3 min, and answers `{event_id, virtual_time, t_start_utc, horizon_utc, horizon_source, n_zones,
@@ -67,7 +67,7 @@ plus the reward:
   false-alarm cost): reward = 1 - C / C_max, where C_max is C of level 3 in every zone for every scored minute of the
   episode, computed by `scoring.score_levels` on the episode's own minute grid. Staying silent scores 1; always-max
   scores about 0 (R1 on Chignik 2021: 0.000696, its products start one minute after the page). This rule is this
-  wrapper's choice, not the contract's (8 of the 10 eval events and 2 of the 7 dev events are null).
+  wrapper's choice, not the contract's (8 of the 10 eval events and 3 of the 7 dev events are null).
 
 The verifier (`tsunamisim-verifier`) returns one weight-1 row, criterion `tsunamisim`, score = reward,
 metadata = the grade (S_event, C, miss, fa, C_idle, C_max, fa_zone_hours, stratum, reward, reward_basis and the full
@@ -83,8 +83,9 @@ forward, only when armed); `advance_to(advance_utc, reply)`. It returns `{"messa
 message, the digest core's runner gives a model at that wake-up) and records `{at, session_turn, reasons}`. When the
 desk has nothing left (horizon, turn cap or tool cap) it records `{end: "episode_over", end_reason}` and returns
 `{"end": "episode_over"}`; if the episode ended inside the turn, it first hands the reply to `advance_to` at the
-desk's own time so the turn keeps its note. After the conversation's last turn (`turn.last`, at `max_conversation_turns` = 80) it runs
-the desk to its end without waking anyone and returns None, so every episode is graded whole. Stdlib only.
+desk's own time so the turn keeps its note. After the conversation's last turn (`turn.last`, at
+`max_conversation_turns` = 120, the session's turn cap) it runs the desk to its end without waking anyone and returns
+None, so every episode is graded whole. Stdlib only.
 
 ## Tasks and bundle (`desk_tasks.py`, `bundles/tsunamisim/`)
 
@@ -98,8 +99,8 @@ One task per event, 18 in all (7 dev, 1 showcase, 10 eval), written by `scripts/
 5. `deploy_agent` (the framework's default agent; `--agent <id>` writes `a2a_agent_id`)
 6. `sync_env_clock`: the page time, `virtual_seconds_per_real_second` 0, `tolerate_missing_sync_time` false
 7. `prompt_agent`: core's system prompt (`prompt.system_prompt(zones, settings)`), the page digest as the prompt,
-   `max_conversation_turns` 80, `model_params {max_tokens: 8192}`, `effort` high, `timeout_seconds` 21600, and
-   `post_turn_hooks [{file_artifact_id: tsunamisim-hook, params: {env_id: tsunamisim}}]`
+   `max_conversation_turns` 120 (the session's `max_turns`), `model_params {max_tokens: 8192}`, `effort` high,
+   `timeout_seconds` 21600, and `post_turn_hooks [{file_artifact_id: tsunamisim-hook, params: {env_id: tsunamisim}}]`
 8. `env_outcome_verifier`: `tsunamisim-verifier`, `verifier_id` tsunamisim, `score_aggregator` weighted_average
 
 The task embeds the system prompt and the page digest, so the bundle must be rewritten whenever `prompt.py`, the
@@ -136,6 +137,11 @@ no model) and a shadow Session in lockstep, and fails on any byte difference in 
 list, a wake-up the hook missed, or a grade or episode log that differs from the shadow's.
 
 ## Checks (2026-12-16; engine as of that day, calibration still in progress, so scores are not final)
+
+The numbers below predate the 2026-12-17 fixes (80-turn cap, wake-up merging with look-ahead, gauge alarms gated by
+`travel_times.json`, truth before the pre-event control window) and were not re-measured; the tests check parity
+with a shadow Session, not these values. On the current truth Kermadec 2021 is a null event, so its reward now
+follows the null-event rule.
 
 In process (`tests/test_agentenv.py`, a stand-in gateway with a frozen clock), byte-identical to the shadow Session and
 to core's own `run_policy`:

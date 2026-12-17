@@ -48,7 +48,7 @@ from tsunamisim_core.scoring import skill
 CARD = ROOT / "hub" / "dataset" / "README.md"
 REPO = HS.REPO
 DATASET = HS.DATASET
-SPACE = "https://huggingface.co/spaces/earakely-scale/TsunamiSimEnv"
+SPACE = "https://huggingface.co/spaces/earakely-scale/TsunamiSimEnv-AgentEnv"
 SPLITS = ("eval", "dev", "showcase")
 GZIP_AUTO_BYTES = 8 * 1024 * 1024
 RESULT_COLUMNS = ("run", "task_id", "event_id", "split", "player", "name", "kind", "policy", "model",
@@ -170,7 +170,9 @@ def leaderboard(rows: list[dict]) -> list[dict]:
         sk = skill([{"C": r["C"], "C_idle": r["C_idle"], "stratum": r["stratum"], "fa": r["fa"] or 0.0,
                      "fa_zone_hours": r["fa_zone_hours"] or 0.0} for r in rs])
         o = sk["overall"]
-        out.append({"split": split, "player": player, "name": rs[0]["name"], "kind": rs[0]["kind"],
+        live = [r for r in rs if (r["C_idle"] or 0) > 0]
+        s_live = (round(sum(max(-1.0, 1.0 - r["C"] / r["C_idle"]) for r in live) / len(live), 4) if live else None)
+        out.append({"S_mean_live": s_live, "n_live": len(live),"split": split, "player": player, "name": rs[0]["name"], "kind": rs[0]["kind"],
                     "model": rs[0]["model"], "n_events": o["n"], "S": o["S"], "C": o["C"], "C_idle": o["C_idle"],
                     "miss": round(sum(r["miss"] or 0.0 for r in rs), 4), "fa": o["fa"],
                     "fa_zone_hours": o["fa_zone_hours"], "S_threat": sk["threat"]["S"],
@@ -288,18 +290,21 @@ def leaderboard_md(lb: list[dict], rows: list[dict], note: str | None) -> str:
                      f"{cnt.get('advisory', 0)} advisory, {cnt.get('null', 0)} null"
                      + (f"; idle has a cost only on {', '.join(live)}" if live and cnt.get("null") else "") + ".")
         parts.append("")
-        parts.append("| Player | Events | S | C | C(idle) | Miss | False alarm | FA zone-h | S threat | S advisory "
-                     "| FA on null events |")
-        parts.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+        parts.append("| Player | Events | S | Mean S, non-null | C | C(idle) | Miss | False alarm | FA zone-h | S threat "
+                     "| S advisory | FA on null events |")
+        parts.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
         for r in sel:
-            parts.append(f"| {r['name']} | {r['n_events']} | {_f(r['S'])} | {_f(r['C'], 2)} | {_f(r['C_idle'], 2)} "
+            parts.append(f"| {r['name']} | {r['n_events']} | {_f(r['S'])} | {_f(r['S_mean_live'])} | {_f(r['C'], 2)} "
+                         f"| {_f(r['C_idle'], 2)} "
                          f"| {_f(r['miss'], 2)} | {_f(r['fa'], 2)} | {_f(r['fa_zone_hours'], 1)} | "
                          f"{_f(r['S_threat'])} | {_f(r['S_advisory'])} | {_f(r['fa_null'], 2)} |")
         parts.append("")
     runs = sorted({r["run"] for r in rows})
     parts.append(f"From the run folders {', '.join(f'`{x}`' for x in runs)} ({len(rows)} episodes). "
                  "S = 1 - Σ C / Σ C(idle) pooled over the split's events; C, miss and false-alarm costs are summed. "
-                 "Every policy and model plays each event once. In the `leaderboard` and `results` configs.")
+                 "Mean S, non-null = the mean of per-event S over events where idling has a cost (each clipped at -1): "
+                 "pooled S is dominated by the largest event (Kamchatka 2025 holds 98% of the eval idle cost), so read "
+                 "both, and the false-alarm cost on null events. Each row is one run of each event. In the `leaderboard` and `results` configs.")
     if note:
         parts += ["", note]
     return "\n".join(parts)
@@ -414,7 +419,7 @@ def gaps_md(rows: list[dict]) -> str:
         ("- **ETOPO1, not ETOPO 2022.** Travel times run on a 0.25° grid built from ETOPO1 (ETOPO 2022 was unavailable "
          "when the grid was built). Islands narrower than about 15 km vanish, and engine ETAs run about 5-30 min early."),
         ("- **No JMA bulletins.** There is no public archive of JMA's tsunami bulletins for these dates, so the "
-         "bulletins are NTWC's only, although the prompt mentions JMA."),
+         "bulletins are NTWC's only."),
         ("- **Present-day IOC latencies.** Each IOC gauge's transmission latency is today's (from the station list) and "
          "is applied to every event, including 2010-2015."),
         ("- **Bulletin-derived solutions before 2014.** ComCat re-released every version of the 2010 Maule, 2011 Tohoku "

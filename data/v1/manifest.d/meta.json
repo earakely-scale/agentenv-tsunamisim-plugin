@@ -1,0 +1,11 @@
+[
+ {
+  "path": "data/v1/events.json",
+  "sha256": "d3c268f137d38acbeb0c8b931006908fec0faaf65b52ce0556214c04246428ea",
+  "bytes": 5170,
+  "source": "USGS ComCat event metadata (final solutions) plus TsunamiSimEnv split assignments",
+  "source_url": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=<comcat_id>&format=geojson",
+  "licence": "Public domain (USGS); split metadata Apache-2.0",
+  "nc": false
+ }
+]

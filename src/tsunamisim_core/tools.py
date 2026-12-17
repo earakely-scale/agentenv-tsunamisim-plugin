@@ -155,8 +155,9 @@ def _gauge_rows(s: Session) -> list[dict]:
 
 
 def current_etas(s: Session) -> dict:
-    """ETAs (epoch) for zones, gauges and DARTs from the latest released source, via the forecast engine; falls back
-    to travel_times.json (final epicentre) if the engine is unavailable. Cached per source."""
+    """ETAs (epoch) for zones, gauges and DARTs from the latest released source, via the forecast engine; if the engine
+    fails the ETAs are reported as unavailable (never travel_times.json, which uses the final epicentre). Cached per
+    source."""
     src = current_source(s)
     if src is None:
         return {"basis": "none", "zones": {}, "gauges": {}, "darts": {}}

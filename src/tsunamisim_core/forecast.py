@@ -287,6 +287,7 @@ _GRAPH_LOCK = threading.Lock()
 _GRAPHS: dict = {}
 _FIELDS: dict = {}
 _FIELDS_MAX = 16  # ~4 MB each
+_FIELDS_LOCK = threading.Lock()  # eviction must not race under the runner's --parallel threads
 
 
 def _tt_params(params: dict | None) -> dict:
@@ -373,9 +374,10 @@ def travel_time_field(lat: float, lon: float, mw: float | None = None, params: d
             except OSError:
                 pass
     f.setflags(write=False)
-    if len(_FIELDS) >= _FIELDS_MAX:
-        _FIELDS.pop(next(iter(_FIELDS)))
-    _FIELDS[mkey] = f
+    with _FIELDS_LOCK:
+        while len(_FIELDS) >= _FIELDS_MAX:
+            _FIELDS.pop(next(iter(_FIELDS)), None)
+        _FIELDS[mkey] = f
     return f
 
 

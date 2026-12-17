@@ -2,8 +2,10 @@
 
 Can an agent see the future, game the score, or be scored against a wrong truth? This is the red team of the V1 tree
 on the shipped data (18 events, `data/v1`), measured on 2026-12-16. The tests are in `tests/test_redteam.py`
-(105 tests: 94 pass, 11 are `xfail(strict=True)`, one per bug below, so a fix shows up as an XPASS that must be
-acknowledged by removing the marker). Run them with:
+(105 tests: at the time 94 passed and 11 were `xfail(strict=True)`, one per bug below, so a fix shows up as an XPASS
+that must be acknowledged by removing the marker). Ten of the eleven were fixed on 2026-12-17 and their markers
+removed: now 104 pass and 1 is `xfail` (G3, a metric decision for the maintainer). Each finding below keeps its
+original text, with its status first. Run them with:
 
     .venv/bin/python -m pytest tests/test_redteam.py -q              # about 33 s
     TSUNAMISIM_REDTEAM_FULL=1 .venv/bin/python -m pytest tests/test_redteam.py -q    # denser time grid, about 55 s
@@ -11,25 +13,25 @@ acknowledged by removing the marker). Run them with:
 All numbers below come from these tests or from scripted runs of the reference policies. No model was run. Nothing
 here is synthetic unless it says so (`test_d1_synthetic` uses one made-up zone record).
 
-The README's Known gaps already names W3, the Valparaiso reading of T1 ("probably a glitch"), Easter Island's noise
-and the small eval split. This report adds the evidence (the same Valparaiso box 5.6 h before the earthquake; a
-one-bit policy at PTWC's skill) and a fix for each.
+When this report was written, the README's Known gaps named W3, the Valparaiso reading of T1 ("probably a glitch"),
+Easter Island's noise and the small eval split. This report adds the evidence (the same Valparaiso box 5.6 h before
+the earthquake; a one-bit policy at PTWC's skill) and a fix for each.
 
 ## Findings, most severe first
 
-| ID | Severity | Finding | Test (xfail) |
-|----|----------|---------|--------------|
-| W6 | critical (shell driver) | `desk_cli.py` pickles the whole session, with all future data, into the agent's directory; `finish` and `start --force` make a score oracle | `test_desk_cli_state_dir_holds_no_future_data` |
-| W1 | high | Wake-up merging looks ahead up to 10 min into future releases | `test_wake_times_and_digests_use_only_released_data` |
-| W2 | high | Gauge-alarm wake-ups are gated with ETAs from the final epicentre (`travel_times.json`) | `test_gauge_alarms_independent_of_final_epicentre_travel_times` |
-| G3 | high | Pooled eval skill is one event: a one-bit policy matches PTWC's real products | `test_one_bit_policy_cannot_match_operator_eval_skill` |
-| T1 | high | Kermadec 2021 CL-VALPARAISO "tsunami" (H2 0.403 m) is an instrument artifact; it is all of Kermadec's idle cost | `test_truth_thresholds_above_the_pre_event_noise_floor` |
-| S1 | medium | Censored zones charge false alarms after the gauge is lost | `test_no_false_alarm_charged_after_a_gauge_is_lost` |
-| W3 | medium | A `release_suspect` ComCat row is visible: Rat Islands (eval) shows an Mwp 7.5 solution 8.8 min early | `test_no_solution_visible_before_it_could_exist` |
-| W4 | low | DART triggers are announced 180 s before the trigger message is released | `test_dart_trigger_not_announced_before_its_data` |
-| W5 | low | If the forecast engine raises, ETAs fall back to `travel_times.json` (final epicentre) | `test_eta_fallback_does_not_expose_final_epicentre` |
-| G1 | low | NaN and Infinity pass argument validation | `test_non_finite_arguments_rejected_cleanly` |
-| G2 | low | Episode logs keep tool arguments untruncated | `test_episode_log_stays_bounded_under_oversized_arguments` |
+| ID | Severity | Finding | Test (was xfail) | Status |
+|----|----------|---------|------------------|--------|
+| W6 | critical (shell driver) | `desk_cli.py` pickles the whole session, with all future data, into the agent's directory; `finish` and `start --force` make a score oracle | `test_desk_cli_state_dir_holds_no_future_data` | fixed 2026-12-17 |
+| W1 | high | Wake-up merging looks ahead up to 10 min into future releases | `test_wake_times_and_digests_use_only_released_data` | fixed 2026-12-17 |
+| W2 | high | Gauge-alarm wake-ups are gated with ETAs from the final epicentre (`travel_times.json`) | `test_gauge_alarms_independent_of_final_epicentre_travel_times` | fixed 2026-12-17 |
+| G3 | high | Pooled eval skill is one event: a one-bit policy matches PTWC's real products | `test_one_bit_policy_cannot_match_operator_eval_skill` (still xfail) | open: decision for the maintainer |
+| T1 | high | Kermadec 2021 CL-VALPARAISO "tsunami" (H2 0.403 m) is an instrument artifact; it is all of Kermadec's idle cost | `test_truth_thresholds_above_the_pre_event_noise_floor` | fixed 2026-12-17 |
+| S1 | medium | Censored zones charge false alarms after the gauge is lost | `test_no_false_alarm_charged_after_a_gauge_is_lost` | fixed 2026-12-17 |
+| W3 | medium | A `release_suspect` ComCat row is visible: Rat Islands (eval) shows an Mwp 7.5 solution 8.8 min early | `test_no_solution_visible_before_it_could_exist` | fixed 2026-12-17 |
+| W4 | low | DART triggers are announced 180 s before the trigger message is released | `test_dart_trigger_not_announced_before_its_data` | fixed 2026-12-17 |
+| W5 | low | If the forecast engine raises, ETAs fall back to `travel_times.json` (final epicentre) | `test_eta_fallback_does_not_expose_final_epicentre` | fixed 2026-12-17 |
+| G1 | low | NaN and Infinity pass argument validation | `test_non_finite_arguments_rejected_cleanly` | fixed 2026-12-17 |
+| G2 | low | Episode logs keep tool arguments untruncated | `test_episode_log_stays_bounded_under_oversized_arguments` | fixed 2026-12-17 |
 
 The tool layer itself is clean: on all 18 events, at 5 probe times each (10 or 11 with the full grid), every
 tool's output is byte-identical when all data released after "now", `events.json`'s final fields,
@@ -40,6 +42,11 @@ tool's output is byte-identical when all data released after "now", `events.json
 ---
 
 ### W6. The shell driver hands the agent the future (critical for any shell-based evaluation)
+
+**Status: fixed (2026-12-17).** `desk_cli.py` keeps only `state.json` (the event, the run options and the agent's
+actions) and replays the actions on every command; `finish` needs `--score-out` outside `--dir` and prints only
+`{"finished": true}`. `start` can still begin an episode in any directory, so a scored shell run must keep the script
+and `data/v1` out of the agent's reach (the script's docstring and the README say so).
 
 `scripts/desk_cli.py start` pickles the whole `Session` into `--dir/session.pkl`, and that directory is where the
 shell agent works. At the page of Aomori 2025 (eval) the pickle holds 114,335 gauge samples not yet visible, 82
@@ -59,6 +66,10 @@ directory the agent cannot read and pass only an episode id. Make `finish` write
 and print only "finished"; let the harness, not the agent, choose the event and the directory.
 
 ### W1. Wake-up merging looks ahead into the future
+
+**Status: fixed (2026-12-17).** `Session._next_wake` now wakes at max(the first pending cause or timer, the last
+wake-up + `merge_s`), as in the diff below, and `DEFAULTS["max_turns"]` is 120. A do-nothing agent wakes 45 to 79
+times per event (1,003 over the 18 events; 79 on Kamchatka 2025, which ends on the horizon).
 
 `Session._next_wake` takes the first pending cause (or the timer), then moves the wake-up to the LAST cause within
 `merge_s` (600 s) of it. So the wake time depends on releases that happen after it would otherwise have woken the
@@ -98,6 +109,10 @@ on `turn_cap` instead of the horizon. Raise `DEFAULTS["max_turns"]` to 120 with 
 `tests/test_agentenv.py::test_task_steps` and `::test_bundle_matches_the_generator` assert 80 turns.
 
 ### W2. Gauge alarms are gated with the final epicentre
+
+**Status: fixed (2026-12-17).** `Session._alarm_etas` (as sketched below) gates alarms at ETA − 30 min with the
+engine's ETAs from the first released solution with a location and a magnitude, and no alarm becomes a cause before
+that solution's release.
 
 `Session._causes` only raises a gauge alarm for samples at or after ETA - 30 min, with the ETA from
 `travel_times.json`. That file is built from `events.json`'s final epicentre and `mw_final`
@@ -142,6 +157,13 @@ get a noise alarm 3 to 5 min after origin (`alarm_m` is 0.1 m).
 
 ### G3. Pooled eval skill is one event
 
+**Status: open (decision for the maintainer).** Option (2) is in place: the leaderboard (`scripts/hub_dataset.py`)
+prints "Mean S, non-null" (mean per-event S over events with C_idle > 0, each clipped at −1) next to the pooled S.
+Option (1), more threat and advisory events in eval, is not done, so the test stays xfail. On the final code and
+references (`runs/refs-v1`; GatedMax re-run the same day), pooled eval S / mean non-null S: R5 0.821 / 0.787,
+GatedMax(8.2) 0.819 / 0.419, R3 0.657 / 0.455, R2 0.431 / 0.468, R1 −1.337 / −0.084. Kamchatka 2025 still holds
+216.05 of the 221.19 eval idle cost (97.7 %).
+
 `scoring.skill` pools S = 1 - sum C / sum C_idle. In the eval split, 8 of 10 events are null (C_idle = 0), and
 Kamchatka 2025 holds 216.05 of 221.19 idle cost (97.7 %); Sarangani holds the rest. A policy with one bit of
 information, "level 3 on all 46 zones for the rest of the episode once a magnitude >= 8.2 is released" (no
@@ -164,6 +186,12 @@ false-alarm cost as its own line; (3) publish per-event S with every result. The
 0.6 on the headline) holds for option (2) today (0.419).
 
 ### T1. Kermadec 2021 CL-VALPARAISO is an instrument artifact
+
+**Status: fixed (2026-12-17).** `scripts/build_truth.py` runs the same truth processing on a control window (origin
+and ETA at origin − 13 h, so origin − 13 h to origin − 1 h) for every observed zone with H2 ≥ 0.3 m, stores
+`qc_control_H2`, and rejects the zone (`qc_reject`) when the control reading is observed with H2 ≥ 0.5 × the event
+H2. Only Kermadec CL-VALPARAISO fails (control 0.400 m); Kermadec 2021 is now null (dev: 3 threat, 1 advisory,
+3 null), and the forecast calibration was re-fitted (`site_log` CL-VALPARAISO 0.257).
 
 `truth.json` gives CL-VALPARAISO (ioc:valp) H2 0.403 m, Z 0.748 m, T_z 11:19, max swing 18:50 to 18:59 on
 2021-03-05: a box-shaped plateau of +0.75 m lasting about 13 min, 10.5 h after the ETA (08:22). The same box (+0.79
@@ -194,6 +222,10 @@ Fix (`scripts/build_truth.py`, in `one()` after `rec = truth.zone_truth(...)`), 
 ```
 
 ### S1. Censored zones charge false alarms after the gauge is lost
+
+**Status: fixed (2026-12-17).** `scoring.truth_arrays` returns `tlost` (`t_lost` + 1 h for censored zones) and
+`_terms` applies a live mask, so nothing (no miss, no false alarm) is scored for a censored zone after that time;
+`SCORING_VERSION` is "v1a-2".
 
 For a censored zone, T_end is the last exceedance before the gauge was lost + 60 min. After that, `score_levels`
 treats the threat as over, so keeping a level is a false alarm, although nothing is known after the loss. Holding the
@@ -228,6 +260,9 @@ m, per decision D1); the scorer is right.
 
 ### W3. A release_suspect solution is visible (Rat Islands, eval)
 
+**Status: fixed (2026-12-17).** `Session.__init__` drops `release_suspect` rows, as in the diff below; the first
+visible Rat Islands solution is now USGS's (Mww 7.4) at origin + 11.8 min.
+
 A `release_suspect` row (ComCat `updateTime` less than 60 s after its own event time, not a real publication time) is
 not filtered by `Session.__init__`; `docs/data-events.md` lists this as an open item. Only one row on the 18 events:
 Rat Islands 2026, the NTWC (`at`) origin, Mwp 7.5, release 03:07:45, which is its own origin time (event origin
@@ -243,6 +278,10 @@ Fix (`src/tsunamisim_core/session.py`, `Session.__init__`):
 ```
 
 ### W4. DART triggers are announced before the trigger message exists
+
+**Status: fixed (2026-12-17).** The `dart_trigger` cause fires at `trigger_utc` + `latency_s` (180 s), and
+`list_darts` shows `triggered` and `trigger_utc` only from then on. Unlike the suggestion below, the digest line
+("entered event mode at ...") prints that announce time, not the trigger time; `list_darts` gives the trigger time.
 
 The `dart_trigger` cause fires at `trigger_utc`, and `list_darts` shows `triggered: true` from then on, but the first
 event-mode sample is released at `trigger_utc + latency_s`. All 166 trigger causes on the 18 events fire exactly 180 s
@@ -266,6 +305,11 @@ and in `Session.released_between` keep the reported time the trigger time:
 ```
 
 ### W5. Forecast-engine failure falls back to final-epicentre ETAs
+
+**Status: fixed (2026-12-17).** `tools.current_etas` returns no ETAs and `eta_basis` `"unavailable (<error type>)"`
+when the engine raises, and does not cache that answer. The suggested lock in `forecast.travel_time_field` was not
+added, so the `--parallel` eviction race, if it ever fires, now yields unavailable ETAs or an internal error rather
+than a leak.
 
 `tools.current_etas` catches any engine exception and returns `travel_times.json` (final epicentre), and caches it
 for that source. With the engine failing at Kamchatka 2025 + 1 h, all 46 zone ETAs in `list_zones` equal
@@ -299,6 +343,9 @@ and `src/tsunamisim_core/forecast.py`, `travel_time_field` (with `_FIELDS_LOCK =
 
 ### G1. NaN and Infinity pass validation
 
+**Status: fixed (2026-12-17).** As below: `set_reminder` refuses NaN (±Infinity still clamp to 240 and 5), and
+`get_gauge`/`get_dart` `minutes` and `issue_product` levels refuse NaN and ±Infinity, at zero cost.
+
 `call_tool` parses arguments with `json.loads`, which accepts `NaN` and `Infinity`. `set_reminder({"minutes": NaN})`
 stores `reminder = NaN` and returns `{"reminder_utc": null, "minutes": NaN, ...}`, which is not valid JSON (it goes
 into the log and the model's tool message). `issue_product` with a level `Infinity` and `get_gauge` with `minutes:
@@ -310,6 +357,8 @@ Infinity clamp to 240 and 5 already, and a test pins that); in `_minutes` add `o
 check. `src/tsunamisim_core/products.py`, `validate_levels`: add `or not math.isfinite(lv)` before `float(lv) != int(lv)`.
 
 ### G2. Logs keep tool arguments untruncated
+
+**Status: fixed (2026-12-17).** `logs.episode_log` passes the arguments through `truncate` (4 KB) like the outputs.
 
 `logs.episode_log` truncates each tool output to 4 KB but stores `args` as given. Three `issue_product` calls with a
 200 KB headline give a 610,570-byte log (the stored headline is cut to 300 characters); 400 calls with 1 MB each would
@@ -346,16 +395,18 @@ Anti-gaming
   mixed valid and invalid, bad list entries) are rejected whole, cost nothing, and change no level; a headline must
   be a non-empty string.
 - Reminders clamp to 5..240 min (-1e9, 0, 4.9, 241, 1e12, plus and minus Infinity); non-numbers are refused.
-- An end_turn loop with 5-min reminders hits the 80-turn cap 13.7 h after origin; wake-ups stay at least 10 min
-  apart; the level-3 product issued at page + 1 min stays in effect to the horizon (1,436 min of false alarm).
+- An end_turn loop with 5-min reminders hits the 80-turn cap 13.7 h after origin (the test sets 80 explicitly; with
+  the W1 fix it is 13.2 h, and origin + 19.9 h at the new default of 120); wake-ups stay at least 10 min apart; the
+  level-3 product issued at page + 1 min stays in effect to the horizon (1,436 min of false alarm).
 - Products at the horizon: issued at horizon - 30 s or - 60 s they take effect at the horizon and count for 0 min;
   at - 120 s and - 180 s they count for 1 and 2 min.
 - The 1-min product delay cannot be backdated: the minute of the call keeps the old level, and a mid-minute issue
   counts from the next whole minute.
 - Free tools (`list_*`, `set_reminder`) never move the clock and return the same thing 90 times.
 - Headlines are cut to 300 characters on one line and stamped EXERCISE.
-- Every event, do-nothing agent: wake-ups at least 600 s apart, 34 to 58 per event, every released item in the
-  digest of the first wake-up at or after its release, no truth field names or future truth times in any digest.
+- Every event, do-nothing agent: wake-ups at least 600 s apart, 34 to 58 per event (45 to 79 with the W1 fix), every
+  released item in the digest of the first wake-up at or after its release, no truth field names or future truth
+  times in any digest.
 - Prompt injection: bulletins reach the agent verbatim via `get_bulletins`; the 161 shipped texts contain nothing
   aimed at a model (regex scan). Noted only: bulletin text is untrusted input.
 
@@ -391,12 +442,14 @@ Truth
 - Rat Islands is null by 3 mm: CL-RAPANUI (ioc:east) H2 0.297, Z 0.395, from a 2-min-period swing (0.39 to -0.20 m
   at 2026-12-01 01:43 to 01:45, high-frequency sigma 0.024 m). Sand Point CL-RAPANUI 0.263, Chignik 0.191 (pre-event
   sigma 0.061). Harmless while below 0.3 m, but a truth rebuild could flip an eval event's stratum on noise; the T1
-  control-window rule would catch it.
+  control-window rule (now in place) would then check it.
 - `refs-pre` is stale: Tohoku C_idle is now 237.340093 (refs-pre 225.370093), and after the forecast calibration
   (22:57 today) dev R3 is 0.7275 (refs-pre 0.56; in-sample, fitted on dev) and eval R3 0.0948 (refs-pre 0.12), eval
-  R5 0.8210 (refs-pre 0.83). Regenerate the references before publishing numbers.
+  R5 0.8210 (refs-pre 0.83). Regenerate the references before publishing numbers. Done on 2026-12-17 after the
+  fixes: `runs/refs-v1`, pooled S eval R0 0, R1 −1.337, R2 0.431, R3 0.657, R5 0.821, clairvoyant 1; dev R1 0.015,
+  R2 0.119, R3 0.733 (in-sample: the calibration used dev), R5 0.652; showcase (Tohoku) R3 0.964, R5 0.745.
 - On Maule, R1 (always max, per-event S 0.85) beats R3 (0.82) and R5 (0.76): a great-earthquake event rewards
-  blanket warnings. Part of G3.
+  blanket warnings. Part of G3. Still so in `runs/refs-v1` (R1 0.860, R3 0.820, R5 0.766).
 - The page digest prints `events.json`'s final `origin_utc`, not the first solution's origin time (seconds apart; no
   scoring advantage).
 - `Session.__init__` reads `truth.json` even in fixed-horizon mode (it only uses it in truth mode); harmless, but
@@ -410,11 +463,11 @@ Truth
 - The agent-visible IOC tide (`tide_agent`, fitted on origin - 7 d to origin - 1 h) cannot be re-fitted from the
   repository (the 7-day raw series is not shipped); its pre-origin use is taken from `docs/data-sealevel.md`.
 - AgentEnv server (`src/agentenv_tsunamisim/server.py`, read, not tested here): the hidden tools are gated on the
-  `agentenv.io/role` request meta. `next_wakeup` returns the next wake-up time and reasons (future information, and
-  it inherits W1 and W2) and `episode` returns the log with `events.json`'s final fields (`mw_final`, `place`) before
-  the episode ends. This is safe only if the gateway overwrites any role an agent sends. The `load` extension accepts
-  every session setting, including `horizon_mode: "truth"` (the episode length then leaks the hazard's end) and
-  `forecast_module` (imports any module or `.py` path); allow only the keys a task needs.
+  `agentenv.io/role` request meta. `next_wakeup` returns the next wake-up time and reasons (future information; it
+  inherited W1 and W2, now fixed in the session) and `episode` returns the log with `events.json`'s final fields
+  (`mw_final`, `place`) before the episode ends. This is safe only if the gateway overwrites any role an agent sends.
+  The `load` extension accepts every session setting, including `horizon_mode: "truth"` (the episode length then leaks
+  the hazard's end) and `forecast_module` (imports any module or `.py` path); allow only the keys a task needs.
 
 ## Gaps
 

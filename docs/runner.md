@@ -42,7 +42,11 @@ No SDK is needed: the client is standard-library `urllib` (an OpenAI-SDK-style c
   (an errored row, then a resumed run), the last row wins; `score_run.py` reads the episode logs, which are replaced.
 - stdout: one JSON line per finished episode; stderr: a table per run with C, C_idle, S_event, the reference C for
   the same event (R2, R3, R5 from `--refs`, default `runs/refs-pre/results.jsonl`), turns, model calls, tokens and wall
-  time, then the pooled skill S = 1 - sum C / sum C_idle overall and per stratum.
+  time, then the pooled skill S = 1 - sum C / sum C_idle overall and per stratum. `refs-pre` predates the forecast
+  calibration and the 2026-12-17 truth and session fixes; the final references are `runs/refs-v1` (pass
+  `--refs runs/refs-v1/results.jsonl`). Their pooled S: eval R0 0, R1 -1.337, R2 0.431, R3 0.657, R5 0.821,
+  clairvoyant 1; dev R1 0.015, R2 0.119, R3 0.733 (in-sample: the calibration used dev), R5 0.652; showcase R3 0.964,
+  R5 0.745.
 
 `usage` fields: `prompt_tokens`, `completion_tokens`, `reasoning_tokens`, `cached_tokens` (prompt tokens read from a
 cache), `cache_write_tokens` (Anthropic cache writes), `calls` (model calls), `max_prompt_tokens`, `api_s` (seconds
@@ -96,9 +100,10 @@ agentenv-tsunamisim-plugin)`. Pass the key only on the command line of one comma
 - A reply with no tool call ends the turn, as `docs/desk-v1.md` specifies, and the next wake-up message starts with
   `[harness] Your previous reply had no tool call, which ended that turn.` `--nudges N` instead answers the first N
   such replies in a turn with a short user message asking the model to continue or call `end_turn`.
-- Caps: 80 turns and 400 tool calls per episode (the session ends the episode: `turn_cap`, `tool_cap`) and exactly 40
+- Caps: 120 turns and 400 tool calls per episode (the session ends the episode: `turn_cap`, `tool_cap`) and exactly 40
   tool calls per turn: calls beyond the 40th in a reply are answered with an error and not run, then the turn is ended
-  for the model and the next wake-up message says so. The prompt states all three caps.
+  for the model and the next wake-up message says so. The prompt states all three caps, and every wake-up message
+  says "tool calls used N of 400". `--max-turns` and `--max-tool-calls` override the episode caps.
 
 ## Context policy
 
@@ -131,7 +136,9 @@ a Claude smoke run read 0 of 770K prompt tokens from cache; with them a probe re
   (or model) never counts as done.
 - `--parallel N` runs N episodes in threads. Every episode has its own Session and usage counters; the HTTP client
   keeps no shared connection state; parameter changes are under a lock; the forecast engine's caches are thread-safe
-  (`lru_cache`, atomic travel-time cache files). Episode logs are written atomically; `results.jsonl` appends take an
+  (`lru_cache`, atomic travel-time cache files), except that the in-memory travel-time field cache evicts without a
+  lock: two threads evicting at once could raise, which the tools report as unavailable ETAs or an internal error,
+  never a fallback (red team W5; not reproduced). Episode logs are written atomically; `results.jsonl` appends take an
   in-process lock and an exclusive `fcntl` file lock, so separate processes can also share one run directory (tests
   hammer 200 concurrent appends and 4 parallel episodes). Events listed twice run once.
 - Rate limits: a 429 backs off per request; lower `--parallel` if `usage.retry_status` shows many 429s.
@@ -143,7 +150,8 @@ a Claude smoke run read 0 of 770K prompt tokens from cache; with them a probe re
 ## Pilot (2026-12-16)
 
 Scale LiteLLM proxy, `--reasoning-effort high`, harness `runner-2`, mostly `gpt-6.1-terra`. Run directories:
-`runs/pilot-terra`, `runs/pilot-claude`, `runs/pilot-smoke` (git-ignored). Reference C from
+`runs/pilot-terra`, `runs/pilot-claude`, `runs/pilot-smoke` (git-ignored). The pilot ran on the session of that day
+(80-turn cap, wake-up merging with look-ahead) and on the truth before the pre-event control window. Reference C from
 `runs/refs-pre/results.jsonl` (before calibration). S_event = 1 - C / C_idle; null events have C_idle = 0 and report
 false-alarm cost only. The prompt changed during the pilot (`prompt_version` in every row): p1 the original, p2 adds
 the exact cost structure, data caveats and the turn note, p3 adds that ending the turn is how to wait.

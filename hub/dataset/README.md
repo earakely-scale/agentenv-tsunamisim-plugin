@@ -31,18 +31,23 @@ the levels it sets with `issue_product` stay in effect until it changes them. Th
 24 h, whatever happens, so its length reveals nothing about the event.
 
 - **Wake-ups.** A turn ends with `end_turn`; the clock then jumps to the next wake-up: a new earthquake solution, a
-  new bulletin, a DART buoy entering event mode, the first time a tide gauge's agent-visible residual reaches 0.1 m,
-  the agent's reminder (`set_reminder`, 5 to 240 min), or 60 min after the previous wake-up. Wake-ups within 10 min
-  of each other merge. Each wake-up message lists what was released since the last one.
-- **Caps.** At most 80 turns and 400 tool calls per episode.
+  new bulletin, a DART buoy entering event mode (announced when its first event-mode sample is released, 3 min after
+  the trigger), the first time a tide gauge's agent-visible residual reaches 0.1 m from 30 min before its expected
+  arrival (ETAs from the first released solution, never from the final epicentre), the agent's reminder
+  (`set_reminder`, 5 to 240 min), or 60 min after the previous wake-up. The agent wakes at the first of these, but
+  never sooner than 10 min after its last wake-up, and a later release never moves a wake-up. Each wake-up message
+  lists what was released since the last one and the tool calls used so far.
+- **Caps.** At most 120 turns and 400 tool calls per episode.
 - **What the agent sees.** Only what was public at the current virtual time: ComCat versions by their release time
   (PTWC's own ComCat contributions withheld), bulletins by issue time, gauge and DART samples after their transmission
   latency, and the tide prediction for each gauge (CO-OPS's official prediction, or a harmonic fit on pre-event data
   only). For 2010-2012 events, whose ComCat versions were all re-released years later, the earthquake solutions are
   the parameters NTWC's bulletins broadcast at the time (source `at-bulletin`).
 - **The forecast engine.** `forecast` gives, per zone, the travel time from the latest hypocentre and a lognormal
-  amplitude forecast on the latest magnitude (a scaling-law source, geometric spreading with directivity, Green's law
-  and per-zone site factors), optionally rescaled by visible DART data. It is a guide, not the truth.
+  amplitude forecast on the most reliable magnitude released so far (W-phase and moment magnitudes first, then Mi and
+  Mwp, then the rest; the latest of the best kind), from a scaling-law source, geometric spreading with
+  directivity, Green's law and per-zone site factors, optionally rescaled by visible DART data. It is a guide, not
+  the truth.
 
 **Tools.** Times are virtual; the clock is frozen otherwise.
 
@@ -68,12 +73,15 @@ c<sub>z</sub>(t) = P<sub>z</sub> Σ<sub>k</sub> w<sub>k</sub> [ (1 - α<sub>k</s
   zone-hours. P<sub>z</sub> = 1 for every zone. Skill S = 1 - Σ C / Σ C(idle) pooled over a set of events; S = 1 is
   perfect, S = 0 is no better than doing nothing, and S < 0 is worse. Events are stratified as threat (some observed
   zone reached Z ≥ 1 m), advisory (max H2 0.3-1 m) or null (all below 0.3 m); a null event has C(idle) = 0, so it adds
-  only false-alarm cost to a pool.
+  only false-alarm cost to a pool. Because one large event can dominate a pool, the leaderboard also gives
+  "Mean S, non-null": the mean per-event S over events with C(idle) > 0, each clipped at -1.
 - **Truth.** Per zone, from its gauge: the residual is raw minus the tide (CO-OPS's prediction, or a robust harmonic
   fit on the whole downloaded window), despiked and de-meaned; H2, Z, T<sub>z</sub> and T<sub>end</sub> come from the
   window ETA - 30 min to + 12 h, with engine ETAs from the final epicentre. A zone is observed if its gauge has ≥ 90%
   of samples in the first 6 h of that window (missing runs up to 6 min count as covered); a gauge lost after reading
-  the wave is censored and scores only the thresholds it established. Unobserved zones are not scored.
+  the wave is censored and scores only the thresholds it established, and nothing from an hour after the loss. A
+  reading of 0.3 m or more is rejected when the same processing finds half of it in a no-tsunami window before the
+  earthquake (origin - 13 h to origin - 1 h). Unobserved zones are not scored.
 
 ## References
 

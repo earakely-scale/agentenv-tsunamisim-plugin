@@ -115,6 +115,12 @@ Contract section 4, with these implementation choices (all in the module docstri
   - Spiky record: more than 16 despiked samples inside the 12-hour window marks the record unreliable (not observed).
     Real tsunami records here have at most 16 (Nuku Hiva, 2011 Tohoku); the next count up is the 2014 Quepos record
     (17), whose largest "swing" is a -1.53 m to +0.12 m jump within one minute. The threshold is a narrow margin.
+  - Pre-event control window (`build_truth.py` only, `CONTROL_OFFSET_S` = 13 h, `CONTROL_FRAC` = 0.5): for an observed
+    zone with H2 >= 0.3 m, the same `zone_truth` call (same tide, despiker and QC) runs with origin and ETA both at
+    origin - 13 h, i.e. on the no-tsunami window origin - 13 h to origin - 1 h, and its H2 is stored as
+    `qc_control_H2`. If that control reading is observed with H2 >= 0.5 x the event H2, the gauge's reading is
+    instrument behaviour, not a tsunami: the zone is not observed (`qc_reject`, not censored). All 88 zone-events with
+    H2 >= 0.3 m have a control reading; only 2021 Kermadec CL-VALPARAISO fails (H2 0.403 m, control 0.400 m).
 
   Two more QC numbers are reported but not used: `qc_pre_sigma` (robust spread of the de-tided residual in the 24 h
   before the origin) and `qc_hf_sigma` (sample-to-sample noise).
@@ -122,8 +128,8 @@ Contract section 4, with these implementation choices (all in the module docstri
 `truth_prelim.json` uses a provisional ETA = origin + great-circle distance / 200 m/s. When the forecast engine's
 `travel_times.json` exists, `python scripts/build_truth.py --eta-json auto` writes `truth.json` with the engine ETAs.
 Extra keys beyond the contract: `eta`, `T_onset`, `mean_removed`, `max_swing`, `n_despiked`, `dt_s`, `qc_offset`,
-`n_despiked_window`, `qc_pre_sigma`, `qc_hf_sigma` (and `qc_reject`, `qc_censor`, `censor_value`, `t_lost`, `reason`
-when relevant) per zone, and
+`n_despiked_window`, `qc_pre_sigma`, `qc_hf_sigma` (and `qc_control_H2`, `qc_reject`, `qc_censor`, `censor_value`,
+`t_lost`, `reason` when relevant) per zone, and
 `extra_gauges`, `despike_log`, `tide_models` at the top level.
 
 ## Rebuild
@@ -164,7 +170,7 @@ this event"); 46 zones in all. "Observed" includes censored zones.
 | 2014-04-01-iquique | 42 | 40 | 0 | 6 | 2.084 (CL-IQUIQUE) | 0 | CR-QUEPOS |
 | 2015-09-16-illapel | 41 | 33 | 1 | 10 | 3.425 (CL-COQUIMBO) | 8 | - |
 | 2020-07-22-simeonof | 42 | 36 | 0 | 0 | 0.108 (CL-TALCAHUANO) | 4 | CO-TUMACO |
-| 2021-03-04-kermadec | 43 | 39 | 0 | 1 | 0.403 (CL-VALPARAISO) | 0 | CO-TUMACO, FM-POHNPEI |
+| 2021-03-04-kermadec | 43 | 38 | 0 | 0 | 0.218 (PF-MARQUESAS) | 0 | CL-VALPARAISO (control window), CO-TUMACO, FM-POHNPEI |
 | 2021-07-29-chignik | 42 | 34 | 0 | 0 | 0.191 (CL-RAPANUI) | 2 | CL-COQUIMBO, CO-TUMACO, SV-ACAJUTLA, FM-POHNPEI |
 | 2025-07-16-sand-point | 46 | 44 | 0 | 0 | 0.263 (CL-RAPANUI) | 0 | - |
 | 2025-07-20-kamchatka-foreshock | 46 | 45 | 0 | 0 | 0.118 (PE-CALLAO) | 0 | - |
@@ -177,7 +183,7 @@ this event"); 46 zones in all. "Observed" includes censored zones.
 | 2026-06-07-sarangani | 46 | 41 | 0 | 1 | 0.621 (PH-MINDANAO) | 4 | - |
 | 2026-11-30-rat-islands | 46 | 43 | 0 | 0 | 0.297 (CL-RAPANUI) | 0 | - |
 
-Over the 18 events: 1034 gauge files (635 IOC, 399 CO-OPS), 757 zone-events with a record, 685 observed (4 of them
+Over the 18 events: 1034 gauge files (635 IOC, 399 CO-OPS), 757 zone-events with a record, 684 observed (4 of them
 censored). Only 2025 Kamchatka (25 zones with H2 >= 0.3 m) and 2026 Sarangani (PH-MINDANAO, 0.621 m) of the eval
 events have a scoreable wave above 0.3 m; the other eval events are near-null events whose truth is "no zone reaches
 0.3 m".
@@ -200,8 +206,10 @@ events have a scoreable wave above 0.3 m; the other eval events are near-null ev
 - Censored by the offset QC (gauge clipped or failed after reading the wave): 2010 Maule CL-TALCAHUANO (1.805 m,
   lost 08:28Z, the Talcahuano gauge was destroyed), 2010 Maule PF-MARQUESAS (2.291 m, Nuku Hiva clipping at about
   +2.2 m), 2015 Illapel PF-MARQUESAS (1.096 m, lost 10:42Z, then stuck at about +1.1 m).
-- 2021 Kermadec CL-VALPARAISO H2 0.403 m comes from a +0.75 m, 10-minute burst at 18:51Z on 5 March that the
-  despiker (11-sample window) does not catch; probably a glitch, not a wave.
+- 2021 Kermadec CL-VALPARAISO H2 0.403 m came from a +0.75 m box (the max swing runs 18:50Z to 18:59Z on 5 March)
+  that the despiker (11-sample window) does not catch. The same box is in the record 5.6 h before the earthquake, so
+  the control window (control H2 0.400 m) rejects the zone and 2021 Kermadec is a null event (no observed zone with
+  H2 >= 0.3 m; largest PF-MARQUESAS 0.218 m).
 - CR-QUEPOS is a spiky station: 2012 Haida Gwaii is rejected by the offset QC at exactly 0.35 m and 2014 Iquique by
   the spiky-record QC (17 flags, a false H2 of 0.826 m otherwise).
 - CL-RAPANUI (Easter Island) has high-frequency noise: H2 0.19-0.30 m in null events (Chignik 0.191, Sand Point
