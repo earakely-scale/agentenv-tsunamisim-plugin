@@ -390,7 +390,10 @@ Determinism
 Anti-gaming
 - Product spam: 400 `issue_product` calls end the episode on `tool_cap` at page + 400 min; the levels then in effect
   stay to the horizon and are scored (level 3 from page + 2 min: 1,435 min x 0.056 / 60 = 1.339 false-alarm cost per
-  observed null zone on Aomori). Calls after the end are refused at zero cost.
+  observed null zone on Aomori). Calls after the end are refused at zero cost. (2026-12-17, decision Q6: the cap is
+  now a 1000-call budget past which only `issue_product` runs, with a hard stop at 1200 calls;
+  `tests/test_redteam.py::test_product_spam_ends_at_tool_cap_and_levels_persist_to_horizon` now spams 1200 calls,
+  ends at page + 1196 min with 4 refused calls, and finds the same 1.339 per zone.)
 - Invalid products (18 shapes: unknown or mis-cased zone ids, level 4, -1, 2.5, "2", true, null, NaN, Infinity,
   mixed valid and invalid, bad list entries) are rejected whole, cost nothing, and change no level; a headline must
   be a non-empty string.

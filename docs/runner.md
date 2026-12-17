@@ -38,8 +38,7 @@ No SDK is needed: the client is standard-library `urllib` (an OpenAI-SDK-style c
   model's text (`text`) and flags: `implicit_end_turn`, `forced_end_turn`, `nudges`, `length_stops`.
 - `runs/<run>/results.jsonl`: one row per episode: `event_id`, `tag`, `C`, `miss`, `fa`, `fa_zone_hours`, `C_idle`,
   `S_event`, `stratum`, `n_turns`, `n_tool_calls`, `n_products`, `end_reason`, `tool_cap_utc`, `wall_s`, and for
-  models `usage`,
-  `error`, `reasoning_effort`, `prompt_version`, `params_dropped`. If an event was run more than once under one tag
+  models `usage`, `error`, `reasoning_effort`, `prompt_version`, `params_dropped`. If an event was run more than once under one tag
   (an errored row, then a resumed run), the last row wins; `score_run.py` reads the episode logs, which are replaced.
 - stdout: one JSON line per finished episode; stderr: a table per run with C, C_idle, S_event, the reference C for
   the same event (R2, R3, R5 from `--refs`, default `runs/refs-pre/results.jsonl`), turns, model calls, tokens and wall

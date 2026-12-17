@@ -28,6 +28,16 @@ is marked **(as built)** with a one-line reason, and the marked text is binding.
 - Information feasibility: nothing the agent sees may depend on data released after the current virtual time. In
   particular the tide prediction shown to the agent for a gauge is fitted on data before the earthquake only, and no
   product PTWC itself released is shown (section 3).
+- **(as built)** No internet for the agent (decision Q3, 2026-12-17). The agent's only tools are the twelve desk tools
+  of section 6; it gets no web search, fetch, shell, file or code tool and no network access of its own. In-process
+  (`scripts/run_episode.py`) the request's only tools are the desk's and the runner's only traffic is to the model
+  endpoint. On AgentEnv every task's `deploy_agent` sets `builtin_tools: {"disable": "*"}`, `web_tools: false` and
+  `peer_tools: false` (the framework refuses an agent that cannot take them); an egress allowlist
+  (`network_policy`) is optional and only enforced by sandbox providers that support one (local Docker does not),
+  so on local Docker the agent's container is not network-isolated: the guarantee there is that the agent has no
+  tool able to use the network. Reason: the events are real and public, so web access would reveal the outcome.
+  Results are also compared before and after each model's training cutoff, with a recall probe
+  (`scripts/recall_probe.py`, `docs/runner.md`).
 
 ## 1. Events: `data/v1/events.json`
 
@@ -241,13 +251,23 @@ which follow the wave's swing, and a warning by coastal flooding, which follows 
 - **(as built)** `set_reminder(minutes)`: 5 to 240 min (clamped). The latest call wins, and a pending reminder
   replaces the 60-min heartbeat until it fires or is replaced; data releases still wake the agent sooner. Reason: the
   agent can sleep up to 4 h through a quiet ocean crossing or look again sooner than 60 min.
-- **(as built)** Caps: 120 turns and 400 tool calls per episode (the session ends the episode: `turn_cap`,
-  `tool_cap`); the model runner and the AgentEnv server also end a turn after 40 tool calls in it. Reason: bounded
-  cost per episode; with no look-ahead an agent that only ends turns has 45 to 79 turns per event (79 on Kamchatka
-  2025), too close to the earlier 80-turn cap.
+- **(as built)** Caps: 120 turns per episode (`turn_cap`); the model runner and the AgentEnv server also end a turn
+  after 40 tool calls in it. Reason: bounded cost per episode; with no look-ahead an agent that only ends turns has 45
+  to 79 turns per event (79 on Kamchatka 2025), too close to the earlier 80-turn cap.
+- **(as built)** Tool budget (decision Q6, 2026-12-17): 1000 tool calls per episode (`max_tool_calls`). Reaching it
+  does not end the episode: from then on only `issue_product` runs (`end_turn` still ends a turn), every other tool
+  answers `tool budget exhausted (1000/1000): only issue_product is available until the episode ends` at no
+  virtual-time cost, and every call still counts. The episode ends on `tool_cap` at the hard stop, 200 calls after the
+  budget (`tool_cap_grace`); an `end_turn` that reaches it ends the episode with no further wake-up. The session
+  records when the budget ran out (`tool_cap_utc` in the log). Reason: the cap is a runaway guard, not a game
+  mechanic, so an agent that runs out can still change its levels; no simulated time is charged per call beyond the
+  tool costs (deferred). Before 2026-12-17 the cap was a hard 400 calls.
 - Each wake-up message lists what was released since the last one (new solutions, bulletins, DART triggers, gauge
-  alarms), the levels in effect, the turn and tool calls used against their caps ("tool calls used N of 400") and the
-  next scheduled wake-up, which never reveals a future data release.
+  alarms), the levels in effect, the turn against its cap, the tool budget ("tool calls used N of 1000", or that it is
+  used up, since when, and how many calls remain before the hard stop) and the next scheduled wake-up, which never
+  reveals a future data release. **(as built)** A DART line gives the trigger time and the announcement time: "DART
+  <station> entered event mode at <trigger_utc> (announced at <trigger + latency>, when its first event-mode sample
+  was released)". Reason: the earlier wording read as if event mode began at the announcement (decision Q7).
 
 ## 6. Tools (all return JSON; times in UTC ISO)
 
@@ -320,6 +340,14 @@ Per zone z, minute t (one-minute steps from the first wake-up to the horizon), t
   so S = 1 is perfect and S = 0 is no better than doing nothing). Reported per stratum (threat: some observed zone
   with Z ≥ 1 m; advisory: no such zone, but some observed zone with H2 ≥ 0.3 m; null: every observed H2 < 0.3 m and
   Z < 1 m) and overall. For null events C(idle) = 0, so only their false-alarm cost is reported.
+- **(as built)** The weights θ, w, α and F are provisional placeholders pending derivation from measured costs and
+  external review (decision D2); results and rankings are labelled provisional, and the dataset card shows the
+  pooled eval S re-scored with α × 10 (decision Q1, 2026-12-17).
+- **(as built)** The AgentEnv verifier's reward (`agentenv_tsunamisim.grading`, decision Q4) is anchored at idle:
+  with C(idle) > 0, 0.5 + 0.5 S_e when C ≤ C(idle) and 0.5 (1 − (C − C(idle)) / C_max) when C > C(idle); with
+  C(idle) = 0, 1 − C / C_max; C_max is C of level 3 in every zone for the whole episode. It lies in [0, 1] because no
+  policy's miss cost exceeds idle's and no policy's false-alarm cost exceeds always-max's. Skill S remains the
+  leaderboard's metric.
 - **(as built)** The leaderboard (`scripts/hub_dataset.py`) also reports "Mean S, non-null": the mean of the per-event
   S_e = 1 − C / C(idle) over the events with C(idle) > 0, each clipped at −1, next to the pooled S. Reason:
   Kamchatka 2025 holds 98% of the eval idle cost, so the pooled eval S is close to one event's score (red team G3,

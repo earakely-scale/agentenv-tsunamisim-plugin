@@ -25,7 +25,8 @@ Two rules come from the runner's model driver rather than the session, because a
   calling `end_turn` ends its turn the same way.
 - After 40 tool calls in a turn, the turn is closed the same way.
 
-The session's caps (120 turns, 400 tool calls), tool costs and wake-up rules are core's, unchanged.
+The session's caps (120 turns; the 1000-call tool budget, past which only `issue_product` runs, with a hard stop 200
+calls later), tool costs and wake-up rules are core's, unchanged.
 
 **Load.** `urn:tsunamisim:load-event/v1` (`POST /agentenv/ext/load {event_id, settings?}`) creates the `Session`,
 paged at origin + 3 min, and answers `{event_id, virtual_time, t_start_utc, horizon_utc, horizon_source, n_zones,
@@ -57,23 +58,48 @@ role. `get_data` reports only the event id, turn, time and counts. The verifier 
 GridSim, role gating relies on the gateway: an agent able to reach the env's `/step` with its own `AgentEnv-Role: hook`
 header could read the grade, so agents must not have network access to the gateway's control surface.
 
+**No internet for the agent** (contract section 0, decision Q3). Every task's `deploy_agent` sets
+`builtin_tools: {"disable": "*"}`, `web_tools: false` and `peer_tools: false`. For the framework's default agent
+(Claude Code) that means `--tools ""` and `--strict-mcp-config` (no shell, files, web search or fetch; only the MCP
+servers the task gives it, i.e. the env) and WebSearch and WebFetch disallowed. `deploy_agent` checks the agent card's
+agent-config extension and refuses an agent that cannot take these fields, so no agent runs a task with tools of its
+own. What this does not do: it does not isolate the agent's container from the network. The framework's
+`network_policy` (an egress allowlist) does that only on sandbox providers that enforce one; local Docker supports only
+`allow_all` or a closed network and refuses an allowlist with hosts, and the agent needs the model endpoint and the
+env, so the bundle ships without one. `scripts/desk_tasks.py --egress-allow <model endpoint host> ...` writes
+`network_policy: {"mode": "allowlist", "allow_hosts": [...]}` for providers that enforce it (each provider adds its
+own tunnel hosts, through which the agent reaches the env; the model endpoint's host must be listed). On local Docker
+the guarantee is therefore that the agent has no tool able to reach the network, not that its container cannot; the
+harness's own model calls are the only other traffic. Not yet checked with a live model run.
+
 ## The grade and the reward (`grading.py`)
 
 `grade(session)` is `logs.score_session` (contract section 7, decision D1: the 0.3 m advisory on H2, 1 m and 3 m on Z)
 plus the reward:
 
-- **C_idle > 0** (an event where doing nothing costs something): reward = S_event = 1 - C / C_idle.
-- **Null event** (C_idle = 0: no observed zone reached 0.3 m; S_event is undefined, and the contract reports only the
-  false-alarm cost): reward = 1 - C / C_max, where C_max is C of level 3 in every zone for every scored minute of the
-  episode, computed by `scoring.score_levels` on the episode's own minute grid. Staying silent scores 1; always-max
-  scores about 0 (R1 on Chignik 2021: 0.000696, its products start one minute after the page). This rule is this
-  wrapper's choice, not the contract's (8 of the 10 eval events and 3 of the 7 dev events are null).
+The reward is anchored at idle (decision Q4, 2026-12-17). C_max is C of level 3 in every zone for every scored minute
+of the episode, computed by `scoring.score_levels` on the episode's own minute grid.
+
+- **C_idle > 0** (an event where doing nothing costs something), with S_event = 1 - C / C_idle (`reward_basis`
+  `anchored_idle`):
+  - C ≤ C_idle: reward = 0.5 + 0.5 S_event (idle 0.5, a perfect run 1);
+  - C > C_idle: reward = 0.5 (1 - (C - C_idle) / C_max), below 0.5 and falling with the excess cost.
+- **Null event** (C_idle = 0: no observed zone reached 0.3 m; S_event is undefined; `reward_basis` `null`):
+  reward = 1 - C / C_max. Staying silent scores 1; always-max scores about 0 (R1 on Chignik 2021: 0.000696, its
+  products start one minute after the page).
+
+The reward lies in [0, 1] with no clipping: a policy's miss cost is at most idle's (C_idle) and its false-alarm cost
+at most always-max's (C_max, which misses nothing), so C ≤ C_idle + C_max. `grading.reward` clamps only rounding
+residue (1e-5) and raises on anything larger. Worked numbers (C_idle 10, C_max 100): C 0 gives 1, 5 gives 0.75, 10
+gives 0.5, 60 gives 0.25, 110 gives 0. On Haida Gwaii 2012 (an advisory, C_idle 11.83, C_max 52.11) level 3
+everywhere from the first minute scores 0.5 C_idle / C_max = 0.113. This rule is this wrapper's choice; the
+leaderboard reports skill S (contract section 7).
 
 The verifier (`tsunamisim-verifier`) returns one weight-1 row, criterion `tsunamisim`, score = reward,
-metadata = the grade (S_event, C, miss, fa, C_idle, C_max, fa_zone_hours, stratum, reward, reward_basis and the full
-score), with the episode log beside it, and weight-0 rows S_event, C, miss and fa. The task aggregates with
-`weighted_average`, which clips the run's score to [0, 1]: a negative S_event (worse than idle) is recorded as 0, and
-the raw value is kept in the row's metadata.
+`result` true when the run beats idle (S_event > 0; C = 0 on a null event), metadata = the grade (S_event, C, miss,
+fa, C_idle, C_max, fa_zone_hours, stratum, reward, reward_basis and the full score), with the episode log beside it,
+and weight-0 rows S_event, C, miss and fa. The task aggregates with `weighted_average`, which records the reward
+unchanged.
 
 ## The hook (`artifacts/tsunamisim-hook/hook.py`)
 
@@ -96,7 +122,9 @@ One task per event, 18 in all (7 dev, 1 showcase, 10 eval), written by `scripts/
 2. `apply_server_config`: `urn:tsunamisim:load-event/v1` with `{event_id}`
 3. `modify_env_tool_access`: enable `next_wakeup`, `advance_to`, `episode`, `grade` for role `hook`
 4. `modify_env_tool_access`: disable the gateway's `get_time` for role `default`
-5. `deploy_agent` (the framework's default agent; `--agent <id>` writes `a2a_agent_id`)
+5. `deploy_agent` (the framework's default agent; `--agent <id>` writes `a2a_agent_id`) with
+   `builtin_tools: {"disable": "*"}`, `web_tools: false`, `peer_tools: false` (no internet, above), and with
+   `--egress-allow HOST ...` a `network_policy` allowlist
 6. `sync_env_clock`: the page time, `virtual_seconds_per_real_second` 0, `tolerate_missing_sync_time` false
 7. `prompt_agent`: core's system prompt (`prompt.system_prompt(zones, settings)`), the page digest as the prompt,
    `max_conversation_turns` 120 (the session's `max_turns`), `model_params {max_tokens: 8192}`, `effort` high,
@@ -138,6 +166,10 @@ list, a wake-up the hook missed, or a grade or episode log that differs from the
 
 ## Checks (2026-12-16; engine as of that day, calibration still in progress, so scores are not final)
 
+These checks predate the anchored reward and the tool budget (2026-12-17): their reward column is the old reward
+(S_event, recorded clipped to [0, 1]) and Maule's `tool_cap` end was the old 400-call cap. Under the anchored reward
+the fixture R3 row would read 0.992144 (0.5 + 0.5 x 0.984288), which `tests/test_agentenv.py` checks.
+
 The numbers below predate the 2026-12-17 fixes (80-turn cap, wake-up merging with look-ahead, gauge alarms gated by
 `travel_times.json`, truth before the pre-event control window) and were not re-measured; the tests check parity
 with a shadow Session, not these values. On the current truth Kermadec 2021 is a null event, so its reward now
@@ -151,7 +183,8 @@ to core's own `run_policy`:
 | SYNTHETIC fixture | R3 | 15 | 24 (39 incl. end_turn) | 0.984288 | 0.19 | 0.984288 | horizon |
 | 2021-03-04-kermadec | R3 | 42 | 68 (110) | -0.391899 | 12.099083 | -0.391899 | horizon |
 
-Also in process: the tool cap reached inside a turn (fixture, `max_tool_calls` 12), the conversation's last turn
+Also in process: the hard stop reached inside a turn (fixture, `max_tool_calls` 12, `tool_cap_grace` 3), the
+conversation's last turn
 running the desk to its end, the 40-call turn cap, role gating, load and clock refusals, the verifier's rows through a
 stand-in `/step`, and the null-event reward (Chignik 2021: R0 1.0, R1 0.000696).
 

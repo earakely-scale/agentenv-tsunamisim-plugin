@@ -50,10 +50,21 @@ Causes, computed once per session (deterministic):
   2025; 1,003 over the 18 events).
 - Each wake-up digest lists everything released since the previous wake-up (including what was released during the
   previous turn's tool time): new solutions, bulletins (headline), DART triggers, gauge alarms, then the levels in
-  effect, the turn number against the cap, "tool calls used N of 400", and the next scheduled wake-up. The scheduled
-  time shown never reveals future data releases.
-- Caps: 120 turns (`DEFAULTS["max_turns"]`) and 400 tool calls per episode (the session ends the episode:
-  `turn_cap`, `tool_cap`); the runner and the AgentEnv server also end a model's turn after 40 tool calls in it.
+  effect, the turn number against the cap, the tool budget ("tool calls used N of 1000", or "tool budget exhausted
+  (1000/1000 calls used, at <time>): only issue_product runs now (end_turn still ends a turn), and the episode ends
+  after K more calls of any kind"), and the next scheduled wake-up. The scheduled time shown never reveals future
+  data releases. A DART trigger reads "DART <station> entered event mode at <trigger_utc> (announced at
+  <announced_utc>, when its first event-mode sample was released)": the trigger time and the wake-up time
+  (trigger + 180 s latency); `released.dart_triggers` carries both.
+- Caps: 120 turns (`DEFAULTS["max_turns"]`; `turn_cap`); the runner and the AgentEnv server also end a model's turn
+  after 40 tool calls in it.
+- Tool budget (`DEFAULTS["max_tool_calls"]` 1000, `DEFAULTS["tool_cap_grace"]` 200; `tools.call_tool`): once the
+  1000th call is recorded, `Session.tool_cap_t` is set (logged as `tool_cap_utc`) and that call's output gets a
+  `notice`. From then on only `issue_product` and `end_turn` run; every other tool answers "tool budget exhausted
+  (1000/1000): only issue_product is available until the episode ends (end_turn still ends the turn); the episode
+  ends after K more calls", costs no virtual time, and is recorded and counted. At 1200 calls the session ends the
+  episode (`tool_cap`); an `end_turn` that is the 1200th call ends it without a further wake-up. The levels in effect
+  then persist to the horizon, as on any end. Before 2026-12-17 (prompt p3) the cap was a hard 400 calls.
 
 ## Visibility
 
@@ -134,7 +145,8 @@ All run through the same Session and `tools.call_tool`, and are scored and logge
 
 ## Episode logs (`runs/<run>/episodes/<event_id>.<tag>.json`)
 
-`schema: tsunamisim-episode/1`: task id, event, policy, model, tag, settings, t_start/horizon/end, end reason, zones,
+`schema: tsunamisim-episode/1`: task id, event, policy, model, tag, settings, t_start/horizon/end, end reason,
+`tool_cap_utc` (when the tool budget ran out, or null), zones,
 `turns` (each wake-up with its reasons, released items, digest, every tool call with args, virtual time, cost and
 output, and for models the assistant text), `products`, `levels_timeline` (per zone change points), `score`, and for
 models `usage` and `error`. Tool arguments and outputs over 4 KB each become `{"_truncated": "[truncated: N bytes;
