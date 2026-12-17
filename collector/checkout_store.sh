@@ -7,7 +7,10 @@
 # usage: checkout_store.sh DIR
 # env:   COLLECT_REMOTE (default https://x-access-token:$GITHUB_TOKEN@github.com/$GITHUB_REPOSITORY.git)
 #        COLLECT_BRANCH (default collect)
+#        COLLECT_GIT_NAME / COLLECT_GIT_EMAIL (committer; default github-actions[bot])
 set -euo pipefail
+gname=${COLLECT_GIT_NAME:-"github-actions[bot]"}
+gmail=${COLLECT_GIT_EMAIL:-"41898282+github-actions[bot]@users.noreply.github.com"}
 dir=${1:?usage: checkout_store.sh DIR}
 branch=${COLLECT_BRANCH:-collect}
 remote=${COLLECT_REMOTE:-"https://x-access-token:${GITHUB_TOKEN:?}@github.com/${GITHUB_REPOSITORY:?}.git"}
@@ -35,9 +38,9 @@ Written by `.github/workflows/collect.yml` on the default branch. Layout, source
 see `docs/collector.md` on the default branch. Do not commit here by hand.
 EOF
   git add .gitattributes README.md
-  git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+  git -c user.name="$gname" -c user.email="$gmail" \
     commit --quiet -m "collect: start the data branch"
 fi
-git config user.name "github-actions[bot]"
-git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+git config user.name "$gname"
+git config user.email "$gmail"
 git config pull.rebase true

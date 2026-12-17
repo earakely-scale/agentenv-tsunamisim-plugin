@@ -1,0 +1,10 @@
+[Unit]
+Description=TsunamiSimEnv collector: one fast cycle
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=collector
+ExecStart=/bin/bash /opt/tsunamisim/code/collector/vm/fast_cycle.sh
+TimeoutStartSec=15min

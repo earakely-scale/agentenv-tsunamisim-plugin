@@ -1,0 +1,14 @@
+[Unit]
+Description=TsunamiSimEnv collector: DART polling in 6-hour chunks
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=collector
+ExecStart=/bin/bash /opt/tsunamisim/code/collector/vm/dart_chunk.sh
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target
