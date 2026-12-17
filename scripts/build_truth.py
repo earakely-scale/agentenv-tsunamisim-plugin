@@ -13,6 +13,10 @@ Truth tide: CO-OPS gauges use CO-OPS's official prediction (the gauge file's tid
 harmonic fit (|resid| > 3 sigma iteratively down-weighted) on the whole downloaded window in raw/sealevel/ (truth
 may use post-event data). The fitted constituents are stored in the output under "tide_models" so the truth can be
 recomputed from the repository alone (when raw/ is absent the stored models are reused).
+
+Tide QC (truth v1b-2): a working gauge records the tide. The script first fits the truth tide of every gauge record on
+every event (also with --events, so the result does not depend on the subset), then rejects an observed record whose
+fitted tide amplitude (TideModel.amplitude_rms) is below QC_TIDE_FRAC of the same gauge's median over the events.
 """
 
 from __future__ import annotations
@@ -29,6 +33,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from tsunamisim_core import tides, truth
+from tsunamisim_core.tides import TideModel
 
 DATA = ROOT / "data" / "v1"
 TRUTH_FIT_RAYLEIGH = 0.45
@@ -38,6 +43,11 @@ GAP_TOL_S = 360.0   # missing runs up to 6 min count as covered for the 90 % com
 QC_FROZEN_TOL_M = 0.01   # frozen-gauge censor (Q7a): raw within 1 cm for >= 2 h to the window's end (truth.py)
 CONTROL_OFFSET_S = 13 * 3600.0   # control window for the pre-event QC check
 CONTROL_FRAC = 0.5
+# Tide QC: reject an observed record whose fitted truth tide is smaller than half the same gauge's median tide over
+# every event with a fitted record (at least 5). The 817 observed records with a fitted tide lie within 0.75 to 1.29 x
+# their gauge's median; the stuck or drifting sensors it rejects read 0.00 to 0.38 x (docs/data-sealevel.md, QC).
+QC_TIDE_FRAC = 0.5
+QC_TIDE_MIN_EVENTS = 5
 PROVISIONAL_SPEED = 200.0
 
 
@@ -92,7 +102,41 @@ def load_etas(spec: str | None, event_id: str) -> dict | None:
     return json.loads(path.read_text())
 
 
-def process_event(event: dict, zones: list[dict], extras: list[dict], eta_spec: str | None) -> dict | None:
+def stored_models(event_id: str, eta_spec: str | None) -> dict:
+    """The tide models of the previous build (used only when raw/ is absent)."""
+    for name in ("truth.json" if eta_spec else "truth_prelim.json", "truth_prelim.json"):
+        p = DATA / "events" / event_id / name
+        if p.exists():
+            return json.loads(p.read_text()).get("tide_models", {})
+    return {}
+
+
+def fit_all_tides(events: list[dict], gauge_ids: list[str], eta_spec: str | None) -> dict:
+    """Pass 1: event_id -> gauge_id -> (tide, detide label, model dict or None) for every gauge record."""
+    out = {}
+    for e in events:
+        prev = stored_models(e["event_id"], eta_spec)
+        out[e["event_id"]] = {}
+        for gid in gauge_ids:
+            g = load_gauge(e["event_id"], gid)
+            if g is not None:
+                out[e["event_id"]][gid] = truth_tide(e, g, prev.get(gid))
+    return out
+
+
+def tide_scales(fits: dict) -> dict:
+    """gauge_id -> (median tide amplitude over the events with a fitted record, number of those events), for gauges
+    with at least QC_TIDE_MIN_EVENTS fitted records (the tide QC's reference)."""
+    amps: dict[str, list[float]] = {}
+    for per_gauge in fits.values():
+        for gid, (_tide, _label, model) in per_gauge.items():
+            if model:
+                amps.setdefault(gid, []).append(TideModel.from_dict(model).amplitude_rms)
+    return {gid: (float(np.median(a)), len(a)) for gid, a in amps.items() if len(a) >= QC_TIDE_MIN_EVENTS}
+
+
+def process_event(event: dict, zones: list[dict], extras: list[dict], eta_spec: str | None, fits: dict,
+                  scales: dict) -> dict | None:
     eid = event["event_id"]
     origin = parse_utc(event["origin_utc"])
     tt = load_etas(eta_spec, eid)
@@ -100,12 +144,6 @@ def process_event(event: dict, zones: list[dict], extras: list[dict], eta_spec: 
         print(f"{eid}: no travel_times.json, skipped", flush=True)
         return None
     out_name = "truth.json" if eta_spec else "truth_prelim.json"
-    prev = {}
-    for name in (out_name, "truth_prelim.json"):
-        p = DATA / "events" / eid / name
-        if p.exists():
-            prev = json.loads(p.read_text()).get("tide_models", {})
-            break
     res = {"truth_version": truth.TRUTH_VERSION, "event_id": eid,
            "eta_source": f"travel_times.json ({eta_spec})" if eta_spec else
            f"provisional: origin + great-circle distance / {PROVISIONAL_SPEED:g} m/s",
@@ -121,7 +159,7 @@ def process_event(event: dict, zones: list[dict], extras: list[dict], eta_spec: 
             return {"observed": False, "gauge": gauge_id, "H2": None, "Z": None, "T_z": None,
                     "T_end": {"0.3": None, "1": None, "3": None}, "completeness": 0.0, "censored": False,
                     "detide": None, "eta": truth._iso(eta), "reason": "no gauge data for this event"}
-        tide, label, model = truth_tide(event, g, prev.get(gauge_id))
+        tide, label, model = fits[eid][gauge_id]
         if label is None:
             return {"observed": False, "gauge": gauge_id, "H2": None, "Z": None, "T_z": None,
                     "T_end": {"0.3": None, "1": None, "3": None}, "completeness": 0.0, "censored": False,
@@ -132,6 +170,18 @@ def process_event(event: dict, zones: list[dict], extras: list[dict], eta_spec: 
         log = rec.pop("_despike_log")
         if log:
             res["despike_log"][gauge_id] = log
+        # QC (tide check): a working gauge records the tide. A record whose fitted tide is under half the same gauge's
+        # median over the events comes from a stuck or dead sensor: a flat line with small steps (El Salvador Acajutla
+        # 2014, 2020) or a slow drift (Acajutla 2012) that the truth processing would read as a small wave. Rejected,
+        # not censored: nothing in the record is a sea level.
+        if model and gauge_id in scales:
+            amp = TideModel.from_dict(model).amplitude_rms
+            ref, n_ev = scales[gauge_id]
+            rec["qc_tide_ratio"] = round(amp / ref, 3)
+            if rec.get("observed") and amp < QC_TIDE_FRAC * ref:
+                rec.update({"observed": False, "censored": False,
+                            "qc_reject": f"gauge does not record the tide: fitted tide amplitude {amp:.3f} m < "
+                                         f"{QC_TIDE_FRAC:g} x this gauge's median {ref:.3f} m over {n_ev} events"})
         # QC (control window): a reading of 0.3 m or more must stand out from the same gauge's behaviour before the
         # earthquake. Re-run the identical truth processing on a pre-event window (origin - 13 h); if that "event"
         # reaches half the reading, the reading is instrument behaviour, not a tsunami (e.g. Kermadec 2021 Valparaiso,
@@ -193,16 +243,20 @@ def main() -> None:
     ap.add_argument("--eta-json", default=None, help="'auto' or a path (may contain {event_id}) to travel_times.json")
     ap.add_argument("--events", default="", help="comma-separated event ids (default: all)")
     args = ap.parse_args()
-    events = json.loads((DATA / "events.json").read_text())
+    all_events = json.loads((DATA / "events.json").read_text())
+    events = all_events
     if args.events:
         events = [e for e in events if e["event_id"] in args.events.split(",")]
     zones = json.loads((DATA / "zones.json").read_text())
     extras = json.loads((DATA / "gauges_extra.json").read_text())
+    gauge_ids = sorted({z["gauges"][0] for z in zones} | {x["gauge_id"] for x in extras})
+    fits = fit_all_tides(all_events, gauge_ids, args.eta_json)
+    scales = tide_scales(fits)
     for e in events:
         if not (DATA / "events" / e["event_id"] / "gauges").exists():
             print(f"{e['event_id']}: no gauge files", flush=True)
             continue
-        process_event(e, zones, extras, args.eta_json)
+        process_event(e, zones, extras, args.eta_json, fits, scales)
     try:
         import fetch_sealevel as fs
 

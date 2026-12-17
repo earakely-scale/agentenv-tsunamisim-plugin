@@ -35,6 +35,9 @@ Also optional: more than ``qc_max_flags`` despiked samples inside the window mar
 
 Noise band (``threshold_scored``, applied by build_truth.py and read by scoring.truth_arrays): threshold k is not
 scored for a zone when its reading Y_zk lies within 3 x the gauge's high-frequency noise of theta_k.
+
+Tide QC (build_truth.py, truth v1b-2): a record whose fitted truth tide is under half the same gauge's median over the
+events is a stuck or dead sensor and is not used (``qc_reject``; ``qc_tide_ratio`` is stored for every fitted record).
 """
 
 from __future__ import annotations
@@ -57,7 +60,10 @@ __all__ = [
 ]
 
 THRESHOLDS = (0.3, 1.0, 3.0)
-TRUTH_VERSION = "v1b-1"   # v1b-1: frozen-gauge censor (Q7a) and per-threshold noise-band flags (Q7b)
+# v1b-1: frozen-gauge censor (Q7a) and per-threshold noise-band flags (Q7b).
+# v1b-2: IOC unit check on sensors with unknown units (fetch_sealevel.py) and the tide QC (build_truth.py): a record
+#        whose fitted tide is under half its gauge's median over the events is rejected.
+TRUTH_VERSION = "v1b-2"
 
 
 def _iso(t: float | None) -> str | None:

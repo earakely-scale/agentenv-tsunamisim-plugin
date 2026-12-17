@@ -452,3 +452,41 @@ def test_shipped_gauge_files_use_the_checked_sensors():
     assert json.loads((ev / "2010-02-27-maule" / "gauges" / "ioc_mala.json").read_text())["sensor"] == "rad"
     assert json.loads((ev / "2025-09-18-kamchatka-m78" / "gauges" / "ioc_balt.json").read_text())["sensor"] == "ras"
     assert not (ev / "2021-07-29-chignik" / "gauges" / "ioc_quepo.json").exists()
+
+
+# ------------------------------------------------------------------------------- tide QC (truth v1b-2, finding 3)
+
+def test_tide_qc_in_shipped_truth():
+    """Recomputed from the stored tide models alone: every fitted record's qc_tide_ratio is its tide amplitude over
+    the gauge's median over the events, no observed record is below QC_TIDE_FRAC, and the rule rejects exactly the
+    four dead SV-ACAJUTLA records (a drift anti-correlated with the tide in 2012, flat lines in 2014 and 2020)."""
+    files = sorted((DATA / "events").glob("*/truth.json"))
+    if len(files) < 29:
+        pytest.skip("truth not built")
+    bt = _script("build_truth")
+    trs = {p.parts[-2]: json.loads(p.read_text()) for p in files}
+    amps: dict[str, list[float]] = {}
+    for tr in trs.values():
+        for gid, m in tr["tide_models"].items():
+            amps.setdefault(gid, []).append(tides.TideModel.from_dict(m).amplitude_rms)
+    ref = {g: float(np.median(a)) for g, a in amps.items() if len(a) >= bt.QC_TIDE_MIN_EVENTS}
+    rejected = set()
+    for eid, tr in trs.items():
+        assert tr["truth_version"] == truth.TRUTH_VERSION == "v1b-2"
+        for sec in ("zones", "extra_gauges"):
+            for k, z in tr[sec].items():
+                g = z["gauge"]
+                if g in ref and g in tr["tide_models"]:
+                    ratio = tides.TideModel.from_dict(tr["tide_models"][g]).amplitude_rms / ref[g]
+                    assert z["qc_tide_ratio"] == round(ratio, 3), (eid, k)
+                    assert not z["observed"] or ratio >= bt.QC_TIDE_FRAC, (eid, k)
+                else:
+                    assert "qc_tide_ratio" not in z, (eid, k)
+                if (z.get("qc_reject") or "").startswith("gauge does not record the tide"):
+                    assert not z["observed"] and not z["censored"] and z["qc_tide_ratio"] < bt.QC_TIDE_FRAC
+                    rejected.add((eid, k))
+    assert rejected == {("2012-10-28-haida-gwaii", "SV-ACAJUTLA"), ("2014-04-01-iquique", "SV-ACAJUTLA"),
+                        ("2014-04-03-iquique-aftershock", "SV-ACAJUTLA"), ("2020-07-22-simeonof", "SV-ACAJUTLA")}
+    # the frozen-gauge censor is untouched
+    san = trs["2011-03-11-tohoku"]["zones"]["JP-SANRIKU"]
+    assert san["observed"] and san["censored"] and san["censor_value"] == 3.353

@@ -196,7 +196,7 @@ never read it. Reason: it is built from information no duty scientist has (red t
 `truth.json`: per zone, never shown to the agent:
 
 ```json
-{"truth_version": "v1b-1", "zones": {"HI-HILO": {"observed": true, "gauge": "coops:1617760",
+{"truth_version": "v1b-2", "zones": {"HI-HILO": {"observed": true, "gauge": "coops:1617760",
  "H2": 1.5, "Z": 1.217, "T_z": "...Z", "T_end": {"0.3": "...Z", "1": "...Z", "3": null}, "completeness": 1.0,
  "censored": false, "detide": "coops-prediction"}}}
 ```
@@ -204,8 +204,8 @@ never read it. Reason: it is built from information no duty scientist has (red t
 **(as built)** `truth.json` exists for every event, built with the engine ETAs (`eta_source`). Extra keys per zone:
 `eta`, `T_onset`, `mean_removed`, `max_swing`, `n_despiked`, `n_despiked_window`, `dt_s`, `qc_offset`,
 `qc_pre_sigma`, `qc_hf_sigma`, `noise_band_m`, `threshold_scored` (section 4, item 10), and where relevant
-`qc_control_H2`, `qc_reject`, `qc_censor`, `censor_value`, `t_lost`, `reason`; at the top level `truth_version`
-("v1b-1"), `event_id`, `eta_source`, `extra_gauges`, `despike_log`, `tide_models`. Reason: truth can be audited and
+`qc_tide_ratio` (section 4, item 9), `qc_control_H2`, `qc_reject`, `qc_censor`, `censor_value`, `t_lost`, `reason`;
+at the top level `truth_version` ("v1b-2"), `event_id`, `eta_source`, `extra_gauges`, `despike_log`, `tide_models`. Reason: truth can be audited and
 recomputed from the repository alone. `truth_prelim.json` has the same format with provisional ETAs (origin +
 great-circle distance / 200 m/s) and is a diagnostic only.
 
@@ -252,6 +252,14 @@ great-circle distance / 200 m/s) and is a diagnostic only.
    CL-VALPARAISO (H2 0.403 m, control 0.400 m: a +0.75 m box that also appears 5.6 h before the earthquake), so
    Kermadec 2021 is a null event (red team T1); Kaikoura 2016 EC-GALAPAGOS (0.395 m, control 0.290 m); and the 2014
    Iquique aftershock CL-IQUIQUE (0.728 m, control 0.440 m).
+   **(as built, truth v1b-2)** Tide rule: every record with a harmonic truth tide stores `qc_tide_ratio`, the fitted
+   tide's amplitude (`TideModel.amplitude_rms`) over the same gauge's median amplitude over every event with a fitted
+   record (at least 5); an observed record with `qc_tide_ratio` < 0.5 is not observed (`qc_reject`). Reason: a working
+   gauge records the tide; a stuck or dead sensor's residual is the negative of the tide, so its H2 is no measurement.
+   The 817 observed records with a fitted tide lie within 0.75 to 1.29; the rule rejects 2012 Haida Gwaii, 2014
+   Iquique, the 2014 Iquique aftershock and 2020 Simeonof SV-ACAJUTLA (0.00 to 0.38), all below 0.3 m.
+   `fetch_sealevel.py` applies the same factor 2 when it picks an IOC sensor whose units the station list does not
+   give (`docs/data-sealevel.md`, gauge files).
    **(as built, truth v1b-1)** Frozen-gauge rule: when the offset rule fires and the record before the offset is too
    gappy to censor there, the gauge is treated as failed during the wave if its raw reading ends in a plateau
    (constant within 1 cm) lasting at least 2 h that starts between T_onset and T_onset + 0.9 × 6 h, at least half of

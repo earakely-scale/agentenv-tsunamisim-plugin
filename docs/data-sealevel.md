@@ -117,7 +117,7 @@ Contract section 4, with these implementation choices (all in the module docstri
   lost-gauge check above and the offset QC's "good before the offset" check use the plain valid-sample fraction.
 
 - QC (additions to the contract, on in `build_truth.py`, off by default in `zone_truth`, so `zone_truth` with
-  default arguments is contract-exact; `TRUTH_VERSION` "v1b-1", stored as `truth_version` in every truth file):
+  default arguments is contract-exact; `TRUTH_VERSION` "v1b-2", stored as `truth_version` in every truth file):
   - Offset: if the 2-hour running median of the residual leaves zero inside the window by more than both 0.35 m and
     0.6 x H2, the gauge has a datum jump or a failing, clipped or destroyed sensor. The start of the offset is
     located (largest jump between the medians of the hour before and the hour after, then the first sample from
@@ -165,6 +165,23 @@ Contract section 4, with these implementation choices (all in the module docstri
     0.400 m), 2016 Kaikoura EC-GALAPAGOS (0.395 m, control 0.290 m) and the 2014 Iquique aftershock CL-IQUIQUE (0.728
     m, control 0.440 m; the control window still holds the ringing of the 1 April mainshock's tsunami, so this
     rejection is conservative).
+  - Tide check (truth v1b-2; `QC_TIDE_FRAC = 0.5`, `QC_TIDE_MIN_EVENTS = 5` in `build_truth.py`): a working gauge
+    records the tide. For every record with a harmonic truth tide (the IOC gauges), `qc_tide_ratio` is the fitted
+    tide's amplitude (`TideModel.amplitude_rms`, sqrt(ΣA²/2)) over the same gauge's median amplitude over every event
+    with a fitted record (at least 5; `build_truth.py` fits all 29 events first, also with `--events`, so the
+    reference never depends on the subset). An observed record with `qc_tide_ratio` < 0.5 is not observed
+    (`qc_reject` "gauge does not record the tide: ...", not censored). The 817 observed records with a fitted tide lie
+    within 0.75 to 1.29 (lowest 2026 Sarangani RU-KAMCHATKA 0.746, highest 2010 Maule PE-CALLAO 1.292); the dead
+    records lie at 0.00 to 0.43, so 0.5 sits in the gap (the same factor 2 as the IOC unit check). The rule rejects
+    four records, all of SV-ACAJUTLA's listed `rad` sensor: 2012 Haida Gwaii (0.38, H2 0.185 m: a drift that runs
+    against the tide, r = -0.54 against Acajutla's 2013 tide model), 2014 Iquique (0.03, H2 0.000: flat within 6 cm),
+    the 2014 Iquique aftershock (0.03, H2 0.000) and 2020 Simeonof (0.00, H2 0.062: stuck at 8.904 m with hourly
+    dips). Four more records below 0.5 were already rejected by the offset rule (2011 Tohoku PH-MINDANAO 0.00, 2022
+    Michoacan SV-ACAJUTLA 0.07 and VU-EFATE 0.43, 2021 Loyalty SV-ACAJUTLA 0.24) and keep that reason. CO-OPS zones use
+    CO-OPS's official prediction and are not checked. Reason: a stuck sensor's residual is the negative of the tide,
+    so its H2 measures the tide, not the sea; the rule needs no per-gauge value. No threshold reached 0.3 m on these
+    records, no stratum changes, and the frozen-gauge censor (Tohoku JP-SANRIKU, 3.353 m) and the noise band are
+    unchanged.
 
   `qc_pre_sigma` (robust spread of the de-tided residual in the 24 h before the origin) is reported but not used;
   `qc_hf_sigma` (sample-to-sample noise) sets the noise band above.
@@ -172,8 +189,9 @@ Contract section 4, with these implementation choices (all in the module docstri
 `truth_prelim.json` uses a provisional ETA = origin + great-circle distance / 200 m/s. When the forecast engine's
 `travel_times.json` exists, `python scripts/build_truth.py --eta-json auto` writes `truth.json` with the engine ETAs.
 Extra keys beyond the contract: `eta`, `T_onset`, `mean_removed`, `max_swing`, `n_despiked`, `dt_s`, `qc_offset`,
-`n_despiked_window`, `qc_pre_sigma`, `qc_hf_sigma`, `noise_band_m`, `threshold_scored` (and `qc_control_H2`,
-`qc_reject`, `qc_censor`, `censor_value`, `t_lost`, `reason` when relevant) per zone, and `truth_version`,
+`n_despiked_window`, `qc_pre_sigma`, `qc_hf_sigma`, `noise_band_m`, `threshold_scored` (and `qc_tide_ratio`,
+`qc_control_H2`, `qc_reject`, `qc_censor`, `censor_value`, `t_lost`, `reason` when relevant) per zone, and
+`truth_version`,
 `extra_gauges`, `despike_log`, `tide_models` at the top level.
 
 ## Rebuild
@@ -203,7 +221,7 @@ were added.
 | 2025 Kamchatka, Crescent City H2 (extra gauge) | 1.13 m (2.26 m swing 12:54-13:05Z) | 1.13 m (+0.92 m 12:54Z, -1.34 m 13:05Z) |
 | 2026 Rat Islands, Adak spike at 03:33Z | flagged | flagged (raw -1.127 m MSL against neighbours 0.466 / 0.542 m; window median 0.031 m, threshold 0.354 m) |
 
-All five are asserted in `tests/test_truth.py` (29 tests, `.venv/bin/python -m pytest tests/test_truth.py -q`).
+All five are asserted in `tests/test_truth.py` (33 tests, `.venv/bin/python -m pytest tests/test_truth.py -q`).
 
 ### Per event (`truth.json`: engine ETAs, QC on, missing runs up to 6 min counted as covered)
 
@@ -217,18 +235,18 @@ this event"); 46 zones in all. "Observed" includes censored zones.
 | 2009-09-29-samoa | 33 | 31 | 0 | 5 | 2.030 (AS-PAGOPAGO) | 0 | CL-ANTOFAGASTA |
 | 2010-02-27-maule | 30 | 28 | 2 | 18 | 1.905 (CL-VALPARAISO) | 0 | - |
 | 2011-03-11-tohoku | 34 | 31 | 1 | 24 | 1.985 (HI-KAHULUI) | 2 | PH-MINDANAO |
-| 2012-10-28-haida-gwaii | 41 | 40 | 0 | 4 | 0.762 (HI-KAHULUI) | 0 | CR-QUEPOS |
+| 2012-10-28-haida-gwaii | 41 | 39 | 0 | 4 | 0.762 (HI-KAHULUI) | 0 | CR-QUEPOS, SV-ACAJUTLA (tide) |
 | 2013-02-06-santa-cruz | 38 | 35 | 0 | 2 | 0.448 (NC-LOYALTY) | 0 | CR-QUEPOS |
-| 2014-04-01-iquique | 42 | 40 | 0 | 6 | 2.084 (CL-IQUIQUE) | 0 | CR-QUEPOS |
-| 2014-04-03-iquique-aftershock | 42 | 38 | 0 | 0 | 0.230 (CL-COQUIMBO) | 0 | JP-HOKKAIDO-E, CL-IQUIQUE (control window), CR-QUEPOS |
+| 2014-04-01-iquique | 42 | 39 | 0 | 6 | 2.084 (CL-IQUIQUE) | 0 | CR-QUEPOS, SV-ACAJUTLA (tide) |
+| 2014-04-03-iquique-aftershock | 42 | 37 | 0 | 0 | 0.230 (CL-COQUIMBO) | 0 | JP-HOKKAIDO-E, CL-IQUIQUE (control window), CR-QUEPOS, SV-ACAJUTLA (tide) |
 | 2015-09-16-illapel | 41 | 33 | 1 | 10 | 3.425 (CL-COQUIMBO) | 8 | - |
 | 2016-04-16-ecuador | 41 | 39 | 0 | 0 | 0.229 (EC-LIBERTAD) | 0 | KI-TARAWA |
 | 2016-11-13-kaikoura | 41 | 31 | 0 | 0 | 0.181 (CL-IQUIQUE) | 6 | EC-GALAPAGOS (control window) |
 | 2016-12-17-new-ireland | 40 | 31 | 0 | 0 | 0.092 (HI-KAHULUI) | 2 | - |
-| 2020-07-22-simeonof | 42 | 36 | 0 | 0 | 0.108 (CL-TALCAHUANO) | 4 | CO-TUMACO |
+| 2020-07-22-simeonof | 42 | 35 | 0 | 0 | 0.108 (CL-TALCAHUANO) | 4 | CO-TUMACO, SV-ACAJUTLA (tide) |
 | 2021-02-10-loyalty | 40 | 31 | 0 | 0 | 0.195 (NC-LOYALTY) | 5 | CO-TUMACO, SV-ACAJUTLA |
 | 2021-03-04-kermadec | 43 | 38 | 0 | 0 | 0.218 (PF-MARQUESAS) | 0 | CL-VALPARAISO (control window), CO-TUMACO, FM-POHNPEI |
-| 2021-07-29-chignik | 42 | 34 | 0 | 0 | 0.191 (CL-RAPANUI) | 2 | CL-COQUIMBO, CO-TUMACO, SV-ACAJUTLA, FM-POHNPEI |
+| 2021-07-29-chignik | 41 | 34 | 0 | 0 | 0.191 (CL-RAPANUI) | 1 | CL-COQUIMBO, CO-TUMACO, SV-ACAJUTLA, FM-POHNPEI |
 | 2022-09-19-michoacan | 44 | 42 | 0 | 2 | 0.813 (MX-MANZANILLO) | 0 | VU-EFATE, SV-ACAJUTLA |
 | 2023-12-02-mindanao | 41 | 38 | 0 | 0 | 0.221 (CL-IQUIQUE) | 0 | PF-MARQUESAS |
 | 2025-07-16-sand-point | 46 | 44 | 0 | 0 | 0.263 (CL-RAPANUI) | 0 | - |
@@ -242,9 +260,13 @@ this event"); 46 zones in all. "Observed" includes censored zones.
 | 2026-06-07-sarangani | 46 | 41 | 0 | 1 | 0.621 (PH-MINDANAO) | 4 | - |
 | 2026-11-30-rat-islands | 46 | 43 | 0 | 0 | 0.297 (CL-RAPANUI) | 0 | - |
 
-Over the 29 events: 1583 gauge files (936 IOC, 647 CO-OPS), 1133 zone-events with a record, 1017 observed (5 of them
-censored). The 18 original events alone: 1034 gauge files, 757 zone-events with a record, 685 observed (5 censored;
-2011 Tohoku JP-SANRIKU became censored under the frozen-gauge rule). Of the 2025-2026 events only Kamchatka 2025 (25
+Over the 29 events: 1582 gauge files (935 IOC, 647 CO-OPS), 1132 zone-events with a record, 1013 observed (5 of them
+censored). The 18 original events alone: 1033 gauge files, 756 zone-events with a record, 682 observed (5 censored;
+2011 Tohoku JP-SANRIKU became censored under the frozen-gauge rule). Truth v1b-2 (2026-12-17) changed five zone-events
+from v1b-1: the four SV-ACAJUTLA records the tide check rejects, and 2021 Chignik CR-QUEPOS, which lost its gauge file
+under the IOC unit check (it was already unobserved, 88 % complete); PW-MALAKAL 2006 and 2007 (now `prs`: H2 0.057 ->
+0.027 m and 0.048 -> 0.031 m) and 2025 Kamchatka M7.8 EC-GALAPAGOS (now `ras`: H2 0.054 -> 0.144 m) stay observed
+with new values. Of the 2025-2026 events only Kamchatka 2025 (25
 zones with H2 >= 0.3 m) and Sarangani 2026 (PH-MINDANAO, 0.621 m) have a scoreable wave above 0.3 m; the other eight
 are near-null events whose truth is "no zone reaches 0.3 m". Of the 11 events added on 2026-12-17, 2009 Samoa is a
 threat event (AS-PAGOPAGO H2 2.030 m, Z 2.164 m), 2006 Kuril, 2007 Pisco, 2013 Santa Cruz and 2022 Michoacan are
@@ -258,8 +280,8 @@ advisory events, and the other six are null. The split of all 29 events is in `d
 - Coverage of old events is thinner: 30 zones with a record for 2010 Maule, 34 for 2011 Tohoku (many IOC stations had no
   1-minute data then). JP-BOSO has no data for 2011 Tohoku.
 - Missing runs of up to 6 min count as covered for the 90 % completeness rule (routine 5-minute gaps in IOC/GOES
-  transmissions; `GAP_TOL_S = 360` in `build_truth.py`). With that, 28 zone-events are still unobserved at 80-89 %
-  completeness.
+  transmissions; `GAP_TOL_S = 360` in `build_truth.py`). With that, 40 zone-events (27 on the 18 original events)
+  are still unobserved at 80-89 % completeness.
 - 2011 Tohoku JP-SANRIKU (Ofunato): the gauge pegged at about +3.2 m above its pre-event level as the first wave
   arrived (06:08-06:12Z) and never recovered. Between T_onset and the step the record is only 56 % complete
   (transmission gaps), so the offset QC alone would reject the zone. Since truth v1b-1 the frozen-gauge rule censors
@@ -275,12 +297,17 @@ advisory events, and the other six are null. The split of all 29 events is in `d
   there 10 min and then stops (a box glitch 4 h after the ETA; Chile's other gauges read at most 0.2 m). None of the
   QC rules catches it (offset 0.09 m, 2 despiked samples, control H2 0.068 m), and it would make Chiapas a false
   threat event (Z 1.278 m). A rule for such boxes, or a reviewed exclusion, would let Chiapas be added.
-- Flat-lined records that pass as observed: four observed zones have a raw reading constant within 1 cm for the whole
-  or most of the 6-hour window, so their residual is the negative of the tide and their H2 is not a measurement:
-  2014 Iquique SV-ACAJUTLA (2.6 h of 6, H2 0.000 m), 2014 Iquique aftershock SV-ACAJUTLA (3.8 h, H2 0.000), 2025
-  Kamchatka M7.8 EC-GALAPAGOS (6 h, H2 0.054) and, in a rejected candidate, 2017 Chiapas SB-HONIARA (6 h, H2 0.276).
-  All read below 0.3 m, so they only add false-alarm cost to a warning there. The frozen-gauge rule does not apply
-  (no step into the plateau). Not changed in v1b-1; a whole-window flat-line rule would make them unobserved.
+- Flat-lined records (fixed in truth v1b-2): 2014 Iquique and 2014 Iquique aftershock SV-ACAJUTLA (raw constant
+  within 1 cm for 2.6 h and 3.8 h of the 6-hour window, H2 0.000 m) passed as observed in v1b-1, as did 2025
+  Kamchatka M7.8 EC-GALAPAGOS (a dead `prs` channel, H2 0.054). The tide check now rejects the two Acajutla records
+  (and the dead Acajutla records of 2012 Haida Gwaii and 2020 Simeonof), and the IOC unit check replaces Baltra's dead
+  `prs` with its live `ras`. A raw-variation threshold within the window was tried first and rejected: the dead 2014
+  Acajutla record moves 0.050 m in 6 h, live Papeete 0.053 m. The rejected candidate 2017 Chiapas SB-HONIARA (6 h
+  flat) is not in the data and was not re-checked.
+- SV-ACAJUTLA: its listed `rad` sensor is dead in 2012, 2014 and 2020, while its unlisted `prs` sensor records the
+  tide on those dates. The unit check only screens unlisted sensors, so these zones are now unobserved rather than
+  read from `prs`; a tide check on listed sensors too would recover them but changes the sensor choice on many other
+  gauge files (not done).
 - Censored by the offset QC (gauge clipped or failed after reading the wave): 2010 Maule CL-TALCAHUANO (1.805 m,
   lost 08:28Z, the Talcahuano gauge was destroyed), 2010 Maule PF-MARQUESAS (2.291 m, Nuku Hiva clipping at about
   +2.2 m), 2015 Illapel PF-MARQUESAS (1.096 m, lost 10:42Z, then stuck at about +1.1 m).

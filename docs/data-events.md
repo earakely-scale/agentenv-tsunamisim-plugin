@@ -274,8 +274,8 @@ disagree. The rule:
 3. Every other pre-2025 threat event goes to eval; the other pre-2025 advisory and null events alternate dev, eval,
    dev, … in origin-time order within their stratum.
 
-Strata are `scoring.stratum` on truth v1b-1: threat when some observed zone has Z ≥ 1 m, advisory when some observed
-zone has H2 ≥ 0.3 m, null otherwise.
+Strata are `scoring.stratum` on truth v1b-2 (the same as on v1b-1): threat when some observed zone has Z ≥ 1 m,
+advisory when some observed zone has H2 ≥ 0.3 m, null otherwise.
 
 Why this rule:
 
