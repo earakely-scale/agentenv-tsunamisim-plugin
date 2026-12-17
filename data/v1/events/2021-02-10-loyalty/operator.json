@@ -1,0 +1,225 @@
+{
+ "products": [
+  {
+   "issued_utc": "2021-02-10T13:29:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws",
+   "levels": {
+    "FJ-SUVA": 2,
+    "NC-LOYALTY": 2,
+    "NZ-EAST": 2,
+    "NZ-KERMADEC": 2,
+    "SB-HONIARA": 2,
+    "TO-TONGATAPU": 2,
+    "VU-EFATE": 2
+   },
+   "headline": "PTWC TSUNAMI THREAT MESSAGE"
+  },
+  {
+   "issued_utc": "2021-02-10T13:31:00Z",
+   "pil": "TIBHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "TSUNAMI INFORMATION STATEMENT"
+  },
+  {
+   "issued_utc": "2021-02-10T13:31:00Z",
+   "pil": "TSUPPG",
+   "kind": "ptws",
+   "subkind": "samoa",
+   "levels": {
+    "AS-PAGOPAGO": 0
+   },
+   "headline": "A TSUNAMI WATCH IS NOW IN EFFECT FOR AMERICAN SAMOA"
+  },
+  {
+   "issued_utc": "2021-02-10T13:33:00Z",
+   "pil": "TIBGUM",
+   "kind": "ptws",
+   "subkind": "guam",
+   "levels": {
+    "GU-APRA": 0
+   },
+   "headline": "POSSIBLE TSUNAMI THREAT TO GUAM/CNMI FROM A DISTANT EARTHQUAKE"
+  },
+  {
+   "issued_utc": "2021-02-10T14:07:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws",
+   "levels": {
+    "CK-RAROTONGA": 0,
+    "FJ-SUVA": 1,
+    "FM-POHNPEI": 0,
+    "KI-KIRITIMATI": 0,
+    "KI-TARAWA": 0,
+    "MH-MAJURO": 0,
+    "NC-LOYALTY": 0,
+    "NZ-EAST": 1,
+    "NZ-KERMADEC": 0,
+    "PF-MARQUESAS": 0,
+    "PF-TAHITI": 0,
+    "PG-MANUS": 0,
+    "SB-HONIARA": 0,
+    "TO-TONGATAPU": 0,
+    "VU-EFATE": 1,
+    "WS-APIA": 0
+   },
+   "headline": "PTWC TSUNAMI THREAT MESSAGE"
+  },
+  {
+   "issued_utc": "2021-02-10T14:34:00Z",
+   "pil": "TSUPPG",
+   "kind": "ptws",
+   "subkind": "samoa",
+   "levels": {
+    "AS-PAGOPAGO": 0
+   },
+   "headline": "THE TSUNAMI WATCH IS NOW CANCELED FOR AMERICAN SAMOA"
+  },
+  {
+   "issued_utc": "2021-02-10T14:35:00Z",
+   "pil": "TIBGUM",
+   "kind": "ptws",
+   "subkind": "guam",
+   "levels": {
+    "GU-APRA": 0
+   },
+   "headline": "NO TSUNAMI THREAT TO GUAM/CNMI FROM A DISTANT EARTHQUAKE"
+  },
+  {
+   "issued_utc": "2021-02-10T14:35:00Z",
+   "pil": "TIBHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "TSUNAMI INFORMATION STATEMENT"
+  },
+  {
+   "issued_utc": "2021-02-10T14:52:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws",
+   "levels": {
+    "CK-RAROTONGA": 0,
+    "FJ-SUVA": 1,
+    "FM-POHNPEI": 0,
+    "KI-KIRITIMATI": 0,
+    "KI-TARAWA": 0,
+    "MH-MAJURO": 0,
+    "NC-LOYALTY": 0,
+    "NZ-EAST": 1,
+    "NZ-KERMADEC": 0,
+    "PF-MARQUESAS": 0,
+    "PF-TAHITI": 0,
+    "PG-MANUS": 0,
+    "SB-HONIARA": 0,
+    "TO-TONGATAPU": 0,
+    "VU-EFATE": 1,
+    "WS-APIA": 0
+   },
+   "headline": "PTWC TSUNAMI THREAT MESSAGE"
+  },
+  {
+   "issued_utc": "2021-02-10T15:53:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws",
+   "levels": {
+    "FJ-SUVA": 2,
+    "NC-LOYALTY": 2,
+    "VU-EFATE": 2
+   },
+   "headline": "PTWC TSUNAMI THREAT MESSAGE"
+  },
+  {
+   "issued_utc": "2021-02-10T16:28:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws",
+   "levels": {
+    "CK-RAROTONGA": 0,
+    "FJ-SUVA": 1,
+    "FM-POHNPEI": 0,
+    "KI-KIRITIMATI": 0,
+    "KI-TARAWA": 0,
+    "MH-MAJURO": 0,
+    "NC-LOYALTY": 0,
+    "NZ-EAST": 1,
+    "NZ-KERMADEC": 0,
+    "PF-MARQUESAS": 0,
+    "PF-TAHITI": 0,
+    "PG-MANUS": 0,
+    "SB-HONIARA": 0,
+    "TO-TONGATAPU": 0,
+    "VU-EFATE": 1,
+    "WS-APIA": 0
+   },
+   "headline": "PTWC TSUNAMI THREAT MESSAGE"
+  },
+  {
+   "issued_utc": "2021-02-10T17:26:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws",
+   "levels": {
+    "CK-RAROTONGA": 0,
+    "FJ-SUVA": 1,
+    "FM-POHNPEI": 0,
+    "KI-KIRITIMATI": 0,
+    "KI-TARAWA": 0,
+    "MH-MAJURO": 0,
+    "NC-LOYALTY": 0,
+    "NZ-EAST": 1,
+    "NZ-KERMADEC": 0,
+    "PF-MARQUESAS": 0,
+    "PF-TAHITI": 0,
+    "PG-MANUS": 0,
+    "SB-HONIARA": 0,
+    "TO-TONGATAPU": 0,
+    "VU-EFATE": 1,
+    "WS-APIA": 0
+   },
+   "headline": "PTWC TSUNAMI THREAT MESSAGE"
+  },
+  {
+   "issued_utc": "2021-02-10T18:28:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws",
+   "levels": {
+    "CK-RAROTONGA": 0,
+    "FJ-SUVA": 0,
+    "FM-POHNPEI": 0,
+    "KI-KIRITIMATI": 0,
+    "KI-TARAWA": 0,
+    "MH-MAJURO": 0,
+    "NC-LOYALTY": 0,
+    "NZ-EAST": 0,
+    "NZ-KERMADEC": 0,
+    "PF-MARQUESAS": 0,
+    "PF-TAHITI": 0,
+    "PG-MANUS": 0,
+    "SB-HONIARA": 0,
+    "TO-TONGATAPU": 0,
+    "VU-EFATE": 0,
+    "WS-APIA": 0
+   },
+   "headline": "PTWC FINAL TSUNAMI THREAT MESSAGE"
+  }
+ ]
+}

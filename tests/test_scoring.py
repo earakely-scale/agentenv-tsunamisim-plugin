@@ -153,3 +153,26 @@ def test_no_truth_scores_nothing(setup):
     zids, _, grid, hz = setup
     r = S.score_levels(zids, None, grid, np.full((3, grid.size), 3, np.int8), horizon=hz)
     assert r["C"] == 0 and r["n_scored_zones"] == 0
+
+
+def test_noise_band_threshold_is_not_scored(setup):
+    """Q7b: a threshold flagged unscored in truth.json (reading inside the gauge's noise band) is neither a miss nor a
+    false alarm; the zone's other thresholds still score."""
+    zids, truth, grid, hz = setup
+    t2 = copy.deepcopy(truth)
+    t2["zones"]["ZB"]["threshold_scored"] = {"0.3": False, "1": True, "3": True}
+    full = np.full((3, grid.size), 3, np.int8)
+    r1 = S.score_levels(zids, truth, grid, full, horizon=hz)
+    r2 = S.score_levels(zids, t2, grid, full, horizon=hz)
+    # always-max: ZB's 0.3 m false alarms after T_end(0.3) (179 min) disappear, its 1 m and 3 m ones stay
+    assert r1["per_zone"]["ZB"]["fa"] - r2["per_zone"]["ZB"]["fa"] == pytest.approx(179 * 0.05 / 60, abs=1e-6)
+    idle = np.zeros((3, grid.size), np.int8)
+    i1 = S.score_levels(zids, truth, grid, idle, horizon=hz)
+    i2 = S.score_levels(zids, t2, grid, idle, horizon=hz)
+    assert i1["per_zone"]["ZB"]["miss"] > 0 and i2["per_zone"]["ZB"]["miss"] == 0
+    ta = S.truth_arrays(zids, t2)
+    assert not ta["scored"][1, 0] and ta["scored"][1, 1] and ta["scored"][0].all()
+    # the clairvoyant still costs nothing
+    lv = S.clairvoyant_levels(zids, t2, grid, horizon=hz)
+    assert S.score_levels(zids, t2, grid, lv, horizon=hz)["C"] == 0.0
+    assert S.SCORING_VERSION == "v1b-1"

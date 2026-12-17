@@ -6,7 +6,9 @@ m_zk(t) = F(L) - F(L - 1) with lead L = (T_z - t) / 60 min for t < T_z (the time
 minute, so a warning with lead time L protects F(L) of the zone exactly on a minute grid); 1/60 for
 T_z <= t <= T_end(z,k); 0 after. ok_zk(t) = 1(Y_zk >= th_k and t <= T_end(z,k)).
 
-Only observed zones are scored; a censored zone scores only the thresholds its reading established (Y_zk >= th_k)."""
+Only observed zones are scored; a censored zone scores only the thresholds its reading established (Y_zk >= th_k);
+a threshold whose reading lies inside the gauge's noise band (truth.json `threshold_scored`, |Y_zk - th_k| <
+3 x qc_hf_sigma) is not scored at all: neither a miss nor a false alarm."""
 
 from __future__ import annotations
 
@@ -21,7 +23,10 @@ TEND_KEYS = ("0.3", "1", "3")
 # Time-to-safety: cumulative departure share by lead minutes (Miyagi 2025), piecewise linear, 60-min support.
 F_KNOTS_MIN = np.array([0.0, 15.0, 30.0, 60.0])
 F_KNOTS_VAL = np.array([0.0, 0.393, 0.754, 1.0])
-SCORING_VERSION = "v1a-2"   # v1a-2: censored zones are not scored after their gauge is lost (+1 h)
+# v1a-2: censored zones are not scored after their gauge is lost (+1 h).
+# v1b-1: noise band (decision Q7b): a threshold is not scored for a zone whose reading lies within 3 x the gauge's
+#        high-frequency noise of it (truth.json `threshold_scored`, truth version v1b-1).
+SCORING_VERSION = "v1b-1"
 
 
 def F(lead_min: np.ndarray) -> np.ndarray:
@@ -52,6 +57,7 @@ def truth_arrays(zone_ids: list[str], truth: dict | None, populations: dict | No
     tend = np.full((nz, 3), np.nan)
     observed = np.zeros(nz, dtype=bool)
     censored = np.zeros(nz, dtype=bool)
+    noise_ok = np.ones((nz, 3), dtype=bool)   # False: the reading is inside the gauge's noise band (not scored)
     tlost = np.full(nz, np.inf)   # censored zones: nothing is scored after the gauge was lost + 1 h
     pop = np.array([(populations or {}).get(z, 1.0) for z in zone_ids], dtype=float)
     notes = []
@@ -75,6 +81,10 @@ def truth_arrays(zone_ids: list[str], truth: dict | None, populations: dict | No
         for k, key in enumerate(TEND_KEYS):
             v = iso_to_epoch(_tend_key(te, key))
             tend[i, k] = np.nan if v is None else v
+        flags = z.get("threshold_scored") or {}
+        for k, key in enumerate(TEND_KEYS):
+            v = _tend_key(flags, key)
+            noise_ok[i, k] = True if v is None else bool(v)
         for k in range(3):
             if Y[i, k] >= THETA[k] and np.isnan(tend[i, k]):
                 tend[i, k] = horizon
@@ -82,9 +92,9 @@ def truth_arrays(zone_ids: list[str], truth: dict | None, populations: dict | No
         if not np.isfinite(tz[i]) and (Y[i] >= THETA).any():
             notes.append(f"{zid}: threshold reached but T_z missing")
     reached = Y >= THETA[None, :]
-    scored = observed[:, None] & np.where(censored[:, None], reached, True)
+    scored = observed[:, None] & np.where(censored[:, None], reached, True) & noise_ok
     return {"Y": Y, "reached": reached, "tz": tz, "tend": tend, "observed": observed, "censored": censored,
-            "scored": scored, "P": pop, "notes": notes, "tlost": tlost}
+            "scored": scored, "noise_ok": noise_ok, "P": pop, "notes": notes, "tlost": tlost}
 
 
 def _terms(ta: dict, t_grid: np.ndarray):

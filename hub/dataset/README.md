@@ -40,7 +40,8 @@ the levels it sets with `issue_product` stay in effect until it changes them. Th
   lists what was released since the last one and the tool calls used so far.
 - **Caps.** At most 120 turns per episode, at most 40 tool calls per turn, and a budget of 1000 tool calls per
   episode. Past the budget only `issue_product` still runs (so the agent can always change its levels) and the
-  episode ends 200 calls later. Runs made before 2026-12-17 had a hard cap of 400 tool calls instead.
+  episode ends only at a hard stop of 5000 calls, which the turn caps keep out of reach. Runs made before 2026-12-17
+  had a hard cap of 400 tool calls instead.
 - **No internet.** The agent's only tools are the twelve below: no web search, fetch, shell or files.
 - **What the agent sees.** Only what was public at the current virtual time: ComCat versions by their release time
   (PTWC's own ComCat contributions withheld), bulletins by issue time, gauge and DART samples after their transmission
@@ -144,5 +145,5 @@ All run through the same session, tools and scorer:
 ```
 
 Please also credit the data sources above, and cite the IOC Sea Level Station Monitoring Facility as
-doi:10.14284/482 and ETOPO1 as Amante & Eakins (2009), NOAA Technical Memorandum NESDIS NGDC-24,
-doi:10.7289/V5C8276M.
+doi:10.14284/482 and ETOPO 2022 as NOAA National Centers for Environmental Information (2022), ETOPO 2022 15
+Arc-Second Global Relief Model, doi:10.25921/fd45-gt74.

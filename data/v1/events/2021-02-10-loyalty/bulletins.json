@@ -1,0 +1,22 @@
+[
+ {
+  "issued_utc": "2021-02-10T13:30:00Z",
+  "center": "NTWC",
+  "pil": "TIBAK1",
+  "wmo": "WEAK53 PAAQ 101330",
+  "product_id": "202102101330-PAAQ-WEAK53-TIBAK1",
+  "message_number": 1,
+  "headline": "THIS IS A TSUNAMI INFORMATION STATEMENT FOR ALASKA, BRITISH COLUMBIA, WASHINGTON, OREGON AND CALIFORNIA",
+  "text": "WEAK53 PAAQ 101330\nTIBAK1\n\nTsunami Information Statement Number 1\nNWS National Tsunami Warning Center Palmer AK\n530 AM PST Wed Feb 10 2021\n\n...THIS IS A TSUNAMI INFORMATION STATEMENT FOR ALASKA, BRITISH\n   COLUMBIA, WASHINGTON, OREGON AND CALIFORNIA...\n\nEVALUATION\n----------\n * Earthquakes of this size are known to generate tsunamis\n   potentially dangerous to coasts outside the source region.\n\n * The U.S. National Tsunami Warning Center is analyzing\n   the event to determine the level of danger.\n\n * More information will be issued as it becomes available.\n\n * This earthquake has the potential to generate a destructive\n   tsunami in the source region.\n\n\nPRELIMINARY EARTHQUAKE PARAMETERS\n---------------------------------\n\n * The following parameters are based on a rapid preliminary\n   assessment of the earthquake and changes may occur.\n\n * Magnitude      7.9\n * Origin Time    0420 AKST Feb 10 2021\n                  0520  PST Feb 10 2021\n                  1320  UTC Feb 10 2021\n * Coordinates    23.1 South 171.5 East\n * Depth          21 miles\n * Location       in the Loyalty Islands region\n\n\nADDITIONAL INFORMATION AND NEXT UPDATE\n--------------------------------------\n * Refer to the internet site tsunami.gov for more information.\n\n * Pacific coastal regions outside California, Oregon, Washington,\n   British Columbia, and Alaska should refer to the Pacific Tsunami\n   Warning Center messages at tsunami.gov.\n\n * Messages will be issued hourly to keep you informed of the\n   progress of this event.\n\n$$\n"
+ },
+ {
+  "issued_utc": "2021-02-10T14:37:00Z",
+  "center": "NTWC",
+  "pil": "TIBAK1",
+  "wmo": "WEAK53 PAAQ 101437",
+  "product_id": "202102101437-PAAQ-WEAK53-TIBAK1",
+  "message_number": 2,
+  "headline": "THIS IS A TSUNAMI INFORMATION STATEMENT FOR ALASKA, BRITISH COLUMBIA, WASHINGTON, OREGON AND CALIFORNIA",
+  "text": "WEAK53 PAAQ 101437\nTIBAK1\n\nTsunami Information Statement Number 2\nNWS National Tsunami Warning Center Palmer AK\n637 AM PST Wed Feb 10 2021\n\nUPDATES\n-------\n * Revised magnitude\n * Magnitude has been downgraded\n\n\n...THIS IS A TSUNAMI INFORMATION STATEMENT FOR ALASKA, BRITISH\n   COLUMBIA, WASHINGTON, OREGON AND CALIFORNIA...\n\nEVALUATION\n----------\n * There is no tsunami danger for the U.S. West Coast, British\n   Columbia, or Alaska.\n\n * Some of the areas listed above may experience non-damaging\n   sea level changes.\n\n * Sea level observations indicate a tsunami was generated.\n\n\nPRELIMINARY EARTHQUAKE PARAMETERS - UPDATED\n-------------------------------------------\n\n * The following parameters are based on a rapid preliminary\n   assessment of the earthquake and changes may occur.\n\n * Magnitude      7.7\n * Origin Time    0420 AKST Feb 10 2021\n                  0520  PST Feb 10 2021\n                  1320  UTC Feb 10 2021\n * Coordinates    23.1 South 171.5 East\n * Depth          21 miles\n * Location       in the Loyalty Islands region\n\n\nOBSERVATIONS OF TSUNAMI ACTIVITY - UPDATED\n------------------------------------------\n * Observed max tsunami height is the highest recorded water level\n   above the tide level up to the time of this message.\n\n                                  TIME               OBSERVED MAX\n SITE                         OF MEASUREMENT         TSUNAMI HEIGHT\n ---------------------------- ----------------       --------------\n Mare  New Caledonia          0612  PST Feb 10           0.2ft\n Lenakel  Vanuatu             0610  PST Feb 10           0.3ft\n\n\nADDITIONAL INFORMATION AND NEXT UPDATE\n--------------------------------------\n * Refer to the internet site tsunami.gov for more information.\n\n * Pacific coastal regions outside California, Oregon, Washington,\n   British Columbia, and Alaska should refer to the Pacific Tsunami\n   Warning Center messages at tsunami.gov.\n\n * This will be the final U.S. National Tsunami Warning Center\n   message issued for this event unless additional information\n   becomes available.\n\n$$\n"
+ }
+]

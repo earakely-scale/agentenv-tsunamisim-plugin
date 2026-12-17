@@ -43,10 +43,35 @@ No SDK is needed: the client is standard-library `urllib` (an OpenAI-SDK-style c
 - stdout: one JSON line per finished episode; stderr: a table per run with C, C_idle, S_event, the reference C for
   the same event (R2, R3, R5 from `--refs`, default `runs/refs-pre/results.jsonl`), turns, model calls, tokens and wall
   time, then the pooled skill S = 1 - sum C / sum C_idle overall and per stratum. `refs-pre` predates the forecast
-  calibration and the 2026-12-17 truth and session fixes; the final references are `runs/refs-v1` (pass
-  `--refs runs/refs-v1/results.jsonl`). Their pooled S: eval R0 0, R1 -1.337, R2 0.431, R3 0.657, R5 0.821,
-  clairvoyant 1; dev R1 0.015, R2 0.119, R3 0.733 (in-sample: the calibration used dev), R5 0.652; showcase R3 0.964,
-  R5 0.745.
+  calibration and the 2026-12-17 truth and session fixes.
+
+**References (2026-12-17, scoring v1b).** The current references are `runs/refs-v1b`; pass
+`--refs runs/refs-v1b/results.jsonl`. They ran on the 29 events of the re-split (`docs/data-events.md` section 4)
+with truth v1b-1, the ETOPO 2022 grid and the calibration refit on the 9 dev events, using
+`for p in R0 R1 R2 R3 R5 clairvoyant; do ... --policy $p --split dev,eval,showcase --run refs-v1b; done`.
+
+Pooled S, with the mean per-event S over non-null events in brackets:
+
+| Split (events: threat / advisory / null; ΣC(idle)) | R1 | R2 | R3 | R5 |
+|---|---:|---:|---:|---:|
+| eval (19: 4 / 3 / 12; 504.21) | −0.684 (−0.193) | 0.308 (0.138) | 0.721 (0.576) | 0.758 (0.569) |
+| eval, historical before 2025 (9: 3 / 2 / 4; 283.03) | −0.211 (−0.238) | 0.210 (0.005) | 0.791 (0.624) | 0.704 (0.480) |
+| eval, recent 2025–2026 (10: 1 / 1 / 8; 221.19) | −1.289 (−0.081) | 0.433 (0.468) | 0.632 (0.456) | 0.826 (0.790) |
+| dev (9: 1 / 3 / 5; 80.24) | −3.834 (−0.369) | −0.685 (−0.178) | 0.488 (0.490) | 0.138 (0.392) |
+| showcase, Tohoku (1: 1 / 0 / 0; 241.43) | 0.933 | 0.421 | 0.955 | 0.743 |
+
+R0 is 0 and the clairvoyant 1 everywhere. R3 on dev is in-sample, since the calibration used dev; refit without each
+dev event in turn, it is 0.406 (`docs/forecast-v1.md` section 4).
+
+False-alarm cost on null events, eval: R1 605.32, R2 25.09, R3 7.13, R5 3.01. On dev: R1 234.83, R2 42.81, R3 4.56,
+R5 16.79.
+
+The recent slice equals the earlier eval split, so it compares with the `refs-v1` eval numbers (truth v1a-1,
+scoring v1a-2, ETOPO1): R2 0.431, R3 0.657, R5 0.821.
+
+Caps (still 400 tool calls and 120 turns per episode here): R3 reaches the tool-call cap on Maule 2010, Kamchatka
+2025 and Tohoku 2011, and its levels then stay as they were to the horizon. No other reference reaches either cap.
+The most turns are 105, R2 on Kamchatka 2025.
 
 `usage` fields: `prompt_tokens`, `completion_tokens`, `reasoning_tokens`, `cached_tokens` (prompt tokens read from a
 cache), `cache_write_tokens` (Anthropic cache writes), `calls` (model calls), `max_prompt_tokens`, `api_s` (seconds

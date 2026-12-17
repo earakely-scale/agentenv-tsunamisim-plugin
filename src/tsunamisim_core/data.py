@@ -321,6 +321,7 @@ def load_operator(root: str | Path | None, event_id: str) -> dict | None:
 _MAG_RE = re.compile(r"MAGNITUDE\s*-\s*([0-9]+(?:\.[0-9])?)")
 _LOC_RE = re.compile(r"LOCATION\s*-\s*([0-9]+(?:\.[0-9]+)?)\s+(NORTH|SOUTH)\s+([0-9]+(?:\.[0-9]+)?)\s+(EAST|WEST)")
 _DEP_RE = re.compile(r"DEPTH\s*-\s*[0-9]+\s*MILES/\s*([0-9]+)\s*KM")
+_DEP_MI_RE = re.compile(r"DEPTH\s*-\s*([0-9]+)\s*MILES(?!\s*/)")   # 2006-2007 bulletins give miles only
 _UTC_RE = re.compile(r"([0-9]{4})\s+UTC\s+([A-Z]{3})\s+([0-9]{1,2})\s+([0-9]{4})")
 _MONTHS = {m: i for i, m in enumerate(("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV",
                                        "DEC"), start=1)}
@@ -338,18 +339,21 @@ def parse_bulletin_parameters(text: str) -> dict | None:
     lat = float(loc.group(1)) * (1 if loc.group(2) == "NORTH" else -1)
     lon = float(loc.group(3)) * (1 if loc.group(4) == "EAST" else -1)
     d = _DEP_RE.search(block)
+    depth = float(d.group(1)) if d else None
+    if depth is None:
+        dm = _DEP_MI_RE.search(block)
+        depth = float(round(int(dm.group(1)) * 1.609344)) if dm else None
     u = _UTC_RE.search(block)
     origin = None
     if u:
         hhmm, mon, day, year = u.groups()
         origin = f"{year}-{_MONTHS.get(mon, 1):02d}-{int(day):02d}T{hhmm[:2]}:{hhmm[2:]}:00Z"
-    return {"mag": float(m.group(1)), "lat": lat, "lon": lon, "depth_km": float(d.group(1)) if d else None,
-            "origin_utc": origin}
+    return {"mag": float(m.group(1)), "lat": lat, "lon": lon, "depth_km": depth, "origin_utc": origin}
 
 
 def bulletin_solutions(bulletins: list[dict]) -> list[dict]:
     """Earthquake solutions read from the NTWC bulletins' parameter blocks, one per change, released at the bulletin's
-    issue time. Used only for events whose ComCat history has no solution released in real time (2010-2012 events:
+    issue time. Used only for events whose ComCat history has no solution released in real time (2006-2012 events:
     ComCat re-released every version in 2014 or later). These are the parameters the warning centres actually
     broadcast at the time, so nothing is made up; the source is marked 'at-bulletin'."""
     out, last = [], None

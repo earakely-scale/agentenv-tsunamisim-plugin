@@ -780,7 +780,7 @@ scores and rankings shown here may change.
 - DART buoys: NOAA NDBC (public domain; some stations are owned by other national agencies and distributed by NDBC).
 - Warning products (bulletins shown to the agent; PTWC's real products for the R5 reference): NWS, via the Iowa
   Environmental Mesonet's text archive.
-- Bathymetry for the travel times: NOAA ETOPO1 (public domain). Coastlines: Natural Earth (public domain).
+- Bathymetry for the travel times: NOAA NCEI ETOPO 2022 (public domain, doi:10.25921/fd45-gt74). Coastlines: Natural Earth (public domain).
 
 No agency named here is affiliated with this work or endorses it: not NOAA, the NWS, PTWC, NTWC, NDBC, USGS or
 UNESCO-IOC.

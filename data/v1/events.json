@@ -1,5 +1,41 @@
 [
  {
+  "event_id": "2006-11-15-kuril",
+  "name": "Kuril Islands",
+  "comcat_id": "usp000exfn",
+  "origin_utc": "2006-11-15T11:14:13Z",
+  "lat": 46.592,
+  "lon": 153.266,
+  "depth_km": 10,
+  "mw_final": 8.3,
+  "split": "dev",
+  "place": "2006 Kuril Islands Earthquake"
+ },
+ {
+  "event_id": "2007-08-15-pisco",
+  "name": "Pisco, Peru",
+  "comcat_id": "usp000fjta",
+  "origin_utc": "2007-08-15T23:40:57Z",
+  "lat": -13.386,
+  "lon": -76.603,
+  "depth_km": 39,
+  "mw_final": 8,
+  "split": "eval",
+  "place": "2007 Pisco, Peru Earthquake"
+ },
+ {
+  "event_id": "2009-09-29-samoa",
+  "name": "Samoa",
+  "comcat_id": "usp000h1ys",
+  "origin_utc": "2009-09-29T17:48:10Z",
+  "lat": -15.489,
+  "lon": -172.095,
+  "depth_km": 18,
+  "mw_final": 8.1,
+  "split": "eval",
+  "place": "2009 Samoa Earthquake"
+ },
+ {
   "event_id": "2010-02-27-maule",
   "name": "Maule, Chile",
   "comcat_id": "official20100227063411530_30",
@@ -8,7 +44,7 @@
   "lon": -72.898,
   "depth_km": 22.9,
   "mw_final": 8.8,
-  "split": "dev",
+  "split": "eval",
   "place": "2010 Maule, Chile Earthquake"
  },
  {
@@ -36,6 +72,18 @@
   "place": "206 km SW of Prince Rupert, Canada"
  },
  {
+  "event_id": "2013-02-06-santa-cruz",
+  "name": "Santa Cruz Islands",
+  "comcat_id": "usc000f1s0",
+  "origin_utc": "2013-02-06T01:12:25Z",
+  "lat": -10.799,
+  "lon": 165.114,
+  "depth_km": 24,
+  "mw_final": 8,
+  "split": "dev",
+  "place": "2013 Santa Cruz Islands Earthquake"
+ },
+ {
   "event_id": "2014-04-01-iquique",
   "name": "Iquique, Chile",
   "comcat_id": "usc000nzvd",
@@ -48,6 +96,18 @@
   "place": "2014 Iquique, Chile Earthquake"
  },
  {
+  "event_id": "2014-04-03-iquique-aftershock",
+  "name": "Iquique M7.7 aftershock",
+  "comcat_id": "usc000p27i",
+  "origin_utc": "2014-04-03T02:43:13Z",
+  "lat": -20.571,
+  "lon": -70.493,
+  "depth_km": 22.4,
+  "mw_final": 7.7,
+  "split": "dev",
+  "place": "53 km SW of Iquique, Chile"
+ },
+ {
   "event_id": "2015-09-16-illapel",
   "name": "Illapel, Chile",
   "comcat_id": "us20003k7a",
@@ -56,8 +116,44 @@
   "lon": -71.674,
   "depth_km": 22.4,
   "mw_final": 8.3,
-  "split": "dev",
+  "split": "eval",
   "place": "2015 Illapel Earthquake, Chile"
+ },
+ {
+  "event_id": "2016-04-16-ecuador",
+  "name": "Muisne, Ecuador",
+  "comcat_id": "us20005j32",
+  "origin_utc": "2016-04-16T23:58:36Z",
+  "lat": 0.382,
+  "lon": -79.922,
+  "depth_km": 20.6,
+  "mw_final": 7.8,
+  "split": "eval",
+  "place": "27 km SSE of Muisne, Ecuador"
+ },
+ {
+  "event_id": "2016-11-13-kaikoura",
+  "name": "Kaikoura, New Zealand",
+  "comcat_id": "us1000778i",
+  "origin_utc": "2016-11-13T11:02:56Z",
+  "lat": -42.737,
+  "lon": 173.054,
+  "depth_km": 15.1,
+  "mw_final": 7.8,
+  "split": "dev",
+  "place": "53 km NNE of Amberley, New Zealand"
+ },
+ {
+  "event_id": "2016-12-17-new-ireland",
+  "name": "New Ireland, Papua New Guinea",
+  "comcat_id": "us200081v8",
+  "origin_utc": "2016-12-17T10:51:10Z",
+  "lat": -4.505,
+  "lon": 153.522,
+  "depth_km": 94.5,
+  "mw_final": 7.9,
+  "split": "eval",
+  "place": "140 km E of Kokopo, Papua New Guinea"
  },
  {
   "event_id": "2020-07-22-simeonof",
@@ -70,6 +166,18 @@
   "mw_final": 7.8,
   "split": "dev",
   "place": "2020 Perryville, Alaska Earthquake"
+ },
+ {
+  "event_id": "2021-02-10-loyalty",
+  "name": "Loyalty Islands",
+  "comcat_id": "us6000dg77",
+  "origin_utc": "2021-02-10T13:19:55Z",
+  "lat": -23.051,
+  "lon": 171.657,
+  "depth_km": 10,
+  "mw_final": 7.7,
+  "split": "eval",
+  "place": "southeast of the Loyalty Islands"
  },
  {
   "event_id": "2021-03-04-kermadec",
@@ -94,6 +202,30 @@
   "mw_final": 8.2,
   "split": "dev",
   "place": "2021 Chignik, Alaska Earthquake"
+ },
+ {
+  "event_id": "2022-09-19-michoacan",
+  "name": "Michoacan, Mexico",
+  "comcat_id": "us7000i9bw",
+  "origin_utc": "2022-09-19T18:05:08Z",
+  "lat": 18.455,
+  "lon": -102.956,
+  "depth_km": 26.9,
+  "mw_final": 7.6,
+  "split": "eval",
+  "place": "35 km SSW of Aguililla, Mexico"
+ },
+ {
+  "event_id": "2023-12-02-mindanao",
+  "name": "Hinatuan, Mindanao",
+  "comcat_id": "us7000lff4",
+  "origin_utc": "2023-12-02T14:37:04Z",
+  "lat": 8.527,
+  "lon": 126.416,
+  "depth_km": 40,
+  "mw_final": 7.6,
+  "split": "eval",
+  "place": "19 km E of Gamut, Philippines"
  },
  {
   "event_id": "2025-07-16-sand-point",

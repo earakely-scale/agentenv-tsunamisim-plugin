@@ -8,14 +8,25 @@ Written by `scripts/desk_tasks.py`; `scripts/desk_e2e.py` plays one end to end w
 
 | task | event | split |
 |---|---|---|
-| `2010-02-27-maule` | Maule, Chile | dev |
+| `2006-11-15-kuril` | Kuril Islands | dev |
+| `2007-08-15-pisco` | Pisco, Peru | eval |
+| `2009-09-29-samoa` | Samoa | eval |
+| `2010-02-27-maule` | Maule, Chile | eval |
 | `2011-03-11-tohoku` | Tohoku, Japan | showcase |
 | `2012-10-28-haida-gwaii` | Haida Gwaii, Canada | dev |
+| `2013-02-06-santa-cruz` | Santa Cruz Islands | dev |
 | `2014-04-01-iquique` | Iquique, Chile | dev |
-| `2015-09-16-illapel` | Illapel, Chile | dev |
+| `2014-04-03-iquique-aftershock` | Iquique M7.7 aftershock | dev |
+| `2015-09-16-illapel` | Illapel, Chile | eval |
+| `2016-04-16-ecuador` | Muisne, Ecuador | eval |
+| `2016-11-13-kaikoura` | Kaikoura, New Zealand | dev |
+| `2016-12-17-new-ireland` | New Ireland, Papua New Guinea | eval |
 | `2020-07-22-simeonof` | Simeonof, Alaska | dev |
+| `2021-02-10-loyalty` | Loyalty Islands | eval |
 | `2021-03-04-kermadec` | Kermadec Islands | dev |
 | `2021-07-29-chignik` | Chignik, Alaska | dev |
+| `2022-09-19-michoacan` | Michoacan, Mexico | eval |
+| `2023-12-02-mindanao` | Hinatuan, Mindanao | eval |
 | `2025-07-16-sand-point` | Sand Point, Alaska | eval |
 | `2025-07-20-kamchatka-foreshock` | Kamchatka foreshock | eval |
 | `2025-07-29-kamchatka` | Kamchatka | eval |

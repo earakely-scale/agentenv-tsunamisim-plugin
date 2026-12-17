@@ -1,0 +1,128 @@
+{
+ "products": [
+  {
+   "issued_utc": "2023-12-02T14:44:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws",
+   "levels": {
+    "ID-SULAWESI-N": 2,
+    "PH-MINDANAO": 2,
+    "PW-MALAKAL": 2
+   },
+   "headline": "PTWC TSUNAMI THREAT MESSAGE"
+  },
+  {
+   "issued_utc": "2023-12-02T14:45:00Z",
+   "pil": "TIBHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "TSUNAMI INFORMATION STATEMENT"
+  },
+  {
+   "issued_utc": "2023-12-02T14:46:00Z",
+   "pil": "TIBPPG",
+   "kind": "ptws",
+   "subkind": "samoa",
+   "levels": {
+    "AS-PAGOPAGO": 0
+   },
+   "headline": "NO TSUNAMI THREAT FROM A DISTANT EARTHQUAKE"
+  },
+  {
+   "issued_utc": "2023-12-02T14:51:00Z",
+   "pil": "TIBGUM",
+   "kind": "ptws",
+   "subkind": "guam",
+   "levels": {
+    "GU-APRA": 0
+   },
+   "headline": "POSSIBLE TSUNAMI THREAT TO GUAM/CNMI FROM A DISTANT EARTHQUAKE"
+  },
+  {
+   "issued_utc": "2023-12-02T15:37:00Z",
+   "pil": "TIBGUM",
+   "kind": "ptws",
+   "subkind": "guam",
+   "levels": {
+    "GU-APRA": 0
+   },
+   "headline": "POSSIBLE TSUNAMI THREAT TO GUAM/CNMIFROM A DISTANT EARTHQUAKE - UPDATE"
+  },
+  {
+   "issued_utc": "2023-12-02T15:37:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws",
+   "levels": {
+    "CK-RAROTONGA": 0,
+    "FJ-SUVA": 0,
+    "FM-POHNPEI": 0,
+    "ID-SULAWESI-N": 0,
+    "JP-BOSO": 0,
+    "JP-HOKKAIDO-E": 0,
+    "JP-KII": 0,
+    "JP-SANRIKU": 0,
+    "KI-KIRITIMATI": 0,
+    "KI-TARAWA": 0,
+    "MH-MAJURO": 0,
+    "PF-MARQUESAS": 0,
+    "PF-TAHITI": 0,
+    "PG-MANUS": 0,
+    "PH-MINDANAO": 2,
+    "PW-MALAKAL": 1,
+    "SB-HONIARA": 0,
+    "TO-TONGATAPU": 0,
+    "VU-EFATE": 0,
+    "WS-APIA": 0
+   },
+   "headline": "PTWC TSUNAMI THREAT MESSAGE"
+  },
+  {
+   "issued_utc": "2023-12-02T15:53:00Z",
+   "pil": "TIBGUM",
+   "kind": "ptws",
+   "subkind": "guam",
+   "levels": {
+    "GU-APRA": 0
+   },
+   "headline": "NO TSUNAMI THREAT TO GUAM/CNMI FROM A DISTANT EARTHQUAKE"
+  },
+  {
+   "issued_utc": "2023-12-02T16:46:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws",
+   "levels": {
+    "CK-RAROTONGA": 0,
+    "FJ-SUVA": 0,
+    "FM-POHNPEI": 0,
+    "ID-SULAWESI-N": 0,
+    "JP-BOSO": 0,
+    "JP-HOKKAIDO-E": 0,
+    "JP-KII": 0,
+    "JP-SANRIKU": 0,
+    "KI-KIRITIMATI": 0,
+    "KI-TARAWA": 0,
+    "MH-MAJURO": 0,
+    "PF-MARQUESAS": 0,
+    "PF-TAHITI": 0,
+    "PG-MANUS": 0,
+    "PH-MINDANAO": 0,
+    "PW-MALAKAL": 0,
+    "SB-HONIARA": 0,
+    "TO-TONGATAPU": 0,
+    "VU-EFATE": 0,
+    "WS-APIA": 0
+   },
+   "headline": "PTWC FINAL TSUNAMI THREAT MESSAGE"
+  }
+ ]
+}

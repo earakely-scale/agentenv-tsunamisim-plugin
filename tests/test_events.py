@@ -319,8 +319,12 @@ def test_operator_levels_mapping():
 def test_canon_country_variants():
     for a, b in [("N. MARIANAS", "NORTHERN MARIANAS"), ("CNMI", "NORTHERN MARIANAS"), ("FR. POLYNESIA",
                  "FRENCH POLYNESIA"), ("SOLOMON IS.", "SOLOMON ISLANDS"), ("usa-guam", "GUAM"),
-                 ("BELAU", "PALAU"), ("CHINESE TAIPEI", "TAIWAN"), ("RUSSIAN FEDERATION", "RUSSIA")]:
+                 ("BELAU", "PALAU"), ("CHINESE TAIPEI", "TAIWAN"), ("RUSSIAN FEDERATION", "RUSSIA"),
+                 ("MINAMITORISHIMA", "MARCUS ISLAND")]:
         assert B.canon_country(a) == b
+    # Santa Cruz Islands 2013, PTWC bulletin 6: "WAKE ISLAND / CHUUKJARVIS ISLAND / GUAM"
+    assert B._split_countries("WAKE ISLAND / CHUUKJARVIS ISLAND / GUAM") == ["WAKE ISLAND", "CHUUK", "JARVIS ISLAND",
+                                                                            "GUAM"]
 
 
 def test_extract_comcat_versions_synthetic():
@@ -448,3 +452,76 @@ def test_manifest_rows_match_files():
         assert hashlib.sha256(f.read_bytes()).hexdigest() == r["sha256"], r["path"]
         assert f.stat().st_size == r["bytes"]
         assert r["nc"] is False
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Event list (contract section 1) and the historical events added on 2026-12-17
+# ---------------------------------------------------------------------------------------------------------------
+
+ADDED_2026_12_17 = ["2006-11-15-kuril", "2007-08-15-pisco", "2009-09-29-samoa", "2013-02-06-santa-cruz",
+                    "2014-04-03-iquique-aftershock", "2016-04-16-ecuador", "2016-11-13-kaikoura",
+                    "2016-12-17-new-ireland", "2021-02-10-loyalty", "2022-09-19-michoacan", "2023-12-02-mindanao"]
+
+
+def test_event_list_and_splits():
+    ids = [e["event_id"] for e in EVENTS]
+    assert len(ids) == 29 and len(set(ids)) == 29
+    assert [e["origin_utc"] for e in EVENTS] == sorted(e["origin_utc"] for e in EVENTS)
+    split = {e["event_id"]: e["split"] for e in EVENTS}
+    assert [i for i, s in split.items() if s == "showcase"] == ["2011-03-11-tohoku"]
+    # decision Q2 (2026-12-17): every 2025-2026 event is eval (the "recent" slice), dev holds only pre-2025 events
+    recent = {e["event_id"] for e in EVENTS if e["origin_utc"] >= "2025-01-01"}
+    assert len(recent) == 10 and all(split[i] == "eval" for i in recent)
+    assert all(e["origin_utc"] < "2025-01-01" for e in EVENTS if e["split"] == "dev")
+    assert sum(s == "dev" for s in split.values()) == 9 and sum(s == "eval" for s in split.values()) == 19
+    # the prompt was developed on these in the 2026-12-16 pilot (docs/runner.md), so they never enter eval
+    assert all(split[i] == "dev" for i in ("2012-10-28-haida-gwaii", "2014-04-01-iquique", "2021-07-29-chignik"))
+    # every per-event file built for the events added on 2026-12-17
+    for eid in ADDED_2026_12_17:
+        for name in ("comcat_versions.json", "bulletins.json", "operator_raw.json", "operator.json",
+                     "travel_times.json", "truth.json"):
+            assert (DATA / "events" / eid / name).exists(), (eid, name)
+
+
+def test_split_follows_the_rule_and_the_strata_targets():
+    """events.json carries exactly the split scripts/split_events.py derives (docs/data-events.md section 4). If a
+    truth change moves an event to another stratum this fails: re-splitting is then a decision, not a drift."""
+    sp = load_script("split_events")
+    strata = sp.event_strata(EVENTS)
+    split = {e["event_id"]: e["split"] for e in EVENTS}
+    assert sp.assign(EVENTS, strata) == split
+    c = sp.counts(split, strata, EVENTS)
+    assert c["eval"] == {"n": 19, "threat": 4, "advisory": 3, "null": 12}
+    assert c["dev"] == {"n": 9, "threat": 1, "advisory": 3, "null": 5}
+    assert c["eval-recent"] == {"n": 10, "threat": 1, "advisory": 1, "null": 8}
+    assert c["showcase"] == {"n": 1, "threat": 1, "advisory": 0, "null": 0}
+    # both splits hold advisory and null events; eval has at least 4 threat events (decision Q2)
+    assert c["eval"]["threat"] >= 4 and all(c[s][k] > 0 for s in ("dev", "eval") for k in ("advisory", "null"))
+    # the rule is deterministic and independent of the input order
+    assert sp.assign(list(reversed(EVENTS)), strata) == split
+
+
+def test_bulletin_parameters_depth_in_miles():
+    """NTWC bulletins before about 2010 give the depth in miles only (2006 Kuril, message 1)."""
+    from tsunamisim_core import data as D
+
+    text = ("PRELIMINARY EARTHQUAKE PARAMETERS\n MAGNITUDE - 7.7\n TIME      - 0214 AKST NOV 15 2006\n"
+            "             0314  PST NOV 15 2006\n             1114  UTC NOV 15 2006\n"
+            " LOCATION  - 46.7 NORTH 153.5 EAST\n           - KURIL ISLANDS\n DEPTH     - 21 MILES\n")
+    p = D.parse_bulletin_parameters(text)
+    assert p == {"mag": 7.7, "lat": 46.7, "lon": 153.5, "depth_km": 34.0, "origin_utc": "2006-11-15T11:14:00Z"}
+    both = text.replace("21 MILES", "21 MILES/34 KM")
+    assert D.parse_bulletin_parameters(both)["depth_km"] == 34.0
+
+
+def test_every_data_file_has_a_current_manifest_row():
+    rows = {}
+    for mf in sorted((DATA / "manifest.d").glob("*.json")):
+        for r in json.loads(mf.read_text()):
+            assert r["path"] not in rows, (r["path"], mf.name, rows.get(r["path"]))
+            rows[r["path"]] = r
+    files = {str(p.relative_to(ROOT)) for p in DATA.rglob("*") if p.is_file() and "manifest.d" not in p.parts}
+    assert set(rows) == files
+    for path, r in rows.items():
+        b = (ROOT / path).read_bytes()
+        assert r["sha256"] == hashlib.sha256(b).hexdigest() and r["bytes"] == len(b), path

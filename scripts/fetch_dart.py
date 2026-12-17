@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import html as htmllib
 import json
 import re
 import sys
@@ -139,8 +140,9 @@ def parse_ndbc_station(html: str) -> dict:
     m = re.search(r"Station (\w{5})(?: \(LLNR [^)]*\))? - (.*?) Owned and maintained by (.*?) (\d+\.\d+) ([NS]) "
                   r"(\d+\.\d+) ([EW])", text)
     if m:
-        meta["name"] = m.group(2).strip()
-        meta["owner"] = m.group(3).strip()
+        # NDBC writes accented owner names as HTML entities (DIMAR: "Direcci&#243;n General Mar&#237;tima")
+        meta["name"] = htmllib.unescape(m.group(2)).strip()
+        meta["owner"] = htmllib.unescape(m.group(3)).strip()
         lat = float(m.group(4)) * (1 if m.group(5) == "N" else -1)
         lon = float(m.group(6)) * (1 if m.group(7) == "E" else -1)
         meta["current"] = {"lat": round(lat, 4), "lon": round(lon, 4), "source": "ndbc_station_page"}

@@ -207,3 +207,19 @@ def test_file_format_contract() -> None:
         assert k in rec
     for x in rec["samples"][:50]:
         assert len(x) == 4 and x[0].endswith("Z") and x[3].endswith("Z") and x[2] in (15.0, 1.0, 0.25)
+
+
+def test_station_page_entities_are_unescaped() -> None:
+    """NDBC writes accented owner names as HTML entities; fetch_dart stores the text (DIMAR, station 32489)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("fetch_dart", ROOT / "scripts" / "fetch_dart.py")
+    fd = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(fd)
+    page = ("<h1>Station 32489 - Buenaventura</h1><p>Owned and maintained by Direcci&#243;n General "
+            "Mar&#237;tima (DIMAR) - Colombia</p><b>3.000 N 81.200 W</b>")
+    meta = fd.parse_ndbc_station(page)
+    assert meta["owner"] == "Direcci\u00f3n General Mar\u00edtima (DIMAR) - Colombia"
+    assert meta["name"] == "Buenaventura" and meta["current"]["lat"] == 3.0 and meta["current"]["lon"] == -81.2
+    for f in [DATA / "darts.json", *sorted((DATA / "events").glob("*/dart/*.json"))]:
+        assert "&#" not in f.read_text(), f

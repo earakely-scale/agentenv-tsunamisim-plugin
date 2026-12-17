@@ -16,11 +16,18 @@ them: `scripts/fetch_sealevel.py`, `scripts/build_truth.py`, `src/tsunamisim_cor
 Every file written here has a row in `data/v1/manifest.d/sealevel.json`. Gauge files from IOC carry `"nc": true`;
 the truth files are marked `nc: true` too because they are derived in part from IOC data.
 
+`zones.json` and `gauges_extra.json` are TsunamiSimEnv's own zone and gauge definitions (Apache-2.0). The station
+identifiers, names and positions in them are factual metadata taken from the NOAA CO-OPS station list (public domain)
+and the IOC SLSMF station list (DOI 10.14284/482), not IOC sea-level data, so these files are not `nc`; their manifest
+rows attribute the metadata to both sources.
+
 ## Zones (`zones.json`)
 
 One gauge per zone, `population = 1.0` everywhere (v1-alpha). Hawaii (region `hawaii`): Hilo, Kawaihae, Kahului,
 Honolulu, Nawiliwili (CO-OPS). US territories (region `intl`): Pago Pago and Apra Harbor (CO-OPS). International
-(region `intl`): IOC SLSMF stations on PTWC's coasts, picked for 1-minute data that cover many of the 18 events.
+(region `intl`): IOC SLSMF stations on PTWC's coasts, picked for 1-minute data that cover many of the 18 original
+events. The 11 events added on 2026-12-17 reuse this file unchanged (`select` was not re-run), so zones and gauge
+assignments are the same for all 29 events.
 `country` is the upper-case key for PTWC's threat messages; `ptwc_coast` is the coast name as PTWC writes it in its
 2025 PTWS messages (Micronesia's states are separate coasts there: the Pohnpei zone has `ptwc_coast = "POHNPEI"`).
 
@@ -101,7 +108,7 @@ Contract section 4, with these implementation choices (all in the module docstri
   lost-gauge check above and the offset QC's "good before the offset" check use the plain valid-sample fraction.
 
 - QC (additions to the contract, on in `build_truth.py`, off by default in `zone_truth`, so `zone_truth` with
-  default arguments is contract-exact):
+  default arguments is contract-exact; `TRUTH_VERSION` "v1b-1", stored as `truth_version` in every truth file):
   - Offset: if the 2-hour running median of the residual leaves zero inside the window by more than both 0.35 m and
     0.6 x H2, the gauge has a datum jump or a failing, clipped or destroyed sensor. The start of the offset is
     located (largest jump between the medians of the hour before and the hour after, then the first sample from
@@ -112,6 +119,31 @@ Contract section 4, with these implementation choices (all in the module docstri
     (2025 Kamchatka: at most 0.25 m; 2011 Tohoku at Hanasaki 0.50 m against H2 = 1.84 m, Coquimbo 0.91 m against
     1.98 m), while the Raoul Island `rfrt` records with datum jumps reach 1.0 to 1.7 m against H2 below 0.5 m and the
     destroyed Ofunato gauge in 2011 reaches 3.2 m.
+  - Frozen gauge (Q7a, `truth.frozen_plateau`, `QC_FROZEN_TOL_M = 0.01` in `build_truth.py`): when the offset rule
+    fires but the record before the offset is too gappy for the censor above, the gauge counts as failed during the
+    wave if all of these hold: (1) its raw reading ends in a plateau, constant within 1 cm, lasting at least 2 h and
+    beginning between T_onset and T_onset + 0.9 x 6 h; (2) at least half the plateau samples are valid; (3) the
+    residual at the plateau's first sample is at least 0.35 m; (4) the last valid sample before the plateau is at most
+    10 min earlier, has the same sign and at least half that residual (so the gauge climbed into the plateau rather
+    than jumping to it). The zone is then `censored` at the plateau's first sample: `t_lost` is that time,
+    `censor_value` = max(H2, Z) of the record up to and including that sample (a lower bound), and `qc_censor` says
+    so. A datum jump, a fill value or a freeze after T_onset + 5.4 h does not qualify, and the zone stays rejected.
+    Across the 29 events this fires once: 2011 Tohoku JP-SANRIKU (Ofunato), frozen at raw 3.786 m from 06:13Z (the
+    record approached it from 3.767 m at 06:12Z), censored with `censor_value` 3.353 m (H2 1.865 m, Z 3.353 m), so
+    the 0.3, 1 and 3 m thresholds are all scored up to the loss.
+  - Noise band (Q7b, `truth.threshold_scored`, `NOISE_BAND_K = 3`): a threshold k is not scored for a zone when
+    |Y_zk − θ_k| < 3 x `qc_hf_sigma` (Y = H2 for 0.3 m, Z for 1 m and 3 m), because the gauge's own sample-to-sample
+    noise could put the reading on either side. Stored per zone as `threshold_scored` {"0.3", "1", "3": bool} with
+    `noise_band_m` = 3 x `qc_hf_sigma`; `scoring.truth_arrays` drops unscored thresholds (no miss, no false alarm;
+    `SCORING_VERSION` "v1b-1"). A missing `qc_hf_sigma` leaves every threshold scored. 22 observed zone-thresholds are
+    unscored, all at 0.3 m except one: 15 on the 18 original events (2010 Maule CK-RAROTONGA 0.328 m and EC-GALAPAGOS
+    0.313; 2011 Tohoku HI-KAWAIHAE at 1 m, Z 0.995; 2014 Iquique CL-COQUIMBO 0.239 and PE-CALLAO 0.251; 2021 Chignik
+    CL-RAPANUI 0.191; 2025 Sand Point CL-RAPANUI 0.263, MX-GUERRERO 0.152 and SV-ACAJUTLA 0.132; 2025 Kamchatka
+    JP-SANRIKU 0.271; 2025 Kamchatka M7.8 MX-GUERRERO 0.126; 2026 Sarangani CL-IQUIQUE 0.161, PE-CALLAO 0.196 and
+    MX-GUERRERO 0.246; 2026 Rat Islands CL-RAPANUI 0.297) and 7 on the added events (2006 Kuril HI-KAWAIHAE 0.297;
+    2007 Pisco HI-KAHULUI 0.286; 2009 Samoa CL-COQUIMBO 0.294, CL-RAPANUI 0.293 and PE-CALLAO 0.283; 2014 Iquique
+    aftershock CL-COQUIMBO 0.230; 2023 Mindanao CL-IQUIQUE 0.221). 2012 Haida Gwaii HI-HILO and 2026 Sarangani
+    PH-MINDANAO stay scored. No event's stratum depends on an unscored threshold, so `scoring.stratum` is unchanged.
   - Spiky record: more than 16 despiked samples inside the 12-hour window marks the record unreliable (not observed).
     Real tsunami records here have at most 16 (Nuku Hiva, 2011 Tohoku); the next count up is the 2014 Quepos record
     (17), whose largest "swing" is a -1.53 m to +0.12 m jump within one minute. The threshold is a narrow margin.
@@ -119,17 +151,20 @@ Contract section 4, with these implementation choices (all in the module docstri
     zone with H2 >= 0.3 m, the same `zone_truth` call (same tide, despiker and QC) runs with origin and ETA both at
     origin - 13 h, i.e. on the no-tsunami window origin - 13 h to origin - 1 h, and its H2 is stored as
     `qc_control_H2`. If that control reading is observed with H2 >= 0.5 x the event H2, the gauge's reading is
-    instrument behaviour, not a tsunami: the zone is not observed (`qc_reject`, not censored). All 88 zone-events with
-    H2 >= 0.3 m have a control reading; only 2021 Kermadec CL-VALPARAISO fails (H2 0.403 m, control 0.400 m).
+    instrument behaviour, not a tsunami: the zone is not observed (`qc_reject`, not censored). All 104 zone-events
+    with H2 >= 0.3 m (29 events) have a control reading; three fail: 2021 Kermadec CL-VALPARAISO (H2 0.403 m, control
+    0.400 m), 2016 Kaikoura EC-GALAPAGOS (0.395 m, control 0.290 m) and the 2014 Iquique aftershock CL-IQUIQUE (0.728
+    m, control 0.440 m; the control window still holds the ringing of the 1 April mainshock's tsunami, so this
+    rejection is conservative).
 
-  Two more QC numbers are reported but not used: `qc_pre_sigma` (robust spread of the de-tided residual in the 24 h
-  before the origin) and `qc_hf_sigma` (sample-to-sample noise).
+  `qc_pre_sigma` (robust spread of the de-tided residual in the 24 h before the origin) is reported but not used;
+  `qc_hf_sigma` (sample-to-sample noise) sets the noise band above.
 
 `truth_prelim.json` uses a provisional ETA = origin + great-circle distance / 200 m/s. When the forecast engine's
 `travel_times.json` exists, `python scripts/build_truth.py --eta-json auto` writes `truth.json` with the engine ETAs.
 Extra keys beyond the contract: `eta`, `T_onset`, `mean_removed`, `max_swing`, `n_despiked`, `dt_s`, `qc_offset`,
-`n_despiked_window`, `qc_pre_sigma`, `qc_hf_sigma` (and `qc_control_H2`, `qc_reject`, `qc_censor`, `censor_value`,
-`t_lost`, `reason` when relevant) per zone, and
+`n_despiked_window`, `qc_pre_sigma`, `qc_hf_sigma`, `noise_band_m`, `threshold_scored` (and `qc_control_H2`,
+`qc_reject`, `qc_censor`, `censor_value`, `t_lost`, `reason` when relevant) per zone, and `truth_version`,
 `extra_gauges`, `despike_log`, `tide_models` at the top level.
 
 ## Rebuild
@@ -143,6 +178,10 @@ Extra keys beyond the contract: `eta`, `T_onset`, `mean_removed`, `max_swing`, `
 .venv/bin/python scripts/build_truth.py --eta-json auto   # truth.json once travel_times.json exist
 ```
 
+Adding events without changing the zones: `fetch --events <ids>` and `build --events <ids>` only (not `select`),
+then `build_truth.py --events <ids>` with and without `--eta-json auto`. This is how the 11 events of 2026-12-17
+were added.
+
 ## Checks and gaps
 
 ### Reference checks (QC on; the same values in truth_prelim.json and truth.json)
@@ -155,7 +194,7 @@ Extra keys beyond the contract: `eta`, `T_onset`, `mean_removed`, `max_swing`, `
 | 2025 Kamchatka, Crescent City H2 (extra gauge) | 1.13 m (2.26 m swing 12:54-13:05Z) | 1.13 m (+0.92 m 12:54Z, -1.34 m 13:05Z) |
 | 2026 Rat Islands, Adak spike at 03:33Z | flagged | flagged (raw -1.127 m MSL against neighbours 0.466 / 0.542 m; window median 0.031 m, threshold 0.354 m) |
 
-All five are asserted in `tests/test_truth.py` (22 tests, `.venv/bin/python -m pytest tests/test_truth.py -q`).
+All five are asserted in `tests/test_truth.py` (29 tests, `.venv/bin/python -m pytest tests/test_truth.py -q`).
 
 ### Per event (`truth.json`: engine ETAs, QC on, missing runs up to 6 min counted as covered)
 
@@ -164,14 +203,25 @@ this event"); 46 zones in all. "Observed" includes censored zones.
 
 | Event | Zones with a record | Observed | Censored | Observed H2 >= 0.3 m | Max H2 (zone) | Unobserved at 80-89 % complete | QC rejected |
 |---|---|---|---|---|---|---|---|
+| 2006-11-15-kuril | 8 | 8 | 0 | 3 | 0.802 (HI-KAHULUI) | 0 | - |
+| 2007-08-15-pisco | 8 | 8 | 0 | 1 | 0.338 (HI-HILO) | 0 | - |
+| 2009-09-29-samoa | 33 | 31 | 0 | 5 | 2.030 (AS-PAGOPAGO) | 0 | CL-ANTOFAGASTA |
 | 2010-02-27-maule | 30 | 28 | 2 | 18 | 1.905 (CL-VALPARAISO) | 0 | - |
-| 2011-03-11-tohoku | 34 | 30 | 0 | 23 | 1.985 (HI-KAHULUI) | 2 | JP-SANRIKU, PH-MINDANAO |
+| 2011-03-11-tohoku | 34 | 31 | 1 | 24 | 1.985 (HI-KAHULUI) | 2 | PH-MINDANAO |
 | 2012-10-28-haida-gwaii | 41 | 40 | 0 | 4 | 0.762 (HI-KAHULUI) | 0 | CR-QUEPOS |
+| 2013-02-06-santa-cruz | 38 | 35 | 0 | 2 | 0.448 (NC-LOYALTY) | 0 | CR-QUEPOS |
 | 2014-04-01-iquique | 42 | 40 | 0 | 6 | 2.084 (CL-IQUIQUE) | 0 | CR-QUEPOS |
+| 2014-04-03-iquique-aftershock | 42 | 38 | 0 | 0 | 0.230 (CL-COQUIMBO) | 0 | JP-HOKKAIDO-E, CL-IQUIQUE (control window), CR-QUEPOS |
 | 2015-09-16-illapel | 41 | 33 | 1 | 10 | 3.425 (CL-COQUIMBO) | 8 | - |
+| 2016-04-16-ecuador | 41 | 39 | 0 | 0 | 0.229 (EC-LIBERTAD) | 0 | KI-TARAWA |
+| 2016-11-13-kaikoura | 41 | 31 | 0 | 0 | 0.181 (CL-IQUIQUE) | 6 | EC-GALAPAGOS (control window) |
+| 2016-12-17-new-ireland | 40 | 31 | 0 | 0 | 0.092 (HI-KAHULUI) | 2 | - |
 | 2020-07-22-simeonof | 42 | 36 | 0 | 0 | 0.108 (CL-TALCAHUANO) | 4 | CO-TUMACO |
+| 2021-02-10-loyalty | 40 | 31 | 0 | 0 | 0.195 (NC-LOYALTY) | 5 | CO-TUMACO, SV-ACAJUTLA |
 | 2021-03-04-kermadec | 43 | 38 | 0 | 0 | 0.218 (PF-MARQUESAS) | 0 | CL-VALPARAISO (control window), CO-TUMACO, FM-POHNPEI |
 | 2021-07-29-chignik | 42 | 34 | 0 | 0 | 0.191 (CL-RAPANUI) | 2 | CL-COQUIMBO, CO-TUMACO, SV-ACAJUTLA, FM-POHNPEI |
+| 2022-09-19-michoacan | 44 | 42 | 0 | 2 | 0.813 (MX-MANZANILLO) | 0 | VU-EFATE, SV-ACAJUTLA |
+| 2023-12-02-mindanao | 41 | 38 | 0 | 0 | 0.221 (CL-IQUIQUE) | 0 | PF-MARQUESAS |
 | 2025-07-16-sand-point | 46 | 44 | 0 | 0 | 0.263 (CL-RAPANUI) | 0 | - |
 | 2025-07-20-kamchatka-foreshock | 46 | 45 | 0 | 0 | 0.118 (PE-CALLAO) | 0 | - |
 | 2025-07-29-kamchatka | 46 | 45 | 0 | 25 | 1.743 (HI-KAHULUI) | 0 | - |
@@ -183,10 +233,13 @@ this event"); 46 zones in all. "Observed" includes censored zones.
 | 2026-06-07-sarangani | 46 | 41 | 0 | 1 | 0.621 (PH-MINDANAO) | 4 | - |
 | 2026-11-30-rat-islands | 46 | 43 | 0 | 0 | 0.297 (CL-RAPANUI) | 0 | - |
 
-Over the 18 events: 1034 gauge files (635 IOC, 399 CO-OPS), 757 zone-events with a record, 684 observed (4 of them
-censored). Only 2025 Kamchatka (25 zones with H2 >= 0.3 m) and 2026 Sarangani (PH-MINDANAO, 0.621 m) of the eval
-events have a scoreable wave above 0.3 m; the other eval events are near-null events whose truth is "no zone reaches
-0.3 m".
+Over the 29 events: 1583 gauge files (936 IOC, 647 CO-OPS), 1133 zone-events with a record, 1017 observed (5 of them
+censored). The 18 original events alone: 1034 gauge files, 757 zone-events with a record, 685 observed (5 censored;
+2011 Tohoku JP-SANRIKU became censored under the frozen-gauge rule). Of the 2025-2026 events only Kamchatka 2025 (25
+zones with H2 >= 0.3 m) and Sarangani 2026 (PH-MINDANAO, 0.621 m) have a scoreable wave above 0.3 m; the other eight
+are near-null events whose truth is "no zone reaches 0.3 m". Of the 11 events added on 2026-12-17, 2009 Samoa is a
+threat event (AS-PAGOPAGO H2 2.030 m, Z 2.164 m), 2006 Kuril, 2007 Pisco, 2013 Santa Cruz and 2022 Michoacan are
+advisory events, and the other six are null. The split of all 29 events is in `docs/data-events.md` section 4.
 
 ### Gaps and known issues
 
@@ -200,9 +253,25 @@ events have a scoreable wave above 0.3 m; the other eval events are near-null ev
   completeness.
 - 2011 Tohoku JP-SANRIKU (Ofunato): the gauge pegged at about +3.2 m above its pre-event level as the first wave
   arrived (06:08-06:12Z) and never recovered. Between T_onset and the step the record is only 56 % complete
-  (transmission gaps), so the offset QC rejects the zone instead of censoring it, although the real wave there was
-  several metres. A manual censor (lower bound about 2.5 to 3.35 m) would be defensible; left as is so that no value
-  is hand-made.
+  (transmission gaps), so the offset QC alone would reject the zone. Since truth v1b-1 the frozen-gauge rule censors
+  it at 06:13Z with `censor_value` 3.353 m (no hand-made value). The real wave there was larger; the lower bound is
+  what the gauge read before it froze.
+- The 2006 and 2007 events have records for 8 zones only (the 7 CO-OPS zones and PW-MALAKAL): the IOC stations used
+  for the other zones returned no data for those dates. Both are kept because their Hawaii records are advisory-level
+  (2006 Kuril: Kahului 0.802 m, Hilo 0.477, Nawiliwili 0.436; 2007 Pisco: Hilo 0.338) and PTWC issued a Hawaii
+  advisory for both; their international zones are unobserved and unscored.
+- Candidates that were fetched and then not added (raw downloads stay cached under `raw/`): 2007-01-13 Kuril M8.1
+  and 2007-04-01 Solomon Islands M8.1 (8 zones with a record each and a null result, no record near the source);
+  2017-09-08 Chiapas M8.2, whose CL-TALCAHUANO record jumps from 4.90 m to 6.25 m between 17:54Z and 17:56Z, stays
+  there 10 min and then stops (a box glitch 4 h after the ETA; Chile's other gauges read at most 0.2 m). None of the
+  QC rules catches it (offset 0.09 m, 2 despiked samples, control H2 0.068 m), and it would make Chiapas a false
+  threat event (Z 1.278 m). A rule for such boxes, or a reviewed exclusion, would let Chiapas be added.
+- Flat-lined records that pass as observed: four observed zones have a raw reading constant within 1 cm for the whole
+  or most of the 6-hour window, so their residual is the negative of the tide and their H2 is not a measurement:
+  2014 Iquique SV-ACAJUTLA (2.6 h of 6, H2 0.000 m), 2014 Iquique aftershock SV-ACAJUTLA (3.8 h, H2 0.000), 2025
+  Kamchatka M7.8 EC-GALAPAGOS (6 h, H2 0.054) and, in a rejected candidate, 2017 Chiapas SB-HONIARA (6 h, H2 0.276).
+  All read below 0.3 m, so they only add false-alarm cost to a warning there. The frozen-gauge rule does not apply
+  (no step into the plateau). Not changed in v1b-1; a whole-window flat-line rule would make them unobserved.
 - Censored by the offset QC (gauge clipped or failed after reading the wave): 2010 Maule CL-TALCAHUANO (1.805 m,
   lost 08:28Z, the Talcahuano gauge was destroyed), 2010 Maule PF-MARQUESAS (2.291 m, Nuku Hiva clipping at about
   +2.2 m), 2015 Illapel PF-MARQUESAS (1.096 m, lost 10:42Z, then stuck at about +1.1 m).
@@ -214,5 +283,7 @@ events have a scoreable wave above 0.3 m; the other eval events are near-null ev
   the spiky-record QC (17 flags, a false H2 of 0.826 m otherwise).
 - CL-RAPANUI (Easter Island) has high-frequency noise: H2 0.19-0.30 m in null events (Chignik 0.191, Sand Point
   0.263, Rat Islands 0.297). This is below 0.3 m, so no false exceedance, but close. A 3-point mean before H2 would cut it to about
-  0.13 m but also lowers real peaks (Kahului 1.743 -> 1.691 m, Hilo 1.500 -> 1.423 m), so it is not applied.
-- Latency: present-day station latencies (station list) are applied to all events, including 2010-2015.
+  0.13 m but also lowers real peaks (Kahului 1.743 -> 1.691 m, Hilo 1.500 -> 1.423 m), so it is not applied. Since
+  truth v1b-1 the noise band leaves CL-RAPANUI's 0.3 m threshold unscored in Chignik, Sand Point, Rat Islands and
+  2009 Samoa.
+- Latency: present-day station latencies (station list) are applied to all events, including 2006-2016.

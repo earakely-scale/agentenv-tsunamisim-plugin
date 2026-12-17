@@ -720,14 +720,27 @@ def write_manifest() -> None:
             source = "IOC SLSMF"
         rows.append({"path": str(p.relative_to(ROOT)), "sha256": sha256(p), "bytes": p.stat().st_size,
                      "source": source, "source_url": url, "licence": j["licence"], "nc": bool(j["nc"])})
-    for name, src, url in (
-        ("zones.json", "TsunamiSimEnv (gauge metadata from NOAA CO-OPS and IOC SLSMF station lists)", IOC_LIST),
-        ("gauges_extra.json", "TsunamiSimEnv (gauge metadata from NOAA CO-OPS station list)", COOPS_MD),
+    # Zone definitions are TsunamiSimEnv's own (Apache-2.0). Station identifiers, names and positions are factual
+    # metadata, attributed to their sources: NOAA CO-OPS (public domain) and the IOC SLSMF (doi:10.14284/482).
+    for name, src, url, lic in (
+        ("zones.json",
+         ("TsunamiSimEnv zone definitions; station metadata (station codes, names, positions) from the NOAA CO-OPS "
+          "station list (public domain) and the IOC Sea Level Station Monitoring Facility station list "
+          "(doi:10.14284/482)"),
+         f"{IOC_LIST} {COOPS_MD}",
+         ("Apache-2.0 (zone definitions); station codes, names and positions are factual metadata, attributed to "
+          "NOAA CO-OPS (public domain) and IOC SLSMF (doi:10.14284/482)")),
+        ("gauges_extra.json",
+         ("TsunamiSimEnv gauge list; station metadata (station codes, names, positions) from the NOAA CO-OPS station "
+          "list (public domain)"),
+         COOPS_MD,
+         ("Apache-2.0 (gauge list); station codes, names and positions are factual metadata, attributed to NOAA "
+          "CO-OPS (public domain)")),
     ):
         p = DATA / name
         if p.exists():
             rows.append({"path": str(p.relative_to(ROOT)), "sha256": sha256(p), "bytes": p.stat().st_size,
-                         "source": src, "source_url": url, "licence": "Apache-2.0 (metadata)", "nc": False})
+                         "source": src, "source_url": url, "licence": lic, "nc": False})
     for p in sorted((DATA / "events").glob("*/truth*.json")):
         rows.append({"path": str(p.relative_to(ROOT)), "sha256": sha256(p), "bytes": p.stat().st_size,
                      "source": "TsunamiSimEnv truth processor (derived from NOAA CO-OPS and IOC SLSMF gauges)",

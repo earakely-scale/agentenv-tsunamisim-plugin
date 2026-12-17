@@ -1,0 +1,120 @@
+{
+ "products": [
+  {
+   "issued_utc": "2016-12-17T10:58:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws",
+   "levels": {
+    "FM-POHNPEI": 2,
+    "ID-SULAWESI-N": 2,
+    "PG-MANUS": 2,
+    "SB-HONIARA": 2,
+    "VU-EFATE": 2
+   },
+   "headline": "PTWC TSUNAMI THREAT MESSAGE"
+  },
+  {
+   "issued_utc": "2016-12-17T11:01:00Z",
+   "pil": "TIBHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "TSUNAMI INFORMATION STATEMENT"
+  },
+  {
+   "issued_utc": "2016-12-17T11:01:00Z",
+   "pil": "TSUPPG",
+   "kind": "ptws",
+   "subkind": "samoa",
+   "levels": {
+    "AS-PAGOPAGO": 0
+   },
+   "headline": "A TSUNAMI WATCH IS NOW IN EFFECT FOR AMERICAN SAMOA"
+  },
+  {
+   "issued_utc": "2016-12-17T11:04:00Z",
+   "pil": "TSUGUM",
+   "kind": "ptws",
+   "subkind": "guam",
+   "levels": {
+    "GU-APRA": 0
+   },
+   "headline": "A TSUNAMI WATCH IS NOW IN EFFECT FOR GUAM AND CNMI"
+  },
+  {
+   "issued_utc": "2016-12-17T11:25:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws",
+   "levels": {
+    "PG-MANUS": 2
+   },
+   "headline": "PTWC TSUNAMI THREAT MESSAGE"
+  },
+  {
+   "issued_utc": "2016-12-17T11:27:00Z",
+   "pil": "TIBHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "TSUNAMI INFORMATION STATEMENT"
+  },
+  {
+   "issued_utc": "2016-12-17T11:31:00Z",
+   "pil": "TSUPPG",
+   "kind": "ptws",
+   "subkind": "samoa",
+   "levels": {
+    "AS-PAGOPAGO": 0
+   },
+   "headline": "THE TSUNAMI WATCH IS NOW CANCELED FOR AMERICAN SAMOA"
+  },
+  {
+   "issued_utc": "2016-12-17T11:32:00Z",
+   "pil": "TSUGUM",
+   "kind": "ptws",
+   "subkind": "guam",
+   "levels": {
+    "GU-APRA": 0
+   },
+   "headline": "THE TSUNAMI WATCH IS NOW CANCELED FOR GUAM AND CNMI"
+  },
+  {
+   "issued_utc": "2016-12-17T12:25:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws",
+   "levels": {
+    "PG-MANUS": 2
+   },
+   "headline": "PTWC TSUNAMI THREAT MESSAGE"
+  },
+  {
+   "issued_utc": "2016-12-17T12:57:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws",
+   "levels": {
+    "FM-POHNPEI": 0,
+    "ID-SULAWESI-N": 0,
+    "PG-MANUS": 0,
+    "SB-HONIARA": 0,
+    "VU-EFATE": 0
+   },
+   "headline": "PTWC FINAL TSUNAMI THREAT MESSAGE"
+  }
+ ]
+}

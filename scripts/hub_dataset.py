@@ -735,7 +735,7 @@ SOURCES = """| Source | What it gives | Licence |
 | NOAA NDBC DART | deep-ocean bottom pressure, triggers | public domain (U.S. Government work); stations owned by the Australian Bureau of Meteorology, India's NIOT and INCOIS, Thailand's NDWC, Chile's SHOA, Russia's FERHRI and Colombia's DIMAR are distributed openly by NDBC with no separate licence stated |
 | NOAA CO-OPS | water level and official tide predictions: Hawaii, American Samoa, Guam and NTWC-area observation gauges | public domain (U.S. Government work) |
 | IOC Sea Level Station Monitoring Facility (UNESCO-IOC / VLIZ), doi:10.14284/482 | water level at the international gauges | **CC BY-NC 4.0** (non-commercial) |
-| NOAA NGDC ETOPO1 | the 0.25° bathymetry grid behind the travel times | public domain; cite Amante & Eakins (2009) |
+| NOAA NCEI ETOPO 2022 (15 arc-second global relief model) | the 0.25° bathymetry grid behind the travel times | public domain; cite NOAA NCEI (2022), doi:10.25921/fd45-gt74 |
 | TsunamiSimEnv, derived: `truth.json` | per-zone H2, Z, arrival and end times from the gauges | CC BY-NC 4.0 (derived in part from IOC data) |
 | TsunamiSimEnv, derived: travel times, forecast parameters, zone and gauge metadata | the forecast engine's outputs and settings | Apache-2.0 |
 | TsunamiSimEnv: tasks, runs, results, leaderboard | this dataset's own files | CC BY-NC 4.0 (episode logs carry gauge values derived from IOC data) |
@@ -751,14 +751,15 @@ def gaps_md(rows: list[dict]) -> str:
     st = {r["event_id"]: r["stratum"] for r in ev}
     cnt = Counter(st.values())
     live = ", ".join(f"{e} ({s})" for e, s in sorted(st.items()) if s != "null")
-    eval_line = (f"- **A mostly near-null eval set.** {cnt.get('null', 0)} of the {len(st)} held-out events are null "
+    eval_line = (f"- **Many near-null eval events.** {cnt.get('null', 0)} of the {len(st)} held-out events are null "
                  f"(no observed zone reached 0.3 m), so their idle cost is zero and they add only false-alarm cost; "
-                 f"pooled eval skill rests on {live or 'none'}. A policy can score well on eval by handling one large "
-                 "event and staying quiet otherwise. Dev and the showcase have more threat events.") if st else \
-        "- **A mostly near-null eval set** (no eval runs in this build to count it)."
+                 f"pooled eval skill rests on {live or 'none'}, and the largest of them carry most of the idle cost. "
+                 "Dev has a single threat event, so the forecast calibration has seen no earthquake above Mw 8 "
+                 "(engine amplitudes for the largest eval events run 1.5-2.1x low).") if st else \
+        "- **Many near-null eval events** (no eval runs in this build to count them)."
     items = [
-        ("- **ETOPO1, not ETOPO 2022.** Travel times run on a 0.25° grid built from ETOPO1 (ETOPO 2022 was unavailable "
-         "when the grid was built). Islands narrower than about 15 km vanish, and engine ETAs run about 5-30 min early."),
+        ("- **A coarse travel-time grid.** Travel times run on a 0.25° grid built from ETOPO 2022 (ETOPO1 before "
+         "2026-12-17). Islands narrower than about 15 km vanish, and engine ETAs run about 5-30 min early."),
         ("- **No JMA bulletins.** There is no public archive of JMA's tsunami bulletins for these dates, so the "
          "bulletins are NTWC's only."),
         ("- **Present-day IOC latencies.** Each IOC gauge's transmission latency is today's (from the station list) and "

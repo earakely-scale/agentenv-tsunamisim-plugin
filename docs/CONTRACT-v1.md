@@ -20,8 +20,9 @@ is marked **(as built)** with a one-line reason, and the marked text is binding.
   (CC BY-NC 4.0, DOI 10.14284/482) and files derived from it. Build scripts write raw downloads under `raw/`
   (git-ignored).
 - **(as built)** The manifest rows live in `data/v1/manifest.d/<pipeline>.json` (`events`, `sealevel`, `dart`,
-  `forecast`), not in one `manifest.json`. Reason: each build pipeline rewrites only its own rows. The truth files are
-  `nc: true` because they derive in part from IOC data.
+  `forecast`, and `meta` for `events.json` itself), not in one `manifest.json`. Reason: each build pipeline rewrites
+  only its own rows. Every file under `data/v1/` has exactly one row with its current sha256 (tested). The truth
+  files are `nc: true` because they derive in part from IOC data.
 - One code path: the session, tools, truth, forecast, scoring and references live in `tsunamisim_core` and nothing
   re-implements them.
 - Determinism: same inputs, same outputs, bit for bit. No randomness without an explicit seed.
@@ -45,13 +46,29 @@ is marked **(as built)** with a one-line reason, and the marked text is binding.
 A list of `{event_id, name, comcat_id, origin_utc, lat, lon, depth_km, mw_final, split, place}`. `event_id` is
 `YYYY-MM-DD-slug`. Per-event data lives in `data/v1/events/<event_id>/`.
 
-**(as built)** 18 events in three fixed splits. Reason: the list and the splits are frozen here so that nothing is
-tuned on held-out events.
+**(as built)** 29 events in three splits. Reason: the list and the splits are frozen here so that nothing is tuned on
+held-out events.
 
-- `dev` (7): 2010-02-27-maule, 2012-10-28-haida-gwaii, 2014-04-01-iquique, 2015-09-16-illapel, 2020-07-22-simeonof,
-  2021-03-04-kermadec, 2021-07-29-chignik. Only these may be used to calibrate anything.
+- **(as built, re-split on 2026-12-17, decision Q2)** `scripts/split_events.py` assigns the splits by a fixed rule
+  and checks them (`docs/data-events.md` section 4):
+  1. Tohoku is the showcase, and every 2025-2026 event is eval.
+  2. The three events the prompt was developed on in the 2026-12-16 pilot (Haida Gwaii, Iquique, Chignik) stay dev.
+  3. Every other pre-2025 threat event goes to eval; the other pre-2025 advisory and null events alternate dev,
+     eval, … in origin-time order within their stratum (section 7).
+- `dev` (9; 1 threat, 3 advisory, 5 null): 2006-11-15-kuril, 2012-10-28-haida-gwaii, 2013-02-06-santa-cruz,
+  2014-04-01-iquique, 2014-04-03-iquique-aftershock, 2016-11-13-kaikoura, 2020-07-22-simeonof, 2021-03-04-kermadec,
+  2021-07-29-chignik. Only dev events may be used to calibrate or tune anything. The shipped forecast calibration
+  uses exactly these (its `fitted.events`; section 6a).
 - `showcase` (1): 2011-03-11-tohoku. Blinded showcase, never in a headline.
-- `eval` (10): every event from 16 July 2025 on, 2025-07-16-sand-point to 2026-11-30-rat-islands. Held out.
+- `eval` (19; 4 threat, 3 advisory, 12 null). Held out. Nine historical events: 2007-08-15-pisco,
+  2009-09-29-samoa, 2010-02-27-maule, 2015-09-16-illapel, 2016-04-16-ecuador, 2016-12-17-new-ireland,
+  2021-02-10-loyalty, 2022-09-19-michoacan, 2023-12-02-mindanao. Plus every event from 16 July 2025 on,
+  2025-07-16-sand-point to 2026-11-30-rat-islands: the "recent" slice (10 events), reported alongside the eval
+  results. Maule and Illapel were dev events before 2026-12-17. The run-time DART rules chosen on 2026-12-16 used
+  them; those rules are unchanged (`docs/forecast-v1.md` section 3).
+- **(as built)** The 2006 and 2007 events have gauge records for 8 zones only (the 7 CO-OPS zones and PW-MALAKAL; the
+  other IOC zone stations have no data for those dates); their other zones are unobserved and unscored. Reason: they are kept for their Hawaii advisory records
+  (`docs/data-sealevel.md`).
 
 ## 2. Zones: `data/v1/zones.json`
 
@@ -70,7 +87,10 @@ A list of forecast zones. Each zone is scored through its gauge(s):
   gauge file as `sensor`).
 - **(as built)** 46 zones with one gauge each: 7 on CO-OPS gauges (Hilo, Kawaihae, Kahului, Honolulu, Nawiliwili,
   Pago Pago, Apra Harbor) and 39 on IOC gauges. Reason: IOC stations were picked for 1-minute data covering many of
-  the 18 events; Taiwan's IOC stations report hourly and have no zone.
+  the 18 original events (the events added later reuse the same zones and gauges); Taiwan's IOC stations report
+  hourly and have no zone. **(as built)** The station codes, names and positions are factual metadata from the NOAA
+  CO-OPS and IOC SLSMF (DOI 10.14284/482) station lists, credited in the manifest rows of `zones.json` and
+  `gauges_extra.json`; the zone definitions themselves are Apache-2.0.
 - **(as built)** `data/v1/gauges_extra.json` lists 16 CO-OPS gauges the agent can read but that are never scored
   (`scored: false`): 13 in NTWC's area (US West Coast and Alaska) and the remote US gauges Midway, Wake and Kwajalein.
   Reason: they show the wave on its way, but NTWC, not PTWC, warns the first group, and the last three have no zone.
@@ -86,10 +106,11 @@ after its own event time). Reason: they let the session apply the visibility rul
 
 - **(as built)** Visibility: a version is never shown if `withheld` is true or its `source` is `pt`. Reason: those are
   PTWC's own contributions; the agent is PTWC and must make its own call.
-- **(as built)** Pre-2014 events: if no visible version was released by origin + 24 h (2010 Maule, 2011 Tohoku, 2012
-  Haida Gwaii), the session uses earthquake solutions parsed from the parameter blocks of NTWC's bulletins
-  (`data.bulletin_solutions`): one per change, `source: "at-bulletin"`, `product: "bulletin-parameters"`, released at
-  the bulletin's `issued_utc`. Reason: ComCat re-released those versions in 2014 or later, and the bulletins carry the
+- **(as built)** Pre-2014 events: if no visible version was released by origin + 24 h (2006 Kuril, 2007 Pisco, 2009
+  Samoa, 2010 Maule, 2011 Tohoku, 2012 Haida Gwaii), the session uses earthquake solutions parsed from the parameter
+  blocks of NTWC's bulletins (`data.bulletin_solutions`): one per change, `source: "at-bulletin"`, `product:
+  "bulletin-parameters"`, released at the bulletin's `issued_utc`; a depth given only in miles (bulletins before about
+  2010) is converted to km. Reason: ComCat re-released those versions in 2014 or later, and the bulletins carry the
   parameters the warning centres actually broadcast at the time.
 - **(as built)** A `release_suspect` version is never shown either. Reason: its `updateTime` is not a real
   publication time. There is one: Rat Islands 2026, NTWC origin `attpaoox` (Mwp 7.5), whose `updateTime` equals its
@@ -166,16 +187,16 @@ never read it. Reason: it is built from information no duty scientist has (red t
 `truth.json`: per zone, never shown to the agent:
 
 ```json
-{"truth_version": "v1a-1", "zones": {"HI-HILO": {"observed": true, "gauge": "coops:1617760",
+{"truth_version": "v1b-1", "zones": {"HI-HILO": {"observed": true, "gauge": "coops:1617760",
  "H2": 1.5, "Z": 1.217, "T_z": "...Z", "T_end": {"0.3": "...Z", "1": "...Z", "3": null}, "completeness": 1.0,
  "censored": false, "detide": "coops-prediction"}}}
 ```
 
 **(as built)** `truth.json` exists for every event, built with the engine ETAs (`eta_source`). Extra keys per zone:
 `eta`, `T_onset`, `mean_removed`, `max_swing`, `n_despiked`, `n_despiked_window`, `dt_s`, `qc_offset`,
-`qc_pre_sigma`, `qc_hf_sigma`, and where relevant `qc_control_H2`, `qc_reject`, `qc_censor`, `censor_value`, `t_lost`,
-`reason`; at the
-top level `event_id`, `eta_source`, `extra_gauges`, `despike_log`, `tide_models`. Reason: truth can be audited and
+`qc_pre_sigma`, `qc_hf_sigma`, `noise_band_m`, `threshold_scored` (section 4, item 10), and where relevant
+`qc_control_H2`, `qc_reject`, `qc_censor`, `censor_value`, `t_lost`, `reason`; at the top level `truth_version`
+("v1b-1"), `event_id`, `eta_source`, `extra_gauges`, `despike_log`, `tide_models`. Reason: truth can be audited and
 recomputed from the repository alone. `truth_prelim.json` has the same format with provisional ETAs (origin +
 great-circle distance / 200 m/s) and is a diagnostic only.
 
@@ -214,9 +235,24 @@ great-circle distance / 200 m/s) and is a diagnostic only.
    pre-event window (origin and ETA both set to origin − 13 h, so the window is origin − 13 h to origin − 1 h) and
    stores its H2 as `qc_control_H2`; if that control reading is observed with H2 ≥ 0.5 × the event H2, the zone is
    not observed (`qc_reject`). Reason: a reading the gauge also produces before the earthquake is instrument
-   behaviour, not a tsunami. Of the 88 zone-events with H2 ≥ 0.3 m, only Kermadec 2021 CL-VALPARAISO fails (H2
-   0.403 m, control 0.400 m: a +0.75 m box that also appears 5.6 h before the earthquake), so Kermadec 2021 is a null
-   event (red team T1).
+   behaviour, not a tsunami. Of the 104 zone-events with H2 ≥ 0.3 m (29 events), three fail: Kermadec 2021
+   CL-VALPARAISO (H2 0.403 m, control 0.400 m: a +0.75 m box that also appears 5.6 h before the earthquake), so
+   Kermadec 2021 is a null event (red team T1); Kaikoura 2016 EC-GALAPAGOS (0.395 m, control 0.290 m); and the 2014
+   Iquique aftershock CL-IQUIQUE (0.728 m, control 0.440 m).
+   **(as built, truth v1b-1)** Frozen-gauge rule: when the offset rule fires and the record before the offset is too
+   gappy to censor there, the gauge is treated as failed during the wave if its raw reading ends in a plateau
+   (constant within 1 cm) lasting at least 2 h that starts between T_onset and T_onset + 0.9 × 6 h, at least half of
+   the plateau's samples are valid, the residual at the plateau's first sample is at least 0.35 m, and the last valid
+   sample before it (at most 10 min earlier, same sign) already reads at least half that residual. The zone is then
+   censored at the plateau's first sample, with `censor_value` = max(H2, Z) up to and including it (a lower bound).
+   Reason: a gauge that stops moving as the wave arrives has failed, not observed a datum jump; 2011 Tohoku
+   JP-SANRIKU (Ofunato) is the one case (censored at 06:13Z, `censor_value` 3.353 m).
+10. **(as built, truth v1b-1)** Noise band: threshold k is not scored for a zone when |Y_zk − θ_k| < 3 ×
+   `qc_hf_sigma` (the gauge's sample-to-sample noise), stored per zone as `threshold_scored` {"0.3", "1", "3": bool}
+   with `noise_band_m` = 3 × `qc_hf_sigma` by `build_truth.py` (`truth.threshold_scored`; every threshold is scored
+   when `qc_hf_sigma` is missing). Reason: a reading
+   within the gauge's own noise of a threshold cannot say which side of it the sea was; 22 observed zone-thresholds on
+   the 29 events are unscored, 21 of them at 0.3 m (`docs/data-sealevel.md`).
 
 **Decision D1, hazard matching.** The 0.3 m advisory is scored on H2; the 1 m and 3 m warnings on Z:
 Y_z1 = H2, Y_z2 = Y_z3 = Z. Reason: NWS defines an advisory by strong currents and waves dangerous near the water,
@@ -309,8 +345,11 @@ which follow the wave's swing, and a warning by coastal flooding, which follows 
 The draft named the engine but did not specify it. Binding facts (full description: `docs/forecast-v1.md`; every
 tunable number in `data/v1/forecast_params.json`):
 
-- Bathymetry: a 0.25° global grid (720 × 1440) built from NOAA ETOPO1 (1 arc-minute, via NOAA CoastWatch ERDDAP).
-  Reason: ETOPO 2022 was unavailable during the build (NCEI returned HTTP 503).
+- Bathymetry: a 0.25° global grid (720 × 1440) built from NOAA NCEI ETOPO 2022 v1 (15 arc-second, surface, via NOAA
+  CoastWatch ERDDAP `ETOPO_2022_v1_15s`; 5 × 5 sub-samples at 3′ per cell). Reason: ETOPO 2022 is NOAA's current
+  global relief model; NCEI's own servers failed (HTTP 503 on 2026-12-16, timeout and 404 on 2026-12-17), the ERDDAP
+  mirror worked. The grid was built from ETOPO1 until 2026-12-16 (`build_bathy.py --source etopo1` still rebuilds
+  it); zone ETAs moved by a median −0.3 min (5th to 95th percentile −2.5 to +1.0 min).
 - Travel times: multi-source Dijkstra over ocean cells with 16 neighbours (king plus knight moves), wave speed
   0.985 × sqrt(g h) with h ≥ 20 m, seeded within L/2 of the epicentre; a point's ETA is the field's minimum within
   0.6° of it. Reason: 16 neighbours err under 3% on a uniform ocean against up to 8% for 8; the 0.985 factor accounts
@@ -324,7 +363,9 @@ tunable number in `data/v1/forecast_params.json`):
 - Calibration (`forecast.calibrate`): a ridge fit, on dev-split truth only, of a global log scale (split into a source
   term and a coast term when DART rows are given), per-zone site factors and an optional magnitude slope; the result
   is written to the `calibration` block of `forecast_params.json`, whose `fitted` entry records the events, row counts
-  and fit statistics. Reason: the eval and showcase events stay held out.
+  and fit statistics. Reason: the eval and showcase events stay held out. **(as built)** The shipped block was fitted
+  on 2026-12-17 on the 9 dev events of the re-split, on the ETOPO 2022 grid and truth v1b-1 (`docs/forecast-v1.md`
+  section 4).
 
 ## 7. Scoring (`tsunamisim_core.scoring`)
 
@@ -352,13 +393,18 @@ Per zone z, minute t (one-minute steps from the first wake-up to the horizon), t
   policy's miss cost exceeds idle's and no policy's false-alarm cost exceeds always-max's. Skill S remains the
   leaderboard's metric.
 - **(as built)** The leaderboard (`scripts/hub_dataset.py`) also reports "Mean S, non-null": the mean of the per-event
-  S_e = 1 − C / C(idle) over the events with C(idle) > 0, each clipped at −1, next to the pooled S. Reason:
-  Kamchatka 2025 holds 98% of the eval idle cost, so the pooled eval S is close to one event's score (red team G3,
-  still open).
+  S_e = 1 − C / C(idle) over the events with C(idle) > 0, each clipped at −1, next to the pooled S. Reason: before
+  the 2026-12-17 re-split Kamchatka 2025 held 98% of the eval idle cost, so the pooled eval S was close to one
+  event's score (red team G3). After the re-split it holds 43%, spread over 4 threat events (section 1).
 - Censored zones score only thresholds at or below the censoring value. Unobserved zones are not scored. A threshold
   reached with a null `T_end` is scored to the horizon, with a note in the log.
+- **(as built)** A threshold whose `threshold_scored` flag is false (the truth noise band, section 4 item 10) is not
+  scored for that zone: no miss and no false alarm at any minute (`scoring.truth_arrays` `noise_ok`;
+  `SCORING_VERSION` "v1b-1"). The strata are unchanged: they use H2 and Z as before, and no event's stratum depends
+  on an unscored threshold. Reason: a reading within the gauge's own noise of a threshold cannot decide a hit or a
+  false alarm.
 - **(as built)** A censored zone is not scored at all after its gauge was lost + 1 h (`t_lost` + 60 min): no miss and
-  no false alarm (`scoring.truth_arrays` `tlost`, the live mask in `_terms`; `SCORING_VERSION` "v1a-2"). Reason:
+  no false alarm (`scoring.truth_arrays` `tlost`, the live mask in `_terms`; since `SCORING_VERSION` "v1a-2"). Reason:
   nothing is known about the zone after the loss, so keeping a warning there must not count as a false alarm (red team
   S1).
 

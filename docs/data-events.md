@@ -53,17 +53,27 @@ Kamchatka 2025 (`us6000qw60`), first releases:
 | 01:32:39 | us | origin + moment tensor | 8.8 Mww | |
 | 07:25:49 | us | finite fault | 8.83 Mw | then five more finite-fault versions by 09:04 |
 
-Counts per event: 13 to 42 versions. First visible (not withheld, not suspect) solution after origin: Iquique 9.8 min,
-Illapel 7.6, Simeonof 7.5, Kermadec 10.2, Chignik 4.2, Sand Point 5.2, Kamchatka foreshock 13.7, Kamchatka 11.2,
-Kamchatka M7.8 9.4, Davao 12.1, Aomori 15.3, Tonga 9.8, Sanriku 19.0, Sarangani 19.3, Rat Islands 11.8.
+Counts per event: 13 to 50 versions. First visible (not withheld, not suspect) solution after origin: Santa Cruz
+10.0 min, Iquique 9.8, Iquique aftershock 10.0, Illapel 7.6, Ecuador 8.6, Kaikoura 11.8, New Ireland 9.9, Simeonof
+7.5, Loyalty 11.1, Kermadec 10.2, Chignik 4.2, Michoacan 6.1, Mindanao 2023 9.8, Sand Point 5.2, Kamchatka foreshock
+13.7, Kamchatka 11.2, Kamchatka M7.8 9.4, Davao 12.1, Aomori 15.3, Tonga 9.8, Sanriku 19.0, Sarangani 19.3, Rat Islands
+11.8.
 
-**Gap: no real-time versions for 2010 Maule, 2011 Tohoku and 2012 Haida Gwaii.** ComCat's superseded versions for
-these events were all re-released later (earliest releases 2014-11-07, 2014-11-07 and 2014-01-03; the latest in 2022).
-For these three events `comcat_versions.json` contains only post-hoc solutions, all released years after the event, so
-an episode on its real clock would see no ComCat solution at all. Nothing was invented to fill this gap: instead the
-session falls back to the earthquake parameters printed in NTWC's bulletins (`data.bulletin_solutions`, `source:
-"at-bulletin"`, one solution per change, released at the bulletin's issue time), which are what the warning centres
-broadcast at the time (contract section 3; `docs/desk-v1.md`).
+**Gap: no real-time versions for the six events before 2013** (2006 Kuril, 2007 Pisco, 2009 Samoa, 2010 Maule, 2011
+Tohoku, 2012 Haida Gwaii). ComCat's superseded versions for these events were all re-released later (earliest
+releases 2014-11-07 for all but Haida Gwaii, 2014-01-03; the latest in 2022). For these events `comcat_versions.json`
+contains only post-hoc solutions, all released years after the event, so an episode on its real clock would see no
+ComCat solution at all. Nothing was invented to fill this gap: instead the session falls back to the earthquake
+parameters printed in NTWC's bulletins (`data.bulletin_solutions`, `source: "at-bulletin"`, one solution per change,
+released at the bulletin's issue time), which are what the warning centres broadcast at the time (contract section 3;
+`docs/desk-v1.md`). From 2013 Santa Cruz on, ComCat keeps the real-time versions (first visible solution at +4 to
++12 min for the 2013 to 2023 events).
+
+Bulletin solutions of the events added on 2026-12-17 (NTWC parameter blocks): 2006 Kuril M7.7 at +16.8 min, M8.1 at
++55.8 min; 2007 Pisco M7.5 at +14.1 min, M7.9 at +39.0 min; 2009 Samoa M7.9 at +13.8 min, M8.3 at +70.8 min, then
+M8.0 at +4.2 h and a relocation at +5.4 h. NTWC bulletins before about 2010 give the depth in miles only ("DEPTH - 21
+MILES"); `data.parse_bulletin_parameters` converts it (21 miles = 34 km) when no kilometre value is given. The
+2010-2012 bulletins, which give kilometres, parse as before.
 
 ## 2. Bulletins (`bulletins.json`, NTWC only) and PTWC products (`operator_raw.json`)
 
@@ -83,7 +93,9 @@ product whose stated origin time (parsed from `ORIGIN TIME ...`, `TIME - ...` or
 HST, ChST, SST, AKST/AKDT, PST/PDT and others) is more than 10 min from the event origin is dropped and listed in
 `operator_raw.json` → `skipped_other_quake` (PTWC) or counted (NTWC). A product that states no origin (for example a
 cancellation) is dropped only if its VTEC event number belongs to another earthquake's product. Dropped as other
-earthquakes: Iquique 10 (the 3 April 2014 M7.7 aftershock), Davao 17, Rat Islands 10, others 0 to 3.
+earthquakes: Iquique 10 (the 3 April 2014 M7.7 aftershock), Davao 17, Mindanao 2023 15, Rat Islands 10, Kaikoura 8,
+New Ireland 7, Loyalty 5, Pisco 4, Samoa 4, others 0 to 3. The aftershock itself is an event of its own
+(2014-04-03-iquique-aftershock), and the mainshock's products are dropped from it.
 
 **Issue time.** `issued_utc` is the WMO header time (DDHHMM, resolved against the archive's entry time). It is the
 transmission minute, truncated: IEM's own `entered` time is the in-text issuance line and can be 1 to 5 min earlier
@@ -125,7 +137,7 @@ Level rules (implemented in `src/tsunamisim_core/bulletins.py`):
   ABOVE 0.3 METERS FOR ANY COAST" sets every country an earlier PTWS message mentioned to 0 (`implied_zero`). PTWC
   never writes per-coast "threat has passed" lines in this data; the passed statements are global. The legacy
   boilerplate "LOCAL AUTHORITIES CAN ASSUME THE THREAT IS PASSED" does not count.
-- **Legacy PTWC bulletins** (2010, 2011, 2012, 2014): "TSUNAMI WARNING IS (IN EFFECT|REMAINS IN EFFECT) FOR a / b / c"
+- **Legacy PTWC bulletins** (2006 to April 2014): "TSUNAMI WARNING IS (IN EFFECT|REMAINS IN EFFECT) FOR a / b / c"
   → 2, "TSUNAMI WATCH ..." → 1, information bulletin → none. Each bulletin restates the complete lists, so a country
   listed before and absent now is set to 0; "IS NOW CANCELLED FOR <list>" sets those to 0; a cancellation sets all.
 - **US territories**: VTEC like Hawaii, mapped to `GUAM` + `NORTHERN MARIANAS` (TSUGUM) or `AMERICAN SAMOA` (TSUPPG);
@@ -133,8 +145,11 @@ Level rules (implemented in `src/tsunamisim_core/bulletins.py`):
 
 Country names are canonicalised (`canon_country`: `N. MARIANAS`, `CNMI` → `NORTHERN MARIANAS`; `FR. POLYNESIA` →
 `FRENCH POLYNESIA`; `BELAU` → `PALAU`; `CHINESE TAIPEI` → `TAIWAN`; `... IS.` → `... ISLAND(S)`; a `USA-` prefix is
-ignored). PTWC occasionally drops a separator at a line end ("COLOMBIA COSTA RICA") or writes two dots; such runs are
-split into known names. All 60 distinct names parsed across the events resolve to the 66 known PTWS names in `KNOWN_COUNTRIES`.
+ignored; `MINAMITORISHIMA`, the Japanese name the 2013 bulletins use, → `MARCUS ISLAND`). PTWC occasionally drops a
+separator at a line end ("COLOMBIA COSTA RICA") or writes two dots; such runs are split into known names. Santa Cruz
+2013 bulletins 6 and 8 run two names together without a space ("CHUUKJARVIS ISLAND"); that one string is split into
+`CHUUK` and `JARVIS ISLAND` by an explicit table (`_RUN_TOGETHER`), since their forecast-point tables list both. All
+60 distinct names parsed across the 29 events resolve to the 66 known PTWS names in `KNOWN_COUNTRIES`.
 
 ### `operator.json` (R5)
 
@@ -150,14 +165,25 @@ Products that set no zone are dropped. With the current zones.json (46 zones) ev
 
 | event | PTWC | kinds | NTWC | Hawaii max level |
 |---|---|---|---|---|
+| 2006-11-15-kuril | 10 | 4 legacy, 6 hawaii | 6 of 12 | 1 |
+| 2007-08-15-pisco | 8 | 4 legacy, 4 hawaii | 4 of 8 | 1 |
+| 2009-09-29-samoa | 11 | 4 legacy, 7 hawaii | 9 of 18 | 1 |
 | 2010-02-27-maule | 46 | 27 legacy, 19 hawaii | 25 of 50 | 2 |
 | 2011-03-11-tohoku | 43 | 27 legacy, 16 hawaii | 29 of 56 | 2 |
 | 2012-10-28-haida-gwaii | 16 | 3 legacy, 13 hawaii | 13 of 26 | 2 |
+| 2013-02-06-santa-cruz | 10 | 7 legacy, 3 hawaii | 3 of 3 | 0 |
 | 2014-04-01-iquique | 28 | 7 legacy, 20 hawaii, 1 samoa | 4 of 4 | 1 |
+| 2014-04-03-iquique-aftershock | 7 | 3 legacy, 2 hawaii, 2 samoa | 2 of 2 | 0 |
 | 2015-09-16-illapel | 74 | 27 ptws, 23 hawaii, 2 guam, 22 samoa | 23 of 65 | 1 |
+| 2016-04-16-ecuador | 8 | 5 ptws, 1 hawaii, 1 guam, 1 samoa | 2 of 4 | 0 |
+| 2016-11-13-kaikoura | 9 | 3 ptws (info), 2 hawaii, 2 guam, 2 samoa | 3 of 9 | 0 |
+| 2016-12-17-new-ireland | 10 | 4 ptws, 2 hawaii, 2 guam, 2 samoa | 2 of 6 | 0 |
 | 2020-07-22-simeonof | 10 | 3 ptws, 3 hawaii, 2 guam, 2 samoa | 5 of 18 | 0 |
+| 2021-02-10-loyalty | 13 | 7 ptws, 2 hawaii, 2 guam, 2 samoa | 2 of 5 | 0 |
 | 2021-03-04-kermadec | 30 | 20 ptws, 4 hawaii, 2 guam, 4 samoa | 4 of 8 | 0 (watch) |
 | 2021-07-29-chignik | 10 | 3 ptws, 3 hawaii, 2 guam, 2 samoa | 7 of 22 | 0 (watch) |
+| 2022-09-19-michoacan | 11 | 7 ptws, 2 hawaii, 1 guam, 1 samoa | 1 of 5 | 0 |
+| 2023-12-02-mindanao | 8 | 3 ptws, 1 hawaii, 3 guam, 1 samoa | 1 of 5 | 0 |
 | 2025-07-16-sand-point | 4 | 1 ptws (info), 1 hawaii, 1 guam, 1 samoa | 5 of 18 | 0 |
 | 2025-07-20-kamchatka-foreshock | 7 | 3 ptws, 2 hawaii, 1 guam, 1 samoa | 1 of 3 | 0 (watch) |
 | 2025-07-29-kamchatka | 66 | 24 ptws, 20 hawaii, 9 guam, 13 samoa | 30 of 90 | 2 |
@@ -169,8 +195,8 @@ Products that set no zone are dropped. With the current zones.json (46 zones) ev
 | 2026-06-07-sarangani | 14 | 6 ptws, 2 hawaii, 3 guam, 3 samoa | 2 of 5 | 0 |
 | 2026-11-30-rat-islands | 6 | 2 ptws, 2 hawaii, 1 guam, 1 samoa | 4 of 18 | 0 |
 
-Every event has PTWC products in IEM. Sand Point 2025 and Tonga 2026 have only information statements from PTWC
-(no threat message).
+Every event has PTWC products in IEM. Kaikoura 2016, Sand Point 2025 and Tonga 2026 have only information statements
+from PTWC (no threat message). "Legacy" counts the pre-October-2014 TSUPAC/TIBPAC bulletins (`ptws-legacy`).
 
 Kamchatka 2025 checks: PTWS message 1 header 23:34Z (M8.0; tsunami.gov says 23:34:36Z), threat "hazardous waves
 possible" for Russia and Japan; Hawaii watch 23:34Z, watch supplement 00:18Z, **warning 00:43Z** (2:43 pm HST),
@@ -180,16 +206,102 @@ text 0157 UTC) sets 59 countries to 0.
 
 ## 3. Gaps and known limits
 
-- **ComCat, 2010 to 2012**: no real-time solution versions (section 1); the session uses NTWC bulletin parameters.
-- **JMA**: no public archive of JMA's tsunami bulletins for these dates; no JMA products in `bulletins.json`, and the
-  `get_bulletins` tool says it returns NTWC's bulletins only.
+- **ComCat, 2006 to 2012**: no real-time solution versions (section 1); the session uses NTWC bulletin parameters.
+- **JMA**: JMA's tsunami bulletins for past events are not publicly archived (JMA publishes current products only),
+  so `bulletins.json` holds no JMA products and the `get_bulletins` tool says it returns NTWC's bulletins only. The
+  forward collector (`collector/`, `docs/collector.md`) now saves JMA's XML products as they are issued, so future
+  events can carry them; no V1 event uses them.
 - **Missing messages in IEM** (message-number gaps): Maule 2010 Hawaii message 1 (the stream starts at message 2, an
   advisory, 06:49Z) and NTWC TSUWCA messages 1 to 4; PTWS bulletin 26 is absent but a bulletin numbered 20 appears at
   08:59Z on 28 Feb (likely PTWC's typo for 26). Tohoku 2011 Hawaii message 14 and NTWC TSUWCA messages 1 to 2.
-  Illapel 2015 NTWC TSUWCA messages 2 to 3. Apparent gaps where numbering continues from information statements
-  (Haida Gwaii and Iquique TSUHWX, the TSUPPG streams) are not gaps.
+  Illapel 2015 NTWC TSUWCA messages 2 to 3. Pisco 2007 PTWS bulletin 2; Santa Cruz 2013 PTWS bulletin 7. Apparent
+  gaps where numbering continues from information statements (Haida Gwaii, Iquique and Pisco TSUHWX, the 2014
+  aftershock's TSUPAC, the TSUPPG streams) are not gaps. Kuril 2006 Hawaii message 2 is not missing: IEM has it
+  (12:17Z, issued after message 3), but its text gives the origin as "0200 PM HST 30 NOV 2006" (PTWC's typo), so the
+  parser drops it as another earthquake's (`skipped_other_quake`); message 4, four minutes later, repeats the same
+  Hawaii watch with the right origin.
 - **Issue-time precision**: minute (WMO header). The tsunami.gov per-message JSON
   (`https://www.tsunami.gov/events/PHEB/<yyyy>/<mm>/<dd>/<PTWC event id>/<message>/<WMO id>/PHEB.json`, PTWC event id
   = ComCat `pt` origin code without `pt`) has seconds for recent events; not used in V1.
 - **No per-island Hawaii products and no level-3 Hawaii products** occur in this data; the code paths exist and are
   unit-tested on synthetic text only.
+
+## 4. Splits (decision Q2, 2026-12-17)
+
+`scripts/split_events.py` writes the `split` field of `events.json` and refreshes its manifest row (`--write`);
+`--check` and `tests/test_events.py::test_split_follows_the_rule_and_the_strata_targets` fail if the file and the rule
+disagree. The rule:
+
+1. 2011 Tohoku is the showcase, and every event from 2025 or 2026 is eval (the "recent" slice, reported alongside).
+2. The three events the prompt was developed on in the 2026-12-16 pilot (Haida Gwaii 2012, Iquique 2014, Chignik
+   2021; `docs/runner.md`) stay dev.
+3. Every other pre-2025 threat event goes to eval; the other pre-2025 advisory and null events alternate dev, eval,
+   dev, … in origin-time order within their stratum.
+
+Strata are `scoring.stratum` on truth v1b-1: threat when some observed zone has Z ≥ 1 m, advisory when some observed
+zone has H2 ≥ 0.3 m, null otherwise.
+
+Why this rule:
+
+- Q2 asks for at least 4 threat events in eval. Only 6 events are threat events, and Tohoku is the showcase. With 4 in
+  eval, dev keeps 1: Iquique 2014.
+- Rule 2 keeps out of eval every event that a model was run on while the prompt was being tuned.
+- Strata are fixed by truth, so the split cannot change with any player's result.
+- Related events stay together. The Iquique mainshock and its aftershock are both dev, and the three Kamchatka 2025
+  events are all eval.
+- The two 8-zone events, 2006 Kuril and 2007 Pisco, go one to each split.
+
+| Event | Stratum | Split | Rule |
+|---|---|---|---|
+| 2006-11-15-kuril | advisory | dev | 3 (advisory 1) |
+| 2007-08-15-pisco | advisory | eval | 3 (advisory 2) |
+| 2009-09-29-samoa | threat | eval | 3 |
+| 2010-02-27-maule | threat | eval | 3 |
+| 2011-03-11-tohoku | threat | showcase | 1 |
+| 2012-10-28-haida-gwaii | advisory | dev | 2 |
+| 2013-02-06-santa-cruz | advisory | dev | 3 (advisory 3) |
+| 2014-04-01-iquique | threat | dev | 2 |
+| 2014-04-03-iquique-aftershock | null | dev | 3 (null 1) |
+| 2015-09-16-illapel | threat | eval | 3 |
+| 2016-04-16-ecuador | null | eval | 3 (null 2) |
+| 2016-11-13-kaikoura | null | dev | 3 (null 3) |
+| 2016-12-17-new-ireland | null | eval | 3 (null 4) |
+| 2020-07-22-simeonof | null | dev | 3 (null 5) |
+| 2021-02-10-loyalty | null | eval | 3 (null 6) |
+| 2021-03-04-kermadec | null | dev | 3 (null 7) |
+| 2021-07-29-chignik | null | dev | 2 |
+| 2022-09-19-michoacan | advisory | eval | 3 (advisory 4) |
+| 2023-12-02-mindanao | null | eval | 3 (null 8) |
+| 2025-07-29-kamchatka | threat | eval | 1 |
+| 2026-06-07-sarangani | advisory | eval | 1 |
+| the other eight 2025-2026 events | null | eval | 1 |
+
+| Split | Events | Threat | Advisory | Null | Idle cost ΣC(idle) | Mw |
+|---|---:|---:|---:|---:|---:|---|
+| dev | 9 | 1 | 3 | 5 | 80.24 | 7.7–8.3 |
+| eval | 19 | 4 | 3 | 12 | 504.21 | 7.3–8.8 |
+| eval, historical (before 2025) | 9 | 3 | 2 | 4 | 283.03 | 7.6–8.8 |
+| eval, recent (2025–2026) | 10 | 1 | 1 | 8 | 221.19 | 7.3–8.8 |
+| showcase | 1 | 1 | 0 | 0 | 241.43 | 9.1 |
+
+Kamchatka 2025 now holds 43% of the eval idle cost (216.05 of 504.21). Before the re-split it held 98% (red team
+G3).
+
+What used which events (nothing calibrated or tuned may use eval events):
+
+- **Forecast calibration:** refit on the 9 dev events only on 2026-12-17 (`docs/forecast-v1.md` section 4). The
+  tests require `fitted.events` to equal the dev split.
+- **Prompt p1–p3:** tuned in the 2026-12-16 pilot on Haida Gwaii, Iquique and Chignik. All three are dev.
+- **DART run-time rules** (`dart_window_h`, `dart_spike_m`, `dart_min_pred_m`, `dart_aggregate`): chosen on
+  2026-12-16 on the dev set of that day, which included Maule and Illapel, both eval now. Re-checked on the new dev set
+  only, they no longer give R3 its best dev skill (`docs/forecast-v1.md` section 3). They are unchanged, pending a
+  decision.
+- **Truth QC rules:** the same rules apply to every event. The control-window rule was motivated by Kermadec 2021,
+  which is dev.
+
+**Open:** the brief also asked for at least 2 threat events in dev. That cannot hold together with 4 in eval. The
+alternative is rule 3 with the threat events alternating eval, dev in origin-time order: Samoa eval, Maule dev,
+Illapel eval. That split gives 18 eval events (3 threat) and 10 dev events (2 threat), and Kamchatka would hold 60% of
+the eval idle cost. Its calibration, with Maule in dev, fits a magnitude slope of −0.66 against −0.94 (see
+`docs/forecast-v1.md` section 4, Limitations). Switching means changing rule 3 and re-running `split_events.py --write`,
+`calibrate_forecast.py`, `build_travel_times.py --manifest-only` and the references.

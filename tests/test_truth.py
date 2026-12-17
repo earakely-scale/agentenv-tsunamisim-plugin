@@ -295,3 +295,111 @@ def test_qc_max_flags_rejects_spiky_record():
     z = truth.zone_truth(t[0], dt, spiky, tide, origin, eta, qc_max_flags=20)
     assert not z["observed"] and "despiked" in z["qc_reject"] and z["n_despiked_window"] == 30
     assert truth.zone_truth(t[0], dt, spiky, tide, origin, eta)["observed"]  # QC off: contract-exact
+
+
+# ------------------------------------------------------------------------------- frozen-gauge censor (decision Q7a)
+
+
+def _frozen_case(t_fail_after_eta: float = 420.0, gappy: bool = True):
+    """A gauge whose record is only half complete before the wave and that freezes at the first crest's reading."""
+    t, dt, raw, tide, origin, eta = _wave_case()
+    rec = raw.copy()
+    t_on = eta - 1800
+    if gappy:
+        rec[(t >= t_on) & (t < eta + t_fail_after_eta) & (np.arange(t.size) % 2 == 1)] = np.nan
+    t_fail = eta + t_fail_after_eta
+    i_f = int(np.flatnonzero(t >= t_fail)[0])
+    rec[i_f:] = rec[i_f]
+    return t, dt, rec, tide, origin, eta, t_fail
+
+
+def test_frozen_gauge_is_censored_at_the_step_with_its_reading_as_lower_bound():
+    t, dt, rec, tide, origin, eta, t_fail = _frozen_case()
+    z = truth.zone_truth(t[0], dt, rec, tide, origin, eta, qc_offset_m=0.35, qc_frozen_tol_m=0.01)
+    assert z["observed"] and z["censored"] and "qc_reject" not in z
+    assert "frozen" in z["qc_censor"]
+    assert truth._parse_iso(z["t_lost"]) == t_fail
+    crest = 1.2 * math.sin(2 * math.pi * 420.0 / 1800.0) * math.exp(-420.0 / (4 * 3600))  # frozen reading, above tide
+    assert z["censor_value"] == pytest.approx(crest, abs=0.01) and z["Z"] == pytest.approx(crest, abs=0.01)
+    assert z["T_end"]["1"] is not None and z["T_end"]["3"] is None
+    # without the rule (and with it but a record that is not frozen) the same gauge is rejected, as before
+    zr = truth.zone_truth(t[0], dt, rec, tide, origin, eta, qc_offset_m=0.35)
+    assert not zr["observed"] and "offset" in zr["qc_reject"]
+
+
+def test_frozen_rule_needs_an_unambiguous_step():
+    t, dt, raw, tide, origin, eta = _wave_case()
+    t_on = eta - 1800
+    t_fail = eta + 420.0
+    gappy = raw.copy()
+    gappy[(t >= t_on) & (t < t_fail) & (np.arange(t.size) % 2 == 1)] = np.nan
+    kw = {"qc_offset_m": 0.35, "qc_frozen_tol_m": 0.01}
+    # a datum jump: the record keeps following the tide after the step -> not frozen -> rejected
+    jump = gappy.copy()
+    jump[t >= t_fail] += 1.5
+    zj = truth.zone_truth(t[0], dt, jump, tide, origin, eta, **kw)
+    assert not zj["observed"] and "offset" in zj["qc_reject"]
+    # a fill value: the record jumps in one step from the tide level to a constant -> rejected
+    fill = gappy.copy()
+    t_quiet = eta - 600.0                                # before the wave: the residual there is ~0
+    fill[t >= t_quiet] = 9.99
+    zf = truth.zone_truth(t[0], dt, fill, tide, origin, eta, **kw)
+    assert not zf["observed"] and "offset" in zf["qc_reject"]
+    # a freeze after the arrival window (T_onset + 5.4 h) -> not this rule
+    late = gappy.copy()
+    late[(t >= t_fail) & (t < t_on + 6 * 3600) & (np.arange(t.size) % 2 == 1)] = np.nan
+    i_l = int(np.flatnonzero(t >= t_on + 5.6 * 3600)[0])
+    late[i_l:] = late[i_l] if np.isfinite(late[i_l]) else late[i_l + 1]
+    zl = truth.zone_truth(t[0], dt, late, tide, origin, eta, **kw)
+    assert not zl.get("censored")
+
+
+def test_frozen_plateau_direct():
+    t, dt, rec, tide, origin, eta, t_fail = _frozen_case()
+    r, _, _ = truth.residual(t[0], dt, rec, tide, origin, eta)
+    t_on = eta - 1800
+    fp = truth.frozen_plateau(t, rec, r, t_on, t_on + 12 * 3600, t_on + 5.4 * 3600)
+    assert fp is not None and t[fp["i"]] == t_fail and fp["r_step"] > 1.0
+    # shorter than 2 h of plateau inside the window: not frozen
+    assert truth.frozen_plateau(t, rec, r, t_on, t_fail + 3600, t_on + 5.4 * 3600) is None
+
+
+def test_tohoku_ofunato_frozen_gauge_censored():
+    z = _truth("2011-03-11-tohoku")["zones"]["JP-SANRIKU"]
+    assert z["observed"] and z["censored"] and "frozen" in z.get("qc_censor", "")
+    assert z["t_lost"] == "2011-03-11T06:13:00Z"
+    assert 2.5 <= z["censor_value"] <= 3.5 and z["H2"] >= 1.0 and z["Z"] == z["censor_value"]
+
+
+# --------------------------------------------------------------------------------------- noise band (decision Q7b)
+
+
+def test_threshold_scored_noise_band():
+    assert truth.threshold_scored(0.297, 0.395, 0.024) == {"0.3": False, "1": True, "3": True}
+    assert truth.threshold_scored(0.365, 0.40, 0.005) == {"0.3": True, "1": True, "3": True}
+    assert truth.threshold_scored(1.10, 0.98, 0.01) == {"0.3": True, "1": False, "3": True}
+    assert truth.threshold_scored(0.29, 0.3, None) == {"0.3": True, "1": True, "3": True}
+    assert truth.threshold_scored(None, None, 0.05) == {"0.3": True, "1": True, "3": True}
+
+
+def test_noise_band_in_shipped_truth():
+    rat = _truth("2026-11-30-rat-islands")["zones"]["CL-RAPANUI"]
+    assert rat["H2"] == pytest.approx(0.297, abs=0.01) and rat["threshold_scored"]["0.3"] is False
+    hilo = _truth("2012-10-28-haida-gwaii")["zones"]["HI-HILO"]
+    assert hilo["H2"] >= 0.33 and all(hilo["threshold_scored"].values())
+    mind = _truth("2026-06-07-sarangani")["zones"]["PH-MINDANAO"]
+    assert mind["H2"] >= 0.6 and all(mind["threshold_scored"].values())
+
+
+def test_truth_files_carry_version_and_noise_flags():
+    files = sorted((DATA / "events").glob("*/truth.json"))
+    if not files:
+        pytest.skip("truth not built")
+    for p in files:
+        tr = json.loads(p.read_text())
+        assert tr["truth_version"] == truth.TRUTH_VERSION
+        for rec in tr["zones"].values():
+            if rec["observed"]:
+                ts = rec["threshold_scored"]
+                assert set(ts) == {"0.3", "1", "3"}
+                assert ts == truth.threshold_scored(rec["H2"], rec["Z"], rec["qc_hf_sigma"])

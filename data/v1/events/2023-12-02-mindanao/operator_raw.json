@@ -1,0 +1,401 @@
+{
+ "event_id": "2023-12-02-mindanao",
+ "source": "NWS PTWC products via IEM AFOS archive",
+ "products": [
+  {
+   "pil": "TSUPAC",
+   "wmo": "WEPA40 PHEB 021444",
+   "kind": "ptws",
+   "message_number": 1,
+   "headline": "PTWC TSUNAMI THREAT MESSAGE",
+   "hawaii": null,
+   "territory": null,
+   "countries": {
+    "PHILIPPINES": 2,
+    "INDONESIA": 2,
+    "PALAU": 2,
+    "MALAYSIA": 2
+   },
+   "flags": [
+    "unquantified"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2023-12-02T14:44:00Z",
+   "product_id": "202312021444-PHEB-WEPA40-TSUPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBHWX",
+   "wmo": "WEHW42 PHEB 021445",
+   "kind": "hawaii",
+   "message_number": 1,
+   "headline": "TSUNAMI INFORMATION STATEMENT",
+   "hawaii": {
+    "level": 0,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2023-12-02T14:45:00Z",
+   "product_id": "202312021445-PHEB-WEHW42-TIBHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBPPG",
+   "wmo": "WEZS42 PHEB 021446",
+   "kind": "samoa",
+   "message_number": 1,
+   "headline": "NO TSUNAMI THREAT FROM A DISTANT EARTHQUAKE",
+   "hawaii": null,
+   "territory": {
+    "level": 0,
+    "watch": false
+   },
+   "countries": {
+    "AMERICAN SAMOA": 0
+   },
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2023-12-02T14:46:00Z",
+   "product_id": "202312021446-PHEB-WEZS42-TIBPPG",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBGUM",
+   "wmo": "WEGM42 PHEB 021451",
+   "kind": "guam",
+   "message_number": 1,
+   "headline": "POSSIBLE TSUNAMI THREAT TO GUAM/CNMI FROM A DISTANT EARTHQUAKE",
+   "hawaii": null,
+   "territory": {
+    "level": 0,
+    "watch": false
+   },
+   "countries": {
+    "GUAM": 0,
+    "NORTHERN MARIANAS": 0
+   },
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2023-12-02T14:51:00Z",
+   "product_id": "202312021451-PHEB-WEGM42-TIBGUM",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBGUM",
+   "wmo": "WEGM42 PHEB 021537",
+   "kind": "guam",
+   "message_number": 2,
+   "headline": "POSSIBLE TSUNAMI THREAT TO GUAM/CNMIFROM A DISTANT EARTHQUAKE - UPDATE",
+   "hawaii": null,
+   "territory": {
+    "level": 0,
+    "watch": false
+   },
+   "countries": {
+    "GUAM": 0,
+    "NORTHERN MARIANAS": 0
+   },
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2023-12-02T15:37:00Z",
+   "product_id": "202312021537-PHEB-WEGM42-TIBGUM",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUPAC",
+   "wmo": "WEPA40 PHEB 021537",
+   "kind": "ptws",
+   "message_number": 2,
+   "headline": "PTWC TSUNAMI THREAT MESSAGE",
+   "hawaii": null,
+   "territory": null,
+   "countries": {
+    "PHILIPPINES": 2,
+    "PALAU": 1,
+    "AMERICAN SAMOA": 0,
+    "CHINA": 0,
+    "CHUUK": 0,
+    "COOK ISLANDS": 0,
+    "FIJI": 0,
+    "FRENCH POLYNESIA": 0,
+    "GUAM": 0,
+    "HAWAII": 0,
+    "HOWLAND AND BAKER": 0,
+    "INDONESIA": 0,
+    "JAPAN": 0,
+    "JARVIS ISLAND": 0,
+    "JOHNSTON ATOLL": 0,
+    "KIRIBATI": 0,
+    "KOSRAE": 0,
+    "MALAYSIA": 0,
+    "MARSHALL ISLANDS": 0,
+    "MIDWAY ISLAND": 0,
+    "NAURU": 0,
+    "NORTHERN MARIANAS": 0,
+    "NORTHWESTERN HAWAIIAN ISLANDS": 0,
+    "PALMYRA ISLAND": 0,
+    "PAPUA NEW GUINEA": 0,
+    "POHNPEI": 0,
+    "REPUBLIC OF KOREA": 0,
+    "SAMOA": 0,
+    "SOLOMON ISLANDS": 0,
+    "TAIWAN": 0,
+    "TOKELAU": 0,
+    "TONGA": 0,
+    "TUVALU": 0,
+    "VANUATU": 0,
+    "WAKE ISLAND": 0,
+    "WALLIS AND FUTUNA": 0,
+    "YAP": 0
+   },
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2023-12-02T15:37:00Z",
+   "product_id": "202312021535-PHEB-WEPA40-TSUPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBGUM",
+   "wmo": "WEGM42 PHEB 021553",
+   "kind": "guam",
+   "message_number": 3,
+   "headline": "NO TSUNAMI THREAT TO GUAM/CNMI FROM A DISTANT EARTHQUAKE",
+   "hawaii": null,
+   "territory": {
+    "level": 0,
+    "watch": false
+   },
+   "countries": {
+    "GUAM": 0,
+    "NORTHERN MARIANAS": 0
+   },
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2023-12-02T15:53:00Z",
+   "product_id": "202312021553-PHEB-WEGM42-TIBGUM",
+   "origin_stated": true
+  },
+  {
+   "pil": "TSUPAC",
+   "wmo": "WEPA40 PHEB 021646",
+   "kind": "ptws",
+   "message_number": 3,
+   "headline": "PTWC FINAL TSUNAMI THREAT MESSAGE",
+   "hawaii": null,
+   "territory": null,
+   "countries": {
+    "AMERICAN SAMOA": 0,
+    "CHINA": 0,
+    "CHUUK": 0,
+    "COOK ISLANDS": 0,
+    "FIJI": 0,
+    "FRENCH POLYNESIA": 0,
+    "GUAM": 0,
+    "HAWAII": 0,
+    "HOWLAND AND BAKER": 0,
+    "INDONESIA": 0,
+    "JAPAN": 0,
+    "JARVIS ISLAND": 0,
+    "JOHNSTON ATOLL": 0,
+    "KIRIBATI": 0,
+    "KOSRAE": 0,
+    "MALAYSIA": 0,
+    "MARSHALL ISLANDS": 0,
+    "MIDWAY ISLAND": 0,
+    "NAURU": 0,
+    "NORTHERN MARIANAS": 0,
+    "NORTHWESTERN HAWAIIAN ISLANDS": 0,
+    "PALAU": 0,
+    "PALMYRA ISLAND": 0,
+    "PAPUA NEW GUINEA": 0,
+    "PHILIPPINES": 0,
+    "POHNPEI": 0,
+    "REPUBLIC OF KOREA": 0,
+    "SAMOA": 0,
+    "SOLOMON ISLANDS": 0,
+    "TAIWAN": 0,
+    "TOKELAU": 0,
+    "TONGA": 0,
+    "TUVALU": 0,
+    "VANUATU": 0,
+    "WAKE ISLAND": 0,
+    "WALLIS AND FUTUNA": 0,
+    "YAP": 0
+   },
+   "flags": [],
+   "passed": true,
+   "cancellation": true,
+   "info": false,
+   "vtec": [],
+   "issued_utc": "2023-12-02T16:46:00Z",
+   "product_id": "202312021645-PHEB-WEPA40-TSUPAC",
+   "origin_stated": true,
+   "implied_zero": [
+    "AMERICAN SAMOA",
+    "CHINA",
+    "CHUUK",
+    "COOK ISLANDS",
+    "FIJI",
+    "FRENCH POLYNESIA",
+    "GUAM",
+    "HAWAII",
+    "HOWLAND AND BAKER",
+    "INDONESIA",
+    "JAPAN",
+    "JARVIS ISLAND",
+    "JOHNSTON ATOLL",
+    "KIRIBATI",
+    "KOSRAE",
+    "MALAYSIA",
+    "MARSHALL ISLANDS",
+    "MIDWAY ISLAND",
+    "NAURU",
+    "NORTHERN MARIANAS",
+    "NORTHWESTERN HAWAIIAN ISLANDS",
+    "PALAU",
+    "PALMYRA ISLAND",
+    "PAPUA NEW GUINEA",
+    "PHILIPPINES",
+    "POHNPEI",
+    "REPUBLIC OF KOREA",
+    "SAMOA",
+    "SOLOMON ISLANDS",
+    "TAIWAN",
+    "TOKELAU",
+    "TONGA",
+    "TUVALU",
+    "VANUATU",
+    "WAKE ISLAND",
+    "WALLIS AND FUTUNA",
+    "YAP"
+   ]
+  }
+ ],
+ "skipped_other_quake": [
+  {
+   "product_id": "202312021617-PHEB-WEPA42-TIBPAC",
+   "issued_utc": "2023-12-02T16:20:00Z",
+   "pil": "TIBPAC",
+   "reason": "stated origin 2023-12-02T16:04:00Z is not the event origin"
+  },
+  {
+   "product_id": "202312021623-PHEB-WEHW42-TIBHWX",
+   "issued_utc": "2023-12-02T16:23:00Z",
+   "pil": "TIBHWX",
+   "reason": "stated origin 2023-12-02T16:04:00Z is not the event origin"
+  },
+  {
+   "product_id": "202312021623-PHEB-WEZS42-TIBPPG",
+   "issued_utc": "2023-12-02T16:23:00Z",
+   "pil": "TIBPPG",
+   "reason": "stated origin 2023-12-02T16:04:00Z is not the event origin"
+  },
+  {
+   "product_id": "202312021624-PHEB-WEGM42-TIBGUM",
+   "issued_utc": "2023-12-02T16:24:00Z",
+   "pil": "TIBGUM",
+   "reason": "stated origin 2023-12-02T16:04:00Z is not the event origin"
+  },
+  {
+   "product_id": "202312021628-PAAQ-WEAK53-TIBAK1",
+   "issued_utc": "2023-12-02T16:28:00Z",
+   "pil": "TIBAK1",
+   "reason": "stated origin 2023-12-02T16:04:00Z is not the event origin"
+  },
+  {
+   "product_id": "202312031042-PHEB-WEPA42-TIBPAC",
+   "issued_utc": "2023-12-03T10:42:00Z",
+   "pil": "TIBPAC",
+   "reason": "stated origin 2023-12-03T10:36:00Z is not the event origin"
+  },
+  {
+   "product_id": "202312031043-PHEB-WEGM42-TIBGUM",
+   "issued_utc": "2023-12-03T10:43:00Z",
+   "pil": "TIBGUM",
+   "reason": "stated origin 2023-12-03T10:36:00Z is not the event origin"
+  },
+  {
+   "product_id": "202312031043-PHEB-WEHW42-TIBHWX",
+   "issued_utc": "2023-12-03T10:43:00Z",
+   "pil": "TIBHWX",
+   "reason": "stated origin 2023-12-03T10:36:00Z is not the event origin"
+  },
+  {
+   "product_id": "202312031043-PHEB-WEZS42-TIBPPG",
+   "issued_utc": "2023-12-03T10:43:00Z",
+   "pil": "TIBPPG",
+   "reason": "stated origin 2023-12-03T10:36:00Z is not the event origin"
+  },
+  {
+   "product_id": "202312031045-PAAQ-WEAK53-TIBAK1",
+   "issued_utc": "2023-12-03T10:45:00Z",
+   "pil": "TIBAK1",
+   "reason": "stated origin 2023-12-03T10:36:00Z is not the event origin"
+  },
+  {
+   "product_id": "202312031958-PHEB-WEPA42-TIBPAC",
+   "issued_utc": "2023-12-03T19:58:00Z",
+   "pil": "TIBPAC",
+   "reason": "stated origin 2023-12-03T19:50:00Z is not the event origin"
+  },
+  {
+   "product_id": "202312031959-PHEB-WEHW42-TIBHWX",
+   "issued_utc": "2023-12-03T19:59:00Z",
+   "pil": "TIBHWX",
+   "reason": "stated origin 2023-12-03T19:50:00Z is not the event origin"
+  },
+  {
+   "product_id": "202312031959-PHEB-WEZS42-TIBPPG",
+   "issued_utc": "2023-12-03T19:59:00Z",
+   "pil": "TIBPPG",
+   "reason": "stated origin 2023-12-03T19:50:00Z is not the event origin"
+  },
+  {
+   "product_id": "202312032000-PAAQ-WEAK53-TIBAK1",
+   "issued_utc": "2023-12-03T20:00:00Z",
+   "pil": "TIBAK1",
+   "reason": "stated origin 2023-12-03T19:51:00Z is not the event origin"
+  },
+  {
+   "product_id": "202312032000-PHEB-WEGM42-TIBGUM",
+   "issued_utc": "2023-12-03T20:00:00Z",
+   "pil": "TIBGUM",
+   "reason": "stated origin 2023-12-03T19:50:00Z is not the event origin"
+  }
+ ]
+}

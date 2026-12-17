@@ -1,0 +1,260 @@
+{
+ "event_id": "2016-11-13-kaikoura",
+ "source": "NWS PTWC products via IEM AFOS archive",
+ "products": [
+  {
+   "pil": "TIBPAC",
+   "wmo": "WEPA42 PHEB 131113",
+   "kind": "ptws",
+   "message_number": 1,
+   "headline": "PTWC TSUNAMI INFORMATION STATEMENT",
+   "hawaii": null,
+   "territory": null,
+   "countries": {},
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2016-11-13T11:13:00Z",
+   "product_id": "201611131112-PHEB-WEPA42-TIBPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBPPG",
+   "wmo": "WEZS42 PHEB 131114",
+   "kind": "samoa",
+   "message_number": 1,
+   "headline": "NO TSUNAMI THREAT FROM A DISTANT EARTHQUAKE",
+   "hawaii": null,
+   "territory": {
+    "level": 0,
+    "watch": false
+   },
+   "countries": {
+    "AMERICAN SAMOA": 0
+   },
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2016-11-13T11:14:00Z",
+   "product_id": "201611131114-PHEB-WEZS42-TIBPPG",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBHWX",
+   "wmo": "WEHW42 PHEB 131115",
+   "kind": "hawaii",
+   "message_number": 1,
+   "headline": "TSUNAMI INFORMATION STATEMENT",
+   "hawaii": {
+    "level": 0,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2016-11-13T11:15:00Z",
+   "product_id": "201611131115-PHEB-WEHW42-TIBHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBGUM",
+   "wmo": "WEGM42 PHEB 131116",
+   "kind": "guam",
+   "message_number": 1,
+   "headline": "NO TSUNAMI THREAT TO GUAM/CNMI FROM A DISTANT EARTHQUAKE",
+   "hawaii": null,
+   "territory": {
+    "level": 0,
+    "watch": false
+   },
+   "countries": {
+    "GUAM": 0,
+    "NORTHERN MARIANAS": 0
+   },
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2016-11-13T11:16:00Z",
+   "product_id": "201611131116-PHEB-WEGM42-TIBGUM",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBPAC",
+   "wmo": "WEPA42 PHEB 131150",
+   "kind": "ptws",
+   "message_number": 2,
+   "headline": "PTWC TSUNAMI INFORMATION STATEMENT",
+   "hawaii": null,
+   "territory": null,
+   "countries": {},
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2016-11-13T11:50:00Z",
+   "product_id": "201611131143-PHEB-WEPA42-TIBPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBPAC",
+   "wmo": "WEPA42 PHEB 131304",
+   "kind": "ptws",
+   "message_number": 3,
+   "headline": "PTWC TSUNAMI INFORMATION STATEMENT",
+   "hawaii": null,
+   "territory": null,
+   "countries": {},
+   "flags": [],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2016-11-13T13:04:00Z",
+   "product_id": "201611131259-PHEB-WEPA42-TIBPAC",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBHWX",
+   "wmo": "WEHW42 PHEB 131336",
+   "kind": "hawaii",
+   "message_number": 2,
+   "headline": "TSUNAMI INFORMATION STATEMENT",
+   "hawaii": {
+    "level": 0,
+    "islands": "statewide",
+    "watch": false
+   },
+   "territory": null,
+   "countries": {},
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2016-11-13T13:36:00Z",
+   "product_id": "201611131336-PHEB-WEHW42-TIBHWX",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBPPG",
+   "wmo": "WEZS42 PHEB 131354",
+   "kind": "samoa",
+   "message_number": 2,
+   "headline": "NO TSUNAMI THREAT FROM A DISTANT EARTHQUAKE - UPDATE",
+   "hawaii": null,
+   "territory": {
+    "level": 0,
+    "watch": false
+   },
+   "countries": {
+    "AMERICAN SAMOA": 0
+   },
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2016-11-13T13:54:00Z",
+   "product_id": "201611131354-PHEB-WEZS42-TIBPPG",
+   "origin_stated": true
+  },
+  {
+   "pil": "TIBGUM",
+   "wmo": "WEGM42 PHEB 131355",
+   "kind": "guam",
+   "message_number": 2,
+   "headline": "NO TSUNAMI THREAT TO GUAM/CNMI FROM A DISTANT EARTHQUAKE - UPDATE",
+   "hawaii": null,
+   "territory": {
+    "level": 0,
+    "watch": false
+   },
+   "countries": {
+    "GUAM": 0,
+    "NORTHERN MARIANAS": 0
+   },
+   "flags": [
+    "no-vtec"
+   ],
+   "passed": false,
+   "cancellation": false,
+   "info": true,
+   "vtec": [],
+   "issued_utc": "2016-11-13T13:55:00Z",
+   "product_id": "201611131355-PHEB-WEGM42-TIBGUM",
+   "origin_stated": true
+  }
+ ],
+ "skipped_other_quake": [
+  {
+   "product_id": "201611131156-PAAQ-WEAK53-TIBAK1",
+   "issued_utc": "2016-11-13T11:56:00Z",
+   "pil": "TIBAK1",
+   "reason": "stated origin 2016-11-13T11:32:00Z is not the event origin"
+  },
+  {
+   "product_id": "201611140042-PHEB-WEPA42-TIBPAC",
+   "issued_utc": "2016-11-14T00:42:00Z",
+   "pil": "TIBPAC",
+   "reason": "stated origin 2016-11-14T00:34:00Z is not the event origin"
+  },
+  {
+   "product_id": "201611140043-PHEB-WEHW42-TIBHWX",
+   "issued_utc": "2016-11-14T00:43:00Z",
+   "pil": "TIBHWX",
+   "reason": "stated origin 2016-11-14T00:34:00Z is not the event origin"
+  },
+  {
+   "product_id": "201611140043-PHEB-WEZS42-TIBPPG",
+   "issued_utc": "2016-11-14T00:43:00Z",
+   "pil": "TIBPPG",
+   "reason": "stated origin 2016-11-14T00:34:00Z is not the event origin"
+  },
+  {
+   "product_id": "201611140044-PAAQ-WEAK53-TIBAK1",
+   "issued_utc": "2016-11-14T00:44:00Z",
+   "pil": "TIBAK1",
+   "reason": "stated origin 2016-11-14T00:34:00Z is not the event origin"
+  },
+  {
+   "product_id": "201611140044-PHEB-WEGM42-TIBGUM",
+   "issued_utc": "2016-11-14T00:44:00Z",
+   "pil": "TIBGUM",
+   "reason": "stated origin 2016-11-14T00:34:00Z is not the event origin"
+  },
+  {
+   "product_id": "201611140047-PHEB-WEZS42-TIBPPG",
+   "issued_utc": "2016-11-14T00:47:00Z",
+   "pil": "TIBPPG",
+   "reason": "stated origin 2016-11-14T00:34:00Z is not the event origin"
+  },
+  {
+   "product_id": "201611140218-PAAQ-WEAK53-TIBAK1",
+   "issued_utc": "2016-11-14T02:18:00Z",
+   "pil": "TIBAK1",
+   "reason": "stated origin 2016-11-14T02:12:00Z is not the event origin"
+  }
+ ]
+}

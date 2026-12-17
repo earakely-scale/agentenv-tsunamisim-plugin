@@ -255,7 +255,7 @@ def test_dataset_card(dataset):
     assert "path: results/dev.jsonl" in front and "results/eval.jsonl" not in front   # only splits that exist
     assert "<!--" not in card                                                         # every block filled
     for must in ("EXERCISE", "not for operational use", "NOAA", "IOC", "USGS", "NDBC", "CC BY-NC 4.0",
-                 "Apache-2.0", "ETOPO1", "JMA", "latenc", "at-bulletin", "near-null", "Provisional weights",
+                 "Apache-2.0", "ETOPO 2022", "JMA", "latenc", "at-bulletin", "near-null", "doi:10.25921/fd45-gt74", "Provisional weights",
                  "pending derivation from measured costs and external review", "α × 10", "no internet",
                  "Recall probe", "1000 tool calls"):
         assert must.lower() in card.lower(), must

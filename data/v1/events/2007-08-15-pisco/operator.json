@@ -1,0 +1,119 @@
+{
+ "products": [
+  {
+   "issued_utc": "2007-08-15T23:54:00Z",
+   "pil": "TIBHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "TSUNAMI INFORMATION"
+  },
+  {
+   "issued_utc": "2007-08-16T00:19:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws-legacy",
+   "levels": {
+    "CR-QUEPOS": 1,
+    "MX-GUERRERO": 1,
+    "MX-MANZANILLO": 1,
+    "SV-ACAJUTLA": 1
+   },
+   "headline": "A TSUNAMI WARNING AND WATCH ARE IN EFFECT"
+  },
+  {
+   "issued_utc": "2007-08-16T00:20:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 1,
+    "HI-HONOLULU": 1,
+    "HI-KAHULUI": 1,
+    "HI-KAWAIHAE": 1,
+    "HI-NAWILIWILI": 1
+   },
+   "headline": "TSUNAMI ADVISORY"
+  },
+  {
+   "issued_utc": "2007-08-16T01:26:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws-legacy",
+   "levels": {
+    "CL-ANTOFAGASTA": 2,
+    "CL-COQUIMBO": 2,
+    "CL-IQUIQUE": 2,
+    "CL-RAPANUI": 2,
+    "CL-TALCAHUANO": 2,
+    "CL-VALPARAISO": 2,
+    "CO-TUMACO": 2,
+    "CR-QUEPOS": 2,
+    "EC-GALAPAGOS": 2,
+    "EC-LIBERTAD": 2,
+    "MX-GUERRERO": 1,
+    "MX-MANZANILLO": 1,
+    "PE-CALLAO": 2,
+    "SV-ACAJUTLA": 1
+   },
+   "headline": "A TSUNAMI WARNING AND WATCH ARE IN EFFECT"
+  },
+  {
+   "issued_utc": "2007-08-16T01:29:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 1,
+    "HI-HONOLULU": 1,
+    "HI-KAHULUI": 1,
+    "HI-KAWAIHAE": 1,
+    "HI-NAWILIWILI": 1
+   },
+   "headline": "TSUNAMI ADVISORY SUPPLEMENT"
+  },
+  {
+   "issued_utc": "2007-08-16T02:09:00Z",
+   "pil": "TSUPAC",
+   "kind": "ptws",
+   "subkind": "ptws-legacy",
+   "levels": {
+    "CL-ANTOFAGASTA": 0,
+    "CL-COQUIMBO": 0,
+    "CL-IQUIQUE": 0,
+    "CL-RAPANUI": 0,
+    "CL-TALCAHUANO": 0,
+    "CL-VALPARAISO": 0,
+    "CO-TUMACO": 0,
+    "CR-QUEPOS": 0,
+    "EC-GALAPAGOS": 0,
+    "EC-LIBERTAD": 0,
+    "MX-GUERRERO": 0,
+    "MX-MANZANILLO": 0,
+    "PE-CALLAO": 0,
+    "SV-ACAJUTLA": 0
+   },
+   "headline": "TSUNAMI WARNING AND WATCH CANCELLATION"
+  },
+  {
+   "issued_utc": "2007-08-16T02:10:00Z",
+   "pil": "TSUHWX",
+   "kind": "hawaii",
+   "subkind": "hawaii",
+   "levels": {
+    "HI-HILO": 0,
+    "HI-HONOLULU": 0,
+    "HI-KAHULUI": 0,
+    "HI-KAWAIHAE": 0,
+    "HI-NAWILIWILI": 0
+   },
+   "headline": "FINAL TSUNAMI ADVISORY"
+  }
+ ]
+}

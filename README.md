@@ -21,7 +21,7 @@ Warning Center (PTWC) during a real earthquake:
 - **The duty scientist's call.** The agent is PTWC's duty scientist, paged 3 minutes after a real earthquake. For each
   of 46 coastal forecast zones around the Pacific it sets a threat level: none, advisory (0.3 to 1 m), warning (1 to
   3 m) or major warning (over 3 m). It can raise, lower or cancel any zone at any time.
-- **A real event, replayed.** Each of the 18 events (2010 to 2026) is rebuilt from archived data, and each item appears
+- **A real event, replayed.** Each of the 29 events (2006 to 2026) is rebuilt from archived data, and each item appears
   at the minute it was public: USGS ComCat earthquake solutions as they were revised, the National Tsunami Warning
   Center's (NTWC) bulletins, DART bottom-pressure records on their transmission schedule, and tide gauges with each
   station's reporting delay. PTWC's own products and solutions are never shown: the agent has to make PTWC's call.
@@ -158,22 +158,40 @@ How to read this:
 
 ### Events
 
-Eighteen real earthquakes in three fixed splits: **dev** (7) is the only split anything may be calibrated on;
-**showcase** is 2011 Tohoku, a blinded showcase that never appears in a headline; **eval** (10) holds every event from
-16 July 2025 on. The truth columns come from each event's `truth.json`: a zone (of 46) is observed when its gauge
+29 real earthquakes in three splits, assigned on 2026-12-17 by the rule in
+[`docs/data-events.md`](docs/data-events.md) section 4 (`scripts/split_events.py`):
+
+- **dev** (9) is the only split anything may be calibrated or tuned on.
+- **showcase** is 2011 Tohoku, a blinded showcase that never appears in a headline.
+- **eval** (19) holds 9 historical events and every event from 16 July 2025 on. Those 10 recent events are also
+  reported as their own "recent" slice.
+
+The results above were run on the original 18 events with the earlier split (7 dev, 10 eval), before 11 historical
+events were added (³ below). The truth columns come from each event's `truth.json`: a zone (of 46) is observed when its gauge
 recorded at least 90% of the first 6 hours of its window, which opens 30 min before the expected arrival, and the
 record passes the quality checks ([Scoring](#scoring), [Known gaps](#known-gaps)).
 
 | Event | Origin (UTC) | Mw | Split | First solution | Zones observed | Zones with H2 ≥ 0.3 m | Max H2, m (zone) | Max Z, m (zone) | Stratum |
 |---|---|---:|---|---|---:|---:|---|---|---|
-| Maule, Chile | 2010-02-27 06:34 | 8.8 | dev | +14.8 min, NTWC bulletin¹ | 28 (2 censored) | 18 | 1.905 (CL-VALPARAISO) | 2.505 (CL-VALPARAISO) | threat |
-| Tohoku, Japan | 2011-03-11 05:46 | 9.1 | showcase | +11.6 min, NTWC bulletin¹ | 30 | 23 | 1.985 (HI-KAHULUI) | 2.825 (JP-HOKKAIDO-E) | threat |
+| Kuril Islands | 2006-11-15 11:14 | 8.3 | dev³ | +16.8 min, NTWC bulletin¹ | 8 | 3 | 0.802 (HI-KAHULUI) | 0.816 (HI-KAHULUI) | advisory |
+| Pisco, Peru | 2007-08-15 23:40 | 8.0 | eval³ | +14.1 min, NTWC bulletin¹ | 8 | 1 | 0.338 (HI-HILO) | 0.345 (HI-HILO) | advisory |
+| Samoa | 2009-09-29 17:48 | 8.1 | eval³ | +13.8 min, NTWC bulletin¹ | 31 | 5 | 2.030 (AS-PAGOPAGO) | 2.164 (AS-PAGOPAGO) | threat |
+| Maule, Chile | 2010-02-27 06:34 | 8.8 | eval | +14.8 min, NTWC bulletin¹ | 28 (2 censored) | 18 | 1.905 (CL-VALPARAISO) | 2.505 (CL-VALPARAISO) | threat |
+| Tohoku, Japan | 2011-03-11 05:46 | 9.1 | showcase | +11.6 min, NTWC bulletin¹ | 31 (1 censored) | 24 | 1.985 (HI-KAHULUI) | 3.353 (JP-SANRIKU) | threat |
 | Haida Gwaii, Canada | 2012-10-28 03:04 | 7.8 | dev | +2.9 min, NTWC bulletin¹ | 40 | 4 | 0.762 (HI-KAHULUI) | 0.770 (HI-KAHULUI) | advisory |
+| Santa Cruz Islands | 2013-02-06 01:12 | 8.0 | dev³ | +10.0 min, NTWC (ComCat) | 35 | 2 | 0.448 (NC-LOYALTY) | 0.315 (VU-EFATE) | advisory |
 | Iquique, Chile | 2014-04-01 23:46 | 8.2 | dev | +9.8 min, NTWC (ComCat) | 40 | 6 | 2.084 (CL-IQUIQUE) | 1.827 (CL-IQUIQUE) | threat |
-| Illapel, Chile | 2015-09-16 22:54 | 8.3 | dev | +7.6 min, NTWC (ComCat) | 33 (1 censored) | 10 | 3.425 (CL-COQUIMBO) | 4.614 (CL-COQUIMBO) | threat |
+| Iquique M7.7 aftershock | 2014-04-03 02:43 | 7.7 | dev³ | +10.0 min, NTWC (ComCat) | 38 | 0 | 0.230 (CL-COQUIMBO) | 0.494 (JP-SANRIKU) | null |
+| Illapel, Chile | 2015-09-16 22:54 | 8.3 | eval | +7.6 min, NTWC (ComCat) | 33 (1 censored) | 10 | 3.425 (CL-COQUIMBO) | 4.614 (CL-COQUIMBO) | threat |
+| Muisne, Ecuador | 2016-04-16 23:58 | 7.8 | eval³ | +8.6 min, NTWC (ComCat) | 39 | 0 | 0.229 (EC-LIBERTAD) | 0.286 (EC-LIBERTAD) | null |
+| Kaikoura, New Zealand | 2016-11-13 11:02 | 7.8 | dev³ | +11.8 min, NTWC (ComCat) | 31 | 0 | 0.181 (CL-IQUIQUE) | 0.264 (KI-KIRITIMATI) | null |
+| New Ireland, Papua New Guinea | 2016-12-17 10:51 | 7.9 | eval³ | +9.9 min, NTWC (ComCat) | 31 | 0 | 0.092 (HI-KAHULUI) | 0.237 (EC-LIBERTAD) | null |
 | Simeonof, Alaska | 2020-07-22 06:12 | 7.8 | dev | +7.5 min, NTWC (ComCat) | 36 | 0 | 0.108 (CL-TALCAHUANO) | 0.127 (CL-TALCAHUANO) | null |
+| Loyalty Islands | 2021-02-10 13:19 | 7.7 | eval³ | +11.1 min, NTWC (ComCat) | 31 | 0 | 0.195 (NC-LOYALTY) | 0.236 (PF-MARQUESAS) | null |
 | Kermadec Islands | 2021-03-04 19:28 | 8.1 | dev | +10.2 min, NTWC (ComCat) | 38 | 0 | 0.218 (PF-MARQUESAS) | 0.234 (EC-LIBERTAD) | null |
 | Chignik, Alaska | 2021-07-29 06:15 | 8.2 | dev | +4.2 min, Alaska EQ Center (ComCat) | 34 | 0 | 0.191 (CL-RAPANUI) | 0.221 (CL-RAPANUI) | null |
+| Michoacan, Mexico | 2022-09-19 18:05 | 7.6 | eval³ | +6.1 min, NTWC (ComCat) | 42 | 2 | 0.813 (MX-MANZANILLO) | 0.876 (MX-MANZANILLO) | advisory |
+| Hinatuan, Mindanao | 2023-12-02 14:37 | 7.6 | eval³ | +9.8 min, NTWC (ComCat) | 38 | 0 | 0.221 (CL-IQUIQUE) | 0.287 (CL-IQUIQUE) | null |
 | Sand Point, Alaska | 2025-07-16 20:37 | 7.3 | eval | +5.2 min, NTWC (ComCat) | 44 | 0 | 0.263 (CL-RAPANUI) | 0.201 (MX-GUERRERO) | null |
 | Kamchatka foreshock | 2025-07-20 06:49 | 7.4 | eval | +13.7 min, NTWC (ComCat) | 45 | 0 | 0.118 (PE-CALLAO) | 0.165 (CL-TALCAHUANO) | null |
 | Kamchatka | 2025-07-29 23:24 | 8.8 | eval | +11.2 min, NTWC (ComCat) | 45 | 25 | 1.743 (HI-KAHULUI) | 1.620 (CL-TALCAHUANO) | threat |
@@ -186,13 +204,17 @@ record passes the quality checks ([Scoring](#scoring), [Known gaps](#known-gaps)
 | Rat Islands, Aleutians | 2026-11-30 03:07 | 7.4 | eval | +11.8 min, USGS (ComCat)² | 43 | 0 | 0.297 (CL-RAPANUI) | 0.395 (CL-RAPANUI) | null |
 
 "First solution" is the first earthquake solution the agent can see, in minutes after the origin, and who computed
-it. ¹ ComCat re-released every solution of the 2010 to 2012 events in 2014 or later, so for these three the agent
+it. ¹ ComCat re-released every solution of the 2006 to 2012 events in 2014 or later, so for these six the agent
 gets the earthquake parameters printed in NTWC's bulletins, released at each bulletin's issue time. ² An earlier NTWC
 solution has a ComCat release time equal to the earthquake's own time, which is not a real publication time, so the
 session never shows it (see [Known gaps](#known-gaps)). Stratum: **threat** when some observed zone had a crest
-Z ≥ 1 m, **advisory** when none did but some zone had H2 ≥ 0.3 m, **null** otherwise. Dev has 3 threat, 1 advisory
-and 3 null events. In the eval split, Kamchatka 2025 is the only threat event and Sarangani 2026 the only advisory
-event; the other eight are null events, where the right call is to stand down early.
+Z ≥ 1 m, **advisory** when none did but some zone had H2 ≥ 0.3 m, **null** otherwise. Dev is 1 threat, 3 advisory
+and 5 null; eval is 4 threat, 3 advisory and 12 null. In the recent slice of eval, Kamchatka 2025 is the only threat
+event and Sarangani 2026 the only advisory event; the other eight are null events, where the right call is to stand
+down early. ³ Added on 2026-12-17. The forecast calibration uses every dev event and nothing else. The 2006 and 2007
+events have gauge records for 8 zones only (the CO-OPS zones and
+Palau), so their other zones are not scored ([`docs/data-events.md`](docs/data-events.md),
+[`docs/data-sealevel.md`](docs/data-sealevel.md)).
 
 ### Zones
 
@@ -230,11 +252,11 @@ agent's reminder, or 60 min after the last wake-up. A gauge alarm is the gauge's
 0.1 m from 30 min before its expected arrival, with the ETA computed from the first released solution that has a
 location and a magnitude, and never raised before that solution's release. The agent wakes at the first pending
 cause, but never sooner than 10 min after its last wake-up, and the wake time never depends on a later release. An
-episode allows 120 turns and 400 tool calls, and every wake-up message says how many calls are used; the model runner
-and the AgentEnv server end a turn after 40 calls.
+episode allows 120 turns and a budget of 1000 tool calls, past which only `issue_product` runs, and every wake-up
+message says how many calls are used; the model runner and the AgentEnv server end a turn after 40 calls.
 
 The `forecast` tool is TsunamiSimEnv's own engine ("SIFT-lite", [`docs/forecast-v1.md`](docs/forecast-v1.md)), not
-NOAA's SIFT: travel times from a 16-neighbour Dijkstra over a 0.25° ocean grid built from ETOPO1; amplitudes from a
+NOAA's SIFT: travel times from a 16-neighbour Dijkstra over a 0.25° ocean grid built from ETOPO 2022; amplitudes from a
 scaling-law source with the mechanism of both nodal planes, spherical spreading, directivity, Green's-law shoaling and
 per-zone site factors; lognormal probabilities; and optional rescaling by the DARTs that have seen the wave. Its site
 factors and scale are calibrated on dev events only.
@@ -248,7 +270,9 @@ warnings (Decision D1). T_z is the first time the water moved by 0.1 m, and T_en
 it was reached, plus 60 min. Zones whose gauge has too little data are not scored; a gauge that failed after reading the
 wave scores only the thresholds it saw, and nothing from an hour after it failed. A reading of 0.3 m or more is rejected
 when the same processing, run on a no-tsunami control window from origin − 13 h to origin − 1 h, finds at least half of
-it on the same gauge (this removes Kermadec 2021's only zone above 0.3 m, CL-VALPARAISO, 0.403 m).
+it on the same gauge (this removes Kermadec 2021's only zone above 0.3 m, CL-VALPARAISO, 0.403 m). A threshold whose
+reading lies within three times the gauge's sample-to-sample noise of it is not scored for that zone (truth v1b-1,
+scoring v1b-1).
 
 **Cost.** Every minute t from the page to origin + 24 h, for every zone z and threshold k (0.3, 1, 3 m):
 
@@ -271,8 +295,8 @@ where ok_zk(t) means the threshold was reached and t ≤ T_end. Skill S is poole
 than never issuing, 1 is the clairvoyant, and below 0 is worse than doing nothing. It is reported overall and per
 stratum. Null events have C_idle = 0, so they add only false-alarm cost to the pool; their false-alarm cost and
 false-alarm zone-hours are reported separately. Because one large event can dominate the pool (Kamchatka 2025 holds
-98% of the eval idle cost), the leaderboard also gives the mean per-event S over events with C_idle > 0, each clipped
-at −1.
+43% of the eval idle cost, and held 98% before the 2026-12-17 re-split), the leaderboard also gives the mean per-event
+S over events with C_idle > 0, each clipped at −1.
 
 ## References
 
@@ -296,9 +320,9 @@ Every reference runs through the same session and tools as an agent and is score
 | NOAA CO-OPS water levels, tide predictions and station metadata | the Hawaii, Pago Pago and Guam zones; the unscored gauges | U.S. Government work, public domain | `events/*/gauges/coops_*.json` |
 | IOC Sea Level Station Monitoring Facility (UNESCO-IOC and VLIZ), DOI 10.14284/482 | the 39 international zones | **CC BY-NC 4.0, non-commercial**; flagged `nc: true` | `events/*/gauges/ioc_*.json`, and the truth files derived from them |
 | NOAA NDBC DART records (NDBC-owned stations) and NOAA NCEI DART deployment positions | DART bottom pressure | U.S. Government work, public domain | `events/*/dart/*.json`, `darts.json` |
-| DART stations owned by other agencies (Australia, India, Thailand, Chile, Russia, Colombia; one with no owner listed), distributed by NOAA NDBC | DART bottom pressure | distributed openly by NDBC; no licence stated; each file names its owner | 81 of the 450 `events/*/dart/*.json` files |
-| NOAA NGDC ETOPO1 global relief, via NOAA CoastWatch ERDDAP (`etopo180`) | the forecast engine's 0.25° grid | public domain; cite Amante & Eakins (2009), doi:10.7289/V5C8276M | `bathy/global_0p25.npz` |
-| TsunamiSimEnv (derived) | zones, unscored-gauge list, travel times, engine parameters | Apache-2.0 | `zones.json`, `gauges_extra.json`, `events/*/travel_times.json`, `forecast_params.json` |
+| DART stations owned by other agencies (Australia, India, Thailand, Chile, Russia, Colombia, Ecuador, and three off Chile listed as "Cooperative Effort DART® 4G"; two with no owner listed), distributed by NOAA NDBC | DART bottom pressure | distributed openly by NDBC; no licence stated; each file names its owner | 138 of the 674 `events/*/dart/*.json` files |
+| NOAA NCEI ETOPO 2022 global relief (15 arc-second), via NOAA CoastWatch ERDDAP (`ETOPO_2022_v1_15s`) | the forecast engine's 0.25° grid | public domain; cite NOAA NCEI (2022), doi:10.25921/fd45-gt74 | `bathy/global_0p25.npz` |
+| TsunamiSimEnv (derived) | zones, unscored-gauge list, travel times, engine parameters | Apache-2.0 (station codes, names and positions are factual metadata from the CO-OPS and IOC SLSMF station lists, credited to them) | `zones.json`, `gauges_extra.json`, `events/*/travel_times.json`, `forecast_params.json` |
 
 All paths are under `data/v1/`. Every file has a row with its source, URL, licence and `nc` flag in
 `data/v1/manifest.d/*.json`; [`data/LICENSE`](data/LICENSE) has the full terms and citations. Anyone may use the
@@ -309,34 +333,38 @@ are in `data/LICENSE` and [`docs/collector.md`](docs/collector.md).
 
 ## Known gaps
 
-- **2010 to 2012 earthquake solutions.** ComCat has no solution released in real time for Maule, Tohoku and Haida
-  Gwaii, so these events use the parameters in NTWC's bulletins: location, depth and magnitude, with no mechanism
-  (the engine then assumes a thrust).
+- **2006 to 2012 earthquake solutions.** ComCat has no solution released in real time for Kuril 2006, Pisco 2007,
+  Samoa 2009, Maule, Tohoku and Haida Gwaii, so these events use the parameters in NTWC's bulletins: location, depth
+  and magnitude, with no mechanism (the engine then assumes a thrust).
 - **Suspect release times.** For Rat Islands 2026, ComCat's release time for NTWC's first origin (Mwp 7.5) equals the
   earthquake's own time, which is not a real publication time. The session never shows such `release_suspect` rows,
   so the agent's first solution for that event is USGS's at origin + 11.8 min.
-- **No JMA bulletins.** No public archive of JMA's tsunami bulletins exists for these dates; the agent reads NTWC's
-  only. A few PTWC and NTWC messages are missing from the IEM archive (listed in
+- **No JMA bulletins.** JMA's tsunami bulletins for past events are not publicly archived; the agent reads NTWC's
+  only. The forward collector now saves JMA's XML products for future events. A few PTWC and NTWC messages are missing from the IEM archive (listed in
   [`docs/data-events.md`](docs/data-events.md)), and bulletin times are the header minute, up to a minute early.
-- **Gauge coverage and latency.** Older events have fewer zones with data (30 for Maule, 34 for Tohoku); Taiwan has no
-  zone (its IOC stations report hourly); 28 zone-events stay unobserved at 80 to 89% completeness even counting gaps
-  of up to 6 min as covered. Each station's present-day reporting delay is applied to every event, 2010 included.
-- **Truth quirks.** Build-time quality checks reject or censor gauges with datum jumps, clipping or heavy spikes,
-  which also rejects Ofunato in 2011 although the real wave there was several metres. The pre-event control window
+- **Gauge coverage and latency.** Older events have fewer zones with data (8 for Kuril 2006 and Pisco 2007, 30 for
+  Maule, 34 for Tohoku); Taiwan has no zone (its IOC stations report hourly); 41 zone-events on the 29 events stay
+  unobserved at 80 to 89% completeness even counting gaps of up to 6 min as covered. Each station's present-day
+  reporting delay is applied to every event, 2006 included.
+- **Truth quirks.** Build-time quality checks reject or censor gauges with datum jumps, clipping or heavy spikes. A
+  gauge that froze as the wave arrived is censored at the freeze with its last reading as a lower bound (Ofunato 2011:
+  3.35 m). A threshold within three times a gauge's sample-to-sample noise of the reading is not scored (22
+  zone-thresholds, almost all at 0.3 m). The pre-event control window
   rejects Kermadec 2021's CL-VALPARAISO reading (0.403 m, a +0.75 m box that also appears 5.6 h before the earthquake),
   so Kermadec 2021 is a null event. Easter Island's noisy record reaches H2 0.297 m in a null event, below the
   0.3 m at which the control window applies.
 - **DART timing.** When NDBC retrieved high-resolution blocks is unknown, so blocks ending after the origin are never
-  shown. Positions of 2024 to 2026 deployments are NDBC's current ones. Three stations with no known position are left
+  shown. Positions of 2024 to 2026 deployments are NDBC's current ones. Five stations with no known position are left
   out.
-- **Forecast engine.** ETOPO1, not ETOPO 2022 (NCEI returned HTTP 503 during the build); the 0.25° grid drops islands
-  narrower than about 15 km; ETAs run early, by about 5 to 30 min in the engine's checks against observed arrivals;
-  amplitudes use great-circle distance, and local physics rests on per-zone site factors fitted on the seven dev
-  events.
-- **Small eval split.** Ten eval events, eight of them null: the idle cost in the eval skill's denominator comes only
-  from Kamchatka 2025 (98%) and Sarangani 2026, and the null events add only false-alarm cost. Pooled eval S therefore
-  rewards a policy that handles one large event; read it with the mean per-event S over non-null events and the
-  null-event false-alarm cost. Zones are weighted equally, not by population.
+- **Forecast engine.** The 0.25° grid (from ETOPO 2022 since 2026-12-17) drops islands narrower than about 15 km;
+  ETAs run early, by about 5 to 30 min in the engine's checks against observed arrivals; amplitudes use great-circle
+  distance, and local physics rests on per-zone site factors fitted on the nine dev events (Mw 7.7 to 8.3). The
+  magnitude slope is therefore extrapolated for the Mw 8.8 and 9.1 events. At the final solution, before DART scaling,
+  their median is about 1.5 times too low (`docs/forecast-v1.md` section 4).
+- **Eval split.** 19 eval events: 4 threat (Samoa 2009, Maule 2010, Illapel 2015, Kamchatka 2025), 3 advisory and 12
+  null. Kamchatka 2025 holds 43% of the eval idle cost, and null events add only false-alarm cost. Read pooled eval S
+  with the mean per-event S over non-null events and the null-event false-alarm cost. Dev has only one threat event
+  (Iquique 2014). Zones are weighted equally, not by population.
 
 ## Repository layout
 
@@ -378,7 +406,7 @@ terms, and [NOTICE](NOTICE) lists every source. IOC sea-level data are CC BY-NC 
 Marine Institute (VLIZ); Intergovernmental Oceanographic Commission (IOC) (2026): Sea level station monitoring facility,
 DOI 10.14284/482. Earthquake data: U.S. Geological Survey. Tide gauges: NOAA CO-OPS. DART: NOAA NDBC and the
 stations' owners. Warning products: NOAA National Weather Service, via the Iowa Environmental Mesonet, Iowa State
-University. Bathymetry: NOAA ETOPO1 (Amante & Eakins, 2009).
+University. Bathymetry: NOAA NCEI ETOPO 2022 (doi:10.25921/fd45-gt74).
 
 No agency named here (NOAA and its NWS, PTWC, NTWC, NDBC, NCEI and CO-OPS; USGS; UNESCO-IOC and VLIZ; the IEM; JMA;
 BMKG; or any DART owner) is affiliated with this project or endorses it. TsunamiSimEnv is a research simulation and
