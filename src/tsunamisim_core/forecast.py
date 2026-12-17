@@ -10,10 +10,12 @@ Three parts, all deterministic and numpy/scipy only:
 2. Amplitude: ``forecast(source, points, dart_obs=None, params=None)`` builds a scaling-law source (M0, L, W, mean
    slip, uplift by mechanism and depth), spreads the outgoing wave over the sphere with a strike-dependent
    directivity, applies Green's-law coastal amplification and a per-zone site factor at zones and gauges, and
-   returns lognormal exceedance probabilities. With DART observations the medians are rescaled by the geometric
-   mean of observed / predicted DART amplitudes and the log-error shrinks.
-3. Calibration: ``calibrate(rows)`` fits a global log-scale constant and ridge-shrunk per-zone log site factors from
-   (observed, predicted) pairs, plus the residual log-error, and writes ``data/v1/forecast_params.json``.
+   returns lognormal exceedance probabilities. With DART observations the medians are rescaled by the median
+   observed / predicted DART amplitude (max |residual| from the ETA to ETA + 2 h, glitches dropped, DARTs with a
+   measurable predicted signal only) and the log-error shrinks.
+3. Calibration: ``calibrate(rows)`` fits a global log-scale constant, an optional magnitude slope and ridge-shrunk
+   per-zone log site factors from (observed, predicted) pairs, plus the residual log-error, and writes
+   ``data/v1/forecast_params.json`` (scripts/calibrate_forecast.py builds the rows from dev events only).
 
 Every tunable number lives in ``data/v1/forecast_params.json`` (see docs/forecast-v1.md).
 """
@@ -86,6 +88,10 @@ DEFAULT_PARAMS: dict = {
         "sigma_ln_dart": 0.6,
         "dart_min_minutes_after_eta": 15.0,
         "dart_scale_clip": [0.1, 10.0],
+        "dart_window_h": 2.0,      # observed DART amplitude = max |residual| over [ETA, ETA + this] (None: no limit)
+        "dart_spike_m": 3.0,       # drop residual samples > this from an 11-sample running median (glitches)
+        "dart_min_pred_m": 0.05,   # use a DART only if its uncalibrated deep-water prediction is >= this
+        "dart_aggregate": "median",  # "median" or "mean" of the per-DART log ratios
         "min_amp_m": 0.001,
     },
     "calibration": {
@@ -159,11 +165,15 @@ def resolve_params(params=None) -> dict:
 
 
 def uncalibrated_params(params: dict | None = None) -> dict:
-    """``params`` with the calibration block reset (no global scale, no site factors, Z = H2)."""
+    """``params`` with everything ``calibrate`` fits reset: no global scale, no site factors, no magnitude slope,
+    Z = H2, and the default log-errors (sigma_ln, sigma_ln_dart). Refitting from this is idempotent."""
     p = copy.deepcopy(resolve_params(params))
     cal = p.setdefault("calibration", {})
     cal.update({"log_scale_source": 0.0, "log_scale_coast": 0.0, "zh_log_ratio": 0.0, "site_log": {}, "mw_slope": 0.0,
                 "fitted": None})
+    u = p.setdefault("uncertainty", {})
+    u["sigma_ln"] = DEFAULT_PARAMS["uncertainty"]["sigma_ln"]
+    u["sigma_ln_dart"] = DEFAULT_PARAMS["uncertainty"]["sigma_ln_dart"]
     return p
 
 
@@ -601,15 +611,30 @@ def _mw_term(source: dict, cal: dict) -> float:
     return slope * (float(source["mag"]) - float(cal.get("mw_ref", 8.0)))
 
 
-def normalize_dart_obs(dart_obs) -> list[dict]:
+def _spike_free(r: np.ndarray, spike_m: float | None, window: int = 11) -> np.ndarray:
+    """Mask of samples within spike_m of the centred running median (window samples); all True if spike_m is None.
+    Drops transmission glitches (single samples or short blocks metres off) that dart.spike_mask flags in the data."""
+    if spike_m is None or r.size < 3:
+        return np.ones(r.size, dtype=bool)
+    h = window // 2
+    pad = np.pad(r, h, mode="edge")
+    med = np.median(np.lib.stride_tricks.sliding_window_view(pad, window), axis=1)
+    return np.abs(r - med) <= float(spike_m)
+
+
+def normalize_dart_obs(dart_obs, params: dict | None = None) -> list[dict]:
     """Accept either form and return [{station, lat, lon, eta_utc, max_abs_resid_m, minutes_after_eta}]:
 
-    - a list of such dicts (the engine's own form), or
+    - a list of such dicts (the engine's own form), returned as given (sorted by station), or
     - the session's form {station: {lat, lon, eta_utc, t_utc: [...], residual_m: [...]}}: max |residual| over samples
-      at or after the ETA, and minutes_after_eta = (last such sample - ETA) / 60.
+      from the ETA to ETA + ``dart_window_h`` (glitches more than ``dart_spike_m`` from the running median dropped),
+      and minutes_after_eta = (last such sample - ETA) / 60. This matches the DART rows of the calibration.
     """
     if not dart_obs:
         return []
+    u = resolve_params(params)["uncertainty"]
+    win = u.get("dart_window_h")
+    spike = u.get("dart_spike_m")
     if isinstance(dart_obs, dict):
         rows = []
         for st in sorted(dart_obs, key=str):
@@ -619,8 +644,13 @@ def normalize_dart_obs(dart_obs) -> list[dict]:
             ts, rs = e.get("t_utc"), e.get("residual_m")
             if ts is not None and rs is not None:
                 eta = _to_epoch(e["eta_utc"]) if e.get("eta_utc") is not None else None
-                pairs = [(_to_epoch(t), float(r)) for t, r in zip(ts, rs)
-                         if r is not None and math.isfinite(float(r)) and (eta is None or _to_epoch(t) >= eta)]
+                pairs = sorted((_to_epoch(t), float(r)) for t, r in zip(ts, rs)
+                               if r is not None and math.isfinite(float(r)) and (eta is None or _to_epoch(t) >= eta))
+                if pairs and spike is not None:
+                    keep = _spike_free(np.array([r for _, r in pairs]), spike)
+                    pairs = [pr for pr, k in zip(pairs, keep) if k]
+                if pairs and eta is not None and win is not None:
+                    pairs = [pr for pr in pairs if pr[0] <= eta + float(win) * 3600.0]
                 if pairs:
                     row["max_abs_resid_m"] = max(abs(r) for _, r in pairs)
                     if eta is not None:
@@ -633,11 +663,14 @@ def normalize_dart_obs(dart_obs) -> list[dict]:
 
 
 def dart_scale(source: dict, dart_obs, params: dict | None = None) -> dict:
-    """Geometric-mean observed / predicted DART amplitude over DARTs with enough data after their ETA."""
+    """Observed / predicted DART amplitude: exp(median, or mean, of the per-DART log ratios) over DARTs with at least
+    dart_min_minutes_after_eta of data after their ETA and an uncalibrated deep-water prediction >= dart_min_pred_m
+    (weaker predicted signals are mostly noise and tide-fit error). Clipped to dart_scale_clip."""
     p = resolve_params(params)
     u, cal = p["uncertainty"], p["calibration"]
     used = []
-    obs_rows = normalize_dart_obs(dart_obs)
+    obs_rows = normalize_dart_obs(dart_obs, p)
+    min_pred = float(u.get("dart_min_pred_m") or 0.0)
     if obs_rows:
         terms = source_terms(source, p)
         for ob in obs_rows:
@@ -646,14 +679,18 @@ def dart_scale(source: dict, dart_obs, params: dict | None = None) -> dict:
             if (mins is None or obs is None or ob.get("lat") is None or ob.get("lon") is None
                     or float(mins) < float(u["dart_min_minutes_after_eta"])):
                 continue
-            pred = deep_amplitude(source, float(ob["lat"]), float(ob["lon"]), p, terms) * math.exp(
-                float(cal["log_scale_source"]) + _mw_term(source, cal))
+            raw = deep_amplitude(source, float(ob["lat"]), float(ob["lon"]), p, terms)
+            if raw < min_pred:
+                continue
+            pred = raw * math.exp(float(cal["log_scale_source"]) + _mw_term(source, cal))
             floor = float(u["min_amp_m"])
             used.append({"station": ob.get("station"), "observed_m": float(obs), "predicted_m": round(pred, 4),
                          "ratio": max(float(obs), floor) / max(pred, floor)})
     if not used:
         return {"scale": 1.0, "n": 0, "used": []}
-    s = math.exp(sum(math.log(x["ratio"]) for x in used) / len(used))
+    logs = [math.log(x["ratio"]) for x in used]
+    agg = float(np.median(logs)) if u.get("dart_aggregate", "median") == "median" else sum(logs) / len(logs)
+    s = math.exp(agg)
     lo, hi = u["dart_scale_clip"]
     s = min(max(s, float(lo)), float(hi))
     return {"scale": s, "n": len(used), "used": used}

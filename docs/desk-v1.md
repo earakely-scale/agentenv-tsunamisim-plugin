@@ -7,10 +7,12 @@ contract leaves open written down. Code: `session.py`, `tools.py`, `products.py`
 
 ## Clock
 
-- The agent is paged at origin + 3 min (turn 1). The horizon is min(origin + 24 h, last T_end over observed zones +
-  2 h), at least origin + 6 h. With no threshold reached anywhere it is origin + 6 h; with no `truth.json` it is
-  origin + 24 h (`horizon_source` in the log says which). The session reads `truth.json` once, keeps only the horizon
-  time, and never holds truth (a test checks the pickled session).
+- The agent is paged at origin + 3 min (turn 1). The horizon is origin + 24 h for every event (setting
+  `horizon_mode: "fixed"`, the default), so the episode length reveals nothing about the hazard. The diagnostic
+  setting `horizon_mode: "truth"` restores the draft rule, min(origin + 24 h, last T_end over observed zones + 2 h),
+  at least origin + 6 h (origin + 6 h with no threshold reached, origin + 24 h with no `truth.json`); it leaks truth
+  through the episode length and is never used for scored runs. `horizon_source` in the log says which rule applied.
+  The session never holds truth (a test checks the pickled session).
 - The clock is frozen while the agent works. Tool costs: `get_situation`, `get_earthquake`, `get_bulletins`,
   `get_gauge`, `get_dart` 30 s; `forecast` 120 s; `issue_product` 60 s; `list_zones`, `list_gauges`, `list_darts`,
   `set_reminder`, `end_turn` free. A tool's output is computed at the time of the call, then the clock advances.
@@ -24,7 +26,7 @@ Causes, computed once per session (deterministic):
 
 | cause | time |
 |---|---|
-| ComCat version | `release_utc` (versions with `withheld: true` or `source: "pt"`, PTWC's own, are never released) |
+| ComCat version | `release_utc` (versions with `withheld: true` or `source: "pt"`, PTWC's own, are never released); for pre-2014 events, the NTWC bulletin solutions (below) at their `issued_utc` |
 | bulletin | `issued_utc` |
 | DART trigger | `trigger_utc` |
 | gauge alarm | visibility time (t + latency) of the first sample whose agent-visible residual has \|r\| >= 0.1 m |
@@ -37,9 +39,10 @@ Causes, computed once per session (deterministic):
   origin if absent), so pre-arrival noise does not raise an alarm. One alarm per gauge.
 - A reminder (5 to 240 min, clamped) replaces the 60-min heartbeat until it fires or is replaced; data causes still
   wake the agent sooner. The latest `set_reminder` call wins.
-- If a turn's tool time runs past the heartbeat, the heartbeat moves to now + 5 min.
-- Merging: the next wake-up is the earliest pending cause or timer; every cause within 5 min after it is merged in and
-  the agent wakes at the last of them. Wake-ups are also at least 5 min apart.
+- If a turn's tool time runs past the heartbeat, the heartbeat moves to now + 10 min.
+- Merging (`merge_s` = 600): the next wake-up is the earliest pending cause or timer; every cause within 10 min after
+  it is merged in and the agent wakes at the last of them. Wake-ups are also at least 10 min apart. With 10 min an
+  agent that only ends turns wakes at most 58 times on any event (Kamchatka 2025); with 5 min it was 75.
 - Each wake-up digest lists everything released since the previous wake-up (including what was released during the
   previous turn's tool time): new solutions, bulletins (headline), DART triggers, gauge alarms, then the levels in
   effect and the next scheduled wake-up. The scheduled time shown never reveals future data releases.
@@ -53,13 +56,19 @@ Causes, computed once per session (deterministic):
   `get_dart` thins to at least 60 s between samples. The de-tided residual is `dart.residual`: a tide fit on the
   visible pre-origin samples only (it can improve as later pre-event six-hour batches are released).
 - ComCat by `release_utc`, bulletins by `issued_utc`.
+- Pre-2014 events (2010 Maule, 2011 Tohoku, 2012 Haida Gwaii): ComCat re-released every version in 2014 or later, so
+  no version is visible by origin + 24 h. The session then uses `data.bulletin_solutions`: the earthquake parameters
+  in NTWC's bulletins, one solution per change, `source: "at-bulletin"`, released at the bulletin's issue time
+  (`comcat_source: "ntwc-bulletins"`). The first one is visible at origin + 14.8 min (Maule), 11.6 min (Tohoku) and
+  2.9 min (Haida Gwaii).
 
 ## Tools
 
 OpenAI function definitions are in `tools.TOOL_SPECS`. Notes:
 
-- The "current source" is the latest released solution that has a magnitude, with strike/dip/rake from the latest
-  released moment tensor. ETAs in `list_zones`, `list_gauges`, `list_darts` come from the engine (`forecast.etas`) on
+- The "current source" (`tools.current_source`) is the latest released solution that has a magnitude, with
+  location, depth and origin time from the latest released hypocentre (an origin or bulletin solution, not a
+  moment-tensor centroid) and strike/dip/rake from the latest released moment tensor. ETAs in `list_zones`, `list_gauges`, `list_darts` come from the engine (`forecast.etas`) on
   the current source, cached per source; if the engine fails they fall back to `travel_times.json` (`eta_basis` says
   which). Before any solution, ETAs are null and `forecast` returns an error.
 - `forecast(use_dart)` calls `forecast.forecast(source, zone points, dart_obs, params)`. `dart_obs` is

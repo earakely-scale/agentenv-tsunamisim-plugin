@@ -1,6 +1,319 @@
-# TsunamiSimEnv: work the Pacific Tsunami Warning Center desk
+<div align="center">
 
-An [AgentEnv](https://www.agentenvframework.com) environment. The agent is the PTWC duty scientist: real earthquakes,
-real DART buoys and real tide gauges arrive on their real timeline on a frozen virtual clock, and the agent issues
-tsunami threat levels per coast. A deterministic verifier scores every zone and minute against what real tide gauges
-recorded. Work in progress (V1); see `docs/CONTRACT-v1.md`.
+<h1>TsunamiSimEnv: work the Pacific Tsunami Warning Center desk</h1>
+
+<h3>The duty scientist's desk during a real Pacific tsunami, replayed from archived earthquake solutions, warning-centre bulletins, DART buoys and tide gauges on their real clock, and scored zone by zone, minute by minute, against what the gauges measured</h3>
+
+<a href="https://huggingface.co/datasets/earakely-scale/TsunamiSimEnv-AgentEnv"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Dataset-TsunamiSimEnv--AgentEnv-4F46E5?style=for-the-badge&labelColor=1a1a1a" alt="Dataset" height="32"></a>
+<a href="https://huggingface.co/spaces/earakely-scale/TsunamiSimEnv-AgentEnv"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Space-Episode%20replays-FFD21E?style=for-the-badge&labelColor=1a1a1a" alt="The viewer Space" height="32"></a>
+<a href="https://www.agentenvframework.com"><img src="https://img.shields.io/badge/framework-AgentEnv-6f42c1?style=for-the-badge&labelColor=1a1a1a" alt="AgentEnv Framework" height="32"></a>
+<a href="NOTICE"><img src="https://img.shields.io/badge/license-Apache--2.0%20%C2%B7%20data%20per%20source-blue?style=for-the-badge&labelColor=1a1a1a" alt="Licence: code Apache-2.0, data under each source's terms" height="32"></a>
+<img src="https://img.shields.io/badge/EXERCISE-not%20a%20warning%20service-b91c1c?style=for-the-badge&labelColor=1a1a1a" alt="Exercise only: not a warning service" height="32">
+
+</div>
+
+---
+
+TsunamiSimEnv is an environment plugin for the [AgentEnv Framework](https://www.agentenvframework.com), Scale AI's
+open-source framework for building RL environments. It seats a language-model agent at the desk of the Pacific Tsunami
+Warning Center (PTWC) during a real earthquake:
+
+- **The duty scientist's call.** The agent is PTWC's duty scientist, paged 3 minutes after a real earthquake. For each
+  of 46 coastal forecast zones around the Pacific it sets a threat level: none, advisory (0.3 to 1 m), warning (1 to
+  3 m) or major warning (over 3 m). It can raise, lower or cancel any zone at any time.
+- **A real event, replayed.** Each of the 18 events (2010 to 2026) is rebuilt from archived data, and each item appears
+  at the minute it was public: USGS ComCat earthquake solutions as they were revised, the National Tsunami Warning
+  Center's (NTWC) bulletins, DART bottom-pressure records on their transmission schedule, and tide gauges with each
+  station's reporting delay. PTWC's own products and solutions are never shown: the agent has to make PTWC's call.
+- **Time moves on its own.** The virtual clock is frozen while the agent works, and every tool call costs virtual
+  time. When the agent ends its turn the clock jumps to the next wake-up: a new solution or bulletin, a DART trigger,
+  a gauge alarm, a reminder the agent set, or an hour later. Every episode runs to origin + 24 h.
+- **Scored against the gauges.** A deterministic verifier scores every zone and minute against what the zone's tide
+  gauge recorded. A missed hazard costs what the late warning could no longer protect; a false alarm costs a small
+  amount per minute. Skill S is 0 for doing nothing and 1 for a clairvoyant, and PTWC's real products are scored by the
+  same code.
+- **EXERCISE only.** TsunamiSimEnv is a research simulation, not a warning service. Every product an agent issues is
+  stamped `EXERCISE EXERCISE EXERCISE`.
+
+One code path, `tsunamisim_core`, holds the session, the tools, the truth processor, the forecast engine, the scorer and
+the reference policies; the runner, the shell CLI and the viewer use it and never re-implement it. The binding spec is
+[`docs/CONTRACT-v1.md`](docs/CONTRACT-v1.md).
+
+**Contents:** [Quick start](#quick-start) · [Results](#results) · [The desk](#the-desk) · [Scoring](#scoring) ·
+[References](#references) · [Data sources and licences](#data-sources-and-licences) · [Known gaps](#known-gaps) ·
+[Repository layout](#repository-layout) · [Development](#development) ·
+[Licence and attribution](#licence-and-attribution) · [Roadmap](#roadmap)
+
+## Quick start
+
+Everything runs in process on the data committed under `data/v1/` (Python 3.11); only a model run needs the network,
+for its endpoint:
+
+```bash
+git clone https://github.com/earakely-scale/agentenv-tsunamisim-plugin
+cd agentenv-tsunamisim-plugin
+uv venv --python 3.11 .venv
+uv pip install -e '.[dev]'
+.venv/bin/python -m pytest tests -q --ignore=tests/test_collector.py
+```
+
+Run the reference policies on every event and print the skill table (episode logs go to `runs/refs/episodes/`, one
+results row per episode to `runs/refs/results.jsonl`):
+
+```bash
+for p in R0 R1 R2 R3 R5 clairvoyant; do
+  .venv/bin/python scripts/run_episode.py --policy $p --split dev,eval,showcase --run refs
+done
+.venv/bin/python scripts/score_run.py runs/refs
+```
+
+Run a model behind any OpenAI-compatible chat-completions endpoint with tool calling. The key is read from
+`TSUNAMI_API_KEY` and is never printed or logged; a local server (`--base-url http://localhost:8000/v1`) needs none:
+
+```bash
+export TSUNAMI_API_KEY=...
+.venv/bin/python scripts/run_episode.py --model <model> --base-url https://<endpoint>/v1 \
+    --split eval --run my-model --parallel 4      # also --reasoning-effort, --temperature, --max-completion-tokens
+.venv/bin/python scripts/score_run.py runs/my-model
+```
+
+A shell-driven agent (a coding agent, or you) can work one episode one command at a time with `scripts/desk_cli.py`.
+The session is pickled in `--dir`, and nothing printed before `finish` reveals truth or a score:
+
+```bash
+.venv/bin/python scripts/desk_cli.py start --event 2021-03-04-kermadec --dir /tmp/ep   # pages the agent
+.venv/bin/python scripts/desk_cli.py prompt --dir /tmp/ep                              # the system prompt
+.venv/bin/python scripts/desk_cli.py tool forecast '{"use_dart": true}' --dir /tmp/ep
+.venv/bin/python scripts/desk_cli.py tool issue_product \
+    '{"levels": {"NZ-KERMADEC": 1}, "headline": "Tsunami advisory for the Kermadec Islands"}' --dir /tmp/ep
+.venv/bin/python scripts/desk_cli.py end-turn --dir /tmp/ep                            # the next wake-up
+.venv/bin/python scripts/desk_cli.py finish --dir /tmp/ep                              # score, episode.json
+```
+
+Published results are on the [Hugging Face dataset](https://huggingface.co/datasets/earakely-scale/TsunamiSimEnv-AgentEnv),
+and the [viewer Space](https://huggingface.co/spaces/earakely-scale/TsunamiSimEnv-AgentEnv) replays episodes from
+their logs.
+
+## Results
+
+<!-- RESULTS -->
+
+## The desk
+
+### Events
+
+Eighteen real earthquakes in three fixed splits: **dev** (7) is the only split anything may be calibrated on;
+**showcase** is 2011 Tohoku, a blinded showcase that never appears in a headline; **eval** (10) holds every event from
+16 July 2025 on. The truth columns come from each event's `truth.json`: a zone (of 46) is observed when its gauge
+recorded at least 90% of the first 6 hours of its window, which opens 30 min before the expected arrival.
+
+| Event | Origin (UTC) | Mw | Split | First solution | Zones observed | Zones with H2 ≥ 0.3 m | Max H2, m (zone) | Max Z, m (zone) | Stratum |
+|---|---|---:|---|---|---:|---:|---|---|---|
+| Maule, Chile | 2010-02-27 06:34 | 8.8 | dev | +14.8 min, NTWC bulletin¹ | 28 (2 censored) | 18 | 1.905 (CL-VALPARAISO) | 2.505 (CL-VALPARAISO) | threat |
+| Tohoku, Japan | 2011-03-11 05:46 | 9.1 | showcase | +11.6 min, NTWC bulletin¹ | 30 | 23 | 1.985 (HI-KAHULUI) | 2.825 (JP-HOKKAIDO-E) | threat |
+| Haida Gwaii, Canada | 2012-10-28 03:04 | 7.8 | dev | +2.9 min, NTWC bulletin¹ | 40 | 4 | 0.762 (HI-KAHULUI) | 0.770 (HI-KAHULUI) | advisory |
+| Iquique, Chile | 2014-04-01 23:46 | 8.2 | dev | +9.8 min, NTWC (ComCat) | 40 | 6 | 2.084 (CL-IQUIQUE) | 1.827 (CL-IQUIQUE) | threat |
+| Illapel, Chile | 2015-09-16 22:54 | 8.3 | dev | +7.6 min, NTWC (ComCat) | 33 (1 censored) | 10 | 3.425 (CL-COQUIMBO) | 4.614 (CL-COQUIMBO) | threat |
+| Simeonof, Alaska | 2020-07-22 06:12 | 7.8 | dev | +7.5 min, NTWC (ComCat) | 36 | 0 | 0.108 (CL-TALCAHUANO) | 0.127 (CL-TALCAHUANO) | null |
+| Kermadec Islands | 2021-03-04 19:28 | 8.1 | dev | +10.2 min, NTWC (ComCat) | 39 | 1 | 0.403 (CL-VALPARAISO) | 0.748 (CL-VALPARAISO) | advisory |
+| Chignik, Alaska | 2021-07-29 06:15 | 8.2 | dev | +4.2 min, Alaska EQ Center (ComCat) | 34 | 0 | 0.191 (CL-RAPANUI) | 0.221 (CL-RAPANUI) | null |
+| Sand Point, Alaska | 2025-07-16 20:37 | 7.3 | eval | +5.2 min, NTWC (ComCat) | 44 | 0 | 0.263 (CL-RAPANUI) | 0.201 (MX-GUERRERO) | null |
+| Kamchatka foreshock | 2025-07-20 06:49 | 7.4 | eval | +13.7 min, NTWC (ComCat) | 45 | 0 | 0.118 (PE-CALLAO) | 0.165 (CL-TALCAHUANO) | null |
+| Kamchatka | 2025-07-29 23:24 | 8.8 | eval | +11.2 min, NTWC (ComCat) | 45 | 25 | 1.743 (HI-KAHULUI) | 1.620 (CL-TALCAHUANO) | threat |
+| Kamchatka M7.8 aftershock | 2025-09-18 18:58 | 7.8 | eval | +9.4 min, NTWC (ComCat) | 41 | 0 | 0.275 (HI-KAHULUI) | 0.331 (HI-KAHULUI) | null |
+| Davao Oriental | 2025-10-10 01:43 | 7.4 | eval | +12.1 min, USGS (ComCat) | 36 (1 censored) | 0 | 0.114 (PH-MINDANAO) | 0.342 (MX-GUERRERO) | null |
+| Off Aomori, Japan | 2025-12-08 14:15 | 7.6 | eval | +15.3 min, NTWC (ComCat) | 38 | 0 | 0.156 (JP-SANRIKU) | 0.216 (CL-IQUIQUE) | null |
+| Tonga intermediate-depth | 2026-03-24 04:37 | 7.5 | eval | +9.8 min, USGS (ComCat) | 34 | 0 | 0.082 (JP-KII) | 0.117 (FM-POHNPEI) | null |
+| Off Sanriku, Japan | 2026-04-20 07:52 | 7.4 | eval | +19.0 min, USGS (ComCat) | 38 | 0 | 0.167 (JP-SANRIKU) | 0.296 (JP-SANRIKU) | null |
+| Sarangani, Mindanao | 2026-06-07 23:37 | 7.8 | eval | +19.3 min, USGS (ComCat) | 41 | 1 | 0.621 (PH-MINDANAO) | 0.667 (PH-MINDANAO) | advisory |
+| Rat Islands, Aleutians | 2026-11-30 03:07 | 7.4 | eval | +0.1 min, NTWC (ComCat)² | 43 | 0 | 0.297 (CL-RAPANUI) | 0.395 (CL-RAPANUI) | null |
+
+"First solution" is the first earthquake solution the agent can see, in minutes after the origin, and who computed
+it. ¹ ComCat re-released every solution of the 2010 to 2012 events in 2014 or later, so for these three the agent
+gets the earthquake parameters printed in NTWC's bulletins, released at each bulletin's issue time. ² ComCat's release
+time for this NTWC solution equals the earthquake's own time, which is not a real publication time (see
+[Known gaps](#known-gaps)). Stratum: **threat** when some observed zone had a crest Z ≥ 1 m, **advisory** when none
+did but some zone had H2 ≥ 0.3 m, **null** otherwise. In the eval split, Kamchatka 2025 is the only threat event and
+Sarangani 2026 the only advisory event; the other eight are null events, where the right call is to stand down early.
+
+### Zones
+
+46 forecast zones, each scored through one gauge: the five Hawaii zones (Hilo, Kawaihae, Kahului, Honolulu,
+Nawiliwili), where PTWC issues domestic warnings and advisories, plus Pago Pago and Apra Harbor, all on NOAA CO-OPS
+gauges; and 39 international zones on IOC Sea Level Station Monitoring Facility gauges, from Kamchatka, the Kurils and
+Japan through the Philippines, Indonesia and the South Pacific to Mexico, Central America, Colombia, Ecuador, Peru and
+Chile. Their `country` keys map PTWC's real threat messages onto them. Another 16 CO-OPS gauges can be read but are
+never scored: 13 on the US West Coast and in Alaska (NTWC's area) and Midway, Wake and Kwajalein. Exposure weights are
+equal (1.0 per zone).
+
+### Tools
+
+| Tool | Clock cost | What it returns |
+|---|---:|---|
+| `get_situation()` | 0.5 min | virtual time, minutes since origin, the latest solution, levels in effect, the next scheduled wake-up |
+| `get_earthquake()` | 0.5 min | every earthquake solution released so far (origins, moment tensors, finite faults), oldest first |
+| `get_bulletins(since?)` | 0.5 min | NTWC's bulletins released so far, with their text (cut after 6,000 characters) |
+| `list_zones()` | free | every zone: region, country, coordinates, its gauge and its ETA from the current source |
+| `get_gauge(gauge_id, minutes=180)` | 0.5 min | visible tide-gauge samples at up to 1-min resolution: raw level, predicted tide, residual |
+| `list_gauges()` | free | every gauge, scored or not, with its zone, ETA and last visible sample |
+| `get_dart(station, minutes=180)` | 0.5 min | visible DART samples: water-column height and a residual de-tided on pre-event data only |
+| `list_darts()` | free | DART stations with ETA, trigger (event-mode) state and last visible sample |
+| `forecast(use_dart=true)` | 2 min | per zone: ETA, median half-swing and crest, log-error σ, P(≥ 0.3 m), P(≥ 1 m), P(≥ 3 m); optionally scaled by visible DART data |
+| `issue_product(levels, headline)` | 1 min | sets the listed zones' levels (0 to 3) from its issue time; other zones keep theirs; stamped EXERCISE |
+| `set_reminder(minutes)` | free | a wake-up in 5 to 240 min, replacing the hourly one; new data still wakes the agent sooner |
+| `end_turn()` | free | ends the turn; the clock jumps to the next wake-up |
+
+ETAs and forecasts use the current source: the latest solution's magnitude at the latest hypocentre, with the latest
+moment tensor's mechanism. The next wake-up is the earliest of a new solution, a new bulletin, a DART trigger, a gauge
+alarm (a gauge's visible residual first reaching 0.1 m after its expected arrival), the agent's reminder, or 60 min
+after the last wake-up; wake-ups within 10 min of each other merge. An episode allows 80 turns and 400 tool calls, and
+the model runner ends a turn after 40 calls.
+
+The `forecast` tool is TsunamiSimEnv's own engine ("SIFT-lite", [`docs/forecast-v1.md`](docs/forecast-v1.md)), not
+NOAA's SIFT: travel times from a 16-neighbour Dijkstra over a 0.25° ocean grid built from ETOPO1; amplitudes from a
+scaling-law source with the mechanism of both nodal planes, spherical spreading, directivity, Green's-law shoaling and
+per-zone site factors; lognormal probabilities; and optional rescaling by the DARTs that have seen the wave. Its site
+factors and scale are calibrated on dev events only.
+
+## Scoring
+
+**Truth.** For each zone, the zone's gauge record is de-tided and despiked, then read in a 12-hour window that opens
+30 min before the expected arrival. H2 is half the largest swing between a crest and the next trough (or the reverse),
+the measure for the 0.3 m advisory; Z is the highest crest above the predicted tide, the measure for the 1 m and 3 m
+warnings (Decision D1). T_z is the first time the water moved by 0.1 m, and T_end for each threshold is the last time
+it was reached, plus 60 min. Zones whose gauge has too little data are not scored; a gauge that failed after reading the
+wave scores only the thresholds it saw.
+
+**Cost.** Every minute t from the page to origin + 24 h, for every zone z and threshold k (0.3, 1, 3 m):
+
+- if the wave reached the threshold and the zone's level l_z(t) was below k, that is a miss. Before the wave arrives,
+  each minute of lead time counts by how many people it lets reach safety: 39.3% of a zone gets out in 15 min, 75.4%
+  in 30 min and everyone in 60 min (departure shares from Miyagi, 2025), so a warning in place an hour ahead costs
+  nothing, and earlier minutes add nothing. After arrival, every minute until T_end counts in full.
+- if the level was at or above k when the threshold was never reached, or after T_end, that is a false alarm, charged
+  α_k per hour, with α = (0.05, 0.005, 0.001): an hour of needless advisory costs 0.05, against 0.95 for missing the
+  hour of lead time before a wave that does reach 0.3 m.
+
+In symbols, with m_zk(t) the lead-time density before T_z and 1/60 from T_z to T_end, Y_z1 = H2, Y_z2 = Y_z3 = Z and
+weights P_z = w_k = 1:
+
+$$c_z(t) = P_z \sum_k w_k\Big[(1-\alpha_k)\,m_{zk}(t)\,\mathbb{1}(Y_{zk}\ge\theta_k)\,\mathbb{1}(l_z(t)<k) + \tfrac{\alpha_k}{60}\,\mathbb{1}(\lnot ok_{zk}(t))\,\mathbb{1}(l_z(t)\ge k)\Big]$$
+
+$$C = \sum_{z\ \text{observed}} \sum_{t} c_z(t), \qquad S = 1 - \frac{\sum_{\text{events}} C}{\sum_{\text{events}} C_{\text{idle}}}$$
+
+where ok_zk(t) means the threshold was reached and t ≤ T_end. Skill S is pooled over a set of events: 0 is no better
+than never issuing, 1 is the clairvoyant, and below 0 is worse than doing nothing. It is reported overall and per
+stratum. Null events have C_idle = 0, so they add only false-alarm cost to the pool; their false-alarm cost and
+false-alarm zone-hours are reported separately.
+
+## References
+
+Every reference runs through the same session and tools as an agent and is scored by the same code.
+
+| Reference | Rule |
+|---|---|
+| R0 idle | never issues |
+| R1 always-max | level 3 for every zone at the first wake-up, never cancels |
+| R2 magnitude rule | doctrine by magnitude: Mw < 7.6 none; 7.6 to 7.8 advisory for zones with an ETA within 3 h; 7.9 to 8.5 warning within 3 h, advisory elsewhere; ≥ 8.6 major warning within 3 h, warning elsewhere; re-evaluated at each new magnitude, each zone cancelled 3 h after its ETA |
+| R3 forecast rule | `forecast(use_dart=true)` at every wake-up; each zone gets the highest level whose exceedance probability is at least α_k; cancelled 3 h after its ETA unless its gauge still shows 0.3 m in the last hour |
+| R5 PTWC | PTWC's real products for the event, from the NWS archive, mapped to the zones at their real issue times |
+| Clairvoyant | knows truth and issues the cheapest level every minute; C = 0, which checks the scorer |
+
+## Data sources and licences
+
+| Source | Used for | Terms | Files |
+|---|---|---|---|
+| USGS ComCat (every solution version, `includesuperseded`) | earthquake solutions as released | U.S. Government work, public domain; USGS asks for credit | `events.json`, `events/*/comcat_versions.json` |
+| NWS PTWC and NTWC text products, from the Iowa Environmental Mesonet's AFOS archive (Iowa State University) | NTWC bulletins shown to the agent; PTWC's products for R5 | U.S. Government work, public domain; archive credited to the IEM | `events/*/bulletins.json`, `operator_raw.json`, `operator.json` |
+| NOAA CO-OPS water levels, tide predictions and station metadata | the Hawaii, Pago Pago and Guam zones; the unscored gauges | U.S. Government work, public domain | `events/*/gauges/coops_*.json` |
+| IOC Sea Level Station Monitoring Facility (UNESCO-IOC and VLIZ), DOI 10.14284/482 | the 39 international zones | **CC BY-NC 4.0, non-commercial**; flagged `nc: true` | `events/*/gauges/ioc_*.json`, and the truth files derived from them |
+| NOAA NDBC DART records (NDBC-owned stations) and NOAA NCEI DART deployment positions | DART bottom pressure | U.S. Government work, public domain | `events/*/dart/*.json`, `darts.json` |
+| DART stations owned by other agencies (Australia, India, Thailand, Chile, Russia, Colombia; one with no owner listed), distributed by NOAA NDBC | DART bottom pressure | distributed openly by NDBC; no licence stated; each file names its owner | 81 of the 450 `events/*/dart/*.json` files |
+| NOAA NGDC ETOPO1 global relief, via NOAA CoastWatch ERDDAP (`etopo180`) | the forecast engine's 0.25° grid | public domain; cite Amante & Eakins (2009), doi:10.7289/V5C8276M | `bathy/global_0p25.npz` |
+| TsunamiSimEnv (derived) | zones, unscored-gauge list, travel times, engine parameters | Apache-2.0 | `zones.json`, `gauges_extra.json`, `events/*/travel_times.json`, `forecast_params.json` |
+
+All paths are under `data/v1/`. Every file has a row with its source, URL, licence and `nc` flag in
+`data/v1/manifest.d/*.json`; [`data/LICENSE`](data/LICENSE) has the full terms and citations. Anyone may use the
+`nc: true` files for non-commercial purposes with attribution; a commercial user should drop them (the flag makes this
+mechanical) or ask IOC/VLIZ. The forward collector (`collector/`) stores live products from JMA, BMKG, tsunami.gov,
+the NWS API, USGS, the IOC station list and NDBC on the separate `collect` branch; no V1 task uses them, and their terms
+are in `data/LICENSE` and [`docs/collector.md`](docs/collector.md).
+
+## Known gaps
+
+- **2010 to 2012 earthquake solutions.** ComCat has no solution released in real time for Maule, Tohoku and Haida
+  Gwaii, so these events use the parameters in NTWC's bulletins: location, depth and magnitude, with no mechanism
+  (the engine then assumes a thrust).
+- **One early solution.** For Rat Islands 2026, ComCat's release time for NTWC's first origin (Mwp 7.5) equals the
+  earthquake's own time, so the agent sees it from the page (origin + 3 min), before NTWC's first bulletin at 03:14Z.
+  The session does not hold back such `release_suspect` rows.
+- **No JMA bulletins.** No public archive of JMA's tsunami bulletins exists for these dates; the agent reads NTWC's
+  only. A few PTWC and NTWC messages are missing from the IEM archive (listed in
+  [`docs/data-events.md`](docs/data-events.md)), and bulletin times are the header minute, up to a minute early.
+- **Gauge coverage and latency.** Older events have fewer zones with data (30 for Maule, 34 for Tohoku); Taiwan has no
+  zone (its IOC stations report hourly); 28 zone-events stay unobserved at 80 to 89% completeness even counting gaps
+  of up to 6 min as covered. Each station's present-day reporting delay is applied to every event, 2010 included.
+- **Truth quirks.** Build-time quality checks reject or censor gauges with datum jumps, clipping or heavy spikes,
+  which also rejects Ofunato in 2011 although the real wave there was several metres. Kermadec 2021's only zone above
+  0.3 m, CL-VALPARAISO (0.403 m), comes from a 10-minute burst about 23 h after the origin that is probably a glitch,
+  and it alone makes that event an advisory event. Easter Island's noisy record reaches H2 0.297 m in a null event.
+- **DART timing.** When NDBC retrieved high-resolution blocks is unknown, so blocks ending after the origin are never
+  shown. Positions of 2024 to 2026 deployments are NDBC's current ones. Three stations with no known position are left
+  out.
+- **Forecast engine.** ETOPO1, not ETOPO 2022 (NCEI returned HTTP 503 during the build); the 0.25° grid drops islands
+  narrower than about 15 km; ETAs run early, by about 5 to 30 min in the engine's checks against observed arrivals;
+  amplitudes use great-circle distance, and local physics rests on per-zone site factors fitted on the seven dev
+  events.
+- **Small eval split.** Ten eval events, eight of them null: the idle cost in the eval skill's denominator comes only
+  from Kamchatka 2025 and Sarangani 2026, and the null events add only false-alarm cost. Zones are weighted equally,
+  not by population.
+
+## Repository layout
+
+| Path | What |
+|---|---|
+| `src/tsunamisim_core/` | the desk: `session.py` (clock, wake-ups, visibility), `tools.py`, `products.py`, `truth.py`, `tides.py`, `dart.py`, `forecast.py`, `geo.py`, `scoring.py`, `references.py`, `logs.py`, `prompt.py`, `data.py`, `bulletins.py` |
+| `src/agentenv_tsunamisim/` | the AgentEnv integration package |
+| `scripts/run_episode.py`, `score_run.py`, `desk_cli.py` | the in-process runner (references and models), the re-scorer and the shell CLI |
+| `scripts/fetch_*.py`, `build_*.py` | the data pipeline: ComCat, IEM bulletins, PTWC levels, sea level, DART, bathymetry, travel times, truth |
+| `data/v1/` | `events.json`, `zones.json`, `gauges_extra.json`, `darts.json`, `forecast_params.json`, `bathy/`, `events/<event_id>/`, `manifest.d/` |
+| `data/LICENSE`, `NOTICE`, `LICENSE` | data terms, attributions, the Apache-2.0 licence |
+| `collector/`, `.github/workflows/collect.yml` | the forward collector and its schedule |
+| `hub/space/` | the viewer Space (episode replays) |
+| `tests/` | offline tests, with a made-up fixture event labelled SYNTHETIC in `tests/fixtures/` |
+| `docs/` | the contract and the notes on the desk, each data source, the forecast engine and the collector |
+| `runs/`, `raw/` | run outputs and raw downloads (both git-ignored) |
+
+## Development
+
+```bash
+.venv/bin/python -m pytest tests -q --ignore=tests/test_collector.py   # offline, on the committed data and fixture
+```
+
+Contributions are welcome. Four rules keep the environment honest:
+
+- **One code path.** The session, truth, forecast, scoring and references live only in `tsunamisim_core`.
+- **Information feasibility.** Nothing the agent sees may depend on data released after the current virtual time; the
+  tests check it for the gauges, the DARTs and the solutions.
+- **Deterministic.** Same inputs, same outputs, bit for bit; a reference policy writes byte-identical episode logs.
+- **Committed data only.** Tests and episodes read only what is committed under `data/v1/`; only the build scripts
+  and the collector fetch data.
+
+Each data pipeline's rebuild commands are in its note under `docs/`.
+
+## Licence and attribution
+
+Code: Apache-2.0 ([LICENSE](LICENSE)). The data is not relicensed: [data/LICENSE](data/LICENSE) sets out each source's
+terms, and [NOTICE](NOTICE) lists every source. IOC sea-level data are CC BY-NC 4.0 (non-commercial); cite Flanders
+Marine Institute (VLIZ); Intergovernmental Oceanographic Commission (IOC) (2026): Sea level station monitoring facility,
+DOI 10.14284/482. Earthquake data: U.S. Geological Survey. Tide gauges: NOAA CO-OPS. DART: NOAA NDBC and the
+stations' owners. Warning products: NOAA National Weather Service, via the Iowa Environmental Mesonet, Iowa State
+University. Bathymetry: NOAA ETOPO1 (Amante & Eakins, 2009).
+
+No agency named here (NOAA and its NWS, PTWC, NTWC, NDBC, NCEI and CO-OPS; USGS; UNESCO-IOC and VLIZ; the IEM; JMA;
+BMKG; or any DART owner) is affiliated with this project or endorses it. TsunamiSimEnv is a research simulation and
+not a warning service; every product an agent issues in it is stamped EXERCISE.
+
+## Roadmap
+
+Later versions of TsunamiSimEnv will replace this one.

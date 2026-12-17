@@ -1,0 +1,22 @@
+# Copy to .agentenv/config.toml (git-ignored) and run agent-env from this checkout.
+#
+# The local profile: stores under ~/.local/state/agent-env/, images in a registry:2 at localhost:5000 that agent-env
+# starts on first push, and the env running as a container on this machine's Docker. With no config.toml anywhere up
+# from the working directory (and no $AGENT_ENV_CONFIG) agent-env uses these same local defaults; nothing here talks
+# to a hosted hub. `agent-env tsunamisim setup` then builds the image and registers the `tsunamisim` env (gateway
+# provider); scripts/desk_e2e.py plays one task's episode end to end.
+
+[stores]
+document = "local"
+object   = "local"
+image    = "local"
+secret   = "local"
+
+[sandbox]
+default       = "local"
+agent_default = "local"
+
+# Remote sandboxes pull the env image from a registry and run linux/amd64: build with
+# `agent-env tsunamisim setup --platform linux/amd64` against an image store that registry serves (see the
+# agent-env docs for [stores.image] with OciRegistryImageStore). The image carries data/v1, part of which is
+# CC BY-NC 4.0 (data/LICENSE): a public image is a public redistribution of that data.

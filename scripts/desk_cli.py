@@ -6,17 +6,23 @@
   desk_cli.py tool NAME '{"json": "args"}' --dir D                 # run a tool at the current virtual time
   desk_cli.py end-turn --dir D                                     # end the turn: prints the next wake-up or done
   desk_cli.py status --dir D                                       # virtual time, turn, done (never the score)
-  desk_cli.py finish --dir D                                       # end the episode, score it, write D/episode.json
+  desk_cli.py finish --dir D --score-out PATH                      # end the episode; the scored log goes to PATH
 
-The session is pickled in D (it holds no truth: only the horizon time, read once at start). Nothing printed before
-`finish` reveals truth or scores. Output is compact JSON on one line.
+State in D is only {event, settings, the agent's actions so far} as JSON (state.json); every command rebuilds the
+session by replaying those actions, which is deterministic. Nothing about future data, truth or scores is ever written
+to D or printed: `finish` prints {"finished": true} and writes the scored episode log to --score-out, which the harness
+should place outside the agent's reach (red team W6: an earlier version pickled the whole session, future data
+included, into D, and printed the score).
+
+For a scored run the harness, not the agent, must choose the event and directory, and the agent must not be able to
+read data/v1 (it holds truth.json) or run this script with `start` itself. For hard isolation use the AgentEnv server
+(docs/agentenv.md), where truth never leaves the environment container.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import pickle
 import sys
 from pathlib import Path
 
@@ -28,8 +34,7 @@ from tsunamisim_core.prompt import system_prompt
 from tsunamisim_core.session import Session
 from tsunamisim_core.tools import call_tool, tool_specs
 
-STATE = "session.pkl"
-META = "meta.json"
+STATE = "state.json"
 
 
 def emit(obj) -> None:
@@ -39,17 +44,22 @@ def emit(obj) -> None:
 def load(d: Path) -> tuple[Session, dict]:
     if not (d / STATE).exists():
         raise SystemExit(f"no episode in {d}: run `start` first")
-    with (d / STATE).open("rb") as f:
-        s = pickle.load(f)
-    return s, json.loads((d / META).read_text())
+    meta = json.loads((d / STATE).read_text())
+    s = new_session(meta)
+    for name, args in meta["actions"]:
+        call_tool(s, name, args)
+    return s, meta
 
 
-def save(d: Path, s: Session, meta: dict) -> None:
+def new_session(meta: dict) -> Session:
+    st = {"forecast_module": meta["forecast_module"]} if meta.get("forecast_module") else {}
+    return Session(meta["event_id"], meta.get("data_root"), st)
+
+
+def save(d: Path, meta: dict) -> None:
     tmp = d / (STATE + ".tmp")
-    with tmp.open("wb") as f:
-        pickle.dump(s, f, protocol=pickle.HIGHEST_PROTOCOL)
+    tmp.write_text(json.dumps(meta))
     tmp.replace(d / STATE)
-    (d / META).write_text(json.dumps(meta))
 
 
 def wake_view(w: dict) -> dict:
@@ -65,8 +75,10 @@ def main(argv=None) -> int:
     p.add_argument("--data-root")
     p.add_argument("--forecast-module")
     p.add_argument("--force", action="store_true", help="overwrite an existing episode in --dir")
-    for name in ("prompt", "tools", "end-turn", "status", "finish"):
+    for name in ("prompt", "tools", "end-turn", "status"):
         sub.add_parser(name)
+    p = sub.add_parser("finish")
+    p.add_argument("--score-out", help="where the scored episode log goes (outside --dir)")
     p = sub.add_parser("tool")
     p.add_argument("name")
     p.add_argument("args", nargs="?", default="{}")
@@ -79,12 +91,12 @@ def main(argv=None) -> int:
         if (d / STATE).exists() and not a.force:
             raise SystemExit(f"{d} already holds an episode (use --force to replace it)")
         d.mkdir(parents=True, exist_ok=True)
-        st = {"forecast_module": a.forecast_module} if a.forecast_module else {}
-        s = Session(a.event, a.data_root, st)
-        meta = {"event_id": a.event, "tag": a.tag, "data_root": a.data_root, "finished": False}
+        meta = {"event_id": a.event, "tag": a.tag, "data_root": a.data_root, "forecast_module": a.forecast_module,
+                "actions": [], "finished": False}
+        s = new_session(meta)
         (d / "system_prompt.txt").write_text(system_prompt(s.zones, s.settings))
         (d / "tools.json").write_text(json.dumps(tool_specs(), indent=1))
-        save(d, s, meta)
+        save(d, meta)
         emit({"event_id": a.event, "prompt_file": str(d / "system_prompt.txt"), "tools_file": str(d / "tools.json"),
               "wake": wake_view(s.wakes[-1])})
         return 0
@@ -103,20 +115,26 @@ def main(argv=None) -> int:
         raise SystemExit("this episode is finished; see episode.json")
     if a.cmd in ("tool", "end-turn"):
         name = "end_turn" if a.cmd == "end-turn" else a.name
-        out = call_tool(s, name, a.args if a.cmd == "tool" else {})
-        save(d, s, meta)
+        args = a.args if a.cmd == "tool" else {}
+        out = call_tool(s, name, args)
+        meta["actions"].append([name, args])
+        save(d, meta)
         emit(out)
         return 0
     if a.cmd == "finish":
+        if not a.score_out:
+            raise SystemExit("finish needs --score-out PATH (a harness-owned path outside the agent's reach)")
+        out_path = Path(a.score_out).resolve()
+        if d.resolve() in out_path.parents:
+            raise SystemExit("--score-out must not be inside --dir")
         if not s.done:
             s._finish("finished_by_agent")
         log = episode_log(s, "shell", meta["tag"])
-        path = write_log(log, d / "episode.json")
+        write_log(log, out_path)
+        out_path.with_suffix(".result.json").write_text(json.dumps(result_row(log)))
         meta["finished"] = True
-        save(d, s, meta)
-        row = result_row(log)
-        emit({"episode": str(path), **{k: row[k] for k in ("C", "miss", "fa", "fa_zone_hours", "C_idle", "S_event",
-                                                          "stratum", "n_turns", "n_tool_calls", "end_reason")}})
+        save(d, meta)
+        emit({"finished": True})
         return 0
     return 2
 

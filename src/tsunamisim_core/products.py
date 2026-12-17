@@ -5,6 +5,7 @@ Every derived observation uses only data released before the episode starts (inf
 
 from __future__ import annotations
 
+import math
 import numpy as np
 
 from .data import LEVEL_NAMES, Dart, Gauge, epoch_to_iso
@@ -37,7 +38,8 @@ def validate_levels(levels, zone_ids: list[str]) -> tuple[dict[str, int], list[s
         if zid not in known:
             errors.append(f"unknown zone_id {zid!r}")
             continue
-        if isinstance(lv, bool) or not isinstance(lv, (int, float)) or float(lv) != int(lv) or not 0 <= int(lv) <= 3:
+        if isinstance(lv, bool) or not isinstance(lv, (int, float)) or not math.isfinite(lv) or float(lv) != int(lv) \
+                or not 0 <= int(lv) <= 3:
             errors.append(f"{zid}: level must be an integer 0..3 (got {lv!r})")
             continue
         clean[zid] = int(lv)

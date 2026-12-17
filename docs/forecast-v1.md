@@ -8,7 +8,8 @@ library. It has three parts:
 2. **Amplitude.** A scaling-law source, spherical spreading with strike directivity, Green's-law coastal
    amplification and per-zone site factors, giving lognormal exceedance probabilities. It can be rescaled by DART
    observations.
-3. **Calibration.** A ridge fit of a global log scale and per-zone site factors, using dev-event truth only.
+3. **Calibration.** A ridge fit of a global log scale, a magnitude slope and per-zone site factors, using
+   dev-event truth only (fitted 2026-12-16 by `scripts/calibrate_forecast.py`; section 4).
 
 All tunable numbers live in `data/v1/forecast_params.json`. The defaults are in `DEFAULT_PARAMS` in
 `forecast.py`, which this file mirrors.
@@ -21,10 +22,11 @@ That open unit-source library is a later milestone.
 | Path | What |
 |---|---|
 | `data/v1/bathy/global_0p25.npz` | Global elevation grid, int16 m (negative = ocean), 720 × 1440 cell centres from (-89.875, -179.875) every 0.25°. Row 0 is the southernmost row. 1.68 MB. |
-| `data/v1/forecast_params.json` | Every tunable parameter, including the calibration block (empty until `calibrate` runs). |
+| `data/v1/forecast_params.json` | Every tunable parameter, including the calibration block fitted on the 7 dev events (section 4). |
 | `data/v1/events/<id>/travel_times.json` | ETAs for zones, gauges and DARTs from the final epicentre, written by `scripts/build_travel_times.py`. |
 | `data/v1/manifest.d/forecast.json` | Manifest rows for the files above. |
 | `scripts/build_bathy.py` | Downloads and builds the grid. A rebuild is byte-identical. |
+| `scripts/calibrate_forecast.py` | Fits the calibration block on dev events only, prints the dev, leave-one-event-out and eval checks, and writes `forecast_params.json` (section 4). |
 | `scripts/build_travel_times.py` | Writes `travel_times.json` and refreshes the manifest rows (`--manifest-only` refreshes only the bathymetry and params rows). |
 | `raw/forecast/` | Raw ETOPO1 downloads (git-ignored, about 50 MB). |
 | `raw/ttt_cache/<tag>/` | Disk cache of travel-time fields (git-ignored, 4 MB each). |
@@ -159,8 +161,8 @@ Sanity checks on other events:
      nearest ocean cell within 2°. It is clipped to [10, 6000] m.
    - DARTs get the deep-water value only.
    - Every point is multiplied by exp(`log_scale_source`).
-5. **Uncertainty.** Probabilities come from a lognormal with σ = `sigma_ln` = 0.9, or `sigma_ln_dart` = 0.6 when
-   DART scaling applied. P(Y ≥ θ) = ½·erfc((ln θ − ln median) / (σ√2)).
+5. **Uncertainty.** Probabilities come from a lognormal with σ = `sigma_ln`, or `sigma_ln_dart` when DART scaling
+   applied (defaults 0.9 and 0.6; both 0.581 as calibrated). P(Y ≥ θ) = ½·erfc((ln θ − ln median) / (σ√2)).
 
 ### DART scaling
 
@@ -168,13 +170,29 @@ Sanity checks on other events:
 
 - The engine's own form: `[{station, lat, lon, eta_utc, max_abs_resid_m, minutes_after_eta}]`.
 - The session's form: `{station: {lat, lon, eta_utc, t_utc: [...], residual_m: [...]}}`. Here max |residual|
-  is taken over samples at or after the ETA, and minutes_after_eta = (last such sample − ETA) / 60.
+  is taken over samples from the ETA to ETA + `dart_window_h` (2 h), after dropping samples more than
+  `dart_spike_m` (3 m) from an 11-sample running median (transmission glitches), and minutes_after_eta = (last such
+  sample − ETA) / 60. This is the same quantity as the calibration's DART rows (section 4).
 
-DARTs with at least `dart_min_minutes_after_eta` (15 min) of data after their ETA are used:
+A DART is used if it has at least `dart_min_minutes_after_eta` (15 min) of data after its ETA and its uncalibrated
+deep-water prediction is at least `dart_min_pred_m` (0.05 m):
 
-- s = the geometric mean of observed / predicted deep-water amplitude, clipped to [0.1, 10].
-- Every median is multiplied by s, and σ becomes 0.6.
-- With no usable DART the forecast is unscaled and σ stays 0.9.
+- s = exp(median of ln(observed / predicted)) over the used DARTs (`dart_aggregate` = "median"; "mean" gives the
+  geometric mean), clipped to [0.1, 10]. The prediction includes `log_scale_source` and the magnitude term, so s
+  replaces both.
+- Every median is multiplied by s, and σ becomes `sigma_ln_dart`.
+- With no usable DART the forecast is unscaled and σ stays `sigma_ln`.
+
+Why these rules (2026-12-16, dev events only). Replaying the session's DART observations on the dev events with the
+earlier rule (all samples after the ETA, no despiking, every DART, geometric mean) showed transmission glitches
+entering s (51407: 30.4 m for Haida Gwaii, 32413: 20.7 m for Iquique; s reached 4.4 for Haida Gwaii at origin +
+6 h), and later noise and tide-fit drift inflating the maximum. On dev, DARTs far from the source read 0.009–0.02 m
+of noise over 2 h, so a DART whose predicted signal is a few millimetres reports noise / signal, not a source bias.
+With the calibration fixed, R3's dev skill was 0.642 under the earlier rule and 0.728 under these rules. One rule at
+a time: no window 0.704, no despike 0.728, no 0.05 m minimum 0.739, geometric mean 0.722. The 0.05 m minimum costs
+0.011 on dev, all of it on Haida Gwaii. It stays because it matches the calibration's DART rows and guards events
+smaller than any dev event (the smallest is Mw 7.8). The previous behaviour is
+`{"dart_window_h": null, "dart_spike_m": null, "dart_min_pred_m": 0, "dart_aggregate": "mean"}`.
 
 ### Kamchatka 2025 check (uncalibrated defaults)
 
@@ -196,20 +214,29 @@ below exists to correct biases like these.
 ## 4. Calibration
 
 `calibrate(rows, dart_rows=None, params=None, write=True, path=None)` writes `data/v1/forecast_params.json`.
+`scripts/calibrate_forecast.py` builds the rows and calls it:
 
-```python
-from tsunamisim_core import forecast as F
-p0 = F.uncalibrated_params()            # no global scale, no site factors, Z = H2
-rows = []
-for ev in dev_events:                   # split == "dev" ONLY
-    src = final_source(ev)              # events.json epicentre + the last ComCat moment tensor
-    fc = F.forecast(src, zone_points(ev), params=p0)
-    for zid, t in truth(ev)["zones"].items():
-        if t["observed"] and not t["censored"]:
-            rows.append({"event_id": ev["event_id"], "zone_id": zid, "observed_H2": t["H2"],
-                         "observed_Z": t["Z"], "predicted_median": fc[zid]["median_m"]})
-F.calibrate(rows, params=p0)            # then: scripts/build_travel_times.py --manifest-only
+```bash
+.venv/bin/python scripts/calibrate_forecast.py             # fit on dev, print the checks, write forecast_params.json
+.venv/bin/python scripts/calibrate_forecast.py --dry-run   # fit and print only (--json out.json for everything)
+.venv/bin/python scripts/build_travel_times.py --manifest-only   # refresh the manifest row of forecast_params.json
 ```
+
+- **Split.** Only `split == "dev"` events enter the fit (the script asserts it). Eval and showcase events are
+  printed as a check afterwards and never fitted on.
+- **Source.** The FINAL solution: events.json epicentre, depth and `mw_final`, plus strike, dip and rake of the last
+  moment tensor in `comcat_versions.json`. The predicted median comes from `uncalibrated_params()`, which resets
+  everything `calibrate` fits (scales, site factors, slope, Z/H2 ratio and both σ), so refitting is idempotent.
+- **Zone rows.** `{event_id, zone_id, mw, observed_H2, observed_Z, predicted_median}` for each zone truth.json marks
+  observed and not censored. Censored zones (H2 and Z are lower bounds only) are skipped: 3 on dev (2 Maule, 1
+  Illapel). Decision D1 is built in: y uses H2 (the 0.3 m advisory), and `zh_log_ratio` carries the ratio of Z (used
+  for the 1 m and 3 m warnings) to H2.
+- **DART rows.** For each DART of a dev event: observed_m = max |residual| over [ETA, ETA + `dart_window_h`] using
+  `dart.residual` (the agent's de-tided residual, tide fitted before the origin; spikes dropped), with only samples
+  released by origin + 24 h. Two blocks retrieved later (41420 for Maule, 46403 for Chignik) read 1.2–1.6 m and
+  were never visible in real time. A row needs at least 30 event-mode (1-min or 15-s) samples in the window and an
+  uncalibrated deep-water prediction of at least 0.05 m (the run-time rule). predicted_m = the uncalibrated
+  deep-water amplitude.
 
 **Model.** y = ln max(H2, f) − ln max(pred, f) = b + s_zone + e.
 
@@ -228,6 +255,81 @@ F.calibrate(rows, params=p0)            # then: scripts/build_travel_times.py --
   overprediction grows with magnitude.
 - Rows are sorted first, so the fit does not depend on row order (tested). `predicted_median` must come from
   `uncalibrated_params()`; otherwise the calibration compounds.
+- `tests/test_forecast.py::test_calibration_script_reproduces_shipped_params` refits from the shipped data and
+  requires the shipped block exactly. When dev truth or DART files change, re-run the script and the manifest
+  refresh.
+
+### Fit shipped on 2026-12-16 (7 dev events)
+
+Inputs: 247 zone rows (44 zones; CO-TUMACO and MX-GUERRERO have no dev rows and keep the global scale), 3 censored
+zones skipped, 44 DART rows (Maule 5, Haida Gwaii 5, Iquique 9, Illapel 6, Simeonof 6, Kermadec 2, Chignik 11).
+
+| Parameter | Value | Meaning |
+|---|---|---|
+| global b (`fitted.global_log_scale`) | −0.641 | ×0.53 overall at Mw 8.0 |
+| `log_scale_source` | −0.392 | mean DART log ratio over the 44 rows (geometric-mean observed/predicted 0.68) |
+| `log_scale_coast` | −0.250 | b − source part |
+| `mw_slope` | −0.602 per magnitude unit | ×0.62 at Mw 8.8, ×1.27 at Mw 7.6 (source side, cancelled by DART scaling) |
+| `zh_log_ratio` | +0.170 | Z ≈ 1.18 × H2 |
+| `site_log` | 44 zones, −0.79 to +1.05 | lowest: GU-APRA −0.79, PW-MALAKAL −0.78, KI-KIRITIMATI −0.78, FM-POHNPEI −0.69, NC-LOYALTY −0.62, KI-TARAWA −0.60; highest: PE-CALLAO +1.05, CL-TALCAHUANO +0.99, HI-KAHULUI +0.87, NZ-EAST +0.78, CL-COQUIMBO +0.67. Hawaii: Honolulu −0.27, Nawiliwili −0.20, Kawaihae +0.14, Hilo +0.40, Kahului +0.87 |
+| `sigma_ln`, `sigma_ln_dart` | 0.581, 0.581 | residual RMS with n − trace(hat) = 209.3 dof |
+
+Residual ln(observed H2 / median), f = 0.05 m. LOEO refits without the event and scores it:
+
+| Event | Mw | n | uncalibrated mean (sd) | in-sample mean (sd) | LOEO mean (sd) |
+|---|---|---|---|---|---|
+| 2010-02-27-maule | 8.8 | 26 | −0.98 (0.86) | +0.11 (0.47) | +0.25 (0.54) |
+| 2012-10-28-haida-gwaii | 7.8 | 40 | −0.15 (0.72) | +0.25 (0.50) | +0.33 (0.57) |
+| 2014-04-01-iquique | 8.2 | 40 | −0.93 (0.90) | −0.15 (0.53) | −0.19 (0.63) |
+| 2015-09-16-illapel | 8.3 | 32 | −0.43 (0.98) | +0.29 (0.53) | +0.35 (0.63) |
+| 2020-07-22-simeonof | 7.8 | 36 | −0.55 (0.42) | −0.16 (0.33) | −0.19 (0.39) |
+| 2021-03-04-kermadec | 8.1 | 39 | −0.81 (0.74) | −0.13 (0.39) | −0.16 (0.46) |
+| 2021-07-29-chignik | 8.2 | 34 | −1.25 (0.46) | −0.46 (0.41) | −0.54 (0.47) |
+| all dev | | 247 | −0.72 (0.82), RMS 1.08 | −0.04 (0.51), RMS 0.51 | −0.03, RMS 0.61 |
+
+LOEO variants (RMS; mean log score of the binary outcomes H2 ≥ 0.3 m and Z ≥ 1 m, higher is better): shipped
+0.611 / −0.154; without the magnitude slope 0.618 / −0.154; global scale and slope only (no site factors) 0.794 /
+−0.203. DART rows do not change these numbers: without DART scaling, source and coast always add up to b. The
+shipped variant (slope and DART rows, as specified) was fixed before the eval check below was run. LOEO exceedance
+totals on dev: H2 ≥ 0.3 m expected 30.9 against 36 observed, Z ≥ 1 m expected 3.6 against 7 observed. σ = 0.581 is
+the in-sample spread at the final solution. It is smaller than the LOEO spread (0.61) and smaller than the run-time
+error, since early solutions are less accurate.
+
+**R3 on dev (dev-only check).** Pooled skill S, all on the current truth (refs-pre logs rescored with
+`score_run.py`):
+
+| Engine | dev S |
+|---|---|
+| uncalibrated (refs-pre, rescored) | 0.553 |
+| calibrated, earlier DART rule | 0.642 |
+| calibrated, DART rules above (shipped, in-sample) | 0.728 |
+| leave-one-event-out: refit on 6 dev events, run R3 on the 7th | 0.715 |
+
+**Eval check (report only, not fitted on).** Mean (sd) of ln(observed H2 / median) at the final solution:
+
+| Event | split | Mw | n | uncalibrated | calibrated |
+|---|---|---|---|---|---|
+| 2011-03-11-tohoku | showcase | 9.1 | 30 | −1.25 (0.78) | −0.01 (0.55) |
+| 2025-07-16-sand-point | eval | 7.3 | 44 | +0.17 (0.36) | +0.17 (0.36) |
+| 2025-07-20-kamchatka-foreshock | eval | 7.4 | 45 | −0.10 (0.39) | −0.02 (0.33) |
+| 2025-07-29-kamchatka | eval | 8.8 | 45 | −0.99 (0.94) | +0.13 (0.71) |
+| 2025-09-18-kamchatka-m78 | eval | 7.8 | 41 | −0.50 (0.49) | −0.07 (0.34) |
+| 2025-10-10-davao | eval | 7.4 | 35 | −0.10 (0.42) | +0.04 (0.33) |
+| 2025-12-08-aomori | eval | 7.6 | 38 | −0.47 (0.42) | −0.23 (0.46) |
+| 2026-03-24-tonga-deep | eval | 7.5 | 34 | +0.08 (0.14) | +0.08 (0.14) |
+| 2026-04-20-sanriku | eval | 7.4 | 38 | −0.21 (0.34) | −0.12 (0.30) |
+| 2026-06-07-sarangani | eval | 7.8 | 41 | −0.57 (0.58) | −0.07 (0.45) |
+| 2026-11-30-rat-islands | eval | 7.4 | 43 | +0.17 (0.33) | +0.17 (0.33) |
+
+Sand Point (strike-slip), Tonga (234 km deep) and Rat Islands (strike-slip) do not change because every median is
+below the 0.05 m floor both before and after calibration. Their positive means are gauge noise above the floor.
+
+**ETA seeding (task check, dev only; not changed).** On dev zones with H2 ≥ 0.15 m and T_z after the window
+start (n = 76), T_z − ETA has a median of 26.7 min (p10 10.2, p90 111.4; 3% negative) with `seed_radius_over_l` =
+0.5. Other values give 23.2 min at 0.35 (3% negative), 20.7 min at 0.25 (7% negative) and 14.6 min at 0 (32%
+negative, 18% more than 10 min late). T_z is the first 0.1 m crossing, which comes after the onset, so most of the
+lag is not ETA error. A smaller radius gains at most 6 min, makes more ETAs late, and would need truth.json rebuilt
+(truth windows start at ETA − 30 min). The radius stays at 0.5.
 
 ### Uncalibrated engine vs preliminary truth
 
@@ -269,10 +371,11 @@ For every one of the 44 Kamchatka zones, the engine's ETA is 19–190 min before
 | | directivity_gmax | 0.6 | directivity gain scale |
 | coast | h_coast_m, green_exponent | 10, 0.25 | Green's law |
 | | h_off_annulus_deg, h_off_fallback_deg, h_off_clip_m | [0.35, 0.65], 2, [10, 6000] | offshore depth |
-| uncertainty | sigma_ln, sigma_ln_dart | 0.9, 0.6 | lognormal σ |
+| uncertainty | sigma_ln, sigma_ln_dart | 0.9, 0.6 (shipped: 0.581, 0.581) | lognormal σ |
 | | dart_min_minutes_after_eta, dart_scale_clip, min_amp_m | 15, [0.1, 10], 0.001 | DART rule, median floor |
-| calibration | log_scale_source, log_scale_coast, zh_log_ratio, site_log | 0, 0, 0, {} | fitted by `calibrate` |
-| | mw_slope, mw_ref, mw_slope_lambda | 0, 8.0, 4 | optional magnitude-dependent bias (source side) |
+| | dart_window_h, dart_spike_m, dart_min_pred_m, dart_aggregate | 2, 3, 0.05, "median" | DART observation and selection rules |
+| calibration | log_scale_source, log_scale_coast, zh_log_ratio, site_log | 0, 0, 0, {} (shipped: −0.392, −0.250, 0.170, 44 zones) | fitted by `calibrate` |
+| | mw_slope, mw_ref, mw_slope_lambda | 0, 8.0, 4 (shipped slope −0.602) | optional magnitude-dependent bias (source side) |
 | | ridge_lambda, obs_floor_m, sigma_clip | 1, 0.05, [0.4, 1.5] | fit settings |
 
 ## Limitations (v1)
@@ -283,6 +386,11 @@ For every one of the 44 Kamchatka zones, the engine's ETA is 19–190 min before
 - **The source is a circle centred on the epicentre.** Ruptures are often unilateral; Kamchatka 2025 ran about
   400 km SW. Using the centroid helps if the session passes it.
 - **Site factors carry the local physics.** Without calibration, sheltered harbours such as Honolulu (south
-  shore) are overpredicted by about 3 times, and small islands and atolls by 5–10 times.
-- **ETAs run early by about 5–30 min** (see the table above).
+  shore) are overpredicted by about 3 times, and small islands and atolls by 5–10 times. The site factors come
+  from 7 dev events (1 to 7 rows per zone, ridge-shrunk), so they are rough.
+- **Calibrated at the final solution only.** The fit uses each dev event's final epicentre, magnitude and
+  mechanism. Early solutions (magnitude underestimates, no mechanism) add error that σ = 0.581 does not include.
+- **The magnitude slope is fitted on Mw 7.8–8.8.** Dev has no event below Mw 7.8, so for Mw 7.3–7.6 the slope is
+  an extrapolation (×1.27–1.52 relative to Mw 8.0).
+- **ETAs run early by about 5–30 min** (see the table above; the seed-radius check in section 4).
 - **ETOPO1 instead of ETOPO 2022.**

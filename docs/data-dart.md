@@ -142,8 +142,12 @@ at the trigger). Each call recomputes it, deterministically.
   transmitted data.
 - Retrieval times for retrieved blocks are unknown, so after-origin blocks are withheld (conservative).
 - Event-time positions for 2024-2026 deployments are NDBC's current positions (see above).
-- Foreign-owned stations (e.g. 23xxx India/Thailand, 32xxx Chile/Peru/Ecuador, 55xxx/56xxx Australia, 34420) are
-  distributed openly by NDBC, but no licence is stated. Their manifest rows say so.
+- Foreign-owned stations are distributed openly by NDBC, but no licence is stated; their manifest rows and files say
+  so. Of the 63 stations, 45 are NDBC's, 17 belong to other agencies (Australian Bureau of Meteorology: 55012, 55015,
+  55023, 56001, 56003; India NIOT: 23218, 23220, 23223, 23226; India INCOIS: 23228; Thailand NDWC: 23401, 23461;
+  Chile SHOA: 32401, 32402; Russia FERHRI: 21401, 21402; Colombia DIMAR: 32489) and one (51406) has no owner on its
+  NDBC page. That is 81 of the 450 event files. The DIMAR owner string is stored with HTML entities
+  (`Direcci&#243;n General Mar&#237;tima`).
 
 ## Licence
 

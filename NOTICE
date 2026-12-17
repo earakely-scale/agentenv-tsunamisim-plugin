@@ -2,17 +2,39 @@ TsunamiSimEnv
 Copyright 2026 Scale AI
 
 Code is licensed under the Apache License, Version 2.0 (LICENSE). The data under data/ is NOT relicensed: each file
-keeps its source's terms, listed per file in data/v1/manifest.json and summarised in data/LICENSE.
+keeps its source's terms, listed per file in data/v1/manifest.d/*.json (source, URL, licence, nc flag) and set out in
+data/LICENSE.
 
-Data sources (see data/LICENSE for terms):
-- USGS ComCat earthquake solutions (U.S. Geological Survey; public domain, credit requested).
-- NOAA CO-OPS tide-gauge water levels and tide predictions (NOAA National Ocean Service; U.S. Government work).
-- NOAA NDBC DART bottom-pressure records (NOAA National Data Buoy Center; U.S. Government work).
-- NWS tsunami warning products of the Pacific Tsunami Warning Center and the National Tsunami Warning Center,
-  retrieved from the Iowa Environmental Mesonet's NWS text archive (Iowa State University).
+Data sources (see data/LICENSE for terms and citations):
+- USGS ComCat earthquake solutions, every released version (U.S. Geological Survey, Earthquake Hazards Program;
+  public domain, credit requested).
+- NOAA CO-OPS tide-gauge water levels, tide predictions and station metadata (NOAA National Ocean Service; U.S.
+  Government work, public domain).
+- NOAA NDBC DART bottom-pressure records (NOAA National Data Buoy Center; U.S. Government work) and DART deployment
+  positions from NOAA NCEI (U.S. Government work).
+- DART stations owned by other agencies and distributed openly by NOAA NDBC, with no licence stated: Australian Bureau
+  of Meteorology; National Institute for Ocean Technology and Indian National Center for Ocean Information Services,
+  India; National Disaster Warning Center, Thailand; Hydrographic and Oceanographic Service of the Chilean Navy
+  (SHOA); Far Eastern Regional Hydrometeorological Research Institute (FERHRI), Russia; Direccion General Maritima
+  (DIMAR), Colombia. Each file names its owner.
+- NWS tsunami products of the Pacific Tsunami Warning Center and the National Tsunami Warning Center (U.S. Government
+  work, public domain), retrieved from the Iowa Environmental Mesonet's AFOS archive of NWS text products, Iowa State
+  University.
 - IOC Sea Level Station Monitoring Facility (UNESCO-IOC / VLIZ), DOI 10.14284/482: CC BY-NC 4.0 (non-commercial).
-- Bathymetry: NOAA NCEI ETOPO 2022 or GEBCO (public domain), as recorded in the manifest.
-- Coastlines in the viewer: Natural Earth (public domain).
+  The truth files derive in part from it and carry the same terms.
+- Bathymetry: NOAA NGDC ETOPO1 1 arc-minute global relief model (public domain), retrieved through NOAA CoastWatch
+  ERDDAP (dataset etopo180). Amante, C. and B.W. Eakins, 2009: ETOPO1 1 Arc-Minute Global Relief Model: Procedures,
+  Data Sources and Analysis. NOAA Technical Memorandum NESDIS NGDC-24, doi:10.7289/V5C8276M.
+- Coastlines in the viewer (hub/space/data/land.json): Natural Earth (public domain).
+
+Forward collector (collector/; data stored on the separate "collect" branch, not used by any V1 task):
+- Japan Meteorological Agency XML and bosai JSON: Government of Japan Standard Terms of Use 2.0; "Source: Japan
+  Meteorological Agency".
+- BMKG (Badan Meteorologi, Klimatologi, dan Geofisika, Indonesia) open data: BMKG asks to be credited as the source;
+  its terms page could not be re-read, so the terms are unverified.
+- tsunami.gov feeds and documents, the NWS API (api.weather.gov), USGS earthquake feeds and NOAA NDBC station and DART
+  feeds: U.S. Government works, public domain (foreign-owned DARTs as above).
+- IOC SLSMF station list: treated as CC BY-NC 4.0 like the sea-level data.
 
 No agency named above is affiliated with this project or endorses it. TsunamiSimEnv is a research simulation; it is
 not a warning service, and every product an agent issues in it is stamped EXERCISE.

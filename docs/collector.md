@@ -13,12 +13,15 @@ the orphan branch **`collect`** of this repository. The default branch never car
 | Job | Schedule | What it does |
 |---|---|---|
 | `fast` | cron `*/10 * * * *` | one collection cycle over every source below (about 10 s when nothing changed) |
-| `dart` | cron `0 */6 * * *` | polls every NDBC realtime2 DART file every 2 min for about 5 h 50 min, commits every 15 min |
+| `dart` | manual only (Run workflow) | polls every NDBC realtime2 DART file every 2 min for up to about 5 h 50 min, commits every 15 min |
 
-Each job has its own concurrency group (`collect-fast`, `collect-dart`, `cancel-in-progress: false`), so runs of
-the same job never overlap. The DART job also stops 4 min before the next 6-hour UTC boundary, so a late start never
-runs into the next scheduled run. Both can be started by hand: Actions → collect → Run workflow (`job`: fast or dart,
-`duration` for dart, e.g. `20m`).
+The DART job's 6-hourly schedule (cron `0 */6 * * *`) is switched off in `.github/workflows/collect.yml` until it is
+decided whether it runs around the clock on Actions or on a small VM (the same command, `python -m collector dart`);
+until then it runs only when started by hand, so DART lines are captured only during manual runs. Each job has its own
+concurrency group (`collect-fast`, `collect-dart`, `cancel-in-progress: false`), so runs of the same job never
+overlap. The DART job also stops 4 min before the next 6-hour UTC boundary, so a run never overlaps the next
+scheduled one once the schedule is back. Both can be started by hand: Actions → collect → Run workflow (`job`: fast
+or dart, `duration` for dart, e.g. `20m`).
 
 ## Sources
 
@@ -120,10 +123,12 @@ header. So:
 Caveats: www.ndbc.noaa.gov is served through CloudFront with `cache-control: max-age=600`, so a poll can see a copy
 up to 10 min old (`cache_age_s` is the CDN's `Age` header); `http_last_modified` is unaffected by that. The first
 time a station is seen (`baseline_utc` in the state), its existing lines are only remembered, not stored, because
-their arrival time is unknown. Between two 6-hour runs there is a gap of a few minutes; lines that appear in the gap
-are stored by the next run with the wide `prev_fetch_utc` interval that shows it. Each poll is a conditional ranged
-GET (`If-None-Match`, `Range: bytes=0-16383`, or 64 KB when the newest 16 KB span less than 12 h, as in event
-mode); if a chunk has no overlap with lines already seen, the whole file is read once, so a burst is not lost.
+their arrival time is unknown. Between two runs there is a gap (a few minutes between scheduled 6-hour runs; as long
+as the pause between manual runs while the schedule is off); lines that appear in the gap are stored by the next run
+with the wide `prev_fetch_utc` interval that shows it, unless their sample time is older than the 3-day memory below.
+Each poll is a conditional ranged GET (`If-None-Match`, `Range: bytes=0-16383`, or 64 KB when the newest 16 KB span
+less than 12 h, as in event mode); if a chunk has no overlap with lines already seen, the whole file is read once, so a
+burst is not lost.
 The state remembers each station's lines for 3 days; a line whose sample time is older than that is never treated
 as new (late backfill older than 3 days stays in NDBC's own archive). Stations listed in activestations.xml but
 without a realtime2 file (33 of 76 on 2026-12-17, HTTP 404) are re-checked every 30 min.

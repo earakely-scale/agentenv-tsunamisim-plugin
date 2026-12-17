@@ -97,6 +97,8 @@ Contract section 4, with these implementation choices (all in the module docstri
 - Censoring: a gauge whose record is >= 90 % complete up to its last valid sample and then stops before
   T_onset + 5.4 h is `censored`, with `censor_value` = max(H2, Z) read before the loss and `t_lost`. If that value
   is below 0.3 m nothing is scoreable and the zone is not observed.
+- Completeness: missing runs of up to 6 min (`GAP_TOL_S = 360`) count as covered for the 90 % observed rule; the
+  lost-gauge check above and the offset QC's "good before the offset" check use the plain valid-sample fraction.
 
 - QC (additions to the contract, on in `build_truth.py`, off by default in `zone_truth`, so `zone_truth` with
   default arguments is contract-exact):
@@ -137,7 +139,7 @@ when relevant) per zone, and
 
 ## Checks and gaps
 
-### Reference checks (truth_prelim.json, provisional ETA, QC on)
+### Reference checks (QC on; the same values in truth_prelim.json and truth.json)
 
 | Check | Expected | Got |
 |---|---|---|
@@ -149,59 +151,60 @@ when relevant) per zone, and
 
 All five are asserted in `tests/test_truth.py` (22 tests, `.venv/bin/python -m pytest tests/test_truth.py -q`).
 
-### Per event
+### Per event (`truth.json`: engine ETAs, QC on, missing runs up to 6 min counted as covered)
 
-"Zones with data" counts zones whose gauge file exists and has data in the observation window; 46 zones in all.
+"Zones with a record" counts zones whose gauge has a file for the event (truth records other than "no gauge data for
+this event"); 46 zones in all. "Observed" includes censored zones.
 
-| Event | Zones with data | Observed | Censored | Observed H2 >= 0.3 m | Max H2 (zone) | Unobserved at 80-89 % complete | QC rejected |
+| Event | Zones with a record | Observed | Censored | Observed H2 >= 0.3 m | Max H2 (zone) | Unobserved at 80-89 % complete | QC rejected |
 |---|---|---|---|---|---|---|---|
-| 2010-02-27-maule | 29 | 26 | 2 | 18 | 1.905 (CL-VALPARAISO) | 1 | - |
-| 2011-03-11-tohoku | 34 | 30 | 0 | 22 | 1.985 (HI-KAHULUI) | 1 | JP-SANRIKU, PH-MINDANAO |
-| 2012-10-28-haida-gwaii | 41 | 39 | 0 | 4 | 0.762 (HI-KAHULUI) | 1 | CR-QUEPOS |
+| 2010-02-27-maule | 30 | 28 | 2 | 18 | 1.905 (CL-VALPARAISO) | 0 | - |
+| 2011-03-11-tohoku | 34 | 30 | 0 | 23 | 1.985 (HI-KAHULUI) | 2 | JP-SANRIKU, PH-MINDANAO |
+| 2012-10-28-haida-gwaii | 41 | 40 | 0 | 4 | 0.762 (HI-KAHULUI) | 0 | CR-QUEPOS |
 | 2014-04-01-iquique | 42 | 40 | 0 | 6 | 2.084 (CL-IQUIQUE) | 0 | CR-QUEPOS |
-| 2015-09-16-illapel | 41 | 33 | 1 | 10 | 3.425 (CL-COQUIMBO) | 7 | - |
-| 2020-07-22-simeonof | 42 | 31 | 0 | 0 | 0.091 (MX-MANZANILLO) | 5 | - |
-| 2021-03-04-kermadec | 41 | 39 | 0 | 1 | 0.403 (CL-VALPARAISO) | 1 | FM-POHNPEI |
-| 2021-07-29-chignik | 42 | 34 | 0 | 0 | 0.191 (CL-RAPANUI) | 3 | CO-TUMACO, SV-ACAJUTLA, FM-POHNPEI |
+| 2015-09-16-illapel | 41 | 33 | 1 | 10 | 3.425 (CL-COQUIMBO) | 8 | - |
+| 2020-07-22-simeonof | 42 | 36 | 0 | 0 | 0.108 (CL-TALCAHUANO) | 4 | CO-TUMACO |
+| 2021-03-04-kermadec | 43 | 39 | 0 | 1 | 0.403 (CL-VALPARAISO) | 0 | CO-TUMACO, FM-POHNPEI |
+| 2021-07-29-chignik | 42 | 34 | 0 | 0 | 0.191 (CL-RAPANUI) | 2 | CL-COQUIMBO, CO-TUMACO, SV-ACAJUTLA, FM-POHNPEI |
 | 2025-07-16-sand-point | 46 | 44 | 0 | 0 | 0.263 (CL-RAPANUI) | 0 | - |
-| 2025-07-20-kamchatka-foreshock | 46 | 41 | 0 | 0 | 0.118 (PE-CALLAO) | 4 | - |
-| 2025-07-29-kamchatka | 46 | 44 | 0 | 25 | 1.743 (HI-KAHULUI) | 1 | - |
-| 2025-09-18-kamchatka-m78 | 42 | 37 | 0 | 0 | 0.275 (HI-KAHULUI) | 4 | - |
-| 2025-10-10-davao | 44 | 35 | 1 | 0 | 0.114 (PH-MINDANAO) | 4 | - |
-| 2025-12-08-aomori | 43 | 38 | 0 | 0 | 0.156 (JP-SANRIKU) | 1 | NZ-KERMADEC |
-| 2026-03-24-tonga-deep | 38 | 31 | 0 | 0 | 0.082 (JP-KII) | 5 | - |
-| 2026-04-20-sanriku | 43 | 33 | 0 | 0 | 0.167 (JP-SANRIKU) | 7 | - |
-| 2026-06-07-sarangani | 46 | 38 | 1 | 1 | 0.621 (PH-MINDANAO) | 7 | - |
-| 2026-11-30-rat-islands | 46 | 41 | 0 | 0 | 0.297 (CL-RAPANUI) | 2 | - |
+| 2025-07-20-kamchatka-foreshock | 46 | 45 | 0 | 0 | 0.118 (PE-CALLAO) | 0 | - |
+| 2025-07-29-kamchatka | 46 | 45 | 0 | 25 | 1.743 (HI-KAHULUI) | 0 | - |
+| 2025-09-18-kamchatka-m78 | 42 | 41 | 0 | 0 | 0.275 (HI-KAHULUI) | 0 | - |
+| 2025-10-10-davao | 44 | 36 | 1 | 0 | 0.114 (PH-MINDANAO) | 2 | - |
+| 2025-12-08-aomori | 43 | 38 | 0 | 0 | 0.156 (JP-SANRIKU) | 2 | NZ-KERMADEC |
+| 2026-03-24-tonga-deep | 40 | 34 | 0 | 0 | 0.082 (JP-KII) | 2 | - |
+| 2026-04-20-sanriku | 43 | 38 | 0 | 0 | 0.167 (JP-SANRIKU) | 2 | - |
+| 2026-06-07-sarangani | 46 | 41 | 0 | 1 | 0.621 (PH-MINDANAO) | 4 | - |
+| 2026-11-30-rat-islands | 46 | 43 | 0 | 0 | 0.297 (CL-RAPANUI) | 0 | - |
 
-Over the 18 events: 1034 gauge files, 752 zone-events with data, 654 observed. Only 2025 Kamchatka (25 zones with
-H2 >= 0.3 m) and 2026 Sarangani (PH-MINDANAO, 0.621 m) of the eval events have a scoreable wave above 0.3 m; the
-other eval events are near-null events whose truth is "no zone reaches 0.3 m".
+Over the 18 events: 1034 gauge files (635 IOC, 399 CO-OPS), 757 zone-events with a record, 685 observed (4 of them
+censored). Only 2025 Kamchatka (25 zones with H2 >= 0.3 m) and 2026 Sarangani (PH-MINDANAO, 0.621 m) of the eval
+events have a scoreable wave above 0.3 m; the other eval events are near-null events whose truth is "no zone reaches
+0.3 m".
 
 ### Gaps and known issues
 
 - Taiwan: no zone (IOC Taiwan stations are hourly). Shemya: not in the CO-OPS station list, no extra gauge.
 - Zones dropped to stay at 39 IOC stations: Peru-south, Chile-Arica, Yap, Chatham, Ryukyu, Ogasawara, Luzon,
   Commander Islands.
-- Coverage of old events is thinner: 29 zones with data for 2010 Maule, 34 for 2011 Tohoku (many IOC stations had no
+- Coverage of old events is thinner: 30 zones with a record for 2010 Maule, 34 for 2011 Tohoku (many IOC stations had no
   1-minute data then). JP-BOSO has no data for 2011 Tohoku.
-- 54 zone-events are not observed only because completeness is 80-89 % (routine 5-minute gaps in IOC/GOES
-  transmissions); the contract's 90 % rule is applied as written.
+- Missing runs of up to 6 min count as covered for the 90 % completeness rule (routine 5-minute gaps in IOC/GOES
+  transmissions; `GAP_TOL_S = 360` in `build_truth.py`). With that, 28 zone-events are still unobserved at 80-89 %
+  completeness.
 - 2011 Tohoku JP-SANRIKU (Ofunato): the gauge pegged at about +3.2 m above its pre-event level as the first wave
   arrived (06:08-06:12Z) and never recovered. Between T_onset and the step the record is only 56 % complete
   (transmission gaps), so the offset QC rejects the zone instead of censoring it, although the real wave there was
   several metres. A manual censor (lower bound about 2.5 to 3.35 m) would be defensible; left as is so that no value
   is hand-made.
-- Censored by the offset QC (gauge clipped or failed after reading the wave): 2010 Maule CL-TALCAHUANO (1.807 m,
+- Censored by the offset QC (gauge clipped or failed after reading the wave): 2010 Maule CL-TALCAHUANO (1.805 m,
   lost 08:28Z, the Talcahuano gauge was destroyed), 2010 Maule PF-MARQUESAS (2.291 m, Nuku Hiva clipping at about
-  +2.2 m), 2015 Illapel PF-MARQUESAS (1.096 m, stuck at +1.1 m from 11:10Z).
+  +2.2 m), 2015 Illapel PF-MARQUESAS (1.096 m, lost 10:42Z, then stuck at about +1.1 m).
 - 2021 Kermadec CL-VALPARAISO H2 0.403 m comes from a +0.75 m, 10-minute burst at 18:51Z on 5 March that the
   despiker (11-sample window) does not catch; probably a glitch, not a wave.
 - CR-QUEPOS is a spiky station: 2012 Haida Gwaii is rejected by the offset QC at exactly 0.35 m and 2014 Iquique by
   the spiky-record QC (17 flags, a false H2 of 0.826 m otherwise).
-- CL-RAPANUI (Easter Island) has high-frequency noise: H2 0.26-0.30 m in null events (Sand Point, Rat Islands,
-  Chignik). This is below 0.3 m, so no false exceedance, but close. A 3-point mean before H2 would cut it to about
+- CL-RAPANUI (Easter Island) has high-frequency noise: H2 0.19-0.30 m in null events (Chignik 0.191, Sand Point
+  0.263, Rat Islands 0.297). This is below 0.3 m, so no false exceedance, but close. A 3-point mean before H2 would cut it to about
   0.13 m but also lowers real peaks (Kahului 1.743 -> 1.691 m, Hilo 1.500 -> 1.423 m), so it is not applied.
 - Latency: present-day station latencies (station list) are applied to all events, including 2010-2015.
-- `truth.json` (engine ETAs) is not written yet: it needs `travel_times.json` from the forecast engine, then
-  `scripts/build_truth.py --eta-json auto`.

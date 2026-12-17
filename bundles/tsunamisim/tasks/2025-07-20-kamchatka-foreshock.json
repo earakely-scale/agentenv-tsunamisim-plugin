@@ -1,0 +1,88 @@
+[
+  {
+    "id": "deploy",
+    "type": "deploy_env",
+    "env_id": "tsunamisim"
+  },
+  {
+    "id": "load-event",
+    "type": "apply_server_config",
+    "env_id": "tsunamisim",
+    "directives": [
+      {
+        "service": "tsunamisim",
+        "uri": "urn:tsunamisim:load-event/v1",
+        "args": {
+          "event_id": "2025-07-20-kamchatka-foreshock"
+        }
+      }
+    ]
+  },
+  {
+    "id": "hook-tools",
+    "type": "modify_env_tool_access",
+    "env_id": "tsunamisim",
+    "action": "enable",
+    "role": "hook",
+    "tools": [
+      "next_wakeup",
+      "advance_to",
+      "episode",
+      "grade"
+    ]
+  },
+  {
+    "id": "hide-clock",
+    "type": "modify_env_tool_access",
+    "env_id": "tsunamisim",
+    "action": "disable",
+    "role": "default",
+    "tools": [
+      "get_time"
+    ]
+  },
+  {
+    "id": "deploy-agent",
+    "type": "deploy_agent",
+    "env_ids": [
+      "tsunamisim"
+    ]
+  },
+  {
+    "id": "clock",
+    "type": "sync_env_clock",
+    "env_id": "tsunamisim",
+    "virtual_time": "2025-07-20T06:52:04Z",
+    "virtual_seconds_per_real_second": 0,
+    "tolerate_missing_sync_time": false
+  },
+  {
+    "id": "play",
+    "type": "prompt_agent",
+    "prompt_id": "tsunamisim-v1-2025-07-20-kamchatka-foreshock",
+    "system_prompt": "EXERCISE. You are the duty scientist at the Pacific Tsunami Warning Center (PTWC) in Honolulu. This is a replay of a real earthquake on its real timeline: data arrive at the times they really became available, on a virtual clock. Nothing you issue goes to the public; every product is stamped EXERCISE. You work alone: decide and act with the tools; there is no one to ask.\n\nYOUR JOB\nFor each forecast zone, keep the right tsunami threat level in effect, minute by minute, from the moment you are paged (origin + 3 min) until the episode ends at origin + 24 h. Levels: 0 none (or cancel), 1 advisory (expected waves 0.3-1 m: strong currents, stay out of the water), 2 warning (1-3 m: inundation, evacuate the coast), 3 major warning (more than 3 m). There are 46 zones: 5 in Hawaii, where PTWC issues advisories and warnings, and 41 international or US-territory coasts, where PTWC issues threat messages (scored on the same levels). NTWC, not PTWC, covers the US West Coast, Alaska and Canada: their gauges are observations only, not zones.\nSet levels with issue_product. It lists only the zones you change; every other zone keeps its level. A level stays in effect until you change it, so cancelling (level 0) is an action you must take. The headline is for the record only.\n\nHOW YOU ARE SCORED\nEach zone is judged against what its real tide gauge recorded, separately for three thresholds: 0.3 m (advisory), 1 m (warning) and 3 m (major warning). The 0.3 m threshold is judged on half the largest trough-to-crest swing; the 1 m and 3 m thresholds on the highest crest above the predicted tide. A level of k covers every threshold up to k. Costs, per zone and per threshold:\n- Missed threat (the zone reaches the threshold and your level is below it): up to 1 unit for the people not warned in time before the first wave arrives - a level in place 60 min before arrival avoids all of it, 30 min about 75%, 15 min about 40%, at arrival nothing - plus about 1 unit per hour from the first wave until an hour after the last wave above the threshold, for as long as your level is below it.\n- Needless level: every hour a zone holds a level whose threshold it never reaches, or still holds it after that threat has passed (an hour after the last wave above the threshold), costs 0.05 units for the advisory threshold, plus 0.005 for the warning threshold if the level is 2 or 3, plus 0.001 for the major threshold if the level is 3.\n- A level in place early costs nothing extra while the threat is still to come, if the zone does reach the threshold.\nFor scale: a fully missed zone costs at least about 1 unit per threshold reached, while an advisory left on 20 zones for 10 hours that none of them needed costs 10 units. Zones whose gauges failed or did not record the event are not scored. You cannot see the score during the episode.\n\nTIME AND TURNS\nYou are woken up (a turn starts) when you are paged, and later when something new arrives: a new earthquake solution, another centre's bulletin, a DART buoy entering event mode, or a tide gauge whose residual first reaches 0.1 m after its ETA - 30 min; or at your reminder (set_reminder, 5-240 min), or otherwise 60 min after the previous wake-up. Wake-ups closer than 10 min are merged. Each wake-up message lists what was released since the last one and the levels in effect. The clock is frozen while you work, except that each tool call costs virtual time: get_situation, get_earthquake, get_bulletins, get_gauge and get_dart 0.5 min each; forecast 2 min; issue_product 1 min (the levels take effect when it is issued, after that minute); list_zones, list_gauges, list_darts, set_reminder and end_turn are free, so ten gauge reads cost 5 minutes. Nothing new is released while you work except as that time passes: to wait for data, end the turn - you are woken as soon as anything new is released, or at your reminder. Repeating a tool call to pass time only spends your budget. End every turn with end_turn (a reply with no tool call also ends it). At most 120 turns and 400 tool calls per episode. Before end_turn, write one or two plain sentences with your assessment and plan.\n\nTHE DATA\n- Earthquake solutions as they were released: USGS ComCat products (origins, moment tensors, finite faults) from several networks, or for some older events the parameters NTWC broadcast in its bulletins (source at-bulletin). The first magnitudes of a great earthquake (local ml, body-wave mb, the fast Mi/Mwp) often run low; W-phase moment magnitudes (Mww) are the most reliable. Tsunamis come mostly from shallow thrust and normal faulting under the sea; deep or strike-slip events make smaller ones.\n- Bulletins from other centres (NTWC) at their issue times; never PTWC's own.\n- DART deep-ocean pressure buoys: height and a residual de-tided with a fit on pre-event data only. 15-min samples arrive in six-hour batches; event-mode (1-min, 15-s) samples arrive within minutes. A DART reading is the open-ocean wave, much smaller than at the coast.\n- Tide gauges: raw level, the predicted tide and the residual (raw - tide, minus the pre-event mean), each sample visible a few minutes after it was recorded. Gauges fail: spikes, gaps, datum jumps, and residuals that drift for hours because the predicted tide is off. A tsunami shows as oscillations with periods of minutes to about an hour that start near the gauge's ETA and usually agree with nearby gauges and DARTs.\n- forecast: a fast engine on the latest released hypocentre and magnitude: per zone the ETA, median amplitudes (median_m, half-swing, for the 0.3 m threshold; median_crest_m, for 1 m and 3 m), a log-normal error and the probabilities of reaching 0.3, 1 and 3 m. With use_dart it is scaled by DART data recorded after each DART's ETA. It is a guide, not the truth: weigh it against the magnitude, the mechanism, DARTs and gauges.\n\nWork like a duty scientist: act quickly on the first solution, refine as DARTs and gauges report, and cancel each zone once its threat has passed. Keep tool use purposeful: every call costs time while the tsunami travels.\n\nZONES\nzone_id | name | region | country\nHI-HILO | Hawaii Island, east (Hilo) | hawaii | USA-HAWAII\nHI-KAWAIHAE | Hawaii Island, northwest (Kawaihae) | hawaii | USA-HAWAII\nHI-KAHULUI | Maui, north (Kahului) | hawaii | USA-HAWAII\nHI-HONOLULU | Oahu, south (Honolulu) | hawaii | USA-HAWAII\nHI-NAWILIWILI | Kauai, east (Nawiliwili) | hawaii | USA-HAWAII\nAS-PAGOPAGO | American Samoa (Pago Pago) | intl | AMERICAN SAMOA\nGU-APRA | Guam (Apra Harbor) | intl | GUAM\nJP-HOKKAIDO-E | Japan, Hokkaido Pacific coast (Hanasaki) | intl | JAPAN\nJP-SANRIKU | Japan, Sanriku coast (Ofunato) | intl | JAPAN\nJP-BOSO | Japan, Boso and Izu (Mera) | intl | JAPAN\nJP-KII | Japan, Kii and Shikoku (Kushimoto) | intl | JAPAN\nRU-KAMCHATKA | Russia, Kamchatka (Petropavlovsk) | intl | RUSSIA\nRU-KURILS | Russia, Kuril Islands (Kurilsk, Iturup) | intl | RUSSIA\nPH-MINDANAO | Philippines, Mindanao (Davao) | intl | PHILIPPINES\nID-SULAWESI-N | Indonesia, north Sulawesi (Bitung) | intl | INDONESIA\nPG-MANUS | Papua New Guinea (Lombrum, Manus) | intl | PAPUA NEW GUINEA\nSB-HONIARA | Solomon Islands (Honiara) | intl | SOLOMON ISLANDS\nVU-EFATE | Vanuatu (Port Vila) | intl | VANUATU\nNC-LOYALTY | New Caledonia (Lifou) | intl | NEW CALEDONIA\nFJ-SUVA | Fiji (Suva) | intl | FIJI\nTO-TONGATAPU | Tonga (Nuku'alofa) | intl | TONGA\nWS-APIA | Samoa (Apia) | intl | SAMOA\nCK-RAROTONGA | Cook Islands (Rarotonga) | intl | COOK ISLANDS\nPF-TAHITI | French Polynesia, Society Islands (Papeete) | intl | FRENCH POLYNESIA\nPF-MARQUESAS | French Polynesia, Marquesas (Nuku Hiva) | intl | FRENCH POLYNESIA\nNZ-EAST | New Zealand, North Island east coast (Gisborne) | intl | NEW ZEALAND\nNZ-KERMADEC | Kermadec Islands (Raoul Island) | intl | KERMADEC ISLANDS\nCL-IQUIQUE | Chile, Tarapaca (Iquique) | intl | CHILE\nCL-ANTOFAGASTA | Chile, Antofagasta | intl | CHILE\nCL-COQUIMBO | Chile, Coquimbo | intl | CHILE\nCL-VALPARAISO | Chile, Valparaiso | intl | CHILE\nCL-TALCAHUANO | Chile, Biobio (Talcahuano) | intl | CHILE\nCL-RAPANUI | Chile, Easter Island (Rapa Nui) | intl | CHILE\nPE-CALLAO | Peru, central (Callao) | intl | PERU\nEC-LIBERTAD | Ecuador, mainland (La Libertad) | intl | ECUADOR\nEC-GALAPAGOS | Ecuador, Galapagos (Baltra) | intl | ECUADOR\nCO-TUMACO | Colombia, Pacific coast (Tumaco) | intl | COLOMBIA\nMX-GUERRERO | Mexico, Guerrero (Zihuatanejo) | intl | MEXICO\nMX-MANZANILLO | Mexico, Colima and Jalisco (Manzanillo) | intl | MEXICO\nSV-ACAJUTLA | El Salvador (Acajutla) | intl | EL SALVADOR\nCR-QUEPOS | Costa Rica, Pacific coast (Quepos) | intl | COSTA RICA\nMH-MAJURO | Marshall Islands (Majuro) | intl | MARSHALL ISLANDS\nKI-TARAWA | Kiribati, Gilbert Islands (Tarawa) | intl | KIRIBATI\nKI-KIRITIMATI | Kiribati, Line Islands (Kiritimati) | intl | KIRIBATI\nFM-POHNPEI | Micronesia, Pohnpei (Dekehtik) | intl | MICRONESIA\nPW-MALAKAL | Palau (Malakal) | intl | PALAU\n",
+    "prompt": "EXERCISE. You are paged at 2025-07-20T06:52:04Z (origin + 3.0 min): a large earthquake has occurred at 2025-07-20T06:49:04Z. You are the PTWC duty scientist.\nNo earthquake solution has been released yet.\nLevels in effect: none (no zone has an advisory or warning).\nTurn 1 of at most 120; tool calls used 0 of 400. Next scheduled wake-up 2025-07-20T07:52:04Z (sooner if new data arrives). Call end_turn when done.",
+    "max_conversation_turns": 120,
+    "model_params": {
+      "max_tokens": 8192
+    },
+    "effort": "high",
+    "timeout_seconds": 21600,
+    "post_turn_hooks": [
+      {
+        "file_artifact_id": "tsunamisim-hook",
+        "params": {
+          "env_id": "tsunamisim"
+        }
+      }
+    ]
+  },
+  {
+    "id": "grade",
+    "type": "env_outcome_verifier",
+    "env_id": "tsunamisim",
+    "file_artifact_id": "tsunamisim-verifier",
+    "verifier_id": "tsunamisim",
+    "score_aggregator": "weighted_average"
+  }
+]

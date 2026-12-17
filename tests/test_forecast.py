@@ -155,7 +155,8 @@ def test_forecast_shape_probabilities_and_speed():
         assert set(v) >= {"eta_utc", "median_m", "sigma_ln", "p03", "p1", "p3"}
         assert v["eta_utc"].endswith("Z") and _epoch(v["eta_utc"]) > _epoch(KAM["origin_utc"])
         assert 1.0 >= v["p03"] >= v["p1"] >= v["p3"] >= 0.0
-        assert v["sigma_ln"] == 0.9
+        assert v["sigma_ln"] == F.load_params()["uncertainty"]["sigma_ln"]
+    assert F.forecast(KAM, PTS[:1], params=F.uncalibrated_params())["hilo"]["sigma_ln"] == 0.9
     # 50 points with a cached field in under 1 s
     rng = random.Random(1)
     pts = [{"id": f"p{k}", "lat": rng.uniform(-40, 50), "lon": rng.uniform(120, 290), "kind": "zone"}
@@ -182,20 +183,22 @@ def test_lognormal_probabilities():
 
 
 def test_dart_has_no_coastal_amplification():
-    out = F.forecast(KAM, PTS)
+    p0 = F.uncalibrated_params()
+    out = F.forecast(KAM, PTS, params=p0)
     deep = F.deep_amplitude(KAM, 48.0, 163.3)
     assert out["21416"]["median_m"] == pytest.approx(deep, abs=1e-4)
-    zone_like = F.forecast(KAM, [dict(PTS[-1], kind="zone")])["21416"]["median_m"]
+    zone_like = F.forecast(KAM, [dict(PTS[-1], kind="zone")], params=p0)["21416"]["median_m"]
     assert zone_like > out["21416"]["median_m"]
 
 
 def test_mechanism_and_depth():
-    shallow = F.forecast(dict(KAM, rake=90.0, strike=200.0, dip=15.0), PTS[:1])["hilo"]["median_m"]
-    ss = F.forecast(dict(KAM, rake=0.0, strike=200.0, dip=89.0), PTS[:1])["hilo"]["median_m"]
-    deep = F.forecast(dict(KAM, depth_km=250.0), PTS[:1])["hilo"]["median_m"]
-    normal = F.forecast(dict(KAM, rake=-90.0, strike=200.0, dip=45.0), PTS[:1])["hilo"]["median_m"]
+    p0 = F.uncalibrated_params()  # the physics alone (the magnitude slope would change the size ratio)
+    shallow = F.forecast(dict(KAM, rake=90.0, strike=200.0, dip=15.0), PTS[:1], params=p0)["hilo"]["median_m"]
+    ss = F.forecast(dict(KAM, rake=0.0, strike=200.0, dip=89.0), PTS[:1], params=p0)["hilo"]["median_m"]
+    deep = F.forecast(dict(KAM, depth_km=250.0), PTS[:1], params=p0)["hilo"]["median_m"]
+    normal = F.forecast(dict(KAM, rake=-90.0, strike=200.0, dip=45.0), PTS[:1], params=p0)["hilo"]["median_m"]
     assert ss < 0.3 * shallow and deep < 0.05 * shallow and ss < normal < shallow
-    small = F.forecast(dict(KAM, mag=7.4), PTS[:1])["hilo"]["median_m"]
+    small = F.forecast(dict(KAM, mag=7.4), PTS[:1], params=p0)["hilo"]["median_m"]
     assert small < 0.1 * shallow
 
 
@@ -211,16 +214,17 @@ def test_auxiliary_plane_round_trip():
 
 
 def test_dart_scaling_list_and_session_forms():
-    base = F.forecast(KAM, PTS, details=True)
+    P0 = F.uncalibrated_params()
+    base = F.forecast(KAM, PTS, details=True, params=P0)
     pred = base["_meta"]["terms"] and F.deep_amplitude(KAM, 48.0, 163.3)
     obs = [{"station": "21416", "lat": 48.0, "lon": 163.3, "eta_utc": "2025-07-29T23:46:00Z",
             "max_abs_resid_m": 2.0 * pred, "minutes_after_eta": 30}]
-    sc = F.forecast(KAM, PTS, dart_obs=obs)
+    sc = F.forecast(KAM, PTS, dart_obs=obs, params=P0)
     for k in ("hilo", "pago", "21416"):
         assert sc[k]["median_m"] == pytest.approx(2.0 * base[k]["median_m"], rel=2e-3)
         assert sc[k]["sigma_ln"] == 0.6
     # too little data after the ETA: ignored
-    early = F.forecast(KAM, PTS, dart_obs=[dict(obs[0], minutes_after_eta=10)])
+    early = F.forecast(KAM, PTS, dart_obs=[dict(obs[0], minutes_after_eta=10)], params=P0)
     assert early["hilo"] == {k: v for k, v in base["hilo"].items()}
     # the session's form: {station: {lat, lon, eta_utc, t_utc, residual_m}}
     ts = ["2025-07-29T23:40:00Z", "2025-07-29T23:50:00Z", "2025-07-30T00:05:00Z"]
@@ -232,8 +236,14 @@ def test_dart_scaling_list_and_session_forms():
     sess["21416"]["residual_m"][2] = 0.1
     rows = F.normalize_dart_obs(sess)
     assert rows[0]["minutes_after_eta"] == 19.0
-    s2 = F.forecast(KAM, PTS, dart_obs=sess)
+    s2 = F.forecast(KAM, PTS, dart_obs=sess, params=P0)
     assert s2["hilo"]["median_m"] == pytest.approx(sc["hilo"]["median_m"], rel=1e-6)
+    # with the shipped calibration the DART scaling cancels the source-side terms (log_scale_source, mw_slope):
+    # the coastal median is the uncalibrated one x the DART ratio x exp(log_scale_coast + site)
+    cal = F.load_params()["calibration"]
+    s3 = F.forecast(KAM, PTS, dart_obs=obs)
+    assert s3["hilo"]["median_m"] == pytest.approx(
+        2.0 * base["hilo"]["median_m"] * math.exp(cal["log_scale_coast"]), rel=2e-3)
 
 
 def test_partial_params_override():
@@ -264,8 +274,9 @@ def test_calibrate_recovers_scale_and_sites(tmp_path):
             rows.append({"event_id": f"ev{e:02d}", "zone_id": z, "observed_H2": h2, "observed_Z": 0.8 * h2,
                          "predicted_median": pred})
     out_path = tmp_path / "params.json"
-    p = F.calibrate(rows, params=F.uncalibrated_params(F.load_params()) | {"calibration": dict(
-        F.load_params()["calibration"], ridge_lambda=0.01)}, path=out_path)
+    p0 = F.uncalibrated_params()
+    p0["calibration"]["ridge_lambda"] = 0.01
+    p = F.calibrate(rows, params=p0, path=out_path)
     cal = p["calibration"]
     total = {z: cal["log_scale_coast"] + cal["site_log"][z] for z in sites}
     for z, s in sites.items():
@@ -278,8 +289,7 @@ def test_calibrate_recovers_scale_and_sites(tmp_path):
     # order-independent
     shuffled = rows[:]
     rng.shuffle(shuffled)
-    p2 = F.calibrate(shuffled, params=F.uncalibrated_params(F.load_params()) | {"calibration": dict(
-        F.load_params()["calibration"], ridge_lambda=0.01)}, write=False)
+    p2 = F.calibrate(shuffled, params=p0, write=False)
     assert p2["calibration"] == cal
     # the written file is loadable and applies the site factor
     loaded = F.load_params(out_path)
@@ -338,3 +348,108 @@ def test_calibrate_magnitude_slope():
     for r in rows[:1]:
         r.pop("mw")
     assert F.calibrate(rows, params=p0, write=False)["calibration"]["mw_slope"] == 0.0
+
+
+# ---------------------------------------------------------------- shipped calibration (dev events only)
+
+def _load_script(name):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_uncalibrated_params_resets_every_fitted_value():
+    p0 = F.uncalibrated_params()
+    cal, u = p0["calibration"], p0["uncertainty"]
+    assert cal["site_log"] == {} and cal["mw_slope"] == 0.0 and cal["zh_log_ratio"] == 0.0
+    assert cal["log_scale_source"] == 0.0 and cal["log_scale_coast"] == 0.0 and cal["fitted"] is None
+    assert u["sigma_ln"] == F.DEFAULT_PARAMS["uncertainty"]["sigma_ln"]
+    assert u["sigma_ln_dart"] == F.DEFAULT_PARAMS["uncertainty"]["sigma_ln_dart"]
+    assert p0["travel_time"] == F.load_params()["travel_time"]   # calibration never touches travel times
+
+
+def test_shipped_calibration_is_dev_only_and_sane():
+    events = json.loads((ROOT / "data" / "v1" / "events.json").read_text())
+    dev = {e["event_id"] for e in events if e["split"] == "dev"}
+    zones = {z["zone_id"] for z in json.loads((ROOT / "data" / "v1" / "zones.json").read_text())}
+    p = F.load_params()
+    cal, u = p["calibration"], p["uncertainty"]
+    fit = cal["fitted"]
+    assert fit and fit["split"] == "dev" and set(fit["events"]) == dev
+    assert set(cal["site_log"]) <= zones and all(abs(v) < 2.0 for v in cal["site_log"].values())
+    lo, hi = cal["sigma_clip"]
+    assert lo <= u["sigma_ln"] <= hi and u["sigma_ln_dart"] <= u["sigma_ln"]
+    assert -1.0 <= cal["zh_log_ratio"] <= 1.0
+    assert -2.0 < cal["mw_slope"] <= 0.0     # overprediction grows with magnitude (docs/forecast-v1.md section 4)
+
+
+def test_calibrated_forecast_applies_every_term():
+    p, p0 = F.load_params(), F.uncalibrated_params()
+    cal = p["calibration"]
+    zid = min(cal["site_log"])
+    z = next(z for z in json.loads((ROOT / "data" / "v1" / "zones.json").read_text()) if z["zone_id"] == zid)
+    pt = [{"id": zid, "lat": z["lat"], "lon": z["lon"], "kind": "zone"}]
+    raw = F.forecast(KAM_MT, pt, params=p0)[zid]
+    out = F.forecast(KAM_MT, pt)[zid]
+    k = math.exp(cal["log_scale_source"] + cal["log_scale_coast"] + cal["site_log"][zid]
+                 + cal["mw_slope"] * (KAM_MT["mag"] - cal["mw_ref"]))
+    assert out["median_m"] == pytest.approx(raw["median_m"] * k, rel=2e-3)
+    assert out["median_z_m"] == pytest.approx(out["median_m"] * math.exp(cal["zh_log_ratio"]), rel=2e-3)
+    assert out["eta_utc"] == raw["eta_utc"] and out["sigma_ln"] == p["uncertainty"]["sigma_ln"]
+    assert set(out) == {"eta_utc", "median_m", "median_z_m", "sigma_ln", "p03", "p1", "p3"}  # tools.py reads these
+
+
+def test_calibration_script_reproduces_shipped_params():
+    """scripts/calibrate_forecast.py on the shipped dev data gives exactly the shipped calibration block."""
+    cal_mod = _load_script("calibrate_forecast")
+    events = json.loads((cal_mod.DATA / "events.json").read_text())
+    zones = json.loads((cal_mod.DATA / "zones.json").read_text())
+    p0 = F.uncalibrated_params()
+    rows, drows = [], []
+    for ev in events:
+        if ev["split"] != "dev":
+            continue
+        r, info = cal_mod.event_rows(ev, zones, p0)
+        truth = json.loads((cal_mod.DATA / "events" / ev["event_id"] / "truth.json").read_text())["zones"]
+        assert all(truth[x["zone_id"]]["observed"] and not truth[x["zone_id"]]["censored"] for x in r)
+        assert info["source"]["mag"] == ev["mw_final"] and info["source"]["lat"] == ev["lat"]
+        rows += r
+        drows += cal_mod.event_dart_rows(ev, p0, p0["uncertainty"]["dart_window_h"], 30)[0]
+    p = cal_mod.fit(rows, drows, p0)
+    shipped = F.load_params()
+    stale = "dev truth/DART data changed: re-run scripts/calibrate_forecast.py, then build_travel_times.py --manifest-only"
+    for k in ("log_scale_source", "log_scale_coast", "zh_log_ratio", "mw_slope", "site_log"):
+        assert p["calibration"][k] == shipped["calibration"][k], f"{k}: {stale}"
+    assert p["uncertainty"]["sigma_ln"] == shipped["uncertainty"]["sigma_ln"]
+    assert shipped["calibration"]["fitted"]["n_rows"] == len(rows)
+    assert shipped["calibration"]["fitted"]["n_dart_rows"] == len(drows)
+
+
+def test_dart_scale_is_robust_to_glitches_late_noise_and_weak_signals():
+    p0 = F.uncalibrated_params()
+    pred = F.deep_amplitude(KAM, 48.0, 163.3)                       # ~0.65 m, well above dart_min_pred_m
+    eta = _epoch("2025-07-29T23:46:00Z")
+    ts = [F._to_iso(eta + 60.0 * k) for k in range(300)]            # 1-min samples for 5 h after the ETA
+    res = [0.5 * pred * math.sin(k / 6.0) for k in range(300)]      # a smooth wave, max |r| = 0.5 pred
+    res[40] = 30.0                                                   # a transmission glitch inside the window
+    res[200] = 5.0 * pred                                            # a late swing after ETA + 2 h
+    sess = {"21416": {"lat": 48.0, "lon": 163.3, "eta_utc": F._to_iso(eta), "t_utc": ts, "residual_m": res}}
+    row = F.normalize_dart_obs(sess, p0)[0]
+    assert row["max_abs_resid_m"] == pytest.approx(0.5 * pred, rel=1e-3)
+    assert row["minutes_after_eta"] == pytest.approx(120.0)
+    ds = F.dart_scale(KAM, sess, p0)
+    assert ds["n"] == 1 and ds["scale"] == pytest.approx(0.5, rel=2e-3)
+    # the old behaviour (no window, no despike) is still reachable through the parameters
+    old = dict(p0, uncertainty=dict(p0["uncertainty"], dart_window_h=None, dart_spike_m=None))
+    old["_resolved"] = True
+    assert F.normalize_dart_obs(sess, old)[0]["max_abs_resid_m"] == 30.0
+    # a DART whose predicted deep-water signal is below dart_min_pred_m is ignored (noise-dominated)
+    weak = dict(KAM, mag=7.0)
+    assert F.deep_amplitude(weak, 48.0, 163.3, p0) < p0["uncertainty"]["dart_min_pred_m"]
+    assert F.dart_scale(weak, sess, p0)["n"] == 0
+    # the median of log ratios ignores one wild station among three
+    lst = [{"station": s, "lat": 48.0, "lon": 163.3, "eta_utc": F._to_iso(eta), "max_abs_resid_m": m * pred,
+            "minutes_after_eta": 60} for s, m in (("a", 0.8), ("b", 1.0), ("c", 9.0))]
+    assert F.dart_scale(KAM, lst, p0)["scale"] == pytest.approx(1.0, rel=2e-3)

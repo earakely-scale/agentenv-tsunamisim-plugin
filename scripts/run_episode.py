@@ -1,34 +1,59 @@
 """Run TsunamiSimEnv episodes in process: a reference policy (R0, R1, R2, R3, R5, clairvoyant) or any OpenAI-compatible
 chat-completions model with tool calling drives tsunamisim_core.session.Session over a list of events.
 
-Writes runs/<run>/episodes/<event_id>.<tag>.json (the episode log) and appends one line per episode to
-runs/<run>/results.jsonl.
+Writes runs/<run>/episodes/<event_id>.<tag>.json (the episode log, written atomically) and appends one line per
+episode to runs/<run>/results.jsonl (under a file lock, so several threads or processes can share a run). With
+--resume, events that already have a finished row for the same tag (no error) are skipped. Full notes: docs/runner.md.
 
-Model credentials are read in process and never printed or logged: the key from $TSUNAMI_API_KEY, else from AWS SSM
-(--ssm-param with --aws-profile / --aws-region). A local server (--base-url http://localhost...) needs no key.
+Model API: a small standard-library client for POST <base-url>/chat/completions (no SDK needed). HTTP 408/409/425/429/
+5xx and network errors are retried with exponential backoff (honouring Retry-After); an optional parameter the endpoint
+rejects with a 400 (reasoning_effort, max_completion_tokens, temperature) fails the episode at its first call, or with
+--drop-unsupported-params is dropped, recorded in the log and warned about. Usage per episode: tokens in/out/reasoning/
+cached, model calls, retries, API seconds and, when the proxy sends x-litellm-response-cost, the cost in USD.
 
-Context policy (deterministic): the system prompt plus the full messages of the last 6 turns; older turns are reduced to
-their wake-up digest and the products issued in them. Caps: 80 turns and 400 tool calls per episode (the session
-enforces both), and 40 tool calls per turn (then the turn is ended for the model).
+Credentials are read in process and never printed or logged: the key from $TSUNAMI_API_KEY, else from AWS SSM
+(--ssm-param with --aws-profile / --aws-region). A local server (--base-url http://localhost...) needs no key. Every
+error text that reaches a log or the terminal goes through redact(), which removes the key and anything key-shaped.
+
+Context policy (deterministic): the system prompt plus the messages of the last 6 turns, where tool outputs from before
+the last 2 turns that are longer than 600 characters become a one-line stub (call the tool again for current data); each
+older turn is reduced to its wake-up digest and one harness line with the products issued in it and the model's last
+note (300 chars). Anthropic models get prompt-caching marks (--cache-control). A reply with no tool call ends the turn
+(noted in the next wake-up message); --nudges N first asks the model to continue N times. Caps: 80 turns and 400 tool
+calls per episode (the session enforces both), and exactly 40 tool calls per turn (later calls in the same reply are not
+run, then the turn is ended for the model).
 
 Examples:
   python scripts/run_episode.py --policy R3 --split dev --run refs
-  python scripts/run_episode.py --model openai/gpt-terra --base-url https://gateway/v1 --ssm-param /x/key \\
-      --events 2021-03-04-kermadec --run terra-dev --reasoning-effort high
+  TSUNAMI_API_KEY=... python scripts/run_episode.py --model gpt-6.1-terra --base-url https://proxy/v1 \\
+      --events 2021-07-29-chignik --run pilot --reasoning-effort high
+  TSUNAMI_API_KEY=... python scripts/run_episode.py --list-models --base-url https://proxy/v1
 """
 
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
+import random
+import re
+import signal
 import subprocess
 import sys
 import threading
 import time
 import traceback
+import urllib.error
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
+from types import MappingProxyType
+
+try:  # POSIX file locks for results.jsonl (several processes may append to one run)
+    import fcntl
+except ImportError:  # pragma: no cover - Windows: the in-process lock still serialises threads
+    fcntl = None
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
@@ -36,22 +61,83 @@ sys.path.insert(0, str(ROOT / "src"))
 from tsunamisim_core import data as D
 from tsunamisim_core import paths
 from tsunamisim_core.logs import episode_log, result_row, write_log
-from tsunamisim_core.prompt import system_prompt
+from tsunamisim_core.prompt import PROMPT_VERSION, system_prompt
 from tsunamisim_core.references import POLICIES, make_policy, run_policy
+from tsunamisim_core.scoring import skill
 from tsunamisim_core.session import Session
 from tsunamisim_core.tools import call_tool, tool_specs
 
+HARNESS_VERSION = "runner-2"
+USER_AGENT = "TsunamiSimEnv-build/0.1 (+https://github.com/earakely-scale/agentenv-tsunamisim-plugin)"
 KEEP_TURNS = 6
+FULL_TURNS = 2
+STUB_CHARS = 600
 MAX_CALLS_PER_TURN = 40
+MAX_NUDGES = 0  # default --nudges: a reply with no tool call ends the turn (docs/desk-v1.md)
 NOTE_CHARS = 2000
+SUMMARY_NOTE_CHARS = 300
+RETRY_STATUS = frozenset({408, 409, 425, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524, 529})
+OPTIONAL_PARAMS = ("reasoning_effort", "max_completion_tokens", "temperature")
+# Provider fields some models need back on later calls (Claude thinking blocks, Gemini thought signatures).
+ECHO_FIELDS = ("reasoning_content", "thinking_blocks", "provider_specific_fields")
+COST_HEADER = "x-litellm-response-cost"
+FINISHED = ("horizon", "turn_cap", "tool_cap")
+DEFAULT_REFS = ROOT / "runs" / "refs-pre" / "results.jsonl"
+
+NUDGE = ("[harness] Your reply had no tool call. Continue working with the tools, or call end_turn to end this turn "
+         "(the clock then jumps to the next wake-up).")
+NOTE_IMPLICIT_END = "[harness] Your previous reply had no tool call, which ended that turn."
+NOTE_FORCED_END = f"[harness] Your previous turn was ended for you after {MAX_CALLS_PER_TURN} tool calls."
+
 _LOCK = threading.Lock()
+STOP = threading.Event()  # set by the first SIGINT/SIGTERM: running episodes stop at their next model call
 
 
-# ---------------------------------------------------------------- credentials (never printed)
+class Interrupted(RuntimeError):
+    pass
+
+
+def _on_signal(signum, frame):
+    if STOP.is_set():
+        raise KeyboardInterrupt
+    STOP.set()
+    print("stopping: each running episode ends after its current model call and is written with error 'interrupted' "
+          "(--resume re-runs it); episodes not started are skipped. Signal again to abort at once.", file=sys.stderr,
+          flush=True)
+
+
+# ---------------------------------------------------------------- secrets (never printed)
+
+_SECRETS: list[str] = []
+_RE_SK = re.compile(r"sk-[A-Za-z0-9_\-.]{3,}")
+_RE_BEARER = re.compile(r"(?i)(bearer\s+)\S+")
+_RE_KV = re.compile(r"(?i)((?:api[_-]?key|authorization|x-api-key|token)\"?'?\s*[:=]\s*\"?'?)[^\"'\s,}]{4,}")
+
+
+def register_secret(value: str | None) -> None:
+    if value and len(value) >= 8 and value not in _SECRETS:
+        _SECRETS.append(value)
+
+
+def redact(text) -> str:
+    """Remove registered secrets and anything key-shaped (sk-..., Bearer ..., api_key=...) from a message."""
+    t = str(text)
+    for sec in _SECRETS:
+        t = t.replace(sec, "***")
+    t = _RE_SK.sub("sk-***", t)
+    t = _RE_BEARER.sub(r"\1***", t)
+    return _RE_KV.sub(r"\1***", t)
+
 
 def api_key(a) -> str:
+    key = _api_key(a)
+    register_secret(key)
+    return key
+
+
+def _api_key(a) -> str:
     if os.environ.get("TSUNAMI_API_KEY"):
-        return os.environ["TSUNAMI_API_KEY"]
+        return os.environ["TSUNAMI_API_KEY"].strip()
     if not a.ssm_param:
         if a.base_url and ("localhost" in a.base_url or "127.0.0.1" in a.base_url):
             return "EMPTY"
@@ -64,124 +150,427 @@ def api_key(a) -> str:
         return sess.client("ssm").get_parameter(Name=a.ssm_param, WithDecryption=True)["Parameter"]["Value"]
     except ImportError:
         pass
+    except Exception:  # noqa: BLE001 - boto errors can carry request details; say only that it failed
+        raise SystemExit("could not read the API key from SSM (check the parameter, profile and region)") from None
     cmd = ["aws", "ssm", "get-parameter", "--name", a.ssm_param, "--with-decryption", "--query", "Parameter.Value",
            "--output", "text", "--region", region] + (["--profile", a.aws_profile] if a.aws_profile else [])
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    r = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if r.returncode != 0 or not r.stdout.strip():
         raise SystemExit("could not read the API key from SSM (check the parameter, profile and region)")
     return r.stdout.strip()
 
 
+# ---------------------------------------------------------------- the HTTP client (standard library)
+
+class APIError(RuntimeError):
+    """An API failure. The message is redacted at construction, so str(e) is always safe to log."""
+
+    def __init__(self, status: int | None, message: str, retryable: bool, retry_after: float | None = None):
+        self.status = status
+        self.retryable = retryable
+        self.retry_after = retry_after
+        self.detail = redact(message)[:2000]
+        super().__init__(redact(f"HTTP {status}: {message}" if status else message)[:500])
+
+
+def _error_message(body: str) -> str:
+    try:
+        j = json.loads(body)
+    except ValueError:
+        return body.strip()[:2000]
+    e = j.get("error", j) if isinstance(j, dict) else j
+    if isinstance(e, dict):
+        return str(e.get("message") or e.get("detail") or e)[:2000]
+    return str(e)[:2000]
+
+
+def _retry_after(headers: dict) -> float | None:
+    v = headers.get("retry-after")
+    try:
+        return max(0.0, float(v)) if v is not None else None
+    except ValueError:
+        return None
+
+
+class ChatClient:
+    """POST/GET against an OpenAI-compatible endpoint with retries. Thread-safe (no shared connection state)."""
+
+    def __init__(self, base_url: str, key: str | None, *, timeout: float = 600.0, retries: int = 8,
+                 backoff_max: float = 60.0, sleep=time.sleep, opener=None):
+        self.base = base_url.rstrip("/")
+        self._key = key
+        register_secret(key)
+        self.timeout = timeout
+        self.retries = retries
+        self.backoff_max = backoff_max
+        self.sleep = sleep
+        self._open = opener or urllib.request.urlopen
+
+    def __repr__(self) -> str:  # never the key
+        return f"ChatClient({self.base!r})"
+
+    def _once(self, method: str, path: str, payload: dict | None) -> tuple[dict, dict]:
+        data = None if payload is None else json.dumps(payload).encode()
+        headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
+        if data is not None:
+            headers["Content-Type"] = "application/json"
+        if self._key and self._key != "EMPTY":
+            headers["Authorization"] = "Bearer " + self._key
+        req = urllib.request.Request(self.base + path, data=data, headers=headers, method=method)
+        try:
+            with self._open(req, timeout=self.timeout) as r:
+                status = getattr(r, "status", 200)
+                hdrs = {k.lower(): v for k, v in r.headers.items()}
+                body = r.read()
+        except urllib.error.HTTPError as e:
+            try:
+                text = e.read()[:20000].decode("utf-8", "replace")
+            except Exception:  # noqa: BLE001
+                text = ""
+            hdrs = {k.lower(): v for k, v in (e.headers.items() if e.headers else [])}
+            raise APIError(e.code, _error_message(text) or str(e.reason or ""), e.code in RETRY_STATUS,
+                           _retry_after(hdrs)) from None
+        except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException, OSError) as e:
+            raise APIError(None, f"{type(e).__name__}: {getattr(e, 'reason', e)}", True) from None
+        try:
+            return json.loads(body), hdrs
+        except ValueError:
+            raise APIError(status, "the response is not JSON", True) from None
+
+    def call(self, method: str, path: str, payload: dict | None = None, stats: dict | None = None):
+        attempt = 0
+        while True:
+            try:
+                return self._once(method, path, payload)
+            except APIError as e:
+                if not e.retryable or attempt >= self.retries:
+                    raise
+                delay = min(self.backoff_max, 2.0 ** attempt) * random.uniform(0.75, 1.25)
+                if e.retry_after is not None:
+                    delay = min(max(delay, e.retry_after), 2 * self.backoff_max)
+                if stats is not None:
+                    stats["retries"] = stats.get("retries", 0) + 1
+                    key = str(e.status or "network")
+                    rs = stats.setdefault("retry_status", {})
+                    rs[key] = rs.get(key, 0) + 1
+                self.sleep(delay)
+                attempt += 1
+
+    def list_models(self) -> list[str]:
+        body, _ = self.call("GET", "/models")
+        return sorted(str(m.get("id")) for m in body.get("data", []) if isinstance(m, dict) and m.get("id"))
+
+
 # ---------------------------------------------------------------- the model driver
 
-def context(system: str, turns: list[dict]) -> list[dict]:
-    """System + full messages of the last KEEP_TURNS turns; older turns reduced to digest + products issued."""
+def new_usage() -> dict:
+    return {"prompt_tokens": 0, "completion_tokens": 0, "reasoning_tokens": 0, "cached_tokens": 0,
+            "cache_write_tokens": 0, "calls": 0,
+            "cost_usd": None, "api_s": 0.0, "retries": 0, "api_errors": 0, "finish_reasons": {},
+            "max_prompt_tokens": 0}
+
+
+def _text(content) -> str:
+    """Message content as text (some providers return a list of parts)."""
+    if content is None:
+        return ""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "".join(p.get("text", "") if isinstance(p, dict) else str(p) for p in content)
+    return str(content)
+
+
+def _stub(m: dict, turn: int) -> dict:
+    """A tool message whose output is older than FULL_TURNS turns: long outputs become a short pointer."""
+    if len(m["content"]) <= STUB_CHARS:
+        return {"role": "tool", "tool_call_id": m["tool_call_id"], "content": m["content"]}
+    name = m.get("_name", "tool")
+    return {"role": "tool", "tool_call_id": m["tool_call_id"],
+            "content": json.dumps({"omitted": f"{name} output from turn {turn} ({len(m['content'])} chars) dropped "
+                                              "from the context to save space; call the tool again for current data"})}
+
+
+def context(system: str, turns: list[dict], keep: int = KEEP_TURNS, full: int = FULL_TURNS) -> list[dict]:
+    """System prompt; turns older than `keep` reduced to their digest + one harness summary line; the last `keep`
+    turns with every message, where tool outputs older than the last `full` turns are cut to a stub if long."""
     msgs = [{"role": "system", "content": system}]
-    old = turns[:-KEEP_TURNS] if len(turns) > KEEP_TURNS else []
+    old = turns[:-keep] if len(turns) > keep else []
     for t in old:
         msgs.append({"role": "user", "content": t["digest"]})
         if t["products"]:
             acts = "; ".join(f"at {p['issued_utc']} set {json.dumps(p['levels_set'], sort_keys=True)}"
                              for p in t["products"])
-            txt = f"[Earlier turn {t['turn']}, summarised] Products I issued: {acts}."
+            txt = f"[Turn {t['turn']}, summarised by the harness] Products I issued: {acts}."
         else:
-            txt = f"[Earlier turn {t['turn']}, summarised] I issued no product this turn."
+            txt = f"[Turn {t['turn']}, summarised by the harness] I issued no product this turn."
+        last = " ".join((t.get("last_text") or "").split())
+        if last:
+            cut = last if len(last) <= SUMMARY_NOTE_CHARS else last[:SUMMARY_NOTE_CHARS] + " [...]"
+            txt += f" My last note: {cut}"
         msgs.append({"role": "assistant", "content": txt})
-    for t in turns[-KEEP_TURNS:]:
-        msgs.extend(t["messages"])
+    recent = turns[-keep:]
+    for i, t in enumerate(recent):
+        stub = i < len(recent) - full
+        for m in t["messages"]:
+            if m["role"] == "tool":
+                msgs.append(_stub(m, t["turn"]) if stub else
+                            {"role": "tool", "tool_call_id": m["tool_call_id"], "content": m["content"]})
+            else:
+                msgs.append(m)
     return msgs
 
 
+def with_cache_marks(msgs: list[dict], idxs) -> list[dict]:
+    """Anthropic prompt caching through LiteLLM: put cache_control on the text of the messages at `idxs` (string
+    content only; messages are copied, never changed in place)."""
+    out = list(msgs)
+    for i in sorted({i % len(msgs) for i in idxs}) if msgs else []:
+        m = out[i]
+        if isinstance(m.get("content"), str) and m["content"]:
+            out[i] = {**m, "content": [{"type": "text", "text": m["content"], "cache_control": {"type": "ephemeral"}}]}
+    return out
+
+
+def wants_cache_marks(mode: str, model: str) -> bool:
+    if mode == "on":
+        return True
+    if mode == "off":
+        return False
+    return any(k in model.lower() for k in ("claude", "anthropic"))
+
+
+def strip_echo(msgs: list[dict]) -> list[dict]:
+    out = []
+    for m in msgs:
+        if m.get("role") == "assistant" and any(k in m for k in ECHO_FIELDS):
+            m = {k: v for k, v in m.items() if k not in ECHO_FIELDS}
+        if m.get("role") == "assistant" and m.get("tool_calls"):
+            m = {**m, "tool_calls": [{k: v for k, v in tc.items() if k != "provider_specific_fields"}
+                                     for tc in m["tool_calls"]]}
+        out.append(m)
+    return out
+
+
+def _plain(x):
+    """An SDK response object (pydantic model or namespace) as plain dicts and lists."""
+    if isinstance(x, dict):
+        return {k: _plain(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_plain(v) for v in x]
+    if hasattr(x, "model_dump"):
+        return x.model_dump()
+    if hasattr(x, "__dict__"):
+        return {k: _plain(v) for k, v in vars(x).items()}
+    return x
+
+
 class ModelDriver:
-    def __init__(self, a):
-        import openai
+    """Drives a Session with a chat-completions model. `client` is a ChatClient (default) or anything with
+    `.call(method, path, payload, stats) -> (body, headers)`, or an OpenAI-SDK-style client
+    (`.chat.completions.create(**payload)`)."""
 
-        self.openai = openai
+    # class defaults (immutable; instances rebind them) so a driver built without __init__ still works
+    params = MappingProxyType({})
+    sent_params = MappingProxyType({})
+    echo = True
+    drop_unsupported = False
+    dropped: tuple = ()
+    nudges = MAX_NUDGES
+    cache_marks = False
+    _plock = threading.Lock()
+
+    def __init__(self, a, client: ChatClient | None = None):
         self.a = a
-        self.client = openai.OpenAI(base_url=a.base_url, api_key=api_key(a), timeout=a.timeout, max_retries=2)
+        self.client = client or ChatClient(a.base_url, api_key(a), timeout=a.timeout, retries=a.retries)
         self.tools = tool_specs()
+        self.params: dict = {}
+        if a.reasoning_effort:
+            self.params["reasoning_effort"] = a.reasoning_effort
+        if a.temperature is not None:
+            self.params["temperature"] = a.temperature
+        if a.max_completion_tokens:
+            self.params["max_completion_tokens"] = a.max_completion_tokens
+        self.sent_params = dict(self.params)
+        self.echo = not getattr(a, "no_echo", False)
+        self.drop_unsupported = bool(getattr(a, "drop_unsupported_params", False))
+        self.nudges = int(getattr(a, "nudges", MAX_NUDGES) or 0)
+        self.cache_marks = wants_cache_marks(getattr(a, "cache_control", "auto") or "auto", a.model)
+        self.dropped = ()
+        self._plock = threading.Lock()
 
-    def chat(self, msgs: list[dict], usage: dict):
-        kw = {"model": self.a.model, "messages": msgs, "tools": self.tools, "tool_choice": "auto"}
-        if self.a.reasoning_effort:
-            kw["reasoning_effort"] = self.a.reasoning_effort
-        if self.a.temperature is not None:
-            kw["temperature"] = self.a.temperature
-        if self.a.max_completion_tokens:
-            kw["max_completion_tokens"] = self.a.max_completion_tokens
-        retryable = (self.openai.APIConnectionError, self.openai.APITimeoutError, self.openai.RateLimitError,
-                     self.openai.InternalServerError)
-        last = None
-        for attempt in range(self.a.retries + 1):
+    def _rejected(self, e: APIError) -> bool:
+        """Drop an optional parameter (or provider-field echo) that a 400 names. True if anything was dropped."""
+        if e.status not in (400, 422):
+            return False
+        msg = e.detail.lower()
+        with self._plock:
+            for p in list(self.params) if self.drop_unsupported else []:
+                if p in msg or p.replace("_", " ") in msg:
+                    self.params = {k: v for k, v in self.params.items() if k != p}
+                    self.dropped = (*self.dropped, p)
+                    print(f"WARNING: the endpoint rejected {p}; continuing without it ({e})", file=sys.stderr)
+                    return True
+            if self.echo and any(f in msg for f in ECHO_FIELDS):
+                self.echo = False
+                self.dropped = (*self.dropped, "echo_provider_fields")
+                print(f"WARNING: the endpoint rejected echoed provider fields; not sending them ({e})", file=sys.stderr)
+                return True
+        return False
+
+    @staticmethod
+    def _account(body: dict, hdrs: dict, usage: dict) -> None:
+        u = body.get("usage") or {}
+        pt = int(u.get("prompt_tokens") or 0)
+        usage["prompt_tokens"] += pt
+        usage["completion_tokens"] += int(u.get("completion_tokens") or 0)
+        usage["max_prompt_tokens"] = max(usage["max_prompt_tokens"], pt)
+        det = u.get("completion_tokens_details") or {}
+        usage["reasoning_tokens"] += int(det.get("reasoning_tokens") or 0)
+        pdet = u.get("prompt_tokens_details") or {}
+        usage["cached_tokens"] += int(pdet.get("cached_tokens") or u.get("cache_read_input_tokens") or 0)
+        usage["cache_write_tokens"] += int(u.get("cache_creation_input_tokens") or pdet.get("cache_creation_tokens")
+                                           or pdet.get("cache_write_tokens") or 0)
+        usage["calls"] += 1
+        cost = hdrs.get(COST_HEADER)
+        if cost not in (None, "", "None"):
             try:
-                r = self.client.chat.completions.create(**kw)
-                u = getattr(r, "usage", None)
-                if u is not None:
-                    usage["prompt_tokens"] += u.prompt_tokens or 0
-                    usage["completion_tokens"] += u.completion_tokens or 0
-                    det = getattr(u, "completion_tokens_details", None)
-                    usage["reasoning_tokens"] += (getattr(det, "reasoning_tokens", 0) or 0) if det else 0
-                usage["calls"] += 1
-                if not r.choices:
-                    raise RuntimeError("empty choices")
-                return r.choices[0].message
-            except retryable as e:
-                last = e
-            except RuntimeError as e:
-                last = e
-            time.sleep(min(60.0, 2.0 ** attempt))
-        raise RuntimeError(f"model API failed after {self.a.retries + 1} attempts: {type(last).__name__}")
+                usage["cost_usd"] = round((usage["cost_usd"] or 0.0) + float(cost), 6)
+            except ValueError:
+                pass
+
+    def _post(self, payload: dict, usage: dict) -> tuple[dict, dict]:
+        if hasattr(self.client, "call"):
+            return self.client.call("POST", "/chat/completions", payload, usage)
+        return _plain(self.client.chat.completions.create(**payload)), {}
+
+    def chat(self, msgs: list[dict], usage: dict, marks=()) -> tuple[dict, str | None]:
+        for _ in range(len(OPTIONAL_PARAMS) + 2):
+            with self._plock:
+                params, echo = dict(self.params), self.echo
+            send = msgs if echo else strip_echo(msgs)
+            if self.cache_marks and marks:
+                send = with_cache_marks(send, marks)
+            payload = {"model": self.a.model, "messages": send, "tools": self.tools, "tool_choice": "auto", **params}
+            t0 = time.time()
+            try:
+                body, hdrs = self._post(payload, usage)
+            except APIError as e:
+                usage["api_errors"] += 1
+                if self._rejected(e):
+                    continue
+                raise
+            finally:
+                usage["api_s"] = round(usage["api_s"] + time.time() - t0, 2)
+            self._account(body, hdrs, usage)
+            choices = body.get("choices") or []
+            if not choices:
+                raise APIError(None, "the response has no choices", False)
+            fr = choices[0].get("finish_reason")
+            usage["finish_reasons"][str(fr)] = usage["finish_reasons"].get(str(fr), 0) + 1
+            return choices[0].get("message") or {}, fr
+        raise APIError(400, "the endpoint rejected the request even without the optional parameters", False)
+
+    @staticmethod
+    def _assistant(msg: dict, text: str, tcs: list[dict]) -> dict:
+        am: dict = {"role": "assistant", "content": text if text else (None if tcs else "[empty reply]")}
+        if tcs:
+            am["tool_calls"] = tcs
+        for k in ECHO_FIELDS:
+            if msg.get(k):
+                am[k] = msg[k]
+        return am
+
+    @staticmethod
+    def _tool_calls(msg: dict, seen: set, turn: int, step: int) -> list[dict]:
+        out = []
+        for i, tc in enumerate(msg.get("tool_calls") or []):
+            fn = tc.get("function") or {}
+            args = fn.get("arguments")
+            if not isinstance(args, str):
+                args = json.dumps(args if args is not None else {})
+            tid = tc.get("id") or f"call_t{turn}_s{step}_{i}"
+            if tid in seen:  # some providers reuse ids; tool results must map one-to-one
+                tid = f"{tid}_t{turn}_s{step}_{i}"
+            seen.add(tid)
+            row = {"id": tid, "type": "function", "function": {"name": fn.get("name") or "", "arguments": args or "{}"}}
+            if tc.get("provider_specific_fields"):
+                row["provider_specific_fields"] = tc["provider_specific_fields"]
+            out.append(row)
+        return out
 
     def run(self, s: Session) -> tuple[dict, dict, str | None]:
-        system = system_prompt(s.zones, s.settings)
+        system = system_prompt(s.zones, s.settings, MAX_CALLS_PER_TURN, context_note=True)
         turns: list[dict] = []
         notes: dict[int, dict] = {}
-        usage = {"prompt_tokens": 0, "completion_tokens": 0, "reasoning_tokens": 0, "calls": 0}
+        usage = new_usage()
+        seen: set = set()
+        carry = None
         error = None
         try:
             while not s.done:
                 w = s.wakes[-1]
-                cur = {"turn": w["turn"], "digest": w["digest"], "products": [],
-                       "messages": [{"role": "user", "content": w["digest"]}]}
+                first = w["digest"] if carry is None else f"{carry}\n\n{w['digest']}"
+                carry = None
+                cur = {"turn": w["turn"], "digest": w["digest"], "products": [], "last_text": "",
+                       "messages": [{"role": "user", "content": first}]}
                 turns.append(cur)
                 note = notes.setdefault(w["turn"], {"text": []})
-                n_calls = 0
+                n_calls = nudges = step = 0
                 ended = False
                 while not ended and not s.done:
-                    msg = self.chat(context(system, turns), usage)
-                    am = {"role": "assistant", "content": msg.content or ""}
-                    tcs = msg.tool_calls or []
-                    if tcs:
-                        am["tool_calls"] = [{"id": tc.id, "type": "function", "function": {
-                            "name": tc.function.name, "arguments": tc.function.arguments or "{}"}} for tc in tcs]
-                    cur["messages"].append(am)
-                    if msg.content:
-                        note["text"].append(msg.content[:NOTE_CHARS])
+                    if STOP.is_set():
+                        raise Interrupted("interrupted by signal; the episode stopped early")
+                    step += 1
+                    msgs = context(system, turns)
+                    n_old = max(0, len(turns) - KEEP_TURNS)
+                    msg, fr = self.chat(msgs, usage, marks=(0, 2 * n_old, -1))
+                    text = _text(msg.get("content")).strip()
+                    tcs = self._tool_calls(msg, seen, w["turn"], step)
+                    cur["messages"].append(self._assistant(msg, text, tcs))
+                    if text:
+                        note["text"].append(text[:NOTE_CHARS])
+                        cur["last_text"] = text
+                    if fr == "length":
+                        note["length_stops"] = note.get("length_stops", 0) + 1
                     if not tcs:
+                        if nudges < self.nudges:
+                            nudges += 1
+                            note["nudges"] = nudges
+                            cur["messages"].append({"role": "user", "content": NUDGE})
+                            continue
                         note["implicit_end_turn"] = True
                         call_tool(s, "end_turn", {})
-                        ended = True
+                        carry = NOTE_IMPLICIT_END
                         break
                     for tc in tcs:
                         if ended or s.done:
                             out = {"error": "the turn has ended; this call was not run"}
+                        elif n_calls >= MAX_CALLS_PER_TURN:
+                            out = {"error": f"the per-turn cap of {MAX_CALLS_PER_TURN} tool calls is reached; this "
+                                            "call was not run and the turn will be ended"}
                         else:
-                            name = tc.function.name
-                            out = call_tool(s, name, tc.function.arguments or "{}")
+                            name = tc["function"]["name"]
+                            out = call_tool(s, name, tc["function"]["arguments"])
                             n_calls += 1
                             if name == "end_turn":
                                 ended = True
                                 out = {"ended_turn": True}
                             elif out.get("accepted"):
                                 cur["products"].append(out)
-                        cur["messages"].append({"role": "tool", "tool_call_id": tc.id,
+                        cur["messages"].append({"role": "tool", "tool_call_id": tc["id"], "_name": tc["function"]["name"],
                                                 "content": json.dumps(out, separators=(",", ":"))})
                     if not ended and not s.done and n_calls >= MAX_CALLS_PER_TURN:
                         note["forced_end_turn"] = True
                         call_tool(s, "end_turn", {})
+                        carry = NOTE_FORCED_END
                         ended = True
-        except Exception as e:  # noqa: BLE001 - record and keep the partial episode
-            error = f"{type(e).__name__}: {str(e)[:300]}"
+                if getattr(self.a, "progress", False):
+                    print(f"[{s.event_id}] turn {w['turn']} {w['t_utc']} calls={n_calls} products={len(cur['products'])}"
+                          f" model_calls={usage['calls']} in={usage['prompt_tokens']} out={usage['completion_tokens']}",
+                          file=sys.stderr, flush=True)
+        except Exception as e:  # noqa: BLE001 - record (redacted) and keep the partial episode
+            error = redact(f"{type(e).__name__}: {e}")[:500]
         return notes, usage, error
 
 
@@ -198,7 +587,45 @@ def settings_from(a) -> dict:
     return st
 
 
-def run_one(event_id: str, a, out: Path, tag: str, driver: ModelDriver | None) -> dict:
+def append_row(path: Path, row: dict) -> None:
+    """Append one JSON line under the in-process lock and, where available, an exclusive file lock."""
+    line = json.dumps(row) + "\n"
+    with _LOCK, path.open("a") as f:
+        if fcntl is not None:
+            fcntl.flock(f, fcntl.LOCK_EX)
+        try:
+            f.write(line)
+            f.flush()
+        finally:
+            if fcntl is not None:
+                fcntl.flock(f, fcntl.LOCK_UN)
+
+
+def read_rows(path: Path) -> list[dict]:
+    rows = []
+    if path.exists():
+        for line in path.read_text().splitlines():
+            try:
+                rows.append(json.loads(line))
+            except ValueError:
+                continue  # a torn line from a killed process
+    return rows
+
+
+def finished_events(out: Path, tag: str) -> set[str]:
+    """Events with a finished row for `tag` (no error, a normal end reason) whose episode log exists."""
+    done = set()
+    for r in read_rows(out / "results.jsonl"):
+        if r.get("tag") != tag or r.get("error") or r.get("end_reason") not in FINISHED:
+            continue
+        if (out / (r.get("log") or f"episodes/{r['event_id']}.{tag}.json")).exists():
+            done.add(r["event_id"])
+    return done
+
+
+def run_one(event_id: str, a, out: Path, tag: str, driver: ModelDriver | None) -> dict | None:
+    if STOP.is_set():
+        return None  # stopping: not started, nothing written
     t0 = time.time()
     s = Session(event_id, a.data_root, settings_from(a))
     extra = {}
@@ -211,22 +638,29 @@ def run_one(event_id: str, a, out: Path, tag: str, driver: ModelDriver | None) -
             extra["error"] = error
         extra["usage"] = usage
         extra["reasoning_effort"] = a.reasoning_effort
+        extra["harness"] = {"version": HARNESS_VERSION, "prompt_version": PROMPT_VERSION, "keep_turns": KEEP_TURNS,
+                            "full_turns": FULL_TURNS, "stub_chars": STUB_CHARS, "nudges": driver.nudges,
+                            "cache_marks": driver.cache_marks,
+                            "max_calls_per_turn": MAX_CALLS_PER_TURN, "params_sent": driver.sent_params,
+                            "params_dropped": list(driver.dropped), "echo_provider_fields": driver.echo}
         log = episode_log(s, "model", tag, model=a.model, turn_notes=notes, extra=extra)
-    path = write_log(log, out / "episodes" / f"{event_id}.{tag}.json")
+    path = out / "episodes" / f"{event_id}.{tag}.json"
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    write_log(log, tmp)
+    os.replace(tmp, path)
     row = result_row(log)
     row.update({"wall_s": round(time.time() - t0, 1), "log": str(path.relative_to(out))})
     if driver is not None:
-        row["usage"] = extra["usage"]
-        row["error"] = extra.get("error")
-    with _LOCK, (out / "results.jsonl").open("a") as f:
-        f.write(json.dumps(row) + "\n")
+        row.update({"usage": extra["usage"], "error": extra.get("error"), "reasoning_effort": a.reasoning_effort,
+                    "prompt_version": PROMPT_VERSION, "params_dropped": list(driver.dropped)})
+    append_row(out / "results.jsonl", row)
     return row
 
 
 def select_events(a) -> list[str]:
     evs = D.load_events(a.data_root)
     if a.events:
-        want = [e for x in a.events for e in x.split(",") if e]
+        want = list(dict.fromkeys(e for x in a.events for e in x.split(",") if e))  # dedupe, keep order
         known = {e["event_id"] for e in evs}
         bad = [e for e in want if e not in known]
         if bad:
@@ -238,28 +672,80 @@ def select_events(a) -> list[str]:
     return [e["event_id"] for e in evs if paths.event_dir(root, e["event_id"]).exists()]
 
 
+def compare_table(rows: list[dict], refs_path: Path | None) -> str:
+    """Per-episode C and S_event next to the reference policies' C for the same event, then pooled S."""
+    refs: dict[str, dict[str, dict]] = {}
+    if refs_path and refs_path.exists():
+        for r in read_rows(refs_path):
+            refs.setdefault(r["event_id"], {})[r["tag"]] = r
+    names = [n for n in ("R2", "R3", "R5") if any(n in v for v in refs.values())]
+    head = f"{'event':26} {'stratum':8} {'C':>8} {'C_idle':>8} {'S_ev':>7} " + " ".join(f"{'C_' + n:>8}" for n in names)
+    lines = [head + f" {'turns':>5} {'calls':>5} {'in_tok':>9} {'out_tok':>8} {'usd':>7} {'wall_s':>7}  end"]
+    for r in sorted(rows, key=lambda r: r["event_id"]):
+        u = r.get("usage") or {}
+        fmt = (lambda x, nd=3: "-" if x is None else f"{x:.{nd}f}")
+        refc = " ".join(f"{fmt((refs.get(r['event_id'], {}).get(n) or {}).get('C')):>8}" for n in names)
+        lines.append(f"{r['event_id'][:26]:26} {r.get('stratum')!s:8} {fmt(r.get('C')):>8} {fmt(r.get('C_idle')):>8} "
+                     f"{fmt(r.get('S_event')):>7} {refc} {r.get('n_turns', 0):>5} {u.get('calls', 0):>5} "
+                     f"{u.get('prompt_tokens', 0):>9} {u.get('completion_tokens', 0):>8} "
+                     f"{fmt(u.get('cost_usd'), 2):>7} {r.get('wall_s', 0):>7}  {r.get('end_reason')}"
+                     + (f"  ERROR {r['error'][:80]}" if r.get("error") else ""))
+    scored = [r for r in rows if r.get("C") is not None and r.get("C_idle") is not None]
+    if scored:
+        sk = skill(scored)
+        lines.append("pooled: " + "; ".join(f"{k} n={v['n']} C={v['C']} C_idle={v['C_idle']} S={v['S']}"
+                                            for k, v in sk.items() if v["n"]))
+    return "\n".join(lines)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--policy", choices=sorted(POLICIES), help="a reference policy (else --model)")
     ap.add_argument("--model", help="model name for an OpenAI-compatible chat-completions endpoint")
     ap.add_argument("--base-url", help="the endpoint's base URL (…/v1)")
+    ap.add_argument("--list-models", action="store_true", help="print the endpoint's model ids and exit")
     ap.add_argument("--ssm-param"), ap.add_argument("--aws-profile"), ap.add_argument("--aws-region")
-    ap.add_argument("--reasoning-effort", choices=["minimal", "low", "medium", "high", "xhigh"])
+    ap.add_argument("--reasoning-effort", choices=["none", "minimal", "low", "medium", "high", "xhigh"])
     ap.add_argument("--temperature", type=float)
     ap.add_argument("--max-completion-tokens", type=int)
-    ap.add_argument("--timeout", type=float, default=600.0)
-    ap.add_argument("--retries", type=int, default=5)
+    ap.add_argument("--drop-unsupported-params", action="store_true",
+                    help="drop an optional parameter the endpoint rejects (recorded in the log) instead of failing")
+    ap.add_argument("--cache-control", choices=["auto", "on", "off"], default="auto",
+                    help="Anthropic prompt-caching marks on the system prompt, the end of the summaries and the last "
+                         "message (auto: on for claude/anthropic model names)")
+    ap.add_argument("--no-echo", action="store_true",
+                    help="do not send provider fields (reasoning_content, thinking_blocks, ...) back to the model")
+    ap.add_argument("--progress", action="store_true", help="print one line per finished turn to stderr")
+    ap.add_argument("--nudges", type=int, default=MAX_NUDGES,
+                    help="nudges per turn after a reply with no tool call before the turn is ended (default 0)")
+    ap.add_argument("--timeout", type=float, default=600.0, help="seconds per HTTP request")
+    ap.add_argument("--retries", type=int, default=8, help="retries per model call on 408/409/425/429/5xx/network")
     ap.add_argument("--events", nargs="*", help="event ids (space or comma separated)")
     ap.add_argument("--split", help="dev, eval, showcase (comma separated) when --events is not given")
-    ap.add_argument("--run", required=True, help="run name: writes runs/<run>/")
+    ap.add_argument("--run", help="run name: writes runs/<run>/")
     ap.add_argument("--runs-dir", default=str(paths.runs_root()))
     ap.add_argument("--tag", help="episode tag (default: the policy or the model's last path part)")
+    ap.add_argument("--resume", action="store_true",
+                    help="skip events that already have a finished row (no error) for this tag in results.jsonl")
+    ap.add_argument("--refs", default=str(DEFAULT_REFS), help="reference results.jsonl for the summary table")
     ap.add_argument("--data-root")
     ap.add_argument("--forecast-module", help="dotted module or .py path for the forecast engine")
     ap.add_argument("--max-turns", type=int)
     ap.add_argument("--max-tool-calls", type=int)
     ap.add_argument("--parallel", type=int, default=1)
     a = ap.parse_args(argv)
+    if a.list_models:
+        if not a.base_url:
+            ap.error("--list-models needs --base-url")
+        try:
+            ids = ChatClient(a.base_url, api_key(a), timeout=60.0, retries=2).list_models()
+        except APIError as e:
+            print(f"listing models failed: {e}", file=sys.stderr)
+            return 1
+        print("\n".join(ids))
+        return 0
+    if not a.run:
+        ap.error("--run is required")
     if bool(a.policy) == bool(a.model):
         ap.error("give exactly one of --policy or --model")
     if a.model and not a.base_url:
@@ -268,21 +754,45 @@ def main(argv=None) -> int:
     out = Path(a.runs_dir) / a.run
     (out / "episodes").mkdir(parents=True, exist_ok=True)
     events = select_events(a)
+    if a.resume:
+        done = finished_events(out, tag)
+        skipped = [e for e in events if e in done]
+        events = [e for e in events if e not in done]
+        print(f"resume: skipping {len(skipped)} finished event(s) for tag {tag}: {', '.join(skipped) or '-'}",
+              file=sys.stderr)
     driver = ModelDriver(a) if a.model else None
-    rows = []
-    with ThreadPoolExecutor(max_workers=max(1, a.parallel)) as ex:
-        futs = {ex.submit(run_one, e, a, out, tag, driver): e for e in events}
-        for f in as_completed(futs):
-            e = futs[f]
-            try:
-                r = f.result()
-            except Exception:  # noqa: BLE001
-                print(f"{e}: FAILED\n{traceback.format_exc(limit=3)}", file=sys.stderr)
-                continue
-            rows.append(r)
-            print(json.dumps({k: r.get(k) for k in ("event_id", "tag", "C", "miss", "fa", "C_idle", "S_event",
-                                                    "n_turns", "n_tool_calls", "end_reason", "error", "wall_s")}))
-    return 0 if len(rows) == len(events) else 1
+    rows, skipped = [], []
+    STOP.clear()
+    old = {}
+    if threading.current_thread() is threading.main_thread():
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            old[sig] = signal.signal(sig, _on_signal)
+    try:
+        with ThreadPoolExecutor(max_workers=max(1, a.parallel)) as ex:
+            futs = {ex.submit(run_one, e, a, out, tag, driver): e for e in events}
+            for f in as_completed(futs):
+                e = futs[f]
+                try:
+                    r = f.result()
+                except Exception as exc:  # noqa: BLE001
+                    tb = traceback.format_exception_only(type(exc), exc)
+                    print(f"{e}: FAILED {redact(''.join(tb)).strip()}", file=sys.stderr)
+                    continue
+                if r is None:
+                    skipped.append(e)
+                    continue
+                rows.append(r)
+                keys = ("event_id", "tag", "C", "miss", "fa", "C_idle", "S_event", "n_turns", "n_tool_calls",
+                        "end_reason", "error", "wall_s", "usage")
+                print(json.dumps({k: r.get(k) for k in keys if k in r}), flush=True)
+    finally:
+        for sig, h in old.items():
+            signal.signal(sig, h)
+    if skipped:
+        print(f"not started (stopped): {', '.join(skipped)}", file=sys.stderr)
+    if rows:
+        print(compare_table(rows, Path(a.refs) if a.refs else None), file=sys.stderr)
+    return 0 if len(rows) == len(events) and not any(r.get("error") for r in rows) else 1
 
 
 if __name__ == "__main__":

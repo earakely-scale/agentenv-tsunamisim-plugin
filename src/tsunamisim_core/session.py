@@ -33,7 +33,7 @@ DEFAULTS = {
     "page_delay_s": 180,          # the agent is paged at origin + 3 min
     "heartbeat_s": 3600,          # default wake-up 60 min after the previous one
     "merge_s": 600,               # wake-ups closer than 10 min merge
-    "max_turns": 80,
+    "max_turns": 120,
     "min_horizon_s": 6 * 3600,
     "max_horizon_s": 24 * 3600,
     "horizon_pad_s": 2 * 3600,    # last T_end + 2 h (horizon_mode "truth" only)
@@ -110,7 +110,8 @@ class Session:
         self.t_start = self.origin + s["page_delay_s"]
         self.horizon, self.horizon_source = episode_horizon(self.origin, D.load_truth(self.root, event_id), s)
         withheld = set(s["withheld_sources"])
-        self.comcat = [v for v in self.ed.comcat if not v.get("withheld") and v.get("source") not in withheld]
+        self.comcat = [v for v in self.ed.comcat if not v.get("withheld") and not v.get("release_suspect")
+                       and v.get("source") not in withheld]
         self.bulletins = self.ed.bulletins
         # Pre-2014 events: ComCat re-released every version years later, so no solution is visible in real time.
         # Fall back to the parameters the NTWC bulletins broadcast at the time (contract section 3).
@@ -151,8 +152,8 @@ class Session:
             out.append((b["_issued"], 1, "bulletin", {"i": i}))
         for st, d in sorted(self.ed.darts.items()):
             if d.trigger is not None:
-                out.append((d.trigger, 2, "dart_trigger", {"station": st}))
-        tt = self.ed.travel_times.get("gauges", {})
+                out.append((d.trigger + d.latency_s, 2, "dart_trigger", {"station": st}))
+        tt, t_src = self._alarm_etas()   # never travel_times.json: it is built from the final epicentre (W2)
         for gid, g in sorted(self.ed.gauges.items()):
             eta = tt.get(gid)
             start = max(self.origin, eta - 1800.0) if eta is not None else self.origin
@@ -162,10 +163,26 @@ class Session:
                 hit = np.nonzero((t >= start) & (np.abs(r) >= self.settings["alarm_m"]))[0]
             if hit.size:
                 j = int(hit[0])
-                out.append((float(t[j] + g.latency_s), 3, "gauge_alarm",
+                out.append((max(float(t[j] + g.latency_s), t_src), 3, "gauge_alarm",
                             {"gauge_id": gid, "sample_t": float(t[j]), "residual_m": round(float(r[j]), 3)}))
         out.sort(key=lambda c: (c[0], c[1], str(c[3])))
         return out
+
+    def _alarm_etas(self) -> tuple[dict, float]:
+        """Gauge ETAs from the first released located solution (forecast engine), and its release time."""
+        vis = [v for v in self.comcat if v.get("lat") is not None and v.get("mag") is not None]
+        if not vis:
+            return {}, self.origin
+        v0 = min(vis, key=lambda v: v["_release"])
+        src = {"lat": v0["lat"], "lon": v0["lon"], "depth_km": v0["depth_km"], "mag": v0["mag"],
+               "mag_type": v0.get("mag_type"), "origin_utc": v0.get("origin_utc") or self.event["origin_utc"],
+               "strike": None, "dip": None, "rake": None}
+        pts = [{"id": gid, "lat": g.lat, "lon": g.lon, "kind": "gauge"} for gid, g in sorted(self.ed.gauges.items())]
+        try:
+            res = load_module(self.settings["forecast_module"]).etas(src, pts, self.settings["forecast_params"])
+        except Exception:  # noqa: BLE001 - no gating rather than final-epicentre gating
+            return {}, v0["_release"]
+        return {i: D.iso_to_epoch(t) for i, t in res.items()}, v0["_release"]
 
     def timer(self) -> float:
         """The next scheduled (not data-driven) wake-up: the reminder if set, else 60 min after the last wake-up."""
@@ -178,13 +195,9 @@ class Session:
         pending = [c for c in self.causes if c[0] > self.now]
         tm = self.timer()
         first = min([tm] + [c[0] for c in pending[:1]])
-        w = first
-        for c in pending:
-            if c[0] <= first + merge:
-                w = max(w, c[0])
-        if tm <= first + merge:
-            w = max(w, tm)
-        w = max(w, self.last_wake + merge)
+        # No look-ahead: wake at the first pending cause (or timer), but never sooner than merge_s after the last
+        # wake-up. Merging forward to later causes would reveal future releases through the wake time (red team W1).
+        w = max(first, self.last_wake + merge)
         reasons = sorted({c[2] for c in pending if c[0] <= w})
         if self.reminder is not None and self.reminder <= w:
             reasons.append("reminder")
@@ -267,7 +280,8 @@ class Session:
                          + "; all other zones none.")
         else:
             lines.append("Levels in effect: none (no zone has an advisory or warning).")
-        lines.append(f"Turn {w['turn']} of at most {self.settings['max_turns']}. Next scheduled wake-up "
+        lines.append(f"Turn {w['turn']} of at most {self.settings['max_turns']}; tool calls used {len(self.calls)} of "
+                     f"{self.settings.get('max_tool_calls', 400)}. Next scheduled wake-up "
                      f"{D.epoch_to_iso(self.timer())} (sooner if new data arrives). Call end_turn when done.")
         return "\n".join(lines)
 

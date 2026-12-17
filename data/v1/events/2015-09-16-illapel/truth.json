@@ -29,6 +29,7 @@
    "n_despiked": 0,
    "qc_offset": 0.042,
    "n_despiked_window": 0,
+   "qc_control_H2": 0.033,
    "dt_s": 60,
    "qc_pre_sigma": 0.03,
    "qc_hf_sigma": 0.003
@@ -89,6 +90,7 @@
    "n_despiked": 0,
    "qc_offset": 0.068,
    "n_despiked_window": 0,
+   "qc_control_H2": 0.061,
    "dt_s": 60,
    "qc_pre_sigma": 0.03,
    "qc_hf_sigma": 0.005
@@ -179,6 +181,7 @@
    "n_despiked": 0,
    "qc_offset": 0.097,
    "n_despiked_window": 0,
+   "qc_control_H2": 0.033,
    "dt_s": 60,
    "qc_pre_sigma": 0.022,
    "qc_hf_sigma": 0.007
@@ -726,6 +729,7 @@
    "qc_censor": "residual offset 0.98 m from 2015-09-17T10:43:00Z: gauge treated as lost there",
    "censor_value": 1.096,
    "t_lost": "2015-09-17T10:42:00Z",
+   "qc_control_H2": 0.225,
    "dt_s": 60,
    "qc_pre_sigma": 0.026,
    "qc_hf_sigma": 0.008
@@ -846,6 +850,7 @@
    "n_despiked": 0,
    "qc_offset": 0.101,
    "n_despiked_window": 0,
+   "qc_control_H2": 0.024,
    "dt_s": 60,
    "qc_pre_sigma": 0.015,
    "qc_hf_sigma": 0.003
@@ -876,6 +881,7 @@
    "n_despiked": 0,
    "qc_offset": 0.418,
    "n_despiked_window": 0,
+   "qc_control_H2": 0.052,
    "dt_s": 60,
    "qc_pre_sigma": 0.02,
    "qc_hf_sigma": 0.008
@@ -906,6 +912,7 @@
    "n_despiked": 7,
    "qc_offset": 0.628,
    "n_despiked_window": 7,
+   "qc_control_H2": 0.077,
    "dt_s": 60,
    "qc_pre_sigma": 0.016,
    "qc_hf_sigma": 0.002
@@ -936,6 +943,7 @@
    "n_despiked": 0,
    "qc_offset": 0.249,
    "n_despiked_window": 0,
+   "qc_control_H2": 0.102,
    "dt_s": 60,
    "qc_pre_sigma": 0.033,
    "qc_hf_sigma": 0.004
@@ -966,6 +974,7 @@
    "n_despiked": 1,
    "qc_offset": 0.098,
    "n_despiked_window": 1,
+   "qc_control_H2": 0.025,
    "dt_s": 60,
    "qc_pre_sigma": 0.014,
    "qc_hf_sigma": 0.006
@@ -996,6 +1005,7 @@
    "n_despiked": 1,
    "qc_offset": 0.066,
    "n_despiked_window": 1,
+   "qc_control_H2": 0.071,
    "dt_s": 60,
    "qc_pre_sigma": 0.03,
    "qc_hf_sigma": 0.013
@@ -1349,6 +1359,7 @@
    "n_despiked": 0,
    "qc_offset": 0.128,
    "n_despiked_window": 0,
+   "qc_control_H2": 0.073,
    "dt_s": 60,
    "qc_pre_sigma": 0.033,
    "qc_hf_sigma": 0.006

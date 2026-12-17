@@ -1,4 +1,4 @@
-// TsunamiSimEnv V1 replay viewer. Data: data/index.json and data/replays/<event>__<tag>.json (built by
+// TsunamiSimEnv replay viewer. Data: data/index.json and data/replays/<event>__<tag>.json (built by
 // scripts/hub_space.py from episode logs). Times in replays are seconds from the earthquake's origin.
 'use strict';
 const LV = ['#3d5a78', '#ffe066', '#ffb347', '#ff5c8a'];
@@ -89,16 +89,18 @@ function drawChart() {
   ctx.fillStyle = '#0c2b4a'; ctx.fillRect(0, 0, cv.width, cv.height);
   if (!R || !S.sel) return;
   const z = R.zones.find(q => q.id === S.sel), ser = R.series[S.sel];
-  $('chartTitle').textContent = z ? `${z.name}${z.truth && z.truth.observed ? ` · measured H2 ${num(z.truth.H2)} m, crest ${num(z.truth.Z)} m` : ' · no usable gauge record'}` : 'Tide gauge';
+  const pz = R.score && R.score.per_zone ? R.score.per_zone[S.sel] : null;
+  $('chartTitle').textContent = z ? `${z.name}${z.truth && z.truth.observed ? ` · measured H2 ${num(z.truth.H2)} m, crest ${num(z.truth.Z)} m → ${LVN[z.truth.level]}${z.truth.censored ? ' (gauge lost; a lower bound)' : ''}${pz != null ? ` · cost here ${num(pz, 2)}` : ''}` : ` · not scored (${(z.truth && z.truth.reason) || 'no usable gauge record'})`}` : 'Tide gauge';
   const pad = { l: 44 * dpr, r: 10 * dpr, t: 10 * dpr, b: 22 * dpr }, W = cv.width - pad.l - pad.r, H = cv.height - pad.t - pad.b;
   const t0 = R.t_start, t1 = R.t_end, X = t => pad.l + (t - t0) / (t1 - t0) * W;
-  let ymax = 0.5; if (ser) for (const v of ser.resid) if (v != null) ymax = Math.max(ymax, Math.abs(v));
+  const sc = ser && ser.scale ? ser.scale : 1;
+  let ymax = 0.5; if (ser) for (const v of ser.resid) if (v != null) ymax = Math.max(ymax, Math.abs(v * sc));
   ymax = Math.min(Math.max(ymax * 1.1, 0.5), 8); const Y = v => pad.t + H / 2 - v / ymax * H / 2;
   // level band
   const steps = R.levels[S.sel] || [];
   for (let i = 0; i < steps.length; i++) {
     const [ts, lv] = steps[i], te = i + 1 < steps.length ? steps[i + 1][0] : t1;
-    if (lv > 0) { ctx.fillStyle = LV[lv] + '33'; ctx.fillRect(X(Math.max(ts, t0)), pad.t, X(Math.min(te, t1)) - X(Math.max(ts, t0)), H); }
+    if (lv > 0) { ctx.fillStyle = LV[lv] + '55'; ctx.fillRect(X(Math.max(ts, t0)), pad.t, X(Math.min(te, t1)) - X(Math.max(ts, t0)), H); }
   }
   // thresholds
   ctx.font = `${11 * dpr}px ui-monospace,Menlo,monospace`; ctx.fillStyle = '#7590ad';
@@ -110,7 +112,7 @@ function drawChart() {
   if (ser) {
     ctx.strokeStyle = '#8fd3ff'; ctx.lineWidth = 1.3 * dpr; ctx.beginPath(); let pen = false;
     ser.resid.forEach((v, i) => { const t = ser.t0 + i * ser.dt; if (v == null || t < t0 || t > t1) { pen = false; return; }
-      const x = X(t), y = Y(v); pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true; });
+      const x = X(t), y = Y(v * sc); pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true; });
     ctx.stroke();
   } else { ctx.fillStyle = '#a9bfd6'; ctx.fillText('no gauge series for this zone', pad.l + 10 * dpr, pad.t + 20 * dpr); }
   // ETA and now
@@ -141,7 +143,7 @@ function renderScore() {
   $('score').innerHTML = `<h3>${escapeHTML(R.player.name)} · ${escapeHTML(R.event.name)}</h3>
   <div class="big"><div><b>${num(sc.C, 1)}</b><span>cost C</span></div><div><b>${num(sc.miss, 1)}</b><span>miss cost</span></div>
   <div><b>${num(sc.fa, 1)}</b><span>false-alarm cost</span></div><div><b>${sc.S == null ? '—' : num(sc.S, 2)}</b><span>skill vs idle</span></div></div>
-  <p class="note">${R.zones.filter(z => z.truth && z.truth.observed).length} zones scored · ${R.log.filter(e => e.kind === 'product').length} products · ${R.log.filter(e => e.kind === 'tool').length} tool calls${R.player.kind === 'model' ? '' : ' · reference policy'}</p>`;
+  <p class="note">${R.zones.filter(z => z.truth && z.truth.observed).length} zones scored · ${R.log.filter(e => e.kind === 'product').length} products · ${R.player.n_tool_calls != null ? R.player.n_tool_calls : R.log.filter(e => e.kind === 'tool').length} tool calls${R.player.kind === 'model' ? '' : ' · reference policy'}${R.player.end_reason && R.player.end_reason !== 'horizon' ? ` · ended early: ${escapeHTML(R.player.end_reason)}` : ''}${R.player.error ? ` · error: ${escapeHTML(R.player.error)}` : ''}</p>`;
   const rows = (R.compare || []).slice().sort((a, b) => a.C - b.C);
   $('cmp').innerHTML = '<tr><th>Player</th><th>Cost C</th><th>Miss</th><th>False alarm</th><th>FA zone-hours</th><th>Skill S</th></tr>' +
     rows.map(r => `<tr class="${r.tag === R.player.tag ? 'sel' : ''}"><td>${escapeHTML(r.name)}</td><td>${num(r.C, 1)}</td><td>${num(r.miss, 1)}</td><td>${num(r.fa, 1)}</td><td>${num(r.fa_zone_hours, 1)}</td><td>${r.S == null ? '—' : num(r.S, 2)}</td></tr>`).join('');
@@ -176,10 +178,17 @@ function fillPlayers() {
 
 async function boot() {
   [S.index, S.land] = await Promise.all([getJSON('data/index.json'), getJSON('data/land.json')]);
-  $('pickEvent').innerHTML = S.index.events.map(e => `<option value="${e.id}">${escapeHTML(e.label)}</option>`).join('');
-  const q = new URLSearchParams(location.search);
-  if (q.get('event')) $('pickEvent').value = q.get('event');
-  fillPlayers(); if (q.get('player')) $('pickPlayer').value = q.get('player');
+  const groups = { eval: 'Held-out events (eval)', showcase: 'Showcase', dev: 'Development events (dev)' };
+  const opt = e => `<option value="${e.id}">${escapeHTML(e.label)}</option>`;
+  const splits = [...new Set(S.index.events.map(e => e.split || ''))];
+  $('pickEvent').innerHTML = splits.length > 1 ? splits.map(sp => `<optgroup label="${escapeHTML(groups[sp] || sp || 'other')}">${S.index.events.filter(e => (e.split || '') === sp).map(opt).join('')}</optgroup>`).join('') : S.index.events.map(opt).join('');
+  const q = new URLSearchParams(location.search), def = S.index.default || {};
+  const has = (sel, v) => v && [...$(sel).options].some(o => o.value === v);
+  const ev0 = q.get('event') || def.event;
+  if (has('pickEvent', ev0)) $('pickEvent').value = ev0;
+  fillPlayers();
+  const pl0 = q.get('player') || def.player;
+  if (has('pickPlayer', pl0)) $('pickPlayer').value = pl0;
   $('pickEvent').onchange = () => { fillPlayers(); loadReplay(); };
   $('pickPlayer').onchange = loadReplay;
   $('scrub').oninput = e => { const R = S.rep; setT(R.t_start + e.target.value / 1000 * (R.t_end - R.t_start)); };

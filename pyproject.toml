@@ -15,11 +15,17 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-agentenv = ["agentenv-framework>=0.9.1344,!=0.9.1368", "agentenv-framework-protocol>=0.1.359", "fastmcp==3.4.8", "pydantic>=2.13,<2.14"]
+agentenv = ["agentenv-framework>=0.9.1706", "agentenv-framework-protocol>=0.1.359", "fastmcp==3.4.8", "pydantic>=2.13,<2.14"]
 dev = ["pytest>=8", "ruff>=0.6", "openai>=2.0", "hypothesis>=6.100"]
 
 [project.urls]
 Source = "https://github.com/earakely-scale/agentenv-tsunamisim-plugin"
+
+[project.scripts]
+tsunamisim-env = "agentenv_tsunamisim.server:main"
+
+[project.entry-points."agent_env.cli_plugins"]
+tsunamisim = "agentenv_tsunamisim.cli:tsunamisim"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/tsunamisim_core", "src/agentenv_tsunamisim"]

@@ -49,22 +49,28 @@ def test_wake_schedule_and_reasons():
         out = call_tool(s, "end_turn")
         if not out.get("done"):
             seen.append((round(mins(s.now)), tuple(out["wake"]["reasons"])))
-    assert seen[:6] == [(10, ("bulletin",)), (20, ("comcat",)), (30, ("dart_trigger",)), (50, ("bulletin",)),
+    # the DART trigger is announced when its first event-mode sample is released (trigger + 180 s latency)
+    assert seen[:6] == [(10, ("bulletin",)), (20, ("comcat",)), (33, ("dart_trigger",)), (50, ("bulletin",)),
                         (110, ("scheduled",)), (126, ("gauge_alarm",))]
-    # the ZB gauge alarm (04:07) merges with the 04:06 heartbeat
-    assert (247, ("gauge_alarm", "scheduled")) in seen
+    # no look-ahead: the 04:06 heartbeat fires on its own, the ZB alarm (04:07 + latency) waits merge_s after it
+    assert (246, ("scheduled",)) in seen and (251, ("gauge_alarm",)) in seen
     gaps = np.diff([0] + [t for t, _ in seen])
-    assert gaps.min() >= 5 and gaps.max() <= 65   # a heartbeat may merge forward by up to 5 min
+    assert gaps.min() >= 5 and gaps.max() <= 60
     assert s.end_reason == "horizon"
 
 
-def test_merge_within_five_minutes():
+def test_merge_never_looks_ahead():
+    """A wake-up never waits for a later release (that would reveal the future through the wake time); a release
+    within merge_s of the last wake-up waits until merge_s has passed."""
     s = session(merge_s=300)
     call_tool(s, "end_turn")                      # 00:10 bulletin
-    s.reminder = s.now + 7 * 60                   # 00:17, within 5 min of the 00:20 ComCat release
+    s.reminder = s.now + 7 * 60                   # 00:17, 3 min before the 00:20 ComCat release
     out = call_tool(s, "end_turn")
-    assert out["wake"]["t_utc"] == "2099-01-01T00:20:00Z"
-    assert set(out["wake"]["reasons"]) == {"comcat", "reminder"}
+    assert out["wake"]["t_utc"] == "2099-01-01T00:17:00Z"
+    assert out["wake"]["reasons"] == ["reminder"]
+    out = call_tool(s, "end_turn")
+    assert out["wake"]["t_utc"] == "2099-01-01T00:22:00Z"   # 00:17 + merge_s
+    assert "comcat" in out["wake"]["reasons"]
 
 
 def test_reminder_replaces_heartbeat_and_is_clamped():
@@ -223,10 +229,14 @@ def test_cli_round_trip(tmp_path):
         assert '"C"' not in txt and "T_end" not in txt and "H2" not in txt and "score" not in txt
     st = json.loads(printed[-1])
     assert st["turn"] == 2 and not st["done"]
-    fin = json.loads(cli("finish", "--dir", d))
-    assert fin["C"] > 0 and fin["end_reason"] == "finished_by_agent"
-    log = json.loads((tmp_path / "ep" / "episode.json").read_text())
+    score_out = tmp_path / "harness" / "episode.json"
+    score_out.parent.mkdir()
+    fin = json.loads(cli("finish", "--dir", d, "--score-out", str(score_out)))
+    assert fin == {"finished": True}
+    log = json.loads(score_out.read_text())
     assert log["policy"] == "shell" and log["products"][0]["levels"] == {"ZA": 2}
+    assert log["score"]["C"] > 0 and log["end_reason"] == "finished_by_agent"
+    assert sorted(p.name for p in (tmp_path / "ep").iterdir()) == ["state.json", "system_prompt.txt", "tools.json"]
 
 
 def test_fixed_horizon_default():

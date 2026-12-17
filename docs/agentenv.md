@@ -1,0 +1,163 @@
+# TsunamiSimEnv on AgentEnv
+
+`agentenv_tsunamisim` serves `tsunamisim_core`'s PTWC desk as an AgentEnv environment, the way `agentenv_gridsim`
+serves the GridSim desk: one MCP server per episode behind the AgentEnv gateway, a post-turn hook that wakes the agent
+between turns on the gateway's frozen virtual clock, and an outcome verifier that reads the grade through a hidden
+tool. Code: `src/agentenv_tsunamisim/` (`server.py`, `grading.py`, `desk_tasks.py`, `shadow.py`, `cli.py`,
+`artifacts/tsunamisim-hook/hook.py`, `artifacts/tsunamisim-verifier/verify.py`); bundle: `bundles/tsunamisim/`;
+scripts: `scripts/desk_tasks.py`, `scripts/desk_e2e.py`; tests: `tests/test_agentenv.py`; image: `Dockerfile`.
+
+## The env (`server.py`)
+
+`TsunamiSimEnv` is an `AgentEnvEnvironment` on agentenv-framework-protocol 0.1.370 and fastmcp 3.4.8 (the image's
+pins; the dev venv also runs it on protocol 0.1.721). It listens on port 18765 (`MCP_PORT`), at `/mcp`.
+
+**Agent tools.** The twelve tools of `tsunamisim_core.tools.TOOL_SPECS` with the same names, descriptions and input
+schemas, listed in core's order. Every call goes to `tools.call_tool(session, name, args)` with the arguments as sent,
+so a malformed call gets core's own error rather than an MCP schema error, and the answer is core's output as compact
+JSON (`json.dumps(out, separators=(",", ":"))`), the bytes `scripts/run_episode.py` gives a model.
+
+Two rules come from the runner's model driver rather than the session, because a gateway turn has no other way to end:
+
+- `end_turn` closes the turn and answers `{"ended_turn":true}`. It does **not** advance the clock (core's `end_turn`
+  does): the post-turn hook does that after the agent's reply. Later calls in the same turn answer
+  `{"error":"the turn has ended; this call was not run"}` and are not run or recorded. An agent that replies without
+  calling `end_turn` ends its turn the same way.
+- After 40 tool calls in a turn, the turn is closed the same way.
+
+The session's caps (80 turns, 400 tool calls), tool costs and wake-up rules are core's, unchanged.
+
+**Load.** `urn:tsunamisim:load-event/v1` (`POST /agentenv/ext/load {event_id, settings?}`) creates the `Session`,
+paged at origin + 3 min, and answers `{event_id, virtual_time, t_start_utc, horizon_utc, horizon_source, n_zones,
+solution_source, turn}`. `settings` are core session settings (unknown keys are refused). An env plays one episode:
+a second load is refused; each episode needs a new deploy (the task's `deploy_env` gives one).
+
+**Clock.** `urn:agentenv:clock/v1` `sync_time(env_get_time_url)` reads the gateway's virtual clock and refuses unless
+it reads the session's time (within 1 ms). The task arms the clock frozen (rate 0) at the page time. Between turns the
+hook advances the gateway clock to the next wake-up, then calls `advance_to`, which refuses unless the gateway clock
+reads that time. So at every wake-up the gateway clock equals the session clock. Inside a turn the gateway clock stays
+at the wake-up time while core charges each tool call its virtual cost (`costs_s`: 30 s for most reads, 120 s for
+`forecast`, 60 s for `issue_product`); the agent reads the desk's time from the tools (`now_utc`), and the gateway's
+`get_time` is hidden from it.
+
+**Hidden tools** (meta `agentenv.io/hiddenByDefault`; `on_tool_call` refuses them unless the call's role, as the
+gateway stamps it or as the `AgentEnv-Role` header gives it, is `hook`):
+
+| tool | what it does |
+|---|---|
+| `next_wakeup()` | the desk's next step without taking it: `{at_utc, reasons, end, advance_utc, done, ...}`, a read-only mirror of `Session.end_turn` (`end` is `horizon` or `turn_cap` when the next step ends the episode) |
+| `advance_to(virtual_time, reply?)` | refuses unless `virtual_time` is `advance_utc` and the gateway clock reads it; records the reply as the turn's note, runs core's `end_turn`, reopens the turn and answers `{wake, message, done, end_reason}`, `message` being the wake digest. On an episode that ended inside the turn (tool cap, or tool time reaching the horizon) it takes `next_wakeup`'s `now_utc`, moves nothing and only records the reply |
+| `episode()` | the episode log (`tsunamisim-episode/1`, `logs.episode_log`), with the score once the episode is over; policy `agent`, tag `agentenv`, the agent's replies as turn notes |
+| `grade()` | refuses until the episode is over; then `grading.grade(session)` |
+
+**Truth isolation.** The session never loads truth (core's guarantee). No agent tool returns truth or a score: the
+tests walk every agent-tool output of a full R3 episode for truth and score keys (`H2`, `T_z`, `T_end`, `S_event`,
+`C_idle`, `miss`, `fa`, `stratum`, `score`, `per_zone`, ...) and find none; `grade` and `episode` refuse the default
+role. `get_data` reports only the event id, turn, time and counts. The verifier reads the grade as the hook role. As in
+GridSim, role gating relies on the gateway: an agent able to reach the env's `/step` with its own `AgentEnv-Role: hook`
+header could read the grade, so agents must not have network access to the gateway's control surface.
+
+## The grade and the reward (`grading.py`)
+
+`grade(session)` is `logs.score_session` (contract section 7, decision D1: the 0.3 m advisory on H2, 1 m and 3 m on Z)
+plus the reward:
+
+- **C_idle > 0** (an event where doing nothing costs something): reward = S_event = 1 - C / C_idle.
+- **Null event** (C_idle = 0: no observed zone reached 0.3 m; S_event is undefined, and the contract reports only the
+  false-alarm cost): reward = 1 - C / C_max, where C_max is C of level 3 in every zone for every scored minute of the
+  episode, computed by `scoring.score_levels` on the episode's own minute grid. Staying silent scores 1; always-max
+  scores about 0 (R1 on Chignik 2021: 0.000696, its products start one minute after the page). This rule is this
+  wrapper's choice, not the contract's (8 of the 10 eval events and 2 of the 7 dev events are null).
+
+The verifier (`tsunamisim-verifier`) returns one weight-1 row, criterion `tsunamisim`, score = reward,
+metadata = the grade (S_event, C, miss, fa, C_idle, C_max, fa_zone_hours, stratum, reward, reward_basis and the full
+score), with the episode log beside it, and weight-0 rows S_event, C, miss and fa. The task aggregates with
+`weighted_average`, which clips the run's score to [0, 1]: a negative S_event (worse than idle) is recorded as 0, and
+the raw value is kept in the row's metadata.
+
+## The hook (`artifacts/tsunamisim-hook/hook.py`)
+
+A framework post-turn hook (`post_turn(turn, params)`; params `env_id`, `role`, both optional). After each agent turn:
+`next_wakeup` as the hook role; advance the gateway clock to `advance_utc` (`urn:agentenv:clock/v1` `advance`, only
+forward, only when armed); `advance_to(advance_utc, reply)`. It returns `{"message": digest}` (the agent's next user
+message, the digest core's runner gives a model at that wake-up) and records `{at, session_turn, reasons}`. When the
+desk has nothing left (horizon, turn cap or tool cap) it records `{end: "episode_over", end_reason}` and returns
+`{"end": "episode_over"}`; if the episode ended inside the turn, it first hands the reply to `advance_to` at the
+desk's own time so the turn keeps its note. After the conversation's last turn (`turn.last`, at `max_conversation_turns` = 80) it runs
+the desk to its end without waking anyone and returns None, so every episode is graded whole. Stdlib only.
+
+## Tasks and bundle (`desk_tasks.py`, `bundles/tsunamisim/`)
+
+One task per event, 18 in all (7 dev, 1 showcase, 10 eval), written by `scripts/desk_tasks.py` (or
+`agent-env tsunamisim tasks`). The step DAG is GridSim desk's:
+
+1. `deploy_env` `tsunamisim`
+2. `apply_server_config`: `urn:tsunamisim:load-event/v1` with `{event_id}`
+3. `modify_env_tool_access`: enable `next_wakeup`, `advance_to`, `episode`, `grade` for role `hook`
+4. `modify_env_tool_access`: disable the gateway's `get_time` for role `default`
+5. `deploy_agent` (the framework's default agent; `--agent <id>` writes `a2a_agent_id`)
+6. `sync_env_clock`: the page time, `virtual_seconds_per_real_second` 0, `tolerate_missing_sync_time` false
+7. `prompt_agent`: core's system prompt (`prompt.system_prompt(zones, settings)`), the page digest as the prompt,
+   `max_conversation_turns` 80, `model_params {max_tokens: 8192}`, `effort` high, `timeout_seconds` 21600, and
+   `post_turn_hooks [{file_artifact_id: tsunamisim-hook, params: {env_id: tsunamisim}}]`
+8. `env_outcome_verifier`: `tsunamisim-verifier`, `verifier_id` tsunamisim, `score_aggregator` weighted_average
+
+The task embeds the system prompt and the page digest, so the bundle must be rewritten whenever `prompt.py`, the
+session's digest or data/v1 change (`tests/test_agentenv.py::test_bundle_matches_the_generator` fails until it is).
+Nothing is registered on a hub.
+
+## Image
+
+`Dockerfile`: python:3.12-slim; pip installs agentenv-framework-protocol 0.1.370, fastmcp 3.4.8, mcp 1.30.0,
+pydantic 2.13.5, numpy 2.4.6 and scipy 1.17.1 (numpy and scipy pinned to the dev venv's, so the container's floats
+match the in-process shadow); copies data/v1 to `/app/tsunamisim_core/data/v1` (where `paths.data_root` finds the
+packaged copy), data/LICENSE, LICENSE and NOTICE, and the two packages; runs as uid 1000 `tsunamisim`; exposes 18765;
+`CMD python -m agentenv_tsunamisim.server`. Built 2026-12-16 for linux/arm64: 730 MB (342 MB pip layer, 74 MB data).
+The image carries data under CC BY-NC 4.0 (IOC gauges and the truth derived from them): publishing it publicly
+redistributes that data under those terms.
+
+## Running it
+
+```sh
+uv pip install --python .venv/bin/python -e '.[agentenv,dev]' 'agentenv-framework>=0.9.1706'   # post_turn_hooks + clock advance
+.venv/bin/python -m pytest tests/test_agentenv.py -q              # in process, no Docker
+agent-env tsunamisim setup                                         # Docker: build + register env `tsunamisim` (local stores)
+.venv/bin/python scripts/desk_e2e.py --event 2021-03-04-kermadec --policy R3
+.venv/bin/python scripts/desk_tasks.py                             # rewrite bundles/tsunamisim
+agent-env run bundles/tsunamisim --task 2021-03-04-kermadec        # a model agent: needs a model endpoint
+```
+
+`agent-env run ... --dry-run` on the bundle (env registered locally) passes every check but the last: the tasks'
+`deploy_agent` uses the framework's default agent, which needs `LITELLM_BASE_URL` or `[model] base_url`. No model run
+was made for this wrapper.
+
+`scripts/desk_e2e.py` plays one task through the framework's Episode API with a scripted reference policy (R0 to R3,
+no model) and a shadow Session in lockstep, and fails on any byte difference in a tool output or a prompt, a wrong tool
+list, a wake-up the hook missed, or a grade or episode log that differs from the shadow's.
+
+## Checks (2026-12-16; engine as of that day, calibration still in progress, so scores are not final)
+
+In process (`tests/test_agentenv.py`, a stand-in gateway with a frozen clock), byte-identical to the shadow Session and
+to core's own `run_policy`:
+
+| event | policy | turns | calls | S_event | C | reward | end |
+|---|---|---|---|---|---|---|---|
+| SYNTHETIC fixture | R3 | 15 | 24 (39 incl. end_turn) | 0.984288 | 0.19 | 0.984288 | horizon |
+| 2021-03-04-kermadec | R3 | 42 | 68 (110) | -0.391899 | 12.099083 | -0.391899 | horizon |
+
+Also in process: the tool cap reached inside a turn (fixture, `max_tool_calls` 12), the conversation's last turn
+running the desk to its end, the 40-call turn cap, role gating, load and clock refusals, the verifier's rows through a
+stand-in `/step`, and the null-event reward (Chignik 2021: R0 1.0, R1 0.000696).
+
+End to end on the local gateway (Docker image v2, `scripts/desk_e2e.py`, 0 problems each; every tool output and
+prompt byte-identical to the shadow, the hook's wake-ups equal to the shadow's, grade and episode log equal):
+
+| event | split | policy | turns | calls | end | reward (basis) | recorded score | wall |
+|---|---|---|---|---|---|---|---|---|
+| 2021-03-04-kermadec | dev | R3 | 42 | 68 | horizon | -0.391899 (S_event) | 0.0 (clipped) | 45.2 s |
+| 2021-07-29-chignik | dev | R3 | 47 | 54 | horizon | 0.995523 (null) | 0.995523 | 49.7 s |
+| 2010-02-27-maule | dev | R3 | 57 | 344 | tool_cap | 0.824216 (S_event) | 0.824216 | 53.0 s |
+| 2025-07-29-kamchatka | eval | R2 | 59 | 86 | horizon | 0.084482 (S_event) | 0.084482 | 51.2 s |
+
+These scores come from scripted reference policies (no model) and are plumbing checks, not results; Kermadec R3's C
+(12.10) differs from runs/refs-pre (19.33) because the engine has changed since that run.

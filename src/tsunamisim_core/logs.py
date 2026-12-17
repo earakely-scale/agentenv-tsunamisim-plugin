@@ -41,7 +41,7 @@ def episode_log(s: Session, policy: str, tag: str, *, model: str | None = None, 
     """Build the episode JSON from a finished (or stopped) session."""
     by_turn: dict[int, list] = {}
     for c in s.calls:
-        by_turn.setdefault(c["turn"], []).append({"name": c["name"], "args": c["args"], "t_utc": c["t_utc"],
+        by_turn.setdefault(c["turn"], []).append({"name": c["name"], "args": truncate(c["args"]), "t_utc": c["t_utc"],
                                                   "cost_s": c["cost_s"], "output": truncate(c["output"])})
     turns = []
     for w in s.wakes:

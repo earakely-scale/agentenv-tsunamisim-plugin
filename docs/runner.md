@@ -1,0 +1,197 @@
+# Model runner: `scripts/run_episode.py`
+
+The in-process runner drives `tsunamisim_core.session.Session` with either a reference policy (R0, R1, R2, R3, R5,
+clairvoyant) or any OpenAI-compatible chat-completions model with tool calling, scores every episode with the same
+verifier, and writes one episode log per event plus one row per episode in `results.jsonl`. This file covers the model
+path: API client, message format, turn ending, context policy, caps, usage, resume and parallel runs. The desk itself
+(clock, tools, scoring) is in `docs/desk-v1.md`.
+
+## Quick start
+
+```bash
+# the key only ever lives in the environment of this one command; never in a file in the repo
+TSUNAMI_API_KEY="$(cat /path/outside/the/repo/litellm.key)" .venv/bin/python scripts/run_episode.py \
+    --model gpt-6.1-terra --base-url https://litellm-proxy.ml.scale.com/v1 --reasoning-effort high \
+    --split eval --run final-terra --tag terra --parallel 4 --resume --progress
+
+# list the endpoint's model ids (ids only)
+TSUNAMI_API_KEY=... .venv/bin/python scripts/run_episode.py --list-models --base-url https://litellm-proxy.ml.scale.com/v1
+
+# a 3-turn smoke test of a new model (tool calling, message format, provider fields)
+TSUNAMI_API_KEY=... .venv/bin/python scripts/run_episode.py --model anthropic/claude-opus-5-5 \
+    --base-url https://litellm-proxy.ml.scale.com/v1 --reasoning-effort high --events 2021-07-29-chignik \
+    --run smoke --max-turns 3 --progress
+
+# re-score a run and print the pooled table
+.venv/bin/python scripts/score_run.py runs/final-terra
+```
+
+No SDK is needed: the client is standard-library `urllib` (an OpenAI-SDK-style client object can also be passed to
+`ModelDriver(a, client=...)` in code).
+
+## Outputs
+
+- `runs/<run>/episodes/<event_id>.<tag>.json`: the episode log (`docs/desk-v1.md`), written to a temporary file and
+  renamed, so a killed run never leaves a half-written log. Model episodes add `usage`, `error`, `reasoning_effort`
+  and `harness` (`version`, `prompt_version`, `keep_turns`, `full_turns`, `stub_chars`, `nudges`, `cache_marks`,
+  `max_calls_per_turn`, `params_sent`, `params_dropped`, `echo_provider_fields`). Each turn's `agent` block holds the
+  model's text (`text`) and flags: `implicit_end_turn`, `forced_end_turn`, `nudges`, `length_stops`.
+- `runs/<run>/results.jsonl`: one row per episode: `event_id`, `tag`, `C`, `miss`, `fa`, `fa_zone_hours`, `C_idle`,
+  `S_event`, `stratum`, `n_turns`, `n_tool_calls`, `n_products`, `end_reason`, `wall_s`, and for models `usage`,
+  `error`, `reasoning_effort`, `prompt_version`, `params_dropped`. If an event was run more than once under one tag
+  (an errored row, then a resumed run), the last row wins; `score_run.py` reads the episode logs, which are replaced.
+- stdout: one JSON line per finished episode; stderr: a table per run with C, C_idle, S_event, the reference C for
+  the same event (R2, R3, R5 from `--refs`, default `runs/refs-pre/results.jsonl`), turns, model calls, tokens and wall
+  time, then the pooled skill S = 1 - sum C / sum C_idle overall and per stratum.
+
+`usage` fields: `prompt_tokens`, `completion_tokens`, `reasoning_tokens`, `cached_tokens` (prompt tokens read from a
+cache), `cache_write_tokens` (Anthropic cache writes), `calls` (model calls), `max_prompt_tokens`, `api_s` (seconds
+inside API calls), `retries`, `retry_status` (count per HTTP status), `api_errors`, `finish_reasons`, and `cost_usd`,
+the sum of the `x-litellm-response-cost` response header when the proxy sends it. The Scale LiteLLM proxy sits behind a
+router that does not pass `x-litellm-*` headers, so `cost_usd` is `null` there; tokens are the cost record.
+
+## API client
+
+- `POST <base-url>/chat/completions` with `model`, `messages`, `tools` (`tools.TOOL_SPECS`), `tool_choice: "auto"` and
+  the optional `reasoning_effort` (`none`, `minimal`, `low`, `medium`, `high`, `xhigh`), `max_completion_tokens`,
+  `temperature`. Nothing optional is sent unless given.
+- Retries: HTTP 408, 409, 425, 429, 500, 502, 503, 504, 520-524, 529, network errors, timeouts and non-JSON bodies are
+  retried up to `--retries` times (default 8) with exponential backoff 2^n s (capped at 60 s, jitter +-25%); a
+  `Retry-After` header is honoured (up to 120 s). Other 4xx fail at once. `--timeout` (default 600 s) is per request;
+  reasoning models at high effort can take minutes per call.
+- A rejected optional parameter (a 400 that names it) fails the episode at its first call, because silently running a
+  different reasoning effort would change the experiment. With `--drop-unsupported-params` the parameter is dropped
+  for the rest of the run, a warning is printed and the log records it in `harness.params_dropped`.
+- A failed episode (API errors after retries, or any exception) is still written and scored with the levels it had set,
+  with `error` set; `--resume` re-runs it.
+
+## Credentials and redaction
+
+The key comes from `$TSUNAMI_API_KEY` (or AWS SSM with `--ssm-param`, `--aws-profile`, `--aws-region`; a local
+`--base-url http://localhost...` needs none). It is held in the client only, sent only as the `Authorization` header,
+and never printed, logged or written. Every error text that can reach a log, a results row or the terminal is built
+through `redact()`, which removes the key itself and anything key-shaped (`sk-...`, `Bearer ...`, `api_key=...`),
+including partly masked keys that LiteLLM puts in authentication errors. `APIError` is raised `from None`, so no
+chained exception carries the request object; the client's `repr` shows only the base URL; request headers and bodies
+are never dumped. The outgoing `User-Agent` is `TsunamiSimEnv-build/0.1 (+https://github.com/earakely-scale/
+agentenv-tsunamisim-plugin)`. Pass the key only on the command line of one command, as in the quick start.
+
+## Message format
+
+- Assistant turns are sent back as `{"role": "assistant", "content": text or null, "tool_calls": [...]}` and each
+  tool call is answered by exactly one `{"role": "tool", "tool_call_id": ..., "content": <compact JSON>}` in order,
+  before the next model call (tests check this for every payload).
+- Provider fields that some models need on later calls are echoed when present: `reasoning_content`,
+  `thinking_blocks` (Claude extended thinking) and `provider_specific_fields` (Gemini thought signatures, which LiteLLM
+  also encodes in the tool-call id, so ids are kept as returned). `--no-echo` turns this off; if the endpoint rejects
+  them, echoing is switched off automatically.
+- Tool-call ids that repeat within an episode are made unique (suffix) so results map one-to-one.
+- Message content returned as a list of parts is joined to text; an empty reply with no tool call is stored as
+  `[empty reply]` (some providers reject empty assistant messages).
+
+## Turns
+
+- A turn starts with the session's wake-up digest as a user message. The model calls tools; `end_turn` ends the turn
+  (calls after `end_turn` in the same reply are answered with an error and not run).
+- A reply with no tool call ends the turn, as `docs/desk-v1.md` specifies, and the next wake-up message starts with
+  `[harness] Your previous reply had no tool call, which ended that turn.` `--nudges N` instead answers the first N
+  such replies in a turn with a short user message asking the model to continue or call `end_turn`.
+- Caps: 80 turns and 400 tool calls per episode (the session ends the episode: `turn_cap`, `tool_cap`) and exactly 40
+  tool calls per turn: calls beyond the 40th in a reply are answered with an error and not run, then the turn is ended
+  for the model and the next wake-up message says so. The prompt states all three caps.
+
+## Context policy
+
+Deterministic, the same for every model:
+
+1. The system prompt (`tsunamisim_core.prompt.system_prompt(..., max_calls_per_turn=40, context_note=True)`).
+2. Each turn older than the last 6 becomes two messages: its wake-up digest, and one assistant line written by the
+   harness: `[Turn N, summarised by the harness] Products I issued: ...` (or none) plus `My last note: ...`, the model's
+   last text in that turn (300 characters). The prompt asks the model to end each turn with one or two sentences of
+   assessment and plan for this reason.
+3. The last 6 turns with every message, except that tool outputs from before the last 2 turns that are longer than
+   600 characters are replaced by a stub (`{"omitted": "forecast output from turn N (8279 chars) dropped from the
+   context to save space; call the tool again for current data"}`).
+
+Offline replay of the Iquique pilot episode (its tool calls re-run through a fresh session) puts the summed context
+of this policy at 52% of keeping all 6 recent turns in full (29.9M vs 57.5M characters over the episode); stubbing the
+previous turn as well would give 41%, at the price of losing the last forecast. Within-turn outputs dominate what is
+left (`list_gauges` 11.6 KB, `forecast` 8 KB, `get_gauge` with long windows).
+
+Prompt caching: OpenAI-family and Gemini models cache prefixes automatically (the terra pilot read 72-73% of prompt
+tokens from cache). Anthropic models need explicit marks: with `--cache-control auto` (default; `on`/`off` to force)
+and a model name containing `claude` or `anthropic`, the runner puts `cache_control: {"type": "ephemeral"}` on the
+system prompt, the last summary line and the last message of every call (3 of Anthropic's 4 breakpoints). Without them
+a Claude smoke run read 0 of 770K prompt tokens from cache; with them a probe read 12.0K of 12.4K on the third call.
+
+## Resume and parallel runs
+
+- `--resume` skips events that already have a row for the same tag with no `error`, an end reason of `horizon`,
+  `turn_cap` or `tool_cap`, and an existing episode log. Errored or missing events run again. A different `--tag`
+  (or model) never counts as done.
+- `--parallel N` runs N episodes in threads. Every episode has its own Session and usage counters; the HTTP client
+  keeps no shared connection state; parameter changes are under a lock; the forecast engine's caches are thread-safe
+  (`lru_cache`, atomic travel-time cache files). Episode logs are written atomically; `results.jsonl` appends take an
+  in-process lock and an exclusive `fcntl` file lock, so separate processes can also share one run directory (tests
+  hammer 200 concurrent appends and 4 parallel episodes). Events listed twice run once.
+- Rate limits: a 429 backs off per request; lower `--parallel` if `usage.retry_status` shows many 429s.
+- Stopping: the first SIGINT or SIGTERM lets each running episode finish its current model call, then writes it
+  (scored, with `error: "Interrupted: ..."`, so `--resume` re-runs it) and skips episodes not yet started; a second
+  signal aborts at once. Checked live against a local fake server (one injected 503 retried, the cost header summed,
+  partial log written, the second event skipped).
+
+## Pilot (2026-12-16)
+
+Scale LiteLLM proxy, `--reasoning-effort high`, harness `runner-2`, mostly `gpt-6.1-terra`. Run directories:
+`runs/pilot-terra`, `runs/pilot-claude`, `runs/pilot-smoke` (git-ignored). Reference C from
+`runs/refs-pre/results.jsonl` (before calibration). S_event = 1 - C / C_idle; null events have C_idle = 0 and report
+false-alarm cost only. The prompt changed during the pilot (`prompt_version` in every row): p1 the original, p2 adds
+the exact cost structure, data caveats and the turn note, p3 adds that ending the turn is how to wait.
+
+| tag | event (stratum) | C | miss | FA | C_idle | S_event | R2 C | R3 C | R5 C | turns | tool calls | model calls | prompt tokens (cached) | output tokens | wall s | end |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| terra-p1 | chignik (null) | 2.845 | 0 | 2.845 | 0 | - | 10.756 | 4.720 | 0 | 51 | 289 | 160 | 5,790,550 (72%) | 12,533 | 442 | horizon |
+| terra-p2 | iquique (threat) | 6.473 | 1.934 | 4.539 | 43.125 | 0.850 | 50.945 | 35.927 | 27.889 | 52 | 400 | 187 | 5,470,561 (73%) | 21,238 | 625 | tool_cap |
+| terra-p3 | chignik (null) | 0.902 | 0 | 0.902 | 0 | - | 10.756 | 4.720 | 0 | 42 | 232 | 153 | 3,506,521 (73%) | 11,871 | 397 | horizon |
+| terra-p3 | haida-gwaii (advisory) | 2.722 | 0 | 2.722 | 11.828 | 0.770 | 11.828 | 21.727 | 1.213 | 51 | 327 | 172 | 4,770,653 (73%) | 17,962 | 498 | horizon |
+| terra-p3 | iquique (threat) | 5.111 | 1.105 | 4.007 | 43.125 | 0.881 | 50.945 | 35.927 | 27.889 | 46 | 400 | 177 | 5,767,035 (75%) | 23,254 | 604 | tool_cap |
+| claude-opus-5-5-p3 | iquique (threat) | 15.781 | 14.798 | 0.983 | 43.125 | 0.634 | 50.945 | 35.927 | 27.889 | 49 | 162 | 109 | 2,133,682 (79%) | 30,171 | 387 | horizon |
+
+Pooled over the three p3 terra episodes: S = 0.841 (C 8.735 / C_idle 54.953); the references on the same three events:
+R5 0.470, R3 -0.135, R2 -0.338, R1 -1.647. These are dev events from before the models' training data, so recall of
+what happened may help; the 2025-2026 eval split is the headline. One run per cell: no variance estimate yet.
+
+What the transcripts show:
+
+- The task is understood from the prompt and tool descriptions: every turn ends with `end_turn` (terra: 0 implicit or
+  forced ends in 242 turns), products list only changed zones, zones are cancelled one by one as gauges settle,
+  reminders are set for the next check, and the model weighs magnitude type, mechanism, DARTs and gauges. With p2+ it
+  writes a one-line assessment each turn (p1: none; terra emits no text unless asked).
+- terra monitors gauges heavily (100-237 `get_gauge` calls per episode) and reached the 400-call cap in both Iquique
+  runs, at origin + 23.9 h (p2) and + 22.7 h (p3); levels then stay frozen to the horizon.
+- p1 Chignik: terra chased broken gauges (datum drift at ioc:deke, spikes at ioc:coqu, ioc:acaj, gaps and 5 m spikes
+  at ioc:call) and issued warnings there; truth rejects those gauges, so those zones were unscored, but the effort
+  was wasted. With the p2+ data caveat it no longer did (p3: 3 products, all Hawaii advisories, FA 0.90 vs 2.85).
+- Claude Opus 5.5 under p2 polled to pass time (30 `get_situation` and 15 `get_earthquake` calls in the first turn,
+  about 25 virtual minutes, cut at 51 calls); under p3 it ends turns to wait (1-9 calls per turn). On Iquique it
+  under-warned: misses at AS-PAGOPAGO 4.54, CL-TALCAHUANO 4.50, CL-IQUIQUE 3.57, PF-MARQUESAS 2.19.
+
+## Models for the leaderboard
+
+`GET /v1/models` on the proxy lists 3,632 ids. Recommended besides `gpt-6.1-terra`, both checked with a tool-call round
+trip and 3-turn smoke runs (`runs/pilot-smoke`, no errors):
+
+- `anthropic/claude-opus-5-5`: tool calling, parallel tool calls and thinking-block echo work; needs the cache marks
+  (on by default for Claude names). One full Iquique episode above: 109 model calls, 2.13M prompt tokens (79% cached),
+  387 s. It wrote a turn note in only 3 of 49 turns, so its older-turn summaries carry products only.
+- `gemini/gemini-3.1-pro-preview`: tool calling works; thought signatures come back in the tool-call id and in
+  `provider_specific_fields` and are echoed (105 model calls without an error); implicit caching (51% of prompt tokens
+  in the smoke run). It makes about one tool call per model call, so it is the most expensive here: a full Iquique
+  episode was stopped at turn 9 (origin + 2.8 h) after 105 model calls, 3.98M prompt tokens and about 17 min, having
+  hit the 40-call turn cap in turn 8 (stopped before the graceful stop existed, so no log). At turn 9 of the same event
+  terra had used 31 model calls and 0.61M prompt tokens and Claude 23 and 0.40M: Gemini used 6.5x terra's tokens.
+
+`reasoning_effort` is accepted by all three; terra's 400 for an invalid value lists `none`, `low`, `medium`, `high`,
+`xhigh` as supported (so `minimal` is not).
+`gemini/gemini-4-argon` also completes a tool-call round trip, but its name is a codename; prefer public model names
+for a published leaderboard.

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 
 import numpy as np
 
@@ -31,17 +32,20 @@ TOOL_SPECS = [
         "levels in effect and the next scheduled wake-up."),
     _fn("get_earthquake", "Costs 0.5 min. Every earthquake solution (USGS ComCat origin, moment tensor, finite fault) "
         "released so far, oldest first."),
-    _fn("get_bulletins", "Costs 0.5 min. Other warning centres' bulletins (NTWC, JMA) released so far, with full text.",
+    _fn("get_bulletins", "Costs 0.5 min. Other warning centres' bulletins (NTWC) released so far, with full text.",
         {"since": {"type": "string", "description": "Optional ISO UTC time; only bulletins issued after it."}}),
     _fn("list_zones", "Free. Every forecast zone: id, name, region (hawaii or intl), country, coordinates, its scoring "
         "gauges and the tsunami travel time (ETA) from the latest released source."),
     _fn("get_gauge", "Costs 0.5 min. Visible tide-gauge samples for the last `minutes` at most 1-min resolution: raw "
-        "water level, the predicted tide, and the residual (raw - tide, minus the pre-event mean).",
+        "water level, the predicted tide, the residual (raw - tide, minus the pre-event mean) and the gauge's pre-event "
+        "noise level (pre_event_sigma_m).",
         {"gauge_id": {"type": "string", "description": "e.g. coops:1617760 (see list_gauges)"},
          "minutes": {"type": "integer", "description": "Look-back window in minutes (default 180, max 1440).",
                      "minimum": 1, "maximum": GAUGE_MINUTES_MAX}}, ["gauge_id"]),
     _fn("list_gauges", "Free. Every tide gauge (scoring gauges and NTWC-area observation gauges) with its zone, ETA and "
-        "the time of its last visible sample."),
+        "the time of its last visible sample. Optional filters by zone or region.",
+        {"zone_id": {"type": "string", "description": "Only gauges of this zone."},
+         "region": {"type": "string", "enum": ["hawaii", "intl"], "description": "Only gauges of zones in this region."}}),
     _fn("get_dart", "Costs 0.5 min. Visible DART bottom-pressure samples for the last `minutes` (at most 1-min "
         "resolution): water-column height and a de-tided residual (tide fitted on pre-event data only).",
         {"station": {"type": "string", "description": "DART station id, e.g. 21413 (see list_darts)"},
@@ -83,17 +87,28 @@ def _min_after_origin(s: Session, t):
     return None if t is None else round((t - s.origin) / 60.0, 1)
 
 
+_MAG_RANK = {"mww": 3, "mw": 3, "mwc": 3, "mwb": 3, "mwr": 3, "mi": 2, "mwp": 2, "m": 1}
+
+
+def _mag_rank(v: dict) -> int:
+    return _MAG_RANK.get(str(v.get("mag_type") or "").lower(), 0)
+
+
 def current_source(s: Session) -> dict | None:
-    """The latest released solution with a magnitude, plus the mechanism of the latest released moment tensor."""
+    """The released solution with the most reliable magnitude type (W-phase/moment magnitudes over Mi/Mwp over local
+    magnitudes, which saturate), latest first within a type; location and time from the latest hypocentre; and the
+    mechanism of the latest released moment tensor."""
     vis = s.visible_comcat()
-    base = next((v for v in reversed(vis) if v.get("mag") is not None and v.get("lat") is not None), None)
+    cand = [v for v in vis if v.get("mag") is not None and v.get("lat") is not None]
+    base = max(cand, key=lambda v: (_mag_rank(v), v["_release"]), default=None)
     if base is None:
         return None
     mech = next((v for v in reversed(vis) if v.get("strike") is not None), None)
     # Location and time from the latest hypocentre (an origin product), not a moment-tensor centroid, as warning
     # centres compute travel times from the hypocentre; the magnitude is the latest one released.
-    hypo = next((v for v in reversed(vis) if v.get("lat") is not None and v.get("product") != "moment-tensor"),
-                base)
+    # Finite-fault products carry a date-only origin time (00:00:00Z) in ComCat, so they never serve as the hypocentre.
+    hypo = next((v for v in reversed(vis) if v.get("lat") is not None
+                 and v.get("product") not in ("moment-tensor", "finite-fault")), base)
     return {"lat": hypo["lat"], "lon": hypo["lon"], "depth_km": hypo["depth_km"], "mag": base["mag"],
             "mag_type": base.get("mag_type"), "origin_utc": hypo.get("origin_utc") or s.event["origin_utc"],
             "strike": mech["strike"] if mech else None, "dip": mech["dip"] if mech else None,
@@ -164,10 +179,8 @@ def current_etas(s: Session) -> dict:
             else:
                 res = mod.forecast(src, pts, dart_obs=None, params=s.settings["forecast_params"])
                 out[kind] = {i: D.iso_to_epoch(v.get("eta_utc")) for i, v in res.items()}
-    except Exception as e:  # noqa: BLE001 - the engine is optional at this layer; fall back to shipped ETAs
-        tt = s.ed.travel_times
-        out = {"basis": f"travel_times ({type(e).__name__})", "zones": dict(tt.get("zones", {})),
-               "gauges": dict(tt.get("gauges", {})), "darts": dict(tt.get("darts", {}))}
+    except Exception as e:  # noqa: BLE001 - never fall back to travel_times.json: it uses the final epicentre (W5)
+        return {"basis": f"unavailable ({type(e).__name__})", "zones": {}, "gauges": {}, "darts": {}}
     s.cache[key] = out
     return out
 
@@ -184,12 +197,16 @@ def dart_view(s: Session, st: str) -> dict:
     try:
         from . import dart as dart_mod
         r = dart_mod.residual(arrays, s.now, s.origin)
-        return {"t": r["t"], "h": r["h"], "mode": r["mode"], "residual": r["residual"], "method": r["method"]}
+        spike = r.get("spike")
+        if spike is None:
+            spike = np.zeros(len(r["t"]), dtype=bool)
+        return {"t": r["t"], "h": r["h"], "mode": r["mode"], "residual": r["residual"], "method": r["method"],
+                "spike": np.asarray(spike, dtype=bool)}
     except ImportError:
         vis = (d.release <= s.now) & (d.t <= s.now)
         tide, method = dart_tide_fit(d, s.origin, s.now)
         return {"t": d.t[vis], "h": d.height[vis], "mode": d.mode[vis], "residual": (d.height - tide)[vis],
-                "method": "fallback-" + method}
+                "method": "fallback-" + method, "spike": np.zeros(int(vis.sum()), dtype=bool)}
 
 
 def dart_obs(s: Session, etas: dict) -> dict:
@@ -200,7 +217,7 @@ def dart_obs(s: Session, etas: dict) -> dict:
         if eta is None:
             continue
         v = dart_view(s, st)
-        sel = (v["t"] >= eta) & np.isfinite(v["residual"])
+        sel = (v["t"] >= eta) & np.isfinite(v["residual"]) & ~v["spike"]
         if not sel.any():
             continue
         out[st] = {"lat": d.lat, "lon": d.lon, "eta_utc": _iso(eta),
@@ -253,8 +270,8 @@ def t_list_zones(s: Session, a: dict) -> dict:
 
 def _minutes(a: dict) -> int:
     m = a.get("minutes", 180)
-    if isinstance(m, bool) or not isinstance(m, (int, float)):
-        raise ValueError("minutes must be a number")
+    if isinstance(m, bool) or not isinstance(m, (int, float)) or not math.isfinite(m):
+        raise ValueError("minutes must be a finite number")
     return int(min(max(int(m), 1), GAUGE_MINUTES_MAX))
 
 
@@ -277,7 +294,8 @@ def t_get_gauge(s: Session, a: dict) -> dict:
     eta = current_etas(s)["gauges"].get(gid)
     out = {"gauge_id": gid, "name": g.name, "lat": g.lat, "lon": g.lon, "now_utc": _iso(s.now),
            "latency_s": g.latency_s, "eta_utc": _iso(eta), "offset_m": rnd(s.offsets[gid][0]),
-           "last_visible_utc": _last_visible(s.gauge_visible_mask(gid), t), "n": int(idx.size)}
+           "last_visible_utc": _last_visible(s.gauge_visible_mask(gid), t), "n": int(idx.size),
+           "pre_event_sigma_m": _pre_event_sigma(s, gid)}
     if idx.size:
         r = res[idx]
         fin = np.isfinite(r)
@@ -294,10 +312,30 @@ def t_get_gauge(s: Session, a: dict) -> dict:
     return out
 
 
+def _pre_event_sigma(s: Session, gid: str):
+    """Standard deviation of the visible residual over the 24 h before the origin: the gauge's noise level (tide-fit
+    error, seiche, glitches). Uses pre-origin, already-visible samples only."""
+    g = s.ed.gauges[gid]
+    m = s.gauge_visible_mask(gid) & (g.t >= s.origin - 86400.0) & (g.t < s.origin)
+    r = s.gauge_residual(gid)[m]
+    r = r[np.isfinite(r)]
+    return rnd(float(np.std(r))) if r.size >= 60 else None
+
+
 def t_list_gauges(s: Session, a: dict) -> dict:
+    zf, rf = a.get("zone_id"), a.get("region")
+    if zf is not None and not isinstance(zf, str):
+        raise ValueError("zone_id must be a string")
+    if rf is not None and rf not in ("hawaii", "intl"):
+        raise ValueError("region must be 'hawaii' or 'intl'")
+    region_zones = {z["zone_id"] for z in s.zones if rf is None or z["region"] == rf}
     et = current_etas(s)
     rows = []
     for r in _gauge_rows(s):
+        if zf is not None and zf not in r["zone_ids"]:
+            continue
+        if rf is not None and not (set(r["zone_ids"]) & region_zones):
+            continue
         gid = r["gauge_id"]
         has = gid in s.ed.gauges
         rows.append({"gauge_id": gid, "name": r.get("name"), "lat": r.get("lat"), "lon": r.get("lon"),
@@ -327,7 +365,7 @@ def t_list_darts(s: Session, a: dict) -> dict:
     et = current_etas(s)
     rows = []
     for st, d in sorted(s.ed.darts.items()):
-        trig = d.trigger is not None and d.trigger <= s.now
+        trig = d.trigger is not None and d.trigger + d.latency_s <= s.now
         rows.append({"station": st, "lat": d.lat, "lon": d.lon, "eta_utc": _iso(et["darts"].get(st)),
                      "triggered": bool(trig), "trigger_utc": _iso(d.trigger) if trig else None,
                      "last_visible_utc": _last_visible(s.dart_visible_mask(st) & (d.t <= s.now), d.t)})
@@ -373,7 +411,7 @@ def t_issue_product(s: Session, a: dict) -> dict:
 
 def t_set_reminder(s: Session, a: dict) -> dict:
     m = a.get("minutes")
-    if isinstance(m, bool) or not isinstance(m, (int, float)):
+    if isinstance(m, bool) or not isinstance(m, (int, float)) or math.isnan(m):
         raise ValueError("minutes must be a number between 5 and 240")
     used, t = s.set_reminder(m)
     out = {"reminder_utc": _iso(t), "minutes": used}

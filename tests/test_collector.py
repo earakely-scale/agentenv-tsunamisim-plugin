@@ -459,7 +459,8 @@ def test_run_dart_short_run_with_station_override(tmp_path):
 # ---- workflow -----------------------------------------------------------------------------------------------------
 def test_workflow_file_shape():
     wf = (ROOT / ".github/workflows/collect.yml").read_text()
-    assert 'cron: "*/10 * * * *"' in wf and 'cron: "0 */6 * * *"' in wf
+    # the DART job is manual-only (workflow_dispatch) until the 24/7-runner decision; only the fast job is scheduled
+    assert '- cron: "*/10 * * * *"' in wf and '- cron: "0 */6 * * *"' not in wf
     assert "contents: write" in wf and "group: collect-fast" in wf and "group: collect-dart" in wf
     assert "cancel-in-progress: false" in wf and "--commit-every 15m" in wf and "--interval 2m" in wf
     assert "\t" not in wf

@@ -1,0 +1,10 @@
+*
+!LICENSE
+!NOTICE
+!data/LICENSE
+!data/v1
+!src/tsunamisim_core
+!src/agentenv_tsunamisim
+**/__pycache__
+**/*.pyc
+**/.DS_Store

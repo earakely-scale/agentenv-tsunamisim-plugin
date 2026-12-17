@@ -1,28 +1,46 @@
-# TsunamiSimEnv V1 contract (v1-alpha)
+# TsunamiSimEnv V1 contract
 
 The agent is the Pacific Tsunami Warning Center (PTWC) duty scientist. Real data for a real earthquake arrives on its
-real timeline on a frozen virtual clock. The agent issues tsunami threat levels per forecast zone. The verifier scores
-those levels, per zone and per minute, against what real tide gauges recorded. This file is the single source of truth
-for data formats, the clock, the tools and the scoring. Code must follow it; change it only deliberately.
+real timeline on a frozen virtual clock. The agent issues tsunami threat levels per forecast zone, and every product it
+issues is stamped EXERCISE. The verifier scores those levels, per zone and per minute, against what real tide gauges
+recorded. This file is the single source of truth for data formats, the clock, the tools and the scoring. Code must
+follow it; change it only deliberately. Where this file and the code disagree, one of them has a bug.
+
+This is the V1 contract as built. It started as the v1-alpha draft; every place where the build departed from the draft
+is marked **(as built)** with a one-line reason, and the marked text is binding. Implementation notes live in
+`docs/desk-v1.md` (session, tools, scoring, references, logs), `docs/data-events.md`, `docs/data-sealevel.md`,
+`docs/data-dart.md`, `docs/forecast-v1.md` and `docs/collector.md`.
 
 ## 0. Ground rules
 
 - Python 3.11, numpy/scipy only in `tsunamisim_core` (no pandas at runtime). Standard library `urllib` for fetching.
 - Every time is UTC. JSON stores ISO-8601 strings ending in `Z`; code works in epoch seconds (float).
-- Everything any task uses ships in the repo under `data/v1/` (no fetch at run time). Every data file gets a row in
-  `data/v1/manifest.json`: `{path, sha256, bytes, source, source_url, licence, nc}` (`nc: true` for non-commercial,
-  i.e. IOC sea level, CC BY-NC 4.0, DOI 10.14284/482). Build scripts write raw downloads under `raw/` (git-ignored).
+- Everything any task uses ships in the repo under `data/v1/` (no fetch at run time). Every data file has a manifest
+  row `{path, sha256, bytes, source, source_url, licence, nc}`, with `nc: true` for non-commercial files: IOC sea level
+  (CC BY-NC 4.0, DOI 10.14284/482) and files derived from it. Build scripts write raw downloads under `raw/`
+  (git-ignored).
+- **(as built)** The manifest rows live in `data/v1/manifest.d/<pipeline>.json` (`events`, `sealevel`, `dart`,
+  `forecast`), not in one `manifest.json`. Reason: each build pipeline rewrites only its own rows. The truth files are
+  `nc: true` because they derive in part from IOC data.
 - One code path: the session, tools, truth, forecast, scoring and references live in `tsunamisim_core` and nothing
   re-implements them.
 - Determinism: same inputs, same outputs, bit for bit. No randomness without an explicit seed.
 - Information feasibility: nothing the agent sees may depend on data released after the current virtual time. In
-  particular the tide prediction shown to the agent for a gauge is fitted on data before the earthquake only.
+  particular the tide prediction shown to the agent for a gauge is fitted on data before the earthquake only, and no
+  product PTWC itself released is shown (section 3).
 
 ## 1. Events: `data/v1/events.json`
 
-A list of `{event_id, name, comcat_id, origin_utc, lat, lon, depth_km, mw_final, split, place}`. `split` is `dev`,
-`showcase` (Tohoku: blinded showcase, never in a headline) or `eval` (held out: after 16 July 2025). `event_id` is
+A list of `{event_id, name, comcat_id, origin_utc, lat, lon, depth_km, mw_final, split, place}`. `event_id` is
 `YYYY-MM-DD-slug`. Per-event data lives in `data/v1/events/<event_id>/`.
+
+**(as built)** 18 events in three fixed splits. Reason: the list and the splits are frozen here so that nothing is
+tuned on held-out events.
+
+- `dev` (7): 2010-02-27-maule, 2012-10-28-haida-gwaii, 2014-04-01-iquique, 2015-09-16-illapel, 2020-07-22-simeonof,
+  2021-03-04-kermadec, 2021-07-29-chignik. Only these may be used to calibrate anything.
+- `showcase` (1): 2011-03-11-tohoku. Blinded showcase, never in a headline.
+- `eval` (10): every event from 16 July 2025 on, 2025-07-16-sand-point to 2026-11-30-rat-islands. Held out.
 
 ## 2. Zones: `data/v1/zones.json`
 
@@ -30,102 +48,232 @@ A list of forecast zones. Each zone is scored through its gauge(s):
 
 ```json
 {"zone_id": "HI-HILO", "name": "Hawaii Island, east (Hilo)", "region": "hawaii", "country": "USA-HAWAII",
- "lat": 19.73, "lon": -155.06, "gauges": ["coops:1617760"], "population": 1.0, "ptwc_coast": "HAWAII"}
+ "lat": 19.7303, "lon": -155.0556, "gauges": ["coops:1617760"], "population": 1.0, "ptwc_coast": "HAWAII"}
 ```
 
 - `region`: `hawaii` (PTWC issues Hawaii warnings/advisories) or `intl` (PTWS threat messages, incl. US territories).
 - `country`: an upper-case key used to map PTWC's real international threat messages (e.g. `JAPAN`, `CHILE`,
   `AMERICAN SAMOA`, `GUAM`). `ptwc_coast` is the coast name exactly as PTWC writes it where known.
-- `population` is the exposure weight P_z. In v1-alpha it is 1.0 for every zone (equal weights; exposure lands later).
-- Gauge ids are `coops:<station>` (NOAA CO-OPS) or `ioc:<code>` (IOC SLSMF, with the sensor chosen, e.g.
-  `ioc:hilo` with `sensor` recorded in the gauge file).
-- Gauges in NTWC's area (US West Coast, Alaska, Canada) may be listed in `data/v1/gauges_extra.json` as observations
-  the agent can read, but they are not PTWC zones and are not scored.
+- `population` is the exposure weight P_z. In V1 it is 1.0 for every zone (equal weights).
+- Gauge ids are `coops:<station>` (NOAA CO-OPS) or `ioc:<code>` (IOC SLSMF, with the sensor chosen recorded in the
+  gauge file as `sensor`).
+- **(as built)** 46 zones with one gauge each: 7 on CO-OPS gauges (Hilo, Kawaihae, Kahului, Honolulu, Nawiliwili,
+  Pago Pago, Apra Harbor) and 39 on IOC gauges. Reason: IOC stations were picked for 1-minute data covering many of
+  the 18 events; Taiwan's IOC stations report hourly and have no zone.
+- **(as built)** `data/v1/gauges_extra.json` lists 16 CO-OPS gauges the agent can read but that are never scored
+  (`scored: false`): 13 in NTWC's area (US West Coast and Alaska) and the remote US gauges Midway, Wake and Kwajalein.
+  Reason: they show the wave on its way, but NTWC, not PTWC, warns the first group, and the last three have no zone.
 
 ## 3. Per-event data files
 
-`comcat_versions.json` — every released ComCat solution, oldest first:
+`comcat_versions.json`: every released ComCat solution, oldest first:
 `[{"release_utc", "source", "product": "origin"|"moment-tensor"|"finite-fault", "lat", "lon", "depth_km", "mag",
 "mag_type", "strike", "dip", "rake" (moment tensors only, else null)}]`. `release_utc` is the product's ComCat
-`updateTime` (an upper bound on when it was public).
+`updateTime` rounded up to the second (an upper bound on when it was public). **(as built)** Extra fields `code`,
+`origin_utc`, `review_status`, `withheld` and `release_suspect` (an origin or moment tensor released less than 60 s
+after its own event time). Reason: they let the session apply the visibility rules below without re-reading ComCat.
 
-`bulletins.json` — other centres' real bulletins the agent may read, at their real issue times (NTWC, JMA when
-available; never PTWC's own): `[{"issued_utc", "center", "pil", "headline", "text"}]`.
+- **(as built)** Visibility: a version is never shown if `withheld` is true or its `source` is `pt`. Reason: those are
+  PTWC's own contributions; the agent is PTWC and must make its own call.
+- **(as built)** Pre-2014 events: if no visible version was released by origin + 24 h (2010 Maule, 2011 Tohoku, 2012
+  Haida Gwaii), the session uses earthquake solutions parsed from the parameter blocks of NTWC's bulletins
+  (`data.bulletin_solutions`): one per change, `source: "at-bulletin"`, `product: "bulletin-parameters"`, released at
+  the bulletin's `issued_utc`. Reason: ComCat re-released those versions in 2014 or later, and the bulletins carry the
+  parameters the warning centres actually broadcast at the time.
+- Open item: the session does not hold back `release_suspect` versions. There is one: Rat Islands 2026, NTWC origin
+  `attpaoox` (Mwp 7.5), whose `updateTime` equals its event time, so it is visible from the page (`README.md`, known
+  gaps).
 
-`operator.json` — PTWC's real products (reference R5, never shown to the agent):
+`bulletins.json`: other centres' real bulletins the agent may read, at their real issue times (never PTWC's own):
+`[{"issued_utc", "center", "pil", "headline", "text"}]`. **(as built)** NTWC only (`TSUWCA`, `TIBWCA`, and `TIBAK1`
+when no `TIBWCA` came within 3 min), from the Iowa Environmental Mesonet's AFOS archive of NWS text products, with
+extra fields `wmo`, `product_id`, `message_number`. `issued_utc` is the WMO header minute. Reason: no public archive of
+JMA's bulletins exists for these dates.
+
+`operator.json`: PTWC's real products (reference R5, never shown to the agent):
 `{"products": [{"issued_utc", "pil", "kind": "hawaii"|"ptws", "levels": {"<zone_id>": 0..3}, "headline"}]}`.
 Levels are the zone's level from that issue time until the next product that mentions it. A cancellation sets 0.
+**(as built)** Each product also carries `subkind` (`hawaii`, `ptws`, `ptws-legacy`, `guam`, `samoa`), the parsed
+products are kept in `operator_raw.json`, and products that set no zone are dropped. Reason: the level rules differ by
+product family (`docs/data-events.md`).
 
-`gauges/<gauge_id with : replaced by _>.json` — one file per gauge with data for the event:
+`gauges/<gauge_id with : replaced by _>.json`: one file per gauge with data for the event:
+
 ```json
 {"gauge_id": "coops:1617760", "name": "Hilo", "lat": 19.73, "lon": -155.06, "source": "coops", "sensor": "1-min",
- "t0_utc": "...", "dt_s": 60, "raw": [...], "tide_agent": [...], "latency_s": 300, "licence": "...", "nc": false}
+ "t0_utc": "...", "dt_s": 60, "raw": [...], "tide_agent": [...], "tide_agent_method": "coops-prediction",
+ "latency_s": 300, "licence": "...", "nc": false}
 ```
+
 `raw` is the raw water level in metres (MSL or station datum; NaN as null) on a regular grid from `t0_utc` every
-`dt_s` seconds, covering at least origin − 24 h to origin + 24 h. `tide_agent` is the tide prediction on the same grid
-that the agent may see: CO-OPS's official prediction for CO-OPS gauges, and for others a harmonic fit on data before
-the origin only. A sample at time t becomes visible to the agent at t + `latency_s`.
+`dt_s` seconds. `tide_agent` is the tide prediction on the same grid that the agent may see: CO-OPS's official
+prediction for CO-OPS gauges, and for others a harmonic fit on data before the origin only. A sample at time t becomes
+visible to the agent at t + `latency_s`.
 
-`dart/<station>.json` — DART bottom pressure (water-column height):
-`{"station", "lat", "lon", "samples": [[t_utc, height_m, mode]], "latency_s", "trigger_utc"}` with `mode` 15 (15-min),
-1 (1-min) or 0.25 (15-s). Duplicates and fill values (9999) removed; `trigger_utc` is event-mode start or null.
+- **(as built)** The grid runs from origin − 24 h to origin + 36 h. Reason: far-field zones (ETA up to about
+  origin + 24 h) need a full 12-hour truth window.
+- **(as built)** The IOC agent tide is a robust harmonic fit on [origin − 7 d, origin − 1 h] with Rayleigh factor
+  0.45 and N2, P1, K2, Q1 inferred from M2, K1, S2, O1 (equilibrium ratios, equal phase lag); `tide_agent_method`
+  records it. Reason: on 7 days the strict criterion (R = 1) keeps only M2, K1 and M4 (median out-of-sample error
+  0.20 m against 0.048 m with R = 0.45).
+- **(as built)** IOC data are resampled to 60 s (nearest sample within 30 s); CO-OPS falls back to the 6-minute
+  product (`dt_s` 360) where the 1-minute one is missing. CO-OPS `latency_s` is 300 s; IOC `latency_s` is the
+  station's present-day median latency, applied to every event. Reason: no historical latency record exists.
 
-`travel_times.json` — `{"zones": {zone_id: eta_utc}, "gauges": {gauge_id: eta_utc}, "darts": {station: eta_utc}}`,
-from the forecast engine's travel-time field for the final epicentre (used by the truth processor and the tools).
+`dart/<station>.json`: DART bottom pressure (water-column height). **(as built)** Format:
+`{"station", "name", "owner", "event_id", "origin_utc", "lat", "lon", "position_source", "distance_km", "latency_s",
+"trigger_utc", "trigger_basis", "event_mode_at_origin", "episodes", "retrieved_15s_blocks", "retrieved_1min_blocks",
+"window", "coverage", "quality", "release_model", "columns", "units", "source", "source_urls", "licence", "nc",
+"processing", "samples": [[t_utc, height_m, mode, release_utc]]}` with `mode` 15 (15-min), 1 (1-min) or 0.25 (15-s)
+and `latency_s` 180. Reason: the release time differs by transmission mode, so each sample carries its own. Rules:
 
-`truth.json` — per zone, never shown to the agent:
+- Fill values (9999), duplicates and NDBC's time-shifted duplicate blocks are removed; spikes are kept, as the warning
+  centre saw them, and flagged by `dart.spike_mask`.
+- `trigger_utc` is the first 15-s burst at or after the origin and within 24 h, or the start of a 1-min event-mode run
+  with no burst (event mode set by command); null if neither. `event_mode_at_origin` is true when a run triggered
+  earlier was still going at the origin.
+- Event-mode samples (1-min, 15-s) at or after their run's trigger are released at t + 180 s. 1-min samples
+  back-filled for times before the trigger are released at trigger + 180 s.
+- Standard 15-min samples go out in six-hour batches: t in [6k h, 6(k+1) h) UTC is released at 6(k+1) h + 180 s.
+- Retrieved blocks (15-s groups longer than 30 min, burst-less 1-min runs covering whole clock hours) are not
+  triggers. Blocks ending before the origin are released at their end + 180 s; blocks ending after the origin are
+  withheld (never visible in an episode). Reason: their retrieval time is unknown.
+
+**(as built)** `data/v1/darts.json` has its own layout: `{version, radius_km, latency_s, release_model, sources,
+stations: [{station, name, owner, current, deployments, events}], events: {<event_id>: {origin_utc, lat, lon,
+radius_km, darts: [{station, lat, lon, position_source, distance_km, triggered, trigger_utc, trigger_basis,
+event_mode_at_origin, n_samples, counts_by_mode, quality_flags, file}], within_radius_without_data}}}`. A DART is kept
+for an event if it lies within 9,000 km and has a sample in [origin − 3 d, origin) and one in [origin, origin + 24 h].
+Reason: one index of every station, its owner and position, and each event's DART selection with trigger state; the
+session reads the per-event files, not this index (`docs/data-dart.md`).
+
+`travel_times.json`: `{"zones": {zone_id: eta_utc}, "gauges": {gauge_id: eta_utc}, "darts": {station: eta_utc},
+"meta": {...}}` from the forecast engine's travel-time field for the final epicentre and `mw_final` in `events.json`;
+null where unreachable. Used by the truth processor, the gauge-alarm start (section 5) and as the tools' fallback ETAs.
+
+`truth.json`: per zone, never shown to the agent:
+
 ```json
 {"truth_version": "v1a-1", "zones": {"HI-HILO": {"observed": true, "gauge": "coops:1617760",
- "H2": 1.511, "Z": 1.27, "T_z": "...Z", "T_end": {"0.3": "...Z", "1": "...Z", "3": null}, "completeness": 0.99,
+ "H2": 1.5, "Z": 1.217, "T_z": "...Z", "T_end": {"0.3": "...Z", "1": "...Z", "3": null}, "completeness": 1.0,
  "censored": false, "detide": "coops-prediction"}}}
 ```
 
-## 4. Truth processing (`tsunamisim_core.truth`)
+**(as built)** `truth.json` exists for every event, built with the engine ETAs (`eta_source`). Extra keys per zone:
+`eta`, `T_onset`, `mean_removed`, `max_swing`, `n_despiked`, `n_despiked_window`, `dt_s`, `qc_offset`,
+`qc_pre_sigma`, `qc_hf_sigma`, and where relevant `qc_reject`, `qc_censor`, `censor_value`, `t_lost`, `reason`; at the
+top level `event_id`, `eta_source`, `extra_gauges`, `despike_log`, `tide_models`. Reason: truth can be audited and
+recomputed from the repository alone. `truth_prelim.json` has the same format with provisional ETAs (origin +
+great-circle distance / 200 m/s) and is a diagnostic only.
+
+## 4. Truth processing (`tsunamisim_core.truth`, `scripts/build_truth.py`)
 
 1. Residual r(t) = raw − tide, where tide is CO-OPS's prediction (CO-OPS gauges) or a harmonic fit (M2, S2, N2, K1,
    O1, P1, K2, Q1, M4, MS4; least squares) on the whole window (truth may use post-event data; the agent's tide may
-   not). Remove the mean of r over origin − 3 h to origin (or to the ETA − 1 h if earlier).
-2. Despike: flag samples whose deviation from a 11-sample running median exceeds max(0.15 m, 6 × MAD); log every
-   flag. Flagged samples become NaN.
+   not). Remove the mean of r over origin − 3 h to origin (or to the ETA − 1 h if earlier). **(as built)** The IOC
+   truth fit is robust (samples with |residual| > 3σ dropped iteratively) and uses Rayleigh 0.45 with N2, P1, K2, Q1
+   inferred, like the agent fit; the fitted constituents are stored in `tide_models`. Reason: the same resolution
+   limits apply, and a tsunami must not pull the fit.
+2. Despike: flag samples whose deviation from an 11-sample running median exceeds max(0.15 m, 6 × MAD); log every
+   flag. Flagged samples become NaN. The despiker runs before the mean removal (it is offset-invariant, so the flags
+   are the same) so spikes do not bias the mean.
 3. Window: from T_onset = max(origin, ETA − 30 min) to T_onset + 12 h.
 4. `H2` = half the largest crest-to-trough (or trough-to-crest) swing between adjacent extrema of r in the window.
-   `Z` = the largest crest of r above zero in the window.
+   `Z` = the largest crest of r above zero in the window. **(as built)** Extrema are turning points of a zig-zag with
+   0.02 m hysteresis. Reason: a one-sample wiggle on a monotone limb must not split a swing in two.
 5. `T_z` = first time in the window that |r| ≥ 0.1 m. If never, `T_z` = ETA (zone observed, below every threshold).
 6. `T_end(k)` for θ_k ∈ {0.3, 1, 3} m: the last time the threshold's quantity reaches θ_k, plus 60 min, where the
-   quantity is the running half-swing (advisory, k = 0.3) or the crest above tide (warnings, k = 1, 3). Null if never.
-7. A zone is observed if its gauge has ≥ 90% non-NaN samples from T_onset to T_onset + 6 h. A gauge lost after reading
-   at least x marks the zone `censored` with only thresholds ≤ x scored.
+   quantity is the running half-swing (advisory, k = 0.3: the extremum completing the last swing with half-swing
+   ≥ 0.3 m) or the crest above tide (warnings, k = 1, 3: the last sample with r ≥ θ_k). Null if never.
+7. A zone is observed if its gauge has ≥ 90% non-NaN samples from T_onset to T_onset + 6 h. **(as built)** Missing
+   runs of up to 6 min count as covered. Reason: routine 5-minute IOC/GOES transmission gaps are far shorter than
+   tsunami periods and do not hide a crest-trough pair.
+8. Censoring: a gauge whose record is ≥ 90% complete up to its last valid sample and then stops before
+   T_onset + 5.4 h is `censored`, with `censor_value` = max(H2, Z) read before the loss; only thresholds ≤
+   `censor_value` are scored. A lost gauge that read less than 0.3 m is not observed.
+9. **(as built)** Build-time QC, on in `build_truth.py` (`zone_truth` with default arguments is the contract without
+   it). Offset rule: if the 2-hour running median of r leaves zero inside the window by more than both 0.35 m and
+   0.6 × H2, the zone is not observed (`qc_reject`), unless the record before the offset was ≥ 90% complete with
+   H2 ≥ 0.3 m and the offset began before T_onset + 5.4 h, in which case the gauge is censored where the offset began
+   (`qc_censor`). Spiky-record rule: more than 16 despiked samples in the 12-hour window marks the zone not observed.
+   Reason: datum jumps and clipped or destroyed sensors otherwise produce false or inflated heights (calibration in
+   `docs/data-sealevel.md`).
 
-Hazard matching: the 0.3 m advisory is scored on H2; the 1 m and 3 m warnings on Z.
-Y_z1 = H2, Y_z2 = Y_z3 = Z.
+**Decision D1, hazard matching.** The 0.3 m advisory is scored on H2; the 1 m and 3 m warnings on Z:
+Y_z1 = H2, Y_z2 = Y_z3 = Z. Reason: NWS defines an advisory by strong currents and waves dangerous near the water,
+which follow the wave's swing, and a warning by coastal flooding, which follows the crest above the tide.
 
 ## 5. The clock and the session (`tsunamisim_core.session`)
 
-- An episode covers one event and runs from origin + 3 min (the agent is paged) to the horizon
-  min(origin + 24 h, last T_end over observed zones + 2 h, origin + 24 h), at least origin + 6 h.
-- The clock is frozen while the agent works, except that each tool call costs virtual time (section 6).
+- An episode covers one event and runs from origin + 3 min (the agent is paged) to the horizon. **(as built)** The
+  horizon is origin + 24 h for every event (setting `horizon_mode: "fixed"`). Reason: the draft's
+  min(origin + 24 h, last T_end over observed zones + 2 h), at least origin + 6 h, leaked truth through the episode
+  length; `horizon_mode: "truth"` remains for diagnostics only.
+- The session never holds truth.
+- The clock is frozen while the agent works, except that each tool call costs virtual time (section 6). A tool's
+  output is computed at the time of the call, then the clock advances. Calls that fail validation cost nothing.
+  Reaching the horizon ends the episode.
 - Turns: the agent works a turn, then ends it; the clock jumps to the next wake-up, which is the earliest of: a new
-  ComCat version, a new bulletin, a DART trigger, the first time a gauge's agent-visible residual (raw − tide_agent)
-  reaches 0.1 m, the agent's reminder, or 60 min after the previous wake-up. Wake-ups closer than 5 min merge.
-  At most 80 turns per episode.
-- Each wake-up message lists what was released since the last one (new magnitudes, bulletins, triggers, gauge alarms).
+  visible ComCat version (or bulletin solution), a new bulletin, a DART trigger, a gauge alarm, the agent's reminder,
+  or 60 min after the previous wake-up. A gauge alarm is the visibility time of the first sample at or after
+  max(origin, ETA − 30 min) whose agent-visible residual (raw − tide_agent − its pre-origin mean) reaches 0.1 m; one
+  per gauge. If a turn's tool time runs past the 60-min wake-up, it moves to now + 10 min.
+- **(as built)** Wake-ups within 10 min merge (was 5): every cause within 10 min after the earliest pending one is
+  merged in, the agent wakes at the last of them, and wake-ups are at least 10 min apart. Reason: an agent that only
+  ends turns needs at most 58 wake-ups on any event with 10 min (Kamchatka 2025), against 75 with 5 min, close to the
+  80-turn cap.
+- **(as built)** `set_reminder(minutes)`: 5 to 240 min (clamped). The latest call wins, and a pending reminder
+  replaces the 60-min heartbeat until it fires or is replaced; data releases still wake the agent sooner. Reason: the
+  agent can sleep up to 4 h through a quiet ocean crossing or look again sooner than 60 min.
+- **(as built)** Caps: 80 turns and 400 tool calls per episode (the session ends the episode: `turn_cap`, `tool_cap`);
+  the model runner also ends a turn after 40 tool calls in it. Reason: bounded cost per episode.
+- Each wake-up message lists what was released since the last one (new solutions, bulletins, DART triggers, gauge
+  alarms), the levels in effect and the next scheduled wake-up, which never reveals a future data release.
 
 ## 6. Tools (all return JSON; times in UTC ISO)
 
 | Tool | Cost | Returns |
 |---|---|---|
 | `get_situation()` | 0.5 min | virtual time, time since origin, latest released quake solution, levels in effect, next scheduled wake-up |
-| `get_earthquake()` | 0.5 min | every ComCat solution released so far |
-| `get_bulletins(since?)` | 0.5 min | other centres' bulletins released so far |
+| `get_earthquake()` | 0.5 min | every visible earthquake solution released so far |
+| `get_bulletins(since?)` | 0.5 min | other centres' bulletins released so far (text truncated after 6,000 characters) |
 | `list_zones()` | 0 | zones with coordinates, region, country, their gauges and travel time from the current source |
-| `get_gauge(gauge_id, minutes=180)` | 0.5 min | visible samples (raw, tide_agent, residual) for the last `minutes`, at most 1-min resolution |
+| `get_gauge(gauge_id, minutes=180)` | 0.5 min | visible samples (raw, tide_agent, residual) for the last `minutes` (at most 1440), at most 1-min resolution |
 | `list_gauges()` | 0 | all gauges incl. NTWC-area observations, with ETA and last visible sample time |
-| `get_dart(station, minutes=180)` | 0.5 min | visible DART samples (height, a de-tided residual from a pre-event fit) |
+| `get_dart(station, minutes=180)` | 0.5 min | visible DART samples (height, a de-tided residual from a fit on visible pre-origin samples), at least 60 s apart |
 | `list_darts()` | 0 | DART stations with ETA and trigger state |
-| `forecast(use_dart=true)` | 2 min | per zone: ETA, median amplitude (m), log-error σ, and band probabilities P(≥0.3), P(≥1), P(≥3) from the engine on the latest released source; with `use_dart`, scaled by visible DART data |
-| `issue_product(levels, headline)` | 1 min | sets levels (0 none, 1 advisory 0.3–1 m, 2 warning 1–3 m, 3 major >3 m) for the listed zones from now; others unchanged; validated; every product is stamped EXERCISE |
-| `set_reminder(minutes)` | 0 | the latest-sooner wake-up (5 to 240 min) |
+| `forecast(use_dart=true)` | 2 min | per zone: ETA, `median_m` (H2), `median_crest_m` (Z), log-error σ, P(≥0.3) on H2, P(≥1) and P(≥3) on Z, from the engine on the current source; with `use_dart`, scaled by visible DART data |
+| `issue_product(levels, headline)` | 1 min | sets levels (0 none, 1 advisory 0.3–1 m, 2 warning 1–3 m, 3 major >3 m) for the listed zones from its issue time (after the 1-min cost); others unchanged; any invalid entry rejects the whole product; every product is stamped EXERCISE |
+| `set_reminder(minutes)` | 0 | a wake-up in 5 to 240 min (section 5) |
 | `end_turn()` | 0 | ends the turn |
+
+- **(as built)** The current source is the latest visible solution with a magnitude, with location, depth and origin
+  time from the latest visible hypocentre (an origin or bulletin solution, never a moment-tensor centroid) and strike,
+  dip and rake from the latest visible moment tensor (`tools.current_source`). ETAs in `list_zones`, `list_gauges`
+  and `list_darts` and the `forecast` tool use it; before any solution, ETAs are null and `forecast` returns an error.
+  Reason: warning centres compute travel times from the hypocentre, while the magnitude improves with each solution.
+
+## 6a. Forecast engine (`tsunamisim_core.forecast`) (as built)
+
+The draft named the engine but did not specify it. Binding facts (full description: `docs/forecast-v1.md`; every
+tunable number in `data/v1/forecast_params.json`):
+
+- Bathymetry: a 0.25° global grid (720 × 1440) built from NOAA ETOPO1 (1 arc-minute, via NOAA CoastWatch ERDDAP).
+  Reason: ETOPO 2022 was unavailable during the build (NCEI returned HTTP 503).
+- Travel times: multi-source Dijkstra over ocean cells with 16 neighbours (king plus knight moves), wave speed
+  0.985 × sqrt(g h) with h ≥ 20 m, seeded within L/2 of the epicentre; a point's ETA is the field's minimum within
+  0.6° of it. Reason: 16 neighbours err under 3% on a uniform ocean against up to 8% for 8; the 0.985 factor accounts
+  for elastic loading, compressibility and self-gravitation.
+- Amplitude: a scaling-law source (L, W, slip from Mw), uplift by mechanism, taking the larger dip-slip share of both
+  nodal planes (thrust assumed when the mechanism is unknown) and a depth taper; a 0.5 factor for the outgoing half of
+  the uplift; spherical spreading; strike directivity scaled by (1 − W/L); Green's-law coastal amplification and
+  per-zone site factors; lognormal exceedance probabilities (σ 0.9, 0.6 when DART-scaled).
+- DART scaling: DARTs with at least 15 min of visible data after their ETA rescale every median by the geometric mean
+  of observed over predicted deep-water amplitude (clipped to [0.1, 10]).
+- Calibration (`forecast.calibrate`): a ridge fit, on dev-split truth only, of a global log scale (split into a source
+  term and a coast term when DART rows are given), per-zone site factors and an optional magnitude slope; the result
+  is written to the `calibration` block of `forecast_params.json`, whose `fitted` entry records the events, row counts
+  and fit statistics. Reason: the eval and showcase events stay held out.
 
 ## 7. Scoring (`tsunamisim_core.scoring`)
 
@@ -134,29 +282,49 @@ Per zone z, minute t (one-minute steps from the first wake-up to the horizon), t
 
 - m_zk(t) = f(T_z − t) for t < T_z; 1/60 for T_z ≤ t ≤ T_end(z,k); 0 after. f is the time-to-safety density with the
   cumulative departure shares F(15) = 0.393, F(30) = 0.754, F(60) = 1 (Miyagi 2025), piecewise linear, 60-min support,
-  so a warning with lead time L protects F(L) of the zone and costs nothing more for the minutes before T_z − 60.
+  so a warning with lead time L protects F(L) of the zone and costs nothing more for the minutes before T_z − 60. On
+  the minute grid, m_zk(t) = F(L) − F(L − 1) with L = (T_z − t)/60 min, so lead L protects exactly F(L).
 - ok_zk(t) = 1(Y_zk ≥ θ_k and t ≤ T_end(z,k)).
 - c_z(t) = P_z Σ_k w_k [ (1 − α_k) m_zk(t) 1(Y_zk ≥ θ_k) 1(l_z(t) < k) + (α_k/60) 1(¬ok_zk(t)) 1(l_z(t) ≥ k) ].
 - C(π) = Σ over observed zones Σ_t c_z(t). Also reported: miss cost, false-alarm cost, false-alarm zone-hours.
 - Skill S(π) = 1 − Σ_events C(π) / Σ_events C(idle), pooled over a set of events (the clairvoyant reference has C = 0,
-  so S = 1 is perfect and S = 0 is no better than doing nothing). Reported per stratum (threat: some zone ≥ 1 m;
-  advisory: max 0.3–1 m; null: all < 0.3 m) and overall. For null events C(idle) = 0, so only FA cost is reported.
-- Censored zones score only thresholds at or below the censoring value. Unobserved zones are not scored.
+  so S = 1 is perfect and S = 0 is no better than doing nothing). Reported per stratum (threat: some observed zone
+  with Z ≥ 1 m; advisory: no such zone, but some observed zone with H2 ≥ 0.3 m; null: every observed H2 < 0.3 m and
+  Z < 1 m) and overall. For null events C(idle) = 0, so only their false-alarm cost is reported.
+- Censored zones score only thresholds at or below the censoring value. Unobserved zones are not scored. A threshold
+  reached with a null `T_end` is scored to the horizon, with a note in the log.
 
 ## 8. References (`tsunamisim_core.references`)
 
+All references run through the same session and tools and are scored and logged by the same code.
+
 - R0 idle: never issues.
 - R1 always-max: level 3 for every zone at the first wake-up, never cancels.
-- R2 magnitude rule (doctrine): at each new magnitude, Mw < 7.6 → 0; 7.6–7.8 → 1 for zones with ETA < 3 h; 7.9–8.5 →
-  2 within 3 h of ETA and 1 elsewhere; ≥ 8.6 → 3 within 3 h and 2 elsewhere; cancels at ETA + 3 h.
+- R2 magnitude rule (doctrine): at the page and at each new magnitude, Mw < 7.6 → 0; [7.6, 7.9) → 1 for zones with
+  ETA < 3 h after origin; [7.9, 8.6) → 2 within 3 h and 1 elsewhere; ≥ 8.6 → 3 within 3 h and 2 elsewhere; cancels
+  each zone at its ETA + 3 h.
 - R3 forecast rule (SIFT-lite): at every wake-up, calls `forecast(use_dart=true)` and sets each zone to the highest
   k with P(Y ≥ θ_k) ≥ α_k (the α-exceedance rule); cancels a zone 3 h after its ETA unless a visible gauge in that
-  zone still shows a residual ≥ 0.3 m in the last 60 min.
-- R5 operator: PTWC's real products from `operator.json`, scored by the same code.
-- Clairvoyant: knows truth; C = 0 by construction (used to check the scorer).
+  zone still shows a residual ≥ 0.3 m in the last 60 min; a cancelled zone is not raised again.
+- R5 operator: PTWC's real products from `operator.json` at their real issue times, scored by the same code.
+- Clairvoyant: knows truth; issues the per-minute cheapest level (ties to the lower); C = 0 by construction (checks
+  the scorer).
+- **(as built)** R5 and the clairvoyant act at minutes no wake-up reaches, so they use the privileged
+  `Session.schedule_product`, which puts ordinary products in the same list the scorer reads. Reason: PTWC's real
+  issue times are not tied to the agent's wake-ups.
 
 ## 9. Runs and logs
 
-An episode log (`runs/<run>/episodes/<event_id>.<tag>.json`) holds the task id, policy or model, every wake-up, every
-tool call with its arguments, virtual time and output, every product, the final levels timeline and the score
-breakdown. The same log drives the viewer Space's replays.
+An episode log (`runs/<run>/episodes/<event_id>.<tag>.json`, schema `tsunamisim-episode/1`) holds the task id, policy
+or model, the settings, every wake-up, every tool call with its arguments, virtual time and output, every product, the
+final levels timeline and the score breakdown. It has no wall-clock field, so a deterministic policy writes
+byte-identical logs. `runs/<run>/results.jsonl` has one row per episode. The same log drives the viewer Space's
+replays.
+
+## 10. Forward collector (as built)
+
+Not part of any V1 task. `collector/` captures live warning products and sensor feeds that are not archived elsewhere
+(JMA keeps about 7 days of XML; tsunami.gov's feeds hold only the latest message; nobody archives when a DART sample
+first became public). The `fast` job runs every 10 min on GitHub Actions and commits into the orphan branch `collect`;
+the DART polling job is manual-only for now. The default branch never carries collected data. Details and licences:
+`docs/collector.md`. Reason: future events then come with complete timelines and measured DART reporting delays.

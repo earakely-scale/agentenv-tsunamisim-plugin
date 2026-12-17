@@ -1,0 +1,122 @@
+# TsunamiSimEnv
+
+**An agent works the Pacific Tsunami Warning Center (PTWC) desk during a real tsunami, replayed on its real
+timeline, and is scored zone by zone and minute by minute against what real tide gauges measured.**
+
+> **EXERCISE. Not for operational use.** TsunamiSimEnv is a research simulation for evaluating and training AI
+> agents. It is not a warning service, its forecasts and products must never be used to make safety decisions, and
+> every product an agent issues in it is stamped EXERCISE. It is not affiliated with or endorsed by NOAA (including
+> the NWS, PTWC, NTWC, NDBC and CO-OPS), UNESCO-IOC, USGS or any other agency whose data it uses. For real tsunami
+> information go to [tsunami.gov](https://www.tsunami.gov) or your national warning centre.
+
+- **A real event on its real clock.** Each task is one historical earthquake. USGS ComCat solutions, the National
+  Tsunami Warning Center's bulletins, DART deep-ocean pressure buoys and tide gauges arrive at the times they really
+  became available, on a virtual clock that is frozen while the agent works.
+- **The duty scientist's decision.** The agent keeps a threat level in effect for each of <!-- n_zones --> coastal
+  zones: 0 none, 1 advisory (0.3-1 m), 2 warning (1-3 m), 3 major warning (> 3 m).
+- **Scored against the gauges.** A deterministic verifier charges missed threats (people not yet warned when the
+  wave arrived) and needless warning time, per zone and minute, using the de-tided water level each zone's tide gauge
+  recorded. Skill S = 1 - C / C(idle), pooled over events.
+- **Against PTWC itself.** Reference R5 replays PTWC's real products for the event through the same scorer.
+
+## Leaderboard
+
+<!-- leaderboard -->
+
+## The task
+
+The agent is paged 3 minutes after the earthquake's origin with only the origin time; it is told nothing else about
+the event. From then on it works in turns. During a turn it calls tools; each call costs virtual time (below), and
+the levels it sets with `issue_product` stay in effect until it changes them. The episode always runs to origin +
+24 h, whatever happens, so its length reveals nothing about the event.
+
+- **Wake-ups.** A turn ends with `end_turn`; the clock then jumps to the next wake-up: a new earthquake solution, a
+  new bulletin, a DART buoy entering event mode, the first time a tide gauge's agent-visible residual reaches 0.1 m,
+  the agent's reminder (`set_reminder`, 5 to 240 min), or 60 min after the previous wake-up. Wake-ups within 10 min
+  of each other merge. Each wake-up message lists what was released since the last one.
+- **Caps.** At most 80 turns and 400 tool calls per episode.
+- **What the agent sees.** Only what was public at the current virtual time: ComCat versions by their release time
+  (PTWC's own ComCat contributions withheld), bulletins by issue time, gauge and DART samples after their transmission
+  latency, and the tide prediction for each gauge (CO-OPS's official prediction, or a harmonic fit on pre-event data
+  only). For 2010-2012 events, whose ComCat versions were all re-released years later, the earthquake solutions are
+  the parameters NTWC's bulletins broadcast at the time (source `at-bulletin`).
+- **The forecast engine.** `forecast` gives, per zone, the travel time from the latest hypocentre and a lognormal
+  amplitude forecast on the latest magnitude (a scaling-law source, geometric spreading with directivity, Green's law
+  and per-zone site factors), optionally rescaled by visible DART data. It is a guide, not the truth.
+
+**Tools.** Times are virtual; the clock is frozen otherwise.
+
+<!-- tools -->
+
+## Scoring
+
+Per observed zone z and minute t (from the page to the horizon), threshold k with θ = (0.3, 1, 3) m, weights
+w = (1, 1, 1), false-alarm rates α = (0.05, 0.005, 0.001) per hour, and the level l<sub>z</sub>(t) in effect:
+
+c<sub>z</sub>(t) = P<sub>z</sub> Σ<sub>k</sub> w<sub>k</sub> [ (1 - α<sub>k</sub>) m<sub>zk</sub>(t) 1(Y<sub>zk</sub> ≥ θ<sub>k</sub>) 1(l<sub>z</sub>(t) < k) + (α<sub>k</sub> / 60) 1(not ok<sub>zk</sub>(t)) 1(l<sub>z</sub>(t) ≥ k) ]
+
+- **Hazard measures (decision D1).** Y<sub>z1</sub> = H2, half the largest crest-to-trough swing of the de-tided
+  gauge record, for the 0.3 m advisory; Y<sub>z2</sub> = Y<sub>z3</sub> = Z, the highest crest above the predicted
+  tide, for the 1 m and 3 m warnings.
+- **Misses.** Before the first arrival T<sub>z</sub> (first |residual| ≥ 0.1 m), m<sub>zk</sub>(t) is the
+  time-to-safety density: a warning in place L minutes ahead protects F(L) of the zone, with F(15) = 0.393,
+  F(30) = 0.754, F(60) = 1 (piecewise linear; Miyagi 2025 departure shares). From T<sub>z</sub> to T<sub>end</sub>
+  (the last exceedance plus 60 min) every unwarned minute costs 1/60.
+- **False alarms.** ok<sub>zk</sub>(t) = 1(Y<sub>zk</sub> ≥ θ<sub>k</sub> and t ≤ T<sub>end</sub>(z, k)): a level
+  whose threshold the zone never reached, or kept after T<sub>end</sub>, costs α<sub>k</sub> per hour.
+- **Totals.** C = Σ<sub>z,t</sub> c<sub>z</sub>(t), split into miss and false-alarm cost; also false-alarm
+  zone-hours. P<sub>z</sub> = 1 for every zone. Skill S = 1 - Σ C / Σ C(idle) pooled over a set of events; S = 1 is
+  perfect, S = 0 is no better than doing nothing, and S < 0 is worse. Events are stratified as threat (some observed
+  zone reached Z ≥ 1 m), advisory (max H2 0.3-1 m) or null (all below 0.3 m); a null event has C(idle) = 0, so it adds
+  only false-alarm cost to a pool.
+- **Truth.** Per zone, from its gauge: the residual is raw minus the tide (CO-OPS's prediction, or a robust harmonic
+  fit on the whole downloaded window), despiked and de-meaned; H2, Z, T<sub>z</sub> and T<sub>end</sub> come from the
+  window ETA - 30 min to + 12 h, with engine ETAs from the final epicentre. A zone is observed if its gauge has ≥ 90%
+  of samples in the first 6 h of that window (missing runs up to 6 min count as covered); a gauge lost after reading
+  the wave is censored and scores only the thresholds it established. Unobserved zones are not scored.
+
+## References
+
+All run through the same session, tools and scorer:
+
+| Tag | Policy |
+|---|---|
+| R0 | Idle: never issues anything (C = C(idle), S = 0). |
+| R1 | Always-max: level 3 everywhere at the first wake-up, never cancels. |
+| R2 | Magnitude rule (doctrine): at each new magnitude, Mw < 7.6 none; 7.6-7.8 advisory within 3 h of travel time; 7.9-8.5 warning within 3 h, advisory beyond; ≥ 8.6 major within 3 h, warning beyond; each zone cancelled at ETA + 3 h. |
+| R3 | Forecast rule (SIFT-lite): `forecast(use_dart=true)` at every wake-up, each zone at the highest k with P(Y ≥ θ<sub>k</sub>) ≥ α<sub>k</sub>; cancelled 3 h after its ETA unless a gauge there still shows ≥ 0.3 m in the last hour. |
+| R5 | PTWC's real products for the event (from the NWS archive), mapped to the zones and scored by the same code. |
+| clairvoyant | Knows the truth: the per-minute cheapest level (C = 0 by construction; checks the scorer). |
+
+## Events
+
+<!-- events -->
+
+## What's inside
+
+<!-- inside -->
+
+## Data sources and licences
+
+<!-- sources -->
+
+## Known gaps
+
+<!-- gaps -->
+
+## Citation
+
+```bibtex
+@misc{tsunamisimenv2026,
+  title  = {{TsunamiSimEnv}: work the Pacific Tsunami Warning Center desk on real
+            events, replayed on their real clock, an {AgentEnv} environment},
+  author = {{TsunamiSimEnv contributors}},
+  year   = {2026},
+  url    = {https://huggingface.co/datasets/earakely-scale/TsunamiSimEnv-AgentEnv},
+  note   = {Code: \url{https://github.com/earakely-scale/agentenv-tsunamisim-plugin}}
+}
+```
+
+Please also credit the data sources above, and cite the IOC Sea Level Station Monitoring Facility as
+doi:10.14284/482 and ETOPO1 as Amante & Eakins (2009), NOAA Technical Memorandum NESDIS NGDC-24,
+doi:10.7289/V5C8276M.

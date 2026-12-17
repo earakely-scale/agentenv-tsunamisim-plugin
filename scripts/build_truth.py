@@ -35,6 +35,8 @@ TRUTH_FIT_RAYLEIGH = 0.45
 QC_OFFSET_M = 0.35  # reject a gauge whose 2-h running-median residual leaves zero by > 0.35 m (see truth.py)
 QC_MAX_FLAGS = 16  # reject a record with more than 16 despiked samples in its 12-h window (see truth.py)
 GAP_TOL_S = 360.0   # missing runs up to 6 min count as covered for the 90 % completeness rule
+CONTROL_OFFSET_S = 13 * 3600.0   # control window for the pre-event QC check
+CONTROL_FRAC = 0.5
 PROVISIONAL_SPEED = 200.0
 
 
@@ -129,6 +131,20 @@ def process_event(event: dict, zones: list[dict], extras: list[dict], eta_spec: 
         log = rec.pop("_despike_log")
         if log:
             res["despike_log"][gauge_id] = log
+        # QC (control window): a reading of 0.3 m or more must stand out from the same gauge's behaviour before the
+        # earthquake. Re-run the identical truth processing on a pre-event window (origin - 13 h); if that "event"
+        # reaches half the reading, the reading is instrument behaviour, not a tsunami (e.g. Kermadec 2021 Valparaiso,
+        # a +0.75 m box that also appears 5.6 h before the quake). Rejected, not censored.
+        if rec.get("observed") and (rec.get("H2") or 0) >= 0.3 and g["t0"] <= origin - 16 * 3600:
+            o2 = origin - CONTROL_OFFSET_S
+            ctl = truth.zone_truth(g["t0"], g["dt_s"], g["raw"], tide, o2, o2, gauge=gauge_id, detide=label,
+                                   qc_offset_m=QC_OFFSET_M, qc_max_flags=QC_MAX_FLAGS, gap_tol_s=GAP_TOL_S)
+            ctl.pop("_despike_log", None)
+            rec["qc_control_H2"] = ctl.get("H2")
+            if ctl.get("observed") and (ctl.get("H2") or 0) >= CONTROL_FRAC * rec["H2"]:
+                rec.update({"observed": False, "censored": False,
+                            "qc_reject": f"pre-event control window H2 {ctl['H2']:.3f} m >= {CONTROL_FRAC:g} x "
+                                         f"event H2 {rec['H2']:.3f} m"})
         if model:
             res["tide_models"][gauge_id] = model
         rec["dt_s"] = g["dt_s"]

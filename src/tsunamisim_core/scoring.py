@@ -21,7 +21,7 @@ TEND_KEYS = ("0.3", "1", "3")
 # Time-to-safety: cumulative departure share by lead minutes (Miyagi 2025), piecewise linear, 60-min support.
 F_KNOTS_MIN = np.array([0.0, 15.0, 30.0, 60.0])
 F_KNOTS_VAL = np.array([0.0, 0.393, 0.754, 1.0])
-SCORING_VERSION = "v1a-1"
+SCORING_VERSION = "v1a-2"   # v1a-2: censored zones are not scored after their gauge is lost (+1 h)
 
 
 def F(lead_min: np.ndarray) -> np.ndarray:
@@ -52,6 +52,7 @@ def truth_arrays(zone_ids: list[str], truth: dict | None, populations: dict | No
     tend = np.full((nz, 3), np.nan)
     observed = np.zeros(nz, dtype=bool)
     censored = np.zeros(nz, dtype=bool)
+    tlost = np.full(nz, np.inf)   # censored zones: nothing is scored after the gauge was lost + 1 h
     pop = np.array([(populations or {}).get(z, 1.0) for z in zone_ids], dtype=float)
     notes = []
     zt = (truth or {}).get("zones", {})
@@ -61,6 +62,10 @@ def truth_arrays(zone_ids: list[str], truth: dict | None, populations: dict | No
             continue
         observed[i] = True
         censored[i] = bool(z.get("censored", False))
+        if censored[i]:
+            tl = iso_to_epoch(z.get("t_lost"))
+            if tl is not None:
+                tlost[i] = tl + 3600.0
         h2 = z.get("H2")
         zz = z.get("Z")
         Y[i] = [h2 if h2 is not None else 0.0, zz if zz is not None else 0.0, zz if zz is not None else 0.0]
@@ -79,7 +84,7 @@ def truth_arrays(zone_ids: list[str], truth: dict | None, populations: dict | No
     reached = Y >= THETA[None, :]
     scored = observed[:, None] & np.where(censored[:, None], reached, True)
     return {"Y": Y, "reached": reached, "tz": tz, "tend": tend, "observed": observed, "censored": censored,
-            "scored": scored, "P": pop, "notes": notes}
+            "scored": scored, "P": pop, "notes": notes, "tlost": tlost}
 
 
 def _terms(ta: dict, t_grid: np.ndarray):
@@ -92,8 +97,9 @@ def _terms(ta: dict, t_grid: np.ndarray):
         pre = t < tz
         m_pre = np.where(pre, F(lead) - F(lead - 1.0), 0.0)
         in_win = (~pre) & (t <= np.where(np.isnan(tend), -np.inf, tend))
-    m = m_pre + np.where(in_win, 1.0 / 60.0, 0.0)
-    ok = ta["reached"][:, :, None] & (t <= np.where(np.isnan(tend), -np.inf, tend))
+    live = t <= ta["tlost"][:, None, None]
+    m = (m_pre + np.where(in_win, 1.0 / 60.0, 0.0)) * live
+    ok = (ta["reached"][:, :, None] & (t <= np.where(np.isnan(tend), -np.inf, tend))) | ~live
     return m, ok
 
 

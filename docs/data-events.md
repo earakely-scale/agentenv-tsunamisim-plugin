@@ -38,7 +38,8 @@ products often carry a date-only `00:00:00` time, kept as published), `review_st
 - `release_suspect: true` marks an origin or moment tensor released less than 60 s after its own event time, which is
   not physically possible for a magnitude 7+ solution: ComCat's `updateTime` is then not a real publication time. One
   case: Rat Islands 2026, NTWC origin `attpaoox` (Mwp 7.5), whose `updateTime` equals its event time (03:07:45Z). The
-  row is kept unchanged; the session should not show it at that time (see issues).
+  row is kept unchanged. The session does not hold it back yet, so it is visible from the page (open item, listed in
+  the README's known gaps).
 - ComCat's `internal-origin` and `internal-moment-tensor` products are not public and are not included.
 
 Kamchatka 2025 (`us6000qw60`), first releases:
@@ -59,7 +60,10 @@ Kamchatka M7.8 9.4, Davao 12.1, Aomori 15.3, Tonga 9.8, Sanriku 19.0, Sarangani 
 **Gap: no real-time versions for 2010 Maule, 2011 Tohoku and 2012 Haida Gwaii.** ComCat's superseded versions for
 these events were all re-released later (earliest releases 2014-11-07, 2014-11-07 and 2014-01-03; the latest in 2022).
 For these three events `comcat_versions.json` contains only post-hoc solutions, all released years after the event, so
-an episode on its real clock would see no earthquake solution at all. Nothing was invented to fill this gap.
+an episode on its real clock would see no ComCat solution at all. Nothing was invented to fill this gap: instead the
+session falls back to the earthquake parameters printed in NTWC's bulletins (`data.bulletin_solutions`, `source:
+"at-bulletin"`, one solution per change, released at the bulletin's issue time), which are what the warning centres
+broadcast at the time (contract section 3; `docs/desk-v1.md`).
 
 ## 2. Bulletins (`bulletins.json`, NTWC only) and PTWC products (`operator_raw.json`)
 
@@ -140,7 +144,7 @@ islands); country levels set zones whose `country` or `ptwc_coast` matches. For 
 the territory's domestic products take precedence over PTWS country lists when the event has any domestic product for
 that territory (PTWS messages themselves tell those places to follow PTWC's domestic messages). Output products carry
 `kind` `"hawaii"` or `"ptws"` (contract enum) plus `subkind` (`hawaii`, `ptws`, `ptws-legacy`, `guam`, `samoa`).
-Products that set no zone are dropped. With the current zones.json (47 zones) every zone is reached by some event.
+Products that set no zone are dropped. With the current zones.json (46 zones) every zone is reached by some event.
 
 ### Counts per event (PTWC products kept / NTWC bulletins kept, of NTWC tsunami products in the window)
 
@@ -176,7 +180,7 @@ text 0157 UTC) sets 59 countries to 0.
 
 ## 3. Gaps and known limits
 
-- **ComCat, 2010 to 2012**: no real-time solution versions (section 1).
+- **ComCat, 2010 to 2012**: no real-time solution versions (section 1); the session uses NTWC bulletin parameters.
 - **JMA**: no public archive of JMA's tsunami bulletins for these dates; no JMA products in `bulletins.json`.
 - **Missing messages in IEM** (message-number gaps): Maule 2010 Hawaii message 1 (the stream starts at message 2, an
   advisory, 06:49Z) and NTWC TSUWCA messages 1 to 4; PTWS bulletin 26 is absent but a bulletin numbered 20 appears at

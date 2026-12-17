@@ -1573,6 +1573,7 @@
    "n_despiked": 0,
    "qc_offset": 0.08,
    "n_despiked_window": 0,
+   "qc_control_H2": 0.039,
    "dt_s": 60,
    "qc_pre_sigma": 0.022,
    "qc_hf_sigma": 0.002

@@ -1,20 +1,62 @@
 # Data licence
 
 The code in this repository is Apache-2.0. The data in this directory is not relicensed under Apache-2.0: every file
-keeps its source's terms. data/v1/manifest.json lists each file with its source, URL, licence and an `nc` flag.
+keeps its source's terms. `data/v1/manifest.d/*.json` (one file per build pipeline: `events`, `sealevel`, `dart`,
+`forecast`) lists each file with its sha256, source, source URL, licence and an `nc` flag.
+
+## Files under data/v1/
 
 | Source | Terms | Files |
 |---|---|---|
-| USGS ComCat | U.S. Government work, public domain; USGS asks for credit | `events/*/comcat_versions.json`, `events.json` |
-| NOAA CO-OPS | U.S. Government work, public domain | `events/*/gauges/coops_*.json` |
-| NOAA NDBC DART | U.S. Government work, public domain | `events/*/dart/*.json`, `darts.json` |
-| NWS PTWC and NTWC products (via the Iowa Environmental Mesonet archive) | U.S. Government work, public domain | `events/*/bulletins.json`, `events/*/operator*.json` |
-| IOC Sea Level Station Monitoring Facility | **CC BY-NC 4.0** (non-commercial), cite DOI 10.14284/482; flagged `nc: true` | `events/*/gauges/ioc_*.json` |
-| NOAA NCEI ETOPO 2022 / GEBCO | Public domain | `bathy/*` |
+| USGS ComCat (U.S. Geological Survey, Earthquake Hazards Program) | U.S. Government work, public domain; USGS asks for credit | `events/*/comcat_versions.json`, `events.json` |
+| NWS products of PTWC and NTWC, retrieved from the Iowa Environmental Mesonet (IEM) AFOS archive, Iowa State University | U.S. Government work, public domain; the archive is credited to the IEM | `events/*/bulletins.json`, `events/*/operator_raw.json`, `events/*/operator.json` (PTWC levels mapped to the zones) |
+| NOAA CO-OPS water levels, tide predictions and station metadata | U.S. Government work, public domain | `events/*/gauges/coops_*.json` |
+| IOC Sea Level Station Monitoring Facility (UNESCO-IOC / VLIZ) | **CC BY-NC 4.0** (non-commercial), cite DOI 10.14284/482; flagged `nc: true` | `events/*/gauges/ioc_*.json` |
+| TsunamiSimEnv truth processor, derived from the CO-OPS and IOC gauge files | **CC BY-NC 4.0** (derived in part from IOC data); flagged `nc: true` | `events/*/truth.json`, `events/*/truth_prelim.json` |
+| NOAA NDBC DART, NDBC-owned stations, with deployment positions from NOAA NCEI | U.S. Government work, public domain | `events/*/dart/*.json` of NDBC-owned stations, `darts.json` |
+| DART stations owned by other agencies, distributed by NOAA NDBC | Distributed openly by NDBC; no licence stated by the owner (see below) | 81 of the 450 `events/*/dart/*.json` files; each file's `owner` and `licence` say which |
+| NOAA NGDC ETOPO1, via NOAA CoastWatch ERDDAP (dataset `etopo180`) | U.S. Government work, public domain; cite Amante & Eakins (2009) | `bathy/global_0p25.npz` |
+| TsunamiSimEnv (station metadata from the CO-OPS and IOC station lists; engine output and parameters) | Apache-2.0 | `zones.json`, `gauges_extra.json`, `events/*/travel_times.json`, `forecast_params.json` |
 
-Non-commercial files: anyone may use and redistribute the files flagged `nc: true` for non-commercial purposes with
-attribution. A commercial user should drop them (the manifest's `nc` flag makes this deterministic) or obtain
-permission from IOC/VLIZ.
+## Non-commercial files
+
+Anyone may use and redistribute the files flagged `nc: true` for non-commercial purposes with attribution. A
+commercial user should drop them (the manifest's `nc` flag makes this deterministic) or obtain permission from
+IOC/VLIZ.
 
 Citation for IOC data: Flanders Marine Institute (VLIZ); Intergovernmental Oceanographic Commission (IOC) (2026):
 Sea level station monitoring facility. Accessed at https://www.ioc-sealevelmonitoring.org. DOI 10.14284/482.
+
+## DART stations owned by other agencies
+
+NDBC distributes these stations' data openly with its own, but their owners state no licence: Australian Bureau of
+Meteorology (55012, 55015, 55023, 56001, 56003); National Institute for Ocean Technology, India (23218, 23220, 23223,
+23226); Indian National Center for Ocean Information Services (23228); National Disaster Warning Center, Thailand
+(23401, 23461); Hydrographic and Oceanographic Service of the Chilean Navy, SHOA (32401, 32402); Far Eastern Regional
+Hydrometeorological Research Institute, FERHRI, Russia (21401, 21402); Direccion General Maritima, DIMAR, Colombia
+(32489). Station 51406 has no owner on its NDBC page and is treated the same way. These files are redistributed as NDBC
+distributes them, crediting the owner. A user who needs explicit terms should drop them (their manifest `licence`
+string begins "Distributed openly by NOAA NDBC") or ask the owner.
+
+## Citations
+
+- Earthquakes: U.S. Geological Survey, Earthquake Hazards Program, Advanced National Seismic System (ANSS)
+  Comprehensive Catalog (ComCat).
+- Warning products: NOAA National Weather Service (Pacific Tsunami Warning Center, National Tsunami Warning Center),
+  via the Iowa Environmental Mesonet, Iowa State University, https://mesonet.agron.iastate.edu/.
+- Tide gauges: NOAA Center for Operational Oceanographic Products and Services (CO-OPS).
+- DART: NOAA National Data Buoy Center; deployment positions, NOAA National Centers for Environmental Information.
+- Bathymetry: Amante, C. and B.W. Eakins, 2009. ETOPO1 1 Arc-Minute Global Relief Model: Procedures, Data Sources and
+  Analysis. NOAA Technical Memorandum NESDIS NGDC-24. National Geophysical Data Center, NOAA. doi:10.7289/V5C8276M.
+
+## Forward collector data (branch `collect`, not under data/)
+
+The forward collector (`collector/`, `docs/collector.md`) stores live products on the separate `collect` branch. No V1
+task uses them, and they keep their sources' terms:
+
+| Source | Terms |
+|---|---|
+| Japan Meteorological Agency (XML feed and documents, bosai JSON) | Government of Japan Standard Terms of Use 2.0 (JMA states compatibility with CC BY 4.0); credit "Source: Japan Meteorological Agency" |
+| BMKG, Indonesia (data.bmkg.go.id TEWS JSON) | BMKG asks to be credited as the source; the terms page could not be re-read, so treat as attribution required, unverified |
+| tsunami.gov (PTWC/NTWC Atom, CAP and text), NWS API (api.weather.gov), USGS feeds, NOAA NDBC activestations.xml and realtime DART files | U.S. Government works, public domain (foreign-owned DARTs as above) |
+| IOC SLSMF station list and latencies | treated as CC BY-NC 4.0, like the sea-level data |

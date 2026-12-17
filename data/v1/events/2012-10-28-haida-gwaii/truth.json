@@ -29,6 +29,7 @@
    "n_despiked": 0,
    "qc_offset": 0.046,
    "n_despiked_window": 0,
+   "qc_control_H2": 0.032,
    "dt_s": 60,
    "qc_pre_sigma": 0.013,
    "qc_hf_sigma": 0.005
@@ -59,6 +60,7 @@
    "n_despiked": 0,
    "qc_offset": 0.028,
    "n_despiked_window": 0,
+   "qc_control_H2": 0.022,
    "dt_s": 60,
    "qc_pre_sigma": 0.016,
    "qc_hf_sigma": 0.004
@@ -89,6 +91,7 @@
    "n_despiked": 0,
    "qc_offset": 0.046,
    "n_despiked_window": 0,
+   "qc_control_H2": 0.063,
    "dt_s": 60,
    "qc_pre_sigma": 0.031,
    "qc_hf_sigma": 0.01
@@ -149,6 +152,7 @@
    "n_despiked": 0,
    "qc_offset": 0.028,
    "n_despiked_window": 0,
+   "qc_control_H2": 0.031,
    "dt_s": 60,
    "qc_pre_sigma": 0.013,
    "qc_hf_sigma": 0.006
@@ -1347,6 +1351,7 @@
    "n_despiked": 0,
    "qc_offset": 0.048,
    "n_despiked_window": 0,
+   "qc_control_H2": 0.074,
    "dt_s": 60,
    "qc_pre_sigma": 0.031,
    "qc_hf_sigma": 0.006
@@ -1377,6 +1382,7 @@
    "n_despiked": 0,
    "qc_offset": 0.018,
    "n_despiked_window": 0,
+   "qc_control_H2": 0.027,
    "dt_s": 60,
    "qc_pre_sigma": 0.016,
    "qc_hf_sigma": 0.006
@@ -1407,6 +1413,7 @@
    "n_despiked": 0,
    "qc_offset": 0.051,
    "n_despiked_window": 0,
+   "qc_control_H2": 0.047,
    "dt_s": 60,
    "qc_pre_sigma": 0.028,
    "qc_hf_sigma": 0.007
