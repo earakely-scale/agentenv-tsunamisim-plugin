@@ -325,6 +325,30 @@ def test_turn_closes_after_end_turn_and_after_40_calls():
     assert [c["name"] for c in env.session.calls] == ["list_zones"] * MAX_CALLS_PER_TURN + ["end_turn"]
 
 
+def test_budget_on_the_env_and_a_hard_stop_at_the_hooks_end_turn():
+    """Through the env's tools: past the budget only issue_product runs; when the hook's end_turn would be the hard
+    stop, next_wakeup says so (end tool_cap, no clock move) and advance_to ends the episode without a wake-up."""
+    async def run():
+        env = TsunamiSimEnv(data_root=ROOT)
+        env.load(EID, {**SETTINGS, "max_tool_calls": 3, "tool_cap_grace": 2})
+        async with Client(env.create_app()) as client:
+            outs = [json.loads((await client.call_tool("list_zones", {})).content[0].text) for _ in range(3)]
+            refused = json.loads((await client.call_tool("get_situation", {})).content[0].text)
+            await client.call_tool("end_turn", {})
+            nxt = await hidden(client, "next_wakeup")
+            moved = await hidden(client, "advance_to", {"virtual_time": nxt["advance_utc"], "reply": "out of calls"})
+        return env, outs, refused, nxt, moved
+
+    env, outs, refused, nxt, moved = asyncio.run(run())
+    s = env.session
+    assert "tool budget exhausted" in outs[-1]["notice"] and s.tool_cap_t == s.t_start
+    assert refused["error"].startswith("tool budget exhausted (3/3): only issue_product is available")
+    assert nxt["end"] == "tool_cap" and not nxt["done"] and nxt["advance_utc"] == clock_iso(s.t_start)
+    assert moved == {"wake": None, "message": None, "done": True, "end_reason": "tool_cap"}
+    assert s.done and s.end_reason == "tool_cap" and len(s.calls) == 5 and len(s.wakes) == 1
+    assert env.replies == {1: ["out of calls"]}
+
+
 # ---------------------------------------------------------------- parity and the artifacts
 
 

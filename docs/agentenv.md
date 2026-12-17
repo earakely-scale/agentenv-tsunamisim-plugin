@@ -46,7 +46,7 @@ gateway stamps it or as the `AgentEnv-Role` header gives it, is `hook`):
 
 | tool | what it does |
 |---|---|
-| `next_wakeup()` | the desk's next step without taking it: `{at_utc, reasons, end, advance_utc, done, ...}`, a read-only mirror of `Session.end_turn` (`end` is `horizon` or `turn_cap` when the next step ends the episode) |
+| `next_wakeup()` | the desk's next step without taking it: `{at_utc, reasons, end, advance_utc, done, ...}`, a read-only mirror of `Session.end_turn` (`end` is `horizon`, `turn_cap`, or `tool_cap` when that end_turn would be the tool budget's hard stop, when the next step ends the episode) |
 | `advance_to(virtual_time, reply?)` | refuses unless `virtual_time` is `advance_utc` and the gateway clock reads it; records the reply as the turn's note, runs core's `end_turn`, reopens the turn and answers `{wake, message, done, end_reason}`, `message` being the wake digest. On an episode that ended inside the turn (tool cap, or tool time reaching the horizon) it takes `next_wakeup`'s `now_utc`, moves nothing and only records the reply |
 | `episode()` | the episode log (`tsunamisim-episode/1`, `logs.episode_log`), with the score once the episode is over; policy `agent`, tag `agentenv`, the agent's replies as turn notes |
 | `grade()` | refuses until the episode is over; then `grading.grade(session)` |

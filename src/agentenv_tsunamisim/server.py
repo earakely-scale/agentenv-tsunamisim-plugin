@@ -235,6 +235,8 @@ class TsunamiSimEnv(AgentEnvEnvironment):
                "advance_utc": None, "_advance": None}
         if s.done:
             pass
+        elif len(s.calls) + 1 >= s.tool_hard_stop:      # this end_turn is the hard stop (tools.call_tool)
+            out.update(end="tool_cap", _advance=s.now)
         elif s.turn >= s.settings["max_turns"]:
             out.update(end="turn_cap", _advance=s.now)
         else:
