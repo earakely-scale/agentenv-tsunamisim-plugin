@@ -35,7 +35,8 @@ DEFAULTS = {
     "merge_s": 600,               # wake-ups closer than 10 min merge
     "max_turns": 120,
     "max_tool_calls": 1000,       # runaway guard: past it only issue_product runs (end_turn still ends a turn)
-    "tool_cap_grace": 200,        # hard stop: the episode ends (tool_cap) this many calls after max_tool_calls
+    "tool_cap_grace": 4000,       # hard stop at max_tool_calls + this (5000): above 120 turns x (40 calls + end_turn),
+                                  # so a driver that ends a turn after 40 calls never reaches it and levels never freeze
     "min_horizon_s": 6 * 3600,
     "max_horizon_s": 24 * 3600,
     "horizon_pad_s": 2 * 3600,    # last T_end + 2 h (horizon_mode "truth" only)

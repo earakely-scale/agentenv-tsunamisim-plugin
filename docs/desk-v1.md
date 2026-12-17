@@ -58,12 +58,14 @@ Causes, computed once per session (deterministic):
   (trigger + 180 s latency); `released.dart_triggers` carries both.
 - Caps: 120 turns (`DEFAULTS["max_turns"]`; `turn_cap`); the runner and the AgentEnv server also end a model's turn
   after 40 tool calls in it.
-- Tool budget (`DEFAULTS["max_tool_calls"]` 1000, `DEFAULTS["tool_cap_grace"]` 200; `tools.call_tool`): once the
+- Tool budget (`DEFAULTS["max_tool_calls"]` 1000, `DEFAULTS["tool_cap_grace"]` 4000; `tools.call_tool`): once the
   1000th call is recorded, `Session.tool_cap_t` is set (logged as `tool_cap_utc`) and that call's output gets a
   `notice`. From then on only `issue_product` and `end_turn` run; every other tool answers "tool budget exhausted
   (1000/1000): only issue_product is available until the episode ends (end_turn still ends the turn); the episode
-  ends after K more calls", costs no virtual time, and is recorded and counted. At 1200 calls the session ends the
-  episode (`tool_cap`); an `end_turn` that is the 1200th call ends it without a further wake-up. The levels in effect
+  ends after K more calls", costs no virtual time, and is recorded and counted. At 5000 calls the session ends the
+  episode (`tool_cap`); an `end_turn` that is the 5000th call ends it without a further wake-up. The runner and the
+  AgentEnv server end a turn after 40 calls, so a model makes at most 120 x 41 = 4920 calls and never reaches the hard
+  stop; it bounds drivers with no per-turn cap. The levels in effect
   then persist to the horizon, as on any end. Before 2026-12-17 (prompt p3) the cap was a hard 400 calls.
 
 ## Visibility

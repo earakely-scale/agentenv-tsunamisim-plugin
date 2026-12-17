@@ -543,10 +543,12 @@ def _observed_null_zone(eid: str) -> str:
 
 def test_product_spam_ends_at_tool_cap_and_levels_persist_to_horizon():
     """Spam within the budget, then past it: past 1000 calls only issue_product runs (anything else is refused, free,
-    and still counts), and the episode ends at the hard stop, 200 calls later; the levels then persist to the horizon.
-    The per-turn cap (40) and the turn cap (120) bound a model further: see test_runner's spam test."""
-    s = Session(NULL_EVENT, ROOT)
-    assert (s.tool_cap, s.tool_hard_stop) == (TL.MAX_TOOL_CALLS, TL.MAX_TOOL_CALLS + TL.TOOL_CAP_GRACE) == (1000, 1200)
+    and still counts), and the episode ends at the hard stop (here 200 calls later; by default 4000, out of a model's
+    reach); the levels then persist to the horizon. The per-turn cap (40) and the turn cap (120) bound a model first:
+    see test_runner's spam test and test_default_hard_stop_is_out_of_reach_of_the_turn_caps."""
+    assert (TL.MAX_TOOL_CALLS, TL.MAX_TOOL_CALLS + TL.TOOL_CAP_GRACE) == (1000, 5000)
+    s = Session(NULL_EVENT, ROOT, {"tool_cap_grace": 200})
+    assert (s.tool_cap, s.tool_hard_stop) == (1000, 1200)
     allz = {z: 3 for z in s.zone_ids}
     n = 0
     refused = []
@@ -576,6 +578,14 @@ def test_product_spam_ends_at_tool_cap_and_levels_persist_to_horizon():
     # every zone but the first is at level 3 from the second product (t_start + 2 min) to the horizon: 1435 minutes
     assert sc["per_zone"][zid]["fa"] == pytest.approx(1435 * ALPHA_SUM / 60, abs=1e-6)
 
+
+
+def test_default_hard_stop_is_out_of_reach_of_the_turn_caps():
+    """Decision Q6: levels never freeze. A model gets at most max_turns turns of 40 calls plus the end_turn, which must
+    stay below the hard stop, so a model that exhausts the budget can still change levels until the horizon."""
+    from agentenv_tsunamisim.server import MAX_CALLS_PER_TURN
+    s = Session(NULL_EVENT, ROOT)
+    assert s.settings["max_turns"] * (MAX_CALLS_PER_TURN + 1) < s.tool_hard_stop == 5000
 
 BAD_LEVELS = [None, [], {}, "HI-HILO", {"XX-NOPE": 1}, {"hi-hilo": 1}, {" HI-HILO": 1}, {"HI-HILO": 4},
               {"HI-HILO": -1}, {"HI-HILO": 2.5}, {"HI-HILO": "2"}, {"HI-HILO": True}, {"HI-HILO": None},

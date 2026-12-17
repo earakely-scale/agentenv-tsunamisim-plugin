@@ -6,7 +6,9 @@ charges the tool's cost, records the call and returns JSON-able output. Errors c
 
 The tool budget (contract section 5) is a runaway guard: once `max_tool_calls` calls (default 1000) have been made, only
 issue_product runs (end_turn still ends a turn) and every other tool answers an error, so levels never freeze; the
-episode ends with end reason `tool_cap` after `tool_cap_grace` (default 200) further calls of any kind.
+episode ends with end reason `tool_cap` after `tool_cap_grace` (default 4000) further calls of any kind. That hard stop
+(5000 calls) is out of reach for the model runner and the AgentEnv server, which end a turn after 40 calls (120 turns x
+41 calls = 4920); it bounds only drivers with no per-turn cap.
 """
 
 from __future__ import annotations

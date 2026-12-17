@@ -258,9 +258,10 @@ which follow the wave's swing, and a warning by coastal flooding, which follows 
 - **(as built)** Tool budget (decision Q6, 2026-12-17): 1000 tool calls per episode (`max_tool_calls`). Reaching it
   does not end the episode: from then on only `issue_product` runs (`end_turn` still ends a turn), every other tool
   answers `tool budget exhausted (1000/1000): only issue_product is available until the episode ends` at no
-  virtual-time cost, and every call still counts. The episode ends on `tool_cap` at the hard stop, 200 calls after the
-  budget (`tool_cap_grace`); an `end_turn` that reaches it ends the episode with no further wake-up. The session
-  records when the budget ran out (`tool_cap_utc` in the log). Reason: the cap is a runaway guard, not a game
+  virtual-time cost, and every call still counts. The episode ends on `tool_cap` only at the hard stop, 5000 calls
+  (the budget plus `tool_cap_grace`, 4000), which a driver that ends a turn after 40 calls cannot reach (120 x 41 =
+  4920); an `end_turn` that reaches it ends the episode with no further wake-up. The session records when the budget
+  ran out (`tool_cap_utc` in the log). Reason: the cap is a runaway guard, not a game
   mechanic, so an agent that runs out can still change its levels; no simulated time is charged per call beyond the
   tool costs (deferred). Before 2026-12-17 the cap was a hard 400 calls.
 - Each wake-up message lists what was released since the last one (new solutions, bulletins, DART triggers, gauge

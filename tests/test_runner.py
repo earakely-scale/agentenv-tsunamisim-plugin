@@ -17,6 +17,8 @@ from email.message import Message
 import pytest
 from fixtures.common import EID, FIXTURE_ROOT, REPO, STUB_FORECAST
 
+from tsunamisim_core.session import DEFAULTS as SESSION_DEFAULTS
+
 _spec = importlib.util.spec_from_file_location("run_episode", REPO / "scripts" / "run_episode.py")
 R = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(R)
@@ -268,10 +270,11 @@ def test_forced_end_after_max_calls_per_turn(tmp_path, monkeypatch):
     assert client.payloads[3]["messages"][-1]["content"].startswith(R.NOTE_FORCED_END)
 
 
-def test_spam_past_the_tool_budget_runs_products_only_until_the_hard_stop(tmp_path):
+def test_spam_past_the_tool_budget_runs_products_only_until_the_hard_stop(tmp_path, monkeypatch):
     """A model that asks for 45 calls in every reply: 40 run per turn, then the turn is forced to end. Past the
-    budget (100 here) get_situation is refused and issue_product still runs; the hard stop (budget + 200) ends the
-    episode. A small turn cap ends it first when it comes sooner."""
+    budget (100 here) get_situation is refused and issue_product still runs; the hard stop (budget + 200 here; the
+    default grace, 4000, is out of reach) ends the episode. A small turn cap ends it first when it comes sooner."""
+    monkeypatch.setitem(SESSION_DEFAULTS, "tool_cap_grace", 200)
     def spam(payload, n):
         calls = [("get_situation", {}) if i % 3 == 0 else ("issue_product", {"levels": {"ZA": 1 + i % 3},
                                                                               "headline": f"spam {n}.{i}"})

@@ -240,7 +240,7 @@ def test_tool_budget_leaves_products_until_the_hard_stop():
 def test_budget_untouched_episode_logs_no_cap_time():
     s = session()
     call_tool(s, "list_zones")
-    assert s.tool_cap == 1000 and s.tool_hard_stop == 1200 and s.tool_cap_t is None
+    assert s.tool_cap == 1000 and s.tool_hard_stop == 5000 and s.tool_cap_t is None
     assert "tool calls used 0 of 1000" in s.wakes[0]["digest"]
     assert episode_log(s, "test", "test")["tool_cap_utc"] is None
 

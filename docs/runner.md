@@ -107,12 +107,13 @@ agentenv-tsunamisim-plugin)`. Pass the key only on the command line of one comma
 - Caps: 120 turns per episode (`turn_cap`), a tool budget of 1000 calls per episode, and exactly 40 tool calls per
   turn. Past the budget only `issue_product` runs (and `end_turn` still ends a turn): any other tool answers "tool
   budget exhausted (1000/1000): only issue_product is available until the episode ends", at no virtual-time cost, and
-  the episode ends on `tool_cap` at the hard stop, 200 calls later (decision Q6, 2026-12-17: a runaway guard, so a
-  model can always change its levels). Calls beyond the 40th in a reply are answered with an error and not run, then
+  the episode ends on `tool_cap` only at the hard stop, 5000 calls (decision Q6, 2026-12-17: a runaway guard, so a
+  model can always change its levels; 120 turns of at most 40 calls and an `end_turn` make 4920, so a model never
+  reaches it). Calls beyond the 40th in a reply are answered with an error and not run, then
   the turn is ended for the model and the next wake-up message says so. The prompt states the caps, and every
   wake-up message states the budget ("tool calls used N of 1000", or that it is used up, since when, and how many
   calls remain); the log and the results row record `tool_cap_utc`, when the budget ran out. `--max-turns` and
-  `--max-tool-calls` override the turn cap and the budget (the 200-call grace is the session's `tool_cap_grace`).
+  `--max-tool-calls` override the turn cap and the budget (the hard stop is the budget plus the session's `tool_cap_grace`, 4000).
   Episodes run before 2026-12-17 (prompt p3 or older) had a hard 400-call cap instead.
 
 ## Context policy
