@@ -1,0 +1,43 @@
+name: collector-heartbeat
+
+# The forward collector runs on an always-on VM (collector/vm/, docs/collector.md). Every 6 hours this check looks at
+# the newest commit on the collect branch: if there has been none for over an hour, the VM has stopped, and it opens
+# an issue labelled collector-down (one at a time). When commits resume, it closes that issue.
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check the newest commit on the collect branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          last=$(gh api "repos/$REPO/branches/collect" --jq .commit.commit.committer.date)
+          age=$(( $(date -u +%s) - $(date -u -d "$last" +%s) ))
+          echo "newest commit on collect: $last ($(( age / 60 )) min ago)"
+          open=$(gh issue list -R "$REPO" --state open --label collector-down --json number --jq '.[].number')
+          if [ "$age" -gt 3600 ]; then
+            if [ -z "$open" ]; then
+              gh label create collector-down -R "$REPO" --color B60205 \
+                --description "the forward collector has stopped" 2>/dev/null || true
+              gh issue create -R "$REPO" --label collector-down \
+                --title "Collector stopped: no commit on the collect branch since $last" \
+                --body "The newest commit on \`collect\` is from $last, over an hour ago, so the collector VM has stopped committing. See docs/collector.md (Collector VM) for how to check it. Meanwhile the fast job can be run by hand: Actions → collect → Run workflow. This issue closes itself once commits resume."
+            fi
+            exit 1
+          fi
+          for n in $open; do
+            gh issue close "$n" -R "$REPO" --comment "Commits resumed: newest commit on collect is from $last."
+          done

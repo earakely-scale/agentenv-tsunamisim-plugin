@@ -459,10 +459,15 @@ def test_run_dart_short_run_with_station_override(tmp_path):
 # ---- workflow -----------------------------------------------------------------------------------------------------
 def test_workflow_file_shape():
     wf = (ROOT / ".github/workflows/collect.yml").read_text()
-    # the DART job is manual-only (workflow_dispatch) until the 24/7-runner decision; only the fast job is scheduled
-    assert '- cron: "*/10 * * * *"' in wf and '- cron: "0 */6 * * *"' not in wf
+    # both jobs run on the collector VM (collector/vm/); the workflow is manual only (backfill, VM down)
+    assert "workflow_dispatch:" in wf and "schedule:" not in wf and "cron:" not in wf
     assert "contents: write" in wf and "group: collect-fast" in wf and "group: collect-dart" in wf
     assert "cancel-in-progress: false" in wf and "--commit-every 15m" in wf and "--interval 2m" in wf
     assert "\t" not in wf
     for script in ("checkout_store.sh", "commit.sh"):
         assert (ROOT / "collector" / script).exists()
+    for f in ("vm/cloud-init.sh", "vm/env.sh", "vm/fast_cycle.sh", "vm/dart_chunk.sh", "vm/systemd/tsunamisim-fast.timer",
+              "vm/systemd/tsunamisim-fast.service", "vm/systemd/tsunamisim-dart.service"):
+        assert (ROOT / "collector" / f).exists()
+    hb = (ROOT / ".github/workflows/collector-heartbeat.yml").read_text()
+    assert "collector-down" in hb and "issues: write" in hb and "branches/collect" in hb

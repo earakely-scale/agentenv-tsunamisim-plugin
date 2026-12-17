@@ -1,18 +1,17 @@
 name: collect
 
-# Forward collection: capture live tsunami warning products and sensor feeds into the orphan branch "collect"
+# Forward collection: captures live tsunami warning products and sensor feeds into the orphan branch "collect"
 # of this repository, so future events come with complete timelines (JMA keeps only ~7 days of XML online) and
 # DART reporting delay can be measured. What, where and licences: docs/collector.md.
 #
-#   fast  every 10 min   JMA XML + bosai JSON, tsunami.gov Atom + CAP/text, NWS alerts + TSU/TIB products,
-#                        USGS feeds, BMKG; IOC station list hourly; NDBC activestations.xml daily
-#   dart  manual only    polls every NDBC realtime2 DART file every 2 min for up to ~5 h 50 min, commits every
-#                        15 min. Its 6-hourly schedule is off pending a decision on running it 24/7 on Actions
-#                        versus a small VM (same command: python -m collector dart); re-add cron "0 */6 * * *".
+# Both jobs run around the clock on an always-on VM (collector/vm/: the same commands from fresh sparse checkouts),
+# watched by .github/workflows/collector-heartbeat.yml. This workflow is manual only, for backfill or while the VM
+# is down:
+#   fast  one cycle: JMA XML + bosai JSON, tsunami.gov Atom + CAP/text, NWS alerts + TSU/TIB products, USGS feeds,
+#         BMKG; IOC station list hourly; NDBC activestations.xml daily
+#   dart  polls every NDBC realtime2 DART file every 2 min for up to ~5 h 50 min, committing every 15 min
 
 on:
-  schedule:
-    - cron: "*/10 * * * *"
   workflow_dispatch:
     inputs:
       job:
@@ -29,9 +28,7 @@ permissions:
 
 jobs:
   fast:
-    if: >-
-      (github.event_name == 'schedule' && github.event.schedule == '*/10 * * * *') ||
-      (github.event_name == 'workflow_dispatch' && inputs.job == 'fast')
+    if: inputs.job == 'fast'
     runs-on: ubuntu-24.04  # system python3 is 3.12 (the collector needs >= 3.11, stdlib only)
     timeout-minutes: 15
     concurrency:
@@ -54,9 +51,7 @@ jobs:
           bash collector/commit.sh "$RUNNER_TEMP/store" "collect: fast $(date -u +%Y-%m-%dT%H:%MZ)"
 
   dart:
-    if: >-
-      (github.event_name == 'schedule' && github.event.schedule == '0 */6 * * *') ||
-      (github.event_name == 'workflow_dispatch' && inputs.job == 'dart')
+    if: inputs.job == 'dart'
     runs-on: ubuntu-24.04  # system python3 is 3.12 (the collector needs >= 3.11, stdlib only)
     timeout-minutes: 358
     concurrency:

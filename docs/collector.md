@@ -5,23 +5,42 @@ only about 7 days of XML online, tsunami.gov's Atom feeds hold only the latest m
 week, and nobody archives *when* a DART sample first became public. The forward collector captures these products and
 feeds as they appear, so future events come with complete timelines and so DART reporting delay can be measured.
 
-Code: `collector/` (Python standard library only). Schedule: `.github/workflows/collect.yml` (GitHub Actions). Data:
-the orphan branch **`collect`** of this repository. The default branch never carries collected data.
+Code: `collector/` (Python standard library only). Runs on: an always-on VM (`collector/vm/`, below), with
+`.github/workflows/collect.yml` (GitHub Actions) for manual backfill. Data: the orphan branch **`collect`** of this
+repository. The default branch never carries collected data.
 
 ## What runs when
 
-| Job | Schedule | What it does |
+| Job | Where and when | What it does |
 |---|---|---|
-| `fast` | cron `*/10 * * * *` | one collection cycle over every source below (about 10 s when nothing changed) |
-| `dart` | manual only (Run workflow) | polls every NDBC realtime2 DART file every 2 min for up to about 5 h 50 min, commits every 15 min |
+| `fast` | VM, systemd timer every 10 min (`tsunamisim-fast.timer`) | one collection cycle over every source below (about 10 s when nothing changed) |
+| `dart` | VM, continuously (`tsunamisim-dart.service`), in chunks that end 1 min before each 6-hour UTC boundary | polls every NDBC realtime2 DART file every 2 min, commits every 15 min |
 
-The DART job's 6-hourly schedule (cron `0 */6 * * *`) is switched off in `.github/workflows/collect.yml` until it is
-decided whether it runs around the clock on Actions or on a small VM (the same command, `python -m collector dart`);
-until then it runs only when started by hand, so DART lines are captured only during manual runs. Each job has its own
-concurrency group (`collect-fast`, `collect-dart`, `cancel-in-progress: false`), so runs of the same job never
-overlap. The DART job also stops 4 min before the next 6-hour UTC boundary, so a run never overlaps the next
-scheduled one once the schedule is back. Both can be started by hand: Actions → collect → Run workflow (`job`: fast
-or dart, `duration` for dart, e.g. `20m`).
+Both jobs can also be run on Actions by hand: Actions → collect → Run workflow (`job`: fast or dart, `duration` for
+dart, e.g. `20m`), for backfill or while the VM is down. On Actions each job has its own concurrency group
+(`collect-fast`, `collect-dart`, `cancel-in-progress: false`). The VM and Actions can push at the same time: both use
+`collector/commit.sh`, which rebases on concurrent pushes, and the day's index and run logs are `merge=union`.
+
+## Collector VM
+
+The VM (EC2 `t4g.nano`, Ubuntu 24.04, arm64, 8 GB disk, no inbound ports, maintained by the repository owner) is set
+up entirely by `collector/vm/cloud-init.sh` as its user data:
+
+- It creates a `collector` system user, generates an ed25519 deploy key on the machine (the private key never leaves
+  it) and prints the public key. The repository owner adds it as a deploy key with write access ("collector VM"),
+  which is the VM's only credential. GitHub's SSH host keys are pinned from `https://api.github.com/meta`.
+- It clones `collector/` from `main` (sparse, over HTTPS) and installs the systemd units in `collector/vm/systemd/`.
+  Each cycle and each DART chunk first updates that clone to the newest `main`, so collector changes reach the VM
+  without logging in.
+- `fast_cycle.sh` and `dart_chunk.sh` run the same commands as the Actions jobs, each from a fresh shallow, sparse
+  checkout of `collect` (`checkout_store.sh`), deleted afterwards, so the disk never fills. Commits are by
+  "TsunamiSimEnv collector (VM)" (`COLLECT_GIT_NAME` / `COLLECT_GIT_EMAIL` in `collector/vm/env.sh`).
+
+`.github/workflows/collector-heartbeat.yml` checks every 6 hours that `collect` has had a commit within the last hour
+(the fast job commits its run log every 10 min). If not, it opens an issue labelled `collector-down`, and it closes
+that issue once commits resume. To look at the VM, use the cloud provider's session manager (there is no SSH):
+`systemctl status tsunamisim-dart tsunamisim-fast.timer`, `journalctl -u tsunamisim-dart -n 100`,
+`journalctl -u tsunamisim-fast -n 50`.
 
 ## Sources
 

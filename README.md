@@ -343,7 +343,7 @@ are in `data/LICENSE` and [`docs/collector.md`](docs/collector.md).
 | `scripts/fetch_*.py`, `build_*.py` | the data pipeline: ComCat, IEM bulletins, PTWC levels, sea level, DART, bathymetry, travel times, truth |
 | `data/v1/` | `events.json`, `zones.json`, `gauges_extra.json`, `darts.json`, `forecast_params.json`, `bathy/`, `events/<event_id>/`, `manifest.d/` |
 | `data/LICENSE`, `NOTICE`, `LICENSE` | data terms, attributions, the Apache-2.0 licence |
-| `collector/`, `.github/workflows/collect.yml` | the forward collector and its schedule |
+| `collector/`, `collector/vm/`, `.github/workflows/collect.yml`, `collector-heartbeat.yml` | the forward collector, its always-on VM, the manual Actions jobs and the heartbeat check |
 | `hub/space/` | the viewer Space (episode replays) |
 | `tests/` | offline tests, with a made-up fixture event labelled SYNTHETIC in `tests/fixtures/` |
 | `docs/` | the contract and the notes on the desk, each data source, the forecast engine and the collector |
