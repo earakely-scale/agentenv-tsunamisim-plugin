@@ -314,6 +314,24 @@ def test_recent_slice_and_cutoff_helpers():
     assert st == {"n_events": 2, "n_runs": 4, "S": 0.25, "S_mean_non_null": 0.5, "fa_null": 1.0}
 
 
+def test_cutoff_comparison_differences_are_on_shared_events():
+    """A reference that lacks one of the model's events is compared on the shared events only, and the gap is listed."""
+    def row(player, kind, model, eid, c):
+        return {"player": player, "kind": kind, "model": model, "name": player, "event_id": eid, "split": "eval",
+                "C": c, "C_idle": 4.0, "fa": 0.0, "stratum": "threat"}
+    rows = [row("m", "model", "x/m", "e1", 1.0), row("m", "model", "x/m", "e2", 3.0),
+            row("R5", "reference", None, "e1", 2.0),                               # R5 has no run on e2
+            row("R3", "reference", None, "e1", 2.0), row("R3", "reference", None, "e2", 2.0)]
+    origins = {"e1": "2026-08-01T00:00:00Z", "e2": "2026-09-01T00:00:00Z"}
+    (cmp,) = HD.cutoff_comparison(rows, origins, {"x/m": {"cutoff": "2026-06", "source": "test"}})
+    after = cmp["sides"]["after"]
+    assert after["model"]["S"] == 0.5 and after["R5"]["n_events"] == 1 and after["R5_missing_events"] == ["e2"]
+    assert after["diff_vs_R5"]["S"] == 0.25                     # e1 only: model 1 - 1/4 = 0.75, R5 1 - 2/4 = 0.5
+    assert after["R3_missing_events"] == [] and after["diff_vs_R3"]["S"] == 0.0   # both events: 0.5 vs 0.5
+    card = HD.contamination_md([cmp], [], {})
+    assert "R5 has no run on e2, so the difference from R5 is taken on the shared events only" in card
+
+
 def test_alpha_scaled_cost_is_exact_and_refuses_x100():
     pt = {"0.3": {"miss": 0.95, "fa": 0.05}, "1": {"miss": 0.0, "fa": 0.01}, "3": {"miss": 0.999, "fa": 0.0}}
     assert HD.alpha_scaled_cost(pt, 1) == pytest.approx(0.95 + 0.05 + 0.01 + 0.999)

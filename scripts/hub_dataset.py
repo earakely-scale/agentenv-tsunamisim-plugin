@@ -366,9 +366,15 @@ def cutoff_comparison(rows: list[dict], origins: dict, cutoffs: dict, refs=("R5"
                 rr = [r for r in rows if r["player"] == ref and r["event_id"] in events and r["C"] is not None]
                 rs = side_stats(rr) if rr else None
                 block[ref] = rs
-                block[f"diff_vs_{ref}"] = None if rs is None else {
-                    "S": _diff(st["S"], rs["S"]), "S_mean_non_null": _diff(st["S_mean_non_null"], rs["S_mean_non_null"]),
-                    "fa_null": _diff(st["fa_null"], rs["fa_null"])}
+                # The difference is taken on the events both played: where the reference lacks some of the model's
+                # events, the model's side is re-pooled on the shared ones (and the missing ones are listed).
+                shared = {r["event_id"] for r in rr}
+                missing = [e for e in events if e not in shared]
+                block[f"{ref}_missing_events"] = missing
+                ms = st if not missing else side_stats([r for r in sel if r["event_id"] in shared]) if shared else None
+                block[f"diff_vs_{ref}"] = None if rs is None or ms is None else {
+                    "S": _diff(ms["S"], rs["S"]), "S_mean_non_null": _diff(ms["S_mean_non_null"], rs["S_mean_non_null"]),
+                    "fa_null": _diff(ms["fa_null"], rs["fa_null"]), "n_events": rs["n_events"]}
             block["too_few"] = n_live < 2
             block["note"] = (None if n_live >= 2 else "no non-null event: too few to compare skill" if n_live == 0
                              else "only 1 non-null event: too few to compare skill")
@@ -603,6 +609,11 @@ def contamination_md(cmp: list[dict], recall: list[dict], cutoffs: dict) -> str:
                            f"| {_f(d5.get('S_mean_non_null'))} | {_f(d3.get('S'))} | {_f(d3.get('S_mean_non_null'))} |")
                 if b["note"]:
                     notes.append(f"{e['name']}, {side} the cutoff: {b['note']}.")
+                for ref in ("R5", "R3"):
+                    if b.get(f"{ref}_missing_events"):
+                        notes.append(f"{e['name']}, {side} the cutoff: {ref} has no run on "
+                                     f"{', '.join(b[ref + '_missing_events'])}, so the difference from {ref} is taken "
+                                     "on the shared events only.")
             notes.append(f"{e['name']}: cutoff {e['cutoff']} ({e['source']}); events from {e['after_from']} on count "
                          "as after.")
         out += ["", ("Eval and dev events (the showcase is left out); a model's repeat runs are averaged per event "
