@@ -53,17 +53,27 @@ Kamchatka 2025 (`us6000qw60`), first releases:
 | 01:32:39 | us | origin + moment tensor | 8.8 Mww | |
 | 07:25:49 | us | finite fault | 8.83 Mw | then five more finite-fault versions by 09:04 |
 
-Counts per event: 13 to 42 versions. First visible (not withheld, not suspect) solution after origin: Iquique 9.8 min,
-Illapel 7.6, Simeonof 7.5, Kermadec 10.2, Chignik 4.2, Sand Point 5.2, Kamchatka foreshock 13.7, Kamchatka 11.2,
-Kamchatka M7.8 9.4, Davao 12.1, Aomori 15.3, Tonga 9.8, Sanriku 19.0, Sarangani 19.3, Rat Islands 11.8.
+Counts per event: 13 to 50 versions. First visible (not withheld, not suspect) solution after origin: Santa Cruz
+10.0 min, Iquique 9.8, Iquique aftershock 10.0, Illapel 7.6, Ecuador 8.6, Kaikoura 11.8, New Ireland 9.9, Simeonof
+7.5, Loyalty 11.1, Kermadec 10.2, Chignik 4.2, Michoacan 6.1, Mindanao 2023 9.8, Sand Point 5.2, Kamchatka foreshock
+13.7, Kamchatka 11.2, Kamchatka M7.8 9.4, Davao 12.1, Aomori 15.3, Tonga 9.8, Sanriku 19.0, Sarangani 19.3, Rat Islands
+11.8.
 
-**Gap: no real-time versions for 2010 Maule, 2011 Tohoku and 2012 Haida Gwaii.** ComCat's superseded versions for
-these events were all re-released later (earliest releases 2014-11-07, 2014-11-07 and 2014-01-03; the latest in 2022).
-For these three events `comcat_versions.json` contains only post-hoc solutions, all released years after the event, so
-an episode on its real clock would see no ComCat solution at all. Nothing was invented to fill this gap: instead the
-session falls back to the earthquake parameters printed in NTWC's bulletins (`data.bulletin_solutions`, `source:
-"at-bulletin"`, one solution per change, released at the bulletin's issue time), which are what the warning centres
-broadcast at the time (contract section 3; `docs/desk-v1.md`).
+**Gap: no real-time versions for the six events before 2013** (2006 Kuril, 2007 Pisco, 2009 Samoa, 2010 Maule, 2011
+Tohoku, 2012 Haida Gwaii). ComCat's superseded versions for these events were all re-released later (earliest
+releases 2014-11-07 for all but Haida Gwaii, 2014-01-03; the latest in 2022). For these events `comcat_versions.json`
+contains only post-hoc solutions, all released years after the event, so an episode on its real clock would see no
+ComCat solution at all. Nothing was invented to fill this gap: instead the session falls back to the earthquake
+parameters printed in NTWC's bulletins (`data.bulletin_solutions`, `source: "at-bulletin"`, one solution per change,
+released at the bulletin's issue time), which are what the warning centres broadcast at the time (contract section 3;
+`docs/desk-v1.md`). From 2013 Santa Cruz on, ComCat keeps the real-time versions (first visible solution at +4 to
++12 min for the 2013 to 2023 events).
+
+Bulletin solutions of the events added on 2026-12-17 (NTWC parameter blocks): 2006 Kuril M7.7 at +16.8 min, M8.1 at
++55.8 min; 2007 Pisco M7.5 at +14.1 min, M7.9 at +39.0 min; 2009 Samoa M7.9 at +13.8 min, M8.3 at +70.8 min, then
+M8.0 at +4.2 h and a relocation at +5.4 h. NTWC bulletins before about 2010 give the depth in miles only ("DEPTH - 21
+MILES"); `data.parse_bulletin_parameters` converts it (21 miles = 34 km) when no kilometre value is given. The
+2010-2012 bulletins, which give kilometres, parse as before.
 
 ## 2. Bulletins (`bulletins.json`, NTWC only) and PTWC products (`operator_raw.json`)
 
@@ -83,7 +93,9 @@ product whose stated origin time (parsed from `ORIGIN TIME ...`, `TIME - ...` or
 HST, ChST, SST, AKST/AKDT, PST/PDT and others) is more than 10 min from the event origin is dropped and listed in
 `operator_raw.json` → `skipped_other_quake` (PTWC) or counted (NTWC). A product that states no origin (for example a
 cancellation) is dropped only if its VTEC event number belongs to another earthquake's product. Dropped as other
-earthquakes: Iquique 10 (the 3 April 2014 M7.7 aftershock), Davao 17, Rat Islands 10, others 0 to 3.
+earthquakes: Iquique 10 (the 3 April 2014 M7.7 aftershock), Davao 17, Mindanao 2023 15, Rat Islands 10, Kaikoura 8,
+New Ireland 7, Loyalty 5, Pisco 4, Samoa 4, others 0 to 3. The aftershock itself is an event of its own
+(2014-04-03-iquique-aftershock), and the mainshock's products are dropped from it.
 
 **Issue time.** `issued_utc` is the WMO header time (DDHHMM, resolved against the archive's entry time). It is the
 transmission minute, truncated: IEM's own `entered` time is the in-text issuance line and can be 1 to 5 min earlier
@@ -125,7 +137,7 @@ Level rules (implemented in `src/tsunamisim_core/bulletins.py`):
   ABOVE 0.3 METERS FOR ANY COAST" sets every country an earlier PTWS message mentioned to 0 (`implied_zero`). PTWC
   never writes per-coast "threat has passed" lines in this data; the passed statements are global. The legacy
   boilerplate "LOCAL AUTHORITIES CAN ASSUME THE THREAT IS PASSED" does not count.
-- **Legacy PTWC bulletins** (2010, 2011, 2012, 2014): "TSUNAMI WARNING IS (IN EFFECT|REMAINS IN EFFECT) FOR a / b / c"
+- **Legacy PTWC bulletins** (2006 to April 2014): "TSUNAMI WARNING IS (IN EFFECT|REMAINS IN EFFECT) FOR a / b / c"
   → 2, "TSUNAMI WATCH ..." → 1, information bulletin → none. Each bulletin restates the complete lists, so a country
   listed before and absent now is set to 0; "IS NOW CANCELLED FOR <list>" sets those to 0; a cancellation sets all.
 - **US territories**: VTEC like Hawaii, mapped to `GUAM` + `NORTHERN MARIANAS` (TSUGUM) or `AMERICAN SAMOA` (TSUPPG);
@@ -133,8 +145,11 @@ Level rules (implemented in `src/tsunamisim_core/bulletins.py`):
 
 Country names are canonicalised (`canon_country`: `N. MARIANAS`, `CNMI` → `NORTHERN MARIANAS`; `FR. POLYNESIA` →
 `FRENCH POLYNESIA`; `BELAU` → `PALAU`; `CHINESE TAIPEI` → `TAIWAN`; `... IS.` → `... ISLAND(S)`; a `USA-` prefix is
-ignored). PTWC occasionally drops a separator at a line end ("COLOMBIA COSTA RICA") or writes two dots; such runs are
-split into known names. All 60 distinct names parsed across the events resolve to the 66 known PTWS names in `KNOWN_COUNTRIES`.
+ignored; `MINAMITORISHIMA`, the Japanese name the 2013 bulletins use, → `MARCUS ISLAND`). PTWC occasionally drops a
+separator at a line end ("COLOMBIA COSTA RICA") or writes two dots; such runs are split into known names. Santa Cruz
+2013 bulletins 6 and 8 run two names together without a space ("CHUUKJARVIS ISLAND"); that one string is split into
+`CHUUK` and `JARVIS ISLAND` by an explicit table (`_RUN_TOGETHER`), since their forecast-point tables list both. All
+60 distinct names parsed across the 29 events resolve to the 66 known PTWS names in `KNOWN_COUNTRIES`.
 
 ### `operator.json` (R5)
 
@@ -150,14 +165,25 @@ Products that set no zone are dropped. With the current zones.json (46 zones) ev
 
 | event | PTWC | kinds | NTWC | Hawaii max level |
 |---|---|---|---|---|
+| 2006-11-15-kuril | 10 | 4 legacy, 6 hawaii | 6 of 12 | 1 |
+| 2007-08-15-pisco | 8 | 4 legacy, 4 hawaii | 4 of 8 | 1 |
+| 2009-09-29-samoa | 11 | 4 legacy, 7 hawaii | 9 of 18 | 1 |
 | 2010-02-27-maule | 46 | 27 legacy, 19 hawaii | 25 of 50 | 2 |
 | 2011-03-11-tohoku | 43 | 27 legacy, 16 hawaii | 29 of 56 | 2 |
 | 2012-10-28-haida-gwaii | 16 | 3 legacy, 13 hawaii | 13 of 26 | 2 |
+| 2013-02-06-santa-cruz | 10 | 7 legacy, 3 hawaii | 3 of 3 | 0 |
 | 2014-04-01-iquique | 28 | 7 legacy, 20 hawaii, 1 samoa | 4 of 4 | 1 |
+| 2014-04-03-iquique-aftershock | 7 | 3 legacy, 2 hawaii, 2 samoa | 2 of 2 | 0 |
 | 2015-09-16-illapel | 74 | 27 ptws, 23 hawaii, 2 guam, 22 samoa | 23 of 65 | 1 |
+| 2016-04-16-ecuador | 8 | 5 ptws, 1 hawaii, 1 guam, 1 samoa | 2 of 4 | 0 |
+| 2016-11-13-kaikoura | 9 | 3 ptws (info), 2 hawaii, 2 guam, 2 samoa | 3 of 9 | 0 |
+| 2016-12-17-new-ireland | 10 | 4 ptws, 2 hawaii, 2 guam, 2 samoa | 2 of 6 | 0 |
 | 2020-07-22-simeonof | 10 | 3 ptws, 3 hawaii, 2 guam, 2 samoa | 5 of 18 | 0 |
+| 2021-02-10-loyalty | 13 | 7 ptws, 2 hawaii, 2 guam, 2 samoa | 2 of 5 | 0 |
 | 2021-03-04-kermadec | 30 | 20 ptws, 4 hawaii, 2 guam, 4 samoa | 4 of 8 | 0 (watch) |
 | 2021-07-29-chignik | 10 | 3 ptws, 3 hawaii, 2 guam, 2 samoa | 7 of 22 | 0 (watch) |
+| 2022-09-19-michoacan | 11 | 7 ptws, 2 hawaii, 1 guam, 1 samoa | 1 of 5 | 0 |
+| 2023-12-02-mindanao | 8 | 3 ptws, 1 hawaii, 3 guam, 1 samoa | 1 of 5 | 0 |
 | 2025-07-16-sand-point | 4 | 1 ptws (info), 1 hawaii, 1 guam, 1 samoa | 5 of 18 | 0 |
 | 2025-07-20-kamchatka-foreshock | 7 | 3 ptws, 2 hawaii, 1 guam, 1 samoa | 1 of 3 | 0 (watch) |
 | 2025-07-29-kamchatka | 66 | 24 ptws, 20 hawaii, 9 guam, 13 samoa | 30 of 90 | 2 |
@@ -169,8 +195,8 @@ Products that set no zone are dropped. With the current zones.json (46 zones) ev
 | 2026-06-07-sarangani | 14 | 6 ptws, 2 hawaii, 3 guam, 3 samoa | 2 of 5 | 0 |
 | 2026-11-30-rat-islands | 6 | 2 ptws, 2 hawaii, 1 guam, 1 samoa | 4 of 18 | 0 |
 
-Every event has PTWC products in IEM. Sand Point 2025 and Tonga 2026 have only information statements from PTWC
-(no threat message).
+Every event has PTWC products in IEM. Kaikoura 2016, Sand Point 2025 and Tonga 2026 have only information statements
+from PTWC (no threat message). "Legacy" counts the pre-October-2014 TSUPAC/TIBPAC bulletins (`ptws-legacy`).
 
 Kamchatka 2025 checks: PTWS message 1 header 23:34Z (M8.0; tsunami.gov says 23:34:36Z), threat "hazardous waves
 possible" for Russia and Japan; Hawaii watch 23:34Z, watch supplement 00:18Z, **warning 00:43Z** (2:43 pm HST),
@@ -180,14 +206,17 @@ text 0157 UTC) sets 59 countries to 0.
 
 ## 3. Gaps and known limits
 
-- **ComCat, 2010 to 2012**: no real-time solution versions (section 1); the session uses NTWC bulletin parameters.
-- **JMA**: no public archive of JMA's tsunami bulletins for these dates; no JMA products in `bulletins.json`, and the
-  `get_bulletins` tool says it returns NTWC's bulletins only.
+- **ComCat, 2006 to 2012**: no real-time solution versions (section 1); the session uses NTWC bulletin parameters.
+- **JMA**: JMA's tsunami bulletins for past events are not publicly archived (JMA publishes current products only),
+  so `bulletins.json` holds no JMA products and the `get_bulletins` tool says it returns NTWC's bulletins only. The
+  forward collector (`collector/`, `docs/collector.md`) now saves JMA's XML products as they are issued, so future
+  events can carry them; no V1 event uses them.
 - **Missing messages in IEM** (message-number gaps): Maule 2010 Hawaii message 1 (the stream starts at message 2, an
   advisory, 06:49Z) and NTWC TSUWCA messages 1 to 4; PTWS bulletin 26 is absent but a bulletin numbered 20 appears at
   08:59Z on 28 Feb (likely PTWC's typo for 26). Tohoku 2011 Hawaii message 14 and NTWC TSUWCA messages 1 to 2.
-  Illapel 2015 NTWC TSUWCA messages 2 to 3. Apparent gaps where numbering continues from information statements
-  (Haida Gwaii and Iquique TSUHWX, the TSUPPG streams) are not gaps.
+  Illapel 2015 NTWC TSUWCA messages 2 to 3. Kuril 2006 Hawaii message 2; Pisco 2007 PTWS bulletin 2; Santa Cruz
+  2013 PTWS bulletin 7. Apparent gaps where numbering continues from information statements (Haida Gwaii, Iquique
+  and Pisco TSUHWX, the 2014 aftershock's TSUPAC, the TSUPPG streams) are not gaps.
 - **Issue-time precision**: minute (WMO header). The tsunami.gov per-message JSON
   (`https://www.tsunami.gov/events/PHEB/<yyyy>/<mm>/<dd>/<PTWC event id>/<message>/<WMO id>/PHEB.json`, PTWC event id
   = ComCat `pt` origin code without `pt`) has seconds for recent events; not used in V1.

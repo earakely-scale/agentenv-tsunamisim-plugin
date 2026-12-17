@@ -65,10 +65,11 @@ Causes, computed once per session (deterministic):
   own event time, so not a real publication time) is never visible; the one such row is Rat Islands 2026's first NTWC
   origin, whose first visible solution is then USGS's at origin + 11.8 min.
 - DART trigger state (`list_darts` `triggered`, `trigger_utc`) shows from `trigger_utc` + `latency_s`.
-- Pre-2014 events (2010 Maule, 2011 Tohoku, 2012 Haida Gwaii): ComCat re-released every version in 2014 or later, so
-  no version is visible by origin + 24 h. The session then uses `data.bulletin_solutions`: the earthquake parameters
-  in NTWC's bulletins, one solution per change, `source: "at-bulletin"`, released at the bulletin's issue time
-  (`comcat_source: "ntwc-bulletins"`). The first one is visible at origin + 14.8 min (Maule), 11.6 min (Tohoku) and
+- Pre-2013 events (2006 Kuril, 2007 Pisco, 2009 Samoa, 2010 Maule, 2011 Tohoku, 2012 Haida Gwaii): ComCat
+  re-released every version in 2014 or later, so no version is visible by origin + 24 h. The session then uses
+  `data.bulletin_solutions`: the earthquake parameters in NTWC's bulletins, one solution per change, `source:
+  "at-bulletin"`, released at the bulletin's issue time (`comcat_source: "ntwc-bulletins"`). The first one is visible
+  at origin + 16.8 min (Kuril 2006), 14.1 min (Pisco), 13.8 min (Samoa), 14.8 min (Maule), 11.6 min (Tohoku) and
   2.9 min (Haida Gwaii).
 
 ## Tools
@@ -107,7 +108,11 @@ OpenAI function definitions are in `tools.TOOL_SPECS`. Notes:
   lost (not charged).
 - If Y_zk >= θ_k but T_end is null (inconsistent truth) T_end is taken as the horizon and a note is logged.
 - A censored zone scores only thresholds its reading established (Y_zk >= θ_k), and nothing after its gauge was lost
-  + 1 h (`t_lost` + 60 min): no miss and no false alarm (`SCORING_VERSION` "v1a-2"); unobserved zones are not scored.
+  + 1 h (`t_lost` + 60 min): no miss and no false alarm (since `SCORING_VERSION` "v1a-2"); unobserved zones are not
+  scored.
+- A threshold whose truth flag `threshold_scored` is false (the truth v1b-1 noise band: |Y_zk − θ_k| < 3 ×
+  `qc_hf_sigma`) is not scored for that zone: no miss and no false alarm (`truth_arrays` `noise_ok`; `SCORING_VERSION`
+  "v1b-1"). Truth files without the flag score every threshold.
 - False-alarm zone-hours: zone-minutes with any false-alarm term, / 60.
 - `score_products` also returns C_idle (the same grid with every level 0), S_event and the stratum (threat: an
   observed zone with Z >= 1 m; advisory: max H2 0.3-1 m; null). `scoring.skill(rows)` pools S over events, overall and
