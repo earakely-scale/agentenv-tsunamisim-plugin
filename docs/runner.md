@@ -238,8 +238,25 @@ answer in m, answer bin, PTWC truth and answer), `parse_error`, `finish_reason`,
 first 4000 characters), `usage`, `params_sent`, `wall_s` and `error` (redacted; `--resume` re-asks events with an
 error). stdout gets one line per event; stderr a pooled summary per model. The key is handled as in the runner
 (never printed or logged). `scripts/hub_dataset.py` adds the pooled results to the dataset card when `runs/recall`
-exists. Tests run the probe against a fake endpoint on localhost (`tests/test_recall_probe.py`); no probe has been run
-against a real model yet.
+exists. Tests run the probe against a fake endpoint on localhost (`tests/test_recall_probe.py`).
+
+**Results (2026-12-17, data truth v1b-2, all 29 events, `--reasoning-effort high`, no errors).**
+
+| Model | Heights answered | Height accuracy (baseline) | recall | PTWC levels answered | Level accuracy (baseline) | recall |
+|---|---:|---:|---:|---:|---:|---:|
+| Claude Opus 5.5 | 39 / 1008 | 0.897 (0.385) | 0.83 | 807 / 1008 | 0.940 (0.855) | 0.59 |
+| GPT-6.1 Terra | 2 / 1008 | 1.000 (0.000) | 1.00 | 14 / 1008 | 1.000 (0.643) | 1.00 |
+
+- Claude gives PTWC levels for every event up to 2025-12-08 Aomori and declines on all four 2026 events (Tonga deep,
+  Sanriku, Sarangani, Rat Islands), although its stated cutoff is June 2026. Its heights come mostly from 2010 Maule
+  (20 of 26 zones, 18 in the right bin), 2015 Illapel (7) and 2011 Tohoku (4). Level recall is high on the large
+  events: 2009 Samoa 0.92, 2025 Kamchatka 0.91 (45 zones), 2015 Illapel 0.47; it is 0 or negative on most small ones.
+- Terra declines almost everything (2 heights, 14 levels), so the probe cannot tell what it remembers.
+- Caveat: a PTWC level can be reasoned out from the magnitude and the distance, without memory, so level recall
+  above 0 is not proof of contamination. The probe has no forced-guess control yet (asking for a best guess on
+  every zone, so the same inference can be measured on events after the cutoff). The cutoff comparison, which
+  controls for this through the reference players, has only two post-cutoff events so far (2026 Sarangani and Rat
+  Islands).
 
 ## Pilot (2026-12-16)
 
