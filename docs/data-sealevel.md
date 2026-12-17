@@ -308,6 +308,10 @@ advisory events, and the other six are null. The split of all 29 events is in `d
   tide on those dates. The unit check only screens unlisted sensors, so these zones are now unobserved rather than
   read from `prs`; a tide check on listed sensors too would recover them but changes the sensor choice on many other
   gauge files (not done).
+- The truth QC constants (for example `QC_MAX_FLAGS = 16`, the offset and control-window limits) were set on
+  2026-12-16 while looking at events that the 2026-12-17 re-split put in eval (Maule 2010, Illapel 2015, Kamchatka
+  2025). They are verifier QC, applied the same way to every event and never to an agent's products, but they were not
+  chosen blind to the eval set.
 - Censored by the offset QC (gauge clipped or failed after reading the wave): 2010 Maule CL-TALCAHUANO (1.805 m,
   lost 08:28Z, the Talcahuano gauge was destroyed), 2010 Maule PF-MARQUESAS (2.291 m, Nuku Hiva clipping at about
   +2.2 m), 2015 Illapel PF-MARQUESAS (1.096 m, lost 10:42Z, then stuck at about +1.1 m).
