@@ -1,0 +1,2 @@
+collect/index/*.jsonl merge=union
+collect/runs/*.jsonl merge=union
