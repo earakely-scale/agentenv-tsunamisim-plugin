@@ -1,0 +1,14 @@
+{
+    "@context": {
+        "@version": "1.1",
+        "@vocab": "https://api.weather.gov/ontology#"
+    },
+    "@id": "https://api.weather.gov/products/c1ac6ee8-c605-4daa-90ca-3672b3521a46",
+    "id": "c1ac6ee8-c605-4daa-90ca-3672b3521a46",
+    "wmoCollectiveId": "WEAK63",
+    "issuingOffice": "PAAQ",
+    "issuanceTime": "2026-12-16T21:21:00+00:00",
+    "productCode": "TIB",
+    "productName": "Tsunami Bulletin",
+    "productText": "\n000\nWEAK63 PAAQ 162121\nTIBSPN\n\nBoletin Informativo de Tsunami Numero 1\nNWS Centro Nacional de Alerta de Tsunami Palmer AK\n1221 PM AKST Wed Dec 16 2026\n\n...ESTE ES UN MENSAJE INFORMATIVO DE TSUNAMI...\n\nEVALUACION\n----------\n * Ha ocurrido un terremoto; no hay peligro de tsunami.\n\n\nPARAMETROS PRELIMINARES DEL TERREMOTO\n-------------------------------------\n\n * LOS SIGUIENTES PARAMETROS ESTAN BASADOS EN UNA EVALUACION\n   PRELIMINAR RAPIDA Y PUEDEN VARIAR.\n\n * Magnitud          5.5\n * Tiempo de Origen  1213 AKST Dec 16 2026\n                     1313  PST Dec 16 2026\n                     2113  UTC Dec 16 2026\n * Coordenadas       51.9 Norte 178.2 Este\n * Profundidad       106 millas\n * Localizacion      45 millas NW de Amchitka, Alaska\n                     220 millas W de Adak, Alaska\n\n\nINFORMACION ADICIONAL Y PROXIMA ACTUALIZACION\n---------------------------------------------\n * Los parametros del terremoto estan basados en informacion\n   preliminar.\n\n * Informacion adicional sera emitida por el Servicio Geologico\n   de Los Estados Unidos (earthquake.usgs.gov) o la\n   correspondiente red sismica regional.\n\n * Este sera el unico mensaje proveniente del Centro Nacional de\n   Alerta de Tsunami de Los Estados Unidos para este evento\n   a menos que se disponga de informacion adicional.\n\n$$\n\n"
+}

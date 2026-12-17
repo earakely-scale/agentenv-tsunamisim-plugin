@@ -1,0 +1,14 @@
+{
+    "@context": {
+        "@version": "1.1",
+        "@vocab": "https://api.weather.gov/ontology#"
+    },
+    "@id": "https://api.weather.gov/products/9fdd12d2-6555-4f33-bdbf-c660dbb3a49c",
+    "id": "9fdd12d2-6555-4f33-bdbf-c660dbb3a49c",
+    "wmoCollectiveId": "WEAK53",
+    "issuingOffice": "PAAQ",
+    "issuanceTime": "2026-12-13T19:55:00+00:00",
+    "productCode": "TIB",
+    "productName": "Tsunami Bulletin",
+    "productText": "\n000\nWEAK53 PAAQ 131955\nTIBAK1\n\nTsunami Information Statement Number 1\nNWS National Tsunami Warning Center Palmer AK\n1055 AM AKST Sun Dec 13 2026\n\n...THIS IS A TSUNAMI INFORMATION STATEMENT...\n\nEVALUATION\n----------\n * An earthquake has occurred; a tsunami is not expected.\n\n\nPRELIMINARY EARTHQUAKE PARAMETERS\n---------------------------------\n\n * The following parameters are based on a rapid preliminary\n   assessment of the earthquake and changes may occur.\n\n * Magnitude      5.6\n * Origin Time    1046 AKST Dec 13 2026\n                  1146  PST Dec 13 2026\n                  1946  UTC Dec 13 2026\n * Coordinates    51.1 North 176.6 East\n * Depth          16 miles\n * Location       90 miles SE of Buldir I., Alaska\n                  295 miles SW of Adak, Alaska\n\n\nADDITIONAL INFORMATION AND NEXT UPDATE\n--------------------------------------\n * Further information will be issued by the United States\n   Geological Survey (earthquake.usgs.gov) or the appropriate\n   regional seismic network.\n\n * This will be the only U.S. National Tsunami Warning Center\n   message issued for this event unless additional information\n   becomes available.\n\n$$\n\n"
+}

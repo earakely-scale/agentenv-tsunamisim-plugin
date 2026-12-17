@@ -1,0 +1,14 @@
+{
+    "@context": {
+        "@version": "1.1",
+        "@vocab": "https://api.weather.gov/ontology#"
+    },
+    "@id": "https://api.weather.gov/products/37b7ad1e-e840-4ad4-aa99-436636acb96c",
+    "id": "37b7ad1e-e840-4ad4-aa99-436636acb96c",
+    "wmoCollectiveId": "WEAK53",
+    "issuingOffice": "PAAQ",
+    "issuanceTime": "2026-12-11T13:24:00+00:00",
+    "productCode": "TIB",
+    "productName": "Tsunami Bulletin",
+    "productText": "\n000\nWEAK53 PAAQ 111324\nTIBAK1\n\nTsunami Information Statement Number 1\nNWS National Tsunami Warning Center Palmer AK\n424 AM AKST Fri Dec 11 2026\n\n...THIS IS A TSUNAMI INFORMATION STATEMENT...\n\nEVALUATION\n----------\n * There is NO tsunami danger from this earthquake.\n\n\nPRELIMINARY EARTHQUAKE PARAMETERS\n---------------------------------\n\n * The following parameters are based on a rapid preliminary\n   assessment of the earthquake and changes may occur.\n\n * Magnitude      5.2\n * Origin Time    0420 AKST Dec 11 2026\n                  0520  PST Dec 11 2026\n                  1320  UTC Dec 11 2026\n * Coordinates    51.5 North 179.9 West\n * Depth          1 miles\n * Location       45 miles E of Amchitka, Alaska\n                  145 miles SW of Adak, Alaska\n\n\nADDITIONAL INFORMATION AND NEXT UPDATE\n--------------------------------------\n * Further information will be issued by the United States\n   Geological Survey (earthquake.usgs.gov) or the appropriate\n   regional seismic network.\n\n * This will be the only U.S. National Tsunami Warning Center\n   message issued for this event unless additional information\n   becomes available.\n\n$$\n\n"
+}

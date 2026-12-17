@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report xmlns="http://xml.kishou.go.jp/jmaxml1/" xmlns:jmx="http://xml.kishou.go.jp/jmaxml1/">
+<Control>
+<Title>震源・震度に関する情報</Title>
+<DateTime>2026-12-11T06:16:44Z</DateTime>
+<Status>通常</Status>
+<EditorialOffice>大阪管区気象台</EditorialOffice>
+<PublishingOffice>気象庁</PublishingOffice>
+</Control>
+<Head xmlns="http://xml.kishou.go.jp/jmaxml1/informationBasis1/">
+<Title>震源・震度情報</Title>
+<ReportDateTime>2026-12-11T15:16:00+09:00</ReportDateTime>
+<TargetDateTime>2026-12-11T15:16:00+09:00</TargetDateTime>
+<EventID>20261211151403</EventID>
+<InfoType>発表</InfoType>
+<Serial>1</Serial>
+<InfoKind>地震情報</InfoKind>
+<InfoKindVersion>1.0_1</InfoKindVersion>
+<Headline>
+<Text>１１日１５時１４分ころ、地震がありました。</Text>
+</Headline>
+</Head>
+<Body xmlns="http://xml.kishou.go.jp/jmaxml1/body/seismology1/" xmlns:jmx_eb="http://xml.kishou.go.jp/jmaxml1/elementBasis1/">
+<Earthquake>
+<OriginTime>2026-12-11T15:14:00+09:00</OriginTime>
+<ArrivalTime>2026-12-11T15:14:00+09:00</ArrivalTime>
+<Hypocenter>
+<Area>
+<Name>熊本県天草・芦北地方</Name>
+<Code type="震央地名">743</Code>
+<jmx_eb:Coordinate description="北緯３２．２度　東経１３０．５度　深さ　１０ｋｍ" >+32.2+130.5-10000/</jmx_eb:Coordinate>
+</Area>
+</Hypocenter>
+<jmx_eb:Magnitude type="Mj" description="Ｍ２．４">2.4</jmx_eb:Magnitude>
+</Earthquake>
+<Intensity>
+<Observation>
+<CodeDefine>
+<Type xpath="Pref/Code">地震情報／都道府県等</Type>
+<Type xpath="Pref/Area/Code">地震情報／細分区域</Type>
+<Type xpath="Pref/Area/City/Code">気象・地震・火山情報／市町村等</Type>
+<Type xpath="Pref/Area/City/IntensityStation/Code">震度観測点</Type>
+</CodeDefine>
+<MaxInt>1</MaxInt>
+<Pref><Name>鹿児島県</Name><Code>46</Code><MaxInt>1</MaxInt>
+<Area><Name>鹿児島県薩摩</Name><Code>770</Code><MaxInt>1</MaxInt>
+<City><Name>伊佐市</Name><Code>4622400</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>伊佐市大口山野</Name><Code>4622400</Code><Int>1</Int></IntensityStation>
+</City>
+</Area>
+</Pref>
+</Observation>
+</Intensity>
+<Comments>
+<ForecastComment codeType="固定付加文">
+<Text>この地震による津波の心配はありません。</Text>
+<Code>0215</Code>
+</ForecastComment>
+</Comments>
+</Body>
+</Report>

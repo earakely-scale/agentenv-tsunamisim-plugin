@@ -1,0 +1,45 @@
+
+WEAK53 PAAQ 162121
+TIBAK1
+
+Tsunami Information Statement Number 1
+NWS National Tsunami Warning Center Palmer AK
+1221 PM AKST Wed Dec 16 2026
+
+...THIS IS A TSUNAMI INFORMATION STATEMENT...
+
+EVALUATION
+----------
+ * There is NO tsunami danger from this earthquake.
+
+
+PRELIMINARY EARTHQUAKE PARAMETERS
+---------------------------------
+
+ * The following parameters are based on a rapid preliminary
+   assessment of the earthquake and changes may occur.
+
+ * Magnitude      5.5
+ * Origin Time    1213 AKST Dec 16 2026
+                  1313  PST Dec 16 2026
+                  2113  UTC Dec 16 2026
+ * Coordinates    51.9 North 178.2 East
+ * Depth          106 miles
+ * Location       45 miles NW of Amchitka, Alaska
+                  220 miles W of Adak, Alaska
+
+
+ADDITIONAL INFORMATION AND NEXT UPDATE
+--------------------------------------
+ * Further information will be issued by the United States
+   Geological Survey (earthquake.usgs.gov) or the appropriate
+   regional seismic network.
+
+ * This will be the only U.S. National Tsunami Warning Center
+   message issued for this event unless additional information
+   becomes available.
+
+$$
+
+
+
