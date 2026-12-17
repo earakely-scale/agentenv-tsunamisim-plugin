@@ -55,8 +55,8 @@ held-out events.
   2025-07-16-sand-point to 2026-11-30-rat-islands: the "recent" slice (10 events), reported alongside the eval
   results. Maule and Illapel were dev events before 2026-12-17. The run-time DART rules chosen on 2026-12-16 used
   them; those rules are unchanged (`docs/forecast-v1.md` section 3).
-- **(as built)** The 2006 and 2007 events have gauge records for 8 zones only (no IOC data at the zone stations for
-  those dates); their other zones are unobserved and unscored. Reason: they are kept for their Hawaii advisory records
+- **(as built)** The 2006 and 2007 events have gauge records for 8 zones only (the 7 CO-OPS zones and PW-MALAKAL; the
+  other IOC zone stations have no data for those dates); their other zones are unobserved and unscored. Reason: they are kept for their Hawaii advisory records
   (`docs/data-sealevel.md`).
 
 ## 2. Zones: `data/v1/zones.json`
@@ -176,7 +176,7 @@ never read it. Reason: it is built from information no duty scientist has (red t
 `truth.json`: per zone, never shown to the agent:
 
 ```json
-{"truth_version": "v1a-1", "zones": {"HI-HILO": {"observed": true, "gauge": "coops:1617760",
+{"truth_version": "v1b-1", "zones": {"HI-HILO": {"observed": true, "gauge": "coops:1617760",
  "H2": 1.5, "Z": 1.217, "T_z": "...Z", "T_end": {"0.3": "...Z", "1": "...Z", "3": null}, "completeness": 1.0,
  "censored": false, "detide": "coops-prediction"}}}
 ```

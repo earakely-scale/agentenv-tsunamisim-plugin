@@ -214,9 +214,12 @@ text 0157 UTC) sets 59 countries to 0.
 - **Missing messages in IEM** (message-number gaps): Maule 2010 Hawaii message 1 (the stream starts at message 2, an
   advisory, 06:49Z) and NTWC TSUWCA messages 1 to 4; PTWS bulletin 26 is absent but a bulletin numbered 20 appears at
   08:59Z on 28 Feb (likely PTWC's typo for 26). Tohoku 2011 Hawaii message 14 and NTWC TSUWCA messages 1 to 2.
-  Illapel 2015 NTWC TSUWCA messages 2 to 3. Kuril 2006 Hawaii message 2; Pisco 2007 PTWS bulletin 2; Santa Cruz
-  2013 PTWS bulletin 7. Apparent gaps where numbering continues from information statements (Haida Gwaii, Iquique
-  and Pisco TSUHWX, the 2014 aftershock's TSUPAC, the TSUPPG streams) are not gaps.
+  Illapel 2015 NTWC TSUWCA messages 2 to 3. Pisco 2007 PTWS bulletin 2; Santa Cruz 2013 PTWS bulletin 7. Apparent
+  gaps where numbering continues from information statements (Haida Gwaii, Iquique and Pisco TSUHWX, the 2014
+  aftershock's TSUPAC, the TSUPPG streams) are not gaps. Kuril 2006 Hawaii message 2 is not missing: IEM has it
+  (12:17Z, issued after message 3), but its text gives the origin as "0200 PM HST 30 NOV 2006" (PTWC's typo), so the
+  parser drops it as another earthquake's (`skipped_other_quake`); message 4, four minutes later, repeats the same
+  Hawaii watch with the right origin.
 - **Issue-time precision**: minute (WMO header). The tsunami.gov per-message JSON
   (`https://www.tsunami.gov/events/PHEB/<yyyy>/<mm>/<dd>/<PTWC event id>/<message>/<WMO id>/PHEB.json`, PTWC event id
   = ComCat `pt` origin code without `pt`) has seconds for recent events; not used in V1.
