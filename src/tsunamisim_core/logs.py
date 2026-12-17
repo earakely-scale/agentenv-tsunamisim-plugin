@@ -61,6 +61,7 @@ def episode_log(s: Session, policy: str, tag: str, *, model: str | None = None, 
         "settings": {k: v for k, v in s.settings.items() if k != "forecast_module"},
         "t_start_utc": D.epoch_to_iso(s.t_start), "horizon_utc": D.epoch_to_iso(s.horizon),
         "horizon_source": s.horizon_source, "end_utc": D.epoch_to_iso(s.now), "end_reason": s.end_reason,
+        "tool_cap_utc": D.epoch_to_iso(s.tool_cap_t) if s.tool_cap_t is not None else None,
         "done": s.done, "n_turns": s.turn, "n_tool_calls": len(s.calls),
         "zones": [{"zone_id": z["zone_id"], "name": z["name"], "region": z["region"], "lat": z["lat"],
                    "lon": z["lon"]} for z in s.zones],
@@ -100,7 +101,7 @@ def result_row(log: dict) -> dict:
     sc = log.get("score") or {}
     return {"task_id": log["task_id"], "event_id": log["event"]["event_id"], "split": log["event"]["split"],
             "policy": log["policy"], "model": log.get("model"), "tag": log["tag"], "end_reason": log["end_reason"],
-            "n_turns": log["n_turns"], "n_tool_calls": log["n_tool_calls"], "n_products": len(log["products"]),
+            "tool_cap_utc": log.get("tool_cap_utc"), "n_turns": log["n_turns"], "n_tool_calls": log["n_tool_calls"], "n_products": len(log["products"]),
             "C": sc.get("C"), "miss": sc.get("miss"), "fa": sc.get("fa"), "fa_zone_hours": sc.get("fa_zone_hours"),
             "C_idle": sc.get("C_idle"), "S_event": sc.get("S_event"), "stratum": sc.get("stratum"),
             "has_truth": sc.get("has_truth")}

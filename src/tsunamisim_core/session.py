@@ -34,6 +34,8 @@ DEFAULTS = {
     "heartbeat_s": 3600,          # default wake-up 60 min after the previous one
     "merge_s": 600,               # wake-ups closer than 10 min merge
     "max_turns": 120,
+    "max_tool_calls": 1000,       # runaway guard: past it only issue_product runs (end_turn still ends a turn)
+    "tool_cap_grace": 200,        # hard stop: the episode ends (tool_cap) this many calls after max_tool_calls
     "min_horizon_s": 6 * 3600,
     "max_horizon_s": 24 * 3600,
     "horizon_pad_s": 2 * 3600,    # last T_end + 2 h (horizon_mode "truth" only)
@@ -128,6 +130,8 @@ class Session:
         self.turn = 0
         self.done = False
         self.end_reason: str | None = None
+        self.tool_cap_t: float | None = None   # when the tool budget (max_tool_calls) was used up
+        self.calls_in_flight = 0                # 1 while tools.call_tool runs end_turn, so its digest counts that call
         self.products: list[dict] = []
         self.scheduled: list[dict] = []      # privileged products (references R5, clairvoyant) at fixed times
         self.reminder: float | None = None
@@ -220,7 +224,11 @@ class Session:
                 rel["bulletins"].append({"issued_utc": bl["issued_utc"], "center": bl["center"], "pil": bl["pil"],
                                          "headline": bl["headline"]})
             elif kind == "dart_trigger":
-                rel["dart_triggers"].append({"station": p["station"], "trigger_utc": D.epoch_to_iso(t)})
+                # event mode began at the trigger; the trigger is known (announced) once its first event-mode sample
+                # is released, latency_s later (t)
+                d = self.ed.darts[p["station"]]
+                rel["dart_triggers"].append({"station": p["station"], "trigger_utc": D.epoch_to_iso(d.trigger),
+                                             "announced_utc": D.epoch_to_iso(t)})
             elif kind == "gauge_alarm":
                 g = self.ed.gauges[p["gauge_id"]]
                 rel["gauge_alarms"].append({"gauge_id": p["gauge_id"], "name": g.name,
@@ -268,7 +276,8 @@ class Session:
         for b in rel["bulletins"]:
             lines.append(f"- Bulletin {b['center']} {b['pil']} issued {b['issued_utc']}: {b['headline']}")
         for d in rel["dart_triggers"]:
-            lines.append(f"- DART {d['station']} entered event mode at {d['trigger_utc']}")
+            lines.append(f"- DART {d['station']} entered event mode at {d['trigger_utc']} (announced at "
+                         f"{d['announced_utc']}, when its first event-mode sample was released)")
         for g in rel["gauge_alarms"]:
             lines.append(f"- Gauge alarm: {g['gauge_id']} ({g['name']}) residual {g['residual_m']:+.2f} m at "
                          f"{g['sample_utc']}")
@@ -280,10 +289,33 @@ class Session:
                          + "; all other zones none.")
         else:
             lines.append("Levels in effect: none (no zone has an advisory or warning).")
-        lines.append(f"Turn {w['turn']} of at most {self.settings['max_turns']}; tool calls used {len(self.calls)} of "
-                     f"{self.settings.get('max_tool_calls', 400)}. Next scheduled wake-up "
-                     f"{D.epoch_to_iso(self.timer())} (sooner if new data arrives). Call end_turn when done.")
+        lines.append(f"Turn {w['turn']} of at most {self.settings['max_turns']}; {self.budget_text()}. Next scheduled "
+                     f"wake-up {D.epoch_to_iso(self.timer())} (sooner if new data arrives). Call end_turn when done.")
         return "\n".join(lines)
+
+    # ------------------------------------------------------------ the tool budget (runaway guard)
+
+    @property
+    def tool_cap(self) -> int:
+        return int(self.settings["max_tool_calls"])
+
+    @property
+    def tool_hard_stop(self) -> int:
+        return self.tool_cap + int(self.settings["tool_cap_grace"])
+
+    def budget_exhausted(self) -> bool:
+        """True once max_tool_calls calls have been made: from then on only issue_product runs (and end_turn ends a
+        turn), until the episode ends at the horizon, the turn cap, or tool_hard_stop calls (end reason tool_cap)."""
+        return len(self.calls) >= self.tool_cap
+
+    def budget_text(self) -> str:
+        """The budget line of a wake-up digest. It counts the end_turn call that led to the wake-up."""
+        n, cap = len(self.calls) + self.calls_in_flight, self.tool_cap
+        if n < cap:
+            return f"tool calls used {n} of {cap}"
+        at = D.epoch_to_iso(self.tool_cap_t if self.tool_cap_t is not None else self.now)
+        return (f"tool budget exhausted ({cap}/{cap} calls used, at {at}): only issue_product runs now (end_turn still "
+                f"ends a turn), and the episode ends after {max(self.tool_hard_stop - n, 0)} more calls of any kind")
 
     # ------------------------------------------------------------ clock and turns
 

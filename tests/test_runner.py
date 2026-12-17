@@ -268,6 +268,32 @@ def test_forced_end_after_max_calls_per_turn(tmp_path, monkeypatch):
     assert client.payloads[3]["messages"][-1]["content"].startswith(R.NOTE_FORCED_END)
 
 
+def test_spam_past_the_tool_budget_runs_products_only_until_the_hard_stop(tmp_path):
+    """A model that asks for 45 calls in every reply: 40 run per turn, then the turn is forced to end. Past the
+    budget (100 here) get_situation is refused and issue_product still runs; the hard stop (budget + 200) ends the
+    episode. A small turn cap ends it first when it comes sooner."""
+    def spam(payload, n):
+        calls = [("get_situation", {}) if i % 3 == 0 else ("issue_product", {"levels": {"ZA": 1 + i % 3},
+                                                                              "headline": f"spam {n}.{i}"})
+                 for i in range(45)]
+        return reply(None, calls)
+
+    _, log, client = run_fake(tmp_path, spam, max_tool_calls=100)
+    calls = [c for turn in log["turns"] for c in turn["calls"]]
+    assert log["end_reason"] == "tool_cap" and len(calls) == 300 and log["tool_cap_utc"] is not None
+    assert all(sum(1 for c in turn["calls"] if c["name"] != "end_turn") <= 40 for turn in log["turns"])
+    assert all(turn["agent"]["forced_end_turn"] for turn in log["turns"][:-1])
+    past = calls[100:]
+    assert all("tool budget exhausted" in c["output"]["error"] for c in past if c["name"] == "get_situation")
+    assert all(c["output"].get("accepted") for c in past if c["name"] == "issue_product")
+    assert sum(1 for c in past if c["name"] == "issue_product") > 100
+    assert any("tool budget exhausted (100/100 calls used" in last_user_turn(p) for p in client.payloads)
+
+    _, log, _ = run_fake(tmp_path / "turns", spam, max_tool_calls=100, max_turns=2)
+    calls = [c for turn in log["turns"] for c in turn["calls"]]
+    assert log["end_reason"] == "turn_cap" and len(calls) <= 2 * 41 and log["tool_cap_utc"] is None
+
+
 def test_calls_after_end_turn_in_one_reply_are_not_run(tmp_path):
     def eager(payload, n):
         if sum(1 for m in payload["messages"] if m["role"] == "user") == 1:

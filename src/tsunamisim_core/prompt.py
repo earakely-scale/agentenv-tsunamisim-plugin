@@ -6,7 +6,7 @@ from __future__ import annotations
 from .scoring import ALPHA, THETA, F
 from .session import COSTS_S, DEFAULTS
 
-PROMPT_VERSION = "p3"
+PROMPT_VERSION = "p4"   # p4: the 1000-call tool budget, past which only issue_product runs (p3: a 400-call cap)
 
 
 def _cost(name: str, costs: dict | None = None) -> str:
@@ -49,8 +49,12 @@ def system_prompt(zones: list[dict], settings: dict | None = None, max_calls_per
             "your context only as their wake-up message, the products you issued and that note (long tool outputs from "
             "earlier turns are dropped; call the tool again)." if context_note else
             "Before end_turn, write one or two plain sentences with your assessment and plan.")
-    caps = f"At most {s['max_turns']} turns and {s.get('max_tool_calls', 400)} tool calls per episode" + \
-        (f", and {max_calls_per_turn} tool calls per turn." if max_calls_per_turn else ".")
+    cap = int(s["max_tool_calls"])
+    stop = cap + int(s["tool_cap_grace"])
+    caps = (f"At most {s['max_turns']} turns per episode" +
+            (f" and {max_calls_per_turn} tool calls per turn" if max_calls_per_turn else "") +
+            f". The episode's tool budget is {cap} calls; once it is used up only issue_product still works (end_turn "
+            f"still ends a turn), so you can always change levels, and the episode ends at {stop} calls.")
 
     return f"""EXERCISE. You are the duty scientist at the Pacific Tsunami Warning Center (PTWC) in Honolulu. This is a \
 replay of a real earthquake on its real timeline: data arrive at the times they really became available, on a virtual \

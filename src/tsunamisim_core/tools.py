@@ -3,6 +3,10 @@
 `call_tool(session, name, args)` is the one entry point every driver uses (the in-process runner, the shell CLI and the
 reference policies): it validates arguments, computes the output at the current virtual time (only data visible now),
 charges the tool's cost, records the call and returns JSON-able output. Errors cost nothing and return {"error": ...}.
+
+The tool budget (contract section 5) is a runaway guard: once `max_tool_calls` calls (default 1000) have been made, only
+issue_product runs (end_turn still ends a turn) and every other tool answers an error, so levels never freeze; the
+episode ends with end reason `tool_cap` after `tool_cap_grace` (default 200) further calls of any kind.
 """
 
 from __future__ import annotations
@@ -15,9 +19,11 @@ import numpy as np
 
 from . import data as D
 from .products import dart_tide_fit, decimate, describe_levels, rnd, validate_levels
-from .session import EpisodeOver, Session, load_module
+from .session import DEFAULTS, EpisodeOver, Session, load_module
 
-MAX_TOOL_CALLS = 400
+MAX_TOOL_CALLS = DEFAULTS["max_tool_calls"]
+TOOL_CAP_GRACE = DEFAULTS["tool_cap_grace"]
+PAST_CAP_TOOLS = ("issue_product", "end_turn")   # what still runs once the tool budget is used up
 GAUGE_MINUTES_MAX = 1440
 BULLETIN_TEXT_MAX = 6000
 
@@ -445,15 +451,25 @@ def call_tool(s: Session, name: str, args: dict | str | None = None) -> dict:
     cost = 0.0
     if s.done:
         out = {"error": f"the episode is over ({s.end_reason})"}
+    elif s.budget_exhausted() and name not in PAST_CAP_TOOLS:
+        out = {"error": f"tool budget exhausted ({s.tool_cap}/{s.tool_cap}): only issue_product is available until "
+                        f"the episode ends (end_turn still ends the turn); the episode ends after "
+                        f"{max(s.tool_hard_stop - len(s.calls) - 1, 0)} more calls"}
     elif err:
         out = {"error": err}
     elif not isinstance(args, dict):
         out = {"error": "arguments must be a JSON object"}
+    elif name == "end_turn" and len(s.calls) + 1 >= s.tool_hard_stop:
+        s._finish("tool_cap")                    # the hard stop: the episode ends here, with no further wake-up
+        out = {"ended_turn": True, "done": True, "reason": s.end_reason}
     elif name == "end_turn":
+        s.calls_in_flight = 1
         try:
             w = s.end_turn()
         except EpisodeOver as e:
             w = {"done": True, "reason": str(e)}
+        finally:
+            s.calls_in_flight = 0
         out = {"ended_turn": True, **({"done": True, "reason": w["reason"]} if w.get("done") else
                                       {"wake": {"turn": w["turn"], "t_utc": w["t_utc"], "reasons": w["reasons"],
                                                 "digest": w["digest"]}})}
@@ -476,7 +492,14 @@ def call_tool(s: Session, name: str, args: dict | str | None = None) -> dict:
             out = {"error": f"internal error in {name}: {type(e).__name__}: {str(e)[:200]}", "internal": True}
     s.calls.append({"turn": turn, "name": name, "args": args if isinstance(args, dict) else {"_raw": str(args)},
                     "t_utc": _iso(t_call), "cost_s": cost, "output": out})
-    if not s.done and len(s.calls) >= s.settings.get("max_tool_calls", MAX_TOOL_CALLS):
+    n = len(s.calls)
+    if not s.done and s.tool_cap_t is None and n >= s.tool_cap:
+        s.tool_cap_t = s.now
+        out = {**out, "notice": f"tool budget exhausted ({s.tool_cap}/{s.tool_cap}): from now on only issue_product "
+                                f"runs (end_turn still ends the turn); the episode ends after "
+                                f"{max(s.tool_hard_stop - n, 0)} more calls"}
+    if not s.done and n >= s.tool_hard_stop:
         s._finish("tool_cap")
-        out = {**out, "notice": "tool-call cap reached: the episode is over"}
+        out = {**out, "notice": f"tool-call hard stop reached ({s.tool_hard_stop} calls: {s.tool_cap} plus "
+                                f"{s.tool_hard_stop - s.tool_cap} past the budget): the episode is over"}
     return out

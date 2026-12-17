@@ -91,7 +91,10 @@ class MagnitudeRule(Policy):
                 self.mag = float(sols[-1]["mag"])
         if self.mag is None:
             return
-        zones = call_tool(s, "list_zones", {})["zones"]
+        listed = call_tool(s, "list_zones", {})
+        if "zones" not in listed:      # refused (the tool budget is used up): keep the levels in effect
+            return
+        zones = listed["zones"]
         origin = s.origin
         tier = magnitude_tier(self.mag)
         desired, cancel_times = {}, []

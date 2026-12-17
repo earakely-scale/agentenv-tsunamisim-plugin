@@ -542,16 +542,35 @@ def _observed_null_zone(eid: str) -> str:
 
 
 def test_product_spam_ends_at_tool_cap_and_levels_persist_to_horizon():
+    """Spam within the budget, then past it: past 1000 calls only issue_product runs (anything else is refused, free,
+    and still counts), and the episode ends at the hard stop, 200 calls later; the levels then persist to the horizon.
+    The per-turn cap (40) and the turn cap (120) bound a model further: see test_runner's spam test."""
     s = Session(NULL_EVENT, ROOT)
+    assert (s.tool_cap, s.tool_hard_stop) == (TL.MAX_TOOL_CALLS, TL.MAX_TOOL_CALLS + TL.TOOL_CAP_GRACE) == (1000, 1200)
     allz = {z: 3 for z in s.zone_ids}
     n = 0
+    refused = []
     while not s.done:
+        if n >= s.tool_cap and n % 50 == 0:                 # past the budget: anything but a product is refused
+            t, cost = s.now, len(s.calls)
+            out = call_tool(s, "get_situation")
+            refused.append(out)
+            assert out["error"].startswith("tool budget exhausted (1000/1000): only issue_product is available")
+            assert s.now == t and s.calls[cost]["cost_s"] == 0.0
+            n += 1
+            continue
         out = call_tool(s, "issue_product", {"levels": allz if n % 2 else {s.zone_ids[0]: 1}, "headline": "spam"})
         n += 1
         assert out.get("accepted"), out
-    assert s.end_reason == "tool_cap" and n == len(s.calls) == 400 and s.now < s.horizon
-    assert s.now == s.t_start + 400 * 60
+    n_refused = len(refused)
+    assert n_refused == 4                                   # at calls 1000, 1050, 1100, 1150
+    assert s.end_reason == "tool_cap" and n == len(s.calls) == 1200 and s.now < s.horizon
+    assert s.tool_cap_t == s.t_start + 1000 * 60           # products cost 60 s each; refused calls are free
+    assert s.now == s.t_start + (1200 - n_refused) * 60
+    assert len(s.products) == 1200 - n_refused
     assert "episode is over" in call_tool(s, "issue_product", {"levels": {s.zone_ids[0]: 0}, "headline": "x"})["error"]
+    log = episode_log(s, "spam", "test")
+    assert log["tool_cap_utc"] == D.epoch_to_iso(s.tool_cap_t)
     zid = _observed_null_zone(NULL_EVENT)
     sc = score_session(s)
     # every zone but the first is at level 3 from the second product (t_start + 2 min) to the horizon: 1435 minutes

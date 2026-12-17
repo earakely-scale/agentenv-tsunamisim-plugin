@@ -10,6 +10,8 @@ import numpy as np
 from fixtures.common import EID, FIXTURE_ROOT, REPO, STUB_FORECAST, session
 
 from tsunamisim_core import data as D
+from tsunamisim_core.data import epoch_to_iso
+from tsunamisim_core.logs import episode_log
 from tsunamisim_core.tools import TOOL_NAMES, call_tool, tool_specs
 
 O = D.iso_to_epoch("2099-01-01T00:00:00Z")
@@ -57,6 +59,20 @@ def test_wake_schedule_and_reasons():
     gaps = np.diff([0] + [t for t, _ in seen])
     assert gaps.min() >= 5 and gaps.max() <= 60
     assert s.end_reason == "horizon"
+
+
+def test_dart_digest_dates_event_mode_to_the_trigger():
+    """The wake-up digest says when the DART entered event mode (its trigger time) and when that became known (its
+    first event-mode sample's release, trigger + latency): not that event mode began at the announcement."""
+    s = session()
+    while not s.done:
+        out = call_tool(s, "end_turn")
+        if not out.get("done") and "dart_trigger" in out["wake"]["reasons"]:
+            break
+    lines = [ln for ln in s.wakes[-1]["digest"].splitlines() if "DART 99001" in ln]
+    assert lines == ["- DART 99001 entered event mode at 2099-01-01T00:30:00Z (announced at 2099-01-01T00:33:00Z, "
+                     "when its first event-mode sample was released)"]
+    assert s.wakes[-1]["t_utc"] == "2099-01-01T00:33:00Z"
 
 
 def test_merge_never_looks_ahead():
@@ -185,11 +201,48 @@ def test_turn_cap_and_tool_cap():
     for _ in range(5):
         call_tool(s, "end_turn")
     assert s.done and s.end_reason == "turn_cap" and s.turn == 3
-    s = session(max_tool_calls=5)
-    for _ in range(6):
+    s = session(max_tool_calls=5, tool_cap_grace=0)
+    for _ in range(5):
         call_tool(s, "list_zones")
-    assert s.done and s.end_reason == "tool_cap"
+    assert s.done and s.end_reason == "tool_cap" and len(s.calls) == 5
     assert "episode is over" in call_tool(s, "list_zones")["error"]
+
+
+def test_tool_budget_leaves_products_until_the_hard_stop():
+    """Past the budget only issue_product (and end_turn) run; every call still counts, and the episode ends at
+    budget + grace calls. The digest shows the budget, and the session and its log record when it ran out."""
+    s = session(max_tool_calls=5, tool_cap_grace=4)
+    assert s.tool_cap == 5 and s.tool_hard_stop == 9
+    assert "Tool calls used 0 of 5" in s.wakes[0]["digest"] or "tool calls used 0 of 5" in s.wakes[0]["digest"]
+    for _ in range(4):
+        assert "zones" in call_tool(s, "list_zones")
+    assert s.tool_cap_t is None and not s.budget_exhausted()
+    out = call_tool(s, "list_zones")                       # the 5th call runs and uses up the budget
+    assert "zones" in out and "tool budget exhausted" in out.get("notice", "")
+    assert s.budget_exhausted() and s.tool_cap_t == s.now
+    refused = call_tool(s, "get_situation")
+    assert refused["error"].startswith("tool budget exhausted (5/5): only issue_product is available")
+    zid = s.zone_ids[0]
+    issued = call_tool(s, "issue_product", {"levels": {zid: 2}, "headline": "Warning past the budget"})
+    assert "error" not in issued and s.products[-1]["levels"] == {zid: 2}
+    t_cap = s.tool_cap_t
+    call_tool(s, "end_turn")                                # 8th call: still wakes the desk
+    digest = s.wakes[-1]["digest"]
+    assert not s.done and "tool budget exhausted (5/5 calls used" in digest and "after 1 more calls" in digest
+    assert "error" in call_tool(s, "list_zones")           # 9th call: the hard stop
+    assert s.done and s.end_reason == "tool_cap" and len(s.calls) == 9 and s.tool_cap_t == t_cap
+    assert "episode is over" in call_tool(s, "issue_product", {"levels": {zid: 0}, "headline": "x"})["error"]
+    log = episode_log(s, "test", "test")
+    assert log["end_reason"] == "tool_cap" and log["tool_cap_utc"] == epoch_to_iso(t_cap)
+    assert log["settings"]["max_tool_calls"] == 5 and log["settings"]["tool_cap_grace"] == 4
+
+
+def test_budget_untouched_episode_logs_no_cap_time():
+    s = session()
+    call_tool(s, "list_zones")
+    assert s.tool_cap == 1000 and s.tool_hard_stop == 1200 and s.tool_cap_t is None
+    assert "tool calls used 0 of 1000" in s.wakes[0]["digest"]
+    assert episode_log(s, "test", "test")["tool_cap_utc"] is None
 
 
 def test_specs_are_openai_tools():

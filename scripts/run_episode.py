@@ -19,9 +19,10 @@ Context policy (deterministic): the system prompt plus the messages of the last 
 the last 2 turns that are longer than 600 characters become a one-line stub (call the tool again for current data); each
 older turn is reduced to its wake-up digest and one harness line with the products issued in it and the model's last
 note (300 chars). Anthropic models get prompt-caching marks (--cache-control). A reply with no tool call ends the turn
-(noted in the next wake-up message); --nudges N first asks the model to continue N times. Caps: 120 turns and 400 tool
-calls per episode (the session enforces both), and exactly 40 tool calls per turn (later calls in the same reply are not
-run, then the turn is ended for the model).
+(noted in the next wake-up message); --nudges N first asks the model to continue N times. Caps: 120 turns per episode
+and a tool budget of 1000 calls, past which only issue_product runs, with a hard stop (end reason tool_cap) 200 calls
+later (the session enforces all three), and exactly 40 tool calls per turn (later calls in the same reply are not run,
+then the turn is ended for the model).
 
 Examples:
   python scripts/run_episode.py --policy R3 --split dev --run refs

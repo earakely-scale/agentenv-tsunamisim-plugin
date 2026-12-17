@@ -385,12 +385,13 @@ def test_last_turn_runs_the_desk_to_the_end():
 
 
 def test_episode_ending_inside_a_turn():
-    """The tool cap ends the episode in the middle of a turn: the hook ends the conversation, the turn's reply is still
-    its note, and the grade and log match the shadow's."""
-    settings = {**SETTINGS, "max_tool_calls": 12}
+    """The tool-call hard stop (budget + grace) ends the episode in the middle of a turn: the hook ends the
+    conversation, the turn's reply is still its note, and the grade and log match the shadow's."""
+    settings = {**SETTINGS, "max_tool_calls": 12, "tool_cap_grace": 3}
     rep = asyncio.run(play(EID, ROOT, settings, "R3"))
     shadow = rep["shadow"]
-    assert rep["problems"] == [] and shadow.end_reason == "tool_cap" and len(shadow.calls) == 12
+    assert rep["problems"] == [] and shadow.end_reason == "tool_cap" and len(shadow.calls) == 15
+    assert shadow.tool_cap_t is not None and rep["episode"]["tool_cap_utc"] is not None
     assert rep["answers"][-1][0] == {"end": "episode_over"}
     assert rep["answers"][-1][1][-1]["end_reason"] == "tool_cap"
     notes = {k: {"text": [v]} for k, v in rep["replies"].items()}
