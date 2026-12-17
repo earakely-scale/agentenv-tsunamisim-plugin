@@ -1,0 +1,4675 @@
+{
+ "schema": "tsunamisim-weights-proposal/1",
+ "decision": "D2",
+ "status": "DRAFT for external review. Not read by the scorer (scoring.py still uses the V1 placeholders).",
+ "generated_by": "scripts/derive_weights.py",
+ "doc": "docs/weights-d2.md",
+ "units": "deaths-equivalent (de); money converted at one VSL",
+ "vsl_usd": 14200000.0,
+ "inputs": {
+  "vsl_usd": {
+   "v": 14200000.0,
+   "lo": 6300000.0,
+   "hi": 20700000.0,
+   "unit": "2025 US$ per statistical life",
+   "tag": "A",
+   "src": "US DOT VSL guidance, base year 2025 ($14.2M); lo/hi = HHS 2025 low/high (ASPE Standard RIA Values 2025, Table 1 p.2). One value for every zone (D2). Held fixed in the Monte Carlo.",
+   "varied_in_monte_carlo": false
+  },
+  "vot_usd_per_h": {
+   "v": 34.55,
+   "lo": 20.3,
+   "hi": 85.6,
+   "unit": "2025 US$ per evacuee-hour",
+   "tag": "D",
+   "src": "central = mean of HHS 2025 unpaid time $19.75/h and fully loaded wage 2 x $23.79/h (p.4), x1.03 to 2025$; lo = unpaid only; hi = Wood et al. 2017 business disruption $122M / (159,271 employees x 12 work-hours) x1.34 (memo A 3.1)",
+   "varied_in_monte_carlo": true
+  },
+  "harm_de_per_evacuee_h": {
+   "v": 3.4e-07,
+   "lo": 1.3e-07,
+   "hi": 1.6e-06,
+   "unit": "de per evacuee-hour",
+   "tag": "D",
+   "src": "Japan 2025: 1 death + 1 serious + 18 minor injuries + 12 heatstroke = 1.28 de over 0.47M evacuees (FDMA 12th report 2(1); FDMA White Paper R7) = 2.7e-6 per evacuee, spread over 8 h (memo A 3.2, 4)",
+   "varied_in_monte_carlo": true
+  },
+  "shadow_warning": {
+   "v": 2.0,
+   "lo": 1.0,
+   "hi": 5.0,
+   "unit": "evacuation-cost multiplier",
+   "tag": "A",
+   "src": "people moving from outside the zone: Honolulu 2025 AAR Finding 8 p.11 (92% of Oahu vehicle trips unnecessary); Hawaii top-down/bottom-up cost ratio 2.2 (memo A 3.1)",
+   "varied_in_monte_carlo": true
+  },
+  "shadow_major": {
+   "v": 1.5,
+   "lo": 1.0,
+   "hi": 2.0,
+   "unit": "evacuation-cost multiplier",
+   "tag": "A",
+   "src": "memo A 3.4: more of the trips are needed",
+   "varied_in_monte_carlo": true
+  },
+  "beach_loss_usd_per_user_h": {
+   "v": 14.5,
+   "lo": 7.5,
+   "hi": 89.5,
+   "unit": "2025 US$ per displaced beach/harbour user-hour",
+   "tag": "D",
+   "src": "Parsons et al. (Univ. Delaware WP 08-10; MRE 24(3) 2009): $28/trip (2001$) over 3.5 h; lo $20 (2008$) over 4 h; hi $180 per displaced trip (2008$) over 3 h (memo A 3.3)",
+   "varied_in_monte_carlo": true
+  },
+  "c1": {
+   "v": 0.7,
+   "lo": 0.5,
+   "hi": 0.9,
+   "unit": "share of beach/harbour users an advisory clears",
+   "tag": "A",
+   "src": "memo B 3; no measurement",
+   "varied_in_monte_carlo": true
+  },
+  "D1": {
+   "v": 3.2e-06,
+   "lo": 1e-06,
+   "hi": 1e-05,
+   "unit": "deaths per unprotected beach/harbour user per event",
+   "tag": "D",
+   "src": "Peru 2022: 2 deaths (INDECI via Padilla et al. 2024, NHESS 24:3095, p.3096) / 2e5-2e6 beach users (assumed); n = 1 (memo B 2)",
+   "varied_in_monte_carlo": true
+  },
+  "I1": {
+   "v": 1.5,
+   "lo": 1.2,
+   "hi": 3.0,
+   "unit": "de per death (injuries added)",
+   "tag": "A",
+   "src": "memo B 4",
+   "varied_in_monte_carlo": true
+  },
+  "c2": {
+   "v": 0.35,
+   "lo": 0.25,
+   "hi": 0.6,
+   "unit": "share of the footprint population a warning moves",
+   "tag": "A",
+   "src": "CAO 2010 survey 37.5%; Miyagi 2025 25.5%; CAO 2026 Iwate 26-40% (memo B 3)",
+   "varied_in_monte_carlo": true
+  },
+  "D2": {
+   "v": 0.004,
+   "lo": 0.001,
+   "hi": 0.015,
+   "unit": "deaths per unprotected person in a 1-3 m footprint",
+   "tag": "D",
+   "src": "Koshimura et al. 2009 Table 3; Suppasri et al. 2016 Table 4 (memo B 1)",
+   "varied_in_monte_carlo": true
+  },
+  "I2": {
+   "v": 1.3,
+   "lo": 1.2,
+   "hi": 1.5,
+   "unit": "de per death",
+   "tag": "A",
+   "src": "Hilo 1960: 282 seriously injured / 61 deaths (USGS Circ. 1187)",
+   "varied_in_monte_carlo": true
+  },
+  "w3_person": {
+   "v": 0.014,
+   "lo": 0.003,
+   "hi": 0.096,
+   "unit": "de avoided per person in a >= 3 m footprint by a major warning",
+   "tag": "D",
+   "src": "memo B 5: 1.2 x [0.7 x 0.4 x 0.03 + 0.3 x 0.1 x 0.10]",
+   "varied_in_monte_carlo": true
+  },
+  "N2_median_zone": {
+   "v": 1000.0,
+   "lo": 100.0,
+   "hi": 10000.0,
+   "unit": "people in the flooded footprint of a 1-3 m wave, median zone",
+   "tag": "A",
+   "src": "memo B 5 (N2 = 1e2-1e4, central 1e3); phi2 = N2 / median standard-zone exposure",
+   "varied_in_monte_carlo": true
+  },
+  "N3_median_zone": {
+   "v": 3600.0,
+   "lo": 1000.0,
+   "hi": 30000.0,
+   "unit": "people in the flooded footprint of a >= 3 m wave, median zone",
+   "tag": "D",
+   "src": "memo B 5: per-zone w3 ~ 50 de after its Hilo 1946 check / 0.014 de per person; lo near the Japan 1960 check, hi capped at about 0.55 of the median max-class exposure",
+   "varied_in_monte_carlo": true
+  },
+  "tau_adv": {
+   "v": 0.525,
+   "lo": 0.525,
+   "hi": 0.525,
+   "unit": "24-h mean of the advisory exposure / daytime value",
+   "tag": "A",
+   "src": "memo A 3.6: 1.0 by day (07-19 h), 0.05 at night",
+   "varied_in_monte_carlo": false
+  },
+  "tau_res": {
+   "v": 1.1,
+   "lo": 1.1,
+   "hi": 1.1,
+   "unit": "24-h mean of people present / residents (+ visitors)",
+   "tag": "A",
+   "src": "memo C 4d: day 1.2 x night",
+   "varied_in_monte_carlo": false
+  },
+  "visitor_extreme_ratio": {
+   "v": 1.26,
+   "lo": 1.26,
+   "hi": 1.26,
+   "unit": "hotel visitors in extreme zone / standard zone",
+   "tag": "M",
+   "src": "Oahu, Wood et al. 2018 IJDRR 28:271 (abstract); applied to every Hawaii zone (A)",
+   "varied_in_monte_carlo": false
+  },
+  "hbar_h": {
+   "v": [
+    5.65,
+    6.17,
+    2.77
+   ],
+   "lo": null,
+   "hi": null,
+   "unit": "mean hours from T_z to T_end(k), per threshold",
+   "tag": "M",
+   "src": "truth.json at 44a3fb9, dev split: n = 38, 10, 1 zone-events (recomputed by --rescore)",
+   "varied_in_monte_carlo": false
+  },
+  "beta": {
+   "v": 0.5,
+   "lo": 0.3,
+   "hi": 0.8,
+   "unit": "share of a full miss only a product issued before arrival can avoid",
+   "tag": "A",
+   "src": "memo B 0.2 (Hilo 1960 largest wave about 1 h after the first; California 2010 largest surge 5 h after onset; Crescent City 2011 flooding about 20 h after onset). Normalised form only.",
+   "varied_in_monte_carlo": false
+  }
+ },
+ "placeholders_v1": {
+  "W": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "ALPHA": [
+   0.05,
+   0.005,
+   0.001
+  ]
+ },
+ "per_person": {
+  "A_de_per_person_hour": [
+   1.021e-06,
+   5.546e-06,
+   4.16e-06
+  ],
+  "M_de_per_person_event": [
+   3.36e-06,
+   0.0001034,
+   0.0009749
+  ],
+  "mu_current_scorer": [
+   5.053e-07,
+   1.442e-05,
+   0.0002586
+  ],
+  "phi2": 0.0568,
+  "phi3": 0.0696,
+  "bases": {
+   "A": [
+    "E1",
+    "E2 (E3 in single-zone jurisdictions)",
+    "E3 - E2"
+   ],
+   "M": [
+    "E1",
+    "E2",
+    "E3"
+   ]
+  }
+ },
+ "proposal_normalised": {
+  "W_de_per_person": [
+   6.499e-07,
+   0.000109,
+   0.002933
+  ],
+  "W_normalised_w2_eq_1": [
+   0.005965,
+   1.0,
+   26.92
+  ],
+  "ALPHA": [
+   0.2331,
+   0.0509,
+   0.002837
+  ],
+  "population": "P_z = E2_standard_zone (zones block)",
+  "median_ratios": {
+   "E1/E2": 0.1483,
+   "E3/E2": 3.0,
+   "(E3-E2)/E2": 2.0
+  },
+  "miss_equivalent_zone_hours": [
+   3.29,
+   18.6,
+   352.0
+  ],
+  "monte_carlo_5_50_95": {
+   "a1": {
+    "p05": 0.065,
+    "p50": 0.255,
+    "p95": 0.725
+   },
+   "a2": {
+    "p05": 0.00365,
+    "p50": 0.0577,
+    "p95": 0.527
+   },
+   "a3": {
+    "p05": 0.000164,
+    "p50": 0.00252,
+    "p95": 0.0257
+   },
+   "w1/w2": {
+    "p05": 0.000441,
+    "p50": 0.00688,
+    "p95": 0.0748
+   },
+   "w3/w2": {
+    "p05": 1.08,
+    "p50": 31.6,
+    "p95": 865.0
+   },
+   "miss_h1": {
+    "p05": 0.38,
+    "p50": 2.92,
+    "p95": 14.4
+   },
+   "miss_h2": {
+    "p05": 0.897,
+    "p50": 16.3,
+    "p95": 273.0
+   },
+   "miss_h3": {
+    "p05": 37.9,
+    "p50": 395.0,
+    "p95": 6100.0
+   }
+  },
+  "needs_scorer_change": true,
+  "beta": 0.5,
+  "miss_density": "beta x (F(L) - F(L-1)) before T_z + (1 - beta) / N_post(z,k) per scored minute of [T_z, T_end(k)]"
+ },
+ "proposal_current_scorer": {
+  "W_de_per_person": [
+   2.264e-07,
+   1.997e-05,
+   0.0007841
+  ],
+  "W_normalised_w2_eq_1": [
+   0.01134,
+   1.0,
+   39.26
+  ],
+  "ALPHA": [
+   0.669,
+   0.2777,
+   0.01061
+  ],
+  "population": "P_z = E2_standard_zone (zones block)",
+  "median_ratios": {
+   "E1/E2": 0.1483,
+   "E3/E2": 3.0,
+   "(E3-E2)/E2": 2.0
+  },
+  "miss_equivalent_zone_hours": [
+   3.29,
+   18.6,
+   352.0
+  ],
+  "monte_carlo_5_50_95": {
+   "a1": {
+    "p05": 0.316,
+    "p50": 0.695,
+    "p95": 0.946
+   },
+   "a2": {
+    "p05": 0.0256,
+    "p50": 0.305,
+    "p95": 0.889
+   },
+   "a3": {
+    "p05": 0.000617,
+    "p50": 0.00944,
+    "p95": 0.0906
+   },
+   "w1/w2": {
+    "p05": 0.00119,
+    "p50": 0.0118,
+    "p95": 0.0793
+   },
+   "w3/w2": {
+    "p05": 1.97,
+    "p50": 36.9,
+    "p95": 754.0
+   },
+   "miss_h1": {
+    "p05": 0.38,
+    "p50": 2.92,
+    "p95": 14.4
+   },
+   "miss_h2": {
+    "p05": 0.897,
+    "p50": 16.3,
+    "p95": 273.0
+   },
+   "miss_h3": {
+    "p05": 37.9,
+    "p50": 395.0,
+    "p95": 6100.0
+   }
+  },
+  "needs_scorer_change": false,
+  "hbar_h": [
+   5.65,
+   6.17,
+   2.77
+  ]
+ },
+ "zones": {
+  "HI-HILO": {
+   "E1_advisory": 1102,
+   "E2_standard_zone": 7069,
+   "E3_max_class": 15486,
+   "P_z": 7069,
+   "M_de_full_miss": [
+    0.003704,
+    0.731,
+    15.1
+   ],
+   "A_de_per_needless_hour": [
+    0.001126,
+    0.0392,
+    0.03501
+   ],
+   "inputs": {
+    "P_inund": [
+     8534,
+     8534,
+     8715,
+     "O"
+    ],
+    "P_warn": [
+     2026,
+     "O-D"
+    ],
+    "P_adv_day": [
+     2100,
+     1200,
+     5300
+    ],
+    "visitors_std": 4400,
+    "confidence": "High"
+   }
+  },
+  "HI-KAWAIHAE": {
+   "E1_advisory": 1418,
+   "E2_standard_zone": 13619,
+   "E3_max_class": 20425,
+   "P_z": 13619,
+   "M_de_full_miss": [
+    0.004763,
+    1.408,
+    19.91
+   ],
+   "A_de_per_needless_hour": [
+    0.001447,
+    0.07553,
+    0.02831
+   ],
+   "inputs": {
+    "P_inund": [
+     3700,
+     556,
+     7400,
+     "M+O-lb"
+    ],
+    "P_warn": [
+     581,
+     "O-D"
+    ],
+    "P_adv_day": [
+     2700,
+     1500,
+     7000
+    ],
+    "visitors_std": 11800,
+    "confidence": "Low"
+   }
+  },
+  "HI-KAHULUI": {
+   "E1_advisory": 3202,
+   "E2_standard_zone": 40853,
+   "E3_max_class": 73543,
+   "P_z": 40853,
+   "M_de_full_miss": [
+    0.01076,
+    4.225,
+    71.69
+   ],
+   "A_de_per_needless_hour": [
+    0.00327,
+    0.2266,
+    0.136
+   ],
+   "inputs": {
+    "P_inund": [
+     38003,
+     38003,
+     38003,
+     "O"
+    ],
+    "P_warn": [
+     14239,
+     "O"
+    ],
+    "P_adv_day": [
+     6100,
+     3500,
+     16000
+    ],
+    "visitors_std": 22900,
+    "confidence": "High"
+   }
+  },
+  "HI-HONOLULU": {
+   "E1_advisory": 18375,
+   "E2_standard_zone": 125510,
+   "E3_max_class": 288053,
+   "P_z": 125510,
+   "M_de_full_miss": [
+    0.06174,
+    12.98,
+    280.8
+   ],
+   "A_de_per_needless_hour": [
+    0.01876,
+    0.6961,
+    0.6761
+   ],
+   "inputs": {
+    "P_inund": [
+     200000,
+     181985,
+     209176,
+     "O"
+    ],
+    "P_warn": [
+     65000,
+     "O-D"
+    ],
+    "P_adv_day": [
+     35000,
+     20000,
+     90000
+    ],
+    "visitors_std": 49100,
+    "confidence": "High"
+   }
+  },
+  "HI-NAWILIWILI": {
+   "E1_advisory": 1680,
+   "E2_standard_zone": 16591,
+   "E3_max_class": 30547,
+   "P_z": 16591,
+   "M_de_full_miss": [
+    0.005645,
+    1.716,
+    29.78
+   ],
+   "A_de_per_needless_hour": [
+    0.001715,
+    0.09202,
+    0.05805
+   ],
+   "inputs": {
+    "P_inund": [
+     12020,
+     12020,
+     12020,
+     "O"
+    ],
+    "P_warn": [
+     2583,
+     "O"
+    ],
+    "P_adv_day": [
+     3200,
+     1900,
+     8300
+    ],
+    "visitors_std": 12500,
+    "confidence": "High"
+   }
+  },
+  "AS-PAGOPAGO": {
+   "E1_advisory": 788,
+   "E2_standard_zone": 6928,
+   "E3_max_class": 11484,
+   "P_z": 6928,
+   "M_de_full_miss": [
+    0.002646,
+    0.7164,
+    11.2
+   ],
+   "A_de_per_needless_hour": [
+    0.0008041,
+    0.03842,
+    0.01895
+   ],
+   "inputs": {
+    "P_inund": [
+     10440,
+     10440,
+     10955,
+     "O"
+    ],
+    "P_warn": [
+     6298,
+     "O"
+    ],
+    "P_adv_day": [
+     1500,
+     880,
+     4000
+    ],
+    "visitors_std": 0,
+    "confidence": "High"
+   }
+  },
+  "GU-APRA": {
+   "E1_advisory": 2992,
+   "E2_standard_zone": 3850,
+   "E3_max_class": 11000,
+   "P_z": 3850,
+   "M_de_full_miss": [
+    0.01005,
+    0.3981,
+    10.72
+   ],
+   "A_de_per_needless_hour": [
+    0.003056,
+    0.02135,
+    0.02974
+   ],
+   "inputs": {
+    "P_inund": [
+     10000,
+     1826,
+     10000,
+     "M+O-scen"
+    ],
+    "P_warn": [
+     3500,
+     "D"
+    ],
+    "P_adv_day": [
+     5700,
+     3200,
+     15000
+    ],
+    "visitors_std": 0,
+    "confidence": "Low"
+   }
+  },
+  "JP-HOKKAIDO-E": {
+   "E1_advisory": 2152,
+   "E2_standard_zone": 20900,
+   "E3_max_class": 63800,
+   "P_z": 20900,
+   "M_de_full_miss": [
+    0.007232,
+    2.161,
+    62.2
+   ],
+   "A_de_per_needless_hour": [
+    0.002198,
+    0.1159,
+    0.1784
+   ],
+   "inputs": {
+    "P_inund": [
+     58000,
+     38667,
+     87000,
+     "M"
+    ],
+    "P_warn": [
+     19000,
+     "D"
+    ],
+    "P_adv_day": [
+     4100,
+     2400,
+     11000
+    ],
+    "visitors_std": 0,
+    "confidence": "Low"
+   }
+  },
+  "JP-SANRIKU": {
+   "E1_advisory": 10500,
+   "E2_standard_zone": 110000,
+   "E3_max_class": 345384,
+   "P_z": 110000,
+   "M_de_full_miss": [
+    0.03528,
+    11.38,
+    336.7
+   ],
+   "A_de_per_needless_hour": [
+    0.01072,
+    0.6101,
+    0.9791
+   ],
+   "inputs": {
+    "P_inund": [
+     313985,
+     305000,
+     350000,
+     "Meas"
+    ],
+    "P_warn": [
+     100000,
+     "D"
+    ],
+    "P_adv_day": [
+     20000,
+     11000,
+     51000
+    ],
+    "visitors_std": 0,
+    "confidence": "Medium"
+   }
+  },
+  "JP-BOSO": {
+   "E1_advisory": 73500,
+   "E2_standard_zone": 418000,
+   "E3_max_class": 1320000,
+   "P_z": 418000,
+   "M_de_full_miss": [
+    0.247,
+    43.23,
+    1287.0
+   ],
+   "A_de_per_needless_hour": [
+    0.07505,
+    2.318,
+    3.752
+   ],
+   "inputs": {
+    "P_inund": [
+     1200000,
+     800000,
+     1800000,
+     "M"
+    ],
+    "P_warn": [
+     380000,
+     "D"
+    ],
+    "P_adv_day": [
+     140000,
+     80000,
+     360000
+    ],
+    "visitors_std": 0,
+    "confidence": "Low"
+   }
+  },
+  "JP-KII": {
+   "E1_advisory": 9975,
+   "E2_standard_zone": 110000,
+   "E3_max_class": 341000,
+   "P_z": 110000,
+   "M_de_full_miss": [
+    0.03352,
+    11.38,
+    332.4
+   ],
+   "A_de_per_needless_hour": [
+    0.01019,
+    0.6101,
+    0.9609
+   ],
+   "inputs": {
+    "P_inund": [
+     310000,
+     206667,
+     465000,
+     "M"
+    ],
+    "P_warn": [
+     100000,
+     "D"
+    ],
+    "P_adv_day": [
+     19000,
+     11000,
+     49000
+    ],
+    "visitors_std": 0,
+    "confidence": "Low"
+   }
+  },
+  "RU-KAMCHATKA": {
+   "E1_advisory": 3622,
+   "E2_standard_zone": 7370,
+   "E3_max_class": 22000,
+   "P_z": 7370,
+   "M_de_full_miss": [
+    0.01217,
+    0.7621,
+    21.45
+   ],
+   "A_de_per_needless_hour": [
+    0.003699,
+    0.04088,
+    0.06086
+   ],
+   "inputs": {
+    "P_inund": [
+     20000,
+     13333,
+     30000,
+     "M"
+    ],
+    "P_warn": [
+     6700,
+     "D"
+    ],
+    "P_adv_day": [
+     6900,
+     3900,
+     18000
+    ],
+    "visitors_std": 0,
+    "confidence": "Low"
+   }
+  },
+  "RU-KURILS": {
+   "E1_advisory": 121,
+   "E2_standard_zone": 814,
+   "E3_max_class": 2420,
+   "P_z": 814,
+   "M_de_full_miss": [
+    0.0004057,
+    0.08418,
+    2.359
+   ],
+   "A_de_per_needless_hour": [
+    0.0001233,
+    0.004515,
+    0.00668
+   ],
+   "inputs": {
+    "P_inund": [
+     2200,
+     1100,
+     4400,
+     "M"
+    ],
+    "P_warn": [
+     740,
+     "D"
+    ],
+    "P_adv_day": [
+     230,
+     130,
+     590
+    ],
+    "visitors_std": 0,
+    "confidence": "Very low"
+   }
+  },
+  "PH-MINDANAO": {
+   "E1_advisory": 49875,
+   "E2_standard_zone": 440000,
+   "E3_max_class": 1320000,
+   "P_z": 440000,
+   "M_de_full_miss": [
+    0.1676,
+    45.5,
+    1287.0
+   ],
+   "A_de_per_needless_hour": [
+    0.05093,
+    2.44,
+    3.66
+   ],
+   "inputs": {
+    "P_inund": [
+     1200000,
+     800000,
+     1800000,
+     "M"
+    ],
+    "P_warn": [
+     400000,
+     "D"
+    ],
+    "P_adv_day": [
+     95000,
+     54000,
+     240000
+    ],
+    "visitors_std": 0,
+    "confidence": "Low"
+   }
+  },
+  "ID-SULAWESI-N": {
+   "E1_advisory": 16275,
+   "E2_standard_zone": 94600,
+   "E3_max_class": 286000,
+   "P_z": 94600,
+   "M_de_full_miss": [
+    0.05468,
+    9.783,
+    278.8
+   ],
+   "A_de_per_needless_hour": [
+    0.01662,
+    0.5247,
+    0.7962
+   ],
+   "inputs": {
+    "P_inund": [
+     260000,
+     173333,
+     390000,
+     "M"
+    ],
+    "P_warn": [
+     86000,
+     "D"
+    ],
+    "P_adv_day": [
+     31000,
+     18000,
+     80000
+    ],
+    "visitors_std": 0,
+    "confidence": "Low"
+   }
+  },
+  "PG-MANUS": {
+   "E1_advisory": 945,
+   "E2_standard_zone": 12100,
+   "E3_max_class": 37400,
+   "P_z": 12100,
+   "M_de_full_miss": [
+    0.003175,
+    1.251,
+    36.46
+   ],
+   "A_de_per_needless_hour": [
+    0.000965,
+    0.06711,
+    0.1052
+   ],
+   "inputs": {
+    "P_inund": [
+     34000,
+     22667,
+     51000,
+     "M"
+    ],
+    "P_warn": [
+     11000,
+     "D"
+    ],
+    "P_adv_day": [
+     1800,
+     1000,
+     4700
+    ],
+    "visitors_std": 0,
+    "confidence": "Low"
+   }
+  },
+  "SB-HONIARA": {
+   "E1_advisory": 4252,
+   "E2_standard_zone": 25300,
+   "E3_max_class": 75900,
+   "P_z": 25300,
+   "M_de_full_miss": [
+    0.01429,
+    2.616,
+    73.99
+   ],
+   "A_de_per_needless_hour": [
+    0.004342,
+    0.1403,
+    0.2105
+   ],
+   "inputs": {
+    "P_inund": [
+     69000,
+     46000,
+     103500,
+     "M"
+    ],
+    "P_warn": [
+     23000,
+     "D"
+    ],
+    "P_adv_day": [
+     8100,
+     4600,
+     21000
+    ],
+    "visitors_std": 0,
+    "confidence": "Low"
+   }
+  },
+  "VU-EFATE": {
+   "E1_advisory": 1838,
+   "E2_standard_zone": 10670,
+   "E3_max_class": 31900,
+   "P_z": 10670,
+   "M_de_full_miss": [
+    0.006174,
+    1.103,
+    31.1
+   ],
+   "A_de_per_needless_hour": [
+    0.001876,
+    0.05918,
+    0.08831
+   ],
+   "inputs": {
+    "P_inund": [
+     29000,
+     19333,
+     43500,
+     "M"
+    ],
+    "P_warn": [
+     9700,
+     "D"
+    ],
+    "P_adv_day": [
+     3500,
+     2000,
+     9100
+    ],
+    "visitors_std": 0,
+    "confidence": "Low"
+   }
+  },
+  "NC-LOYALTY": {
+   "E1_advisory": 131,
+   "E2_standard_zone": 715,
+   "E3_max_class": 2200,
+   "P_z": 715,
+   "M_de_full_miss": [
+    0.000441,
+    0.07394,
+    2.145
+   ],
+   "A_de_per_needless_hour": [
+    0.000134,
+    0.003966,
+    0.006177
+   ],
+   "inputs": {
+    "P_inund": [
+     2000,
+     1000,
+     4000,
+     "M"
+    ],
+    "P_warn": [
+     650,
+     "D"
+    ],
+    "P_adv_day": [
+     250,
+     140,
+     630
+    ],
+    "visitors_std": 0,
+    "confidence": "Very low"
+   }
+  },
+  "FJ-SUVA": {
+   "E1_advisory": 6300,
+   "E2_standard_zone": 38500,
+   "E3_max_class": 121000,
+   "P_z": 38500,
+   "M_de_full_miss": [
+    0.02117,
+    3.981,
+    118.0
+   ],
+   "A_de_per_needless_hour": [
+    0.006433,
+    0.2135,
+    0.3432
+   ],
+   "inputs": {
+    "P_inund": [
+     110000,
+     73333,
+     165000,
+     "M"
+    ],
+    "P_warn": [
+     35000,
+     "D"
+    ],
+    "P_adv_day": [
+     12000,
+     6700,
+     30000
+    ],
+    "visitors_std": 0,
+    "confidence": "Low"
+   }
+  },
+  "TO-TONGATAPU": {
+   "E1_advisory": 1522,
+   "E2_standard_zone": 17600,
+   "E3_max_class": 53900,
+   "P_z": 17600,
+   "M_de_full_miss": [
+    0.005116,
+    1.82,
+    52.54
+   ],
+   "A_de_per_needless_hour": [
+    0.001555,
+    0.09761,
+    0.151
+   ],
+   "inputs": {
+    "P_inund": [
+     49000,
+     32667,
+     73500,
+     "M"
+    ],
+    "P_warn": [
+     16000,
+     "D"
+    ],
+    "P_adv_day": [
+     2900,
+     1700,
+     7500
+    ],
+    "visitors_std": 0,
+    "confidence": "Low"
+   }
+  },
+  "WS-APIA": {
+   "E1_advisory": 3622,
+   "E2_standard_zone": 17600,
+   "E3_max_class": 53900,
+   "P_z": 17600,
+   "M_de_full_miss": [
+    0.01217,
+    1.82,
+    52.54
+   ],
+   "A_de_per_needless_hour": [
+    0.003699,
+    0.09761,
+    0.151
+   ],
+   "inputs": {
+    "P_inund": [
+     49000,
+     32667,
+     73500,
+     "M"
+    ],
+    "P_warn": [
+     16000,
+     "D"
+    ],
+    "P_adv_day": [
+     6900,
+     3900,
+     18000
+    ],
+    "visitors_std": 0,
+    "confidence": "Low"
+   }
+  },
+  "CK-RAROTONGA": {
+   "E1_advisory": 184,
+   "E2_standard_zone": 1870,
+   "E3_max_class": 5830,
+   "P_z": 1870,
+   "M_de_full_miss": [
+    0.0006174,
+    0.1934,
+    5.683
+   ],
+   "A_de_per_needless_hour": [
+    0.0001876,
+    0.01037,
+    0.01647
+   ],
+   "inputs": {
+    "P_inund": [
+     5300,
+     2650,
+     10600,
+     "M"
+    ],
+    "P_warn": [
+     1700,
+     "D"
+    ],
+    "P_adv_day": [
+     350,
+     200,
+     900
+    ],
+    "visitors_std": 0,
+    "confidence": "Very low"
+   }
+  },
+  "PF-TAHITI": {
+   "E1_advisory": 4095,
+   "E2_standard_zone": 19800,
+   "E3_max_class": 60500,
+   "P_z": 19800,
+   "M_de_full_miss": [
+    0.01376,
+    2.047,
+    58.98
+   ],
+   "A_de_per_needless_hour": [
+    0.004182,
+    0.1098,
+    0.1693
+   ],
+   "inputs": {
+    "P_inund": [
+     55000,
+     36667,
+     82500,
+     "M"
+    ],
+    "P_warn": [
+     18000,
+     "D"
+    ],
+    "P_adv_day": [
+     7800,
+     4500,
+     20000
+    ],
+    "visitors_std": 0,
+    "confidence": "Low"
+   }
+  },
+  "PF-MARQUESAS": {
+   "E1_advisory": 89,
+   "E2_standard_zone": 154,
+   "E3_max_class": 462,
+   "P_z": 154,
+   "M_de_full_miss": [
+    0.0002999,
+    0.01593,
+    0.4504
+   ],
+   "A_de_per_needless_hour": [
+    9.114e-05,
+    0.0008541,
+    0.001281
+   ],
+   "inputs": {
+    "P_inund": [
+     420,
+     210,
+     840,
+     "M"
+    ],
+    "P_warn": [
+     140,
+     "D"
+    ],
+    "P_adv_day": [
+     170,
+     98,
+     440
+    ],
+    "visitors_std": 0,
+    "confidence": "Very low"
+   }
+  },
+  "NZ-EAST": {
+   "E1_advisory": 892,
+   "E2_standard_zone": 10890,
+   "E3_max_class": 33000,
+   "P_z": 10890,
+   "M_de_full_miss": [
+    0.002999,
+    1.126,
+    32.17
+   ],
+   "A_de_per_needless_hour": [
+    0.0009114,
+    0.0604,
+    0.09197
+   ],
+   "inputs": {
+    "P_inund": [
+     30000,
+     15000,
+     45000,
+     "O"
+    ],
+    "P_warn": [
+     9900,
+     "D"
+    ],
+    "P_adv_day": [
+     1700,
+     950,
+     4300
+    ],
+    "visitors_std": 0,
+    "confidence": "Medium"
+   }
+  },
+  "NZ-KERMADEC": {
+   "E1_advisory": 0,
+   "E2_standard_zone": 0,
+   "E3_max_class": 0,
+   "P_z": 0,
+   "M_de_full_miss": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "A_de_per_needless_hour": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "inputs": {
+    "P_inund": [
+     0,
+     0,
+     0,
+     "P"
+    ],
+    "P_warn": [
+     0,
+     "-"
+    ],
+    "P_adv_day": [
+     0,
+     0,
+     0
+    ],
+    "visitors_std": 0,
+    "confidence": "Placeholder"
+   }
+  },
+  "CL-IQUIQUE": {
+   "E1_advisory": 5775,
+   "E2_standard_zone": 22000,
+   "E3_max_class": 65245,
+   "P_z": 22000,
+   "M_de_full_miss": [
+    0.0194,
+    2.275,
+    63.6
+   ],
+   "A_de_per_needless_hour": [
+    0.005897,
+    0.122,
+    0.1799
+   ],
+   "inputs": {
+    "P_inund": [
+     59314,
+     49000,
+     74000,
+     "O"
+    ],
+    "P_warn": [
+     20000,
+     "D"
+    ],
+    "P_adv_day": [
+     11000,
+     6100,
+     27000
+    ],
+    "visitors_std": 0,
+    "confidence": "Med-High"
+   }
+  },
+  "CL-ANTOFAGASTA": {
+   "E1_advisory": 7350,
+   "E2_standard_zone": 8910,
+   "E3_max_class": 27500,
+   "P_z": 8910,
+   "M_de_full_miss": [
+    0.0247,
+    0.9214,
+    26.81
+   ],
+   "A_de_per_needless_hour": [
+    0.007505,
+    0.04942,
+    0.07733
+   ],
+   "inputs": {
+    "P_inund": [
+     25000,
+     16667,
+     37500,
+     "M"
+    ],
+    "P_warn": [
+     8100,
+     "D"
+    ],
+    "P_adv_day": [
+     14000,
+     7800,
+     35000
+    ],
+    "visitors_std": 0,
+    "confidence": "Low"
+   }
+  },
+  "CL-COQUIMBO": {
+   "E1_advisory": 7875,
+   "E2_standard_zone": 17600,
+   "E3_max_class": 51700,
+   "P_z": 17600,
+   "M_de_full_miss": [
+    0.02646,
+    1.82,
+    50.4
+   ],
+   "A_de_per_needless_hour": [
+    0.008041,
+    0.09761,
+    0.1418
+   ],
+   "inputs": {
+    "P_inund": [
+     47000,
+     24169,
+     70500,
+     "M+O-lb"
+    ],
+    "P_warn": [
+     16000,
+     "D"
+    ],
+    "P_adv_day": [
+     15000,
+     8700,
+     39000
+    ],
+    "visitors_std": 0,
+    "confidence": "Low-Med"
+   }
+  },
+  "CL-VALPARAISO": {
+   "E1_advisory": 13650,
+   "E2_standard_zone": 15400,
+   "E3_max_class": 46200,
+   "P_z": 15400,
+   "M_de_full_miss": [
+    0.04586,
+    1.593,
+    45.04
+   ],
+   "A_de_per_needless_hour": [
+    0.01394,
+    0.08541,
+    0.1281
+   ],
+   "inputs": {
+    "P_inund": [
+     42000,
+     36699,
+     63000,
+     "M+O-lb"
+    ],
+    "P_warn": [
+     14000,
+     "D"
+    ],
+    "P_adv_day": [
+     26000,
+     15000,
+     66000
+    ],
+    "visitors_std": 0,
+    "confidence": "Low-Med"
+   }
+  },
+  "CL-TALCAHUANO": {
+   "E1_advisory": 12075,
+   "E2_standard_zone": 51700,
+   "E3_max_class": 154000,
+   "P_z": 51700,
+   "M_de_full_miss": [
+    0.04057,
+    5.346,
+    150.1
+   ],
+   "A_de_per_needless_hour": [
+    0.01233,
+    0.2867,
+    0.4255
+   ],
+   "inputs": {
+    "P_inund": [
+     140000,
+     66635,
+     210000,
+     "M+O-lb"
+    ],
+    "P_warn": [
+     47000,
+     "D"
+    ],
+    "P_adv_day": [
+     23000,
+     13000,
+     58000
+    ],
+    "visitors_std": 0,
+    "confidence": "Low-Med"
+   }
+  },
+  "CL-RAPANUI": {
+   "E1_advisory": 121,
+   "E2_standard_zone": 121,
+   "E3_max_class": 363,
+   "P_z": 121,
+   "M_de_full_miss": [
+    0.0004057,
+    0.01251,
+    0.3539
+   ],
+   "A_de_per_needless_hour": [
+    0.0001233,
+    0.0006711,
+    0.001007
+   ],
+   "inputs": {
+    "P_inund": [
+     330,
+     165,
+     660,
+     "M"
+    ],
+    "P_warn": [
+     110,
+     "D"
+    ],
+    "P_adv_day": [
+     230,
+     130,
+     580
+    ],
+    "visitors_std": 0,
+    "confidence": "Very low"
+   }
+  },
+  "PE-CALLAO": {
+   "E1_advisory": 68250,
+   "E2_standard_zone": 93500,
+   "E3_max_class": 282047,
+   "P_z": 93500,
+   "M_de_full_miss": [
+    0.2293,
+    9.669,
+    275.0
+   ],
+   "A_de_per_needless_hour": [
+    0.06969,
+    0.5186,
+    0.7843
+   ],
+   "inputs": {
+    "P_inund": [
+     256406,
+     256406,
+     384609,
+     "O"
+    ],
+    "P_warn": [
+     85000,
+     "D"
+    ],
+    "P_adv_day": [
+     130000,
+     72000,
+     330000
+    ],
+    "visitors_std": 0,
+    "confidence": "Med-High"
+   }
+  },
+  "EC-LIBERTAD": {
+   "E1_advisory": 8925,
+   "E2_standard_zone": 70400,
+   "E3_max_class": 209000,
+   "P_z": 70400,
+   "M_de_full_miss": [
+    0.02999,
+    7.28,
+    203.7
+   ],
+   "A_de_per_needless_hour": [
+    0.009114,
+    0.3905,
+    0.5765
+   ],
+   "inputs": {
+    "P_inund": [
+     190000,
+     126667,
+     285000,
+     "M"
+    ],
+    "P_warn": [
+     64000,
+     "D"
+    ],
+    "P_adv_day": [
+     17000,
+     9500,
+     43000
+    ],
+    "visitors_std": 0,
+    "confidence": "Low"
+   }
+  },
+  "EC-GALAPAGOS": {
+   "E1_advisory": 578,
+   "E2_standard_zone": 5170,
+   "E3_max_class": 15400,
+   "P_z": 5170,
+   "M_de_full_miss": [
+    0.00194,
+    0.5346,
+    15.01
+   ],
+   "A_de_per_needless_hour": [
+    0.0005897,
+    0.02867,
+    0.04255
+   ],
+   "inputs": {
+    "P_inund": [
+     14000,
+     9333,
+     21000,
+     "M"
+    ],
+    "P_warn": [
+     4700,
+     "D"
+    ],
+    "P_adv_day": [
+     1100,
+     610,
+     2800
+    ],
+    "visitors_std": 0,
+    "confidence": "Low"
+   }
+  },
+  "CO-TUMACO": {
+   "E1_advisory": 3045,
+   "E2_standard_zone": 55000,
+   "E3_max_class": 165000,
+   "P_z": 55000,
+   "M_de_full_miss": [
+    0.01023,
+    5.688,
+    160.9
+   ],
+   "A_de_per_needless_hour": [
+    0.003109,
+    0.305,
+    0.4576
+   ],
+   "inputs": {
+    "P_inund": [
+     150000,
+     100000,
+     225000,
+     "M"
+    ],
+    "P_warn": [
+     50000,
+     "D"
+    ],
+    "P_adv_day": [
+     5800,
+     3300,
+     15000
+    ],
+    "visitors_std": 0,
+    "confidence": "Low"
+   }
+  },
+  "MX-GUERRERO": {
+   "E1_advisory": 4725,
+   "E2_standard_zone": 12100,
+   "E3_max_class": 35200,
+   "P_z": 12100,
+   "M_de_full_miss": [
+    0.01588,
+    1.251,
+    34.31
+   ],
+   "A_de_per_needless_hour": [
+    0.004825,
+    0.06711,
+    0.09609
+   ],
+   "inputs": {
+    "P_inund": [
+     32000,
+     21333,
+     48000,
+     "M"
+    ],
+    "P_warn": [
+     11000,
+     "D"
+    ],
+    "P_adv_day": [
+     9000,
+     5100,
+     23000
+    ],
+    "visitors_std": 0,
+    "confidence": "Low"
+   }
+  },
+  "MX-MANZANILLO": {
+   "E1_advisory": 4200,
+   "E2_standard_zone": 42900,
+   "E3_max_class": 132000,
+   "P_z": 42900,
+   "M_de_full_miss": [
+    0.01411,
+    4.436,
+    128.7
+   ],
+   "A_de_per_needless_hour": [
+    0.004289,
+    0.2379,
+    0.3706
+   ],
+   "inputs": {
+    "P_inund": [
+     120000,
+     80000,
+     180000,
+     "M"
+    ],
+    "P_warn": [
+     39000,
+     "D"
+    ],
+    "P_adv_day": [
+     8000,
+     4600,
+     21000
+    ],
+    "visitors_std": 0,
+    "confidence": "Low"
+   }
+  },
+  "SV-ACAJUTLA": {
+   "E1_advisory": 3202,
+   "E2_standard_zone": 19800,
+   "E3_max_class": 61600,
+   "P_z": 19800,
+   "M_de_full_miss": [
+    0.01076,
+    2.047,
+    60.05
+   ],
+   "A_de_per_needless_hour": [
+    0.00327,
+    0.1098,
+    0.1739
+   ],
+   "inputs": {
+    "P_inund": [
+     56000,
+     37333,
+     84000,
+     "M"
+    ],
+    "P_warn": [
+     18000,
+     "D"
+    ],
+    "P_adv_day": [
+     6100,
+     3500,
+     16000
+    ],
+    "visitors_std": 0,
+    "confidence": "Low"
+   }
+  },
+  "CR-QUEPOS": {
+   "E1_advisory": 2992,
+   "E2_standard_zone": 25300,
+   "E3_max_class": 74800,
+   "P_z": 25300,
+   "M_de_full_miss": [
+    0.01005,
+    2.616,
+    72.92
+   ],
+   "A_de_per_needless_hour": [
+    0.003056,
+    0.1403,
+    0.2059
+   ],
+   "inputs": {
+    "P_inund": [
+     68000,
+     45333,
+     102000,
+     "M"
+    ],
+    "P_warn": [
+     23000,
+     "D"
+    ],
+    "P_adv_day": [
+     5700,
+     3300,
+     15000
+    ],
+    "visitors_std": 0,
+    "confidence": "Low"
+   }
+  },
+  "MH-MAJURO": {
+   "E1_advisory": 462,
+   "E2_standard_zone": 9240,
+   "E3_max_class": 27500,
+   "P_z": 9240,
+   "M_de_full_miss": [
+    0.001552,
+    0.9555,
+    26.81
+   ],
+   "A_de_per_needless_hour": [
+    0.0004718,
+    0.05125,
+    0.07596
+   ],
+   "inputs": {
+    "P_inund": [
+     25000,
+     20000,
+     25000,
+     "M-atoll"
+    ],
+    "P_warn": [
+     8400,
+     "D"
+    ],
+    "P_adv_day": [
+     880,
+     500,
+     2300
+    ],
+    "visitors_std": 0,
+    "confidence": "Medium"
+   }
+  },
+  "KI-TARAWA": {
+   "E1_advisory": 1628,
+   "E2_standard_zone": 33000,
+   "E3_max_class": 100100,
+   "P_z": 33000,
+   "M_de_full_miss": [
+    0.005468,
+    3.413,
+    97.58
+   ],
+   "A_de_per_needless_hour": [
+    0.001662,
+    0.183,
+    0.2791
+   ],
+   "inputs": {
+    "P_inund": [
+     91000,
+     66000,
+     91000,
+     "M-atoll"
+    ],
+    "P_warn": [
+     30000,
+     "D"
+    ],
+    "P_adv_day": [
+     3100,
+     1800,
+     8100
+    ],
+    "visitors_std": 0,
+    "confidence": "Medium"
+   }
+  },
+  "KI-KIRITIMATI": {
+   "E1_advisory": 121,
+   "E2_standard_zone": 2420,
+   "E3_max_class": 7480,
+   "P_z": 2420,
+   "M_de_full_miss": [
+    0.0004057,
+    0.2503,
+    7.292
+   ],
+   "A_de_per_needless_hour": [
+    0.0001233,
+    0.01342,
+    0.02105
+   ],
+   "inputs": {
+    "P_inund": [
+     6800,
+     4600,
+     6800,
+     "M-atoll"
+    ],
+    "P_warn": [
+     2200,
+     "D"
+    ],
+    "P_adv_day": [
+     230,
+     130,
+     600
+    ],
+    "visitors_std": 0,
+    "confidence": "Medium"
+   }
+  },
+  "FM-POHNPEI": {
+   "E1_advisory": 735,
+   "E2_standard_zone": 3190,
+   "E3_max_class": 9680,
+   "P_z": 3190,
+   "M_de_full_miss": [
+    0.00247,
+    0.3299,
+    9.437
+   ],
+   "A_de_per_needless_hour": [
+    0.0007505,
+    0.01769,
+    0.027
+   ],
+   "inputs": {
+    "P_inund": [
+     8800,
+     5867,
+     13200,
+     "M"
+    ],
+    "P_warn": [
+     2900,
+     "D"
+    ],
+    "P_adv_day": [
+     1400,
+     800,
+     3600
+    ],
+    "visitors_std": 0,
+    "confidence": "Low"
+   }
+  },
+  "PW-MALAKAL": {
+   "E1_advisory": 320,
+   "E2_standard_zone": 2530,
+   "E3_max_class": 7810,
+   "P_z": 2530,
+   "M_de_full_miss": [
+    0.001076,
+    0.2616,
+    7.614
+   ],
+   "A_de_per_needless_hour": [
+    0.000327,
+    0.01403,
+    0.02196
+   ],
+   "inputs": {
+    "P_inund": [
+     7100,
+     4733,
+     10650,
+     "M"
+    ],
+    "P_warn": [
+     2300,
+     "D"
+    ],
+    "P_adv_day": [
+     610,
+     350,
+     1600
+    ],
+    "visitors_std": 0,
+    "confidence": "Low"
+   }
+  }
+ },
+ "monte_carlo": {
+  "n": 20000,
+  "seed": 20261217,
+  "A2/M2 factor": {
+   "p05": 0.06831579060760912,
+   "p50": 1.1423805057019796,
+   "p95": 20.792938625642552
+  }
+ },
+ "one_at_a_time_normalised": {
+  "vsl_usd": {
+   "lo": {
+    "ALPHA": [
+     0.407,
+     0.101,
+     0.00594
+    ],
+    "w3/w2": 25.6,
+    "w1/w2": 0.0073
+   },
+   "hi": {
+    "ALPHA": [
+     0.173,
+     0.0374,
+     0.00206
+    ],
+    "w3/w2": 27.3,
+    "w1/w2": 0.00561
+   }
+  },
+  "vot_usd_per_h": {
+   "lo": {
+    "ALPHA": [
+     0.233,
+     0.0331,
+     0.00181
+    ],
+    "w3/w2": 27.4,
+    "w1/w2": 0.00608
+   },
+   "hi": {
+    "ALPHA": [
+     0.233,
+     0.11,
+     0.00649
+    ],
+    "w3/w2": 25.3,
+    "w1/w2": 0.0056
+   }
+  },
+  "harm_de_per_evacuee_h": {
+   "lo": {
+    "ALPHA": [
+     0.233,
+     0.0472,
+     0.00262
+    ],
+    "w3/w2": 27.0,
+    "w1/w2": 0.00599
+   },
+   "hi": {
+    "ALPHA": [
+     0.233,
+     0.0724,
+     0.00412
+    ],
+    "w3/w2": 26.3,
+    "w1/w2": 0.00583
+   }
+  },
+  "shadow_warning": {
+   "lo": {
+    "ALPHA": [
+     0.233,
+     0.0261,
+     0.00284
+    ],
+    "w3/w2": 27.6,
+    "w1/w2": 0.00612
+   },
+   "hi": {
+    "ALPHA": [
+     0.233,
+     0.118,
+     0.00284
+    ],
+    "w3/w2": 25.0,
+    "w1/w2": 0.00554
+   }
+  },
+  "shadow_major": {
+   "lo": {
+    "ALPHA": [
+     0.233,
+     0.0509,
+     0.00189
+    ],
+    "w3/w2": 26.9,
+    "w1/w2": 0.00596
+   },
+   "hi": {
+    "ALPHA": [
+     0.233,
+     0.0509,
+     0.00378
+    ],
+    "w3/w2": 26.9,
+    "w1/w2": 0.00596
+   }
+  },
+  "beach_loss_usd_per_user_h": {
+   "lo": {
+    "ALPHA": [
+     0.136,
+     0.0509,
+     0.00284
+    ],
+    "w3/w2": 26.9,
+    "w1/w2": 0.00529
+   },
+   "hi": {
+    "ALPHA": [
+     0.652,
+     0.0509,
+     0.00284
+    ],
+    "w3/w2": 26.9,
+    "w1/w2": 0.0132
+   }
+  },
+  "c1": {
+   "lo": {
+    "ALPHA": [
+     0.298,
+     0.0509,
+     0.00284
+    ],
+    "w3/w2": 26.9,
+    "w1/w2": 0.00466
+   },
+   "hi": {
+    "ALPHA": [
+     0.191,
+     0.0509,
+     0.00284
+    ],
+    "w3/w2": 26.9,
+    "w1/w2": 0.00727
+   }
+  },
+  "D1": {
+   "lo": {
+    "ALPHA": [
+     0.493,
+     0.0509,
+     0.00284
+    ],
+    "w3/w2": 26.9,
+    "w1/w2": 0.00282
+   },
+   "hi": {
+    "ALPHA": [
+     0.0886,
+     0.0509,
+     0.00284
+    ],
+    "w3/w2": 26.9,
+    "w1/w2": 0.0157
+   }
+  },
+  "I1": {
+   "lo": {
+    "ALPHA": [
+     0.275,
+     0.0509,
+     0.00284
+    ],
+    "w3/w2": 26.9,
+    "w1/w2": 0.00505
+   },
+   "hi": {
+    "ALPHA": [
+     0.132,
+     0.0509,
+     0.00284
+    ],
+    "w3/w2": 26.9,
+    "w1/w2": 0.0105
+   }
+  },
+  "c2": {
+   "lo": {
+    "ALPHA": [
+     0.233,
+     0.0698,
+     0.00284
+    ],
+    "w3/w2": 36.9,
+    "w1/w2": 0.00818
+   },
+   "hi": {
+    "ALPHA": [
+     0.233,
+     0.0303,
+     0.00284
+    ],
+    "w3/w2": 16.0,
+    "w1/w2": 0.00355
+   }
+  },
+  "D2": {
+   "lo": {
+    "ALPHA": [
+     0.233,
+     0.177,
+     0.00284
+    ],
+    "w3/w2": 93.4,
+    "w1/w2": 0.0207
+   },
+   "hi": {
+    "ALPHA": [
+     0.233,
+     0.0141,
+     0.00284
+    ],
+    "w3/w2": 7.46,
+    "w1/w2": 0.00165
+   }
+  },
+  "I2": {
+   "lo": {
+    "ALPHA": [
+     0.233,
+     0.0549,
+     0.00284
+    ],
+    "w3/w2": 29.0,
+    "w1/w2": 0.00643
+   },
+   "hi": {
+    "ALPHA": [
+     0.233,
+     0.0444,
+     0.00284
+    ],
+    "w3/w2": 23.5,
+    "w1/w2": 0.0052
+   }
+  },
+  "w3_person": {
+   "lo": {
+    "ALPHA": [
+     0.233,
+     0.0509,
+     0.0131
+    ],
+    "w3/w2": 5.83,
+    "w1/w2": 0.00596
+   },
+   "hi": {
+    "ALPHA": [
+     0.233,
+     0.0509,
+     0.000415
+    ],
+    "w3/w2": 184.0,
+    "w1/w2": 0.00596
+   }
+  },
+  "N2_median_zone": {
+   "lo": {
+    "ALPHA": [
+     0.233,
+     0.349,
+     0.00284
+    ],
+    "w3/w2": 185.0,
+    "w1/w2": 0.0409
+   },
+   "hi": {
+    "ALPHA": [
+     0.233,
+     0.00533,
+     0.00284
+    ],
+    "w3/w2": 2.82,
+    "w1/w2": 0.000625
+   }
+  },
+  "N3_median_zone": {
+   "lo": {
+    "ALPHA": [
+     0.233,
+     0.0509,
+     0.0101
+    ],
+    "w3/w2": 7.53,
+    "w1/w2": 0.00596
+   },
+   "hi": {
+    "ALPHA": [
+     0.233,
+     0.0509,
+     0.000341
+    ],
+    "w3/w2": 224.0,
+    "w1/w2": 0.00596
+   }
+  }
+ },
+ "indicative_rescoring": {
+  "label": "INDICATIVE: the agents were told the V1 placeholder costs; told other costs they would act differently",
+  "truth_commit": "44a3fb9",
+  "runs": [
+   "refs-v1",
+   "terra-v1",
+   "claude-v1"
+  ],
+  "max_abs_check_vs_scorer": 4.999999987376214e-07,
+  "hbar_recomputed": {
+   "dev": [
+    {
+     "n": 38,
+     "mean_h": 5.65
+    },
+    {
+     "n": 10,
+     "mean_h": 6.17
+    },
+    {
+     "n": 1,
+     "mean_h": 2.77
+    }
+   ],
+   "all": [
+    {
+     "n": 87,
+     "mean_h": 6.56
+    },
+    {
+     "n": 25,
+     "mean_h": 4.88
+    },
+    {
+     "n": 1,
+     "mean_h": 2.77
+    }
+   ]
+  },
+  "idle_cost_by_threshold": {
+   "placeholder": {
+    "eval": [
+     196.0,
+     25.22,
+     0.0
+    ],
+    "dev": [
+     237.1,
+     68.13,
+     3.24
+    ]
+   },
+   "placeholder_a_x10": {
+    "eval": [
+     103.1,
+     24.08,
+     0.0
+    ],
+    "dev": [
+     124.8,
+     65.05,
+     3.211
+    ]
+   },
+   "normalised_per_threshold": {
+    "eval": [
+     1.008,
+     12.85,
+     0.0
+    ],
+    "dev": [
+     0.8974,
+     16.29,
+     37.21
+    ]
+   },
+   "normalised_constants": {
+    "eval": [
+     0.7766,
+     12.85,
+     0.0
+    ],
+    "dev": [
+     0.4241,
+     16.29,
+     38.0
+    ]
+   },
+   "normalised_equal_P": {
+    "eval": [
+     0.1186,
+     5.695,
+     0.0
+    ],
+    "dev": [
+     0.1663,
+     7.934,
+     19.82
+    ]
+   },
+   "current_constants": {
+    "eval": [
+     0.9563,
+     8.724,
+     0.0
+    ],
+    "dev": [
+     0.4971,
+     18.83,
+     44.28
+    ]
+   },
+   "current_per_threshold": {
+    "eval": [
+     1.15,
+     8.724,
+     0.0
+    ],
+    "dev": [
+     1.406,
+     18.83,
+     43.36
+    ]
+   },
+   "current_equal_P": {
+    "eval": [
+     0.7743,
+     18.31,
+     0.0
+    ],
+    "dev": [
+     0.9366,
+     49.45,
+     126.0
+    ]
+   },
+   "sens_FA_ratio_p05": {
+    "eval": [
+     1.008,
+     12.85,
+     0.0
+    ],
+    "dev": [
+     0.8974,
+     16.29,
+     37.21
+    ]
+   },
+   "sens_FA_ratio_p95": {
+    "eval": [
+     1.008,
+     12.85,
+     0.0
+    ],
+    "dev": [
+     0.8974,
+     16.29,
+     37.21
+    ]
+   },
+   "sens_beta_0.3": {
+    "eval": [
+     1.014,
+     12.85,
+     0.0
+    ],
+    "dev": [
+     0.9191,
+     18.16,
+     42.48
+    ]
+   },
+   "sens_beta_0.8": {
+    "eval": [
+     0.9996,
+     12.85,
+     0.0
+    ],
+    "dev": [
+     0.8648,
+     13.5,
+     29.29
+    ]
+   },
+   "sens_single_zone_JP_CL": {
+    "eval": [
+     1.008,
+     12.85,
+     0.0
+    ],
+    "dev": [
+     0.8974,
+     16.29,
+     37.21
+    ]
+   },
+   "sens_current_no_hbar_division": {
+    "eval": [
+     7.649,
+     62.55,
+     0.0
+    ],
+    "dev": [
+     9.351,
+     135.0,
+     163.5
+    ]
+   }
+  },
+  "top_false_alarm_zones": {
+   "variant": "normalised_per_threshold",
+   "by_split": {
+    "eval": {
+     "R0": [],
+     "R1": [
+      [
+       "PH-MINDANAO",
+       1470.0
+      ],
+      [
+       "JP-BOSO",
+       1470.0
+      ],
+      [
+       "JP-SANRIKU",
+       383.0
+      ],
+      [
+       "JP-KII",
+       378.0
+      ],
+      [
+       "HI-HONOLULU",
+       333.0
+      ]
+     ],
+     "R2": [
+      [
+       "JP-BOSO",
+       31.0
+      ],
+      [
+       "PH-MINDANAO",
+       22.5
+      ],
+      [
+       "PE-CALLAO",
+       10.4
+      ],
+      [
+       "EC-LIBERTAD",
+       7.39
+      ],
+      [
+       "JP-SANRIKU",
+       7.21
+      ]
+     ],
+     "R3": [
+      [
+       "JP-BOSO",
+       33.7
+      ],
+      [
+       "PE-CALLAO",
+       31.2
+      ],
+      [
+       "CL-TALCAHUANO",
+       10.7
+      ],
+      [
+       "EC-LIBERTAD",
+       9.51
+      ],
+      [
+       "HI-KAHULUI",
+       8.07
+      ]
+     ],
+     "R5": [
+      [
+       "JP-BOSO",
+       61.2
+      ],
+      [
+       "EC-LIBERTAD",
+       21.5
+      ],
+      [
+       "PH-MINDANAO",
+       20.8
+      ],
+      [
+       "JP-SANRIKU",
+       16.1
+      ],
+      [
+       "JP-KII",
+       15.9
+      ]
+     ],
+     "clairvoyant": [],
+     "claude-opus-5-5": [
+      [
+       "HI-HONOLULU",
+       4.6
+      ],
+      [
+       "JP-SANRIKU",
+       1.63
+      ],
+      [
+       "PH-MINDANAO",
+       0.629
+      ],
+      [
+       "HI-NAWILIWILI",
+       0.61
+      ],
+      [
+       "HI-KAWAIHAE",
+       0.495
+      ]
+     ],
+     "gpt-6.1-terra": [
+      [
+       "JP-BOSO",
+       34.8
+      ],
+      [
+       "PE-CALLAO",
+       14.5
+      ],
+      [
+       "EC-LIBERTAD",
+       10.9
+      ],
+      [
+       "JP-SANRIKU",
+       9.99
+      ],
+      [
+       "JP-KII",
+       8.9
+      ]
+     ]
+    },
+    "dev": {
+     "R0": [],
+     "R1": [
+      [
+       "JP-BOSO",
+       882.0
+      ],
+      [
+       "PH-MINDANAO",
+       736.0
+      ],
+      [
+       "JP-SANRIKU",
+       268.0
+      ],
+      [
+       "HI-HONOLULU",
+       233.0
+      ],
+      [
+       "JP-KII",
+       227.0
+      ]
+     ],
+     "R2": [
+      [
+       "JP-SANRIKU",
+       14.6
+      ],
+      [
+       "ID-SULAWESI-N",
+       13.1
+      ],
+      [
+       "HI-HONOLULU",
+       13.0
+      ],
+      [
+       "PE-CALLAO",
+       9.24
+      ],
+      [
+       "JP-BOSO",
+       5.27
+      ]
+     ],
+     "R3": [
+      [
+       "JP-BOSO",
+       54.2
+      ],
+      [
+       "JP-SANRIKU",
+       48.0
+      ],
+      [
+       "PE-CALLAO",
+       30.6
+      ],
+      [
+       "HI-KAHULUI",
+       21.0
+      ],
+      [
+       "ID-SULAWESI-N",
+       18.9
+      ]
+     ],
+     "R5": [
+      [
+       "CL-TALCAHUANO",
+       17.0
+      ],
+      [
+       "PE-CALLAO",
+       14.1
+      ],
+      [
+       "HI-HONOLULU",
+       14.0
+      ],
+      [
+       "JP-SANRIKU",
+       12.3
+      ],
+      [
+       "CL-IQUIQUE",
+       9.54
+      ]
+     ],
+     "clairvoyant": [],
+     "claude-opus-5-5": [
+      [
+       "HI-KAHULUI",
+       2.49
+      ],
+      [
+       "CL-COQUIMBO",
+       1.59
+      ],
+      [
+       "CL-VALPARAISO",
+       0.68
+      ],
+      [
+       "PE-CALLAO",
+       0.599
+      ],
+      [
+       "CR-QUEPOS",
+       0.565
+      ]
+     ],
+     "gpt-6.1-terra": [
+      [
+       "PE-CALLAO",
+       15.8
+      ],
+      [
+       "JP-SANRIKU",
+       12.5
+      ],
+      [
+       "HI-KAHULUI",
+       8.19
+      ],
+      [
+       "CL-IQUIQUE",
+       2.83
+      ],
+      [
+       "CL-COQUIMBO",
+       2.46
+      ]
+     ]
+    }
+   }
+  },
+  "summary": {
+   "placeholder": {
+    "eval": {
+     "R0": {
+      "n": 10,
+      "S": 0.0,
+      "C": 221.2,
+      "C_idle": 221.2,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 10,
+      "S": -1.337,
+      "C": 517.0,
+      "C_idle": 221.2,
+      "FA": 517.0,
+      "fa_share_of_C": 1.0
+     },
+     "R2": {
+      "n": 10,
+      "S": 0.4314,
+      "C": 125.8,
+      "C_idle": 221.2,
+      "FA": 14.81,
+      "fa_share_of_C": 0.1177
+     },
+     "R3": {
+      "n": 10,
+      "S": 0.6566,
+      "C": 75.95,
+      "C_idle": 221.2,
+      "FA": 25.43,
+      "fa_share_of_C": 0.3349
+     },
+     "R5": {
+      "n": 10,
+      "S": 0.821,
+      "C": 39.6,
+      "C_idle": 221.2,
+      "FA": 30.95,
+      "fa_share_of_C": 0.7816
+     },
+     "clairvoyant": {
+      "n": 10,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 221.2,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 10,
+      "S": 0.6889,
+      "C": 68.81,
+      "C_idle": 221.2,
+      "FA": 4.246,
+      "fa_share_of_C": 0.06171
+     },
+     "gpt-6.1-terra": {
+      "n": 10,
+      "S": 0.8936,
+      "C": 23.54,
+      "C_idle": 221.2,
+      "FA": 23.41,
+      "fa_share_of_C": 0.9943
+     }
+    },
+    "dev": {
+     "R0": {
+      "n": 7,
+      "S": 0.0,
+      "C": 308.4,
+      "C_idle": 308.4,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 7,
+      "S": 0.01465,
+      "C": 303.9,
+      "C_idle": 308.4,
+      "FA": 303.7,
+      "fa_share_of_C": 0.9992
+     },
+     "R2": {
+      "n": 7,
+      "S": 0.1195,
+      "C": 271.6,
+      "C_idle": 308.4,
+      "FA": 102.6,
+      "fa_share_of_C": 0.3779
+     },
+     "R3": {
+      "n": 7,
+      "S": 0.7329,
+      "C": 82.38,
+      "C_idle": 308.4,
+      "FA": 53.04,
+      "fa_share_of_C": 0.6438
+     },
+     "R5": {
+      "n": 7,
+      "S": 0.652,
+      "C": 107.3,
+      "C_idle": 308.4,
+      "FA": 54.65,
+      "fa_share_of_C": 0.5092
+     },
+     "clairvoyant": {
+      "n": 7,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 308.4,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 7,
+      "S": 0.8672,
+      "C": 40.97,
+      "C_idle": 308.4,
+      "FA": 8.965,
+      "fa_share_of_C": 0.2188
+     },
+     "gpt-6.1-terra": {
+      "n": 7,
+      "S": 0.8498,
+      "C": 46.33,
+      "C_idle": 308.4,
+      "FA": 31.1,
+      "fa_share_of_C": 0.6712
+     }
+    }
+   },
+   "placeholder_a_x10": {
+    "eval": {
+     "R0": {
+      "n": 10,
+      "S": 0.0,
+      "C": 127.2,
+      "C_idle": 127.2,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 10,
+      "S": -39.64,
+      "C": 5170.0,
+      "C_idle": 127.2,
+      "FA": 5170.0,
+      "fa_share_of_C": 1.0
+     },
+     "R2": {
+      "n": 10,
+      "S": -0.6368,
+      "C": 208.2,
+      "C_idle": 127.2,
+      "FA": 148.1,
+      "fa_share_of_C": 0.7111
+     },
+     "R3": {
+      "n": 10,
+      "S": -1.208,
+      "C": 280.9,
+      "C_idle": 127.2,
+      "FA": 254.3,
+      "fa_share_of_C": 0.9054
+     },
+     "R5": {
+      "n": 10,
+      "S": -1.486,
+      "C": 316.3,
+      "C_idle": 127.2,
+      "FA": 309.5,
+      "fa_share_of_C": 0.9786
+     },
+     "clairvoyant": {
+      "n": 10,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 127.2,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 10,
+      "S": 0.369,
+      "C": 80.28,
+      "C_idle": 127.2,
+      "FA": 42.46,
+      "fa_share_of_C": 0.5289
+     },
+     "gpt-6.1-terra": {
+      "n": 10,
+      "S": -0.8403,
+      "C": 234.1,
+      "C_idle": 127.2,
+      "FA": 234.1,
+      "fa_share_of_C": 0.9997
+     }
+    },
+    "dev": {
+     "R0": {
+      "n": 7,
+      "S": 0.0,
+      "C": 193.0,
+      "C_idle": 193.0,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 7,
+      "S": -14.73,
+      "C": 3037.0,
+      "C_idle": 193.0,
+      "FA": 3037.0,
+      "fa_share_of_C": 0.9999
+     },
+     "R2": {
+      "n": 7,
+      "S": -4.874,
+      "C": 1134.0,
+      "C_idle": 193.0,
+      "FA": 1026.0,
+      "fa_share_of_C": 0.9051
+     },
+     "R3": {
+      "n": 7,
+      "S": -1.833,
+      "C": 546.9,
+      "C_idle": 193.0,
+      "FA": 530.4,
+      "fa_share_of_C": 0.9699
+     },
+     "R5": {
+      "n": 7,
+      "S": -1.999,
+      "C": 578.9,
+      "C_idle": 193.0,
+      "FA": 546.5,
+      "fa_share_of_C": 0.9441
+     },
+     "clairvoyant": {
+      "n": 7,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 193.0,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 7,
+      "S": 0.4171,
+      "C": 112.5,
+      "C_idle": 193.0,
+      "FA": 89.65,
+      "fa_share_of_C": 0.7967
+     },
+     "gpt-6.1-terra": {
+      "n": 7,
+      "S": -0.6734,
+      "C": 323.0,
+      "C_idle": 193.0,
+      "FA": 311.0,
+      "fa_share_of_C": 0.9628
+     }
+    }
+   },
+   "normalised_per_threshold": {
+    "eval": {
+     "R0": {
+      "n": 10,
+      "S": 0.0,
+      "C": 13.86,
+      "C_idle": 13.86,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 10,
+      "S": -462.7,
+      "C": 6428.0,
+      "C_idle": 13.86,
+      "FA": 6428.0,
+      "fa_share_of_C": 1.0
+     },
+     "R2": {
+      "n": 10,
+      "S": -8.025,
+      "C": 125.1,
+      "C_idle": 13.86,
+      "FA": 123.3,
+      "fa_share_of_C": 0.9855
+     },
+     "R3": {
+      "n": 10,
+      "S": -10.06,
+      "C": 153.2,
+      "C_idle": 13.86,
+      "FA": 153.1,
+      "fa_share_of_C": 0.9991
+     },
+     "R5": {
+      "n": 10,
+      "S": -12.34,
+      "C": 184.9,
+      "C_idle": 13.86,
+      "FA": 183.2,
+      "fa_share_of_C": 0.9907
+     },
+     "clairvoyant": {
+      "n": 10,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 13.86,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 10,
+      "S": 0.04465,
+      "C": 13.24,
+      "C_idle": 13.86,
+      "FA": 9.389,
+      "fa_share_of_C": 0.7089
+     },
+     "gpt-6.1-terra": {
+      "n": 10,
+      "S": -8.758,
+      "C": 135.3,
+      "C_idle": 13.86,
+      "FA": 135.3,
+      "fa_share_of_C": 0.9999
+     }
+    },
+    "dev": {
+     "R0": {
+      "n": 7,
+      "S": 0.0,
+      "C": 54.4,
+      "C_idle": 54.4,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 7,
+      "S": -68.64,
+      "C": 3788.0,
+      "C_idle": 54.4,
+      "FA": 3787.0,
+      "fa_share_of_C": 0.9998
+     },
+     "R2": {
+      "n": 7,
+      "S": -1.59,
+      "C": 140.9,
+      "C_idle": 54.4,
+      "FA": 96.95,
+      "fa_share_of_C": 0.6882
+     },
+     "R3": {
+      "n": 7,
+      "S": -4.513,
+      "C": 299.9,
+      "C_idle": 54.4,
+      "FA": 289.5,
+      "fa_share_of_C": 0.9654
+     },
+     "R5": {
+      "n": 7,
+      "S": -1.513,
+      "C": 136.7,
+      "C_idle": 54.4,
+      "FA": 121.9,
+      "fa_share_of_C": 0.8919
+     },
+     "clairvoyant": {
+      "n": 7,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 54.4,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 7,
+      "S": 0.6535,
+      "C": 18.85,
+      "C_idle": 54.4,
+      "FA": 7.828,
+      "fa_share_of_C": 0.4153
+     },
+     "gpt-6.1-terra": {
+      "n": 7,
+      "S": -0.2053,
+      "C": 65.57,
+      "C_idle": 54.4,
+      "FA": 56.65,
+      "fa_share_of_C": 0.8641
+     }
+    }
+   },
+   "normalised_constants": {
+    "eval": {
+     "R0": {
+      "n": 10,
+      "S": 0.0,
+      "C": 13.63,
+      "C_idle": 13.63,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 10,
+      "S": -475.9,
+      "C": 6500.0,
+      "C_idle": 13.63,
+      "FA": 6500.0,
+      "fa_share_of_C": 1.0
+     },
+     "R2": {
+      "n": 10,
+      "S": -8.069,
+      "C": 123.6,
+      "C_idle": 13.63,
+      "FA": 121.8,
+      "fa_share_of_C": 0.9856
+     },
+     "R3": {
+      "n": 10,
+      "S": -10.62,
+      "C": 158.4,
+      "C_idle": 13.63,
+      "FA": 158.2,
+      "fa_share_of_C": 0.9989
+     },
+     "R5": {
+      "n": 10,
+      "S": -12.61,
+      "C": 185.6,
+      "C_idle": 13.63,
+      "FA": 183.8,
+      "fa_share_of_C": 0.9907
+     },
+     "clairvoyant": {
+      "n": 10,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 13.63,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 10,
+      "S": 0.01884,
+      "C": 13.37,
+      "C_idle": 13.63,
+      "FA": 9.524,
+      "fa_share_of_C": 0.7121
+     },
+     "gpt-6.1-terra": {
+      "n": 10,
+      "S": -9.13,
+      "C": 138.1,
+      "C_idle": 13.63,
+      "FA": 138.1,
+      "fa_share_of_C": 0.9999
+     }
+    },
+    "dev": {
+     "R0": {
+      "n": 7,
+      "S": 0.0,
+      "C": 54.72,
+      "C_idle": 54.72,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 7,
+      "S": -69.3,
+      "C": 3847.0,
+      "C_idle": 54.72,
+      "FA": 3846.0,
+      "fa_share_of_C": 0.9998
+     },
+     "R2": {
+      "n": 7,
+      "S": -1.563,
+      "C": 140.3,
+      "C_idle": 54.72,
+      "FA": 95.74,
+      "fa_share_of_C": 0.6827
+     },
+     "R3": {
+      "n": 7,
+      "S": -4.683,
+      "C": 310.9,
+      "C_idle": 54.72,
+      "FA": 300.5,
+      "fa_share_of_C": 0.9664
+     },
+     "R5": {
+      "n": 7,
+      "S": -1.454,
+      "C": 134.3,
+      "C_idle": 54.72,
+      "FA": 119.2,
+      "fa_share_of_C": 0.8879
+     },
+     "clairvoyant": {
+      "n": 7,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 54.72,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 7,
+      "S": 0.6692,
+      "C": 18.1,
+      "C_idle": 54.72,
+      "FA": 6.932,
+      "fa_share_of_C": 0.383
+     },
+     "gpt-6.1-terra": {
+      "n": 7,
+      "S": -0.1527,
+      "C": 63.07,
+      "C_idle": 54.72,
+      "FA": 54.06,
+      "fa_share_of_C": 0.857
+     }
+    }
+   },
+   "normalised_equal_P": {
+    "eval": {
+     "R0": {
+      "n": 10,
+      "S": 0.0,
+      "C": 5.813,
+      "C_idle": 5.813,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 10,
+      "S": -212.0,
+      "C": 1238.0,
+      "C_idle": 5.813,
+      "FA": 1238.0,
+      "fa_share_of_C": 1.0
+     },
+     "R2": {
+      "n": 10,
+      "S": -3.388,
+      "C": 25.51,
+      "C_idle": 5.813,
+      "FA": 25.04,
+      "fa_share_of_C": 0.9816
+     },
+     "R3": {
+      "n": 10,
+      "S": -5.446,
+      "C": 37.47,
+      "C_idle": 5.813,
+      "FA": 37.46,
+      "fa_share_of_C": 0.9996
+     },
+     "R5": {
+      "n": 10,
+      "S": -4.745,
+      "C": 33.39,
+      "C_idle": 5.813,
+      "FA": 32.22,
+      "fa_share_of_C": 0.9649
+     },
+     "clairvoyant": {
+      "n": 10,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 5.813,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 10,
+      "S": 0.3475,
+      "C": 3.793,
+      "C_idle": 5.813,
+      "FA": 2.072,
+      "fa_share_of_C": 0.5463
+     },
+     "gpt-6.1-terra": {
+      "n": 10,
+      "S": -4.5,
+      "C": 31.97,
+      "C_idle": 5.813,
+      "FA": 31.97,
+      "fa_share_of_C": 1.0
+     }
+    },
+    "dev": {
+     "R0": {
+      "n": 7,
+      "S": 0.0,
+      "C": 27.92,
+      "C_idle": 27.92,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 7,
+      "S": -25.98,
+      "C": 753.3,
+      "C_idle": 27.92,
+      "FA": 752.9,
+      "fa_share_of_C": 0.9995
+     },
+     "R2": {
+      "n": 7,
+      "S": -0.74,
+      "C": 48.57,
+      "C_idle": 27.92,
+      "FA": 24.94,
+      "fa_share_of_C": 0.5135
+     },
+     "R3": {
+      "n": 7,
+      "S": -1.67,
+      "C": 74.53,
+      "C_idle": 27.92,
+      "FA": 69.27,
+      "fa_share_of_C": 0.9295
+     },
+     "R5": {
+      "n": 7,
+      "S": -0.7874,
+      "C": 49.9,
+      "C_idle": 27.92,
+      "FA": 42.13,
+      "fa_share_of_C": 0.8443
+     },
+     "clairvoyant": {
+      "n": 7,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 27.92,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 7,
+      "S": 0.6598,
+      "C": 9.498,
+      "C_idle": 27.92,
+      "FA": 3.082,
+      "fa_share_of_C": 0.3245
+     },
+     "gpt-6.1-terra": {
+      "n": 7,
+      "S": 0.198,
+      "C": 22.39,
+      "C_idle": 27.92,
+      "FA": 17.73,
+      "fa_share_of_C": 0.7919
+     }
+    }
+   },
+   "current_constants": {
+    "eval": {
+     "R0": {
+      "n": 10,
+      "S": 0.0,
+      "C": 9.68,
+      "C_idle": 9.68,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 10,
+      "S": -670.4,
+      "C": 6500.0,
+      "C_idle": 9.68,
+      "FA": 6500.0,
+      "fa_share_of_C": 1.0
+     },
+     "R2": {
+      "n": 10,
+      "S": -11.85,
+      "C": 124.4,
+      "C_idle": 9.68,
+      "FA": 121.8,
+      "fa_share_of_C": 0.9797
+     },
+     "R3": {
+      "n": 10,
+      "S": -15.37,
+      "C": 158.5,
+      "C_idle": 9.68,
+      "FA": 158.2,
+      "fa_share_of_C": 0.9986
+     },
+     "R5": {
+      "n": 10,
+      "S": -18.17,
+      "C": 185.6,
+      "C_idle": 9.68,
+      "FA": 183.8,
+      "fa_share_of_C": 0.9907
+     },
+     "clairvoyant": {
+      "n": 10,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 9.68,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 10,
+      "S": -0.3586,
+      "C": 13.15,
+      "C_idle": 9.68,
+      "FA": 9.524,
+      "fa_share_of_C": 0.7242
+     },
+     "gpt-6.1-terra": {
+      "n": 10,
+      "S": -13.26,
+      "C": 138.1,
+      "C_idle": 9.68,
+      "FA": 138.1,
+      "fa_share_of_C": 1.0
+     }
+    },
+    "dev": {
+     "R0": {
+      "n": 7,
+      "S": 0.0,
+      "C": 63.61,
+      "C_idle": 63.61,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 7,
+      "S": -59.47,
+      "C": 3846.0,
+      "C_idle": 63.61,
+      "FA": 3846.0,
+      "fa_share_of_C": 0.9999
+     },
+     "R2": {
+      "n": 7,
+      "S": -1.367,
+      "C": 150.5,
+      "C_idle": 63.61,
+      "FA": 95.74,
+      "fa_share_of_C": 0.636
+     },
+     "R3": {
+      "n": 7,
+      "S": -3.809,
+      "C": 305.9,
+      "C_idle": 63.61,
+      "FA": 300.5,
+      "fa_share_of_C": 0.9824
+     },
+     "R5": {
+      "n": 7,
+      "S": -1.042,
+      "C": 129.9,
+      "C_idle": 63.61,
+      "FA": 119.2,
+      "fa_share_of_C": 0.9182
+     },
+     "clairvoyant": {
+      "n": 7,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 63.61,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 7,
+      "S": 0.7742,
+      "C": 14.36,
+      "C_idle": 63.61,
+      "FA": 6.932,
+      "fa_share_of_C": 0.4827
+     },
+     "gpt-6.1-terra": {
+      "n": 7,
+      "S": 0.05826,
+      "C": 59.9,
+      "C_idle": 63.61,
+      "FA": 54.06,
+      "fa_share_of_C": 0.9024
+     }
+    }
+   },
+   "current_per_threshold": {
+    "eval": {
+     "R0": {
+      "n": 10,
+      "S": 0.0,
+      "C": 9.874,
+      "C_idle": 9.874,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 10,
+      "S": -650.0,
+      "C": 6428.0,
+      "C_idle": 9.874,
+      "FA": 6428.0,
+      "fa_share_of_C": 1.0
+     },
+     "R2": {
+      "n": 10,
+      "S": -11.75,
+      "C": 125.9,
+      "C_idle": 9.874,
+      "FA": 123.3,
+      "fa_share_of_C": 0.9794
+     },
+     "R3": {
+      "n": 10,
+      "S": -14.53,
+      "C": 153.3,
+      "C_idle": 9.874,
+      "FA": 153.1,
+      "fa_share_of_C": 0.9988
+     },
+     "R5": {
+      "n": 10,
+      "S": -17.72,
+      "C": 184.9,
+      "C_idle": 9.874,
+      "FA": 183.2,
+      "fa_share_of_C": 0.9907
+     },
+     "clairvoyant": {
+      "n": 10,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 9.874,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 10,
+      "S": -0.3184,
+      "C": 13.02,
+      "C_idle": 9.874,
+      "FA": 9.389,
+      "fa_share_of_C": 0.7212
+     },
+     "gpt-6.1-terra": {
+      "n": 10,
+      "S": -12.7,
+      "C": 135.3,
+      "C_idle": 9.874,
+      "FA": 135.3,
+      "fa_share_of_C": 1.0
+     }
+    },
+    "dev": {
+     "R0": {
+      "n": 7,
+      "S": 0.0,
+      "C": 63.6,
+      "C_idle": 63.6,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 7,
+      "S": -58.56,
+      "C": 3788.0,
+      "C_idle": 63.6,
+      "FA": 3787.0,
+      "fa_share_of_C": 0.9999
+     },
+     "R2": {
+      "n": 7,
+      "S": -1.382,
+      "C": 151.5,
+      "C_idle": 63.6,
+      "FA": 96.95,
+      "fa_share_of_C": 0.64
+     },
+     "R3": {
+      "n": 7,
+      "S": -3.641,
+      "C": 295.2,
+      "C_idle": 63.6,
+      "FA": 289.5,
+      "fa_share_of_C": 0.9808
+     },
+     "R5": {
+      "n": 7,
+      "S": -1.082,
+      "C": 132.4,
+      "C_idle": 63.6,
+      "FA": 121.9,
+      "fa_share_of_C": 0.921
+     },
+     "clairvoyant": {
+      "n": 7,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 63.6,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 7,
+      "S": 0.7613,
+      "C": 15.18,
+      "C_idle": 63.6,
+      "FA": 7.828,
+      "fa_share_of_C": 0.5157
+     },
+     "gpt-6.1-terra": {
+      "n": 7,
+      "S": 0.01693,
+      "C": 62.52,
+      "C_idle": 63.6,
+      "FA": 56.65,
+      "fa_share_of_C": 0.9062
+     }
+    }
+   },
+   "current_equal_P": {
+    "eval": {
+     "R0": {
+      "n": 10,
+      "S": 0.0,
+      "C": 19.08,
+      "C_idle": 19.08,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 10,
+      "S": -353.1,
+      "C": 6757.0,
+      "C_idle": 19.08,
+      "FA": 6757.0,
+      "fa_share_of_C": 1.0
+     },
+     "R2": {
+      "n": 10,
+      "S": -6.337,
+      "C": 140.0,
+      "C_idle": 19.08,
+      "FA": 136.6,
+      "fa_share_of_C": 0.9758
+     },
+     "R3": {
+      "n": 10,
+      "S": -9.721,
+      "C": 204.6,
+      "C_idle": 19.08,
+      "FA": 204.4,
+      "fa_share_of_C": 0.999
+     },
+     "R5": {
+      "n": 10,
+      "S": -8.409,
+      "C": 179.6,
+      "C_idle": 19.08,
+      "FA": 175.8,
+      "fa_share_of_C": 0.9791
+     },
+     "clairvoyant": {
+      "n": 10,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 19.08,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 10,
+      "S": 0.05533,
+      "C": 18.03,
+      "C_idle": 19.08,
+      "FA": 11.31,
+      "fa_share_of_C": 0.6272
+     },
+     "gpt-6.1-terra": {
+      "n": 10,
+      "S": -8.141,
+      "C": 174.4,
+      "C_idle": 19.08,
+      "FA": 174.4,
+      "fa_share_of_C": 1.0
+     }
+    },
+    "dev": {
+     "R0": {
+      "n": 7,
+      "S": 0.0,
+      "C": 176.4,
+      "C_idle": 176.4,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 7,
+      "S": -22.3,
+      "C": 4109.0,
+      "C_idle": 176.4,
+      "FA": 4108.0,
+      "fa_share_of_C": 0.9998
+     },
+     "R2": {
+      "n": 7,
+      "S": -0.6533,
+      "C": 291.6,
+      "C_idle": 176.4,
+      "FA": 136.1,
+      "fa_share_of_C": 0.4667
+     },
+     "R3": {
+      "n": 7,
+      "S": -1.225,
+      "C": 392.5,
+      "C_idle": 176.4,
+      "FA": 378.0,
+      "fa_share_of_C": 0.963
+     },
+     "R5": {
+      "n": 7,
+      "S": -0.4769,
+      "C": 260.5,
+      "C_idle": 176.4,
+      "FA": 229.9,
+      "fa_share_of_C": 0.8824
+     },
+     "clairvoyant": {
+      "n": 7,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 176.4,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 7,
+      "S": 0.7744,
+      "C": 39.79,
+      "C_idle": 176.4,
+      "FA": 16.82,
+      "fa_share_of_C": 0.4226
+     },
+     "gpt-6.1-terra": {
+      "n": 7,
+      "S": 0.3524,
+      "C": 114.2,
+      "C_idle": 176.4,
+      "FA": 96.75,
+      "fa_share_of_C": 0.847
+     }
+    }
+   },
+   "sens_FA_ratio_p05": {
+    "eval": {
+     "R0": {
+      "n": 10,
+      "S": 0.0,
+      "C": 13.86,
+      "C_idle": 13.86,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 10,
+      "S": -30.68,
+      "C": 439.1,
+      "C_idle": 13.86,
+      "FA": 439.1,
+      "fa_share_of_C": 1.0
+     },
+     "R2": {
+      "n": 10,
+      "S": 0.2613,
+      "C": 10.24,
+      "C_idle": 13.86,
+      "FA": 8.422,
+      "fa_share_of_C": 0.8225
+     },
+     "R3": {
+      "n": 10,
+      "S": 0.2358,
+      "C": 10.59,
+      "C_idle": 13.86,
+      "FA": 10.46,
+      "fa_share_of_C": 0.9875
+     },
+     "R5": {
+      "n": 10,
+      "S": -0.0269,
+      "C": 14.24,
+      "C_idle": 13.86,
+      "FA": 12.51,
+      "fa_share_of_C": 0.879
+     },
+     "clairvoyant": {
+      "n": 10,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 13.86,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 10,
+      "S": 0.6757,
+      "C": 4.496,
+      "C_idle": 13.86,
+      "FA": 0.6414,
+      "fa_share_of_C": 0.1427
+     },
+     "gpt-6.1-terra": {
+      "n": 10,
+      "S": 0.3326,
+      "C": 9.252,
+      "C_idle": 13.86,
+      "FA": 9.24,
+      "fa_share_of_C": 0.9987
+     }
+    },
+    "dev": {
+     "R0": {
+      "n": 7,
+      "S": 0.0,
+      "C": 54.4,
+      "C_idle": 54.4,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 7,
+      "S": -3.77,
+      "C": 259.5,
+      "C_idle": 54.4,
+      "FA": 258.7,
+      "fa_share_of_C": 0.9971
+     },
+     "R2": {
+      "n": 7,
+      "S": 0.07076,
+      "C": 50.55,
+      "C_idle": 54.4,
+      "FA": 6.623,
+      "fa_share_of_C": 0.131
+     },
+     "R3": {
+      "n": 7,
+      "S": 0.4455,
+      "C": 30.17,
+      "C_idle": 54.4,
+      "FA": 19.78,
+      "fa_share_of_C": 0.6556
+     },
+     "R5": {
+      "n": 7,
+      "S": 0.5752,
+      "C": 23.11,
+      "C_idle": 54.4,
+      "FA": 8.33,
+      "fa_share_of_C": 0.3605
+     },
+     "clairvoyant": {
+      "n": 7,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 54.4,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 7,
+      "S": 0.7875,
+      "C": 11.56,
+      "C_idle": 54.4,
+      "FA": 0.5348,
+      "fa_share_of_C": 0.04627
+     },
+     "gpt-6.1-terra": {
+      "n": 7,
+      "S": 0.765,
+      "C": 12.78,
+      "C_idle": 54.4,
+      "FA": 3.87,
+      "fa_share_of_C": 0.3028
+     }
+    }
+   },
+   "sens_FA_ratio_p95": {
+    "eval": {
+     "R0": {
+      "n": 10,
+      "S": 0.0,
+      "C": 13.86,
+      "C_idle": 13.86,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 10,
+      "S": -9641.0,
+      "C": 133700.0,
+      "C_idle": 13.86,
+      "FA": 133700.0,
+      "fa_share_of_C": 1.0
+     },
+     "R2": {
+      "n": 10,
+      "S": -184.1,
+      "C": 2565.0,
+      "C_idle": 13.86,
+      "FA": 2563.0,
+      "fa_share_of_C": 0.9993
+     },
+     "R3": {
+      "n": 10,
+      "S": -228.7,
+      "C": 3184.0,
+      "C_idle": 13.86,
+      "FA": 3184.0,
+      "fa_share_of_C": 1.0
+     },
+     "R5": {
+      "n": 10,
+      "S": -273.9,
+      "C": 3810.0,
+      "C_idle": 13.86,
+      "FA": 3809.0,
+      "fa_share_of_C": 0.9995
+     },
+     "clairvoyant": {
+      "n": 10,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 13.86,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 10,
+      "S": -13.36,
+      "C": 199.1,
+      "C_idle": 13.86,
+      "FA": 195.2,
+      "fa_share_of_C": 0.9806
+     },
+     "gpt-6.1-terra": {
+      "n": 10,
+      "S": -201.9,
+      "C": 2812.0,
+      "C_idle": 13.86,
+      "FA": 2812.0,
+      "fa_share_of_C": 1.0
+     }
+    },
+    "dev": {
+     "R0": {
+      "n": 7,
+      "S": 0.0,
+      "C": 54.4,
+      "C_idle": 54.4,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 7,
+      "S": -1447.0,
+      "C": 78750.0,
+      "C_idle": 54.4,
+      "FA": 78750.0,
+      "fa_share_of_C": 1.0
+     },
+     "R2": {
+      "n": 7,
+      "S": -36.86,
+      "C": 2060.0,
+      "C_idle": 54.4,
+      "FA": 2016.0,
+      "fa_share_of_C": 0.9787
+     },
+     "R3": {
+      "n": 7,
+      "S": -109.9,
+      "C": 6030.0,
+      "C_idle": 54.4,
+      "FA": 6020.0,
+      "fa_share_of_C": 0.9983
+     },
+     "R5": {
+      "n": 7,
+      "S": -45.88,
+      "C": 2550.0,
+      "C_idle": 54.4,
+      "FA": 2535.0,
+      "fa_share_of_C": 0.9942
+     },
+     "clairvoyant": {
+      "n": 7,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 54.4,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 7,
+      "S": -2.195,
+      "C": 173.8,
+      "C_idle": 54.4,
+      "FA": 162.8,
+      "fa_share_of_C": 0.9366
+     },
+     "gpt-6.1-terra": {
+      "n": 7,
+      "S": -20.82,
+      "C": 1187.0,
+      "C_idle": 54.4,
+      "FA": 1178.0,
+      "fa_share_of_C": 0.9925
+     }
+    }
+   },
+   "sens_beta_0.3": {
+    "eval": {
+     "R0": {
+      "n": 10,
+      "S": 0.0,
+      "C": 13.87,
+      "C_idle": 13.87,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 10,
+      "S": -462.5,
+      "C": 6428.0,
+      "C_idle": 13.87,
+      "FA": 6428.0,
+      "fa_share_of_C": 1.0
+     },
+     "R2": {
+      "n": 10,
+      "S": -8.071,
+      "C": 125.8,
+      "C_idle": 13.87,
+      "FA": 123.3,
+      "fa_share_of_C": 0.98
+     },
+     "R3": {
+      "n": 10,
+      "S": -10.05,
+      "C": 153.3,
+      "C_idle": 13.87,
+      "FA": 153.1,
+      "fa_share_of_C": 0.999
+     },
+     "R5": {
+      "n": 10,
+      "S": -12.36,
+      "C": 185.3,
+      "C_idle": 13.87,
+      "FA": 183.2,
+      "fa_share_of_C": 0.9885
+     },
+     "clairvoyant": {
+      "n": 10,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 13.87,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 10,
+      "S": -0.04249,
+      "C": 14.46,
+      "C_idle": 13.87,
+      "FA": 9.389,
+      "fa_share_of_C": 0.6494
+     },
+     "gpt-6.1-terra": {
+      "n": 10,
+      "S": -8.754,
+      "C": 135.3,
+      "C_idle": 13.87,
+      "FA": 135.3,
+      "fa_share_of_C": 0.9999
+     }
+    },
+    "dev": {
+     "R0": {
+      "n": 7,
+      "S": 0.0,
+      "C": 61.56,
+      "C_idle": 61.56,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 7,
+      "S": -60.53,
+      "C": 3788.0,
+      "C_idle": 61.56,
+      "FA": 3787.0,
+      "fa_share_of_C": 0.9999
+     },
+     "R2": {
+      "n": 7,
+      "S": -1.399,
+      "C": 147.7,
+      "C_idle": 61.56,
+      "FA": 96.95,
+      "fa_share_of_C": 0.6565
+     },
+     "R3": {
+      "n": 7,
+      "S": -3.81,
+      "C": 296.1,
+      "C_idle": 61.56,
+      "FA": 289.5,
+      "fa_share_of_C": 0.9776
+     },
+     "R5": {
+      "n": 7,
+      "S": -1.151,
+      "C": 132.4,
+      "C_idle": 61.56,
+      "FA": 121.9,
+      "fa_share_of_C": 0.921
+     },
+     "clairvoyant": {
+      "n": 7,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 61.56,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 7,
+      "S": 0.7508,
+      "C": 15.34,
+      "C_idle": 61.56,
+      "FA": 7.828,
+      "fa_share_of_C": 0.5103
+     },
+     "gpt-6.1-terra": {
+      "n": 7,
+      "S": -0.0163,
+      "C": 62.56,
+      "C_idle": 61.56,
+      "FA": 56.65,
+      "fa_share_of_C": 0.9055
+     }
+    }
+   },
+   "sens_beta_0.8": {
+    "eval": {
+     "R0": {
+      "n": 10,
+      "S": 0.0,
+      "C": 13.85,
+      "C_idle": 13.85,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 10,
+      "S": -463.0,
+      "C": 6428.0,
+      "C_idle": 13.85,
+      "FA": 6428.0,
+      "fa_share_of_C": 1.0
+     },
+     "R2": {
+      "n": 10,
+      "S": -7.954,
+      "C": 124.0,
+      "C_idle": 13.85,
+      "FA": 123.3,
+      "fa_share_of_C": 0.9938
+     },
+     "R3": {
+      "n": 10,
+      "S": -10.06,
+      "C": 153.2,
+      "C_idle": 13.85,
+      "FA": 153.1,
+      "fa_share_of_C": 0.9994
+     },
+     "R5": {
+      "n": 10,
+      "S": -12.3,
+      "C": 184.3,
+      "C_idle": 13.85,
+      "FA": 183.2,
+      "fa_share_of_C": 0.9939
+     },
+     "clairvoyant": {
+      "n": 10,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 13.85,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 10,
+      "S": 0.1755,
+      "C": 11.42,
+      "C_idle": 13.85,
+      "FA": 9.389,
+      "fa_share_of_C": 0.8219
+     },
+     "gpt-6.1-terra": {
+      "n": 10,
+      "S": -8.765,
+      "C": 135.3,
+      "C_idle": 13.85,
+      "FA": 135.3,
+      "fa_share_of_C": 0.9999
+     }
+    },
+    "dev": {
+     "R0": {
+      "n": 7,
+      "S": 0.0,
+      "C": 43.66,
+      "C_idle": 43.66,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 7,
+      "S": -85.78,
+      "C": 3789.0,
+      "C_idle": 43.66,
+      "FA": 3787.0,
+      "fa_share_of_C": 0.9997
+     },
+     "R2": {
+      "n": 7,
+      "S": -1.993,
+      "C": 130.7,
+      "C_idle": 43.66,
+      "FA": 96.95,
+      "fa_share_of_C": 0.7419
+     },
+     "R3": {
+      "n": 7,
+      "S": -5.999,
+      "C": 305.5,
+      "C_idle": 43.66,
+      "FA": 289.5,
+      "fa_share_of_C": 0.9475
+     },
+     "R5": {
+      "n": 7,
+      "S": -2.28,
+      "C": 143.2,
+      "C_idle": 43.66,
+      "FA": 121.9,
+      "fa_share_of_C": 0.8516
+     },
+     "clairvoyant": {
+      "n": 7,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 43.66,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 7,
+      "S": 0.4475,
+      "C": 24.12,
+      "C_idle": 43.66,
+      "FA": 7.828,
+      "fa_share_of_C": 0.3246
+     },
+     "gpt-6.1-terra": {
+      "n": 7,
+      "S": -0.6051,
+      "C": 70.07,
+      "C_idle": 43.66,
+      "FA": 56.65,
+      "fa_share_of_C": 0.8085
+     }
+    }
+   },
+   "sens_single_zone_JP_CL": {
+    "eval": {
+     "R0": {
+      "n": 10,
+      "S": 0.0,
+      "C": 13.86,
+      "C_idle": 13.86,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 10,
+      "S": -500.2,
+      "C": 6948.0,
+      "C_idle": 13.86,
+      "FA": 6948.0,
+      "fa_share_of_C": 1.0
+     },
+     "R2": {
+      "n": 10,
+      "S": -10.27,
+      "C": 156.2,
+      "C_idle": 13.86,
+      "FA": 154.4,
+      "fa_share_of_C": 0.9884
+     },
+     "R3": {
+      "n": 10,
+      "S": -15.4,
+      "C": 227.4,
+      "C_idle": 13.86,
+      "FA": 227.3,
+      "fa_share_of_C": 0.9994
+     },
+     "R5": {
+      "n": 10,
+      "S": -27.78,
+      "C": 398.9,
+      "C_idle": 13.86,
+      "FA": 397.2,
+      "fa_share_of_C": 0.9957
+     },
+     "clairvoyant": {
+      "n": 10,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 13.86,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 10,
+      "S": -0.268,
+      "C": 17.58,
+      "C_idle": 13.86,
+      "FA": 13.72,
+      "fa_share_of_C": 0.7807
+     },
+     "gpt-6.1-terra": {
+      "n": 10,
+      "S": -13.0,
+      "C": 194.0,
+      "C_idle": 13.86,
+      "FA": 194.0,
+      "fa_share_of_C": 0.9999
+     }
+    },
+    "dev": {
+     "R0": {
+      "n": 7,
+      "S": 0.0,
+      "C": 54.4,
+      "C_idle": 54.4,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 7,
+      "S": -74.59,
+      "C": 4112.0,
+      "C_idle": 54.4,
+      "FA": 4111.0,
+      "fa_share_of_C": 0.9998
+     },
+     "R2": {
+      "n": 7,
+      "S": -2.345,
+      "C": 182.0,
+      "C_idle": 54.4,
+      "FA": 138.0,
+      "fa_share_of_C": 0.7586
+     },
+     "R3": {
+      "n": 7,
+      "S": -8.225,
+      "C": 501.8,
+      "C_idle": 54.4,
+      "FA": 491.4,
+      "fa_share_of_C": 0.9793
+     },
+     "R5": {
+      "n": 7,
+      "S": -2.375,
+      "C": 183.6,
+      "C_idle": 54.4,
+      "FA": 168.8,
+      "fa_share_of_C": 0.9195
+     },
+     "clairvoyant": {
+      "n": 7,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 54.4,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 7,
+      "S": 0.5967,
+      "C": 21.94,
+      "C_idle": 54.4,
+      "FA": 10.92,
+      "fa_share_of_C": 0.4976
+     },
+     "gpt-6.1-terra": {
+      "n": 7,
+      "S": -0.9204,
+      "C": 104.5,
+      "C_idle": 54.4,
+      "FA": 95.55,
+      "fa_share_of_C": 0.9147
+     }
+    }
+   },
+   "sens_current_no_hbar_division": {
+    "eval": {
+     "R0": {
+      "n": 10,
+      "S": 0.0,
+      "C": 70.2,
+      "C_idle": 70.2,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 10,
+      "S": -90.57,
+      "C": 6428.0,
+      "C_idle": 70.2,
+      "FA": 6428.0,
+      "fa_share_of_C": 1.0
+     },
+     "R2": {
+      "n": 10,
+      "S": -1.017,
+      "C": 141.6,
+      "C_idle": 70.2,
+      "FA": 123.3,
+      "fa_share_of_C": 0.8709
+     },
+     "R3": {
+      "n": 10,
+      "S": -1.199,
+      "C": 154.4,
+      "C_idle": 70.2,
+      "FA": 153.1,
+      "fa_share_of_C": 0.9919
+     },
+     "R5": {
+      "n": 10,
+      "S": -1.785,
+      "C": 195.5,
+      "C_idle": 70.2,
+      "FA": 183.2,
+      "fa_share_of_C": 0.9368
+     },
+     "clairvoyant": {
+      "n": 10,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 70.2,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 10,
+      "S": 0.4962,
+      "C": 35.37,
+      "C_idle": 70.2,
+      "FA": 9.389,
+      "fa_share_of_C": 0.2654
+     },
+     "gpt-6.1-terra": {
+      "n": 10,
+      "S": -0.9271,
+      "C": 135.3,
+      "C_idle": 70.2,
+      "FA": 135.3,
+      "fa_share_of_C": 0.9998
+     }
+    },
+    "dev": {
+     "R0": {
+      "n": 7,
+      "S": 0.0,
+      "C": 307.8,
+      "C_idle": 307.8,
+      "FA": 0.0,
+      "fa_share_of_C": 0.0
+     },
+     "R1": {
+      "n": 7,
+      "S": -11.31,
+      "C": 3789.0,
+      "C_idle": 307.8,
+      "FA": 3787.0,
+      "fa_share_of_C": 0.9996
+     },
+     "R2": {
+      "n": 7,
+      "S": -0.1047,
+      "C": 340.1,
+      "C_idle": 307.8,
+      "FA": 96.95,
+      "fa_share_of_C": 0.2851
+     },
+     "R3": {
+      "n": 7,
+      "S": -0.0223,
+      "C": 314.7,
+      "C_idle": 307.8,
+      "FA": 289.5,
+      "fa_share_of_C": 0.9199
+     },
+     "R5": {
+      "n": 7,
+      "S": 0.448,
+      "C": 169.9,
+      "C_idle": 307.8,
+      "FA": 121.9,
+      "fa_share_of_C": 0.7175
+     },
+     "clairvoyant": {
+      "n": 7,
+      "S": 1.0,
+      "C": 0.0,
+      "C_idle": 307.8,
+      "FA": 0.0,
+      "fa_share_of_C": null
+     },
+     "claude-opus-5-5": {
+      "n": 7,
+      "S": 0.8526,
+      "C": 45.37,
+      "C_idle": 307.8,
+      "FA": 7.828,
+      "fa_share_of_C": 0.1725
+     },
+     "gpt-6.1-terra": {
+      "n": 7,
+      "S": 0.721,
+      "C": 85.88,
+      "C_idle": 307.8,
+      "FA": 56.65,
+      "fa_share_of_C": 0.6597
+     }
+    }
+   }
+  }
+ }
+}
