@@ -35,7 +35,8 @@ is marked **(as built)** with a one-line reason, and the marked text is binding.
   `peer_tools: false` (the framework refuses an agent that cannot take them); an egress allowlist
   (`network_policy`) is optional and only enforced by sandbox providers that support one (local Docker does not),
   so on local Docker the agent's container is not network-isolated: the guarantee there is that the agent has no
-  tool able to use the network. Reason: the events are real and public, so web access would reveal the outcome.
+  tool able to use the network. An outside agent played through the framework's Episode API (an in-process proxy
+  in place of `deploy_agent`) does not get these fields: its harness must withhold network tools itself. Reason: the events are real and public, so web access would reveal the outcome.
   Results are also compared before and after each model's training cutoff, with a recall probe
   (`scripts/recall_probe.py`, `docs/runner.md`).
 

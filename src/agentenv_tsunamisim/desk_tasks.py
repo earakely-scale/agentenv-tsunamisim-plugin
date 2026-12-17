@@ -9,8 +9,9 @@ prompt_agent with the post-turn hook, env_outcome_verifier.
 No internet for the agent (contract section 0): deploy_agent turns off every tool of the agent's own
 (builtin_tools {"disable": "*"}: no shell, files, web search or fetch; only the MCP servers the task gives it, i.e.
 the env), its own web tools (web_tools false) and the peer_agents tools (peer_tools false). The framework refuses to
-deploy an agent whose card can't take these, so no agent runs a task with tools of its own. An egress allowlist
-(network_policy) can be added with ``egress_allow``, for sandbox providers that enforce one."""
+deploy an agent whose card can't take these, so no agent it deploys runs a task with tools of its own (an outside
+agent played through the Episode API, behind an in-process proxy, does not get these fields: docs/agentenv.md). An
+egress allowlist (network_policy) can be added with ``egress_allow``, for sandbox providers that enforce one."""
 
 from __future__ import annotations
 

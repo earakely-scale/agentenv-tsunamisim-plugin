@@ -62,8 +62,12 @@ header could read the grade, so agents must not have network access to the gatew
 `builtin_tools: {"disable": "*"}`, `web_tools: false` and `peer_tools: false`. For the framework's default agent
 (Claude Code) that means `--tools ""` and `--strict-mcp-config` (no shell, files, web search or fetch; only the MCP
 servers the task gives it, i.e. the env) and WebSearch and WebFetch disallowed. `deploy_agent` checks the agent card's
-agent-config extension and refuses an agent that cannot take these fields, so no agent runs a task with tools of its
-own. What this does not do: it does not isolate the agent's container from the network. The framework's
+agent-config extension and refuses an agent that cannot take these fields, so no agent the framework deploys runs a
+task with tools of its own. This covers agents that `deploy_agent` deploys, not an outside agent played through the
+framework's Episode API (as `scripts/desk_e2e.py` plays a scripted policy): there `deploy_agent` is replaced by an
+in-process proxy and these three fields are not applied (`agent_env.task.episode.steps`, non-sandboxed path), so
+the outside agent's own tools are its harness's to restrict. What this does not do either: it does not isolate the
+agent's container from the network. The framework's
 `network_policy` (an egress allowlist) does that only on sandbox providers that enforce one; local Docker supports only
 `allow_all` or a closed network and refuses an allowlist with hosts, and the agent needs the model endpoint and the
 env, so the bundle ships without one. `scripts/desk_tasks.py --egress-allow <model endpoint host> ...` writes
