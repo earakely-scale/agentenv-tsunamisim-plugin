@@ -15,6 +15,13 @@ Outputs (all git-ignored):
                                                 written as a fixed-date zip so a rebuild is byte-identical
 and a JSON summary on stdout with every file's sha256.
 
+Reproducibility. The grid's ``meta`` records a sha256 of each downloaded band's decoded data (latitude, longitude and
+elevation arrays as served), not of the netCDF file: ERDDAP stamps every response with the request time in its
+global ``history`` attribute, so two downloads of the same data differ in bytes. With that, the grid file depends
+only on the data and on the numpy ``.npy`` format and zlib deflate output; it is byte-identical on macOS (Python
+3.11.9, numpy 2.4.6, zlib 1.2.12) and Ubuntu 24.04 (Python 3.12.3, numpy 2.4.6, zlib 1.3). ``z_sha256`` on stdout
+(the float32 elevation array's bytes) identifies the grid independently of the container.
+
 ETOPO 2022: NOAA National Centers for Environmental Information (2022), ETOPO 2022 15 Arc-Second Global Relief
 Model, doi:10.25921/fd45-gt74. Public domain (U.S. Government work).
 
@@ -141,7 +148,17 @@ def download(p: dict, tag: str, nbands: int, force: bool) -> list[list[Path]]:
     return out
 
 
-def load(paths: list[list[Path]], p: dict) -> np.ndarray:
+def data_sha256(*arrays: np.ndarray) -> str:
+    """sha256 over each array's dtype, shape and C-order bytes: a hash of the data, not of the file holding it."""
+    h = hashlib.sha256()
+    for a in arrays:
+        a = np.ascontiguousarray(a)
+        h.update(f"{a.dtype.str}{a.shape}".encode())
+        h.update(a.tobytes())
+    return h.hexdigest()
+
+
+def load(paths: list[list[Path]], p: dict, data_hashes: dict | None = None) -> np.ndarray:
     import netCDF4  # build-time only
 
     rows = []
@@ -150,8 +167,13 @@ def load(paths: list[list[Path]], p: dict) -> np.ndarray:
         for f in band:
             with netCDF4.Dataset(f) as ds:
                 ds.set_auto_mask(False)
-                lat = np.asarray(ds.variables["latitude"][:], dtype=np.float64)
-                z = np.asarray(ds.variables["z"][:], dtype=np.float64)
+                lat_raw = np.asarray(ds.variables["latitude"][:])
+                lon_raw = np.asarray(ds.variables["longitude"][:])
+                z_raw = np.asarray(ds.variables["z"][:])
+            if data_hashes is not None:
+                data_hashes[f.stem] = data_sha256(lat_raw, lon_raw, z_raw)
+            lat = lat_raw.astype(np.float64)
+            z = z_raw.astype(np.float64)
             if lat.size > 1 and lat[0] > lat[-1]:
                 z = z[::-1]
             parts.append(z)
@@ -197,19 +219,22 @@ def main() -> None:
     tag = (f"r{args.res:g}m_s{args.sub}_w{args.west:g}_e{args.east:g}_s{args.south:g}_n{args.north:g}"
            .replace("-", "m"))
     paths = download(p, tag, args.bands, args.force_download)
-    z = aggregate(load(paths, p), args.sub).astype(np.float32)
+    data_hashes: dict[str, str] = {}
+    z = aggregate(load(paths, p, data_hashes), args.sub).astype(np.float32)
     name = args.name or f"pacific_{args.res:g}m"
     out = GRIDS / f"{name}.npz"
     meta = {"source": SOURCE, "source_url": ERDDAP + ".html", "licence": LICENCE,
             "method": f"mean of {args.sub}x{args.sub} ETOPO 2022 15\" cells per {args.res:g}' cell "
                       f"(stride {p['stride']}, offset {p['off']}), land and sea alike",
             "units": "m, positive up", "registration": "cell centres at lat0 + j*d, lon0 + i*d; row 0 = south",
-            "raw_files": {str(f.relative_to(ROOT)): sha256(f) for band in paths for f in band}}
+            "raw_data_sha256": dict(sorted(data_hashes.items()))}
     res_deg = p["res_deg"]
     write_npz(out, {"z": z, "lon0": np.array(args.west + 0.5 * res_deg), "lat0": np.array(args.south + 0.5 * res_deg),
                     "d": np.array(res_deg), "meta": np.array(json.dumps(meta, sort_keys=True))})
     wet = int((z < 0).sum())
     print(json.dumps({"grid": str(out.relative_to(ROOT)), "sha256": sha256(out), "bytes": out.stat().st_size,
+                      "z_sha256": data_sha256(z),
+                      "raw_file_bytes_sha256": {str(f.relative_to(ROOT)): sha256(f) for band in paths for f in band},
                       "shape": list(z.shape), "wet_cells": wet, "min_m": float(z.min()), "max_m": float(z.max()),
                       **meta}, indent=1))
 

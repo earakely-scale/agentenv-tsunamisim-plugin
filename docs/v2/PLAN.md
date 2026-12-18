@@ -106,7 +106,9 @@ runs/v2/seasons/<season>/manifest.json             # seed, prior version, catalo
 4. **Product stream.** `magstream` draws the solutions and their release times from the true Mw, mechanism and
    location: early saturating magnitudes, then W-phase, then later revisions.
 5. **Truth.** V1's truth processor runs on the gauge series. Tier 1 scores on the noise-free synthetic series times
-   a known site term (decision 1).
+   a known site term (decision 1): the gauge's fixed site factor f_g times a per-event site term exp(ε), with
+   ε ~ N(0, σ_site²) drawn independently for each gauge and episode (decision 9). The oracle knows f_g and σ_site but
+   not ε.
 6. **Oracle tables** (below) and the manifest row. The manifest holds hashes of every file.
 
 ### Oracle (Tier 1: exact by enumeration)
@@ -171,7 +173,8 @@ The gate is the one in "Decisions 2026-12-18" (2–3 below), on at least 15 real
 - slip re-inverted from the 2–3 earliest DARTs on each event's USGS fault;
 - held-out DARTs: at least 2/3 of peaks within 20%, median ratio in [0.8, 1.25];
 - far-field (> 1500 km) arrivals within 3% of travel time;
-- gauges with observed H2 ≥ 0.3 m, leave-one-event-out site factors: Aida K ∈ [0.8, 1.25] and κ ≤ 1.6.
+- gauges with observed H2 ≥ 0.3 m, leave-one-event-out site factors: Aida K ∈ [0.8, 1.25] and κ ≤ 2.0 (the
+  Tier-1 bar of decision 9; it was κ ≤ 1.6).
 
 Built so far:
 
@@ -186,16 +189,28 @@ peaks 22 of 82 within 20% (needs 2/3) with median 0.55 (needs 0.8–1.25); far-f
 (pass); gauge K 0.99 (pass, near 1 by construction) and κ 1.90 at 4′ (needs ≤ 1.6). The 2′ gauge fallback
 gives κ 1.91, so it does not help. Smoothing is not the cause: β = 0.01 and 0.001 fail by the same margins.
 
+**Round 3 verdict (2026-12-18): fail on DART amplitudes** (`docs/v2/hindcast.md`). The final line is a first-wave
+inversion with per-DART shifts (|L| ≤ 5 min) on a 40-patch basis with two rake components per patch. Results:
+15 events (pass, at the threshold; no V1 event is left to add); held-out DART peaks 26 of 82 within 20% with median
+0.67 (fail); far-field arrivals 45 of 46 within 3% (pass); gauge K 0.99 and κ 1.98 under the Tier-1 bar (pass,
+thin margin). The lag diagnosis confirms that timing shrinks least-squares fits (a one-parameter fit reaches 0.52 of
+the peak, 0.80 once aligned). But the remaining DART bias comes mostly from the gate's 2-hour peak window: over the
+first wave the held-out medians are 0.82 (final line) and 0.93 (raw USGS), with 41% and 35% within 20%. The 2′ grid
+hash mismatch is fixed: grids are byte-identical on macOS and Linux.
+
 Remaining:
 
-1. **DART amplitudes.** Fit the first wave only or allow small per-DART time shifts; two rake components per patch
-   and a split top band; separate treatment for events whose USGS mechanism is not a megathrust (Samoa, Sand Point,
-   Rat Islands). Add tsunami-constrained published sources (for example Satake et al. 2013 for Tohoku, Fujii &
-   Satake 2013 for Maule) as a further line, to separate solver error from source error.
-2. **Gauges.** κ is the event-to-event scatter of each gauge's O/M. Options: nested grids at a few key gauges, or
-   more events per gauge.
-3. **Events.** More Pacific events with a USGS finite-fault model and 2 usable DARTs, to get clear of the
-   15-event threshold.
+1. **DART amplitudes.** Round 3 tried first-wave fits with per-DART shifts and a richer basis (two rake
+   components, split top band). For the lead: whether DART peaks are compared over the first wave (medians then in
+   band, shares still about 40%), and whether non-megathrust events need their own treatment (excluding them leaves
+   10 events and 37% within 20%). Next, cheapest first: dispersion for far-field DARTs, kinematic rupture,
+   tsunami-constrained published sources as a further line (for example Satake et al. 2013 for Tohoku, Fujii &
+   Satake 2013 for Maule).
+2. **Gauges.** Settled for Tier 1 by decision 9: the scatter is built into the truth and the bar is κ ≤ 2.0.
+   Nested grids at key gauges move to M4.
+3. **Events.** All V1 events have been tried (the 2014 Iquique aftershock has no usable DART; Tonga 2026 has no
+   finite-fault model). Getting clear of the 15-event threshold needs new events with DART and gauge records in
+   `data/v1`, or a lower bar.
 4. **Solver upgrades, cheapest first.** Kinematic rupture from the FSP's TRUP (near-field arrival); Kajiura filter;
    a linear dispersive correction for small sources (Mw < 8) and the far field.
 5. **Gate review** by the lead, then freeze the solver version used for Tier 1 Green's functions.
@@ -228,6 +243,8 @@ One zone end to end, from catalogue to regret. Each component has its own gate:
 
 - **Truth.** Nonlinear propagation and inundation at the scored gauges with a GeoClaw-class solver (BSD
   licensed), on nested grids.
+- **Gauges.** Nested grids at the key gauges (moved here from M1 by decision 9), to replace part of the Tier-1
+  per-event site term with resolved coastal response.
 - **Reference.** An approximate oracle: the Tier 1 linear posterior with a model-error term calibrated on paired
   linear and nonlinear runs.
 - **Gate.** The approximate oracle's regret on Tier 2 is within a stated tolerance of the exact one on Tier 1 for
@@ -329,6 +346,24 @@ rewritten when M2 starts.
 8. **Truth and oracle.** Truth comes from the continuous prior (fresh slip draws), not from the catalogue. The oracle
    uses the published catalogue as an importance-sampling/SMC proposal with continuous refinement, certified by
    standard-error bounds (SE ≤ 0.015 on every scored probability), as the roadmap specifies.
+9. **Gauge scatter (2026-12-18, option A; approved by the maintainer).** For Tier 1 the event-to-event gauge
+   scatter is accepted and built into the synthetic truth. Each gauge keeps its fixed site factor f_g and gets, per
+   episode, a random site term exp(ε), ε ~ N(0, σ_site²) in natural log, independent across gauges and episodes.
+   The Tier-1 gauge criterion becomes Aida K ∈ [0.8, 1.25] and κ ≤ 2.0 (LOEO site factors, as in 2–3c). Nested grids
+   at key gauges move to M4 (Tier 2).
+   - **How σ_site is measured** (`sitefactor.site_term_spread`). Over the gate's gauge pairs (observed H2 ≥ 0.3 m)
+     at gauges seen in at least 2 events, x = log(O/M) and σ_site² = Σ_g Σ_e (x_ge − mean_g x)² / Σ_g (n_g − 1), the
+     pooled within-gauge variance. This corrects the leave-one-event-out inflation: a pair's LOEO residual is
+     n_g/(n_g − 1) × (x_ge − mean_g x), so the raw spread of the LOEO residuals (the log of the LOEO κ) overstates
+     σ_site, by √2 for a gauge seen twice. The fixed factor mean_g x is not part of σ_site.
+   - **Measured value.** σ_site = 0.56 (exp(σ) = 1.75), from the round-3 gate line: 73 pairs at the 23 gauges seen
+     in at least 2 events, 50 degrees of freedom, standard error about 0.06. The other lines give 0.53–0.58 (round 2
+     0.53, raw USGS 0.58). For comparison, the raw LOEO residual spread is 0.67 (κ 1.98).
+   - **For review: event-wide part.** Part of that spread is shared by all gauges of an event, mostly the source's
+     amplitude error. Fitting a gauge effect and an event effect together (`sitefactor.site_term_spread_twoway`)
+     leaves σ = 0.38 (exp 1.46, 41 degrees of freedom), with an event-effect std of 0.42. In Tier 1 the truth comes from the synthetic source itself, so an event-wide source error
+     is already represented by the source uncertainty; using the two-way value for σ_site would avoid counting it
+     twice. The decision as written uses the one-way value.
 
 How M1 applies decisions 2–3 (implementation choices, fixed before any held-out comparison; details in
 `docs/v2/hindcast.md`):

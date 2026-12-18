@@ -376,6 +376,53 @@
   ]
  },
  {
+  "event_id": "2014-04-03-iquique-aftershock",
+  "comcat_id": "usc000p27i",
+  "comcat_event": "usc000p27i",
+  "product": {
+   "type": "finite-fault",
+   "source": "us",
+   "code": "usc000p27i",
+   "update_time_ms": 1539808732093,
+   "preferred_weight": 158
+  },
+  "licence": "Public domain (U.S. Government work; USGS National Earthquake Information Center finite-fault product)",
+  "files": [
+   {
+    "name": "complete_inversion.fsp",
+    "content_key": "complete_inversion.fsp",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usc000p27i/us/1539808732093/complete_inversion.fsp",
+    "path": "raw/v2/ffm/2014-04-03-iquique-aftershock/usc000p27i/1539808732093/complete_inversion.fsp",
+    "bytes": 35740,
+    "sha256": "2ba91283953622233ee11e1289179a4c6b7095fe7530174a2ca2afa9acdeec28"
+   },
+   {
+    "name": "basic_inversion.param",
+    "content_key": "basic_inversion.param",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usc000p27i/us/1539808732093/basic_inversion.param",
+    "path": "raw/v2/ffm/2014-04-03-iquique-aftershock/usc000p27i/1539808732093/basic_inversion.param",
+    "bytes": 60436,
+    "sha256": "b764b0e503f0f79b0d806cfa2b1588dadcb5a856d3942b4ee5bbef286b16c8c9"
+   },
+   {
+    "name": "surface_deformation.disp",
+    "content_key": "surface_deformation.disp",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usc000p27i/us/1539808732093/surface_deformation.disp",
+    "path": "raw/v2/ffm/2014-04-03-iquique-aftershock/usc000p27i/1539808732093/surface_deformation.disp",
+    "bytes": 29600,
+    "sha256": "541a3a550cc3a1e9696713172aaf2b9684f91882e8ad6f5f263f4867b54eb842"
+   },
+   {
+    "name": "properties.json",
+    "content_key": "properties.json",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usc000p27i/us/1539808732093/properties.json",
+    "path": "raw/v2/ffm/2014-04-03-iquique-aftershock/usc000p27i/1539808732093/properties.json",
+    "bytes": 1070,
+    "sha256": "ad96550b6e2eb7f740e24879b83969fd66fcedbee0aee651884f497df0d8f070"
+   }
+  ]
+ },
+ {
   "event_id": "2015-09-16-illapel",
   "comcat_id": "us20003k7a",
   "comcat_event": "us20003k7a",

@@ -52,6 +52,8 @@ EVENTS = (
     "2016-12-17-new-ireland", "2021-02-10-loyalty", "2022-09-19-michoacan", "2023-12-02-mindanao",
     "2025-07-16-sand-point", "2025-07-20-kamchatka-foreshock", "2025-09-18-kamchatka-m78", "2025-10-10-davao",
     "2025-12-08-aomori", "2026-04-20-sanriku", "2026-06-07-sarangani", "2026-11-30-rat-islands",
+    # round 3: the remaining V1 events (data/v1/events.json), to clear the 15-event threshold if they qualify
+    "2014-04-03-iquique-aftershock", "2026-03-24-tonga-deep",
 )
 MIN_USABLE_DARTS = 2
 INV_MIN_COVERAGE = 0.8
@@ -64,8 +66,13 @@ DART_MEDIAN_BAND = (0.8, 1.25)
 ARRIVAL_TOL_PCT = 3.0
 ARRIVAL_MIN_SHARE = 0.8
 AIDA_K_BAND = (0.8, 1.25)
-AIDA_KAPPA_MAX = 1.6
+AIDA_KAPPA_MAX = 2.0     # Tier-1 bar (lead decision 2026-12-18, gauge scatter option A; was 1.6)
 MIN_EVENTS = 15
+# Inversion bases: "r2" the round-2 patches (one slip per patch in its USGS rake); "r3b" round 3 step 2 (split top
+# band, two rake components per patch; inversion.R3B_*). Green's functions per basis function, patch-major.
+BASES = {"r2": {"greens": "greens", "band_edges": None, "rake_offsets": (0.0,)},
+         "r3b": {"greens": "greens_r3b", "band_edges": inversion.R3B_BAND_EDGES,
+                 "rake_offsets": inversion.R3B_RAKE_OFFSETS}}
 
 
 def log(msg: str) -> None:
@@ -111,11 +118,11 @@ def _model():
     return _W["model"]
 
 
-def _event_ctx(event_id: str) -> dict:
-    if event_id not in _W["events"]:
+def _event_ctx(event_id: str, basis: str = "r2") -> dict:
+    if (event_id, basis) not in _W["events"]:
         model = _model()
         sfs = ffm.read_fsp(hindcast.fsp_path(event_id))
-        patches = inversion.make_patches(sfs)
+        patches = inversion.make_patches(sfs, band_edges=BASES[basis]["band_edges"])
         js, is_ = hindcast.source_box(sfs, model.grid, _W["cfg"].source_margin_deg)
         stations = []
         for s in hindcast.station_list(event_id):
@@ -124,8 +131,8 @@ def _event_ctx(event_id: str) -> dict:
             st = model.locate(s["id"], s["lat"], s["lon"])
             if st is not None:
                 stations.append(st)
-        _W["events"] = {event_id: {"sfs": sfs, "patches": patches, "box": (js, is_), "stations": stations}}
-    return _W["events"][event_id]
+        _W["events"] = {(event_id, basis): {"sfs": sfs, "patches": patches, "box": (js, is_), "stations": stations}}
+    return _W["events"][(event_id, basis)]
 
 
 def _job_run(args):
@@ -146,18 +153,27 @@ def _job_run(args):
 
 def _job_run_slip(args):
     """A 24-h run of an inverted slip on this worker's grid (any resolution): the uplift is recomputed from the USGS
-    subfaults with each patch's slip and rake."""
+    subfaults with each patch's slip and rake (the vector sum of its rake components: Okada is linear in the slip
+    vector, so one subfault with the resultant slip gives the same uplift)."""
     from dataclasses import replace
 
-    event_id, out_dir, slip, meta = args
+    event_id, out_dir, slip, meta, basis = args
     t0 = time.time()
     model = _model()
     sfs = ffm.read_fsp(hindcast.fsp_path(event_id))
-    patches = inversion.make_patches(sfs)
+    bs = BASES[basis]
+    offs = bs["rake_offsets"]
+    patches = inversion.make_patches(sfs, band_edges=bs["band_edges"])
+    comp = np.asarray(slip, dtype=float).reshape(len(patches), len(offs))
     subs = list(sfs)
     for p in patches:
+        if offs == (0.0,):                    # one component in the patch rake: exactly the round-2 uplift
+            mag, rake = float(comp[p.index, 0]), p.rake
+        else:
+            v = sum(comp[p.index, j] * np.exp(1j * math.radians(p.rake + o)) for j, o in enumerate(offs))
+            mag, rake = float(abs(v)), math.degrees(float(np.angle(v)))
         for i in p.members:
-            subs[i] = replace(sfs[i], slip_m=float(slip[p.index]), rake=p.rake)
+            subs[i] = replace(sfs[i], slip_m=mag, rake=rake)
     eta0 = hindcast.initial_condition(subs, model.grid, _W["cfg"])
     run = hindcast.run_event(event_id, _W["cfg"], out_dir, eta0=eta0, source_meta=meta, model=model)
     m = metrics.event_metrics(out_dir, hindcast.V1_DATA)
@@ -166,14 +182,15 @@ def _job_run_slip(args):
 
 
 def _job_green(args):
-    event_id, p_index, n_minutes = args
+    event_id, p_index, n_minutes, basis = args
     t0 = time.time()
-    ctx = _event_ctx(event_id)
+    ctx = _event_ctx(event_id, basis)
     model = _model()
     js, is_ = ctx["box"]
-    patch = ctx["patches"][p_index]
-    field = hindcast.box_uplift(inversion.patch_subfaults(ctx["sfs"], patch), model.grid, js, is_,
-                                _W["cfg"].horizontal)
+    offs = BASES[basis]["rake_offsets"]
+    patch = ctx["patches"][p_index // len(offs)]
+    field = hindcast.box_uplift(inversion.patch_subfaults(ctx["sfs"], patch, rake_offset=offs[p_index % len(offs)]),
+                                model.grid, js, is_, _W["cfg"].horizontal)
     eta0 = np.zeros((model.grid.ny, model.grid.nx))
     eta0[js, is_] = field
     model.set_initial(eta0)
@@ -254,21 +271,24 @@ def cmd_select(cfg, events) -> dict:
     return sel
 
 
-def cmd_greens(cfg, workers, events=None) -> None:
+def cmd_greens(cfg, workers, events=None, basis: str = "r2") -> None:
     sel = json.loads((M1 / "selection.json").read_text())
+    bs = BASES[basis]
+    gdir = M1 / bs["greens"]
     evs = [e for e in sel["events"] if events is None or e in events]
     jobs, npatch, boxes = [], {}, {}
     grid = hindcast.load_grid(cfg.grid_path, cfg.coarsen)
     for eid in evs:
         sfs = ffm.read_fsp(hindcast.fsp_path(eid))
-        patches = inversion.make_patches(sfs)
-        npatch[eid] = len(patches)
+        patches = inversion.make_patches(sfs, band_edges=bs["band_edges"])
+        npatch[eid] = len(patches) * len(bs["rake_offsets"])
         js, is_ = hindcast.source_box(sfs, grid, cfg.source_margin_deg)
         boxes[eid] = (js.start, js.stop, is_.start, is_.stop)
-        write_json(M1 / "greens" / f"{eid}_patches.json",
-                   {"event_id": eid, "n_subfaults": len(sfs), "n_bands": inversion.N_BANDS,
-                    "n_cols": inversion.N_COLS, "patches": [p.to_json() for p in patches]})
-        jobs += [(eid, k, sel["events"][eid]["gf_minutes"]) for k in range(len(patches))]
+        write_json(gdir / f"{eid}_patches.json",
+                   {"event_id": eid, "n_subfaults": len(sfs), "n_bands": 1 + max(p.band for p in patches),
+                    "n_cols": inversion.N_COLS, "basis": basis, "band_edges": bs["band_edges"],
+                    "rake_offsets": list(bs["rake_offsets"]), "patches": [p.to_json() for p in patches]})
+        jobs += [(eid, k, sel["events"][eid]["gf_minutes"], basis) for k in range(npatch[eid])]
     # longest runs first, events interleaved, so the pool stays busy
     jobs.sort(key=lambda j: (-j[2], j[1], j[0]))
     res: dict = {e: {} for e in evs}
@@ -284,56 +304,84 @@ def cmd_greens(cfg, workers, events=None) -> None:
                 ks = sorted(res[eid])
                 ids = res[eid][ks[0]][2]
                 n_min = sel["events"][eid]["gf_minutes"]
-                hindcast._write_npz(M1 / "greens" / f"{eid}.npz", {
+                hindcast._write_npz(gdir / f"{eid}.npz", {
                     "t_s": 60.0 * np.arange(n_min + 1), "G": np.stack([res[eid][k][0] for k in ks]),
                     "fields": np.stack([res[eid][k][1] for k in ks]), "box": np.array(boxes[eid]),
                     "stations": np.array(ids)})
                 res[eid] = {"done": True}
-    log(f"greens: {len(jobs)} runs, {time.time() - t0:.0f} s wall")
+    log(f"greens ({basis}): {len(jobs)} runs, {time.time() - t0:.0f} s wall")
 
 
-def invert_event(eid: str, sel_e: dict, beta: float = inversion.BETA) -> tuple[dict, np.ndarray]:
-    g = hindcast.read_npz(M1 / "greens" / f"{eid}.npz")
-    pj = json.loads((M1 / "greens" / f"{eid}_patches.json").read_text())
+def raw_series(eid: str, station: str, raw_tag: str) -> np.ndarray:
+    """The raw-USGS run's 1-min series at one DART (the template for the round-3 shifts)."""
+    rd = OUT_H / raw_tag / eid
+    run = json.loads((rd / "run.json").read_text())
+    idx = {st["id"]: k for k, st in enumerate(run["stations"])}
+    return np.asarray(hindcast.read_npz(rd / "series.npz")["eta"][idx[f"dart:{station}"]], dtype=float)
+
+
+def invert_event(eid: str, sel_e: dict, beta: float = inversion.BETA, fw: bool = False,
+                 raw_tag: str = "", basis: str = "r2") -> tuple[dict, np.ndarray]:
+    """Round 2 (default): window [onset - 10, onset + 60], no shift. Round 3 (``fw``): first-wave window
+    [onset - 5, onset + 35], observed window shifted by the lag that best aligns it with the raw-USGS model."""
+    bs = BASES[basis]
+    offs = bs["rake_offsets"]
+    g = hindcast.read_npz(M1 / bs["greens"] / f"{eid}.npz")
+    pj = json.loads((M1 / bs["greens"] / f"{eid}_patches.json").read_text())
     patches = [inversion.Patch(**{**p, "members": tuple(p["members"])}) for p in pj["patches"]]
     ids = [str(s) for s in g["stations"]]
     recs = dart_records(eid)
     origin = origin_of(eid)
-    data = []
+    data, shifts = [], []
     for c in sel_e["inversion_darts"]:
         k = ids.index(f"dart:{c['station']}")
         obs, _ = metrics.dart_observed_series(recs[c["station"]], origin, 1441)
         w0, w1 = c["window_min"]
-        data.append(inversion.DartData(station=c["station"], w0=w0, w1=w1, obs=obs[w0:w1 + 1],
+        lag, c_lag, c_0 = 0, None, None
+        if fw:
+            w0, w1 = inversion.first_wave_window(c["onset_min"], 1441)
+            lag, c_lag, c_0 = inversion.best_shift(obs, raw_series(eid, c["station"], raw_tag), w0, w1)
+        data.append(inversion.DartData(station=c["station"], w0=w0, w1=w1, obs=obs[w0 + lag:w1 + lag + 1],
                                        greens=g["G"][:, k, w0:w1 + 1]))
-    L = inversion.laplacian(patches)
+        shifts.append({"shift_min": lag, "corr_raw_at_shift": c_lag, "corr_raw_at_0": c_0})
+    L = np.kron(inversion.laplacian(patches), np.eye(len(offs)))     # each rake component smoothed on its own
     s, summary = inversion.solve_slip(data, L, beta)
-    usgs = np.array([p.usgs_slip_m for p in patches])
+    for k, sh in enumerate(shifts):
+        summary["darts"][k].update(sh)
+    # the USGS slip on the patches, in the basis (rake r = components at r -+ 45 of size slip / (2 cos 45))
+    usgs = np.repeat([p.usgs_slip_m for p in patches], len(offs)) / sum(math.cos(math.radians(o)) for o in offs)
     for k, d in enumerate(data):     # the USGS slip averaged onto the patches, at the same DARTs, for reference
         ok = np.isfinite(d.obs)
         gg = d.greens[:, ok] - np.mean(d.greens[:, ok], axis=1, keepdims=True)
         summary["darts"][k]["usgs_patches_peak_ratio"] = float(np.max(np.abs(usgs @ gg))) / \
             summary["darts"][k]["obs_peak_m"]
-    m0 = inversion.moment_nm(patches, s)
-    out = {"event_id": eid, "beta": beta, "n_patches": len(patches), "patch_slip_m": [float(x) for x in s],
-           "patch_usgs_slip_m": [float(x) for x in usgs], "max_slip_m": float(s.max()),
-           "n_patches_slipping": int(np.sum(s > 1e-6)), "moment_nm_mu40": m0, "mw_mu40": inversion.mw(m0),
-           "usgs_moment_nm_mu40": inversion.moment_nm(patches, usgs),
-           "usgs_mw_mu40": inversion.mw(inversion.moment_nm(patches, usgs)), **summary}
+    mag = inversion.component_slip(s, offs)
+    m0 = inversion.moment_nm(patches, mag)
+    rule = ("first wave [onset - 5, onset + 35] min, per-DART shift |L| <= 5 min by correlation with the raw-USGS "
+            "model" if fw else "window [onset - 10, onset + 60] min, no shift")
+    usgs_mag = inversion.component_slip(usgs, offs)
+    out = {"event_id": eid, "beta": beta, "window_rule": rule, "basis": basis, "rake_offsets": list(offs),
+           "n_patches": len(patches), "patch_slip_m": [float(x) for x in s],
+           "patch_slip_magnitude_m": [float(x) for x in mag], "patch_usgs_slip_m": [float(x) for x in usgs],
+           "max_slip_m": float(mag.max()), "n_patches_slipping": int(np.sum(mag > 1e-6)), "moment_nm_mu40": m0,
+           "mw_mu40": inversion.mw(m0), "usgs_moment_nm_mu40": inversion.moment_nm(patches, usgs_mag),
+           "usgs_mw_mu40": inversion.mw(inversion.moment_nm(patches, usgs_mag)), **summary}
     field = np.tensordot(s, g["fields"], axes=1)
     return out, field
 
 
-def cmd_invert(events=None, beta: float = inversion.BETA, suffix: str = "") -> None:
+def cmd_invert(events=None, beta: float = inversion.BETA, suffix: str = "", fw: bool = False,
+               raw_tag: str = "", basis: str = "r2") -> None:
     sel = json.loads((M1 / "selection.json").read_text())
     for eid, se in sel["events"].items():
         if events is not None and eid not in events:
             continue
-        out, field = invert_event(eid, se, beta)
-        box = hindcast.read_npz(M1 / "greens" / f"{eid}.npz")["box"]
+        out, field = invert_event(eid, se, beta, fw, raw_tag, basis)
+        box = hindcast.read_npz(M1 / BASES[basis]["greens"] / f"{eid}.npz")["box"]
         write_json(M1 / f"inv{suffix}" / f"{eid}.json", out)
         hindcast._write_npz(M1 / f"inv{suffix}" / f"{eid}_source.npz", {"box": box, "field": field})
-        fr = ", ".join(f"{d['station']} {d['fit_peak_ratio']:.2f}/r{d['fit_corr']:.2f}" for d in out["darts"])
+        fr = ", ".join(f"{d['station']} {d['fit_peak_ratio']:.2f}/r{d['fit_corr']:.2f}"
+                       + (f" shift {d['shift_min']:+d}" if fw else "") for d in out["darts"])
         log(f"invert {eid}: Mw {out['mw_mu40']:.2f} (USGS on patches {out['usgs_mw_mu40']:.2f}), max slip "
             f"{out['max_slip_m']:.1f} m on {out['n_patches_slipping']}/{out['n_patches']} patches, VR "
             f"{out['variance_reduction']:.2f}; fit {fr}")
@@ -350,7 +398,10 @@ def cmd_forward(cfg, workers, events=None, suffix: str = "") -> None:
         meta = {"kind": "tsunami-inversion", "inversion": {
             "beta": inv["beta"], "n_patches": inv["n_patches"], "mw_mu40": inv["mw_mu40"],
             "darts": [d["station"] for d in inv["darts"]], "patch_slip_m": inv["patch_slip_m"],
-            "rule": "tsunamisim_v2.inversion (3 depth bands x 10 along-strike columns, NNLS, Tikhonov)"}}
+            "rule": "tsunamisim_v2.inversion (3 depth bands x 10 along-strike columns, NNLS, Tikhonov)"
+                    if inv.get("basis", "r2") == "r2" else "tsunamisim_v2.inversion basis r3b (4 bands, top third "
+                    "split; 10 columns; rake -+ 45 components; NNLS, Tikhonov)",
+            "window_rule": inv.get("window_rule", "window [onset - 10, onset + 60] min, no shift")}}
         jobs.append((eid, OUT_H / f"{cfg.tag()}_inv{suffix}" / eid, (tuple(int(x) for x in src["box"]),
                                                                      src["field"]), meta))
     t0 = time.time()
@@ -376,7 +427,8 @@ def cmd_forward_hi(cfg_hi, cfg, workers, events=None, suffix: str = "") -> None:
             "beta": inv["beta"], "n_patches": inv["n_patches"], "mw_mu40": inv["mw_mu40"],
             "darts": [d["station"] for d in inv["darts"]], "patch_slip_m": inv["patch_slip_m"],
             "rule": "tsunamisim_v2.inversion; uplift recomputed on this grid from the patch slips"}}
-        jobs.append((eid, OUT_H / f"{cfg_hi.tag()}_inv{suffix}" / eid, inv["patch_slip_m"], meta))
+        jobs.append((eid, OUT_H / f"{cfg_hi.tag()}_inv{suffix}" / eid, inv["patch_slip_m"], meta,
+                     inv.get("basis", "r2")))
     t0 = time.time()
     with _pool(cfg_hi, workers) as pool:
         for eid, wall, n in pool.imap_unordered(_job_run_slip, jobs):
@@ -415,9 +467,11 @@ def superposition_check(eid: str, inv_tag: str, suffix: str = "") -> dict | None
     """The forward run of the inverted source vs sum_p s_p G_p at every DART over the Green's-function run length:
     linearity says they agree to round-off (different summation order only)."""
     rd = OUT_H / inv_tag / eid
-    gp = M1 / "greens" / f"{eid}.npz"
     ip = M1 / f"inv{suffix}" / f"{eid}.json"
-    if not ((rd / "series.npz").exists() and gp.exists() and ip.exists()):
+    if not ip.exists():
+        return None
+    gp = M1 / BASES[json.loads(ip.read_text()).get("basis", "r2")]["greens"] / f"{eid}.npz"
+    if not ((rd / "series.npz").exists() and gp.exists()):
         return None
     g = hindcast.read_npz(gp)
     s = np.array(json.loads(ip.read_text())["patch_slip_m"])
@@ -478,7 +532,9 @@ def gate(cfg, inv_tag: str | None = None, suffix: str = "", gauge_tag: str | Non
         lines[line] = {"tag": tag, "events": ev_rows, "dart": _dart_stats(all_d),
                        "gauge_loeo": sitefactor.gate_aida(withf, corrected=True),
                        "gauge_uncorrected": sitefactor.gate_aida(withf, corrected=False),
-                       "gauge_factor_levels": levels, "gauge_pairs": withf}
+                       "gauge_factor_levels": levels, "site_term": sitefactor.site_term_spread(all_pairs),
+                       "site_term_twoway": sitefactor.site_term_spread_twoway(all_pairs),
+                       "gauge_pairs": withf}
     res = {"gauge_tag": gauge_tag,
            "selection": {k: {"inversion_darts": [c["station"] for c in v["inversion_darts"]], "n_usable": v["n_usable"]}
                          for k, v in sel["events"].items()},
@@ -536,12 +592,106 @@ def gate_markdown(res: dict) -> str:
         out.append(f"\nNear field (≤ {FAR_FIELD_KM:g} km): {d['near_within_3pct']}/{d['n_near_resolved']} arrivals "
                    f"within 3%, median {_f(d['near_median_err_pct'], '{:+.1f}')}%. Site-factor levels for the gate "
                    f"gauges: {L['gauge_factor_levels']}.")
+        st = L.get("site_term") or {}
+        if st.get("sigma_log") is not None:
+            out.append(f"\nPer-event site term (Tier-1 truth): pooled within-gauge sigma of log(O/M) "
+                       f"{st['sigma_log']:.3f} (exp = {st['kappa_equiv']:.2f}) over {st['n_pairs']} pairs at "
+                       f"{st['n_gauges']} gauges, {st['dof']} degrees of freedom; raw LOEO residual sigma "
+                       f"{st['loeo_sigma']:.3f}.")
+        tw = L.get("site_term_twoway") or {}
+        if tw.get("sigma_eps") is not None:
+            out.append(f"With an event effect as well (two-way): gauge-event sigma {tw['sigma_eps']:.3f} "
+                       f"(exp = {math.exp(tw['sigma_eps']):.2f}), event-effect std {tw['event_sd']:.3f}, "
+                       f"{tw['dof']} degrees of freedom.")
     out.append("\n### Gate (inverted sources)\n")
     for k, c in res["criteria"].items():
         out.append(f"- {k}: {_f(c['value'], '{:.3f}') if isinstance(c['value'], float) else c['value']} -> "
                    f"{'pass' if c['pass'] else 'FAIL'}")
     out.append(f"\n**Verdict: {res['verdict']}**")
     return "\n".join(out)
+
+
+def _peak_ls(m: np.ndarray, o: np.ndarray) -> tuple[float | None, float | None]:
+    """Over the minutes where o is finite, both de-meaned: (peak ratio max|m|/max|o|, least-squares-scaled peak
+    ratio c max|m|/max|o| with c = <m,o>/<m,m>, i.e. the peak a one-parameter LS fit of m to o would give)."""
+    ok = np.isfinite(o) & np.isfinite(m)
+    if ok.sum() < 10:
+        return None, None
+    mm, oo = m[ok] - m[ok].mean(), o[ok] - o[ok].mean()
+    po, pm = float(np.max(np.abs(oo))), float(np.max(np.abs(mm)))
+    den = float(np.sum(mm * mm))
+    if po <= 0 or den <= 0:
+        return None, None
+    return pm / po, float(np.sum(mm * oo)) / den * pm / po
+
+
+def lag_rows(eid: str, tag: str, inv_set: set[str]) -> list[dict]:
+    """Per usable DART of one run: the metric's lag (+-20 min over the arrival window), the first-wave lag
+    (|L| <= 5 min, :func:`inversion.best_shift` against this run's own model), and peak ratios over the first wave
+    with and without the lag, plus the LS-scaled peak ratios that show how much misalignment shrinks a fit."""
+    rd = OUT_H / tag / eid
+    m = json.loads((rd / "metrics.json").read_text())
+    run = json.loads((rd / "run.json").read_text())
+    eta = hindcast.read_npz(rd / "series.npz")["eta"]
+    idx = {st["id"]: k for k, st in enumerate(run["stations"])}
+    recs, origin = dart_records(eid), origin_of(eid)
+    rows = []
+    for d in m["darts"]:
+        if d.get("status") != "ok":
+            continue
+        mod = np.asarray(eta[idx[f"dart:{d['station']}"]], dtype=float)
+        obs, _ = metrics.dart_observed_series(recs[d["station"]], origin, mod.size)
+        on = int(d["model_onset_min"])
+        w0, w1 = inversion.first_wave_window(on, mod.size)
+        lag, c_lag, c_0 = inversion.best_shift(obs, mod, w0, w1)
+        r0, r1 = inversion.window(on, mod.size)
+        pr0, ls0 = _peak_ls(mod[w0:w1 + 1], obs[w0:w1 + 1])
+        prl, lsl = _peak_ls(mod[w0:w1 + 1], obs[w0 + lag:w1 + lag + 1])
+        _, ls70 = _peak_ls(mod[r0:r1 + 1], obs[r0:r1 + 1])
+        rows.append({"event": eid, "station": d["station"], "role": "inversion" if d["station"] in inv_set
+                     else "held-out", "distance_km": d.get("distance_km"), "metric_peak_ratio": d.get("peak_ratio"),
+                     "metric_lag_min": d.get("lag_min"), "metric_xcorr": d.get("xcorr"), "fw_lag_min": lag,
+                     "fw_corr_at_lag": c_lag, "fw_corr_at_0": c_0, "fw_peak_ratio_at_0": pr0,
+                     "fw_peak_ratio_at_lag": prl, "ls_peak_ratio_w70_at_0": ls70, "ls_peak_ratio_fw_at_0": ls0,
+                     "ls_peak_ratio_fw_at_lag": lsl})
+    return rows
+
+
+def _lag_summary(rows: list[dict]) -> dict:
+    def med(key, rr):
+        v = [r[key] for r in rr if r.get(key) is not None]
+        return float(np.median(v)) if v else None
+    out = {}
+    for role in ("inversion", "held-out", "all"):
+        rr = rows if role == "all" else [r for r in rows if r["role"] == role]
+        lags = [abs(r["metric_lag_min"]) for r in rr if r.get("metric_lag_min") is not None]
+        out[role] = {"n": len(rr), "n_metric_lag": len(lags),
+                     "median_abs_metric_lag_min": float(np.median(lags)) if lags else None,
+                     "share_abs_metric_lag_ge_2": sum(1 for x in lags if x >= 2) / len(lags) if lags else None,
+                     "median_abs_fw_lag_min": med("fw_lag_abs", [{**r, "fw_lag_abs": abs(r["fw_lag_min"])}
+                                                                 for r in rr]),
+                     **{f"median_{k}": med(k, rr) for k in (
+                         "metric_peak_ratio", "fw_peak_ratio_at_0", "fw_peak_ratio_at_lag", "ls_peak_ratio_w70_at_0",
+                         "ls_peak_ratio_fw_at_0", "ls_peak_ratio_fw_at_lag", "fw_corr_at_0", "fw_corr_at_lag")}}
+    return out
+
+
+def cmd_lags(raw_tag: str, suffix: str = "") -> dict:
+    """Lag diagnosis (round 3, step 1) for the raw-USGS line and, if it exists, the inverted line of ``suffix``."""
+    sel = json.loads((M1 / "selection.json").read_text())
+    res = {}
+    for line, tag in (("raw_usgs", raw_tag), ("inverted", f"{raw_tag}_inv{suffix}")):
+        rows = []
+        for eid, se in sel["events"].items():
+            if (OUT_H / tag / eid / "metrics.json").exists():
+                rows += lag_rows(eid, tag, {c["station"] for c in se["inversion_darts"]})
+        if rows:
+            res[line] = {"tag": tag, "summary": _lag_summary(rows), "rows": rows}
+            for role, v in res[line]["summary"].items():
+                log(f"lags {line} {role}: " + ", ".join(f"{k} {_f(x) if isinstance(x, float) else x}"
+                                                         for k, x in v.items()))
+    write_json(M1 / f"lags{suffix}.json", res)
+    return res
 
 
 def cmd_gate(cfg, inv_tag=None, name="gate", suffix: str = "", gauge_tag: str | None = None) -> dict:
@@ -556,7 +706,9 @@ def cmd_gate(cfg, inv_tag=None, name="gate", suffix: str = "", gauge_tag: str | 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=("raw", "metrics", "select", "greens", "invert", "forward", "forward-hi", "gate",
-                                    "all"))
+                                    "lags", "all"))
+    ap.add_argument("--fw", action="store_true", help="invert: round-3 first-wave window with per-DART shifts")
+    ap.add_argument("--basis", default="r2", choices=sorted(BASES), help="greens/invert: patch basis")
     ap.add_argument("--gauge-grid", default="", help="forward-hi: the grid; gate: take gauges from its runs")
     ap.add_argument("--events", default=",".join(EVENTS))
     ap.add_argument("--grid", default=str(hindcast.DEFAULT_GRID))
@@ -582,9 +734,9 @@ def main() -> None:
     if args.cmd in ("select", "all"):
         cmd_select(cfg, events)
     if args.cmd in ("greens", "all"):
-        cmd_greens(cfg, args.workers, evset)
+        cmd_greens(cfg, args.workers, evset, args.basis)
     if args.cmd in ("invert", "all"):
-        cmd_invert(evset, args.beta, args.suffix)
+        cmd_invert(evset, args.beta, args.suffix, args.fw, cfg.tag(), args.basis)
     if args.cmd in ("forward", "all"):
         cmd_forward(cfg, args.workers, evset, args.suffix)
     cfg_hi = None
@@ -593,6 +745,8 @@ def main() -> None:
                                          block_rows=args.block_rows)
     if args.cmd == "forward-hi":
         cmd_forward_hi(cfg_hi, cfg, args.workers, evset, args.suffix)
+    if args.cmd == "lags":
+        cmd_lags(cfg.tag(), args.suffix)
     if args.cmd in ("gate", "all"):
         gtag = f"{cfg_hi.tag()}_inv{args.suffix}" if cfg_hi else None
         name = f"gate{args.suffix}" + (f"_gauges_{cfg_hi.tag()}" if cfg_hi else "")

@@ -85,3 +85,67 @@ def gate_aida(pairs_with_factors: list[dict], corrected: bool = True) -> dict:
     g = [p for p in pairs_with_factors if (p.get("obs") or 0.0) >= GATE_MIN_H2]
     key = "mod_corr" if corrected else "mod"
     return aida([p["obs"] for p in g], [p.get(key) or 0.0 for p in g])
+
+
+def site_term_spread(pairs: list[dict], min_h2: float = GATE_MIN_H2) -> dict:
+    """Event-to-event spread of each gauge's log(O/M): the per-event site term of the Tier-1 truth (docs/v2/PLAN.md,
+    decision of 2026-12-18 on gauge scatter, option A).
+
+    Over pairs with observed H2 >= ``min_h2`` and a positive model, at gauges with n_g >= 2 such pairs:
+
+        sigma^2 = sum_g sum_e (x_ge - mean_g x)^2 / sum_g (n_g - 1),   x = log(O/M),
+
+    the pooled within-gauge variance (one-way ANOVA), unbiased for a per-event term that is independent across
+    events with a common variance. The LOEO residual of a pair is n_g/(n_g - 1) * (x_ge - mean_g x), so the raw
+    spread of the LOEO residuals overstates sigma; ``loeo_sigma`` (their population std, the log of the LOEO kappa
+    at gauge level) is returned for comparison. The fixed gauge factor (mean_g x) is not part of sigma."""
+    by_g: dict[str, list[float]] = defaultdict(list)
+    for p in pairs:
+        if (p.get("obs") or 0) >= min_h2 and (p.get("mod") or 0) > 0:
+            by_g[p["gauge"]].append(math.log(p["obs"] / p["mod"]))
+    ss, dof, loeo, n_pairs = 0.0, 0, [], 0
+    for xs in by_g.values():
+        n = len(xs)
+        if n < 2:
+            continue
+        mu = sum(xs) / n
+        ss += sum((x - mu) ** 2 for x in xs)
+        dof += n - 1
+        n_pairs += n
+        loeo += [n / (n - 1) * (x - mu) for x in xs]
+    if dof == 0:
+        return {"sigma_log": None, "kappa_equiv": None, "loeo_sigma": None, "n_gauges": 0, "n_pairs": 0, "dof": 0}
+    sigma = math.sqrt(ss / dof)
+    lm = sum(loeo) / len(loeo)
+    ls = math.sqrt(sum((v - lm) ** 2 for v in loeo) / len(loeo))
+    return {"sigma_log": sigma, "kappa_equiv": math.exp(sigma), "loeo_sigma": ls,
+            "n_gauges": sum(1 for xs in by_g.values() if len(xs) >= 2), "n_pairs": n_pairs, "dof": dof}
+
+
+def site_term_spread_twoway(pairs: list[dict], min_h2: float = GATE_MIN_H2) -> dict:
+    """The same pairs as :func:`site_term_spread`, fitted with a gauge effect AND an event effect,
+    log(O/M) = a_g + b_e + eps, by least squares: ``sigma_eps`` = sqrt(RSS / (N - rank)).
+
+    The event effect b_e is what all gauges of an event share, mostly the source's amplitude error; in Tier 1 the
+    truth comes from the synthetic source itself, so that part is not a site property. ``event_sd`` is the
+    population std of the (mean-zero) event effects."""
+    use = [p for p in pairs if (p.get("obs") or 0) >= min_h2 and (p.get("mod") or 0) > 0]
+    n_of: dict[str, int] = defaultdict(int)
+    for p in use:
+        n_of[p["gauge"]] += 1
+    use = [p for p in use if n_of[p["gauge"]] >= 2]
+    gs = sorted({p["gauge"] for p in use})
+    es = sorted({p["event"] for p in use})
+    if not use:
+        return {"sigma_eps": None, "event_sd": None, "n_pairs": 0, "n_gauges": 0, "n_events": 0, "dof": 0}
+    X = np.zeros((len(use), len(gs) + len(es)))
+    y = np.array([math.log(p["obs"] / p["mod"]) for p in use])
+    for i, p in enumerate(use):
+        X[i, gs.index(p["gauge"])] = 1.0
+        X[i, len(gs) + es.index(p["event"])] = 1.0
+    coef = np.linalg.lstsq(X, y, rcond=None)[0]
+    r = y - X @ coef
+    dof = len(use) - int(np.linalg.matrix_rank(X))
+    b = coef[len(gs):] - float(np.mean(coef[len(gs):]))
+    return {"sigma_eps": math.sqrt(float(r @ r) / dof) if dof > 0 else None, "event_sd": float(np.std(b)),
+            "n_pairs": len(use), "n_gauges": len(gs), "n_events": len(es), "dof": dof}

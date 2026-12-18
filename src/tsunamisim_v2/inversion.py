@@ -32,6 +32,12 @@ Solve (:func:`solve_slip`): non-negative least squares with fixed Tikhonov smoot
   - BETA = 0.1, fixed before any held-out comparison and the same for every event;
   - NNLS: Lawson & Hanson (1974), :func:`nnls`, numpy only.
 
+Round 3 variant ("first wave, shifted", ``scripts/v2_m1.py invert --fw``): the window is [t_on - 5, t_on + 35] min
+(:func:`first_wave_window`), and each DART's observed window is taken at t + L_k, where L_k (|L_k| <= 5 min, integer)
+maximises the correlation of the observed first wave with the raw-USGS model's at that DART (:func:`best_shift`).
+The shifts are fixed before the NNLS. The aim is to stop a few minutes of timing error from shrinking the fitted
+amplitude (least squares scales a misaligned wave down).
+
 References: Percival et al. (2011), Extraction of tsunami source coefficients via inversion of DART buoy data, Nat.
 Hazards 58, 567-590 (SIFT); Lawson & Hanson (1974), Solving Least Squares Problems, ch. 23.
 """
@@ -51,6 +57,16 @@ N_COLS = 10
 BETA = 0.1
 INV_WIN_BEFORE_MIN = 10
 INV_WIN_AFTER_MIN = 60
+# Round 3 (fixed before any held-out comparison): fit the first wave only, each inversion DART shifted by the
+# integer lag (|lag| <= 5 min) that best aligns its observed window with the raw-USGS model there.
+FW_BEFORE_MIN = 5
+FW_AFTER_MIN = 35
+MAX_SHIFT_MIN = 5
+# Round 3, step 2 basis "r3b" (fixed before its results): the shallowest third of the fault split into two bands of
+# equal area (band edges at area quantiles 1/6, 1/3, 2/3: 4 bands x 10 columns), and two slip components per patch
+# at the patch rake -45 and +45 degrees, both non-negative.
+R3B_BAND_EDGES = (1.0 / 6.0, 1.0 / 3.0, 2.0 / 3.0)
+R3B_RAKE_OFFSETS = (-45.0, 45.0)
 
 
 @dataclass(frozen=True)
@@ -95,7 +111,10 @@ def circular_mean_deg(angles, weights) -> float:
     return math.degrees(math.atan2(float(np.sum(w * np.sin(r))), float(np.sum(w * np.cos(r)))))
 
 
-def depth_bands(subfaults: list[ffm.Subfault], n_bands: int = N_BANDS) -> np.ndarray:
+def depth_bands(subfaults: list[ffm.Subfault], n_bands: int = N_BANDS,
+                edges: tuple[float, ...] | None = None) -> np.ndarray:
+    """Band of each subfault by its area quantile q (module docstring): equal bands, or, with ``edges`` (increasing
+    quantiles in (0, 1)), band = the number of edges <= q."""
     z = np.array([s.depth_km for s in subfaults])
     a = np.array([_area(s) for s in subfaults])
     tot = a.sum()
@@ -104,7 +123,11 @@ def depth_bands(subfaults: list[ffm.Subfault], n_bands: int = N_BANDS) -> np.nda
     for k in range(len(subfaults)):
         less = a[z < z[k] - eps].sum()
         eq = a[np.abs(z - z[k]) <= eps].sum()
-        out[k] = min(n_bands - 1, math.floor(n_bands * (less + 0.5 * eq) / tot))
+        q = (less + 0.5 * eq) / tot
+        if edges is None:
+            out[k] = min(n_bands - 1, math.floor(n_bands * q))
+        else:
+            out[k] = sum(1 for e in edges if e <= q)
     return out
 
 
@@ -118,9 +141,13 @@ def strike_columns(subfaults: list[ffm.Subfault], n_cols: int = N_COLS) -> np.nd
     return np.minimum(n_cols - 1, np.floor(n_cols * (u - lo) / (hi - lo)).astype(np.int64))
 
 
-def make_patches(subfaults: list[ffm.Subfault], n_bands: int = N_BANDS, n_cols: int = N_COLS) -> list[Patch]:
-    """The patching rule of the module docstring. Patches are ordered by (band, column)."""
-    band = depth_bands(subfaults, n_bands)
+def make_patches(subfaults: list[ffm.Subfault], n_bands: int = N_BANDS, n_cols: int = N_COLS,
+                 band_edges: tuple[float, ...] | None = None) -> list[Patch]:
+    """The patching rule of the module docstring. Patches are ordered by (band, column). ``band_edges`` replaces the
+    equal-area bands by bands between the given area quantiles (``R3B_BAND_EDGES``)."""
+    if band_edges is not None:
+        n_bands = len(band_edges) + 1
+    band = depth_bands(subfaults, n_bands, band_edges)
     col = strike_columns(subfaults, n_cols)
     patches = []
     for b in range(n_bands):
@@ -142,9 +169,17 @@ def make_patches(subfaults: list[ffm.Subfault], n_bands: int = N_BANDS, n_cols: 
     return patches
 
 
-def patch_subfaults(subfaults: list[ffm.Subfault], patch: Patch, slip_m: float = 1.0) -> list[ffm.Subfault]:
-    """The patch's subfaults with uniform slip ``slip_m`` in the patch rake."""
-    return [replace(subfaults[i], slip_m=slip_m, rake=patch.rake) for i in patch.members]
+def patch_subfaults(subfaults: list[ffm.Subfault], patch: Patch, slip_m: float = 1.0,
+                    rake_offset: float = 0.0) -> list[ffm.Subfault]:
+    """The patch's subfaults with uniform slip ``slip_m`` in the patch rake plus ``rake_offset`` degrees."""
+    return [replace(subfaults[i], slip_m=slip_m, rake=patch.rake + rake_offset) for i in patch.members]
+
+
+def component_slip(s: np.ndarray, offsets: tuple[float, ...]) -> np.ndarray:
+    """Slip magnitude per patch from component slips ``s`` (ordered patch-major: index p * n + j for offset j)."""
+    s = np.asarray(s, dtype=float).reshape(-1, len(offsets))
+    th = np.radians(np.asarray(offsets))
+    return np.hypot(s @ np.cos(th), s @ np.sin(th))
 
 
 def laplacian(patches: list[Patch], n_cols: int = N_COLS) -> np.ndarray:
@@ -203,6 +238,39 @@ def nnls(A: np.ndarray, b: np.ndarray, max_iter: int | None = None) -> np.ndarra
 def window(onset_min: int, n_minutes: int) -> tuple[int, int]:
     """Inversion window [onset - 10, onset + 60] minutes, clipped to the series, as (first, last) inclusive."""
     return max(0, onset_min - INV_WIN_BEFORE_MIN), min(n_minutes - 1, onset_min + INV_WIN_AFTER_MIN)
+
+
+def first_wave_window(onset_min: int, n_minutes: int) -> tuple[int, int]:
+    """First-wave window [onset - 5, onset + 35] minutes (round 3), clipped, as (first, last) inclusive."""
+    return max(0, onset_min - FW_BEFORE_MIN), min(n_minutes - 1, onset_min + FW_AFTER_MIN)
+
+
+def _ncorr(a: np.ndarray, b: np.ndarray) -> float | None:
+    ok = np.isfinite(a) & np.isfinite(b)
+    if ok.sum() < 10:
+        return None
+    aa, bb = a[ok] - a[ok].mean(), b[ok] - b[ok].mean()
+    den = math.sqrt(float(np.sum(aa * aa)) * float(np.sum(bb * bb)))
+    return float(np.sum(aa * bb)) / den if den > 0 else None
+
+
+def best_shift(obs: np.ndarray, template: np.ndarray, w0: int, w1: int,
+               max_shift: int = MAX_SHIFT_MIN) -> tuple[int, float | None, float | None]:
+    """Integer shift L in [-max_shift, max_shift] minutes maximising corr(obs[t + L], template[t]) over t in [w0, w1]
+    (L > 0: the observed wave is late). Returns (L, corr at L, corr at 0). Candidates are tried in the order
+    0, -1, 1, -2, 2, ... and only a strictly larger correlation replaces the best, so ties go to the smaller |L|.
+    A shift needs at least 10 minutes where both series are finite and must stay inside ``obs``."""
+    tw = template[w0:w1 + 1]
+    c0 = _ncorr(obs[w0:w1 + 1], tw)
+    best_l, best_c = 0, c0
+    for a in range(1, max_shift + 1):
+        for lag in (-a, a):
+            if w0 + lag < 0 or w1 + lag >= obs.size:
+                continue
+            c = _ncorr(obs[w0 + lag:w1 + lag + 1], tw)
+            if c is not None and (best_c is None or c > best_c):
+                best_l, best_c = lag, c
+    return best_l, best_c, c0
 
 
 @dataclass

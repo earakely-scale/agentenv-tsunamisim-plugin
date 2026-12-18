@@ -20,12 +20,12 @@ scorer are unchanged.
 | `scripts/v2_build_bathy.py` | Fetches an ETOPO 2022 subset and builds a grid at `--res` arc-minutes (`raw/v2/grids/`) |
 | `scripts/v2_fetch_ffm.py` | Fetches the USGS finite-fault products and pins their SHA-256 in `data/v2/hindcast/ffm_sources.json` |
 | `scripts/v2_hindcast.py` | `run` (one event), `metrics`, `check-ffm`, `all` |
-| `scripts/v2_m1.py` | The M1 gate: raw-USGS runs, event selection, patch Green's functions, inversions, forward runs, gate |
+| `scripts/v2_m1.py` | The M1 gate: raw-USGS runs, event selection, patch Green's functions (`--basis`), inversions (`--fw`), forward runs, gate, lag diagnosis (`lags`) |
 
 Commands (macOS or Linux, Python 3.11 with numpy; the bathymetry build also needs netCDF4):
 
 ```bash
-.venv/bin/python -I scripts/v2_build_bathy.py --res 4 --sub 2           # about 85 MB from ERDDAP; grid sha256 cfc8cc44…
+.venv/bin/python -I scripts/v2_build_bathy.py --res 4 --sub 2           # about 85 MB from ERDDAP; grid sha256 52e9d682…
 .venv/bin/python -I scripts/v2_fetch_ffm.py [--m1]                       # verifies against the pins when present
 .venv/bin/python -I scripts/v2_hindcast.py all --threads 8               # 4' grid, all ten events, then metrics
 .venv/bin/python -I scripts/v2_hindcast.py all --coarsen 2 --threads 8   # the same on an 8' grid (block mean)
@@ -41,9 +41,20 @@ V1 uses. It is public domain (doi:10.25921/fd45-gt74).
   4·res/sub cells). The sample pattern is centred to within 7.5″. Land and sea are averaged together, and the solver
   decides what is wet.
 - **4′ grid** (`--res 4 --sub 2`, a 2′ lattice). 1905 × 2775 cells, 4.17 M of them below sea level, 15.4 MB,
-  sha256 `cfc8cc44a41c04ee2faa3ffe47c2e29c161915dc19f4cb3c3a10c5e8608e1f49`. The download is 16 netCDF files, about
-  81 MB in all, and their hashes are stored in the grid's `meta`.
-- **2′ grid** (`--res 2 --sub 1`). The same lattice with no averaging. 3810 × 5550 cells.
+  sha256 `52e9d6824b72f36428a57caf0d51ef620d06f9ea52746160e398939ea71d734d`; elevation array (`z_sha256`)
+  `4388b2f3c43cacb5d9083692ceda7de511d4feb3a43aed206c64129e871590f7`. The download is 16 netCDF files, about 81 MB in
+  all.
+- **2′ grid** (`--res 2 --sub 1`). The same lattice with no averaging. 3810 × 5550 cells, sha256
+  `078da236030b92c4d7420d8fac40b6292457764513147931736e700ebf370adb`, `z_sha256`
+  `7f583284e042871ae9abd1f84e2c356246d65eb73c56ba4fb18dbdd8e0fb2311`.
+- **Reproducibility.** Both grids rebuild byte-identically on macOS (Python 3.11.9, numpy 2.4.6, zlib 1.2.12) and
+  Ubuntu 24.04 (Python 3.12.3, numpy 2.4.6, zlib 1.3). The grid's `meta` stores a sha256 of each band's decoded data,
+  not of the netCDF file: ERDDAP writes the request time into each file's `history` attribute, so two downloads of
+  the same data differ in bytes. Until 2026-12-18 the `meta` held the file hashes, which is why the box's 2′ grid
+  (`96cac26…`, re-downloaded) and the Mac's (`26ce47…`) differed although their elevation arrays are identical;
+  the 4′ grid of that build is `cfc8cc44…`, with the same `z` as today's. The container's other inputs are the
+  `.npy` format (numpy) and zlib's deflate output: if a different numpy or zlib ever changes the file hash,
+  `z_sha256` still identifies the data.
 - **Coarser grids.** `--coarsen k` block-averages the 4′ grid when it is loaded (k = 2 gives 8′).
 - **Wall depth.** A cell is wet if its mean depth is at least `h_wall` = 10 m. Shallower cells are land.
 

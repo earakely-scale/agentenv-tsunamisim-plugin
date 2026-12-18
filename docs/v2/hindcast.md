@@ -1,11 +1,227 @@
 # V2 hindcast against the M1 physics gate
 
-Two rounds so far:
+Three rounds so far:
 
-- **Round 2 (2026-12-18)**, below. This is the gate as redefined by the lead (`docs/v2/PLAN.md`, "Decisions
+- **Round 3 (2026-12-18)**, below. Timing diagnosis, a first-wave inversion with per-DART shifts, a richer slip
+  basis, the Tier-1 gauge bar (κ ≤ 2.0, decision 9) and the bathymetry hash fix. Still fails, on DART amplitudes.
+- **Round 2 (2026-12-18)**, further down. This is the gate as redefined by the lead (`docs/v2/PLAN.md`, "Decisions
   2026-12-18"). Slip is re-inverted from a few DARTs on each event's USGS fault, then checked on the held-out DARTs
   and on tide gauges with leave-one-event-out site factors. It covers 15 events.
 - **First slice (2026-12-17)**, further down. Raw USGS sources, ten events, the gate as first worded.
+
+## Round 3 (2026-12-18): timing, first-wave inversion, richer basis, Tier-1 gauge bar
+
+**Verdict: the gate still does not pass.** With the Tier-1 gauge bar, four of six criteria pass. The two DART
+amplitude criteria fail.
+
+Final line: first-wave inversion with per-DART shifts (step 1) on the step-2 basis (split top band, two rake
+components per patch). β = 0.1 and 4′ throughout.
+
+| Criterion | Threshold | Result | |
+|---|---|---|---|
+| Events | ≥ 15 | 15 | pass (at the threshold; no V1 event left to add) |
+| Held-out DART peaks within 20% | ≥ 2/3 | 26 of 82 (32%) | **fail**: 29 more would be needed |
+| Held-out DART median peak ratio | 0.8–1.25 | 0.67 | **fail**: 16% below the band |
+| Far-field (> 1500 km) held-out arrivals within 3% | ≥ 80% | 45 of 46 (98%), median −0.4% | pass |
+| Gauge Aida K, LOEO site factors | 0.8–1.25 | 0.99 (82 pairs) | pass (near 1 by construction) |
+| Gauge Aida κ, LOEO site factors | ≤ 2.0 (Tier-1 bar, decision 9) | 1.98 | pass, with almost no margin |
+
+- **Timing was part of the problem.** Removing it fixes the inversion's own fits, but the held-out DARTs improve
+  only from 0.55 to 0.67 (step 1: 0.64).
+- **The gate's 2-hour peak window is a large part of what remains.** Over the first wave alone, the final line's
+  held-out median is 0.82 (34 of 82 within 20%), and the raw USGS sources' is 0.93. The observed maximum within two
+  hours is often a later wave that the 4′ linear model underpredicts.
+- **The 2/3-within-20% criterion fails on scatter under every variant tried**, including first-wave peaks.
+
+### Step 1a: lag diagnosis (`scripts/v2_m1.py lags`)
+
+The hypothesis to test: least squares shrinks amplitudes when the modelled and observed waves are a few minutes apart.
+For every usable DART of the raw-USGS runs, `lags` records:
+
+- the metric's lag (cross-correlation over the arrival window, ±20 min);
+- the first-wave lag L (window [onset − 5, onset + 35] min, integer |L| ≤ 5 min, `inversion.best_shift`);
+- the peak ratio over the first wave, at lag 0 and with the lag removed;
+- the "LS-scaled" peak ratio: the peak that a one-parameter least-squares fit of the model to the observation would
+  give (c × max|m| / max|o| with c = ⟨m, o⟩ / ⟨m, m⟩), over the round-2 window at lag 0, and over the first wave at
+  lag 0 and at L.
+
+Raw-USGS runs, medians:
+
+| DARTs | n | \|lag\| (metric) | \|lag\| ≥ 2 min | Corr. first wave, lag 0 → L | LS-scaled peak: 70-min window, lag 0 | first wave, lag 0 | first wave, at L | Peak ratio: gate window (2 h) | first wave | first wave, at L |
+|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|
+| Inversion | 35 | 2.3 min | 57% | 0.57 → 0.78 | 0.41 | 0.52 | 0.79 | 0.72 | 0.79 | 0.81 |
+| Held out | 81 | 1.4 min | 42% | 0.53 → 0.82 | 0.40 | 0.53 | 0.80 | 0.71 | 0.93 | 0.94 |
+
+What this shows:
+
+1. **The hypothesis holds for the inversion.** Typical offsets are 1–3 min, and they cost a least-squares fit a lot.
+   A one-parameter fit of the raw-USGS model gives 0.41 of the observed peak over the round-2 window. Over the first
+   wave it gives 0.52, and once the lag is removed, 0.80. That is the shrinkage that held the round-2 inversion low.
+2. **It does not explain the gate's peak ratios.** Peak ratios hardly depend on the lag (0.93 to 0.94 on the
+   held-out first waves), because a peak is a peak wherever it falls in the window.
+3. **The 2-hour gate window does.** Over the first wave the raw USGS sources are nearly unbiased on the held-out
+   DARTs (median 0.93). Over the gate's window (onset − 10 to onset + 120 min) the median drops to 0.71, because the
+   observed maximum is often a later wave (reflections, shelf and edge waves) that the 4′ linear model
+   underpredicts. Even over the first wave, though, only 35% of held-out peaks are within 20%: the scatter, not the
+   bias, is what the 2/3 criterion fails on.
+
+### Step 1b: first-wave inversion with per-DART shifts
+
+Rules, fixed and committed (f31788a) before any held-out comparison:
+
+- the same inversion DARTs, patches (3 bands × 10 columns), smoothing (β = 0.1) and NNLS as round 2;
+- window: the first wave, [onset − 5, onset + 35] min, onset from the raw-USGS model;
+- each inversion DART's observed window is taken at t + L, where L is the integer lag, |L| ≤ 5 min, that maximises
+  the correlation of its observed first wave with the raw-USGS model there (ties to the smaller |L|). The shifts are
+  fixed before the NNLS. 4 of the 34 shifts sit at the ±5 min bound (Pisco 32401, Simeonof 46409, Chignik 46402,
+  Kamchatka M7.8 21416).
+
+| Line | VR on inversion DARTs (median) | Held-out within 20% | Median ratio | Far-field arrivals ≤ 3% | K (LOEO) | κ (LOEO) |
+|---|---:|---:|---:|---:|---:|---:|
+| Round 2 (70-min window, no shift) | 0.65 | 22/82 (27%) | 0.55 | 52/52 | 0.99 | 1.90 |
+| Round 3 step 1 (first wave, shifted) | 0.78 (first-wave window) | 24/81 (30%) | 0.64 | 46/49 (94%) | 1.00 | 1.92 |
+| Raw USGS (secondary) | – | 16/81 (20%) | 0.71 | 43/45 | 0.99 | 1.90 |
+
+The VRs are over different windows (a 40-min window is easier to fit than a 70-min one), so they are not directly
+comparable. The fits to the inversion DARTs improve a lot (Kuril 0.55 → 0.94, Pisco 0.41 → 0.96, Simeonof 0.30 →
+0.89), and the held-out median rises from 0.55 to 0.64 (Tohoku 0.52 → 0.71, Haida Gwaii 0.77 → 0.90). It stays below
+0.8, so step 2 was run. Over the first wave alone the held-out median of this line is 0.75 (27 of 81 within 20%).
+
+### Step 2: split top band and two rake components (basis r3b)
+
+Rules, fixed and committed (32cb2f8) before its results:
+
+- the shallowest third of the fault (by area) is split into two bands of equal area: band edges at area quantiles
+  1/6, 1/3 and 2/3, so 4 bands × 10 columns = 40 patches per event (all 15 events have 40);
+- each patch has two slip components, at its USGS mean rake − 45° and + 45°, both ≥ 0, so the rake can move by
+  up to ± 45° patch by patch;
+- each component is smoothed on its own with the same Laplacian and the same rule for λ (β = 0.1);
+- the step-1 window and shifts (the shifts depend only on the raw-USGS model, so they are the same).
+
+This needs 1200 new Green's-function runs (8383 s on the box). The inversion DARTs are now fit closely (median VR
+0.89; Maule 0.99, Kuril 0.95, Tohoku 0.89 with 21418 at 0.81). The held-out DARTs improve only a little:
+
+| Line | VR on inversion DARTs (median) | Held-out within 20% | Median ratio | First-wave median (within 20%) | Far-field ≤ 3% | K | κ |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Step 1: first wave, shifted | 0.78 | 24/81 (30%) | 0.64 | 0.75 (27/81) | 46/49 | 1.00 | 1.92 |
+| Step 2: + split band, rake components | 0.89 | 26/82 (32%) | 0.67 | 0.82 (34/82) | 45/46 | 0.99 | 1.98 |
+
+Per event (final line):
+
+| Event | Mw inv / USGS | VR | Held-out | Median | Within 20% | Far-field ≤ 3% |
+|---|---|---:|---:|---:|---:|---:|
+| Kuril Islands | 8.32 / 8.31 | 0.95 | 8 | 0.27 | 0 | 3/3 |
+| Pisco | 8.36 / 8.10 | 0.98 | 2 | 0.24 | 0 | – |
+| Samoa | 7.83 / 7.98 | 0.30 | 7 | 0.17 | 0 | 1/1 |
+| Maule | 8.89 / 8.82 | 0.99 | 3 | 0.92 | 2 | 1/1 |
+| Tohoku | 9.11 / 9.03 | 0.89 | 21 | 0.69 | 8 | 19/19 |
+| Haida Gwaii | 8.13 / 7.86 | 0.88 | 5 | 0.81 | 2 | 1/1 |
+| Santa Cruz Is. | 8.13 / 7.91 | 0.94 | 3 | 0.74 | 1 | 1/1 |
+| Iquique | 8.25 / 8.05 | 0.72 | 4 | 0.40 | 1 | – |
+| Illapel | 8.34 / 8.23 | 0.95 | 3 | 0.66 | 0 | 3/3 |
+| Simeonof | 7.99 / 7.82 | 0.91 | 1 | 0.33 | 0 | – |
+| Chignik | 8.16 / 8.12 | 0.74 | 3 | 0.70 | 1 | – |
+| Sand Point | 7.89 / 7.16 | 0.57 | 1 | 0.17 | 0 | – |
+| Kamchatka | 8.81 / 8.91 | 0.89 | 17 | 0.89 | 11 | 15/16 |
+| Kamchatka M7.8 | 7.79 / 7.72 | 0.85 | 3 | 0.62 | 0 | 1/1 |
+| Rat Islands | 7.26 / 7.34 | 0.21 | 0 | – | – | – |
+| **Pooled** | | **0.89** | **82** | **0.67** | **26 (32%)** | **45/46** |
+
+The Kuril case shows the window effect most clearly: the inversion fits all three of its DARTs' first waves at
+0.94–1.04, yet the forward run's gate-window peak at 46402 is 0.22 of the observed one, and its 8 held-out DARTs
+have a median of 0.27. The observed records there reach their maximum after the first wave, within the 2-hour window.
+
+### Gauges under the Tier-1 bar (decision 9)
+
+The gauge criterion is now K ∈ [0.8, 1.25] and κ ≤ 2.0 (decision 9). Every line passes it, with little margin
+on κ: round 2 1.90, step 1 1.92, final line 1.98, raw USGS 1.90.
+
+The per-event site term for the Tier-1 truth (`sitefactor.site_term_spread`) is estimated from the same 82 gate
+pairs: 73 pairs at the 23 gauges seen in at least 2 events, 50 degrees of freedom. The estimator is the pooled
+within-gauge variance of log(O/M), which removes the n/(n − 1) inflation of the LOEO residuals.
+
+| Line | σ_site (one-way) | exp(σ) | Raw LOEO residual σ | Two-way gauge-event σ | Event-effect std |
+|---|---:|---:|---:|---:|---:|
+| Round 2 inverted | 0.530 | 1.70 | 0.648 | 0.342 | 0.50 |
+| Step 1 | 0.548 | 1.73 | 0.644 | 0.363 | 0.45 |
+| Final line | 0.561 | 1.75 | 0.667 | 0.381 | 0.42 |
+| Raw USGS | 0.575 | 1.78 | 0.634 | 0.381 | 0.55 |
+
+The standard error of σ_site is about σ/√(2 × 50) ≈ 0.06. The two-way fit adds an event effect shared by all of an
+event's gauges, mostly the source's amplitude error. It leaves σ ≈ 0.36–0.38 for the part specific to a gauge and
+event. `docs/v2/PLAN.md` (decision 9) records σ_site = 0.56 and puts the two-way value up for review.
+
+### Non-megathrust events as their own line (proposal, not applied)
+
+Samoa (normal fault, mean rake −69°), Sand Point (161°), Rat Islands (−15°), Pisco and Simeonof as their own line,
+on the final sources:
+
+| Subset | Events | Held-out within 20% | Median | Far-field ≤ 3% | K | κ |
+|---|---:|---:|---:|---:|---:|---:|
+| All | 15 | 26/82 (32%) | 0.67 | 45/46 | 0.99 | 1.98 |
+| Without the five (factors refitted) | 10 | 26/70 (37%) | 0.74 | 44/45 | 1.01 | 1.88 |
+| The five | 5 | 0/12 | 0.17 | 1/1 | 1.33 | 2.06 |
+
+Excluding them would leave 10 events, failing the event count. It would also not rescue the DART criteria (37%
+within 20%, median 0.74). So excluding them is not proposed as a way to pass. If the lead wants a megathrust-only
+DART criterion, these are the numbers.
+
+### What remains, and the choices for the lead
+
+- **The DART peak window (a decision for the lead).** The gate compares maxima over [onset − 10, onset + 120] min.
+  Over the first wave, [onset − 5, onset + 35] min, the medians are in band: 0.82 for the final line and 0.93 for raw
+  USGS. The within-20% shares still fail there (41% and 35%), so changing the window alone would not pass the gate.
+  The first wave is what SIFT-style forecasts compare and what this solver models best. The later waves within two
+  hours depend on reflections and shelf response that a 4′ linear model underpredicts.
+- **Scatter.** Under every variant tried, a held-out DART peak is within 20% about a third of the time. Shrinking
+  that probably needs what the 4′ linear model leaves out: dispersion at far-field DARTs (Kuril), the near-source
+  rupture's timing (kinematic TRUP), and finer bathymetry near DARTs on shelves or slopes.
+- **Non-megathrust events** do not decide the result (above).
+- **The κ margin is thin** (1.98 against 2.0). A change in the sources or the set of gauges could tip it either
+  way.
+
+### Bathymetry: the 2′ grid hash mismatch
+
+The box's 2′ grid (`96cac26…`) and the Mac's (`26ce47…`) had identical elevation arrays (same CRC and sha256 of
+`z.npy`); only the `meta` member differed. `meta` stored the sha256 of each downloaded netCDF file, and ERDDAP writes
+the request time into every file's `history` attribute. The Mac's 2′ grid reused the files of the 4′ download (the
+same lattice), while the box downloaded them again. `v2_build_bathy.py` now stores a hash of each band's decoded
+data instead, and prints `z_sha256`. Rebuilt on both machines, the grids are byte-identical: 4′ `52e9d682…`,
+2′ `078da236…` (macOS, Python 3.11.9, numpy 2.4.6, zlib 1.2.12; Ubuntu 24.04, Python 3.12.3, numpy 2.4.6, zlib 1.3).
+The remaining dependencies are numpy's `.npy` header and zlib's deflate output; `z_sha256` identifies the data if
+either ever changes. Grids built before this change have the same `z` and give the same runs.
+
+### Event count
+
+The only V1 events not yet tried were the 2014 Iquique M7.7 aftershock and the 2026 Tonga intermediate-depth event.
+Tonga has no USGS finite-fault model with an `.fsp` file. The Iquique aftershock's model is pinned
+(`usc000p27i`), but its raw run has no usable DART: the nearest, 32401, peaks at 4.7 cm against a floor of 4.8 cm
+(3 × its noise), and the others are below the floor, too sparse in the window, or outside the model's reach. So the
+count stays at exactly 15, and no V1 event is left to add. Clearing the threshold with margin needs DART and gauge
+records for new events in `data/v1` (outside V2's remit), or a lower bar from the lead.
+
+### Compute (round 3, box)
+
+| Step | Runs | Wall time |
+|---|---:|---:|
+| Forward runs, step 1 (16 workers × 4 threads) | 15 | 731 s |
+| Raw-USGS run, 2014 Iquique aftershock (16 threads) | 1 | 1577 s |
+| Green's functions, basis r3b (12 workers × 4 threads) | 1200 | 8383 s |
+| Forward runs, step 2 (15 workers × 4 threads) | 15 | 734 s |
+| Grid rebuilds (4′ and 2′, from cached downloads) | 2 | about 2 min |
+
+Reproduce:
+
+```bash
+python scripts/v2_m1.py lags                                             # step 1a, raw and round-2 lines
+python scripts/v2_m1.py invert --fw --suffix _fw                         # step 1b
+python scripts/v2_m1.py forward --suffix _fw --workers 16 --threads 4 --block-rows 8
+python scripts/v2_m1.py gate --suffix _fw && python scripts/v2_m1.py lags --suffix _fw
+python scripts/v2_m1.py greens --basis r3b --workers 12 --threads 4 --block-rows 8   # step 2
+python scripts/v2_m1.py invert --fw --basis r3b --suffix _fw_r3b
+python scripts/v2_m1.py forward --suffix _fw_r3b --workers 15 --threads 4 --block-rows 8
+python scripts/v2_m1.py gate --suffix _fw_r3b && python scripts/v2_m1.py lags --suffix _fw_r3b
+```
 
 ## Round 2 (2026-12-18): tsunami-inverted sources, held-out DARTs, LOEO gauge site factors
 
@@ -271,8 +487,9 @@ python scripts/v2_m1.py gate --gauge-grid raw/v2/grids/pacific_2m.npz
 ```
 
 `python scripts/v2_m1.py all` runs the 4′ chain in order. The results are deterministic for a given machine and
-thread count. The 2′ grid built on the box has a different file hash from the Mac's build (`96cac26…` against
-`26ce47…`, a 7-byte size difference); the 4′ grids match (`cfc8cc44…`).
+thread count. The 2′ grid built on the box had a different file hash from the Mac's build (`96cac26…` against
+`26ce47…`); the elevation arrays are identical, and the cause (download timestamps in the grid's metadata) is fixed
+in round 3 (`docs/v2/solver.md`, Bathymetry).
 
 ## First slice (2026-12-17): raw USGS sources, ten events
 
