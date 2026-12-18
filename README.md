@@ -167,8 +167,9 @@ How to read this:
   reported as their own "recent" slice.
 
 The results above were run on the original 18 events with the earlier split (7 dev, 10 eval), before 11 historical
-events were added (³ below). The current reference results on all 29 events (`runs/refs-v1b2`, truth v1b-2) are in
-[`docs/runner.md`](docs/runner.md). The truth columns come from each event's `truth.json`: a zone (of 46) is observed when its gauge
+events were added (³ below), and scored with the V1 placeholder weights, before the measured costs were adopted
+([Scoring](#scoring)). The current reference results on all 29 events (`runs/refs-v1c`, truth v1b-2, scoring v1c-1)
+are in [`docs/runner.md`](docs/runner.md). The truth columns come from each event's `truth.json`: a zone (of 46) is observed when its gauge
 recorded at least 90% of the first 6 hours of its window, which opens 30 min before the expected arrival, and the
 record passes the quality checks ([Scoring](#scoring), [Known gaps](#known-gaps)).
 
@@ -224,8 +225,10 @@ Nawiliwili), where PTWC issues domestic warnings and advisories, plus Pago Pago 
 gauges; and 39 international zones on IOC Sea Level Station Monitoring Facility gauges, from Kamchatka, the Kurils and
 Japan through the Philippines, Indonesia and the South Pacific to Mexico, Central America, Colombia, Ecuador, Peru and
 Chile. Their `country` keys map PTWC's real threat messages onto them. Another 16 CO-OPS gauges can be read but are
-never scored: 13 on the US West Coast and in Alaska (NTWC's area) and Midway, Wake and Kwajalein. Exposure weights are
-equal (1.0 per zone).
+never scored: 13 on the US West Coast and in Alaska (NTWC's area) and Midway, Wake and Kwajalein. Each zone carries
+its exposure (E1 beach and harbour users, E2 people in the standard evacuation zone, E3 in the maximum-class zone) and
+the scoring costs built from it (`M_de`, `A_de_per_hour`; [Scoring](#scoring)), which `list_zones` returns. NZ-KERMADEC
+has no exposure, so its levels cost nothing.
 
 ### Tools
 
@@ -277,29 +280,40 @@ scoring v1b-1). A record whose fitted tide is less than half the same gauge's us
 not used, and an IOC sensor whose units the station list does not give is used only if it records the station's tide
 at the right scale (truth v1b-2).
 
-**Cost.** Every minute t from the page to origin + 24 h, for every zone z and threshold k (0.3, 1, 3 m):
+**Cost.** Costs are in deaths-equivalent (de): one statistical death, with injuries, lost time and disruption
+converted to it at one value of a statistical life (US DOT, $14.2M, 2025). Each zone z has, for each threshold k
+(0.3, 1, 3 m), the cost M_zk of a full miss and the cost A_zk of one needless hour at level k or above, on top of the
+level below (`M_de` and `A_de_per_hour` in `data/v1/zones.json`). They come from measured costs of needless warnings
+and of missed threats and from the people exposed in the zone (decision D2, adopted 2026-12-17;
+[`docs/weights-d2.md`](docs/weights-d2.md)). Medians over the zones with exposure: M 0.010, 1.8 and 50 de; A 0.0031,
+0.098 and 0.14 de per hour; zones differ by orders of magnitude. Every minute t from the page to origin + 24 h, for
+every zone z and threshold k:
 
-- if the wave reached the threshold and the zone's level l_z(t) was below k, that is a miss. Before the wave arrives,
-  each minute of lead time counts by how many people it lets reach safety: 39.3% of a zone gets out in 15 min, 75.4%
-  in 30 min and everyone in 60 min (departure shares from Miyagi, 2025), so a warning in place an hour ahead costs
-  nothing, and earlier minutes add nothing. After arrival, every minute until T_end counts in full.
-- if the level was at or above k when the threshold was never reached, or after T_end, that is a false alarm, charged
-  α_k per hour, with α = (0.05, 0.005, 0.001): an hour of needless advisory costs 0.05, against 0.95 for missing the
-  hour of lead time before a wave that does reach 0.3 m.
+- if the wave reached the threshold and the zone's level l_z(t) was below k, that is a miss. Half of the full miss
+  (β = 0.5) is for the people not warned before the wave arrives: each minute of lead time counts by how many people it
+  lets reach safety, 39.3% of a zone in 15 min, 75.4% in 30 min and everyone in 60 min (departure shares from Miyagi,
+  2025), so a level in place an hour ahead avoids all of that half, and earlier minutes add nothing. The other half is
+  spread evenly over the minutes from the first wave to T_end. A zone never warned pays exactly M_zk.
+- if the level was at or above k when the threshold was never reached, or after T_end, that is a false alarm,
+  charged A_zk per hour.
 
-In symbols, with m_zk(t) the lead-time density before T_z and 1/60 from T_z to T_end, Y_z1 = H2, Y_z2 = Y_z3 = Z and
-weights P_z = w_k = 1:
+The score is pure expected de, with no precaution premium: holding level k for H hours pays when the chance of
+reaching threshold k exceeds A H / (A H + M). In symbols, with Y_z1 = H2, Y_z2 = Y_z3 = Z, m_zk(t) = β [F(L) − F(L − 1)]
+before T_z (L the lead in minutes) and (1 − β) / N_post(z, k) for each of the N_post scored minutes from T_z to
+T_end(z, k):
 
-$$c_z(t) = P_z \sum_k w_k\Big[(1-\alpha_k)\,m_{zk}(t)\,\mathbb{1}(Y_{zk}\ge\theta_k)\,\mathbb{1}(l_z(t)<k) + \tfrac{\alpha_k}{60}\,\mathbb{1}(\lnot ok_{zk}(t))\,\mathbb{1}(l_z(t)\ge k)\Big]$$
+$$c_z(t) = \sum_k \Big[M_{zk}\,m_{zk}(t)\,\mathbb{1}(Y_{zk}\ge\theta_k)\,\mathbb{1}(l_z(t)<k) + \tfrac{A_{zk}}{60}\,\mathbb{1}(\lnot ok_{zk}(t))\,\mathbb{1}(l_z(t)\ge k)\Big]$$
 
 $$C = \sum_{z\ \text{observed}} \sum_{t} c_z(t), \qquad S = 1 - \frac{\sum_{\text{events}} C}{\sum_{\text{events}} C_{\text{idle}}}$$
 
 where ok_zk(t) means the threshold was reached and t ≤ T_end. Skill S is pooled over a set of events: 0 is no better
 than never issuing, 1 is the clairvoyant, and below 0 is worse than doing nothing. It is reported overall and per
 stratum. Null events have C_idle = 0, so they add only false-alarm cost to the pool; their false-alarm cost and
-false-alarm zone-hours are reported separately. Because one large event can dominate the pool (Kamchatka 2025 holds
-43% of the eval idle cost, and held 98% before the 2026-12-17 re-split), the leaderboard also gives the mean per-event
-S over events with C_idle > 0, each clipped at −1.
+false-alarm zone-hours are reported separately. Because one large event can dominate the pool (Illapel 2015 holds
+68% of the eval idle cost and Kamchatka 2025 20%; Iquique 2014 holds 96% of the dev idle cost), the leaderboard also
+gives the mean per-event S over events with C_idle > 0, each clipped at −1. The dataset card shows how far the ranking
+moves when the false-alarm costs sit at the 5th or 95th percentile of their uncertainty, with a precaution multiplier
+of 3 on misses, and with β = 0.3 or 0.8.
 
 ## References
 
@@ -310,7 +324,7 @@ Every reference runs through the same session and tools as an agent and is score
 | R0 idle | never issues |
 | R1 always-max | level 3 for every zone at the first wake-up, never cancels |
 | R2 magnitude rule | doctrine by magnitude: Mw < 7.6 none; 7.6 to 7.8 advisory for zones with an ETA within 3 h; 7.9 to 8.5 warning within 3 h, advisory elsewhere; ≥ 8.6 major warning within 3 h, warning elsewhere; re-evaluated at each new magnitude, each zone cancelled 3 h after its ETA |
-| R3 forecast rule | `forecast(use_dart=true)` at every wake-up; each zone gets the highest level whose exceedance probability is at least α_k; cancelled 3 h after its ETA unless its gauge still shows 0.3 m in the last hour |
+| R3 forecast rule | `forecast(use_dart=true)` at every wake-up; each zone gets the level with the lowest expected cost for the minute it takes effect, given the forecast's exceedance probabilities and the zone's costs (threshold k covered when P ≥ A / (A + 60 M m(t)), m(t) the scorer's miss density at the forecast's ETA); it wakes just before that level next changes; cancelled 3 h after its ETA unless its gauge still shows 0.3 m in the last hour |
 | R5 PTWC | PTWC's real products for the event, from the NWS archive, mapped to the zones at their real issue times |
 | Clairvoyant | knows truth and issues the cheapest level every minute; C = 0, which checks the scorer |
 
@@ -369,9 +383,13 @@ are in `data/LICENSE` and [`docs/collector.md`](docs/collector.md).
   magnitude slope is therefore extrapolated for the Mw 8.8 and 9.1 events. At the final solution, before DART scaling,
   their median is about 1.5 times too low (`docs/forecast-v1.md` section 4).
 - **Eval split.** 19 eval events: 4 threat (Samoa 2009, Maule 2010, Illapel 2015, Kamchatka 2025), 3 advisory and 12
-  null. Kamchatka 2025 holds 43% of the eval idle cost, and null events add only false-alarm cost. Read pooled eval S
-  with the mean per-event S over non-null events and the null-event false-alarm cost. Dev has only one threat event
-  (Iquique 2014). Zones are weighted equally, not by population.
+  null. Illapel 2015 holds 68% of the eval idle cost (Kamchatka 2025 20%), and null events add only false-alarm cost.
+  Read pooled eval S with the mean per-event S over non-null events and the null-event false-alarm cost. Dev has only
+  one threat event (Iquique 2014), which holds 96% of the dev idle cost (1.26 de).
+- **Weights rest on stated assumptions.** The adopted costs (decision D2) use measured costs where they exist, but the
+  share of an evacuation zone that a 1-3 m or a 3 m crest floods (φ2 = 0.057, φ3 = 0.070), the advisory's drowning
+  rate (one event) and the modelled exposure of large urban zones are assumptions; harbour damage avoided is left out
+  of the advisory's value. Outside review is welcome ([`docs/weights-d2.md`](docs/weights-d2.md)).
 
 ## Repository layout
 

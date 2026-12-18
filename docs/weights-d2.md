@@ -1,17 +1,27 @@
-# Decision D2: cost weights in person units (draft derivation for external review)
+# Decision D2: cost weights in person units
 
-Status: **draft, 2026-12-17**. The scorer does not use this yet. `src/tsunamisim_core/scoring.py` still holds the V1
-placeholders: P_z = 1, w = (1, 1, 1), a = (0.05, 0.005, 0.001).
+Status: **adopted, 2026-12-17** (the decisions are in the next section). The scorer (`SCORING_VERSION` "v1c-1") reads
+each zone's `M_de` and `A_de_per_hour` from `data/v1/zones.json`, which `scripts/derive_weights.py --write-zones`
+writes; the normalised miss term (section 9 change 1) and per-threshold exposure (change 2) are built. The V1
+placeholders (P_z = 1, w = (1, 1, 1), a = (0.05, 0.005, 0.001)) are gone. The derivation below is kept as written for
+the draft; an outside review is optional and post-hoc.
 
 Files:
 - `scripts/derive_weights.py` computes everything below from one inputs block (`INPUTS` and the 46-row `ZONES`
   table). Change one input and run it again to regenerate.
 - `hub/weights/d2_proposal.json` holds the proposed values, their ranges and sources, and the indicative re-scoring.
+  The scorer never reads it.
+- `data/v1/zones.json` holds, per zone, the exposures `E1`, `E2`, `E3` and the adopted costs `M_de` [3] and
+  `A_de_per_hour` [3] (the JSON's `zones.*.M_de_full_miss` and `A_de_per_needless_hour`, E as integers, M and A to 4
+  significant figures). Its manifest row (`data/v1/manifest.d/sealevel.json`) carries the sha256.
 
 Commands:
 - `.venv/bin/python scripts/derive_weights.py` prints the proposal.
-- `--rescore` adds the indicative re-scoring.
+- `--rescore` adds the indicative re-scoring, with two checks: the placeholder re-score against the logged C, and the
+  shipped `zones.json` coefficients against `scoring.score_levels` (4.7e-10 de).
 - `--rescore --write` also writes the JSON.
+- `--write-zones` writes the costs into `data/v1/zones.json` and updates its manifest row. Two runs give the same
+  bytes. Run it after any change of an input, then re-run the references.
 
 The output is deterministic: the Monte Carlo seed is fixed, and two runs give byte-identical JSON.
 
@@ -21,6 +31,45 @@ and C (exposure per zone). Their downloaded sources sit outside the repository, 
 - **[M]** measured: a value read from a primary source;
 - **[D]** derived: the arithmetic is shown;
 - **[A]** assumed: the reviewer can change it.
+
+## Decisions (2026-12-17)
+
+The proposal is adopted as the project's own best recommendation, without waiting for the external review: the
+normalised scorer with per-threshold exposure (sections 5 and 9). The answers to section 10's questions:
+
+1. **Precaution: none.** The score is pure expected deaths-equivalent, with no multiplier on M. A precaution
+   multiplier π on every M gives the same S as dividing every A by π, so the sensitivity is reported instead
+   (dataset card; `runs/refs-v1c`, pooled S eval / dev):
+
+   | Player | adopted (π = 1) | π = 3 | π = 14.6 (= FA ratio p05) |
+   |---|---:|---:|---:|
+   | R3 forecast rule | −0.170 / 0.312 | 0.023 / 0.566 | 0.100 / 0.667 |
+   | R2 magnitude rule | −2.728 / −23.33 | −0.687 / −7.55 | 0.124 / −1.28 |
+   | R5 PTWC's real products | −3.660 / −15.15 | −0.712 / −4.69 | 0.460 / −0.54 |
+   | R1 always level 3 | −153.6 / −3805 | −50.5 / −1268 | −9.57 / −259 |
+
+2. **Advisory quantities as derived** (D1, the beach-closure value, c1, I1). Harbour and vessel damage avoided stays
+   out of M_1: the scorer counts people, not property. This leaves the advisory's value low where harbours are large
+   (California 2010 and 2011).
+3. **φ2 = 0.057 and φ3 = 0.070 stay as stated assumptions**, with their sensitivity (section 6: over φ2's range a_2
+   runs 0.35 → 0.0053; over N3's, w_3/w_2 runs 7.5 → 224).
+4. **No compliance scaling of A_2.** Every zone's evacuation cost rests on the people present in it, as derived.
+5. **Normalised miss term, β = 0.5.** The dataset card reports β = 0.3 and 0.8.
+6. **Exposure as modelled.** The 100-km extent rule and the modelled footprint are accepted, including its likely
+   high bias in dense urban lowland (JP-BOSO, PH-MINDANAO). Japan and Chile stay multi-zone. NZ-KERMADEC keeps
+   exposure 0: all its costs are 0, so its levels cost nothing, and it stays a listed zone (the prompt says so).
+7. **No cry-wolf term.**
+8. **One VSL for every zone:** US DOT's $14.2M, base year 2025.
+
+Not adopted: the time-of-day exposure (section 9 item 3) and the one-off charge per raise (item 4). Both would break
+the separable per-minute cost, on which the clairvoyant, R3's per-minute Bayes rule and the reward bound rely.
+
+The external review becomes optional and post-hoc: comments are welcome and would lead to a new scoring version.
+
+**Under the adopted scorer** (`runs/refs-v1c`, docs/runner.md): pooled eval S R1 −153.6, R2 −2.728, R3 −0.170, R5
+−3.660; dev R1 −3805, R2 −23.33, R3 0.312, R5 −15.15; showcase R1 0.034, R2 0.012, R3 0.216, R5 −0.027. The eval idle
+cost is 67.6 de, of which Illapel 2015 holds 68%; the dev idle cost is 1.26 de, of which Iquique 2014 holds 96%. The
+one-bit GatedMax(8.2) policy of red team G3 scores eval S −25.6, so G3 passes.
 
 ## 0. Bottom line
 
@@ -56,7 +105,8 @@ and C (exposure per zone). Their downloaded sources sit outside the repository, 
    next to a missed warning.
 
 4. **Indicative re-scoring.** Pooled S, eval / dev. These are the same logs, which the agents played under the
-   placeholder costs. Section 7 has the full tables.
+   placeholder costs, re-scored before the adoption (truth at 44a3fb9, the earlier 18-event split). Section 7 has the
+   full tables; the references re-run under the adopted scorer are in the Decisions section above.
 
 | Player | V1 placeholders | Normalised, per-threshold exposure (recommended) | Today's scorer, drop-in constants |
 |---|---:|---:|---:|
@@ -558,17 +608,22 @@ Idle cost by threshold (k = 1, 2, 3):
 | h̄_k | 5.65, 6.17, 2.77 h | [M] from truth (k = 3: n = 1) |
 | β | 0.5 (0.3–0.8) | [A] |
 
-## 9. Scorer and prompt changes, if the proposal is adopted
+## 9. Scorer and prompt changes
 
-None of these changes is made here. They are for the lead, and would require a contract revision.
+**Built on 2026-12-17** (`SCORING_VERSION` "v1c-1", `PROMPT_VERSION` "p5", `docs/CONTRACT-v1.md` sections 2, 7 and 8),
+except items 3 and 4, which are not adopted. The text below is the specification as written for the draft; each item
+starts with what was built.
 
-1. **Normalised miss term** (recommended). In `_terms`, return the pre-arrival density and the post-arrival mask
+1. **Built.** `scoring._densities` returns the pre-arrival density and the post-arrival mask, and `_terms` combines
+   them with `BETA` = 0.5. **Normalised miss term** (recommended). In `_terms`, return the pre-arrival density and the post-arrival mask
    separately, and use
    `m = β · m_pre + (1 − β) · post / N_post(z,k)`, with N_post the number of scored minutes in [T_z, T_end(k)].
    - A never-warned zone then pays exactly P_z w_k (1 − a_k), and a_k = A/(A + M).
    - `zone_minute_cost` (the clairvoyant) follows unchanged.
    - Implemented for the re-scoring as `normalised_density` in the script.
-2. **Per-threshold exposure, with separate miss and false-alarm coefficients.** zones.json gains, per zone, `M_de` [3]
+2. **Built.** `scoring.cost_arrays` reads `M_de` and `A_de_per_hour` [Z,3] from the zones (`--write-zones`);
+   `truth_arrays` no longer returns P. **Per-threshold exposure, with separate miss and false-alarm coefficients.**
+   zones.json gains, per zone, `M_de` [3]
    and `A_de_per_hour` [3] (the JSON's `zones.*.M_de_full_miss` and `A_de_per_needless_hour`), or the exposures
    `E1`, `E2`, `E3` with the per-person rates.
    - `truth_arrays` returns matrices [Z,3] in place of the scalar `P`.
@@ -579,19 +634,23 @@ None of these changes is made here. They are for the lead, and would require a c
      uses E3 − E2 while M_z3 uses E3.
    - The re-scoring shows that the approximation through P_z = E2 changes pooled S by 0.01–0.04 for Claude and
      0.04–0.56 for Terra, with no change of rank. It is optional for V1 and needed for exactness.
-3. **Time of day** (optional). Local solar time at T_z (longitude / 15 h) could select day or night exposure: E1 × 1.0
+3. **Not adopted** (it would break the separable per-minute cost). **Time of day** (optional). Local solar time at T_z (longitude / 15 h) could select day or night exposure: E1 × 1.0
    by day, × 0.05 at night; E2 and E3 × 1.2 and × 1.0; A_2 cost per person, per memo A, × 1.0 by day and × 0.4 at night,
    renormalised. V1 uses 24-h means.
-4. **One-off charge per raise** (optional, memo A): about 1–2 h of A_2 per new raise, because each flip triggers a new
+4. **Not adopted** (same reason). **One-off charge per raise** (optional, memo A): about 1–2 h of A_2 per new raise, because each flip triggers a new
    evacuation trip.
-5. **Prompt and tools.** The system prompt states the placeholder costs and equal zone weights (`prompt.py`, "HOW YOU
+5. **Built** (prompt p5: costs in de, M_de and A_de_per_hour per zone and threshold, the β split and the break-even
+   probability; `list_zones` returns E1–E3, M_de and A_de_per_hour). **Prompt and tools.** The system prompt states the placeholder costs and equal zone weights (`prompt.py`, "HOW YOU
    ARE SCORED"). It would need the new a_k, w_k and per-zone exposure, and `list_zones` should return each zone's
    P_z (or E1–E3).
-6. **References.** R3 sets a zone to the highest k with P(Y ≥ θ_k) ≥ a_k. With the new costs its natural threshold
+6. **Built**, as the per-minute Bayes rule from the scorer's terms (`references.bayes_level`; docs/runner.md).
+   **References.** R3 sets a zone to the highest k with P(Y ≥ θ_k) ≥ a_k. With the new costs its natural threshold
    is the break-even probability A·T / (A·T + M), not a_k.
-7. **NZ-KERMADEC.** With person units its P is 0 and the zone stops counting. Either keep it at 0 or set a floor.
+7. **Kept at 0** (decision 6). **NZ-KERMADEC.** With person units its P is 0 and the zone stops counting. Either keep it at 0 or set a floor.
 
 ## 10. Questions for the external reviewer
+
+Answered for now by the Decisions section above; a reviewer's answers remain welcome.
 
 1. **Precaution.** In person units at one VSL, the measured costs make a needless 8-h warning break even at
    P(Z ≥ 1 m) ≈ 0.3, and a needless advisory at P(H2 ≥ 0.3 m) ≈ 0.7. Real warning centres warn far more readily.

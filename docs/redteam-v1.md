@@ -4,8 +4,9 @@ Can an agent see the future, game the score, or be scored against a wrong truth?
 on the shipped data (18 events, `data/v1`), measured on 2026-12-16. The tests are in `tests/test_redteam.py`
 (105 tests: at the time 94 passed and 11 were `xfail(strict=True)`, one per bug below, so a fix shows up as an XPASS
 that must be acknowledged by removing the marker). Ten of the eleven were fixed on 2026-12-17 and their markers
-removed: now 104 pass and 1 is `xfail` (G3, a metric decision for the maintainer). Each finding below keeps its
-original text, with its status first. Run them with:
+removed, leaving 1 `xfail` (G3, a metric decision for the maintainer). G3 passes since the decision D2 weights were
+adopted later that day (scoring v1c-1), and its marker is removed too: none is xfail now (117 tests, all pass). Each
+finding below keeps its original text, with its status first. Run them with:
 
     .venv/bin/python -m pytest tests/test_redteam.py -q              # about 33 s
     TSUNAMISIM_REDTEAM_FULL=1 .venv/bin/python -m pytest tests/test_redteam.py -q    # denser time grid, about 55 s
@@ -24,7 +25,7 @@ the earthquake; a one-bit policy at PTWC's skill) and a fix for each.
 | W6 | critical (shell driver) | `desk_cli.py` pickles the whole session, with all future data, into the agent's directory; `finish` and `start --force` make a score oracle | `test_desk_cli_state_dir_holds_no_future_data` | fixed 2026-12-17 |
 | W1 | high | Wake-up merging looks ahead up to 10 min into future releases | `test_wake_times_and_digests_use_only_released_data` | fixed 2026-12-17 |
 | W2 | high | Gauge-alarm wake-ups are gated with ETAs from the final epicentre (`travel_times.json`) | `test_gauge_alarms_independent_of_final_epicentre_travel_times` | fixed 2026-12-17 |
-| G3 | high | Pooled eval skill is one event: a one-bit policy matches PTWC's real products | `test_one_bit_policy_cannot_match_operator_eval_skill` (still xfail) | open: decision for the maintainer |
+| G3 | high | Pooled eval skill is one event: a one-bit policy matches PTWC's real products | `test_one_bit_policy_cannot_match_operator_eval_skill` | passes since the D2 weights (2026-12-17, scoring v1c-1): S_eval −25.6 |
 | T1 | high | Kermadec 2021 CL-VALPARAISO "tsunami" (H2 0.403 m) is an instrument artifact; it is all of Kermadec's idle cost | `test_truth_thresholds_above_the_pre_event_noise_floor` | fixed 2026-12-17 |
 | S1 | medium | Censored zones charge false alarms after the gauge is lost | `test_no_false_alarm_charged_after_a_gauge_is_lost` | fixed 2026-12-17 |
 | W3 | medium | A `release_suspect` ComCat row is visible: Rat Islands (eval) shows an Mwp 7.5 solution 8.8 min early | `test_no_solution_visible_before_it_could_exist` | fixed 2026-12-17 |
@@ -157,7 +158,16 @@ get a noise alarm 3 to 5 min after origin (`alarm_m` is 0.1 m).
 
 ### G3. Pooled eval skill is one event
 
-**Status: open (decision for the maintainer).** Option (2) is in place: the leaderboard (`scripts/hub_dataset.py`)
+**Status: passes since scoring v1c-1 (decision D2 adopted, 2026-12-17); marker removed.** With the measured costs a
+needless warning hour costs about 77 times more against a miss than under the placeholders, and GatedMax(8.2) scores
+pooled eval S = −25.65 (C 1800.1 de against C(idle) 67.6 de; mean non-null S −0.571), far below the test's bar of
+0.6. The bar was set against the placeholder-era references (R5 0.758, R3 0.721); under v1c-1 they are R5 −3.660 and
+R3 −0.170 (`runs/refs-v1c`), so "below 0.6" is now loose. A replacement that keeps the test's intent in de units:
+the one-bit policy must score below idle (S_eval < 0) and below the best non-privileged reference (R3). It is
+proposed, not applied. The concentration remains: under v1c-1, Illapel 2015 holds 68% of the eval idle cost and
+Kamchatka 2025 20%. Text below as before.
+
+**Earlier status: open (decision for the maintainer).** Option (2) is in place: the leaderboard (`scripts/hub_dataset.py`)
 prints "Mean S, non-null" (mean per-event S over events with C_idle > 0, each clipped at −1) next to the pooled S.
 Option (1), more threat and advisory events in eval, is not done, so the test stays xfail. On the final code and
 references (`runs/refs-v1`; GatedMax re-run the same day), pooled eval S / mean non-null S: R5 0.821 / 0.787,

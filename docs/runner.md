@@ -41,47 +41,62 @@ No SDK is needed: the client is standard-library `urllib` (an OpenAI-SDK-style c
   models `usage`, `error`, `reasoning_effort`, `prompt_version`, `params_dropped`. If an event was run more than once under one tag
   (an errored row, then a resumed run), the last row wins; `score_run.py` reads the episode logs, which are replaced.
 - stdout: one JSON line per finished episode; stderr: a table per run with C, C_idle, S_event, the reference C for
-  the same event (R2, R3, R5 from `--refs`, default `runs/refs-v1b2/results.jsonl`, the current references below),
+  the same event (R2, R3, R5 from `--refs`, default `runs/refs-v1c/results.jsonl`, the current references below),
   turns, model calls, tokens and wall time, then the pooled skill S = 1 - sum C / sum C_idle overall and per stratum.
 
-**References (2026-12-17, scoring v1b-1, truth v1b-2).** The current references are `runs/refs-v1b2`, the runner's
-default `--refs`. They ran on the 29 events of the re-split (`docs/data-events.md` section 4) with truth v1b-2 (the
-IOC unit check, the tide QC and the PTWC-sentence redaction of the bulletins), the ETOPO 2022 grid, the calibration
-refit on the 9 dev events on that truth, and the session's 1000-call budget, using
-`for p in R0 R1 R2 R3 R5 clairvoyant; do ... --policy $p --split dev,eval,showcase --run refs-v1b2; done`.
+**References (2026-12-17, scoring v1c-1, truth v1b-2).** The current references are `runs/refs-v1c`, the runner's
+default `--refs`. They ran on the 29 events of the re-split (`docs/data-events.md` section 4) with truth v1b-2, the
+ETOPO 2022 grid, the calibration refit on the 9 dev events, the session's 1000-call budget and the adopted decision D2
+costs (`docs/weights-d2.md`): costs in deaths-equivalent (de) from each zone's `M_de` and `A_de_per_hour`, the
+normalised miss term (β = 0.5), and R3's per-minute Bayes rule. Command:
+`for p in R0 R1 R2 R3 R5 clairvoyant; do .venv/bin/python scripts/run_episode.py --policy $p --split dev,eval,showcase --run refs-v1c; done`.
 
-Pooled S, with the mean per-event S over non-null events in brackets:
+Pooled S, with the mean per-event S over non-null events (each clipped at −1) in brackets; ΣC(idle) in de:
 
 | Split (events: threat / advisory / null; ΣC(idle)) | R1 | R2 | R3 | R5 |
 |---|---:|---:|---:|---:|
-| eval (19: 4 / 3 / 12; 504.21) | −0.684 (−0.193) | 0.308 (0.138) | 0.721 (0.575) | 0.758 (0.569) |
-| eval, historical before 2025 (9: 3 / 2 / 4; 283.03) | −0.211 (−0.238) | 0.210 (0.005) | 0.788 (0.622) | 0.704 (0.480) |
-| eval, recent 2025–2026 (10: 1 / 1 / 8; 221.19) | −1.289 (−0.081) | 0.433 (0.468) | 0.635 (0.457) | 0.826 (0.790) |
-| dev (9: 1 / 3 / 5; 80.24) | −3.767 (−0.361) | −0.679 (−0.176) | 0.489 (0.492) | 0.139 (0.393) |
-| showcase, Tohoku (1: 1 / 0 / 0; 241.43) | 0.933 | 0.421 | 0.864 | 0.743 |
+| eval (19: 4 / 3 / 12; 67.56) | −153.572 (−1.000) | −2.728 (−0.536) | −0.170 (−0.120) | −3.660 (−0.885) |
+| eval, historical before 2025 (9: 3 / 2 / 4; 53.69) | −73.813 (−1.000) | −1.360 (−0.573) | −0.242 (−0.189) | −1.424 (−0.839) |
+| eval, recent 2025–2026 (10: 1 / 1 / 8; 13.86) | −462.508 (−1.000) | −8.024 (−0.444) | 0.106 (0.054) | −12.318 (−1.000) |
+| dev (9: 1 / 3 / 5; 1.26) | −3804.547 (−1.000) | −23.331 (−0.750) | 0.312 (0.133) | −15.147 (−1.000) |
+| showcase, Tohoku (1: 1 / 0 / 0; 198.75) | 0.034 | 0.012 | 0.216 | −0.027 |
 
-R0 is 0 and the clairvoyant 1 everywhere. R3 on dev is in-sample, since the calibration used dev; refit without each
-dev event in turn, it is 0.407 (`docs/forecast-v1.md` section 4).
+R0 is 0 and the clairvoyant 1 everywhere (C = 0 on all 29 events). R3 on dev is in-sample (the calibration used dev).
 
-False-alarm cost on null events, eval: R1 605.32, R2 25.09, R3 6.87, R5 3.01. On dev: R1 232.15, R2 42.81, R3 4.56,
-R5 16.79.
+How to read it:
+- **Needless levels now cost what they cost the people who leave.** A needless warning hour is about 77 times dearer
+  against a miss than under the V1 placeholders (`docs/weights-d2.md` section 0), so the magnitude rule (R2) and
+  PTWC's real products (R5) score below idle on eval and dev: with hindsight their needless levels cost more than the
+  misses they avoided. False-alarm cost on null events, eval: R1 7224.14, R2 4.72, R3 0.003,
+  R5 19.58 de; dev: R1 2894.39, R2 10.32, R3 0.00, R5 4.62 de.
+- **Each split rests on few events.** Eval: Illapel 2015 holds 68% of the idle cost, Kamchatka 2025 20%, Maule 2010
+  11%. Dev: Iquique 2014 holds 1.21 of 1.26 de (96%), so dev S is close to one event's score.
+- **R3 beats idle on recent, dev and the showcase, not on eval:** on Maule 2010 its forecast holds warnings that the
+  wave did not justify (C 20.14 against C(idle) 7.55); elsewhere it is close to idle or better.
 
-Against `runs/refs-v1b` (truth v1b-1, the 400-call cap): the strata and every ΣC(idle) are unchanged, and R2, R5 and
-the eval R1 are unchanged. On dev, R1 and R2 gain a little because SV-ACAJUTLA is no longer an observed zone in two
-null events (false-alarm cost there drops). R3 moves on eval historical (0.791 → 0.788: Maule C 25.16 → 26.05),
-eval recent (0.632 → 0.635: Kamchatka 73.22 → 72.71) and showcase (0.955 → 0.864: Tohoku C 10.85 → 32.89). The
-Tohoku change comes from the call budget, not the data: in `refs-v1b` R3 hit the 400-call cap on Tohoku and its
-levels stayed as they were to the horizon; with the 1000-call budget it keeps changing levels after call 400 (718
-calls), and its later levels leave six far-field zones (HI-HONOLULU, HI-NAWILIWILI, PF-TAHITI, NZ-EAST, SV-ACAJUTLA,
-CR-QUEPOS) below thresholds the wave reached: miss 2.76 → 26.48, false alarm 8.09 → 6.41. Run with
-`--max-tool-calls 400` on the v1b-2 data, R3's Tohoku C is 10.85 (S 0.955).
+Against `runs/refs-v1b2` (scoring v1b-1, the placeholder costs): eval R1 −0.684, R2 0.308, R3 0.721, R5 0.758; eval
+historical −0.211, 0.210, 0.788, 0.704; eval recent −1.289, 0.433, 0.635, 0.826; dev −3.767, −0.679, 0.489, 0.139;
+showcase 0.933, 0.421, 0.864, 0.743. The data, truth and the R0, R1, R2 and R5 products are the same; only the costs
+changed, and R3's rule with them. The R3 rule's sensitivity and the costs' sensitivity are in the dataset card (FA
+costs at the Monte Carlo 5th and 95th percentile of the false-alarm:miss ratio, a precaution multiplier of 3, β = 0.3
+and 0.8).
 
-The recent slice equals the earlier eval split, so it compares with the `refs-v1` eval numbers (truth v1a-1,
-scoring v1a-2, ETOPO1): R2 0.431, R3 0.657, R5 0.821.
+**R3's rule (v1c-1).** At each wake-up R3 calls `forecast(use_dart=true)` and gives each zone the level l that
+minimises Σ_{k ≤ l} (1 − p_k) A_k / 60 + Σ_{k > l} p_k M_k m(t), the scorer's expected cost for the minute the
+product takes effect (now + 1 min), with p_k the forecast's exceedance probabilities and m(t) the scorer's miss
+density at the forecast's ETA: β [F(L) − F(L − 1)] before it, 0 more than an hour ahead, and (1 − β) / 180 after it
+(R3 plans to hold a level to ETA + 3 h). Threshold k is covered when p_k ≥ A_k / (A_k + 60 M_k m(t)); ties go to the
+lower level. Because the density changes only at ETA − 60, − 30, − 15 min and at the ETA, R3 sets a reminder 3 min
+before the next such minute where any zone's level changes (the forecast costs 2 min, the product 1 min), and for
+ETA + 3 h to cancel. The cancel rule (3 h after the ETA unless a gauge in the zone still shows ≥ 0.3 m in the last
+hour) and the forecast are unchanged; R3 stays deterministic (`references.bayes_level`, `references.miss_density`).
 
-Caps (1000-call budget, hard stop at 5000 calls, 120 turns): no reference reaches any cap; every episode ends at the
-horizon. The most tool calls are 718 (R3 on Tohoku 2011; then 528 R3 Kamchatka 2025 and 524 R3 Maule 2010), and the
-most turns are 105 (R2 on Kamchatka 2025).
+Caps (1000-call budget, hard stop at 5000 calls, 120 turns): no reference reaches any cap; all 174 episodes end at
+the horizon. The most tool calls are 847 (R3 on Tohoku 2011; then 683 R3 Maule 2010 and 341 R2 Kamchatka 2025), and
+the most turns are 105 (R2 on Kamchatka 2025).
+
+The earlier references (`runs/refs-v1b2`, `runs/refs-v1b`, `runs/refs-v1`) were scored with the V1 placeholder
+weights; their logs re-score under v1c-1 with `scripts/score_run.py`, but their R3 rows follow the old α rule.
 
 `usage` fields: `prompt_tokens`, `completion_tokens`, `reasoning_tokens`, `cached_tokens` (prompt tokens read from a
 cache), `cache_write_tokens` (Anthropic cache writes), `calls` (model calls), `max_prompt_tokens`, `api_s` (seconds

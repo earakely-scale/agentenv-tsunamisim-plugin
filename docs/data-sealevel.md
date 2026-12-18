@@ -23,7 +23,9 @@ rows attribute the metadata to both sources.
 
 ## Zones (`zones.json`)
 
-One gauge per zone, `population = 1.0` everywhere (v1-alpha). Hawaii (region `hawaii`): Hilo, Kawaihae, Kahului,
+One gauge per zone. (The v1-alpha `population = 1.0` weight is gone: since decision D2 each zone carries its exposures
+`E1`–`E3` and costs `M_de`, `A_de_per_hour`, written by `scripts/derive_weights.py --write-zones`; `fetch_sealevel.py
+select` writes the zone list without them.) Hawaii (region `hawaii`): Hilo, Kawaihae, Kahului,
 Honolulu, Nawiliwili (CO-OPS). US territories (region `intl`): Pago Pago and Apra Harbor (CO-OPS). International
 (region `intl`): IOC SLSMF stations on PTWC's coasts, picked for 1-minute data that cover many of the 18 original
 events. The 11 events added on 2026-12-17 reuse this file unchanged (`select` was not re-run), so zones and gauge

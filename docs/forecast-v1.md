@@ -389,7 +389,9 @@ it from Iquique:
 - Refit on 8 dev events, R3 run on the 9th (LOEO): 0.407 (0.406 on truth v1b-1).
 - R5 on the same events: 0.139.
 
-These numbers do not compare with the earlier dev S of 0.733, which was on other events.
+These numbers do not compare with the earlier dev S of 0.733, which was on other events. Under scoring v1c-1 (the
+decision D2 costs and R3's per-minute Bayes rule; `runs/refs-v1c`), in-sample dev S is 0.312 on ΣC(idle) = 1.26 de,
+96% of it from Iquique; the LOEO run was not repeated.
 
 **Eval check (report only, not fitted on).** Mean (sd) of ln(observed H2 / median) at the final solution, for every
 event outside dev:

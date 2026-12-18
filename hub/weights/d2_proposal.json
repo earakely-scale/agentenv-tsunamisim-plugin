@@ -1,7 +1,7 @@
 {
  "schema": "tsunamisim-weights-proposal/1",
  "decision": "D2",
- "status": "DRAFT for external review. Not read by the scorer (scoring.py still uses the V1 placeholders).",
+ "status": "ADOPTED 2026-12-17: the normalised, per-threshold form (beta 0.5), as the project's own best recommendation; outside review is welcome and post-hoc. The scorer (SCORING_VERSION v1c-1) reads each zone's M_de and A_de_per_hour from data/v1/zones.json, written by --write-zones; it never reads this file. The indicative re-scoring below predates the adoption (placeholder-era logs).",
  "generated_by": "scripts/derive_weights.py",
  "doc": "docs/weights-d2.md",
  "units": "deaths-equivalent (de); money converted at one VSL",
@@ -2315,7 +2315,8 @@
    "terra-v1",
    "claude-v1"
   ],
-  "max_abs_check_vs_scorer": 4.999999987376214e-07,
+  "max_abs_check_placeholder_vs_logged": 4.999999987376214e-07,
+  "max_abs_check_shipped_vs_scorer": 4.663860408982146e-10,
   "hbar_recomputed": {
    "dev": [
     {

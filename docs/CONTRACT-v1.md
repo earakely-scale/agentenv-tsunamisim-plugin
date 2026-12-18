@@ -76,13 +76,21 @@ A list of forecast zones. Each zone is scored through its gauge(s):
 
 ```json
 {"zone_id": "HI-HILO", "name": "Hawaii Island, east (Hilo)", "region": "hawaii", "country": "USA-HAWAII",
- "lat": 19.7303, "lon": -155.0556, "gauges": ["coops:1617760"], "population": 1.0, "ptwc_coast": "HAWAII"}
+ "lat": 19.7303, "lon": -155.0556, "gauges": ["coops:1617760"], "E1": 1102, "E2": 7069, "E3": 15486,
+ "M_de": [0.003704, 0.731, 15.1], "A_de_per_hour": [0.001126, 0.0392, 0.03501], "ptwc_coast": "HAWAII"}
 ```
 
 - `region`: `hawaii` (PTWC issues Hawaii warnings/advisories) or `intl` (PTWS threat messages, incl. US territories).
 - `country`: an upper-case key used to map PTWC's real international threat messages (e.g. `JAPAN`, `CHILE`,
   `AMERICAN SAMOA`, `GUAM`). `ptwc_coast` is the coast name exactly as PTWC writes it where known.
-- `population` is the exposure weight P_z. In V1 it is 1.0 for every zone (equal weights).
+- **(as built, decision D2, 2026-12-17)** The scoring costs, in deaths-equivalent (de; section 7): `M_de` [3] is the de
+  of a full miss of the 0.3 m, 1 m and 3 m thresholds at the zone in one event, and `A_de_per_hour` [3] the de of one
+  needless zone-hour at level ≥ 1, ≥ 2 and ≥ 3, each over the level below. `E1`, `E2`, `E3` are the exposures they are
+  built from (people, 24-h means): beach and harbour users, people in the standard evacuation zone and in the
+  maximum-class zone. All are written by `scripts/derive_weights.py --write-zones` (deterministic; it also updates the
+  manifest row), from the inputs and sources in `docs/weights-d2.md`; `load_zones` requires `M_de` and
+  `A_de_per_hour` (3 finite numbers ≥ 0 each). NZ-KERMADEC has exposure 0: all its costs are 0, and it stays a listed
+  zone. This replaces the V1 `population` field (P_z = 1 for every zone).
 - Gauge ids are `coops:<station>` (NOAA CO-OPS) or `ioc:<code>` (IOC SLSMF, with the sensor chosen recorded in the
   gauge file as `sensor`).
 - **(as built)** 46 zones with one gauge each: 7 on CO-OPS gauges (Hilo, Kawaihae, Kahului, Honolulu, Nawiliwili,
@@ -335,7 +343,7 @@ which follow the wave's swing, and a warning by coastal flooding, which follows 
 | `get_situation()` | 0.5 min | virtual time, time since origin, latest released quake solution, levels in effect, next scheduled wake-up |
 | `get_earthquake()` | 0.5 min | every visible earthquake solution released so far |
 | `get_bulletins(since?)` | 0.5 min | other centres' bulletins released so far (text truncated after 6,000 characters); **(as built)** NTWC only, since the data hold no JMA bulletins |
-| `list_zones()` | 0 | zones with coordinates, region, country, their gauges and travel time from the current source |
+| `list_zones()` | 0 | zones with coordinates, region, country, their gauges and travel time from the current source, the level in effect, and each zone's costs `M_de`, `A_de_per_hour` and exposures `E1`–`E3` (section 2) |
 | `get_gauge(gauge_id, minutes=180)` | 0.5 min | visible samples (raw, tide_agent, residual) for the last `minutes` (at most 1440), at most 1-min resolution; **(as built)** also `pre_event_sigma_m`, the standard deviation of the visible residual over the 24 h before the origin (pre-origin samples only; null with fewer than 60) |
 | `list_gauges(zone_id?, region?)` | 0 | all gauges incl. NTWC-area observations, with ETA and last visible sample time; **(as built)** optionally only the gauges of one zone or of one region (`hawaii`, `intl`) |
 | `get_dart(station, minutes=180)` | 0.5 min | visible DART samples (height, a de-tided residual from a fit on visible pre-origin samples), at least 60 s apart |
@@ -391,32 +399,49 @@ tunable number in `data/v1/forecast_params.json`):
 ## 7. Scoring (`tsunamisim_core.scoring`)
 
 Per zone z, minute t (one-minute steps from the first wake-up to the horizon), threshold k ∈ {1,2,3} with
-θ = (0.3, 1, 3) m, w = (1, 1, 1), α = (0.05, 0.005, 0.001), level l_z(t):
+θ = (0.3, 1, 3) m, level l_z(t), and the zone's costs M_zk (`M_de`) and A_zk (`A_de_per_hour`) from `zones.json`
+(section 2), all in deaths-equivalent (de):
 
-- m_zk(t) = f(T_z − t) for t < T_z; 1/60 for T_z ≤ t ≤ T_end(z,k); 0 after. f is the time-to-safety density with the
-  cumulative departure shares F(15) = 0.393, F(30) = 0.754, F(60) = 1 (Miyagi 2025), piecewise linear, 60-min support,
-  so a warning with lead time L protects F(L) of the zone and costs nothing more for the minutes before T_z − 60. On
-  the minute grid, m_zk(t) = F(L) − F(L − 1) with L = (T_z − t)/60 min, so lead L protects exactly F(L).
+- m_zk(t) = β [F(L) − F(L − 1)] for t < T_z, with L = (T_z − t)/60 min; (1 − β) / N_post(z,k) for each scored minute
+  T_z ≤ t ≤ T_end(z,k), N_post(z,k) being the number of such minutes on the episode's grid; 0 after. β = 0.5. F is the
+  time-to-safety curve with the cumulative departure shares F(15) = 0.393, F(30) = 0.754, F(60) = 1 (Miyagi 2025),
+  piecewise linear, 60-min support, so a level in place L minutes before arrival avoids β F(L) of the full miss and
+  costs nothing more for the minutes before T_z − 60. The density adds up to 1 over the episode, so a zone never warned
+  (with at least an hour between the page and T_z) pays exactly M_zk.
 - ok_zk(t) = 1(Y_zk ≥ θ_k and t ≤ T_end(z,k)).
-- c_z(t) = P_z Σ_k w_k [ (1 − α_k) m_zk(t) 1(Y_zk ≥ θ_k) 1(l_z(t) < k) + (α_k/60) 1(¬ok_zk(t)) 1(l_z(t) ≥ k) ].
+- c_z(t) = Σ_k [ M_zk m_zk(t) 1(Y_zk ≥ θ_k) 1(l_z(t) < k) + (A_zk/60) 1(¬ok_zk(t)) 1(l_z(t) ≥ k) ].
+- **(as built)** `SCORING_VERSION` "v1c-1" (decision D2, adopted 2026-12-17; `docs/weights-d2.md`). This replaces V1's
+  c_z(t) = P_z Σ_k w_k [ (1 − α_k) m_zk(t) … + (α_k/60) … ] with P_z = 1, w = (1, 1, 1), α = (0.05, 0.005, 0.001) and
+  m = F(L) − F(L − 1) before T_z and 1/60 after. Reason: the measured costs give each zone and threshold its own miss
+  and false-alarm cost, and the V1 post-arrival term made a never-warned zone pay (1 + h̄) times its nominal weight.
+  The score is pure expected de, with no precaution multiplier on M; the dataset card reports the sensitivity to a
+  precaution multiplier, to the false-alarm:miss ratio and to β. Costs are reported to 1e-9 de.
 - C(π) = Σ over observed zones Σ_t c_z(t). Also reported: miss cost, false-alarm cost, false-alarm zone-hours.
 - Skill S(π) = 1 − Σ_events C(π) / Σ_events C(idle), pooled over a set of events (the clairvoyant reference has C = 0,
   so S = 1 is perfect and S = 0 is no better than doing nothing). Reported per stratum (threat: some observed zone
   with Z ≥ 1 m; advisory: no such zone, but some observed zone with H2 ≥ 0.3 m; null: every observed H2 < 0.3 m and
   Z < 1 m) and overall. For null events C(idle) = 0, so only their false-alarm cost is reported.
-- **(as built)** The weights θ, w, α, the zone exposure P_z (1 for every zone) and F are provisional placeholders
-  pending derivation from measured costs and external review (decision D2; decision Q1, 2026-12-17, names α, w and
-  P_z); results and rankings are labelled provisional, and the dataset card shows the pooled eval S re-scored with
-  α × 10.
+- **(as built)** The weights are adopted (decision D2, 2026-12-17), not provisional: they come from measured costs of
+  needless warnings and of missed threats and from each zone's exposure, at one value of a statistical life (US DOT,
+  $14.2M, 2025). An outside review is welcome and post-hoc; it would lead to a new scoring version. The dataset card
+  shows the pooled eval S re-scored from the episode logs with the false-alarm costs at the Monte Carlo 5th and 95th
+  percentile of the false-alarm:miss ratio, with a precaution multiplier of 3 on misses, and with β = 0.3 and 0.8.
+- **(as built)** The system prompt (`tsunamisim_core.prompt`, `PROMPT_VERSION` "p5") states the scoring in plain
+  words: costs in de; per zone and threshold a full-miss cost `M_de` and a needless-hour cost `A_de_per_hour`, which
+  `list_zones` returns; the β split of a miss between the people not warned before arrival and the minutes after it;
+  the break-even probability p > A H / (A H + M) for holding level k for H hours; and the medians of the costs over
+  the zones with exposure. It names no event.
 - **(as built)** The AgentEnv verifier's reward (`agentenv_tsunamisim.grading`, decision Q4) is anchored at idle:
   with C(idle) > 0, 0.5 + 0.5 S_e when C ≤ C(idle) and 0.5 (1 − (C − C(idle)) / C_max) when C > C(idle); with
   C(idle) = 0, 1 − C / C_max; C_max is C of level 3 in every zone for the whole episode. It lies in [0, 1] because no
-  policy's miss cost exceeds idle's and no policy's false-alarm cost exceeds always-max's. Skill S remains the
-  leaderboard's metric.
+  policy's miss cost exceeds idle's and no policy's false-alarm cost exceeds always-max's (every coefficient is ≥ 0,
+  whatever its zone and threshold). When every scored zone has exposure 0, C = C(idle) = C_max = 0 and the reward is 1,
+  with no division. Skill S remains the leaderboard's metric.
 - **(as built)** The leaderboard (`scripts/hub_dataset.py`) also reports "Mean S, non-null": the mean of the per-event
   S_e = 1 − C / C(idle) over the events with C(idle) > 0, each clipped at −1, next to the pooled S. Reason: before
   the 2026-12-17 re-split Kamchatka 2025 held 98% of the eval idle cost, so the pooled eval S was close to one
-  event's score (red team G3). After the re-split it holds 43%, spread over 4 threat events (section 1).
+  event's score (red team G3). After the re-split it held 43%, spread over 4 threat events (section 1); under scoring
+  v1c-1 the eval idle cost is 67.6 de, of which Illapel 2015 holds 68% and Kamchatka 2025 20%.
 - A censored zone scores threshold k only where its reading reached it, Y_zk ≥ θ_k (section 4 item 8;
   `scoring.truth_arrays` `reached`). Unobserved zones are not scored. A threshold reached with a null `T_end` is
   scored to the horizon, with a note in the log.
@@ -439,9 +464,17 @@ All references run through the same session and tools and are scored and logged 
 - R2 magnitude rule (doctrine): at the page and at each new magnitude, Mw < 7.6 → 0; [7.6, 7.9) → 1 for zones with
   ETA < 3 h after origin; [7.9, 8.6) → 2 within 3 h and 1 elsewhere; ≥ 8.6 → 3 within 3 h and 2 elsewhere; cancels
   each zone at its ETA + 3 h.
-- R3 forecast rule (SIFT-lite): at every wake-up, calls `forecast(use_dart=true)` and sets each zone to the highest
-  k with P(Y ≥ θ_k) ≥ α_k (the α-exceedance rule); cancels a zone 3 h after its ETA unless a visible gauge in that
-  zone still shows a residual ≥ 0.3 m in the last 60 min; a cancelled zone is not raised again.
+- R3 forecast rule (SIFT-lite): at every wake-up, calls `forecast(use_dart=true)` and sets each zone to the level
+  that minimises the scorer's expected cost for the minute the product takes effect (the per-minute Bayes rule,
+  `references.bayes_level`); cancels a zone 3 h after its ETA unless a visible gauge in that zone still shows a
+  residual ≥ 0.3 m in the last 60 min; a cancelled zone is not raised again. **(as built, v1c-1)** With p_k the
+  forecast's P(Y ≥ θ_k), level l costs Σ_{k ≤ l} (1 − p_k) A_zk/60 + Σ_{k > l} p_k M_zk m(t) in expectation, so
+  threshold k is covered when p_k ≥ A_zk / (A_zk + 60 M_zk m(t)) (ties to the lower level). m(t) is the scorer's
+  density at the forecast's ETA: β [F(L) − F(L − 1)] before it (0 more than an hour ahead) and (1 − β) / 180 from it
+  on (R3 plans to hold a level to ETA + 3 h, its estimate of N_post). The level can change only at ETA − 60, − 30,
+  − 15 min and at the ETA, so R3 sets a reminder 3 min before the next such minute where any zone's level changes
+  (the forecast costs 2 min and the product 1 min). Reason: the V1 rule (highest k with p_k ≥ α_k) used the V1
+  constants, which no longer exist. R3 stays deterministic; the forecast is unchanged.
 - R5 operator: PTWC's real products from `operator.json` at their real issue times, scored by the same code.
 - Clairvoyant: knows truth; issues the per-minute cheapest level (ties to the lower); C = 0 by construction (checks
   the scorer).

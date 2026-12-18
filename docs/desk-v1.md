@@ -116,9 +116,14 @@ OpenAI function definitions are in `tools.TOOL_SPECS`. Notes:
 
 - Minutes t = t_start + 60 i while t < horizon; each stands for [t, t + 60). Levels at minute t are those in effect
   at t (a product counts from its issue time).
-- m_zk(t) before T_z is F(L) - F(L - 1) with L = (T_z - t)/60: the time-to-safety density integrated over the minute,
-  so a warning in place L minutes before T_z protects exactly F(L) on a minute grid. Lead minutes before the page are
-  lost (not charged).
+- Costs are in deaths-equivalent (de) from the zone's `M_de` [3] and `A_de_per_hour` [3] in `zones.json` (decision
+  D2; `SCORING_VERSION` "v1c-1"): a miss of threshold k costs M_zk m_zk(t) per minute, a false alarm A_zk / 60.
+  `score_levels`, `zone_minute_cost` and `clairvoyant_levels` take the zones (or a mapping zone_id -> zone) as
+  `costs`; there is no default.
+- m_zk(t) before T_z is β [F(L) - F(L - 1)] with L = (T_z - t)/60 and β = 0.5: the time-to-safety density integrated
+  over the minute, so a level in place L minutes before T_z avoids exactly β F(L) of the full miss on a minute grid.
+  From T_z to T_end(z,k) each scored minute carries (1 - β) / N_post(z,k), N_post the number of those minutes on the
+  grid, so a zone never warned pays exactly M_zk. Lead minutes before the page are lost (not charged).
 - If Y_zk >= θ_k but T_end is null (inconsistent truth) T_end is taken as the horizon and a note is logged.
 - A censored zone scores only thresholds its reading established (Y_zk >= θ_k), and nothing after its gauge was lost
   + 1 h (`t_lost` + 60 min): no miss and no false alarm (since `SCORING_VERSION` "v1a-2"); unobserved zones are not
@@ -131,7 +136,7 @@ OpenAI function definitions are in `tools.TOOL_SPECS`. Notes:
   observed zone with Z >= 1 m; advisory: max H2 0.3-1 m; null). `scoring.skill(rows)` pools S over events, overall and
   per stratum; null events (C_idle = 0) contribute their false-alarm cost only. The leaderboard
   (`scripts/hub_dataset.py`) adds "Mean S, non-null": the mean of S_event over events with C_idle > 0, each clipped
-  at -1, because one event can dominate the pool (Kamchatka 2025 holds 98% of the eval idle cost).
+  at -1, because one event can dominate the pool (under v1c-1 Illapel 2015 holds 68% of the eval idle cost).
 - The clairvoyant level is the per-minute cheapest level (ties to the lower); it reaches C = 0 whenever truth is
   monotone in k (k = 3 reached implies k = 2 implies k = 1, with nested T_end).
 
@@ -143,9 +148,14 @@ All run through the same Session and `tools.call_tool`, and are scored and logge
 - R2: tiers Mw < 7.6 -> 0, [7.6, 7.9) -> 1 within 3 h, [7.9, 8.6) -> 2 within 3 h else 1, >= 8.6 -> 3 within 3 h
   else 2, where "within 3 h" is an ETA (current source) less than 3 h after origin. It re-evaluates at the page and at
   each new solution, cancels each zone at ETA + 3 h, and sets a reminder for the next cancellation.
-- R3: `forecast(use_dart=true)` at every wake-up; level = highest k with p_k >= α_k (0.05, 0.005, 0.001). After a
-  zone's ETA + 3 h it is cancelled unless one of its gauges shows |residual| >= 0.3 m in the last 60 min (checked with
-  `get_gauge`); a cancelled zone is not raised again. Products only list zones whose level changes.
+- R3: `forecast(use_dart=true)` at every wake-up; level = `bayes_level(p, M_de, A_de_per_hour, m)`, the argmin over
+  l of sum_{k <= l} (1 - p_k) A_k / 60 + sum_{k > l} p_k M_k m (ties to the lower), evaluated for the minute the
+  product takes effect (now + 1 min) with m = `miss_density(t, eta)`: β [F(L) - F(L - 1)] before the forecast's ETA
+  and (1 - β) / 180 after it (R3_POST_MIN, its planned hold to ETA + 3 h). Threshold k is covered when
+  p_k >= A_k / (A_k + 60 M_k m). It sets a reminder 3 min before the next of ETA - 60, - 30, - 15 and ETA where any
+  zone's level changes, and for ETA + 3 h. After a zone's ETA + 3 h it is cancelled unless one of its gauges shows
+  |residual| >= 0.3 m in the last 60 min (checked with `get_gauge`); a cancelled zone is not raised again. Products
+  only list zones whose level changes.
 - R5 and the clairvoyant act at times no wake-up reaches (PTWC's real issue times; exact minutes), so they use the
   privileged `Session.schedule_product`, which puts ordinary products (`by: operator` / `clairvoyant`) in the same
   product list. R5 drops zone ids that are not in `zones.json` (logged as notes).
