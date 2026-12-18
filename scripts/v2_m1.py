@@ -4,6 +4,7 @@ on tide gauges with leave-one-event-out site factors (docs/v2/PLAN.md, "Decision
 
 Steps (each deterministic; outputs under runs/v2/, git-ignored):
 
+  metrics  recompute metrics.json of the raw runs (no solver run)
   raw      the pinned USGS finite-fault model of every event, 24 h on the 4' grid (speed factor 0.985), + metrics
            -> runs/v2/hindcast/<tag>/<event>/{series.npz, run.json, metrics.json}
   select   events with >= 2 usable DARTs in the raw run; per event the inversion DARTs: the earliest usable DARTs
@@ -172,6 +173,18 @@ def cmd_raw(cfg, events, workers) -> None:
         for eid, wall, n in pool.imap_unordered(_job_run, jobs):
             log(f"raw {eid}: {n} steps, {wall:.0f} s")
     log(f"raw: {len(jobs)} runs, {time.time() - t0:.0f} s wall")
+
+
+def cmd_metrics(tag: str, events) -> None:
+    """Recompute metrics.json of existing runs (after a metrics change; no solver run)."""
+    n = 0
+    for eid in events:
+        rd = OUT_H / tag / eid
+        if (rd / "run.json").exists():
+            m = metrics.event_metrics(rd, hindcast.V1_DATA)
+            (rd / "metrics.json").write_text(json.dumps(m, indent=1, sort_keys=True) + "\n")
+            n += 1
+    log(f"metrics: {n} runs under {tag}")
 
 
 def cmd_select(cfg, events) -> dict:
@@ -491,7 +504,7 @@ def cmd_gate(cfg, inv_tag=None, name="gate", suffix: str = "") -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=("raw", "select", "greens", "invert", "forward", "gate", "all"))
+    ap.add_argument("cmd", choices=("raw", "metrics", "select", "greens", "invert", "forward", "gate", "all"))
     ap.add_argument("--events", default=",".join(EVENTS))
     ap.add_argument("--grid", default=str(hindcast.DEFAULT_GRID))
     ap.add_argument("--coarsen", type=int, default=1, help="block-mean the grid (smoke tests only; the gate is 4')")
@@ -511,6 +524,8 @@ def main() -> None:
     evset = None if args.events == ",".join(EVENTS) else set(events)
     if args.cmd in ("raw", "all"):
         cmd_raw(cfg, events, args.workers)
+    if args.cmd == "metrics":
+        cmd_metrics(cfg.tag(), events)
     if args.cmd in ("select", "all"):
         cmd_select(cfg, events)
     if args.cmd in ("greens", "all"):

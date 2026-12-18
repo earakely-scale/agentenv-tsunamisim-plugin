@@ -12,6 +12,11 @@ DART (deep water, linear regime, the solver's cleanest test):
     t_m0, else W's first 10 observed minutes), so a tide-fit offset does not count as wave;
   - peak ratio = max |model| / max |observed| over W, used only when >= 80 % of W's minutes have observed bins and
     the observed peak exceeds 3 x the pre-origin noise and 2 cm;
+  - the observed window must not be noise-dominated: its roughness, rms of the 1-min differences over the standard
+    deviation (consecutive observed minutes; white noise gives sqrt 2, a sine of 6-min period 1.0, tsunami first
+    waves at DARTs 0.2-1.0), must be at most 1.2 (added 2026-12-18 for M1: two records whose 1-min residual rings
+    by +/- 0.1-0.8 m for an hour after the seismic mask, Chignik 46403 and Haida Gwaii 46413, passed the
+    pre-origin noise test);
   - stations west of 125E and south of 5S (Indian Ocean side of Indonesia and Australia) are left out: the Pacific
     domain does not contain their wave paths;
   - arrival: the lag L (minutes, sub-minute by parabolic interpolation) maximising the normalised cross-correlation of
@@ -46,6 +51,7 @@ MIN_XCORR = 0.6
 SEISMIC_KM_S = 3.5
 SEISMIC_PAD_MIN = 10.0
 OBS_MIN_PEAK_M = 0.02
+MAX_ROUGHNESS = 1.2
 GAUGE_MIN_H2 = 0.3
 
 
@@ -107,6 +113,18 @@ def dart_observed_series(rec: dict, origin: float, n: int) -> tuple[np.ndarray, 
     if t_seis is not None:
         obs[: min(n, math.ceil(t_seis))] = np.nan
     return obs, sigma
+
+
+def window_roughness(x: np.ndarray) -> float | None:
+    """rms of the 1-min differences (consecutive observed minutes) over the standard deviation of the observed
+    minutes; None with fewer than 10 differences."""
+    d = np.diff(x)
+    okd = np.isfinite(d)
+    okv = np.isfinite(x)
+    if okd.sum() < 10:
+        return None
+    sd = float(np.std(x[okv]))
+    return float(np.sqrt(np.mean(d[okd] ** 2))) / sd if sd > 0 else None
 
 
 def _xcorr_lag(o: np.ndarray, m: np.ndarray, max_lag: int) -> tuple[float | None, float | None]:
@@ -180,6 +198,11 @@ def dart_compare(rec: dict, t_s: np.ndarray, eta: np.ndarray, origin: float) -> 
     floor = max(OBS_MIN_PEAK_M, 3.0 * (sigma or 0.0))
     if obs_peak < floor:
         out["status"] = f"observed peak below max(2 cm, 3 x noise) = {floor:.3f} m"
+        return out
+    rough = window_roughness(ow)
+    out["obs_roughness"] = None if rough is None else round(rough, 3)
+    if rough is not None and rough > MAX_ROUGHNESS:
+        out["status"] = f"observed window noise-dominated (roughness {rough:.2f} > {MAX_ROUGHNESS})"
         return out
     out["peak_ratio"] = mod_peak / obs_peak
     na = min(ow.size, i0 - w0 + ARRIVAL_AFTER_MIN + 1)
