@@ -1,0 +1,300 @@
+# TsunamiSimEnv V2 ("Forecast Lab"): build plan
+
+Status: draft, 2026-12-17. Milestone M1 (hindcast gate) has started: the solver, the sources and the metrics are
+built, and the first numbers are in `docs/v2/hindcast.md`.
+
+## What V2 is
+
+V2 keeps V1's seat: the agent is the PTWC duty scientist. It also keeps V1's twelve tools, their per-minute costs
+and V1's scorer. What changes is where the events come from. V2 adds **synthetic oceans**: earthquakes drawn from a
+**published prior**, propagated by physics we control, and recorded on **real days** (real tides, real noise
+windows, real DART and gauge uptime).
+
+Because the prior is published and the physics is ours, the **information-feasible Bayes action** is exact. That is
+the best levels any policy could issue at each minute, given everything released up to that minute. Each episode can
+therefore be scored by **ex-ante regret** against that action, not only by cost against one noisy outcome.
+
+- **Tier 1.** Linear physics on a fine fault basis, an exact oracle, and at least 2,000 episodes per season.
+- **Tier 2.** Nonlinear truth with an approximate reference.
+- **Real track.** V1's real-event track continues next to both tiers.
+- **Source zones.** Six in the end. Training: Kuril-Kamchatka, Japan Trench, Cascadia. Held out: Aleutians,
+  Tonga-Kermadec, Peru-Chile.
+
+V2 lives in `main` next to V1 and replaces it when it ships. Until then V2 only adds files: `src/tsunamisim_v2/`,
+`scripts/v2_*.py`, `tests/test_v2_*.py`, `docs/v2/`, and small pinned files under `data/v2/`. No V1 file changes
+before the switch-over (M5).
+
+Guiding rules (V1's, carried over):
+
+- **One code path.** V2 calls V1's session, tools, truth processor and scorer. It never re-implements them.
+- **Determinism.** Same seed and inputs give the same bytes.
+- **Information feasibility.** Nothing the agent sees depends on data released after the current virtual time.
+- **Inverse-crime guard.** The agent's `forecast` tool stays on V1's coarse engine: 0.25° Dijkstra travel times and
+  the scaling law, not the V2 solver.
+- **Weights are swappable.** Oracle tables store posterior probabilities, never actions. Changing the provisional
+  cost weights (w, α, P_z, and F with its current knots) needs no new physics or oracle run. Until the weights are
+  reviewed, V2 uses V1's current weights.
+
+## Package layout
+
+```
+src/tsunamisim_v2/
+  okada.py        Okada (1985) surface deformation                                          [built]
+  ffm.py          USGS finite-fault products: parse, deform, check against USGS               [built]
+  swe.py          linear long-wave solver on a sphere (C grid, leapfrog, open edges)          [built]
+  hindcast.py     real event + published source -> station series                             [built]
+  metrics.py      DART peak and arrival, gauge Aida K and kappa                               [built]
+  faults.py       per-zone fault basis: unit sources on USGS Slab2 geometry                   [M2]
+  greens.py       unit-source Green's functions: run, store, superpose                        [M2]
+  prior.py        the published prior: magnitude, rupture size and position, stochastic slip  [M2]
+  catalogue.py    the scenario catalogue drawn from the prior (fixed seed), and its forward series [M2]
+  realday.py      real-day pool: tide, noise model, outages, DART mode history per station     [M2]
+  dartsim.py      DART emulator: detection trigger, 15-s/1-min/15-min modes, V1 release model [M2]
+  magstream.py    product-stream emulator fitted on ComCat magnitude-revision histories        [M2]
+  eventdir.py     synthetic episode -> a V1-format event directory                            [M2]
+  oracle.py       exact posterior by enumeration over the catalogue -> zone-minute tables      [M2]
+  regret.py       ex-ante regret of a levels timeline against the oracle tables                [M2]
+scripts/
+  v2_build_bathy.py  v2_fetch_ffm.py  v2_hindcast.py                                           [built]
+  v2_build_faults.py  v2_build_greens.py  v2_fetch_realdays.py  v2_fit_magstream.py
+  v2_build_catalogue.py  v2_generate_season.py  v2_build_oracle.py  v2_score_regret.py  v2_headroom.py
+data/v2/      small, deterministic, SHA-pinned files only: source pins, fault basis tables, prior and emulator
+              parameters, season manifests (seeds and real days), Green's-function and catalogue hashes
+raw/v2/       downloads and large derived files (git-ignored): ETOPO subsets, grids, USGS products, real-day
+              records, Green's functions, catalogue series
+runs/v2/      hindcast runs, seasons, oracle tables, regret reports (git-ignored; published to the HF dataset)
+```
+
+When V2 ships, `tsunamisim_v2` joins the wheel through a `v2` extra in `pyproject.toml`. That extra needs no new
+dependency so far: numpy only. netCDF4 is needed only to build the bathymetry, as for V1.
+
+## How a synthetic episode becomes something the existing Session can play
+
+V1's `Session(event_id, data_root=...)` reads everything through `tsunamisim_core.data`. The forecast engine finds
+its grid and parameters through `geo.data_dir()`, which falls back to the repo's `data/v1` when the data root has
+no `bathy/`. So a **season data root** with V1's layout plays unchanged:
+
+```
+runs/v2/seasons/<season>/root/          # pass as data_root, or set TSUNAMISIM_DATA
+  events.json                           # one row per episode, V1 schema
+  zones.json, gauges_extra.json         # V1's files, copied (same zones, same gauges)
+  events/<episode_id>/
+    comcat_versions.json                # magstream emulator output for the true source
+    bulletins.json                      # [] in Tier 1 (open question 6)
+    dart/<station>.json                 # real-day record + synthetic signal, V1 format and release model
+    gauges/<gauge>.json                 # real-day raw record + synthetic signal; tide_agent = V1 pre-origin fit
+    travel_times.json                   # V1 engine ETAs from the true hypocentre (truth windows only, as in V1)
+    truth.json                          # V1 truth processor on the synthetic gauge records (see below)
+runs/v2/seasons/<season>/oracle/<episode_id>.npz   # outside the data root: never readable by tools
+runs/v2/seasons/<season>/manifest.json             # seed, prior version, catalogue index, real day, hashes
+```
+
+### Episode recipe (`v2_generate_season.py`, one deterministic function of season seed and episode index)
+
+1. **Draw.** Draw a scenario index from the catalogue (the prior) and a real day and origin minute from the
+   real-day pool. The episode id is random-looking (`v2-<season>-<hash>`), so it reveals nothing.
+2. **Synthetic signals.** Scenario slip × Green's functions gives the sea-surface series at every DART cell and
+   gauge cell, every minute for 24 h. In Tier 1 the gauge signal is the modelled series at the gauge cell, so the
+   oracle sees exactly the same physics as truth.
+3. **Records.**
+   - **Gauges.** The real day's raw record plus the signal. NaN where the real day had gaps, so real outages carry
+     over. `tide_agent` is recomputed by V1's own method on the pre-origin record.
+   - **DARTs.** The real day's 15-min record plus the signal. `dartsim` then runs NOAA's detection rule on it
+     (residual against a cubic extrapolation of the last 3 h above 30 mm). It produces the 15-s and 1-min
+     event-mode samples and V1's release times.
+   - **Missing DARTs.** A DART with no data on that day is absent, as in V1.
+4. **Product stream.** `magstream` draws the solutions and their release times from the true Mw, mechanism and
+   location: early saturating magnitudes, then W-phase, then later revisions.
+5. **Truth.** V1's truth processor runs on the gauge series. For Tier 1 we recommend scoring on the noise-free
+   synthetic series (open question 1). The posterior then targets a deterministic function of the scenario, and the
+   oracle is exact.
+6. **Oracle tables** (below) and the manifest row. The manifest holds hashes of every file.
+
+### Oracle (Tier 1: exact by enumeration)
+
+**The prior is a catalogue.** The prior is the uniform distribution over a catalogue of N scenarios (N ≈ 20,000 per
+zone), drawn once from the parametric prior with a fixed seed. Both are published: the parametric family is
+documentation, and the catalogue is the prior itself. Truth scenarios come from the same catalogue.
+
+**Exact posterior.** At each minute t the oracle has I_t: every DART and gauge sample and every ComCat solution
+released by t. Its posterior over the catalogue is exact enumeration:
+
+    w_i(t) ∝ Π over released DART and gauge samples of N(obs − s_i(t'); 0, Σ_station)
+             × Π over released solutions of p_magstream(solution | scenario i)
+
+- s_i is scenario i's synthetic series at that station.
+- Σ_station is the episode's published noise model: an AR(2) process fitted on the real day's detided record,
+  covering tide-fit error and instrument noise.
+- p_magstream is the emulator's own conditional density.
+
+No resampling and no Monte Carlo error: "SMC" collapses to importance weights that are exact for this prior.
+Weight degeneracy is the correct posterior here, not a numerical failure. A continuous-prior SMC with resample-move
+stays the Tier 2 tool.
+
+**Tables, not actions.** V1's cost for zone z, threshold k and minute t is
+
+    c = P_z w_k [(1 − α_k) m_zk(t) 1(Y ≥ θ_k) 1(l < k) + (α_k/60) 1(¬ok_zk(t)) 1(l ≥ k)]
+
+F (the time-to-safety curve) is piecewise linear with knots at 15, 30 and 60 min. So the per-minute weight
+m_zk(t) = F(L) − F(L − 1) is constant within the lead bins [1, 15], [16, 30] and [31, 60] min, and is 1/60 from T_z
+to T_end. The posterior expected cost of any level is therefore linear in five posterior probabilities per
+(zone, threshold, minute):
+
+    a1, a2, a3 = P(Y_zk ≥ θ_k and T_z − t in lead bin 1, 2, 3 | I_t)
+    a4         = P(Y_zk ≥ θ_k and T_z ≤ t ≤ T_end,k | I_t)
+    b          = P(not ok_zk(t) | I_t) = 1 − P(Y_zk ≥ θ_k and t ≤ T_end,k | I_t)
+
+The oracle stores these 5 × 3 × 46 × 1440 numbers per episode (float32, zstd; mostly zeros, about 0.5–4 MB).
+
+**What can change without recomputing.** Any w, α, P_z, and any F with the same knots: the Bayes action and the
+regret are both re-derived from the tables in seconds. Changing F's knot positions or the thresholds θ means
+re-tabulating from the stored posterior weights w_i(t), which is cheap because the catalogue outcomes
+(Y_i, T_z,i, T_end,i) are stored once per zone.
+
+**Regret.** For a policy's levels timeline l_z(t), taken from the V1 episode log:
+
+    R(π) = Σ_z Σ_t [ EC_zt(l_z(t)) − min_l EC_zt(l) ] ≥ 0,     EC_zt(l) = posterior expected cost of level l
+
+It is non-negative on every episode. It has much lower variance than realised cost, because it averages the outcome
+over the posterior. It is zero for the Bayes policy. V1's realised cost and skill S are still reported, from the same
+log and V1's scorer.
+
+## Milestones and gates
+
+### M1. Hindcast gate (physics). In progress.
+
+Pass the V2 physics exit gate on at least 15 real events with published sources:
+
+- at gauges with observed H2 ≥ 0.3 m, Aida K ∈ [0.8, 1.25] and κ ≤ 1.6;
+- DART peaks within 20%;
+- arrivals within 3% of travel time.
+
+Built so far:
+
+- the solver, Okada, the USGS finite-fault parser (checked against USGS's own deformation to 0.7–3.3% RMS), the
+  runner and the metrics;
+- ten events at 8′, 4′ and (partly) 2′.
+
+Remaining:
+
+1. **Gate definition** (open question 2). Proposal: pooled over events, at least 70% of DART peak ratios in
+   [0.8, 1.2]; at least 80% of resolved DART arrivals within 3%; Aida K and κ pooled and per event with n ≥ 5.
+2. **Five or more events.** Candidates with USGS finite-fault models and DART data: 2006 Kuril, 2009 Samoa
+   (outer-rise normal), 2014 Iquique aftershock, 2016 Ecuador, 2025-09 Kamchatka Mw 7.8, 2021 Kermadec foreshock and
+   aftershock, 2007 Pisco. Add tsunami-constrained published sources (for example Satake et al. 2013 for Tohoku,
+   Fujii & Satake 2013 for Maule) next to USGS, to separate solver error from source error.
+3. **Solver upgrades, cheapest first.**
+   - speed factor 0.985 (built; fixes the far-field arrival bias);
+   - kinematic rupture from the FSP's TRUP (near-field arrival);
+   - Kajiura filter;
+   - nested 1′ to 15″ grids around the scored gauges, needed for any honest Aida K at harbour gauges;
+   - a linear dispersive correction for small sources (Mw < 8).
+4. **Gate review**, then freeze the solver version used for Tier 1 Green's functions.
+
+### M2. Kuril-Kamchatka Tier-1 vertical slice
+
+One zone end to end, from catalogue to regret. Each component has its own gate:
+
+| Component | Work | Gate |
+|---|---|---|
+| Fault basis (`faults.py`) | Unit sources about 25 × 25 km on USGS Slab2 (public domain) from Hokkaido to the Commander Islands, 5–60 km depth: about 600 sources | Plotted, sizes and slab depths match Slab2 within 2 km |
+| Green's functions (`greens.py`) | One 24-h linear run per unit source at 4′ (or reciprocity: one adjoint run per receiver), sampled at every DART, gauge and zone point | Superposition: the sum of unit runs matches a direct composite run within 1%. 2025 Kamchatka and 2006 Kuril, with their finite-fault models projected on the basis, match direct runs within 5% at DARTs |
+| Prior (`prior.py`) | Tapered Gutenberg-Richter in Mw 7.5–9.3, area scaling (Allen & Hayes 2017), hypocentre position, k⁻² stochastic slip with log-normal marginals (Mai & Beroza 2002; LeVeque et al. 2016) | Prior predictive covers the NCEI historical tsunami record for the zone (DART peaks of 2006, 2007, 2025; Hawaii amplitudes since 1952) |
+| Catalogue (`catalogue.py`) | N ≈ 20,000 scenarios, outcomes (Y, T_z, T_end) per zone and threshold | Stable to N: Bayes risk changes under 2% from 10k to 20k |
+| Real days (`realday.py`) | About 365 days from 2016–2025 with records for the zone's DARTs and all V1 zone gauges (V1 fetch code); AR(2) noise per station-day; outage masks | Noise model whiteness (Ljung-Box on held-out windows) |
+| DART emulator (`dartsim.py`) | NOAA detection algorithm, event-mode durations, V1 release model | On V1's events, triggers within ±1 min of the real trigger for 90% of DART-events |
+| Magnitude stream (`magstream.py`) | Release delay, magnitude type and error of each successive solution against final Mw, fitted on ComCat histories of M ≥ 7 events from 2014 on (about 150 events) | Held-out calibration: 90% intervals cover 85–95% of held-out first and W-phase magnitudes; delay distributions pass KS at 5% |
+| Oracle (`oracle.py`) | Enumeration and tables as above | Simulation-based calibration on 500 episodes: reliability of P(Y ≥ θ) within ±0.03 per decile; Bayes policy regret 0 |
+| Event dirs (`eventdir.py`) | V1 format as above | V1 `Session` plays them with all 12 tools; V1 data loaders validate; a red-team pass shows no scenario identity in agent-visible files |
+| Regret (`regret.py`) | Tables + episode log → regret; per-weight-set re-scoring | Unit tests; R0–R3 regret on the season |
+| Season | ≥ 2,000 episodes (seeded) | **Headroom: ρ(R3) ≥ 0.25**, with ρ(π) = R(π) / R(R0 idle) pooled over the season, so V1's SIFT-lite reference leaves at least a quarter of idle's regret for an agent to take. Also reported: ρ(R1), ρ(R2), the Bayes policy's V1 skill S, and agreement of realised cost with posterior expected cost |
+
+### M3. All six zones, train and held-out seasons
+
+- Japan Trench and Cascadia (train); Aleutians, Tonga-Kermadec and Peru-Chile (held out).
+- One prior family, zone parameters from each zone's catalogue.
+- Leaderboard columns: regret (Tier 1), V1 skill on synthetic truth, and the real track.
+
+### M4. Tier 2
+
+- **Truth.** Nonlinear propagation and inundation at the scored gauges with a GeoClaw-class solver (BSD
+  licensed), on nested grids.
+- **Reference.** An approximate oracle: the Tier 1 linear posterior with a model-error term calibrated on paired
+  linear and nonlinear runs.
+- **Gate.** The approximate oracle's regret on Tier 2 is within a stated tolerance of the exact one on Tier 1 for
+  the same episodes.
+
+### M5. V2 replaces V1
+
+- `docs/CONTRACT-v2.md`, the README and the dataset card.
+- `tsunamisim_v2` in the wheel.
+- The real-event track continues under the same session, tools and scorer.
+
+## Compute plan
+
+Measured on this Mac (Apple M4 Pro, 14 cores, numpy, 8 threads; the solver is memory-bandwidth bound):
+
+- 4′ Pacific grid (5.3 M cells, dt 10 s): about 9 ms per step, **about 1.5–2.5 min per 24-h run**, 1.5–2 GB
+  resident.
+- 8′: about 25 s per run.
+- 2′ (21 M cells, dt 5 s): **about 15–20 min per 24-h run** (measured in this slice; `docs/v2/hindcast.md`),
+  about 6 GB.
+- Work scales with cells × steps, so 1′ is 64× the 4′ work.
+
+Linux estimates assume `c7i.8xlarge` (32 vCPU, 64 GiB, about $1.43/h on demand in us-east-1), which matches this
+Mac's throughput to within about 1.5×. Run one process per event with `--threads 8`, and three or four processes
+per box.
+
+| Job | Size | Instance | Wall | Cost |
+|---|---|---|---|---|
+| M1 hindcast, 4′, 15 events | 15 runs × 2 min | this Mac, or 1 × c7i.4xlarge | < 1 h | ~$1 |
+| M1 hindcast, 2′, 15 events | 15 × 20 min | 1 × c7i.8xlarge, 3 at a time | ~2 h | ~$3 |
+| M1 hindcast, 1′ Pacific, 15 events | 85 M cells, dt 2.5 s, ~10 GB each, ~1.5–2.5 h per run | 1 × c7i.8xlarge (2–3 at a time) or 1 × r7i.8xlarge | ~12–15 h | ~$20–30 |
+| M1 nested 1′/15″ gauge grids | about 46 gauge patches | same box | a few hours | < $10 |
+| M2 Green's functions, Kuril-Kamchatka, 4′ | ~600 unit sources × 2 min (or ~150 adjoint receiver runs) | 4 × c7i.8xlarge, 4 processes each | ~4–5 h | ~$25 |
+| M2 catalogue forward series | 20k × 600 × 150 × 1441 (BLAS) | same box | < 30 min | ~$1 |
+| M2 oracle, 2,000 episodes | ~30 s each | 1 × c7i.8xlarge | ~2 h | ~$3 |
+| M3 Green's functions, 5 more zones | ~3,000 runs | 4 × c7i.8xlarge | ~1 day | ~$130 |
+| M4 Tier 2 nonlinear truth | GeoClaw, nested; ~1 CPU-h per episode | spot c7i fleet | ~1 day per season | ~$300 per season (spot) |
+
+**Storage** per zone:
+
+| Item | Size |
+|---|---|
+| Green's functions | ~0.6 GB (600 × 150 receivers × 1441 × float32) |
+| Catalogue series, if materialised | ~17 GB |
+| Event directories per season | ~10 GB |
+| Oracle tables per season | ~2–8 GB |
+
+The largest cost of a season is not physics but model API spend for the agents' episodes, which this table leaves
+out.
+
+**GPU option.** The solver is a few element-wise kernels. A CuPy port (MIT licence, as a `v2` extra) would make 1′
+Pacific runs about 10–20 min on one L4 or A10G GPU. Worth it only if 1′ or finer becomes the Tier 1 standard.
+
+The compute can run on the agent-environments-admin instance. Every runner is a CLI with deterministic outputs,
+one command per event or per unit source.
+
+## Open questions for the lead
+
+1. **Tier 1 truth: noise-free or recorded?** Noise-free synthetic gauge series make the Bayes action exact and the
+   truth a function of the scenario. Recorded series (real noise added) keep V1's truth processor exactly as is but
+   make the oracle approximate. Recommendation: noise-free for scoring, recorded for the agent's view.
+2. **Hindcast gate wording.** Does "DART peaks within 20%" mean every DART, a pooled median, or a share? And over
+   which window: first wave or 2 h? Proposal in M1. At 4′ the gauge criterion cannot pass without nested grids:
+   accept nested grids as part of the gate solver?
+3. **Source models for the gate.** USGS finite-fault models are teleseismic and geodetic inversions, and for several
+   events they under-predict the tsunami (`docs/v2/hindcast.md`). May the gate use tsunami-constrained published
+   sources where they exist, with citation, as the brief's "published sources" suggests?
+4. **Noise model for the oracle.** An AR(2) fitted per station-day keeps the oracle exact. Using raw real noise
+   windows makes it approximate. Recommendation: AR(2) in Tier 1, real windows in a Tier 1b sensitivity season.
+5. **ρ definition.** The plan uses ρ(π) = regret(π) / regret(idle). Confirm this is the roadmap's ρ, or give its
+   definition.
+6. **Bulletins in synthetic episodes.** V1 shows NTWC bulletins. Synthetic episodes have none unless we emulate
+   NTWC's messages from the product stream. Leave them empty (Tier 1), or emulate?
+7. **Zones beyond V1's 46.** Cascadia and Peru-Chile seasons put most hazard on coasts with few V1 zones (US West
+   Coast gauges are unscored NTWC territory in V1). Add zones there for V2?
+8. **Catalogue size and identifiability.** With truth drawn from the catalogue, late in an episode the posterior
+   can collapse onto the true scenario. That is correct Bayes behaviour, but it makes late-episode regret
+   all-or-nothing. Alternative: draw truth from the continuous prior and accept an approximate oracle. We recommend
+   the catalogue, plus a 10% continuous-prior control season to measure the gap.
