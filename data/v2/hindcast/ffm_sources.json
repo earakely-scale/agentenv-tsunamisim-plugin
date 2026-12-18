@@ -1,0 +1,472 @@
+[
+ {
+  "event_id": "2010-02-27-maule",
+  "comcat_id": "official20100227063411530_30",
+  "comcat_event": "official20100227063411530_30",
+  "product": {
+   "type": "finite-fault",
+   "source": "us",
+   "code": "usp000h7rf",
+   "update_time_ms": 1539808357633,
+   "preferred_weight": 158
+  },
+  "licence": "Public domain (U.S. Government work; USGS National Earthquake Information Center finite-fault product)",
+  "files": [
+   {
+    "name": "complete_inversion.fsp",
+    "content_key": "complete_inversion.fsp",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usp000h7rf/us/1539808357633/complete_inversion.fsp",
+    "path": "raw/v2/ffm/2010-02-27-maule/usp000h7rf/1539808357633/complete_inversion.fsp",
+    "bytes": 27396,
+    "sha256": "c22e4dd7eef72129f517c441cf9e2cdd5419d6504bff5ca717acda6a1effb8d1"
+   },
+   {
+    "name": "basic_inversion.param",
+    "content_key": "basic_inversion.param",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usp000h7rf/us/1539808357633/basic_inversion.param",
+    "path": "raw/v2/ffm/2010-02-27-maule/usp000h7rf/1539808357633/basic_inversion.param",
+    "bytes": 41575,
+    "sha256": "3b845fc89ad031fa60fac201f22c295aa12458e8376d229f3a57c7eacfbe4cdf"
+   },
+   {
+    "name": "surface_deformation.disp",
+    "content_key": "surface_deformation.disp",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usp000h7rf/us/1539808357633/surface_deformation.disp",
+    "path": "raw/v2/ffm/2010-02-27-maule/usp000h7rf/1539808357633/surface_deformation.disp",
+    "bytes": 29600,
+    "sha256": "3a47c9d93cb5724728dc741f5121e67f70eeaf5f64d84eee7b5f5d2ef6a7f975"
+   },
+   {
+    "name": "properties.json",
+    "content_key": "properties.json",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usp000h7rf/us/1539808357633/properties.json",
+    "path": "raw/v2/ffm/2010-02-27-maule/usp000h7rf/1539808357633/properties.json",
+    "bytes": 1813,
+    "sha256": "82bf17ad7629255e0eaa48209f52070545f5e544f24d61d87991d54c4dc3def1"
+   }
+  ]
+ },
+ {
+  "event_id": "2011-03-11-tohoku",
+  "comcat_id": "official20110311054624120_30",
+  "comcat_event": "official20110311054624120_30",
+  "product": {
+   "type": "finite-fault",
+   "source": "us",
+   "code": "usp000hvnu",
+   "update_time_ms": 1539808472261,
+   "preferred_weight": 158
+  },
+  "licence": "Public domain (U.S. Government work; USGS National Earthquake Information Center finite-fault product)",
+  "files": [
+   {
+    "name": "complete_inversion.fsp",
+    "content_key": "complete_inversion.fsp",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usp000hvnu/us/1539808472261/complete_inversion.fsp",
+    "path": "raw/v2/ffm/2011-03-11-tohoku/usp000hvnu/1539808472261/complete_inversion.fsp",
+    "bytes": 34422,
+    "sha256": "8e28a216bb325fc15def0ba6086a12f7b3df355a6f429a0d7a66a31bd9a21b94"
+   },
+   {
+    "name": "basic_inversion.param",
+    "content_key": "basic_inversion.param",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usp000hvnu/us/1539808472261/basic_inversion.param",
+    "path": "raw/v2/ffm/2011-03-11-tohoku/usp000hvnu/1539808472261/basic_inversion.param",
+    "bytes": 55405,
+    "sha256": "9632217695585cc562b4ac87f64b9ceb6c35a9fd30e050271628a472510228bb"
+   },
+   {
+    "name": "surface_deformation.disp",
+    "content_key": "surface_deformation.disp",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usp000hvnu/us/1539808472261/surface_deformation.disp",
+    "path": "raw/v2/ffm/2011-03-11-tohoku/usp000hvnu/1539808472261/surface_deformation.disp",
+    "bytes": 29600,
+    "sha256": "dd0c0a723a3b398f2ba4e22ad2e35979cc4e201ec5baf2a5198d3544349d9f34"
+   },
+   {
+    "name": "properties.json",
+    "content_key": "properties.json",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usp000hvnu/us/1539808472261/properties.json",
+    "path": "raw/v2/ffm/2011-03-11-tohoku/usp000hvnu/1539808472261/properties.json",
+    "bytes": 1454,
+    "sha256": "8de7a5628ed0cdefcaa5309e1bcc50b6dfdd199706511c39488aadf166cd1ec7"
+   }
+  ]
+ },
+ {
+  "event_id": "2012-10-28-haida-gwaii",
+  "comcat_id": "usp000juhz",
+  "comcat_event": "usp000juhz",
+  "product": {
+   "type": "finite-fault",
+   "source": "us",
+   "code": "usp000juhz",
+   "update_time_ms": 1539808647426,
+   "preferred_weight": 158
+  },
+  "licence": "Public domain (U.S. Government work; USGS National Earthquake Information Center finite-fault product)",
+  "files": [
+   {
+    "name": "complete_inversion.fsp",
+    "content_key": "complete_inversion.fsp",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usp000juhz/us/1539808647426/complete_inversion.fsp",
+    "path": "raw/v2/ffm/2012-10-28-haida-gwaii/usp000juhz/1539808647426/complete_inversion.fsp",
+    "bytes": 18944,
+    "sha256": "95c56f5119e4b84ba968a172e7c791f8058190003f8f23093a393330a5cd18b7"
+   },
+   {
+    "name": "basic_inversion.param",
+    "content_key": "basic_inversion.param",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usp000juhz/us/1539808647426/basic_inversion.param",
+    "path": "raw/v2/ffm/2012-10-28-haida-gwaii/usp000juhz/1539808647426/basic_inversion.param",
+    "bytes": 30390,
+    "sha256": "669d04c512f1b403396f798ecfc65ba4d7f06f5d5c1615c78712f1f27954e688"
+   },
+   {
+    "name": "surface_deformation.disp",
+    "content_key": "surface_deformation.disp",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usp000juhz/us/1539808647426/surface_deformation.disp",
+    "path": "raw/v2/ffm/2012-10-28-haida-gwaii/usp000juhz/1539808647426/surface_deformation.disp",
+    "bytes": 29600,
+    "sha256": "d36473ee40e4b901093e58974f80f4bfcff19de0a9bd8b8d5b38aaf9d1d3c406"
+   },
+   {
+    "name": "properties.json",
+    "content_key": "properties.json",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usp000juhz/us/1539808647426/properties.json",
+    "path": "raw/v2/ffm/2012-10-28-haida-gwaii/usp000juhz/1539808647426/properties.json",
+    "bytes": 1064,
+    "sha256": "168218ac7b9d2fd2aa5cda5d7a4aae25e41a6db21230ccad4a98c98b84288d21"
+   }
+  ]
+ },
+ {
+  "event_id": "2013-02-06-santa-cruz",
+  "comcat_id": "usc000f1s0",
+  "comcat_event": "usc000f1s0",
+  "product": {
+   "type": "finite-fault",
+   "source": "us",
+   "code": "usc000f1s0",
+   "update_time_ms": 1539808669468,
+   "preferred_weight": 158
+  },
+  "licence": "Public domain (U.S. Government work; USGS National Earthquake Information Center finite-fault product)",
+  "files": [
+   {
+    "name": "complete_inversion.fsp",
+    "content_key": "complete_inversion.fsp",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usc000f1s0/us/1539808669468/complete_inversion.fsp",
+    "path": "raw/v2/ffm/2013-02-06-santa-cruz/usc000f1s0/1539808669468/complete_inversion.fsp",
+    "bytes": 26340,
+    "sha256": "51f5a325497b0c07801ebcbe8ffdb763841d8b181254052543857371b2254b0d"
+   },
+   {
+    "name": "basic_inversion.param",
+    "content_key": "basic_inversion.param",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usc000f1s0/us/1539808669468/basic_inversion.param",
+    "path": "raw/v2/ffm/2013-02-06-santa-cruz/usc000f1s0/1539808669468/basic_inversion.param",
+    "bytes": 43672,
+    "sha256": "fcd05ea3096ee5f9b132580bac0648c7d7066580d815e5a6a50095cd3b0bea9a"
+   },
+   {
+    "name": "surface_deformation.disp",
+    "content_key": "surface_deformation.disp",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usc000f1s0/us/1539808669468/surface_deformation.disp",
+    "path": "raw/v2/ffm/2013-02-06-santa-cruz/usc000f1s0/1539808669468/surface_deformation.disp",
+    "bytes": 29600,
+    "sha256": "b39650e95e692131d8af744106caf2db7c92b5b5e11c2d944a7aeabc6bc4ee6b"
+   },
+   {
+    "name": "properties.json",
+    "content_key": "properties.json",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usc000f1s0/us/1539808669468/properties.json",
+    "path": "raw/v2/ffm/2013-02-06-santa-cruz/usc000f1s0/1539808669468/properties.json",
+    "bytes": 1075,
+    "sha256": "9d1cc0f8826b42234272ba55c8f27c47877c05ab9c964accbef26bf09ec53c47"
+   }
+  ]
+ },
+ {
+  "event_id": "2014-04-01-iquique",
+  "comcat_id": "usc000nzvd",
+  "comcat_event": "usc000nzvd",
+  "product": {
+   "type": "finite-fault",
+   "source": "us",
+   "code": "usc000nzvd",
+   "update_time_ms": 1539808722675,
+   "preferred_weight": 158
+  },
+  "licence": "Public domain (U.S. Government work; USGS National Earthquake Information Center finite-fault product)",
+  "files": [
+   {
+    "name": "complete_inversion.fsp",
+    "content_key": "complete_inversion.fsp",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usc000nzvd/us/1539808722675/complete_inversion.fsp",
+    "path": "raw/v2/ffm/2014-04-01-iquique/usc000nzvd/1539808722675/complete_inversion.fsp",
+    "bytes": 42641,
+    "sha256": "3527d3f9baf92c7725485630d6ffb5c1a59b43b301aba8619741c8a329a16736"
+   },
+   {
+    "name": "basic_inversion.param",
+    "content_key": "basic_inversion.param",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usc000nzvd/us/1539808722675/basic_inversion.param",
+    "path": "raw/v2/ffm/2014-04-01-iquique/usc000nzvd/1539808722675/basic_inversion.param",
+    "bytes": 68804,
+    "sha256": "d98365ae4b734466245d8add874ccabaace329b7175449d18b2c545c756fcd6c"
+   },
+   {
+    "name": "surface_deformation.disp",
+    "content_key": "surface_deformation.disp",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usc000nzvd/us/1539808722675/surface_deformation.disp",
+    "path": "raw/v2/ffm/2014-04-01-iquique/usc000nzvd/1539808722675/surface_deformation.disp",
+    "bytes": 29600,
+    "sha256": "5a6b3f592d502ec6613d5c412a066589f19b5adbeff3f56e2cf749a8d28a5627"
+   },
+   {
+    "name": "properties.json",
+    "content_key": "properties.json",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usc000nzvd/us/1539808722675/properties.json",
+    "path": "raw/v2/ffm/2014-04-01-iquique/usc000nzvd/1539808722675/properties.json",
+    "bytes": 1826,
+    "sha256": "077463ed5edb62574011e1d224af59943ec23219361905a5f83eaadc68ce98ca"
+   }
+  ]
+ },
+ {
+  "event_id": "2015-09-16-illapel",
+  "comcat_id": "us20003k7a",
+  "comcat_event": "us20003k7a",
+  "product": {
+   "type": "finite-fault",
+   "source": "us",
+   "code": "us20003k7a",
+   "update_time_ms": 1539809967421,
+   "preferred_weight": 158
+  },
+  "licence": "Public domain (U.S. Government work; USGS National Earthquake Information Center finite-fault product)",
+  "files": [
+   {
+    "name": "complete_inversion.fsp",
+    "content_key": "complete_inversion.fsp",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us20003k7a/us/1539809967421/complete_inversion.fsp",
+    "path": "raw/v2/ffm/2015-09-16-illapel/us20003k7a/1539809967421/complete_inversion.fsp",
+    "bytes": 44092,
+    "sha256": "1d2137f6cc1b6644942119098215f33430b7c6f1d6ff753251c6472225740631"
+   },
+   {
+    "name": "basic_inversion.param",
+    "content_key": "basic_inversion.param",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us20003k7a/us/1539809967421/basic_inversion.param",
+    "path": "raw/v2/ffm/2015-09-16-illapel/us20003k7a/1539809967421/basic_inversion.param",
+    "bytes": 75212,
+    "sha256": "4e6c4474e5e6e6e22469b3e00f9ade500a87354ce170ad90121de6b5cacf01e2"
+   },
+   {
+    "name": "surface_deformation.disp",
+    "content_key": "surface_deformation.disp",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us20003k7a/us/1539809967421/surface_deformation.disp",
+    "path": "raw/v2/ffm/2015-09-16-illapel/us20003k7a/1539809967421/surface_deformation.disp",
+    "bytes": 29600,
+    "sha256": "8fa658f133d227df333f0e4758e0702f0e4b4d25415d6f5b70a262bd00320859"
+   },
+   {
+    "name": "properties.json",
+    "content_key": "properties.json",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us20003k7a/us/1539809967421/properties.json",
+    "path": "raw/v2/ffm/2015-09-16-illapel/us20003k7a/1539809967421/properties.json",
+    "bytes": 1069,
+    "sha256": "c8fbe27a0f2d8aaf4792e3ddae4a25979a091187a770c585ad1d69dc2d57be91"
+   }
+  ]
+ },
+ {
+  "event_id": "2020-07-22-simeonof",
+  "comcat_id": "us7000asvb",
+  "comcat_event": "us7000asvb",
+  "product": {
+   "type": "finite-fault",
+   "source": "us",
+   "code": "us7000asvb",
+   "update_time_ms": 1595974250619,
+   "preferred_weight": 8
+  },
+  "licence": "Public domain (U.S. Government work; USGS National Earthquake Information Center finite-fault product)",
+  "files": [
+   {
+    "name": "complete_inversion.fsp",
+    "content_key": "complete_inversion.fsp",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000asvb/us/1595974250619/complete_inversion.fsp",
+    "path": "raw/v2/ffm/2020-07-22-simeonof/us7000asvb/1595974250619/complete_inversion.fsp",
+    "bytes": 34278,
+    "sha256": "2fb9cc04312becf4596f19a789796a45d9e05ecaac5f528177e544bf56549003"
+   },
+   {
+    "name": "basic_inversion.param",
+    "content_key": "basic_inversion.param",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000asvb/us/1595974250619/basic_inversion.param",
+    "path": "raw/v2/ffm/2020-07-22-simeonof/us7000asvb/1595974250619/basic_inversion.param",
+    "bytes": 57781,
+    "sha256": "a878a1bf246cda5d673c0dcd02412613c71cf78f5b49599e2514e97c3403cf6f"
+   },
+   {
+    "name": "surface_deformation.disp",
+    "content_key": "surface_deformation.disp",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000asvb/us/1595974250619/surface_deformation.disp",
+    "path": "raw/v2/ffm/2020-07-22-simeonof/us7000asvb/1595974250619/surface_deformation.disp",
+    "bytes": 860044,
+    "sha256": "c77d745d4994dd5cc4a3ee833cad578d82874bc8b4dc7c11616b8856b37e7fd0"
+   },
+   {
+    "name": "properties.json",
+    "content_key": "properties.json",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000asvb/us/1595974250619/properties.json",
+    "path": "raw/v2/ffm/2020-07-22-simeonof/us7000asvb/1595974250619/properties.json",
+    "bytes": 1081,
+    "sha256": "940aa772e6ca8a26257ca966de48586fe0503ceb27be1b6fcc21709f03044c95"
+   }
+  ]
+ },
+ {
+  "event_id": "2021-03-04-kermadec",
+  "comcat_id": "us7000dflf",
+  "comcat_event": "us7000dflf",
+  "product": {
+   "type": "finite-fault",
+   "source": "us",
+   "code": "us7000dflf_1",
+   "update_time_ms": 1615670891565,
+   "preferred_weight": 158
+  },
+  "licence": "Public domain (U.S. Government work; USGS National Earthquake Information Center finite-fault product)",
+  "files": [
+   {
+    "name": "complete_inversion.fsp",
+    "content_key": "complete_inversion.fsp",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000dflf_1/us/1615670891565/complete_inversion.fsp",
+    "path": "raw/v2/ffm/2021-03-04-kermadec/us7000dflf_1/1615670891565/complete_inversion.fsp",
+    "bytes": 44575,
+    "sha256": "d0aafe871d683e6ac61a91a11b033d6153aa912c6256ec12ab1b4b6439e11676"
+   },
+   {
+    "name": "basic_inversion.param",
+    "content_key": "basic_inversion.param",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000dflf_1/us/1615670891565/basic_inversion.param",
+    "path": "raw/v2/ffm/2021-03-04-kermadec/us7000dflf_1/1615670891565/basic_inversion.param",
+    "bytes": 76209,
+    "sha256": "c1de32b8b7a6ed2f50ce856079e88573d1e5b470fde2f1620965329b7f8ffa5b"
+   },
+   {
+    "name": "surface_deformation.disp",
+    "content_key": "surface_deformation.disp",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000dflf_1/us/1615670891565/surface_deformation.disp",
+    "path": "raw/v2/ffm/2021-03-04-kermadec/us7000dflf_1/1615670891565/surface_deformation.disp",
+    "bytes": 860044,
+    "sha256": "0cbbd9f5f4a33a077e4266ff7c892d114ca53bf9ff890341b37bbfe936cc2d2e"
+   },
+   {
+    "name": "properties.json",
+    "content_key": "properties.json",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000dflf_1/us/1615670891565/properties.json",
+    "path": "raw/v2/ffm/2021-03-04-kermadec/us7000dflf_1/1615670891565/properties.json",
+    "bytes": 1210,
+    "sha256": "a4975db11f0e536826089ed7a68d67ed2d9e76400682ae96b9ac28f003674728"
+   }
+  ]
+ },
+ {
+  "event_id": "2021-07-29-chignik",
+  "comcat_id": "ak0219neiszm",
+  "comcat_event": "ak0219neiszm",
+  "product": {
+   "type": "finite-fault",
+   "source": "us",
+   "code": "ak0219neiszm_2",
+   "update_time_ms": 1635193034829,
+   "preferred_weight": 53
+  },
+  "licence": "Public domain (U.S. Government work; USGS National Earthquake Information Center finite-fault product)",
+  "files": [
+   {
+    "name": "complete_inversion.fsp",
+    "content_key": "complete_inversion.fsp",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/ak0219neiszm_2/us/1635193034829/complete_inversion.fsp",
+    "path": "raw/v2/ffm/2021-07-29-chignik/ak0219neiszm_2/1635193034829/complete_inversion.fsp",
+    "bytes": 30859,
+    "sha256": "72710fd08893b649f734deea85445524e4628734aaec713680076ff56b08e41b"
+   },
+   {
+    "name": "basic_inversion.param",
+    "content_key": "basic_inversion.param",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/ak0219neiszm_2/us/1635193034829/basic_inversion.param",
+    "path": "raw/v2/ffm/2021-07-29-chignik/ak0219neiszm_2/1635193034829/basic_inversion.param",
+    "bytes": 46126,
+    "sha256": "b7919b6048eaa5cc0b2ead33e36ee917b2e955468d71fc1ef8c59496544b30fc"
+   },
+   {
+    "name": "surface_deformation.disp",
+    "content_key": "surface_deformation.disp",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/ak0219neiszm_2/us/1635193034829/surface_deformation.disp",
+    "path": "raw/v2/ffm/2021-07-29-chignik/ak0219neiszm_2/1635193034829/surface_deformation.disp",
+    "bytes": 123312,
+    "sha256": "896562bff18b49cde15dc8614f033f49cc4a0fdea165ab6c48597e43d31592e2"
+   },
+   {
+    "name": "properties.json",
+    "content_key": "properties.json",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/ak0219neiszm_2/us/1635193034829/properties.json",
+    "path": "raw/v2/ffm/2021-07-29-chignik/ak0219neiszm_2/1635193034829/properties.json",
+    "bytes": 1252,
+    "sha256": "cca75fca30b1ea7b04da17454cbf78fde5065b9c30a91ac46377048bda5c6594"
+   }
+  ]
+ },
+ {
+  "event_id": "2025-07-29-kamchatka",
+  "comcat_id": "us6000qw60",
+  "comcat_event": "us6000qw60",
+  "product": {
+   "type": "finite-fault",
+   "source": "us",
+   "code": "us6000qw60_1",
+   "update_time_ms": 1763589364802,
+   "preferred_weight": 158
+  },
+  "licence": "Public domain (U.S. Government work; USGS National Earthquake Information Center finite-fault product)",
+  "files": [
+   {
+    "name": "complete_inversion.fsp",
+    "content_key": "complete_inversion.fsp",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000qw60_1/us/1763589364802/complete_inversion.fsp",
+    "path": "raw/v2/ffm/2025-07-29-kamchatka/us6000qw60_1/1763589364802/complete_inversion.fsp",
+    "bytes": 49217,
+    "sha256": "0f348e3b7952cdb61a0358aa6abea43f77a7da3d217134ffdf360307d43fa36d"
+   },
+   {
+    "name": "basic_inversion.param",
+    "content_key": "basic_inversion.param",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000qw60_1/us/1763589364802/basic_inversion.param",
+    "path": "raw/v2/ffm/2025-07-29-kamchatka/us6000qw60_1/1763589364802/basic_inversion.param",
+    "bytes": 73651,
+    "sha256": "190b31abed85bef48da6804ae95cc9fe6dbb4d4b967deb8586bbc9fba5dabca6"
+   },
+   {
+    "name": "surface_deformation.disp",
+    "content_key": "surface_deformation.disp",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000qw60_1/us/1763589364802/surface_deformation.disp",
+    "path": "raw/v2/ffm/2025-07-29-kamchatka/us6000qw60_1/1763589364802/surface_deformation.disp",
+    "bytes": 123312,
+    "sha256": "3b3e2568c31d3b1c50bf190554fcd0f0ba1a38be8ff0c454b10756cba33eeddf"
+   },
+   {
+    "name": "properties.json",
+    "content_key": "properties.json",
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000qw60_1/us/1763589364802/properties.json",
+    "path": "raw/v2/ffm/2025-07-29-kamchatka/us6000qw60_1/1763589364802/properties.json",
+    "bytes": 1641,
+    "sha256": "ea38ca89b1bb3f96d0af3ffd18bedb3fed28cc46947010f1972ff0524990ff03"
+   }
+  ]
+ }
+]
