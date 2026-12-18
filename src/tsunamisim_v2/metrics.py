@@ -4,13 +4,20 @@ DART (deep water, linear regime, the solver's cleanest test):
   - observed residual = DART height minus V1's tide fit on the 3 days before the origin
     (``tsunamisim_core.dart.residual``), transmission spikes dropped, averaged into 1-minute bins (15-s samples are
     averaged, which also damps seismic noise);
+  - observed minutes before the seismic coda has passed (distance / 3.5 km/s + 10 min) are dropped: near-field
+    DART pressure records ring with seismic and coseismic signals that are not sea-surface waves;
   - model onset t_m0 = first minute with |eta| >= 10 % of the station's 24-h maximum modelled |eta|;
   - first-wave window W = [t_m0 - 10 min, t_m0 + 120 min] (V1's DART window is 2 h);
+  - baseline: each series minus its median over the pre-arrival part of W (at least 5 observed minutes before
+    t_m0, else W's first 10 observed minutes), so a tide-fit offset does not count as wave;
   - peak ratio = max |model| / max |observed| over W, used only when >= 80 % of W's minutes have observed bins and
     the observed peak exceeds 3 x the pre-origin noise and 2 cm;
+  - stations west of 125E and south of 5S (Indian Ocean side of Indonesia and Australia) are left out: the Pacific
+    domain does not contain their wave paths;
   - arrival: the lag L (minutes, sub-minute by parabolic interpolation) maximising the normalised cross-correlation of
-    observed and modelled series over W within +/- 20 min; arrival error = -L / observed travel time, where the
-    observed travel time is t_m0 + L - origin (negative = model early).
+    observed and modelled series over the first-wave part of W, [t_m0 - 10 min, t_m0 + 60 min], within +/- 20 min; arrival error = -L / observed travel time, where the
+    observed travel time is t_m0 + L - origin (negative = model early); reported only when the correlation is at
+    least 0.6 and L is not at the edge of the search range.
 
 Tide-gauge zones (V1 truth): for every zone observed in truth.json, the model's H2 and Z (same definitions and
 0.02 m zig-zag as truth) over the zone's truth window [T_onset, T_onset + 12 h] clipped to the run; Aida's K and kappa
@@ -30,10 +37,14 @@ from tsunamisim_core import dart as v1dart
 from tsunamisim_core.truth import zigzag_extrema
 
 ONSET_FRAC = 0.10
+ARRIVAL_AFTER_MIN = 60
 WIN_BEFORE_MIN = 10
 WIN_AFTER_MIN = 120
 MIN_COVERAGE = 0.8
 MAX_LAG_MIN = 20
+MIN_XCORR = 0.6
+SEISMIC_KM_S = 3.5
+SEISMIC_PAD_MIN = 10.0
 OBS_MIN_PEAK_M = 0.02
 GAUGE_MIN_H2 = 0.3
 
@@ -109,6 +120,10 @@ def _xcorr_lag(o: np.ndarray, m: np.ndarray, max_lag: int) -> tuple[float | None
 def dart_compare(rec: dict, t_s: np.ndarray, eta: np.ndarray, origin: float) -> dict:
     """Compare one DART record with the modelled series (t_s seconds after origin, 1-min sampling)."""
     out = {"station": str(rec["station"]), "distance_km": rec.get("distance_km")}
+    lon360 = float(rec.get("lon", 0.0)) % 360.0
+    if lon360 < 125.0 and float(rec.get("lat", 0.0)) < -5.0:
+        out["status"] = "Indian Ocean station (wave path outside the Pacific domain)"
+        return out
     n = t_s.size
     a = float(np.max(np.abs(eta)))
     out["model_max_24h_m"] = a
@@ -122,7 +137,18 @@ def dart_compare(rec: dict, t_s: np.ndarray, eta: np.ndarray, origin: float) -> 
     obs = np.full(n, np.nan)
     sel = (mk >= 0) & (mk < n)
     obs[mk[sel]] = mv[sel]
-    ow, mw = obs[w0:w1 + 1], eta[w0:w1 + 1]
+    if rec.get("distance_km") is not None:
+        t_seis = float(rec["distance_km"]) / SEISMIC_KM_S / 60.0 + SEISMIC_PAD_MIN
+        obs[: min(n, math.ceil(t_seis))] = np.nan
+        out["seismic_mask_min"] = round(t_seis, 1)
+    ow, mw = obs[w0:w1 + 1].copy(), eta[w0:w1 + 1].copy()
+    pre = np.flatnonzero(np.isfinite(ow[: i0 - w0]))
+    base_idx = pre if pre.size >= 5 else np.flatnonzero(np.isfinite(ow))[:10]
+    if base_idx.size:
+        ob, mb = float(np.median(ow[base_idx])), float(np.median(mw[base_idx]))
+        ow -= ob
+        mw -= mb
+        out["obs_baseline_m"] = round(ob, 4)
     cov = float(np.isfinite(ow).mean())
     out.update({"window_min": [w0, w1], "obs_coverage": round(cov, 3),
                 "obs_noise_m": None if sigma is None else round(sigma, 4)})
@@ -138,13 +164,16 @@ def dart_compare(rec: dict, t_s: np.ndarray, eta: np.ndarray, origin: float) -> 
         out["status"] = f"observed peak below max(2 cm, 3 x noise) = {floor:.3f} m"
         return out
     out["peak_ratio"] = mod_peak / obs_peak
-    lag, corr = _xcorr_lag(ow, mw, MAX_LAG_MIN)
+    na = min(ow.size, i0 - w0 + ARRIVAL_AFTER_MIN + 1)
+    lag, corr = _xcorr_lag(ow[:na], mw[:na], MAX_LAG_MIN)
     out["xcorr"] = corr
-    if lag is not None:
+    if lag is not None and corr is not None and corr >= MIN_XCORR and abs(lag) < MAX_LAG_MIN - 0.5:
         tt_obs_min = i0 + lag
         out["lag_min"] = lag
         out["obs_travel_min"] = tt_obs_min
         out["arrival_err_pct"] = -lag / tt_obs_min * 100.0 if tt_obs_min > 0 else None
+    elif lag is not None:
+        out["lag_min_unresolved"] = lag
     out["status"] = "ok"
     return out
 
@@ -220,14 +249,14 @@ def event_metrics(run_dir: str | Path, v1_data: str | Path) -> dict:
     ok_d = [d for d in darts if d.get("status") == "ok"]
     gate_g = [g for g in gauges if g.get("status") == "ok" and (g.get("obs_H2") or 0) >= GAUGE_MIN_H2]
     a = aida([g["obs_H2"] for g in gate_g], [g["model_H2"] for g in gate_g])
+    arr = [d["arrival_err_pct"] for d in ok_d if d.get("arrival_err_pct") is not None]
     summary = {
         "n_dart_ok": len(ok_d),
         "dart_peak_ratio_median": float(np.median([d["peak_ratio"] for d in ok_d])) if ok_d else None,
         "dart_within_20pct": sum(1 for d in ok_d if 0.8 <= d["peak_ratio"] <= 1.2),
-        "dart_arrival_err_pct_median": float(np.median([d["arrival_err_pct"] for d in ok_d
-                                                        if d.get("arrival_err_pct") is not None])) if ok_d else None,
-        "dart_arrival_within_3pct": sum(1 for d in ok_d if d.get("arrival_err_pct") is not None
-                                        and abs(d["arrival_err_pct"]) <= 3.0),
+        "n_dart_arrival": len(arr),
+        "dart_arrival_err_pct_median": float(np.median(arr)) if arr else None,
+        "dart_arrival_within_3pct": sum(1 for a in arr if abs(a) <= 3.0),
         "gauge_aida_H2": a,
     }
     return {"event_id": eid, "tag": run_dir.parent.name, "d_deg": run["grid"]["d_deg"], "dt_s": run["dt_s"],

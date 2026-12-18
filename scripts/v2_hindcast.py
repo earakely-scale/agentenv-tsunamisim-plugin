@@ -77,35 +77,38 @@ def cmd_metrics(tag: str, events) -> dict:
     all_d = [d for m in rows.values() for d in m["darts"] if d.get("status") == "ok"]
     all_g = [g for m in rows.values() for g in m["gauges"]
              if g.get("status") == "ok" and (g.get("obs_H2") or 0) >= metrics.GAUGE_MIN_H2]
+    arr = [d["arrival_err_pct"] for d in all_d if d.get("arrival_err_pct") is not None]
     pooled = {
         "n_dart": len(all_d),
         "dart_peak_ratio_median": float(np.median([d["peak_ratio"] for d in all_d])) if all_d else None,
         "dart_within_20pct": sum(1 for d in all_d if 0.8 <= d["peak_ratio"] <= 1.2),
-        "dart_arrival_abs_err_pct_median": float(np.median([abs(d["arrival_err_pct"]) for d in all_d
-                                                            if d.get("arrival_err_pct") is not None]))
-        if all_d else None,
-        "dart_arrival_within_3pct": sum(1 for d in all_d if d.get("arrival_err_pct") is not None
-                                        and abs(d["arrival_err_pct"]) <= 3.0),
+        "n_dart_arrival": len(arr),
+        "dart_arrival_err_pct_median": float(np.median(arr)) if arr else None,
+        "dart_arrival_abs_err_pct_median": float(np.median(np.abs(arr))) if arr else None,
+        "dart_arrival_within_3pct": sum(1 for a in arr if abs(a) <= 3.0),
         "gauge_aida_H2": metrics.aida([g["obs_H2"] for g in all_g], [g["model_H2"] for g in all_g]),
     }
     summary = {"tag": tag, "events": {k: v["summary"] for k, v in rows.items()}, "pooled": pooled}
     (OUT / tag / "summary.json").write_text(json.dumps(summary, indent=1, sort_keys=True) + "\n")
     d_deg = next(iter(rows.values()))["d_deg"] if rows else None
     print(f"\n### {tag} ({_fmt(d_deg * 60 if d_deg else None, '{:g}')}' grid)\n")
-    print("| Event | DARTs ok | DART peak ratio (median; each) | within 20% | arrival err % (median) | within 3% "
-          "| gauges (H2 >= 0.3 m) | Aida K | kappa |")
-    print("|---|---:|---|---:|---:|---:|---:|---:|---:|")
+    print("| Event | DARTs | DART peak ratio, median (each) | peaks within 20% | arrivals resolved | arrival err %, "
+          "median | arrivals within 3% | gauges (obs H2 >= 0.3 m) | Aida K | kappa |")
+    print("|---|---:|---|---:|---:|---:|---:|---:|---:|---:|")
     for eid, m in rows.items():
         s = m["summary"]
         ok = [d for d in m["darts"] if d.get("status") == "ok"]
         each = ", ".join(f"{d['station']} {d['peak_ratio']:.2f}" for d in ok)
         a = s["gauge_aida_H2"]
         print(f"| {eid} | {s['n_dart_ok']} | {_fmt(s['dart_peak_ratio_median'])} ({each}) | {s['dart_within_20pct']} "
-              f"| {_fmt(s['dart_arrival_err_pct_median'], '{:+.1f}')} | {s['dart_arrival_within_3pct']} "
+              f"| {s['n_dart_arrival']} | {_fmt(s['dart_arrival_err_pct_median'], '{:+.1f}')} "
+              f"| {s['dart_arrival_within_3pct']} "
               f"| {a['n']} | {_fmt(a['K'])} | {_fmt(a['kappa'])} |")
     a = pooled["gauge_aida_H2"]
     print(f"| **pooled** | {pooled['n_dart']} | {_fmt(pooled['dart_peak_ratio_median'])} | "
-          f"{pooled['dart_within_20pct']} | abs {_fmt(pooled['dart_arrival_abs_err_pct_median'], '{:.1f}')} "
+          f"{pooled['dart_within_20pct']} | {pooled['n_dart_arrival']} "
+          f"| {_fmt(pooled['dart_arrival_err_pct_median'], '{:+.1f}')} "
+          f"(abs {_fmt(pooled['dart_arrival_abs_err_pct_median'], '{:.1f}')}) "
           f"| {pooled['dart_arrival_within_3pct']} | {a['n']} | {_fmt(a['K'])} | {_fmt(a['kappa'])} |")
     return summary
 

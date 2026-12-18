@@ -38,11 +38,12 @@ def test_xcorr_lag_recovers_shift():
     assert abs(lag - 3.4) < 0.25 and c > 0.9
 
 
-def synthetic_dart(shift_min: float, amp_obs: float) -> dict:
+def synthetic_dart(shift_min: float, amp_obs: float, tide_scale: float = 1.0) -> dict:
     """V1-format DART record: 3 days of 15-min tide before the origin, 1-min event mode after it."""
     def tide(t):
         th = (t - ORIGIN) / 3600.0
-        return 4000.0 + 0.5 * np.cos(np.radians(28.9841042) * th) + 0.2 * np.cos(np.radians(15.0410686) * th + 1.0)
+        return 4000.0 + tide_scale * (0.5 * np.cos(np.radians(28.9841042) * th)
+                                      + 0.2 * np.cos(np.radians(15.0410686) * th + 1.0))
 
     samples = []
     for k in range(-3 * 96, 0):
@@ -66,10 +67,22 @@ def test_dart_compare_peak_ratio_and_arrival():
     # model is 2 min early on a ~102-min travel time
     assert abs(d["arrival_err_pct"] - (-d["lag_min"] / d["obs_travel_min"] * 100)) < 1e-9
     assert -2.3 < d["arrival_err_pct"] < -1.6
+    assert d["xcorr"] > 0.9
+
+
+def test_dart_compare_masks_seismic_coda_and_indian_ocean():
+    rec = synthetic_dart(shift_min=0.0, amp_obs=0.3)
+    rec["distance_km"] = 300.0
+    t_s = 60.0 * np.arange(24 * 60 + 1)
+    eta = wave(t_s / 60.0, 100.0, amp=0.3)
+    d = metrics.dart_compare(rec, t_s, eta, ORIGIN)
+    assert math.isclose(d["seismic_mask_min"], 300.0 / 3.5 / 60.0 + 10.0, abs_tol=0.05)
+    rec["lat"], rec["lon"] = -15.0, 117.0
+    assert metrics.dart_compare(rec, t_s, eta, ORIGIN)["status"].startswith("Indian Ocean")
 
 
 def test_dart_compare_rejects_sparse_or_quiet_records():
-    rec = synthetic_dart(shift_min=0.0, amp_obs=0.005)
+    rec = synthetic_dart(shift_min=0.0, amp_obs=0.005, tide_scale=0.0)
     t_s = 60.0 * np.arange(24 * 60 + 1)
     eta = wave(t_s / 60.0, 100.0, amp=0.27)
     assert metrics.dart_compare(rec, t_s, eta, ORIGIN)["status"].startswith("observed peak below")
