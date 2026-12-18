@@ -271,8 +271,9 @@ python scripts/v2_m1.py gate --gauge-grid raw/v2/grids/pacific_2m.npz
 ```
 
 `python scripts/v2_m1.py all` runs the 4′ chain in order. The results are deterministic for a given machine and
-thread count. The 2′ grid built on the box has a different file hash from the Mac's build (`96cac26…` against
-`26ce47…`, a 7-byte size difference); the 4′ grids match (`cfc8cc44…`).
+thread count. The 2′ grid built on the box had a different file hash from the Mac's build (`96cac26…` against
+`26ce47…`); the elevation arrays are identical, and the cause (download timestamps in the grid's metadata) is fixed
+in round 3 (`docs/v2/solver.md`, Bathymetry).
 
 ## First slice (2026-12-17): raw USGS sources, ten events
 
