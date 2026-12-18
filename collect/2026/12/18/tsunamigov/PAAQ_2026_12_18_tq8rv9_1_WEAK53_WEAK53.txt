@@ -1,0 +1,53 @@
+
+WEAK53 PAAQ 181305
+TIBAK1
+
+Tsunami Information Statement Number 1
+NWS National Tsunami Warning Center Palmer AK
+505 AM PST Fri Dec 18 2026
+
+...THIS IS A TSUNAMI INFORMATION STATEMENT FOR ALASKA, BRITISH
+   COLUMBIA, WASHINGTON, OREGON AND CALIFORNIA...
+
+EVALUATION
+----------
+ * There is no tsunami danger for the U.S. West Coast, British 
+   Columbia, or Alaska. 
+
+ * Based on earthquake information and historic tsunami records, 
+   the earthquake is not expected to generate a tsunami. 
+
+ * An earthquake has occurred with parameters listed below. 
+
+
+PRELIMINARY EARTHQUAKE PARAMETERS
+---------------------------------
+
+ * The following parameters are based on a rapid preliminary
+   assessment of the earthquake and changes may occur.
+
+ * Magnitude      7.2
+ * Origin Time    0355 AKST Dec 18 2026
+                  0455  PST Dec 18 2026
+                  1255  UTC Dec 18 2026
+ * Coordinates    43.8 North 147.7 East
+ * Depth          40 miles
+ * Location       near the Kuril Islands, Russia
+
+
+ADDITIONAL INFORMATION AND NEXT UPDATE
+--------------------------------------
+ * Refer to the internet site tsunami.gov for more information. 
+
+ * Pacific coastal regions outside California, Oregon, Washington, 
+   British Columbia, and Alaska should refer to the Pacific Tsunami 
+   Warning Center messages at tsunami.gov. 
+
+ * This will be the only U.S. National Tsunami Warning Center 
+   message issued for this event unless additional information 
+   becomes available. 
+
+$$
+
+
+

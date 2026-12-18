@@ -1,0 +1,14 @@
+{
+    "@context": {
+        "@version": "1.1",
+        "@vocab": "https://api.weather.gov/ontology#"
+    },
+    "@id": "https://api.weather.gov/products/c9085a83-b558-4574-8281-9b364646ef09",
+    "id": "c9085a83-b558-4574-8281-9b364646ef09",
+    "wmoCollectiveId": "WEAK63",
+    "issuingOffice": "PAAQ",
+    "issuanceTime": "2026-12-18T13:05:00+00:00",
+    "productCode": "TIB",
+    "productName": "Tsunami Bulletin",
+    "productText": "\n000\nWEAK63 PAAQ 181305\nTIBSPN\n\nBoletin Informativo de Tsunami Numero 1\nNWS Centro Nacional de Alerta de Tsunami Palmer AK\n505 AM PST Fri Dec 18 2026\n\n...ESTE ES UN MENSAJE INFORMATIVO DE TSUNAMI PARA ALASKA,\n   COLUMBIA BRITANICA, WASHINGTON, OREGON Y CALIFORNIA...\n\nEVALUACION\n----------\n * No existe peligro de tsunami para las areas indicadas arriba. \n\n * Basandose en informacion acerca del terremoto y los registros \n   historicos de tsunamis disponibles no se espera la generacion \n   de un tsunami. \n\n * Ha ocurrido un terremoto con los parametros indicados a \n   continuacion. \n\n\nPARAMETROS PRELIMINARES DEL TERREMOTO\n-------------------------------------\n\n * LOS SIGUIENTES PARAMETROS ESTAN BASADOS EN UNA EVALUACION\n   PRELIMINAR RAPIDA Y PUEDEN VARIAR.\n\n * Magnitud          7.2\n * Tiempo de Origen  0355 AKST Dec 18 2026\n                     0455  PST Dec 18 2026\n                     1255  UTC Dec 18 2026\n * Coordenadas       43.8 Norte 147.7 Este\n * Profundidad       40 millas\n * Localizacion      cerca de las Islas Kuriles, Rusia\n\n\nINFORMACION ADICIONAL Y PROXIMA ACTUALIZACION\n---------------------------------------------\n * Para acceder a informacion adicional consulte el sitio de \n   internet tsunami.gov. \n\n * Regiones costeras del Pacifico fuera de California, Oregon, \n   Washington, Columbia Britanica y Alaska deben referirse \n   a los mensanjes del Centro de Alerta de Tsunami del Pacifico \n   en tsunami.gov. \n\n * Este sera el unico mensaje proveniente del Centro Nacional de \n   Alerta de Tsunami de los Estados Unidos para este evento \n   a menos que se disponga de informacion adicional. \n\n$$\n\n"
+}

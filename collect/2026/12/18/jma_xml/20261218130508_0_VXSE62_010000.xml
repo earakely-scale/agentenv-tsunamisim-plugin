@@ -1,0 +1,868 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report xmlns="http://xml.kishou.go.jp/jmaxml1/" xmlns:jmx="http://xml.kishou.go.jp/jmaxml1/">
+<Control>
+<Title>長周期地震動に関する観測情報</Title>
+<DateTime>2026-12-18T13:05:08Z</DateTime>
+<Status>通常</Status>
+<EditorialOffice>気象庁本庁</EditorialOffice>
+<PublishingOffice>気象庁</PublishingOffice>
+</Control>
+<Head xmlns="http://xml.kishou.go.jp/jmaxml1/informationBasis1/">
+<Title>長周期地震動に関する観測情報</Title>
+<ReportDateTime>2026-12-18T22:05:00+09:00</ReportDateTime>
+<TargetDateTime>2026-12-18T22:05:00+09:00</TargetDateTime>
+<EventID>20261218215508</EventID>
+<InfoType>発表</InfoType>
+<Serial>1</Serial>
+<InfoKind>長周期地震動に関する観測情報</InfoKind>
+<InfoKindVersion>1.3_0</InfoKindVersion>
+<Headline>
+<Text>１８日２１時５５分ころの地震により、長周期地震動階級２を観測した地域があります。</Text>
+<Information type="長周期地震動に関する観測情報（細分区域）">
+<Item>
+<Kind><Name>長周期地震動階級２</Name></Kind>
+<Areas codeType="地震情報／細分区域">
+<Area><Name>網走地方</Name><Code>140</Code></Area>
+<Area><Name>根室地方中部</Name><Code>166</Code></Area>
+<Area><Name>宮城県北部</Name><Code>220</Code></Area>
+</Areas>
+</Item>
+<Item>
+<Kind><Name>長周期地震動階級１</Name></Kind>
+<Areas codeType="地震情報／細分区域">
+<Area><Name>石狩地方北部</Name><Code>100</Code></Area>
+<Area><Name>石狩地方南部</Name><Code>102</Code></Area>
+<Area><Name>空知地方中部</Name><Code>121</Code></Area>
+<Area><Name>北見地方</Name><Code>141</Code></Area>
+<Area><Name>日高地方東部</Name><Code>152</Code></Area>
+<Area><Name>十勝地方中部</Name><Code>156</Code></Area>
+<Area><Name>釧路地方北部</Name><Code>160</Code></Area>
+<Area><Name>釧路地方中南部</Name><Code>161</Code></Area>
+<Area><Name>根室地方北部</Name><Code>165</Code></Area>
+<Area><Name>根室地方南部</Name><Code>167</Code></Area>
+<Area><Name>青森県津軽北部</Name><Code>200</Code></Area>
+<Area><Name>青森県三八上北</Name><Code>202</Code></Area>
+<Area><Name>青森県下北</Name><Code>203</Code></Area>
+<Area><Name>岩手県内陸北部</Name><Code>212</Code></Area>
+<Area><Name>岩手県内陸南部</Name><Code>213</Code></Area>
+<Area><Name>山形県庄内</Name><Code>240</Code></Area>
+</Areas>
+</Item>
+</Information>
+</Headline>
+</Head>
+<Body xmlns="http://xml.kishou.go.jp/jmaxml1/body/seismology1/" xmlns:jmx_eb="http://xml.kishou.go.jp/jmaxml1/elementBasis1/">
+<Earthquake>
+<OriginTime>2026-12-18T21:54:00+09:00</OriginTime>
+<ArrivalTime>2026-12-18T21:55:00+09:00</ArrivalTime>
+<Hypocenter>
+<Area>
+<Name>北海道東方沖</Name>
+<Code type="震央地名">188</Code>
+<jmx_eb:Coordinate description="北緯４３．７度　東経１４７．０度　深さ　４０ｋｍ">+43.7+147.0-40000/</jmx_eb:Coordinate>
+</Area>
+</Hypocenter>
+<jmx_eb:Magnitude type="Mj" description="Ｍ７．２">7.2</jmx_eb:Magnitude>
+</Earthquake>
+<Intensity>
+<Observation>
+<CodeDefine>
+<Type xpath="Pref/Code">地震情報／都道府県等</Type>
+<Type xpath="Pref/Area/Code">地震情報／細分区域</Type>
+<Type xpath="Pref/Area/IntensityStation/Code">長周期地震動観測点</Type>
+</CodeDefine>
+<MaxInt>5+</MaxInt>
+<MaxLgInt>2</MaxLgInt>
+<LgCategory>2</LgCategory>
+<Pref>
+<Name>北海道</Name>
+<Code>01</Code>
+<MaxInt>5+</MaxInt>
+<MaxLgInt>2</MaxLgInt>
+<Area>
+<Name>網走地方</Name>
+<Code>140</Code>
+<MaxInt>5-</MaxInt>
+<MaxLgInt>2</MaxLgInt>
+<IntensityStation>
+<Name>斜里町本町</Name>
+<Code>0154500</Code>
+<Int>4</Int>
+<LgInt>2</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">2</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">2</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">2</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">2</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">2</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">1</LgIntPerPeriod>
+<Sva unit="cm/s">26.8</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">24.0</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">26.8</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">23.4</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">26.7</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">16.8</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">10.8</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">7.6</SvaPerPeriod>
+</IntensityStation>
+<IntensityStation>
+<Name>美幌町東３条</Name>
+<Code>0154301</Code>
+<Int>3</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">6.9</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">6.0</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">6.9</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">5.8</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">6.5</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">4.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">4.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">2.3</SvaPerPeriod>
+</IntensityStation>
+</Area>
+<Area>
+<Name>根室地方中部</Name>
+<Code>166</Code>
+<MaxInt>5+</MaxInt>
+<MaxLgInt>2</MaxLgInt>
+<IntensityStation>
+<Name>別海町常盤</Name>
+<Code>0169100</Code>
+<Int>5+</Int>
+<LgInt>2</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">2</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">2</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">2</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">2</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">1</LgIntPerPeriod>
+<Sva unit="cm/s">27.8</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">27.8</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">23.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">22.8</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">17.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">13.5</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">10.0</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">9.7</SvaPerPeriod>
+</IntensityStation>
+</Area>
+<Area>
+<Name>石狩地方北部</Name>
+<Code>100</Code>
+<MaxInt>3</MaxInt>
+<MaxLgInt>1</MaxLgInt>
+<IntensityStation>
+<Name>石狩市花川</Name>
+<Code>0123500</Code>
+<Int>2</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">6.1</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">3.5</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">4.9</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">6.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">4.5</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">4.7</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">4.5</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">3.5</SvaPerPeriod>
+</IntensityStation>
+</Area>
+<Area>
+<Name>石狩地方南部</Name>
+<Code>102</Code>
+<MaxInt>3</MaxInt>
+<MaxLgInt>1</MaxLgInt>
+<IntensityStation>
+<Name>新千歳空港</Name>
+<Code>0122401</Code>
+<Int>3</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">5.6</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">3.3</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">3.3</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">4.9</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">5.6</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">3.5</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">2.6</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">2.4</SvaPerPeriod>
+</IntensityStation>
+</Area>
+<Area>
+<Name>空知地方中部</Name>
+<Code>121</Code>
+<MaxInt>2</MaxInt>
+<MaxLgInt>1</MaxLgInt>
+<IntensityStation>
+<Name>滝川市大町</Name>
+<Code>0122500</Code>
+<Int>2</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">5.6</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">2.5</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">3.6</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">5.6</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">5.0</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">4.6</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">2.8</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">1.2</SvaPerPeriod>
+</IntensityStation>
+</Area>
+<Area>
+<Name>北見地方</Name>
+<Code>141</Code>
+<MaxInt>3</MaxInt>
+<MaxLgInt>1</MaxLgInt>
+<IntensityStation>
+<Name>北見市公園町</Name>
+<Code>0120800</Code>
+<Int>3</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">8.8</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">7.2</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">8.8</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">6.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">3.8</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">2.5</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">2.0</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">1.2</SvaPerPeriod>
+</IntensityStation>
+</Area>
+<Area>
+<Name>日高地方東部</Name>
+<Code>152</Code>
+<MaxInt>3</MaxInt>
+<MaxLgInt>1</MaxLgInt>
+<IntensityStation>
+<Name>浦河町潮見</Name>
+<Code>0160702</Code>
+<Int>3</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">5.1</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">5.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">4.2</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">3.6</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">2.6</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">2.3</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">1.7</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">1.9</SvaPerPeriod>
+</IntensityStation>
+</Area>
+<Area>
+<Name>十勝地方中部</Name>
+<Code>156</Code>
+<MaxInt>4</MaxInt>
+<MaxLgInt>1</MaxLgInt>
+<IntensityStation>
+<Name>帯広市東４条</Name>
+<Code>0120700</Code>
+<Int>3</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">7.9</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">6.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">6.8</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">7.9</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">6.5</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">4.7</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">4.0</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">3.6</SvaPerPeriod>
+</IntensityStation>
+<IntensityStation>
+<Name>十勝清水町南４条</Name>
+<Code>0163600</Code>
+<Int>3</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">9.7</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">9.7</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">6.0</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">2.4</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">1.8</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">1.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">1.2</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">1.2</SvaPerPeriod>
+</IntensityStation>
+<IntensityStation>
+<Name>本別町北２丁目</Name>
+<Code>0164600</Code>
+<Int>3</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">6.0</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">6.0</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">5.7</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">5.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">3.4</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">2.5</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">1.7</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">1.7</SvaPerPeriod>
+</IntensityStation>
+</Area>
+<Area>
+<Name>釧路地方北部</Name>
+<Code>160</Code>
+<MaxInt>4</MaxInt>
+<MaxLgInt>1</MaxLgInt>
+<IntensityStation>
+<Name>弟子屈町美里</Name>
+<Code>0166501</Code>
+<Int>3</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">6.9</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">6.9</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">6.9</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">5.8</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">4.2</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">3.0</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">2.0</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">1.6</SvaPerPeriod>
+</IntensityStation>
+</Area>
+<Area>
+<Name>釧路地方中南部</Name>
+<Code>161</Code>
+<MaxInt>5-</MaxInt>
+<MaxLgInt>1</MaxLgInt>
+<IntensityStation>
+<Name>浜中町湯沸</Name>
+<Code>0166300</Code>
+<Int>4</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">8.3</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">7.5</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">8.2</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">8.3</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">7.5</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">6.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">4.9</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">3.9</SvaPerPeriod>
+</IntensityStation>
+</Area>
+<Area>
+<Name>根室地方北部</Name>
+<Code>165</Code>
+<MaxInt>5-</MaxInt>
+<MaxLgInt>1</MaxLgInt>
+<IntensityStation>
+<Name>標津町古多糠</Name>
+<Code>0169300</Code>
+<Int>4</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">11.4</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">10.4</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">11.4</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">10.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">10.3</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">8.8</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">5.5</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">3.6</SvaPerPeriod>
+</IntensityStation>
+<IntensityStation>
+<Name>羅臼町春日</Name>
+<Code>0169400</Code>
+<Int>3</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">7.8</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">7.8</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">7.0</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">4.8</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">4.3</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">3.6</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">2.6</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">2.2</SvaPerPeriod>
+</IntensityStation>
+</Area>
+<Area>
+<Name>根室地方南部</Name>
+<Code>167</Code>
+<MaxInt>5-</MaxInt>
+<MaxLgInt>1</MaxLgInt>
+<IntensityStation>
+<Name>根室市弥栄</Name>
+<Code>0122300</Code>
+<Int>4</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">7.0</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">6.5</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">6.9</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">7.0</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">6.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">5.0</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">4.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">3.4</SvaPerPeriod>
+</IntensityStation>
+<IntensityStation>
+<Name>根室市豊里</Name>
+<Code>0122301</Code>
+<Int>4</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">6.9</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">5.4</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">6.5</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">6.9</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">6.5</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">5.4</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">4.8</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">4.2</SvaPerPeriod>
+</IntensityStation>
+</Area>
+</Pref>
+<Pref>
+<Name>宮城県</Name>
+<Code>04</Code>
+<MaxInt>3</MaxInt>
+<MaxLgInt>2</MaxLgInt>
+<Area>
+<Name>宮城県北部</Name>
+<Code>220</Code>
+<MaxInt>3</MaxInt>
+<MaxLgInt>2</MaxLgInt>
+<IntensityStation>
+<Name>涌谷町新町裏</Name>
+<Code>0450100</Code>
+<Int>3</Int>
+<LgInt>2</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">2</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">15.1</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">15.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">6.2</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">1.6</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">1.6</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">1.2</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">0.7</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">0.5</SvaPerPeriod>
+</IntensityStation>
+<IntensityStation>
+<Name>登米市中田町</Name>
+<Code>0421200</Code>
+<Int>3</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">5.2</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">5.2</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">2.5</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">1.4</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">1.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">0.8</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">0.5</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">0.3</SvaPerPeriod>
+</IntensityStation>
+<IntensityStation>
+<Name>大崎市古川三日町</Name>
+<Code>0421500</Code>
+<Int>3</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">5.7</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">5.0</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">5.7</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">3.7</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">4.6</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">2.8</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">1.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">0.7</SvaPerPeriod>
+</IntensityStation>
+<IntensityStation>
+<Name>大崎市古川大崎</Name>
+<Code>0421501</Code>
+<Int>2</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">5.0</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">3.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">5.0</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">3.7</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">3.6</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">2.5</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">1.2</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">0.7</SvaPerPeriod>
+</IntensityStation>
+</Area>
+</Pref>
+<Pref>
+<Name>青森県</Name>
+<Code>02</Code>
+<MaxInt>4</MaxInt>
+<MaxLgInt>1</MaxLgInt>
+<Area>
+<Name>青森県津軽北部</Name>
+<Code>200</Code>
+<MaxInt>3</MaxInt>
+<MaxLgInt>1</MaxLgInt>
+<IntensityStation>
+<Name>青森市花園</Name>
+<Code>0220100</Code>
+<Int>3</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">7.0</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">7.0</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">6.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">4.6</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">2.6</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">1.2</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">0.8</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">0.7</SvaPerPeriod>
+</IntensityStation>
+<IntensityStation>
+<Name>五所川原市栄町</Name>
+<Code>0220500</Code>
+<Int>2</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">7.9</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">4.0</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">6.9</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">7.9</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">4.0</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">2.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">1.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">0.6</SvaPerPeriod>
+</IntensityStation>
+</Area>
+<Area>
+<Name>青森県三八上北</Name>
+<Code>202</Code>
+<MaxInt>4</MaxInt>
+<MaxLgInt>1</MaxLgInt>
+<IntensityStation>
+<Name>六ヶ所村尾駮</Name>
+<Code>0241100</Code>
+<Int>3</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">5.1</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">4.8</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">5.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">4.6</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">2.4</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">1.2</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">0.8</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">0.6</SvaPerPeriod>
+</IntensityStation>
+<IntensityStation>
+<Name>五戸町古舘</Name>
+<Code>0244200</Code>
+<Int>3</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">9.5</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">7.6</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">7.6</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">9.5</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">5.6</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">2.9</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">2.3</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">1.5</SvaPerPeriod>
+</IntensityStation>
+</Area>
+<Area>
+<Name>青森県下北</Name>
+<Code>203</Code>
+<MaxInt>4</MaxInt>
+<MaxLgInt>1</MaxLgInt>
+<IntensityStation>
+<Name>むつ市金曲</Name>
+<Code>0220800</Code>
+<Int>3</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">7.1</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">7.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">7.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">4.3</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">4.3</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">3.2</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">2.5</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">1.9</SvaPerPeriod>
+</IntensityStation>
+<IntensityStation>
+<Name>東通村砂子又蒲谷地</Name>
+<Code>0242400</Code>
+<Int>3</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">5.2</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">5.2</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">4.3</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">2.7</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">1.5</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">0.9</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">0.6</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">0.6</SvaPerPeriod>
+</IntensityStation>
+</Area>
+</Pref>
+<Pref>
+<Name>岩手県</Name>
+<Code>03</Code>
+<MaxInt>4</MaxInt>
+<MaxLgInt>1</MaxLgInt>
+<Area>
+<Name>岩手県内陸北部</Name>
+<Code>212</Code>
+<MaxInt>4</MaxInt>
+<MaxLgInt>1</MaxLgInt>
+<IntensityStation>
+<Name>二戸市福岡</Name>
+<Code>0321301</Code>
+<Int>3</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">8.1</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">6.3</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">8.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">4.0</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">2.0</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">1.2</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">0.8</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">0.5</SvaPerPeriod>
+</IntensityStation>
+</Area>
+<Area>
+<Name>岩手県内陸南部</Name>
+<Code>213</Code>
+<MaxInt>3</MaxInt>
+<MaxLgInt>1</MaxLgInt>
+<IntensityStation>
+<Name>奥州市水沢大鐘町</Name>
+<Code>0321500</Code>
+<Int>3</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">6.5</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">6.5</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">5.5</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">3.7</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">2.9</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">1.8</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">1.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">0.7</SvaPerPeriod>
+</IntensityStation>
+</Area>
+</Pref>
+<Pref>
+<Name>山形県</Name>
+<Code>06</Code>
+<MaxInt>3</MaxInt>
+<MaxLgInt>1</MaxLgInt>
+<Area>
+<Name>山形県庄内</Name>
+<Code>240</Code>
+<MaxInt>2</MaxInt>
+<MaxLgInt>1</MaxLgInt>
+<IntensityStation>
+<Name>酒田市亀ケ崎</Name>
+<Code>0620402</Code>
+<Int>2</Int>
+<LgInt>1</LgInt>
+<LgIntPerPeriod PeriodicBand="1" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="2" PeriodUnit="秒台">1</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="3" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="4" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="5" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="6" PeriodUnit="秒台">0</LgIntPerPeriod>
+<LgIntPerPeriod PeriodicBand="7" PeriodUnit="秒台">0</LgIntPerPeriod>
+<Sva unit="cm/s">6.9</Sva>
+<SvaPerPeriod unit="cm/s" PeriodicBand="1" PeriodUnit="秒台">4.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="2" PeriodUnit="秒台">6.9</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="3" PeriodUnit="秒台">4.2</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="4" PeriodUnit="秒台">2.7</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="5" PeriodUnit="秒台">2.7</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="6" PeriodUnit="秒台">2.1</SvaPerPeriod>
+<SvaPerPeriod unit="cm/s" PeriodicBand="7" PeriodUnit="秒台">1.6</SvaPerPeriod>
+</IntensityStation>
+</Area>
+</Pref>
+</Observation>
+</Intensity>
+<Comments>
+<ForecastComment codeType="固定付加文">
+<Text>この地震について、緊急地震速報を発表しています。</Text>
+<Code>0241</Code>
+</ForecastComment>
+<FreeFormComment>各長周期地震動階級に対する簡易な現象表現
+ 階級１やや大きな揺れ
+ 階級２大きな揺れ
+ 階級３非常に大きな揺れ
+ 階級４極めて大きな揺れ
+波形、スペクトル等、本地震の長周期地震動に関する詳細な情報は気象庁の長周期地震動に関する観測情報のウェブサイト ( https://www.data.jma.go.jp/eew/data/ltpgm/event.php?eventId=20261218215508 ) もあわせてご活用ください。
+</FreeFormComment>
+<URI>https://www.data.jma.go.jp/eew/data/ltpgm/event.php?eventId=20261218215508</URI>
+</Comments>
+</Body>
+</Report>
