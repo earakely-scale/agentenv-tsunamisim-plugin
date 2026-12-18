@@ -18,9 +18,10 @@ at the coast). Domain edges are open: the outgoing characteristic of the linear 
 radiation condition of COMCOT), absorbs normal incidence exactly and reflects (1 - cos a)/(1 + cos a) of a wave at
 angle a from the normal. A face depth is the mean of its two cell depths.
 
-``speed_factor`` (default 1, pure long-wave theory) scales every wave speed by replacing g with g * speed_factor^2;
-0.985 reproduces V1's travel-time correction for elastic loading, compressibility and self-gravitation (Watada,
-Kusumoto & Satake 2014), which long-wave theory on a rigid Earth misses (far-field arrivals 1-2 % early).
+``speed_factor`` scales every wave speed by replacing g with g * speed_factor^2. The default, 0.985 (V2 solver
+default since 2026-12-18, docs/v2/PLAN.md decision 2-3), reproduces V1's travel-time correction for elastic loading,
+compressibility and self-gravitation (Watada, Kusumoto & Satake 2014), which long-wave theory on a rigid Earth misses
+(far-field arrivals 1-2 % early); 1.0 is pure long-wave theory.
 
 The time step is the largest step that divides 60 s and satisfies the 2-D CFL condition
 dt <= courant / (c sqrt(1/dx^2 + 1/dy^2)) over every wet cell (c = sqrt(g h)).
@@ -41,6 +42,7 @@ import numpy as np
 G = 9.81
 EARTH_RADIUS_M = 6371000.0
 OMEGA = 7.2921159e-5
+DEFAULT_SPEED_FACTOR = 0.985
 
 
 @dataclass
@@ -102,7 +104,7 @@ class Station:
 
 class LinearSWE:
     def __init__(self, grid: Grid, *, h_wall: float = 10.0, coriolis: bool = True, courant: float = 0.8,
-                 dt: float | None = None, open_boundary: bool = True, threads: int = 1, speed_factor: float = 1.0):
+                 dt: float | None = None, open_boundary: bool = True, threads: int = 1, speed_factor: float = DEFAULT_SPEED_FACTOR):
         self.grid = grid
         self.h_wall = float(h_wall)
         self.coriolis = bool(coriolis)

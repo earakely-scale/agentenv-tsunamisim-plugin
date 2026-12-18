@@ -25,7 +25,7 @@ def gaussian_in_lon(g: Grid, lon_c: float, sigma: float) -> np.ndarray:
 
 def test_wave_speed_and_split_on_flat_channel():
     g = channel()
-    m = LinearSWE(g, coriolis=False)
+    m = LinearSWE(g, coriolis=False, speed_factor=1.0)      # pure long-wave theory: c = sqrt(g h)
     m.set_initial(gaussian_in_lon(g, 20.0, 1.0))
     T = 3000.0
     n = round(T / m.dt)
@@ -50,7 +50,7 @@ def test_wave_speed_and_split_on_flat_channel():
 
 def test_open_ends_absorb_outgoing_waves():
     g = channel()
-    m = LinearSWE(g, coriolis=False)
+    m = LinearSWE(g, coriolis=False, speed_factor=1.0)
     m.set_initial(gaussian_in_lon(g, 20.0, 1.0))
     v0 = m.volume()
     # both halves need about 22 deg / (198 m/s) = 3.4 h to leave; run 5 h
@@ -86,6 +86,10 @@ def test_time_step_divides_a_minute_and_satisfies_cfl():
     assert m.dt <= m.dt_cfl
     with pytest.raises(ValueError):
         LinearSWE(g, dt=2 * m.dt_cfl)
+
+
+def test_default_speed_factor_is_0985():
+    assert LinearSWE(channel(), coriolis=False).speed_factor == 0.985
 
 
 def test_speed_factor_slows_the_wave():

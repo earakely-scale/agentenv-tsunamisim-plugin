@@ -150,7 +150,7 @@ def main() -> None:
         p.add_argument("--horizontal", action="store_true")
         p.add_argument("--no-coriolis", action="store_true")
         p.add_argument("--h-wall", type=float, default=10.0)
-        p.add_argument("--speed-factor", type=float, default=1.0)
+        p.add_argument("--speed-factor", type=float, default=hindcast.DEFAULT_SPEED_FACTOR)
     p = sub.add_parser("metrics")
     p.add_argument("--tag", required=True)
     p.add_argument("--events", default=",".join(EVENTS))

@@ -89,6 +89,26 @@ def dart_observed_minutes(rec: dict, origin: float, t_end: float) -> tuple[np.nd
     return uk, sums / cnt, sigma
 
 
+def seismic_mask_min(rec: dict) -> float | None:
+    """Minutes after the origin before which the DART record is seismic coda, not sea surface."""
+    if rec.get("distance_km") is None:
+        return None
+    return float(rec["distance_km"]) / SEISMIC_KM_S / 60.0 + SEISMIC_PAD_MIN
+
+
+def dart_observed_series(rec: dict, origin: float, n: int) -> tuple[np.ndarray, float | None]:
+    """Observed residual per minute since origin, minutes 0 .. n-1 (NaN where missing or in the seismic coda),
+    and the pre-origin noise std: exactly the series :func:`dart_compare` compares with a run of n minutes."""
+    mk, mv, sigma = dart_observed_minutes(rec, origin, origin + 60.0 * (n - 1))
+    obs = np.full(n, np.nan)
+    sel = (mk >= 0) & (mk < n)
+    obs[mk[sel]] = mv[sel]
+    t_seis = seismic_mask_min(rec)
+    if t_seis is not None:
+        obs[: min(n, math.ceil(t_seis))] = np.nan
+    return obs, sigma
+
+
 def _xcorr_lag(o: np.ndarray, m: np.ndarray, max_lag: int) -> tuple[float | None, float | None]:
     """Lag L (minutes) maximising corr(o(t), m(t - L)) over valid samples of o; parabolic refinement."""
     best = []
@@ -133,13 +153,11 @@ def dart_compare(rec: dict, t_s: np.ndarray, eta: np.ndarray, origin: float) -> 
     i0 = int(np.flatnonzero(np.abs(eta) >= ONSET_FRAC * a)[0])
     out["model_onset_min"] = i0
     w0, w1 = max(0, i0 - WIN_BEFORE_MIN), min(n - 1, i0 + WIN_AFTER_MIN)
-    mk, mv, sigma = dart_observed_minutes(rec, origin, origin + float(t_s[-1]))
-    obs = np.full(n, np.nan)
-    sel = (mk >= 0) & (mk < n)
-    obs[mk[sel]] = mv[sel]
-    if rec.get("distance_km") is not None:
-        t_seis = float(rec["distance_km"]) / SEISMIC_KM_S / 60.0 + SEISMIC_PAD_MIN
-        obs[: min(n, math.ceil(t_seis))] = np.nan
+    if abs(float(t_s[-1]) - 60.0 * (n - 1)) > 1e-6:
+        raise ValueError("dart_compare expects 1-min samples from the origin")
+    obs, sigma = dart_observed_series(rec, origin, n)
+    t_seis = seismic_mask_min(rec)
+    if t_seis is not None:
         out["seismic_mask_min"] = round(t_seis, 1)
     ow, mw = obs[w0:w1 + 1].copy(), eta[w0:w1 + 1].copy()
     pre = np.flatnonzero(np.isfinite(ow[: i0 - w0]))

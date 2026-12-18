@@ -21,13 +21,13 @@ from pathlib import Path
 import numpy as np
 
 from . import ffm
-from .swe import Grid, LinearSWE, Station, load_grid
+from .swe import DEFAULT_SPEED_FACTOR, Grid, LinearSWE, Station, load_grid
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PINS = REPO_ROOT / "data" / "v2" / "hindcast" / "ffm_sources.json"
 V1_DATA = REPO_ROOT / "data" / "v1"
 DEFAULT_GRID = REPO_ROOT / "raw" / "v2" / "grids" / "pacific_4m.npz"
-SOLVER_VERSION = "v2-linear-0.1"
+SOLVER_VERSION = "v2-linear-0.2"     # 0.2: speed factor 0.985 by default; sources given as eta0 (inversions)
 
 
 @dataclass
@@ -38,7 +38,7 @@ class HindcastConfig:
     h_wall: float = 10.0
     coriolis: bool = True
     courant: float = 0.8
-    speed_factor: float = 1.0
+    speed_factor: float = DEFAULT_SPEED_FACTOR
     horizontal: bool = False         # Tanioka & Satake (1996) uplift from horizontal motion of the sloping seafloor
     source_margin_deg: float = 3.0
     threads: int = 1
@@ -115,24 +115,41 @@ def source_box(subfaults: list[ffm.Subfault], grid: Grid, margin_deg: float) -> 
     return slice(j0, j1), slice(i0, i1)
 
 
-def initial_condition(subfaults: list[ffm.Subfault], grid: Grid, cfg: HindcastConfig) -> np.ndarray:
-    """Sea-surface initial condition: Okada vertical seafloor displacement on the grid (instantaneous rupture),
-    plus the horizontal-motion term when cfg.horizontal; zero outside the source box."""
-    js, is_ = source_box(subfaults, grid, cfg.source_margin_deg)
+def box_uplift(subfaults: list[ffm.Subfault], grid: Grid, js: slice, is_: slice, horizontal: bool) -> np.ndarray:
+    """Okada vertical seafloor displacement of the subfaults on the grid cells of the box (js, is_), plus the
+    horizontal-motion term (Tanioka & Satake 1996) when ``horizontal``."""
     lat = grid.lats()[js][:, None] * np.ones((1, is_.stop - is_.start))
     lon = np.ones((js.stop - js.start, 1)) * grid.lons()[is_][None, :]
     ue, un, uz = ffm.deformation(subfaults, lat, lon)
-    eta0 = np.zeros((grid.ny, grid.nx))
     box = uz.copy()
-    if cfg.horizontal:
+    if horizontal:
         h = np.maximum(-grid.z[js, is_], 0.0)
         R = 6371000.0
         dy = R * math.radians(grid.d)
         dx = R * np.cos(np.radians(lat)) * math.radians(grid.d)
         dhdy, dhdx = np.gradient(h, axis=0) / dy, np.gradient(h, axis=1) / dx
         box += ue * dhdx + un * dhdy
-    eta0[js, is_] = box
+    return box
+
+
+def initial_condition(subfaults: list[ffm.Subfault], grid: Grid, cfg: HindcastConfig) -> np.ndarray:
+    """Sea-surface initial condition: Okada vertical seafloor displacement on the grid (instantaneous rupture),
+    plus the horizontal-motion term when cfg.horizontal; zero outside the source box."""
+    js, is_ = source_box(subfaults, grid, cfg.source_margin_deg)
+    eta0 = np.zeros((grid.ny, grid.nx))
+    eta0[js, is_] = box_uplift(subfaults, grid, js, is_, cfg.horizontal)
     return eta0
+
+
+def patch_fields(subfaults: list[ffm.Subfault], patches, grid: Grid, cfg: HindcastConfig):
+    """Uplift of every inversion patch for 1 m of slip in the patch rake (``inversion.make_patches``), all on the
+    source box of the whole fault, so that sum_p s_p field_p is exactly the uplift of slip s.
+    Returns (js, is_, fields (n_patch, box rows, box columns))."""
+    from .inversion import patch_subfaults
+
+    js, is_ = source_box(subfaults, grid, cfg.source_margin_deg)
+    fields = np.stack([box_uplift(patch_subfaults(subfaults, p), grid, js, is_, cfg.horizontal) for p in patches])
+    return js, is_, fields
 
 
 def _write_npz(path: Path, arrays: dict) -> None:
@@ -151,15 +168,27 @@ def read_npz(path: str | Path) -> dict:
         return {n[:-4]: np.lib.format.read_array(zf.open(n), allow_pickle=False) for n in zf.namelist()}
 
 
-def run_event(event_id: str, cfg: HindcastConfig, out_dir: str | Path, progress=None) -> dict:
+def make_model(cfg: HindcastConfig, grid: Grid | None = None) -> LinearSWE:
+    grid = grid if grid is not None else load_grid(cfg.grid_path, cfg.coarsen)
+    return LinearSWE(grid, h_wall=cfg.h_wall, coriolis=cfg.coriolis, courant=cfg.courant, threads=cfg.threads,
+                     speed_factor=cfg.speed_factor)
+
+
+def run_event(event_id: str, cfg: HindcastConfig, out_dir: str | Path, progress=None, *, eta0: np.ndarray | None = None,
+              source_meta: dict | None = None, model: LinearSWE | None = None) -> dict:
+    """Run one event and write series.npz and run.json. By default the source is the pinned USGS finite-fault
+    model; ``eta0`` (with ``source_meta`` describing it) replaces it, e.g. an inverted slip. ``model`` reuses a
+    solver built by :func:`make_model` with the same cfg (it is reset and left open)."""
     ev = event_record(event_id)
-    grid = load_grid(cfg.grid_path, cfg.coarsen)
     fsp = fsp_path(event_id)
     subfaults = ffm.read_fsp(fsp)
-    model = LinearSWE(grid, h_wall=cfg.h_wall, coriolis=cfg.coriolis, courant=cfg.courant, threads=cfg.threads,
-                      speed_factor=cfg.speed_factor)
+    own = model is None
+    if own:
+        model = make_model(cfg)
+    grid = model.grid
     try:
-        eta0 = initial_condition(subfaults, grid, cfg)
+        if eta0 is None:
+            eta0 = initial_condition(subfaults, grid, cfg)
         model.set_initial(eta0)
         stations: list[Station] = []
         skipped = []
@@ -172,7 +201,8 @@ def run_event(event_id: str, cfg: HindcastConfig, out_dir: str | Path, progress=
         times, series, emax = model.run(cfg.hours * 3600.0, stations, progress=progress)
         vol_end = model.volume()
     finally:
-        model.close()
+        if own:
+            model.close()
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     _write_npz(out_dir / "series.npz", {"t_s": times, "eta": series, "emax": emax.astype(np.float32),
@@ -190,7 +220,7 @@ def run_event(event_id: str, cfg: HindcastConfig, out_dir: str | Path, progress=
                  "shape": [grid.ny, grid.nx], "lon0": grid.lon0, "lat0": grid.lat0},
         "dt_s": model.dt, "dt_cfl_s": round(model.dt_cfl, 4), "n_steps": model.nstep,
         "source": {"fsp": str(fsp.relative_to(REPO_ROOT)), "product": pin["product"], "licence": pin["licence"],
-                   **ffm.geometry_report(subfaults),
+                   **ffm.geometry_report(subfaults), **(source_meta or {"kind": "usgs-ffm"}),
                    "eta0_max_m": float(eta0.max()), "eta0_min_m": float(eta0.min()),
                    "eta0_volume_m3": float(np.sum(np.where(model.wet, eta0, 0.0) * model.area))},
         "volume_end_m3": vol_end,
