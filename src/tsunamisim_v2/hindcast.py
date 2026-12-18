@@ -38,6 +38,7 @@ class HindcastConfig:
     h_wall: float = 10.0
     coriolis: bool = True
     courant: float = 0.8
+    speed_factor: float = 1.0
     horizontal: bool = False         # Tanioka & Satake (1996) uplift from horizontal motion of the sloping seafloor
     source_margin_deg: float = 3.0
     threads: int = 1
@@ -52,6 +53,8 @@ class HindcastConfig:
             t += "_nocor"
         if self.h_wall != 10.0:
             t += f"_hw{self.h_wall:g}"
+        if self.speed_factor != 1.0:
+            t += f"_sf{self.speed_factor:g}"
         return t
 
 
@@ -105,10 +108,10 @@ def source_box(subfaults: list[ffm.Subfault], grid: Grid, margin_deg: float) -> 
     lat_lo, lat_hi = lats.min() - margin_deg, lats.max() + margin_deg
     cosm = max(0.2, math.cos(math.radians(min(abs(lat_lo), abs(lat_hi)) if lat_lo * lat_hi > 0 else 0.0)))
     lon_lo, lon_hi = lons.min() - margin_deg / cosm, lons.max() + margin_deg / cosm
-    j0 = max(0, int(math.floor((lat_lo - grid.lat0) / grid.d)))
-    j1 = min(grid.ny, int(math.ceil((lat_hi - grid.lat0) / grid.d)) + 1)
-    i0 = max(0, int(math.floor((lon_lo - grid.lon0) / grid.d)))
-    i1 = min(grid.nx, int(math.ceil((lon_hi - grid.lon0) / grid.d)) + 1)
+    j0 = max(0, math.floor((lat_lo - grid.lat0) / grid.d))
+    j1 = min(grid.ny, math.ceil((lat_hi - grid.lat0) / grid.d) + 1)
+    i0 = max(0, math.floor((lon_lo - grid.lon0) / grid.d))
+    i1 = min(grid.nx, math.ceil((lon_hi - grid.lon0) / grid.d) + 1)
     return slice(j0, j1), slice(i0, i1)
 
 
@@ -153,7 +156,8 @@ def run_event(event_id: str, cfg: HindcastConfig, out_dir: str | Path, progress=
     grid = load_grid(cfg.grid_path, cfg.coarsen)
     fsp = fsp_path(event_id)
     subfaults = ffm.read_fsp(fsp)
-    model = LinearSWE(grid, h_wall=cfg.h_wall, coriolis=cfg.coriolis, courant=cfg.courant, threads=cfg.threads)
+    model = LinearSWE(grid, h_wall=cfg.h_wall, coriolis=cfg.coriolis, courant=cfg.courant, threads=cfg.threads,
+                      speed_factor=cfg.speed_factor)
     try:
         eta0 = initial_condition(subfaults, grid, cfg)
         model.set_initial(eta0)

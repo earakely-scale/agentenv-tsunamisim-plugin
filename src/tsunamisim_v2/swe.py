@@ -18,6 +18,10 @@ at the coast). Domain edges are open: the outgoing characteristic of the linear 
 radiation condition of COMCOT), absorbs normal incidence exactly and reflects (1 - cos a)/(1 + cos a) of a wave at
 angle a from the normal. A face depth is the mean of its two cell depths.
 
+``speed_factor`` (default 1, pure long-wave theory) scales every wave speed by replacing g with g * speed_factor^2;
+0.985 reproduces V1's travel-time correction for elastic loading, compressibility and self-gravitation (Watada,
+Kusumoto & Satake 2014), which long-wave theory on a rigid Earth misses (far-field arrivals 1-2 % early).
+
 The time step is the largest step that divides 60 s and satisfies the 2-D CFL condition
 dt <= courant / (c sqrt(1/dx^2 + 1/dy^2)) over every wet cell (c = sqrt(g h)).
 
@@ -72,7 +76,7 @@ class Grid:
 
     def index_of(self, lat: float, lon: float) -> tuple[int, int]:
         lonw = self.lon0 + ((lon - self.lon0) % 360.0)
-        return int(round((lat - self.lat0) / self.d)), int(round((lonw - self.lon0) / self.d))
+        return round((lat - self.lat0) / self.d), round((lonw - self.lon0) / self.d)
 
 
 def load_grid(path, coarsen: int = 1) -> Grid:
@@ -98,11 +102,13 @@ class Station:
 
 class LinearSWE:
     def __init__(self, grid: Grid, *, h_wall: float = 10.0, coriolis: bool = True, courant: float = 0.8,
-                 dt: float | None = None, open_boundary: bool = True, threads: int = 1):
+                 dt: float | None = None, open_boundary: bool = True, threads: int = 1, speed_factor: float = 1.0):
         self.grid = grid
         self.h_wall = float(h_wall)
         self.coriolis = bool(coriolis)
         self.open_boundary = bool(open_boundary)
+        self.speed_factor = float(speed_factor)
+        g_eff = G * self.speed_factor ** 2      # c = speed_factor * sqrt(g h)
         ny, nx = grid.ny, grid.nx
         h = -np.asarray(grid.z, dtype=np.float64)
         wet = h >= self.h_wall
@@ -118,7 +124,7 @@ class LinearSWE:
         R = EARTH_RADIUS_M
         dx = R * cos_c * dlam                                              # (ny,)
         dy = R * dphi
-        c = np.sqrt(G * h)
+        c = np.sqrt(g_eff * h)
         with np.errstate(divide="ignore"):
             inv = c * np.sqrt(1.0 / dx[:, None] ** 2 + 1.0 / dy ** 2)
         inv_max = float(np.max(np.where(wet, inv, 0.0)))
@@ -137,9 +143,9 @@ class LinearSWE:
         wQ = wet[1:, :] & wet[:-1, :]
         hQ = np.where(wQ, 0.5 * (h[1:, :] + h[:-1, :]), 0.0)              # interior north-south faces (ny-1, nx)
         dtv = self.dt
-        self.gP = dtv * G * hP / (R * cos_c[:, None] * dlam)
+        self.gP = dtv * g_eff * hP / (R * cos_c[:, None] * dlam)
         # Q~ = Q cos(phi_f): dQ~/dt = -g h cos(phi_f)/(R dphi) d eta - f cos(phi_f) P
-        self.gQ = dtv * G * hQ * cos_f[1:-1, None] / (R * dphi)
+        self.gQ = dtv * g_eff * hQ * cos_f[1:-1, None] / (R * dphi)
         f_c = 2.0 * OMEGA * np.sin(lat_c)
         f_f = 2.0 * OMEGA * np.sin(lat_f)
         # P Coriolis: + f Q, with Q ~= mean(Q~)/cos(phi_c)
@@ -149,10 +155,10 @@ class LinearSWE:
         self.cx = (dtv / (R * cos_c * dlam))[:, None]
         self.cy = (dtv / (R * cos_c * dphi))[:, None]
         # radiation coefficients on the four edges (zero for land cells)
-        self.cW = np.sqrt(G * h[:, 0])
-        self.cE = np.sqrt(G * h[:, -1])
-        self.cS = np.sqrt(G * h[0, :]) * cos_f[0]
-        self.cN = np.sqrt(G * h[-1, :]) * cos_f[-1]
+        self.cW = np.sqrt(g_eff * h[:, 0])
+        self.cE = np.sqrt(g_eff * h[:, -1])
+        self.cS = np.sqrt(g_eff * h[0, :]) * cos_f[0]
+        self.cN = np.sqrt(g_eff * h[-1, :]) * cos_f[-1]
         # the cell area the discrete continuity equation conserves: R^2 cos(phi_c) dlambda dphi
         self.area = (R * R * cos_c * dlam * dphi)[:, None] * np.ones((1, nx))
         self.eta = np.zeros((ny, nx))
@@ -286,7 +292,7 @@ class LinearSWE:
         k_out = round(out_dt_s / self.dt)
         if abs(k_out * self.dt - out_dt_s) > 1e-9:
             raise ValueError("out_dt_s must be a multiple of dt")
-        n_out = int(round((t_end_s - self.t) / out_dt_s)) + 1
+        n_out = round((t_end_s - self.t) / out_dt_s) + 1
         jj = np.array([s.j for s in stations], dtype=np.intp)
         ii = np.array([s.i for s in stations], dtype=np.intp)
         series = np.empty((len(stations), n_out))
