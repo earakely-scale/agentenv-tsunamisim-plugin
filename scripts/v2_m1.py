@@ -52,6 +52,8 @@ EVENTS = (
     "2016-12-17-new-ireland", "2021-02-10-loyalty", "2022-09-19-michoacan", "2023-12-02-mindanao",
     "2025-07-16-sand-point", "2025-07-20-kamchatka-foreshock", "2025-09-18-kamchatka-m78", "2025-10-10-davao",
     "2025-12-08-aomori", "2026-04-20-sanriku", "2026-06-07-sarangani", "2026-11-30-rat-islands",
+    # round 3: the remaining V1 events (data/v1/events.json), to clear the 15-event threshold if they qualify
+    "2014-04-03-iquique-aftershock", "2026-03-24-tonga-deep",
 )
 MIN_USABLE_DARTS = 2
 INV_MIN_COVERAGE = 0.8
