@@ -468,6 +468,7 @@ def main() -> None:
     ap.add_argument("--m1-dir", default="", help="runs/v2/<dir> instead of runs/v2/m1 (smoke tests)")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--block-rows", type=int, default=0, help="solver cache blocking (speed only, same bytes)")
     ap.add_argument("--beta", type=float, default=inversion.BETA, help="smoothing (sensitivity runs only)")
     ap.add_argument("--suffix", default="", help="output suffix for sensitivity runs (e.g. _b0.4)")
     args = ap.parse_args()
@@ -475,7 +476,7 @@ def main() -> None:
     if args.m1_dir:
         M1 = ROOT / "runs" / "v2" / args.m1_dir
     cfg = hindcast.HindcastConfig(grid_path=str(Path(args.grid).resolve()), threads=args.threads,
-                                  coarsen=args.coarsen)
+                                  coarsen=args.coarsen, block_rows=args.block_rows)
     events = [e for e in args.events.split(",") if e]
     evset = None if args.events == ",".join(EVENTS) else set(events)
     if args.cmd in ("raw", "all"):

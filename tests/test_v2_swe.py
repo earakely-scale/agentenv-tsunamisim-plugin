@@ -118,12 +118,12 @@ def test_locate_picks_nearest_wet_cell():
     assert (st2.j, st2.i) == (10, 9)
 
 
-def _run_hash(threads: int) -> str:
+def _run_hash(threads: int, block_rows: int = 0) -> str:
     rng = np.random.default_rng(3)
     z = -200.0 - 4000.0 * rng.random((50, 70))
     z[20:24, 30:40] = 30.0
     g = Grid(z=z, lon0=140.0, lat0=30.0, d=0.2)
-    m = LinearSWE(g, threads=threads)
+    m = LinearSWE(g, threads=threads, block_rows=block_rows)
     lat, lon = np.meshgrid(g.lats(), g.lons(), indexing="ij")
     m.set_initial(np.exp(-((lat - 35.0) ** 2 + (lon - 145.0) ** 2)))
     sts = [m.locate("a", 36.0, 150.0), m.locate("b", 32.0, 143.0)]
@@ -139,3 +139,9 @@ def test_deterministic_and_thread_independent():
     a = _run_hash(1)
     assert a == _run_hash(1)
     assert a == _run_hash(3)
+
+
+def test_row_blocking_is_bit_identical():
+    a = _run_hash(1)
+    assert a == _run_hash(1, block_rows=7)
+    assert a == _run_hash(3, block_rows=4)

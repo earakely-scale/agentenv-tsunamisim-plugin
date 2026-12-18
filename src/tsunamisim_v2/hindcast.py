@@ -42,6 +42,7 @@ class HindcastConfig:
     horizontal: bool = False         # Tanioka & Satake (1996) uplift from horizontal motion of the sloping seafloor
     source_margin_deg: float = 3.0
     threads: int = 1
+    block_rows: int = 0              # solver cache blocking (performance only; results are bit-identical)
     extra: dict = field(default_factory=dict)
 
     def tag(self) -> str:
@@ -171,7 +172,7 @@ def read_npz(path: str | Path) -> dict:
 def make_model(cfg: HindcastConfig, grid: Grid | None = None) -> LinearSWE:
     grid = grid if grid is not None else load_grid(cfg.grid_path, cfg.coarsen)
     return LinearSWE(grid, h_wall=cfg.h_wall, coriolis=cfg.coriolis, courant=cfg.courant, threads=cfg.threads,
-                     speed_factor=cfg.speed_factor)
+                     speed_factor=cfg.speed_factor, block_rows=cfg.block_rows)
 
 
 def run_event(event_id: str, cfg: HindcastConfig, out_dir: str | Path, progress=None, *, eta0: np.ndarray | None = None,
@@ -213,7 +214,7 @@ def run_event(event_id: str, cfg: HindcastConfig, out_dir: str | Path, progress=
         "solver_version": SOLVER_VERSION,
         "event_id": event_id,
         "origin_utc": ev["origin_utc"],
-        "config": {k: v for k, v in asdict(cfg).items() if k not in ("threads",)},
+        "config": {k: v for k, v in asdict(cfg).items() if k not in ("threads", "block_rows")},
         "grid": {"path": str(Path(cfg.grid_path).resolve().relative_to(REPO_ROOT))
                  if Path(cfg.grid_path).resolve().is_relative_to(REPO_ROOT) else str(cfg.grid_path),
                  "sha256": sha256_file(cfg.grid_path), "coarsen": cfg.coarsen, "d_deg": grid.d,

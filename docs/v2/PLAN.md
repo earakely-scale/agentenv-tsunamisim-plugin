@@ -80,7 +80,7 @@ runs/v2/seasons/<season>/root/          # pass as data_root, or set TSUNAMISIM_D
   zones.json, gauges_extra.json         # V1's files, copied (same zones, same gauges)
   events/<episode_id>/
     comcat_versions.json                # magstream emulator output for the true source
-    bulletins.json                      # [] in Tier 1 (open question 6)
+    bulletins.json                      # [] in the M2 slice (decision 6)
     dart/<station>.json                 # real-day record + synthetic signal, V1 format and release model
     gauges/<gauge>.json                 # real-day raw record + synthetic signal; tide_agent = V1 pre-origin fit
     travel_times.json                   # V1 engine ETAs from the true hypocentre (truth windows only, as in V1)
@@ -105,12 +105,15 @@ runs/v2/seasons/<season>/manifest.json             # seed, prior version, catalo
    - **Missing DARTs.** A DART with no data on that day is absent, as in V1.
 4. **Product stream.** `magstream` draws the solutions and their release times from the true Mw, mechanism and
    location: early saturating magnitudes, then W-phase, then later revisions.
-5. **Truth.** V1's truth processor runs on the gauge series. For Tier 1 we recommend scoring on the noise-free
-   synthetic series (open question 1). The posterior then targets a deterministic function of the scenario, and the
-   oracle is exact.
+5. **Truth.** V1's truth processor runs on the gauge series. Tier 1 scores on the noise-free synthetic series times
+   a known site term (decision 1).
 6. **Oracle tables** (below) and the manifest row. The manifest holds hashes of every file.
 
 ### Oracle (Tier 1: exact by enumeration)
+
+*Superseded in part by decision 8 (truth from the continuous prior; the catalogue becomes an importance-sampling/SMC
+proposal certified by SE ≤ 0.015) and decision 4 (real noise windows). The table design below (posterior
+probabilities, not actions) still holds.*
 
 **The prior is a catalogue.** The prior is the uniform distribution over a catalogue of N scenarios (N ≈ 20,000 per
 zone), drawn once from the parametric prior with a fixed seed. Both are published: the parametric family is
@@ -274,26 +277,56 @@ Pacific runs about 10–20 min on one L4 or A10G GPU. Worth it only if 1′ or f
 The compute can run on the agent-environments-admin instance. Every runner is a CLI with deterministic outputs,
 one command per event or per unit source.
 
-## Open questions for the lead
+## Decisions 2026-12-18
 
-1. **Tier 1 truth: noise-free or recorded?** Noise-free synthetic gauge series make the Bayes action exact and the
-   truth a function of the scenario. Recorded series (real noise added) keep V1's truth processor exactly as is but
-   make the oracle approximate. Recommendation: noise-free for scoring, recorded for the agent's view.
-2. **Hindcast gate wording.** Does "DART peaks within 20%" mean every DART, a pooled median, or a share? And over
-   which window: first wave or 2 h? Proposal in M1. At 4′ the gauge criterion cannot pass without nested grids:
-   accept nested grids as part of the gate solver?
-3. **Source models for the gate.** USGS finite-fault models are teleseismic and geodetic inversions, and for several
-   events they under-predict the tsunami (`docs/v2/hindcast.md`). May the gate use tsunami-constrained published
-   sources where they exist, with citation, as the brief's "published sources" suggests?
-4. **Noise model for the oracle.** An AR(2) fitted per station-day keeps the oracle exact. Using raw real noise
-   windows makes it approximate. Recommendation: AR(2) in Tier 1, real windows in a Tier 1b sensitivity season.
-5. **ρ definition.** The plan uses ρ(π) = regret(π) / regret(idle). Confirm this is the roadmap's ρ, or give its
-   definition.
-6. **Bulletins in synthetic episodes.** V1 shows NTWC bulletins. Synthetic episodes have none unless we emulate
-   NTWC's messages from the product stream. Leave them empty (Tier 1), or emulate?
-7. **Zones beyond V1's 46.** Cascadia and Peru-Chile seasons put most hazard on coasts with few V1 zones (US West
-   Coast gauges are unscored NTWC territory in V1). Add zones there for V2?
-8. **Catalogue size and identifiability.** With truth drawn from the catalogue, late in an episode the posterior
-   can collapse onto the true scenario. That is correct Bayes behaviour, but it makes late-episode regret
-   all-or-nothing. Alternative: draw truth from the continuous prior and accept an approximate oracle. We recommend
-   the catalogue, plus a 10% continuous-prior control season to measure the gap.
+The lead answered the open questions of 2026-12-17. These decisions replace that list. Where they change a design
+described above (the episode recipe and the oracle, written before them), the decision wins; those sections are
+rewritten when M2 starts.
+
+1. **Tier-1 truth.** Truth is the noise-free synthetic wave times a known site term. Agents see noisy observations.
+2. **and 3. The M1 gate is redefined to test the propagation physics, not the USGS seismic sources.**
+   - **(a) Sources.** For each event, slip is re-inverted on the event's USGS fault geometry with tsunami data,
+     SIFT-style. The USGS subfaults are grouped into about 20–40 patches by a deterministic rule. Each patch's
+     Green's functions come from the solver (unit slip, the patch's USGS rake). The slip is the NNLS solution with
+     a fixed, documented Tikhonov smoothing, fitted on a deterministic subset of DARTs (the 2–3 earliest DARTs with a
+     clear first wave, as SIFT does). The inverted source is validated on the held-out DARTs and on the tide gauges.
+     The raw-USGS result is reported as a secondary line.
+   - **(b) DART gate, on held-out DARTs.** At least 2/3 of peaks within 20% of the observed peak, and a median
+     ratio within [0.8, 1.25]. Arrivals within 3% of travel time on far-field DARTs (> 1500 km). Near-field arrival
+     errors are reported but not gated, because the source location dominates them.
+   - **(c) Gauge gate.** Per-gauge site factors fitted leave-one-event-out, with a per-region or global factor for
+     gauges seen in only one event (documented). Then Aida K in [0.8, 1.25] and κ ≤ 1.6 on the held-out events.
+     Nested grids are not required for M1. Try a 2′ grid for the gauges only if κ fails at 4′.
+   - **(d) At least 15 events.** Add 5 or more Pacific events from `data/v1/events` that have a USGS finite-fault
+     model and at least 2 DARTs with a usable signal. Candidates: 2009 Samoa, 2016 Ecuador, 2016 Kaikoura,
+     2021 Loyalty, 2022 Michoacán, 2023 Mindanao, 2025 Kamchatka foreshock, 2025 Kamchatka M7.8, 2025 Sand Point,
+     2025 Davao, 2025 Aomori, 2026 Sanriku, 2026 Sarangani, 2026 Rat Islands, 2016 New Ireland, 2006 Kuril,
+     2007 Pisco. Pin each new finite-fault model.
+   - **Speed factor.** 0.985 becomes the solver default.
+4. **Synthetic noise.** Real noise windows from the same sensors on the anchor day. AR(2) only where no real window
+   exists, and flagged.
+5. **ρ.** ρ(π) = E[R(π)] / E[R(idle)], as above: confirmed.
+6. **Bulletins.** Synthetic episodes in the M2 slice carry no bulletins (a solo desk, said in the prompt).
+   Doctrine-bot bulletins come at M3.
+7. **Zones.** No new forecast zones for now.
+8. **Truth and oracle.** Truth comes from the continuous prior (fresh slip draws), not from the catalogue. The oracle
+   uses the published catalogue as an importance-sampling/SMC proposal with continuous refinement, certified by
+   standard-error bounds (SE ≤ 0.015 on every scored probability), as the roadmap specifies.
+
+How M1 applies decisions 2–3 (implementation choices, fixed before any held-out comparison; details in
+`docs/v2/hindcast.md`):
+
+- **Patching.** 3 depth bands of equal fault area × 10 along-strike columns of equal length on the USGS fault: at
+  most 30 patches. The patch rake is the slip-weighted circular mean of its USGS rakes.
+- **Smoothing.** A patch-graph Laplacian with zero-slip ghosts at the two along-strike ends and below the deepest
+  band; the up-dip edge is free. Weight λ² = 0.1 × the mean squared column norm of the weighted data matrix, the
+  same for every event.
+- **Inversion DARTs.** The earliest DARTs (by the raw-USGS model's onset) that pass the hindcast's usable-signal
+  test and whose inversion window (onset − 10 min to onset + 60 min) is at least 80% observed: 3 of them when the
+  event has 6 or more usable DARTs, 2 when it has 3–5, and 1 when it has 2, so at least one DART is always held out.
+  Each DART is de-meaned over its window and weighted by 1 / (peak × √n), so each counts the same.
+- **Arrival criterion.** At least 80% of the resolved far-field held-out arrivals within 3% (the earlier M1
+  proposal, now restricted to the far field). The counts are reported, so a stricter reading can be applied.
+- **Site factors.** Fitted on gauge-events with observed H2 ≥ 0.3 m (the gate's own floor). The region is the V1
+  zone's country (`data/v1/zones.json`); the region factor needs at least 3 fit pairs, else the global factor.
+- **Event set.** Every event of the first slice and every candidate whose raw-USGS run has at least 2 usable DARTs.

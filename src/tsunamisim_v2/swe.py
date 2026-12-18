@@ -28,7 +28,9 @@ dt <= courant / (c sqrt(1/dx^2 + 1/dy^2)) over every wet cell (c = sqrt(g h)).
 
 Threads: with ``threads > 1`` each phase of a step (P, Q, eta) runs in row strips on a thread pool. numpy releases the
 GIL in its element-wise loops; every element is computed by the same operations in the same order whatever the
-strip split, so the result is bit-identical to ``threads=1``.
+strip split, so the result is bit-identical to ``threads=1``. ``block_rows`` > 0 walks each strip in blocks of that
+many rows, phase by phase, so a block's arrays stay in the core's cache between the element-wise passes (the solver is
+memory-bandwidth bound); the arithmetic per element is unchanged, so the result is bit-identical too.
 """
 
 from __future__ import annotations
@@ -104,7 +106,8 @@ class Station:
 
 class LinearSWE:
     def __init__(self, grid: Grid, *, h_wall: float = 10.0, coriolis: bool = True, courant: float = 0.8,
-                 dt: float | None = None, open_boundary: bool = True, threads: int = 1, speed_factor: float = DEFAULT_SPEED_FACTOR):
+                 dt: float | None = None, open_boundary: bool = True, threads: int = 1,
+                 speed_factor: float = DEFAULT_SPEED_FACTOR, block_rows: int = 0):
         self.grid = grid
         self.h_wall = float(h_wall)
         self.coriolis = bool(coriolis)
@@ -169,6 +172,7 @@ class LinearSWE:
         self.t = 0.0
         self.nstep = 0
         self.threads = max(1, int(threads))
+        self.block_rows = max(0, int(block_rows))
         self._pool = ThreadPoolExecutor(self.threads) if self.threads > 1 else None
         self._strips = self._make_strips(ny, self.threads)
         self._bufP = np.empty((ny, nx - 1))
@@ -271,11 +275,19 @@ class LinearSWE:
             np.negative(self.Q[0, :], out=self.Q[0, :])
             np.multiply(self.eta[-1, :], self.cN, out=self.Q[-1, :])
 
+    def _strip(self, fn, r0: int, r1: int) -> None:
+        b = self.block_rows
+        if b <= 0:
+            fn(r0, r1)
+            return
+        for a in range(r0, r1, b):
+            fn(a, min(a + b, r1))
+
     def _run_phase(self, fn) -> None:
         if self._pool is None:
-            fn(0, self.grid.ny)
+            self._strip(fn, 0, self.grid.ny)
         else:
-            list(self._pool.map(lambda s: fn(*s), self._strips))
+            list(self._pool.map(lambda s: self._strip(fn, *s), self._strips))
 
     def step(self) -> None:
         self._run_phase(self._p_phase)
