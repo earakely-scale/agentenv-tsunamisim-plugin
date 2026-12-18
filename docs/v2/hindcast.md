@@ -1,4 +1,280 @@
-# V2 hindcast: first results against the M1 physics gate
+# V2 hindcast against the M1 physics gate
+
+Two rounds so far:
+
+- **Round 2 (2026-12-18)**, below. This is the gate as redefined by the lead (`docs/v2/PLAN.md`, "Decisions
+  2026-12-18"). Slip is re-inverted from a few DARTs on each event's USGS fault, then checked on the held-out DARTs
+  and on tide gauges with leave-one-event-out site factors. It covers 15 events.
+- **First slice (2026-12-17)**, further down. Raw USGS sources, ten events, the gate as first worded.
+
+## Round 2 (2026-12-18): tsunami-inverted sources, held-out DARTs, LOEO gauge site factors
+
+**Verdict: the gate does not pass.** Three of its six criteria pass and three fail.
+
+| Criterion | Threshold | Result | |
+|---|---|---|---|
+| Events | ≥ 15 | 15 | pass (at the threshold) |
+| Held-out DART peaks within 20% | ≥ 2/3 | 22 of 82 (27%) | **fail**: 33 more would be needed |
+| Held-out DART median peak ratio | 0.8–1.25 | 0.55 | **fail**: 31% below the band |
+| Far-field (> 1500 km) held-out arrivals within 3% | ≥ 80% | 52 of 52, median error −0.1% | pass |
+| Gauge Aida K, LOEO site factors | 0.8–1.25 | 0.99 at 4′, 0.96 at 2′ (82 pairs) | pass, but see the note on K below |
+| Gauge Aida κ, LOEO site factors | ≤ 1.6 | 1.90 at 4′, 1.91 at 2′ | **fail**: 19% above, 37% above in log terms |
+
+- **Arrivals pass.** Every far-field held-out arrival is within 3%, so the speed factor of 0.985 holds on 15 events.
+- **DART amplitudes fail, and the inversion does not help.** The inverted sources come out low on the held-out DARTs
+  (median 0.55). The raw USGS models on the same held-out DARTs have a higher median (0.71) but fewer peaks
+  within 20% (16 of 81), and also fail. The inversion is not limited by its smoothing: cutting β by 100× changes its fit very little (below).
+- **Gauges fail on κ.** With each gauge's site factor taken from the other events, the scatter is κ = 1.90.
+  The decision's fallback, a 2′ grid for the gauges, does not fix it: κ is 1.91 at 2′.
+
+### Method
+
+**Sources: tsunami-data slip on the USGS fault** (`src/tsunamisim_v2/inversion.py`).
+
+- **Patches.** The event's USGS subfaults are grouped into 3 depth bands of equal fault area × 10 along-strike columns
+  of equal length. The strike axis is the area-weighted axial mean of the subfault strikes. A patch is a non-empty
+  band × column cell, so an event has at most 30 patches; the 15 events have 28–30. A patch's rake is the
+  slip-weighted circular mean of its USGS rakes. Every subfault of a patch slips by the patch's slip in that rake.
+- **Green's functions.** One solver run per patch with 1 m of slip, sampled every minute at every DART of the event.
+  The runs use the 4′ grid, speed factor 0.985, instantaneous uplift and the same source box as the hindcast. A run
+  lasts until the last inversion window ends plus 10 min, rounded up to 30 min.
+- **Inversion DARTs.** The DARTs that pass the hindcast's usable-signal test in the raw-USGS run are sorted by the raw
+  model's onset. The earliest ones whose inversion window (onset − 10 min to onset + 60 min) is at least 80% observed
+  are used: 3 when the event has 6 or more usable DARTs, 2 when it has 3–5, 1 when it has 2. At least one DART is
+  always held out.
+- **Solve.** NNLS (Lawson & Hanson) on the stacked windows plus a smoothing block:
+  min over s ≥ 0 of Σ_k w_k² ‖G̃_k s − d̃_k‖² + λ² ‖L s‖².
+  - Each DART's window is de-meaned over its observed minutes (a free offset), and weighted by
+    w_k = 1 / (peak_k √n_k), so every inversion DART counts the same.
+  - L is the patch-graph Laplacian, each row divided by its diagonal. It puts zero-slip ghosts beyond the two
+    along-strike ends and below the deepest band; the up-dip edge is free.
+  - λ² = β × the mean squared column norm of the weighted data matrix, with β = 0.1 for every event. β was fixed
+    before any held-out comparison.
+- **Forward run.** The inverted slip is run for 24 h and sampled at every DART and gauge, exactly like a hindcast.
+  Its uplift is Σ_p s_p × the patch's unit-slip uplift. Linearity is checked: at every DART, over the
+  Green's-function run length, the forward series equals Σ_p s_p G_p. The largest relative difference over the 15
+  events is 6.8e-15.
+
+**DART gate.** The hindcast's own metrics (`metrics.py`) on the forward run, at the held-out DARTs only. A held-out
+DART is one not used in the inversion that passes the usable-signal test in the run being scored. That test's window
+follows the model's onset, so the held-out set can differ by one DART between the inverted and raw lines (Samoa 7 vs
+6, Rat Islands 0 vs 1). Peak ratio is taken in the first-wave window, and arrival by cross-correlation. Far field
+means more than 1500 km from the epicentre.
+
+One QC rule was added to the usable-signal test in this round. A DART window whose 1-min residual is dominated by
+noise is not usable: its roughness (rms of the 1-min differences over the window's standard deviation) must be at most
+1.2. White noise gives √2 and a 6-min sine gives 1.0. On the first slice's ten events this removes only Chignik 46403
+(1.42) and Haida Gwaii 46413 (1.46); the next highest is 0.97.
+
+**Gauge gate** (`src/tsunamisim_v2/sitefactor.py`). Every gauge zone with an ok comparison gives a pair (observed H2,
+modelled H2). A gauge's site factor for event e is the geometric mean of O/M over its pairs in the other events with
+observed H2 ≥ 0.3 m. If the gauge has no such pair, the factor comes from its region (the V1 zone's country), given
+at least 3 such pairs in the other events, else from all of them. Aida K and κ are then computed over the gate pairs
+(observed H2 ≥ 0.3 m), with the factor-corrected model. Nothing from an event enters its own factors. Of the 82 gate
+pairs, 73 take a gauge factor, 1 a region factor and 8 the global factor.
+
+**Note on K.** With per-gauge leave-one-out factors, K is close to 1 by construction. For a gauge with n pairs and
+log ratios x_e, the corrected residuals are x_e − mean of the others = n/(n − 1) × (x_e − mean), which sum to zero.
+Only the region and global fallbacks move K away from 1. So K tests little here, and κ is the real test: it is the
+event-to-event spread of each gauge's O/M, inflated by n/(n − 1). 13 of the 32 gate gauges have exactly 2 pairs, so
+their residuals are doubled. For comparison only (not a valid test), an in-sample per-gauge factor gives κ = 1.51.
+
+### Event set
+
+The first slice's ten events and the lead's 17 candidates all have a pinned USGS finite-fault model
+(`data/v2/hindcast/ffm_sources.json`). An event is kept if its raw-USGS run has at least 2 usable DARTs. 15 are kept:
+nine from the first slice (all but Kermadec) and six candidates.
+
+| Event | Mw | USGS product | Usable DARTs | Inversion DARTs (distance, raw-model onset) | Held out | GF run |
+|---|---:|---|---:|---|---:|---:|
+| 2006-11-15 Kuril Islands | 8.3 | usp000exfn | 11 | 46413 (2328 km, 157 min), 46408 (2732 km, 187 min), 46402 (3122 km, 217 min) | 8 | 300 min |
+| 2007-08-15 Pisco | 8.0 | usp000fjta | 4 | 32401 (873 km, 63 min), 32411 (2562 km, 233 min) | 2 | 330 min |
+| 2009-09-29 Samoa | 8.1 | usp000h1ys | 9 | 51426 (934 km, 61 min), 51425 (804 km, 62 min), 54401 (1950 km, 132 min) | 6 | 210 min |
+| 2010-02-27 Maule | 8.8 | usp000h7rf | 5 | 32412 (2413 km, 190 min), 51406 (6085 km, 530 min) | 3 | 600 min |
+| 2011-03-11 Tohoku | 9.1 | usp000hvnu | 24 | 21418 (552 km, 28 min), 21401 (987 km, 54 min), 21413 (1242 km, 76 min) | 21 | 150 min |
+| 2012-10-28 Haida Gwaii | 7.8 | usp000juhz | 8 | 46419 (480 km, 37 min), 46404 (808 km, 71 min), 46410 (915 km, 73 min) | 5 | 150 min |
+| 2013-02-06 Santa Cruz Is. | 8.0 | usc000f1s0 | 5 | 52406 (612 km, 41 min), 55012 (901 km, 72 min) | 3 | 150 min |
+| 2014-04-01 Iquique | 8.2 | usc000nzvd | 7 | 32401 (296 km, 16 min), 32402 (858 km, 56 min), 32412 (1649 km, 126 min) | 4 | 210 min |
+| 2015-09-16 Illapel | 8.3 | us20003k7a | 6 | 32402 (582 km, 34 min), 32401 (1231 km, 87 min), 32412 (2112 km, 168 min) | 3 | 240 min |
+| 2020-07-22 Simeonof | 7.8 | us7000asvb | 2 | 46409 (638 km, 47 min) | 1 | 120 min |
+| 2021-07-29 Chignik | 8.2 | ak0219neiszm_2 | 5 | 46414 (393 km, 16 min), 46402 (633 km, 40 min) | 3 | 120 min |
+| 2025-07-16 Sand Point | 7.3 | us7000qd1y_1 | 2 | 46414 (529 km, 14 min) | 1 | 90 min |
+| 2025-07-29 Kamchatka | 8.8 | us6000qw60_1 | 20 | 21416 (534 km, 27 min), 21419 (961 km, 37 min), 21415 (849 km, 61 min) | 17 | 150 min |
+| 2025-09-18 Kamchatka M7.8 | 7.8 | us7000qx2g_1 | 5 | 21416 (588 km, 38 min), 21415 (838 km, 66 min) | 3 | 150 min |
+| 2026-11-30 Rat Islands | 7.4 | us6000uee5_1 | 3 | 21415 (413 km, 24 min), 46402 (1299 km, 72 min) | 1 | 150 min |
+
+"Held out" counts the DARTs usable in the raw run; the gate's own count is in the results table.
+
+Excluded for fewer than 2 usable DARTs in the raw run: Ecuador 2016 (1), Kaikoura 2016 (0), New Ireland 2016 (1),
+Loyalty Islands 2021 (0), Kermadec 2021 (1), Michoacán 2022 (1), Mindanao 2023 (1), Kamchatka foreshock 2025 (1),
+Davao 2025 (1), Aomori 2025 (1), Sanriku 2026 (0), Sarangani 2026 (0). With 15 events kept, the event count sits
+exactly at the gate's threshold. Losing one event, for example to a QC change, would fail that criterion too.
+
+### Results: inverted sources (the gate line)
+
+Mw uses μ = 40 GPa for both the inversion and the USGS slip summed on the same patches. VR is the variance reduction
+over the inversion windows. The fit column is the forward run's peak ratio at each inversion DART.
+
+| Event | Mw inv / USGS | VR | Inversion DARTs (fit) | Held-out DARTs | Median ratio | Within 20% | Far-field arrivals ≤ 3% | Gauges | K | κ |
+|---|---|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| Kuril Islands | 8.35 / 8.31 | 0.55 | 46402 (0.24), 46408 (0.62), 46413 (0.69) | 8 | 0.27 | 0 | 4/4 | 3 | 1.51 | 1.05 |
+| Pisco | 8.04 / 8.10 | 0.41 | 32401 (0.79), 32411 (0.05) | 2 | 0.16 | 0 | 1/1 | 1 | 1.76 | – |
+| Samoa | 7.52 / 7.98 | 0.10 | 51425 (0.53), 51426 (0.16), 54401 (0.13) | 7 | 0.11 | 0 | – | 5 | 3.60 | 1.79 |
+| Maule | 8.89 / 8.82 | 0.90 | 32412 (0.88), 51406 (0.89) | 3 | 0.82 | 3 | 3/3 | 14 | 0.62 | 1.72 |
+| Tohoku | 8.99 / 9.03 | 0.65 | 21401 (0.66), 21413 (0.96), 21418 (0.32) | 21 | 0.52 | 3 | 19/19 | 18 | 0.76 | 1.69 |
+| Haida Gwaii | 8.05 / 7.86 | 0.59 | 46404 (0.63), 46410 (0.51), 46419 (0.66) | 5 | 0.77 | 2 | 2/2 | 4 | 0.82 | 2.23 |
+| Santa Cruz Is. | 8.03 / 7.91 | 0.72 | 52406 (0.77), 55012 (0.78) | 3 | 0.58 | 0 | 2/2 | 2 | 0.87 | 1.24 |
+| Iquique | 7.97 / 8.05 | 0.82 | 32401 (0.66), 32402 (0.91), 32412 (0.83) | 4 | 0.30 | 1 | 1/1 | 6 | 1.07 | 1.42 |
+| Illapel | 8.19 / 8.23 | 0.80 | 32401 (0.67), 32402 (0.82), 32412 (0.87) | 3 | 0.54 | 0 | 3/3 | 9 | 1.56 | 1.31 |
+| Simeonof | 7.75 / 7.82 | 0.30 | 46409 (0.17) | 1 | 0.22 | 0 | – | – | – | – |
+| Chignik | 8.15 / 8.12 | 0.78 | 46402 (0.77), 46414 (1.07) | 3 | 0.64 | 1 | – | – | – | – |
+| Sand Point | 7.94 / 7.16 | 0.78 | 46414 (0.36) | 2 | 0.32 | 0 | – | – | – | – |
+| Kamchatka | 8.73 / 8.91 | 0.77 | 21415 (0.95), 21416 (1.08), 21419 (0.71) | 17 | 0.82 | 10 | 16/16 | 20 | 0.96 | 1.52 |
+| Kamchatka M7.8 | 7.58 / 7.72 | 0.60 | 21415 (0.91), 21416 (0.87) | 3 | 0.82 | 2 | 1/1 | – | – | – |
+| Rat Islands | 6.94 / 7.34 | 0.03 | 21415 (0.11), 46402 (–) | 0 | – | – | – | – | – | – |
+| **Pooled** | | | | **82** | **0.55** | **22 (27%)** | **52/52** | **82** | **0.99** | **1.90** |
+
+Per-event K and κ are over that event's gate pairs, with the same LOEO factors. Without site factors the pooled
+inverted line has K = 3.33 and κ = 2.26. Near field (≤ 1500 km), 7 of 11 held-out arrivals are within 3% (median
+−0.5%).
+
+### Results: raw USGS sources on the same DARTs (secondary line)
+
+| Event | Held-out DARTs | Median ratio | Within 20% | Far-field arrivals ≤ 3% | K (LOEO) | κ (LOEO) |
+|---|---:|---:|---:|---:|---:|---:|
+| Kuril Islands | 8 | 0.35 | 0 | 2/2 | 1.55 | 1.20 |
+| Pisco | 2 | 0.13 | 0 | 2/2 | 3.48 | – |
+| Samoa | 6 | 0.30 | 0 | – | 1.13 | 1.62 |
+| Maule | 3 | 0.78 | 0 | 3/3 | 0.98 | 1.53 |
+| Tohoku | 21 | 0.92 | 11 | 20/20 | 0.69 | 1.73 |
+| Haida Gwaii | 5 | 0.67 | 0 | 1/1 | 1.68 | 2.11 |
+| Santa Cruz Is. | 3 | 0.29 | 0 | – | 2.57 | 1.06 |
+| Iquique | 4 | 0.31 | 1 | 1/1 | 1.94 | 1.93 |
+| Illapel | 3 | 0.54 | 1 | 2/2 | 1.33 | 1.74 |
+| Simeonof | 1 | 0.78 | 0 | – | – | – |
+| Chignik | 3 | 0.85 | 2 | – | – | – |
+| Sand Point | 1 | 0.02 | 0 | – | – | – |
+| Kamchatka | 17 | 1.72 | 1 | 11/13 | 0.69 | 1.51 |
+| Kamchatka M7.8 | 3 | 0.63 | 0 | 1/1 | – | – |
+| Rat Islands | 1 | 0.01 | 0 | – | – | – |
+| **Pooled** | **81** | **0.71** | **16 (20%)** | **43/45** | **0.99** | **1.90** |
+
+Without site factors the raw line has K = 2.41 and κ = 2.10. Near field, 2 of 7 arrivals are within 3% (median
+−3.6%). The inversion moves individual events a lot: Kamchatka goes from 1.72 to 0.82 (1 to 10 within 20%), Tohoku
+from 0.92 to 0.52 (11 to 3), Santa Cruz from 0.29 to 0.58. Pooled, it lowers the median and raises the within-20%
+count only slightly.
+
+### Gauges on a 2′ grid (decision 2–3c)
+
+κ failed at 4′, so the inverted slips of the ten events with gate gauges were rerun on the 2′ Pacific grid
+(`forward-hi`, same slip, uplift recomputed on the finer grid) and the gauge criteria recomputed from those runs.
+The DART criteria are unchanged (they stay on the 4′ runs).
+
+| Event | Gauges | K (LOEO), 4′ | κ (LOEO), 4′ | K (LOEO), 2′ | κ (LOEO), 2′ |
+|---|---:|---:|---:|---:|---:|
+| Kuril Islands | 3 | 1.51 | 1.05 | 1.43 | 1.04 |
+| Pisco | 1 | 1.76 | – | 1.08 | – |
+| Samoa | 5 | 3.60 | 1.79 | 3.83 | 2.05 |
+| Maule | 14 | 0.62 | 1.72 | 0.62 | 1.79 |
+| Tohoku | 18 | 0.76 | 1.69 | 0.76 | 1.56 |
+| Haida Gwaii | 4 | 0.82 | 2.23 | 0.87 | 1.41 |
+| Santa Cruz Is. | 2 | 0.87 | 1.24 | 1.16 | 1.22 |
+| Iquique | 6 | 1.07 | 1.42 | 0.95 | 1.38 |
+| Illapel | 9 | 1.56 | 1.31 | 1.51 | 1.47 |
+| Kamchatka | 20 | 0.96 | 1.52 | 0.86 | 1.67 |
+| **Pooled** | **82** | **0.99** | **1.90** | **0.96** | **1.91** |
+
+The finer grid removes a third of the raw amplitude bias: without site factors, K goes from 3.33 to 2.23. But the
+event-to-event scatter that the site factors cannot absorb stays the same (κ 1.90 to 1.91). Some events improve
+(Haida Gwaii, Tohoku) and others get worse (Samoa, Kamchatka, Illapel). So at 2′ the gauge criterion still fails by
+the same margin.
+
+### Smoothing sensitivity (not the gate)
+
+The gate uses β = 0.1, fixed in advance. To check whether smoothing explains the poor fits, the inversion was rerun
+with β = 0.01 and β = 0.001, everything else equal.
+
+| β | Held-out within 20% | Median ratio | Far-field arrivals ≤ 3% | K (LOEO) | κ (LOEO) |
+|---|---:|---:|---:|---:|---:|
+| 0.1 (gate) | 22/82 (27%) | 0.55 | 52/52 | 0.99 | 1.90 |
+| 0.01 | 23/82 (28%) | 0.55 | 50/51 | 0.98 | 1.91 |
+| 0.001 | 24/83 (29%) | 0.57 | 50/51 | 0.99 | 2.01 |
+
+Less smoothing barely improves the fit to the inversion DARTs. From β = 0.1 to 0.001 the median VR rises by 0.007
+and the largest rise is 0.09 (Simeonof, 0.30 to 0.39; next Haida Gwaii, 0.59 to 0.67). Meanwhile the slip gets
+much rougher: the Laplacian roughness grows up to 50× and the peak slip up to 8× (Simeonof 2.4 m to 19.8 m, Haida
+Gwaii 6.4 m to 41.8 m). The gate fails at every β by about the same margins. So smoothing is not why it fails, and
+β = 0.1 is a reasonable fixed choice.
+
+### Why it fails: likely causes, with the evidence
+
+1. **The forward model and basis cannot fit the inversion DARTs closely, so slip is poorly placed.** The median VR
+   is 0.65 and several inversion DARTs are fit at a third of their peak or less (Kuril 46402 0.24, Tohoku 21418 0.32,
+   Simeonof 46409 0.17). Smoothing is not the limit: cutting β by 100× raises no event's VR by more than 0.1. What
+   remains is the model itself: fixed USGS geometry and rake, 30 patches, instantaneous uplift, a 4′ grid and
+   non-dispersive linear long waves. A least-squares fit to a waveform it matches with correlation r shrinks the
+   amplitude by about r, so poorly matched DARTs are fit low.
+2. **Fitting 2–3 near DARTs does not fix the far field.** Where the fit is good, the held-out far-field DARTs can
+   still come out low. Tohoku is the clearest case: the inversion matches 21413 at 0.96 with nearly the USGS moment
+   (Mw 8.99 vs 9.03), yet its 21 held-out DARTs have a median of 0.52, against 0.92 for the raw USGS slip. Its slip
+   sits where the near DARTs want it, which is not where the far-field amplitude comes from (shallow trench slip,
+   which the 4′ grid and the broad top band also blur).
+3. **Some events are outside what the USGS fault and rake can represent.** Samoa's model has only the normal fault
+   (mean rake −69°) of what was a normal–thrust doublet, and its VR is 0.10. Rat Islands (rake −15°) and Sand Point
+   (rake 161°) are mostly strike-slip: their VR is 0.03, and their inversion has a moment too large for the catalogue
+   (Sand Point Mw 7.94 against 7.3). Pisco's 32411 is fit at 0.05 (correlation 0.11). These four events and Simeonof
+   give 12 of the 82 held-out DARTs, none within 20%. Without them the share is still only 22 of 70 (31%).
+4. **Gauge κ is the event-to-event scatter of each gauge's O/M.** A 4′ grid read at the nearest wet cell gives a
+   gauge's response that changes from event to event with the wave's direction and period. A single site factor per
+   gauge cannot absorb that, and the leave-one-out rule doubles the residual for the 13 gauges seen in only 2 events.
+
+### What would most improve each failing part
+
+- **DART amplitudes.** In order of likely payoff:
+  1. Fit only the first wave (about the first half-cycle to full cycle, as SIFT does) or allow each inversion DART a
+     small time shift, so that timing error at 2–5 h travel times stops shrinking the amplitude.
+  2. Give each patch two rake components (rake ± 45°) and split the top band, so shallow trench slip and
+     non-thrust events can be represented.
+  3. Use more inversion DARTs when an event has them (for example 3 at 4–5 usable), and drop events whose USGS
+     mechanism is not a megathrust from the DART criteria, or treat them separately.
+  4. Add dispersion for the far field (Kuril) and a finer near-source grid (Tohoku 21418).
+- **Gauges.** A gauge-specific transfer function (nested grids down to tens of metres at a few key gauges) or more
+  events per gauge, so that a factor rests on more than one other event. The 2′ result above shows that grid
+  resolution alone does not reduce the scatter.
+- **Event count.** More Pacific events with a USGS FFM and 2 usable DARTs, to get clear of the threshold.
+
+### Compute
+
+All runs were on the EC2 c7i.16xlarge box (64 vCPU), with row blocking (`block_rows = 8`).
+
+| Step | Runs | Wall time |
+|---|---:|---:|
+| Raw-USGS hindcasts, 4′, 27 events (9 workers × 7 threads) | 27 | 2732 s |
+| Green's functions, 4′ (16 workers × 4 threads) | 450 | 3249 s |
+| Forward runs of the inverted sources, 4′ (16 workers × 4 threads) | 15 | 786 s |
+| Smoothing sensitivity, β = 0.01 and 0.001, 4′ (15 workers × 2 threads each, beside the 2′ runs) | 30 | 1651 s + 1659 s |
+| Gauge runs of the inverted sources, 2′ (10 workers × 3 threads, 17 280 steps each) | 10 | 5792 s |
+
+### Reproduce
+
+```bash
+python scripts/v2_fetch_ffm.py --m1                      # pins, data/v2/hindcast/ffm_sources.json
+python scripts/v2_m1.py raw --workers 9 --threads 7 --block-rows 8
+python scripts/v2_m1.py metrics
+python scripts/v2_m1.py select                           # runs/v2/m1/selection.json
+python scripts/v2_m1.py greens --workers 16 --threads 4 --block-rows 8
+python scripts/v2_m1.py invert                           # beta 0.1; --beta X --suffix _bX for the sensitivity
+python scripts/v2_m1.py forward --workers 16 --threads 4 --block-rows 8
+python scripts/v2_m1.py gate                             # runs/v2/m1/gate.md, gate.json
+python scripts/v2_m1.py forward-hi --gauge-grid raw/v2/grids/pacific_2m.npz --workers 10 --threads 6 --block-rows 8
+python scripts/v2_m1.py gate --gauge-grid raw/v2/grids/pacific_2m.npz
+```
+
+`python scripts/v2_m1.py all` runs the 4′ chain in order. The results are deterministic for a given machine and
+thread count. The 2′ grid built on the box has a different file hash from the Mac's build (`96cac26…` against
+`26ce47…`, a 7-byte size difference); the 4′ grids match (`cfc8cc44…`).
+
+## First slice (2026-12-17): raw USGS sources, ten events
 
 Ten V1 events with DART data were run with the V2 linear solver (`docs/v2/solver.md`). Each run started from the
 event's preferred USGS finite-fault model, and its output was compared with V1's DART and tide-gauge records.
@@ -13,7 +289,7 @@ event's preferred USGS finite-fault model, and its output was compared with V1's
 - **Resolution.** Refining the grid (8′ to 4′ for all events, 4′ to 2′ for Tohoku) changes almost nothing at the
   DARTs. At the gauges it moves Tohoku's K from 1.78 to 1.16, but κ stays above 1.6. The evidence is below.
 
-## What was run
+### What was run
 
 | Event | Mw | USGS product | Subfaults |
 |---|---:|---|---:|
@@ -51,11 +327,11 @@ Commands (outputs go to `runs/v2/hindcast/<tag>/<event>/`: `series.npz`, `run.js
 .venv/bin/python -I scripts/v2_hindcast.py metrics --tag pacific_4m_sf0.985     # per-event table with each DART's ratio
 ```
 
-## Metrics
+### Metrics
 
 All metrics are defined in `src/tsunamisim_v2/metrics.py`; its docstring gives every constant.
 
-### DART
+#### DART
 
 - **Observed signal.** V1's own residual: a pre-origin tide fit, with spikes removed. It is averaged into 1-min bins.
 - **Exclusions.**
@@ -71,7 +347,7 @@ All metrics are defined in `src/tsunamisim_v2/metrics.py`; its docstring gives e
   - A lag counts only if the correlation is ≥ 0.6. "Arrivals" below counts the DARTs that pass.
   - The sign: negative means the model is early.
 
-### Gauges
+#### Gauges
 
 - **Truth.** Each V1 truth zone with an observed gauge contributes H2: the largest trough-to-crest swing (V1's
   zig-zag, 0.02 m) in the 12 h after V1's onset.
@@ -81,9 +357,9 @@ All metrics are defined in `src/tsunamisim_v2/metrics.py`; its docstring gives e
   the model (`n_model_flat` = 0 in every event).
 - **Aida.** log K is the mean of ln(O/M), and log κ is its standard deviation.
 
-## Results
+### Results
 
-### 4′ grid, speed factor 0.985 (recommended setting)
+#### 4′ grid, speed factor 0.985 (recommended setting)
 
 | Event | DARTs | Peak ratio median | Within 20% | Arrivals | Arrival err % median | Within 3% | Gauges | Aida K | κ |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -102,7 +378,7 @@ All metrics are defined in `src/tsunamisim_v2/metrics.py`; its docstring gives e
 Arrival error by distance: DARTs under 1500 km have a median of −4.1% (n = 18). DARTs at 1500 km or more have a
 median of 0.0% (n = 44), and 42 of those 44 are within 3%.
 
-### 4′ grid, speed factor 1.0
+#### 4′ grid, speed factor 1.0
 
 | Event | DARTs | Peak ratio median | Within 20% | Arrivals | Arrival err % median | Within 3% | Gauges | K | κ |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -120,7 +396,7 @@ median of 0.0% (n = 44), and 42 of those 44 are within 3%.
 
 Far field (1500 km or more): median −1.5%, with 42 of 46 within 3%.
 
-### 8′ grid, speed factor 1.0
+#### 8′ grid, speed factor 1.0
 
 | Event | DARTs | Peak ratio median | Within 20% | Arrivals | Arrival err % median | Within 3% | Gauges | K | κ |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -139,7 +415,7 @@ Far field (1500 km or more): median −1.5%, with 42 of 46 within 3%.
 Each DART's ratio and lag is in `runs/v2/hindcast/<tag>/<event>/metrics.json`, and
 `scripts/v2_hindcast.py metrics --tag <tag>` prints them.
 
-### 2′ grid (Tohoku only), speed factor 0.985
+#### 2′ grid (Tohoku only), speed factor 0.985
 
 The run took 1782 s (17,280 steps of 5 s) while the machine was busy with other jobs. Idle, it should take about
 8× the 4′ time, roughly 11 minutes.
@@ -163,7 +439,7 @@ low (21418, 46410 and the 52xxx group). That confirms the DART misfit is not a r
 - **Conclusion.** Reading each gauge at "the nearest wet cell" is too crude. The gauge criterion needs nested grids,
   with each gauge read at its true position and depth.
 
-## Gate check (4′, speed factor 0.985)
+### Gate check (4′, speed factor 0.985)
 
 | Criterion (`PLAN.md`, M1) | Result | Pass? |
 |---|---|---|
@@ -172,9 +448,9 @@ low (21418, 46410 and the 52xxx group). That confirms the DART misfit is not a r
 | Gauges with observed H2 ≥ 0.3 m: K in [0.8, 1.25], κ ≤ 1.6 | Pooled K 2.24, κ 2.06 (73 gauge-events). Best event: Tohoku, K 1.58, κ 1.60; at 2′ K 1.16 but κ 1.75 | No |
 | At least 15 events | 10 | No |
 
-## Why it fails: likely causes, with the evidence
+### Why it fails: likely causes, with the evidence
 
-### 1. DART amplitudes: the source models dominate
+#### 1. DART amplitudes: the source models dominate
 
 - **The deformation is USGS's own.** Our Okada field matches the vertical deformation USGS publishes with each
   model to 0.7–3.3% RMS (`docs/v2/solver.md`). What the solver propagates is what USGS inverted.
@@ -199,7 +475,7 @@ low (21418, 46410 and the 52xxx group). That confirms the DART misfit is not a r
   Examples: Satake et al. 2013 (Tohoku), Lay et al. 2013 and Fine et al. 2015 (Haida Gwaii), Heidarzadeh et al.
   2016 (Illapel). The plan asks the lead to allow this (`PLAN.md`, open question 3).
 
-### 2. Near-field arrivals on wide shelves (Chignik, Simeonof): source position
+#### 2. Near-field arrivals on wide shelves (Chignik, Simeonof): source position
 
 - **The model is early at every Chignik DART.** The model runs 6–11 min ahead at all five resolved DARTs, from 393 to
   1367 km. Four of them correlate at 0.89–0.95, and the fifth (46410) at 0.63. The 8′ and 4′ grids agree (−12.2% vs −12.3%), so shelf resolution is not the
@@ -212,14 +488,14 @@ low (21418, 46410 and the 52xxx group). That confirms the DART misfit is not a r
 - **Conclusion.** Near-field timing on shelves tests the source position, not the solver. A gate that wants it needs
   sources located with geodetic or tsunami data, or should exclude shelf-dominated sources from the arrival criterion.
 
-### 3. Far-field arrivals: the speed factor fixes them
+#### 3. Far-field arrivals: the speed factor fixes them
 
 - **At speed factor 1.0** the far field runs early by 1.5% (median), the rigid-Earth bias noted in
   `docs/v2/solver.md`.
 - **At 0.985** (V1's correction; Watada et al. 2014) the median is 0.0%, and 42 of 44 DARTs are within 3%.
 - **Recommendation.** Make 0.985 the V2 default.
 
-### 4. Gauges: the coast, not the source
+#### 4. Gauges: the coast, not the source
 
 - **Setup.** At 4′ each gauge is read at the nearest wet cell, typically 15–300 m deep (more than 1000 m at some
   steep islands) and 1–9 km from the gauge. The coast is
@@ -234,13 +510,13 @@ low (21418, 46410 and the 52xxx group). That confirms the DART misfit is not a r
 - **What would fix it.** Nested grids of 1′ down to 15″ around the scored gauges, with each gauge read in its real
   depth. A fitted correction factor would be tuning, so we have not added one.
 
-### 5. Other limits
+#### 5. Other limits
 
 - **Tsunami size.** Several events have few DARTs above the 2 cm, 3σ floor (Kermadec 1, Simeonof 2).
 - **Gauge coverage.** Four events have no gauge zones with observed H2 ≥ 0.3 m.
 - **Event count.** The gate needs 15 events or more, with a wider spread.
 
-## Determinism
+### Determinism
 
 - **Re-runs matched.** All ten 8′ runs and the 4′ Maule run were run again later, under different machine load. All
   15 re-run `series.npz` files matched the originals byte for byte (SHA-256).
@@ -248,7 +524,7 @@ low (21418, 46410 and the 52xxx group). That confirms the DART misfit is not a r
 - **Hashes across platforms.** Hashes are platform-specific (`docs/v2/solver.md`). The Linux runs should pin their
   own.
 
-## What would pass the gate, in order of cost
+### What would pass the gate, in order of cost
 
 1. **Speed factor 0.985 as the default.** Available now as `--speed-factor 0.985`. Make it the default when the
    solver version is frozen for the Green's functions.

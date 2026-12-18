@@ -106,3 +106,15 @@ def test_h2_z_and_gauge_compare():
     tz_late = dict(tz, max_swing={"t2": iso(ORIGIN + 90000.0)})
     assert metrics.gauge_compare("Z1", tz_late, t, x, ORIGIN, st)["status"].startswith("observed largest swing")
     assert metrics.gauge_compare("Z1", dict(tz, censored=True), t, x, ORIGIN, st)["status"].startswith("censored")
+
+
+def test_window_roughness_separates_waves_from_noise():
+    tm = np.arange(130.0)
+    assert metrics.window_roughness(wave(tm, 10.0, period=30.0)) < 0.4
+    assert metrics.window_roughness(wave(tm, 10.0, period=10.0)) < 0.8
+    noise = np.random.default_rng(5).normal(size=tm.size)
+    assert metrics.window_roughness(noise) > metrics.MAX_ROUGHNESS
+    gappy = wave(tm, 10.0)
+    gappy[::3] = np.nan                     # only consecutive observed minutes are differenced
+    assert metrics.window_roughness(gappy) < 0.4
+    assert metrics.window_roughness(np.full(8, 1.0)) is None

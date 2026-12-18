@@ -18,16 +18,19 @@ at the coast). Domain edges are open: the outgoing characteristic of the linear 
 radiation condition of COMCOT), absorbs normal incidence exactly and reflects (1 - cos a)/(1 + cos a) of a wave at
 angle a from the normal. A face depth is the mean of its two cell depths.
 
-``speed_factor`` (default 1, pure long-wave theory) scales every wave speed by replacing g with g * speed_factor^2;
-0.985 reproduces V1's travel-time correction for elastic loading, compressibility and self-gravitation (Watada,
-Kusumoto & Satake 2014), which long-wave theory on a rigid Earth misses (far-field arrivals 1-2 % early).
+``speed_factor`` scales every wave speed by replacing g with g * speed_factor^2. The default, 0.985 (V2 solver
+default since 2026-12-18, docs/v2/PLAN.md decision 2-3), reproduces V1's travel-time correction for elastic loading,
+compressibility and self-gravitation (Watada, Kusumoto & Satake 2014), which long-wave theory on a rigid Earth misses
+(far-field arrivals 1-2 % early); 1.0 is pure long-wave theory.
 
 The time step is the largest step that divides 60 s and satisfies the 2-D CFL condition
 dt <= courant / (c sqrt(1/dx^2 + 1/dy^2)) over every wet cell (c = sqrt(g h)).
 
 Threads: with ``threads > 1`` each phase of a step (P, Q, eta) runs in row strips on a thread pool. numpy releases the
 GIL in its element-wise loops; every element is computed by the same operations in the same order whatever the
-strip split, so the result is bit-identical to ``threads=1``.
+strip split, so the result is bit-identical to ``threads=1``. ``block_rows`` > 0 walks each strip in blocks of that
+many rows, phase by phase, so a block's arrays stay in the core's cache between the element-wise passes (the solver is
+memory-bandwidth bound); the arithmetic per element is unchanged, so the result is bit-identical too.
 """
 
 from __future__ import annotations
@@ -41,6 +44,7 @@ import numpy as np
 G = 9.81
 EARTH_RADIUS_M = 6371000.0
 OMEGA = 7.2921159e-5
+DEFAULT_SPEED_FACTOR = 0.985
 
 
 @dataclass
@@ -102,7 +106,8 @@ class Station:
 
 class LinearSWE:
     def __init__(self, grid: Grid, *, h_wall: float = 10.0, coriolis: bool = True, courant: float = 0.8,
-                 dt: float | None = None, open_boundary: bool = True, threads: int = 1, speed_factor: float = 1.0):
+                 dt: float | None = None, open_boundary: bool = True, threads: int = 1,
+                 speed_factor: float = DEFAULT_SPEED_FACTOR, block_rows: int = 0):
         self.grid = grid
         self.h_wall = float(h_wall)
         self.coriolis = bool(coriolis)
@@ -167,6 +172,7 @@ class LinearSWE:
         self.t = 0.0
         self.nstep = 0
         self.threads = max(1, int(threads))
+        self.block_rows = max(0, int(block_rows))
         self._pool = ThreadPoolExecutor(self.threads) if self.threads > 1 else None
         self._strips = self._make_strips(ny, self.threads)
         self._bufP = np.empty((ny, nx - 1))
@@ -269,11 +275,19 @@ class LinearSWE:
             np.negative(self.Q[0, :], out=self.Q[0, :])
             np.multiply(self.eta[-1, :], self.cN, out=self.Q[-1, :])
 
+    def _strip(self, fn, r0: int, r1: int) -> None:
+        b = self.block_rows
+        if b <= 0:
+            fn(r0, r1)
+            return
+        for a in range(r0, r1, b):
+            fn(a, min(a + b, r1))
+
     def _run_phase(self, fn) -> None:
         if self._pool is None:
-            fn(0, self.grid.ny)
+            self._strip(fn, 0, self.grid.ny)
         else:
-            list(self._pool.map(lambda s: fn(*s), self._strips))
+            list(self._pool.map(lambda s: self._strip(fn, *s), self._strips))
 
     def step(self) -> None:
         self._run_phase(self._p_phase)

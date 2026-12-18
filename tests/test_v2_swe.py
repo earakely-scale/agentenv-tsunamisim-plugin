@@ -25,7 +25,7 @@ def gaussian_in_lon(g: Grid, lon_c: float, sigma: float) -> np.ndarray:
 
 def test_wave_speed_and_split_on_flat_channel():
     g = channel()
-    m = LinearSWE(g, coriolis=False)
+    m = LinearSWE(g, coriolis=False, speed_factor=1.0)      # pure long-wave theory: c = sqrt(g h)
     m.set_initial(gaussian_in_lon(g, 20.0, 1.0))
     T = 3000.0
     n = round(T / m.dt)
@@ -50,7 +50,7 @@ def test_wave_speed_and_split_on_flat_channel():
 
 def test_open_ends_absorb_outgoing_waves():
     g = channel()
-    m = LinearSWE(g, coriolis=False)
+    m = LinearSWE(g, coriolis=False, speed_factor=1.0)
     m.set_initial(gaussian_in_lon(g, 20.0, 1.0))
     v0 = m.volume()
     # both halves need about 22 deg / (198 m/s) = 3.4 h to leave; run 5 h
@@ -88,6 +88,10 @@ def test_time_step_divides_a_minute_and_satisfies_cfl():
         LinearSWE(g, dt=2 * m.dt_cfl)
 
 
+def test_default_speed_factor_is_0985():
+    assert LinearSWE(channel(), coriolis=False).speed_factor == 0.985
+
+
 def test_speed_factor_slows_the_wave():
     g = channel()
     peaks = []
@@ -114,12 +118,12 @@ def test_locate_picks_nearest_wet_cell():
     assert (st2.j, st2.i) == (10, 9)
 
 
-def _run_hash(threads: int) -> str:
+def _run_hash(threads: int, block_rows: int = 0) -> str:
     rng = np.random.default_rng(3)
     z = -200.0 - 4000.0 * rng.random((50, 70))
     z[20:24, 30:40] = 30.0
     g = Grid(z=z, lon0=140.0, lat0=30.0, d=0.2)
-    m = LinearSWE(g, threads=threads)
+    m = LinearSWE(g, threads=threads, block_rows=block_rows)
     lat, lon = np.meshgrid(g.lats(), g.lons(), indexing="ij")
     m.set_initial(np.exp(-((lat - 35.0) ** 2 + (lon - 145.0) ** 2)))
     sts = [m.locate("a", 36.0, 150.0), m.locate("b", 32.0, 143.0)]
@@ -135,3 +139,9 @@ def test_deterministic_and_thread_independent():
     a = _run_hash(1)
     assert a == _run_hash(1)
     assert a == _run_hash(3)
+
+
+def test_row_blocking_is_bit_identical():
+    a = _run_hash(1)
+    assert a == _run_hash(1, block_rows=7)
+    assert a == _run_hash(3, block_rows=4)

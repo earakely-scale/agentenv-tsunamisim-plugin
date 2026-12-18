@@ -12,18 +12,21 @@ scorer are unchanged.
 | `swe.py` | Linear shallow-water equations on a sphere (`Grid`, `LinearSWE`, `Station`) |
 | `hindcast.py` | Puts a V1 event's finite-fault source on the solver and samples its DARTs and gauges |
 | `metrics.py` | Modelled vs observed: DART peak ratio and arrival error, Aida K and kappa at tide-gauge zones |
+| `inversion.py` | M1: patches on a USGS fault, smoothed NNLS slip inversion from DART windows (`docs/v2/hindcast.md`) |
+| `sitefactor.py` | M1: tide-gauge site factors fitted leave-one-event-out, Aida on the held-out events |
 
 | Script | What |
 |---|---|
 | `scripts/v2_build_bathy.py` | Fetches an ETOPO 2022 subset and builds a grid at `--res` arc-minutes (`raw/v2/grids/`) |
 | `scripts/v2_fetch_ffm.py` | Fetches the USGS finite-fault products and pins their SHA-256 in `data/v2/hindcast/ffm_sources.json` |
 | `scripts/v2_hindcast.py` | `run` (one event), `metrics`, `check-ffm`, `all` |
+| `scripts/v2_m1.py` | The M1 gate: raw-USGS runs, event selection, patch Green's functions, inversions, forward runs, gate |
 
 Commands (macOS or Linux, Python 3.11 with numpy; the bathymetry build also needs netCDF4):
 
 ```bash
 .venv/bin/python -I scripts/v2_build_bathy.py --res 4 --sub 2           # about 85 MB from ERDDAP; grid sha256 cfc8cc44…
-.venv/bin/python -I scripts/v2_fetch_ffm.py                              # verifies against the pins when present
+.venv/bin/python -I scripts/v2_fetch_ffm.py [--m1]                       # verifies against the pins when present
 .venv/bin/python -I scripts/v2_hindcast.py all --threads 8               # 4' grid, all ten events, then metrics
 .venv/bin/python -I scripts/v2_hindcast.py all --coarsen 2 --threads 8   # the same on an 8' grid (block mean)
 ```
@@ -63,8 +66,9 @@ depth, R = 6371 km, φ is latitude and λ is longitude:
 - **Coast.** A vertical reflecting wall at the 10 m depth contour: no inundation and no run-up.
 - **Open edges.** The domain edges use the outgoing characteristic P = ±√(g h) η, COMCOT's radiation condition. It
   absorbs normal incidence exactly and reflects a fraction (1 − cos a)/(1 + cos a) at incidence angle a.
-- **Wave speed.** `speed_factor` (default 1.0) replaces g with g·sf². 0.985 is V1's correction for elastic loading,
-  seawater compressibility and self-gravitation (Watada et al. 2014).
+- **Wave speed.** `speed_factor` replaces g with g·sf². The default is 0.985 since 2026-12-18 (solver version
+  `v2-linear-0.2`; `docs/v2/PLAN.md`, decision 2–3): V1's correction for elastic loading, seawater compressibility
+  and self-gravitation (Watada et al. 2014). 1.0 is pure long-wave theory, as in the first slice's runs.
 - **Source.** The initial condition is the Okada vertical seafloor displacement from all subfaults. It is computed on
   the wet cells within 3° of the fault, is instantaneous at the origin time, and has no Kajiura filter. As an option
   (`--horizontal`), the uplift from horizontal motion of the sloping seafloor (Tanioka & Satake 1996) is added.
@@ -72,12 +76,18 @@ depth, R = 6371 km, φ is latitude and λ is longitude:
   records each station's cell, its depth and its offset in km.
 - **Threads.** The three phases of a step (P, Q, η) run in row strips on a thread pool. numpy releases the GIL in
   element-wise loops, and the result is bit-identical to one thread (tested).
+- **Row blocking.** `block_rows` (`--block-rows`) walks each strip in blocks of that many rows, phase by phase, so a
+  block's arrays stay in the core's cache across a phase's element-wise passes. The arithmetic per element is
+  unchanged, so the bytes are identical (tested). On the c7i.16xlarge box with 9 runs of 7 threads at once, a 4′
+  step took 120 ms without blocking and 53 ms with 8-row blocks; 16 runs × 4 threads × 8 rows gave 5.7 ms per step
+  in aggregate, about 49 s of box time per 24-h 4′ run.
 - **Speed.** On an Apple M4 Pro with 8 threads, a 24-h run takes:
   - 76–96 s at 4′ when the machine is otherwise idle (about 9 ms per step), with 1.5–2 GB resident;
   - 20–30 s at 8′;
   - 30 min at 2′ while the machine was running other jobs (idle, the work is 8× the 4′ run).
 
-  The solver is limited by memory bandwidth.
+  The solver is limited by memory bandwidth. On the EC2 c7i.16xlarge (64 vCPU) without row blocking, nine 24-h 4′
+  runs at once took 900–920 s each, about 102 s of box time per run.
 
 ## Okada and the finite-fault convention
 
@@ -125,8 +135,8 @@ These are deliberate simplifications. Each one biases the hindcast in a known di
    heights to be low (Aida K > 1) and scattered. The fix is nested 1′ and finer grids around the gauges; a
    Green's-law factor fitted afterwards would be tuning.
 3. **Rigid Earth.** At speed factor 1.0, far-field arrivals are 1–2% early (Watada et al. 2014). The hindcast DARTs
-   show it: the median arrival error is about −1.7% on Tohoku. `--speed-factor 0.985` removes most of it (table in
-   `docs/v2/hindcast.md`).
+   show it: the median arrival error is about −1.7% on Tohoku. The default speed factor 0.985 removes most of it
+   (table in `docs/v2/hindcast.md`).
 4. **Instantaneous source.** The rupture's 1–3 minutes (per-subfault `TRUP` in the FSP) are ignored, so near-field
    arrivals are early by up to the rupture time. No Kajiura filter is applied: features under about 3× the water
    depth reach the surface unsmoothed, which slightly overstates very short wavelengths. The horizontal-motion term

@@ -14,8 +14,9 @@ and records every product file's URL, size and sha256 in data/v2/hindcast/ffm_so
 verifies the files against those pins and fails on any mismatch; ``--update`` re-selects the products and rewrites
 the pins. USGS products are U.S. Government works (public domain).
 
-Usage: .venv/bin/python -I scripts/v2_fetch_ffm.py [--events id,id,...] [--update] [--offline]
-(--offline only verifies files already on disk.)
+Usage: .venv/bin/python -I scripts/v2_fetch_ffm.py [--events id,id,...|--m1] [--update] [--offline]
+(--offline only verifies files already on disk; --m1 adds the M1 candidate events of docs/v2/PLAN.md, decision 3d.
+An event with no finite-fault product is reported and skipped, not pinned.)
 """
 from __future__ import annotations
 
@@ -41,6 +42,13 @@ LICENCE = "Public domain (U.S. Government work; USGS National Earthquake Informa
 HINDCAST_EVENTS = (
     "2010-02-27-maule", "2011-03-11-tohoku", "2012-10-28-haida-gwaii", "2013-02-06-santa-cruz", "2014-04-01-iquique",
     "2015-09-16-illapel", "2020-07-22-simeonof", "2021-03-04-kermadec", "2021-07-29-chignik", "2025-07-29-kamchatka",
+)
+# Pacific V1 events proposed by the lead for the M1 gate (docs/v2/PLAN.md, "Decisions 2026-12-18", 3d).
+M1_CANDIDATES = (
+    "2006-11-15-kuril", "2007-08-15-pisco", "2009-09-29-samoa", "2016-04-16-ecuador", "2016-11-13-kaikoura",
+    "2016-12-17-new-ireland", "2021-02-10-loyalty", "2022-09-19-michoacan", "2023-12-02-mindanao",
+    "2025-07-16-sand-point", "2025-07-20-kamchatka-foreshock", "2025-09-18-kamchatka-m78", "2025-10-10-davao",
+    "2025-12-08-aomori", "2026-04-20-sanriku", "2026-06-07-sarangani", "2026-11-30-rat-islands",
 )
 
 
@@ -128,14 +136,22 @@ def fetch_event(event_id: str, comcat_id: str, update: bool, pins: dict, offline
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--events", default=",".join(HINDCAST_EVENTS))
+    ap.add_argument("--m1", action="store_true", help="also every M1 candidate event")
     ap.add_argument("--update", action="store_true", help="re-select products and rewrite the pins")
     ap.add_argument("--offline", action="store_true", help="only verify files already on disk")
     args = ap.parse_args()
     events = {e["event_id"]: e for e in json.loads(EVENTS_JSON.read_text())}
     pins = {r["event_id"]: r for r in json.loads(PINS.read_text())} if PINS.exists() else {}
     out = dict(pins)
-    for eid in [s.strip() for s in args.events.split(",") if s.strip()]:
-        row = fetch_event(eid, events[eid]["comcat_id"], args.update, pins, args.offline)
+    todo = [s.strip() for s in args.events.split(",") if s.strip()]
+    if args.m1:
+        todo += [e for e in M1_CANDIDATES if e not in todo]
+    for eid in todo:
+        try:
+            row = fetch_event(eid, events[eid]["comcat_id"], args.update, pins, args.offline)
+        except LookupError as e:
+            print(f"{eid}: skipped ({e})")
+            continue
         out[eid] = row
         print(f"{eid}: {row['product']['code']} @ {row['product']['update_time_ms']} "
               f"({len(row['files'])} files) ok")
