@@ -17,6 +17,8 @@ Steps (each deterministic; outputs under runs/v2/, git-ignored):
   forward  the inverted source, 24 h, all DARTs and gauges, + metrics -> runs/v2/hindcast/<tag>_inv/<event>/
   gate     held-out DART peaks and far-field arrivals, gauge Aida after LOEO site factors, for the inverted and the
            raw sources -> runs/v2/m1/gate.json, gate.md (also printed)
+  forward-hi  --gauge-grid PATH: the inverted slips on a finer grid, events with gate gauges (decision 2-3c)
+  gate --gauge-grid PATH: the same gate with the gauge pairs taken from those runs
   all      every step in order
 
 Parallelism: --workers processes, each with --threads solver threads (results do not depend on either).
@@ -136,6 +138,27 @@ def _job_run(args):
         (j0, j1, i0, i1), field = box
         eta0 = np.zeros((model.grid.ny, model.grid.nx))
         eta0[j0:j1, i0:i1] = field
+    run = hindcast.run_event(event_id, _W["cfg"], out_dir, eta0=eta0, source_meta=meta, model=model)
+    m = metrics.event_metrics(out_dir, hindcast.V1_DATA)
+    (Path(out_dir) / "metrics.json").write_text(json.dumps(m, indent=1, sort_keys=True) + "\n")
+    return event_id, time.time() - t0, run["n_steps"]
+
+
+def _job_run_slip(args):
+    """A 24-h run of an inverted slip on this worker's grid (any resolution): the uplift is recomputed from the USGS
+    subfaults with each patch's slip and rake."""
+    from dataclasses import replace
+
+    event_id, out_dir, slip, meta = args
+    t0 = time.time()
+    model = _model()
+    sfs = ffm.read_fsp(hindcast.fsp_path(event_id))
+    patches = inversion.make_patches(sfs)
+    subs = list(sfs)
+    for p in patches:
+        for i in p.members:
+            subs[i] = replace(sfs[i], slip_m=float(slip[p.index]), rake=p.rake)
+    eta0 = hindcast.initial_condition(subs, model.grid, _W["cfg"])
     run = hindcast.run_event(event_id, _W["cfg"], out_dir, eta0=eta0, source_meta=meta, model=model)
     m = metrics.event_metrics(out_dir, hindcast.V1_DATA)
     (Path(out_dir) / "metrics.json").write_text(json.dumps(m, indent=1, sort_keys=True) + "\n")
@@ -337,6 +360,30 @@ def cmd_forward(cfg, workers, events=None, suffix: str = "") -> None:
     log(f"forward: {len(jobs)} runs, {time.time() - t0:.0f} s wall")
 
 
+def cmd_forward_hi(cfg_hi, cfg, workers, events=None, suffix: str = "") -> None:
+    """The inverted sources on another grid (the 2' gauge check of decision 2-3c), for the events with at least one
+    gate gauge (observed H2 >= 0.3 m, ok comparison) in the 4' inverted run."""
+    sel = json.loads((M1 / "selection.json").read_text())
+    jobs = []
+    for eid in sel["events"]:
+        if events is not None and eid not in events:
+            continue
+        m4 = json.loads((OUT_H / f"{cfg.tag()}_inv{suffix}" / eid / "metrics.json").read_text())
+        if not any(g.get("status") == "ok" and (g.get("obs_H2") or 0) >= sitefactor.GATE_MIN_H2 for g in m4["gauges"]):
+            continue
+        inv = json.loads((M1 / f"inv{suffix}" / f"{eid}.json").read_text())
+        meta = {"kind": "tsunami-inversion", "inversion": {
+            "beta": inv["beta"], "n_patches": inv["n_patches"], "mw_mu40": inv["mw_mu40"],
+            "darts": [d["station"] for d in inv["darts"]], "patch_slip_m": inv["patch_slip_m"],
+            "rule": "tsunamisim_v2.inversion; uplift recomputed on this grid from the patch slips"}}
+        jobs.append((eid, OUT_H / f"{cfg_hi.tag()}_inv{suffix}" / eid, inv["patch_slip_m"], meta))
+    t0 = time.time()
+    with _pool(cfg_hi, workers) as pool:
+        for eid, wall, n in pool.imap_unordered(_job_run_slip, jobs):
+            log(f"forward-hi {eid}: {n} steps, {wall:.0f} s")
+    log(f"forward-hi: {len(jobs)} runs, {time.time() - t0:.0f} s wall")
+
+
 # ------------------------------------------------------------------ gate
 
 def _region_of() -> dict[str, str]:
@@ -393,7 +440,7 @@ def _gauge_pairs(m: dict) -> list[dict]:
             for g in m["gauges"] if g.get("status") == "ok"]
 
 
-def gate(cfg, inv_tag: str | None = None, suffix: str = "") -> dict:
+def gate(cfg, inv_tag: str | None = None, suffix: str = "", gauge_tag: str | None = None) -> dict:
     sel = json.loads((M1 / "selection.json").read_text())
     raw_tag = cfg.tag()
     inv_tag = inv_tag or f"{raw_tag}_inv"
@@ -413,6 +460,9 @@ def gate(cfg, inv_tag: str | None = None, suffix: str = "") -> dict:
             used = [{"station": d["station"], "peak_ratio": d.get("peak_ratio"), "status": d.get("status")}
                     for d in m["darts"] if d["station"] in inv_set]
             pairs = _gauge_pairs(m)
+            if line == "inverted" and gauge_tag:     # gauges from the other-grid runs (events without one: none)
+                gp = OUT_H / gauge_tag / eid / "metrics.json"
+                pairs = _gauge_pairs(json.loads(gp.read_text())) if gp.exists() else []
             all_d += ho
             all_pairs += pairs
             ev_rows[eid] = {"held_out": ho, "inversion_darts": used, "dart": _dart_stats(ho)}
@@ -429,7 +479,8 @@ def gate(cfg, inv_tag: str | None = None, suffix: str = "") -> dict:
                        "gauge_loeo": sitefactor.gate_aida(withf, corrected=True),
                        "gauge_uncorrected": sitefactor.gate_aida(withf, corrected=False),
                        "gauge_factor_levels": levels, "gauge_pairs": withf}
-    res = {"selection": {k: {"inversion_darts": [c["station"] for c in v["inversion_darts"]], "n_usable": v["n_usable"]}
+    res = {"gauge_tag": gauge_tag,
+           "selection": {k: {"inversion_darts": [c["station"] for c in v["inversion_darts"]], "n_usable": v["n_usable"]}
                          for k, v in sel["events"].items()},
            "excluded": sel["excluded"], "lines": lines}
     inv = lines["inverted"]
@@ -462,7 +513,7 @@ def gate_markdown(res: dict) -> str:
     for line in ("inverted", "raw_usgs"):
         L = res["lines"][line]
         out.append(f"\n### {line} ({L['tag']})\n")
-        out.append("| Event | Inversion DARTs (fit peak ratio) | Held-out DARTs | Median ratio | Within 20% | Far-field "
+        out.append("| Event | Inversion DARTs (peak ratio) | Held-out DARTs | Median ratio | Within 20% | Far-field "
                    "arrivals within 3% | Gauges | K (LOEO) | κ (LOEO) | K raw |")
         out.append("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|")
         for eid, r in L["events"].items():
@@ -493,8 +544,8 @@ def gate_markdown(res: dict) -> str:
     return "\n".join(out)
 
 
-def cmd_gate(cfg, inv_tag=None, name="gate", suffix: str = "") -> dict:
-    res = gate(cfg, inv_tag, suffix)
+def cmd_gate(cfg, inv_tag=None, name="gate", suffix: str = "", gauge_tag: str | None = None) -> dict:
+    res = gate(cfg, inv_tag, suffix, gauge_tag)
     write_json(M1 / f"{name}.json", res)
     md = gate_markdown(res)
     (M1 / f"{name}.md").write_text(md + "\n")
@@ -504,7 +555,9 @@ def cmd_gate(cfg, inv_tag=None, name="gate", suffix: str = "") -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=("raw", "metrics", "select", "greens", "invert", "forward", "gate", "all"))
+    ap.add_argument("cmd", choices=("raw", "metrics", "select", "greens", "invert", "forward", "forward-hi", "gate",
+                                    "all"))
+    ap.add_argument("--gauge-grid", default="", help="forward-hi: the grid; gate: take gauges from its runs")
     ap.add_argument("--events", default=",".join(EVENTS))
     ap.add_argument("--grid", default=str(hindcast.DEFAULT_GRID))
     ap.add_argument("--coarsen", type=int, default=1, help="block-mean the grid (smoke tests only; the gate is 4')")
@@ -534,8 +587,16 @@ def main() -> None:
         cmd_invert(evset, args.beta, args.suffix)
     if args.cmd in ("forward", "all"):
         cmd_forward(cfg, args.workers, evset, args.suffix)
+    cfg_hi = None
+    if args.gauge_grid:
+        cfg_hi = hindcast.HindcastConfig(grid_path=str(Path(args.gauge_grid).resolve()), threads=args.threads,
+                                         block_rows=args.block_rows)
+    if args.cmd == "forward-hi":
+        cmd_forward_hi(cfg_hi, cfg, args.workers, evset, args.suffix)
     if args.cmd in ("gate", "all"):
-        cmd_gate(cfg, f"{cfg.tag()}_inv{args.suffix}", f"gate{args.suffix}", args.suffix)
+        gtag = f"{cfg_hi.tag()}_inv{args.suffix}" if cfg_hi else None
+        name = f"gate{args.suffix}" + (f"_gauges_{cfg_hi.tag()}" if cfg_hi else "")
+        cmd_gate(cfg, f"{cfg.tag()}_inv{args.suffix}", name, args.suffix, gtag)
 
 
 if __name__ == "__main__":
