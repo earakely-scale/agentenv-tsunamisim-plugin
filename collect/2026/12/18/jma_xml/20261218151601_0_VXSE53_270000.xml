@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report xmlns="http://xml.kishou.go.jp/jmaxml1/" xmlns:jmx="http://xml.kishou.go.jp/jmaxml1/">
+<Control>
+<Title>震源・震度に関する情報</Title>
+<DateTime>2026-12-18T15:16:01Z</DateTime>
+<Status>通常</Status>
+<EditorialOffice>大阪管区気象台</EditorialOffice>
+<PublishingOffice>気象庁</PublishingOffice>
+</Control>
+<Head xmlns="http://xml.kishou.go.jp/jmaxml1/informationBasis1/">
+<Title>震源・震度情報</Title>
+<ReportDateTime>2026-12-19T00:16:00+09:00</ReportDateTime>
+<TargetDateTime>2026-12-19T00:16:00+09:00</TargetDateTime>
+<EventID>20261219001232</EventID>
+<InfoType>発表</InfoType>
+<Serial>1</Serial>
+<InfoKind>地震情報</InfoKind>
+<InfoKindVersion>1.0_1</InfoKindVersion>
+<Headline>
+<Text>１９日００時１２分ころ、地震がありました。</Text>
+</Headline>
+</Head>
+<Body xmlns="http://xml.kishou.go.jp/jmaxml1/body/seismology1/" xmlns:jmx_eb="http://xml.kishou.go.jp/jmaxml1/elementBasis1/">
+<Earthquake>
+<OriginTime>2026-12-19T00:12:00+09:00</OriginTime>
+<ArrivalTime>2026-12-19T00:12:00+09:00</ArrivalTime>
+<Hypocenter>
+<Area>
+<Name>青森県東方沖</Name>
+<Code type="震央地名">285</Code>
+<jmx_eb:Coordinate description="北緯４１．０度　東経１４１．７度　深さ　８０ｋｍ" >+41.0+141.7-80000/</jmx_eb:Coordinate>
+</Area>
+</Hypocenter>
+<jmx_eb:Magnitude type="Mj" description="Ｍ３．６">3.6</jmx_eb:Magnitude>
+</Earthquake>
+<Intensity>
+<Observation>
+<CodeDefine>
+<Type xpath="Pref/Code">地震情報／都道府県等</Type>
+<Type xpath="Pref/Area/Code">地震情報／細分区域</Type>
+<Type xpath="Pref/Area/City/Code">気象・地震・火山情報／市町村等</Type>
+<Type xpath="Pref/Area/City/IntensityStation/Code">震度観測点</Type>
+</CodeDefine>
+<MaxInt>2</MaxInt>
+<Pref><Name>青森県</Name><Code>02</Code><MaxInt>2</MaxInt>
+<Area><Name>青森県三八上北</Name><Code>202</Code><MaxInt>2</MaxInt>
+<City><Name>八戸市</Name><Code>0220300</Code><MaxInt>2</MaxInt>
+<IntensityStation><Name>八戸市湊町</Name><Code>0220302</Code><Int>2</Int></IntensityStation>
+<IntensityStation><Name>八戸市南郷＊</Name><Code>0220331</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>三沢市</Name><Code>0220700</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>三沢市桜町＊</Name><Code>0220731</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>野辺地町</Name><Code>0240100</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>野辺地町田狭沢＊</Name><Code>0240120</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>東北町</Name><Code>0240800</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>東北町上北南＊</Name><Code>0240831</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>三戸町</Name><Code>0244100</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>三戸町在府小路町＊</Name><Code>0244131</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>五戸町</Name><Code>0244200</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>五戸町古舘</Name><Code>0244200</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>五戸町倉石中市＊</Name><Code>0244231</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>青森南部町</Name><Code>0244500</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>青森南部町苫米地＊</Name><Code>0244534</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>青森南部町平＊</Name><Code>0244536</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>階上町</Name><Code>0244600</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>階上町道仏＊</Name><Code>0244632</Code><Int>1</Int></IntensityStation>
+</City>
+</Area>
+<Area><Name>青森県下北</Name><Code>203</Code><MaxInt>1</MaxInt>
+<City><Name>東通村</Name><Code>0242400</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>東通村白糠＊</Name><Code>0242422</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>東通村砂子又沢内＊</Name><Code>0242431</Code><Int>1</Int></IntensityStation>
+</City>
+</Area>
+</Pref>
+<Pref><Name>岩手県</Name><Code>03</Code><MaxInt>1</MaxInt>
+<Area><Name>岩手県沿岸北部</Name><Code>210</Code><MaxInt>1</MaxInt>
+<City><Name>久慈市</Name><Code>0320700</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>久慈市枝成沢</Name><Code>0320701</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>岩手洋野町</Name><Code>0350700</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>岩手洋野町大野＊</Name><Code>0350731</Code><Int>1</Int></IntensityStation>
+</City>
+</Area>
+<Area><Name>岩手県内陸北部</Name><Code>212</Code><MaxInt>1</MaxInt>
+<City><Name>軽米町</Name><Code>0350100</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>軽米町軽米＊</Name><Code>0350131</Code><Int>1</Int></IntensityStation>
+</City>
+</Area>
+</Pref>
+</Observation>
+</Intensity>
+<Comments>
+<ForecastComment codeType="固定付加文">
+<Text>この地震による津波の心配はありません。</Text>
+<Code>0215</Code>
+</ForecastComment>
+<VarComment codeType="固定付加文">
+<Text>＊印は気象庁以外の震度観測点についての情報です。</Text>
+<Code>0262</Code>
+</VarComment>
+</Comments>
+</Body>
+</Report>

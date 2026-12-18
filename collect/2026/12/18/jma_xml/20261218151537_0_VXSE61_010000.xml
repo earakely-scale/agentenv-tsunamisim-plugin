@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report xmlns="http://xml.kishou.go.jp/jmaxml1/" xmlns:jmx="http://xml.kishou.go.jp/jmaxml1/">
+<Control>
+<Title>顕著な地震の震源要素更新のお知らせ</Title>
+<DateTime>2026-12-18T15:15:36Z</DateTime>
+<Status>通常</Status>
+<EditorialOffice>気象庁本庁</EditorialOffice>
+<PublishingOffice>気象庁</PublishingOffice>
+</Control>
+<Head xmlns="http://xml.kishou.go.jp/jmaxml1/informationBasis1/">
+<Title>顕著な地震の震源要素更新のお知らせ</Title>
+<ReportDateTime>2026-12-19T00:15:00+09:00</ReportDateTime>
+<TargetDateTime>2026-12-19T00:15:00+09:00</TargetDateTime>
+<EventID>20261218215508</EventID>
+<InfoType>発表</InfoType>
+<Serial></Serial>
+<InfoKind>震源要素更新のお知らせ</InfoKind>
+<InfoKindVersion>1.0_0</InfoKindVersion>
+<Headline>
+<Text>令和　８年１２月１９日００時１５分をもって、地震の発生場所と規模を更新します。</Text>
+</Headline>
+</Head>
+<Body xmlns="http://xml.kishou.go.jp/jmaxml1/body/seismology1/" xmlns:jmx_eb="http://xml.kishou.go.jp/jmaxml1/elementBasis1/">
+<Earthquake>
+<OriginTime>2026-12-18T21:54:00+09:00</OriginTime>
+<ArrivalTime>2026-12-18T21:55:00+09:00</ArrivalTime>
+<Hypocenter>
+<Area>
+<Name>北海道東方沖</Name>
+<Code type="震央地名">188</Code>
+<jmx_eb:Coordinate description="北緯４３．７度　東経１４７．０度　深さ　５０ｋｍ">+43.7+147.0-50000/</jmx_eb:Coordinate>
+<jmx_eb:Coordinate type="震源位置（度分）" description="北緯４３度４１．３分　東経１４６度５８．７分　深さ　５２ｋｍ">+4341.3+14658.7-52000/</jmx_eb:Coordinate>
+</Area>
+</Hypocenter>
+<jmx_eb:Magnitude type="Mj" description="Ｍ７．４">7.4</jmx_eb:Magnitude>
+</Earthquake>
+<Comments>
+<FreeFormComment>度単位の震源要素は、津波情報等を引き続き発表する場合に使用されます。なお、この地震の精査したモーメントマグニチュード（Ｍｗ）は7．1です。これを受けて北海道・三陸沖後発地震注意情報を発表しました。</FreeFormComment>
+</Comments>
+</Body>
+</Report>
+
+
