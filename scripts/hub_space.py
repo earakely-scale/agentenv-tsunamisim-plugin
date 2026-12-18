@@ -95,7 +95,8 @@ def trim(text: str, n: int = DETAIL_MAX) -> str:
 
 
 def model_label(model: str | None, tag: str) -> str:
-    """`openai/gpt-6.1-terra` -> `GPT-6.1 Terra`; unknown shapes keep their last path part."""
+    """`openai/gpt-6.1-terra` -> `GPT-6.1 Terra`, `claude-opus-5-5` -> `Claude Opus 5.5` (adjacent number parts are a
+    version); unknown shapes keep their last path part."""
     base = (model or tag).split("/")[-1]
     toks = [t for t in re.split(r"[-_ ]+", base) if t]
     if not toks:
@@ -104,7 +105,12 @@ def model_label(model: str | None, tag: str) -> str:
     rest = toks[1:]
     if rest and re.match(r"^\d", rest[0]):
         head = f"{head}-{rest.pop(0)}"
-    words = [w if re.search(r"\d", w) or w.isupper() else w.capitalize() for w in rest]
+    words: list[str] = []
+    for w in rest:
+        if words and w.isdigit() and words[-1].replace(".", "").isdigit():
+            words[-1] = f"{words[-1]}.{w}"
+        else:
+            words.append(w if re.search(r"\d", w) or w.isupper() else w.capitalize())
     return " ".join([head, *words])
 
 

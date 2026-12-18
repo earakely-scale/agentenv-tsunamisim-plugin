@@ -117,8 +117,8 @@ router that does not pass `x-litellm-*` headers, so `cost_usd` is `null` there; 
   retried up to `--retries` times (default 8) with exponential backoff 2^n s (capped at 60 s, jitter +-25%); a
   `Retry-After` header is honoured (up to 120 s). Other 4xx fail at once, except a 400 whose message says
   "Function tools with reasoning_effort are not supported": the proxy sometimes sends a call to a deployment that
-  refuses the parameter, and the same call succeeds on the next attempt (it happened to 2 of 48 Terra episodes in
-  December 2026). `--timeout` (default 600 s) is the socket timeout, which urllib applies to each read, so it does
+  refuses the parameter, and the same call succeeds on the next attempt (in December 2026 it ended one Terra
+  episode in each of two runs). `--timeout` (default 600 s) is the socket timeout, which urllib applies to each read, so it does
   not bound a response that arrives slowly; reasoning models at high effort can take minutes per call. One Terra run
   stalled for hours inside a model call in December 2026; it was killed and resumed with `--resume`.
 - A rejected optional parameter (a 400 that names it) fails the episode at its first call, because silently running a

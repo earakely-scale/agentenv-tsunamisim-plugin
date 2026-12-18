@@ -98,6 +98,7 @@ def test_truth_level_follows_d1():
 def test_model_label():
     assert HS.model_label("openai/gpt-6.1-terra", "x") == "GPT-6.1 Terra"
     assert HS.model_label(None, "claude-opus-5") == "Claude Opus 5"
+    assert HS.model_label("anthropic/claude-opus-5-5", "x") == "Claude Opus 5.5"
     assert HS.player_name("R5", "R5") == "R5 PTWC's real products (reference)"
     assert HS.player_name("m", "model", "a/gpt-6.1-terra", "high") == "GPT-6.1 Terra (high)"
     assert HS.player_name("m", "model", "a/b", labels={"m": "Mine"}) == "Mine"
