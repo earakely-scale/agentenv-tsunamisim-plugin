@@ -224,6 +224,17 @@ One zone end to end, from catalogue to regret. Each component has its own gate:
 - **Gate.** The approximate oracle's regret on Tier 2 is within a stated tolerance of the exact one on Tier 1 for
   the same episodes.
 
+### Candidate features (decided for V2, not yet scheduled)
+
+- **National warning centres** (decision of 2026-12-18). Outside the United States PTWC's message is advice; the
+  national centre decides whether to evacuate. V1 scores the agent's level in every zone as if it were carried out,
+  which charges PTWC for decisions it does not make. 39 of V1's 46 zones are outside the US and carry about 90% of
+  every player's false-alarm cost. V2 gives each country a simulated centre with its own forecast and data, which
+  decides from the agent's message and its own information, and the zone's cost follows that centre's level. The
+  agent's job becomes PTWC's real one: advice that national centres can act on.
+- **Time per tool call** (decision Q6 C, 2026-12-17). Charge simulated desk time for each tool call, calibrated on
+  PTWC's real first-message times.
+
 ### M5. V2 replaces V1
 
 - `docs/CONTRACT-v2.md`, the README and the dataset card.

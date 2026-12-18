@@ -475,7 +475,7 @@ All references run through the same session and tools and are scored and logged 
   − 15 min and at the ETA, so R3 sets a reminder 3 min before the next such minute where any zone's level changes
   (the forecast costs 2 min and the product 1 min). Reason: the V1 rule (highest k with p_k ≥ α_k) used the V1
   constants, which no longer exist. R3 stays deterministic; the forecast is unchanged.
-- R5 operator: PTWC's real products from `operator.json` at their real issue times, scored by the same code.
+- R5 operator: PTWC's real products from `operator.json` at their real issue times, scored by the same code as if every country carried them out. Outside the United States PTWC's messages are advice and the national centre decides, so this charges PTWC for decisions it does not make (decision of 2026-12-18; V2 is to model the national centres). An agent's levels are scored the same way: in every zone, as the decision taken there.
 - Clairvoyant: knows truth; issues the per-minute cheapest level (ties to the lower); C = 0 by construction (checks
   the scorer).
 - **(as built)** R5 and the clairvoyant act at minutes no wake-up reaches, so they use the privileged

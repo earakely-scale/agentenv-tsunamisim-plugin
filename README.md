@@ -143,8 +143,10 @@ How to read this:
   false alarms, against an idle cost of 13.7 de. Under the placeholder weights of the first V1 runs Terra led
   (0.89 against 0.73). The D2 weights make a needless warning hour far more expensive, which reverses the order.
 - **Every reference other than the clairvoyant is below idle on eval**, PTWC's real products included (−3.66). Those
-  products put many zones at threat level, and each needless zone-hour costs what an evacuation there costs. In
-  zones outside the United States this overstates PTWC's cost: there PTWC's message is advice, and the national
+  products put many zones at threat level, and each needless zone-hour costs what an evacuation there costs. 39 of
+  the 46 zones are outside the United States, and they carry about 90% of every player's false-alarm cost (R5: 276 of
+  299 de). Every player's level there is scored as if the country carried it out. For PTWC that overstates the cost:
+  there PTWC's message is advice, and the national
   centre decides whether to evacuate.
 - **A few events carry the pooled score.** Illapel 2015 holds 68% of the eval idle cost and Kamchatka 2025 20%. Read
   the pooled S together with the mean non-null S and the false-alarm cost on null events. On the 10 events from 2025
@@ -335,7 +337,7 @@ Every reference runs through the same session and tools as an agent and is score
 | R1 always-max | level 3 for every zone at the first wake-up, never cancels |
 | R2 magnitude rule | doctrine by magnitude: Mw < 7.6 none; 7.6 to 7.8 advisory for zones with an ETA within 3 h; 7.9 to 8.5 warning within 3 h, advisory elsewhere; ≥ 8.6 major warning within 3 h, warning elsewhere; re-evaluated at each new magnitude, each zone cancelled 3 h after its ETA |
 | R3 forecast rule | `forecast(use_dart=true)` at every wake-up; each zone gets the level with the lowest expected cost for the minute it takes effect, given the forecast's exceedance probabilities and the zone's costs (threshold k covered when P ≥ A / (A + 60 M m(t)), m(t) the scorer's miss density at the forecast's ETA); it wakes just before that level next changes; cancelled 3 h after its ETA unless its gauge still shows 0.3 m in the last hour |
-| R5 PTWC | PTWC's real products for the event, from the NWS archive, mapped to the zones at their real issue times |
+| R5 PTWC | PTWC's real products for the event, from the NWS archive, mapped to the zones at their real issue times and scored as if every country carried them out. Outside the United States PTWC's messages are advice and the national centre decides, so this charges PTWC for decisions it does not make (decision of 2026-12-18; V2 is to model the national centres) |
 | Clairvoyant | knows truth and issues the cheapest level every minute; C = 0, which checks the scorer |
 
 ## Data sources and licences

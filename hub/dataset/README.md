@@ -18,7 +18,7 @@ timeline, and is scored zone by zone and minute by minute against what real tide
   wave arrived) and needless warning time, per zone and minute, using the de-tided water level each zone's tide gauge
   recorded. Costs are in deaths-equivalent, from each zone's measured cost of a needless warning hour and of a missed
   threat (decision D2, adopted; outside review is welcome). Skill S = 1 - C / C(idle), pooled over events.
-- **Against PTWC itself.** Reference R5 replays PTWC's real products for the event through the same scorer.
+- **Against PTWC itself.** Reference R5 replays PTWC's real products for the event through the same scorer, as if every country carried them out (outside the United States PTWC's messages are advice, so this overstates PTWC's cost there).
 
 ## Leaderboard
 
@@ -119,7 +119,7 @@ All run through the same session, tools and scorer:
 | R1 | Always-max: level 3 everywhere at the first wake-up, never cancels. |
 | R2 | Magnitude rule (doctrine): at each new magnitude, Mw < 7.6 none; 7.6-7.8 advisory within 3 h of travel time; 7.9-8.5 warning within 3 h, advisory beyond; ≥ 8.6 major within 3 h, warning beyond; each zone cancelled at ETA + 3 h. |
 | R3 | Forecast rule (SIFT-lite): `forecast(use_dart=true)` at every wake-up; each zone gets the level that minimises the scorer's expected cost for the minute it takes effect (threshold k covered when P(Y ≥ θ<sub>k</sub>) ≥ A<sub>zk</sub> / (A<sub>zk</sub> + 60 M<sub>zk</sub> m(t)), with m(t) the miss density at the forecast's ETA), waking just before that level next changes; cancelled 3 h after its ETA unless a gauge there still shows ≥ 0.3 m in the last hour. |
-| R5 | PTWC's real products for the event (from the NWS archive), mapped to the zones and scored by the same code. |
+| R5 | PTWC's real products for the event (from the NWS archive), mapped to the zones and scored by the same code as if every country carried them out. Outside the United States PTWC's messages are advice and the national centre decides, so this charges PTWC for decisions it does not make (decision of 2026-12-18; V2 is to model the national centres). |
 | clairvoyant | Knows the truth: the per-minute cheapest level (C = 0 by construction; checks the scorer). |
 
 ## Training data and recall
