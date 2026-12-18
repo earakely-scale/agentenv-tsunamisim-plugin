@@ -351,13 +351,36 @@ def _dart_stats(rows: list[dict]) -> dict:
             "near_median_err_pct": float(np.median([r["arrival_err_pct"] for r in near])) if near else None}
 
 
+def superposition_check(eid: str, inv_tag: str, suffix: str = "") -> dict | None:
+    """The forward run of the inverted source vs sum_p s_p G_p at every DART over the Green's-function run length:
+    linearity says they agree to round-off (different summation order only)."""
+    rd = OUT_H / inv_tag / eid
+    gp = M1 / "greens" / f"{eid}.npz"
+    ip = M1 / f"inv{suffix}" / f"{eid}.json"
+    if not ((rd / "series.npz").exists() and gp.exists() and ip.exists()):
+        return None
+    g = hindcast.read_npz(gp)
+    s = np.array(json.loads(ip.read_text())["patch_slip_m"])
+    run = json.loads((rd / "run.json").read_text())
+    fwd = hindcast.read_npz(rd / "series.npz")["eta"]
+    idx = {st["id"]: k for k, st in enumerate(run["stations"])}
+    n = g["G"].shape[2]
+    worst = 0.0
+    for k, sid in enumerate(str(x) for x in g["stations"]):
+        sup = s @ g["G"][:, k, :]
+        f = fwd[idx[sid], :n]
+        scale = max(float(np.max(np.abs(f))), 1e-12)
+        worst = max(worst, float(np.max(np.abs(f - sup))) / scale)
+    return {"n_dart": int(g["G"].shape[1]), "minutes": n - 1, "max_rel_diff": worst}
+
+
 def _gauge_pairs(m: dict) -> list[dict]:
     return [{"event": m["event_id"], "zone": g["zone"], "gauge": g["gauge"], "obs": g["obs_H2"],
              "mod": g.get("model_H2"), "cell_depth_m": g.get("cell_depth_m"), "cell_offset_km": g.get("cell_offset_km")}
             for g in m["gauges"] if g.get("status") == "ok"]
 
 
-def gate(cfg, inv_tag: str | None = None) -> dict:
+def gate(cfg, inv_tag: str | None = None, suffix: str = "") -> dict:
     sel = json.loads((M1 / "selection.json").read_text())
     raw_tag = cfg.tag()
     inv_tag = inv_tag or f"{raw_tag}_inv"
@@ -380,6 +403,8 @@ def gate(cfg, inv_tag: str | None = None) -> dict:
             all_d += ho
             all_pairs += pairs
             ev_rows[eid] = {"held_out": ho, "inversion_darts": used, "dart": _dart_stats(ho)}
+            if line == "inverted":
+                ev_rows[eid]["superposition"] = superposition_check(eid, tag, suffix)
         withf = sitefactor.loeo_factors(all_pairs, region)
         for eid, row in ev_rows.items():
             pe = [p for p in withf if p["event"] == eid]
@@ -439,6 +464,11 @@ def gate_markdown(res: dict) -> str:
                    f"({_f(100 * d['share_within_20pct'] if d['share_within_20pct'] is not None else None, '{:.0f}')}%) "
                    f"| {d['far_within_3pct']}/{d['n_far_resolved']} (median {_f(d['far_median_err_pct'], '{:+.1f}')}%) "
                    f"| {g['n']} | {_f(g['K'])} | {_f(g['kappa'])} | {_f(gu['K'])} (κ {_f(gu['kappa'])}) |")
+        sup = [r["superposition"]["max_rel_diff"] for r in L["events"].values() if r.get("superposition")]
+        if sup:
+            out.append(f"\nSuperposition check (forward run of the inverted source vs the sum of slip x Green's "
+                       f"functions, every DART, over the Green's-function run length): max relative difference "
+                       f"{max(sup):.1e} over {len(sup)} events.")
         out.append(f"\nNear field (≤ {FAR_FIELD_KM:g} km): {d['near_within_3pct']}/{d['n_near_resolved']} arrivals "
                    f"within 3%, median {_f(d['near_median_err_pct'], '{:+.1f}')}%. Site-factor levels for the gate "
                    f"gauges: {L['gauge_factor_levels']}.")
@@ -450,8 +480,8 @@ def gate_markdown(res: dict) -> str:
     return "\n".join(out)
 
 
-def cmd_gate(cfg, inv_tag=None, name="gate") -> dict:
-    res = gate(cfg, inv_tag)
+def cmd_gate(cfg, inv_tag=None, name="gate", suffix: str = "") -> dict:
+    res = gate(cfg, inv_tag, suffix)
     write_json(M1 / f"{name}.json", res)
     md = gate_markdown(res)
     (M1 / f"{name}.md").write_text(md + "\n")
@@ -490,7 +520,7 @@ def main() -> None:
     if args.cmd in ("forward", "all"):
         cmd_forward(cfg, args.workers, evset, args.suffix)
     if args.cmd in ("gate", "all"):
-        cmd_gate(cfg, f"{cfg.tag()}_inv{args.suffix}", f"gate{args.suffix}")
+        cmd_gate(cfg, f"{cfg.tag()}_inv{args.suffix}", f"gate{args.suffix}", args.suffix)
 
 
 if __name__ == "__main__":
