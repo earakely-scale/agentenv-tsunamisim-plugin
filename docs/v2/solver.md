@@ -72,8 +72,12 @@ depth, R = 6371 km, φ is latitude and λ is longitude:
   records each station's cell, its depth and its offset in km.
 - **Threads.** The three phases of a step (P, Q, η) run in row strips on a thread pool. numpy releases the GIL in
   element-wise loops, and the result is bit-identical to one thread (tested).
-- **Speed.** One 24-h run takes about 2.5 min at 4′ and 25 s at 8′ on an Apple M4 Pro with 8 threads, with
-  1.5–2 GB resident at 4′. At 2′ the work is about 8× that.
+- **Speed.** On an Apple M4 Pro with 8 threads, a 24-h run takes:
+  - 76–96 s at 4′ when the machine is otherwise idle (about 9 ms per step), with 1.5–2 GB resident;
+  - 20–30 s at 8′;
+  - 30 min at 2′ while the machine was running other jobs (idle, the work is 8× the 4′ run).
+
+  The solver is limited by memory bandwidth.
 
 ## Okada and the finite-fault convention
 

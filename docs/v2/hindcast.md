@@ -9,8 +9,9 @@ event's preferred USGS finite-fault model, and its output was compared with V1's
   (median error 0.0%).
 - **DART amplitudes fail.** Only 27% of DART peaks are within 20%.
 - **Tide gauges fail.** Pooled Aida K is 2.2 and κ is 2.1.
-- **Likely causes.** For amplitudes, mainly the source models. For gauges, mainly the grid and coast. Grid
-  resolution between 8′ and 4′ changes almost nothing at the DARTs. The evidence is below.
+- **Likely causes.** For amplitudes, mainly the source models. For gauges, mainly the grid and coast.
+- **Resolution.** Refining the grid (8′ to 4′ for all events, 4′ to 2′ for Tohoku) changes almost nothing at the
+  DARTs. At the gauges it moves Tohoku's K from 1.78 to 1.16, but κ stays above 1.6. The evidence is below.
 
 ## What was run
 
@@ -41,7 +42,7 @@ Every run:
 | `pacific_4m_c2` | 8′ (4′ grid, 2 × 2 block mean) | 20 s | 1.0 | 21–33 s |
 | `pacific_4m` | 4′ | 10 s | 1.0 | 76–96 s alone; 136–146 s with two runs at once |
 | `pacific_4m_sf0.985` | 4′ | 10 s | 0.985 | 102–200 s, sharing the machine |
-| `pacific_2m_sf0.985` | 2′ (Tohoku only) | 5 s | 0.985 | see below |
+| `pacific_2m_sf0.985` | 2′ (Tohoku only) | 5 s | 0.985 | 1782 s, sharing the machine |
 
 Commands (outputs go to `runs/v2/hindcast/<tag>/<event>/`: `series.npz`, `run.json`, `metrics.json`):
 
@@ -138,9 +139,29 @@ Far field (1500 km or more): median −1.5%, with 42 of 46 within 3%.
 Each DART's ratio and lag is in `runs/v2/hindcast/<tag>/<event>/metrics.json`, and
 `scripts/v2_hindcast.py metrics --tag <tag>` prints them.
 
-### 2′ grid (Tohoku only)
+### 2′ grid (Tohoku only), speed factor 0.985
 
-To be filled in when the run finishes.
+The run took 1782 s (17,280 steps of 5 s) while the machine was busy with other jobs. Idle, it should take about
+8× the 4′ time, roughly 11 minutes.
+
+| Grid | DARTs | Peak ratio median | Within 20% | Arrivals | Arrival err % median | Within 3% | Gauges | Aida K | κ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 8′ (sf 1.0) | 24 | 0.86 | 13 | 24 | −1.7 | 21 | 18 | 1.78 | 1.72 |
+| 4′ | 24 | 0.93 | 13 | 24 | 0.0 | 24 | 18 | 1.58 | 1.60 |
+| 2′ | 24 | 0.92 | 14 | 24 | 0.0 | 24 | 18 | **1.16** | 1.75 |
+
+**DARTs have converged.** Every DART's peak ratio at 2′ is within 0.2 of its 4′ value, and the same DARTs stay
+low (21418, 46410 and the 52xxx group). That confirms the DART misfit is not a resolution problem.
+
+**Gauges keep moving.**
+
+- **K converges toward 1.** It goes from 1.78 to 1.58 to 1.16 as the grid refines. At 2′ the gauge cells are
+  shallower (Hilo: 123 m at 4′, 35 m at 2′), so the modelled heights grow.
+- **κ gets worse (1.75).** Gauges now miss in both directions:
+  - Hokkaido-E is modelled at 4.1 m against 1.8 m observed, and Kahului at 2.8 m against 2.0 m.
+  - Galápagos is read from a 939 m deep cell at 2′ (21 m at 4′), because the nearest wet cell changed.
+- **Conclusion.** Reading each gauge at "the nearest wet cell" is too crude. The gauge criterion needs nested grids,
+  with each gauge read at its true position and depth.
 
 ## Gate check (4′, speed factor 0.985)
 
@@ -148,7 +169,7 @@ To be filled in when the run finishes.
 |---|---|---|
 | DART arrivals within 3% of travel time | 79% of resolved arrivals; far field 95% (median 0.0%); near field (< 1500 km) median −4.1% | Far field yes; overall no (target: 80% of all) |
 | DART peaks within 20% | 27% (pooled median ratio 0.78; event medians 0.29–1.76) | No |
-| Gauges with observed H2 ≥ 0.3 m: K in [0.8, 1.25], κ ≤ 1.6 | Pooled K 2.24, κ 2.06 (73 gauge-events). Best event: Tohoku, K 1.58, κ 1.60 | No |
+| Gauges with observed H2 ≥ 0.3 m: K in [0.8, 1.25], κ ≤ 1.6 | Pooled K 2.24, κ 2.06 (73 gauge-events). Best event: Tohoku, K 1.58, κ 1.60; at 2′ K 1.16 but κ 1.75 | No |
 | At least 15 events | 10 | No |
 
 ## Why it fails: likely causes, with the evidence
@@ -208,7 +229,8 @@ To be filled in when the run finishes.
 - **Separating them.** Dividing out the source bias (gauge K × that event's median DART ratio) leaves a coastal
   factor of 1.5–2.8, the same for every event:
   - Tohoku 1.5, Maule 1.6, Santa Cruz 1.6, Illapel 2.4, Haida Gwaii 2.5, Iquique 2.6, Kamchatka 2.8.
-- **Resolution helps but does not fix it.** Going from 8′ to 4′ lowers K from 2.65 to 2.25.
+- **Resolution helps but does not fix it.** Going from 8′ to 4′ lowers pooled K from 2.65 to 2.25. For Tohoku, 2′
+  brings K to 1.16, but κ rises to 1.75 (above).
 - **What would fix it.** Nested grids of 1′ down to 15″ around the scored gauges, with each gauge read in its real
   depth. A fitted correction factor would be tuning, so we have not added one.
 
@@ -228,7 +250,8 @@ To be filled in when the run finishes.
 
 ## What would pass the gate, in order of cost
 
-1. **Speed factor 0.985 as the default.** Done in the runner; one flag.
+1. **Speed factor 0.985 as the default.** Available now as `--speed-factor 0.985`. Make it the default when the
+   solver version is frozen for the Green's functions.
 2. **Tsunami-constrained published sources** for the gate events, next to USGS. This separates solver error from
    source error. No compute to speak of.
 3. **Five or more events** (candidates in `PLAN.md`, M1).

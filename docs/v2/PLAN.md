@@ -234,11 +234,10 @@ One zone end to end, from catalogue to regret. Each component has its own gate:
 
 Measured on this Mac (Apple M4 Pro, 14 cores, numpy, 8 threads; the solver is memory-bandwidth bound):
 
-- 4′ Pacific grid (5.3 M cells, dt 10 s): about 9 ms per step, **about 1.5–2.5 min per 24-h run**, 1.5–2 GB
-  resident.
-- 8′: about 25 s per run.
-- 2′ (21 M cells, dt 5 s): **about 15–20 min per 24-h run** (measured in this slice; `docs/v2/hindcast.md`),
-  about 6 GB.
+- 4′ Pacific grid (5.3 M cells, dt 10 s): about 9 ms per step, **76–96 s per 24-h run** on an idle machine,
+  1.5–2 GB resident.
+- 8′: 20–30 s per run.
+- 2′ (21 M cells, dt 5 s): **30 min for Tohoku with the machine shared** (about 11 min expected idle), about 6 GB.
 - Work scales with cells × steps, so 1′ is 64× the 4′ work.
 
 Linux estimates assume `c7i.8xlarge` (32 vCPU, 64 GiB, about $1.43/h on demand in us-east-1), which matches this
