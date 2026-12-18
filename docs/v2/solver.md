@@ -20,7 +20,7 @@ scorer are unchanged.
 | `scripts/v2_build_bathy.py` | Fetches an ETOPO 2022 subset and builds a grid at `--res` arc-minutes (`raw/v2/grids/`) |
 | `scripts/v2_fetch_ffm.py` | Fetches the USGS finite-fault products and pins their SHA-256 in `data/v2/hindcast/ffm_sources.json` |
 | `scripts/v2_hindcast.py` | `run` (one event), `metrics`, `check-ffm`, `all` |
-| `scripts/v2_m1.py` | The M1 gate: raw-USGS runs, event selection, patch Green's functions, inversions, forward runs, gate |
+| `scripts/v2_m1.py` | The M1 gate: raw-USGS runs, event selection, patch Green's functions (`--basis`), inversions (`--fw`), forward runs, gate, lag diagnosis (`lags`) |
 
 Commands (macOS or Linux, Python 3.11 with numpy; the bathymetry build also needs netCDF4):
 
