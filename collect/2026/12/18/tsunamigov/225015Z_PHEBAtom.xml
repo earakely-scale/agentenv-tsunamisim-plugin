@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+    <feed xmlns="http://www.w3.org/2005/Atom" xmlns:geo="http://www.w3.org/2003/01/geo/wgs84_pos#" xmlns:georss="http://www.georss.org/georss">
+    <id>urn:uuid:2b6031ed-c898-4de4-bb29-0384a8f31d5d</id><title>        TSUNAMI INFORMATION STATEMENT NUMBER   1        </title>
+    <updated>2026-12-18T22:42:32Z</updated>
+    <author>
+      <name>NWS PACIFIC TSUNAMI WARNING CENTER HONOLULU HI</name>
+<uri>https://www.tsunami.gov/</uri>
+     <email>ntwc@noaa.gov</email>
+    </author>
+<icon>https://www.tsunami.gov/images/favicon.ico</icon>
+<link type="application/atom+xml" rel="self" title="self" href="https://www.tsunami.gov/events/xml/PAAQAtom.xml"/>
+ <link rel="related" title="Energy Map" href="https://www.tsunami.gov/events/PHEB/2026/12/18/26352050/1/WEGM42/ " type="image/jpeg" /> 
+
+   <entry>
+
+    <title>ABOUT 16 MILES EAST OF GUGUAN</title><updated>2026-12-18T22:42:32Z</updated>
+<geo:lat>17.34</geo:lat>
+<geo:long>146.1</geo:long>
+<summary type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml">
+     <strong>Category:</strong> Information<br/><strong>Bulletin Issue Time: </strong> 2026.12.18 22:42:32 UTC <br/><strong>Preliminary Magnitude: </strong>5.6(Mwp)<br/><strong>Lat/Lon: </strong>17.34 / 146.1<br/><strong>Affected Region: </strong>ABOUT 16 MILES EAST OF GUGUAN<br/><b>Note:</b>  <br/><strong>Definition: </strong><a href="https://www.tsunami.gov/events/PHEB/2026/12/18/26352050/1/WEGM42/WEGM42.txt">View bulletin</a><img src="https://www.tsunami.gov/events/PHEB/2026/12/18/26352050/1/WEGM42/ " alt="Energy Map" /> 
+ </div></summary>
+    <id>urn:uuid:cbb952ca-7db4-409b-9d1b-74fb5368f0f5</id><link rel="related" title="CapXML document" href="https://www.tsunami.gov/events/PHEB/2026/12/18/26352050/1/WEGM42/PHEBCAP.xml" type="application/cap+xml" />
+<link rel="alternate" title="Bulletin" href="https://www.tsunami.gov/events/PHEB/2026/12/18/26352050/1/WEGM42/WEGM42.txt" type="application/xml" />
+</entry>
+</feed>
