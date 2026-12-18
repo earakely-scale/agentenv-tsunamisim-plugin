@@ -1,7 +1,7 @@
 # TsunamiSimEnv V2 ("Forecast Lab"): build plan
 
-Status: draft, 2026-12-17. Milestone M1 (hindcast gate) has started: the solver, the sources and the metrics are
-built, and the first numbers are in `docs/v2/hindcast.md`.
+Status: draft, 2026-12-18. Milestone M1 (hindcast gate) is in progress: the solver, the sources, the metrics and
+the round-2 gate machinery are built, and round 2 of the gate fails (`docs/v2/hindcast.md`).
 
 ## What V2 is
 
@@ -166,33 +166,39 @@ log and V1's scorer.
 
 ### M1. Hindcast gate (physics). In progress.
 
-Pass the V2 physics exit gate on at least 15 real events with published sources:
+The gate is the one in "Decisions 2026-12-18" (2–3 below), on at least 15 real events:
 
-- at gauges with observed H2 ≥ 0.3 m, Aida K ∈ [0.8, 1.25] and κ ≤ 1.6;
-- DART peaks within 20%;
-- arrivals within 3% of travel time.
+- slip re-inverted from the 2–3 earliest DARTs on each event's USGS fault;
+- held-out DARTs: at least 2/3 of peaks within 20%, median ratio in [0.8, 1.25];
+- far-field (> 1500 km) arrivals within 3% of travel time;
+- gauges with observed H2 ≥ 0.3 m, leave-one-event-out site factors: Aida K ∈ [0.8, 1.25] and κ ≤ 1.6.
 
 Built so far:
 
-- the solver, Okada, the USGS finite-fault parser (checked against USGS's own deformation to 0.7–3.3% RMS), the
-  runner and the metrics;
-- ten events at 8′, 4′ and (partly) 2′.
+- the solver (speed factor 0.985 by default, solver version `v2-linear-0.2`), Okada, the USGS finite-fault parser
+  (checked against USGS's own deformation to 0.7–3.3% RMS), the runner and the metrics;
+- the first slice: ten events at 8′, 4′ and (partly) 2′ with raw USGS sources;
+- round 2: 27 pinned USGS finite-fault models, 15 events with at least 2 usable DARTs, the patch inversion
+  (`inversion.py`), the leave-one-event-out site factors (`sitefactor.py`) and the runner `scripts/v2_m1.py`.
+
+**Round 2 verdict (2026-12-18): fail** (`docs/v2/hindcast.md`). 15 events (pass, at the threshold); held-out DART
+peaks 22 of 82 within 20% (needs 2/3) with median 0.55 (needs 0.8–1.25); far-field arrivals 52 of 52 within 3%
+(pass); gauge K 0.99 (pass, near 1 by construction) and κ 1.90 at 4′ (needs ≤ 1.6). The 2′ gauge fallback
+gives κ 1.91, so it does not help. Smoothing is not the cause: β = 0.01 and 0.001 fail by the same margins.
 
 Remaining:
 
-1. **Gate definition** (open question 2). Proposal: pooled over events, at least 70% of DART peak ratios in
-   [0.8, 1.2]; at least 80% of resolved DART arrivals within 3%; Aida K and κ pooled and per event with n ≥ 5.
-2. **Five or more events.** Candidates with USGS finite-fault models and DART data: 2006 Kuril, 2009 Samoa
-   (outer-rise normal), 2014 Iquique aftershock, 2016 Ecuador, 2025-09 Kamchatka Mw 7.8, 2021 Kermadec foreshock and
-   aftershock, 2007 Pisco. Add tsunami-constrained published sources (for example Satake et al. 2013 for Tohoku,
-   Fujii & Satake 2013 for Maule) next to USGS, to separate solver error from source error.
-3. **Solver upgrades, cheapest first.**
-   - speed factor 0.985 (built; fixes the far-field arrival bias);
-   - kinematic rupture from the FSP's TRUP (near-field arrival);
-   - Kajiura filter;
-   - nested 1′ to 15″ grids around the scored gauges, needed for any honest Aida K at harbour gauges;
-   - a linear dispersive correction for small sources (Mw < 8).
-4. **Gate review**, then freeze the solver version used for Tier 1 Green's functions.
+1. **DART amplitudes.** Fit the first wave only or allow small per-DART time shifts; two rake components per patch
+   and a split top band; separate treatment for events whose USGS mechanism is not a megathrust (Samoa, Sand Point,
+   Rat Islands). Add tsunami-constrained published sources (for example Satake et al. 2013 for Tohoku, Fujii &
+   Satake 2013 for Maule) as a further line, to separate solver error from source error.
+2. **Gauges.** κ is the event-to-event scatter of each gauge's O/M. Options: nested grids at a few key gauges, or
+   more events per gauge.
+3. **Events.** More Pacific events with a USGS finite-fault model and 2 usable DARTs, to get clear of the
+   15-event threshold.
+4. **Solver upgrades, cheapest first.** Kinematic rupture from the FSP's TRUP (near-field arrival); Kajiura filter;
+   a linear dispersive correction for small sources (Mw < 8) and the far field.
+5. **Gate review** by the lead, then freeze the solver version used for Tier 1 Green's functions.
 
 ### M2. Kuril-Kamchatka Tier-1 vertical slice
 
