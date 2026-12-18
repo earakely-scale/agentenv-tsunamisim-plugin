@@ -101,57 +101,67 @@ their logs.
 ## Results
 
 <!-- RESULTS -->
-**Provisional.** The scoring weights (θ, α, w, the zone exposure P_z and F) are provisional placeholders pending
-derivation from measured costs and external review (decision D2), so the rankings below may change. These runs
-predate the 2026-12-17 changes: they had a hard cap of 400 tool calls (now a 1000-call budget, then products only)
-and were scored as skill S, not the anchored AgentEnv reward.
-
 Every number below comes from episodes in the [dataset](https://huggingface.co/datasets/earakely-scale/TsunamiSimEnv-AgentEnv)
-(`runs/`), scored by `tsunamisim_core.scoring` (version v1a-2). The models ran on 2026-12-17 through an
-OpenAI-compatible endpoint with `scripts/run_episode.py`, reasoning effort high, prompt version p3. Each played every
-event once, then the 10 eval events twice more.
+(`runs/`), scored by `tsunamisim_core.scoring` version v1c-1, with the adopted weights (decision D2: costs in
+deaths-equivalent, de). The models ran on 2026-12-17 and 2026-12-18 through an OpenAI-compatible endpoint with
+`scripts/run_episode.py`, reasoning effort high, prompt version p5, a budget of 1000 tool calls and no internet. Each
+model played all 29 events once, then the 19 eval events twice more. The references are `runs/refs-v1c`.
 
-**Held-out events (eval, 2025-2026: 1 threat, 1 advisory, 8 null).** S is pooled skill, 1 − ΣC / ΣC(idle). "Mean S,
-non-null" averages per-event S over the two events where doing nothing has a cost (each clipped at −1). The
-false-alarm column is the cost paid on the 8 null events.
+**Held-out events (eval: 19 events, 2007-2026; 4 threat, 3 advisory, 12 null).** S is pooled skill,
+1 − ΣC / ΣC(idle): 1 is the clairvoyant, 0 is doing nothing, and below 0 is worse than doing nothing. "Mean S,
+non-null" averages per-event S (each clipped at −1) over the 7 events where doing nothing has a cost. The model rows
+give the mean of 3 runs, with the range in brackets.
 
-| Player | S (pooled) | Mean S, non-null | False-alarm cost on null events |
-|---|---:|---:|---:|
-| Clairvoyant (knows truth) | 1.000 | 1.000 | 0.00 |
-| GPT-6.1 Terra, 3 runs | 0.890 (0.868–0.908) | 0.909 (0.888–0.921) | 2.51 (2.35–2.75) |
-| R5: PTWC's real products | 0.821 | 0.787 | 1.55 |
-| Claude Opus 5.5, 3 runs | 0.726 (0.682–0.807) | 0.838 (0.817–0.877) | 0.56 (0.45–0.67) |
-| R3: forecast rule (SIFT-lite) | 0.657 | 0.455 | 13.55 |
-| R2: magnitude rule | 0.431 | 0.467 | 1.28 |
-| R0: idle | 0.000 | 0.000 | 0.00 |
-| R1: always level 3 | −1.337 | −0.084 | 426.20 |
+| Player | S (pooled) | Mean S, non-null | False-alarm cost on null events (de) | Recent S (10 events from 2025) |
+|---|---:|---:|---:|---:|
+| Clairvoyant (knows truth) | 1.000 | 1.000 | 0.00 | 1.000 |
+| Claude Opus 5.5, 3 runs | 0.525 (0.484–0.547) | −0.017 (−0.030 to −0.001) | 0.11 (0.03–0.16) | 0.014 (−0.074 to 0.173) |
+| GPT-6.1 Terra, 3 runs | 0.058 (−0.026 to 0.104) | −0.620 (−0.666 to −0.541) | 3.00 (2.00–4.43) | −1.334 (−1.695 to −1.106) |
+| R0: idle | 0.000 | 0.000 | 0.00 | 0.000 |
+| R3: forecast rule (SIFT-lite) | −0.170 | −0.120 | 0.00 | 0.106 |
+| R2: magnitude rule | −2.728 | −0.536 | 4.72 | −8.024 |
+| R5: PTWC's real products | −3.660 | −0.885 | 19.58 | −12.318 |
+| R1: always level 3 | −153.6 | −1.000 | 7224.14 | −462.5 |
 
-**Dev events (7, 2010-2021; the forecast was calibrated on them, so R3 is in-sample) and showcase (Tohoku 2011).**
+**Dev events (9, 2006-2021; the forecast was calibrated on them, so R3 is in-sample) and showcase (Tohoku 2011).**
+One run per model.
 
 | Player | Dev S | Dev mean S, non-null | Dev false-alarm cost on null | Tohoku S |
 |---|---:|---:|---:|---:|
-| Claude Opus 5.5 | 0.867 | 0.837 | 0.29 | 0.877 |
-| GPT-6.1 Terra | 0.850 | 0.858 | 6.55 | 0.960 |
-| R3 | 0.733 | 0.572 | 8.33 | 0.964 |
-| R5 | 0.652 | 0.690 | 16.62 | 0.745 |
-| R2 | 0.119 | 0.116 | 42.49 | 0.418 |
+| Claude Opus 5.5 | 0.460 | −0.006 | 0.00 | 0.793 |
+| GPT-6.1 Terra | −1.880 | −0.959 | 0.39 | 0.802 |
+| R3 | 0.312 | 0.133 | 0.00 | 0.216 |
+| R5 | −15.147 | −1.000 | 4.62 | −0.027 |
+| R2 | −23.331 | −0.750 | 10.32 | 0.012 |
 
 How to read this:
-- **Both models beat the forecast rule and are close to, or above, PTWC's real products.** They still leave room
-  below the clairvoyant.
-- **Terra wins by warning widely.** On Kamchatka 2025 it put nearly every zone at warning or major warning, missed
-  nothing, and paid 20.8 in false alarms; Claude under-warned the far field (Vanuatu, Costa Rica, Mexico, Galápagos)
-  and paid 64.4 in misses. With the current false-alarm weights (α = 0.05, 0.005, 0.001 per zone-hour) over-warning
-  is cheap.
-- **The ranking depends on those weights.** Re-scoring the same logs with α × 10 gives Claude 0.37–0.38, idle 0,
-  Terra −0.58 to −0.84 and R5 −1.49 (pooled eval S). That is only indicative, because agents told of higher costs
-  would act differently. The weights are to be derived from measured costs and reviewed externally.
-- **The eval split rests on one threat event.** Kamchatka 2025 carries about 98% of the eval idle cost. Read the
-  pooled S together with the mean non-null S and the false-alarm cost on null events.
-- **Recall is possible.** The agent sees the real origin time and location, and the 2025-2026 events may be in a
-  model's training data. No model's visible text mentioned the real outcome, but that does not rule recall out.
-- **Terra hit the 400 tool-call cap** in 5 of its 18 first-run episodes and in 1 episode of each eval repeat (its
-  levels then stay as they were to the horizon). Claude hit it once, in its third eval run.
+- **Claude is the only player other than the clairvoyant above idle on eval, in all three runs.** It gets about
+  halfway to the clairvoyant. That is all on the three big threats (S on threat events 0.51–0.58). On the advisory
+  events, where doing nothing costs almost nothing, it loses (S advisory about −9), so its mean per-event S is about 0.
+- **Terra still warns widely, and with measured costs that no longer pays.** It misses less than Claude (eval misses
+  18.5 de against 24.0 de) but pays 45.2 de in false alarms against 8.1 de. On Kamchatka 2025 it paid 13 to 23 de in
+  false alarms, against an idle cost of 13.7 de. Under the placeholder weights of the first V1 runs Terra led
+  (0.89 against 0.73). The D2 weights make a needless warning hour far more expensive, which reverses the order.
+- **Every reference other than the clairvoyant is below idle on eval**, PTWC's real products included (−3.66). Those
+  products put many zones at threat level, and each needless zone-hour costs what an evacuation there costs. In
+  zones outside the United States this overstates PTWC's cost: there PTWC's message is advice, and the national
+  centre decides whether to evacuate.
+- **A few events carry the pooled score.** Illapel 2015 holds 68% of the eval idle cost and Kamchatka 2025 20%. Read
+  the pooled S together with the mean non-null S and the false-alarm cost on null events. On the 10 events from 2025
+  on, with one threat, Claude (0.01, mean of 3 runs) does no better than the forecast rule R3 (0.11).
+- **The ranking holds under most of the uncertain weight choices.** Re-scoring the same logs (dataset card, "Weight
+  sensitivity"): with false-alarm costs at their 95th percentile every player but the clairvoyant is below idle, and
+  Claude still ranks above Terra and every other reference; with a precaution multiplier of 3 on misses, or β at 0.3
+  or 0.8, Claude stays first. Only with false-alarm costs at their 5th percentile (× 0.068) does Terra move ahead:
+  0.68–0.69 against 0.60–0.65.
+  This is only indicative, because agents told of other costs would act differently.
+- **Recall cannot be tested on outcomes yet.** Both models' training cutoffs are June 2026. Since then the eval set
+  has only one event, Rat Islands 2026-11-30, and nothing happened there. The recall probe (no tools, from memory)
+  finds that Claude gives PTWC levels for every event up to December 2025 (level recall 0.59 over the baseline) and
+  declines every 2026 event. Terra declines nearly everything. The agent had no internet in any episode.
+- **No episode hit a cap.** The most tool calls in one episode was 988 (Terra, Kamchatka 2025, under the budget of
+  1000) and the most turns was 92. Two Terra episodes failed on a proxy error and were run again; they are counted
+  once, from the second attempt. `docs/runner.md` describes the retry.
 <!-- /RESULTS -->
 
 ## The desk

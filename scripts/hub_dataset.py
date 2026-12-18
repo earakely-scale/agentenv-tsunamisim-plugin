@@ -546,7 +546,8 @@ def leaderboard_md(lb: list[dict], rows: list[dict], note: str | None, origins: 
     for r in rows:
         for sl in slices_of(r, origins):
             strata.setdefault(sl, {})[r["event_id"]] = r["stratum"]
-    titles = {"eval": "Held-out events (eval, 2025-2026)", "dev": "Development events (dev)",
+    yrs = sorted(e[:4] for e in strata.get("eval", {}))
+    titles = {"eval": "Held-out events (eval" + (f", {yrs[0]}-{yrs[-1]})" if yrs else ")"), "dev": "Development events (dev)",
               "recent": f"Recent events (eval events from {RECENT_FROM} on)",
               "showcase": "Showcase (2011 Tohoku; never in a headline)"}
     for split in LB_SLICES:
@@ -567,8 +568,10 @@ def leaderboard_md(lb: list[dict], rows: list[dict], note: str | None, origins: 
         parts.append("| Player | Events | S | Mean S, non-null | C | C(idle) | Miss | False alarm | FA zone-h | S threat "
                      "| S advisory | FA on null events |")
         parts.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+        names = Counter(r["name"] for r in sel)
         for r in sel:
-            parts.append(f"| {r['name']} | {r['n_events']} | {_f(r['S'])} | {_f(r['S_mean_live'])} | {_f(r['C'])} "
+            name = r["name"] if names[r["name"]] == 1 else f"{r['name']} `{r['player']}`"
+            parts.append(f"| {name} | {r['n_events']} | {_f(r['S'])} | {_f(r['S_mean_live'])} | {_f(r['C'])} "
                          f"| {_f(r['C_idle'])} "
                          f"| {_f(r['miss'])} | {_f(r['fa'])} | {_f(r['fa_zone_hours'], 1)} | "
                          f"{_f(r['S_threat'])} | {_f(r['S_advisory'])} | {_f(r['fa_null'])} |")

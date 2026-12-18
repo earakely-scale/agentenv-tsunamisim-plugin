@@ -809,7 +809,7 @@ def readme(index: dict, n_zones: int) -> str:
     for tag, r in sorted(players.items(), key=lambda kv: player_order(kv[0], kv[1]["kind"], kv[1]["name"])):
         n = sum(1 for x in index["runs"] if x["tag"] == tag)
         lines.append(f"- `{tag}`: {r['name']}, {n} event{'s' if n != 1 else ''}")
-    names = {"eval": "held-out (eval, 2025-2026)", "showcase": "showcase (2011 Tohoku)", "dev": "development (dev)"}
+    names = {"eval": "held-out (eval)", "showcase": "showcase (2011 Tohoku)", "dev": "development (dev)"}
     cnt = defaultdict(int)
     for e in index["events"]:
         cnt[e.get("split")] += 1
