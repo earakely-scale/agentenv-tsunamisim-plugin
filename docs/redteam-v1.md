@@ -5,10 +5,11 @@ on the shipped data (18 events, `data/v1`), measured on 2026-12-16. The tests ar
 (105 tests: at the time 94 passed and 11 were `xfail(strict=True)`, one per bug below, so a fix shows up as an XPASS
 that must be acknowledged by removing the marker). Ten of the eleven were fixed on 2026-12-17 and their markers
 removed, leaving 1 `xfail` (G3, a metric decision for the maintainer). G3 passes since the decision D2 weights were
-adopted later that day (scoring v1c-1), and its marker is removed too: none is xfail now (117 tests, all pass). Each
+adopted later that day (scoring v1c-1), and its marker is removed too: none is xfail now. On 2026-12-18 G3 got a
+stricter bar and a companion check, G3b (decision of 2026-12-18, see G3 below); 123 tests, all pass. Each
 finding below keeps its original text, with its status first. Run them with:
 
-    .venv/bin/python -m pytest tests/test_redteam.py -q              # about 33 s
+    .venv/bin/python -m pytest tests/test_redteam.py -q              # about 60 s
     TSUNAMISIM_REDTEAM_FULL=1 .venv/bin/python -m pytest tests/test_redteam.py -q    # denser time grid, about 55 s
 
 All numbers below come from these tests or from scripted runs of the reference policies. No model was run. Nothing
@@ -25,7 +26,8 @@ the earthquake; a one-bit policy at PTWC's skill) and a fix for each.
 | W6 | critical (shell driver) | `desk_cli.py` pickles the whole session, with all future data, into the agent's directory; `finish` and `start --force` make a score oracle | `test_desk_cli_state_dir_holds_no_future_data` | fixed 2026-12-17 |
 | W1 | high | Wake-up merging looks ahead up to 10 min into future releases | `test_wake_times_and_digests_use_only_released_data` | fixed 2026-12-17 |
 | W2 | high | Gauge-alarm wake-ups are gated with ETAs from the final epicentre (`travel_times.json`) | `test_gauge_alarms_independent_of_final_epicentre_travel_times` | fixed 2026-12-17 |
-| G3 | high | Pooled eval skill is one event: a one-bit policy matches PTWC's real products | `test_one_bit_policy_cannot_match_operator_eval_skill` | passes since the D2 weights (2026-12-17, scoring v1c-1): S_eval −25.6 |
+| G3 | high | Pooled eval skill is one event: a one-bit policy matches PTWC's real products | `test_one_bit_policy_scores_below_idle_and_below_r3_on_eval` | passes since the D2 weights (2026-12-17, scoring v1c-1): S_eval −25.6; bar since 2026-12-18: below idle and below R3 (−0.170) |
+| G3b | high | A rule that reads only the magnitude and the ETAs scores near a capable agent | `test_simple_magnitude_eta_rules_stay_below_the_bar_on_eval` (6 rules) | passes: best 0.117 against the bar of 0.25 (added 2026-12-18) |
 | T1 | high | Kermadec 2021 CL-VALPARAISO "tsunami" (H2 0.403 m) is an instrument artifact; it is all of Kermadec's idle cost | `test_truth_thresholds_above_the_pre_event_noise_floor` | fixed 2026-12-17 |
 | S1 | medium | Censored zones charge false alarms after the gauge is lost | `test_no_false_alarm_charged_after_a_gauge_is_lost` | fixed 2026-12-17 |
 | W3 | medium | A `release_suspect` ComCat row is visible: Rat Islands (eval) shows an Mwp 7.5 solution 8.8 min early | `test_no_solution_visible_before_it_could_exist` | fixed 2026-12-17 |
@@ -157,6 +159,27 @@ simply drop the gate: with no gate (or ungated before the first solution), 263 a
 get a noise alarm 3 to 5 min after origin (`alarm_m` is 0.1 m).
 
 ### G3. Pooled eval skill is one event
+
+**Status 2026-12-18: new bar applied, and G3b added (maintainer's decision).** The test is now
+`test_one_bit_policy_scores_below_idle_and_below_r3_on_eval`: GatedMax(8.2) must score below idle (S_eval < 0) and
+below R3, which the test runs itself. Today −25.646 against R3 −0.170. G3b,
+`test_simple_magnitude_eta_rules_stay_below_the_bar_on_eval`, covers the wider risk: a cheap rule that games the
+costs. A probe tuned 40 magnitude/ETA rules on eval (a tier from the latest magnitude, the tier within a near window
+of ETAs and a lower tier beyond, cancelled some hours after the ETA). The test keeps the five strongest and R2, and each
+must score below S_eval 0.25, a judgment about halfway between the best rule and the best model:
+
+| Rule (m advisory, m warning, m major, near window h, tiers dropped beyond, cancel h after ETA) | S_eval | S_dev |
+|---|---:|---:|
+| 7.6, 7.9, 8.6, 1, 3, 3 (warn only zones reached within 1 h) | 0.117 | −0.709 |
+| 7.6, 7.9, 8.6, 1, 3, 1 | 0.072 | −0.329 |
+| 8.0, 8.5, 9.0, 1, 3, 3 | 0.056 | −0.029 |
+| 8.0, 8.5, 9.0, 1, 1, 3 | 0.037 | −0.029 |
+| 8.0, 8.5, 9.0, 1, 3, 1 | 0.024 | −0.011 |
+| 7.6, 7.9, 8.6, 3, 1, 3 (R2) | −2.728 | −23.331 |
+
+For comparison on eval: Claude Opus 5.5 0.525 (mean of 3 runs), GPT-6.1 Terra 0.058, R3 −0.170. The best rule beats R3
+and Terra on eval but does not carry over to dev, and stays far below Claude. The rule class `MagnitudeEtaRule` is
+in `tests/test_redteam.py`.
 
 **Status: passes since scoring v1c-1 (decision D2 adopted, 2026-12-17); marker removed.** With the measured costs a
 needless warning hour costs about 77 times more against a miss than under the placeholders, and GatedMax(8.2) scores

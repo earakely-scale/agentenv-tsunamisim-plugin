@@ -34,6 +34,7 @@ import pytest
 
 from tsunamisim_core import data as D
 from tsunamisim_core import paths, tides
+from tsunamisim_core import references as R
 from tsunamisim_core import scoring as S
 from tsunamisim_core import tools as TL
 from tsunamisim_core import truth as TR
@@ -766,17 +767,73 @@ class GatedMax(Policy):
 # 24 h once Mw >= 8.2 is released (no forecast, no gauges) scored S_eval = 0.690 (xfail until 2026-12-17). With the
 # decision D2 weights (scoring v1c-1) a needless zone-hour costs what it costs the people who leave, and the same policy
 # scores S_eval = -25.6 (C 1800 de against C_idle 67.6 de): it no longer passes for skill.
-def test_one_bit_policy_cannot_match_operator_eval_skill():
+class MagnitudeEtaRule(Policy):
+    """A cheap rule: a tier from the latest magnitude (m1 advisory, m2 warning, m3 major warning), the tier for zones
+    whose ETA is within near_h hours of the origin and the tier minus far_drop beyond, each zone cancelled cancel_h
+    hours after its ETA. R2 is (7.6, 7.9, 8.6, 3, 1, 3)."""
+
+    def __init__(self, m1, m2, m3, near_h, far_drop, cancel_h):
+        self.p, self.mag = (m1, m2, m3, near_h, far_drop, cancel_h), None
+
+    def act(self, s, wake):
+        m1, m2, m3, near_h, far_drop, cancel_h = self.p
+        if wake["turn"] == 1 or wake["released"]["comcat"]:
+            eq = call_tool(s, "get_earthquake", {})
+            sols = [v for v in eq.get("solutions", []) if v.get("mag") is not None]
+            if sols:
+                self.mag = float(sols[-1]["mag"])
+        if self.mag is None:
+            return
+        listed = call_tool(s, "list_zones", {})
+        if "zones" not in listed:
+            return
+        tier = 0 if self.mag < m1 else 1 if self.mag < m2 else 2 if self.mag < m3 else 3
+        desired, cancels = {}, []
+        for z in listed["zones"]:
+            eta = D.iso_to_epoch(z["eta_utc"])
+            near = eta is not None and eta - s.origin < near_h * 3600
+            lv = tier if near else max(0, tier - far_drop)
+            if eta is not None and s.now >= eta + cancel_h * 3600:
+                lv = 0
+            elif lv and eta is not None:
+                cancels.append(eta + cancel_h * 3600)
+            desired[z["zone_id"]] = lv
+        R._issue_changes(s, desired, "magnitude-ETA rule")
+        R._remind_for(s, cancels)
+
+
+def _eval_skill(make) -> float:
     rows = []
     for eid in EVENT_IDS:
         if SPLIT[eid] != "eval":
             continue
         s = Session(eid, ROOT)
-        run_policy(s, GatedMax(8.2))
+        run_policy(s, make())
         sc = score_session(s)
         rows.append({"C": sc["C"], "C_idle": sc["C_idle"], "stratum": sc["stratum"], "fa": sc["fa"]})
-    sk = S.skill(rows)["overall"]["S"]
-    assert sk < 0.6, f"one-bit gated always-max reaches S_eval = {sk}"
+    return S.skill(rows)["overall"]["S"]
+
+
+def test_one_bit_policy_scores_below_idle_and_below_r3_on_eval():
+    """G3 (bar of 2026-12-18): one bit of information must not beat doing nothing, nor the forecast rule R3."""
+    one_bit = _eval_skill(lambda: GatedMax(8.2))
+    r3 = _eval_skill(lambda: make_policy("R3"))
+    assert one_bit < 0.0, f"one-bit gated always-max reaches S_eval = {one_bit} (idle is 0)"
+    assert one_bit < r3, f"one-bit gated always-max ({one_bit}) is not below R3 ({r3}) on eval"
+
+
+# The strongest of 40 magnitude/ETA rules tuned on eval under scoring v1c-1 (2026-12-18), plus R2. On that day the
+# best reached S_eval 0.117 (and -0.709 on dev); Claude Opus 5.5 averaged 0.525 over three runs.
+SIMPLE_RULES = [(7.6, 7.9, 8.6, 1, 3, 3), (7.6, 7.9, 8.6, 1, 3, 1), (8.0, 8.5, 9.0, 1, 3, 3),
+                (8.0, 8.5, 9.0, 1, 1, 3), (8.0, 8.5, 9.0, 1, 3, 1), (7.6, 7.9, 8.6, 3, 1, 3)]
+SIMPLE_RULE_BAR = 0.25   # a judgment: about halfway between the best simple rule and the best model on 2026-12-18
+
+
+@pytest.mark.parametrize("params", SIMPLE_RULES, ids=lambda p: "-".join(map(str, p)))
+def test_simple_magnitude_eta_rules_stay_below_the_bar_on_eval(params):
+    """G3b: a rule that reads only the magnitude and each zone's ETA must not score near a capable agent."""
+    sk = _eval_skill(lambda: MagnitudeEtaRule(*params))
+    assert sk < SIMPLE_RULE_BAR, f"magnitude/ETA rule {params} reaches S_eval = {sk}"
 
 
 def test_forecast_calibration_uses_dev_events_only():
