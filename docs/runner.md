@@ -272,10 +272,12 @@ exists. Tests run the probe against a fake endpoint on localhost (`tests/test_re
   events: 2009 Samoa 0.92, 2025 Kamchatka 0.91 (45 zones), 2015 Illapel 0.47; it is 0 or negative on most small ones.
 - Terra declines almost everything (2 heights, 14 levels), so the probe cannot tell what it remembers.
 - Caveat: a PTWC level can be reasoned out from the magnitude and the distance, without memory, so level recall
-  above 0 is not proof of contamination. The probe has no forced-guess control yet (asking for a best guess on
-  every zone, so the same inference can be measured on events after the cutoff). The cutoff comparison, which
-  controls for this through the reference players, has only two post-cutoff events so far (2026 Sarangani and Rat
-  Islands).
+  above 0 is not proof of contamination. The probe has no forced-guess control (asking for a best guess on every
+  zone, so the same inference can be measured on events after the cutoff): the maintainer decided on 2026-12-18 to
+  leave V1 as it is, since V2's synthetic events remove the question. The cutoff comparison, which controls for this
+  through the reference players, has only one post-cutoff event so far, Rat Islands 2026-11-30, and it is null
+  (Sarangani 2026-06-07 falls in the cutoff month, which counts as before). It gains power as the collector adds
+  events.
 
 ## Pilot (2026-12-16)
 
