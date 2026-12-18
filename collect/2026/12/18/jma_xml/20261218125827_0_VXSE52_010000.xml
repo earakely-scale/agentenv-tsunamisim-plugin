@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report xmlns="http://xml.kishou.go.jp/jmaxml1/" xmlns:jmx="http://xml.kishou.go.jp/jmaxml1/">
+<Control>
+<Title>震源に関する情報</Title>
+<DateTime>2026-12-18T12:58:27Z</DateTime>
+<Status>通常</Status>
+<EditorialOffice>気象庁本庁</EditorialOffice>
+<PublishingOffice>気象庁</PublishingOffice>
+</Control>
+<Head xmlns="http://xml.kishou.go.jp/jmaxml1/informationBasis1/">
+<Title>震源に関する情報</Title>
+<ReportDateTime>2026-12-18T21:58:00+09:00</ReportDateTime>
+<TargetDateTime>2026-12-18T21:58:00+09:00</TargetDateTime>
+<EventID>20261218215508</EventID>
+<InfoType>発表</InfoType>
+<Serial></Serial>
+<InfoKind>震源速報</InfoKind>
+<InfoKindVersion>1.0_1</InfoKindVersion>
+<Headline>
+<Text>きょう１８日２１時５５分ころ、地震がありました。</Text>
+</Headline>
+</Head>
+<Body xmlns="http://xml.kishou.go.jp/jmaxml1/body/seismology1/" xmlns:jmx_eb="http://xml.kishou.go.jp/jmaxml1/elementBasis1/">
+<Earthquake>
+<OriginTime>2026-12-18T21:54:00+09:00</OriginTime>
+<ArrivalTime>2026-12-18T21:55:00+09:00</ArrivalTime>
+<Hypocenter>
+<Area>
+<Name>北海道東方沖</Name>
+<Code type="震央地名">188</Code>
+<jmx_eb:Coordinate description="北緯４３．７度　東経１４７．０度　深さ　４０ｋｍ" >+43.7+147.0-40000/</jmx_eb:Coordinate>
+</Area>
+</Hypocenter>
+<jmx_eb:Magnitude type="Mj" description="Ｍ７．２">7.2</jmx_eb:Magnitude>
+</Earthquake>
+<Comments>
+<ForecastComment codeType="固定付加文">
+<Text>この地震により、日本の沿岸では若干の海面変動があるかもしれませんが、被害の心配はありません。</Text>
+<Code>0212</Code>
+</ForecastComment>
+</Comments>
+</Body>
+</Report>

@@ -1,0 +1,45 @@
+
+WEAK53 PAAQ 181255
+TIBAK1
+
+Tsunami Information Statement Number 1
+NWS National Tsunami Warning Center Palmer AK
+455 AM PST Fri Dec 18 2026
+
+...THIS IS A TSUNAMI INFORMATION STATEMENT...
+
+EVALUATION
+----------
+ * There is NO tsunami danger from this earthquake.
+
+
+PRELIMINARY EARTHQUAKE PARAMETERS
+---------------------------------
+
+ * The following parameters are based on a rapid preliminary
+   assessment of the earthquake and changes may occur.
+
+ * Magnitude      4.1
+ * Origin Time    0350 AKST Dec 18 2026
+                  0450  PST Dec 18 2026
+                  1250  UTC Dec 18 2026
+ * Coordinates    35.9 North 121.6 West
+ * Depth          4 miles
+ * Location       50 miles SE of Monterey, California
+                  135 miles SE of San Francisco, California
+
+
+ADDITIONAL INFORMATION AND NEXT UPDATE
+--------------------------------------
+ * Further information will be issued by the United States
+   Geological Survey (earthquake.usgs.gov) or the appropriate
+   regional seismic network.
+
+ * This will be the only U.S. National Tsunami Warning Center
+   message issued for this event unless additional information
+   becomes available.
+
+$$
+
+
+

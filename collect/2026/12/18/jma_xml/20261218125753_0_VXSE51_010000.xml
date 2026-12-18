@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report xmlns="http://xml.kishou.go.jp/jmaxml1/" xmlns:jmx="http://xml.kishou.go.jp/jmaxml1/">
+<Control>
+<Title>震度速報</Title>
+<DateTime>2026-12-18T12:57:52Z</DateTime>
+<Status>通常</Status>
+<EditorialOffice>気象庁本庁</EditorialOffice>
+<PublishingOffice>気象庁</PublishingOffice>
+</Control>
+<Head xmlns="http://xml.kishou.go.jp/jmaxml1/informationBasis1/">
+<Title>震度速報</Title>
+<ReportDateTime>2026-12-18T21:57:00+09:00</ReportDateTime>
+<TargetDateTime>2026-12-18T21:55:00+09:00</TargetDateTime>
+<EventID>20261218215508</EventID>
+<InfoType>発表</InfoType>
+<Serial></Serial>
+<InfoKind>震度速報</InfoKind>
+<InfoKindVersion>1.0_1</InfoKindVersion>
+<Headline>
+<Text>１８日２１時５５分ころ、地震による強い揺れを感じました。震度３以上が観測された地域をお知らせします。</Text>
+<Information type="震度速報">
+<Item>
+<Kind><Name>震度５強</Name></Kind>
+<Areas codeType="地震情報／細分区域">
+<Area><Name>根室地方中部</Name><Code>166</Code></Area>
+</Areas>
+</Item>
+<Item>
+<Kind><Name>震度５弱</Name></Kind>
+<Areas codeType="地震情報／細分区域">
+<Area><Name>網走地方</Name><Code>140</Code></Area>
+<Area><Name>釧路地方中南部</Name><Code>161</Code></Area>
+<Area><Name>根室地方北部</Name><Code>165</Code></Area>
+<Area><Name>根室地方南部</Name><Code>167</Code></Area>
+</Areas>
+</Item>
+<Item>
+<Kind><Name>震度４</Name></Kind>
+<Areas codeType="地震情報／細分区域">
+<Area><Name>十勝地方中部</Name><Code>156</Code></Area>
+<Area><Name>釧路地方北部</Name><Code>160</Code></Area>
+</Areas>
+</Item>
+<Item>
+<Kind><Name>震度３</Name></Kind>
+<Areas codeType="地震情報／細分区域">
+<Area><Name>北見地方</Name><Code>141</Code></Area>
+<Area><Name>紋別地方</Name><Code>142</Code></Area>
+<Area><Name>日高地方西部</Name><Code>150</Code></Area>
+<Area><Name>日高地方東部</Name><Code>152</Code></Area>
+<Area><Name>十勝地方北部</Name><Code>155</Code></Area>
+<Area><Name>十勝地方南部</Name><Code>157</Code></Area>
+<Area><Name>青森県津軽北部</Name><Code>200</Code></Area>
+</Areas>
+</Item>
+</Information>
+</Headline>
+</Head>
+<Body xmlns="http://xml.kishou.go.jp/jmaxml1/body/seismology1/" xmlns:jmx_eb="http://xml.kishou.go.jp/jmaxml1/elementBasis1/">
+<Intensity>
+<Observation>
+<CodeDefine>
+<Type xpath="Pref/Code">地震情報／都道府県等</Type>
+<Type xpath="Pref/Area/Code">地震情報／細分区域</Type>
+</CodeDefine>
+<MaxInt>5+</MaxInt>
+<Pref>
+<Name>北海道</Name><Code>01</Code><MaxInt>5+</MaxInt>
+<Area><Name>根室地方中部</Name><Code>166</Code><MaxInt>5+</MaxInt></Area>
+<Area><Name>網走地方</Name><Code>140</Code><MaxInt>5-</MaxInt></Area>
+<Area><Name>釧路地方中南部</Name><Code>161</Code><MaxInt>5-</MaxInt></Area>
+<Area><Name>根室地方北部</Name><Code>165</Code><MaxInt>5-</MaxInt></Area>
+<Area><Name>根室地方南部</Name><Code>167</Code><MaxInt>5-</MaxInt></Area>
+<Area><Name>十勝地方中部</Name><Code>156</Code><MaxInt>4</MaxInt></Area>
+<Area><Name>釧路地方北部</Name><Code>160</Code><MaxInt>4</MaxInt></Area>
+<Area><Name>北見地方</Name><Code>141</Code><MaxInt>3</MaxInt></Area>
+<Area><Name>紋別地方</Name><Code>142</Code><MaxInt>3</MaxInt></Area>
+<Area><Name>日高地方西部</Name><Code>150</Code><MaxInt>3</MaxInt></Area>
+<Area><Name>日高地方東部</Name><Code>152</Code><MaxInt>3</MaxInt></Area>
+<Area><Name>十勝地方北部</Name><Code>155</Code><MaxInt>3</MaxInt></Area>
+<Area><Name>十勝地方南部</Name><Code>157</Code><MaxInt>3</MaxInt></Area>
+</Pref>
+<Pref>
+<Name>青森県</Name><Code>02</Code><MaxInt>3</MaxInt>
+<Area><Name>青森県津軽北部</Name><Code>200</Code><MaxInt>3</MaxInt></Area>
+</Pref>
+</Observation>
+</Intensity>
+<Comments>
+<ForecastComment codeType="固定付加文">
+<Text>今後の情報に注意してください。</Text>
+<Code>0217</Code>
+</ForecastComment>
+</Comments>
+</Body>
+</Report>
