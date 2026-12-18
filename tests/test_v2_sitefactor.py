@@ -1,6 +1,7 @@
 """V2 M1 tide-gauge site factors fitted leave-one-event-out, and Aida K / kappa on the held-out events."""
 
 import math
+import random
 
 import pytest
 
@@ -67,3 +68,21 @@ def test_fallbacks_region_then_global_and_fit_floor():
 def test_aida_drops_non_positive_pairs():
     a = sitefactor.aida([1.0, 2.0, 0.5], [1.0, 0.0, 0.5])
     assert a["n"] == 2 and a["n_dropped"] == 1 and a["K"] == pytest.approx(1.0)
+
+
+def test_site_term_spread_exact_and_unbiased():
+    pairs = [{"gauge": "A", "obs": 1.0, "mod": 1.0}, {"gauge": "A", "obs": math.e, "mod": 1.0},
+             {"gauge": "B", "obs": 0.5, "mod": 1.0},                       # one pair: no spread information
+             {"gauge": "A", "obs": 0.1, "mod": 1.0}]                       # below the floor: ignored
+    st = sitefactor.site_term_spread(pairs)
+    assert st["sigma_log"] == pytest.approx(math.sqrt(0.5)) and st["dof"] == 1 and st["n_gauges"] == 1
+    assert st["loeo_sigma"] == pytest.approx(1.0)                          # n/(n-1) = 2 times the deviations
+    rng = random.Random(5)
+    big = []
+    for g in range(400):
+        f = math.exp(rng.gauss(0.0, 1.0))
+        for e in range(rng.choice((2, 2, 3, 5))):
+            big.append({"gauge": f"g{g}", "obs": 1.0, "mod": 1.0 / (f * math.exp(rng.gauss(0.0, 0.4)))})
+    st = sitefactor.site_term_spread(big)
+    assert st["sigma_log"] == pytest.approx(0.4, rel=0.06)                 # the fixed factor f drops out
+    assert st["loeo_sigma"] > 1.15 * st["sigma_log"]   # LOEO: E r^2 = n/(n-1) sigma^2, so its raw spread overstates

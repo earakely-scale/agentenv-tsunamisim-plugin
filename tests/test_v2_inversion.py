@@ -205,3 +205,54 @@ def test_inversion_window():
     assert inversion.window(25, 1441) == (15, 85)
     assert inversion.window(4, 1441) == (0, 64)
     assert inversion.window(1400, 1441) == (1390, 1440)
+
+
+def test_first_wave_window():
+    assert inversion.first_wave_window(25, 1441) == (20, 60)
+    assert inversion.first_wave_window(3, 1441) == (0, 38)
+    assert inversion.first_wave_window(1420, 1441) == (1415, 1440)
+
+
+def pulse(t, t0, w=4.0):
+    return np.exp(-0.5 * ((t - t0) / w) ** 2) - 0.6 * np.exp(-0.5 * ((t - t0 - 7.0) / w) ** 2)
+
+
+def test_best_shift_recovers_a_lag_and_is_bounded():
+    t = np.arange(300, dtype=float)
+    template = pulse(t, 100.0)
+    for true in (-4, -1, 0, 2, 5):
+        obs = pulse(t, 100.0 + true)
+        obs[90:93] = np.nan                                  # masked minutes do not matter
+        lag, c_lag, c0 = inversion.best_shift(obs, template, 95, 135)
+        assert lag == true and c_lag == pytest.approx(1.0)
+        assert c0 <= c_lag
+    lag, _, _ = inversion.best_shift(pulse(t, 109.0), template, 95, 135)   # beyond the bound: stops at it
+    assert lag == inversion.MAX_SHIFT_MIN == 5
+    lag, _, _ = inversion.best_shift(pulse(t, 102.0), template, 0, 40, max_shift=3)   # never leaves the series
+    assert lag in range(4)
+    flat = np.zeros_like(t)                                  # nothing to correlate: no shift
+    assert inversion.best_shift(flat, template, 95, 135)[0] == 0
+
+
+def test_shift_removes_least_squares_shrinkage():
+    """The round-3 hypothesis in miniature: a 4-min timing error makes the unshifted fit low; the shift fixes it."""
+    ps, data, true = synthetic_case()
+    late = []
+    for d in data:
+        obs = np.full(d.obs.size + 10, np.nan)
+        obs[4:4 + d.obs.size] = true @ d.greens          # the observed wave arrives 4 min late
+        late.append(obs)
+    L = inversion.laplacian(ps, n_cols=4)
+    unshifted = [replace(d, obs=o[:d.obs.size]) for d, o in zip(data, late, strict=True)]
+    _, info0 = inversion.solve_slip(unshifted, L)
+    shifted = []
+    for d, o in zip(data, late, strict=True):
+        template = np.concatenate([true @ d.greens, np.zeros(10)])
+        lag, _, _ = inversion.best_shift(o, template, 5, 60)
+        assert lag == 4
+        shifted.append(replace(d, obs=o[lag:lag + d.obs.size]))
+    s1, info1 = inversion.solve_slip(shifted, L)
+    assert info1["variance_reduction"] > 0.99 > info0["variance_reduction"]
+    assert inversion.moment_nm(ps, s1) == pytest.approx(inversion.moment_nm(ps, true), rel=0.1)
+    assert np.median([d["fit_peak_ratio"] for d in info0["darts"]]) < 0.9 < \
+        np.median([d["fit_peak_ratio"] for d in info1["darts"]])

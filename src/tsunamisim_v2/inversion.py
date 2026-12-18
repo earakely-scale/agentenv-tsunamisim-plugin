@@ -32,6 +32,12 @@ Solve (:func:`solve_slip`): non-negative least squares with fixed Tikhonov smoot
   - BETA = 0.1, fixed before any held-out comparison and the same for every event;
   - NNLS: Lawson & Hanson (1974), :func:`nnls`, numpy only.
 
+Round 3 variant ("first wave, shifted", ``scripts/v2_m1.py invert --fw``): the window is [t_on - 5, t_on + 35] min
+(:func:`first_wave_window`), and each DART's observed window is taken at t + L_k, where L_k (|L_k| <= 5 min, integer)
+maximises the correlation of the observed first wave with the raw-USGS model's at that DART (:func:`best_shift`).
+The shifts are fixed before the NNLS. The aim is to stop a few minutes of timing error from shrinking the fitted
+amplitude (least squares scales a misaligned wave down).
+
 References: Percival et al. (2011), Extraction of tsunami source coefficients via inversion of DART buoy data, Nat.
 Hazards 58, 567-590 (SIFT); Lawson & Hanson (1974), Solving Least Squares Problems, ch. 23.
 """
@@ -51,6 +57,11 @@ N_COLS = 10
 BETA = 0.1
 INV_WIN_BEFORE_MIN = 10
 INV_WIN_AFTER_MIN = 60
+# Round 3 (fixed before any held-out comparison): fit the first wave only, each inversion DART shifted by the
+# integer lag (|lag| <= 5 min) that best aligns its observed window with the raw-USGS model there.
+FW_BEFORE_MIN = 5
+FW_AFTER_MIN = 35
+MAX_SHIFT_MIN = 5
 
 
 @dataclass(frozen=True)
@@ -203,6 +214,39 @@ def nnls(A: np.ndarray, b: np.ndarray, max_iter: int | None = None) -> np.ndarra
 def window(onset_min: int, n_minutes: int) -> tuple[int, int]:
     """Inversion window [onset - 10, onset + 60] minutes, clipped to the series, as (first, last) inclusive."""
     return max(0, onset_min - INV_WIN_BEFORE_MIN), min(n_minutes - 1, onset_min + INV_WIN_AFTER_MIN)
+
+
+def first_wave_window(onset_min: int, n_minutes: int) -> tuple[int, int]:
+    """First-wave window [onset - 5, onset + 35] minutes (round 3), clipped, as (first, last) inclusive."""
+    return max(0, onset_min - FW_BEFORE_MIN), min(n_minutes - 1, onset_min + FW_AFTER_MIN)
+
+
+def _ncorr(a: np.ndarray, b: np.ndarray) -> float | None:
+    ok = np.isfinite(a) & np.isfinite(b)
+    if ok.sum() < 10:
+        return None
+    aa, bb = a[ok] - a[ok].mean(), b[ok] - b[ok].mean()
+    den = math.sqrt(float(np.sum(aa * aa)) * float(np.sum(bb * bb)))
+    return float(np.sum(aa * bb)) / den if den > 0 else None
+
+
+def best_shift(obs: np.ndarray, template: np.ndarray, w0: int, w1: int,
+               max_shift: int = MAX_SHIFT_MIN) -> tuple[int, float | None, float | None]:
+    """Integer shift L in [-max_shift, max_shift] minutes maximising corr(obs[t + L], template[t]) over t in [w0, w1]
+    (L > 0: the observed wave is late). Returns (L, corr at L, corr at 0). Candidates are tried in the order
+    0, -1, 1, -2, 2, ... and only a strictly larger correlation replaces the best, so ties go to the smaller |L|.
+    A shift needs at least 10 minutes where both series are finite and must stay inside ``obs``."""
+    tw = template[w0:w1 + 1]
+    c0 = _ncorr(obs[w0:w1 + 1], tw)
+    best_l, best_c = 0, c0
+    for a in range(1, max_shift + 1):
+        for lag in (-a, a):
+            if w0 + lag < 0 or w1 + lag >= obs.size:
+                continue
+            c = _ncorr(obs[w0 + lag:w1 + lag + 1], tw)
+            if c is not None and (best_c is None or c > best_c):
+                best_l, best_c = lag, c
+    return best_l, best_c, c0
 
 
 @dataclass
