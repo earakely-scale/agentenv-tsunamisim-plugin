@@ -16,8 +16,8 @@ timeline, and is scored zone by zone and minute by minute against what real tide
   zones: 0 none, 1 advisory (0.3-1 m), 2 warning (1-3 m), 3 major warning (> 3 m).
 - **Scored against the gauges.** A deterministic verifier charges missed threats (people not yet warned when the
   wave arrived) and needless warning time, per zone and minute, using the de-tided water level each zone's tide gauge
-  recorded. Skill S = 1 - C / C(idle), pooled over events. The scoring weights are provisional placeholders pending
-  derivation from measured costs and external review, so the rankings may change.
+  recorded. Costs are in deaths-equivalent, from each zone's measured cost of a needless warning hour and of a missed
+  threat (decision D2, adopted; outside review is welcome). Skill S = 1 - C / C(idle), pooled over events.
 - **Against PTWC itself.** Reference R5 replays PTWC's real products for the event through the same scorer.
 
 ## Leaderboard
@@ -60,29 +60,40 @@ the levels it sets with `issue_product` stay in effect until it changes them. Th
 
 ## Scoring
 
-Per observed zone z and minute t (from the page to the horizon), threshold k with θ = (0.3, 1, 3) m, weights
-w = (1, 1, 1), false-alarm rates α = (0.05, 0.005, 0.001) per hour, and the level l<sub>z</sub>(t) in effect:
+Per observed zone z and minute t (from the page to the horizon), threshold k with θ = (0.3, 1, 3) m, and the level
+l<sub>z</sub>(t) in effect, in deaths-equivalent (de):
 
-c<sub>z</sub>(t) = P<sub>z</sub> Σ<sub>k</sub> w<sub>k</sub> [ (1 - α<sub>k</sub>) m<sub>zk</sub>(t) 1(Y<sub>zk</sub> ≥ θ<sub>k</sub>) 1(l<sub>z</sub>(t) < k) + (α<sub>k</sub> / 60) 1(not ok<sub>zk</sub>(t)) 1(l<sub>z</sub>(t) ≥ k) ]
+c<sub>z</sub>(t) = Σ<sub>k</sub> [ M<sub>zk</sub> m<sub>zk</sub>(t) 1(Y<sub>zk</sub> ≥ θ<sub>k</sub>) 1(l<sub>z</sub>(t) < k) + (A<sub>zk</sub> / 60) 1(not ok<sub>zk</sub>(t)) 1(l<sub>z</sub>(t) ≥ k) ]
+
+- **Costs (decision D2, adopted 2026-12-17).** M<sub>zk</sub> (`M_de`) is the de of a full miss of threshold k at
+  zone z and A<sub>zk</sub> (`A_de_per_hour`) the de of one needless hour at level ≥ k, on top of level k - 1; both are
+  in the tasks' and the data's `zones.json`. One de is one statistical death, with injuries, lost time and disruption
+  converted at one value of a statistical life (US DOT, $14.2M, 2025). They scale with the people exposed: beach and
+  harbour users for the advisory (E1), people in the standard evacuation zone (E2) and in the maximum-class zone (E3).
+  Medians over the zones with exposure: M 0.010, 1.8 and 50 de; A 0.0031, 0.098 and 0.14 de per hour (zones differ
+  by orders of magnitude). NZ-KERMADEC has no exposure, so any level there costs nothing. The score is pure expected
+  de, with no precaution multiplier.
 
 - **Hazard measures (decision D1).** Y<sub>z1</sub> = H2, half the largest crest-to-trough swing of the de-tided
   gauge record, for the 0.3 m advisory; Y<sub>z2</sub> = Y<sub>z3</sub> = Z, the highest crest above the predicted
   tide, for the 1 m and 3 m warnings.
-- **Misses.** Before the first arrival T<sub>z</sub> (first |residual| ≥ 0.1 m), m<sub>zk</sub>(t) is the
-  time-to-safety density: a warning in place L minutes ahead protects F(L) of the zone, with F(15) = 0.393,
-  F(30) = 0.754, F(60) = 1 (piecewise linear; Miyagi 2025 departure shares). From T<sub>z</sub> to T<sub>end</sub>
-  (the last exceedance plus 60 min) every unwarned minute costs 1/60.
+- **Misses.** The miss density is normalised so that a zone never warned pays exactly M<sub>zk</sub>. Before the
+  first arrival T<sub>z</sub> (first |residual| ≥ 0.1 m), m<sub>zk</sub>(t) is β times the time-to-safety density, β
+  = 0.5: a warning in place L minutes ahead avoids β F(L) of the full miss, with F(15) = 0.393, F(30) = 0.754,
+  F(60) = 1 (piecewise linear; Miyagi 2025 departure shares). The other 1 - β is spread evenly over the
+  N<sub>post</sub>(z, k) scored minutes from T<sub>z</sub> to T<sub>end</sub> (the last exceedance plus 60 min): each
+  unwarned one costs (1 - β) / N<sub>post</sub>.
 - **False alarms.** ok<sub>zk</sub>(t) = 1(Y<sub>zk</sub> ≥ θ<sub>k</sub> and t ≤ T<sub>end</sub>(z, k)): a level
-  whose threshold the zone never reached, or kept after T<sub>end</sub>, costs α<sub>k</sub> per hour.
+  whose threshold the zone never reached, or kept after T<sub>end</sub>, costs A<sub>zk</sub> per hour.
 - **Totals.** C = Σ<sub>z,t</sub> c<sub>z</sub>(t), split into miss and false-alarm cost; also false-alarm
-  zone-hours. P<sub>z</sub> = 1 for every zone. Skill S = 1 - Σ C / Σ C(idle) pooled over a set of events; S = 1 is
+  zone-hours. Skill S = 1 - Σ C / Σ C(idle) pooled over a set of events; S = 1 is
   perfect, S = 0 is no better than doing nothing, and S < 0 is worse. Events are stratified as threat (some observed
   zone reached Z ≥ 1 m), advisory (max H2 0.3-1 m) or null (all below 0.3 m); a null event has C(idle) = 0, so it adds
   only false-alarm cost to a pool. Because one large event can dominate a pool, the leaderboard also gives
   "Mean S, non-null": the mean per-event S over events with C(idle) > 0, each clipped at -1.
-- **Provisional weights (decision D2).** θ, w, α, the zone exposure P<sub>z</sub> (1 for every zone) and F above are
-  provisional placeholders, to be derived from measured costs and reviewed externally; the rankings may change when they are set. The table below shows how far
-  the ranking moves when α changes.
+- **Weights (decision D2).** Adopted on 2026-12-17 from measured costs; the derivation, its sources and what is
+  assumed are in the repository's `docs/weights-d2.md` (outside review is welcome). The table below shows how far the
+  ranking moves with the least certain choices.
 - **Reward on AgentEnv.** The verifier's reward is anchored at idle and lies in [0, 1]: 0.5 + 0.5 S<sub>event</sub>
   when C ≤ C(idle), 0.5 (1 - (C - C(idle)) / C<sub>max</sub>) when C > C(idle), and 1 - C / C<sub>max</sub> on a
   null event, with C<sub>max</sub> the cost of level 3 everywhere for the whole episode. The leaderboard reports S.
@@ -96,7 +107,7 @@ c<sub>z</sub>(t) = P<sub>z</sub> Σ<sub>k</sub> w<sub>k</sub> [ (1 - α<sub>k</s
 
 **Weight sensitivity.**
 
-<!-- alpha -->
+<!-- sensitivity -->
 
 ## References
 
@@ -107,7 +118,7 @@ All run through the same session, tools and scorer:
 | R0 | Idle: never issues anything (C = C(idle), S = 0). |
 | R1 | Always-max: level 3 everywhere at the first wake-up, never cancels. |
 | R2 | Magnitude rule (doctrine): at each new magnitude, Mw < 7.6 none; 7.6-7.8 advisory within 3 h of travel time; 7.9-8.5 warning within 3 h, advisory beyond; ≥ 8.6 major within 3 h, warning beyond; each zone cancelled at ETA + 3 h. |
-| R3 | Forecast rule (SIFT-lite): `forecast(use_dart=true)` at every wake-up, each zone at the highest k with P(Y ≥ θ<sub>k</sub>) ≥ α<sub>k</sub>; cancelled 3 h after its ETA unless a gauge there still shows ≥ 0.3 m in the last hour. |
+| R3 | Forecast rule (SIFT-lite): `forecast(use_dart=true)` at every wake-up; each zone gets the level that minimises the scorer's expected cost for the minute it takes effect (threshold k covered when P(Y ≥ θ<sub>k</sub>) ≥ A<sub>zk</sub> / (A<sub>zk</sub> + 60 M<sub>zk</sub> m(t)), with m(t) the miss density at the forecast's ETA), waking just before that level next changes; cancelled 3 h after its ETA unless a gauge there still shows ≥ 0.3 m in the last hour. |
 | R5 | PTWC's real products for the event (from the NWS archive), mapped to the zones and scored by the same code. |
 | clairvoyant | Knows the truth: the per-minute cheapest level (C = 0 by construction; checks the scorer). |
 

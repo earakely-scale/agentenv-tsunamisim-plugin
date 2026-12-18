@@ -755,16 +755,19 @@ Open a replay directly with `?event=<event_id>&player=<tag>&t=<seconds after ori
 
 ## How it is scored
 
-Per zone z and minute t, for the thresholds 0.3 m (advisory), 1 m (warning) and 3 m (major), a level below a
-threshold the zone reached costs the share of people not yet warned (a warning 60 min ahead protects the zone fully,
-30 min about 75%, 15 min about 40%), and a level whose threshold the zone never reached, or kept up more than an hour
-after the last wave above it, costs a small amount per minute (weights 0.05, 0.005 and 0.001 per hour). The 0.3 m
-advisory is judged on half the largest swing (H2), the 1 m and 3 m warnings on the highest crest above the predicted
-tide (Z). Pooled skill S = 1 - sum C / sum C(idle) over a set of events. Details: the dataset card and the
+Costs are in deaths-equivalent (de): one statistical death, with injuries, lost time and disruption converted to it
+at one value of a statistical life. Each zone has, for the thresholds 0.3 m (advisory), 1 m (warning) and 3 m (major),
+the cost of a full miss and of one needless hour at that level, scaled by the people exposed there. Per zone and
+minute, a level below a threshold the zone reached pays part of the full miss: half for the people not warned before
+the first wave (a warning 60 min ahead avoids all of that half, 30 min about 75%, 15 min about 40%) and half spread
+over the minutes from the first wave until an hour after the last wave above the threshold. A level whose threshold
+the zone never reached, or kept up more than an hour after the last wave above it, pays the needless-hour cost. The
+0.3 m advisory is judged on half the largest swing (H2), the 1 m and 3 m warnings on the highest crest above the
+predicted tide (Z). Pooled skill S = 1 - sum C / sum C(idle) over a set of events. Details: the dataset card and the
 contract in the repository's `docs/` folder.
 
-**The weights are provisional:** placeholders pending derivation from measured costs and external review, so the
-scores and rankings shown here may change.
+**Adopted weights (decision D2):** derived from measured costs of needless warnings and of missed threats, and from
+the people exposed in each zone (the repository's `docs/weights-d2.md`). Outside review is welcome.
 
 ## Links
 

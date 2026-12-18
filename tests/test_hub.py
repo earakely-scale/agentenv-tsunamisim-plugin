@@ -205,7 +205,8 @@ def test_space_readme_and_viewer(space):
     assert len(sd) <= 60
     for f in ("README.md", "index.html"):
         assert not re.search(r"\bV1\b|\bv1\b", (out / f).read_text()), f   # no talk of versions
-        assert "provisional" in (out / f).read_text().lower(), f
+        txt = (out / f).read_text().lower()
+        assert "provisional" not in txt and "deaths-equivalent" in txt and "decision d2" in txt, f
     app = (out / "app.js").read_text()
     assert "LV[lv] + '55'" in app and "LV[lv] + '33'" not in app
 
@@ -255,27 +256,40 @@ def test_dataset_card(dataset):
     assert "path: results/dev.jsonl" in front and "results/eval.jsonl" not in front   # only splits that exist
     assert "<!--" not in card                                                         # every block filled
     for must in ("EXERCISE", "not for operational use", "NOAA", "IOC", "USGS", "NDBC", "CC BY-NC 4.0",
-                 "Apache-2.0", "ETOPO 2022", "JMA", "latenc", "at-bulletin", "near-null", "doi:10.25921/fd45-gt74", "Provisional weights",
-                 "pending derivation from measured costs and external review", "α × 10", "no internet",
+                 "Apache-2.0", "ETOPO 2022", "JMA", "latenc", "at-bulletin", "near-null", "doi:10.25921/fd45-gt74", "Adopted weights",
+                 "deaths-equivalent", "outside review is welcome", "FA ratio p05", "β = 0.8", "no internet",
                  "Recall probe", "1000 tool calls"):
         assert must.lower() in card.lower(), must
     assert "400 tool calls per episode" not in card
+    assert "provisional" not in card.lower() and "α" not in card
 
 
-def test_dataset_provisional_alpha_cutoff_and_recall(dataset):
+def test_dataset_weights_sensitivity_cutoff_and_recall(dataset):
     out, _ = dataset
     lb = json.loads((out / "leaderboard.json").read_text())
-    assert lb["provisional"] is True and "external review" in lb["provisional_note"] and "**" not in lb["provisional_note"]
+    w = lb["weights"]
+    assert lb["units"] == "de" and w["decision"] == "D2" and w["status"] == "adopted" and "**" not in w["note"]
+    assert "outside review is welcome" in w["note"].lower() and "provisional" not in json.dumps(lb).lower()
     assert lb["slices"] == ["eval", "recent", "dev", "showcase"] and lb["recent_from"] == "2025-01-01"
-    sens = {r["player"]: r for r in lb["alpha_sensitivity"]["rows"]}
-    assert lb["alpha_sensitivity"]["factor"] == 10 and lb["alpha_sensitivity"]["max_abs_dC"] < 1e-5
+    ws = lb["weight_sensitivity"]
+    keys = [v["key"] for v in ws["variants"]]
+    assert keys == ["fa_p05", "fa_p95", "precaution_3", "beta_0.3", "beta_0.8"] and ws["max_abs_dC"] < 1e-8
+    mc = json.loads(HD.D2_JSON.read_text())["monte_carlo"]["A2/M2 factor"]
+    assert [v["fa_factor"] for v in ws["variants"][:2]] == [mc["p05"], mc["p95"]]
+    sens = {r["player"]: r for r in ws["rows"]}
     rows = {r["player"]: r for r in lb["rows"]}
     for player, r in sens.items():
-        assert r["S"] == rows[player]["S"] and r["C_idle"] == pytest.approx(rows[player]["C_idle"], abs=1e-3)
-    assert sens["R0"]["S"] == sens["R0"]["S_x10"] == 0.0
-    assert sens["clairvoyant"]["S_x10"] == 1.0
-    assert sens["R1"]["S_x10"] < sens["R1"]["S"]                       # always-max pays 10x the false-alarm rate
-    assert sens["R0"]["C_idle_x10"] < sens["R0"]["C_idle"]             # misses weigh (1 - 10 alpha) / (1 - alpha)
+        assert r["S"] == rows[player]["S"] and r["C_idle"] == pytest.approx(rows[player]["C_idle"], abs=1e-6)
+    for k in keys:
+        assert sens["R0"][f"S_{k}"] == 0.0 and sens["clairvoyant"][f"S_{k}"] == 1.0
+    # always-max is all false alarm: its S falls as false alarms get dearer; a precaution multiplier on misses is the
+    # same S as false-alarm costs / 3
+    assert sens["R1"]["S_fa_p95"] < sens["R1"]["S"] < sens["R1"]["S_fa_p05"]
+    assert sens["R1"]["S_precaution_3"] > sens["R1"]["S"]
+    assert sens["R0"]["C_idle_precaution_3"] == pytest.approx(3 * sens["R0"]["C_idle"], abs=1e-6)
+    assert sens["R0"]["C_idle_fa_p95"] == sens["R0"]["C_idle"]             # idle has no false alarms
+    # beta moves only the miss term: idle still pays the full miss (both fixture zones arrive > 1 h after the page)
+    assert sens["R0"]["C_idle_beta_0.3"] == pytest.approx(sens["R0"]["C_idle"], abs=1e-6)
 
     (cmp,) = lb["cutoff_comparison"]
     assert cmp["model"] == "synthetic/gpt-0.1-test" and cmp["after_from"] == "2099-01-01"
@@ -332,10 +346,25 @@ def test_cutoff_comparison_differences_are_on_shared_events():
     assert "R5 has no run on e2, so the difference from R5 is taken on the shared events only" in card
 
 
-def test_alpha_scaled_cost_is_exact_and_refuses_x100():
-    pt = {"0.3": {"miss": 0.95, "fa": 0.05}, "1": {"miss": 0.0, "fa": 0.01}, "3": {"miss": 0.999, "fa": 0.0}}
-    assert HD.alpha_scaled_cost(pt, 1) == pytest.approx(0.95 + 0.05 + 0.01 + 0.999)
-    # x10: miss_0.3 0.95 (1 - 0.5) / 0.95 = 0.5, fa 0.5 + 0.1; miss_3 0.999 * 0.99 / 0.999 = 0.99
-    assert HD.alpha_scaled_cost(pt, 10) == pytest.approx(0.5 + 0.5 + 0.1 + 0.99)
-    with pytest.raises(ValueError, match="negative"):
-        HD.alpha_scaled_cost(pt, 100)
+def test_rescore_variants_are_exact(run_dirs):
+    """The re-scored parts reproduce score_levels with scaled coefficients and another beta."""
+    from tsunamisim_core import data as D
+    from tsunamisim_core.logs import products_from_log
+    from tsunamisim_core.products import level_matrix
+    from tsunamisim_core.scoring import minute_grid, score_levels
+
+    log = json.loads((run_dirs[0] / "episodes" / f"{EID}.R3.json").read_text())
+    vs = HD.d2_variants()
+    res = HD.rescore_log(log, FIXTURE_ROOT, vs)
+    assert res["base"][0] == pytest.approx(log["score"]["C"], abs=1e-9)
+    zones = D.load_zones(FIXTURE_ROOT)
+    zids = [z["zone_id"] for z in zones]
+    truth = D.load_truth(FIXTURE_ROOT, EID)
+    t0, hz = D.iso_to_epoch(log["t_start_utc"]), D.iso_to_epoch(log["horizon_utc"])
+    grid = minute_grid(t0, hz)
+    lv = level_matrix(products_from_log(log), zids, grid)
+    for v in vs:
+        scaled = [{**z, "M_de": [v["miss_factor"] * x for x in z["M_de"]],
+                   "A_de_per_hour": [v["fa_factor"] * x for x in z["A_de_per_hour"]]} for z in zones]
+        c = score_levels(zids, truth, grid, lv, scaled, hz, beta=v["beta"])["C"]
+        assert res[v["key"]][0] == pytest.approx(c, rel=1e-7, abs=1e-8), v["key"]

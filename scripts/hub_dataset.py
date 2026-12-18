@@ -11,9 +11,11 @@ Writes, under --out:
   sources and the known gaps.
 - leaderboard.csv / leaderboard.json: pooled skill S = 1 - sum C / sum C_idle per player and slice (the splits, plus
   "recent": the eval events from 2025-01-01 on; tsunamisim_core.scoring.skill), with C, miss, false-alarm cost,
-  false-alarm zone-hours and S per stratum. leaderboard.json also holds the provisional-weights note, the alpha x 10
-  sensitivity (re-scored from the episode logs), the before/after training-cutoff comparison (hub/model_cutoffs.json)
-  and, when runs/recall exists, the recall probe's pooled results (scripts/recall_probe.py).
+  false-alarm zone-hours and S per stratum, costs in deaths-equivalent (de). leaderboard.json also holds the weights
+  note (decision D2, adopted), the weight sensitivity (re-scored from the episode logs: false-alarm costs at the Monte
+  Carlo 5th and 95th percentile of the false-alarm:miss ratio in hub/weights/d2_proposal.json, a precaution multiplier
+  of 3 on misses, and beta 0.3 and 0.8), the before/after training-cutoff comparison (hub/model_cutoffs.json) and,
+  when runs/recall exists, the recall probe's pooled results (scripts/recall_probe.py).
 - results/<split>.jsonl: one row per episode with a fixed set of columns (the `results` config).
 - runs/<run>/results.jsonl and runs/<run>/episodes/*.json[.gz]: the run folders as given, less duplicate rows for the
   same event and tag (the last row kept) and rows a later run folder replaces. Each row's `log` is its path in the
@@ -58,11 +60,13 @@ SPLITS = ("eval", "dev", "showcase")
 LB_SLICES = ("eval", "recent", "dev", "showcase")     # "recent": eval events with origin_utc >= RECENT_FROM
 RECENT_FROM = "2025-01-01"
 CUTOFF_SPLITS = ("eval", "dev")                      # the showcase never enters a headline
-ALPHA_FACTOR = 10
-PROVISIONAL = ("**Provisional weights.** The scoring weights (thresholds θ, false-alarm rates α, threshold weights w, "
-               "zone exposure P_z, 1 for every zone, and the time-to-safety curve F) are provisional placeholders "
-               "pending derivation from measured costs and external review (decision D2); the rankings may change "
-               "when they are set.")
+D2_JSON = ROOT / "hub" / "weights" / "d2_proposal.json"
+WEIGHTS_NOTE = ("**Adopted weights (decision D2, 2026-12-17).** Costs are in deaths-equivalent (de): one statistical "
+                "death, with injuries, lost time and disruption converted to it at one value of a statistical life. "
+                "Each zone has, per threshold, the cost of a full miss (M_de) and of a needless hour at that level "
+                "(A_de_per_hour), derived from measured costs of needless warnings and of missed threats and from "
+                "the people exposed (the repository's docs/weights-d2.md). Outside review is welcome; the "
+                "weight-sensitivity table shows how far the ranking moves with the least certain choices.")
 GZIP_AUTO_BYTES = 8 * 1024 * 1024
 RESULT_COLUMNS = ("run", "task_id", "event_id", "split", "player", "name", "kind", "policy", "model",
                   "reasoning_effort", "end_reason", "n_turns", "n_tool_calls", "n_products", "C", "miss", "fa",
@@ -202,7 +206,7 @@ def leaderboard(rows: list[dict], origins: dict | None = None) -> list[dict]:
         s_live = (round(sum(max(-1.0, 1.0 - r["C"] / r["C_idle"]) for r in live) / len(live), 4) if live else None)
         out.append({"S_mean_live": s_live, "n_live": len(live),"split": split, "player": player, "name": rs[0]["name"], "kind": rs[0]["kind"],
                     "model": rs[0]["model"], "n_events": o["n"], "S": o["S"], "C": o["C"], "C_idle": o["C_idle"],
-                    "miss": round(sum(r["miss"] or 0.0 for r in rs), 4), "fa": o["fa"],
+                    "miss": round(sum(r["miss"] or 0.0 for r in rs), 6), "fa": o["fa"],
                     "fa_zone_hours": o["fa_zone_hours"], "S_threat": sk["threat"]["S"],
                     "S_advisory": sk["advisory"]["S"], "n_null": sk["null"]["n"], "fa_null": sk["null"]["fa"],
                     "runs": " ".join(sorted({r["run"] for r in rs}))})
@@ -210,47 +214,64 @@ def leaderboard(rows: list[dict], origins: dict | None = None) -> list[dict]:
     return out
 
 
-# ---------------------------------------------------------------- weight sensitivity (alpha x 10)
+# ---------------------------------------------------------------- weight sensitivity (decision D2)
 
-def alpha_scaled_cost(per_threshold: dict, factor: float) -> float:
-    """C with every false-alarm rate alpha_k multiplied by ``factor``, from a score's per-threshold miss and fa.
-    The miss term carries (1 - alpha_k) and the false-alarm term alpha_k (scoring.score_levels), so
-    miss'_k = miss_k (1 - factor alpha_k) / (1 - alpha_k) and fa'_k = factor fa_k, exactly. Valid while
-    factor * alpha_k < 1: at x100, alpha_1 = 5 would make the miss weight negative."""
-    from tsunamisim_core.scoring import ALPHA, THETA
+def d2_variants(path: Path = D2_JSON) -> list[dict]:
+    """The weight-sensitivity variants of decision D2, each a (miss factor, false-alarm factor, beta) applied to the
+    adopted costs: false-alarm costs at the Monte Carlo 5th and 95th percentile of the false-alarm:miss ratio against
+    its central value (hub/weights/d2_proposal.json, monte_carlo "A2/M2 factor"), a precaution multiplier of 3 on
+    misses (the same S as false-alarm costs / 3), and the pre-arrival share beta at 0.3 and 0.8."""
+    from tsunamisim_core.scoring import BETA
 
-    total = 0.0
-    for k, theta in enumerate(THETA):
-        a = float(ALPHA[k])
-        if factor * a >= 1.0:
-            raise ValueError(f"alpha x {factor:g} gives alpha_{k + 1} = {factor * a:g} >= 1: the miss weight "
-                             "1 - alpha would be negative")
-        pt = per_threshold[f"{theta:g}"]
-        total += pt["miss"] * (1.0 - factor * a) / (1.0 - a) + pt["fa"] * factor
-    return total
+    mc = json.loads(Path(path).read_text())["monte_carlo"]["A2/M2 factor"]
+    return [
+        {"key": "fa_p05", "label": "FA ratio p05", "miss_factor": 1.0, "fa_factor": float(mc["p05"]), "beta": BETA,
+         "what": f"every A_de_per_hour x {mc['p05']:.3g} (Monte Carlo 5th percentile of the false-alarm:miss ratio)"},
+        {"key": "fa_p95", "label": "FA ratio p95", "miss_factor": 1.0, "fa_factor": float(mc["p95"]), "beta": BETA,
+         "what": f"every A_de_per_hour x {mc['p95']:.3g} (Monte Carlo 95th percentile of the false-alarm:miss ratio)"},
+        {"key": "precaution_3", "label": "precaution × 3", "miss_factor": 3.0, "fa_factor": 1.0, "beta": BETA,
+         "what": "every M_de x 3 (a precaution multiplier on misses; the same S as false-alarm costs / 3)"},
+        {"key": "beta_0.3", "label": "β = 0.3", "miss_factor": 1.0, "fa_factor": 1.0, "beta": 0.3,
+         "what": "30% of a full miss before arrival, 70% after (adopted: 50/50)"},
+        {"key": "beta_0.8", "label": "β = 0.8", "miss_factor": 1.0, "fa_factor": 1.0, "beta": 0.8,
+         "what": "80% of a full miss before arrival, 20% after"},
+    ]
 
 
-def rescore_log(log: dict, root: Path, factors=(1, ALPHA_FACTOR)) -> dict | None:
-    """Re-score an episode log's products against the data root's truth, for the policy and for idle, at each alpha
-    factor: {factor: (C, C_idle)}. None when the event has no truth."""
+def rescore_log(log: dict, root: Path, variants: list[dict] | None = None, _idle_cache: dict | None = None) -> dict | None:
+    """Re-score an episode log's products against the data root's truth and zones.json costs, for the policy and for
+    idle: {"base": (C, C_idle), variant key: (C, C_idle), ...}. None when the event has no truth."""
     import numpy as np
 
     from tsunamisim_core.products import level_matrix
-    from tsunamisim_core.scoring import minute_grid, score_levels
+    from tsunamisim_core.scoring import BETA, minute_grid, score_levels
 
     eid = log["event"]["event_id"]
     truth = D.load_truth(root, eid)
     if truth is None:
         return None
     zone_ids = [z["zone_id"] for z in log["zones"]]
-    pops = {z["zone_id"]: float(z.get("population", 1.0)) for z in D.load_zones(root)}
+    zones = D.load_zones(root)
     t0, hz = D.iso_to_epoch(log["t_start_utc"]), D.iso_to_epoch(log["horizon_utc"])
     grid = minute_grid(t0, hz)
     prods = [{"seq": p["seq"], "t": D.iso_to_epoch(p["issued_utc"]), "levels": p["levels"]} for p in log["products"]]
-    pol = score_levels(zone_ids, truth, grid, level_matrix(prods, zone_ids, grid), pops, hz)["per_threshold"]
-    idle = score_levels(zone_ids, truth, grid, np.zeros((len(zone_ids), grid.size), dtype=np.int8), pops,
-                        hz)["per_threshold"]
-    return {f: (alpha_scaled_cost(pol, f), alpha_scaled_cost(idle, f)) for f in factors}
+    levels = level_matrix(prods, zone_ids, grid)
+    cache = _idle_cache if _idle_cache is not None else {}
+    parts: dict[float, tuple] = {}
+    for beta in sorted({BETA, *(v["beta"] for v in (variants or []))}):
+        r = score_levels(zone_ids, truth, grid, levels, zones, hz, beta=beta)
+        key = (eid, tuple(zone_ids), t0, hz, beta)
+        if key not in cache:
+            i = score_levels(zone_ids, truth, grid, np.zeros((len(zone_ids), grid.size), dtype=np.int8), zones, hz,
+                             beta=beta)
+            cache[key] = (i["miss"], i["fa"])
+        parts[beta] = ((r["miss"], r["fa"]), cache[key])
+    pol, idle = parts[BETA]
+    out = {"base": (pol[0] + pol[1], idle[0] + idle[1])}
+    for v in variants or []:
+        pol, idle = parts[v["beta"]]
+        out[v["key"]] = tuple(v["miss_factor"] * m + v["fa_factor"] * f for m, f in (pol, idle))
+    return out
 
 
 def read_log(path: Path) -> dict | None:
@@ -260,45 +281,47 @@ def read_log(path: Path) -> dict | None:
     return json.loads(gzip.decompress(raw) if path.suffix == ".gz" else raw)
 
 
-def alpha_sensitivity(rows_raw: list[dict], rows: list[dict], root: Path, origins: dict | None) -> dict:
-    """Pooled S per (slice, player) re-scored from the episode logs at alpha and at alpha x ALPHA_FACTOR. ``rows`` are
-    the normalized rows of ``rows_raw``, in the same order. The re-score at alpha uses the current truth, so it
-    matches the leaderboard unless truth changed after the run (max_abs_dC says by how much)."""
-    from tsunamisim_core.scoring import ALPHA
-
+def weight_sensitivity(rows_raw: list[dict], rows: list[dict], root: Path, origins: dict | None,
+                       variants: list[dict] | None = None) -> dict:
+    """Pooled S per (slice, player) re-scored from the episode logs under the adopted costs and under each D2 variant
+    (d2_variants). ``rows`` are the normalized rows of ``rows_raw``, in the same order. The re-score as adopted uses
+    the current truth and zones.json, so it matches the leaderboard unless either changed after the run (max_abs_dC
+    says by how much)."""
+    variants = d2_variants() if variants is None else variants
     groups: dict[tuple, list] = defaultdict(list)
     max_dc = 0.0
     n_logs = 0
+    cache: dict = {}
     for raw, r in zip(rows_raw, rows, strict=True):
         if r["C"] is None or r["C_idle"] is None:
             continue
         log = read_log(Path(raw["_run_dir"]) / (raw.get("log") or f"episodes/{raw['event_id']}.{raw['tag']}.json"))
-        res = rescore_log(log, root) if log else None
+        res = rescore_log(log, root, variants, cache) if log else None
         if res is None:
             continue
         n_logs += 1
-        max_dc = max(max_dc, abs(res[1][0] - r["C"]))
+        max_dc = max(max_dc, abs(res["base"][0] - r["C"]))
         for sl in slices_of(r, origins):
             groups[(sl, r["player"])].append((r, res))
     out = []
     for (sl, player), items in groups.items():
         row = {"split": sl, "player": player, "name": items[0][0]["name"], "kind": items[0][0]["kind"],
                "n_events": len(items)}
-        for f in (1, ALPHA_FACTOR):
-            c = sum(res[f][0] for _, res in items)
-            ci = sum(res[f][1] for _, res in items)
-            key = "" if f == 1 else f"_x{f}"
-            row[f"C{key}"] = round(c, 4)
-            row[f"C_idle{key}"] = round(ci, 4)
-            row[f"S{key}"] = round(1.0 - c / ci, 4) if ci > 0 else None
+        for key in ["base"] + [v["key"] for v in variants]:
+            c = sum(res[key][0] for _, res in items)
+            ci = sum(res[key][1] for _, res in items)
+            sfx = "" if key == "base" else f"_{key}"
+            row[f"C{sfx}"] = round(c, 6)
+            row[f"C_idle{sfx}"] = round(ci, 6)
+            row[f"S{sfx}"] = round(1.0 - c / ci, 4) if ci > 0 else None
         out.append(row)
     out.sort(key=lambda r: (slice_order(r["split"]), -(r["S"] if r["S"] is not None else -1e9), r["player"]))
-    return {"factor": ALPHA_FACTOR, "alpha": [float(a) for a in ALPHA],
-            "alpha_scaled": [round(ALPHA_FACTOR * float(a), 6) for a in ALPHA],
-            "method": ("each episode's products re-scored against truth (scoring.score_levels) for the policy and for "
-                       "idle; per threshold k, miss_k scaled by (1 - f alpha_k) / (1 - alpha_k) and fa_k by f"),
-            "invalid_factors": "x100: alpha_1 x 100 = 5 > 1 makes the miss weight 1 - alpha negative",
-            "n_logs": n_logs, "max_abs_dC": round(max_dc, 6), "rows": out}
+    return {"variants": variants,
+            "method": ("each episode's products re-scored against truth with the zones' adopted costs "
+                       "(scoring.score_levels, at the variant's beta) for the player and for idle; a variant scales "
+                       "the miss part by miss_factor and the false-alarm part by fa_factor, which is exact for this "
+                       "scorer (both parts are linear in their coefficients)"),
+            "n_logs": n_logs, "max_abs_dC": round(max_dc, 9), "rows": out}
 
 
 # ---------------------------------------------------------------- training cutoffs and recall
@@ -439,8 +462,8 @@ def task_record(root: Path, event_id: str) -> dict:
     s = Session(event_id, root)
     st = {k: v for k, v in s.settings.items() if k not in ("forecast_module", "forecast_params")}
     st.setdefault("max_tool_calls", 1000)
-    zones = [{k: z.get(k) for k in ("zone_id", "name", "region", "country", "lat", "lon", "gauges", "population")}
-             for z in s.zones]
+    zones = [{k: z.get(k) for k in ("zone_id", "name", "region", "country", "lat", "lon", "gauges", "E1", "E2", "E3",
+                                    "M_de", "A_de_per_hour")} for z in s.zones]
     return {"task_id": f"tsunamisim-v1/{event_id}", "event_id": event_id, "split": s.event["split"],
             "origin_utc": s.event["origin_utc"], "page_utc": D.epoch_to_iso(s.t_start),
             "horizon_utc": D.epoch_to_iso(s.horizon), "settings": st, "zones": zones, "tools": tool_specs(),
@@ -518,7 +541,7 @@ def _f(x, nd=3):
 
 
 def leaderboard_md(lb: list[dict], rows: list[dict], note: str | None, origins: dict | None = None) -> str:
-    parts = [PROVISIONAL, ""]
+    parts = [WEIGHTS_NOTE, ""]
     strata = {}
     for r in rows:
         for sl in slices_of(r, origins):
@@ -545,48 +568,58 @@ def leaderboard_md(lb: list[dict], rows: list[dict], note: str | None, origins: 
                      "| S advisory | FA on null events |")
         parts.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
         for r in sel:
-            parts.append(f"| {r['name']} | {r['n_events']} | {_f(r['S'])} | {_f(r['S_mean_live'])} | {_f(r['C'], 2)} "
-                         f"| {_f(r['C_idle'], 2)} "
-                         f"| {_f(r['miss'], 2)} | {_f(r['fa'], 2)} | {_f(r['fa_zone_hours'], 1)} | "
-                         f"{_f(r['S_threat'])} | {_f(r['S_advisory'])} | {_f(r['fa_null'], 2)} |")
+            parts.append(f"| {r['name']} | {r['n_events']} | {_f(r['S'])} | {_f(r['S_mean_live'])} | {_f(r['C'])} "
+                         f"| {_f(r['C_idle'])} "
+                         f"| {_f(r['miss'])} | {_f(r['fa'])} | {_f(r['fa_zone_hours'], 1)} | "
+                         f"{_f(r['S_threat'])} | {_f(r['S_advisory'])} | {_f(r['fa_null'])} |")
         parts.append("")
     runs = sorted({r["run"] for r in rows})
     parts.append(f"From the run folders {', '.join(f'`{x}`' for x in runs)} ({len(rows)} episodes). "
-                 "S = 1 - Σ C / Σ C(idle) pooled over the split's events; C, miss and false-alarm costs are summed. "
-                 "Mean S, non-null = the mean of per-event S over events where idling has a cost (each clipped at -1): "
-                 "pooled S is dominated by the largest event (Kamchatka 2025 holds 98% of the eval idle cost), so read "
-                 "both, and the false-alarm cost on null events. Each row is one run of each event. In the `leaderboard` and `results` configs.")
+                 "S = 1 - Σ C / Σ C(idle) pooled over the split's events; C, miss and false-alarm costs are summed, in "
+                 "deaths-equivalent (de). Mean S, non-null = the mean of per-event S over events where idling has a "
+                 "cost (each clipped at -1): pooled S is dominated by the largest event"
+                 + _largest_idle_share(rows, origins) + ", so read both, and the false-alarm cost on null events. "
+                 "Each row is one run of each event. In the `leaderboard` and `results` configs.")
     if note:
         parts += ["", note]
     return "\n".join(parts)
 
 
-def alpha_md(sens: dict | None) -> str:
+def _largest_idle_share(rows: list[dict], origins: dict | None) -> str:
+    """" (<event> holds N% of the eval idle cost)" for the eval slice, or "" when there is no eval idle cost."""
+    idle = {r["event_id"]: r["C_idle"] or 0.0 for r in rows if "eval" in slices_of(r, origins)}
+    tot = sum(idle.values())
+    if tot <= 0:
+        return ""
+    eid, c = max(idle.items(), key=lambda kv: kv[1])
+    return f" ({eid} holds {100 * c / tot:.0f}% of the eval idle cost)"
+
+
+def sensitivity_md(sens: dict | None) -> str:
     rows = (sens or {}).get("rows", [])
     split = next((sp for sp in ("eval", "dev", "showcase") if any(r["split"] == sp for r in rows)), None)
     if split is None:
         return "No episodes with logs in this build, so no weight-sensitivity table."
     sel = [r for r in rows if r["split"] == split]
-    f = sens["factor"]
+    vs = sens["variants"]
     lead = "" if split == "eval" else f"(No eval episodes in this build: {split} shown.) "
-    scaled = ", ".join(f"{a:g}" for a in sens["alpha_scaled"])
-    out = [(f"{lead}Pooled {split} S re-scored from the same episode logs with every false-alarm rate α multiplied by "
-            f"{f} (α = {scaled} per hour), everything else unchanged:"), "",
-           f"| Player | Events | S (α as built) | S (α × {f}) | C(idle) | C (α × {f}) |", "|---|---:|---:|---:|---:|---:|"]
+    out = [(f"{lead}Pooled {split} S re-scored from the same episode logs under the adopted costs and under each of "
+            "the least certain choices of decision D2, everything else unchanged:"), "",
+           "| Player | Events | S (adopted) | " + " | ".join(f"S ({v['label']})" for v in vs) + " |",
+           "|---|---:|---:|" + "---:|" * len(vs)]
     names = Counter(r["name"] for r in sel)
-    for r in sorted(sel, key=lambda r: -(r[f"S_x{f}"] if r[f"S_x{f}"] is not None else -1e9)):
+    for r in sel:
         name = r["name"] if names[r["name"]] == 1 else f"{r['name']} `{r['player']}`"
-        out.append(f"| {name} | {r['n_events']} | {_f(r['S'])} | {_f(r[f'S_x{f}'])} | {_f(r['C_idle'], 2)} "
-                   f"| {_f(r[f'C_x{f}'], 2)} |")
-    out += ["", (f"Each episode's products are re-scored against the current truth for the player and for idle; per "
-                 f"threshold the miss cost scales by (1 - {f}α<sub>k</sub>) / (1 - α<sub>k</sub>) and the false-alarm "
-                 f"cost by {f}, which is exact for this scorer. A factor of 100 is not meaningful: α<sub>1</sub> × 100 "
-                 "= 5 > 1 would make the miss weight 1 - α negative. Indicative only: agents told of higher "
-                 "false-alarm costs would act differently. Each row is one player tag (a model's repeat runs are separate "
-                 "rows), as in the leaderboard.")]
+        out.append(f"| {name} | {r['n_events']} | {_f(r['S'])} | "
+                   + " | ".join(_f(r[f"S_{v['key']}"]) for v in vs) + " |")
+    out += [""] + [f"- **{v['label']}**: {v['what']}." for v in vs]
+    out += ["", ("Each episode's products are re-scored against the current truth for the player and for idle; the "
+                 "miss and false-alarm parts are linear in their coefficients, so scaling them is exact for this "
+                 "scorer. Indicative only: agents told other costs would act differently. Each row is one player tag "
+                 "(a model's repeat runs are separate rows), as in the leaderboard.")]
     if sens.get("max_abs_dC", 0) > 1e-4:
-        out.append(f"(The re-score at α as built differs from the logged C by up to {sens['max_abs_dC']:.4f}: truth "
-                   "changed after some runs.)")
+        out.append(f"(The re-score as adopted differs from the logged C by up to {sens['max_abs_dC']:.4f}: truth or "
+                   "zones.json changed after some runs.)")
     return "\n".join(out)
 
 
@@ -769,17 +802,18 @@ def gaps_md(rows: list[dict]) -> str:
          "broadcast at their issue times (source `at-bulletin`, magnitude type `M`): real numbers, but later and "
          "coarser than a real-time ComCat feed."),
         eval_line,
-        ("- **One gauge per zone and equal weights.** Each zone is judged on one gauge, every zone has the same "
-         "population weight (P_z = 1), and zones whose gauge is under 90% complete are not scored (for example 2011 "
-         "Tohoku at Ofunato, whose gauge failed in the first wave)."),
+        ("- **One gauge per zone.** Each zone is judged on one gauge, and zones whose gauge is under 90% complete are "
+         "not scored (for example 2011 Tohoku at Ofunato, whose gauge failed in the first wave)."),
         ("- **A simple forecast engine.** Amplitudes come from a scaling-law source and great-circle spreading with "
          "per-zone site factors, not a propagation model; the source is a circle around the epicentre."),
         ("- **Gaps in the archives.** Some old events miss individual PTWC or NTWC messages in the archive (listed in "
          "the repository's `docs/data-events.md`), which affects reference R5 and the bulletins shown."),
         "- **One run per policy or model per event.** The references are deterministic; model runs are single samples.",
-        ("- **Provisional weights.** θ, w, α, the zone exposure P_z (1 for every zone) and F are placeholders pending "
-         "derivation from measured costs and external review (decision D2); the weight-sensitivity table shows how "
-         "much the ranking moves with α."),
+        ("- **Weights rest on stated assumptions.** The adopted costs (decision D2) use measured costs where they "
+         "exist, but the share of an evacuation zone that a 1-3 m or a 3 m crest floods, the advisory's drowning rate "
+         "and the modelled exposure of large urban zones are assumptions; the weight-sensitivity table shows how much "
+         "the ranking moves. The score is pure expected deaths-equivalent, with no precaution premium, so it rewards "
+         "warning far less readily than real centres do."),
         ("- **Possible recall.** The agent sees a real origin time, and events before a model's training cutoff may be "
          "in its training data; see the training-cutoff comparison and the recall probe."),
     ]
@@ -801,7 +835,7 @@ def card(lb, rows, n_tasks, runs, data_check, split_files, gz, root: Path, note:
     blocks = {
         "n_zones": str(len(D.load_zones(root))),
         "leaderboard": leaderboard_md(lb, rows, note, origins),
-        "alpha": alpha_md(sens),
+        "sensitivity": sensitivity_md(sens),
         "contamination": contamination_md(cmp or [], recall or [], cutoffs or {}),
         "tools": tools_md(),
         "events": events_md(root, rows),
@@ -854,7 +888,7 @@ def build(run_dirs: list[Path], out: Path, data_root=None, gzip_mode: str = "aut
     events = D.load_events(root)
     origins = {e["event_id"]: e["origin_utc"] for e in events}
     lb = leaderboard(rows, origins)
-    sens = alpha_sensitivity(rows_raw, rows, root, origins)
+    sens = weight_sensitivity(rows_raw, rows, root, origins)
     cutoffs = load_cutoffs(cutoffs_path)
     cmp = cutoff_comparison(rows, origins, cutoffs)
     recall = recall_summary(load_recall(recall_dir), origins, cutoffs)
@@ -886,9 +920,10 @@ def build(run_dirs: list[Path], out: Path, data_root=None, gzip_mode: str = "aut
                 w.writerow({k: ("" if r[k] is None else r[k]) for k in LB_COLUMNS})
         (out / "leaderboard.json").write_text(json.dumps(
             {"metric": "pooled skill S = 1 - sum C / sum C_idle (tsunamisim_core.scoring.skill)",
-             "provisional": True, "provisional_note": PROVISIONAL.replace("**", ""),
+             "units": "de", "weights": {"decision": "D2", "status": "adopted", "adopted": "2026-12-17",
+                                        "note": WEIGHTS_NOTE.replace("**", "")},
              "slices": list(LB_SLICES), "recent_from": RECENT_FROM,
-             "runs": [d.name for d in run_dirs], "rows": lb, "alpha_sensitivity": sens,
+             "runs": [d.name for d in run_dirs], "rows": lb, "weight_sensitivity": sens,
              "cutoff_comparison": cmp, "recall_probe": recall}, indent=1, ensure_ascii=False) + "\n")
         (out / "tasks").mkdir(exist_ok=True)
         for ev in events:
@@ -912,7 +947,7 @@ def build(run_dirs: list[Path], out: Path, data_root=None, gzip_mode: str = "aut
     if data_check is not None:
         data_check.pop("_rows", None)
     return {"rows": len(rows), "leaderboard": lb, "stats": stats, "tasks": n_tasks, "data_check": data_check,
-            "gzip": gz, "split_rows": split_files, "alpha_sensitivity": sens, "cutoff_comparison": cmp,
+            "gzip": gz, "split_rows": split_files, "weight_sensitivity": sens, "cutoff_comparison": cmp,
             "recall_probe": recall}
 
 
