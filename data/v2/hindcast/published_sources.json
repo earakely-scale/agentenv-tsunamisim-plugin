@@ -1,0 +1,208 @@
+{
+ "schema": "tsunamisim-v2-published-sources/1",
+ "note": "Published tsunami-constrained sources for the M1a solver test (docs/v2/PLAN.md decision 10, docs/v2/hindcast.md round 4). Only sources whose licence allows redistribution with attribution are listed here; the files themselves live under raw/v2/published/ (scripts/v2_m1a.py fetch). Sources with unclear terms are kept out of the repository (raw/v2/published/pending_sources.json) and listed for the lead in docs/v2/hindcast.md.",
+ "user_agent": "TsunamiSimEnv-build/0.1 (+https://github.com/earakely-scale/agentenv-tsunamisim-plugin)",
+ "sources": [
+  {
+   "event_id": "2025-07-29-kamchatka",
+   "citation": "Goldberg, D.E., Melgar, D., Koch, P., Hunsinger, H.E., & Riquelme, S. (2026). By Land and Sea: Improving USGS Fault Slip Models with Tsunami Observations. Seismological Research Letters, https://doi.org/10.1785/0220260246",
+   "data_citation": "Goldberg, D.E., Melgar, D., Koch, P., Hunsinger, H.E., and Riquelme, S., 2026, Slip Models of the 2025 Mw8.8 Kamchatka Earthquake: U.S. Geological Survey data release, https://doi.org/10.5066/P1TCNVVL",
+   "landing_url": "https://www.sciencebase.gov/catalog/item/6aa1ade31ba49bf0b10fde12",
+   "licence": "CC0-1.0 (U.S. Geological Survey data release)",
+   "licence_text": "This work is marked with the Creative Commons Zero v1.0 Universal (CC0-1.0) public domain dedication; https://creativecommons.org/publicdomain/zero/1.0/. [ScienceBase item 6aa1ade31ba49bf0b10fde12, 'rights']",
+   "redistribution": "allowed",
+   "in_sample_darts": [
+    "21414",
+    "21415",
+    "21416",
+    "21419"
+   ],
+   "in_sample_source": "ModelParameters/dart_waves.json of the data release (the four DARTs and their weights)",
+   "kind": "fsp",
+   "horizontal": false,
+   "horizontal_note": "the release does not say that a horizontal-motion term was used for the DART Green's functions",
+   "id": "kamchatka2025-goldberg2026-teleseismic-and-dart",
+   "model": "Teleseismic and DART model (us6000qw60.fsp)",
+   "data_types": "64 teleseismic body waves, 65 surface waves, 4 DARTs",
+   "role": "m1a",
+   "selection": "the joint teleseismic + DART model, the one the paper proposes for USGS products (chosen before any run)",
+   "source_file": "Teleseismic_and_DART/us6000qw60.fsp",
+   "files": [
+    {
+     "name": "Teleseismic_and_DART_Model.zip",
+     "url": "https://www.sciencebase.gov/catalog/file/get/6aa1ade31ba49bf0b10fde12?f=__disk__53%2F69%2F31%2F5369317944bab0fbc4938de2a265c0fd0816b9b2",
+     "path": "raw/v2/published/2025-07-29-kamchatka/goldberg2026/Teleseismic_and_DART_Model.zip",
+     "bytes": 13247724,
+     "sha256": "73d8f19fd6fa863e5f4750a420c1a3679d3430852d0b8c8c86f36c7a2f937b13",
+     "md5_publisher": "e8ab94891f85e18cb7df28ce24eaeb5b"
+    },
+    {
+     "name": "Teleseismic_and_DART/us6000qw60.fsp",
+     "from_zip": "Teleseismic_and_DART_Model.zip",
+     "member": "Teleseismic_and_DART_Model/us6000qw60.fsp",
+     "path": "raw/v2/published/2025-07-29-kamchatka/goldberg2026/Teleseismic_and_DART_Model/us6000qw60.fsp",
+     "bytes": 49179,
+     "sha256": "5d66eb62ee88ab7c588073bc2f234d98f3a48940b06c93ba696263b7fdc6737e"
+    },
+    {
+     "name": "ModelParameters.zip",
+     "url": "https://www.sciencebase.gov/catalog/file/get/6aa1ade31ba49bf0b10fde12?f=__disk__63%2F4c%2Ff8%2F634cf82bb052d80effcb77b27246cd0b0204c48f",
+     "path": "raw/v2/published/2025-07-29-kamchatka/goldberg2026/ModelParameters.zip",
+     "bytes": 16119,
+     "sha256": "500d64d80e47d41e835bd65431c4082c0077ade5ef4804e701fc7a36ed0de999",
+     "md5_publisher": "6347fb660af98374b9dbfd71b45d9265"
+    },
+    {
+     "name": "dart_waves.json",
+     "from_zip": "ModelParameters.zip",
+     "member": "ModelParameters/dart_waves.json",
+     "path": "raw/v2/published/2025-07-29-kamchatka/goldberg2026/ModelParameters/dart_waves.json",
+     "bytes": 2040,
+     "sha256": "9da0f1fa9cfd59682189f5152d11d968d2804125dd9e18babedc46acdebc66ce"
+    },
+    {
+     "name": "ReadMe.txt",
+     "url": "https://www.sciencebase.gov/catalog/file/get/6aa1ade31ba49bf0b10fde12?f=__disk__cb%2F01%2Fae%2Fcb01ae2bf529ae4188a2823b929b78acd283d584",
+     "path": "raw/v2/published/2025-07-29-kamchatka/goldberg2026/ReadMe.txt",
+     "bytes": 7863,
+     "sha256": "c374b6a624705312c17fdc6d816c50eac7c83c786ac39a3bf15d095a57f765c0",
+     "md5_publisher": "39c14e759bf5a81315254efe1f8d3b97"
+    }
+   ],
+   "paper_values": {
+    "Mo_Nm": 2.1769900070599995e+22,
+    "Mw": 8.83,
+    "max_slip_m": null,
+    "peak_uplift_m": null,
+    "where": "FSP header (Mo, Mw; layered rigidity of the FSP's velocity model)"
+   }
+  },
+  {
+   "event_id": "2025-07-29-kamchatka",
+   "citation": "Goldberg, D.E., Melgar, D., Koch, P., Hunsinger, H.E., & Riquelme, S. (2026). By Land and Sea: Improving USGS Fault Slip Models with Tsunami Observations. Seismological Research Letters, https://doi.org/10.1785/0220260246",
+   "data_citation": "Goldberg, D.E., Melgar, D., Koch, P., Hunsinger, H.E., and Riquelme, S., 2026, Slip Models of the 2025 Mw8.8 Kamchatka Earthquake: U.S. Geological Survey data release, https://doi.org/10.5066/P1TCNVVL",
+   "landing_url": "https://www.sciencebase.gov/catalog/item/6aa1ade31ba49bf0b10fde12",
+   "licence": "CC0-1.0 (U.S. Geological Survey data release)",
+   "licence_text": "This work is marked with the Creative Commons Zero v1.0 Universal (CC0-1.0) public domain dedication; https://creativecommons.org/publicdomain/zero/1.0/. [ScienceBase item 6aa1ade31ba49bf0b10fde12, 'rights']",
+   "redistribution": "allowed",
+   "in_sample_darts": [
+    "21414",
+    "21415",
+    "21416",
+    "21419"
+   ],
+   "in_sample_source": "ModelParameters/dart_waves.json of the data release (the four DARTs and their weights)",
+   "kind": "fsp",
+   "horizontal": false,
+   "horizontal_note": "the release does not say that a horizontal-motion term was used for the DART Green's functions",
+   "id": "kamchatka2025-goldberg2026-dart-only",
+   "model": "DART Only model (us6000qw60.fsp)",
+   "data_types": "4 DARTs",
+   "role": "sensitivity",
+   "selection": "the same paper's DART-only model (sensitivity, not gated)",
+   "source_file": "DART_Only/us6000qw60.fsp",
+   "files": [
+    {
+     "name": "DART_Only_Model.zip",
+     "url": "https://www.sciencebase.gov/catalog/file/get/6aa1ade31ba49bf0b10fde12?f=__disk__12%2F17%2F10%2F121710c67682c5553317a7ae90845988a084ae58",
+     "path": "raw/v2/published/2025-07-29-kamchatka/goldberg2026/DART_Only_Model.zip",
+     "bytes": 3405257,
+     "sha256": "e797a866ba2378d5f65656c8b2da5431d152278667714449586836bee458c349",
+     "md5_publisher": "0b5286c016deb96ab6e39f2339c5ed94"
+    },
+    {
+     "name": "DART_Only/us6000qw60.fsp",
+     "from_zip": "DART_Only_Model.zip",
+     "member": "DART_Only_Model/us6000qw60.fsp",
+     "path": "raw/v2/published/2025-07-29-kamchatka/goldberg2026/DART_Only_Model/us6000qw60.fsp",
+     "bytes": 49169,
+     "sha256": "cc166918222038756cb11e73e53ae5ee3fd132b8a2945f6882b91d296a214348"
+    },
+    {
+     "name": "ModelParameters.zip",
+     "url": "https://www.sciencebase.gov/catalog/file/get/6aa1ade31ba49bf0b10fde12?f=__disk__63%2F4c%2Ff8%2F634cf82bb052d80effcb77b27246cd0b0204c48f",
+     "path": "raw/v2/published/2025-07-29-kamchatka/goldberg2026/ModelParameters.zip",
+     "bytes": 16119,
+     "sha256": "500d64d80e47d41e835bd65431c4082c0077ade5ef4804e701fc7a36ed0de999",
+     "md5_publisher": "6347fb660af98374b9dbfd71b45d9265"
+    },
+    {
+     "name": "dart_waves.json",
+     "from_zip": "ModelParameters.zip",
+     "member": "ModelParameters/dart_waves.json",
+     "path": "raw/v2/published/2025-07-29-kamchatka/goldberg2026/ModelParameters/dart_waves.json",
+     "bytes": 2040,
+     "sha256": "9da0f1fa9cfd59682189f5152d11d968d2804125dd9e18babedc46acdebc66ce"
+    },
+    {
+     "name": "ReadMe.txt",
+     "url": "https://www.sciencebase.gov/catalog/file/get/6aa1ade31ba49bf0b10fde12?f=__disk__cb%2F01%2Fae%2Fcb01ae2bf529ae4188a2823b929b78acd283d584",
+     "path": "raw/v2/published/2025-07-29-kamchatka/goldberg2026/ReadMe.txt",
+     "bytes": 7863,
+     "sha256": "c374b6a624705312c17fdc6d816c50eac7c83c786ac39a3bf15d095a57f765c0",
+     "md5_publisher": "39c14e759bf5a81315254efe1f8d3b97"
+    }
+   ],
+   "paper_values": {
+    "Mo_Nm": 2.18909561276e+22,
+    "Mw": 8.83,
+    "max_slip_m": null,
+    "peak_uplift_m": null,
+    "where": "FSP header (Mo, Mw; layered rigidity of the FSP's velocity model)"
+   }
+  },
+  {
+   "id": "iquique2014-zhou2019-adjoint-tristart",
+   "event_id": "2014-04-01-iquique",
+   "citation": "Zhou, T., Meng, L., Xie, Y., & Han, J. (2019). An adjoint-state full-waveform tsunami source inversion method and its application to the 2014 Chile-Iquique tsunami event. Journal of Geophysical Research: Solid Earth, 124, 6737-6750, https://doi.org/10.1029/2018JB016678",
+   "data_citation": "Zhou, T., Meng, L., Xie, Y., & Han, J. (2019). Final data of the adjoint-state full waveform tsunami source inversion, applied to Chile-Iquique tsunami event [Data set]. Zenodo. https://doi.org/10.5281/zenodo.2833419",
+   "landing_url": "https://zenodo.org/records/2833419",
+   "licence": "CC-BY-4.0",
+   "licence_text": "Creative Commons Attribution 4.0 International [Zenodo record 2833419, 'license': cc-by-4.0]",
+   "redistribution": "allowed (with attribution)",
+   "in_sample_darts": null,
+   "in_sample_source": "not established: the paper (paywalled) lists the stations; the data record does not. Every DART of this event is reported as 'unknown' and counted with the in-sample ones",
+   "kind": "eta_grid",
+   "model": "initial water elevation, adjoint-state inversion started from the time-reverse-imaging (TRI) image",
+   "data_types": "tsunami waveforms (adjoint-state full-waveform inversion of the initial sea surface; not a slip model)",
+   "role": "m1a",
+   "selection": "the TRI-start result, listed first in the record: the zero-start result peaks at 0.20 m, which no Mw 8.1 source does (an unconverged start), and the USGS-start result uses the USGS model as its prior, which would bring the USGS source back into the test (chosen before any run)",
+   "horizontal": false,
+   "horizontal_note": "an initial sea surface: no deformation step",
+   "source_file": "src_TRIstart.txt",
+   "files": [
+    {
+     "name": "src_TRIstart.txt",
+     "url": "https://zenodo.org/records/2833419/files/src_TRIstart.txt?download=1",
+     "path": "raw/v2/published/2014-04-01-iquique/zhou2019/src_TRIstart.txt",
+     "bytes": 1370506,
+     "sha256": "ed9501353d4b41d9f1606dfa9faa64657a439ec49132e9aeb4009d3d1d96cf27",
+     "md5_publisher": "6405a402769db02d66815acb47c63312"
+    },
+    {
+     "name": "src_zerostart.txt",
+     "url": "https://zenodo.org/records/2833419/files/src_zerostart.txt?download=1",
+     "path": "raw/v2/published/2014-04-01-iquique/zhou2019/src_zerostart.txt",
+     "bytes": 1361501,
+     "sha256": "e9d17de6b3b4ad84bea9b1b252bd6ceb80b42840a838a49e710833bf5324eb6d",
+     "md5_publisher": "33b76540ad56ced39916582a84d8ebb4"
+    },
+    {
+     "name": "src_USGSunistart.txt",
+     "url": "https://zenodo.org/records/2833419/files/src_USGSunistart.txt?download=1",
+     "path": "raw/v2/published/2014-04-01-iquique/zhou2019/src_USGSunistart.txt",
+     "bytes": 1368551,
+     "sha256": "289897b747e2b5628591e63f5d2060269a2b36a63069d3f5bd2667a022143843",
+     "md5_publisher": "869620cdf5a0f6f8b3da482df362773c"
+    }
+   ],
+   "paper_values": {
+    "Mo_Nm": null,
+    "Mw": null,
+    "max_slip_m": null,
+    "peak_uplift_m": null,
+    "where": "the paper is not open; the record states only the grid (70.3-71.5 W, 18.5-21 S)"
+   }
+  }
+ ]
+}
