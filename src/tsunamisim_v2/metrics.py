@@ -58,7 +58,7 @@ def iso_epoch(s: str) -> float:
 # ------------------------------------------------------------------ Aida
 
 def aida(obs, mod) -> dict:
-    """Aida (1978) K and kappa of observed over modelled amplitudes (positive values only)."""
+    """Aida (1978) K and kappa of observed over modelled amplitudes. Pairs with a non-positive value are left out."""
     o = np.asarray(obs, dtype=float)
     m = np.asarray(mod, dtype=float)
     ok = np.isfinite(o) & np.isfinite(m) & (o > 0) & (m > 0)
@@ -249,6 +249,9 @@ def event_metrics(run_dir: str | Path, v1_data: str | Path) -> dict:
     ok_d = [d for d in darts if d.get("status") == "ok"]
     gate_g = [g for g in gauges if g.get("status") == "ok" and (g.get("obs_H2") or 0) >= GAUGE_MIN_H2]
     a = aida([g["obs_H2"] for g in gate_g], [g["model_H2"] for g in gate_g])
+    # A gate gauge whose modelled series never swings by the zig-zag threshold has H2 = 0: log(O/M) is undefined,
+    # so Aida leaves it out. Count it here so that the omission is visible (it is a model failure, not a pass).
+    a["n_model_flat"] = sum(1 for g in gate_g if not (g.get("model_H2") or 0.0) > 0.0)
     arr = [d["arrival_err_pct"] for d in ok_d if d.get("arrival_err_pct") is not None]
     summary = {
         "n_dart_ok": len(ok_d),
@@ -256,7 +259,7 @@ def event_metrics(run_dir: str | Path, v1_data: str | Path) -> dict:
         "dart_within_20pct": sum(1 for d in ok_d if 0.8 <= d["peak_ratio"] <= 1.2),
         "n_dart_arrival": len(arr),
         "dart_arrival_err_pct_median": float(np.median(arr)) if arr else None,
-        "dart_arrival_within_3pct": sum(1 for a in arr if abs(a) <= 3.0),
+        "dart_arrival_within_3pct": sum(1 for e in arr if abs(e) <= 3.0),
         "gauge_aida_H2": a,
     }
     return {"event_id": eid, "tag": run_dir.parent.name, "d_deg": run["grid"]["d_deg"], "dt_s": run["dt_s"],
