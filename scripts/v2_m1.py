@@ -502,6 +502,7 @@ def gate(cfg, inv_tag: str | None = None, suffix: str = "", gauge_tag: str | Non
                        "gauge_loeo": sitefactor.gate_aida(withf, corrected=True),
                        "gauge_uncorrected": sitefactor.gate_aida(withf, corrected=False),
                        "gauge_factor_levels": levels, "site_term": sitefactor.site_term_spread(all_pairs),
+                       "site_term_twoway": sitefactor.site_term_spread_twoway(all_pairs),
                        "gauge_pairs": withf}
     res = {"gauge_tag": gauge_tag,
            "selection": {k: {"inversion_darts": [c["station"] for c in v["inversion_darts"]], "n_usable": v["n_usable"]}
@@ -566,6 +567,11 @@ def gate_markdown(res: dict) -> str:
                        f"{st['sigma_log']:.3f} (exp = {st['kappa_equiv']:.2f}) over {st['n_pairs']} pairs at "
                        f"{st['n_gauges']} gauges, {st['dof']} degrees of freedom; raw LOEO residual sigma "
                        f"{st['loeo_sigma']:.3f}.")
+        tw = L.get("site_term_twoway") or {}
+        if tw.get("sigma_eps") is not None:
+            out.append(f"With an event effect as well (two-way): gauge-event sigma {tw['sigma_eps']:.3f} "
+                       f"(exp = {math.exp(tw['sigma_eps']):.2f}), event-effect std {tw['event_sd']:.3f}, "
+                       f"{tw['dof']} degrees of freedom.")
     out.append("\n### Gate (inverted sources)\n")
     for k, c in res["criteria"].items():
         out.append(f"- {k}: {_f(c['value'], '{:.3f}') if isinstance(c['value'], float) else c['value']} -> "

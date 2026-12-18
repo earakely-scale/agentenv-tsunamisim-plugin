@@ -120,3 +120,32 @@ def site_term_spread(pairs: list[dict], min_h2: float = GATE_MIN_H2) -> dict:
     ls = math.sqrt(sum((v - lm) ** 2 for v in loeo) / len(loeo))
     return {"sigma_log": sigma, "kappa_equiv": math.exp(sigma), "loeo_sigma": ls,
             "n_gauges": sum(1 for xs in by_g.values() if len(xs) >= 2), "n_pairs": n_pairs, "dof": dof}
+
+
+def site_term_spread_twoway(pairs: list[dict], min_h2: float = GATE_MIN_H2) -> dict:
+    """The same pairs as :func:`site_term_spread`, fitted with a gauge effect AND an event effect,
+    log(O/M) = a_g + b_e + eps, by least squares: ``sigma_eps`` = sqrt(RSS / (N - rank)).
+
+    The event effect b_e is what all gauges of an event share, mostly the source's amplitude error; in Tier 1 the
+    truth comes from the synthetic source itself, so that part is not a site property. ``event_sd`` is the
+    population std of the (mean-zero) event effects."""
+    use = [p for p in pairs if (p.get("obs") or 0) >= min_h2 and (p.get("mod") or 0) > 0]
+    n_of: dict[str, int] = defaultdict(int)
+    for p in use:
+        n_of[p["gauge"]] += 1
+    use = [p for p in use if n_of[p["gauge"]] >= 2]
+    gs = sorted({p["gauge"] for p in use})
+    es = sorted({p["event"] for p in use})
+    if not use:
+        return {"sigma_eps": None, "event_sd": None, "n_pairs": 0, "n_gauges": 0, "n_events": 0, "dof": 0}
+    X = np.zeros((len(use), len(gs) + len(es)))
+    y = np.array([math.log(p["obs"] / p["mod"]) for p in use])
+    for i, p in enumerate(use):
+        X[i, gs.index(p["gauge"])] = 1.0
+        X[i, len(gs) + es.index(p["event"])] = 1.0
+    coef = np.linalg.lstsq(X, y, rcond=None)[0]
+    r = y - X @ coef
+    dof = len(use) - int(np.linalg.matrix_rank(X))
+    b = coef[len(gs):] - float(np.mean(coef[len(gs):]))
+    return {"sigma_eps": math.sqrt(float(r @ r) / dof) if dof > 0 else None, "event_sd": float(np.std(b)),
+            "n_pairs": len(use), "n_gauges": len(gs), "n_events": len(es), "dof": dof}

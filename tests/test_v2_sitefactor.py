@@ -86,3 +86,19 @@ def test_site_term_spread_exact_and_unbiased():
     st = sitefactor.site_term_spread(big)
     assert st["sigma_log"] == pytest.approx(0.4, rel=0.06)                 # the fixed factor f drops out
     assert st["loeo_sigma"] > 1.15 * st["sigma_log"]   # LOEO: E r^2 = n/(n-1) sigma^2, so its raw spread overstates
+
+
+def test_site_term_spread_twoway_separates_event_effects():
+    rng = random.Random(11)
+    events = {f"e{e}": rng.gauss(0.0, 0.6) for e in range(12)}            # event-wide (source) errors
+    pairs = []
+    for g in range(60):
+        f = rng.gauss(0.0, 1.0)
+        for e in rng.sample(sorted(events), rng.choice((2, 3, 4, 6))):
+            x = f + events[e] + rng.gauss(0.0, 0.3)
+            pairs.append({"gauge": f"g{g}", "event": e, "obs": 1.0, "mod": math.exp(-x)})
+    two = sitefactor.site_term_spread_twoway(pairs)
+    one = sitefactor.site_term_spread(pairs)
+    assert two["sigma_eps"] == pytest.approx(0.3, rel=0.12)
+    assert two["event_sd"] == pytest.approx(0.6, rel=0.35)
+    assert one["sigma_log"] > 0.5                                          # one-way: event errors included
