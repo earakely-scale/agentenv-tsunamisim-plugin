@@ -7,10 +7,13 @@ The reward is anchored at idle (decision Q4, 2026-12-17). On an event where doin
 - C > C_idle (worse than idle): reward = 0.5 * (1 - (C - C_idle) / C_max), below 0.5 and falling with the excess cost,
 
 where C_max is the cost of level 3 in every zone for the whole episode. No policy costs more than C_idle + C_max (its
-miss cost is at most idle's, C_idle, and its false-alarm cost at most always-max's, C_max), so the reward lies in
-[0, 1] with no clipping. On a null event (C_idle = 0: no observed zone reached 0.3 m) S_event is undefined and the
-reward is 1 - C / C_max: 1 for staying silent, 0 for always-max. Both costs are computed by tsunamisim_core.scoring
-on the episode's own minute grid; nothing here re-implements the scorer."""
+miss cost is at most idle's, C_idle, and its false-alarm cost at most always-max's, C_max: every term of the scorer is
+a non-negative per-zone, per-threshold coefficient, M_de or A_de_per_hour, times a mask that is 1 for idle's misses or
+for always-max's false alarms whenever it is 1 for the policy), so the reward lies in [0, 1] with no clipping. On a
+null event (C_idle = 0: no observed zone reached 0.3 m, or every zone that did has zero exposure) S_event is undefined
+and the reward is 1 - C / C_max: 1 for staying silent, 0 for always-max. If C_max is also 0 (every scored zone has
+zero exposure, so no level costs anything) the reward is 1, with no division. Both costs are computed by
+tsunamisim_core.scoring on the episode's own minute grid; nothing here re-implements the scorer."""
 
 from __future__ import annotations
 
@@ -27,7 +30,7 @@ REWARD_BASIS = {
                       "episode"),
     "null": "null event (C_idle = 0): 1 - C / C_max, C_max = level 3 in every zone for the whole episode",
 }
-# The bound C <= C_idle + C_max holds exactly; the costs are rounded to 1e-6, so a reward may stray past [0, 1] by
+# The bound C <= C_idle + C_max holds exactly; the costs are rounded to 1e-9 de, so a reward may stray past [0, 1] by
 # rounding only. Anything further is a scorer bug and raises.
 ROUNDING_SLACK = 1e-5
 
@@ -36,9 +39,8 @@ def always_max_cost(s: Session) -> float:
     """C of level 3 in every zone at every scored minute of the episode."""
     truth = D.load_truth(s.root, s.event_id)
     grid = minute_grid(s.t_start, s.horizon)
-    pops = {z["zone_id"]: float(z.get("population", 1.0)) for z in s.zones}
     levels = np.full((len(s.zone_ids), grid.size), 3, dtype=np.int8)
-    return float(score_levels(s.zone_ids, truth, grid, levels, pops, s.horizon)["C"])
+    return float(score_levels(s.zone_ids, truth, grid, levels, s.zones, s.horizon)["C"])
 
 
 def reward(c: float, c_idle: float, c_max: float) -> tuple[float, str]:
@@ -70,7 +72,7 @@ def grade(s: Session) -> dict:
            "S_event": score["S_event"], "C": score["C"], "miss": score["miss"], "fa": score["fa"],
            "fa_zone_hours": score["fa_zone_hours"], "C_idle": score["C_idle"],
            "n_scored_zones": score["n_scored_zones"]}
-    c_max = round(always_max_cost(s), 6)
+    c_max = round(always_max_cost(s), 9)
     r, basis = reward(score["C"], score["C_idle"], c_max)
     out.update(reward=r, reward_basis=basis, C_max=c_max)
     out["score"] = score

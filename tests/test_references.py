@@ -12,7 +12,16 @@ from fixtures.common import EID, FIXTURE_ROOT, REPO, STUB_FORECAST, session
 from tsunamisim_core import data as D
 from tsunamisim_core.logs import MAX_OUTPUT_BYTES, episode_log, rescore_log, truncate
 from tsunamisim_core.prompt import system_prompt
-from tsunamisim_core.references import POLICIES, alpha_level, magnitude_tier, make_policy, run_policy
+from tsunamisim_core.references import (
+    POLICIES,
+    R3_POST_MIN,
+    bayes_level,
+    magnitude_tier,
+    make_policy,
+    miss_density,
+    run_policy,
+)
+from tsunamisim_core.scoring import BETA, F
 
 O = D.iso_to_epoch("2099-01-01T00:00:00Z")
 
@@ -41,10 +50,14 @@ def test_clairvoyant_zero_through_session(logs):
 
 def test_idle_and_always_max(logs):
     r0, r1 = logs["R0"]["score"], logs["R1"]["score"]
-    assert r0["fa"] == 0 and r0["miss"] == r0["C"] > 10 and not logs["R0"]["products"]
+    # idle pays the full-miss cost of each threshold reached: M_ZA(0.3 m) + M_ZA(1 m) + M_ZB(0.3 m)
+    assert r0["fa"] == 0 and r0["miss"] == r0["C"] == pytest.approx(0.01 + 2.0 + 0.005) and not logs["R0"]["products"]
     assert r1["miss"] == 0
-    # R1's product goes out at t_start + 1 min, so the first minute is at level 0 (ZA k3, ZB k2+k3 not charged)
-    exp = (551 * 0.001 + 309 * 0.005 + 119 * 0.05 + 551 * 0.001 + 551 * 0.005 + 179 * 0.05) / 60
+    # R1's product goes out at t_start + 1 min, so the first minute is at level 0 (ZA k3, ZB k2+k3 not charged).
+    # Needless minutes per threshold (0.3 m, 1 m, 3 m): ZA 119, 309, 551; ZB 179, 551, 551 (ZC is not observed).
+    A = {z["zone_id"]: z["A_de_per_hour"] for z in D.load_zones(FIXTURE_ROOT)}
+    exp = sum(a * n for a, n in zip(A["ZA"], (119, 309, 551))) / 60 + sum(
+        a * n for a, n in zip(A["ZB"], (179, 551, 551))) / 60
     assert r1["fa"] == pytest.approx(exp, abs=1e-6)
     assert logs["R1"]["levels_timeline"]["ZC"] == [["2099-01-01T00:03:00Z", 0], ["2099-01-01T00:04:00Z", 3]]
 
@@ -59,9 +72,32 @@ def test_magnitude_rule(logs):
     assert set(cancels.values()) == {0}
 
 
+def test_miss_density_matches_scorer():
+    eta = 10_000.0
+    assert miss_density(eta - 61 * 60, eta) == 0.0
+    assert miss_density(eta - 30 * 60, eta) == pytest.approx(BETA * (F(30.0) - F(29.0)))
+    assert miss_density(eta, eta) == miss_density(eta + 3600, eta) == pytest.approx((1 - BETA) / R3_POST_MIN)
+    # a level in place for the whole last hour avoids BETA of a full miss before arrival
+    assert sum(miss_density(eta - 60 * j, eta) for j in range(1, 61)) == pytest.approx(BETA)
+
+
+def test_bayes_level():
+    M, A = [0.01, 2.0, 40.0], [0.003, 0.1, 0.15]
+    # more than an hour ahead a level protects nothing: stay at 0 even when the threat is certain
+    assert bayes_level((1.0, 1.0, 1.0), M, A, 0.0) == 0
+    m = miss_density(0.0, 30 * 60)
+    for k in range(3):
+        p_star = A[k] / (A[k] + 60 * M[k] * m)
+        lo, hi = [0.0, 0.0, 0.0], [1.0] * k + [0.0] * (3 - k)
+        lo[:k] = hi[:k] = [1.0] * k
+        lo[k], hi[k] = p_star * 0.99, min(p_star * 1.01, 1.0)
+        assert bayes_level(lo, M, A, m) == k and bayes_level(hi, M, A, m) == k + 1, k
+    # ties go to the lower level; missing probabilities count as 0
+    assert bayes_level((None, None, None), M, A, m) == 0
+    assert bayes_level((1.0, 1.0, 1.0), M, [0.0, 0.0, 0.0], 0.0) == 0
+
+
 def test_forecast_rule(logs):
-    assert alpha_level({"p03": 0.06, "p1": 0.004, "p3": 0.0}) == 1
-    assert alpha_level({"p03": 0.9, "p1": 0.5, "p3": 0.002}) == 3
     calls = [c for t in logs["R3"]["turns"] for c in t["calls"]]
     assert sum(c["name"] == "forecast" for c in calls) >= len(logs["R3"]["turns"]) - 1
     assert logs["R3"]["products"]

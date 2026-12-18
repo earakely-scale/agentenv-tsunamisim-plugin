@@ -179,7 +179,10 @@ def test_zones_file():
     ids = [z["zone_id"] for z in zones]
     assert len(ids) == len(set(ids))
     for z in zones:
-        assert z["region"] in ("hawaii", "intl") and len(z["gauges"]) == 1 and z["population"] == 1.0
+        assert z["region"] in ("hawaii", "intl") and len(z["gauges"]) == 1 and "population" not in z
+        # decision D2 cost weights (scripts/derive_weights.py --write-zones)
+        assert all(isinstance(z[k], int) and z[k] >= 0 for k in ("E1", "E2", "E3"))
+        assert all(len(z[k]) == 3 and min(z[k]) >= 0 for k in ("M_de", "A_de_per_hour"))
         assert z["country"] == z["country"].upper() and z["ptwc_coast"] == z["ptwc_coast"].upper()
         assert -90 <= z["lat"] <= 90 and -180 <= z["lon"] <= 180
     assert sum(z["region"] == "hawaii" for z in zones) == 5

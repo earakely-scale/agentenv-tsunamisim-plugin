@@ -399,16 +399,21 @@ def test_compare_table_reads_references(tmp_path):
 
 def test_prompt_states_the_scorer_constants_and_names_no_event():
     from tsunamisim_core import data as D
-    from tsunamisim_core.prompt import PROMPT_VERSION, system_prompt
-    from tsunamisim_core.scoring import ALPHA
+    from tsunamisim_core.prompt import PROMPT_VERSION, cost_scale, system_prompt
+    from tsunamisim_core.scoring import BETA
     from tsunamisim_core.session import DEFAULTS
 
     zones = D.load_zones(REPO / "data" / "v1")
     p = system_prompt(zones, DEFAULTS)
     body = p[:p.index("\nZONES\n")]
-    assert PROMPT_VERSION >= "p2"
-    for x in ALPHA:
-        assert f"{x:g}" in body
+    assert PROMPT_VERSION == "p5"
+    # decision D2 in plain words: de units, the two per-zone costs from list_zones, the miss split and the break-even
+    assert "deaths-equivalent (de)" in body and "M_de" in body and "A_de_per_hour" in body and "list_zones" in body
+    assert f"{BETA:.0%} of it is for the people not warned in time" in body and "pays exactly M_de" in body
+    assert "p > A x H / (A x H + M)" in body
+    sc = cost_scale(zones)
+    assert sc["n_zero"] == 1 and "One zone has no exposure" in body
+    assert "alpha" not in body.lower() and "a_k" not in body
     assert "origin + 24 h" in body and "cancelling (level 0)" in body and "at-bulletin" in body
     words = set(re.findall(r"[a-z]+", body.lower()))
     for e in D.load_events(REPO / "data" / "v1"):

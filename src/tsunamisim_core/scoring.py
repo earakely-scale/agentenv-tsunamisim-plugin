@@ -1,32 +1,49 @@
-"""The verifier (contract section 7): cost per zone, minute and threshold, vectorised over zones x minutes x thresholds.
+"""The verifier (contract section 7): cost per zone, minute and threshold, vectorised over zones x minutes x thresholds,
+in deaths-equivalent (de; decision D2, docs/weights-d2.md).
 
-c_z(t) = P_z sum_k w_k [ (1 - a_k) m_zk(t) 1(Y_zk >= th_k) 1(l_z(t) < k) + (a_k / 60) 1(not ok_zk(t)) 1(l_z(t) >= k) ]
+c_z(t) = sum_k [ M_zk m_zk(t) 1(Y_zk >= th_k) 1(l_z(t) < k) + (A_zk / 60) 1(not ok_zk(t)) 1(l_z(t) >= k) ]
 
-m_zk(t) = F(L) - F(L - 1) with lead L = (T_z - t) / 60 min for t < T_z (the time-to-safety density integrated over the
-minute, so a warning with lead time L protects F(L) of the zone exactly on a minute grid); 1/60 for
-T_z <= t <= T_end(z,k); 0 after. ok_zk(t) = 1(Y_zk >= th_k and t <= T_end(z,k)).
+M_zk is the de of a full miss of threshold k at zone z (one event) and A_zk the de of one needless zone-hour at level
+>= k, as an increment over level k - 1; both are read from data/v1/zones.json (`M_de`, `A_de_per_hour`, written by
+scripts/derive_weights.py --write-zones). The miss density m is normalised so that a zone never warned pays exactly
+M_zk (with at least an hour of lead after the page):
 
-Only observed zones are scored; a censored zone scores only the thresholds its reading established (Y_zk >= th_k);
-a threshold whose reading lies inside the gauge's noise band (truth.json `threshold_scored`, |Y_zk - th_k| <
-3 x qc_hf_sigma) is not scored at all: neither a miss nor a false alarm."""
+m_zk(t) = BETA [F(L) - F(L - 1)] for t < T_z, with lead L = (T_z - t) / 60 min (the time-to-safety density integrated
+over the minute, so a level in place L minutes before arrival protects BETA F(L));
+m_zk(t) = (1 - BETA) / N_post(z,k) for each scored minute T_z <= t <= T_end(z,k), N_post(z,k) being the number of such
+minutes on the episode's grid; 0 after. ok_zk(t) = 1(Y_zk >= th_k and t <= T_end(z,k)).
+
+Only observed zones are scored; a censored zone scores only the thresholds its reading established (Y_zk >= th_k),
+and nothing after its gauge was lost + 1 h; a threshold whose reading lies inside the gauge's noise band (truth.json
+`threshold_scored`, |Y_zk - th_k| < 3 x qc_hf_sigma) is not scored at all: neither a miss nor a false alarm."""
 
 from __future__ import annotations
+
+import math
 
 import numpy as np
 
 from .data import iso_to_epoch
 
 THETA = np.array([0.3, 1.0, 3.0])
-W = np.array([1.0, 1.0, 1.0])
-ALPHA = np.array([0.05, 0.005, 0.001])
 TEND_KEYS = ("0.3", "1", "3")
+# The share of a full miss that only a level in place before arrival can avoid (decision D2, docs/weights-d2.md
+# section 2; the rest is spread over the post-arrival window). scripts/derive_weights.py checks that its input matches.
+BETA = 0.5
 # Time-to-safety: cumulative departure share by lead minutes (Miyagi 2025), piecewise linear, 60-min support.
 F_KNOTS_MIN = np.array([0.0, 15.0, 30.0, 60.0])
 F_KNOTS_VAL = np.array([0.0, 0.393, 0.754, 1.0])
+# Per-zone cost fields in zones.json: M_de [3] (de per full miss of threshold k), A_de_per_hour [3] (de per needless
+# zone-hour at level >= k, over level k - 1).
+COST_FIELDS = ("M_de", "A_de_per_hour")
+# Costs are de; reported to 1e-9 de (an advisory miss at a small zone is about 4e-4 de).
+NDIGITS = 9
 # v1a-2: censored zones are not scored after their gauge is lost (+1 h).
 # v1b-1: noise band (decision Q7b): a threshold is not scored for a zone whose reading lies within 3 x the gauge's
 #        high-frequency noise of it (truth.json `threshold_scored`, truth version v1b-1).
-SCORING_VERSION = "v1b-1"
+# v1c-1: decision D2 adopted (2026-12-17): costs in deaths-equivalent from per-zone, per-threshold coefficients in
+#        zones.json (M_de, A_de_per_hour) in place of P_z w_k and alpha_k, and the normalised miss density (BETA).
+SCORING_VERSION = "v1c-1"
 
 
 def F(lead_min: np.ndarray) -> np.ndarray:
@@ -49,8 +66,8 @@ def _tend_key(d: dict, k: str):
     return None
 
 
-def truth_arrays(zone_ids: list[str], truth: dict | None, populations: dict | None = None, horizon: float = np.inf):
-    """Per-zone arrays from truth.json: scored mask [Z,K], Y [Z,K], T_z [Z], T_end [Z,K] (epoch; NaN when null), P [Z]."""
+def truth_arrays(zone_ids: list[str], truth: dict | None, horizon: float = np.inf):
+    """Per-zone arrays from truth.json: scored mask [Z,K], Y [Z,K], T_z [Z], T_end [Z,K] (epoch; NaN when null)."""
     nz = len(zone_ids)
     Y = np.zeros((nz, 3))
     tz = np.full(nz, np.inf)
@@ -59,7 +76,6 @@ def truth_arrays(zone_ids: list[str], truth: dict | None, populations: dict | No
     censored = np.zeros(nz, dtype=bool)
     noise_ok = np.ones((nz, 3), dtype=bool)   # False: the reading is inside the gauge's noise band (not scored)
     tlost = np.full(nz, np.inf)   # censored zones: nothing is scored after the gauge was lost + 1 h
-    pop = np.array([(populations or {}).get(z, 1.0) for z in zone_ids], dtype=float)
     notes = []
     zt = (truth or {}).get("zones", {})
     for i, zid in enumerate(zone_ids):
@@ -94,42 +110,88 @@ def truth_arrays(zone_ids: list[str], truth: dict | None, populations: dict | No
     reached = Y >= THETA[None, :]
     scored = observed[:, None] & np.where(censored[:, None], reached, True) & noise_ok
     return {"Y": Y, "reached": reached, "tz": tz, "tend": tend, "observed": observed, "censored": censored,
-            "scored": scored, "noise_ok": noise_ok, "P": pop, "notes": notes, "tlost": tlost}
+            "scored": scored, "noise_ok": noise_ok, "notes": notes, "tlost": tlost}
 
 
-def _terms(ta: dict, t_grid: np.ndarray):
-    """m [Z,K,T] and ok [Z,K,T]."""
+def _cost_vector(z: dict, key: str) -> list[float]:
+    v = z.get(key)
+    if not isinstance(v, (list, tuple)) or len(v) != 3:
+        raise ValueError(f"zone {z.get('zone_id')}: {key} must be a list of 3 numbers (zones.json, decision D2)")
+    out = []
+    for x in v:
+        if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) or x < 0:
+            raise ValueError(f"zone {z.get('zone_id')}: {key} must hold finite numbers >= 0, got {v!r}")
+        out.append(float(x))
+    return out
+
+
+def cost_arrays(zone_ids: list[str], costs) -> tuple[np.ndarray, np.ndarray]:
+    """The cost coefficients [Z,3] of `zone_ids`: M (de per full miss of threshold k) and A (de per needless zone-hour
+    at level >= k, over level k - 1). `costs` is the zone list of zones.json, or a mapping zone_id -> zone dict, each
+    with `M_de` and `A_de_per_hour`. There is no default: every zone scored must carry its coefficients."""
+    if costs is None:
+        raise ValueError("the scorer needs each zone's M_de and A_de_per_hour (data/v1/zones.json, decision D2)")
+    by_id = costs if isinstance(costs, dict) else {z["zone_id"]: z for z in costs}
+    M = np.zeros((len(zone_ids), 3))
+    A = np.zeros((len(zone_ids), 3))
+    for i, zid in enumerate(zone_ids):
+        z = by_id.get(zid)
+        if z is None:
+            raise ValueError(f"no cost coefficients for zone {zid!r}")
+        M[i] = _cost_vector({"zone_id": zid, **z}, "M_de")
+        A[i] = _cost_vector({"zone_id": zid, **z}, "A_de_per_hour")
+    return M, A
+
+
+def _densities(ta: dict, t_grid: np.ndarray):
+    """The parts of the miss density: m_pre [Z,1,T], F(L) - F(L - 1) before T_z (0 elsewhere); post [Z,K,T], the
+    scored minutes T_z <= t <= T_end(z,k); and ok [Z,K,T]. Minutes after a censored zone's gauge was lost + 1 h are in
+    neither part and count as ok (nothing is scored there)."""
     t = t_grid[None, None, :]
     tz = ta["tz"][:, None, None]
     tend = ta["tend"][:, :, None]
+    live = t <= ta["tlost"][:, None, None]
     with np.errstate(invalid="ignore"):
         lead = (tz - t) / 60.0
         pre = t < tz
-        m_pre = np.where(pre, F(lead) - F(lead - 1.0), 0.0)
+        m_pre = np.where(pre, F(lead) - F(lead - 1.0), 0.0) * live
         in_win = (~pre) & (t <= np.where(np.isnan(tend), -np.inf, tend))
-    live = t <= ta["tlost"][:, None, None]
-    m = (m_pre + np.where(in_win, 1.0 / 60.0, 0.0)) * live
+    post = in_win & live
     ok = (ta["reached"][:, :, None] & (t <= np.where(np.isnan(tend), -np.inf, tend))) | ~live
+    return m_pre, post, ok
+
+
+def _terms(ta: dict, t_grid: np.ndarray, beta: float = BETA):
+    """m [Z,K,T], the normalised miss density (BETA of a full miss before arrival through F, 1 - BETA spread evenly over
+    the N_post scored minutes of [T_z, T_end(z,k)]), and ok [Z,K,T]."""
+    m_pre, post, ok = _densities(ta, t_grid)
+    n_post = post.sum(axis=2, keepdims=True)
+    m = beta * m_pre + (1.0 - beta) * np.where(post, 1.0 / np.maximum(n_post, 1), 0.0)
     return m, ok
 
 
-def score_levels(zone_ids: list[str], truth: dict | None, t_grid: np.ndarray, levels: np.ndarray,
-                 populations: dict | None = None, horizon: float | None = None) -> dict:
-    """Score a level matrix [Z, T] (ints 0..3) on minutes `t_grid`. Returns totals and breakdowns (cost units)."""
+def _r(x: float) -> float:
+    return round(float(x), NDIGITS)
+
+
+def score_levels(zone_ids: list[str], truth: dict | None, t_grid: np.ndarray, levels: np.ndarray, costs,
+                 horizon: float | None = None, beta: float = BETA) -> dict:
+    """Score a level matrix [Z, T] (ints 0..3) on minutes `t_grid` with the zones' cost coefficients `costs` (see
+    cost_arrays). Returns totals and breakdowns in de. `beta` other than BETA is for sensitivity analyses only."""
     levels = np.asarray(levels)
     if levels.shape != (len(zone_ids), t_grid.size):
         raise ValueError(f"levels shape {levels.shape} != {(len(zone_ids), t_grid.size)}")
     hz = horizon if horizon is not None else (t_grid[-1] + 60.0 if t_grid.size else 0.0)
-    ta = truth_arrays(zone_ids, truth, populations, hz)
-    m, ok = _terms(ta, t_grid)
+    M, A = cost_arrays(zone_ids, costs)
+    ta = truth_arrays(zone_ids, truth, hz)
+    m, ok = _terms(ta, t_grid, beta)
     kk = np.arange(1, 4)[None, :, None]
     lv = levels[:, None, :]
     below = lv < kk
-    P = ta["P"][:, None, None]
     scored = ta["scored"][:, :, None]
-    miss = P * W[None, :, None] * (1.0 - ALPHA[None, :, None]) * m * ta["reached"][:, :, None] * below * scored
+    miss = M[:, :, None] * m * ta["reached"][:, :, None] * below * scored
     fa_mask = (~ok) & (~below) & scored
-    fa = P * W[None, :, None] * (ALPHA[None, :, None] / 60.0) * fa_mask
+    fa = (A[:, :, None] / 60.0) * fa_mask
     miss_z, fa_z = miss.sum(axis=(1, 2)), fa.sum(axis=(1, 2))
     miss_k, fa_k = miss.sum(axis=(0, 2)), fa.sum(axis=(0, 2))
     fa_zone_min = fa_mask.any(axis=1).sum(axis=1)
@@ -137,35 +199,35 @@ def score_levels(zone_ids: list[str], truth: dict | None, t_grid: np.ndarray, le
     for i, zid in enumerate(zone_ids):
         if not ta["observed"][i]:
             continue
-        per_zone[zid] = {"cost": round(float(miss_z[i] + fa_z[i]), 6), "miss": round(float(miss_z[i]), 6),
-                         "fa": round(float(fa_z[i]), 6), "fa_zone_hours": round(float(fa_zone_min[i]) / 60.0, 4),
+        per_zone[zid] = {"cost": _r(miss_z[i] + fa_z[i]), "miss": _r(miss_z[i]), "fa": _r(fa_z[i]),
+                         "fa_zone_hours": round(float(fa_zone_min[i]) / 60.0, 4),
                          "max_level": int(levels[i].max()) if levels.shape[1] else 0}
-    per_threshold = {f"{THETA[k]:g}": {"miss": round(float(miss_k[k]), 6), "fa": round(float(fa_k[k]), 6)}
-                     for k in range(3)}
+    per_threshold = {f"{THETA[k]:g}": {"miss": _r(miss_k[k]), "fa": _r(fa_k[k])} for k in range(3)}
     C = float(miss.sum() + fa.sum())
-    return {"scoring_version": SCORING_VERSION, "C": round(C, 6), "miss": round(float(miss.sum()), 6),
-            "fa": round(float(fa.sum()), 6), "fa_zone_hours": round(float(fa_zone_min.sum()) / 60.0, 4),
+    return {"scoring_version": SCORING_VERSION, "units": "de", "C": _r(C), "miss": _r(miss.sum()),
+            "fa": _r(fa.sum()), "fa_zone_hours": round(float(fa_zone_min.sum()) / 60.0, 4),
             "n_minutes": int(t_grid.size), "n_scored_zones": int(ta["observed"].sum()),
             "per_zone": per_zone, "per_threshold": per_threshold, "notes": ta["notes"]}
 
 
-def zone_minute_cost(zone_ids, truth, t_grid, populations=None, horizon=None) -> np.ndarray:
-    """Cost [Z, 4, T] of holding each level 0..3 at each zone-minute (used by the clairvoyant)."""
+def zone_minute_cost(zone_ids, truth, t_grid, costs, horizon=None, beta: float = BETA) -> np.ndarray:
+    """Cost [Z, 4, T] (de) of holding each level 0..3 at each zone-minute (used by the clairvoyant)."""
     hz = horizon if horizon is not None else (t_grid[-1] + 60.0 if t_grid.size else 0.0)
-    ta = truth_arrays(zone_ids, truth, populations, hz)
-    m, ok = _terms(ta, t_grid)
+    M, A = cost_arrays(zone_ids, costs)
+    ta = truth_arrays(zone_ids, truth, hz)
+    m, ok = _terms(ta, t_grid, beta)
     out = np.zeros((len(zone_ids), 4, t_grid.size))
     for lv in range(4):
         below = (lv < np.arange(1, 4))[None, :, None]
-        miss = W[None, :, None] * (1.0 - ALPHA[None, :, None]) * m * ta["reached"][:, :, None] * below
-        fa = W[None, :, None] * (ALPHA[None, :, None] / 60.0) * ((~ok) & (~below))
-        out[:, lv, :] = ta["P"][:, None] * ((miss + fa) * ta["scored"][:, :, None]).sum(axis=1)
+        miss = M[:, :, None] * m * ta["reached"][:, :, None] * below
+        fa = (A[:, :, None] / 60.0) * ((~ok) & (~below))
+        out[:, lv, :] = ((miss + fa) * ta["scored"][:, :, None]).sum(axis=1)
     return out
 
 
-def clairvoyant_levels(zone_ids, truth, t_grid, populations=None, horizon=None) -> np.ndarray:
+def clairvoyant_levels(zone_ids, truth, t_grid, costs, horizon=None) -> np.ndarray:
     """The per-minute cheapest level (ties go to the lower level). C = 0 whenever truth is monotone in k."""
-    cost = zone_minute_cost(zone_ids, truth, t_grid, populations, horizon)
+    cost = zone_minute_cost(zone_ids, truth, t_grid, costs, horizon)
     return np.argmin(cost + 1e-12 * np.arange(4)[None, :, None], axis=1).astype(np.int8)
 
 
@@ -194,23 +256,23 @@ def skill(rows: list[dict]) -> dict:
     for name, rs in groups.items():
         c = sum(r["C"] for r in rs)
         ci = sum(r["C_idle"] for r in rs)
-        out[name] = {"n": len(rs), "C": round(c, 4), "C_idle": round(ci, 4),
+        out[name] = {"n": len(rs), "C": round(c, 6), "C_idle": round(ci, 6),
                      "S": (round(1.0 - c / ci, 4) if ci > 0 else None),
-                     "fa": round(sum(r.get("fa", 0.0) for r in rs), 4),
+                     "fa": round(sum(r.get("fa", 0.0) for r in rs), 6),
                      "fa_zone_hours": round(sum(r.get("fa_zone_hours", 0.0) for r in rs), 3)}
     return out
 
 
 def score_products(zones: list[dict], truth: dict | None, products: list[dict], t_start: float,
                    horizon: float) -> dict:
-    """Score a product list on the episode's minute grid, with the idle cost (for skill) and the event's stratum."""
+    """Score a product list on the episode's minute grid, with the idle cost (for skill) and the event's stratum.
+    `zones` are zones.json rows: their `M_de` and `A_de_per_hour` are the costs."""
     from .products import level_matrix
 
     zone_ids = [z["zone_id"] for z in zones]
-    pops = {z["zone_id"]: float(z.get("population", 1.0)) for z in zones}
     grid = minute_grid(t_start, horizon)
-    res = score_levels(zone_ids, truth, grid, level_matrix(products, zone_ids, grid), pops, horizon)
-    idle = score_levels(zone_ids, truth, grid, np.zeros((len(zone_ids), grid.size), dtype=np.int8), pops, horizon)
+    res = score_levels(zone_ids, truth, grid, level_matrix(products, zone_ids, grid), zones, horizon)
+    idle = score_levels(zone_ids, truth, grid, np.zeros((len(zone_ids), grid.size), dtype=np.int8), zones, horizon)
     res["C_idle"] = idle["C"]
     res["S_event"] = round(1.0 - res["C"] / idle["C"], 6) if idle["C"] > 0 else None
     res["stratum"] = stratum(truth)

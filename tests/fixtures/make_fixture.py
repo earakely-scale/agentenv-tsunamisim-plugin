@@ -73,11 +73,17 @@ def main():
                               "mw_final": 8.5, "split": "dev", "place": "SYNTHETIC: made up for tests"}])
     w(ROOT / "zones.json", [
         {"zone_id": "ZA", "name": "Synthetic zone A", "region": "hawaii", "country": "USA-HAWAII", "lat": 19.7,
-         "lon": -155.1, "gauges": ["coops:9000001"], "population": 1.0, "ptwc_coast": "SYNTH A"},
+         "lon": -155.1, "gauges": ["coops:9000001"], "E1": 1000, "E2": 8000, "E3": 16000,
+         "M_de": [0.01, 2.0, 40.0], "A_de_per_hour": [0.003, 0.1, 0.15],
+         "ptwc_coast": "SYNTH A"},
         {"zone_id": "ZB", "name": "Synthetic zone B", "region": "intl", "country": "SYNTHLAND", "lat": -14.3,
-         "lon": -170.7, "gauges": ["ioc:synb"], "population": 1.0, "ptwc_coast": "SYNTH B"},
+         "lon": -170.7, "gauges": ["ioc:synb"], "E1": 500, "E2": 4000, "E3": 8000,
+         "M_de": [0.005, 1.0, 20.0], "A_de_per_hour": [0.002, 0.05, 0.08],
+         "ptwc_coast": "SYNTH B"},
         {"zone_id": "ZC", "name": "Synthetic zone C", "region": "intl", "country": "SYNTHLAND", "lat": 13.4,
-         "lon": 144.7, "gauges": ["ioc:sync"], "population": 1.0, "ptwc_coast": "SYNTH C"}])
+         "lon": 144.7, "gauges": ["ioc:sync"], "E1": 2000, "E2": 12000, "E3": 24000,
+         "M_de": [0.02, 3.0, 60.0], "A_de_per_hour": [0.006, 0.2, 0.3],
+         "ptwc_coast": "SYNTH C"}])
     w(ROOT / "gauges_extra.json", [{"gauge_id": "coops:9000009", "name": "Synthetic NTWC-area gauge", "lat": 55.0,
                                     "lon": -160.0}])
     sol = lambda dt, src, prod, mag, mt, sdr=(None, None, None), **kw: {

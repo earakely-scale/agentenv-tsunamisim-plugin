@@ -1,29 +1,34 @@
-"""Decision D2: derive the cost weights (P_z, w_k, a_k) from measured costs in person units (deaths-equivalent, de),
-and re-score saved episode logs with them (indicative only). Draft for external review; the scorer does not read it.
+"""Decision D2: derive the cost weights from measured costs in person units (deaths-equivalent, de), write them into
+data/v1/zones.json, and re-score saved episode logs (indicative). Adopted on 2026-12-17 (docs/weights-d2.md, section
+"Decisions"); the scorer reads only zones.json, never this script.
 
-  .venv/bin/python scripts/derive_weights.py              # print the proposal
+  .venv/bin/python scripts/derive_weights.py              # print the derivation
+  .venv/bin/python scripts/derive_weights.py --write-zones   # write each zone's E1, E2, E3, M_de, A_de_per_hour into
+                                                          # data/v1/zones.json and update its manifest row
   .venv/bin/python scripts/derive_weights.py --rescore    # also re-score runs/{refs,terra,claude}-v1 (truth and zones
                                                           # read from git commit 44a3fb9, not from the working tree)
   .venv/bin/python scripts/derive_weights.py --rescore --write   # also write hub/weights/d2_proposal.json
 
-To change the proposal, edit one entry of INPUTS (or one row of ZONES) and run again. Every input carries a central
-value, a low-high range, a unit, a tag (M measured, D derived, A assumed) and a source. The derivation and its
-citations are in docs/weights-d2.md.
+To change the weights, edit one entry of INPUTS (or one row of ZONES), run again with --write-zones, and bump
+scoring.SCORING_VERSION. Every input carries a central value, a low-high range, a unit, a tag (M measured, D derived,
+A assumed) and a source. The derivation and its citations are in docs/weights-d2.md.
 
 Research quantities, per zone z and threshold k (k = 1 advisory on H2 >= 0.3 m, 2 warning on Z >= 1 m, 3 major
 warning on Z >= 3 m), each an increment over level k - 1:
     A_zk  de per zone-hour of a needless level >= k      = A_k (per person-hour) x its exposure
     M_zk  de of a full miss of threshold k, per event    = M_k (per person)      x its exposure
-The scorer (src/tsunamisim_core/scoring.py) charges P_z w_k (1 - a_k) per unit of the miss density m and P_z w_k a_k per
-needless zone-hour. m sums to 1 over the hour before arrival and then adds 1 per hour from T_z to T_end(k), so a zone
-never warned pays P_z w_k (1 - a_k) (1 + h_zk), h_zk = (T_end - T_z) in hours. Two forms of the same proposal:
-  "normalised" (recommended; needs the scorer change in docs/weights-d2.md): the miss term is rescaled so that a zone
-      never warned pays exactly M_zk (a share beta before arrival through F, 1 - beta spread over the active window);
-      then P_z w_k = A_zk + M_zk and a_k = A_zk / (A_zk + M_zk).
-  "current" (drop-in constants for today's scorer): P_z w_k (1 - a_k) = M_zk / (1 + hbar_k), so that a zone never
+The adopted scorer (src/tsunamisim_core/scoring.py, SCORING_VERSION v1c-1) charges M_zk per unit of the normalised miss
+density (a share beta before arrival through F, 1 - beta spread over the scored minutes of [T_z, T_end(k)], so a zone
+never warned pays exactly M_zk) and A_zk per needless zone-hour, with M_zk and A_zk read from zones.json (`M_de`,
+`A_de_per_hour`). The draft also mapped the same costs onto the V1 placeholder scorer (P_z w_k (1 - a_k) per unit of
+the old miss density, which sums to 1 over the hour before arrival and then adds 1 per hour from T_z to T_end(k), and
+P_z w_k a_k per needless zone-hour). Two forms of the proposal, kept for the record:
+  "normalised" (adopted): P_z w_k = A_zk + M_zk and a_k = A_zk / (A_zk + M_zk).
+  "current" (drop-in constants for the V1 scorer): P_z w_k (1 - a_k) = M_zk / (1 + hbar_k), so that a zone never
       warned pays M_zk on average; then a_k = A_zk / (A_zk + M_zk / (1 + hbar_k)).
-Today's scorer has one P_z per zone and one a_k per threshold, so P_z is the standard-zone exposure E2 and the other
-thresholds use median exposure ratios; the "per-threshold" variants keep each threshold on its own exposure.
+The V1 scorer had one P_z per zone and one a_k per threshold, so P_z there is the standard-zone exposure E2 and the
+other thresholds use median exposure ratios; the "per-threshold" variants keep each threshold on its own exposure (the
+adopted form).
 """
 
 from __future__ import annotations
@@ -47,6 +52,9 @@ from tsunamisim_core.products import level_matrix
 TRUTH_COMMIT = "44a3fb9"
 RUNS = ("refs-v1", "terra-v1", "claude-v1")
 OUT_JSON = ROOT / "hub" / "weights" / "d2_proposal.json"
+ZONES_JSON = ROOT / "data" / "v1" / "zones.json"
+ZONES_MANIFEST = ROOT / "data" / "v1" / "manifest.d" / "sealevel.json"
+ZONE_COST_FIELDS = ("E1", "E2", "E3", "M_de", "A_de_per_hour")
 MC_N, MC_SEED = 20000, 20261217
 Z90 = 1.6449  # lo and hi are read as the 5th and 95th percentiles of a split lognormal around the central value
 
@@ -313,13 +321,17 @@ def git_json(path: str, commit: str = TRUTH_COMMIT):
     return json.loads(r.stdout)
 
 
-def normalised_density(ta: dict, grid: np.ndarray, m: np.ndarray, beta: float) -> np.ndarray:
-    """The proposed miss density: beta x the scorer's pre-arrival density (F; sums to 1 with a full hour of lead) plus
-    (1 - beta) spread evenly over the scored post-arrival minutes of the window, so a never-warned zone pays 1."""
-    pre = grid[None, None, :] < ta["tz"][:, None, None]
-    post = (~pre) & (m > 0)
+def placeholder_density(m_pre: np.ndarray, post: np.ndarray) -> np.ndarray:
+    """The V1 scorer's miss density: F(L) - F(L - 1) before arrival (sums to 1 with a full hour of lead), then 1/60 per
+    scored minute of [T_z, T_end(k)]."""
+    return m_pre + np.where(post, 1.0 / 60.0, 0.0)
+
+
+def normalised_density(m_pre: np.ndarray, post: np.ndarray, beta: float) -> np.ndarray:
+    """The adopted miss density (scoring._terms): beta x the pre-arrival density plus (1 - beta) spread evenly over the
+    scored post-arrival minutes of the window, so a never-warned zone pays 1."""
     n_post = post.sum(axis=2, keepdims=True)
-    return beta * np.where(pre, m, 0.0) + (1.0 - beta) * np.where(post, 1.0 / np.maximum(n_post, 1), 0.0)
+    return beta * m_pre + (1.0 - beta) * np.where(post, 1.0 / np.maximum(n_post, 1), 0.0)
 
 
 def score_general(ta: dict, m: np.ndarray, ok: np.ndarray, levels: np.ndarray, MC: np.ndarray, AF: np.ndarray):
@@ -354,15 +366,21 @@ def hbar_from_truth(events: list[dict], truths: dict, split: str | None = "dev")
 
 def rescore(variants: dict, diag: str) -> dict:
     """Re-score every episode of RUNS under each variant {name: (MC [Z,3], AF [Z,3], beta or None)}; beta None uses
-    the scorer's own miss density. Truth, zones and events come from git commit TRUTH_COMMIT."""
+    the V1 scorer's miss density. Truth, zones and events come from git commit TRUTH_COMMIT. Checks: the placeholder
+    variant against the C logged by the V1 scorer, and this script's sum with the coefficients shipped in
+    data/v1/zones.json against scoring.score_levels."""
     zones = git_json("data/v1/zones.json")
     zone_ids = [z["zone_id"] for z in zones]
     if zone_ids != [r[0] for r in ZONES]:
         raise SystemExit("zone order in ZONES differs from zones.json at the truth commit")
+    shipped = json.loads(ZONES_JSON.read_text())
+    if [z["zone_id"] for z in shipped] != zone_ids:
+        raise SystemExit("zone order in data/v1/zones.json differs from the truth commit")
+    M_file, A_file = S.cost_arrays(zone_ids, shipped)
     events = git_json("data/v1/events.json")
     truths = {e["event_id"]: git_json(f"data/v1/events/{e['event_id']}/truth.json") for e in events}
     split_of = {e["event_id"]: e["split"] for e in events}
-    cache, rows, checks = {}, [], []
+    cache, rows, checks_logged, checks_scorer = {}, [], [], []
     for run in RUNS:
         for p in sorted((ROOT / "runs" / run / "episodes").glob("*.json")):
             log = json.loads(p.read_text())
@@ -370,10 +388,10 @@ def rescore(variants: dict, diag: str) -> dict:
             t0, hz = iso_to_epoch(log["t_start_utc"]), iso_to_epoch(log["horizon_utc"])
             if (eid, t0, hz) not in cache:
                 grid = S.minute_grid(t0, hz)
-                ta = S.truth_arrays(zone_ids, truths[eid], None, hz)
-                m, ok = S._terms(ta, grid)
-                cache[(eid, t0, hz)] = (grid, ta, m, ok, {})
-            grid, ta, m, ok, mb = cache[(eid, t0, hz)]
+                ta = S.truth_arrays(zone_ids, truths[eid], hz)
+                m_pre, post, ok = S._densities(ta, grid)
+                cache[(eid, t0, hz)] = (grid, ta, (m_pre, post), placeholder_density(m_pre, post), ok, {})
+            grid, ta, parts, m, ok, mb = cache[(eid, t0, hz)]
             lv = level_matrix(products_from_log(log), zone_ids, grid)
             idle = np.zeros_like(lv)
             row = {"run": run, "event_id": eid, "split": split_of[eid], "player": log["tag"],
@@ -383,7 +401,7 @@ def rescore(variants: dict, diag: str) -> dict:
                     dens = m
                 else:
                     if beta not in mb:
-                        mb[beta] = normalised_density(ta, grid, m, beta)
+                        mb[beta] = normalised_density(*parts, beta)
                     dens = mb[beta]
                 c_miss, c_fa, mk, fk, fz = score_general(ta, dens, ok, lv, MC, AF)
                 i_miss, _, ik, _, _ = score_general(ta, dens, ok, idle, MC, AF)
@@ -391,11 +409,13 @@ def rescore(variants: dict, diag: str) -> dict:
                              "miss_k": mk.tolist(), "fa_k": fk.tolist(), "idle_k": ik.tolist()}
                 if name == diag:
                     row[name]["fa_z"] = dict(zip(zone_ids, fz.tolist()))
-            ref = S.score_levels(zone_ids, truths[eid], grid, lv, None, hz)["C"]
-            checks.append(abs(row["placeholder"]["C"] - ref))
+            if S.BETA not in mb:
+                mb[S.BETA] = normalised_density(*parts, S.BETA)
+            c_file = sum(score_general(ta, mb[S.BETA], ok, lv, M_file, A_file)[:2])
+            checks_scorer.append(abs(c_file - S.score_levels(zone_ids, truths[eid], grid, lv, shipped, hz)["C"]))
             logged = (log.get("score") or {}).get("C")
             if logged is not None:
-                checks.append(abs(row["placeholder"]["C"] - logged))
+                checks_logged.append(abs(row["placeholder"]["C"] - logged))
             rows.append(row)
     players = sorted({r["player"] for r in rows})
     summary, idle_k, top_fa = {}, {}, {}
@@ -421,8 +441,61 @@ def rescore(variants: dict, diag: str) -> dict:
             top_fa.setdefault(split, {})[player] = sorted(((z, v) for z, v in acc.items() if v > 0),
                                                          key=lambda t: -t[1])[:5]
     return {"rows": rows, "summary": summary, "idle_by_threshold": idle_k, "top_fa_zones": top_fa, "diag": diag,
-            "max_abs_check": max(checks), "hbar_dev": hbar_from_truth(events, truths, "dev"),
+            "max_abs_check_placeholder_vs_logged": max(checks_logged),
+            "max_abs_check_shipped_vs_scorer": max(checks_scorer), "hbar_dev": hbar_from_truth(events, truths, "dev"),
             "hbar_all": hbar_from_truth(events, truths, None)}
+
+
+# ============================================================================ zones.json (the adopted weights)
+
+def zone_cost_fields(b: dict) -> dict[str, dict]:
+    """Per zone, the fields the scorer and the agent read: E1, E2, E3 (people, 24-h means) and the adopted
+    coefficients M_de [3] (de per full miss of each threshold) and A_de_per_hour [3] (de per needless zone-hour at level
+    >= k, over k - 1), to 4 significant digits."""
+    Mn, AFn = per_threshold_coeffs(b["pp"], b["ex"], "M")
+    out = {}
+    for i, zid in enumerate(b["ex"]["ids"]):
+        out[zid] = {"E1": round(float(b["ex"]["E1"][i])), "E2": round(float(b["ex"]["E2"][i])),
+                    "E3": round(float(b["ex"]["E3"][i])), "M_de": _r(Mn[i]), "A_de_per_hour": _r(AFn[i])}
+    return out
+
+
+def _sha256(path: Path) -> str:
+    import hashlib
+
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def write_zones(b: dict, path: Path = ZONES_JSON, manifest: Path = ZONES_MANIFEST) -> dict[str, dict]:
+    """Write the cost fields into zones.json, after `gauges`, in place of the V1 `population` (and of any earlier cost
+    fields), keeping every other field and the zone order; then update zones.json's manifest row (sha256, bytes).
+    Deterministic: the same inputs give the same bytes."""
+    if b["x"]["beta"] != S.BETA:
+        raise SystemExit(f"INPUTS beta {b['x']['beta']} != scoring.BETA {S.BETA}: change both together")
+    zones = json.loads(path.read_text())
+    ids = [z["zone_id"] for z in zones]
+    if ids != [r[0] for r in ZONES]:
+        raise SystemExit(f"zone order in ZONES differs from {path}")
+    fields = zone_cost_fields(b)
+    new = []
+    for z in zones:
+        out = {}
+        for k, v in z.items():
+            if k in ZONE_COST_FIELDS or k == "population":
+                continue
+            out[k] = v
+            if k == "gauges":
+                out.update(fields[z["zone_id"]])
+        new.append(out)
+    path.write_text(json.dumps(new, indent=1) + "\n")
+    rel = str(path.relative_to(ROOT))
+    rows = json.loads(manifest.read_text())
+    hit = [r for r in rows if r["path"] == rel]
+    if len(hit) != 1:
+        raise SystemExit(f"{manifest}: expected one row for {rel}, found {len(hit)}")
+    hit[0].update(sha256=_sha256(path), bytes=path.stat().st_size)
+    manifest.write_text(json.dumps(rows, indent=1) + "\n")
+    return fields
 
 
 # ============================================================================ main
@@ -508,7 +581,10 @@ def proposal_json(b: dict, mc: dict, rs: dict | None) -> dict:
 
     out = {
         "schema": "tsunamisim-weights-proposal/1", "decision": "D2",
-        "status": "DRAFT for external review. Not read by the scorer (scoring.py still uses the V1 placeholders).",
+        "status": ("ADOPTED 2026-12-17: the normalised, per-threshold form (beta 0.5), as the project's own best "
+                   "recommendation; outside review is welcome and post-hoc. The scorer (SCORING_VERSION v1c-1) reads "
+                   "each zone's M_de and A_de_per_hour from data/v1/zones.json, written by --write-zones; it never "
+                   "reads this file. The indicative re-scoring below predates the adoption (placeholder-era logs)."),
         "generated_by": "scripts/derive_weights.py", "doc": "docs/weights-d2.md",
         "units": "deaths-equivalent (de); money converted at one VSL", "vsl_usd": x["vsl_usd"],
         "inputs": {k: {kk: vv for kk, vv in s.items() if kk != "mc"} | {"varied_in_monte_carlo": s["mc"]}
@@ -532,7 +608,9 @@ def proposal_json(b: dict, mc: dict, rs: dict | None) -> dict:
         out["indicative_rescoring"] = {
             "label": "INDICATIVE: the agents were told the V1 placeholder costs; told other costs they would act "
                      "differently", "truth_commit": TRUTH_COMMIT, "runs": list(RUNS),
-            "max_abs_check_vs_scorer": rs["max_abs_check"], "hbar_recomputed": {"dev": rs["hbar_dev"],
+            "max_abs_check_placeholder_vs_logged": rs["max_abs_check_placeholder_vs_logged"],
+            "max_abs_check_shipped_vs_scorer": rs["max_abs_check_shipped_vs_scorer"],
+            "hbar_recomputed": {"dev": rs["hbar_dev"],
                                                                                 "all": rs["hbar_all"]},
             "idle_cost_by_threshold": {n: {s: _r(v) for s, v in d.items()} for n, d in rs["idle_by_threshold"].items()},
             "top_false_alarm_zones": {"variant": rs["diag"], "by_split": {
@@ -547,6 +625,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--rescore", action="store_true", help="re-score runs/{refs,terra,claude}-v1 (indicative)")
     ap.add_argument("--write", action="store_true", help="write hub/weights/d2_proposal.json")
+    ap.add_argument("--write-zones", action="store_true",
+                    help="write E1-E3, M_de and A_de_per_hour into data/v1/zones.json and update its manifest row")
     a = ap.parse_args(argv)
     b = build()
     x, ex, pp = b["x"], b["ex"], b["pp"]
@@ -571,11 +651,21 @@ def main(argv=None) -> int:
     print("one at a time (normalised form; input at lo -> hi): ALPHA, w3/w2")
     for k, r in one_at_a_time(INPUTS, "normalised").items():
         print(f"  {k:26} lo {r['lo']['ALPHA']} {r['lo']['w3/w2']:<7}  hi {r['hi']['ALPHA']} {r['hi']['w3/w2']}")
+    if a.write_zones:
+        f = write_zones(b)
+        M = np.array([v["M_de"] for v in f.values()])
+        A = np.array([v["A_de_per_hour"] for v in f.values()])
+        print(f"\nwrote {ZONES_JSON.relative_to(ROOT)} ({len(f)} zones) and its manifest row")
+        for k in range(3):
+            print(f"  k={k + 1}: M_de min/median/max {M[:, k].min():.4g} / {np.median(M[:, k]):.4g} / {M[:, k].max():.4g}"
+                  f"   A_de_per_hour {A[:, k].min():.4g} / {np.median(A[:, k]):.4g} / {A[:, k].max():.4g}")
+        print("  zones with zero exposure:", [z for z, v in f.items() if not any(v["M_de"]) and not any(v["A_de_per_hour"])])
     rs = None
     if a.rescore:
         rs = rescore(variants_for(b, mc), "normalised_per_threshold")
-        print(f"\nre-score check (placeholder vs scoring.score_levels and logged C): max |diff| = "
-              f"{rs['max_abs_check']:.2e}; hbar dev recomputed {rs['hbar_dev']}; all events {rs['hbar_all']}")
+        print(f"\nre-score checks: placeholder vs logged C max |diff| = {rs['max_abs_check_placeholder_vs_logged']:.2e}; "
+              f"zones.json coefficients vs scoring.score_levels max |diff| = {rs['max_abs_check_shipped_vs_scorer']:.2e}"
+              f"; hbar dev recomputed {rs['hbar_dev']}; all events {rs['hbar_all']}")
         players = sorted({r["player"] for r in rs["rows"]})
         for name, by in rs["summary"].items():
             print(f"\n{name}   idle cost by threshold: eval {_r(rs['idle_by_threshold'][name]['eval'], 3)}, "

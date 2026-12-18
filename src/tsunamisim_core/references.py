@@ -5,9 +5,10 @@ same code scores it and writes its episode log.
 - R1 always-max: level 3 for every zone at the first wake-up, never cancels.
 - R2 magnitude rule (doctrine): at each new magnitude, Mw < 7.6 -> 0; 7.6-7.8 -> 1 for zones with ETA < 3 h;
   7.9-8.5 -> 2 within 3 h of ETA and 1 elsewhere; >= 8.6 -> 3 within 3 h and 2 elsewhere; cancels at ETA + 3 h.
-- R3 forecast rule (SIFT-lite): every wake-up, forecast(use_dart=true); each zone gets the highest k with
-  P(Y >= th_k) >= a_k; a zone is cancelled 3 h after its ETA unless a visible gauge in it still shows a residual
-  >= 0.3 m in the last 60 min.
+- R3 forecast rule (SIFT-lite): every wake-up, forecast(use_dart=true); each zone gets the level that minimises the
+  scorer's expected cost for the minute the product takes effect (the per-minute Bayes rule, `bayes_level`), and R3
+  wakes itself just before the next minute at which that level changes; a zone is cancelled 3 h after its ETA unless
+  a visible gauge in it still shows a residual >= 0.3 m in the last 60 min.
 - R5 operator: PTWC's real products from operator.json at their real issue times (privileged schedule).
 - clairvoyant: knows truth; issues the per-minute cheapest level at the exact minute (privileged schedule); C = 0.
 
@@ -20,11 +21,15 @@ import numpy as np
 
 from . import data as D
 from .products import levels_at
-from .scoring import ALPHA, clairvoyant_levels, minute_grid
-from .session import Session
+from .scoring import BETA, F, clairvoyant_levels, minute_grid
+from .session import COSTS_S, Session
 from .tools import call_tool
 
 THREE_H = 3 * 3600.0
+# R3's estimate of N_post (the scored minutes from arrival to T_end): it plans to hold a level until its ETA + 3 h.
+R3_POST_MIN = 180.0
+# Lead times (minutes before the ETA) where the scorer's pre-arrival density changes slope (scoring.F_KNOTS_MIN).
+R3_LEAD_KNOTS_MIN = (60.0, 30.0, 15.0)
 
 
 class Policy:
@@ -116,37 +121,79 @@ class MagnitudeRule(Policy):
         _remind_for(s, cancel_times)
 
 
-def alpha_level(row: dict) -> int:
-    """Highest k with P(Y >= th_k) >= a_k (0 if none)."""
-    lv = 0
-    for k, key in enumerate(("p03", "p1", "p3")):
-        p = row.get(key)
-        if p is not None and p >= ALPHA[k]:
-            lv = k + 1
-    return lv
+def miss_density(t: float, eta: float, post_min: float = R3_POST_MIN, beta: float = BETA) -> float:
+    """The scorer's miss density m(t) for the minute starting at t, for a zone whose first wave arrives at `eta`
+    (scoring._terms): beta [F(L) - F(L - 1)] with L = (eta - t) / 60 before arrival (0 more than an hour ahead), and
+    (1 - beta) / N_post from arrival on, with N_post taken as `post_min` minutes."""
+    if t < eta:
+        lead = (eta - t) / 60.0
+        return beta * float(F(lead) - F(lead - 1.0))
+    return (1.0 - beta) / post_min
+
+
+def bayes_level(p, M, A, density: float) -> int:
+    """The level that minimises one minute's expected cost under the scorer (contract section 7), given the forecast's
+    exceedance probabilities p = (P(H2 >= 0.3), P(Z >= 1), P(Z >= 3)), the zone's coefficients M (de per full miss)
+    and A (de per needless zone-hour, increments), and the minute's miss density. The cost is separable per minute and
+    per threshold: below threshold k the minute costs p_k M_k m in expectation (a miss if the threshold is reached), at
+    or above it (1 - p_k) A_k / 60 (a false alarm if it is not), so level l costs
+        sum_{k <= l} (1 - p_k) A_k / 60 + sum_{k > l} p_k M_k m,
+    and covering threshold k on its own pays when p_k >= A_k / (A_k + 60 M_k m). Ties go to the lower level."""
+    costs = []
+    for lv in range(4):
+        c = 0.0
+        for k in range(3):
+            pk = float(p[k] or 0.0)
+            c += (1.0 - pk) * A[k] / 60.0 if k < lv else pk * M[k] * density
+        costs.append(c)
+    return costs.index(min(costs))
 
 
 class ForecastRule(Policy):
+    """R3. The scorer's cost is a sum over minutes with no cost for changing levels, so the Bayes policy holds, at every
+    minute, the level that minimises that minute's expected cost (`bayes_level`), with the forecast's probabilities, its
+    ETA as the arrival time and R3_POST_MIN as the post-arrival window. That level is 0 more than an hour before the ETA
+    (a level then protects nothing yet), and changes only where the density does: at ETA - 60, - 30 and - 15 min and at
+    the ETA. R3 evaluates it for the minute its product takes effect (after the forecast and the product's own clock
+    cost) and sets a reminder for just before the next minute at which any zone's level changes."""
     name = "R3"
 
     def act(self, s, wake):
         fc = call_tool(s, "forecast", {"use_dart": True})
         if "error" in fc:
             return
+        costs = {**COSTS_S, **(s.settings.get("costs_s") or {})}
+        lag = float(costs["issue_product"])
+        t_eff = s.now + lag                        # the levels take effect after the product's 1-min cost
         cur = s.levels_now()
-        desired, cancel_times = {}, []
+        desired, wake_times = {}, []
         for row in fc["zones"]:
             zid = row["zone_id"]
-            lv = alpha_level(row)
+            z = s.zone_by_id[zid]
+            p = (row.get("p03"), row.get("p1"), row.get("p3"))
             eta = D.iso_to_epoch(row["eta_utc"])
-            if eta is not None and s.now >= eta + THREE_H:
+            if eta is None:
+                desired[zid] = 0
+                continue
+            lv = bayes_level(p, z["M_de"], z["A_de_per_hour"], miss_density(t_eff, eta))
+            if s.now >= eta + THREE_H:
                 if cur.get(zid, 0) == 0 or not self._gauge_active(s, zid):
                     lv = 0
-            elif lv and eta is not None:
-                cancel_times.append(eta + THREE_H)
+            else:
+                if lv:
+                    wake_times.append(eta + THREE_H)
+                prev = lv
+                for b in [eta - 60.0 * m for m in R3_LEAD_KNOTS_MIN] + [eta]:
+                    if b <= t_eff:
+                        continue
+                    nxt = bayes_level(p, z["M_de"], z["A_de_per_hour"], miss_density(b, eta))
+                    if nxt != prev:
+                        wake_times.append(b - lag - float(costs["forecast"]))
+                        break
+                    prev = nxt
             desired[zid] = lv
-        _issue_changes(s, desired, "R3 forecast rule (alpha-exceedance)")
-        _remind_for(s, cancel_times)
+        _issue_changes(s, desired, "R3 forecast rule (per-minute Bayes)")
+        _remind_for(s, wake_times)
 
     @staticmethod
     def _gauge_active(s: Session, zid: str) -> bool:
@@ -188,8 +235,7 @@ class Clairvoyant(Policy):
             return
         truth = D.load_truth(s.root, s.event_id)
         grid = minute_grid(s.t_start, s.horizon)
-        pops = {z["zone_id"]: float(z.get("population", 1.0)) for z in s.zones}
-        L = clairvoyant_levels(s.zone_ids, truth, grid, pops, s.horizon)
+        L = clairvoyant_levels(s.zone_ids, truth, grid, s.zones, s.horizon)
         prev = np.zeros(len(s.zone_ids), dtype=np.int8)
         for j in range(grid.size):
             ch = np.nonzero(L[:, j] != prev)[0]

@@ -43,7 +43,10 @@ TOOL_SPECS = [
     _fn("get_bulletins", "Costs 0.5 min. Other warning centres' bulletins (NTWC) released so far, with full text.",
         {"since": {"type": "string", "description": "Optional ISO UTC time; only bulletins issued after it."}}),
     _fn("list_zones", "Free. Every forecast zone: id, name, region (hawaii or intl), country, coordinates, its scoring "
-        "gauges and the tsunami travel time (ETA) from the latest released source."),
+        "gauges, the tsunami travel time (ETA) from the latest released source, the level in effect, and the zone's "
+        "scoring costs: M_de (deaths-equivalent of a full miss of the 0.3 m, 1 m and 3 m thresholds), A_de_per_hour "
+        "(deaths-equivalent per needless hour at level >= 1, 2, 3, each over the level below) and the exposures E1 "
+        "(beach and harbour users), E2 (people in the standard evacuation zone) and E3 (in the maximum-class zone)."),
     _fn("get_gauge", "Costs 0.5 min. Visible tide-gauge samples for the last `minutes` at most 1-min resolution: raw "
         "water level, the predicted tide, the residual (raw - tide, minus the pre-event mean) and the gauge's pre-event "
         "noise level (pre_event_sigma_m).",
@@ -273,7 +276,9 @@ def t_list_zones(s: Session, a: dict) -> dict:
         eta = et["zones"].get(z["zone_id"])
         rows.append({"zone_id": z["zone_id"], "name": z["name"], "region": z["region"], "country": z["country"],
                      "lat": z["lat"], "lon": z["lon"], "gauges": z["gauges"], "eta_utc": _iso(eta),
-                     "eta_min_after_origin": _min_after_origin(s, eta), "level": lv.get(z["zone_id"], 0)})
+                     "eta_min_after_origin": _min_after_origin(s, eta), "level": lv.get(z["zone_id"], 0),
+                     "M_de": z["M_de"], "A_de_per_hour": z["A_de_per_hour"],
+                     "E1": z.get("E1"), "E2": z.get("E2"), "E3": z.get("E3")})
     return {"now_utc": _iso(s.now), "eta_basis": et["basis"], "zones": rows}
 
 

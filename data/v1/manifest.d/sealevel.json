@@ -14239,11 +14239,11 @@
  },
  {
   "path": "data/v1/zones.json",
-  "sha256": "041f4404beabfbb9d6409b2ffd13661f13a1b0ab85d2a349e0b1ccc2024c5953",
-  "bytes": 11042,
-  "source": "TsunamiSimEnv zone definitions; station metadata (station codes, names, positions) from the NOAA CO-OPS station list (public domain) and the IOC Sea Level Station Monitoring Facility station list (doi:10.14284/482)",
+  "sha256": "c2e9124fba7e3d4ca28230ef1e4becff24811752af4bd3ad78bdca7afa0c4fcb",
+  "bytes": 17088,
+  "source": "TsunamiSimEnv zone definitions; station metadata (station codes, names, positions) from the NOAA CO-OPS station list (public domain) and the IOC Sea Level Station Monitoring Facility station list (doi:10.14284/482); per-zone exposures and cost weights (E1-E3, M_de, A_de_per_hour; decision D2) from scripts/derive_weights.py, sources in docs/weights-d2.md (exposure partly modelled on GHS-POP R2023A, European Commission JRC, CC BY 4.0)",
   "source_url": "https://www.ioc-sealevelmonitoring.org/service.php?query=stationlist&showall=all https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=waterlevels",
-  "licence": "Apache-2.0 (zone definitions); station codes, names and positions are factual metadata, attributed to NOAA CO-OPS (public domain) and IOC SLSMF (doi:10.14284/482)",
+  "licence": "Apache-2.0 (zone definitions and cost weights); station codes, names and positions are factual metadata, attributed to NOAA CO-OPS (public domain) and IOC SLSMF (doi:10.14284/482)",
   "nc": false
  },
  {

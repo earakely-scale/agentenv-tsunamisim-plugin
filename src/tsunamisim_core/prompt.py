@@ -3,10 +3,14 @@ It names no event and gives no hint about any particular earthquake."""
 
 from __future__ import annotations
 
-from .scoring import ALPHA, THETA, F
+import numpy as np
+
+from .scoring import BETA, THETA, F
 from .session import COSTS_S, DEFAULTS
 
-PROMPT_VERSION = "p4"   # p4: the 1000-call tool budget, past which only issue_product runs (p3: a 400-call cap)
+# p5: the adopted D2 costs (deaths-equivalent; per zone and threshold a full-miss cost and a needless-hour cost, from
+#     list_zones) in place of the placeholder weights (p4: the 1000-call tool budget; p3: a 400-call cap)
+PROMPT_VERSION = "p5"
 
 
 def _cost(name: str, costs: dict | None = None) -> str:
@@ -19,6 +23,31 @@ def zone_table(zones: list[dict]) -> str:
     for z in zones:
         rows.append(f"{z['zone_id']} | {z['name']} | {z['region']} | {z['country']}")
     return "\n".join(rows)
+
+
+def _sig(x: float, n: int = 2) -> str:
+    """x to n significant digits, plainly written (0.0031, 1.8, 48, 360)."""
+    if x == 0:
+        return "0"
+    v = float(f"{x:.{n}g}")
+    return f"{v:.0f}" if v >= 10 ** (n - 1) else f"{v:g}"
+
+
+def cost_scale(zones: list[dict]) -> dict:
+    """Medians over the zones with any cost: M_de and A_de_per_hour per threshold, and the per-zone ratio M / A (the
+    needless hours at level k that cost as much as a full miss of threshold k)."""
+    M = np.array([z["M_de"] for z in zones], float)
+    A = np.array([z["A_de_per_hour"] for z in zones], float)
+    live = (M.sum(axis=1) > 0) | (A.sum(axis=1) > 0)
+    if not live.any():
+        return {"M": [0.0] * 3, "A": [0.0] * 3, "hours": [None] * 3, "n_zero": len(zones)}
+    M, A = M[live], A[live]
+    hours = []
+    for k in range(3):
+        ok = A[:, k] > 0
+        hours.append(float(np.median(M[ok, k] / A[ok, k])) if ok.any() else None)
+    return {"M": np.median(M, axis=0).tolist(), "A": np.median(A, axis=0).tolist(), "hours": hours,
+            "n_zero": int((~live).sum())}
 
 
 def _horizon_text(s: dict) -> str:
@@ -42,9 +71,16 @@ def system_prompt(zones: list[dict], settings: dict | None = None, max_calls_per
     def pct(lead_min):  # share of a zone protected by a level in place lead_min before arrival, to the nearest 5%
         return f"{5 * round(float(F(lead_min)) * 20):.0f}%"
 
-    a1, a2, a3 = (f"{x:g}" for x in ALPHA)
     t1, t2, t3 = (f"{x:g} m" for x in THETA)
-    fa_20x10 = f"{20 * 10 * ALPHA[0]:g}"
+    sc = cost_scale(zones)
+    m1, m2, m3 = (_sig(x) for x in sc["M"])
+    a1, a2, a3 = (_sig(x) for x in sc["A"])
+    h1, h2, h3 = ("-" if x is None else _sig(x) for x in sc["hours"])
+    pre_share = f"{BETA:.0%}"
+    post_share = f"{1 - BETA:.0%}"
+    n0 = sc["n_zero"]
+    zero = ((" One zone has" if n0 == 1 else f" {n0} zones have") + " no exposure (all costs 0): any level there costs "
+            "nothing either way." if n0 else "")
     note = ("Before end_turn, write one or two plain sentences with your assessment and plan: older turns are kept in "
             "your context only as their wake-up message, the products you issued and that note (long tool outputs from "
             "earlier turns are dropped; call the tool again)." if context_note else
@@ -74,19 +110,29 @@ effect until you change it, so cancelling (level 0) is an action you must take. 
 HOW YOU ARE SCORED
 Each zone is judged against what its real tide gauge recorded, separately for three thresholds: {t1} (advisory), {t2} \
 (warning) and {t3} (major warning). The {t1} threshold is judged on half the largest trough-to-crest swing; the {t2} and \
-{t3} thresholds on the highest crest above the predicted tide. A level of k covers every threshold up to k. Costs, per \
-zone and per threshold:
-- Missed threat (the zone reaches the threshold and your level is below it): up to 1 unit for the people not warned in \
-time before the first wave arrives - a level in place 60 min before arrival avoids all of it, 30 min about \
-{pct(30)}, 15 min about {pct(15)}, at arrival nothing - plus about 1 unit per hour from the first wave until an hour after the last wave above \
-the threshold, for as long as your level is below it.
+{t3} thresholds on the highest crest above the predicted tide. A level of k covers every threshold up to k. Costs are in \
+deaths-equivalent (de): one statistical death, with injuries, lost time and disruption converted to it at one value of a \
+statistical life. Each zone has two costs per threshold, which list_zones gives (free): M_de, the cost of a full miss of \
+the threshold, and A_de_per_hour, the cost of one needless hour at that level or above, on top of the level below. They \
+scale with the people exposed: beach and harbour users for the advisory, people in the evacuation zones for the \
+warnings. Per zone and per threshold:
+- Missed threat (the zone reaches the threshold and your level is below it): up to M_de in total. {pre_share} of it is for \
+the people not warned in time before the first wave arrives - a level in place 60 min before arrival avoids all of that \
+part, 30 min about {pct(30)}, 15 min about {pct(15)}, at arrival nothing. The other {post_share} is spread evenly over the \
+minutes from the first wave until an hour after the last wave above the threshold, charged for each of those minutes \
+your level is below it. A zone you never warn pays exactly M_de.
 - Needless level: every hour a zone holds a level whose threshold it never reaches, or still holds it after that threat \
-has passed (an hour after the last wave above the threshold), costs {a1} units for the advisory threshold, plus {a2} \
-for the warning threshold if the level is 2 or 3, plus {a3} for the major threshold if the level is 3.
-- A level in place early costs nothing extra while the threat is still to come, if the zone does reach the threshold.
-For scale: a fully missed zone costs at least about 1 unit per threshold reached, while an advisory left on 20 zones for \
-10 hours that none of them needed costs {fa_20x10} units. Zones whose gauges failed or did not record the event are not scored. \
-You cannot see the score during the episode.
+has passed (an hour after the last wave above the threshold), costs that threshold's A_de_per_hour: level 1 pays the \
+advisory's, level 2 adds the warning's, level 3 adds the major warning's.
+- A level in place early costs nothing extra while the threat is still to come, if the zone does reach the threshold; \
+but a level raised more than an hour before arrival protects no more people than one raised an hour ahead, and if the \
+threat does not come, every hour of it is needless.
+Weighing a level: if a zone reaches threshold k with probability p, holding level k for H hours is worth it when \
+p x M_de > (1 - p) x A_de_per_hour x H, that is when p > A x H / (A x H + M). Typical values (medians over the zones): \
+M_de {m1}, {m2} and {m3}; A_de_per_hour {a1}, {a2} and {a3} (advisory, warning, major warning). In a typical zone a full \
+miss costs as much as about {h1} needless advisory hours, {h2} needless warning hours or {h3} needless major-warning \
+hours. Zones differ by orders of magnitude, so look at each zone's costs.{zero} Zones whose gauges failed or did not \
+record the event are not scored. You cannot see the score during the episode.
 
 TIME AND TURNS
 You are woken up (a turn starts) when you are paged, and later when something new arrives: a new earthquake solution, \

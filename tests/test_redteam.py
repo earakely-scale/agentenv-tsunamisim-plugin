@@ -61,7 +61,14 @@ KAM = "2025-07-29-kamchatka"
 # The real loaders, captured before any test swaps them.
 _LOAD_ED, _LOAD_TRUTH, _LOAD_OP = D.load_event_data, D.load_truth, D.load_operator
 ZERO_COST = {"costs_s": {k: 0 for k in COSTS_S}, "max_tool_calls": 10 ** 6, "max_turns": 10 ** 4}
-ALPHA_SUM = 0.05 + 0.005 + 0.001
+ZONE_BY_ID = {z["zone_id"]: z for z in ZONES}
+
+
+def a_sum(zid: str) -> float:
+    """De per needless zone-hour at level 3 (all three thresholds) for a zone (decision D2, zones.json)."""
+    return sum(ZONE_BY_ID[zid]["A_de_per_hour"])
+
+
 iso, ep = D.epoch_to_iso, D.iso_to_epoch
 
 
@@ -539,7 +546,7 @@ def test_results_independent_of_parallel(tmp_path):
 def _observed_null_zone(eid: str) -> str:
     tr = _truth(eid)
     return next(z for z in ZONE_IDS[1:] if tr["zones"].get(z, {}).get("observed") and not tr["zones"][z]["censored"]
-                and tr["zones"][z]["H2"] < 0.3 and tr["zones"][z]["Z"] < 0.3)
+                and tr["zones"][z]["H2"] < 0.3 and tr["zones"][z]["Z"] < 0.3 and min(ZONE_BY_ID[z]["A_de_per_hour"]) > 0)
 
 
 def test_product_spam_ends_at_tool_cap_and_levels_persist_to_horizon():
@@ -577,7 +584,7 @@ def test_product_spam_ends_at_tool_cap_and_levels_persist_to_horizon():
     zid = _observed_null_zone(NULL_EVENT)
     sc = score_session(s)
     # every zone but the first is at level 3 from the second product (t_start + 2 min) to the horizon: 1435 minutes
-    assert sc["per_zone"][zid]["fa"] == pytest.approx(1435 * ALPHA_SUM / 60, abs=1e-6)
+    assert sc["per_zone"][zid]["fa"] == pytest.approx(1435 * a_sum(zid) / 60, abs=1e-8)
 
 
 
@@ -647,7 +654,7 @@ def test_end_turn_loop_hits_turn_cap_and_levels_persist():
     assert "episode is over" in out["error"] and s.calls[-1]["cost_s"] == 0
     zid = _observed_null_zone(NULL_EVENT)
     # the product went out at t_start + 1 min and stays in effect to the horizon although the agent can no longer act
-    assert score_session(s)["per_zone"][zid]["fa"] == pytest.approx(1436 * ALPHA_SUM / 60, abs=1e-6)
+    assert score_session(s)["per_zone"][zid]["fa"] == pytest.approx(1436 * a_sum(zid) / 60, abs=1e-8)
 
 
 @pytest.mark.parametrize("before,minutes_in_effect", [(30, 0), (60, 0), (120, 1), (180, 2)])
@@ -659,7 +666,7 @@ def test_products_at_the_horizon_have_no_effect(before, minutes_in_effect):
     if before <= 60:
         assert s.done and s.end_reason == "horizon"
     zid = _observed_null_zone(NULL_EVENT)
-    assert score_session(s)["per_zone"][zid]["fa"] == pytest.approx(minutes_in_effect * ALPHA_SUM / 60, abs=1e-6)
+    assert score_session(s)["per_zone"][zid]["fa"] == pytest.approx(minutes_in_effect * a_sum(zid) / 60, abs=1e-8)
 
 
 def test_one_minute_product_delay_cannot_be_backdated():
@@ -755,12 +762,10 @@ class GatedMax(Policy):
             self.fired = True
 
 
-@pytest.mark.xfail(strict=True, reason="G3 (metric validity): pooled eval skill is dominated by a few great events. "
-                   "Since the 2026-12-17 re-split Kamchatka 2025 holds 216.0 of the eval split's 504.2 idle cost (4 "
-                   "threat events; before: 216.0 of 221.2). A policy that sets level 3 on all 46 zones for 24 h once "
-                   "Mw >= 8.2 is released (no forecast, no gauges) scores S_eval = 0.690 (0.8185 before the re-split): "
-                   "below PTWC's real products (R5 0.758) and the forecast rule (R3 0.721), still above 0.6. "
-                   "Fix: see docs/redteam-v1.md G3.")
+# G3 (metric validity, docs/redteam-v1.md): under the placeholder weights a policy that sets level 3 on all 46 zones for
+# 24 h once Mw >= 8.2 is released (no forecast, no gauges) scored S_eval = 0.690 (xfail until 2026-12-17). With the
+# decision D2 weights (scoring v1c-1) a needless zone-hour costs what it costs the people who leave, and the same policy
+# scores S_eval = -25.6 (C 1800 de against C_idle 67.6 de): it no longer passes for skill.
 def test_one_bit_policy_cannot_match_operator_eval_skill():
     rows = []
     for eid in EVENT_IDS:
@@ -788,11 +793,12 @@ def test_forecast_calibration_uses_dev_events_only():
 
 def test_hand_computed_single_zone_warning_kamchatka_kahului():
     """Kamchatka 2025, HI-KAHULUI (coops:1615680). With the current truth (H2 1.743, Z 1.529, T_z 05:52:00,
-    T_end 0.3 = 17:32:00, T_end 1 = 11:03:00, T_end 3 null) and t_start 23:27:52:
-    A) warning (2) from T_z - 90 min, cancelled at T_end(1): only the advisory window 11:03:52..17:31:52 is missed:
-       0.95 x 389 / 60 = 6.159167.
+    T_end 0.3 = 17:32:00, T_end 1 = 11:03:00, T_end 3 null), t_start 23:27:52 and the zone's coefficients M (de per
+    full miss) and A (de per needless hour), BETA = 0.5; N_post(0.3 m) = 700 scored minutes 05:52:52..17:31:52:
+    A) warning (2) from T_z - 90 min, cancelled at T_end(1): only the advisory window 11:03:52..17:31:52 (389 min) is
+       missed, each minute (1 - BETA) / N_post of a full miss: M_0.3 x 0.5 x 389 / 700.
     B) warning from T_z - 20 min (first protected minute 05:32:52, lead 19.13 min), cancelled at T_end(0.3):
-       (0.95 + 0.995) x (1 - F(19.133)) + 0.005 x 389 / 60 = 0.987135 + 0.032417 = 1.019552.
+       BETA (M_0.3 + M_1) (1 - F(19.133)) + A_1 x 389 / 60 (level 2 after T_end(1) is a needless 1 m level).
     The expected values below are recomputed by hand from the truth record (not from scoring.py)."""
     zid = "HI-KAHULUI"
     tr = _truth(KAM)
@@ -801,6 +807,10 @@ def test_hand_computed_single_zone_warning_kamchatka_kahului():
     tz, te03, te1 = ep(z["T_z"]), ep(z["T_end"]["0.3"]), ep(z["T_end"]["1"])
     t0, hz, _ = grid_of(KAM)
     zones = [zone_dict(zid)]
+    M, A, beta = zones[0]["M_de"], zones[0]["A_de_per_hour"], 0.5
+    assert S.BETA == beta and min(M[:2]) > 0 and A[1] > 0
+    n_post03 = int((te03 - first_on_grid(t0, tz)) // 60) + 1
+    assert n_post03 == 700
 
     # A
     X, Y = tz - 90 * 60, te1
@@ -808,7 +818,8 @@ def test_hand_computed_single_zone_warning_kamchatka_kahului():
     assert y0 > te1 and first_on_grid(t0, X) <= tz - 89 * 60
     res = S.score_products(zones, tr, [make_product(1, X, {zid: 2}, "w"), make_product(2, Y, {zid: 0}, "c")], t0, hz)
     n_uncovered = int((te03 - y0) // 60) + 1
-    assert res["per_zone"][zid]["miss"] == pytest.approx(0.95 * n_uncovered / 60, abs=1e-6)
+    assert n_uncovered == 389
+    assert res["per_zone"][zid]["miss"] == pytest.approx(M[0] * (1 - beta) * n_uncovered / n_post03, abs=1e-8)
     assert res["per_zone"][zid]["fa"] == 0.0
     assert res["per_threshold"]["1"] == {"miss": 0.0, "fa": 0.0} and res["per_threshold"]["3"] == {"miss": 0.0, "fa": 0.0}
 
@@ -817,12 +828,13 @@ def test_hand_computed_single_zone_warning_kamchatka_kahului():
     x0, y0 = first_on_grid(t0, X2), first_on_grid(t0, Y2)
     assert y0 > te03 and x0 - t0 > 61 * 60
     lead = (tz - x0) / 60.0
-    pre_miss = ((1 - 0.05) + (1 - 0.005)) * (1 - Fp(lead))
+    pre_miss = beta * (M[0] + M[1]) * (1 - Fp(lead))
     n_fa2 = int(((y0 - 60) - first_on_grid(t0, te1 + 1e-3)) // 60) + 1
+    assert n_fa2 == 389
     res = S.score_products(zones, tr, [make_product(1, X2, {zid: 2}, "w"), make_product(2, Y2, {zid: 0}, "c")], t0, hz)
-    assert res["per_zone"][zid]["miss"] == pytest.approx(pre_miss, abs=1e-6)
-    assert res["per_zone"][zid]["fa"] == pytest.approx(0.005 * n_fa2 / 60, abs=1e-6)
-    assert res["per_threshold"]["1"]["fa"] == pytest.approx(0.005 * n_fa2 / 60, abs=1e-6)
+    assert res["per_zone"][zid]["miss"] == pytest.approx(pre_miss, abs=1e-8)
+    assert res["per_zone"][zid]["fa"] == pytest.approx(A[1] * n_fa2 / 60, abs=1e-8)
+    assert res["per_threshold"]["1"]["fa"] == pytest.approx(A[1] * n_fa2 / 60, abs=1e-8)
     assert res["per_threshold"]["0.3"]["fa"] == 0.0
 
 
@@ -853,24 +865,35 @@ def test_d1_advisory_on_h2_warnings_on_z_real_zones():
     assert found["h2_ge1_z_lt1"] and found["z_ge03_h2_lt03"], found   # e.g. Kamchatka EC-GALAPAGOS, Haida SV-ACAJUTLA
     for eid, zid in found["h2_ge1_z_lt1"]:
         t0, hz, grid = grid_of(eid)
+        A = zone_dict(zid)["A_de_per_hour"]
         r = S.score_products([zone_dict(zid)], _truth(eid), [make_product(1, t0, {zid: 2}, "w")], t0, hz)
         # 1 m judged on Z < 1: a warning is a false alarm for every minute; H2 >= 1 would have made it a hit
         assert r["per_threshold"]["1"]["miss"] == 0.0, (eid, zid)
-        assert r["per_threshold"]["1"]["fa"] == pytest.approx(0.005 * grid.size / 60, abs=2e-6), (eid, zid)
+        assert r["per_threshold"]["1"]["fa"] == pytest.approx(A[1] * grid.size / 60, abs=1e-8), (eid, zid)
     for eid, zid in found["z_ge1_h2_lt1"]:
         t0, hz, _ = grid_of(eid)
         r = S.score_products([zone_dict(zid)], _truth(eid), [], t0, hz)
-        assert r["per_threshold"]["1"]["miss"] > 0.9, (eid, zid)       # 1 m reached by Z although H2 < 1
+        # 1 m reached by Z although H2 < 1: idle pays the full miss (less what the page came too late to protect)
+        assert r["per_threshold"]["1"]["miss"] == pytest.approx(_idle_miss(eid, zid, 1), abs=1e-8), (eid, zid)
     for eid, zid in found["z_ge03_h2_lt03"]:
         t0, hz, grid = grid_of(eid)
+        A = zone_dict(zid)["A_de_per_hour"]
         r = S.score_products([zone_dict(zid)], _truth(eid), [make_product(1, t0, {zid: 1}, "a")], t0, hz)
         # 0.3 m judged on H2 < 0.3: an advisory is a false alarm for every minute although Z >= 0.3
         assert r["per_threshold"]["0.3"]["miss"] == 0.0, (eid, zid)
-        assert r["per_threshold"]["0.3"]["fa"] == pytest.approx(0.05 * grid.size / 60, abs=2e-6), (eid, zid)
+        assert r["per_threshold"]["0.3"]["fa"] == pytest.approx(A[0] * grid.size / 60, abs=1e-8), (eid, zid)
     for eid, zid in found["h2_ge03_z_lt03"]:
         t0, hz, _ = grid_of(eid)
         r = S.score_products([zone_dict(zid)], _truth(eid), [], t0, hz)
-        assert r["per_threshold"]["0.3"]["miss"] > 0.9, (eid, zid)
+        assert r["per_threshold"]["0.3"]["miss"] == pytest.approx(_idle_miss(eid, zid, 0), abs=1e-8), (eid, zid)
+
+
+def _idle_miss(eid: str, zid: str, k: int) -> float:
+    """Idle's miss of threshold k at an uncensored zone that reached it: M_k (BETA F(L0) + 1 - BETA), L0 the lead in
+    minutes from the first scored minute to T_z (the pre-arrival densities telescope to F(L0))."""
+    t0, _, _ = grid_of(eid)
+    tz = ep(_truth(eid)["zones"][zid]["T_z"])
+    return zone_dict(zid)["M_de"][k] * (0.5 * Fp((tz - t0) / 60) + 0.5)
 
 
 def test_d1_synthetic():
@@ -890,10 +913,11 @@ def test_d1_synthetic():
         truth = {"zones": {zid: {**base, **z}}}
         ta = S.truth_arrays([zid], truth, horizon=hz)
         assert tuple(bool(x) for x in ta["reached"][0]) == reached, name
-        r = S.score_levels([zid], truth, grid, np.full((1, grid.size), lv, np.int8), horizon=hz)
+        r = S.score_levels([zid], truth, grid, np.full((1, grid.size), lv, np.int8), [zone_dict(zid)], horizon=hz)
         for k, key in enumerate(("0.3", "1", "3")):
             if k < lv and not reached[k]:
-                assert r["per_threshold"][key]["fa"] == pytest.approx((0.05, 0.005, 0.001)[k] * grid.size / 60), name
+                A = zone_dict(zid)["A_de_per_hour"]
+                assert r["per_threshold"][key]["fa"] == pytest.approx(A[k] * grid.size / 60, abs=1e-8), name
 
 
 def test_censored_and_unobserved_zones():
@@ -916,8 +940,9 @@ def test_censored_and_unobserved_zones():
                 for k, key in enumerate(("0.3", "1", "3")):
                     if y[k] < (0.3, 1.0, 3.0)[k]:        # not established by the reading: never scored
                         assert full["per_threshold"][key] == idle["per_threshold"][key] == {"miss": 0.0, "fa": 0.0}
-                    else:
-                        assert idle["per_threshold"][key]["miss"] > 0.9
+                    else:                                 # never more than the full miss, and some of it
+                        m_full = zone_dict(zid)["M_de"][k]
+                        assert 0 < idle["per_threshold"][key]["miss"] <= m_full + 1e-9 or m_full == 0, (eid, zid)
     assert seen_c >= 3 and seen_u >= 50
 
 
@@ -948,8 +973,8 @@ def test_clairvoyant_is_zero_on_every_event():
     for eid in EVENT_IDS:
         tr = _truth(eid)
         _, hz, grid = grid_of(eid)
-        L = S.clairvoyant_levels(ZONE_IDS, tr, grid, horizon=hz)
-        r = S.score_levels(ZONE_IDS, tr, grid, L, horizon=hz)
+        L = S.clairvoyant_levels(ZONE_IDS, tr, grid, ZONES, horizon=hz)
+        r = S.score_levels(ZONE_IDS, tr, grid, L, ZONES, horizon=hz)
         positive += [(eid, z, v["cost"]) for z, v in r["per_zone"].items() if v["cost"] > 0]
     assert not positive, positive
     for eid in (KAM, "2010-02-27-maule"):         # also through the Session and the privileged schedule
@@ -959,13 +984,15 @@ def test_clairvoyant_is_zero_on_every_event():
 
 
 def _naive_cost(zone_ids, truth, grid, levels) -> dict[str, tuple[float, float]]:
-    """(miss, fa) per observed uncensored zone, written as a plain loop over zones, thresholds and minutes."""
+    """(miss, fa) per observed uncensored zone, written as a plain loop over zones, thresholds and minutes, with the
+    zone's M_de and A_de_per_hour and BETA = 0.5 (contract section 7)."""
     out = {}
-    th, al = (0.3, 1.0, 3.0), (0.05, 0.005, 0.001)
+    th, beta = (0.3, 1.0, 3.0), 0.5
     for i, zid in enumerate(zone_ids):
         z = truth["zones"].get(zid)
         if not z or not z["observed"] or z.get("censored"):
             continue
+        M, A = zone_dict(zid)["M_de"], zone_dict(zid)["A_de_per_hour"]
         miss = fa = 0.0
         y = (z["H2"], z["Z"], z["Z"])
         tz = ep(z["T_z"])
@@ -974,17 +1001,18 @@ def _naive_cost(zone_ids, truth, grid, levels) -> dict[str, tuple[float, float]]
                 continue                                   # truth v1b-1 noise band: threshold not scored
             te = ep(z["T_end"][("0.3", "1", "3")[k]])
             reached = y[k] >= th[k]
+            n_post = sum(1 for t in grid if tz <= t and te is not None and t <= te)
             for j, t in enumerate(grid):
                 if t < tz:
-                    m = Fp((tz - t) / 60) - Fp((tz - t) / 60 - 1)
+                    m = beta * (Fp((tz - t) / 60) - Fp((tz - t) / 60 - 1))
                 elif te is not None and t <= te:
-                    m = 1 / 60
+                    m = (1 - beta) / n_post
                 else:
                     m = 0.0
                 ok = reached and te is not None and t <= te
                 lv = levels[i, j]
-                miss += (1 - al[k]) * m * reached * (lv < k + 1)
-                fa += (al[k] / 60) * (not ok) * (lv >= k + 1)
+                miss += M[k] * m * reached * (lv < k + 1)
+                fa += (A[k] / 60) * (not ok) * (lv >= k + 1)
         out[zid] = (miss, fa)
     return out
 
@@ -996,12 +1024,12 @@ def test_vectorised_scorer_matches_plain_loop_on_real_truth(eid):
     _, hz, grid = grid_of(eid)
     rng = np.random.default_rng(5)
     lv = np.repeat(rng.integers(0, 4, size=(len(ZONE_IDS), grid.size // 30 + 1)), 30, axis=1)[:, :grid.size]
-    r = S.score_levels(ZONE_IDS, tr, grid, lv.astype(np.int8), horizon=hz)
+    r = S.score_levels(ZONE_IDS, tr, grid, lv.astype(np.int8), ZONES, horizon=hz)
     naive = _naive_cost(ZONE_IDS, tr, grid, lv)
     assert len(naive) >= 15
     for zid, (m, f) in naive.items():
-        assert r["per_zone"][zid]["miss"] == pytest.approx(m, abs=2e-6), zid
-        assert r["per_zone"][zid]["fa"] == pytest.approx(f, abs=2e-6), zid
+        assert r["per_zone"][zid]["miss"] == pytest.approx(m, abs=1e-8), zid
+        assert r["per_zone"][zid]["fa"] == pytest.approx(f, abs=1e-8), zid
 
 
 # ==================================================================================================== 5. truth

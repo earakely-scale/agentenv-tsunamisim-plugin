@@ -74,7 +74,11 @@ def _arr(values) -> np.ndarray:
 # ---------------------------------------------------------------- events, zones, extra gauges
 
 EVENT_KEYS = ("event_id", "name", "comcat_id", "origin_utc", "lat", "lon", "depth_km", "mw_final", "split", "place")
-ZONE_KEYS = ("zone_id", "name", "region", "country", "lat", "lon", "gauges")
+ZONE_KEYS = ("zone_id", "name", "region", "country", "lat", "lon", "gauges", "M_de", "A_de_per_hour")
+# Per-zone cost coefficients (decision D2, written by scripts/derive_weights.py --write-zones): M_de [3] de per full
+# miss of each threshold, A_de_per_hour [3] de per needless zone-hour at level >= k; E1, E2, E3 the exposures (people).
+ZONE_COST_KEYS = ("M_de", "A_de_per_hour")
+ZONE_EXPOSURE_KEYS = ("E1", "E2", "E3")
 
 
 def load_events(root: str | Path | None = None) -> list[dict]:
@@ -113,7 +117,11 @@ def load_zones(root: str | Path | None = None) -> list[dict]:
         if z["zone_id"] in seen:
             raise DataError(f"duplicate zone {z['zone_id']}")
         seen.add(z["zone_id"])
-        z.setdefault("population", 1.0)
+        for k in ZONE_COST_KEYS:
+            v = z[k]
+            if not (isinstance(v, list) and len(v) == 3 and all(
+                    isinstance(x, (int, float)) and not isinstance(x, bool) and np.isfinite(x) and x >= 0 for x in v)):
+                raise DataError(f"zone {z['zone_id']}: {k} must be a list of 3 finite numbers >= 0")
     return rows
 
 

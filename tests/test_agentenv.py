@@ -481,22 +481,41 @@ def test_reward_is_anchored_at_idle():
 
 def test_reward_bound_holds_for_any_levels():
     """No level matrix costs more than C_idle + C_max (miss at most idle's, false alarms at most always-max's), so the
-    reward of random level matrices on the fixture and on a real advisory never leaves [0, 1] and never raises."""
+    reward of random level matrices on the fixture and on a real advisory never leaves [0, 1] and never raises. The
+    shipped per-zone, per-threshold coefficients differ by orders of magnitude between zones and thresholds; the bound
+    is also checked with coefficients drawn at random per zone and threshold, some of them 0."""
     rng = np.random.default_rng(20261217)
-    for event_id, root, settings in ((EID, ROOT, SETTINGS), (ADVISORY_EVENT, None, None)):
+    for event_id, root, settings in ((EID, ROOT, SETTINGS), (ADVISORY_EVENT, None, None), (REAL_EVENT, None, None)):
         s = Session(event_id, root, settings)
         truth = D.load_truth(s.root, s.event_id)
         grid = minute_grid(s.t_start, s.horizon)
-        pops = {z["zone_id"]: float(z.get("population", 1.0)) for z in s.zones}
         shape = (len(s.zone_ids), grid.size)
         args = (s.zone_ids, truth, grid)
-        c_idle, c_max = (score_levels(*args, np.full(shape, lv, dtype=np.int8), pops, s.horizon)["C"] for lv in (0, 3))
-        for _ in range(25):
-            levels = rng.integers(0, 4, size=shape).astype(np.int8)
-            c = score_levels(*args, levels, pops, s.horizon)["C"]
-            assert c <= c_idle + c_max + 1e-6
-            r, basis = reward(c, c_idle, c_max)
-            assert 0.0 <= r <= 1.0 and basis == ("anchored_idle" if c_idle > 0 else "null")
+        drawn = [{"zone_id": z, "M_de": (rng.lognormal(0, 3, 3) * (rng.random(3) > 0.2)).tolist(),
+                  "A_de_per_hour": (rng.lognormal(-3, 3, 3) * (rng.random(3) > 0.2)).tolist()} for z in s.zone_ids]
+        for costs in (s.zones, drawn):
+            c_idle, c_max = (score_levels(*args, np.full(shape, lv, dtype=np.int8), costs, s.horizon)["C"]
+                             for lv in (0, 3))
+            for _ in range(25):
+                levels = rng.integers(0, 4, size=shape).astype(np.int8)
+                c = score_levels(*args, levels, costs, s.horizon)["C"]
+                assert c <= c_idle + c_max + 1e-6
+                r, basis = reward(c, c_idle, c_max)
+                assert 0.0 <= r <= 1.0 and basis == ("anchored_idle" if c_idle > 0 else "null")
+
+
+def test_grade_when_every_scored_zone_has_zero_exposure():
+    """An event whose scored zones all have exposure 0 (NZ-KERMADEC-like: every coefficient 0) costs nothing at any
+    level: C = C_idle = C_max = 0, S_event undefined and the reward 1, with no division by zero."""
+    s = Session(EID, ROOT, SETTINGS)
+    for z in s.zones:
+        z["M_de"], z["A_de_per_hour"] = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
+    s.schedule_product(s.t_start, {z: 3 for z in s.zone_ids}, "always-max from the first minute", by="test")
+    run_policy(s, references.make_policy("R0"))
+    g = grade(s)
+    assert g["C"] == g["C_idle"] == g["C_max"] == 0.0 and g["S_event"] is None
+    assert g["reward"] == 1.0 and g["reward_basis"] == "null"
+    assert reward(0.0, 0.0, 0.0) == (1.0, "null")
 
 
 def test_r3_parity_real_event():

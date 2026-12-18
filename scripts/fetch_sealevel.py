@@ -706,9 +706,10 @@ def cmd_select(args) -> None:
         g = best[1]
         lat, lon = _gauge_latlon(g, ioc_tab, coops_tab)
         zones.append({"zone_id": zid, "name": name, "region": region, "country": country, "lat": lat, "lon": lon,
-                      "gauges": [g], "population": 1.0, "ptwc_coast": coast})
+                      "gauges": [g], "ptwc_coast": coast})
         print(f"{zid:18s} {g:16s} events_with_data={sum(1 for v in best[2].values() if v > 0.5)}", flush=True)
     (DATA / "zones.json").write_text(json.dumps(zones, indent=1) + "\n")
+    print("zones.json has no cost weights now: run scripts/derive_weights.py --write-zones (decision D2)", flush=True)
     extras = []
     for g, country, note in EXTRA_GAUGES:
         lat, lon = _gauge_latlon(g, ioc_tab, coops_tab)
@@ -802,10 +803,12 @@ def write_manifest() -> None:
         ("zones.json",
          ("TsunamiSimEnv zone definitions; station metadata (station codes, names, positions) from the NOAA CO-OPS "
           "station list (public domain) and the IOC Sea Level Station Monitoring Facility station list "
-          "(doi:10.14284/482)"),
+          "(doi:10.14284/482); per-zone exposures and cost weights (E1-E3, M_de, A_de_per_hour; decision D2) from "
+          "scripts/derive_weights.py, sources in docs/weights-d2.md (exposure partly modelled on GHS-POP R2023A, "
+          "European Commission JRC, CC BY 4.0)"),
          f"{IOC_LIST} {COOPS_MD}",
-         ("Apache-2.0 (zone definitions); station codes, names and positions are factual metadata, attributed to "
-          "NOAA CO-OPS (public domain) and IOC SLSMF (doi:10.14284/482)")),
+         ("Apache-2.0 (zone definitions and cost weights); station codes, names and positions are factual metadata, "
+          "attributed to NOAA CO-OPS (public domain) and IOC SLSMF (doi:10.14284/482)")),
         ("gauges_extra.json",
          ("TsunamiSimEnv gauge list; station metadata (station codes, names, positions) from the NOAA CO-OPS station "
           "list (public domain)"),
