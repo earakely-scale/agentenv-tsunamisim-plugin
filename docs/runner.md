@@ -115,8 +115,12 @@ router that does not pass `x-litellm-*` headers, so `cost_usd` is `null` there; 
   the task's `deploy_agent` turns the agent's own tools off: `docs/agentenv.md`.)
 - Retries: HTTP 408, 409, 425, 429, 500, 502, 503, 504, 520-524, 529, network errors, timeouts and non-JSON bodies are
   retried up to `--retries` times (default 8) with exponential backoff 2^n s (capped at 60 s, jitter +-25%); a
-  `Retry-After` header is honoured (up to 120 s). Other 4xx fail at once. `--timeout` (default 600 s) is per request;
-  reasoning models at high effort can take minutes per call.
+  `Retry-After` header is honoured (up to 120 s). Other 4xx fail at once, except a 400 whose message says
+  "Function tools with reasoning_effort are not supported": the proxy sometimes sends a call to a deployment that
+  refuses the parameter, and the same call succeeds on the next attempt (it happened to 2 of 48 Terra episodes in
+  December 2026). `--timeout` (default 600 s) is the socket timeout, which urllib applies to each read, so it does
+  not bound a response that arrives slowly; reasoning models at high effort can take minutes per call. One Terra run
+  stalled for hours inside a model call in December 2026; it was killed and resumed with `--resume`.
 - A rejected optional parameter (a 400 that names it) fails the episode at its first call, because silently running a
   different reasoning effort would change the experiment. With `--drop-unsupported-params` the parameter is dropped
   for the rest of the run, a warning is printed and the log records it in `harness.params_dropped`.

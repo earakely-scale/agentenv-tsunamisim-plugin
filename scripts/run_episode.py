@@ -83,6 +83,10 @@ MAX_NUDGES = 0  # default --nudges: a reply with no tool call ends the turn (doc
 NOTE_CHARS = 2000
 SUMMARY_NOTE_CHARS = 300
 RETRY_STATUS = frozenset({408, 409, 425, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524, 529})
+# A 400 that is retried anyway: the proxy sometimes routes a call to a deployment that refuses a parameter the
+# model's main deployment takes (seen December 2026: "Function tools with reasoning_effort are not supported for
+# gpt-6.1-terra in /v1/chat/completions"). The same request succeeds on the next attempt.
+TRANSIENT_400_MARKERS = ("Function tools with reasoning_effort are not supported",)
 OPTIONAL_PARAMS = ("reasoning_effort", "max_completion_tokens", "temperature")
 # Provider fields some models need back on later calls (Claude thinking blocks, Gemini thought signatures).
 ECHO_FIELDS = ("reasoning_content", "thinking_blocks", "provider_specific_fields")
@@ -234,8 +238,9 @@ class ChatClient:
             except Exception:  # noqa: BLE001
                 text = ""
             hdrs = {k.lower(): v for k, v in (e.headers.items() if e.headers else [])}
-            raise APIError(e.code, _error_message(text) or str(e.reason or ""), e.code in RETRY_STATUS,
-                           _retry_after(hdrs)) from None
+            msg = _error_message(text) or str(e.reason or "")
+            retry = e.code in RETRY_STATUS or (e.code == 400 and any(m in msg for m in TRANSIENT_400_MARKERS))
+            raise APIError(e.code, msg, retry, _retry_after(hdrs)) from None
         except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException, OSError) as e:
             raise APIError(None, f"{type(e).__name__}: {getattr(e, 'reason', e)}", True) from None
         try:

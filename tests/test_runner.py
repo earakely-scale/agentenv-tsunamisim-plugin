@@ -178,6 +178,32 @@ def test_client_gives_up_after_retries_and_network_errors_retry():
     assert n["calls"] == 3 and ei.value.retryable and ei.value.status is None
 
 
+def test_client_retries_the_misrouted_400_but_no_other_400():
+    misroute = json.dumps({"error": {"message": "litellm.BadRequestError: AzureException - Function tools with "
+                                                "reasoning_effort are not supported for gpt-6.1-terra in "
+                                                "/v1/chat/completions."}})
+    script = [_http_error(400, misroute), _Resp({"ok": 1})]
+
+    def opener(req, timeout):
+        x = script.pop(0)
+        if isinstance(x, Exception):
+            raise x
+        return x
+
+    c = R.ChatClient("http://x/v1", KEY, retries=3, sleep=lambda s: None, opener=opener)
+    stats = {}
+    assert c.call("POST", "/chat/completions", {}, stats)[0] == {"ok": 1}
+    assert stats["retry_status"] == {"400": 1}
+
+    def bad(req, timeout):
+        raise _http_error(400, '{"error": {"message": "Unsupported value: \'reasoning_effort\'"}}')
+
+    c = R.ChatClient("http://x/v1", KEY, retries=3, sleep=lambda s: None, opener=bad)
+    with pytest.raises(R.APIError) as ei:
+        c.call("POST", "/chat/completions", {})
+    assert ei.value.status == 400 and not ei.value.retryable
+
+
 # ---------------------------------------------------------------- the driver on the fixture
 
 def run_fake(tmp_path, policy, headers=None, tag="fake", **over):
