@@ -14,6 +14,7 @@ scorer are unchanged.
 | `metrics.py` | Modelled vs observed: DART peak ratio and arrival error, Aida K and kappa at tide-gauge zones |
 | `inversion.py` | M1: patches on a USGS fault, smoothed NNLS slip inversion from DART windows (`docs/v2/hindcast.md`) |
 | `sitefactor.py` | M1: tide-gauge site factors fitted leave-one-event-out, Aida on the held-out events |
+| `published.py` | M1a/M1b: published tsunami-constrained sources (manifest, FSP or sea-surface grid), first-wave peaks, log-ratio statistics |
 
 | Script | What |
 |---|---|
@@ -21,6 +22,7 @@ scorer are unchanged.
 | `scripts/v2_fetch_ffm.py` | Fetches the USGS finite-fault products and pins their SHA-256 in `data/v2/hindcast/ffm_sources.json` |
 | `scripts/v2_hindcast.py` | `run` (one event), `metrics`, `check-ffm`, `all` |
 | `scripts/v2_m1.py` | The M1 gate: raw-USGS runs, event selection, patch Green's functions (`--basis`), inversions (`--fw`), forward runs, gate, lag diagnosis (`lags`) |
+| `scripts/v2_m1a.py` | M1a (gated solver test from published sources: `fetch`, `check`, `run`, `gate`) and M1b (source scatter: `m1b`) |
 
 Commands (macOS or Linux, Python 3.11 with numpy; the bathymetry build also needs netCDF4):
 

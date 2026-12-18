@@ -107,8 +107,9 @@ runs/v2/seasons/<season>/manifest.json             # seed, prior version, catalo
    location: early saturating magnitudes, then W-phase, then later revisions.
 5. **Truth.** V1's truth processor runs on the gauge series. Tier 1 scores on the noise-free synthetic series times
    a known site term (decision 1): the gauge's fixed site factor f_g times a per-event site term exp(ε), with
-   ε ~ N(0, σ_site²) drawn independently for each gauge and episode (decision 9). The oracle knows f_g and σ_site but
-   not ε.
+   ε ~ N(0, σ_site²) drawn independently for each gauge and episode (decisions 9 and 11; σ_site = 0.38). The oracle
+   knows f_g and σ_site but not ε. The source's own error is not in ε: it lives in the prior, where the truth's slip
+   is drawn (decision 10, source-error model).
 6. **Oracle tables** (below) and the manifest row. The manifest holds hashes of every file.
 
 ### Oracle (Tier 1: exact by enumeration)
@@ -356,14 +357,41 @@ rewritten when M2 starts.
      pooled within-gauge variance. This corrects the leave-one-event-out inflation: a pair's LOEO residual is
      n_g/(n_g − 1) × (x_ge − mean_g x), so the raw spread of the LOEO residuals (the log of the LOEO κ) overstates
      σ_site, by √2 for a gauge seen twice. The fixed factor mean_g x is not part of σ_site.
-   - **Measured value.** σ_site = 0.56 (exp(σ) = 1.75), from the round-3 gate line: 73 pairs at the 23 gauges seen
-     in at least 2 events, 50 degrees of freedom, standard error about 0.06. The other lines give 0.53–0.58 (round 2
+   - **Measured value (one-way).** 0.56 (exp(σ) = 1.75), from the round-3 gate line: 73 pairs at the 23 gauges seen
+     in at least 2 events, 50 degrees of freedom, standard error about 0.06. Superseded for the truth by decision 11
+     (σ_site = 0.38, the two-way value). The other lines give 0.53–0.58 (round 2
      0.53, raw USGS 0.58). For comparison, the raw LOEO residual spread is 0.67 (κ 1.98).
-   - **For review: event-wide part.** Part of that spread is shared by all gauges of an event, mostly the source's
-     amplitude error. Fitting a gauge effect and an event effect together (`sitefactor.site_term_spread_twoway`)
-     leaves σ = 0.38 (exp 1.46, 41 degrees of freedom), with an event-effect std of 0.42. In Tier 1 the truth comes from the synthetic source itself, so an event-wide source error
-     is already represented by the source uncertainty; using the two-way value for σ_site would avoid counting it
-     twice. The decision as written uses the one-way value.
+   - **Event-wide part.** Part of that spread is shared by all gauges of an event, mostly the source's amplitude
+     error. Fitting a gauge effect and an event effect together (`sitefactor.site_term_spread_twoway`) leaves
+     σ = 0.38 (exp 1.46, 41 degrees of freedom), with an event-effect std of 0.42. Decision 11 adopts 0.38.
+
+10. **M1 splits into two parts (2026-12-18, approved by the maintainer).**
+    - **M1a, the solver test, is gated.** The solver runs from published, tsunami-constrained slip models (or
+      initial sea surfaces) that their authors inverted from many DARTs and gauges, so a miss is the solver's, not a
+      2–3-DART inversion's. Bars, fixed before any result:
+      - DART first-wave peaks, window onset − 5 to onset + 35 min: at least 2/3 within 20%, median ratio in
+        [0.8, 1.25]. A per-DART time shift of up to ± 5 min places the comparison window only; it never scales an
+        amplitude. In-sample DARTs (used by the source's authors) and held-out DARTs are reported apart; the gate
+        pools them and says how many are held out.
+      - Far-field (> 1500 km) arrivals within 3%, for at least 80%.
+      - Gauges: Aida K in [0.8, 1.25] and κ ≤ 2.0, leave-one-event-out site factors as in 2–3c.
+      - At least 4 events with a published tsunami-constrained source, chosen by availability and licence, not by
+        results.
+    - **M1b, source scatter, is reported, not gated.** How well a 2–3-DART inversion (round 3) and raw USGS models
+      predict held-out DART first waves: the median, σ_ln and the shares within 20% and 50%, megathrust events and
+      others apart, with the bias separated from the scatter.
+    - **Source-error model (for the synthetic prior).** M1b's measured spread becomes the source error of the
+      synthetic prior: what a forecaster's early source estimate (USGS-like, or a few-DART inversion) gets wrong
+      about the true source. It splits into an event-wide amplitude factor (between-event σ, shared by all DARTs and
+      gauges of an event) and a DART-to-DART scatter (within-event σ). The truth's slip is a fresh draw from the
+      continuous prior (decision 8); the products the agent sees (`magstream`, inversions) are that truth seen
+      through this error model. The numbers are in "M1. Hindcast gate", round 4.
+11. **σ_site = 0.38 (2026-12-18, approved by the maintainer).** The Tier-1 truth's random per-event site term
+    (decision 9) uses the gauge-and-event-specific part of the gauge scatter from the two-way fit
+    (`sitefactor.site_term_spread_twoway`, round-3 gate line): σ_site = 0.38 (exp 1.46, 41 degrees of freedom).
+    The one-way value, 0.56 (exp 1.75, 50 degrees of freedom), is recorded but not used: it contains the event-wide
+    part (event-effect std 0.42), which is mostly the source's amplitude error. In Tier 1 the source error is
+    already in the truth through the prior (decision 10's source-error model), so using 0.56 would count it twice.
 
 How M1 applies decisions 2–3 (implementation choices, fixed before any held-out comparison; details in
 `docs/v2/hindcast.md`):
