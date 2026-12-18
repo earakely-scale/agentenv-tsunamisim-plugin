@@ -1,0 +1,412 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" lang="ja">
+  <title>高頻度（地震火山）</title>
+  <subtitle>JMAXML publishing feed</subtitle>
+  <updated>2026-12-18T22:37:26+09:00</updated>
+  <id>https://www.data.jma.go.jp/developer/xml/feed/eqvol.xml#short_1797601046</id>
+  <link rel="related" href="https://www.jma.go.jp/"/>
+  <link rel="self" href="https://www.data.jma.go.jp/developer/xml/feed/eqvol.xml"/>
+  <link rel="hub" href="http://alert-hub.appspot.com/"/>
+  <rights type="html"><![CDATA[
+<a href="https://www.jma.go.jp/jma/kishou/info/coment.html">利用規約</a>,
+<a href="https://www.jma.go.jp/jma/en/copyright.html">Terms of Use</a>
+]]></rights>
+  <entry>
+    <title>震源・震度に関する情報</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218133718_0_VXSE53_010000.xml</id>
+    <updated>2026-12-18T13:37:18Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218133718_0_VXSE53_010000.xml"/>
+    <content type="text">【震源・震度情報】１８日２２時３４分ころ、地震がありました。</content>
+  </entry>
+  <entry>
+    <title>震源・震度に関する情報</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218131006_0_VXSE53_010000.xml</id>
+    <updated>2026-12-18T13:10:06Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218131006_0_VXSE53_010000.xml"/>
+    <content type="text">【震源・震度情報】１８日２１時５５分ころ、地震がありました。</content>
+  </entry>
+  <entry>
+    <title>長周期地震動に関する観測情報</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218130508_0_VXSE62_010000.xml</id>
+    <updated>2026-12-18T13:05:08Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218130508_0_VXSE62_010000.xml"/>
+    <content type="text">【長周期地震動に関する観測情報】１８日２１時５５分ころの地震により、長周期地震動階級２を観測した地域があります。</content>
+  </entry>
+  <entry>
+    <title>津波警報・注意報・予報a</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218130055_0_VTSE41_010000.xml</id>
+    <updated>2026-12-18T13:00:55Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218130055_0_VTSE41_010000.xml"/>
+    <content type="text">【津波予報】津波予報（若干の海面変動）を発表しました。</content>
+  </entry>
+  <entry>
+    <title>震源・震度に関する情報</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218125953_0_VXSE53_010000.xml</id>
+    <updated>2026-12-18T12:59:53Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218125953_0_VXSE53_010000.xml"/>
+    <content type="text">【震源・震度情報】１８日２１時５５分ころ、地震がありました。</content>
+  </entry>
+  <entry>
+    <title>震度速報</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218125923_0_VXSE51_010000.xml</id>
+    <updated>2026-12-18T12:59:22Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218125923_0_VXSE51_010000.xml"/>
+    <content type="text">【震度速報】１８日２１時５５分ころ、地震による強い揺れを感じました。震度３以上が観測された地域をお知らせします。</content>
+  </entry>
+  <entry>
+    <title>震源に関する情報</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218125827_0_VXSE52_010000.xml</id>
+    <updated>2026-12-18T12:58:27Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218125827_0_VXSE52_010000.xml"/>
+    <content type="text">【震源に関する情報】きょう１８日２１時５５分ころ、地震がありました。</content>
+  </entry>
+  <entry>
+    <title>震度速報</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218125824_0_VXSE51_010000.xml</id>
+    <updated>2026-12-18T12:58:22Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218125824_0_VXSE51_010000.xml"/>
+    <content type="text">【震度速報】１８日２１時５５分ころ、地震による強い揺れを感じました。震度３以上が観測された地域をお知らせします。</content>
+  </entry>
+  <entry>
+    <title>震度速報</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218125753_0_VXSE51_010000.xml</id>
+    <updated>2026-12-18T12:57:52Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218125753_0_VXSE51_010000.xml"/>
+    <content type="text">【震度速報】１８日２１時５５分ころ、地震による強い揺れを感じました。震度３以上が観測された地域をお知らせします。</content>
+  </entry>
+  <entry>
+    <title>震度速報</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218125653_0_VXSE51_010000.xml</id>
+    <updated>2026-12-18T12:56:52Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218125653_0_VXSE51_010000.xml"/>
+    <content type="text">【震度速報】１８日２１時５５分ころ、地震による強い揺れを感じました。震度３以上が観測された地域をお知らせします。</content>
+  </entry>
+  <entry>
+    <title>震度速報</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218125638_0_VXSE51_010000.xml</id>
+    <updated>2026-12-18T12:56:37Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218125638_0_VXSE51_010000.xml"/>
+    <content type="text">【震度速報】１８日２１時５５分ころ、地震による強い揺れを感じました。震度３以上が観測された地域をお知らせします。</content>
+  </entry>
+  <entry>
+    <title>震源・震度に関する情報</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218125239_0_VXSE53_270000.xml</id>
+    <updated>2026-12-18T12:52:39Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218125239_0_VXSE53_270000.xml"/>
+    <content type="text">【震源・震度情報】１８日２１時５０分ころ、地震がありました。</content>
+  </entry>
+  <entry>
+    <title>震源・震度に関する情報</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218124503_0_VXSE53_270000.xml</id>
+    <updated>2026-12-18T12:45:03Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218124503_0_VXSE53_270000.xml"/>
+    <content type="text">【震源・震度情報】１８日２１時４２分ころ、地震がありました。</content>
+  </entry>
+  <entry>
+    <title>震源・震度に関する情報</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218111719_0_VXSE53_010000.xml</id>
+    <updated>2026-12-18T11:17:19Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218111719_0_VXSE53_010000.xml"/>
+    <content type="text">【震源・震度情報】１８日２０時１４分ころ、地震がありました。</content>
+  </entry>
+  <entry>
+    <title>降灰予報（定時）</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218110036_0_VFVO53_010000.xml</id>
+    <updated>2026-12-18T11:00:00Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218110036_0_VFVO53_010000.xml"/>
+    <content type="text">【火山名　桜島　降灰予報（定時）】　現在、桜島は噴火警戒レベル３（入山規制）です。桜島で噴火が発生した場合には、１８日２１時から２４時までは火口から東方向、１９日０９時から１２時までは火口から東方向に降灰が予想されます。</content>
+  </entry>
+  <entry>
+    <title>降灰予報（定時）</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218110031_0_VFVO53_010000.xml</id>
+    <updated>2026-12-18T11:00:00Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218110031_0_VFVO53_010000.xml"/>
+    <content type="text">【火山名　阿蘇山　降灰予報（定時）】　現在、阿蘇山は噴火警戒レベル２（火口周辺規制）です。阿蘇山で噴火が発生した場合には、１８日２１時から２４時までは火口から北東方向、１９日０９時から１２時までは火口から東方向に降灰が予想されます。</content>
+  </entry>
+  <entry>
+    <title>降灰予報（定時）</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218110040_0_VFVO53_010000.xml</id>
+    <updated>2026-12-18T11:00:00Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218110040_0_VFVO53_010000.xml"/>
+    <content type="text">【火山名　薩摩硫黄島　降灰予報（定時）】　現在、薩摩硫黄島は噴火警戒レベル２（火口周辺規制）です。薩摩硫黄島で噴火が発生した場合には、１８日２１時から２４時までは火口から南西方向、１９日０９時から１２時までは火口から南西方向に降灰が予想されます。</content>
+  </entry>
+  <entry>
+    <title>降灰予報（定時）</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218110047_0_VFVO53_010000.xml</id>
+    <updated>2026-12-18T11:00:00Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218110047_0_VFVO53_010000.xml"/>
+    <content type="text">【火山名　霧島山（新燃岳）　降灰予報（定時）】　現在、霧島山（新燃岳）は噴火警戒レベル２（火口周辺規制）です。霧島山（新燃岳）で噴火が発生した場合には、１８日２１時から２４時までは火口から東方向、１９日０９時から１２時までは火口から東方向に降灰が予想されます。</content>
+  </entry>
+  <entry>
+    <title>降灰予報（定時）</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218110043_0_VFVO53_010000.xml</id>
+    <updated>2026-12-18T11:00:00Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218110043_0_VFVO53_010000.xml"/>
+    <content type="text">【火山名　諏訪之瀬島　降灰予報（定時）】　現在、諏訪之瀬島は噴火警戒レベル２（火口周辺規制）です。諏訪之瀬島で噴火が発生した場合には、１８日２１時から２４時までは火口から南西方向、１９日０９時から１２時までは火口から南西方向に降灰が予想されます。</content>
+  </entry>
+  <entry>
+    <title>降灰予報（定時）</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218080030_0_VFVO53_010000.xml</id>
+    <updated>2026-12-18T08:00:00Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218080030_0_VFVO53_010000.xml"/>
+    <content type="text">【火山名　阿蘇山　降灰予報（定時）】　現在、阿蘇山は噴火警戒レベル２（火口周辺規制）です。阿蘇山で噴火が発生した場合には、１８日２１時から２４時までは火口から北東方向、１９日０９時から１２時までは火口から東方向に降灰が予想されます。</content>
+  </entry>
+  <entry>
+    <title>降灰予報（定時）</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218080034_0_VFVO53_010000.xml</id>
+    <updated>2026-12-18T08:00:00Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218080034_0_VFVO53_010000.xml"/>
+    <content type="text">【火山名　桜島　降灰予報（定時）】　現在、桜島は噴火警戒レベル３（入山規制）です。桜島で噴火が発生した場合には、１８日２１時から２４時までは火口から東方向、１９日０９時から１２時までは火口から東方向に降灰が予想されます。</content>
+  </entry>
+  <entry>
+    <title>降灰予報（定時）</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218080038_0_VFVO53_010000.xml</id>
+    <updated>2026-12-18T08:00:00Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218080038_0_VFVO53_010000.xml"/>
+    <content type="text">【火山名　薩摩硫黄島　降灰予報（定時）】　現在、薩摩硫黄島は噴火警戒レベル２（火口周辺規制）です。薩摩硫黄島で噴火が発生した場合には、１８日２１時から２４時までは火口から南西方向、１９日０９時から１２時までは火口から南西方向に降灰が予想されます。</content>
+  </entry>
+  <entry>
+    <title>降灰予報（定時）</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218080042_0_VFVO53_010000.xml</id>
+    <updated>2026-12-18T08:00:00Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218080042_0_VFVO53_010000.xml"/>
+    <content type="text">【火山名　諏訪之瀬島　降灰予報（定時）】　現在、諏訪之瀬島は噴火警戒レベル２（火口周辺規制）です。諏訪之瀬島で噴火が発生した場合には、１８日２１時から２４時までは火口から南西方向、１９日０９時から１２時までは火口から南西方向に降灰が予想されます。</content>
+  </entry>
+  <entry>
+    <title>降灰予報（定時）</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218080046_0_VFVO53_010000.xml</id>
+    <updated>2026-12-18T08:00:00Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218080046_0_VFVO53_010000.xml"/>
+    <content type="text">【火山名　霧島山（新燃岳）　降灰予報（定時）】　現在、霧島山（新燃岳）は噴火警戒レベル２（火口周辺規制）です。霧島山（新燃岳）で噴火が発生した場合には、１８日２１時から２４時までは火口から東方向、１９日０９時から１２時までは火口から東方向に降灰が予想されます。</content>
+  </entry>
+  <entry>
+    <title>火山の状況に関する解説情報</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218070500_0_VFVO51_400000.xml</id>
+    <updated>2026-12-18T07:05:00Z</updated>
+    <author>
+      <name>福岡管区気象台</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218070500_0_VFVO51_400000.xml"/>
+    <content type="text">【火山名  阿蘇山  火山の状況に関する解説情報】＜火口周辺警報（噴火警戒レベル２、火口周辺規制）が継続＞
+　１２月１１日から１８日１５時までの阿蘇山の活動状況をお知らせします。</content>
+  </entry>
+  <entry>
+    <title>火山の状況に関する解説情報</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218070320_0_VFVO51_400000.xml</id>
+    <updated>2026-12-18T07:03:20Z</updated>
+    <author>
+      <name>福岡管区気象台　鹿児島地方気象台</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218070320_0_VFVO51_400000.xml"/>
+    <content type="text">【火山名  諏訪之瀬島  火山の状況に関する解説情報】＜火口周辺警報（噴火警戒レベル２、火口周辺規制）が継続＞
+　１２月１１日から１８日１５時までの諏訪之瀬島の活動状況をお知らせします。</content>
+  </entry>
+  <entry>
+    <title>火山の状況に関する解説情報</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218070225_0_VFVO51_400000.xml</id>
+    <updated>2026-12-18T07:02:25Z</updated>
+    <author>
+      <name>福岡管区気象台　鹿児島地方気象台</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218070225_0_VFVO51_400000.xml"/>
+    <content type="text">【火山名  薩摩硫黄島  火山の状況に関する解説情報】＜火口周辺警報（噴火警戒レベル２、火口周辺規制）が継続＞
+　１２月１１日から１８日１５時までの薩摩硫黄島の活動状況をお知らせします。</content>
+  </entry>
+  <entry>
+    <title>火山の状況に関する解説情報</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218070121_0_VFVO51_400000.xml</id>
+    <updated>2026-12-18T07:01:21Z</updated>
+    <author>
+      <name>福岡管区気象台　鹿児島地方気象台</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218070121_0_VFVO51_400000.xml"/>
+    <content type="text">【火山名  桜島  火山の状況に関する解説情報】＜火口周辺警報（噴火警戒レベル３、入山規制）が継続＞
+　１２月１４日から１８日１５時までの桜島の活動状況をお知らせします。南岳山頂火口及び昭和火口から１ｋｍを超えて飛散する大きな噴石や小規模な火砕流を伴う噴火が発生するおそれがあります。</content>
+  </entry>
+  <entry>
+    <title>火山の状況に関する解説情報</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218070037_0_VFVO51_400000.xml</id>
+    <updated>2026-12-18T07:00:37Z</updated>
+    <author>
+      <name>福岡管区気象台　鹿児島地方気象台</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218070037_0_VFVO51_400000.xml"/>
+    <content type="text">【火山名  霧島山（新燃岳）  火山の状況に関する解説情報】＜火口周辺警報（噴火警戒レベル２、火口周辺規制）が継続＞
+　１２月１１日から１８日１５時までの新燃岳の活動状況をお知らせします。新燃岳火口から概ね２ｋｍの範囲では、噴火に伴う弾道を描いて飛散する大きな噴石などに警戒してください。</content>
+  </entry>
+  <entry>
+    <title>火山の状況に関する解説情報</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218070013_0_VFVO51_016000.xml</id>
+    <updated>2026-12-18T07:00:13Z</updated>
+    <author>
+      <name>札幌管区気象台</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218070013_0_VFVO51_016000.xml"/>
+    <content type="text">【火山名  北海道駒ヶ岳  火山の状況に関する解説情報】＜火口周辺警報（噴火警戒レベル２、火口周辺規制）が継続＞
+　北海道駒ヶ岳では、引き続き小噴火が発生する可能性があります。</content>
+  </entry>
+  <entry>
+    <title>火山の状況に関する解説情報</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218070006_0_VFVO51_010000.xml</id>
+    <updated>2026-12-18T07:00:06Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218070006_0_VFVO51_010000.xml"/>
+    <content type="text">【火山名  浅間山  火山の状況に関する解説情報】＜噴火予報（噴火警戒レベル１、活火山であることに留意）が継続＞
+　浅間山では、地震回数は多いものの、増減を繰り返しつつ徐々に減少しています。</content>
+  </entry>
+  <entry>
+    <title>火山の状況に関する解説情報</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218070005_0_VFVO51_016000.xml</id>
+    <updated>2026-12-18T07:00:05Z</updated>
+    <author>
+      <name>札幌管区気象台</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218070005_0_VFVO51_016000.xml"/>
+    <content type="text">【火山名  十勝岳  火山の状況に関する解説情報】＜火口周辺警報（噴火警戒レベル２、火口周辺規制）が継続＞
+　十勝岳では、火山活動の活発な状態が継続しています。今後も６２ー２火口から概ね１．５ｋｍの範囲に影響を及ぼす噴火が発生する可能性があります。</content>
+  </entry>
+  <entry>
+    <title>降灰予報（定時）</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218050035_0_VFVO53_010000.xml</id>
+    <updated>2026-12-18T05:00:00Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218050035_0_VFVO53_010000.xml"/>
+    <content type="text">【火山名　桜島　降灰予報（定時）】　現在、桜島は噴火警戒レベル３（入山規制）です。桜島で噴火が発生した場合には、１８日２１時から２４時までは火口から東方向に降灰が予想されます。</content>
+  </entry>
+  <entry>
+    <title>降灰予報（定時）</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218050030_0_VFVO53_010000.xml</id>
+    <updated>2026-12-18T05:00:00Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218050030_0_VFVO53_010000.xml"/>
+    <content type="text">【火山名　阿蘇山　降灰予報（定時）】　現在、阿蘇山は噴火警戒レベル２（火口周辺規制）です。阿蘇山で噴火が発生した場合には、１８日２１時から２４時までは火口から北東方向に降灰が予想されます。</content>
+  </entry>
+  <entry>
+    <title>降灰予報（定時）</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218050039_0_VFVO53_010000.xml</id>
+    <updated>2026-12-18T05:00:00Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218050039_0_VFVO53_010000.xml"/>
+    <content type="text">【火山名　薩摩硫黄島　降灰予報（定時）】　現在、薩摩硫黄島は噴火警戒レベル２（火口周辺規制）です。薩摩硫黄島で噴火が発生した場合には、１８日２１時から２４時までは火口から南西方向に降灰が予想されます。</content>
+  </entry>
+  <entry>
+    <title>降灰予報（定時）</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218050042_0_VFVO53_010000.xml</id>
+    <updated>2026-12-18T05:00:00Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218050042_0_VFVO53_010000.xml"/>
+    <content type="text">【火山名　諏訪之瀬島　降灰予報（定時）】　現在、諏訪之瀬島は噴火警戒レベル２（火口周辺規制）です。諏訪之瀬島で噴火が発生した場合には、１８日２１時から２４時までは火口から南西方向に降灰が予想されます。</content>
+  </entry>
+  <entry>
+    <title>降灰予報（定時）</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218050046_0_VFVO53_010000.xml</id>
+    <updated>2026-12-18T05:00:00Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218050046_0_VFVO53_010000.xml"/>
+    <content type="text">【火山名　霧島山（新燃岳）　降灰予報（定時）】　現在、霧島山（新燃岳）は噴火警戒レベル２（火口周辺規制）です。霧島山（新燃岳）で噴火が発生した場合には、１８日２１時から２４時までは火口から東方向に降灰が予想されます。</content>
+  </entry>
+  <entry>
+    <title>震源・震度に関する情報</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218041332_0_VXSE53_270000.xml</id>
+    <updated>2026-12-18T04:13:32Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218041332_0_VXSE53_270000.xml"/>
+    <content type="text">【震源・震度情報】１８日１３時１０分ころ、地震がありました。</content>
+  </entry>
+  <entry>
+    <title>震源・震度に関する情報</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261218034301_0_VXSE53_270000.xml</id>
+    <updated>2026-12-18T03:43:01Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261218034301_0_VXSE53_270000.xml"/>
+    <content type="text">【震源・震度情報】１８日１２時４０分ころ、地震がありました。</content>
+  </entry>
+</feed>
