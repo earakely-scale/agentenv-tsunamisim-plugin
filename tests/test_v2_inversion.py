@@ -256,3 +256,28 @@ def test_shift_removes_least_squares_shrinkage():
     assert inversion.moment_nm(ps, s1) == pytest.approx(inversion.moment_nm(ps, true), rel=0.1)
     assert np.median([d["fit_peak_ratio"] for d in info0["darts"]]) < 0.9 < \
         np.median([d["fit_peak_ratio"] for d in info1["darts"]])
+
+
+def test_r3b_split_top_band_and_rake_components():
+    sfs = fault(n_rows=12, n_cols=20, dx=10.0, dz=8.0, lat0=0.0, lon0=150.0)
+    ps = inversion.make_patches(sfs, band_edges=inversion.R3B_BAND_EDGES)
+    assert len(ps) == 40 and {p.band for p in ps} == {0, 1, 2, 3}
+    area = {b: sum(p.area_km2 for p in ps if p.band == b) for b in range(4)}
+    tot = sum(area.values())
+    assert [round(area[b] / tot, 3) for b in range(4)] == [0.167, 0.167, 0.333, 0.333]
+    old = inversion.make_patches(sfs)                          # bands 2, 3 are the round-2 bands 1, 2
+    assert {(p.band - 1, p.col, p.members) for p in ps if p.band >= 2} == \
+        {(p.band, p.col, p.members) for p in old if p.band >= 1}
+    # slip s in the patch rake = s / (2 cos 45) on each of the two components (linear uplift)
+    lat = np.arange(-2.0, 2.0, 0.05)
+    lon = np.arange(148.0, 152.0, 0.05)
+    grid = Grid(z=np.full((lat.size, lon.size), -4000.0), lon0=float(lon[0]), lat0=float(lat[0]), d=0.05)
+    cfg = hindcast.HindcastConfig(source_margin_deg=1.0)
+    js, is_ = hindcast.source_box(sfs, grid, cfg.source_margin_deg)
+    p = ps[13]
+    one = hindcast.box_uplift(inversion.patch_subfaults(sfs, p, 2.0), grid, js, is_, cfg.horizontal)
+    two = sum(hindcast.box_uplift(inversion.patch_subfaults(sfs, p, 2.0 / math.sqrt(2.0), o), grid, js, is_,
+                                  cfg.horizontal) for o in inversion.R3B_RAKE_OFFSETS)
+    assert np.max(np.abs(one - two)) <= 1e-12 * np.max(np.abs(one))
+    mag = inversion.component_slip(np.array([3.0, 4.0, 1.0, 0.0]), inversion.R3B_RAKE_OFFSETS)
+    assert np.allclose(mag, [5.0, 1.0])

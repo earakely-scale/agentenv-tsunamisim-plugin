@@ -62,6 +62,11 @@ INV_WIN_AFTER_MIN = 60
 FW_BEFORE_MIN = 5
 FW_AFTER_MIN = 35
 MAX_SHIFT_MIN = 5
+# Round 3, step 2 basis "r3b" (fixed before its results): the shallowest third of the fault split into two bands of
+# equal area (band edges at area quantiles 1/6, 1/3, 2/3: 4 bands x 10 columns), and two slip components per patch
+# at the patch rake -45 and +45 degrees, both non-negative.
+R3B_BAND_EDGES = (1.0 / 6.0, 1.0 / 3.0, 2.0 / 3.0)
+R3B_RAKE_OFFSETS = (-45.0, 45.0)
 
 
 @dataclass(frozen=True)
@@ -106,7 +111,10 @@ def circular_mean_deg(angles, weights) -> float:
     return math.degrees(math.atan2(float(np.sum(w * np.sin(r))), float(np.sum(w * np.cos(r)))))
 
 
-def depth_bands(subfaults: list[ffm.Subfault], n_bands: int = N_BANDS) -> np.ndarray:
+def depth_bands(subfaults: list[ffm.Subfault], n_bands: int = N_BANDS,
+                edges: tuple[float, ...] | None = None) -> np.ndarray:
+    """Band of each subfault by its area quantile q (module docstring): equal bands, or, with ``edges`` (increasing
+    quantiles in (0, 1)), band = the number of edges <= q."""
     z = np.array([s.depth_km for s in subfaults])
     a = np.array([_area(s) for s in subfaults])
     tot = a.sum()
@@ -115,7 +123,11 @@ def depth_bands(subfaults: list[ffm.Subfault], n_bands: int = N_BANDS) -> np.nda
     for k in range(len(subfaults)):
         less = a[z < z[k] - eps].sum()
         eq = a[np.abs(z - z[k]) <= eps].sum()
-        out[k] = min(n_bands - 1, math.floor(n_bands * (less + 0.5 * eq) / tot))
+        q = (less + 0.5 * eq) / tot
+        if edges is None:
+            out[k] = min(n_bands - 1, math.floor(n_bands * q))
+        else:
+            out[k] = sum(1 for e in edges if e <= q)
     return out
 
 
@@ -129,9 +141,13 @@ def strike_columns(subfaults: list[ffm.Subfault], n_cols: int = N_COLS) -> np.nd
     return np.minimum(n_cols - 1, np.floor(n_cols * (u - lo) / (hi - lo)).astype(np.int64))
 
 
-def make_patches(subfaults: list[ffm.Subfault], n_bands: int = N_BANDS, n_cols: int = N_COLS) -> list[Patch]:
-    """The patching rule of the module docstring. Patches are ordered by (band, column)."""
-    band = depth_bands(subfaults, n_bands)
+def make_patches(subfaults: list[ffm.Subfault], n_bands: int = N_BANDS, n_cols: int = N_COLS,
+                 band_edges: tuple[float, ...] | None = None) -> list[Patch]:
+    """The patching rule of the module docstring. Patches are ordered by (band, column). ``band_edges`` replaces the
+    equal-area bands by bands between the given area quantiles (``R3B_BAND_EDGES``)."""
+    if band_edges is not None:
+        n_bands = len(band_edges) + 1
+    band = depth_bands(subfaults, n_bands, band_edges)
     col = strike_columns(subfaults, n_cols)
     patches = []
     for b in range(n_bands):
@@ -153,9 +169,17 @@ def make_patches(subfaults: list[ffm.Subfault], n_bands: int = N_BANDS, n_cols: 
     return patches
 
 
-def patch_subfaults(subfaults: list[ffm.Subfault], patch: Patch, slip_m: float = 1.0) -> list[ffm.Subfault]:
-    """The patch's subfaults with uniform slip ``slip_m`` in the patch rake."""
-    return [replace(subfaults[i], slip_m=slip_m, rake=patch.rake) for i in patch.members]
+def patch_subfaults(subfaults: list[ffm.Subfault], patch: Patch, slip_m: float = 1.0,
+                    rake_offset: float = 0.0) -> list[ffm.Subfault]:
+    """The patch's subfaults with uniform slip ``slip_m`` in the patch rake plus ``rake_offset`` degrees."""
+    return [replace(subfaults[i], slip_m=slip_m, rake=patch.rake + rake_offset) for i in patch.members]
+
+
+def component_slip(s: np.ndarray, offsets: tuple[float, ...]) -> np.ndarray:
+    """Slip magnitude per patch from component slips ``s`` (ordered patch-major: index p * n + j for offset j)."""
+    s = np.asarray(s, dtype=float).reshape(-1, len(offsets))
+    th = np.radians(np.asarray(offsets))
+    return np.hypot(s @ np.cos(th), s @ np.sin(th))
 
 
 def laplacian(patches: list[Patch], n_cols: int = N_COLS) -> np.ndarray:
