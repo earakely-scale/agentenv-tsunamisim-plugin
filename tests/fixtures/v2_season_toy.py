@@ -70,8 +70,12 @@ def make_store(path: Path) -> tuple[Path, list[dict]]:
     return path, darts
 
 
-def make_catalogue(store_path: Path, path: Path, n: int = 10) -> O.Catalogue:
+def make_catalogue(store_path: Path, path: Path, n: int = 10, zone_disc: Path | None = None) -> O.Catalogue:
+    """The toy catalogue; with ``zone_disc`` (discrepancy params) every row carries its own zone discrepancy
+    (``zonedisc``), its perturbed zone series written beside ``path``."""
+    from tsunamisim_v2 import discrepancy as Dz
     from tsunamisim_v2 import greens
+    from tsunamisim_v2 import zonedisc as ZD
 
     store = greens.GreensStore(store_path)
     zones = C.zone_table(store.ids)
@@ -92,7 +96,17 @@ def make_catalogue(store_path: Path, path: Path, n: int = 10) -> O.Catalogue:
     eps = np.stack([C.site_eps(params, 99, i, len(gauge_ids)) for i in range(n)])
     etas = np.tile(np.array([3600.0 + 60.0 * (7 * store.ids["gauge"].index(z["gauge"]) % 300) for z in zones]),
                    (n, 1))
-    out = C.outcomes(store, zones, sc, etas, eps[:, :len(zones)], table)
+    sc["index"] = np.arange(100, 100 + n)
+    meta = {"toy": True}
+    if zone_disc is None:
+        out = C.outcomes(store, zones, sc, etas, eps[:, :len(zones)], table)
+    else:
+        disc = Dz.load_params(zone_disc)
+        series = path.with_name(path.stem + "_zone_series.npy")
+        out, zser, zinfo = ZD.outcomes(store, zones, sc, etas, eps[:, :len(zones)], table, disc["gauge"], 99)
+        np.save(series, zser)
+        np.savez(ZD.rows_path(series), **zinfo)
+        meta["zone_disc"] = ZD.meta(disc, "toy", 99, zones, series.name, n)
     cat = O.Catalogue(tag="toy-catalogue-xq7", index=np.arange(100, 100 + n), mw=sc["mw"],
                       hypo=np.column_stack([rng.uniform(44, 54, n), rng.uniform(148, 162, n), rng.uniform(10, 40, n)]),
                       centroid=np.column_stack([rng.uniform(44, 54, n), rng.uniform(148, 162, n),
@@ -101,7 +115,7 @@ def make_catalogue(store_path: Path, path: Path, n: int = 10) -> O.Catalogue:
                       indptr=sc["indptr"], units=sc["units"], slip=sc["slip_m"], n_src=N_SRC,
                       zone_ids=[z["zone_id"] for z in zones], observed=out["observed"], Y=C.Y(out).astype(float),
                       T_z=out["T_z"].astype(float), T_end=out["T_end"].astype(float), gauge_ids=gauge_ids, eps=eps,
-                      censored=out["censored"], meta={"toy": True})
+                      censored=out["censored"], meta=meta)
     O.write_catalogue(path, cat)
     return cat
 
@@ -143,6 +157,7 @@ class ToyPool:
         return [(float(a), float(round(b, 3))) for a, b in zip(t, h, strict=True)]
 
 
-def season_config(gen, tmp: Path, cat_path: Path, store_path: Path, seed: int = 987654321987, out: str = ""):
+def season_config(gen, tmp: Path, cat_path: Path, store_path: Path, seed: int = 987654321987, out: str = "",
+                  **kw):
     return gen.SeasonConfig(season="toy", seed=seed, n=6, catalogue=str(cat_path), store=str(store_path),
-                            mode="catalogue", dry_run=True, out=out or str(tmp / "season"))
+                            mode="catalogue", dry_run=True, out=out or str(tmp / "season"), **kw)

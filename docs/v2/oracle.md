@@ -44,6 +44,16 @@ outcomes were computed with. The other 16 are the extra gauges.
   - At a gauge, the residual is raw − tide_agent and the signal is f_g·exp(ε_g)·Σ slip·G.
   - At a DART, the residual is height − tide and the signal is Σ slip·G minus its value at the origin, because a
     bottom-pressure sensor rides out the coseismic uplift, as the emulator models it.
+  - The event-mode residuals are re-levelled (v2-oracle-0.3). Their median over the last 15 back-filled samples
+    before the origin is set to the AR model's mean. Those samples carry no signal and are released with the first
+    event-mode samples (trigger + latency), so this is causal.
+    - Why: the tide is fitted on the 15-min samples visible at the page. Those can end hours before the origin
+      (6-h batches), so at the origin the tide is off by 1.4 cm (median over the catconv season; 4 cm at the 90th
+      percentile; 19 of 7,585 streams by more than 1 m). The 1-min innovation sd is about 1 mm.
+    - On the pre-origin samples, held out 30 min ahead, re-levelling cuts the rms error from 16σ to 3σ (medians;
+      44σ to 8σ at the 90th percentile).
+    - In the first catconv run one episode (index 328) had an 8 cm offset at DART 21416. It drew the posterior to a
+      wrong Mw 9.1 row in the first hour, and the Bayes action's realised cost was 55–99 against an expected 0.13.
   - The likelihood is a sum of one-step innovation terms. A term counts from the time its sample and the two
     samples before it are all visible. The tests check it against `ar_loglik` differences.
 
@@ -119,7 +129,7 @@ cell with q between 0.13 and 0.87 fails. The season report gives the certificate
 4. Check (b): compare like with like on M1's cleaned metric, with and without the discrepancy.
 5. No full season until the certificate passes on a dry run.
 
-### The model (`src/tsunamisim_v2/discrepancy.py`, v2-disc-1)
+### The model (`src/tsunamisim_v2/discrepancy.py`, v2-disc-2)
 
 Per station, on the 1-min lattice (k = minutes after the origin), from the unperturbed series x:
 
@@ -132,6 +142,14 @@ Per station, on the 1-min lattice (k = minutes after the origin), from the unper
 - c_j = σ_c(t′_j)·z_j and e_j = σ_e(t′_j)·w_j. Here z and w are independent stationary AR(1) chains with lag-1
   correlation ρ, and t′_j is the block centre's time after T + τ. The profile σ(t′) runs from (c0, e0) up to
   35 min to (c1, e1) from 70 min, linear between.
+- **Additive waveform residual** (v2-disc-2, the lead's decision of 2026-12-19): x′ gains
+  a(k) = κ(k − T − τ)·env(k − τ)·ξ(k) for k ≥ 0.
+  - env is the local rms of x, centred, over 15 min (±7).
+  - ξ is a stationary unit AR(1) process over the lattice minutes, with e-fold `xi_efold`.
+  - κ(t′) has the same profile as σ: κ0 up to 35 min, κ1 from 70 min.
+  - It carries the waveform-shape error that the block terms cannot. M1's residual rms is 0.85 of the observed rms
+    at DARTs and 1.26 at gauges. At DARTs it decorrelates within minutes (fitted e-fold 2.6 min); at gauges the fit
+    makes it slow (26 min).
 - Gauges: the discrepancy acts before f_g·e^ε, so it adds to the site term ε. M1's gauge residuals show
   waveform-level error beyond ε: rms residual / rms observed is 1.26, and the H2 spread is 0.56 against 0.38 from ε
   alone. A gauge that is a zone's truth gauge shares its draw with the zone, so the zone's truth is that gauge's
@@ -142,8 +160,12 @@ Per station, on the 1-min lattice (k = minutes after the origin), from the unper
 
 **In the oracle** (`oracle.station_loglik_disc`, `discrepancy.station_loglik`):
 
-- Given τ, the data are linear-Gaussian in (z, w). A Kalman filter over each station's whitened AR(2) innovations
-  integrates them exactly. Its state is the standardised (z, w) of the open blocks: two for 1-min streams.
+- Given τ, the data are linear-Gaussian in (z, w, ξ). A Kalman filter over each station's whitened AR(2)
+  innovations integrates them exactly.
+  - Its state is the standardised (z, w) of the open blocks (two for 1-min streams), plus ξ at the minutes the
+    coming innovations need.
+  - A ξ minute enters from its AR(1) law given its nearest held neighbours. This is exact by the Markov property.
+  - It is dropped once every later innovation needs only later minutes.
 - τ is summed out by logsumexp over (scenario, shift) pairs.
 - Increments use the same baseline as the plain path (−u²/2σ²), so a zero signal gives 0.
 - Tests check the filter against the dense Gaussian marginal to 1e-11, and the FFBS draws (below) against the dense
@@ -161,34 +183,62 @@ Per station, on the 1-min lattice (k = minutes after the origin), from the unper
 41 far-field arrivals, with run tag pacific_4m_sf0.985_pub. The fit ran on the EC2 box on the original npz. This is
 post-hoc calibration data, not a gate result.
 
-**Method.** The fit uses type-II maximum likelihood (ML-II) with the oracle's own filter, each station's white
-noise at M1's σ.
+**Method (v2-disc-2).** The whole model, residual included, is refitted jointly by type-II maximum likelihood
+(ML-II) with the oracle's own filter, each station's white noise at M1's σ. The fit ran on the EC2 box
+(`fit --maxiter 400`, about 70 min).
 
 - **Arrival.** r_τ = rms(Δt/T) of the far-field arrival residuals: n = 41, sd 2.4 min, r_τ 0.0067. The DART shift
   mean and its floor are 0. Gauge shifts come from M1's cross-correlation shifts with xcorr ≥ 0.7 (n = 27): median
   5.0 min, MAD-sd 4.45 min, cap 12.
-- **DART first wave.** The free ML-II fit put too much on the first wave: the world's spread on high-SNR stations
-  was 0.27 against 0.14 observed. So (c0, e0) are held on the curve that matches M1's first-wave spread on
-  SNR ≥ 10 stations (n = 25, sd_ln 0.142). That curve is c0 = r cos φ, e0 = r sin φ / (2π/15). ML-II picks φ
-  (7-point grid) and (c1, e1, ρ).
+- **DART, free fit.** ML-II on (c0, c1, e0, e1, ρ, κ0, κ1, ξ e-fold) over the 37 held-out DARTs' windows
+  [onset − 10, onset + 120] min. It stopped at the iteration cap (598 evaluations) without converging. As in
+  v2-disc-1, the free fit puts far too much on the first wave: the world's first-wave spread on high-SNR stations
+  is 0.48 against 0.14 observed.
+- **DART, first wave matched.** The first-wave terms (c0, e0, κ0) keep the free fit's direction and are scaled
+  together (factor 0.134) until the world's first-wave spread on SNR ≥ 10 stations (n = 25) equals M1a's, 0.142.
+  Then the later terms (c1, e1, ρ, κ1, ξ e-fold) are refitted by ML-II given them (converged, 234 evaluations). The
+  first-wave terms are re-matched once afterwards (factor 1.09), because κ1 and ξ reach into the window.
+  - This replaces v2-disc-1's φ grid on (c0, e0): with κ0 there are three first-wave terms, not two.
   - The matching uses high-SNR stations because at low SNR the spread is mostly noise: noise alone gives 0.21 on
     all 37 stations.
-- **Gauges.** ML-II on (μ_a, c0, c1, e0, e1, ρ), with ε integrated by 9-point Gauss–Hermite (48 gauges with usable
-  records). Then all of (μ_a, c, e) is scaled so that the world's median H2 ratio matches M1a's (1.00), because
-  the site factors are fitted on H2 and the maximum of a perturbed series is biased up.
+- **Gauges.** ML-II on (μ_a, c0, c1, e0, e1, ρ, κ0, κ1, ξ e-fold), with ε integrated by 9-point Gauss–Hermite, over
+  the first 4 h after onset of the 48 gauges with usable records. It stopped at the iteration cap (570 evaluations,
+  54 min) without converging; its point is used as it is. Then all of (μ_a, c, e, κ) is scaled (factor 0.984) so
+  that the world's median H2 ratio matches M1a's (1.00), because the site factors are fitted on H2 and the maximum
+  of a perturbed series is biased up.
 
-| Class | μ_τ, s_τ, r_τ, cap | μ_a | c0 → c1 | e0 → e1 (min) | ρ | Check |
-|---|---|---|---|---|---|---|
-| DART | 0, 0, 0.0067, 12 | 1 | 0.136 → 1.56 | 0.187 → 1.02 | 0.003 | First-wave sd_ln: world 0.142 vs observed 0.142 (SNR ≥ 10); 0.241 vs 0.213 on all 37 |
-| Gauge | 5.0, 4.45, 0, 12 | 0.361 | 0.645 → 0.526 | 1.65 → 1.43 | 0.001 | H2 sd_ln: world 0.520 vs observed 0.561; ε alone 0.388; median 1.00 vs 1.00 (scale 0.646) |
+| Class | μ_τ, s_τ, r_τ, cap | μ_a | c0 → c1 | e0 → e1 (min) | ρ | κ0 → κ1 | ξ e-fold |
+|---|---|---|---|---|---|---|---|
+| DART | 0, 0, 0.0067, 12 | 1 | 0.113 → 1.23 | 0.000 → 0.98 | 0.34 | 0.124 → 0.91 | 2.6 min |
+| Gauge | 5.0, 4.45, 0, 12 | 0.088 | 0.797 → 0.570 | 0.622 → 0.808 | 0.41 | 0.600 → 1.14 | 26 min |
+
+Checks, on the same records (world: 400 draws per station for the peaks, 20 for the rms):
+
+| Check | M1a observed (cleaned) | World, v2-disc-2 | v2-disc-2 with κ = 0 | World, v2-disc-1 |
+|---|---|---|---|---|
+| DART first-wave sd_ln, SNR ≥ 10 (n = 25) | 0.142 | 0.142 (matched) | | 0.142 (matched) |
+| DART first-wave sd_ln, all 37 | 0.213 (noise alone 0.211) | 0.243 | | 0.241 |
+| DART residual rms / observed rms, pooled (median), n = 37 | 1.04 (0.85) | 0.97 (0.90) | 0.99 (0.92) | |
+| Gauge H2 sd_ln, LOEO pairs (n = 58) | 0.561 | 0.471 (ε alone 0.374) | | 0.520 (ε alone 0.388) |
+| Gauge H2 median ratio | 1.00 | 1.00 (matched) | | 1.00 (matched) |
+| Gauge residual rms / observed rms, pooled (median), n = 48 | 1.34 (1.23) | 1.19 (1.19) | 1.59 (1.55) | |
+
+The rms rows are recomputed here on the fit windows (DARTs: onset − 10 to + 120 min; gauges: the first 4 h), so
+they differ a little from M1's summary (0.85 and 1.26).
 
 How to read it:
 
-- At DARTs the first wave is reproduced to 14%. Later blocks (≥ 70 min after arrival) are mostly unpredictable:
-  c1 = 1.56. M1's residual rms is 0.85 of the observed rms over the whole window, against 0.20 on the first-wave
-  peak.
-- At gauges the modelled waveform carries little beyond the H2 level. μ_a is small and c and e are large, as
-  M1's gauge residuals say: rms ratio 1.26, and shifting barely helps.
+- **DARTs.** The first wave is still reproduced to 14%, and the waveform rms ratio now matches M1a's (median 0.90
+  against 0.85). The residual takes part of the later error from the block terms: c1 falls from 1.56 to 1.23 and
+  e0 goes to 0. Its e-fold is 2.6 min, close to the lead's estimate of about 2 min.
+- **Gauges.** The residual is large and slow: κ rises from 0.60 to 1.14 with an e-fold of 26 min, so it is
+  long-period error (harbour response and unmodelled long-period energy), not minute-scale noise. μ_a is small
+  (0.09), as before: the modelled waveform carries little beyond the H2 level. The rms ratio is close to M1a's
+  (1.19 against 1.23 median).
+- **The gauge H2 spread falls short.** It is 0.47 against 0.56 observed; v2-disc-1 gave 0.52. Part of the gauge
+  error moved from the multiplicative block terms, which move peaks, into the additive residual, which moves the
+  rms more than the peak. Only the median is matched; matching the spread as well would need a second constraint,
+  which is the lead's call. The gauge fit also did not converge at the cap.
 
 **Source error in the M1a residuals.** M1a's residuals hold the published sources' own error as well as
 propagation, site and noise. They are used as they are, so the discrepancy is an upper bound for propagation error,
@@ -200,8 +250,8 @@ events, so little of it is in M1a's DART residuals.
 ### DRY RUN dry4: gap and ESS with the discrepancy alone (12 episodes, local)
 
 The catalogue is the 500-row dry catalogue, the truth is continuous on the dry store (255 unit sources), and the
-generator is v2-season-3 with the parameters above. The table gives medians over episodes, with the 90th
-percentile in brackets. The gap is the log-likelihood of the true scenario minus that of the best catalogue row
+generator is v2-season-3 with v2-disc-1's parameters (before the residual). The table gives medians over episodes,
+with the 90th percentile in brackets. The gap is the log-likelihood of the true scenario minus that of the best catalogue row
 (stations with the discrepancy integrated, plus ComCat).
 
 | Minutes after origin | 5 | 10 | 15 | 20 | 30 | 45 | 60 | 90 | 120 | 180 | 360 | 720 |
@@ -348,6 +398,297 @@ does not use the catalogue at all. Its counterpart is the SE certificate, which 
 more N) cell by cell. The proposal is to drop the gate for the refined oracle, or to run it only for information
 once the certificate passes. The physics agent's no-data stand-in moved 3.9% from 10k to 20k (informational).
 
+## Experiment: catalogue-truth convergence (pre-stated rule, committed before the run)
+
+**Why** (the lead, 2026-12-19). Catalogue truth with exact enumeration gives a deterministic verifier, which the
+maintainer prefers. The risk is that the oracle profits from the catalogue's sparsity, which is knowledge an agent
+cannot have. If the oracle's Bayes risk is stable in the catalogue size N, that is not happening. In catalogue mode
+this experiment is the catalogue Bayes-risk gate (`catalogue.bayes_risk_stability`).
+
+**Setup.**
+
+- Catalogue: the physics agent's 8′ 7-row catalogue, the 40,000-row extension (`..._n40000_s20261219`; its first
+  20,000 rows are byte-identical to n20000), on the full 602-unit 8′ store.
+- World: the released-solution layer and the full station discrepancy (v2-disc-2, with the additive residual).
+  - A catalogue row is (source, 62 site terms ε, the discrepancy of each zone point). The zone discrepancy is drawn
+    from the row's own seed (catalogue seed, catalogue index, zone station), so row i is the same in the 10k, 20k
+    and 40k catalogues. The row's outcomes are V1's truth on its perturbed zone series. A zone whose truth point is
+    a gauge shares that gauge's draw, as in continuous mode, so the gauge's record is the truth.
+  - This makes the truth a deterministic function of the row, as ε already was, which exact enumeration needs.
+  - Every other station's discrepancy (DARTs, the extra gauges) is drawn per episode, and the oracle integrates it
+    exactly (the Kalman filter). At a zone gauge the oracle uses each row's own draw.
+- Oracle: exact enumeration over all N rows, with no cut, at N = 10k, 20k and 40k. A row's log-likelihood does not
+  depend on N, so one pass over the 40k rows gives all three posteriors (the first N rows, renormalised).
+- Paired design: each episode's truth is drawn uniformly from the first 10,000 rows, and the episode is scored by
+  all three oracles. By exchangeability such a truth is a valid draw for each N.
+
+**What is reported.**
+
+- The Bayes risk of an episode under N, R_N = Σ over zone-minutes of the Bayes action's posterior expected cost
+  (`EC_bayes`, V1's cost weights). Also, for information, the Bayes action's realised cost against the truth.
+- The paired differences Δ₁ = R_20k − R_10k and Δ₂ = R_40k − R_20k: their means relative to the mean of R_40k
+  (respectively R_20k), with SE = sd(Δ)/√n over that mean.
+- The posterior's effective rows (ESS) over time, under each N.
+- ρ(R3) and ρ(R2) under each N (`regret.rho`, baseline R0).
+- The oracle's cost per episode at each N (wall time, 6 workers).
+- As many episodes as local compute allows (at most 6 workers), aiming at a paired SE under 1% of the risk. If that
+  is not feasible, the report says what is.
+
+**The rule** (fixed before the run):
+
+- N passes if doubling it changes the risk by less than 2% and the SE resolves it:
+  |mean Δ| / mean R + 1.96 SE < 0.02.
+- If 20k → 40k passes, Tier 1 adopts catalogue truth with exact enumeration, at the smallest N that passes (10k if
+  10k → 20k also passes, otherwise 20k).
+- If not, the report gives the trend and the N it implies (|Δ| fitted as a power of N through the two doublings
+  and extrapolated to the N where a doubling changes the risk by 2%), and the lead decides.
+- Numbers come from the 8′ catalogue and store, not the final 4′ r14 store.
+
+**Implementation** (written after the rule was committed and before the run; it does not change the rule).
+
+- Rows with their own zone discrepancy: `src/tsunamisim_v2/zonedisc.py`.
+  - Row i's draw at zone station s comes from the seed sha256("zonedisc|catalogue seed|catalogue index|s").
+  - The catalogue build (`v2_generate_season.py catalogue --zone-disc`, or this experiment's `build`) writes each
+    row's perturbed zone series (float32, minutes 0–1440) beside the catalogue npz. The catalogue meta records the
+    discrepancy file's sha256 and the series' sha256.
+  - The generator refuses a season whose gauge discrepancy differs from the catalogue's.
+- Oracle: `oracle.run_episode_nested`.
+  - One pass gives every N. Zone gauges use the rows' own series (`zone_gauge_loglik`); the other stations go
+    through the Kalman filter.
+  - Rows whose series is still zero at every minute an innovation can reach get exactly zero increments, so the
+    filter skips them. This is exact.
+- **Staged enumeration.** Exact enumeration over 24 h took 330 s per episode for 2,000 rows on one core, about 2 h
+  for 40k. So the run enumerates in stages ending at 15, 30, 60, 120, 240, 480 and 960 min, then the horizon.
+  - At each stage's end, a row leaves an oracle if its log posterior is 50 nats below that oracle's best row. Its
+    weight is then below e⁻⁵⁰ of the best's, and it would have to gain 50 nats on the best row to matter again.
+  - The surviving rows' likelihood is recomputed from the origin at the next stage.
+  - The `validate` stage compares this with unpruned enumeration on the first episodes and reports the largest
+    table difference.
+- Δ normalisation. The rule's text pairs Δ₁ with R_40k "respectively", which reads backwards. The report gives each
+  doubling relative to the larger N of its pair, and also relative to the smaller. It flags any case where the two
+  verdicts differ.
+- Diagnostic (`variant`). The same episodes are re-run with an oracle that reads zone gauges like every other
+  station: it integrates their discrepancy and does not know each row's own residual. This shows how much of the
+  collapse comes from the rows' zone residuals, which N does not dilute.
+
+**Run 1 and run 2** (written before run 2's results existed).
+
+- Run 1 (generator v2-season-3, oracle v2-oracle-0.2) completed 600 episodes. Checking it showed two defects in how
+  real DART records reach the oracle: redeployment steps, and the event-mode level (both described under "The
+  oracle" and "Which stations are used"). Run 1 is reported as found, beside run 2.
+- Run 2 (v2-season-4, v2-oracle-0.3) uses the same seed, so the same truths, days and origins. The rule is
+  applied to run 2.
+- Run 2's size, 1,200 episodes, was fixed before any run-2 result was seen. Run 1's paired SE for 20k → 40k was
+  0.40% of risk at 600 episodes; 1,200 brings it near 0.28%, which is what a change near 1.5% needs to be resolved
+  under 2%. The report also gives run 2 at its first 600 episodes.
+
+## Results: catalogue-truth convergence (2026-12-19)
+
+All numbers in this section come from the real 8′ catalogue and store:
+- the physics agent's n40000 extension, with each row's own zone discrepancy (`oracle_catalogue_n40000_zd.npz`, digest
+  d1488daa…);
+- the full 602-unit 8′ store;
+- discrepancy v2-disc-2.
+
+They are not dry-run numbers, and they do not come from the final 4′ r14 store. Run 2 used generator v2-season-4,
+oracle v2-oracle-0.3 and seed 720261219, with 1,200 episodes. Its truths were drawn uniformly from the first 10,000
+rows: 439 threat, 363 advisory and 398 null.
+
+**Outcome under the rule.** 20k → 40k passes and 10k → 20k does not. **By the rule, Tier 1 adopts catalogue truth
+with exact enumeration at N = 20,000.**
+
+| Doubling (run 2, 1,200 episodes) | Mean Δ / mean R (larger N) | SE | Bound (\|Δ\| + 1.96 SE) | Verdict | Same, relative to the smaller N |
+|---|---|---|---|---|---|
+| 10k → 20k | +2.84% | 0.50% | 3.82% | fail | +2.93% ± 0.51%, bound 3.93%, fail |
+| 20k → 40k | +1.37% | 0.24% | 1.85% | **pass** | +1.39% ± 0.25%, bound 1.88%, pass |
+
+- The two normalisations give the same verdicts.
+- The paired SEs (0.24% and 0.50% of risk) are under the 1% aimed at.
+- How close the pass is:
+  - The bound is 1.85% against 2%. At 600 episodes the same data would not have passed: run 2's first 600 give a
+    bound of 2.23%, and so does run 1.
+  - The size of 1,200 was fixed before any run-2 result was seen, so the verdict stands under the rule.
+  - A split by time, done after the verdict ("Diagnostic: a third doubling" below), shows the pass is not
+    produced by catalogue-sampling noise in the first 10 minutes. The part after minute 10 passes alone: +1.40% ±
+    0.23%, bound 1.84%.
+  - The pass rests on the pooled risk. By stratum, 20k → 40k passes only for null episodes:
+
+    | Stratum | 20k → 40k | Bound | Verdict |
+    |---|---|---|---|
+    | Threat | +1.50% ± 0.41% | 2.30% | fail |
+    | Advisory | +1.78% ± 0.51% | 2.77% | fail |
+    | Null | +0.85% ± 0.35% | 1.54% | pass |
+
+**The trend.** The risk rises with N, and each doubling adds about half as much as the one before.
+- |Δ| fits N^−a with a = 1.05.
+- A doubling changes the risk by 2% at N ≈ 14,000 and by 1% at N ≈ 27,000.
+- Summing the remaining doublings, the infinite-catalogue risk would be about 1.3% above R_40k and 2.7% above R_20k.
+- So the N = 20k oracle states the risk about 3% lower than a catalogue that leaves the oracle nothing to exploit.
+  Fitting only the part after minute 10 (below) gives a slower decline, and about 3.6% instead of 2.7%.
+
+| N | Mean R | Realised cost of the Bayes action, mean | ρ(R3) ± SE | ρ(R2) ± SE |
+|---|---|---|---|---|
+| 10,000 | 0.2181 | 0.206 | 0.805 ± 0.028 | 0.995 ± 0.043 |
+| 20,000 | 0.2245 | 0.205 | 0.805 ± 0.028 | 0.995 ± 0.042 |
+| 40,000 | 0.2276 | 0.214 | 0.805 ± 0.028 | 0.995 ± 0.042 |
+
+- ρ does not move with N: R3 changes by under 0.0001, R2 by under 0.00005. A policy's regret (its expected cost
+  under the oracle's posterior minus the Bayes action's) is about 300 times the oracle's risk: 65 per episode for R0,
+  against R ≈ 0.22. So the risk's 1–3% change with N barely reaches ρ.
+- Against run 1, on the same 600 episodes at 10k:
+
+  | | ρ(R3) | ρ(R2) |
+  |---|---|---|
+  | Run 1 | 0.807 | 0.941 |
+  | Run 2 | 0.776 ± 0.036 | 0.933 ± 0.045 |
+
+  The all-1,200 values in the table above include the second 600 episodes. Every difference is within about 1.5
+  SE.
+
+**Posterior effective rows (ESS) over time.** Each cell is the median over episodes, with the 10th–90th percentiles
+in brackets.
+
+| N | 5 min | 10 min | 15 min | 20 min | 25 min | 30 min | 40 min | 60 min |
+|---|---|---|---|---|---|---|---|---|
+| 10,000 | 10,000 (9,737–10,000) | 62 (2–7,461) | 18 (1–2,691) | 1.27 (1.00–26.8) | 1.00 (1.00–4.31) | 1.00 (1.00–2.92) | 1.00 (1.00–1.49) | 1.00 |
+| 20,000 | 20,000 (19,502–20,000) | 123 (3–14,905) | 34 (1–5,589) | 1.71 (1.00–50.1) | 1.02 (1.00–7.28) | 1.00 (1.00–4.52) | 1.00 (1.00–1.92) | 1.00 |
+| 40,000 | 40,000 (38,931–40,000) | 239 (5–29,984) | 62 (1–10,578) | 2.26 (1.00–96.9) | 1.09 (1.00–12.4) | 1.00 (1.00–8.13) | 1.00 (1.00–2.71) | 1.00 |
+
+- Up to 15 min, ESS grows in proportion to N: the rows that fit the first data are a fixed fraction of the
+  catalogue.
+- From 20 min to 30 min the posterior narrows to one row at every N. The N-trend in R comes from minutes 10–60
+  (see the split by time below).
+- Rows kept after the 15-min stage (median): 997, 1,984 and 3,993. After the 30-min stage: 20, 42 and 80. From the
+  60-min stage on, one row is kept.
+
+**The oracle's cost per episode** (one core per episode, 6 workers, on the local machine; another 6-worker job
+shared the machine throughout, so these times are on the high side).
+
+| N | Staged enumeration of that N alone (6 episodes) | Unpruned enumeration |
+|---|---|---|
+| 10,000 | 7.0 s | 1,972 s and 2,091 s (2 episodes) |
+| 20,000 | 8.7 s | about 1.1 h (scaled) |
+| 40,000 | 11.8 s | about 2.2 h (scaled) |
+
+- The run's joint pass serves all three N at once: 9.8 s mean, 9.3 s median, 13.8 s at the 90th percentile and
+  26 s at most.
+- Playing the agents on the episode adds 2.3 s.
+
+**Pruning check** (N = 10k, episodes 0 and 1, staged against unpruned enumeration).
+- R agrees to 1e-6: 0.161093 against 0.161092, and 0.394079 against 0.394079.
+- The largest table difference is 4.7e-4 (in a3, b and p), and the Bayes levels are equal.
+- The 50-nat pruning is not exact in principle, because a pruned row could regain weight. Here it changes nothing
+  that matters.
+
+**Calibration: realised against expected cost.**
+- Run 2: the mean of C − EC for the Bayes action is −0.014 ± 0.008 at 40k (−0.012 at 10k, −0.019 at 20k). The
+  largest realised cost in an episode is 4.5. The oracle's expected cost is honest.
+- Run 1: +0.82 ± 0.49. Three episodes cost 55–264, all from the two DART defects that v2-season-4 and
+  v2-oracle-0.3 fixed.
+- Is the truth the oracle's best row (run 2, first 300 episodes, N = 10k)?
+
+  | Minute | 15 | 60 | 240 | 1439 |
+  |---|---|---|---|---|
+  | Episodes where the truth is the best row | 97 | 296 | 300 | 300 |
+
+  - At 15 min the truth trails the best row by 0.7 nats (median), 3.7 at the 90th percentile and 19.7 at most.
+  - The four misses at 60 min are Mw 7.5–8.1 events, and all four are resolved by 240 min.
+  - Run 1's failure at the horizon in this range (episode 224, DART 21416's step) is gone.
+
+**Run 1, as found** (v2-season-3, v2-oracle-0.2, 600 episodes, the same seed).
+
+| | Mean R (10k / 20k / 40k) | 10k → 20k | 20k → 40k | a | N for 2% per doubling |
+|---|---|---|---|---|---|
+| Run 1 | 0.2176 / 0.2240 / 0.2273 | +2.87% ± 0.76%, bound 4.37%, fail | +1.45% ± 0.39%, bound 2.23%, fail | 0.98 | 14,450 |
+| Run 2, first 600 | 0.2184 / 0.2243 / 0.2277 | +2.66% ± 0.75%, bound 4.13%, fail | +1.46% ± 0.40%, bound 2.23%, fail | 0.87 | 13,900 |
+| Run 2, all 1,200 | 0.2181 / 0.2245 / 0.2276 | +2.84% ± 0.50%, bound 3.82%, fail | +1.37% ± 0.24%, bound 1.85%, pass | 1.05 | 14,000 |
+
+- On the same 600 episodes the DART fixes leave the trend where it was.
+- The truths are the same in both runs; mean R_10k is 0.2176 in run 1 and 0.2184 in run 2.
+- The fixes change the calibration and the outliers, not the convergence.
+
+**Diagnostic: the rows' own zone residuals** (`variant`, the first 96 episodes). This oracle reads the zone gauges
+like every other station: it integrates their discrepancy and does not know each row's own residual.
+
+| Oracle | Mean R (10k / 20k / 40k) | 10k → 20k | 20k → 40k |
+|---|---|---|---|
+| Exact (the run) | 0.2157 / 0.2185 / 0.2240 | +1.28% ± 0.82% | +2.47% ± 1.36% |
+| Zone gauges integrated | 0.2417 / 0.2468 / 0.2616 | +2.07% ± 1.28% | +5.65% ± 2.01% |
+
+- Not knowing the rows' residuals raises the risk by 12–17%.
+- The N-trend becomes steeper. For 20k → 40k it is +5.65%, against +2.47% for the exact oracle on the same
+  episodes (and +1.37% over all 1,200). This is 96 episodes, so the SEs are wide.
+- The integrated oracle's ESS is higher at every minute; at 40k and 15 min it is 163 against 97 (medians).
+- How to read it: in catalogue mode the zone residual is part of the row, so the exact oracle is the correct Bayes
+  oracle of that world. Part of its stability in N comes from that per-row knowledge. Once the wave reaches a zone
+  gauge, the gauge's record singles out the row. An agent that does not hold the catalogue's residuals cannot do
+  this.
+
+**Diagnostic: a third doubling, and where in time the trend lives** (written after the rule's verdict; it does not
+change it).
+- The run-2 episodes whose truth row is below 5,000 (589 episodes) were re-scored with the 5k oracle as well. Those
+  below 2,500 (283 episodes) were also scored with a 2.5k oracle. At the shared N, R matches the run's to 7e-7.
+
+  | Episodes | 2.5k → 5k | 5k → 10k | 10k → 20k | 20k → 40k |
+  |---|---|---|---|---|
+  | Truth below 5,000 (589) | | −0.49% ± 0.39% | +2.92% ± 0.74% | +1.70% ± 0.38% |
+  | Truth below 2,500 (283) | +1.99% ± 0.71% | −0.34% ± 0.52% | +3.91% ± 1.45% | +0.98% ± 0.39% |
+
+  The trend is not a clean power of N: 5k → 10k shows no rise. In 427 of the 589 episodes the risk falls a little
+  (median −0.0034).
+- Splitting the Bayes risk by minute after the origin shows why (240 of those episodes, oracles at 5k–40k).
+  - At 40k, 26% of the risk accrues in the first 5 min and 48% in minutes 5–10. Over minutes 0–10 the posterior is
+    still broad (median ESS at 10 min: 62 at 10k, 239 at 40k).
+
+  | Doubling (240 episodes) | Minutes 0–10 | After minute 10 | All |
+  |---|---|---|---|
+  | 5k → 10k | −1.68% ± 0.15% | +0.70% ± 0.64% | −0.98% ± 0.67% |
+  | 10k → 20k | +0.54% ± 0.40% | +2.74% ± 1.40% | +3.28% ± 1.63% |
+  | 20k → 40k | −0.14% ± 0.18% | +2.08% ± 0.71% | +1.94% ± 0.74% |
+
+  - Minutes 0–10: the change takes either sign. For 5k → 10k it is nearly the same in every episode: 214 of 240
+    fall in minutes 5–10.
+    - While the posterior is broad, its predictive is the mix of outcomes among the thousands of rows that match
+      the magnitude, and that mix is a property of this catalogue's draw. The first 5,000 rows have a zone peak
+      over 1 m in 38.2% of rows; rows 5,000–9,999 have one in 35.9%.
+    - So this part of Δ is catalogue sampling, shared by all episodes. The episode SE does not cover it. A
+      catalogue drawn with another seed would move it.
+  - After minute 10: the risk rises at every doubling. This is the part in which the catalogue's sparsity helps
+    the oracle.
+- The same split over all 1,200 run-2 episodes. The bands sum to the run's R to 2e-16.
+
+  | Doubling (1,200 episodes) | Minutes 0–10 | After minute 10 | All |
+  |---|---|---|---|
+  | 10k → 20k | +0.53% ± 0.13% | +2.31% ± 0.44% (bound 3.17%) | +2.84% ± 0.50% |
+  | 20k → 40k | −0.03% ± 0.07% | +1.40% ± 0.23% (bound 1.84%) | +1.37% ± 0.24% |
+
+  - At 40k, 27% of the risk is in minutes 0–5, 50% in minutes 5–10, 13% in minutes 10–15 and 10% after that.
+  - For 20k → 40k the broad-posterior part is nil. So the pass does not come from the catalogue-sampling term:
+    the part after minute 10 passes on its own (bound 1.84%).
+  - That part falls from 2.31% to 1.40% per doubling, a factor of 0.61 (a = 0.72), slower than the pooled fit's
+    halving. On that part alone:
+    - a doubling changes the risk by 2% at N ≈ 12,000 and by 1% at N ≈ 32,000;
+    - the infinite-catalogue risk is about 2.2% above R_40k and about 3.6% above R_20k.
+  - The catalogue-sampling term is −1.7% of R for 5k → 10k (on the 240 episodes), +0.5% for 10k → 20k and
+    −0.0% for 20k → 40k. It shrinks as the added block grows, and at 20k → 40k it is too small to change the
+    verdict.
+
+**Caveats.**
+- The store is 8′, not r14, and the discrepancy is v2-disc-2. The gauge part of v2-disc-2 under-spreads H2 (0.47
+  against 0.56 observed), so the zone residuals that separate the rows are somewhat smaller than real ones.
+- The noise model is known to be misspecified:
+  - The real-day noise gate fails (`data/v2/realdays/noise_gate.json`: reject rate 0.99 for dart15 and 0.94 for
+    gauges).
+  - About 6% of gauge records carry pre-origin spikes over 0.5 m.
+  - The dart15 tide is extrapolated from the page's batch.
+
+  None of this differs by N, so it bears on the level of R, not on the paired differences. It could bear on how
+  fast the posterior collapses.
+- The level-step rule leaves out about one good DART per episode (under "Which stations are used"). Again this is
+  the same for every N.
+- Δ is taken relative to the larger N. The rule's text reads the other way round. Both normalisations are reported
+  above, and they agree.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
@@ -374,13 +715,30 @@ once the certificate passes. The physics agent's no-data stand-in moved 3.9% fro
    - DART 1-min samples: AR(2) fitted on the emulator's own 1-min background over the day before the origin, built
      from the station's AR model plus the background level, written to the millimetre.
    - Innovation sd floors: 1 mm for gauges and 15-min DART samples, 0.2 mm for 1-min DART samples.
-   - DART tide: V1's `tide_fit` on the pre-origin samples visible at the page, kept fixed for the episode.
+   - DART tide: V1's `tide_fit` on the pre-origin samples visible at the page, kept fixed for the episode. The
+     event-mode residuals are then re-levelled on their own back-filled pre-origin samples (v2-oracle-0.3).
    - Decision 12 found the DART AR coverage too low (0.63). If SBC fails because of the DARTs, inflate their
      variance.
 8. **Which stations are used.**
    - A gauge needs a receiver in the Green's-function store.
    - A DART needs a receiver within 50 km of its real-day position (V1's rule: the deployment in place, else the
      current position) and at least a day of 15-min data in the 3 days before the origin.
+   - **A DART is left out if its real 15-min record steps by more than 1 m between consecutive samples**
+     (v2-season-4, `dropped.dart_level_step`). Such a step is a redeployment or a sensor reset, not sea level; the
+     pool holds steps from 8 m to 2 km. The check runs on the real record over the emulator's whole span, before
+     the signal is added, and across gaps. Dropping is the conservative side.
+     - **It drops too much** (found in run 2's season, after the run started). Run 2's 1,200 episodes drop 1.09
+       DARTs per episode (605 episodes drop at least one; 24.5 DARTs are kept on average). In a random 60 of those
+       drops, 55 are tide across a transmission gap: 1.0–2.6 m between samples 1–37 h apart. Only 5 are real level
+       changes, of 11.5 m to 1.2 km. So the rule leaves out about one good DART per episode, most often in the
+       Aleutians and the Gulf of Alaska (46403 in 16% of episodes).
+     - Proposed fix (not made; run 2's generator was fixed before it ran): test the step on the residual from a
+       tide fit to the whole record, or let the threshold grow with the gap.
+     - Why: the oracle's tide sees only one side of the step, so the residuals on the other side are off by metres.
+       In the first catconv run (v2-season-3) three of 600 episodes had a step between the page's tide fit and the
+       data used (DARTs 21415, 21416, 21419; 35–87 m). The oracle put all its weight on a wrong row from 60 min at
+       the latest, with margins of 10⁶–10⁹ nats. In two of them the Bayes action's realised cost was 190–264
+       against an expected 0.1–0.2; in the third the wrong row's outcomes happened to be harmless.
    - The generator and the oracle apply the same rules. A gauge whose samples are off the 60-s lattice would be
      dropped; none has been seen.
    - Six pool DARTs have no receiver: 21346, 21347, 21348, 46451, 46452 and 56001.
@@ -553,6 +911,22 @@ the whole episode. A season built with `V2_SKIP_ORACLE=1` skips the catalogue or
 V2_SKIP_ORACLE=1 .venv/bin/python -I scripts/v2_generate_season.py generate --season dry5 --seed 11 --n 4 --dry-run ...
 .venv/bin/python -I scripts/v2_refine.py <season_dir> --start 0 --stop 4 --n 2000 --workers 6
 .venv/bin/python -I scripts/v2_final_error.py check --store <greens.npz> [--zone kuril_kamchatka_r14]
+```
+
+Catalogue-truth convergence, run 2 as it was run (local, 6 workers, about 1 h 40 min in all; the season seed is
+the script's default):
+
+```
+P=".venv/bin/python -I scripts/v2_catalogue_convergence.py"
+$P build --catalogue-dir raw/v2/catalogue/kuril_kamchatka_pacific_4m_c2_36h_n40000_s20261219 \
+    --store raw/v2/greens/kuril_kamchatka_pacific_4m_c2_36h/greens.npz --out raw/v2/catalogue/oracle_catalogue_n40000_zd.npz
+$P generate --out runs/catconv2 --catalogue raw/v2/catalogue/oracle_catalogue_n40000_zd.npz \
+    --store raw/v2/greens/kuril_kamchatka_pacific_4m_c2_36h/greens.npz --start 0 --stop 1200 --workers 6
+$P run --out runs/catconv2 --start 0 --stop 1200 --workers 4 &
+$P validate --out runs/catconv2 --n 2 --sizes 10000 --workers 2; wait
+$P cost --out runs/catconv2 --n 6 --workers 6
+$P variant --out runs/catconv2 --n 96 --workers 6
+$P report --out runs/catconv2            # writes runs/catconv2/report.json
 ```
 
 **Cost estimate.** Each episode takes about 35 s of CPU: about 5 s to generate, 24 s for the oracle and 3–5 s to play.

@@ -502,13 +502,22 @@ rewritten when M2 starts.
       events: horizontal 14.4 km per axis, depth 5.5 km, strike 4.3°, dip 3.2°, rake 7.7°, Mw 0.033.
     - **A calibrated station discrepancy** (amplitude and timing per 15-min block, plus a per-station arrival
       shift) in both the world and the oracle, fitted on M1's cleaned residuals. An additive waveform residual is
-      being added: M1's residual rms is 0.85 of the observed rms at DARTs.
-    - **Truth mode is open.** With continuous truth (decision 8), the importance-sampling oracle does not yet
-      pass the SE certificate on a dry run. A pre-registered convergence test decides the mode. If the exact
-      enumeration oracle's Bayes risk changes by under 2% from 20k to 40k catalogue rows, Tier 1 uses catalogue
-      truth with an exact oracle, and decision 8 is revised. Otherwise the continuous-mode work continues.
-    - **Kinematic rupture timing** (decision 16's candidate) is being measured as a cause of the missing
-      within-event DART spread.
+      included (v2-disc-2), since M1's residual rms is 0.85 of the observed rms at DARTs.
+    - **Truth mode: catalogue truth for the source, with exact enumeration.** In the pre-registered convergence
+      test (run 2: real 8′ catalogue, 1,200 paired episodes), Bayes risk changed by +2.84% ± 0.50% from 10k to 20k
+      and by +1.37% ± 0.24% from 20k to 40k (bound 1.85%). That passes the 2% rule at 20k. Decision 8's continuous
+      truth is revised accordingly.
+    - **Zone residuals are drawn per episode.** In run 2 the site term ε and the zone-gauge discrepancy rode on
+      the catalogue row. Once the row was identified (by about 30 min), the oracle knew each coast's site
+      response, which no forecaster can know. That breaks decision 9's per-episode ε. An oracle that integrated
+      the zone residuals had 12–17% more risk and a 20k→40k change of +5.65% ± 2.01% (96 episodes). So run 2's
+      N is not adopted. The zone residuals are drawn per episode and integrated exactly by the oracle. The test
+      is re-run under that design with the same rule, pre-registered, over N = 20k–160k. N* is the smallest
+      passing N, doubled once if the threat stratum still fails and the cost allows.
+    - **Kinematic rupture timing** (decision 16's candidate) closes only 2–3% of the missing within-event DART
+      spread, so it is not adopted for M2. An up-dip slip weight is not adopted either: a calibration on 67
+      shallow-thrust USGS finite faults gives zero weight. Check (b) is being re-run with real-day noise and a
+      released-geometry forecast; whatever gap remains is recorded as a known limit.
 16. **M1 round 4 outcome and solver freeze (2026-12-19, the lead's decision).**
     - **M1a failed as written.** 30 of 56 DART first-wave peaks were within 20%, against 2/3; every other M1a bar
       passed. Of the 26 misses, 14 come from the metric reading spikes or leftover tide in the raw record, 6 have a

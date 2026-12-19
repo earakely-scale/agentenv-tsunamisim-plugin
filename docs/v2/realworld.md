@@ -408,7 +408,8 @@ The method:
   its pre-arrival hour. Both series are taken without the coseismic offset.
 - **Three worlds for the record:**
   - the true series;
-  - the true series with the generator's station discrepancy (`data/v2/discrepancy/discrepancy.json`);
+  - the true series with the generator's station discrepancy (`data/v2/discrepancy/discrepancy.json`, then
+    v2-disc-1, before the additive residual);
   - that plus white noise, its σ drawn per DART from M1a's held-out DARTs (median 4.8 mm).
 - DARTs with a true first-wave peak of at least 1 cm (7,292 DART-events). The SNR ≥ 10 subset has 1,584.
 - The statistics are M1's: σ_ln, and the one-way split by event (method of moments) into σ between and σ within.
@@ -418,6 +419,21 @@ The method:
 - With the discrepancy: M1b raw USGS on megathrust events, 0.62 total (0.47 between, 0.45 within).
 - Without it: √(σ_M1b² − σ_M1a²) with M1a's held-out DARTs, 0.59 total (0.47 between, 0.40 within). M1a's 0.20
   includes the published sources' own error, so this is a lower bound for source error.
+- **Like-for-like real target** (M1, 2026-12-19; `scripts/v2_m1ps.py`, `data/v2/m1/pointsource/wphase.json`).
+  This forecast uses the same recipe as the check: the W-phase Mww and centroid, the Allen & Hayes median
+  rectangle, a slab-like plane, rake 90°, 5–60 km, uniform slip, rigidity 4e10 and the 4′ frozen solver, scored
+  on the cleaned first-wave peaks of M1b's 11 megathrust events.
+  - **All usable DARTs** (97 DARTs over 11 events): median 0.75, σ 0.61, 0.46 between, 0.47 within, 26% within
+    20%. This is the target, because the check uses all DARTs.
+  - M1b's DART set (70 DARTs): median 0.63, σ 0.60, 0.47 between, 0.47 within.
+  - For comparison, the W-phase plane gives median 0.82 (σ 0.64), and the USGS finite fault median 0.84 (σ 0.59).
+  - M1's prospective check pooled 3 new DARTs into M1b's set: median 0.83, σ 0.62, 0.44 between, 0.45 within. It
+    does not change the layer's inputs materially.
+  - Against it, the row below with the discrepancy and noise gives 0.48 (0.39 between, 0.31 within), median 0.69
+    (0.82 at SNR ≥ 10). The shortfall is mostly within events. The check is re-run against this target, with the
+    v2-disc-2 discrepancy, once the physics agent's kinematic rupture timing (time-shifted superposition, a shared
+    function, off by default) lands. Instantaneous sources have no directivity, which may be why the world lacks
+    DART-to-DART spread.
 
 | Forecast, record | σ_ln total | σ between | σ within | Median ratio |
 |---|---|---|---|---|

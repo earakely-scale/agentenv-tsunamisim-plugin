@@ -203,3 +203,55 @@ def test_continuous_draws_on_a_sub_store_are_restricted_and_reindexed():
         if b["prior_attempt"] == 0:
             assert np.array_equal(orig, a["units"])
     assert max(attempts) > 0
+
+
+def test_dart_with_a_level_step_is_left_out(toy):
+    """v2-season-4: a DART whose real 15-min record steps by more than DART_STEP_M between consecutive samples (a
+    redeployment) is dropped from the episode, and the manifest says why."""
+    gen = toy["gen"]
+    st = toy["pool"].darts[0]["station"]
+
+    class StepPool(T.ToyPool):
+        def dart_background(self, station, t0, t1):
+            rows = super().dart_background(station, t0, t1)
+            if station != st:
+                return rows
+            mid = rows[len(rows) // 3][0]
+            return [(t, h + 35.0 if t >= mid else h) for t, h in rows]
+
+    assert gen.dart_level_step([(0.0, 1.0), (900.0, 1.2), (1800.0, 36.2)]) == pytest.approx(35.0)
+    cfg = T.season_config(gen, toy["tmp"], toy["tmp"] / "cat.npz", toy["store"], out=str(toy["tmp"] / "step"))
+    gen.generate(cfg, 0, 1, 1, pool=StepPool(toy["darts"]))
+    eid = gen.episode_id(cfg.season, cfg.seed, 0)
+    row = json.loads((Path(cfg.out) / "manifest.d" / f"{eid}.json").read_text())
+    assert row["dropped"]["dart_level_step"] == [st]
+    assert not list((Path(cfg.out) / "root" / "events" / eid / "dart").glob(f"{st}.json"))
+    base = json.loads((toy["cfg"].dir / "manifest.d" / f"{eid}.json").read_text())
+    assert base["dropped"]["dart_level_step"] == [] and row["n_darts"] == base["n_darts"] - 1
+
+
+def test_event_mode_residuals_are_relevelled():
+    """The oracle's DART event-mode stream is re-levelled on its back-filled samples before the origin: a level the
+    page's tide fit cannot see (here 0.25 m) is removed, and the pre-origin residuals sit at the AR model's mean."""
+    origin = 1_700_000_000.0
+    origin = math.floor(origin / 900.0) * 900.0
+    t15 = np.arange(origin - 3 * 86400.0, origin + 86400.0 + 1.0, 900.0)
+    tide = lambda t: 4000.0 + 0.4 * np.sin(2 * np.pi * t / 44712.0)
+    trig = origin + 480.0
+    t1 = np.arange(origin - 3600.0, origin + 7200.0 + 1.0, 60.0)
+    rng = np.random.default_rng(3)
+    h1 = np.round(tide(t1) + 0.25 + rng.normal(0.0, 0.0008, t1.size), 3)
+    t = np.r_[t15, t1]
+    h = np.r_[np.round(tide(t15), 3), h1]
+    mode = np.r_[np.full(t15.size, 15.0), np.full(t1.size, 1.0)]
+    rel = np.r_[t15 + 3600.0, np.maximum(t1, trig) + 180.0]
+    o = np.argsort(t, kind="stable")
+    d = D.Dart(station="99999", lat=0.0, lon=0.0, t=t[o], height=h[o], mode=mode[o], release=rel[o], latency_s=180.0,
+               trigger=trig)
+    nm = json.loads((Path(__file__).resolve().parents[1] / "data/v2/dartsim/noise_ar2.json").read_text())["pooled"]
+    sts = O.dart_streams(d, origin, origin + 180.0, origin + 86400.0, 0, nm)
+    s1 = next(s for s in sts if s.kind == "dart1")
+    assert s1.model["level_m"] == pytest.approx(0.25, abs=0.03)       # plus the tide fit's extrapolation error
+    pre = (s1.t < origin) & np.isfinite(s1.e)
+    assert np.median(s1.e[pre][-O.DART1_LEVEL_N:]) == pytest.approx(s1.model["mean"], abs=1e-9)
+    assert np.all(np.abs(s1.e[np.isfinite(s1.e)] - s1.model["mean"]) < 0.01)

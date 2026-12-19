@@ -33,6 +33,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import json
 import math
@@ -58,9 +59,15 @@ from tsunamisim_v2 import discrepancy as Dz
 from tsunamisim_v2 import eventdir as E
 from tsunamisim_v2 import magstream as MS
 from tsunamisim_v2 import oracle as O
+from tsunamisim_v2 import zonedisc as ZD
 
 SEASONS = ROOT / "runs" / "v2" / "seasons"
-GENERATOR_VERSION = "v2-season-3"
+GENERATOR_VERSION = "v2-season-4"
+# a step this large between consecutive real 15-min DART samples is a redeployment or a sensor reset, not sea level:
+# such a DART is left out of the episode (v2-season-4; the real-day pool holds steps of 8 m to 2 km)
+DART_STEP_M = 1.0
+POOL_JSON_CACHE = 256       # parsed raw gauge files kept per worker (see RealDays)
+POOL_DART_CACHE = 64        # cleaned DART station-years kept per worker
 DATA_V2 = ROOT / "data" / "v2"
 DEFAULT_INPUTS = {
     "receivers": DATA_V2 / "greens" / "receivers_pacific_4m_c2.json",
@@ -137,7 +144,9 @@ class SeasonConfig:
     catalogue: str                      # oracle catalogue npz
     store: str                          # packed Green's functions npz
     mode: str = "continuous"            # continuous: truth is a fresh prior draw (decision 8, the M2 default);
-    #                                     catalogue: truth is a catalogue row (tests and debugging only, never a gate)
+    #                                     catalogue: truth is a catalogue row (tests, debugging and the catalogue-truth
+    #                                     convergence experiment)
+    truth_rows: int = 0                 # catalogue mode: the truth is drawn from the first truth_rows rows (0: all)
     dry_run: bool = False
     out: str = ""                       # season dir (default runs/v2/seasons/<season>)
     inputs: dict = field(default_factory=lambda: {k: str(v) for k, v in DEFAULT_INPUTS.items()})
@@ -178,6 +187,13 @@ class Physics:
         self.v1_zones = D.load_zones(paths.data_root(None))
         self.gauge_cols = {g: k for k, g in enumerate(self.cat.gauge_ids) if g}
         self.basis = faults.load_basis(self.zone)
+        self.zs = None
+        zd = self.cat.meta.get("zone_disc")
+        if zd:
+            # the catalogue's rows carry their own zone discrepancy (zonedisc): the world's must be the same model
+            if ZD.params_from_meta(zd) != self.disc["gauge"]:
+                raise SystemExit("the catalogue's zone discrepancy differs from the season's gauge discrepancy")
+            self.zs = ZD.ZoneSeries(cfg.catalogue, zd)
         if self.cat.n_src != self.store.n_src:
             raise SystemExit(f"catalogue has {self.cat.n_src} unit sources, the store {self.store.n_src}")
         if [z["zone_id"] for z in self.zones] != self.cat.zone_ids:
@@ -216,6 +232,13 @@ class RealDays:
         FS.http_get = _no_network
         FD.http_get = _no_network
         RD._install_caches()
+        # The pool's memos (parsed raw gauge files, 4,096 entries; cleaned DART station-years, 512) are sized for the
+        # noise gate, which re-reads a block's files for each of its days. An episode reads about 133 gauge files
+        # once each, and episodes rarely share a block, so a worker held 15 GB after some 30 episodes. Keep about
+        # two episodes' worth.
+        FS.gz_read_json = functools.lru_cache(maxsize=POOL_JSON_CACHE)(
+            lambda p, _read=RD._gz_json_cached.__wrapped__: _read(str(p)))
+        RD._dart_rows_year = functools.lru_cache(maxsize=POOL_DART_CACHE)(RD._dart_rows_year.__wrapped__)
         self.RD = RD
         self.blocks = json.loads(Path(pool_path).read_text())["blocks"]
         self.darts = json.loads(Path(stations_path).read_text())["darts"]
@@ -228,6 +251,12 @@ class RealDays:
 
     def dart_background(self, station: str, t0: float, t1: float) -> list[tuple[float, float]]:
         return [(t, h) for t, tt, h in self.RD.dart_rows(station, t0, t1) if tt == 1 and math.isfinite(h)]
+
+
+def dart_level_step(bg: list[tuple[float, float]]) -> float:
+    """The largest change between consecutive samples (in time order, across gaps) of a real 15-min DART record."""
+    h = np.array([x[1] for x in sorted(bg)], np.float64)
+    return float(np.max(np.abs(np.diff(h)))) if h.size > 1 else 0.0
 
 
 def dart_position(meta: dict, t: float) -> tuple[float, float] | None:
@@ -245,7 +274,7 @@ def draw(cfg: SeasonConfig, index: int, n_cat: int, n_blocks: int) -> dict:
     """Step 1: the scenario (a catalogue row, or the index of a fresh prior draw) and the real day: a block and an
     origin minute in its 5 anchor days."""
     rng = rng_of(cfg.seed, index, STREAM_DRAW)
-    row = int(rng.integers(n_cat))
+    row = int(rng.integers(min(cfg.truth_rows, n_cat) if cfg.truth_rows else n_cat))
     block = int(rng.integers(n_blocks))
     minute = int(rng.integers(5 * 1440))
     return {"row": row, "block": block, "minute": minute}
@@ -380,7 +409,12 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
     timing = {}
     draws: dict[str, dict] = {}            # station id -> discrepancy draw (decision 15, continued)
     disc_on = Dz.params_on(ph.disc)
-    if disc_on:
+    zd = ph.cat.meta.get("zone_disc") if cfg.mode == "catalogue" else None
+    if zd:
+        # the truth row's own zone draws (zonedisc): its outcomes are the truth, its zone gauges' records carry them
+        x = ZD.zone_series(ph.store, ph.zones, sc["units"], sc["slip"])
+        draws.update(ZD.row_draws(x, ph.zones, ph.disc["gauge"], zd["seed"], sc["catalogue_index"]))
+    elif disc_on:
         for z in ph.zones:
             zid = zone_disc_id(z)
             if zid not in draws:
@@ -392,7 +426,7 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
     # step 3a: gauges (real raw + Tier-1 signal; V1's tide_agent from the real pre-origin record)
     t0 = time.time()
     gauges, dropped = [], {"gauge_no_data": [], "gauge_off_lattice": [], "gauge_no_receiver": [],
-                           "dart_no_position": [], "dart_no_receiver": [], "dart_no_data": []}
+                           "dart_no_position": [], "dart_no_receiver": [], "dart_no_data": [], "dart_level_step": []}
     for gid in sorted({g for g in ph.cat.gauge_ids if g}):
         if gid not in ph.rmap["gauge"]:
             dropped["gauge_no_receiver"].append(gid)
@@ -431,6 +465,9 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
         pre = [x for x in bg if origin - D1.WINDOW_BEFORE_S <= x[0] < origin]
         if len(pre) < 96:          # less than a day of 15-min samples in the 3 days before the origin
             dropped["dart_no_data"].append(st)
+            continue
+        if dart_level_step(bg) > DART_STEP_M:
+            dropped["dart_level_step"].append(st)
             continue
         eta = np.zeros(ph.store.t_s.size)
         G = ph.store.G["dart"]
@@ -482,7 +519,7 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
     ed = load_event(root, erow)
     res = O.run_episode(ph.cat, ph.store, ed, ed.comcat, ph.ms, ph.rmap, ph.site_table, ph.gauge_cols,
                         ph.dart_noise, origin + 180.0, origin + 86400.0, layer=ph.layer,
-                        disc=ph.disc if disc_on else None)
+                        disc=ph.disc if disc_on else None, zs=ph.zs)
     res.meta.update({"episode_id": eid, "mode": cfg.mode})
     opath = O.write_result(cfg.dir / "oracle" / f"{eid}.npz", res)
     timing["oracle_s"] = time.time() - t0
@@ -620,7 +657,7 @@ def pack_units(unit_dir: Path, receivers: list[dict], units: list[int], out: Pat
 
 
 def build_catalogue(cat_dir: Path, store_path: Path, out: Path, receivers_path: Path, dry_units: Path | None = None,
-                    max_n: int | None = None, workers: int = 1) -> dict:
+                    max_n: int | None = None, workers: int = 1, zone_disc: Path | None = None) -> dict:
     zone = ZONE
     if dry_units is None and Path(store_path).exists():       # a full store's unit count names its basis
         zone = zone_of(store_n_src(store_path))
@@ -667,7 +704,22 @@ def build_catalogue(cat_dir: Path, store_path: Path, out: Path, receivers_path: 
     gauge_ids = zg + [g for g in extras if g not in zg]
     eps = np.stack([C.site_eps(params, meta["seed"], int(i), len(gauge_ids)) for i in sub["index"]])
     out_path = cat_dir / "outcomes.npz"
-    if out_path.exists() and remap is None:
+    zd_meta = None
+    if zone_disc is not None:
+        # every row carries its own zone discrepancy (zonedisc; the catalogue-truth convergence experiment)
+        if remap is not None:
+            raise SystemExit("--zone-disc needs the full store")
+        disc = Dz.load_params(zone_disc)
+        series = out.with_name(out.stem + "_zone_series.npy")
+        t0 = time.time()
+        oc, zinfo = ZD.build(store_path, zones, sub, etas[keep], eps[:, :len(zones)], table, disc["gauge"],
+                             meta["seed"], series, workers=workers, log=log)
+        np.savez(ZD.rows_path(series), **zinfo)
+        info["outcomes_s"] = round(time.time() - t0, 1)
+        zd_meta = ZD.meta(disc, hindcast.sha256_file(zone_disc), meta["seed"], zones, series.name, len(keep))
+        zd_meta["series_sha256"] = ZD.sha256_file(series)
+        zd_meta["rows_sha256"] = hindcast.sha256_file(ZD.rows_path(series))
+    elif out_path.exists() and remap is None:
         oc = hindcast.read_npz(out_path)
         oc.pop("meta", None)
         oc = {k: np.asarray(v)[keep] for k, v in oc.items()}
@@ -678,9 +730,12 @@ def build_catalogue(cat_dir: Path, store_path: Path, out: Path, receivers_path: 
         oc = C.outcomes(store, zones, sub, etas[keep], eps[:, :len(zones)], table)
         info["outcomes_s"] = round(time.time() - t0, 1)
     sub_basis = basis if remap is None else _SubBasis(basis, sorted(remap, key=remap.get))
-    cat = O.catalogue_from_arrays(f"{cat_dir.name}{'-dry' if remap is not None else ''}", sub, oc, sub_basis,
-                                  [z["zone_id"] for z in zones], gauge_ids, eps,
-                                  meta={"catalogue_meta": meta, **info, "store_sha256": hindcast.sha256_file(store_path)})
+    tag = f"{cat_dir.name}{'-dry' if remap is not None else ''}{'-zd' if zd_meta else ''}"
+    cmeta = {"catalogue_meta": meta, **info, "store_sha256": hindcast.sha256_file(store_path)}
+    if zd_meta:
+        cmeta["zone_disc"] = zd_meta
+    cat = O.catalogue_from_arrays(tag, sub, oc, sub_basis, [z["zone_id"] for z in zones], gauge_ids, eps,
+                                  meta=cmeta)
     O.write_catalogue(out, cat)
     info.update({"n": cat.n, "digest": cat.digest(), "out": str(out)})
     return info
@@ -706,6 +761,8 @@ def main() -> int:
     c.add_argument("--receivers", default=str(DEFAULT_INPUTS["receivers"]))
     c.add_argument("--dry-run-units", default=None)
     c.add_argument("--max-n", type=int, default=None)
+    c.add_argument("--zone-disc", default=None, help="discrepancy params: every row carries its own zone discrepancy")
+    c.add_argument("--workers", type=int, default=1)
     g = sub.add_parser("generate")
     g.add_argument("--season", required=True)
     g.add_argument("--seed", type=int, required=True)
@@ -713,7 +770,8 @@ def main() -> int:
     g.add_argument("--catalogue", required=True)
     g.add_argument("--store", required=True)
     g.add_argument("--mode", default="continuous", choices=["continuous", "catalogue"],
-                   help="continuous (decision 8, the default); catalogue is for tests and debugging, never a gate")
+                   help="continuous (decision 8, the default) or catalogue (truth is a catalogue row)")
+    g.add_argument("--truth-rows", type=int, default=0, help="catalogue mode: truths from the first rows only")
     g.add_argument("--start", type=int, default=0)
     g.add_argument("--stop", type=int, default=None)
     g.add_argument("--workers", type=int, default=1)
@@ -725,12 +783,14 @@ def main() -> int:
     a = ap.parse_args()
     if a.cmd == "catalogue":
         info = build_catalogue(Path(a.catalogue_dir), Path(a.store), Path(a.out), Path(a.receivers),
-                               Path(a.dry_run_units) if a.dry_run_units else None, a.max_n)
+                               Path(a.dry_run_units) if a.dry_run_units else None, a.max_n, a.workers,
+                               Path(a.zone_disc) if a.zone_disc else None)
         log(json.dumps(info))
         return 0
     if a.cmd == "generate":
         cfg = SeasonConfig(season=a.season, seed=a.seed, n=a.n, catalogue=str(Path(a.catalogue).resolve()),
-                           store=str(Path(a.store).resolve()), mode=a.mode, dry_run=a.dry_run, out=a.out)
+                           store=str(Path(a.store).resolve()), mode=a.mode, dry_run=a.dry_run, out=a.out,
+                           truth_rows=a.truth_rows)
         stop = a.n if a.stop is None else min(a.stop, a.n)
         generate(cfg, a.start, stop, a.workers)
         return 0

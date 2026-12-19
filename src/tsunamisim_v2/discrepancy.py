@@ -21,11 +21,18 @@ x(k) = 0 before the origin and x(K-1) past the end):
   (mu_a = 1 at DARTs; at gauges it keeps the world's mean energy where M1a's site factors put it);
 - c_j = sig_c(t'_j) z_j and e_j = sig_e(t'_j) w_j, with z and w independent stationary AR(1) chains over the blocks
   (lag-1 correlation rho, unit variance) and t'_j = (j + 1/2) BLOCK_MIN - (T + tau) the block centre's time after
-  the shifted arrival; sig(t') is c0 (e0) up to T1, c1 (e1) from T2, linear between.
+  the shifted arrival; sig(t') is c0 (e0) up to T1, c1 (e1) from T2, linear between;
+- plus an additive waveform residual (v2-disc-2) a(k) = kappa(k - T - tau) env(k - tau) xi(k) for k >= 0: env is
+  the local rms of x (centred, 2 ENV_HALF + 1 minutes), xi a stationary unit AR(1) process over the lattice minutes
+  with e-fold xi_efold (lag-1 correlation exp(-1 / xi_efold)), and kappa(t') the same profile as sig (kappa0 up to
+  T1, kappa1 from T2). It carries the waveform-shape error the two block terms cannot: M1a's residual is mostly
+  shape, with a correlation time of a few minutes, so a station carries a few independent pieces of information
+  per wave.
 
-The discrepancy is linear-Gaussian in (c, e) given tau, so the oracle integrates it exactly: a Kalman filter over the
-station's whitened innovations, with the coefficients of the open blocks as the state, for every (scenario, tau),
-then a sum over tau (``station_loglik``). Gauges add the discrepancy before the site factor f_g exp(eps).
+The discrepancy is linear-Gaussian in (c, e, xi) given tau, so the oracle integrates it exactly: a Kalman filter over
+the station's whitened innovations, with the coefficients of the open blocks and xi at the minutes the coming
+innovations need as the state, for every (scenario, tau), then a sum over tau (``station_loglik``). Gauges add the
+discrepancy before the site factor f_g exp(eps).
 
 numpy only. Parameters: data/v2/discrepancy/discrepancy.json (scripts/v2_discrepancy.py, from the M1a residuals).
 """
@@ -38,13 +45,15 @@ from pathlib import Path
 
 import numpy as np
 
-VERSION = "v2-disc-1"
+VERSION = "v2-disc-2"
 BLOCK_MIN = 15
 RAMP_MIN = 5
 ARRIVAL_FRAC = 0.05
+ENV_HALF = 7                  # the residual's envelope: rms of x over k - ENV_HALF .. k + ENV_HALF
 CLASSES = ("dart", "gauge")
 PARAMS_PATH = Path(__file__).resolve().parents[2] / "data" / "v2" / "discrepancy" / "discrepancy.json"
-PARAM_KEYS = ("mu_tau", "s_tau", "r_tau", "tau_cap", "mu_a", "c0", "c1", "e0", "e1", "t1", "t2", "rho")
+PARAM_KEYS = ("mu_tau", "s_tau", "r_tau", "tau_cap", "mu_a", "c0", "c1", "e0", "e1", "t1", "t2", "rho", "kappa0",
+              "kappa1", "xi_efold")
 
 
 @dataclass(frozen=True)
@@ -61,10 +70,20 @@ class ClassParams:
     t1: float = 35.0          # profile ramp (min after the shifted arrival)
     t2: float = 70.0
     rho: float = 0.0          # block-to-block correlation
+    kappa0: float = 0.0       # additive residual: sd relative to the local rms on the first wave
+    kappa1: float = 0.0       # ... from t2 after the arrival
+    xi_efold: float = 2.0     # the residual's correlation time (min)
 
     def on(self) -> bool:
         return max(self.r_tau, self.s_tau, abs(self.mu_tau), abs(self.mu_a - 1.0), self.c0, self.c1, self.e0,
-                   self.e1) > 0.0
+                   self.e1, self.kappa0, self.kappa1) > 0.0
+
+    def residual_on(self) -> bool:
+        return max(self.kappa0, self.kappa1) > 0.0
+
+    @property
+    def xi_phi(self) -> float:
+        return math.exp(-1.0 / self.xi_efold) if self.xi_efold > 0.0 else 0.0
 
     def to_json(self) -> dict:
         return {k: getattr(self, k) for k in PARAM_KEYS}
@@ -78,6 +97,8 @@ def load_params(path: str | Path | None = None) -> dict:
     doc = json.loads(Path(path or PARAMS_PATH).read_text())
     if doc["block_min"] != BLOCK_MIN or doc["ramp_min"] != RAMP_MIN or doc["arrival_frac"] != ARRIVAL_FRAC:
         raise ValueError("discrepancy file was made for another block layout")
+    if doc.get("env_half", ENV_HALF) != ENV_HALF:
+        raise ValueError("discrepancy file was made for another residual envelope")
     out = {"version": doc["version"], "doc": doc}
     for c in CLASSES:
         out[c] = ClassParams(**{k: (int(v) if k == "tau_cap" else float(v)) for k, v in doc["params"][c].items()})
@@ -190,7 +211,47 @@ def draw(rng: np.random.Generator, x: np.ndarray, p: ClassParams) -> dict:
     zc = ar1_chain(rng, nb, p.rho)
     ze = ar1_chain(rng, nb, p.rho)
     sc, se = block_sigmas(p, np.array(T), np.array(tau), blocks)
-    return {"T": T, "tau": tau, "j0": j0, "mu_a": p.mu_a, "c": (sc * zc).tolist(), "e": (se * ze).tolist()}
+    d = {"T": T, "tau": tau, "j0": j0, "mu_a": p.mu_a, "c": (sc * zc).tolist(), "e": (se * ze).tolist()}
+    if p.residual_on():
+        d["residual"] = {"kappa0": p.kappa0, "kappa1": p.kappa1, "t1": p.t1, "t2": p.t2, "xi_efold": p.xi_efold,
+                         "seed": int(rng.integers(0, 2 ** 62))}
+    return d
+
+
+def envelope_at(x: np.ndarray, k: np.ndarray) -> np.ndarray:
+    """The residual's envelope: rms of x [..., K] (extended) over k - ENV_HALF .. k + ENV_HALF, at minutes k [n]."""
+    k = np.asarray(k, np.int64)
+    lo, hi = int(k.min()) - ENV_HALF, int(k.max()) + ENV_HALF
+    xs = extended(x, np.arange(lo, hi + 1)) ** 2
+    cs = np.concatenate([np.zeros(xs.shape[:-1] + (1,)), np.cumsum(xs, axis=-1)], axis=-1)
+    j = k - lo - ENV_HALF                      # window k - ENV_HALF .. k + ENV_HALF = xs[j .. j + 2 ENV_HALF]
+    return np.sqrt(np.maximum(np.take(cs, j + 2 * ENV_HALF + 1, axis=-1) - np.take(cs, j, axis=-1), 0.0)
+                   / (2 * ENV_HALF + 1))
+
+
+def xi_series(seed: int, n: int, phi: float) -> np.ndarray:
+    """A stationary unit AR(1) series of length n (lag-1 correlation phi) from its seed."""
+    from scipy.signal import lfilter
+
+    e = np.random.Generator(np.random.PCG64(seed)).standard_normal(n)
+    s = math.sqrt(max(1.0 - phi * phi, 0.0))
+    if n == 0:
+        return e
+    e[1:] *= s
+    return lfilter([1.0], [1.0, -phi], e)
+
+
+def residual_series(x: np.ndarray, d: dict) -> np.ndarray:
+    """a(k) = kappa(k - T - tau) env(k - tau) xi(k) on the lattice minutes 0..K-1 (zeros without a residual)."""
+    x = np.asarray(x, np.float64)
+    r = d.get("residual") if d else None
+    if not r:
+        return np.zeros(x.size)
+    k = np.arange(x.size)
+    tau = int(d["tau"])
+    kap = profile(k - (float(d["T"]) + tau), r["kappa0"], r["kappa1"], r["t1"], r["t2"])
+    phi = math.exp(-1.0 / r["xi_efold"]) if r["xi_efold"] > 0 else 0.0
+    return kap * envelope_at(x, k - tau) * xi_series(int(r["seed"]), x.size, phi)
 
 
 def apply(x: np.ndarray, d: dict | None) -> np.ndarray:
@@ -206,7 +267,7 @@ def apply(x: np.ndarray, d: dict | None) -> np.ndarray:
     i1 = j - int(d["j0"])
     cc = w * c[i1] + (1.0 - w) * c[i1 - 1]
     ee = w * e[i1] + (1.0 - w) * e[i1 - 1]
-    return p_mu(d) * a + cc * a + ee * xd
+    return p_mu(d) * a + cc * a + ee * xd + residual_series(x, d)
 
 
 def p_mu(d: dict) -> float:
@@ -247,6 +308,60 @@ def _transition(m, P, rho, nw):
     P2[..., new[:, None], dst[None, :]] = cross
     P2[..., dst[:, None], new[None, :]] = np.swapaxes(cross, -1, -2)
     P2[..., new[:, None], new[None, :]] = rho * rho * P[..., new[:, None], new[None, :]] + (1.0 - rho * rho) * np.eye(2)
+    return m2, P2
+
+
+def _transition_full(m, P, rho, nw):
+    """``_transition`` on a state with extra (residual) components after the 2 nw block slots, which it keeps."""
+    ns = m.shape[-1]
+    n = 2 * nw
+    F = np.zeros((ns, ns))
+    for i in range(n):
+        if i % nw != nw - 1:
+            F[i, i + 1] = 1.0
+    for i in (nw - 1, n - 1):
+        F[i, i] = rho
+    F[n:, n:] = np.eye(ns - n)
+    Q = np.zeros((ns, ns))
+    Q[nw - 1, nw - 1] = Q[n - 1, n - 1] = 1.0 - rho * rho
+    return m @ F.T, np.matmul(np.matmul(F, P), F.T) + Q
+
+
+def _xi_add(m, P, held: list, k: int, phi: float, off: int):
+    """Append xi(k) to the state from its AR(1) conditional on the nearest held minutes on either side (Markov: given
+    them it is independent of everything else held or dropped, so of the data so far)."""
+    a = max((h for h in held if h < k), default=None)
+    b = min((h for h in held if h > k), default=None)
+    if a is not None and b is not None:
+        ca, cb, cab = phi ** (k - a), phi ** (b - k), phi ** (b - a)
+        S = np.array([[1.0, cab], [cab, 1.0]])
+        c = np.array([ca, cb])
+        A = np.linalg.solve(S, c)
+        idx = [off + held.index(a), off + held.index(b)]
+        v = 1.0 - float(c @ A)
+    elif a is not None:
+        A, idx, v = np.array([phi ** (k - a)]), [off + held.index(a)], 1.0 - phi ** (2 * (k - a))
+    elif b is not None:
+        A, idx, v = np.array([phi ** (b - k)]), [off + held.index(b)], 1.0 - phi ** (2 * (b - k))
+    else:
+        A, idx, v = np.zeros(0), [], 1.0
+    M, ns = m.shape
+    m2 = np.empty((M, ns + 1))
+    m2[:, :ns] = m
+    P2 = np.empty((M, ns + 1, ns + 1))
+    P2[:, :ns, :ns] = P
+    if idx:
+        m2[:, ns] = m[:, idx] @ A
+        row = np.einsum("j,mjk->mk", A, P[:, idx, :])
+        P2[:, ns, :ns] = row
+        P2[:, :ns, ns] = row
+        P2[:, ns, ns] = row[:, idx] @ A + v
+    else:
+        m2[:, ns] = 0.0
+        P2[:, ns, :ns] = 0.0
+        P2[:, :ns, ns] = 0.0
+        P2[:, ns, ns] = v
+    held.append(k)
     return m2, P2
 
 
@@ -309,14 +424,34 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
     if nz.size == 0:
         return out
     k_nz = int(nz[0])
-    # an innovation whose newest sample (plus the derivative's look-ahead) is before the earliest non-zero shifted
-    # sample has V = 0 and h = 0 for every scenario and shift: its increment is exactly 0
-    first = int(np.searchsorted(lags_k[:, 0] + 1, k_nz + int(taus.min()), side="left"))
+    res_on = p.residual_on()
+    if res_on and int(lags_k.max()) >= X.shape[1]:
+        raise ValueError("the residual needs every innovation's samples inside the series' lattice")
+    # an innovation whose newest sample (plus the derivative's look-ahead, or the envelope's half-window) is before
+    # the earliest non-zero shifted sample has V = 0 and h = 0 for every scenario and shift: its increment is 0
+    look = max(1, ENV_HALF) if res_on else 1
+    first = int(np.searchsorted(lags_k[:, 0] + look, k_nz + int(taus.min()), side="left"))
     if first >= n:
         return out
     kmin = int(lags_k[first:].min()) - int(taus.max()) - 1
     kmax = int(lags_k[first:].max()) - int(taus.min()) + 1
     Xp = padded(X, kmin, kmax)                                  # [R, kmax - kmin + 1]
+    if res_on:
+        # envelope of each row on the same minutes, and the residual states each innovation needs; a held minute is
+        # dropped once every later innovation needs only later minutes (keeping the latest one below them while the
+        # earliest of those is not yet held: it is the left neighbour of what comes)
+        xw = padded(X, kmin - ENV_HALF, kmax + ENV_HALF) ** 2
+        cs = np.concatenate([np.zeros((R, 1)), np.cumsum(xw, axis=1)], axis=1)
+        jj = np.arange(kmax - kmin + 1)
+        Ep = np.sqrt(np.maximum(cs[:, jj + 2 * ENV_HALF + 1] - cs[:, jj], 0.0) / (2 * ENV_HALF + 1))
+        need = [np.unique(lags_k[i][(coef[i] != 0.0) & (lags_k[i] >= 0)]) for i in range(n)]
+        big = np.iinfo(np.int64).max
+        mins = np.array([q.min() if q.size else big for q in need], np.int64)
+        thr = np.minimum.accumulate(mins[::-1])[::-1]
+        thr_next = np.r_[thr[1:], big]
+        phi = p.xi_phi
+        held: list[int] = []
+        max_dropped = -big
     jn_all = np.floor_divide(lags_k[:, 0], BLOCK_MIN)
     jb, wb = block_of(lags_k)
     # flat (scenario, shift) pairs, sorted by scenario; pairs with zero prior mass are never made
@@ -332,18 +467,25 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
     prev = np.zeros(R)
     Tf = T.astype(np.float64)
     tau_f = taus.astype(np.float64)
+    off = 2 * nw
     for i in range(first, n):
         s2 = float(s2_all[i])
         J = int(jn_all[i])
         while Jcur < J:
             if record is not None:
                 record.append((Jcur, rr.copy(), m.copy(), P.copy()))
-            m, P = _transition(m, P, p.rho, nw)
+            m, P = _transition(m, P, p.rho, nw) if m.shape[1] == off else _transition_full(m, P, p.rho, nw)
             Jcur += 1
+        if res_on:
+            for kq in need[i]:
+                if int(kq) not in held:
+                    if int(kq) <= max_dropped:
+                        raise RuntimeError("residual state needed after it was dropped")
+                    m, P = _xi_add(m, P, held, int(kq), phi, off)
         blocks = np.arange(J - nw + 1, J + 1)
         sc, se = block_sigmas(p, Tf[rr], tau_f[ss], blocks)                    # [M, nw]
         V = np.zeros(M)
-        h = np.zeros((M, 2 * nw))
+        h = np.zeros((M, m.shape[1]))
         for l in range(lags_k.shape[1]):
             c = float(coef[i, l])
             if c == 0.0:
@@ -360,6 +502,10 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
             if w < 1.0:
                 h[:, pos - 1] += (c * (1.0 - w)) * sc[:, pos - 1] * a
                 h[:, nw + pos - 1] += (c * (1.0 - w)) * se[:, pos - 1] * d
+            if res_on and int(lags_k[i, l]) >= 0:
+                kl = int(lags_k[i, l])
+                kap = profile(kl - (Tf[rr] + tau_f[ss]), p.kappa0, p.kappa1, p.t1, p.t2)
+                h[:, off + held.index(kl)] += c * kap * Ep[rr, base]
         Ph = np.matmul(P, h[:, :, None])[:, :, 0]
         sv = s2 + np.einsum("mi,mi->m", h, Ph)
         v = u[i] - V - np.einsum("mi,mi->m", h, m)
@@ -374,6 +520,18 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
         rows = rr[starts]
         out[rows, i] = cur - prev[rows]
         prev[rows] = cur
+        if res_on:
+            tn = int(thr_next[i])
+            below = [hk for hk in held if hk < tn]
+            if below:
+                keep_k = max(below) if tn not in held else None
+                drop = [hk for hk in below if hk != keep_k]
+                if drop:
+                    ids = [off + held.index(hk) for hk in drop]
+                    m = np.delete(m, ids, axis=1)
+                    P = np.delete(np.delete(P, ids, axis=1), ids, axis=2)
+                    max_dropped = max(max_dropped, max(drop))
+                    held = [hk for hk in held if hk not in drop]
         if np.isfinite(prune_nats) and (i - first) % PRUNE_EVERY == PRUNE_EVERY - 1:
             keep = tot >= np.repeat(mx, np.diff(np.r_[starts, M])) - prune_nats
             if not keep.all():
@@ -409,6 +567,9 @@ def ffbs_draws(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndarray,
     (the same model and data as ``station_loglik``): the shift from its posterior, then the block coefficients by
     forward filtering, backward sampling; blocks with no data from the chain. Each draw is a ``draw`` dict (blocks
     -1 .. as ``draw``), so ``apply`` gives the perturbed series."""
+    if p.residual_on():
+        raise NotImplementedError("backward sampling of the additive residual is not implemented (the refinement, "
+                                  "its only user, is on hold: docs/v2/oracle.md)")
     X = np.asarray(X, np.float64)
     R, K = X.shape
     T = np.asarray(T, np.int64)

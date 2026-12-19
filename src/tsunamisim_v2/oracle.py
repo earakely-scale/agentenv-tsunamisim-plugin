@@ -11,7 +11,8 @@ I_t, everything the agent could have read by t:
   raw - tide_agent - f_g exp(eps) s_i(t), with the AR model fitted on the 24 h before the origin;
 - every DART sample released by t: the standard 15-min samples (AR at 15 min, fitted on the 3 days before the
   origin) and the whole-minute event-mode samples (AR at 1 min, fitted on the DART emulator's own 1-min background
-  over the day before the origin), residuals against a tide fitted on the samples visible at the page.
+  over the day before the origin), residuals against a tide fitted on the samples visible at the page; the
+  event-mode residuals are re-levelled on their own back-filled samples before the origin (``dart_streams``).
 
 The log likelihood of a station is the conditional AR likelihood of ``realday.ar_loglik`` (conditional on the first
 p samples of every run of finite samples), so it is a sum of one-step innovation terms; an innovation counts from the
@@ -56,7 +57,7 @@ from . import discrepancy as Dz
 from . import magstream as MS
 from . import realday as R
 
-ORACLE_VERSION = "v2-oracle-0.2"
+ORACLE_VERSION = "v2-oracle-0.3"
 TABLE_KEYS = ("a1", "a2", "a3", "apost", "b", "p")
 THETA = scoring.THETA
 LEAD_BINS_MIN = ((1, 15), (16, 30), (31, 60))
@@ -68,6 +69,7 @@ AR_ORDER = 2
 GAUGE_FIT_S = 86400.0          # gauge AR fit window: the 24 h before the origin
 DART15_FIT_S = 3 * 86400.0     # DART 15-min AR fit window: the 3 days before the origin
 DART1_FIT_S = 86400.0          # DART 1-min AR fit window (emulated background): the day before the origin
+DART1_LEVEL_N = 15             # event-mode residuals re-levelled on the median of their last 15 samples before the origin
 CHUNK = 2048                   # scenarios per block in the station likelihood
 
 
@@ -803,20 +805,95 @@ def station_loglik_disc(cat: Catalogue, store, streams: list[Stream], origin: fl
         starts = np.flatnonzero(np.r_[True, m[1:] != m[:-1]])
         cols = m[starts]
         cls = "dart" if st0.rkind == "dart" else "gauge"
+        p = disc[cls]
         U = store.G[st0.rkind][:, st0.row, :].astype(np.float64)
         if st0.uplift:
             U = U - U[:, :1]
-        for a in range(0, cat.n, chunk):
-            b = min(cat.n, a + chunk)
-            X = np.asarray(S[a:b] @ U)
+        # a row whose series is still 0 at every minute these innovations can touch (shifts, the derivative's
+        # neighbours, the residual's envelope) has V = 0 and h = 0 in all of them: its increments are exactly 0
+        reach = int(seq["lags_k"][:n_use].max()) - (round(p.mu_tau) - p.tau_cap) + max(1, Dz.ENV_HALF) + 1
+        act = np.flatnonzero(row_first(cat, unit_first(U)) <= reach)
+        info[-1]["n_rows_active"] = int(act.size)
+        for a in range(0, act.size, chunk):
+            r = act[a:a + chunk]
+            X = np.asarray(S[r] @ U)
             Tarr = Dz.arrival_index(X)
             if st0.scale_col is not None:
-                X *= (st0.f_g * np.exp(cat.eps[a:b, st0.scale_col]))[:, None]
+                X *= (st0.f_g * np.exp(cat.eps[r, st0.scale_col]))[:, None]
             elif st0.f_g != 1.0:
                 X *= st0.f_g
-            inc = Dz.station_loglik(X, Tarr, disc[cls], seq["lags_k"][:n_use], seq["coef"][:n_use],
+            inc = Dz.station_loglik(X, Tarr, p, seq["lags_k"][:n_use], seq["coef"][:n_use],
                                     seq["u"][:n_use], seq["sigma"][:n_use])
-            D[a:b, cols] += np.add.reduceat(inc, starts, axis=1)
+            D[r[:, None], cols[None, :]] += np.add.reduceat(inc, starts, axis=1)
+    return D, info
+
+
+def unit_first(U: np.ndarray) -> np.ndarray:
+    """[n_src]: each unit source's first lattice minute with a non-zero series (U [n_src, K]); K if none."""
+    nz = U != 0.0
+    return np.where(nz.any(axis=1), np.argmax(nz, axis=1), U.shape[1]).astype(np.int64)
+
+
+def row_first(cat: Catalogue, uf: np.ndarray) -> np.ndarray:
+    """[n]: each row's first minute with a non-zero series, the earliest of its unit sources' (``unit_first``)."""
+    out = np.full(cat.n, np.iinfo(np.int64).max, np.int64)
+    ne = np.flatnonzero(np.diff(cat.indptr) > 0)
+    if ne.size:
+        out[ne] = np.minimum.reduceat(uf[cat.units], cat.indptr[ne])
+    return out
+
+
+def zone_gauge_loglik(cat: Catalogue, zs, rows: np.ndarray, streams: list[Stream], origin: float, times: np.ndarray,
+                      chunk: int = 4 * CHUNK, out: np.ndarray | None = None) -> tuple[np.ndarray, list[dict]]:
+    """Station terms of the zone gauges of a catalogue whose rows carry their own zone discrepancy (``zonedisc``):
+    the AR likelihood of each row's own perturbed series (``zs``, a ``zonedisc.ZoneSeries``), with nothing left to
+    integrate. ``rows`` [cat.n]: the positions of cat's rows in the catalogue ``zs`` belongs to. As
+    ``station_loglik_increments`` otherwise (increments per minute of ``times``, added to ``out`` when given)."""
+    times = np.asarray(times, np.float64)
+    T = times.size
+    D = np.zeros((cat.n, T)) if out is None else out
+    rows = np.asarray(rows, np.int64)
+    sidx = {sid: i for i, sid in enumerate(zs.stations)}
+    info = []
+    for st in streams:
+        si = sidx[st.sid.split(":", 1)[1]]
+        it = innovation_terms(st, origin)
+        k = it["k"]
+        m = np.searchsorted(times, it["avail"], side="left")
+        use = m < T
+        info.append({"sid": st.sid, "n_innov": int(k.size), "n_used": int(use.sum()), "zone_disc": True})
+        if not use.any():
+            continue
+        p, c = it["p"], it["c"]
+        lt = np.stack([st.t[k - lag] for lag in range(p + 1)], axis=1)[use]
+        lk = np.rint((lt - origin) / 60.0).astype(np.int64)
+        if np.any(np.abs(lt - origin - 60.0 * lk) > 1e-6):
+            raise ValueError(f"{st.sid}: samples off the 60-s lattice")
+        u, m = it["u"][use], m[use]
+        order = np.argsort(m, kind="stable")
+        lk, u, m = lk[order], u[order], m[order]
+        starts = np.flatnonzero(np.r_[True, m[1:] != m[:-1]])
+        cols = m[starts]
+        kmax = int(lk.max())
+        if kmax >= zs.series_min:
+            raise ValueError(f"{st.sid}: samples past the zone series kept ({zs.series_min} min)")
+        idx = np.where(lk >= 0, lk + 1, 0)          # column 0 of the padded series is the 0 before the origin
+        act = np.flatnonzero(zs.first[rows, si] <= kmax)
+        info[-1]["n_rows_active"] = int(act.size)
+        inv_s2 = 1.0 / float(st.model["sigma"]) ** 2
+        for a in range(0, act.size, chunk):
+            r = act[a:a + chunk]
+            X = np.zeros((r.size, kmax + 2))
+            X[:, 1:] = zs.series[rows[r], si, :kmax + 1]
+            if st.scale_col is not None:
+                X *= (st.f_g * np.exp(cat.eps[r, st.scale_col]))[:, None]
+            elif st.f_g != 1.0:
+                X *= st.f_g
+            V = np.zeros((r.size, lk.shape[0]))
+            for lag in range(p + 1):
+                V += c[lag] * X[:, idx[:, lag]]
+            inc = V * (u[None, :] - 0.5 * V)
+            D[r[:, None], cols[None, :]] += inv_s2 * np.add.reduceat(inc, starts, axis=1)
     return D, info
 
 
@@ -873,7 +950,14 @@ def dart_streams(d, origin: float, t_page: float, horizon: float, row: int, nois
     and signal, so they carry no information about the scenario that the whole-minute samples do not). Residuals
     against ``dart_tide``. The 15-min AR model is fitted on the 3 days before the origin; the 1-min one on the
     DART emulator's 1-min background (``dartsim.background_level`` of the visible pre-origin 15-min samples plus
-    the station's AR noise, written to 1 mm) over the day before the origin."""
+    the station's AR noise, written to 1 mm) over the day before the origin.
+
+    The event-mode residuals are re-levelled: their median over the last DART1_LEVEL_N back-filled samples before
+    the origin is set to the AR model's mean. The tide is fitted on the 15-min samples visible at the page, which
+    can end hours before the origin (6-h batches), so its extrapolation is off by about 1.4 cm at the origin
+    (median over the catconv season; 4 cm at the 90th percentile), against a 1-min innovation sd near 1 mm. The
+    back-filled samples are released with the first event-mode samples (trigger + latency) and carry no signal, so
+    this is causal. ``model["level_m"]`` records the shift."""
     from . import dartsim
 
     predict, _method = dart_tide(d, origin, t_page)
@@ -903,8 +987,12 @@ def dart_streams(d, origin: float, t_page: float, horizon: float, row: int, nois
             t0 = float(te.min()) - 60.0 * AR_ORDER
             n = round((float(te.max()) - t0) / 60.0) + 1
             grid, h, rel = _grid_series(t0, 60.0, n, te, d.height[mev], d.release[mev])
+            e1 = h - predict(grid)
+            pre = np.flatnonzero((grid < origin) & np.isfinite(e1))[-DART1_LEVEL_N:]
+            level = float(np.median(e1[pre])) - float(model["mean"]) if pre.size >= DART1_LEVEL_N else 0.0
+            model["level_m"] = level
             out.append(Stream(sid=f"dart1:{d.station}", kind="dart1", rkind="dart", row=row, t=grid,
-                              e=h - predict(grid), release=rel, model=model, uplift=True))
+                              e=e1 - level, release=rel, model=model, uplift=True))
     return out
 
 
@@ -977,12 +1065,14 @@ def posterior(loglik: np.ndarray, inplace: bool = False) -> np.ndarray:
     return w
 
 
-def tables(cat: Catalogue, W: np.ndarray, t_rel: np.ndarray, horizon_rel: float, chunk: int = CHUNK) -> dict:
+def tables(cat: Catalogue, W: np.ndarray, t_rel: np.ndarray, horizon_rel: float, chunk: int = CHUNK,
+           t_all: np.ndarray | None = None) -> dict:
     """The six tables [Z, 3, T] (float64) from posterior weights W [n, T] at scored minutes t_rel (s after the
     origin; the episode grid), plus ess [T] and, for importance-sampling use, the delta-method standard error of p
     (``p_se``, the self-normalised estimate with the catalogue as the proposal). Rows are taken ``chunk`` at a time
-    (memory)."""
+    (memory). ``t_all``: the whole episode grid when t_rel is a part of it (N_post counts its minutes)."""
     t_rel = np.asarray(t_rel, np.float64)
+    t_all = t_rel if t_all is None else np.asarray(t_all, np.float64)
     T = t_rel.size
     Z = len(cat.zone_ids)
     out = {k: np.zeros((Z, 3, T)) for k in TABLE_KEYS}
@@ -1015,7 +1105,8 @@ def tables(cat: Catalogue, W: np.ndarray, t_rel: np.ndarray, horizon_rel: float,
                 for key, (lo, hi) in zip(("a1", "a2", "a3"), LEAD_BINS_MIN, strict=True):
                     out[key][z, k] += np.einsum("it,it->t", w, (li >= lo) & (li <= hi))
                 post = (t_rel[None, :] >= tz) & (t_rel[None, :] <= te)
-                npost = np.maximum(post.sum(axis=1), 1)
+                npost = np.maximum(np.searchsorted(t_all, te[:, 0], side="right")
+                                   - np.searchsorted(t_all, tz[:, 0], side="left"), 1)
                 out["apost"][z, k] += np.einsum("it,it->t", w / npost[:, None], post)
                 ok_sum += np.einsum("it,it->t", w, t_rel[None, :] <= te)
                 out["p"][z, k] += w.sum(axis=0)
@@ -1046,37 +1137,147 @@ def episode_grid(origin: float, t_start: float, horizon: float) -> np.ndarray:
     return scoring.minute_grid(t_start, horizon)
 
 
+STAGES_MIN = (15, 30, 60, 120, 240, 480, 960)     # staged enumeration (``prune_nats`` finite): stage ends, min
+
+
+def split_streams(cat: Catalogue, streams: list[Stream], zone_rows: bool = True) -> tuple[list[Stream], list[Stream]]:
+    """The zone gauge streams of a catalogue whose rows carry their own zone discrepancy (``zonedisc``), and the
+    rest. Without one, or with ``zone_rows`` False (a diagnostic: zone gauges read like every other station, their
+    discrepancy integrated as if it were not the row's), every stream is in the rest."""
+    zd = cat.meta.get("zone_disc")
+    if not zd or not zone_rows:
+        return [], list(streams)
+    zs = {sid for sid in zd["stations"] if not sid.startswith("zone:")}
+    zone = [st for st in streams if st.kind == "gauge" and st.sid.split(":", 1)[1] in zs]
+    return zone, [st for st in streams if not (st.kind == "gauge" and st.sid.split(":", 1)[1] in zs)]
+
+
+def episode_loglik(cat: Catalogue, store, zone_st: list[Stream], other: list[Stream], origin: float,
+                   times: np.ndarray, comcat_rows: list[dict], ms_params: dict, rows: np.ndarray | None = None,
+                   disc: dict | None = None, zs=None, layer: dict | None = None,
+                   chunk: int = CHUNK) -> tuple[np.ndarray, list[dict], Catalogue]:
+    """L [n_rows, T]: each row's log likelihood (up to a row-free constant) of everything visible at each time, for
+    the catalogue rows at positions ``rows`` (all when None), and the catalogue of those rows."""
+    sub = cat if rows is None else cat.subset(rows)
+    times = np.asarray(times, np.float64)
+    D = np.zeros((sub.n, times.size))
+    if Dz.params_on(disc):
+        _, info = station_loglik_disc(sub, store, other, origin, times, disc, chunk=chunk, out=D)
+    else:
+        _, info = station_loglik_increments(sub, store, other, origin, times, chunk=chunk, out=D)
+    if zone_st:
+        if zs is None:
+            raise ValueError("the catalogue's rows carry their own zone discrepancy: pass its zone series")
+        _, zi = zone_gauge_loglik(sub, zs, np.arange(cat.n) if rows is None else np.asarray(rows, np.int64),
+                                  zone_st, origin, times, out=D)
+        info = info + zi
+    np.cumsum(D, axis=1, out=D)
+    D += comcat_loglik(comcat_rows, sub, ms_params, origin, times, layer=layer)
+    return D, info, sub
+
+
+def run_episode_nested(cat: Catalogue, store, ed, rows: list[dict], ms_params: dict, rmap: dict,
+                       site_table: dict | None, gauge_cols: dict[str, int], dart_noise: dict, t_start: float,
+                       horizon: float, sizes=None, prune_nats: float = math.inf, stages_min=STAGES_MIN,
+                       chunk: int = CHUNK, layer: dict | None = None, disc: dict | None = None,
+                       zs=None, zone_rows: bool = True) -> tuple[dict[int, OracleResult], list[dict]]:
+    """The oracles of one episode over the first N rows of the catalogue for every N in ``sizes`` (all rows when
+    None), from one pass: a row's likelihood does not depend on N.
+
+    With ``prune_nats`` = inf (the default) this is exact enumeration over every row at every minute. With a finite
+    value it is staged: the likelihood is computed from the origin to the end of each stage (``stages_min``, then the
+    horizon) for the rows still in, and a row leaves an oracle at a stage's end once its log posterior is
+    ``prune_nats`` below that oracle's best row (its weight then is below exp(-prune_nats) of the best's, and it
+    would have to gain as much on the best row to matter again). ``zone_rows``: see ``split_streams``. Returns
+    {N: OracleResult} and a log per stage."""
+    import time
+
+    origin = float(ed.origin)
+    grid = episode_grid(origin, t_start, horizon)
+    T = grid.size
+    t_rel = grid - origin
+    sizes = sorted({int(n) for n in (sizes or [cat.n])})
+    if sizes[0] < 1 or sizes[-1] > cat.n:
+        raise ValueError(f"sizes {sizes} outside 1..{cat.n}")
+    streams = streams_from_event(ed, origin, t_start, horizon, rmap, site_table, gauge_cols, dart_noise)
+    zone_st, other = split_streams(cat, streams, zone_rows)
+    disc_on = Dz.params_on(disc)
+    vis = visible_rows(rows)
+    if math.isfinite(prune_nats):
+        bounds = sorted({int(np.searchsorted(grid, origin + 60.0 * mn, side="right")) for mn in stages_min} | {T})
+        bounds = [b for b in bounds if b > 0]
+    else:
+        bounds = [T]
+    Z = len(cat.zone_ids)
+    alive = {n: np.arange(n) for n in sizes}
+    acc = {n: {k: np.zeros((Z, 3, T)) for k in (*TABLE_KEYS, "p_se")} for n in sizes}
+    ess = {n: np.zeros(T) for n in sizes}
+    log, info, c0 = [], [], 0
+    for cb in bounds:
+        t0 = time.perf_counter()
+        U = alive[sizes[0]]
+        for n in sizes[1:]:
+            U = np.union1d(U, alive[n])
+        full = U.size == cat.n
+        L, info, sub = episode_loglik(cat, store, zone_st, other, origin, grid[:cb], vis, ms_params,
+                                      rows=None if full else U, disc=disc, zs=zs, layer=layer, chunk=chunk)
+        t_ll = time.perf_counter() - t0
+        for n in sizes:
+            r = alive[n]
+            whole = r.size == sub.n
+            Ln = L if whole else L[np.searchsorted(U, r)]
+            single = whole and len(sizes) == 1 and c0 == 0 and cb == T
+            W = posterior(Ln, inplace=True) if single else posterior(Ln[:, c0:cb])
+            tb = tables(sub if whole else cat.subset(r), W, t_rel[c0:cb], horizon - origin, chunk=chunk, t_all=t_rel)
+            for k in acc[n]:
+                acc[n][k][:, :, c0:cb] = tb[k]
+            ess[n][c0:cb] = tb["ess"]
+            if cb < T:
+                last = Ln[:, cb - 1]
+                alive[n] = r[last >= last.max() - prune_nats]
+        log.append({"t_end_min": round(float(t_rel[cb - 1]) / 60.0, 3), "rows": int(U.size),
+                    "kept": {str(n): int(alive[n].size) for n in sizes}, "loglik_s": round(t_ll, 3),
+                    "s": round(time.perf_counter() - t0, 3)})
+        c0 = cb
+        del L
+    zd = cat.meta.get("zone_disc")
+    out = {}
+    for n in sizes:
+        tb = {k: acc[n][k].astype(np.float32) for k in (*TABLE_KEYS, "p_se")}
+        tb["ess"] = ess[n]
+        meta = {"oracle_version": ORACLE_VERSION, "catalogue": cat.tag, "catalogue_n": n,
+                "catalogue_digest": cat.digest(), "n_streams": len(streams), "streams": [s.to_json() for s in streams],
+                "stream_terms": info, "n_comcat_rows": len(rows),
+                "final_error_layer": ({k: float(layer[k]) for k in MS.FINAL_KEYS} if MS.layer_on(layer) else None),
+                "discrepancy": disc["version"] if disc_on else None,
+                "zone_disc": zd["version"] if zd else None,
+                "tables": ("catalogue-outcomes" if disc_on and not zd else "exact" if zone_rows or not zd
+                           else "diagnostic: zone gauges integrated"),
+                "prune_nats": prune_nats if math.isfinite(prune_nats) else None,
+                "stages": log if math.isfinite(prune_nats) else None}
+        if n < cat.n:
+            meta["catalogue_rows"] = f"first {n} of {cat.n}"
+        out[n] = OracleResult(tables=tb, t_grid=grid, origin=origin, horizon=horizon, zone_ids=list(cat.zone_ids),
+                              meta=meta)
+    return out, log
+
+
 def run_episode(cat: Catalogue, store, ed, rows: list[dict], ms_params: dict, rmap: dict, site_table: dict | None,
                 gauge_cols: dict[str, int], dart_noise: dict, t_start: float, horizon: float,
-                chunk: int = CHUNK, layer: dict | None = None, disc: dict | None = None) -> OracleResult:
+                chunk: int = CHUNK, layer: dict | None = None, disc: dict | None = None, zs=None,
+                prune_nats: float = math.inf) -> OracleResult:
     """The oracle of one episode from its event directory (``ed``: V1 ``EventData``) and the visible ComCat rows.
     ``layer``: the final-solution error layer the episode's stream was drawn with (decision 15), or None. ``disc``:
     the station discrepancy (``discrepancy.load_params``) the episode was drawn with, or None. With it, the station
-    likelihood integrates the discrepancy exactly, but the tables still use the catalogue's outcomes, which carry no
-    zone discrepancy: such tables are diagnostics (meta "tables": "catalogue-outcomes"); ``refine.run_episode`` makes
-    the oracle's tables."""
-    origin = float(ed.origin)
-    grid = episode_grid(origin, t_start, horizon)
-    streams = streams_from_event(ed, origin, t_start, horizon, rmap, site_table, gauge_cols, dart_noise)
-    disc_on = Dz.params_on(disc)
-    if disc_on:
-        D, info = station_loglik_disc(cat, store, streams, origin, grid, disc, chunk=chunk)
-    else:
-        D, info = station_loglik_increments(cat, store, streams, origin, grid, chunk=chunk)
-    np.cumsum(D, axis=1, out=D)
-    D += comcat_loglik(visible_rows(rows), cat, ms_params, origin, grid, layer=layer)
-    W = posterior(D, inplace=True)
-    tb = tables(cat, W, grid - origin, horizon - origin, chunk=chunk)
-    store_tb = {k: tb[k].astype(np.float32) for k in (*TABLE_KEYS, "p_se")}
-    store_tb["ess"] = tb["ess"]
-    meta = {"oracle_version": ORACLE_VERSION, "catalogue": cat.tag, "catalogue_n": cat.n,
-            "catalogue_digest": cat.digest(), "n_streams": len(streams), "streams": [s.to_json() for s in streams],
-            "stream_terms": info, "n_comcat_rows": len(rows),
-            "final_error_layer": ({k: float(layer[k]) for k in MS.FINAL_KEYS} if MS.layer_on(layer) else None),
-            "discrepancy": disc["version"] if disc_on else None,
-            "tables": "catalogue-outcomes" if disc_on else "exact"}
-    return OracleResult(tables=store_tb, t_grid=grid, origin=origin, horizon=horizon, zone_ids=list(cat.zone_ids),
-                        meta=meta)
+    likelihood integrates the discrepancy exactly. If the catalogue's rows carry their own zone discrepancy
+    (``zonedisc``; ``zs`` its zone series), the zone gauges are read with each row's own series and the tables are
+    exact; otherwise the tables use outcomes with no zone discrepancy and are diagnostics (meta "tables":
+    "catalogue-outcomes"), and ``refine.run_episode`` makes the oracle's tables. ``prune_nats``: see
+    ``run_episode_nested``."""
+    res, _ = run_episode_nested(cat, store, ed, rows, ms_params, rmap, site_table, gauge_cols, dart_noise, t_start,
+                                horizon, sizes=[cat.n], prune_nats=prune_nats, chunk=chunk, layer=layer, disc=disc,
+                                zs=zs)
+    return res[cat.n]
 
 
 def write_result(path: str | Path, res: OracleResult) -> Path:

@@ -56,6 +56,19 @@ def dense_loglik(X, T, p, lags, coef, u, sigma, m_):
                     H[i, b - 1] += coef[lag] * (1 - w[i]) * a[i]
                     H[i, nb + b - 1] += coef[lag] * (1 - w[i]) * d[i]
             C = sigma ** 2 * np.eye(m_) + H @ Lam @ H.T
+            if p.residual_on():
+                # the additive residual: xi over every sample minute >= 0, stationary AR(1)
+                ks = np.unique(lags[:m_][lags[:m_] >= 0])
+                Sx = p.xi_phi ** np.abs(np.subtract.outer(ks, ks)).astype(float)
+                Hx = np.zeros((m_, ks.size))
+                for lag in range(lags.shape[1]):
+                    k = lags[:m_, lag]
+                    env = Dz.envelope_at(X[r], k - int(tau))
+                    kap = Dz.profile(k - (T[r] + tau), p.kappa0, p.kappa1, p.t1, p.t2)
+                    for i in range(m_):
+                        if k[i] >= 0:
+                            Hx[i, np.searchsorted(ks, k[i])] += coef[lag] * kap[i] * env[i]
+                C = C + Hx @ Sx @ Hx.T
             res = u[:m_] - V
             _, ld = np.linalg.slogdet(C)
             ll.append(-0.5 * (res @ np.linalg.solve(C, res) + ld) + 0.5 * (u[:m_] @ u[:m_] / sigma ** 2
@@ -80,6 +93,61 @@ def test_filter_equals_the_dense_marginal_likelihood(step, coef, n_s, k0):
     for m_ in (lags.shape[0] // 3, lags.shape[0]):
         ref = dense_loglik(X, T, P, lags, np.asarray(coef), u, 0.004, m_)
         assert np.allclose(inc[:, :m_].sum(axis=1), ref, atol=1e-8, rtol=1e-10)
+
+
+PR = Dz.ClassParams(**{**P.to_json(), "kappa0": 0.4, "kappa1": 0.8, "xi_efold": 2.5})
+
+
+@pytest.mark.parametrize("step,coef,n_s,k0", [(1, [1.0, -0.5, 0.2], 200, -5), (1, [1.0], 160, 0),
+                                              (5, [1.0, -0.3, 0.1], 45, -10), (15, [1.0, -0.4, 0.1], 15, -30)])
+def test_filter_with_the_residual_equals_the_dense_marginal_likelihood(step, coef, n_s, k0):
+    """The additive residual (v2-disc-2) in the filter: its xi states added from their AR(1) conditionals and dropped
+    when no later innovation needs them, against the dense Gaussian marginal."""
+    rng = np.random.default_rng(10 + step)
+    X = series()
+    T = Dz.arrival_index(X)
+    ks = k0 + step * np.arange(n_s)
+    p_ = len(coef) - 1
+    lags = np.stack([ks[p_:] - step * lag for lag in range(p_ + 1)], axis=1)
+    u = rng.normal(0, 0.01, lags.shape[0])
+    inc = Dz.station_loglik(X, T, PR, lags, np.asarray(coef), u, 0.004, prune_nats=np.inf)
+    for m_ in (lags.shape[0] // 3, lags.shape[0]):
+        ref = dense_loglik(X, T, PR, lags, np.asarray(coef), u, 0.004, m_)
+        assert np.allclose(inc[:, :m_].sum(axis=1), ref, atol=1e-8, rtol=1e-10)
+
+
+def test_filter_with_the_residual_on_interleaved_streams():
+    """Two streams of one station (1-min and 6-min samples, interleaved in time): residual minutes are added between
+    held ones (the AR(1) bridge), still the dense marginal."""
+    rng = np.random.default_rng(21)
+    X = series(R=3)
+    T = Dz.arrival_index(X)
+    a = np.arange(30, 120)
+    la = np.stack([a[2:] - lag for lag in range(3)], axis=1)
+    b = np.arange(0, 240, 6)
+    lb = np.stack([b[2:] - 6 * lag for lag in range(3)], axis=1)
+    lags = np.concatenate([la, lb])
+    order = np.argsort(lags[:, 0], kind="stable")
+    lags = lags[order]
+    coef = np.array([1.0, -0.3, 0.1])
+    u = rng.normal(0, 0.01, lags.shape[0])
+    inc = Dz.station_loglik(X, T, PR, lags, coef, u, 0.004, prune_nats=np.inf)
+    ref = dense_loglik(X, T, PR, lags, coef, u, 0.004, lags.shape[0])
+    assert np.allclose(inc.sum(axis=1), ref, atol=1e-8, rtol=1e-10)
+
+
+def test_residual_draws_have_the_model_variance():
+    """apply's residual: zero mean and sd kappa(t') env(k - tau) at each minute (Monte Carlo over seeds)."""
+    X = series()[0]
+    p = Dz.ClassParams(kappa0=0.5, kappa1=0.5, xi_efold=2.0)
+    ys = np.array([Dz.apply(X, Dz.draw(np.random.default_rng(s), X, p)) - X for s in range(3000)])
+    env = Dz.envelope_at(X, np.arange(X.size))
+    assert np.allclose(ys.mean(axis=0), 0.0, atol=4 * 0.5 * env.max() / math.sqrt(3000))
+    sd = ys.std(axis=0)
+    big = env > 0.3 * env.max()
+    assert np.allclose(sd[big], 0.5 * env[big], rtol=0.08)
+    r1 = np.mean(ys[:, 100:150] * ys[:, 101:151]) / np.mean(ys[:, 100:150] ** 2)
+    assert abs(r1 - math.exp(-0.5)) < 0.05
 
 
 def test_pruning_drops_only_negligible_shifts():
