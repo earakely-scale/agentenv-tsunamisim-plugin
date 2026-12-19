@@ -33,6 +33,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import json
 import math
@@ -65,6 +66,8 @@ GENERATOR_VERSION = "v2-season-4"
 # a step this large between consecutive real 15-min DART samples is a redeployment or a sensor reset, not sea level:
 # such a DART is left out of the episode (v2-season-4; the real-day pool holds steps of 8 m to 2 km)
 DART_STEP_M = 1.0
+POOL_JSON_CACHE = 256       # parsed raw gauge files kept per worker (see RealDays)
+POOL_DART_CACHE = 64        # cleaned DART station-years kept per worker
 DATA_V2 = ROOT / "data" / "v2"
 DEFAULT_INPUTS = {
     "receivers": DATA_V2 / "greens" / "receivers_pacific_4m_c2.json",
@@ -229,6 +232,13 @@ class RealDays:
         FS.http_get = _no_network
         FD.http_get = _no_network
         RD._install_caches()
+        # The pool's memos (parsed raw gauge files, 4,096 entries; cleaned DART station-years, 512) are sized for the
+        # noise gate, which re-reads a block's files for each of its days. An episode reads about 133 gauge files
+        # once each, and episodes rarely share a block, so a worker held 15 GB after some 30 episodes. Keep about
+        # two episodes' worth.
+        FS.gz_read_json = functools.lru_cache(maxsize=POOL_JSON_CACHE)(
+            lambda p, _read=RD._gz_json_cached.__wrapped__: _read(str(p)))
+        RD._dart_rows_year = functools.lru_cache(maxsize=POOL_DART_CACHE)(RD._dart_rows_year.__wrapped__)
         self.RD = RD
         self.blocks = json.loads(Path(pool_path).read_text())["blocks"]
         self.darts = json.loads(Path(stations_path).read_text())["darts"]
