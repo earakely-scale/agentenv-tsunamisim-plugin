@@ -1,13 +1,160 @@
 # V2 hindcast against the M1 physics gate
 
-Three rounds so far:
+Four rounds so far:
 
-- **Round 3 (2026-12-18)**, below. Timing diagnosis, a first-wave inversion with per-DART shifts, a richer slip
+- **Round 4 (2026-12-18)**, below. M1 split into M1a (the solver from published, tsunami-constrained
+  sources, gated) and M1b (source scatter of raw USGS and few-DART inversions, reported), decision 10.
+- **Round 3 (2026-12-18)**, further down. Timing diagnosis, a first-wave inversion with per-DART shifts, a richer slip
   basis, the Tier-1 gauge bar (κ ≤ 2.0, decision 9) and the bathymetry hash fix. Still fails, on DART amplitudes.
 - **Round 2 (2026-12-18)**, further down. This is the gate as redefined by the lead (`docs/v2/PLAN.md`, "Decisions
   2026-12-18"). Slip is re-inverted from a few DARTs on each event's USGS fault, then checked on the held-out DARTs
   and on tide gauges with leave-one-event-out site factors. It covers 15 events.
 - **First slice (2026-12-17)**, further down. Raw USGS sources, ten events, the gate as first worded.
+
+## Round 4 (2026-12-18): M1a from published sources, M1b source scatter
+
+**Status: the M1a and M1b numbers are not in yet.** The six 4′ runs, the gate and M1b were started on the box at
+about 23:17Z (`check`, then `run --workers 6 --threads 10 --block-rows 8`, `gate`, `m1b`; expected 15–20 min).
+Soon after, the AWS SSO session that reaches the box expired (22:47Z) and could not be refreshed without an
+interactive login, so the outputs (`runs/v2/m1/m1a.json`, `m1a.md`, `m1b.json`, `m1b.md` and the logs
+`/opt/tsunamisim/m1a_*.log`, `m1b.log` on the box) have not been read. Everything below that does not depend on
+them is done: the sources, their licences, the parsing and the checks. Results, the in-sample against held-out
+split, M1b and the diagnosis go here once the box is reachable.
+
+What the gate computes (fixed before any result; `scripts/v2_m1a.py gate`):
+
+- **DART first-wave peak** per usable DART: window [onset − 5, onset + 35] min around the model onset, placed by
+  the per-DART shift L (|L| ≤ 5 min, `inversion.best_shift`); both series de-meaned over the minutes where both
+  are observed; ratio max|model| / max|observed|. A DART counts when the hindcast metric marks it usable and the
+  shifted window is at least 80% observed.
+- **Roles:** in-sample (the source's authors used it), held-out (they did not), unknown (Iquique: the paper that
+  lists the stations is not open; reported on their own, never as held-out). The gate pools all roles.
+- **Far field:** arrivals beyond 1500 km within 3%, at least 80%.
+- **Gauges:** leave-one-event-out site factors fitted over the M1a events' own gauge pairs (four events, so each
+  gauge's factor comes from at most three other events); K and κ as in round 3.
+- **Also reported:** the redistributable sources alone (Kamchatka and Iquique: two events, so below the 4-event
+  bar), and the sensitivity runs (Kamchatka DART-only, Satake without the horizontal term).
+
+M1b (`scripts/v2_m1a.py m1b`) uses round 3's runs: raw USGS (`pacific_4m_sf0.985`) and the round-3 final line
+(`pacific_4m_sf0.985_inv_fw_r3b`), on the same held-out DARTs (round 3's inversion DARTs are left out of both).
+It reports the first-wave median, bias exp(mean ln r), σ_ln, a one-way split by event (σ between events, σ within
+an event) and the shares within 20% and 50%, for all events, megathrust events and others. Megathrust means the
+USGS model's slip-weighted mean rake is within 30° of 90° (fixed before any result); by that rule Pisco and
+Simeonof count as megathrust, unlike round 3's "five non-megathrust events".
+
+### Sources (step 1)
+
+The search covered SRCMOD (all models for our 15 events), the USGS ScienceBase data releases, Zenodo and NOAA
+NCTR. Pages were fetched with the build User-Agent and no login. A source counts as tsunami-constrained when its
+authors inverted DART and/or gauge waveforms for it. Choice by availability and licence, and within a paper the
+model the authors prefer, fixed before any run.
+
+| Event | Source (model) | Data the authors inverted | Licence | Where it is pinned | In-sample DARTs |
+|---|---|---|---|---|---|
+| 2025 Kamchatka Mw 8.8 | Goldberg et al. 2026 (SRL 98, 250–259), joint teleseismic + DART model | 64 body + 65 surface waves, 4 DARTs | CC0-1.0 (USGS data release 10.5066/P1TCNVVL) | `data/v2/hindcast/published_sources.json` | 21414, 21415, 21416, 21419 (`dart_waves.json`) |
+| 2014 Iquique Mw 8.2 | Zhou et al. 2019 (JGR 124, 6737–6750), adjoint-state inversion of the initial sea surface, TRI start | tsunami waveforms (DARTs and gauges; station list in the paywalled paper) | CC-BY-4.0 (Zenodo 2833419) | repository manifest | unknown |
+| 2011 Tohoku Mw 9.0 | Satake et al. 2013 (BSSA 103, 1473–1492), final 55-subfault model (SRCMOD s2011TOHOKU03SATA) | 53 tsunami waveforms (4 DARTs, ocean-bottom pressure, GPS buoys, gauges) | **none stated** (SRCMOD) | `raw/v2/published/pending_sources.json` only | 21418, 21401, 21419, 21413 (Table 1) |
+| 2010 Maule Mw 8.8 | Lorito et al. 2011 (Nat. Geosci. 4, 173–177), average model (SRCMOD s2010MAULEC01LORI) | 15 gauges + 4 DARTs, jointly with InSAR, GPS, land-level changes | **none stated** (SRCMOD) | pending manifest only | 32412, 51406, 51426, 54401 (Suppl. Table S2) |
+
+Also pinned, as sensitivity runs only: Goldberg et al.'s DART-only Kamchatka model (same release), and Satake et
+al. with the horizontal-motion term off.
+
+SHA-256 of the files the runs read (all others are in the manifests):
+
+| File | Bytes | SHA-256 |
+|---|---|---|
+| `Teleseismic_and_DART_Model/us6000qw60.fsp` (Kamchatka) | 49,179 | `5d66eb62ee88ab7c588073bc2f234d98f3a48940b06c93ba696263b7fdc6737e` |
+| `DART_Only_Model/us6000qw60.fsp` (Kamchatka, sensitivity) | 49,169 | `cc166918222038756cb11e73e53ae5ee3fd132b8a2945f6882b91d296a214348` |
+| `src_TRIstart.txt` (Iquique) | 1,370,506 | `ed9501353d4b…` |
+| `s2011TOHOKU03SATA.fsp` (Tohoku, pending) | 24,386 | `cf4867166ee7…` |
+| `s2010MAULEC01LORI.fsp` (Maule, pending) | 172,456 | `7505e8476535…` |
+
+Not found as machine-readable, tsunami-constrained models: Kuril 2006/2007 (Fujii & Satake 2008), Illapel 2015,
+Maule (Fujii & Satake 2013), Samoa 2009, Chignik 2021, Simeonof 2020, Haida Gwaii 2012. The Kamchatka records on
+Zenodo are geodetic or seismic only. NOAA NCTR's unit-source inversions are public domain but are themselves
+3-DART inversions, so they belong with M1b, not M1a.
+
+#### Sources awaiting the lead's decision (not in the repository)
+
+SRCMOD does not state a licence or redistribution terms. Its "About" page (archived) says:
+
+> USAGE : Each user of the data and meta-data of the SRCMOD-database should verify that the given data are
+> appropriate and accurate enough for the particular application/study. [...] If you find this database of
+> earthquake rupture models useful and you utilize it somehow for research or educational purposes, We would be
+> more than grateful if you acknowledge this website appropriately. Please cite the following paper: Mai, P.M. and
+> Thingbaijam, K.K.S. (2014). SRCMOD: An online database of finite-fault rupture models. Seismological Research
+> Letters, 85(6), pp.1348-1357.
+>
+> DISCLAIMER : While some models have been extracted from publications, most of the data were kindly sent to us in
+> electronic format by the authors. [...]
+
+Both model pages say "Data source : Downloaded from publicly accessible website." So the files are public and the
+site asks for a citation, but nothing grants redistribution. Satake 03SATA and Lorito 01LORI are therefore kept in
+`raw/v2/published/` with a local manifest (`pending_sources.json`, same schema) and not in `data/`. The runs below
+use them; whether they may go into the bundle is for the lead. Without them, M1a has two events.
+
+### Parsing and checks (step 2)
+
+`ffm.parse_fsp` now reads SRCMOD files as well as USGS ones: SRCMOD gives the top-centre of each subfault (moved
+half a width down dip to the centre), multi-space column headers, and often one rake in the header (`Mech: RAKE`)
+instead of a column. The Iquique source is an initial sea surface on a 0.5′ grid (`published.read_eta_grid`),
+interpolated bilinearly onto the run grid. `scripts/v2_m1a.py check` writes `runs/v2/m1/m1a_sources.json`.
+
+| Source | Subfaults | Max slip | Moment (rigidity) | Paper / file | 4′ initial surface max / min | Okada at 0.02° max / min |
+|---|---|---|---|---|---|---|
+| Kamchatka, joint | 465 | 20.8 m | 1.90e22 N m (40 GPa), Mw 8.79 | 2.18e22, Mw 8.83 (header, layered rigidity) | 3.51 / −1.73 m | 3.52 / −1.73 m |
+| Kamchatka, DART-only (sens.) | 465 | 25.7 m | 1.91e22 N m (40 GPa) | 2.19e22, Mw 8.83 (header) | 4.84 / −3.09 m | 4.90 / −3.10 m |
+| Iquique, TRI start | sea surface | — | — | grid 1.23 / −1.03 m | 1.21 / −0.97 m | — |
+| Tohoku, Satake | 55 | 69.1 m | 4.17e22 N m (40 GPa), Mw 9.01 | 4.2e22, Mw 9.0, max slip 69 m | 17.7 / −7.1 m (with the horizontal term) | — |
+| Tohoku, Satake, vertical only (sens.) | 55 | 69.1 m | same | uplift > 10 m above subfault 0F | 10.2 / −10.3 m | 10.4 / −10.6 m |
+| Maule, Lorito | 200 | 18.8 m | 1.55e22 N m (30 GPa), Mw 8.73 | Mw 8.8, max slip 18.8 m; SRCMOD page 1.78e22 | 4.61 / −1.21 m | 4.62 / −1.21 m |
+
+- **Moments match where the paper states them at a given rigidity:** Satake 4.17e22 against 4.2e22 at 40 GPa. The
+  Kamchatka header moment uses the FSP's layered rigidity (higher at depth), so 40 GPa gives 13% less; the slips,
+  which are what Okada uses, are the file's. Lorito's 1.55e22 at the paper's 30 GPa is 13% below the SRCMOD page's
+  1.78e22 (Mw 8.73 against 8.8); the slips match Supplementary Table S1 exactly.
+- **Peak uplift:** Satake's paper states only "> 10 m" (vertical, above the trench-side subfault 0F): we get
+  10.4 m. The −10.6 m minimum sits just seaward of the surface-breaking trace, where Okada's uplift jumps by about
+  slip × sin(dip); it is not a broad subsidence (the paper's offshore subsidence elsewhere is about 1.5–2 m). The
+  other papers do not state a peak.
+- **The 4′ grid keeps the peaks** (within 1–2% of the 0.02° Okada field), except the Tohoku trench step.
+- **Satake's own forward model is the same kind as ours:** linear long waves on a 2′ grid for the DARTs, Okada plus
+  the Tanioka–Satake horizontal term, no Kajiura filter, rise time 30 s, five 30-s windows behind a 2 km/s rupture
+  front. So for Tohoku the differences from the paper are the grid (4′ against 2′) and the rupture timing.
+- **Prepared for the diagnosis, not a result:** the widths of the half-maximum region of each initial surface
+  (minor axis) are Kamchatka 76 km, Iquique 39 km, Maule 52 km, Tohoku 21 km with the horizontal term (a narrow
+  spike near the trench) and 57 km without. Glimsdal et al.'s (2013, NHESS 13, 1507–1526) dispersion number
+  τ = 6 h² ℓ / L³ (h = 4 km, ℓ = 1000 km) is then about 10 for the Tohoku spike, 1.6 for Iquique, 0.7 for Maule,
+  0.5 for Tohoku without the horizontal term and 0.2 for Kamchatka: the narrower the source, the sooner a
+  non-dispersive model overpredicts the leading wave. Once the runs are read, τ goes against each DART's ratio.
+
+#### Two problems in the SRCMOD files
+
+- **Satake 03SATA: the two shallow columns are placed 12.5 km off.** The file says "top-center", but the two
+  25-km-wide columns next to the trench (rows 0* and 1*) are listed at their centres: read as top-centres, their
+  corners are 12.5 km down dip of the paper's Table 2 and their tops sit at 1.74 and 5.22 km instead of 0 and
+  3.5 km. Read as centres (`fsp_fix: {"centre_rows_dz_km": 25.0}` in the manifest entry), all 55 corners match
+  Table 2 within 3 km (median 0.4 km), and the tops are 0, 3.5, 7, 15.6 and 26 km as in the paper. Satake's rupture
+  has five 30-s time windows; we use the summed slip at once (the far field does not resolve 2.5 minutes of rupture;
+  near-field timing may).
+- **Lorito 01LORI has one rake (111.2°), where the paper has three block rakes** (106.3°, 112.7°, 116.5°,
+  Supplementary Table S1). The difference in the vertical uplift is small (the rake changes the dip-slip component
+  by at most cos(5°) − 1, under 0.5%, and adds a strike-slip component of up to sin(5°) ≈ 9% of the slip, which
+  barely moves the sea floor up or down). Positions match Table S1 to 15 m and depths and slips exactly.
+
+### Compute and reproduce (round 4)
+
+Box (c7i.16xlarge), code at 6a74daf: six 4′ runs (four M1a sources, two sensitivity variants), 6 workers × 10
+threads, `--block-rows 8`.
+
+```sh
+python -I scripts/v2_m1a.py fetch                  # downloads the repository manifest's files (and the pending
+                                                   # manifest's, if raw/v2/published/pending_sources.json exists)
+python -I scripts/v2_m1a.py check                  # moments, peaks -> runs/v2/m1/m1a_sources.json
+python -I scripts/v2_m1a.py run --workers 6 --threads 10 --block-rows 8
+python -I scripts/v2_m1a.py gate                   # -> runs/v2/m1/m1a.json, m1a.md
+python -I scripts/v2_m1a.py m1b                    # needs round 3's runs and selection.json -> m1b.json, m1b.md
+```
 
 ## Round 3 (2026-12-18): timing, first-wave inversion, richer basis, Tier-1 gauge bar
 
