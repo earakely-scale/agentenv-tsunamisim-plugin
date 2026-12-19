@@ -1,4 +1,4 @@
-# V2 kinematic rupture timing (candidate feature, off by default)
+# V2 kinematic rupture timing (off by default; not adopted for M2)
 
 PLAN decision 16 lists kinematic rupture timing in the synthetic prior as a candidate feature. The oracle agent found
 a realism gap that it could explain. In the synthetic world, a forecast from the released solution scatters against
@@ -13,7 +13,7 @@ helped: Kamchatka's ~400 km rupture to the SW raised the southern DARTs by 8–2
 | Default | **off.** `data/v2/prior/kuril_kamchatka.json` is unchanged, so every caller gets the instantaneous wave byte for byte (checked on the toy season and on the first 40 rows of the n20000 catalogue) |
 | Proposed parameters | `data/v2/prior/kuril_kamchatka_kinematic.json` (sha256 `68ddf9c0…`): the default plus a `kinematic` block |
 | Evidence | DRY RUN, on the 8′ store (602 units). Not a gate. Compared with the real point-source target in "Against the real point-source target" |
-| Decision | the lead's |
+| Decision | **not adopted for M2** (lead, 2026-12-19). The function stays in the code, off by default. It is a candidate for V3's near-field desk, where rupture duration matters for arrival times |
 
 ## Method
 
