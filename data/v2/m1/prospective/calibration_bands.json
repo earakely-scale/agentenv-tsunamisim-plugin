@@ -1,0 +1,167 @@
+{
+ "schema": "tsunamisim-v2-m1-prospective-bands/1",
+ "what": "Predictions and acceptance bands for prospective option B (docs/v2/m1-prospective.md, addendum): M1b's raw-USGS line on the cleaned first-wave metric (published.fw_peak_clean), its held-out DARTs, 15 events. Bands: 5th-95th percentiles of the statistic over a bootstrap that draws M1b's events with replacement (all DARTs of a drawn event together), 10000 draws, seed 20261219.",
+ "source": {
+  "file": "runs/v2/m1/m1b.json (scripts/v2_m1a.py m1b, code at 322c9c0)",
+  "sha256": "b39905eb4935a5e93880f62595564bf71724e107e3dc7503fdee6e401dc364ae",
+  "line": "raw_usgs",
+  "run_tag": "pacific_4m_sf0.985"
+ },
+ "groups": {
+  "megathrust": {
+   "all_darts": {
+    "prediction": {
+     "n": 70,
+     "n_events": 11,
+     "median_ratio": 0.8434141269142117,
+     "bias_exp_mean_ln": 0.8102015175441432,
+     "sigma_ln": 0.6206824599233717,
+     "sigma_between_event": 0.47457952484737037,
+     "sigma_within_event": 0.44502211905292277,
+     "share_within_20pct": 0.32857142857142857,
+     "share_within_50pct": 0.7142857142857143
+    },
+    "band_90": {
+     "median_ratio": [
+      0.7189464823357437,
+      1.204656673545197
+     ],
+     "sigma_ln": [
+      0.4214645076300524,
+      0.7609530779180933
+     ],
+     "share_within_20pct": [
+      0.17543859649122806,
+      0.45454545454545453
+     ]
+    }
+   },
+   "snr_ge_10": {
+    "prediction": {
+     "n": 31,
+     "n_events": 6,
+     "median_ratio": 0.9504139576482535,
+     "bias_exp_mean_ln": 0.8571208438397495,
+     "sigma_ln": 0.6318203085172016,
+     "sigma_between_event": 0.9313052720091275,
+     "sigma_within_event": 0.29463329425290796,
+     "share_within_20pct": 0.3870967741935484,
+     "share_within_50pct": 0.7096774193548387
+    },
+    "band_90": {
+     "median_ratio": [
+      0.5383104523061942,
+      1.4914496104405253
+     ],
+     "sigma_ln": [
+      0.3777745656312138,
+      0.9506819939736157
+     ],
+     "share_within_20pct": [
+      0.0,
+      0.6111111111111112
+     ]
+    }
+   }
+  },
+  "other": {
+   "all_darts": {
+    "prediction": {
+     "n": 10,
+     "n_events": 4,
+     "median_ratio": 0.7648871320181365,
+     "bias_exp_mean_ln": 0.43938653443582887,
+     "sigma_ln": 1.151848053575973,
+     "sigma_between_event": 1.4995925798942171,
+     "sigma_within_event": 0.11511096725217505,
+     "share_within_20pct": 0.4,
+     "share_within_50pct": 0.7
+    },
+    "band_90": {
+     "median_ratio": [
+      0.05561370814585277,
+      0.8159360529528982
+     ],
+     "sigma_ln": [
+      0.23907408509560668,
+      1.4600355334527444
+     ],
+     "share_within_20pct": [
+      0.0,
+      0.6
+     ]
+    }
+   },
+   "snr_ge_10": {
+    "prediction": {
+     "n": 0,
+     "n_events": 0,
+     "median_ratio": null,
+     "bias_exp_mean_ln": null,
+     "sigma_ln": null,
+     "sigma_between_event": null,
+     "sigma_within_event": null,
+     "share_within_20pct": null,
+     "share_within_50pct": null
+    },
+    "band_90": null
+   }
+  },
+  "all": {
+   "all_darts": {
+    "prediction": {
+     "n": 80,
+     "n_events": 15,
+     "median_ratio": 0.8278075131455838,
+     "bias_exp_mean_ln": 0.7505415912598888,
+     "sigma_ln": 0.7273937811064984,
+     "sigma_between_event": 0.9944040920427737,
+     "sigma_within_event": 0.4254253927003356,
+     "share_within_20pct": 0.3375,
+     "share_within_50pct": 0.7125
+    },
+    "band_90": {
+     "median_ratio": [
+      0.7189464823357437,
+      0.9818964625315301
+     ],
+     "sigma_ln": [
+      0.5062422971395002,
+      0.9308827184516693
+     ],
+     "share_within_20pct": [
+      0.18866557287394042,
+      0.4576271186440678
+     ]
+    }
+   },
+   "snr_ge_10": {
+    "prediction": {
+     "n": 31,
+     "n_events": 6,
+     "median_ratio": 0.9504139576482535,
+     "bias_exp_mean_ln": 0.8571208438397495,
+     "sigma_ln": 0.6318203085172016,
+     "sigma_between_event": 0.9313052720091275,
+     "sigma_within_event": 0.29463329425290796,
+     "share_within_20pct": 0.3870967741935484,
+     "share_within_50pct": 0.7096774193548387
+    },
+    "band_90": {
+     "median_ratio": [
+      0.5383104523061942,
+      1.4914496104405253
+     ],
+     "sigma_ln": [
+      0.3777522233066696,
+      0.9507145644541999
+     ],
+     "share_within_20pct": [
+      0.0,
+      0.6111111111111112
+     ]
+    }
+   }
+  }
+ }
+}

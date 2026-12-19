@@ -1,0 +1,1465 @@
+{
+ "truth_version": "v1b-2",
+ "event_id": "2006-05-03-tonga",
+ "eta_source": "travel_times.json (auto)",
+ "zones": {
+  "HI-HILO": {
+   "observed": true,
+   "gauge": "coops:1617760",
+   "H2": 0.099,
+   "Z": 0.114,
+   "T_z": "2006-05-03T23:22:00Z",
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 1.0,
+   "censored": false,
+   "detide": "coops-prediction",
+   "eta": "2006-05-03T21:33:18Z",
+   "T_onset": "2006-05-03T21:03:18Z",
+   "mean_removed": 0.0769,
+   "max_swing": {
+    "t1": "2006-05-04T07:25:00Z",
+    "r1": 0.114,
+    "t2": "2006-05-04T07:34:00Z",
+    "r2": -0.083
+   },
+   "n_despiked": 0,
+   "qc_offset": 0.021,
+   "n_despiked_window": 0,
+   "dt_s": 60,
+   "qc_pre_sigma": 0.016,
+   "qc_hf_sigma": 0.005,
+   "noise_band_m": 0.015,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
+  },
+  "HI-KAWAIHAE": {
+   "observed": true,
+   "gauge": "coops:1617433",
+   "H2": 0.09,
+   "Z": 0.133,
+   "T_z": "2006-05-03T22:32:00Z",
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 1.0,
+   "censored": false,
+   "detide": "coops-prediction",
+   "eta": "2006-05-03T21:29:35Z",
+   "T_onset": "2006-05-03T20:59:35Z",
+   "mean_removed": 0.0062,
+   "max_swing": {
+    "t1": "2006-05-03T23:13:00Z",
+    "r1": 0.09,
+    "t2": "2006-05-03T23:19:00Z",
+    "r2": -0.089
+   },
+   "n_despiked": 0,
+   "qc_offset": 0.03,
+   "n_despiked_window": 0,
+   "dt_s": 60,
+   "qc_pre_sigma": 0.013,
+   "qc_hf_sigma": 0.002,
+   "noise_band_m": 0.006,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
+  },
+  "HI-KAHULUI": {
+   "observed": true,
+   "gauge": "coops:1615680",
+   "H2": 0.245,
+   "Z": 0.248,
+   "T_z": "2006-05-03T22:38:00Z",
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 1.0,
+   "censored": false,
+   "detide": "coops-prediction",
+   "eta": "2006-05-03T21:34:33Z",
+   "T_onset": "2006-05-03T21:04:33Z",
+   "mean_removed": 0.0517,
+   "max_swing": {
+    "t1": "2006-05-03T23:20:00Z",
+    "r1": -0.243,
+    "t2": "2006-05-03T23:28:00Z",
+    "r2": 0.248
+   },
+   "n_despiked": 0,
+   "qc_offset": 0.036,
+   "n_despiked_window": 0,
+   "dt_s": 60,
+   "qc_pre_sigma": 0.019,
+   "qc_hf_sigma": 0.006,
+   "noise_band_m": 0.018,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
+  },
+  "HI-HONOLULU": {
+   "observed": true,
+   "gauge": "coops:1612340",
+   "H2": 0.133,
+   "Z": 0.137,
+   "T_z": "2006-05-03T23:06:00Z",
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 1.0,
+   "censored": false,
+   "detide": "coops-prediction",
+   "eta": "2006-05-03T21:33:22Z",
+   "T_onset": "2006-05-03T21:03:22Z",
+   "mean_removed": 0.0135,
+   "max_swing": {
+    "t1": "2006-05-03T23:06:00Z",
+    "r1": -0.13,
+    "t2": "2006-05-03T23:13:00Z",
+    "r2": 0.137
+   },
+   "n_despiked": 0,
+   "qc_offset": 0.041,
+   "n_despiked_window": 0,
+   "dt_s": 60,
+   "qc_pre_sigma": 0.012,
+   "qc_hf_sigma": 0.004,
+   "noise_band_m": 0.012,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
+  },
+  "HI-NAWILIWILI": {
+   "observed": true,
+   "gauge": "coops:1611400",
+   "H2": 0.143,
+   "Z": 0.111,
+   "T_z": "2006-05-03T22:41:00Z",
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 1.0,
+   "censored": false,
+   "detide": "coops-prediction",
+   "eta": "2006-05-03T21:33:45Z",
+   "T_onset": "2006-05-03T21:03:45Z",
+   "mean_removed": 0.1719,
+   "max_swing": {
+    "t1": "2006-05-03T22:50:00Z",
+    "r1": 0.111,
+    "t2": "2006-05-03T22:57:00Z",
+    "r2": -0.176
+   },
+   "n_despiked": 0,
+   "qc_offset": 0.031,
+   "n_despiked_window": 0,
+   "dt_s": 60,
+   "qc_pre_sigma": 0.021,
+   "qc_hf_sigma": 0.003,
+   "noise_band_m": 0.009,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
+  },
+  "AS-PAGOPAGO": {
+   "observed": true,
+   "gauge": "coops:1770000",
+   "H2": 0.318,
+   "Z": 0.343,
+   "T_z": "2006-05-03T16:20:00Z",
+   "T_end": {
+    "0.3": "2006-05-03T17:38:00Z",
+    "1": null,
+    "3": null
+   },
+   "completeness": 1.0,
+   "censored": false,
+   "detide": "coops-prediction",
+   "eta": "2006-05-03T16:11:08Z",
+   "T_onset": "2006-05-03T15:41:08Z",
+   "mean_removed": -0.0808,
+   "max_swing": {
+    "t1": "2006-05-03T16:31:00Z",
+    "r1": -0.293,
+    "t2": "2006-05-03T16:38:00Z",
+    "r2": 0.343
+   },
+   "n_despiked": 0,
+   "qc_offset": 0.052,
+   "n_despiked_window": 0,
+   "qc_control_H2": 0.027,
+   "dt_s": 60,
+   "qc_pre_sigma": 0.018,
+   "qc_hf_sigma": 0.005,
+   "noise_band_m": 0.015,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
+  },
+  "GU-APRA": {
+   "observed": true,
+   "gauge": "coops:1630000",
+   "H2": 0.033,
+   "Z": 0.085,
+   "T_z": "2006-05-03T23:24:56Z",
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 1.0,
+   "censored": false,
+   "detide": "coops-prediction",
+   "eta": "2006-05-03T23:24:56Z",
+   "T_onset": "2006-05-03T22:54:56Z",
+   "mean_removed": 0.1822,
+   "max_swing": {
+    "t1": "2006-05-04T05:30:00Z",
+    "r1": 0.064,
+    "t2": "2006-05-04T10:06:00Z",
+    "r2": -0.002
+   },
+   "n_despiked": 0,
+   "qc_offset": 0.076,
+   "n_despiked_window": 0,
+   "dt_s": 360,
+   "qc_pre_sigma": 0.032,
+   "qc_hf_sigma": 0.004,
+   "noise_band_m": 0.012,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
+  },
+  "JP-HOKKAIDO-E": {
+   "observed": false,
+   "gauge": "ioc:hana",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-04T01:32:13Z",
+   "reason": "no gauge data for this event"
+  },
+  "JP-SANRIKU": {
+   "observed": false,
+   "gauge": "ioc:ofun",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-04T01:32:03Z",
+   "reason": "no gauge data for this event"
+  },
+  "JP-BOSO": {
+   "observed": false,
+   "gauge": "ioc:mera",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-04T01:16:24Z",
+   "reason": "no gauge data for this event"
+  },
+  "JP-KII": {
+   "observed": false,
+   "gauge": "ioc:kusm",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-04T01:55:57Z",
+   "reason": "no gauge data for this event"
+  },
+  "RU-KAMCHATKA": {
+   "observed": false,
+   "gauge": "ioc:petr",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-04T02:02:43Z",
+   "reason": "no gauge data for this event"
+  },
+  "RU-KURILS": {
+   "observed": false,
+   "gauge": "ioc:kuri",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-04T01:45:06Z",
+   "reason": "no gauge data for this event"
+  },
+  "PH-MINDANAO": {
+   "observed": false,
+   "gauge": "ioc:davo",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-04T02:09:07Z",
+   "reason": "no gauge data for this event"
+  },
+  "ID-SULAWESI-N": {
+   "observed": false,
+   "gauge": "ioc:bitu",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-04T02:39:50Z",
+   "reason": "no gauge data for this event"
+  },
+  "PG-MANUS": {
+   "observed": false,
+   "gauge": "ioc:lomb",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-03T23:06:20Z",
+   "reason": "no gauge data for this event"
+  },
+  "SB-HONIARA": {
+   "observed": false,
+   "gauge": "ioc:solo",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-03T20:25:42Z",
+   "reason": "no gauge data for this event"
+  },
+  "VU-EFATE": {
+   "observed": false,
+   "gauge": "ioc:vanu",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-03T18:42:12Z",
+   "reason": "no gauge data for this event"
+  },
+  "NC-LOYALTY": {
+   "observed": false,
+   "gauge": "ioc:lifo",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-03T18:31:24Z",
+   "reason": "no gauge data for this event"
+  },
+  "FJ-SUVA": {
+   "observed": false,
+   "gauge": "ioc:viti",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-03T16:55:38Z",
+   "reason": "no gauge data for this event"
+  },
+  "TO-TONGATAPU": {
+   "observed": false,
+   "gauge": "ioc:nkfa",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-03T15:33:19Z",
+   "reason": "no gauge data for this event"
+  },
+  "WS-APIA": {
+   "observed": false,
+   "gauge": "ioc:upol",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-03T16:10:30Z",
+   "reason": "no gauge data for this event"
+  },
+  "CK-RAROTONGA": {
+   "observed": false,
+   "gauge": "ioc:raro",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-03T17:07:29Z",
+   "reason": "no gauge data for this event"
+  },
+  "PF-TAHITI": {
+   "observed": false,
+   "gauge": "ioc:pape",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-03T18:40:17Z",
+   "reason": "no gauge data for this event"
+  },
+  "PF-MARQUESAS": {
+   "observed": false,
+   "gauge": "ioc:nuku",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-03T20:15:27Z",
+   "reason": "no gauge data for this event"
+  },
+  "NZ-EAST": {
+   "observed": false,
+   "gauge": "ioc:gist",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-03T17:48:04Z",
+   "reason": "no gauge data for this event"
+  },
+  "NZ-KERMADEC": {
+   "observed": false,
+   "gauge": "ioc:rbct",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-03T16:33:36Z",
+   "reason": "no gauge data for this event"
+  },
+  "CL-IQUIQUE": {
+   "observed": false,
+   "gauge": "ioc:iqui",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-04T05:59:40Z",
+   "reason": "no gauge data for this event"
+  },
+  "CL-ANTOFAGASTA": {
+   "observed": false,
+   "gauge": "ioc:anto",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-04T05:39:09Z",
+   "reason": "no gauge data for this event"
+  },
+  "CL-COQUIMBO": {
+   "observed": false,
+   "gauge": "ioc:coqu",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-04T05:01:55Z",
+   "reason": "no gauge data for this event"
+  },
+  "CL-VALPARAISO": {
+   "observed": false,
+   "gauge": "ioc:valp",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-04T04:43:22Z",
+   "reason": "no gauge data for this event"
+  },
+  "CL-TALCAHUANO": {
+   "observed": false,
+   "gauge": "ioc:talc",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-04T04:21:25Z",
+   "reason": "no gauge data for this event"
+  },
+  "CL-RAPANUI": {
+   "observed": false,
+   "gauge": "ioc:east",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-04T00:19:16Z",
+   "reason": "no gauge data for this event"
+  },
+  "PE-CALLAO": {
+   "observed": false,
+   "gauge": "ioc:call",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-04T05:38:36Z",
+   "reason": "no gauge data for this event"
+  },
+  "EC-LIBERTAD": {
+   "observed": false,
+   "gauge": "ioc:lali",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-04T05:45:05Z",
+   "reason": "no gauge data for this event"
+  },
+  "EC-GALAPAGOS": {
+   "observed": false,
+   "gauge": "ioc:balt",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-04T04:32:35Z",
+   "reason": "no gauge data for this event"
+  },
+  "CO-TUMACO": {
+   "observed": false,
+   "gauge": "ioc:tumc2",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-04T06:37:34Z",
+   "reason": "no gauge data for this event"
+  },
+  "MX-GUERRERO": {
+   "observed": false,
+   "gauge": "ioc:zihu",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-04T03:17:36Z",
+   "reason": "no gauge data for this event"
+  },
+  "MX-MANZANILLO": {
+   "observed": false,
+   "gauge": "ioc:mnza",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-04T03:01:20Z",
+   "reason": "no gauge data for this event"
+  },
+  "SV-ACAJUTLA": {
+   "observed": false,
+   "gauge": "ioc:acaj",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-04T04:57:00Z",
+   "reason": "no gauge data for this event"
+  },
+  "CR-QUEPOS": {
+   "observed": false,
+   "gauge": "ioc:quepo",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-04T05:45:48Z",
+   "reason": "no gauge data for this event"
+  },
+  "MH-MAJURO": {
+   "observed": false,
+   "gauge": "ioc:marsh",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-03T19:52:58Z",
+   "reason": "no gauge data for this event"
+  },
+  "KI-TARAWA": {
+   "observed": false,
+   "gauge": "ioc:tara",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-03T19:08:11Z",
+   "reason": "no gauge data for this event"
+  },
+  "KI-KIRITIMATI": {
+   "observed": false,
+   "gauge": "ioc:xmas",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-03T19:14:19Z",
+   "reason": "no gauge data for this event"
+  },
+  "FM-POHNPEI": {
+   "observed": false,
+   "gauge": "ioc:deke",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-03T21:25:51Z",
+   "reason": "no gauge data for this event"
+  },
+  "PW-MALAKAL": {
+   "observed": false,
+   "gauge": "ioc:mala",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-04T00:52:53Z",
+   "reason": "no gauge data for this event"
+  }
+ },
+ "extra_gauges": {
+  "coops:9419750": {
+   "observed": true,
+   "gauge": "coops:9419750",
+   "H2": 0.269,
+   "Z": 0.352,
+   "T_z": "2006-05-04T02:52:00Z",
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 1.0,
+   "censored": false,
+   "detide": "coops-prediction",
+   "eta": "2006-05-04T02:23:42Z",
+   "T_onset": "2006-05-04T01:53:42Z",
+   "mean_removed": 0.006,
+   "max_swing": {
+    "t1": "2006-05-04T05:14:00Z",
+    "r1": -0.186,
+    "t2": "2006-05-04T05:24:00Z",
+    "r2": 0.352
+   },
+   "n_despiked": 0,
+   "qc_offset": 0.119,
+   "n_despiked_window": 0,
+   "dt_s": 60,
+   "qc_pre_sigma": 0.037,
+   "qc_hf_sigma": 0.006,
+   "noise_band_m": 0.018,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
+  },
+  "coops:9416841": {
+   "observed": true,
+   "gauge": "coops:9416841",
+   "H2": 0.105,
+   "Z": 0.155,
+   "T_z": "2006-05-04T03:06:00Z",
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 1.0,
+   "censored": false,
+   "detide": "coops-prediction",
+   "eta": "2006-05-04T02:06:01Z",
+   "T_onset": "2006-05-04T01:36:01Z",
+   "mean_removed": 0.1144,
+   "max_swing": {
+    "t1": "2006-05-04T03:54:00Z",
+    "r1": -0.055,
+    "t2": "2006-05-04T04:00:00Z",
+    "r2": 0.155
+   },
+   "n_despiked": 0,
+   "qc_offset": 0.031,
+   "n_despiked_window": 0,
+   "dt_s": 360,
+   "qc_pre_sigma": 0.021,
+   "qc_hf_sigma": 0.012,
+   "noise_band_m": 0.036,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
+  },
+  "coops:9412110": {
+   "observed": true,
+   "gauge": "coops:9412110",
+   "H2": 0.231,
+   "Z": 0.251,
+   "T_z": "2006-05-04T02:53:00Z",
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 1.0,
+   "censored": false,
+   "detide": "coops-prediction",
+   "eta": "2006-05-04T02:06:28Z",
+   "T_onset": "2006-05-04T01:36:28Z",
+   "mean_removed": 0.0592,
+   "max_swing": {
+    "t1": "2006-05-04T05:50:00Z",
+    "r1": 0.199,
+    "t2": "2006-05-04T06:00:00Z",
+    "r2": -0.264
+   },
+   "n_despiked": 0,
+   "qc_offset": 0.03,
+   "n_despiked_window": 0,
+   "dt_s": 60,
+   "qc_pre_sigma": 0.022,
+   "qc_hf_sigma": 0.01,
+   "noise_band_m": 0.03,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
+  },
+  "coops:9443090": {
+   "observed": true,
+   "gauge": "coops:9443090",
+   "H2": 0.038,
+   "Z": 0.089,
+   "T_z": "2006-05-04T03:17:10Z",
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 1.0,
+   "censored": false,
+   "detide": "coops-prediction",
+   "eta": "2006-05-04T03:17:10Z",
+   "T_onset": "2006-05-04T02:47:10Z",
+   "mean_removed": -0.3009,
+   "max_swing": {
+    "t1": "2006-05-04T10:00:00Z",
+    "r1": 0.01,
+    "t2": "2006-05-04T12:06:00Z",
+    "r2": 0.086
+   },
+   "n_despiked": 0,
+   "qc_offset": 0.068,
+   "n_despiked_window": 0,
+   "dt_s": 360,
+   "qc_pre_sigma": 0.034,
+   "qc_hf_sigma": 0.004,
+   "noise_band_m": 0.012,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
+  },
+  "coops:9451600": {
+   "observed": true,
+   "gauge": "coops:9451600",
+   "H2": 0.037,
+   "Z": 0.134,
+   "T_z": "2006-05-04T10:28:00Z",
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 1.0,
+   "censored": false,
+   "detide": "coops-prediction",
+   "eta": "2006-05-04T03:19:36Z",
+   "T_onset": "2006-05-04T02:49:36Z",
+   "mean_removed": -0.0141,
+   "max_swing": {
+    "t1": "2006-05-04T10:21:00Z",
+    "r1": 0.03,
+    "t2": "2006-05-04T10:28:00Z",
+    "r2": 0.103
+   },
+   "n_despiked": 0,
+   "qc_offset": 0.109,
+   "n_despiked_window": 0,
+   "dt_s": 60,
+   "qc_pre_sigma": 0.047,
+   "qc_hf_sigma": 0.003,
+   "noise_band_m": 0.009,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
+  },
+  "coops:9455090": {
+   "observed": true,
+   "gauge": "coops:9455090",
+   "H2": 0.037,
+   "Z": 0.291,
+   "T_z": "2006-05-04T03:11:00Z",
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 1.0,
+   "censored": false,
+   "detide": "coops-prediction",
+   "eta": "2006-05-04T03:40:21Z",
+   "T_onset": "2006-05-04T03:10:21Z",
+   "mean_removed": -0.0054,
+   "max_swing": {
+    "t1": "2006-05-04T06:15:00Z",
+    "r1": 0.274,
+    "t2": "2006-05-04T07:06:00Z",
+    "r2": 0.201
+   },
+   "n_despiked": 0,
+   "qc_offset": 0.268,
+   "n_despiked_window": 0,
+   "dt_s": 60,
+   "qc_pre_sigma": 0.015,
+   "qc_hf_sigma": 0.005,
+   "noise_band_m": 0.015,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
+  },
+  "coops:9457292": {
+   "observed": true,
+   "gauge": "coops:9457292",
+   "H2": 0.065,
+   "Z": 0.239,
+   "T_z": "2006-05-04T02:29:00Z",
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 1.0,
+   "censored": false,
+   "detide": "coops-prediction",
+   "eta": "2006-05-04T02:58:11Z",
+   "T_onset": "2006-05-04T02:28:11Z",
+   "mean_removed": 0.1171,
+   "max_swing": {
+    "t1": "2006-05-04T14:03:00Z",
+    "r1": 0.183,
+    "t2": "2006-05-04T14:24:00Z",
+    "r2": 0.054
+   },
+   "n_despiked": 0,
+   "qc_offset": 0.206,
+   "n_despiked_window": 0,
+   "dt_s": 60,
+   "qc_pre_sigma": 0.028,
+   "qc_hf_sigma": 0.002,
+   "noise_band_m": 0.006,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
+  },
+  "coops:9459450": {
+   "observed": true,
+   "gauge": "coops:9459450",
+   "H2": 0.044,
+   "Z": 0.158,
+   "T_z": "2006-05-04T03:32:00Z",
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 1.0,
+   "censored": false,
+   "detide": "coops-prediction",
+   "eta": "2006-05-04T02:31:38Z",
+   "T_onset": "2006-05-04T02:01:38Z",
+   "mean_removed": 0.182,
+   "max_swing": {
+    "t1": "2006-05-04T03:59:00Z",
+    "r1": 0.128,
+    "t2": "2006-05-04T04:14:00Z",
+    "r2": 0.04
+   },
+   "n_despiked": 0,
+   "qc_offset": 0.116,
+   "n_despiked_window": 0,
+   "dt_s": 60,
+   "qc_pre_sigma": 0.018,
+   "qc_hf_sigma": 0.002,
+   "noise_band_m": 0.006,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
+  },
+  "coops:9459881": {
+   "observed": true,
+   "gauge": "coops:9459881",
+   "H2": 0.093,
+   "Z": 0.236,
+   "T_z": "2006-05-04T03:06:00Z",
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 1.0,
+   "censored": false,
+   "detide": "coops-prediction",
+   "eta": "2006-05-04T02:18:08Z",
+   "T_onset": "2006-05-04T01:48:08Z",
+   "mean_removed": 0.159,
+   "max_swing": {
+    "t1": "2006-05-04T10:05:00Z",
+    "r1": 0.236,
+    "t2": "2006-05-04T10:14:00Z",
+    "r2": 0.05
+   },
+   "n_despiked": 0,
+   "qc_offset": 0.161,
+   "n_despiked_window": 0,
+   "dt_s": 60,
+   "qc_pre_sigma": 0.022,
+   "qc_hf_sigma": 0.003,
+   "noise_band_m": 0.009,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
+  },
+  "coops:9462620": {
+   "observed": true,
+   "gauge": "coops:9462620",
+   "H2": 0.031,
+   "Z": 0.161,
+   "T_z": "2006-05-04T09:40:00Z",
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 1.0,
+   "censored": false,
+   "detide": "coops-prediction",
+   "eta": "2006-05-04T01:45:47Z",
+   "T_onset": "2006-05-04T01:15:47Z",
+   "mean_removed": 0.0319,
+   "max_swing": {
+    "t1": "2006-05-04T05:23:00Z",
+    "r1": -0.008,
+    "t2": "2006-05-04T05:42:00Z",
+    "r2": 0.053
+   },
+   "n_despiked": 0,
+   "qc_offset": 0.144,
+   "n_despiked_window": 0,
+   "dt_s": 60,
+   "qc_pre_sigma": 0.024,
+   "qc_hf_sigma": 0.002,
+   "noise_band_m": 0.006,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
+  },
+  "coops:9462450": {
+   "observed": false,
+   "gauge": "coops:9462450",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-04T01:31:04Z",
+   "reason": "no gauge data for this event"
+  },
+  "coops:9461710": {
+   "observed": false,
+   "gauge": "coops:9461710",
+   "H2": null,
+   "Z": null,
+   "T_z": null,
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 0.0,
+   "censored": false,
+   "detide": null,
+   "eta": "2006-05-04T01:24:37Z",
+   "reason": "no gauge data for this event"
+  },
+  "coops:9461380": {
+   "observed": true,
+   "gauge": "coops:9461380",
+   "H2": 0.06,
+   "Z": 0.387,
+   "T_z": "2006-05-04T00:51:00Z",
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 1.0,
+   "censored": false,
+   "detide": "coops-prediction",
+   "eta": "2006-05-04T01:20:34Z",
+   "T_onset": "2006-05-04T00:50:34Z",
+   "mean_removed": -0.0473,
+   "max_swing": {
+    "t1": "2006-05-04T06:59:00Z",
+    "r1": 0.327,
+    "t2": "2006-05-04T07:06:00Z",
+    "r2": 0.207
+   },
+   "n_despiked": 0,
+   "qc_offset": 0.349,
+   "n_despiked_window": 0,
+   "dt_s": 60,
+   "qc_pre_sigma": 0.019,
+   "qc_hf_sigma": 0.002,
+   "noise_band_m": 0.006,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
+  },
+  "coops:1619910": {
+   "observed": true,
+   "gauge": "coops:1619910",
+   "H2": 0.072,
+   "Z": 0.066,
+   "T_z": "2006-05-03T22:08:40Z",
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 1.0,
+   "censored": false,
+   "detide": "coops-prediction",
+   "eta": "2006-05-03T22:08:40Z",
+   "T_onset": "2006-05-03T21:38:40Z",
+   "mean_removed": -0.0439,
+   "max_swing": {
+    "t1": "2006-05-04T00:23:00Z",
+    "r1": 0.055,
+    "t2": "2006-05-04T00:30:00Z",
+    "r2": -0.089
+   },
+   "n_despiked": 0,
+   "qc_offset": 0.027,
+   "n_despiked_window": 0,
+   "dt_s": 60,
+   "qc_pre_sigma": 0.022,
+   "qc_hf_sigma": 0.006,
+   "noise_band_m": 0.018,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
+  },
+  "coops:1890000": {
+   "observed": true,
+   "gauge": "coops:1890000",
+   "H2": 0.03,
+   "Z": 0.039,
+   "T_z": "2006-05-03T21:31:43Z",
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 1.0,
+   "censored": false,
+   "detide": "coops-prediction",
+   "eta": "2006-05-03T21:31:43Z",
+   "T_onset": "2006-05-03T21:01:43Z",
+   "mean_removed": -0.1157,
+   "max_swing": {
+    "t1": "2006-05-04T00:40:00Z",
+    "r1": 0.028,
+    "t2": "2006-05-04T00:46:00Z",
+    "r2": -0.032
+   },
+   "n_despiked": 0,
+   "qc_offset": 0.028,
+   "n_despiked_window": 0,
+   "dt_s": 60,
+   "qc_pre_sigma": 0.016,
+   "qc_hf_sigma": 0.003,
+   "noise_band_m": 0.009,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
+  },
+  "coops:1820000": {
+   "observed": true,
+   "gauge": "coops:1820000",
+   "H2": 0.096,
+   "Z": 0.159,
+   "T_z": "2006-05-04T05:13:00Z",
+   "T_end": {
+    "0.3": null,
+    "1": null,
+    "3": null
+   },
+   "completeness": 1.0,
+   "censored": false,
+   "detide": "coops-prediction",
+   "eta": "2006-05-03T20:28:26Z",
+   "T_onset": "2006-05-03T19:58:26Z",
+   "mean_removed": 0.0774,
+   "max_swing": {
+    "t1": "2006-05-04T04:37:00Z",
+    "r1": -0.032,
+    "t2": "2006-05-04T05:25:00Z",
+    "r2": 0.159
+   },
+   "n_despiked": 0,
+   "qc_offset": 0.079,
+   "n_despiked_window": 0,
+   "dt_s": 60,
+   "qc_pre_sigma": 0.04,
+   "qc_hf_sigma": 0.007,
+   "noise_band_m": 0.021,
+   "threshold_scored": {
+    "0.3": true,
+    "1": true,
+    "3": true
+   }
+  }
+ },
+ "despike_log": {},
+ "tide_models": {}
+}

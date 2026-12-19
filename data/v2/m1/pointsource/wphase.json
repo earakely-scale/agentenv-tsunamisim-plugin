@@ -1,0 +1,394 @@
+{
+ "citation": "USGS NEIC W-phase moment tensors (ComCat); Kanamori & Rivera (2008), GJI 175, 222-238; Hayes, Rivera & Kanamori (2009), SRL 80(5), 817-822; reprocessed solutions (beachball source 'duputel'): Duputel, Rivera, Kanamori & Hayes (2012), GJI 189, 1125-1147",
+ "events": {
+  "2006-11-15-kuril": {
+   "beachball_source": "duputel",
+   "centroid": [
+    46.97,
+    154.0157,
+    11.5
+   ],
+   "comcat_id": "usp000exfn",
+   "detail_bytes": 78599,
+   "detail_sha256": "d544404eed302963745ed64aa03a573baf88d56a0d4437a90da5f501659fc7d0",
+   "mww": 8.3,
+   "mww_from": "derived-magnitude",
+   "nodal_planes": [
+    {
+     "dip": 15.0,
+     "rake": 83.0,
+     "strike": 208.0
+    },
+    {
+     "dip": 74.0,
+     "rake": 91.0,
+     "strike": 35.0
+    }
+   ],
+   "plane": {
+    "dip": 15.0,
+    "rake": 83.0,
+    "strike": 208.0
+   },
+   "product_code": "duputel200611151114A",
+   "product_update_ms": 1423758081000,
+   "quakeml_publicid": "quakeml:us.anss.org/focalMechanism/200611151114A/Mww",
+   "scalar_moment_nm": 3.371e+21,
+   "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=usp000exfn&format=geojson"
+  },
+  "2010-02-27-maule": {
+   "beachball_source": "duputel",
+   "centroid": [
+    -35.95,
+    -72.71,
+    30.5
+   ],
+   "comcat_id": "official20100227063411530_30",
+   "detail_bytes": 111145,
+   "detail_sha256": "fee979e84540bbacf34443e7d332049002798d5c81ba81e335f8f387bb8f8b74",
+   "mww": 8.8,
+   "mww_from": "derived-magnitude",
+   "nodal_planes": [
+    {
+     "dip": 13.0,
+     "rake": 108.0,
+     "strike": 17.0
+    },
+    {
+     "dip": 76.0,
+     "rake": 85.0,
+     "strike": 178.0
+    }
+   ],
+   "plane": {
+    "dip": 13.0,
+    "rake": 108.0,
+    "strike": 17.0
+   },
+   "product_code": "duputel201002270634A",
+   "product_update_ms": 1423758082000,
+   "quakeml_publicid": "quakeml:us.anss.org/focalMechanism/201002270634A/Mww",
+   "scalar_moment_nm": 2.257e+22,
+   "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=official20100227063411530_30&format=geojson"
+  },
+  "2011-03-11-tohoku": {
+   "beachball_source": "duputel",
+   "centroid": [
+    38.22,
+    142.8799,
+    11.5
+   ],
+   "comcat_id": "official20110311054624120_30",
+   "detail_bytes": 113445,
+   "detail_sha256": "6980cffbec7721f601a62556b1f33b6aa3e59429c95e2034c7fd6613ef27f094",
+   "mww": 9.1,
+   "mww_from": "derived-magnitude",
+   "nodal_planes": [
+    {
+     "dip": 8.0,
+     "rake": 78.0,
+     "strike": 192.0
+    },
+    {
+     "dip": 81.0,
+     "rake": 91.0,
+     "strike": 24.0
+    }
+   ],
+   "plane": {
+    "dip": 8.0,
+    "rake": 78.0,
+    "strike": 192.0
+   },
+   "product_code": "duputel201103110546A",
+   "product_update_ms": 1423758082000,
+   "quakeml_publicid": "quakeml:us.anss.org/focalMechanism/201103110546A/Mww",
+   "scalar_moment_nm": 5.592e+22,
+   "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=official20110311054624120_30&format=geojson"
+  },
+  "2012-10-28-haida-gwaii": {
+   "beachball_source": "US",
+   "centroid": [
+    52.74,
+    -131.97,
+    11.0
+   ],
+   "comcat_id": "usp000juhz",
+   "detail_bytes": 84288,
+   "detail_sha256": "a801155e792e27486a3e282ca6d380bb12278a3994d1fe45bd30d328cbf70b74",
+   "mww": 7.8,
+   "mww_from": "scalar-moment, rounded to 0.1 like Mww",
+   "nodal_planes": [
+    {
+     "dip": 24.0,
+     "rake": 115.0,
+     "strike": 322.0
+    },
+    {
+     "dip": 68.0,
+     "rake": 79.0,
+     "strike": 115.0
+    }
+   ],
+   "plane": {
+    "dip": 24.0,
+    "rake": 115.0,
+    "strike": 322.0
+   },
+   "product_code": "pde20121028030408820_14_C_WCMT",
+   "product_update_ms": 1415324949336,
+   "quakeml_publicid": "quakeml:us.anss.org/focalMechanism/pde20121028030408820_14/C/WCMT",
+   "scalar_moment_nm": 5.7e+20,
+   "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=usp000juhz&format=geojson"
+  },
+  "2013-02-06-santa-cruz": {
+   "beachball_source": "us",
+   "centroid": [
+    -11.051,
+    165.088,
+    15.0
+   ],
+   "comcat_id": "usc000f1s0",
+   "detail_bytes": 108204,
+   "detail_sha256": "f4a3bb7d976ce725ace1bc521b5826aa51bf287f6c206133480926997c3698d0",
+   "mww": 7.99,
+   "mww_from": "derived-magnitude",
+   "nodal_planes": [
+    {
+     "dip": 17.0,
+     "rake": 61.0,
+     "strike": 309.0
+    },
+    {
+     "dip": 75.0,
+     "rake": 99.0,
+     "strike": 159.0
+    }
+   ],
+   "plane": {
+    "dip": 17.0,
+    "rake": 61.0,
+    "strike": 309.0
+   },
+   "product_code": "usc000f1s0_Mww",
+   "product_update_ms": 1360116798434,
+   "quakeml_publicid": null,
+   "scalar_moment_nm": 1.2e+21,
+   "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=usc000f1s0&format=geojson"
+  },
+  "2014-04-01-iquique": {
+   "beachball_source": "us",
+   "centroid": [
+    -19.63,
+    -70.54,
+    25.5
+   ],
+   "comcat_id": "usc000nzvd",
+   "detail_bytes": 114125,
+   "detail_sha256": "644beb35640ab3cf923bf1f48b92763e4e88f3beca539d55096bae21c70d5dff",
+   "mww": 8.2,
+   "mww_from": "derived-magnitude",
+   "nodal_planes": [
+    {
+     "dip": 79.0,
+     "rake": 87.0,
+     "strike": 160.0
+    },
+    {
+     "dip": 11.0,
+     "rake": 107.0,
+     "strike": 358.0
+    }
+   ],
+   "plane": {
+    "dip": 11.0,
+    "rake": 107.0,
+    "strike": 358.0
+   },
+   "product_code": "us_c000nzvd_mww",
+   "product_update_ms": 1401406333000,
+   "quakeml_publicid": "quakeml:us.anss.org/focalmechanism/c000nzvd/mww",
+   "scalar_moment_nm": 2.35e+21,
+   "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=usc000nzvd&format=geojson"
+  },
+  "2015-09-16-illapel": {
+   "beachball_source": "us",
+   "centroid": [
+    -31.38,
+    -71.77,
+    25.5
+   ],
+   "comcat_id": "us20003k7a",
+   "detail_bytes": 130175,
+   "detail_sha256": "29a451978d169101629df694183e0de3acad7e035a7751d117b83ec0f2af0503",
+   "mww": 8.3,
+   "mww_from": "derived-magnitude",
+   "nodal_planes": [
+    {
+     "dip": 71.0,
+     "rake": 92.0,
+     "strike": 180.0
+    },
+    {
+     "dip": 19.0,
+     "rake": 83.0,
+     "strike": 353.0
+    }
+   ],
+   "plane": {
+    "dip": 19.0,
+    "rake": 83.0,
+    "strike": 353.0
+   },
+   "product_code": "us_20003k7a_mww",
+   "product_update_ms": 1449880977040,
+   "quakeml_publicid": "quakeml:us.anss.org/focalmechanism/20003k7a/mww",
+   "scalar_moment_nm": 3.19e+21,
+   "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=us20003k7a&format=geojson"
+  },
+  "2020-07-22-simeonof": {
+   "beachball_source": "us",
+   "centroid": [
+    54.8298,
+    -159.2196,
+    23.5
+   ],
+   "comcat_id": "us7000asvb",
+   "detail_bytes": 108724,
+   "detail_sha256": "925115483c6eb465b66e056805ea523031fcf34120bda2983090f21faed41897",
+   "mww": 7.8,
+   "mww_from": "derived-magnitude",
+   "nodal_planes": [
+    {
+     "dip": 20.03,
+     "rake": 73.23,
+     "strike": 231.8
+    },
+    {
+     "dip": 70.85,
+     "rake": 96.01,
+     "strike": 69.59
+    }
+   ],
+   "plane": {
+    "dip": 20.03,
+    "rake": 73.23,
+    "strike": 231.8
+   },
+   "product_code": "us_7000asvb_mww",
+   "product_update_ms": 1601746360040,
+   "quakeml_publicid": "quakeml:us.anss.org/focalmechanism/7000asvb/mww",
+   "scalar_moment_nm": 6.92e+20,
+   "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=us7000asvb&format=geojson"
+  },
+  "2021-07-29-chignik": {
+   "beachball_source": "us",
+   "centroid": [
+    55.4249,
+    -157.905,
+    35.5
+   ],
+   "comcat_id": "ak0219neiszm",
+   "detail_bytes": 162487,
+   "detail_sha256": "5712d99e125b4098a6ff2c52849d7cad1b2450cc002e5bc764cd45abd7ba3521",
+   "mww": 8.2,
+   "mww_from": "derived-magnitude",
+   "nodal_planes": [
+    {
+     "dip": 14.36,
+     "rake": 94.53,
+     "strike": 238.78
+    },
+    {
+     "dip": 75.68,
+     "rake": 88.84,
+     "strike": 54.11
+    }
+   ],
+   "plane": {
+    "dip": 14.36,
+    "rake": 94.53,
+    "strike": 238.78
+   },
+   "product_code": "us_6000f02w_mww",
+   "product_update_ms": 1633238582040,
+   "quakeml_publicid": "quakeml:us.anss.org/focalmechanism/6000f02w/mww",
+   "scalar_moment_nm": 2.36e+21,
+   "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=ak0219neiszm&format=geojson"
+  },
+  "2025-07-29-kamchatka": {
+   "beachball_source": "us",
+   "centroid": [
+    52.2496,
+    159.5904,
+    21.5
+   ],
+   "comcat_id": "us6000qw60",
+   "detail_bytes": 91026,
+   "detail_sha256": "0a9e62c258570d2e89794bbd8821570dd7977ed561d5e2696490e722ced93b93",
+   "mww": 8.8,
+   "mww_from": "derived-magnitude",
+   "nodal_planes": [
+    {
+     "dip": 18.06,
+     "rake": 51.4,
+     "strike": 198.47
+    },
+    {
+     "dip": 75.98,
+     "rake": 101.5,
+     "strike": 58.49
+    }
+   ],
+   "plane": {
+    "dip": 18.06,
+    "rake": 51.4,
+    "strike": 198.47
+   },
+   "product_code": "us_6000qw60_mww",
+   "product_update_ms": 1760216255040,
+   "quakeml_publicid": "quakeml:us.anss.org/focalmechanism/6000qw60/mww",
+   "scalar_moment_nm": 2.22e+22,
+   "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=us6000qw60&format=geojson"
+  },
+  "2025-09-18-kamchatka-m78": {
+   "beachball_source": "us",
+   "centroid": [
+    52.9419,
+    160.4728,
+    23.5
+   ],
+   "comcat_id": "us7000qx2g",
+   "detail_bytes": 67364,
+   "detail_sha256": "4f2df9bb0c1946a30bb004c45b1694fa6ff1dc2834543ff086da080d24de2d43",
+   "mww": 7.8,
+   "mww_from": "derived-magnitude",
+   "nodal_planes": [
+    {
+     "dip": 18.25,
+     "rake": 86.22,
+     "strike": 214.02
+    },
+    {
+     "dip": 71.79,
+     "rake": 91.24,
+     "strike": 38.0
+    }
+   ],
+   "plane": {
+    "dip": 18.25,
+    "rake": 86.22,
+    "strike": 214.02
+   },
+   "product_code": "us_7000qx2g_mww",
+   "product_update_ms": 1765036820040,
+   "quakeml_publicid": "quakeml:us.anss.org/focalmechanism/7000qx2g/mww",
+   "scalar_moment_nm": 7.16e+20,
+   "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=us7000qx2g&format=geojson"
+  }
+ },
+ "licence": "Public domain (U.S. Government work; USGS NEIC)",
+ "retrieved": "2026-12-19",
+ "schema": "tsunamisim-v2-m1-pointsource-wphase/1",
+ "what": "Final USGS W-phase moment tensors (ComCat, source us, Mww) of M1b's megathrust events, extracted for the point-source calibration (scripts/v2_m1ps.py). 'plane' is the shallower nodal plane."
+}
