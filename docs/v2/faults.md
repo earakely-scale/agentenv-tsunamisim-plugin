@@ -30,6 +30,24 @@ trench lie just seaward of Slab2's edge and are not compared.
 length, width, corners, along-strike and down-dip positions); `kuril_kamchatka_check.json` holds the gate. Rebuilding
 from the pinned Slab2 files gives the same bytes (`tests/test_v2_faults.py`).
 
+### The 14-row variant (`kuril_kamchatka_r14`)
+
+The projection gate (`docs/v2/greens.md`) fails on the 7-row basis: 25 km down dip is too coarse for the uplift of
+the 2006 and 2025 finite-fault models. The same construction with 14 rows (`scripts/v2_build_faults.py build --rows
+14 --name kuril_kamchatka_r14`) gives 1,204 sources of 24.8 × 12.3 km (median), with the same columns. Each row is an
+exact half of a 7-row row: widths add up within 0.1 m, lengths agree within 5 m. A pair's summed uplift is within
+2 % (median L2; max 5 %) of the 7-row rectangle's, so 14-row Green's functions also stand in for the 7-row basis.
+
+**Gate: pass.**
+
+- Corner depth − Slab2: median 0.16 km, p95 0.54 km, max 1.89 km.
+- Length − edges: max 0.73 km. Width − edges: max 0.30 km.
+- Dip − Slab2: max 0.65°. Strike − Slab2: p95 5.6°, max 15.0°.
+
+The file is `data/v2/faults/kuril_kamchatka_r14.json` (636 KB, sha256 `1a3b85ee…`), with its check in
+`kuril_kamchatka_r14_check.json`. The 7-row file stays the zone's default, and `--basis kuril_kamchatka_r14` selects
+the variant in the Green's-function, prior and catalogue scripts.
+
 ## Construction
 
 Deterministic, in `faults.build_basis` (the module docstring has the details):

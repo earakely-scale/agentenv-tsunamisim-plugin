@@ -8,6 +8,47 @@ V1 zone point. The solver is linear, so the wave of any slip vector s is Σ_j s_
 
 <!-- RESULTS -->
 
+### The projection gate on the 7-row basis: a preview at 8′
+
+The solver is linear, so a run of the projected initial surface Σ s_j u_j equals the superposition of the unit runs
+(the superposition gate checks exactly this). Running it directly gives the projection gate's answer without the
+unit store. At 8′, 24 h, with the pre-registered projection and check:
+
+| Basis (rows × columns, sources) | Uplift residual 2006 / 2025 | 2006: DARTs within 5 % (median, worst ratio) | 2025: DARTs within 5 % (median, worst) |
+|---|---|---|---|
+| 7 × 86, 602 (the zone's basis) | 0.34 / 0.37 | 29 / 59 (0.990, 0.64) | 36 / 100 (0.906, 0.71) |
+| 10 × 86, 860 | 0.19 / 0.16 | 34 / 59 (1.003, 0.86) | 80 / 100 (0.996, 0.84) |
+| **14 × 86, 1,204 (`kuril_kamchatka_r14`)** | 0.15 / 0.12 | **40 / 59** (1.002, 0.89) | **93 / 100** (0.996, 0.89) |
+| 21 × 86, 1,806 | 0.15 / 0.09 | 43 / 59 (1.003, 0.89) | 93 / 100 (0.993, 0.93) |
+| 14 × 173, 2,422 (12.5 × 12.5 km) | 0.13 / 0.11 | 42 / 59 (1.008, 0.90) | 91 / 100 (0.994, 0.92) |
+
+On the 14-row basis, 90 % of the ratios lie in [0.93, 1.06] (2006) and [0.95, 1.03] (2025).
+
+**Diagnosis.**
+
+- *Rake.* Not the cause. Setting every subfault's rake to 90° leaves the uplift residual unchanged (0.33 and 0.37).
+- *The fit itself.* Not the cause either:
+  - least squares without the sign constraint: 31 / 59 and 39 / 100 DARTs within 5 %;
+  - NNLS on fields smoothed over about 22 km: medians 1.007 and 0.997, but the worst ratios grow to 1.66 and 1.49
+    (38 / 59 and 47 / 100).
+- *Down-dip resolution.* This is the cause. The models' subfaults are 20 × 10 km, and the 2025 model lies on average
+  4 km shallower than Slab2 (moment-weighted; 10 % of its moment more than 9.5 km shallower). A 25-km row cannot
+  place uplift and subsidence sharply enough. For 2025 the projection keeps 82 % of the target's negative volume
+  (−55 vs −68 km³), and far-field peaks come out about 10 % low.
+- *Along-strike resolution.* Halving the columns as well adds nothing.
+
+**What is left.** At 14 rows and beyond, the remaining misses are 5–11 % at a few DARTs. For 2006 most lie near the
+2-cm floor, at 46402, 46410 and 46414. They come from the models' own planes: 2006 is one 16° plane whose top
+reaches 1.7 km, while Slab2 ends at the trench at 7.5–11 km. No basis on Slab2 can reproduce that. The gate as fixed
+(every DART within 5 %) therefore fails on every basis tried. The lead decides whether a distributional reading
+holds instead (for example, the median within 2 % and 90 % of DARTs within 10 %), which the 14-row basis meets for
+both events. The gate is not loosened here.
+
+The 4′ box run uses `kuril_kamchatka_r14`. It gives the official gate numbers at 4′. Its rows are exact halves of the
+7-row rows, so the sum of a row pair stands in for a 7-row unit. Two half rectangles, each with its own dip, follow
+the slab more closely than one: their summed uplift differs from the 7-row rectangle's by 2 % in L2 (median; p90 4 %,
+max 5 %, at 4′).
+
 ## Method
 
 - **Unit run.** 1 m of thrust slip on one unit source, its Okada uplift on the M1 source box (wet cells within 3° of
@@ -70,17 +111,17 @@ Both were fixed before any result.
 
 ## Box run
 
-The SSO session behind the box helper expired at 22:47Z on 2026-12-18. The job is ready and restartable:
+The chain runs in its own clone `/opt/tsunamisim/m2b`, shipped as a git bundle over SSM. It started at 03:33Z on
+2026-12-19:
 
 ```
-git clone /opt/tsunamisim/repo /opt/tsunamisim/wt-m2b      # then fetch the M2 branch from a git bundle
-cd /opt/tsunamisim/wt-m2b
-nohup /opt/tsunamisim/venv/bin/python -I scripts/v2_m2_run.py links greens prior catalogue > runs/v2/m2/run.log 2>&1 &
+cd /opt/tsunamisim/m2b
+/opt/tsunamisim/venv/bin/python -I scripts/v2_m2_run.py links      # raw/v2/grids, raw/v2/ffm -> the shared checkout
+setsid nohup /opt/tsunamisim/venv/bin/python -I scripts/v2_m2_run.py greens prior catalogue \
+    --basis kuril_kamchatka_r14 > runs/v2/m2/run.log 2>&1 < /dev/null &
 ```
 
-- `links` points `raw/v2/grids` and `raw/v2/ffm` at the shared checkout's copies; nothing is downloaded.
-- `greens` runs receivers, units, direct, pack and gate with 10 workers × 4 threads, about 15 h. Extend the
-  shutdown timer at launch and again about 11 h later.
+- `greens` runs units, direct, pack and gate (10 workers × 4 threads, 8-row blocks) on the committed receivers file.
 - `prior` and `catalogue` run with 36 single-thread workers.
-
-Rerun the same command after any stop and it continues where it stopped.
+- `setsid` matters: SSM kills the process group of a command when the command times out.
+- Rerun the same command after any stop, and it continues where it stopped.
