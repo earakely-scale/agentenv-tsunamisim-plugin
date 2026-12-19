@@ -532,22 +532,43 @@ def cmd_build(args) -> None:
             print(f"[realdays] built {r['block_id']} ({i + 1}/{len(todo)})", flush=True)
     results = [json.loads((RAW / "blocks" / f"{b['block_id']}.json").read_text()) for b in blocks]
     if args.blocks or args.first:
-        print(json.dumps(summarise_gate(results), indent=1))
+        if args.write_partial:
+            write_outputs(blocks, results, st, partial=True)
+        else:
+            print(json.dumps(summarise_gate(results), indent=1))
         return
+    write_outputs(blocks, results, st)
+
+
+def write_outputs(blocks: list[dict], results: list[dict], st: dict, partial: bool = False) -> None:
+    """noise_gate.json and manifest.json for the given built blocks (the whole pool unless ``partial``)."""
     gate = summarise_gate(results)
-    write_json(OUT / "noise_gate.json", {"definition": GATE, "result": gate,
-                                         "blocks": {r["block_id"]: r["masks_npz"] for r in results}})
+    head = {"partial": {"n_blocks_built": len(blocks), "n_blocks_pool": len(load_pool()),
+                        "note": "interim: the blocks whose downloads had completed; a full build rewrites this"}} \
+        if partial else {}
+    write_json(OUT / "noise_gate.json", dict(head, definition=GATE, result=gate,
+                                             blocks={r["block_id"]: r["masks_npz"] for r in results}))
     cov = {}
     for r in results:
         for gid, days in r["gauges"].items():
             cov.setdefault(gid, []).extend(d["coverage_day"] if d else 0.0 for d in days)
         for sid, v in r["darts"].items():
             cov.setdefault(f"dart:{sid}", []).append(v["coverage_15min"])
-    write_json(OUT / "manifest.json", {
-        "note": "raw downloads of the real-day pool (git-ignored under raw/v2/realdays/); IOC SLSMF files are "
-                "CC BY-NC 4.0 (nc: true). Masks: raw/v2/realdays/blocks/<block>.npz (packed bits).",
-        "files": _raw_manifest(blocks, st),
-        "coverage_mean": {k: round(float(np.mean(v)), 3) for k, v in sorted(cov.items())}})
+    rows = _raw_manifest(blocks, st)
+    sources = {}
+    for r in rows:
+        sources.setdefault(r["source"], {"licence": set(), "nc": r["nc"], "stored": r["stored"]})["licence"].add(
+            r["licence"])
+    sources = {k: dict(v, licence=sorted(v["licence"])) for k, v in sorted(sources.items())}
+    header = dict(head, note="raw downloads of the real-day pool (git-ignored under raw/v2/realdays/); IOC SLSMF "
+                             "files are CC BY-NC 4.0 (nc: true). Masks: raw/v2/realdays/blocks/<block>.npz (packed "
+                             "bits). DART licences per station: data/v2/realdays/stations.json.",
+                  sources=sources, coverage_mean={k: round(float(np.mean(v)), 3) for k, v in sorted(cov.items())},
+                  columns=["source", "path", "url", "bytes", "sha256"])
+    text = json.dumps(header, indent=1, sort_keys=True)[:-2]
+    lines = [json.dumps([r["source"], r["path"], r["url"], r["bytes"], r["sha256"]]) for r in rows]
+    text += ',\n "files": [\n  ' + ",\n  ".join(lines) + "\n ]\n}\n"
+    (OUT / "manifest.json").write_text(text)
     print(json.dumps(gate, indent=1))
 
 
@@ -561,6 +582,7 @@ def main() -> int:
     ap.add_argument("--gauges-only", action="store_true")
     ap.add_argument("--rebuild", action="store_true")
     ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--write-partial", action="store_true", help="with --blocks: write the outputs for those blocks")
     args = ap.parse_args()
     {"pool": cmd_pool, "stations": cmd_stations, "fetch": cmd_fetch, "build": cmd_build}[args.cmd](args)
     return 0

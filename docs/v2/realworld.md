@@ -1,0 +1,359 @@
+# V2 M2: the real-world components (real days, DART emulator, magnitude stream)
+
+Three M2 components tie synthetic episodes to how the real observing system behaves. Each has a gate in
+`docs/v2/PLAN.md` (M2 table). This page covers what each one does, how it was fitted, the gate result, the data
+pins and their licences, and the choices left for review.
+
+| Component | Code | Script | Pinned data | Gate |
+|---|---|---|---|---|
+| Real days | `src/tsunamisim_v2/realday.py` | `scripts/v2_fetch_realdays.py` | `data/v2/realdays/` | **fail** (noise whiteness) |
+| DART emulator | `src/tsunamisim_v2/dartsim.py` | `scripts/v2_dartsim_gate.py` | `data/v2/dartsim/` | **fail** (72% within ±1 min, gate 90%) |
+| Magnitude stream | `src/tsunamisim_v2/magstream.py` | `scripts/v2_fit_magstream.py` | `data/v2/magstream/` | **fail** on 3 of 9 checks |
+
+All three reuse V1's code paths: the fetchers (`scripts/fetch_dart.py`, `fetch_sealevel.py`, `fetch_comcat.py`:
+URLs, User-Agent, caching, file naming, parsing), V1's gauge builder (`fetch_sealevel.gauge_series`), and V1's DART
+parser, cleaner, episode finder, tide fit and release model (`tsunamisim_core.dart`). Every output is a
+deterministic function of its inputs and seeds. Re-running a stage gives the same bytes.
+
+Raw downloads live under `raw/v2/` (git-ignored). Only small manifests, parameters and gate reports are pinned.
+
+## 1. Real days
+
+### The pool
+
+73 blocks of 5 consecutive days (365 anchor days), 2016–2025, seed 20160101 (`data/v2/realdays/pool.json`).
+
+- Each year gets 7 blocks. Three more go to years drawn by the seed (2019, 2022, 2025 get 8).
+- Block starts are uniform within the year.
+- A block is rejected if its data span (7 days before to 7 days after the block start) holds any ComCat M ≥ 7
+  earthquake, of any depth, anywhere. There are 179 such quakes; the list is pinned in `pool.json`.
+- Block starts are at least 15 days apart, so data spans never overlap.
+
+Blocks rather than 365 independent days keep the IOC volume down. IOC serves no gzip and sends about 100 kB per
+station-day. One 14-day request per station and block serves five anchor days.
+
+### Stations
+
+`data/v2/realdays/stations.json` lists 41 DARTs and 62 gauges.
+
+- **DARTs.** Every Pacific NDBC DART (WMO blocks 21, 32, 43, 46, 51, 52, 54, 55, 56) with a historical yearly
+  file in 2016–2025 and a deployment position (NCEI) or current position (NDBC) within 9,000 km of the nearest
+  zone point. That is V1's radius, measured from six points along the Kuril-Kamchatka trench.
+- **Gauges.** The scored gauge of every V1 forecast zone (46), plus V1's 16 extra gauges.
+
+### Data spans per block (days from the block start)
+
+| Source | Span | Notes |
+|---|---|---|
+| IOC | −7 to +7 | V1's agent tide needs 7 days before each origin |
+| CO-OPS 1-min | −1 to +7 | In 3-day chunks. 6-min fallback where a chunk has no data |
+| CO-OPS predictions | −2 to +7 | 6-min, which V1 interpolates with a cubic spline |
+| DART | −3 to +6 | V1's NDBC yearly files |
+
+### What a block stores
+
+`raw/v2/realdays/blocks/<block>.npz` and `.json` hold:
+
+- Each gauge's outage mask per anchor day: packed bits of finite `raw` on V1's grid, origin − 24 h to origin + 36 h,
+  with the origin at 12:00 UTC.
+- Each DART's 15-min availability over the block span.
+- Each DART's event-mode history, from V1's `event_mode_episodes`: episodes, triggers, and retrieved 15-s and 1-min
+  blocks.
+
+A real day's gauge record goes through V1's own builder, `fetch_sealevel.gauge_series`, on that block's downloads.
+The real day therefore carries V1's `raw` and `tide_agent` with its real gaps.
+
+### Noise
+
+Decision 4 says real noise windows come from the same sensors on the anchor day. A synthetic gauge record is the
+real day's raw record plus the signal. A synthetic DART 15-min record is the real day's 15-min record plus the
+signal.
+
+AR(2) is the fallback. It covers the DART 1-min and 15-s event-mode samples, which no anchor day has. It is fitted
+per station on V1's real 1-min data (section 2) and flagged.
+
+### Gate: noise-model whiteness
+
+The gate fits AR(2) per station-day and runs Ljung-Box on held-out windows (`noise_gate.json`, definition inside).
+
+- **Gauges.** AR(2) on raw − `tide_agent` over the 24 h before the origin. Four held-out 6-h windows after the
+  origin, 20 lags.
+- **DARTs.** AR(2) on the 15-min residual against V1's DART tide fit over the 3 days before. Held out: the next
+  24 h, 10 lags.
+- **Pass:** at most 10% of windows rejected at 5%.
+
+**Result: fail, for both station types and by a wide margin.** The numbers below are interim: 23 of 73 blocks,
+the ones whose downloads had finished. The IOC fetch is rate-limited to 2 requests at a time and was still running
+when this was written. `noise_gate.json` and `manifest.json` carry a `partial` marker until the full build rewrites
+them.
+
+| Station type | Station-days | Windows tested | Rejected at 5% | One-step 90% interval coverage (info) |
+|---|---|---|---|---|
+| Gauges (1-min) | 6,687 (1,377 skipped: 6-min sensors or < 90% coverage) | 20,275 | **94.2%** | 0.866 |
+| DARTs (15-min) | 2,978 (214 skipped) | 2,764 | **98.8%** | 0.632 |
+
+The first block alone gave the same picture (gauges 94.9%, DARTs 98.5%). So did the V1 event records before the
+pool existed:
+
+- 1,271 gauge station-windows, AR(2) fitted on 12 h, tested on the next 12 h: 99.3% rejected;
+- AR(10): 99.6%; AR(20): 94.9%; AR(40): 94.2%;
+- AR(2) fitted in sample: 97.8%;
+- a 121-min high-pass followed by AR(10): 95.2%.
+
+Residual sea level at 1 min holds seiches, infragravity waves and weather. These are coloured and not stationary
+from one day to the next, so no low-order AR whitens them at 20 lags. For DARTs, the 15-min residual against a
+3-day, 5-constituent tide fit keeps unresolved tide.
+
+The gauge one-step predictive interval is close to nominal (0.87 against 0.90). The DART one is not (0.63): the
+held-out residual grows as the tide fit is extrapolated.
+
+Options for the lead:
+
+- **A.** Keep decision 4 as it stands. Episodes use the real windows, so the generated data carry the real noise
+  whatever the model. The AR(2) is then only the oracle's approximate likelihood and the flagged 1-min/15-s DART
+  fallback. Gate the likelihood on predictive calibration (interval coverage, PIT) instead of whiteness.
+- **B.** A richer oracle likelihood: per-station spectral (Whittle) or high-order AR on the pre-origin window,
+  with a variance inflation fitted on held-out windows.
+- **C.** Keep the whiteness gate and accept the fail.
+
+Recommendation: **A** for M2, and **B** if the oracle's calibration gate shows the likelihood is the weak link.
+
+## 2. DART emulator
+
+### What it does
+
+**NOAA's tsunami detection algorithm** (NCTR, "Tsunami detection algorithm", nctr.pmel.noaa.gov/
+tda_documentation.html), run on a 15-s series:
+
+- The prediction is Hp = Σᵢ wᵢ H*(t − i h), i = 0..3, where H* are 10-min averages at hourly spacing over the
+  last 3 h.
+- The weights are NOAA's published ones: 1.16818457031250, −0.28197558593750, 0.14689746093750,
+  −0.03310644531250. They are the Lagrange weights of the cubic through the four hourly nodes, evaluated 5.25 min
+  past the newest node. The unit test checks this.
+- A residual above 30 mm (North Pacific) is an exceedance.
+- A residual above 100 mm counts only if the sample before it also exceeds the threshold (spike screen).
+
+**Seismic triggers.** Most real triggers are seismic: 160 of V1's 249 come before the Rayleigh arrival plus
+5 min. The emulator does not synthesise seafloor pressure from seismic waves. Instead, it draws:
+
+- whether a station triggers: logistic in Mw − 7.5, x and x², with x = log(D / 3000 km);
+- when: the distance over an apparent velocity drawn from a two-component log-normal mixture. The core component
+  is 3.81 km/s with log-sd 0.073, weight 0.77.
+
+Both parts are fitted on V1's 672 DART-events (`data/v2/dartsim/seismic.json`). `seismic_logpdf` gives the
+density piece the oracle needs.
+
+**Event mode**, as V1's 297 burst-triggered episodes show it:
+
+- 1-min back-fill from the clock hour before the trigger (270 of 297 episodes);
+- a burst of 16 15-s samples (267 of 297);
+- 1-min samples until hh:59 three clock hours after the hour of the last exceedance. This is the modal end
+  (119 of 297); later exceedances extend it.
+
+The burst's first sample is two samples before the detecting one. The detector, replayed on V1's records,
+detects 30 s after the first burst sample for most triggers.
+
+The emulator writes NDBC-style rows (t, T, h). V1's `build_samples` releases them as it releases real data:
+15-s samples at t + 180 s, back-fill at trigger + 180 s, 15-min samples in 6-hour batches.
+
+**Inputs.**
+
+- **Background.** A real 15-min record. Its cubic interpolation, plus AR(2) noise, gives the 1-min and 15-s
+  values. The noise is fitted per station on V1's real 1-min data before each trigger, robustly
+  (`noise_ar2.json`; 53 stations, pooled σ 0.8 mm).
+- **Signal.** The solver's 1-min series, interpolated to 15 s. The first value (the coseismic uplift at the site)
+  is subtracted, because a bottom-pressure sensor rides the seafloor.
+
+### Gate: trigger timing on V1's events
+
+**Fail.** The criterion: the emulated trigger is within 60 s of the real one, or neither triggers, for at least 90%
+of DART-events. The run covers 672 DART-events, leaving out 2 that were already in event mode at the origin
+(`gate.json`).
+
+Setup:
+
+- The seismic model is fitted leaving each event out.
+- For the ten first-slice events with an M1 hindcast, the full emulator runs: the detector on the hindcast series
+  plus V1's tide fit plus noise.
+- For the other events, only the seismic model runs.
+
+| DART-events | n | Modal prediction | One seeded draw |
+|---|---|---|---|
+| All | 672 | **0.722** | 0.667 |
+| Real seismic trigger | 160 | 0.475 | 0.344 |
+| Real tsunami trigger | 31 | 0.000 | 0.000 |
+| Real "other" trigger | 57 | 0.000 | 0.000 |
+| Not triggered | 424 | 0.965 | 0.918 |
+
+**Why it fails.** Three causes; the emulator cannot fix any of them:
+
+- **Seismic timing.** Even with the trigger decision right, only 72% of seismic triggers fall within 60 s of the
+  model's median time. Apparent velocities scatter by about 7%, which is 2–3 min at 3,000 km. The model is
+  calibrated as a distribution:
+  - trigger-time PIT, leave-one-event-out: KS p = 0.51 (n = 160);
+  - trigger probability: Brier 0.097, against 0.181 for the base rate.
+- **Tsunami triggers follow the solver's arrival and amplitude.** For the 20 real tsunami triggers with a
+  hindcast:
+  - 8 never exceed 30 mm in the hindcast (the DART-amplitude shortfall of M1 round 3);
+  - for the other 12, the detector's first exceedance differs from the real trigger by a median of −5.4 min.
+    Only 3 are within 2 min (+75, +75, +90 s). The extremes are −11 h, where the real trigger is a late wave,
+    and +26 min.
+- **The "other" triggers (57) are real detections of signals the emulator does not model.** Replayed on the
+  station's own record, the detector finds 37 of them, all within 60 s. They are later seismic phases or later
+  waves.
+
+**Detector fidelity.** Fed each station's own real record around each real trigger (15-s, then 1-min, then 15-min
+data), the detector reproduces 170 of the 248 real triggers within 60 s (68.5%):
+
+- seismic: 121 of 160;
+- tsunami: 12 of 31;
+- other: 37 of 57.
+
+Of the triggers it detects at all, 88% of seismic, 63% of tsunami and 100% of other are within 60 s, mostly
+within 15 s. The rest show no exceedance in the transmitted record: the 15-min and 1-min samples before the
+burst are averages that do not reach 30 mm, or have gaps. This is the closest test of "NOAA's detection
+algorithm" the archive allows.
+
+### Options for the gate (for the lead)
+
+- **A.** Restate the gate distributionally:
+  - trigger-time PIT and trigger-probability reliability for seismic triggers;
+  - detector fidelity on real records for detector-caused triggers;
+  - tsunami-trigger timing judged against the solver's arrival error, not ±1 min.
+- **B.** Keep ±1 min, but only on the detector replay: 68.5%, still below 90%.
+- **C.** Keep the gate and accept the fail.
+
+Recommendation: **A**. The ±1 min / 90% bar is not reachable with seismic triggers that depend on unmodelled
+ground motion and tsunami triggers that inherit the solver's timing.
+
+## 3. Magnitude stream
+
+### Data and split
+
+`data/v2/magstream/events.json` pins the ComCat histories (`includesuperseded`) of every M ≥ 7 event from
+2014-01-01 to 2026-12-01: 178 events. ci38457511 (Ridgecrest 2019) returns HTTP 502 with `includesuperseded` on
+every retry and is left out.
+
+The split was fixed before any fit (`split.json`, commit 23e0ae8):
+
+- held out: every V1 event whose split is not `dev`, plus every other event with sha256(id) mod 3 = 0;
+- train: the rest, 105 events (73 held out).
+
+Rows are V1's `comcat_versions` rows, from V1's `extract_versions`.
+
+### Model
+
+There are five channels:
+
+| Channel | What it covers |
+|---|---|
+| `at` | NTWC origins (Mi) |
+| `us_fast` | NEIC non-moment origins |
+| `us_ww` | W-phase (Mww origin or moment tensor) |
+| `us_body` | Mwb/Mwc/Mwr/Mw solutions |
+| `us_ff` | Finite fault |
+
+Each channel has:
+
+- **Presence.**
+- **First delay.** log τ = β(Mw − 7.5) + a 1- or 2-component normal mixture, chosen by BIC, truncated at 24 h.
+- **Further releases.** Each continues with a fitted probability. Gaps are scale-free: log(g / τ_prev) is normal,
+  truncated at 62 s.
+- **First magnitude.** With probability `p_exact`, it equals the final Mw; otherwise it is the rounded
+  N(Mw + a + b(Mw − 7.5), σ e^{γ(Mw−7.5)}), with γ in [0, 1.5]. Fitted by maximum likelihood on the rounded
+  values.
+- **Revisions.** round(N(Mw + ρ(M_prev − Mw), τ)).
+- **Categorical parts.** Magnitude types and row patterns.
+- **Offsets.** Location (robust) and mechanism-angle offsets.
+
+`sample()` emits V1 rows. `logpdf()` is the exact density of a stream up to any time t: presence, truncated delays,
+gaps, censoring of the next release, magnitudes, types, patterns, locations. This is the p(solution | scenario)
+the oracle needs. `magnitude_logpmf()` is the magnitude part alone.
+
+The fit uses train events from 2017 on (72 of 105). The median first W-phase delay was 33–41 min in 2014–2016 and
+16–20 min from 2017 on. The emulator models present-day operations.
+
+### Gate
+
+On the 58 held-out events from 2017 (`gate.json`):
+
+| Check | n | Value | Pass |
+|---|---|---|---|
+| First released magnitude, 90% coverage | 58 | 0.948 | yes |
+| First W-phase magnitude, 90% coverage | 58 | 0.966 | **no** (2 misses; 5.8 expected) |
+| KS, first release delay | 58 | p = 0.031 | **no** |
+| KS, first W-phase delay | 58 | p = 0.529 | yes |
+| KS, first delay `at` | 42 | p = 0.042 | **no** |
+| KS, first delay `us_body` | 34 | p = 0.144 | yes |
+| KS, first delay `us_ff` | 36 | p = 0.165 | yes |
+| KS, first delay `us_fast` | 2 | (n < 5) | yes |
+
+**How coverage is measured.** Magnitudes sit on a 0.1 lattice, so coverage is that of the randomized PIT (Czado,
+Gneiting & Held 2009): the share of F(m−) + V·p(m) in [0.05, 0.95]. The conservative lattice interval covers
+0.966 and 0.983. The randomized PITs pass KS (p = 0.17 and 0.21).
+
+**Order of work.** The first fit and gate (all train events, single log-normal delays, homoscedastic magnitudes,
+lattice intervals) failed:
+
+- coverage 0.972 and 0.986 (n = 72);
+- W-phase delay KS p ≈ 0.
+
+The era cut, the delay mixture, the scatter growing with Mw, the exact-match share and randomized-PIT coverage were
+then chosen from train-set diagnostics only. In-sample W-phase PIT KS went from p = 0.014 to 0.42. The gate was then
+run once more. The held-out set has now been seen twice, so a clean re-test needs new events (after 2026-12-01).
+
+**What fails, and why.**
+
+- **W-phase coverage** sits 1.6 points above the band. With n = 58 and a true 90%, P(≤ 2 misses) = 0.06. Even a
+  correct model fails the 85–95% band about 18% of the time at this n.
+- **NTWC delays.** Held-out delays run longer than predicted (mean PIT 0.59). The train events show the same drift:
+  the median rose from 8.7 min in 2017–2020 (n = 21) to 10.2 min in 2021–2026 (n = 35). The first-release KS fails with it, since NTWC
+  is usually first.
+- **Multiple testing.** Seven KS tests are run. With Holm's correction, the smallest p (0.031) passes.
+- **Finite-fault presence** is higher held out (0.61) than fitted (0.40). This is outside the gate; it is noted for
+  the oracle.
+
+### Options (for the lead)
+
+- **A.** Accept as is, with this page.
+- **B.** Add a year trend to the NTWC delay, and re-test on events after 2026-12-01.
+- **C.** Restate the gate with binomial tolerance for coverage (95% range at n = 58: about 0.83–0.97) and a
+  Holm-corrected KS family.
+
+Recommendation: **C**, and **B** when new events accrue.
+
+## Data pins and licences
+
+| Data | Where | Licence | nc |
+|---|---|---|---|
+| USGS ComCat event histories (179 M ≥ 7 events) | `data/v2/magstream/events.json` (URL, SHA-256 per file); raw under `raw/v2/magstream/` | Public domain (U.S. Government work) | false |
+| NOAA NDBC DART yearly files (41 stations) | `data/v2/realdays/manifest.json`; raw under `raw/v2/realdays/dart/` | NDBC: public domain. Partner-owned stations (JMA, BoM, FERHRI, PMEL 4G): "distributed openly by NOAA NDBC; no separate licence stated" (V1's wording) | false |
+| NOAA CO-OPS water levels and predictions (23 stations) | `data/v2/realdays/manifest.json` | Public domain (U.S. Government work) | false |
+| IOC Sea Level Station Monitoring Facility (39 stations) | `data/v2/realdays/manifest.json` | CC BY-NC 4.0 | **true** |
+| V1 DART records (noise library, seismic model, gate) | `data/v1/events/*/dart/` (already pinned by V1) | as V1 | as V1 |
+| M1 first-slice hindcasts (DART gate signals) | `runs/v2/hindcast/pacific_4m_sf0.985/` (main checkout; git-ignored) | generated | false |
+
+## Choices for review
+
+1. **Real days in blocks.** 73 blocks of 5 consecutive days instead of 365 independent days, to keep IOC requests
+   down. Days in a block share weather regimes.
+2. **Exclusion rule.** No M ≥ 7 anywhere, at any depth, within the 14-day data span, rather than only Pacific or
+   tsunamigenic quakes. Stricter than needed.
+3. **Extra gauges.** V1's 16 extra gauges are in the pool (unscored).
+4. **Pacific-only DARTs.** By WMO block. Indian Ocean (23xxx) and Atlantic/Gulf (41xxx, 42xxx, 44xxx) DARTs within
+   9,000 km of a zone point are left out.
+5. **CO-OPS predictions.** 6-min (V1's spline) instead of V1's first choice of 1-min, which saves one request per
+   station-block.
+6. **Real DART event-mode data is not reused.** Only real 15-min (T=1) rows serve as background. The real day's
+   event-mode history is recorded, so a synthetic episode can drop or flag days on which the real buoy was in event
+   mode.
+7. **DART 1-min/15-s noise** is the flagged AR(2) fallback, from V1's real 1-min data, not from the anchor day.
+8. **Not emulated: seismic waveforms on the DART.** The seismic model decides whether and when a station triggers,
+   but the 15-s burst values carry no seismic oscillation. V1's spike mask would remove most of it anyway.
+9. **Magstream era.** Events from 2017 on only, for present-day NEIC operations.
+10. **Magstream gate statistics.** Randomized PIT for discrete magnitudes.
+11. **Station tide scale.** V1's `station_tide_scale` reads V1's event directories. With the raw root redirected,
+    it finds none, so real days use scale = None (the unit check passes). This matches V1 for gauges without V1
+    history.
+12. **Manifest size.** `data/v2/realdays/manifest.json` lists every raw file (source, path, URL, bytes, SHA-256),
+    with licences per source. That is about 1.3 MB for 23 blocks and about 3.5 MB expected for the full pool.
