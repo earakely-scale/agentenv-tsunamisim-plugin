@@ -8,8 +8,9 @@ sampling proposal, certified later by SE ≤ 0.015). Code: `src/tsunamisim_v2/ca
 
 ## Status
 
-**Built at 8′ on the 7-row store**, tag `kuril_kamchatka_pacific_4m_c2_36h_n20000_s20261219`. The 4′ 14-row catalogue
-follows the box run (`docs/v2/greens.md`).
+**Built at 8′ on the 7-row store** (dry run), tag `kuril_kamchatka_pacific_4m_c2_36h_n20000_s20261219`. The lead
+adopted the 14-row basis for Tier 1. Its 4′ catalogue, `kuril_kamchatka_r14_pacific_4m_36h_n20000_s20261219`, is the
+last step of the box run (`docs/v2/greens.md`).
 
 | File (under `raw/v2/catalogue/<tag>/`) | Bytes | SHA-256 |
 |---|---|---|
@@ -20,10 +21,12 @@ follows the box run (`docs/v2/greens.md`).
 Wall times on the laptop: scenarios 1 s; ETAs 1,413 s for 15,651 travel-time fields (while the units ran); outcomes
 427 s with 8 workers.
 
-**Bayes-risk gate: pending the oracle.** `catalogue.bayes_risk_stability(oracle_risk, outcomes)` is the hook; the
-stability file records `"status": "pending: needs the oracle"`.
+**Bayes-risk gate: run by the integration agent** (the lead's decision, 2026-12-19). It is judged on the oracle's
+Bayes risk with importance sampling (PLAN decision 8), from the integration agent's oracle. The hook here is unchanged:
+`catalogue.bayes_risk_stability(oracle_risk, outcomes)`. The stability file records
+`"status": "pending: needs the oracle"`.
 
-**Stand-in: the no-data risk.** The cheapest level per zone-minute under the catalogue (V1 scoring v1c-1, minutes
+**Stand-in, for information only: the no-data risk.** The cheapest level per zone-minute under the catalogue (V1 scoring v1c-1, minutes
 0–24 h) changes by **3.86 %** from 10k to 20k. That is above the 2 % bar.
 
 | Scenarios | 2.5k | 5k | 10k | 15k | 20k |
@@ -32,10 +35,9 @@ stability file records `"status": "pending: needs the oracle"`.
 
 - The change is driven by rare large events at a few zones: PH-MINDANAO (5.06 de at 20k), JP-SANRIKU (3.86) and
   JP-BOSO (1.17) carry 56 % of the risk.
-- The no-data risk is not the gate's quantity: the oracle's risk with data will weigh the tail differently. It does
-  say that plain Monte Carlo at 20k may be short for a 2 % bar. The fix PLAN decision 8 already names is an importance
-  sampling proposal; the alternative is more draws (the catalogue is a pure function of (seed, index), so n = 40,000
-  extends n = 20,000 exactly).
+- The no-data risk is not the gate's quantity: the oracle's risk with data weighs the tail differently. It does say
+  that plain Monte Carlo at 20k is short of a 2 % bar, which is why the gate uses importance sampling. The catalogue
+  is a pure function of (seed, index), so n = 40,000 extends n = 20,000 exactly.
 - **The 40k extension** (`<tag>` with n40000; its manifest and stability files are committed as evidence, its npz files
   are not): the first 20,000 outcomes are byte-identical to the n20000 catalogue's, and the risk at 40k is 17.43 de,
   **2.95 %** from 20k. Still above 2 %. ETAs 403 s, outcomes 784 s with 10 workers. Its exceedance against 20k: max

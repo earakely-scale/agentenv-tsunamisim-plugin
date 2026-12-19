@@ -149,3 +149,31 @@ def test_gate_criterion_and_ncei_record():
     v1 = m.v1_event_for(e06["date"], e06["lat"], e06["lon"])
     assert v1["event_id"] == "2006-11-15-kuril"
     assert [d for d in m.v1_dart_peaks(v1) if d["usable"]] == e06["darts_v1"] and len(e06["darts_v1"]) >= 5
+
+
+def test_v1_dart_peaks_use_the_cleaned_first_wave_metric():
+    """Decision 16(i) in the prior gate: a spike and a residual-tide ramp in the record do not reach the observed peak;
+    the PIT is paired per draw; a draw without signal counts as below; an unobserved window is left out."""
+    import json
+
+    m = _script("v2_prior")
+    n = 1441
+    t = np.arange(n, dtype=float)
+    pulse = np.where((t >= 300) & (t < 330), np.sin(np.pi * (t - 300) / 30.0), 0.0)
+    obs = 0.05 * pulse + 0.0002 * (t - 300)              # 5 cm wave on a 1.2 cm/h ramp
+    obs[200] += 0.3                                       # a one-minute glitch an hour and a half before arrival
+    o, md = m.clean_pair(obs, 0.04 * pulse)
+    assert abs(o - 0.05) < 0.003 and abs(md - 0.04) < 1e-9
+    o0, m0 = m.clean_pair(obs, np.zeros(n))
+    assert np.isnan(o0) and m0 == 0.0
+    gap = obs.copy()
+    gap[280:340] = np.nan
+    assert m.clean_pair(gap, 0.04 * pulse) is None
+    c = m.paired_pit([(0.05, 0.04), (0.05, 0.06), (0.05, 0.05), (float("nan"), 0.0), None])
+    assert c["pit"] == (1 + 0 + 0.5 + 1) / 4 and c["n_usable"] == 4 and c["n_no_signal"] == 1 and c["obs_m"] == 0.05
+    # the observed series of a V1-record peak is read from its record, on minutes since the origin
+    rec = json.loads((prior.PRIOR_DIR / "ncei_kuril_kamchatka.json").read_text())
+    d = next(e for e in rec["events"] if e["ncei_id"] == 3016)["darts_v1"][0]
+    x = m.v1_record_series(d, n)
+    w0, w1 = d["window_min"]
+    assert x.shape == (n,) and np.isfinite(x[w0:w1 + 1]).mean() >= d["coverage"]

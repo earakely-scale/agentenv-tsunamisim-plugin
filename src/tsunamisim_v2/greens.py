@@ -431,6 +431,11 @@ SUPERPOSITION_TOL = 0.01
 SUPERPOSITION_MIN_PEAK_M = 1e-3
 PROJECTION_TOL = 0.05
 PROJECTION_MIN_PEAK_M = 0.02          # M1's observed-peak floor (metrics.OBS_MIN_PEAK_M)
+# PLAN decision 17 (2026-12-19): the strict gate (every DART within 5 %) failed as written on every basis tried; it is
+# restated per event as: median ratio within 2 % and at least 90 % of the DARTs within 10 %, on the adopted basis.
+RESTATED_MEDIAN_TOL = 0.02
+RESTATED_TOL = 0.10
+RESTATED_MIN_SHARE = 0.90
 PEAK_ONSET_FRAC = 0.10                # M1's DART window rule (metrics): onset at 10 % of the 24-h maximum,
 PEAK_BEFORE_MIN, PEAK_AFTER_MIN = 10, 120   # window [onset - 10 min, onset + 120 min]
 COMPARE_HOURS = 24.0
@@ -483,7 +488,23 @@ def projection_check(direct: np.ndarray, projected: np.ndarray, ids: list[str], 
             "median_ratio": float(np.median(r)) if r.size else None,
             "worst_ratio": float(r[np.argmax(np.abs(r - 1.0))]) if r.size else None,
             "median_nrms": float(np.median([x["nrms"] for x in rows])) if rows else None,
-            "pass": bool(r.size and within == r.size), "darts": rows}
+            "pass": bool(r.size and within == r.size), "restated": projection_restated(rows), "darts": rows}
+
+
+def projection_restated(rows: list[dict]) -> dict:
+    """Decision 17's reading of the projection gate for one event, from projection_check's per-DART rows: the median
+    ratio within 1 +/- RESTATED_MEDIAN_TOL and at least RESTATED_MIN_SHARE of the ratios within 1 +/- RESTATED_TOL."""
+    r = np.array([x["ratio"] for x in rows], dtype=float)
+    if not r.size:
+        return {"pass": False, "n_darts": 0}
+    med = float(np.median(r))
+    n10 = int(np.sum(np.abs(r - 1.0) <= RESTATED_TOL))
+    return {"rule": f"median ratio within {RESTATED_MEDIAN_TOL:.0%} and >= {RESTATED_MIN_SHARE:.0%} of DARTs within "
+                    f"{RESTATED_TOL:.0%} (PLAN decision 17)",
+            "n_darts": int(r.size), "median_ratio": round(med, 5), "n_within_10pct": n10,
+            "share_within_10pct": round(n10 / r.size, 4),
+            "ratio_q05_q95": [round(float(np.quantile(r, 0.05)), 4), round(float(np.quantile(r, 0.95)), 4)],
+            "pass": bool(abs(med - 1.0) <= RESTATED_MEDIAN_TOL and n10 >= RESTATED_MIN_SHARE * r.size)}
 
 
 def manifest(cfg: GreensConfig, basis_path: str | Path, receivers_path: str | Path, pack_info: dict,

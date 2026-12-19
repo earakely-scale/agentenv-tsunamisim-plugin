@@ -6,8 +6,17 @@ unit sources of `docs/v2/faults.md`. Code: `src/tsunamisim_v2/prior.py`; paramet
 
 ## Status
 
-**Gate: fail** at 8′ on the 7-row store (`data/v2/prior/kuril_kamchatka_pacific_4m_c2_36h_predictive.json`): 1,000
-conditional draws for each of 20 events, 65 s. The 4′ 14-row run will repeat it.
+| Run | Store | DART peaks from V1's records | Verdict |
+|---|---|---|---|
+| First | 8′, 7-row basis (dry run) | first crest over [ETA − 10, ETA + 120] min | **fail**: 88.8 % in band, 7 outside the hard band (limit 4) |
+| Official | 4′, 14-row basis (adopted) | cleaned first-wave metric, decision 16(i) | <!-- R14 --> pending: runs once, in the box chain after the Green's functions |
+
+The lead adopted the 14-row basis for Tier 1. The 8′ 7-row products are dry-run material.
+
+### First run: 8′, 7-row basis
+
+`data/v2/prior/kuril_kamchatka_pacific_4m_c2_36h_predictive.json`: 1,000 conditional draws for each of 20 events,
+65 s.
 
 | Observations | n | PITs in [0.025, 0.975] | Outside [0.005, 0.995] (limit) | Pass |
 |---|---|---|---|---|
@@ -28,9 +37,15 @@ conditional draws for each of 20 events, 65 s. The 4′ 14-row run will repeat i
 - These records have 0.5–1.6 cm of pre-event noise, and their maxima fall near or before the model's onset.
 
 So either the stand-in observations carry something besides the first wave, or the 2006 tsunami was much more
-efficient than a typical Mw 8.3 thrust (and than the USGS model). This was not resolved here. Without the 2006
-stand-ins the gate would pass: 90 observations, 94.4 % in band, 2 outside. That is reported, not adopted. The lead
-decides whether these observations stay.
+efficient than a typical Mw 8.3 thrust (and than the USGS model). Without the 2006 stand-ins the gate would pass:
+90 observations, 94.4 % in band, 2 outside. That is reported, not adopted.
+
+**The lead's decision (2026-12-19): the observations stay, read with the cleaned metric.** M1 found that raw DART
+records carry spikes and leftover tide that a first-crest reading picks up (PLAN decision 16), and these symptoms match:
+maxima near or before the model's onset, and 0.5–1.6 cm of pre-event noise. All 9 peaks from V1's records are
+therefore compared with the cleaned first-wave metric adopted in decision 16(i). That rule was adopted on M1 data
+before this result, so applying it is not tuning to it. The gate then runs **once**, at 4′ on the adopted 14-row
+basis, and that verdict is reported beside this one whatever it is (see "The revision" below).
 
 **The record overall.** The unconditional prior (4,000 draws) expects 17.7, 7.4 and 1.7 of the 24 record events to
 reach 0.1, 0.3 and 1 m at the largest Hawaii gauge. The record has 17, 10 and 2. The 2025-07 NCEI height at DART 52402
@@ -82,7 +97,19 @@ locally: 10 events, 73 pairs with observed H2 ≥ 0.3 m, the `sitefactor.py` rul
 global factor is 2.24 at 4′ and 2.65 at 8′. The M1 gate line (the inverted sources) is on the box, and its gauge
 pairs should replace these tables once it can be read.
 
-PLAN decision 9 records σ_site = 0.56; the M2 brief (decision 11) sets 0.38. The params file uses 0.38.
+σ_site = 0.38 by PLAN decision 11 (approved by the maintainer), not the one-way 0.56: that value holds the event-wide
+part of the gauge scatter, which in Tier 1 is already in the truth through the source.
+
+### Settings accepted for M2
+
+The lead accepted these for M2 (2026-12-19):
+
+- slip coefficient of variation α = 0.75 and rigidity μ = 4 × 10¹⁰ Pa;
+- 36-h unit runs (the zone truth and the 24-h DART windows lie inside them);
+- the basis's southern end at 41°N (`docs/v2/faults.md`);
+- **rake 90° only.** Every unit source slips in pure thrust. Rake variability, for the Kuril arc's oblique
+  convergence, is a candidate for M3. It would need a second unit run per source (strike-slip component), or an
+  along-strike rake field projected on two Green's functions per source.
 
 ### Source-error model
 
@@ -118,10 +145,57 @@ epicentre within 100 km of a unit source. There are 24.
 **Pass.** At least 90 % of the PITs lie in [0.025, 0.975], and no more PITs lie outside [0.005, 0.995] than the 99th
 percentile of Binomial(n, 0.01). A calibrated predictive puts 95 % and 1 % there.
 
+**When the hard-band rule was fixed.** The first version of the gate (commit e0cb2e5, 01:37Z on 2026-12-19) allowed
+no PIT outside [0.005, 0.995]. The Binomial 99th-percentile rule replaced it in commit fb9c8c2 at 01:47Z, because "none"
+fails a calibrated predictive 63 % of the time with 100 observations. That was before any gate result:
+
+- the first gate execution, at 02:02Z, was a smoke test on a partial store (most units still missing), and its output
+  (10 % in band) carried no information about the prior;
+- the first real result came at 06:16Z (the 8′ run above).
+
+Both rules fail the 8′ run (7 outside against a limit of 4, or of 0).
+
 Also reported:
 
 - the subset without the two known non-interface events: 1994 Shikotan (intraslab) and 2007 (outer-rise normal);
 - the unconditional prior's expected number of events with a Hawaii maximum ≥ 0.1, 0.3 and 1 m, against the record.
+
+**NCEI selection bias.** The record is what NCEI holds, not a random sample of the prior's events:
+
+- small tsunamis before the DART network (the 2000s) are under-reported, so the early Hawaii record leans to the larger
+  events;
+- DART heights exist only where a DART recorded the event and someone entered the value (none for 2006);
+- the selection uses NCEI's magnitude and epicentre, not the prior's rupture model.
+
+The PITs condition on each event's magnitude, which removes most of the first bias from the conditional check. The
+unconditional count (events ≥ 0.1, 0.3 and 1 m at Hawaii) does not condition on it, and reads as a rough check only.
+
+### The revision: cleaned first-wave metric for the V1-record DART peaks
+
+Fixed 2026-12-19, before any result with it, at the lead's instruction (PLAN decision 16(i)); the code is
+`scripts/v2_prior.py` (`clean_pair`, `paired_pit`) on top of `published.fw_peak_clean`.
+
+- **Which observations.** The same 9 peaks: 8 DARTs for 2006 and 21419 for 2025-12-08. The selection by M1's quality
+  rules is unchanged.
+- **The metric.** `published.fw_peak_clean`:
+  - the record despiked;
+  - its baseline a line fitted to the hour before arrival;
+  - the peak |x| in the first-wave window [onset − 5, onset + 35] min of a model series, with the record aligned to it
+    by up to 5 min.
+- **Paired per draw.** The window and the alignment depend on a model series, so each draw gets its own comparison:
+  `fw_peak_clean(record, the draw's first 24 h at the DART, the draw's onset)`, where the onset is the first
+  |x| ≥ 10 % of the draw's 24-h maximum (M1's rule). It gives an observed and a modelled peak.
+- **PIT.** The share of draws whose modelled peak is below their observed peak (ties half).
+  - A draw with under 1 mm at the DART counts as below.
+  - A draw whose aligned window is under 80 % observed is left out.
+  - A row is excluded if fewer than half the draws are usable.
+- **Reported in each row:** the median observed peak over the draws and its 5–95 % range, the modelled quantiles, and
+  the earlier metric's value and PIT (`pit_raw_metric`). The output also gives `all_raw_v1_metric`, the summary under
+  the earlier metric on the same draws.
+- **Testing without peeking.** Unit tests on synthetic records check the metric. One smoke run with 20 draws at 8′
+  checked that the gate runs end to end, with the output discarded. Its log line still showed a summary (90 % in band,
+  10 outside the hard band), which means nothing at 20 draws: an observation above all 20 draws lands outside the hard
+  band.
 
 NCEI licence: public domain (NOAA NCEI Global Historical Tsunami Database, doi:10.7289/V5PN93H7). The raw API pages
 are pinned by SHA-256 in `data/v2/prior/ncei_kuril_kamchatka.json` and stay under `raw/v2/ncei/`.

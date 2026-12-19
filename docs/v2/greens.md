@@ -6,10 +6,31 @@ V1 zone point. The solver is linear, so the wave of any slip vector s is Σ_j s_
 
 ## Status
 
-| Store | Units | Where | State | Superposition (1 %) | Projection (every DART within 5 %) |
-|---|---|---|---|---|---|
-| `kuril_kamchatka_pacific_4m_c2_36h` (8′, 7 rows) | 602 | local, 6,790 s with 8 workers | **complete**, packed | **pass**: max error 6.0e-8 over 217 receivers | **fail**: 2006 31/61 (median 0.990, worst 0.64); 2025 36/105 (median 0.907, worst 0.59) |
-| `kuril_kamchatka_r14_pacific_4m_36h` (4′, 14 rows) | 1,204 | box, from 04:11Z on 2026-12-19 | running: 100 of 1,204 units at 06:25Z; units done about 07:00Z on 2026-12-20 | pending (its 120 units run first) | pending; the 8′ runs below predict 2006 42/61 and 2025 98/105 |
+The lead adopted the 14-row basis (`kuril_kamchatka_r14`) for Tier 1 on 2026-12-19. The 8′ 7-row products are dry-run
+material.
+
+| Store | Units | Where | State | Superposition (1 %) | Projection as written (every DART within 5 %) | Projection restated (decision 17) |
+|---|---|---|---|---|---|---|
+| `kuril_kamchatka_pacific_4m_c2_36h` (8′, 7 rows, dry run) | 602 | local, 6,790 s with 8 workers | **complete**, packed | **pass**: max error 6.0e-8 over 217 receivers | **fail**: 2006 31/61 (median 0.990, worst 0.64); 2025 36/105 (median 0.907, worst 0.59) | **fail**: 2006 74 % within 10 %; 2025 median 0.907, 51 % within 10 % |
+| `kuril_kamchatka_r14_pacific_4m_36h` (4′, 14 rows, **adopted**) | 1,204 | box, from 04:11Z on 2026-12-19 | running: 100 of 1,204 units at 06:25Z; units done about 07:00Z on 2026-12-20 | pending (its 120 units run first) | <!-- R14P --> pending; the 8′ runs below predict 2006 42/61 and 2025 98/105, so a fail | pending; the 8′ runs below predict a pass |
+
+### Decision 17: the projection gate, restated after the fail
+
+- **As written, the gate failed** on every basis tried (table below). The numbers stay on record.
+- **Restated** (PLAN decision 17, the lead's decision of 2026-12-19). For each event, on the adopted basis:
+  - the median ratio of projected to direct DART peaks within 2 %;
+  - at least 90 % of the DARTs within 10 %.
+- **The recorded cause** is the source models' own planes against Slab2. The 2006 plane reaches 1.7 km depth, against
+  a trench at 7.5–11 km, and the 2025 moment sits 4 km shallower than Slab2 (moment-weighted).
+- **Not adopted:** moving the models onto Slab2 before projecting. It would change the target.
+
+The gate JSON keeps `pass` (as written) and adds `pass_restated` and a `restated` block per event
+(`greens.projection_restated`). The restated reading of the 7-row 8′ store:
+
+| Event | Median ratio | Within 10 % | 5–95 % of ratios | Restated |
+|---|---|---|---|---|
+| 2006 | 0.990 | 45 / 61 (74 %) | 0.84–1.07 | fail |
+| 2025 | 0.907 | 54 / 105 (51 %) | 0.76–1.06 | fail |
 
 **The 8′ store.**
 
@@ -63,9 +84,8 @@ On the 14-row basis, 90 % of the ratios lie in [0.93, 1.06] (2006) and [0.95, 1.
 **What is left.** At 14 rows and beyond, the remaining misses are 5–11 % at a few DARTs. For 2006 most lie near the
 2-cm floor, at 46402, 46410 and 46414. They come from the models' own planes: 2006 is one 16° plane whose top
 reaches 1.7 km, while Slab2 ends at the trench at 7.5–11 km. No basis on Slab2 can reproduce that. The gate as fixed
-(every DART within 5 %) therefore fails on every basis tried. The lead decides whether a distributional reading
-holds instead (for example, the median within 2 % and 90 % of DARTs within 10 %), which the 14-row basis meets for
-both events. The gate is not loosened here.
+(every DART within 5 %) therefore fails on every basis tried. Decision 17 restates it (above). At 8′ the 14-row basis
+meets the restated reading for both events.
 
 The 4′ box run uses `kuril_kamchatka_r14`. It gives the official gate numbers at 4′. Its rows are exact halves of the
 7-row rows, so the sum of a row pair stands in for a 7-row unit. Two half rectangles, each with its own dip, follow

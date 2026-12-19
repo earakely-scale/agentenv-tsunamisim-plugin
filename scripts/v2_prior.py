@@ -28,6 +28,17 @@ zone truth (window from the V1 ETA of the NCEI epicentre and the drawn Mw) of f_
 predictive puts 1 % there; "none" would fail a calibrated predictive 63 % of the time with 100 observations). Also reported: the subset without the two known non-interface events (1994 Shikotan intraslab, 2007
 outer-rise normal) and the unconditional prior's expected number of events with a Hawaii maximum above 0.1, 0.3 and
 1 m against the record's count.
+
+Revision 2026-12-19 (the lead's instruction, PLAN decision 16(i); fixed before any result with it). The DART peaks
+from V1's records are compared with the cleaned first-wave metric, ``published.fw_peak_clean``: the record despiked,
+its baseline a line fitted to the hour before arrival, peaks |x| in the first-wave window [onset - 5, onset + 35] min
+of the model series with the record aligned by up to 5 min. The window and the alignment come from a model series, so
+the comparison is paired: for each draw, ``fw_peak_clean(record, the draw's first 24 h at the DART, the draw's onset
+(first |x| >= 10 % of its 24-h maximum))`` gives an observed and a modelled peak, and the PIT is the share of draws
+whose modelled peak is below their observed one (ties half). Draws whose aligned window is less than 80 % observed
+are left out of that PIT; a draw with less than 1 mm at the DART counts as below. The row's ``obs_m`` is the median
+observed peak over the draws. The selection of the records (``v1_dart_peaks``' quality rules) is unchanged, and the
+earlier metric's PIT is kept in each row (``pit_raw_metric``) for comparison.
 """
 from __future__ import annotations
 
@@ -50,7 +61,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from tsunamisim_core import forecast
 from tsunamisim_v2 import catalogue as C
-from tsunamisim_v2 import faults, greens, hindcast, prior
+from tsunamisim_v2 import faults, greens, hindcast, prior, published
 from tsunamisim_v2 import metrics as M
 
 UA = "TsunamiSimEnv-build/0.1 (+https://github.com/earakely-scale/agentenv-tsunamisim-plugin)"
@@ -74,6 +85,8 @@ UNCOND_DRAWS = 4000
 PIT_BAND = (0.025, 0.975)
 PIT_HARD = (0.005, 0.995)
 PIT_SHARE = 0.9
+ONSET_FRAC = M.ONSET_FRAC            # model onset: first |x| >= 10 % of the 24-h maximum (M1's dart_compare)
+MODEL_MIN_M = 1e-3                   # below this a draw's DART series counts as no signal (M1's dart_compare)
 
 
 def log(msg: str) -> None:
@@ -216,6 +229,45 @@ def v1_dart_peaks(ev: dict) -> list[dict]:
     return out
 
 
+def v1_record_series(d: dict, n_min: int) -> np.ndarray:
+    """The observed 1-min series (minutes since origin, ``n_min`` long) of a DART peak taken from V1's records."""
+    rel = d["source"].split(" ")[0]                       # data/v1/events/<event>/dart/<station>.json
+    rec = json.loads((ROOT / rel).read_text())
+    eid = Path(rel).parts[3]
+    ev = next(e for e in json.loads((hindcast.V1_DATA / "events.json").read_text()) if e["event_id"] == eid)
+    obs, _ = M.dart_observed_series(rec, M.iso_epoch(ev["origin_utc"]), n_min)
+    return obs
+
+
+def clean_pair(obs: np.ndarray, mod: np.ndarray) -> tuple[float, float] | None:
+    """(observed, modelled) cleaned first-wave peaks of one draw (decision 16(i), ``published.fw_peak_clean``);
+    (nan, model max) when the draw has no signal at the DART; None when the aligned window is under-observed."""
+    a = float(np.max(np.abs(mod)))
+    if a < MODEL_MIN_M:
+        return float("nan"), a
+    onset = int(np.flatnonzero(np.abs(mod) >= ONSET_FRAC * a)[0])
+    r = published.fw_peak_clean(obs, mod, onset)
+    if r.get("fwc_ratio") is None:
+        return None
+    return float(r["fwc_obs_peak_m"]), float(r["fwc_model_peak_m"])
+
+
+def paired_pit(pairs: list[tuple[float, float] | None]) -> dict:
+    """PIT of paired (observed, modelled) peaks: the share of usable draws with model < observed (ties half; a draw
+    without signal counts as below). Also the observed peaks' median and 5-95 % range and the draw counts."""
+    use = [q for q in pairs if q is not None]
+    if not use:
+        return {"pit": None, "n_usable": 0, "n_draws": len(pairs)}
+    below = [1.0 if (np.isnan(o) or m < o) else (0.5 if m == o else 0.0) for o, m in use]
+    obs = np.array([o for o, _ in use if not np.isnan(o)])
+    mod = np.array([m for _, m in use])
+    return {"pit": float(np.mean(below)), "n_usable": len(use), "n_draws": len(pairs),
+            "n_no_signal": int(sum(np.isnan(o) for o, _ in use)),
+            "obs_m": None if not obs.size else float(np.median(obs)),
+            "obs_q": None if not obs.size else [float(np.quantile(obs, 0.05)), float(np.quantile(obs, 0.95))],
+            "model_q": {q: round(float(np.quantile(mod, float(q))), 4) for q in ("0.05", "0.5", "0.95")}}
+
+
 def step_ncei(zone: str, pin: bool) -> None:
     out = prior.PRIOR_DIR / f"ncei_{zone}.json"
     pins = {} if pin else json.loads(out.read_text())["source"]["pins"]
@@ -309,6 +361,8 @@ def _draw_event(ev: dict) -> dict:
     dt = float(store.t_s[1] - store.t_s[0])
     md = np.zeros((DRAWS, len(darts)))
     mh = np.zeros((DRAWS, len(gauges)))
+    v1_obs = {i: v1_record_series(d, n24) for i, d in enumerate(darts) if d.get("window_min")}
+    v1_pairs: dict[int, list] = {i: [] for i in v1_obs}
     mws = np.zeros(DRAWS)
     fg = np.array([prior.site_factor(table, g) for g in gauges])
     for k in range(DRAWS):
@@ -326,6 +380,7 @@ def _draw_event(ev: dict) -> dict:
                 if d.get("window_min"):
                     a, b = d["window_min"]
                     md[k, i] = float(np.max(s[i, a:b + 1])) - float(np.median(s[i, a:a + M.WIN_BEFORE_MIN]))
+                    v1_pairs[i].append(clean_pair(v1_obs[i], np.asarray(s[i, :n24], dtype=float)))
                 else:
                     md[k, i] = float(np.max(s[i, :n24]))
         if grows:
@@ -343,11 +398,23 @@ def _draw_event(ev: dict) -> dict:
             m = model[:, i]
             x = o["obs_m"]
             pit = (float(np.sum(m < x)) + 0.5 * float(np.sum(m == x))) / DRAWS
-            rows.append({"event": ev["date"], "ncei_id": ev["ncei_id"],
-                         "kind": kind + ("_v1" if o.get("window_min") else ""),
-                         "id": o.get("receiver") or o.get("zone"), "obs_m": x,
-                         "model_q": {q: round(float(np.quantile(m, float(q))), 4) for q in ("0.05", "0.5", "0.95")},
-                         "pit": round(pit, 4), "non_interface": bool(ev.get("non_interface"))})
+            row = {"event": ev["date"], "ncei_id": ev["ncei_id"],
+                   "kind": kind + ("_v1" if o.get("window_min") else ""),
+                   "id": o.get("receiver") or o.get("zone"), "obs_m": x,
+                   "model_q": {q: round(float(np.quantile(m, float(q))), 4) for q in ("0.05", "0.5", "0.95")},
+                   "pit": round(pit, 4), "non_interface": bool(ev.get("non_interface"))}
+            if kind == "dart" and o.get("window_min"):
+                c = paired_pit(v1_pairs[i])
+                row.update({"metric": "fw_peak_clean (decision 16(i)), paired per draw", "obs_m_raw_metric": x,
+                            "model_q_raw_metric": row["model_q"], "pit_raw_metric": row["pit"],
+                            "obs_m": None if c["obs_m"] is None else round(c["obs_m"], 4),
+                            "obs_q": None if c["obs_q"] is None else [round(v, 4) for v in c["obs_q"]],
+                            "model_q": c.get("model_q"), "n_usable_draws": c["n_usable"],
+                            "n_no_signal_draws": c.get("n_no_signal", 0),
+                            "pit": None if c["pit"] is None or c["n_usable"] < DRAWS // 2 else round(c["pit"], 4)})
+                if row["pit"] is None:
+                    row["excluded"] = "fewer than half the draws give an observed aligned window"
+            rows.append(row)
     return {"event": ev["date"], "ncei_id": ev["ncei_id"], "mag": ev["mag"], "col": col, "rows": rows,
             "mw_mean": round(float(mws.mean()), 3)}
 
@@ -389,8 +456,8 @@ def binom_quantile(n: int, p: float, q: float) -> int:
     return n
 
 
-def summary(rows: list[dict]) -> dict:
-    p = np.array([r["pit"] for r in rows])
+def summary(rows: list[dict], key: str = "pit") -> dict:
+    p = np.array([r[key] for r in rows if r.get(key) is not None])
     if not p.size:
         return {"n": 0}
     inside = (p >= PIT_BAND[0]) & (p <= PIT_BAND[1])
@@ -460,6 +527,9 @@ def step_gate(zone: str, greens_tag: str, workers: int) -> None:
            "all": summary(rows), "interface_only": summary([r for r in rows if not r["non_interface"]]),
            "dart": summary([r for r in rows if r["kind"].startswith("dart")]),
            "hawaii": summary([r for r in rows if r["kind"] == "hawaii"]),
+           "dart_v1_metric": "published.fw_peak_clean (decision 16(i)), paired per draw; rows keep pit_raw_metric",
+           "all_raw_v1_metric": summary([{**r, "pit_raw": r.get("pit_raw_metric", r["pit"])} for r in rows],
+                                        key="pit_raw"),
            "unconditional_hawaii_max": {"n_record_events": len(all_ev), "draws": UNCOND_DRAWS, "by_level_m": uncond},
            "unmatched_darts": unmatched, "events": res}
     path = prior.PRIOR_DIR / f"{greens_tag}_predictive.json"

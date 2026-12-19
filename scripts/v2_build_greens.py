@@ -277,10 +277,15 @@ def cmd_gate(cfg) -> None:
         res["projection"][ev] = {"uplift_fit": info, "mw_projected_mu40": round((2 / 3) * (np.log10(m0) - 9.1), 3)
                                  if m0 > 0 else None, "slip": [round(float(x), 6) for x in s], **chk}
         log(f"projection {ev}: {chk['n_within']}/{chk['n_darts']} DARTs within 5 %, median ratio "
-            f"{chk['median_ratio']}, worst {chk['worst_ratio']}, uplift residual {info['relative_residual']:.3f}")
+            f"{chk['median_ratio']}, worst {chk['worst_ratio']}, uplift residual {info['relative_residual']:.3f}; "
+            f"restated (decision 17): {chk['restated'].get('n_within_10pct')} within 10 %, "
+            f"pass={chk['restated']['pass']}")
     res["pass"] = bool(res["superposition"]["pass"] and all(v.get("pass") for v in res["projection"].values()))
+    res["pass_restated"] = bool(res["superposition"]["pass"] and all(v.get("restated", {}).get("pass")
+                                                                     for v in res["projection"].values()))
     write_json(p["gate"], res)
-    log(f"gate -> {p['gate'].relative_to(ROOT)} pass={res['pass']}")
+    log(f"gate -> {p['gate'].relative_to(ROOT)} pass={res['pass']} (as written), "
+        f"pass_restated={res['pass_restated']} (decision 17)")
 
 
 def main() -> None:
