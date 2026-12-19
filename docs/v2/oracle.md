@@ -508,6 +508,9 @@ with exact enumeration at N = 20,000.**
   - The bound is 1.85% against 2%. At 600 episodes the same data would not have passed: run 2's first 600 give a
     bound of 2.23%, and so does run 1.
   - The size of 1,200 was fixed before any run-2 result was seen, so the verdict stands under the rule.
+  - A split by time, done after the verdict ("Diagnostic: a third doubling" below), shows the pass is not
+    produced by catalogue-sampling noise in the first 10 minutes. The part after minute 10 passes alone: +1.40% ±
+    0.23%, bound 1.84%.
   - The pass rests on the pooled risk. By stratum, 20k → 40k passes only for null episodes:
 
     | Stratum | 20k → 40k | Bound | Verdict |
@@ -521,6 +524,7 @@ with exact enumeration at N = 20,000.**
 - A doubling changes the risk by 2% at N ≈ 14,000 and by 1% at N ≈ 27,000.
 - Summing the remaining doublings, the infinite-catalogue risk would be about 1.3% above R_40k and 2.7% above R_20k.
 - So the N = 20k oracle states the risk about 3% lower than a catalogue that leaves the oracle nothing to exploit.
+  Fitting only the part after minute 10 (below) gives a slower decline, and about 3.6% instead of 2.7%.
 
 | N | Mean R | Realised cost of the Bayes action, mean | ρ(R3) ± SE | ρ(R2) ± SE |
 |---|---|---|---|---|
@@ -538,7 +542,8 @@ with exact enumeration at N = 20,000.**
   | Run 1 | 0.807 | 0.941 |
   | Run 2 | 0.776 ± 0.036 | 0.933 ± 0.045 |
 
-  The all-1,200 values in the table above include the second 600 episodes. Every difference is within about one SE.
+  The all-1,200 values in the table above include the second 600 episodes. Every difference is within about 1.5
+  SE.
 
 **Posterior effective rows (ESS) over time.** Each cell is the median over episodes, with the 10th–90th percentiles
 in brackets.
@@ -551,12 +556,13 @@ in brackets.
 
 - Up to 15 min, ESS grows in proportion to N: the rows that fit the first data are a fixed fraction of the
   catalogue.
-- From 20 min to 30 min the posterior narrows to one row at every N. The N-trend in R comes from this first half
-  hour.
+- From 20 min to 30 min the posterior narrows to one row at every N. The N-trend in R comes from minutes 10–60
+  (see the split by time below).
 - Rows kept after the 15-min stage (median): 997, 1,984 and 3,993. After the 30-min stage: 20, 42 and 80. From the
   60-min stage on, one row is kept.
 
-**The oracle's cost per episode** (one core per episode, 6 workers, local machine).
+**The oracle's cost per episode** (one core per episode, 6 workers, on the local machine; another 6-worker job
+shared the machine throughout, so these times are on the high side).
 
 | N | Staged enumeration of that N alone (6 episodes) | Unpruned enumeration |
 |---|---|---|
@@ -610,17 +616,66 @@ like every other station: it integrates their discrepancy and does not know each
 | Zone gauges integrated | 0.2417 / 0.2468 / 0.2616 | +2.07% ± 1.28% | +5.65% ± 2.01% |
 
 - Not knowing the rows' residuals raises the risk by 12–17%.
-- The N-trend becomes steeper: about 5.7% for 20k → 40k, against about 1.4% for the exact oracle over all 1,200
-  episodes. This is 96 episodes, so the SEs are wide.
-- The ESS is higher at every minute; at 40k and 15 min it is 163 against 97 (medians).
+- The N-trend becomes steeper. For 20k → 40k it is +5.65%, against +2.47% for the exact oracle on the same
+  episodes (and +1.37% over all 1,200). This is 96 episodes, so the SEs are wide.
+- The integrated oracle's ESS is higher at every minute; at 40k and 15 min it is 163 against 97 (medians).
 - How to read it: in catalogue mode the zone residual is part of the row, so the exact oracle is the correct Bayes
   oracle of that world. Part of its stability in N comes from that per-row knowledge. Once the wave reaches a zone
   gauge, the gauge's record singles out the row. An agent that does not hold the catalogue's residuals cannot do
   this.
 
+**Diagnostic: a third doubling, and where in time the trend lives** (written after the rule's verdict; it does not
+change it).
+- The run-2 episodes whose truth row is below 5,000 (589 episodes) were re-scored with the 5k oracle as well. Those
+  below 2,500 (283 episodes) were also scored with a 2.5k oracle. At the shared N, R matches the run's to 7e-7.
+
+  | Episodes | 2.5k → 5k | 5k → 10k | 10k → 20k | 20k → 40k |
+  |---|---|---|---|---|
+  | Truth below 5,000 (589) | | −0.49% ± 0.39% | +2.92% ± 0.74% | +1.70% ± 0.38% |
+  | Truth below 2,500 (283) | +1.99% ± 0.71% | −0.34% ± 0.52% | +3.91% ± 1.45% | +0.98% ± 0.39% |
+
+  The trend is not a clean power of N: 5k → 10k shows no rise. In 427 of the 589 episodes the risk falls a little
+  (median −0.0034).
+- Splitting the Bayes risk by minute after the origin shows why (240 of those episodes, oracles at 5k–40k).
+  - At 40k, 26% of the risk accrues in the first 5 min and 48% in minutes 5–10. Over minutes 0–10 the posterior is
+    still broad (median ESS at 10 min: 62 at 10k, 239 at 40k).
+
+  | Doubling (240 episodes) | Minutes 0–10 | After minute 10 | All |
+  |---|---|---|---|
+  | 5k → 10k | −1.68% ± 0.15% | +0.70% ± 0.64% | −0.98% ± 0.67% |
+  | 10k → 20k | +0.54% ± 0.40% | +2.74% ± 1.40% | +3.28% ± 1.63% |
+  | 20k → 40k | −0.14% ± 0.18% | +2.08% ± 0.71% | +1.94% ± 0.74% |
+
+  - Minutes 0–10: the change takes either sign. For 5k → 10k it is nearly the same in every episode: 214 of 240
+    fall in minutes 5–10.
+    - While the posterior is broad, its predictive is the mix of outcomes among the thousands of rows that match
+      the magnitude, and that mix is a property of this catalogue's draw. The first 5,000 rows have a zone peak
+      over 1 m in 38.2% of rows; rows 5,000–9,999 have one in 35.9%.
+    - So this part of Δ is catalogue sampling, shared by all episodes. The episode SE does not cover it. A
+      catalogue drawn with another seed would move it.
+  - After minute 10: the risk rises at every doubling. This is the part in which the catalogue's sparsity helps
+    the oracle.
+- The same split over all 1,200 run-2 episodes. The bands sum to the run's R to 2e-16.
+
+  | Doubling (1,200 episodes) | Minutes 0–10 | After minute 10 | All |
+  |---|---|---|---|
+  | 10k → 20k | +0.53% ± 0.13% | +2.31% ± 0.44% (bound 3.17%) | +2.84% ± 0.50% |
+  | 20k → 40k | −0.03% ± 0.07% | +1.40% ± 0.23% (bound 1.84%) | +1.37% ± 0.24% |
+
+  - At 40k, 27% of the risk is in minutes 0–5, 50% in minutes 5–10, 13% in minutes 10–15 and 10% after that.
+  - For 20k → 40k the broad-posterior part is nil. So the pass does not come from the catalogue-sampling term:
+    the part after minute 10 passes on its own (bound 1.84%).
+  - That part falls from 2.31% to 1.40% per doubling, a factor of 0.61 (a = 0.72), slower than the pooled fit's
+    halving. On that part alone:
+    - a doubling changes the risk by 2% at N ≈ 12,000 and by 1% at N ≈ 32,000;
+    - the infinite-catalogue risk is about 2.2% above R_40k and about 3.6% above R_20k.
+  - The catalogue-sampling term is −1.7% of R for 5k → 10k (on the 240 episodes), +0.5% for 10k → 20k and
+    −0.0% for 20k → 40k. It shrinks as the added block grows, and at 20k → 40k it is too small to change the
+    verdict.
+
 **Caveats.**
-- The store is 8′, not r14, and the discrepancy is v2-disc-2. The gauge part of v2-disc-2 under-spreads H2 (0.47 against 0.56 observed), so the zone residuals that separate the rows are
-  somewhat smaller than real ones.
+- The store is 8′, not r14, and the discrepancy is v2-disc-2. The gauge part of v2-disc-2 under-spreads H2 (0.47
+  against 0.56 observed), so the zone residuals that separate the rows are somewhat smaller than real ones.
 - The noise model is known to be misspecified:
   - The real-day noise gate fails (`data/v2/realdays/noise_gate.json`: reject rate 0.99 for dart15 and 0.94 for
     gauges).
