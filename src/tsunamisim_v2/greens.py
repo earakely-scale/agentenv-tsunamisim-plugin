@@ -14,11 +14,12 @@ M1):
   - zone points: every zone's lat/lon in ``zones.json`` (id ``zone:<zone_id>``).
 Receivers outside the grid (Atlantic and Indian Ocean DARTs) are listed under ``outside``.
 
-Why forward runs, not reciprocity: one forward run per unit source costs 602 runs for this zone (about 15 h of box
-time at 40 vCPUs for 36-h 4' runs); reciprocity needs one adjoint run per receiver (234 at 4', about 6 h) plus an exact
-discrete adjoint of the leapfrog scheme with Coriolis and radiation edges, which does not exist yet and would need its
-own verification. At M2 the forward runs need no new solver code; at M3 (six zones, about 3,600 unit sources, the
-same receivers) one adjoint set would replace all forward runs (docs/v2/greens.md).
+Why forward runs, not reciprocity: one forward run per unit source costs 1.6-3.2 min of box time at 40 vCPUs (4',
+36 h; measured), 16-32 h for the 602 sources of the 7-row basis and twice that for the 14-row one; reciprocity needs
+one adjoint run per receiver (240 at 4', 6-13 h whatever the basis) plus an exact discrete adjoint of the leapfrog
+scheme with Coriolis and radiation edges, which does not exist yet and would need its own verification. At M2 the
+forward runs need no new solver code; from M3 on (six zones, the same receivers) one adjoint set would replace all
+forward runs (docs/v2/greens.md).
 
 Storage. Every unit run is written on its own (``unit_<k>.npz``: float32 series, run metadata), so a run that stops
 can resume where it stopped and a finished unit is never recomputed (:func:`unit_done` checks the metadata, not
