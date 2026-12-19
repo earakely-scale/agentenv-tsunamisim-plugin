@@ -1,0 +1,1511 @@
+"""The Tier-1 oracle with the zone residual integrated (v2-oracle-0.4; docs/v2/oracle.md, "Amendment 1").
+
+The source is a catalogue row (exact enumeration over the first N rows, staged with the 50-nat pruning of
+``oracle.run_episode_nested``). The zone-level randomness is not carried by the row: every gauge's site term eps ~
+N(0, sigma_eps^2) and every station's discrepancy are drawn per episode by the generator, and this oracle integrates
+them.
+
+Likelihood of a row:
+
+- ComCat with the final-solution layer, and the DARTs through the discrepancy Kalman filter, as ``oracle.py``.
+- Every gauge (the 46 zone gauges included) through the same filter with its eps integrated:
+  log int N(eps; 0, sigma_eps^2) L(data | row, eps) d eps, the filter giving log L at fixed eps. log L is smooth in
+  eps (analytic in a strip of half-width pi/2: the scale enters as exp(2 eps) in a Gaussian's covariance), so it is
+  interpolated in eps by Chebyshev polynomials on Chebyshev-Lobatto nodes (``eps_interval`` around the previous
+  stage's posterior), nested levels 3, 5, 9, 17, 33, 65, and the interpolant times the prior is integrated on a fine
+  uniform grid; ``eps_step`` widens, refines or narrows a row's interval until, at every minute of the stage, the
+  Chebyshev tail and the grid's own error are below EPS_TOL nats and the posterior is negligible at the ends. The
+  pre-registered Gauss-Hermite rule (8 nodes, checked against 32) failed its own check: once a gauge has seen its
+  wave the posterior of eps is far narrower than the prior, and GH-8 on the prior was off by up to 22 nats
+  (docs/v2/oracle.md, "Amendment 1: implementation notes").
+
+Zone outcomes (``ZoneEngine``): for row r and zone z the oracle needs the predictive of the zone's outcome given r
+and the zone gauge's visible data. It is Monte Carlo over the zone residual (eps_z, the shift, the block
+coefficients and the additive residual), the draws' outcomes computed by ``zoneint.truth_batch``:
+
+- before the row's signal can reach the gauge: the catalogue's packed prior draws (M0 = 32; ``zoneint.ZonePrior``),
+  topped up to M1 = 256 with fresh prior draws for rows holding at least 1% of the posterior;
+- after that, for the rows that together hold the top 1 - 1e-4 of the posterior (at most DYN_MAX_ROWS per zone, the
+  weight left over reported): the prior draws importance-weighted by the gauge's data, and at every REFRESH_MIN-
+  minute mark conditional draws for the rows holding REFRESH_MASS of the zone's weight (at most REFRESH_MAX_ROWS,
+  sharing COND_BUDGET draws by weight): eps stratified over its posterior at the mark (the row's interpolant), the
+  shift from its exact posterior given eps, the Gaussian latent from its exact conditional
+  (``zoneint.GaugeLatent``); between marks the draws are importance-weighted by the gauge's new data given each draw
+  (exact importance sampling on the extended space). A set is redrawn only while its ESS is below ESS_REFRESH of its
+  draws and it is not settled (``DrawSet.settled``).
+
+numpy/scipy only.
+"""
+
+from __future__ import annotations
+
+import math
+import time
+
+import numpy as np
+from scipy.special import log_ndtr
+
+from . import discrepancy as Dz
+from . import oracle as O
+
+VERSION = "v2-oracle-0.4"
+EPS_TOL = 0.005               # nats: the Chebyshev tail allowed in log L(eps) at any minute of a stage
+EPS_LEVELS = (3, 5, 9, 17, 33, 65)
+NEW_LEVEL = 3                 # a row new to a gauge starts with 3 nodes on the prior interval
+REGRID_LEVEL = 9              # a narrowed interval starts with 9 nodes
+EPS_PRIOR_SPAN = 6.0          # the first interval: +-6 prior sd
+EPS_MAX_SPAN = 10.0           # widest interval: +-10 prior sd (a row whose eps would lie beyond is 50 nats down)
+EPS_POST_SPAN = 7.0           # later intervals: +-7 posterior sd around the posterior mean
+EPS_EDGE_NATS = 15.0          # the log integrand at either end of the interval must be this far below its peak
+FINE_G = 129                  # fine grid of the eps integral (uniform, trapezoid: for a posterior sd above 1.2 grid
+                              # steps, 0.04 on the prior interval, its relative error is below exp(-2 pi^2 / 1.44))
+KF_PRUNE = 50.0               # shift pairs this far below their pseudo-row's best are dropped (discrepancy.py)
+REGRID_FACTOR = 2.0           # a row's interval is narrowed at a stage's start once it is this many times wider than
+                              # EPS_POST_SPAN posterior sd (and it uses 17 or more nodes)
+REFRESH_MIN = 15              # conditional zone draws are refreshed at these marks (minutes on the episode grid)
+
+
+# ============================================================================ eps quadrature
+
+_CC: dict[int, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
+
+
+def cheb_level(n: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Chebyshev-Lobatto nodes x_j = cos(pi j / (n - 1)) (from +1 to -1), the map E [FINE_G, n] from node values to
+    the interpolant on the fine grid (uniform on [-1, 1]), and the rows [2, n] giving the last two Chebyshev
+    coefficients (the tail estimate)."""
+    if n not in _CC:
+        j = np.arange(n)
+        x = np.cos(np.pi * j / (n - 1))
+        C = (2.0 / (n - 1)) * np.cos(np.pi * np.outer(j, j) / (n - 1))
+        C[:, 0] *= 0.5
+        C[:, -1] *= 0.5
+        xg = np.linspace(-1.0, 1.0, FINE_G)
+        Tg = np.cos(np.outer(np.arccos(np.clip(xg, -1.0, 1.0)), j))
+        Tg[:, 0] *= 0.5
+        Tg[:, -1] *= 0.5
+        _CC[n] = (x, Tg @ C, C[-2:].copy())
+    return _CC[n]
+
+
+def level_index(n: int, n_next: int) -> np.ndarray:
+    """Positions of level n's nodes among level n_next's (nested: n_next - 1 = 2 (n - 1))."""
+    return np.arange(0, n_next, (n_next - 1) // (n - 1))
+
+
+def eps_integral(F: np.ndarray, c: np.ndarray, L: np.ndarray, sigma: float) -> dict:
+    """For pseudo-rows with node values F [R, n, C] (log L at the nodes of level n on [c - L, c + L], at C minutes):
+    log int N(eps; 0, sigma^2) exp(interp) d eps [R, C], the tail estimate [R] (max over minutes of the last two
+    coefficients' magnitudes), the edge excess [R] (max over minutes of the ends' log integrand minus its peak) and
+    the posterior mean and sd at the last minute [R]."""
+    R, n, Cn = F.shape
+    _x, E, Ct = cheb_level(n)
+    xg = np.linspace(-1.0, 1.0, FINE_G)
+    eg = c[:, None] + L[:, None] * xg[None, :]                                  # [R, G]
+    lp = -0.5 * (eg / sigma) ** 2 - math.log(math.sqrt(2.0 * math.pi) * sigma)
+    h = 2.0 * L / (FINE_G - 1)
+    lw = np.log(h)[:, None] + np.where((np.arange(FINE_G) == 0) | (np.arange(FINE_G) == FINE_G - 1),
+                                       math.log(0.5), 0.0)[None, :]
+    Ft = np.ascontiguousarray(F.transpose(1, 0, 2)).reshape(n, R * Cn)
+    phi = (E @ Ft).reshape(FINE_G, R, Cn)
+    phi += (lp + lw).T[:, :, None]                                              # [G, R, C]
+    mx = phi.max(axis=0)
+    ex = np.exp(phi - mx[None])
+    logI = mx + np.log(ex.sum(axis=0))                                          # [R, C]
+    # the grid's own error: the trapezoid on every other point (step 2h; its end weights h) against the full one
+    half = ex[::2].sum(axis=0) * 2.0 - ex[0] - ex[-1]
+    qerr = np.abs(mx + np.log(np.maximum(half, 1e-300)) - logI).max(axis=1)
+    tail = np.abs(Ct @ Ft).sum(axis=0).reshape(R, Cn).max(axis=1)
+    edge_lo = (phi[0] - mx).max(axis=1)
+    edge_hi = (phi[-1] - mx).max(axis=1)
+    edge = np.maximum(edge_lo, edge_hi)
+    # posterior mean and sd at every minute; the span mu +- EPS_POST_SPAN sd over the minutes (for a narrower
+    # interval when the grid is too coarse)
+    wq = ex / ex.sum(axis=0, keepdims=True)                                     # [G, R, C]
+    mu_c = np.einsum("gr,grc->rc", eg.T, wq)
+    sd_c = np.sqrt(np.maximum(np.einsum("grc,grc->rc", wq, (eg.T[:, :, None] - mu_c[None]) ** 2), 0.0))
+    lo = (mu_c - EPS_POST_SPAN * sd_c).min(axis=1)
+    hi = (mu_c + EPS_POST_SPAN * sd_c).max(axis=1)
+    return {"logI": logI, "tail": tail, "edge": edge, "edge_lo": edge_lo, "edge_hi": edge_hi, "mu": mu_c[:, -1],
+            "sd": sd_c[:, -1], "qerr": qerr, "lo": lo, "hi": hi}
+
+
+def eps_posterior_grid(f: np.ndarray, c: float, L: float, sigma: float) -> tuple[np.ndarray, np.ndarray]:
+    """The fine grid and the posterior CDF of eps on it (0 at the first point, 1 at the last; the density, from one
+    pseudo-row's node values f [n], is integrated by the trapezoid rule between grid points, so that inverting
+    the CDF by linear interpolation has no offset of half a grid step)."""
+    n = f.size
+    _x, E, _ = cheb_level(n)
+    eg = c + L * np.linspace(-1.0, 1.0, FINE_G)
+    phi = E @ f - 0.5 * (eg / sigma) ** 2
+    d = np.exp(phi - phi.max())
+    cdf = np.concatenate([[0.0], np.cumsum(0.5 * (d[1:] + d[:-1]))])
+    return eg, cdf / cdf[-1]
+
+
+def eps_interval(state: dict | None, sigma: float) -> tuple[float, float]:
+    """(centre, half-width) of the next stage's interval from the previous stage's posterior (mean, sd)."""
+    if state is None:
+        return 0.0, EPS_PRIOR_SPAN * sigma
+    half = min(EPS_POST_SPAN * state["sd"], EPS_PRIOR_SPAN * sigma)
+    return float(state["mu"]), max(half, 1e-3)
+
+
+def eps_step(c: float, L: float, n: int, e: dict, sigma: float, tol: float = EPS_TOL) -> tuple[str, float, float, int]:
+    """The next interval and level of a row from its integral ``e`` (``eps_integral``, one row) on [c - L, c + L]
+    with n nodes: (action, c, L, n). In order:
+
+    - "widen": the posterior is not negligible (EPS_EDGE_NATS) at an end that is inside +-EPS_MAX_SPAN prior sd; that
+      side moves out by twice the half-width (new nodes; the level kept);
+    - "refine": the Chebyshev tail is above ``tol``: the next level (two levels up when it is above 1000 tol);
+      "tail_over" at the last level;
+    - "narrow": the interpolant is good but the fine grid's own error (trapezoid on every other point) is above
+      ``tol``: the interval becomes the posterior's span over the stage's minutes (mu +- EPS_POST_SPAN sd), at least
+      four grid steps either side, at REGRID_LEVEL; "quad_over" when that is not narrower;
+    - "ok"."""
+    cap = EPS_MAX_SPAN * sigma
+    lo, hi = c - L, c + L
+    lo_bad = e["edge_lo"] > -EPS_EDGE_NATS and lo > -cap + 1e-12
+    hi_bad = e["edge_hi"] > -EPS_EDGE_NATS and hi < cap - 1e-12
+    if lo_bad or hi_bad:
+        if lo_bad:
+            lo = max(lo - 2.0 * L, -cap)
+        if hi_bad:
+            hi = min(hi + 2.0 * L, cap)
+        return "widen", 0.5 * (lo + hi), 0.5 * (hi - lo), n
+    if e["tail"] > tol:
+        if n >= EPS_LEVELS[-1]:
+            return "tail_over", c, L, n
+        jump = 2 if e["tail"] > 1e3 * tol and n < EPS_LEVELS[-2] else 1
+        return "refine", c, L, EPS_LEVELS[EPS_LEVELS.index(n) + jump]
+    if e["qerr"] > tol:
+        h = 2.0 * L / (FINE_G - 1)
+        L_new = max(0.5 * (e["hi"] - e["lo"]), 4.0 * h, 1e-4)
+        if L_new < 0.75 * L:
+            return "narrow", 0.5 * (e["lo"] + e["hi"]), L_new, REGRID_LEVEL
+        return "quad_over", c, L, n
+    return "ok", c, L, n
+
+
+# ============================================================================ the gauges' integrated terms
+
+def _cum_at_cols(inc: np.ndarray, last_idx: np.ndarray, i0: int = 0, base: np.ndarray | None = None) -> np.ndarray:
+    """Cumulative log-likelihood at the innovation positions last_idx [C] (-1: none yet) from increments [R, n]
+    whose first i0 columns are already summed in ``base`` [R] (a resumed filter)."""
+    R = inc.shape[0]
+    out = np.zeros((R, last_idx.size))
+    if base is not None:
+        out += base[:, None]
+    if inc.shape[1] > i0:
+        cs = np.cumsum(inc[:, i0:], axis=1)
+        ok = last_idx >= i0
+        out[:, ok] += cs[:, last_idx[ok] - i0]
+    return out
+
+
+PAIR_CHUNK = 50_000           # (pseudo-row, shift) pairs per filter call (memory)
+RESUME_MAX_PAIRS = 400_000    # a station's filter state is kept between stages only up to this many pairs; above it,
+                              # the next stage filters the station's rows from the origin again (same result)
+
+
+class StationInt:
+    """One station's log-likelihood terms over the stages of an episode, the discrepancy integrated by the Kalman
+    filter (``discrepancy.station_loglik``), resumed from stage to stage for the rows still in, and, for a gauge
+    (``sigma_eps`` given), its site term eps integrated per row (module docstring). Rows are catalogue positions.
+
+    The filter runs on pseudo-rows (row, eps node); a row's nodes are Chebyshev-Lobatto nodes of its level on its
+    interval [c - L, c + L]; refining a level adds the nested nodes (filtered from the origin, then merged into the
+    station's state).
+
+    A stage has two phases. ``coarse`` filters every row the station's data can see at its current nodes (5 on the
+    prior interval for a new row) and returns the interpolant's integral and an upper bound (the largest node value,
+    or the prior mass outside the interval) per row. ``refine`` then takes the rows the episode needs exactly (see
+    ``run_episode``'s screening) to EPS_TOL, and ``result`` gives every row's term: exact for the refined rows, the
+    smaller of the coarse value and the bound for the others."""
+
+    def __init__(self, cat: O.Catalogue, store, sts: list[O.Stream], origin: float, p: Dz.ClassParams,
+                 sigma_eps: float | None, S=None):
+        self.cat, self.p, self.sigma = cat, p, sigma_eps
+        self.S = cat.slip_matrix() if S is None else S            # (shared between stations)
+        self.st0 = sts[0]
+        self.key = O.station_key(sts[0])
+        self.seq = O.disc_sequence(sts, origin)
+        U = store.G[self.st0.rkind][:, self.st0.row, :]          # a view of the store (float32)
+        if self.st0.uplift:
+            U = U - U[:, :1]
+        self.U = U
+        self.K = U.shape[1]
+        self.row_first = O.row_first(cat, O.unit_first(U))
+        self.scale = float(self.st0.f_g)
+        self.taus = Dz.tau_support(p, float(self.K))
+        self.rows: dict[int, dict] = {}          # row -> {c, L, n, mu, sd}
+        self.state: dict | None = None           # the filter state of all pseudo-rows (None: refilter next stage)
+        self.ps = {k: np.zeros(0, t) for k, t in (("row", np.int64), ("eps", np.float64), ("node", np.int64),
+                                                  ("lev", np.int64), ("cum", np.float64))}
+        self.F = np.zeros((0, 0))                # node values at this stage's minutes, per pseudo-row
+        self.i_done = 0
+        self.last_best: dict[int, np.ndarray] = {}
+        self.calls = 0
+        self.ctx: dict = {}
+        self.off = False                         # left for good (run_episode, once every oracle holds one row)
+
+    # -------------------------------------------------------------- bookkeeping
+    def _subset(self, keep: np.ndarray) -> None:
+        if keep.size == self.ps["row"].size:
+            return
+        if self.state is not None:
+            self.state = Dz.resume_subset(self.state, keep)
+        for k in self.ps:
+            self.ps[k] = self.ps[k][keep]
+        if self.F.shape[0]:
+            self.F = self.F[keep]
+
+    def _filter(self, ps_rows, ps_eps, n_use, last_idx, snap_list, best, resume=None, i0=0, base=None):
+        """Filter pseudo-rows over the innovations [i0, n_use) (from ``resume``, else from the origin, i0 = 0),
+        ``PAIR_CHUNK`` pairs at a time. Returns (F [n_ps, C] cumulative at the stage's columns, total [n_ps], the
+        merged state or None, started [n_ps] bool)."""
+        n_ps = ps_rows.size
+        per = max(1, PAIR_CHUNK // self.taus.size)
+        keep_state = n_ps * self.taus.size <= RESUME_MAX_PAIRS
+        sq = self.seq
+        F = np.zeros((n_ps, last_idx.size))
+        tot = np.zeros(n_ps)
+        started = np.zeros(n_ps, bool)
+        states, sizes = [], []
+        snaps_l = [i for i in snap_list if i >= i0]
+        # chunks end where the pseudo-rows' row changes (a row's nodes are filtered in one call)
+        cuts = np.r_[np.flatnonzero(np.r_[True, ps_rows[1:] != ps_rows[:-1]]), n_ps]
+        bounds, a = [], 0
+        while a < n_ps:
+            j = int(np.searchsorted(cuts, a + per, side="right")) - 1
+            b = int(cuts[j]) if cuts[j] > a else int(cuts[np.searchsorted(cuts, a, side="right")])
+            bounds.append((a, b))
+            a = b
+        for a, b in bounds:
+            ur, inv = np.unique(ps_rows[a:b], return_inverse=True)
+            Xu = np.asarray(self.S[ur] @ self.U, dtype=np.float64)
+            Tu = Dz.arrival_index(Xu)
+            X = Xu[inv] * self.scale
+            if self.sigma is not None:
+                X *= np.exp(ps_eps[a:b])[:, None]
+            T = Tu[inv]
+            del Xu
+            lpt = Dz.tau_logpmf(self.p, T, self.taus)
+            sv: dict = {}
+            snaps = {i: None for i in snaps_l} if snaps_l else None
+            rs = Dz.resume_subset(resume, np.arange(a, b)) if resume is not None else None
+            inc = Dz.station_loglik(X, T, self.p, sq["lags_k"][:n_use], sq["coef"][:n_use], sq["u"][:n_use],
+                                    sq["sigma"][:n_use], self.taus, lpt, prune_nats=KF_PRUNE, snap_at=snaps,
+                                    resume=rs, save=sv)
+            self.calls += 1
+            if not sv.get("started"):
+                continue
+            started[a:b] = True
+            self._absorb(snaps, ps_rows[a:b], best)
+            bb = None if base is None else base[a:b]
+            F[a:b] = _cum_at_cols(inc, last_idx, i0, bb)
+            tot[a:b] = (0.0 if bb is None else bb) + inc[:, i0:].sum(axis=1)
+            if keep_state:
+                states.append(sv)
+                sizes.append(b - a)
+        state = None
+        if keep_state and states:              # (unstarted chunks are left out by the caller)
+            state = states[0] if len(states) == 1 else Dz.merge_states(states, sizes)
+        return F, tot, state, started
+
+    def _absorb(self, snaps, ps_rows, best):
+        if not snaps:
+            return
+        for i, sn in snaps.items():
+            if sn is None or sn["rr"].size == 0:
+                continue
+            d = best.setdefault(i, {})
+            rws = ps_rows[sn["rr"]]
+            order = np.argsort(rws, kind="stable")
+            rws, ss, tt = rws[order], sn["ss"][order], sn["tot"][order]
+            starts = np.flatnonzero(np.r_[True, rws[1:] != rws[:-1]])
+            ends = np.r_[starts[1:], rws.size]
+            for a, b in zip(starts, ends, strict=True):
+                arr = d.setdefault(int(rws[a]), np.full(self.taus.size, -np.inf))
+                np.maximum.at(arr, ss[a:b], tt[a:b])
+
+    def _add(self, specs) -> list[int]:
+        """Filter new pseudo-rows (from the origin) for specs [(row, level whose nodes it has or None)] and merge
+        them in. Returns the rows whose new nodes never saw a signal (none of them is kept)."""
+        cx = self.ctx
+        add = {k: [] for k in ("row", "eps", "node", "lev")}
+        for r, prev_lev in specs:
+            st = self.rows[r]
+            if self.sigma is None:
+                need, eps, n = np.zeros(1, np.int64), np.zeros(1), 1
+            else:
+                n = int(st["n"])
+                x = cheb_level(n)[0]
+                need = np.arange(n) if prev_lev is None else np.setdiff1d(np.arange(n), level_index(prev_lev, n))
+                eps = st["c"] + st["L"] * x[need]
+            add["row"].append(np.full(need.size, r, np.int64))
+            add["eps"].append(eps)
+            add["node"].append(need)
+            add["lev"].append(np.full(need.size, n, np.int64))
+        add = {k: np.concatenate(v) for k, v in add.items()}
+        F, tot, sv, started = self._filter(add["row"], add["eps"], cx["n_use"], cx["last_idx"], cx["snap_list"],
+                                           cx["best"])
+        cx["info"]["new_pseudo_rows"] += int(add["row"].size)
+        quiet = sorted({int(r) for r in add["row"][~started]})
+        if quiet:                               # a row is quiet only if none of its new nodes started
+            ok = ~np.isin(add["row"], quiet)
+            if np.any(ok & ~started):
+                raise RuntimeError(f"{self.key}: nodes of one row started in one chunk and not in another")
+            add = {k: v[ok] for k, v in add.items()}
+            F, tot = F[ok], tot[ok]
+        if add["row"].size == 0:
+            return quiet
+        n_old = self.ps["row"].size
+        if n_old == 0:
+            self.state = sv
+        elif self.state is not None and sv is not None and \
+                (n_old + add["row"].size) * self.taus.size <= RESUME_MAX_PAIRS:
+            self.state = Dz.merge_states([self.state, sv], [n_old, add["row"].size])
+        else:
+            self.state = None
+        for k in ("row", "eps", "node", "lev"):
+            self.ps[k] = np.r_[self.ps[k], add[k]]
+        self.ps["cum"] = np.r_[self.ps["cum"], tot]
+        self.F = np.vstack([self.F, F]) if self.F.size else F
+        return quiet
+
+    def _nodes_all(self, only=None) -> dict[int, np.ndarray]:
+        """Each row's node values [n, C'] at its current level (the rows ``only`` when given)."""
+        out = {}
+        if self.ps["row"].size == 0:
+            return out
+        sel = np.arange(self.ps["row"].size) if only is None else \
+            np.flatnonzero(np.isin(self.ps["row"], np.fromiter(only, np.int64)))
+        order = sel[np.argsort(self.ps["row"][sel], kind="stable")]
+        pr = self.ps["row"][order]
+        if pr.size == 0:
+            return out
+        starts = np.flatnonzero(np.r_[True, pr[1:] != pr[:-1]])
+        ends = np.r_[starts[1:], pr.size]
+        for a, b in zip(starts, ends, strict=True):
+            r = int(pr[a])
+            q = order[a:b]
+            n = int(self.rows[r]["n"])
+            lv = self.ps["lev"][q]
+            idx = np.where(lv > 1, self.ps["node"][q] * ((n - 1) // np.maximum(lv - 1, 1)), 0)
+            Fr = np.full((n, self.F.shape[1]), np.nan)
+            Fr[idx] = self.F[q]
+            out[r] = Fr
+        return out
+
+    def _integrate(self, rs: list[int], nodes: dict) -> dict[int, dict]:
+        """eps_integral per row of ``rs`` (grouped by level, in memory-sized groups): {row: {logI, tail, edge, mu,
+        sd, bound}}; bound [C], an upper bound on logI for the screening: inside the interval, its width times the
+        largest node value of the integrand N(eps) L(eps); outside, the prior mass there times the larger of 1 and
+        the largest node value of L (log L is 0 for a zero series, its limit as eps -> -inf)."""
+        out = {}
+        by_n: dict[int, list[int]] = {}
+        for r in rs:
+            by_n.setdefault(nodes[r].shape[0], []).append(r)
+        C = self.F.shape[1]
+        for n, rr in by_n.items():
+            step = max(1, int(2e7 // (FINE_G * max(C, 1))))
+            for g0 in range(0, len(rr), step):
+                g = rr[g0:g0 + step]
+                Fg = np.stack([nodes[r] for r in g])
+                cc = np.array([self.rows[r]["c"] for r in g])
+                LL = np.array([self.rows[r]["L"] for r in g])
+                ei = eps_integral(Fg, cc, LL, self.sigma)
+                lo = log_ndtr((cc - LL) / self.sigma)
+                hi = log_ndtr(-(cc + LL) / self.sigma)
+                lout = np.logaddexp(lo, hi)
+                nmax = Fg.max(axis=1)                                             # [g, C]
+                xn = cheb_level(n)[0]
+                en = cc[:, None] + LL[:, None] * xn[None, :]                      # [g, n]
+                lpn = -0.5 * (en / self.sigma) ** 2 - math.log(math.sqrt(2.0 * math.pi) * self.sigma)
+                inside = (Fg + lpn[:, :, None]).max(axis=1) + np.log(2.0 * LL)[:, None]
+                bound = np.logaddexp(inside, lout[:, None] + np.maximum(nmax, 0.0))
+                for k, r in enumerate(g):
+                    out[r] = {k2: (float(ei[k2][k]) if k2 != "logI" else ei[k2][k])
+                              for k2 in ("logI", "tail", "edge", "edge_lo", "edge_hi", "mu", "sd", "qerr", "lo", "hi")}
+                    out[r]["bound"] = bound[k]
+        return out
+
+    # -------------------------------------------------------------- one stage
+    def coarse(self, rows: np.ndarray, times: np.ndarray, c0: int, snap_cols=()) -> tuple[np.ndarray, np.ndarray,
+                                                                                         np.ndarray]:
+        """Phase 1 of a stage over the minutes ``times`` (columns c0.. are this stage's) for the catalogue rows
+        ``rows`` still in: (live rows, coarse term [n_live, C], upper bound [n_live, C]); C = len(times) - c0.
+        A row the station's data cannot see yet is not live (its term is exactly 0)."""
+        if self.off:
+            raise RuntimeError(f"{self.key}: a station left for good was asked for its terms")
+        rows = np.asarray(rows, np.int64)
+        times = np.asarray(times, np.float64)
+        Cn = times.size
+        C = max(Cn - c0, 0)
+        info = {"station": self.key, "n_innov": 0, "n_active": 0, "pseudo_rows": 0, "new_pseudo_rows": 0,
+                "refined_rows": 0, "refined": 0, "widened": 0, "tail_over": 0, "levels": {}, "regrid": 0,
+                "state_kept": None}
+        cx = self.ctx = {"rows": rows, "c0": c0, "Cn": Cn, "info": info, "live": np.zeros(0, np.int64),
+                         "coarse": {}, "exact": {}, "snaps": {}, "best": {}}
+        empty = (np.zeros(0, np.int64), np.zeros((0, C)), np.zeros((0, C)))
+        sq = self.seq
+        if sq is None or c0 >= Cn:
+            return empty
+        rowset = set(rows.tolist())
+        for r in [r for r in self.rows if r not in rowset]:
+            del self.rows[r]
+        if self.ps["row"].size:
+            self._subset(np.flatnonzero(np.isin(self.ps["row"], rows)))
+        m = np.searchsorted(times, sq["avail"], side="left")
+        n_use = int(np.searchsorted(m, Cn, side="left"))
+        info["n_innov"] = n_use
+        if n_use == 0:
+            return empty
+        cols = np.arange(c0, Cn)
+        last_idx = np.searchsorted(m[:n_use], cols, side="right") - 1
+        reach = int(sq["lags_k"][:n_use].max()) - (round(self.p.mu_tau) - self.p.tau_cap) + \
+            max(1, Dz.ENV_HALF) + 1
+        act = rows[self.row_first[rows] <= reach]
+        info["n_active"] = int(act.size)
+        snap_idx = {int(c): int(last_idx[int(c) - c0]) for c in snap_cols
+                    if c0 <= int(c) < Cn and last_idx[int(c) - c0] >= 0}
+        cx.update(n_use=n_use, cols=cols, last_idx=last_idx, snap_idx=snap_idx,
+                  snap_list=sorted(set(snap_idx.values())))
+        best = cx["best"]
+        # 0. a row whose posterior has become much narrower than its interval gets a new, narrow interval (fewer
+        # nodes from now on; its new nodes are filtered from the origin with the new rows below)
+        regrid = []
+        if self.sigma is not None:
+            for r in act:
+                st = self.rows.get(int(r))
+                if st is None or "sd" not in st:
+                    continue
+                want = max(EPS_POST_SPAN * st["sd"], 1e-3)
+                if st["L"] > REGRID_FACTOR * want and st["n"] >= 2 * REGRID_LEVEL - 1:
+                    st.update(c=float(st["mu"]), L=want, n=REGRID_LEVEL)
+                    regrid.append(int(r))
+            if regrid:
+                self._subset(np.flatnonzero(~np.isin(self.ps["row"], regrid)))
+                info["regrid"] = len(regrid)
+        # 1. the pseudo-rows already filtered: resumed over the new innovations (or refiltered from the origin)
+        self.F = np.zeros((self.ps["row"].size, cols.size))
+        if self.ps["row"].size:
+            resume = self.state if (self.state is not None and self.state.get("started")) else None
+            i0 = self.i_done if resume is not None else 0
+            F, tot, sv, started = self._filter(self.ps["row"], self.ps["eps"], n_use, last_idx, cx["snap_list"],
+                                               best, resume, i0, self.ps["cum"] if resume is not None else None)
+            if not started.all():
+                raise RuntimeError(f"{self.key}: a filtered pseudo-row lost its signal")
+            self.F, self.ps["cum"], self.state = F, tot, sv
+            if resume is not None:
+                for i in snap_idx.values():
+                    if i < i0:                          # a mark before any new innovation: the last state's
+                        best.setdefault(i, {}).update(self.last_best)
+            info["pseudo_rows"] += int(self.ps["row"].size)
+        self.i_done = n_use
+        # 2. rows new to this station
+        new = [int(r) for r in act if int(r) not in self.rows]
+        for r in new:
+            self.rows[r] = {"c": 0.0, "L": 0.0 if self.sigma is None else EPS_PRIOR_SPAN * self.sigma,
+                            "n": 1 if self.sigma is None else NEW_LEVEL}
+        quiet: set[int] = set()
+        if new or regrid:
+            for r in self._add([(r, None) for r in new + regrid]):
+                quiet.add(r)
+                del self.rows[r]
+        live = np.array([int(r) for r in act if int(r) not in quiet], np.int64)
+        cx["live"] = live
+        info["state_kept"] = self.state is not None
+        pos = {int(r): i for i, r in enumerate(self.ps["row"])} if self.sigma is None else None
+        if self.sigma is None:
+            Fl = self.F[[pos[int(r)] for r in live]] if live.size else np.zeros((0, C))
+            for k, r in enumerate(live):
+                cx["exact"][int(r)] = Fl[k]
+            return live, Fl, Fl
+        nodes = self._nodes_all()
+        ig = self._integrate([int(r) for r in live], nodes)
+        cx["coarse"] = ig
+        lc = np.stack([ig[int(r)]["logI"] for r in live]) if live.size else np.zeros((0, C))
+        bd = np.stack([ig[int(r)]["bound"] for r in live]) if live.size else np.zeros((0, C))
+        for r in live:
+            self.rows[int(r)].update(mu=ig[int(r)]["mu"], sd=ig[int(r)]["sd"])
+        return live, lc, bd
+
+    def refine(self, want, tol: float = EPS_TOL) -> None:
+        """Phase 2: the live rows among ``want`` (not yet exact) refined / widened until they pass (Chebyshev tail
+        below ``tol`` nats), and integrated."""
+        cx = self.ctx
+        if self.sigma is None or cx.get("live") is None or cx["live"].size == 0:
+            return
+        liveset = set(cx["live"].tolist())
+        todo = sorted({int(r) for r in want if int(r) in liveset and int(r) not in cx["exact"]})
+        if not todo:
+            return
+        info = cx["info"]
+        info["refined_rows"] += len(todo)
+        cur = todo
+        for _round in range(12):
+            nodes = self._nodes_all(cur)
+            more = self._check(cur, nodes, info, tol)
+            if not more:
+                break
+            gone = self._add(more)
+            if gone:
+                raise RuntimeError(f"{self.key}: refined nodes of rows {gone[:5]} saw no signal")
+            cur = sorted({r for r, _ in more})
+        nodes = self._nodes_all(todo)
+        ig = self._integrate(todo, nodes)
+        for r in todo:
+            cx["exact"][r] = ig[r]["logI"]
+            self.rows[r].update(mu=ig[r]["mu"], sd=ig[r]["sd"])
+            n = int(self.rows[r]["n"])
+            info["levels"][n] = info["levels"].get(n, 0) + 1
+        c0 = cx["c0"]
+        for col, i in cx["snap_idx"].items():
+            tb = cx["best"].get(i, {})
+            dcol = cx["snaps"].setdefault(col, {})
+            for r in todo:
+                arr = tb.get(r)
+                if arr is None:
+                    continue
+                ok = np.isfinite(arr)
+                st = self.rows[r]
+                dcol[r] = {"c": st["c"], "L": st["L"], "f": nodes[r][:, col - c0].copy(), "taus": self.taus[ok],
+                           "tau_tot": arr[ok]}
+
+    def result(self) -> tuple[np.ndarray, dict]:
+        """The stage's terms [len(rows), Cn] (columns c0.., earlier 0): exact for the refined rows (all rows of a
+        DART), the smaller of the coarse value and the bound for the rest; and the stage's info (with the zone
+        gauge snapshots of the refined rows at the marks, info["snaps"][col][row])."""
+        cx = self.ctx
+        rows, c0, Cn = cx["rows"], cx["c0"], cx["Cn"]
+        out = np.zeros((rows.size, Cn))
+        info = cx["info"]
+        live = cx.get("live", np.zeros(0, np.int64))
+        if live.size:
+            pos = np.searchsorted(rows, live)
+            for k, r in enumerate(live):
+                r = int(r)
+                v = cx["exact"].get(r)
+                if v is None:
+                    cg = cx["coarse"][r]
+                    v = np.minimum(cg["logI"], cg["bound"])
+                out[pos[k], c0:] = v
+        info["snaps"] = cx["snaps"]
+        info["screened"] = int(live.size - len(cx["exact"]))
+        # the shifts' best totals at the last innovation, for a mark next stage before any new innovation
+        self.last_best = {}
+        if self.state is not None and self.state.get("started"):
+            tmp: dict = {}
+            self._absorb({0: {"rr": self.state["rr"], "ss": self.state["ss"],
+                              "tot": self.state["Lp"] + self.state["lp"]}}, self.ps["row"], tmp)
+            self.last_best = tmp.get(0, {})
+        return out, info
+
+    def _check(self, rs: list[int], nodes: dict, info, tol: float = EPS_TOL) -> list[tuple[int, int | None]]:
+        """Rows among ``rs`` that need more nodes: [(row, level whose nodes they keep, or None to start over)]."""
+        more = []
+        grp = [r for r in rs if r in nodes]
+        if not grp:
+            return more
+        ig = self._integrate(grp, nodes)
+        for r in grp:
+            st = self.rows[r]
+            n = nodes[r].shape[0]
+            act, c, L, n2 = eps_step(st["c"], st["L"], n, ig[r], self.sigma, tol)
+            if act in ("tail_over", "quad_over"):
+                info[act] = info.get(act, 0) + 1
+            elif act == "refine":
+                st["n"] = n2
+                info["refined"] += 1
+                more.append((r, n))
+            elif act in ("widen", "narrow"):
+                info["widened" if act == "widen" else "narrowed"] = \
+                    info.get("widened" if act == "widen" else "narrowed", 0) + 1
+                st.update(c=c, L=L, n=n2)
+                self._subset(np.flatnonzero(self.ps["row"] != r))
+                more.append((r, None))
+        return more
+
+
+# ============================================================================ zone outcomes
+
+M_HIGH = 256                  # topped-up prior draws for a row holding >= W_HIGH of the posterior (and the most
+W_HIGH = 0.01                 # conditional draws one set gets)
+TOP_MASS = 1.0 - 1e-4         # rows holding this much of the posterior use the zone gauges' data (importance
+                              # weights or conditional draws); the rest keep their packed prior draws
+REFRESH_MASS = 0.999          # at a mark, the rows holding this much of a zone's dynamic weight (at most
+REFRESH_MAX_ROWS = 16         # REFRESH_MAX_ROWS) share COND_BUDGET conditional draws in proportion to weight
+COND_BUDGET = 256
+COND_MIN = 16
+ESS_REFRESH = 0.5             # a conditional set is redrawn at a mark once its ESS falls below this share of its draws
+DYN_MAX_ROWS = 256            # at most this many rows per zone and stage use the zone gauge's data (by weight); the
+                              # visible weight left on prior draws is reported (stats "uncovered_max")
+TAU_KEEP_NATS = 30.0          # shifts this far below the row's best at the mark are left out of the draw
+POST_PAD_MIN = 120            # draws' series run this far past the outcome window; later gauge data are left out of
+                              # the weights (their correlation with the window's latent is below e^-4.5)
+
+
+def draw_tables(fl: np.ndarray, tz: np.ndarray, te: np.ndarray, w: np.ndarray, t_min: np.ndarray,
+                grid_min: np.ndarray, horizon_min: float) -> dict:
+    """Weighted sums over draws of the table indicators, per threshold: {key: [3, C]} for a1, a2, a3, apost, ok, p,
+    sc (scored), with w [n, C] the draws' weights at the minutes t_min [C] (on the episode grid ``grid_min``)."""
+    from . import zoneint as ZI
+
+    C = t_min.size
+    out = {k: np.zeros((3, C)) for k in ("a1", "a2", "a3", "apost", "ok", "p", "sc")}
+    if fl.size == 0:
+        return out
+    obs = (fl & ZI.F_OBSERVED) != 0
+    cens = (fl & ZI.F_CENSORED) != 0
+    for k in range(3):
+        reached = ((fl >> k) & 1) != 0
+        scored = obs & (~cens | reached)
+        out["sc"][k] = (w * scored[:, None]).sum(axis=0)
+        sr = scored & reached
+        if not sr.any():
+            continue
+        ws = w[sr]
+        tzk = tz[sr].astype(np.float64)
+        tek = te[sr, k].astype(np.float64)
+        tek = np.where(tek == ZI.NO_TIME, horizon_min, tek)
+        out["p"][k] = ws.sum(axis=0)
+        lead = tzk[:, None] - t_min[None, :]
+        for key, (lo, hi) in zip(("a1", "a2", "a3"), O.LEAD_BINS_MIN, strict=True):
+            out[key][k] = (ws * ((lead >= lo) & (lead <= hi))).sum(axis=0)
+        npost = np.maximum(np.searchsorted(grid_min, tek, side="right") - np.searchsorted(grid_min, tzk, side="left"),
+                           1)
+        post = (t_min[None, :] >= tzk[:, None]) & (t_min[None, :] <= tek[:, None])
+        out["apost"][k] = (ws * post / npost[:, None]).sum(axis=0)
+        out["ok"][k] = (ws * (t_min[None, :] <= tek[:, None])).sum(axis=0)
+    return out
+
+
+_SUMMARY: dict = {}
+
+
+def zone_summary(zp, horizon_min: float, chunk: int = 2000) -> dict:
+    """The packed prior draws' per (row, zone) summary (``ZoneEngine.summary``) for the whole catalogue, float32,
+    computed once per process (and cached in the prior's directory)."""
+    from . import zoneint as ZI
+
+    key = (str(zp.path), float(horizon_min))
+    if key in _SUMMARY:
+        return _SUMMARY[key]
+    path = zp.path / f"summary_h{round(horizon_min)}.npz"
+    if path.exists():
+        with np.load(path) as f:
+            out = {k: f[k] for k in ("sc", "p", "tzmin", "temax")}
+        _SUMMARY[key] = out
+        return out
+    N, Z, _ = zp.flags.shape
+    out = {"sc": np.zeros((N, Z, 3), np.float32), "p": np.zeros((N, Z, 3), np.float32),
+           "tzmin": np.full((N, Z), np.inf, np.float32), "temax": np.full((N, Z), -np.inf, np.float32)}
+    for a in range(0, N, chunk):
+        b = min(N, a + chunk)
+        fl = np.asarray(zp.flags[a:b])
+        tz = np.asarray(zp.tz[a:b])
+        te = np.asarray(zp.te[a:b])
+        obs = (fl & ZI.F_OBSERVED) != 0
+        cens = (fl & ZI.F_CENSORED) != 0
+        any_r = (fl & 7) != 0
+        temax = np.full((b - a, Z), -np.inf, np.float32)
+        for k in range(3):
+            reached = ((fl >> k) & 1) != 0
+            scored = obs & (~cens | reached)
+            out["sc"][a:b, :, k] = scored.mean(axis=2)
+            out["p"][a:b, :, k] = (scored & reached).mean(axis=2)
+            tek = np.where(te[..., k] == ZI.NO_TIME, horizon_min, te[..., k]).astype(np.float32)
+            temax = np.maximum(temax, np.where(reached, tek, -np.inf).max(axis=2))
+        out["tzmin"][a:b] = np.where(any_r, tz.astype(np.float32), np.inf).min(axis=2)
+        out["temax"][a:b] = temax
+    tmp = path.with_name(path.name + ".tmp.npz")
+    try:
+        np.savez(tmp, **out)
+        tmp.replace(path)
+    except OSError:
+        pass
+    _SUMMARY[key] = out
+    return out
+
+
+class DrawSet:
+    """Draws of one (row, zone)'s zone residual: outcomes (fl, tz, te), scaled series S on lattice minutes [ka, hi]
+    (for importance weights; innovations reading a minute past hi are left out of the weights, see POST_PAD_MIN) and
+    log weights after the first i_done innovations. kind "prior" (the catalogue's packed draws, regenerated, plus
+    the top-up) or "cond" (conditional at column ``col``)."""
+
+    __slots__ = ("M", "S", "col", "fl", "hi", "i_done", "k1", "ka", "kind", "logw", "strat", "te", "tz")
+
+    def __init__(self, kind, col, fl, tz, te, S, ka, i_done, k1, strat=None):
+        self.kind, self.col, self.k1, self.strat = kind, col, int(k1), strat
+        self.fl, self.tz, self.te = fl, tz, te
+        self.S, self.ka = S, ka
+        self.hi = ka + S.shape[1] - 1
+        self.logw = np.zeros(S.shape[0])
+        self.i_done = i_done
+        self.M = S.shape[0]
+
+    def loglik(self, seq: dict, i0: int, i1: int) -> np.ndarray:
+        """[M, i1 - i0]: each draw's log-likelihood (up to a draw-free constant) of innovations i0..i1-1 (0 for an
+        innovation reading a minute past hi)."""
+        lags = seq["lags_k"][i0:i1]
+        V = np.zeros((self.M, lags.shape[0]))
+        use = lags.max(axis=1) <= self.hi
+        if not use.any():
+            return V
+        coef = seq["coef"][i0:i1]
+        u = seq["u"][i0:i1]
+        s2 = seq["sigma"][i0:i1] ** 2
+        for lag in range(lags.shape[1]):
+            j = lags[:, lag] - self.ka
+            ok = use & (j >= 0)
+            V[:, ok] += coef[ok, lag][None, :] * self.S[:, j[ok]]
+        out = -0.5 * ((u[None, :] - V) ** 2) / s2[None, :]
+        out[:, ~use] = 0.0
+        return out
+
+    def weight(self, seq: dict, upto: int) -> None:
+        """Absorb innovations [i_done, upto) into the log weights."""
+        if upto > self.i_done:
+            self.logw = self.logw + self.loglik(seq, self.i_done, upto).sum(axis=1)
+            self.i_done = upto
+
+    def weights_at(self, seq: dict, last_idx: np.ndarray) -> np.ndarray:
+        """Normalised weights [M, C] at minutes whose last visible innovation is last_idx [C]."""
+        last_idx = np.asarray(last_idx, np.int64)
+        lw = np.repeat(self.logw[:, None], last_idx.size, axis=1)
+        hi = int(last_idx.max()) + 1 if last_idx.size else 0
+        if hi > self.i_done:
+            cs = np.cumsum(self.loglik(seq, self.i_done, hi), axis=1)
+            j = last_idx - self.i_done
+            ok = j >= 0
+            lw[:, ok] += cs[:, j[ok]]
+        lw -= lw.max(axis=0, keepdims=True)
+        w = np.exp(lw)
+        return w / w.sum(axis=0, keepdims=True)
+
+    def settled(self, t_now: float) -> bool:
+        """True when no later data can move this set's table entries from minute t_now on: a conditional set, the
+        zone's window (lattice minute k1) already over, and every draw giving the same table indicators (the same
+        flags, and every reached threshold's T_z and T_end past). A prior set is never settled (a conditional draw
+        may reach what no prior draw does), nor is a set while the window is open (a later wave may reach a
+        threshold or move T_end)."""
+        from . import zoneint as ZI
+
+        if self.kind != "cond" or t_now <= self.k1:
+            return False
+        if np.any(self.fl != self.fl[0]):
+            return False
+        if (int(self.fl[0]) & 7) == 0:
+            return True
+        reached = [k for k in range(3) if (int(self.fl[0]) >> k) & 1]
+        te = self.te[:, reached]
+        return bool(np.all(self.tz < t_now) and np.all((te != ZI.NO_TIME) & (te < t_now)))
+
+
+class ZoneEngine:
+    """The zone outcome predictive of one episode (module docstring): per zone, per row, the catalogue's prior draws,
+    importance-weighted by the zone gauge's visible data, or draws conditioned on those data, and the tables."""
+
+    def __init__(self, cat: O.Catalogue, store, zones: list[dict], zprior, zone_streams: dict, p: Dz.ClassParams,
+                 fg: np.ndarray, sigma_eps: float, cat_seed: int, origin: float, grid: np.ndarray, horizon: float,
+                 seed: int):
+        from . import zoneint as ZI
+
+        self.ZI = ZI
+        self.cat, self.store, self.zones, self.zp = cat, store, zones, zprior
+        self.p, self.fg, self.sigma, self.cat_seed = p, np.asarray(fg, np.float64), sigma_eps, int(cat_seed)
+        self.origin, self.grid, self.horizon = origin, grid, horizon
+        self.grid_min = np.rint((grid - origin) / 60.0)
+        self.horizon_min = (horizon - origin) / 60.0
+        self.seed = int(seed)
+        self.Z = len(zones)
+        self.K = store.t_s.size
+        self.streams = zone_streams                 # zone -> Stream (its truth gauge) or absent
+        self.seq, self.m = {}, {}
+        for z, st in zone_streams.items():
+            sq = O.disc_sequence([st], origin)
+            if sq is None:
+                continue
+            self.seq[z] = sq
+            self.m[z] = np.searchsorted(grid, sq["avail"], side="left")
+        self._x: dict[tuple[int, int], np.ndarray] = {}    # (row, zone) -> series [K] (unscaled)
+        self.sets: dict[tuple[int, int], DrawSet] = {}
+        self.topup: dict[tuple[int, int], tuple] = {}   # (row, zone) -> static top-up outcomes (fl, tz, te)
+        self.stats = {"cond_sets": 0, "prior_sets": 0, "topups": 0, "draws": 0, "truth_calls": 0,
+                      "latent_factors": 0, "refresh_skipped_settled": 0, "refresh_skipped_ess": 0,
+                      "refresh_no_snapshot": 0, "sets_s": 0.0, "truth_s": 0.0, "tables_s": 0.0,
+                      "ess_min_cond": None, "p_se_max": 0.0}
+        self.look = max(1, Dz.ENV_HALF) if p.residual_on() else 1
+        self.tau_min = int(Dz.tau_support(p, float(self.K)).min())
+        # the first column each row's signal can be visible at each zone gauge (vectorised over the catalogue)
+        self.vis_col: dict[int, np.ndarray] = {}
+        C = grid.size
+        for z, sq in self.seq.items():
+            zz = zones[z]
+            Uz = store.G[zz["kind"]][:, zz["row"], :].astype(np.float64)
+            rf = O.row_first(cat, O.unit_first(Uz))
+            i = np.searchsorted(sq["lags_k"][:, 0] + self.look, np.minimum(rf, 10 ** 9) + self.tau_min, side="left")
+            ok = i < sq["lags_k"].shape[0]
+            vc = np.full(cat.n, C, np.int64)
+            vc[ok] = np.minimum(self.m[z][i[ok]], C)
+            self.vis_col[z] = vc
+
+    # ---------------------------------------------------------------- per row data
+    def xz(self, r: int, z: int) -> np.ndarray:
+        """Row r's unperturbed series at zone z's gauge (or point) [K] (a small cache)."""
+        key = (r, z)
+        v = self._x.get(key)
+        if v is None:
+            u, s = self.cat.scenario_slip(r)
+            zz = self.zones[z]
+            v = self.store.series_sparse(u, s, zz["kind"], [zz["row"]])[0].astype(np.float64)
+            if len(self._x) > 4096:
+                self._x.clear()
+            self._x[key] = v
+        return v
+
+    def summary(self, rows: np.ndarray) -> dict:
+        """For rows [R]: per zone and threshold the packed draws' fractions scored and scored-and-reached [R, Z, 3],
+        the earliest T_z and latest T_end over reaching draws [R, Z] (minutes; +inf / -inf when none reach)."""
+        sm = zone_summary(self.zp, self.horizon_min)
+        rows = np.asarray(rows, np.int64)
+        return {k: v[rows].astype(np.float64) for k, v in sm.items()}
+
+    def _window(self, r: int, z: int) -> tuple[int, int, int, float]:
+        x = self.xz(r, z)
+        eta = float(self.zp.etas[r, z])
+        k0, k1 = self.ZI.zone_window(eta)
+        return self.ZI.prior_start(x, self.p, k0), k1, k0, eta
+
+    def open_zones(self, U: np.ndarray, t_now: float) -> set[int]:
+        """Zones whose gauge's data can still move a table entry of some row of U from minute t_now on (a row
+        whose signal reaches the gauge in the episode and whose draws are not settled)."""
+        out = set()
+        for z in self.seq:
+            for r in np.asarray(U, np.int64):
+                ds = self.sets.get((int(r), z))
+                if ds is None and self.vis_col[z][int(r)] >= self.grid.size:
+                    continue
+                if ds is None or not ds.settled(t_now):
+                    out.add(z)
+                    break
+        return out
+
+    def _data_hi(self, z: int, col: int) -> int:
+        """The newest lattice minute the zone gauge's innovations visible at column ``col`` read (-1 if none)."""
+        upto = int(np.searchsorted(self.m[z], col, side="right"))
+        return int(self.seq[z]["lags_k"][:upto].max()) if upto else -1
+
+    # ---------------------------------------------------------------- draws
+    def _prior_series(self, r: int, z: int, M: int, hi: int) -> np.ndarray:
+        ZI = self.ZI
+        x = self.xz(r, z)
+        ka = self._window(r, z)[0]
+        hi = max(hi, ka)
+        rid = int(self.cat.index[r])
+        S, _ = ZI.prior_series(ZI.prior_rng(self.cat_seed, rid, z), x, self.p, self.zp.M, float(self.fg[z]),
+                               self.sigma, k_range=(ka, hi))
+        if M > self.zp.M:
+            St, _ = ZI.prior_series(ZI.prior_rng(self.cat_seed, rid, z, extra=1), x, self.p, M - self.zp.M,
+                                    float(self.fg[z]), self.sigma, k_range=(ka, hi))
+            S = np.vstack([S, St])
+        return S
+
+    def _need_topups(self, pairs: list[tuple[int, int]]) -> None:
+        """Static top-up outcomes (prior draws M0..M_HIGH, V1's truth over the whole window) for (row, zone) pairs,
+        batched."""
+        ZI = self.ZI
+        todo = [(r, z) for r, z in pairs if (r, z) not in self.topup]
+        if not todo:
+            return
+        n_add = M_HIGH - self.zp.M
+
+        def items():
+            for r, z in todo:
+                ka, k1, _, eta = self._window(r, z)
+                rid = int(self.cat.index[r])
+                S, _ = ZI.prior_series(ZI.prior_rng(self.cat_seed, rid, z, extra=1), self.xz(r, z), self.p, n_add,
+                                       float(self.fg[z]), self.sigma, k_range=(ka, k1))
+                yield S, eta, ka
+
+        res = self._truth(items())
+        for (r, z), out in zip(todo, res, strict=True):
+            self.topup[(r, z)] = out
+        self.stats["topups"] += len(todo)
+
+    def _truth(self, items, batch: int = 8192) -> list[tuple[np.ndarray, np.ndarray, np.ndarray]]:
+        """Packed V1 truth (fl, tz, te) of each item (S [m, n] series from lattice minute ka, its ETA), batched over
+        items (at most ``batch`` draws per call)."""
+        ZI = self.ZI
+        t0 = time.perf_counter()
+        out: list = []
+        buf: list = []
+
+        def flush():
+            if not buf:
+                return
+            n = max(S.shape[1] for S, _, _ in buf)
+            m = sum(S.shape[0] for S, _, _ in buf)
+            X = np.zeros((m, n))
+            eta = np.empty(m)
+            k0 = np.empty(m, np.int64)
+            a = 0
+            for S, e, ka in buf:
+                X[a:a + S.shape[0], :S.shape[1]] = S
+                eta[a:a + S.shape[0]] = e
+                k0[a:a + S.shape[0]] = ka
+                a += S.shape[0]
+            f, t, te = ZI.pack(ZI.truth_batch(X, eta, k0=k0, lite=True, K_full=self.K))
+            self.stats["truth_calls"] += 1
+            a = 0
+            for S, _, _ in buf:
+                out.append((f[a:a + S.shape[0]], t[a:a + S.shape[0]], te[a:a + S.shape[0]]))
+                a += S.shape[0]
+            buf.clear()
+
+        cnt = 0
+        for S, e, ka in items:
+            buf.append((S, e, ka))
+            cnt += S.shape[0]
+            if cnt >= batch:
+                flush()
+                cnt = 0
+        flush()
+        self.stats["truth_s"] += time.perf_counter() - t0
+        return out
+
+    def _prior_set(self, r: int, z: int, M: int, hi: int) -> DrawSet:
+        """The catalogue's packed draws of (r, z) regenerated (plus the top-up when M > M0), series to minute hi."""
+        ka, k1, _, _ = self._window(r, z)
+        S = self._prior_series(r, z, M, hi)
+        fl = np.asarray(self.zp.flags[r, z])
+        tz = np.asarray(self.zp.tz[r, z])
+        te = np.asarray(self.zp.te[r, z])
+        if M > self.zp.M:
+            flt, tzt, tet = self.topup[(r, z)]
+            fl, tz, te = np.r_[fl, flt], np.r_[tz, tzt], np.vstack([te, tet])
+        self.stats["prior_sets"] += 1
+        return DrawSet("prior", -1, fl, tz, te, S, ka, 0, k1)
+
+    def _cond_series(self, r: int, z: int, col: int, snap: dict, M: int) -> tuple[np.ndarray, int, np.ndarray] | None:
+        """Series [M, n] (from lattice minute ka) drawn from (r, z)'s exact conditional given the zone gauge's data
+        visible at ``col``, and each draw's eps stratum: eps stratified over its posterior at the mark (the row's
+        interpolant; K_st equal-mass strata, one eps per stratum, uniform within it and independent between strata,
+        so the estimate is unbiased and the strata independent), the shift from its posterior given eps, the
+        Gaussian latent from its conditional (``zoneint.GaugeLatent``)."""
+        ZI = self.ZI
+        sq = self.seq[z]
+        upto = int(np.searchsorted(self.m[z], col, side="right"))
+        if upto == 0:
+            return None
+        x = self.xz(r, z)
+        ka, k1, _, _ = self._window(r, z)
+        kd = self._data_hi(z, min(col + REFRESH_MIN, self.grid.size - 1))
+        hi = min(self.K - 1, max(k1, kd) + POST_PAD_MIN)
+        rng = np.random.Generator(np.random.PCG64(np.random.SeedSequence([self.seed, int(self.cat.index[r]), z,
+                                                                          int(col)])))
+        K_st = max(1, min(8, M // 8))
+        eg, cdf = eps_posterior_grid(snap["f"], snap["c"], snap["L"], self.sigma)
+        uu = (np.arange(K_st) + rng.random(K_st)) / K_st
+        eps_k = np.interp(uu, cdf, eg)
+        tt = snap["tau_tot"]
+        taus = snap["taus"][tt >= tt.max() - TAU_KEEP_NATS]
+        T = int(Dz.arrival_index(x))
+        lpt = Dz.tau_logpmf(self.p, np.array([T]), taus)[0]
+        gls = {int(t): ZI.GaugeLatent(x, self.p, int(t), sq["lags_k"][:upto], sq["coef"][:upto], sq["u"][:upto],
+                                      sq["sigma"][:upto], (ka, hi)) for t in taus}
+        per = [M // K_st + (1 if k < M % K_st else 0) for k in range(K_st)]
+        S_parts, lab = [], []
+        for kst, (e, m_k) in enumerate(zip(eps_k, per, strict=True)):
+            a = float(self.fg[z]) * math.exp(float(e))
+            facs = {t: gls[t].factor(a) for t in gls}
+            self.stats["latent_factors"] += len(facs)
+            ll = np.array([facs[int(t)]["loglik"] for t in taus]) + lpt
+            pt = np.exp(ll - ll.max())
+            pt /= pt.sum()
+            cnt = rng.multinomial(m_k, pt)
+            for t, c in zip(taus, cnt, strict=True):
+                if c:
+                    S_parts.append(a * gls[int(t)].draw(rng, facs[int(t)], int(c)))
+                    lab.append(np.full(int(c), kst, np.int64))
+        return np.vstack(S_parts), ka, np.concatenate(lab)
+
+    # ---------------------------------------------------------------- one stage
+    def stage(self, U: np.ndarray, Ws: list[np.ndarray], c0: int, cb: int, snaps: dict) -> tuple[list[dict], dict]:
+        """Tables per catalogue size for the columns [c0, cb): Ws[i] [len(U), cb - c0] are the posterior weights of
+        oracle i over the rows U (0 for rows outside it); snaps[z][col][row] the zone gauges' snapshots at the
+        marks. Returns ([{key: [Z, 3, C]}] per oracle, info)."""
+        t_wall = time.perf_counter()
+        U = np.asarray(U, np.int64)
+        C = cb - c0
+        t_min = self.grid_min[c0:cb]
+        nO = len(Ws)
+        Wmax = np.max(np.stack(Ws), axis=0) if nO > 1 else Ws[0]
+        top = np.zeros((U.size, C), bool)
+        for W in Ws:
+            order = np.argsort(-W, axis=0, kind="stable")
+            cum = np.cumsum(np.take_along_axis(W, order, axis=0), axis=0)
+            k = (cum < TOP_MASS).sum(axis=0) + 1
+            rank = np.empty_like(order)
+            np.put_along_axis(rank, order, np.arange(U.size)[:, None].repeat(C, axis=1), axis=0)
+            top |= rank < k[None, :]
+        top_row = top.any(axis=1)
+        hi_row = (Wmax >= W_HIGH).any(axis=1)
+        marks = [c for c in range(c0, cb) if int(self.grid_min[c]) % REFRESH_MIN == 0]
+        t0 = time.perf_counter()
+        # 0. static top-ups of the high rows (every zone)
+        hq = np.flatnonzero(hi_row)
+        self._need_topups([(int(U[q]), z) for q in hq for z in range(self.Z)])
+        # 1. the dynamic sets: rows in the top set whose signal can be visible at a zone gauge
+        segs: dict[tuple[int, int], list[list]] = {}          # (row pos, zone) -> [[ca, cb, set], ...]
+        uncovered = np.zeros((self.Z, C))
+        for z in self.seq:
+            vcU = self.vis_col[z][U]
+            hi_d = min(self.K - 1, self._data_hi(z, cb - 1))
+            cand = np.flatnonzero(top_row & (vcU < cb))
+            if cand.size > DYN_MAX_ROWS:
+                # the cap: the DYN_MAX_ROWS rows of largest weight; the visible weight left on packed prior draws is
+                # reported (the bound on what it can move a table entry by)
+                wq = Wmax[cand].max(axis=1)
+                keep = cand[np.argsort(-wq, kind="stable")[:DYN_MAX_ROWS]]
+                drop = np.setdiff1d(cand, keep)
+                vis = (np.arange(c0, cb)[None, :] >= vcU[drop][:, None])
+                uncovered[z] = (Wmax[drop] * vis).sum(axis=0)
+                cand = np.sort(keep)
+            for q in cand:
+                r = int(U[q])
+                key = (r, z)
+                ds = self.sets.get(key)
+                M = M_HIGH if hi_row[q] else self.zp.M
+                _, k1, _, _ = self._window(r, z)
+                need_hi = min(hi_d, k1 + POST_PAD_MIN)
+                if ds is None or (ds.kind == "prior" and (ds.M < M or ds.hi < need_hi)):
+                    ds = self._prior_set(r, z, M, need_hi)
+                    self.sets[key] = ds
+                segs[(int(q), z)] = [[max(c0, int(vcU[q])), cb, ds]]
+        # 2. refreshes at the marks: per zone, the rows holding REFRESH_MASS of its dynamic weight (at most
+        # REFRESH_MAX_ROWS) share COND_BUDGET conditional draws by weight; a set is refreshed when its ESS at the
+        # mark is below ESS_REFRESH of its draws and its draws do not all agree (DrawSet.settled)
+        for c in marks:
+            new = []
+            for z in self.seq:
+                qs = [q for (q, zz), lst in segs.items() if zz == z and lst[0][0] <= c]
+                if not qs:
+                    continue
+                w = np.array([Wmax[q, c - c0] for q in qs])
+                if w.sum() <= 0:
+                    continue
+                order = np.argsort(-w, kind="stable")
+                cum = np.cumsum(w[order]) / w.sum()
+                nsel = min(int(np.searchsorted(cum, REFRESH_MASS) + 1), REFRESH_MAX_ROWS, len(qs))
+                sel = order[:nsel]
+                wsel = w[sel] / w[sel].sum()
+                li = int(np.searchsorted(self.m[z], c, side="right")) - 1
+                for k, j in enumerate(sel):
+                    q = qs[j]
+                    r = int(U[q])
+                    lst = segs[(q, z)]
+                    ds = lst[-1][2]
+                    if ds.settled(float(self.grid_min[c])):
+                        self.stats["refresh_skipped_settled"] += 1
+                        continue
+                    wt = ds.weights_at(self.seq[z], np.array([max(li, ds.i_done - 1)]))[:, 0]
+                    ess = 1.0 / float((wt * wt).sum())
+                    if ds.kind == "cond" and ess >= ESS_REFRESH * ds.M:
+                        self.stats["refresh_skipped_ess"] += 1
+                        continue
+                    snap = snaps.get(z, {}).get(c, {}).get(r)
+                    if snap is None:
+                        self.stats["refresh_no_snapshot"] += 1
+                        continue
+                    M = int(np.clip(COND_MIN * round(COND_BUDGET * wsel[k] / COND_MIN), COND_MIN, M_HIGH))
+                    cs = self._cond_series(r, z, c, snap, M)
+                    if cs is None:
+                        continue
+                    new.append((q, z, r, c, cs))
+            if not new:
+                continue
+            items = []
+            for q, z, r, c_, (S, ka, _lab) in new:
+                _, k1, _, eta = self._window(r, z)
+                items.append((S[:, :k1 - ka + 1], eta, ka))
+            res = self._truth(items)
+            for (q, z, r, c_, (S, ka, lab)), (fl, tz, te) in zip(new, res, strict=True):
+                n = S.shape[0]
+                upto = int(np.searchsorted(self.m[z], c_, side="right"))
+                ds = DrawSet("cond", c_, fl, tz, te, S, ka, upto, self._window(r, z)[1], lab)
+                lst = segs[(q, z)]
+                if lst[-1][0] == c_:
+                    lst[-1][2] = ds
+                else:
+                    lst[-1][1] = c_
+                    lst.append([c_, cb, ds])
+                self.sets[(r, z)] = ds
+                self.stats["cond_sets"] += 1
+                self.stats["draws"] += n
+        self.stats["sets_s"] += time.perf_counter() - t0
+        # 3. tables
+        t0 = time.perf_counter()
+        summ = self.summary(U)
+        out = [{k: np.zeros((self.Z, 3, C)) for k in (*O.TABLE_KEYS, "p_se")} for _ in range(nO)]
+        acc = [{k: np.zeros((self.Z, 3, C)) for k in ("a1", "a2", "a3", "apost", "ok", "p", "sc", "var")}
+               for _ in range(nO)]
+        M0 = self.zp.M
+        ess_min = []
+        for z in range(self.Z):
+            sc_z, p_z = summ["sc"][:, z, :], summ["p"][:, z, :]          # [R, 3]
+            tzmin, temax = summ["tzmin"][:, z], summ["temax"][:, z]
+            # the packed draws in constant regimes: before any lead bin can open, after every T_end
+            pre = t_min[None, :] < (tzmin[:, None] - 60.0)
+            post = (t_min[None, :] > temax[:, None]) & ~pre
+            box = ~(pre | post)
+            boxrows = np.flatnonzero(box.any(axis=1))
+            for i, W in enumerate(Ws):
+                a = acc[i]
+                Wpre = W * pre
+                Wpost = W * post
+                a["p"][z] += (Wpre + Wpost).T.dot(p_z).T
+                a["ok"][z] += Wpre.T.dot(p_z).T
+                a["sc"][z] += (Wpre + Wpost).T.dot(sc_z).T
+                a["var"][z] += ((W * W) * (pre | post)).T.dot(p_z * (1.0 - p_z) / M0).T
+            if boxrows.size:
+                for b0 in range(0, boxrows.size, 4096):
+                    br = boxrows[b0:b0 + 4096]
+                    fl = np.asarray(self.zp.flags[U[br], z]).reshape(-1)
+                    tz = np.asarray(self.zp.tz[U[br], z]).reshape(-1)
+                    te = np.asarray(self.zp.te[U[br], z]).reshape(-1, 3)
+                    rep = np.repeat(np.arange(br.size), M0)
+                    for i, W in enumerate(Ws):
+                        wd = (W[br] * box[br])[rep] / M0
+                        dt_ = draw_tables(fl, tz, te, wd, t_min, self.grid_min, self.horizon_min)
+                        for k in ("a1", "a2", "a3", "apost", "ok", "p", "sc"):
+                            acc[i][k][z] += dt_[k]
+                        acc[i]["var"][z] += ((W[br] ** 2) * box[br]).T.dot(p_z[br] * (1.0 - p_z[br]) / M0).T
+            # corrections: rows whose draws at some column are not the packed ones alone
+            corr_rows = set(hq.tolist()) | {q for (q, zz) in segs if zz == z}
+            for q in sorted(corr_rows):
+                r = int(U[q])
+                dyn = np.zeros(C, bool)
+                for ca, cb_, _ds in segs.get((q, z), []):
+                    dyn[ca - c0:cb_ - c0] = True
+                m256 = (np.full(C, bool(hi_row[q]))) & ~dyn
+                alt = dyn | m256
+                if not alt.any():
+                    continue
+                fl0 = np.asarray(self.zp.flags[r, z])
+                tz0 = np.asarray(self.zp.tz[r, z])
+                te0 = np.asarray(self.zp.te[r, z])
+                pr = p_z[q]
+                for i, W in enumerate(Ws):
+                    wr = W[q] * alt
+                    if not wr.any():
+                        continue
+                    sub = draw_tables(fl0, tz0, te0, np.repeat((wr / M0)[None, :], fl0.size, axis=0), t_min,
+                                      self.grid_min, self.horizon_min)
+                    for k in sub:
+                        acc[i][k][z] -= sub[k]
+                    acc[i]["var"][z] -= np.outer(pr * (1.0 - pr) / M0, wr * wr)
+                if m256.any():
+                    flt, tzt, tet = self.topup[(r, z)]
+                    fla, tza, tea = np.r_[fl0, flt], np.r_[tz0, tzt], np.vstack([te0, tet])
+                    nM = fla.size
+                    pa = self._p_of(fla)
+                    for i, W in enumerate(Ws):
+                        wr = W[q] * m256
+                        if not wr.any():
+                            continue
+                        add = draw_tables(fla, tza, tea, np.repeat((wr / nM)[None, :], nM, axis=0), t_min,
+                                          self.grid_min, self.horizon_min)
+                        for k in add:
+                            acc[i][k][z] += add[k]
+                        acc[i]["var"][z] += np.outer(pa * (1.0 - pa) / nM, wr * wr)
+                for ca, cb_, ds in segs.get((q, z), []):
+                    sl = slice(ca - c0, cb_ - c0)
+                    li = np.searchsorted(self.m[z], np.arange(ca, cb_), side="right") - 1
+                    wt = ds.weights_at(self.seq[z], np.maximum(li, ds.i_done - 1))     # [M, C_seg]
+                    ess = 1.0 / np.maximum((wt * wt).sum(axis=0), 1e-300)
+                    if Wmax[q, sl].max() >= W_HIGH:
+                        ess_min.append(float(ess.min()))
+                    tsel = t_min[sl]
+                    srs = [self._sr(ds.fl, k3) for k3 in range(3)]
+                    for i, W in enumerate(Ws):
+                        wr = W[q, sl]
+                        if not wr.any():
+                            continue
+                        add = draw_tables(ds.fl, ds.tz, ds.te, wt * wr[None, :], tsel, self.grid_min,
+                                          self.horizon_min)
+                        for k in add:
+                            acc[i][k][z][:, sl] += add[k]
+                        # the self-normalised importance-sampling variance of the draws' p, per threshold, plus
+                        # (a conditional set) the spread of its eps strata's means over the number of strata: the
+                        # draws of a stratum share one eps (conservative: as if the strata were not stratified)
+                        for k3 in range(3):
+                            ph = (wt * srs[k3][:, None]).sum(axis=0)
+                            v = ((wt ** 2) * (srs[k3][:, None] - ph[None, :]) ** 2).sum(axis=0)
+                            if ds.strat is not None and int(ds.strat.max()) > 0:
+                                ng = int(ds.strat.max()) + 1
+                                ws = np.zeros((ng, wt.shape[1]))
+                                np.add.at(ws, ds.strat, wt)
+                                ms = np.zeros_like(ws)
+                                np.add.at(ms, ds.strat, wt * srs[k3][:, None])
+                                ms = ms / np.maximum(ws, 1e-300)
+                                v = v + ms.var(axis=0, ddof=1) / ng
+                            acc[i]["var"][z][k3, sl] += wr * wr * v
+        for i in range(nO):
+            a, o = acc[i], out[i]
+            for k in ("a1", "a2", "a3", "apost", "p"):
+                o[k] = np.clip(a[k], 0.0, 1.0)
+            o["b"] = np.clip(a["sc"] - a["ok"], 0.0, 1.0)
+            o["p_se"] = np.sqrt(np.maximum(a["var"], 0.0))
+            o["ess"] = 1.0 / np.maximum((Ws[i] ** 2).sum(axis=0), 1e-300)
+            self.stats["p_se_max"] = max(self.stats["p_se_max"], float(o["p_se"].max()))
+        if ess_min:
+            cur = self.stats["ess_min_cond"]
+            self.stats["ess_min_cond"] = min(ess_min) if cur is None else min(cur, min(ess_min))
+        self.stats["tables_s"] += time.perf_counter() - t0
+        # sets of rows no longer in U are dropped
+        keep = set(U.tolist())
+        for key in [k for k in self.sets if k[0] not in keep]:
+            del self.sets[key]
+        self.stats["uncovered_max"] = max(self.stats.get("uncovered_max", 0.0), float(uncovered.max()))
+        info = {"marks": len(marks), "dyn_pairs": len(segs), "top_rows": int(top_row.sum()),
+                "high_rows": int(hi_row.sum()), "uncovered_max": round(float(uncovered.max()), 6),
+                "uncovered_last": round(float(uncovered[:, -1].max()), 6),
+                "s": round(time.perf_counter() - t_wall, 3)}
+        return out, info
+
+    def _sr(self, fl: np.ndarray, k: int) -> np.ndarray:
+        ZI = self.ZI
+        reached = ((fl >> k) & 1) != 0
+        obs = (fl & ZI.F_OBSERVED) != 0
+        cens = (fl & ZI.F_CENSORED) != 0
+        return (obs & (~cens | reached) & reached).astype(np.float64)
+
+    def _p_of(self, fl: np.ndarray) -> np.ndarray:
+        return np.array([self._sr(fl, k).mean() for k in range(3)])
+
+
+# ============================================================================ one episode
+
+STAGES_MIN = O.STAGES_MIN    # stage ends (min after the origin; run 2's), then the horizon
+PRUNE_NATS = 50.0
+SCREEN_MIN_ROWS = 2000        # the screening of a stage's rows (run_episode) applies above this many rows
+SCREEN_MARGIN = 30.0          # nats beyond prune_nats
+TOP_EXACT = 32                # rows per oracle made exact first (the best of them sets the screening's reference)
+TIER_NATS = 25.0              # rows whose coarse value stays TIER_NATS + TIER_MARGIN below the best are integrated
+TIER_MARGIN = 10.0            # to EPS_TOL_LOOSE: with N <= 160k their weights sum to below 160k e^-25 = 2e-6 of the
+EPS_TOL_LOOSE = 0.5           # best row's even if the coarse value is TIER_MARGIN off
+
+
+def _dbg(msg: str) -> None:
+    import os
+    if os.environ.get("V2_INT_DEBUG"):
+        import resource
+        print(f"[int] {msg} (maxrss {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e9:.1f} GB)", flush=True)
+
+
+def zone_streams_of(zones: list[dict], streams: list[O.Stream]) -> dict[int, O.Stream]:
+    """zone -> the stream of its truth gauge (zones whose gauge has no data this episode are absent)."""
+    by = {st.sid.split(":", 1)[1]: st for st in streams if st.kind == "gauge"}
+    return {i: by[z["gauge"]] for i, z in enumerate(zones) if z.get("gauge") and z["gauge"] in by}
+
+
+def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, rmap: dict, site_table: dict | None,
+                dart_noise: dict, t_start: float, horizon: float, disc: dict, zprior, zones: list[dict],
+                sizes=None, prune_nats: float = PRUNE_NATS, stages_min=STAGES_MIN, layer: dict | None = None,
+                seed: int = 0, log=None) -> tuple[dict[int, O.OracleResult], list[dict]]:
+    """The integrated oracles of one episode over the first N rows of a zone-int catalogue (``cat.meta["zone_int"]``)
+    for every N in ``sizes``, from one staged pass (``oracle.run_episode_nested``'s pruning: a row leaves an oracle
+    at a stage's end once its log posterior is ``prune_nats`` below that oracle's best). ``seed``: the episode's
+    seed of the conditional zone draws. Returns ({N: OracleResult}, a log per stage)."""
+    from . import prior
+
+    t_wall = time.perf_counter()
+    zi = cat.meta.get("zone_int")
+    if not zi:
+        raise ValueError("run_episode needs a zone-int catalogue (v2_generate_season.py catalogue --zone-int)")
+    sigma = float(zi["sigma_eps"])
+    origin = float(ed.origin)
+    grid = O.episode_grid(origin, t_start, horizon)
+    T = grid.size
+    t_rel = grid - origin
+    sizes = sorted({int(n) for n in (sizes or [cat.n])})
+    if sizes[0] < 1 or sizes[-1] > cat.n:
+        raise ValueError(f"sizes {sizes} outside 1..{cat.n}")
+    streams = O.streams_from_event(ed, origin, t_start, horizon, rmap, site_table, {}, dart_noise)
+    groups: dict[str, list[O.Stream]] = {}
+    for st in streams:
+        groups.setdefault(O.station_key(st), []).append(st)
+    Smat = cat.slip_matrix()
+    stations = {key: StationInt(cat, store, sts, origin, disc["dart" if sts[0].rkind == "dart" else "gauge"],
+                                sigma if sts[0].rkind == "gauge" else None, S=Smat)
+                for key, sts in sorted(groups.items())}
+    zst = zone_streams_of(zones, streams)
+    zkey = {O.station_key(st): z for z, st in zst.items()}
+    fg = np.array([prior.site_factor(site_table, z["gauge"]) if z.get("gauge") else 1.0 for z in zones])
+    eng = ZoneEngine(cat, store, zones, zprior, zst, disc["gauge"], fg, sigma, int(zprior.meta["cat_seed"]), origin,
+                     grid, horizon, seed)
+    vis = O.visible_rows(rows)
+    bounds = sorted({int(np.searchsorted(grid, origin + 60.0 * mn, side="right")) for mn in stages_min} | {T})
+    bounds = [b for b in bounds if b > 0]
+    marks = np.flatnonzero(np.rint(t_rel / 60.0).astype(np.int64) % REFRESH_MIN == 0)
+    Z = len(cat.zone_ids)
+    alive = {n: np.arange(n) for n in sizes}
+    acc = {n: {k: np.zeros((Z, 3, T)) for k in (*O.TABLE_KEYS, "p_se")} for n in sizes}
+    ess = {n: np.zeros(T) for n in sizes}
+    stage_log = []
+    c0 = 0
+    for cb in bounds:
+        t0 = time.perf_counter()
+        U = alive[sizes[0]]
+        for n in sizes[1:]:
+            U = np.union1d(U, alive[n])
+        times = grid[:cb]
+        sub = cat if U.size == cat.n else cat.subset(U)
+        L_cc = O.comcat_loglik(vis, sub, ms_params, origin, times, layer=layer)[:, c0:cb].copy()
+        L = L_cc.copy()
+        t_cc = time.perf_counter() - t0
+        snaps: dict[int, dict] = {}
+        sinfo = []
+        t1 = time.perf_counter()
+        # once every oracle holds one row, the stations' terms move no weight: only the zone gauges whose zones can
+        # still move a table entry are filtered (for their snapshots); the others are left (for good: the kept
+        # sets only shrink and a settled zone stays settled)
+        skip: set[str] = set()
+        if all(alive[n].size <= 1 for n in sizes):
+            openz = eng.open_zones(U, float(eng.grid_min[c0]))
+            skip = {key for key in stations if zkey.get(key) not in openz}
+            for key in skip:
+                stations[key].off = True
+        # phase 1: every station at its rows' current eps nodes
+        B = L.copy()
+        tsec = {}
+        for key, si in stations.items():
+            if key in skip:
+                continue
+            z = zkey.get(key)
+            sc = [int(c) for c in marks if c0 <= c < cb] if z is not None else ()
+            ts = time.perf_counter()
+            live, lc, bd = si.coarse(U, times, c0, snap_cols=sc)
+            if live.size:
+                pos = np.searchsorted(U, live)
+                L[pos] += lc
+                B[pos] += bd
+            tsec[key] = time.perf_counter() - ts
+        # phase 2: the rows that can matter, exactly. Screening (many rows only): the TOP_EXACT best rows per
+        # oracle by the coarse values are made exact first; a row whose upper bound stays more than prune_nats +
+        # SCREEN_MARGIN below the best exact row at every minute of the stage is not refined (weight below
+        # exp(-prune_nats - SCREEN_MARGIN) of the best's; it leaves at the stage's end)
+        screened = 0
+        _dbg(f"coarse done {time.perf_counter() - t1:.1f} s")
+        if U.size > SCREEN_MIN_ROWS:
+            top = set()
+            for n in sizes:
+                pos = np.searchsorted(U, alive[n])
+                rel = (L[pos] - L[pos].max(axis=0, keepdims=True)).max(axis=1)
+                top.update(U[pos[np.argsort(-rel, kind="stable")[:TOP_EXACT]]].tolist())
+            top = np.array(sorted(top), np.int64)
+            for key, si in stations.items():
+                ts = time.perf_counter()
+                si.refine(top)
+                tsec[key] += time.perf_counter() - ts
+            Le = L_cc[np.searchsorted(U, top)].copy()
+            for key, si in stations.items():
+                cxs = si.ctx
+                for k, r in enumerate(top):
+                    v = cxs.get("exact", {}).get(int(r))
+                    if v is not None:
+                        Le[k] += v
+            need = np.zeros(U.size, bool)
+            tight = np.zeros(U.size, bool)
+            for n in sizes:
+                pos = np.searchsorted(U, alive[n])
+                inn = np.isin(top, alive[n])
+                best = Le[inn].max(axis=0)
+                need[pos] |= (B[pos] >= best[None, :] - prune_nats - SCREEN_MARGIN).any(axis=1)
+                tight[pos] |= (L[pos] >= best[None, :] - TIER_NATS - TIER_MARGIN).any(axis=1)
+            want = U[need]
+            loose = U[need & ~tight]
+            screened = int(U.size - want.size)
+            _dbg(f"top {top.size} refined, want {want.size} of {U.size} ({loose.size} loose), "
+                 f"{time.perf_counter() - t1:.1f} s")
+        else:
+            want, loose = U, U[:0]
+        L = L_cc
+        del B
+        tight_rows = np.setdiff1d(want, loose, assume_unique=True)
+        for key, si in stations.items():
+            if key in skip:
+                continue
+            ts = time.perf_counter()
+            si.refine(tight_rows)
+            si.refine(loose, EPS_TOL_LOOSE)
+            o, inf = si.result()
+            L += o[:, c0:]
+            z = zkey.get(key)
+            if z is not None:
+                snaps[z] = inf.pop("snaps")
+            else:
+                inf.pop("snaps", None)
+            tsec[key] += time.perf_counter() - ts
+            inf["s"] = round(tsec[key], 3)
+            sinfo.append(inf)
+            if tsec[key] > 2.0:
+                _dbg(f"{key}: {inf['s']} s, active {inf['n_active']}, refined rows {inf['refined_rows']}, "
+                     f"levels {inf['levels']}, widened {inf['widened']}, tail_over {inf['tail_over']}")
+        t_st = time.perf_counter() - t1
+        Ws = []
+        for n in sizes:
+            pos = np.searchsorted(U, alive[n])
+            W = np.zeros((U.size, cb - c0))
+            W[pos] = O.posterior(L[pos])
+            Ws.append(W)
+        _dbg(f"stations done {time.perf_counter() - t1:.1f} s")
+        tbs, zinfo = eng.stage(U, Ws, c0, cb, snaps)
+        for i, n in enumerate(sizes):
+            for k in acc[n]:
+                acc[n][k][:, :, c0:cb] = tbs[i][k]
+            ess[n][c0:cb] = tbs[i]["ess"]
+            if cb < T:
+                pos = np.searchsorted(U, alive[n])
+                last = L[pos, -1]
+                alive[n] = alive[n][last >= last.max() - prune_nats]
+        rec = {"t_end_min": round(float(t_rel[cb - 1]) / 60.0, 3), "rows": int(U.size),
+               "kept": {str(n): int(alive[n].size) for n in sizes}, "comcat_s": round(t_cc, 3),
+               "stations_s": round(t_st, 3), "screened": screened, "stations_left": len(skip), "zones": zinfo,
+               "s": round(time.perf_counter() - t0, 3),
+               "stations": [{k: v for k, v in q.items() if k in ("station", "n_active", "pseudo_rows",
+                                                                  "new_pseudo_rows", "refined_rows", "refined",
+                                                                  "widened", "tail_over", "levels", "screened",
+                                                                  "state_kept", "s")}
+                            for q in sinfo if q.get("n_active")]}
+        stage_log.append(rec)
+        if log is not None:
+            log(f"stage to {rec['t_end_min']:.0f} min: rows {rec['rows']}, kept {rec['kept']}, comcat "
+                f"{t_cc:.1f} s, stations {t_st:.1f} s, zones {zinfo['s']:.1f} s")
+        c0 = cb
+        del L
+    tail_over = sum(q.get("tail_over", 0) for r in stage_log for q in r["stations"])
+    out = {}
+    for n in sizes:
+        tb = {k: acc[n][k].astype(np.float32) for k in (*O.TABLE_KEYS, "p_se")}
+        tb["ess"] = ess[n]
+        meta = {"oracle_version": VERSION, "catalogue": cat.tag, "catalogue_n": n, "catalogue_digest": cat.digest(),
+                "n_streams": len(streams), "streams": [s.to_json() for s in streams],
+                "n_comcat_rows": len(rows),
+                "final_error_layer": ({k: float(layer[k]) for k in O.MS.FINAL_KEYS} if O.MS.layer_on(layer)
+                                      else None),
+                "discrepancy": disc["version"], "zone_int": zi, "tables": "integrated zone residual",
+                "prune_nats": prune_nats, "seed": int(seed), "stages": stage_log,
+                "eps_quadrature": {"tol_nats": EPS_TOL, "levels": list(EPS_LEVELS), "tail_over": tail_over},
+                "zone_engine": {k: (v if k != "ess_min" else (float(np.min(v)) if v else None))
+                                for k, v in eng.stats.items()},
+                "seconds": round(time.perf_counter() - t_wall, 2)}
+        if n < cat.n:
+            meta["catalogue_rows"] = f"first {n} of {cat.n}"
+        out[n] = O.OracleResult(tables=tb, t_grid=grid, origin=origin, horizon=horizon, zone_ids=list(cat.zone_ids),
+                                meta=meta)
+    return out, stage_log

@@ -28,17 +28,17 @@
    "s_tau": 4.4478,
    "r_tau": 0.0,
    "tau_cap": 12,
-   "mu_a": 0.08804056846678535,
-   "c0": 0.7970537036024745,
-   "c1": 0.5703137686584472,
-   "e0": 0.6218538861078727,
-   "e1": 0.8075644241886044,
+   "mu_a": 0.08681186643558804,
+   "c0": 0.7538686813075564,
+   "c1": 0.5664686791665909,
+   "e0": 1.1724194447339003,
+   "e1": 0.7587252746565595,
    "t1": 35.0,
    "t2": 70.0,
-   "rho": 0.41298590397053403,
-   "kappa0": 0.6002586811422896,
-   "kappa1": 1.1373646057835967,
-   "xi_efold": 26.108188256958286
+   "rho": 0.48605894354372126,
+   "kappa0": 0.5806993387185913,
+   "kappa1": 1.129470572039349,
+   "xi_efold": 26.6513032778069
   }
  },
  "sources": {
@@ -175,7 +175,9 @@
     "direction": "free type-II fit",
     "factor_first": 0.13446520376268398,
     "factor_rematch": 1.0894010450480671,
-    "world_hi_at_free_fit": 0.48319792771895537
+    "world_hi_at_free_fit": 0.48319792771895537,
+    "method": "moment matching on the high-SNR first-wave spread: the first-wave terms (c0, e0, kappa0) of the free type-II fit are scaled by one factor (factor_first) so that the world's sd of ln(peak |x'| / peak |x|) on the first-wave window, over the held-out DARTs with first-wave SNR >= snr_min, equals the cleaned M1a value (observed_hi.sd_ln); the later terms are then refitted by type-II likelihood given them (factor_rematch on the free fit's later terms)",
+    "observed_hi_sd_ln": 0.14154015836002523
    }
   },
   "dart_rms_ratio": {
@@ -208,6 +210,100 @@
     "s_tau": 4.4478,
     "r_tau": 0.0,
     "tau_cap": 12,
+    "mu_a": 0.09006700045266428,
+    "c0": 0.7821360563760718,
+    "c1": 0.5877092254521792,
+    "e0": 1.2163809741138336,
+    "e1": 0.7871747545785533,
+    "t1": 35.0,
+    "t2": 70.0,
+    "rho": 0.48605894354372126,
+    "kappa0": 0.602473483760837,
+    "kappa1": 1.1718216725431005,
+    "xi_efold": 26.6513032778069
+   },
+   "loglik": 1681535.8551930685,
+   "loglik_no_modulation": 600761.0865642856,
+   "n_eval": 745,
+   "converged": true,
+   "seconds": 613.1,
+   "n_stations": 48,
+   "sigma_site": 0.38,
+   "optimiser": "Nelder-Mead from v2-disc-2's unconverged optimum, restarted with a fresh simplex (steps 0.1 in the transformed parameters) from each result until a restart that terminates successfully gains less than 0.1 nats",
+   "restarts": [
+    {
+     "restart": 0,
+     "loglik": 1681535.8548380747,
+     "gain": 11.57549343118444,
+     "nfev": 512,
+     "success": true,
+     "message": "Optimization terminated successfully."
+    },
+    {
+     "restart": 1,
+     "loglik": 1681535.8551930685,
+     "gain": 0.0003549938555806875,
+     "nfev": 232,
+     "success": true,
+     "message": "Optimization terminated successfully."
+    }
+   ],
+   "gain_tol_nats": 0.1
+  },
+  "gauge_h2": {
+   "observed_loeo": {
+    "n": 58,
+    "sd_ln": 0.5613477899436369,
+    "median_ratio": 0.999955900198554,
+    "K": 0.9703840981445722
+   },
+   "world_ml2": {
+    "sd_ln": 0.471494781684003,
+    "median_ratio": 1.0337430657121178,
+    "K": 1.039194352831183
+   },
+   "world": {
+    "sd_ln": 0.4712733822955079,
+    "median_ratio": 1.0002218047832603,
+    "K": 1.002490031730262
+   },
+   "eps_only": {
+    "sd_ln": 0.37428201057696586,
+    "median_ratio": 0.9832125271335864,
+    "K": 0.9897828974893942
+   },
+   "scale_all": 0.963858749589568,
+   "note": "eps drawn per simulated record (per episode)"
+  },
+  "gauge_rms_ratio": {
+   "observed": {
+    "pooled": 1.344393957585912,
+    "median": 1.231113009280564,
+    "n": 48
+   },
+   "world": {
+    "pooled": 1.188588679271963,
+    "median": 1.1967936267893458,
+    "n": 48
+   }
+  },
+  "settings": {
+   "t1": 35.0,
+   "t2": 70.0,
+   "dart_tau_cap": 12,
+   "gauge_tau_cap": 15,
+   "gauge_fit_min": 240,
+   "n_sim": 400,
+   "seed": 20261219,
+   "gh_n": 9,
+   "snr_min": 10.0
+  },
+  "gauge_ml2_unconverged_v2_disc_2": {
+   "params": {
+    "mu_tau": 5.0,
+    "s_tau": 4.4478,
+    "r_tau": 0.0,
+    "tau_cap": 12,
     "mu_a": 0.08946151341830937,
     "c0": 0.8099178803786017,
     "c1": 0.5795184396921831,
@@ -228,57 +324,7 @@
    "n_stations": 48,
    "sigma_site": 0.38
   },
-  "gauge_h2": {
-   "observed_loeo": {
-    "n": 58,
-    "sd_ln": 0.5613477899436369,
-    "median_ratio": 0.999955900198554,
-    "K": 0.9703840981445722
-   },
-   "world_ml2": {
-    "sd_ln": 0.4712493585682827,
-    "median_ratio": 1.0160294237061962,
-    "K": 1.0201904725126985
-   },
-   "world": {
-    "sd_ln": 0.4711805852801543,
-    "median_ratio": 0.9998915133909018,
-    "K": 1.0041052697293291
-   },
-   "eps_only": {
-    "sd_ln": 0.3742820106218026,
-    "median_ratio": 0.9832125271335865,
-    "K": 0.9897828972054985
-   },
-   "scale_all": 0.9841166899907016
-  },
-  "gauge_rms_ratio": {
-   "observed": {
-    "pooled": 1.3443939576944197,
-    "median": 1.2311130076553296,
-    "n": 48
-   },
-   "world": {
-    "pooled": 1.185957744582893,
-    "median": 1.1928324652762892,
-    "n": 48
-   },
-   "world_without_residual": {
-    "pooled": 1.5872912044030665,
-    "median": 1.5513162510436667,
-    "n": 48
-   }
-  },
-  "settings": {
-   "t1": 35.0,
-   "t2": 70.0,
-   "dart_tau_cap": 12,
-   "gauge_tau_cap": 15,
-   "gauge_fit_min": 240,
-   "n_sim": 400,
-   "seed": 20261219,
-   "gh_n": 9,
-   "snr_min": 10.0
-  }
- }
+  "revision_1": "2026-12-19: the gauge type-II fit run to convergence (it had stopped at 570 evaluations); +11.58 nats over v2-disc-2's gauge optimum. The DART parameters are unchanged. The median-H2 matching (scale_all) is redone on the converged fit. scratch script gauge_refit.py, the fit of scripts/v2_discrepancy.py step 4 with restarts"
+ },
+ "params_revision": 1
 }

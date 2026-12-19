@@ -18,7 +18,7 @@ def cc():
     return T.load_script("v2_catalogue_convergence")
 
 
-def write_rows(out, R: dict[int, np.ndarray]):
+def write_rows(out, R: dict[int, np.ndarray], strata=None):
     (out / "season").mkdir(parents=True)
     (out / "season" / "season.json").write_text(json.dumps({"truth_rows": 10}))
     (out / "rows").mkdir()
@@ -28,7 +28,8 @@ def write_rows(out, R: dict[int, np.ndarray]):
                           "policies": {p: {"R": 1.0 + i + (p == "R2")} for p in ("R0", "R2", "R3")},
                           "ess": [float(s), 1.0]} for s in SIZES}
         row = {"index": i, "sizes": SIZES, "prune_nats": 50.0, "per_n": per_n, "ess_minutes": [3, 60],
-               "played": {"R0": {"stratum": "advisory"}}, "seconds": {"oracle": 1.0, "play": 0.5},
+               "played": {"R0": {"stratum": strata[i] if strata else "advisory"}},
+               "seconds": {"oracle": 1.0, "play": 0.5},
                "stages": [{"t_end_min": 15.0, "kept": {str(s): 2 for s in SIZES}}]}
         (out / "rows" / f"e{i:04d}.json").write_text(json.dumps(row))
 
@@ -64,3 +65,24 @@ def test_rule_reports_the_trend_when_the_risk_still_moves(cc, tmp_path):
     a = math.log2((0.1 / 1.1) / (0.05 / 1.05))
     assert rep["rule"]["power"] == pytest.approx(a, rel=1e-6)
     assert rep["rule"]["implied_N"] == pytest.approx(20 * ((0.05 / 1.05) / 0.02) ** (1 / a), rel=1e-6)
+
+
+def test_n_choice_moves_to_2n_star_when_the_threat_stratum_bound_is_wide_and_2n_is_cheap(cc, tmp_path):
+    """Amendment 1: N* = the smallest N whose doubling passes (pooled); 2N* when the threat-stratum bound at N*
+    exceeds 2% and the oracle's cost at 2N* is under 60 s per episode (else N*)."""
+    rng = np.random.default_rng(3)
+    n = 600
+    base = rng.uniform(1.0, 2.0, n)
+    strata = ["threat" if i < 40 else "null" for i in range(n)]
+    noise = np.where(np.arange(n) < 40, 0.05, 0.002)            # the few threat episodes move a lot
+    R = {10: base, 20: base * (1 + rng.normal(0, 1, n) * noise), 40: base * (1 + rng.normal(0, 0.001, n))}
+    write_rows(tmp_path, R, strata)
+    rep = cc.report(tmp_path)
+    assert rep["rule"]["pass_by_doubling"]["10->20"] is True
+    assert rep["rule"]["N_star"] == 10
+    assert rep["paired_by_stratum"]["10->20"]["threat"]["bound"] > 0.02
+    assert rep["rule"]["N"] == 10                                 # the cost at 2N* was not measured
+    (tmp_path / "cost.json").write_text(json.dumps({"runs": [{"index": 0, "size": 20, "seconds": 30.0}]}))
+    assert cc.report(tmp_path)["rule"]["N"] == 20
+    (tmp_path / "cost.json").write_text(json.dumps({"runs": [{"index": 0, "size": 20, "seconds": 90.0}]}))
+    assert cc.report(tmp_path)["rule"]["N"] == 10
