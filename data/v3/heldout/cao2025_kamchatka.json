@@ -1,0 +1,42 @@
+{
+  "id": "cao2025_kamchatka",
+  "role": "HELD-OUT TEST (protocol HO-1, docs/v3/PLAN.md). Calibration code must never read this file; tests/test_v3_behaviour.py checks that.",
+  "title": "カムチャツカ半島付近の地震に伴う津波に関する住民調査 (resident survey on the tsunami of the earthquake near the Kamchatka Peninsula), 単純集計結果",
+  "publisher": "Cabinet Office (Disaster Management), Japan; general statistical survey under the Statistics Act, approved 2025-09-30",
+  "published": "2025-11-27 (e-Stat)",
+  "source_url": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040371420&fileKind=0",
+  "source_file": "data/v3/heldout/estat_000040371420_tanjun_shukei.xlsx",
+  "source_sha256": "4f9c26411311937886b90bafd34b76a3d4d3efd9ffd37bab08ed606f794b2666",
+  "source_bytes": 27692,
+  "licence": "e-Stat terms of use (Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0); numeric data and simple tables are outside copyright. Attribution: 「カムチャツカ半島付近の地震に伴う津波に関する住民調査 単純集計結果」(内閣府) を加工して作成.",
+  "survey": {
+    "period": "2025-10 (fieldwork 10-20 October per the report)",
+    "method": "online panel",
+    "n": 4300,
+    "conditions": "lived in a municipality of Hokkaido, Miyagi, Kanagawa or Shizuoka that issued evacuation information; was in the home municipality at the 09:40 warning; and was inside the hazard-map tsunami inundation zone at that time (in zone)",
+    "respondents_by_prefecture": {"Hokkaido": 1281, "Miyagi": 603, "Kanagawa": 1499, "Shizuoka": 917}
+  },
+  "gate_statistics": {
+    "S1_evacuated": {"item": "問５ 避難した", "count": 1012, "n": 4300, "share": 0.235349, "bar_points": 7.0},
+    "S2_car_share_of_evacuees": {"item": "附問５－２ 自動車 (複数回答)", "count": 560, "n": 1012, "share": 0.553360, "bar_points": 10.0, "note": "excludes 7 who started by car and abandoned it (listed separately)"},
+    "S3_under_15_min": {"item": "附問５－３ 避難先までかかった時間 15分未満 (open answer ___分くらい, binned by the publisher)", "count": 486, "n": 784, "share": 0.619898, "bar_points": 10.0, "note": "228 of 1,012 evacuees did not remember the time"},
+    "S4_congestion_of_evacuees": {"item": "附問５－４ 渋滞が発生していた (asked of all evacuees)", "count": 316, "n": 1012, "share": 0.312253, "bar_points": 10.0}
+  },
+  "travel_time_bins": {"n": 784, "bins": [
+    {"label": "15分未満", "hi": 15, "hi_inclusive": false, "count": 486},
+    {"label": "15分～30分未満", "lo": 15, "hi": 30, "hi_inclusive": false, "count": 188},
+    {"label": "30分～45分未満", "lo": 30, "hi": 45, "hi_inclusive": false, "count": 80},
+    {"label": "45分～60分未満", "lo": 45, "hi": 60, "hi_inclusive": false, "count": 5},
+    {"label": "60分～90分未満", "lo": 60, "hi": 90, "hi_inclusive": false, "count": 15},
+    {"label": "90分以上", "lo": 90, "count": 10}
+  ]},
+  "secondary_statistics": {
+    "evacuated_by_prefecture": {
+      "source": "Cabinet Office, 大規模地震防災対策推進検討会 第3回 公表資料1 (2025-12-01), p. 8 footnote ※1 (https://www.bousai.go.jp/jishin/pdf/r7_3shiryo1.pdf); regions there are labelled 北海道, 東北, 関東, 中部 and map to the four prefectures",
+      "counts": {"Hokkaido": [508, 1281], "Miyagi": [170, 603], "Kanagawa": [188, 1499], "Shizuoka": [146, 917]}
+    },
+    "congestion_of_car_users": {"source": "same document, p. 9: （自動車）避難の際に渋滞は発生していましたか", "count": 202, "n": 560, "share": 0.360714},
+    "derived_congestion_of_non_car_evacuees": {"count": 114, "n": 452, "share": 0.252212, "derivation": "(316 - 202) / (1012 - 560)"}
+  },
+  "found_after_brief": "The brief said the public tables have no prefecture breakdown. The 2025-12-01 Cabinet Office material does give evacuees by region (footnote above). It is recorded as a secondary, descriptive statistic; HO-1 does not gate on it."
+}

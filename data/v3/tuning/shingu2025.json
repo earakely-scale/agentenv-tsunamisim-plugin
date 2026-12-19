@@ -1,0 +1,43 @@
+{
+  "id": "shingu2025",
+  "role": "tuning",
+  "title": "Evacuation Behavior in the Absence of Ground Shaking: A Survey Report on the 2025 Kamchatka Far-Field Tsunami in Shingu City, Japan",
+  "citation": "N. Hasegawa and T. Takabatake, J. Disaster Res. 21(4):837-845, 2026 (published 2026-08-01). doi:10.20965/jdr.2026.p0837",
+  "publisher": "Fuji Technology Press",
+  "source_url": "https://www.fujipress.jp/jdr/dr/dsstr002100040837/?full=1",
+  "source_sha256": "493e800de382d777870fd0d57a7704bf80d2235751f95954b773049f4d177422",
+  "source_bytes": 78729,
+  "figure_sha256": {
+    "fig2.png": "7f60485c94ce5488bea81473cc7148fffc89eca86e226a89a20026d784d299c2",
+    "fig4.png": "a5b3535360d252c253f91b0cc4555477dd570986a3621b7893c7298b4986c45c",
+    "fig5.png": "bc1b1eb79d8058f68937905749e8546cb1a37f5103010a0c6b56e169ccde4b7c",
+    "fig6.png": "6689c16a37fdaaca8f24677757772343be96c744ac6055660a7468b9a0647e95",
+    "fig7.png": "15a6ebbd8cf1558d245b47e309a895ffdbf53b09409a83dfab50e223e4acf3dd"
+  },
+  "licence": "CC BY-ND 4.0 (article and figures). Redistributable verbatim, no derivatives. We pin only numbers (facts) read from the text and figures, with citation; the article is not redistributed.",
+  "event": {"name": "2025-07-30 Kamchatka M8.8, far field (about 2,800 km); no felt shaking", "products": "advisory 08:37 JST, warning 09:40 JST, municipal evacuation order 10:51 JST (text, section 2.1)", "shaking": false},
+  "survey": {
+    "method": "web questionnaire (QR code): 2,000 households drawn at random from the Basic Resident Register of the coastal urban districts, plus guardians of 473 school students",
+    "period": "2025-10-31 to 2025-11-17",
+    "n_collected": 339,
+    "n_valid": 283,
+    "zone": "self-reported location against the Nankai Trough hazard map: inside 81, outside 130, not sure 72 (Fig. 2)",
+    "note": "The text gives the event date as July 25, 2025; the event was on 2025-07-30 JST."
+  },
+  "items": {
+    "evacuated_by_zone": {"source": "Fig. 2 (bar labels)", "rows": {"all": {"n": 283, "share": 0.18}, "inside": {"n": 81, "share": 0.31}, "outside": {"n": 130, "share": 0.11}, "not_sure": {"n": 72, "share": 0.18}}},
+    "trigger": {"source": "text 3.2 and Fig. 3 (N=52)", "shares": {"tsunami_warning": 0.52, "any_official_information": 0.81}},
+    "departure_clock_time": {"source": "text 3.2 and Fig. 4 (N=51)", "range": "08:45 to 12:00 JST", "more_than_half_after": "09:25 JST (one hour after the earthquake)"},
+    "mode_by_zone": {"source": "Fig. 5 (bar labels)", "rows": {"all": {"n": 45, "shares": {"car": 0.69, "walk": 0.29, "bicycle_or_motorcycle": 0.02}}, "inside": {"n": 20, "shares": {"car": 0.55, "walk": 0.45}}, "outside": {"n": 12, "shares": {"car": 0.75, "walk": 0.17, "bicycle_or_motorcycle": 0.08}}, "not_sure": {"n": 13, "shares": {"car": 0.85, "walk": 0.15}}}},
+    "travel_time": {"source": "text 3.3 and Fig. 6 (departure to arrival, from reported clock times; N=51, inside N=24)", "facts": {"modal_category": "within 5 min (all groups)", "second_category": "within 30 min", "inside_over_60_min_share": 0.08}, "note": "Fig. 6 bars are unlabelled; not digitised for fitting."},
+    "congestion_car": {"source": "text 3.3", "ja_or_en": "Q35 (asked of car evacuees only): only one respondent reported encountering traffic congestion", "count": 1, "n_derived": 31, "n_derivation": "car evacuees = round(0.69 x 45)"},
+    "return_clock_time": {"source": "Fig. 7 (inside N=24, read from the curve)", "inside_cumulative": [["12:24", 0.30], ["14:24", 0.50], ["16:24", 0.63], ["18:24", 0.83], ["19:00", 1.0]], "note": "read by eye from the plotted curve; approximate"},
+    "return_trigger": {"source": "text 3.4", "shares": {"thought_no_more_tsunami": 0.37, "others_ended_evacuation": 0.13}},
+    "no_evacuation_reason": {"source": "text 3.2", "shares": {"location_safe": 0.54, "work": 0.24}}
+  },
+  "use_in_v3": {
+    "fit": ["evacuated_by_zone.inside (participation, pooled with sanriku2026)", "mode_by_zone.inside (car share, pooled with sanriku2026)", "congestion_car (road load, far-field scenario)"],
+    "check": ["departure_clock_time", "travel_time", "return_clock_time (sets the uncalibrated dwell prior)"],
+    "caveat": "Same event as the held-out test, different prefecture (Wakayama, not in the test sample) and instrument."
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "id": "honolulu2025",
+  "role": "tuning",
+  "title": "City and County of Honolulu, July 2025 Tsunami Warning After Action Report (July 29-30, 2025)",
+  "publisher": "Oahu Department of Emergency Management and Ascenttra (vendor)",
+  "date": "2026-07-10 (release noted on the city page)",
+  "source_url": "https://download.veoci.com/ZFOi6y4jRaAV1HFx/Final.CCH_DEM_07-25Tsunami_AARdocx.pdf",
+  "source_sha256": "b758591a1342c00623bee14aa9f35e613542273297ba5f1f4646b34c1743cbf7",
+  "source_bytes": 474305,
+  "licence": "honolulu.gov policy section 4: anyone may view, copy or distribute information found there 'unless otherwise stated on particular materials', with no warranty that materials are free of copyright claims. The PDF is hosted on veoci and co-prepared by a vendor, so only facts are pinned, with citation.",
+  "event": {"name": "2025-07-29 HST Kamchatka M8.8, far field, PTWC warning for Hawaii", "shaking": false},
+  "items": {
+    "timeline_hst": {
+      "source": "section 3 narrative, pp. 4-5",
+      "watch": "13:31",
+      "first_public_message": "13:37",
+      "warning": "14:43",
+      "public_workers_released": "15:30",
+      "sirens": ["16:10", "17:10", "18:10", "18:40"],
+      "estimated_earliest_arrival": "19:17",
+      "downgrade_to_advisory_orders_lifted": "22:51",
+      "all_roads_reopened": "23:00"
+    },
+    "unnecessary_vehicle_trips": {
+      "source": "Finding 8, p. 11",
+      "text": "Initial findings from the HDOT study on traffic congestion during the evacuation period has shown that 92% of trips by vehicle on Oahu were unnecessary in that they were not related to people moving from the Primary Evacuation Zone to a safe area.",
+      "share": 0.92,
+      "implied_vehicle_load_ratio": 12.5,
+      "implied_shadow_ratio": 11.5,
+      "derivation": "total trips / zone trips = 1 / (1 - 0.92) = 12.5; shadow trips per zone trip = 0.92 / 0.08 = 11.5"
+    }
+  },
+  "use_in_v3": {
+    "fit": ["unnecessary_vehicle_trips sets the US road-load multiplier (shadow traffic) until the HDOT study is public"],
+    "caveat": "An initial finding, not the HDOT report. A public-records request to HDOT is pending (reply due 2027-01-04); nobody has been contacted for this work."
+  }
+}

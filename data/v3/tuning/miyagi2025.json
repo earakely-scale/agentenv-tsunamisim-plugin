@@ -1,0 +1,52 @@
+{
+  "id": "miyagi2025",
+  "role": "tuning",
+  "title": "津波避難行動と防災意識に関するアンケート調査結果 (survey on tsunami evacuation behaviour and preparedness)",
+  "publisher": "Miyagi Prefecture, 復興・危機管理部防災推進課",
+  "date": "2025-10-28",
+  "source_url": "https://www.pref.miyagi.jp/documents/61385/kekka.pdf",
+  "source_sha256": "9222f0974cd7ec104cb84aa29d786409330a7791f98445618d8bed565b691e5c",
+  "source_bytes": 884802,
+  "licence": "Miyagi Prefecture site terms: content is copyright; no reproduction except private use or quotation. The numbers below are facts extracted with citation; the PDF is not redistributed.",
+  "event": {"name": "2025-07-30 Kamchatka M8.8, far field", "products": "advisory 08:37 JST, warning 09:40 JST (Miyagi), downgraded 20:45", "shaking": false},
+  "survey": {
+    "method": "in-app questionnaire (PocketSign app users who consented), 15 coastal municipalities (Sendai: Miyagino and Wakabayashi wards only)",
+    "period": "2025-08-29 to 2025-09-30",
+    "n": 4183,
+    "zone": "mixed: inside and outside the hazard-map inundation zone (61.5% of non-evacuees said they were not covered by the evacuation order)"
+  },
+  "items": {
+    "Q1_location_at_warning": {"ja": "問1 津波警報が出た時、あなたはどこにいましたか", "n": 4183, "shares": {"home": 0.483, "work_or_school": 0.395}},
+    "Q3_believed_tsunami": {"ja": "問3 実際に津波が来ると思いましたか", "n": 4183, "shares": {"strongly": 0.257, "somewhat": 0.523, "not_much": 0.204}},
+    "Q4_info_channel": {"ja": "問4 津波に関する情報をどのように知りましたか (複数回答)", "n": 4183, "shares": {"tv_radio": 0.677, "emergency_area_mail": 0.488}},
+    "Q5_evacuated": {"ja": "問5 津波警報が出た後、あなたは避難を行いましたか", "n": 4183, "shares": {"yes": 0.255, "no": 0.745}},
+    "Q6_departure_delay": {
+      "ja": "問6 津波警報や避難指示を知ってから、どのくらいで避難を始めましたか (おおよその時間)",
+      "asked_of": "evacuees",
+      "n_derived": 1067,
+      "bins": [
+        {"label": "15分以内", "lo": null, "hi": 15, "hi_inclusive": true, "share": 0.393},
+        {"label": "15分～30分後", "lo": 15, "hi": 30, "hi_inclusive": true, "share": 0.361},
+        {"label": "30分～60分後", "lo": 30, "hi": 60, "hi_inclusive": true, "share": 0.161},
+        {"label": "1時間以上たってから", "lo": 60, "hi": null, "hi_inclusive": false, "share": 0.076}
+      ],
+      "note": "shares sum to 0.991 (rounding or no answer); n_derived = round(0.255 x 4183)"
+    },
+    "Q7_delay_reasons": {"ja": "問7 避難を始めるまでに時間がかかったこと (複数回答)", "asked_of": "evacuees", "shares": {"own_or_family_preparation": 0.363, "gathering_information": 0.303, "contacting_family": 0.285, "none_left_at_once": 0.254}},
+    "Q8_destination": {"ja": "問8 避難先はどこでしたか", "asked_of": "evacuees", "shares": {"designated_shelter": 0.289, "outdoor_assembly_area": 0.246, "other": 0.309}},
+    "Q9_problems_at_destination": {"ja": "問9 避難先で困ったこと (複数回答)", "asked_of": "evacuees", "shares": {"hot": 0.271, "crowded": 0.180, "water": 0.149, "food": 0.147, "none": 0.414}},
+    "Q10_mode": {"ja": "問10 避難の際の移動手段", "asked_of": "evacuees", "n_derived": 1067, "shares": {"car": 0.664, "walk": 0.295}},
+    "Q11_mode_reason": {"ja": "問11 その移動手段を選んだ理由 (複数回答)", "asked_of": "evacuees", "shares": {"distance_or_luggage": 0.418, "weather_heat": 0.263, "walking_is_the_rule": 0.210}},
+    "Q12_no_evacuation_reason": {"ja": "問12 避難しなかった理由 (複数回答)", "asked_of": "non-evacuees", "shares": {"not_covered_by_order": 0.615, "home_safe": 0.313}},
+    "Q13_disaster_experience": {"n": 4183, "shares": {"yes": 0.943}},
+    "Q14_household_needs_help": {"n": 4183, "shares": {"yes": 0.297, "no": 0.663}},
+    "Q15_hazard_map": {"n": 4183, "shares": {"read_and_understood": 0.405, "seen_not_remembered": 0.553, "never_or_not_interested": 0.042}},
+    "Q16_route_decided": {"n": 4183, "shares": {"decided": 0.519, "considered": 0.454, "never": 0.027}},
+    "Q17_drill": {"n": 4183, "shares": {"every_year": 0.137, "sometimes": 0.234, "once": 0.120, "never": 0.509}}
+  },
+  "use_in_v3": {
+    "fit": ["Q6_departure_delay (Weibull delay)", "Q10_mode (car share, pooled with sanriku2026)"],
+    "check": ["Q5_evacuated (mixed in and out of zone, so not a participation target)"],
+    "caveat": "Same event as the held-out test and Miyagi is one of its four prefectures; different instrument and respondents (app users). Decided by the lead: tuning, not test."
+  }
+}
