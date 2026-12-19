@@ -1,0 +1,357 @@
+"""The published Tier-1 prior of a zone: magnitude, rupture size and position, hypocentre, stochastic slip on the unit
+sources of the zone's fault basis, and the Tier-1 gauge site term (docs/v2/prior.md).
+
+Every parameter lives in one versioned file, ``data/v2/prior/<zone>.json`` (``prior_version``), read by
+:func:`load_params`. A later source-error model (M1b) changes the prior by a new version of that file, never by code
+constants. A scenario is a pure function of (params, basis, seed, index): :meth:`Prior.scenario` draws it from its own
+PCG64 stream seeded with [seed, index], so any scenario can be redrawn alone.
+
+Draw (:meth:`Prior.sample`):
+  1. Mw from the tapered Gutenberg-Richter law (Kagan 2002) in seismic moment, survival
+     G(M) = (M_t / M)^beta exp((M_t - M) / M_c), conditioned on M_t <= M <= M_max (Mw 7.5 to 9.3); one uniform, inverse
+     CDF by bisection on log10 M. beta and the corner moment are in the params file (sources there).
+     Mw = (2/3)(log10 M0 - 9.1).
+  2. Rupture length and width from Allen & Hayes (2017, interface, Table 2): log10 L = a_L + b_L Mw + sigma_L z1,
+     log10 W = (bilinear, saturating) + sigma_W z2, z1 and z2 independent standard normals.
+  3. On the basis: n_col = round(L / median unit length), n_row = round(W / median unit width), each clipped to
+     [1, basis size]. The rupture's first column is uniform over every position that keeps the rupture inside the
+     basis (or, with ``cover_col``, over the positions whose columns include that column) and its first row uniform
+     over the rows that fit.
+  4. Slip (LeVeque et al. 2016, with a k^-2 spectrum): a Gaussian field g over the rupture's unit sources with mean
+     mu_g = log(mean) - 0.5 log(alpha^2 + 1) and covariance C_g = log(alpha^2 C + 1), C the von Karman correlation of
+     Hurst exponent H = 1 (2-D amplitude spectrum falling as k^-2 beyond the corner wavenumbers; Mai & Beroza 2002)
+     with correlation lengths a_s = f_s L_r, a_d = f_d W_r (the rupture's own along-strike and down-dip extents);
+     slip = exp(g), so its marginals are log-normal with coefficient of variation alpha. Distances are measured on
+     the fault (unit sources' along-strike and down-dip positions). Then LeVeque's down-dip taper
+     tau(d) = 1 - exp(-k_taper (d_max - d) / d_max), d the unit source's centre depth and d_max the rupture's bottom
+     depth, and a rescale so that sum mu A_j s_j = M0 (rigidity mu from the params). Slips are rounded to 1e-6 m.
+  5. Hypocentre: a unit source drawn with probability proportional to its moment (slip x area; hypocentres favour
+     high-slip regions, Mai, Spudich & Boatwright 2005), at a uniform position within its quadrilateral (bilinear in
+     the mesh corners).
+
+Tier-1 site term (decision 11): truth multiplies the noise-free gauge signal by f_g exp(eps), f_g the gauge's fixed
+site factor (``site_factor``, from the grid's table ``load_site_table``) and eps ~ N(0, sigma_site^2) per gauge and
+episode (``draw_site_eps``). The truth processor itself is not here (it belongs to the episode generator);
+:func:`site_scale` gives the multiplier.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+from . import faults
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+PRIOR_DIR = REPO_ROOT / "data" / "v2" / "prior"
+MW_C = 9.1
+
+
+def mw_to_m0(mw: float) -> float:
+    return 10.0 ** (1.5 * mw + MW_C)
+
+
+def m0_to_mw(m0: float) -> float:
+    return (2.0 / 3.0) * (math.log10(m0) - MW_C)
+
+
+def params_path(zone: str = "kuril_kamchatka") -> Path:
+    return PRIOR_DIR / f"{zone}.json"
+
+
+def load_params(zone_or_path: str | Path = "kuril_kamchatka") -> dict:
+    p = Path(zone_or_path)
+    if not p.suffix:
+        p = params_path(str(zone_or_path))
+    return json.loads(p.read_text())
+
+
+# ------------------------------------------------------------------ special functions (numpy only)
+
+def bessel_k1(x: np.ndarray) -> np.ndarray:
+    """Modified Bessel function K1(x), x > 0: Abramowitz & Stegun 9.8.7 (with 9.8.3 for I1) for x <= 2 and 9.8.8
+    for x > 2 (|relative error| < 2e-7)."""
+    x = np.asarray(x, dtype=float)
+    out = np.empty_like(x)
+    lo = x <= 2.0
+    xl = x[lo]
+    t = xl / 3.75
+    t2 = t * t
+    i1 = xl * (0.5 + t2 * (0.87890594 + t2 * (0.51498869 + t2 * (0.15084934 + t2 * (0.02658733 + t2 * (
+        0.00301532 + t2 * 0.00032411))))))
+    y = (xl / 2.0) ** 2
+    poly = 1.0 + y * (0.15443144 + y * (-0.67278579 + y * (-0.18156897 + y * (-0.01919402 + y * (
+        -0.00110404 + y * (-0.00004686))))))
+    out[lo] = (xl * np.log(xl / 2.0) * i1 + poly) / xl
+    xh = x[~lo]
+    z = 2.0 / xh
+    poly = 1.25331414 + z * (0.23498619 + z * (-0.03655620 + z * (0.01504268 + z * (-0.00780353 + z * (
+        0.00325614 + z * (-0.00068245))))))
+    out[~lo] = poly * np.exp(-xh) / np.sqrt(xh)
+    return out
+
+
+def von_karman_h1(r: np.ndarray) -> np.ndarray:
+    """von Karman (Matern nu = 1) correlation r K1(r), 1 at r = 0."""
+    r = np.asarray(r, dtype=float)
+    out = np.ones_like(r)
+    pos = r > 1e-12
+    out[pos] = r[pos] * bessel_k1(r[pos])
+    return out
+
+
+def _cholesky(C: np.ndarray) -> np.ndarray:
+    jit = 1e-10
+    scale = float(np.mean(np.diag(C))) if C.size else 1.0
+    for _ in range(8):
+        try:
+            return np.linalg.cholesky(C + jit * scale * np.eye(len(C)))
+        except np.linalg.LinAlgError:
+            jit *= 10.0
+    raise np.linalg.LinAlgError("covariance not positive definite even with jitter")
+
+
+# ------------------------------------------------------------------ scenario
+
+@dataclass
+class Scenario:
+    seed: int
+    index: int
+    mw: float
+    m0_nm: float
+    length_km: float              # Allen & Hayes draw (continuous)
+    width_km: float
+    n_col: int
+    n_row: int
+    col0: int
+    row0: int
+    hypo_lat: float
+    hypo_lon: float
+    hypo_depth_km: float
+    hypo_unit: int
+    units: list[int] = field(default_factory=list)     # unit-source indices with slip
+    slip_m: list[float] = field(default_factory=list)
+
+    def slip_vector(self, n_src: int) -> np.ndarray:
+        s = np.zeros(n_src)
+        s[self.units] = self.slip_m
+        return s
+
+    def to_json(self) -> dict:
+        return asdict(self)
+
+
+class Prior:
+    def __init__(self, params: dict, basis: faults.Basis):
+        self.p = params
+        self.basis = basis
+        lens = np.array([u.length_km for u in basis.sources])
+        wids = np.array([u.width_km for u in basis.sources])
+        self.unit_length_km = float(np.median(lens))
+        self.unit_width_km = float(np.median(wids))
+        self.area_m2 = lens * wids * 1e6
+        self.along = np.array([u.along_km for u in basis.sources])
+        self.downdip = np.array([u.downdip_km for u in basis.sources])
+        self.depth = np.array([u.depth_km for u in basis.sources])
+        self.bottom = np.array([max(u.corners[2][2], u.corners[3][2]) for u in basis.sources])
+        mag = params["magnitude"]
+        self.beta = float(mag["beta"])
+        self.m_t = mw_to_m0(float(mag["mw_min"]))
+        self.m_max = mw_to_m0(float(mag["mw_max"]))
+        self.m_c = float(mag["corner_moment_nm"])
+
+    @property
+    def version(self) -> str:
+        return self.p["prior_version"]
+
+    # -- magnitude
+    def survival(self, m0):
+        m0 = np.asarray(m0, dtype=float)
+        return (self.m_t / m0) ** self.beta * np.exp((self.m_t - m0) / self.m_c)
+
+    def mw_cdf(self, mw) -> np.ndarray:
+        """CDF of Mw under the truncated tapered GR law."""
+        m0 = 10.0 ** (1.5 * np.asarray(mw, dtype=float) + MW_C)
+        s_max = float(self.survival(self.m_max))
+        return np.clip((1.0 - self.survival(m0)) / (1.0 - s_max), 0.0, 1.0)
+
+    def mw_pdf(self, mw) -> np.ndarray:
+        mw = np.asarray(mw, dtype=float)
+        m0 = 10.0 ** (1.5 * mw + MW_C)
+        dens_m0 = self.survival(m0) * (self.beta / m0 + 1.0 / self.m_c)
+        s_max = float(self.survival(self.m_max))
+        inside = (m0 >= self.m_t) & (m0 <= self.m_max)
+        return np.where(inside, dens_m0 * m0 * 1.5 * math.log(10.0) / (1.0 - s_max), 0.0)
+
+    def mw_from_u(self, u: float) -> float:
+        target = u * (1.0 - float(self.survival(self.m_max)))
+        lo, hi = math.log10(self.m_t), math.log10(self.m_max)
+        for _ in range(64):
+            mid = 0.5 * (lo + hi)
+            if 1.0 - float(self.survival(10.0 ** mid)) < target:
+                lo = mid
+            else:
+                hi = mid
+        return m0_to_mw(10.0 ** (0.5 * (lo + hi)))
+
+    # -- rupture size
+    def median_length_km(self, mw: float) -> float:
+        a, b, _ = self.p["rupture_size"]["length"]
+        return 10.0 ** (a + b * mw)
+
+    def median_width_km(self, mw: float) -> float:
+        w = self.p["rupture_size"]["width"]
+        if mw <= w["hinge_mw"]:
+            return 10.0 ** (w["below"][0] + w["below"][1] * mw)
+        return 10.0 ** (w["above"][0] + w["above"][1] * mw)
+
+    # -- draw
+    def scenario(self, seed: int, index: int, **kw) -> Scenario:
+        rng = np.random.Generator(np.random.PCG64([int(seed), int(index)]))
+        return self.sample(rng, seed=seed, index=index, **kw)
+
+    def sample(self, rng: np.random.Generator, *, seed: int = -1, index: int = -1, mw: float | None = None,
+               cover_col: int | None = None) -> Scenario:
+        b = self.basis
+        rs = self.p["rupture_size"]
+        u_mw = float(rng.random())
+        if mw is None:
+            mw = self.mw_from_u(u_mw)
+        z1, z2 = (float(v) for v in rng.standard_normal(2))
+        L = self.median_length_km(mw) * 10.0 ** (rs["length"][2] * z1)
+        W = self.median_width_km(mw) * 10.0 ** (rs["width"]["sigma"] * z2)
+        n_col = int(min(b.n_cols, max(1, round(L / self.unit_length_km))))
+        n_row = int(min(b.n_rows, max(1, round(W / self.unit_width_km))))
+        if cover_col is None:
+            col0 = int(rng.integers(0, b.n_cols - n_col + 1))
+        else:
+            lo = max(0, cover_col - n_col + 1)
+            hi = min(cover_col, b.n_cols - n_col)
+            col0 = int(rng.integers(lo, hi + 1))
+        row0 = int(rng.integers(0, b.n_rows - n_row + 1))
+        units = [b.index(r, c) for c in range(col0, col0 + n_col) for r in range(row0, row0 + n_row)]
+        slip = self._slip(rng, units, mw)
+        k = self._hypocentre_unit(rng, units, slip)
+        uu, vv = (float(v) for v in rng.random(2))
+        hl, hn, hz = self._point_in_unit(units[k], uu, vv)
+        return Scenario(seed=int(seed), index=int(index), mw=round(float(mw), 6), m0_nm=mw_to_m0(mw),
+                        length_km=round(L, 4), width_km=round(W, 4), n_col=n_col, n_row=n_row, col0=col0, row0=row0,
+                        hypo_lat=round(hl, 6), hypo_lon=round(hn, 6), hypo_depth_km=round(hz, 4),
+                        hypo_unit=int(units[k]), units=[int(u) for u in units], slip_m=[float(s) for s in slip])
+
+    def _slip(self, rng: np.random.Generator, units: list[int], mw: float) -> np.ndarray:
+        sp = self.p["slip"]
+        idx = np.asarray(units)
+        x = self.along[idx]
+        z = self.downdip[idx]
+        n_col = len(set(np.round(x, 3)))
+        n_row = len(units) // n_col
+        Lr = n_col * self.unit_length_km
+        Wr = n_row * self.unit_width_km
+        a_s = sp["corr_frac_strike"] * Lr
+        a_d = sp["corr_frac_dip"] * Wr
+        r = np.sqrt(((x[:, None] - x[None, :]) / a_s) ** 2 + ((z[:, None] - z[None, :]) / a_d) ** 2)
+        if sp["hurst"] != 1.0:
+            raise ValueError("only the H = 1 (k^-2) von Karman correlation is implemented")
+        C = von_karman_h1(r)
+        alpha = float(sp["alpha"])
+        Cg = np.log(alpha * alpha * C + 1.0)
+        mu_g = -0.5 * math.log(alpha * alpha + 1.0)          # log of a unit mean
+        g = mu_g + _cholesky(Cg) @ rng.standard_normal(len(units))
+        s = np.exp(g)
+        d = self.depth[idx]
+        dmax = float(self.bottom[idx].max())
+        s = s * (1.0 - np.exp(-float(sp["taper_k"]) * (dmax - d) / dmax))
+        m0 = mw_to_m0(mw)
+        s *= m0 / (float(sp["rigidity_pa"]) * float(np.sum(self.area_m2[idx] * s)))
+        return np.round(s, 6)
+
+    def _hypocentre_unit(self, rng: np.random.Generator, units: list[int], slip: np.ndarray) -> int:
+        w = slip * self.area_m2[np.asarray(units)]
+        c = np.cumsum(w)
+        u = float(rng.random()) * float(c[-1])
+        return int(min(len(units) - 1, np.searchsorted(c, u, side="right")))
+
+    def _point_in_unit(self, k: int, u: float, v: float) -> tuple[float, float, float]:
+        tl, tr, br, bl = (np.array(c) for c in self.basis.sources[k].corners)
+        top = tl + u * (tr - tl)
+        bot = bl + u * (br - bl)
+        p = top + v * (bot - top)
+        return float(p[0]), float(p[1]), float(p[2])
+
+    def column_of(self, lat: float, lon: float) -> int:
+        """The basis column whose unit sources lie nearest (great circle) to (lat, lon)."""
+        lats = np.array([u.lat for u in self.basis.sources])
+        lons = np.array([u.lon for u in self.basis.sources])
+        d = faults.gc_km(lat, lon, lats, lons)
+        return int(self.basis.sources[int(np.argmin(d))].col)
+
+
+# ------------------------------------------------------------------ Tier-1 site term (decision 11)
+
+DEFAULT_SITE_GRID = "pacific_4m"
+
+
+def site_table_path(params: dict, grid: str = DEFAULT_SITE_GRID) -> Path:
+    """The site-factor table of a grid (``site_term.factors`` with {grid} filled in): f_g corrects the model reading
+    at the gauge's wet cell of that grid, so every grid has its own table."""
+    return REPO_ROOT / params["site_term"]["factors"].format(grid=grid)
+
+
+def load_site_table(params: dict, grid: str = DEFAULT_SITE_GRID) -> dict | None:
+    p = site_table_path(params, grid)
+    return json.loads(p.read_text()) if p.exists() else None
+
+
+def site_factor(table: dict | None, gauge_id: str) -> float:
+    """f_g of a gauge: its own factor, else its region's, else the global one, else 1 (no table)."""
+    if not table:
+        return 1.0
+    f = table["factors"].get(gauge_id)
+    if f is not None:
+        return float(f["f_g"])
+    fb = table.get("fallback", {})
+    reg = (fb.get("region_of") or {}).get(gauge_id)
+    if reg is not None and reg in (fb.get("region") or {}):
+        return float(fb["region"][reg])
+    return float(fb.get("global", 1.0))
+
+
+def site_sigma(params: dict) -> float:
+    return float(params["site_term"]["sigma_ln"])
+
+
+def draw_site_eps(rng: np.random.Generator, n: int, params: dict) -> np.ndarray:
+    """Per-gauge, per-episode site terms eps ~ N(0, sigma_site^2) (natural log), independent."""
+    return site_sigma(params) * rng.standard_normal(n)
+
+
+def site_scale(table: dict | None, gauge_id: str, eps: float) -> float:
+    """The Tier-1 truth multiplier f_g exp(eps) of a gauge (decision 11): truth = noise-free signal x this."""
+    return site_factor(table, gauge_id) * math.exp(float(eps))
+
+
+def fit_site_factors(pairs: list[dict], region_of: dict[str, str], min_h2: float = 0.3,
+                     min_region_pairs: int = 3) -> dict:
+    """All-event site factors (the Tier-1 f_g): log f_g = mean over a gauge's pairs (observed H2 >= min_h2, positive
+    model) of log(O/M); region and global factors (same pairs pooled) for gauges without pairs, the region only with
+    at least ``min_region_pairs`` pairs. The same rule as ``sitefactor.loeo_factors`` without leaving an event out."""
+    by_g: dict[str, list[float]] = {}
+    by_r: dict[str, list[float]] = {}
+    allv: list[float] = []
+    for p in pairs:
+        if (p.get("obs") or 0.0) >= min_h2 and (p.get("mod") or 0.0) > 0.0:
+            x = math.log(p["obs"] / p["mod"])
+            by_g.setdefault(p["gauge"], []).append(x)
+            by_r.setdefault(region_of.get(p["gauge"], "?"), []).append(x)
+            allv.append(x)
+    return {"factors": {g: {"f_g": math.exp(float(np.mean(v))), "n": len(v)} for g, v in sorted(by_g.items())},
+            "fallback": {"region": {r: math.exp(float(np.mean(v))) for r, v in sorted(by_r.items())
+                                    if len(v) >= min_region_pairs},
+                         "global": math.exp(float(np.mean(allv))) if allv else 1.0,
+                         "region_of": dict(sorted(region_of.items()))},
+            "min_h2": min_h2, "n_pairs": len(allv)}

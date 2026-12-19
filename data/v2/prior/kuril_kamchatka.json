@@ -1,0 +1,49 @@
+{
+  "prior_version": "v2-prior-kk-0.1",
+  "zone": "kuril_kamchatka",
+  "basis": "data/v2/faults/kuril_kamchatka.json",
+  "notes": "The Tier-1 prior of the Kuril-Kamchatka zone (docs/v2/prior.md). Every number the prior uses is here; a source-error model (M1b) changes the prior by a new prior_version of this file.",
+  "magnitude": {
+    "law": "tapered Gutenberg-Richter in seismic moment (Kagan 2002), truncated to [mw_min, mw_max]",
+    "mw_min": 7.5,
+    "mw_max": 9.3,
+    "beta": 0.64,
+    "corner_mw_kagan": 9.58,
+    "corner_moment_nm": 2.6302679918953922e23,
+    "mw_convention": "Mw = (2/3)(log10 M0 - 9.1), M0 in N m; the corner moment is 10^(1.5 x 9.58 + 9.05) as published",
+    "sources": {
+      "beta": "Kagan, Bird & Jackson (2010), Pure Appl. Geophys. 167, 721-741, Table 1, trenches: beta = 0.639 +- 0.024",
+      "corner": "Bird & Kagan (2004), BSSA 94, 2380-2399, subduction zones (SUB): corner magnitude 9.58 (+0.48 / -0.46), with Mw = (2/3)(log10 M0 - 9.05)"
+    }
+  },
+  "rupture_size": {
+    "law": "Allen & Hayes (2017), BSSA 107, 1240-1253, Table 2, interface events, log10 of km; independent log-normal scatter",
+    "length": [-2.90, 0.63, 0.182],
+    "width": {"below": [-1.91, 0.48], "above": [2.29, 0.0], "hinge_mw": 8.75, "sigma": 0.137},
+    "discretisation": "n_col = clip(round(L / median unit length), 1, n_cols), n_row = clip(round(W / median unit width), 1, n_rows)",
+    "placement": "first column uniform over the positions inside the basis (optionally constrained to cover a column); first row uniform over the rows that fit"
+  },
+  "slip": {
+    "law": "log-normal random field (LeVeque, Waagan, Gonzalez, Rim & Lin 2016, Pure Appl. Geophys. 173, 3671-3692) with a von Karman H = 1 (k^-2) correlation (Mai & Beroza 2002, JGR 107, 2308)",
+    "hurst": 1.0,
+    "corr_frac_strike": 0.4,
+    "corr_frac_dip": 0.4,
+    "alpha": 0.75,
+    "taper_k": 20.0,
+    "rigidity_pa": 4.0e10,
+    "round_m": 1e-6,
+    "notes": "correlation lengths are fractions of the rupture's own extent on the basis (LeVeque 2016 after Mai & Beroza 2002); alpha is the slip coefficient of variation (LeVeque use 0.5 for 2-D fields and 0.75 for 1-D; 0.75 here for review); rigidity 4e10 Pa as in the M1 hindcast and inversion"
+  },
+  "hypocentre": {
+    "law": "unit source drawn proportional to moment (slip x area), uniform within its quadrilateral (Mai, Spudich & Boatwright 2005: hypocentres lie in or near high-slip regions)"
+  },
+  "site_term": {
+    "decision": "decision 11 (M2 brief): Tier-1 truth = noise-free gauge signal x f_g x exp(eps), eps ~ N(0, sigma_ln^2) per gauge and episode",
+    "sigma_ln": 0.38,
+    "factors": "data/v2/prior/site_factors_{grid}.json"
+  },
+  "source_error": {
+    "status": "placeholder: the M1b source-error model is not yet available; when it is, it enters here under a new prior_version",
+    "model": null
+  }
+}

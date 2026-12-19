@@ -1,0 +1,517 @@
+"""Per-zone fault basis: unit sources of about 25 x 25 km on the USGS Slab2 plate interface (docs/v2/faults.md).
+
+Slab2 (Hayes et al. 2018; Hayes 2018, USGS data release doi:10.5066/F7PV6JNV, public domain) gives the depth of the
+subducting plate's upper surface on a 0.05 degree grid (``<slab>_slab2_dep_<date>.xyz``: lon, lat, elevation in km,
+negative down, NaN off the slab). The basis is a structured mesh of quadrilaterals on that surface, each replaced by
+one Okada rectangle (pure thrust, rake 90 degrees).
+
+Construction (:func:`build_basis`), deterministic, no free choice per zone beyond :class:`BasisConfig`:
+
+  1. Reference curve. The ``ref_depth_km`` (30 km) depth contour, found on every 0.05 degree latitude row by
+     scanning west from the slab's trench-side edge to the first crossing (linear interpolation). Trench-parallel
+     zones whose strike never runs east-west only. The contour is resampled every 1 km of arc length and smoothed
+     with a Gaussian of ``smooth_km`` (50 km) along the arc, so that its normals turn smoothly.
+  2. Columns. Nodes on the smoothed curve every ``target_km`` (25 km) of arc length between the latitudes
+     ``lat_start`` and ``lat_end`` (both on the curve). The node count fixes the column count.
+  3. Profiles. Through every node a horizontal great-circle line normal to the curve (up-dip towards the trench,
+     down-dip towards the arc), sampled every 0.25 km. Its trace on the slab runs from the trench-side end, where
+     the slab ends (Slab2 NaN) or reaches ``top_depth_km`` (5 km), whichever comes first going up-dip, down to the
+     ``bottom_depth_km`` (60 km) depth. Arc length s on the slab surface: sqrt(horizontal^2 + depth^2) per step.
+  4. Rows. Every profile's trace is cut into ``n_rows`` pieces of equal slab arc length; ``n_rows`` = the median trace
+     length over ``target_km``, rounded. Mesh node (r, c) is the r-th cut on profile c (r = 0 at the top).
+  5. Unit source (r, c) = the quadrilateral of nodes (r, c), (r + 1, c), (r, c + 1), (r + 1, c + 1). Its rectangle:
+       - centre: the horizontal mean of the four corners, at the Slab2 depth there (on the slab);
+       - dip direction: from the midpoint of the top edge to the midpoint of the bottom edge (horizontal azimuth);
+         strike = dip direction - 90 degrees (Aki & Richards: the fault dips to the right of strike);
+       - dip: the secant dip between the top-edge and bottom-edge midpoints (Slab2 depths there);
+       - length: the mean of the top and bottom edge lengths; width: the mean slab arc length of the two side edges.
+  6. Index: unit sources are numbered column-major from the south-west end, row 0 (shallowest) first.
+
+The gate (:func:`check_basis`) compares every rectangle with Slab2: the depth of its centre and of its four corners
+against Slab2 at the same horizontal positions, and its length and width against the quadrilateral's own edges.
+
+Okada sources: :func:`subfaults` turns unit sources into ``ffm.Subfault`` rows (centre coordinates, as USGS FSP), so
+the M1 Okada code computes their uplift unchanged.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+from . import ffm
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+EARTH_RADIUS_KM = 6371.0
+BASIS_VERSION = "v2-faults-0.1"
+SLAB2_DIR = REPO_ROOT / "raw" / "v2" / "slab2" / "Slab2Distribute_Mar2018"
+SLAB2_PINS = REPO_ROOT / "data" / "v2" / "faults" / "slab2_pins.json"
+BASIS_DIR = REPO_ROOT / "data" / "v2" / "faults"
+
+
+@dataclass(frozen=True)
+class BasisConfig:
+    zone: str = "kuril_kamchatka"
+    slab: str = "kur"
+    slab_date: str = "02.24.18"
+    ref_depth_km: float = 30.0
+    top_depth_km: float = 5.0
+    bottom_depth_km: float = 60.0
+    target_km: float = 25.0
+    smooth_km: float = 50.0
+    lat_start: float = 41.0       # south end on the reference curve (off Cape Erimo, Hokkaido)
+    lat_end: float = 55.0         # north end on the reference curve (the trench's end at the Commander Islands)
+    rake: float = 90.0
+    profile_step_km: float = 0.25
+    profile_half_km: float = 400.0
+
+    def slab_file(self, kind: str = "dep") -> str:
+        return f"{self.slab}_slab2_{kind}_{self.slab_date}.xyz"
+
+
+KURIL_KAMCHATKA = BasisConfig()
+
+
+@dataclass(frozen=True)
+class UnitSource:
+    index: int
+    row: int                     # 0 = shallowest
+    col: int                     # 0 = south-west end
+    lat: float                   # rectangle centre
+    lon: float
+    depth_km: float              # centre depth (Slab2 there)
+    strike: float
+    dip: float
+    rake: float
+    length_km: float
+    width_km: float
+    along_km: float              # along-strike position of the centre (reference-curve arc length from lat_start)
+    downdip_km: float            # slab arc length from the trench-side top of the column profile to the centre
+    corners: tuple               # ((lat, lon, depth_km) x 4): top-left, top-right, bottom-right, bottom-left (mesh)
+
+    def to_json(self) -> dict:
+        d = asdict(self)
+        d["corners"] = [list(c) for c in self.corners]
+        return d
+
+
+@dataclass
+class Basis:
+    config: BasisConfig
+    sources: list[UnitSource]
+    n_rows: int
+    n_cols: int
+    meta: dict = field(default_factory=dict)
+
+    @property
+    def n(self) -> int:
+        return len(self.sources)
+
+    def index(self, row: int, col: int) -> int:
+        return col * self.n_rows + row
+
+    def to_json(self) -> dict:
+        return {"schema": "tsunamisim-v2-faults/1", "basis_version": BASIS_VERSION, "config": asdict(self.config),
+                "n_rows": self.n_rows, "n_cols": self.n_cols, "n_sources": self.n, "meta": self.meta,
+                "sources": [s.to_json() for s in self.sources]}
+
+
+# ------------------------------------------------------------------ spherical helpers
+
+def destination(lat, lon, bearing_deg, dist_km):
+    """Point at great-circle distance dist_km from (lat, lon) along the initial bearing (arrays broadcast)."""
+    p1 = np.radians(lat)
+    l1 = np.radians(lon)
+    b = np.radians(bearing_deg)
+    d = np.asarray(dist_km, dtype=float) / EARTH_RADIUS_KM
+    p2 = np.arcsin(np.sin(p1) * np.cos(d) + np.cos(p1) * np.sin(d) * np.cos(b))
+    l2 = l1 + np.arctan2(np.sin(b) * np.sin(d) * np.cos(p1), np.cos(d) - np.sin(p1) * np.sin(p2))
+    return np.degrees(p2), np.degrees(l2)
+
+
+def gc_km(lat1, lon1, lat2, lon2):
+    p1, p2 = np.radians(lat1), np.radians(lat2)
+    dp, dl = p2 - p1, np.radians(np.asarray(lon2) - np.asarray(lon1))
+    a = np.sin(dp / 2) ** 2 + np.cos(p1) * np.cos(p2) * np.sin(dl / 2) ** 2
+    return 2 * EARTH_RADIUS_KM * np.arcsin(np.minimum(1.0, np.sqrt(a)))
+
+
+def bearing_deg(lat1, lon1, lat2, lon2):
+    p1, p2 = np.radians(lat1), np.radians(lat2)
+    dl = np.radians(np.asarray(lon2) - np.asarray(lon1))
+    y = np.sin(dl) * np.cos(p2)
+    x = np.cos(p1) * np.sin(p2) - np.sin(p1) * np.cos(p2) * np.cos(dl)
+    return np.degrees(np.arctan2(y, x)) % 360.0
+
+
+# ------------------------------------------------------------------ Slab2 grid
+
+@dataclass
+class SlabGrid:
+    """A Slab2 field on its regular grid: v[j, i] at (lat0 + j d, lon0 + i d), NaN off the slab. Depth fields are
+    stored positive down in km."""
+    v: np.ndarray
+    lon0: float
+    lat0: float
+    d: float
+
+    def at(self, lat, lon) -> np.ndarray:
+        """Bilinear interpolation; NaN where any of the four grid nodes is NaN or outside the grid."""
+        lat = np.asarray(lat, dtype=float)
+        lon = np.asarray(lon, dtype=float)
+        x = (lon - self.lon0) / self.d
+        y = (lat - self.lat0) / self.d
+        i0 = np.floor(x).astype(np.int64)
+        j0 = np.floor(y).astype(np.int64)
+        fx, fy = x - i0, y - j0
+        ny, nx = self.v.shape
+        ok = (i0 >= 0) & (j0 >= 0) & (i0 + 1 < nx) & (j0 + 1 < ny)
+        i0c, j0c = np.clip(i0, 0, nx - 2), np.clip(j0, 0, ny - 2)
+        v00 = self.v[j0c, i0c]
+        v01 = self.v[j0c, i0c + 1]
+        v10 = self.v[j0c + 1, i0c]
+        v11 = self.v[j0c + 1, i0c + 1]
+        out = (v00 * (1 - fx) * (1 - fy) + v01 * fx * (1 - fy) + v10 * (1 - fx) * fy + v11 * fx * fy)
+        return np.where(ok, out, np.nan)
+
+
+def load_slab_xyz(path: str | Path, negate: bool = False) -> SlabGrid:
+    """Read a Slab2 ``.xyz`` text grid (lon, lat, value; comma separated; NaN off the slab). ``negate`` turns
+    Slab2 elevations (km, negative down) into depths."""
+    a = np.loadtxt(path, delimiter=",", dtype=np.float64)
+    lons = np.unique(a[:, 0])
+    lats = np.unique(a[:, 1])
+    d = float(np.round(np.median(np.diff(lons)), 6))
+    if abs(float(np.round(np.median(np.diff(lats)), 6)) - d) > 1e-9:
+        raise ValueError("Slab2 grid is not square")
+    lon0, lat0 = float(lons[0]), float(lats[0])
+    i = np.rint((a[:, 0] - lon0) / d).astype(np.int64)
+    j = np.rint((a[:, 1] - lat0) / d).astype(np.int64)
+    v = np.full((int(j.max()) + 1, int(i.max()) + 1), np.nan)
+    v[j, i] = -a[:, 2] if negate else a[:, 2]
+    return SlabGrid(v=v, lon0=lon0, lat0=lat0, d=d)
+
+
+def load_slab(cfg: BasisConfig = KURIL_KAMCHATKA, kind: str = "dep", slab_dir: str | Path | None = None) -> SlabGrid:
+    p = Path(slab_dir or SLAB2_DIR) / "Slab2_TXT" / cfg.slab_file(kind)
+    return load_slab_xyz(p, negate=(kind == "dep"))
+
+
+def verify_slab_pins(cfg: BasisConfig = KURIL_KAMCHATKA, slab_dir: str | Path | None = None,
+                     pins_path: str | Path = SLAB2_PINS) -> list[dict]:
+    """Check the zone's Slab2 files against data/v2/faults/slab2_pins.json; raises on a mismatch."""
+    pins = json.loads(Path(pins_path).read_text())
+    base = Path(slab_dir or SLAB2_DIR)
+    out = []
+    for f in pins["files"]:
+        if not f["name"].startswith(f"{cfg.slab}_slab2_"):
+            continue
+        p = base / f["member"].split("/", 1)[1]
+        got = hashlib.sha256(p.read_bytes()).hexdigest()
+        if got != f["sha256"]:
+            raise ValueError(f"{p}: sha256 {got} != pin {f['sha256']}")
+        out.append({"name": f["name"], "sha256": got})
+    return out
+
+
+# ------------------------------------------------------------------ reference curve
+
+def contour_by_rows(slab: SlabGrid, depth_km: float) -> tuple[np.ndarray, np.ndarray]:
+    """(lat, lon) of the depth contour, one point per grid row: scanning west from the row's easternmost slab node
+    (the trench side) to the first node at or below ``depth_km``, interpolated linearly."""
+    lats, lons = [], []
+    for j in range(slab.v.shape[0]):
+        row = slab.v[j]
+        fin = np.flatnonzero(np.isfinite(row))
+        if fin.size == 0:
+            continue
+        k = int(fin[-1])
+        if row[k] >= depth_km:
+            continue
+        while k > 0 and np.isfinite(row[k - 1]) and row[k - 1] < depth_km:
+            k -= 1
+        if k == 0 or not np.isfinite(row[k - 1]):
+            continue
+        a, b = row[k], row[k - 1]          # a < depth <= b, b is one node west
+        f = (depth_km - a) / (b - a)
+        lats.append(slab.lat0 + j * slab.d)
+        lons.append(slab.lon0 + (k - f) * slab.d)
+    return np.array(lats), np.array(lons)
+
+
+def smooth_curve(lat: np.ndarray, lon: np.ndarray, step_km: float = 1.0, sigma_km: float = 50.0):
+    """Resample a polyline every ``step_km`` of arc length and smooth it with a Gaussian of ``sigma_km`` (in a local
+    equirectangular frame, edges handled by renormalising the kernel). Returns (lat, lon, s_km)."""
+    lat0 = float(np.mean(lat))
+    kx = math.cos(math.radians(lat0)) * math.pi / 180.0 * EARTH_RADIUS_KM
+    ky = math.pi / 180.0 * EARTH_RADIUS_KM
+    x, y = lon * kx, lat * ky
+    seg = np.hypot(np.diff(x), np.diff(y))
+    s = np.concatenate([[0.0], np.cumsum(seg)])
+    sn = np.arange(0.0, s[-1], step_km)
+    xn, yn = np.interp(sn, s, x), np.interp(sn, s, y)
+    h = math.ceil(3 * sigma_km / step_km)
+    k = np.exp(-0.5 * ((np.arange(-h, h + 1) * step_km) / sigma_km) ** 2)
+    ones = np.ones_like(xn)
+    norm = np.convolve(ones, k, mode="same")
+    xs = np.convolve(xn, k, mode="same") / norm
+    ys = np.convolve(yn, k, mode="same") / norm
+    seg = np.hypot(np.diff(xs), np.diff(ys))
+    ss = np.concatenate([[0.0], np.cumsum(seg)])
+    return ys / ky, xs / kx, ss
+
+
+# ------------------------------------------------------------------ basis
+
+def _profile_trace(slab: SlabGrid, lat: float, lon: float, updip_az: float, cfg: BasisConfig):
+    """The slab trace along the horizontal normal through (lat, lon): returns (lat, lon, depth, s) from the top
+    (trench side) down to bottom_depth_km, or raises if the profile does not reach both ends."""
+    step = cfg.profile_step_km
+    n = round(cfg.profile_half_km / step)
+    x = step * np.arange(-n, n + 1)                    # > 0 up-dip (towards the trench)
+    plat, plon = destination(lat, lon, updip_az, x)
+    z = slab.at(plat, plon)
+    c = n
+    if not np.isfinite(z[c]):
+        raise ValueError(f"profile centre ({lat:.3f}, {lon:.3f}) is off the slab")
+    # up-dip: walk towards the trench while finite and deeper than top_depth_km
+    k = c
+    while k + 1 < x.size and np.isfinite(z[k + 1]) and z[k + 1] > cfg.top_depth_km:
+        k += 1
+    top = k
+    top_z = z[top]
+    top_x = x[top]
+    if k + 1 < x.size and np.isfinite(z[k + 1]):          # crossed top_depth_km between k and k + 1
+        f = (z[k] - cfg.top_depth_km) / (z[k] - z[k + 1])
+        top_x, top_z = x[k] + f * step, cfg.top_depth_km
+    # down-dip: walk to bottom_depth_km
+    k = c
+    while k - 1 >= 0 and np.isfinite(z[k - 1]) and z[k - 1] < cfg.bottom_depth_km:
+        k -= 1
+    if k - 1 < 0 or not np.isfinite(z[k - 1]):
+        raise ValueError(f"profile through ({lat:.3f}, {lon:.3f}) does not reach {cfg.bottom_depth_km} km")
+    f = (cfg.bottom_depth_km - z[k]) / (z[k - 1] - z[k])
+    bot_x = x[k] - f * step
+    # fine trace from top_x down to bot_x
+    m = max(2, math.ceil((top_x - bot_x) / step) + 1)
+    xs = np.linspace(top_x, bot_x, m)
+    tl, tn = destination(lat, lon, updip_az, xs)
+    tz = slab.at(tl, tn)
+    tz[0], tz[-1] = top_z, cfg.bottom_depth_km if np.isfinite(tz[-1]) else tz[-1]
+    if not np.all(np.isfinite(tz)):
+        bad = np.flatnonzero(~np.isfinite(tz))
+        tz[bad] = np.interp(xs[bad], xs[np.isfinite(tz)][::-1], tz[np.isfinite(tz)][::-1])
+    tz[-1] = cfg.bottom_depth_km
+    ds = np.hypot(np.abs(np.diff(xs)), np.diff(tz))
+    s = np.concatenate([[0.0], np.cumsum(ds)])
+    return tl, tn, tz, s
+
+
+def _interp_trace(trace, s_target):
+    tl, tn, tz, s = trace
+    return np.interp(s_target, s, tl), np.interp(s_target, s, tn), np.interp(s_target, s, tz)
+
+
+def build_basis(slab: SlabGrid, cfg: BasisConfig = KURIL_KAMCHATKA, n_rows: int | None = None) -> Basis:
+    """The unit-source mesh of the module docstring."""
+    clat, clon = contour_by_rows(slab, cfg.ref_depth_km)
+    slat, slon, ss = smooth_curve(clat, clon, 1.0, cfg.smooth_km)
+    s_a = float(np.interp(cfg.lat_start, slat, ss)) if np.all(np.diff(slat) > 0) else None
+    s_b = float(np.interp(cfg.lat_end, slat, ss)) if np.all(np.diff(slat) > 0) else None
+    if s_a is None or s_b is None:
+        raise ValueError("reference curve is not monotone in latitude")
+    n_cols = round((s_b - s_a) / cfg.target_km)
+    s_nodes = s_a + (s_b - s_a) * np.arange(n_cols + 1) / n_cols
+    nlat, nlon = np.interp(s_nodes, ss, slat), np.interp(s_nodes, ss, slon)
+    # tangent by central difference on the smoothed curve (1 km either side), up-dip = tangent + 90 (towards the
+    # trench, east of a north-going curve)
+    e = 1.0
+    la1, lo1 = np.interp(s_nodes - e, ss, slat), np.interp(s_nodes - e, ss, slon)
+    la2, lo2 = np.interp(s_nodes + e, ss, slat), np.interp(s_nodes + e, ss, slon)
+    tang = bearing_deg(la1, lo1, la2, lo2)
+    updip = (tang + 90.0) % 360.0
+    traces = [_profile_trace(slab, float(nlat[c]), float(nlon[c]), float(updip[c]), cfg) for c in range(n_cols + 1)]
+    lengths = np.array([t[3][-1] for t in traces])
+    if n_rows is None:
+        n_rows = round(float(np.median(lengths)) / cfg.target_km)
+    node = np.zeros((n_rows + 1, n_cols + 1, 3))           # lat, lon, depth
+    node_s = np.zeros((n_rows + 1, n_cols + 1))
+    for c, t in enumerate(traces):
+        st = t[3][-1] * np.arange(n_rows + 1) / n_rows
+        node[:, c, 0], node[:, c, 1], node[:, c, 2] = _interp_trace(t, st)
+        node_s[:, c] = st
+    sources = []
+    for c in range(n_cols):
+        for r in range(n_rows):
+            tl, tr, br, bl = node[r, c], node[r, c + 1], node[r + 1, c + 1], node[r + 1, c]
+            mid_top = _gc_mid(tl, tr)
+            mid_bot = _gc_mid(bl, br)
+            ztop = float(slab.at(mid_top[0], mid_top[1]))
+            zbot = float(slab.at(mid_bot[0], mid_bot[1]))
+            if not math.isfinite(ztop):
+                ztop = 0.5 * (tl[2] + tr[2])
+            if not math.isfinite(zbot):
+                zbot = 0.5 * (bl[2] + br[2])
+            dip_az = float(bearing_deg(mid_top[0], mid_top[1], mid_bot[0], mid_bot[1]))
+            hdist = float(gc_km(mid_top[0], mid_top[1], mid_bot[0], mid_bot[1]))
+            dip = math.degrees(math.atan2(zbot - ztop, hdist))
+            clat_, clon_ = _horizontal_mean([tl, tr, br, bl])
+            cz = float(slab.at(clat_, clon_))
+            if not math.isfinite(cz):
+                cz = 0.25 * (tl[2] + tr[2] + br[2] + bl[2])
+            l_top = _dist3(tl, tr)
+            l_bot = _dist3(bl, br)
+            w_l = node_s[r + 1, c] - node_s[r, c]
+            w_r = node_s[r + 1, c + 1] - node_s[r, c + 1]
+            along = 0.5 * (s_nodes[c] + s_nodes[c + 1]) - s_a
+            dd = 0.25 * (node_s[r, c] + node_s[r + 1, c] + node_s[r, c + 1] + node_s[r + 1, c + 1])
+            sources.append(UnitSource(
+                index=len(sources), row=r, col=c, lat=round(clat_, 6), lon=round(clon_, 6),
+                depth_km=round(cz, 4), strike=round((dip_az - 90.0) % 360.0, 4), dip=round(dip, 4),
+                rake=cfg.rake, length_km=round(0.5 * (l_top + l_bot), 4), width_km=round(0.5 * (w_l + w_r), 4),
+                along_km=round(along, 4), downdip_km=round(dd, 4),
+                corners=tuple(tuple(round(float(v), 6) for v in p) for p in (tl, tr, br, bl))))
+    meta = {"reference_curve_km": round(s_b - s_a, 3), "profile_lengths_km": {
+        "min": round(float(lengths.min()), 3), "median": round(float(np.median(lengths)), 3),
+        "max": round(float(lengths.max()), 3)}}
+    return Basis(config=cfg, sources=sources, n_rows=n_rows, n_cols=n_cols, meta=meta)
+
+
+def _gc_mid(a, b) -> tuple[float, float]:
+    az = float(bearing_deg(a[0], a[1], b[0], b[1]))
+    d = float(gc_km(a[0], a[1], b[0], b[1]))
+    la, lo = destination(a[0], a[1], az, 0.5 * d)
+    return float(la), float(lo)
+
+
+def _horizontal_mean(pts) -> tuple[float, float]:
+    v = np.zeros(3)
+    for p in pts:
+        la, lo = math.radians(p[0]), math.radians(p[1])
+        v += [math.cos(la) * math.cos(lo), math.cos(la) * math.sin(lo), math.sin(la)]
+    v /= np.linalg.norm(v)
+    return math.degrees(math.asin(v[2])), math.degrees(math.atan2(v[1], v[0]))
+
+
+def _dist3(a, b) -> float:
+    return float(math.hypot(float(gc_km(a[0], a[1], b[0], b[1])), b[2] - a[2]))
+
+
+# ------------------------------------------------------------------ rectangles, checks
+
+def rectangle_corners(u: UnitSource) -> np.ndarray:
+    """The Okada rectangle's four corners (lat, lon, depth_km): top-left, top-right, bottom-right, bottom-left
+    looking along strike (top = up-dip edge), from its centre, strike, dip, length and width."""
+    dip = math.radians(u.dip)
+    hw = 0.5 * u.width_km * math.cos(dip)          # horizontal half-width
+    vz = 0.5 * u.width_km * math.sin(dip)
+    dip_az = (u.strike + 90.0) % 360.0
+    out = []
+    for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):   # (along strike sign, down-dip sign)
+        la, lo = destination(u.lat, u.lon, u.strike, a * 0.5 * u.length_km)
+        la, lo = destination(float(la), float(lo), dip_az, b * hw)
+        out.append((float(la), float(lo), u.depth_km + b * vz))
+    return np.array(out)
+
+
+def check_basis(basis: Basis, slab: SlabGrid, dip_grid: SlabGrid | None = None,
+                strike_grid: SlabGrid | None = None, tol_km: float = 2.0) -> dict:
+    """The fault-basis gate: rectangle depths (centre and four corners) against Slab2 at the same horizontal
+    positions, and rectangle length and width against the mesh quadrilateral's edges, all within ``tol_km``."""
+    dz_c, dz_k, dl, dw, dip_d, str_d = [], [], [], [], [], []
+    n_off = 0
+    for u in basis.sources:
+        zc = float(slab.at(u.lat, u.lon))
+        dz_c.append(abs(u.depth_km - zc) if math.isfinite(zc) else math.nan)
+        rc = rectangle_corners(u)
+        zs = slab.at(rc[:, 0], rc[:, 1])
+        fin = np.isfinite(zs)
+        n_off += int((~fin).sum())
+        dz_k.append(float(np.max(np.abs(rc[fin, 2] - zs[fin]))) if fin.any() else math.nan)
+        tl, tr, br, bl = u.corners
+        l_top, l_bot = _dist3(tl, tr), _dist3(bl, br)
+        w_l, w_r = _dist3(tl, bl), _dist3(tr, br)
+        dl.append(max(abs(u.length_km - l_top), abs(u.length_km - l_bot)))
+        dw.append(max(abs(u.width_km - w_l), abs(u.width_km - w_r)))
+        if dip_grid is not None:
+            g = float(dip_grid.at(u.lat, u.lon))
+            dip_d.append(u.dip - g if math.isfinite(g) else math.nan)
+        if strike_grid is not None:
+            g = float(strike_grid.at(u.lat, u.lon))
+            str_d.append(((u.strike - g + 180.0) % 360.0) - 180.0 if math.isfinite(g) else math.nan)
+
+    def stats(x):
+        a = np.asarray(x, dtype=float)
+        a = a[np.isfinite(a)]
+        if a.size == 0:
+            return None
+        return {"n": int(a.size), "median": round(float(np.median(a)), 4), "p95": round(float(np.percentile(a, 95)), 4),
+                "max": round(float(np.max(np.abs(a))), 4)}
+
+    L = np.array([u.length_km for u in basis.sources])
+    W = np.array([u.width_km for u in basis.sources])
+    Z = np.array([u.depth_km for u in basis.sources])
+    out = {
+        "tol_km": tol_km,
+        "n_sources": basis.n, "n_rows": basis.n_rows, "n_cols": basis.n_cols,
+        "length_km": {"min": round(float(L.min()), 3), "median": round(float(np.median(L)), 3),
+                      "max": round(float(L.max()), 3)},
+        "width_km": {"min": round(float(W.min()), 3), "median": round(float(np.median(W)), 3),
+                     "max": round(float(W.max()), 3)},
+        "centre_depth_km": {"min": round(float(Z.min()), 3), "max": round(float(Z.max()), 3)},
+        "top_depth_km": {"min": round(min(min(c[0][2], c[1][2]) for c in (u.corners for u in basis.sources)), 3)},
+        "bottom_depth_km": {"max": round(max(max(c[2][2], c[3][2]) for c in (u.corners for u in basis.sources)), 3)},
+        "abs_dz_centre_km": stats(dz_c),
+        "abs_dz_corners_km": stats(dz_k),
+        "n_corner_points_off_slab": n_off,
+        "abs_dlength_km": stats(dl),
+        "abs_dwidth_km": stats(dw),
+        "dip_minus_slab2_deg": stats(dip_d) if dip_d else None,
+        "strike_minus_slab2_deg": stats(str_d) if str_d else None,
+        "area_km2": round(float(np.sum(L * W)), 1),
+    }
+    worst = max(out["abs_dz_centre_km"]["max"], out["abs_dz_corners_km"]["max"], out["abs_dlength_km"]["max"],
+                out["abs_dwidth_km"]["max"])
+    out["worst_km"] = worst
+    out["pass"] = bool(worst <= tol_km)
+    return out
+
+
+def subfaults(basis_or_sources, slip=None) -> list[ffm.Subfault]:
+    """Unit sources as ``ffm.Subfault`` rows (centre coordinates), slip 1 m unless ``slip`` (per source) is given."""
+    srcs = basis_or_sources.sources if isinstance(basis_or_sources, Basis) else list(basis_or_sources)
+    out = []
+    for k, u in enumerate(srcs):
+        s = 1.0 if slip is None else float(slip[k])
+        out.append(ffm.Subfault(lat=u.lat, lon=u.lon, depth_km=u.depth_km, slip_m=s, rake=u.rake, strike=u.strike,
+                                dip=u.dip, length_km=u.length_km, width_km=u.width_km, t_rup_s=0.0, rise_s=0.0,
+                                segment=1))
+    return out
+
+
+# ------------------------------------------------------------------ files
+
+def basis_path(zone: str = KURIL_KAMCHATKA.zone) -> Path:
+    return BASIS_DIR / f"{zone}.json"
+
+
+def write_basis(basis: Basis, path: str | Path | None = None) -> Path:
+    p = Path(path or basis_path(basis.config.zone))
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(basis.to_json(), indent=1, sort_keys=True) + "\n")
+    return p
+
+
+def load_basis(zone_or_path: str | Path = KURIL_KAMCHATKA.zone) -> Basis:
+    p = Path(zone_or_path)
+    if not p.suffix:
+        p = basis_path(str(zone_or_path))
+    d = json.loads(p.read_text())
+    cfg = BasisConfig(**d["config"])
+    srcs = [UnitSource(**{**s, "corners": tuple(tuple(c) for c in s["corners"])}) for s in d["sources"]]
+    return Basis(config=cfg, sources=srcs, n_rows=d["n_rows"], n_cols=d["n_cols"], meta=d.get("meta", {}))

@@ -1,0 +1,214 @@
+{
+ "factors": {
+  "coops:1611400": {
+   "f_g": 3.6455160148858186,
+   "n": 4
+  },
+  "coops:1612340": {
+   "f_g": 0.8303146867521644,
+   "n": 2
+  },
+  "coops:1615680": {
+   "f_g": 3.8768530533510854,
+   "n": 6
+  },
+  "coops:1617433": {
+   "f_g": 2.8407385358282604,
+   "n": 4
+  },
+  "coops:1617760": {
+   "f_g": 5.011441488570403,
+   "n": 5
+  },
+  "coops:1630000": {
+   "f_g": 2.5253975044444283,
+   "n": 1
+  },
+  "coops:1770000": {
+   "f_g": 5.601440135244153,
+   "n": 5
+  },
+  "ioc:anto": {
+   "f_g": 1.9111459667411883,
+   "n": 2
+  },
+  "ioc:balt": {
+   "f_g": 2.304410238271076,
+   "n": 3
+  },
+  "ioc:call": {
+   "f_g": 2.2243237571179018,
+   "n": 2
+  },
+  "ioc:coqu": {
+   "f_g": 3.3855910633629427,
+   "n": 3
+  },
+  "ioc:east": {
+   "f_g": 2.3260829788709745,
+   "n": 3
+  },
+  "ioc:gist": {
+   "f_g": 1.5514534720268658,
+   "n": 2
+  },
+  "ioc:hana": {
+   "f_g": 1.3004317930142895,
+   "n": 2
+  },
+  "ioc:iqui": {
+   "f_g": 2.4466653941788543,
+   "n": 2
+  },
+  "ioc:kusm": {
+   "f_g": 3.1967496325441442,
+   "n": 1
+  },
+  "ioc:lali": {
+   "f_g": 1.9409715594018844,
+   "n": 2
+  },
+  "ioc:lifo": {
+   "f_g": 5.165965217807658,
+   "n": 1
+  },
+  "ioc:lomb": {
+   "f_g": 2.206331490469203,
+   "n": 1
+  },
+  "ioc:mera": {
+   "f_g": 3.0822501391605295,
+   "n": 1
+  },
+  "ioc:mnza": {
+   "f_g": 2.640547342671048,
+   "n": 1
+  },
+  "ioc:nuku": {
+   "f_g": 7.437863824475603,
+   "n": 3
+  },
+  "ioc:pape": {
+   "f_g": 0.7408060418125071,
+   "n": 1
+  },
+  "ioc:quepo": {
+   "f_g": 2.134846601811965,
+   "n": 2
+  },
+  "ioc:raro": {
+   "f_g": 3.9692332117634876,
+   "n": 1
+  },
+  "ioc:rbct": {
+   "f_g": 3.8763085055427196,
+   "n": 1
+  },
+  "ioc:talc": {
+   "f_g": 1.4212036257656662,
+   "n": 2
+  },
+  "ioc:upol": {
+   "f_g": 0.7908153240181189,
+   "n": 1
+  },
+  "ioc:valp": {
+   "f_g": 1.6568432111587033,
+   "n": 2
+  },
+  "ioc:vanu": {
+   "f_g": 1.965200661773602,
+   "n": 4
+  },
+  "ioc:xmas": {
+   "f_g": 0.5627884668499911,
+   "n": 2
+  },
+  "ioc:zihu": {
+   "f_g": 4.65098490606925,
+   "n": 1
+  }
+ },
+ "fallback": {
+  "global": 2.6465677471203666,
+  "region": {
+   "AMERICAN SAMOA": 5.601440135244153,
+   "CHILE": 2.192224876474991,
+   "ECUADOR": 2.151510878848313,
+   "FRENCH POLYNESIA": 4.178421967271638,
+   "JAPAN": 2.020402585008891,
+   "USA-HAWAII": 3.3149206552677435,
+   "VANUATU": 1.965200661773602
+  },
+  "region_of": {
+   "coops:1611400": "USA-HAWAII",
+   "coops:1612340": "USA-HAWAII",
+   "coops:1615680": "USA-HAWAII",
+   "coops:1617433": "USA-HAWAII",
+   "coops:1617760": "USA-HAWAII",
+   "coops:1630000": "GUAM",
+   "coops:1770000": "AMERICAN SAMOA",
+   "ioc:acaj": "EL SALVADOR",
+   "ioc:anto": "CHILE",
+   "ioc:balt": "ECUADOR",
+   "ioc:bitu": "INDONESIA",
+   "ioc:call": "PERU",
+   "ioc:coqu": "CHILE",
+   "ioc:davo": "PHILIPPINES",
+   "ioc:deke": "MICRONESIA",
+   "ioc:east": "CHILE",
+   "ioc:gist": "NEW ZEALAND",
+   "ioc:hana": "JAPAN",
+   "ioc:iqui": "CHILE",
+   "ioc:kuri": "RUSSIA",
+   "ioc:kusm": "JAPAN",
+   "ioc:lali": "ECUADOR",
+   "ioc:lifo": "NEW CALEDONIA",
+   "ioc:lomb": "PAPUA NEW GUINEA",
+   "ioc:mala": "PALAU",
+   "ioc:marsh": "MARSHALL ISLANDS",
+   "ioc:mera": "JAPAN",
+   "ioc:mnza": "MEXICO",
+   "ioc:nkfa": "TONGA",
+   "ioc:nuku": "FRENCH POLYNESIA",
+   "ioc:ofun": "JAPAN",
+   "ioc:pape": "FRENCH POLYNESIA",
+   "ioc:petr": "RUSSIA",
+   "ioc:quepo": "COSTA RICA",
+   "ioc:raro": "COOK ISLANDS",
+   "ioc:rbct": "KERMADEC ISLANDS",
+   "ioc:solo": "SOLOMON ISLANDS",
+   "ioc:talc": "CHILE",
+   "ioc:tara": "KIRIBATI",
+   "ioc:tumc2": "COLOMBIA",
+   "ioc:upol": "SAMOA",
+   "ioc:valp": "CHILE",
+   "ioc:vanu": "VANUATU",
+   "ioc:viti": "FIJI",
+   "ioc:xmas": "KIRIBATI",
+   "ioc:zihu": "MEXICO"
+  }
+ },
+ "grid": "pacific_4m_c2",
+ "min_h2": 0.3,
+ "n_pairs": 73,
+ "rule": "log f_g = mean over the gauge's pairs (observed H2 >= 0.3 m, model > 0) of log(O/M); region (>= 3 pairs) then global fallbacks",
+ "schema": "tsunamisim-v2-site-factors/1",
+ "source": {
+  "line": "raw USGS finite-fault models, first slice (runs/v2/hindcast/pacific_4m_c2)",
+  "metrics_sha256": {
+   "2010-02-27-maule": "7f789500cfdbd63b3a9fcba54492cd9932f26a64006613d5bb88a4011b38fc99",
+   "2011-03-11-tohoku": "3e46d684cb93326b17370764781274fe2d05a837a2c4fe69e04befdeeda42973",
+   "2012-10-28-haida-gwaii": "52fd0388cb1203a92b378eff9607054860aa6ecea165299606dc7e0185c3e0ed",
+   "2013-02-06-santa-cruz": "218b9b87715b0892a13827fb1822e6d04358bf83681adcc069ebfc3d0c227516",
+   "2014-04-01-iquique": "ec946aa5bbe727f0d85babe494f2f98922239efedcae55481aa216ace7bcfb7a",
+   "2015-09-16-illapel": "da6792b110dbddcb09e752278d1901a02e982e3788961b7ee58fb205c08de10a",
+   "2020-07-22-simeonof": "7a84d2a5f51ba270488342584f26083ab65f1d9720345ff5118f550040fb584b",
+   "2021-03-04-kermadec": "67a1001a676672bd65f06d1721d08ae5d1891bcafd0a725a990d774f58ec7c4d",
+   "2021-07-29-chignik": "0e02bf7c46971e79fc558429baf6acc878a10478dd62942b075635001f5ed186",
+   "2025-07-29-kamchatka": "c57177ed88d27c21e5a51d5ea5f8205feb1fb062f4da728ea77c9b04e519e1fa"
+  },
+  "note": "replace with the M1 gate line's all-event factors (the inverted sources, decision 9) when its gauge pairs are available"
+ },
+ "status": "provisional"
+}
