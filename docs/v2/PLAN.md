@@ -393,6 +393,17 @@ rewritten when M2 starts.
      is already represented by the source uncertainty; using the two-way value for σ_site would avoid counting it
      twice. The decision as written uses the one-way value.
 
+13. **V2 replaces V1 everywhere (2026-12-18, the maintainer's decision).** V2 ships on Tier 1 alone, without
+    waiting for Tier 2 (M4), and replaces V1 in the Hugging Face dataset, the Space and the README. Each describes
+    only the latest version. Tier 2 lands later as an update to the same release. V1 stays in the git history,
+    and its code and data layout stay in the repo where V2 reuses them.
+14. **All public data used is bundled (2026-12-18, the maintainer's decision).** This includes sources with no
+    explicit redistribution grant, such as the SRCMOD finite-fault models (Satake et al. 2013 for Tohoku, Lorito
+    et al. 2011 for Maule). Each is pinned in the manifest with citation, source URL, SHA-256, and the licence
+    "no explicit licence; redistributed at the maintainer's decision of 2026-12-18". This replaces the earlier
+    option of fetching them at build time. It extends D4 (a self-contained bundle). Where a source's own terms
+    forbid redistribution outright (none in V2 so far), the lead raises it with the maintainer before pinning.
+
 How M1 applies decisions 2–3 (implementation choices, fixed before any held-out comparison; details in
 `docs/v2/hindcast.md`):
 

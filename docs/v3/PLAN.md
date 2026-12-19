@@ -38,8 +38,10 @@ Guiding rules (V1/V2's, plus three):
 - **Held-out discipline (new).** Test data are never read by calibration code (enforced by a path guard and a test).
   A held-out protocol is written and committed before the model's first run on the test scenario, and each model
   version gets one clean run. Later runs on the same test are labelled post-look.
-- **Facts, not documents (new).** Pin a source file only when its terms allow redistribution; otherwise pin the
-  numbers (facts) with citation and keep the file under the git-ignored `raw/` with its hash.
+- **Documents too, where not forbidden (revised 2026-12-18).** By the maintainer's decision (V2 decision 14), source
+  files with no stated licence are pinned as well as their numbers. Files whose terms forbid redistribution
+  outright (the Miyagi PDF, anything from NIED) stay facts only, with the file kept under the git-ignored `raw/`
+  with its hash. Until 2026-12-18 the rule was facts only for any file without a redistribution grant.
 - **Synthetic NIED feeds only (new).** No NIED record is fetched, stored or redistributed.
 
 ## Package layout
@@ -331,6 +333,12 @@ PDF (copyright, quotation only), the Honolulu AAR PDF (vendor co-prepared, no wa
 checked), and anything from NIED.
 
 ## Decisions for the lead
+
+Decisions 1 and 2 are settled by the maintainer's licence decision of 2026-12-18 (V2 decision 14). Pin the
+bousai.go.jp PDFs and the Honolulu AAR PDF. Pin the CC BY-ND paper unchanged; the licence allows verbatim copies.
+The Miyagi PDF stays facts only: its terms forbid reproduction beyond private use and quotation. This is to be done
+in V3's next round.
+
 
 1. **bousai.go.jp licence gap.** Options: (A) keep facts only, as now; (B) cite the older Cabinet Office terms (GSTU
    2.0) as covering these PDFs; (C) ask the agency. *Recommend A*: the numbers are facts and nothing needs the PDFs.
