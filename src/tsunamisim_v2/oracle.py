@@ -11,7 +11,8 @@ I_t, everything the agent could have read by t:
   raw - tide_agent - f_g exp(eps) s_i(t), with the AR model fitted on the 24 h before the origin;
 - every DART sample released by t: the standard 15-min samples (AR at 15 min, fitted on the 3 days before the
   origin) and the whole-minute event-mode samples (AR at 1 min, fitted on the DART emulator's own 1-min background
-  over the day before the origin), residuals against a tide fitted on the samples visible at the page.
+  over the day before the origin), residuals against a tide fitted on the samples visible at the page; the
+  event-mode residuals are re-levelled on their own back-filled samples before the origin (``dart_streams``).
 
 The log likelihood of a station is the conditional AR likelihood of ``realday.ar_loglik`` (conditional on the first
 p samples of every run of finite samples), so it is a sum of one-step innovation terms; an innovation counts from the
@@ -56,7 +57,7 @@ from . import discrepancy as Dz
 from . import magstream as MS
 from . import realday as R
 
-ORACLE_VERSION = "v2-oracle-0.2"
+ORACLE_VERSION = "v2-oracle-0.3"
 TABLE_KEYS = ("a1", "a2", "a3", "apost", "b", "p")
 THETA = scoring.THETA
 LEAD_BINS_MIN = ((1, 15), (16, 30), (31, 60))
@@ -68,6 +69,7 @@ AR_ORDER = 2
 GAUGE_FIT_S = 86400.0          # gauge AR fit window: the 24 h before the origin
 DART15_FIT_S = 3 * 86400.0     # DART 15-min AR fit window: the 3 days before the origin
 DART1_FIT_S = 86400.0          # DART 1-min AR fit window (emulated background): the day before the origin
+DART1_LEVEL_N = 15             # event-mode residuals re-levelled on the median of their last 15 samples before the origin
 CHUNK = 2048                   # scenarios per block in the station likelihood
 
 
@@ -948,7 +950,14 @@ def dart_streams(d, origin: float, t_page: float, horizon: float, row: int, nois
     and signal, so they carry no information about the scenario that the whole-minute samples do not). Residuals
     against ``dart_tide``. The 15-min AR model is fitted on the 3 days before the origin; the 1-min one on the
     DART emulator's 1-min background (``dartsim.background_level`` of the visible pre-origin 15-min samples plus
-    the station's AR noise, written to 1 mm) over the day before the origin."""
+    the station's AR noise, written to 1 mm) over the day before the origin.
+
+    The event-mode residuals are re-levelled: their median over the last DART1_LEVEL_N back-filled samples before
+    the origin is set to the AR model's mean. The tide is fitted on the 15-min samples visible at the page, which
+    can end hours before the origin (6-h batches), so its extrapolation is off by about 1.4 cm at the origin
+    (median over the catconv season; 4 cm at the 90th percentile), against a 1-min innovation sd near 1 mm. The
+    back-filled samples are released with the first event-mode samples (trigger + latency) and carry no signal, so
+    this is causal. ``model["level_m"]`` records the shift."""
     from . import dartsim
 
     predict, _method = dart_tide(d, origin, t_page)
@@ -978,8 +987,12 @@ def dart_streams(d, origin: float, t_page: float, horizon: float, row: int, nois
             t0 = float(te.min()) - 60.0 * AR_ORDER
             n = round((float(te.max()) - t0) / 60.0) + 1
             grid, h, rel = _grid_series(t0, 60.0, n, te, d.height[mev], d.release[mev])
+            e1 = h - predict(grid)
+            pre = np.flatnonzero((grid < origin) & np.isfinite(e1))[-DART1_LEVEL_N:]
+            level = float(np.median(e1[pre])) - float(model["mean"]) if pre.size >= DART1_LEVEL_N else 0.0
+            model["level_m"] = level
             out.append(Stream(sid=f"dart1:{d.station}", kind="dart1", rkind="dart", row=row, t=grid,
-                              e=h - predict(grid), release=rel, model=model, uplift=True))
+                              e=e1 - level, release=rel, model=model, uplift=True))
     return out
 
 

@@ -61,7 +61,10 @@ from tsunamisim_v2 import oracle as O
 from tsunamisim_v2 import zonedisc as ZD
 
 SEASONS = ROOT / "runs" / "v2" / "seasons"
-GENERATOR_VERSION = "v2-season-3"
+GENERATOR_VERSION = "v2-season-4"
+# a step this large between consecutive real 15-min DART samples is a redeployment or a sensor reset, not sea level:
+# such a DART is left out of the episode (v2-season-4; the real-day pool holds steps of 8 m to 2 km)
+DART_STEP_M = 1.0
 DATA_V2 = ROOT / "data" / "v2"
 DEFAULT_INPUTS = {
     "receivers": DATA_V2 / "greens" / "receivers_pacific_4m_c2.json",
@@ -240,6 +243,12 @@ class RealDays:
         return [(t, h) for t, tt, h in self.RD.dart_rows(station, t0, t1) if tt == 1 and math.isfinite(h)]
 
 
+def dart_level_step(bg: list[tuple[float, float]]) -> float:
+    """The largest change between consecutive samples (in time order, across gaps) of a real 15-min DART record."""
+    h = np.array([x[1] for x in sorted(bg)], np.float64)
+    return float(np.max(np.abs(np.diff(h)))) if h.size > 1 else 0.0
+
+
 def dart_position(meta: dict, t: float) -> tuple[float, float] | None:
     """V1's rule (scripts/fetch_dart.position_at): the NCEI deployment in place at t, else NDBC's current position."""
     for dep in meta.get("deployments", []):
@@ -407,7 +416,7 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
     # step 3a: gauges (real raw + Tier-1 signal; V1's tide_agent from the real pre-origin record)
     t0 = time.time()
     gauges, dropped = [], {"gauge_no_data": [], "gauge_off_lattice": [], "gauge_no_receiver": [],
-                           "dart_no_position": [], "dart_no_receiver": [], "dart_no_data": []}
+                           "dart_no_position": [], "dart_no_receiver": [], "dart_no_data": [], "dart_level_step": []}
     for gid in sorted({g for g in ph.cat.gauge_ids if g}):
         if gid not in ph.rmap["gauge"]:
             dropped["gauge_no_receiver"].append(gid)
@@ -446,6 +455,9 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
         pre = [x for x in bg if origin - D1.WINDOW_BEFORE_S <= x[0] < origin]
         if len(pre) < 96:          # less than a day of 15-min samples in the 3 days before the origin
             dropped["dart_no_data"].append(st)
+            continue
+        if dart_level_step(bg) > DART_STEP_M:
+            dropped["dart_level_step"].append(st)
             continue
         eta = np.zeros(ph.store.t_s.size)
         G = ph.store.G["dart"]

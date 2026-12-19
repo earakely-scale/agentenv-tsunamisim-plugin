@@ -44,6 +44,16 @@ outcomes were computed with. The other 16 are the extra gauges.
   - At a gauge, the residual is raw − tide_agent and the signal is f_g·exp(ε_g)·Σ slip·G.
   - At a DART, the residual is height − tide and the signal is Σ slip·G minus its value at the origin, because a
     bottom-pressure sensor rides out the coseismic uplift, as the emulator models it.
+  - The event-mode residuals are re-levelled (v2-oracle-0.3). Their median over the last 15 back-filled samples
+    before the origin is set to the AR model's mean. Those samples carry no signal and are released with the first
+    event-mode samples (trigger + latency), so this is causal.
+    - Why: the tide is fitted on the 15-min samples visible at the page. Those can end hours before the origin
+      (6-h batches), so at the origin the tide is off by 1.4 cm (median over the catconv season; 4 cm at the 90th
+      percentile; 19 of 7,585 streams by more than 1 m). The 1-min innovation sd is about 1 mm.
+    - On the pre-origin samples, held out 30 min ahead, re-levelling cuts the rms error from 16σ to 3σ (medians;
+      44σ to 8σ at the 90th percentile).
+    - In the first catconv run one episode (index 328) had an 8 cm offset at DART 21416. It drew the posterior to a
+      wrong Mw 9.1 row in the first hour, and the Bayes action's realised cost was 55–99 against an expected 0.13.
   - The likelihood is a sum of one-step innovation terms. A term counts from the time its sample and the two
     samples before it are all visible. The tests check it against `ar_loglik` differences.
 
@@ -461,6 +471,17 @@ this experiment is the catalogue Bayes-risk gate (`catalogue.bayes_risk_stabilit
   station: it integrates their discrepancy and does not know each row's own residual. This shows how much of the
   collapse comes from the rows' zone residuals, which N does not dilute.
 
+**Run 1 and run 2** (written before run 2's results existed).
+
+- Run 1 (generator v2-season-3, oracle v2-oracle-0.2) completed 600 episodes. Checking it showed two defects in how
+  real DART records reach the oracle: redeployment steps, and the event-mode level (both described under "The
+  oracle" and "Which stations are used"). Run 1 is reported as found, beside run 2.
+- Run 2 (v2-season-4, v2-oracle-0.3) uses the same seed, so the same truths, days and origins. The rule is
+  applied to run 2.
+- Run 2's size, 1,200 episodes, was fixed before any run-2 result was seen. Run 1's paired SE for 20k → 40k was
+  0.40% of risk at 600 episodes; 1,200 brings it near 0.28%, which is what a change near 1.5% needs to be resolved
+  under 2%. The report also gives run 2 at its first 600 episodes.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
@@ -487,13 +508,24 @@ this experiment is the catalogue Bayes-risk gate (`catalogue.bayes_risk_stabilit
    - DART 1-min samples: AR(2) fitted on the emulator's own 1-min background over the day before the origin, built
      from the station's AR model plus the background level, written to the millimetre.
    - Innovation sd floors: 1 mm for gauges and 15-min DART samples, 0.2 mm for 1-min DART samples.
-   - DART tide: V1's `tide_fit` on the pre-origin samples visible at the page, kept fixed for the episode.
+   - DART tide: V1's `tide_fit` on the pre-origin samples visible at the page, kept fixed for the episode. The
+     event-mode residuals are then re-levelled on their own back-filled pre-origin samples (v2-oracle-0.3).
    - Decision 12 found the DART AR coverage too low (0.63). If SBC fails because of the DARTs, inflate their
      variance.
 8. **Which stations are used.**
    - A gauge needs a receiver in the Green's-function store.
    - A DART needs a receiver within 50 km of its real-day position (V1's rule: the deployment in place, else the
      current position) and at least a day of 15-min data in the 3 days before the origin.
+   - **A DART is left out if its real 15-min record steps by more than 1 m between consecutive samples**
+     (v2-season-4, `dropped.dart_level_step`). Such a step is a redeployment or a sensor reset, not sea level; the
+     pool holds steps from 8 m to 2 km. The check runs on the real record over the emulator's whole span, before
+     the signal is added, and across gaps, so it also drops a few tidal swings across long gaps. Dropping is the
+     conservative side. In the catconv season it drops about 0.5 of about 25 DARTs per episode.
+     - Why: the oracle's tide sees only one side of the step, so the residuals on the other side are off by metres.
+       In the first catconv run (v2-season-3) three of 600 episodes had a step between the page's tide fit and the
+       data used (DARTs 21415, 21416, 21419; 35–87 m). The oracle put all its weight on a wrong row from 60 min at
+       the latest, with margins of 10⁶–10⁹ nats. In two of them the Bayes action's realised cost was 190–264
+       against an expected 0.1–0.2; in the third the wrong row's outcomes happened to be harmless.
    - The generator and the oracle apply the same rules. A gauge whose samples are off the 60-s lattice would be
      dropped; none has been seen.
    - Six pool DARTs have no receiver: 21346, 21347, 21348, 46451, 46452 and 56001.
