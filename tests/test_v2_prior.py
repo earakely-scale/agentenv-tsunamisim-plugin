@@ -1,0 +1,121 @@
+"""V2 Tier-1 prior: magnitude law, rupture size, slip field, hypocentre, determinism, site term."""
+
+import math
+
+import numpy as np
+import pytest
+
+from tsunamisim_v2 import faults, prior
+
+
+@pytest.fixture(scope="module")
+def pr():
+    return prior.Prior(prior.load_params("kuril_kamchatka"), faults.load_basis("kuril_kamchatka"))
+
+
+def test_params_are_versioned_in_one_file():
+    p = prior.load_params("kuril_kamchatka")
+    assert p["prior_version"].startswith("v2-prior-kk-")
+    assert p["magnitude"]["mw_min"] == 7.5 and p["magnitude"]["mw_max"] == 9.3
+    assert p["site_term"]["sigma_ln"] == 0.38
+    assert abs(math.log10(p["magnitude"]["corner_moment_nm"]) - (1.5 * 9.58 + 9.05)) < 1e-12
+    assert "source_error" in p
+
+
+def test_bessel_k1_against_tabulated_values():
+    x = np.array([0.1, 0.5, 1.0, 2.0, 2.5, 5.0])
+    ref = np.array([9.853844780870606, 1.656441120003301, 0.601907230197235, 0.139865881816522,
+                    0.073890816347848, 0.004044613445452])
+    assert np.max(np.abs(prior.bessel_k1(x) / ref - 1)) < 1e-6
+    assert prior.von_karman_h1(np.array([0.0]))[0] == 1.0
+
+
+def test_tapered_gr_cdf_and_inverse(pr):
+    mw = np.linspace(7.5, 9.3, 50)
+    c = pr.mw_cdf(mw)
+    assert c[0] == 0.0 and abs(c[-1] - 1.0) < 1e-12 and np.all(np.diff(c) > 0)
+    for u in (0.01, 0.3, 0.77, 0.999):
+        assert abs(float(pr.mw_cdf(pr.mw_from_u(u))) - u) < 1e-9
+    # density integrates to 1 and matches the CDF's derivative
+    g = np.linspace(7.5, 9.3, 20001)
+    assert abs(np.trapezoid(pr.mw_pdf(g), g) - 1.0) < 1e-4
+    k = 7000
+    assert abs((pr.mw_cdf(g[k + 1]) - pr.mw_cdf(g[k - 1])) / (g[k + 1] - g[k - 1]) - pr.mw_pdf(g[k])) < 1e-3
+    # the taper: the corner moment pulls the tail below a pure power law
+    assert pr.survival(prior.mw_to_m0(9.0)) < (pr.m_t / prior.mw_to_m0(9.0)) ** pr.beta
+
+
+def test_sampled_magnitudes_follow_the_law(pr):
+    mw = np.array([pr.scenario(7, i).mw for i in range(3000)])
+    assert mw.min() >= 7.5 and mw.max() <= 9.3
+    srt = np.sort(mw)
+    ks = np.max(np.abs(pr.mw_cdf(srt) - np.arange(1, srt.size + 1) / srt.size))
+    assert ks < 1.63 / math.sqrt(srt.size)          # Kolmogorov-Smirnov at 1 %
+
+
+def test_allen_hayes_medians(pr):
+    assert abs(pr.median_length_km(8.0) - 10 ** (-2.90 + 0.63 * 8.0)) < 1e-9
+    assert abs(pr.median_width_km(8.0) - 10 ** (-1.91 + 0.48 * 8.0)) < 1e-9
+    assert pr.median_width_km(9.2) == 10 ** 2.29                  # saturated above the hinge
+    assert abs(pr.median_width_km(8.75) - 10 ** 2.29) < 0.2       # continuous at the hinge
+
+
+def test_scenario_is_deterministic_and_matches_its_moment(pr):
+    a, b = pr.scenario(11, 3), pr.scenario(11, 3)
+    assert a == b
+    assert pr.scenario(11, 4) != a and pr.scenario(12, 3) != a
+    mu = pr.p["slip"]["rigidity_pa"]
+    for i in range(40):
+        s = pr.scenario(5, i)
+        assert len(s.units) == s.n_col * s.n_row and len(set(s.units)) == len(s.units)
+        assert all(x > 0 for x in s.slip_m)
+        m0 = mu * float(np.sum(pr.area_m2[s.units] * np.array(s.slip_m)))
+        assert abs(prior.m0_to_mw(m0) - s.mw) < 1e-5
+        assert s.hypo_unit in s.units
+        rows = {pr.basis.sources[u].row for u in s.units}
+        cols = {pr.basis.sources[u].col for u in s.units}
+        assert rows == set(range(s.row0, s.row0 + s.n_row)) and cols == set(range(s.col0, s.col0 + s.n_col))
+
+
+def test_conditioning_on_magnitude_and_column(pr):
+    rng = np.random.Generator(np.random.PCG64(3))
+    for _ in range(30):
+        s = pr.sample(rng, mw=8.6, cover_col=40)
+        assert s.mw == 8.6 and s.col0 <= 40 < s.col0 + s.n_col
+    lat, lon = pr.basis.sources[pr.basis.index(3, 17)].lat, pr.basis.sources[pr.basis.index(3, 17)].lon
+    assert pr.column_of(lat, lon) == 17
+
+
+def test_slip_field_is_lognormal_and_tapered(pr):
+    """Over many Mw 9.1 ruptures (the full width), log slip is roughly normal with the field's CV, and the bottom row
+    carries less slip than the rows above it (the down-dip taper)."""
+    rng = np.random.Generator(np.random.PCG64(9))
+    cv, bottom, upper = [], [], []
+    for _ in range(60):
+        s = pr.sample(rng, mw=9.1)
+        x = np.array(s.slip_m)
+        r = np.array([pr.basis.sources[u].row for u in s.units])
+        cv.append(x.std() / x.mean())
+        bottom.append(x[r == r.max()].mean())
+        upper.append(x[r < r.max()].mean())
+    assert 0.3 < np.median(cv) < 1.0
+    assert np.mean(bottom) < np.mean(upper)
+
+
+def test_site_term_api(tmp_path):
+    tab = prior.fit_site_factors(
+        [{"gauge": "a", "obs": 1.0, "mod": 0.5}, {"gauge": "a", "obs": 2.0, "mod": 0.5},
+         {"gauge": "b", "obs": 0.6, "mod": 0.3}, {"gauge": "b", "obs": 0.1, "mod": 0.3},   # 0.1 m: not a fit pair
+         {"gauge": "c", "obs": 0.9, "mod": 0.3}],
+        {"a": "R1", "b": "R1", "c": "R1", "d": "R1", "e": "R2"})
+    assert abs(prior.site_factor(tab, "a") - math.sqrt(2.0 * 4.0)) < 1e-12
+    assert abs(prior.site_factor(tab, "b") - 2.0) < 1e-12
+    reg = math.exp((math.log(2) + math.log(4) + math.log(2) + math.log(3)) / 4)
+    assert abs(prior.site_factor(tab, "d") - reg) < 1e-12          # region fallback (4 pairs)
+    assert abs(prior.site_factor(tab, "e") - reg) < 1e-12          # no region factor: global (same pairs)
+    assert prior.site_factor(None, "x") == 1.0
+    p = prior.load_params("kuril_kamchatka")
+    eps = prior.draw_site_eps(np.random.Generator(np.random.PCG64(1)), 20000, p)
+    assert abs(eps.std() - 0.38) < 0.01 and abs(eps.mean()) < 0.01
+    assert abs(prior.site_scale(tab, "b", 0.1) - 2.0 * math.exp(0.1)) < 1e-12
+    assert prior.site_table_path(p, "pacific_4m").name == "site_factors_pacific_4m.json"
