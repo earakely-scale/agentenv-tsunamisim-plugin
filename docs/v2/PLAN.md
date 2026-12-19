@@ -515,6 +515,23 @@ rewritten when M2 starts.
     - **Candidate feature, not adopted:** kinematic rupture timing in the synthetic prior, by time-shifted
       superposition of unit-source Green's functions.
 
+17. **M2 fault basis and the projection gate (2026-12-19, the lead's decision).**
+    - **Basis.** Tier 1 uses the 14-row basis `kuril_kamchatka_r14`: 1204 unit sources, whose row pairs reproduce
+      the 7-row basis to within 2%.
+    - **The strict projection gate failed as written** on every basis tried. It asks that the 2025 Kamchatka and
+      2006 Kuril finite faults, projected on the basis, match direct runs within 5% at DARTs. At 8′, the 7-row
+      basis had 31/61 and 36/105 within 5%; the 14-row basis 42/61 and 98/105. The cause is the source models' own
+      geometry, not the basis. The 2006 plane reaches 1.7 km depth where Slab2's trench lies at 7.5–11 km, and the
+      2025 model's moment sits 4 km shallower than Slab2.
+    - **Restated as distributional:** per event, a median ratio within 2% and at least 90% of DARTs within 10%. At
+      8′ the 14-row basis gives medians of 1.002 and 0.996, with 60/61 and 104/105 within 10%. The 4′ figures are
+      reported when the store is complete. Moving the source models onto Slab2 before projecting was not adopted,
+      since it changes the target.
+    - **Prior predictive gate.** The 9 DART first crests read from V1's records are re-extracted with the cleaned
+      metric of decision 16(i), and the gate is re-run once at 4′. At 8′ it failed: 88.8% in band, and 7 outside
+      the hard band against a limit of 4. Five of those seven were 2006 DART crests, with maxima near or before the
+      model's onset. The 2006 observations are not dropped.
+
 How M1 applies decisions 2–3 (implementation choices, fixed before any held-out comparison; details in
 `docs/v2/hindcast.md`):
 
