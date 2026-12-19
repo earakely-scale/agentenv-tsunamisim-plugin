@@ -1,0 +1,60 @@
+{
+ "schema": "tsunamisim-v2-extra-darts/1",
+ "notes": "DARTs of the M2 real-day pool without a receiver from V1's event files, added so the oracle can score them: 21346-21348 and 46451-46452 appear in no V1 event file; 56001 does, but lies 0.4 km west of the grid's western edge (see greens.build_receivers). Positions are the NDBC station pages' current positions as recorded in the real-day pool (data/v2/realdays/stations.json of the real-days branch, 2026-12-18).",
+ "darts": [
+  {
+   "station": "21346",
+   "lat": 40.302,
+   "lon": 146.192,
+   "name": "21346 380km East of Iwate, Japan",
+   "owner": "Japanese Meteorological Agency",
+   "position_source": "ndbc_station_page",
+   "licence": "Distributed openly by NOAA NDBC; station owned by Japanese Meteorological Agency; no separate licence stated"
+  },
+  {
+   "station": "21347",
+   "lat": 39.601,
+   "lon": 145.799,
+   "name": "21347 320km East of Iwate, Japan",
+   "owner": "Japanese Meteorological Agency",
+   "position_source": "ndbc_station_page",
+   "licence": "Distributed openly by NOAA NDBC; station owned by Japanese Meteorological Agency; no separate licence stated"
+  },
+  {
+   "station": "21348",
+   "lat": 38.816,
+   "lon": 145.595,
+   "name": "21348 350km East of Miyagi, Japan",
+   "owner": "Japanese Meteorological Agency",
+   "position_source": "ndbc_station_page",
+   "licence": "Distributed openly by NOAA NDBC; station owned by Japanese Meteorological Agency; no separate licence stated"
+  },
+  {
+   "station": "46451",
+   "lat": 44.815,
+   "lon": -125.699,
+   "name": "PMEL 4G Test 1 - 83NM W of Newport, OR",
+   "owner": "PMEL (US Research System) DART\u00ae 4G",
+   "position_source": "ndbc_station_page",
+   "licence": "Distributed openly by NOAA NDBC; station owned by PMEL (US Research System) DART\u00ae 4G; no separate licence stated"
+  },
+  {
+   "station": "46452",
+   "lat": 44.807,
+   "lon": -125.759,
+   "name": "PMEL 4G Test 2 - 74NM West of Newport, OR",
+   "owner": "PMEL (US Research System) DART\u00ae 4G",
+   "position_source": "ndbc_station_page",
+   "licence": "Distributed openly by NOAA NDBC; station owned by PMEL (US Research System) DART\u00ae 4G; no separate licence stated"
+  },
+  {
+   "station": "56001",
+   "lat": -14.046,
+   "lon": 110.028,
+   "name": "Indian Ocean 1 - 1025km NW of Dampier",
+   "owner": "Australian Bureau of Meteorology",
+   "position_source": "ndbc_station_page",
+   "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated"
+  }
+ ]
+}

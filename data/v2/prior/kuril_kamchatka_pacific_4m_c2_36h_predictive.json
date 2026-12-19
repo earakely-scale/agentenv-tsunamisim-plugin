@@ -1,0 +1,1635 @@
+{
+ "all": {
+  "max_outside_hard": 4,
+  "n": 98,
+  "n_above_band": 10,
+  "n_below_band": 1,
+  "n_outside_hard": 7,
+  "pass": false,
+  "pit_mean": 0.5623,
+  "share_in_band": 0.8878
+ },
+ "criterion": ">= 90% of PITs in [0.025, 0.975] and at most the 99th percentile of Binomial(n, 0.01) outside [0.005, 0.995]",
+ "dart": {
+  "max_outside_hard": 2,
+  "n": 28,
+  "n_above_band": 7,
+  "n_below_band": 0,
+  "n_outside_hard": 6,
+  "pass": false,
+  "pit_mean": 0.591,
+  "share_in_band": 0.75
+ },
+ "draws": 1000,
+ "events": [
+  {
+   "col": 5,
+   "event": "1952-03-04",
+   "mag": 8.1,
+   "mw_mean": 8.102,
+   "ncei_id": 1817,
+   "rows": [
+    {
+     "event": "1952-03-04",
+     "id": "HI-HILO",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.0439,
+      "0.5": 0.11,
+      "0.95": 0.263
+     },
+     "ncei_id": 1817,
+     "non_interface": false,
+     "obs_m": 0.1,
+     "pit": 0.419
+    },
+    {
+     "event": "1952-03-04",
+     "id": "HI-HONOLULU",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.019,
+      "0.5": 0.0485,
+      "0.95": 0.1291
+     },
+     "ncei_id": 1817,
+     "non_interface": false,
+     "obs_m": 0.1,
+     "pit": 0.894
+    },
+    {
+     "event": "1952-03-04",
+     "id": "HI-KAHULUI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.097,
+      "0.5": 0.246,
+      "0.95": 0.625
+     },
+     "ncei_id": 1817,
+     "non_interface": false,
+     "obs_m": 0.3,
+     "pit": 0.6305
+    }
+   ]
+  },
+  {
+   "col": 74,
+   "event": "1952-11-04",
+   "mag": 9,
+   "mw_mean": 9.003,
+   "ncei_id": 1829,
+   "rows": [
+    {
+     "event": "1952-11-04",
+     "id": "HI-HILO",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.7349,
+      "0.5": 1.8655,
+      "0.95": 5.719
+     },
+     "ncei_id": 1829,
+     "non_interface": false,
+     "obs_m": 2.4,
+     "pit": 0.662
+    },
+    {
+     "event": "1952-11-04",
+     "id": "HI-HONOLULU",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.144,
+      "0.5": 0.398,
+      "0.95": 1.2014
+     },
+     "ncei_id": 1829,
+     "non_interface": false,
+     "obs_m": 1.3,
+     "pit": 0.953
+    },
+    {
+     "event": "1952-11-04",
+     "id": "HI-KAWAIHAE",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.3457,
+      "0.5": 0.872,
+      "0.95": 2.4703
+     },
+     "ncei_id": 1829,
+     "non_interface": false,
+     "obs_m": 0.6,
+     "pit": 0.2825
+    }
+   ]
+  },
+  {
+   "col": 22,
+   "event": "1958-11-06",
+   "mag": 8.3,
+   "mw_mean": 8.299,
+   "ncei_id": 1884,
+   "rows": [
+    {
+     "event": "1958-11-06",
+     "id": "HI-HILO",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.068,
+      "0.5": 0.185,
+      "0.95": 0.4702
+     },
+     "ncei_id": 1884,
+     "non_interface": false,
+     "obs_m": 0.2,
+     "pit": 0.553
+    },
+    {
+     "event": "1958-11-06",
+     "id": "HI-HONOLULU",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.03,
+      "0.5": 0.0755,
+      "0.95": 0.1891
+     },
+     "ncei_id": 1884,
+     "non_interface": false,
+     "obs_m": 0.1,
+     "pit": 0.706
+    },
+    {
+     "event": "1958-11-06",
+     "id": "HI-KAHULUI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.131,
+      "0.5": 0.342,
+      "0.95": 0.8951
+     },
+     "ncei_id": 1884,
+     "non_interface": false,
+     "obs_m": 0.3,
+     "pit": 0.4005
+    },
+    {
+     "event": "1958-11-06",
+     "id": "HI-NAWILIWILI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.062,
+      "0.5": 0.1535,
+      "0.95": 0.376
+     },
+     "ncei_id": 1884,
+     "non_interface": false,
+     "obs_m": 0.1,
+     "pit": 0.233
+    }
+   ]
+  },
+  {
+   "col": 72,
+   "event": "1959-05-04",
+   "mag": 8.2,
+   "mw_mean": 8.209,
+   "ncei_id": 1890,
+   "rows": [
+    {
+     "event": "1959-05-04",
+     "id": "HI-HILO",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.11,
+      "0.5": 0.324,
+      "0.95": 0.9418
+     },
+     "ncei_id": 1890,
+     "non_interface": false,
+     "obs_m": 0.1,
+     "pit": 0.037
+    },
+    {
+     "event": "1959-05-04",
+     "id": "HI-HONOLULU",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.027,
+      "0.5": 0.073,
+      "0.95": 0.193
+     },
+     "ncei_id": 1890,
+     "non_interface": false,
+     "obs_m": 0.1,
+     "pit": 0.7035
+    },
+    {
+     "event": "1959-05-04",
+     "id": "HI-KAHULUI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.2249,
+      "0.5": 0.621,
+      "0.95": 1.6511
+     },
+     "ncei_id": 1890,
+     "non_interface": false,
+     "obs_m": 0.2,
+     "pit": 0.037
+    },
+    {
+     "event": "1959-05-04",
+     "id": "HI-NAWILIWILI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.047,
+      "0.5": 0.13,
+      "0.95": 0.358
+     },
+     "ncei_id": 1890,
+     "non_interface": false,
+     "obs_m": 0.1,
+     "pit": 0.354
+    }
+   ]
+  },
+  {
+   "col": 26,
+   "event": "1963-10-13",
+   "mag": 8.5,
+   "mw_mean": 8.497,
+   "ncei_id": 1947,
+   "rows": [
+    {
+     "event": "1963-10-13",
+     "id": "HI-HILO",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.097,
+      "0.5": 0.276,
+      "0.95": 0.73
+     },
+     "ncei_id": 1947,
+     "non_interface": false,
+     "obs_m": 0.4,
+     "pit": 0.746
+    },
+    {
+     "event": "1963-10-13",
+     "id": "HI-HONOLULU",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.046,
+      "0.5": 0.112,
+      "0.95": 0.278
+     },
+     "ncei_id": 1947,
+     "non_interface": false,
+     "obs_m": 0.2,
+     "pit": 0.8515
+    },
+    {
+     "event": "1963-10-13",
+     "id": "HI-KAHULUI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.22,
+      "0.5": 0.551,
+      "0.95": 1.5111
+     },
+     "ncei_id": 1947,
+     "non_interface": false,
+     "obs_m": 0.4,
+     "pit": 0.298
+    },
+    {
+     "event": "1963-10-13",
+     "id": "HI-NAWILIWILI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.089,
+      "0.5": 0.213,
+      "0.95": 0.5401
+     },
+     "ncei_id": 1947,
+     "non_interface": false,
+     "obs_m": 0.2,
+     "pit": 0.449
+    }
+   ]
+  },
+  {
+   "col": 28,
+   "event": "1963-10-20",
+   "mag": 7.9,
+   "mw_mean": 7.899,
+   "ncei_id": 1948,
+   "rows": [
+    {
+     "event": "1963-10-20",
+     "id": "HI-HILO",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.038,
+      "0.5": 0.088,
+      "0.95": 0.224
+     },
+     "ncei_id": 1948,
+     "non_interface": false,
+     "obs_m": 0.1,
+     "pit": 0.587
+    },
+    {
+     "event": "1963-10-20",
+     "id": "HI-HONOLULU",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.011,
+      "0.5": 0.029,
+      "0.95": 0.069
+     },
+     "ncei_id": 1948,
+     "non_interface": false,
+     "obs_m": 0.1,
+     "pit": 0.992
+    },
+    {
+     "event": "1963-10-20",
+     "id": "HI-KAHULUI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.049,
+      "0.5": 0.1415,
+      "0.95": 0.3693
+     },
+     "ncei_id": 1948,
+     "non_interface": false,
+     "obs_m": 0.4,
+     "pit": 0.9635
+    },
+    {
+     "event": "1963-10-20",
+     "id": "HI-NAWILIWILI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.027,
+      "0.5": 0.067,
+      "0.95": 0.166
+     },
+     "ncei_id": 1948,
+     "non_interface": false,
+     "obs_m": 0.1,
+     "pit": 0.766
+    }
+   ]
+  },
+  {
+   "col": 0,
+   "event": "1968-05-16",
+   "mag": 8.2,
+   "mw_mean": 8.2,
+   "ncei_id": 2000,
+   "rows": [
+    {
+     "event": "1968-05-16",
+     "id": "HI-HILO",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.056,
+      "0.5": 0.133,
+      "0.95": 0.3283
+     },
+     "ncei_id": 2000,
+     "non_interface": false,
+     "obs_m": 0.3,
+     "pit": 0.9285
+    },
+    {
+     "event": "1968-05-16",
+     "id": "HI-HONOLULU",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.024,
+      "0.5": 0.068,
+      "0.95": 0.176
+     },
+     "ncei_id": 2000,
+     "non_interface": false,
+     "obs_m": 0.1,
+     "pit": 0.7585
+    },
+    {
+     "event": "1968-05-16",
+     "id": "HI-KAHULUI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.129,
+      "0.5": 0.3115,
+      "0.95": 0.828
+     },
+     "ncei_id": 2000,
+     "non_interface": false,
+     "obs_m": 0.5,
+     "pit": 0.7855
+    },
+    {
+     "event": "1968-05-16",
+     "id": "HI-NAWILIWILI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.0469,
+      "0.5": 0.11,
+      "0.95": 0.27
+     },
+     "ncei_id": 2000,
+     "non_interface": false,
+     "obs_m": 0.2,
+     "pit": 0.8635
+    }
+   ]
+  },
+  {
+   "col": 18,
+   "event": "1969-08-11",
+   "mag": 8.2,
+   "mw_mean": 8.198,
+   "ncei_id": 2015,
+   "rows": [
+    {
+     "event": "1969-08-11",
+     "id": "HI-HILO",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.058,
+      "0.5": 0.1465,
+      "0.95": 0.362
+     },
+     "ncei_id": 2015,
+     "non_interface": false,
+     "obs_m": 0.2,
+     "pit": 0.7135
+    },
+    {
+     "event": "1969-08-11",
+     "id": "HI-HONOLULU",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.025,
+      "0.5": 0.06,
+      "0.95": 0.147
+     },
+     "ncei_id": 2015,
+     "non_interface": false,
+     "obs_m": 0.2,
+     "pit": 0.977
+    },
+    {
+     "event": "1969-08-11",
+     "id": "HI-KAHULUI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.1179,
+      "0.5": 0.317,
+      "0.95": 0.7734
+     },
+     "ncei_id": 2015,
+     "non_interface": false,
+     "obs_m": 0.22,
+     "pit": 0.2705
+    },
+    {
+     "event": "1969-08-11",
+     "id": "HI-NAWILIWILI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.049,
+      "0.5": 0.116,
+      "0.95": 0.287
+     },
+     "ncei_id": 2015,
+     "non_interface": false,
+     "obs_m": 0.2,
+     "pit": 0.843
+    }
+   ]
+  },
+  {
+   "col": 12,
+   "event": "1973-06-17",
+   "mag": 7.7,
+   "mw_mean": 7.703,
+   "ncei_id": 2060,
+   "rows": [
+    {
+     "event": "1973-06-17",
+     "id": "HI-HILO",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.018,
+      "0.5": 0.043,
+      "0.95": 0.109
+     },
+     "ncei_id": 2060,
+     "non_interface": false,
+     "obs_m": 0.1,
+     "pit": 0.9375
+    },
+    {
+     "event": "1973-06-17",
+     "id": "HI-HONOLULU",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.007,
+      "0.5": 0.016,
+      "0.95": 0.041
+     },
+     "ncei_id": 2060,
+     "non_interface": false,
+     "obs_m": 0.1,
+     "pit": 1.0
+    },
+    {
+     "event": "1973-06-17",
+     "id": "HI-KAHULUI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.037,
+      "0.5": 0.092,
+      "0.95": 0.231
+     },
+     "ncei_id": 2060,
+     "non_interface": false,
+     "obs_m": 0.15,
+     "pit": 0.812
+    },
+    {
+     "event": "1973-06-17",
+     "id": "HI-NAWILIWILI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.014,
+      "0.5": 0.04,
+      "0.95": 0.126
+     },
+     "ncei_id": 2060,
+     "non_interface": false,
+     "obs_m": 0.1,
+     "pit": 0.906
+    }
+   ]
+  },
+  {
+   "col": 64,
+   "event": "1993-06-08",
+   "mag": 7.5,
+   "mw_mean": 7.577,
+   "ncei_id": 2218,
+   "rows": [
+    {
+     "event": "1993-06-08",
+     "id": "HI-HILO",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.02,
+      "0.5": 0.06,
+      "0.95": 0.147
+     },
+     "ncei_id": 2218,
+     "non_interface": false,
+     "obs_m": 0.06,
+     "pit": 0.5015
+    }
+   ]
+  },
+  {
+   "col": 17,
+   "event": "1994-10-04",
+   "mag": 8.3,
+   "mw_mean": 8.302,
+   "ncei_id": 2230,
+   "rows": [
+    {
+     "event": "1994-10-04",
+     "id": "HI-HILO",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.071,
+      "0.5": 0.171,
+      "0.95": 0.439
+     },
+     "ncei_id": 2230,
+     "non_interface": true,
+     "obs_m": 0.16,
+     "pit": 0.4475
+    },
+    {
+     "event": "1994-10-04",
+     "id": "HI-HONOLULU",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.029,
+      "0.5": 0.078,
+      "0.95": 0.19
+     },
+     "ncei_id": 2230,
+     "non_interface": true,
+     "obs_m": 0.06,
+     "pit": 0.318
+    },
+    {
+     "event": "1994-10-04",
+     "id": "HI-KAHULUI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.1489,
+      "0.5": 0.413,
+      "0.95": 1.0226
+     },
+     "ncei_id": 2230,
+     "non_interface": true,
+     "obs_m": 0.44,
+     "pit": 0.5475
+    },
+    {
+     "event": "1994-10-04",
+     "id": "HI-KAWAIHAE",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.079,
+      "0.5": 0.195,
+      "0.95": 0.4791
+     },
+     "ncei_id": 2230,
+     "non_interface": true,
+     "obs_m": 0.09,
+     "pit": 0.0805
+    },
+    {
+     "event": "1994-10-04",
+     "id": "HI-NAWILIWILI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.057,
+      "0.5": 0.14,
+      "0.95": 0.359
+     },
+     "ncei_id": 2230,
+     "non_interface": true,
+     "obs_m": 0.18,
+     "pit": 0.648
+    }
+   ]
+  },
+  {
+   "col": 25,
+   "event": "1995-12-03",
+   "mag": 7.9,
+   "mw_mean": 7.905,
+   "ncei_id": 2257,
+   "rows": [
+    {
+     "event": "1995-12-03",
+     "id": "HI-HILO",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.037,
+      "0.5": 0.094,
+      "0.95": 0.2341
+     },
+     "ncei_id": 2257,
+     "non_interface": false,
+     "obs_m": 0.06,
+     "pit": 0.2175
+    },
+    {
+     "event": "1995-12-03",
+     "id": "HI-KAHULUI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.049,
+      "0.5": 0.1495,
+      "0.95": 0.379
+     },
+     "ncei_id": 2257,
+     "non_interface": false,
+     "obs_m": 0.1,
+     "pit": 0.2815
+    }
+   ]
+  },
+  {
+   "col": 85,
+   "event": "1997-12-05",
+   "mag": 7.8,
+   "mw_mean": 7.799,
+   "ncei_id": 2277,
+   "rows": [
+    {
+     "event": "1997-12-05",
+     "id": "HI-HILO",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.067,
+      "0.5": 0.1965,
+      "0.95": 0.5561
+     },
+     "ncei_id": 2277,
+     "non_interface": false,
+     "obs_m": 0.24,
+     "pit": 0.625
+    },
+    {
+     "event": "1997-12-05",
+     "id": "HI-HONOLULU",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.013,
+      "0.5": 0.038,
+      "0.95": 0.093
+     },
+     "ncei_id": 2277,
+     "non_interface": false,
+     "obs_m": 0.03,
+     "pit": 0.348
+    },
+    {
+     "event": "1997-12-05",
+     "id": "HI-KAHULUI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.115,
+      "0.5": 0.314,
+      "0.95": 0.8344
+     },
+     "ncei_id": 2277,
+     "non_interface": false,
+     "obs_m": 0.3,
+     "pit": 0.4665
+    },
+    {
+     "event": "1997-12-05",
+     "id": "HI-NAWILIWILI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.02,
+      "0.5": 0.062,
+      "0.95": 0.204
+     },
+     "ncei_id": 2277,
+     "non_interface": false,
+     "obs_m": 0.07,
+     "pit": 0.56
+    }
+   ]
+  },
+  {
+   "col": 3,
+   "event": "2003-09-25",
+   "mag": 8.3,
+   "mw_mean": 8.303,
+   "ncei_id": 2406,
+   "rows": [
+    {
+     "event": "2003-09-25",
+     "id": "HI-HILO",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.064,
+      "0.5": 0.163,
+      "0.95": 0.389
+     },
+     "ncei_id": 2406,
+     "non_interface": false,
+     "obs_m": 0.07,
+     "pit": 0.067
+    },
+    {
+     "event": "2003-09-25",
+     "id": "HI-HONOLULU",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.026,
+      "0.5": 0.075,
+      "0.95": 0.1931
+     },
+     "ncei_id": 2406,
+     "non_interface": false,
+     "obs_m": 0.03,
+     "pit": 0.076
+    },
+    {
+     "event": "2003-09-25",
+     "id": "HI-KAHULUI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.1429,
+      "0.5": 0.3805,
+      "0.95": 0.941
+     },
+     "ncei_id": 2406,
+     "non_interface": false,
+     "obs_m": 0.2,
+     "pit": 0.161
+    },
+    {
+     "event": "2003-09-25",
+     "id": "HI-KAWAIHAE",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.076,
+      "0.5": 0.183,
+      "0.95": 0.481
+     },
+     "ncei_id": 2406,
+     "non_interface": false,
+     "obs_m": 0.05,
+     "pit": 0.005
+    }
+   ]
+  },
+  {
+   "col": 39,
+   "event": "2006-11-15",
+   "mag": 8.3,
+   "mw_mean": 8.3,
+   "ncei_id": 3016,
+   "rows": [
+    {
+     "event": "2006-11-15",
+     "id": "dart:46402:848:644",
+     "kind": "dart_v1",
+     "model_q": {
+      "0.05": 0.0083,
+      "0.5": 0.0178,
+      "0.95": 0.034
+     },
+     "ncei_id": 3016,
+     "non_interface": false,
+     "obs_m": 0.0913,
+     "pit": 0.999
+    },
+    {
+     "event": "2006-11-15",
+     "id": "dart:46403:859:698",
+     "kind": "dart_v1",
+     "model_q": {
+      "0.05": 0.0063,
+      "0.5": 0.0135,
+      "0.95": 0.0305
+     },
+     "ncei_id": 3016,
+     "non_interface": false,
+     "obs_m": 0.117,
+     "pit": 0.999
+    },
+    {
+     "event": "2006-11-15",
+     "id": "dart:46408:837:600",
+     "kind": "dart_v1",
+     "model_q": {
+      "0.05": 0.012,
+      "0.5": 0.031,
+      "0.95": 0.0627
+     },
+     "ncei_id": 3016,
+     "non_interface": false,
+     "obs_m": 0.043,
+     "pit": 0.783
+    },
+    {
+     "event": "2006-11-15",
+     "id": "dart:46409:878:763",
+     "kind": "dart_v1",
+     "model_q": {
+      "0.05": 0.0031,
+      "0.5": 0.0064,
+      "0.95": 0.0126
+     },
+     "ncei_id": 3016,
+     "non_interface": false,
+     "obs_m": 0.103,
+     "pit": 1.0
+    },
+    {
+     "event": "2006-11-15",
+     "id": "dart:46411:761:922",
+     "kind": "dart_v1",
+     "model_q": {
+      "0.05": 0.0035,
+      "0.5": 0.0182,
+      "0.95": 0.0438
+     },
+     "ncei_id": 3016,
+     "non_interface": false,
+     "obs_m": 0.051,
+     "pit": 0.977
+    },
+    {
+     "event": "2006-11-15",
+     "id": "dart:46413:831:558",
+     "kind": "dart_v1",
+     "model_q": {
+      "0.05": 0.015,
+      "0.5": 0.0415,
+      "0.95": 0.0904
+     },
+     "ncei_id": 3016,
+     "non_interface": false,
+     "obs_m": 0.0581,
+     "pit": 0.772
+    },
+    {
+     "event": "2006-11-15",
+     "id": "dart:46419:828:904",
+     "kind": "dart_v1",
+     "model_q": {
+      "0.05": 0.0065,
+      "0.5": 0.015,
+      "0.95": 0.0306
+     },
+     "ncei_id": 3016,
+     "non_interface": false,
+     "obs_m": 0.0543,
+     "pit": 0.997
+    },
+    {
+     "event": "2006-11-15",
+     "id": "dart:51407:612:701",
+     "kind": "dart_v1",
+     "model_q": {
+      "0.05": 0.0117,
+      "0.5": 0.0244,
+      "0.95": 0.0473
+     },
+     "ncei_id": 3016,
+     "non_interface": false,
+     "obs_m": 0.0649,
+     "pit": 0.997
+    },
+    {
+     "event": "2006-11-15",
+     "id": "HI-HILO",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.091,
+      "0.5": 0.268,
+      "0.95": 0.7512
+     },
+     "ncei_id": 3016,
+     "non_interface": false,
+     "obs_m": 0.48,
+     "pit": 0.82
+    },
+    {
+     "event": "2006-11-15",
+     "id": "HI-HONOLULU",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.038,
+      "0.5": 0.099,
+      "0.95": 0.275
+     },
+     "ncei_id": 3016,
+     "non_interface": false,
+     "obs_m": 0.17,
+     "pit": 0.7905
+    },
+    {
+     "event": "2006-11-15",
+     "id": "HI-KAHULUI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.161,
+      "0.5": 0.4225,
+      "0.95": 1.1134
+     },
+     "ncei_id": 3016,
+     "non_interface": false,
+     "obs_m": 0.8,
+     "pit": 0.853
+    },
+    {
+     "event": "2006-11-15",
+     "id": "HI-KAWAIHAE",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.081,
+      "0.5": 0.226,
+      "0.95": 0.5751
+     },
+     "ncei_id": 3016,
+     "non_interface": false,
+     "obs_m": 0.33,
+     "pit": 0.731
+    },
+    {
+     "event": "2006-11-15",
+     "id": "HI-NAWILIWILI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.067,
+      "0.5": 0.178,
+      "0.95": 0.4911
+     },
+     "ncei_id": 3016,
+     "non_interface": false,
+     "obs_m": 0.44,
+     "pit": 0.923
+    }
+   ]
+  },
+  {
+   "col": 40,
+   "event": "2007-01-13",
+   "mag": 8.1,
+   "mw_mean": 8.096,
+   "ncei_id": 3019,
+   "rows": [
+    {
+     "event": "2007-01-13",
+     "id": "dart:21414:832:512",
+     "kind": "dart",
+     "model_q": {
+      "0.05": 0.0145,
+      "0.5": 0.0318,
+      "0.95": 0.0626
+     },
+     "ncei_id": 3019,
+     "non_interface": true,
+     "obs_m": 0.03,
+     "pit": 0.435
+    },
+    {
+     "event": "2007-01-13",
+     "id": "HI-HILO",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.065,
+      "0.5": 0.201,
+      "0.95": 0.5433
+     },
+     "ncei_id": 3019,
+     "non_interface": true,
+     "obs_m": 0.11,
+     "pit": 0.1825
+    },
+    {
+     "event": "2007-01-13",
+     "id": "HI-HONOLULU",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.024,
+      "0.5": 0.063,
+      "0.95": 0.17
+     },
+     "ncei_id": 3019,
+     "non_interface": true,
+     "obs_m": 0.06,
+     "pit": 0.463
+    },
+    {
+     "event": "2007-01-13",
+     "id": "HI-KAHULUI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.099,
+      "0.5": 0.263,
+      "0.95": 0.6704
+     },
+     "ncei_id": 3019,
+     "non_interface": true,
+     "obs_m": 0.17,
+     "pit": 0.237
+    },
+    {
+     "event": "2007-01-13",
+     "id": "HI-NAWILIWILI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.046,
+      "0.5": 0.121,
+      "0.95": 0.3291
+     },
+     "ncei_id": 3019,
+     "non_interface": true,
+     "obs_m": 0.1,
+     "pit": 0.3835
+    }
+   ]
+  },
+  {
+   "col": 56,
+   "event": "2020-03-25",
+   "mag": 7.5,
+   "mw_mean": 7.579,
+   "ncei_id": 5746,
+   "rows": [
+    {
+     "event": "2020-03-25",
+     "id": "dart:21415:841:464",
+     "kind": "dart",
+     "model_q": {
+      "0.05": 0.009,
+      "0.5": 0.0162,
+      "0.95": 0.0278
+     },
+     "ncei_id": 5746,
+     "non_interface": false,
+     "obs_m": 0.01,
+     "pit": 0.091
+    },
+    {
+     "event": "2020-03-25",
+     "id": "dart:21416:825:399",
+     "kind": "dart",
+     "model_q": {
+      "0.05": 0.0164,
+      "0.5": 0.0357,
+      "0.95": 0.062
+     },
+     "ncei_id": 5746,
+     "non_interface": false,
+     "obs_m": 0.03,
+     "pit": 0.32
+    },
+    {
+     "event": "2020-03-25",
+     "id": "dart:21419:798:343",
+     "kind": "dart",
+     "model_q": {
+      "0.05": 0.0106,
+      "0.5": 0.0203,
+      "0.95": 0.0339
+     },
+     "ncei_id": 5746,
+     "non_interface": false,
+     "obs_m": 0.01,
+     "pit": 0.036
+    },
+    {
+     "event": "2020-03-25",
+     "id": "HI-HILO",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.021,
+      "0.5": 0.051,
+      "0.95": 0.111
+     },
+     "ncei_id": 5746,
+     "non_interface": false,
+     "obs_m": 0.07,
+     "pit": 0.719
+    },
+    {
+     "event": "2020-03-25",
+     "id": "HI-KAHULUI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.027,
+      "0.5": 0.0615,
+      "0.95": 0.144
+     },
+     "ncei_id": 5746,
+     "non_interface": false,
+     "obs_m": 0.08,
+     "pit": 0.691
+    }
+   ]
+  },
+  {
+   "col": 73,
+   "event": "2025-07-29",
+   "mag": 8.8,
+   "mw_mean": 8.802,
+   "ncei_id": 6044,
+   "rows": [
+    {
+     "event": "2025-07-29",
+     "id": "dart:21413:693:315",
+     "kind": "dart",
+     "model_q": {
+      "0.05": 0.0426,
+      "0.5": 0.0823,
+      "0.95": 0.1628
+     },
+     "ncei_id": 6044,
+     "non_interface": false,
+     "obs_m": 0.08,
+     "pit": 0.473
+    },
+    {
+     "event": "2025-07-29",
+     "id": "dart:21414:832:512",
+     "kind": "dart",
+     "model_q": {
+      "0.05": 0.1415,
+      "0.5": 0.3319,
+      "0.95": 0.7165
+     },
+     "ncei_id": 6044,
+     "non_interface": false,
+     "obs_m": 0.28,
+     "pit": 0.353
+    },
+    {
+     "event": "2025-07-29",
+     "id": "dart:21415:841:464",
+     "kind": "dart",
+     "model_q": {
+      "0.05": 0.2009,
+      "0.5": 0.5741,
+      "0.95": 1.3232
+     },
+     "ncei_id": 6044,
+     "non_interface": false,
+     "obs_m": 0.2,
+     "pit": 0.049
+    },
+    {
+     "event": "2025-07-29",
+     "id": "dart:21416:825:400",
+     "kind": "dart",
+     "model_q": {
+      "0.05": 0.2226,
+      "0.5": 0.5243,
+      "0.95": 1.1679
+     },
+     "ncei_id": 6044,
+     "non_interface": false,
+     "obs_m": 0.85,
+     "pit": 0.832
+    },
+    {
+     "event": "2025-07-29",
+     "id": "dart:21418:755:291",
+     "kind": "dart",
+     "model_q": {
+      "0.05": 0.0442,
+      "0.5": 0.0849,
+      "0.95": 0.1658
+     },
+     "ncei_id": 6044,
+     "non_interface": false,
+     "obs_m": 0.07,
+     "pit": 0.329
+    },
+    {
+     "event": "2025-07-29",
+     "id": "dart:21419:798:342",
+     "kind": "dart",
+     "model_q": {
+      "0.05": 0.0849,
+      "0.5": 0.1666,
+      "0.95": 0.3632
+     },
+     "ncei_id": 6044,
+     "non_interface": false,
+     "obs_m": 0.31,
+     "pit": 0.914
+    },
+    {
+     "event": "2025-07-29",
+     "id": "dart:46413:831:558",
+     "kind": "dart",
+     "model_q": {
+      "0.05": 0.0946,
+      "0.5": 0.2006,
+      "0.95": 0.4138
+     },
+     "ncei_id": 6044,
+     "non_interface": false,
+     "obs_m": 0.19,
+     "pit": 0.454
+    },
+    {
+     "event": "2025-07-29",
+     "id": "dart:51425:393:553",
+     "kind": "dart",
+     "model_q": {
+      "0.05": 0.0263,
+      "0.5": 0.0491,
+      "0.95": 0.0963
+     },
+     "ncei_id": 6044,
+     "non_interface": false,
+     "obs_m": 0.04,
+     "pit": 0.303
+    },
+    {
+     "event": "2025-07-29",
+     "id": "dart:55012:347:363",
+     "kind": "dart",
+     "model_q": {
+      "0.05": 0.0145,
+      "0.5": 0.0271,
+      "0.95": 0.053
+     },
+     "ncei_id": 6044,
+     "non_interface": false,
+     "obs_m": 0.02,
+     "pit": 0.215
+    },
+    {
+     "event": "2025-07-29",
+     "id": "HI-HILO",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.3939,
+      "0.5": 1.0475,
+      "0.95": 2.9891
+     },
+     "ncei_id": 6044,
+     "non_interface": false,
+     "obs_m": 1.5,
+     "pit": 0.738
+    },
+    {
+     "event": "2025-07-29",
+     "id": "HI-HONOLULU",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.0829,
+      "0.5": 0.221,
+      "0.95": 0.6611
+     },
+     "ncei_id": 6044,
+     "non_interface": false,
+     "obs_m": 0.33,
+     "pit": 0.7195
+    },
+    {
+     "event": "2025-07-29",
+     "id": "HI-KAHULUI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.63,
+      "0.5": 1.9275,
+      "0.95": 6.0268
+     },
+     "ncei_id": 6044,
+     "non_interface": false,
+     "obs_m": 1.74,
+     "pit": 0.439
+    },
+    {
+     "event": "2025-07-29",
+     "id": "HI-KAWAIHAE",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.187,
+      "0.5": 0.479,
+      "0.95": 1.2796
+     },
+     "ncei_id": 6044,
+     "non_interface": false,
+     "obs_m": 0.37,
+     "pit": 0.321
+    },
+    {
+     "event": "2025-07-29",
+     "id": "HI-NAWILIWILI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.1819,
+      "0.5": 0.455,
+      "0.95": 1.2662
+     },
+     "ncei_id": 6044,
+     "non_interface": false,
+     "obs_m": 0.23,
+     "pit": 0.0995
+    }
+   ]
+  },
+  {
+   "col": 76,
+   "event": "2025-09-18",
+   "mag": 7.8,
+   "mw_mean": 7.794,
+   "ncei_id": 6061,
+   "rows": [
+    {
+     "event": "2025-09-18",
+     "id": "dart:21413:693:315",
+     "kind": "dart",
+     "model_q": {
+      "0.05": 0.0047,
+      "0.5": 0.009,
+      "0.95": 0.0166
+     },
+     "ncei_id": 6061,
+     "non_interface": false,
+     "obs_m": 0.01,
+     "pit": 0.61
+    },
+    {
+     "event": "2025-09-18",
+     "id": "dart:21414:832:511",
+     "kind": "dart",
+     "model_q": {
+      "0.05": 0.0208,
+      "0.5": 0.0422,
+      "0.95": 0.1044
+     },
+     "ncei_id": 6061,
+     "non_interface": false,
+     "obs_m": 0.05,
+     "pit": 0.638
+    },
+    {
+     "event": "2025-09-18",
+     "id": "dart:21415:840:464",
+     "kind": "dart",
+     "model_q": {
+      "0.05": 0.0368,
+      "0.5": 0.0739,
+      "0.95": 0.1438
+     },
+     "ncei_id": 6061,
+     "non_interface": false,
+     "obs_m": 0.06,
+     "pit": 0.306
+    },
+    {
+     "event": "2025-09-18",
+     "id": "dart:21416:825:400",
+     "kind": "dart",
+     "model_q": {
+      "0.05": 0.0204,
+      "0.5": 0.0406,
+      "0.95": 0.0739
+     },
+     "ncei_id": 6061,
+     "non_interface": false,
+     "obs_m": 0.04,
+     "pit": 0.485
+    },
+    {
+     "event": "2025-09-18",
+     "id": "dart:21419:798:342",
+     "kind": "dart",
+     "model_q": {
+      "0.05": 0.0082,
+      "0.5": 0.0156,
+      "0.95": 0.0292
+     },
+     "ncei_id": 6061,
+     "non_interface": false,
+     "obs_m": 0.02,
+     "pit": 0.741
+    },
+    {
+     "event": "2025-09-18",
+     "id": "dart:46413:825:570",
+     "kind": "dart",
+     "model_q": {
+      "0.05": 0.0105,
+      "0.5": 0.0215,
+      "0.95": 0.065
+     },
+     "ncei_id": 6061,
+     "non_interface": false,
+     "obs_m": 0.02,
+     "pit": 0.44
+    },
+    {
+     "event": "2025-09-18",
+     "id": "HI-HILO",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.068,
+      "0.5": 0.193,
+      "0.95": 0.5141
+     },
+     "ncei_id": 6061,
+     "non_interface": false,
+     "obs_m": 0.17,
+     "pit": 0.4005
+    },
+    {
+     "event": "2025-09-18",
+     "id": "HI-HONOLULU",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.012,
+      "0.5": 0.033,
+      "0.95": 0.081
+     },
+     "ncei_id": 6061,
+     "non_interface": false,
+     "obs_m": 0.04,
+     "pit": 0.6325
+    },
+    {
+     "event": "2025-09-18",
+     "id": "HI-KAHULUI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.112,
+      "0.5": 0.272,
+      "0.95": 0.6721
+     },
+     "ncei_id": 6061,
+     "non_interface": false,
+     "obs_m": 0.28,
+     "pit": 0.5235
+    },
+    {
+     "event": "2025-09-18",
+     "id": "HI-NAWILIWILI",
+     "kind": "hawaii",
+     "model_q": {
+      "0.05": 0.021,
+      "0.5": 0.069,
+      "0.95": 0.211
+     },
+     "ncei_id": 6061,
+     "non_interface": false,
+     "obs_m": 0.04,
+     "pit": 0.2255
+    }
+   ]
+  },
+  {
+   "col": 0,
+   "event": "2025-12-08",
+   "mag": 7.6,
+   "mw_mean": 7.633,
+   "ncei_id": 6078,
+   "rows": [
+    {
+     "event": "2025-12-08",
+     "id": "dart:21419:798:342",
+     "kind": "dart_v1",
+     "model_q": {
+      "0.05": 0.0014,
+      "0.5": 0.0039,
+      "0.95": 0.0087
+     },
+     "ncei_id": 6078,
+     "non_interface": false,
+     "obs_m": 0.0268,
+     "pit": 1.0
+    }
+   ]
+  }
+ ],
+ "greens_tag": "kuril_kamchatka_pacific_4m_c2_36h",
+ "grid": "pacific_4m_c2",
+ "hawaii": {
+  "max_outside_hard": 3,
+  "n": 70,
+  "n_above_band": 3,
+  "n_below_band": 1,
+  "n_outside_hard": 1,
+  "pass": true,
+  "pit_mean": 0.5508,
+  "share_in_band": 0.9429
+ },
+ "interface_only": {
+  "max_outside_hard": 4,
+  "n": 88,
+  "n_above_band": 10,
+  "n_below_band": 1,
+  "n_outside_hard": 7,
+  "pass": false,
+  "pit_mean": 0.5837,
+  "share_in_band": 0.875
+ },
+ "mw_sd": 0.1,
+ "prior_version": "v2-prior-kk-0.1",
+ "schema": "tsunamisim-v2-prior-predictive/1",
+ "seed": 20261220,
+ "site_factors": "provisional",
+ "unconditional_hawaii_max": {
+  "by_level_m": {
+   "0.1": {
+    "expected_events": 17.74,
+    "prior_p_event": 0.739,
+    "record_events": 17
+   },
+   "0.3": {
+    "expected_events": 7.43,
+    "prior_p_event": 0.3098,
+    "record_events": 10
+   },
+   "1": {
+    "expected_events": 1.73,
+    "prior_p_event": 0.0722,
+    "record_events": 2
+   }
+  },
+  "draws": 4000,
+  "n_record_events": 24
+ },
+ "unmatched_darts": [
+  {
+   "event": "2025-07-29",
+   "nearest_km": 62.1,
+   "obs_m": 0.06,
+   "station": "52402"
+  }
+ ],
+ "zone": "kuril_kamchatka"
+}

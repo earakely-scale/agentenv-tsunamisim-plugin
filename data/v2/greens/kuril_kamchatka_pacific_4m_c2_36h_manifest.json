@@ -1,0 +1,48 @@
+{
+ "basis": {
+  "path": "data/v2/faults/kuril_kamchatka.json",
+  "sha256": "76ee59d42f9e3492dee26cf1412ff2c247d2257f5d56f16dbbde13c898ef329b"
+ },
+ "config": {
+  "basis": "",
+  "coarsen": 2,
+  "coriolis": true,
+  "courant": 0.8,
+  "grid_path": null,
+  "h_wall": 10.0,
+  "hours": 36.0,
+  "margin_deg": 3.0,
+  "out_dt_s": 60.0,
+  "speed_factor": 0.985,
+  "zone": "kuril_kamchatka"
+ },
+ "greens_version": "v2-greens-0.1",
+ "grid_sha256": "cfc8cc44a41c04ee2faa3ffe47c2e29c161915dc19f4cb3c3a10c5e8608e1f49",
+ "grid_tag": "pacific_4m_c2",
+ "pack": {
+  "bytes": 868649739,
+  "n_units": 602,
+  "path": "raw/v2/greens/kuril_kamchatka_pacific_4m_c2_36h/greens.npz",
+  "sha256": "42f918a118212367f67018098a60fb119f2d35ad36291a18758a035413c62387",
+  "unit_sha256": "731aeb943899ebc5fb7b00d869aa96b14ad5ab65a20977d588ab817f228ddc98"
+ },
+ "receivers": {
+  "path": "data/v2/greens/receivers_pacific_4m_c2.json",
+  "sha256": "671c08db0da0764034b9270fcd2effc86ad75cf8ab626b7eb0212abdf27a7153"
+ },
+ "schema": "tsunamisim-v2-greens-manifest/1",
+ "solver_version": "v2-linear-0.2",
+ "timing": {
+  "batches": [
+   {
+    "block_rows": 8,
+    "box_s_per_unit": 11.28,
+    "threads": 1,
+    "unit_wall_s_median": 88.3,
+    "units": 602,
+    "wall_s": 6790.0,
+    "workers": 8
+   }
+  ]
+ }
+}

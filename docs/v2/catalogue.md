@@ -1,0 +1,102 @@
+# V2 scenario catalogue: Kuril-Kamchatka (M2)
+
+20,000 draws from the Tier-1 prior (`docs/v2/prior.md`) with a fixed seed (20261219), and each draw's outcomes at
+every V1 zone in V1's truth conventions. The oracle will use it as its scenario set (PLAN decision 8: an importance
+sampling proposal, certified later by SE ≤ 0.015). Code: `src/tsunamisim_v2/catalogue.py`; runner:
+`scripts/v2_build_catalogue.py`; committed outputs: `data/v2/catalogue/<tag>_manifest.json` and
+`<tag>_stability.json`.
+
+## Status
+
+**Built at 8′ on the 7-row store**, tag `kuril_kamchatka_pacific_4m_c2_36h_n20000_s20261219`. The 4′ 14-row catalogue
+follows the box run (`docs/v2/greens.md`).
+
+| File (under `raw/v2/catalogue/<tag>/`) | Bytes | SHA-256 |
+|---|---|---|
+| `scenarios.npz` | 5,014,832 | `f75991ae…73e0` |
+| `etas.npz` | 3,249,513 | `71d0a4c0…b516` |
+| `outcomes.npz` | 15,426,231 | `7061601c5ed1c9dcbcf2ac7993ca2aa12463b26395398deefedb5b458c913d9a` |
+
+Wall times on the laptop: scenarios 1 s; ETAs 1,413 s for 15,651 travel-time fields (while the units ran); outcomes
+427 s with 8 workers.
+
+**Bayes-risk gate: pending the oracle.** `catalogue.bayes_risk_stability(oracle_risk, outcomes)` is the hook; the
+stability file records `"status": "pending: needs the oracle"`.
+
+**Stand-in: the no-data risk.** The cheapest level per zone-minute under the catalogue (V1 scoring v1c-1, minutes
+0–24 h) changes by **3.86 %** from 10k to 20k. That is above the 2 % bar.
+
+| Scenarios | 2.5k | 5k | 10k | 15k | 20k |
+|---|---|---|---|---|---|
+| Risk (de) | 21.14 | 18.67 | 17.25 | 17.83 | 17.94 |
+
+- The change is driven by rare large events at a few zones: PH-MINDANAO (5.06 de at 20k), JP-SANRIKU (3.86) and
+  JP-BOSO (1.17) carry 56 % of the risk.
+- The no-data risk is not the gate's quantity: the oracle's risk with data will weigh the tail differently. It does
+  say that plain Monte Carlo at 20k may be short for a 2 % bar. The fix PLAN decision 8 already names is an importance
+  sampling proposal; the alternative is more draws (the catalogue is a pure function of (seed, index), so n = 40,000
+  extends n = 20,000 exactly).
+- **The 40k extension** (`<tag>` with n40000; its manifest and stability files are committed as evidence, its npz files
+  are not): the first 20,000 outcomes are byte-identical to the n20000 catalogue's, and the risk at 40k is 17.43 de,
+  **2.95 %** from 20k. Still above 2 %. ETAs 403 s, outcomes 784 s with 10 workers. Its exceedance against 20k: max
+  |ΔP| 0.0051, max |ΔP|/SE 2.27. Plain Monte Carlo approaches a 2 % bar on this stand-in slowly (3.9 % at 10k → 20k,
+  3.0 % at 20k → 40k).
+
+**Exceedance, 10k against 20k**: max |ΔP| 0.0034, max |ΔP|/SE 1.73, and a largest relative difference of 0.11 among the
+78 zone-level cells with P ≥ 0.01. No zone's window runs past the end of its series.
+
+**Draws.** Mw median 7.81, 90th percentile 8.50, 99th 9.12, maximum 9.30; 9.9 % of draws reach Mw 8.5.
+
+**Largest exceedance probabilities**, P(Y ≥ 0.3 m) ± SE, with the median ETA:
+
+| Zone | P(≥ 0.3 m) | P(≥ 1 m) | P(≥ 3 m) | ETA median |
+|---|---|---|---|---|
+| RU-KAMCHATKA | 0.426 ± 0.003 | 0.182 | 0.054 | 0.9 h |
+| HI-KAHULUI | 0.285 ± 0.003 | 0.070 | 0.014 | 6.5 h |
+| JP-HOKKAIDO-E | 0.226 ± 0.003 | 0.073 | 0.015 | 0.9 h |
+| CL-COQUIMBO | 0.218 ± 0.003 | 0.052 | 0.010 | 20.7 h |
+| PF-MARQUESAS | 0.214 ± 0.003 | 0.047 | 0.008 | 11.4 h |
+| JP-SANRIKU | 0.205 ± 0.003 | 0.058 | 0.012 | 1.5 h |
+
+Every zone's P(≥ 0.3 m) is at least 0.013, and every zone has a truth-gauge receiver.
+
+## Outcomes
+
+A scenario is a source and its site terms. The source is `Prior.scenario(seed, index)`. The site terms are
+ε_g ~ N(0, 0.38²), one per zone gauge, from a separate stream PCG64([seed, index, 1]), so adding them does not change
+the source. For each scenario and V1 zone:
+
+- **Series.** x(t) = f_g exp(ε_g) Σ_j s_j G_j(t) at the zone's truth gauge (at the zone point if the gauge has no
+  receiver), from the packed Green's functions, every 60 s from the origin.
+- **ETA.** Taken as `scripts/build_truth.py` takes it: V1's engine travel-time field for the scenario's epicentre
+  (the surface point of its hypocentre) and Mw, read at the zone point, else at the zone's gauge, else origin +
+  distance / 200 m/s.
+- **Truth.** `tsunamisim_core.truth.zone_truth(t0, 60, x, tide = 0, origin, ETA)` with 3 h of zeros before the
+  origin. This gives H2, Z, T_z, T_end per threshold, observed and censored. Y = H2 for 0.3 m and Z for 1 m and 3 m
+  (decision D1).
+- **Small signals.** Where max |x| < 0.07 m, V1's despiker cannot flag a sample, the pre-event mean is exactly 0, and
+  no level is reached. The record is then H2 and Z of the window (`truth._window_stats`), with T_z = ETA and no T_end,
+  computed directly. `tests/test_v2_catalogue.py` checks that this path and the full one give exactly what
+  `zone_truth` gives on the whole series.
+
+Storage, all under `raw/v2/catalogue/<tag>/` (git-ignored):
+
+- `scenarios.npz`: the scalar draws and the slip in CSR form;
+- `etas.npz`;
+- `outcomes.npz`: H2, Z, T_z, T_end, eta, eps, observed, censored and peak, each (20,000 × 46) float32, with
+  T_end × 3;
+- `chunks/`: 250 scenarios each. Each chunk also holds the summed V1 zone-minute level costs used for the no-data
+  Bayes risk.
+
+The manifest in `data/v2/catalogue/` holds the hashes.
+
+## Stability
+
+The M2 gate is that the oracle's Bayes risk changes by less than 2 % from 10k to 20k scenarios. The oracle does not
+exist yet, so `catalogue.bayes_risk_stability(risk_fn, outcomes)` takes it as a function, and the report checks two
+stand-ins:
+
+1. **Exceedance probabilities** P(Y_zk ≥ θ_k) per zone and threshold, from the first 10k scenarios against all 20k.
+2. **The no-data oracle's Bayes risk.** At each zone-minute of the 24-h horizon this oracle holds the level with the
+   least expected V1 cost under the catalogue (`scoring.zone_minute_cost`, v1c-1, M_de and A_de_per_hour from
+   `zones.json`). Its expected cost per episode is reported at 2.5k, 5k, 10k, 15k and 20k.

@@ -1,0 +1,4769 @@
+{
+ "counts": {
+  "dart": 112,
+  "gauge": 62,
+  "zone": 46
+ },
+ "grid": {
+  "d": 0.13333333333333333,
+  "lat0": -61.93333333333334,
+  "lon0": 110.06666666666666,
+  "sha256": "cfc8cc44a41c04ee2faa3ffe47c2e29c161915dc19f4cb3c3a10c5e8608e1f49",
+  "shape": [
+   952,
+   1387
+  ],
+  "tag": "pacific_4m_c2"
+ },
+ "n": 220,
+ "outside": [
+  {
+   "kind": "dart",
+   "lat": 10.165,
+   "lon": 88.5,
+   "station": "23218"
+  },
+  {
+   "kind": "dart",
+   "lat": 13.472,
+   "lon": 88.998,
+   "station": "23219"
+  },
+  {
+   "kind": "dart",
+   "lat": 14.433,
+   "lon": 89.333,
+   "station": "23220"
+  },
+  {
+   "kind": "dart",
+   "lat": 17.333,
+   "lon": 89.483,
+   "station": "23223"
+  },
+  {
+   "kind": "dart",
+   "lat": 20.2,
+   "lon": 67.333,
+   "station": "23226"
+  },
+  {
+   "kind": "dart",
+   "lat": 6.265,
+   "lon": 88.653,
+   "station": "23227"
+  },
+  {
+   "kind": "dart",
+   "lat": 20.764,
+   "lon": 65.284,
+   "station": "23228"
+  },
+  {
+   "kind": "dart",
+   "lat": 8.86,
+   "lon": 88.55,
+   "station": "23401"
+  },
+  {
+   "kind": "dart",
+   "lat": 9.554,
+   "lon": 95.671,
+   "station": "23461"
+  },
+  {
+   "kind": "dart",
+   "lat": 23.3019,
+   "lon": -67.6619,
+   "reason": "Atlantic basin",
+   "station": "41420"
+  },
+  {
+   "kind": "dart",
+   "lat": 23.3122,
+   "lon": -67.6683,
+   "reason": "Atlantic basin",
+   "station": "41420"
+  },
+  {
+   "kind": "dart",
+   "lat": 23.3475,
+   "lon": -67.3944,
+   "reason": "Atlantic basin",
+   "station": "41420"
+  },
+  {
+   "kind": "dart",
+   "lat": 23.37,
+   "lon": -67.5167,
+   "reason": "Atlantic basin",
+   "station": "41420"
+  },
+  {
+   "kind": "dart",
+   "lat": 23.433,
+   "lon": -67.386,
+   "reason": "Atlantic basin",
+   "station": "41420"
+  },
+  {
+   "kind": "dart",
+   "lat": 23.4789,
+   "lon": -67.3372,
+   "reason": "Atlantic basin",
+   "station": "41420"
+  },
+  {
+   "kind": "dart",
+   "lat": 23.4964,
+   "lon": -67.3256,
+   "reason": "Atlantic basin",
+   "station": "41420"
+  },
+  {
+   "kind": "dart",
+   "lat": 23.3722,
+   "lon": -63.9092,
+   "reason": "Atlantic basin",
+   "station": "41421"
+  },
+  {
+   "kind": "dart",
+   "lat": 23.3978,
+   "lon": -63.9036,
+   "reason": "Atlantic basin",
+   "station": "41421"
+  },
+  {
+   "kind": "dart",
+   "lat": 23.3992,
+   "lon": -63.9061,
+   "reason": "Atlantic basin",
+   "station": "41421"
+  },
+  {
+   "kind": "dart",
+   "lat": 23.4008,
+   "lon": -63.9117,
+   "reason": "Atlantic basin",
+   "station": "41421"
+  },
+  {
+   "kind": "dart",
+   "lat": 23.41,
+   "lon": -63.895,
+   "reason": "Atlantic basin",
+   "station": "41421"
+  },
+  {
+   "kind": "dart",
+   "lat": 23.4208,
+   "lon": -63.7908,
+   "reason": "Atlantic basin",
+   "station": "41421"
+  },
+  {
+   "kind": "dart",
+   "lat": 23.44,
+   "lon": -63.834,
+   "reason": "Atlantic basin",
+   "station": "41421"
+  },
+  {
+   "kind": "dart",
+   "lat": 32.9278,
+   "lon": -72.4683,
+   "reason": "Atlantic basin",
+   "station": "41424"
+  },
+  {
+   "kind": "dart",
+   "lat": 32.9283,
+   "lon": -72.4739,
+   "reason": "Atlantic basin",
+   "station": "41424"
+  },
+  {
+   "kind": "dart",
+   "lat": 32.9319,
+   "lon": -72.4758,
+   "reason": "Atlantic basin",
+   "station": "41424"
+  },
+  {
+   "kind": "dart",
+   "lat": 32.9433,
+   "lon": -72.4831,
+   "reason": "Atlantic basin",
+   "station": "41424"
+  },
+  {
+   "kind": "dart",
+   "lat": 28.639,
+   "lon": -65.774,
+   "reason": "Atlantic basin",
+   "station": "41425"
+  },
+  {
+   "kind": "dart",
+   "lat": 15.2222,
+   "lon": -68.1692,
+   "reason": "Atlantic basin",
+   "station": "42407"
+  },
+  {
+   "kind": "dart",
+   "lat": 15.2364,
+   "lon": -68.2381,
+   "reason": "Atlantic basin",
+   "station": "42407"
+  },
+  {
+   "kind": "dart",
+   "lat": 15.2528,
+   "lon": -68.2319,
+   "reason": "Atlantic basin",
+   "station": "42407"
+  },
+  {
+   "kind": "dart",
+   "lat": 15.2555,
+   "lon": -68.2362,
+   "reason": "Atlantic basin",
+   "station": "42407"
+  },
+  {
+   "kind": "dart",
+   "lat": 15.276,
+   "lon": -68.191,
+   "reason": "Atlantic basin",
+   "station": "42407"
+  },
+  {
+   "kind": "dart",
+   "lat": 15.3067,
+   "lon": -68.1856,
+   "reason": "Atlantic basin",
+   "station": "42407"
+  },
+  {
+   "kind": "dart",
+   "lat": 25.4102,
+   "lon": -86.7967,
+   "reason": "Atlantic basin",
+   "station": "42408"
+  },
+  {
+   "kind": "dart",
+   "lat": 25.799,
+   "lon": -89.291,
+   "reason": "Atlantic basin",
+   "station": "42409"
+  },
+  {
+   "kind": "dart",
+   "lat": 25.8675,
+   "lon": -89.265,
+   "reason": "Atlantic basin",
+   "station": "42409"
+  },
+  {
+   "kind": "dart",
+   "lat": 25.9008,
+   "lon": -89.2847,
+   "reason": "Atlantic basin",
+   "station": "42409"
+  },
+  {
+   "kind": "dart",
+   "lat": 25.9122,
+   "lon": -89.2636,
+   "reason": "Atlantic basin",
+   "station": "42409"
+  },
+  {
+   "kind": "dart",
+   "lat": 37.5461,
+   "lon": -49.9922,
+   "reason": "Atlantic basin",
+   "station": "44401"
+  },
+  {
+   "kind": "dart",
+   "lat": 37.551,
+   "lon": -49.9857,
+   "reason": "Atlantic basin",
+   "station": "44401"
+  },
+  {
+   "kind": "dart",
+   "lat": 37.5558,
+   "lon": -50.0103,
+   "reason": "Atlantic basin",
+   "station": "44401"
+  },
+  {
+   "kind": "dart",
+   "lat": 39.2869,
+   "lon": -70.6328,
+   "reason": "Atlantic basin",
+   "station": "44402"
+  },
+  {
+   "kind": "dart",
+   "lat": 39.2878,
+   "lon": -70.6333,
+   "reason": "Atlantic basin",
+   "station": "44402"
+  },
+  {
+   "kind": "dart",
+   "lat": 39.2964,
+   "lon": -70.6531,
+   "reason": "Atlantic basin",
+   "station": "44402"
+  },
+  {
+   "kind": "dart",
+   "lat": 39.314,
+   "lon": -70.717,
+   "reason": "Atlantic basin",
+   "station": "44402"
+  },
+  {
+   "kind": "dart",
+   "lat": 39.4011,
+   "lon": -70.945,
+   "reason": "Atlantic basin",
+   "station": "44402"
+  },
+  {
+   "kind": "dart",
+   "lat": 39.4869,
+   "lon": -70.5942,
+   "reason": "Atlantic basin",
+   "station": "44402"
+  },
+  {
+   "kind": "dart",
+   "lat": 41.9081,
+   "lon": -61.6381,
+   "reason": "Atlantic basin",
+   "station": "44403"
+  },
+  {
+   "kind": "dart",
+   "lat": 41.928,
+   "lon": -61.664,
+   "reason": "Atlantic basin",
+   "station": "44403"
+  }
+ ],
+ "receivers": [
+  {
+   "depth_m": 5178.125,
+   "i": 271,
+   "id": "dart:21346:767:271",
+   "j": 767,
+   "kind": "dart",
+   "lat": 40.302,
+   "lon": 146.192,
+   "offset_km": 3.5495,
+   "positions": [
+    {
+     "events": [
+      "extra:extra_darts.json"
+     ],
+     "lat": 40.302,
+     "lon": 146.192
+    }
+   ],
+   "station": "21346"
+  },
+  {
+   "depth_m": 5217.529,
+   "i": 268,
+   "id": "dart:21347:762:268",
+   "j": 762,
+   "kind": "dart",
+   "lat": 39.601,
+   "lon": 145.799,
+   "offset_km": 7.3023,
+   "positions": [
+    {
+     "events": [
+      "extra:extra_darts.json"
+     ],
+     "lat": 39.601,
+     "lon": 145.799
+    }
+   ],
+   "station": "21347"
+  },
+  {
+   "depth_m": 5258.188,
+   "i": 266,
+   "id": "dart:21348:756:266",
+   "j": 756,
+   "kind": "dart",
+   "lat": 38.816,
+   "lon": 145.595,
+   "offset_km": 7.7631,
+   "positions": [
+    {
+     "events": [
+      "extra:extra_darts.json"
+     ],
+     "lat": 38.816,
+     "lon": 145.595
+    }
+   ],
+   "station": "21348"
+  },
+  {
+   "depth_m": 5293.395,
+   "i": 319,
+   "id": "dart:21401:784:319",
+   "j": 784,
+   "kind": "dart",
+   "lat": 42.617,
+   "lon": 152.583,
+   "offset_km": 2.3471,
+   "positions": [
+    {
+     "events": [
+      "2011-03-11-tohoku"
+     ],
+     "lat": 42.617,
+     "lon": 152.583
+    }
+   ],
+   "station": "21401"
+  },
+  {
+   "depth_m": 4976.737,
+   "i": 362,
+   "id": "dart:21402:813:362",
+   "j": 813,
+   "kind": "dart",
+   "lat": 46.488,
+   "lon": 158.343,
+   "offset_km": 2.485,
+   "positions": [
+    {
+     "events": [
+      "2012-10-28-haida-gwaii",
+      "2013-02-06-santa-cruz",
+      "2016-12-17-new-ireland"
+     ],
+     "lat": 46.488,
+     "lon": 158.343
+    }
+   ],
+   "station": "21402"
+  },
+  {
+   "depth_m": 5914.375,
+   "i": 315,
+   "id": "dart:21413:693:315",
+   "j": 693,
+   "kind": "dart",
+   "lat": 30.487,
+   "lon": 152.124,
+   "offset_km": 5.9414,
+   "positions": [
+    {
+     "events": [
+      "2025-07-29-kamchatka",
+      "2025-09-18-kamchatka-m78",
+      "2025-10-10-davao",
+      "2025-12-08-aomori",
+      "2026-03-24-tonga-deep",
+      "2026-04-20-sanriku",
+      "2026-06-07-sarangani"
+     ],
+     "lat": 30.487,
+     "lon": 152.124
+    },
+    {
+     "events": [
+      "2023-12-02-mindanao"
+     ],
+     "lat": 30.5139,
+     "lon": 152.1314
+    },
+    {
+     "events": [
+      "2012-10-28-haida-gwaii",
+      "2013-02-06-santa-cruz"
+     ],
+     "lat": 30.52,
+     "lon": 152.1103
+    },
+    {
+     "events": [
+      "2011-03-11-tohoku"
+     ],
+     "lat": 30.5278,
+     "lon": 152.1228
+    },
+    {
+     "events": [
+      "2020-07-22-simeonof"
+     ],
+     "lat": 30.5333,
+     "lon": 152.1317
+    }
+   ],
+   "station": "21413"
+  },
+  {
+   "depth_m": 5853.812,
+   "i": 315,
+   "id": "dart:21413:694:315",
+   "j": 694,
+   "kind": "dart",
+   "lat": 30.546,
+   "lon": 152.114,
+   "offset_km": 7.5226,
+   "positions": [
+    {
+     "events": [
+      "2009-09-29-samoa"
+     ],
+     "lat": 30.546,
+     "lon": 152.114
+    }
+   ],
+   "station": "21413"
+  },
+  {
+   "depth_m": 5421.5,
+   "i": 511,
+   "id": "dart:21414:832:511",
+   "j": 832,
+   "kind": "dart",
+   "lat": 48.9367,
+   "lon": 178.2514,
+   "offset_km": 7.9762,
+   "positions": [
+    {
+     "events": [
+      "2011-03-11-tohoku"
+     ],
+     "lat": 48.9367,
+     "lon": 178.2514
+    },
+    {
+     "events": [
+      "2016-12-17-new-ireland"
+     ],
+     "lat": 48.9567,
+     "lon": 178.2167
+    },
+    {
+     "events": [
+      "2020-07-22-simeonof",
+      "2021-02-10-loyalty",
+      "2021-03-04-kermadec",
+      "2021-07-29-chignik"
+     ],
+     "lat": 48.9669,
+     "lon": 178.2275
+    },
+    {
+     "events": [
+      "2022-09-19-michoacan",
+      "2023-12-02-mindanao"
+     ],
+     "lat": 48.9672,
+     "lon": 178.2303
+    },
+    {
+     "events": [
+      "2025-07-16-sand-point",
+      "2025-07-20-kamchatka-foreshock",
+      "2025-07-29-kamchatka",
+      "2025-09-18-kamchatka-m78",
+      "2025-10-10-davao",
+      "2025-12-08-aomori"
+     ],
+     "lat": 48.977,
+     "lon": 178.199
+    }
+   ],
+   "station": "21414"
+  },
+  {
+   "depth_m": 5404.938,
+   "i": 512,
+   "id": "dart:21414:832:512",
+   "j": 832,
+   "kind": "dart",
+   "lat": 48.942,
+   "lon": 178.27,
+   "offset_km": 7.935,
+   "positions": [
+    {
+     "events": [
+      "2006-11-15-kuril"
+     ],
+     "lat": 48.942,
+     "lon": 178.27
+    }
+   ],
+   "station": "21414"
+  },
+  {
+   "depth_m": 4803.75,
+   "i": 464,
+   "id": "dart:21415:840:464",
+   "j": 840,
+   "kind": "dart",
+   "lat": 50.12,
+   "lon": 171.867,
+   "offset_km": 7.5869,
+   "positions": [
+    {
+     "events": [
+      "2025-07-16-sand-point",
+      "2025-07-20-kamchatka-foreshock",
+      "2025-07-29-kamchatka",
+      "2025-09-18-kamchatka-m78",
+      "2025-10-10-davao",
+      "2025-12-08-aomori",
+      "2026-03-24-tonga-deep",
+      "2026-04-20-sanriku",
+      "2026-06-07-sarangani",
+      "2026-11-30-rat-islands"
+     ],
+     "lat": 50.12,
+     "lon": 171.867
+    }
+   ],
+   "station": "21415"
+  },
+  {
+   "depth_m": 4720.75,
+   "i": 463,
+   "id": "dart:21415:841:463",
+   "j": 841,
+   "kind": "dart",
+   "lat": 50.1762,
+   "lon": 171.8486,
+   "offset_km": 4.3561,
+   "positions": [
+    {
+     "events": [
+      "2009-09-29-samoa",
+      "2011-03-11-tohoku"
+     ],
+     "lat": 50.1762,
+     "lon": 171.8486
+    },
+    {
+     "events": [
+      "2012-10-28-haida-gwaii",
+      "2013-02-06-santa-cruz"
+     ],
+     "lat": 50.1804,
+     "lon": 171.8458
+    }
+   ],
+   "station": "21415"
+  },
+  {
+   "depth_m": 4781.812,
+   "i": 464,
+   "id": "dart:21415:841:464",
+   "j": 841,
+   "kind": "dart",
+   "lat": 50.1527,
+   "lon": 171.8938,
+   "offset_km": 5.9656,
+   "positions": [
+    {
+     "events": [
+      "2022-09-19-michoacan",
+      "2023-12-02-mindanao"
+     ],
+     "lat": 50.1527,
+     "lon": 171.8938
+    },
+    {
+     "events": [
+      "2021-07-29-chignik"
+     ],
+     "lat": 50.1531,
+     "lon": 171.8969
+    },
+    {
+     "events": [
+      "2016-12-17-new-ireland"
+     ],
+     "lat": 50.1667,
+     "lon": 171.915
+    }
+   ],
+   "station": "21415"
+  },
+  {
+   "depth_m": 5607.433,
+   "i": 399,
+   "id": "dart:21416:825:399",
+   "j": 825,
+   "kind": "dart",
+   "lat": 48.1283,
+   "lon": 163.3117,
+   "offset_km": 7.6258,
+   "positions": [
+    {
+     "events": [
+      "2016-12-17-new-ireland"
+     ],
+     "lat": 48.1283,
+     "lon": 163.3117
+    }
+   ],
+   "station": "21416"
+  },
+  {
+   "depth_m": 5734.625,
+   "i": 400,
+   "id": "dart:21416:825:400",
+   "j": 825,
+   "kind": "dart",
+   "lat": 48.1169,
+   "lon": 163.4167,
+   "offset_km": 5.7217,
+   "positions": [
+    {
+     "events": [
+      "2020-07-22-simeonof",
+      "2021-02-10-loyalty",
+      "2021-03-04-kermadec",
+      "2021-07-29-chignik"
+     ],
+     "lat": 48.1169,
+     "lon": 163.4167
+    },
+    {
+     "events": [
+      "2022-09-19-michoacan",
+      "2023-12-02-mindanao"
+     ],
+     "lat": 48.1197,
+     "lon": 163.43
+    },
+    {
+     "events": [
+      "2025-07-16-sand-point",
+      "2025-07-20-kamchatka-foreshock",
+      "2025-07-29-kamchatka",
+      "2025-09-18-kamchatka-m78",
+      "2025-10-10-davao",
+      "2025-12-08-aomori",
+      "2026-03-24-tonga-deep",
+      "2026-04-20-sanriku",
+      "2026-06-07-sarangani"
+     ],
+     "lat": 48.126,
+     "lon": 163.355
+    }
+   ],
+   "station": "21416"
+  },
+  {
+   "depth_m": 5940.375,
+   "i": 401,
+   "id": "dart:21416:825:401",
+   "j": 825,
+   "kind": "dart",
+   "lat": 48.0417,
+   "lon": 163.4856,
+   "offset_km": 4.5049,
+   "positions": [
+    {
+     "events": [
+      "2011-03-11-tohoku"
+     ],
+     "lat": 48.0417,
+     "lon": 163.4856
+    },
+    {
+     "events": [
+      "2009-09-29-samoa"
+     ],
+     "lat": 48.0456,
+     "lon": 163.4906
+    },
+    {
+     "events": [
+      "2012-10-28-haida-gwaii"
+     ],
+     "lat": 48.0582,
+     "lon": 163.5153
+    }
+   ],
+   "station": "21416"
+  },
+  {
+   "depth_m": 5701.556,
+   "i": 289,
+   "id": "dart:21418:755:289",
+   "j": 755,
+   "kind": "dart",
+   "lat": 38.7344,
+   "lon": 148.6536,
+   "offset_km": 4.6507,
+   "positions": [
+    {
+     "events": [
+      "2020-07-22-simeonof"
+     ],
+     "lat": 38.7344,
+     "lon": 148.6536
+    },
+    {
+     "events": [
+      "2021-07-29-chignik"
+     ],
+     "lat": 38.7667,
+     "lon": 148.6525
+    }
+   ],
+   "station": "21418"
+  },
+  {
+   "depth_m": 5748.125,
+   "i": 290,
+   "id": "dart:21418:755:290",
+   "j": 755,
+   "kind": "dart",
+   "lat": 38.7178,
+   "lon": 148.6983,
+   "offset_km": 3.4956,
+   "positions": [
+    {
+     "events": [
+      "2009-09-29-samoa",
+      "2011-03-11-tohoku"
+     ],
+     "lat": 38.7178,
+     "lon": 148.6983
+    }
+   ],
+   "station": "21418"
+  },
+  {
+   "depth_m": 5727.0,
+   "i": 291,
+   "id": "dart:21418:755:291",
+   "j": 755,
+   "kind": "dart",
+   "lat": 38.7236,
+   "lon": 148.8369,
+   "offset_km": 2.7998,
+   "positions": [
+    {
+     "events": [
+      "2023-12-02-mindanao"
+     ],
+     "lat": 38.7236,
+     "lon": 148.8369
+    }
+   ],
+   "station": "21418"
+  },
+  {
+   "depth_m": 5748.454,
+   "i": 290,
+   "id": "dart:21418:756:290",
+   "j": 756,
+   "kind": "dart",
+   "lat": 38.84,
+   "lon": 148.753,
+   "offset_km": 3.4194,
+   "positions": [
+    {
+     "events": [
+      "2025-07-20-kamchatka-foreshock",
+      "2025-07-29-kamchatka",
+      "2026-11-30-rat-islands"
+     ],
+     "lat": 38.84,
+     "lon": 148.753
+    }
+   ],
+   "station": "21418"
+  },
+  {
+   "depth_m": 5334.744,
+   "i": 342,
+   "id": "dart:21419:798:342",
+   "j": 798,
+   "kind": "dart",
+   "lat": 44.401,
+   "lon": 155.653,
+   "offset_km": 7.382,
+   "positions": [
+    {
+     "events": [
+      "2025-07-16-sand-point",
+      "2025-07-20-kamchatka-foreshock",
+      "2025-07-29-kamchatka",
+      "2025-09-18-kamchatka-m78",
+      "2025-10-10-davao",
+      "2025-12-08-aomori",
+      "2026-03-24-tonga-deep",
+      "2026-04-20-sanriku",
+      "2026-06-07-sarangani"
+     ],
+     "lat": 44.401,
+     "lon": 155.653
+    },
+    {
+     "events": [
+      "2021-07-29-chignik",
+      "2023-12-02-mindanao"
+     ],
+     "lat": 44.4011,
+     "lon": 155.6534
+    },
+    {
+     "events": [
+      "2020-07-22-simeonof",
+      "2021-02-10-loyalty",
+      "2021-03-04-kermadec"
+     ],
+     "lat": 44.435,
+     "lon": 155.7167
+    }
+   ],
+   "station": "21419"
+  },
+  {
+   "depth_m": 5166.725,
+   "i": 343,
+   "id": "dart:21419:798:343",
+   "j": 798,
+   "kind": "dart",
+   "lat": 44.4547,
+   "lon": 155.735,
+   "offset_km": 5.3275,
+   "positions": [
+    {
+     "events": [
+      "2012-10-28-haida-gwaii",
+      "2013-02-06-santa-cruz"
+     ],
+     "lat": 44.4547,
+     "lon": 155.735
+    },
+    {
+     "events": [
+      "2011-03-11-tohoku"
+     ],
+     "lat": 44.455,
+     "lon": 155.7353
+    }
+   ],
+   "station": "21419"
+  },
+  {
+   "depth_m": 4874.213,
+   "i": 187,
+   "id": "dart:21420:681:187",
+   "j": 681,
+   "kind": "dart",
+   "lat": 28.8906,
+   "lon": 135.0228,
+   "offset_km": 3.4656,
+   "positions": [
+    {
+     "events": [
+      "2020-07-22-simeonof",
+      "2021-02-10-loyalty",
+      "2021-03-04-kermadec",
+      "2021-07-29-chignik"
+     ],
+     "lat": 28.8906,
+     "lon": 135.0228
+    }
+   ],
+   "station": "21420"
+  },
+  {
+   "depth_m": 4860.327,
+   "i": 187,
+   "id": "dart:21420:682:187",
+   "j": 682,
+   "kind": "dart",
+   "lat": 28.98,
+   "lon": 134.973,
+   "offset_km": 3.4412,
+   "positions": [
+    {
+     "events": [
+      "2023-12-02-mindanao",
+      "2025-07-29-kamchatka",
+      "2025-09-18-kamchatka-m78",
+      "2025-10-10-davao",
+      "2025-12-08-aomori",
+      "2026-03-24-tonga-deep",
+      "2026-04-20-sanriku",
+      "2026-06-07-sarangani",
+      "2026-11-30-rat-islands"
+     ],
+     "lat": 28.98,
+     "lon": 134.973
+    }
+   ],
+   "station": "21420"
+  },
+  {
+   "depth_m": 2832.5,
+   "i": 1265,
+   "id": "dart:32067:469:1265",
+   "j": 469,
+   "kind": "dart",
+   "lat": 0.641,
+   "lon": -81.262,
+   "offset_km": 4.5884,
+   "positions": [
+    {
+     "events": [
+      "2016-04-16-ecuador"
+     ],
+     "lat": 0.641,
+     "lon": -81.262
+    }
+   ],
+   "station": "32067"
+  },
+  {
+   "depth_m": 4772.162,
+   "i": 1324,
+   "id": "dart:32401:310:1324",
+   "j": 310,
+   "kind": "dart",
+   "lat": -20.611,
+   "lon": -73.394,
+   "offset_km": 1.3733,
+   "positions": [
+    {
+     "events": [
+      "2007-08-15-pisco",
+      "2014-04-01-iquique",
+      "2014-04-03-iquique-aftershock",
+      "2015-09-16-illapel",
+      "2016-04-16-ecuador",
+      "2022-09-19-michoacan"
+     ],
+     "lat": -20.611,
+     "lon": -73.394
+    }
+   ],
+   "station": "32401"
+  },
+  {
+   "depth_m": 4147.375,
+   "i": 1320,
+   "id": "dart:32402:264:1320",
+   "j": 264,
+   "kind": "dart",
+   "lat": -26.743,
+   "lon": -73.983,
+   "offset_km": 5.0479,
+   "positions": [
+    {
+     "events": [
+      "2014-04-01-iquique",
+      "2014-04-03-iquique-aftershock",
+      "2015-09-16-illapel",
+      "2016-04-16-ecuador",
+      "2022-09-19-michoacan"
+     ],
+     "lat": -26.743,
+     "lon": -73.983
+    }
+   ],
+   "station": "32402"
+  },
+  {
+   "depth_m": 4342.56,
+   "i": 1334,
+   "id": "dart:32403:291:1334",
+   "j": 291,
+   "kind": "dart",
+   "lat": -23.163,
+   "lon": -72.037,
+   "offset_km": 4.4813,
+   "positions": [
+    {
+     "events": [
+      "2022-09-19-michoacan"
+     ],
+     "lat": -23.163,
+     "lon": -72.037
+    }
+   ],
+   "station": "32403"
+  },
+  {
+   "depth_m": 3982.837,
+   "i": 1321,
+   "id": "dart:32404:224:1321",
+   "j": 224,
+   "kind": "dart",
+   "lat": -32.13,
+   "lon": -73.797,
+   "offset_km": 7.048,
+   "positions": [
+    {
+     "events": [
+      "2022-09-19-michoacan"
+     ],
+     "lat": -32.13,
+     "lon": -73.797
+    }
+   ],
+   "station": "32404"
+  },
+  {
+   "depth_m": 3204.557,
+   "i": 1193,
+   "id": "dart:32411:501:1193",
+   "j": 501,
+   "kind": "dart",
+   "lat": 4.8428,
+   "lon": -90.8442,
+   "offset_km": 3.6386,
+   "positions": [
+    {
+     "events": [
+      "2014-04-01-iquique",
+      "2014-04-03-iquique-aftershock",
+      "2015-09-16-illapel"
+     ],
+     "lat": 4.8428,
+     "lon": -90.8442
+    }
+   ],
+   "station": "32411"
+  },
+  {
+   "depth_m": 3240.652,
+   "i": 1194,
+   "id": "dart:32411:501:1194",
+   "j": 501,
+   "kind": "dart",
+   "lat": 4.924,
+   "lon": -90.685,
+   "offset_km": 8.3257,
+   "positions": [
+    {
+     "events": [
+      "2007-08-15-pisco"
+     ],
+     "lat": 4.924,
+     "lon": -90.685
+    },
+    {
+     "events": [
+      "2010-02-27-maule"
+     ],
+     "lat": 4.9242,
+     "lon": -90.6858
+    }
+   ],
+   "station": "32411"
+  },
+  {
+   "depth_m": 3270.274,
+   "i": 1193,
+   "id": "dart:32411:502:1193",
+   "j": 502,
+   "kind": "dart",
+   "lat": 4.9542,
+   "lon": -90.8658,
+   "offset_km": 5.0936,
+   "positions": [
+    {
+     "events": [
+      "2020-07-22-simeonof",
+      "2021-07-29-chignik"
+     ],
+     "lat": 4.9542,
+     "lon": -90.8658
+    },
+    {
+     "events": [
+      "2016-04-16-ecuador"
+     ],
+     "lat": 4.9925,
+     "lon": -90.8436
+    },
+    {
+     "events": [
+      "2012-10-28-haida-gwaii"
+     ],
+     "lat": 5.0053,
+     "lon": -90.838
+    }
+   ],
+   "station": "32411"
+  },
+  {
+   "depth_m": 4396.317,
+   "i": 1227,
+   "id": "dart:32412:330:1227",
+   "j": 330,
+   "kind": "dart",
+   "lat": -17.9886,
+   "lon": -86.3922,
+   "offset_km": 8.7486,
+   "positions": [
+    {
+     "events": [
+      "2010-02-27-maule"
+     ],
+     "lat": -17.9886,
+     "lon": -86.3922
+    },
+    {
+     "events": [
+      "2014-04-01-iquique",
+      "2014-04-03-iquique-aftershock",
+      "2015-09-16-illapel"
+     ],
+     "lat": -17.98,
+     "lon": -86.3456
+    }
+   ],
+   "station": "32412"
+  },
+  {
+   "depth_m": 4033.509,
+   "i": 1173,
+   "id": "dart:32413:409:1173",
+   "j": 409,
+   "kind": "dart",
+   "lat": -7.4056,
+   "lon": -93.5017,
+   "offset_km": 3.5433,
+   "positions": [
+    {
+     "events": [
+      "2014-04-01-iquique",
+      "2014-04-03-iquique-aftershock"
+     ],
+     "lat": -7.4056,
+     "lon": -93.5017
+    },
+    {
+     "events": [
+      "2022-09-19-michoacan"
+     ],
+     "lat": -7.3931,
+     "lon": -93.4811
+    },
+    {
+     "events": [
+      "2016-04-16-ecuador"
+     ],
+     "lat": -7.3867,
+     "lon": -93.48
+    }
+   ],
+   "station": "32413"
+  },
+  {
+   "depth_m": 3986.869,
+   "i": 1174,
+   "id": "dart:32413:409:1174",
+   "j": 409,
+   "kind": "dart",
+   "lat": -7.432,
+   "lon": -93.464,
+   "offset_km": 7.9033,
+   "positions": [
+    {
+     "events": [
+      "2026-03-24-tonga-deep"
+     ],
+     "lat": -7.432,
+     "lon": -93.464
+    }
+   ],
+   "station": "32413"
+  },
+  {
+   "depth_m": 3138.188,
+   "i": 1281,
+   "id": "dart:32489:487:1281",
+   "j": 487,
+   "kind": "dart",
+   "lat": 2.998,
+   "lon": -79.101,
+   "offset_km": 3.5973,
+   "positions": [
+    {
+     "events": [
+      "2015-09-16-illapel",
+      "2016-04-16-ecuador"
+     ],
+     "lat": 2.998,
+     "lon": -79.101
+    }
+   ],
+   "station": "32489"
+  },
+  {
+   "depth_m": 4165.75,
+   "i": 1310,
+   "id": "dart:34420:196:1310",
+   "j": 196,
+   "kind": "dart",
+   "lat": -35.758,
+   "lon": -75.243,
+   "offset_km": 5.1351,
+   "positions": [
+    {
+     "events": [
+      "2022-09-19-michoacan"
+     ],
+     "lat": -35.758,
+     "lon": -75.243
+    }
+   ],
+   "station": "34420"
+  },
+  {
+   "depth_m": 3364.533,
+   "i": 1072,
+   "id": "dart:43412:585:1072",
+   "j": 585,
+   "kind": "dart",
+   "lat": 16.0014,
+   "lon": -106.9864,
+   "offset_km": 7.4014,
+   "positions": [
+    {
+     "events": [
+      "2022-09-19-michoacan"
+     ],
+     "lat": 16.0014,
+     "lon": -106.9864
+    },
+    {
+     "events": [
+      "2014-04-01-iquique",
+      "2014-04-03-iquique-aftershock",
+      "2015-09-16-illapel"
+     ],
+     "lat": 16.0106,
+     "lon": -106.9944
+    },
+    {
+     "events": [
+      "2012-10-28-haida-gwaii"
+     ],
+     "lat": 16.0142,
+     "lon": -106.9942
+    },
+    {
+     "events": [
+      "2025-07-16-sand-point",
+      "2025-07-20-kamchatka-foreshock",
+      "2025-07-29-kamchatka",
+      "2025-09-18-kamchatka-m78"
+     ],
+     "lat": 16.02,
+     "lon": -107.0
+    },
+    {
+     "events": [
+      "2016-04-16-ecuador"
+     ],
+     "lat": 16.02,
+     "lon": -106.9892
+    },
+    {
+     "events": [
+      "2009-09-29-samoa",
+      "2010-02-27-maule"
+     ],
+     "lat": 16.0306,
+     "lon": -107.0014
+    },
+    {
+     "events": [
+      "2007-08-15-pisco"
+     ],
+     "lat": 16.031,
+     "lon": -107.0
+    },
+    {
+     "events": [
+      "2020-07-22-simeonof",
+      "2021-07-29-chignik"
+     ],
+     "lat": 16.0367,
+     "lon": -106.975
+    }
+   ],
+   "station": "43412"
+  },
+  {
+   "depth_m": 3665.695,
+   "i": 1123,
+   "id": "dart:43413:546:1123",
+   "j": 546,
+   "kind": "dart",
+   "lat": 10.8358,
+   "lon": -100.1406,
+   "offset_km": 7.3389,
+   "positions": [
+    {
+     "events": [
+      "2014-04-01-iquique",
+      "2014-04-03-iquique-aftershock",
+      "2015-09-16-illapel"
+     ],
+     "lat": 10.8358,
+     "lon": -100.1406
+    },
+    {
+     "events": [
+      "2016-04-16-ecuador"
+     ],
+     "lat": 10.8361,
+     "lon": -100.14
+    }
+   ],
+   "station": "43413"
+  },
+  {
+   "depth_m": 3541.905,
+   "i": 1124,
+   "id": "dart:43413:546:1124",
+   "j": 546,
+   "kind": "dart",
+   "lat": 10.846,
+   "lon": -100.0843,
+   "offset_km": 2.9982,
+   "positions": [
+    {
+     "events": [
+      "2007-08-15-pisco"
+     ],
+     "lat": 10.846,
+     "lon": -100.0843
+    },
+    {
+     "events": [
+      "2025-07-16-sand-point",
+      "2026-03-24-tonga-deep"
+     ],
+     "lat": 10.927,
+     "lon": -100.012
+    }
+   ],
+   "station": "43413"
+  },
+  {
+   "depth_m": 3599.204,
+   "i": 1124,
+   "id": "dart:43413:547:1124",
+   "j": 547,
+   "kind": "dart",
+   "lat": 11.005,
+   "lon": -100.0967,
+   "offset_km": 3.325,
+   "positions": [
+    {
+     "events": [
+      "2020-07-22-simeonof"
+     ],
+     "lat": 11.005,
+     "lon": -100.0967
+    }
+   ],
+   "station": "43413"
+  },
+  {
+   "depth_m": 3487.157,
+   "i": 1126,
+   "id": "dart:43413:547:1126",
+   "j": 547,
+   "kind": "dart",
+   "lat": 11.0628,
+   "lon": -99.8658,
+   "offset_km": 10.0168,
+   "positions": [
+    {
+     "events": [
+      "2012-10-28-haida-gwaii"
+     ],
+     "lat": 11.0628,
+     "lon": -99.8658
+    }
+   ],
+   "station": "43413"
+  },
+  {
+   "depth_m": 4674.125,
+   "i": 643,
+   "id": "dart:46402:846:643",
+   "j": 846,
+   "kind": "dart",
+   "lat": 50.913,
+   "lon": -164.147,
+   "offset_km": 6.3533,
+   "positions": [
+    {
+     "events": [
+      "2025-07-16-sand-point",
+      "2025-07-20-kamchatka-foreshock",
+      "2025-07-29-kamchatka",
+      "2026-06-07-sarangani",
+      "2026-11-30-rat-islands"
+     ],
+     "lat": 50.913,
+     "lon": -164.147
+    }
+   ],
+   "station": "46402"
+  },
+  {
+   "depth_m": 4755.312,
+   "i": 644,
+   "id": "dart:46402:847:644",
+   "j": 847,
+   "kind": "dart",
+   "lat": 51.02,
+   "lon": -164.0711,
+   "offset_km": 2.2454,
+   "positions": [
+    {
+     "events": [
+      "2016-12-17-new-ireland"
+     ],
+     "lat": 51.02,
+     "lon": -164.0711
+    },
+    {
+     "events": [
+      "2009-09-29-samoa"
+     ],
+     "lat": 51.0614,
+     "lon": -164.0017
+    }
+   ],
+   "station": "46402"
+  },
+  {
+   "depth_m": 4775.188,
+   "i": 645,
+   "id": "dart:46402:847:645",
+   "j": 847,
+   "kind": "dart",
+   "lat": 50.9783,
+   "lon": -163.9483,
+   "offset_km": 2.6305,
+   "positions": [
+    {
+     "events": [
+      "2020-07-22-simeonof",
+      "2021-02-10-loyalty",
+      "2021-07-29-chignik",
+      "2022-09-19-michoacan",
+      "2023-12-02-mindanao"
+     ],
+     "lat": 50.9783,
+     "lon": -163.9483
+    }
+   ],
+   "station": "46402"
+  },
+  {
+   "depth_m": 4753.625,
+   "i": 644,
+   "id": "dart:46402:848:644",
+   "j": 848,
+   "kind": "dart",
+   "lat": 51.0675,
+   "lon": -164.0233,
+   "offset_km": 7.9219,
+   "positions": [
+    {
+     "events": [
+      "2012-10-28-haida-gwaii",
+      "2013-02-06-santa-cruz"
+     ],
+     "lat": 51.0675,
+     "lon": -164.0233
+    },
+    {
+     "events": [
+      "2011-03-11-tohoku"
+     ],
+     "lat": 51.0683,
+     "lon": -164.0053
+    },
+    {
+     "events": [
+      "2006-11-15-kuril"
+     ],
+     "lat": 51.069,
+     "lon": -164.01
+    }
+   ],
+   "station": "46402"
+  },
+  {
+   "depth_m": 4623.125,
+   "i": 698,
+   "id": "dart:46403:857:698",
+   "j": 857,
+   "kind": "dart",
+   "lat": 52.3822,
+   "lon": -156.9328,
+   "offset_km": 7.0495,
+   "positions": [
+    {
+     "events": [
+      "2009-09-29-samoa"
+     ],
+     "lat": 52.3822,
+     "lon": -156.9328
+    }
+   ],
+   "station": "46403"
+  },
+  {
+   "depth_m": 4578.052,
+   "i": 697,
+   "id": "dart:46403:859:697",
+   "j": 859,
+   "kind": "dart",
+   "lat": 52.6389,
+   "lon": -156.935,
+   "offset_km": 6.1615,
+   "positions": [
+    {
+     "events": [
+      "2012-10-28-haida-gwaii"
+     ],
+     "lat": 52.6389,
+     "lon": -156.935
+    },
+    {
+     "events": [
+      "2006-11-15-kuril"
+     ],
+     "lat": 52.6556,
+     "lon": -156.9381
+    },
+    {
+     "events": [
+      "2016-12-17-new-ireland"
+     ],
+     "lat": 52.665,
+     "lon": -156.9467
+    }
+   ],
+   "station": "46403"
+  },
+  {
+   "depth_m": 4570.398,
+   "i": 698,
+   "id": "dart:46403:859:698",
+   "j": 859,
+   "kind": "dart",
+   "lat": 52.6486,
+   "lon": -156.9208,
+   "offset_km": 6.5235,
+   "positions": [
+    {
+     "events": [
+      "2011-03-11-tohoku"
+     ],
+     "lat": 52.6486,
+     "lon": -156.9208
+    }
+   ],
+   "station": "46403"
+  },
+  {
+   "depth_m": 4537.773,
+   "i": 699,
+   "id": "dart:46403:859:699",
+   "j": 859,
+   "kind": "dart",
+   "lat": 52.6617,
+   "lon": -156.7783,
+   "offset_km": 7.502,
+   "positions": [
+    {
+     "events": [
+      "2023-12-02-mindanao"
+     ],
+     "lat": 52.6617,
+     "lon": -156.7783
+    },
+    {
+     "events": [
+      "2021-07-29-chignik",
+      "2022-09-19-michoacan"
+     ],
+     "lat": 52.6633,
+     "lon": -156.7783
+    }
+   ],
+   "station": "46403"
+  },
+  {
+   "depth_m": 4558.277,
+   "i": 697,
+   "id": "dart:46403:860:697",
+   "j": 860,
+   "kind": "dart",
+   "lat": 52.7,
+   "lon": -156.983,
+   "offset_km": 3.8793,
+   "positions": [
+    {
+     "events": [
+      "2025-07-16-sand-point",
+      "2025-07-20-kamchatka-foreshock",
+      "2025-07-29-kamchatka",
+      "2025-09-18-kamchatka-m78",
+      "2025-10-10-davao",
+      "2025-12-08-aomori",
+      "2026-06-07-sarangani",
+      "2026-11-30-rat-islands"
+     ],
+     "lat": 52.7,
+     "lon": -156.983
+    }
+   ],
+   "station": "46403"
+  },
+  {
+   "depth_m": 2778.797,
+   "i": 909,
+   "id": "dart:46404:808:909",
+   "j": 808,
+   "kind": "dart",
+   "lat": 45.8483,
+   "lon": -128.775,
+   "offset_km": 6.2665,
+   "positions": [
+    {
+     "events": [
+      "2020-07-22-simeonof",
+      "2021-07-29-chignik"
+     ],
+     "lat": 45.8483,
+     "lon": -128.775
+    },
+    {
+     "events": [
+      "2025-12-08-aomori",
+      "2026-03-24-tonga-deep",
+      "2026-04-20-sanriku",
+      "2026-11-30-rat-islands"
+     ],
+     "lat": 45.852,
+     "lon": -128.745
+    },
+    {
+     "events": [
+      "2012-10-28-haida-gwaii"
+     ],
+     "lat": 45.8525,
+     "lon": -128.78
+    },
+    {
+     "events": [
+      "2011-03-11-tohoku"
+     ],
+     "lat": 45.858,
+     "lon": -128.7678
+    },
+    {
+     "events": [
+      "2006-11-15-kuril",
+      "2007-08-15-pisco"
+     ],
+     "lat": 45.8596,
+     "lon": -128.776
+    },
+    {
+     "events": [
+      "2009-09-29-samoa"
+     ],
+     "lat": 45.8628,
+     "lon": -128.7736
+    },
+    {
+     "events": [
+      "2016-04-16-ecuador"
+     ],
+     "lat": 45.8663,
+     "lon": -128.7445
+    }
+   ],
+   "station": "46404"
+  },
+  {
+   "depth_m": 2727.093,
+   "i": 909,
+   "id": "dart:46404:809:909",
+   "j": 809,
+   "kind": "dart",
+   "lat": 45.8692,
+   "lon": -128.7522,
+   "offset_km": 7.2792,
+   "positions": [
+    {
+     "events": [
+      "2025-07-16-sand-point",
+      "2025-07-20-kamchatka-foreshock",
+      "2025-07-29-kamchatka"
+     ],
+     "lat": 45.8692,
+     "lon": -128.7522
+    }
+   ],
+   "station": "46404"
+  },
+  {
+   "depth_m": 3521.519,
+   "i": 893,
+   "id": "dart:46405:786:893",
+   "j": 786,
+   "kind": "dart",
+   "lat": 42.8935,
+   "lon": -130.9122,
+   "offset_km": 4.7611,
+   "positions": [
+    {
+     "events": [
+      "2006-11-15-kuril",
+      "2007-08-15-pisco"
+     ],
+     "lat": 42.8935,
+     "lon": -130.9122
+    }
+   ],
+   "station": "46405"
+  },
+  {
+   "depth_m": 3320.496,
+   "i": 908,
+   "id": "dart:46407:784:908",
+   "j": 784,
+   "kind": "dart",
+   "lat": 42.5428,
+   "lon": -128.9003,
+   "offset_km": 6.931,
+   "positions": [
+    {
+     "events": [
+      "2009-09-29-samoa",
+      "2011-03-11-tohoku"
+     ],
+     "lat": 42.5428,
+     "lon": -128.9003
+    },
+    {
+     "events": [
+      "2012-10-28-haida-gwaii",
+      "2013-02-06-santa-cruz"
+     ],
+     "lat": 42.6639,
+     "lon": -128.8136
+    }
+   ],
+   "station": "46407"
+  },
+  {
+   "depth_m": 3307.259,
+   "i": 908,
+   "id": "dart:46407:785:908",
+   "j": 785,
+   "kind": "dart",
+   "lat": 42.704,
+   "lon": -128.895,
+   "offset_km": 3.9996,
+   "positions": [
+    {
+     "events": [
+      "2022-09-19-michoacan",
+      "2025-07-16-sand-point",
+      "2025-07-20-kamchatka-foreshock",
+      "2025-07-29-kamchatka",
+      "2025-09-18-kamchatka-m78",
+      "2025-12-08-aomori",
+      "2026-03-24-tonga-deep",
+      "2026-04-20-sanriku",
+      "2026-11-30-rat-islands"
+     ],
+     "lat": 42.704,
+     "lon": -128.895
+    },
+    {
+     "events": [
+      "2020-07-22-simeonof",
+      "2021-07-29-chignik"
+     ],
+     "lat": 42.7083,
+     "lon": -128.825
+    }
+   ],
+   "station": "46407"
+  },
+  {
+   "depth_m": 5362.5,
+   "i": 600,
+   "id": "dart:46408:837:600",
+   "j": 837,
+   "kind": "dart",
+   "lat": 49.6353,
+   "lon": -169.8778,
+   "offset_km": 5.3055,
+   "positions": [
+    {
+     "events": [
+      "2012-10-28-haida-gwaii",
+      "2013-02-06-santa-cruz"
+     ],
+     "lat": 49.6353,
+     "lon": -169.8778
+    },
+    {
+     "events": [
+      "2021-07-29-chignik",
+      "2022-09-19-michoacan",
+      "2023-12-02-mindanao"
+     ],
+     "lat": 49.6517,
+     "lon": -169.8942
+    },
+    {
+     "events": [
+      "2020-07-22-simeonof"
+     ],
+     "lat": 49.66,
+     "lon": -169.8836
+    },
+    {
+     "events": [
+      "2016-12-17-new-ireland"
+     ],
+     "lat": 49.6625,
+     "lon": -169.8719
+    }
+   ],
+   "station": "46408"
+  },
+  {
+   "depth_m": 5349.5,
+   "i": 601,
+   "id": "dart:46408:837:601",
+   "j": 837,
+   "kind": "dart",
+   "lat": 49.6244,
+   "lon": -169.8531,
+   "offset_km": 6.0585,
+   "positions": [
+    {
+     "events": [
+      "2009-09-29-samoa",
+      "2011-03-11-tohoku"
+     ],
+     "lat": 49.6244,
+     "lon": -169.8531
+    },
+    {
+     "events": [
+      "2006-11-15-kuril",
+      "2025-07-16-sand-point",
+      "2025-07-20-kamchatka-foreshock",
+      "2025-07-29-kamchatka",
+      "2026-11-30-rat-islands"
+     ],
+     "lat": 49.677,
+     "lon": -169.825
+    }
+   ],
+   "station": "46408"
+  },
+  {
+   "depth_m": 4210.262,
+   "i": 763,
+   "id": "dart:46409:878:763",
+   "j": 878,
+   "kind": "dart",
+   "lat": 55.1357,
+   "lon": -148.191,
+   "offset_km": 0.6297,
+   "positions": [
+    {
+     "events": [
+      "2006-11-15-kuril"
+     ],
+     "lat": 55.1357,
+     "lon": -148.191
+    }
+   ],
+   "station": "46409"
+  },
+  {
+   "depth_m": 4236.125,
+   "i": 760,
+   "id": "dart:46409:879:760",
+   "j": 879,
+   "kind": "dart",
+   "lat": 55.3092,
+   "lon": -148.5406,
+   "offset_km": 6.0428,
+   "positions": [
+    {
+     "events": [
+      "2021-07-29-chignik",
+      "2022-09-19-michoacan",
+      "2023-12-02-mindanao"
+     ],
+     "lat": 55.3092,
+     "lon": -148.5406
+    },
+    {
+     "events": [
+      "2020-07-22-simeonof"
+     ],
+     "lat": 55.3094,
+     "lon": -148.5411
+    }
+   ],
+   "station": "46409"
+  },
+  {
+   "depth_m": 4224.188,
+   "i": 761,
+   "id": "dart:46409:879:761",
+   "j": 879,
+   "kind": "dart",
+   "lat": 55.2999,
+   "lon": -148.4923,
+   "offset_km": 4.0362,
+   "positions": [
+    {
+     "events": [
+      "2011-03-11-tohoku"
+     ],
+     "lat": 55.2999,
+     "lon": -148.4923
+    },
+    {
+     "events": [
+      "2016-12-17-new-ireland"
+     ],
+     "lat": 55.3,
+     "lon": -148.5153
+    },
+    {
+     "events": [
+      "2012-10-28-haida-gwaii",
+      "2013-02-06-santa-cruz"
+     ],
+     "lat": 55.3006,
+     "lon": -148.4994
+    },
+    {
+     "events": [
+      "2009-09-29-samoa"
+     ],
+     "lat": 55.3011,
+     "lon": -148.4947
+    },
+    {
+     "events": [
+      "2016-04-16-ecuador"
+     ],
+     "lat": 55.3014,
+     "lon": -148.4992
+    }
+   ],
+   "station": "46409"
+  },
+  {
+   "depth_m": 4239.375,
+   "i": 760,
+   "id": "dart:46409:880:760",
+   "j": 880,
+   "kind": "dart",
+   "lat": 55.338,
+   "lon": -148.575,
+   "offset_km": 7.0728,
+   "positions": [
+    {
+     "events": [
+      "2025-07-16-sand-point",
+      "2025-07-20-kamchatka-foreshock",
+      "2025-07-29-kamchatka",
+      "2025-09-18-kamchatka-m78",
+      "2025-12-08-aomori",
+      "2026-03-24-tonga-deep",
+      "2026-04-20-sanriku",
+      "2026-11-30-rat-islands"
+     ],
+     "lat": 55.338,
+     "lon": -148.575
+    }
+   ],
+   "station": "46409"
+  },
+  {
+   "depth_m": 3778.558,
+   "i": 795,
+   "id": "dart:46410:896:795",
+   "j": 896,
+   "kind": "dart",
+   "lat": 57.5025,
+   "lon": -143.989,
+   "offset_km": 4.7754,
+   "positions": [
+    {
+     "events": [
+      "2006-11-15-kuril"
+     ],
+     "lat": 57.5025,
+     "lon": -143.989
+    }
+   ],
+   "station": "46410"
+  },
+  {
+   "depth_m": 3767.825,
+   "i": 796,
+   "id": "dart:46410:897:796",
+   "j": 897,
+   "kind": "dart",
+   "lat": 57.6317,
+   "lon": -143.8017,
+   "offset_km": 3.8894,
+   "positions": [
+    {
+     "events": [
+      "2009-09-29-samoa",
+      "2011-03-11-tohoku"
+     ],
+     "lat": 57.6317,
+     "lon": -143.8017
+    },
+    {
+     "events": [
+      "2022-09-19-michoacan"
+     ],
+     "lat": 57.6328,
+     "lon": -143.7492
+    },
+    {
+     "events": [
+      "2021-07-29-chignik"
+     ],
+     "lat": 57.6331,
+     "lon": -143.7442
+    },
+    {
+     "events": [
+      "2012-10-28-haida-gwaii",
+      "2013-02-06-santa-cruz"
+     ],
+     "lat": 57.6353,
+     "lon": -143.7992
+    },
+    {
+     "events": [
+      "2025-07-16-sand-point",
+      "2025-07-20-kamchatka-foreshock",
+      "2025-07-29-kamchatka",
+      "2025-09-18-kamchatka-m78",
+      "2025-12-08-aomori",
+      "2026-11-30-rat-islands"
+     ],
+     "lat": 57.641,
+     "lon": -143.771
+    },
+    {
+     "events": [
+      "2016-04-16-ecuador",
+      "2016-12-17-new-ireland"
+     ],
+     "lat": 57.6494,
+     "lon": -143.8025
+    }
+   ],
+   "station": "46410"
+  },
+  {
+   "depth_m": 4323.404,
+   "i": 922,
+   "id": "dart:46411:759:922",
+   "j": 759,
+   "kind": "dart",
+   "lat": 39.3271,
+   "lon": -127.013,
+   "offset_km": 6.8124,
+   "positions": [
+    {
+     "events": [
+      "2009-09-29-samoa"
+     ],
+     "lat": 39.3271,
+     "lon": -127.013
+    },
+    {
+     "events": [
+      "2011-03-11-tohoku"
+     ],
+     "lat": 39.3286,
+     "lon": -126.9961
+    }
+   ],
+   "station": "46411"
+  },
+  {
+   "depth_m": 4335.188,
+   "i": 921,
+   "id": "dart:46411:760:921",
+   "j": 760,
+   "kind": "dart",
+   "lat": 39.3364,
+   "lon": -127.0754,
+   "offset_km": 8.6496,
+   "positions": [
+    {
+     "events": [
+      "2016-04-16-ecuador"
+     ],
+     "lat": 39.3364,
+     "lon": -127.0754
+    },
+    {
+     "events": [
+      "2020-07-22-simeonof"
+     ],
+     "lat": 39.3392,
+     "lon": -127.0725
+    }
+   ],
+   "station": "46411"
+  },
+  {
+   "depth_m": 4311.63,
+   "i": 922,
+   "id": "dart:46411:760:922",
+   "j": 760,
+   "kind": "dart",
+   "lat": 39.337,
+   "lon": -127.04,
+   "offset_km": 7.8037,
+   "positions": [
+    {
+     "events": [
+      "2025-07-16-sand-point",
+      "2025-07-20-kamchatka-foreshock",
+      "2025-07-29-kamchatka",
+      "2025-09-18-kamchatka-m78",
+      "2025-12-08-aomori",
+      "2026-03-24-tonga-deep",
+      "2026-04-20-sanriku",
+      "2026-11-30-rat-islands"
+     ],
+     "lat": 39.337,
+     "lon": -127.04
+    },
+    {
+     "events": [
+      "2012-10-28-haida-gwaii",
+      "2013-02-06-santa-cruz"
+     ],
+     "lat": 39.3425,
+     "lon": -127.0208
+    },
+    {
+     "events": [
+      "2014-04-01-iquique",
+      "2014-04-03-iquique-aftershock"
+     ],
+     "lat": 39.3487,
+     "lon": -127.0153
+    }
+   ],
+   "station": "46411"
+  },
+  {
+   "depth_m": 4304.137,
+   "i": 922,
+   "id": "dart:46411:761:922",
+   "j": 761,
+   "kind": "dart",
+   "lat": 39.4905,
+   "lon": -127.0076,
+   "offset_km": 4.8073,
+   "positions": [
+    {
+     "events": [
+      "2006-11-15-kuril",
+      "2007-08-15-pisco"
+     ],
+     "lat": 39.4905,
+     "lon": -127.0076
+    }
+   ],
+   "station": "46411"
+  },
+  {
+   "depth_m": 3766.94,
+   "i": 969,
+   "id": "dart:46412:706:969",
+   "j": 706,
+   "kind": "dart",
+   "lat": 32.2486,
+   "lon": -120.698,
+   "offset_km": 6.3444,
+   "positions": [
+    {
+     "events": [
+      "2006-11-15-kuril",
+      "2007-08-15-pisco"
+     ],
+     "lat": 32.2486,
+     "lon": -120.698
+    }
+   ],
+   "station": "46412"
+  },
+  {
+   "depth_m": 3756.914,
+   "i": 970,
+   "id": "dart:46412:708:970",
+   "j": 708,
+   "kind": "dart",
+   "lat": 32.4553,
+   "lon": -120.5569,
+   "offset_km": 4.2366,
+   "positions": [
+    {
+     "events": [
+      "2011-03-11-tohoku"
+     ],
+     "lat": 32.4553,
+     "lon": -120.5569
+    },
+    {
+     "events": [
+      "2014-04-01-iquique",
+      "2014-04-03-iquique-aftershock",
+      "2016-04-16-ecuador"
+     ],
+     "lat": 32.4628,
+     "lon": -120.5658
+    }
+   ],
+   "station": "46412"
+  },
+  {
+   "depth_m": 1412.62,
+   "i": 975,
+   "id": "dart:46412:708:975",
+   "j": 708,
+   "kind": "dart",
+   "lat": 32.4533,
+   "lon": -120.0,
+   "offset_km": 6.429,
+   "positions": [
+    {
+     "events": [
+      "2012-10-28-haida-gwaii"
+     ],
+     "lat": 32.4533,
+     "lon": -120.0
+    },
+    {
+     "events": [
+      "2009-09-29-samoa"
+     ],
+     "lat": 32.4553,
+     "lon": -120.0
+    }
+   ],
+   "station": "46412"
+  },
+  {
+   "depth_m": 5627.812,
+   "i": 568,
+   "id": "dart:46413:825:568",
+   "j": 825,
+   "kind": "dart",
+   "lat": 48.0006,
+   "lon": -174.2094,
+   "offset_km": 7.3795,
+   "positions": [
+    {
+     "events": [
+      "2020-07-22-simeonof"
+     ],
+     "lat": 48.0006,
+     "lon": -174.2094
+    },
+    {
+     "events": [
+      "2016-12-17-new-ireland"
+     ],
+     "lat": 48.0017,
+     "lon": -174.2017
+    }
+   ],
+   "station": "46413"
+  },
+  {
+   "depth_m": 5500.375,
+   "i": 570,
+   "id": "dart:46413:825:570",
+   "j": 825,
+   "kind": "dart",
+   "lat": 48.0383,
+   "lon": -173.9169,
+   "offset_km": 3.3825,
+   "positions": [
+    {
+     "events": [
+      "2021-07-29-chignik",
+      "2022-09-19-michoacan"
+     ],
+     "lat": 48.0383,
+     "lon": -173.9169
+    }
+   ],
+   "station": "46413"
+  },
+  {
+   "depth_m": 5376.75,
+   "i": 571,
+   "id": "dart:46413:825:571",
+   "j": 825,
+   "kind": "dart",
+   "lat": 48.031,
+   "lon": -173.766,
+   "offset_km": 4.7028,
+   "positions": [
+    {
+     "events": [
+      "2023-12-02-mindanao",
+      "2025-07-16-sand-point",
+      "2025-07-20-kamchatka-foreshock",
+      "2025-07-29-kamchatka",
+      "2025-09-18-kamchatka-m78",
+      "2025-10-10-davao",
+      "2025-12-08-aomori",
+      "2026-03-24-tonga-deep",
+      "2026-04-20-sanriku",
+      "2026-06-07-sarangani"
+     ],
+     "lat": 48.031,
+     "lon": -173.766
+    }
+   ],
+   "station": "46413"
+  },
+  {
+   "depth_m": 5654.625,
+   "i": 568,
+   "id": "dart:46413:827:568",
+   "j": 827,
+   "kind": "dart",
+   "lat": 48.2964,
+   "lon": -174.2042,
+   "offset_km": 4.1185,
+   "positions": [
+    {
+     "events": [
+      "2012-10-28-haida-gwaii"
+     ],
+     "lat": 48.2964,
+     "lon": -174.2042
+    }
+   ],
+   "station": "46413"
+  },
+  {
+   "depth_m": 5319.312,
+   "i": 565,
+   "id": "dart:46413:830:565",
+   "j": 830,
+   "kind": "dart",
+   "lat": 48.673,
+   "lon": -174.6143,
+   "offset_km": 6.7903,
+   "positions": [
+    {
+     "events": [
+      "2009-09-29-samoa"
+     ],
+     "lat": 48.673,
+     "lon": -174.6143
+    }
+   ],
+   "station": "46413"
+  },
+  {
+   "depth_m": 5626.125,
+   "i": 558,
+   "id": "dart:46413:831:558",
+   "j": 831,
+   "kind": "dart",
+   "lat": 48.8719,
+   "lon": -175.5741,
+   "offset_km": 3.038,
+   "positions": [
+    {
+     "events": [
+      "2006-11-15-kuril"
+     ],
+     "lat": 48.8719,
+     "lon": -175.5741
+    }
+   ],
+   "station": "46413"
+  },
+  {
+   "depth_m": 4653.756,
+   "i": 731,
+   "id": "dart:46414:867:731",
+   "j": 867,
+   "kind": "dart",
+   "lat": 53.7256,
+   "lon": -152.4833,
+   "offset_km": 6.644,
+   "positions": [
+    {
+     "events": [
+      "2020-07-22-simeonof",
+      "2021-07-29-chignik"
+     ],
+     "lat": 53.7256,
+     "lon": -152.4833
+    }
+   ],
+   "station": "46414"
+  },
+  {
+   "depth_m": 4632.98,
+   "i": 731,
+   "id": "dart:46414:868:731",
+   "j": 868,
+   "kind": "dart",
+   "lat": 53.756,
+   "lon": -152.456,
+   "offset_km": 4.9425,
+   "positions": [
+    {
+     "events": [
+      "2022-09-19-michoacan",
+      "2023-12-02-mindanao",
+      "2025-07-16-sand-point",
+      "2025-07-20-kamchatka-foreshock",
+      "2025-07-29-kamchatka",
+      "2025-09-18-kamchatka-m78",
+      "2025-10-10-davao",
+      "2025-12-08-aomori",
+      "2026-03-24-tonga-deep",
+      "2026-04-20-sanriku",
+      "2026-11-30-rat-islands"
+     ],
+     "lat": 53.756,
+     "lon": -152.456
+    }
+   ],
+   "station": "46414"
+  },
+  {
+   "depth_m": 3608.381,
+   "i": 825,
+   "id": "dart:46415:862:825",
+   "j": 862,
+   "kind": "dart",
+   "lat": 52.9747,
+   "lon": -139.9403,
+   "offset_km": 2.8516,
+   "positions": [
+    {
+     "events": [
+      "2020-07-22-simeonof",
+      "2021-07-29-chignik"
+     ],
+     "lat": 52.9747,
+     "lon": -139.9403
+    },
+    {
+     "events": [
+      "2025-07-16-sand-point",
+      "2025-07-20-kamchatka-foreshock",
+      "2025-07-29-kamchatka",
+      "2025-09-18-kamchatka-m78",
+      "2026-11-30-rat-islands"
+     ],
+     "lat": 53.029,
+     "lon": -139.889
+    },
+    {
+     "events": [
+      "2022-09-19-michoacan"
+     ],
+     "lat": 53.0361,
+     "lon": -139.8903
+    }
+   ],
+   "station": "46415"
+  },
+  {
+   "depth_m": 3441.812,
+   "i": 866,
+   "id": "dart:46416:839:866",
+   "j": 839,
+   "kind": "dart",
+   "lat": 49.9,
+   "lon": -134.4072,
+   "offset_km": 5.645,
+   "positions": [
+    {
+     "events": [
+      "2020-07-22-simeonof"
+     ],
+     "lat": 49.9,
+     "lon": -134.4072
+    },
+    {
+     "events": [
+      "2021-07-29-chignik"
+     ],
+     "lat": 49.9006,
+     "lon": -134.4056
+    },
+    {
+     "events": [
+      "2022-09-19-michoacan"
+     ],
+     "lat": 49.9019,
+     "lon": -134.4042
+    },
+    {
+     "events": [
+      "2025-07-16-sand-point",
+      "2025-07-20-kamchatka-foreshock",
+      "2025-07-29-kamchatka",
+      "2025-09-18-kamchatka-m78",
+      "2025-12-08-aomori",
+      "2026-03-24-tonga-deep",
+      "2026-04-20-sanriku",
+      "2026-11-30-rat-islands"
+     ],
+     "lat": 49.939,
+     "lon": -134.427
+    }
+   ],
+   "station": "46416"
+  },
+  {
+   "depth_m": 2133.453,
+   "i": 904,
+   "id": "dart:46419:828:904",
+   "j": 828,
+   "kind": "dart",
+   "lat": 48.4785,
+   "lon": -129.3593,
+   "offset_km": 3.2762,
+   "positions": [
+    {
+     "events": [
+      "2006-11-15-kuril",
+      "2007-08-15-pisco",
+      "2009-09-29-samoa"
+     ],
+     "lat": 48.4785,
+     "lon": -129.3593
+    }
+   ],
+   "station": "46419"
+  },
+  {
+   "depth_m": 2824.562,
+   "i": 902,
+   "id": "dart:46419:830:902",
+   "j": 830,
+   "kind": "dart",
+   "lat": 48.7686,
+   "lon": -129.6268,
+   "offset_km": 4.8909,
+   "positions": [
+    {
+     "events": [
+      "2012-10-28-haida-gwaii"
+     ],
+     "lat": 48.7686,
+     "lon": -129.6268
+    },
+    {
+     "events": [
+      "2016-04-16-ecuador"
+     ],
+     "lat": 48.788,
+     "lon": -129.6173
+    }
+   ],
+   "station": "46419"
+  },
+  {
+   "depth_m": 2748.024,
+   "i": 902,
+   "id": "dart:46419:831:902",
+   "j": 831,
+   "kind": "dart",
+   "lat": 48.8036,
+   "lon": -129.6197,
+   "offset_km": 7.8099,
+   "positions": [
+    {
+     "events": [
+      "2021-07-29-chignik"
+     ],
+     "lat": 48.8036,
+     "lon": -129.6197
+    },
+    {
+     "events": [
+      "2020-07-22-simeonof"
+     ],
+     "lat": 48.805,
+     "lon": -129.6222
+    },
+    {
+     "events": [
+      "2025-07-16-sand-point",
+      "2025-07-20-kamchatka-foreshock",
+      "2025-07-29-kamchatka",
+      "2025-09-18-kamchatka-m78",
+      "2025-12-08-aomori",
+      "2026-03-24-tonga-deep",
+      "2026-04-20-sanriku",
+      "2026-11-30-rat-islands"
+     ],
+     "lat": 48.812,
+     "lon": -129.621
+    },
+    {
+     "events": [
+      "2022-09-19-michoacan"
+     ],
+     "lat": 48.8128,
+     "lon": -129.6219
+    }
+   ],
+   "station": "46419"
+  },
+  {
+   "depth_m": 2799.828,
+   "i": 932,
+   "id": "dart:46451:801:932",
+   "j": 801,
+   "kind": "dart",
+   "lat": 44.815,
+   "lon": -125.699,
+   "offset_km": 6.2853,
+   "positions": [
+    {
+     "events": [
+      "extra:extra_darts.json"
+     ],
+     "lat": 44.815,
+     "lon": -125.699
+    }
+   ],
+   "station": "46451"
+  },
+  {
+   "depth_m": 2833.962,
+   "i": 931,
+   "id": "dart:46452:801:931",
+   "j": 801,
+   "kind": "dart",
+   "lat": 44.807,
+   "lon": -125.759,
+   "offset_km": 7.3804,
+   "positions": [
+    {
+     "events": [
+      "extra:extra_darts.json"
+     ],
+     "lat": 44.807,
+     "lon": -125.759
+    }
+   ],
+   "station": "46452"
+  },
+  {
+   "depth_m": 4395.438,
+   "i": 937,
+   "id": "dart:51406:401:937",
+   "j": 401,
+   "kind": "dart",
+   "lat": -8.4925,
+   "lon": -125.0214,
+   "offset_km": 3.7136,
+   "positions": [
+    {
+     "events": [
+      "2009-09-29-samoa",
+      "2010-02-27-maule"
+     ],
+     "lat": -8.4925,
+     "lon": -125.0214
+    },
+    {
+     "events": [
+      "2007-08-15-pisco"
+     ],
+     "lat": -8.489,
+     "lon": -125.0167
+    },
+    {
+     "events": [
+      "2012-10-28-haida-gwaii",
+      "2013-02-06-santa-cruz"
+     ],
+     "lat": -8.48,
+     "lon": -125.03
+    }
+   ],
+   "station": "51406"
+  },
+  {
+   "depth_m": 4737.526,
+   "i": 700,
+   "id": "dart:51407:611:700",
+   "j": 611,
+   "kind": "dart",
+   "lat": 19.53,
+   "lon": -156.601,
+   "offset_km": 0.3852,
+   "positions": [
+    {
+     "events": [
+      "2023-12-02-mindanao",
+      "2025-12-08-aomori",
+      "2026-03-24-tonga-deep",
+      "2026-04-20-sanriku",
+      "2026-06-07-sarangani",
+      "2026-11-30-rat-islands"
+     ],
+     "lat": 19.53,
+     "lon": -156.601
+    },
+    {
+     "events": [
+      "2020-07-22-simeonof",
+      "2021-02-10-loyalty",
+      "2021-03-04-kermadec",
+      "2021-07-29-chignik",
+      "2022-09-19-michoacan"
+     ],
+     "lat": 19.5389,
+     "lon": -156.5381
+    },
+    {
+     "events": [
+      "2016-04-16-ecuador",
+      "2016-11-13-kaikoura",
+      "2016-12-17-new-ireland"
+     ],
+     "lat": 19.5606,
+     "lon": -156.5472
+    },
+    {
+     "events": [
+      "2012-10-28-haida-gwaii",
+      "2013-02-06-santa-cruz"
+     ],
+     "lat": 19.5778,
+     "lon": -156.5856
+    }
+   ],
+   "station": "51407"
+  },
+  {
+   "depth_m": 4701.678,
+   "i": 701,
+   "id": "dart:51407:612:701",
+   "j": 612,
+   "kind": "dart",
+   "lat": 19.62,
+   "lon": -156.5106,
+   "offset_km": 6.935,
+   "positions": [
+    {
+     "events": [
+      "2011-03-11-tohoku"
+     ],
+     "lat": 19.62,
+     "lon": -156.5106
+    },
+    {
+     "events": [
+      "2006-11-15-kuril"
+     ],
+     "lat": 19.6269,
+     "lon": -156.5261
+    },
+    {
+     "events": [
+      "2009-09-29-samoa"
+     ],
+     "lat": 19.6368,
+     "lon": -156.5192
+    }
+   ],
+   "station": "51407"
+  },
+  {
+   "depth_m": 4870.75,
+   "i": 552,
+   "id": "dart:51425:393:552",
+   "j": 393,
+   "kind": "dart",
+   "lat": -9.515,
+   "lon": -176.32,
+   "offset_km": 2.5087,
+   "positions": [
+    {
+     "events": [
+      "2016-11-13-kaikoura",
+      "2016-12-17-new-ireland"
+     ],
+     "lat": -9.515,
+     "lon": -176.32
+    }
+   ],
+   "station": "51425"
+  },
+  {
+   "depth_m": 4849.375,
+   "i": 553,
+   "id": "dart:51425:393:553",
+   "j": 393,
+   "kind": "dart",
+   "lat": -9.5219,
+   "lon": -176.2478,
+   "offset_km": 5.3938,
+   "positions": [
+    {
+     "events": [
+      "2012-10-28-haida-gwaii",
+      "2013-02-06-santa-cruz"
+     ],
+     "lat": -9.5219,
+     "lon": -176.2478
+    },
+    {
+     "events": [
+      "2022-09-19-michoacan"
+     ],
+     "lat": -9.5114,
+     "lon": -176.2578
+    },
+    {
+     "events": [
+      "2025-07-16-sand-point",
+      "2025-07-20-kamchatka-foreshock",
+      "2025-07-29-kamchatka",
+      "2025-09-18-kamchatka-m78",
+      "2025-10-10-davao",
+      "2025-12-08-aomori",
+      "2026-03-24-tonga-deep",
+      "2026-04-20-sanriku",
+      "2026-06-07-sarangani"
+     ],
+     "lat": -9.511,
+     "lon": -176.258
+    },
+    {
+     "events": [
+      "2021-02-10-loyalty",
+      "2021-03-04-kermadec",
+      "2021-07-29-chignik"
+     ],
+     "lat": -9.5092,
+     "lon": -176.2586
+    },
+    {
+     "events": [
+      "2011-03-11-tohoku"
+     ],
+     "lat": -9.5044,
+     "lon": -176.2297
+    },
+    {
+     "events": [
+      "2009-09-29-samoa"
+     ],
+     "lat": -9.5013,
+     "lon": -176.2468
+    }
+   ],
+   "station": "51425"
+  },
+  {
+   "depth_m": 5695.812,
+   "i": 611,
+   "id": "dart:51426:291:611",
+   "j": 291,
+   "kind": "dart",
+   "lat": -23.0917,
+   "lon": -168.4067,
+   "offset_km": 7.6839,
+   "positions": [
+    {
+     "events": [
+      "2016-11-13-kaikoura",
+      "2016-12-17-new-ireland"
+     ],
+     "lat": -23.0917,
+     "lon": -168.4067
+    }
+   ],
+   "station": "51426"
+  },
+  {
+   "depth_m": 5787.688,
+   "i": 614,
+   "id": "dart:51426:292:614",
+   "j": 292,
+   "kind": "dart",
+   "lat": -23.0068,
+   "lon": -168.1114,
+   "offset_km": 4.6406,
+   "positions": [
+    {
+     "events": [
+      "2009-09-29-samoa",
+      "2010-02-27-maule"
+     ],
+     "lat": -23.0068,
+     "lon": -168.1114
+    }
+   ],
+   "station": "51426"
+  },
+  {
+   "depth_m": 5621.312,
+   "i": 342,
+   "id": "dart:52401:609:342",
+   "j": 609,
+   "kind": "dart",
+   "lat": 19.2394,
+   "lon": 155.7292,
+   "offset_km": 7.2308,
+   "positions": [
+    {
+     "events": [
+      "2021-02-10-loyalty",
+      "2021-03-04-kermadec",
+      "2021-07-29-chignik"
+     ],
+     "lat": 19.2394,
+     "lon": 155.7292
+    }
+   ],
+   "station": "52401"
+  },
+  {
+   "depth_m": 5595.188,
+   "i": 343,
+   "id": "dart:52401:609:343",
+   "j": 609,
+   "kind": "dart",
+   "lat": 19.2514,
+   "lon": 155.7842,
+   "offset_km": 2.3733,
+   "positions": [
+    {
+     "events": [
+      "2012-10-28-haida-gwaii",
+      "2013-02-06-santa-cruz"
+     ],
+     "lat": 19.2514,
+     "lon": 155.7842
+    },
+    {
+     "events": [
+      "2009-09-29-samoa"
+     ],
+     "lat": 19.2561,
+     "lon": 155.7569
+    },
+    {
+     "events": [
+      "2016-11-13-kaikoura",
+      "2016-12-17-new-ireland"
+     ],
+     "lat": 19.2656,
+     "lon": 155.7344
+    },
+    {
+     "events": [
+      "2023-12-02-mindanao",
+      "2026-11-30-rat-islands"
+     ],
+     "lat": 19.282,
+     "lon": 155.759
+    }
+   ],
+   "station": "52401"
+  },
+  {
+   "depth_m": 5930.714,
+   "i": 330,
+   "id": "dart:52402:553:330",
+   "j": 553,
+   "kind": "dart",
+   "lat": 11.8589,
+   "lon": 154.0211,
+   "offset_km": 8.2151,
+   "positions": [
+    {
+     "events": [
+      "2016-11-13-kaikoura",
+      "2016-12-17-new-ireland"
+     ],
+     "lat": 11.8589,
+     "lon": 154.0211
+    },
+    {
+     "events": [
+      "2012-10-28-haida-gwaii",
+      "2013-02-06-santa-cruz"
+     ],
+     "lat": 11.8628,
+     "lon": 154.0244
+    }
+   ],
+   "station": "52402"
+  },
+  {
+   "depth_m": 5951.0,
+   "i": 329,
+   "id": "dart:52402:554:329",
+   "j": 554,
+   "kind": "dart",
+   "lat": 11.9259,
+   "lon": 153.9061,
+   "offset_km": 3.0759,
+   "positions": [
+    {
+     "events": [
+      "2020-07-22-simeonof",
+      "2021-02-10-loyalty",
+      "2021-03-04-kermadec",
+      "2021-07-29-chignik"
+     ],
+     "lat": 11.9259,
+     "lon": 153.9061
+    },
+    {
+     "events": [
+      "2025-07-16-sand-point",
+      "2025-07-20-kamchatka-foreshock",
+      "2025-07-29-kamchatka",
+      "2025-09-18-kamchatka-m78",
+      "2025-10-10-davao",
+      "2025-12-08-aomori",
+      "2026-03-24-tonga-deep",
+      "2026-04-20-sanriku",
+      "2026-06-07-sarangani",
+      "2026-11-30-rat-islands"
+     ],
+     "lat": 11.928,
+     "lon": 153.876
+    }
+   ],
+   "station": "52402"
+  },
+  {
+   "depth_m": 5946.5,
+   "i": 330,
+   "id": "dart:52402:554:330",
+   "j": 554,
+   "kind": "dart",
+   "lat": 11.8822,
+   "lon": 154.1114,
+   "offset_km": 7.4844,
+   "positions": [
+    {
+     "events": [
+      "2011-03-11-tohoku"
+     ],
+     "lat": 11.8822,
+     "lon": 154.1114
+    }
+   ],
+   "station": "52402"
+  },
+  {
+   "depth_m": 4447.25,
+   "i": 266,
+   "id": "dart:52403:495:266",
+   "j": 495,
+   "kind": "dart",
+   "lat": 4.0183,
+   "lon": 145.54,
+   "offset_km": 5.4287,
+   "positions": [
+    {
+     "events": [
+      "2016-11-13-kaikoura",
+      "2016-12-17-new-ireland"
+     ],
+     "lat": 4.0183,
+     "lon": 145.54
+    },
+    {
+     "events": [
+      "2009-09-29-samoa"
+     ],
+     "lat": 4.0232,
+     "lon": 145.5805
+    },
+    {
+     "events": [
+      "2011-03-11-tohoku"
+     ],
+     "lat": 4.0322,
+     "lon": 145.5958
+    }
+   ],
+   "station": "52403"
+  },
+  {
+   "depth_m": 4451.688,
+   "i": 267,
+   "id": "dart:52403:495:267",
+   "j": 495,
+   "kind": "dart",
+   "lat": 4.018,
+   "lon": 145.628,
+   "offset_km": 6.905,
+   "positions": [
+    {
+     "events": [
+      "2023-12-02-mindanao",
+      "2025-09-18-kamchatka-m78",
+      "2025-10-10-davao",
+      "2025-12-08-aomori",
+      "2026-03-24-tonga-deep",
+      "2026-04-20-sanriku"
+     ],
+     "lat": 4.018,
+     "lon": 145.628
+    },
+    {
+     "events": [
+      "2013-02-06-santa-cruz"
+     ],
+     "lat": 4.0522,
+     "lon": 145.6078
+    }
+   ],
+   "station": "52403"
+  },
+  {
+   "depth_m": 5955.312,
+   "i": 166,
+   "id": "dart:52404:619:166",
+   "j": 619,
+   "kind": "dart",
+   "lat": 20.625,
+   "lon": 132.228,
+   "offset_km": 4.0274,
+   "positions": [
+    {
+     "events": [
+      "2023-12-02-mindanao",
+      "2026-11-30-rat-islands"
+     ],
+     "lat": 20.625,
+     "lon": 132.228
+    },
+    {
+     "events": [
+      "2021-02-10-loyalty",
+      "2021-03-04-kermadec",
+      "2021-07-29-chignik"
+     ],
+     "lat": 20.6267,
+     "lon": 132.1447
+    }
+   ],
+   "station": "52404"
+  },
+  {
+   "depth_m": 5894.938,
+   "i": 167,
+   "id": "dart:52404:622:167",
+   "j": 622,
+   "kind": "dart",
+   "lat": 20.9372,
+   "lon": 132.3017,
+   "offset_km": 7.7169,
+   "positions": [
+    {
+     "events": [
+      "2012-10-28-haida-gwaii"
+     ],
+     "lat": 20.9372,
+     "lon": 132.3017
+    },
+    {
+     "events": [
+      "2009-09-29-samoa"
+     ],
+     "lat": 20.9478,
+     "lon": 132.3122
+    }
+   ],
+   "station": "52404"
+  },
+  {
+   "depth_m": 5937.625,
+   "i": 167,
+   "id": "dart:52405:561:167",
+   "j": 561,
+   "kind": "dart",
+   "lat": 12.8814,
+   "lon": 132.3344,
+   "offset_km": 1.6423,
+   "positions": [
+    {
+     "events": [
+      "2011-03-11-tohoku"
+     ],
+     "lat": 12.8814,
+     "lon": 132.3344
+    }
+   ],
+   "station": "52405"
+  },
+  {
+   "depth_m": 5791.125,
+   "i": 166,
+   "id": "dart:52405:562:166",
+   "j": 562,
+   "kind": "dart",
+   "lat": 12.985,
+   "lon": 132.165,
+   "offset_km": 4.1428,
+   "positions": [
+    {
+     "events": [
+      "2016-11-13-kaikoura",
+      "2016-12-17-new-ireland"
+     ],
+     "lat": 12.985,
+     "lon": 132.165
+    },
+    {
+     "events": [
+      "2023-12-02-mindanao",
+      "2025-07-16-sand-point",
+      "2025-07-20-kamchatka-foreshock",
+      "2025-07-29-kamchatka",
+      "2025-09-18-kamchatka-m78",
+      "2025-10-10-davao",
+      "2025-12-08-aomori",
+      "2026-03-24-tonga-deep",
+      "2026-04-20-sanriku",
+      "2026-06-07-sarangani",
+      "2026-11-30-rat-islands"
+     ],
+     "lat": 12.992,
+     "lon": 132.232
+    }
+   ],
+   "station": "52405"
+  },
+  {
+   "depth_m": 1935.312,
+   "i": 412,
+   "id": "dart:52406:424:412",
+   "j": 424,
+   "kind": "dart",
+   "lat": -5.3778,
+   "lon": 164.9931,
+   "offset_km": 2.584,
+   "positions": [
+    {
+     "events": [
+      "2023-12-02-mindanao"
+     ],
+     "lat": -5.3778,
+     "lon": 164.9931
+    },
+    {
+     "events": [
+      "2025-09-18-kamchatka-m78",
+      "2025-10-10-davao",
+      "2025-12-08-aomori",
+      "2026-03-24-tonga-deep",
+      "2026-04-20-sanriku",
+      "2026-06-07-sarangani",
+      "2026-11-30-rat-islands"
+     ],
+     "lat": -5.374,
+     "lon": 164.99
+    },
+    {
+     "events": [
+      "2020-07-22-simeonof",
+      "2021-02-10-loyalty",
+      "2021-03-04-kermadec",
+      "2021-07-29-chignik"
+     ],
+     "lat": -5.3736,
+     "lon": 164.991
+    }
+   ],
+   "station": "52406"
+  },
+  {
+   "depth_m": 1888.125,
+   "i": 412,
+   "id": "dart:52406:425:412",
+   "j": 425,
+   "kind": "dart",
+   "lat": -5.3061,
+   "lon": 164.9761,
+   "offset_km": 5.1214,
+   "positions": [
+    {
+     "events": [
+      "2016-11-13-kaikoura",
+      "2016-12-17-new-ireland"
+     ],
+     "lat": -5.3061,
+     "lon": 164.9761
+    },
+    {
+     "events": [
+      "2011-03-11-tohoku",
+      "2012-10-28-haida-gwaii",
+      "2013-02-06-santa-cruz"
+     ],
+     "lat": -5.2936,
+     "lon": 165.0019
+    }
+   ],
+   "station": "52406"
+  },
+  {
+   "depth_m": 5803.812,
+   "i": 577,
+   "id": "dart:54401:217:577",
+   "j": 217,
+   "kind": "dart",
+   "lat": -33.0031,
+   "lon": -172.9867,
+   "offset_km": 1.2873,
+   "positions": [
+    {
+     "events": [
+      "2009-09-29-samoa",
+      "2010-02-27-maule"
+     ],
+     "lat": -33.0031,
+     "lon": -172.9867
+    }
+   ],
+   "station": "54401"
+  },
+  {
+   "depth_m": 3290.858,
+   "i": 363,
+   "id": "dart:55012:347:363",
+   "j": 347,
+   "kind": "dart",
+   "lat": -15.664,
+   "lon": 158.453,
+   "offset_km": 1.493,
+   "positions": [
+    {
+     "events": [
+      "2009-09-29-samoa",
+      "2011-03-11-tohoku",
+      "2013-02-06-santa-cruz",
+      "2016-11-13-kaikoura",
+      "2016-12-17-new-ireland",
+      "2020-07-22-simeonof",
+      "2021-02-10-loyalty",
+      "2021-03-04-kermadec",
+      "2021-07-29-chignik",
+      "2023-12-02-mindanao",
+      "2025-07-16-sand-point",
+      "2025-07-20-kamchatka-foreshock",
+      "2025-07-29-kamchatka",
+      "2025-09-18-kamchatka-m78",
+      "2025-10-10-davao",
+      "2025-12-08-aomori",
+      "2026-03-24-tonga-deep",
+      "2026-04-20-sanriku",
+      "2026-06-07-sarangani",
+      "2026-11-30-rat-islands"
+     ],
+     "lat": -15.664,
+     "lon": 158.453
+    }
+   ],
+   "station": "55012"
+  },
+  {
+   "depth_m": 4972.062,
+   "i": 382,
+   "id": "dart:55013:115:382",
+   "j": 115,
+   "kind": "dart",
+   "lat": -46.665,
+   "lon": 161.001,
+   "offset_km": 7.2281,
+   "positions": [
+    {
+     "events": [
+      "2009-09-29-samoa",
+      "2013-02-06-santa-cruz"
+     ],
+     "lat": -46.665,
+     "lon": 161.001
+    }
+   ],
+   "station": "55013"
+  },
+  {
+   "depth_m": 5030.5,
+   "i": 377,
+   "id": "dart:55015:112:377",
+   "j": 112,
+   "kind": "dart",
+   "lat": -46.956,
+   "lon": 160.343,
+   "offset_km": 4.9472,
+   "positions": [
+    {
+     "events": [
+      "2009-09-29-samoa",
+      "2013-02-06-santa-cruz",
+      "2016-11-13-kaikoura",
+      "2016-12-17-new-ireland",
+      "2021-02-10-loyalty",
+      "2021-03-04-kermadec",
+      "2025-10-10-davao",
+      "2026-03-24-tonga-deep",
+      "2026-06-07-sarangani"
+     ],
+     "lat": -46.956,
+     "lon": 160.343
+    }
+   ],
+   "station": "55015"
+  },
+  {
+   "depth_m": 4651.85,
+   "i": 326,
+   "id": "dart:55023:354:326",
+   "j": 354,
+   "kind": "dart",
+   "lat": -14.715,
+   "lon": 153.537,
+   "offset_km": 2.0764,
+   "positions": [
+    {
+     "events": [
+      "2009-09-29-samoa",
+      "2011-03-11-tohoku",
+      "2013-02-06-santa-cruz",
+      "2016-11-13-kaikoura",
+      "2016-12-17-new-ireland",
+      "2020-07-22-simeonof",
+      "2021-02-10-loyalty",
+      "2021-03-04-kermadec",
+      "2023-12-02-mindanao",
+      "2025-07-16-sand-point",
+      "2025-07-20-kamchatka-foreshock",
+      "2025-07-29-kamchatka",
+      "2025-09-18-kamchatka-m78",
+      "2025-10-10-davao",
+      "2025-12-08-aomori",
+      "2026-03-24-tonga-deep",
+      "2026-04-20-sanriku",
+      "2026-06-07-sarangani",
+      "2026-11-30-rat-islands"
+     ],
+     "lat": -14.715,
+     "lon": 153.537
+    }
+   ],
+   "station": "55023"
+  },
+  {
+   "depth_m": 5685.808,
+   "i": 0,
+   "id": "dart:56001:359:0",
+   "j": 359,
+   "kind": "dart",
+   "lat": -14.046,
+   "lon": 110.028,
+   "note": "4.17 km west of the grid's western (open) edge",
+   "offset_km": 4.762,
+   "positions": [
+    {
+     "events": [
+      "2011-03-11-tohoku",
+      "2013-02-06-santa-cruz",
+      "2016-11-13-kaikoura",
+      "2016-12-17-new-ireland",
+      "extra:extra_darts.json"
+     ],
+     "lat": -14.046,
+     "lon": 110.028
+    }
+   ],
+   "station": "56001"
+  },
+  {
+   "depth_m": 5665.5,
+   "i": 60,
+   "id": "dart:56003:352:60",
+   "j": 352,
+   "kind": "dart",
+   "lat": -15.019,
+   "lon": 118.073,
+   "offset_km": 2.2195,
+   "positions": [
+    {
+     "events": [
+      "2011-03-11-tohoku",
+      "2013-02-06-santa-cruz",
+      "2016-11-13-kaikoura",
+      "2016-12-17-new-ireland",
+      "2021-02-10-loyalty",
+      "2021-03-04-kermadec",
+      "2023-12-02-mindanao",
+      "2025-07-20-kamchatka-foreshock",
+      "2025-07-29-kamchatka",
+      "2025-09-18-kamchatka-m78",
+      "2025-10-10-davao",
+      "2025-12-08-aomori",
+      "2026-03-24-tonga-deep",
+      "2026-04-20-sanriku",
+      "2026-06-07-sarangani"
+     ],
+     "lat": -15.019,
+     "lon": 118.073
+    }
+   ],
+   "station": "56003"
+  },
+  {
+   "depth_m": 1338.394,
+   "i": 680,
+   "id": "coops:1611400",
+   "j": 629,
+   "kind": "gauge",
+   "lat": 21.9544,
+   "lon": -159.3561,
+   "offset_km": 9.5169
+  },
+  {
+   "depth_m": 79.069,
+   "i": 691,
+   "id": "coops:1612340",
+   "j": 624,
+   "kind": "gauge",
+   "lat": 21.3033,
+   "lon": -157.8645,
+   "offset_km": 7.8264
+  },
+  {
+   "depth_m": 164.127,
+   "i": 701,
+   "id": "coops:1615680",
+   "j": 622,
+   "kind": "gauge",
+   "lat": 20.8949,
+   "lon": -156.469,
+   "offset_km": 11.6891
+  },
+  {
+   "depth_m": 366.712,
+   "i": 705,
+   "id": "coops:1617433",
+   "j": 615,
+   "kind": "gauge",
+   "lat": 20.0366,
+   "lon": -155.8294,
+   "offset_km": 11.3595
+  },
+  {
+   "depth_m": 140.111,
+   "i": 712,
+   "id": "coops:1617760",
+   "j": 612,
+   "kind": "gauge",
+   "lat": 19.7303,
+   "lon": -155.0556,
+   "offset_km": 9.1622
+  },
+  {
+   "depth_m": 177.705,
+   "i": 544,
+   "id": "coops:1619910",
+   "j": 676,
+   "kind": "gauge",
+   "lat": 28.2117,
+   "lon": -177.36,
+   "offset_km": 4.1299
+  },
+  {
+   "depth_m": 1061.048,
+   "i": 259,
+   "id": "coops:1630000",
+   "j": 565,
+   "kind": "gauge",
+   "lat": 13.4434,
+   "lon": 144.6564,
+   "offset_km": 7.7782
+  },
+  {
+   "depth_m": 333.802,
+   "i": 594,
+   "id": "coops:1770000",
+   "j": 357,
+   "kind": "gauge",
+   "lat": -14.28,
+   "lon": -170.69,
+   "offset_km": 7.5478
+  },
+  {
+   "depth_m": 2360.336,
+   "i": 433,
+   "id": "coops:1820000",
+   "j": 530,
+   "kind": "gauge",
+   "lat": 8.7317,
+   "lon": 167.7361,
+   "offset_km": 7.0253
+  },
+  {
+   "depth_m": 1464.406,
+   "i": 424,
+   "id": "coops:1890000",
+   "j": 609,
+   "kind": "gauge",
+   "lat": 19.2906,
+   "lon": 166.6175,
+   "offset_km": 3.2336
+  },
+  {
+   "depth_m": 103.985,
+   "i": 968,
+   "id": "coops:9412110",
+   "j": 728,
+   "kind": "gauge",
+   "lat": 35.1689,
+   "lon": -120.7542,
+   "offset_km": 10.9633
+  },
+  {
+   "depth_m": 107.915,
+   "i": 946,
+   "id": "coops:9416841",
+   "j": 756,
+   "kind": "gauge",
+   "lat": 38.9146,
+   "lon": -123.7111,
+   "offset_km": 9.3599
+  },
+  {
+   "depth_m": 32.231,
+   "i": 943,
+   "id": "coops:9419750",
+   "j": 777,
+   "kind": "gauge",
+   "lat": 41.7456,
+   "lon": -124.1844,
+   "offset_km": 8.872
+  },
+  {
+   "depth_m": 209.56,
+   "i": 940,
+   "id": "coops:9443090",
+   "j": 828,
+   "kind": "gauge",
+   "lat": 48.3707,
+   "lon": -124.6016,
+   "offset_km": 10.6717
+  },
+  {
+   "depth_m": 32.563,
+   "i": 859,
+   "id": "coops:9451600",
+   "j": 892,
+   "kind": "gauge",
+   "lat": 57.0511,
+   "lon": -135.3441,
+   "offset_km": 6.6129
+  },
+  {
+   "depth_m": 35.234,
+   "i": 754,
+   "id": "coops:9455090",
+   "j": 915,
+   "kind": "gauge",
+   "lat": 60.1193,
+   "lon": -149.4281,
+   "offset_km": 6.0564
+  },
+  {
+   "depth_m": 56.38,
+   "i": 732,
+   "id": "coops:9457292",
+   "j": 897,
+   "kind": "gauge",
+   "lat": 57.7317,
+   "lon": -152.512,
+   "offset_km": 12.845
+  },
+  {
+   "depth_m": 80.387,
+   "i": 671,
+   "id": "coops:9459450",
+   "j": 880,
+   "kind": "gauge",
+   "lat": 55.3317,
+   "lon": -160.5043,
+   "offset_km": 7.9583
+  },
+  {
+   "depth_m": 17.852,
+   "i": 656,
+   "id": "coops:9459881",
+   "j": 877,
+   "kind": "gauge",
+   "lat": 55.0599,
+   "lon": -162.3261,
+   "offset_km": 11.1632
+  },
+  {
+   "depth_m": 108.717,
+   "i": 551,
+   "id": "coops:9461380",
+   "j": 854,
+   "kind": "gauge",
+   "lat": 51.8606,
+   "lon": -176.6376,
+   "offset_km": 14.2468
+  },
+  {
+   "depth_m": 17.761,
+   "i": 569,
+   "id": "coops:9461710",
+   "j": 856,
+   "kind": "gauge",
+   "lat": 52.2319,
+   "lon": -174.1725,
+   "offset_km": 8.0355
+  },
+  {
+   "depth_m": 25.373,
+   "i": 608,
+   "id": "coops:9462450",
+   "j": 861,
+   "kind": "gauge",
+   "lat": 52.9406,
+   "lon": -168.8713,
+   "offset_km": 8.2269
+  },
+  {
+   "depth_m": 47.481,
+   "i": 627,
+   "id": "coops:9462620",
+   "j": 868,
+   "kind": "gauge",
+   "lat": 53.8792,
+   "lon": -166.5403,
+   "offset_km": 16.1849
+  },
+  {
+   "depth_m": 41.25,
+   "i": 1200,
+   "id": "ioc:acaj",
+   "j": 566,
+   "kind": "gauge",
+   "lat": 13.5738,
+   "lon": -89.8381,
+   "offset_km": 11.235
+  },
+  {
+   "depth_m": 78.578,
+   "i": 1346,
+   "id": "ioc:anto",
+   "j": 287,
+   "kind": "gauge",
+   "lat": -23.6542,
+   "lon": -70.4046,
+   "offset_km": 6.4716
+  },
+  {
+   "depth_m": 34.471,
+   "i": 1197,
+   "id": "ioc:balt",
+   "j": 461,
+   "kind": "gauge",
+   "lat": -0.433,
+   "lon": -90.283,
+   "offset_km": 6.7332
+  },
+  {
+   "depth_m": 328.16,
+   "i": 114,
+   "id": "ioc:bitu",
+   "j": 475,
+   "kind": "gauge",
+   "lat": 1.4389,
+   "lon": 125.1904,
+   "offset_km": 9.5176
+  },
+  {
+   "depth_m": 67.979,
+   "i": 1295,
+   "id": "ioc:call",
+   "j": 374,
+   "kind": "gauge",
+   "lat": -12.069,
+   "lon": -77.1668,
+   "offset_km": 10.8624
+  },
+  {
+   "depth_m": 164.698,
+   "i": 1339,
+   "id": "ioc:coqu",
+   "j": 240,
+   "kind": "gauge",
+   "lat": -29.9501,
+   "lon": -71.3353,
+   "offset_km": 6.5069
+  },
+  {
+   "depth_m": 26.345,
+   "i": 117,
+   "id": "ioc:davo",
+   "j": 519,
+   "kind": "gauge",
+   "lat": 7.1537,
+   "lon": 125.6629,
+   "offset_km": 12.5682
+  },
+  {
+   "depth_m": 382.009,
+   "i": 361,
+   "id": "ioc:deke",
+   "j": 517,
+   "kind": "gauge",
+   "lat": 6.9806,
+   "lon": 158.2001,
+   "offset_km": 2.1572
+  },
+  {
+   "depth_m": 63.876,
+   "i": 1054,
+   "id": "ioc:east",
+   "j": 261,
+   "kind": "gauge",
+   "lat": -27.1548,
+   "lon": -109.4394,
+   "offset_km": 4.5713
+  },
+  {
+   "depth_m": 23.184,
+   "i": 510,
+   "id": "ioc:gist",
+   "j": 174,
+   "kind": "gauge",
+   "lat": -38.6754,
+   "lon": 178.0229,
+   "offset_km": 7.4781
+  },
+  {
+   "depth_m": 25.996,
+   "i": 267,
+   "id": "ioc:hana",
+   "j": 789,
+   "kind": "gauge",
+   "lat": 43.28,
+   "lon": 145.57,
+   "offset_km": 7.9653
+  },
+  {
+   "depth_m": 117.874,
+   "i": 1348,
+   "id": "ioc:iqui",
+   "j": 313,
+   "kind": "gauge",
+   "lat": -20.2046,
+   "lon": -70.1478,
+   "offset_km": 5.4712
+  },
+  {
+   "depth_m": 285.125,
+   "i": 283,
+   "id": "ioc:kuri",
+   "j": 804,
+   "kind": "gauge",
+   "lat": 45.23,
+   "lon": 147.88,
+   "offset_km": 7.473
+  },
+  {
+   "depth_m": 438.947,
+   "i": 193,
+   "id": "ioc:kusm",
+   "j": 715,
+   "kind": "gauge",
+   "lat": 33.48,
+   "lon": 135.77,
+   "offset_km": 9.321
+  },
+  {
+   "depth_m": 22.749,
+   "i": 1267,
+   "id": "ioc:lali",
+   "j": 448,
+   "kind": "gauge",
+   "lat": -2.2177,
+   "lon": -80.9064,
+   "offset_km": 10.5847
+  },
+  {
+   "depth_m": 112.462,
+   "i": 429,
+   "id": "ioc:lifo",
+   "j": 308,
+   "kind": "gauge",
+   "lat": -20.9185,
+   "lon": 167.2787,
+   "offset_km": 5.8976
+  },
+  {
+   "depth_m": 160.922,
+   "i": 280,
+   "id": "ioc:lomb",
+   "j": 449,
+   "kind": "gauge",
+   "lat": -2.0421,
+   "lon": 147.3737,
+   "offset_km": 4.0004
+  },
+  {
+   "depth_m": 314.443,
+   "i": 183,
+   "id": "ioc:mala",
+   "j": 519,
+   "kind": "gauge",
+   "lat": 7.3282,
+   "lon": 134.4502,
+   "offset_km": 7.0791
+  },
+  {
+   "depth_m": 1600.375,
+   "i": 460,
+   "id": "ioc:marsh",
+   "j": 518,
+   "kind": "gauge",
+   "lat": 7.1061,
+   "lon": 171.3725,
+   "offset_km": 4.2868
+  },
+  {
+   "depth_m": 140.184,
+   "i": 223,
+   "id": "ioc:mera",
+   "j": 726,
+   "kind": "gauge",
+   "lat": 34.92,
+   "lon": 139.83,
+   "offset_km": 6.5312
+  },
+  {
+   "depth_m": 109.257,
+   "i": 1092,
+   "id": "ioc:mnza",
+   "j": 607,
+   "kind": "gauge",
+   "lat": 19.0605,
+   "lon": -104.3005,
+   "offset_km": 7.561
+  },
+  {
+   "depth_m": 15.299,
+   "i": 561,
+   "id": "ioc:nkfa",
+   "j": 306,
+   "kind": "gauge",
+   "lat": -21.1303,
+   "lon": -175.1967,
+   "offset_km": 6.5809
+  },
+  {
+   "depth_m": 801.866,
+   "i": 824,
+   "id": "ioc:nuku",
+   "j": 397,
+   "kind": "gauge",
+   "lat": -8.9148,
+   "lon": -140.0847,
+   "offset_km": 9.6787
+  },
+  {
+   "depth_m": 45.214,
+   "i": 238,
+   "id": "ioc:ofun",
+   "j": 757,
+   "kind": "gauge",
+   "lat": 39.02,
+   "lon": 141.75,
+   "offset_km": 4.8589
+  },
+  {
+   "depth_m": 63.175,
+   "i": 753,
+   "id": "ioc:pape",
+   "j": 333,
+   "kind": "gauge",
+   "lat": -17.5331,
+   "lon": -149.5727,
+   "offset_km": 4.1741
+  },
+  {
+   "depth_m": 44.841,
+   "i": 365,
+   "id": "ioc:petr",
+   "j": 861,
+   "kind": "gauge",
+   "lat": 53.0167,
+   "lon": 158.65,
+   "offset_km": 17.5927
+  },
+  {
+   "depth_m": 24.182,
+   "i": 1243,
+   "id": "ioc:quepo",
+   "j": 535,
+   "kind": "gauge",
+   "lat": 9.4255,
+   "lon": -84.1702,
+   "offset_km": 4.3274
+  },
+  {
+   "depth_m": 638.631,
+   "i": 676,
+   "id": "ioc:raro",
+   "j": 305,
+   "kind": "gauge",
+   "lat": -21.2,
+   "lon": -159.783,
+   "offset_km": 7.6195
+  },
+  {
+   "depth_m": 138.735,
+   "i": 540,
+   "id": "ioc:rbct",
+   "j": 245,
+   "kind": "gauge",
+   "lat": -29.28,
+   "lon": -177.8944,
+   "offset_km": 4.0569
+  },
+  {
+   "depth_m": 191.721,
+   "i": 374,
+   "id": "ioc:solo",
+   "j": 394,
+   "kind": "gauge",
+   "lat": -9.4289,
+   "lon": 159.9555,
+   "offset_km": 4.0298
+  },
+  {
+   "depth_m": 52.687,
+   "i": 1326,
+   "id": "ioc:talc",
+   "j": 190,
+   "kind": "gauge",
+   "lat": -36.7009,
+   "lon": -73.106,
+   "offset_km": 11.4815
+  },
+  {
+   "depth_m": 1467.322,
+   "i": 471,
+   "id": "ioc:tara",
+   "j": 475,
+   "kind": "gauge",
+   "lat": 1.3625,
+   "lon": 172.93,
+   "offset_km": 8.1825
+  },
+  {
+   "depth_m": 24.625,
+   "i": 1284,
+   "id": "ioc:tumc2",
+   "j": 479,
+   "kind": "gauge",
+   "lat": 1.82,
+   "lon": -78.7287,
+   "offset_km": 12.6126
+  },
+  {
+   "depth_m": 36.239,
+   "i": 586,
+   "id": "ioc:upol",
+   "j": 361,
+   "kind": "gauge",
+   "lat": -13.8268,
+   "lon": -171.7613,
+   "offset_km": 5.1325
+  },
+  {
+   "depth_m": 86.897,
+   "i": 1337,
+   "id": "ioc:valp",
+   "j": 217,
+   "kind": "gauge",
+   "lat": -33.0277,
+   "lon": -71.6279,
+   "offset_km": 4.749
+  },
+  {
+   "depth_m": 69.342,
+   "i": 437,
+   "id": "ioc:vanu",
+   "j": 331,
+   "kind": "gauge",
+   "lat": -17.7553,
+   "lon": 168.3077,
+   "offset_km": 5.6632
+  },
+  {
+   "depth_m": 329.173,
+   "i": 513,
+   "id": "ioc:viti",
+   "j": 328,
+   "kind": "gauge",
+   "lat": -18.1342,
+   "lon": 178.4236,
+   "offset_km": 8.616
+  },
+  {
+   "depth_m": 696.548,
+   "i": 693,
+   "id": "ioc:xmas",
+   "j": 479,
+   "kind": "gauge",
+   "lat": 1.984,
+   "lon": -157.473,
+   "offset_km": 8.7576
+  },
+  {
+   "depth_m": 124.0,
+   "i": 1113,
+   "id": "ioc:zihu",
+   "j": 596,
+   "kind": "gauge",
+   "lat": 17.6367,
+   "lon": -101.5583,
+   "offset_km": 11.7946
+  },
+  {
+   "depth_m": 333.802,
+   "i": 594,
+   "id": "zone:AS-PAGOPAGO",
+   "j": 357,
+   "kind": "zone",
+   "lat": -14.28,
+   "lon": -170.69,
+   "offset_km": 7.5478
+  },
+  {
+   "depth_m": 638.631,
+   "i": 676,
+   "id": "zone:CK-RAROTONGA",
+   "j": 305,
+   "kind": "zone",
+   "lat": -21.2,
+   "lon": -159.783,
+   "offset_km": 7.6195
+  },
+  {
+   "depth_m": 78.578,
+   "i": 1346,
+   "id": "zone:CL-ANTOFAGASTA",
+   "j": 287,
+   "kind": "zone",
+   "lat": -23.6542,
+   "lon": -70.4046,
+   "offset_km": 6.4716
+  },
+  {
+   "depth_m": 164.698,
+   "i": 1339,
+   "id": "zone:CL-COQUIMBO",
+   "j": 240,
+   "kind": "zone",
+   "lat": -29.9501,
+   "lon": -71.3353,
+   "offset_km": 6.5069
+  },
+  {
+   "depth_m": 117.874,
+   "i": 1348,
+   "id": "zone:CL-IQUIQUE",
+   "j": 313,
+   "kind": "zone",
+   "lat": -20.2046,
+   "lon": -70.1478,
+   "offset_km": 5.4712
+  },
+  {
+   "depth_m": 63.876,
+   "i": 1054,
+   "id": "zone:CL-RAPANUI",
+   "j": 261,
+   "kind": "zone",
+   "lat": -27.1548,
+   "lon": -109.4394,
+   "offset_km": 4.5713
+  },
+  {
+   "depth_m": 52.687,
+   "i": 1326,
+   "id": "zone:CL-TALCAHUANO",
+   "j": 190,
+   "kind": "zone",
+   "lat": -36.7009,
+   "lon": -73.106,
+   "offset_km": 11.4815
+  },
+  {
+   "depth_m": 86.897,
+   "i": 1337,
+   "id": "zone:CL-VALPARAISO",
+   "j": 217,
+   "kind": "zone",
+   "lat": -33.0277,
+   "lon": -71.6279,
+   "offset_km": 4.749
+  },
+  {
+   "depth_m": 24.625,
+   "i": 1284,
+   "id": "zone:CO-TUMACO",
+   "j": 479,
+   "kind": "zone",
+   "lat": 1.82,
+   "lon": -78.7287,
+   "offset_km": 12.6126
+  },
+  {
+   "depth_m": 24.182,
+   "i": 1243,
+   "id": "zone:CR-QUEPOS",
+   "j": 535,
+   "kind": "zone",
+   "lat": 9.4255,
+   "lon": -84.1702,
+   "offset_km": 4.3274
+  },
+  {
+   "depth_m": 34.471,
+   "i": 1197,
+   "id": "zone:EC-GALAPAGOS",
+   "j": 461,
+   "kind": "zone",
+   "lat": -0.433,
+   "lon": -90.283,
+   "offset_km": 6.7332
+  },
+  {
+   "depth_m": 22.749,
+   "i": 1267,
+   "id": "zone:EC-LIBERTAD",
+   "j": 448,
+   "kind": "zone",
+   "lat": -2.2177,
+   "lon": -80.9064,
+   "offset_km": 10.5847
+  },
+  {
+   "depth_m": 329.173,
+   "i": 513,
+   "id": "zone:FJ-SUVA",
+   "j": 328,
+   "kind": "zone",
+   "lat": -18.1342,
+   "lon": 178.4236,
+   "offset_km": 8.616
+  },
+  {
+   "depth_m": 382.009,
+   "i": 361,
+   "id": "zone:FM-POHNPEI",
+   "j": 517,
+   "kind": "zone",
+   "lat": 6.9806,
+   "lon": 158.2001,
+   "offset_km": 2.1572
+  },
+  {
+   "depth_m": 1061.048,
+   "i": 259,
+   "id": "zone:GU-APRA",
+   "j": 565,
+   "kind": "zone",
+   "lat": 13.4434,
+   "lon": 144.6564,
+   "offset_km": 7.7782
+  },
+  {
+   "depth_m": 140.111,
+   "i": 712,
+   "id": "zone:HI-HILO",
+   "j": 612,
+   "kind": "zone",
+   "lat": 19.7303,
+   "lon": -155.0556,
+   "offset_km": 9.1622
+  },
+  {
+   "depth_m": 79.069,
+   "i": 691,
+   "id": "zone:HI-HONOLULU",
+   "j": 624,
+   "kind": "zone",
+   "lat": 21.3033,
+   "lon": -157.8645,
+   "offset_km": 7.8264
+  },
+  {
+   "depth_m": 164.127,
+   "i": 701,
+   "id": "zone:HI-KAHULUI",
+   "j": 622,
+   "kind": "zone",
+   "lat": 20.8949,
+   "lon": -156.469,
+   "offset_km": 11.6891
+  },
+  {
+   "depth_m": 366.712,
+   "i": 705,
+   "id": "zone:HI-KAWAIHAE",
+   "j": 615,
+   "kind": "zone",
+   "lat": 20.0366,
+   "lon": -155.8294,
+   "offset_km": 11.3595
+  },
+  {
+   "depth_m": 1338.394,
+   "i": 680,
+   "id": "zone:HI-NAWILIWILI",
+   "j": 629,
+   "kind": "zone",
+   "lat": 21.9544,
+   "lon": -159.3561,
+   "offset_km": 9.5169
+  },
+  {
+   "depth_m": 328.16,
+   "i": 114,
+   "id": "zone:ID-SULAWESI-N",
+   "j": 475,
+   "kind": "zone",
+   "lat": 1.4389,
+   "lon": 125.1904,
+   "offset_km": 9.5176
+  },
+  {
+   "depth_m": 140.184,
+   "i": 223,
+   "id": "zone:JP-BOSO",
+   "j": 726,
+   "kind": "zone",
+   "lat": 34.92,
+   "lon": 139.83,
+   "offset_km": 6.5312
+  },
+  {
+   "depth_m": 25.996,
+   "i": 267,
+   "id": "zone:JP-HOKKAIDO-E",
+   "j": 789,
+   "kind": "zone",
+   "lat": 43.28,
+   "lon": 145.57,
+   "offset_km": 7.9653
+  },
+  {
+   "depth_m": 438.947,
+   "i": 193,
+   "id": "zone:JP-KII",
+   "j": 715,
+   "kind": "zone",
+   "lat": 33.48,
+   "lon": 135.77,
+   "offset_km": 9.321
+  },
+  {
+   "depth_m": 45.214,
+   "i": 238,
+   "id": "zone:JP-SANRIKU",
+   "j": 757,
+   "kind": "zone",
+   "lat": 39.02,
+   "lon": 141.75,
+   "offset_km": 4.8589
+  },
+  {
+   "depth_m": 696.548,
+   "i": 693,
+   "id": "zone:KI-KIRITIMATI",
+   "j": 479,
+   "kind": "zone",
+   "lat": 1.984,
+   "lon": -157.473,
+   "offset_km": 8.7576
+  },
+  {
+   "depth_m": 1467.322,
+   "i": 471,
+   "id": "zone:KI-TARAWA",
+   "j": 475,
+   "kind": "zone",
+   "lat": 1.3625,
+   "lon": 172.93,
+   "offset_km": 8.1825
+  },
+  {
+   "depth_m": 1600.375,
+   "i": 460,
+   "id": "zone:MH-MAJURO",
+   "j": 518,
+   "kind": "zone",
+   "lat": 7.1061,
+   "lon": 171.3725,
+   "offset_km": 4.2868
+  },
+  {
+   "depth_m": 124.0,
+   "i": 1113,
+   "id": "zone:MX-GUERRERO",
+   "j": 596,
+   "kind": "zone",
+   "lat": 17.6367,
+   "lon": -101.5583,
+   "offset_km": 11.7946
+  },
+  {
+   "depth_m": 109.257,
+   "i": 1092,
+   "id": "zone:MX-MANZANILLO",
+   "j": 607,
+   "kind": "zone",
+   "lat": 19.0605,
+   "lon": -104.3005,
+   "offset_km": 7.561
+  },
+  {
+   "depth_m": 112.462,
+   "i": 429,
+   "id": "zone:NC-LOYALTY",
+   "j": 308,
+   "kind": "zone",
+   "lat": -20.9185,
+   "lon": 167.2787,
+   "offset_km": 5.8976
+  },
+  {
+   "depth_m": 23.184,
+   "i": 510,
+   "id": "zone:NZ-EAST",
+   "j": 174,
+   "kind": "zone",
+   "lat": -38.6754,
+   "lon": 178.0229,
+   "offset_km": 7.4781
+  },
+  {
+   "depth_m": 138.735,
+   "i": 540,
+   "id": "zone:NZ-KERMADEC",
+   "j": 245,
+   "kind": "zone",
+   "lat": -29.28,
+   "lon": -177.8944,
+   "offset_km": 4.0569
+  },
+  {
+   "depth_m": 67.979,
+   "i": 1295,
+   "id": "zone:PE-CALLAO",
+   "j": 374,
+   "kind": "zone",
+   "lat": -12.069,
+   "lon": -77.1668,
+   "offset_km": 10.8624
+  },
+  {
+   "depth_m": 801.866,
+   "i": 824,
+   "id": "zone:PF-MARQUESAS",
+   "j": 397,
+   "kind": "zone",
+   "lat": -8.9148,
+   "lon": -140.0847,
+   "offset_km": 9.6787
+  },
+  {
+   "depth_m": 63.175,
+   "i": 753,
+   "id": "zone:PF-TAHITI",
+   "j": 333,
+   "kind": "zone",
+   "lat": -17.5331,
+   "lon": -149.5727,
+   "offset_km": 4.1741
+  },
+  {
+   "depth_m": 160.922,
+   "i": 280,
+   "id": "zone:PG-MANUS",
+   "j": 449,
+   "kind": "zone",
+   "lat": -2.0421,
+   "lon": 147.3737,
+   "offset_km": 4.0004
+  },
+  {
+   "depth_m": 26.345,
+   "i": 117,
+   "id": "zone:PH-MINDANAO",
+   "j": 519,
+   "kind": "zone",
+   "lat": 7.1537,
+   "lon": 125.6629,
+   "offset_km": 12.5682
+  },
+  {
+   "depth_m": 314.443,
+   "i": 183,
+   "id": "zone:PW-MALAKAL",
+   "j": 519,
+   "kind": "zone",
+   "lat": 7.3282,
+   "lon": 134.4502,
+   "offset_km": 7.0791
+  },
+  {
+   "depth_m": 44.841,
+   "i": 365,
+   "id": "zone:RU-KAMCHATKA",
+   "j": 861,
+   "kind": "zone",
+   "lat": 53.0167,
+   "lon": 158.65,
+   "offset_km": 17.5927
+  },
+  {
+   "depth_m": 285.125,
+   "i": 283,
+   "id": "zone:RU-KURILS",
+   "j": 804,
+   "kind": "zone",
+   "lat": 45.23,
+   "lon": 147.88,
+   "offset_km": 7.473
+  },
+  {
+   "depth_m": 191.721,
+   "i": 374,
+   "id": "zone:SB-HONIARA",
+   "j": 394,
+   "kind": "zone",
+   "lat": -9.4289,
+   "lon": 159.9555,
+   "offset_km": 4.0298
+  },
+  {
+   "depth_m": 41.25,
+   "i": 1200,
+   "id": "zone:SV-ACAJUTLA",
+   "j": 566,
+   "kind": "zone",
+   "lat": 13.5738,
+   "lon": -89.8381,
+   "offset_km": 11.235
+  },
+  {
+   "depth_m": 15.299,
+   "i": 561,
+   "id": "zone:TO-TONGATAPU",
+   "j": 306,
+   "kind": "zone",
+   "lat": -21.1303,
+   "lon": -175.1967,
+   "offset_km": 6.5809
+  },
+  {
+   "depth_m": 69.342,
+   "i": 437,
+   "id": "zone:VU-EFATE",
+   "j": 331,
+   "kind": "zone",
+   "lat": -17.7553,
+   "lon": 168.3077,
+   "offset_km": 5.6632
+  },
+  {
+   "depth_m": 36.239,
+   "i": 586,
+   "id": "zone:WS-APIA",
+   "j": 361,
+   "kind": "zone",
+   "lat": -13.8268,
+   "lon": -171.7613,
+   "offset_km": 5.1325
+  }
+ ],
+ "schema": "tsunamisim-v2-receivers/1"
+}
