@@ -1,0 +1,482 @@
+{
+ "protocol": "HO-1",
+ "behaviour_version": "v3b-0",
+ "commit": "bae5805494c14620649a2c6d74594537683e51da",
+ "inputs": {
+  "params": "1ed2f374adc435c2e61325e6370e92021e0554ee2d24664559407cab235e79b2",
+  "scenario": "9f2a1e2067656685703a8ff744828e81d946f80c5f4a11fb5250b22dbef917f9",
+  "heldout": "dc8758dff842ad425e84534364eef44e142a84a95c8bac4b0dda68624ac84216"
+ },
+ "primary": {
+  "settings": {
+   "n_per_zone": 50000,
+   "seed": 20251127,
+   "measurement": "heaping"
+  },
+  "stats": {
+   "S1_evacuated": 0.26717104651162793,
+   "S2_car_share_of_evacuees": 0.6835926216619316,
+   "S3_under_15_min": 0.718664038521348,
+   "S4_congestion_of_evacuees": 0.3019153808893195,
+   "congestion_of_car_users": 0.3583142199853699,
+   "evacuated_by_zone": {
+    "Hokkaido": 0.26678,
+    "Miyagi": 0.26658,
+    "Kanagawa": 0.27016,
+    "Shizuoka": 0.26322
+   },
+   "scenario": "kamchatka2025.json",
+   "n_per_zone": 50000,
+   "seed": 20251127,
+   "measurement": "heaping"
+  },
+  "gate": {
+   "rows": {
+    "S1_evacuated": {
+     "model_pts": 26.72,
+     "observed_pts": 23.53,
+     "diff_pts": 3.18,
+     "bar_pts": 7.0,
+     "pass": true
+    },
+    "S2_car_share_of_evacuees": {
+     "model_pts": 68.36,
+     "observed_pts": 55.34,
+     "diff_pts": 13.02,
+     "bar_pts": 10.0,
+     "pass": false
+    },
+    "S3_under_15_min": {
+     "model_pts": 71.87,
+     "observed_pts": 61.99,
+     "diff_pts": 9.88,
+     "bar_pts": 10.0,
+     "pass": true
+    },
+    "S4_congestion_of_evacuees": {
+     "model_pts": 30.19,
+     "observed_pts": 31.23,
+     "diff_pts": -1.03,
+     "bar_pts": 10.0,
+     "pass": true
+    }
+   },
+   "pass": false
+  },
+  "secondary": {
+   "evacuated_by_prefecture": {
+    "Hokkaido": {
+     "model_pts": 26.68,
+     "observed_pts": 39.66
+    },
+    "Miyagi": {
+     "model_pts": 26.66,
+     "observed_pts": 28.19
+    },
+    "Kanagawa": {
+     "model_pts": 27.02,
+     "observed_pts": 12.54
+    },
+    "Shizuoka": {
+     "model_pts": 26.32,
+     "observed_pts": 15.92
+    }
+   },
+   "congestion_of_car_users": {
+    "model_pts": 35.83,
+    "observed_pts": 36.07
+   }
+  }
+ },
+ "seed_spread": [
+  {
+   "S1_evacuated": 26.57,
+   "S2_car_share_of_evacuees": 68.395,
+   "S3_under_15_min": 71.551,
+   "S4_congestion_of_evacuees": 30.452
+  },
+  {
+   "S1_evacuated": 26.855,
+   "S2_car_share_of_evacuees": 68.475,
+   "S3_under_15_min": 71.096,
+   "S4_congestion_of_evacuees": 31.044
+  },
+  {
+   "S1_evacuated": 26.873,
+   "S2_car_share_of_evacuees": 68.07,
+   "S3_under_15_min": 72.24,
+   "S4_congestion_of_evacuees": 29.851
+  },
+  {
+   "S1_evacuated": 26.552,
+   "S2_car_share_of_evacuees": 68.321,
+   "S3_under_15_min": 71.496,
+   "S4_congestion_of_evacuees": 30.631
+  }
+ ],
+ "sensitivity": {
+  "face": {
+   "rows": {
+    "S1_evacuated": {
+     "model_pts": 26.71,
+     "observed_pts": 23.53,
+     "diff_pts": 3.18,
+     "bar_pts": 7.0,
+     "pass": true
+    },
+    "S2_car_share_of_evacuees": {
+     "model_pts": 68.31,
+     "observed_pts": 55.34,
+     "diff_pts": 12.98,
+     "bar_pts": 10.0,
+     "pass": false
+    },
+    "S3_under_15_min": {
+     "model_pts": 80.73,
+     "observed_pts": 61.99,
+     "diff_pts": 18.74,
+     "bar_pts": 10.0,
+     "pass": false
+    },
+    "S4_congestion_of_evacuees": {
+     "model_pts": 30.57,
+     "observed_pts": 31.23,
+     "diff_pts": -0.66,
+     "bar_pts": 10.0,
+     "pass": true
+    }
+   },
+   "pass": false
+  },
+  "road_sanriku_only": {
+   "rows": {
+    "S1_evacuated": {
+     "model_pts": 26.72,
+     "observed_pts": 23.53,
+     "diff_pts": 3.18,
+     "bar_pts": 7.0,
+     "pass": true
+    },
+    "S2_car_share_of_evacuees": {
+     "model_pts": 68.32,
+     "observed_pts": 55.34,
+     "diff_pts": 12.98,
+     "bar_pts": 10.0,
+     "pass": false
+    },
+    "S3_under_15_min": {
+     "model_pts": 72.36,
+     "observed_pts": 61.99,
+     "diff_pts": 10.37,
+     "bar_pts": 10.0,
+     "pass": false
+    },
+    "S4_congestion_of_evacuees": {
+     "model_pts": 32.14,
+     "observed_pts": 31.23,
+     "diff_pts": 0.92,
+     "bar_pts": 10.0,
+     "pass": true
+    }
+   },
+   "pass": false
+  },
+  "participation_sanriku_only": {
+   "rows": {
+    "S1_evacuated": {
+     "model_pts": 25.95,
+     "observed_pts": 23.53,
+     "diff_pts": 2.42,
+     "bar_pts": 7.0,
+     "pass": true
+    },
+    "S2_car_share_of_evacuees": {
+     "model_pts": 68.23,
+     "observed_pts": 55.34,
+     "diff_pts": 12.9,
+     "bar_pts": 10.0,
+     "pass": false
+    },
+    "S3_under_15_min": {
+     "model_pts": 72.14,
+     "observed_pts": 61.99,
+     "diff_pts": 10.15,
+     "bar_pts": 10.0,
+     "pass": false
+    },
+    "S4_congestion_of_evacuees": {
+     "model_pts": 29.73,
+     "observed_pts": 31.23,
+     "diff_pts": -1.5,
+     "bar_pts": 10.0,
+     "pass": true
+    }
+   },
+   "pass": false
+  },
+  "participation_shingu_only": {
+   "rows": {
+    "S1_evacuated": {
+     "model_pts": 30.78,
+     "observed_pts": 23.53,
+     "diff_pts": 7.25,
+     "bar_pts": 7.0,
+     "pass": false
+    },
+    "S2_car_share_of_evacuees": {
+     "model_pts": 68.36,
+     "observed_pts": 55.34,
+     "diff_pts": 13.02,
+     "bar_pts": 10.0,
+     "pass": false
+    },
+    "S3_under_15_min": {
+     "model_pts": 72.27,
+     "observed_pts": 61.99,
+     "diff_pts": 10.28,
+     "bar_pts": 10.0,
+     "pass": false
+    },
+    "S4_congestion_of_evacuees": {
+     "model_pts": 29.59,
+     "observed_pts": 31.23,
+     "diff_pts": -1.64,
+     "bar_pts": 10.0,
+     "pass": true
+    }
+   },
+   "pass": false
+  },
+  "car_with_miyagi": {
+   "rows": {
+    "S1_evacuated": {
+     "model_pts": 26.72,
+     "observed_pts": 23.53,
+     "diff_pts": 3.18,
+     "bar_pts": 7.0,
+     "pass": true
+    },
+    "S2_car_share_of_evacuees": {
+     "model_pts": 67.01,
+     "observed_pts": 55.34,
+     "diff_pts": 11.67,
+     "bar_pts": 10.0,
+     "pass": false
+    },
+    "S3_under_15_min": {
+     "model_pts": 71.91,
+     "observed_pts": 61.99,
+     "diff_pts": 9.92,
+     "bar_pts": 10.0,
+     "pass": true
+    },
+    "S4_congestion_of_evacuees": {
+     "model_pts": 29.94,
+     "observed_pts": 31.23,
+     "diff_pts": -1.29,
+     "bar_pts": 10.0,
+     "pass": true
+    }
+   },
+   "pass": false
+  },
+  "w0_2": {
+   "rows": {
+    "S1_evacuated": {
+     "model_pts": 26.72,
+     "observed_pts": 23.53,
+     "diff_pts": 3.18,
+     "bar_pts": 7.0,
+     "pass": true
+    },
+    "S2_car_share_of_evacuees": {
+     "model_pts": 68.62,
+     "observed_pts": 55.34,
+     "diff_pts": 13.29,
+     "bar_pts": 10.0,
+     "pass": false
+    },
+    "S3_under_15_min": {
+     "model_pts": 69.64,
+     "observed_pts": 61.99,
+     "diff_pts": 7.65,
+     "bar_pts": 10.0,
+     "pass": true
+    },
+    "S4_congestion_of_evacuees": {
+     "model_pts": 31.8,
+     "observed_pts": 31.23,
+     "diff_pts": 0.57,
+     "bar_pts": 10.0,
+     "pass": true
+    }
+   },
+   "pass": false
+  },
+  "w0_10": {
+   "rows": {
+    "S1_evacuated": {
+     "model_pts": 26.72,
+     "observed_pts": 23.53,
+     "diff_pts": 3.18,
+     "bar_pts": 7.0,
+     "pass": true
+    },
+    "S2_car_share_of_evacuees": {
+     "model_pts": 68.25,
+     "observed_pts": 55.34,
+     "diff_pts": 12.91,
+     "bar_pts": 10.0,
+     "pass": false
+    },
+    "S3_under_15_min": {
+     "model_pts": 71.65,
+     "observed_pts": 61.99,
+     "diff_pts": 9.66,
+     "bar_pts": 10.0,
+     "pass": true
+    },
+    "S4_congestion_of_evacuees": {
+     "model_pts": 26.93,
+     "observed_pts": 31.23,
+     "diff_pts": -4.3,
+     "bar_pts": 10.0,
+     "pass": true
+    }
+   },
+   "pass": false
+  },
+  "v_seen_walk_0": {
+   "rows": {
+    "S1_evacuated": {
+     "model_pts": 26.72,
+     "observed_pts": 23.53,
+     "diff_pts": 3.18,
+     "bar_pts": 7.0,
+     "pass": true
+    },
+    "S2_car_share_of_evacuees": {
+     "model_pts": 68.36,
+     "observed_pts": 55.34,
+     "diff_pts": 13.02,
+     "bar_pts": 10.0,
+     "pass": false
+    },
+    "S3_under_15_min": {
+     "model_pts": 71.87,
+     "observed_pts": 61.99,
+     "diff_pts": 9.88,
+     "bar_pts": 10.0,
+     "pass": true
+    },
+    "S4_congestion_of_evacuees": {
+     "model_pts": 24.49,
+     "observed_pts": 31.23,
+     "diff_pts": -6.73,
+     "bar_pts": 10.0,
+     "pass": true
+    }
+   },
+   "pass": false
+  },
+  "v_seen_walk_1": {
+   "rows": {
+    "S1_evacuated": {
+     "model_pts": 26.72,
+     "observed_pts": 23.53,
+     "diff_pts": 3.18,
+     "bar_pts": 7.0,
+     "pass": true
+    },
+    "S2_car_share_of_evacuees": {
+     "model_pts": 68.36,
+     "observed_pts": 55.34,
+     "diff_pts": 13.02,
+     "bar_pts": 10.0,
+     "pass": false
+    },
+    "S3_under_15_min": {
+     "model_pts": 71.87,
+     "observed_pts": 61.99,
+     "diff_pts": 9.88,
+     "bar_pts": 10.0,
+     "pass": true
+    },
+    "S4_congestion_of_evacuees": {
+     "model_pts": 35.89,
+     "observed_pts": 31.23,
+     "diff_pts": 4.66,
+     "bar_pts": 10.0,
+     "pass": true
+    }
+   },
+   "pass": false
+  },
+  "advisory_response_off": {
+   "rows": {
+    "S1_evacuated": {
+     "model_pts": 26.71,
+     "observed_pts": 23.53,
+     "diff_pts": 3.17,
+     "bar_pts": 7.0,
+     "pass": true
+    },
+    "S2_car_share_of_evacuees": {
+     "model_pts": 68.36,
+     "observed_pts": 55.34,
+     "diff_pts": 13.02,
+     "bar_pts": 10.0,
+     "pass": false
+    },
+    "S3_under_15_min": {
+     "model_pts": 64.95,
+     "observed_pts": 61.99,
+     "diff_pts": 2.96,
+     "bar_pts": 10.0,
+     "pass": true
+    },
+    "S4_congestion_of_evacuees": {
+     "model_pts": 40.13,
+     "observed_pts": 31.23,
+     "diff_pts": 8.9,
+     "bar_pts": 10.0,
+     "pass": true
+    }
+   },
+   "pass": false
+  },
+  "order_lag_71": {
+   "rows": {
+    "S1_evacuated": {
+     "model_pts": 26.71,
+     "observed_pts": 23.53,
+     "diff_pts": 3.18,
+     "bar_pts": 7.0,
+     "pass": true
+    },
+    "S2_car_share_of_evacuees": {
+     "model_pts": 68.36,
+     "observed_pts": 55.34,
+     "diff_pts": 13.02,
+     "bar_pts": 10.0,
+     "pass": false
+    },
+    "S3_under_15_min": {
+     "model_pts": 82.53,
+     "observed_pts": 61.99,
+     "diff_pts": 20.55,
+     "bar_pts": 10.0,
+     "pass": false
+    },
+    "S4_congestion_of_evacuees": {
+     "model_pts": 13.79,
+     "observed_pts": 31.23,
+     "diff_pts": -17.44,
+     "bar_pts": 10.0,
+     "pass": false
+    }
+   },
+   "pass": false
+  }
+ }
+}

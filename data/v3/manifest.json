@@ -110,6 +110,15 @@
    "source_url": "generated",
    "licence": "our own file (python -m tsunamisim_v3.calibrate)",
    "redistributable": true
+  },
+  {
+   "path": "data/v3/heldout/run0.json",
+   "sha256": "0d48ba6129501090812db62259400e6018a229b45376f9abbaabc574f1f440d8",
+   "bytes": 10097,
+   "description": "protocol HO-1, run 0 output (docs/v3/heldout.md)",
+   "source_url": "generated",
+   "licence": "our own file (python -m tsunamisim_v3.heldout --run-label run0)",
+   "redistributable": true
   }
  ],
  "raw_sources": [

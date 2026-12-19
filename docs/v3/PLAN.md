@@ -3,7 +3,8 @@
 Status: draft, 2026-12-18. Groundwork (M0) only: this plan, the pinned data under `data/v3/`, and a behaviour-model
 prototype with its calibration and held-out harness (`src/tsunamisim_v3/`). Nothing here needs V2 M4. The held-out
 protocol HO-1 below was committed before the model was first run on the held-out scenario; its one clean run is
-recorded in `docs/v3/heldout.md`.
+recorded in `docs/v3/heldout.md`. Run 0 fails on S2: the model's car share is 68.4% against the survey's 55.3%. S1,
+S3 and S4 pass.
 
 ## What V3 is
 
