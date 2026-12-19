@@ -159,6 +159,98 @@ The raw-USGS megathrust numbers above were checked on 24 fresh events, under ban
 - **The revised (pooled) numbers are practically M1b's:** 73 DARTs, 14 events, median 0.83, σ_ln 0.62, σ between
   0.44, σ within 0.45, 32% within 20%.
 
+#### Point-source forecasts from the W-phase (post hoc, calibration only)
+
+The coordinator asked for this on 2026-12-19, as a like-for-like real target for the oracle's check (b) of decision
+15 (`scripts/v2_final_error.py check`, on main). Check (b) scores a point-source forecast built from a released
+W-phase solution; M1b scored USGS finite faults, so its numbers are not that target. `scripts/v2_m1ps.py` builds the
+same kind of forecast for M1b's 11 megathrust events and scores it on the real DART records with the cleaned
+first-wave metric. It is not a gate.
+
+**The forecast** follows check (b)'s `median_rupture`:
+
+- Mw and centroid: the final USGS W-phase moment tensor (Mww) in ComCat (`data/v2/m1/pointsource/wphase.json`). For
+  2006–2011 these are Duputel et al.'s (2012) reprocessed W-phase solutions.
+- Size: the Allen & Hayes (2017) interface median, as pinned in the prior: log10 L = −2.90 + 0.63 Mw and
+  log10 W = −1.91 + 0.48 Mw (km), with W fixed at 195 km above Mw 8.75.
+- Uniform slip carrying the W-phase moment, rigidity 4e10 Pa.
+- Okada vertical uplift only, no filter, instantaneous; the 4′ grid and the frozen solver (decision 16), as M1b's
+  raw USGS line.
+
+**Where it departs from the request as worded, to follow check (b).** The request said to use the W-phase's
+strike, dip and rake. Check (b) does not: it lays the rupture on the zone's Slab2 fault basis (pure thrust, rake
+90°, rows 5–60 km deep), centred on the unit source nearest the centroid. M1b's zones have no basis, so two stand-ins
+were run:
+
+- **Slab-like (primary).** The plane of the USGS finite fault's dominant segment (USGS builds interface faults from
+  Slab2), rake 90°, centred where that plane is nearest the W-phase centroid.
+- **W-phase plane (sensitivity, the request as worded).** The W-phase's shallower nodal plane and its rake, centred
+  on the W-phase centroid.
+- Both keep the rupture between 5 and 60 km depth, as the basis does: the width is cut to fit and the centre moved
+  along dip. The rupture is a straight rectangle; the basis follows the trench's curve.
+
+**Results** (ratio = forecast / observed, M1's convention; observed / forecast is its inverse, with the same σ). The
+USGS finite fault is scored on the same DARTs for comparison; on M1b's set it reproduces M1b's rows exactly.
+
+| Forecast | DARTs | n (events) | Median | σ_ln | σ between | σ within | Within 20% |
+|---|---|---:|---:|---:|---:|---:|---:|
+| **Point source, slab-like** | **M1b's set** | **70 (11)** | **0.63** | **0.60** | **0.47** | **0.47** | **24%** |
+| Point source, slab-like | M1b's set, SNR ≥ 10 | 31 (6) | 0.47 | 0.48 | 0.73 | 0.32 | 3% |
+| Point source, slab-like | all usable | 97 (11) | 0.75 | 0.61 | 0.46 | 0.47 | 26% |
+| Point source, slab-like | all usable, SNR ≥ 10 | 47 (8) | 0.58 | 0.59 | 0.79 | 0.35 | 11% |
+| USGS finite fault | M1b's set | 70 (11) | 0.84 | 0.62 | 0.47 | 0.45 | 33% |
+| USGS finite fault | M1b's set, SNR ≥ 10 | 31 (6) | 0.95 | 0.63 | 0.93 | 0.30 | 39% |
+| USGS finite fault | all usable | 97 (11) | 0.84 | 0.59 | 0.45 | 0.43 | 34% |
+| USGS finite fault | all usable, SNR ≥ 10 | 47 (8) | 0.94 | 0.59 | 0.83 | 0.29 | 38% |
+| Point source, W-phase plane | M1b's set | 70 (11) | 0.79 | 0.67 | 0.49 | 0.49 | 24% |
+| Point source, W-phase plane | M1b's set, SNR ≥ 10 | 31 (6) | 0.50 | 0.69 | 0.77 | 0.37 | 13% |
+| Point source, W-phase plane | all usable | 97 (11) | 0.82 | 0.64 | 0.44 | 0.48 | 28% |
+| Point source, W-phase plane | all usable, SNR ≥ 10 | 47 (8) | 0.58 | 0.67 | 0.74 | 0.40 | 21% |
+
+M1b's set is its held-out DARTs, with round 3's inversion DARTs left out. "All usable" is every DART the hindcast
+metric marks usable; check (b) uses all DARTs, so it is the closer match. Scored on the same (event, DART) pairs
+(96 and 69), the numbers move by at most 0.04.
+
+Per event (all usable DARTs, median ratio):
+
+| Event | DARTs | Slab-like | W-phase plane | USGS finite fault |
+|---|---:|---:|---:|---:|
+| Kuril 2006 | 11 | 0.90 | 0.98 | 0.82 |
+| Maule 2010 | 5 | 0.48 | 0.49 | 0.66 |
+| Tohoku 2011 | 23 | 0.37 | 0.43 | 0.92 |
+| Haida Gwaii 2012 | 8 | 0.92 | 0.59 | 0.73 |
+| Santa Cruz 2013 | 5 | 0.81 | 0.58 | 0.29 |
+| Iquique 2014 | 7 | 1.59 | 1.20 | 0.77 |
+| Illapel 2015 | 6 | 0.89 | 0.84 | 0.74 |
+| Simeonof 2020 | 2 | 2.14 | 2.03 | 1.83 |
+| Chignik 2021 | 5 | 0.97 | 0.92 | 0.85 |
+| Kamchatka 2025 | 20 | 0.63 | 1.36 | 1.61 |
+| Kamchatka 2025 (M7.8) | 5 | 1.38 | 1.38 | 0.82 |
+
+**Reading.**
+
+- **The spread is about the same as the finite fault's.** On M1b's set the point source has σ_ln 0.60 (between
+  events 0.47, within an event 0.47), against 0.62 (0.47, 0.45) for the USGS finite fault. On real records, the
+  finite fault's extra detail does not narrow the first-wave scatter at DARTs.
+- **The point source runs low.** The median is 0.63 on M1b's set and 0.75 on all usable DARTs (observed / forecast
+  1.60 and 1.34), against 0.84 for the finite fault. The two events with the most DARTs drive it: Tohoku (23 DARTs,
+  0.37) and Kamchatka 2025 (20 DARTs, 0.63). A likely cause is that uniform slip over the median rupture, with its
+  top no shallower than 5 km, misses slip concentrated near the trench. The SNR ≥ 10 rows are lower still
+  (0.47–0.58), so noisy records do not cause the bias.
+- **The plane matters for single events.** The W-phase plane raises the median to 0.79–0.82 and σ_ln to 0.64–0.67.
+  Most of the change is Kamchatka 2025 (0.63 → 1.36): the W-phase plane dips 18° with a deeper centroid, while the
+  finite fault's dominant segment dips 6.5°.
+- **For check (b):** the real-data target for a point-source forecast is a median of about 0.75–0.82 (all usable
+  DARTs; 0.63–0.79 on M1b's set) and σ_ln about 0.6–0.67, with σ between events and σ within an event both about
+  0.44–0.49. Use the slab-like line where the synthetic forecast sits on the basis. These numbers include
+  propagation, site and record noise, so they are the target for the synthetic world with the station discrepancy
+  and noise.
+- **Caveats.** 11 events, two of which hold 44% of the DARTs. The 5–60 km window and the straight rectangle stand
+  in for the basis. Post hoc; calibration data, not a decision.
+
+Reproduce: `scripts/v2_m1ps.py wphase --dir <ComCat files>`, then `run` (22 runs; 3 workers on the box, 6,730 s
+wall) and `score`. Results are in `data/v2/m1/pointsource/results.json`; the runs are in `runs/v2/m1ps/`.
+
 What the gate computes (fixed before any result; `scripts/v2_m1a.py gate`):
 
 - **DART first-wave peak** per usable DART: window [onset − 5, onset + 35] min around the model onset, placed by

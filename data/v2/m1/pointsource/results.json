@@ -1,0 +1,892 @@
+{
+ "check_ffm_reproduces_m1b": {
+  "mismatched": [],
+  "n": 71
+ },
+ "dart_sets": {
+  "all_usable": "every DART the hindcast metric marks usable (check (b) uses all DARTs)",
+  "m1b_heldout": "M1b's DARTs (round 3's inversion DARTs left out), for comparison with M1b"
+ },
+ "forecast": "check (b)'s ``median_rupture``:\n  - Mw and centroid: the final USGS W-phase moment tensor (Mww) in ComCat;\n  - size: the median rupture of Allen & Hayes (2017, interface, Table 2), as pinned in data/v2/prior/kuril_kamchatka.json\n    on main: log10 L = -2.90 + 0.63 Mw; log10 W = -1.91 + 0.48 Mw up to Mw 8.75, 2.29 above (km);\n  - uniform slip carrying the W-phase moment, rigidity 4e10 Pa;\n  - Okada vertical uplift, no horizontal term, no Kajiura filter, instantaneous (the M1 convention); 4' grid, speed\n    factor 0.985, 24 h: the frozen solver (decision 16), the code path of M1b's raw USGS line.\nCheck (b) puts the rupture on the zone's Slab2 fault basis (pure thrust, rake 90; rows between 5 and 60 km depth),\ncentred on the unit source nearest the centroid. No basis exists for M1b's zones, so two stand-ins are run:\n  - ``slab_like`` (primary, follows check (b)): the plane of the USGS finite fault's dominant segment (USGS builds it\n    from Slab2 for interface events), rake 90, centred on the point of that plane nearest the W-phase centroid;\n  - ``wphase_plane`` (sensitivity, the request as written): the W-phase's shallower nodal plane and its rake, centred\n    on the W-phase centroid.\nBoth keep the rectangle between 5 and 60 km depth like the basis (the width is cut to fit, the centre moved down or up\ndip), and lay it out as patches of at most 10 km, each placed by great-circle moves from the centre.",
+ "lines": {
+  "point_source_slab_like": {
+   "all_usable": {
+    "all_darts": {
+     "bias_exp_mean_ln": 0.6984919437065502,
+     "median_obs_over_forecast": 1.340219788834258,
+     "median_ratio": 0.7461462726720474,
+     "n": 97,
+     "n_events": 11,
+     "share_within_20pct": 0.25773195876288657,
+     "share_within_50pct": 0.6288659793814433,
+     "sigma_between_event": 0.4584955897890193,
+     "sigma_ln": 0.6073145352037722,
+     "sigma_within_event": 0.46539535885124783
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.5723136901283062,
+     "median_obs_over_forecast": 1.712757540233763,
+     "median_ratio": 0.5838538009667829,
+     "n": 47,
+     "n_events": 8,
+     "share_within_20pct": 0.10638297872340426,
+     "share_within_50pct": 0.48936170212765956,
+     "sigma_between_event": 0.788575229758287,
+     "sigma_ln": 0.5874924978772048,
+     "sigma_within_event": 0.34879847991017293
+    }
+   },
+   "m1b_heldout": {
+    "all_darts": {
+     "bias_exp_mean_ln": 0.6147898142863578,
+     "median_obs_over_forecast": 1.5968417889100013,
+     "median_ratio": 0.6262361161543728,
+     "n": 70,
+     "n_events": 11,
+     "share_within_20pct": 0.24285714285714285,
+     "share_within_50pct": 0.6285714285714286,
+     "sigma_between_event": 0.47280182781487784,
+     "sigma_ln": 0.5980781500685031,
+     "sigma_within_event": 0.4721673362522314
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.46045148967891997,
+     "median_obs_over_forecast": 2.1406572529662715,
+     "median_ratio": 0.467146246142075,
+     "n": 31,
+     "n_events": 6,
+     "share_within_20pct": 0.03225806451612903,
+     "share_within_50pct": 0.45161290322580644,
+     "sigma_between_event": 0.7341541050427235,
+     "sigma_ln": 0.48134540522044633,
+     "sigma_within_event": 0.31762486377094123
+    }
+   }
+  },
+  "point_source_wphase_plane": {
+   "all_usable": {
+    "all_darts": {
+     "bias_exp_mean_ln": 0.7591452086787199,
+     "median_obs_over_forecast": 1.2131706157965148,
+     "median_ratio": 0.8242863674566036,
+     "n": 97,
+     "n_events": 11,
+     "share_within_20pct": 0.27835051546391754,
+     "share_within_50pct": 0.5773195876288659,
+     "sigma_between_event": 0.4431796287427367,
+     "sigma_ln": 0.6396567450677144,
+     "sigma_within_event": 0.48331357763230076
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.6634783377689861,
+     "median_obs_over_forecast": 1.7117664751937987,
+     "median_ratio": 0.5841918360311295,
+     "n": 47,
+     "n_events": 8,
+     "share_within_20pct": 0.2127659574468085,
+     "share_within_50pct": 0.44680851063829785,
+     "sigma_between_event": 0.7404573377455098,
+     "sigma_ln": 0.6705979981791974,
+     "sigma_within_event": 0.39541359603965276
+    }
+   },
+   "m1b_heldout": {
+    "all_darts": {
+     "bias_exp_mean_ln": 0.7063489269480707,
+     "median_obs_over_forecast": 1.2653256913681334,
+     "median_ratio": 0.790310357895879,
+     "n": 70,
+     "n_events": 11,
+     "share_within_20pct": 0.24285714285714285,
+     "share_within_50pct": 0.5428571428571428,
+     "sigma_between_event": 0.4862435117094965,
+     "sigma_ln": 0.6673148767859237,
+     "sigma_within_event": 0.4891871906948575
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.5811318642760248,
+     "median_obs_over_forecast": 2.000401102740133,
+     "median_ratio": 0.49989974442136037,
+     "n": 31,
+     "n_events": 6,
+     "share_within_20pct": 0.12903225806451613,
+     "share_within_50pct": 0.3548387096774194,
+     "sigma_between_event": 0.7709393063882813,
+     "sigma_ln": 0.6915678914663707,
+     "sigma_within_event": 0.3709514517200323
+    }
+   }
+  },
+  "usgs_ffm": {
+   "all_usable": {
+    "all_darts": {
+     "bias_exp_mean_ln": 0.829335841873317,
+     "median_obs_over_forecast": 1.1869308550743254,
+     "median_ratio": 0.8425090608478454,
+     "n": 97,
+     "n_events": 11,
+     "share_within_20pct": 0.3402061855670103,
+     "share_within_50pct": 0.711340206185567,
+     "sigma_between_event": 0.44954710679905796,
+     "sigma_ln": 0.5881492167810616,
+     "sigma_within_event": 0.42938706280946615
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.8622655669095882,
+     "median_obs_over_forecast": 1.063593678647995,
+     "median_ratio": 0.9402086718596964,
+     "n": 47,
+     "n_events": 8,
+     "share_within_20pct": 0.3829787234042553,
+     "share_within_50pct": 0.723404255319149,
+     "sigma_between_event": 0.825078889341733,
+     "sigma_ln": 0.593467657736575,
+     "sigma_within_event": 0.287759470536616
+    }
+   },
+   "m1b_heldout": {
+    "all_darts": {
+     "bias_exp_mean_ln": 0.8102015175441432,
+     "median_obs_over_forecast": 1.1856571618721718,
+     "median_ratio": 0.8434141269142117,
+     "n": 70,
+     "n_events": 11,
+     "share_within_20pct": 0.32857142857142857,
+     "share_within_50pct": 0.7142857142857143,
+     "sigma_between_event": 0.47457952484737037,
+     "sigma_ln": 0.6206824599233717,
+     "sigma_within_event": 0.44502211905292277
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.8571208438397495,
+     "median_obs_over_forecast": 1.052173099892645,
+     "median_ratio": 0.9504139576482535,
+     "n": 31,
+     "n_events": 6,
+     "share_within_20pct": 0.3870967741935484,
+     "share_within_50pct": 0.7096774193548387,
+     "sigma_between_event": 0.9313052720091275,
+     "sigma_ln": 0.6318203085172016,
+     "sigma_within_event": 0.29463329425290796
+    }
+   }
+  }
+ },
+ "paired": {
+  "all_usable": {
+   "point_source_slab_like": {
+    "all_darts": {
+     "bias_exp_mean_ln": 0.7036608957493726,
+     "median_obs_over_forecast": 1.3216032213643043,
+     "median_ratio": 0.7566567513112521,
+     "n": 96,
+     "n_events": 11,
+     "share_within_20pct": 0.2604166666666667,
+     "share_within_50pct": 0.6354166666666666,
+     "sigma_between_event": 0.4564851113724889,
+     "sigma_ln": 0.6061228970360838,
+     "sigma_within_event": 0.4673239863195688
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.5786761376365462,
+     "median_obs_over_forecast": 1.6811598176623532,
+     "median_ratio": 0.5948274456086492,
+     "n": 46,
+     "n_events": 8,
+     "share_within_20pct": 0.10869565217391304,
+     "share_within_50pct": 0.5,
+     "sigma_between_event": 0.7872004258586558,
+     "sigma_ln": 0.589020333442521,
+     "sigma_within_event": 0.35234161169017
+    }
+   },
+   "point_source_wphase_plane": {
+    "all_darts": {
+     "bias_exp_mean_ln": 0.7669555291609902,
+     "median_obs_over_forecast": 1.208132521708739,
+     "median_ratio": 0.8277237654240415,
+     "n": 96,
+     "n_events": 11,
+     "share_within_20pct": 0.28125,
+     "share_within_50pct": 0.5833333333333334,
+     "sigma_between_event": 0.44012651900847294,
+     "sigma_ln": 0.6349787361258459,
+     "sigma_within_event": 0.4835361091575424
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.6758218905963056,
+     "median_obs_over_forecast": 1.6219445946446729,
+     "median_ratio": 0.6165438716598546,
+     "n": 46,
+     "n_events": 8,
+     "share_within_20pct": 0.21739130434782608,
+     "share_within_50pct": 0.45652173913043476,
+     "sigma_between_event": 0.7383569582324981,
+     "sigma_ln": 0.6658604069840338,
+     "sigma_within_event": 0.3959665860216625
+    }
+   },
+   "usgs_ffm": {
+    "all_darts": {
+     "bias_exp_mean_ln": 0.8270156779678584,
+     "median_obs_over_forecast": 1.19533660352767,
+     "median_ratio": 0.8365844374285922,
+     "n": 96,
+     "n_events": 11,
+     "share_within_20pct": 0.3333333333333333,
+     "share_within_50pct": 0.7083333333333334,
+     "sigma_between_event": 0.4492052767154936,
+     "sigma_ln": 0.5905856668414394,
+     "sigma_within_event": 0.4306314214515566
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.8579648226084889,
+     "median_obs_over_forecast": 1.0654438715118897,
+     "median_ratio": 0.9385759557478863,
+     "n": 46,
+     "n_events": 8,
+     "share_within_20pct": 0.3695652173913043,
+     "share_within_50pct": 0.717391304347826,
+     "sigma_between_event": 0.8241812488120968,
+     "sigma_ln": 0.5990237082939133,
+     "sigma_within_event": 0.28736312882216697
+    }
+   }
+  },
+  "m1b_heldout": {
+   "point_source_slab_like": {
+    "all_darts": {
+     "bias_exp_mean_ln": 0.6199807991655854,
+     "median_obs_over_forecast": 1.5955780449437265,
+     "median_ratio": 0.6267321132732611,
+     "n": 69,
+     "n_events": 11,
+     "share_within_20pct": 0.2463768115942029,
+     "share_within_50pct": 0.6376811594202898,
+     "sigma_between_event": 0.4703559388522096,
+     "sigma_ln": 0.5982777510133581,
+     "sigma_within_event": 0.4753721593250144
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.46494089554535833,
+     "median_obs_over_forecast": 2.114263755607297,
+     "median_ratio": 0.4729778852557409,
+     "n": 30,
+     "n_events": 6,
+     "share_within_20pct": 0.03333333333333333,
+     "share_within_50pct": 0.4666666666666667,
+     "sigma_between_event": 0.7321857345268736,
+     "sigma_ln": 0.48648096119789647,
+     "sigma_within_event": 0.32349327114121307
+    }
+   },
+   "point_source_wphase_plane": {
+    "all_darts": {
+     "bias_exp_mean_ln": 0.7157319249901042,
+     "median_obs_over_forecast": 1.223853475842781,
+     "median_ratio": 0.8170912774598046,
+     "n": 69,
+     "n_events": 11,
+     "share_within_20pct": 0.2463768115942029,
+     "share_within_50pct": 0.5507246376811594,
+     "sigma_between_event": 0.4832902435699416,
+     "sigma_ln": 0.6629392870184098,
+     "sigma_within_event": 0.48978516972490604
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.595156796997185,
+     "median_obs_over_forecast": 1.960877526080688,
+     "median_ratio": 0.5099757566189022,
+     "n": 30,
+     "n_events": 6,
+     "share_within_20pct": 0.13333333333333333,
+     "share_within_50pct": 0.36666666666666664,
+     "sigma_between_event": 0.7687479937319432,
+     "sigma_ln": 0.6903048699675881,
+     "sigma_within_event": 0.37208300948811196
+    }
+   },
+   "usgs_ffm": {
+    "all_darts": {
+     "bias_exp_mean_ln": 0.8067766950477303,
+     "median_obs_over_forecast": 1.1869308550743254,
+     "median_ratio": 0.8425090608478454,
+     "n": 69,
+     "n_events": 11,
+     "share_within_20pct": 0.3188405797101449,
+     "share_within_50pct": 0.7101449275362319,
+     "sigma_between_event": 0.47355415883440677,
+     "sigma_ln": 0.6242095227812849,
+     "sigma_within_event": 0.4470375740198903
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.8504047854381924,
+     "median_obs_over_forecast": 1.057238370849682,
+     "median_ratio": 0.945860486690735,
+     "n": 30,
+     "n_events": 6,
+     "share_within_20pct": 0.36666666666666664,
+     "share_within_50pct": 0.7,
+     "sigma_between_event": 0.9292692824060215,
+     "sigma_ln": 0.6410755381785167,
+     "sigma_within_event": 0.29429832145406004
+    }
+   }
+  }
+ },
+ "per_event": {
+  "2006-11-15-kuril": {
+   "point_source_slab_like": {
+    "median_ratio": 0.9015985171206988,
+    "n": 11
+   },
+   "point_source_wphase_plane": {
+    "median_ratio": 0.9824167861125785,
+    "n": 11
+   },
+   "source_slab_like": {
+    "centre": [
+     47.114466791811,
+     153.76217204242505,
+     21.342108117761455
+    ],
+    "centre_moved_km": 25.747323487183678,
+    "dip": 16.0,
+    "eta0_max_m": 1.6206335373081766,
+    "eta0_min_m": -0.5668392018437501,
+    "length_km": 213.30449131465772,
+    "mw": 8.3,
+    "rake": 90.0,
+    "slip_m": 3.5070342614049013,
+    "strike": 220.0,
+    "width_cut": false,
+    "width_km": 118.57687481671597
+   },
+   "source_wphase_plane": {
+    "centre": [
+     47.1087253219869,
+     153.6305786083169,
+     20.344976755651786
+    ],
+    "centre_moved_km": 33.0099026438582,
+    "dip": 15.0,
+    "eta0_max_m": 1.588666305951067,
+    "eta0_min_m": -0.5911005435123248,
+    "length_km": 213.30449131465772,
+    "mw": 8.3,
+    "rake": 83.0,
+    "slip_m": 3.5070342614049013,
+    "strike": 208.0,
+    "width_cut": false,
+    "width_km": 118.57687481671597
+   },
+   "usgs_ffm": {
+    "median_ratio": 0.81555486732788,
+    "n": 11
+   }
+  },
+  "2010-02-27-maule": {
+   "point_source_slab_like": {
+    "median_ratio": 0.4788095243694068,
+    "n": 5
+   },
+   "point_source_wphase_plane": {
+    "median_ratio": 0.49241902911173335,
+    "n": 5
+   },
+   "source_slab_like": {
+    "centre": [
+     -35.95179890967484,
+     -72.7034976175542,
+     26.961701697881587
+    ],
+    "centre_moved_km": 0.0,
+    "dip": 10.0,
+    "eta0_max_m": 2.3806905411178407,
+    "eta0_min_m": -1.2650218477971664,
+    "length_km": 440.5548635065539,
+    "mw": 8.8,
+    "rake": 90.0,
+    "slip_m": 5.806841990892768,
+    "strike": 18.700000000000003,
+    "width_cut": false,
+    "width_km": 194.98445997580455
+   },
+   "source_wphase_plane": {
+    "centre": [
+     -35.95,
+     -72.71,
+     30.5
+    ],
+    "centre_moved_km": 0.0,
+    "dip": 13.0,
+    "eta0_max_m": 2.429150148419581,
+    "eta0_min_m": -1.0594338348955212,
+    "length_km": 440.5548635065539,
+    "mw": 8.8,
+    "rake": 108.0,
+    "slip_m": 5.806841990892768,
+    "strike": 17.0,
+    "width_cut": false,
+    "width_km": 194.98445997580455
+   },
+   "usgs_ffm": {
+    "median_ratio": 0.6618200287267305,
+    "n": 5
+   }
+  },
+  "2011-03-11-tohoku": {
+   "point_source_slab_like": {
+    "median_ratio": 0.3739032637840075,
+    "n": 23
+   },
+   "point_source_wphase_plane": {
+    "median_ratio": 0.43393980088695233,
+    "n": 23
+   },
+   "source_slab_like": {
+    "centre": [
+     38.33715135980555,
+     142.41662502292593,
+     18.568295966928243
+    ],
+    "centre_moved_km": 42.635992687045345,
+    "dip": 8.0,
+    "eta0_max_m": 4.169312278884697,
+    "eta0_min_m": -2.556634431331676,
+    "length_km": 680.7693586937411,
+    "mw": 9.1,
+    "rake": 90.0,
+    "slip_m": 10.591074151238532,
+    "strike": 197.99999999999997,
+    "width_cut": false,
+    "width_km": 194.98445997580455
+   },
+   "source_wphase_plane": {
+    "centre": [
+     38.31269083769177,
+     142.31604921728854,
+     18.568295966928243
+    ],
+    "centre_moved_km": 50.293539111931636,
+    "dip": 8.0,
+    "eta0_max_m": 4.128777030004718,
+    "eta0_min_m": -2.4926053765246037,
+    "length_km": 680.7693586937411,
+    "mw": 9.1,
+    "rake": 78.0,
+    "slip_m": 10.591074151238532,
+    "strike": 192.0,
+    "width_cut": false,
+    "width_km": 194.98445997580455
+   },
+   "usgs_ffm": {
+    "median_ratio": 0.9201653664341505,
+    "n": 23
+   }
+  },
+  "2012-10-28-haida-gwaii": {
+   "point_source_slab_like": {
+    "median_ratio": 0.9151561566430086,
+    "n": 8
+   },
+   "point_source_wphase_plane": {
+    "median_ratio": 0.58569393247714,
+    "n": 8
+   },
+   "source_slab_like": {
+    "centre": [
+     52.759957799354964,
+     -131.92607876835638,
+     22.05846735354173
+    ],
+    "centre_moved_km": 7.558785356151547,
+    "dip": 30.0,
+    "eta0_max_m": 1.205366663017221,
+    "eta0_min_m": -0.1407727267502453,
+    "length_km": 103.2761405761397,
+    "mw": 7.8,
+    "rake": 90.0,
+    "slip_m": 2.238411913873972,
+    "strike": 323.0,
+    "width_cut": false,
+    "width_km": 68.23386941416693
+   },
+   "source_wphase_plane": {
+    "centre": [
+     52.837771142594185,
+     -131.76245438214997,
+     18.876607494795387
+    ],
+    "centre_moved_km": 17.691150086919997,
+    "dip": 24.0,
+    "eta0_max_m": 1.041227043261358,
+    "eta0_min_m": -0.21586646582688007,
+    "length_km": 103.2761405761397,
+    "mw": 7.8,
+    "rake": 115.0,
+    "slip_m": 2.238411913873972,
+    "strike": 322.0,
+    "width_cut": false,
+    "width_km": 68.23386941416693
+   },
+   "usgs_ffm": {
+    "median_ratio": 0.7318636458321964,
+    "n": 8
+   }
+  },
+  "2013-02-06-santa-cruz": {
+   "point_source_slab_like": {
+    "median_ratio": 0.807274049197187,
+    "n": 5
+   },
+   "point_source_wphase_plane": {
+    "median_ratio": 0.5839556102353265,
+    "n": 5
+   },
+   "source_slab_like": {
+    "centre": [
+     -11.058692809244866,
+     165.08188065742206,
+     18.34088674589045
+    ],
+    "centre_moved_km": 0.0,
+    "dip": 18.000000000000004,
+    "eta0_max_m": 1.2579192405221666,
+    "eta0_min_m": -0.37677799167913567,
+    "length_km": 136.0504554542782,
+    "mw": 7.99,
+    "rake": 90.0,
+    "slip_m": 2.6548501244555607,
+    "strike": 308.0,
+    "width_cut": false,
+    "width_km": 84.17827076608127
+   },
+   "source_wphase_plane": {
+    "centre": [
+     -10.998288944795839,
+     165.1314806697177,
+     17.30567226224565
+    ],
+    "centre_moved_km": 7.541514156332438,
+    "dip": 17.0,
+    "eta0_max_m": 1.1050073237714506,
+    "eta0_min_m": -0.37160221309108826,
+    "length_km": 136.0504554542782,
+    "mw": 7.99,
+    "rake": 61.0,
+    "slip_m": 2.6548501244555607,
+    "strike": 309.0,
+    "width_cut": false,
+    "width_km": 84.17827076608127
+   },
+   "usgs_ffm": {
+    "median_ratio": 0.28675524190679247,
+    "n": 5
+   }
+  },
+  "2014-04-01-iquique": {
+   "point_source_slab_like": {
+    "median_ratio": 1.592964937183097,
+    "n": 7
+   },
+   "point_source_wphase_plane": {
+    "median_ratio": 1.198222993735364,
+    "n": 7
+   },
+   "source_slab_like": {
+    "centre": [
+     -19.636685149514378,
+     -70.57075575661833,
+     35.376161949184976
+    ],
+    "centre_moved_km": 0.0,
+    "dip": 18.5,
+    "eta0_max_m": 1.4060078377113743,
+    "eta0_min_m": -0.42590469783592777,
+    "length_km": 184.50154191794718,
+    "mw": 8.2,
+    "rake": 90.0,
+    "slip_m": 3.205826456640048,
+    "strike": 347.0,
+    "width_cut": false,
+    "width_km": 106.16955571987242
+   },
+   "source_wphase_plane": {
+    "centre": [
+     -19.63,
+     -70.54,
+     25.5
+    ],
+    "centre_moved_km": 0.0,
+    "dip": 11.0,
+    "eta0_max_m": 1.2060926988090463,
+    "eta0_min_m": -0.6105027752980066,
+    "length_km": 184.50154191794718,
+    "mw": 8.2,
+    "rake": 107.0,
+    "slip_m": 3.205826456640048,
+    "strike": 358.0,
+    "width_cut": false,
+    "width_km": 106.16955571987242
+   },
+   "usgs_ffm": {
+    "median_ratio": 0.7649304979155677,
+    "n": 7
+   }
+  },
+  "2015-09-16-illapel": {
+   "point_source_slab_like": {
+    "median_ratio": 0.8899561828325642,
+    "n": 6
+   },
+   "point_source_wphase_plane": {
+    "median_ratio": 0.8431068230787404,
+    "n": 6
+   },
+   "source_slab_like": {
+    "centre": [
+     -31.380141507461243,
+     -71.76842589618616,
+     25.06282240740143
+    ],
+    "centre_moved_km": 0.0,
+    "dip": 19.0,
+    "eta0_max_m": 1.7043199217873688,
+    "eta0_min_m": -0.48069446449412256,
+    "length_km": 213.30449131465772,
+    "mw": 8.3,
+    "rake": 90.0,
+    "slip_m": 3.5070342614049013,
+    "strike": 6.000000000000001,
+    "width_cut": false,
+    "width_km": 118.57687481671597
+   },
+   "source_wphase_plane": {
+    "centre": [
+     -31.38,
+     -71.77,
+     25.5
+    ],
+    "centre_moved_km": 0.0,
+    "dip": 19.0,
+    "eta0_max_m": 1.6893269181816337,
+    "eta0_min_m": -0.47580547974458287,
+    "length_km": 213.30449131465772,
+    "mw": 8.3,
+    "rake": 83.0,
+    "slip_m": 3.5070342614049013,
+    "strike": 353.0,
+    "width_cut": false,
+    "width_km": 118.57687481671597
+   },
+   "usgs_ffm": {
+    "median_ratio": 0.7439090452674992,
+    "n": 6
+   }
+  },
+  "2020-07-22-simeonof": {
+   "point_source_slab_like": {
+    "median_ratio": 2.1423210826681296,
+    "n": 2
+   },
+   "point_source_wphase_plane": {
+    "median_ratio": 2.0251620274594844,
+    "n": 2
+   },
+   "source_slab_like": {
+    "centre": [
+     54.81690070677109,
+     -159.20327621038692,
+     28.371103699154325
+    ],
+    "centre_moved_km": 0.0,
+    "dip": 20.000000000000004,
+    "eta0_max_m": 0.9233144121944059,
+    "eta0_min_m": -0.25096894774592515,
+    "length_km": 103.2761405761397,
+    "mw": 7.8,
+    "rake": 90.0,
+    "slip_m": 2.238411913873972,
+    "strike": 233.99999999999997,
+    "width_cut": false,
+    "width_km": 68.23386941416693
+   },
+   "source_wphase_plane": {
+    "centre": [
+     54.8298,
+     -159.2196,
+     23.5
+    ],
+    "centre_moved_km": 0.0,
+    "dip": 20.03,
+    "eta0_max_m": 0.9567690887500847,
+    "eta0_min_m": -0.2619878481168317,
+    "length_km": 103.2761405761397,
+    "mw": 7.8,
+    "rake": 73.23,
+    "slip_m": 2.238411913873972,
+    "strike": 231.8,
+    "width_cut": false,
+    "width_km": 68.23386941416693
+   },
+   "usgs_ffm": {
+    "median_ratio": 1.8318537340405157,
+    "n": 2
+   }
+  },
+  "2021-07-29-chignik": {
+   "point_source_slab_like": {
+    "median_ratio": 0.9679684572013213,
+    "n": 5
+   },
+   "point_source_wphase_plane": {
+    "median_ratio": 0.9237413637251569,
+    "n": 5
+   },
+   "source_slab_like": {
+    "centre": [
+     55.42562590288039,
+     -157.90565175993527,
+     35.13666139032245
+    ],
+    "centre_moved_km": 0.0,
+    "dip": 14.0,
+    "eta0_max_m": 1.2749251025970778,
+    "eta0_min_m": -0.5332144245035183,
+    "length_km": 184.50154191794718,
+    "mw": 8.2,
+    "rake": 90.0,
+    "slip_m": 3.205826456640048,
+    "strike": 242.99999999999997,
+    "width_cut": false,
+    "width_km": 106.16955571987242
+   },
+   "source_wphase_plane": {
+    "centre": [
+     55.4249,
+     -157.905,
+     35.5
+    ],
+    "centre_moved_km": 0.0,
+    "dip": 14.36,
+    "eta0_max_m": 1.277859748972479,
+    "eta0_min_m": -0.5230456299359424,
+    "length_km": 184.50154191794718,
+    "mw": 8.2,
+    "rake": 94.53,
+    "slip_m": 3.205826456640048,
+    "strike": 238.78,
+    "width_cut": false,
+    "width_km": 106.16955571987242
+   },
+   "usgs_ffm": {
+    "median_ratio": 0.8516913995354255,
+    "n": 5
+   }
+  },
+  "2025-07-29-kamchatka": {
+   "point_source_slab_like": {
+    "median_ratio": 0.628711330526616,
+    "n": 20
+   },
+   "point_source_wphase_plane": {
+    "median_ratio": 1.3618304274933053,
+    "n": 20
+   },
+   "source_slab_like": {
+    "centre": [
+     52.251438217869534,
+     159.58656398896176,
+     18.519017297098937
+    ],
+    "centre_moved_km": 0.0,
+    "dip": 6.500000000000001,
+    "eta0_max_m": 2.1953323063084937,
+    "eta0_min_m": -1.4713982154330727,
+    "length_km": 440.5548635065539,
+    "mw": 8.8,
+    "rake": 90.0,
+    "slip_m": 5.806841990892768,
+    "strike": 217.0,
+    "width_cut": false,
+    "width_km": 194.98445997580455
+   },
+   "source_wphase_plane": {
+    "centre": [
+     52.344777486076,
+     159.11937308994857,
+     32.5
+    ],
+    "centre_moved_km": 33.73427605439336,
+    "dip": 18.06,
+    "eta0_max_m": 2.522792502942023,
+    "eta0_min_m": -0.8944495931006479,
+    "length_km": 440.5548635065539,
+    "mw": 8.8,
+    "rake": 51.4,
+    "slip_m": 6.382001487882495,
+    "strike": 198.47,
+    "width_cut": true,
+    "width_km": 177.41204728780517
+   },
+   "usgs_ffm": {
+    "median_ratio": 1.6114502511167197,
+    "n": 20
+   }
+  },
+  "2025-09-18-kamchatka-m78": {
+   "point_source_slab_like": {
+    "median_ratio": 1.3817687442669462,
+    "n": 5
+   },
+   "point_source_wphase_plane": {
+    "median_ratio": 1.3775531480397742,
+    "n": 5
+   },
+   "source_slab_like": {
+    "centre": [
+     52.95185358454973,
+     160.44596463733888,
+     16.982457173200906
+    ],
+    "centre_moved_km": 0.0,
+    "dip": 17.924689390223982,
+    "eta0_max_m": 1.0169504303893206,
+    "eta0_min_m": -0.31011638940243436,
+    "length_km": 103.2761405761397,
+    "mw": 7.8,
+    "rake": 90.0,
+    "slip_m": 2.238411913873972,
+    "strike": 211.66752135970282,
+    "width_cut": false,
+    "width_km": 68.23386941416693
+   },
+   "source_wphase_plane": {
+    "centre": [
+     52.9419,
+     160.4728,
+     23.5
+    ],
+    "centre_moved_km": 0.0,
+    "dip": 18.25,
+    "eta0_max_m": 0.9516518730338307,
+    "eta0_min_m": -0.2886800684628223,
+    "length_km": 103.2761405761397,
+    "mw": 7.8,
+    "rake": 86.22,
+    "slip_m": 2.238411913873972,
+    "strike": 214.02,
+    "width_cut": false,
+    "width_km": 68.23386941416693
+   },
+   "usgs_ffm": {
+    "median_ratio": 0.8244929399163043,
+    "n": 5
+   }
+  }
+ },
+ "schema": "tsunamisim-v2-m1-pointsource/1",
+ "tag": "pacific_4m_sf0.985",
+ "what": "Point-source forecasts from the USGS W-phase solutions of M1b's 11 megathrust events (post hoc, calibration only): M1's cleaned first-wave log-ratio, forecast / observed (median_ratio; median_obs_over_forecast is its inverse, sigma is the same either way)"
+}
