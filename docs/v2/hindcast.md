@@ -3,7 +3,10 @@
 Four rounds so far:
 
 - **Round 4 (2026-12-18)**, below. M1 split into M1a (the solver from published, tsunami-constrained
-  sources, gated) and M1b (source scatter of raw USGS and few-DART inversions, reported), decision 10.
+  sources, gated) and M1b (source scatter of raw USGS and few-DART inversions, reported), decision 10. M1a is
+  recorded as failed. The solver is frozen, and the two fixes are to be tested prospectively (decision 16). The
+  protocol is in `docs/v2/m1-prospective.md`. The M1a test is deferred until enough sources exist; the runs of
+  2026-12-19 (Sand Point, informational, and a check of M1b's source error) are in its section 9.
 - **Round 3 (2026-12-18)**, further down. Timing diagnosis, a first-wave inversion with per-DART shifts, a richer slip
   basis, the Tier-1 gauge bar (κ ≤ 2.0, decision 9) and the bathymetry hash fix. Still fails, on DART amplitudes.
 - **Round 2 (2026-12-18)**, further down. This is the gate as redefined by the lead (`docs/v2/PLAN.md`, "Decisions
@@ -58,6 +61,25 @@ By source:
 - Without site factors the gauges give K 2.35 and κ 2.04 (the 4′ grid underpredicts the coast by about 2.3×); the
   leave-one-event-out factors fitted over these four events bring K to 0.97 and κ to 1.75.
 
+### The lead's decisions on round 4 (2026-12-18; PLAN decision 16)
+
+1. **Round 4's M1a is recorded as failed as written** (30 of 56 within 20%). The cleaned-record figure (37 of 56,
+   one short of 38) is reported beside it, labelled post hoc. Nothing is relabelled a pass.
+2. **The solver is frozen for Tier 1:** `v2-linear-0.2` on the 4′ grid, no Kajiura filter, no horizontal-motion
+   term, no dispersion, instantaneous sources. This is what the M2 Green's functions already use. Ladder steps (a),
+   (b), (d) and (e) are not adopted. Kinematic timing (step c) is noted as a candidate realism feature for the
+   synthetic prior: a time-shifted sum of unit-source Green's functions, which is cheap. It is not adopted now.
+3. **Two fixes are adopted for future use and tested prospectively, against the existing bars:**
+   - (i) the cleaned-record first-wave metric (`published.fw_peak_clean`), the M1 metric from now on;
+   - (ii) rule 3 of the diagnosis: match the source authors' forward model. Use their rupture timing if the file
+     gives it, and their horizontal term if they used it. Add no filter or dispersion unless they did.
+
+   Rule (ii) says how a published source is fed to the frozen solver in a hindcast. It does not change the Tier-1
+   solver. The protocol is `docs/v2/m1-prospective.md`.
+4. **Iquique (Zhou et al. 2019) stays**, reported in its own "unknown station list" group. The prospective search
+   looked for an Iquique source with an open station list and found none (SRCMOD holds only teleseismic models, by
+   Hayes and by Wei; Zenodo holds only Zhou et al.'s).
+
 ### M1b: source scatter (reported, not gated)
 
 Held-out first-wave peaks of round 3's runs, the same DARTs for both lines (round 3's inversion DARTs left out of
@@ -95,6 +117,139 @@ events:
 
 Non-megathrust events are outside the Tier-1 prior; if they are added later, their factor is about 0.25 with σ
 about 0.9 between events (four events, so a rough number).
+
+#### M1b on the cleaned first-wave metric (post hoc, calibration only)
+
+The lead asked for this on 2026-12-18. It uses the same runs and DARTs, scored with the metric of decision 16 (i)
+(`published.fw_peak_clean`) in place of the gate's. It is written to `m1b.json` as `diag_clean_obs_post_hoc` and
+`m1b.md`. The original lines in the same run reproduce the table above exactly.
+
+| Line, cleaned metric | Events | n | Median | Bias exp(mean ln r) | σ_ln total | σ between events | σ within an event | Within 20% | Within 50% |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Raw USGS | all (15) | 80 | 0.83 | 0.75 | 0.73 | 0.99 | 0.43 | 27 (34%) | 57 (71%) |
+| Raw USGS | megathrust (11) | 70 | 0.84 | 0.81 | 0.62 | 0.47 | 0.45 | 23 (33%) | 50 (71%) |
+| Raw USGS | other (4) | 10 | 0.76 | 0.44 | 1.15 | 1.50 | 0.12 | 4 (40%) | 7 (70%) |
+| Round-3 inversion | all (15) | 81 | 0.81 | 0.69 | 0.58 | 0.72 | 0.42 | 37 (46%) | 68 (84%) |
+| Round-3 inversion | megathrust (11) | 70 | 0.82 | 0.75 | 0.49 | 0.22 | 0.44 | 36 (51%) | 64 (91%) |
+| Round-3 inversion | other (4) | 11 | 0.45 | 0.42 | 0.82 | 1.31 | 0.22 | 1 (9%) | 4 (36%) |
+
+- **Megathrust events.** The cleaned records lower the medians. Raw USGS goes from 1.00 to 0.84 and the inversion
+  from 0.87 to 0.82. The event-wide error also shrinks: σ between events is 0.47 for raw USGS (was 0.58) and 0.22
+  for the inversion (was 0.30). The DART-to-DART scatter stays at about 0.45.
+- **M1a's held-out DARTs on the same metric** (37 DARTs, 3 events, from the residual export below): median 0.92,
+  σ_ln 0.20, all of it within events (σ between 0.00), 27 within 20% (73%). The gate's metric gave σ 0.47.
+- **What this means for the source-error model.** On the gate's metric, M1a's own held-out scatter (0.47) was as
+  large as M1b's DART-to-DART scatter, so the proposal above gives a USGS-like source no extra DART-to-DART term. On
+  the cleaned metric, M1a's held-out scatter falls to 0.20 and M1b's stays at 0.45. The early source estimate then
+  carries its own DART-to-DART error beyond propagation and site: √(0.45² − 0.20²) = 0.40 for raw USGS and 0.39 for
+  the inversion, besides the event-wide factor (0.81 with σ 0.47 for raw USGS; 0.75 with σ 0.22 for the
+  inversion).
+- This is post hoc, and M1a's held-out set covers 3 events only. It is calibration data for the prior, not a
+  decision. The proposal above stays as written until the lead chooses.
+
+#### Prospective check of this calibration (2026-12-19)
+
+The raw-USGS megathrust numbers above were checked on 24 fresh events, under bands committed before the run
+(`docs/v2/m1-prospective.md`, sections 8.2 and 9).
+
+- **By the rule, the calibration is revised:** the median ratio was 0.51 against a band of 0.72–1.20; σ_ln was
+  0.44, inside its band.
+- **The evidence is thin.** Only 3 megathrust events had at least 2 usable DARTs, which leaves 1 held-out DART each,
+  and two of those 3 DARTs are at noise level. Most fresh Mw 7.5–8 events did not put distant DARTs into event mode.
+- **The revised (pooled) numbers are practically M1b's:** 73 DARTs, 14 events, median 0.83, σ_ln 0.62, σ between
+  0.44, σ within 0.45, 32% within 20%.
+
+#### Point-source forecasts from the W-phase (post hoc, calibration only)
+
+The coordinator asked for this on 2026-12-19, as a like-for-like real target for the oracle's check (b) of decision
+15 (`scripts/v2_final_error.py check`, on main). Check (b) scores a point-source forecast built from a released
+W-phase solution; M1b scored USGS finite faults, so its numbers are not that target. `scripts/v2_m1ps.py` builds the
+same kind of forecast for M1b's 11 megathrust events and scores it on the real DART records with the cleaned
+first-wave metric. It is not a gate.
+
+**The forecast** follows check (b)'s `median_rupture`:
+
+- Mw and centroid: the final USGS W-phase moment tensor (Mww) in ComCat (`data/v2/m1/pointsource/wphase.json`). For
+  2006–2011 these are Duputel et al.'s (2012) reprocessed W-phase solutions.
+- Size: the Allen & Hayes (2017) interface median, as pinned in the prior: log10 L = −2.90 + 0.63 Mw and
+  log10 W = −1.91 + 0.48 Mw (km), with W fixed at 195 km above Mw 8.75.
+- Uniform slip carrying the W-phase moment, rigidity 4e10 Pa.
+- Okada vertical uplift only, no filter, instantaneous; the 4′ grid and the frozen solver (decision 16), as M1b's
+  raw USGS line.
+
+**Where it departs from the request as worded, to follow check (b).** The request said to use the W-phase's
+strike, dip and rake. Check (b) does not: it lays the rupture on the zone's Slab2 fault basis (pure thrust, rake
+90°, rows 5–60 km deep), centred on the unit source nearest the centroid. M1b's zones have no basis, so two stand-ins
+were run:
+
+- **Slab-like (primary).** The plane of the USGS finite fault's dominant segment (USGS builds interface faults from
+  Slab2), rake 90°, centred where that plane is nearest the W-phase centroid.
+- **W-phase plane (sensitivity, the request as worded).** The W-phase's shallower nodal plane and its rake, centred
+  on the W-phase centroid.
+- Both keep the rupture between 5 and 60 km depth, as the basis does: the width is cut to fit and the centre moved
+  along dip. The rupture is a straight rectangle; the basis follows the trench's curve.
+
+**Results** (ratio = forecast / observed, M1's convention; observed / forecast is its inverse, with the same σ). The
+USGS finite fault is scored on the same DARTs for comparison; on M1b's set it reproduces M1b's rows exactly.
+
+| Forecast | DARTs | n (events) | Median | σ_ln | σ between | σ within | Within 20% |
+|---|---|---:|---:|---:|---:|---:|---:|
+| **Point source, slab-like** | **M1b's set** | **70 (11)** | **0.63** | **0.60** | **0.47** | **0.47** | **24%** |
+| Point source, slab-like | M1b's set, SNR ≥ 10 | 31 (6) | 0.47 | 0.48 | 0.73 | 0.32 | 3% |
+| Point source, slab-like | all usable | 97 (11) | 0.75 | 0.61 | 0.46 | 0.47 | 26% |
+| Point source, slab-like | all usable, SNR ≥ 10 | 47 (8) | 0.58 | 0.59 | 0.79 | 0.35 | 11% |
+| USGS finite fault | M1b's set | 70 (11) | 0.84 | 0.62 | 0.47 | 0.45 | 33% |
+| USGS finite fault | M1b's set, SNR ≥ 10 | 31 (6) | 0.95 | 0.63 | 0.93 | 0.30 | 39% |
+| USGS finite fault | all usable | 97 (11) | 0.84 | 0.59 | 0.45 | 0.43 | 34% |
+| USGS finite fault | all usable, SNR ≥ 10 | 47 (8) | 0.94 | 0.59 | 0.83 | 0.29 | 38% |
+| Point source, W-phase plane | M1b's set | 70 (11) | 0.79 | 0.67 | 0.49 | 0.49 | 24% |
+| Point source, W-phase plane | M1b's set, SNR ≥ 10 | 31 (6) | 0.50 | 0.69 | 0.77 | 0.37 | 13% |
+| Point source, W-phase plane | all usable | 97 (11) | 0.82 | 0.64 | 0.44 | 0.48 | 28% |
+| Point source, W-phase plane | all usable, SNR ≥ 10 | 47 (8) | 0.58 | 0.67 | 0.74 | 0.40 | 21% |
+
+M1b's set is its held-out DARTs, with round 3's inversion DARTs left out. "All usable" is every DART the hindcast
+metric marks usable; check (b) uses all DARTs, so it is the closer match. Scored on the same (event, DART) pairs
+(96 and 69), the numbers move by at most 0.04.
+
+Per event (all usable DARTs, median ratio):
+
+| Event | DARTs | Slab-like | W-phase plane | USGS finite fault |
+|---|---:|---:|---:|---:|
+| Kuril 2006 | 11 | 0.90 | 0.98 | 0.82 |
+| Maule 2010 | 5 | 0.48 | 0.49 | 0.66 |
+| Tohoku 2011 | 23 | 0.37 | 0.43 | 0.92 |
+| Haida Gwaii 2012 | 8 | 0.92 | 0.59 | 0.73 |
+| Santa Cruz 2013 | 5 | 0.81 | 0.58 | 0.29 |
+| Iquique 2014 | 7 | 1.59 | 1.20 | 0.77 |
+| Illapel 2015 | 6 | 0.89 | 0.84 | 0.74 |
+| Simeonof 2020 | 2 | 2.14 | 2.03 | 1.83 |
+| Chignik 2021 | 5 | 0.97 | 0.92 | 0.85 |
+| Kamchatka 2025 | 20 | 0.63 | 1.36 | 1.61 |
+| Kamchatka 2025 (M7.8) | 5 | 1.38 | 1.38 | 0.82 |
+
+**Reading.**
+
+- **The spread is about the same as the finite fault's.** On M1b's set the point source has σ_ln 0.60 (between
+  events 0.47, within an event 0.47), against 0.62 (0.47, 0.45) for the USGS finite fault. On real records, the
+  finite fault's extra detail does not narrow the first-wave scatter at DARTs.
+- **The point source runs low.** The median is 0.63 on M1b's set and 0.75 on all usable DARTs (observed / forecast
+  1.60 and 1.34), against 0.84 for the finite fault. The two events with the most DARTs drive it: Tohoku (23 DARTs,
+  0.37) and Kamchatka 2025 (20 DARTs, 0.63). A likely cause is that uniform slip over the median rupture, with its
+  top no shallower than 5 km, misses slip concentrated near the trench. The SNR ≥ 10 rows are lower still
+  (0.47–0.58), so noisy records do not cause the bias.
+- **The plane matters for single events.** The W-phase plane raises the median to 0.79–0.82 and σ_ln to 0.64–0.67.
+  Most of the change is Kamchatka 2025 (0.63 → 1.36): the W-phase plane dips 18° with a deeper centroid, while the
+  finite fault's dominant segment dips 6.5°.
+- **For check (b):** the real-data target for a point-source forecast is a median of about 0.75–0.82 (all usable
+  DARTs; 0.63–0.79 on M1b's set) and σ_ln about 0.6–0.67, with σ between events and σ within an event both about
+  0.44–0.49. Use the slab-like line where the synthetic forecast sits on the basis. These numbers include
+  propagation, site and record noise, so they are the target for the synthetic world with the station discrepancy
+  and noise.
+- **Caveats.** 11 events, two of which hold 44% of the DARTs. The 5–60 km window and the straight rectangle stand
+  in for the basis. Post hoc; calibration data, not a decision.
+
+Reproduce: `scripts/v2_m1ps.py wphase --dir <ComCat files>`, then `run` (22 runs; 3 workers on the box, 6,730 s
+wall) and `score`. Results are in `data/v2/m1/pointsource/results.json`; the runs are in `runs/v2/m1ps/`.
 
 What the gate computes (fixed before any result; `scripts/v2_m1a.py gate`):
 
@@ -329,6 +484,68 @@ seen.
 5. **Iquique:** decide whether to keep Zhou et al. 2019. Its station list is not open, and it is 30% low at every
    DART on cleaned records. Or look for a second Iquique source with an open station list.
 
+The lead's answers are decision 16, above.
+
+### Station residuals of the M1a runs (calibration export, not a gate)
+
+The lead asked for this on 2026-12-18. The oracle agent will use it to calibrate the synthetic world's
+station-discrepancy term: amplitude, temporal correlation and arrival-time shift. The command is
+`scripts/v2_m1a.py residuals`. It reads the round-4 baseline runs (`pacific_4m_sf0.985_pub`) and writes two files:
+
+- the series, to `runs/v2/m1/residuals_m1a.npz` (git-ignored; 1,389,273 bytes, SHA-256 `e5b009b5b713…` on the
+  box);
+- a summary, to `data/v2/m1/residuals_m1a_summary.json` (committed, 92 KB; schema
+  `tsunamisim-v2-m1a-residuals/1`; SHA-256 `007220edaa0f…`).
+
+Each series carries its sample interval, window, baseline kind, time shift, noise σ and SNR.
+
+**Definitions.** Residual = model − observed, on a cleaned observed record (`published.clean_window`). Cleaning
+removes spikes as in metric (i). The baseline is a straight line fitted to the hour before the window when at
+least 20 minutes of it are observed; otherwise it is the median of the window's first 10 observed samples. The
+"shifted" variants move the observed series by the station's shift before differencing. Correlation times come
+from the residual's autocorrelation (`published.acf_times`, gaps skipped pairwise): the e-folding time is the
+first lag below 1/e, and the zero crossing is the first lag at or below 0, both interpolated linearly.
+
+- **DARTs:** the 37 held-out DARTs of M1a that the gate counted, on 1-min samples.
+  - Window: the metric's window [t_m0 − 10, t_m0 + 120] min, with the first-wave window [t_m0 − 5, t_m0 + 35]
+    summarised on its own.
+  - Shift: the arrival cross-correlation lag (± 20 min) where it is resolved, otherwise the first-wave shift.
+  - SNR: the cleaned first-wave peak over the record's noise σ before the origin (the σ that
+    `metrics.dart_observed_series` returns). For gauges, the noise σ comes from the despiked day before the origin.
+- **Gauges:** the 58 pairs of the M1a gauge criterion (observed H2 ≥ 0.3 m).
+  - Each gauge stays on its own sampling: 48 at 60 s, 6 at 120 s, 1 at 180 s, 1 at 300 s and 2 at 360 s. The
+    1-min model is interpolated to the gauge's times and multiplied by the gauge's leave-one-event-out site factor.
+  - Window: the truth window [T_onset, T_onset + 12 h], clipped to the 24-h run. The pre-window baseline uses
+    60 minutes' worth of samples.
+  - Shift: the cross-correlation lag over the first 120 min, within ± 20 min.
+  - Two gauges are below 80% coverage: `coops:1770000` at 0.70 and `ioc:call` at 0.00. One gauge has no e-folding
+    time.
+- **Arrivals:** the 41 far-field (> 1500 km) DART arrival errors of M1a, all roles. Each is given as model −
+  observed in seconds (−60 × lag) and as a percentage of the observed travel time.
+
+| Quantity (median, p25–p75) | DARTs, 2-h window | DARTs, first wave | Gauges |
+|---|---:|---:|---:|
+| n | 37 | 37 | 57 |
+| e-folding time, min | 1.56 (0.87–4.06) | 1.82 (1.31–4.22) | 3.61 (2.82–5.99) |
+| e-folding time after the shift, min | 1.44 (0.87–2.91) | 2.30 (1.42–4.38) | 3.62 (2.67–6.03) |
+| first zero crossing, min | 4.85 (1.63–10.76) | 4.55 (1.94–7.46) | 5.27 (4.33–11.24) |
+| first zero crossing after the shift, min | 4.85 (1.64–14.83) | — | 5.38 (4.18–11.72) |
+| SNR | 19.9 (8.7–29.1), first wave | | 29.7 (19.5–47.8) |
+| rms residual / rms observed | 0.85 (0.67–1.09) | | 1.26 (1.11–1.54) |
+| same, after the shift | 0.84 (0.62–1.05) | | 1.25 (1.10–1.50) |
+
+Far-field arrivals (n = 41): model − observed median −14.6 s, mean +11.7 s, standard deviation 143.6 s. As a share
+of travel time: median −0.10%, standard deviation 0.68%.
+
+- **Correlation times are short.** At DARTs the residual decorrelates in about 1.5–2.3 min (e-folding) and
+  crosses zero at about 4.5–4.9 min. At gauges the figures are 3.6 min and 5.3 min; part of that comes from
+  coarser sampling, since a 2–6-min interval sets a floor. Shifting barely changes the gauge numbers, so the
+  gauge residual is not mainly a timing error.
+- **Size.** At DARTs the residual's rms is 0.85 of the observed rms. At gauges it is larger than the signal
+  (1.26), even after site factors: the 4′ grid does not resolve harbour response wave by wave.
+- **Arrival times.** Far-field arrival residuals scatter by about 2.4 min (σ 144 s), or 0.7% of travel time, with
+  almost no bias.
+
 ### Sources (step 1)
 
 The search covered SRCMOD (all models for our 15 events), the USGS ScienceBase data releases, Zenodo and NOAA
@@ -344,7 +561,9 @@ model the authors prefer, fixed before any run.
 | 2010 Maule Mw 8.8 | Lorito et al. 2011 (Nat. Geosci. 4, 173–177), average model (SRCMOD s2010MAULEC01LORI) | 15 gauges + 4 DARTs, jointly with InSAR, GPS, land-level changes | none stated; redistributed at the maintainer's decision of 2026-12-18 | 32412, 51406, 51426, 54401 (Suppl. Table S2) |
 
 All five are pinned in `data/v2/hindcast/published_sources.json` (URL, citation, licence or terms, SHA-256 of
-every file); the files live under `raw/v2/published/` like the USGS finite-fault models and ship in the bundle. Also
+every file). The files a run reads are in the repository under `data/v2/published/` (1.68 MB, Iquique's 1.37 MB
+included; decision D4, a self-contained bundle). `fetch` re-downloads from the source URLs only to re-verify the
+pins; the release archives and Iquique's two alternative results are pinned for that check but not bundled. Also
 pinned, as sensitivity runs only: Goldberg et al.'s DART-only Kamchatka model (same release), and Satake et al. with
 the horizontal-motion term off.
 
@@ -441,11 +660,12 @@ Box (c7i.16xlarge), code at 6a74daf: six 4′ runs (four M1a sources, two sensit
 threads, `--block-rows 8`.
 
 ```sh
-python -I scripts/v2_m1a.py fetch                  # downloads the manifest's files into raw/v2/published/
+python -I scripts/v2_m1a.py fetch                  # optional: re-verifies the bundled files against their sources
 python -I scripts/v2_m1a.py check                  # moments, peaks -> runs/v2/m1/m1a_sources.json
 python -I scripts/v2_m1a.py run --workers 6 --threads 10 --block-rows 8
 python -I scripts/v2_m1a.py gate                   # -> runs/v2/m1/m1a.json, m1a.md
 python -I scripts/v2_m1a.py m1b                    # needs round 3's runs and selection.json -> m1b.json, m1b.md
+python -I scripts/v2_m1a.py residuals              # -> runs/v2/m1/residuals_m1a.npz, data/v2/m1/residuals_m1a_summary.json
 ```
 
 The diagnosis (code at 525202b). The 4′ ladder ran as five jobs at once, 3 workers × 4 threads each; each run took
