@@ -36,8 +36,9 @@ def wave(K: int, t0: int, amp: float, per: float, decay: float = 240.0) -> np.nd
 # ------------------------------------------------------------------ eps quadrature
 
 def test_eps_integral_matches_a_fine_grid():
-    """Chebyshev interpolation of log L(eps) at 33 Lobatto nodes, integrated against the prior on the fine grid,
-    against a 20,001-point trapezoid on +-10 prior sd, for likelihoods of a scaled signal (broad and sharp)."""
+    """The interpolant of log L(eps) on Lobatto nodes, integrated against the prior on the fine grid (or the zoomed
+    window), against a 20,001-point trapezoid on +-10 prior sd, for likelihoods of a scaled signal (broad and
+    sharp)."""
     rng = np.random.default_rng(0)
     for s_obs, n_obs in ((0.3, 5), (0.05, 40), (0.02, 200)):
         y = 0.4 * math.exp(rng.normal(0, SIG_EPS)) + rng.normal(0, s_obs, n_obs)
@@ -51,7 +52,7 @@ def test_eps_integral_matches_a_fine_grid():
         mx = lg.max()
         ref = mx + math.log(np.trapezoid(np.exp(lg - mx), eg))
         # StationInt's rules: the prior interval, widened while the posterior is not negligible at an end, refined
-        # until the Chebyshev tail is below EPS_TOL; then (next stage) the posterior's +-7 sd once that is narrower
+        # until the interpolation error is below EPS_TOL; then (next stage) the posterior's +-7 sd once narrower
         post = None
         for narrow in (False, True):
             c, L, n = 0.0, INT.EPS_PRIOR_SPAN * SIG_EPS, 3
@@ -66,8 +67,72 @@ def test_eps_integral_matches_a_fine_grid():
                     break
             assert act == "ok"
             post = {"mu": float(ei["mu"][0]), "sd": float(ei["sd"][0])}
-            assert ei["tail"][0] <= INT.EPS_TOL and ei["qerr"][0] <= INT.EPS_TOL
+            assert ei["ierr"][0] <= INT.EPS_TOL and ei["qerr"][0] <= INT.EPS_TOL
             assert abs(float(ei["logI"][0, 0]) - ref) < 2e-3
+
+
+def _run_steps(logL, c, L, n, tol=INT.EPS_TOL, rounds=30):
+    for _ in range(rounds):
+        x = INT.cheb_level(n)[0]
+        ei = INT.eps_integral(logL(c + L * x)[None, :, None], np.array([c]), np.array([L]), SIG_EPS)
+        act, c, L, n = INT.eps_step(c, L, n, {k: v[0] for k, v in ei.items()}, SIG_EPS, tol)
+        if act not in ("refine", "widen", "narrow"):
+            return act, ei
+    return act, ei
+
+
+def test_eps_integral_ignores_pruning_far_from_the_peak():
+    """The filter's shift pruning can lower log L(eps) by many nats far from the peak (a shift dropped early that the
+    later data favour there). The local interpolant keeps that away from the peak: a sharp likelihood (posterior sd
+    0.02) lowered by up to 10^5 nats more than 0.5 below its peak, on the prior interval, matches the undistorted
+    integral; a global polynomial through the same nodes is off by nats."""
+    mu0, s0 = 0.6, 0.02
+
+    def clean(e):
+        e = np.asarray(e, np.float64)
+        return -0.5 * ((np.exp(e) - math.exp(mu0)) / (s0 * math.exp(mu0))) ** 2
+
+    def pruned(e):
+        e = np.asarray(e, np.float64)
+        d = np.maximum(mu0 - 0.5 - e, 0.0)
+        return clean(e) - 1e5 * d * (1.0 + np.sin(17.0 * e) ** 2)
+
+    eg = np.linspace(mu0 - 0.3, mu0 + 0.3, 200001)
+    lg = clean(eg) - 0.5 * (eg / SIG_EPS) ** 2 - math.log(math.sqrt(2 * math.pi) * SIG_EPS)
+    mx = lg.max()
+    ref = mx + math.log(np.trapezoid(np.exp(lg - mx), eg))
+    act, ei = _run_steps(pruned, 0.0, INT.EPS_PRIOR_SPAN * SIG_EPS, 3)
+    assert act == "ok"
+    assert abs(float(ei["logI"][0, -1]) - ref) < 2e-3
+    assert abs(float(ei["mu"][0]) - mu0) < 0.01 and abs(float(ei["sd"][0]) / s0 - 1.0) < 0.1
+    # a global polynomial on the same 65 nodes
+    x, E, _ = INT.cheb_level(65)
+    L = INT.EPS_PRIOR_SPAN * SIG_EPS
+    gx = L * np.linspace(-1.0, 1.0, 20001)
+    phi = np.interp(gx, L * np.linspace(-1.0, 1.0, INT.FINE_G), E @ pruned(L * x)) - 0.5 * (gx / SIG_EPS) ** 2 - \
+        math.log(math.sqrt(2 * math.pi) * SIG_EPS)
+    assert abs(phi.max() + math.log(np.trapezoid(np.exp(phi - phi.max()), gx)) - ref) > 1.0
+
+
+def test_eps_integral_posterior_cut_off_at_the_cap():
+    """A row whose likelihood would put eps beyond the widest interval (+10 prior sd): the posterior piles up at the
+    interval's end, falling off exponentially (slopes 10^2 to 10^6 nats per unit eps). The zoom brackets it and
+    Simpson's rule integrates it to the tolerance, with an early minute (flat likelihood) in the same row."""
+    c, L = 0.76, 3.04
+    cap = c + L
+    for slope in (1e2, 1e4, 1e6):
+        x = INT.cheb_level(33)[0]
+        e = c + L * x
+        F = np.stack([np.zeros_like(e), slope * (e - cap) - 0.05 * slope * (e - cap) ** 2], axis=1)[None]
+        ei = INT.eps_integral(F, np.array([c]), np.array([L]), SIG_EPS)
+        eg = np.linspace(cap - 80.0 / slope, cap, 400001)
+        lg = slope * (eg - cap) - 0.05 * slope * (eg - cap) ** 2 - 0.5 * (eg / SIG_EPS) ** 2 - \
+            math.log(math.sqrt(2 * math.pi) * SIG_EPS)
+        mx = lg.max()
+        ref = mx + math.log(np.trapezoid(np.exp(lg - mx), eg))
+        assert abs(float(ei["logI"][0, 1]) - ref) < INT.EPS_TOL
+        assert float(ei["qerr_c"][0, 1]) < INT.EPS_TOL
+        assert abs(float(ei["sd"][0]) * (slope - cap / SIG_EPS ** 2) - 1.0) < 0.05     # (the prior's slope there)
 
 
 def test_eps_posterior_cdf_has_no_half_step_offset():

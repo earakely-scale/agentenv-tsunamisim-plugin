@@ -833,7 +833,7 @@ it says otherwise.
   terms re-matched once (× 1.089). Result: c0 0.113, e0 0.000, κ0 0.124; spread 0.142 on the high-SNR DARTs, 0.243 on
   all 37 (observed 0.213, noise alone 0.211).
 
-### The oracle (v2-oracle-0.4, `src/tsunamisim_v2/integrated.py`)
+### The oracle as first launched (v2-oracle-0.4, `src/tsunamisim_v2/integrated.py`; superseded by 0.5 below)
 
 **ε quadrature: Chebyshev, not Gauss–Hermite.** The pre-registered 8-node Gauss–Hermite rule failed its own check
 on the validation episodes: once a gauge has seen its wave, the posterior of ε is far narrower than the prior, and
@@ -904,6 +904,89 @@ P(Z ≥ 3 m), P(T_end ≤ 90 min).
 230–270 s per episode on three catconv smoke episodes (Mw 7.6–7.7, three in parallel), 430 s on an Mw 8.5 dry-run
 episode before the single-row shortcut. Peak RSS about 6.6 GB per process. The first stage (80k rows at 15 min)
 takes about 110 s; once one row is left, the zone engine's conditional refreshes take most of the time.
+
+### The first launch, stopped; v2-oracle-0.5
+
+The 1,200-episode chain was launched with v2-oracle-0.4 on 2026-12-19 at 08:36 (local time). The season (generator
+v2-season-5, 1,200 episodes) was generated in full and is kept. The oracle run was **stopped after 15 episodes**
+(about 25 min), because those episodes' own tolerance diagnostics failed in two places. The 15 rows are kept apart
+(`raw/v2/catconv2/aborted_v04/`, not used). While checking the run's health, the R values per N of the first 12
+episodes were seen. The decision to stop rests on the tolerance diagnostics below, not on R. The rule, the sizes,
+the season and the N choice are unchanged.
+
+**1. The ε quadrature.** "tail_over" counts were 4,965 and 13,226 in two of the 15 episodes (2 to 42 in the
+others). The diagnosis, on episode 8:
+
+- The filter drops a shift once it is 50 nats behind its pseudo-row's best (`KF_PRUNE`). At an ε far from the
+  posterior, a shift dropped early can be the one the later data favour. log L there is then too low, by up to
+  7.9 × 10⁵ nats on this row (gauge petr, 60 min, against a 4,001-point evaluation without pruning). Within about
+  100 nats of the peak the two agree exactly.
+- The global Chebyshev interpolant carried that error to the peak. For row 18292, which holds all the weight from
+  60 min, level 65 was 313 nats off and levels 33 and 65 differed by 1,105 nats. A wrong row could have won on
+  that.
+- A single interval per stage cannot follow a posterior that sharpens within the stage (sd 0.2 to 0.014 in the
+  30–60 min stage). The narrowing rule never fired, because it required the interpolant to pass first.
+- A posterior cut off at the widest interval (+10 prior sd; rows whose source needs ε beyond it) falls off
+  exponentially at the end. The grid could not resolve it.
+
+What v2-oracle-0.5 does instead (same nodes, same filter):
+
+- **Local interpolation.** log L(ε) is interpolated through the 6 nearest nodes (degree 5). Pruning far from the
+  peak no longer reaches it. On the dense petr function, 65 local nodes on the widest interval are within
+  4 × 10⁻⁵ nats; a global polynomial through the same nodes is 313 nats off.
+- **Error estimate.** This level against the previous, nested one, at every minute: the change of log I, or the
+  posterior mean of the change of log L if larger. Levels of 3 and 5 nodes are global polynomials and keep the
+  Chebyshev tail. A level of 129 nodes is added.
+- **Per-minute quadrature.** At a minute whose posterior the 129-point uniform grid does not resolve, Simpson's
+  rule is used on a window shrunk around the peak. "Not resolved" means fewer than 16 grid points within 40 nats of
+  the peak, the grid's own error above 0.0005 nats, or the integrand within 15 nats of the peak at an end of the
+  interval (the widening rule moves any other such end out, so this is a posterior cut off at the cap). The window
+  shrinks to the points within 40 nats, plus one either side, until at least 64 of its 129 points are within 40
+  nats. Its error estimate is Richardson's, |log S(h) − log S(2h)| / 15. Posteriors cut off at the cap with slopes
+  of 10² to 10⁶ nats per unit ε integrate to within 6 × 10⁻⁴ nats. Before the fix, the window collapsed onto one
+  grid point and was off by 3–8 nats while its own error read 0.
+- **Narrowing.** At the last level, a row still above tolerance narrows to its posterior's span over the stage.
+- **Tolerance per minute, in two passes.** First every wanted row is integrated to 0.5 nats. Then, at each
+  minute, the rows within 35 nats of an oracle's best (by those values) are integrated to 0.005 nats. Before, a
+  row that was close to the best at any minute had to meet 0.005 nats at every minute. With N ≤ 160k, the rows
+  below that line weigh less than 2 × 10⁻⁶ of the best row's.
+- The conditional zone draws take ε from the same interpolant and the same zoom (`eps_posterior_grid`).
+
+Checked: row 18292's term at 60 min is within 3 × 10⁻⁵ nats of the dense evaluation. On six of the 15 episodes
+(DRY RUN, re-run with 0.5): no "quad_over" anywhere. "tail_over" was 0 in four episodes. In one it was 122 rows,
+whose summed weight is at most 9 × 10⁻⁴ with errors up to 0.057 nats, so at most about 5 × 10⁻⁵ on any
+probability. In another it was 2 rows at the last minute, each holding all of one oracle's weight, with errors up
+to 0.026 nats, which move nothing. Under 0.4 the counts were up to 13,226.
+
+**2. Zone rows beyond the cap.** At 15–30 min the posterior spans tens of thousands of rows. Only the 256 heaviest
+per zone got the zone gauge's data; the rest kept their packed prior draws. The weight left over was large ("uncovered" up
+to 1.8, as the sum over the dropped rows of their largest weight over the three oracles). It also depended on N:
+the cap ranked rows by their largest weight over the oracles, which favours the smaller catalogue's rows, so the
+larger oracles were left with more unconditioned weight. That could bias the paired differences.
+
+v2-oracle-0.5 keeps the 256 heaviest rows and estimates the rest without bias. It draws 256 rows with replacement,
+each in proportion to its visible weight, and gives each its importance-weighted set. Their corrections to the
+packed draws, each scaled by its multiplicity over (256 × its probability), estimate the tail's total correction
+(Hansen–Hurwitz). The estimator's variance, from the sample, is added to p_se. Reported: "tail_rows" and
+"tail_se_max"; "uncovered_max" is now the largest share of one oracle's posterior that the sample covers.
+Checked (DRY RUN, episode 2 to 30 min, where the posterior spans 60,000 to 80,000 rows): the tables with the cap at
+256 rows and at 4,096 rows (16 times as many exact rows, independent draws) agree within their reported errors. Of
+about 2,900 entries per N with a non-zero error, the largest |z| is 2.13 and the rms z is 0.10–0.12. The largest
+difference in p is 0.028.
+
+**Cost (DRY RUN, six of the 15 episodes, six in parallel):** 612 s per episode on average (390–1,060 s), against
+434 s (270–780 s) under 0.4. Most of it is the first two stages: all 80,000 rows are tight at 15 min, and up to
+80,000 still are at 30 min. Projected: 1,200 episodes on 6 workers take about 34 h. A first version of the zoom
+trigger used 40 nats at the ends. It zoomed every (row, minute) pair with a prior-dominated posterior on the
+±6 sd interval: 4.8 million pairs at episode 2's first stage, all from that condition alone. That cost 1,020 s per
+episode on average. At 15 min its weights match the final rule's to 5 × 10⁻⁴ in log, and its log integrals match
+to 10⁻¹².
+
+**Tests added** (`tests/test_v2_integrated.py`): a likelihood lowered by up to 10⁵ nats away from its peak (the
+local interpolant matches the clean integral; a global polynomial is off by more than a nat); posteriors cut off
+at the cap (slopes 10² to 10⁶). The existing ε, filter, truth and brute-force tests pass unchanged. The full-size
+brute-force test, re-run with 0.5 (case 1, 2 × 10⁵ world draws, 128 calls), gives the numbers above to the digits
+shown (|z| ≤ 2.38).
 
 ## Choices made where the plan left room
 

@@ -389,8 +389,12 @@ def report(out: Path) -> dict:
                               "max": float(np.max([z.get("uncovered_max", 0.0) for z in ze]))},
             "ess_min_cond_median": float(np.median([z["ess_min_cond"] for z in ze if z.get("ess_min_cond")]
                                                    or [math.nan])),
+            "tail_rows_per_episode": float(np.mean([z.get("tail_rows", 0) for z in ze])),
+            "tail_se_max": {"median": float(np.median([z.get("tail_se_max", 0.0) for z in ze])),
+                            "max": float(np.max([z.get("tail_se_max", 0.0) for z in ze]))},
             "eps_tail_over_episodes": int(sum(1 for q in eq if q["tail_over"])),
-            "eps_tail_over_total": int(sum(q["tail_over"] for q in eq))}
+            "eps_tail_over_total": int(sum(q["tail_over"] for q in eq)),
+            "eps_quad_over_total": int(sum(q.get("quad_over", 0) for q in eq))}
     ess = {str(n): _ess([r["per_n"][str(n)]["ess"] for r in rows]) for n in sizes}
     rep["ess"] = {"minutes": rows[0]["ess_minutes"],
                   "quantiles": {n: {q: [round(float(x), 2) for x in np.nanquantile(e, float(q), axis=0)]
@@ -437,6 +441,28 @@ def report(out: Path) -> dict:
     rep["stage_end_min"] = [q["t_end_min"] for q in rows[0]["stages"]]
     rep["strata"] = {s: sum(1 for r in rows if r["played"]["R0"]["stratum"] == s)
                      for s in ("threat", "advisory", "null")}
+    md = season_dir(out) / "manifest.d"
+    if md.exists():
+        # the generator's fixes (v2-season-5): DARTs dropped by the step rule, new (residual of a whole-record tide
+        # fit) and old (v4: the raw level across gaps, a diagnostic); gauges whose pre-origin residual steps by more
+        # than 0.5 m before and after the despiking of the real noise windows
+        ms = [json.loads(q.read_text()) for q in sorted(md.glob("*.json"))]
+        new = np.array([len(m["dropped"].get("dart_level_step", [])) for m in ms], np.float64)
+        old = np.array([len(m["dropped"].get("dart_level_step_v4", [])) for m in ms], np.float64)
+        nd = np.array([m.get("n_darts", 0) for m in ms], np.float64)
+        ng = np.array([m.get("n_gauges", 0) for m in ms], np.float64)
+        sb = np.array([len((m.get("pre_origin_spike_steps") or {}).get("before", [])) for m in ms], np.float64)
+        sa = np.array([len((m.get("pre_origin_spike_steps") or {}).get("after", [])) for m in ms], np.float64)
+        desp = np.array([sum((m.get("despiked") or {}).values()) for m in ms], np.float64)
+        rep["generator"] = {
+            "n_episodes": len(ms), "version": sorted({m.get("generator_version") for m in ms}),
+            "dart_step_drops_per_episode": {"new_rule": float(new.mean()), "old_rule_v4": float(old.mean())},
+            "dart_step_drop_rate": {"new_rule": float(new.sum() / max(nd.sum() + new.sum(), 1.0)),
+                                    "old_rule_v4": float(old.sum() / max(nd.sum() + new.sum(), 1.0))},
+            "darts_per_episode": float(nd.mean()),
+            "gauge_spike_rate": {"before": float(sb.sum() / max(ng.sum(), 1.0)),
+                                 "after": float(sa.sum() / max(ng.sum(), 1.0)), "threshold_m": 0.5},
+            "despiked_samples_per_episode": float(desp.mean()), "gauges_per_episode": float(ng.mean())}
     return rep
 
 
