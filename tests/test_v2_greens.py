@@ -159,3 +159,25 @@ def _load_script(name):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+def test_dart_just_west_of_the_grid_edge_is_placed_inside():
+    d = 0.2
+    z = np.full((20, 30), -4000.0)                     # all water: the west edge column is wet
+    g = Grid(z=z, lon0=150.0, lat0=40.0, d=d)
+    model = LinearSWE(g)
+    st, note = greens._locate_dart(model, "w", 42.0, 150.0 - 0.3)       # 1.5 cells west of the edge
+    assert st is not None and st.i == 0 and st.j == 10 and "west of the grid" in note
+    assert abs(st.offset_km - faults.gc_km(42.0, 149.7, 42.0, 150.0)) < 1e-6
+    assert model.locate("w", 42.0, 150.0 - 0.3) is None                # the plain index wraps it away
+    st, note = greens._locate_dart(model, "far", 42.0, 150.0 - 12.0)    # far outside: still outside
+    assert st is None and note is None
+    st, note = greens._locate_dart(model, "in", 42.0, 151.0)            # inside: unchanged
+    assert note is None and (st.j, st.i) == (model.locate("in", 42.0, 151.0).j, model.locate("in", 42.0, 151.0).i)
+
+
+def test_committed_receivers_include_the_real_day_darts():
+    for grid in ("pacific_4m", "pacific_4m_c2"):
+        rec = json.loads((greens.DATA_GREENS / f"receivers_{grid}.json").read_text())["receivers"]
+        stations = {r["station"] for r in rec if r["kind"] == "dart"}
+        assert {"21346", "21347", "21348", "46451", "46452", "56001"} <= stations
