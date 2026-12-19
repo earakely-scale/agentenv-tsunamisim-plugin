@@ -119,3 +119,33 @@ def test_site_term_api(tmp_path):
     assert abs(eps.std() - 0.38) < 0.01 and abs(eps.mean()) < 0.01
     assert abs(prior.site_scale(tab, "b", 0.1) - 2.0 * math.exp(0.1)) < 1e-12
     assert prior.site_table_path(p, "pacific_4m").name == "site_factors_pacific_4m.json"
+
+
+def _script(name):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(name, faults.REPO_ROOT / "scripts" / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_gate_criterion_and_ncei_record():
+    import json
+
+    m = _script("v2_prior")
+    assert [m.binom_quantile(n, 0.01, 0.99) for n in (10, 50, 100)] == [1, 3, 4]
+    rows = [{"pit": p} for p in np.linspace(0.03, 0.97, 95)] + [{"pit": 0.01}] * 3 + [{"pit": 0.999}] * 2
+    s = m.summary(rows)
+    assert s["n"] == 100 and s["share_in_band"] == 0.95 and s["n_outside_hard"] == 2 and s["pass"]
+    s = m.summary(rows + [{"pit": 0.0}] * 4)
+    assert not s["pass"]                          # 6 outside [0.005, 0.995] > 4
+    rec = json.loads((prior.PRIOR_DIR / "ncei_kuril_kamchatka.json").read_text())
+    ids = [e["ncei_id"] for e in rec["events"]]
+    assert len(ids) == len(set(ids)) and {1829, 3016, 3019, 6044} <= set(ids)
+    assert all(e["dist_to_basis_km"] <= 100 and e["mag"] >= 7.5 for e in rec["events"])
+    # the 2006 DART peaks come from V1's records, reproducibly
+    e06 = next(e for e in rec["events"] if e["ncei_id"] == 3016)
+    v1 = m.v1_event_for(e06["date"], e06["lat"], e06["lon"])
+    assert v1["event_id"] == "2006-11-15-kuril"
+    assert [d for d in m.v1_dart_peaks(v1) if d["usable"]] == e06["darts_v1"] and len(e06["darts_v1"]) >= 5

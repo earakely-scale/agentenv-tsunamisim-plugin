@@ -15,9 +15,9 @@ M1):
 Receivers outside the grid (Atlantic and Indian Ocean DARTs) are listed under ``outside``.
 
 Why forward runs, not reciprocity: one forward run per unit source costs 602 runs for this zone; reciprocity needs
-one adjoint run per receiver (about 300 here, receivers outside the zone's sources included) plus an exact discrete
+one adjoint run per receiver (234 at 4', about 0.8 h on the box against 2.1 h forward) plus an exact discrete
 adjoint of the leapfrog scheme with Coriolis and radiation edges, which does not exist yet and would need its own
-verification. At M2 the forward runs cost about twice the adjoint ones and need no new solver code; at M3 (six zones,
+verification. At M2 the forward runs cost about 2.6 times the adjoint ones and need no new solver code; at M3 (six zones,
 about 3,600 unit sources, the same receivers) one adjoint set would replace all forward runs (docs/v2/greens.md).
 
 Storage. Every unit run is written on its own (``unit_<k>.npz``: float32 series, run metadata), so a run that stops

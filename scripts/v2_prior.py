@@ -23,8 +23,9 @@ residual over [ETA - 10, ETA + 120] min, V1 ETA, baseline the median of the firs
 rules: >= 80 % coverage, peak >= max(2 cm, 3 x pre-origin noise), roughness <= 1.2). Model values: DART = largest
 crest in the first 24 h (NCEI heights) or over the same window less the same baseline (V1 peaks); Hawaii = Z of V1's
 zone truth (window from the V1 ETA of the NCEI epicentre and the drawn Mw) of f_g exp(eps) x the gauge's series. PIT = share of draws below the observation
-(ties half). Pass: at least 90 % of the observations have a PIT in [0.025, 0.975] and none is outside
-[0.005, 0.995]. Also reported: the subset without the two known non-interface events (1994 Shikotan intraslab, 2007
+(ties half). Pass: at least 90 % of the observations have a PIT in [0.025, 0.975] (a calibrated predictive puts
+95 % there) and no more PITs fall outside [0.005, 0.995] than the 99th percentile of Binomial(n, 0.01) (a calibrated
+predictive puts 1 % there; "none" would fail a calibrated predictive 63 % of the time with 100 observations). Also reported: the subset without the two known non-interface events (1994 Shikotan intraslab, 2007
 outer-rise normal) and the unconditional prior's expected number of events with a Hawaii maximum above 0.1, 0.3 and
 1 m against the record's count.
 """
@@ -33,6 +34,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import multiprocessing as mp
 import re
 import sys
@@ -376,16 +378,29 @@ def _uncond(chunk: tuple[int, int]) -> np.ndarray:
     return out
 
 
+def binom_quantile(n: int, p: float, q: float) -> int:
+    """The smallest k with P(Binomial(n, p) <= k) >= q."""
+    c, k = 0.0, 0
+    while k <= n:
+        c += math.comb(n, k) * p ** k * (1.0 - p) ** (n - k)
+        if c >= q:
+            return k
+        k += 1
+    return n
+
+
 def summary(rows: list[dict]) -> dict:
     p = np.array([r["pit"] for r in rows])
     if not p.size:
         return {"n": 0}
     inside = (p >= PIT_BAND[0]) & (p <= PIT_BAND[1])
     hard = (p < PIT_HARD[0]) | (p > PIT_HARD[1])
+    lim = binom_quantile(int(p.size), PIT_HARD[0] + 1.0 - PIT_HARD[1], 0.99)
     return {"n": int(p.size), "share_in_band": round(float(inside.mean()), 4), "n_outside_hard": int(hard.sum()),
+            "max_outside_hard": lim,
             "n_below_band": int(np.sum(p < PIT_BAND[0])), "n_above_band": int(np.sum(p > PIT_BAND[1])),
             "pit_mean": round(float(p.mean()), 4),
-            "pass": bool(inside.mean() >= PIT_SHARE and not hard.any())}
+            "pass": bool(inside.mean() >= PIT_SHARE and int(hard.sum()) <= lim)}
 
 
 def step_gate(zone: str, greens_tag: str, workers: int) -> None:
@@ -437,8 +452,8 @@ def step_gate(zone: str, greens_tag: str, workers: int) -> None:
     out = {"schema": "tsunamisim-v2-prior-predictive/1", "zone": zone, "greens_tag": greens_tag, "grid": grid,
            "prior_version": params["prior_version"], "site_factors": table.get("status"), "draws": DRAWS,
            "mw_sd": MW_SD, "seed": GATE_SEED,
-           "criterion": f">= {PIT_SHARE:.0%} of PITs in [{PIT_BAND[0]}, {PIT_BAND[1]}], none outside "
-                        f"[{PIT_HARD[0]}, {PIT_HARD[1]}]",
+           "criterion": f">= {PIT_SHARE:.0%} of PITs in [{PIT_BAND[0]}, {PIT_BAND[1]}] and at most the 99th "
+                        f"percentile of Binomial(n, 0.01) outside [{PIT_HARD[0]}, {PIT_HARD[1]}]",
            "all": summary(rows), "interface_only": summary([r for r in rows if not r["non_interface"]]),
            "dart": summary([r for r in rows if r["kind"].startswith("dart")]),
            "hawaii": summary([r for r in rows if r["kind"] == "hawaii"]),
