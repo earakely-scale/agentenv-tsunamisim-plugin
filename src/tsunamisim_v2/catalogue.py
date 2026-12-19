@@ -54,6 +54,10 @@ class CatalogueConfig:
     greens_tag: str = "kuril_kamchatka_pacific_4m_36h"
     site_grid: str = "pacific_4m"
     chunk: int = 250
+    basis: str = ""                   # basis file name in data/v2/faults/ (default: the zone's)
+
+    def basis_name(self) -> str:
+        return self.basis or self.zone
 
     def tag(self) -> str:
         return f"{self.greens_tag}_n{self.n}_s{self.seed}"
@@ -298,4 +302,4 @@ def bayes_risk_stability(risk_fn, out: dict, sizes=(10000, 20000), tol: float = 
 
 
 def basis_for(cfg: CatalogueConfig) -> faults.Basis:
-    return faults.load_basis(cfg.zone)
+    return faults.load_basis(cfg.basis_name())

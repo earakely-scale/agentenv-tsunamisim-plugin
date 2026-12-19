@@ -14,7 +14,8 @@ Steps (each idempotent; rerun any of them after an interruption and it continues
               model projected on the basis vs its direct run, DART window peaks within 5 %)
               -> data/v2/greens/<tag>_gate.json (committed)
 
-<tag> = <zone>_<grid>_<hours>h, e.g. kuril_kamchatka_pacific_4m_36h.
+<tag> = <basis>_<grid>_<hours>h, e.g. kuril_kamchatka_pacific_4m_36h (--basis kuril_kamchatka_r14:
+kuril_kamchatka_r14_pacific_4m_36h). The basis is the zone's unless --basis names another file in data/v2/faults/.
 
 Box (c7i.16xlarge, at most ~40 vCPUs): .venv/bin/python -I scripts/v2_build_greens.py receivers units direct pack
 gate --workers 10 --threads 4 --block-rows 8. Local coarse check: --coarsen 2 (8') with --units 0,1,2,...
@@ -39,7 +40,8 @@ from tsunamisim_v2.swe import load_grid
 
 FFM_EVENTS = ("2006-11-15-kuril", "2025-07-29-kamchatka")
 # Superposition composite (fixed before any result): unit sources of columns 60-71 and rows 0-4 (a 300 x 125 km block
-# off southern Kamchatka), slips drawn log-normal (median 5 m, sigma_ln 0.6) with numpy PCG64 seed 20261219.
+# off southern Kamchatka), slips drawn log-normal (median 5 m, sigma_ln 0.6) with numpy PCG64 seed 20261219. On a
+# basis with other rows the block covers the same depth range: the top 5/7 of the rows (rows 0-9 of 14).
 COMPOSITE_COLS = range(60, 72)
 COMPOSITE_ROWS = range(5)
 COMPOSITE_SEED = 20261219
@@ -62,20 +64,24 @@ def paths(cfg: greens.GreensConfig) -> dict:
             "gate": greens.DATA_GREENS / f"{cfg.tag()}_gate.json", "timing": raw / "timing.json"}
 
 
+def composite_rows(basis: faults.Basis) -> range:
+    return range(round(len(COMPOSITE_ROWS) * basis.n_rows / 7))
+
+
 def composite_slip(basis: faults.Basis) -> np.ndarray:
     rng = np.random.Generator(np.random.PCG64(COMPOSITE_SEED))
     slip = np.zeros(basis.n)
     for c in COMPOSITE_COLS:
-        for r in COMPOSITE_ROWS:
+        for r in composite_rows(basis):
             slip[basis.index(r, c)] = 5.0 * float(np.exp(0.6 * rng.standard_normal()))
     return slip
 
 
 def load_ctx(cfg: greens.GreensConfig) -> dict:
     p = paths(cfg)
-    basis = faults.load_basis(cfg.zone)
+    basis = faults.load_basis(cfg.basis_name())
     rec = json.loads(p["receivers"].read_text())["receivers"]
-    return {"basis": basis, "basis_sha": greens.sha256_file(faults.basis_path(cfg.zone)),
+    return {"basis": basis, "basis_sha": greens.sha256_file(faults.basis_path(cfg.basis_name())),
             "grid_sha": greens.sha256_file(cfg.grid_path), "receivers": rec,
             "rec_hash": greens.receivers_hash(rec)}
 
@@ -212,7 +218,7 @@ def cmd_pack(cfg) -> None:
     t0 = time.time()
     info = greens.pack(cfg, ctx["basis"], ctx["receivers"], p["units"], p["pack"], want)
     tim = json.loads(p["timing"].read_text()) if p["timing"].exists() else {}
-    man = greens.manifest(cfg, faults.basis_path(cfg.zone), p["receivers"], info, tim)
+    man = greens.manifest(cfg, faults.basis_path(cfg.basis_name()), p["receivers"], info, tim)
     write_json(p["manifest"], man)
     log(f"pack: {info['bytes'] / 1e6:.0f} MB in {time.time() - t0:.0f} s -> {p['manifest'].relative_to(ROOT)}")
 
@@ -243,7 +249,7 @@ def cmd_gate(cfg) -> None:
     units = _unit_series(cfg, ctx, ks)
     sup = sum(slip[k] * units[k] for k in ks)
     res["superposition"] = {"source": {"cols": [COMPOSITE_COLS.start, COMPOSITE_COLS.stop - 1],
-                                       "rows": [COMPOSITE_ROWS.start, COMPOSITE_ROWS.stop - 1],
+                                       "rows": [0, len(composite_rows(basis)) - 1],
                                        "seed": COMPOSITE_SEED, "n_units": len(ks)},
                             **greens.superposition_check(d["eta"], sup, ids)}
     log(f"superposition: max rel err {res['superposition']['max_rel_err']:.2e} "
@@ -279,6 +285,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("steps", nargs="+", choices=["receivers", "units", "direct", "pack", "gate"])
     ap.add_argument("--coarsen", type=int, default=1)
+    ap.add_argument("--basis", default="", help="basis file name in data/v2/faults/ (default: the zone's)")
     ap.add_argument("--hours", type=float, default=greens.GreensConfig.hours)
     ap.add_argument("--grid", default=str(hindcast.DEFAULT_GRID))
     ap.add_argument("--workers", type=int, default=1)
@@ -287,7 +294,7 @@ def main() -> None:
     ap.add_argument("--units", default=None, help="comma-separated unit indices (default: all)")
     ap.add_argument("--direct", default="composite," + ",".join(FFM_EVENTS))
     a = ap.parse_args()
-    cfg = greens.GreensConfig(grid_path=a.grid, coarsen=a.coarsen, hours=a.hours)
+    cfg = greens.GreensConfig(grid_path=a.grid, coarsen=a.coarsen, hours=a.hours, basis=a.basis)
     only = [int(x) for x in a.units.split(",")] if a.units else None
     for step in a.steps:
         if step == "receivers":

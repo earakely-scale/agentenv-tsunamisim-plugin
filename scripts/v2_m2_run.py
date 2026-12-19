@@ -6,7 +6,7 @@ stopped (finished unit runs, catalogue chunks and so on are skipped when their s
 
   links      raw/v2/grids and raw/v2/ffm -> the shared checkout's copies (--raw-from, default
              /opt/tsunamisim/repo/raw/v2); nothing is downloaded or copied
-  greens     scripts/v2_build_greens.py receivers units direct pack gate at 4' (36 h)
+  greens     scripts/v2_build_greens.py units direct pack gate at 4' (36 h), on the committed receivers file
   prior      scripts/v2_prior.py gate with the 4' store
   catalogue  scripts/v2_build_catalogue.py scenarios etas outcomes report with the 4' store
 
@@ -14,6 +14,9 @@ Logs: runs/v2/m2/<step>.log; wall times: runs/v2/m2/timing.json.
 
 Usage (box, inside the M2 checkout; at most ~40 vCPUs):
   nohup /opt/tsunamisim/venv/bin/python -I scripts/v2_m2_run.py links greens prior catalogue > runs/v2/m2/run.log 2>&1 &
+
+--basis kuril_kamchatka_r14 runs the chain on the 14-row basis (25 x 12.5 km) instead of the zone's 7-row one; its
+store, gate, predictive and catalogue carry the tag kuril_kamchatka_r14_pacific_4m_36h.
 """
 from __future__ import annotations
 
@@ -27,7 +30,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LOGS = ROOT / "runs" / "v2" / "m2"
-GREENS_TAG = "kuril_kamchatka_pacific_4m_36h"
+ZONE = "kuril_kamchatka"
 
 
 def log(msg: str) -> None:
@@ -77,19 +80,24 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=10, help="unit-run workers (x --threads vCPUs)")
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--cpu-workers", type=int, default=36, help="single-thread workers for prior and catalogue")
+    ap.add_argument("--basis", default="", help="basis file name in data/v2/faults/ (default: the zone's)")
     a = ap.parse_args()
+    greens_tag = f"{a.basis or ZONE}_pacific_4m_36h"
+    basis_arg = ["--basis", a.basis] if a.basis else []
     for s in a.steps:
         if s == "links":
             link(Path(a.raw_from))
         elif s == "greens":
-            run("greens", ["scripts/v2_build_greens.py", "receivers", "units", "direct", "pack", "gate",
-                           "--workers", str(a.workers), "--threads", str(a.threads), "--block-rows", "8"])
+            run("greens", ["scripts/v2_build_greens.py", "units", "direct", "pack", "gate",
+                           "--workers", str(a.workers), "--threads", str(a.threads), "--block-rows", "8",
+                           *basis_arg])
         elif s == "prior":
-            run("prior", ["scripts/v2_prior.py", "gate", "--greens", GREENS_TAG, "--workers", str(a.cpu_workers)],
+            run("prior", ["scripts/v2_prior.py", "gate", "--greens", greens_tag, "--workers", str(a.cpu_workers)],
                 blas_threads=1)
         elif s == "catalogue":
             run("catalogue", ["scripts/v2_build_catalogue.py", "scenarios", "etas", "outcomes", "report",
-                              "--greens", GREENS_TAG, "--site-grid", "pacific_4m", "--workers", str(a.cpu_workers)],
+                              "--greens", greens_tag, "--site-grid", "pacific_4m", "--workers", str(a.cpu_workers),
+                              *basis_arg],
                 blas_threads=1)
 
 

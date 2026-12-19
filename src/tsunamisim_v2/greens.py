@@ -61,13 +61,17 @@ class GreensConfig:
     courant: float = 0.8
     speed_factor: float = DEFAULT_SPEED_FACTOR
     margin_deg: float = 3.0
+    basis: str = ""                   # basis file name in data/v2/faults/ (default: the zone's)
+
+    def basis_name(self) -> str:
+        return self.basis or self.zone
 
     def grid_tag(self) -> str:
         g = Path(self.grid_path).stem
         return f"{g}_c{self.coarsen}" if self.coarsen != 1 else g
 
     def tag(self) -> str:
-        return f"{self.zone}_{self.grid_tag()}_{self.hours:g}h"
+        return f"{self.basis_name()}_{self.grid_tag()}_{self.hours:g}h"
 
     def n_out(self) -> int:
         return round(self.hours * 3600.0 / self.out_dt_s) + 1
@@ -239,6 +243,7 @@ def _meta_key(m: dict) -> dict:
     keep = ("greens_version", "solver_version", "config", "basis_sha256", "grid_sha256", "receivers_sha256", "unit")
     c = dict(m["config"])
     c.pop("grid_path", None)          # the grid is identified by its hash, not by where it lies
+    c.pop("basis", None)              # the basis likewise by its hash, not by its file name
     return {k: (c if k == "config" else m[k]) for k in keep}
 
 
