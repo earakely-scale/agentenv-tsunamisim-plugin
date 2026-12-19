@@ -320,7 +320,9 @@ def fw_rows(run_dir: Path, in_sample: set[str] | None, exclude: set[str] = froze
         role = "unknown" if in_sample is None else ("in-sample" if d["station"] in in_sample else "held-out")
         rows.append({"event": eid, "station": d["station"], "role": role, "distance_km": d.get("distance_km"),
                      "gate_window_ratio": d.get("peak_ratio"), "arrival_err_pct": d.get("arrival_err_pct"),
-                     "xcorr": d.get("xcorr"), **published.fw_peak(obs, mod, int(d["model_onset_min"]))})
+                     "xcorr": d.get("xcorr"), "obs_noise_m": d.get("obs_noise_m"),
+                     **published.fw_peak(obs, mod, int(d["model_onset_min"])),
+                     **published.fw_peak_clean(obs, mod, int(d["model_onset_min"]))})
     return rows
 
 
@@ -333,8 +335,17 @@ def _arrivals(rows: list[dict]) -> dict:
             "n_near": len(near), "near_within_3pct": sum(1 for r in near if abs(r["arrival_err_pct"]) <= tol)}
 
 
+def _brief(s: dict) -> dict:
+    return {k: s.get(k) for k in ("n", "median_ratio", "within_20pct", "share_within_20pct", "sigma_ln")}
+
+
 def _dart_block(rows: list[dict]) -> dict:
     st = published.ratio_stats(rows)
+    # diagnosis only (not the gate): the cleaned observed record, and the DARTs whose first wave is >= 10 noise sigmas
+    st["diag_clean_obs"] = _brief(published.ratio_stats(rows, "fwc_ratio"))
+    st["diag_snr_ge_10"] = _brief(published.ratio_stats(
+        [r for r in rows if r.get("fw_ratio") is not None and r.get("obs_noise_m")
+         and r["fw_obs_peak_m"] >= 10.0 * r["obs_noise_m"]]))
     gw = [r["gate_window_ratio"] for r in rows if r.get("fw_ratio") is not None and r.get("gate_window_ratio")]
     st["gate_window_median"] = float(np.median(gw)) if gw else None
     st["n_excluded_fw_coverage"] = sum(1 for r in rows if r.get("fw_ratio") is None)

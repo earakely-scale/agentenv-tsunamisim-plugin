@@ -287,3 +287,58 @@ def great_circle_path(lat1: float, lon1: float, lat2: float, lon2: float, n: int
     de = np.radians(((lon[1:] - lon[:-1]) + 180.0) % 360.0 - 180.0) * np.cos(np.radians(mlat))
     ds = np.full(n, 6371000.0 * om / n)
     return mlat, mlon, ds, np.arctan2(dn, de)
+
+
+# ------------------------------------------------------------------ observed-record clean-up (diagnosis only)
+
+def despike(x: np.ndarray, half: int = 2, k: float = 5.0) -> np.ndarray:
+    """Single-sample spikes set to NaN: a sample further than k robust sigmas (1.4826 MAD of the +-``half``-sample
+    neighbourhood, at least 2 mm) from the neighbourhood median. A first wave rises over several minutes and is
+    kept; a one-minute glitch is not."""
+    x = np.asarray(x, float).copy()
+    n = x.size
+    out = x.copy()
+    for i in range(n):
+        lo, hi = max(0, i - half), min(n, i + half + 1)
+        nb = np.concatenate([x[lo:i], x[i + 1:hi]])
+        nb = nb[np.isfinite(nb)]
+        if not np.isfinite(x[i]) or nb.size < 2:
+            continue
+        med = float(np.median(nb))
+        s = max(0.002, 1.4826 * float(np.median(np.abs(nb - med))))
+        if abs(x[i] - med) > k * s:
+            out[i] = np.nan
+    return out
+
+
+def fw_peak_clean(obs: np.ndarray, mod: np.ndarray, onset_min: int, pre_min: int = 60) -> dict:
+    """``fw_peak`` on a cleaned observed record (diagnosis, not the gate's metric): single-sample spikes removed,
+    and the observed baseline taken as a straight line fitted to the pre-arrival hour [w0 + L - pre_min, w0 + L)
+    (residual tide and drift) instead of the window mean; the model is zero before its onset, so its baseline is 0.
+    Falls back to the window mean when fewer than 20 pre-arrival minutes are observed."""
+    obs = despike(obs)
+    w0, w1 = inversion.first_wave_window(int(onset_min), mod.size)
+    lag, _, _ = inversion.best_shift(obs, mod, w0, w1)
+    o = obs[w0 + lag:w1 + lag + 1]
+    m = mod[w0:w1 + 1]
+    out = {"fwc_lag_min": lag, "fwc_ratio": None}
+    cov = float(np.isfinite(o).mean()) if o.size else 0.0
+    ok = np.isfinite(o) & np.isfinite(m)
+    if cov < FW_MIN_COVERAGE or ok.sum() < 10:
+        return out
+    p0, p1 = max(0, w0 + lag - pre_min), max(0, w0 + lag)
+    tp = np.arange(p0, p1)
+    yp = obs[p0:p1]
+    fin = np.isfinite(yp)
+    if fin.sum() >= 20:
+        a, b = np.polyfit(tp[fin], yp[fin], 1)
+        base = a * np.arange(w0 + lag, w1 + lag + 1) + b
+        oo = (o - base)[ok]
+        out["fwc_baseline"] = "pre-arrival line"
+    else:
+        oo = o[ok] - o[ok].mean()
+        out["fwc_baseline"] = "window mean"
+    po, pm = float(np.max(np.abs(oo))), float(np.max(np.abs(m[ok])))
+    if po > 0:
+        out.update({"fwc_obs_peak_m": po, "fwc_model_peak_m": pm, "fwc_ratio": pm / po})
+    return out

@@ -215,3 +215,16 @@ def test_dispersion_relations_and_delay():
     assert np.allclose(zero, pulse)
     lat, _lon, dss, th = published.great_circle_path(0.0, 150.0, 0.0, 160.0, n=10)
     assert np.allclose(lat, 0.0) and np.allclose(th, 0.0) and abs(dss.sum() - 6371e3 * np.radians(10.0)) < 1.0
+
+
+def test_despike_and_clean_first_wave():
+    t = np.arange(400, dtype=float)
+    wave = 0.1 * np.exp(-((t - 215.0) / 6.0) ** 2)
+    obs = wave + 0.0002 * t                       # a drift (residual tide)
+    obs[230] = -0.3                               # a one-minute glitch
+    ds = published.despike(obs)
+    assert np.isnan(ds[230]) and np.isfinite(ds[200:229]).all()        # the wave itself survives
+    raw = published.fw_peak(obs, wave, 210)
+    clean = published.fw_peak_clean(obs, wave, 210)
+    assert raw["fw_ratio"] < 0.5                                       # the glitch dominates the raw peak
+    assert abs(clean["fwc_ratio"] - 1.0) < 0.05 and clean["fwc_baseline"] == "pre-arrival line"
