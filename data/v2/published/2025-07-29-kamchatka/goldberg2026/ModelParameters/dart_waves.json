@@ -1,0 +1,78 @@
+[
+    {
+        "azimuth": 100.05506930731671,
+        "component": "dart",
+        "derivative": false,
+        "distance": 11.952589846692193,
+        "dt": 60.0,
+        "duration": 481,
+        "file": "InputData/DART/processed_21414_dart.sac",
+        "location": [
+            48.96732,
+            178.21223
+        ],
+        "name": "21414",
+        "observed": null,
+        "start_signal": 59,
+        "synthetic": null,
+        "trace_weight": 1.0,
+        "wavelet_weight": "0 0 2 2 2 2 2 2\n"
+    },
+    {
+        "azimuth": 103.11227789701898,
+        "component": "dart",
+        "derivative": false,
+        "distance": 7.728201655080677,
+        "dt": 60.0,
+        "duration": 481,
+        "file": "InputData/DART/processed_21415_dart.sac",
+        "location": [
+            50.15,
+            171.93333
+        ],
+        "name": "21415",
+        "observed": null,
+        "start_signal": 59,
+        "synthetic": null,
+        "trace_weight": 1.0,
+        "wavelet_weight": "0 0 2 2 2 2 2 2\n"
+    },
+    {
+        "azimuth": 154.1642287244652,
+        "component": "dart",
+        "derivative": false,
+        "distance": 4.827803408059528,
+        "dt": 60.0,
+        "duration": 481,
+        "file": "InputData/DART/processed_21416_dart.sac",
+        "location": [
+            48.12167,
+            163.32834
+        ],
+        "name": "21416",
+        "observed": null,
+        "start_signal": 59,
+        "synthetic": null,
+        "trace_weight": 1.0,
+        "wavelet_weight": "0 0 2 2 2 2 2 2\n"
+    },
+    {
+        "azimuth": 201.8582441362791,
+        "component": "dart",
+        "derivative": false,
+        "distance": 8.601865896691836,
+        "dt": 60.0,
+        "duration": 481,
+        "file": "InputData/DART/processed_21419_dart.sac",
+        "location": [
+            44.435,
+            155.71666
+        ],
+        "name": "21419",
+        "observed": null,
+        "start_signal": 59,
+        "synthetic": null,
+        "trace_weight": 1.0,
+        "wavelet_weight": "0 0 2 2 2 2 2 2\n"
+    }
+]

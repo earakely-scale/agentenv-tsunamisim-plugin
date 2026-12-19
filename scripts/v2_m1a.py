@@ -8,8 +8,9 @@ predict held-out DART first waves: its spread is the source-error model of the s
 
 Steps (outputs under runs/v2/, git-ignored):
 
-  fetch   download every pinned file of data/v2/hindcast/published_sources.json (build User-Agent) into
-          raw/v2/published/, verify SHA-256, extract zip members
+  fetch   re-verify only (runs read the bundled copies in data/v2/published/): download every pinned URL of
+          data/v2/hindcast/published_sources.json (build User-Agent) into raw/v2/published/, check the SHA-256 of
+          each file and zip member, and that the bundled copies match
   check   per source: subfaults, moment, max slip, peak uplift and subsidence (Okada on a 0.02 deg grid and the 4'
           initial condition actually used), against the paper's stated values -> runs/v2/m1/m1a_sources.json
   run     24-h 4' runs of every source (and the no-horizontal-term variant of sources that use it)
@@ -18,6 +19,9 @@ Steps (outputs under runs/v2/, git-ignored):
   gate    the M1a gate -> runs/v2/m1/m1a.json, m1a.md (also printed); with ladder switches m1a_<tag>.json, and
           --dispersion applies the far-field dispersion phase correction to the modelled DART series (_disp)
   m1b     held-out first-wave log-ratio statistics of the raw-USGS and round-3 lines -> runs/v2/m1/m1b.json, .md
+          (plus the cleaned-record metric on the same rows, post hoc, for calibration only)
+  residuals  per-station residual series of the M1a baseline runs (held-out DARTs, gate gauges, far-field arrivals)
+          -> runs/v2/m1/residuals_m1a.npz and data/v2/m1/residuals_m1a_summary.json (calibration, not a gate)
   all     every step in order
 
 M1a bars (decision 10, fixed 2026-12-18 before any result): DART first-wave peaks (window onset -5..+35 min, per-DART
@@ -30,6 +34,7 @@ Example (box): python -I scripts/v2_m1a.py all --workers 8 --threads 8
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import multiprocessing as mp
@@ -47,7 +52,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import numpy as np
 import v2_m1 as m1
 
-from tsunamisim_v2 import ffm, hindcast, metrics, published, sitefactor
+from tsunamisim_v2 import ffm, hindcast, inversion, metrics, published, sitefactor
 
 UA = "TsunamiSimEnv-build/0.1 (+https://github.com/earakely-scale/agentenv-tsunamisim-plugin)"
 MIN_EVENTS_M1A = 4
@@ -70,26 +75,35 @@ def _f(x, fmt="{:.2f}"):
 # ------------------------------------------------------------------ fetch
 
 def cmd_fetch() -> None:
+    """Re-verify the pins against the sources. Runs never need this: they read the bundled copies in
+    data/v2/published/. Downloads each pinned URL into raw/v2/published/ (a cache, never data/), checks its SHA-256,
+    checks the archive members' SHA-256, and checks that every bundled copy matches its pin and the source."""
+    bad = []
     for src in published.load_sources():
         for f in src["files"]:
-            p = ROOT / f["path"]
-            if p.exists() and published.sha256_file(p) == f["sha256"]:
-                continue
-            p.parent.mkdir(parents=True, exist_ok=True)
-            if "from_zip" in f:
-                zp = ROOT / published.file_entry(src, f["from_zip"])["path"]
-                with zipfile.ZipFile(zp) as zf:
-                    p.write_bytes(zf.read(f["member"]))
+            if "url" in f:
+                p = published.cache_path(f)
+                if not (p.exists() and published.sha256_file(p) == f["sha256"]):
+                    p.parent.mkdir(parents=True, exist_ok=True)
+                    req = urllib.request.Request(f["url"], headers={"User-Agent": UA})
+                    with urllib.request.urlopen(req, timeout=120) as r:
+                        p.write_bytes(r.read())
+                    time.sleep(0.5)
+                got = published.sha256_file(p)
             else:
-                req = urllib.request.Request(f["url"], headers={"User-Agent": UA})
-                with urllib.request.urlopen(req, timeout=120) as r:
-                    p.write_bytes(r.read())
-                time.sleep(0.5)
-            got = published.sha256_file(p)
+                zp = published.cache_path(published.file_entry(src, f["from_zip"]))
+                with zipfile.ZipFile(zp) as zf:
+                    got = hashlib.sha256(zf.read(f["member"])).hexdigest()
             if got != f["sha256"]:
-                raise SystemExit(f"{p}: sha256 {got} != pin {f['sha256']}")
-            log(f"fetch {src['id']}: {f['name']} ({p.stat().st_size} B) ok")
-    log("fetch: all pinned files present and verified")
+                bad.append(f"{src['id']}: {f['name']} from the source has sha256 {got}, pin {f['sha256']}")
+            if f.get("bundled"):
+                have = published.sha256_file(ROOT / f["path"])
+                if have != f["sha256"]:
+                    bad.append(f"{src['id']}: bundled {f['path']} has sha256 {have}, pin {f['sha256']}")
+            log(f"fetch {src['id']}: {f['name']} {'matches' if got == f['sha256'] else 'DIFFERS'}")
+    if bad:
+        raise SystemExit("fetch: pins not reproduced:\n  " + "\n  ".join(bad))
+    log("fetch: every pin reproduced from its source, and every bundled copy matches")
 
 
 # ------------------------------------------------------------------ sources
@@ -129,6 +143,8 @@ def variants() -> list[dict]:
     (sensitivity, not gated)."""
     out = []
     for s in published.load_sources():
+        if s["role"] == "prospective":   # run by scripts/v2_m1p.py on its own event data, never part of M1a
+            continue
         out.append(s)
         if s.get("horizontal"):
             out.append({**s, "id": s["id"] + "-vertical-only", "role": "sensitivity", "horizontal": False,
@@ -515,7 +531,13 @@ def cmd_m1b(cfg: hindcast.HindcastConfig, inv_suffix: str = "_fw_r3b") -> dict:
                               "all": published.ratio_stats(rows),
                               "megathrust": published.ratio_stats([r for r in rows if r["megathrust"]]),
                               "other": published.ratio_stats([r for r in rows if not r["megathrust"]]),
-                              "gate_window_all": published.ratio_stats(rows, "gate_window_ratio")}
+                              "gate_window_all": published.ratio_stats(rows, "gate_window_ratio"),
+                              # post hoc, for calibration only (lead's decision 2026-12-18): the cleaned-record
+                              # first-wave metric (published.fw_peak_clean) on the same rows
+                              "diag_clean_obs_post_hoc": {
+                                  "all": published.ratio_stats(rows, "fwc_ratio"),
+                                  "megathrust": published.ratio_stats([r for r in rows if r["megathrust"]], "fwc_ratio"),
+                                  "other": published.ratio_stats([r for r in rows if not r["megathrust"]], "fwc_ratio")}}
     write_json(m1.M1 / "m1b.json", res)
     md = [("| Line | Events | n | Median | Bias exp(mean ln) | σ_ln (total) | σ between events | σ within event | "
            "Within 20% | Within 50% |"), "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
@@ -528,6 +550,19 @@ def cmd_m1b(cfg: hindcast.HindcastConfig, inv_suffix: str = "_fw_r3b") -> dict:
                       f"{_f(s['bias_exp_mean_ln'])} | {_f(s['sigma_ln'])} | {_f(s.get('sigma_between_event'))} | "
                       f"{_f(s.get('sigma_within_event'))} | {s['within_20pct']} ({_f(100 * s['share_within_20pct'], '{:.0f}')}%) | "
                       f"{s['within_50pct']} ({_f(100 * s['share_within_50pct'], '{:.0f}')}%) |")
+    md.append("\nPost hoc, calibration only: the cleaned-record first-wave metric (spikes removed, baseline from the "
+              "hour before arrival) on the same rows.\n")
+    md.append(md[0])
+    md.append(md[1])
+    for line, L in res["lines"].items():
+        for grp in ("all", "megathrust", "other"):
+            s = L["diag_clean_obs_post_hoc"][grp]
+            if not s.get("n"):
+                continue
+            md.append(f"| {line} (cleaned) | {grp} ({s['n_events']}) | {s['n']} | {_f(s['median_ratio'])} | "
+                      f"{_f(s['bias_exp_mean_ln'])} | {_f(s['sigma_ln'])} | {_f(s.get('sigma_between_event'))} | "
+                      f"{_f(s.get('sigma_within_event'))} | {s['within_20pct']} ({_f(100 * s['share_within_20pct'], '{:.0f}')}%) | "
+                      f"{s['within_50pct']} ({_f(100 * s['share_within_50pct'], '{:.0f}')}%) |")
     md.append(f"\nOther (non-megathrust, |mean rake - 90| > {MEGATHRUST_RAKE_TOL:g} deg): "
               + ", ".join(e for e, v in mega.items() if not v))
     text = "\n".join(md)
@@ -536,9 +571,214 @@ def cmd_m1b(cfg: hindcast.HindcastConfig, inv_suffix: str = "_fw_r3b") -> dict:
     return res
 
 
+# ------------------------------------------------------------------ station residuals (calibration export)
+
+RESID_NPZ = "residuals_m1a.npz"
+RESID_SUMMARY = ROOT / "data" / "v2" / "m1" / "residuals_m1a_summary.json"
+GAUGE_LAG_SPAN_MIN = 120
+
+
+def _r(x, nd=4):
+    return None if x is None or not np.isfinite(x) else round(float(x), nd)
+
+
+def _gauge_records(eid: str) -> dict[str, dict]:
+    out = {}
+    for p in sorted((hindcast.V1_DATA / "events" / eid / "gauges").glob("*.json")):
+        g = json.loads(p.read_text())
+        out[g["gauge_id"]] = g
+    return out
+
+
+def _gauge_native(g: dict, origin: float) -> tuple[np.ndarray, np.ndarray, float]:
+    """A V1 gauge record on its own sampling: (minutes since the origin, raw minus V1's tide prediction, dt in s)."""
+    t0 = metrics.iso_epoch(g["t0_utc"])
+    dt = float(g["dt_s"])
+    raw = np.array([np.nan if v is None else v for v in g["raw"]], float)
+    tide = np.array([np.nan if v is None else v for v in g["tide_agent"]], float)
+    return (t0 + dt * np.arange(raw.size) - origin) / 60.0, raw - tide, dt
+
+
+def _series_stats(model: np.ndarray, obs: np.ndarray, res: np.ndarray, res_s: np.ndarray, dt_min: float = 1.0) -> dict:
+    fin = np.isfinite(res)
+    out = {"coverage": _r(fin.mean(), 3),
+           "peak_obs_m": _r(np.nanmax(np.abs(obs))) if np.isfinite(obs).any() else None,
+           "peak_model_m": _r(np.max(np.abs(model))),
+           "rms_obs_m": _r(np.sqrt(np.nanmean(obs ** 2))) if np.isfinite(obs).any() else None,
+           "rms_resid_m": _r(np.sqrt(np.nanmean(res ** 2))) if fin.any() else None,
+           "rms_resid_shifted_m": _r(np.sqrt(np.nanmean(res_s ** 2))) if np.isfinite(res_s).any() else None}
+    a, b = published.acf_times(res), published.acf_times(res_s)
+
+    def sc(v):                                            # samples -> minutes
+        return None if v is None else v * dt_min
+
+    out.update({"acf_efold_min": _r(sc(a["efold"]), 2), "acf_zero_min": _r(sc(a["zero"]), 2),
+                "acf_efold_shifted_min": _r(sc(b["efold"]), 2), "acf_zero_shifted_min": _r(sc(b["zero"]), 2)})
+    return out
+
+
+def cmd_residuals(cfg: hindcast.HindcastConfig) -> dict:
+    """Per-station residual series (model - observed, cleaned records) of the M1a baseline runs, for calibrating the
+    synthetic world's station-discrepancy term: held-out DARTs (first-wave window and the metric's 2-h window),
+    the gate's gauges (LOEO site factor applied to the model), and every far-field arrival residual.
+    -> runs/v2/m1/residuals_m1a.npz (series) and data/v2/m1/residuals_m1a_summary.json (per-series summary)."""
+    region = m1._region_of()
+    srcs = [s for s in variants() if s["role"] == "m1a" and (source_dir(s, cfg) / "metrics.json").exists()]
+    arrays: dict[str, np.ndarray] = {}
+    darts, gauges, arrivals, all_pairs, per_src = [], [], [], [], {}
+    for s in srcs:
+        rd = source_dir(s, cfg)
+        m = json.loads((rd / "metrics.json").read_text())
+        pairs = m1._gauge_pairs(m)
+        all_pairs += pairs
+        per_src[s["id"]] = (rd, m)
+    withf = {(p["event"], p["zone"]): p for p in sitefactor.loeo_factors(all_pairs, region)}
+    for s in srcs:
+        rd, m = per_src[s["id"]]
+        run = json.loads((rd / "run.json").read_text())
+        eta = hindcast.read_npz(rd / "series.npz")["eta"]
+        idx = {st["id"]: k for k, st in enumerate(run["stations"])}
+        eid = run["event_id"]
+        recs, origin = m1.dart_records(eid), m1.origin_of(eid)
+        ins = None if s.get("in_sample_darts") is None else set(s["in_sample_darts"])
+        for d in m["darts"]:
+            if d.get("status") != "ok":
+                continue
+            role = "unknown" if ins is None else ("in-sample" if d["station"] in ins else "held-out")
+            if (d.get("distance_km") or 0) > m1.FAR_FIELD_KM and d.get("arrival_err_pct") is not None:
+                arrivals.append({"source": s["id"], "event": eid, "station": d["station"], "role": role,
+                                 "distance_km": d.get("distance_km"), "obs_travel_min": _r(d["obs_travel_min"], 2),
+                                 "dt_model_minus_obs_s": _r(-60.0 * d["lag_min"], 1),
+                                 "err_pct": _r(d["arrival_err_pct"], 3), "xcorr": _r(d.get("xcorr"), 3)})
+            if role != "held-out":
+                continue
+            mod = np.asarray(eta[idx[f"dart:{d['station']}"]], float)
+            n = mod.size
+            obs, sigma = metrics.dart_observed_series(recs[d["station"]], origin, n)
+            onset = int(d["model_onset_min"])
+            w0, w1 = d["window_min"]
+            f0, f1 = inversion.first_wave_window(onset, n)
+            fc = published.fw_peak_clean(obs, mod, onset)
+            if d.get("lag_min") is not None:
+                lag, lag_kind = round(d["lag_min"]), "arrival cross-correlation (+-20 min)"
+            else:
+                lag, lag_kind = int(fc["fwc_lag_min"]), "first-wave shift (+-5 min)"
+            o, base = published.clean_window(obs, w0, w1)
+            ws0, ws1 = max(0, w0 + lag), min(n - 1, w1 + lag)
+            o_s = np.full(w1 - w0 + 1, np.nan)
+            o_s[ws0 - (w0 + lag): ws1 - (w0 + lag) + 1] = published.clean_window(obs, ws0, ws1)[0]
+            mw = mod[w0:w1 + 1]
+            res, res_s = mw - o, mw - o_s
+            key = f"dart__{s['id']}__{d['station']}"
+            arrays.update({f"{key}__t_min": np.arange(w0, w1 + 1, dtype=np.int32), f"{key}__obs_clean": o,
+                           f"{key}__model": mw, f"{key}__residual": res, f"{key}__residual_shifted": res_s})
+            fo = o[f0 - w0:f1 - w0 + 1]
+            snr = (float(np.nanmax(np.abs(fo))) / sigma) if (sigma and np.isfinite(fo).any()) else None
+            darts.append({"source": s["id"], "event": eid, "station": d["station"], "role": role,
+                          "distance_km": d.get("distance_km"), "sample_s": 60, "window_min": [int(w0), int(w1)],
+                          "first_wave_window_min": [int(f0), int(f1)], "baseline": base,
+                          "shift_min": lag, "shift_kind": lag_kind, "noise_sigma_m": _r(sigma),
+                          "snr_first_wave": _r(snr, 2), "fwc_ratio": _r(fc.get("fwc_ratio"), 4),
+                          **_series_stats(mw, o, res, res_s),
+                          "first_wave": _series_stats(mod[f0:f1 + 1], o[f0 - w0:f1 - w0 + 1],
+                                                      res[f0 - w0:f1 - w0 + 1], res_s[f0 - w0:f1 - w0 + 1])})
+        grec = _gauge_records(eid)
+        for g in m["gauges"]:
+            p = withf.get((eid, g["zone"]))
+            if (g.get("status") != "ok" or p is None or (g.get("obs_H2") or 0) < sitefactor.GATE_MIN_H2
+                    or not (g.get("model_H2") or 0) > 0 or g["gauge"] not in grec):
+                continue
+            mod = np.asarray(eta[idx[g["gauge"]]], float)
+            n = mod.size
+            tm, gres, dt = _gauge_native(grec[g["gauge"]], origin)
+            spm = 60.0 / dt                                   # samples per minute
+            win = np.flatnonzero((tm >= g["window_s"][0] / 60.0) & (tm <= g["window_s"][1] / 60.0))
+            if win.size < 10:
+                continue
+            j0, j1 = int(win[0]), int(win[-1])
+            pre, min_pre = round(60 * spm), max(5, round(20 * spm))
+            o, base = published.clean_window(gres, j0, j1, pre=pre, min_pre=min_pre)
+            tw = tm[j0:j1 + 1]
+            mw = p["factor"] * np.interp(tw, np.arange(n, dtype=float), mod, left=np.nan, right=np.nan)
+            span = min(j1 - j0 + 1, round(GAUGE_LAG_SPAN_MIN * spm))
+            lag, corr = metrics._xcorr_lag(o[:span], mw[:span], max(1, round(metrics.MAX_LAG_MIN * spm)))
+            L = 0 if lag is None else round(lag)              # samples
+            o_s = np.full(j1 - j0 + 1, np.nan)
+            a0, a1 = max(0, j0 + L), min(gres.size - 1, j1 + L)
+            if a1 > a0:
+                o_s[a0 - (j0 + L): a1 - (j0 + L) + 1] = published.clean_window(gres, a0, a1, pre=pre,
+                                                                                min_pre=min_pre)[0]
+            res, res_s = mw - o, mw - o_s
+            noise = published.despike(gres[(tm >= -1440.0) & (tm < 0.0)])
+            sig = float(np.nanstd(noise)) if np.isfinite(noise).sum() >= 60 * spm else None
+            key = f"gauge__{s['id']}__{g['zone']}"
+            arrays.update({f"{key}__t_min": tw, f"{key}__obs_clean": o,
+                           f"{key}__model": mw, f"{key}__residual": res, f"{key}__residual_shifted": res_s})
+            gauges.append({"source": s["id"], "event": eid, "zone": g["zone"], "gauge": g["gauge"],
+                           "sample_s": dt, "window_min": [_r(tw[0], 2), _r(tw[-1], 2)], "baseline": base,
+                           "site_factor": _r(p["factor"], 4), "site_factor_level": p["factor_level"],
+                           "obs_H2_m": _r(g["obs_H2"]), "model_H2_m": _r(g["model_H2"]),
+                           "shift_min": _r(L / spm, 2), "shift_xcorr": _r(corr, 3), "noise_sigma_m": _r(sig),
+                           "snr": _r(np.nanmax(np.abs(o)) / sig, 2) if sig and np.isfinite(o).any() else None,
+                           **_series_stats(mw, o, res, res_s, dt_min=1.0 / spm)})
+
+    def agg(rows: list[dict], key: str) -> dict:
+        v = np.array([r[key] for r in rows if r.get(key) is not None], float)
+        if v.size == 0:
+            return {"n": 0}
+        return {"n": int(v.size), "median": _r(np.median(v), 3), "p25": _r(np.percentile(v, 25), 3),
+                "p75": _r(np.percentile(v, 75), 3)}
+
+    def rel(rows: list[dict], k: str) -> list[dict]:
+        return [{"x": r[k] / r["rms_obs_m"]} for r in rows if r.get(k) and r.get("rms_obs_m")]
+
+    dt = np.array([a["dt_model_minus_obs_s"] for a in arrivals], float)
+    ep = np.array([a["err_pct"] for a in arrivals], float)
+    summary = {
+        "schema": "tsunamisim-v2-m1a-residuals/1",
+        "what": ("Per-station residuals model - observed on cleaned records (spikes removed; baseline a line fitted "
+                 "to the hour before the window, else the window-start median) of the M1a baseline runs (round 4, "
+                 "4' grid, the sources' own forward models: Satake with the horizontal term, all instantaneous). "
+                 "DARTs: held-out only, the metric's window [onset - 10, onset + 120] min, with the first-wave "
+                 "window [onset - 5, onset + 35] summarised apart. Gauges: the M1a gauge criterion's pairs "
+                 "(observed H2 >= 0.3 m), truth window [T_onset, T_onset + 12 h] clipped to the 24-h run, model "
+                 "multiplied by its LOEO site factor, on the gauge's own sampling (sample_s 60-360 s; the 1-min model "
+                 "interpolated to the gauge's times). 'shifted': the observed series moved by shift_min (model "
+                 "early by shift_min) before differencing. Times in minutes since the origin; DARTs 1-min. "
+                 "Calibration data for the synthetic world's station-discrepancy term; not a gate."),
+        "run_tag": run_tag(cfg), "solver_version": hindcast.SOLVER_VERSION, "series_npz": f"runs/v2/m1/{RESID_NPZ} (git-ignored; keys <kind>__<source>__<station or zone>__"
+                                 "<t_min|obs_clean|model|residual|residual_shifted>)",
+        "aggregate": {
+            "dart_window": {k: agg(darts, k) for k in ("acf_efold_min", "acf_zero_min", "acf_efold_shifted_min",
+                                                       "acf_zero_shifted_min", "snr_first_wave")},
+            "dart_first_wave": {k: agg([r["first_wave"] for r in darts], k)
+                                for k in ("acf_efold_min", "acf_zero_min", "acf_efold_shifted_min")},
+            "dart_rms_resid_over_rms_obs": agg(rel(darts, "rms_resid_m"), "x"),
+            "dart_rms_resid_shifted_over_rms_obs": agg(rel(darts, "rms_resid_shifted_m"), "x"),
+            "gauge": {k: agg(gauges, k) for k in ("acf_efold_min", "acf_zero_min", "acf_efold_shifted_min",
+                                                  "acf_zero_shifted_min", "snr")},
+            "gauge_rms_resid_over_rms_obs": agg(rel(gauges, "rms_resid_m"), "x"),
+            "gauge_rms_resid_shifted_over_rms_obs": agg(rel(gauges, "rms_resid_shifted_m"), "x"),
+            "far_field_arrivals": {"n": int(dt.size), "dt_median_s": _r(np.median(dt), 1) if dt.size else None,
+                                   "dt_mean_s": _r(dt.mean(), 1) if dt.size else None,
+                                   "dt_std_s": _r(dt.std(ddof=1), 1) if dt.size > 1 else None,
+                                   "err_pct_median": _r(np.median(ep), 3) if ep.size else None,
+                                   "err_pct_std": _r(ep.std(ddof=1), 3) if ep.size > 1 else None},
+        },
+        "darts": darts, "gauges": gauges, "arrivals": arrivals,
+    }
+    np.savez_compressed(m1.M1 / RESID_NPZ, **arrays)
+    RESID_SUMMARY.parent.mkdir(parents=True, exist_ok=True)
+    RESID_SUMMARY.write_text(json.dumps(summary, indent=1, ensure_ascii=False) + "\n")
+    log(f"residuals: {len(darts)} held-out DARTs, {len(gauges)} gauges, {len(arrivals)} far-field arrivals "
+        f"-> {m1.M1 / RESID_NPZ}, {RESID_SUMMARY}")
+    print(json.dumps(summary["aggregate"], indent=1))
+    return summary
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=("fetch", "check", "run", "gate", "m1b", "all"))
+    ap.add_argument("cmd", choices=("fetch", "check", "run", "gate", "m1b", "residuals", "all"))
     ap.add_argument("--grid", default=str(hindcast.DEFAULT_GRID))
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--threads", type=int, default=4)
@@ -565,6 +805,8 @@ def main() -> None:
         cmd_gate(cfg, opts)
     if args.cmd in ("m1b", "all"):
         cmd_m1b(cfg)
+    if args.cmd == "residuals":
+        cmd_residuals(cfg)
 
 
 if __name__ == "__main__":

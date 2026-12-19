@@ -126,7 +126,7 @@ def test_manifest_complete_with_licence_or_terms():
     assert {s["event_id"] for s in man["sources"] if s["role"] == "m1a"} >= {
         "2025-07-29-kamchatka", "2014-04-01-iquique", "2011-03-11-tohoku", "2010-02-27-maule"}
     for s in man["sources"]:
-        assert s["licence"] and s["citation"] and s["role"] in ("m1a", "sensitivity") and s["redistribution"]
+        assert s["licence"] and s["citation"] and s["role"] in ("m1a", "sensitivity", "prospective") and s["redistribution"]
         if s["licence_explicit"]:
             assert s["licence_text"], s["id"]
         else:                                       # no licence stated: terms quoted, maintainer's decision recorded
@@ -136,12 +136,36 @@ def test_manifest_complete_with_licence_or_terms():
         names = {f["name"] for f in s["files"]}
         assert s["source_file"] in names
         for f in s["files"]:
-            assert re.fullmatch(r"[0-9a-f]{64}", f["sha256"]) and f["path"].startswith("raw/v2/published/")
+            assert re.fullmatch(r"[0-9a-f]{64}", f["sha256"])
             assert "url" in f or f.get("from_zip") in names
+            if f["bundled"]:
+                assert f["path"].startswith("data/v2/published/")
+            else:
+                assert f["cache_path"].startswith("raw/v2/published/") and f["why_not_bundled"]
+        assert next(f for f in s["files"] if f["name"] == s["source_file"])["bundled"]
 
 
-@pytest.mark.skipif(not (REPO / "raw/v2/published/2025-07-29-kamchatka").exists(),
-                    reason="published sources not fetched (scripts/v2_m1a.py fetch)")
+def test_bundled_source_files_match_their_pins():
+    """Decision D4: everything a run reads is in the repository, byte for byte as published."""
+    total, seen = 0, set()
+    for s in published.load_sources():
+        for f in s["files"]:
+            if f["bundled"] and f["path"] not in seen:
+                seen.add(f["path"])
+                p = REPO / f["path"]
+                assert p.stat().st_size == f["bytes"] and published.sha256_file(p) == f["sha256"], f["path"]
+                total += f["bytes"]
+    assert 6.5e6 < total < 7.2e6                    # about 6.9 MB with Sand Point's H0 (5.2 MB): keep data/v2 small
+
+
+def test_sand_point_h0_parses_as_a_sea_surface_grid():
+    """Prospective option A (docs/v2/m1-prospective.md): Santellanes et al.'s H0, whitespace-separated."""
+    src = next(s for s in published.load_sources() if s["role"] == "prospective")
+    _, _, eta = published.read_eta_grid(published.file_path(src, src["source_file"]))
+    assert eta.shape == (428, 428) and abs(float(eta.max()) - 1.41378) < 1e-6 and abs(float(eta.min()) + 1.18888) < 1e-6
+    assert src["in_sample_darts"] == ["46402", "46409", "46414"] and not src["horizontal"]
+
+
 def test_kamchatka_published_model_parses_with_paper_moment():
     src = next(s for s in published.load_sources() if s["role"] == "m1a" and s["kind"] == "fsp")
     sfs = published.subfaults(src)
@@ -228,3 +252,26 @@ def test_despike_and_clean_first_wave():
     clean = published.fw_peak_clean(obs, wave, 210)
     assert raw["fw_ratio"] < 0.5                                       # the glitch dominates the raw peak
     assert abs(clean["fwc_ratio"] - 1.0) < 0.05 and clean["fwc_baseline"] == "pre-arrival line"
+
+
+def test_clean_window_and_acf_times():
+    rng = np.random.default_rng(3)
+    n = 600
+    t = np.arange(n, dtype=float)
+    obs = 0.001 * t + 0.05                           # drift, then a wave from sample 300 and one spike
+    obs[300:] += 0.2 * np.sin(2 * np.pi * (t[300:] - 300) / 20.0)
+    obs[350] += 1.0
+    o, kind = published.clean_window(obs, 290, 400)
+    assert kind == "pre-window line" and np.isnan(o[350 - 290])
+    assert np.allclose(o[:10], 0.0, atol=1e-9)       # baseline: the pre-window line, extrapolated
+    phi = 0.8                                        # AR(1): autocorrelation phi**k, e-folding -1/ln(phi) = 4.48
+    x = np.zeros(20000)
+    e = rng.normal(size=x.size)
+    for i in range(1, x.size):
+        x[i] = phi * x[i - 1] + e[i]
+    x[::97] = np.nan                                 # gaps are skipped pairwise
+    tt = published.acf_times(x, 50)
+    assert abs(tt["efold"] - (-1.0 / np.log(phi))) < 0.4
+    assert tt["zero"] is None or tt["zero"] > 10
+    s = np.sin(2 * np.pi * np.arange(2000) / 40.0)   # a sine of period 40: first zero at 10
+    assert abs(published.acf_times(s)["zero"] - 10.0) < 0.3
