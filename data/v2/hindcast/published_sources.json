@@ -323,6 +323,50 @@
     "where": "FSP header (Mo, Mw; layered rigidity of the FSP's velocity model)"
    },
    "licence_explicit": true
+  },
+  {
+   "id": "sandpoint2020-santellanes2024-h0",
+   "event_id": "2020-10-19-sand-point",
+   "citation": "Santellanes, S. R., Goldberg, D. E., Koch, P., Melgar, D., Yeck, W. L., Crowell, B. W., & Lin, J.-T. (2024). An unexplained tsunami: Was there megathrust slip during the 2020 Mw7.6 Sand Point, Alaska, earthquake? Seismica, 3(2), https://doi.org/10.26443/seismica.v3i2.1336",
+   "data_citation": "Santellanes, S.R., Goldberg, D.E., Koch, P., Melgar, D., Yeck, W.L., Crowell, B.W., and Lin, J-T., 2025, Supporting Data and Models for An unexplained tsunami: Was there megathrust slip during the 2020 Mw7.6 Sand Point, Alaska, earthquake?: U.S. Geological Survey data release, https://doi.org/10.5066/P9G8ODEH",
+   "landing_url": "https://www.sciencebase.gov/catalog/item/64c4162cd34e70357a33d4ab",
+   "licence": "CC0-1.0",
+   "licence_text": "This work is marked with Creative Commons Zero v1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). [ScienceBase item 64c4162cd34e70357a33d4ab, rights statement]",
+   "licence_explicit": true,
+   "redistribution": "allowed (public-domain dedication)",
+   "in_sample_darts": [
+    "46402",
+    "46409",
+    "46414"
+   ],
+   "in_sample_source": "TableS1.txt of the release: DARTs 46402, 46409, 46414 used for H0 (46403 listed as not used); coastal gauges KING and SAND",
+   "kind": "eta_grid",
+   "model": "H0: initial sea-surface elevation of the hydrodynamic (water-level) inversion, on a 428 x 428 lon/lat grid (162.5-157.0 W, 53.5-55.5 N); the file header says the inversion's basis is 2D Gaussians of 5 km standard deviation, and column 3 is the resulting sea-surface elevation",
+   "data_types": "tsunami waveforms: DARTs 46402, 46409, 46414 and coastal gauges King Cove (KING), Sand Point (SAND)",
+   "role": "prospective",
+   "selection": "prospective option A (docs/v2/m1-prospective.md; lead's call 2026-12-19): the release's only tsunami-only model, chosen by the protocol's rule (ii) before any run; informational, not a verdict (n = 1 against the 4-event bar)",
+   "horizontal": false,
+   "horizontal_note": "an initial sea surface: no deformation step",
+   "forward_model_note": "the release names GeoClaw as the authors' forward model; whether its dispersive option was used is not stated in the release (rule (ii): flagged, not corrected)",
+   "source_file": "Hydrodynamic_Inversion_H0.txt",
+   "paper_values": {
+    "Mo_Nm": null,
+    "Mw": null,
+    "max_slip_m": null,
+    "peak_uplift_m": 1.41378,
+    "where": "the file itself (maximum of column 3); the paper's values not transcribed"
+   },
+   "files": [
+    {
+     "name": "Hydrodynamic_Inversion_H0.txt",
+     "url": "https://www.sciencebase.gov/catalog/file/get/64c4162cd34e70357a33d4ab?f=__disk__ae%2Fa8%2Fa9%2Faea8a92a5c5f3e2d881f2d44e78fd89573526aff",
+     "path": "data/v2/published/2020-10-19-sand-point/santellanes2024/Hydrodynamic_Inversion_H0.txt",
+     "bytes": 5190111,
+     "sha256": "4e618fa5cf6c1f4ae6b7da254f468bae854933e83d52710e55f15c77afdffc78",
+     "md5_publisher": "aee9f28c932475192ed65d77c8d6ffbf",
+     "bundled": true
+    }
+   ]
   }
  ]
 }

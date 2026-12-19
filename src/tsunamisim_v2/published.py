@@ -95,8 +95,12 @@ def subfaults(src: dict) -> list[ffm.Subfault]:
 
 
 def read_eta_grid(path: str | Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """'lon,lat,eta' rows on a regular grid -> (lons ascending, lats ascending, eta[lat, lon])."""
-    a = np.loadtxt(path, delimiter=",", dtype=np.float64)
+    """'lon,lat,eta' rows on a regular grid -> (lons ascending, lats ascending, eta[lat, lon]). Comma- or
+    whitespace-separated ('#' lines are comments): Zhou et al.'s Iquique file uses commas, Santellanes et al.'s
+    Sand Point H0 file spaces."""
+    with open(path) as fh:
+        first = next(ln for ln in fh if ln.strip() and not ln.lstrip().startswith("#"))
+    a = np.loadtxt(path, delimiter="," if "," in first else None, comments="#", dtype=np.float64)
     lons, ilon = np.unique(np.round(a[:, 0], 6), return_inverse=True)
     lats, ilat = np.unique(np.round(a[:, 1], 6), return_inverse=True)
     if lons.size * lats.size != a.shape[0]:

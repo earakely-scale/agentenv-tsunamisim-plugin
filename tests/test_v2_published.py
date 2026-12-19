@@ -126,7 +126,7 @@ def test_manifest_complete_with_licence_or_terms():
     assert {s["event_id"] for s in man["sources"] if s["role"] == "m1a"} >= {
         "2025-07-29-kamchatka", "2014-04-01-iquique", "2011-03-11-tohoku", "2010-02-27-maule"}
     for s in man["sources"]:
-        assert s["licence"] and s["citation"] and s["role"] in ("m1a", "sensitivity") and s["redistribution"]
+        assert s["licence"] and s["citation"] and s["role"] in ("m1a", "sensitivity", "prospective") and s["redistribution"]
         if s["licence_explicit"]:
             assert s["licence_text"], s["id"]
         else:                                       # no licence stated: terms quoted, maintainer's decision recorded
@@ -155,7 +155,15 @@ def test_bundled_source_files_match_their_pins():
                 p = REPO / f["path"]
                 assert p.stat().st_size == f["bytes"] and published.sha256_file(p) == f["sha256"], f["path"]
                 total += f["bytes"]
-    assert 1.5e6 < total < 2.0e6                    # about 1.7 MB: keep data/v2 small
+    assert 6.5e6 < total < 7.2e6                    # about 6.9 MB with Sand Point's H0 (5.2 MB): keep data/v2 small
+
+
+def test_sand_point_h0_parses_as_a_sea_surface_grid():
+    """Prospective option A (docs/v2/m1-prospective.md): Santellanes et al.'s H0, whitespace-separated."""
+    src = next(s for s in published.load_sources() if s["role"] == "prospective")
+    _, _, eta = published.read_eta_grid(published.file_path(src, src["source_file"]))
+    assert eta.shape == (428, 428) and abs(float(eta.max()) - 1.41378) < 1e-6 and abs(float(eta.min()) + 1.18888) < 1e-6
+    assert src["in_sample_darts"] == ["46402", "46409", "46414"] and not src["horizontal"]
 
 
 def test_kamchatka_published_model_parses_with_paper_moment():

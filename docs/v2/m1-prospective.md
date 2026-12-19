@@ -232,3 +232,139 @@ Samoa, Chignik, Simeonof, Haida Gwaii; `docs/v2/hindcast.md`, "Sources").
   `data/v2`), or the lead decides otherwise.
 - **Size.** V1 keeps about 3.5 MB per event. A prospective run would commit only per-station metrics and the source
   file to `data/v2` (tens of kB per event; Sand Point's H0 is 5.2 MB). Raw records stay in `raw/`.
+
+## 8. Addendum (2026-12-19): the lead's call, fixed before any run
+
+The lead chose on 2026-12-19:
+
+- **A:** run Sand Point, informational only.
+- **C:** defer the M1a solver test until at least 4 fresh, public, tsunami-constrained sources exist. M1a stays failed
+  as written, and the solver stays frozen (decision 16).
+- **B, reframed:** a prospective check of the USGS-source error that M1b measured. It is not an M1a gate.
+
+This addendum was committed before any run and before any DART or gauge record of these events was opened. The code
+is `scripts/v2_m1p.py`.
+
+### 8.1 Option A: Sand Point 2020 from H0
+
+- **Source file.** H0 is bundled under `data/v2/published/2020-10-19-sand-point/santellanes2024/` (5,190,111 bytes,
+  SHA-256 `4e618fa5cf6c…`). Its manifest entry in `published_sources.json` has role `prospective`, which the M1a
+  commands skip.
+  - The file header says column 3 is the sea-surface elevation, on a 428 × 428 grid; the inversion's basis was 2D
+    Gaussians of 5 km standard deviation.
+  - Peak +1.41 m, trough −1.19 m.
+- **Run and scoring:** as sections 2–4. The source is an initial sea surface on the 4′ grid, run for 24 h. DART roles
+  come from Table S1. Gauge site factors are leave-one-event-out, fitted over the other prospective events plus round
+  4's four events.
+- **Report:** the six bars' values, with no verdict. One event cannot meet the 4-event bar.
+- **Rule (ii) flag:** the release does not say whether the authors used GeoClaw's dispersive option.
+
+### 8.2 Option B: a prospective check of M1b's USGS-source error
+
+**Purpose.** M1b (cleaned metric, raw USGS line) measured how far USGS finite-fault models put the first wave at
+held-out DARTs. That number feeds the oracle's error layer for released solutions. This check asks whether it holds
+on events nobody has compared.
+
+**Events.** The 24 fresh events with a USGS finite fault and an offshore epicentre (`usgs_line_offshore` in
+`data/v2/m1/prospective_candidates.json`). Their USGS products are pinned in
+`data/v2/m1/prospective/ffm_sources.json` (fetched 2026-12-19).
+
+- **Megathrust**, by M1b's rule (the USGS model's slip-weighted mean rake within 30° of 90°): 11 events.
+  - Tonga 2006 and 2009, Molucca Sea 2007, Solomon 2007, Vanuatu 2009, Philippines 2012, Bougainville 2014, New
+    Britain 2015, Chiloé 2016, Kuril 2020, Flores Sea 2026.
+- **Other** (reported apart): 13 events.
+  - Kuril 2007 (rake −106°), Manokwari 2009, Kermadec 2011, Craig 2013, Solomon 2014 and 2016, Komandorski 2017,
+    Tehuantepec 2017, Gulf of Alaska 2018, New Caledonia 2018, New Ireland 2019, Sand Point 2020 (172°), Loyalty
+    2023.
+  - Each event's rake is in `data/v2/m1/prospective/events.json`.
+
+**Forward model: exactly M1b's raw USGS line.** Static Okada uplift from the pinned USGS FSP, with no horizontal term,
+no Kajiura filter and no rupture timing; 4′ grid, speed factor 0.985, 24 h. This is the code path of
+`scripts/v2_m1.py raw`, tag `pacific_4m_sf0.985`.
+
+- This replaces section 7's note for option B (TRUP/RISE timing on). A check of an error model must use the forward
+  model whose error it measured.
+- The Tier-1 truth is instantaneous too (decision 16).
+
+**DARTs.**
+
+- **Primary line, built like M1b's held-out set:**
+  - only events with at least 2 usable DARTs count;
+  - the earliest usable DARTs that round 3 would have inverted on are left out (`v2_m1.py select`'s rule: 3 if 6 or
+    more are usable, 2 if 3–5, 1 if 2);
+  - every other usable DART counts.
+- **Secondary line:** all usable DARTs. It is reported but does not decide anything.
+
+**Metric.**
+
+- Metric (i): `fwc_ratio`, counted when the DART is usable and step 5's coverage holds.
+- The SNR ≥ 10 subset is reported alongside: the cleaned first-wave observed peak is at least 10 × the pre-origin
+  noise σ.
+
+**Predictions** (M1b, cleaned metric, raw USGS line, 15 events; `data/v2/m1/prospective/calibration_bands.json`):
+
+| Group | DARTs | n (events) | Median | σ_ln | σ between events | σ within an event | Within 20% |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Megathrust | all | 70 (11) | 0.84 | 0.62 | 0.47 | 0.45 | 33% |
+| Megathrust | SNR ≥ 10 | 31 (6) | 0.95 | 0.63 | 0.93 | 0.30 | 39% |
+| All | all | 80 (15) | 0.83 | 0.73 | 0.99 | 0.43 | 34% |
+| Other | all | 10 (4) | 0.76 | 1.15 | 1.50 | 0.12 | 40% |
+
+M1b's "other" events have no DART with SNR ≥ 10, so there is no prediction for that subset.
+
+**Acceptance bands.** These are the 5th–95th percentiles of M1b's statistic over a bootstrap that draws M1b's events
+with replacement, all DARTs of a drawn event together. There were 10,000 draws with seed 20261219, computed before
+the run.
+
+| Group | DARTs | Median, band | σ_ln, band | Within 20%, band (reported only) |
+|---|---|---|---|---|
+| **Megathrust** | **all** | **0.719–1.205** | **0.421–0.761** | 0.175–0.455 |
+| Megathrust | SNR ≥ 10 | 0.538–1.491 | 0.378–0.951 | 0.000–0.611 |
+| All | all | 0.719–0.982 | 0.506–0.931 | 0.189–0.458 |
+| Other | all | 0.056–0.816 | 0.239–1.460 | 0.000–0.600 |
+
+**Decision rule.**
+
+- The decision is made on the megathrust group, primary line, all DARTs.
+- **The calibration holds** if the prospective median ratio and σ_ln are both inside their bands.
+- **Otherwise it is revised** by pooling M1b's events with the prospective ones, and the prospective events are
+  labelled as used.
+- The other rows (all events, other events, the SNR ≥ 10 subset, σ between and within events, the share within 20%)
+  are reported against their predictions. They decide nothing.
+
+**Caveat, recorded before the run.** The bands cover only the uncertainty of M1b's own estimate. The prospective set
+has its own sampling noise: 11 megathrust events, fewer once events without 2 usable DARTs drop out. So the rule
+will say "revise" more often than 1 time in 10, even when the error model is right.
+
+- For information, the score also reports the same bootstrap with as many events drawn from M1b as the prospective
+  line actually has. This includes that noise. It is not the decision rule.
+
+**Gauges (informational).** Aida K and κ, with leave-one-event-out factors fitted over the prospective USGS runs plus
+round 4's M1a events.
+
+There is one clean run. Anything after it is labelled post-look.
+
+### 8.3 Watch list for the deferred M1a test (option C)
+
+The M1a test runs when at least 4 fresh events have a public, machine-readable, tsunami-constrained source.
+
+| Event | ComCat id | Status on 2026-12-19 |
+|---|---|---|
+| Sand Point 2020, Mw 7.6 | `us6000c9hg` | qualifies (Santellanes et al. 2024, H0); option A |
+| Flores Sea 2026-08-14, Mw 7.8 | `us6000tkt2` | recent; only USGS's model so far |
+| Panama 2026-10-09, Mw 7.7 | `us6000u18k` | recent; only USGS's model so far (epicentre on land at 4′) |
+| Kuril 2007-01-13, Mw 8.1 | `usp000f2ab` | a tsunami-waveform inversion is published (Fujii & Satake 2008); no public model file found |
+| Tehuantepec 2017-09-08, Mw 8.2 | `us2000ahv0` | tsunami studies of DART and gauge records exist; no public tsunami-constrained model file found |
+| Solomon 2007-04-01, Mw 8.1 | `usp000f83m` | SRCMOD has teleseismic models only |
+| Loyalty Islands 2023-05-19, Mw 7.7 | `us6000kd0n` | no published tsunami-constrained model found |
+
+When a source appears, its event is rescreened with E1–E5 (section 5), from metadata only, before anything is
+compared. The test then runs once, under sections 2–4.
+
+### 8.4 Data paths
+
+- **V1's code, unedited.** `fetch_dart.py`, `fetch_sealevel.py`, `build_travel_times.py` and `build_truth.py` are
+  imported and pointed at a V1-layout root, `raw/v2/m1p/v1root/` (git-ignored). It holds DART records, gauge records
+  and travel times. `data/v1` is not touched.
+- **Committed:** each event's gauge truth is copied to `data/v2/m1/truth/<event>/truth.json`.
+- **One difference from V1:** the truth's tide fits pool the prospective events' records, not V1's 29 events.

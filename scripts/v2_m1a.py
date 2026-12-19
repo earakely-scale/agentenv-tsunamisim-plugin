@@ -143,6 +143,8 @@ def variants() -> list[dict]:
     (sensitivity, not gated)."""
     out = []
     for s in published.load_sources():
+        if s["role"] == "prospective":   # run by scripts/v2_m1p.py on its own event data, never part of M1a
+            continue
         out.append(s)
         if s.get("horizontal"):
             out.append({**s, "id": s["id"] + "-vertical-only", "role": "sensitivity", "horizontal": False,
