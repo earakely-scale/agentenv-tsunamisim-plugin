@@ -12,7 +12,7 @@ material.
 | Store | Units | Where | State | Superposition (1 %) | Projection as written (every DART within 5 %) | Projection restated (decision 17) |
 |---|---|---|---|---|---|---|
 | `kuril_kamchatka_pacific_4m_c2_36h` (8′, 7 rows, dry run) | 602 | local, 6,790 s with 8 workers | **complete**, packed | **pass**: max error 6.0e-8 over 217 receivers | **fail**: 2006 31/61 (median 0.990, worst 0.64); 2025 36/105 (median 0.907, worst 0.59) | **fail**: 2006 74 % within 10 %; 2025 median 0.907, 51 % within 10 % |
-| `kuril_kamchatka_r14_pacific_4m_36h` (4′, 14 rows, **adopted**) | 1,204 | box, from 04:11Z on 2026-12-19 | running: 144 of 1,204 units at 07:45Z, 14 workers since 07:27Z; units done about 04:30Z on 2026-12-20 | pending (its 120 units run first) | <!-- R14P --> pending; the 8′ runs below predict 2006 42/61 and 2025 98/105, so a fail | pending; the 8′ runs below predict a pass |
+| `kuril_kamchatka_r14_pacific_4m_36h` (4′, 14 rows, **adopted**) | 1,204 | box, from 04:11Z on 2026-12-19 | running: 270 of 1,204 units at 10:43Z, 14 workers since 07:27Z; units done about 08:40Z on 2026-12-20 | pending (its 120 units run first) | <!-- R14P --> pending; the 8′ runs below predict 2006 42/61 and 2025 98/105, so a fail | pending; the 8′ runs below predict a pass |
 
 ### Decision 17: the projection gate, restated after the fail
 
@@ -203,8 +203,11 @@ Later the M1 load fell to about one core, and the first 100 units took 134 min: 
 
 From 06:25Z the M1 run's load came back, and only 30 units finished by 07:26Z. After the restart at 14 × 4, the first
 14 units took 16.5 min together, 71 s of box time per unit. Another agent's fit process held one core. At that rate
-the remaining 1,060 units end about 04:30Z on 2026-12-20. The rest of the chain should finish well before the
-auto-stop at 13:59Z.
+the remaining 1,060 units would end about 04:30Z on 2026-12-20.
+
+Measured over a longer span, from 07:45Z to 10:43Z, 126 units finished: 85 s of box time per unit (14 workers × 4
+threads, load average 51 on 64 vCPUs). At that rate the remaining 934 units end about 08:40Z on 2026-12-20. The rest
+of the chain should finish before the auto-stop, which the lead moved to 19:59Z on 2026-12-20.
 
 The commands:
 

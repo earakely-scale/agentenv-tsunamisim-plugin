@@ -21,10 +21,38 @@ last step of the box run (`docs/v2/greens.md`).
 Wall times on the laptop: scenarios 1 s; ETAs 1,413 s for 15,651 travel-time fields (while the units ran); outcomes
 427 s with 8 workers.
 
-**Bayes-risk gate: run by the integration agent** (the lead's decision, 2026-12-19). It is judged on the oracle's
-Bayes risk with importance sampling (PLAN decision 8), from the integration agent's oracle. The hook here is unchanged:
-`catalogue.bayes_risk_stability(oracle_risk, outcomes)`. The stability file records
+**Bayes-risk gate: see `docs/v2/oracle.md`, section "Results: catalogue-truth convergence".** The integration
+agent runs it on its oracle's Bayes risk with importance sampling (PLAN decision 8; the lead's decision,
+2026-12-19).
+
+- **Run 2** passed at 20k but was not adopted. Its zone residuals rode on the catalogue row instead of being drawn per
+  episode.
+- **A corrected re-run** draws the zone residuals per episode and lets the oracle integrate over them. It will choose N
+  from 20k, 40k, 80k and 160k.
+
+The hook here is unchanged: `catalogue.bayes_risk_stability(oracle_risk, outcomes)`. The stability files still record
 `"status": "pending: needs the oracle"`.
+
+**Extending to a larger N.** The final 4′ catalogue may need 40k–160k rows. A larger catalogue's first rows are the
+smaller one's, byte for byte, because a row is a pure function of (seed, index).
+
+`--extend-from N0` reuses the finished N0 catalogue with the same settings:
+
+- its ETA rows;
+- its full outcome chunks, rewritten with the new catalogue's metadata.
+
+Only rows N0 to N are computed. Without the flag every row is computed, and the bytes are the same. This was checked
+at 8′: n = 500 extended from n = 250, against n = 500 built from scratch, gives byte-identical `etas.npz` and
+`outcomes.npz`.
+
+For example, after the box chain's n20000:
+
+```
+.venv/bin/python -I scripts/v2_build_catalogue.py scenarios etas outcomes report --n 40000 --extend-from 20000 \
+    --greens kuril_kamchatka_r14_pacific_4m_36h --basis kuril_kamchatka_r14 --site-grid pacific_4m --workers 36
+```
+
+<!-- R14CAT --> Box times for 40k, 80k and 160k: pending the 4′ n20000 timings (the last step of the chain).
 
 **Stand-in, for information only: the no-data risk.** The cheapest level per zone-minute under the catalogue (V1 scoring v1c-1, minutes
 0–24 h) changes by **3.86 %** from 10k to 20k. That is above the 2 % bar.

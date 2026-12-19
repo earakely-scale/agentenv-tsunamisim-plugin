@@ -13,6 +13,11 @@ Steps (each idempotent and restartable; a finished piece whose settings match is
 
 <tag> = <greens tag>_n<N>_s<seed>, e.g. kuril_kamchatka_pacific_4m_36h_n20000_s20261219.
 
+A catalogue is a pure function of (seed, index), so a larger N extends a smaller one: its first rows are the smaller
+one's, byte for byte. ``--extend-from N0`` reuses the finished N0 catalogue of the same settings (same tag but n):
+its ETA rows, and its full outcome chunks (copied, with this catalogue's metadata), so only rows N0..N are computed.
+Without it every row is computed, with the same bytes.
+
 Box: .venv/bin/python -I scripts/v2_build_catalogue.py scenarios etas outcomes report --workers 36
 Local coarse run: --greens kuril_kamchatka_pacific_4m_c2_36h --site-grid pacific_4m_c2 --workers 6
 """
@@ -97,6 +102,7 @@ class Ctx:
         self.table = prior.load_site_table(self.params, cfg.site_grid)
         self._store = None
         self._zones = None
+        self.extend_from = 0
 
     @property
     def store(self) -> greens.GreensStore:
@@ -130,6 +136,14 @@ class Ctx:
     def eta_meta(self) -> dict:
         p = forecast.resolve_params(None)
         return {**self.scen_meta(), "engine": p.get("version"), "zones": [z["zone_id"] for z in self.zones]}
+
+    def smaller(self, n0: int) -> Ctx:
+        """The catalogue of the same settings with n0 rows (``--extend-from``)."""
+        from dataclasses import replace
+
+        if not 0 < n0 < self.cfg.n:
+            raise SystemExit(f"--extend-from {n0}: must lie between 0 and --n {self.cfg.n}")
+        return Ctx(replace(self.cfg, n=n0), self.params_path)
 
     def out_meta(self) -> dict:
         return {**self.eta_meta(), "greens_tag": self.cfg.greens_tag,
@@ -235,8 +249,22 @@ def step_etas(ctx: Ctx, workers: int) -> None:
         log(f"etas: up to date ({path})")
         return
     sc = load_scen(ctx)
+    etas = None
+    k0 = 0
+    if ctx.extend_from:
+        c0 = ctx.smaller(ctx.extend_from)
+        if read_meta(c0.raw / "etas.npz") != {**meta, "n": c0.cfg.n}:
+            raise SystemExit(f"--extend-from: {c0.raw / 'etas.npz'} missing or of other settings")
+        s0 = load_scen(c0)
+        if any(not np.array_equal(s0[k], sc[k][:c0.cfg.n]) for k in C.SCEN_FIELDS):
+            raise SystemExit("--extend-from: the smaller catalogue's scenarios are not this one's first rows")
+        e0 = hindcast.read_npz(c0.raw / "etas.npz")["eta_s"]
+        etas = np.zeros((len(sc["mw"]), e0.shape[1]))
+        etas[:c0.cfg.n] = e0
+        k0 = c0.cfg.n
+        log(f"etas: rows 0..{k0} from {c0.raw.name}")
     groups: dict[tuple, list[int]] = {}
-    for k in range(len(sc["mw"])):
+    for k in range(k0, len(sc["mw"])):
         groups.setdefault(C.field_key(float(sc["hypo_lat"][k]), float(sc["hypo_lon"][k]), float(sc["mw"][k])),
                           []).append(k)
     items = sorted(groups.items(), key=lambda kv: kv[1][0])
@@ -244,7 +272,8 @@ def step_etas(ctx: Ctx, workers: int) -> None:
     _ = ctx.zones
     forecast.travel_time_field(float(sc["hypo_lat"][0]), float(sc["hypo_lon"][0]), float(sc["mw"][0]),
                                use_disk=False)     # build the graph once before forking
-    etas = np.zeros((len(sc["mw"]), len(ctx.zones)))
+    if etas is None:
+        etas = np.zeros((len(sc["mw"]), len(ctx.zones)))
     t0, done = time.time(), 0
     with _pool(ctx, workers, scen=sc) as pool:
         for res in pool.imap_unordered(_job_eta, items, chunksize=8):
@@ -269,6 +298,24 @@ def step_outcomes(ctx: Ctx, workers: int) -> None:
         m = read_meta(ctx.raw / "chunks" / f"chunk_{c:05d}.npz")
         if not (m and {k: v for k, v in m.items() if k not in ("chunk_index", "range")} == meta):
             todo.append(c)
+    if ctx.extend_from and todo:
+        c0 = ctx.smaller(ctx.extend_from)
+        meta0 = {**meta, "n": c0.cfg.n}
+        reused = []
+        for c in list(todo):
+            a, b = c * ctx.cfg.chunk, (c + 1) * ctx.cfg.chunk
+            src = c0.raw / "chunks" / f"chunk_{c:05d}.npz"
+            m = read_meta(src)
+            if b > c0.cfg.n or not m or m.get("range") != [a, b] or \
+                    {k: v for k, v in m.items() if k not in ("chunk_index", "range")} != meta0:
+                continue
+            arr = hindcast.read_npz(src)
+            arr["meta"] = meta_array({**meta, "chunk_index": c, "range": [a, b]})
+            (ctx.raw / "chunks").mkdir(parents=True, exist_ok=True)
+            write_npz(ctx.raw / "chunks" / f"chunk_{c:05d}.npz", arr)
+            todo.remove(c)
+            reused.append(c)
+        log(f"outcomes: {len(reused)} chunks from {c0.raw.name}")
     log(f"outcomes: {len(todo)} of {n_chunks} chunks to run ({ctx.cfg.chunk} scenarios each, {workers} workers)")
     if not C.receiver_ids_check(ctx.store.ids, ctx.zones):
         raise SystemExit("the store's receivers differ from receivers_<grid>.json")
@@ -357,10 +404,13 @@ def main() -> None:
     ap.add_argument("--n-small", type=int, default=10000)
     ap.add_argument("--params", default=None, help="prior params file (default data/v2/prior/<zone>.json)")
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--extend-from", type=int, default=0,
+                    help="reuse the finished catalogue of the same settings with this many rows (its first rows)")
     a = ap.parse_args()
     cfg = C.CatalogueConfig(zone=a.zone, n=a.n, seed=a.seed, greens_tag=a.greens, site_grid=a.site_grid,
                             chunk=a.chunk, basis=a.basis)
     ctx = Ctx(cfg, Path(a.params) if a.params else prior.params_path(a.zone))
+    ctx.extend_from = a.extend_from
     for s in a.steps:
         t0 = time.time()
         if s == "scenarios":
