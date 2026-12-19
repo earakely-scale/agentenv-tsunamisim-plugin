@@ -1051,8 +1051,6 @@ def cmd_check(args) -> None:
                      "mu 4e10 (scripts/v2_m1ps.rectangle, M1's wphase_plane); Okada vertical, no Kajiura, "
                      "instantaneous; a direct solver run on the store's grid and settings, 24 h"),
             "settings": planes.cfg_key, "store_manifest": planes.manifest, "cache": _rel(planes.dir),
-            "runs_this_call": len(planes.timing),
-            "run_s_median": round(float(np.median(planes.timing)), 1) if planes.timing else None,
             "n": len(plane_meta), "share_width_cut": round(float(np.mean([m["width_cut"] for m in plane_meta])), 3)
             if plane_meta else None,
             "dip_deg_quantiles": [round(float(q), 1) for q in np.quantile([m["dip"] for m in plane_meta],
@@ -1078,6 +1076,8 @@ def cmd_check(args) -> None:
     for (k, w, band), xs in lr_mw.items():
         out["spreads_by_mw"].setdefault(k, {}).setdefault(w, {})[band] = one_way(xs)
     write_json(Path(args.out) if args.out else CHECK_OUT, out)
+    if planes is not None and planes.timing:          # timing goes to the log, not the file (the file is a pure function)
+        log(f"plane forecasts: {len(planes.timing)} direct runs, median {np.median(planes.timing):.0f} s per run")
     short = {k: {w: {sub: {q: v.get(q) for q in ("n", "sigma_ln", "sigma_between_event", "sigma_within_event",
                                                     "median_ratio")} for sub, v in d.items()}
                  for w, d in dd.items()} for k, dd in out["spreads"].items()}

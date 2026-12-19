@@ -305,6 +305,127 @@ probability of a value at least as extreme as the finite fault's.
 6. **Kinematic timing remains cheap and physically right for the largest events, but it is not the answer to the
    gap.** The default stays off, and no default prior is changed.
 
+## Decisions and check (b) with two fixes (2026-12-19)
+
+**The lead's decisions**
+
+- **Kinematic timing:** not adopted for M2. It stays in the code, off by default, as a candidate for V3's near-field
+  desk.
+- **Up-dip slip weight:** adopted on condition of calibration on more than two events. The calibration on the 67
+  shallow-thrust USGS finite faults came out null (`docs/v2/prior.md`, "Depth of slip"), so the default prior has no
+  depth weight. The r14 params `v2-prior-kk-0.2` draw exactly what v0.1 draws.
+- **Two fixes to check (b),** made before judging the remaining gap.
+
+### The two fixes
+
+Both fixes are opt-in flags of `scripts/v2_final_error.py check`. Its existing worlds and forecasts are byte-identical
+(checked on n = 4 against the previous code).
+
+**(a) Real records (`--realdays-root`).** The white noise at M1a's levels is replaced by DART records built the way
+the season generator builds them (decision 4):
+
+- a block of the real-day pool and an origin minute in it;
+- the station's real 15-min record;
+- `dartsim.emulate`: the AR(2) 1-min noise, the seismic trigger, event mode and V1's release;
+- the discrepancy on the dynamic part.
+
+Each record is scored exactly as M1 scores a real one:
+
+- `metrics.dart_compare` decides usability, under the truth and under the forecast;
+- `published.fw_peak_clean` runs on `metrics.dart_observed_series`;
+- SNR ≥ 10 means the first-wave observed peak is at least 10 × the pre-origin noise.
+
+The season generator has always built its episodes' DARTs this way, so this fix brings the check into line with the
+episodes. It does not change the episodes.
+
+**(b) Forecast geometry (`--plane-forecast`).** The forecast is M1's W-phase-plane rectangle (`v2_m1ps.rectangle`):
+
+- the Allen & Hayes median rectangle at the released W-phase centroid (with the layer);
+- the shallower nodal plane, with that plane's rake;
+- 5–60 km depth, uniform slip.
+
+It is run directly by the solver on the store's grid and settings (24 h), not projected on the truth's basis. There
+were 865 direct runs, 53–75 s each, 6 workers: 3.1 h of wall time on the laptop. The runs are cached in
+`raw/v2/check_plane/`.
+
+**The run.** Output: `data/v2/magstream/check_variants_8m.json`. It is a DRY RUN on the 8′ 7-row store (the 4′ store is
+on the box): 1,000 draws, 867 events, the default prior. It is deterministic: a rerun is byte-identical.
+
+### Results
+
+Each forecast is compared with its own real target, on all usable DARTs:
+
+- the basis plane (`released_with_layer`) against M1's slab-like line;
+- the W-phase plane against M1's W-phase-plane line.
+
+| Forecast | Record world | DARTs | Events | Median | σ_ln | Between | Within | Within, Mw-matched |
+|---|---|---|---|---|---|---|---|---|
+| Basis plane | white noise (before) | 32,605 | 867 | 0.711 | 0.481 | 0.391 | 0.297 | 0.289 |
+| Basis plane | **real records** | 4,396 | 806 | 0.834 | 0.550 | 0.411 | **0.374** | 0.355 |
+| *Real, slab-like (target)* | | 97 | 11 | 0.75 | 0.61 | 0.46 | 0.47 | – |
+| W-phase plane | white noise | 32,605 | 867 | 0.823 | 0.515 | 0.409 | 0.312 | 0.308 |
+| W-phase plane | **real records** | 4,407 | 805 | 0.967 | 0.568 | **0.431** | **0.374** | 0.359 |
+| *Real, W-phase plane (target)* | | 97 | 11 | 0.82 | 0.64 | 0.44 | 0.48 | – |
+
+At SNR ≥ 10:
+
+| Forecast | Record world | DARTs | Events | Median | σ_ln | Between | Within |
+|---|---|---|---|---|---|---|---|
+| Basis plane | real records | 1,572 | 495 | 0.752 | 0.481 | 0.388 | 0.255 |
+| *Real, slab-like* | | 47 | 8 | 0.58 | 0.59 | 0.79 | 0.35 |
+| W-phase plane | real records | 1,579 | 495 | 0.921 | 0.515 | 0.409 | 0.285 |
+| *Real, W-phase plane* | | 47 | 8 | 0.58 | 0.67 | 0.74 | 0.40 |
+
+**Reading**
+
+- **Real records are the larger fix.**
+  - On the basis plane, within-event σ rises from 0.297 to 0.374. That closes **46 % of the gap** to the real 0.465
+    in σ (40 % in variance); Mw-matched it is 0.289 → 0.355, 37 %.
+  - Total σ rises from 0.481 to 0.550, against the real 0.61.
+  - White noise at M1a's levels understated the low-SNR records. With real records the within-event σ is 0.50 below
+    Mw 8 and 0.28–0.34 above it.
+  - The real-record world also changes which DARTs count. It keeps only records usable as M1 requires: event-mode
+    coverage, a peak of at least max(2 cm, 3σ), and roughness. That leaves 5.5 DARTs per event, against M1's 8.8 on
+    its larger events.
+- **Forecast geometry closes most of the between-event gap.**
+  - The W-phase plane's between-event σ is 0.431, against the real 0.44. The basis plane's is 0.411, against 0.46.
+  - It also raises the median ratio by 0.13 (0.834 → 0.967); on real events it rises by 0.08 (0.75 → 0.82).
+- **Median ratio** (forecast / record) is now 0.08–0.15 above the real one in both geometries. The synthetic forecast
+  under-predicts the first wave less than real point-source forecasts do. Before the fixes it was 0.04 below.
+- **What remains is within-event spread.**
+  - Both geometries give 0.374 against 0.465–0.483: √(0.465² − 0.374²) ≈ 0.28 in quadrature (0.30 Mw-matched).
+  - The real σ_within has about 86 degrees of freedom, so a standard error of about 0.035. The gap is about 2.5–3
+    standard errors.
+  - At SNR ≥ 10 the synthetic within-event σ is 0.26–0.29, against a real 0.35–0.40. The real between-event σ there
+    (0.74–0.79 from 8 events) is too uncertain to use.
+
+### Known limit: a somewhat easier synthetic world for DART-based forecasts
+
+After both fixes, synthetic DART records scatter around a released-solution forecast by σ_within ≈ 0.37 within an
+event (0.36 Mw-matched), against 0.47–0.48 on real events. The between-event spread is about matched: 0.41–0.43
+against 0.44–0.46. The episodes have the real-record world already, because the generator builds its DARTs that way.
+
+**Likely effect.** An event's synthetic DARTs agree with each other more than real DARTs do. As a result:
+
+- a DART-based correction of a forecast (scaling, or an inversion) and the oracle's posterior with DART data will
+  look somewhat better in the synthetic world than on real events;
+- the regret headroom of DART-heavy strategies is somewhat overstated;
+- tide-gauge evidence is somewhat undervalued by comparison.
+
+The size of the effect is the within-event gap above: about 0.28 in quadrature on a 0.47 real spread.
+
+**Not modelled, candidates for the rest of the gap**
+
+- **Source complexity beyond the prior.**
+  - Roughness, an up-dip weight and kinematic timing add at most 0.02–0.08 to the within-event σ (sensitivity
+    tables above).
+  - The up-dip weight is calibrated null.
+- **Propagation error beyond M1a's level.** M1a's 0.20 enters through the station discrepancy. Real dispersion and
+  bathymetry error may be larger on some paths.
+- **Basis and grid resolution.** To be checked: the same check on the 4′ r14 store, on the box.
+
+The real target itself comes from 11 events.
+
 ## Reading (first measurement)
 
 - **The feature works:** on 2025 Kamchatka it reproduces the directivity M1 measured.

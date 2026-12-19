@@ -223,6 +223,14 @@ The net bias is of unknown sign. It is unlikely to be large enough to reverse a 
   and interface geometry (the Kuril-Kamchatka basis top is 7.5–8 km). A placement law calibrated across zones would
   need depth below each zone's own trench. That is for the multi-zone prior (M3 and later).
 
+### Known limit: within-event DART spread
+
+The lead had two fixes made to check (b): real DART records from the real-day pool, and M1's W-phase-plane forecast
+geometry. With both, the synthetic world's within-event DART spread is 0.37, against 0.47–0.48 on real events. The
+between-event spread is about matched. The synthetic world is therefore somewhat easier for DART-based forecasts. The
+numbers, the likely effect and the candidates are in `docs/v2/kinematic.md`, "Known limit". No prior feature tested
+closes this gap.
+
 ### Source-error model
 
 The M1b source-error model is not available yet. The params file has a `source_error` block, empty for now. When the
