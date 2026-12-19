@@ -119,7 +119,17 @@ def test_dart_window_peak_and_projection_check():
     res = greens.projection_check(x[None, :], 1.03 * x[None, :], ["dart:1"])
     assert res["pass"] and abs(res["darts"][0]["ratio"] - 1.03) < 1e-9
     res = greens.projection_check(x[None, :], 1.06 * x[None, :], ["dart:1"])
-    assert not res["pass"]
+    assert not res["pass"] and not res["restated"]["pass"]         # median 6 % off
+
+
+def test_projection_restated_reading():
+    """Decision 17: median within 2 % and >= 90 % of DARTs within 10 %."""
+    rows = [{"ratio": 1.0}] * 18 + [{"ratio": 0.92}, {"ratio": 0.85}]
+    r = greens.projection_restated(rows)
+    assert r["pass"] and r["n_within_10pct"] == 19 and r["share_within_10pct"] == 0.95
+    assert not greens.projection_restated(rows[:16] + [{"ratio": 0.85}] * 4)["pass"]     # 80 % within 10 %
+    assert not greens.projection_restated([{"ratio": 0.97}] * 20)["pass"]                # median 3 % off
+    assert not greens.projection_restated([])["pass"]
 
 
 def test_receiver_ids_and_hash():

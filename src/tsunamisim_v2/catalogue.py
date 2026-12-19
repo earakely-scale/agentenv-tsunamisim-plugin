@@ -35,7 +35,7 @@ import numpy as np
 
 from tsunamisim_core import forecast, scoring, truth
 
-from . import faults, greens, hindcast, prior
+from . import faults, greens, hindcast, kinematic, prior
 
 CATALOGUE_VERSION = "v2-catalogue-0.1"
 SITE_STREAM = 1
@@ -70,6 +70,7 @@ class CatalogueConfig:
 
 SCEN_FIELDS = ("mw", "m0_nm", "length_km", "width_km", "n_col", "n_row", "col0", "row0", "hypo_lat", "hypo_lon",
                "hypo_depth_km", "hypo_unit")
+HYPO_FIELDS = ("hypo_unit", "hypo_lat", "hypo_lon", "hypo_depth_km")
 
 
 def draw_scenarios(pr: prior.Prior, seed: int, start: int, stop: int) -> dict:
@@ -203,9 +204,10 @@ OUT_FIELDS = ("H2", "Z", "T_z", "T_end", "eta", "eps", "observed", "censored", "
 
 
 def outcomes(store: greens.GreensStore, zones: list[dict], sc: dict, etas: np.ndarray, eps: np.ndarray,
-             table: dict | None) -> dict:
+             table: dict | None, basis: faults.Basis | None = None, kins: list | None = None) -> dict:
     """Outcome arrays for the scenarios of ``sc`` (n) at the zones: H2, Z, T_z [n, Z]; T_end [n, Z, 3]; eta, eps,
-    observed, censored, peak (max |x|) [n, Z]."""
+    observed, censored, peak (max |x|) [n, Z]. The waves come from ``kinematic.station_series``: instantaneous unless
+    ``kins`` (one ``kinematic.Kinematics`` or None per scenario, with ``basis``) says otherwise."""
     n, nz = len(sc["mw"]), len(zones)
     out = {"H2": np.zeros((n, nz), np.float32), "Z": np.zeros((n, nz), np.float32),
            "T_z": np.zeros((n, nz), np.float32), "T_end": np.full((n, nz, 3), np.nan, np.float32),
@@ -218,10 +220,12 @@ def outcomes(store: greens.GreensStore, zones: list[dict], sc: dict, etas: np.nd
     dt = float(store.t_s[1] - store.t_s[0])
     for k in range(n):
         u, s = scenario_slip(sc, k)
+        kin = None if kins is None else kins[k]
+        scen = {"units": u, "slip_m": s, **({f: sc[f][k] for f in HYPO_FIELDS} if kin is not None else {})}
         X = np.zeros((nz, store.t_s.size))
         for kind in ("gauge", "zone"):
             if rows[kind]:
-                X[pos[kind]] = store.series_sparse(u, s, kind, rows[kind])
+                X[pos[kind]] = kinematic.station_series(store, basis, scen, kind, rows[kind], kin)
         X *= (fg * np.exp(np.asarray(eps[k], dtype=np.float64)))[:, None]
         for i in range(nz):
             r = truth_record(X[i], float(etas[k, i]), dt)
