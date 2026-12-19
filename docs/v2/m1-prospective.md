@@ -368,3 +368,111 @@ compared. The test then runs once, under sections 2–4.
   and travel times. `data/v1` is not touched.
 - **Committed:** each event's gauge truth is copied to `data/v2/m1/truth/<event>/truth.json`.
 - **One difference from V1:** the truth's tide fits pool the prospective events' records, not V1's 29 events.
+
+## 9. Results of the one clean run (2026-12-19)
+
+The run used the code of the addendum commit (`5b3c479`). It ran on the box on 2026-12-19: data from 05:35Z, the 25
+runs from 06:31Z to 07:26Z (24 USGS runs plus H0, 4′, each about 14 min). It was scored once at 07:26Z. A second
+scoring at `2812ba7` added the decision rule's revision and the post-look flags (9.4); the verdict rows are
+unchanged. Results: `data/v2/m1/prospective/results.json`; gauge truth: `data/v2/m1/truth/`.
+
+### 9.1 Data
+
+- **DART records:** 535 within 9000 km for the 24 events; 172 have event-mode (1-min or 15-s) data. The others
+  have only NDBC's 15-min standard mode: these Mw 7.5–8 events did not trigger distant buoys. V1's 29 events had
+  event-mode data in a similar share (264 of 674), so this is not a fetch fault.
+- **Usable DARTs** (the hindcast metric, unchanged): 44 of 535. Of the rest, 331 had too few samples in the window,
+  72 had a modelled signal below 1 mm (Flores Sea and Sand Point mostly), 48 were outside the grid, 25 were below
+  the noise floor, 11 were in the Indian Ocean and 4 were noise-dominated.
+- **Events with at least 2 usable DARTs:** 12 of 24. Only 3 of the 11 megathrust events qualify (Tonga 2009, New
+  Britain 2015, Kuril 2020), with 2 usable DARTs each. Leaving out round 3's inversion DART keeps 1 DART per event.
+- **Gauges:** 1,215 gauge records; truth for all 24 events. Most zones stay below H2 = 0.3 m.
+
+### 9.2 Option B: the calibration check
+
+**Verdict, by the committed rule: revised.** On the decision row (megathrust, primary line, all DARTs) the median
+ratio is outside its band; σ_ln is inside.
+
+| Row | n (events) | Median | Band | σ_ln | Band | Inside both |
+|---|---:|---:|---|---:|---|---|
+| **Megathrust, primary, all DARTs** | **3 (3)** | **0.51** | **0.72–1.20** | **0.44** | **0.42–0.76** | **no** |
+| Megathrust, primary, SNR ≥ 10 | 0 | – | 0.54–1.49 | – | 0.38–0.95 | – |
+| Other, primary, all DARTs | 16 (9) | 0.68 | 0.06–0.82 | 1.93 | 0.24–1.46 | no |
+| All, primary, all DARTs | 19 (12) | 0.51 | 0.72–0.98 | 1.77 | 0.51–0.93 | no |
+
+**What stands behind it.** The decision row has 3 DARTs, one per event, and two of them are at noise level:
+
+- Tonga 2009, 51425: ratio 0.51; observed first-wave peak 3 mm against a noise σ of 6 mm.
+- New Britain 2015, 52406: ratio 0.28; 13 mm against 13 mm.
+- Kuril 2020, 21419: ratio 0.67; 15 mm against 6 mm.
+
+The SNR ≥ 10 subset is empty. The informational predictive band at 3 events (M1b's bootstrap drawing 3 events) is
+0.56–1.39 for the median: 0.51 is just outside it too.
+
+**The revision (the rule: pool M1b's held-out rows with the prospective primary line; the prospective events are now
+labelled used):**
+
+| Megathrust, all DARTs | n (events) | Median | σ_ln | σ between | σ within | Within 20% |
+|---|---:|---:|---:|---:|---:|---:|
+| M1b (the prediction) | 70 (11) | 0.84 | 0.62 | 0.47 | 0.45 | 33% |
+| **Revised (pooled)** | **73 (14)** | **0.83** | **0.62** | **0.44** | **0.45** | **32%** |
+| SNR ≥ 10, revised | 31 (6) | 0.95 | 0.63 | 0.93 | 0.30 | 39% |
+
+The revision changes almost nothing, because only 3 DARTs are added. For the oracle's released-solution error
+layer: event factor median 0.83 (was 0.84), σ between events 0.44 (was 0.47), σ within 0.45 (unchanged). The
+prospective set was too thin to test the calibration; it neither confirms nor refutes it.
+
+**Secondary line, all usable DARTs (decides nothing):**
+
+| Group | n (events) | Median | σ_ln | σ between | σ within | Within 20% |
+|---|---:|---:|---:|---:|---:|---:|
+| Megathrust | 8 (5) | 0.57 | 0.58 | 0.50 | 0.34 | 13% |
+| Other | 35 (11) | 1.05 | 1.55 | 1.08 | 1.18 | 26% |
+| All | 43 (16) | 0.83 | 1.42 | 0.79 | 1.12 | 23% |
+
+The 8 megathrust DARTs have observed first-wave peaks of 3–41 mm. They lean the same way as M1b (the USGS model is
+low), more strongly.
+
+**Gauges (informational):** 7 zone pairs reach H2 ≥ 0.3 m. Aida K 1.68 and κ 2.35 with leave-one-event-out factors;
+K 6.13 uncorrected.
+
+### 9.3 Option A: Sand Point 2020 from H0 (informational, n = 1, no verdict)
+
+| Bar | Value | Bar | Note |
+|---|---:|---|---|
+| Events | 1 | ≥ 4 | cannot pass |
+| DART first-wave within 20% | 2/3 | ≥ 2/3 | both inside are in-sample |
+| DART first-wave median | 0.82 | 0.8–1.25 | |
+| Far-field arrivals within 3% | – | ≥ 0.8 | no usable DART beyond 1500 km |
+| Gauge Aida K | 1.62 | 0.8–1.25 | one zone (Kahului) reaches 0.3 m |
+| Gauge Aida κ | 1.00 | ≤ 2.0 | one zone |
+
+- The two DARTs inside 20% are 46402 (0.82) and 46414 (0.86), both of which the authors inverted. The USGS model
+  gives 0.23 and 0.27 there.
+- The only held-out DART, 46413 (0.008), is a corrupted record (9.4). So there is no held-out evidence at all.
+- Nothing about the solver's skill can be read from this run.
+
+### 9.4 Post-look flags (found after the run; not part of the protocol)
+
+Two observed records carry artifacts that the metric's despike (5 robust σ over ±2 neighbours) does not remove:
+
+- **Sand Point 2020, DART 46413:** NDBC's event-mode record has multi-metre spikes on consecutive samples (65
+  flagged by the fetch). The first-wave peak reads 1.2–2.6 m at 1248 km.
+- **Kuril 2007, DART 52403:** one 15-s sample is 0.10 m high at the trigger (minute 356). The rest of the window is
+  smooth, so the first-wave peak is that one sample.
+
+Both are in the "other" group and on the primary line, and they are the whole "other, SNR ≥ 10" subset. They do not
+touch the decision row or the megathrust revision. Without them:
+
+- other, primary line: σ_ln 1.00 (with them 1.93);
+- all events pooled: σ_ln 0.76 (with them 1.04).
+
+A despike that catches these would be a new metric version, so it is not applied here.
+
+### 9.5 Lessons for the next prospective test
+
+- **Screen on DART event-mode coverage.** Most fresh Mw 7.5–8 events trigger few DARTs. The section 5 screen used
+  event metadata only, and 12 of the 24 events had fewer than 2 usable DARTs. NDBC publishes each buoy's mode and
+  trigger times, so the screen can check event-mode coverage from metadata before anything is compared.
+- **Tide fits:** the truth's tide fits pooled the prospective events (8.4), not V1's 29 events.
+- **The deferred M1a test (option C):** the watch list in 8.3 is unchanged by this run.

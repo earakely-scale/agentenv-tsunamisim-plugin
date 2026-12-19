@@ -5,7 +5,8 @@ Four rounds so far:
 - **Round 4 (2026-12-18)**, below. M1 split into M1a (the solver from published, tsunami-constrained
   sources, gated) and M1b (source scatter of raw USGS and few-DART inversions, reported), decision 10. M1a is
   recorded as failed. The solver is frozen, and the two fixes are to be tested prospectively (decision 16). The
-  protocol, and why the test has not run, are in `docs/v2/m1-prospective.md`.
+  protocol is in `docs/v2/m1-prospective.md`. The M1a test is deferred until enough sources exist; the runs of
+  2026-12-19 (Sand Point, informational, and a check of M1b's source error) are in its section 9.
 - **Round 3 (2026-12-18)**, further down. Timing diagnosis, a first-wave inversion with per-DART shifts, a richer slip
   basis, the Tier-1 gauge bar (κ ≤ 2.0, decision 9) and the bathymetry hash fix. Still fails, on DART amplitudes.
 - **Round 2 (2026-12-18)**, further down. This is the gate as redefined by the lead (`docs/v2/PLAN.md`, "Decisions
@@ -145,6 +146,18 @@ The lead asked for this on 2026-12-18. It uses the same runs and DARTs, scored w
   inversion).
 - This is post hoc, and M1a's held-out set covers 3 events only. It is calibration data for the prior, not a
   decision. The proposal above stays as written until the lead chooses.
+
+#### Prospective check of this calibration (2026-12-19)
+
+The raw-USGS megathrust numbers above were checked on 24 fresh events, under bands committed before the run
+(`docs/v2/m1-prospective.md`, sections 8.2 and 9).
+
+- **By the rule, the calibration is revised:** the median ratio was 0.51 against a band of 0.72–1.20; σ_ln was
+  0.44, inside its band.
+- **The evidence is thin.** Only 3 megathrust events had at least 2 usable DARTs, which leaves 1 held-out DART each,
+  and two of those 3 DARTs are at noise level. Most fresh Mw 7.5–8 events did not put distant DARTs into event mode.
+- **The revised (pooled) numbers are practically M1b's:** 73 DARTs, 14 events, median 0.83, σ_ln 0.62, σ between
+  0.44, σ within 0.45, 32% within 20%.
 
 What the gate computes (fixed before any result; `scripts/v2_m1a.py gate`):
 

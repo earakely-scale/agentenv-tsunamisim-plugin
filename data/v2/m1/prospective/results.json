@@ -1,0 +1,2103 @@
+{
+ "schema": "tsunamisim-v2-m1-prospective-results/1",
+ "what": "Prospective M1 results (docs/v2/m1-prospective.md): option A, Sand Point 2020 from H0 (informational); option B, the check of M1b's USGS-source error on 24 fresh events.",
+ "solver_version": "v2-linear-0.2",
+ "run_tag": "pacific_4m_sf0.985",
+ "option_a": {
+  "source": "sandpoint2020-santellanes2024-h0",
+  "run_dir": "runs/v2/m1p/hindcast/pacific_4m_sf0.985_pub/sandpoint2020-santellanes2024-h0",
+  "status": "informational (n = 1 event)",
+  "dart_all": {
+   "n": 3,
+   "n_events": 1,
+   "median_ratio": 0.8204479353084762,
+   "bias_exp_mean_ln": 0.1755260073056584,
+   "sigma_ln": 2.707699873664618,
+   "sigma_between_event": null,
+   "sigma_within_event": 2.707699873664618,
+   "within_20pct": 2,
+   "share_within_20pct": 0.6666666666666666,
+   "within_50pct": 2,
+   "share_within_50pct": 0.6666666666666666,
+   "event_bias": null
+  },
+  "dart_in_sample": {
+   "n": 2,
+   "n_events": 1,
+   "median_ratio": 0.8381984857217024,
+   "bias_exp_mean_ln": 0.8380105127181774,
+   "sigma_ln": 0.029953314399115596,
+   "sigma_between_event": null,
+   "sigma_within_event": 0.029953314399115596,
+   "within_20pct": 2,
+   "share_within_20pct": 1.0,
+   "within_50pct": 2,
+   "share_within_50pct": 1.0,
+   "event_bias": null
+  },
+  "dart_held_out": {
+   "n": 1,
+   "n_events": 1,
+   "median_ratio": 0.007700616374419977,
+   "bias_exp_mean_ln": 0.007700616374419977,
+   "sigma_ln": null,
+   "sigma_between_event": null,
+   "sigma_within_event": null,
+   "within_20pct": 0,
+   "share_within_20pct": 0.0,
+   "within_50pct": 0,
+   "share_within_50pct": 0.0,
+   "event_bias": null
+  },
+  "dart_snr_ge_10": {
+   "n": 1,
+   "n_events": 1,
+   "median_ratio": 0.007700616374419977,
+   "bias_exp_mean_ln": 0.007700616374419977,
+   "sigma_ln": null,
+   "sigma_between_event": null,
+   "sigma_within_event": null,
+   "within_20pct": 0,
+   "share_within_20pct": 0.0,
+   "within_50pct": 0,
+   "share_within_50pct": 0.0,
+   "event_bias": null
+  },
+  "gate_metric_info": {
+   "n": 3,
+   "n_events": 1,
+   "median_ratio": 0.8288179008726911,
+   "bias_exp_mean_ln": 0.1343134245582091,
+   "sigma_ln": 3.237841592104154,
+   "sigma_between_event": null,
+   "sigma_within_event": 3.237841592104154,
+   "within_20pct": 2,
+   "share_within_20pct": 0.6666666666666666,
+   "within_50pct": 2,
+   "share_within_50pct": 0.6666666666666666,
+   "event_bias": null
+  },
+  "arrivals": {
+   "n_far": 0,
+   "far_within_3pct": 0,
+   "far_median_err_pct": null,
+   "n_near": 2,
+   "near_within_3pct": 2
+  },
+  "gauges": {
+   "n": 1,
+   "K": 1.622738206572739,
+   "kappa": 1.0,
+   "n_dropped": 0
+  },
+  "gauge_pairs": [
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "CK-RAROTONGA",
+    "gauge": "ioc:raro",
+    "obs": 0.037,
+    "mod": 0.0,
+    "cell_depth_m": 1284.76171875,
+    "cell_offset_km": 4.08,
+    "factor": 3.6319394539279832,
+    "factor_level": "gauge",
+    "factor_n": 1,
+    "mod_corr": 0.0
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "CL-ANTOFAGASTA",
+    "gauge": "ioc:anto",
+    "obs": 0.065,
+    "mod": 0.02780095138269132,
+    "cell_depth_m": 83.0,
+    "cell_offset_km": 3.73,
+    "factor": 0.6486280491261256,
+    "factor_level": "gauge",
+    "factor_n": 1,
+    "mod_corr": 0.018032476859205334
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "CL-TALCAHUANO",
+    "gauge": "ioc:talc",
+    "obs": 0.103,
+    "mod": 0.03893017877731063,
+    "cell_depth_m": 21.547866821289062,
+    "cell_offset_km": 5.41,
+    "factor": 4.912591034962787,
+    "factor_level": "gauge",
+    "factor_n": 2,
+    "mod_corr": 0.19124804725091477
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "EC-GALAPAGOS",
+    "gauge": "ioc:balt",
+    "obs": 0.049,
+    "mod": 0.013506199768261248,
+    "cell_depth_m": 20.870988845825195,
+    "cell_offset_km": 1.89,
+    "factor": 3.5689968540324357,
+    "factor_level": "gauge",
+    "factor_n": 3,
+    "mod_corr": 0.048203584482858004
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "FJ-SUVA",
+    "gauge": "ioc:viti",
+    "obs": 0.049,
+    "mod": 0.011626683335980187,
+    "cell_depth_m": 65.58908081054688,
+    "cell_offset_km": 3.75,
+    "factor": 2.518961705391986,
+    "factor_level": "global",
+    "factor_n": 64,
+    "mod_corr": 0.029287170084053238
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "GU-APRA",
+    "gauge": "coops:1630000",
+    "obs": 0.058,
+    "mod": 0.0,
+    "cell_depth_m": 137.0754852294922,
+    "cell_offset_km": 2.73,
+    "factor": 1.4666012709363228,
+    "factor_level": "gauge",
+    "factor_n": 1,
+    "mod_corr": 0.0
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "HI-HILO",
+    "gauge": "coops:1617760",
+    "obs": 0.282,
+    "mod": 0.05283762756295634,
+    "cell_depth_m": 123.32722473144531,
+    "cell_offset_km": 4.67,
+    "factor": 4.7379925124136735,
+    "factor_level": "gauge",
+    "factor_n": 3,
+    "mod_corr": 0.2503442837669895
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "HI-HONOLULU",
+    "gauge": "coops:1612340",
+    "obs": 0.06,
+    "mod": 0.051907848267807144,
+    "cell_depth_m": 20.125221252441406,
+    "cell_offset_km": 3.7,
+    "factor": 0.9035220329259709,
+    "factor_level": "gauge",
+    "factor_n": 2,
+    "mod_corr": 0.04689988459174195
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "HI-KAHULUI",
+    "gauge": "coops:1615680",
+    "obs": 0.381,
+    "mod": 0.08916080228651015,
+    "cell_depth_m": 61.81733703613281,
+    "cell_offset_km": 8.61,
+    "factor": 2.6333133838485767,
+    "factor_level": "gauge",
+    "factor_n": 4,
+    "mod_corr": 0.23478833397574395
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "HI-KAWAIHAE",
+    "gauge": "coops:1617433",
+    "obs": 0.066,
+    "mod": 0.0231532484660266,
+    "cell_depth_m": 341.590576171875,
+    "cell_offset_km": 7.38,
+    "factor": 1.746984268838712,
+    "factor_level": "gauge",
+    "factor_n": 3,
+    "mod_corr": 0.04044836084266251
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "HI-NAWILIWILI",
+    "gauge": "coops:1611400",
+    "obs": 0.091,
+    "mod": 0.024549038078537484,
+    "cell_depth_m": 415.76226806640625,
+    "cell_offset_km": 5.94,
+    "factor": 2.3758104767046766,
+    "factor_level": "gauge",
+    "factor_n": 3,
+    "mod_corr": 0.0583238618600114
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "ID-SULAWESI-N",
+    "gauge": "ioc:bitu",
+    "obs": 0.078,
+    "mod": 0.0,
+    "cell_depth_m": 124.25,
+    "cell_offset_km": 8.45,
+    "factor": 2.518961705391986,
+    "factor_level": "global",
+    "factor_n": 64,
+    "mod_corr": 0.0
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "JP-BOSO",
+    "gauge": "ioc:mera",
+    "obs": 0.046,
+    "mod": 0.011984935062844893,
+    "cell_depth_m": 157.0,
+    "cell_offset_km": 6.19,
+    "factor": 3.4249704816828985,
+    "factor_level": "gauge",
+    "factor_n": 1,
+    "mod_corr": 0.041048048815130134
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "JP-HOKKAIDO-E",
+    "gauge": "ioc:hana",
+    "obs": 0.046,
+    "mod": 0.01651665848486459,
+    "cell_depth_m": 11.483344078063965,
+    "cell_offset_km": 5.59,
+    "factor": 0.7231205321732245,
+    "factor_level": "gauge",
+    "factor_n": 2,
+    "mod_corr": 0.011943534873298686
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "JP-KII",
+    "gauge": "ioc:kusm",
+    "obs": 0.059,
+    "mod": 0.0,
+    "cell_depth_m": 55.22523498535156,
+    "cell_offset_km": 5.2,
+    "factor": 3.0647251526808383,
+    "factor_level": "gauge",
+    "factor_n": 1,
+    "mod_corr": 0.0
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "JP-SANRIKU",
+    "gauge": "ioc:ofun",
+    "obs": 0.032,
+    "mod": 0.021894370046441784,
+    "cell_depth_m": 78.5,
+    "cell_offset_km": 6.1,
+    "factor": 1.5306201906673575,
+    "factor_level": "region",
+    "factor_n": 4,
+    "mod_corr": 0.03351196485502641
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "KI-KIRITIMATI",
+    "gauge": "ioc:xmas",
+    "obs": 0.046,
+    "mod": 0.015352777158645248,
+    "cell_depth_m": 594.0,
+    "cell_offset_km": 3.57,
+    "factor": 0.7348298222196916,
+    "factor_level": "gauge",
+    "factor_n": 2,
+    "mod_corr": 0.01128167851006583
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "KI-TARAWA",
+    "gauge": "ioc:tara",
+    "obs": 0.075,
+    "mod": 0.0,
+    "cell_depth_m": 364.7280578613281,
+    "cell_offset_km": 3.37,
+    "factor": 2.518961705391986,
+    "factor_level": "global",
+    "factor_n": 64,
+    "mod_corr": 0.0
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "MH-MAJURO",
+    "gauge": "ioc:marsh",
+    "obs": 0.068,
+    "mod": 0.01240822798599208,
+    "cell_depth_m": 203.0,
+    "cell_offset_km": 0.94,
+    "factor": 2.518961705391986,
+    "factor_level": "global",
+    "factor_n": 64,
+    "mod_corr": 0.03125585112848718
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "NC-LOYALTY",
+    "gauge": "ioc:lifo",
+    "obs": 0.038,
+    "mod": 0.0,
+    "cell_depth_m": 180.25,
+    "cell_offset_km": 3.02,
+    "factor": 2.518961705391986,
+    "factor_level": "global",
+    "factor_n": 64,
+    "mod_corr": 0.0
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "NZ-EAST",
+    "gauge": "ioc:gist",
+    "obs": 0.06,
+    "mod": 0.02865629962222695,
+    "cell_depth_m": 20.0,
+    "cell_offset_km": 7.23,
+    "factor": 1.0076866828329896,
+    "factor_level": "gauge",
+    "factor_n": 2,
+    "mod_corr": 0.02887657150859013
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "NZ-KERMADEC",
+    "gauge": "ioc:rbct",
+    "obs": 0.026,
+    "mod": 0.0,
+    "cell_depth_m": 213.25,
+    "cell_offset_km": 2.29,
+    "factor": 3.6356846726942615,
+    "factor_level": "gauge",
+    "factor_n": 2,
+    "mod_corr": 0.0
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "PE-CALLAO",
+    "gauge": "ioc:call",
+    "obs": 0.117,
+    "mod": 0.01537621520063713,
+    "cell_depth_m": 17.0,
+    "cell_offset_km": 3.97,
+    "factor": 0.6436331131495321,
+    "factor_level": "gauge",
+    "factor_n": 1,
+    "mod_corr": 0.009896641258043234
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "PF-MARQUESAS",
+    "gauge": "ioc:nuku",
+    "obs": 0.092,
+    "mod": 0.020818671479377212,
+    "cell_depth_m": 232.52169799804688,
+    "cell_offset_km": 6.01,
+    "factor": 7.0045471089439975,
+    "factor_level": "gauge",
+    "factor_n": 3,
+    "mod_corr": 0.14582536512292651
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "PF-TAHITI",
+    "gauge": "ioc:pape",
+    "obs": 0.031,
+    "mod": 0.01428099118581675,
+    "cell_depth_m": 847.7464599609375,
+    "cell_offset_km": 3.74,
+    "factor": 1.1769876497009568,
+    "factor_level": "gauge",
+    "factor_n": 1,
+    "mod_corr": 0.01680855025119454
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "PG-MANUS",
+    "gauge": "ioc:lomb",
+    "obs": 0.04,
+    "mod": 0.0,
+    "cell_depth_m": 205.71327209472656,
+    "cell_offset_km": 6.49,
+    "factor": 2.8869313030384935,
+    "factor_level": "gauge",
+    "factor_n": 1,
+    "mod_corr": 0.0
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "PH-MINDANAO",
+    "gauge": "ioc:davo",
+    "obs": 0.061,
+    "mod": 0.010444642615444505,
+    "cell_depth_m": 148.75,
+    "cell_offset_km": 9.75,
+    "factor": 2.518961705391986,
+    "factor_level": "global",
+    "factor_n": 64,
+    "mod_corr": 0.026309654774809905
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "RU-KAMCHATKA",
+    "gauge": "ioc:petr",
+    "obs": 0.026,
+    "mod": 0.0,
+    "cell_depth_m": 19.0,
+    "cell_offset_km": 5.87,
+    "factor": 2.518961705391986,
+    "factor_level": "global",
+    "factor_n": 64,
+    "mod_corr": 0.0
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "RU-KURILS",
+    "gauge": "ioc:kuri",
+    "obs": 0.044,
+    "mod": 0.0,
+    "cell_depth_m": 26.25,
+    "cell_offset_km": 3.67,
+    "factor": 2.518961705391986,
+    "factor_level": "global",
+    "factor_n": 64,
+    "mod_corr": 0.0
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "SB-HONIARA",
+    "gauge": "ioc:solo",
+    "obs": 0.048,
+    "mod": 0.02881774165211077,
+    "cell_depth_m": 33.10761260986328,
+    "cell_offset_km": 1.32,
+    "factor": 2.518961705391986,
+    "factor_level": "global",
+    "factor_n": 64,
+    "mod_corr": 0.07259078765754662
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "SV-ACAJUTLA",
+    "gauge": "ioc:acaj",
+    "obs": 0.239,
+    "mod": 0.0,
+    "cell_depth_m": 27.25,
+    "cell_offset_km": 6.74,
+    "factor": 1.3726615147003987,
+    "factor_level": "gauge",
+    "factor_n": 1,
+    "mod_corr": 0.0
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "TO-TONGATAPU",
+    "gauge": "ioc:nkfa",
+    "obs": 0.053,
+    "mod": 0.0373399106786656,
+    "cell_depth_m": 14.08311653137207,
+    "cell_offset_km": 4.59,
+    "factor": 2.518961705391986,
+    "factor_level": "global",
+    "factor_n": 64,
+    "mod_corr": 0.09405780508231594
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "VU-EFATE",
+    "gauge": "ioc:vanu",
+    "obs": 0.15,
+    "mod": 0.010332529174942765,
+    "cell_depth_m": 302.0,
+    "cell_offset_km": 7.98,
+    "factor": 4.17862372159088,
+    "factor_level": "gauge",
+    "factor_n": 5,
+    "mod_corr": 0.043175751514445686
+   },
+   {
+    "event": "2020-10-19-sand-point",
+    "zone": "WS-APIA",
+    "gauge": "ioc:upol",
+    "obs": 0.063,
+    "mod": 0.044613337366640166,
+    "cell_depth_m": 133.0,
+    "cell_offset_km": 6.66,
+    "factor": 1.1799588051480792,
+    "factor_level": "gauge",
+    "factor_n": 1,
+    "mod_corr": 0.05264190025280888
+   }
+  ],
+  "criteria": {
+   "events": {
+    "value": 1,
+    "bar": ">= 4",
+    "pass": false
+   },
+   "dart_fw_share_within_20pct": {
+    "value": 0.6666666666666666,
+    "bar": ">= 2/3",
+    "pass": true
+   },
+   "dart_fw_median_ratio": {
+    "value": 0.8204479353084762,
+    "bar": "0.8-1.25",
+    "pass": true
+   },
+   "far_field_arrivals_within_3pct": {
+    "value": null,
+    "bar": ">= 0.8",
+    "pass": false
+   },
+   "gauge_aida_K": {
+    "value": 1.622738206572739,
+    "bar": "0.8-1.25",
+    "pass": false
+   },
+   "gauge_aida_kappa": {
+    "value": 1.0,
+    "bar": "<= 2.0",
+    "pass": true
+   }
+  },
+  "post_look": {
+   "what": "found after the run; not part of the protocol",
+   "flagged_records": [
+    {
+     "station": "46413",
+     "role": "held-out",
+     "why": "NDBC event-mode record with multi-metre spikes on consecutive samples (65 flagged); first-wave peak 1.2-2.6 m at 1248 km"
+    }
+   ],
+   "dart_all_without_flagged": {
+    "n": 2,
+    "n_events": 1,
+    "median_ratio": 0.8381984857217024,
+    "bias_exp_mean_ln": 0.8380105127181774,
+    "sigma_ln": 0.029953314399115596,
+    "sigma_between_event": null,
+    "sigma_within_event": 0.029953314399115596,
+    "within_20pct": 2,
+    "share_within_20pct": 1.0,
+    "within_50pct": 2,
+    "share_within_50pct": 1.0,
+    "event_bias": null
+   }
+  }
+ },
+ "option_b": {
+  "tag": "pacific_4m_sf0.985",
+  "events": {
+   "2006-05-03-tonga": {
+    "megathrust": true,
+    "n_usable": 0,
+    "selected": false,
+    "excluded_why": "0 usable DART(s) in the raw run (need 2)",
+    "inversion_darts_left_out": [],
+    "n_primary_scored": 0,
+    "n_all_scored": 0
+   },
+   "2007-01-13-kuril": {
+    "megathrust": false,
+    "n_usable": 8,
+    "selected": true,
+    "excluded_why": null,
+    "inversion_darts_left_out": [
+     "21414",
+     "46413",
+     "52405"
+    ],
+    "n_primary_scored": 5,
+    "n_all_scored": 8
+   },
+   "2007-01-21-molucca-sea": {
+    "megathrust": true,
+    "n_usable": 0,
+    "selected": false,
+    "excluded_why": "0 usable DART(s) in the raw run (need 2)",
+    "inversion_darts_left_out": [],
+    "n_primary_scored": 0,
+    "n_all_scored": 0
+   },
+   "2007-04-01-solomon": {
+    "megathrust": true,
+    "n_usable": 1,
+    "selected": false,
+    "excluded_why": "1 usable DART(s) in the raw run (need 2)",
+    "inversion_darts_left_out": [],
+    "n_primary_scored": 0,
+    "n_all_scored": 1
+   },
+   "2009-01-03-manokwari": {
+    "megathrust": false,
+    "n_usable": 0,
+    "selected": false,
+    "excluded_why": "0 usable DART(s) in the raw run (need 2)",
+    "inversion_darts_left_out": [],
+    "n_primary_scored": 0,
+    "n_all_scored": 0
+   },
+   "2009-03-19-tonga": {
+    "megathrust": true,
+    "n_usable": 2,
+    "selected": true,
+    "excluded_why": null,
+    "inversion_darts_left_out": [
+     "51426"
+    ],
+    "n_primary_scored": 1,
+    "n_all_scored": 2
+   },
+   "2009-10-07-vanuatu": {
+    "megathrust": true,
+    "n_usable": 0,
+    "selected": false,
+    "excluded_why": "0 usable DART(s) in the raw run (need 2)",
+    "inversion_darts_left_out": [],
+    "n_primary_scored": 0,
+    "n_all_scored": 0
+   },
+   "2011-07-06-kermadec": {
+    "megathrust": false,
+    "n_usable": 1,
+    "selected": false,
+    "excluded_why": "1 usable DART(s) in the raw run (need 2)",
+    "inversion_darts_left_out": [],
+    "n_primary_scored": 0,
+    "n_all_scored": 1
+   },
+   "2012-08-31-philippines": {
+    "megathrust": true,
+    "n_usable": 1,
+    "selected": false,
+    "excluded_why": "1 usable DART(s) in the raw run (need 2)",
+    "inversion_darts_left_out": [],
+    "n_primary_scored": 0,
+    "n_all_scored": 1
+   },
+   "2013-01-05-craig": {
+    "megathrust": false,
+    "n_usable": 6,
+    "selected": true,
+    "excluded_why": null,
+    "inversion_darts_left_out": [
+     "46409",
+     "46410",
+     "46419"
+    ],
+    "n_primary_scored": 3,
+    "n_all_scored": 6
+   },
+   "2014-04-12-solomon": {
+    "megathrust": false,
+    "n_usable": 2,
+    "selected": true,
+    "excluded_why": null,
+    "inversion_darts_left_out": [
+     "52406"
+    ],
+    "n_primary_scored": 1,
+    "n_all_scored": 2
+   },
+   "2014-04-19-bougainville": {
+    "megathrust": true,
+    "n_usable": 0,
+    "selected": false,
+    "excluded_why": "0 usable DART(s) in the raw run (need 2)",
+    "inversion_darts_left_out": [],
+    "n_primary_scored": 0,
+    "n_all_scored": 0
+   },
+   "2015-03-29-new-britain": {
+    "megathrust": true,
+    "n_usable": 2,
+    "selected": true,
+    "excluded_why": null,
+    "inversion_darts_left_out": [
+     "52403"
+    ],
+    "n_primary_scored": 1,
+    "n_all_scored": 2
+   },
+   "2016-12-08-solomon": {
+    "megathrust": false,
+    "n_usable": 3,
+    "selected": true,
+    "excluded_why": null,
+    "inversion_darts_left_out": [
+     "55012",
+     "55023"
+    ],
+    "n_primary_scored": 1,
+    "n_all_scored": 3
+   },
+   "2016-12-25-chiloe": {
+    "megathrust": true,
+    "n_usable": 0,
+    "selected": false,
+    "excluded_why": "0 usable DART(s) in the raw run (need 2)",
+    "inversion_darts_left_out": [],
+    "n_primary_scored": 0,
+    "n_all_scored": 0
+   },
+   "2017-07-17-komandorski": {
+    "megathrust": false,
+    "n_usable": 3,
+    "selected": true,
+    "excluded_why": null,
+    "inversion_darts_left_out": [
+     "46408",
+     "46413"
+    ],
+    "n_primary_scored": 1,
+    "n_all_scored": 3
+   },
+   "2017-09-08-tehuantepec": {
+    "megathrust": false,
+    "n_usable": 3,
+    "selected": true,
+    "excluded_why": null,
+    "inversion_darts_left_out": [
+     "32411",
+     "43413"
+    ],
+    "n_primary_scored": 1,
+    "n_all_scored": 3
+   },
+   "2018-01-23-gulf-of-alaska": {
+    "megathrust": false,
+    "n_usable": 4,
+    "selected": true,
+    "excluded_why": null,
+    "inversion_darts_left_out": [
+     "46409",
+     "46410"
+    ],
+    "n_primary_scored": 2,
+    "n_all_scored": 3
+   },
+   "2018-12-05-new-caledonia": {
+    "megathrust": false,
+    "n_usable": 0,
+    "selected": false,
+    "excluded_why": "0 usable DART(s) in the raw run (need 2)",
+    "inversion_darts_left_out": [],
+    "n_primary_scored": 0,
+    "n_all_scored": 0
+   },
+   "2019-05-14-new-ireland": {
+    "megathrust": false,
+    "n_usable": 1,
+    "selected": false,
+    "excluded_why": "1 usable DART(s) in the raw run (need 2)",
+    "inversion_darts_left_out": [],
+    "n_primary_scored": 0,
+    "n_all_scored": 1
+   },
+   "2020-03-25-kuril": {
+    "megathrust": true,
+    "n_usable": 2,
+    "selected": true,
+    "excluded_why": null,
+    "inversion_darts_left_out": [
+     "21416"
+    ],
+    "n_primary_scored": 1,
+    "n_all_scored": 2
+   },
+   "2020-10-19-sand-point": {
+    "megathrust": false,
+    "n_usable": 3,
+    "selected": true,
+    "excluded_why": null,
+    "inversion_darts_left_out": [
+     "46402",
+     "46414"
+    ],
+    "n_primary_scored": 1,
+    "n_all_scored": 3
+   },
+   "2023-05-19-loyalty": {
+    "megathrust": false,
+    "n_usable": 2,
+    "selected": true,
+    "excluded_why": null,
+    "inversion_darts_left_out": [
+     "52406"
+    ],
+    "n_primary_scored": 1,
+    "n_all_scored": 2
+   },
+   "2026-08-14-flores-sea": {
+    "megathrust": true,
+    "n_usable": 0,
+    "selected": false,
+    "excluded_why": "0 usable DART(s) in the raw run (need 2)",
+    "inversion_darts_left_out": [],
+    "n_primary_scored": 0,
+    "n_all_scored": 0
+   }
+  },
+  "lines": {
+   "primary_m1b_like": {
+    "megathrust": {
+     "all_darts": {
+      "stats": {
+       "n": 3,
+       "n_events": 3,
+       "median_ratio": 0.5125554211876402,
+       "bias_exp_mean_ln": 0.46040406592154026,
+       "sigma_ln": 0.44415201435824514,
+       "sigma_between_event": 0.44415201435824514,
+       "sigma_within_event": null,
+       "within_20pct": 0,
+       "share_within_20pct": 0.0,
+       "within_50pct": 2,
+       "share_within_50pct": 0.6666666666666666,
+       "event_bias": {
+        "2009-03-19-tonga": 0.5125554211876402,
+        "2015-03-29-new-britain": 0.28262774176071837,
+        "2020-03-25-kuril": 0.6736926840795475
+       }
+      },
+      "band_90": {
+       "median_ratio": [
+        0.7189464823357437,
+        1.204656673545197
+       ],
+       "sigma_ln": [
+        0.4214645076300524,
+        0.7609530779180933
+       ],
+       "share_within_20pct": [
+        0.17543859649122806,
+        0.45454545454545453
+       ]
+      },
+      "prediction": {
+       "n": 70,
+       "n_events": 11,
+       "median_ratio": 0.8434141269142117,
+       "bias_exp_mean_ln": 0.8102015175441432,
+       "sigma_ln": 0.6206824599233717,
+       "sigma_between_event": 0.47457952484737037,
+       "sigma_within_event": 0.44502211905292277,
+       "share_within_20pct": 0.32857142857142857,
+       "share_within_50pct": 0.7142857142857143
+      },
+      "median_inside": false,
+      "sigma_ln_inside": true,
+      "holds": false,
+      "predictive_band_90_info": {
+       "median_ratio": [
+        0.5547947561727257,
+        1.3875041315141952
+       ],
+       "sigma_ln": [
+        0.2477422570396966,
+        0.846045346369546
+       ],
+       "share_within_20pct": [
+        0.1,
+        0.5357142857142857
+       ]
+      },
+      "inside_predictive_info": {
+       "median_inside": false,
+       "sigma_ln_inside": true,
+       "holds": false
+      }
+     },
+     "snr_ge_10": {
+      "stats": {
+       "n": 0,
+       "n_events": 0,
+       "median_ratio": null,
+       "bias_exp_mean_ln": null,
+       "sigma_ln": null,
+       "sigma_between_event": null,
+       "sigma_within_event": null,
+       "within_20pct": null,
+       "share_within_20pct": null,
+       "within_50pct": null,
+       "share_within_50pct": null,
+       "event_bias": null
+      },
+      "band_90": {
+       "median_ratio": [
+        0.5383104523061942,
+        1.4914496104405253
+       ],
+       "sigma_ln": [
+        0.3777745656312138,
+        0.9506819939736157
+       ],
+       "share_within_20pct": [
+        0.0,
+        0.6111111111111112
+       ]
+      },
+      "prediction": {
+       "n": 31,
+       "n_events": 6,
+       "median_ratio": 0.9504139576482535,
+       "bias_exp_mean_ln": 0.8571208438397495,
+       "sigma_ln": 0.6318203085172016,
+       "sigma_between_event": 0.9313052720091275,
+       "sigma_within_event": 0.29463329425290796,
+       "share_within_20pct": 0.3870967741935484,
+       "share_within_50pct": 0.7096774193548387
+      },
+      "median_inside": null,
+      "sigma_ln_inside": null,
+      "holds": false
+     }
+    },
+    "other": {
+     "all_darts": {
+      "stats": {
+       "n": 16,
+       "n_events": 9,
+       "median_ratio": 0.6773196602048432,
+       "bias_exp_mean_ln": 0.3738668159812094,
+       "sigma_ln": 1.9338192643023346,
+       "sigma_between_event": 2.1514257830073173,
+       "sigma_within_event": 1.078656238841157,
+       "within_20pct": 3,
+       "share_within_20pct": 0.1875,
+       "within_50pct": 5,
+       "share_within_50pct": 0.3125,
+       "event_bias": {
+        "2007-01-13-kuril": 0.5373215035259218,
+        "2013-01-05-craig": 0.34564542256167946,
+        "2014-04-12-solomon": 0.33906799873650484,
+        "2016-12-08-solomon": 0.8898669538512942,
+        "2017-07-17-komandorski": 0.05487299721709496,
+        "2017-09-08-tehuantepec": 1.626874416487774,
+        "2018-01-23-gulf-of-alaska": 1.671617203092937,
+        "2020-10-19-sand-point": 0.0009978597820679183,
+        "2023-05-19-loyalty": 1.0489128271050256
+       }
+      },
+      "band_90": {
+       "median_ratio": [
+        0.05561370814585277,
+        0.8159360529528982
+       ],
+       "sigma_ln": [
+        0.23907408509560668,
+        1.4600355334527444
+       ],
+       "share_within_20pct": [
+        0.0,
+        0.6
+       ]
+      },
+      "prediction": {
+       "n": 10,
+       "n_events": 4,
+       "median_ratio": 0.7648871320181365,
+       "bias_exp_mean_ln": 0.43938653443582887,
+       "sigma_ln": 1.151848053575973,
+       "sigma_between_event": 1.4995925798942171,
+       "sigma_within_event": 0.11511096725217505,
+       "share_within_20pct": 0.4,
+       "share_within_50pct": 0.7
+      },
+      "median_inside": true,
+      "sigma_ln_inside": false,
+      "holds": false,
+      "predictive_band_90_info": {
+       "median_ratio": [
+        0.26519468310866123,
+        0.8159360529528982
+       ],
+       "sigma_ln": [
+        0.6977630435887349,
+        1.3798428381188468
+       ],
+       "share_within_20pct": [
+        0.0,
+        0.5517241379310345
+       ]
+      },
+      "inside_predictive_info": {
+       "median_inside": true,
+       "sigma_ln_inside": false,
+       "holds": false
+      }
+     },
+     "snr_ge_10": {
+      "stats": {
+       "n": 2,
+       "n_events": 2,
+       "median_ratio": 0.027999973329288053,
+       "bias_exp_mean_ln": 0.00740839864099342,
+       "sigma_ln": 2.8351542835336048,
+       "sigma_between_event": 2.8351542835336048,
+       "sigma_within_event": null,
+       "within_20pct": 0,
+       "share_within_20pct": 0.0,
+       "within_50pct": 0,
+       "share_within_50pct": 0.0,
+       "event_bias": {
+        "2007-01-13-kuril": 0.055002086876508184,
+        "2020-10-19-sand-point": 0.0009978597820679183
+       }
+      },
+      "band_90": null,
+      "prediction": {
+       "n": 0,
+       "n_events": 0,
+       "median_ratio": null,
+       "bias_exp_mean_ln": null,
+       "sigma_ln": null,
+       "sigma_between_event": null,
+       "sigma_within_event": null,
+       "share_within_20pct": null,
+       "share_within_50pct": null
+      },
+      "median_inside": null,
+      "sigma_ln_inside": null,
+      "holds": null
+     }
+    },
+    "all": {
+     "all_darts": {
+      "stats": {
+       "n": 19,
+       "n_events": 12,
+       "median_ratio": 0.5125554211876402,
+       "bias_exp_mean_ln": 0.38636174039745613,
+       "sigma_ln": 1.7732410718501237,
+       "sigma_between_event": 1.7735750917125288,
+       "sigma_within_event": 1.078656238841157,
+       "within_20pct": 3,
+       "share_within_20pct": 0.15789473684210525,
+       "within_50pct": 7,
+       "share_within_50pct": 0.3684210526315789,
+       "event_bias": {
+        "2007-01-13-kuril": 0.5373215035259218,
+        "2009-03-19-tonga": 0.5125554211876402,
+        "2013-01-05-craig": 0.34564542256167946,
+        "2014-04-12-solomon": 0.33906799873650484,
+        "2015-03-29-new-britain": 0.28262774176071837,
+        "2016-12-08-solomon": 0.8898669538512942,
+        "2017-07-17-komandorski": 0.05487299721709496,
+        "2017-09-08-tehuantepec": 1.626874416487774,
+        "2018-01-23-gulf-of-alaska": 1.671617203092937,
+        "2020-03-25-kuril": 0.6736926840795475,
+        "2020-10-19-sand-point": 0.0009978597820679183,
+        "2023-05-19-loyalty": 1.0489128271050256
+       }
+      },
+      "band_90": {
+       "median_ratio": [
+        0.7189464823357437,
+        0.9818964625315301
+       ],
+       "sigma_ln": [
+        0.5062422971395002,
+        0.9308827184516693
+       ],
+       "share_within_20pct": [
+        0.18866557287394042,
+        0.4576271186440678
+       ]
+      },
+      "prediction": {
+       "n": 80,
+       "n_events": 15,
+       "median_ratio": 0.8278075131455838,
+       "bias_exp_mean_ln": 0.7505415912598888,
+       "sigma_ln": 0.7273937811064984,
+       "sigma_between_event": 0.9944040920427737,
+       "sigma_within_event": 0.4254253927003356,
+       "share_within_20pct": 0.3375,
+       "share_within_50pct": 0.7125
+      },
+      "median_inside": false,
+      "sigma_ln_inside": false,
+      "holds": false,
+      "predictive_band_90_info": {
+       "median_ratio": [
+        0.7002803687074622,
+        1.0623146518306463
+       ],
+       "sigma_ln": [
+        0.4866555277332452,
+        0.9605639645303718
+       ],
+       "share_within_20pct": [
+        0.17647058823529413,
+        0.4657534246575342
+       ]
+      },
+      "inside_predictive_info": {
+       "median_inside": false,
+       "sigma_ln_inside": false,
+       "holds": false
+      }
+     },
+     "snr_ge_10": {
+      "stats": {
+       "n": 2,
+       "n_events": 2,
+       "median_ratio": 0.027999973329288053,
+       "bias_exp_mean_ln": 0.00740839864099342,
+       "sigma_ln": 2.8351542835336048,
+       "sigma_between_event": 2.8351542835336048,
+       "sigma_within_event": null,
+       "within_20pct": 0,
+       "share_within_20pct": 0.0,
+       "within_50pct": 0,
+       "share_within_50pct": 0.0,
+       "event_bias": {
+        "2007-01-13-kuril": 0.055002086876508184,
+        "2020-10-19-sand-point": 0.0009978597820679183
+       }
+      },
+      "band_90": {
+       "median_ratio": [
+        0.5383104523061942,
+        1.4914496104405253
+       ],
+       "sigma_ln": [
+        0.3777522233066696,
+        0.9507145644541999
+       ],
+       "share_within_20pct": [
+        0.0,
+        0.6111111111111112
+       ]
+      },
+      "prediction": {
+       "n": 31,
+       "n_events": 6,
+       "median_ratio": 0.9504139576482535,
+       "bias_exp_mean_ln": 0.8571208438397495,
+       "sigma_ln": 0.6318203085172016,
+       "sigma_between_event": 0.9313052720091275,
+       "sigma_within_event": 0.29463329425290796,
+       "share_within_20pct": 0.3870967741935484,
+       "share_within_50pct": 0.7096774193548387
+      },
+      "median_inside": false,
+      "sigma_ln_inside": false,
+      "holds": false,
+      "predictive_band_90_info": {
+       "median_ratio": [
+        0.17234511541411393,
+        1.5400533695615337
+       ],
+       "sigma_ln": [
+        0.0,
+        1.3224596001029814
+       ],
+       "share_within_20pct": [
+        0.0,
+        0.6470588235294118
+       ]
+      },
+      "inside_predictive_info": {
+       "median_inside": false,
+       "sigma_ln_inside": false,
+       "holds": false
+      }
+     }
+    }
+   },
+   "all_usable_darts": {
+    "megathrust": {
+     "all_darts": {
+      "stats": {
+       "n": 8,
+       "n_events": 5,
+       "median_ratio": 0.5733859403194085,
+       "bias_exp_mean_ln": 0.488790016337581,
+       "sigma_ln": 0.5839916191822847,
+       "sigma_between_event": 0.49851601949785335,
+       "sigma_within_event": 0.3353519863447977,
+       "within_20pct": 1,
+       "share_within_20pct": 0.125,
+       "within_50pct": 5,
+       "share_within_50pct": 0.625,
+       "event_bias": {
+        "2007-04-01-solomon": 0.275892082695952,
+        "2009-03-19-tonga": 0.7542018582415141,
+        "2012-08-31-philippines": 0.7990294865021281,
+        "2015-03-29-new-britain": 0.24660451113399026,
+        "2020-03-25-kuril": 0.6536566291678612
+       }
+      },
+      "band_90": {
+       "median_ratio": [
+        0.7189464823357437,
+        1.204656673545197
+       ],
+       "sigma_ln": [
+        0.4214645076300524,
+        0.7609530779180933
+       ],
+       "share_within_20pct": [
+        0.17543859649122806,
+        0.45454545454545453
+       ]
+      },
+      "prediction": {
+       "n": 70,
+       "n_events": 11,
+       "median_ratio": 0.8434141269142117,
+       "bias_exp_mean_ln": 0.8102015175441432,
+       "sigma_ln": 0.6206824599233717,
+       "sigma_between_event": 0.47457952484737037,
+       "sigma_within_event": 0.44502211905292277,
+       "share_within_20pct": 0.32857142857142857,
+       "share_within_50pct": 0.7142857142857143
+      },
+      "median_inside": false,
+      "sigma_ln_inside": true,
+      "holds": false,
+      "predictive_band_90_info": {
+       "median_ratio": [
+        0.6463943610648235,
+        1.3172732878268625
+       ],
+       "sigma_ln": [
+        0.29090133650305516,
+        0.8022321004210421
+       ],
+       "share_within_20pct": [
+        0.13043478260869565,
+        0.5
+       ]
+      },
+      "inside_predictive_info": {
+       "median_inside": false,
+       "sigma_ln_inside": true,
+       "holds": false
+      }
+     },
+     "snr_ge_10": {
+      "stats": {
+       "n": 0,
+       "n_events": 0,
+       "median_ratio": null,
+       "bias_exp_mean_ln": null,
+       "sigma_ln": null,
+       "sigma_between_event": null,
+       "sigma_within_event": null,
+       "within_20pct": null,
+       "share_within_20pct": null,
+       "within_50pct": null,
+       "share_within_50pct": null,
+       "event_bias": null
+      },
+      "band_90": {
+       "median_ratio": [
+        0.5383104523061942,
+        1.4914496104405253
+       ],
+       "sigma_ln": [
+        0.3777745656312138,
+        0.9506819939736157
+       ],
+       "share_within_20pct": [
+        0.0,
+        0.6111111111111112
+       ]
+      },
+      "prediction": {
+       "n": 31,
+       "n_events": 6,
+       "median_ratio": 0.9504139576482535,
+       "bias_exp_mean_ln": 0.8571208438397495,
+       "sigma_ln": 0.6318203085172016,
+       "sigma_between_event": 0.9313052720091275,
+       "sigma_within_event": 0.29463329425290796,
+       "share_within_20pct": 0.3870967741935484,
+       "share_within_50pct": 0.7096774193548387
+      },
+      "median_inside": null,
+      "sigma_ln_inside": null,
+      "holds": false
+     }
+    },
+    "other": {
+     "all_darts": {
+      "stats": {
+       "n": 35,
+       "n_events": 11,
+       "median_ratio": 1.0489128271050256,
+       "bias_exp_mean_ln": 0.5022764012991717,
+       "sigma_ln": 1.553192965759841,
+       "sigma_between_event": 1.080346652815823,
+       "sigma_within_event": 1.1807356783763758,
+       "within_20pct": 9,
+       "share_within_20pct": 0.2571428571428571,
+       "within_50pct": 14,
+       "share_within_50pct": 0.4,
+       "event_bias": {
+        "2007-01-13-kuril": 0.8140553410284908,
+        "2011-07-06-kermadec": 1.0629341915810824,
+        "2013-01-05-craig": 0.4852023723532169,
+        "2014-04-12-solomon": 0.6301307203491526,
+        "2016-12-08-solomon": 0.9480891393518079,
+        "2017-07-17-komandorski": 0.060399658314589925,
+        "2017-09-08-tehuantepec": 1.6251400943366068,
+        "2018-01-23-gulf-of-alaska": 1.5552205875120382,
+        "2019-05-14-new-ireland": 0.10866407552762151,
+        "2020-10-19-sand-point": 0.039578815201242776,
+        "2023-05-19-loyalty": 1.2541323601971162
+       }
+      },
+      "band_90": {
+       "median_ratio": [
+        0.05561370814585277,
+        0.8159360529528982
+       ],
+       "sigma_ln": [
+        0.23907408509560668,
+        1.4600355334527444
+       ],
+       "share_within_20pct": [
+        0.0,
+        0.6
+       ]
+      },
+      "prediction": {
+       "n": 10,
+       "n_events": 4,
+       "median_ratio": 0.7648871320181365,
+       "bias_exp_mean_ln": 0.43938653443582887,
+       "sigma_ln": 1.151848053575973,
+       "sigma_between_event": 1.4995925798942171,
+       "sigma_within_event": 0.11511096725217505,
+       "share_within_20pct": 0.4,
+       "share_within_50pct": 0.7
+      },
+      "median_inside": false,
+      "sigma_ln_inside": false,
+      "holds": false,
+      "predictive_band_90_info": {
+       "median_ratio": [
+        0.45650214517576115,
+        0.8159360529528982
+       ],
+       "sigma_ln": [
+        0.7301523886915026,
+        1.3615233465634888
+       ],
+       "share_within_20pct": [
+        0.18181818181818182,
+        0.5405405405405406
+       ]
+      },
+      "inside_predictive_info": {
+       "median_inside": false,
+       "sigma_ln_inside": false,
+       "holds": false
+      }
+     },
+     "snr_ge_10": {
+      "stats": {
+       "n": 3,
+       "n_events": 3,
+       "median_ratio": 0.055002086876508184,
+       "bias_exp_mean_ln": 0.04154219616306183,
+       "sigma_ln": 3.5967435992136974,
+       "sigma_between_event": 3.5967435992136974,
+       "sigma_within_event": null,
+       "within_20pct": 0,
+       "share_within_20pct": 0.0,
+       "within_50pct": 1,
+       "share_within_50pct": 0.3333333333333333,
+       "event_bias": {
+        "2007-01-13-kuril": 0.055002086876508184,
+        "2017-09-08-tehuantepec": 1.3062300473016069,
+        "2020-10-19-sand-point": 0.0009978597820679183
+       }
+      },
+      "band_90": null,
+      "prediction": {
+       "n": 0,
+       "n_events": 0,
+       "median_ratio": null,
+       "bias_exp_mean_ln": null,
+       "sigma_ln": null,
+       "sigma_between_event": null,
+       "sigma_within_event": null,
+       "share_within_20pct": null,
+       "share_within_50pct": null
+      },
+      "median_inside": null,
+      "sigma_ln_inside": null,
+      "holds": null
+     }
+    },
+    "all": {
+     "all_darts": {
+      "stats": {
+       "n": 43,
+       "n_events": 16,
+       "median_ratio": 0.8332441493628958,
+       "bias_exp_mean_ln": 0.4997394344652885,
+       "sigma_ln": 1.4176945780220103,
+       "sigma_between_event": 0.7893698781560837,
+       "sigma_within_event": 1.118806650571778,
+       "within_20pct": 10,
+       "share_within_20pct": 0.23255813953488372,
+       "within_50pct": 19,
+       "share_within_50pct": 0.4418604651162791,
+       "event_bias": {
+        "2007-01-13-kuril": 0.8140553410284908,
+        "2007-04-01-solomon": 0.275892082695952,
+        "2009-03-19-tonga": 0.7542018582415141,
+        "2011-07-06-kermadec": 1.0629341915810824,
+        "2012-08-31-philippines": 0.7990294865021281,
+        "2013-01-05-craig": 0.4852023723532169,
+        "2014-04-12-solomon": 0.6301307203491526,
+        "2015-03-29-new-britain": 0.24660451113399026,
+        "2016-12-08-solomon": 0.9480891393518079,
+        "2017-07-17-komandorski": 0.060399658314589925,
+        "2017-09-08-tehuantepec": 1.6251400943366068,
+        "2018-01-23-gulf-of-alaska": 1.5552205875120382,
+        "2019-05-14-new-ireland": 0.10866407552762151,
+        "2020-03-25-kuril": 0.6536566291678612,
+        "2020-10-19-sand-point": 0.039578815201242776,
+        "2023-05-19-loyalty": 1.2541323601971162
+       }
+      },
+      "band_90": {
+       "median_ratio": [
+        0.7189464823357437,
+        0.9818964625315301
+       ],
+       "sigma_ln": [
+        0.5062422971395002,
+        0.9308827184516693
+       ],
+       "share_within_20pct": [
+        0.18866557287394042,
+        0.4576271186440678
+       ]
+      },
+      "prediction": {
+       "n": 80,
+       "n_events": 15,
+       "median_ratio": 0.8278075131455838,
+       "bias_exp_mean_ln": 0.7505415912598888,
+       "sigma_ln": 0.7273937811064984,
+       "sigma_between_event": 0.9944040920427737,
+       "sigma_within_event": 0.4254253927003356,
+       "share_within_20pct": 0.3375,
+       "share_within_50pct": 0.7125
+      },
+      "median_inside": true,
+      "sigma_ln_inside": false,
+      "holds": false,
+      "predictive_band_90_info": {
+       "median_ratio": [
+        0.7189464823357437,
+        0.9799213485685022
+       ],
+       "sigma_ln": [
+        0.5149282529740207,
+        0.930044118465779
+       ],
+       "share_within_20pct": [
+        0.19416751195478915,
+        0.45348837209302323
+       ]
+      },
+      "inside_predictive_info": {
+       "median_inside": true,
+       "sigma_ln_inside": false,
+       "holds": false
+      }
+     },
+     "snr_ge_10": {
+      "stats": {
+       "n": 3,
+       "n_events": 3,
+       "median_ratio": 0.055002086876508184,
+       "bias_exp_mean_ln": 0.04154219616306183,
+       "sigma_ln": 3.5967435992136974,
+       "sigma_between_event": 3.5967435992136974,
+       "sigma_within_event": null,
+       "within_20pct": 0,
+       "share_within_20pct": 0.0,
+       "within_50pct": 1,
+       "share_within_50pct": 0.3333333333333333,
+       "event_bias": {
+        "2007-01-13-kuril": 0.055002086876508184,
+        "2017-09-08-tehuantepec": 1.3062300473016069,
+        "2020-10-19-sand-point": 0.0009978597820679183
+       }
+      },
+      "band_90": {
+       "median_ratio": [
+        0.5383104523061942,
+        1.4914496104405253
+       ],
+       "sigma_ln": [
+        0.3777522233066696,
+        0.9507145644541999
+       ],
+       "share_within_20pct": [
+        0.0,
+        0.6111111111111112
+       ]
+      },
+      "prediction": {
+       "n": 31,
+       "n_events": 6,
+       "median_ratio": 0.9504139576482535,
+       "bias_exp_mean_ln": 0.8571208438397495,
+       "sigma_ln": 0.6318203085172016,
+       "sigma_between_event": 0.9313052720091275,
+       "sigma_within_event": 0.29463329425290796,
+       "share_within_20pct": 0.3870967741935484,
+       "share_within_50pct": 0.7096774193548387
+      },
+      "median_inside": false,
+      "sigma_ln_inside": false,
+      "holds": false,
+      "predictive_band_90_info": {
+       "median_ratio": [
+        0.23499000605887696,
+        1.4914496104405253
+       ],
+       "sigma_ln": [
+        0.28967509065533353,
+        0.9792210339670202
+       ],
+       "share_within_20pct": [
+        0.0,
+        0.6304761904761628
+       ]
+      },
+      "inside_predictive_info": {
+       "median_inside": false,
+       "sigma_ln_inside": false,
+       "holds": false
+      }
+     }
+    }
+   }
+  },
+  "gauges_info": {
+   "n_pairs": 657,
+   "loeo": {
+    "n": 7,
+    "K": 1.6808541547840057,
+    "kappa": 2.347990668126584,
+    "n_dropped": 1
+   },
+   "uncorrected": {
+    "n": 7,
+    "K": 6.126083482431545,
+    "kappa": 2.39510724382531,
+    "n_dropped": 1
+   },
+   "factor_pool": "the prospective USGS runs' gauge pairs plus round 4's four M1a events"
+  },
+  "verdict": {
+   "rule": "primary line, megathrust events: the median ratio and sigma_ln both inside M1b's bootstrap 90% bands -> the calibration holds; otherwise it is revised and the prospective events are labelled used",
+   "holds": false,
+   "median": 0.5125554211876402,
+   "sigma_ln": 0.44415201435824514
+  },
+  "revised_pooled": {
+   "applies": true,
+   "rule": "M1b's raw-USGS held-out rows (15 events) pooled with the prospective primary line; the prospective events are labelled used",
+   "prospective_events_used": [
+    "2007-01-13-kuril",
+    "2009-03-19-tonga",
+    "2013-01-05-craig",
+    "2014-04-12-solomon",
+    "2015-03-29-new-britain",
+    "2016-12-08-solomon",
+    "2017-07-17-komandorski",
+    "2017-09-08-tehuantepec",
+    "2018-01-23-gulf-of-alaska",
+    "2020-03-25-kuril",
+    "2020-10-19-sand-point",
+    "2023-05-19-loyalty"
+   ],
+   "groups": {
+    "megathrust": {
+     "all_darts": {
+      "n": 73,
+      "n_events": 14,
+      "median_ratio": 0.8306598140093392,
+      "bias_exp_mean_ln": 0.7916002189282736,
+      "sigma_ln": 0.6224443778116334,
+      "sigma_between_event": 0.4404518781441364,
+      "sigma_within_event": 0.44502211905292277,
+      "within_20pct": 23,
+      "share_within_20pct": 0.3150684931506849,
+      "within_50pct": 52,
+      "share_within_50pct": 0.7123287671232876,
+      "event_bias": {
+       "2006-11-15-kuril": 0.49038105124325904,
+       "2009-03-19-tonga": 0.5125554211876402,
+       "2010-02-27-maule": 0.5943744974484878,
+       "2011-03-11-tohoku": 0.8052185285974631,
+       "2012-10-28-haida-gwaii": 0.6735209117877203,
+       "2013-02-06-santa-cruz": 0.2748164928731059,
+       "2014-04-01-iquique": 0.856364453713142,
+       "2015-03-29-new-britain": 0.28262774176071837,
+       "2015-09-16-illapel": 0.7109048151715059,
+       "2020-03-25-kuril": 0.6736926840795475,
+       "2020-07-22-simeonof": 1.7986451638607865,
+       "2021-07-29-chignik": 0.4205191166607166,
+       "2025-07-29-kamchatka": 1.532267002198567,
+       "2025-09-18-kamchatka-m78": 0.7440734741843603
+      }
+     },
+     "snr_ge_10": {
+      "n": 31,
+      "n_events": 6,
+      "median_ratio": 0.9504139576482535,
+      "bias_exp_mean_ln": 0.8571208438397495,
+      "sigma_ln": 0.6318203085172016,
+      "sigma_between_event": 0.9313052720091275,
+      "sigma_within_event": 0.29463329425290796,
+      "within_20pct": 12,
+      "share_within_20pct": 0.3870967741935484,
+      "within_50pct": 22,
+      "share_within_50pct": 0.7096774193548387,
+      "event_bias": {
+       "2010-02-27-maule": 0.5943744974484878,
+       "2011-03-11-tohoku": 0.8096636919678674,
+       "2013-02-06-santa-cruz": 0.23499000605887696,
+       "2021-07-29-chignik": 0.10970022476935093,
+       "2025-07-29-kamchatka": 1.5871448795549308,
+       "2025-09-18-kamchatka-m78": 0.7119386332066718
+      }
+     }
+    },
+    "other": {
+     "all_darts": {
+      "n": 26,
+      "n_events": 13,
+      "median_ratio": 0.7648871320181365,
+      "bias_exp_mean_ln": 0.39782303705560595,
+      "sigma_ln": 1.651618670634512,
+      "sigma_between_event": 1.954108231298596,
+      "sigma_within_event": 0.7953711363898494,
+      "within_20pct": 7,
+      "share_within_20pct": 0.2692307692307692,
+      "within_50pct": 12,
+      "share_within_50pct": 0.46153846153846156,
+      "event_bias": {
+       "2007-01-13-kuril": 0.5373215035259218,
+       "2007-08-15-pisco": 0.5203717968981231,
+       "2009-09-29-samoa": 0.8430415939905677,
+       "2013-01-05-craig": 0.34564542256167946,
+       "2014-04-12-solomon": 0.33906799873650484,
+       "2016-12-08-solomon": 0.8898669538512942,
+       "2017-07-17-komandorski": 0.05487299721709496,
+       "2017-09-08-tehuantepec": 1.626874416487774,
+       "2018-01-23-gulf-of-alaska": 1.671617203092937,
+       "2020-10-19-sand-point": 0.0009978597820679183,
+       "2023-05-19-loyalty": 1.0489128271050256,
+       "2025-07-16-sand-point": 0.07388722104156134,
+       "2026-11-30-rat-islands": 0.03734019525014421
+      }
+     },
+     "snr_ge_10": {
+      "n": 2,
+      "n_events": 2,
+      "median_ratio": 0.027999973329288053,
+      "bias_exp_mean_ln": 0.00740839864099342,
+      "sigma_ln": 2.8351542835336048,
+      "sigma_between_event": 2.8351542835336048,
+      "sigma_within_event": null,
+      "within_20pct": 0,
+      "share_within_20pct": 0.0,
+      "within_50pct": 0,
+      "share_within_50pct": 0.0,
+      "event_bias": {
+       "2007-01-13-kuril": 0.055002086876508184,
+       "2020-10-19-sand-point": 0.0009978597820679183
+      }
+     }
+    },
+    "all": {
+     "all_darts": {
+      "n": 99,
+      "n_events": 27,
+      "median_ratio": 0.8159360529528982,
+      "bias_exp_mean_ln": 0.6607375404390625,
+      "sigma_ln": 1.0359245388000722,
+      "sigma_between_event": 1.4848933217505704,
+      "sigma_within_event": 0.525841054884695,
+      "within_20pct": 30,
+      "share_within_20pct": 0.30303030303030304,
+      "within_50pct": 64,
+      "share_within_50pct": 0.6464646464646465,
+      "event_bias": {
+       "2006-11-15-kuril": 0.49038105124325904,
+       "2007-01-13-kuril": 0.5373215035259218,
+       "2007-08-15-pisco": 0.5203717968981231,
+       "2009-03-19-tonga": 0.5125554211876402,
+       "2009-09-29-samoa": 0.8430415939905677,
+       "2010-02-27-maule": 0.5943744974484878,
+       "2011-03-11-tohoku": 0.8052185285974631,
+       "2012-10-28-haida-gwaii": 0.6735209117877203,
+       "2013-01-05-craig": 0.34564542256167946,
+       "2013-02-06-santa-cruz": 0.2748164928731059,
+       "2014-04-01-iquique": 0.856364453713142,
+       "2014-04-12-solomon": 0.33906799873650484,
+       "2015-03-29-new-britain": 0.28262774176071837,
+       "2015-09-16-illapel": 0.7109048151715059,
+       "2016-12-08-solomon": 0.8898669538512942,
+       "2017-07-17-komandorski": 0.05487299721709496,
+       "2017-09-08-tehuantepec": 1.626874416487774,
+       "2018-01-23-gulf-of-alaska": 1.671617203092937,
+       "2020-03-25-kuril": 0.6736926840795475,
+       "2020-07-22-simeonof": 1.7986451638607865,
+       "2020-10-19-sand-point": 0.0009978597820679183,
+       "2021-07-29-chignik": 0.4205191166607166,
+       "2023-05-19-loyalty": 1.0489128271050256,
+       "2025-07-16-sand-point": 0.07388722104156134,
+       "2025-07-29-kamchatka": 1.532267002198567,
+       "2025-09-18-kamchatka-m78": 0.7440734741843603,
+       "2026-11-30-rat-islands": 0.03734019525014421
+      }
+     },
+     "snr_ge_10": {
+      "n": 33,
+      "n_events": 8,
+      "median_ratio": 0.9413070157332164,
+      "bias_exp_mean_ln": 0.6426766159530813,
+      "sigma_ln": 1.3966631768121536,
+      "sigma_between_event": 2.3480504609001245,
+      "sigma_within_event": 0.29463329425290796,
+      "within_20pct": 12,
+      "share_within_20pct": 0.36363636363636365,
+      "within_50pct": 22,
+      "share_within_50pct": 0.6666666666666666,
+      "event_bias": {
+       "2007-01-13-kuril": 0.055002086876508184,
+       "2010-02-27-maule": 0.5943744974484878,
+       "2011-03-11-tohoku": 0.8096636919678674,
+       "2013-02-06-santa-cruz": 0.23499000605887696,
+       "2020-10-19-sand-point": 0.0009978597820679183,
+       "2021-07-29-chignik": 0.10970022476935093,
+       "2025-07-29-kamchatka": 1.5871448795549308,
+       "2025-09-18-kamchatka-m78": 0.7119386332066718
+      }
+     }
+    }
+   }
+  },
+  "post_look": {
+   "what": "found after the run; not part of the protocol or the verdict",
+   "flagged_records": [
+    {
+     "event": "2007-01-13-kuril",
+     "station": "52403",
+     "fwc_ratio": 0.055002086876508184,
+     "fwc_obs_peak_m": 0.09678770151559832,
+     "in_primary": true,
+     "why": "one 15-s sample +0.10 m at the trigger (minute 356); the rest of the window is smooth, so the first-wave peak is that sample"
+    },
+    {
+     "event": "2020-10-19-sand-point",
+     "station": "46413",
+     "fwc_ratio": 0.0009978597820679187,
+     "fwc_obs_peak_m": 2.6038730966927175,
+     "in_primary": true,
+     "why": "NDBC event-mode record with multi-metre spikes on consecutive samples (65 flagged); first-wave peak 1.2-2.6 m at 1248 km"
+    }
+   ],
+   "primary_without_flagged": {
+    "megathrust": {
+     "all_darts": {
+      "n": 3,
+      "n_events": 3,
+      "median_ratio": 0.5125554211876402,
+      "bias_exp_mean_ln": 0.46040406592154026,
+      "sigma_ln": 0.44415201435824514,
+      "sigma_between_event": 0.44415201435824514,
+      "sigma_within_event": null,
+      "within_20pct": 0,
+      "share_within_20pct": 0.0,
+      "within_50pct": 2,
+      "share_within_50pct": 0.6666666666666666,
+      "event_bias": {
+       "2009-03-19-tonga": 0.5125554211876402,
+       "2015-03-29-new-britain": 0.28262774176071837,
+       "2020-03-25-kuril": 0.6736926840795475
+      }
+     },
+     "snr_ge_10": {
+      "n": 0,
+      "n_events": 0,
+      "median_ratio": null,
+      "bias_exp_mean_ln": null,
+      "sigma_ln": null,
+      "sigma_between_event": null,
+      "sigma_within_event": null,
+      "within_20pct": null,
+      "share_within_20pct": null,
+      "within_50pct": null,
+      "share_within_50pct": null,
+      "event_bias": null
+     }
+    },
+    "other": {
+     "all_darts": {
+      "n": 14,
+      "n_events": 8,
+      "median_ratio": 0.9693898904781599,
+      "bias_exp_mean_ln": 0.6546385452298433,
+      "sigma_ln": 0.996552430330973,
+      "sigma_between_event": 1.042594011754871,
+      "sigma_within_event": 0.5245488417874266,
+      "within_20pct": 3,
+      "share_within_20pct": 0.21428571428571427,
+      "within_50pct": 5,
+      "share_within_50pct": 0.35714285714285715,
+      "event_bias": {
+       "2007-01-13-kuril": 0.9499439577870524,
+       "2013-01-05-craig": 0.34564542256167946,
+       "2014-04-12-solomon": 0.33906799873650484,
+       "2016-12-08-solomon": 0.8898669538512942,
+       "2017-07-17-komandorski": 0.05487299721709496,
+       "2017-09-08-tehuantepec": 1.626874416487774,
+       "2018-01-23-gulf-of-alaska": 1.671617203092937,
+       "2023-05-19-loyalty": 1.0489128271050256
+      }
+     },
+     "snr_ge_10": {
+      "n": 0,
+      "n_events": 0,
+      "median_ratio": null,
+      "bias_exp_mean_ln": null,
+      "sigma_ln": null,
+      "sigma_between_event": null,
+      "sigma_within_event": null,
+      "within_20pct": null,
+      "share_within_20pct": null,
+      "within_50pct": null,
+      "share_within_50pct": null,
+      "event_bias": null
+     }
+    },
+    "all": {
+     "all_darts": {
+      "n": 17,
+      "n_events": 11,
+      "median_ratio": 0.6736926840795475,
+      "bias_exp_mean_ln": 0.6152134922302648,
+      "sigma_ln": 0.9223319124699488,
+      "sigma_between_event": 0.8566084620563584,
+      "sigma_within_event": 0.5245488417874266,
+      "within_20pct": 3,
+      "share_within_20pct": 0.17647058823529413,
+      "within_50pct": 7,
+      "share_within_50pct": 0.4117647058823529,
+      "event_bias": {
+       "2007-01-13-kuril": 0.9499439577870524,
+       "2009-03-19-tonga": 0.5125554211876402,
+       "2013-01-05-craig": 0.34564542256167946,
+       "2014-04-12-solomon": 0.33906799873650484,
+       "2015-03-29-new-britain": 0.28262774176071837,
+       "2016-12-08-solomon": 0.8898669538512942,
+       "2017-07-17-komandorski": 0.05487299721709496,
+       "2017-09-08-tehuantepec": 1.626874416487774,
+       "2018-01-23-gulf-of-alaska": 1.671617203092937,
+       "2020-03-25-kuril": 0.6736926840795475,
+       "2023-05-19-loyalty": 1.0489128271050256
+      }
+     },
+     "snr_ge_10": {
+      "n": 0,
+      "n_events": 0,
+      "median_ratio": null,
+      "bias_exp_mean_ln": null,
+      "sigma_ln": null,
+      "sigma_between_event": null,
+      "sigma_within_event": null,
+      "within_20pct": null,
+      "share_within_20pct": null,
+      "within_50pct": null,
+      "share_within_50pct": null,
+      "event_bias": null
+     }
+    }
+   },
+   "pooled_without_flagged": {
+    "megathrust": {
+     "all_darts": {
+      "n": 73,
+      "n_events": 14,
+      "median_ratio": 0.8306598140093392,
+      "bias_exp_mean_ln": 0.7916002189282736,
+      "sigma_ln": 0.6224443778116334,
+      "sigma_between_event": 0.4404518781441364,
+      "sigma_within_event": 0.44502211905292277,
+      "within_20pct": 23,
+      "share_within_20pct": 0.3150684931506849,
+      "within_50pct": 52,
+      "share_within_50pct": 0.7123287671232876,
+      "event_bias": {
+       "2006-11-15-kuril": 0.49038105124325904,
+       "2009-03-19-tonga": 0.5125554211876402,
+       "2010-02-27-maule": 0.5943744974484878,
+       "2011-03-11-tohoku": 0.8052185285974631,
+       "2012-10-28-haida-gwaii": 0.6735209117877203,
+       "2013-02-06-santa-cruz": 0.2748164928731059,
+       "2014-04-01-iquique": 0.856364453713142,
+       "2015-03-29-new-britain": 0.28262774176071837,
+       "2015-09-16-illapel": 0.7109048151715059,
+       "2020-03-25-kuril": 0.6736926840795475,
+       "2020-07-22-simeonof": 1.7986451638607865,
+       "2021-07-29-chignik": 0.4205191166607166,
+       "2025-07-29-kamchatka": 1.532267002198567,
+       "2025-09-18-kamchatka-m78": 0.7440734741843603
+      }
+     },
+     "snr_ge_10": {
+      "n": 31,
+      "n_events": 6,
+      "median_ratio": 0.9504139576482535,
+      "bias_exp_mean_ln": 0.8571208438397495,
+      "sigma_ln": 0.6318203085172016,
+      "sigma_between_event": 0.9313052720091275,
+      "sigma_within_event": 0.29463329425290796,
+      "within_20pct": 12,
+      "share_within_20pct": 0.3870967741935484,
+      "within_50pct": 22,
+      "share_within_50pct": 0.7096774193548387,
+      "event_bias": {
+       "2010-02-27-maule": 0.5943744974484878,
+       "2011-03-11-tohoku": 0.8096636919678674,
+       "2013-02-06-santa-cruz": 0.23499000605887696,
+       "2021-07-29-chignik": 0.10970022476935093,
+       "2025-07-29-kamchatka": 1.5871448795549308,
+       "2025-09-18-kamchatka-m78": 0.7119386332066718
+      }
+     }
+    },
+    "other": {
+     "all_darts": {
+      "n": 24,
+      "n_events": 12,
+      "median_ratio": 0.7914114887869876,
+      "bias_exp_mean_ln": 0.5544389435316445,
+      "sigma_ln": 1.0586824671615673,
+      "sigma_between_event": 1.2887010550923554,
+      "sigma_within_event": 0.37973808223712696,
+      "within_20pct": 7,
+      "share_within_20pct": 0.2916666666666667,
+      "within_50pct": 12,
+      "share_within_50pct": 0.5,
+      "event_bias": {
+       "2007-01-13-kuril": 0.9499439577870524,
+       "2007-08-15-pisco": 0.5203717968981231,
+       "2009-09-29-samoa": 0.8430415939905677,
+       "2013-01-05-craig": 0.34564542256167946,
+       "2014-04-12-solomon": 0.33906799873650484,
+       "2016-12-08-solomon": 0.8898669538512942,
+       "2017-07-17-komandorski": 0.05487299721709496,
+       "2017-09-08-tehuantepec": 1.626874416487774,
+       "2018-01-23-gulf-of-alaska": 1.671617203092937,
+       "2023-05-19-loyalty": 1.0489128271050256,
+       "2025-07-16-sand-point": 0.07388722104156134,
+       "2026-11-30-rat-islands": 0.03734019525014421
+      }
+     },
+     "snr_ge_10": {
+      "n": 0,
+      "n_events": 0,
+      "median_ratio": null,
+      "bias_exp_mean_ln": null,
+      "sigma_ln": null,
+      "sigma_between_event": null,
+      "sigma_within_event": null,
+      "within_20pct": null,
+      "share_within_20pct": null,
+      "within_50pct": null,
+      "share_within_50pct": null,
+      "event_bias": null
+     }
+    },
+    "all": {
+     "all_darts": {
+      "n": 97,
+      "n_events": 26,
+      "median_ratio": 0.8249552122818282,
+      "bias_exp_mean_ln": 0.7248388274525197,
+      "sigma_ln": 0.7635200296960986,
+      "sigma_between_event": 0.9338684529835114,
+      "sigma_within_event": 0.4346772905862308,
+      "within_20pct": 30,
+      "share_within_20pct": 0.30927835051546393,
+      "within_50pct": 64,
+      "share_within_50pct": 0.6597938144329897,
+      "event_bias": {
+       "2006-11-15-kuril": 0.49038105124325904,
+       "2007-01-13-kuril": 0.9499439577870524,
+       "2007-08-15-pisco": 0.5203717968981231,
+       "2009-03-19-tonga": 0.5125554211876402,
+       "2009-09-29-samoa": 0.8430415939905677,
+       "2010-02-27-maule": 0.5943744974484878,
+       "2011-03-11-tohoku": 0.8052185285974631,
+       "2012-10-28-haida-gwaii": 0.6735209117877203,
+       "2013-01-05-craig": 0.34564542256167946,
+       "2013-02-06-santa-cruz": 0.2748164928731059,
+       "2014-04-01-iquique": 0.856364453713142,
+       "2014-04-12-solomon": 0.33906799873650484,
+       "2015-03-29-new-britain": 0.28262774176071837,
+       "2015-09-16-illapel": 0.7109048151715059,
+       "2016-12-08-solomon": 0.8898669538512942,
+       "2017-07-17-komandorski": 0.05487299721709496,
+       "2017-09-08-tehuantepec": 1.626874416487774,
+       "2018-01-23-gulf-of-alaska": 1.671617203092937,
+       "2020-03-25-kuril": 0.6736926840795475,
+       "2020-07-22-simeonof": 1.7986451638607865,
+       "2021-07-29-chignik": 0.4205191166607166,
+       "2023-05-19-loyalty": 1.0489128271050256,
+       "2025-07-16-sand-point": 0.07388722104156134,
+       "2025-07-29-kamchatka": 1.532267002198567,
+       "2025-09-18-kamchatka-m78": 0.7440734741843603,
+       "2026-11-30-rat-islands": 0.03734019525014421
+      }
+     },
+     "snr_ge_10": {
+      "n": 31,
+      "n_events": 6,
+      "median_ratio": 0.9504139576482535,
+      "bias_exp_mean_ln": 0.8571208438397495,
+      "sigma_ln": 0.6318203085172016,
+      "sigma_between_event": 0.9313052720091275,
+      "sigma_within_event": 0.29463329425290796,
+      "within_20pct": 12,
+      "share_within_20pct": 0.3870967741935484,
+      "within_50pct": 22,
+      "share_within_50pct": 0.7096774193548387,
+      "event_bias": {
+       "2010-02-27-maule": 0.5943744974484878,
+       "2011-03-11-tohoku": 0.8096636919678674,
+       "2013-02-06-santa-cruz": 0.23499000605887696,
+       "2021-07-29-chignik": 0.10970022476935093,
+       "2025-07-29-kamchatka": 1.5871448795549308,
+       "2025-09-18-kamchatka-m78": 0.7119386332066718
+      }
+     }
+    }
+   }
+  }
+ }
+}
