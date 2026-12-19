@@ -1,0 +1,560 @@
+# V2 Tier-1 oracle, event directories, regret and seasons (M2)
+
+This note covers the last M2 components: `src/tsunamisim_v2/oracle.py`, `eventdir.py` and `regret.py`, and the
+scripts `scripts/v2_generate_season.py` and `scripts/v2_season_report.py`. It records every choice made where the
+plan left room, decision 15 (continuous truth and a hidden final-solution error layer), and decision 15
+continued (a calibrated station discrepancy and continuous refinement). Numbers marked DRY RUN come from a stand-in
+catalogue or from the 8′ catalogue and store (602 units, 7-row basis), not from the final 4′ store. They are not
+gate results.
+
+## What each piece does
+
+- **oracle.py.** It computes the exact posterior over a scenario catalogue, by enumeration, at every scored minute
+  of an episode. The posterior uses everything an agent could have read by that minute. From it the oracle builds
+  the zone-minute tables. Any V1 cost weights turn those tables into posterior expected costs and the Bayes action.
+  The same file holds the SBC helpers.
+- **eventdir.py.** It writes one episode as a V1 event folder inside a season data root, which V1's `Session` plays
+  unchanged. It also holds the audit that checks the agent-visible files.
+- **regret.py.** It turns a policy's level matrix, taken from a V1 episode log, into regret against the oracle. It
+  pools regret over a season into ρ and checks realised cost against expected cost.
+- **v2_generate_season.py.** Each episode is a deterministic function of (season seed, episode index). The script
+  writes the event folder, the oracle tables and one hidden manifest row per episode. A `catalogue` stage builds
+  the oracle's catalogue file from the physics catalogue.
+- **v2_season_report.py.** It plays R0–R3 and the Bayes policy through V1's `Session` (`play`). It then computes ρ,
+  the headroom gate, skill and the cost check (`report`), and the SBC reliability (`sbc`).
+
+## The oracle
+
+**Prior.** The prior is uniform over the catalogue rows. A row is a source (slip on the unit sources) together with
+its 62 site terms ε. The first 46 are the zone gauges, in zone order, and they are the terms the catalogue's
+outcomes were computed with. The other 16 are the extra gauges.
+
+**Information at minute t.** The oracle uses three sources:
+
+- every ComCat row the session can show by t;
+- every gauge sample visible by t (sample time + latency);
+- every DART sample released by t: the 15-min samples, and the whole-minute event-mode samples.
+
+**Likelihood.** It has two parts:
+
+- **ComCat.** The magnitude-stream emulator's exact density, `magstream.logpdf`. It is re-implemented over the whole
+  catalogue at once, and the tests check it against `logpdf` to 1e-10.
+- **Stations.** For each station, the conditional AR(2) likelihood of `realday.ar_loglik` applied to the residual
+  minus the scenario's signal:
+  - At a gauge, the residual is raw − tide_agent and the signal is f_g·exp(ε_g)·Σ slip·G.
+  - At a DART, the residual is height − tide and the signal is Σ slip·G minus its value at the origin, because a
+    bottom-pressure sensor rides out the coseismic uplift, as the emulator models it.
+  - The likelihood is a sum of one-step innovation terms. A term counts from the time its sample and the two
+    samples before it are all visible. The tests check it against `ar_loglik` differences.
+
+**Tables.** The tables, per zone, threshold and scored minute, are:
+
+- **a1, a2, a3:** P(scored, Y ≥ θ and T_z − t in the lead bin [1,15], [16,30] or [31,60] min);
+- **apost:** E[1(scored, Y ≥ θ, T_z ≤ t ≤ T_end) / N_post];
+- **b:** P(scored and not ok);
+- **p:** P(scored and Y ≥ θ).
+
+They are stored as float32, with ESS and the importance-sampling standard error of p. The expected cost of level l
+is linear in the tables. A test checks it against the posterior mean of V1's `scoring.zone_minute_cost` to 1e-10,
+for random posteriors and for other weights and β.
+
+**Bayes action.** The Bayes action is the level of least expected cost, with ties going to the lower level.
+
+## Decision 15: continuous truth and the final-solution layer
+
+**Decision** (the lead, 2026-12-18; it becomes PLAN decision 15 at merge):
+
+1. **Truth mode.** M2 uses continuous mode, as decision 8 already says: truth is a fresh prior draw, and the oracle
+   uses the catalogue as an importance proposal, with SE ≤ 0.015 on every scored probability. Catalogue mode stays
+   only as a test and debug mode: it is never the default and never used for a gate. This also removes the exploit
+   of an agent that holds the catalogue matching rows.
+2. **A hidden released-solution error layer.** Released moment tensors and finite faults describe a source that
+   differs from the true slip. Each episode gets a hidden "final solution" error between the true source and what
+   the products report: centroid (horizontal and depth), strike, dip, rake and Mw. Every released solution scatters
+   around that final solution, keeping magstream's existing within-history model. The oracle integrates the layer
+   exactly: Sherman–Morrison for the Gaussian terms, a short quadrature for Mw.
+3. **Calibrate it from data, not from guesses.** (a) Point-source spreads from independent solutions of the same
+   M ≥ 7 events (USGS W-phase, GCMT, the USGS finite-fault centroid). (b) A tsunami-level check against
+   σ_src ≈ 0.45. Report both, and do not tune one to the other. The calibration and both results are in
+   [realworld.md](realworld.md), section "Final-solution error layer (decision 15)".
+
+**Truth in continuous mode.** The truth is a fresh `Prior.scenario` draw with fresh ε, and its outcomes come from
+`catalogue.outcomes`. The enumeration over the catalogue is then self-normalised importance sampling, and each
+result carries the ESS and `p_se`, the delta-method error of p. When the store holds only some unit sources (dry
+runs), prior draws are rejected until every unit of the draw is in the store, and the draw's unit ids are mapped
+to store rows. Each attempt has its own named seed, so the result is still a function of (season seed, index).
+
+**The layer in the likelihood.** With δ the seven-component draw, F = truth + δ and the stream is `sample(F)`.
+Given F, the stream's log density is a sum of four kinds of term: terms in F's Mw (presence, first delays,
+magnitudes and revisions, and the survival terms of channels still empty at t), terms in F's centroid and mechanism
+(moment-tensor and finite-fault rows), terms in the hypocentre (origin rows, which the layer does not move) and
+constants. The components of δ are independent, so the marginal over δ factorises:
+
+- **Mw.** The Mw terms are evaluated on one grid shared by every catalogue row (step σ_Mw/32, reaching 8 σ_Mw past
+  every row's Mw). The grid is convolved with the Gaussian kernel and interpolated at each row's Mw.
+- **Centroid and mechanism,** one coordinate at a time. A released row's offset is r_i = δ + e_i with
+  e_i ~ N(0, s_i²) and δ ~ N(0, σ²). With w_i = 1/s_i² and W = Σw_i, Sherman–Morrison gives
+  log p(r) = −½[Σw_i r_i² − σ²(Σw_i r_i)²/(1 + σ²W)] − ½Σlog(2πs_i²) − ½log(1 + σ²W).
+
+With every spread set to 0 this is magstream's own density, and a test checks that. Other tests check the marginal
+against brute-force quadrature: in one dimension for each component, and on a 2-D grid for the horizontal centroid.
+
+**The SE certificate** (`regret.se_certificate`). Decision 8 asks for SE ≤ 0.015 on every scored probability. The
+delta-method `p_se` is exactly 0 when the weights sit on one row, which is the worst case, not the best. So each
+(zone, threshold, minute) cell takes the larger of `p_se` and a Kish bound sqrt(q̃(1 − q̃)/ESS). Here q is the
+cell's probability closest to ½ among a1, a2, a3, b and p, and q̃ = (q·ESS + ½)/(ESS + 1), which keeps the bound
+above 0 at ESS = 1. A cell passes if its SE is ≤ 0.015. At q = ½ that needs ESS ≥ 1,111; at ESS = 500, every
+cell with q between 0.13 and 0.87 fails. The season report gives the certificate for continuous seasons.
+
+## Decision 15, continued: station discrepancy and continuous refinement (2026-12-19)
+
+**Decision** (the lead, 2026-12-19; added to PLAN at merge):
+
+1. Catalogue mode is rejected for gates. It stays debug only.
+2. The synthetic world gets a calibrated **station discrepancy** for propagation and model error. The generator
+   draws it and the oracle integrates it exactly. It is waveform-level, scales with the signal, is correlated in
+   time, and has a per-station arrival shift. It is calibrated from M1's residuals on cleaned records.
+3. Then continuous refinement (decision 8) to meet SE ≤ 0.015. Measure first: the gap and ESS with the
+   discrepancy alone.
+4. Check (b): compare like with like on M1's cleaned metric, with and without the discrepancy.
+5. No full season until the certificate passes on a dry run.
+
+### The model (`src/tsunamisim_v2/discrepancy.py`, v2-disc-1)
+
+Per station, on the 1-min lattice (k = minutes after the origin), from the unperturbed series x:
+
+- T is the arrival: the first k with |x| ≥ 5% of max|x|.
+- τ is an integer arrival shift. It is a discrete Gaussian with mean μ_τ and sd hypot(s_τ, r_τ·T), cut at
+  ±min(τ_cap, ⌈3 sd⌉).
+- Time is cut into 15-min blocks j, counted from the origin. Each block has an amplitude coefficient c_j and a
+  timing coefficient e_j (in minutes). Over the first 5 min of a block, j−1 and j are mixed linearly.
+- The perturbed series is x′(k) = (μ_a + c(k))·x(k−τ) + e(k)·ẋ(k−τ), where ẋ is the central difference.
+- c_j = σ_c(t′_j)·z_j and e_j = σ_e(t′_j)·w_j. Here z and w are independent stationary AR(1) chains with lag-1
+  correlation ρ, and t′_j is the block centre's time after T + τ. The profile σ(t′) runs from (c0, e0) up to
+  35 min to (c1, e1) from 70 min, linear between.
+- Gauges: the discrepancy acts before f_g·e^ε, so it adds to the site term ε. M1's gauge residuals show
+  waveform-level error beyond ε: rms residual / rms observed is 1.26, and the H2 spread is 0.56 against 0.38 from ε
+  alone. A gauge that is a zone's truth gauge shares its draw with the zone, so the zone's truth is that gauge's
+  record.
+- DARTs: the discrepancy acts on the dynamic part η − η[0], since the DART emulator removes the coseismic offset.
+- Draws: each station has its own seed `seed_of("disc", season, seed, index, station)`. They are kept hidden in
+  `<season>/disc/<eid>.json`, and the manifest pins that file's sha256 and each station's τ.
+
+**In the oracle** (`oracle.station_loglik_disc`, `discrepancy.station_loglik`):
+
+- Given τ, the data are linear-Gaussian in (z, w). A Kalman filter over each station's whitened AR(2) innovations
+  integrates them exactly. Its state is the standardised (z, w) of the open blocks: two for 1-min streams.
+- τ is summed out by logsumexp over (scenario, shift) pairs.
+- Increments use the same baseline as the plain path (−u²/2σ²), so a zero signal gives 0.
+- Tests check the filter against the dense Gaussian marginal to 1e-11, and the FFBS draws (below) against the dense
+  posterior.
+- **A DART with an event-mode 1-min stream uses that stream alone.** Its 15-min samples after the origin arrive in
+  6-h batches and see the same signal and discrepancy. The filter needs each station's data as a time prefix, so
+  they are left out.
+- **No pruning.** A finite cut (12 nats) changed a wrong row's log-likelihood by 428 nats, so the default keeps
+  every pair (`PRUNE_NATS = inf`).
+
+### Calibration (`scripts/v2_discrepancy.py fit` → `data/v2/discrepancy/discrepancy.json`)
+
+**Data.** M1's export on cleaned records: `runs/v2/m1/residuals_m1a.npz` (sha256 e5b009b5…) and
+`data/v2/m1/residuals_m1a_summary.json` (sha256 007220ed…, M1 branch). It covers 37 held-out DARTs, 58 gauges and
+41 far-field arrivals, with run tag pacific_4m_sf0.985_pub. The fit ran on the EC2 box on the original npz. This is
+post-hoc calibration data, not a gate result.
+
+**Method.** The fit uses type-II maximum likelihood (ML-II) with the oracle's own filter, each station's white
+noise at M1's σ.
+
+- **Arrival.** r_τ = rms(Δt/T) of the far-field arrival residuals: n = 41, sd 2.4 min, r_τ 0.0067. The DART shift
+  mean and its floor are 0. Gauge shifts come from M1's cross-correlation shifts with xcorr ≥ 0.7 (n = 27): median
+  5.0 min, MAD-sd 4.45 min, cap 12.
+- **DART first wave.** The free ML-II fit put too much on the first wave: the world's spread on high-SNR stations
+  was 0.27 against 0.14 observed. So (c0, e0) are held on the curve that matches M1's first-wave spread on
+  SNR ≥ 10 stations (n = 25, sd_ln 0.142). That curve is c0 = r cos φ, e0 = r sin φ / (2π/15). ML-II picks φ
+  (7-point grid) and (c1, e1, ρ).
+  - The matching uses high-SNR stations because at low SNR the spread is mostly noise: noise alone gives 0.21 on
+    all 37 stations.
+- **Gauges.** ML-II on (μ_a, c0, c1, e0, e1, ρ), with ε integrated by 9-point Gauss–Hermite (48 gauges with usable
+  records). Then all of (μ_a, c, e) is scaled so that the world's median H2 ratio matches M1a's (1.00), because
+  the site factors are fitted on H2 and the maximum of a perturbed series is biased up.
+
+| Class | μ_τ, s_τ, r_τ, cap | μ_a | c0 → c1 | e0 → e1 (min) | ρ | Check |
+|---|---|---|---|---|---|---|
+| DART | 0, 0, 0.0067, 12 | 1 | 0.136 → 1.56 | 0.187 → 1.02 | 0.003 | First-wave sd_ln: world 0.142 vs observed 0.142 (SNR ≥ 10); 0.241 vs 0.213 on all 37 |
+| Gauge | 5.0, 4.45, 0, 12 | 0.361 | 0.645 → 0.526 | 1.65 → 1.43 | 0.001 | H2 sd_ln: world 0.520 vs observed 0.561; ε alone 0.388; median 1.00 vs 1.00 (scale 0.646) |
+
+How to read it:
+
+- At DARTs the first wave is reproduced to 14%. Later blocks (≥ 70 min after arrival) are mostly unpredictable:
+  c1 = 1.56. M1's residual rms is 0.85 of the observed rms over the whole window, against 0.20 on the first-wave
+  peak.
+- At gauges the modelled waveform carries little beyond the H2 level. μ_a is small and c and e are large, as
+  M1's gauge residuals say: rms ratio 1.26, and shifting barely helps.
+
+**Source error in the M1a residuals.** M1a's residuals hold the published sources' own error as well as
+propagation, site and noise. They are used as they are, so the discrepancy is an upper bound for propagation error,
+and the check's "without discrepancy" target, √(σ_M1b² − σ_M1a²), is a lower bound for source error. The split
+by event shows that most of M1a's first-wave scatter is DART to DART: on high-SNR stations, sd 0.148 within events
+against 0.062 between event means (all stations: 0.215 and 0.069). An event-wide source error would show up between
+events, so little of it is in M1a's DART residuals.
+
+### DRY RUN dry4: gap and ESS with the discrepancy alone (12 episodes, local)
+
+The catalogue is the 500-row dry catalogue, the truth is continuous on the dry store (255 unit sources), and the
+generator is v2-season-3 with the parameters above. The table gives medians over episodes, with the 90th
+percentile in brackets. The gap is the log-likelihood of the true scenario minus that of the best catalogue row
+(stations with the discrepancy integrated, plus ComCat).
+
+| Minutes after origin | 5 | 10 | 15 | 20 | 30 | 45 | 60 | 90 | 120 | 180 | 360 | 720 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ESS (500 rows) | 500 | 454 | 7.6 (375) | 2.1 (3.8) | 1.6 | 1.0 | 1 | 1 | 1 | 1 | 1 | 1 |
+| ESS, ComCat only | 500 | 499 | 8.4 | 1.9 | 1.9 | 1.9 | 1.9 | 1.9 | 1.9 | 1.3 | 1.2 | 1.1 |
+| Gap, ComCat (nats) | 0 | 0 | −0.4 | 1.6 (17) | 2.1 (17) | 2.1 | 2.1 | 1.9 | 2.1 | 4.1 | 4.7 | 7.5 (20) |
+| Gap, stations (nats) | 0 | 0 | 0 | 0 | 0 (4) | 14 (257) | 44 (2,057) | 345 (9,245) | 921 | 2,782 | 4,380 | 8,348 (90,133) |
+| Gap, both (nats) | 0 | 0 | 0 | 1.5 | 3.7 | 26 | 64 | 368 | 926 | 2,798 | 4,393 | 8,634 |
+
+**Reading.** The discrepancy does not stop the stations from pinning the slip.
+
+- The truth beats every row by hundreds of nats within 90 minutes and by thousands later. The gap still grows
+  about linearly with data, as it did without the discrepancy.
+- The reason is that the model gives each block only two degrees of freedom, amplitude and timing, along x and
+  ẋ. A wrong row's waveform differs from the truth's in shape, not only in level and timing. That part lies
+  outside the two-dimensional span, so it is judged against millimetre noise at every sample.
+- M1's real residuals are not in that span either (rms 0.85 of the observed, e-fold 1.5–2.3 min). In the fit,
+  that part could only count as noise at the station's σ. So ML-II inflated c and e but could not represent it,
+  and the synthetic world, which has no such residual, stays almost noise-free around the truth's series.
+- The lead's intent, "a few independent pieces of information per wave", needs one more term: an additive
+  waveform residual a(k) = κ·env(x)(k)·ξ(k).
+  - ξ is a unit AR(1) process per minute with a correlation time near M1's (e-fold about 2 min, first zero
+    crossing about 5 min).
+  - env(x) is the local rms of the unperturbed series (per block).
+  - κ is fitted by ML-II together with the block terms. M1's ratio of 0.85 suggests κ is of order 0.5–0.8 at DARTs.
+- In the filter, ξ adds p+1 lag states with a known transition, and FFBS extends the same way. It is not
+  implemented in this round: it changes the model, the calibration and the world, so it is the lead's call.
+
+### Refinement (`src/tsunamisim_v2/refine.py`, v2-refine-0.1; `scripts/v2_refine.py`)
+
+**Coordinates and exact prior density.** A particle is (footprint f, log-slip u on f's units, hypocentre, ε).
+
+- The prior's moment rescale makes (Mw, g mod 1) and u one-to-one.
+- log p(f, u) = log p(ln M0) + log P(n_col, n_row | Mw) + log P(position) + log p_⊥(P(u − log t)) − ½ log n.
+  - p_⊥ is the slip field's Gaussian g, marginalised along the constant direction: a closed-form line integral.
+  - √n is the Jacobian of (ln M0, g off 1) → u.
+  - The size pmf is that of the prior's rounding of the Allen & Hayes draws.
+- The Gaussian uses the sampler's own Cholesky factor with its jitter: large footprints have a numerically
+  singular k⁻² covariance.
+- Tests check the size pmf against the sampler, that p_⊥ integrates to 1 (n = 2, 3), and its invariance along the
+  constant direction.
+
+**Likelihood (exact).** ComCat with the layer, and every station through the discrepancy filter.
+
+- A zone's truth gauge with data also carries that zone's outcome. At the stage start t_k, its discrepancy is
+  drawn from the exact conditional given its data so far (FFBS, `discrepancy.ffbs_draws`). Its later data in the
+  stage enter through their likelihood given that draw.
+- This is exact importance sampling on the extended space: the weight carries the filter's marginal up to t_k.
+  It is not a stage-lag approximation.
+
+**Proposals (exact densities).**
+
+- The ComCat-informed prior:
+  - Mw from the prior times ComCat's magnitude likelihood on a 0.01 grid, with 10% of the plain prior law.
+  - The footprint placed over ComCat's latest location column (85%).
+  - The hypocentre unit weighted by slip × area × ComCat's location likelihood at the unit centres (the origin
+    rows' terms alone, recomputed when a row is released), with a 10⁻⁶ floor of the prior.
+  - On a sub-store, positions off the store are excluded and the size acceptance enters as a constant.
+- Once the stations separate the particles, a Laplace mixture over footprints. The test is the sd of the
+  stations' log-likelihood at the stage's first minute over the previous stage's particles: the larger of the
+  weighted and the plain sd must be at least 1 nat. The plain sd counts when the weights have collapsed.
+  - Per footprint, Gauss–Newton on (u, ε of the data gauges) against a surrogate. The surrogate is the station
+    likelihood with each block's (c, e) marginalised (Woodbury per block) at the plug-in arrival, plus the prior
+    and ComCat's Mw term.
+  - A Gaussian around each fit (the inverse Gauss–Newton Hessian). A multivariate t wasted most draws in the
+    50–200 dimensions of (u, ε): its radial factor puts them far out.
+  - Footprints are weighted by Laplace evidence with ComCat's Mw term replaced by its full likelihood (location,
+    mechanism and magnitude, through the layer) at the fitted slips, the hypocentre summed over the footprint's
+    units.
+  - Footprints come from the previous stage's particles weighted exactly at the new stage's first minute, plus
+    neighbours of the top three. The ComCat-informed prior stays in at 25%.
+- Stages end at the first minute whose certificate fails on the stage's particles. N doubles when a stage fails
+  at its first minute.
+- Particles whose weight stays below 1e-8 in a stage get no outcomes (weight 0; the dropped mass is reported).
+- Pool workers run in a `ProcessPoolExecutor` (fork). On macOS a forked worker that touches Accelerate can die,
+  and `multiprocessing.Pool` then hangs; the executor raises instead, and the call is retried, then run in-process.
+
+### DRY RUN dry5: the 8′ catalogue, and the refinement (2026-12-19, local)
+
+dry5 uses the physics agent's 8′ products: the 20,000-row catalogue (outcomes sha256 7061601c…) on the full 602-unit
+store (greens sha256 42f918a1…), 4 episodes, seed 11, generator v2-season-3, discrepancy as above. The oracle's
+catalogue is cut to the 2,000 rows ComCat favours most at 720 min, so the ESS below is out of 2,000.
+
+**Gap and ESS with the discrepancy alone** (gap in nats, as for dry4: the true scenario's log-likelihood minus the
+best row's):
+
+| Minutes after origin | 15 | 20 | 30 | 45 | 60 | 120 | 360 | 720 |
+|---|---|---|---|---|---|---|---|---|
+| ESS, median of 4 | 884 | 4.1 | 2.4 | 1.2 | 1 | 1 | 1 | 1 |
+| ESS, ComCat only, median | 1,059 | 4.1 | 1.5 | 1.5 | 1.5 | 1.5 | 2.0 | 2.0 |
+| Gap, stations, Mw 7.60 | −1 | −1 | 0 | 98 | 148 | 876 | 2,601 | 7,401 |
+| Gap, stations, Mw 7.63 | 0 | 0 | −11 | −26 | −26 | −24 | 69 | 186 |
+| Gap, stations, Mw 8.02 | −1 | −1 | −2 | 27 | 1,671 | 14,752 | 111,223 | 288,094 |
+| Gap, stations, Mw 8.50 | −1 | 0 | 630 | 4,545 | 10,916 | 75,788 | 209,611 | 422,859 |
+
+The real catalogue changes nothing in the reading of dry4. ComCat alone leaves a handful of effective rows from
+its first moment tensor at about 18 min (median 4 at 20 min, 1.5 at 30 min). Once waves arrive, the truth beats
+every row by hundreds to hundreds of thousands of nats. The two larger events go far past dry4's median of 8,348
+at 720 min.
+
+**Refinement, episode 0** (Mw 8.02, N = 2,000, 6 workers). ComCat rows arrive at 8.3 min (`at`, origin, horizontal
+sd 14 km), 18.0 (`us_ww`, Mww and moment tensor), 28.1 (`us_ff`, finite fault) and 340 min.
+
+- Stage 1, minutes 3–8: ESS 2,000 → 1,919, passes.
+- Stage 2, minute 9: ESS 51, fails at its first minute. The stations do not yet separate the particles (sd 0.3
+  nats), so no Laplace components are fitted, and the ComCat-informed prior is the whole proposal.
+- The run was stopped there. **The certificate does not pass**, so no season was run (decision 15, continued,
+  step 5).
+
+The ComCat-informed prior alone, at later minutes (`diag`: 2,000 draws each; the sd is across draws):
+
+| Minutes after origin | 9 | 12 | 20 | 30 | 45 |
+|---|---|---|---|---|---|
+| ESS | 62 | 93 | 16 | 3 | 1 |
+| sd of the stations' log-likelihood (nats) | 0.3 | 0.3 | 1.4 | 5.2 | 1,343 |
+
+At 45 min the Laplace mixture, fitted on 600 draws of that proposal (6 footprints), gives ESS 9 out of 1,000 draws.
+
+**Reading.** Two things stop the certificate, and the second does not depend on the first.
+
+1. **The stations.** By 45–60 min the stations' log-likelihood varies by thousands of nats across plausible
+   sources, and the gap above keeps growing for a day. No proposal over 50–200 dimensions matches a posterior that
+   sharp to within the 1–2 nats that ESS ≥ 1,111 needs. That is the discrepancy model's fault (dry4 reading): its
+   two degrees of freedom per block leave the waveform's shape judged against millimetre noise. The additive
+   waveform residual proposed above (κ·env(x)·ξ, ξ an AR(1) process with an e-fold of about 2 min) is what gives "a
+   few independent pieces of information per wave". It changes the model, the fit and the world. It is the next
+   step if the lead agrees (about half a day: filter, FFBS, generator, refit, tests).
+2. **ComCat alone.** Each release costs the proposal a factor of 5–30 in ESS. The origin location (sd 14 km) acts
+   on the hypocentre, whose unit is drawn from its likelihood but whose position within the unit (about 25 × 25 km
+   on the 7-row basis) and footprint are not. The moment tensor and finite fault act on the centroid and mechanism
+   through the layer, which no proposal targets yet. The fix:
+   - Draw the hypocentre first, from ComCat's location likelihood on sub-cells of the units. Then draw a footprint
+     containing it, and the slip field tilted towards it. For a Gaussian field, tilting by exp(g_k) is exact:
+     N(μ + C e_k, C). The weight keeps only the softmax normaliser.
+   - Fit Laplace components to ComCat's full likelihood as well as the stations, and use them whenever either
+     dominates.
+
+**The catalogue Bayes-risk stability gate** (10k vs 20k rows, < 2%; `catalogue.bayes_risk_stability`) was not run.
+It measures whether the oracle's risk depends on the catalogue's size, which matters for an oracle that integrates
+over the catalogue. Under catalogue importance sampling the ESS is 2–4 from the first moment tensor, even on
+ComCat alone. So a 10k-vs-20k change would measure which rows happen to win, not convergence. The refined oracle
+does not use the catalogue at all. Its counterpart is the SE certificate, which checks the same thing (N against
+more N) cell by cell. The proposal is to drop the gate for the refined oracle, or to run it only for information
+once the certificate passes. The physics agent's no-data stand-in moved 3.9% from 10k to 20k (informational).
+
+## Choices made where the plan left room
+
+1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
+   `--mode catalogue` takes the truth from a catalogue row with its ε, so the posterior is exact. It is a test and
+   debug mode only, never used for a gate, and the season report labels it DEBUG. The "continuous refinement"
+   (resample-move) of decision 8 is not built; see risk 1.
+2. **apost and p instead of the plan's a4.** v1c-1 spreads the post-arrival miss share (1 − β) over the N_post
+   scored minutes, and N_post differs from scenario to scenario. So the table needed is E[1/N_post · 1(...)], not a
+   probability. The table p is not needed for the cost, but SBC uses it.
+3. **What counts as scored.** "Scored" follows V1: the zone is observed, and a censored zone counts only at the
+   thresholds it reached. Tier-1 truth is noise-free, so it has no noise band and no loss time.
+4. **Every visible sample counts.** V1's `get_dart` thins samples to one a minute within a window. Shifting the
+   window shows them all, so the oracle uses them all.
+5. **DART 15-s samples are ignored.** In the emulator, a 15-s value between whole minutes is a linear interpolation
+   of the whole-minute noise and signal, plus a background term that is the same for every scenario. So it says
+   nothing about the scenario beyond its two whole-minute neighbours. It could add information only while it is
+   visible and the next whole-minute sample is not.
+6. **Triggers are ignored.** Whether and when a DART triggers depends on the scenario: the seismic trigger depends
+   on Mw and distance, and the detector trigger on the signal. The oracle does not use this information. This is an
+   approximation, and SBC judges it.
+7. **Noise models.**
+   - Gauges: AR(2) on raw − tide_agent over the 24 h before the origin.
+   - DART 15-min samples: AR(2) over the 3 days before the origin.
+   - DART 1-min samples: AR(2) fitted on the emulator's own 1-min background over the day before the origin, built
+     from the station's AR model plus the background level, written to the millimetre.
+   - Innovation sd floors: 1 mm for gauges and 15-min DART samples, 0.2 mm for 1-min DART samples.
+   - DART tide: V1's `tide_fit` on the pre-origin samples visible at the page, kept fixed for the episode.
+   - Decision 12 found the DART AR coverage too low (0.63). If SBC fails because of the DARTs, inflate their
+     variance.
+8. **Which stations are used.**
+   - A gauge needs a receiver in the Green's-function store.
+   - A DART needs a receiver within 50 km of its real-day position (V1's rule: the deployment in place, else the
+     current position) and at least a day of 15-min data in the 3 days before the origin.
+   - The generator and the oracle apply the same rules. A gauge whose samples are off the 60-s lattice would be
+     dropped; none has been seen.
+   - Six pool DARTs have no receiver: 21346, 21347, 21348, 46451, 46452 and 56001.
+9. **What the agent can see in an episode folder.**
+   - travel_times.json is not written. An ETA table from the true hypocentre would locate the source, and V1's
+     tools never read it.
+   - DART files hold only V1's loader fields and the trigger. Distance, event-mode episodes, coverage and quality,
+     and the emulator's cause and trigger fields are left out.
+   - events.json takes lat, lon, depth and mw_final from the last released synthetic origin solution, never from
+     the true source. Its split is "eval", and its name and place are generic.
+   - ComCat codes are "v2" followed by a hash.
+   - No agent-visible text depends on V1 being published separately.
+10. **Episode ids.** An episode id is a hash of (season, seed, index). It reveals nothing without the seed, so an
+    evaluation season's seed must stay private.
+11. **Site terms for the extra gauges.** The 16 extra gauges extend the catalogue's site-term stream to 62 draws.
+    The first 46 draws are unchanged, and a test checks this.
+12. **Regret.**
+    - The level matrix comes from the episode log through V1's `level_matrix`: a product counts from its issue
+      time.
+    - ρ pools sums over the season and carries a delta-method standard error.
+    - The Bayes policy is replayed through the Session with V1's privileged scheduling, as the clairvoyant is. Its
+      regret is exactly 0, and a test checks this.
+13. **SBC.** It takes p = P(scored and reached) at 13 fixed minutes after the origin (5 min to 12 h), for every zone
+    and threshold. The plan asks for every decile within ±0.03. A decile with fewer than 200 pairs is reported but
+    not judged, so the `pass` flag covers only the deciles with enough pairs. Pairs from one episode are correlated,
+    so the binomial error understates the real error.
+14. **Determinism.**
+    - npz files are written with fixed zip dates (`hindcast._write_npz`).
+    - Sparse products run in CSR order, and JSON keys keep a fixed order.
+    - Each component has its own PCG64 stream: [season seed, index, stream] for draws, site terms and the
+      final-solution draw, and named hashes for the emulator seeds and the continuous-mode prior attempts.
+    - The manifest leaves out wall times.
+    - A re-run, in any episode order, is byte-identical, and a test checks this.
+
+## DRY RUN dry2: continuous mode with the layer (2026-12-18, local)
+
+**Setup.**
+
+- The full catalogue is not built yet: outcomes.npz and the packed greens.npz are missing. The dry store holds 255
+  unit sources at 8′.
+- The stand-in catalogue has 500 rows: the first scenarios of the physics catalogue whose units are all in the dry
+  store. Mw 7.50–9.23, median 7.81.
+- Truth is continuous (fresh prior draws, restricted to the dry store's units), and the layer comes from
+  `data/v2/magstream/final_error.json`.
+- 40 episodes, season seed 20261218, on the real-day pool. The events split into 7 threat, 15 advisory and 18 null.
+
+**Results.** All numbers are DRY RUN.
+
+| Quantity | DRY RUN value |
+|---|---|
+| ESS, median over episodes | 500 at 5 min, 15.5 at 10 min, 6.0 at 15 min, 1.04 at 20 min, 1.0 from 30 min on |
+| ESS, 90th percentile | 500 at 5 min, 443 at 10 min, 248 at 15 min, 4.0 at 20 min, 2.1 at 30 min, 1.05 at 45 min, 1.0 from 60 min on |
+| SE certificate (≤ 0.015) | 0 of 40 episodes pass; 0.5% of cells pass; every episode fails at its first scored minute (minute 3) |
+| ρ(R1), ρ(R2), ρ(R3) | 175 (SE 93), 3.89 (SE 1.08), 1.17 (SE 0.07) |
+| Bayes policy regret | 0 |
+| Skill S | R3 0.092, Bayes 0.095, R2 −0.078, R1 −27.6 |
+| Realised minus expected cost, R0 | +19.7 per episode (realised 23.8, expected 4.07; z = 1.38) |
+| Realised minus expected cost, Bayes | +21.3 per episode (expected 0.18) |
+| SBC | fails. Decile 0.9–1.0: mean p 0.999, frequency 0.686. Decile 0–0.1: mean p 0.002, frequency 0.024. The middle deciles are overconfident. |
+
+The certificate fails, so this oracle is not the posterior, and the ρ values above say nothing about headroom.
+
+**Why the weights collapse.** Two diagnostics, on 12 episodes (medians):
+
+| Data used | ESS at 5 / 10 / 15 / 20 / 30 / 45 / 60 / 120 / 360 min |
+|---|---|
+| ComCat only | 500 / 499 / 8.8 / 1.1 / 1 / 1 / 1 / 1 / 1 |
+| DARTs only | 500 / 500 / 492 / 451 / 303 / 1.1 / … |
+| Gauges only | 500 / 130 / 115 / 80 / 45 / 38 / 1.7 / … |
+| Gauges and DARTs | 500 / 132 / 124 / 54 / 7.4 / 1 / … |
+| Everything | 500 / 9.7 / 5.0 / 1 / … |
+
+| Log-likelihood of the truth minus the best catalogue row | 10 / 15 / 20 / 30 / 45 / 60 / 120 / 360 min |
+|---|---|
+| ComCat only | 0 / 0 / 3.0 / 5.0 / 5.1 / 6.5 / 6.5 / 14.5 |
+| Gauges and DARTs | −0.6 / −0.7 / −1.1 / −0.3 / 245 / 599 / 1,965 / 11,000 |
+| Everything | not recorded before 45 min; then 344 / 671 / 2,041 / 11,148 |
+
+Once the waves reach the stations (about 45 min), their likelihood puts the fresh truth hundreds to thousands of
+nats above every catalogue row. No catalogue of feasible size closes gaps of that size. The weights then sit on
+the least-wrong row, which is a wrong source. The ComCat gap is small (3–15 nats), and the layer has removed most
+of the identity pinning that ComCat caused in dry1, so a 20,000-row catalogue probably handles the ComCat part.
+
+**Timing.** Generation took 2:00 wall for 40 episodes on 4 workers (the 500-row catalogue's outcomes took 60 s to
+build). Playing five policies took 24 s.
+
+## DRY RUN dry1 (superseded: catalogue mode, no layer)
+
+dry1 took the truth from the catalogue, so its posterior was exact, and had no layer. It used a 300-row
+catalogue (Mw 7.50–8.63, median 7.85) and 40 episodes. Kept for comparison only:
+
+| Quantity | DRY RUN value |
+|---|---|
+| ESS, median over episodes | 300 at 5 min, 96 at 8 min, 6 at 10 min, 3 at 15 min, 1 at 20 min |
+| First minute with ESS < 1.5 | median 17.5 min (range 7–32 min) |
+| ρ(R3), ρ(R2), ρ(R1) | 1.00 (SE 0.002), 7.6, 396 |
+| Skill S | Bayes 0.90, R3 0.00 |
+| Realised minus expected cost | R0 −0.23 per episode (z = −2.2); Bayes −0.003 (z = −0.15) |
+| SBC | the three deciles with ≥ 200 pairs were within 0.005 |
+
+**Oracle cost.** 0.3–0.8 s per episode with 300 rows. On a 20,000-row probe with the catalogue's real sparsity
+(583k non-zero slips), it takes 22–24 s per episode and peaks at 1.9 GB, plus the store. The layer adds the Mw grid
+pass, which is small next to the station terms.
+
+## Risks to the headroom gate
+
+1. **Continuous truth defeats plain importance sampling over the catalogue.** This is the main risk, and as built
+   M2 cannot pass the SE certificate (dry2 above). **Status:** the lead chose the discrepancy and continuous
+   refinement (decision 15, continued, above); catalogue mode is rejected for gates. The options as first listed:
+   - **Continuous refinement,** as decision 8 says: resample-move (MCMC moves on slip and ε, started from the
+     weighted catalogue). Or a Rao-Blackwellised step: for a fixed footprint the station signals are linear in
+     slip, so slip given the footprint can be sampled from a Gaussian conditional, with outcomes computed from the
+     zone Green's functions for each sample. Either way the oracle needs the zone Green's functions as well as the
+     station ones, and its cost grows a lot.
+   - **A station discrepancy term,** drawn by the generator and integrated by the oracle, in the same way as the
+     gauge site terms ε. For example, a per-DART log-amplitude term and a small timing term. Real forecasts do not
+     fit DART records to the millimetre either, so it has a physical basis, and it would bring the gaps down to a
+     size a large catalogue can cover. It needs calibrating against data, as the layer was.
+   - **Reconsider the truth mode for the gate:** catalogue mode, with the catalogue-matching exploit handled some
+     other way (for example, an evaluation catalogue that is never published).
+2. **Check (b) falls short.** The layer as calibrated from data gives a released-solution error of 0.27 in DART log
+   ratio, against σ_src ≈ 0.45 from M1 (details in realworld.md). The inter-catalogue spread is a lower bound on
+   the error, so the true layer is probably wider. It was not tuned to close the gap.
+3. **IOC gauges are missing for recent blocks.** The local real-day pool has no IOC gauge files for 27 of 73 blocks
+   (2022-08 on), so those episodes carry only CO-OPS gauges. Another agent is re-fetching them.
+4. **Trigger information is ignored** (choice 6), and **DART AR coverage is low** (choice 7). Both can bias SBC.
+5. **The dry-run catalogue and store are not the final ones.** dry1–dry4 used a stand-in (255 of 602 units, 500
+   rows). dry5 uses the physics agent's 8′ products (602 units, 7-row basis, 20,000 rows). The final Tier-1 store
+   is the 14-row basis (`kuril_kamchatka_r14`, 1,204 units) at 4′, on the EC2 box. The generator picks the basis
+   (and so the prior parameters) from the store's unit count (`zone_of`), and nothing assumes 602 units or the 8′
+   step count. The discrepancy and the check need a 60-s store step, which both stores have. The r14 prior
+   parameters (`data/v2/prior/kuril_kamchatka_r14.json`) are not on this branch yet; they come with the r14 store.
+
+## Commands
+
+The final-solution layer (fetch writes the pins to `data/v2/magstream/final_error_sources.json`; raw files go to
+`raw/v2/final_error/`, which git ignores):
+
+```
+.venv/bin/python -I scripts/v2_final_error.py fetch
+.venv/bin/python -I scripts/v2_final_error.py fit       # writes data/v2/magstream/final_error.json
+.venv/bin/python -I scripts/v2_final_error.py check --store raw/v2/greens/kuril_kamchatka_pacific_4m_c2_36h/greens.npz
+```
+
+Real catalogue (once outcomes.npz and the packed greens.npz exist). `generate` uses continuous mode and the layer
+by default:
+
+```
+.venv/bin/python -I scripts/v2_generate_season.py catalogue \
+    --catalogue-dir raw/v2/catalogue/kuril_kamchatka_pacific_4m_c2_36h_n20000_s20261219 \
+    --store raw/v2/greens/kuril_kamchatka_pacific_4m_c2_36h/greens.npz --out raw/v2/oracle/catalogue_n20000.npz
+.venv/bin/python -I scripts/v2_generate_season.py generate --season m2t1 --seed <private> --n 2000 \
+    --catalogue raw/v2/oracle/catalogue_n20000.npz --store raw/v2/greens/kuril_kamchatka_pacific_4m_c2_36h/greens.npz \
+    --workers 60
+.venv/bin/python -I scripts/v2_generate_season.py merge --season m2t1
+.venv/bin/python -I scripts/v2_season_report.py play --season m2t1 --workers 60
+.venv/bin/python -I scripts/v2_season_report.py report --season m2t1
+.venv/bin/python -I scripts/v2_season_report.py sbc --season m2t1 --max-n 500
+```
+
+Run the season only after risk 1 is settled: with plain importance sampling, the certificate will fail.
+
+Discrepancy and refinement (decision 15, continued). `fit` reads M1's residual export; `v2_refine.py` writes
+`<season>/refined/<episode>.npz`, which `v2_season_report.py` plays instead of the generator's tables when it covers
+the whole episode. A season built with `V2_SKIP_ORACLE=1` skips the catalogue oracle:
+
+```
+.venv/bin/python -I scripts/v2_discrepancy.py fit --residuals runs/v2/m1/residuals_m1a.npz \
+    --summary data/v2/m1/residuals_m1a_summary.json      # writes data/v2/discrepancy/discrepancy.json
+V2_SKIP_ORACLE=1 .venv/bin/python -I scripts/v2_generate_season.py generate --season dry5 --seed 11 --n 4 --dry-run ...
+.venv/bin/python -I scripts/v2_refine.py <season_dir> --start 0 --stop 4 --n 2000 --workers 6
+.venv/bin/python -I scripts/v2_final_error.py check --store <greens.npz> [--zone kuril_kamchatka_r14]
+```
+
+**Cost estimate.** Each episode takes about 35 s of CPU: about 5 s to generate, 24 s for the oracle and 3–5 s to play.
+So 2,000 episodes take about 20 CPU-hours: 20–30 min on 64 cores, if memory allows about 2 GB per worker. On Linux
+the workers share the store and the catalogue through fork. SBC reuses the season's first 500 oracle files.

@@ -1,0 +1,229 @@
+"""V2 station discrepancy (decision 15, continued): the world's draw, and the oracle's Kalman filter against the exact
+dense Gaussian marginal likelihood, on SYNTHETIC series."""
+
+from __future__ import annotations
+
+import json
+import math
+
+import numpy as np
+import pytest
+
+from tsunamisim_v2 import discrepancy as Dz
+from tsunamisim_v2 import oracle as O
+
+P = Dz.ClassParams(mu_tau=0.3, s_tau=0.4, r_tau=0.02, tau_cap=3, mu_a=0.8, c0=0.3, c1=0.9, e0=0.5, e1=1.2, t1=20,
+                   t2=60, rho=0.6)
+
+
+def series(R=4, K=240, seed=0):
+    t = np.arange(K)
+    X = np.zeros((R, K))
+    for r in range(R):
+        t0 = 40 + 7 * r
+        X[r] = np.where(t >= t0, np.sin((t - t0) / 6.0) * np.exp(-(t - t0) / 80.0) * (0.1 + 0.05 * r), 0.0)
+    return X
+
+
+def dense_loglik(X, T, p, lags, coef, u, sigma, m_):
+    """log sum_tau P(tau) N(u[:m]; V_tau, sigma^2 I + H_tau Lam_tau H_tau^T), relative to N(u[:m]; 0, sigma^2 I)."""
+    taus = Dz.tau_support(p, float(T.max()))
+    lpt = Dz.tau_logpmf(p, T, taus)
+    jmin = (lags.min() - Dz.RAMP_MIN) // Dz.BLOCK_MIN - 1
+    jmax = lags.max() // Dz.BLOCK_MIN + 1
+    blocks = np.arange(jmin, jmax + 1)
+    nb = blocks.size
+    Rm = p.rho ** np.abs(np.subtract.outer(np.arange(nb), np.arange(nb)))
+    out = []
+    for r in range(X.shape[0]):
+        ll = []
+        for tau in taus:
+            sc, se = Dz.block_sigmas(p, np.array(float(T[r])), np.array(float(tau)), blocks)
+            Lam = np.zeros((2 * nb, 2 * nb))
+            Lam[:nb, :nb] = np.outer(sc, sc) * Rm
+            Lam[nb:, nb:] = np.outer(se, se) * Rm
+            V = np.zeros(m_)
+            H = np.zeros((m_, 2 * nb))
+            for lag in range(lags.shape[1]):
+                k = lags[:m_, lag]
+                a, d = Dz.shifted(X[r], k, int(tau))
+                j, w = Dz.block_of(k)
+                V += coef[lag] * p.mu_a * a
+                for i in range(m_):
+                    b = j[i] - jmin
+                    H[i, b] += coef[lag] * w[i] * a[i]
+                    H[i, nb + b] += coef[lag] * w[i] * d[i]
+                    H[i, b - 1] += coef[lag] * (1 - w[i]) * a[i]
+                    H[i, nb + b - 1] += coef[lag] * (1 - w[i]) * d[i]
+            C = sigma ** 2 * np.eye(m_) + H @ Lam @ H.T
+            res = u[:m_] - V
+            _, ld = np.linalg.slogdet(C)
+            ll.append(-0.5 * (res @ np.linalg.solve(C, res) + ld) + 0.5 * (u[:m_] @ u[:m_] / sigma ** 2
+                                                                            + m_ * math.log(sigma ** 2)))
+        tot = np.array(ll) + lpt[r]
+        fin = np.isfinite(tot)
+        out.append(float(np.log(np.exp(tot[fin] - tot[fin].max()).sum()) + tot[fin].max()))
+    return np.array(out)
+
+
+@pytest.mark.parametrize("step,coef,n_s,k0", [(1, [1.0, -0.5, 0.2], 200, -5), (1, [1.0], 160, 0),
+                                              (5, [1.0, -0.3, 0.1], 45, -10), (15, [1.0, -0.4, 0.1], 15, -30)])
+def test_filter_equals_the_dense_marginal_likelihood(step, coef, n_s, k0):
+    rng = np.random.default_rng(step)
+    X = series()
+    T = Dz.arrival_index(X)
+    ks = k0 + step * np.arange(n_s)
+    p_ = len(coef) - 1
+    lags = np.stack([ks[p_:] - step * lag for lag in range(p_ + 1)], axis=1)
+    u = rng.normal(0, 0.01, lags.shape[0])
+    inc = Dz.station_loglik(X, T, P, lags, np.asarray(coef), u, 0.004, prune_nats=np.inf)
+    for m_ in (lags.shape[0] // 3, lags.shape[0]):
+        ref = dense_loglik(X, T, P, lags, np.asarray(coef), u, 0.004, m_)
+        assert np.allclose(inc[:, :m_].sum(axis=1), ref, atol=1e-8, rtol=1e-10)
+
+
+def test_pruning_drops_only_negligible_shifts():
+    rng = np.random.default_rng(3)
+    X = series(R=6)
+    T = Dz.arrival_index(X)
+    ks = np.arange(-2, 230)
+    lags = np.stack([ks[2:] - lag for lag in range(3)], axis=1)
+    # data from scenario 2 with its own discrepancy, so shifts separate
+    d = Dz.draw(rng, X[2], P)
+    y = Dz.apply(X[2], d)
+    coef = np.array([1.0, -0.5, 0.2])
+    e = np.concatenate([np.zeros(2), y[:230]]) + rng.normal(0, 0.002, 232)
+    u = coef[0] * e[2:] + coef[1] * e[1:-1] + coef[2] * e[:-2]
+    a = Dz.station_loglik(X, T, P, lags, coef, u, 0.002, prune_nats=np.inf)
+    b = Dz.station_loglik(X, T, P, lags, coef, u, 0.002, prune_nats=60.0)
+    assert np.allclose(a.sum(axis=1), b.sum(axis=1), atol=1e-4)
+
+
+def test_zero_discrepancy_gives_the_plain_innovation_terms():
+    rng = np.random.default_rng(5)
+    X = series()
+    T = Dz.arrival_index(X)
+    ks = np.arange(-2, 200)
+    lags = np.stack([ks[2:] - lag for lag in range(3)], axis=1)
+    coef = np.array([1.0, -0.4, 0.1])
+    u = rng.normal(0, 0.01, lags.shape[0])
+    inc = Dz.station_loglik(X, T, Dz.ClassParams(), lags, coef, u, 0.01)
+    V = sum(coef[lag] * Dz.extended(X, lags[:, lag]) for lag in range(3))
+    plain = V * (u[None, :] - 0.5 * V) / 0.01 ** 2
+    assert np.allclose(inc, plain, atol=1e-9)
+
+
+def test_draw_is_seeded_and_apply_mixes_blocks():
+    X = series()[1]
+    d1 = Dz.draw(np.random.default_rng(11), X, P)
+    d2 = Dz.draw(np.random.default_rng(11), X, P)
+    assert d1 == d2
+    assert np.array_equal(Dz.apply(X, None), X)
+    k = np.arange(X.size)
+    j, w = Dz.block_of(k)
+    assert np.all((w >= 0) & (w <= 1)) and np.all(w[(k % Dz.BLOCK_MIN) >= Dz.RAMP_MIN] == 1.0)
+    # with zero coefficients the world is the shifted, mu_a-scaled series
+    d0 = {**d1, "c": [0.0] * len(d1["c"]), "e": [0.0] * len(d1["e"])}
+    a, _ = Dz.shifted(X, k, d1["tau"])
+    assert np.allclose(Dz.apply(X, d0), P.mu_a * a)
+    # apply_at reads the lattice at epoch times and is 0 before the origin
+    t = 1000.0 + 60.0 * np.arange(-3, 20)
+    v = Dz.apply_at(X, d1, t, 1000.0)
+    assert np.all(v[:3] == 0.0) and np.allclose(v[3:], Dz.apply(X, d1)[:20])
+
+
+def test_tau_pmf_is_normalised_on_its_support():
+    T = np.array([0, 50, 400, 2000])
+    taus = Dz.tau_support(P, float(T.max()))
+    lp = Dz.tau_logpmf(P, T, taus)
+    assert np.allclose(np.exp(lp).sum(axis=1), 1.0)
+    assert np.all(np.abs(taus - round(P.mu_tau)) <= P.tau_cap)
+    off = Dz.ClassParams()
+    assert np.array_equal(Dz.tau_support(off, 500.0), [0])
+
+
+def test_committed_parameters_load_and_are_on():
+    dp = Dz.load_params()
+    assert dp["version"] == Dz.VERSION and Dz.params_on(dp)
+    doc = dp["doc"]
+    assert doc["sources"]["residuals"]["sha256"] and doc["sources"]["summary"]["sha256"]
+    assert "/Users/" not in json.dumps(doc)
+    for c in Dz.CLASSES:
+        p = dp[c]
+        assert p.c0 >= 0 and p.e0 >= 0 and -1 < p.rho < 1 and p.tau_cap >= 0
+
+
+def test_oracle_station_filter_reduces_to_the_plain_terms(tmp_path):
+    from fixtures import v2_season_toy as TY
+
+    from tsunamisim_v2 import greens
+
+    store_path, _ = TY.make_store(tmp_path / "greens.npz")
+    cat = TY.make_catalogue(store_path, tmp_path / "cat.npz")
+    store = greens.GreensStore(store_path, kinds=("dart", "gauge", "zone"))
+    origin = 1.7e9
+    rng = np.random.default_rng(2)
+    t = origin + 60.0 * np.arange(-2, 300)
+    st = O.Stream(sid="gauge:toy", kind="gauge", rkind="gauge", row=0, t=t, e=rng.normal(0, 0.01, t.size),
+                  release=t + 60.0, model={"p": 2, "phi": [0.5, -0.2], "sigma": 0.01, "mean": 0.0}, scale_col=0,
+                  f_g=1.3)
+    grid = O.episode_grid(origin, origin + 180.0, origin + 86400.0)
+    a, _ = O.station_loglik_increments(cat, store, [st], origin, grid)
+    zero = {"version": Dz.VERSION, "dart": Dz.ClassParams(), "gauge": Dz.ClassParams()}
+    b, _ = O.station_loglik_disc(cat, store, [st], origin, grid, zero)
+    assert np.allclose(np.cumsum(a, axis=1), np.cumsum(b, axis=1), atol=1e-7)
+
+
+def test_ffbs_draws_follow_the_exact_conditional():
+    """With one shift, the block coefficients given the data are Gaussian: the FFBS draws' mean and covariance match
+    the dense posterior (Monte Carlo tolerance), and blocks with no data keep the chain's prior."""
+    p = Dz.ClassParams(mu_tau=0.0, s_tau=0.0, r_tau=0.0, tau_cap=0, mu_a=0.9, c0=0.3, c1=0.9, e0=0.5, e1=1.2,
+                       t1=20, t2=60, rho=0.5)
+    rng = np.random.default_rng(7)
+    x = series(R=1)[0]
+    K = x.size
+    coef = np.array([1.0, -0.5, 0.2])
+    ks = np.arange(0, 150)
+    lags = np.stack([ks[2:] - lag for lag in range(3)], axis=1)
+    d_true = Dz.draw(np.random.default_rng(3), x, p)
+    y = Dz.apply(x, d_true) + rng.normal(0, 0.004, K)
+    yk = Dz.extended(y, lags)
+    u = yk @ coef
+    sigma = 0.004
+    n = 6000
+    X = np.repeat(x[None], n, axis=0)
+    T = Dz.arrival_index(X)
+    draws = Dz.ffbs_draws(X, T, p, lags, coef, u, sigma, np.random.default_rng(11))
+    jj = np.arange(-1, K // Dz.BLOCK_MIN + 2)
+    sc, se = Dz.block_sigmas(p, np.array(float(T[0])), np.array(0.0), jj)
+    Zs = np.array([np.asarray(d["c"])[:jj.size] for d in draws]) / sc
+    # dense posterior of the standardized blocks given all innovations (exact Gaussian conditioning)
+    nb = jj.size
+    Rm = p.rho ** np.abs(np.subtract.outer(np.arange(nb), np.arange(nb)))
+    Lam = np.zeros((2 * nb, 2 * nb))
+    Lam[:nb, :nb] = Rm
+    Lam[nb:, nb:] = Rm
+    V = np.zeros(lags.shape[0])
+    H = np.zeros((lags.shape[0], 2 * nb))
+    for lag in range(3):
+        k = lags[:, lag]
+        a, dd = Dz.shifted(x, k, 0)
+        j, w = Dz.block_of(k)
+        V += coef[lag] * p.mu_a * a
+        b = j - jj[0]
+        sci, sei = Dz.block_sigmas(p, np.array(float(T[0])), np.array(0.0), j)
+        scm, sem = Dz.block_sigmas(p, np.array(float(T[0])), np.array(0.0), j - 1)
+        np.add.at(H, (np.arange(k.size), b), coef[lag] * w * a * sci)
+        np.add.at(H, (np.arange(k.size), nb + b), coef[lag] * w * dd * sei)
+        np.add.at(H, (np.arange(k.size), b - 1), coef[lag] * (1 - w) * a * scm)
+        np.add.at(H, (np.arange(k.size), nb + b - 1), coef[lag] * (1 - w) * dd * sem)
+    C = sigma ** 2 * np.eye(V.size) + H @ Lam @ H.T
+    G = Lam @ H.T @ np.linalg.inv(C)
+    mpost = G @ (u - V)
+    Ppost = Lam - G @ H @ Lam
+    held = np.arange(1, 8)                       # blocks 0..6: the data's blocks (minutes 0..149 after the ramp)
+    se_mc = np.sqrt(np.diag(Ppost)[held] / n)
+    assert np.all(np.abs(Zs[:, held].mean(axis=0) - mpost[held]) <= 5 * se_mc + 1e-3)
+    assert np.allclose(np.cov(Zs[:, held].T), Ppost[np.ix_(held, held)], atol=0.06)
+    late = np.arange(12, nb)                     # blocks well past the data: the stationary prior
+    assert np.all(np.abs(Zs[:, late].std(axis=0) - 1.0) < 0.06)
