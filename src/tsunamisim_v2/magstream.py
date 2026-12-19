@@ -545,6 +545,41 @@ class Scenario:
     centroid: tuple[float, float, float] | None = None
 
 
+FINAL_KEYS = ("sd_horizontal_km", "sd_depth_km", "sd_strike", "sd_dip", "sd_rake", "sd_mw")
+
+
+def layer_on(layer: dict | None) -> bool:
+    """Whether a final-solution error layer moves anything."""
+    return bool(layer) and any(float(layer.get(k, 0.0)) > 0.0 for k in FINAL_KEYS)
+
+
+def final_solution(sc: Scenario, layer: dict | None, rng: np.random.Generator) -> tuple[Scenario, dict]:
+    """The episode's hidden final solution F (decision 15): the true source moved by one draw of the error layer
+    (``data/v2/magstream/final_error.json``, its "layer" block). The centroid moves north and east by N(0, sd_h^2)
+    km each and down by N(0, sd_z^2) km; strike, dip and rake move by N(0, sd^2) degrees each; Mw by N(0, sd_mw^2).
+    The hypocentre does not move: origin rows keep scattering around it. Every released solution then scatters around
+    F with the within-history model, ``sample(F, ...)``, because the model's spreads were fitted against ComCat's
+    final solution, not against the truth.
+
+    The draws come in a fixed order (dn, de, dz, strike, dip, rake, Mw), seven standard normals, so F is a
+    deterministic function of the generator's stream. F is not clipped (a dip or a depth can leave its physical
+    range by a few sigma), so the oracle's Gaussian integral over the layer is exact; the sampler clips each released
+    dip to [1, 90] as before. With no layer, F is the true source and nothing is drawn."""
+    if not layer_on(layer):
+        return sc, {}
+    z = rng.standard_normal(7)
+    d = {"dn_km": float(layer["sd_horizontal_km"] * z[0]), "de_km": float(layer["sd_horizontal_km"] * z[1]),
+         "dz_km": float(layer["sd_depth_km"] * z[2]), "dstrike": float(layer["sd_strike"] * z[3]),
+         "ddip": float(layer["sd_dip"] * z[4]), "drake": float(layer["sd_rake"] * z[5]),
+         "dmw": float(layer["sd_mw"] * z[6])}
+    cen = sc.centroid or (sc.lat, sc.lon, sc.depth_km)
+    lat, lon = move_km(cen[0], cen[1], d["dn_km"], d["de_km"])
+    f = Scenario(mw=sc.mw + d["dmw"], lat=sc.lat, lon=sc.lon, depth_km=sc.depth_km, origin=sc.origin,
+                 strike=(sc.strike + d["dstrike"]) % 360.0, dip=sc.dip + d["ddip"],
+                 rake=_wrap180(sc.rake + d["drake"]), centroid=(lat, lon, cen[2] + d["dz_km"]))
+    return f, d
+
+
 def _iso(t: float) -> str:
     return datetime.fromtimestamp(t, tz=UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 

@@ -1,0 +1,4545 @@
+{
+ "all": {
+  "n": 135,
+  "pairs_robust": {
+   "GF": {
+    "median": {
+     "depth_km": 1.7651,
+     "dip": -0.2325,
+     "east_km": -0.2998,
+     "mw": 0.0048,
+     "north_km": -1.2129,
+     "rake": -0.4301,
+     "strike": 0.0
+    },
+    "sd": {
+     "depth_km": 7.3753,
+     "dip": 4.7925,
+     "east_km": 14.0555,
+     "horizontal_km": 14.6088,
+     "mw": 0.0422,
+     "north_km": 15.3697,
+     "rake": 7.1339,
+     "strike": 4.4478
+    }
+   },
+   "WF": {
+    "median": {
+     "depth_km": 2.377,
+     "dip": -0.0023,
+     "east_km": 2.981,
+     "mw": 0.0062,
+     "north_km": -1.8361,
+     "rake": -1.5815,
+     "strike": -0.34
+    },
+    "sd": {
+     "depth_km": 7.9363,
+     "dip": 2.9686,
+     "east_km": 18.2305,
+     "horizontal_km": 18.0466,
+     "mw": 0.0501,
+     "north_km": 17.8575,
+     "rake": 7.9644,
+     "strike": 2.1449
+    }
+   },
+   "WG": {
+    "median": {
+     "depth_km": 1.4,
+     "dip": 0.07,
+     "east_km": 4.4125,
+     "mw": 0.0072,
+     "north_km": 0.1446,
+     "rake": -1.0,
+     "strike": -0.84
+    },
+    "sd": {
+     "depth_km": 6.6717,
+     "dip": 4.6257,
+     "east_km": 18.7664,
+     "horizontal_km": 17.3687,
+     "mw": 0.0392,
+     "north_km": 15.1339,
+     "rake": 9.2069,
+     "strike": 4.9371
+    }
+   }
+  },
+  "three_cornered_hat_sd": {
+   "depth_km": {
+    "F": 6.0361,
+    "G": 4.238,
+    "W": 5.1528
+   },
+   "dip": {
+    "F": 2.2785,
+    "G": 4.2162,
+    "W": 1.9029
+   },
+   "horizontal_km": {
+    "F": 10.8956,
+    "G": 9.7316,
+    "W": 14.3864
+   },
+   "mw": {
+    "F": 0.0372,
+    "G": 0.0201,
+    "W": 0.0336
+   },
+   "rake": {
+    "F": 3.8442,
+    "G": 6.0096,
+    "W": 6.9752
+   },
+   "strike": {
+    "F": 0.0666,
+    "G": 4.4473,
+    "W": 2.1438
+   }
+  },
+  "three_cornered_hat_var": {
+   "depth_km": {
+    "F": 36.43408,
+    "G": 17.96029,
+    "W": 26.55129
+   },
+   "dip": {
+    "F": 5.19145,
+    "G": 17.77618,
+    "W": 3.62104
+   },
+   "horizontal_km": {
+    "F": 118.71303,
+    "G": 94.70452,
+    "W": 206.96745
+   },
+   "mw": {
+    "F": 0.00138,
+    "G": 0.0004,
+    "W": 0.00113
+   },
+   "rake": {
+    "F": 14.77793,
+    "G": 36.11478,
+    "W": 48.65308
+   },
+   "strike": {
+    "F": 0.00443,
+    "G": 19.77849,
+    "W": 4.59605
+   }
+  },
+  "wphase_sd_bootstrap": {
+   "depth_km": {
+    "q05": 2.3496,
+    "q95": 6.7412,
+    "se": 1.3456
+   },
+   "dip": {
+    "q05": 0.0,
+    "q95": 3.3285,
+    "se": 1.0532
+   },
+   "horizontal_km": {
+    "q05": 11.8276,
+    "q95": 16.8698,
+    "se": 1.5192
+   },
+   "mw": {
+    "q05": 0.0234,
+    "q95": 0.0393,
+    "se": 0.0048
+   },
+   "rake": {
+    "q05": 5.5982,
+    "q95": 9.0106,
+    "se": 1.0297
+   },
+   "strike": {
+    "q05": 0.0,
+    "q95": 2.9929,
+    "se": 1.0811
+   }
+  }
+ },
+ "decision": 15,
+ "events": [
+  {
+   "G-F": {
+    "depth_km": -14.866,
+    "dip": -3.5,
+    "east_km": -21.749,
+    "mw": -0.061,
+    "north_km": -7.57,
+    "rake": 9.872,
+    "strike": 8.0
+   },
+   "W-F": {
+    "depth_km": -10.966,
+    "dip": -7.5,
+    "east_km": 6.524,
+    "mw": 0.02,
+    "north_km": 0.214,
+    "rake": 10.872,
+    "strike": 11.0
+   },
+   "W-G": {
+    "depth_km": 3.9,
+    "dip": -4.0,
+    "east_km": 28.272,
+    "mw": 0.081,
+    "north_km": 7.784,
+    "rake": 1.0,
+    "strike": 3.0
+   },
+   "comcat_id": "usc000nzvd",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -9.573,
+    "dip": -4.0,
+    "east_km": -28.247,
+    "mw": -0.052,
+    "north_km": -2.294,
+    "rake": 0.023,
+    "strike": 3.0
+   },
+   "W-F": {
+    "depth_km": -7.773,
+    "dip": -3.0,
+    "east_km": 9.269,
+    "mw": -0.08,
+    "north_km": 1.042,
+    "rake": -2.977,
+    "strike": 1.0
+   },
+   "W-G": {
+    "depth_km": 1.8,
+    "dip": 1.0,
+    "east_km": 37.516,
+    "mw": -0.028,
+    "north_km": 3.336,
+    "rake": -3.0,
+    "strike": -2.0
+   },
+   "comcat_id": "usc000p27i",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -11.944,
+    "dip": -3.0,
+    "east_km": 7.251,
+    "mw": 0.011,
+    "north_km": -18.338,
+    "rake": 2.028,
+    "strike": 0.0
+   },
+   "W-F": {
+    "depth_km": -5.544,
+    "dip": -2.0,
+    "east_km": -9.315,
+    "mw": 0.04,
+    "north_km": -3.883,
+    "rake": -2.972,
+    "strike": 0.0
+   },
+   "W-G": {
+    "depth_km": 6.4,
+    "dip": 1.0,
+    "east_km": -16.565,
+    "mw": 0.029,
+    "north_km": 14.455,
+    "rake": -5.0,
+    "strike": 0.0
+   },
+   "comcat_id": "usc000pft9",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -6.109,
+    "dip": 2.0,
+    "east_km": 5.099,
+    "mw": -0.099,
+    "north_km": -3.103,
+    "rake": 8.324,
+    "strike": 1.2
+   },
+   "W-F": {
+    "depth_km": -9.909,
+    "dip": 5.0,
+    "east_km": 1.828,
+    "mw": -0.11,
+    "north_km": -9.775,
+    "rake": 4.324,
+    "strike": 0.2
+   },
+   "W-G": {
+    "depth_km": -3.8,
+    "dip": 3.0,
+    "east_km": -3.27,
+    "mw": -0.011,
+    "north_km": -6.672,
+    "rake": -4.0,
+    "strike": -1.0
+   },
+   "comcat_id": "usc000phx5",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 10.798,
+    "dip": 3.0,
+    "east_km": -8.671,
+    "mw": 0.005,
+    "north_km": -9.361,
+    "rake": 1.737,
+    "strike": 1.0
+   },
+   "W-F": {
+    "depth_km": 8.798,
+    "dip": 4.0,
+    "east_km": 1.139,
+    "mw": -0.03,
+    "north_km": -9.361,
+    "rake": 18.737,
+    "strike": 14.0
+   },
+   "W-G": {
+    "depth_km": -2.0,
+    "dip": 1.0,
+    "east_km": 9.808,
+    "mw": -0.035,
+    "north_km": 0.0,
+    "rake": 17.0,
+    "strike": 13.0
+   },
+   "comcat_id": "usc000piqj",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -3.027,
+    "dip": 0.0,
+    "east_km": -16.857,
+    "mw": 0.018,
+    "north_km": 15.26,
+    "rake": 2.251,
+    "strike": 0.0
+   },
+   "W-F": {
+    "depth_km": -0.427,
+    "dip": 2.0,
+    "east_km": 3.294,
+    "mw": -0.05,
+    "north_km": 19.707,
+    "rake": 3.251,
+    "strike": -1.0
+   },
+   "W-G": {
+    "depth_km": 2.6,
+    "dip": 2.0,
+    "east_km": 20.141,
+    "mw": -0.068,
+    "north_km": 4.448,
+    "rake": 1.0,
+    "strike": -1.0
+   },
+   "comcat_id": "usb000pq41",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 5.82,
+    "dip": 1.87,
+    "east_km": -23.894,
+    "mw": 0.037,
+    "north_km": 5.265,
+    "rake": -6.405,
+    "strike": -4.14
+   },
+   "W-F": {
+    "depth_km": 15.32,
+    "dip": -4.13,
+    "east_km": -17.27,
+    "mw": 0.03,
+    "north_km": 18.608,
+    "rake": -6.405,
+    "strike": -2.14
+   },
+   "W-G": {
+    "depth_km": 9.5,
+    "dip": -6.0,
+    "east_km": 6.628,
+    "mw": -0.007,
+    "north_km": 13.343,
+    "rake": 0.0,
+    "strike": 2.0
+   },
+   "comcat_id": "usb000pr89",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -1.656,
+    "dip": 0.0,
+    "east_km": -0.086,
+    "mw": 0.015,
+    "north_km": 1.546,
+    "rake": 3.34,
+    "strike": 0.0
+   },
+   "W-F": {
+    "depth_km": -5.456,
+    "dip": 1.0,
+    "east_km": -21.24,
+    "mw": -0.01,
+    "north_km": 34.905,
+    "rake": 6.34,
+    "strike": -2.0
+   },
+   "W-G": {
+    "depth_km": -3.8,
+    "dip": 1.0,
+    "east_km": -21.151,
+    "mw": -0.025,
+    "north_km": 33.358,
+    "rake": 3.0,
+    "strike": -2.0
+   },
+   "comcat_id": "usc000rki5",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 4.649,
+    "dip": -7.53,
+    "east_km": -19.016,
+    "mw": -0.113,
+    "north_km": -28.111,
+    "rake": -3.938,
+    "strike": 0.41
+   },
+   "W-F": {
+    "depth_km": 4.149,
+    "dip": -5.53,
+    "east_km": -30.311,
+    "mw": -0.061,
+    "north_km": -24.775,
+    "rake": -19.938,
+    "strike": -9.59
+   },
+   "W-G": {
+    "depth_km": -0.5,
+    "dip": 2.0,
+    "east_km": -11.276,
+    "mw": 0.052,
+    "north_km": 3.336,
+    "rake": -16.0,
+    "strike": -10.0
+   },
+   "comcat_id": "usb000sk6k",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -1.86,
+    "dip": 1.28,
+    "east_km": -37.089,
+    "mw": -0.007,
+    "north_km": -27.485,
+    "rake": -5.373,
+    "strike": -1.77
+   },
+   "W-F": {
+    "depth_km": -2.16,
+    "dip": -0.72,
+    "east_km": 15.029,
+    "mw": 0.01,
+    "north_km": -29.709,
+    "rake": -1.373,
+    "strike": -0.77
+   },
+   "W-G": {
+    "depth_km": -0.3,
+    "dip": -2.0,
+    "east_km": 52.144,
+    "mw": 0.017,
+    "north_km": -2.224,
+    "rake": 4.0,
+    "strike": 1.0
+   },
+   "comcat_id": "usb000slwn",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 11.992,
+    "dip": 8.2,
+    "east_km": -46.515,
+    "mw": -0.056,
+    "north_km": 2.35,
+    "rake": -5.848,
+    "strike": -0.88
+   },
+   "W-F": {
+    "depth_km": 8.292,
+    "dip": -0.8,
+    "east_km": -46.573,
+    "mw": -0.03,
+    "north_km": -9.881,
+    "rake": -12.848,
+    "strike": 0.12
+   },
+   "W-G": {
+    "depth_km": -3.7,
+    "dip": -9.0,
+    "east_km": 0.0,
+    "mw": 0.026,
+    "north_km": -12.231,
+    "rake": -7.0,
+    "strike": 1.0
+   },
+   "comcat_id": "usb000tp5q",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 10.104,
+    "dip": 5.0,
+    "east_km": -6.989,
+    "mw": 0.011,
+    "north_km": -9.382,
+    "rake": 10.478,
+    "strike": 8.0
+   },
+   "W-F": {
+    "depth_km": 8.004,
+    "dip": -4.0,
+    "east_km": 0.764,
+    "mw": 0.06,
+    "north_km": 16.193,
+    "rake": 3.478,
+    "strike": 3.0
+   },
+   "W-G": {
+    "depth_km": -2.1,
+    "dip": -9.0,
+    "east_km": 7.753,
+    "mw": 0.049,
+    "north_km": 25.575,
+    "rake": -7.0,
+    "strike": -5.0
+   },
+   "comcat_id": "us10001rvu",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -2.716,
+    "dip": -1.0,
+    "east_km": 17.939,
+    "mw": 0.062,
+    "north_km": -1.245,
+    "rake": -11.548,
+    "strike": -6.0
+   },
+   "W-F": {
+    "depth_km": 8.784,
+    "dip": 0.0,
+    "east_km": 3.203,
+    "mw": -0.02,
+    "north_km": -16.812,
+    "rake": -6.548,
+    "strike": -3.0
+   },
+   "W-G": {
+    "depth_km": 11.5,
+    "dip": 1.0,
+    "east_km": -14.749,
+    "mw": -0.082,
+    "north_km": -15.567,
+    "rake": 5.0,
+    "strike": 3.0
+   },
+   "comcat_id": "us20002926",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 1.973,
+    "dip": 4.0,
+    "east_km": -8.745,
+    "mw": -0.012,
+    "north_km": 17.541,
+    "rake": 7.331,
+    "strike": 1.0
+   },
+   "W-F": {
+    "depth_km": 9.173,
+    "dip": -0.0,
+    "east_km": -6.532,
+    "mw": 0.03,
+    "north_km": 19.765,
+    "rake": 5.331,
+    "strike": 0.0
+   },
+   "W-G": {
+    "depth_km": 7.2,
+    "dip": -4.0,
+    "east_km": 2.214,
+    "mw": 0.042,
+    "north_km": 2.224,
+    "rake": -2.0,
+    "strike": -1.0
+   },
+   "comcat_id": "us20002bnf",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 3.579,
+    "dip": -16.5,
+    "east_km": -10.181,
+    "mw": -0.069,
+    "north_km": -7.327,
+    "rake": 12.018,
+    "strike": 7.0
+   },
+   "W-F": {
+    "depth_km": 3.079,
+    "dip": -0.5,
+    "east_km": -5.771,
+    "mw": 0.05,
+    "north_km": 23.808,
+    "rake": 2.018,
+    "strike": 0.0
+   },
+   "W-G": {
+    "depth_km": -0.5,
+    "dip": 16.0,
+    "east_km": 4.413,
+    "mw": 0.119,
+    "north_km": 31.135,
+    "rake": -10.0,
+    "strike": -7.0
+   },
+   "comcat_id": "us20002das",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": -3.209,
+    "dip": 2.0,
+    "east_km": -6.975,
+    "mw": -0.029,
+    "north_km": -21.017,
+    "rake": -2.089,
+    "strike": 2.0
+   },
+   "W-F": {
+    "depth_km": 0.291,
+    "dip": 0.0,
+    "east_km": -18.802,
+    "mw": 0.04,
+    "north_km": -46.592,
+    "rake": -9.089,
+    "strike": -2.0
+   },
+   "W-G": {
+    "depth_km": 3.5,
+    "dip": -2.0,
+    "east_km": -11.83,
+    "mw": 0.069,
+    "north_km": -25.575,
+    "rake": -7.0,
+    "strike": -4.0
+   },
+   "comcat_id": "us20002ejl",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -3.526,
+    "dip": -2.0,
+    "east_km": -1.462,
+    "mw": 0.007,
+    "north_km": 12.922,
+    "rake": -4.405,
+    "strike": -9.0
+   },
+   "W-F": {
+    "depth_km": 1.374,
+    "dip": -3.0,
+    "east_km": 2.981,
+    "mw": 0.04,
+    "north_km": -4.869,
+    "rake": 1.595,
+    "strike": 0.0
+   },
+   "W-G": {
+    "depth_km": 4.9,
+    "dip": -1.0,
+    "east_km": 4.443,
+    "mw": 0.033,
+    "north_km": -17.791,
+    "rake": 6.0,
+    "strike": 9.0
+   },
+   "comcat_id": "us200030kn",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -2.41,
+    "dip": 0.0,
+    "east_km": -17.285,
+    "mw": 0.043,
+    "north_km": 8.398,
+    "rake": 8.21,
+    "strike": 1.0
+   },
+   "W-F": {
+    "depth_km": 5.69,
+    "dip": 0.0,
+    "east_km": 13.143,
+    "mw": 0.07,
+    "north_km": -19.401,
+    "rake": -17.79,
+    "strike": -13.0
+   },
+   "W-G": {
+    "depth_km": 8.1,
+    "dip": 0.0,
+    "east_km": 30.418,
+    "mw": 0.027,
+    "north_km": -27.799,
+    "rake": -26.0,
+    "strike": -14.0
+   },
+   "comcat_id": "us20003k7a",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 2.962,
+    "dip": -1.0,
+    "east_km": -5.967,
+    "mw": -0.04,
+    "north_km": 3.189,
+    "rake": 1.948,
+    "strike": -2.0
+   },
+   "W-F": {
+    "depth_km": 4.062,
+    "dip": 1.0,
+    "east_km": 9.215,
+    "mw": -0.04,
+    "north_km": 15.42,
+    "rake": 0.948,
+    "strike": 1.0
+   },
+   "W-G": {
+    "depth_km": 1.1,
+    "dip": 2.0,
+    "east_km": 15.175,
+    "mw": -0.0,
+    "north_km": 12.231,
+    "rake": -1.0,
+    "strike": 3.0
+   },
+   "comcat_id": "us10003re5",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 10.063,
+    "dip": -7.0,
+    "east_km": 0.982,
+    "mw": -0.006,
+    "north_km": -3.317,
+    "rake": -8.742,
+    "strike": -7.0
+   },
+   "W-F": {
+    "depth_km": 16.663,
+    "dip": 0.0,
+    "east_km": -2.756,
+    "mw": 0.0,
+    "north_km": -14.437,
+    "rake": 1.258,
+    "strike": 0.0
+   },
+   "W-G": {
+    "depth_km": 6.6,
+    "dip": 7.0,
+    "east_km": -3.735,
+    "mw": 0.006,
+    "north_km": -11.119,
+    "rake": 10.0,
+    "strike": 7.0
+   },
+   "comcat_id": "us100043z2",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": -2.138,
+    "dip": -8.0,
+    "east_km": -0.3,
+    "mw": 0.018,
+    "north_km": -1.213,
+    "rake": -0.463,
+    "strike": -6.0
+   },
+   "W-F": {
+    "depth_km": 5.362,
+    "dip": -5.0,
+    "east_km": -16.873,
+    "mw": 0.03,
+    "north_km": -15.668,
+    "rake": 14.537,
+    "strike": -4.0
+   },
+   "W-G": {
+    "depth_km": 7.5,
+    "dip": 3.0,
+    "east_km": -16.574,
+    "mw": 0.012,
+    "north_km": -14.455,
+    "rake": 15.0,
+    "strike": 2.0
+   },
+   "comcat_id": "us100044k6",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": -7.177,
+    "dip": 0.0,
+    "east_km": 10.53,
+    "mw": -0.005,
+    "north_km": 5.253,
+    "rake": 4.215,
+    "strike": -1.0
+   },
+   "W-F": {
+    "depth_km": -7.377,
+    "dip": 0.0,
+    "east_km": 11.685,
+    "mw": -0.02,
+    "north_km": -15.874,
+    "rake": 3.215,
+    "strike": -2.0
+   },
+   "W-G": {
+    "depth_km": -0.2,
+    "dip": 0.0,
+    "east_km": 1.124,
+    "mw": -0.015,
+    "north_km": -21.127,
+    "rake": -1.0,
+    "strike": -1.0
+   },
+   "comcat_id": "ak01613v15nv",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 1.184,
+    "dip": 0.0,
+    "east_km": 10.572,
+    "mw": 0.022,
+    "north_km": -18.214,
+    "rake": -3.228,
+    "strike": -1.0
+   },
+   "W-F": {
+    "depth_km": 13.584,
+    "dip": 0.0,
+    "east_km": 18.431,
+    "mw": 0.0,
+    "north_km": -20.438,
+    "rake": 1.772,
+    "strike": 1.0
+   },
+   "W-G": {
+    "depth_km": 12.4,
+    "dip": 0.0,
+    "east_km": 7.871,
+    "mw": -0.022,
+    "north_km": -2.224,
+    "rake": 5.0,
+    "strike": 2.0
+   },
+   "comcat_id": "us20004vvx",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 22.161,
+    "dip": 3.0,
+    "east_km": -9.369,
+    "mw": 0.012,
+    "north_km": 18.711,
+    "rake": 0.597,
+    "strike": 1.0
+   },
+   "W-F": {
+    "depth_km": 25.461,
+    "dip": -0.0,
+    "east_km": 15.007,
+    "mw": 0.03,
+    "north_km": 23.159,
+    "rake": -10.403,
+    "strike": 0.0
+   },
+   "W-G": {
+    "depth_km": 3.3,
+    "dip": -3.0,
+    "east_km": 24.38,
+    "mw": 0.018,
+    "north_km": 4.448,
+    "rake": -11.0,
+    "strike": -1.0
+   },
+   "comcat_id": "us10004u1y",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 4.69,
+    "dip": 11.0,
+    "east_km": 0.927,
+    "mw": -0.004,
+    "north_km": 5.574,
+    "rake": -5.466,
+    "strike": -2.0
+   },
+   "W-F": {
+    "depth_km": 9.29,
+    "dip": 0.0,
+    "east_km": 18.678,
+    "mw": -0.04,
+    "north_km": 10.022,
+    "rake": 4.534,
+    "strike": 0.0
+   },
+   "W-G": {
+    "depth_km": 4.6,
+    "dip": -11.0,
+    "east_km": 17.747,
+    "mw": -0.036,
+    "north_km": 4.448,
+    "rake": 10.0,
+    "strike": 2.0
+   },
+   "comcat_id": "us20005iis",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 1.295,
+    "dip": 6.0,
+    "east_km": -27.598,
+    "mw": -0.038,
+    "north_km": -38.343,
+    "rake": 2.205,
+    "strike": -2.0
+   },
+   "W-F": {
+    "depth_km": 0.495,
+    "dip": 1.0,
+    "east_km": 3.536,
+    "mw": -0.02,
+    "north_km": -52.799,
+    "rake": -8.795,
+    "strike": -3.0
+   },
+   "W-G": {
+    "depth_km": -0.8,
+    "dip": -5.0,
+    "east_km": 31.134,
+    "mw": 0.018,
+    "north_km": -14.455,
+    "rake": -11.0,
+    "strike": -1.0
+   },
+   "comcat_id": "us20005j32",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -2.264,
+    "dip": -1.0,
+    "east_km": -8.707,
+    "mw": -0.007,
+    "north_km": 3.684,
+    "rake": -2.324,
+    "strike": -4.0
+   },
+   "W-F": {
+    "depth_km": -5.264,
+    "dip": -0.0,
+    "east_km": -11.911,
+    "mw": 0.02,
+    "north_km": -0.764,
+    "rake": 4.676,
+    "strike": -1.0
+   },
+   "W-G": {
+    "depth_km": -3.0,
+    "dip": 1.0,
+    "east_km": -3.205,
+    "mw": 0.027,
+    "north_km": -4.448,
+    "rake": 7.0,
+    "strike": 3.0
+   },
+   "comcat_id": "us10005c88",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -6.062,
+    "dip": 1.0,
+    "east_km": 26.179,
+    "mw": 0.033,
+    "north_km": 1.611,
+    "rake": 2.94,
+    "strike": 2.0
+   },
+   "W-F": {
+    "depth_km": -4.262,
+    "dip": 2.0,
+    "east_km": 26.275,
+    "mw": 0.05,
+    "north_km": 32.745,
+    "rake": 4.94,
+    "strike": 2.0
+   },
+   "W-G": {
+    "depth_km": 1.8,
+    "dip": 1.0,
+    "east_km": 0.0,
+    "mw": 0.017,
+    "north_km": 31.135,
+    "rake": 2.0,
+    "strike": 0.0
+   },
+   "comcat_id": "us20005ysu",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": -0.74,
+    "dip": 0.0,
+    "east_km": 18.044,
+    "mw": 0.017,
+    "north_km": 0.531,
+    "rake": 0.092,
+    "strike": -1.0
+   },
+   "W-F": {
+    "depth_km": 0.86,
+    "dip": -1.0,
+    "east_km": 10.668,
+    "mw": 0.0,
+    "north_km": -19.484,
+    "rake": -1.908,
+    "strike": -1.0
+   },
+   "W-G": {
+    "depth_km": 1.6,
+    "dip": -1.0,
+    "east_km": -7.385,
+    "mw": -0.017,
+    "north_km": -20.015,
+    "rake": -2.0,
+    "strike": 0.0
+   },
+   "comcat_id": "us100068jg",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 10.336,
+    "dip": 22.55,
+    "east_km": 4.305,
+    "mw": -0.075,
+    "north_km": -6.88,
+    "rake": -13.377,
+    "strike": -4.34
+   },
+   "W-F": {
+    "depth_km": 4.036,
+    "dip": 4.55,
+    "east_km": 17.661,
+    "mw": -0.04,
+    "north_km": 0.904,
+    "rake": -8.377,
+    "strike": -5.34
+   },
+   "W-G": {
+    "depth_km": -6.3,
+    "dip": -18.0,
+    "east_km": 13.353,
+    "mw": 0.035,
+    "north_km": 7.784,
+    "rake": 5.0,
+    "strike": -1.0
+   },
+   "comcat_id": "us10006d5h",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 8.894,
+    "dip": -11.0,
+    "east_km": 30.492,
+    "mw": 0.078,
+    "north_km": 25.154,
+    "rake": -26.591,
+    "strike": -17.0
+   },
+   "W-F": {
+    "depth_km": 10.294,
+    "dip": -6.0,
+    "east_km": 19.095,
+    "mw": 0.02,
+    "north_km": 27.378,
+    "rake": 3.409,
+    "strike": 0.0
+   },
+   "W-G": {
+    "depth_km": 1.4,
+    "dip": 5.0,
+    "east_km": -11.437,
+    "mw": -0.058,
+    "north_km": 2.224,
+    "rake": 30.0,
+    "strike": 17.0
+   },
+   "comcat_id": "us10006exl",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 18.452,
+    "dip": -8.0,
+    "east_km": 4.378,
+    "mw": 0.004,
+    "north_km": 20.935,
+    "rake": -6.249,
+    "strike": 0.0
+   },
+   "W-F": {
+    "depth_km": 11.152,
+    "dip": 0.0,
+    "east_km": -5.629,
+    "mw": 0.0,
+    "north_km": 9.815,
+    "rake": -13.249,
+    "strike": 0.0
+   },
+   "W-G": {
+    "depth_km": -7.3,
+    "dip": 8.0,
+    "east_km": -10.008,
+    "mw": -0.004,
+    "north_km": -11.119,
+    "rake": -7.0,
+    "strike": 0.0
+   },
+   "comcat_id": "us20006uy6",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 7.598,
+    "dip": -6.0,
+    "east_km": -3.707,
+    "mw": 0.049,
+    "north_km": 17.192,
+    "rake": 11.981,
+    "strike": 3.0
+   },
+   "W-F": {
+    "depth_km": 5.298,
+    "dip": 0.0,
+    "east_km": -1.052,
+    "mw": -0.02,
+    "north_km": 9.409,
+    "rake": 1.981,
+    "strike": 0.0
+   },
+   "W-G": {
+    "depth_km": -2.3,
+    "dip": 6.0,
+    "east_km": 2.656,
+    "mw": -0.069,
+    "north_km": -7.784,
+    "rake": -10.0,
+    "strike": -3.0
+   },
+   "comcat_id": "us10006jbi",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": -4.393,
+    "dip": -3.0,
+    "east_km": 2.555,
+    "mw": -0.073,
+    "north_km": 1.283,
+    "rake": -0.727,
+    "strike": 1.0
+   },
+   "W-F": {
+    "depth_km": -7.693,
+    "dip": 2.0,
+    "east_km": 10.793,
+    "mw": -0.09,
+    "north_km": -26.516,
+    "rake": -13.727,
+    "strike": -6.0
+   },
+   "W-G": {
+    "depth_km": -3.3,
+    "dip": 5.0,
+    "east_km": 8.243,
+    "mw": -0.017,
+    "north_km": -27.799,
+    "rake": -13.0,
+    "strike": -7.0
+   },
+   "comcat_id": "us1000778i",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 8.661,
+    "dip": -0.0,
+    "east_km": -21.207,
+    "mw": 0.012,
+    "north_km": 26.687,
+    "rake": -0.883,
+    "strike": -5.0
+   },
+   "W-F": {
+    "depth_km": 8.661,
+    "dip": -6.0,
+    "east_km": -31.048,
+    "mw": 0.01,
+    "north_km": 36.695,
+    "rake": 9.117,
+    "strike": 0.0
+   },
+   "W-G": {
+    "depth_km": 0.0,
+    "dip": -6.0,
+    "east_km": -9.843,
+    "mw": -0.002,
+    "north_km": 10.008,
+    "rake": 10.0,
+    "strike": 5.0
+   },
+   "comcat_id": "us20007z80",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 12.499,
+    "dip": 14.0,
+    "east_km": 12.919,
+    "mw": -0.002,
+    "north_km": -23.992,
+    "rake": 0.434,
+    "strike": -6.0
+   },
+   "W-F": {
+    "depth_km": 20.199,
+    "dip": 15.0,
+    "east_km": -21.398,
+    "mw": 0.02,
+    "north_km": -8.424,
+    "rake": 5.434,
+    "strike": -1.0
+   },
+   "W-G": {
+    "depth_km": 7.7,
+    "dip": 1.0,
+    "east_km": -34.313,
+    "mw": 0.022,
+    "north_km": 15.567,
+    "rake": 5.0,
+    "strike": 5.0
+   },
+   "comcat_id": "us200081v8",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 4.08,
+    "dip": -4.0,
+    "east_km": -0.289,
+    "mw": -0.001,
+    "north_km": 9.47,
+    "rake": -2.046,
+    "strike": 0.0
+   },
+   "W-F": {
+    "depth_km": -7.22,
+    "dip": -7.0,
+    "east_km": 53.701,
+    "mw": 0.03,
+    "north_km": -13.881,
+    "rake": -15.046,
+    "strike": -8.0
+   },
+   "W-G": {
+    "depth_km": -11.3,
+    "dip": -3.0,
+    "east_km": 54.027,
+    "mw": 0.031,
+    "north_km": -23.351,
+    "rake": -13.0,
+    "strike": -8.0
+   },
+   "comcat_id": "us10007mn3",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 1.284,
+    "dip": -4.0,
+    "east_km": -9.522,
+    "mw": 0.01,
+    "north_km": 28.292,
+    "rake": -11.046,
+    "strike": -6.0
+   },
+   "W-F": {
+    "depth_km": -7.816,
+    "dip": -4.51,
+    "east_km": -10.748,
+    "mw": 0.02,
+    "north_km": 8.422,
+    "rake": -10.326,
+    "strike": -4.17
+   },
+   "W-G": {
+    "depth_km": -9.1,
+    "dip": -0.51,
+    "east_km": -1.227,
+    "mw": 0.01,
+    "north_km": -19.871,
+    "rake": 0.72,
+    "strike": 1.83
+   },
+   "comcat_id": "us10007uph",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": -7.423,
+    "dip": 13.0,
+    "east_km": 31.156,
+    "mw": -0.045,
+    "north_km": -23.884,
+    "rake": 2.957,
+    "strike": 0.0
+   },
+   "W-F": {
+    "depth_km": -0.123,
+    "dip": 14.14,
+    "east_km": 3.081,
+    "mw": -0.1,
+    "north_km": -20.147,
+    "rake": -16.523,
+    "strike": -1.71
+   },
+   "W-G": {
+    "depth_km": 7.3,
+    "dip": 1.14,
+    "east_km": -28.135,
+    "mw": -0.055,
+    "north_km": 3.736,
+    "rake": -19.48,
+    "strike": -1.71
+   },
+   "comcat_id": "us20009x42",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": -1.092,
+    "dip": -3.0,
+    "east_km": -20.703,
+    "mw": -0.056,
+    "north_km": -5.431,
+    "rake": 4.978,
+    "strike": 4.0
+   },
+   "W-F": {
+    "depth_km": -0.392,
+    "dip": -8.14,
+    "east_km": -17.975,
+    "mw": -0.09,
+    "north_km": -20.998,
+    "rake": -1.712,
+    "strike": -0.17
+   },
+   "W-G": {
+    "depth_km": 0.7,
+    "dip": -5.14,
+    "east_km": 2.735,
+    "mw": -0.034,
+    "north_km": -15.567,
+    "rake": -6.69,
+    "strike": -4.17
+   },
+   "comcat_id": "us2000ahv0",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": -2.673,
+    "dip": 4.0,
+    "east_km": -12.959,
+    "mw": 0.032,
+    "north_km": 6.929,
+    "rake": -3.942,
+    "strike": -2.0
+   },
+   "W-F": {
+    "depth_km": -3.173,
+    "dip": 4.55,
+    "east_km": 0.418,
+    "mw": -0.01,
+    "north_km": -21.593,
+    "rake": -4.492,
+    "strike": -2.65
+   },
+   "W-G": {
+    "depth_km": -0.5,
+    "dip": 0.55,
+    "east_km": 13.384,
+    "mw": -0.042,
+    "north_km": -28.521,
+    "rake": -0.55,
+    "strike": -0.65
+   },
+   "comcat_id": "us2000ar20",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 3.007,
+    "dip": -5.0,
+    "east_km": 2.631,
+    "mw": 0.072,
+    "north_km": 1.948,
+    "rake": -5.72,
+    "strike": -3.0
+   },
+   "W-F": {
+    "depth_km": 6.607,
+    "dip": 0.38,
+    "east_km": 2.301,
+    "mw": -0.03,
+    "north_km": 19.516,
+    "rake": -8.28,
+    "strike": -2.88
+   },
+   "W-G": {
+    "depth_km": 3.6,
+    "dip": 5.38,
+    "east_km": -0.328,
+    "mw": -0.102,
+    "north_km": 17.569,
+    "rake": -2.56,
+    "strike": 0.12
+   },
+   "comcat_id": "us2000bmcg",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 5.791,
+    "dip": 2.0,
+    "east_km": -29.356,
+    "mw": -0.004,
+    "north_km": 11.88,
+    "rake": -174.612,
+    "strike": 90.0
+   },
+   "W-F": {
+    "depth_km": 6.791,
+    "dip": -9.81,
+    "east_km": -26.064,
+    "mw": -0.02,
+    "north_km": 3.096,
+    "rake": -163.502,
+    "strike": -88.56
+   },
+   "W-G": {
+    "depth_km": 1.0,
+    "dip": -11.81,
+    "east_km": 3.298,
+    "mw": -0.016,
+    "north_km": -8.784,
+    "rake": 11.11,
+    "strike": -178.56
+   },
+   "comcat_id": "us1000c2zy",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 3.187,
+    "dip": 3.0,
+    "east_km": -9.78,
+    "mw": 0.035,
+    "north_km": -16.574,
+    "rake": -8.184,
+    "strike": -8.0
+   },
+   "W-F": {
+    "depth_km": 2.787,
+    "dip": 3.7,
+    "east_km": 28.947,
+    "mw": 0.01,
+    "north_km": -18.319,
+    "rake": 5.226,
+    "strike": 0.58
+   },
+   "W-G": {
+    "depth_km": -0.4,
+    "dip": 0.7,
+    "east_km": 38.712,
+    "mw": -0.025,
+    "north_km": -1.746,
+    "rake": 13.41,
+    "strike": 8.58
+   },
+   "comcat_id": "us2000cjfy",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 19.958,
+    "dip": -5.0,
+    "east_km": -2.297,
+    "mw": 0.042,
+    "north_km": 23.922,
+    "rake": -17.263,
+    "strike": -1.0
+   },
+   "W-F": {
+    "depth_km": 21.858,
+    "dip": 4.9,
+    "east_km": -5.038,
+    "mw": 0.02,
+    "north_km": 0.16,
+    "rake": -10.833,
+    "strike": 0.51
+   },
+   "W-G": {
+    "depth_km": 1.9,
+    "dip": 9.9,
+    "east_km": -2.728,
+    "mw": -0.022,
+    "north_km": -23.762,
+    "rake": 6.43,
+    "strike": 1.51
+   },
+   "comcat_id": "us2000cmy3",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": -5.135,
+    "dip": 1.0,
+    "east_km": -2.317,
+    "mw": 0.003,
+    "north_km": 7.734,
+    "rake": -0.286,
+    "strike": -5.0
+   },
+   "W-F": {
+    "depth_km": 0.365,
+    "dip": 0.25,
+    "east_km": 20.464,
+    "mw": 0.04,
+    "north_km": -9.335,
+    "rake": 7.734,
+    "strike": -0.41
+   },
+   "W-G": {
+    "depth_km": 5.5,
+    "dip": -0.75,
+    "east_km": 22.779,
+    "mw": 0.037,
+    "north_km": -17.068,
+    "rake": 8.02,
+    "strike": 4.59
+   },
+   "comcat_id": "us2000d3km",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -4.572,
+    "dip": -4.0,
+    "east_km": 0.672,
+    "mw": -0.017,
+    "north_km": -26.589,
+    "rake": 0.946,
+    "strike": -1.0
+   },
+   "W-F": {
+    "depth_km": 2.928,
+    "dip": -2.98,
+    "east_km": -22.52,
+    "mw": 0.01,
+    "north_km": -34.128,
+    "rake": -26.694,
+    "strike": -15.28
+   },
+   "W-G": {
+    "depth_km": 7.5,
+    "dip": 1.02,
+    "east_km": -23.187,
+    "mw": 0.027,
+    "north_km": -7.539,
+    "rake": -27.64,
+    "strike": -14.28
+   },
+   "comcat_id": "us2000d7q6",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -20.522,
+    "dip": -0.09,
+    "east_km": 16.585,
+    "mw": 0.021,
+    "north_km": 7.67,
+    "rake": 1.217,
+    "strike": 0.09
+   },
+   "W-F": {
+    "depth_km": 4.978,
+    "dip": -0.91,
+    "east_km": 21.232,
+    "mw": 0.02,
+    "north_km": 30.576,
+    "rake": 3.047,
+    "strike": 4.6
+   },
+   "W-G": {
+    "depth_km": 25.5,
+    "dip": -0.82,
+    "east_km": 4.638,
+    "mw": -0.001,
+    "north_km": 22.906,
+    "rake": 1.83,
+    "strike": 4.51
+   },
+   "comcat_id": "us1000gcii",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 19.42,
+    "dip": -0.0,
+    "east_km": -6.806,
+    "mw": 0.007,
+    "north_km": 10.42,
+    "rake": -0.219,
+    "strike": 0.0
+   },
+   "W-F": {
+    "depth_km": 20.02,
+    "dip": 2.89,
+    "east_km": -2.698,
+    "mw": 0.04,
+    "north_km": 8.107,
+    "rake": -6.959,
+    "strike": 3.24
+   },
+   "W-G": {
+    "depth_km": 0.6,
+    "dip": 2.89,
+    "east_km": 4.108,
+    "mw": 0.033,
+    "north_km": -2.313,
+    "rake": -6.74,
+    "strike": 3.24
+   },
+   "comcat_id": "us1000gez7",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": -0.946,
+    "dip": -9.0,
+    "east_km": -0.07,
+    "mw": 0.047,
+    "north_km": -27.398,
+    "rake": -12.296,
+    "strike": -10.0
+   },
+   "W-F": {
+    "depth_km": 0.554,
+    "dip": 1.43,
+    "east_km": 8.837,
+    "mw": -0.02,
+    "north_km": -33.881,
+    "rake": -14.586,
+    "strike": -8.28
+   },
+   "W-G": {
+    "depth_km": 1.5,
+    "dip": 10.43,
+    "east_km": 8.906,
+    "mw": -0.067,
+    "north_km": -6.483,
+    "rake": -2.29,
+    "strike": 1.72
+   },
+   "comcat_id": "us1000h3p4",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 1.221,
+    "dip": -2.0,
+    "east_km": -4.825,
+    "mw": -0.022,
+    "north_km": -23.591,
+    "rake": 4.49,
+    "strike": -2.0
+   },
+   "W-F": {
+    "depth_km": 2.321,
+    "dip": -1.93,
+    "east_km": 8.239,
+    "mw": -0.01,
+    "north_km": -14.462,
+    "rake": 2.92,
+    "strike": -0.27
+   },
+   "W-G": {
+    "depth_km": 1.1,
+    "dip": 0.07,
+    "east_km": 13.062,
+    "mw": 0.012,
+    "north_km": 9.129,
+    "rake": -1.57,
+    "strike": 1.73
+   },
+   "comcat_id": "us1000haa3",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 0.411,
+    "dip": -3.0,
+    "east_km": -7.888,
+    "mw": 0.044,
+    "north_km": 9.683,
+    "rake": -3.618,
+    "strike": -9.0
+   },
+   "W-F": {
+    "depth_km": -2.289,
+    "dip": -1.17,
+    "east_km": -2.753,
+    "mw": -0.01,
+    "north_km": 13.397,
+    "rake": -5.478,
+    "strike": -9.84
+   },
+   "W-G": {
+    "depth_km": -2.7,
+    "dip": 1.83,
+    "east_km": 5.124,
+    "mw": -0.054,
+    "north_km": 3.714,
+    "rake": -1.86,
+    "strike": -0.84
+   },
+   "comcat_id": "ak018fcnsk91",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 5.701,
+    "dip": -7.0,
+    "east_km": -2.532,
+    "mw": 0.014,
+    "north_km": -7.468,
+    "rake": 20.641,
+    "strike": 14.0
+   },
+   "W-F": {
+    "depth_km": 5.401,
+    "dip": 0.15,
+    "east_km": 6.189,
+    "mw": -0.02,
+    "north_km": 11.947,
+    "rake": -0.729,
+    "strike": 0.01
+   },
+   "W-G": {
+    "depth_km": -0.3,
+    "dip": 7.15,
+    "east_km": 8.72,
+    "mw": -0.034,
+    "north_km": 19.415,
+    "rake": -21.37,
+    "strike": -13.99
+   },
+   "comcat_id": "us1000i2gt",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 4.85,
+    "dip": 16.0,
+    "east_km": 4.7,
+    "mw": -0.141,
+    "north_km": -25.405,
+    "rake": 134.392,
+    "strike": 80.0
+   },
+   "W-F": {
+    "depth_km": 6.75,
+    "dip": 1.3,
+    "east_km": 1.892,
+    "mw": -0.07,
+    "north_km": -30.465,
+    "rake": -1.098,
+    "strike": -1.63
+   },
+   "W-G": {
+    "depth_km": 1.9,
+    "dip": -14.7,
+    "east_km": -2.818,
+    "mw": 0.071,
+    "north_km": -5.059,
+    "rake": -135.49,
+    "strike": -81.63
+   },
+   "comcat_id": "us2000ivfw",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": -8.51,
+    "dip": -1.0,
+    "east_km": 4.668,
+    "mw": 0.03,
+    "north_km": -12.355,
+    "rake": -4.339,
+    "strike": -1.0
+   },
+   "W-F": {
+    "depth_km": -2.41,
+    "dip": -5.35,
+    "east_km": 13.572,
+    "mw": 0.05,
+    "north_km": -15.213,
+    "rake": -14.469,
+    "strike": -6.81
+   },
+   "W-G": {
+    "depth_km": 6.1,
+    "dip": -4.35,
+    "east_km": 8.904,
+    "mw": 0.02,
+    "north_km": -2.858,
+    "rake": -10.13,
+    "strike": -5.81
+   },
+   "comcat_id": "us2000iyta",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -13.902,
+    "dip": -1.0,
+    "east_km": -10.562,
+    "mw": -0.005,
+    "north_km": -5.795,
+    "rake": 17.707,
+    "strike": -2.0
+   },
+   "W-F": {
+    "depth_km": -14.502,
+    "dip": -2.81,
+    "east_km": 8.25,
+    "mw": 0.01,
+    "north_km": 0.31,
+    "rake": 19.987,
+    "strike": -1.27
+   },
+   "W-G": {
+    "depth_km": -0.6,
+    "dip": -1.81,
+    "east_km": 18.811,
+    "mw": 0.015,
+    "north_km": 6.105,
+    "rake": 2.28,
+    "strike": 0.73
+   },
+   "comcat_id": "us2000jlfv",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 13.56,
+    "dip": -3.0,
+    "east_km": -2.562,
+    "mw": 0.042,
+    "north_km": -11.033,
+    "rake": -16.116,
+    "strike": -4.0
+   },
+   "W-F": {
+    "depth_km": 0.46,
+    "dip": -2.82,
+    "east_km": 12.493,
+    "mw": 0.02,
+    "north_km": -16.526,
+    "rake": -14.906,
+    "strike": -1.56
+   },
+   "W-G": {
+    "depth_km": -13.1,
+    "dip": 0.18,
+    "east_km": 15.05,
+    "mw": -0.022,
+    "north_km": -5.493,
+    "rake": 1.21,
+    "strike": 2.44
+   },
+   "comcat_id": "us1000j96d",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": -2.46,
+    "dip": 5.0,
+    "east_km": 0.628,
+    "mw": -0.016,
+    "north_km": -6.281,
+    "rake": -2.323,
+    "strike": 3.0
+   },
+   "W-F": {
+    "depth_km": -9.96,
+    "dip": 4.56,
+    "east_km": -3.355,
+    "mw": -0.05,
+    "north_km": -7.293,
+    "rake": -1.883,
+    "strike": 2.92
+   },
+   "W-G": {
+    "depth_km": -7.5,
+    "dip": -0.44,
+    "east_km": -3.984,
+    "mw": -0.034,
+    "north_km": -1.012,
+    "rake": 0.44,
+    "strike": -0.08
+   },
+   "comcat_id": "us70003hqb",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 11.994,
+    "dip": 6.0,
+    "east_km": -4.918,
+    "mw": 0.016,
+    "north_km": 5.049,
+    "rake": 167.031,
+    "strike": 88.0
+   },
+   "W-F": {
+    "depth_km": 11.394,
+    "dip": -7.58,
+    "east_km": -18.275,
+    "mw": 0.05,
+    "north_km": 24.964,
+    "rake": -5.639,
+    "strike": 0.39
+   },
+   "W-G": {
+    "depth_km": -0.6,
+    "dip": -13.58,
+    "east_km": -13.356,
+    "mw": 0.034,
+    "north_km": 19.915,
+    "rake": -172.67,
+    "strike": -87.61
+   },
+   "comcat_id": "us70003kyy",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 6.397,
+    "dip": 5.0,
+    "east_km": -9.702,
+    "mw": 0.023,
+    "north_km": 21.588,
+    "rake": -0.573,
+    "strike": 2.0
+   },
+   "W-F": {
+    "depth_km": 10.297,
+    "dip": 1.11,
+    "east_km": 19.468,
+    "mw": 0.03,
+    "north_km": 5.353,
+    "rake": -1.253,
+    "strike": 0.88
+   },
+   "W-G": {
+    "depth_km": 3.9,
+    "dip": -3.89,
+    "east_km": 29.174,
+    "mw": 0.007,
+    "north_km": -16.234,
+    "rake": -0.68,
+    "strike": -1.12
+   },
+   "comcat_id": "us60003sc0",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 7.002,
+    "dip": -1.0,
+    "east_km": 37.539,
+    "mw": 0.015,
+    "north_km": -15.075,
+    "rake": -0.43,
+    "strike": 1.0
+   },
+   "W-F": {
+    "depth_km": 9.902,
+    "dip": 4.54,
+    "east_km": 30.311,
+    "mw": 0.02,
+    "north_km": -17.254,
+    "rake": -3.83,
+    "strike": -0.1
+   },
+   "W-G": {
+    "depth_km": 2.9,
+    "dip": 5.54,
+    "east_km": -7.22,
+    "mw": 0.005,
+    "north_km": -2.179,
+    "rake": -3.4,
+    "strike": -1.1
+   },
+   "comcat_id": "us6000417i",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 2.954,
+    "dip": 5.0,
+    "east_km": -15.697,
+    "mw": 0.057,
+    "north_km": -8.575,
+    "rake": 1.652,
+    "strike": 0.0
+   },
+   "W-F": {
+    "depth_km": 12.454,
+    "dip": -0.02,
+    "east_km": -1.132,
+    "mw": 0.07,
+    "north_km": -23.442,
+    "rake": -168.028,
+    "strike": -88.64
+   },
+   "W-G": {
+    "depth_km": 9.5,
+    "dip": -5.02,
+    "east_km": 14.565,
+    "mw": 0.013,
+    "north_km": -14.867,
+    "rake": -169.68,
+    "strike": -88.64
+   },
+   "comcat_id": "us70004jyv",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": -12.89,
+    "dip": -3.0,
+    "east_km": -8.708,
+    "mw": 0.06,
+    "north_km": 5.621,
+    "rake": -8.974,
+    "strike": -10.0
+   },
+   "W-F": {
+    "depth_km": -6.99,
+    "dip": -0.35,
+    "east_km": 0.006,
+    "mw": 0.07,
+    "north_km": 8.212,
+    "rake": -0.194,
+    "strike": -0.16
+   },
+   "W-G": {
+    "depth_km": 5.9,
+    "dip": 2.65,
+    "east_km": 8.714,
+    "mw": 0.01,
+    "north_km": 2.591,
+    "rake": 8.78,
+    "strike": 9.84
+   },
+   "comcat_id": "us60006bjl",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 14.13,
+    "dip": -1.0,
+    "east_km": -6.06,
+    "mw": -0.041,
+    "north_km": 4.206,
+    "rake": 14.325,
+    "strike": -1.0
+   },
+   "W-F": {
+    "depth_km": 7.73,
+    "dip": -2.38,
+    "east_km": 21.447,
+    "mw": -0.03,
+    "north_km": 16.159,
+    "rake": -156.915,
+    "strike": -92.34
+   },
+   "W-G": {
+    "depth_km": -6.4,
+    "dip": -1.38,
+    "east_km": 27.503,
+    "mw": 0.011,
+    "north_km": 11.953,
+    "rake": -171.24,
+    "strike": -91.34
+   },
+   "comcat_id": "us60007idc",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 1.254,
+    "dip": -2.0,
+    "east_km": 5.382,
+    "mw": 0.02,
+    "north_km": -27.759,
+    "rake": -1.208,
+    "strike": 0.0
+   },
+   "W-F": {
+    "depth_km": -9.146,
+    "dip": -2.31,
+    "east_km": -19.639,
+    "mw": 0.05,
+    "north_km": -27.148,
+    "rake": 2.202,
+    "strike": 0.29
+   },
+   "W-G": {
+    "depth_km": -10.4,
+    "dip": -0.31,
+    "east_km": -25.076,
+    "mw": 0.03,
+    "north_km": 0.612,
+    "rake": 3.41,
+    "strike": 0.29
+   },
+   "comcat_id": "us70007pa9",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": -3.398,
+    "dip": 0.0,
+    "east_km": 9.919,
+    "mw": 0.057,
+    "north_km": 6.185,
+    "rake": 1.802,
+    "strike": 3.0
+   },
+   "W-F": {
+    "depth_km": 4.502,
+    "dip": -0.06,
+    "east_km": -5.47,
+    "mw": 0.08,
+    "north_km": 4.795,
+    "rake": -9.378,
+    "strike": -5.63
+   },
+   "W-G": {
+    "depth_km": 7.9,
+    "dip": -0.06,
+    "east_km": -15.382,
+    "mw": 0.023,
+    "north_km": -1.39,
+    "rake": -11.18,
+    "strike": -8.63
+   },
+   "comcat_id": "us70008fi4",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 0.501,
+    "dip": -7.0,
+    "east_km": -15.03,
+    "mw": 0.106,
+    "north_km": 7.456,
+    "rake": -11.942,
+    "strike": -4.0
+   },
+   "W-F": {
+    "depth_km": 0.501,
+    "dip": -6.04,
+    "east_km": 3.015,
+    "mw": 0.13,
+    "north_km": -2.64,
+    "rake": -2.982,
+    "strike": -1.13
+   },
+   "W-G": {
+    "depth_km": 0.0,
+    "dip": 0.96,
+    "east_km": 18.045,
+    "mw": 0.024,
+    "north_km": -10.096,
+    "rake": 8.96,
+    "strike": 2.87
+   },
+   "comcat_id": "us6000ah9t",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -11.266,
+    "dip": -4.0,
+    "east_km": -2.87,
+    "mw": 0.043,
+    "north_km": -0.646,
+    "rake": 1.505,
+    "strike": 1.0
+   },
+   "W-F": {
+    "depth_km": 17.634,
+    "dip": -57.58,
+    "east_km": -34.599,
+    "mw": -0.04,
+    "north_km": 9.695,
+    "rake": 135.235,
+    "strike": -85.02
+   },
+   "W-G": {
+    "depth_km": 28.9,
+    "dip": -53.58,
+    "east_km": -31.728,
+    "mw": -0.083,
+    "north_km": 10.341,
+    "rake": 133.73,
+    "strike": -86.02
+   },
+   "comcat_id": "us7000aq3e",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 6.093,
+    "dip": -3.0,
+    "east_km": -18.44,
+    "mw": -0.035,
+    "north_km": -14.641,
+    "rake": 8.007,
+    "strike": 9.0
+   },
+   "W-F": {
+    "depth_km": -6.707,
+    "dip": 0.03,
+    "east_km": -14.578,
+    "mw": -0.08,
+    "north_km": -14.663,
+    "rake": -10.763,
+    "strike": -2.2
+   },
+   "W-G": {
+    "depth_km": -12.8,
+    "dip": 3.03,
+    "east_km": 3.869,
+    "mw": -0.045,
+    "north_km": -0.022,
+    "rake": -18.77,
+    "strike": -11.2
+   },
+   "comcat_id": "us7000asvb",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 11.533,
+    "dip": -7.0,
+    "east_km": 8.491,
+    "mw": 0.02,
+    "north_km": -21.076,
+    "rake": 4.145,
+    "strike": 4.0
+   },
+   "W-F": {
+    "depth_km": 9.633,
+    "dip": -7.23,
+    "east_km": 13.224,
+    "mw": 0.04,
+    "north_km": -27.07,
+    "rake": 1.185,
+    "strike": 3.62
+   },
+   "W-G": {
+    "depth_km": -1.9,
+    "dip": -0.23,
+    "east_km": 4.739,
+    "mw": 0.02,
+    "north_km": -5.993,
+    "rake": -2.96,
+    "strike": -0.38
+   },
+   "comcat_id": "us6000c9hg",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": -9.801,
+    "dip": 3.0,
+    "east_km": -6.613,
+    "mw": 0.031,
+    "north_km": -12.853,
+    "rake": -0.529,
+    "strike": 4.0
+   },
+   "W-F": {
+    "depth_km": -10.301,
+    "dip": 7.55,
+    "east_km": -3.223,
+    "mw": 0.04,
+    "north_km": -10.929,
+    "rake": -1.789,
+    "strike": 0.37
+   },
+   "W-G": {
+    "depth_km": -0.5,
+    "dip": 4.55,
+    "east_km": 3.392,
+    "mw": 0.009,
+    "north_km": 1.924,
+    "rake": -1.26,
+    "strike": -3.63
+   },
+   "comcat_id": "us7000c7y0",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 8.411,
+    "dip": 3.0,
+    "east_km": -16.029,
+    "mw": -0.004,
+    "north_km": 4.618,
+    "rake": 28.304,
+    "strike": 13.0
+   },
+   "W-F": {
+    "depth_km": 12.911,
+    "dip": -2.13,
+    "east_km": -7.921,
+    "mw": 0.02,
+    "north_km": 39.722,
+    "rake": -4.446,
+    "strike": -17.79
+   },
+   "W-G": {
+    "depth_km": 4.5,
+    "dip": -5.13,
+    "east_km": 8.127,
+    "mw": 0.024,
+    "north_km": 35.104,
+    "rake": -32.75,
+    "strike": -30.79
+   },
+   "comcat_id": "us6000dg77",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 5.057,
+    "dip": 1.0,
+    "east_km": -10.931,
+    "mw": 0.029,
+    "north_km": -13.159,
+    "rake": 3.042,
+    "strike": -2.0
+   },
+   "W-F": {
+    "depth_km": 15.557,
+    "dip": -2.77,
+    "east_km": 9.982,
+    "mw": 0.03,
+    "north_km": -9.445,
+    "rake": -2.478,
+    "strike": -6.0
+   },
+   "W-G": {
+    "depth_km": 10.5,
+    "dip": -3.77,
+    "east_km": 20.928,
+    "mw": 0.001,
+    "north_km": 3.714,
+    "rake": -5.52,
+    "strike": -4.0
+   },
+   "comcat_id": "us6000dher",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -3.446,
+    "dip": -3.0,
+    "east_km": 62.793,
+    "mw": 0.066,
+    "north_km": -3.755,
+    "rake": 9.147,
+    "strike": 5.0
+   },
+   "W-F": {
+    "depth_km": -0.746,
+    "dip": 0.84,
+    "east_km": 54.52,
+    "mw": 0.03,
+    "north_km": -13.296,
+    "rake": -6.953,
+    "strike": 0.4
+   },
+   "W-G": {
+    "depth_km": 2.7,
+    "dip": 3.84,
+    "east_km": -8.245,
+    "mw": -0.036,
+    "north_km": -9.541,
+    "rake": -16.1,
+    "strike": -4.6
+   },
+   "comcat_id": "us7000dfk3",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 4.216,
+    "dip": 3.0,
+    "east_km": 45.14,
+    "mw": -0.03,
+    "north_km": 16.655,
+    "rake": -0.922,
+    "strike": -2.0
+   },
+   "W-F": {
+    "depth_km": -6.184,
+    "dip": -0.43,
+    "east_km": 9.105,
+    "mw": 0.0,
+    "north_km": -30.458,
+    "rake": -0.222,
+    "strike": -0.11
+   },
+   "W-G": {
+    "depth_km": -10.4,
+    "dip": -3.43,
+    "east_km": -35.968,
+    "mw": 0.03,
+    "north_km": -47.113,
+    "rake": 0.7,
+    "strike": 1.89
+   },
+   "comcat_id": "us7000dflf",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 0.322,
+    "dip": 1.0,
+    "east_km": 9.526,
+    "mw": 0.014,
+    "north_km": -6.096,
+    "rake": -0.846,
+    "strike": -1.0
+   },
+   "W-F": {
+    "depth_km": 8.522,
+    "dip": 3.64,
+    "east_km": 28.705,
+    "mw": -0.05,
+    "north_km": -6.63,
+    "rake": -1.176,
+    "strike": -2.62
+   },
+   "W-G": {
+    "depth_km": 8.2,
+    "dip": 2.64,
+    "east_km": 19.186,
+    "mw": -0.064,
+    "north_km": -0.534,
+    "rake": -0.33,
+    "strike": -1.62
+   },
+   "comcat_id": "us7000dl6y",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 0.394,
+    "dip": 8.0,
+    "east_km": 26.326,
+    "mw": 0.031,
+    "north_km": 6.467,
+    "rake": -148.529,
+    "strike": -93.0
+   },
+   "W-F": {
+    "depth_km": 11.894,
+    "dip": -8.54,
+    "east_km": 7.555,
+    "mw": -0.083,
+    "north_km": -1.717,
+    "rake": -11.959,
+    "strike": -14.41
+   },
+   "W-G": {
+    "depth_km": 11.5,
+    "dip": -16.54,
+    "east_km": -18.776,
+    "mw": -0.114,
+    "north_km": -8.184,
+    "rake": 136.57,
+    "strike": 78.59
+   },
+   "comcat_id": "us7000e54r",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": -0.053,
+    "dip": -4.0,
+    "east_km": -11.232,
+    "mw": -0.028,
+    "north_km": -2.752,
+    "rake": -5.646,
+    "strike": -5.0
+   },
+   "W-F": {
+    "depth_km": 5.847,
+    "dip": 0.36,
+    "east_km": -48.143,
+    "mw": -0.074,
+    "north_km": 0.016,
+    "rake": 0.884,
+    "strike": -4.22
+   },
+   "W-G": {
+    "depth_km": 5.9,
+    "dip": 4.36,
+    "east_km": -36.926,
+    "mw": -0.046,
+    "north_km": 2.769,
+    "rake": 6.53,
+    "strike": 0.78
+   },
+   "comcat_id": "ak0219neiszm",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -4.779,
+    "dip": -2.0,
+    "east_km": 15.687,
+    "mw": -0.016,
+    "north_km": -40.598,
+    "rake": 5.765,
+    "strike": 11.0
+   },
+   "W-F": {
+    "depth_km": 1.021,
+    "dip": -0.06,
+    "east_km": 16.415,
+    "mw": -0.011,
+    "north_km": -30.879,
+    "rake": -0.955,
+    "strike": 2.39
+   },
+   "W-G": {
+    "depth_km": 5.8,
+    "dip": 1.94,
+    "east_km": 0.73,
+    "mw": 0.005,
+    "north_km": 9.718,
+    "rake": -6.72,
+    "strike": -8.61
+   },
+   "comcat_id": "us6000f48v",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -7.913,
+    "dip": 12.0,
+    "east_km": -0.996,
+    "mw": -0.08,
+    "north_km": 3.325,
+    "rake": 10.2,
+    "strike": 1.0
+   },
+   "W-F": {
+    "depth_km": -4.413,
+    "dip": -0.39,
+    "east_km": 4.656,
+    "mw": -0.014,
+    "north_km": 9.085,
+    "rake": 0.0,
+    "strike": 0.08
+   },
+   "W-G": {
+    "depth_km": 3.5,
+    "dip": -12.39,
+    "east_km": 5.651,
+    "mw": 0.067,
+    "north_km": 5.76,
+    "rake": -10.2,
+    "strike": -0.92
+   },
+   "comcat_id": "us6000f65h",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": -2.469,
+    "dip": 0.0,
+    "east_km": 39.938,
+    "mw": -0.04,
+    "north_km": -31.24,
+    "rake": 1.626,
+    "strike": 1.0
+   },
+   "W-F": {
+    "depth_km": -0.969,
+    "dip": 27.25,
+    "east_km": 61.644,
+    "mw": 0.087,
+    "north_km": -4.92,
+    "rake": 7.056,
+    "strike": -0.7
+   },
+   "W-G": {
+    "depth_km": 1.5,
+    "dip": 27.25,
+    "east_km": 21.469,
+    "mw": 0.127,
+    "north_km": 26.32,
+    "rake": 5.43,
+    "strike": -1.7
+   },
+   "comcat_id": "us6000f9sq",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 8.915,
+    "dip": -0.0,
+    "east_km": 2.118,
+    "mw": -0.031,
+    "north_km": 8.375,
+    "rake": -16.206,
+    "strike": -11.0
+   },
+   "W-F": {
+    "depth_km": 2.615,
+    "dip": 1.02,
+    "east_km": 43.659,
+    "mw": 0.006,
+    "north_km": 4.005,
+    "rake": -13.436,
+    "strike": -15.32
+   },
+   "W-G": {
+    "depth_km": -6.3,
+    "dip": 1.02,
+    "east_km": 41.533,
+    "mw": 0.037,
+    "north_km": -4.37,
+    "rake": 2.77,
+    "strike": -4.32
+   },
+   "comcat_id": "us7000f93v",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -9.659,
+    "dip": 2.0,
+    "east_km": -2.621,
+    "mw": -0.038,
+    "north_km": -12.713,
+    "rake": 0.518,
+    "strike": -2.0
+   },
+   "W-F": {
+    "depth_km": -8.859,
+    "dip": 0.09,
+    "east_km": -36.341,
+    "mw": -0.011,
+    "north_km": -30.06,
+    "rake": 0.038,
+    "strike": 0.02
+   },
+   "W-G": {
+    "depth_km": 0.8,
+    "dip": -1.91,
+    "east_km": -33.718,
+    "mw": 0.027,
+    "north_km": -17.346,
+    "rake": -0.48,
+    "strike": 2.02
+   },
+   "comcat_id": "us7000fxq2",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": -3.287,
+    "dip": 16.0,
+    "east_km": -21.467,
+    "mw": 0.008,
+    "north_km": 14.821,
+    "rake": -13.926,
+    "strike": -5.0
+   },
+   "W-F": {
+    "depth_km": 0.713,
+    "dip": 16.4,
+    "east_km": 26.123,
+    "mw": -0.035,
+    "north_km": -23.353,
+    "rake": 1.964,
+    "strike": -2.51
+   },
+   "W-G": {
+    "depth_km": 4.0,
+    "dip": 0.4,
+    "east_km": 47.589,
+    "mw": -0.043,
+    "north_km": -38.173,
+    "rake": 15.89,
+    "strike": 2.49
+   },
+   "comcat_id": "us6000gc2a",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": -2.547,
+    "dip": 1.0,
+    "east_km": -1.811,
+    "mw": 0.03,
+    "north_km": -9.672,
+    "rake": 2.669,
+    "strike": -6.0
+   },
+   "W-F": {
+    "depth_km": 2.053,
+    "dip": -0.04,
+    "east_km": 12.275,
+    "mw": 0.01,
+    "north_km": 2.56,
+    "rake": 2.799,
+    "strike": -0.45
+   },
+   "W-G": {
+    "depth_km": 4.6,
+    "dip": -1.04,
+    "east_km": 14.085,
+    "mw": -0.019,
+    "north_km": 12.231,
+    "rake": 0.13,
+    "strike": 5.55
+   },
+   "comcat_id": "us7000g7lx",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": -5.069,
+    "dip": 6.0,
+    "east_km": 5.284,
+    "mw": 0.126,
+    "north_km": 9.154,
+    "rake": 5.955,
+    "strike": 8.0
+   },
+   "W-F": {
+    "depth_km": 4.331,
+    "dip": 0.42,
+    "east_km": 21.326,
+    "mw": 0.107,
+    "north_km": 29.136,
+    "rake": -1.885,
+    "strike": 0.47
+   },
+   "W-G": {
+    "depth_km": 9.4,
+    "dip": -5.58,
+    "east_km": 16.039,
+    "mw": -0.02,
+    "north_km": 19.982,
+    "rake": -7.84,
+    "strike": -7.53
+   },
+   "comcat_id": "us6000h519",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 9.514,
+    "dip": -0.232,
+    "east_km": 5.849,
+    "mw": -0.034,
+    "north_km": 4.954,
+    "rake": -10.31,
+    "strike": -1.595
+   },
+   "W-F": {
+    "depth_km": 1.814,
+    "dip": -5.862,
+    "east_km": -3.992,
+    "mw": 0.037,
+    "north_km": 9.424,
+    "rake": -32.5,
+    "strike": -13.975
+   },
+   "W-G": {
+    "depth_km": -7.7,
+    "dip": -5.63,
+    "east_km": -9.844,
+    "mw": 0.07,
+    "north_km": 4.47,
+    "rake": -22.19,
+    "strike": -12.38
+   },
+   "comcat_id": "us7000gymk",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 9.861,
+    "dip": -10.0,
+    "east_km": -32.07,
+    "mw": -0.028,
+    "north_km": -3.265,
+    "rake": 1.907,
+    "strike": 1.9
+   },
+   "W-F": {
+    "depth_km": 6.561,
+    "dip": 0.4,
+    "east_km": -10.223,
+    "mw": -0.123,
+    "north_km": 3.64,
+    "rake": 3.817,
+    "strike": -0.55
+   },
+   "W-G": {
+    "depth_km": -3.3,
+    "dip": 10.4,
+    "east_km": 21.843,
+    "mw": -0.095,
+    "north_km": 6.905,
+    "rake": 1.91,
+    "strike": -2.45
+   },
+   "comcat_id": "us6000i5rd",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": -1.007,
+    "dip": 4.0,
+    "east_km": -22.148,
+    "mw": -0.028,
+    "north_km": -11.923,
+    "rake": -4.334,
+    "strike": 3.0
+   },
+   "W-F": {
+    "depth_km": 1.993,
+    "dip": 0.17,
+    "east_km": -0.082,
+    "mw": -0.023,
+    "north_km": -2.193,
+    "rake": -13.384,
+    "strike": -0.04
+   },
+   "W-G": {
+    "depth_km": 3.0,
+    "dip": -3.83,
+    "east_km": 22.064,
+    "mw": 0.005,
+    "north_km": 9.73,
+    "rake": -9.05,
+    "strike": -3.04
+   },
+   "comcat_id": "us7000i7ya",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 0.844,
+    "dip": -10.0,
+    "east_km": 7.998,
+    "mw": 0.065,
+    "north_km": 20.262,
+    "rake": 15.28,
+    "strike": 8.0
+   },
+   "W-F": {
+    "depth_km": 5.744,
+    "dip": -4.33,
+    "east_km": 34.869,
+    "mw": 0.009,
+    "north_km": -13.385,
+    "rake": -1.22,
+    "strike": -7.62
+   },
+   "W-G": {
+    "depth_km": 4.9,
+    "dip": 5.67,
+    "east_km": 26.849,
+    "mw": -0.055,
+    "north_km": -33.648,
+    "rake": -16.5,
+    "strike": -15.62
+   },
+   "comcat_id": "us7000i9bw",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 16.645,
+    "dip": 8.0,
+    "east_km": 21.129,
+    "mw": -0.052,
+    "north_km": 8.207,
+    "rake": 28.625,
+    "strike": 19.0
+   },
+   "W-F": {
+    "depth_km": 10.945,
+    "dip": -0.27,
+    "east_km": -1.53,
+    "mw": -0.043,
+    "north_km": -23.439,
+    "rake": 3.195,
+    "strike": -0.34
+   },
+   "W-G": {
+    "depth_km": -5.7,
+    "dip": -8.27,
+    "east_km": -22.646,
+    "mw": 0.008,
+    "north_km": -31.646,
+    "rake": -25.43,
+    "strike": -19.34
+   },
+   "comcat_id": "us7000ip0l",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 2.868,
+    "dip": 3.0,
+    "east_km": 3.442,
+    "mw": -0.062,
+    "north_km": -6.531,
+    "rake": 10.534,
+    "strike": 12.0
+   },
+   "W-F": {
+    "depth_km": -4.132,
+    "dip": 3.96,
+    "east_km": 25.193,
+    "mw": -0.054,
+    "north_km": -2.339,
+    "rake": -1.966,
+    "strike": 18.06
+   },
+   "W-G": {
+    "depth_km": -7.0,
+    "dip": 0.96,
+    "east_km": 21.748,
+    "mw": 0.007,
+    "north_km": 4.192,
+    "rake": -12.5,
+    "strike": 6.06
+   },
+   "comcat_id": "us7000irfb",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 1.565,
+    "dip": -15.0,
+    "east_km": -19.839,
+    "mw": -0.055,
+    "north_km": -15.625,
+    "rake": 28.057,
+    "strike": 23.0
+   },
+   "W-F": {
+    "depth_km": 18.065,
+    "dip": -19.8,
+    "east_km": 1.407,
+    "mw": -0.051,
+    "north_km": -2.092,
+    "rake": 28.237,
+    "strike": 11.43
+   },
+   "W-G": {
+    "depth_km": 16.5,
+    "dip": -4.8,
+    "east_km": 21.245,
+    "mw": 0.004,
+    "north_km": 13.532,
+    "rake": 0.18,
+    "strike": -11.57
+   },
+   "comcat_id": "us7000j2yw",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -19.777,
+    "dip": -1.0,
+    "east_km": 2.326,
+    "mw": -0.079,
+    "north_km": 21.018,
+    "rake": -166.124,
+    "strike": 89.0
+   },
+   "W-F": {
+    "depth_km": -2.277,
+    "dip": -2.4,
+    "east_km": 0.238,
+    "mw": -0.068,
+    "north_km": -0.098,
+    "rake": 159.236,
+    "strike": 89.16
+   },
+   "W-G": {
+    "depth_km": 17.5,
+    "dip": -1.4,
+    "east_km": -2.088,
+    "mw": 0.011,
+    "north_km": -21.116,
+    "rake": -34.64,
+    "strike": 0.16
+   },
+   "comcat_id": "us7000j553",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 5.4,
+    "dip": -15.0,
+    "east_km": 17.715,
+    "mw": -0.123,
+    "north_km": 13.544,
+    "rake": -3.893,
+    "strike": -9.0
+   },
+   "W-F": {
+    "depth_km": 7.8,
+    "dip": 3.71,
+    "east_km": 136.589,
+    "mw": -0.099,
+    "north_km": 19.682,
+    "rake": -179.073,
+    "strike": -102.37
+   },
+   "W-G": {
+    "depth_km": 2.4,
+    "dip": 18.71,
+    "east_km": 118.784,
+    "mw": 0.024,
+    "north_km": 6.138,
+    "rake": -175.18,
+    "strike": -93.37
+   },
+   "comcat_id": "us6000jllz",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 0.186,
+    "dip": -34.0,
+    "east_km": 1.235,
+    "mw": -0.065,
+    "north_km": 4.212,
+    "rake": 6.294,
+    "strike": -12.0
+   },
+   "W-F": {
+    "depth_km": 1.686,
+    "dip": -2.13,
+    "east_km": 21.969,
+    "mw": -0.269,
+    "north_km": 9.049,
+    "rake": 18.794,
+    "strike": 1.2
+   },
+   "W-G": {
+    "depth_km": 1.5,
+    "dip": 31.87,
+    "east_km": 20.729,
+    "mw": -0.204,
+    "north_km": 4.837,
+    "rake": 12.5,
+    "strike": 13.2
+   },
+   "comcat_id": "us6000jlqa",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": -2.148,
+    "dip": 5.0,
+    "east_km": 41.061,
+    "mw": -0.057,
+    "north_km": -0.647,
+    "rake": 29.081,
+    "strike": 26.0
+   },
+   "W-F": {
+    "depth_km": 2.652,
+    "dip": -0.35,
+    "east_km": -1.579,
+    "mw": -0.064,
+    "north_km": 18.901,
+    "rake": 1.651,
+    "strike": 0.04
+   },
+   "W-G": {
+    "depth_km": 4.8,
+    "dip": -5.35,
+    "east_km": -42.675,
+    "mw": -0.006,
+    "north_km": 19.548,
+    "rake": -27.43,
+    "strike": -25.96
+   },
+   "comcat_id": "us6000k6mg",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 10.603,
+    "dip": 5.0,
+    "east_km": 1.58,
+    "mw": -0.13,
+    "north_km": -0.438,
+    "rake": 3.538,
+    "strike": 2.0
+   },
+   "W-F": {
+    "depth_km": 0.603,
+    "dip": -2.55,
+    "east_km": -3.579,
+    "mw": -0.045,
+    "north_km": -32.44,
+    "rake": -10.672,
+    "strike": -7.14
+   },
+   "W-G": {
+    "depth_km": -10.0,
+    "dip": -7.55,
+    "east_km": -5.159,
+    "mw": 0.085,
+    "north_km": -32.002,
+    "rake": -14.21,
+    "strike": -9.14
+   },
+   "comcat_id": "us7000jvl3",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -5.28,
+    "dip": -20.464,
+    "east_km": 23.327,
+    "mw": -0.057,
+    "north_km": -19.353,
+    "rake": -47.679,
+    "strike": -39.154
+   },
+   "W-F": {
+    "depth_km": -9.88,
+    "dip": -15.654,
+    "east_km": 30.662,
+    "mw": -0.046,
+    "north_km": 0.584,
+    "rake": -26.809,
+    "strike": -25.124
+   },
+   "W-G": {
+    "depth_km": -4.6,
+    "dip": 4.81,
+    "east_km": 7.314,
+    "mw": 0.011,
+    "north_km": 19.937,
+    "rake": 20.87,
+    "strike": 14.03
+   },
+   "comcat_id": "us6000kd0n",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": -2.551,
+    "dip": -3.715,
+    "east_km": -11.927,
+    "mw": -0.022,
+    "north_km": -5.728,
+    "rake": -6.286,
+    "strike": -4.038
+   },
+   "W-F": {
+    "depth_km": -10.951,
+    "dip": -0.005,
+    "east_km": -0.346,
+    "mw": 0.005,
+    "north_km": -5.583,
+    "rake": 0.714,
+    "strike": 0.002
+   },
+   "W-G": {
+    "depth_km": -8.4,
+    "dip": 3.71,
+    "east_km": 11.588,
+    "mw": 0.027,
+    "north_km": 0.145,
+    "rake": 7.0,
+    "strike": 4.04
+   },
+   "comcat_id": "us7000kg30",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 3.665,
+    "dip": -3.0,
+    "east_km": 2.615,
+    "mw": 0.042,
+    "north_km": 17.281,
+    "rake": -172.362,
+    "strike": 89.0
+   },
+   "W-F": {
+    "depth_km": 14.665,
+    "dip": 4.54,
+    "east_km": 2.139,
+    "mw": -0.044,
+    "north_km": -18.268,
+    "rake": -9.772,
+    "strike": -2.28
+   },
+   "W-G": {
+    "depth_km": 11.0,
+    "dip": 7.54,
+    "east_km": -0.475,
+    "mw": -0.086,
+    "north_km": -35.549,
+    "rake": 162.59,
+    "strike": -91.28
+   },
+   "comcat_id": "us7000l9h4",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 1.022,
+    "dip": 5.0,
+    "east_km": 44.984,
+    "mw": -0.008,
+    "north_km": -13.069,
+    "rake": 1.447,
+    "strike": -2.0
+   },
+   "W-F": {
+    "depth_km": 21.522,
+    "dip": -0.7,
+    "east_km": -9.543,
+    "mw": 0.006,
+    "north_km": -16.438,
+    "rake": 0.557,
+    "strike": -3.26
+   },
+   "W-G": {
+    "depth_km": 20.5,
+    "dip": -5.7,
+    "east_km": -54.537,
+    "mw": 0.014,
+    "north_km": -3.369,
+    "rake": -0.89,
+    "strike": -1.26
+   },
+   "comcat_id": "us7000lff4",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -5.028,
+    "dip": -2.0,
+    "east_km": -6.65,
+    "mw": -0.003,
+    "north_km": 10.928,
+    "rake": 1.092,
+    "strike": 0.0
+   },
+   "W-F": {
+    "depth_km": 1.772,
+    "dip": -0.2,
+    "east_km": 15.979,
+    "mw": 0.054,
+    "north_km": 5.902,
+    "rake": 1.702,
+    "strike": 0.28
+   },
+   "W-G": {
+    "depth_km": 6.8,
+    "dip": 1.8,
+    "east_km": 22.635,
+    "mw": 0.057,
+    "north_km": -5.026,
+    "rake": 0.61,
+    "strike": 0.28
+   },
+   "comcat_id": "us7000lgwp",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 3.029,
+    "dip": 3.0,
+    "east_km": 1.899,
+    "mw": 0.018,
+    "north_km": 4.581,
+    "rake": -27.638,
+    "strike": -16.0
+   },
+   "W-F": {
+    "depth_km": 6.529,
+    "dip": 6.32,
+    "east_km": -1.657,
+    "mw": -0.008,
+    "north_km": 4.37,
+    "rake": -11.138,
+    "strike": -1.77
+   },
+   "W-G": {
+    "depth_km": 3.5,
+    "dip": 3.32,
+    "east_km": -3.556,
+    "mw": -0.026,
+    "north_km": -0.211,
+    "rake": 16.5,
+    "strike": 14.23
+   },
+   "comcat_id": "us6000m0xl",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 5.007,
+    "dip": -13.0,
+    "east_km": -6.174,
+    "mw": 0.062,
+    "north_km": -6.397,
+    "rake": -4.233,
+    "strike": 2.0
+   },
+   "W-F": {
+    "depth_km": 24.407,
+    "dip": -14.22,
+    "east_km": 1.453,
+    "mw": 0.01,
+    "north_km": 2.243,
+    "rake": -6.263,
+    "strike": 2.43
+   },
+   "W-G": {
+    "depth_km": 19.4,
+    "dip": -1.22,
+    "east_km": 7.627,
+    "mw": -0.053,
+    "north_km": 8.64,
+    "rake": -2.03,
+    "strike": 0.43
+   },
+   "comcat_id": "us7000lsze",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 4.101,
+    "dip": 0.0,
+    "east_km": 16.222,
+    "mw": -0.003,
+    "north_km": -10.074,
+    "rake": -7.894,
+    "strike": -8.0
+   },
+   "W-F": {
+    "depth_km": 7.201,
+    "dip": -4.24,
+    "east_km": 28.048,
+    "mw": 0.028,
+    "north_km": 9.952,
+    "rake": -8.054,
+    "strike": -6.58
+   },
+   "W-G": {
+    "depth_km": 3.1,
+    "dip": -4.24,
+    "east_km": 11.842,
+    "mw": 0.031,
+    "north_km": 20.026,
+    "rake": -0.16,
+    "strike": 1.42
+   },
+   "comcat_id": "us7000m9g4",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -2.596,
+    "dip": -2.244,
+    "east_km": -31.719,
+    "mw": 0.026,
+    "north_km": -11.662,
+    "rake": 3.129,
+    "strike": 0.89
+   },
+   "W-F": {
+    "depth_km": -11.096,
+    "dip": -4.144,
+    "east_km": 1.839,
+    "mw": 0.084,
+    "north_km": -5.012,
+    "rake": 4.779,
+    "strike": -0.8
+   },
+   "W-G": {
+    "depth_km": -8.5,
+    "dip": -1.9,
+    "east_km": 33.554,
+    "mw": 0.058,
+    "north_km": 6.649,
+    "rake": 1.65,
+    "strike": -1.69
+   },
+   "comcat_id": "us6000n8tq",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 15.322,
+    "dip": 3.0,
+    "east_km": 17.227,
+    "mw": -0.037,
+    "north_km": -16.304,
+    "rake": -8.661,
+    "strike": -5.0
+   },
+   "W-F": {
+    "depth_km": -0.678,
+    "dip": 0.14,
+    "east_km": 11.775,
+    "mw": 0.032,
+    "north_km": -14.558,
+    "rake": -1.581,
+    "strike": -0.15
+   },
+   "W-G": {
+    "depth_km": -16.0,
+    "dip": -2.86,
+    "east_km": -5.45,
+    "mw": 0.069,
+    "north_km": 1.746,
+    "rake": 7.08,
+    "strike": 4.85
+   },
+   "comcat_id": "us7000n05d",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 2.567,
+    "dip": -5.0,
+    "east_km": 5.678,
+    "mw": 0.078,
+    "north_km": -3.723,
+    "rake": -4.073,
+    "strike": -3.0
+   },
+   "W-F": {
+    "depth_km": 1.967,
+    "dip": -0.59,
+    "east_km": 20.238,
+    "mw": 0.048,
+    "north_km": 9.087,
+    "rake": -4.263,
+    "strike": -0.35
+   },
+   "W-G": {
+    "depth_km": -0.6,
+    "dip": 4.41,
+    "east_km": 14.567,
+    "mw": -0.03,
+    "north_km": 12.81,
+    "rake": -0.19,
+    "strike": 2.65
+   },
+   "comcat_id": "us6000nith",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 13.579,
+    "dip": 2.0,
+    "east_km": 15.156,
+    "mw": 0.008,
+    "north_km": -18.779,
+    "rake": 1.024,
+    "strike": 3.0
+   },
+   "W-F": {
+    "depth_km": 27.979,
+    "dip": 0.14,
+    "east_km": 5.55,
+    "mw": -0.012,
+    "north_km": -4.768,
+    "rake": -6.116,
+    "strike": -0.24
+   },
+   "W-G": {
+    "depth_km": 14.4,
+    "dip": -1.86,
+    "east_km": -9.602,
+    "mw": -0.02,
+    "north_km": 14.011,
+    "rake": -7.14,
+    "strike": -3.24
+   },
+   "comcat_id": "us7000n7n8",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 8.977,
+    "dip": -3.0,
+    "east_km": -1.945,
+    "mw": 0.036,
+    "north_km": 8.225,
+    "rake": 172.988,
+    "strike": 94.0
+   },
+   "W-F": {
+    "depth_km": 2.377,
+    "dip": 0.88,
+    "east_km": -11.568,
+    "mw": 0.023,
+    "north_km": -6.363,
+    "rake": 173.738,
+    "strike": 93.47
+   },
+   "W-G": {
+    "depth_km": -6.6,
+    "dip": 3.88,
+    "east_km": -9.616,
+    "mw": -0.013,
+    "north_km": -14.589,
+    "rake": 0.75,
+    "strike": -0.53
+   },
+   "comcat_id": "nc75095651",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": -10.046,
+    "dip": 0.0,
+    "east_km": -19.065,
+    "mw": 0.002,
+    "north_km": -2.07,
+    "rake": -4.239,
+    "strike": -2.0
+   },
+   "W-F": {
+    "depth_km": -4.146,
+    "dip": -0.15,
+    "east_km": 32.582,
+    "mw": -0.03,
+    "north_km": -34.127,
+    "rake": -6.029,
+    "strike": 0.44
+   },
+   "W-G": {
+    "depth_km": 5.9,
+    "dip": -0.15,
+    "east_km": 51.629,
+    "mw": -0.032,
+    "north_km": -32.057,
+    "rake": -1.79,
+    "strike": 2.44
+   },
+   "comcat_id": "us7000nzf3",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 3.604,
+    "dip": -2.0,
+    "east_km": 6.244,
+    "mw": 0.037,
+    "north_km": -16.118,
+    "rake": -24.228,
+    "strike": -16.0
+   },
+   "W-F": {
+    "depth_km": 3.104,
+    "dip": 0.0,
+    "east_km": -0.051,
+    "mw": 0.055,
+    "north_km": -40.525,
+    "rake": -7.408,
+    "strike": -0.35
+   },
+   "W-G": {
+    "depth_km": -0.5,
+    "dip": 2.0,
+    "east_km": -6.305,
+    "mw": 0.018,
+    "north_km": -24.407,
+    "rake": 16.82,
+    "strike": 15.65
+   },
+   "comcat_id": "us6000pi9w",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 12.609,
+    "dip": -4.0,
+    "east_km": -19.114,
+    "mw": -0.006,
+    "north_km": 9.177,
+    "rake": -2.439,
+    "strike": -2.0
+   },
+   "W-F": {
+    "depth_km": 13.309,
+    "dip": 0.36,
+    "east_km": -28.79,
+    "mw": 0.022,
+    "north_km": 0.459,
+    "rake": -7.159,
+    "strike": -2.8
+   },
+   "W-G": {
+    "depth_km": 0.7,
+    "dip": 4.36,
+    "east_km": -9.669,
+    "mw": 0.028,
+    "north_km": -8.718,
+    "rake": -4.72,
+    "strike": -0.8
+   },
+   "comcat_id": "us7000pcdl",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 13.861,
+    "dip": -22.0,
+    "east_km": -13.383,
+    "mw": -0.029,
+    "north_km": 46.877,
+    "rake": -8.597,
+    "strike": -5.0
+   },
+   "W-F": {
+    "depth_km": 34.261,
+    "dip": 0.17,
+    "east_km": -22.169,
+    "mw": -0.069,
+    "north_km": 111.059,
+    "rake": 2.543,
+    "strike": 2.71
+   },
+   "W-G": {
+    "depth_km": 20.4,
+    "dip": 22.17,
+    "east_km": -8.799,
+    "mw": -0.04,
+    "north_km": 64.182,
+    "rake": 11.14,
+    "strike": 7.71
+   },
+   "comcat_id": "us7000pn9s",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 6.016,
+    "dip": 4.0,
+    "east_km": 31.467,
+    "mw": 0.005,
+    "north_km": -3.457,
+    "rake": 11.678,
+    "strike": 5.0
+   },
+   "W-F": {
+    "depth_km": -8.184,
+    "dip": 0.22,
+    "east_km": 23.978,
+    "mw": -0.011,
+    "north_km": -9.606,
+    "rake": 3.898,
+    "strike": 0.21
+   },
+   "W-G": {
+    "depth_km": -14.2,
+    "dip": -3.78,
+    "east_km": -7.483,
+    "mw": -0.016,
+    "north_km": -6.149,
+    "rake": -7.78,
+    "strike": -4.79
+   },
+   "comcat_id": "us7000pntq",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 9.912,
+    "dip": -2.0,
+    "east_km": -7.638,
+    "mw": 0.105,
+    "north_km": -17.375,
+    "rake": 22.829,
+    "strike": 16.0
+   },
+   "W-F": {
+    "depth_km": 14.612,
+    "dip": -6.27,
+    "east_km": -57.309,
+    "mw": 0.013,
+    "north_km": 3.497,
+    "rake": 15.399,
+    "strike": 1.32
+   },
+   "W-G": {
+    "depth_km": 4.7,
+    "dip": -4.27,
+    "east_km": -49.547,
+    "mw": -0.093,
+    "north_km": 20.871,
+    "rake": -7.43,
+    "strike": -14.68
+   },
+   "comcat_id": "us7000pwkn",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 15.351,
+    "dip": 13.138,
+    "east_km": 36.54,
+    "mw": -0.002,
+    "north_km": -12.834,
+    "rake": -3.711,
+    "strike": 3.677
+   },
+   "W-F": {
+    "depth_km": 1.451,
+    "dip": 6.018,
+    "east_km": 43.595,
+    "mw": 0.047,
+    "north_km": 9.316,
+    "rake": -4.211,
+    "strike": 1.107
+   },
+   "W-G": {
+    "depth_km": -13.9,
+    "dip": -7.12,
+    "east_km": 7.155,
+    "mw": 0.049,
+    "north_km": 22.15,
+    "rake": -0.5,
+    "strike": -2.57
+   },
+   "comcat_id": "us7000qd1y",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 3.971,
+    "dip": -1.0,
+    "east_km": 3.185,
+    "mw": 0.039,
+    "north_km": -49.435,
+    "rake": -25.937,
+    "strike": -13.0
+   },
+   "W-F": {
+    "depth_km": -1.329,
+    "dip": 9.03,
+    "east_km": 19.781,
+    "mw": -0.033,
+    "north_km": -39.083,
+    "rake": -28.817,
+    "strike": -14.84
+   },
+   "W-G": {
+    "depth_km": -5.3,
+    "dip": 10.03,
+    "east_km": 16.684,
+    "mw": -0.072,
+    "north_km": 10.352,
+    "rake": -2.88,
+    "strike": -1.84
+   },
+   "comcat_id": "us7000qdyl",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 20.976,
+    "dip": 11.5,
+    "east_km": -20.609,
+    "mw": -0.103,
+    "north_km": -37.52,
+    "rake": -6.203,
+    "strike": -3.0
+   },
+   "W-F": {
+    "depth_km": 6.176,
+    "dip": 11.56,
+    "east_km": 74.028,
+    "mw": -0.035,
+    "north_km": 172.594,
+    "rake": -38.803,
+    "strike": -18.53
+   },
+   "W-G": {
+    "depth_km": -14.8,
+    "dip": 0.06,
+    "east_km": 94.57,
+    "mw": 0.068,
+    "north_km": 210.114,
+    "rake": -32.6,
+    "strike": -15.53
+   },
+   "comcat_id": "us6000qw60",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 3.2,
+    "dip": 0.938,
+    "east_km": 33.049,
+    "mw": -0.018,
+    "north_km": -0.946,
+    "rake": -5.992,
+    "strike": -3.947
+   },
+   "W-F": {
+    "depth_km": -1.2,
+    "dip": -0.002,
+    "east_km": 30.172,
+    "mw": 0.033,
+    "north_km": 25.44,
+    "rake": -2.612,
+    "strike": -0.007
+   },
+   "W-G": {
+    "depth_km": -4.4,
+    "dip": -0.94,
+    "east_km": -2.785,
+    "mw": 0.051,
+    "north_km": 26.387,
+    "rake": 3.38,
+    "strike": 3.94
+   },
+   "comcat_id": "us7000qvw5",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 8.517,
+    "dip": -1.925,
+    "east_km": 38.426,
+    "mw": 0.039,
+    "north_km": -32.847,
+    "rake": -0.242,
+    "strike": 0.332
+   },
+   "W-F": {
+    "depth_km": -0.183,
+    "dip": 0.325,
+    "east_km": 20.451,
+    "mw": -0.019,
+    "north_km": -10.397,
+    "rake": 2.978,
+    "strike": 2.352
+   },
+   "W-G": {
+    "depth_km": -8.7,
+    "dip": 2.25,
+    "east_km": -17.946,
+    "mw": -0.058,
+    "north_km": 22.45,
+    "rake": 3.22,
+    "strike": 2.02
+   },
+   "comcat_id": "us7000qx2g",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -8.109,
+    "dip": -7.0,
+    "east_km": 19.676,
+    "mw": -0.009,
+    "north_km": -26.341,
+    "rake": -0.888,
+    "strike": -4.0
+   },
+   "W-F": {
+    "depth_km": -12.009,
+    "dip": -7.84,
+    "east_km": 24.774,
+    "mw": -0.024,
+    "north_km": -30.544,
+    "rake": -5.848,
+    "strike": -5.04
+   },
+   "W-G": {
+    "depth_km": -3.9,
+    "dip": -0.84,
+    "east_km": 5.099,
+    "mw": -0.015,
+    "north_km": -4.203,
+    "rake": -4.96,
+    "strike": -1.04
+   },
+   "comcat_id": "us6000rfwz",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 1.765,
+    "dip": -6.0,
+    "east_km": 8.131,
+    "mw": 0.016,
+    "north_km": 13.035,
+    "rake": -1.909,
+    "strike": 3.0
+   },
+   "W-F": {
+    "depth_km": 1.265,
+    "dip": -0.32,
+    "east_km": -15.24,
+    "mw": 0.041,
+    "north_km": 21.964,
+    "rake": -9.119,
+    "strike": 1.79
+   },
+   "W-G": {
+    "depth_km": -0.5,
+    "dip": 5.68,
+    "east_km": -23.319,
+    "mw": 0.025,
+    "north_km": 8.929,
+    "rake": -7.21,
+    "strike": -1.21
+   },
+   "comcat_id": "us6000rsy1",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": -4.216,
+    "dip": 0.0,
+    "east_km": 38.193,
+    "mw": 0.014,
+    "north_km": 1.9,
+    "rake": -0.206,
+    "strike": -2.0
+   },
+   "W-F": {
+    "depth_km": -2.816,
+    "dip": 0.2,
+    "east_km": 38.11,
+    "mw": 0.042,
+    "north_km": -1.836,
+    "rake": -0.126,
+    "strike": -0.49
+   },
+   "W-G": {
+    "depth_km": 1.4,
+    "dip": 0.2,
+    "east_km": -0.092,
+    "mw": 0.028,
+    "north_km": -3.736,
+    "rake": 0.08,
+    "strike": 1.51
+   },
+   "comcat_id": "us6000rtdt",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -0.839,
+    "dip": -6.609,
+    "east_km": -8.025,
+    "mw": 0.002,
+    "north_km": 7.381,
+    "rake": 7.399,
+    "strike": 5.3
+   },
+   "W-F": {
+    "depth_km": 0.761,
+    "dip": -2.659,
+    "east_km": -4.034,
+    "mw": -0.007,
+    "north_km": -1.737,
+    "rake": 14.139,
+    "strike": 14.7
+   },
+   "W-G": {
+    "depth_km": 1.6,
+    "dip": 3.95,
+    "east_km": 3.991,
+    "mw": -0.009,
+    "north_km": -9.118,
+    "rake": 6.74,
+    "strike": 9.4
+   },
+   "comcat_id": "us6000slss",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -15.113,
+    "dip": -4.0,
+    "east_km": -14.037,
+    "mw": 0.074,
+    "north_km": -7.674,
+    "rake": -4.11,
+    "strike": -7.0
+   },
+   "W-F": {
+    "depth_km": 0.087,
+    "dip": -0.07,
+    "east_km": -1.582,
+    "mw": 0.005,
+    "north_km": 6.537,
+    "rake": 13.75,
+    "strike": -0.12
+   },
+   "W-G": {
+    "depth_km": 15.2,
+    "dip": 3.93,
+    "east_km": 12.448,
+    "mw": -0.069,
+    "north_km": 14.211,
+    "rake": 17.86,
+    "strike": 6.88
+   },
+   "comcat_id": "us6000sri7",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -3.473,
+    "dip": -5.0,
+    "east_km": 26.319,
+    "mw": 0.026,
+    "north_km": 1.57,
+    "rake": -4.557,
+    "strike": -4.0
+   },
+   "W-F": {
+    "depth_km": -11.973,
+    "dip": -4.12,
+    "east_km": 41.38,
+    "mw": 0.035,
+    "north_km": 4.861,
+    "rake": 2.153,
+    "strike": 1.86
+   },
+   "W-G": {
+    "depth_km": -8.5,
+    "dip": 0.88,
+    "east_km": 15.062,
+    "mw": 0.008,
+    "north_km": 3.291,
+    "rake": 6.71,
+    "strike": 5.86
+   },
+   "comcat_id": "us7000srb1",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": -4.16,
+    "dip": -2.0,
+    "east_km": 29.331,
+    "mw": -0.019,
+    "north_km": 6.355,
+    "rake": 10.629,
+    "strike": 0.9
+   },
+   "W-F": {
+    "depth_km": 7.34,
+    "dip": -4.34,
+    "east_km": -51.349,
+    "mw": -0.037,
+    "north_km": 9.091,
+    "rake": 1.069,
+    "strike": -0.16
+   },
+   "W-G": {
+    "depth_km": 11.5,
+    "dip": -2.34,
+    "east_km": -80.672,
+    "mw": -0.018,
+    "north_km": 2.735,
+    "rake": -9.56,
+    "strike": -1.06
+   },
+   "comcat_id": "us6000t7zp",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 4.071,
+    "dip": -3.0,
+    "east_km": -32.656,
+    "mw": 0.028,
+    "north_km": -16.965,
+    "rake": 3.765,
+    "strike": 3.0
+   },
+   "W-F": {
+    "depth_km": -1.529,
+    "dip": 0.19,
+    "east_km": 5.99,
+    "mw": 0.011,
+    "north_km": 12.858,
+    "rake": 1.415,
+    "strike": -0.4
+   },
+   "W-G": {
+    "depth_km": -5.6,
+    "dip": 3.19,
+    "east_km": 38.64,
+    "mw": -0.017,
+    "north_km": 29.822,
+    "rake": -2.35,
+    "strike": -3.4
+   },
+   "comcat_id": "us7000t1bu",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 6.712,
+    "dip": 5.216,
+    "east_km": 0.769,
+    "mw": 0.079,
+    "north_km": 37.085,
+    "rake": -4.99,
+    "strike": 2.431
+   },
+   "W-F": {
+    "depth_km": 20.212,
+    "dip": -0.004,
+    "east_km": 23.901,
+    "mw": -0.024,
+    "north_km": -1.233,
+    "rake": -16.75,
+    "strike": 0.001
+   },
+   "W-G": {
+    "depth_km": 13.5,
+    "dip": -5.22,
+    "east_km": 23.126,
+    "mw": -0.104,
+    "north_km": -38.318,
+    "rake": -11.76,
+    "strike": -2.43
+   },
+   "comcat_id": "us6000tjl2",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 11.949,
+    "dip": 1.0,
+    "east_km": -32.795,
+    "mw": 0.038,
+    "north_km": 19.636,
+    "rake": 4.572,
+    "strike": 4.0
+   },
+   "W-F": {
+    "depth_km": 13.049,
+    "dip": 0.43,
+    "east_km": -4.698,
+    "mw": 0.076,
+    "north_km": 2.678,
+    "rake": -1.368,
+    "strike": -0.44
+   },
+   "W-G": {
+    "depth_km": 1.1,
+    "dip": -0.57,
+    "east_km": 28.097,
+    "mw": 0.038,
+    "north_km": -16.957,
+    "rake": -5.94,
+    "strike": -4.44
+   },
+   "comcat_id": "us6000tkt2",
+   "shallow_thrust": true
+  },
+  {
+   "G-F": {
+    "depth_km": 4.774,
+    "dip": 4.0,
+    "east_km": 4.913,
+    "mw": -0.011,
+    "north_km": 9.077,
+    "rake": -1.974,
+    "strike": -8.0
+   },
+   "W-F": {
+    "depth_km": 5.674,
+    "dip": 6.22,
+    "east_km": 0.813,
+    "mw": 0.042,
+    "north_km": -24.359,
+    "rake": -0.654,
+    "strike": -6.68
+   },
+   "W-G": {
+    "depth_km": 0.9,
+    "dip": 2.22,
+    "east_km": -4.102,
+    "mw": 0.052,
+    "north_km": -33.436,
+    "rake": 1.32,
+    "strike": 1.32
+   },
+   "comcat_id": "us6000u18k",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 4.687,
+    "dip": -3.0,
+    "east_km": 3.263,
+    "mw": 0.025,
+    "north_km": -12.425,
+    "rake": 4.382,
+    "strike": -0.0
+   },
+   "W-F": {
+    "depth_km": 3.387,
+    "dip": 6.56,
+    "east_km": -12.102,
+    "mw": 0.052,
+    "north_km": -8.989,
+    "rake": -15.358,
+    "strike": -16.84
+   },
+   "W-G": {
+    "depth_km": -1.3,
+    "dip": 9.56,
+    "east_km": -15.374,
+    "mw": 0.027,
+    "north_km": 3.436,
+    "rake": -19.74,
+    "strike": -16.84
+   },
+   "comcat_id": "us6000u43g",
+   "shallow_thrust": false
+  },
+  {
+   "G-F": {
+    "depth_km": 3.34,
+    "dip": 1.0,
+    "east_km": -6.965,
+    "mw": -0.008,
+    "north_km": 18.115,
+    "rake": -3.215,
+    "strike": -1.0
+   },
+   "W-F": {
+    "depth_km": -1.16,
+    "dip": -0.07,
+    "east_km": -11.875,
+    "mw": 0.043,
+    "north_km": -0.076,
+    "rake": -2.335,
+    "strike": 0.13
+   },
+   "W-G": {
+    "depth_km": -4.5,
+    "dip": -1.07,
+    "east_km": -4.889,
+    "mw": 0.05,
+    "north_km": -18.191,
+    "rake": 0.88,
+    "strike": 1.13
+   },
+   "comcat_id": "us6000uee5",
+   "shallow_thrust": false
+  }
+ ],
+ "inputs": {
+  "events": "data/v2/magstream/events.json",
+  "events_sha256": "f9c1ee69161259b0b959c0e5c7d19b0d6fd8d50bcfafba8e5dea5d07e731ca01",
+  "sources": "data/v2/magstream/final_error_sources.json",
+  "sources_sha256": "ff30880787a7dfe06e2e02dbe5d54a6f84563c1c6cef38c080b8723371528135"
+ },
+ "layer": {
+  "sd_depth_km": 5.5125,
+  "sd_dip": 3.2185,
+  "sd_horizontal_km": 14.3576,
+  "sd_mw": 0.0326,
+  "sd_rake": 7.6588,
+  "sd_strike": 4.2983
+ },
+ "layer_population": "shallow_thrust",
+ "lower_bound": true,
+ "lower_bound_note": "Errors shared by all three solutions cancel in every difference: the 1-D Earth models, the station geometry, and the point-source or smooth-slip description of a heterogeneous rupture. The layer is therefore a lower bound on the error of ComCat's final solution against the true source. No inflation is applied: the tsunami-level check (final_error_check.json) measures what the lower bound leaves out, and the two are reported side by side rather than tuned to each other.",
+ "method": "Three independent solutions per M >= 7 event (2014 on): the final USGS W-phase moment tensor, the GCMT centroid moment tensor and the USGS finite-fault model (moment centroid, dominant-segment plane, moment-weighted rake). Moment-tensor nodal planes are matched to the finite-fault plane. Pairwise differences give robust (MAD) variances V_WG, V_WF, V_GF per coordinate (north and east pooled); the three-cornered hat gives the W-phase's own error variance (V_WG + V_WF - V_GF) / 2, assuming the three solutions' errors are independent. The layer is that W-phase spread (ComCat's final solution is the W-phase one), taken from the shallow-thrust subset (rake 45-135 degrees on the matched plane, W-phase centroid depth <= 70 km) when it has at least 30 events. Strike and dip are the exception: USGS finite-fault models take their plane from the W-phase nodal plane, so W and F share that error and the hat would understate it; for those two the layer is sd(W - G) / sqrt(2), the W-GCMT pair with equal error variances.",
+ "n_events": {
+  "complete": 135,
+  "gcmt_fixed_depth_in_layer_population": 5,
+  "shallow_thrust": 67,
+  "with_ffm": 135,
+  "with_gcmt": 176,
+  "with_wphase": 177
+ },
+ "shallow_thrust": {
+  "n": 67,
+  "pairs_robust": {
+   "GF": {
+    "median": {
+     "depth_km": 1.2214,
+     "dip": -1.0,
+     "east_km": -1.4621,
+     "mw": 0.0048,
+     "north_km": -2.7524,
+     "rake": -0.2063,
+     "strike": -1.0
+    },
+    "sd": {
+     "depth_km": 7.0379,
+     "dip": 4.0246,
+     "east_km": 21.3217,
+     "horizontal_km": 16.7025,
+     "mw": 0.04,
+     "north_km": 15.5468,
+     "rake": 6.4507,
+     "strike": 4.6554
+    }
+   },
+   "WF": {
+    "median": {
+     "depth_km": 1.8138,
+     "dip": -0.15,
+     "east_km": 3.5365,
+     "mw": 0.01,
+     "north_km": -4.7681,
+     "rake": -1.2204,
+     "strike": -0.41
+    },
+    "sd": {
+     "depth_km": 7.9873,
+     "dip": 2.9355,
+     "east_km": 19.054,
+     "horizontal_km": 17.5794,
+     "mw": 0.0445,
+     "north_km": 16.7611,
+     "rake": 7.5884,
+     "strike": 2.3573
+    }
+   },
+   "WG": {
+    "median": {
+     "depth_km": 2.6,
+     "dip": 0.07,
+     "east_km": 7.7533,
+     "mw": 0.0085,
+     "north_km": 0.1446,
+     "rake": -1.79,
+     "strike": -1.1
+    },
+    "sd": {
+     "depth_km": 6.82,
+     "dip": 4.5516,
+     "east_km": 22.2767,
+     "horizontal_km": 19.5504,
+     "mw": 0.0417,
+     "north_km": 14.6229,
+     "rake": 10.0669,
+     "strike": 6.0787
+    }
+   }
+  },
+  "three_cornered_hat_sd": {
+   "depth_km": {
+    "F": 5.78,
+    "G": 4.0155,
+    "W": 5.5125
+   },
+   "dip": {
+    "F": 1.4314,
+    "G": 3.7614,
+    "W": 2.5629
+   },
+   "horizontal_km": {
+    "F": 10.1438,
+    "G": 13.2694,
+    "W": 14.3576
+   },
+   "mw": {
+    "F": 0.0303,
+    "G": 0.0261,
+    "W": 0.0326
+   },
+   "rake": {
+    "F": 0.0,
+    "G": 6.5334,
+    "W": 7.6588
+   },
+   "strike": {
+    "F": 0.0,
+    "G": 5.151,
+    "W": 3.2276
+   }
+  },
+  "three_cornered_hat_var": {
+   "depth_km": {
+    "F": 33.40832,
+    "G": 16.12396,
+    "W": 30.38789
+   },
+   "dip": {
+    "F": 2.0488,
+    "G": 14.14825,
+    "W": 6.56865
+   },
+   "horizontal_km": {
+    "F": 102.89617,
+    "G": 176.07728,
+    "W": 206.14039
+   },
+   "mw": {
+    "F": 0.00092,
+    "G": 0.00068,
+    "W": 0.00106
+   },
+   "rake": {
+    "F": -1.07285,
+    "G": 42.68487,
+    "W": 58.65668
+   },
+   "strike": {
+    "F": -4.86033,
+    "G": 26.53275,
+    "W": 10.41736
+   }
+  },
+  "wphase_sd_bootstrap": {
+   "depth_km": {
+    "q05": 1.9443,
+    "q95": 7.6993,
+    "se": 1.7915
+   },
+   "dip": {
+    "q05": 0.0,
+    "q95": 3.6448,
+    "se": 1.1177
+   },
+   "horizontal_km": {
+    "q05": 9.3956,
+    "q95": 17.185,
+    "se": 2.4013
+   },
+   "mw": {
+    "q05": 0.0125,
+    "q95": 0.0399,
+    "se": 0.0085
+   },
+   "rake": {
+    "q05": 4.577,
+    "q95": 10.0465,
+    "se": 1.6757
+   },
+   "strike": {
+    "q05": 0.0,
+    "q95": 5.6435,
+    "se": 1.4847
+   }
+  }
+ },
+ "version": "final-error-1"
+}
