@@ -1,5 +1,6 @@
 """V2 fault basis (Kuril-Kamchatka unit sources on Slab2): the committed basis, its gate, geometry and determinism."""
 
+import itertools
 import json
 
 import numpy as np
@@ -43,7 +44,7 @@ def test_sources_are_about_25_km_and_span_5_to_60_km(basis):
 def test_rows_go_down_dip_and_columns_along_strike(basis):
     for c in range(basis.n_cols):
         d = [basis.sources[basis.index(r, c)].depth_km for r in range(basis.n_rows)]
-        assert all(b > a for a, b in zip(d, d[1:], strict=False))
+        assert all(b > a for a, b in itertools.pairwise(d))
     lat0 = [basis.sources[basis.index(3, c)].lat for c in range(basis.n_cols)]
     assert lat0[0] < 42.5 and lat0[-1] > 54.0      # Hokkaido to the Commander Islands
 
