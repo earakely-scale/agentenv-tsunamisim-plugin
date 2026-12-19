@@ -15,7 +15,9 @@ Four rounds so far:
 
 **Verdict: M1a fails on one criterion, the share of DART first-wave peaks within 20%: 30 of 56 (54%) against
 2/3** (38 of 56 would pass, so 8 more are needed). The other five criteria pass. Four events, 4′ grid, run on the
-box on 2026-12-18 (finished 23:59Z).
+box on 2026-12-18 (finished 23:59Z). The diagnosis (below, after M1b) finds that no solver upgrade closes the gap
+(Kajiura filter, horizontal term, rupture timing, 2′ grid, dispersion: −5 to +3 DARTs). Most misses come from how
+the gate's metric reads the observed records; the rest come from low signal and the Iquique source.
 
 | Criterion | Bar | Result | |
 |---|---|---|---|
@@ -105,8 +107,8 @@ What the gate computes (fixed before any result; `scripts/v2_m1a.py gate`):
 - **Far field:** arrivals beyond 1500 km within 3%, at least 80%.
 - **Gauges:** leave-one-event-out site factors fitted over the M1a events' own gauge pairs (four events, so each
   gauge's factor comes from at most three other events); K and κ as in round 3.
-- **Also reported:** the redistributable sources alone (Kamchatka and Iquique: two events, so below the 4-event
-  bar), and the sensitivity runs (Kamchatka DART-only, Satake without the horizontal term).
+- **Also reported:** the sources with an explicit licence alone (Kamchatka and Iquique: two events, so below the
+  4-event bar), and the sensitivity runs (Kamchatka DART-only, Satake without the horizontal term).
 
 M1b (`scripts/v2_m1a.py m1b`) uses round 3's runs: raw USGS (`pacific_4m_sf0.985`) and the round-3 final line
 (`pacific_4m_sf0.985_inv_fw_r3b`), on the same held-out DARTs (round 3's inversion DARTs are left out of both).
@@ -114,6 +116,218 @@ It reports the first-wave median, bias exp(mean ln r), σ_ln, a one-way split by
 an event) and the shares within 20% and 50%, for all events, megathrust events and others. Megathrust means the
 USGS model's slip-weighted mean rake is within 30° of 90° (fixed before any result); by that rule Simeonof counts
 as megathrust, unlike round 3's "five non-megathrust events".
+
+### Diagnosis of the DART failure, and the solver-upgrade ladder
+
+The bar and the gate's metric are unchanged throughout: everything in this section is diagnosis. The diagnostic
+numbers sit beside the gate's in `m1a*.json` (`diag_clean_obs`, `diag_snr_ge_10`) and never feed the verdict.
+
+**Summary.** No solver upgrade closes the gap: the best step on the gate's metric is kinematic rupture timing,
++3 DARTs (33 of 55, still 4 short), and it does not hold up on cleaned records. The other steps: Kajiura filter
+0, horizontal term −3, 2′ grid −5, dispersion correction 0 alone and −5 on top of (c). The 26 misses at baseline
+come from four causes:
+
+- **14: the observed record.** A one-minute spike, or a residual tide or drift, inside the 40-minute window.
+  These DARTs are within 20% once the record is despiked and measured from its pre-arrival baseline.
+- **6: low signal.** The first wave is less than 10 times the record's noise σ.
+- **2: Iquique's two nearest DARTs.** The source is low at every DART (point 2).
+- **4: model or source misses on clean records.** Kamchatka's 21418 and 52402, south of the source, and Tohoku's
+  51425 and 46411, 6800–7500 km out.
+
+On cleaned records the held-out σ_ln is 0.20 (from 0.47) and the share is 37 of 56, one short of 38. What remains
+there is the Iquique source (0.50–0.77 at all seven DARTs, median 0.70) and Kamchatka's azimuthal pattern, part of
+which is rupture directivity. The bar asks for σ_ln of about 0.2 with no bias, which is the in-sample level (0.18
+on the gate's metric, 0.15 on cleaned records).
+
+**1. Where the misses are.** The gate line's held-out log-ratios, broken down:
+
+| Held-out DARTs | n | Median | Bias | σ_ln | Within 20% |
+|---|---:|---:|---:|---:|---:|
+| Kamchatka | 16 | 1.06 | 1.00 | 0.37 | 6 |
+| Tohoku | 20 | 0.94 | 0.80 | 0.54 | 10 |
+| Maule | 1 | 1.06 | — | — | 1 |
+| 1500–3000 km | 9 | 0.99 | 0.95 | 0.17 | 7 |
+| 3000–6000 km | 16 | 1.10 | 1.00 | 0.45 | 5 |
+| 6000–9000 km | 12 | 0.81 | 0.73 | 0.60 | 5 |
+| Azimuth 45–90° (NE–E) | 20 | 1.06 | 1.04 | 0.37 | 10 |
+| Azimuth 135–180° (SE–S) | 6 | 0.80 | 0.60 | 0.78 | 3 |
+| Azimuth 180–225° (S–SW) | 5 | 0.67 | 0.72 | 0.17 | 1 |
+| First wave < 10 × the record's noise σ | 12 | 1.25 | 0.93 | 0.74 | 1 |
+| First wave ≥ 10 × noise σ | 25 | 0.93 | 0.87 | 0.29 | 16 (64%) |
+
+- **The scatter grows with distance and with falling signal.** σ_ln is 0.17 at 1500–3000 km and 0.45–0.60 beyond.
+  Over all 56 DARTs it is 0.76 where the first wave is under 5 noise σ, 0.45 at 5–10, 0.21 at 10–20 and 0.29 above
+  20. Among held-out DARTs, ln r correlates with the window's cross-correlation (r = 0.67) and hardly with distance
+  (−0.08).
+- **Kamchatka has an azimuthal pattern.** The NE Pacific DARTs (azimuth 66–80°, 4400–5600 km) come out 1.2–1.7 on
+  the gate's metric; the southern ones (190–228°) come out 0.54–0.77. The in-sample 21419 (azimuth 202°, 0.71) looks
+  the same on the gate's metric, but it is 0.98 on its cleaned record. On cleaned records the NE group falls to
+  1.0–1.1, except 46404 (1.59; a drifting record, first wave 6 noise σ). The southern held-out DARTs stay low
+  (0.57–0.84). That is the direction the rupture ran: Goldberg et al.'s rupture times run about 400 km SW from the
+  hypocentre in 180 s (point 3c).
+- **Tohoku's two worst held-out DARTs are record artefacts, not model misses.** 46402 (ratio 0.32) has a
+  one-minute spike of −0.29 m in the window, while the first wave matches (0.114 m observed, 0.118 m modelled).
+  55023 (ratio 0.13) is noise: the first wave is 1.4 noise σ and the correlation is −0.67.
+
+**2. The observed records.** The gate's metric de-means each record over the window and takes its largest
+excursion. So a single-sample spike, or a residual tide or drift across the 40 minutes, changes the "observed
+peak". A diagnostic variant (`published.fw_peak_clean`; not the gate) cleans the record first:
+
+- it removes single-sample spikes, meaning samples more than 5 robust σ from the median of their ±2-minute
+  neighbourhood;
+- it takes the observed baseline as a line fitted to the hour before the shifted window (the model is zero there).
+
+The window and the shift are the same as the gate's.
+
+| DARTs | Gate metric: within 20% | σ_ln | Cleaned records: within 20% | σ_ln | Median |
+|---|---:|---:|---:|---:|---:|
+| All | 30/56 (54%) | 0.43 | 37/56 (66%) | 0.24 | 0.91 |
+| In-sample | 9/12 | 0.18 | 10/12 | 0.15 | 0.96 |
+| Held-out | 17/37 (46%) | 0.47 | 27/37 (73%) | 0.20 | 0.92 |
+| Unknown (Iquique) | 4/7 | 0.44 | 0/7 | 0.26 | 0.70 |
+
+- **Cleaning moves DARTs both ways:** 14 into the band and 7 out of it. The 7 that leave are four Iquique DARTs,
+  Kamchatka 46408 (1.21) and 51425 (0.65), and Maule 51426 (0.75).
+- **It removes most of the held-out scatter:** σ_ln 0.47 → 0.20. By source:
+  - Tohoku: 22 of 24 within 20% (σ_ln 0.11). Satake et al.'s static source on our 4′ grid matches the held-out
+    DARTs about as well as the in-sample ones.
+  - Kamchatka: 12 of 20 (σ_ln 0.25).
+  - Maule: 3 of 5.
+  - Iquique: low at every DART once its records are cleaned (0.50–0.77, bias 0.61). This includes the nearest one,
+    32401 at 296 km (0.58, first wave 56 noise σ). That points to the source, not to propagation. Zhou et al.'s
+    station list and forward model are in the paywalled paper, so we cannot check which of these DARTs they fitted.
+- **With the first wave at least 10 noise σ** (the gate's metric, no cleaning): 25 of 38 within 20% over all
+  roles, and 16 of 25 held-out. Below 10 noise σ: 1 of 12 held-out.
+
+**3. The solver-upgrade ladder,** cheapest first. Steps (a) to (c) are cumulative; (d) is the baseline on the 2′
+grid; (e) is the dispersion correction on top of (c). The last five rows start from the baseline (single steps,
+Kajiura with dispersion, and the 2′ grid with dispersion).
+All runs are on the box; steps (a) to (c) and (e) use the same 4′ grid as the baseline.
+
+| Step | All: within 20% | Median | σ_ln | Held-out: within 20% | Median | σ_ln | Cleaned, all: within 20% | Cleaned, held-out | Cleaned σ_ln | Far field ≤ 3% | K | κ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Baseline (round 4) | 30/56 (54%) | 0.93 | 0.43 | 17/37 | 0.96 | 0.47 | 37/56 | 27/37 | 0.24 | 41/41 | 0.97 | 1.75 |
+| (a) Kajiura filter | 30/55 (55%) | 0.91 | 0.43 | 17/36 | 0.92 | 0.49 | 33/55 | 24/36 | 0.23 | 41/41 | 0.97 | 1.73 |
+| (b) (a) + horizontal term on every slip source | 27/55 (49%) | 0.92 | 0.44 | 16/36 | 0.94 | 0.48 | 31/55 | 23/36 | 0.25 | 42/42 | 0.97 | 1.73 |
+| (c) (b) + kinematic rupture | 33/55 (60%) | 0.91 | 0.38 | 20/36 | 0.91 | 0.41 | 34/55 | 26/36 | 0.24 | 42/43 | 0.96 | 1.70 |
+| (d) 2′ grid (078da236), baseline sources | 25/55 (45%) | 0.94 | 0.37 | 14/36 | 1.02 | 0.38 | 32/55 | 22/36 | 0.27 | 39/39 | 0.96 | 1.75 |
+| (e) (c) + far-field dispersion correction | 28/55 (51%) | 0.87 | 0.38 | 18/36 | 0.88 | 0.39 | 29/55 | 21/36 | 0.23 | 42/43 | 0.96 | 1.70 |
+| Horizontal term only | 28/56 (50%) | 0.94 | 0.43 | 15/37 | 0.96 | 0.47 | 34/56 | 25/37 | 0.25 | 42/42 | 0.97 | 1.75 |
+| Kinematic rupture only | 31/55 (56%) | 0.91 | 0.41 | 18/36 | 0.93 | 0.44 | 35/55 | 27/36 | 0.23 | 41/42 | 0.96 | 1.69 |
+| Dispersion correction only | 30/55 (55%) | 0.84 | 0.36 | 18/36 | 0.83 | 0.38 | 25/55 | 17/36 | 0.22 | 41/41 | 0.97 | 1.75 |
+| Kajiura + dispersion | 29/55 (53%) | 0.82 | 0.37 | 19/36 | 0.82 | 0.40 | 25/55 | 17/36 | 0.21 | 41/41 | 0.97 | 1.73 |
+| 2′ grid + dispersion correction | 30/55 (55%) | 0.85 | 0.31 | 20/36 | 0.83 | 0.31 | 25/55 | 17/36 | 0.22 | 39/39 | 0.96 | 1.75 |
+
+By source (within 20%: gate metric / cleaned records; median on the gate metric):
+
+| Step | Kamchatka (20) | Tohoku (24) | Iquique (7) | Maule (5) |
+|---|---|---|---|---|
+| Baseline | 8 / 12, 1.08 | 14 / 22, 0.92 | 4 / 0, 0.81 | 4 / 3, 0.97 |
+| (a) Kajiura | 9 / 13, 1.03 | 13 / 17 of 23, 0.90 | unchanged | 4 / 3, 0.97 |
+| (b) + horizontal | 6 / 11, 1.11 | 13 / 17 of 23, 0.90 | unchanged | 4 / 3, 1.02 |
+| (c) + kinematic | 9 / 14, 1.16 | 16 / 17 of 23, 0.85 | unchanged | 4 / 3, 1.02 |
+| (d) 2′ grid | 6 / 9, 1.09 | 13 / 19 of 23, 0.94 | 2 / 1, 0.76 | 4 / 3, 0.95 |
+| (e) (c) + dispersion | 12 / 17, 1.06 | 9 / 9 of 23, 0.78 | 3 / 0, 0.76 | 4 / 3, 1.00 |
+| Horizontal only | 6 / 9, 1.17 | unchanged | unchanged | 4 / 3, 1.03 |
+| Kinematic only | 8 / 15, 1.12 | 15 / 17 of 23, 0.88 | unchanged | 4 / 3, 0.97 |
+| Dispersion only | 13 / 13, 0.99 | 10 / 9 of 23, 0.78 | 3 / 0, 0.76 | 4 / 3, 0.95 |
+| 2′ grid + dispersion | 13 / 14, 0.98 | 10 / 7 of 23, 0.73 | 3 / 1, 0.79 | 4 / 3, 0.96 |
+
+"Unchanged" means the step does not touch that source:
+
+- Iquique is an initial sea surface, so the Kajiura filter, the horizontal term and rupture timing do not apply.
+- Satake et al. already use the horizontal term, so "horizontal only" leaves Tohoku unchanged.
+- Lorito et al. give no rupture times, so the kinematic step leaves Maule static.
+
+Tohoku's n drops to 23 in some steps because one DART (21416) falls just below the gate's 80% window coverage
+(80.5% → 78%) when its model onset moves a minute.
+
+What each step does:
+
+- **(a) Kajiura filter** (`kajiura.py`): 1/cosh(kh) applied to the Okada field, with depth levels interpolated in
+  log depth. It applies to slip sources only.
+  - On the gate: neutral (30 of 55).
+  - On the sources: it trims Tohoku's initial peak from 17.7 to 13.4 m (the trench spike is about 21 km wide,
+    over about 7 km of water) and Kamchatka's from 3.51 to 3.43 m.
+  - On cleaned records it costs Tohoku 4 DARTs.
+  - Satake et al. did not filter, so filtering their slip departs from the model they inverted with.
+- **(b) Horizontal term on every slip source** (Tanioka & Satake 1996; Kamchatka and Maule, since Satake already
+  has it): −3. It raises Kamchatka's ratios by about 8% (its initial peak from 3.51 to 3.95 m) and Maule's by about
+  5% (4.61 to 4.88 m). Neither author used the term, and the result is worse on both metrics.
+- **(c) Kinematic rupture** (`hindcast.KinematicSource`, linear slip ramps; the solver adds each step's uplift
+  increment): +3 on the gate (33 of 55; held-out 20 of 36, σ_ln 0.41); alone, on the baseline, +1 (31 of 55).
+  - **Kamchatka** uses the FSP's own rupture times and rise times (2–58 s, median 26 s). The rupture runs about
+    400 km SW from the hypocentre in 180 s, and the slip lasts until 275 s. Directivity raises Kamchatka's southern
+    DARTs by 8–23% on cleaned records (21418: 0.71 → 0.84; 52402: 0.78 → 0.87; 51425: 0.65 → 0.80), and its
+    cleaned count goes from 12 to 15 of 20.
+  - **Tohoku** is an approximation from the paper: a 2 km/s front from the hypocentre, with each subfault's slip
+    spread evenly over 150 s, because SRCMOD's file has only the summed slip of the five 30-s windows. It lowers
+    Tohoku's far-field ratios by about 4%. On the gate's metric that brings two over-predicted DARTs into the band
+    (46403: 1.26 → 0.90; 46409: 1.28 → 0.97) and pushes two others out (46404: 0.87 → 0.77; 21401: 0.81 → 0.79).
+    On cleaned records those two were not high (0.92 and 0.81), so the cut costs 4 DARTs (21 → 17 of the same
+    23).
+  - So the +3 is not robust: on cleaned records step (c) gives 34 of 55, against the baseline's 37 of 56.
+- **(d) 2′ grid** (`pacific_2m_r3.npz`, 078da236; dt 5 s, 17,280 steps; baseline sources): −5 on the gate (25 of
+  55; held-out 14 of 36, median 1.02, σ_ln 0.38) and −5 on cleaned records (32 of 55, σ_ln 0.27).
+  - The finer grid has less numerical dispersion, so the leading waves at far DARTs come out higher. On cleaned
+    records they rise by about 8% at Tohoku (the narrowest source), 4% at Kamchatka, 3% at Iquique and 1% at
+    Maule. At 4′ the scheme's numerical dispersion stands in for part of the physical dispersion that a long-wave
+    model lacks; so the 4′ grid's good Tohoku numbers are partly a cancellation.
+  - A few DARTs change a lot. Tohoku's 51407 off Hawaii goes from 0.99 to 1.92 on its cleaned record, presumably
+    because of the island chain near the station, which 2′ resolves better (not checked).
+  - The in-sample DARTs hardly move (9 of 12 on both grids; σ_ln 0.16 at 2′, 0.18 at 4′).
+  - With the dispersion correction (now for the 2′ scheme's own numerical dispersion), the 2′ runs give 30 of 55
+    and the lowest gate σ_ln of the ladder (0.31). But they get there by trading sources again: Kamchatka 13 of 20,
+    Tohoku 10 of 23 (median 0.73).
+- **(e) Far-field dispersion** (`published.dispersion_delay`, `apply_delay`). It is a frequency-dependent delay
+  applied to the model's DART series. The delay is the physical dispersion minus the 4′ scheme's own numerical
+  dispersion, both from the exact relations (Newton for the physical one; bisection on the 2-D C-grid relation for
+  the numerical one). It is integrated along the great circle, over deep water only (h ≥ 1000 m: on shelves and
+  under land the grid relation does not apply).
+  - It lowers the first-wave peaks by about 10% (median 0.93 → 0.84 alone) and σ_ln from 0.43 to 0.36. The share
+    stays at 30 of 55 alone and drops to 28 of 55 on top of (c).
+  - It brings Kamchatka into the band (8 → 13 of 20; its far DARTs were high) and moves Tohoku out of it (14 → 10;
+    on cleaned records 22 → 9).
+  - Satake et al. inverted with linear long waves, which do not disperse. So their slip already absorbs whatever
+    dispersion did to the in-sample DARTs, and adding dispersion on our side only counts it twice.
+  - Elastic loading and seawater compressibility (Watada et al. 2014; Allgeyer & Cummins 2014) mainly slow the far
+    field by about 1%. The speed factor 0.985 already takes that up (far-field arrivals 41 of 41 within 3%, median
+    −0.1%). Their effect on the leading wave's amplitude is a small phase change, below this check's 10%.
+
+**4. What explains the gap.**
+
+- **The gate's record processing is the largest single cause:** 14 of the 26 baseline misses are within 20% on the
+  cleaned record. These include Tohoku's 46402, where the spike takes the ratio from 0.83 (cleaned) to 0.32.
+- **Low signal accounts for 6 more:** at under 10 noise σ, the 20% test measures the noise.
+- **On cleaned records, what is left** is the Iquique source (0 of 7 within 20%, median 0.70) and Kamchatka's
+  southern DARTs, part of which the authors' own rupture timing restores.
+- **Solver upgrades shift the median by a few percent each way** (Kajiura −2%, timing −2 to −4% at Tohoku,
+  2′ grid +1 to +8%, dispersion −10%) without lowering the cleaned scatter: held-out σ_ln stays at 0.18–0.20 on
+  the 4′ grid, and is 0.25 on the 2′.
+- **The grid is not the limit.** The 2′ grid scores below the 4′ one (25 against 30 on the gate's metric, 32
+  against 37 cleaned). Its leading waves are higher where the 4′ scheme's numerical dispersion had stood in for
+  physical dispersion.
+
+Seen after the results, so only a hypothesis: "use the rupture timing the source file gives, and nothing the file
+does not give" (Kamchatka kinematic, the other three as in the baseline) would score 30 of 56 on the gate's metric
+and 40 of 56 (71%) on cleaned records. Any such rule chosen now would have to be tested on events the gate has not
+seen.
+
+**5. Recommendation** (for the lead; nothing here changes the gate):
+
+1. **M1a stands as failed** on the DART share (30 of 56), with the gap explained above. No solver step closes it.
+2. **Don't adopt (a), (b) or (e) for published sources.** Each makes our forward model differ from the one the
+   source was inverted with, and none helps on both metrics.
+3. **A rule for future published sources: match the authors' forward model.** That means rupture timing where the
+   file has it, the horizontal term where the authors used it, and no Kajiura filter or dispersion unless they used
+   them. If the lead adopts it, fix it before any new event is scored.
+4. **Fix the record processing in the first-wave metric.** Despike, and take the baseline from the pre-arrival hour.
+   It is the largest single cause, and the defect is in how we read the observations, not in the physics. But it
+   changes the gate's metric after seeing the results, so it is the maintainer's decision. On its own it gives
+   37 of 56 (one short). With the rule in item 3 the cleaned figure is 40 of 56 (Tohoku stays static, since its
+   file has no rupture times), but that combination was found after the results.
+5. **Iquique:** decide whether to keep Zhou et al. 2019. Its station list is not open, and it is 30% low at every
+   DART on cleaned records. Or look for a second Iquique source with an open station list.
 
 ### Sources (step 1)
 
@@ -198,12 +412,14 @@ interpolated bilinearly onto the run grid. `scripts/v2_m1a.py check` writes `run
 - **Satake's own forward model is the same kind as ours:** linear long waves on a 2′ grid for the DARTs, Okada plus
   the Tanioka–Satake horizontal term, no Kajiura filter, rise time 30 s, five 30-s windows behind a 2 km/s rupture
   front. So for Tohoku the differences from the paper are the grid (4′ against 2′) and the rupture timing.
-- **Prepared for the diagnosis, not a result:** the widths of the half-maximum region of each initial surface
-  (minor axis) are Kamchatka 76 km, Iquique 39 km, Maule 52 km, Tohoku 21 km with the horizontal term (a narrow
-  spike near the trench) and 57 km without. Glimsdal et al.'s (2013, NHESS 13, 1507–1526) dispersion number
-  τ = 6 h² ℓ / L³ (h = 4 km, ℓ = 1000 km) is then about 10 for the Tohoku spike, 1.6 for Iquique, 0.7 for Maule,
-  0.5 for Tohoku without the horizontal term and 0.2 for Kamchatka: the narrower the source, the sooner a
-  non-dispersive model overpredicts the leading wave. Once the runs are read, τ goes against each DART's ratio.
+- **Source widths and dispersion:** the widths of the half-maximum region of each initial surface (minor axis) are
+  Kamchatka 76 km, Iquique 39 km, Maule 52 km, Tohoku 21 km with the horizontal term (a narrow spike near the
+  trench) and 57 km without. Glimsdal et al.'s (2013, NHESS 13, 1507–1526) dispersion number τ = 6 h² ℓ / L³
+  (h = 4 km, ℓ = 1000 km) is then about 10 for the Tohoku spike, 1.6 for Iquique, 0.7 for Maule, 0.5 for Tohoku
+  without the horizontal term and 0.2 for Kamchatka: the narrower the source, the sooner a non-dispersive model
+  overpredicts the leading wave. The ladder's dispersion check (step e, in the diagnosis above) bears this out for
+  Tohoku, the narrowest source: it lowers Tohoku's ratios the most. But Satake et al. inverted with a non-dispersive
+  model, and with the correction Tohoku moves out of the band, not into it.
 
 #### Two problems in the SRCMOD files
 
@@ -225,13 +441,34 @@ Box (c7i.16xlarge), code at 6a74daf: six 4′ runs (four M1a sources, two sensit
 threads, `--block-rows 8`.
 
 ```sh
-python -I scripts/v2_m1a.py fetch                  # downloads the repository manifest's files (and the pending
-                                                   # manifest's, if raw/v2/published/pending_sources.json exists)
+python -I scripts/v2_m1a.py fetch                  # downloads the manifest's files into raw/v2/published/
 python -I scripts/v2_m1a.py check                  # moments, peaks -> runs/v2/m1/m1a_sources.json
 python -I scripts/v2_m1a.py run --workers 6 --threads 10 --block-rows 8
 python -I scripts/v2_m1a.py gate                   # -> runs/v2/m1/m1a.json, m1a.md
 python -I scripts/v2_m1a.py m1b                    # needs round 3's runs and selection.json -> m1b.json, m1b.md
 ```
+
+The diagnosis (code at 525202b). The 4′ ladder ran as five jobs at once, 3 workers × 4 threads each; each run took
+1637–1685 s for 8640 steps. Runs that a switch does not change share the baseline's directory: for example
+Iquique in every step, and Tohoku under `--horizontal-all`. The 2′ baseline ran as 4 workers × 4 threads,
+alongside another job on the box: 4080–4192 s per run for 17,280 steps. The gates read the runs:
+
+```sh
+python -I scripts/v2_m1a.py run --kajiura --sources <Kamchatka>,<Tohoku>,<Maule>      # (a)
+python -I scripts/v2_m1a.py run --kajiura --horizontal-all --sources <Kamchatka>,<Maule>   # (b)
+python -I scripts/v2_m1a.py run --kajiura --horizontal-all --kinematic --sources <Kamchatka>,<Tohoku>   # (c)
+python -I scripts/v2_m1a.py run --grid raw/v2/grids/pacific_2m_r3.npz --workers 4 --threads 4   # (d)
+python -I scripts/v2_m1a.py gate --kajiura                                  # -> m1a_pacific_4m_kj_sf0.985_pub.json
+python -I scripts/v2_m1a.py gate --kajiura --horizontal-all --kinematic     # (c)
+python -I scripts/v2_m1a.py gate --kajiura --horizontal-all --kinematic --dispersion   # (e)
+python -I scripts/v2_m1a.py gate --grid raw/v2/grids/pacific_2m_r3.npz      # (d)
+python -I scripts/v2_m1a.py gate --dispersion                             # baseline + dispersion -> m1a_disp.json
+python -I scripts/v2_m1a.py gate --m1-dir <elsewhere>                      # baseline with the diagnostics, without
+                                                                           # overwriting the round-4 m1a.json
+```
+
+Every gate output carries the gate's metric, plus the cleaned-record and SNR ≥ 10 diagnostics, under `lines.m1a`.
+The verdict is computed from the gate's metric only.
 
 ## Round 3 (2026-12-18): timing, first-wave inversion, richer basis, Tier-1 gauge bar
 

@@ -3,8 +3,9 @@
 Status: draft, 2026-12-18. Milestone M1 (hindcast gate) is in progress: the solver, the sources, the metrics and
 the gate machinery are built. Rounds 2 and 3 of the earlier gate failed on DART amplitudes; M1 is now split into
 M1a (the solver from published sources, gated) and M1b (source scatter, reported), decision 10. Round 4's M1a fails
-on one criterion, the share of DART first-wave peaks within 20% (54% against 2/3); its diagnosis is in
-`docs/v2/hindcast.md`.
+on one criterion, the share of DART first-wave peaks within 20% (54% against 2/3). The diagnosis
+(`docs/v2/hindcast.md`) finds no solver upgrade that closes the gap; most misses come from how the gate reads the
+observed records, and the rest from one source (Iquique) and low signal. The recommendation awaits the lead.
 
 ## What V2 is
 
@@ -225,6 +226,35 @@ DARTs the sources were fitted to are reproduced (in-sample 9 of 12 within 20%, �
 unbiased (median 0.96) but scattered (σ_ln 0.47, 17 of 37 within 20%), almost all of it DART to DART (σ within
 events 0.42, between 0.10).
 
+**Round 4 M1a diagnosis.** No solver upgrade closes the gap. The ladder, cheapest first, gives within 20% (of 55–56):
+
+| Step | Within 20% | Change |
+|---|---:|---:|
+| (a) Kajiura filter | 30 | 0 |
+| (b) + horizontal term on every slip source | 27 | −3 |
+| (c) + kinematic rupture | 33 | +3; +1 alone |
+| (d) 2′ grid (from the baseline) | 25 | −5 |
+| (e) + far-field dispersion | 28 | −5; median −10% |
+
+Of the 26 baseline misses:
+
+- 14 are within 20% once the observed record is despiked and measured from its pre-arrival baseline: the gate's
+  de-meaned 40-minute window picks up one-minute spikes and residual tides;
+- 6 have a first wave under 10 noise σ;
+- 2 are at Iquique, whose source is about 30% low at every DART;
+- 4 are model or source misses.
+
+On cleaned records the held-out σ_ln is 0.20 (from 0.47) and the share is 37 of 56, one short. Tohoku alone is 22 of
+24 there (σ_ln 0.11). The grid is not the limit: the 2′ grid scores lower than the 4′, because its leading waves
+are higher where the 4′ scheme's numerical dispersion had stood in for physical dispersion. The step that helps
+physically is the authors' own rupture timing at Kamchatka (directivity to the SW). The other upgrades make our
+forward model differ from the one each source was inverted with. The proposals for the lead (`docs/v2/hindcast.md`,
+round 4, "Recommendation"):
+
+- forward models that match the authors';
+- the record cleaning in the first-wave metric, the maintainer's call since it changes the metric after the results;
+- a decision on the Iquique source.
+
 **Round 4 M1b (reported).** Held-out first-wave peaks, megathrust events (11): raw USGS median 1.00, bias 0.87,
 σ between events 0.58, σ within 0.41, 34% within 20%; round-3 inversion median 0.87, bias 0.72, σ between 0.30,
 within 0.52, 43% within 20%. The four other events: raw USGS bias 0.25, inversion 0.26. The proposed source-error
@@ -234,15 +264,19 @@ truth's own physics already carries.
 
 Remaining:
 
-1. **M1a's held-out DART scatter.** The diagnosis (solver-upgrade ladder: Kajiura filter, horizontal term,
-   rupture timing, 2′ grid, far-field dispersion) is in `docs/v2/hindcast.md`, round 4.
+1. **M1a's DART share.** Diagnosed (`docs/v2/hindcast.md`, round 4): the record processing in the first-wave
+   metric, low-signal DARTs and the Iquique source, not the solver. It needs the lead's decision on the three
+   proposals above.
 2. **Gauges.** Settled for Tier 1 by decision 9: the scatter is built into the truth and the bar is κ ≤ 2.0.
    Nested grids at key gauges move to M4.
 3. **Events.** All V1 events have been tried (the 2014 Iquique aftershock has no usable DART; Tonga 2026 has no
    finite-fault model). Getting clear of the 15-event threshold needs new events with DART and gauge records in
    `data/v1`, or a lower bar.
-4. **Solver upgrades, cheapest first.** Kinematic rupture from the FSP's TRUP (near-field arrival); Kajiura filter;
-   a linear dispersive correction for small sources (Mw < 8) and the far field.
+4. **Solver upgrades.** Kajiura filter, horizontal term, kinematic rupture, 2′ grid and a far-field dispersion
+   correction are built and were tested on M1a (round 4). Kinematic rupture from the FSP is worth keeping for
+   sources that give it. The Kajiura filter and the dispersion correction remain candidates for the Tier-1 truth
+   (our own sources, not published ones): their M1a results speak only to published sources that were inverted
+   without them.
 5. **Gate review** by the lead, then freeze the solver version used for Tier 1 Green's functions.
 
 ### M2. Kuril-Kamchatka Tier-1 vertical slice
