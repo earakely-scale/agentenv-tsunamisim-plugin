@@ -1,0 +1,287 @@
+{
+ "description": "V3 groundwork data. 'files' are committed under data/v3/; 'raw_sources' are kept under the git-ignored raw/v3/ with their hashes so anyone can re-fetch and verify them.",
+ "user_agent": "TsunamiSimEnv-build/0.1 (+https://github.com/earakely-scale/agentenv-tsunamisim-plugin)",
+ "retrieved": "2026-12-18/19",
+ "files": [
+  {
+   "path": "data/v3/heldout/estat_000040371420_tanjun_shukei.xlsx",
+   "sha256": "4f9c26411311937886b90bafd34b76a3d4d3efd9ffd37bab08ed606f794b2666",
+   "bytes": 27692,
+   "description": "held-out source table (Cabinet Office survey, e-Stat)",
+   "source_url": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040371420&fileKind=0",
+   "licence": "e-Stat terms of use: '当サイトで公開している情報…は、どなたでも以下の１）～６）に従って、複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' The rules follow the Government of Japan Standard Terms of Use 2.0 and are compatible with CC BY 4.0; attribution required, with a note on editing.",
+   "redistributable": true
+  },
+  {
+   "path": "data/v3/heldout/cao2025_kamchatka.json",
+   "sha256": "dc8758dff842ad425e84534364eef44e142a84a95c8bac4b0dda68624ac84216",
+   "bytes": 4046,
+   "description": "held-out statistics extracted from the xlsx (+ two facts from r7_3shiryo1)",
+   "source_url": "see file",
+   "licence": "e-Stat terms of use: '当サイトで公開している情報…は、どなたでも以下の１）～６）に従って、複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' The rules follow the Government of Japan Standard Terms of Use 2.0 and are compatible with CC BY 4.0; attribution required, with a note on editing. Two secondary facts from bousai.go.jp (facts only).",
+   "redistributable": true
+  },
+  {
+   "path": "data/v3/tuning/miyagi2025.json",
+   "sha256": "faaca841d6681e4b2147c1ef08038e317fa38cc242a65997d11fa5fea7958a74",
+   "bytes": 4752,
+   "description": "facts extracted from the Miyagi survey",
+   "source_url": "https://www.pref.miyagi.jp/documents/61385/kekka.pdf",
+   "licence": "Miyagi Prefecture site policy: '「宮城県ホームページ」に掲載されている個々の情報（文章、写真、イラストなど）は、著作権の対象となっています…「私的使用のための複製」や「引用」など著作権法上認められた場合を除き、無断で複製・転用することはできません。' Only numbers (facts) are pinned.",
+   "redistributable": true
+  },
+  {
+   "path": "data/v3/tuning/sanriku2026.json",
+   "sha256": "f4f1d9d1d6996e5395a9149134b2b6bc4bf2fc91b9aebebd3e0cb13b5f0eb096",
+   "bytes": 5217,
+   "description": "facts extracted from the Cabinet Office survey of the 2026-04-20 warning",
+   "source_url": "https://www.bousai.go.jp/jishin/tsunami/hinan/pdf/r8chosabunseki_2_iwate.pdf",
+   "licence": "www.bousai.go.jp (now the National Disaster Management Agency site): the site notice (https://www.bousai.go.jp/notice.html) covers links ('リンク設定は、自由です') and disclaimers and ends 'Copyright 2026 National Disaster Management Agency, Government of Japan'; it states no reuse licence. Only numbers (facts) are pinned.",
+   "redistributable": true
+  },
+  {
+   "path": "data/v3/tuning/shingu2025.json",
+   "sha256": "06d90fb8ed404ae0c53f0996c9af80ce810495e2b6cc0e0600c41c3fa3cd81b0",
+   "bytes": 4302,
+   "description": "facts extracted from Hasegawa and Takabatake (2026)",
+   "source_url": "https://www.fujipress.jp/jdr/dr/dsstr002100040837/?full=1",
+   "licence": "Fuji Technology Press: 'This article is published under a Creative Commons Attribution-NoDerivatives 4.0 International License.' Only numbers (facts) are pinned.",
+   "redistributable": true
+  },
+  {
+   "path": "data/v3/tuning/chile2010.json",
+   "sha256": "eb8ba7c11227efa60f391c6d750b08bc52e1ca15bc903fd596f089043b03d107",
+   "bytes": 2056,
+   "description": "facts extracted from the CAO/FDMA 2010 survey",
+   "source_url": "https://www.bousai.go.jp/jishin/tsunami/hinan/pdf/100413-1kisya.pdf",
+   "licence": "www.bousai.go.jp (now the National Disaster Management Agency site): the site notice (https://www.bousai.go.jp/notice.html) covers links ('リンク設定は、自由です') and disclaimers and ends 'Copyright 2026 National Disaster Management Agency, Government of Japan'; it states no reuse licence. Only numbers (facts) are pinned.",
+   "redistributable": true
+  },
+  {
+   "path": "data/v3/tuning/tohoku2011.json",
+   "sha256": "6e63cee6d9592cfb65601e1704ae4bb7121aad953656a533d502a97422fb28e4",
+   "bytes": 1336,
+   "description": "facts extracted from the 2011 interview survey",
+   "source_url": "https://www.bousai.go.jp/kaigirep/chousakai/tohokukyokun/7/pdf/1.pdf",
+   "licence": "www.bousai.go.jp (now the National Disaster Management Agency site): the site notice (https://www.bousai.go.jp/notice.html) covers links ('リンク設定は、自由です') and disclaimers and ends 'Copyright 2026 National Disaster Management Agency, Government of Japan'; it states no reuse licence. Only numbers (facts) are pinned.",
+   "redistributable": true
+  },
+  {
+   "path": "data/v3/tuning/honolulu2025.json",
+   "sha256": "a41988ff357040083a7ced4e35a53e616c8a8d6b0453f027e1130d1a44365d34",
+   "bytes": 2220,
+   "description": "facts extracted from the Honolulu AAR",
+   "source_url": "https://download.veoci.com/ZFOi6y4jRaAV1HFx/Final.CCH_DEM_07-25Tsunami_AARdocx.pdf",
+   "licence": "honolulu.gov policy section 4: 'The City has made the content of these pages available to the public and anyone may view, copy or distribute information found here without obligation to the City, unless otherwise stated on particular materials… However, the City makes no warranty that materials contained herein are free of Copyright claims'. The AAR is hosted on veoci and co-prepared by a vendor (Ascenttra). Only facts are pinned.",
+   "redistributable": true
+  },
+  {
+   "path": "data/v3/scenarios/sanriku2026.json",
+   "sha256": "3c620e37785aae00f3005e9eed6bb38d30cc1b59df931206c00838ed42650569",
+   "bytes": 1007,
+   "description": "calibration scenario (event facts + assumptions)",
+   "source_url": "see file",
+   "licence": "our own file",
+   "redistributable": true
+  },
+  {
+   "path": "data/v3/scenarios/shingu2025.json",
+   "sha256": "f700e3fe08d09f8b9a47263ffb25f1854f34df341ae571f7952d54210cd81c51",
+   "bytes": 1123,
+   "description": "calibration scenario (JMA product times + Shingu order time)",
+   "source_url": "see file",
+   "licence": "our own file; JMA product times are facts",
+   "redistributable": true
+  },
+  {
+   "path": "data/v3/scenarios/kamchatka2025.json",
+   "sha256": "9f2a1e2067656685703a8ff744828e81d946f80c5f4a11fb5250b22dbef917f9",
+   "bytes": 2657,
+   "description": "held-out scenario inputs (JMA product times, sample design)",
+   "source_url": "see file",
+   "licence": "our own file; JMA product times and sample sizes are facts",
+   "redistributable": true
+  },
+  {
+   "path": "data/v3/behaviour_params.json",
+   "sha256": "1ed2f374adc435c2e61325e6370e92021e0554ee2d24664559407cab235e79b2",
+   "bytes": 35162,
+   "description": "calibrated parameters (tuning data only), with fit diagnostics",
+   "source_url": "generated",
+   "licence": "our own file (python -m tsunamisim_v3.calibrate)",
+   "redistributable": true
+  }
+ ],
+ "raw_sources": [
+  {
+   "path": "raw/v3/cao_r7_3shiryo1/r7_3shiryo1.pdf",
+   "sha256": "541e53e3db7a28558ca99ca576d341e13dd8dcc0399fd55c8f9c0776fcb0d5dc",
+   "bytes": 2603034,
+   "source_url": "https://www.bousai.go.jp/jishin/pdf/r7_3shiryo1.pdf",
+   "description": "Cabinet Office, 大規模地震防災対策推進検討会 第3回 公表資料1 (2025-12-01): survey summary pp. 8-12",
+   "licence": "www.bousai.go.jp (now the National Disaster Management Agency site): the site notice (https://www.bousai.go.jp/notice.html) covers links ('リンク設定は、自由です') and disclaimers and ends 'Copyright 2026 National Disaster Management Agency, Government of Japan'; it states no reuse licence",
+   "redistributable": false,
+   "committed": false
+  },
+  {
+   "path": "raw/v3/cao_r7_2shiryo3/r7_2shiryo3.pdf",
+   "sha256": "c3bab8e8a746b3c0915f0b6eb49fe9b8da03b822fcb03b8b4a59a880a8f661cb",
+   "bytes": 2732771,
+   "source_url": "https://www.bousai.go.jp/jishin/pdf/r7_2shiryo3.pdf",
+   "description": "Cabinet Office, 第2回 公表資料3 (2025-10-30): JMA product and first-wave tables",
+   "licence": "www.bousai.go.jp (now the National Disaster Management Agency site): the site notice (https://www.bousai.go.jp/notice.html) covers links ('リンク設定は、自由です') and disclaimers and ends 'Copyright 2026 National Disaster Management Agency, Government of Japan'; it states no reuse licence",
+   "redistributable": false,
+   "committed": false
+  },
+  {
+   "path": "raw/v3/cao_iwate2026/r8chosabunseki_2_iwate.pdf",
+   "sha256": "d78e0ee0f042f7686cb5c653f12f32907183ad045181246939afeee5015e075e",
+   "bytes": 850297,
+   "source_url": "https://www.bousai.go.jp/jishin/tsunami/hinan/pdf/r8chosabunseki_2_iwate.pdf",
+   "description": "Cabinet Office survey of the 2026-04-20 off-Sanriku warning",
+   "licence": "www.bousai.go.jp (now the National Disaster Management Agency site): the site notice (https://www.bousai.go.jp/notice.html) covers links ('リンク設定は、自由です') and disclaimers and ends 'Copyright 2026 National Disaster Management Agency, Government of Japan'; it states no reuse licence",
+   "redistributable": false,
+   "committed": false
+  },
+  {
+   "path": "raw/v3/cao_2010chile/100413-1kisya.pdf",
+   "sha256": "ecb2fe31770fe9f8e1303b791b53735446d95f52bcc1760b3ceaaafd87857793",
+   "bytes": 218473,
+   "source_url": "https://www.bousai.go.jp/jishin/tsunami/hinan/pdf/100413-1kisya.pdf",
+   "description": "CAO/FDMA survey of the 2010 Chile warning",
+   "licence": "www.bousai.go.jp (now the National Disaster Management Agency site): the site notice (https://www.bousai.go.jp/notice.html) covers links ('リンク設定は、自由です') and disclaimers and ends 'Copyright 2026 National Disaster Management Agency, Government of Japan'; it states no reuse licence",
+   "redistributable": false,
+   "committed": false
+  },
+  {
+   "path": "raw/v3/cao_tohoku2011/tohoku_1.pdf",
+   "sha256": "7704a933cb7ba4eb653fa28520b41bd0ea5c763b1e12d5b82efd0eda0e76c95e",
+   "bytes": 671395,
+   "source_url": "https://www.bousai.go.jp/kaigirep/chousakai/tohokukyokun/7/pdf/1.pdf",
+   "description": "2011 Tohoku interview survey",
+   "licence": "www.bousai.go.jp (now the National Disaster Management Agency site): the site notice (https://www.bousai.go.jp/notice.html) covers links ('リンク設定は、自由です') and disclaimers and ends 'Copyright 2026 National Disaster Management Agency, Government of Japan'; it states no reuse licence",
+   "redistributable": false,
+   "committed": false
+  },
+  {
+   "path": "raw/v3/miyagi_kekka/kekka.pdf",
+   "sha256": "9222f0974cd7ec104cb84aa29d786409330a7791f98445618d8bed565b691e5c",
+   "bytes": 884802,
+   "source_url": "https://www.pref.miyagi.jp/documents/61385/kekka.pdf",
+   "description": "Miyagi survey (2025-10-28)",
+   "licence": "Miyagi Prefecture site policy: '「宮城県ホームページ」に掲載されている個々の情報（文章、写真、イラストなど）は、著作権の対象となっています…「私的使用のための複製」や「引用」など著作権法上認められた場合を除き、無断で複製・転用することはできません。'",
+   "redistributable": false,
+   "committed": false
+  },
+  {
+   "path": "raw/v3/estat_tables/tables.xlsx",
+   "sha256": "4f9c26411311937886b90bafd34b76a3d4d3efd9ffd37bab08ed606f794b2666",
+   "bytes": 27692,
+   "source_url": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040371420&fileKind=0",
+   "description": "e-Stat 単純集計結果 (pinned copy in data/v3/heldout/)",
+   "licence": "e-Stat terms of use: '当サイトで公開している情報…は、どなたでも以下の１）～６）に従って、複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' The rules follow the Government of Japan Standard Terms of Use 2.0 and are compatible with CC BY 4.0; attribution required, with a note on editing.",
+   "redistributable": true,
+   "committed": false
+  },
+  {
+   "path": "raw/v3/estat_report/report.pdf",
+   "sha256": "5bd432bbb78ea1d9014bca01f22c420f9b8e8a766aed02ace63f76cc766b3101",
+   "bytes": 1620688,
+   "source_url": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040371351&fileKind=2",
+   "description": "e-Stat 調査報告書 (2025-11), 34 pp.; redistributable but not pinned (size; cross-tabs are test material)",
+   "licence": "e-Stat terms of use: '当サイトで公開している情報…は、どなたでも以下の１）～６）に従って、複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' The rules follow the Government of Japan Standard Terms of Use 2.0 and are compatible with CC BY 4.0; attribution required, with a note on editing.",
+   "redistributable": true,
+   "committed": false
+  },
+  {
+   "path": "raw/v3/honolulu_aar/aar.pdf",
+   "sha256": "b758591a1342c00623bee14aa9f35e613542273297ba5f1f4646b34c1743cbf7",
+   "bytes": 474305,
+   "source_url": "https://download.veoci.com/ZFOi6y4jRaAV1HFx/Final.CCH_DEM_07-25Tsunami_AARdocx.pdf",
+   "description": "Honolulu July 2025 tsunami warning AAR",
+   "licence": "honolulu.gov policy section 4: 'The City has made the content of these pages available to the public and anyone may view, copy or distribute information found here without obligation to the City, unless otherwise stated on particular materials… However, the City makes no warranty that materials contained herein are free of Copyright claims'. The AAR is hosted on veoci and co-prepared by a vendor (Ascenttra).",
+   "redistributable": false,
+   "committed": false
+  },
+  {
+   "path": "raw/v3/berkeley_aar/aar.pdf",
+   "sha256": "f900643331e6e39a01512182f1ecfd038bde86bc30f2f74384cf58d1f0e85e65",
+   "bytes": 795678,
+   "source_url": "https://dev.berkeleyca.gov/sites/default/files/documents/2025-04-18%20%202024%20Tsunami%20Warning%20-%20After%20Action%20Report%20and%20Community%20Survey%20Summary.pdf",
+   "description": "City of Berkeley AAR and community survey summary, 2024-12-05 warning (context only; terms not checked)",
+   "licence": "not checked",
+   "redistributable": false,
+   "committed": false
+  },
+  {
+   "path": "raw/v3/shingu_full/full.bin",
+   "sha256": "493e800de382d777870fd0d57a7704bf80d2235751f95954b773049f4d177422",
+   "bytes": 78729,
+   "source_url": "https://www.fujipress.jp/jdr/dr/dsstr002100040837/?full=1",
+   "description": "Hasegawa and Takabatake (2026) full text (HTML)",
+   "licence": "Fuji Technology Press: 'This article is published under a Creative Commons Attribution-NoDerivatives 4.0 International License.'",
+   "redistributable": true,
+   "committed": false
+  },
+  {
+   "path": "raw/v3/shingu_figs/fig2.png",
+   "sha256": "7f60485c94ce5488bea81473cc7148fffc89eca86e226a89a20026d784d299c2",
+   "bytes": 53837,
+   "source_url": "https://www.fujipress.jp/contents/dr/21/4/21_837/Graphics/fig2.png",
+   "description": "Hasegawa and Takabatake (2026) fig2",
+   "licence": "Fuji Technology Press: 'This article is published under a Creative Commons Attribution-NoDerivatives 4.0 International License.'",
+   "redistributable": true,
+   "committed": false
+  },
+  {
+   "path": "raw/v3/shingu_figs/fig4.png",
+   "sha256": "a5b3535360d252c253f91b0cc4555477dd570986a3621b7893c7298b4986c45c",
+   "bytes": 58356,
+   "source_url": "https://www.fujipress.jp/contents/dr/21/4/21_837/Graphics/fig4.png",
+   "description": "Hasegawa and Takabatake (2026) fig4",
+   "licence": "Fuji Technology Press: 'This article is published under a Creative Commons Attribution-NoDerivatives 4.0 International License.'",
+   "redistributable": true,
+   "committed": false
+  },
+  {
+   "path": "raw/v3/shingu_figs/fig5.png",
+   "sha256": "bc1b1eb79d8058f68937905749e8546cb1a37f5103010a0c6b56e169ccde4b7c",
+   "bytes": 41622,
+   "source_url": "https://www.fujipress.jp/contents/dr/21/4/21_837/Graphics/fig5.png",
+   "description": "Hasegawa and Takabatake (2026) fig5",
+   "licence": "Fuji Technology Press: 'This article is published under a Creative Commons Attribution-NoDerivatives 4.0 International License.'",
+   "redistributable": true,
+   "committed": false
+  },
+  {
+   "path": "raw/v3/shingu_figs/fig6.png",
+   "sha256": "6689c16a37fdaaca8f24677757772343be96c744ac6055660a7468b9a0647e95",
+   "bytes": 39774,
+   "source_url": "https://www.fujipress.jp/contents/dr/21/4/21_837/Graphics/fig6.png",
+   "description": "Hasegawa and Takabatake (2026) fig6",
+   "licence": "Fuji Technology Press: 'This article is published under a Creative Commons Attribution-NoDerivatives 4.0 International License.'",
+   "redistributable": true,
+   "committed": false
+  },
+  {
+   "path": "raw/v3/shingu_figs/fig7.png",
+   "sha256": "15a6ebbd8cf1558d245b47e309a895ffdbf53b09409a83dfab50e223e4acf3dd",
+   "bytes": 66204,
+   "source_url": "https://www.fujipress.jp/contents/dr/21/4/21_837/Graphics/fig7.png",
+   "description": "Hasegawa and Takabatake (2026) fig7",
+   "licence": "Fuji Technology Press: 'This article is published under a Creative Commons Attribution-NoDerivatives 4.0 International License.'",
+   "redistributable": true,
+   "committed": false
+  },
+  {
+   "path": "raw/v3/terms/nied_policy_en.html",
+   "sha256": "1966b1ee67d1842a3e5f2589d7888538ce02880f6c56408ddd2c3d365d889800",
+   "bytes": 20731,
+   "source_url": "https://www.mowlas.bosai.go.jp/policy/data/?LANG=en",
+   "description": "NIED data policy (read only; no NIED data fetched)",
+   "licence": "NIED MOWLAS data policy (enacted 2017-09-29, revised 2024-10-01), 2(2): 'For disclosed data, the re-distribution (secondary distribution), selling or alteration of data files is prohibited, including observation waveforms and hypocenter information.' 2(1): user registration (account and password) required.",
+   "redistributable": false,
+   "committed": false
+  }
+ ]
+}
