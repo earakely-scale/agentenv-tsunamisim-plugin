@@ -42,7 +42,7 @@ DART_COLUMNS = ["t_utc", "height_m", "mode_min", "release_utc"]
 DART_UNITS = "height_m: water-column height above the bottom pressure recorder (m)"
 DART_RELEASE_MODEL = ("standard 15-min samples in 6-h batches (released at the batch end + latency_s); event-mode "
                       "samples at t + latency_s from the trigger; 1-min samples back-filled before the trigger at "
-                      "trigger + latency_s (V1's release model)")
+                      "trigger + latency_s")
 HIDDEN = ("truth.json",)
 
 # Keys an agent-visible file may hold, per file kind (nested keys included).
@@ -58,7 +58,7 @@ ALLOWED_KEYS = {
 # Words that would point at the scenario or the season's hidden state if they appeared in an agent-visible file
 # (matched case-blind on word boundaries).
 FORBIDDEN_WORDS = ("scenario", "slip", "catalogue", "catalog", "oracle", "seed", "eps", "site_term", "unit_source",
-                   "manifest", "posterior", "realday", "rd-[0-9]{8}", "truth")
+                   "manifest", "posterior", "realday", "rd-[0-9]{8}", "truth", "v1")
 _FORBIDDEN = [(w, re.compile(rf"\b{w}\b", re.IGNORECASE)) for w in FORBIDDEN_WORDS]
 
 

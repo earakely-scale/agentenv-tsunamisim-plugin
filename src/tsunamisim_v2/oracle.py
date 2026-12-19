@@ -505,13 +505,14 @@ def innovation_terms(st: Stream, origin: float) -> dict:
 
 
 def station_loglik_increments(cat: Catalogue, store, streams: list[Stream], origin: float, times: np.ndarray,
-                              chunk: int = CHUNK) -> tuple[np.ndarray, list[dict]]:
+                              chunk: int = CHUNK, out: np.ndarray | None = None) -> tuple[np.ndarray, list[dict]]:
     """D [n, T]: per scenario, the sum of the station log-likelihood terms that become available in the minute
     (times[j-1], times[j]] (the first column takes everything up to times[0]); their cumulative sum over j is the
-    log likelihood of the station data visible at times[j], up to a scenario-independent constant."""
+    log likelihood of the station data visible at times[j], up to a scenario-independent constant. ``out`` (an
+    [n, T] float64 array) is added to in place when given."""
     times = np.asarray(times, np.float64)
     T = times.size
-    D = np.zeros((cat.n, T))
+    D = np.zeros((cat.n, T)) if out is None else out
     S = cat.slip_matrix()
     info = []
     for st in streams:
@@ -523,23 +524,25 @@ def station_loglik_increments(cat: Catalogue, store, streams: list[Stream], orig
         p, c = it["p"], it["c"]
         U = unit_series(store, st.rkind, st.row, st.t, origin, st.uplift)
         W = np.zeros((U.shape[0], k.size))
-        for l in range(p + 1):
-            W += c[l] * U[:, k - l]
+        for lag in range(p + 1):
+            W += c[lag] * U[:, k - lag]
         m = np.searchsorted(times, it["avail"], side="left")
         active = np.any(W != 0.0, axis=0) & (m < T)
         info.append({"sid": st.sid, "n_innov": int(k.size), "n_active": int(active.sum())})
         if not active.any():
             continue
-        W, u, m = W[:, active], it["u"][active], m[active]
+        order = np.argsort(m[active], kind="stable")
+        W, u, m = W[:, active][:, order], it["u"][active][order], m[active][order]
+        starts = np.flatnonzero(np.r_[True, m[1:] != m[:-1]])
+        cols = m[starts]
         inv_s2 = 1.0 / float(st.model["sigma"]) ** 2
-        B = sp.csr_matrix((np.ones(m.size), (np.arange(m.size), m)), shape=(m.size, T))
         for a in range(0, cat.n, chunk):
             b = min(cat.n, a + chunk)
             V = np.asarray(S[a:b] @ W)
             if st.scale_col is not None:
                 V *= (st.f_g * np.exp(cat.eps[a:b, st.scale_col]))[:, None]
-            inc = (u[None, :] * V - 0.5 * V * V) * inv_s2
-            D[a:b] += np.asarray((B.T @ inc.T).T)
+            inc = V * (u[None, :] - 0.5 * V)          # (u V - V^2 / 2), times 1 / sigma^2 below
+            D[a:b, cols] += inv_s2 * np.add.reduceat(inc, starts, axis=1)
     return D, info
 
 
@@ -691,53 +694,61 @@ def streams_from_event(ed, origin: float, t_page: float, horizon: float, rmap: d
 
 # ======================================================================== posterior and tables
 
-def posterior(loglik: np.ndarray) -> np.ndarray:
-    """Column-wise normalised weights exp(LL - max) / sum (float64)."""
-    w = np.exp(loglik - loglik.max(axis=0, keepdims=True))
-    return w / w.sum(axis=0, keepdims=True)
+def posterior(loglik: np.ndarray, inplace: bool = False) -> np.ndarray:
+    """Column-wise normalised weights exp(LL - max) / sum (float64); ``inplace`` reuses the array."""
+    w = loglik if inplace else loglik.copy()
+    w -= w.max(axis=0, keepdims=True)
+    np.exp(w, out=w)
+    w /= w.sum(axis=0, keepdims=True)
+    return w
 
 
-def tables(cat: Catalogue, W: np.ndarray, t_rel: np.ndarray, horizon_rel: float) -> dict:
+def tables(cat: Catalogue, W: np.ndarray, t_rel: np.ndarray, horizon_rel: float, chunk: int = CHUNK) -> dict:
     """The six tables [Z, 3, T] (float64) from posterior weights W [n, T] at scored minutes t_rel (s after the
     origin; the episode grid), plus ess [T] and, for importance-sampling use, the delta-method standard error of p
-    (``p_se``, the self-normalised estimate with the catalogue as the proposal)."""
+    (``p_se``, the self-normalised estimate with the catalogue as the proposal). Rows are taken ``chunk`` at a time
+    (memory)."""
     t_rel = np.asarray(t_rel, np.float64)
     T = t_rel.size
     Z = len(cat.zone_ids)
     out = {k: np.zeros((Z, 3, T)) for k in TABLE_KEYS}
-    out["p_se"] = np.zeros((Z, 3, T))
-    W2 = W * W
-    w2sum = W2.sum(axis=0)
+    sr = np.zeros((Z, 3, T))
+    w2sum = np.zeros(T)
+    for a in range(0, cat.n, chunk):
+        w2sum += np.einsum("it,it->t", W[a:a + chunk], W[a:a + chunk])
     out["ess"] = 1.0 / w2sum
     for z in range(Z):
         obs = cat.observed[:, z]
         for k in range(3):
             reached = cat.Y[:, z, k] >= THETA[k]
             scored = obs & (~cat.censored[:, z] | reached)
-            p_sc = W[scored].sum(axis=0)
+            idx_sc = np.flatnonzero(scored)
+            p_sc = np.zeros(T)
+            for a in range(0, idx_sc.size, chunk):
+                p_sc += W[idx_sc[a:a + chunk]].sum(axis=0)
             R_ = np.flatnonzero(scored & reached)
-            if R_.size == 0:
-                out["b"][z, k] = p_sc
-                continue
-            w = W[R_]
-            tz = cat.T_z[R_, z][:, None]
-            te = cat.T_end[R_, z, k]
-            te = np.where(np.isnan(te), horizon_rel, te)[:, None]
-            lead = (tz - t_rel[None, :]) / 60.0
-            li = np.rint(lead)
-            if np.any(np.abs(lead - li) > 1e-6):
-                raise ValueError(f"zone {cat.zone_ids[z]}: T_z off the minute lattice of the episode grid")
-            for key, (lo, hi) in zip(("a1", "a2", "a3"), LEAD_BINS_MIN, strict=True):
-                out[key][z, k] = np.sum(w * ((li >= lo) & (li <= hi)), axis=0)
-            post = (t_rel[None, :] >= tz) & (t_rel[None, :] <= te)
-            npost = np.maximum(post.sum(axis=1, keepdims=True), 1)
-            out["apost"][z, k] = np.sum(w * post / npost, axis=0)
-            ok = t_rel[None, :] <= te
-            out["b"][z, k] = p_sc - np.sum(w * ok, axis=0)
-            p = w.sum(axis=0)
-            out["p"][z, k] = p
-            sr = W2[R_].sum(axis=0)
-            out["p_se"][z, k] = np.sqrt(np.maximum((1.0 - 2.0 * p) * sr + p * p * w2sum, 0.0))
+            ok_sum = np.zeros(T)
+            for a in range(0, R_.size, chunk):
+                r = R_[a:a + chunk]
+                w = W[r]
+                tz = cat.T_z[r, z][:, None]
+                te = cat.T_end[r, z, k]
+                te = np.where(np.isnan(te), horizon_rel, te)[:, None]
+                lead = (tz - t_rel[None, :]) / 60.0
+                li = np.rint(lead)
+                if np.any(np.abs(lead - li) > 1e-6):
+                    raise ValueError(f"zone {cat.zone_ids[z]}: T_z off the minute lattice of the episode grid")
+                for key, (lo, hi) in zip(("a1", "a2", "a3"), LEAD_BINS_MIN, strict=True):
+                    out[key][z, k] += np.einsum("it,it->t", w, (li >= lo) & (li <= hi))
+                post = (t_rel[None, :] >= tz) & (t_rel[None, :] <= te)
+                npost = np.maximum(post.sum(axis=1), 1)
+                out["apost"][z, k] += np.einsum("it,it->t", w / npost[:, None], post)
+                ok_sum += np.einsum("it,it->t", w, t_rel[None, :] <= te)
+                out["p"][z, k] += w.sum(axis=0)
+                sr[z, k] += np.einsum("it,it->t", w, w)
+            out["b"][z, k] = p_sc - ok_sum
+    p = out["p"]
+    out["p_se"] = np.sqrt(np.maximum((1.0 - 2.0 * p) * sr + p * p * w2sum[None, None, :], 0.0))
     out["b"] = np.maximum(out["b"], 0.0)
     return out
 
@@ -768,11 +779,11 @@ def run_episode(cat: Catalogue, store, ed, rows: list[dict], ms_params: dict, rm
     origin = float(ed.origin)
     grid = episode_grid(origin, t_start, horizon)
     streams = streams_from_event(ed, origin, t_start, horizon, rmap, site_table, gauge_cols, dart_noise)
-    LL = comcat_loglik(visible_rows(rows), cat, ms_params, origin, grid)
     D, info = station_loglik_increments(cat, store, streams, origin, grid, chunk=chunk)
-    LL += np.cumsum(D, axis=1)
-    W = posterior(LL)
-    tb = tables(cat, W, grid - origin, horizon - origin)
+    np.cumsum(D, axis=1, out=D)
+    D += comcat_loglik(visible_rows(rows), cat, ms_params, origin, grid)
+    W = posterior(D, inplace=True)
+    tb = tables(cat, W, grid - origin, horizon - origin, chunk=chunk)
     store_tb = {k: tb[k].astype(np.float32) for k in (*TABLE_KEYS, "p_se")}
     store_tb["ess"] = tb["ess"]
     meta = {"oracle_version": ORACLE_VERSION, "catalogue": cat.tag, "catalogue_n": cat.n,

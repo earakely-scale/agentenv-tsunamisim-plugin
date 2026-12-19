@@ -380,6 +380,8 @@ _W: dict = {}
 
 
 def _init(cfg_json: dict, out: str) -> None:
+    if "ph" in _W:                      # forked from a parent that loaded the inputs: share them
+        return
     cfg = SeasonConfig(**{k: v for k, v in cfg_json.items() if k != "generator_version"}, out=out)
     _W["cfg"] = cfg
     _W["ph"] = Physics(cfg)
@@ -389,6 +391,11 @@ def _init(cfg_json: dict, out: str) -> None:
 def _job(index: int) -> tuple[int, str]:
     row = build_episode(_W["cfg"], _W["ph"], _W["pool"], index)
     return index, row["episode_id"]
+
+
+def _context():
+    """fork on Linux (workers share the parent's Green's functions and catalogue pages), spawn elsewhere."""
+    return mp.get_context("fork" if sys.platform.startswith("linux") else "spawn")
 
 
 def season_json(cfg: SeasonConfig) -> dict:
@@ -416,7 +423,9 @@ def generate(cfg: SeasonConfig, start: int, stop: int, workers: int = 1, pool: R
             out.append(build_episode(cfg, ph, pool, i)["episode_id"])
             log(f"episode {i}: {out[-1]} ({k}/{len(idx)}, {time.time() - t0:.0f} s)")
         return out
-    ctx = mp.get_context("spawn")
+    ctx = _context()
+    if ctx.get_start_method() == "fork":
+        _W.update(cfg=cfg, ph=Physics(cfg), pool=pool or RealDays(cfg.inputs["stations"], cfg.inputs["pool"]))
     with ctx.Pool(workers, initializer=_init, initargs=(cfg.to_json(), cfg.out)) as wp:
         for k, (i, eid) in enumerate(wp.imap_unordered(_job, idx), 1):
             out.append(eid)
