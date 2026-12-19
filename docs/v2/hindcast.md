@@ -13,13 +13,86 @@ Four rounds so far:
 
 ## Round 4 (2026-12-18): M1a from published sources, M1b source scatter
 
-**Status: the M1a and M1b numbers are not in yet.** The six 4′ runs, the gate and M1b were started on the box at
-about 23:17Z (`check`, then `run --workers 6 --threads 10 --block-rows 8`, `gate`, `m1b`; expected 15–20 min).
-Soon after, the AWS SSO session that reaches the box expired (22:47Z) and could not be refreshed without an
-interactive login, so the outputs (`runs/v2/m1/m1a.json`, `m1a.md`, `m1b.json`, `m1b.md` and the logs
-`/opt/tsunamisim/m1a_*.log`, `m1b.log` on the box) have not been read. Everything below that does not depend on
-them is done: the sources, their licences, the parsing and the checks. Results, the in-sample against held-out
-split, M1b and the diagnosis go here once the box is reachable.
+**Verdict: M1a fails on one criterion, the share of DART first-wave peaks within 20%: 30 of 56 (54%) against
+2/3** (38 of 56 would pass, so 8 more are needed). The other five criteria pass. Four events, 4′ grid, run on the
+box on 2026-12-18 (finished 23:59Z).
+
+| Criterion | Bar | Result | |
+|---|---|---|---|
+| Events with a published tsunami-constrained source | ≥ 4 | 4 | pass |
+| DART first-wave peaks within 20% (all roles pooled) | ≥ 2/3 | 30 of 56 (54%) | **fail**: 8 short |
+| DART first-wave median ratio | 0.8–1.25 | 0.93 | pass |
+| Far-field (> 1500 km) arrivals within 3% | ≥ 80% | 41 of 41 (100%), median −0.1% | pass |
+| Gauge Aida K, LOEO site factors | 0.8–1.25 | 0.97 (58 pairs) | pass |
+| Gauge Aida κ, LOEO site factors | ≤ 2.0 | 1.75 | pass |
+
+By role (pooled over events):
+
+| DARTs | n | Median | Within 20% | Within 50% | Bias exp(mean ln r) | σ_ln |
+|---|---:|---:|---:|---:|---:|---:|
+| All | 56 | 0.93 | 30 (54%) | 51 (91%) | 0.87 | 0.43 |
+| In-sample (used by the source's authors) | 12 | 0.96 | 9 (75%) | 12 | 0.92 | 0.18 |
+| Held-out (not used by them) | 37 | 0.96 | 17 (46%) | 33 (89%) | 0.89 | 0.47 |
+| Unknown (Iquique) | 7 | 0.81 | 4 (57%) | 6 | 0.68 | 0.44 |
+
+By source:
+
+| Source | DARTs in-sample / held-out / unknown | Median | Within 20% | σ_ln | Far field ≤ 3% | Gauges | K (LOEO) | κ (LOEO) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Kamchatka, Goldberg et al. 2026 | 4 / 16 / 0 | 1.08 | 8/20 | 0.34 | 15/15 | 20 | 1.19 | 1.49 |
+| Iquique, Zhou et al. 2019 | 0 / 0 / 7 | 0.81 | 4/7 | 0.44 | 2/2 | 6 | 1.75 | 1.56 |
+| Tohoku, Satake et al. 2013 | 4 / 20 / 0 | 0.92 | 14/24 | 0.49 | 19/19 | 18 | 0.82 | 1.60 |
+| Maule, Lorito et al. 2011 | 4 / 1 / 0 | 0.97 | 4/5 | 0.19 | 5/5 | 14 | 0.70 | 1.83 |
+
+- **The solver reproduces the DARTs the sources were fitted to** (in-sample: 9 of 12 within 20%, σ_ln 0.18,
+  median 0.96) and is unbiased on the held-out ones (median 0.96). What fails is the scatter on held-out DARTs:
+  σ_ln 0.47, 17 of 37 within 20%. With the bias removed (one-way split by event) almost all of it is DART to DART:
+  σ within events 0.42 (all roles), between events 0.10.
+- **Sources with an explicit licence only** (Kamchatka and Iquique; informational, not a gate line since the
+  maintainer's decision): median 0.93, 12 of 27 within 20%, far field 17 of 17.
+- **Sensitivity runs (not gated).** Goldberg et al.'s DART-only Kamchatka model: median 1.31, 5 of 20 within 20%:
+  the joint model is the better one, as the paper says. Satake without the horizontal term: median 0.68, 7 of 24
+  within 20%, against 0.92 and 14 of 24 with it: the term matters for Tohoku, as Satake et al. found.
+- Without site factors the gauges give K 2.35 and κ 2.04 (the 4′ grid underpredicts the coast by about 2.3×); the
+  leave-one-event-out factors fitted over these four events bring K to 0.97 and κ to 1.75.
+
+### M1b: source scatter (reported, not gated)
+
+Held-out first-wave peaks of round 3's runs, the same DARTs for both lines (round 3's inversion DARTs left out of
+both). "Other" is Pisco, Samoa, Sand Point and Rat Islands (USGS mean rake more than 30° from 90°, fixed before the
+numbers); compared with round 3's grouping, Simeonof moves to the megathrust events.
+
+| Line | Events | n | Median | Bias exp(mean ln r) | σ_ln total | σ between events | σ within an event | Within 20% | Within 50% |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Raw USGS | all (15) | 80 | 0.93 | 0.74 | 0.86 | 1.12 | 0.51 | 26 (32%) | 48 (60%) |
+| Raw USGS | megathrust (11) | 70 | 1.00 | 0.87 | 0.65 | 0.58 | 0.41 | 24 (34%) | 44 (63%) |
+| Raw USGS | other (4) | 10 | 0.28 | 0.25 | 1.30 | 0.84 | 1.04 | 2 (20%) | 4 (40%) |
+| Round-3 inversion | all (15) | 81 | 0.83 | 0.62 | 0.79 | 0.81 | 0.60 | 30 (37%) | 60 (74%) |
+| Round-3 inversion | megathrust (11) | 70 | 0.87 | 0.72 | 0.62 | 0.30 | 0.52 | 30 (43%) | 56 (80%) |
+| Round-3 inversion | other (4) | 11 | 0.36 | 0.26 | 1.13 | 0.90 | 1.04 | 0 (0%) | 4 (36%) |
+
+- **Megathrust events, raw USGS:** unbiased in the median (1.00; the mean of ln r gives 0.87), with an event-wide
+  amplitude error of σ 0.58 (exp 1.79) and DART-to-DART scatter of σ 0.41. Per-event factors range from 0.34
+  (Santa Cruz) and 0.41–0.44 (Chignik, Kuril) to 1.79 (Kamchatka) and 2.68 (Simeonof).
+- **Megathrust events, round-3 inversion:** the few-DART fit removes about half of the event-wide error (σ between
+  0.30) but leaves a low bias (0.72) and more DART-to-DART scatter (0.52).
+- **Other events:** raw USGS underpredicts by a factor of about 4 (bias 0.25), and the inversion does not fix it.
+  These are not megathrust ruptures; the prior (megathrust slip on a slab) does not cover them.
+
+**Proposed source-error model for the synthetic prior (decision 10).** The DART-to-DART part of M1b's scatter is
+about as large as M1a's held-out scatter with published sources (σ within events 0.47), so most of it is not the
+early source estimate's error but propagation and site detail common to every source; the Tier-1 truth gets that
+part from its own physics (and, at gauges, from σ_site, decision 11). Counting it again would repeat decision 11's
+double-counting. So the proposal is an event-wide log-normal amplitude factor per source product, for megathrust
+events:
+
+| Product the agent sees | Median factor (bias) | σ_ln, event-wide | Extra DART-to-DART σ beyond M1a's 0.47 |
+|---|---:|---:|---:|
+| USGS-like finite fault (`magstream`) | 0.87 (mean of ln r; median ratio 1.00) | 0.58 | 0 (0.41 < 0.47) |
+| 2–3-DART inversion | 0.72 | 0.30 | 0.22 (√(0.52² − 0.47²)) |
+
+Non-megathrust events are outside the Tier-1 prior; if they are added later, their factor is about 0.25 with σ
+about 0.9 between events (four events, so a rough number).
 
 What the gate computes (fixed before any result; `scripts/v2_m1a.py gate`):
 
@@ -39,8 +112,8 @@ M1b (`scripts/v2_m1a.py m1b`) uses round 3's runs: raw USGS (`pacific_4m_sf0.985
 (`pacific_4m_sf0.985_inv_fw_r3b`), on the same held-out DARTs (round 3's inversion DARTs are left out of both).
 It reports the first-wave median, bias exp(mean ln r), σ_ln, a one-way split by event (σ between events, σ within
 an event) and the shares within 20% and 50%, for all events, megathrust events and others. Megathrust means the
-USGS model's slip-weighted mean rake is within 30° of 90° (fixed before any result); by that rule Pisco and
-Simeonof count as megathrust, unlike round 3's "five non-megathrust events".
+USGS model's slip-weighted mean rake is within 30° of 90° (fixed before any result); by that rule Simeonof counts
+as megathrust, unlike round 3's "five non-megathrust events".
 
 ### Sources (step 1)
 
@@ -49,32 +122,34 @@ NCTR. Pages were fetched with the build User-Agent and no login. A source counts
 authors inverted DART and/or gauge waveforms for it. Choice by availability and licence, and within a paper the
 model the authors prefer, fixed before any run.
 
-| Event | Source (model) | Data the authors inverted | Licence | Where it is pinned | In-sample DARTs |
-|---|---|---|---|---|---|
-| 2025 Kamchatka Mw 8.8 | Goldberg et al. 2026 (SRL 98, 250–259), joint teleseismic + DART model | 64 body + 65 surface waves, 4 DARTs | CC0-1.0 (USGS data release 10.5066/P1TCNVVL) | `data/v2/hindcast/published_sources.json` | 21414, 21415, 21416, 21419 (`dart_waves.json`) |
-| 2014 Iquique Mw 8.2 | Zhou et al. 2019 (JGR 124, 6737–6750), adjoint-state inversion of the initial sea surface, TRI start | tsunami waveforms (DARTs and gauges; station list in the paywalled paper) | CC-BY-4.0 (Zenodo 2833419) | repository manifest | unknown |
-| 2011 Tohoku Mw 9.0 | Satake et al. 2013 (BSSA 103, 1473–1492), final 55-subfault model (SRCMOD s2011TOHOKU03SATA) | 53 tsunami waveforms (4 DARTs, ocean-bottom pressure, GPS buoys, gauges) | **none stated** (SRCMOD) | `raw/v2/published/pending_sources.json` only | 21418, 21401, 21419, 21413 (Table 1) |
-| 2010 Maule Mw 8.8 | Lorito et al. 2011 (Nat. Geosci. 4, 173–177), average model (SRCMOD s2010MAULEC01LORI) | 15 gauges + 4 DARTs, jointly with InSAR, GPS, land-level changes | **none stated** (SRCMOD) | pending manifest only | 32412, 51406, 51426, 54401 (Suppl. Table S2) |
+| Event | Source (model) | Data the authors inverted | Licence | In-sample DARTs |
+|---|---|---|---|---|
+| 2025 Kamchatka Mw 8.8 | Goldberg et al. 2026 (SRL 98, 250–259), joint teleseismic + DART model | 64 body + 65 surface waves, 4 DARTs | CC0-1.0 (USGS data release 10.5066/P1TCNVVL) | 21414, 21415, 21416, 21419 (`dart_waves.json`) |
+| 2014 Iquique Mw 8.2 | Zhou et al. 2019 (JGR 124, 6737–6750), adjoint-state inversion of the initial sea surface, TRI start | tsunami waveforms (DARTs and gauges; station list in the paywalled paper) | CC-BY-4.0 (Zenodo 2833419) | unknown |
+| 2011 Tohoku Mw 9.0 | Satake et al. 2013 (BSSA 103, 1473–1492), final 55-subfault model (SRCMOD s2011TOHOKU03SATA) | 53 tsunami waveforms (4 DARTs, ocean-bottom pressure, GPS buoys, gauges) | none stated; redistributed at the maintainer's decision of 2026-12-18 | 21418, 21401, 21419, 21413 (Table 1) |
+| 2010 Maule Mw 8.8 | Lorito et al. 2011 (Nat. Geosci. 4, 173–177), average model (SRCMOD s2010MAULEC01LORI) | 15 gauges + 4 DARTs, jointly with InSAR, GPS, land-level changes | none stated; redistributed at the maintainer's decision of 2026-12-18 | 32412, 51406, 51426, 54401 (Suppl. Table S2) |
 
-Also pinned, as sensitivity runs only: Goldberg et al.'s DART-only Kamchatka model (same release), and Satake et
-al. with the horizontal-motion term off.
+All five are pinned in `data/v2/hindcast/published_sources.json` (URL, citation, licence or terms, SHA-256 of
+every file); the files live under `raw/v2/published/` like the USGS finite-fault models and ship in the bundle. Also
+pinned, as sensitivity runs only: Goldberg et al.'s DART-only Kamchatka model (same release), and Satake et al. with
+the horizontal-motion term off.
 
-SHA-256 of the files the runs read (all others are in the manifests):
+SHA-256 of the files the runs read (all others are in the manifest):
 
 | File | Bytes | SHA-256 |
 |---|---|---|
 | `Teleseismic_and_DART_Model/us6000qw60.fsp` (Kamchatka) | 49,179 | `5d66eb62ee88ab7c588073bc2f234d98f3a48940b06c93ba696263b7fdc6737e` |
 | `DART_Only_Model/us6000qw60.fsp` (Kamchatka, sensitivity) | 49,169 | `cc166918222038756cb11e73e53ae5ee3fd132b8a2945f6882b91d296a214348` |
 | `src_TRIstart.txt` (Iquique) | 1,370,506 | `ed9501353d4b…` |
-| `s2011TOHOKU03SATA.fsp` (Tohoku, pending) | 24,386 | `cf4867166ee7…` |
-| `s2010MAULEC01LORI.fsp` (Maule, pending) | 172,456 | `7505e8476535…` |
+| `s2011TOHOKU03SATA.fsp` (Tohoku) | 24,386 | `cf4867166ee7…` |
+| `s2010MAULEC01LORI.fsp` (Maule) | 172,456 | `7505e8476535…` |
 
 Not found as machine-readable, tsunami-constrained models: Kuril 2006/2007 (Fujii & Satake 2008), Illapel 2015,
 Maule (Fujii & Satake 2013), Samoa 2009, Chignik 2021, Simeonof 2020, Haida Gwaii 2012. The Kamchatka records on
 Zenodo are geodetic or seismic only. NOAA NCTR's unit-source inversions are public domain but are themselves
 3-DART inversions, so they belong with M1b, not M1a.
 
-#### Sources awaiting the lead's decision (not in the repository)
+#### SRCMOD's terms, and the maintainer's decision
 
 SRCMOD does not state a licence or redistribution terms. Its "About" page (archived) says:
 
@@ -89,9 +164,11 @@ SRCMOD does not state a licence or redistribution terms. Its "About" page (archi
 > electronic format by the authors. [...]
 
 Both model pages say "Data source : Downloaded from publicly accessible website." So the files are public and the
-site asks for a citation, but nothing grants redistribution. Satake 03SATA and Lorito 01LORI are therefore kept in
-`raw/v2/published/` with a local manifest (`pending_sources.json`, same schema) and not in `data/`. The runs below
-use them; whether they may go into the bundle is for the lead. Without them, M1a has two events.
+site asks for a citation, but nothing grants redistribution. **Maintainer's decision (2026-12-18): they are
+bundled**, because the project ships all public data it uses, so anyone can rerun the task exactly. Their manifest
+entries carry the licence "no explicit licence; redistributed at the maintainer's decision of 2026-12-18"
+(`licence_explicit: false`), SRCMOD's terms quoted (`terms_text`), the citations of the paper and of SRCMOD, the URLs
+and the SHA-256s.
 
 ### Parsing and checks (step 2)
 
