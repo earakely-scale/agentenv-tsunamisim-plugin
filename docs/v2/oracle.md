@@ -2,7 +2,8 @@
 
 This note covers the last M2 components: `src/tsunamisim_v2/oracle.py`, `eventdir.py` and `regret.py`, and the
 scripts `scripts/v2_generate_season.py` and `scripts/v2_season_report.py`. It records every choice made where the
-plan left room. Numbers marked DRY RUN come from a small stand-in catalogue. They are not gate results.
+plan left room, and decision 15 (continuous truth and a hidden final-solution error layer). Numbers marked DRY RUN
+come from a small stand-in catalogue. They are not gate results.
 
 ## What each piece does
 
@@ -57,15 +58,58 @@ for random posteriors and for other weights and β.
 
 **Bayes action.** The Bayes action is the level of least expected cost, with ties going to the lower level.
 
+## Decision 15: continuous truth and the final-solution layer
+
+**Decision** (the lead, 2026-12-18; it becomes PLAN decision 15 at merge):
+
+1. **Truth mode.** M2 uses continuous mode, as decision 8 already says: truth is a fresh prior draw, and the oracle
+   uses the catalogue as an importance proposal, with SE ≤ 0.015 on every scored probability. Catalogue mode stays
+   only as a test and debug mode: it is never the default and never used for a gate. This also removes the exploit
+   of an agent that holds the catalogue matching rows.
+2. **A hidden released-solution error layer.** Released moment tensors and finite faults describe a source that
+   differs from the true slip. Each episode gets a hidden "final solution" error between the true source and what
+   the products report: centroid (horizontal and depth), strike, dip, rake and Mw. Every released solution scatters
+   around that final solution, keeping magstream's existing within-history model. The oracle integrates the layer
+   exactly: Sherman–Morrison for the Gaussian terms, a short quadrature for Mw.
+3. **Calibrate it from data, not from guesses.** (a) Point-source spreads from independent solutions of the same
+   M ≥ 7 events (USGS W-phase, GCMT, the USGS finite-fault centroid). (b) A tsunami-level check against
+   σ_src ≈ 0.45. Report both, and do not tune one to the other. The calibration and both results are in
+   [realworld.md](realworld.md), section "Final-solution error layer (decision 15)".
+
+**Truth in continuous mode.** The truth is a fresh `Prior.scenario` draw with fresh ε, and its outcomes come from
+`catalogue.outcomes`. The enumeration over the catalogue is then self-normalised importance sampling, and each
+result carries the ESS and `p_se`, the delta-method error of p. When the store holds only some unit sources (dry
+runs), prior draws are rejected until every unit of the draw is in the store, and the draw's unit ids are mapped
+to store rows. Each attempt has its own named seed, so the result is still a function of (season seed, index).
+
+**The layer in the likelihood.** With δ the seven-component draw, F = truth + δ and the stream is `sample(F)`.
+Given F, the stream's log density is a sum of four kinds of term: terms in F's Mw (presence, first delays,
+magnitudes and revisions, and the survival terms of channels still empty at t), terms in F's centroid and mechanism
+(moment-tensor and finite-fault rows), terms in the hypocentre (origin rows, which the layer does not move) and
+constants. The components of δ are independent, so the marginal over δ factorises:
+
+- **Mw.** The Mw terms are evaluated on one grid shared by every catalogue row (step σ_Mw/32, reaching 8 σ_Mw past
+  every row's Mw). The grid is convolved with the Gaussian kernel and interpolated at each row's Mw.
+- **Centroid and mechanism,** one coordinate at a time. A released row's offset is r_i = δ + e_i with
+  e_i ~ N(0, s_i²) and δ ~ N(0, σ²). With w_i = 1/s_i² and W = Σw_i, Sherman–Morrison gives
+  log p(r) = −½[Σw_i r_i² − σ²(Σw_i r_i)²/(1 + σ²W)] − ½Σlog(2πs_i²) − ½log(1 + σ²W).
+
+With every spread set to 0 this is magstream's own density, and a test checks that. Other tests check the marginal
+against brute-force quadrature: in one dimension for each component, and on a 2-D grid for the horizontal centroid.
+
+**The SE certificate** (`regret.se_certificate`). Decision 8 asks for SE ≤ 0.015 on every scored probability. The
+delta-method `p_se` is exactly 0 when the weights sit on one row, which is the worst case, not the best. So each
+(zone, threshold, minute) cell takes the larger of `p_se` and a Kish bound sqrt(q̃(1 − q̃)/ESS). Here q is the
+cell's probability closest to ½ among a1, a2, a3, b and p, and q̃ = (q·ESS + ½)/(ESS + 1), which keeps the bound
+above 0 at ESS = 1. A cell passes if its SE is ≤ 0.015. At q = ½ that needs ESS ≥ 1,111; at ESS = 500, every
+cell with q between 0.13 and 0.87 fails. The season report gives the certificate for continuous seasons.
+
 ## Choices made where the plan left room
 
-1. **Where truth comes from.** The default is `--mode catalogue`, as the brief and the plan's oracle section say. The
-   truth is a catalogue row, including its ε, and the posterior is exact. Decision 8 asks for truth from the
-   continuous prior instead. `--mode continuous` does that: the truth is a fresh `Prior.scenario` draw with fresh
-   ε, and its outcomes come from `catalogue.outcomes`. The same enumeration then acts as self-normalised
-   importance sampling with the catalogue as the proposal, and the result carries `p_se`, the delta-method error
-   of p, and the ESS. The "continuous refinement" (resample-move) of decision 8 is not built. The lead should pick
-   one of these modes for M2.
+1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
+   `--mode catalogue` takes the truth from a catalogue row with its ε, so the posterior is exact. It is a test and
+   debug mode only, never used for a gate, and the season report labels it DEBUG. The "continuous refinement"
+   (resample-move) of decision 8 is not built; see risk 1.
 2. **apost and p instead of the plan's a4.** v1c-1 spreads the post-arrival miss share (1 − β) over the N_post
    scored minutes, and N_post differs from scenario to scenario. So the table needed is E[1/N_post · 1(...)], not a
    probability. The table p is not needed for the cost, but SBC uses it.
@@ -122,72 +166,119 @@ for random posteriors and for other weights and β.
 14. **Determinism.**
     - npz files are written with fixed zip dates (`hindcast._write_npz`).
     - Sparse products run in CSR order, and JSON keys keep a fixed order.
-    - Each component has its own PCG64 stream: [season seed, index, stream] for draws and site terms, and named
-      hashes for the emulator seeds.
+    - Each component has its own PCG64 stream: [season seed, index, stream] for draws, site terms and the
+      final-solution draw, and named hashes for the emulator seeds and the continuous-mode prior attempts.
     - The manifest leaves out wall times.
     - A re-run, in any episode order, is byte-identical, and a test checks this.
 
-## DRY RUN (2026-12-18, local)
+## DRY RUN dry2: continuous mode with the layer (2026-12-18, local)
 
 **Setup.**
 
-- The full catalogue is not built yet: outcomes.npz is missing, and 255 of 602 unit runs at 8′ exist.
-- The stand-in catalogue has 300 rows: the first scenarios of the physics catalogue whose units all exist. It
-  leans to small sources: Mw 7.50–8.63, median 7.85.
-- Episodes use the real-day pool.
-- The dry run has 40 episodes and 1,437 scored minutes each.
+- The full catalogue is not built yet: outcomes.npz and the packed greens.npz are missing. The dry store holds 255
+  unit sources at 8′.
+- The stand-in catalogue has 500 rows: the first scenarios of the physics catalogue whose units are all in the dry
+  store. Mw 7.50–9.23, median 7.81.
+- Truth is continuous (fresh prior draws, restricted to the dry store's units), and the layer comes from
+  `data/v2/magstream/final_error.json`.
+- 40 episodes, season seed 20261218, on the real-day pool. The events split into 7 threat, 15 advisory and 18 null.
 
-**Results.**
+**Results.** All numbers are DRY RUN.
 
 | Quantity | DRY RUN value |
 |---|---|
-| ESS (posterior effective sample size), median over episodes | 300 at 5 min, 96 at 8 min, 6 at 10 min, 3 at 15 min, 1 at 20 min |
-| First minute with ESS < 1.5 | median 17.5 min (range 7–32 min) |
-| ρ(R3) | 1.00 (SE 0.002) |
-| ρ(R2) | 7.6 |
-| ρ(R1) | 396 |
+| ESS, median over episodes | 500 at 5 min, 15.5 at 10 min, 6.0 at 15 min, 1.04 at 20 min, 1.0 from 30 min on |
+| ESS, 90th percentile | 500 at 5 min, 443 at 10 min, 248 at 15 min, 4.0 at 20 min, 2.1 at 30 min, 1.05 at 45 min, 1.0 from 60 min on |
+| SE certificate (≤ 0.015) | 0 of 40 episodes pass; 0.5% of cells pass; every episode fails at its first scored minute (minute 3) |
+| ρ(R1), ρ(R2), ρ(R3) | 175 (SE 93), 3.89 (SE 1.08), 1.17 (SE 0.07) |
 | Bayes policy regret | 0 |
-| Bayes policy V1 skill S | 0.90 |
-| R3 skill S | 0.00 |
-| Realised minus expected cost, R0 | −0.23 per episode (z = −2.2) |
-| Realised minus expected cost, Bayes | −0.003 (z = −0.15) |
-| SBC, deciles with ≥ 200 pairs | 0–0.1, 0.1–0.2 and 0.9–1.0, all within 0.005 |
-| SBC, the other seven deciles | 7–92 pairs each, so not judged; their gaps reach 0.25 |
+| Skill S | R3 0.092, Bayes 0.095, R2 −0.078, R1 −27.6 |
+| Realised minus expected cost, R0 | +19.7 per episode (realised 23.8, expected 4.07; z = 1.38) |
+| Realised minus expected cost, Bayes | +21.3 per episode (expected 0.18) |
+| SBC | fails. Decile 0.9–1.0: mean p 0.999, frequency 0.686. Decile 0–0.1: mean p 0.002, frequency 0.024. The middle deciles are overconfident. |
 
-The events split into 5 threat, 23 advisory and 12 null.
+The certificate fails, so this oracle is not the posterior, and the ρ values above say nothing about headroom.
 
-**Timing.** All times are on this machine at load ~10.
+**Why the weights collapse.** Two diagnostics, on 12 episodes (medians):
 
-- Generation, oracle included: 1.7–9.9 s per episode for each worker, median 6.9 s.
-- Oracle alone: 0.3–0.8 s per episode with 300 rows. On a 20,000-row probe with the catalogue's real sparsity (583k non-zero
-  slips), it takes 22–24 s per episode and peaks at 1.9 GB, plus the store.
-- Playing five policies: about 3 s per episode.
+| Data used | ESS at 5 / 10 / 15 / 20 / 30 / 45 / 60 / 120 / 360 min |
+|---|---|
+| ComCat only | 500 / 499 / 8.8 / 1.1 / 1 / 1 / 1 / 1 / 1 |
+| DARTs only | 500 / 500 / 492 / 451 / 303 / 1.1 / … |
+| Gauges only | 500 / 130 / 115 / 80 / 45 / 38 / 1.7 / … |
+| Gauges and DARTs | 500 / 132 / 124 / 54 / 7.4 / 1 / … |
+| Everything | 500 / 9.7 / 5.0 / 1 / … |
+
+| Log-likelihood of the truth minus the best catalogue row | 10 / 15 / 20 / 30 / 45 / 60 / 120 / 360 min |
+|---|---|
+| ComCat only | 0 / 0 / 3.0 / 5.0 / 5.1 / 6.5 / 6.5 / 14.5 |
+| Gauges and DARTs | −0.6 / −0.7 / −1.1 / −0.3 / 245 / 599 / 1,965 / 11,000 |
+| Everything | not recorded before 45 min; then 344 / 671 / 2,041 / 11,148 |
+
+Once the waves reach the stations (about 45 min), their likelihood puts the fresh truth hundreds to thousands of
+nats above every catalogue row. No catalogue of feasible size closes gaps of that size. The weights then sit on
+the least-wrong row, which is a wrong source. The ComCat gap is small (3–15 nats), and the layer has removed most
+of the identity pinning that ComCat caused in dry1, so a 20,000-row catalogue probably handles the ComCat part.
+
+**Timing.** Generation took 2:00 wall for 40 episodes on 4 workers (the 500-row catalogue's outcomes took 60 s to
+build). Playing five policies took 24 s.
+
+## DRY RUN dry1 (superseded: catalogue mode, no layer)
+
+dry1 took the truth from the catalogue, so its posterior was exact, and had no layer. It used a 300-row
+catalogue (Mw 7.50–8.63, median 7.85) and 40 episodes. Kept for comparison only:
+
+| Quantity | DRY RUN value |
+|---|---|
+| ESS, median over episodes | 300 at 5 min, 96 at 8 min, 6 at 10 min, 3 at 15 min, 1 at 20 min |
+| First minute with ESS < 1.5 | median 17.5 min (range 7–32 min) |
+| ρ(R3), ρ(R2), ρ(R1) | 1.00 (SE 0.002), 7.6, 396 |
+| Skill S | Bayes 0.90, R3 0.00 |
+| Realised minus expected cost | R0 −0.23 per episode (z = −2.2); Bayes −0.003 (z = −0.15) |
+| SBC | the three deciles with ≥ 200 pairs were within 0.005 |
+
+**Oracle cost.** 0.3–0.8 s per episode with 300 rows. On a 20,000-row probe with the catalogue's real sparsity
+(583k non-zero slips), it takes 22–24 s per episode and peaks at 1.9 GB, plus the store. The layer adds the Mw grid
+pass, which is small next to the station terms.
 
 ## Risks to the headroom gate
 
-1. **The posterior collapses, so the oracle becomes nearly clairvoyant.** The emulator's W-phase solutions are
-   very close to the true source. The W-phase centroid sd is 1 km and the mechanism sd 0.5–1°. These spreads were
-   fitted against ComCat's own final solution, not against the true source.
-   - In the dry run the first moment tensor is released at a median of 18 min, and the ESS falls to 1 at a median
-     of 17.5 min. With 20,000 rows the posterior will likely sit on one row or a few.
-   - The oracle is then close to a clairvoyant forecaster, and ρ(R3) measures how far R3 is from a clairvoyant. The
-     gate would pass for a reason that says little about forecasting.
-   - An agent that holds the published catalogue could match rows the same way.
-   - In continuous mode the posterior would collapse onto the wrong row, and the SE certificate would fail.
-   - Proposed fix, in the emulator and the oracle together: add a hidden "final solution" error between the true
-     source and the stream. For example, a centroid error of 15–20 km, a mechanism error of 5–10° and an Mw error
-     of about 0.1, shared by all rows of a channel.
-   - The oracle can integrate this error exactly. For the Gaussian location and angle terms, a shared Gaussian
-     latent gives a closed form (Sherman–Morrison). For Mw it needs a short quadrature.
-2. **IOC gauges are missing for recent blocks.** The local real-day pool has no IOC gauge files for 27 of 73 blocks
-   (2022-08 on), so those episodes carry only CO-OPS gauges. This needs a re-fetch.
-3. **Trigger information is ignored** (choice 6), and **DART AR coverage is low** (choice 7). Both can bias SBC.
-4. **The dry-run catalogue is not representative.** It leans to small Mw, so its ρ values say nothing about the
-   real season.
+1. **Continuous truth defeats plain importance sampling over the catalogue.** This is the main risk, and as built
+   M2 cannot pass the SE certificate (dry2 above). The fix has to change what the oracle integrates over, so it is
+   the lead's decision. The options:
+   - **Continuous refinement,** as decision 8 says: resample-move (MCMC moves on slip and ε, started from the
+     weighted catalogue). Or a Rao-Blackwellised step: for a fixed footprint the station signals are linear in
+     slip, so slip given the footprint can be sampled from a Gaussian conditional, with outcomes computed from the
+     zone Green's functions for each sample. Either way the oracle needs the zone Green's functions as well as the
+     station ones, and its cost grows a lot.
+   - **A station discrepancy term,** drawn by the generator and integrated by the oracle, in the same way as the
+     gauge site terms ε. For example, a per-DART log-amplitude term and a small timing term. Real forecasts do not
+     fit DART records to the millimetre either, so it has a physical basis, and it would bring the gaps down to a
+     size a large catalogue can cover. It needs calibrating against data, as the layer was.
+   - **Reconsider the truth mode for the gate:** catalogue mode, with the catalogue-matching exploit handled some
+     other way (for example, an evaluation catalogue that is never published).
+2. **Check (b) falls short.** The layer as calibrated from data gives a released-solution error of 0.27 in DART log
+   ratio, against σ_src ≈ 0.45 from M1 (details in realworld.md). The inter-catalogue spread is a lower bound on
+   the error, so the true layer is probably wider. It was not tuned to close the gap.
+3. **IOC gauges are missing for recent blocks.** The local real-day pool has no IOC gauge files for 27 of 73 blocks
+   (2022-08 on), so those episodes carry only CO-OPS gauges. Another agent is re-fetching them.
+4. **Trigger information is ignored** (choice 6), and **DART AR coverage is low** (choice 7). Both can bias SBC.
+5. **The dry-run catalogue and store are not representative.** The store holds 255 of the 602 unit sources, and
+   the catalogue rows are the first that fit it.
 
 ## Commands
 
-Real catalogue (once outcomes.npz and the packed greens.npz exist):
+The final-solution layer (fetch writes the pins to `data/v2/magstream/final_error_sources.json`; raw files go to
+`raw/v2/final_error/`, which git ignores):
+
+```
+.venv/bin/python -I scripts/v2_final_error.py fetch
+.venv/bin/python -I scripts/v2_final_error.py fit       # writes data/v2/magstream/final_error.json
+.venv/bin/python -I scripts/v2_final_error.py check --store raw/v2/greens/kuril_kamchatka_pacific_4m_c2_36h/greens.npz
+```
+
+Real catalogue (once outcomes.npz and the packed greens.npz exist). `generate` uses continuous mode and the layer
+by default:
 
 ```
 .venv/bin/python -I scripts/v2_generate_season.py catalogue \
@@ -201,6 +292,8 @@ Real catalogue (once outcomes.npz and the packed greens.npz exist):
 .venv/bin/python -I scripts/v2_season_report.py report --season m2t1
 .venv/bin/python -I scripts/v2_season_report.py sbc --season m2t1 --max-n 500
 ```
+
+Run the season only after risk 1 is settled: with plain importance sampling, the certificate will fail.
 
 **Cost estimate.** Each episode takes about 35 s of CPU: about 5 s to generate, 24 s for the oracle and 3–5 s to play.
 So 2,000 episodes take about 20 CPU-hours: 20–30 min on 64 cores, if memory allows about 2 GB per worker. On Linux

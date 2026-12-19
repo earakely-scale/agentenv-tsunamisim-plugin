@@ -59,11 +59,12 @@ from tsunamisim_v2 import magstream as MS
 from tsunamisim_v2 import oracle as O
 
 SEASONS = ROOT / "runs" / "v2" / "seasons"
-GENERATOR_VERSION = "v2-season-1"
+GENERATOR_VERSION = "v2-season-2"
 DATA_V2 = ROOT / "data" / "v2"
 DEFAULT_INPUTS = {
     "receivers": DATA_V2 / "greens" / "receivers_pacific_4m_c2.json",
     "magstream": DATA_V2 / "magstream" / "params.json",
+    "final_error": DATA_V2 / "magstream" / "final_error.json",
     "dart_noise": DATA_V2 / "dartsim" / "noise_ar2.json",
     "dart_seismic": DATA_V2 / "dartsim" / "seismic.json",
     "stations": DATA_V2 / "realdays" / "stations.json",
@@ -72,7 +73,8 @@ DEFAULT_INPUTS = {
 ZONE = "kuril_kamchatka"
 SITE_GRID = "pacific_4m_c2"
 # PCG64 stream numbers (SeedSequence entropy [season seed, episode index, stream])
-STREAM_DRAW, STREAM_SITE, STREAM_SCEN = 0, 1, 2
+STREAM_DRAW, STREAM_SITE, STREAM_SCEN, STREAM_FINAL = 0, 1, 2, 3
+MAX_PRIOR_ATTEMPTS = 2000           # dry runs: prior draws until one lies on the sub-store's unit sources
 
 
 def log(msg: str) -> None:
@@ -106,7 +108,8 @@ class SeasonConfig:
     n: int
     catalogue: str                      # oracle catalogue npz
     store: str                          # packed Green's functions npz
-    mode: str = "catalogue"             # catalogue: truth is a catalogue row; continuous: a fresh prior draw
+    mode: str = "continuous"            # continuous: truth is a fresh prior draw (decision 8, the M2 default);
+    #                                     catalogue: truth is a catalogue row (tests and debugging only, never a gate)
     dry_run: bool = False
     out: str = ""                       # season dir (default runs/v2/seasons/<season>)
     inputs: dict = field(default_factory=lambda: {k: str(v) for k, v in DEFAULT_INPUTS.items()})
@@ -135,6 +138,9 @@ class Physics:
         self.params = prior.load_params(ZONE)
         self.site_table = prior.load_site_table(self.params, SITE_GRID)
         self.ms = json.loads(Path(inp["magstream"]).read_text())
+        fe = inp.get("final_error") or ""
+        self.layer = json.loads(Path(fe).read_text())["layer"] if fe else None
+        self.unit_rows = store_unit_rows(cfg.store)
         self.dart_noise = json.loads(Path(inp["dart_noise"]).read_text())
         self.seismic = json.loads(Path(inp["dart_seismic"]).read_text())
         self.zones = C.zone_table(self.store.ids)
@@ -152,6 +158,16 @@ class Physics:
         if self._prior is None:
             self._prior = prior.Prior(self.params, self.basis)
         return self._prior
+
+
+def store_unit_rows(path: str | Path) -> dict[int, int] | None:
+    """A dry-run sub-store's map from basis unit index to store row (``pack_units`` writes the units it holds), or
+    None for a full store, whose rows are the basis indices."""
+    with np.load(path) as z:
+        if "units" not in z.files:
+            return None
+        units = [int(u) for u in z["units"]]
+    return None if units == list(range(len(units))) else {u: j for j, u in enumerate(units)}
 
 
 class RealDays:
@@ -216,16 +232,28 @@ def scenario_of(cfg: SeasonConfig, ph: Physics, index: int, row: int) -> dict:
                 "eps": np.asarray(ph.cat.eps[row], np.float64)}
     if cfg.mode != "continuous":
         raise ValueError(f"unknown mode {cfg.mode!r}")
-    sseed = seed_of("continuous", cfg.season, cfg.seed)
-    sc = ph.prior.scenario(sseed, index)
+    # A full store holds every unit source, so the first draw is the truth. A dry-run sub-store holds some: draws are
+    # repeated (attempt 1, 2, ... with their own seeds) until one lies on them, which is the prior restricted to the
+    # sub-store, the same restriction the dry-run catalogue has.
+    for attempt in range(MAX_PRIOR_ATTEMPTS):
+        sseed = seed_of("continuous", cfg.season, cfg.seed) if attempt == 0 else \
+            seed_of("continuous", cfg.season, cfg.seed, attempt)
+        sc = ph.prior.scenario(sseed, index)
+        if ph.unit_rows is None or all(int(x) in ph.unit_rows for x in sc.units):
+            break
+    else:
+        raise RuntimeError(f"episode {index}: no prior draw on the sub-store's units in {MAX_PRIOR_ATTEMPTS} attempts")
     u = np.asarray(sc.units, np.int64)
     s = np.asarray(sc.slip_m, np.float64)
     order = np.argsort(u, kind="stable")
     u, s = u[order], s[order]
+    geom = O.source_geometry(ph.basis, u, s)                 # on the full basis, before any re-indexing
+    if ph.unit_rows is not None:
+        u = np.array([ph.unit_rows[int(x)] for x in u], np.int64)
     eps = prior.draw_site_eps(rng_of(cfg.seed, index, STREAM_SITE), len(ph.cat.gauge_ids), ph.params)
     hypo = (float(sc.hypo_lat), float(sc.hypo_lon), float(sc.hypo_depth_km))
-    return {"kind": "continuous", "prior_seed": sseed, "prior_index": index, "units": u, "slip": s,
-            "mw": float(sc.mw), "hypo": hypo, "geom": O.source_geometry(ph.basis, u, s), "eps": eps}
+    return {"kind": "continuous", "prior_seed": sseed, "prior_index": index, "prior_attempt": attempt, "units": u,
+            "slip": s, "mw": float(sc.mw), "hypo": hypo, "geom": geom, "eps": eps}
 
 
 def continuous_truth(ph: Physics, sc: dict, origin: float, event_id: str) -> dict:
@@ -326,9 +354,11 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
     timing["darts_s"] = time.time() - t0
 
     # step 4: the product stream; step 5: truth
+    # the hidden final solution (decision 15): every released solution scatters around it, not around the truth
     scen = O.magstream_scenario(sc["mw"], sc["hypo"], sc["geom"], origin)
+    final, delta = MS.final_solution(scen, ph.layer, rng_of(cfg.seed, index, STREAM_FINAL))
     code = "v2" + hashlib.sha256(eid.encode()).hexdigest()[:8]
-    comcat = MS.sample(scen, ph.ms, seed_of("magstream", cfg.season, cfg.seed, index), code=code)
+    comcat = MS.sample(final, ph.ms, seed_of("magstream", cfg.season, cfg.seed, index), code=code)
     if cfg.mode == "catalogue":
         truth = O.catalogue_truth(ph.cat, dr["row"], origin, eid)
     else:
@@ -340,14 +370,15 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
     t0 = time.time()
     ed = load_event(root, erow)
     res = O.run_episode(ph.cat, ph.store, ed, ed.comcat, ph.ms, ph.rmap, ph.site_table, ph.gauge_cols,
-                        ph.dart_noise, origin + 180.0, origin + 86400.0)
+                        ph.dart_noise, origin + 180.0, origin + 86400.0, layer=ph.layer)
     res.meta.update({"episode_id": eid, "mode": cfg.mode})
     opath = O.write_result(cfg.dir / "oracle" / f"{eid}.npz", res)
     timing["oracle_s"] = time.time() - t0
 
     srow = {k: v for k, v in sc.items() if k not in ("units", "slip", "eps", "geom")}
     srow.update({"n_units": int(sc["units"].size), "eps_sha256": sha256_bytes(np.asarray(sc["eps"]).tobytes()),
-                 "slip_sha256": sha256_bytes(np.asarray(sc["slip"]).tobytes())})
+                 "slip_sha256": sha256_bytes(np.asarray(sc["slip"]).tobytes()),
+                 "final_error_delta": {k: round(v, 6) for k, v in delta.items()}})
     row = {"episode_id": eid, "index": index, "season": cfg.season, "season_seed": cfg.seed, "mode": cfg.mode,
            "dry_run": cfg.dry_run, "generator_version": GENERATOR_VERSION, "scenario": srow,
            "real_day": {"block_id": block["block_id"], "origin_utc": origin_utc}, "event_row": erow,
@@ -491,6 +522,11 @@ def build_catalogue(cat_dir: Path, store_path: Path, out: Path, receivers_path: 
         pack_units(dry_units, receivers, have, store_path)
         remap = {u: j for j, u in enumerate(have)}
         info.update({"dry_run_units": len(have), "n_covered": len(ok)})
+    elif store_unit_rows(store_path) is not None:      # an existing dry-run sub-store: use it as it is
+        remap = store_unit_rows(store_path)
+        ok = [i for i in range(n) if all(int(u) in remap for u in C.scenario_slip(sc, i)[0])]
+        keep = np.asarray(ok[: max_n or len(ok)], np.int64)
+        info.update({"dry_run": True, "dry_run_units": len(remap), "n_covered": len(ok)})
     elif max_n:
         keep = keep[:max_n]
     store = greens.GreensStore(store_path, kinds=("gauge", "zone"))
@@ -510,7 +546,7 @@ def build_catalogue(cat_dir: Path, store_path: Path, out: Path, receivers_path: 
     gauge_ids = zg + [g for g in extras if g not in zg]
     eps = np.stack([C.site_eps(params, meta["seed"], int(i), len(gauge_ids)) for i in sub["index"]])
     out_path = cat_dir / "outcomes.npz"
-    if out_path.exists() and dry_units is None:
+    if out_path.exists() and remap is None:
         oc = hindcast.read_npz(out_path)
         oc.pop("meta", None)
         oc = {k: np.asarray(v)[keep] for k, v in oc.items()}
@@ -521,7 +557,7 @@ def build_catalogue(cat_dir: Path, store_path: Path, out: Path, receivers_path: 
         oc = C.outcomes(store, zones, sub, etas[keep], eps[:, :len(zones)], table)
         info["outcomes_s"] = round(time.time() - t0, 1)
     sub_basis = basis if remap is None else _SubBasis(basis, sorted(remap, key=remap.get))
-    cat = O.catalogue_from_arrays(f"{cat_dir.name}{'-dry' if dry_units else ''}", sub, oc, sub_basis,
+    cat = O.catalogue_from_arrays(f"{cat_dir.name}{'-dry' if remap is not None else ''}", sub, oc, sub_basis,
                                   [z["zone_id"] for z in zones], gauge_ids, eps,
                                   meta={"catalogue_meta": meta, **info, "store_sha256": hindcast.sha256_file(store_path)})
     O.write_catalogue(out, cat)
@@ -555,7 +591,8 @@ def main() -> int:
     g.add_argument("--n", type=int, required=True)
     g.add_argument("--catalogue", required=True)
     g.add_argument("--store", required=True)
-    g.add_argument("--mode", default="catalogue", choices=["catalogue", "continuous"])
+    g.add_argument("--mode", default="continuous", choices=["continuous", "catalogue"],
+                   help="continuous (decision 8, the default); catalogue is for tests and debugging, never a gate")
     g.add_argument("--start", type=int, default=0)
     g.add_argument("--stop", type=int, default=None)
     g.add_argument("--workers", type=int, default=1)

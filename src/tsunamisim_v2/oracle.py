@@ -55,7 +55,7 @@ from tsunamisim_core.data import iso_to_epoch
 from . import magstream as MS
 from . import realday as R
 
-ORACLE_VERSION = "v2-oracle-0.1"
+ORACLE_VERSION = "v2-oracle-0.2"
 TABLE_KEYS = ("a1", "a2", "a3", "apost", "b", "p")
 THETA = scoring.THETA
 LEAD_BINS_MIN = ((1, 15), (16, 30), (31, 60))
@@ -404,9 +404,16 @@ def _channel_trailing(rel: list, tmin: float, p: dict) -> float:
     return 0.0
 
 
-def comcat_loglik(rows: list[dict], cat: Catalogue, params: dict, origin: float, times: np.ndarray) -> np.ndarray:
-    """log p(ComCat rows released by t | scenario i) for every catalogue scenario and every t in ``times``: exactly
-    ``magstream.logpdf(rows, scenario_i, params, t)`` (the tests check it), computed once per set of visible rows."""
+def comcat_loglik(rows: list[dict], cat: Catalogue, params: dict, origin: float, times: np.ndarray,
+                  layer: dict | None = None) -> np.ndarray:
+    """log p(ComCat rows released by t | scenario i) for every catalogue scenario and every t in ``times``.
+
+    With no final-solution layer this is exactly ``magstream.logpdf(rows, scenario_i, params, t)`` (the tests check
+    it), computed once per set of visible rows. With a layer (decision 15) the released solutions scatter around a
+    hidden final solution F = scenario + delta, delta ~ N(0, diag(layer)), and this is the exact marginal
+    log E_delta[p(rows | F)] (``_comcat_loglik_layer``)."""
+    if MS.layer_on(layer):
+        return _comcat_loglik_layer(rows, cat, params, origin, times, layer)
     times = np.asarray(times, np.float64)
     out = np.zeros((cat.n, times.size))
     rel_t = np.array(sorted(iso_to_epoch(r["release_utc"]) for r in rows), dtype=np.float64)
@@ -437,6 +444,188 @@ def comcat_loglik(rows: list[dict], cat: Catalogue, params: dict, origin: float,
                 col += _channel_trailing(rel, tmin, params["channels"][c])
             out[:, j] = col
     return out
+
+
+# ------------------------------------------------------------------------ the final-solution layer (decision 15)
+
+MW_GRID_PER_SD = 32          # Mw quadrature: grid step sd_mw / 32
+MW_KERNEL_SD = 8.0           # and the Gaussian kernel cut at 8 sd
+
+
+def _channel_mw_terms(c: str, rel: list, mw: np.ndarray, params: dict) -> np.ndarray:
+    """The Mw-dependent part of a channel with releases: presence, first delay (truncated at 24 h), magnitudes."""
+    p = params["channels"][c]
+    res = p["resolution"]
+    lp = (math.log(p["presence"]) + _delay_logpdf_v(rel[0].delay_min, p["delay"], mw)
+          - np.log(_delay_cdf_v(MS.HORIZON_MIN, p["delay"], mw)))
+    prev = None
+    for k, r in enumerate(rel):
+        if k == 0:
+            lp = lp + _log_first_mag_v(r.mag, mw, p["mag_first"], res)
+        else:
+            m = p["mag_next"]
+            lp = lp + _log_rounded_v(r.mag, mw + m["rho"] * (prev - mw), np.full_like(mw, m["tau"]), res)
+        prev = r.mag
+    return lp
+
+
+def _channel_const_terms(rel: list, p: dict) -> float:
+    """The part of a channel with releases that no scenario changes: gaps, magnitude types, row patterns."""
+    lp = 0.0
+    for k, r in enumerate(rel):
+        if k > 0:
+            g = r.delay_min - rel[k - 1].delay_min
+            lp += (math.log(p["continue"]) + MS._logpdf_norm(math.log(g / rel[k - 1].delay_min), p["gap"]["mu"],
+                                                             p["gap"]["sigma"]) - math.log(g)
+                   - math.log(MS._gap_sf(MS.GAP_MIN, rel[k - 1].delay_min, p["gap"])))
+        lp += math.log(max(1e-12, p["mag_types"].get(r.mag_type, 0.0)))
+        lp += math.log(max(1e-12, p["patterns"].get(r.pattern, 0.0)))
+    return lp
+
+
+def _offsets_v(lat, lon, lat0: np.ndarray, lon0: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    dn = np.radians(lat - lat0) * 6371.0
+    de = np.radians(_wrap180_v(lon - lon0)) * 6371.0 * np.cos(np.radians(0.5 * (lat + lat0)))
+    return dn, de
+
+
+def _origin_location_v(row: dict, p: dict, cat: Catalogue) -> np.ndarray:
+    """An origin row's location terms (around the hypocentre, which the layer does not move)."""
+    loc = p["location"].get("origin")
+    if loc is None or row.get("lat") is None:
+        return np.zeros(cat.n)
+    dn, de = _offsets_v(row["lat"], row["lon"], cat.hypo[:, 0], cat.hypo[:, 1])
+    s = loc["sd_horizontal_km"]
+    lp = _norm_logpdf_v(dn, 0.0, s) + _norm_logpdf_v(de, 0.0, s)
+    if row.get("depth_km") is not None:
+        lp = lp + _norm_logpdf_v(row["depth_km"] - cat.hypo[:, 2], loc["depth_bias_km"], loc["sd_depth_km"])
+    return lp
+
+
+def _solution_terms_layer(sol_rows: list[tuple[dict, dict]], cat: Catalogue, mech_sd: dict,
+                          layer: dict) -> np.ndarray:
+    """log E_delta[prod_i p(row_i | F)] over the centroid and mechanism of every moment-tensor and finite-fault row.
+
+    Each coordinate x (north, east, depth, strike, dip, rake) of a released solution is Gaussian around F's:
+    r_i = x_i - x_scenario = delta + e_i, e_i ~ N(0, s_i^2), delta ~ N(0, sigma^2), so r ~ N(0, D + sigma^2 1 1')
+    with D = diag(s_i^2). Sherman-Morrison gives the inverse and the determinant: with w_i = 1/s_i^2, W = sum w_i,
+    log p(r) = -1/2 [sum w r^2 - sigma^2 (sum w r)^2 / (1 + sigma^2 W)] - 1/2 sum log(2 pi s_i^2)
+    - 1/2 log(1 + sigma^2 W). With sigma = 0 this is magstream's own density. The offsets are taken from each
+    scenario's centroid in its local tangent plane (as magstream takes them from F's), so a shift of F is a shift of
+    every offset up to the plane's curvature (well under 0.1% at these distances)."""
+    acc: dict[str, list] = {}
+
+    def add(coord: str, r: np.ndarray, s: float) -> None:
+        w = 1.0 / (s * s)
+        a = acc.setdefault(coord, [0.0, np.zeros(cat.n), np.zeros(cat.n), 0.0])
+        a[0] += w
+        a[1] += w * r
+        a[2] += w * r * r
+        a[3] += math.log(2.0 * math.pi * s * s)
+
+    for row, p in sol_rows:
+        kind = row["product"]
+        loc = p["location"].get(kind) or p["location"].get("origin")
+        if loc is not None and row.get("lat") is not None:
+            dn, de = _offsets_v(row["lat"], row["lon"], cat.centroid[:, 0], cat.centroid[:, 1])
+            add("n", dn, loc["sd_horizontal_km"])
+            add("e", de, loc["sd_horizontal_km"])
+            if row.get("depth_km") is not None:
+                add("z", row["depth_km"] - cat.centroid[:, 2] - loc["depth_bias_km"], loc["sd_depth_km"])
+        if kind == "moment-tensor" and row.get("strike") is not None:
+            add("strike", _wrap180_v(row["strike"] - cat.mech[:, 0]), mech_sd["sd_strike"])
+            add("dip", row["dip"] - cat.mech[:, 1], mech_sd["sd_dip"])
+            add("rake", _wrap180_v(row["rake"] - cat.mech[:, 2]), mech_sd["sd_rake"])
+    sig = {"n": layer["sd_horizontal_km"], "e": layer["sd_horizontal_km"], "z": layer["sd_depth_km"],
+           "strike": layer["sd_strike"], "dip": layer["sd_dip"], "rake": layer["sd_rake"]}
+    lp = np.zeros(cat.n)
+    for coord, (W, S1, S2, c) in acc.items():
+        s2 = float(sig[coord]) ** 2
+        lp += -0.5 * (S2 - s2 * S1 * S1 / (1.0 + s2 * W)) - 0.5 * c - 0.5 * math.log1p(s2 * W)
+    return lp
+
+
+def mw_grid(mw: np.ndarray, sd: float) -> tuple[np.ndarray, float]:
+    """The quadrature grid of F's Mw: step sd / MW_GRID_PER_SD, covering every scenario's Mw +- MW_KERNEL_SD sd."""
+    h = sd / MW_GRID_PER_SD
+    lo = float(np.min(mw)) - MW_KERNEL_SD * sd - 2 * h
+    hi = float(np.max(mw)) + MW_KERNEL_SD * sd + 2 * h
+    return lo + h * np.arange(math.ceil((hi - lo) / h) + 1), h
+
+
+def _mw_marginal(G: np.ndarray, grid: np.ndarray, h: float, mw: np.ndarray, sd: float) -> np.ndarray:
+    """log int exp(G(m, t)) N(m; mw_i, sd^2) dm for every scenario i and column t, from G on the grid: a direct
+    (not FFT) convolution with the sampled Gaussian kernel (trapezoid rule; the grid extends 8 sd past every mw_i, so
+    the end corrections vanish), then linear interpolation at mw_i, which is smooth on the scale sd."""
+    from scipy.ndimage import convolve1d
+
+    nk = math.ceil(MW_KERNEL_SD * sd / h)
+    k = np.arange(-nk, nk + 1) * h
+    kern = np.exp(-0.5 * (k / sd) ** 2) * h / (sd * math.sqrt(2.0 * math.pi))
+    A = G.max(axis=0)
+    C = convolve1d(np.exp(G - A[None, :]), kern, axis=0, mode="constant", cval=0.0)
+    pos = (mw - grid[0]) / h
+    i0 = np.clip(np.floor(pos).astype(np.int64), 0, grid.size - 2)
+    f = (pos - i0)[:, None]
+    val = C[i0] * (1.0 - f) + C[i0 + 1] * f
+    return A[None, :] + np.log(np.maximum(val, 1e-300))
+
+
+def _comcat_loglik_layer(rows: list[dict], cat: Catalogue, params: dict, origin: float, times: np.ndarray,
+                         layer: dict) -> np.ndarray:
+    """``comcat_loglik`` with the final-solution layer: the exact marginal over delta. The stream's log density is a
+    sum of terms in F's Mw (presence, delays, magnitudes), in F's centroid and mechanism (moment-tensor and
+    finite-fault rows), in the hypocentre (origin rows, not moved) and constants, and the layer's components are
+    independent, so the integral factorises: Mw by quadrature on a grid shared by every scenario (``_mw_marginal``),
+    centroid and mechanism in closed form (``_solution_terms_layer``)."""
+    times = np.asarray(times, np.float64)
+    sd_m = float(layer.get("sd_mw", 0.0))
+    if sd_m > 0.0:
+        grid, h = mw_grid(cat.mw, sd_m)
+    else:
+        grid, h = cat.mw, 0.0
+    G = np.zeros((grid.size, times.size))
+    rest = np.zeros((cat.n, times.size))
+    rel_t = np.array(sorted(iso_to_epoch(r["release_utc"]) for r in rows), dtype=np.float64)
+    state = np.searchsorted(rel_t, times, side="right")
+    fus = {c: _delay_cdf_v(MS.HORIZON_MIN, params["channels"][c]["delay"], grid) for c in MS.CHANNELS}
+    for s in np.unique(state):
+        cols = np.flatnonzero(state == s)
+        by = MS._releases_by_channel(rows, origin, float(times[cols[0]]))
+        g_static = np.zeros(grid.size)
+        r_static = np.zeros(cat.n)
+        const = 0.0
+        empty, full, sol_rows = [], [], []
+        for c in MS.CHANNELS:
+            rel = by.get(c, [])
+            p = params["channels"][c]
+            if not rel:
+                empty.append(c)
+                continue
+            full.append((c, rel))
+            g_static = g_static + _channel_mw_terms(c, rel, grid, params)
+            const += _channel_const_terms(rel, p)
+            for r in rel:
+                for row in r.rows:
+                    if row["product"] == "origin":
+                        r_static = r_static + _origin_location_v(row, p, cat)
+                    else:
+                        sol_rows.append((row, p))
+        if sol_rows:
+            r_static = r_static + _solution_terms_layer(sol_rows, cat, params["mechanism"], layer)
+        for j in cols:
+            tmin = (float(times[j]) - origin) / 60.0
+            gcol = g_static.copy()
+            for c in empty:
+                p = params["channels"][c]
+                gcol += np.log(np.maximum(1e-300, (1 - p["presence"]) + p["presence"]
+                                          * (1 - _delay_cdf_v(tmin, p["delay"], grid) / fus[c])))
+            G[:, j] = gcol
+            rest[:, j] = r_static + const + sum(_channel_trailing(rel, tmin, params["channels"][c])
+                                                for c, rel in full)
+    if sd_m > 0.0:
+        return rest + _mw_marginal(G, grid, h, cat.mw, sd_m)
+    return rest + G
 
 
 # ======================================================================== station likelihoods
@@ -774,21 +963,23 @@ def episode_grid(origin: float, t_start: float, horizon: float) -> np.ndarray:
 
 def run_episode(cat: Catalogue, store, ed, rows: list[dict], ms_params: dict, rmap: dict, site_table: dict | None,
                 gauge_cols: dict[str, int], dart_noise: dict, t_start: float, horizon: float,
-                chunk: int = CHUNK) -> OracleResult:
-    """The oracle of one episode from its event directory (``ed``: V1 ``EventData``) and the visible ComCat rows."""
+                chunk: int = CHUNK, layer: dict | None = None) -> OracleResult:
+    """The oracle of one episode from its event directory (``ed``: V1 ``EventData``) and the visible ComCat rows.
+    ``layer``: the final-solution error layer the episode's stream was drawn with (decision 15), or None."""
     origin = float(ed.origin)
     grid = episode_grid(origin, t_start, horizon)
     streams = streams_from_event(ed, origin, t_start, horizon, rmap, site_table, gauge_cols, dart_noise)
     D, info = station_loglik_increments(cat, store, streams, origin, grid, chunk=chunk)
     np.cumsum(D, axis=1, out=D)
-    D += comcat_loglik(visible_rows(rows), cat, ms_params, origin, grid)
+    D += comcat_loglik(visible_rows(rows), cat, ms_params, origin, grid, layer=layer)
     W = posterior(D, inplace=True)
     tb = tables(cat, W, grid - origin, horizon - origin, chunk=chunk)
     store_tb = {k: tb[k].astype(np.float32) for k in (*TABLE_KEYS, "p_se")}
     store_tb["ess"] = tb["ess"]
     meta = {"oracle_version": ORACLE_VERSION, "catalogue": cat.tag, "catalogue_n": cat.n,
             "catalogue_digest": cat.digest(), "n_streams": len(streams), "streams": [s.to_json() for s in streams],
-            "stream_terms": info, "n_comcat_rows": len(rows)}
+            "stream_terms": info, "n_comcat_rows": len(rows),
+            "final_error_layer": ({k: float(layer[k]) for k in MS.FINAL_KEYS} if MS.layer_on(layer) else None)}
     return OracleResult(tables=store_tb, t_grid=grid, origin=origin, horizon=horizon, zone_ids=list(cat.zone_ids),
                         meta=meta)
 

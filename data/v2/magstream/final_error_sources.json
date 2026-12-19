@@ -1,0 +1,2252 @@
+{
+ "events": "data/v2/magstream/events.json",
+ "events_sha256": "f9c1ee69161259b0b959c0e5c7d19b0d6fd8d50bcfafba8e5dea5d07e731ca01",
+ "ffm": {
+  "citation": "USGS NEIC finite-fault products (ComCat); method: Ji, C., D. J. Wald and D. V. Helmberger (2002), Bull. Seismol. Soc. Am. 92(4), 1192-1207",
+  "files": [
+   {
+    "bytes": 42641,
+    "comcat_id": "usc000nzvd",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 8.18,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/usc000nzvd/1539808722675/complete_inversion.fsp",
+    "product_code": "usc000nzvd",
+    "sha256": "3527d3f9baf92c7725485630d6ffb5c1a59b43b301aba8619741c8a329a16736",
+    "update_time_ms": 1539808722675,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usc000nzvd/us/1539808722675/complete_inversion.fsp"
+   },
+   {
+    "bytes": 35740,
+    "comcat_id": "usc000p27i",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.78,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/usc000p27i/1539808732093/complete_inversion.fsp",
+    "product_code": "usc000p27i",
+    "sha256": "2ba91283953622233ee11e1289179a4c6b7095fe7530174a2ca2afa9acdeec28",
+    "update_time_ms": 1539808732093,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usc000p27i/us/1539808732093/complete_inversion.fsp"
+   },
+   {
+    "bytes": 41216,
+    "comcat_id": "usc000pft9",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.06,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/usc000pft9/1539808741474/complete_inversion.fsp",
+    "product_code": "usc000pft9",
+    "sha256": "d985473064efe6a130a97ced4e1154f6df8a9de37f4b98ff9c04b3282ac61ad8",
+    "update_time_ms": 1539808741474,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usc000pft9/us/1539808741474/complete_inversion.fsp"
+   },
+   {
+    "bytes": 41687,
+    "comcat_id": "usc000phx5",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.71,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/usc000phx5/1539808753461/complete_inversion.fsp",
+    "product_code": "usc000phx5",
+    "sha256": "f04fec23be4d1ca9f771dd2cbe445a84a9d635125e766d4e78f4119d476b5043",
+    "update_time_ms": 1539808753461,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usc000phx5/us/1539808753461/complete_inversion.fsp"
+   },
+   {
+    "bytes": 43265,
+    "comcat_id": "usc000piqj",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.43,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/usc000piqj/1539808770178/complete_inversion.fsp",
+    "product_code": "usc000piqj_1",
+    "sha256": "3a41b5e2bb157b9ea27514cf01a9555b57e1eb937b29022a748a4f610250b0f3",
+    "update_time_ms": 1539808770178,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usc000piqj_1/us/1539808770178/complete_inversion.fsp"
+   },
+   {
+    "bytes": 28623,
+    "comcat_id": "usb000pq41",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.25,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/usb000pq41/1539808780877/complete_inversion.fsp",
+    "product_code": "usb000pq41",
+    "sha256": "6bf8fee6e6e82111653d9676b541f44deb1c9e201b12d1853121164c21e7610c",
+    "update_time_ms": 1539808780877,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usb000pq41/us/1539808780877/complete_inversion.fsp"
+   },
+   {
+    "bytes": 23088,
+    "comcat_id": "usb000pr89",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.47,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/usb000pr89/1539808791654/complete_inversion.fsp",
+    "product_code": "usb000pr89",
+    "sha256": "8d6bc8c1ff1114533502f1a507d25a43b8a92eefd1c03f6e73b3bc8be49a03c7",
+    "update_time_ms": 1539808791654,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usb000pr89/us/1539808791654/complete_inversion.fsp"
+   },
+   {
+    "bytes": 31466,
+    "comcat_id": "usc000rki5",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.91,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/usc000rki5/1539808805042/complete_inversion.fsp",
+    "product_code": "usc000rki5_1",
+    "sha256": "6f54e740591408a312cb5e173b74791dba8203876e586cf74fa44acba818eee4",
+    "update_time_ms": 1539808805042,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usc000rki5_1/us/1539808805042/complete_inversion.fsp"
+   },
+   {
+    "bytes": 25409,
+    "comcat_id": "usb000sk6k",
+    "content_key": "web/b000sk6k.fsp",
+    "magnitude": 7.05348,
+    "moment_dyne_cm": 4.9069313e+26,
+    "path": "raw/v2/final_error/ffm/usb000sk6k/1439494304129/b000sk6k.fsp",
+    "product_code": "usb000sk6k",
+    "sha256": "33a181d99b7927405d2a9df2d92841bd062693afab56afa96adf95d93a56ffd2",
+    "update_time_ms": 1439494304129,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usb000sk6k/us/1439494304129/web/b000sk6k.fsp"
+   },
+   {
+    "bytes": 21739,
+    "comcat_id": "usb000slwn",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.29,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/usb000slwn/1539808819163/complete_inversion.fsp",
+    "product_code": "usb000slwn_1",
+    "sha256": "d4345993f312cedf46455a8a2ec4b17acbad83c992fb471988a0fa9a88b8a0c2",
+    "update_time_ms": 1539808819163,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usb000slwn_1/us/1539808819163/complete_inversion.fsp"
+   },
+   {
+    "bytes": 19566,
+    "comcat_id": "usb000tp5q",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.13,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/usb000tp5q/1539809885580/complete_inversion.fsp",
+    "product_code": "usb000tp5q",
+    "sha256": "9a32ab8483a33433998cf3cf4348771e84a16f1bb3f273637e6ddf5b95653526",
+    "update_time_ms": 1539809885580,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/usb000tp5q/us/1539809885580/complete_inversion.fsp"
+   },
+   {
+    "bytes": 20446,
+    "comcat_id": "us10001rvu",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.44,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us10001rvu/1539809895930/complete_inversion.fsp",
+    "product_code": "us10001rvu",
+    "sha256": "878263c3434852cedaf960573f19012548b9cc26759554cd40a33ac5115f10cd",
+    "update_time_ms": 1539809895930,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us10001rvu/us/1539809895930/complete_inversion.fsp"
+   },
+   {
+    "bytes": 53443,
+    "comcat_id": "us20002926",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.82,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us20002926/1539809906375/complete_inversion.fsp",
+    "product_code": "us20002926",
+    "sha256": "448471425bf721aaad2f04675aa9f52702e548c73ae7cda511aa97dedc712be2",
+    "update_time_ms": 1539809906375,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us20002926/us/1539809906375/complete_inversion.fsp"
+   },
+   {
+    "bytes": 23046,
+    "comcat_id": "us20002bnf",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.47,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us20002bnf/1539809916064/complete_inversion.fsp",
+    "product_code": "us20002bnf",
+    "sha256": "ce457e617586b3e685df8847d646cfae78fd3aa89b982b8354c7f46f6465e1b5",
+    "update_time_ms": 1539809916064,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us20002bnf/us/1539809916064/complete_inversion.fsp"
+   },
+   {
+    "bytes": 21686,
+    "comcat_id": "us20002das",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.05,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us20002das/1539809928373/complete_inversion.fsp",
+    "product_code": "us20002das_1",
+    "sha256": "a509519ad54afe0239bc4f167888146d4d4ef0a0626c952c6f921e2eed57f643",
+    "update_time_ms": 1539809928373,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us20002das_1/us/1539809928373/complete_inversion.fsp"
+   },
+   {
+    "bytes": 50970,
+    "comcat_id": "us20002ejl",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.26,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us20002ejl/1539809936381/complete_inversion.fsp",
+    "product_code": "us20002ejl",
+    "sha256": "d95f65ae760ba3c5aad3ee436f0bd4fd826439342e88eb64668d8990eca23b5e",
+    "update_time_ms": 1539809936381,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us20002ejl/us/1539809936381/complete_inversion.fsp"
+   },
+   {
+    "bytes": 22710,
+    "comcat_id": "us200030kn",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 6.96,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us200030kn/1539809946482/complete_inversion.fsp",
+    "product_code": "us200030kn",
+    "sha256": "44d6c952eea4e59185e82b687fff0f439f2a53d92ea2da79366dc5ae9a0f0245",
+    "update_time_ms": 1539809946482,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us200030kn/us/1539809946482/complete_inversion.fsp"
+   },
+   {
+    "bytes": 44092,
+    "comcat_id": "us20003k7a",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 8.23,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us20003k7a/1539809967421/complete_inversion.fsp",
+    "product_code": "us20003k7a",
+    "sha256": "1d2137f6cc1b6644942119098215f33430b7c6f1d6ff753251c6472225740631",
+    "update_time_ms": 1539809967421,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us20003k7a/us/1539809967421/complete_inversion.fsp"
+   },
+   {
+    "bytes": 21140,
+    "comcat_id": "us10003re5",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.54,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us10003re5/1539809981282/complete_inversion.fsp",
+    "product_code": "us10003re5",
+    "sha256": "4136d3ce6fd432ebceb8d4b98879029f1fa5221e54a055ca7667a57999a76480",
+    "update_time_ms": 1539809981282,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us10003re5/us/1539809981282/complete_inversion.fsp"
+   },
+   {
+    "bytes": 39264,
+    "comcat_id": "us100043z2",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.1,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us100043z2/1539809990291/complete_inversion.fsp",
+    "product_code": "us100043z2",
+    "sha256": "27d88462ae3fb1f22b300dde5d4aa41d4adbcbc4b3319e92749a9548fc33a882",
+    "update_time_ms": 1539809990291,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us100043z2/us/1539809990291/complete_inversion.fsp"
+   },
+   {
+    "bytes": 23417,
+    "comcat_id": "us100044k6",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.17,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us100044k6/1539810001707/complete_inversion.fsp",
+    "product_code": "us100044k6",
+    "sha256": "01f8d67885cbe61a9e6e8ac22330e5f0965d057d306a9279065810835b0d82ad",
+    "update_time_ms": 1539810001707,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us100044k6/us/1539810001707/complete_inversion.fsp"
+   },
+   {
+    "bytes": 16145,
+    "comcat_id": "ak01613v15nv",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.12,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/ak01613v15nv/1539812920300/complete_inversion.fsp",
+    "product_code": "us10004gqp",
+    "sha256": "a99979b6826fb4c4a87ae7e7f08b5e953e65ddf95e2020b43656d15c3ea5f3ae",
+    "update_time_ms": 1539812920300,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us10004gqp/us/1539812920300/complete_inversion.fsp"
+   },
+   {
+    "bytes": 23051,
+    "comcat_id": "us20004vvx",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.2,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us20004vvx/1539812932814/complete_inversion.fsp",
+    "product_code": "us20004vvx_1",
+    "sha256": "036f42883405d80abba441677e16dd93c3c68b77351477cb56799646613941fc",
+    "update_time_ms": 1539812932814,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us20004vvx_1/us/1539812932814/complete_inversion.fsp"
+   },
+   {
+    "bytes": 23093,
+    "comcat_id": "us10004u1y",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.77,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us10004u1y/1543962613007/complete_inversion.fsp",
+    "product_code": "us10004u1y_1",
+    "sha256": "7870aa3e354840bf5457f090d2d572ecc45ee200d8a6e376538dfc0ec23ccb23",
+    "update_time_ms": 1543962613007,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us10004u1y_1/us/1543962613007/complete_inversion.fsp"
+   },
+   {
+    "bytes": 17184,
+    "comcat_id": "us20005iis",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.04,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us20005iis/1539812954400/complete_inversion.fsp",
+    "product_code": "us20005iis",
+    "sha256": "7a66fb00aed4bfaa65d49a340d54c4b92e5a955ce4ce5fb73e927c585a2bcbec",
+    "update_time_ms": 1539812954400,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us20005iis/us/1539812954400/complete_inversion.fsp"
+   },
+   {
+    "bytes": 24440,
+    "comcat_id": "us20005j32",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.82,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us20005j32/1539812963047/complete_inversion.fsp",
+    "product_code": "us20005j32",
+    "sha256": "2ff2b90066532996bb8dd6c23e79366a7d561f94bfda2e74fe60e7864d2dd635",
+    "update_time_ms": 1539812963047,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us20005j32/us/1539812963047/complete_inversion.fsp"
+   },
+   {
+    "bytes": 15453,
+    "comcat_id": "us10005c88",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 6.98,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us10005c88/1539812971073/complete_inversion.fsp",
+    "product_code": "us10005c88",
+    "sha256": "cf0d00d6d5d2f5c6fabddbb6587f4a342e47b0a44951179b649ffebb457d2422",
+    "update_time_ms": 1539812971073,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us10005c88/us/1539812971073/complete_inversion.fsp"
+   },
+   {
+    "bytes": 31466,
+    "comcat_id": "us20005ysu",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.15,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us20005ysu/1539812979934/complete_inversion.fsp",
+    "product_code": "us20005ysu",
+    "sha256": "d1edf16b76a0968d1f8321d728f67148d973c6129203b49baf6daa0229e4fe85",
+    "update_time_ms": 1539812979934,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us20005ysu/us/1539812979934/complete_inversion.fsp"
+   },
+   {
+    "bytes": 29105,
+    "comcat_id": "us100068jg",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.7,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us100068jg/1539812991838/complete_inversion.fsp",
+    "product_code": "us100068jg_1",
+    "sha256": "9bc0df9a2f17d71fa6bf384f69b4c3af2aff9a37603058e3bf32bbab15d0093a",
+    "update_time_ms": 1539812991838,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us100068jg_1/us/1539812991838/complete_inversion.fsp"
+   },
+   {
+    "bytes": 10552,
+    "comcat_id": "us10006d5h",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.24,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us10006d5h/1539813000178/complete_inversion.fsp",
+    "product_code": "us10006d5h",
+    "sha256": "475b301f6de517ee28a2cf7e7988af8e257bf7b23c2ddebd39254b79621a2058",
+    "update_time_ms": 1539813000178,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us10006d5h/us/1539813000178/complete_inversion.fsp"
+   },
+   {
+    "bytes": 18907,
+    "comcat_id": "us10006exl",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.38,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us10006exl/1539813008416/complete_inversion.fsp",
+    "product_code": "us10006exl",
+    "sha256": "eca1f8dff626909b1a3a6da591b836cfd344b0f5b95b6410ee8dff936a5fa873",
+    "update_time_ms": 1539813008416,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us10006exl/us/1539813008416/complete_inversion.fsp"
+   },
+   {
+    "bytes": 12390,
+    "comcat_id": "us20006uy6",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.1,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us20006uy6/1539813017343/complete_inversion.fsp",
+    "product_code": "us20006uy6",
+    "sha256": "df8c202b3ff9047d1eeb725293b49d2d42c1ee18a96ba6626da5ffdd218e1be8",
+    "update_time_ms": 1539813017343,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us20006uy6/us/1539813017343/complete_inversion.fsp"
+   },
+   {
+    "bytes": 37885,
+    "comcat_id": "us10006jbi",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.02,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us10006jbi/1539813025788/complete_inversion.fsp",
+    "product_code": "us10006jbi",
+    "sha256": "55547378eb30e837a084919ad886d929896569d7b392d2e8697207f48193c0da",
+    "update_time_ms": 1539813025788,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us10006jbi/us/1539813025788/complete_inversion.fsp"
+   },
+   {
+    "bytes": 79453,
+    "comcat_id": "us1000778i",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.89,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us1000778i/1539813034137/complete_inversion.fsp",
+    "product_code": "us1000778i",
+    "sha256": "0c69ec0ce02a604636168af0ce9e88fa8eada6b27a1bceb7063df7d727066631",
+    "update_time_ms": 1539813034137,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us1000778i/us/1539813034137/complete_inversion.fsp"
+   },
+   {
+    "bytes": 28659,
+    "comcat_id": "us20007z80",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.79,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us20007z80/1539813046404/complete_inversion.fsp",
+    "product_code": "us20007z80",
+    "sha256": "76ca1d31edbff9d86041ea06ecac4d6137b359b31dcff479d4ef604119dffbec",
+    "update_time_ms": 1539813046404,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us20007z80/us/1539813046404/complete_inversion.fsp"
+   },
+   {
+    "bytes": 38165,
+    "comcat_id": "us200081v8",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.88,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us200081v8/1539813055380/complete_inversion.fsp",
+    "product_code": "us200081v8",
+    "sha256": "4c9108cc59cafcc793ead63b917b8027352f6afda5b1f794211dc14768cf4477",
+    "update_time_ms": 1539813055380,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us200081v8/us/1539813055380/complete_inversion.fsp"
+   },
+   {
+    "bytes": 80333,
+    "comcat_id": "us10007mn3",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.57,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us10007mn3/1540052027271/complete_inversion.fsp",
+    "product_code": "us10007mn3",
+    "sha256": "96a3c101fb9ab6b22aaff3b65ad32649500f42ec153a8b509a146b62eed6f09e",
+    "update_time_ms": 1540052027271,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us10007mn3/us/1540052027271/complete_inversion.fsp"
+   },
+   {
+    "bytes": 23112,
+    "comcat_id": "us10007uph",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.88,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us10007uph/1539813199164/complete_inversion.fsp",
+    "product_code": "us10007uph_1",
+    "sha256": "fa71bfcfc383b044bf0b4d5e0fdc97cf05119f552bf96a7dfed6096146a752f5",
+    "update_time_ms": 1539813199164,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us10007uph_1/us/1539813199164/complete_inversion.fsp"
+   },
+   {
+    "bytes": 39377,
+    "comcat_id": "us20009x42",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.8,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us20009x42/1539813216593/complete_inversion.fsp",
+    "product_code": "us20009x42",
+    "sha256": "2fc7935aa7c8a2a36266cb7ea85b1cff499ba38c38ba550b15e321108da27ada",
+    "update_time_ms": 1539813216593,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us20009x42/us/1539813216593/complete_inversion.fsp"
+   },
+   {
+    "bytes": 20064,
+    "comcat_id": "us2000ahv0",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 8.29,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us2000ahv0/1539813227257/complete_inversion.fsp",
+    "product_code": "us2000ahv0",
+    "sha256": "8209081325e9a42e52a09cf046748468cdfa98504136dff84621058c6810ee4e",
+    "update_time_ms": 1539813227257,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us2000ahv0/us/1539813227257/complete_inversion.fsp"
+   },
+   {
+    "bytes": 36991,
+    "comcat_id": "us2000ar20",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.11,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us2000ar20/1539813236803/complete_inversion.fsp",
+    "product_code": "us2000ar20",
+    "sha256": "6114fe7fe8163c60294cb3ec505bcbce65d8bd64aee35b93cd3fa264348113af",
+    "update_time_ms": 1539813236803,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us2000ar20/us/1539813236803/complete_inversion.fsp"
+   },
+   {
+    "bytes": 85862,
+    "comcat_id": "us2000bmcg",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.33,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us2000bmcg/1539813246562/complete_inversion.fsp",
+    "product_code": "us2000bmcg",
+    "sha256": "2a578a552ce7706c64d47ea69f7aaa6dc8d0b88ffc54c63a60d7dabc77429b81",
+    "update_time_ms": 1539813246562,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us2000bmcg/us/1539813246562/complete_inversion.fsp"
+   },
+   {
+    "bytes": 15825,
+    "comcat_id": "us1000c2zy",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.52,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us1000c2zy/1539813255526/complete_inversion.fsp",
+    "product_code": "us1000c2zy",
+    "sha256": "9366942f678dfdd4f8e42dde9303f8ae73ddb3a181d7c3eb014ef2771ad741dc",
+    "update_time_ms": 1539813255526,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us1000c2zy/us/1539813255526/complete_inversion.fsp"
+   },
+   {
+    "bytes": 32161,
+    "comcat_id": "us2000cjfy",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.09,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us2000cjfy/1539813263857/complete_inversion.fsp",
+    "product_code": "us2000cjfy",
+    "sha256": "3e0154430d6498b61b76b9be43bb8eaf2f124695c15289fb94df93d31fb6313b",
+    "update_time_ms": 1539813263857,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us2000cjfy/us/1539813263857/complete_inversion.fsp"
+   },
+   {
+    "bytes": 35636,
+    "comcat_id": "us2000cmy3",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.88,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us2000cmy3/1539813271791/complete_inversion.fsp",
+    "product_code": "us2000cmy3",
+    "sha256": "cbe1e6da0b8c55c35f3b1fc1159aa756b5acb526dd24f773d1cb285cfe137bb9",
+    "update_time_ms": 1539813271791,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us2000cmy3/us/1539813271791/complete_inversion.fsp"
+   },
+   {
+    "bytes": 35324,
+    "comcat_id": "us2000d3km",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.16,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us2000d3km/1539813280368/complete_inversion.fsp",
+    "product_code": "us2000d3km",
+    "sha256": "4b011e993840e773a4fe2d0b0971ffbdb166387d9f22a8f8e28fb1097db6dd30",
+    "update_time_ms": 1539813280368,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us2000d3km/us/1539813280368/complete_inversion.fsp"
+   },
+   {
+    "bytes": 67266,
+    "comcat_id": "us2000d7q6",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.49,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us2000d7q6/1539813289859/complete_inversion.fsp",
+    "product_code": "us2000d7q6",
+    "sha256": "b51b8d0b1228f74aed255d26f3fc980732bec4a8db680bf555976ade373a409a",
+    "update_time_ms": 1539813289859,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us2000d7q6/us/1539813289859/complete_inversion.fsp"
+   },
+   {
+    "bytes": 22013,
+    "comcat_id": "us1000gcii",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 8.18,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us1000gcii/1543966180611/complete_inversion.fsp",
+    "product_code": "us1000gcii_2",
+    "sha256": "355ad3474c864e3f9395b080de473ba3615ce86a7515dc9cb55d03d1a76f04e1",
+    "update_time_ms": 1543966180611,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us1000gcii_2/us/1543966180611/complete_inversion.fsp"
+   },
+   {
+    "bytes": 43207,
+    "comcat_id": "us1000gez7",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.26,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us1000gez7/1539813624638/complete_inversion.fsp",
+    "product_code": "us1000gez7",
+    "sha256": "160c985ccf30220731e56401b50c4eb585e166dc65be959aac3897a05ae8b64a",
+    "update_time_ms": 1539813624638,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us1000gez7/us/1539813624638/complete_inversion.fsp"
+   },
+   {
+    "bytes": 66620,
+    "comcat_id": "us1000h3p4",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.52,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us1000h3p4/1539813424642/complete_inversion.fsp",
+    "product_code": "us1000h3p4",
+    "sha256": "81fbc0160232e08da3e5ac322488cefcd82c77bd94ae5f95f106a197c291a5d9",
+    "update_time_ms": 1539813424642,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us1000h3p4/us/1539813424642/complete_inversion.fsp"
+   },
+   {
+    "bytes": 25842,
+    "comcat_id": "us1000haa3",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.01,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us1000haa3/1539378744253/complete_inversion.fsp",
+    "product_code": "us1000haa3",
+    "sha256": "52767cde223e70321fa14d128992a07bf9cb6e22164465d7aded944e5b897b2a",
+    "update_time_ms": 1539378744253,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us1000haa3/us/1539378744253/complete_inversion.fsp"
+   },
+   {
+    "bytes": 19043,
+    "comcat_id": "ak018fcnsk91",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.01,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/ak018fcnsk91/1548791214235/complete_inversion.fsp",
+    "product_code": "us1000hyfh_2",
+    "sha256": "76113bf175b691a68861c70cfc1cd36e1742836a5a57083a58e9e9bf327e5887",
+    "update_time_ms": 1548791214235,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us1000hyfh_2/us/1548791214235/complete_inversion.fsp"
+   },
+   {
+    "bytes": 27461,
+    "comcat_id": "us1000i2gt",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.52,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us1000i2gt/1544189689513/complete_inversion.fsp",
+    "product_code": "us1000i2gt",
+    "sha256": "0f5b64edb2010be1009a70837c1dc7e439ec5b7a8d0848640fa06668ad812f8e",
+    "update_time_ms": 1544189689513,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us1000i2gt/us/1544189689513/complete_inversion.fsp"
+   },
+   {
+    "bytes": 41234,
+    "comcat_id": "us2000ivfw",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.37,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us2000ivfw/1545421105047/complete_inversion.fsp",
+    "product_code": "us2000ivfw",
+    "sha256": "84dbfe911c3d47d09adff300c312ce960d4f7d05a8686dfa9ccc29ca4ac445aa",
+    "update_time_ms": 1545421105047,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us2000ivfw/us/1545421105047/complete_inversion.fsp"
+   },
+   {
+    "bytes": 20387,
+    "comcat_id": "us2000iyta",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 6.95,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us2000iyta/1548799461586/complete_inversion.fsp",
+    "product_code": "us2000iyta_2",
+    "sha256": "7fa55ef67b8414bf63499e0ad5983301525cb0763325621f6cdccf6c831c2127",
+    "update_time_ms": 1548799461586,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us2000iyta_2/us/1548799461586/complete_inversion.fsp"
+   },
+   {
+    "bytes": 23088,
+    "comcat_id": "us2000jlfv",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.49,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us2000jlfv/1550853030920/complete_inversion.fsp",
+    "product_code": "us2000jlfv_1",
+    "sha256": "fbceaa09cbc95117aab49f3d89ec214c0b1fab4a394a927e8e9d7330d7ea7f1e",
+    "update_time_ms": 1550853030920,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us2000jlfv_1/us/1550853030920/complete_inversion.fsp"
+   },
+   {
+    "bytes": 32261,
+    "comcat_id": "us1000j96d",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 6.98,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us1000j96d/1551565786299/complete_inversion.fsp",
+    "product_code": "us1000j96d_1",
+    "sha256": "9be118c014538d70da3bd823a7dbfd5d3a50b169ade4f0bf18331fae46035a5e",
+    "update_time_ms": 1551565786299,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us1000j96d_1/us/1551565786299/complete_inversion.fsp"
+   },
+   {
+    "bytes": 23060,
+    "comcat_id": "us70003hqb",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.15,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us70003hqb/1557238433162/complete_inversion.fsp",
+    "product_code": "us70003hqb_1",
+    "sha256": "0a3e4c45dbe1d8f8b2657d19615f8f6ca199c441771336a730b4018cfe324739",
+    "update_time_ms": 1557238433162,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us70003hqb_1/us/1557238433162/complete_inversion.fsp"
+   },
+   {
+    "bytes": 16297,
+    "comcat_id": "us70003kyy",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.55,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us70003kyy/1557863506950/complete_inversion.fsp",
+    "product_code": "us70003kyy",
+    "sha256": "64dd86227927416aaed538235f4a96d5f9e7051f6b51b8e907b7d724bf57eaf2",
+    "update_time_ms": 1557863506950,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us70003kyy/us/1557863506950/complete_inversion.fsp"
+   },
+   {
+    "bytes": 15549,
+    "comcat_id": "us60003sc0",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.97,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us60003sc0/1558866671366/complete_inversion.fsp",
+    "product_code": "us60003sc0_1",
+    "sha256": "f79f109f3f7bb2e2982ab5e5113aece8706acb84845eb8a9af58757b5d7bc697",
+    "update_time_ms": 1558866671366,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us60003sc0_1/us/1558866671366/complete_inversion.fsp"
+   },
+   {
+    "bytes": 23091,
+    "comcat_id": "us6000417i",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.28,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000417i/1560797309596/complete_inversion.fsp",
+    "product_code": "us6000417i",
+    "sha256": "fe7f65c49a7587f2e681e06351b5641d02f3e735657b10852f22b06618cec0ff",
+    "update_time_ms": 1560797309596,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000417i/us/1560797309596/complete_inversion.fsp"
+   },
+   {
+    "bytes": 17137,
+    "comcat_id": "us70004jyv",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.13,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us70004jyv/1564178996154/complete_inversion.fsp",
+    "product_code": "us70004jyv",
+    "sha256": "d839658240377b9016a4cb60d372d7320183cb7ebad639c4ec16ec5d33ac5514",
+    "update_time_ms": 1564178996154,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us70004jyv/us/1564178996154/complete_inversion.fsp"
+   },
+   {
+    "bytes": 28994,
+    "comcat_id": "us60006bjl",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.03,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us60006bjl/1574190683695/complete_inversion.fsp",
+    "product_code": "us60006bjl_1",
+    "sha256": "85753b9bda34e70964ae886c74164999711d2247b71beb83547e9b1060d921e2",
+    "update_time_ms": 1574190683695,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us60006bjl_1/us/1574190683695/complete_inversion.fsp"
+   },
+   {
+    "bytes": 38148,
+    "comcat_id": "us60007idc",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.73,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us60007idc/1580747652071/complete_inversion.fsp",
+    "product_code": "us60007idc",
+    "sha256": "c1cfbb507abe1f9a93250dd725400abd976e70975090ad204f203db86f25c443",
+    "update_time_ms": 1580747652071,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us60007idc/us/1580747652071/complete_inversion.fsp"
+   },
+   {
+    "bytes": 17539,
+    "comcat_id": "us70007pa9",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 6.95,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us70007pa9/1581632890336/complete_inversion.fsp",
+    "product_code": "us70007pa9",
+    "sha256": "21cd061240e279130feb1bf00daa230ae48ba3ffc65f11fe9981801e5c6060c7",
+    "update_time_ms": 1581632890336,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us70007pa9/us/1581632890336/complete_inversion.fsp"
+   },
+   {
+    "bytes": 28698,
+    "comcat_id": "us70008fi4",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.42,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us70008fi4/1585151368538/complete_inversion.fsp",
+    "product_code": "us70008fi4_1",
+    "sha256": "01e5bccc815805148ca87e9e841a2ab90f6b8290b60da281ea480b9a76f63545",
+    "update_time_ms": 1585151368538,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us70008fi4_1/us/1585151368538/complete_inversion.fsp"
+   },
+   {
+    "bytes": 25974,
+    "comcat_id": "us6000ah9t",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.27,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000ah9t/1595621168599/complete_inversion.fsp",
+    "product_code": "us6000ah9t",
+    "sha256": "217983bdba90959b79d70458aeddb7f1de0693cae3329cb0338979304c2614c9",
+    "update_time_ms": 1595621168599,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000ah9t/us/1595621168599/complete_inversion.fsp"
+   },
+   {
+    "bytes": 20360,
+    "comcat_id": "us7000aq3e",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.04,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000aq3e/1595521662279/complete_inversion.fsp",
+    "product_code": "us7000aq3e",
+    "sha256": "05c8937aaa1ce5873c7b9abfd3a237f4ac86baa13d11170dff84397827a6f7a6",
+    "update_time_ms": 1595521662279,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000aq3e/us/1595521662279/complete_inversion.fsp"
+   },
+   {
+    "bytes": 34278,
+    "comcat_id": "us7000asvb",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.88,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000asvb/1595974250619/complete_inversion.fsp",
+    "product_code": "us7000asvb",
+    "sha256": "2fb9cc04312becf4596f19a789796a45d9e05ecaac5f528177e544bf56549003",
+    "update_time_ms": 1595974250619,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000asvb/us/1595974250619/complete_inversion.fsp"
+   },
+   {
+    "bytes": 28789,
+    "comcat_id": "us6000c9hg",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.56,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000c9hg/1603250397030/complete_inversion.fsp",
+    "product_code": "us6000c9hg",
+    "sha256": "6be5a1c09523db549cb8b03c1498d8107701a8849bad028bd47e04eb9acc7e77",
+    "update_time_ms": 1603250397030,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000c9hg/us/1603250397030/complete_inversion.fsp"
+   },
+   {
+    "bytes": 17086,
+    "comcat_id": "us7000c7y0",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 6.96,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000c7y0/1604353779110/complete_inversion.fsp",
+    "product_code": "us7000c7y0_1",
+    "sha256": "40e9325d980c92f61698f203fbbf951c0cbbaaf29ed14f1c5630efed3af61917",
+    "update_time_ms": 1604353779110,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000c7y0_1/us/1604353779110/complete_inversion.fsp"
+   },
+   {
+    "bytes": 59826,
+    "comcat_id": "us6000dg77",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.68,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000dg77/1613004810949/complete_inversion.fsp",
+    "product_code": "us6000dg77_1",
+    "sha256": "13b4c77307278ca89210a478d4420416f204d928dab779eddf221c7a1984916f",
+    "update_time_ms": 1613004810949,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000dg77_1/us/1613004810949/complete_inversion.fsp"
+   },
+   {
+    "bytes": 38996,
+    "comcat_id": "us6000dher",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.07,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000dher/1613264470680/complete_inversion.fsp",
+    "product_code": "us6000dher_1",
+    "sha256": "2ee9992b3dabb38cf921bc0e1db3314c37ca3b22f13ebcc334b10a14c7b8356c",
+    "update_time_ms": 1613264470680,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000dher_1/us/1613264470680/complete_inversion.fsp"
+   },
+   {
+    "bytes": 39364,
+    "comcat_id": "us7000dfk3",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.37,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000dfk3/1614891975381/complete_inversion.fsp",
+    "product_code": "us7000dfk3_1",
+    "sha256": "b98263e983e1a7a8af9266aa0d7c10b1ddedc38ca2320f41884c97e78bd023e4",
+    "update_time_ms": 1614891975381,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000dfk3_1/us/1614891975381/complete_inversion.fsp"
+   },
+   {
+    "bytes": 44575,
+    "comcat_id": "us7000dflf",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 8.1,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000dflf/1615670891565/complete_inversion.fsp",
+    "product_code": "us7000dflf_1",
+    "sha256": "d0aafe871d683e6ac61a91a11b033d6153aa912c6256ec12ab1b4b6439e11676",
+    "update_time_ms": 1615670891565,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000dflf_1/us/1615670891565/complete_inversion.fsp"
+   },
+   {
+    "bytes": 17490,
+    "comcat_id": "us7000dl6y",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.05,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000dl6y/1616366342030/complete_inversion.fsp",
+    "product_code": "us7000dl6y_1",
+    "sha256": "3e984a8fc85f1e32c05d12a496b1e7f703a8558e2b55e7da288c179c19cad418",
+    "update_time_ms": 1616366342030,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000dl6y_1/us/1616366342030/complete_inversion.fsp"
+   },
+   {
+    "bytes": 47875,
+    "comcat_id": "us7000e54r",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.3832,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000e54r/1634927979044/complete_inversion.fsp",
+    "product_code": "us7000e54r_1",
+    "sha256": "fca0f7c7587ef698b0fd9b0532b829380b2ea2e86985e4561c33d071dfdac77a",
+    "update_time_ms": 1634927979044,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000e54r_1/us/1634927979044/complete_inversion.fsp"
+   },
+   {
+    "bytes": 30859,
+    "comcat_id": "ak0219neiszm",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 8.274,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/ak0219neiszm/1635193034829/complete_inversion.fsp",
+    "product_code": "ak0219neiszm_2",
+    "sha256": "72710fd08893b649f734deea85445524e4628734aaec713680076ff56b08e41b",
+    "update_time_ms": 1635193034829,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/ak0219neiszm_2/us/1635193034829/complete_inversion.fsp"
+   },
+   {
+    "bytes": 46099,
+    "comcat_id": "us6000f48v",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.1114,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000f48v/1634933489019/complete_inversion.fsp",
+    "product_code": "us6000f48v_1",
+    "sha256": "b3ae4ca325c0676f85cb09fd76cfdf137600c24c2610f38b5b7c92034ef31a3b",
+    "update_time_ms": 1634933489019,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000f48v_1/us/1634933489019/complete_inversion.fsp"
+   },
+   {
+    "bytes": 44328,
+    "comcat_id": "us6000f65h",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.2139,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000f65h/1645648188763/complete_inversion.fsp",
+    "product_code": "us6000f65h_1",
+    "sha256": "72bc390b493b2c4e7aedc15cab140484e647ad092fe771972e462b57adc6176c",
+    "update_time_ms": 1645648188763,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000f65h_1/us/1645648188763/complete_inversion.fsp"
+   },
+   {
+    "bytes": 28772,
+    "comcat_id": "us6000f9sq",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.0132,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000f9sq/1634941361258/complete_inversion.fsp",
+    "product_code": "us6000f9sq_1",
+    "sha256": "45061c64d4dd159203b58537143d2ec7d63d5fb256dc0768e2f3a6ae54e01f8a",
+    "update_time_ms": 1634941361258,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000f9sq_1/us/1634941361258/complete_inversion.fsp"
+   },
+   {
+    "bytes": 26995,
+    "comcat_id": "us7000f93v",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 6.9936,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000f93v/1634939821158/complete_inversion.fsp",
+    "product_code": "us7000f93v_1",
+    "sha256": "2c7b70e1ae9c433134cd733773c2f085e02c5324876ec38c8554c6ce64b1831f",
+    "update_time_ms": 1634939821158,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000f93v_1/us/1634939821158/complete_inversion.fsp"
+   },
+   {
+    "bytes": 27116,
+    "comcat_id": "us7000fxq2",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.5109,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000fxq2/1638227496669/complete_inversion.fsp",
+    "product_code": "us7000fxq2_2",
+    "sha256": "c67aa949bf9b9b0b12f0f2c22738e4f06691d4df249d2d81f20d535b27813995",
+    "update_time_ms": 1638227496669,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000fxq2_2/us/1638227496669/complete_inversion.fsp"
+   },
+   {
+    "bytes": 24644,
+    "comcat_id": "us6000gc2a",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.3353,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000gc2a/1639460616743/complete_inversion.fsp",
+    "product_code": "us6000gc2a_2",
+    "sha256": "f9428d94c15a6d04933c27ded17966bb4ce6e5c0535de5a85d77021994bce8d9",
+    "update_time_ms": 1639460616743,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000gc2a_2/us/1639460616743/complete_inversion.fsp"
+   },
+   {
+    "bytes": 27062,
+    "comcat_id": "us7000g7lx",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.2896,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000g7lx/1640811839292/complete_inversion.fsp",
+    "product_code": "us7000g7lx_2",
+    "sha256": "e28e4c2579763de34cb8baafc22907b04afbd8e8a3e1d449904ef23c941ea39a",
+    "update_time_ms": 1640811839292,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000g7lx_2/us/1640811839292/complete_inversion.fsp"
+   },
+   {
+    "bytes": 41228,
+    "comcat_id": "us6000h519",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.1932,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000h519/1647458780456/complete_inversion.fsp",
+    "product_code": "us6000h519_1",
+    "sha256": "ee9e4e7d7fbd269bb95bece99cb7e4972abc14eb877d0910a172adf989310ae4",
+    "update_time_ms": 1647458780456,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000h519_1/us/1647458780456/complete_inversion.fsp"
+   },
+   {
+    "bytes": 33612,
+    "comcat_id": "us7000gymk",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 6.9633,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000gymk/1648749546693/complete_inversion.fsp",
+    "product_code": "us7000gymk_1",
+    "sha256": "2c59f05732ffc5d1ee2d283de9e10ae519ad7837179c0d1a7fcf5d15fc11531c",
+    "update_time_ms": 1648749546693,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000gymk_1/us/1648749546693/complete_inversion.fsp"
+   },
+   {
+    "bytes": 24080,
+    "comcat_id": "us6000i5rd",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.1233,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000i5rd/1658889226936/complete_inversion.fsp",
+    "product_code": "us6000i5rd_1",
+    "sha256": "8ac6cbdb8a1f3e3cfd615b97058d7ba0a4de37dd542433de48956552cf5bdd29",
+    "update_time_ms": 1658889226936,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000i5rd_1/us/1658889226936/complete_inversion.fsp"
+   },
+   {
+    "bytes": 24068,
+    "comcat_id": "us7000i7ya",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.0231,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000i7ya/1663185749361/complete_inversion.fsp",
+    "product_code": "us7000i7ya_2",
+    "sha256": "0fe58be4ecc6966c6023c06b05f94485556a37a6ea51566c50318d63748087d7",
+    "update_time_ms": 1663185749361,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000i7ya_2/us/1663185749361/complete_inversion.fsp"
+   },
+   {
+    "bytes": 54939,
+    "comcat_id": "us7000i9bw",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.5906,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000i9bw/1665163301627/complete_inversion.fsp",
+    "product_code": "us7000i9bw_1",
+    "sha256": "ec7094c83ab38e04d0f46d8dc1c6a7af5c523c373f9fb017af51ddcbbdf25135",
+    "update_time_ms": 1665163301627,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000i9bw_1/us/1665163301627/complete_inversion.fsp"
+   },
+   {
+    "bytes": 37291,
+    "comcat_id": "us7000ip0l",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.3434,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000ip0l/1668447666132/complete_inversion.fsp",
+    "product_code": "us7000ip0l_1",
+    "sha256": "4b06de1c0500a2706e8db30c97fc9612fe6dc97a03c6bb589016c4853a7e8838",
+    "update_time_ms": 1668447666132,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000ip0l_1/us/1668447666132/complete_inversion.fsp"
+   },
+   {
+    "bytes": 18169,
+    "comcat_id": "us7000irfb",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.0544,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000irfb/1669092901854/complete_inversion.fsp",
+    "product_code": "us7000irfb_1",
+    "sha256": "87fbd388c5122565c88012c66c67eedbdcf79b0bdeaabe340a4126b0163abd09",
+    "update_time_ms": 1669092901854,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000irfb_1/us/1669092901854/complete_inversion.fsp"
+   },
+   {
+    "bytes": 21214,
+    "comcat_id": "us7000j2yw",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.0512,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000j2yw/1673194045620/complete_inversion.fsp",
+    "product_code": "us7000j2yw_1",
+    "sha256": "9e3471609d028719d76be96510ca6006c76ced30a5f67f8e5b7a3603c3a3295c",
+    "update_time_ms": 1673194045620,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000j2yw_1/us/1673194045620/complete_inversion.fsp"
+   },
+   {
+    "bytes": 24157,
+    "comcat_id": "us7000j553",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.068,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000j553/1674066446667/complete_inversion.fsp",
+    "product_code": "us7000j553_2",
+    "sha256": "a71f4ef9de1c3164227b7ccdf94e435488c950fe8c63a6f00487860822750532",
+    "update_time_ms": 1674066446667,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000j553_2/us/1674066446667/complete_inversion.fsp"
+   },
+   {
+    "bytes": 66926,
+    "comcat_id": "us6000jllz",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.899,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000jllz/1676951251912/complete_inversion.fsp",
+    "product_code": "us6000jllz_1",
+    "sha256": "b0a881a0908cf4f474407598d234eb60fe23aac2bf41b830213c63aa2f2a9220",
+    "update_time_ms": 1676951251912,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000jllz_1/us/1676951251912/complete_inversion.fsp"
+   },
+   {
+    "bytes": 26382,
+    "comcat_id": "us6000jlqa",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.7688,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000jlqa/1676676771092/complete_inversion.fsp",
+    "product_code": "us6000jlqa_1",
+    "sha256": "9b97c09fef463e804affcf2d1bed862f7e79d9c60a435d17f07c30adebfafac4",
+    "update_time_ms": 1676676771092,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000jlqa_1/us/1676676771092/complete_inversion.fsp"
+   },
+   {
+    "bytes": 24166,
+    "comcat_id": "us6000k6mg",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.1635,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000k6mg/1682364768757/complete_inversion.fsp",
+    "product_code": "us6000k6mg_1",
+    "sha256": "6b6a296bf88ce11d362719c2a1cfb4cf8103ee66c5f9c0f99609ebd9ddb4dc57",
+    "update_time_ms": 1682364768757,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000k6mg_1/us/1682364768757/complete_inversion.fsp"
+   },
+   {
+    "bytes": 56062,
+    "comcat_id": "us7000jvl3",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.1451,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000jvl3/1682379074626/complete_inversion.fsp",
+    "product_code": "us7000jvl3_1",
+    "sha256": "b65717cb5266517d9c0669fe535613216268b6ab6c0f39f0031081db0f6b99ad",
+    "update_time_ms": 1682379074626,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000jvl3_1/us/1682379074626/complete_inversion.fsp"
+   },
+   {
+    "bytes": 21765,
+    "comcat_id": "us6000kd0n",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.7458,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000kd0n/1684473120112/complete_inversion.fsp",
+    "product_code": "us6000kd0n_1",
+    "sha256": "913e09449ac29cd2a76b5a5bf653728a1e05b608f7a879df889a84a119f37710",
+    "update_time_ms": 1684473120112,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000kd0n_1/us/1684473120112/complete_inversion.fsp"
+   },
+   {
+    "bytes": 24266,
+    "comcat_id": "us7000kg30",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.1949,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000kg30/1689507686151/complete_inversion.fsp",
+    "product_code": "us7000kg30_1",
+    "sha256": "9a1bc11faedf52f1b4ecf57c22bfda29c4e50103199f8fc41b06e0588ceffa33",
+    "update_time_ms": 1689507686151,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000kg30_1/us/1689507686151/complete_inversion.fsp"
+   },
+   {
+    "bytes": 18855,
+    "comcat_id": "us7000l9h4",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.1442,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000l9h4/1700249735484/complete_inversion.fsp",
+    "product_code": "us7000l9h4_1",
+    "sha256": "ff91a4a6ce41200862a9a025c34a484f2f29576d2f65cf85aa48465e0bb85fe7",
+    "update_time_ms": 1700249735484,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000l9h4_1/us/1700249735484/complete_inversion.fsp"
+   },
+   {
+    "bytes": 28559,
+    "comcat_id": "us7000lff4",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.5938,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000lff4/1701534372131/complete_inversion.fsp",
+    "product_code": "us7000lff4_1",
+    "sha256": "d693c7bfb537a421d070916f15d3eb888d7f943e0718ac3b1c6148b3b0aef97a",
+    "update_time_ms": 1701534372131,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000lff4_1/us/1701534372131/complete_inversion.fsp"
+   },
+   {
+    "bytes": 24158,
+    "comcat_id": "us7000lgwp",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.0464,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000lgwp/1701971640325/complete_inversion.fsp",
+    "product_code": "us7000lgwp_1",
+    "sha256": "28dcb5aeb0894636654f422428f6a51f752f1317266e115ffa0b052b134b1bef",
+    "update_time_ms": 1701971640325,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000lgwp_1/us/1701971640325/complete_inversion.fsp"
+   },
+   {
+    "bytes": 32984,
+    "comcat_id": "us6000m0xl",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.5081,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000m0xl/1704922177476/complete_inversion.fsp",
+    "product_code": "us6000m0xl_1",
+    "sha256": "ec42d6941c8c134b9f1db8171dfc85dd04c835bf0986a0275c27fc33b7ff553d",
+    "update_time_ms": 1704922177476,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000m0xl_1/us/1704922177476/complete_inversion.fsp"
+   },
+   {
+    "bytes": 35274,
+    "comcat_id": "us7000lsze",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 6.9901,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000lsze/1706554594742/complete_inversion.fsp",
+    "product_code": "us7000lsze_1",
+    "sha256": "9b69715c06440f211541ce695468b713582cae4d3b8592d3a1bdc7317164a206",
+    "update_time_ms": 1706554594742,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000lsze_1/us/1706554594742/complete_inversion.fsp"
+   },
+   {
+    "bytes": 24171,
+    "comcat_id": "us7000m9g4",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.3721,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000m9g4/1712690873099/complete_inversion.fsp",
+    "product_code": "us7000m9g4_1",
+    "sha256": "4d28206d3d8e34af944a732b91b164b293d95dca30a5d3a7ec0532a9e2bf560d",
+    "update_time_ms": 1712690873099,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000m9g4_1/us/1712690873099/complete_inversion.fsp"
+   },
+   {
+    "bytes": 24248,
+    "comcat_id": "us6000n8tq",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.1161,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000n8tq/1719609323516/complete_inversion.fsp",
+    "product_code": "us6000n8tq_1",
+    "sha256": "14b7dec2111c39b7b51cffef8f297f089643f686ff7985f409dc11a1b20cf16b",
+    "update_time_ms": 1719609323516,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000n8tq_1/us/1719609323516/complete_inversion.fsp"
+   },
+   {
+    "bytes": 24153,
+    "comcat_id": "us7000n05d",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.3678,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000n05d/1721493598903/complete_inversion.fsp",
+    "product_code": "us7000n05d_1",
+    "sha256": "9ebe6d3d2193e77e013eca6cacda03b7655b21970e6d71a26c629460b224d80f",
+    "update_time_ms": 1721493598903,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000n05d_1/us/1721493598903/complete_inversion.fsp"
+   },
+   {
+    "bytes": 24150,
+    "comcat_id": "us6000nith",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.0517,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000nith/1723749629539/complete_inversion.fsp",
+    "product_code": "us6000nith_1",
+    "sha256": "b378c266368b3fa9e0650666ffd4c84781373f722712f5f84389891d1d090192",
+    "update_time_ms": 1723749629539,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000nith_1/us/1723749629539/complete_inversion.fsp"
+   },
+   {
+    "bytes": 24236,
+    "comcat_id": "us7000n7n8",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.012,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000n7n8/1724171339138/complete_inversion.fsp",
+    "product_code": "us7000n7n8_1",
+    "sha256": "a60f02aa0ed13d4cf65337e5a79d888b61c651c476cb57aa840aadafac268262",
+    "update_time_ms": 1724171339138,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000n7n8_1/us/1724171339138/complete_inversion.fsp"
+   },
+   {
+    "bytes": 25670,
+    "comcat_id": "nc75095651",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 6.977,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/nc75095651/1733529167722/complete_inversion.fsp",
+    "product_code": "nc75095651_1",
+    "sha256": "f1edb083454a476e013fc3bf04ff8278dcf07bfb116b685828a49e2d080881ee",
+    "update_time_ms": 1733529167722,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/nc75095651_1/us/1733529167722/complete_inversion.fsp"
+   },
+   {
+    "bytes": 18661,
+    "comcat_id": "us7000nzf3",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.3301,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000nzf3/1739394904620/complete_inversion.fsp",
+    "product_code": "us7000nzf3_2",
+    "sha256": "011aaab02c91350ca77657322a0c583cffbb213529e67ddab08ba06c1123acda",
+    "update_time_ms": 1739394904620,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000nzf3_2/us/1739394904620/complete_inversion.fsp"
+   },
+   {
+    "bytes": 16494,
+    "comcat_id": "us6000pi9w",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.0454,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000pi9w/1736442252417/complete_inversion.fsp",
+    "product_code": "us6000pi9w_1",
+    "sha256": "2ec1fd00ebf8cb1220dd0f3bf83337a6d16a47aff21b3b205a2e931cdb9fb972",
+    "update_time_ms": 1736442252417,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000pi9w_1/us/1736442252417/complete_inversion.fsp"
+   },
+   {
+    "bytes": 11968,
+    "comcat_id": "us7000pcdl",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.578,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000pcdl/1739305189893/complete_inversion.fsp",
+    "product_code": "us7000pcdl_1",
+    "sha256": "72ffec648a715e28c3fcbfa60474c07dd0f4b284ee11d63ad96686c3dd1f4c60",
+    "update_time_ms": 1739305189893,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000pcdl_1/us/1739305189893/complete_inversion.fsp"
+   },
+   {
+    "bytes": 55942,
+    "comcat_id": "us7000pn9s",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.769,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000pn9s/1766012962527/complete_inversion.fsp",
+    "product_code": "us7000pn9s_1",
+    "sha256": "1227e0ebdea500bd2f134296c9f10e39a0f3e43f6741115a87adf2de3a7888fe",
+    "update_time_ms": 1766012962527,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000pn9s_1/us/1766012962527/complete_inversion.fsp"
+   },
+   {
+    "bytes": 33749,
+    "comcat_id": "us7000pntq",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.0108,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000pntq/1743358415016/complete_inversion.fsp",
+    "product_code": "us7000pntq_1",
+    "sha256": "09fddee22d160b210a37b82f32940e10246ce8730bdf7ea9c07f3a7dabecbc2f",
+    "update_time_ms": 1743358415016,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000pntq_1/us/1743358415016/complete_inversion.fsp"
+   },
+   {
+    "bytes": 39840,
+    "comcat_id": "us7000pwkn",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.3874,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000pwkn/1746199333697/complete_inversion.fsp",
+    "product_code": "us7000pwkn_1",
+    "sha256": "e8c3a203042950134ee47dbc06443033ba529f25adb93b872acb4629a3b0bb1b",
+    "update_time_ms": 1746199333697,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000pwkn_1/us/1746199333697/complete_inversion.fsp"
+   },
+   {
+    "bytes": 44519,
+    "comcat_id": "us7000qd1y",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.2533,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000qd1y/1752708140045/complete_inversion.fsp",
+    "product_code": "us7000qd1y_1",
+    "sha256": "7957dfb44167e7f63ab455c8cc217d5e09d07eeac367f23dafb53471ffb17c8e",
+    "update_time_ms": 1752708140045,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000qd1y_1/us/1752708140045/complete_inversion.fsp"
+   },
+   {
+    "bytes": 24241,
+    "comcat_id": "us7000qdyl",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.4332,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000qdyl/1753000773841/complete_inversion.fsp",
+    "product_code": "us7000qdyl_1",
+    "sha256": "75abaed74ab42e5656d56664c11bb8fb528b4261ca7502e24cb2cb5245b79dc8",
+    "update_time_ms": 1753000773841,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000qdyl_1/us/1753000773841/complete_inversion.fsp"
+   },
+   {
+    "bytes": 49217,
+    "comcat_id": "us6000qw60",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 8.8347,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000qw60/1763589364802/complete_inversion.fsp",
+    "product_code": "us6000qw60_1",
+    "sha256": "0f348e3b7952cdb61a0358aa6abea43f77a7da3d217134ffdf360307d43fa36d",
+    "update_time_ms": 1763589364802,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000qw60_1/us/1763589364802/complete_inversion.fsp"
+   },
+   {
+    "bytes": 24221,
+    "comcat_id": "us7000qvw5",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.3669,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000qvw5/1757738417322/complete_inversion.fsp",
+    "product_code": "us7000qvw5_1",
+    "sha256": "eb9e3d34635aff8f1d2460679e86218f1e31a303e44a3bf2092aee0e890d80c6",
+    "update_time_ms": 1757738417322,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000qvw5_1/us/1757738417322/complete_inversion.fsp"
+   },
+   {
+    "bytes": 28611,
+    "comcat_id": "us7000qx2g",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.8192,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000qx2g/1758233286224/complete_inversion.fsp",
+    "product_code": "us7000qx2g_1",
+    "sha256": "ab33960d431e2b1bf5fece28e826709e566c5701164786a400e4c7707ffecc04",
+    "update_time_ms": 1758233286224,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000qx2g_1/us/1758233286224/complete_inversion.fsp"
+   },
+   {
+    "bytes": 90310,
+    "comcat_id": "us6000rfwz",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.424,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000rfwz/1760123945063/complete_inversion.fsp",
+    "product_code": "us6000rfwz_1",
+    "sha256": "48eeffe22f1857979baa5ad80a91125ea385c620cf2e291e3a142172912e88b1",
+    "update_time_ms": 1760123945063,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000rfwz_1/us/1760123945063/complete_inversion.fsp"
+   },
+   {
+    "bytes": 33003,
+    "comcat_id": "us6000rsy1",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 6.9591,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000rsy1/1765158090559/complete_inversion.fsp",
+    "product_code": "us6000rsy1_1",
+    "sha256": "c4a41e28eb3d88cb011d225fb2dc8bf9e083dd66b09bd03a5d318eab733d1fb6",
+    "update_time_ms": 1765158090559,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000rsy1_1/us/1765158090559/complete_inversion.fsp"
+   },
+   {
+    "bytes": 24207,
+    "comcat_id": "us6000rtdt",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.5582,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000rtdt/1765213446398/complete_inversion.fsp",
+    "product_code": "us6000rtdt_1",
+    "sha256": "004559dae36f85b069bfa815266e89bedb6eb995439c1700b3d4b0085ac19be2",
+    "update_time_ms": 1765213446398,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000rtdt_1/us/1765213446398/complete_inversion.fsp"
+   },
+   {
+    "bytes": 31614,
+    "comcat_id": "us6000slss",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.407,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000slss/1775095832508/complete_inversion.fsp",
+    "product_code": "us6000slss_1",
+    "sha256": "56ba34ca1a874624b84839d2a8951c47178b49144e6ba438acdab5bd414f9e00",
+    "update_time_ms": 1775095832508,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000slss_1/us/1775095832508/complete_inversion.fsp"
+   },
+   {
+    "bytes": 24175,
+    "comcat_id": "us6000sri7",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.3949,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000sri7/1776701756468/complete_inversion.fsp",
+    "product_code": "us6000sri7_1",
+    "sha256": "5dbe295170d3a028654e8919e9df55173afd7a290a5771144bd01578f6613167",
+    "update_time_ms": 1776701756468,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000sri7_1/us/1776701756468/complete_inversion.fsp"
+   },
+   {
+    "bytes": 23775,
+    "comcat_id": "us7000srb1",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.7654950835192285,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000srb1/1780945034025/complete_inversion.fsp",
+    "product_code": "us7000srb1_2",
+    "sha256": "11234bc1a8a245f532ba1467a615661c162a92f8444cc04916b49b9243cb1000",
+    "update_time_ms": 1780945034025,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000srb1_2/us/1780945034025/complete_inversion.fsp"
+   },
+   {
+    "bytes": 15891,
+    "comcat_id": "us6000t7zp",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.537073314948303,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000t7zp/1785187765755/complete_inversion.fsp",
+    "product_code": "us6000t7zp_1",
+    "sha256": "ba8db80f7219b6052cfa869d2fa42024f2d5dc37583849fd2000ad0c274ea27f",
+    "update_time_ms": 1785187765755,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000t7zp_1/us/1785187765755/complete_inversion.fsp"
+   },
+   {
+    "bytes": 34012,
+    "comcat_id": "us7000t1bu",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.288837675641554,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us7000t1bu/1784307070945/complete_inversion.fsp",
+    "product_code": "us7000t1bu_1",
+    "sha256": "9d65f48e4d28bd83f528f491b0f15ac20899309a30f2ae4428e98cea5e201d4b",
+    "update_time_ms": 1784307070945,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us7000t1bu_1/us/1784307070945/complete_inversion.fsp"
+   },
+   {
+    "bytes": 29132,
+    "comcat_id": "us6000tjl2",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.424142288934172,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000tjl2/1786734841617/complete_inversion.fsp",
+    "product_code": "us6000tjl2_1",
+    "sha256": "13215c4a0bd23f97931dd69cb94bc39628bcbb3eb8643c66f04814f4caa0c7e8",
+    "update_time_ms": 1786734841617,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000tjl2_1/us/1786734841617/complete_inversion.fsp"
+   },
+   {
+    "bytes": 33967,
+    "comcat_id": "us6000tkt2",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.7237434045533035,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000tkt2/1787347333870/complete_inversion.fsp",
+    "product_code": "us6000tkt2_1",
+    "sha256": "5772d126e28cbf4470b1baa0ccd4c3d1243a14d0108a09e980a8011e7d3f22b3",
+    "update_time_ms": 1787347333870,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000tkt2_1/us/1787347333870/complete_inversion.fsp"
+   },
+   {
+    "bytes": 26294,
+    "comcat_id": "us6000u18k",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.658392978073394,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000u18k/1792710177789/complete_inversion.fsp",
+    "product_code": "us6000u18k_1",
+    "sha256": "d344a817d4ab20935d6db99f53a6a24d4de54e2a3e80ee3c2a2ac4addd5edaa5",
+    "update_time_ms": 1792710177789,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000u18k_1/us/1792710177789/complete_inversion.fsp"
+   },
+   {
+    "bytes": 31466,
+    "comcat_id": "us6000u43g",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 6.948339972956951,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000u43g/1793737972154/complete_inversion.fsp",
+    "product_code": "us6000u43g_1",
+    "sha256": "de0a7e670afab88cc7f8b89d4caa23119cadc5f9e97f6776cd3eeb4f0d612991",
+    "update_time_ms": 1793737972154,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000u43g_1/us/1793737972154/complete_inversion.fsp"
+   },
+   {
+    "bytes": 20733,
+    "comcat_id": "us6000uee5",
+    "content_key": "complete_inversion.fsp",
+    "magnitude": 7.357497865875908,
+    "moment_dyne_cm": null,
+    "path": "raw/v2/final_error/ffm/us6000uee5/1796015227679/complete_inversion.fsp",
+    "product_code": "us6000uee5_1",
+    "sha256": "9fa7a97a44938141408f82308ee6f1bfc4a53fe60a66444f0a6d5eff6ecdee22",
+    "update_time_ms": 1796015227679,
+    "url": "https://earthquake.usgs.gov/product/finite-fault/us6000uee5_1/us/1796015227679/complete_inversion.fsp"
+   }
+  ],
+  "licence": "Public domain (U.S. Government work; USGS National Earthquake Information Center)"
+ },
+ "gcmt": {
+  "citation": "Dziewonski, A. M., T.-A. Chou and J. H. Woodhouse (1981), J. Geophys. Res. 86, 2825-2852, doi:10.1029/JB086iB04p02825; Ekstrom, G., M. Nettles and A. M. Dziewonski (2012), Phys. Earth Planet. Inter. 200-201, 1-9, doi:10.1016/j.pepi.2012.04.002",
+  "files": [
+   {
+    "bytes": 95985,
+    "path": "raw/v2/final_error/gcmt/2014/apr14.ndk",
+    "retrieved_utc": "2026-12-19T04:15:52Z",
+    "sha256": "7f73194c5f4217379f9f04e04e134f917c4b869b877655bb3b4b802369d40a5b",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2014/apr14.ndk"
+   },
+   {
+    "bytes": 70470,
+    "path": "raw/v2/final_error/gcmt/2014/jun14.ndk",
+    "retrieved_utc": "2026-12-19T04:15:53Z",
+    "sha256": "d8d491945bf10ae5bb514b21da3841b0e6ffee4fb0a20286e4cd3dbd925784c8",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2014/jun14.ndk"
+   },
+   {
+    "bytes": 100845,
+    "path": "raw/v2/final_error/gcmt/2014/nov14.ndk",
+    "retrieved_utc": "2026-12-19T04:15:54Z",
+    "sha256": "d4374922fd91d189fba115548e986d51a1af95e9f4369ca7ad569b4daf064f4c",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2014/nov14.ndk"
+   },
+   {
+    "bytes": 101655,
+    "path": "raw/v2/final_error/gcmt/2014/oct14.ndk",
+    "retrieved_utc": "2026-12-19T04:15:54Z",
+    "sha256": "bac2d23c8626d08f98cf6dfc36a5afd82c33d9ac01d06ca2f4322e850142a9f2",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2014/oct14.ndk"
+   },
+   {
+    "bytes": 63180,
+    "path": "raw/v2/final_error/gcmt/2015/apr15.ndk",
+    "retrieved_utc": "2026-12-19T04:15:55Z",
+    "sha256": "e17dd546cfb3e566b543396f60888e673ed2a1aa8d7d8ace615564d29ebbe69c",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2015/apr15.ndk"
+   },
+   {
+    "bytes": 66825,
+    "path": "raw/v2/final_error/gcmt/2015/dec15.ndk",
+    "retrieved_utc": "2026-12-19T04:15:56Z",
+    "sha256": "15e6fa3bd92e20ffe6bc59b271d417460035bc96aaa10fe160e5ba9a8650507f",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2015/dec15.ndk"
+   },
+   {
+    "bytes": 76545,
+    "path": "raw/v2/final_error/gcmt/2015/feb15.ndk",
+    "retrieved_utc": "2026-12-19T04:15:56Z",
+    "sha256": "84cc06ba831312d4af06c83ba8d6affc1c4a2aef2d07c3ad3131bea6ef5522af",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2015/feb15.ndk"
+   },
+   {
+    "bytes": 77760,
+    "path": "raw/v2/final_error/gcmt/2015/jul15.ndk",
+    "retrieved_utc": "2026-12-19T04:15:57Z",
+    "sha256": "3ec7083735763f140665457b4b8b622cf728f4b7fed3094e0da39f0e371cdf3a",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2015/jul15.ndk"
+   },
+   {
+    "bytes": 65610,
+    "path": "raw/v2/final_error/gcmt/2015/jun15.ndk",
+    "retrieved_utc": "2026-12-19T04:15:58Z",
+    "sha256": "7623aa55346c369b75f9c4129f23c6e1ed4d44274ee547cd9d87cc99a1b9fa09",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2015/jun15.ndk"
+   },
+   {
+    "bytes": 66825,
+    "path": "raw/v2/final_error/gcmt/2015/mar15.ndk",
+    "retrieved_utc": "2026-12-19T04:15:59Z",
+    "sha256": "7e168d12643198f5ca5d732732c06192a5150a1732433158092d0c343019e171",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2015/mar15.ndk"
+   },
+   {
+    "bytes": 80595,
+    "path": "raw/v2/final_error/gcmt/2015/may15.ndk",
+    "retrieved_utc": "2026-12-19T04:15:59Z",
+    "sha256": "3cc2e136bf1744867418d56ac6cecac50624fcd0fefd72d324f9ea5752f03d4c",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2015/may15.ndk"
+   },
+   {
+    "bytes": 76140,
+    "path": "raw/v2/final_error/gcmt/2015/nov15.ndk",
+    "retrieved_utc": "2026-12-19T04:16:00Z",
+    "sha256": "af492054332a230b3b199d4adfb1b51fde3c007e619fa8e74e705f70003117d4",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2015/nov15.ndk"
+   },
+   {
+    "bytes": 59130,
+    "path": "raw/v2/final_error/gcmt/2015/oct15.ndk",
+    "retrieved_utc": "2026-12-19T04:16:01Z",
+    "sha256": "174701301cb41f6a56241f4dcfb7d7249bdecd4d127f5452dc949864bffff1a7",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2015/oct15.ndk"
+   },
+   {
+    "bytes": 93150,
+    "path": "raw/v2/final_error/gcmt/2015/sep15.ndk",
+    "retrieved_utc": "2026-12-19T04:16:01Z",
+    "sha256": "a964b1d5f3bc4bb0fb2e363fa6d0308ae7d2662126b4cd25e66cd25e5c9a98eb",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2015/sep15.ndk"
+   },
+   {
+    "bytes": 83025,
+    "path": "raw/v2/final_error/gcmt/2016/apr16.ndk",
+    "retrieved_utc": "2026-12-19T04:16:02Z",
+    "sha256": "21ccaa874b915995f57119a8e160363adc961cf31ddb80da1d8f2a2a175e6515",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2016/apr16.ndk"
+   },
+   {
+    "bytes": 75735,
+    "path": "raw/v2/final_error/gcmt/2016/aug16.ndk",
+    "retrieved_utc": "2026-12-19T04:16:03Z",
+    "sha256": "c7801a14031d1cf723184d10281e086ab0d17a55a15f9e85feec347069e4db42",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2016/aug16.ndk"
+   },
+   {
+    "bytes": 89910,
+    "path": "raw/v2/final_error/gcmt/2016/dec16.ndk",
+    "retrieved_utc": "2026-12-19T04:16:03Z",
+    "sha256": "ac146b8190644039fc1a5614209b16b3e5e892a114811a61e77594d15f6e0dc6",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2016/dec16.ndk"
+   },
+   {
+    "bytes": 68850,
+    "path": "raw/v2/final_error/gcmt/2016/jan16.ndk",
+    "retrieved_utc": "2026-12-19T04:16:04Z",
+    "sha256": "0be5cdc5ecdd032d9d7dd92ced11afb2f0e7de0a585a2f29ad28f573d6725873",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2016/jan16.ndk"
+   },
+   {
+    "bytes": 74925,
+    "path": "raw/v2/final_error/gcmt/2016/jul16.ndk",
+    "retrieved_utc": "2026-12-19T04:16:05Z",
+    "sha256": "1d054d4e0aab5f25a8aad6098dd71e20274cc0565bb8db96f1754c995ee3de13",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2016/jul16.ndk"
+   },
+   {
+    "bytes": 61155,
+    "path": "raw/v2/final_error/gcmt/2016/mar16.ndk",
+    "retrieved_utc": "2026-12-19T04:16:06Z",
+    "sha256": "522f653daee8d49d9cdfef1ed7e13f0f9019405cf25fa18b23420f03a27db3bd",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2016/mar16.ndk"
+   },
+   {
+    "bytes": 76140,
+    "path": "raw/v2/final_error/gcmt/2016/may16.ndk",
+    "retrieved_utc": "2026-12-19T04:16:06Z",
+    "sha256": "0202d3901abb603030b1ee97a103363a98c249f5eed43e8f355a9effe782b8a8",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2016/may16.ndk"
+   },
+   {
+    "bytes": 73710,
+    "path": "raw/v2/final_error/gcmt/2016/nov16.ndk",
+    "retrieved_utc": "2026-12-19T04:16:07Z",
+    "sha256": "2e82d732a156751a8a145cd50d4afb11504c6c665ea653be4ddfaf82e2097091",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2016/nov16.ndk"
+   },
+   {
+    "bytes": 89910,
+    "path": "raw/v2/final_error/gcmt/2016/sep16.ndk",
+    "retrieved_utc": "2026-12-19T04:16:08Z",
+    "sha256": "1bc47c486d2c9f92c559e16e61361f6849fd7f8e567688cc75fe5153ef712a19",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2016/sep16.ndk"
+   },
+   {
+    "bytes": 70470,
+    "path": "raw/v2/final_error/gcmt/2017/jan17.ndk",
+    "retrieved_utc": "2026-12-19T04:16:08Z",
+    "sha256": "5fc8c39ec98a3ad9dd6b8a198773667349031b23afa7346799a00fc37a3fb287",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2017/jan17.ndk"
+   },
+   {
+    "bytes": 59130,
+    "path": "raw/v2/final_error/gcmt/2017/jul17.ndk",
+    "retrieved_utc": "2026-12-19T04:16:09Z",
+    "sha256": "88f8a8b0638f1a8932ca75245545db3cd898d75ea87d05625e991bcf8d12905d",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2017/jul17.ndk"
+   },
+   {
+    "bytes": 93555,
+    "path": "raw/v2/final_error/gcmt/2017/nov17.ndk",
+    "retrieved_utc": "2026-12-19T04:16:10Z",
+    "sha256": "f37d109ca0952db18bdebb98bdbcc08f75130b8f8cf58f601373ddea7a029238",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2017/nov17.ndk"
+   },
+   {
+    "bytes": 77760,
+    "path": "raw/v2/final_error/gcmt/2017/sep17.ndk",
+    "retrieved_utc": "2026-12-19T04:16:10Z",
+    "sha256": "30d8cd83c3f724fb70daf8719aee6ed478aa8a9de6a681e40930927cf2eb533e",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2017/sep17.ndk"
+   },
+   {
+    "bytes": 81000,
+    "path": "raw/v2/final_error/gcmt/2018/aug18.ndk",
+    "retrieved_utc": "2026-12-19T04:16:11Z",
+    "sha256": "309fca68e7c2799a2e6424943d602ae8cc44983c4f6ab8a1a6c6f7b8b8139835",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2018/aug18.ndk"
+   },
+   {
+    "bytes": 86670,
+    "path": "raw/v2/final_error/gcmt/2018/dec18.ndk",
+    "retrieved_utc": "2026-12-19T04:16:12Z",
+    "sha256": "a6ab43a833488c6ac9e62ceccb460689f60aaa03ac09b475a2ae8e9ddd363c62",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2018/dec18.ndk"
+   },
+   {
+    "bytes": 78570,
+    "path": "raw/v2/final_error/gcmt/2018/feb18.ndk",
+    "retrieved_utc": "2026-12-19T04:16:13Z",
+    "sha256": "c72cb57cbd10086c4b165f4f8a9b36763f25048d83039a5dcd759fa3bfc45ba3",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2018/feb18.ndk"
+   },
+   {
+    "bytes": 71280,
+    "path": "raw/v2/final_error/gcmt/2018/jan18.ndk",
+    "retrieved_utc": "2026-12-19T04:16:13Z",
+    "sha256": "7ae0203ae5bacdb33c6e4571ca11cef0bfa4d53f0344fe8d0be24f852ffc48e2",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2018/jan18.ndk"
+   },
+   {
+    "bytes": 87480,
+    "path": "raw/v2/final_error/gcmt/2018/nov18.ndk",
+    "retrieved_utc": "2026-12-19T04:16:14Z",
+    "sha256": "b03ddb7a0e3d9b4945c96cd369b178be7dc7859fc737b066ad4ca72da3671da0",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2018/nov18.ndk"
+   },
+   {
+    "bytes": 100035,
+    "path": "raw/v2/final_error/gcmt/2018/oct18.ndk",
+    "retrieved_utc": "2026-12-19T04:16:15Z",
+    "sha256": "cdb248d224f124895ab62bf8e39580dd502b989e91336de15461ebefb9bb8881",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2018/oct18.ndk"
+   },
+   {
+    "bytes": 87075,
+    "path": "raw/v2/final_error/gcmt/2018/sep18.ndk",
+    "retrieved_utc": "2026-12-19T04:16:15Z",
+    "sha256": "7c8deda5552a3f29721b27a8f9c0e0be2fd81e33360748dfb38a1c96f76e9531",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2018/sep18.ndk"
+   },
+   {
+    "bytes": 68850,
+    "path": "raw/v2/final_error/gcmt/2019/feb19.ndk",
+    "retrieved_utc": "2026-12-19T04:16:16Z",
+    "sha256": "17fc918c07e31b9cce929f6b8fb775c76d1b2f3dc583aa2429ad74b1442f7709",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2019/feb19.ndk"
+   },
+   {
+    "bytes": 83025,
+    "path": "raw/v2/final_error/gcmt/2019/jul19.ndk",
+    "retrieved_utc": "2026-12-19T04:16:17Z",
+    "sha256": "86514f1dba420d69a3f0257757267942b08a6b80f8cdcd6cf7c935620ba5fbba",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2019/jul19.ndk"
+   },
+   {
+    "bytes": 87480,
+    "path": "raw/v2/final_error/gcmt/2019/jun19.ndk",
+    "retrieved_utc": "2026-12-19T04:16:18Z",
+    "sha256": "abc49e98b4ad13a7e8cea60c356ce139f69cb71d01597f5d1bf9a9b90b93de40",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2019/jun19.ndk"
+   },
+   {
+    "bytes": 85860,
+    "path": "raw/v2/final_error/gcmt/2019/mar19.ndk",
+    "retrieved_utc": "2026-12-19T04:16:18Z",
+    "sha256": "832e293c9e910bebb61bed02a0eed985fd2133dbfd2dfa1a6ff75c7a7e24dc88",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2019/mar19.ndk"
+   },
+   {
+    "bytes": 72900,
+    "path": "raw/v2/final_error/gcmt/2019/may19.ndk",
+    "retrieved_utc": "2026-12-19T04:16:19Z",
+    "sha256": "dce59693cde3f0653a1dd4758eba1cc80eb2eef6aa3fbd8bd7fe63d52d6dfa1c",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2019/may19.ndk"
+   },
+   {
+    "bytes": 85860,
+    "path": "raw/v2/final_error/gcmt/2019/nov19.ndk",
+    "retrieved_utc": "2026-12-19T04:16:20Z",
+    "sha256": "cdbedc451d26a62197cb9586e3dea6f0f6c9898d52758760d59d2f1736be9a1a",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2019/nov19.ndk"
+   },
+   {
+    "bytes": 65205,
+    "path": "raw/v2/final_error/gcmt/2020/feb20.ndk",
+    "retrieved_utc": "2026-12-19T04:16:20Z",
+    "sha256": "681c246ba58f6d921b6c2c2f5d35ba3b49aa227f75cf3c6dea233126d08826f4",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2020/feb20.ndk"
+   },
+   {
+    "bytes": 84645,
+    "path": "raw/v2/final_error/gcmt/2020/jan20.ndk",
+    "retrieved_utc": "2026-12-19T04:16:21Z",
+    "sha256": "8975f83b0463598a380749d444286618fad629102a375be7457a9f90a5ed0360",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2020/jan20.ndk"
+   },
+   {
+    "bytes": 83025,
+    "path": "raw/v2/final_error/gcmt/2020/jul20.ndk",
+    "retrieved_utc": "2026-12-19T04:16:22Z",
+    "sha256": "d4d2f2c0cf2b34dc5b599b5511a787bb9a1d409219a41171b1580d1727ec6f4e",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2020/jul20.ndk"
+   },
+   {
+    "bytes": 86265,
+    "path": "raw/v2/final_error/gcmt/2020/jun20.ndk",
+    "retrieved_utc": "2026-12-19T04:16:22Z",
+    "sha256": "2a785c62dd6d100a3ddb6033cf57bace78ab58a7b40f206b478aaae8d5ea73d1",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2020/jun20.ndk"
+   },
+   {
+    "bytes": 81000,
+    "path": "raw/v2/final_error/gcmt/2020/mar20.ndk",
+    "retrieved_utc": "2026-12-19T04:16:23Z",
+    "sha256": "2c7189716857e39a6ad4ed6e76f0901573579a5a2338aaa285bb1b583af0bc07",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2020/mar20.ndk"
+   },
+   {
+    "bytes": 85050,
+    "path": "raw/v2/final_error/gcmt/2020/oct20.ndk",
+    "retrieved_utc": "2026-12-19T04:16:24Z",
+    "sha256": "0b932c00460a33396e422f34daeb0d7e949f87bc149853b5516684e278a4687e",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2020/oct20.ndk"
+   },
+   {
+    "bytes": 123120,
+    "path": "raw/v2/final_error/gcmt/2021/aug21.ndk",
+    "retrieved_utc": "2026-12-19T04:16:25Z",
+    "sha256": "b1079d1449819e5a010e98483baf2a3dbdefa22d0df9c170ed77e12baac70226",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2021/aug21.ndk"
+   },
+   {
+    "bytes": 99630,
+    "path": "raw/v2/final_error/gcmt/2021/dec21.ndk",
+    "retrieved_utc": "2026-12-19T04:16:25Z",
+    "sha256": "b54979023f1bb103232dca47985e33f015a72a87d438c3af6318c3d12d09e128",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2021/dec21.ndk"
+   },
+   {
+    "bytes": 115425,
+    "path": "raw/v2/final_error/gcmt/2021/feb21.ndk",
+    "retrieved_utc": "2026-12-19T04:16:26Z",
+    "sha256": "ab12992d59c174922cbf4fb789f28671cf30a2d0734b03fa499ff2e3a85e171e",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2021/feb21.ndk"
+   },
+   {
+    "bytes": 83835,
+    "path": "raw/v2/final_error/gcmt/2021/jan21.ndk",
+    "retrieved_utc": "2026-12-19T04:16:27Z",
+    "sha256": "c9c5977b7cffa904304ba80571f9c7f0e747ee349e3fefd96393629e44e8f3cb",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2021/jan21.ndk"
+   },
+   {
+    "bytes": 85455,
+    "path": "raw/v2/final_error/gcmt/2021/jul21.ndk",
+    "retrieved_utc": "2026-12-19T04:16:28Z",
+    "sha256": "e2a75526635a2618a440c01640f08578aed87d420ab55ebd6c9f03b6e2d7d2be",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2021/jul21.ndk"
+   },
+   {
+    "bytes": 133245,
+    "path": "raw/v2/final_error/gcmt/2021/mar21.ndk",
+    "retrieved_utc": "2026-12-19T04:16:28Z",
+    "sha256": "bc898cb8b108f9dd016be18e5437c82a5a98ae023174224dd96ca7b1fe891b2c",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2021/mar21.ndk"
+   },
+   {
+    "bytes": 94770,
+    "path": "raw/v2/final_error/gcmt/2021/may21.ndk",
+    "retrieved_utc": "2026-12-19T04:16:29Z",
+    "sha256": "814a6c3309094a6edf3320ef4aa4f09f4d9941af6e385fd813cb3b9e467602fc",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2021/may21.ndk"
+   },
+   {
+    "bytes": 89910,
+    "path": "raw/v2/final_error/gcmt/2021/nov21.ndk",
+    "retrieved_utc": "2026-12-19T04:16:30Z",
+    "sha256": "145b4633c1652fcbc6ae7683309a22cfbed69b0cc48940a198510c3f7f8e6fc0",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2021/nov21.ndk"
+   },
+   {
+    "bytes": 75735,
+    "path": "raw/v2/final_error/gcmt/2021/oct21.ndk",
+    "retrieved_utc": "2026-12-19T04:16:30Z",
+    "sha256": "d3d86cde414a8ed38f6baf10deb8504695f571e224eca99e7f39cb90a4e29fe0",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2021/oct21.ndk"
+   },
+   {
+    "bytes": 95580,
+    "path": "raw/v2/final_error/gcmt/2021/sep21.ndk",
+    "retrieved_utc": "2026-12-19T04:16:31Z",
+    "sha256": "693f828a39960c638d7449a6d867f61df842200e665222a37418a0e0e74feed1",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2021/sep21.ndk"
+   },
+   {
+    "bytes": 87075,
+    "path": "raw/v2/final_error/gcmt/2022/jul22.ndk",
+    "retrieved_utc": "2026-12-19T04:16:32Z",
+    "sha256": "934e09d1a05d61d706e7378dbf530625a819c9e5669006d37f8908dab75b72f9",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2022/jul22.ndk"
+   },
+   {
+    "bytes": 93150,
+    "path": "raw/v2/final_error/gcmt/2022/mar22.ndk",
+    "retrieved_utc": "2026-12-19T04:16:32Z",
+    "sha256": "a96217c04ae30197ecfd128921338c4e2e9d4f86cf3e4fade049baab62f85666",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2022/mar22.ndk"
+   },
+   {
+    "bytes": 79785,
+    "path": "raw/v2/final_error/gcmt/2022/may22.ndk",
+    "retrieved_utc": "2026-12-19T04:16:33Z",
+    "sha256": "ef577082b15c3351e83d20b1c0d3fbd8a92d147090af0255fd6863edba7d132a",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2022/may22.ndk"
+   },
+   {
+    "bytes": 89505,
+    "path": "raw/v2/final_error/gcmt/2022/nov22.ndk",
+    "retrieved_utc": "2026-12-19T04:16:34Z",
+    "sha256": "b6b4beaaf1fcdb693b50cecbec5f126da788431037d40dd57b40f1eb2210a7ca",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2022/nov22.ndk"
+   },
+   {
+    "bytes": 129195,
+    "path": "raw/v2/final_error/gcmt/2022/sep22.ndk",
+    "retrieved_utc": "2026-12-19T04:16:35Z",
+    "sha256": "8acb4ec8e1343d6f64aa95e21596abe53f95c2d41860eb8d0841c46227bf3c0c",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2022/sep22.ndk"
+   },
+   {
+    "bytes": 78570,
+    "path": "raw/v2/final_error/gcmt/2023/apr23.ndk",
+    "retrieved_utc": "2026-12-19T04:16:35Z",
+    "sha256": "a53fcea11171fbc7b3fdb3e7fe99b7db06d56d5b84cd1c3ebc401dd651798596",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2023/apr23.ndk"
+   },
+   {
+    "bytes": 72090,
+    "path": "raw/v2/final_error/gcmt/2023/aug23.ndk",
+    "retrieved_utc": "2026-12-19T04:16:36Z",
+    "sha256": "46d2b9ee0ca21d4db6fab399288487c74324d53ec36f6a3476449815852dd6d1",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2023/aug23.ndk"
+   },
+   {
+    "bytes": 129600,
+    "path": "raw/v2/final_error/gcmt/2023/dec23.ndk",
+    "retrieved_utc": "2026-12-19T04:16:37Z",
+    "sha256": "192066f1cfd526163ddaeb4af78a0a46ff6cfa57033e44b83ebf65836d6989ae",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2023/dec23.ndk"
+   },
+   {
+    "bytes": 75330,
+    "path": "raw/v2/final_error/gcmt/2023/feb23.ndk",
+    "retrieved_utc": "2026-12-19T04:16:37Z",
+    "sha256": "2ec7588633ebe8d6f198fc86324e3849bd1148b2bfaabc2d7d5fbfc1673c23f1",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2023/feb23.ndk"
+   },
+   {
+    "bytes": 81000,
+    "path": "raw/v2/final_error/gcmt/2023/jan23.ndk",
+    "retrieved_utc": "2026-12-19T04:16:38Z",
+    "sha256": "764cbff6cc54c322b8c14ca1c8796bf9932566059f11620b83ce59ad23c25eb8",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2023/jan23.ndk"
+   },
+   {
+    "bytes": 70470,
+    "path": "raw/v2/final_error/gcmt/2023/jul23.ndk",
+    "retrieved_utc": "2026-12-19T04:16:39Z",
+    "sha256": "c27fb82418208a6a982cf031b09edb231b4fb29ba9d894c85bed5ecf343e69f8",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2023/jul23.ndk"
+   },
+   {
+    "bytes": 93555,
+    "path": "raw/v2/final_error/gcmt/2023/jun23.ndk",
+    "retrieved_utc": "2026-12-19T04:16:39Z",
+    "sha256": "6668072441b299c22fe0ba6d7977b3255fc298c4d5e324333fca727731865fe3",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2023/jun23.ndk"
+   },
+   {
+    "bytes": 84645,
+    "path": "raw/v2/final_error/gcmt/2023/mar23.ndk",
+    "retrieved_utc": "2026-12-19T04:16:40Z",
+    "sha256": "d3fce9a711fbfdd3266dae832151a508ea17a9a3055b61e8fda79c4d094d4d2d",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2023/mar23.ndk"
+   },
+   {
+    "bytes": 80190,
+    "path": "raw/v2/final_error/gcmt/2023/may23.ndk",
+    "retrieved_utc": "2026-12-19T04:16:41Z",
+    "sha256": "a488dc36bd91d59e5f1b40ea1dea6dae9a8883147e753df678c573b46e7bce58",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2023/may23.ndk"
+   },
+   {
+    "bytes": 89100,
+    "path": "raw/v2/final_error/gcmt/2023/nov23.ndk",
+    "retrieved_utc": "2026-12-19T04:16:42Z",
+    "sha256": "3769efbf7854fc073a7ba4bd3b383c396a87fcda7a8fa14fc42d5473e1853927",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2023/nov23.ndk"
+   },
+   {
+    "bytes": 106920,
+    "path": "raw/v2/final_error/gcmt/2024/apr24.ndk",
+    "retrieved_utc": "2026-12-19T04:16:42Z",
+    "sha256": "337347e5a64919e939f203024b0d85ffa2140b0e48e7a92846ff3d6b54ec7fb3",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2024/apr24.ndk"
+   },
+   {
+    "bytes": 62370,
+    "path": "raw/v2/final_error/gcmt/2024/aug24.ndk",
+    "retrieved_utc": "2026-12-19T04:16:43Z",
+    "sha256": "b32bbba95b9ba06edcd1b3e05ea7bd9ebbace92aeb23eff096ea6e39a5d3badd",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2024/aug24.ndk"
+   },
+   {
+    "bytes": 84645,
+    "path": "raw/v2/final_error/gcmt/2024/dec24.ndk",
+    "retrieved_utc": "2026-12-19T04:16:44Z",
+    "sha256": "6523695c0222bfed7f0d8eee9946264f7b055f493b9d995edb715545f4a3c659",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2024/dec24.ndk"
+   },
+   {
+    "bytes": 75735,
+    "path": "raw/v2/final_error/gcmt/2024/jan24.ndk",
+    "retrieved_utc": "2026-12-19T04:16:44Z",
+    "sha256": "3447330b1608e6c284e2955f70d3da82896404c68f2285d7cc79c4c0086ac3b6",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2024/jan24.ndk"
+   },
+   {
+    "bytes": 78165,
+    "path": "raw/v2/final_error/gcmt/2024/jul24.ndk",
+    "retrieved_utc": "2026-12-19T04:16:45Z",
+    "sha256": "4663c3bf2a1c37b0d7b0bb5c4e9e068130e31ae2c085feca6c8beafc8e4a4324",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2024/jul24.ndk"
+   },
+   {
+    "bytes": 83430,
+    "path": "raw/v2/final_error/gcmt/2024/jun24.ndk",
+    "retrieved_utc": "2026-12-19T04:16:46Z",
+    "sha256": "6dc895f67307e3c7f9a1d61c63d37d32c7d8c57529f05c934ea6cbeb8dbe49e6",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2024/jun24.ndk"
+   },
+   {
+    "bytes": 123525,
+    "path": "raw/v2/final_error/gcmt/2025/aug25.ndk",
+    "retrieved_utc": "2026-12-19T04:16:47Z",
+    "sha256": "6c53f9f85daaeb49336ebb3c5755a0fa1168704da9382abde5e181022f255e86",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2025/aug25.ndk"
+   },
+   {
+    "bytes": 85860,
+    "path": "raw/v2/final_error/gcmt/2025/dec25.ndk",
+    "retrieved_utc": "2026-12-19T04:16:47Z",
+    "sha256": "fe265c7530e49097bd34fa020ec30fab604f7c10e72d943dfbf490c9229c548d",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2025/dec25.ndk"
+   },
+   {
+    "bytes": 91125,
+    "path": "raw/v2/final_error/gcmt/2025/feb25.ndk",
+    "retrieved_utc": "2026-12-19T04:16:48Z",
+    "sha256": "44230491162256e7943fa780f200ba081033e742dfdf7a0925bd23ae3d014532",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2025/feb25.ndk"
+   },
+   {
+    "bytes": 110970,
+    "path": "raw/v2/final_error/gcmt/2025/jan25.ndk",
+    "retrieved_utc": "2026-12-19T04:16:49Z",
+    "sha256": "50a2894eae1f4b3cc0ce6cb8df821413304ef54aaad185194d8d745b23b2cd6d",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2025/jan25.ndk"
+   },
+   {
+    "bytes": 129600,
+    "path": "raw/v2/final_error/gcmt/2025/jul25.ndk",
+    "retrieved_utc": "2026-12-19T04:16:49Z",
+    "sha256": "aa40325af20a86d56f9eb29b40ca2430a5f3e55bcb1c2d28ab44715825c92a64",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2025/jul25.ndk"
+   },
+   {
+    "bytes": 68445,
+    "path": "raw/v2/final_error/gcmt/2025/mar25.ndk",
+    "retrieved_utc": "2026-12-19T04:16:50Z",
+    "sha256": "f45b496f74a5a12695406757b8bed2c8a5f082d4dfebff9f68aa82f429ed6c3d",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2025/mar25.ndk"
+   },
+   {
+    "bytes": 82215,
+    "path": "raw/v2/final_error/gcmt/2025/may25.ndk",
+    "retrieved_utc": "2026-12-19T04:16:51Z",
+    "sha256": "99e6af8268c4cf70d86bd49f068f2637238cc4cf56d4e83678463f4cfc56a52d",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2025/may25.ndk"
+   },
+   {
+    "bytes": 93960,
+    "path": "raw/v2/final_error/gcmt/2025/oct25.ndk",
+    "retrieved_utc": "2026-12-19T04:16:52Z",
+    "sha256": "e0722eb2e8f58b6b1f133042c00592eec445a94a9ae61f74d059b95006ba2c3e",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2025/oct25.ndk"
+   },
+   {
+    "bytes": 91935,
+    "path": "raw/v2/final_error/gcmt/2025/sep25.ndk",
+    "retrieved_utc": "2026-12-19T04:16:52Z",
+    "sha256": "6dfa6d7d80e185d2adcc4006a717961945dfbfa4cb9ba15f6e5b08d9d84cb170",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_MONTHLY/2025/sep25.ndk"
+   },
+   {
+    "bytes": 194805,
+    "path": "raw/v2/final_error/gcmt/qcmt.ndk",
+    "retrieved_utc": "2026-12-19T04:16:53Z",
+    "sha256": "4772dae4a66008e427d083b8a46f4280b91802204788dd2ed46e0e56935b0a39",
+    "url": "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_QUICK/qcmt.ndk"
+   }
+  ],
+  "licence": "Global CMT Project catalogue (Lamont-Doherty Earth Observatory): freely available for research use with citation; no formal licence is stated",
+  "note": "qcmt.ndk is the quick-CMT file, updated daily: the pinned copy is the snapshot retrieved"
+ },
+ "version": "final-error-1",
+ "wphase": {
+  "citation": "USGS NEIC W-phase moment tensors (ComCat); method: Kanamori, H. and L. Rivera (2008), Geophys. J. Int. 175, 222-238; Hayes, G. P., L. Rivera and H. Kanamori (2009), Seismol. Res. Lett. 80(5), 817-822",
+  "licence": "Public domain (U.S. Government work; USGS National Earthquake Information Center)",
+  "source": "the pinned ComCat details (data/v2/magstream/events.json)"
+ }
+}

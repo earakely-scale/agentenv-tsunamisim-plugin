@@ -104,3 +104,30 @@ def calibration_of_cost(rows: list[dict]) -> dict:
             "mean_diff": float(d.mean()) if n else math.nan, "se": se,
             "z": float(d.mean() / se) if n > 1 and se > 0 else math.nan,
             "ratio": float(c.sum() / e.sum()) if n and e.sum() > 0 else math.nan}
+
+
+# ---------------------------------------------------------------- the oracle's standard-error certificate
+
+SE_TOL = 0.015               # decision 8: SE <= 0.015 on every scored probability
+CERT_KEYS = ("a1", "a2", "a3", "b", "p")
+
+
+def se_certificate(tables: dict, tol: float = SE_TOL) -> dict:
+    """The Monte Carlo standard error of an importance-sampled oracle (continuous truth, decision 8), per
+    (zone, threshold, minute) cell, against ``tol``.
+
+    The tables' delta-method SE of p is exactly 0 when the weights collapse onto one catalogue row, which is the
+    worst case, not the best. So a cell's SE is the larger of that and a smoothed Kish bound sqrt(q~(1 - q~) / ESS),
+    with q the cell's probability closest to 1/2 among a1, a2, a3, b and p, and q~ = (q ESS + 1/2) / (ESS + 1)
+    (one pseudo-observation split evenly), which stays positive at ESS = 1. A cell passes if that SE <= tol."""
+    ess = np.asarray(tables["ess"], np.float64)[None, None, :]
+    q = np.stack([np.asarray(tables[k], np.float64) for k in CERT_KEYS])
+    q = np.take_along_axis(q, np.argmin(np.abs(q - 0.5), axis=0)[None], axis=0)[0]
+    qt = (q * ess + 0.5) / (ess + 1.0)
+    se = np.maximum(np.asarray(tables["p_se"], np.float64), np.sqrt(qt * (1.0 - qt) / ess))
+    ok = se <= tol
+    minute_ok = ok.all(axis=(0, 1))
+    bad = np.flatnonzero(~minute_ok)
+    return {"tol": tol, "all_ok": bool(ok.all()), "share_cells_ok": float(ok.mean()),
+            "share_minutes_ok": float(minute_ok.mean()), "first_failing_minute_index": int(bad[0]) if bad.size else None,
+            "max_se": float(se.max()), "se_by_minute_max": se.max(axis=(0, 1))}

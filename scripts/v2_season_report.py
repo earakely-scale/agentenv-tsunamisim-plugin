@@ -48,7 +48,7 @@ from tsunamisim_v2 import regret as RG
 SEASONS = ROOT / "runs" / "v2" / "seasons"
 POLICIES = ("R0", "R1", "R2", "R3", "bayes")
 GATE_RHO_R3 = 0.25
-REPORT_VERSION = "v2-season-report-1"
+REPORT_VERSION = "v2-season-report-2"
 
 
 def log(msg: str) -> None:
@@ -159,7 +159,8 @@ def report(season_dir: Path) -> dict:
     rows.sort(key=lambda r: r["index"])
     pols = [p for p in POLICIES if rows and all(p in r["policies"] for r in rows)]
     rr = [{p: r["policies"][p]["R"] for p in pols} for r in rows]
-    out = {"report_version": REPORT_VERSION, "label": "DRY RUN" if dry else "season", "dry_run": dry,
+    label = "DRY RUN" if dry else ("DEBUG (catalogue mode)" if man["season"]["mode"] == "catalogue" else "season")
+    out = {"report_version": REPORT_VERSION, "label": label, "dry_run": dry,
            "season": man["season"]["season"], "mode": man["season"]["mode"], "n_episodes_manifest": man["n_episodes"],
            "n_rows": len(rows), "policies": pols}
     if not rows or "R0" not in pols:
@@ -173,7 +174,9 @@ def report(season_dir: Path) -> dict:
     r3 = rho["rho"].get("R3")
     out["gate"] = {"name": "headroom rho(R3) >= 0.25", "rho_R3": r3,
                    "pass": (r3 is not None and r3 >= GATE_RHO_R3), "n": len(rows),
-                   "note": "DRY RUN: not a gate result" if dry else "on the season as generated"}
+                   "note": ("DRY RUN: not a gate result" if dry else
+                            "catalogue mode: not a gate result" if man["season"]["mode"] == "catalogue" else
+                            "on the season as generated")}
     out["skill"] = {p: scoring.skill([{"C": r["policies"][p]["C"], "C_idle": r["policies"][p]["C_idle"],
                                        "stratum": r["policies"][p]["stratum"], "fa": r["policies"][p]["fa"],
                                        "fa_zone_hours": r["policies"][p]["fa_zone_hours"]} for r in rows])["overall"]
@@ -184,6 +187,41 @@ def report(season_dir: Path) -> dict:
         out["bayes_regret_total"] = float(sum(x["bayes"] for x in rr))
     out["strata"] = {s: sum(1 for r in rows if r["policies"]["R0"]["stratum"] == s) for s in ("threat", "advisory",
                                                                                              "null")}
+    out["oracle_quality"] = oracle_quality(season_dir, man)
+    return out
+
+
+ESS_MINUTES = (5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 360, 720, 1439)
+
+
+def oracle_quality(season_dir: Path, man: dict) -> dict:
+    """ESS over time and, for continuous truth (decision 8), the SE certificate (``regret.se_certificate``). In
+    catalogue mode the collapse of the weights is the exact posterior, so no certificate applies."""
+    ess, cert = [], []
+    for r in man["episodes"]:
+        res = O.read_result(season_dir / r["oracle"]["path"])
+        m = np.rint((res.t_grid - res.origin) / 60.0).astype(int)
+        e = np.asarray(res.tables["ess"], np.float64)
+        ess.append([float(e[np.flatnonzero(m >= k)[0]]) if (m >= k).any() else float("nan") for k in ESS_MINUTES])
+        if man["season"]["mode"] == "continuous":
+            c = RG.se_certificate(res.tables)
+            first = c["first_failing_minute_index"]
+            cert.append({"all_ok": c["all_ok"], "share_cells_ok": c["share_cells_ok"],
+                         "share_minutes_ok": c["share_minutes_ok"], "max_se": c["max_se"],
+                         "first_failing_minute": None if first is None else int(m[first])})
+    a = np.array(ess)
+    out = {"ess_minutes": list(ESS_MINUTES),
+           "ess_quantiles": {q: [round(float(x), 2) for x in np.nanquantile(a, float(q), axis=0)]
+                             for q in ("0.1", "0.5", "0.9")} if a.size else {}}
+    if cert:
+        ff = [c["first_failing_minute"] for c in cert if c["first_failing_minute"] is not None]
+        out["se_certificate"] = {
+            "tol": RG.SE_TOL, "n": len(cert), "share_episodes_all_ok": float(np.mean([c["all_ok"] for c in cert])),
+            "share_cells_ok": float(np.mean([c["share_cells_ok"] for c in cert])),
+            "share_minutes_ok": float(np.mean([c["share_minutes_ok"] for c in cert])),
+            "first_failing_minute_quantiles": ([float(x) for x in np.quantile(ff, (0.1, 0.5, 0.9))] if ff else None)}
+    else:
+        out["se_certificate"] = {"note": "catalogue mode (tests and debugging): the posterior is exact; no certificate"}
     return out
 
 

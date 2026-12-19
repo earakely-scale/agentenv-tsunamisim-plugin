@@ -143,3 +143,58 @@ def test_report_and_sbc_label_dry_runs(toy):
     assert s["reliability"]["n_pairs"] == N_EP * 46 * 3 * len(O.SBC_CHECK_MIN)
     lv = RG.levels_from_log({"products": []}, ["a"], np.array([0.0]))
     assert lv.tolist() == [[0]]
+
+
+def test_streams_carry_the_final_solution_layer(toy):
+    """Decision 15: the generator draws the hidden final solution from its own stream, the manifest keeps the draw
+    (hidden), and the oracle integrates over the same layer."""
+    from tsunamisim_v2 import magstream as MS
+
+    gen, cfg = toy["gen"], toy["cfg"]
+    layer = json.loads(Path(cfg.inputs["final_error"]).read_text())["layer"]
+    assert MS.layer_on(layer)
+    for row in toy["man"]["episodes"]:
+        sc = gen.scenario_of(cfg, gen.Physics(cfg), row["index"], row["scenario"]["row"])
+        origin = D.iso_to_epoch(row["real_day"]["origin_utc"])
+        scen = O.magstream_scenario(sc["mw"], sc["hypo"], sc["geom"], origin)
+        _, delta = MS.final_solution(scen, layer, gen.rng_of(cfg.seed, row["index"], gen.STREAM_FINAL))
+        assert row["scenario"]["final_error_delta"] == {k: round(v, 6) for k, v in delta.items()}
+        res = O.read_result(cfg.dir / row["oracle"]["path"])
+        assert res.meta["final_error_layer"] == {k: float(layer[k]) for k in MS.FINAL_KEYS}
+    rep = T.load_script("v2_season_report")
+    q = rep.oracle_quality(cfg.dir, toy["man"])
+    assert "catalogue mode" in q["se_certificate"]["note"]
+    assert len(q["ess_quantiles"]["0.5"]) == len(rep.ESS_MINUTES)
+
+
+def test_continuous_draws_on_a_sub_store_are_restricted_and_reindexed():
+    """Dry runs: a continuous truth is the first prior draw whose unit sources the sub-store holds, re-indexed to
+    store rows; with a full store it is the first draw."""
+    from types import SimpleNamespace
+
+    from tsunamisim_v2 import faults, prior
+
+    gen = T.load_script("v2_generate_season")
+    params = prior.load_params(gen.ZONE)
+    basis = faults.load_basis(gen.ZONE)
+    pr = prior.Prior(params, basis)
+    cfg = SimpleNamespace(mode="continuous", season="t", seed=12345)
+    half = [k for k, u in enumerate(basis.sources) if u.col < basis.n_cols // 2]
+    full = SimpleNamespace(prior=pr, basis=basis, unit_rows=None, params=params, cat=SimpleNamespace(gauge_ids=["a"]))
+    sub = SimpleNamespace(**{**vars(full), "unit_rows": {u: j for j, u in enumerate(half)}})
+    inv = {j: u for u, j in sub.unit_rows.items()}
+    attempts = []
+    for i in range(6):
+        a = gen.scenario_of(cfg, full, i, 0)
+        assert a["prior_attempt"] == 0
+        b = gen.scenario_of(cfg, sub, i, 0)
+        b2 = gen.scenario_of(cfg, sub, i, 0)
+        assert np.array_equal(b["units"], b2["units"]) and np.array_equal(b["slip"], b2["slip"])
+        orig = [inv[int(j)] for j in b["units"]]
+        assert all(basis.sources[u].col < basis.n_cols // 2 for u in orig)
+        g = O.source_geometry(basis, orig, b["slip"])
+        assert g["centroid"] == pytest.approx(b["geom"]["centroid"])
+        attempts.append(b["prior_attempt"])
+        if b["prior_attempt"] == 0:
+            assert np.array_equal(orig, a["units"])
+    assert max(attempts) > 0

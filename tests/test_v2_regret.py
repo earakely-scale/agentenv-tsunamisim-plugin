@@ -76,3 +76,29 @@ def test_calibration_of_cost():
     c = RG.calibration_of_cost(rows)
     assert c["mean_diff"] == pytest.approx(0.5 / 3) and c["ratio"] == pytest.approx(3.0 / 2.5)
     assert c["se"] == pytest.approx(np.std([0.5, -0.5, 0.5], ddof=1) / math.sqrt(3))
+
+
+def test_se_certificate_hand_cases():
+    """Minute 0: the weights sit on one row (ESS 1, every probability 0 or 1, delta-method SE 0): the smoothed Kish
+    bound fails it. Minute 1: ESS 10,000 and p = 1/2: SE 0.005 passes. Minute 2: ESS 50, every probability 0:
+    q~ = 0.5 / 51, SE 0.0137 passes; at ESS 40 it would be 0.0171 and fail."""
+    Z, K, T = 2, 3, 3
+    ess = np.array([1.0, 10000.0, 50.0])
+    tb = {k: np.zeros((Z, K, T)) for k in RG.CERT_KEYS}
+    tb["p"][:, :, 0] = 1.0
+    tb["b"][:, :, 0] = 1.0
+    tb["p"][:, :, 1] = 0.5
+    tb["p_se"] = np.zeros((Z, K, T))
+    tb["ess"] = ess
+    c = RG.se_certificate(tb)
+    se = c["se_by_minute_max"]
+    assert se[0] == pytest.approx(math.sqrt(0.75 * 0.25))
+    assert se[1] == pytest.approx(math.sqrt((5000.5 / 10001) * (5000.5 / 10001) / 10000))
+    q = 0.5 / 51
+    assert se[2] == pytest.approx(math.sqrt(q * (1 - q) / 50))
+    assert not c["all_ok"] and c["first_failing_minute_index"] == 0
+    assert c["share_minutes_ok"] == pytest.approx(2 / 3)
+    tb["ess"] = np.array([1.0, 10000.0, 40.0])
+    assert RG.se_certificate(tb)["share_minutes_ok"] == pytest.approx(1 / 3)
+    tb["p_se"][0, 0, 1] = 0.02                         # the delta-method SE counts when it is the larger
+    assert RG.se_certificate(tb)["share_minutes_ok"] == 0.0

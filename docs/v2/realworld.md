@@ -322,11 +322,115 @@ run once more. The held-out set has now been seen twice, so a clean re-test need
 
 Recommendation: **C**, and **B** when new events accrue.
 
+### Final-solution error layer (decision 15)
+
+**Decision** (the lead, 2026-12-18; it becomes PLAN decision 15 at merge):
+
+1. **Truth mode.** M2 uses continuous mode, as decision 8 already says: truth is a fresh prior draw, and the oracle
+   uses the catalogue as an importance proposal, with SE ≤ 0.015 on every scored probability. Catalogue mode stays
+   only as a test and debug mode: it is never the default and never used for a gate. This also removes the exploit
+   of an agent that holds the catalogue matching rows.
+2. **A hidden released-solution error layer.** Released moment tensors and finite faults describe a source that
+   differs from the true slip. Each episode gets a hidden "final solution" error between the true source and what
+   the products report: centroid (horizontal and depth), strike, dip, rake and Mw. Every released solution scatters
+   around that final solution, keeping magstream's existing within-history model. The oracle integrates the layer
+   exactly: Sherman–Morrison for the Gaussian terms, a short quadrature for Mw.
+3. **Calibrate it from data, not from guesses.**
+   - (a) Point-source spreads come from independent solutions of the same M ≥ 7 events, 2014 on: USGS W-phase,
+     GCMT and the USGS finite-fault centroid. The inter-catalogue spread is a lower bound on the error against the
+     truth.
+   - (b) A tsunami-level check: in the synthetic world, the DART log-ratio of a forecast from the released solution
+     against the truth should be about the real source-error spread, σ_src² ≈ σ_M1b² − σ_M1a². The provisional
+     round-4 numbers are 0.65 and 0.47, so σ_src ≈ 0.45. Report (a) and (b), and do not tune one to the other.
+
+**What the layer does** (`magstream.final_solution`):
+
+- The generator draws seven standard normals from its own stream, which gives the episode's final solution F.
+- The true centroid moves north and east by N(0, σ_h²) km each and down by N(0, σ_z²) km.
+- Strike, dip and rake move by N(0, σ²) degrees each, and Mw by N(0, σ_Mw²).
+- The hypocentre does not move: origin rows still scatter around it.
+- The stream is then `sample(F, ...)`. magstream's spreads were fitted against ComCat's final solution, not against
+  the truth, so F is what those spreads describe.
+- The draw is kept in the hidden manifest row.
+
+**Calibration (a)** (`scripts/v2_final_error.py fit` writes `data/v2/magstream/final_error.json`). There are three
+solutions per event:
+
+- **W:** the final USGS W-phase moment tensor, from the pinned ComCat histories (177 events).
+- **G:** the GCMT centroid moment tensor (176 matched). ComCat holds GCMT only to mid-2016, so these are new GCMT
+  NDK files, pinned.
+- **F:** the USGS finite-fault model (135 events), new FSP files, pinned. Its centroid is the moment centroid, its
+  plane the dominant segment's, and its rake the moment-weighted mean.
+
+The method:
+
+- Each moment tensor's nodal plane is matched to the finite-fault plane.
+- Robust (MAD) variances of the pairwise differences give V_WG, V_WF and V_GF.
+- The three-cornered hat, σ_W² = (V_WG + V_WF − V_GF)/2, separates the W-phase's own error, assuming independent
+  errors.
+- The layer comes from the 67 shallow-thrust events (rake 45–135° on the matched plane, W-phase centroid at most
+  70 km deep). All 135 events give nearly the same numbers.
+- Strike and dip are the exception. USGS finite-fault models take their plane from the W-phase nodal plane, so W and
+  F share that error: V_WF is only 2.4° in strike, and the hat puts the finite fault's strike error at 0. For those
+  two, the layer is sd(W − G)/√2, the W–GCMT pair with equal variances.
+
+| Layer component | Value | Bootstrap 90% range (W, hat) | Pairwise robust sd WG / WF / GF |
+|---|---|---|---|
+| Horizontal, per axis | 14.4 km | 9.4–17.2 km | 19.6 / 17.6 / 16.7 km |
+| Depth | 5.5 km | 1.9–7.7 km | 6.8 / 8.0 / 7.0 km |
+| Strike | 4.3° (WG/√2; the hat gives 3.2°) | 0–5.6° (hat) | 6.1 / 2.4 / 4.7° |
+| Dip | 3.2° (WG/√2; the hat gives 2.6°) | 0–3.6° (hat) | 4.6 / 2.9 / 4.0° |
+| Rake | 7.7° | 4.6–10.0° | 10.1 / 7.6 / 6.5° |
+| Mw | 0.033 | 0.013–0.040 | 0.042 / 0.045 / 0.040 |
+
+**From a lower bound to the truth.**
+
+- Errors shared by all three solutions cancel in every difference: the 1-D Earth models, the station geometry, and
+  the point-source or smooth-slip picture of a heterogeneous rupture. So the hat gives a lower bound on the error of
+  ComCat's final solution against the true source.
+- The layer uses that lower bound as it is, with no inflation. Check (b) measures how much it leaves out.
+- For comparison, the within-history spreads magstream had before are 1 km (W-phase centroid) and 0.5–1°
+  (mechanism), about 15 and 5 times smaller.
+
+**Check (b)** (`scripts/v2_final_error.py check` writes `data/v2/magstream/final_error_check.json`). This is a
+DRY RUN on the partial store: 255 of 602 unit sources, from the physics agent's earlier receiver set.
+
+- 253 synthetic events, prior draws restricted to the store, Mw 7.50–9.18 with a median of 7.81. 44 events had no
+  W-phase release within 24 h, and 3 had a forecast source off the store.
+- The forecast turns a point solution into the prior's median rupture (Allen & Hayes length and width), centred on
+  the unit source nearest the centroid, with uniform slip carrying the moment.
+- Each spread below is of log(forecast peak / true peak), over the DARTs with a true peak of at least 1 cm (8,880
+  DART-events), with M1's peak window.
+
+| Forecast from | sd of log ratio | Between-event sd | Mean |
+|---|---|---|---|
+| The released final W-phase solution, with the layer | 0.44 | 0.40 | −0.19 |
+| The released solution, without the layer | 0.41 | 0.37 | −0.18 |
+| The exact true point source (shape error alone) | 0.34 | 0.29 | −0.14 |
+
+How to read it:
+
+- A forecast from the released solution misses the true DART peaks by 0.44 in log, against σ_src ≈ 0.45 from M1.
+- Most of that is the forecast's own shape error: a uniform median rupture against heterogeneous slip.
+- The released solution's error adds √(0.44² − 0.34²) = 0.27 with the layer, and 0.22 without it.
+- The real σ_src mixes both parts, since a USGS source also has the wrong shape. So the total (0.44) is the closer
+  analogue.
+- This rests on a partial store biased to small events. It is repeated on the full store when greens.npz exists:
+  `scripts/v2_final_error.py check --store <greens.npz>`, which takes seconds.
+
+**magstream's own tests** pass unchanged. Its held-out gate is not re-run: decision 12 requires a fresh re-test
+later.
+
+The continuous-mode dry run with the layer (DRY RUN dry2), and why its oracle cannot yet be certified, are in
+[oracle.md](oracle.md).
+
 ## Data pins and licences
 
 | Data | Where | Licence | nc |
 |---|---|---|---|
 | USGS ComCat event histories (179 M ≥ 7 events) | `data/v2/magstream/events.json` (URL, SHA-256 per file); raw under `raw/v2/magstream/` | Public domain (U.S. Government work) | false |
+| GCMT catalogue, NDK (87 monthly files 2014–2025 and the quick-CMT file for 2026; layer calibration) | `data/v2/magstream/final_error_sources.json` (URL, SHA-256, citation); raw under `raw/v2/final_error/gcmt/` | Global CMT Project: free for research use with citation (Dziewonski et al. 1981; Ekström et al. 2012); no formal licence stated | false |
+| USGS finite-fault models, FSP (135 events; layer calibration) | `data/v2/magstream/final_error_sources.json`; raw under `raw/v2/final_error/ffm/` | Public domain (U.S. Government work) | false |
 | NOAA NDBC DART yearly files (41 stations) | `data/v2/realdays/manifest.json`; raw under `raw/v2/realdays/dart/` | NDBC: public domain. Partner-owned stations (JMA, BoM, FERHRI, PMEL 4G): "distributed openly by NOAA NDBC; no separate licence stated" (V1's wording) | false |
 | NOAA CO-OPS water levels and predictions (23 stations) | `data/v2/realdays/manifest.json` | Public domain (U.S. Government work) | false |
 | IOC Sea Level Station Monitoring Facility (39 stations) | `data/v2/realdays/manifest.json` | CC BY-NC 4.0 | **true** |

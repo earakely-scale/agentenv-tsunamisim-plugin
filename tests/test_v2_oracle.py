@@ -85,6 +85,137 @@ def test_comcat_loglik_equals_magstream_logpdf(seed):
             assert got[i, j] == pytest.approx(want, rel=1e-10, abs=1e-8), (i, j)
 
 
+# ---------------------------------------------------------------- the final-solution layer (decision 15)
+
+LAYER = {"sd_horizontal_km": 15.0, "sd_depth_km": 8.0, "sd_strike": 7.0, "sd_dip": 4.0, "sd_rake": 9.0, "sd_mw": 0.08}
+ZERO = dict.fromkeys(MS.FINAL_KEYS, 0.0)
+LAYER_TIMES = ORIGIN + 60.0 * np.array([4, 15, 31, 90, 600, 1439])
+
+
+def _layer_rows(seed=7):
+    """A stream drawn around a moved final solution, with moment tensors in it."""
+    cat = toy_catalogue(n=8, seed=seed)
+    f, _ = MS.final_solution(scen(cat, 2), LAYER, np.random.default_rng(seed))
+    for s in range(seed, seed + 200):
+        rows = MS.sample(f, MS_PARAMS, s)
+        if sum(r["product"] == "moment-tensor" for r in rows) >= 2:
+            return cat, rows
+    raise AssertionError("no stream with moment tensors")
+
+
+def _fake(cat, i, k, **cols):
+    """k copies of catalogue row i (only what the ComCat likelihood reads), with some columns replaced."""
+    from types import SimpleNamespace
+
+    d = {"mw": np.full(k, cat.mw[i]), "hypo": np.tile(cat.hypo[i], (k, 1)),
+         "centroid": np.tile(cat.centroid[i], (k, 1)), "mech": np.tile(cat.mech[i], (k, 1))}
+    d.update(cols)
+    return SimpleNamespace(n=k, **d)
+
+
+def _log_trapz(ll, logw, h):
+    a = ll + logw[:, None]
+    m = a.max(axis=0)
+    return m + np.log(np.trapezoid(np.exp(a - m), dx=h, axis=0))
+
+
+def _norm_logw(x, s):
+    return -0.5 * (x / s) ** 2 - math.log(s * math.sqrt(2 * math.pi))
+
+
+def test_final_solution_draw():
+    cat = toy_catalogue(n=4, seed=1)
+    sc = scen(cat, 0)
+    assert MS.final_solution(sc, None, np.random.default_rng(0)) == (sc, {})
+    assert MS.final_solution(sc, ZERO, np.random.default_rng(0)) == (sc, {})
+    f1, d1 = MS.final_solution(sc, LAYER, np.random.default_rng(3))
+    f2, d2 = MS.final_solution(sc, LAYER, np.random.default_rng(3))
+    assert f1 == f2 and d1 == d2
+    assert (f1.lat, f1.lon, f1.depth_km) == (sc.lat, sc.lon, sc.depth_km)        # the hypocentre stays
+    assert f1.mw == pytest.approx(sc.mw + d1["dmw"])
+    assert f1.centroid[2] == pytest.approx(sc.centroid[2] + d1["dz_km"])
+    dn, de = MS.offsets_km(sc.centroid[0], sc.centroid[1], f1.centroid[0], f1.centroid[1])
+    assert (dn, de) == (pytest.approx(d1["dn_km"], abs=1e-6), pytest.approx(d1["de_km"], abs=0.01))
+    z = np.array([[v for v in MS.final_solution(sc, LAYER, np.random.default_rng(s))[1].values()]
+                  for s in range(4000)])
+    want = [LAYER["sd_horizontal_km"], LAYER["sd_horizontal_km"], LAYER["sd_depth_km"], LAYER["sd_strike"],
+            LAYER["sd_dip"], LAYER["sd_rake"], LAYER["sd_mw"]]
+    assert np.allclose(z.std(axis=0), want, rtol=0.05)
+    assert np.allclose(z.mean(axis=0), 0.0, atol=0.1 * np.array(want))
+
+
+def test_layer_with_zero_spreads_is_the_plain_density():
+    cat, rows = _layer_rows()
+    tiny = dict(ZERO, sd_horizontal_km=1e-9, sd_depth_km=1e-9, sd_strike=1e-9, sd_dip=1e-9, sd_rake=1e-9)
+    got = O.comcat_loglik(rows, cat, MS_PARAMS, ORIGIN, LAYER_TIMES, layer=tiny)
+    want = O.comcat_loglik(rows, cat, MS_PARAMS, ORIGIN, LAYER_TIMES)
+    assert np.allclose(got, want, rtol=1e-10, atol=1e-7)
+
+
+@pytest.mark.parametrize("key", ["sd_mw", "sd_depth_km", "sd_strike", "sd_dip", "sd_rake"])
+def test_layer_marginal_matches_quadrature_1d(key):
+    """One component of the layer at a time: the oracle's marginal against a fine trapezoid over F's coordinate,
+    each grid point scored by the plain (layer-off) density."""
+    cat, rows = _layer_rows()
+    lay = dict(ZERO, **{key: LAYER[key]})
+    got = O.comcat_loglik(rows, cat, MS_PARAMS, ORIGIN, LAYER_TIMES, layer=lay)
+    s = LAYER[key]
+    for i in (2, 5):
+        if key == "sd_mw":
+            h = s / 400
+            x = np.arange(-8 * s, 8 * s + h / 2, h)
+            fake = _fake(cat, i, x.size, mw=cat.mw[i] + x)
+        else:
+            # the likelihood in this coordinate is a narrow peak: integrate over a fine grid around it
+            col = {"sd_depth_km": ("centroid", 2), "sd_strike": ("mech", 0), "sd_dip": ("mech", 1),
+                   "sd_rake": ("mech", 2)}[key]
+            h = s / 2000
+            x = np.arange(-8 * s, 8 * s + h / 2, h)
+            arr = np.tile(getattr(cat, col[0])[i], (x.size, 1))
+            arr[:, col[1]] += x
+            fake = _fake(cat, i, x.size, **{col[0]: arr})
+        ll = O.comcat_loglik(rows, fake, MS_PARAMS, ORIGIN, LAYER_TIMES)
+        want = _log_trapz(ll, _norm_logw(x, s), h)
+        assert np.allclose(got[i], want, atol=2e-3), (key, i, got[i] - want)
+
+
+def test_layer_marginal_matches_quadrature_horizontal():
+    """The horizontal centroid shift (2-D): F's centroid moved by (dn, de) km, as the generator moves it."""
+    cat, rows = _layer_rows()
+    lay = dict(ZERO, sd_horizontal_km=LAYER["sd_horizontal_km"])
+    got = O.comcat_loglik(rows, cat, MS_PARAMS, ORIGIN, LAYER_TIMES, layer=lay)
+    s = LAYER["sd_horizontal_km"]
+    i = 2
+    # a trapezoid sum is spectrally accurate on these Gaussian peaks once the step is below their width (>= 0.4 km)
+    h = 0.4
+    g = np.arange(-8 * s, 8 * s + h / 2, h)
+    dn, de = np.meshgrid(g, g, indexing="ij")
+    dn, de = dn.ravel(), de.ravel()
+    lat0, lon0 = cat.centroid[i, 0], cat.centroid[i, 1]
+    lat = lat0 + np.degrees(dn / 6371.0)                  # magstream.move_km, vectorised
+    lon = lon0 + np.degrees(de / (6371.0 * np.cos(np.radians(0.5 * (lat + lat0)))))
+    cen = np.column_stack([lat, lon, np.full(dn.size, cat.centroid[i, 2])])
+    ll = O.comcat_loglik(rows, _fake(cat, i, dn.size, centroid=cen), MS_PARAMS, ORIGIN, LAYER_TIMES)
+    a = ll + (_norm_logw(dn, s) + _norm_logw(de, s))[:, None]
+    m = a.max(axis=0)
+    want = m + np.log(np.exp(a - m).sum(axis=0) * h * h)
+    assert np.allclose(got[i], want, atol=5e-3), got[i] - want
+
+
+def test_layer_components_add():
+    """The components are independent, so the marginal with every component on is the sum of the one-component
+    gains (each checked against quadrature above)."""
+    cat, rows = _layer_rows()
+    none = O.comcat_loglik(rows, cat, MS_PARAMS, ORIGIN, LAYER_TIMES)
+    full = O.comcat_loglik(rows, cat, MS_PARAMS, ORIGIN, LAYER_TIMES, layer=LAYER)
+    gain = np.zeros_like(none)
+    for k in ("sd_mw", "sd_depth_km", "sd_strike", "sd_dip", "sd_rake"):
+        gain += O.comcat_loglik(rows, cat, MS_PARAMS, ORIGIN, LAYER_TIMES, layer=dict(ZERO, **{k: LAYER[k]})) - none
+    h2 = dict(ZERO, sd_horizontal_km=LAYER["sd_horizontal_km"])
+    gain += O.comcat_loglik(rows, cat, MS_PARAMS, ORIGIN, LAYER_TIMES, layer=h2) - none
+    assert np.allclose(full, none + gain, atol=1e-8)
+
+
 def test_visible_rows_drops_what_the_session_hides():
     rows = [{"source": "us"}, {"source": "pt"}, {"source": "us", "withheld": True}, {"source": "at",
                                                                                       "release_suspect": True}]
