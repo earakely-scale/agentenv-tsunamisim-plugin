@@ -225,13 +225,41 @@ One zone end to end, from catalogue to regret. Each component has its own gate:
 | Green's functions (`greens.py`) | One 24-h linear run per unit source at 4′ (or reciprocity: one adjoint run per receiver), sampled at every DART, gauge and zone point | Superposition: the sum of unit runs matches a direct composite run within 1%. 2025 Kamchatka and 2006 Kuril, with their finite-fault models projected on the basis, match direct runs within 5% at DARTs |
 | Prior (`prior.py`) | Tapered Gutenberg-Richter in Mw 7.5–9.3, area scaling (Allen & Hayes 2017), hypocentre position, k⁻² stochastic slip with log-normal marginals (Mai & Beroza 2002; LeVeque et al. 2016) | Prior predictive covers the NCEI historical tsunami record for the zone (DART peaks of 2006, 2007, 2025; Hawaii amplitudes since 1952) |
 | Catalogue (`catalogue.py`) | N ≈ 20,000 scenarios, outcomes (Y, T_z, T_end) per zone and threshold | Stable to N: Bayes risk changes under 2% from 10k to 20k |
-| Real days (`realday.py`) | About 365 days from 2016–2025 with records for the zone's DARTs and all V1 zone gauges (V1 fetch code); AR(2) noise per station-day; outage masks | Noise model whiteness (Ljung-Box on held-out windows) |
-| DART emulator (`dartsim.py`) | NOAA detection algorithm, event-mode durations, V1 release model | On V1's events, triggers within ±1 min of the real trigger for 90% of DART-events |
-| Magnitude stream (`magstream.py`) | Release delay, magnitude type and error of each successive solution against final Mw, fitted on ComCat histories of M ≥ 7 events from 2014 on (about 150 events) | Held-out calibration: 90% intervals cover 85–95% of held-out first and W-phase magnitudes; delay distributions pass KS at 5% |
+| Real days (`realday.py`) | About 365 days from 2016–2025 with records for the zone's DARTs and all V1 zone gauges (V1 fetch code); AR(2) noise per station-day; outage masks | ~~Noise model whiteness (Ljung-Box on held-out windows)~~ failed; restated by decision 12 (predictive calibration) |
+| DART emulator (`dartsim.py`) | NOAA detection algorithm, event-mode durations, V1 release model | ~~On V1's events, triggers within ±1 min of the real trigger for 90% of DART-events~~ failed (72.2%); restated by decision 12 (distributional) |
+| Magnitude stream (`magstream.py`) | Release delay, magnitude type and error of each successive solution against final Mw, fitted on ComCat histories of M ≥ 7 events from 2014 on (about 150 events) | Held-out calibration: 90% intervals cover 85–95% of held-out first and W-phase magnitudes; delay distributions pass KS at 5%. Failed 3 of 9 checks; restated by decision 12 (binomial tolerance, Holm), with a fresh re-test |
 | Oracle (`oracle.py`) | Enumeration and tables as above | Simulation-based calibration on 500 episodes: reliability of P(Y ≥ θ) within ±0.03 per decile; Bayes policy regret 0 |
 | Event dirs (`eventdir.py`) | V1 format as above | V1 `Session` plays them with all 12 tools; V1 data loaders validate; a red-team pass shows no scenario identity in agent-visible files |
 | Regret (`regret.py`) | Tables + episode log → regret; per-weight-set re-scoring | Unit tests; R0–R3 regret on the season |
 | Season | ≥ 2,000 episodes (seeded) | **Headroom: ρ(R3) ≥ 0.25**, with ρ(π) = R(π) / R(R0 idle) pooled over the season, so V1's SIFT-lite reference leaves at least a quarter of idle's regret for an agent to take. Also reported: ρ(R1), ρ(R2), the Bayes policy's V1 skill S, and agreement of realised cost with posterior expected cost |
+
+#### M2 part A results and decision 12 (gate restatements)
+
+The three real-world components are built (`docs/v2/realworld.md`, merged 2026-12-18). All three failed the gates
+above as written. Decision 12 (2026-12-18) restates them. It was adopted by the lead from the component report's
+recommendations and is open to the maintainer's review. It is recorded here because a gate restated after a fail is
+weaker evidence than one that passes as written. The original gates and their results stay in the table.
+
+12. **M2 real-world gates, restated after the fail.**
+    - **Real days.** The AR(2) model is only the oracle's approximate likelihood: episodes use the real noise
+      windows (decision 4). Whiteness is unreachable at 20 lags, because 1-min sea level holds coloured,
+      non-stationary seiche and weather. Ljung-Box rejects 94% of gauge windows and 99% of DART windows, against a
+      5% bar. The gate becomes predictive calibration on held-out windows: the one-step 90% interval coverage, and
+      the PIT. Gauges cover 0.87; DARTs cover 0.63 and fail. So DARTs need a variance inflation fitted on held-out
+      windows, or a richer likelihood (per-station Whittle or high-order AR). The choice follows from the oracle's
+      SBC gate: if the oracle is miscalibrated and the likelihood is the cause, use the richer likelihood.
+    - **DART emulator.** ±1 min for 90% is not reachable. Seismic triggers depend on unmodelled ground motion,
+      and tsunami triggers inherit the solver's timing. The detector replay on real records reproduces 68.5% of the
+      real triggers within 60 s, and the full emulator 72.2% within ±1 min. The gate becomes distributional:
+      - seismic triggers: trigger-time PIT (leave-one-event-out KS p = 0.51, n = 160) and trigger-probability
+        reliability (Brier 0.097 against 0.181 for the base rate);
+      - detector triggers: detector fidelity on real records;
+      - tsunami triggers: timing judged against the solver's arrival error.
+    - **Magnitude stream.** Coverage is judged with binomial tolerance at the held-out n. At n = 58, the 95% range
+      is about 0.83–0.97, and W-phase coverage was 0.966. The seven delay KS tests form one family under Holm's
+      correction; the smallest p, 0.031, passes. The held-out set has been seen twice, so this is not a clean pass.
+      A re-test on M ≥ 7 events after 2026-12-01 is required before V2 ships. The NTWC delay gets a year trend if
+      that re-test still shows the drift: the median was 8.7 min in 2017–2020 and 10.2 min in 2021–2026.
 
 ### M3. All six zones, train and held-out seasons
 
