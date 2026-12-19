@@ -10,9 +10,9 @@ import pytest
 
 from tsunamisim_core import scoring
 from tsunamisim_v2 import catalogue as C
-from tsunamisim_v2 import prior
 from tsunamisim_v2 import magstream as MS
 from tsunamisim_v2 import oracle as O
+from tsunamisim_v2 import prior
 from tsunamisim_v2 import realday as R
 
 ROOT = Path(__file__).resolve().parents[1]

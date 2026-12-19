@@ -1,0 +1,578 @@
+#!/usr/bin/env python3
+"""Tier-1 season generator (docs/v2/oracle.md; docs/v2/PLAN.md, "Episode recipe"): every episode is one deterministic
+function of (season seed, episode index).
+
+Stages:
+
+  catalogue  the oracle's catalogue (oracle.Catalogue) from the physics catalogue (scenarios.npz, etas.npz and
+             outcomes.npz under raw/v2/catalogue/<tag>/) and the packed Green's functions -> one npz. With
+             --dry-run-units DIR it packs the unit runs present in DIR into a sub-store, keeps only the scenarios
+             those units cover (at most --max-n) and computes their outcomes itself (catalogue.outcomes): a DRY RUN.
+  generate   episodes [--start, --stop) of a season: event folders under <season>/root/events/, oracle tables under
+             <season>/oracle/, one hidden manifest row per episode under <season>/manifest.d/.
+  merge      <season>/root/events.json, zones.json, gauges_extra.json and <season>/manifest.json from the rows.
+
+A season directory (default runs/v2/seasons/<season>/, git-ignored):
+
+  root/          the data root an agent plays (V1 layout; tsunamisim_v2.eventdir)
+  oracle/        <episode_id>.npz: the oracle's tables (tsunamisim_v2.oracle.write_result)
+  manifest.d/    <episode_id>.json: scenario, real day, seeds, hashes of every file (never agent-visible)
+  timing/        per-episode wall times (not part of the manifest, so re-runs stay byte-identical)
+  season.json    the season's inputs and their hashes
+
+The real-day pool is read through scripts/v2_fetch_realdays.py (raw/v2/realdays/, git-ignored); the generator never
+downloads (a missing raw file is an error).
+
+Usage:
+  .venv/bin/python -I scripts/v2_generate_season.py catalogue --catalogue-dir DIR --store greens.npz --out cat.npz
+  .venv/bin/python -I scripts/v2_generate_season.py generate --season S --seed N --n 2000 --catalogue cat.npz
+        --store greens.npz [--start a --stop b] [--workers k] [--mode catalogue|continuous] [--dry-run]
+  .venv/bin/python -I scripts/v2_generate_season.py merge --season S
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import multiprocessing as mp
+import os
+import sys
+import time
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from tsunamisim_core import dart as D1
+from tsunamisim_core import data as D
+from tsunamisim_core import paths
+from tsunamisim_v2 import catalogue as C
+from tsunamisim_v2 import dartsim, faults, greens, hindcast, prior
+from tsunamisim_v2 import eventdir as E
+from tsunamisim_v2 import magstream as MS
+from tsunamisim_v2 import oracle as O
+
+SEASONS = ROOT / "runs" / "v2" / "seasons"
+GENERATOR_VERSION = "v2-season-1"
+DATA_V2 = ROOT / "data" / "v2"
+DEFAULT_INPUTS = {
+    "receivers": DATA_V2 / "greens" / "receivers_pacific_4m_c2.json",
+    "magstream": DATA_V2 / "magstream" / "params.json",
+    "dart_noise": DATA_V2 / "dartsim" / "noise_ar2.json",
+    "dart_seismic": DATA_V2 / "dartsim" / "seismic.json",
+    "stations": DATA_V2 / "realdays" / "stations.json",
+    "pool": DATA_V2 / "realdays" / "pool.json",
+}
+ZONE = "kuril_kamchatka"
+SITE_GRID = "pacific_4m_c2"
+# PCG64 stream numbers (SeedSequence entropy [season seed, episode index, stream])
+STREAM_DRAW, STREAM_SITE, STREAM_SCEN = 0, 1, 2
+
+
+def log(msg: str) -> None:
+    print(f"[season] {msg}", flush=True)
+
+
+def sha256_bytes(b: bytes) -> str:
+    return hashlib.sha256(b).hexdigest()
+
+
+def rng_of(seed: int, index: int, stream: int) -> np.random.Generator:
+    return np.random.Generator(np.random.PCG64([int(seed), int(index), int(stream)]))
+
+
+def seed_of(*parts) -> int:
+    return int.from_bytes(hashlib.sha256("|".join(str(p) for p in parts).encode()).digest()[:8], "little")
+
+
+def episode_id(season: str, seed: int, index: int) -> str:
+    """Random-looking and stable: reveals neither the index nor the scenario without the season seed."""
+    h = hashlib.sha256(f"tsunamisim-v2|{season}|{seed}|{index}".encode()).hexdigest()[:12]
+    return f"v2-{season}-{h}"
+
+
+# ============================================================================================ inputs
+
+@dataclass
+class SeasonConfig:
+    season: str
+    seed: int
+    n: int
+    catalogue: str                      # oracle catalogue npz
+    store: str                          # packed Green's functions npz
+    mode: str = "catalogue"             # catalogue: truth is a catalogue row; continuous: a fresh prior draw
+    dry_run: bool = False
+    out: str = ""                       # season dir (default runs/v2/seasons/<season>)
+    inputs: dict = field(default_factory=lambda: {k: str(v) for k, v in DEFAULT_INPUTS.items()})
+
+    @property
+    def dir(self) -> Path:
+        return Path(self.out) if self.out else SEASONS / self.season
+
+    def to_json(self) -> dict:
+        """The season's definition (not where it is written, so a copy elsewhere is byte-identical)."""
+        d = asdict(self)
+        d.pop("out")
+        d["generator_version"] = GENERATOR_VERSION
+        return d
+
+
+class Physics:
+    """Everything the generator and the oracle share, loaded once per process."""
+
+    def __init__(self, cfg: SeasonConfig):
+        inp = cfg.inputs
+        self.cat = O.read_catalogue(cfg.catalogue)
+        self.store = greens.GreensStore(cfg.store, kinds=("dart", "gauge", "zone"))
+        self.receivers = json.loads(Path(inp["receivers"]).read_text())["receivers"]
+        self.rmap = O.receiver_rows(self.store, self.receivers)
+        self.params = prior.load_params(ZONE)
+        self.site_table = prior.load_site_table(self.params, SITE_GRID)
+        self.ms = json.loads(Path(inp["magstream"]).read_text())
+        self.dart_noise = json.loads(Path(inp["dart_noise"]).read_text())
+        self.seismic = json.loads(Path(inp["dart_seismic"]).read_text())
+        self.zones = C.zone_table(self.store.ids)
+        self.v1_zones = D.load_zones(paths.data_root(None))
+        self.gauge_cols = {g: k for k, g in enumerate(self.cat.gauge_ids) if g}
+        self.basis = faults.load_basis(ZONE)
+        if self.cat.n_src != self.store.n_src:
+            raise SystemExit(f"catalogue has {self.cat.n_src} unit sources, the store {self.store.n_src}")
+        if [z["zone_id"] for z in self.zones] != self.cat.zone_ids:
+            raise SystemExit("catalogue zones differ from the store's zone table")
+        self._prior = None
+
+    @property
+    def prior(self) -> prior.Prior:
+        if self._prior is None:
+            self._prior = prior.Prior(self.params, self.basis)
+        return self._prior
+
+
+class RealDays:
+    """The real-day pool (scripts/v2_fetch_realdays.py): blocks of 5 anchor days, gauge records by V1's builder,
+    cleaned NDBC DART rows. Downloads are switched off."""
+
+    def __init__(self, stations_path: str | Path, pool_path: str | Path):
+        import fetch_dart as FD
+        import fetch_sealevel as FS
+        import v2_fetch_realdays as RD
+
+        def _no_network(*a, **k):
+            raise RuntimeError("the season generator never downloads: fetch the real-day pool first")
+
+        FS.http_get = _no_network
+        FD.http_get = _no_network
+        RD._install_caches()
+        self.RD = RD
+        self.blocks = json.loads(Path(pool_path).read_text())["blocks"]
+        self.darts = json.loads(Path(stations_path).read_text())["darts"]
+
+    def block_start(self, b: dict) -> float:
+        return D.iso_to_epoch(b["start_utc"])
+
+    def gauge(self, block: dict, gauge_id: str, origin: float) -> dict | None:
+        return self.RD.gauge_record(block, gauge_id, origin)
+
+    def dart_background(self, station: str, t0: float, t1: float) -> list[tuple[float, float]]:
+        return [(t, h) for t, tt, h in self.RD.dart_rows(station, t0, t1) if tt == 1 and math.isfinite(h)]
+
+
+def dart_position(meta: dict, t: float) -> tuple[float, float] | None:
+    """V1's rule (scripts/fetch_dart.position_at): the NCEI deployment in place at t, else NDBC's current position."""
+    for dep in meta.get("deployments", []):
+        if D.iso_to_epoch(dep["start_utc"]) <= t < D.iso_to_epoch(dep["end_utc"]):
+            return float(dep["lat"]), float(dep["lon"])
+    cur = meta.get("current")
+    return (float(cur["lat"]), float(cur["lon"])) if cur else None
+
+
+# ============================================================================================ one episode
+
+def draw(cfg: SeasonConfig, index: int, n_cat: int, n_blocks: int) -> dict:
+    """Step 1: the scenario (a catalogue row, or the index of a fresh prior draw) and the real day: a block and an
+    origin minute in its 5 anchor days."""
+    rng = rng_of(cfg.seed, index, STREAM_DRAW)
+    row = int(rng.integers(n_cat))
+    block = int(rng.integers(n_blocks))
+    minute = int(rng.integers(5 * 1440))
+    return {"row": row, "block": block, "minute": minute}
+
+
+def scenario_of(cfg: SeasonConfig, ph: Physics, index: int, row: int) -> dict:
+    """The true source: units, slips, Mw, hypocentre, geometry and the 62 site terms (zone gauges first)."""
+    if cfg.mode == "catalogue":
+        u, s = ph.cat.scenario_slip(row)
+        return {"kind": "catalogue", "row": row, "catalogue_index": int(ph.cat.index[row]), "units": u, "slip": s,
+                "mw": float(ph.cat.mw[row]), "hypo": tuple(float(x) for x in ph.cat.hypo[row]),
+                "geom": {"centroid": tuple(float(x) for x in ph.cat.centroid[row]),
+                         "strike": float(ph.cat.mech[row, 0]), "dip": float(ph.cat.mech[row, 1]),
+                         "rake": float(ph.cat.mech[row, 2])},
+                "eps": np.asarray(ph.cat.eps[row], np.float64)}
+    if cfg.mode != "continuous":
+        raise ValueError(f"unknown mode {cfg.mode!r}")
+    sseed = seed_of("continuous", cfg.season, cfg.seed)
+    sc = ph.prior.scenario(sseed, index)
+    u = np.asarray(sc.units, np.int64)
+    s = np.asarray(sc.slip_m, np.float64)
+    order = np.argsort(u, kind="stable")
+    u, s = u[order], s[order]
+    eps = prior.draw_site_eps(rng_of(cfg.seed, index, STREAM_SITE), len(ph.cat.gauge_ids), ph.params)
+    hypo = (float(sc.hypo_lat), float(sc.hypo_lon), float(sc.hypo_depth_km))
+    return {"kind": "continuous", "prior_seed": sseed, "prior_index": index, "units": u, "slip": s,
+            "mw": float(sc.mw), "hypo": hypo, "geom": O.source_geometry(ph.basis, u, s), "eps": eps}
+
+
+def continuous_truth(ph: Physics, sc: dict, origin: float, event_id: str) -> dict:
+    """Truth of a fresh draw: V1 engine ETAs and catalogue.outcomes on the store, as the catalogue's own rows."""
+    etas = C.zone_etas(sc["hypo"][0], sc["hypo"][1], sc["mw"], ph.zones)[None, :]
+    one = {"mw": np.array([sc["mw"]]), "indptr": np.array([0, sc["units"].size]), "units": sc["units"],
+           "slip_m": sc["slip"]}
+    nz = len(ph.zones)
+    out = C.outcomes(ph.store, ph.zones, one, etas, sc["eps"][None, :nz], ph.site_table)
+    tmp = O.Catalogue(tag="truth", index=np.zeros(1, np.int64), mw=np.array([sc["mw"]]), hypo=np.array([sc["hypo"]]),
+                      centroid=np.array([sc["geom"]["centroid"]]), mech=np.zeros((1, 3)), indptr=one["indptr"],
+                      units=sc["units"], slip=sc["slip"], n_src=ph.store.n_src, zone_ids=ph.cat.zone_ids,
+                      observed=out["observed"], Y=C.Y(out).astype(np.float64), T_z=out["T_z"].astype(np.float64),
+                      T_end=out["T_end"].astype(np.float64), gauge_ids=ph.cat.gauge_ids, eps=sc["eps"][None, :],
+                      censored=out["censored"])
+    return O.catalogue_truth(tmp, 0, origin, event_id)
+
+
+def on_lattice(t: np.ndarray, origin: float, dt: float = 60.0) -> bool:
+    k = (np.asarray(t, np.float64) - origin) / dt
+    return bool(np.all(np.abs(k - np.rint(k)) < 1e-6))
+
+
+def gauge_signal(ph: Physics, sc: dict, gid: str, t: np.ndarray, origin: float) -> np.ndarray:
+    """f_g exp(eps_g) x_g(t): the Tier-1 signal at a gauge's samples (0 before the origin)."""
+    row = ph.rmap["gauge"][gid]
+    u = O.unit_series(ph.store, "gauge", row, t, origin, False)
+    x = np.zeros(t.size)
+    for k, s in zip(sc["units"], sc["slip"], strict=True):
+        x += float(s) * u[int(k)]
+    col = ph.gauge_cols.get(gid)
+    scale = prior.site_factor(ph.site_table, gid) * (math.exp(float(sc["eps"][col])) if col is not None else 1.0)
+    return scale * x
+
+
+def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) -> dict:
+    t_wall = time.time()
+    eid = episode_id(cfg.season, cfg.seed, index)
+    dr = draw(cfg, index, ph.cat.n, len(pool.blocks))
+    block = pool.blocks[dr["block"]]
+    origin = pool.block_start(block) + 60.0 * dr["minute"]
+    origin_utc = D.epoch_to_iso(origin)
+    sc = scenario_of(cfg, ph, index, dr["row"])
+    root = cfg.dir / "root"
+    timing = {}
+
+    # step 3a: gauges (real raw + Tier-1 signal; V1's tide_agent from the real pre-origin record)
+    t0 = time.time()
+    gauges, dropped = [], {"gauge_no_data": [], "gauge_off_lattice": [], "gauge_no_receiver": [],
+                           "dart_no_position": [], "dart_no_receiver": [], "dart_no_data": []}
+    for gid in sorted({g for g in ph.cat.gauge_ids if g}):
+        if gid not in ph.rmap["gauge"]:
+            dropped["gauge_no_receiver"].append(gid)
+            continue
+        rec = pool.gauge(block, gid, origin)
+        if rec is None:
+            dropped["gauge_no_data"].append(gid)
+            continue
+        t = np.asarray(rec["_grid"], np.float64)
+        if not on_lattice(t, origin):
+            dropped["gauge_off_lattice"].append(gid)
+            continue
+        raw = np.asarray(rec["raw"], np.float64) + gauge_signal(ph, sc, gid, t, origin)
+        gauges.append(E.gauge_doc(rec, raw))
+    timing["gauges_s"] = time.time() - t0
+
+    # step 3b: DARTs (real 15-min record + signal through the DART emulator)
+    t0 = time.time()
+    darts = []
+    for meta in sorted(pool.darts, key=lambda m: m["station"]):
+        st = meta["station"]
+        pos = dart_position(meta, origin)
+        if pos is None:
+            dropped["dart_no_position"].append(st)
+            continue
+        row = O.dart_receiver(ph.rmap, st, pos[0], pos[1])
+        if row is None:
+            dropped["dart_no_receiver"].append(st)
+            continue
+        bg = pool.dart_background(st, origin - D1.WINDOW_BEFORE_S - dartsim.HISTORY_S - 2 * 3600.0,
+                                  origin + D1.WINDOW_AFTER_S + 6 * 3600.0)
+        pre = [x for x in bg if origin - D1.WINDOW_BEFORE_S <= x[0] < origin]
+        if len(pre) < 96:          # less than a day of 15-min samples in the 3 days before the origin
+            dropped["dart_no_data"].append(st)
+            continue
+        eta = np.zeros(ph.store.t_s.size)
+        G = ph.store.G["dart"]
+        for k, s in zip(sc["units"], sc["slip"], strict=True):
+            eta += float(s) * G[int(k), row].astype(np.float64)
+        dist = float(faults.gc_km(sc["hypo"][0], sc["hypo"][1], pos[0], pos[1]))
+        nm = ph.dart_noise["stations"].get(st) or ph.dart_noise["pooled"]
+        built = dartsim.emulate(origin, dist, sc["mw"], bg, origin + ph.store.t_s, eta, nm, ph.seismic,
+                                seed_of("dart", cfg.season, cfg.seed, index, st))
+        if not built["samples"]:
+            dropped["dart_no_data"].append(st)
+            continue
+        darts.append(E.dart_doc(eid, origin_utc, meta, pos[0], pos[1], built, D1.LATENCY_S))
+    timing["darts_s"] = time.time() - t0
+
+    # step 4: the product stream; step 5: truth
+    scen = O.magstream_scenario(sc["mw"], sc["hypo"], sc["geom"], origin)
+    code = "v2" + hashlib.sha256(eid.encode()).hexdigest()[:8]
+    comcat = MS.sample(scen, ph.ms, seed_of("magstream", cfg.season, cfg.seed, index), code=code)
+    if cfg.mode == "catalogue":
+        truth = O.catalogue_truth(ph.cat, dr["row"], origin, eid)
+    else:
+        truth = continuous_truth(ph, sc, origin, eid)
+    files = E.write_event(root, eid, comcat, gauges, darts, truth)
+    erow = E.event_row(eid, origin_utc, code, E.final_solution(comcat))
+
+    # step 6: oracle tables, from the files exactly as written
+    t0 = time.time()
+    ed = load_event(root, erow)
+    res = O.run_episode(ph.cat, ph.store, ed, ed.comcat, ph.ms, ph.rmap, ph.site_table, ph.gauge_cols,
+                        ph.dart_noise, origin + 180.0, origin + 86400.0)
+    res.meta.update({"episode_id": eid, "mode": cfg.mode})
+    opath = O.write_result(cfg.dir / "oracle" / f"{eid}.npz", res)
+    timing["oracle_s"] = time.time() - t0
+
+    srow = {k: v for k, v in sc.items() if k not in ("units", "slip", "eps", "geom")}
+    srow.update({"n_units": int(sc["units"].size), "eps_sha256": sha256_bytes(np.asarray(sc["eps"]).tobytes()),
+                 "slip_sha256": sha256_bytes(np.asarray(sc["slip"]).tobytes())})
+    row = {"episode_id": eid, "index": index, "season": cfg.season, "season_seed": cfg.seed, "mode": cfg.mode,
+           "dry_run": cfg.dry_run, "generator_version": GENERATOR_VERSION, "scenario": srow,
+           "real_day": {"block_id": block["block_id"], "origin_utc": origin_utc}, "event_row": erow,
+           "dropped": dropped, "n_gauges": len(gauges), "n_darts": len(darts), "n_comcat_rows": len(comcat),
+           "files": files, "oracle": {"path": f"oracle/{eid}.npz", "sha256": hindcast.sha256_file(opath),
+                                      "n_streams": res.meta["n_streams"],
+                                      "ess_min": float(np.min(res.tables["ess"]))}}
+    mdir = cfg.dir / "manifest.d"
+    mdir.mkdir(parents=True, exist_ok=True)
+    (mdir / f"{eid}.json").write_bytes(E.dumps(row, indent=1))
+    timing["total_s"] = time.time() - t_wall
+    tdir = cfg.dir / "timing"
+    tdir.mkdir(parents=True, exist_ok=True)
+    (tdir / f"{eid}.json").write_text(json.dumps({"episode_id": eid, "index": index, **timing}) + "\n")
+    return row
+
+
+def load_event(root: Path, erow: dict) -> D.EventData:
+    """V1's loader on one folder, with the events.json row given (events.json is written at the merge)."""
+    edir = paths.event_dir(root, erow["event_id"])
+    gauges = {g.gauge_id: g for g in (D.load_gauge_file(p) for p in sorted((edir / "gauges").glob("*.json")))}
+    darts = {d.station: d for d in (D.load_dart_file(p) for p in sorted((edir / "dart").glob("*.json")))}
+    return D.EventData(event=erow, path=edir, comcat=D.load_comcat(edir), bulletins=D.load_bulletins(edir),
+                       gauges=gauges, darts=darts, travel_times=D.load_travel_times(edir))
+
+
+# ============================================================================================ season
+
+_W: dict = {}
+
+
+def _init(cfg_json: dict, out: str) -> None:
+    cfg = SeasonConfig(**{k: v for k, v in cfg_json.items() if k != "generator_version"}, out=out)
+    _W["cfg"] = cfg
+    _W["ph"] = Physics(cfg)
+    _W["pool"] = RealDays(cfg.inputs["stations"], cfg.inputs["pool"])
+
+
+def _job(index: int) -> tuple[int, str]:
+    row = build_episode(_W["cfg"], _W["ph"], _W["pool"], index)
+    return index, row["episode_id"]
+
+
+def season_json(cfg: SeasonConfig) -> dict:
+    h = {k: hindcast.sha256_file(v) for k, v in cfg.inputs.items()}
+    h["catalogue"] = hindcast.sha256_file(cfg.catalogue)
+    h["store"] = hindcast.sha256_file(cfg.store)
+    return {**cfg.to_json(), "input_sha256": h}
+
+
+def generate(cfg: SeasonConfig, start: int, stop: int, workers: int = 1, pool: RealDays | None = None) -> list[str]:
+    cfg.dir.mkdir(parents=True, exist_ok=True)
+    sj = season_json(cfg)
+    p = cfg.dir / "season.json"
+    if p.exists() and json.loads(p.read_text()) != json.loads(E.dumps(sj)):
+        raise SystemExit(f"{p} holds another season's inputs: use a new season name or directory")
+    p.write_bytes(E.dumps(sj, indent=1))
+    E.write_static(cfg.dir / "root")
+    idx = list(range(start, stop))
+    t0 = time.time()
+    out = []
+    if workers <= 1:
+        ph = Physics(cfg)
+        pool = pool or RealDays(cfg.inputs["stations"], cfg.inputs["pool"])
+        for k, i in enumerate(idx, 1):
+            out.append(build_episode(cfg, ph, pool, i)["episode_id"])
+            log(f"episode {i}: {out[-1]} ({k}/{len(idx)}, {time.time() - t0:.0f} s)")
+        return out
+    ctx = mp.get_context("spawn")
+    with ctx.Pool(workers, initializer=_init, initargs=(cfg.to_json(), cfg.out)) as wp:
+        for k, (i, eid) in enumerate(wp.imap_unordered(_job, idx), 1):
+            out.append(eid)
+            el = time.time() - t0
+            log(f"episode {i}: {eid} ({k}/{len(idx)}, {el:.0f} s, ~{el / k * (len(idx) - k):.0f} s left)")
+    return out
+
+
+def merge(season_dir: Path) -> dict:
+    rows = [json.loads(p.read_text()) for p in sorted((season_dir / "manifest.d").glob("*.json"))]
+    rows.sort(key=lambda r: r["index"])
+    root = season_dir / "root"
+    static = E.write_static(root)
+    ev_sha = E.write_events_index(root, [r["event_row"] for r in rows])
+    sj = json.loads((season_dir / "season.json").read_text())
+    man = {"season": sj, "n_episodes": len(rows), "dry_run": bool(sj.get("dry_run")),
+           "root_files": {"events.json": ev_sha, **static}, "episodes": rows}
+    (season_dir / "manifest.json").write_bytes(E.dumps(man, indent=1))
+    D.load_events(root)
+    D.load_zones(root)
+    return man
+
+
+# ============================================================================================ oracle catalogue
+
+def pack_units(unit_dir: Path, receivers: list[dict], units: list[int], out: Path) -> Path:
+    """A sub-store from the unit runs present (dry runs): G_<kind> (len(units), n_rec, n_t) in store row order."""
+    idx = {k: [n for n, r in enumerate(receivers) if r["kind"] == k] for k in greens.KINDS}
+    first, _ = greens.read_unit(greens.unit_path(unit_dir, units[0]))
+    n_t = first.shape[1]
+    stacks = {k: np.zeros((len(units), len(idx[k]), n_t), np.float32) for k in greens.KINDS}
+    for j, u in enumerate(units):
+        eta, _ = greens.read_unit(greens.unit_path(unit_dir, u))
+        for k in greens.KINDS:
+            stacks[k][j] = eta[idx[k]]
+    arrays = {f"G_{k}": stacks[k] for k in greens.KINDS}
+    arrays.update({f"ids_{k}": np.array([receivers[n]["id"] for n in idx[k]]) for k in greens.KINDS})
+    arrays["t_s"] = 60.0 * np.arange(n_t)
+    arrays["units"] = np.asarray(units, np.int64)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    hindcast._write_npz(out, arrays)
+    return out
+
+
+def build_catalogue(cat_dir: Path, store_path: Path, out: Path, receivers_path: Path, dry_units: Path | None = None,
+                    max_n: int | None = None, workers: int = 1) -> dict:
+    basis = faults.load_basis(ZONE)
+    params = prior.load_params(ZONE)
+    table = prior.load_site_table(params, SITE_GRID)
+    sc = hindcast.read_npz(cat_dir / "scenarios.npz")
+    meta = json.loads(sc.pop("meta").tobytes().decode())
+    etas = hindcast.read_npz(cat_dir / "etas.npz")["eta_s"]
+    receivers = json.loads(receivers_path.read_text())["receivers"]
+    n = len(sc["mw"])
+    keep = np.arange(n)
+    remap = None
+    info = {"source": str(cat_dir), "n_source": int(n), "dry_run": dry_units is not None}
+    if dry_units is not None:
+        have = sorted(int(p.stem.split("_")[1]) for p in dry_units.glob("unit_*.npz"))
+        hs = set(have)
+        ok = [i for i in range(n) if all(int(u) in hs for u in C.scenario_slip(sc, i)[0])]
+        keep = np.asarray(ok[: max_n or len(ok)], np.int64)
+        pack_units(dry_units, receivers, have, store_path)
+        remap = {u: j for j, u in enumerate(have)}
+        info.update({"dry_run_units": len(have), "n_covered": len(ok)})
+    elif max_n:
+        keep = keep[:max_n]
+    store = greens.GreensStore(store_path, kinds=("gauge", "zone"))
+    zones = C.zone_table(store.ids)
+    units, slips, ptr = [], [], [0]
+    for i in keep:
+        u, s = C.scenario_slip(sc, int(i))
+        u = np.array([remap[int(x)] for x in u], np.int64) if remap else np.asarray(u, np.int64)
+        units.append(u)
+        slips.append(np.asarray(s, np.float64))
+        ptr.append(ptr[-1] + u.size)
+    sub = {k: np.asarray(sc[k])[keep] for k in C.SCEN_FIELDS if k in sc}
+    sub.update({"index": np.asarray(sc["index"])[keep], "indptr": np.asarray(ptr, np.int64),
+                "units": np.concatenate(units), "slip_m": np.concatenate(slips)})
+    zg = [z["gauge"] for z in zones]
+    extras = [g["gauge_id"] for g in json.loads((paths.data_root(None) / "gauges_extra.json").read_text())]
+    gauge_ids = zg + [g for g in extras if g not in zg]
+    eps = np.stack([C.site_eps(params, meta["seed"], int(i), len(gauge_ids)) for i in sub["index"]])
+    out_path = cat_dir / "outcomes.npz"
+    if out_path.exists() and dry_units is None:
+        oc = hindcast.read_npz(out_path)
+        oc.pop("meta", None)
+        oc = {k: np.asarray(v)[keep] for k, v in oc.items()}
+        if not np.allclose(oc["eps"], eps[:, :len(zones)], atol=1e-6):
+            raise SystemExit("outcomes.npz site terms differ from catalogue.site_eps: the eps streams disagree")
+    else:
+        t0 = time.time()
+        oc = C.outcomes(store, zones, sub, etas[keep], eps[:, :len(zones)], table)
+        info["outcomes_s"] = round(time.time() - t0, 1)
+    sub_basis = basis if remap is None else _SubBasis(basis, sorted(remap, key=remap.get))
+    cat = O.catalogue_from_arrays(f"{cat_dir.name}{'-dry' if dry_units else ''}", sub, oc, sub_basis,
+                                  [z["zone_id"] for z in zones], gauge_ids, eps,
+                                  meta={"catalogue_meta": meta, **info, "store_sha256": hindcast.sha256_file(store_path)})
+    O.write_catalogue(out, cat)
+    info.update({"n": cat.n, "digest": cat.digest(), "out": str(out)})
+    return info
+
+
+class _SubBasis:
+    """The unit sources a dry-run sub-store holds, re-indexed 0..k-1."""
+
+    def __init__(self, basis, units: list[int]):
+        self.sources = [basis.sources[u] for u in units]
+        self.n = len(units)
+
+
+# ============================================================================================ CLI
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    c = sub.add_parser("catalogue")
+    c.add_argument("--catalogue-dir", required=True)
+    c.add_argument("--store", required=True, help="packed greens.npz (written there with --dry-run-units)")
+    c.add_argument("--out", required=True)
+    c.add_argument("--receivers", default=str(DEFAULT_INPUTS["receivers"]))
+    c.add_argument("--dry-run-units", default=None)
+    c.add_argument("--max-n", type=int, default=None)
+    g = sub.add_parser("generate")
+    g.add_argument("--season", required=True)
+    g.add_argument("--seed", type=int, required=True)
+    g.add_argument("--n", type=int, required=True)
+    g.add_argument("--catalogue", required=True)
+    g.add_argument("--store", required=True)
+    g.add_argument("--mode", default="catalogue", choices=["catalogue", "continuous"])
+    g.add_argument("--start", type=int, default=0)
+    g.add_argument("--stop", type=int, default=None)
+    g.add_argument("--workers", type=int, default=1)
+    g.add_argument("--dry-run", action="store_true")
+    g.add_argument("--out", default="")
+    m = sub.add_parser("merge")
+    m.add_argument("--season", required=True)
+    m.add_argument("--out", default="")
+    a = ap.parse_args()
+    if a.cmd == "catalogue":
+        info = build_catalogue(Path(a.catalogue_dir), Path(a.store), Path(a.out), Path(a.receivers),
+                               Path(a.dry_run_units) if a.dry_run_units else None, a.max_n)
+        log(json.dumps(info))
+        return 0
+    if a.cmd == "generate":
+        cfg = SeasonConfig(season=a.season, seed=a.seed, n=a.n, catalogue=str(Path(a.catalogue).resolve()),
+                           store=str(Path(a.store).resolve()), mode=a.mode, dry_run=a.dry_run, out=a.out)
+        stop = a.n if a.stop is None else min(a.stop, a.n)
+        generate(cfg, a.start, stop, a.workers)
+        return 0
+    sd = Path(a.out) if a.out else SEASONS / a.season
+    man = merge(sd)
+    log(f"merged {man['n_episodes']} episodes -> {sd / 'manifest.json'}")
+    return 0
+
+
+if __name__ == "__main__":
+    os.environ.setdefault("OMP_NUM_THREADS", "1")
+    sys.exit(main())

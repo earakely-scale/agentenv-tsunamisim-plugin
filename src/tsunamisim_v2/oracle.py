@@ -192,6 +192,38 @@ def catalogue_from_arrays(tag: str, scen: dict, out: dict, basis, zone_ids: list
                      meta=dict(meta or {}))
 
 
+_CAT_ARRAYS = ("index", "mw", "hypo", "centroid", "mech", "indptr", "units", "slip", "observed", "Y", "T_z", "T_end",
+               "eps", "censored")
+
+
+def write_catalogue(path: str | Path, cat: Catalogue) -> Path:
+    """The oracle's catalogue as one deterministic npz (arrays plus a JSON header)."""
+    from .hindcast import _write_npz
+
+    head = {"tag": cat.tag, "n_src": cat.n_src, "zone_ids": cat.zone_ids, "gauge_ids": cat.gauge_ids,
+            "meta": cat.meta, "digest": cat.digest()}
+    arrays = {k: np.ascontiguousarray(getattr(cat, k)) for k in _CAT_ARRAYS}
+    arrays["head_json"] = np.frombuffer(json.dumps(head, sort_keys=True, default=_json_default).encode(), np.uint8)
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_name(p.name + ".tmp")
+    _write_npz(tmp, arrays)
+    tmp.replace(p)
+    return p
+
+
+def read_catalogue(path: str | Path) -> Catalogue:
+    from .hindcast import read_npz
+
+    a = read_npz(path)
+    head = json.loads(bytes(a["head_json"]).decode())
+    cat = Catalogue(tag=head["tag"], n_src=int(head["n_src"]), zone_ids=list(head["zone_ids"]),
+                    gauge_ids=list(head["gauge_ids"]), meta=dict(head["meta"]), **{k: a[k] for k in _CAT_ARRAYS})
+    if cat.digest() != head["digest"]:
+        raise ValueError(f"{path}: catalogue digest mismatch")
+    return cat
+
+
 TRUTH_VERSION = "v2-tier1-1"
 
 
@@ -573,7 +605,7 @@ def dart_streams(d, origin: float, t_page: float, horizon: float, row: int, nois
     m15 = fin & (d.mode == 15.0)
     if m15.any():
         t0 = math.floor((origin - DART15_FIT_S) / 900.0) * 900.0
-        n = int(math.floor((horizon - t0) / 900.0)) + 1
+        n = math.floor((horizon - t0) / 900.0) + 1
         grid, h, rel = _grid_series(t0, 900.0, n, d.t[m15], d.height[m15], d.release[m15])
         e = h - predict(grid)
         pre = (grid < origin) & (rel <= t_page)
@@ -592,7 +624,7 @@ def dart_streams(d, origin: float, t_page: float, horizon: float, row: int, nois
             model = fit_noise(x, "dart1")
             te = d.t[mev]
             t0 = float(te.min()) - 60.0 * AR_ORDER
-            n = int(round((float(te.max()) - t0) / 60.0)) + 1
+            n = round((float(te.max()) - t0) / 60.0) + 1
             grid, h, rel = _grid_series(t0, 60.0, n, te, d.height[mev], d.release[mev])
             out.append(Stream(sid=f"dart1:{d.station}", kind="dart1", rkind="dart", row=row, t=grid,
                               e=h - predict(grid), release=rel, model=model, uplift=True))
