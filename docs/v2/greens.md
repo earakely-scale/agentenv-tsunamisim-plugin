@@ -173,9 +173,14 @@ The chain runs in its own clone `/opt/tsunamisim/m2b`, shipped as a git bundle o
 4. The auto-stop was moved from 10:44Z on 2026-12-19 to 04:11Z on 2026-12-20, 24 h ahead, the most allowed at a
    time. At 06:25Z on 2026-12-19 it was moved again, to 06:15Z on 2026-12-20. Neither time had the M1 agent set a
    later one.
-5. **The run outlasts that auto-stop.** Before 06:15Z on 2026-12-20, move it again (`sudo shutdown -c; sudo shutdown
-   -P +<min>`, at most 24 h ahead, never earlier than an M1 setting), or let it stop and rerun the command below,
-   which skips the finished units.
+5. The lead moved the auto-stop to 13:59Z on 2026-12-20, which covers the run.
+6. At 06:55Z on 2026-12-19 two files were placed in the box checkout, uncommitted there:
+   - `scripts/v2_prior.py`, with the cleaned V1-record DART metric;
+   - `src/tsunamisim_v2/published.py`, from main.
+
+   Their SHA-256 values match commit 36f422d. The prior step is a new process started after the Green's functions,
+   so it reads them. The running Green's-function process does not.
+7. `/opt/tsunamisim/m2b-ship`, the bundle staging directory, was removed. `/opt/tsunamisim/wt-m2b` no longer existed.
 
 **Measured rate.** A 4′ 36-h unit took 32 min with 10 running at once, which is 3.2 min of box time per unit. The M1
 agent's runs held about 44 of the 64 vCPUs at the same time, so these 10 workers got about 2.2 cores each instead of
