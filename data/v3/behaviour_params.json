@@ -1,0 +1,1975 @@
+{
+ "behaviour_version": "v3b-0",
+ "params": {
+  "reach": [
+   0.0,
+   0.855603,
+   0.855603,
+   0.984
+  ],
+  "cover": [
+   0.0,
+   0.0,
+   0.56681,
+   0.849
+  ],
+  "q_info": [
+   0.0,
+   0.060632,
+   0.121264,
+   0.121264
+  ],
+  "q_order": 0.411377,
+  "q_shake": 0.0,
+  "gamma_fa": 0.0,
+  "tau_rx_min": 10.0,
+  "dep_c": 3.79813,
+  "dep_k": 0.46608,
+  "dep_scale_min": 14.66681,
+  "dist_mu": 0.033871,
+  "dist_sigma": 0.988915,
+  "mode_a": 1.062746,
+  "mode_b": 1.64871,
+  "v_walk_kmh": 4.32,
+  "v_car_kmh": 30.0,
+  "t_clear_min": 407.463069,
+  "sigma_link": 0.433224,
+  "n_links": 50,
+  "w0_min": 5.0,
+  "s_w_min": 1.0,
+  "s_report_min": 1.0,
+  "v_seen_walk": 0.5,
+  "load_mult": {
+   "JP": 1.0,
+   "US": 12.5
+  },
+  "reach_adv_us": 0.5,
+  "dwell_median_min": 240.0,
+  "dwell_sigma": 0.6,
+  "tau_return_min": 30.0
+ },
+ "calibration": {
+  "departure": {
+   "dep_c": 3.79813,
+   "dep_k": 0.46608,
+   "dep_scale_min": 14.66681,
+   "fit": {
+    "target": [
+     0.3966,
+     0.3643,
+     0.1625,
+     0.0767
+    ],
+    "model": [
+     0.3966,
+     0.3643,
+     0.1625,
+     0.0767
+    ],
+    "n": 1067
+   }
+  },
+  "participation": {
+   "reach": [
+    0.0,
+    0.855603,
+    0.855603,
+    0.984
+   ],
+   "cover": [
+    0.0,
+    0.0,
+    0.56681,
+    0.849
+   ],
+   "q_order": 0.411377,
+   "q_info": [
+    0.0,
+    0.060632,
+    0.121264,
+    0.121264
+   ],
+   "pool": {
+    "p": 0.268193,
+    "logit": -1.003809,
+    "se_logit": 0.096796,
+    "tau2": 0.0,
+    "Q": 0.803095,
+    "ci95": [
+     0.232628,
+     0.30702
+    ],
+    "sources": [
+     [
+      121.0,
+      464.0
+     ],
+     [
+      25,
+      81.0
+     ]
+    ],
+    "which": [
+     "sanriku2026",
+     "shingu2025"
+    ]
+   },
+   "sanriku_split": {
+    "q_order_raw": 0.4,
+    "q_warning_only_raw": 0.11791,
+    "ratio": 0.294776
+   },
+   "check_chile_level3": {
+    "model": 0.36563,
+    "target": 0.375
+   }
+  },
+  "mode_queue": {
+   "nll": 256.577759,
+   "nfev": 1561,
+   "converged": true,
+   "walk_bins": {
+    "target": [
+     0.7879,
+     0.1313,
+     0.0404,
+     0.0404,
+     0.0
+    ],
+    "model": [
+     0.7831,
+     0.1515,
+     0.039,
+     0.0144,
+     0.012
+    ],
+    "n": 23
+   },
+   "car_bins": {
+    "target": [
+     0.5918,
+     0.1531,
+     0.1531,
+     0.0408,
+     0.0102,
+     0.0102,
+     0.0408,
+     0.0
+    ],
+    "model": [
+     0.5938,
+     0.1706,
+     0.0995,
+     0.0524,
+     0.0319,
+     0.0232,
+     0.0286,
+     0.0
+    ],
+    "n": 67
+   },
+   "car_share": {
+    "model": 0.6796,
+    "targets": {
+     "sanriku2026": {
+      "share": 0.7025,
+      "n": 121.0
+     },
+     "shingu2025": {
+      "share": 0.55,
+      "n": 20.0
+     }
+    }
+   },
+   "congestion_car": {
+    "sanriku2026": {
+     "model": 0.4852,
+     "target": 0.51,
+     "n": 85.0
+    },
+    "shingu2025": {
+     "model": 0.1582,
+     "target": 0.0323,
+     "n": 31.0
+    }
+   }
+  },
+  "checks": {
+   "miyagi2025_car_share_mixed_zone": {
+    "target": 0.664,
+    "model": 0.6796
+   },
+   "shingu2025_departures_after_60_min": {
+    "target": "> 0.5",
+    "model": 0.8525
+   },
+   "shingu2025_travel_within_5_min": {
+    "target": "modal category",
+    "model": 0.6537
+   },
+   "shingu2025_inside_travel_over_60_min": {
+    "target": 0.08,
+    "model": 0.0013
+   },
+   "shingu2025_inside_median_return_min_after_origin": {
+    "target": 359.1,
+    "model": 404.3,
+    "note": "target read from Fig. 7 (14:24 JST)"
+   },
+   "tohoku2011_car_congestion": {
+    "target": 0.34,
+    "model": null,
+    "note": "not simulated: catastrophic near field, shaking response not modelled"
+   }
+  },
+  "settings": {
+   "measurement": "heaping",
+   "participation": [
+    "sanriku2026",
+    "shingu2025"
+   ],
+   "car_sources": [
+    "sanriku2026",
+    "shingu2025"
+   ],
+   "road_sources": [
+    "sanriku2026",
+    "shingu2025"
+   ],
+   "w0_min": 5.0,
+   "n_per_zone": 30000,
+   "seed": 7
+  }
+ },
+ "inputs": {
+  "data/v3/tuning/miyagi2025.json": "faaca841d6681e4b2147c1ef08038e317fa38cc242a65997d11fa5fea7958a74",
+  "data/v3/tuning/sanriku2026.json": "f4f1d9d1d6996e5395a9149134b2b6bc4bf2fc91b9aebebd3e0cb13b5f0eb096",
+  "data/v3/tuning/shingu2025.json": "06d90fb8ed404ae0c53f0996c9af80ce810495e2b6cc0e0600c41c3fa3cd81b0",
+  "data/v3/tuning/chile2010.json": "eb8ba7c11227efa60f391c6d750b08bc52e1ca15bc903fd596f089043b03d107",
+  "data/v3/tuning/tohoku2011.json": "6e63cee6d9592cfb65601e1704ae4bb7121aad953656a533d502a97422fb28e4",
+  "data/v3/tuning/honolulu2025.json": "a41988ff357040083a7ced4e35a53e616c8a8d6b0453f027e1130d1a44365d34",
+  "data/v3/scenarios/sanriku2026.json": "3c620e37785aae00f3005e9eed6bb38d30cc1b59df931206c00838ed42650569",
+  "data/v3/scenarios/shingu2025.json": "f700e3fe08d09f8b9a47263ffb25f1854f34df341ae571f7952d54210cd81c51"
+ },
+ "variants": {
+  "face": {
+   "settings": {
+    "measurement": "face"
+   },
+   "params": {
+    "reach": [
+     0.0,
+     0.855603,
+     0.855603,
+     0.984
+    ],
+    "cover": [
+     0.0,
+     0.0,
+     0.56681,
+     0.849
+    ],
+    "q_info": [
+     0.0,
+     0.060632,
+     0.121264,
+     0.121264
+    ],
+    "q_order": 0.411377,
+    "q_shake": 0.0,
+    "gamma_fa": 0.0,
+    "tau_rx_min": 10.0,
+    "dep_c": 3.139399,
+    "dep_k": 0.545787,
+    "dep_scale_min": 13.5558,
+    "dist_mu": -0.498861,
+    "dist_sigma": 1.005452,
+    "mode_a": 1.319668,
+    "mode_b": 0.868432,
+    "v_walk_kmh": 4.32,
+    "v_car_kmh": 30.0,
+    "t_clear_min": 409.360336,
+    "sigma_link": 0.43294,
+    "n_links": 50,
+    "w0_min": 5.0,
+    "s_w_min": 1.0,
+    "s_report_min": 1.0,
+    "v_seen_walk": 0.5,
+    "load_mult": {
+     "JP": 1.0,
+     "US": 12.5
+    },
+    "reach_adv_us": 0.5,
+    "dwell_median_min": 240.0,
+    "dwell_sigma": 0.6,
+    "tau_return_min": 30.0
+   },
+   "calibration": {
+    "departure": {
+     "dep_c": 3.139399,
+     "dep_k": 0.545787,
+     "dep_scale_min": 13.5558,
+     "fit": {
+      "target": [
+       0.3966,
+       0.3643,
+       0.1625,
+       0.0767
+      ],
+      "model": [
+       0.3966,
+       0.3643,
+       0.1625,
+       0.0767
+      ],
+      "n": 1067
+     }
+    },
+    "participation": {
+     "reach": [
+      0.0,
+      0.855603,
+      0.855603,
+      0.984
+     ],
+     "cover": [
+      0.0,
+      0.0,
+      0.56681,
+      0.849
+     ],
+     "q_order": 0.411377,
+     "q_info": [
+      0.0,
+      0.060632,
+      0.121264,
+      0.121264
+     ],
+     "pool": {
+      "p": 0.268193,
+      "logit": -1.003809,
+      "se_logit": 0.096796,
+      "tau2": 0.0,
+      "Q": 0.803095,
+      "ci95": [
+       0.232628,
+       0.30702
+      ],
+      "sources": [
+       [
+        121.0,
+        464.0
+       ],
+       [
+        25,
+        81.0
+       ]
+      ],
+      "which": [
+       "sanriku2026",
+       "shingu2025"
+      ]
+     },
+     "sanriku_split": {
+      "q_order_raw": 0.4,
+      "q_warning_only_raw": 0.11791,
+      "ratio": 0.294776
+     },
+     "check_chile_level3": {
+      "model": 0.36563,
+      "target": 0.375
+     }
+    },
+    "mode_queue": {
+     "nll": 256.538541,
+     "nfev": 831,
+     "converged": true,
+     "walk_bins": {
+      "target": [
+       0.7879,
+       0.1313,
+       0.0404,
+       0.0404,
+       0.0
+      ],
+      "model": [
+       0.782,
+       0.1511,
+       0.04,
+       0.015,
+       0.0119
+      ],
+      "n": 23
+     },
+     "car_bins": {
+      "target": [
+       0.5918,
+       0.1531,
+       0.1531,
+       0.0408,
+       0.0102,
+       0.0102,
+       0.0408,
+       0.0
+      ],
+      "model": [
+       0.5975,
+       0.17,
+       0.0979,
+       0.0527,
+       0.0283,
+       0.0247,
+       0.0289,
+       0.0
+      ],
+      "n": 67
+     },
+     "car_share": {
+      "model": 0.6805,
+      "targets": {
+       "sanriku2026": {
+        "share": 0.7025,
+        "n": 121.0
+       },
+       "shingu2025": {
+        "share": 0.55,
+        "n": 20.0
+       }
+      }
+     },
+     "congestion_car": {
+      "sanriku2026": {
+       "model": 0.491,
+       "target": 0.51,
+       "n": 85.0
+      },
+      "shingu2025": {
+       "model": 0.1609,
+       "target": 0.0323,
+       "n": 31.0
+      }
+     }
+    },
+    "checks": {
+     "miyagi2025_car_share_mixed_zone": {
+      "target": 0.664,
+      "model": 0.6806
+     },
+     "shingu2025_departures_after_60_min": {
+      "target": "> 0.5",
+      "model": 0.8486
+     },
+     "shingu2025_travel_within_5_min": {
+      "target": "modal category",
+      "model": 0.657
+     },
+     "shingu2025_inside_travel_over_60_min": {
+      "target": 0.08,
+      "model": 0.0013
+     },
+     "shingu2025_inside_median_return_min_after_origin": {
+      "target": 359.1,
+      "model": 400.9,
+      "note": "target read from Fig. 7 (14:24 JST)"
+     },
+     "tohoku2011_car_congestion": {
+      "target": 0.34,
+      "model": null,
+      "note": "not simulated: catastrophic near field, shaking response not modelled"
+     }
+    },
+    "settings": {
+     "measurement": "face",
+     "participation": [
+      "sanriku2026",
+      "shingu2025"
+     ],
+     "car_sources": [
+      "sanriku2026",
+      "shingu2025"
+     ],
+     "road_sources": [
+      "sanriku2026",
+      "shingu2025"
+     ],
+     "w0_min": 5.0,
+     "n_per_zone": 30000,
+     "seed": 7
+    }
+   }
+  },
+  "road_sanriku_only": {
+   "settings": {
+    "road_sources": [
+     "sanriku2026"
+    ]
+   },
+   "params": {
+    "reach": [
+     0.0,
+     0.855603,
+     0.855603,
+     0.984
+    ],
+    "cover": [
+     0.0,
+     0.0,
+     0.56681,
+     0.849
+    ],
+    "q_info": [
+     0.0,
+     0.060632,
+     0.121264,
+     0.121264
+    ],
+    "q_order": 0.411377,
+    "q_shake": 0.0,
+    "gamma_fa": 0.0,
+    "tau_rx_min": 10.0,
+    "dep_c": 3.79813,
+    "dep_k": 0.46608,
+    "dep_scale_min": 14.66681,
+    "dist_mu": -0.118913,
+    "dist_sigma": 0.973221,
+    "mode_a": 1.155353,
+    "mode_b": 1.310279,
+    "v_walk_kmh": 4.32,
+    "v_car_kmh": 30.0,
+    "t_clear_min": 422.098734,
+    "sigma_link": 0.42521,
+    "n_links": 50,
+    "w0_min": 5.0,
+    "s_w_min": 1.0,
+    "s_report_min": 1.0,
+    "v_seen_walk": 0.5,
+    "load_mult": {
+     "JP": 1.0,
+     "US": 12.5
+    },
+    "reach_adv_us": 0.5,
+    "dwell_median_min": 240.0,
+    "dwell_sigma": 0.6,
+    "tau_return_min": 30.0
+   },
+   "calibration": {
+    "departure": {
+     "dep_c": 3.79813,
+     "dep_k": 0.46608,
+     "dep_scale_min": 14.66681,
+     "fit": {
+      "target": [
+       0.3966,
+       0.3643,
+       0.1625,
+       0.0767
+      ],
+      "model": [
+       0.3966,
+       0.3643,
+       0.1625,
+       0.0767
+      ],
+      "n": 1067
+     }
+    },
+    "participation": {
+     "reach": [
+      0.0,
+      0.855603,
+      0.855603,
+      0.984
+     ],
+     "cover": [
+      0.0,
+      0.0,
+      0.56681,
+      0.849
+     ],
+     "q_order": 0.411377,
+     "q_info": [
+      0.0,
+      0.060632,
+      0.121264,
+      0.121264
+     ],
+     "pool": {
+      "p": 0.268193,
+      "logit": -1.003809,
+      "se_logit": 0.096796,
+      "tau2": 0.0,
+      "Q": 0.803095,
+      "ci95": [
+       0.232628,
+       0.30702
+      ],
+      "sources": [
+       [
+        121.0,
+        464.0
+       ],
+       [
+        25,
+        81.0
+       ]
+      ],
+      "which": [
+       "sanriku2026",
+       "shingu2025"
+      ]
+     },
+     "sanriku_split": {
+      "q_order_raw": 0.4,
+      "q_warning_only_raw": 0.11791,
+      "ratio": 0.294776
+     },
+     "check_chile_level3": {
+      "model": 0.36563,
+      "target": 0.375
+     }
+    },
+    "mode_queue": {
+     "nll": 249.373007,
+     "nfev": 952,
+     "converged": true,
+     "walk_bins": {
+      "target": [
+       0.7879,
+       0.1313,
+       0.0404,
+       0.0404,
+       0.0
+      ],
+      "model": [
+       0.7856,
+       0.1452,
+       0.0409,
+       0.0148,
+       0.0134
+      ],
+      "n": 23
+     },
+     "car_bins": {
+      "target": [
+       0.5918,
+       0.1531,
+       0.1531,
+       0.0408,
+       0.0102,
+       0.0102,
+       0.0408,
+       0.0
+      ],
+      "model": [
+       0.5943,
+       0.1651,
+       0.0995,
+       0.0551,
+       0.0293,
+       0.0253,
+       0.0315,
+       0.0
+      ],
+      "n": 67
+     },
+     "car_share": {
+      "model": 0.6798,
+      "targets": {
+       "sanriku2026": {
+        "share": 0.7025,
+        "n": 121.0
+       },
+       "shingu2025": {
+        "share": 0.55,
+        "n": 20.0
+       }
+      }
+     },
+     "congestion_car": {
+      "sanriku2026": {
+       "model": 0.5142,
+       "target": 0.51,
+       "n": 85.0
+      }
+     }
+    },
+    "checks": {
+     "miyagi2025_car_share_mixed_zone": {
+      "target": 0.664,
+      "model": 0.6798
+     },
+     "shingu2025_departures_after_60_min": {
+      "target": "> 0.5",
+      "model": 0.8525
+     },
+     "shingu2025_travel_within_5_min": {
+      "target": "modal category",
+      "model": 0.6809
+     },
+     "shingu2025_inside_travel_over_60_min": {
+      "target": 0.08,
+      "model": 0.0012
+     },
+     "shingu2025_inside_median_return_min_after_origin": {
+      "target": 359.1,
+      "model": 404.2,
+      "note": "target read from Fig. 7 (14:24 JST)"
+     },
+     "tohoku2011_car_congestion": {
+      "target": 0.34,
+      "model": null,
+      "note": "not simulated: catastrophic near field, shaking response not modelled"
+     }
+    },
+    "settings": {
+     "measurement": "heaping",
+     "participation": [
+      "sanriku2026",
+      "shingu2025"
+     ],
+     "car_sources": [
+      "sanriku2026",
+      "shingu2025"
+     ],
+     "road_sources": [
+      "sanriku2026"
+     ],
+     "w0_min": 5.0,
+     "n_per_zone": 30000,
+     "seed": 7
+    }
+   }
+  },
+  "participation_sanriku_only": {
+   "settings": {
+    "participation": [
+     "sanriku2026"
+    ]
+   },
+   "params": {
+    "reach": [
+     0.0,
+     0.855603,
+     0.855603,
+     0.984
+    ],
+    "cover": [
+     0.0,
+     0.0,
+     0.56681,
+     0.849
+    ],
+    "q_info": [
+     0.0,
+     0.058955,
+     0.11791,
+     0.11791
+    ],
+    "q_order": 0.4,
+    "q_shake": 0.0,
+    "gamma_fa": 0.0,
+    "tau_rx_min": 10.0,
+    "dep_c": 3.79813,
+    "dep_k": 0.46608,
+    "dep_scale_min": 14.66681,
+    "dist_mu": 0.03461,
+    "dist_sigma": 0.988939,
+    "mode_a": 1.058742,
+    "mode_b": 1.668044,
+    "v_walk_kmh": 4.32,
+    "v_car_kmh": 30.0,
+    "t_clear_min": 417.161018,
+    "sigma_link": 0.43724,
+    "n_links": 50,
+    "w0_min": 5.0,
+    "s_w_min": 1.0,
+    "s_report_min": 1.0,
+    "v_seen_walk": 0.5,
+    "load_mult": {
+     "JP": 1.0,
+     "US": 12.5
+    },
+    "reach_adv_us": 0.5,
+    "dwell_median_min": 240.0,
+    "dwell_sigma": 0.6,
+    "tau_return_min": 30.0
+   },
+   "calibration": {
+    "departure": {
+     "dep_c": 3.79813,
+     "dep_k": 0.46608,
+     "dep_scale_min": 14.66681,
+     "fit": {
+      "target": [
+       0.3966,
+       0.3643,
+       0.1625,
+       0.0767
+      ],
+      "model": [
+       0.3966,
+       0.3643,
+       0.1625,
+       0.0767
+      ],
+      "n": 1067
+     }
+    },
+    "participation": {
+     "reach": [
+      0.0,
+      0.855603,
+      0.855603,
+      0.984
+     ],
+     "cover": [
+      0.0,
+      0.0,
+      0.56681,
+      0.849
+     ],
+     "q_order": 0.4,
+     "q_info": [
+      0.0,
+      0.058955,
+      0.11791,
+      0.11791
+     ],
+     "pool": {
+      "p": 0.260776,
+      "logit": -1.04194,
+      "se_logit": 0.105735,
+      "tau2": 0.0,
+      "Q": 0.0,
+      "ci95": [
+       0.222842,
+       0.302652
+      ],
+      "sources": [
+       [
+        121.0,
+        464.0
+       ]
+      ],
+      "which": [
+       "sanriku2026"
+      ]
+     },
+     "sanriku_split": {
+      "q_order_raw": 0.4,
+      "q_warning_only_raw": 0.11791,
+      "ratio": 0.294776
+     },
+     "check_chile_level3": {
+      "model": 0.355518,
+      "target": 0.375
+     }
+    },
+    "mode_queue": {
+     "nll": 256.619655,
+     "nfev": 274,
+     "converged": true,
+     "walk_bins": {
+      "target": [
+       0.7879,
+       0.1313,
+       0.0404,
+       0.0404,
+       0.0
+      ],
+      "model": [
+       0.7838,
+       0.1517,
+       0.0385,
+       0.0143,
+       0.0118
+      ],
+      "n": 23
+     },
+     "car_bins": {
+      "target": [
+       0.5918,
+       0.1531,
+       0.1531,
+       0.0408,
+       0.0102,
+       0.0102,
+       0.0408,
+       0.0
+      ],
+      "model": [
+       0.5969,
+       0.1722,
+       0.0969,
+       0.0508,
+       0.0318,
+       0.0223,
+       0.0292,
+       0.0
+      ],
+      "n": 67
+     },
+     "car_share": {
+      "model": 0.6792,
+      "targets": {
+       "sanriku2026": {
+        "share": 0.7025,
+        "n": 121.0
+       },
+       "shingu2025": {
+        "share": 0.55,
+        "n": 20.0
+       }
+      }
+     },
+     "congestion_car": {
+      "sanriku2026": {
+       "model": 0.4818,
+       "target": 0.51,
+       "n": 85.0
+      },
+      "shingu2025": {
+       "model": 0.1573,
+       "target": 0.0323,
+       "n": 31.0
+      }
+     }
+    },
+    "checks": {
+     "miyagi2025_car_share_mixed_zone": {
+      "target": 0.664,
+      "model": 0.6792
+     },
+     "shingu2025_departures_after_60_min": {
+      "target": "> 0.5",
+      "model": 0.8511
+     },
+     "shingu2025_travel_within_5_min": {
+      "target": "modal category",
+      "model": 0.6529
+     },
+     "shingu2025_inside_travel_over_60_min": {
+      "target": 0.08,
+      "model": 0.0015
+     },
+     "shingu2025_inside_median_return_min_after_origin": {
+      "target": 359.1,
+      "model": 404.0,
+      "note": "target read from Fig. 7 (14:24 JST)"
+     },
+     "tohoku2011_car_congestion": {
+      "target": 0.34,
+      "model": null,
+      "note": "not simulated: catastrophic near field, shaking response not modelled"
+     }
+    },
+    "settings": {
+     "measurement": "heaping",
+     "participation": [
+      "sanriku2026"
+     ],
+     "car_sources": [
+      "sanriku2026",
+      "shingu2025"
+     ],
+     "road_sources": [
+      "sanriku2026",
+      "shingu2025"
+     ],
+     "w0_min": 5.0,
+     "n_per_zone": 30000,
+     "seed": 7
+    }
+   }
+  },
+  "participation_shingu_only": {
+   "settings": {
+    "participation": [
+     "shingu2025"
+    ]
+   },
+   "params": {
+    "reach": [
+     0.0,
+     0.855603,
+     0.855603,
+     0.984
+    ],
+    "cover": [
+     0.0,
+     0.0,
+     0.56681,
+     0.849
+    ],
+    "q_info": [
+     0.0,
+     0.069777,
+     0.139553,
+     0.139553
+    ],
+    "q_order": 0.473421,
+    "q_shake": 0.0,
+    "gamma_fa": 0.0,
+    "tau_rx_min": 10.0,
+    "dep_c": 3.79813,
+    "dep_k": 0.46608,
+    "dep_scale_min": 14.66681,
+    "dist_mu": 0.019637,
+    "dist_sigma": 0.998956,
+    "mode_a": 1.076683,
+    "mode_b": 1.593803,
+    "v_walk_kmh": 4.32,
+    "v_car_kmh": 30.0,
+    "t_clear_min": 352.527588,
+    "sigma_link": 0.441941,
+    "n_links": 50,
+    "w0_min": 5.0,
+    "s_w_min": 1.0,
+    "s_report_min": 1.0,
+    "v_seen_walk": 0.5,
+    "load_mult": {
+     "JP": 1.0,
+     "US": 12.5
+    },
+    "reach_adv_us": 0.5,
+    "dwell_median_min": 240.0,
+    "dwell_sigma": 0.6,
+    "tau_return_min": 30.0
+   },
+   "calibration": {
+    "departure": {
+     "dep_c": 3.79813,
+     "dep_k": 0.46608,
+     "dep_scale_min": 14.66681,
+     "fit": {
+      "target": [
+       0.3966,
+       0.3643,
+       0.1625,
+       0.0767
+      ],
+      "model": [
+       0.3966,
+       0.3643,
+       0.1625,
+       0.0767
+      ],
+      "n": 1067
+     }
+    },
+    "participation": {
+     "reach": [
+      0.0,
+      0.855603,
+      0.855603,
+      0.984
+     ],
+     "cover": [
+      0.0,
+      0.0,
+      0.56681,
+      0.849
+     ],
+     "q_order": 0.473421,
+     "q_info": [
+      0.0,
+      0.069777,
+      0.139553,
+      0.139553
+     ],
+     "pool": {
+      "p": 0.308642,
+      "logit": -0.806476,
+      "se_logit": 0.240535,
+      "tau2": 0.0,
+      "Q": 0.0,
+      "ci95": [
+       0.217904,
+       0.417018
+      ],
+      "sources": [
+       [
+        25,
+        81.0
+       ]
+      ],
+      "which": [
+       "shingu2025"
+      ]
+     },
+     "sanriku_split": {
+      "q_order_raw": 0.4,
+      "q_warning_only_raw": 0.11791,
+      "ratio": 0.294776
+     },
+     "check_chile_level3": {
+      "model": 0.420774,
+      "target": 0.375
+     }
+    },
+    "mode_queue": {
+     "nll": 256.600096,
+     "nfev": 979,
+     "converged": true,
+     "walk_bins": {
+      "target": [
+       0.7879,
+       0.1313,
+       0.0404,
+       0.0404,
+       0.0
+      ],
+      "model": [
+       0.7836,
+       0.1496,
+       0.0391,
+       0.0149,
+       0.0129
+      ],
+      "n": 23
+     },
+     "car_bins": {
+      "target": [
+       0.5918,
+       0.1531,
+       0.1531,
+       0.0408,
+       0.0102,
+       0.0102,
+       0.0408,
+       0.0
+      ],
+      "model": [
+       0.5972,
+       0.1703,
+       0.0997,
+       0.0528,
+       0.0343,
+       0.0194,
+       0.0263,
+       0.0
+      ],
+      "n": 67
+     },
+     "car_share": {
+      "model": 0.6805,
+      "targets": {
+       "sanriku2026": {
+        "share": 0.7025,
+        "n": 121.0
+       },
+       "shingu2025": {
+        "share": 0.55,
+        "n": 20.0
+       }
+      }
+     },
+     "congestion_car": {
+      "sanriku2026": {
+       "model": 0.4842,
+       "target": 0.51,
+       "n": 85.0
+      },
+      "shingu2025": {
+       "model": 0.1569,
+       "target": 0.0323,
+       "n": 31.0
+      }
+     }
+    },
+    "checks": {
+     "miyagi2025_car_share_mixed_zone": {
+      "target": 0.664,
+      "model": 0.6804
+     },
+     "shingu2025_departures_after_60_min": {
+      "target": "> 0.5",
+      "model": 0.85
+     },
+     "shingu2025_travel_within_5_min": {
+      "target": "modal category",
+      "model": 0.6574
+     },
+     "shingu2025_inside_travel_over_60_min": {
+      "target": 0.08,
+      "model": 0.0013
+     },
+     "shingu2025_inside_median_return_min_after_origin": {
+      "target": 359.1,
+      "model": 403.7,
+      "note": "target read from Fig. 7 (14:24 JST)"
+     },
+     "tohoku2011_car_congestion": {
+      "target": 0.34,
+      "model": null,
+      "note": "not simulated: catastrophic near field, shaking response not modelled"
+     }
+    },
+    "settings": {
+     "measurement": "heaping",
+     "participation": [
+      "shingu2025"
+     ],
+     "car_sources": [
+      "sanriku2026",
+      "shingu2025"
+     ],
+     "road_sources": [
+      "sanriku2026",
+      "shingu2025"
+     ],
+     "w0_min": 5.0,
+     "n_per_zone": 30000,
+     "seed": 7
+    }
+   }
+  },
+  "car_with_miyagi": {
+   "settings": {
+    "car_sources": [
+     "sanriku2026",
+     "shingu2025",
+     "miyagi2025"
+    ]
+   },
+   "params": {
+    "reach": [
+     0.0,
+     0.855603,
+     0.855603,
+     0.984
+    ],
+    "cover": [
+     0.0,
+     0.0,
+     0.56681,
+     0.849
+    ],
+    "q_info": [
+     0.0,
+     0.060632,
+     0.121264,
+     0.121264
+    ],
+    "q_order": 0.411377,
+    "q_shake": 0.0,
+    "gamma_fa": 0.0,
+    "tau_rx_min": 10.0,
+    "dep_c": 3.79813,
+    "dep_k": 0.46608,
+    "dep_scale_min": 14.66681,
+    "dist_mu": 0.024748,
+    "dist_sigma": 0.992007,
+    "mode_a": 0.995859,
+    "mode_b": 1.668832,
+    "v_walk_kmh": 4.32,
+    "v_car_kmh": 30.0,
+    "t_clear_min": 415.672203,
+    "sigma_link": 0.433831,
+    "n_links": 50,
+    "w0_min": 5.0,
+    "s_w_min": 1.0,
+    "s_report_min": 1.0,
+    "v_seen_walk": 0.5,
+    "load_mult": {
+     "JP": 1.0,
+     "US": 12.5
+    },
+    "reach_adv_us": 0.5,
+    "dwell_median_min": 240.0,
+    "dwell_sigma": 0.6,
+    "tau_return_min": 30.0
+   },
+   "calibration": {
+    "departure": {
+     "dep_c": 3.79813,
+     "dep_k": 0.46608,
+     "dep_scale_min": 14.66681,
+     "fit": {
+      "target": [
+       0.3966,
+       0.3643,
+       0.1625,
+       0.0767
+      ],
+      "model": [
+       0.3966,
+       0.3643,
+       0.1625,
+       0.0767
+      ],
+      "n": 1067
+     }
+    },
+    "participation": {
+     "reach": [
+      0.0,
+      0.855603,
+      0.855603,
+      0.984
+     ],
+     "cover": [
+      0.0,
+      0.0,
+      0.56681,
+      0.849
+     ],
+     "q_order": 0.411377,
+     "q_info": [
+      0.0,
+      0.060632,
+      0.121264,
+      0.121264
+     ],
+     "pool": {
+      "p": 0.268193,
+      "logit": -1.003809,
+      "se_logit": 0.096796,
+      "tau2": 0.0,
+      "Q": 0.803095,
+      "ci95": [
+       0.232628,
+       0.30702
+      ],
+      "sources": [
+       [
+        121.0,
+        464.0
+       ],
+       [
+        25,
+        81.0
+       ]
+      ],
+      "which": [
+       "sanriku2026",
+       "shingu2025"
+      ]
+     },
+     "sanriku_split": {
+      "q_order_raw": 0.4,
+      "q_warning_only_raw": 0.11791,
+      "ratio": 0.294776
+     },
+     "check_chile_level3": {
+      "model": 0.36563,
+      "target": 0.375
+     }
+    },
+    "mode_queue": {
+     "nll": 937.761881,
+     "nfev": 686,
+     "converged": true,
+     "walk_bins": {
+      "target": [
+       0.7879,
+       0.1313,
+       0.0404,
+       0.0404,
+       0.0
+      ],
+      "model": [
+       0.7829,
+       0.152,
+       0.0389,
+       0.0143,
+       0.0118
+      ],
+      "n": 23
+     },
+     "car_bins": {
+      "target": [
+       0.5918,
+       0.1531,
+       0.1531,
+       0.0408,
+       0.0102,
+       0.0102,
+       0.0408,
+       0.0
+      ],
+      "model": [
+       0.5931,
+       0.1707,
+       0.0999,
+       0.0524,
+       0.0319,
+       0.0233,
+       0.0287,
+       0.0
+      ],
+      "n": 67
+     },
+     "car_share": {
+      "model": 0.6658,
+      "targets": {
+       "sanriku2026": {
+        "share": 0.7025,
+        "n": 121.0
+       },
+       "shingu2025": {
+        "share": 0.55,
+        "n": 20.0
+       },
+       "miyagi2025": {
+        "share": 0.664,
+        "n": 1067.0
+       }
+      }
+     },
+     "congestion_car": {
+      "sanriku2026": {
+       "model": 0.4846,
+       "target": 0.51,
+       "n": 85.0
+      },
+      "shingu2025": {
+       "model": 0.158,
+       "target": 0.0323,
+       "n": 31.0
+      }
+     }
+    },
+    "checks": {
+     "miyagi2025_car_share_mixed_zone": {
+      "target": 0.664,
+      "model": 0.6658
+     },
+     "shingu2025_departures_after_60_min": {
+      "target": "> 0.5",
+      "model": 0.8525
+     },
+     "shingu2025_travel_within_5_min": {
+      "target": "modal category",
+      "model": 0.6502
+     },
+     "shingu2025_inside_travel_over_60_min": {
+      "target": 0.08,
+      "model": 0.0013
+     },
+     "shingu2025_inside_median_return_min_after_origin": {
+      "target": 359.1,
+      "model": 404.5,
+      "note": "target read from Fig. 7 (14:24 JST)"
+     },
+     "tohoku2011_car_congestion": {
+      "target": 0.34,
+      "model": null,
+      "note": "not simulated: catastrophic near field, shaking response not modelled"
+     }
+    },
+    "settings": {
+     "measurement": "heaping",
+     "participation": [
+      "sanriku2026",
+      "shingu2025"
+     ],
+     "car_sources": [
+      "sanriku2026",
+      "shingu2025",
+      "miyagi2025"
+     ],
+     "road_sources": [
+      "sanriku2026",
+      "shingu2025"
+     ],
+     "w0_min": 5.0,
+     "n_per_zone": 30000,
+     "seed": 7
+    }
+   }
+  },
+  "w0_2": {
+   "settings": {
+    "w0_min": 2.0
+   },
+   "params": {
+    "reach": [
+     0.0,
+     0.855603,
+     0.855603,
+     0.984
+    ],
+    "cover": [
+     0.0,
+     0.0,
+     0.56681,
+     0.849
+    ],
+    "q_info": [
+     0.0,
+     0.060632,
+     0.121264,
+     0.121264
+    ],
+    "q_order": 0.411377,
+    "q_shake": 0.0,
+    "gamma_fa": 0.0,
+    "tau_rx_min": 10.0,
+    "dep_c": 3.79813,
+    "dep_k": 0.46608,
+    "dep_scale_min": 14.66681,
+    "dist_mu": 0.421865,
+    "dist_sigma": 1.21434,
+    "mode_a": 0.61244,
+    "mode_b": 2.260843,
+    "v_walk_kmh": 4.32,
+    "v_car_kmh": 30.0,
+    "t_clear_min": 317.162443,
+    "sigma_link": 0.565652,
+    "n_links": 50,
+    "w0_min": 2.0,
+    "s_w_min": 1.0,
+    "s_report_min": 1.0,
+    "v_seen_walk": 0.5,
+    "load_mult": {
+     "JP": 1.0,
+     "US": 12.5
+    },
+    "reach_adv_us": 0.5,
+    "dwell_median_min": 240.0,
+    "dwell_sigma": 0.6,
+    "tau_return_min": 30.0
+   },
+   "calibration": {
+    "departure": {
+     "dep_c": 3.79813,
+     "dep_k": 0.46608,
+     "dep_scale_min": 14.66681,
+     "fit": {
+      "target": [
+       0.3966,
+       0.3643,
+       0.1625,
+       0.0767
+      ],
+      "model": [
+       0.3966,
+       0.3643,
+       0.1625,
+       0.0767
+      ],
+      "n": 1067
+     }
+    },
+    "participation": {
+     "reach": [
+      0.0,
+      0.855603,
+      0.855603,
+      0.984
+     ],
+     "cover": [
+      0.0,
+      0.0,
+      0.56681,
+      0.849
+     ],
+     "q_order": 0.411377,
+     "q_info": [
+      0.0,
+      0.060632,
+      0.121264,
+      0.121264
+     ],
+     "pool": {
+      "p": 0.268193,
+      "logit": -1.003809,
+      "se_logit": 0.096796,
+      "tau2": 0.0,
+      "Q": 0.803095,
+      "ci95": [
+       0.232628,
+       0.30702
+      ],
+      "sources": [
+       [
+        121.0,
+        464.0
+       ],
+       [
+        25,
+        81.0
+       ]
+      ],
+      "which": [
+       "sanriku2026",
+       "shingu2025"
+      ]
+     },
+     "sanriku_split": {
+      "q_order_raw": 0.4,
+      "q_warning_only_raw": 0.11791,
+      "ratio": 0.294776
+     },
+     "check_chile_level3": {
+      "model": 0.36563,
+      "target": 0.375
+     }
+    },
+    "mode_queue": {
+     "nll": 260.238886,
+     "nfev": 1227,
+     "converged": true,
+     "walk_bins": {
+      "target": [
+       0.7879,
+       0.1313,
+       0.0404,
+       0.0404,
+       0.0
+      ],
+      "model": [
+       0.7673,
+       0.165,
+       0.0415,
+       0.0138,
+       0.0124
+      ],
+      "n": 23
+     },
+     "car_bins": {
+      "target": [
+       0.5918,
+       0.1531,
+       0.1531,
+       0.0408,
+       0.0102,
+       0.0102,
+       0.0408,
+       0.0
+      ],
+      "model": [
+       0.6027,
+       0.1788,
+       0.0842,
+       0.0504,
+       0.0324,
+       0.02,
+       0.0305,
+       0.0011
+      ],
+      "n": 67
+     },
+     "car_share": {
+      "model": 0.6806,
+      "targets": {
+       "sanriku2026": {
+        "share": 0.7025,
+        "n": 121.0
+       },
+       "shingu2025": {
+        "share": 0.55,
+        "n": 20.0
+       }
+      }
+     },
+     "congestion_car": {
+      "sanriku2026": {
+       "model": 0.4718,
+       "target": 0.51,
+       "n": 85.0
+      },
+      "shingu2025": {
+       "model": 0.2431,
+       "target": 0.0323,
+       "n": 31.0
+      }
+     }
+    },
+    "checks": {
+     "miyagi2025_car_share_mixed_zone": {
+      "target": 0.664,
+      "model": 0.6806
+     },
+     "shingu2025_departures_after_60_min": {
+      "target": "> 0.5",
+      "model": 0.8525
+     },
+     "shingu2025_travel_within_5_min": {
+      "target": "modal category",
+      "model": 0.5629
+     },
+     "shingu2025_inside_travel_over_60_min": {
+      "target": 0.08,
+      "model": 0.0088
+     },
+     "shingu2025_inside_median_return_min_after_origin": {
+      "target": 359.1,
+      "model": 407.0,
+      "note": "target read from Fig. 7 (14:24 JST)"
+     },
+     "tohoku2011_car_congestion": {
+      "target": 0.34,
+      "model": null,
+      "note": "not simulated: catastrophic near field, shaking response not modelled"
+     }
+    },
+    "settings": {
+     "measurement": "heaping",
+     "participation": [
+      "sanriku2026",
+      "shingu2025"
+     ],
+     "car_sources": [
+      "sanriku2026",
+      "shingu2025"
+     ],
+     "road_sources": [
+      "sanriku2026",
+      "shingu2025"
+     ],
+     "w0_min": 2.0,
+     "n_per_zone": 30000,
+     "seed": 7
+    }
+   }
+  },
+  "w0_10": {
+   "settings": {
+    "w0_min": 10.0
+   },
+   "params": {
+    "reach": [
+     0.0,
+     0.855603,
+     0.855603,
+     0.984
+    ],
+    "cover": [
+     0.0,
+     0.0,
+     0.56681,
+     0.849
+    ],
+    "q_info": [
+     0.0,
+     0.060632,
+     0.121264,
+     0.121264
+    ],
+    "q_order": 0.411377,
+    "q_shake": 0.0,
+    "gamma_fa": 0.0,
+    "tau_rx_min": 10.0,
+    "dep_c": 3.79813,
+    "dep_k": 0.46608,
+    "dep_scale_min": 14.66681,
+    "dist_mu": -0.543983,
+    "dist_sigma": 0.933576,
+    "mode_a": 1.088127,
+    "mode_b": 0.522622,
+    "v_walk_kmh": 4.32,
+    "v_car_kmh": 30.0,
+    "t_clear_min": 457.558934,
+    "sigma_link": 0.352003,
+    "n_links": 50,
+    "w0_min": 10.0,
+    "s_w_min": 1.0,
+    "s_report_min": 1.0,
+    "v_seen_walk": 0.5,
+    "load_mult": {
+     "JP": 1.0,
+     "US": 12.5
+    },
+    "reach_adv_us": 0.5,
+    "dwell_median_min": 240.0,
+    "dwell_sigma": 0.6,
+    "tau_return_min": 30.0
+   },
+   "calibration": {
+    "departure": {
+     "dep_c": 3.79813,
+     "dep_k": 0.46608,
+     "dep_scale_min": 14.66681,
+     "fit": {
+      "target": [
+       0.3966,
+       0.3643,
+       0.1625,
+       0.0767
+      ],
+      "model": [
+       0.3966,
+       0.3643,
+       0.1625,
+       0.0767
+      ],
+      "n": 1067
+     }
+    },
+    "participation": {
+     "reach": [
+      0.0,
+      0.855603,
+      0.855603,
+      0.984
+     ],
+     "cover": [
+      0.0,
+      0.0,
+      0.56681,
+      0.849
+     ],
+     "q_order": 0.411377,
+     "q_info": [
+      0.0,
+      0.060632,
+      0.121264,
+      0.121264
+     ],
+     "pool": {
+      "p": 0.268193,
+      "logit": -1.003809,
+      "se_logit": 0.096796,
+      "tau2": 0.0,
+      "Q": 0.803095,
+      "ci95": [
+       0.232628,
+       0.30702
+      ],
+      "sources": [
+       [
+        121.0,
+        464.0
+       ],
+       [
+        25,
+        81.0
+       ]
+      ],
+      "which": [
+       "sanriku2026",
+       "shingu2025"
+      ]
+     },
+     "sanriku_split": {
+      "q_order_raw": 0.4,
+      "q_warning_only_raw": 0.11791,
+      "ratio": 0.294776
+     },
+     "check_chile_level3": {
+      "model": 0.36563,
+      "target": 0.375
+     }
+    },
+    "mode_queue": {
+     "nll": 255.923967,
+     "nfev": 1020,
+     "converged": true,
+     "walk_bins": {
+      "target": [
+       0.7879,
+       0.1313,
+       0.0404,
+       0.0404,
+       0.0
+      ],
+      "model": [
+       0.7877,
+       0.1389,
+       0.0435,
+       0.0153,
+       0.0146
+      ],
+      "n": 23
+     },
+     "car_bins": {
+      "target": [
+       0.5918,
+       0.1531,
+       0.1531,
+       0.0408,
+       0.0102,
+       0.0102,
+       0.0408,
+       0.0
+      ],
+      "model": [
+       0.5563,
+       0.1841,
+       0.1114,
+       0.0631,
+       0.0295,
+       0.0283,
+       0.0272,
+       0.0
+      ],
+      "n": 67
+     },
+     "car_share": {
+      "model": 0.6808,
+      "targets": {
+       "sanriku2026": {
+        "share": 0.7025,
+        "n": 121.0
+       },
+       "shingu2025": {
+        "share": 0.55,
+        "n": 20.0
+       }
+      }
+     },
+     "congestion_car": {
+      "sanriku2026": {
+       "model": 0.4539,
+       "target": 0.51,
+       "n": 85.0
+      },
+      "shingu2025": {
+       "model": 0.1113,
+       "target": 0.0323,
+       "n": 31.0
+      }
+     }
+    },
+    "checks": {
+     "miyagi2025_car_share_mixed_zone": {
+      "target": 0.664,
+      "model": 0.6808
+     },
+     "shingu2025_departures_after_60_min": {
+      "target": "> 0.5",
+      "model": 0.8525
+     },
+     "shingu2025_travel_within_5_min": {
+      "target": "modal category",
+      "model": 0.7224
+     },
+     "shingu2025_inside_travel_over_60_min": {
+      "target": 0.08,
+      "model": 0.0016
+     },
+     "shingu2025_inside_median_return_min_after_origin": {
+      "target": 359.1,
+      "model": 403.2,
+      "note": "target read from Fig. 7 (14:24 JST)"
+     },
+     "tohoku2011_car_congestion": {
+      "target": 0.34,
+      "model": null,
+      "note": "not simulated: catastrophic near field, shaking response not modelled"
+     }
+    },
+    "settings": {
+     "measurement": "heaping",
+     "participation": [
+      "sanriku2026",
+      "shingu2025"
+     ],
+     "car_sources": [
+      "sanriku2026",
+      "shingu2025"
+     ],
+     "road_sources": [
+      "sanriku2026",
+      "shingu2025"
+     ],
+     "w0_min": 10.0,
+     "n_per_zone": 30000,
+     "seed": 7
+    }
+   }
+  }
+ }
+}

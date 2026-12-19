@@ -1,0 +1,16 @@
+{
+  "id": "shingu2025",
+  "role": "calibration scenario (tuning survey shingu2025)",
+  "origin_utc": "2025-07-29T23:24:52Z",
+  "origin_local": "2025-07-30 08:24:52 JST",
+  "time_unit": "minutes after origin",
+  "level_codes": {"0": "none or cleared", "1": "advisory", "2": "warning", "3": "major warning"},
+  "sources": [
+    "JMA product times for 和歌山県 as tabulated in Cabinet Office, 大規模地震防災対策推進検討会 第2回 公表資料3 (2025-10-30), p. 1 (https://www.bousai.go.jp/jishin/pdf/r7_2shiryo3.pdf): advisory 08:37, warning 09:40, warning to advisory 18:30, advisory cleared 2025-07-31 10:45 (not in the 10:45 list of advisories kept)",
+    "Shingu evacuation order 10:51 (Hasegawa and Takabatake 2026, section 2.1)"
+  ],
+  "assumptions": {"eta_min": "200 [A]: no Wakayama first-wave time in the source table; not used by the survey statistics"},
+  "zones": [
+    {"name": "Shingu coastal districts", "weight": 81, "products": [[12.133, 1], [75.133, 2], [605.133, 1], [1580.133, 0]], "order_lag_min": 71.0, "eta_min": 200.0, "shaking": false, "region": "JP", "prior_false_alarms": 0}
+  ]
+}

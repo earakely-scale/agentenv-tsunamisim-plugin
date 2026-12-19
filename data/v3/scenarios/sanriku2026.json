@@ -1,0 +1,21 @@
+{
+  "id": "sanriku2026",
+  "role": "calibration scenario (tuning survey sanriku2026)",
+  "origin_utc": "2026-04-20T07:52:58Z",
+  "origin_local": "2026-04-20 16:52:58 JST",
+  "time_unit": "minutes after origin",
+  "level_codes": {"0": "none or cleared", "1": "advisory", "2": "warning", "3": "major warning"},
+  "sources": [
+    "data/v1/events.json (origin, Mw 7.4)",
+    "data/v3/tuning/sanriku2026.json (warning level, maximum forecast 3 m; felt shaking)"
+  ],
+  "assumptions": {
+    "warning_issue_min": "3 [A]: JMA's usual near-field issue time; the issue time is not in the survey",
+    "order_lag_min": "10 [A]",
+    "downgrade_and_clear": "240 and 1440 [A]: not in the survey; they only affect returns",
+    "eta_min": "30 [A]: not used by the four survey statistics"
+  },
+  "zones": [
+    {"name": "Hokkaido-Aomori-Iwate in zone", "weight": 464, "products": [[3.0, 2], [240.0, 1], [1440.0, 0]], "order_lag_min": 10.0, "eta_min": 30.0, "shaking": true, "region": "JP", "prior_false_alarms": 0}
+  ]
+}

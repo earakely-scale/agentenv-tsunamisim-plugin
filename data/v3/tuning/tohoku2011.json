@@ -1,0 +1,19 @@
+{
+  "id": "tohoku2011",
+  "role": "check",
+  "title": "平成23年東日本大震災における避難行動等に関する面接調査（住民）分析結果 (専門調査会 第7回 資料1)",
+  "publisher": "Cabinet Office, FDMA and JMA (joint survey), Japan",
+  "date": "2011",
+  "source_url": "https://www.bousai.go.jp/kaigirep/chousakai/tohokukyokun/7/pdf/1.pdf",
+  "source_sha256": "7704a933cb7ba4eb653fa28520b41bd0ea5c763b1e12d5b82efd0eda0e76c95e",
+  "source_bytes": 671395,
+  "licence": "www.bousai.go.jp states no reuse licence. Numbers extracted as facts with citation; the PDF is not redistributed.",
+  "event": {"name": "2011-03-11 Tohoku Mw 9.0, near field, catastrophic", "shaking": true},
+  "survey": {"method": "face-to-face interviews of survivors in shelters and temporary housing (Iwate 391, Miyagi 385, Fukushima 94)", "n": 870},
+  "items": {
+    "pattern": {"n": 870, "counts": {"immediately_after_shaking": 496, "after_errands": 267, "only_when_imminent": 94, "other": 13}},
+    "car_users": {"n": 485, "note": "N=485 people who used a car"},
+    "car_users_in_congestion": {"n": 485, "share": 0.34, "text": "全体では約1/3の人が渋滞に巻き込まれている"}
+  },
+  "use_in_v3": {"check": ["car_users_in_congestion"], "caveat": "Survivor sample in a catastrophic near-field event; not a target."}
+}

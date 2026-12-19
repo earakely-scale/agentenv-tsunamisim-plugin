@@ -1,0 +1,32 @@
+{
+  "id": "chile2010",
+  "role": "check",
+  "title": "チリ中部沿岸を震源とする地震による津波避難に関する緊急住民アンケート調査結果について",
+  "publisher": "Cabinet Office (Disaster Management) and Fire and Disaster Management Agency, Japan",
+  "date": "2010-04-13",
+  "source_url": "https://www.bousai.go.jp/jishin/tsunami/hinan/pdf/100413-1kisya.pdf",
+  "source_sha256": "ecb2fe31770fe9f8e1303b791b53735446d95f52bcc1760b3ceaaafd87857793",
+  "source_bytes": 218473,
+  "licence": "www.bousai.go.jp states no reuse licence. Numbers extracted as facts with citation; the PDF is not redistributed.",
+  "event": {"name": "2010-02-27 Maule Mw 8.8, far field", "products": "大津波警報 (major warning under the pre-2013 grammar, forecast 3 m) for Aomori, Iwate, Miyagi", "shaking": false},
+  "survey": {
+    "method": "mail survey; 5,000 residents drawn from telephone directories in areas of 36 municipalities where an evacuation order or recommendation was issued",
+    "period": "2010-03-15 to 2010-03-31",
+    "n": 2007,
+    "response_rate": 0.40,
+    "zone": "order/recommendation areas (close to in zone)"
+  },
+  "items": {
+    "evacuated": {"n": 2007, "share": 0.375},
+    "heard_major_warning": {"n": 2007, "share": 0.984},
+    "heard_order_or_recommendation": {"n": 2007, "share": 0.849},
+    "aged_60_plus": {"n": 2007, "share": 0.659},
+    "experienced_1960_tsunami": {"n": 2007, "share": 0.609},
+    "expectation_given_3m": {"n": 1793, "shares": {"about_3m": 0.407, "lower": 0.386, "higher": 0.149}},
+    "no_evacuation_reason_high_ground": {"share": 0.527}
+  },
+  "use_in_v3": {
+    "check": ["evacuated against the model at level 3 with r and rho from this survey"],
+    "caveat": "The 2010 major warning at 3 m is the height band of today's warning (the grammar changed in 2013). The sample was drawn from order areas, so heard_order_or_recommendation overstates order receipt for a general in-zone population. Used for the level-3 receipt parameters (marked uncalibrated) and as a check only."
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "id": "sanriku2026",
+  "role": "tuning",
+  "title": "令和８年４月20日に発生した岩手県三陸沖を震源とする地震に関する住民調査について (resident survey on the 20 April 2026 off-Sanriku earthquake)",
+  "publisher": "Cabinet Office (Disaster Management), Japan; now hosted by the National Disaster Management Agency",
+  "date": "2026",
+  "source_url": "https://www.bousai.go.jp/jishin/tsunami/hinan/pdf/r8chosabunseki_2_iwate.pdf",
+  "source_sha256": "d78e0ee0f042f7686cb5c653f12f32907183ad045181246939afeee5015e075e",
+  "source_bytes": 850297,
+  "licence": "www.bousai.go.jp states no reuse licence (its site notice covers links and disclaimers only). The numbers below are facts extracted with citation; the PDF is not redistributed.",
+  "event": {"name": "2026-04-20 off Sanriku Mw 7.4 (us6000sri7), origin 16:52:58 JST, near field", "products": "tsunami warning (maximum forecast 3 m) for Hokkaido, Aomori and Iwate", "shaking": true},
+  "survey": {
+    "method": "online panel survey",
+    "period": "2026-05",
+    "n_total": 3800,
+    "n_warning_prefectures": 3000,
+    "n_in_zone": 464,
+    "zone": "in zone: respondents who said they were inside the hazard-map inundation zone (Hokkaido, Aomori, Iwate; 1,000 respondents each)"
+  },
+  "items": {
+    "received_warning": {"ja": "Q. 津波警報や避難指示を入手したか (津波警報)", "n": 464, "share": 0.856, "count": 397},
+    "received_order": {"ja": "Q. 津波警報や避難指示を入手したか (避難指示)", "n": 464, "share": 0.567, "count": 263},
+    "evacuated": {"ja": "避難した (浸水想定区域内にいた人)", "n": 464, "share": 0.26, "count": 121},
+    "evacuated_given_order": {"ja": "避難指示を入手した上で避難した", "n": 263, "share": 0.40},
+    "evacuation_reasons": {"ja": "Q. 避難した理由 (複数回答)", "n": 121, "counts": {"heard_advisory_or_warning": 74, "strong_shaking": 48, "thought_tsunami_would_come": 39, "municipal_order_or_call": 34, "just_in_case": 32, "guided_by_workplace_or_others": 10, "fire_or_municipal_staff_call": 9, "neighbourhood_call": 1}},
+    "no_evacuation_reasons": {"ja": "Q. 避難しなかった理由 (複数回答)", "n": 343, "counts": {"forecast_height_low": 127, "my_location_safe": 121, "warning_not_major_warning": 78, "others_did_not_evacuate": 30, "work": 29, "did_not_think_about_tsunami": 36, "elderly_in_household": 14, "disliked_shelter": 9, "disability_in_household": 8, "did_not_know_of_warning_or_order": 6, "house_or_property": 6, "weather": 3, "unwell": 3, "infant": 2, "other": 45}},
+    "mode": {"ja": "Q. 避難手段について", "n": 121, "shares": {"car": 0.70, "walk": 0.24, "motorbike_or_bicycle": 0.03, "other": 0.03}, "car_count": 85},
+    "travel_time_walk": {
+      "ja": "Q. 避難先にたどり着くまでにかかった時間 (徒歩; 「時間は覚えていない」を除く)",
+      "n": 23,
+      "bins": [
+        {"label": "0～10分", "lo": 0, "hi": 10, "hi_inclusive": true, "share": 0.78},
+        {"label": "11～20分", "lo": 11, "hi": 20, "hi_inclusive": true, "share": 0.13},
+        {"label": "21～30分", "lo": 21, "hi": 30, "hi_inclusive": true, "share": 0.04},
+        {"label": "31～40分", "lo": 31, "hi": 40, "hi_inclusive": true, "share": 0.04},
+        {"label": "41分以上", "lo": 41, "hi": null, "hi_inclusive": false, "share": 0.0}
+      ]
+    },
+    "travel_time_car": {
+      "ja": "Q. 避難先にたどり着くまでにかかった時間 (自動車; 「時間は覚えていない」を除く)",
+      "n": 67,
+      "bins": [
+        {"label": "0～10分", "lo": 0, "hi": 10, "hi_inclusive": true, "share": 0.58},
+        {"label": "11～20分", "lo": 11, "hi": 20, "hi_inclusive": true, "share": 0.15},
+        {"label": "21～30分", "lo": 21, "hi": 30, "hi_inclusive": true, "share": 0.15},
+        {"label": "31～40分", "lo": 31, "hi": 40, "hi_inclusive": true, "share": 0.04},
+        {"label": "41～50分", "lo": 41, "hi": 50, "hi_inclusive": true, "share": 0.01},
+        {"label": "51～60分", "lo": 51, "hi": 60, "hi_inclusive": true, "share": 0.01},
+        {"label": "61～120分", "lo": 61, "hi": 120, "hi_inclusive": true, "share": 0.04},
+        {"label": "121分以上", "lo": 121, "hi": null, "hi_inclusive": false, "share": 0.0}
+      ]
+    },
+    "car_reasons": {"ja": "Q. なぜ自動車で避難したのか (複数回答)", "n": 85, "counts": {"destination_far": 44, "might_last_into_night": 20, "other": 16, "elderly_in_household": 12, "stairs_or_slopes": 11, "no_reason": 9, "local_rule_is_car": 8, "disability_in_household": 7, "infant": 4, "weather_cold": 4}},
+    "congestion_car": {"ja": "Q. 避難時に渋滞は発生していたか (自動車避難者が対象)", "n": 85, "shares": {"yes": 0.51, "no": 0.49}}
+  },
+  "use_in_v3": {
+    "fit": ["evacuated + received_order + evacuated_given_order (participation structure)", "mode (car share)", "travel_time_walk, travel_time_car (distance and mode)", "congestion_car (road load)"],
+    "caveat": "Near field with felt shaking (48 of 121 evacuees cited it). Shaking is not identifiable from these data and is set to no effect in the fit (PLAN, behaviour model)."
+  }
+}
