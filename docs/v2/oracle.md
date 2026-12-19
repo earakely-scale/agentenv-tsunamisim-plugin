@@ -519,8 +519,14 @@ this experiment is the catalogue Bayes-risk gate (`catalogue.bayes_risk_stabilit
    - **A DART is left out if its real 15-min record steps by more than 1 m between consecutive samples**
      (v2-season-4, `dropped.dart_level_step`). Such a step is a redeployment or a sensor reset, not sea level; the
      pool holds steps from 8 m to 2 km. The check runs on the real record over the emulator's whole span, before
-     the signal is added, and across gaps, so it also drops a few tidal swings across long gaps. Dropping is the
-     conservative side. In the catconv season it drops about 0.5 of about 25 DARTs per episode.
+     the signal is added, and across gaps. Dropping is the conservative side.
+     - **It drops too much** (found in run 2's season, after the run started). Run 2's 1,200 episodes drop 1.09
+       DARTs per episode (605 episodes drop at least one; 24.5 DARTs are kept on average). In a random 60 of those
+       drops, 55 are tide across a transmission gap: 1.0–2.6 m between samples 1–37 h apart. Only 5 are real level
+       changes, of 11.5 m to 1.2 km. So the rule leaves out about one good DART per episode, most often in the
+       Aleutians and the Gulf of Alaska (46403 in 16% of episodes).
+     - Proposed fix (not made; run 2's generator was fixed before it ran): test the step on the residual from a
+       tide fit to the whole record, or let the threshold grow with the gap.
      - Why: the oracle's tide sees only one side of the step, so the residuals on the other side are off by metres.
        In the first catconv run (v2-season-3) three of 600 episodes had a step between the page's tide fit and the
        data used (DARTs 21415, 21416, 21419; 35–87 m). The oracle put all its weight on a wrong row from 60 min at
