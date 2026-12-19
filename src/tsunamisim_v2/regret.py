@@ -1,0 +1,106 @@
+"""Tier-1 regret: how much worse a policy's warning levels are than the Bayes action of the exact posterior, in the
+posterior's own expected cost (docs/v2/oracle.md; docs/v2/PLAN.md, "Scoring").
+
+For one episode the oracle gives EC[z, l, t], the posterior expected V1 cost (v1c-1, de) of holding level l at zone
+z in scored minute t given everything visible by t. A policy's level matrix L [Z, T] (from its episode log: V1's
+products, each counting from its issue time) has regret
+
+    R = sum over z, t of EC[z, L(z, t), t] - min_l EC[z, l, t]   >= 0,
+
+zero for the Bayes policy. A season pools: rho(pi) = sum R(pi) / sum R(R0), R0 the idle policy (always level 0).
+The realised cost (V1's scorer against the episode's truth) is reported beside it; its season mean should agree with
+the mean posterior expected cost of the same levels (a check of the oracle, not a score).
+
+numpy only. Totals are accumulated in float64 in zone-then-minute order (deterministic).
+"""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from tsunamisim_core import scoring
+from tsunamisim_core.products import level_matrix
+
+from . import oracle as O
+
+REGRET_VERSION = "v2-regret-1"
+
+
+def levels_from_log(log: dict, zone_ids: list[str], t_grid: np.ndarray) -> np.ndarray:
+    """int8 [Z, T]: the levels a V1 episode log held at each scored minute (``products.level_matrix``)."""
+    from tsunamisim_core.logs import products_from_log
+
+    return level_matrix(products_from_log(log), zone_ids, t_grid)
+
+
+def regret_of_levels(ec: np.ndarray, levels: np.ndarray) -> dict:
+    """Regret of a level matrix [Z, T] against expected costs EC [Z, 4, T]: total, per zone, and the policy's and the
+    Bayes action's expected costs."""
+    ec = np.asarray(ec, np.float64)
+    lv = np.asarray(levels, np.int64)
+    if lv.shape != (ec.shape[0], ec.shape[2]):
+        raise ValueError(f"levels shape {lv.shape} != {(ec.shape[0], ec.shape[2])}")
+    if lv.size and (lv.min() < 0 or lv.max() > 3):
+        raise ValueError("levels must be 0..3")
+    held = np.take_along_axis(ec, lv[:, None, :], axis=1)[:, 0, :]
+    best = ec.min(axis=1)
+    per_zone = (held - best).sum(axis=1)
+    return {"R": float(per_zone.sum()), "per_zone": per_zone, "EC_policy": float(held.sum()),
+            "EC_bayes": float(best.sum()), "n_minutes_off_bayes": int((held > best + 1e-15).sum())}
+
+
+def episode_regret(res: O.OracleResult, levels_by_policy: dict[str, np.ndarray], w: O.Weights) -> dict:
+    """Regret of each policy's level matrix in one episode, plus the Bayes action's levels (``bayes``)."""
+    ec = res.ec(w)
+    out = {"bayes_levels": O.bayes_levels(ec), "EC_bayes": float(ec.min(axis=1).sum()), "policies": {}}
+    for name, lv in levels_by_policy.items():
+        r = regret_of_levels(ec, lv)
+        out["policies"][name] = {"R": r["R"], "EC": r["EC_policy"], "n_minutes_off_bayes": r["n_minutes_off_bayes"]}
+    return out
+
+
+def realised_cost(levels: np.ndarray, truth: dict | None, zones: list[dict], t_grid: np.ndarray,
+                  horizon: float) -> float:
+    """V1's realised cost (``scoring.score_levels``, de) of a level matrix against the episode's truth."""
+    zone_ids = [z["zone_id"] for z in zones]
+    return float(scoring.score_levels(zone_ids, truth, t_grid, levels, zones, horizon)["C"])
+
+
+def rho(rows: list[dict], policies: list[str], baseline: str = "R0") -> dict:
+    """Pooled regret ratios over a season: rows are {policy: R}; rho(pi) = sum R(pi) / sum R(baseline), with the
+    delta-method standard error of a ratio of sums (episodes independent)."""
+    base = np.array([r[baseline] for r in rows], np.float64)
+    sb = float(base.sum())
+    out = {"n": len(rows), "baseline": baseline, "R_baseline": sb, "rho": {}, "rho_se": {}, "R": {}}
+    for p in policies:
+        x = np.array([r[p] for r in rows], np.float64)
+        sx = float(x.sum())
+        out["R"][p] = sx
+        if sb <= 0:
+            out["rho"][p] = None
+            out["rho_se"][p] = None
+            continue
+        q = sx / sb
+        n = len(rows)
+        d = x - q * base
+        se = math.sqrt(n / (n - 1) * float(np.sum(d * d))) / sb if n > 1 else None
+        out["rho"][p] = q
+        out["rho_se"][p] = se
+    return out
+
+
+def calibration_of_cost(rows: list[dict]) -> dict:
+    """Agreement of realised with posterior expected cost over a season: rows hold {"C": realised, "EC": expected}
+    for the same levels. Under a correct oracle E[C - EC] = 0; returns the mean difference, its standard error and
+    the z-score."""
+    c = np.array([r["C"] for r in rows], np.float64)
+    e = np.array([r["EC"] for r in rows], np.float64)
+    d = c - e
+    n = d.size
+    se = float(d.std(ddof=1) / math.sqrt(n)) if n > 1 else math.nan
+    return {"n": int(n), "mean_C": float(c.mean()) if n else math.nan, "mean_EC": float(e.mean()) if n else math.nan,
+            "mean_diff": float(d.mean()) if n else math.nan, "se": se,
+            "z": float(d.mean() / se) if n > 1 and se > 0 else math.nan,
+            "ratio": float(c.sum() / e.sum()) if n and e.sum() > 0 else math.nan}
