@@ -394,6 +394,33 @@ this experiment is the catalogue Bayes-risk gate (`catalogue.bayes_risk_stabilit
   and extrapolated to the N where a doubling changes the risk by 2%), and the lead decides.
 - Numbers come from the 8′ catalogue and store, not the final 4′ r14 store.
 
+**Implementation** (written after the rule was committed and before the run; it does not change the rule).
+
+- Rows with their own zone discrepancy: `src/tsunamisim_v2/zonedisc.py`.
+  - Row i's draw at zone station s comes from the seed sha256("zonedisc|catalogue seed|catalogue index|s").
+  - The catalogue build (`v2_generate_season.py catalogue --zone-disc`, or this experiment's `build`) writes each
+    row's perturbed zone series (float32, minutes 0–1440) beside the catalogue npz. The catalogue meta records the
+    discrepancy file's sha256 and the series' sha256.
+  - The generator refuses a season whose gauge discrepancy differs from the catalogue's.
+- Oracle: `oracle.run_episode_nested`.
+  - One pass gives every N. Zone gauges use the rows' own series (`zone_gauge_loglik`); the other stations go
+    through the Kalman filter.
+  - Rows whose series is still zero at every minute an innovation can reach get exactly zero increments, so the
+    filter skips them. This is exact.
+- **Staged enumeration.** Exact enumeration of 40k rows over 24 h costs about 40 min per episode on one core, so the
+  run enumerates in stages ending at 15, 30, 60, 120, 240, 480 and 960 min, then the horizon.
+  - At each stage's end, a row leaves an oracle if its log posterior is 50 nats below that oracle's best row. Its
+    weight is then below e⁻⁵⁰ of the best's, and it would have to gain 50 nats on the best row to matter again.
+  - The surviving rows' likelihood is recomputed from the origin at the next stage.
+  - The `validate` stage compares this with unpruned enumeration on the first episodes and reports the largest
+    table difference.
+- Δ normalisation. The rule's text pairs Δ₁ with R_40k "respectively", which reads backwards. The report gives each
+  doubling relative to the larger N of its pair, and also relative to the smaller. It flags any case where the two
+  verdicts differ.
+- Diagnostic (`variant`). The same episodes are re-run with an oracle that reads zone gauges like every other
+  station: it integrates their discrepancy and does not know each row's own residual. This shows how much of the
+  collapse comes from the rows' zone residuals, which N does not dilute.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
