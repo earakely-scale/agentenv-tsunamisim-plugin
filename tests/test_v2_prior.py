@@ -177,3 +177,29 @@ def test_v1_dart_peaks_use_the_cleaned_first_wave_metric():
     x = m.v1_record_series(d, n)
     w0, w1 = d["window_min"]
     assert x.shape == (n,) and np.isfinite(x[w0:w1 + 1]).mean() >= d["coverage"]
+
+
+def test_depth_weight_variant_moves_moment_up_dip_only_when_asked():
+    """``slip.depth_weight`` (sensitivity variants only): absent or with boost 0 the draw is the default's exactly;
+    with a boost the moment is unchanged and moves towards the basis's top."""
+    import copy
+
+    from tsunamisim_v2 import faults, prior
+
+    basis = faults.load_basis("kuril_kamchatka")
+    p0 = prior.load_params("kuril_kamchatka")
+    assert "depth_weight" not in p0["slip"]
+    pz, pb = copy.deepcopy(p0), copy.deepcopy(p0)
+    pz["slip"]["depth_weight"] = {"boost": 0.0, "scale_km": 10.0}
+    pb["slip"]["depth_weight"] = {"boost": 3.0, "scale_km": 10.0}
+    a, z, b = (prior.Prior(p, basis) for p in (p0, pz, pb))
+    area = np.array([u.length_km * u.width_km for u in basis.sources]) * 1e6
+    depth = np.array([u.depth_km for u in basis.sources])
+    for i in range(5):
+        sa, sz, sb = (x.scenario(99, i, mw=8.9) for x in (a, z, b))
+        assert sa.slip_m == sz.slip_m and sa.units == sb.units
+        ma = np.array(sa.slip_m) * area[sa.units]
+        mb = np.array(sb.slip_m) * area[sb.units]
+        assert abs(mb.sum() / ma.sum() - 1.0) < 1e-5
+        zd = depth[sa.units]
+        assert (mb * zd).sum() / mb.sum() < (ma * zd).sum() / ma.sum()

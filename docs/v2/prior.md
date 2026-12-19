@@ -119,6 +119,13 @@ Everything else in it is the default's. It stays a proposal until the lead decid
 the DRY RUN evidence are in `docs/v2/kinematic.md`. In short, on the 8′ store kinematic truth raises the
 within-event DART spread of the released-solution forecast from 0.200 to 0.211, against a real-world 0.45.
 
+The comparison with M1's real point-source target (within-event 0.47) and a sensitivity study of other prior features
+are in the same doc (`scripts/v2_prior_sensitivity.py`, `data/v2/prior/sensitivity_8m.json`). Kinematic timing closes
+2–3 % of the within-event gap. Shallow slip concentration is the best-supported prior candidate: both of the zone's
+finite faults put their moment 7–10 km shallower than the prior's median, and an up-dip slip weight closes 10 % of
+the gap (14 % with the timing). Slip roughness closes 12–27 %, but it pulls the median away from the target. The
+optional `slip.depth_weight` key that the study uses is in no zone's params file, so the default prior is unchanged.
+
 ### Source-error model
 
 The M1b source-error model is not available yet. The params file has a `source_error` block, empty for now. When the

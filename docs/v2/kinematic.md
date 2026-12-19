@@ -12,7 +12,7 @@ helped: Kamchatka's ~400 km rupture to the SW raised the southern DARTs by 8–2
 | Used by | the catalogue's outcomes (`catalogue.outcomes`, `scripts/v2_build_catalogue.py`), and the season generator's station signals (gauges, zone points, DARTs, continuous truth: `scripts/v2_generate_season.py`) |
 | Default | **off.** `data/v2/prior/kuril_kamchatka.json` is unchanged, so every caller gets the instantaneous wave byte for byte (checked on the toy season and on the first 40 rows of the n20000 catalogue) |
 | Proposed parameters | `data/v2/prior/kuril_kamchatka_kinematic.json` (sha256 `68ddf9c0…`): the default plus a `kinematic` block |
-| Evidence | DRY RUN, on the 8′ store (602 units). Not a gate |
+| Evidence | DRY RUN, on the 8′ store (602 units). Not a gate. Compared with the real point-source target in "Against the real point-source target" |
 | Decision | the lead's |
 
 ## Method
@@ -154,7 +154,158 @@ size:
 
 M1 used the authors' own slip-time history. This check uses the projected slip with a uniform front.
 
-## Reading
+## Against the real point-source target (2026-12-19)
+
+The coordinator passed on the real-world target. The M1 agent ran point-source forecasts (`scripts/v2_m1ps.py`,
+`docs/v2/hindcast.md`, point-source section) on M1b's 11 megathrust events, built the way check (b) builds its
+forecast:
+
+- W-phase Mww and centroid;
+- an Allen & Hayes median rectangle on a slab-like plane (rake 90°, 5–60 km);
+- uniform slip;
+- the frozen 4′ solver;
+- cleaned first-wave peaks.
+
+On all usable DARTs (97 DARTs, 11 events), the closest match to check (b):
+
+| | Median | σ_ln | Between | Within |
+|---|---|---|---|---|
+| Point source (target) | 0.75 | 0.61 | 0.46 | 0.47 |
+| USGS finite fault, same DARTs | 0.84 | 0.59 | 0.45 | 0.43 |
+
+The gap to explain is the within-event σ, with the station discrepancy and noise on.
+
+### Kinematic truth, discrepancy and noise on
+
+The check as committed: 300 draws, 256 events, all DARTs, the released solution with its error layer.
+
+| | Median | σ_ln | Between | Within |
+|---|---|---|---|---|
+| Instantaneous truth | 0.715 | 0.475 | 0.391 | 0.296 |
+| Kinematic truth | 0.715 | 0.474 | 0.386 | 0.301 |
+| Real point source | 0.75 | 0.61 | 0.46 | 0.47 |
+
+- **Within-event:** kinematic timing closes 0.005 of the 0.174 gap, **3 % in σ (2 % in variance)**.
+- **Between-event:** it moves 0.005 the wrong way.
+- **Median:** unchanged.
+- **With 1,000 draws** (867 events) and the Mw weighting below, the result is the same: 0.289 → 0.293, 2 % of the
+  gap.
+
+### Other candidates in the prior
+
+`scripts/v2_prior_sensitivity.py` → `data/v2/prior/sensitivity_8m.json` (DRY RUN; deterministic, rerun
+byte-identical).
+
+- **What it varies:** the same check with the truth drawn from variants of the zone's prior. The forecasts are
+  unchanged.
+- **Size:** 1,000 draws, 867 events: 604 below Mw 8, 186 at Mw 8–8.5 and 77 at Mw ≥ 8.5.
+- **Where the variants live:** under `raw/v2/sensitivity/`, never as a zone's prior. The default prior is unchanged.
+- **The Mw match.** The real within-event σ is a pooled variance. Tohoku (23 DARTs) and Kamchatka 2025 (20) carry
+  most of its weight, and the real events are larger than the prior's (median Mw 7.8). So each synthetic Mw band's
+  within-event variance is weighted by the real events' DARTs − 1 in that band (from M1's `results.json` and the
+  W-phase Mww): 16 below Mw 8, 25 at 8–8.5 and 45 at ≥ 8.5.
+
+The variants:
+
+| Name | Change to the truth |
+|---|---|
+| kinematic | the proposed timing |
+| rough | slip coefficient of variation α 1.25 (default 0.75) and correlation lengths 0.2 of the rupture's extent (default 0.4) |
+| very_rough | α 2.0, correlation 0.1 |
+| updip3 / updip6 | slip times 1 + A exp(−(d − d_top)/10 km), A = 3 or 6, d_top the basis's shallowest unit centre, then rescaled to the same moment. This is the new optional `slip.depth_weight`; no zone's params file has it |
+
+Discrepancy and noise on, released solution with its layer. Each share is the part of the gap to 0.47 that the
+variant closes on the Mw-matched within-event σ, in σ and in variance.
+
+| Truth variant | Within, all | Within, Mw-matched | Share of gap (σ / var) | Within, Mw ≥ 8.5 | Between | Median |
+|---|---|---|---|---|---|---|
+| default | 0.296 | 0.289 | – | 0.276 | 0.391 | 0.711 |
+| kinematic | 0.299 | 0.293 | 2 % / 2 % | 0.282 | 0.387 | 0.707 |
+| rough | 0.312 | 0.310 | 12 % / 9 % | 0.307 | 0.380 | 0.645 |
+| very_rough | 0.328 | 0.337 | 27 % / 22 % | 0.349 | 0.386 | 0.577 |
+| updip3 | 0.304 | 0.308 | 10 % / 8 % | 0.313 | 0.387 | 0.709 |
+| updip6 | 0.311 | 0.321 | 17 % / 14 % | 0.335 | 0.384 | 0.700 |
+| updip3 + kinematic | 0.308 | 0.315 | 14 % / 11 % | 0.325 | 0.380 | 0.707 |
+| rough + kinematic | 0.312 | 0.312 | 13 % / 10 % | 0.313 | 0.379 | 0.647 |
+| updip3 + rough + kinematic | 0.324 | 0.336 | 26 % / 22 % | 0.354 | 0.379 | 0.648 |
+| updip3 + very_rough + kinematic | 0.342 | 0.365 | 42 % / 36 % | 0.395 | 0.381 | 0.585 |
+
+The same variants at SNR ≥ 10. The real values are within 0.35 and median 0.58, on 47 DARTs in 8 events. Each share
+is of the SNR ≥ 10 within-event gap.
+
+| Truth variant | Within | Share of gap | Median |
+|---|---|---|---|
+| default | 0.240 | – | 0.744 |
+| kinematic | 0.253 | 12 % | 0.733 |
+| rough | 0.272 | 29 % | 0.646 |
+| very_rough | 0.308 | 62 % | 0.551 |
+| updip3 | 0.268 | 25 % | 0.738 |
+| updip6 | 0.285 | 41 % | 0.718 |
+| updip3 + kinematic | 0.280 | 36 % | 0.723 |
+| rough + kinematic | 0.282 | 38 % | 0.644 |
+| updip3 + rough + kinematic | 0.309 | 63 % | 0.645 |
+| updip3 + very_rough + kinematic | 0.338 | 89 % | 0.553 |
+
+### Evidence from the zone's two finite faults
+
+Does the prior make slip as shallow and as concentrated as real events? Each USGS FSP subfault's moment goes to its
+nearest 8′ unit source in 3-D. The result is compared with 400 prior draws at the FSP's own Mw. P is the prior's
+probability of a value at least as extreme as the finite fault's.
+
+| Measure | 2006 Kuril, Mw 8.31: finite fault | Prior median (P) | updip3 median (P) | 2025 Kamchatka, Mw 8.91: finite fault | Prior median (P) | updip3 median (P) |
+|---|---|---|---|---|---|---|
+| Moment share, two shallowest rows (centres 10.6 and 13.4 km) | 0.65 | 0.23 (0.02) | 0.36 (0.07) | 0.38 | 0.28 (0.16) | 0.44 (0.71) |
+| Moment-weighted depth | 16.0 km | 26.1 km (0.05) | 21.9 km (0.11) | 19.1 km | 26.4 km (0.035) | 21.4 km (0.22) |
+| Area holding half the moment | 7,600 km² | 8,970 km² (0.38) | 8,090 km² (0.45) | 15,200 km² | 27,700 km² (0.11) | 23,500 km² (0.17) |
+| Peak unit slip | 9.6 m | 7.6 m (0.34) | 8.5 m (0.43) | 39.6 m | 20.6 m (0.085) | 24.8 m (0.16) |
+
+- **Both FSPs put 77–80 % of their moment above 20 km.** The prior's rows above 20 km hold about 40 % on average.
+- **Its slip has no up-dip preference.** It is a stationary log-normal field with a taper at the bottom edge only.
+- **The 2006 FSP plane is shallower than Slab2's trench** (1.7 km against 7.5–11 km), so its shallow share is high
+  partly by construction.
+- **2025 is concentrated:** its peak slip and half-moment area sit in the prior's 9–11 % tails. 2006 is typical.
+- **Only two events.** This is evidence of direction, not a fit.
+
+### Reading for the lead
+
+1. **Kinematic timing alone closes 2–3 % of the within-event gap** (0.296 → 0.301; Mw-matched 0.289 → 0.293). It
+   does not move the between-event σ or the median.
+2. **Shallow slip concentration is the best-supported prior candidate.**
+   - Both finite faults put their moment 7–10 km shallower than the prior's median (P 0.035–0.05).
+   - An up-dip weight (A = 3, 10 km scale) brings the prior to about the finite faults' level.
+   - It closes 10 % of the gap alone, and 14 % with kinematic timing, without moving the median (0.71).
+   - At SNR ≥ 10 the same pair closes 36 %.
+3. **Slip roughness also adds spread, but it biases the median away from the target.**
+   - Moderate roughness closes 12 %, and the median drops to 0.645. The very rough variant closes 27 %, and the
+     median drops to 0.58; the real all-DART median is 0.75.
+   - Only 2025's concentration supports more roughness.
+   - The real SNR ≥ 10 median is 0.58, which rough variants match better, so the evidence is mixed.
+4. **Together, the plausible combination closes about a quarter of the gap** (updip3 + rough + kinematic: 26 % in
+   σ, 22 % in variance; 63 % at SNR ≥ 10).
+   - Even the extreme combination stops at 0.365 (42 %).
+   - **The prior is not the main cause of the all-DART gap.**
+5. **Candidates outside the prior, with the evidence above:**
+   - **Record noise at low SNR.**
+     - Real within-event σ falls from 0.47 on all usable DARTs to 0.35 at SNR ≥ 10. Records below SNR 10 add
+       about √(0.47² − 0.35²) ≈ 0.31.
+     - In the synthetic world it falls from 0.296 to 0.240, so low-SNR records add only ≈ 0.17. Its noise is white,
+       at M1a's DART noise levels.
+     - Real DART records at low SNR carry more than white noise (tidal residue, seismic signal, 15-min sampling).
+       The world's record model may be too clean there.
+     - At SNR ≥ 10 the prior candidates close most of the gap; on all DARTs they do not.
+     - The real SNR ≥ 10 set is small (47 DARTs, 8 events).
+   - **The between-event gap is a separate question.** Real σ between is 0.46 (0.79 at SNR ≥ 10); synthetic is
+     0.38–0.39 under every variant.
+     - The synthetic forecast sits on the truth's own fault basis and takes only the released Mw and centroid.
+     - On real events the choice of plane moves single events by up to 2× (Kamchatka 2025: 0.63 slab-like, 1.36
+       W-phase plane).
+     - So forecast-geometry error, which the check does not model, is a candidate for the between-event part.
+   - **Basis resolution:** untested here. The 8′ basis has 25-km rows, and the adopted 14-row basis halves them.
+     The 4′ store is on the box.
+6. **Kinematic timing remains cheap and physically right for the largest events, but it is not the answer to the
+   gap.** The default stays off, and no default prior is changed.
+
+## Reading (first measurement)
 
 - **The feature works:** on 2025 Kamchatka it reproduces the directivity M1 measured.
 - **It does not close the realism gap under the proposed prior.** Within-event spread goes from 0.200 to 0.211

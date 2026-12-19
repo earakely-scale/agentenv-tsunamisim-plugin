@@ -676,8 +676,10 @@ def cmd_check(args) -> None:
     unit_rows = store_unit_rows(store_path)
     basis = faults.load_basis(args.zone)
     pr = prior.Prior(prior.load_params(args.zone), basis)
-    # optional: the truth's rupture timing from a prior variant's kinematic block (forecasts stay instantaneous)
+    # optional: the truth drawn from a prior variant (its source law, and its kinematic block's rupture timing). The
+    # forecasts keep the zone's prior (median rupture) and stay instantaneous
     truth_params = prior.load_params(args.truth_params) if args.truth_params else None
+    pt = pr if truth_params is None else prior.Prior(truth_params, basis)
     from tsunamisim_v2 import kinematic
     ms = json.loads((DATA / "params.json").read_text())
     layer = json.loads(OUT.read_text())["layer"]
@@ -689,10 +691,11 @@ def cmd_check(args) -> None:
     noise = np.array(sorted(float(d["noise_sigma_m"]) for d in json.loads(m1_path.read_text())["darts"]))
     on_store = (lambda us: True) if unit_rows is None else (lambda us: all(int(u) in unit_rows for u in us))
     lr = {(f, w, sub): [] for f in CHECK_FORECASTS for w in CHECK_WORLDS for sub in ("all", "snr_ge_10")}
+    lr_mw = {(f, w, band): [] for f in CHECK_FORECASTS for w in CHECK_WORLDS for band in MW_BANDS}
     events_used, skipped = [], {"no_wphase": 0, "forecast_off_store": 0, "no_dart_above_1cm": 0}
     for i in range(args.n):
         for attempt in range(MAX_PRIOR_ATTEMPTS_CHECK):
-            sc = pr.scenario(CHECK_SEED + attempt, i)
+            sc = pt.scenario(CHECK_SEED + attempt, i)
             if on_store(sc.units):
                 break
         else:
@@ -741,6 +744,9 @@ def cmd_check(args) -> None:
                 ok = np.isfinite(v) & (v > 0)
                 lr[(k, w, "all")].append(np.log(v[ok]))
                 lr[(k, w, "snr_ge_10")].append(np.log(v[ok & snr_ok]))
+                for band, (lo, hi) in MW_BANDS.items():
+                    if lo <= sc.mw < hi:
+                        lr_mw[(k, w, band)].append(np.log(v[ok]))
         events_used.append(round(float(sc.mw), 3))
     dry = unit_rows is not None
     out = {"version": VERSION, "label": ("DRY RUN, partial store: " if dry else "") + f"{store.n_src} unit sources",
@@ -769,11 +775,14 @@ def cmd_check(args) -> None:
     if truth_params is not None:
         tp = Path(args.truth_params)
         tp = tp if tp.suffix else prior.params_path(str(args.truth_params))
-        out["truth_timing"] = {"params": _rel(tp), "sha256": hashlib.sha256(tp.read_bytes()).hexdigest(),
+        out["truth_prior"] = {"params": _rel(tp), "sha256": hashlib.sha256(tp.read_bytes()).hexdigest(),
                                "prior_version": truth_params["prior_version"],
                                "kinematic": truth_params.get("kinematic", {}).get("enabled", False)}
     for (k, w, sub), xs in lr.items():
         out["spreads"].setdefault(k, {}).setdefault(w, {})[sub] = one_way(xs)
+    out["spreads_by_mw"] = {"bands": {b: list(v) for b, v in MW_BANDS.items()}, "darts": "all"}
+    for (k, w, band), xs in lr_mw.items():
+        out["spreads_by_mw"].setdefault(k, {}).setdefault(w, {})[band] = one_way(xs)
     write_json(Path(args.out) if args.out else CHECK_OUT, out)
     short = {k: {w: {sub: {q: v.get(q) for q in ("n", "sigma_ln", "sigma_between_event", "sigma_within_event",
                                                     "median_ratio")} for sub, v in d.items()}
@@ -782,6 +791,7 @@ def cmd_check(args) -> None:
 
 
 MAX_PRIOR_ATTEMPTS_CHECK = 2000
+MW_BANDS = {"mw_lt_8": (0.0, 8.0), "mw_8_to_8.5": (8.0, 8.5), "mw_ge_8.5": (8.5, 10.0), "mw_ge_8": (8.0, 10.0)}
 
 
 # ============================================================================================ CLI
@@ -801,8 +811,8 @@ def main() -> int:
     ap.add_argument("--zone", default=ZONE, help="check: basis and prior (kuril_kamchatka_r14 for the 4' store)")
     ap.add_argument("--out", default="", help="check: output JSON (default data/v2/magstream/final_error_check.json)")
     ap.add_argument("--truth-params", default="",
-                    help="check: a prior params file (or name) whose kinematic block times the truth (default: "
-                         "instantaneous truth)")
+                    help="check: a prior params file (or name) the truth is drawn from, with its kinematic block's "
+                         "rupture timing if on (default: the zone's prior, instantaneous); forecasts keep the zone's")
     a = ap.parse_args()
     {"fetch": cmd_fetch, "fit": cmd_fit, "check": cmd_check}[a.cmd](a)
     return 0
