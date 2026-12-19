@@ -55,6 +55,14 @@ V1 = ROOT / "data" / "v1"
 SEED = 20261219
 N_BOOT = 10000
 SNR_MIN = 10.0
+# Post-look (found after the one clean run, 2026-12-19): observed DART records whose first-wave peak is an artifact
+# that the metric's despike does not remove. Reported apart; the verdict and the committed rows keep them.
+POST_LOOK_FLAGS = {
+    ("2020-10-19-sand-point", "46413"): "NDBC event-mode record with multi-metre spikes on consecutive samples "
+                                        "(65 flagged); first-wave peak 1.2-2.6 m at 1248 km",
+    ("2007-01-13-kuril", "52403"): "one 15-s sample +0.10 m at the trigger (minute 356); the rest of the window "
+                                   "is smooth, so the first-wave peak is that sample",
+}
 
 # event-id slugs and names (the candidate table of docs/v2/m1-prospective.md)
 NAMES = {
@@ -321,6 +329,21 @@ def _keep(st: dict) -> dict:
                                    "within_50pct", "share_within_50pct", "event_bias")}
 
 
+def _pooled(m1b_rows: list[dict], rows_p: list[dict], applies: bool) -> dict:
+    """The decision rule's revision: M1b's held-out rows pooled with the prospective primary line (events labelled
+    used)."""
+    m1g, pg = m1b_groups(m1b_rows), m1b_groups(rows_p)
+    groups = {g: {sub: _keep(published.ratio_stats(pick(m1g[g]) + pick(pg[g]), "fwc_ratio"))
+                  for sub, pick in (("all_darts", lambda rs: rs),
+                                    ("snr_ge_10", lambda rs: [r for r in rs if snr_ok(r)]))}
+              for g in m1g}
+    return {"applies": applies,
+            "rule": "M1b's raw-USGS held-out rows (15 events) pooled with the prospective primary line; the "
+                    "prospective events are labelled used",
+            "prospective_events_used": sorted({r["event"] for r in rows_p if r.get("fwc_ratio")}),
+            "groups": groups}
+
+
 def score_b(cfg: hindcast.HindcastConfig, evs: list[dict], bands: dict, m1b_rows: list[dict] | None) -> dict:
     tag = cfg.tag()
     ids = [e["event_id"] for e in evs if (m1.OUT_H / tag / e["event_id"] / "metrics.json").exists()]
@@ -368,6 +391,21 @@ def score_b(cfg: hindcast.HindcastConfig, evs: list[dict], bands: dict, m1b_rows
                               "bootstrap 90% bands -> the calibration holds; otherwise it is revised and the "
                               "prospective events are labelled used",
                       "holds": dec["holds"], "median": dec["stats"]["median_ratio"], "sigma_ln": dec["stats"]["sigma_ln"]}
+    if m1b_rows is not None:
+        res["revised_pooled"] = _pooled(m1b_rows, rows_p, applies=not dec["holds"])
+    flagged = [r for r in rows_s if (r["event"], r["station"]) in POST_LOOK_FLAGS]
+    keep = [r for r in rows_p if (r["event"], r["station"]) not in POST_LOOK_FLAGS]
+    res["post_look"] = {
+        "what": "found after the run; not part of the protocol or the verdict",
+        "flagged_records": [{"event": r["event"], "station": r["station"], "fwc_ratio": r.get("fwc_ratio"),
+                             "fwc_obs_peak_m": r.get("fwc_obs_peak_m"), "in_primary": r in rows_p,
+                             "why": POST_LOOK_FLAGS[(r["event"], r["station"])]} for r in flagged],
+        "primary_without_flagged": {g: {sub: _keep(published.ratio_stats(sel_rows, "fwc_ratio"))
+                                        for sub, sel_rows in (("all_darts", rs),
+                                                              ("snr_ge_10", [r for r in rs if snr_ok(r)]))}
+                                    for g, rs in m1b_groups(keep).items()},
+        "pooled_without_flagged": _pooled(m1b_rows, keep, applies=False)["groups"] if m1b_rows is not None else None,
+    }
     res["rows_primary"] = rows_p
     res["rows_all"] = rows_s
     return res
@@ -412,7 +450,15 @@ def score_a(cfg: hindcast.HindcastConfig, b_pairs_tag: str) -> dict:
             "dart_held_out": _keep(published.ratio_stats([r for r in rows if r["role"] == "held-out"], "fwc_ratio")),
             "dart_snr_ge_10": _keep(published.ratio_stats([r for r in rows if snr_ok(r)], "fwc_ratio")),
             "gate_metric_info": _keep(published.ratio_stats(rows, "fw_ratio")),
-            "arrivals": arr, "gauges": g, "gauge_pairs": mine, "criteria": crit, "rows": rows}
+            "arrivals": arr, "gauges": g, "gauge_pairs": mine, "criteria": crit,
+            "post_look": {"what": "found after the run; not part of the protocol",
+                          "flagged_records": [{"station": r["station"], "role": r["role"],
+                                               "why": POST_LOOK_FLAGS[(src["event_id"], r["station"])]}
+                                              for r in rows if (src["event_id"], r["station"]) in POST_LOOK_FLAGS],
+                          "dart_all_without_flagged": _keep(published.ratio_stats(
+                              [r for r in rows if (src["event_id"], r["station"]) not in POST_LOOK_FLAGS],
+                              "fwc_ratio"))},
+            "rows": rows}
 
 
 def cmd_score(cfg: hindcast.HindcastConfig, m1b_path: Path | None) -> None:
