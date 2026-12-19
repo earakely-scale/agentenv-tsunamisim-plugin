@@ -495,7 +495,7 @@ rewritten when M2 starts.
     option of fetching them at build time. It extends D4 (a self-contained bundle). Where a source's own terms
     forbid redistribution outright (none in V2 so far), the lead raises it with the maintainer before pinning.
 
-15. **M2 oracle: released-solution error, station discrepancy, truth mode (2026-12-19, the lead's decision; in
+15. **M2 oracle: released-solution error, station discrepancy, truth mode (2026-12-19, the lead's recommendation, approved by the maintainer; in
     progress).** Details are in `docs/v2/oracle.md`.
     - **A hidden final-solution error layer.** It sits between the true source and every released product, and
       was fitted by a three-cornered hat on W-phase, GCMT and USGS finite-fault solutions of 67 shallow thrust
