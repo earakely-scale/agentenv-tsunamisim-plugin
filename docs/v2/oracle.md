@@ -119,7 +119,7 @@ cell with q between 0.13 and 0.87 fails. The season report gives the certificate
 4. Check (b): compare like with like on M1's cleaned metric, with and without the discrepancy.
 5. No full season until the certificate passes on a dry run.
 
-### The model (`src/tsunamisim_v2/discrepancy.py`, v2-disc-1)
+### The model (`src/tsunamisim_v2/discrepancy.py`, v2-disc-2)
 
 Per station, on the 1-min lattice (k = minutes after the origin), from the unperturbed series x:
 
@@ -132,6 +132,13 @@ Per station, on the 1-min lattice (k = minutes after the origin), from the unper
 - c_j = σ_c(t′_j)·z_j and e_j = σ_e(t′_j)·w_j. Here z and w are independent stationary AR(1) chains with lag-1
   correlation ρ, and t′_j is the block centre's time after T + τ. The profile σ(t′) runs from (c0, e0) up to
   35 min to (c1, e1) from 70 min, linear between.
+- **Additive waveform residual** (v2-disc-2, the lead's decision of 2026-12-19): x′ gains
+  a(k) = κ(k − T − τ)·env(k − τ)·ξ(k) for k ≥ 0.
+  - env is the local rms of x, centred, over 15 min (±7).
+  - ξ is a stationary unit AR(1) process over the lattice minutes, with e-fold `xi_efold`.
+  - κ(t′) has the same profile as σ: κ0 up to 35 min, κ1 from 70 min.
+  - It carries the waveform-shape error that the block terms cannot. M1's residual rms is 0.85 of the observed rms
+    at DARTs and 1.26 at gauges, and it decorrelates within minutes.
 - Gauges: the discrepancy acts before f_g·e^ε, so it adds to the site term ε. M1's gauge residuals show
   waveform-level error beyond ε: rms residual / rms observed is 1.26, and the H2 spread is 0.56 against 0.38 from ε
   alone. A gauge that is a zone's truth gauge shares its draw with the zone, so the zone's truth is that gauge's
@@ -142,8 +149,12 @@ Per station, on the 1-min lattice (k = minutes after the origin), from the unper
 
 **In the oracle** (`oracle.station_loglik_disc`, `discrepancy.station_loglik`):
 
-- Given τ, the data are linear-Gaussian in (z, w). A Kalman filter over each station's whitened AR(2) innovations
-  integrates them exactly. Its state is the standardised (z, w) of the open blocks: two for 1-min streams.
+- Given τ, the data are linear-Gaussian in (z, w, ξ). A Kalman filter over each station's whitened AR(2)
+  innovations integrates them exactly.
+  - Its state is the standardised (z, w) of the open blocks (two for 1-min streams), plus ξ at the minutes the
+    coming innovations need.
+  - A ξ minute enters from its AR(1) law given its nearest held neighbours. This is exact by the Markov property.
+  - It is dropped once every later innovation needs only later minutes.
 - τ is summed out by logsumexp over (scenario, shift) pairs.
 - Increments use the same baseline as the plain path (−u²/2σ²), so a zero signal gives 0.
 - Tests check the filter against the dense Gaussian marginal to 1e-11, and the FFBS draws (below) against the dense
@@ -407,8 +418,8 @@ this experiment is the catalogue Bayes-risk gate (`catalogue.bayes_risk_stabilit
     through the Kalman filter.
   - Rows whose series is still zero at every minute an innovation can reach get exactly zero increments, so the
     filter skips them. This is exact.
-- **Staged enumeration.** Exact enumeration of 40k rows over 24 h costs about 40 min per episode on one core, so the
-  run enumerates in stages ending at 15, 30, 60, 120, 240, 480 and 960 min, then the horizon.
+- **Staged enumeration.** Exact enumeration over 24 h took 330 s per episode for 2,000 rows on one core, about 2 h
+  for 40k. So the run enumerates in stages ending at 15, 30, 60, 120, 240, 480 and 960 min, then the horizon.
   - At each stage's end, a row leaves an oracle if its log posterior is 50 nats below that oracle's best row. Its
     weight is then below e⁻⁵⁰ of the best's, and it would have to gain 50 nats on the best row to matter again.
   - The surviving rows' likelihood is recomputed from the origin at the next stage.
