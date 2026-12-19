@@ -588,22 +588,16 @@ def _gauge_records(eid: str) -> dict[str, dict]:
     return out
 
 
-def _gauge_detided(g: dict, origin: float, n: int, pre: int) -> np.ndarray:
-    """Detided gauge record (raw minus V1's tide prediction) on minutes -pre .. n-1 after the origin (NaN where
-    missing)."""
+def _gauge_native(g: dict, origin: float) -> tuple[np.ndarray, np.ndarray, float]:
+    """A V1 gauge record on its own sampling: (minutes since the origin, raw minus V1's tide prediction, dt in s)."""
     t0 = metrics.iso_epoch(g["t0_utc"])
     dt = float(g["dt_s"])
     raw = np.array([np.nan if v is None else v for v in g["raw"]], float)
     tide = np.array([np.nan if v is None else v for v in g["tide_agent"]], float)
-    res = raw - tide
-    out = np.full(n + pre, np.nan)
-    k = np.round((t0 + dt * np.arange(res.size) - origin) / 60.0).astype(int) + pre
-    sel = (k >= 0) & (k < out.size)
-    out[k[sel]] = res[sel]
-    return out
+    return (t0 + dt * np.arange(raw.size) - origin) / 60.0, raw - tide, dt
 
 
-def _series_stats(model: np.ndarray, obs: np.ndarray, res: np.ndarray, res_s: np.ndarray) -> dict:
+def _series_stats(model: np.ndarray, obs: np.ndarray, res: np.ndarray, res_s: np.ndarray, dt_min: float = 1.0) -> dict:
     fin = np.isfinite(res)
     out = {"coverage": _r(fin.mean(), 3),
            "peak_obs_m": _r(np.nanmax(np.abs(obs))) if np.isfinite(obs).any() else None,
@@ -612,8 +606,12 @@ def _series_stats(model: np.ndarray, obs: np.ndarray, res: np.ndarray, res_s: np
            "rms_resid_m": _r(np.sqrt(np.nanmean(res ** 2))) if fin.any() else None,
            "rms_resid_shifted_m": _r(np.sqrt(np.nanmean(res_s ** 2))) if np.isfinite(res_s).any() else None}
     a, b = published.acf_times(res), published.acf_times(res_s)
-    out.update({"acf_efold_min": _r(a["efold"], 2), "acf_zero_min": _r(a["zero"], 2),
-                "acf_efold_shifted_min": _r(b["efold"], 2), "acf_zero_shifted_min": _r(b["zero"], 2)})
+
+    def sc(v):                                            # samples -> minutes
+        return None if v is None else v * dt_min
+
+    out.update({"acf_efold_min": _r(sc(a["efold"]), 2), "acf_zero_min": _r(sc(a["zero"]), 2),
+                "acf_efold_shifted_min": _r(sc(b["efold"]), 2), "acf_zero_shifted_min": _r(sc(b["zero"]), 2)})
     return out
 
 
@@ -690,31 +688,37 @@ def cmd_residuals(cfg: hindcast.HindcastConfig) -> dict:
                 continue
             mod = np.asarray(eta[idx[g["gauge"]]], float)
             n = mod.size
-            pre = 1440
-            ext = _gauge_detided(grec[g["gauge"]], origin, n, pre)
-            w0 = math.ceil(g["window_s"][0] / 60.0)
-            w1 = math.floor(g["window_s"][1] / 60.0)
-            o, base = published.clean_window(ext, w0 + pre, w1 + pre)
-            mw = p["factor"] * mod[w0:w1 + 1]
-            span = min(w1 - w0 + 1, GAUGE_LAG_SPAN_MIN)
-            lag, corr = metrics._xcorr_lag(o[:span], mw[:span], metrics.MAX_LAG_MIN)
-            L = 0 if lag is None else round(lag)
-            o_s = np.full(w1 - w0 + 1, np.nan)
-            a0, a1 = w0 + L + pre, min(n - 1, w1 + L) + pre
-            o_s[: a1 - a0 + 1] = published.clean_window(ext, a0, a1)[0]
+            tm, gres, dt = _gauge_native(grec[g["gauge"]], origin)
+            spm = 60.0 / dt                                   # samples per minute
+            win = np.flatnonzero((tm >= g["window_s"][0] / 60.0) & (tm <= g["window_s"][1] / 60.0))
+            if win.size < 10:
+                continue
+            j0, j1 = int(win[0]), int(win[-1])
+            pre, min_pre = round(60 * spm), max(5, round(20 * spm))
+            o, base = published.clean_window(gres, j0, j1, pre=pre, min_pre=min_pre)
+            tw = tm[j0:j1 + 1]
+            mw = p["factor"] * np.interp(tw, np.arange(n, dtype=float), mod, left=np.nan, right=np.nan)
+            span = min(j1 - j0 + 1, round(GAUGE_LAG_SPAN_MIN * spm))
+            lag, corr = metrics._xcorr_lag(o[:span], mw[:span], max(1, round(metrics.MAX_LAG_MIN * spm)))
+            L = 0 if lag is None else round(lag)              # samples
+            o_s = np.full(j1 - j0 + 1, np.nan)
+            a0, a1 = max(0, j0 + L), min(gres.size - 1, j1 + L)
+            if a1 > a0:
+                o_s[a0 - (j0 + L): a1 - (j0 + L) + 1] = published.clean_window(gres, a0, a1, pre=pre,
+                                                                                min_pre=min_pre)[0]
             res, res_s = mw - o, mw - o_s
-            noise = published.despike(ext[:pre])
-            sig = float(np.nanstd(noise)) if np.isfinite(noise).sum() >= 60 else None
+            noise = published.despike(gres[(tm >= -1440.0) & (tm < 0.0)])
+            sig = float(np.nanstd(noise)) if np.isfinite(noise).sum() >= 60 * spm else None
             key = f"gauge__{s['id']}__{g['zone']}"
-            arrays.update({f"{key}__t_min": np.arange(w0, w1 + 1, dtype=np.int32), f"{key}__obs_clean": o,
+            arrays.update({f"{key}__t_min": tw, f"{key}__obs_clean": o,
                            f"{key}__model": mw, f"{key}__residual": res, f"{key}__residual_shifted": res_s})
             gauges.append({"source": s["id"], "event": eid, "zone": g["zone"], "gauge": g["gauge"],
-                           "sample_s": 60, "window_min": [w0, w1], "baseline": base,
+                           "sample_s": dt, "window_min": [_r(tw[0], 2), _r(tw[-1], 2)], "baseline": base,
                            "site_factor": _r(p["factor"], 4), "site_factor_level": p["factor_level"],
                            "obs_H2_m": _r(g["obs_H2"]), "model_H2_m": _r(g["model_H2"]),
-                           "shift_min": L, "shift_xcorr": _r(corr, 3), "noise_sigma_m": _r(sig),
+                           "shift_min": _r(L / spm, 2), "shift_xcorr": _r(corr, 3), "noise_sigma_m": _r(sig),
                            "snr": _r(np.nanmax(np.abs(o)) / sig, 2) if sig and np.isfinite(o).any() else None,
-                           **_series_stats(mw, o, res, res_s)})
+                           **_series_stats(mw, o, res, res_s, dt_min=1.0 / spm)})
 
     def agg(rows: list[dict], key: str) -> dict:
         v = np.array([r[key] for r in rows if r.get(key) is not None], float)
@@ -736,8 +740,9 @@ def cmd_residuals(cfg: hindcast.HindcastConfig) -> dict:
                  "DARTs: held-out only, the metric's window [onset - 10, onset + 120] min, with the first-wave "
                  "window [onset - 5, onset + 35] summarised apart. Gauges: the M1a gauge criterion's pairs "
                  "(observed H2 >= 0.3 m), truth window [T_onset, T_onset + 12 h] clipped to the 24-h run, model "
-                 "multiplied by its LOEO site factor. 'shifted': the observed series moved by shift_min (model "
-                 "early by shift_min) before differencing. Times in minutes since the origin; 1-min samples. "
+                 "multiplied by its LOEO site factor, on the gauge's own sampling (sample_s 60-360 s; the 1-min model "
+                 "interpolated to the gauge's times). 'shifted': the observed series moved by shift_min (model "
+                 "early by shift_min) before differencing. Times in minutes since the origin; DARTs 1-min. "
                  "Calibration data for the synthetic world's station-discrepancy term; not a gate."),
         "run_tag": run_tag(cfg), "solver_version": hindcast.SOLVER_VERSION, "series_npz": f"runs/v2/m1/{RESID_NPZ} (git-ignored; keys <kind>__<source>__<station or zone>__"
                                  "<t_min|obs_clean|model|residual|residual_shifted>)",
