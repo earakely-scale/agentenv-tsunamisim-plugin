@@ -495,8 +495,20 @@ rewritten when M2 starts.
     option of fetching them at build time. It extends D4 (a self-contained bundle). Where a source's own terms
     forbid redistribution outright (none in V2 so far), the lead raises it with the maintainer before pinning.
 
-15. *(Reserved: the M2 oracle's truth mode, released-solution error layer and station discrepancy. Added when
-    that work merges; see `docs/v2/oracle.md`.)*
+15. **M2 oracle: released-solution error, station discrepancy, truth mode (2026-12-19, the lead's recommendation, approved by the maintainer; in
+    progress).** Details are in `docs/v2/oracle.md`.
+    - **A hidden final-solution error layer.** It sits between the true source and every released product, and
+      was fitted by a three-cornered hat on W-phase, GCMT and USGS finite-fault solutions of 67 shallow thrust
+      events: horizontal 14.4 km per axis, depth 5.5 km, strike 4.3°, dip 3.2°, rake 7.7°, Mw 0.033.
+    - **A calibrated station discrepancy** (amplitude and timing per 15-min block, plus a per-station arrival
+      shift) in both the world and the oracle, fitted on M1's cleaned residuals. An additive waveform residual is
+      being added: M1's residual rms is 0.85 of the observed rms at DARTs.
+    - **Truth mode is open.** With continuous truth (decision 8), the importance-sampling oracle does not yet
+      pass the SE certificate on a dry run. A pre-registered convergence test decides the mode. If the exact
+      enumeration oracle's Bayes risk changes by under 2% from 20k to 40k catalogue rows, Tier 1 uses catalogue
+      truth with an exact oracle, and decision 8 is revised. Otherwise the continuous-mode work continues.
+    - **Kinematic rupture timing** (decision 16's candidate) is being measured as a cause of the missing
+      within-event DART spread.
 16. **M1 round 4 outcome and solver freeze (2026-12-19, the lead's decision).**
     - **M1a failed as written.** 30 of 56 DART first-wave peaks were within 20%, against 2/3; every other M1a bar
       passed. Of the 26 misses, 14 come from the metric reading spikes or leftover tide in the raw record, 6 have a
