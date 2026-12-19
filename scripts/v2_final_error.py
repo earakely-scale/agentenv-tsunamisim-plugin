@@ -19,9 +19,11 @@ Stages (each deterministic given its inputs):
           separates each catalogue's own error variance, assuming the three errors are independent. The layer is
           the W-phase's own spread, which is a lower bound on its error against the truth (errors shared by all
           three solutions cancel in every difference). -> data/v2/magstream/final_error.json
-  check   The tsunami-level check (decision 15, 3b): in the synthetic world, the DART log-ratio of a forecast from
-          the released solution against the truth, beside the real source-error spread sigma_src. Needs a Green's
-          function store; with a partial (dry-run) store the result is labelled as such.
+  check   The tsunami-level check (decision 15, 3b, and its continuation 4): in the synthetic world, the DART
+          first-wave log-ratio (M1's cleaned metric) of a point-source forecast from the released solution against
+          the record, with and without the station discrepancy, beside M1b's cleaned spread (total, between and
+          within events) and sqrt(sigma_M1b^2 - sigma_M1a^2). Needs a Green's function store; with a partial
+          (dry-run) store the result is labelled as such.
 
 Usage: .venv/bin/python -I scripts/v2_final_error.py fetch|fit|check [--store ...]
 """
@@ -511,11 +513,19 @@ def cmd_fit(args) -> None:
 
 # ============================================================================================ check (tsunami level)
 
-SIGMA_M1B, SIGMA_M1A = 0.65, 0.47     # provisional round-4 M1 numbers (raw-USGS megathrust; held-out inversion)
-SIGMA_SRC = math.sqrt(SIGMA_M1B ** 2 - SIGMA_M1A ** 2)
+# M1 on the cleaned first-wave metric (published.fw_peak_clean; post hoc, calibration only; docs/v2/hindcast.md):
+# raw USGS finite faults on the megathrust events, one-way split by event; M1a's held-out DARTs with published sources
+M1B_CLEAN = {"total": 0.62, "between": 0.47, "within": 0.45}
+M1A_CLEAN = {"total": 0.20, "between": 0.00, "within": 0.20}
+SIGMA_SRC = math.sqrt(M1B_CLEAN["total"] ** 2 - M1A_CLEAN["total"] ** 2)
+SIGMA_SRC_WITHIN = math.sqrt(M1B_CLEAN["within"] ** 2 - M1A_CLEAN["within"] ** 2)
 CHECK_SEED = 20261218
-PEAK_MIN_M = 0.01                     # DARTs with a true peak of at least 1 cm
+PEAK_MIN_M = 0.01                     # DARTs with a true first-wave peak of at least 1 cm
+SNR_MIN = 10.0                        # the high-SNR subset: true first-wave peak >= 10 noise sigma
 ZONE = "kuril_kamchatka"
+M1_SUMMARY = ROOT / "data" / "v2" / "m1" / "residuals_m1a_summary.json"
+CHECK_FORECASTS = ("released_with_layer", "released_without_layer", "true_point_source")
+CHECK_WORLDS = ("no_discrepancy", "discrepancy", "discrepancy_and_noise")
 
 
 def store_unit_rows(path: Path) -> dict[int, int] | None:
@@ -546,13 +556,75 @@ def median_rupture(pr, basis, mw: float, lat: float, lon: float, depth: float) -
     return units, np.full(units.size, slip)
 
 
-def _peaks(store, unit_rows, units, slip) -> np.ndarray:
-    from tsunamisim_v2 import greens
-
+def _series(store, unit_rows, units, slip) -> np.ndarray:
+    """DART series (n_dart, minutes) of a source, dynamic part (the coseismic offset removed, as a bottom-pressure
+    record has it and as the generator's discrepancy acts on it)."""
     rows = [unit_rows[int(u)] for u in units] if unit_rows is not None else [int(u) for u in units]
-    eta = store.series_sparse(rows, slip, "dart")
-    n = eta.shape[1]
-    return np.array([greens.dart_window_peak(eta[k], n)[0] for k in range(eta.shape[0])])
+    eta = np.asarray(store.series_sparse(rows, slip, "dart"), np.float64)
+    return eta - eta[:, :1]
+
+
+def fw_ratio(model: np.ndarray, obs: np.ndarray) -> float | None:
+    """M1's cleaned first-wave ratio (published.fw_peak_clean) on a synthetic record: window [onset - 5, onset + 35]
+    min around the model's onset (10 % of its 24-h maximum), the best shift |L| <= 5 min of the observed series, its
+    baseline a line fitted to the hour before the shifted window (the window mean with fewer than 20 minutes), and
+    peak |model| / peak |observed|. No despiking: a synthetic record has no spikes."""
+    from tsunamisim_v2 import greens, inversion
+
+    n_min = round(greens.COMPARE_HOURS * 60.0)
+    _, on = greens.dart_window_peak(model, n_min)
+    if on is None:
+        return None
+    w0, w1 = inversion.first_wave_window(on, n_min)
+    lag, _, _ = inversion.best_shift(obs, model, w0, w1)
+    o = obs[w0 + lag:w1 + lag + 1]
+    m = model[w0:w1 + 1]
+    p0, p1 = max(0, w0 + lag - 60), max(0, w0 + lag)
+    if p1 - p0 >= 20:
+        a, b = np.polyfit(np.arange(p0, p1), obs[p0:p1], 1)
+        o = o - (a * np.arange(w0 + lag, w1 + lag + 1) + b)
+    else:
+        o = o - o.mean()
+    po, pm = float(np.max(np.abs(o))), float(np.max(np.abs(m)))
+    return pm / po if po > 0 and pm > 0 else None
+
+
+def true_fw_peak(x: np.ndarray) -> float:
+    """The true record's own first-wave peak (window around its own onset): used to select DARTs and their SNR."""
+    from tsunamisim_v2 import greens, inversion
+
+    n_min = round(greens.COMPARE_HOURS * 60.0)
+    _, on = greens.dart_window_peak(x, n_min)
+    if on is None:
+        return 0.0
+    w0, w1 = inversion.first_wave_window(on, n_min)
+    return float(np.max(np.abs(x[w0:w1 + 1])))
+
+
+def one_way(x: list[np.ndarray]) -> dict:
+    """M1's log-ratio statistics (published.ratio_stats on the M1 branch), one array of ln(model / observed) per
+    event: sigma_ln (sample form), median ratio, share within 20 %, and the one-way random-effects split by event
+    (method of moments): sigma within (pooled variance about each event's mean, events with >= 2 DARTs) and sigma
+    between (variance of the event means minus the within variance over the harmonic-mean DARTs per event, floored
+    at 0)."""
+    x = [np.asarray(v, np.float64) for v in x if len(v)]
+    if not x:
+        return {"n": 0}
+    allx = np.concatenate(x)
+    r = np.exp(allx)
+    out = {"n": int(allx.size), "n_events": len(x), "median_ratio": round(float(np.median(r)), 4),
+           "bias_exp_mean_ln": round(float(math.exp(allx.mean())), 4),
+           "sigma_ln": round(float(allx.std(ddof=1)), 4) if allx.size > 1 else None,
+           "share_within_20pct": round(float(np.mean((r >= 0.8) & (r <= 1.2))), 4)}
+    ss = sum(float(np.sum((v - v.mean()) ** 2)) for v in x if v.size >= 2)
+    dof = sum(v.size - 1 for v in x if v.size >= 2)
+    s2w = ss / dof if dof else None
+    out["sigma_within_event"] = round(math.sqrt(s2w), 4) if s2w is not None else None
+    if len(x) >= 2:
+        n_h = len(x) / float(sum(1.0 / v.size for v in x))
+        s2b = float(np.var([v.mean() for v in x], ddof=1)) - (s2w or 0.0) / n_h
+        out["sigma_between_event"] = round(math.sqrt(max(s2b, 0.0)), 4)
+    return out
 
 
 def _final_wphase(rows: list[dict]) -> dict | None:
@@ -571,18 +643,34 @@ def _rel(path: Path) -> str:
 
 
 def cmd_check(args) -> None:
+    """Check (b) of decision 15, continued: in the synthetic world, the DART first-wave log-ratio of a forecast from
+    the released solution against the record, on M1's cleaned metric, in three worlds: the true series
+    (no_discrepancy), the series with the generator's station discrepancy (discrepancy), and that plus white noise
+    at a level drawn from M1a's held-out DARTs (discrepancy_and_noise). Targets: with the discrepancy, M1b's spread
+    (raw USGS, megathrust, cleaned: total, between, within); without it, sqrt(sigma_M1b^2 - sigma_M1a^2) both cleaned.
+    The forecast is a POINT source (the released W-phase's Mw and centroid through the prior's median rupture, uniform
+    slip), not a finite fault as in M1b: its own shape error adds to the spread (true_point_source shows how much)."""
+    from tsunamisim_v2 import discrepancy as Dz
     from tsunamisim_v2 import faults, greens, prior
     from tsunamisim_v2 import oracle as O
 
     store_path = Path(args.store)
     store = greens.GreensStore(store_path, kinds=("dart",))
+    if abs(float(store.t_s[1] - store.t_s[0]) - 60.0) > 1e-9:
+        raise SystemExit("the check needs a 1-min store (the discrepancy lives on the 1-min lattice)")
     unit_rows = store_unit_rows(store_path)
     basis = faults.load_basis(ZONE)
     pr = prior.Prior(prior.load_params(ZONE), basis)
     ms = json.loads((DATA / "params.json").read_text())
     layer = json.loads(OUT.read_text())["layer"]
+    disc_path = Path(args.discrepancy)
+    dp = Dz.load_params(disc_path)["dart"]
+    if not dp.on():
+        raise SystemExit(f"{disc_path}: the DART discrepancy is off")
+    m1_path = Path(args.m1_summary)
+    noise = np.array(sorted(float(d["noise_sigma_m"]) for d in json.loads(m1_path.read_text())["darts"]))
     on_store = (lambda us: True) if unit_rows is None else (lambda us: all(int(u) in unit_rows for u in us))
-    ratios = {"released_with_layer": [], "released_without_layer": [], "true_point_source": []}
+    lr = {(f, w, sub): [] for f in CHECK_FORECASTS for w in CHECK_WORLDS for sub in ("all", "snr_ge_10")}
     events_used, skipped = [], {"no_wphase": 0, "forecast_off_store": 0, "no_dart_above_1cm": 0}
     for i in range(args.n):
         for attempt in range(MAX_PRIOR_ATTEMPTS_CHECK):
@@ -593,9 +681,10 @@ def cmd_check(args) -> None:
             continue
         u = np.asarray(sc.units, np.int64)
         s = np.asarray(sc.slip_m, np.float64)
-        truth = _peaks(store, unit_rows, u, s)
-        use = truth >= PEAK_MIN_M
-        if not use.any():
+        truth = _series(store, unit_rows, u, s)
+        tpk = np.array([true_fw_peak(x) for x in truth])
+        use = np.flatnonzero(tpk >= PEAK_MIN_M)
+        if not use.size:
             skipped["no_dart_above_1cm"] += 1
             continue
         geom = O.source_geometry(basis, u, s)
@@ -615,39 +704,56 @@ def cmd_check(args) -> None:
         if not all(on_store(us) for us, _ in srcs.values()):
             skipped["forecast_off_store"] += 1
             continue
+        # the records: each DART's discrepancy and noise level from the event's own stream (shared by all forecasts)
+        rd = np.random.Generator(np.random.PCG64([CHECK_SEED, i, 4]))
+        obs, snr_ok = {w: [] for w in CHECK_WORLDS}, []
+        for j in use:
+            xd = Dz.apply(truth[j], Dz.draw(rd, truth[j], dp))
+            sig = float(rd.choice(noise))
+            obs["no_discrepancy"].append(truth[j])
+            obs["discrepancy"].append(xd)
+            obs["discrepancy_and_noise"].append(xd + rd.normal(0.0, sig, xd.size))
+            snr_ok.append(tpk[j] >= SNR_MIN * sig)
+        snr_ok = np.array(snr_ok)
         for k, (us, sl) in srcs.items():
-            f = _peaks(store, unit_rows, us, sl)
-            ok = use & (f > 0)
-            ratios[k].append(np.log(f[ok] / truth[ok]))
+            f = _series(store, unit_rows, us, sl)
+            for w in CHECK_WORLDS:
+                v = np.array([fw_ratio(f[j], o) or np.nan for j, o in zip(use, obs[w], strict=True)])
+                ok = np.isfinite(v) & (v > 0)
+                lr[(k, w, "all")].append(np.log(v[ok]))
+                lr[(k, w, "snr_ge_10")].append(np.log(v[ok & snr_ok]))
         events_used.append(round(float(sc.mw), 3))
-    out = {"version": VERSION, "label": ("partial store, DRY RUN: " if unit_rows is not None else "")
-           + f"{store.n_src} unit sources in the store", "store": _rel(store_path),
-           "store_sha256": hashlib.sha256(store_path.read_bytes()).hexdigest(), "layer": layer,
-           "sigma_src_target": {"value": round(SIGMA_SRC, 3), "from": "sqrt(sigma_M1b^2 - sigma_M1a^2), provisional "
-                                "round-4 M1: raw-USGS megathrust 0.65, held-out inversion 0.47"},
+    dry = unit_rows is not None
+    out = {"version": VERSION, "label": ("DRY RUN, partial store: " if dry else "") + f"{store.n_src} unit sources",
+           "store": _rel(store_path), "store_sha256": hashlib.sha256(store_path.read_bytes()).hexdigest(),
+           "layer": layer,
+           "discrepancy": {"path": _rel(disc_path), "sha256": hashlib.sha256(disc_path.read_bytes()).hexdigest(),
+                           "dart": dp.to_json()},
+           "noise": {"from": _rel(m1_path), "sha256": hashlib.sha256(m1_path.read_bytes()).hexdigest(),
+                     "what": "white noise, sigma drawn per DART from M1a's held-out DARTs' noise sigma",
+                     "sigma_m_quantiles": [round(float(q), 5) for q in np.quantile(noise, (0.1, 0.5, 0.9))]},
+           "forecast": ("POINT source: the released W-phase's Mw and centroid through the prior's median rupture "
+                        "(uniform slip). M1b uses USGS finite faults, so this forecast carries more shape error"),
+           "metric": "M1's cleaned first-wave ratio (published.fw_peak_clean), forecast / record, dynamic part",
+           "targets": {
+               "with_discrepancy": {**M1B_CLEAN, "from": "M1b raw USGS, megathrust, cleaned first-wave metric"},
+               "without_discrepancy": {
+                   "total": round(SIGMA_SRC, 3), "within": round(SIGMA_SRC_WITHIN, 3),
+                   "between": round(math.sqrt(max(0.0, M1B_CLEAN["between"] ** 2 - M1A_CLEAN["between"] ** 2)), 3),
+                   "from": "sqrt(sigma_M1b^2 - sigma_M1a^2), M1b raw USGS megathrust and M1a held-out, both cleaned"},
+               "note": ("M1a's 0.20 holds propagation, noise and the published sources' own error, so it is an upper "
+                        "bound for propagation: the 'without' target is a lower bound for source error")},
            "n_events": len(events_used), "skipped": skipped,
            "mw": {"min": min(events_used, default=None), "median": float(np.median(events_used)) if events_used
                   else None, "max": max(events_used, default=None)},
-           "dart_peak_min_m": PEAK_MIN_M, "spreads": {}}
-    for k, rs in ratios.items():
-        if not rs:
-            continue
-        allr = np.concatenate(rs)
-        ev = np.array([r.mean() for r in rs])
-        out["spreads"][k] = {"n_dart_events": int(allr.size), "sd_log_ratio": round(float(np.std(allr, ddof=1)), 4),
-                             "mean_log_ratio": round(float(allr.mean()), 4),
-                             "between_event_sd": round(float(np.std(ev, ddof=1)), 4)}
-    sp = out["spreads"]
-    if "released_with_layer" in sp and "true_point_source" in sp:
-        a, b = sp["released_with_layer"]["sd_log_ratio"], sp["true_point_source"]["sd_log_ratio"]
-        c = sp["released_without_layer"]["sd_log_ratio"]
-        out["decomposition"] = {
-            "released_solution_error_with_layer": round(math.sqrt(max(0.0, a * a - b * b)), 4),
-            "released_solution_error_without_layer": round(math.sqrt(max(0.0, c * c - b * b)), 4),
-            "note": ("sd(released with layer)^2 - sd(true point source)^2: the spread the released solution's error "
-                     "adds to a scaling-law forecast, beside the shape error of the forecast itself")}
-    write_json(CHECK_OUT, out)
-    log(json.dumps({k: out[k] for k in ("label", "n_events", "skipped", "spreads", "decomposition") if k in out}))
+           "dart_peak_min_m": PEAK_MIN_M, "snr_min": SNR_MIN, "spreads": {}}
+    for (k, w, sub), xs in lr.items():
+        out["spreads"].setdefault(k, {}).setdefault(w, {})[sub] = one_way(xs)
+    write_json(Path(args.out) if args.out else CHECK_OUT, out)
+    short = {k: {w: {sub: {q: v.get(q) for q in ("n", "sigma_ln", "sigma_between_event", "sigma_within_event",
+                                                    "median_ratio")} for sub, v in d.items()}
+                 for w, d in dd.items()} for k, dd in out["spreads"].items()}
+    log(json.dumps({"label": out["label"], "n_events": out["n_events"], "skipped": skipped, "spreads": short}))
 
 
 MAX_PRIOR_ATTEMPTS_CHECK = 2000
@@ -663,6 +769,11 @@ def main() -> int:
     ap.add_argument("--store", default=str(ROOT / "raw" / "v2" / "dryrun" / "greens_dry.npz"),
                     help="check: a packed Green's-function store (a dry-run sub-store is labelled as such)")
     ap.add_argument("--n", type=int, default=300, help="check: synthetic events")
+    ap.add_argument("--discrepancy", default=str(ROOT / "data" / "v2" / "discrepancy" / "discrepancy.json"),
+                    help="check: the station-discrepancy parameters (decision 15, continued)")
+    ap.add_argument("--m1-summary", default=str(M1_SUMMARY),
+                    help="check: M1's residual summary (residuals_m1a_summary.json), for the DART noise levels")
+    ap.add_argument("--out", default="", help="check: output JSON (default data/v2/magstream/final_error_check.json)")
     a = ap.parse_args()
     {"fetch": cmd_fetch, "fit": cmd_fit, "check": cmd_check}[a.cmd](a)
     return 0

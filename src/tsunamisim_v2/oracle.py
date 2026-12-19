@@ -52,6 +52,7 @@ from scipy.special import erfc
 from tsunamisim_core import scoring
 from tsunamisim_core.data import iso_to_epoch
 
+from . import discrepancy as Dz
 from . import magstream as MS
 from . import realday as R
 
@@ -735,6 +736,90 @@ def station_loglik_increments(cat: Catalogue, store, streams: list[Stream], orig
     return D, info
 
 
+def station_key(st: Stream) -> str:
+    """The station a stream belongs to: its two DART streams share one discrepancy."""
+    return f"{st.rkind}:{st.sid.split(':', 1)[1]}"
+
+
+def disc_sequence(sts: list[Stream], origin: float) -> dict | None:
+    """One station's innovations for the discrepancy filter, in time order: lattice minutes of each innovation's
+    samples (lags_k [n, p+1]), filter rows, innovation sd, u, and availability. A DART with event-mode samples uses
+    its 1-min stream alone: its 15-min samples after the origin come in 6-hour batches and see the same signal and
+    discrepancy as the 1-min samples, so the filter, which needs each station's data as a prefix in time, leaves them
+    out (docs/v2/oracle.md). Availability is the running maximum over the sequence (an innovation counts once every
+    earlier one of its station is in)."""
+    if any(s.kind == "dart1" for s in sts):
+        sts = [s for s in sts if s.kind == "dart1"]
+    parts = []
+    for st in sts:
+        it = innovation_terms(st, origin)
+        k = it["k"]
+        if k.size == 0:
+            continue
+        p = it["p"]
+        lt = np.stack([st.t[k - lag] for lag in range(p + 1)], axis=1)
+        lk = np.rint((lt - origin) / 60.0).astype(np.int64)
+        if np.any(np.abs(lt - origin - 60.0 * lk) > 1e-6):
+            raise ValueError(f"{st.sid}: samples off the 60-s lattice")
+        parts.append({"lags_k": lk, "coef": np.broadcast_to(it["c"], lk.shape), "sigma": np.full(k.size,
+                      float(st.model["sigma"])), "u": it["u"], "avail": it["avail"]})
+    if not parts:
+        return None
+    if len({q["lags_k"].shape[1] for q in parts}) != 1:
+        raise ValueError("streams of one station with different AR orders")
+    seq = {key: np.concatenate([q[key] for q in parts]) for key in parts[0]}
+    order = np.argsort(seq["lags_k"][:, 0], kind="stable")
+    seq = {key: v[order] for key, v in seq.items()}
+    seq["avail"] = np.maximum.accumulate(seq["avail"])
+    return seq
+
+
+def station_loglik_disc(cat: Catalogue, store, streams: list[Stream], origin: float, times: np.ndarray, disc: dict,
+                        chunk: int = CHUNK, out: np.ndarray | None = None) -> tuple[np.ndarray, list[dict]]:
+    """As ``station_loglik_increments``, with each station's discrepancy (``discrepancy.py``: shift, amplitude and
+    timing coefficients) integrated out exactly per scenario by the Kalman filter."""
+    times = np.asarray(times, np.float64)
+    T = times.size
+    D = np.zeros((cat.n, T)) if out is None else out
+    S = cat.slip_matrix()
+    groups: dict[str, list[Stream]] = {}
+    for st in streams:
+        groups.setdefault(station_key(st), []).append(st)
+    info = []
+    for key in sorted(groups):
+        sts = groups[key]
+        seq = disc_sequence(sts, origin)
+        st0 = sts[0]
+        if seq is None:
+            info.append({"station": key, "n_innov": 0, "n_used": 0})
+            continue
+        m = np.searchsorted(times, seq["avail"], side="left")
+        n_use = int(np.searchsorted(m, T, side="left"))          # m is non-decreasing
+        info.append({"station": key, "n_innov": int(m.size), "n_used": n_use,
+                     "streams": [s.sid for s in sts if s.kind != "dart15" or not any(q.kind == "dart1" for q in sts)]})
+        if n_use == 0:
+            continue
+        m = m[:n_use]
+        starts = np.flatnonzero(np.r_[True, m[1:] != m[:-1]])
+        cols = m[starts]
+        cls = "dart" if st0.rkind == "dart" else "gauge"
+        U = store.G[st0.rkind][:, st0.row, :].astype(np.float64)
+        if st0.uplift:
+            U = U - U[:, :1]
+        for a in range(0, cat.n, chunk):
+            b = min(cat.n, a + chunk)
+            X = np.asarray(S[a:b] @ U)
+            Tarr = Dz.arrival_index(X)
+            if st0.scale_col is not None:
+                X *= (st0.f_g * np.exp(cat.eps[a:b, st0.scale_col]))[:, None]
+            elif st0.f_g != 1.0:
+                X *= st0.f_g
+            inc = Dz.station_loglik(X, Tarr, disc[cls], seq["lags_k"][:n_use], seq["coef"][:n_use],
+                                    seq["u"][:n_use], seq["sigma"][:n_use])
+            D[a:b, cols] += np.add.reduceat(inc, starts, axis=1)
+    return D, info
+
+
 # ======================================================================== streams from an event directory
 
 def fit_noise(x: np.ndarray, kind: str) -> dict:
@@ -963,13 +1048,21 @@ def episode_grid(origin: float, t_start: float, horizon: float) -> np.ndarray:
 
 def run_episode(cat: Catalogue, store, ed, rows: list[dict], ms_params: dict, rmap: dict, site_table: dict | None,
                 gauge_cols: dict[str, int], dart_noise: dict, t_start: float, horizon: float,
-                chunk: int = CHUNK, layer: dict | None = None) -> OracleResult:
+                chunk: int = CHUNK, layer: dict | None = None, disc: dict | None = None) -> OracleResult:
     """The oracle of one episode from its event directory (``ed``: V1 ``EventData``) and the visible ComCat rows.
-    ``layer``: the final-solution error layer the episode's stream was drawn with (decision 15), or None."""
+    ``layer``: the final-solution error layer the episode's stream was drawn with (decision 15), or None. ``disc``:
+    the station discrepancy (``discrepancy.load_params``) the episode was drawn with, or None. With it, the station
+    likelihood integrates the discrepancy exactly, but the tables still use the catalogue's outcomes, which carry no
+    zone discrepancy: such tables are diagnostics (meta "tables": "catalogue-outcomes"); ``refine.run_episode`` makes
+    the oracle's tables."""
     origin = float(ed.origin)
     grid = episode_grid(origin, t_start, horizon)
     streams = streams_from_event(ed, origin, t_start, horizon, rmap, site_table, gauge_cols, dart_noise)
-    D, info = station_loglik_increments(cat, store, streams, origin, grid, chunk=chunk)
+    disc_on = Dz.params_on(disc)
+    if disc_on:
+        D, info = station_loglik_disc(cat, store, streams, origin, grid, disc, chunk=chunk)
+    else:
+        D, info = station_loglik_increments(cat, store, streams, origin, grid, chunk=chunk)
     np.cumsum(D, axis=1, out=D)
     D += comcat_loglik(visible_rows(rows), cat, ms_params, origin, grid, layer=layer)
     W = posterior(D, inplace=True)
@@ -979,7 +1072,9 @@ def run_episode(cat: Catalogue, store, ed, rows: list[dict], ms_params: dict, rm
     meta = {"oracle_version": ORACLE_VERSION, "catalogue": cat.tag, "catalogue_n": cat.n,
             "catalogue_digest": cat.digest(), "n_streams": len(streams), "streams": [s.to_json() for s in streams],
             "stream_terms": info, "n_comcat_rows": len(rows),
-            "final_error_layer": ({k: float(layer[k]) for k in MS.FINAL_KEYS} if MS.layer_on(layer) else None)}
+            "final_error_layer": ({k: float(layer[k]) for k in MS.FINAL_KEYS} if MS.layer_on(layer) else None),
+            "discrepancy": disc["version"] if disc_on else None,
+            "tables": "catalogue-outcomes" if disc_on else "exact"}
     return OracleResult(tables=store_tb, t_grid=grid, origin=origin, horizon=horizon, zone_ids=list(cat.zone_ids),
                         meta=meta)
 

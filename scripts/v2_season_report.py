@@ -92,6 +92,8 @@ def play_episode(season_dir: Path, mrow: dict, policies=POLICIES, settings: dict
     """One episode: every policy through V1's Session; regret, expected and realised cost per policy."""
     root = season_dir / "root"
     eid = mrow["episode_id"]
+    if mrow.get("oracle") is None:
+        raise ValueError(f"{eid}: built with V2_SKIP_ORACLE=1 (diagnostic season): no oracle tables to play against")
     opath = season_dir / mrow["oracle"]["path"]
     res = O.read_result(opath)
     zones = D.load_zones(root)

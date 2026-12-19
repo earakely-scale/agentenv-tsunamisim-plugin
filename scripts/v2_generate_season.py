@@ -54,17 +54,19 @@ from tsunamisim_core import data as D
 from tsunamisim_core import paths
 from tsunamisim_v2 import catalogue as C
 from tsunamisim_v2 import dartsim, faults, greens, hindcast, prior
+from tsunamisim_v2 import discrepancy as Dz
 from tsunamisim_v2 import eventdir as E
 from tsunamisim_v2 import magstream as MS
 from tsunamisim_v2 import oracle as O
 
 SEASONS = ROOT / "runs" / "v2" / "seasons"
-GENERATOR_VERSION = "v2-season-2"
+GENERATOR_VERSION = "v2-season-3"
 DATA_V2 = ROOT / "data" / "v2"
 DEFAULT_INPUTS = {
     "receivers": DATA_V2 / "greens" / "receivers_pacific_4m_c2.json",
     "magstream": DATA_V2 / "magstream" / "params.json",
     "final_error": DATA_V2 / "magstream" / "final_error.json",
+    "discrepancy": DATA_V2 / "discrepancy" / "discrepancy.json",
     "dart_noise": DATA_V2 / "dartsim" / "noise_ar2.json",
     "dart_seismic": DATA_V2 / "dartsim" / "seismic.json",
     "stations": DATA_V2 / "realdays" / "stations.json",
@@ -140,6 +142,8 @@ class Physics:
         self.ms = json.loads(Path(inp["magstream"]).read_text())
         fe = inp.get("final_error") or ""
         self.layer = json.loads(Path(fe).read_text())["layer"] if fe else None
+        dz = inp.get("discrepancy") or ""
+        self.disc = Dz.load_params(dz) if dz else Dz.off_params()
         self.unit_rows = store_unit_rows(cfg.store)
         self.dart_noise = json.loads(Path(inp["dart_noise"]).read_text())
         self.seismic = json.loads(Path(inp["dart_seismic"]).read_text())
@@ -256,13 +260,50 @@ def scenario_of(cfg: SeasonConfig, ph: Physics, index: int, row: int) -> dict:
             "slip": s, "mw": float(sc.mw), "hypo": hypo, "geom": geom, "eps": eps}
 
 
-def continuous_truth(ph: Physics, sc: dict, origin: float, event_id: str) -> dict:
-    """Truth of a fresh draw: V1 engine ETAs and catalogue.outcomes on the store, as the catalogue's own rows."""
+def disc_draw(cfg: SeasonConfig, ph: Physics, index: int, cls: str, sid: str, x: np.ndarray) -> dict | None:
+    """The station discrepancy of station ``sid`` (class dart or gauge) for its unperturbed lattice series x, from
+    its own seed (so a station's draw does not depend on which other stations an episode has); None when off."""
+    p = ph.disc[cls]
+    if not p.on():
+        return None
+    return Dz.draw(rng_from(seed_of("disc", cfg.season, cfg.seed, index, sid)), x, p)
+
+
+def rng_from(seed: int) -> np.random.Generator:
+    return np.random.Generator(np.random.PCG64(seed))
+
+
+def zone_series(ph: Physics, sc: dict, i: int) -> np.ndarray:
+    z = ph.zones[i]
+    return ph.store.series_sparse(sc["units"], sc["slip"], z["kind"], [z["row"]])[0].astype(np.float64)
+
+
+def zone_disc_id(z: dict) -> str:
+    return z["gauge"] if z["gauge"] else f"zone:{z['zone_id']}"
+
+
+def continuous_truth(ph: Physics, sc: dict, origin: float, event_id: str, draws: dict | None = None) -> dict:
+    """Truth of a fresh draw: V1 engine ETAs and V1's truth on the store series, as the catalogue's own rows. With
+    ``draws`` (station id -> discrepancy), each zone's series is perturbed by its station's discrepancy before the
+    site factor (a gauge zone shares its gauge's draw: the truth is that gauge's record)."""
     etas = C.zone_etas(sc["hypo"][0], sc["hypo"][1], sc["mw"], ph.zones)[None, :]
     one = {"mw": np.array([sc["mw"]]), "indptr": np.array([0, sc["units"].size]), "units": sc["units"],
            "slip_m": sc["slip"]}
     nz = len(ph.zones)
-    out = C.outcomes(ph.store, ph.zones, one, etas, sc["eps"][None, :nz], ph.site_table)
+    if draws is None:
+        out = C.outcomes(ph.store, ph.zones, one, etas, sc["eps"][None, :nz], ph.site_table)
+    else:
+        out = {"H2": np.zeros((1, nz), np.float32), "Z": np.zeros((1, nz), np.float32),
+               "T_z": np.zeros((1, nz), np.float32), "T_end": np.full((1, nz, 3), np.nan, np.float32),
+               "observed": np.zeros((1, nz), bool), "censored": np.zeros((1, nz), bool)}
+        dt = float(ph.store.t_s[1] - ph.store.t_s[0])
+        for i, z in enumerate(ph.zones):
+            fg = prior.site_factor(ph.site_table, z["gauge"]) if z["gauge"] else 1.0
+            x = Dz.apply(zone_series(ph, sc, i), draws.get(zone_disc_id(z)))
+            r = C.truth_record(x * fg * math.exp(float(sc["eps"][i])), float(etas[0, i]), dt)
+            out["H2"][0, i], out["Z"][0, i], out["T_z"][0, i] = r["H2"], r["Z"], r["T_z"]
+            out["T_end"][0, i] = r["T_end"]
+            out["observed"][0, i], out["censored"][0, i] = r["observed"], r["censored"]
     tmp = O.Catalogue(tag="truth", index=np.zeros(1, np.int64), mw=np.array([sc["mw"]]), hypo=np.array([sc["hypo"]]),
                       centroid=np.array([sc["geom"]["centroid"]]), mech=np.zeros((1, 3)), indptr=one["indptr"],
                       units=sc["units"], slip=sc["slip"], n_src=ph.store.n_src, zone_ids=ph.cat.zone_ids,
@@ -277,13 +318,24 @@ def on_lattice(t: np.ndarray, origin: float, dt: float = 60.0) -> bool:
     return bool(np.all(np.abs(k - np.rint(k)) < 1e-6))
 
 
-def gauge_signal(ph: Physics, sc: dict, gid: str, t: np.ndarray, origin: float) -> np.ndarray:
-    """f_g exp(eps_g) x_g(t): the Tier-1 signal at a gauge's samples (0 before the origin)."""
+def gauge_series(ph: Physics, sc: dict, gid: str) -> np.ndarray:
+    """x_g on the store lattice (unscaled, 0 at the origin's sample onward as the store has it)."""
     row = ph.rmap["gauge"][gid]
-    u = O.unit_series(ph.store, "gauge", row, t, origin, False)
-    x = np.zeros(t.size)
+    G = ph.store.G["gauge"]
+    x = np.zeros(ph.store.t_s.size)
     for k, s in zip(sc["units"], sc["slip"], strict=True):
-        x += float(s) * u[int(k)]
+        x += float(s) * G[int(k), row].astype(np.float64)
+    return x
+
+
+def gauge_signal(ph: Physics, sc: dict, gid: str, t: np.ndarray, origin: float, d: dict | None = None) -> np.ndarray:
+    """f_g exp(eps_g) x'_g(t): the Tier-1 signal at a gauge's samples (0 before the origin), x' the series with the
+    gauge's discrepancy ``d`` (x itself when None)."""
+    dt = float(ph.store.t_s[1] - ph.store.t_s[0])
+    k = (np.asarray(t, np.float64) - origin) / dt
+    if np.any(np.rint(k) >= ph.store.t_s.size):
+        raise ValueError("stream times run past the Green's functions")
+    x = Dz.apply_at(gauge_series(ph, sc, gid), d, t, origin, dt)
     col = ph.gauge_cols.get(gid)
     scale = prior.site_factor(ph.site_table, gid) * (math.exp(float(sc["eps"][col])) if col is not None else 1.0)
     return scale * x
@@ -299,6 +351,16 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
     sc = scenario_of(cfg, ph, index, dr["row"])
     root = cfg.dir / "root"
     timing = {}
+    draws: dict[str, dict] = {}            # station id -> discrepancy draw (decision 15, continued)
+    disc_on = Dz.params_on(ph.disc)
+    if disc_on:
+        for z in ph.zones:
+            zid = zone_disc_id(z)
+            if zid not in draws:
+                i = ph.zones.index(z)
+                d = disc_draw(cfg, ph, index, "gauge", zid, zone_series(ph, sc, i))
+                if d is not None:
+                    draws[zid] = d
 
     # step 3a: gauges (real raw + Tier-1 signal; V1's tide_agent from the real pre-origin record)
     t0 = time.time()
@@ -316,7 +378,11 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
         if not on_lattice(t, origin):
             dropped["gauge_off_lattice"].append(gid)
             continue
-        raw = np.asarray(rec["raw"], np.float64) + gauge_signal(ph, sc, gid, t, origin)
+        if disc_on and gid not in draws:
+            d = disc_draw(cfg, ph, index, "gauge", gid, gauge_series(ph, sc, gid))
+            if d is not None:
+                draws[gid] = d
+        raw = np.asarray(rec["raw"], np.float64) + gauge_signal(ph, sc, gid, t, origin, draws.get(gid))
         gauges.append(E.gauge_doc(rec, raw))
     timing["gauges_s"] = time.time() - t0
 
@@ -343,6 +409,13 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
         G = ph.store.G["dart"]
         for k, s in zip(sc["units"], sc["slip"], strict=True):
             eta += float(s) * G[int(k), row].astype(np.float64)
+        if disc_on:
+            # the discrepancy acts on the dynamic part (a bottom-pressure sensor rides the seafloor: the emulator
+            # removes the coseismic offset eta[0] itself)
+            d = disc_draw(cfg, ph, index, "dart", f"dart:{st}", eta - eta[0])
+            if d is not None:
+                draws[f"dart:{st}"] = d
+                eta = Dz.apply(eta - eta[0], d) + eta[0]
         dist = float(faults.gc_km(sc["hypo"][0], sc["hypo"][1], pos[0], pos[1]))
         nm = ph.dart_noise["stations"].get(st) or ph.dart_noise["pooled"]
         built = dartsim.emulate(origin, dist, sc["mw"], bg, origin + ph.store.t_s, eta, nm, ph.seismic,
@@ -362,30 +435,48 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
     if cfg.mode == "catalogue":
         truth = O.catalogue_truth(ph.cat, dr["row"], origin, eid)
     else:
-        truth = continuous_truth(ph, sc, origin, eid)
+        truth = continuous_truth(ph, sc, origin, eid, draws if disc_on else None)
     files = E.write_event(root, eid, comcat, gauges, darts, truth)
+    disc_row = None
+    if disc_on:
+        ddir = cfg.dir / "disc"
+        ddir.mkdir(parents=True, exist_ok=True)
+        blob = E.dumps({"episode_id": eid, "version": ph.disc["version"], "draws": draws})
+        (ddir / f"{eid}.json").write_bytes(blob)
+        disc_row = {"version": ph.disc["version"], "path": f"disc/{eid}.json", "sha256": sha256_bytes(blob),
+                    "tau": {k: v["tau"] for k, v in sorted(draws.items())}}
     erow = E.event_row(eid, origin_utc, code, E.final_solution(comcat))
 
-    # step 6: oracle tables, from the files exactly as written
+    # step 6: oracle tables, from the files exactly as written (V2_SKIP_ORACLE=1: diagnostics only, no tables)
     t0 = time.time()
+    if os.environ.get("V2_SKIP_ORACLE") == "1":
+        return _finish(cfg, eid, index, sc, delta, block, origin_utc, erow, dropped, disc_row, gauges, darts, comcat,
+                       files, None, None, timing, t_wall)
     ed = load_event(root, erow)
     res = O.run_episode(ph.cat, ph.store, ed, ed.comcat, ph.ms, ph.rmap, ph.site_table, ph.gauge_cols,
-                        ph.dart_noise, origin + 180.0, origin + 86400.0, layer=ph.layer)
+                        ph.dart_noise, origin + 180.0, origin + 86400.0, layer=ph.layer,
+                        disc=ph.disc if disc_on else None)
     res.meta.update({"episode_id": eid, "mode": cfg.mode})
     opath = O.write_result(cfg.dir / "oracle" / f"{eid}.npz", res)
     timing["oracle_s"] = time.time() - t0
+    return _finish(cfg, eid, index, sc, delta, block, origin_utc, erow, dropped, disc_row, gauges, darts, comcat,
+                   files, res, opath, timing, t_wall)
 
+
+def _finish(cfg, eid, index, sc, delta, block, origin_utc, erow, dropped, disc_row, gauges, darts, comcat, files, res,
+            opath, timing, t_wall) -> dict:
     srow = {k: v for k, v in sc.items() if k not in ("units", "slip", "eps", "geom")}
     srow.update({"n_units": int(sc["units"].size), "eps_sha256": sha256_bytes(np.asarray(sc["eps"]).tobytes()),
                  "slip_sha256": sha256_bytes(np.asarray(sc["slip"]).tobytes()),
                  "final_error_delta": {k: round(v, 6) for k, v in delta.items()}})
+    orow = None if res is None else {"path": f"oracle/{eid}.npz", "sha256": hindcast.sha256_file(opath),
+                                     "n_streams": res.meta["n_streams"],
+                                     "ess_min": float(np.min(res.tables["ess"]))}
     row = {"episode_id": eid, "index": index, "season": cfg.season, "season_seed": cfg.seed, "mode": cfg.mode,
            "dry_run": cfg.dry_run, "generator_version": GENERATOR_VERSION, "scenario": srow,
            "real_day": {"block_id": block["block_id"], "origin_utc": origin_utc}, "event_row": erow,
-           "dropped": dropped, "n_gauges": len(gauges), "n_darts": len(darts), "n_comcat_rows": len(comcat),
-           "files": files, "oracle": {"path": f"oracle/{eid}.npz", "sha256": hindcast.sha256_file(opath),
-                                      "n_streams": res.meta["n_streams"],
-                                      "ess_min": float(np.min(res.tables["ess"]))}}
+           "dropped": dropped, "discrepancy": disc_row, "n_gauges": len(gauges), "n_darts": len(darts),
+           "n_comcat_rows": len(comcat), "files": files, "oracle": orow}
     mdir = cfg.dir / "manifest.d"
     mdir.mkdir(parents=True, exist_ok=True)
     (mdir / f"{eid}.json").write_bytes(E.dumps(row, indent=1))

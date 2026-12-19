@@ -93,9 +93,14 @@ def test_gauge_files_are_the_real_record_plus_the_signal(toy):
         sc = gen.scenario_of(cfg, ph, row["index"], row["scenario"]["row"])
         ed = D.load_event_data(root, row["episode_id"])
         assert sorted(ed.gauges) == sorted(T.GAUGES_WITH_DATA)
+        # decision 15, continued: each gauge's record carries its station discrepancy, kept (hidden) per episode
+        assert row["discrepancy"] is not None
+        blob = (cfg.dir / row["discrepancy"]["path"]).read_bytes()
+        assert hashlib.sha256(blob).hexdigest() == row["discrepancy"]["sha256"]
+        draws = json.loads(blob)["draws"]
         for gid, g in ed.gauges.items():
             rec = pool.gauge(T.BLOCK, gid, origin)
-            sig = gen.gauge_signal(ph, sc, gid, g.t, origin)
+            sig = gen.gauge_signal(ph, sc, gid, g.t, origin, draws.get(gid))
             ok = np.isfinite(rec["raw"])
             assert np.array_equal(np.isfinite(g.raw), ok)
             assert np.max(np.abs(g.raw[ok] - (rec["raw"][ok] + sig[ok]))) <= 5e-4 + 1e-9
