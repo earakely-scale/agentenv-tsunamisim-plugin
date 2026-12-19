@@ -33,7 +33,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from tsunamisim_core import forecast
 from tsunamisim_v2 import catalogue as C
-from tsunamisim_v2 import faults, greens, hindcast, prior
+from tsunamisim_v2 import faults, greens, hindcast, kinematic, prior
 
 RAW = ROOT / "raw" / "v2" / "catalogue"
 DATA = ROOT / "data" / "v2" / "catalogue"
@@ -84,9 +84,12 @@ def tojson(x):
 class Ctx:
     def __init__(self, cfg: C.CatalogueConfig, params_path: Path):
         self.cfg = cfg
-        self.raw = RAW / cfg.tag()
         self.params_path = params_path
         self.params = prior.load_params(params_path)
+        # a prior variant (e.g. kuril_kamchatka_kinematic.json) gets its own tag, never the default's directory
+        stem = Path(params_path).stem
+        self.tag = cfg.tag() + ("" if stem == cfg.zone else f"_p{stem.removeprefix(cfg.zone + '_')}")
+        self.raw = RAW / self.tag
         self.basis = C.basis_for(cfg)
         self.prior = prior.Prior(self.params, self.basis)
         self.greens_path = greens.RAW_GREENS / cfg.greens_tag / "greens.npz"
@@ -181,7 +184,11 @@ def _job_chunk(c: int):
     sub["units"], sub["slip_m"] = sc["units"][lo:hi], sc["slip_m"][lo:hi]
     nz = len(ctx.zones)
     eps = np.stack([C.site_eps(ctx.params, ctx.cfg.seed, int(i), nz) for i in sc["index"][a:b]])
-    out = C.outcomes(ctx.store, ctx.zones, sub, etas[a:b], eps, ctx.table)
+    kins = None
+    if kinematic.enabled(ctx.params):
+        kins = [kinematic.draw(ctx.params, ctx.cfg.seed, int(i), float(m0))
+                for i, m0 in zip(sc["index"][a:b], sc["m0_nm"][a:b], strict=True)]
+    out = C.outcomes(ctx.store, ctx.zones, sub, etas[a:b], eps, ctx.table, ctx.basis, kins)
     cost = C.expected_level_cost(ctx.zones, out, range(b - a))
     path = ctx.raw / "chunks" / f"chunk_{c:05d}.npz"
     write_npz(path, {**out, "cost_sum": cost, "meta": meta_array({**meta, "chunk_index": c, "range": [a, b]})})
@@ -310,7 +317,7 @@ def step_report(ctx: Ctx, n_small: int) -> None:
                      "y_q99": [round(float(np.quantile(y[:, i, k], 0.99)), 3) for k in range(3)],
                      "eta_median_h": round(float(np.median(out["eta"][:, i])) / 3600.0, 3)})
     late = int(np.sum(out["eta"] - 1800.0 + 12 * 3600.0 > float(ctx.store.t_s[-1])))
-    rep = {"schema": "tsunamisim-v2-catalogue-stability/1", "tag": ctx.cfg.tag(), "config": ctx.cfg.to_json(),
+    rep = {"schema": "tsunamisim-v2-catalogue-stability/1", "tag": ctx.tag, "config": ctx.cfg.to_json(),
            "meta": meta | {"rows": None}, "n": ctx.cfg.n, "n_small": n_small,
            "exceedance": {"max_abs_diff": st["max_abs_diff"], "max_rel_diff_p_ge_0.01": st["max_rel_diff_p_ge_min"],
                           "n_cells_p_ge_0.01": st["n_cells_p_ge_min"],
@@ -324,15 +331,15 @@ def step_report(ctx: Ctx, n_small: int) -> None:
                   "share_ge_8.5": round(float(np.mean(mw >= 8.5)), 4)},
            "zone_scenarios_window_past_series_end": late,
            "zones": rows}
-    write_json(DATA / f"{ctx.cfg.tag()}_stability.json", tojson(rep))
-    man = {"schema": "tsunamisim-v2-catalogue-manifest/1", "tag": ctx.cfg.tag(), "config": ctx.cfg.to_json(),
+    write_json(DATA / f"{ctx.tag}_stability.json", tojson(rep))
+    man = {"schema": "tsunamisim-v2-catalogue-manifest/1", "tag": ctx.tag, "config": ctx.cfg.to_json(),
            "catalogue_version": C.CATALOGUE_VERSION, "meta": meta | {"rows": None},
            "files": {name: {"path": str((ctx.raw / name).relative_to(ROOT)),
                             "sha256": hindcast.sha256_file(ctx.raw / name),
                             "bytes": (ctx.raw / name).stat().st_size}
                      for name in ("scenarios.npz", "etas.npz", "outcomes.npz")},
            "zones": [z["zone_id"] for z in zones]}
-    write_json(DATA / f"{ctx.cfg.tag()}_manifest.json", tojson(man))
+    write_json(DATA / f"{ctx.tag}_manifest.json", tojson(man))
     log(f"report: exceedance max |dP| {st['max_abs_diff']:.4f}; no-data Bayes risk "
         f"{risk[n_small]['risk_de']:.5f} -> {risk[ctx.cfg.n]['risk_de']:.5f} de ({100 * rel:.2f} %)")
 
