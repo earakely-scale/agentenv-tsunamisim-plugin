@@ -138,7 +138,8 @@ Per station, on the 1-min lattice (k = minutes after the origin), from the unper
   - ξ is a stationary unit AR(1) process over the lattice minutes, with e-fold `xi_efold`.
   - κ(t′) has the same profile as σ: κ0 up to 35 min, κ1 from 70 min.
   - It carries the waveform-shape error that the block terms cannot. M1's residual rms is 0.85 of the observed rms
-    at DARTs and 1.26 at gauges, and it decorrelates within minutes.
+    at DARTs and 1.26 at gauges. At DARTs it decorrelates within minutes (fitted e-fold 2.6 min); at gauges the fit
+    makes it slow (26 min).
 - Gauges: the discrepancy acts before f_g·e^ε, so it adds to the site term ε. M1's gauge residuals show
   waveform-level error beyond ε: rms residual / rms observed is 1.26, and the H2 spread is 0.56 against 0.38 from ε
   alone. A gauge that is a zone's truth gauge shares its draw with the zone, so the zone's truth is that gauge's
@@ -172,34 +173,62 @@ Per station, on the 1-min lattice (k = minutes after the origin), from the unper
 41 far-field arrivals, with run tag pacific_4m_sf0.985_pub. The fit ran on the EC2 box on the original npz. This is
 post-hoc calibration data, not a gate result.
 
-**Method.** The fit uses type-II maximum likelihood (ML-II) with the oracle's own filter, each station's white
-noise at M1's σ.
+**Method (v2-disc-2).** The whole model, residual included, is refitted jointly by type-II maximum likelihood
+(ML-II) with the oracle's own filter, each station's white noise at M1's σ. The fit ran on the EC2 box
+(`fit --maxiter 400`, about 70 min).
 
 - **Arrival.** r_τ = rms(Δt/T) of the far-field arrival residuals: n = 41, sd 2.4 min, r_τ 0.0067. The DART shift
   mean and its floor are 0. Gauge shifts come from M1's cross-correlation shifts with xcorr ≥ 0.7 (n = 27): median
   5.0 min, MAD-sd 4.45 min, cap 12.
-- **DART first wave.** The free ML-II fit put too much on the first wave: the world's spread on high-SNR stations
-  was 0.27 against 0.14 observed. So (c0, e0) are held on the curve that matches M1's first-wave spread on
-  SNR ≥ 10 stations (n = 25, sd_ln 0.142). That curve is c0 = r cos φ, e0 = r sin φ / (2π/15). ML-II picks φ
-  (7-point grid) and (c1, e1, ρ).
+- **DART, free fit.** ML-II on (c0, c1, e0, e1, ρ, κ0, κ1, ξ e-fold) over the 37 held-out DARTs' windows
+  [onset − 10, onset + 120] min. It stopped at the iteration cap (598 evaluations) without converging. As in
+  v2-disc-1, the free fit puts far too much on the first wave: the world's first-wave spread on high-SNR stations
+  is 0.48 against 0.14 observed.
+- **DART, first wave matched.** The first-wave terms (c0, e0, κ0) keep the free fit's direction and are scaled
+  together (factor 0.134) until the world's first-wave spread on SNR ≥ 10 stations (n = 25) equals M1a's, 0.142.
+  Then the later terms (c1, e1, ρ, κ1, ξ e-fold) are refitted by ML-II given them (converged, 234 evaluations). The
+  first-wave terms are re-matched once afterwards (factor 1.09), because κ1 and ξ reach into the window.
+  - This replaces v2-disc-1's φ grid on (c0, e0): with κ0 there are three first-wave terms, not two.
   - The matching uses high-SNR stations because at low SNR the spread is mostly noise: noise alone gives 0.21 on
     all 37 stations.
-- **Gauges.** ML-II on (μ_a, c0, c1, e0, e1, ρ), with ε integrated by 9-point Gauss–Hermite (48 gauges with usable
-  records). Then all of (μ_a, c, e) is scaled so that the world's median H2 ratio matches M1a's (1.00), because
-  the site factors are fitted on H2 and the maximum of a perturbed series is biased up.
+- **Gauges.** ML-II on (μ_a, c0, c1, e0, e1, ρ, κ0, κ1, ξ e-fold), with ε integrated by 9-point Gauss–Hermite, over
+  the first 4 h after onset of the 48 gauges with usable records. It stopped at the iteration cap (570 evaluations,
+  54 min) without converging; its point is used as it is. Then all of (μ_a, c, e, κ) is scaled (factor 0.984) so
+  that the world's median H2 ratio matches M1a's (1.00), because the site factors are fitted on H2 and the maximum
+  of a perturbed series is biased up.
 
-| Class | μ_τ, s_τ, r_τ, cap | μ_a | c0 → c1 | e0 → e1 (min) | ρ | Check |
-|---|---|---|---|---|---|---|
-| DART | 0, 0, 0.0067, 12 | 1 | 0.136 → 1.56 | 0.187 → 1.02 | 0.003 | First-wave sd_ln: world 0.142 vs observed 0.142 (SNR ≥ 10); 0.241 vs 0.213 on all 37 |
-| Gauge | 5.0, 4.45, 0, 12 | 0.361 | 0.645 → 0.526 | 1.65 → 1.43 | 0.001 | H2 sd_ln: world 0.520 vs observed 0.561; ε alone 0.388; median 1.00 vs 1.00 (scale 0.646) |
+| Class | μ_τ, s_τ, r_τ, cap | μ_a | c0 → c1 | e0 → e1 (min) | ρ | κ0 → κ1 | ξ e-fold |
+|---|---|---|---|---|---|---|---|
+| DART | 0, 0, 0.0067, 12 | 1 | 0.113 → 1.23 | 0.000 → 0.98 | 0.34 | 0.124 → 0.91 | 2.6 min |
+| Gauge | 5.0, 4.45, 0, 12 | 0.088 | 0.797 → 0.570 | 0.622 → 0.808 | 0.41 | 0.600 → 1.14 | 26 min |
+
+Checks, on the same records (world: 400 draws per station for the peaks, 20 for the rms):
+
+| Check | M1a observed (cleaned) | World, v2-disc-2 | v2-disc-2 with κ = 0 | World, v2-disc-1 |
+|---|---|---|---|---|
+| DART first-wave sd_ln, SNR ≥ 10 (n = 25) | 0.142 | 0.142 (matched) | | 0.142 (matched) |
+| DART first-wave sd_ln, all 37 | 0.213 (noise alone 0.211) | 0.243 | | 0.241 |
+| DART residual rms / observed rms, pooled (median), n = 37 | 1.04 (0.85) | 0.97 (0.90) | 0.99 (0.92) | |
+| Gauge H2 sd_ln, LOEO pairs (n = 58) | 0.561 | 0.471 (ε alone 0.374) | | 0.520 (ε alone 0.388) |
+| Gauge H2 median ratio | 1.00 | 1.00 (matched) | | 1.00 (matched) |
+| Gauge residual rms / observed rms, pooled (median), n = 48 | 1.34 (1.23) | 1.19 (1.19) | 1.59 (1.55) | |
+
+The rms rows are recomputed here on the fit windows (DARTs: onset − 10 to + 120 min; gauges: the first 4 h), so
+they differ a little from M1's summary (0.85 and 1.26).
 
 How to read it:
 
-- At DARTs the first wave is reproduced to 14%. Later blocks (≥ 70 min after arrival) are mostly unpredictable:
-  c1 = 1.56. M1's residual rms is 0.85 of the observed rms over the whole window, against 0.20 on the first-wave
-  peak.
-- At gauges the modelled waveform carries little beyond the H2 level. μ_a is small and c and e are large, as
-  M1's gauge residuals say: rms ratio 1.26, and shifting barely helps.
+- **DARTs.** The first wave is still reproduced to 14%, and the waveform rms ratio now matches M1a's (median 0.90
+  against 0.85). The residual takes part of the later error from the block terms: c1 falls from 1.56 to 1.23 and
+  e0 goes to 0. Its e-fold is 2.6 min, close to the lead's estimate of about 2 min.
+- **Gauges.** The residual is large and slow: κ rises from 0.60 to 1.14 with an e-fold of 26 min, so it is
+  long-period error (harbour response and unmodelled long-period energy), not minute-scale noise. μ_a is small
+  (0.09), as before: the modelled waveform carries little beyond the H2 level. The rms ratio is close to M1a's
+  (1.19 against 1.23 median).
+- **The gauge H2 spread falls short.** It is 0.47 against 0.56 observed; v2-disc-1 gave 0.52. Part of the gauge
+  error moved from the multiplicative block terms, which move peaks, into the additive residual, which moves the
+  rms more than the peak. Only the median is matched; matching the spread as well would need a second constraint,
+  which is the lead's call. The gauge fit also did not converge at the cap.
 
 **Source error in the M1a residuals.** M1a's residuals hold the published sources' own error as well as
 propagation, site and noise. They are used as they are, so the discrepancy is an upper bound for propagation error,
@@ -211,8 +240,8 @@ events, so little of it is in M1a's DART residuals.
 ### DRY RUN dry4: gap and ESS with the discrepancy alone (12 episodes, local)
 
 The catalogue is the 500-row dry catalogue, the truth is continuous on the dry store (255 unit sources), and the
-generator is v2-season-3 with the parameters above. The table gives medians over episodes, with the 90th
-percentile in brackets. The gap is the log-likelihood of the true scenario minus that of the best catalogue row
+generator is v2-season-3 with v2-disc-1's parameters (before the residual). The table gives medians over episodes,
+with the 90th percentile in brackets. The gap is the log-likelihood of the true scenario minus that of the best catalogue row
 (stations with the discrepancy integrated, plus ComCat).
 
 | Minutes after origin | 5 | 10 | 15 | 20 | 30 | 45 | 60 | 90 | 120 | 180 | 360 | 720 |
