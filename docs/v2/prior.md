@@ -111,6 +111,14 @@ The lead accepted these for M2 (2026-12-19):
   convergence, is a candidate for M3. It would need a second unit run per source (strike-slip component), or an
   along-strike rake field projected on two Green's functions per source.
 
+### Candidate: kinematic rupture timing (off)
+
+The default prior has instantaneous sources. A variant, `data/v2/prior/kuril_kamchatka_kinematic.json`, adds a
+`kinematic` block with cited ranges: v_r 1.5–2.5 km/s, 1.0–1.5 km/s above 15 km, and a self-similar rise time.
+Everything else in it is the default's. It stays a proposal until the lead decides. The method, the parameters and
+the DRY RUN evidence are in `docs/v2/kinematic.md`. In short, on the 8′ store kinematic truth raises the
+within-event DART spread of the released-solution forecast from 0.200 to 0.211, against a real-world 0.45.
+
 ### Source-error model
 
 The M1b source-error model is not available yet. The params file has a `source_error` block, empty for now. When the

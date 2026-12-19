@@ -1,0 +1,278 @@
+{
+ "dart_peak_min_m": 0.01,
+ "discrepancy": {
+  "dart": {
+   "c0": 0.13565679975939918,
+   "c1": 1.5639482878645248,
+   "e0": 0.18697878391951192,
+   "e1": 1.015100296411202,
+   "mu_a": 1.0,
+   "mu_tau": 0.0,
+   "r_tau": 0.0066775255579395384,
+   "rho": 0.0027936067011983755,
+   "s_tau": 0.0,
+   "t1": 35.0,
+   "t2": 70.0,
+   "tau_cap": 12
+  },
+  "path": "data/v2/discrepancy/discrepancy.json",
+  "sha256": "10e126738420077a4109d71f1ddadb5f30b0749e137b22c049267b0358ef195b"
+ },
+ "forecast": "POINT source: the released W-phase's Mw and centroid through the prior's median rupture (uniform slip). M1b uses USGS finite faults, so this forecast carries more shape error",
+ "label": "602 unit sources",
+ "layer": {
+  "sd_depth_km": 5.5125,
+  "sd_dip": 3.2185,
+  "sd_horizontal_km": 14.3576,
+  "sd_mw": 0.0326,
+  "sd_rake": 7.6588,
+  "sd_strike": 4.2983
+ },
+ "metric": "M1's cleaned first-wave ratio (published.fw_peak_clean), forecast / record, dynamic part",
+ "mw": {
+  "max": 9.272,
+  "median": 7.814500000000001,
+  "min": 7.502
+ },
+ "n_events": 256,
+ "noise": {
+  "from": "residuals_m1a_summary.json",
+  "sha256": "007220edaa0f6a97c981c42a92084dfe6d1670ff66008873fa76d011074b529f",
+  "sigma_m_quantiles": [
+   0.0035,
+   0.0048,
+   0.00846
+  ],
+  "what": "white noise, sigma drawn per DART from M1a's held-out DARTs' noise sigma"
+ },
+ "skipped": {
+  "forecast_off_store": 0,
+  "no_dart_above_1cm": 0,
+  "no_wphase": 44
+ },
+ "snr_min": 10.0,
+ "spreads": {
+  "released_with_layer": {
+   "discrepancy": {
+    "all": {
+     "bias_exp_mean_ln": 0.8833,
+     "median_ratio": 0.8965,
+     "n": 9736,
+     "n_events": 256,
+     "share_within_20pct": 0.384,
+     "sigma_between_event": 0.3971,
+     "sigma_ln": 0.448,
+     "sigma_within_event": 0.2349
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.7914,
+     "median_ratio": 0.7999,
+     "n": 2305,
+     "n_events": 226,
+     "share_within_20pct": 0.3423,
+     "sigma_between_event": 0.4172,
+     "sigma_ln": 0.4297,
+     "sigma_within_event": 0.2424
+    }
+   },
+   "discrepancy_and_noise": {
+    "all": {
+     "bias_exp_mean_ln": 0.706,
+     "median_ratio": 0.715,
+     "n": 9736,
+     "n_events": 256,
+     "share_within_20pct": 0.287,
+     "sigma_between_event": 0.3913,
+     "sigma_ln": 0.4755,
+     "sigma_within_event": 0.2962
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.7736,
+     "median_ratio": 0.7777,
+     "n": 2305,
+     "n_events": 226,
+     "share_within_20pct": 0.3328,
+     "sigma_between_event": 0.4159,
+     "sigma_ln": 0.4275,
+     "sigma_within_event": 0.2407
+    }
+   },
+   "no_discrepancy": {
+    "all": {
+     "bias_exp_mean_ln": 0.8883,
+     "median_ratio": 0.9016,
+     "n": 9736,
+     "n_events": 256,
+     "share_within_20pct": 0.3955,
+     "sigma_between_event": 0.3962,
+     "sigma_ln": 0.431,
+     "sigma_within_event": 0.1996
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.7957,
+     "median_ratio": 0.7947,
+     "n": 2305,
+     "n_events": 226,
+     "share_within_20pct": 0.3384,
+     "sigma_between_event": 0.416,
+     "sigma_ln": 0.4112,
+     "sigma_within_event": 0.2095
+    }
+   }
+  },
+  "released_without_layer": {
+   "discrepancy": {
+    "all": {
+     "bias_exp_mean_ln": 0.8899,
+     "median_ratio": 0.8966,
+     "n": 9736,
+     "n_events": 256,
+     "share_within_20pct": 0.3929,
+     "sigma_between_event": 0.3625,
+     "sigma_ln": 0.412,
+     "sigma_within_event": 0.2303
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.7955,
+     "median_ratio": 0.7979,
+     "n": 2305,
+     "n_events": 226,
+     "share_within_20pct": 0.3488,
+     "sigma_between_event": 0.3681,
+     "sigma_ln": 0.4078,
+     "sigma_within_event": 0.2402
+    }
+   },
+   "discrepancy_and_noise": {
+    "all": {
+     "bias_exp_mean_ln": 0.7112,
+     "median_ratio": 0.7154,
+     "n": 9736,
+     "n_events": 256,
+     "share_within_20pct": 0.2837,
+     "sigma_between_event": 0.3529,
+     "sigma_ln": 0.4409,
+     "sigma_within_event": 0.2938
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.7775,
+     "median_ratio": 0.7788,
+     "n": 2305,
+     "n_events": 226,
+     "share_within_20pct": 0.3427,
+     "sigma_between_event": 0.3672,
+     "sigma_ln": 0.4059,
+     "sigma_within_event": 0.2391
+    }
+   },
+   "no_discrepancy": {
+    "all": {
+     "bias_exp_mean_ln": 0.895,
+     "median_ratio": 0.8964,
+     "n": 9736,
+     "n_events": 256,
+     "share_within_20pct": 0.4073,
+     "sigma_between_event": 0.3623,
+     "sigma_ln": 0.3939,
+     "sigma_within_event": 0.1942
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.799,
+     "median_ratio": 0.7979,
+     "n": 2305,
+     "n_events": 226,
+     "share_within_20pct": 0.3484,
+     "sigma_between_event": 0.3684,
+     "sigma_ln": 0.3886,
+     "sigma_within_event": 0.2072
+    }
+   }
+  },
+  "true_point_source": {
+   "discrepancy": {
+    "all": {
+     "bias_exp_mean_ln": 0.91,
+     "median_ratio": 0.9034,
+     "n": 9736,
+     "n_events": 256,
+     "share_within_20pct": 0.4394,
+     "sigma_between_event": 0.2864,
+     "sigma_ln": 0.3555,
+     "sigma_within_event": 0.2293
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.8137,
+     "median_ratio": 0.8084,
+     "n": 2305,
+     "n_events": 226,
+     "share_within_20pct": 0.3796,
+     "sigma_between_event": 0.3138,
+     "sigma_ln": 0.3693,
+     "sigma_within_event": 0.2384
+    }
+   },
+   "discrepancy_and_noise": {
+    "all": {
+     "bias_exp_mean_ln": 0.7276,
+     "median_ratio": 0.7233,
+     "n": 9736,
+     "n_events": 256,
+     "share_within_20pct": 0.2984,
+     "sigma_between_event": 0.2788,
+     "sigma_ln": 0.391,
+     "sigma_within_event": 0.2922
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.7953,
+     "median_ratio": 0.7992,
+     "n": 2305,
+     "n_events": 226,
+     "share_within_20pct": 0.3779,
+     "sigma_between_event": 0.3113,
+     "sigma_ln": 0.367,
+     "sigma_within_event": 0.2371
+    }
+   },
+   "no_discrepancy": {
+    "all": {
+     "bias_exp_mean_ln": 0.9156,
+     "median_ratio": 0.9045,
+     "n": 9736,
+     "n_events": 256,
+     "share_within_20pct": 0.4796,
+     "sigma_between_event": 0.2865,
+     "sigma_ln": 0.335,
+     "sigma_within_event": 0.1929
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.8175,
+     "median_ratio": 0.823,
+     "n": 2305,
+     "n_events": 226,
+     "share_within_20pct": 0.3974,
+     "sigma_between_event": 0.313,
+     "sigma_ln": 0.3478,
+     "sigma_within_event": 0.2058
+    }
+   }
+  }
+ },
+ "store": "raw/v2/greens/kuril_kamchatka_pacific_4m_c2_36h/greens.npz",
+ "store_sha256": "42f918a118212367f67018098a60fb119f2d35ad36291a18758a035413c62387",
+ "targets": {
+  "note": "M1a's 0.20 holds propagation, noise and the published sources' own error, so it is an upper bound for propagation: the 'without' target is a lower bound for source error",
+  "with_discrepancy": {
+   "between": 0.47,
+   "from": "M1b raw USGS, megathrust, cleaned first-wave metric",
+   "total": 0.62,
+   "within": 0.45
+  },
+  "without_discrepancy": {
+   "between": 0.47,
+   "from": "sqrt(sigma_M1b^2 - sigma_M1a^2), M1b raw USGS megathrust and M1a held-out, both cleaned",
+   "total": 0.587,
+   "within": 0.403
+  }
+ },
+ "version": "final-error-1"
+}

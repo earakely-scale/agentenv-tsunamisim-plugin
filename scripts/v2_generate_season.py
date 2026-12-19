@@ -53,7 +53,7 @@ from tsunamisim_core import dart as D1
 from tsunamisim_core import data as D
 from tsunamisim_core import paths
 from tsunamisim_v2 import catalogue as C
-from tsunamisim_v2 import dartsim, faults, greens, hindcast, prior
+from tsunamisim_v2 import dartsim, faults, greens, hindcast, kinematic, prior
 from tsunamisim_v2 import discrepancy as Dz
 from tsunamisim_v2 import eventdir as E
 from tsunamisim_v2 import magstream as MS
@@ -164,7 +164,8 @@ class Physics:
         self.receivers = json.loads(Path(inp["receivers"]).read_text())["receivers"]
         self.rmap = O.receiver_rows(self.store, self.receivers)
         self.zone = zone_of(self.cat.n_src)
-        self.params = prior.load_params(self.zone)
+        # a prior variant (inputs["prior_params"], e.g. the kinematic one) or the zone's own params file
+        self.params = prior.load_params(inp.get("prior_params") or self.zone)
         self.site_table = prior.load_site_table(self.params, SITE_GRID)
         self.ms = json.loads(Path(inp["magstream"]).read_text())
         fe = inp.get("final_error") or ""
@@ -283,8 +284,15 @@ def scenario_of(cfg: SeasonConfig, ph: Physics, index: int, row: int) -> dict:
         u = np.array([ph.unit_rows[int(x)] for x in u], np.int64)
     eps = prior.draw_site_eps(rng_of(cfg.seed, index, STREAM_SITE), len(ph.cat.gauge_ids), ph.params)
     hypo = (float(sc.hypo_lat), float(sc.hypo_lon), float(sc.hypo_depth_km))
-    return {"kind": "continuous", "prior_seed": sseed, "prior_index": index, "prior_attempt": attempt, "units": u,
-            "slip": s, "mw": float(sc.mw), "hypo": hypo, "geom": geom, "eps": eps}
+    out = {"kind": "continuous", "prior_seed": sseed, "prior_index": index, "prior_attempt": attempt, "units": u,
+           "slip": s, "mw": float(sc.mw), "hypo": hypo, "geom": geom, "eps": eps}
+    kin = kinematic.draw(ph.params, sseed, index, sc.m0_nm)     # None unless a variant's kinematic block is on
+    if kin is not None:
+        bu = np.asarray(sc.units, np.int64)[order]
+        out.update(kin=kin, hypo_unit=int(sc.hypo_unit),
+                   kin_scenario={"units": bu, "slip_m": s, "hypo_unit": int(sc.hypo_unit), "hypo_lat": hypo[0],
+                                 "hypo_lon": hypo[1], "hypo_depth_km": hypo[2]})
+    return out
 
 
 def disc_draw(cfg: SeasonConfig, ph: Physics, index: int, cls: str, sid: str, x: np.ndarray) -> dict | None:
@@ -300,9 +308,20 @@ def rng_from(seed: int) -> np.random.Generator:
     return np.random.Generator(np.random.PCG64(seed))
 
 
+def station_series(ph: Physics, sc: dict, kind: str, rows: list[int], dynamic: bool = False) -> np.ndarray:
+    """The truth's wave at store rows of ``kind`` through ``kinematic.station_series``, the catalogue's entry point:
+    instantaneous unless the scenario carries a rupture timing (``sc["kin"]``, from a kinematic prior variant)."""
+    kin = sc.get("kin")
+    if kin is None:
+        return kinematic.station_series(ph.store, ph.basis, {"units": sc["units"], "slip_m": sc["slip"]}, kind, rows,
+                                        dynamic=dynamic)
+    return kinematic.station_series(ph.store, ph.basis, sc["kin_scenario"], kind, rows, kin, dynamic=dynamic,
+                                    unit_rows=ph.unit_rows)
+
+
 def zone_series(ph: Physics, sc: dict, i: int) -> np.ndarray:
     z = ph.zones[i]
-    return ph.store.series_sparse(sc["units"], sc["slip"], z["kind"], [z["row"]])[0].astype(np.float64)
+    return station_series(ph, sc, z["kind"], [z["row"]])[0]
 
 
 def zone_disc_id(z: dict) -> str:
@@ -317,7 +336,7 @@ def continuous_truth(ph: Physics, sc: dict, origin: float, event_id: str, draws:
     one = {"mw": np.array([sc["mw"]]), "indptr": np.array([0, sc["units"].size]), "units": sc["units"],
            "slip_m": sc["slip"]}
     nz = len(ph.zones)
-    if draws is None:
+    if draws is None and sc.get("kin") is None:
         out = C.outcomes(ph.store, ph.zones, one, etas, sc["eps"][None, :nz], ph.site_table)
     else:
         out = {"H2": np.zeros((1, nz), np.float32), "Z": np.zeros((1, nz), np.float32),
@@ -326,7 +345,7 @@ def continuous_truth(ph: Physics, sc: dict, origin: float, event_id: str, draws:
         dt = float(ph.store.t_s[1] - ph.store.t_s[0])
         for i, z in enumerate(ph.zones):
             fg = prior.site_factor(ph.site_table, z["gauge"]) if z["gauge"] else 1.0
-            x = Dz.apply(zone_series(ph, sc, i), draws.get(zone_disc_id(z)))
+            x = Dz.apply(zone_series(ph, sc, i), (draws or {}).get(zone_disc_id(z)))
             r = C.truth_record(x * fg * math.exp(float(sc["eps"][i])), float(etas[0, i]), dt)
             out["H2"][0, i], out["Z"][0, i], out["T_z"][0, i] = r["H2"], r["Z"], r["T_z"]
             out["T_end"][0, i] = r["T_end"]
@@ -347,12 +366,7 @@ def on_lattice(t: np.ndarray, origin: float, dt: float = 60.0) -> bool:
 
 def gauge_series(ph: Physics, sc: dict, gid: str) -> np.ndarray:
     """x_g on the store lattice (unscaled, 0 at the origin's sample onward as the store has it)."""
-    row = ph.rmap["gauge"][gid]
-    G = ph.store.G["gauge"]
-    x = np.zeros(ph.store.t_s.size)
-    for k, s in zip(sc["units"], sc["slip"], strict=True):
-        x += float(s) * G[int(k), row].astype(np.float64)
-    return x
+    return station_series(ph, sc, "gauge", [ph.rmap["gauge"][gid]])[0]
 
 
 def gauge_signal(ph: Physics, sc: dict, gid: str, t: np.ndarray, origin: float, d: dict | None = None) -> np.ndarray:
@@ -432,10 +446,10 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
         if len(pre) < 96:          # less than a day of 15-min samples in the 3 days before the origin
             dropped["dart_no_data"].append(st)
             continue
-        eta = np.zeros(ph.store.t_s.size)
-        G = ph.store.G["dart"]
-        for k, s in zip(sc["units"], sc["slip"], strict=True):
-            eta += float(s) * G[int(k), row].astype(np.float64)
+        eta = station_series(ph, sc, "dart", [row])[0]
+        if sc.get("kin") is not None:
+            # the seafloor offset at the origin as the emulator expects it, the dynamic part timed by the rupture
+            eta = station_series(ph, sc, "dart", [row], dynamic=True)[0] + eta[0]
         if disc_on:
             # the discrepancy acts on the dynamic part (a bottom-pressure sensor rides the seafloor: the emulator
             # removes the coseismic offset eta[0] itself)
@@ -492,7 +506,9 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
 
 def _finish(cfg, eid, index, sc, delta, block, origin_utc, erow, dropped, disc_row, gauges, darts, comcat, files, res,
             opath, timing, t_wall) -> dict:
-    srow = {k: v for k, v in sc.items() if k not in ("units", "slip", "eps", "geom")}
+    srow = {k: v for k, v in sc.items() if k not in ("units", "slip", "eps", "geom", "kin", "kin_scenario")}
+    if sc.get("kin") is not None:
+        srow["kinematics"] = sc["kin"].to_json()
     srow.update({"n_units": int(sc["units"].size), "eps_sha256": sha256_bytes(np.asarray(sc["eps"]).tobytes()),
                  "slip_sha256": sha256_bytes(np.asarray(sc["slip"]).tobytes()),
                  "final_error_delta": {k: round(v, 6) for k, v in delta.items()}})
@@ -719,6 +735,9 @@ def main() -> int:
     g.add_argument("--workers", type=int, default=1)
     g.add_argument("--dry-run", action="store_true")
     g.add_argument("--out", default="")
+    g.add_argument("--prior-params", default="",
+                   help="a prior params file or name (e.g. kuril_kamchatka_kinematic) instead of the zone's own; its "
+                        "kinematic block, if on, times the truth's rupture")
     m = sub.add_parser("merge")
     m.add_argument("--season", required=True)
     m.add_argument("--out", default="")
@@ -731,6 +750,9 @@ def main() -> int:
     if a.cmd == "generate":
         cfg = SeasonConfig(season=a.season, seed=a.seed, n=a.n, catalogue=str(Path(a.catalogue).resolve()),
                            store=str(Path(a.store).resolve()), mode=a.mode, dry_run=a.dry_run, out=a.out)
+        if a.prior_params:
+            pp = Path(a.prior_params)
+            cfg.inputs["prior_params"] = str((pp if pp.suffix else prior.params_path(a.prior_params)).resolve())
         stop = a.n if a.stop is None else min(a.stop, a.n)
         generate(cfg, a.start, stop, a.workers)
         return 0

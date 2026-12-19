@@ -12,7 +12,7 @@ material.
 | Store | Units | Where | State | Superposition (1 %) | Projection as written (every DART within 5 %) | Projection restated (decision 17) |
 |---|---|---|---|---|---|---|
 | `kuril_kamchatka_pacific_4m_c2_36h` (8′, 7 rows, dry run) | 602 | local, 6,790 s with 8 workers | **complete**, packed | **pass**: max error 6.0e-8 over 217 receivers | **fail**: 2006 31/61 (median 0.990, worst 0.64); 2025 36/105 (median 0.907, worst 0.59) | **fail**: 2006 74 % within 10 %; 2025 median 0.907, 51 % within 10 % |
-| `kuril_kamchatka_r14_pacific_4m_36h` (4′, 14 rows, **adopted**) | 1,204 | box, from 04:11Z on 2026-12-19 | running: 100 of 1,204 units at 06:25Z; units done about 07:00Z on 2026-12-20 | pending (its 120 units run first) | <!-- R14P --> pending; the 8′ runs below predict 2006 42/61 and 2025 98/105, so a fail | pending; the 8′ runs below predict a pass |
+| `kuril_kamchatka_r14_pacific_4m_36h` (4′, 14 rows, **adopted**) | 1,204 | box, from 04:11Z on 2026-12-19 | running: 144 of 1,204 units at 07:45Z, 14 workers since 07:27Z; units done about 04:30Z on 2026-12-20 | pending (its 120 units run first) | <!-- R14P --> pending; the 8′ runs below predict 2006 42/61 and 2025 98/105, so a fail | pending; the 8′ runs below predict a pass |
 
 ### Decision 17: the projection gate, restated after the fail
 
@@ -181,6 +181,15 @@ The chain runs in its own clone `/opt/tsunamisim/m2b`, shipped as a git bundle o
    Their SHA-256 values match commit 36f422d. The prior step is a new process started after the Green's functions,
    so it reads them. The running Green's-function process does not.
 7. `/opt/tsunamisim/m2b-ship`, the bundle staging directory, was removed. `/opt/tsunamisim/wt-m2b` no longer existed.
+8. **Restart with 14 workers at 07:27Z on 2026-12-19.** The M1 agent's 3-h run ended at about 07:26Z, leaving one
+   scoring process. The chain was stopped (only its own session) with 130 units done. Unfinished `*.tmp` unit files
+   were removed, and it was restarted with 14 workers × 4 threads (56 vCPUs). Before the restart, two more files went
+   into the box checkout, uncommitted there, with SHA-256 values matching commit 36f422d:
+   - `src/tsunamisim_v2/greens.py`;
+   - `scripts/v2_build_greens.py`.
+
+   With these, the 4′ gate JSON carries the decision-17 restated reading. The units already done are reused, since
+   a unit's file is written only when complete.
 
 **Measured rate.** A 4′ 36-h unit took 32 min with 10 running at once, which is 3.2 min of box time per unit. The M1
 agent's runs held about 44 of the 64 vCPUs at the same time, so these 10 workers got about 2.2 cores each instead of
@@ -191,6 +200,11 @@ superposition gate can be checked after about 6.4 h.
 Later the M1 load fell to about one core, and the first 100 units took 134 min: 80 s of box time per unit, at
 10 workers × 4 threads (33 vCPUs busy). At that rate the remaining 1,104 units end about 07:00Z on 2026-12-20,
 24.5 h after this measurement. The direct runs, pack, gates, prior gate and 4′ catalogue then add an estimated 1–2 h.
+
+From 06:25Z the M1 run's load came back, and only 30 units finished by 07:26Z. After the restart at 14 × 4, the first
+14 units took 16.5 min together, 71 s of box time per unit. Another agent's fit process held one core. At that rate
+the remaining 1,060 units end about 04:30Z on 2026-12-20. The rest of the chain should finish well before the
+auto-stop at 13:59Z.
 
 The commands:
 

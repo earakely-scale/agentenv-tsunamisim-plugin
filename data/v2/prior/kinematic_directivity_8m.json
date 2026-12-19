@@ -1,0 +1,693 @@
+{
+ "status": "DRY RUN diagnosis, not a gate",
+ "store": "raw/v2/greens/kuril_kamchatka_pacific_4m_c2_36h/greens.npz",
+ "gate": "data/v2/greens/kuril_kamchatka_pacific_4m_c2_36h_gate.json",
+ "gate_sha256": "934d11d32ffc18d3f33fb89ef6c8887c84e108a20c884351a31cd84ffee84c56",
+ "variant": "data/v2/prior/kuril_kamchatka_kinematic.json",
+ "variant_sha256": "68ddf9c07a9b3ce3bb93f2021dfad2d04e3a1a375bb7e7c29ff19ada606def62",
+ "metric": "v2_final_error.true_fw_peak of the dynamic DART series",
+ "events": {
+  "2025-07-29-kamchatka": {
+   "timing": {
+    "lat": 52.505,
+    "lon": 160.184,
+    "depth_km": 17.0,
+    "vr_km_s": 1.92,
+    "rise_s": 27.14
+   },
+   "hypo_unit": 514,
+   "n_units": 236,
+   "duration_s_max_onset": 786.4,
+   "duration_s_90pct_moment": 198.6,
+   "n_darts": 54,
+   "median_ratio": 1.05,
+   "sd_ln_ratio": 0.1822,
+   "darts": [
+    {
+     "dart": "21346",
+     "lat": 40.3,
+     "lon": 146.19,
+     "peak_inst_m": 0.0672,
+     "ratio_kin_over_inst": 1.092
+    },
+    {
+     "dart": "21347",
+     "lat": 39.6,
+     "lon": 145.8,
+     "peak_inst_m": 0.067,
+     "ratio_kin_over_inst": 1.095
+    },
+    {
+     "dart": "21348",
+     "lat": 38.82,
+     "lon": 145.59,
+     "peak_inst_m": 0.0686,
+     "ratio_kin_over_inst": 1.101
+    },
+    {
+     "dart": "21401",
+     "lat": 42.62,
+     "lon": 152.58,
+     "peak_inst_m": 0.1677,
+     "ratio_kin_over_inst": 1.106
+    },
+    {
+     "dart": "21402",
+     "lat": 46.49,
+     "lon": 158.34,
+     "peak_inst_m": 0.4202,
+     "ratio_kin_over_inst": 1.016
+    },
+    {
+     "dart": "21413",
+     "lat": 30.49,
+     "lon": 152.12,
+     "peak_inst_m": 0.1265,
+     "ratio_kin_over_inst": 1.123
+    },
+    {
+     "dart": "21414",
+     "lat": 48.94,
+     "lon": 178.25,
+     "peak_inst_m": 0.4395,
+     "ratio_kin_over_inst": 0.777
+    },
+    {
+     "dart": "21415",
+     "lat": 50.12,
+     "lon": 171.87,
+     "peak_inst_m": 0.5455,
+     "ratio_kin_over_inst": 0.796
+    },
+    {
+     "dart": "21416",
+     "lat": 48.13,
+     "lon": 163.31,
+     "peak_inst_m": 1.8662,
+     "ratio_kin_over_inst": 0.828
+    },
+    {
+     "dart": "21418",
+     "lat": 38.73,
+     "lon": 148.65,
+     "peak_inst_m": 0.098,
+     "ratio_kin_over_inst": 1.107
+    },
+    {
+     "dart": "21419",
+     "lat": 44.4,
+     "lon": 155.65,
+     "peak_inst_m": 0.315,
+     "ratio_kin_over_inst": 1.057
+    },
+    {
+     "dart": "21420",
+     "lat": 28.89,
+     "lon": 135.02,
+     "peak_inst_m": 0.0452,
+     "ratio_kin_over_inst": 1.108
+    },
+    {
+     "dart": "32067",
+     "lat": 0.64,
+     "lon": -81.26,
+     "peak_inst_m": 0.0218,
+     "ratio_kin_over_inst": 0.845
+    },
+    {
+     "dart": "32401",
+     "lat": -20.61,
+     "lon": -73.39,
+     "peak_inst_m": 0.0614,
+     "ratio_kin_over_inst": 0.668
+    },
+    {
+     "dart": "32402",
+     "lat": -26.74,
+     "lon": -73.98,
+     "peak_inst_m": 0.0599,
+     "ratio_kin_over_inst": 0.706
+    },
+    {
+     "dart": "32403",
+     "lat": -23.16,
+     "lon": -72.04,
+     "peak_inst_m": 0.0472,
+     "ratio_kin_over_inst": 0.817
+    },
+    {
+     "dart": "32404",
+     "lat": -32.13,
+     "lon": -73.8,
+     "peak_inst_m": 0.0497,
+     "ratio_kin_over_inst": 0.823
+    },
+    {
+     "dart": "32411",
+     "lat": 4.84,
+     "lon": -90.84,
+     "peak_inst_m": 0.0421,
+     "ratio_kin_over_inst": 1.002
+    },
+    {
+     "dart": "32412",
+     "lat": -17.99,
+     "lon": -86.39,
+     "peak_inst_m": 0.0645,
+     "ratio_kin_over_inst": 0.742
+    },
+    {
+     "dart": "32413",
+     "lat": -7.41,
+     "lon": -93.5,
+     "peak_inst_m": 0.09,
+     "ratio_kin_over_inst": 0.68
+    },
+    {
+     "dart": "32489",
+     "lat": 3.0,
+     "lon": -79.1,
+     "peak_inst_m": 0.0166,
+     "ratio_kin_over_inst": 0.963
+    },
+    {
+     "dart": "34420",
+     "lat": -35.76,
+     "lon": -75.24,
+     "peak_inst_m": 0.0654,
+     "ratio_kin_over_inst": 0.683
+    },
+    {
+     "dart": "43412",
+     "lat": 16.0,
+     "lon": -106.99,
+     "peak_inst_m": 0.0865,
+     "ratio_kin_over_inst": 1.023
+    },
+    {
+     "dart": "43413",
+     "lat": 10.84,
+     "lon": -100.14,
+     "peak_inst_m": 0.0654,
+     "ratio_kin_over_inst": 0.811
+    },
+    {
+     "dart": "46402",
+     "lat": 50.91,
+     "lon": -164.15,
+     "peak_inst_m": 0.074,
+     "ratio_kin_over_inst": 1.155
+    },
+    {
+     "dart": "46403",
+     "lat": 52.38,
+     "lon": -156.93,
+     "peak_inst_m": 0.0483,
+     "ratio_kin_over_inst": 0.935
+    },
+    {
+     "dart": "46404",
+     "lat": 45.85,
+     "lon": -128.78,
+     "peak_inst_m": 0.0887,
+     "ratio_kin_over_inst": 1.125
+    },
+    {
+     "dart": "46405",
+     "lat": 42.89,
+     "lon": -130.91,
+     "peak_inst_m": 0.0833,
+     "ratio_kin_over_inst": 1.048
+    },
+    {
+     "dart": "46407",
+     "lat": 42.54,
+     "lon": -128.9,
+     "peak_inst_m": 0.075,
+     "ratio_kin_over_inst": 1.063
+    },
+    {
+     "dart": "46408",
+     "lat": 49.64,
+     "lon": -169.88,
+     "peak_inst_m": 0.1641,
+     "ratio_kin_over_inst": 1.094
+    },
+    {
+     "dart": "46409",
+     "lat": 55.14,
+     "lon": -148.19,
+     "peak_inst_m": 0.0257,
+     "ratio_kin_over_inst": 0.908
+    },
+    {
+     "dart": "46410",
+     "lat": 57.5,
+     "lon": -143.99,
+     "peak_inst_m": 0.0157,
+     "ratio_kin_over_inst": 0.897
+    },
+    {
+     "dart": "46411",
+     "lat": 39.33,
+     "lon": -127.01,
+     "peak_inst_m": 0.1038,
+     "ratio_kin_over_inst": 1.379
+    },
+    {
+     "dart": "46412",
+     "lat": 32.25,
+     "lon": -120.7,
+     "peak_inst_m": 0.0828,
+     "ratio_kin_over_inst": 1.098
+    },
+    {
+     "dart": "46413",
+     "lat": 48.0,
+     "lon": -174.21,
+     "peak_inst_m": 0.2469,
+     "ratio_kin_over_inst": 0.846
+    },
+    {
+     "dart": "46414",
+     "lat": 53.73,
+     "lon": -152.48,
+     "peak_inst_m": 0.0346,
+     "ratio_kin_over_inst": 0.916
+    },
+    {
+     "dart": "46415",
+     "lat": 52.97,
+     "lon": -139.94,
+     "peak_inst_m": 0.0402,
+     "ratio_kin_over_inst": 0.974
+    },
+    {
+     "dart": "46416",
+     "lat": 49.9,
+     "lon": -134.41,
+     "peak_inst_m": 0.0577,
+     "ratio_kin_over_inst": 1.053
+    },
+    {
+     "dart": "46419",
+     "lat": 48.48,
+     "lon": -129.36,
+     "peak_inst_m": 0.0711,
+     "ratio_kin_over_inst": 1.128
+    },
+    {
+     "dart": "46451",
+     "lat": 44.81,
+     "lon": -125.7,
+     "peak_inst_m": 0.0633,
+     "ratio_kin_over_inst": 1.174
+    },
+    {
+     "dart": "46452",
+     "lat": 44.81,
+     "lon": -125.76,
+     "peak_inst_m": 0.0607,
+     "ratio_kin_over_inst": 1.19
+    },
+    {
+     "dart": "51406",
+     "lat": -8.49,
+     "lon": -125.02,
+     "peak_inst_m": 0.0714,
+     "ratio_kin_over_inst": 0.85
+    },
+    {
+     "dart": "51407",
+     "lat": 19.53,
+     "lon": -156.6,
+     "peak_inst_m": 0.0772,
+     "ratio_kin_over_inst": 0.869
+    },
+    {
+     "dart": "51425",
+     "lat": -9.52,
+     "lon": -176.32,
+     "peak_inst_m": 0.0628,
+     "ratio_kin_over_inst": 1.15
+    },
+    {
+     "dart": "51426",
+     "lat": -23.09,
+     "lon": -168.41,
+     "peak_inst_m": 0.089,
+     "ratio_kin_over_inst": 1.32
+    },
+    {
+     "dart": "52401",
+     "lat": 19.24,
+     "lon": 155.73,
+     "peak_inst_m": 0.0829,
+     "ratio_kin_over_inst": 1.292
+    },
+    {
+     "dart": "52402",
+     "lat": 11.86,
+     "lon": 154.02,
+     "peak_inst_m": 0.0764,
+     "ratio_kin_over_inst": 1.322
+    },
+    {
+     "dart": "52403",
+     "lat": 4.02,
+     "lon": 145.54,
+     "peak_inst_m": 0.0307,
+     "ratio_kin_over_inst": 1.111
+    },
+    {
+     "dart": "52404",
+     "lat": 20.62,
+     "lon": 132.23,
+     "peak_inst_m": 0.0216,
+     "ratio_kin_over_inst": 1.047
+    },
+    {
+     "dart": "52405",
+     "lat": 12.88,
+     "lon": 132.33,
+     "peak_inst_m": 0.0431,
+     "ratio_kin_over_inst": 1.117
+    },
+    {
+     "dart": "52406",
+     "lat": -5.38,
+     "lon": 164.99,
+     "peak_inst_m": 0.1251,
+     "ratio_kin_over_inst": 1.247
+    },
+    {
+     "dart": "54401",
+     "lat": -33.0,
+     "lon": -172.99,
+     "peak_inst_m": 0.0393,
+     "ratio_kin_over_inst": 1.244
+    },
+    {
+     "dart": "55012",
+     "lat": -15.66,
+     "lon": 158.45,
+     "peak_inst_m": 0.0309,
+     "ratio_kin_over_inst": 1.104
+    },
+    {
+     "dart": "55023",
+     "lat": -14.71,
+     "lon": 153.54,
+     "peak_inst_m": 0.0193,
+     "ratio_kin_over_inst": 1.045
+    }
+   ]
+  },
+  "2006-11-15-kuril": {
+   "timing": {
+    "lat": 46.51,
+    "lon": 153.39,
+    "depth_km": 15.25,
+    "vr_km_s": 2.01,
+    "rise_s": 7.54
+   },
+   "hypo_unit": 275,
+   "n_units": 250,
+   "duration_s_max_onset": 578.0,
+   "duration_s_90pct_moment": 90.7,
+   "n_darts": 34,
+   "median_ratio": 1.081,
+   "sd_ln_ratio": 0.0967,
+   "darts": [
+    {
+     "dart": "21346",
+     "lat": 40.3,
+     "lon": 146.19,
+     "peak_inst_m": 0.0143,
+     "ratio_kin_over_inst": 0.887
+    },
+    {
+     "dart": "21347",
+     "lat": 39.6,
+     "lon": 145.8,
+     "peak_inst_m": 0.0137,
+     "ratio_kin_over_inst": 0.887
+    },
+    {
+     "dart": "21348",
+     "lat": 38.82,
+     "lon": 145.59,
+     "peak_inst_m": 0.0136,
+     "ratio_kin_over_inst": 0.983
+    },
+    {
+     "dart": "21401",
+     "lat": 42.62,
+     "lon": 152.58,
+     "peak_inst_m": 0.0586,
+     "ratio_kin_over_inst": 1.047
+    },
+    {
+     "dart": "21402",
+     "lat": 46.49,
+     "lon": 158.34,
+     "peak_inst_m": 0.3227,
+     "ratio_kin_over_inst": 1.091
+    },
+    {
+     "dart": "21413",
+     "lat": 30.49,
+     "lon": 152.12,
+     "peak_inst_m": 0.0261,
+     "ratio_kin_over_inst": 0.956
+    },
+    {
+     "dart": "21414",
+     "lat": 48.94,
+     "lon": 178.25,
+     "peak_inst_m": 0.0527,
+     "ratio_kin_over_inst": 1.089
+    },
+    {
+     "dart": "21415",
+     "lat": 50.12,
+     "lon": 171.87,
+     "peak_inst_m": 0.0576,
+     "ratio_kin_over_inst": 1.112
+    },
+    {
+     "dart": "21416",
+     "lat": 48.13,
+     "lon": 163.31,
+     "peak_inst_m": 0.1118,
+     "ratio_kin_over_inst": 1.105
+    },
+    {
+     "dart": "21418",
+     "lat": 38.73,
+     "lon": 148.65,
+     "peak_inst_m": 0.0268,
+     "ratio_kin_over_inst": 1.007
+    },
+    {
+     "dart": "21419",
+     "lat": 44.4,
+     "lon": 155.65,
+     "peak_inst_m": 0.2563,
+     "ratio_kin_over_inst": 0.911
+    },
+    {
+     "dart": "32413",
+     "lat": -7.41,
+     "lon": -93.5,
+     "peak_inst_m": 0.0103,
+     "ratio_kin_over_inst": 1.127
+    },
+    {
+     "dart": "43412",
+     "lat": 16.0,
+     "lon": -106.99,
+     "peak_inst_m": 0.0118,
+     "ratio_kin_over_inst": 1.147
+    },
+    {
+     "dart": "43413",
+     "lat": 10.84,
+     "lon": -100.14,
+     "peak_inst_m": 0.019,
+     "ratio_kin_over_inst": 1.115
+    },
+    {
+     "dart": "46402",
+     "lat": 50.91,
+     "lon": -164.15,
+     "peak_inst_m": 0.0179,
+     "ratio_kin_over_inst": 1.105
+    },
+    {
+     "dart": "46403",
+     "lat": 52.38,
+     "lon": -156.93,
+     "peak_inst_m": 0.0107,
+     "ratio_kin_over_inst": 1.193
+    },
+    {
+     "dart": "46404",
+     "lat": 45.85,
+     "lon": -128.78,
+     "peak_inst_m": 0.0145,
+     "ratio_kin_over_inst": 1.217
+    },
+    {
+     "dart": "46405",
+     "lat": 42.89,
+     "lon": -130.91,
+     "peak_inst_m": 0.0166,
+     "ratio_kin_over_inst": 1.134
+    },
+    {
+     "dart": "46407",
+     "lat": 42.54,
+     "lon": -128.9,
+     "peak_inst_m": 0.015,
+     "ratio_kin_over_inst": 1.067
+    },
+    {
+     "dart": "46408",
+     "lat": 49.64,
+     "lon": -169.88,
+     "peak_inst_m": 0.0321,
+     "ratio_kin_over_inst": 1.099
+    },
+    {
+     "dart": "46411",
+     "lat": 39.33,
+     "lon": -127.01,
+     "peak_inst_m": 0.0231,
+     "ratio_kin_over_inst": 1.183
+    },
+    {
+     "dart": "46412",
+     "lat": 32.25,
+     "lon": -120.7,
+     "peak_inst_m": 0.0118,
+     "ratio_kin_over_inst": 1.059
+    },
+    {
+     "dart": "46413",
+     "lat": 48.0,
+     "lon": -174.21,
+     "peak_inst_m": 0.0441,
+     "ratio_kin_over_inst": 1.082
+    },
+    {
+     "dart": "46416",
+     "lat": 49.9,
+     "lon": -134.41,
+     "peak_inst_m": 0.0122,
+     "ratio_kin_over_inst": 1.08
+    },
+    {
+     "dart": "46419",
+     "lat": 48.48,
+     "lon": -129.36,
+     "peak_inst_m": 0.0136,
+     "ratio_kin_over_inst": 1.125
+    },
+    {
+     "dart": "46451",
+     "lat": 44.81,
+     "lon": -125.7,
+     "peak_inst_m": 0.0144,
+     "ratio_kin_over_inst": 1.072
+    },
+    {
+     "dart": "46452",
+     "lat": 44.81,
+     "lon": -125.76,
+     "peak_inst_m": 0.014,
+     "ratio_kin_over_inst": 1.065
+    },
+    {
+     "dart": "51406",
+     "lat": -8.49,
+     "lon": -125.02,
+     "peak_inst_m": 0.0114,
+     "ratio_kin_over_inst": 1.247
+    },
+    {
+     "dart": "51407",
+     "lat": 19.53,
+     "lon": -156.6,
+     "peak_inst_m": 0.0121,
+     "ratio_kin_over_inst": 1.118
+    },
+    {
+     "dart": "51425",
+     "lat": -9.52,
+     "lon": -176.32,
+     "peak_inst_m": 0.0108,
+     "ratio_kin_over_inst": 0.933
+    },
+    {
+     "dart": "51426",
+     "lat": -23.09,
+     "lon": -168.41,
+     "peak_inst_m": 0.013,
+     "ratio_kin_over_inst": 0.944
+    },
+    {
+     "dart": "52401",
+     "lat": 19.24,
+     "lon": 155.73,
+     "peak_inst_m": 0.0159,
+     "ratio_kin_over_inst": 0.922
+    },
+    {
+     "dart": "52402",
+     "lat": 11.86,
+     "lon": 154.02,
+     "peak_inst_m": 0.0134,
+     "ratio_kin_over_inst": 0.931
+    },
+    {
+     "dart": "52406",
+     "lat": -5.38,
+     "lon": 164.99,
+     "peak_inst_m": 0.0184,
+     "ratio_kin_over_inst": 0.88
+    }
+   ]
+  }
+ },
+ "prior": {
+  "seed": 20261218,
+  "n": 300,
+  "bands": {
+   "all": {
+    "n_events": 300,
+    "median_duration_s_90pct_moment": 46.6,
+    "rms_within_event_sd_ln": 0.0851,
+    "median_ratio": 0.9995
+   },
+   "Mw<8": {
+    "n_events": 203,
+    "median_duration_s_90pct_moment": 36.5,
+    "rms_within_event_sd_ln": 0.0778,
+    "median_ratio": 0.9912
+   },
+   "8<=Mw<8.5": {
+    "n_events": 75,
+    "median_duration_s_90pct_moment": 72.0,
+    "rms_within_event_sd_ln": 0.0911,
+    "median_ratio": 1.0034
+   },
+   "Mw>=8.5": {
+    "n_events": 22,
+    "median_duration_s_90pct_moment": 137.3,
+    "rms_within_event_sd_ln": 0.1213,
+    "median_ratio": 1.0267
+   }
+  }
+ }
+}

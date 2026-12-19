@@ -17,7 +17,7 @@ the fault: the straight path in on-fault coordinates (along strike, down dip), a
 
 **Parameters** (:func:`draw`, from a prior params file's ``kinematic`` block; drawn from their own stream
 PCG64([seed, index, 2]) so the source draw and the site terms are unchanged). The ranges are cited in
-``data/v2/prior/kuril_kamchatka_kinematic.json`` and ``docs/v2/prior.md``:
+``data/v2/prior/kuril_kamchatka_kinematic.json`` and ``docs/v2/kinematic.md``:
 
 - v_r ~ U[1.5, 2.5] km/s per event below 15 km;
 - v_shallow ~ U[1.0, 1.5] km/s (not above v_r) at 5-15 km, the slow near-trench domain;
@@ -183,32 +183,43 @@ def shifted_superposition(G_units: np.ndarray, slip: np.ndarray, onsets_s: np.nd
     return out
 
 
-def station_series(store, basis: faults.Basis, scenario, kind: str, rows=None, kin: Kinematics | None = None
-                   ) -> np.ndarray:
+def station_series(store, basis: faults.Basis, scenario, kind: str, rows=None, kin: Kinematics | None = None, *,
+                   dynamic: bool = False, unit_rows: Mapping[int, int] | None = None) -> np.ndarray:
     """The scenario's noise-free wave at the store's receivers of ``kind`` (``rows``: a subset), (n_rows, n_t) float64.
 
     ``kin`` None (the default prior) or :data:`INSTANTANEOUS`: exactly ``store.series_sparse(units, slip_m, ...)``.
     Otherwise the time-shifted superposition with onsets from :func:`unit_onsets_s` and the rise time ``kin.rise_s``:
-    one ``series_sparse`` per whole-minute lag, shifted and summed in increasing lag order."""
+    one ``series_sparse`` per whole-minute lag, shifted and summed in increasing lag order.
+
+    ``dynamic``: each unit's coseismic offset (its sample at the origin) is removed before the shift, as a
+    bottom-pressure sensor riding the seafloor sees it; add the instantaneous offset back for a record that starts
+    with it. ``unit_rows``: basis unit index -> store row, for a sub-store (None: the rows are the basis indices). The
+    scenario's ``units`` are always basis indices (the onsets need the fault geometry)."""
     units = [int(k) for k in _field(scenario, "units")]
     slip = [float(s) for s in _field(scenario, "slip_m")]
+    srows = units if unit_rows is None else [int(unit_rows[k]) for k in units]
+
+    def sup(uu, cc):
+        x = store.series_sparse(uu, cc, kind, rows)
+        return x - x[..., :1] if dynamic else x
+
     if kin is None or kin == INSTANTANEOUS:
-        return store.series_sparse(units, slip, kind, rows)
+        return sup(srows, slip)
     dt = float(store.t_s[1] - store.t_s[0])
     onsets = unit_onsets_s(basis, scenario, kin)
     by_lag: dict[int, tuple[list[int], list[float]]] = {}
-    for k, s, t0 in zip(units, slip, onsets, strict=True):
+    for k, s, t0 in zip(srows, slip, onsets, strict=True):
         js, ws = lag_weights(float(t0), kin.rise_s, dt)
         for j, w in zip(js, ws, strict=True):
             uu, cc = by_lag.setdefault(int(j), ([], []))
             uu.append(k)
             cc.append(s * float(w))
     if not by_lag:
-        return store.series_sparse(units, slip, kind, rows)
+        return sup(srows, slip)
     n_t = store.t_s.size
     out = None
     for j in sorted(by_lag):
-        acc = store.series_sparse(*by_lag[j], kind, rows)
+        acc = sup(*by_lag[j])
         if out is None:
             out = np.zeros_like(acc)
         if j < n_t:

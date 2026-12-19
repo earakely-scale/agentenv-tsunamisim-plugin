@@ -564,6 +564,21 @@ def _series(store, unit_rows, units, slip) -> np.ndarray:
     return eta - eta[:, :1]
 
 
+def _series_kinematic(store, unit_rows, basis, sc, kin) -> np.ndarray:
+    """``_series`` of a scenario with kinematic rupture timing (kinematic.py): each unit's dynamic series (its
+    coseismic offset removed) delayed to its rupture onset and spread over the rise time, then summed."""
+    from tsunamisim_v2 import kinematic
+
+    if unit_rows is not None:
+        raise SystemExit("kinematic truth needs a complete store (unit rows = basis indices)")
+    u = [int(k) for k in sc.units]
+    G = np.asarray(store.G["dart"][u], np.float64)
+    G = G - G[..., :1]
+    dt = float(store.t_s[1] - store.t_s[0])
+    return kinematic.shifted_superposition(G, np.asarray(sc.slip_m, np.float64), kinematic.unit_onsets_s(basis, sc, kin),
+                                           kin.rise_s, dt)
+
+
 def fw_ratio(model: np.ndarray, obs: np.ndarray) -> float | None:
     """M1's cleaned first-wave ratio (published.fw_peak_clean) on a synthetic record: window [onset - 5, onset + 35]
     min around the model's onset (10 % of its 24-h maximum), the best shift |L| <= 5 min of the observed series, its
@@ -661,6 +676,9 @@ def cmd_check(args) -> None:
     unit_rows = store_unit_rows(store_path)
     basis = faults.load_basis(args.zone)
     pr = prior.Prior(prior.load_params(args.zone), basis)
+    # optional: the truth's rupture timing from a prior variant's kinematic block (forecasts stay instantaneous)
+    truth_params = prior.load_params(args.truth_params) if args.truth_params else None
+    from tsunamisim_v2 import kinematic
     ms = json.loads((DATA / "params.json").read_text())
     layer = json.loads(OUT.read_text())["layer"]
     disc_path = Path(args.discrepancy)
@@ -681,7 +699,8 @@ def cmd_check(args) -> None:
             continue
         u = np.asarray(sc.units, np.int64)
         s = np.asarray(sc.slip_m, np.float64)
-        truth = _series(store, unit_rows, u, s)
+        kin = None if truth_params is None else kinematic.draw(truth_params, CHECK_SEED + attempt, i, sc.m0_nm)
+        truth = _series(store, unit_rows, u, s) if kin is None else _series_kinematic(store, unit_rows, basis, sc, kin)
         tpk = np.array([true_fw_peak(x) for x in truth])
         use = np.flatnonzero(tpk >= PEAK_MIN_M)
         if not use.size:
@@ -747,6 +766,12 @@ def cmd_check(args) -> None:
            "mw": {"min": min(events_used, default=None), "median": float(np.median(events_used)) if events_used
                   else None, "max": max(events_used, default=None)},
            "dart_peak_min_m": PEAK_MIN_M, "snr_min": SNR_MIN, "spreads": {}}
+    if truth_params is not None:
+        tp = Path(args.truth_params)
+        tp = tp if tp.suffix else prior.params_path(str(args.truth_params))
+        out["truth_timing"] = {"params": _rel(tp), "sha256": hashlib.sha256(tp.read_bytes()).hexdigest(),
+                               "prior_version": truth_params["prior_version"],
+                               "kinematic": truth_params.get("kinematic", {}).get("enabled", False)}
     for (k, w, sub), xs in lr.items():
         out["spreads"].setdefault(k, {}).setdefault(w, {})[sub] = one_way(xs)
     write_json(Path(args.out) if args.out else CHECK_OUT, out)
@@ -775,6 +800,9 @@ def main() -> int:
                     help="check: M1's residual summary (residuals_m1a_summary.json), for the DART noise levels")
     ap.add_argument("--zone", default=ZONE, help="check: basis and prior (kuril_kamchatka_r14 for the 4' store)")
     ap.add_argument("--out", default="", help="check: output JSON (default data/v2/magstream/final_error_check.json)")
+    ap.add_argument("--truth-params", default="",
+                    help="check: a prior params file (or name) whose kinematic block times the truth (default: "
+                         "instantaneous truth)")
     a = ap.parse_args()
     {"fetch": cmd_fetch, "fit": cmd_fit, "check": cmd_check}[a.cmd](a)
     return 0
