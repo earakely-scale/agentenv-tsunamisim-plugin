@@ -60,7 +60,13 @@ max 5 %, at 4′).
   - the 62 gauges of `zones.json` and `gauges_extra.json`;
   - the 46 V1 zone points.
 
-  234 receivers at 4′ and 214 at 8′. The 51 Atlantic and Indian Ocean DARTs lie outside the Pacific grid.
+  - the real-day pool's DARTs that no V1 event file places (`data/v2/greens/extra_darts.json`: 21346–21348,
+    46451, 46452).
+
+  That is 240 receivers at 4′ (132 DART cells) and 220 at 8′ (112). The 41 Atlantic-basin and 9 Indian Ocean DARTs
+  lie outside the Pacific grid. 56001 lies 0.6 km west of the grid's western edge (4′). The grid's index wraps
+  longitudes, so such a point would land 360° away. Points within the 12-cell search radius west of the edge
+  therefore go to the nearest wet cell inside, which for 56001 is the open edge column, noted in the receiver.
 - **Storage.** Each unit is written on its own, atomically, with its settings (greens and solver versions, config,
   basis, grid and receiver hashes). A unit whose file holds the same settings is skipped, so a stopped run resumes
   where it stopped. `pack` stacks the units into `raw/v2/greens/<tag>/greens.npz`: float32 arrays
@@ -71,23 +77,27 @@ max 5 %, at 4′).
 
 ### Forward runs, not reciprocity
 
-The cost is set by the solver's speed on the box (`docs/v2/solver.md`). With 16 runs × 4 threads and 8-row blocks, a
-24-h 4′ run costs about 49 s of box time (64 vCPUs; the solver is limited by memory bandwidth). A 36-h run costs
-about 74 s. The M1 Green's-function runs were only a few hours long, so their timings do not carry over.
+On the box, one 4′ 36-h unit run costs 1.6–3.2 min of box time at 40 vCPUs: 32 min of wall time for 10 runs at once
+while the M1 agent held about 44 vCPUs. That is close to the bandwidth-bound figure in `docs/v2/solver.md` (49 s per
+24-h run at 64 vCPUs and 16 × 4 threads).
 
-- **Forward: 602 runs.** That is 12.3 h of box time on all 64 vCPUs. At the 40 vCPUs allowed it takes between 12 h
-  (bandwidth-bound) and 20 h (linear in vCPUs), **most likely about 15 h**. That is more than the box's 12-h shutdown
-  timer, so the run needs one extension (`sudo shutdown -c && sudo shutdown -h +720`) at launch and a second about
-  11 h later.
-- **Reciprocity: one adjoint run per receiver, 234 runs.** That is about 6 h (5–8 h), plus a projection of every
-  adjoint field on the unit uplifts at each output minute. But the leapfrog scheme with Coriolis and radiating edges
-  has no exact discrete adjoint yet. One would have to be built, for example by extracting the step's sparse matrix
-  by stencil colouring and running its transpose, and checked against forward runs.
+- **Forward, one run per unit source.**
+  - 7-row basis: 602 runs, 16–32 h.
+  - 14-row basis (needed for the projection gate): 1,204 runs, 32–64 h.
+  - Both need the box's auto-stop moved ahead (at most 24 h at a time).
+- **Reciprocity, one adjoint run per receiver.**
+  - 240 runs, 6–13 h, whatever the basis, plus a projection of every adjoint field on the unit uplifts.
+  - But the leapfrog scheme with Coriolis and radiating edges has no exact discrete adjoint yet. One would have to
+    be built, for example by extracting the step's sparse matrix by stencil colouring and running its transpose, and
+    checked against forward runs.
 
-M2 uses forward runs: no new solver code, restartable by unit, about 9 h more box time. The adjoint pays off at M3.
-Its fields can be projected on every zone's unit sources at once, so one adjoint set (the same 234 receivers, about
-6 h) replaces all of M3's forward runs: about 3,600 sources, roughly 90 h. The local 8′ forward units are the
-reference to check it against (reciprocity at every receiver).
+M2 uses forward runs: no new solver code, restartable unit by unit. The adjoint is the better choice from M3 on, and
+already here if the basis gets finer:
+
+- six zones (about 3,600 sources at 7 rows, 7,200 at 14) need the same 240 adjoint runs;
+- forward runs would take about 190–380 h for them.
+
+The local 8′ forward units are the reference to check an adjoint against (reciprocity at every receiver).
 
 ### Run length: 36 h, not 24 h
 
@@ -111,8 +121,22 @@ Both were fixed before any result.
 
 ## Box run
 
-The chain runs in its own clone `/opt/tsunamisim/m2b`, shipped as a git bundle over SSM. It started at 03:33Z on
-2026-12-19:
+The chain runs in its own clone `/opt/tsunamisim/m2b`, shipped as a git bundle over SSM.
+
+1. It started at 03:33Z on 2026-12-19.
+2. It was stopped at 04:09Z to add the six real-day-pool DARTs to the receivers. The 10 units it had finished were
+   kept in `stale_rec234/`.
+3. It restarted at 04:11Z.
+4. The auto-stop was moved from 10:44Z on 2026-12-19 to 04:11Z on 2026-12-20, 24 h ahead, the most allowed at a
+   time.
+
+**Measured rate.** A 4′ 36-h unit took 32 min with 10 running at once, which is 3.2 min of box time per unit. The M1
+agent's runs held about 44 of the 64 vCPUs at the same time, so these 10 workers got about 2.2 cores each instead of
+4. At that rate the 1,204 units of `kuril_kamchatka_r14` need about 64 h, and about 32 h with the box to themselves
+(40 vCPUs). The 602 units of the 7-row basis need half of that. The composite's 120 units run first, so the
+superposition gate can be checked after about 6.4 h.
+
+The commands:
 
 ```
 cd /opt/tsunamisim/m2b
@@ -121,7 +145,8 @@ setsid nohup /opt/tsunamisim/venv/bin/python -I scripts/v2_m2_run.py greens prio
     --basis kuril_kamchatka_r14 > runs/v2/m2/run.log 2>&1 < /dev/null &
 ```
 
-- `greens` runs units, direct, pack and gate (10 workers × 4 threads, 8-row blocks) on the committed receivers file.
+- `greens` runs units, direct, pack and gate (10 workers × 4 threads, 8-row blocks) on the committed receivers file:
+  132 DARTs, 62 gauges and 46 zone points at 4′.
 - `prior` and `catalogue` run with 36 single-thread workers.
 - `setsid` matters: SSM kills the process group of a command when the command times out.
 - Rerun the same command after any stop, and it continues where it stopped.
