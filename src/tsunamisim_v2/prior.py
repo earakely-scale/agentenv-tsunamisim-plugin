@@ -25,6 +25,9 @@ Draw (:meth:`Prior.sample`):
      the fault (unit sources' along-strike and down-dip positions). Then LeVeque's down-dip taper
      tau(d) = 1 - exp(-k_taper (d_max - d) / d_max), d the unit source's centre depth and d_max the rupture's bottom
      depth, and a rescale so that sum mu A_j s_j = M0 (rigidity mu from the params). Slips are rounded to 1e-6 m.
+     A sensitivity variant may add ``slip.depth_weight`` {boost, scale_km}: slip times
+     1 + boost exp(-(d - d_top) / scale_km), d_top the basis's shallowest unit centre, before the rescale. No zone's
+     params file has it.
   5. Hypocentre: a unit source drawn with probability proportional to its moment (slip x area; hypocentres favour
      high-slip regions, Mai, Spudich & Boatwright 2005), at a uniform position within its quadrilateral (bilinear in
      the mesh corners).
@@ -266,6 +269,9 @@ class Prior:
         d = self.depth[idx]
         dmax = float(self.bottom[idx].max())
         s = s * (1.0 - np.exp(-float(sp["taper_k"]) * (dmax - d) / dmax))
+        dw = sp.get("depth_weight")
+        if dw:   # sensitivity variants only (none in a zone's params): slip weighted towards the basis's top
+            s = s * (1.0 + float(dw["boost"]) * np.exp(-(d - float(self.depth.min())) / float(dw["scale_km"])))
         m0 = mw_to_m0(mw)
         s *= m0 / (float(sp["rigidity_pa"]) * float(np.sum(self.area_m2[idx] * s)))
         return np.round(s, 6)
