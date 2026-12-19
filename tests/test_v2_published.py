@@ -244,3 +244,26 @@ def test_despike_and_clean_first_wave():
     clean = published.fw_peak_clean(obs, wave, 210)
     assert raw["fw_ratio"] < 0.5                                       # the glitch dominates the raw peak
     assert abs(clean["fwc_ratio"] - 1.0) < 0.05 and clean["fwc_baseline"] == "pre-arrival line"
+
+
+def test_clean_window_and_acf_times():
+    rng = np.random.default_rng(3)
+    n = 600
+    t = np.arange(n, dtype=float)
+    obs = 0.001 * t + 0.05                           # drift, then a wave from sample 300 and one spike
+    obs[300:] += 0.2 * np.sin(2 * np.pi * (t[300:] - 300) / 20.0)
+    obs[350] += 1.0
+    o, kind = published.clean_window(obs, 290, 400)
+    assert kind == "pre-window line" and np.isnan(o[350 - 290])
+    assert np.allclose(o[:10], 0.0, atol=1e-9)       # baseline: the pre-window line, extrapolated
+    phi = 0.8                                        # AR(1): autocorrelation phi**k, e-folding -1/ln(phi) = 4.48
+    x = np.zeros(20000)
+    e = rng.normal(size=x.size)
+    for i in range(1, x.size):
+        x[i] = phi * x[i - 1] + e[i]
+    x[::97] = np.nan                                 # gaps are skipped pairwise
+    tt = published.acf_times(x, 50)
+    assert abs(tt["efold"] - (-1.0 / np.log(phi))) < 0.4
+    assert tt["zero"] is None or tt["zero"] > 10
+    s = np.sin(2 * np.pi * np.arange(2000) / 40.0)   # a sine of period 40: first zero at 10
+    assert abs(published.acf_times(s)["zero"] - 10.0) < 0.3

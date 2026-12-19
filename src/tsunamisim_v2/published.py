@@ -355,3 +355,63 @@ def fw_peak_clean(obs: np.ndarray, mod: np.ndarray, onset_min: int, pre_min: int
     if po > 0:
         out.update({"fwc_obs_peak_m": po, "fwc_model_peak_m": pm, "fwc_ratio": pm / po})
     return out
+
+
+# ------------------------------------------------------------------ station residuals (calibration export)
+
+def clean_window(obs: np.ndarray, w0: int, w1: int, pre: int = 60, min_pre: int = 20) -> tuple[np.ndarray, str]:
+    """The observed series over samples [w0, w1] on a cleaned record: single-sample spikes removed (``despike``)
+    and a baseline subtracted, a straight line fitted to the ``pre`` samples before w0 when at least ``min_pre``
+    of them are observed (residual tide, drift), else the median of the window's first 10 observed samples.
+    Returns (series, baseline kind)."""
+    x = despike(obs)
+    o = x[w0:w1 + 1].copy()
+    p0 = max(0, w0 - pre)
+    tp = np.arange(p0, w0)
+    yp = x[p0:w0]
+    fin = np.isfinite(yp)
+    if fin.sum() >= min_pre:
+        a, b = np.polyfit(tp[fin], yp[fin], 1)
+        return o - (a * np.arange(w0, w1 + 1) + b), "pre-window line"
+    first = np.flatnonzero(np.isfinite(o))[:10]
+    if first.size:
+        return o - float(np.median(o[first])), "window-start median"
+    return o, "none"
+
+
+def acf(x: np.ndarray, max_lag: int | None = None) -> np.ndarray:
+    """Autocorrelation of x at lags 0..max_lag (samples): mean removed over the finite samples, products summed over
+    the pairs where both are finite, each lag normalised by its pair count and the variance."""
+    x = np.asarray(x, float)
+    fin = np.isfinite(x)
+    n = x.size
+    if fin.sum() < 3:
+        return np.full(1, np.nan)
+    y = np.where(fin, x - x[fin].mean(), 0.0)
+    w = fin.astype(float)
+    var = float(np.sum(y * y)) / fin.sum()
+    max_lag = n // 2 if max_lag is None else min(max_lag, n - 1)
+    out = np.full(max_lag + 1, np.nan)
+    if var <= 0:
+        return out
+    for k in range(max_lag + 1):
+        cnt = float(np.sum(w[:n - k] * w[k:]))
+        if cnt > 0:
+            out[k] = float(np.sum(y[:n - k] * y[k:])) / cnt / var
+    return out
+
+
+def acf_times(x: np.ndarray, max_lag: int | None = None) -> dict:
+    """Correlation times of x in samples: ``efold`` = first lag where the autocorrelation falls below 1/e, ``zero``
+    = its first zero crossing (both linearly interpolated; None if not reached within max_lag)."""
+    r = acf(x, max_lag)
+
+    def first_below(level: float) -> float | None:
+        idx = np.flatnonzero(np.isfinite(r) & (r < level))
+        if idx.size == 0 or idx[0] == 0:
+            return None
+        k = int(idx[0])
+        r0, r1 = r[k - 1], r[k]
+        return float((k - 1) + (r0 - level) / (r0 - r1)) if r0 != r1 else float(k)
+
+    return {"efold": first_below(1.0 / math.e), "zero": first_below(0.0)}
