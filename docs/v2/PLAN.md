@@ -1,7 +1,11 @@
 # TsunamiSimEnv V2 ("Forecast Lab"): build plan
 
 Status: draft, 2026-12-18. Milestone M1 (hindcast gate) is in progress: the solver, the sources, the metrics and
-the round-2 gate machinery are built, and round 2 of the gate fails (`docs/v2/hindcast.md`).
+the gate machinery are built. Rounds 2 and 3 of the earlier gate failed on DART amplitudes; M1 is now split into
+M1a (the solver from published sources, gated) and M1b (source scatter, reported), decision 10. Round 4's M1a fails
+on one criterion, the share of DART first-wave peaks within 20% (54% against 2/3). The diagnosis
+(`docs/v2/hindcast.md`) finds no solver upgrade that closes the gap; most misses come from how the gate reads the
+observed records, and the rest from one source (Iquique) and low signal. The recommendation awaits the lead.
 
 ## What V2 is
 
@@ -107,8 +111,9 @@ runs/v2/seasons/<season>/manifest.json             # seed, prior version, catalo
    location: early saturating magnitudes, then W-phase, then later revisions.
 5. **Truth.** V1's truth processor runs on the gauge series. Tier 1 scores on the noise-free synthetic series times
    a known site term (decision 1): the gauge's fixed site factor f_g times a per-event site term exp(ε), with
-   ε ~ N(0, σ_site²) drawn independently for each gauge and episode (decision 9). The oracle knows f_g and σ_site but
-   not ε.
+   ε ~ N(0, σ_site²) drawn independently for each gauge and episode (decisions 9 and 11; σ_site = 0.38). The oracle
+   knows f_g and σ_site but not ε. The source's own error is not in ε: it lives in the prior, where the truth's slip
+   is drawn (decision 10, source-error model).
 6. **Oracle tables** (below) and the manifest row. The manifest holds hashes of every file.
 
 ### Oracle (Tier 1: exact by enumeration)
@@ -168,13 +173,23 @@ log and V1's scorer.
 
 ### M1. Hindcast gate (physics). In progress.
 
-The gate is the one in "Decisions 2026-12-18" (2–3 below), on at least 15 real events:
+Since decision 10 (round 4), M1 has two parts:
 
-- slip re-inverted from the 2–3 earliest DARTs on each event's USGS fault;
-- held-out DARTs: at least 2/3 of peaks within 20%, median ratio in [0.8, 1.25];
-- far-field (> 1500 km) arrivals within 3% of travel time;
-- gauges with observed H2 ≥ 0.3 m, leave-one-event-out site factors: Aida K ∈ [0.8, 1.25] and κ ≤ 2.0 (the
-  Tier-1 bar of decision 9; it was κ ≤ 1.6).
+- **M1a, the solver test (gated).** The solver runs from published, tsunami-constrained sources, on at least 4
+  events:
+  - DART first-wave peaks (onset − 5 to onset + 35 min, the window placed by a per-DART shift of at most ± 5 min):
+    at least 2/3 within 20%, median ratio in [0.8, 1.25]; in-sample and held-out DARTs reported apart, gated
+    pooled;
+  - far-field (> 1500 km) arrivals within 3% of travel time, for at least 80%;
+  - gauges with observed H2 ≥ 0.3 m, leave-one-event-out site factors: Aida K ∈ [0.8, 1.25] and κ ≤ 2.0.
+- **M1b, source scatter (reported, not gated).** The held-out first-wave log-ratio spread of raw USGS models and of
+  the round-3 few-DART inversion, megathrust events and others apart, bias separated from scatter. It sets the
+  source-error model of the synthetic prior (decision 10).
+
+Rounds 2 and 3 ran the earlier gate (decisions 2–3), on at least 15 events: slip re-inverted from the 2–3
+earliest DARTs on each event's USGS fault, then held-out DARTs (2/3 within 20%, median in [0.8, 1.25]), far-field
+arrivals and gauges (K and κ as above; κ ≤ 2.0 is the Tier-1 bar of decision 9, it was 1.6). Those runs are now
+M1b's data.
 
 Built so far:
 
@@ -183,6 +198,11 @@ Built so far:
 - the first slice: ten events at 8′, 4′ and (partly) 2′ with raw USGS sources;
 - round 2: 27 pinned USGS finite-fault models, 15 events with at least 2 usable DARTs, the patch inversion
   (`inversion.py`), the leave-one-event-out site factors (`sitefactor.py`) and the runner `scripts/v2_m1.py`.
+- round 4: published tsunami-constrained sources for M1a (`published.py`, `scripts/v2_m1a.py`, manifest
+  `data/v2/hindcast/published_sources.json`): Goldberg et al. 2026 for Kamchatka (CC0) and Zhou et al. 2019 for
+  Iquique (CC-BY-4.0); Satake et al. 2013 for Tohoku and Lorito et al. 2011 for Maule from SRCMOD, which states no
+  licence, bundled at the maintainer's decision of 2026-12-18. The FSP parser now reads SRCMOD files (top-centre
+  positions, header rakes).
 
 **Round 2 verdict (2026-12-18): fail** (`docs/v2/hindcast.md`). 15 events (pass, at the threshold); held-out DART
 peaks 22 of 82 within 20% (needs 2/3) with median 0.55 (needs 0.8–1.25); far-field arrivals 52 of 52 within 3%
@@ -198,21 +218,65 @@ the peak, 0.80 once aligned). But the remaining DART bias comes mostly from the 
 first wave the held-out medians are 0.82 (final line) and 0.93 (raw USGS), with 41% and 35% within 20%. The 2′ grid
 hash mismatch is fixed: grids are byte-identical on macOS and Linux.
 
+**Round 4 M1a verdict (2026-12-18): fail on one criterion** (`docs/v2/hindcast.md`). Four events with published
+tsunami-constrained sources (Kamchatka, Goldberg et al. 2026; Iquique, Zhou et al. 2019; Tohoku, Satake et al. 2013;
+Maule, Lorito et al. 2011), 4′ grid: DART first-wave peaks 30 of 56 within 20% (54%, needs 2/3: 8 short), median 0.93
+(pass); far-field arrivals 41 of 41 within 3% (pass); gauges K 0.97 and κ 1.75 with LOEO site factors (pass). The
+DARTs the sources were fitted to are reproduced (in-sample 9 of 12 within 20%, σ_ln 0.18); the held-out ones are
+unbiased (median 0.96) but scattered (σ_ln 0.47, 17 of 37 within 20%), almost all of it DART to DART (σ within
+events 0.42, between 0.10).
+
+**Round 4 M1a diagnosis.** No solver upgrade closes the gap. The ladder, cheapest first, gives within 20% (of 55–56):
+
+| Step | Within 20% | Change |
+|---|---:|---:|
+| (a) Kajiura filter | 30 | 0 |
+| (b) + horizontal term on every slip source | 27 | −3 |
+| (c) + kinematic rupture | 33 | +3; +1 alone |
+| (d) 2′ grid (from the baseline) | 25 | −5 |
+| (e) + far-field dispersion | 28 | −5; median −10% |
+
+Of the 26 baseline misses:
+
+- 14 are within 20% once the observed record is despiked and measured from its pre-arrival baseline: the gate's
+  de-meaned 40-minute window picks up one-minute spikes and residual tides;
+- 6 have a first wave under 10 noise σ;
+- 2 are at Iquique, whose source is about 30% low at every DART;
+- 4 are model or source misses.
+
+On cleaned records the held-out σ_ln is 0.20 (from 0.47) and the share is 37 of 56, one short. Tohoku alone is 22 of
+24 there (σ_ln 0.11). The grid is not the limit: the 2′ grid scores lower than the 4′, because its leading waves
+are higher where the 4′ scheme's numerical dispersion had stood in for physical dispersion. The step that helps
+physically is the authors' own rupture timing at Kamchatka (directivity to the SW). The other upgrades make our
+forward model differ from the one each source was inverted with. The proposals for the lead (`docs/v2/hindcast.md`,
+round 4, "Recommendation"):
+
+- forward models that match the authors';
+- the record cleaning in the first-wave metric, the maintainer's call since it changes the metric after the results;
+- a decision on the Iquique source.
+
+**Round 4 M1b (reported).** Held-out first-wave peaks, megathrust events (11): raw USGS median 1.00, bias 0.87,
+σ between events 0.58, σ within 0.41, 34% within 20%; round-3 inversion median 0.87, bias 0.72, σ between 0.30,
+within 0.52, 43% within 20%. The four other events: raw USGS bias 0.25, inversion 0.26. The proposed source-error
+model (decision 10) is an event-wide log-normal factor: USGS-like products bias 0.87, σ 0.58; 2–3-DART inversions
+bias 0.72, σ 0.30, plus 0.22 of DART-to-DART scatter beyond what M1a's published sources show (0.47), which the
+truth's own physics already carries.
+
 Remaining:
 
-1. **DART amplitudes.** Round 3 tried first-wave fits with per-DART shifts and a richer basis (two rake
-   components, split top band). For the lead: whether DART peaks are compared over the first wave (medians then in
-   band, shares still about 40%), and whether non-megathrust events need their own treatment (excluding them leaves
-   10 events and 37% within 20%). Next, cheapest first: dispersion for far-field DARTs, kinematic rupture,
-   tsunami-constrained published sources as a further line (for example Satake et al. 2013 for Tohoku, Fujii &
-   Satake 2013 for Maule).
+1. **M1a's DART share.** Diagnosed (`docs/v2/hindcast.md`, round 4): the record processing in the first-wave
+   metric, low-signal DARTs and the Iquique source, not the solver. It needs the lead's decision on the three
+   proposals above.
 2. **Gauges.** Settled for Tier 1 by decision 9: the scatter is built into the truth and the bar is κ ≤ 2.0.
    Nested grids at key gauges move to M4.
 3. **Events.** All V1 events have been tried (the 2014 Iquique aftershock has no usable DART; Tonga 2026 has no
    finite-fault model). Getting clear of the 15-event threshold needs new events with DART and gauge records in
    `data/v1`, or a lower bar.
-4. **Solver upgrades, cheapest first.** Kinematic rupture from the FSP's TRUP (near-field arrival); Kajiura filter;
-   a linear dispersive correction for small sources (Mw < 8) and the far field.
+4. **Solver upgrades.** Kajiura filter, horizontal term, kinematic rupture, 2′ grid and a far-field dispersion
+   correction are built and were tested on M1a (round 4). Kinematic rupture from the FSP is worth keeping for
+   sources that give it. The Kajiura filter and the dispersion correction remain candidates for the Tier-1 truth
+   (our own sources, not published ones): their M1a results speak only to published sources that were inverted
+   without them.
 5. **Gate review** by the lead, then freeze the solver version used for Tier 1 Green's functions.
 
 ### M2. Kuril-Kamchatka Tier-1 vertical slice
@@ -384,14 +448,72 @@ rewritten when M2 starts.
      pooled within-gauge variance. This corrects the leave-one-event-out inflation: a pair's LOEO residual is
      n_g/(n_g − 1) × (x_ge − mean_g x), so the raw spread of the LOEO residuals (the log of the LOEO κ) overstates
      σ_site, by √2 for a gauge seen twice. The fixed factor mean_g x is not part of σ_site.
-   - **Measured value.** σ_site = 0.56 (exp(σ) = 1.75), from the round-3 gate line: 73 pairs at the 23 gauges seen
-     in at least 2 events, 50 degrees of freedom, standard error about 0.06. The other lines give 0.53–0.58 (round 2
+   - **Measured value (one-way).** 0.56 (exp(σ) = 1.75), from the round-3 gate line: 73 pairs at the 23 gauges seen
+     in at least 2 events, 50 degrees of freedom, standard error about 0.06. Superseded for the truth by decision 11
+     (σ_site = 0.38, the two-way value). The other lines give 0.53–0.58 (round 2
      0.53, raw USGS 0.58). For comparison, the raw LOEO residual spread is 0.67 (κ 1.98).
-   - **For review: event-wide part.** Part of that spread is shared by all gauges of an event, mostly the source's
-     amplitude error. Fitting a gauge effect and an event effect together (`sitefactor.site_term_spread_twoway`)
-     leaves σ = 0.38 (exp 1.46, 41 degrees of freedom), with an event-effect std of 0.42. In Tier 1 the truth comes from the synthetic source itself, so an event-wide source error
-     is already represented by the source uncertainty; using the two-way value for σ_site would avoid counting it
-     twice. The decision as written uses the one-way value.
+   - **Event-wide part.** Part of that spread is shared by all gauges of an event, mostly the source's amplitude
+     error. Fitting a gauge effect and an event effect together (`sitefactor.site_term_spread_twoway`) leaves
+     σ = 0.38 (exp 1.46, 41 degrees of freedom), with an event-effect std of 0.42. Decision 11 adopts 0.38.
+
+10. **M1 splits into two parts (2026-12-18, approved by the maintainer).**
+    - **M1a, the solver test, is gated.** The solver runs from published, tsunami-constrained slip models (or
+      initial sea surfaces) that their authors inverted from many DARTs and gauges, so a miss is the solver's, not a
+      2–3-DART inversion's. Bars, fixed before any result:
+      - DART first-wave peaks, window onset − 5 to onset + 35 min: at least 2/3 within 20%, median ratio in
+        [0.8, 1.25]. A per-DART time shift of up to ± 5 min places the comparison window only; it never scales an
+        amplitude. In-sample DARTs (used by the source's authors) and held-out DARTs are reported apart; the gate
+        pools them and says how many are held out.
+      - Far-field (> 1500 km) arrivals within 3%, for at least 80%.
+      - Gauges: Aida K in [0.8, 1.25] and κ ≤ 2.0, leave-one-event-out site factors as in 2–3c.
+      - At least 4 events with a published tsunami-constrained source, chosen by availability and licence, not by
+        results.
+    - **M1b, source scatter, is reported, not gated.** How well a 2–3-DART inversion (round 3) and raw USGS models
+      predict held-out DART first waves: the median, σ_ln and the shares within 20% and 50%, megathrust events and
+      others apart, with the bias separated from the scatter.
+    - **Source-error model (for the synthetic prior).** M1b's measured spread becomes the source error of the
+      synthetic prior: what a forecaster's early source estimate (USGS-like, or a few-DART inversion) gets wrong
+      about the true source. It splits into an event-wide amplitude factor (between-event σ, shared by all DARTs and
+      gauges of an event) and a DART-to-DART scatter (within-event σ). The truth's slip is a fresh draw from the
+      continuous prior (decision 8); the products the agent sees (`magstream`, inversions) are that truth seen
+      through this error model. The numbers are in "M1. Hindcast gate", round 4.
+11. **σ_site = 0.38 (2026-12-18, approved by the maintainer).** The Tier-1 truth's random per-event site term
+    (decision 9) uses the gauge-and-event-specific part of the gauge scatter from the two-way fit
+    (`sitefactor.site_term_spread_twoway`, round-3 gate line): σ_site = 0.38 (exp 1.46, 41 degrees of freedom).
+    The one-way value, 0.56 (exp 1.75, 50 degrees of freedom), is recorded but not used: it contains the event-wide
+    part (event-effect std 0.42), which is mostly the source's amplitude error. In Tier 1 the source error is
+    already in the truth through the prior (decision 10's source-error model), so using 0.56 would count it twice.
+
+13. **V2 replaces V1 everywhere (2026-12-18, the maintainer's decision).** V2 ships on Tier 1 alone, without
+    waiting for Tier 2 (M4), and replaces V1 in the Hugging Face dataset, the Space and the README. Each describes
+    only the latest version. Tier 2 lands later as an update to the same release. V1 stays in the git history,
+    and its code and data layout stay in the repo where V2 reuses them.
+14. **All public data used is bundled (2026-12-18, the maintainer's decision).** This includes sources with no
+    explicit redistribution grant, such as the SRCMOD finite-fault models (Satake et al. 2013 for Tohoku, Lorito
+    et al. 2011 for Maule). Each is pinned in the manifest with citation, source URL, SHA-256, and the licence
+    "no explicit licence; redistributed at the maintainer's decision of 2026-12-18". This replaces the earlier
+    option of fetching them at build time. It extends D4 (a self-contained bundle). Where a source's own terms
+    forbid redistribution outright (none in V2 so far), the lead raises it with the maintainer before pinning.
+
+15. *(Reserved: the M2 oracle's truth mode, released-solution error layer and station discrepancy. Added when
+    that work merges; see `docs/v2/oracle.md`.)*
+16. **M1 round 4 outcome and solver freeze (2026-12-19, the lead's decision).**
+    - **M1a failed as written.** 30 of 56 DART first-wave peaks were within 20%, against 2/3; every other M1a bar
+      passed. Of the 26 misses, 14 come from the metric reading spikes or leftover tide in the raw record, 6 have a
+      first wave below 10× noise, 2 are the Iquique source, and 4 are real model or source misses
+      (`docs/v2/hindcast.md`). On cleaned records the figure is 37 of 56, still one short. That cleaned figure
+      came after seeing the results, so it is reported beside the verdict and does not change it.
+    - **The solver is frozen for Tier 1:** v2-linear-0.2 on the 4′ grid, instantaneous sources, with no Kajiura
+      filter, no horizontal-deformation term and no dispersion. No upgrade on the ladder closed the gap. Most made
+      the forward model differ from the one the published sources were inverted with.
+    - **For future comparisons:**
+      - (i) The first-wave metric uses cleaned records: spikes removed, baseline from the hour before arrival.
+      - (ii) Each published source runs with its authors' forward model: their rupture timing where the file
+        gives it, their horizontal term if they used it, and no filter or dispersion unless they did.
+      - Both are tested prospectively on events no M1 round has compared, under a protocol committed before the
+        comparison (`docs/v2/m1-prospective.md`). The M1a bars stay as they are.
+    - **Candidate feature, not adopted:** kinematic rupture timing in the synthetic prior, by time-shifted
+      superposition of unit-source Green's functions.
 
 How M1 applies decisions 2–3 (implementation choices, fixed before any held-out comparison; details in
 `docs/v2/hindcast.md`):

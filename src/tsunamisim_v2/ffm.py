@@ -5,6 +5,11 @@ The subfault table comes from the product's ``complete_inversion.fsp`` (SRCMOD F
 (along strike) x Dz (down dip) comes from the segment header or, when absent there, the global ``Invs : Dx = .. Dz =
 ..`` line. Every data row is ``LAT LON X==EW Y==NS Z SLIP RAKE TRUP RISE SF_MOMENT`` (Z km, SLIP m).
 
+The same parser reads SRCMOD's own FSP files (published models, e.g. tsunami-waveform inversions; M1a), which differ
+in two ways: they say "Coordinates are given for top-center of each subfault", so each row is moved half a subfault
+width down dip (depth + W/2 sin(dip), and W/2 cos(dip) horizontally towards strike + 90 deg); and their rows may
+have no RAKE column, in which case the header's ``Mech : ... RAKE =`` applies to every subfault.
+
 ``deformation(subfaults, lat, lon)`` sums Okada (1985) over the subfaults (Poisson solid) and returns east, north
 and vertical displacement. ``read_disp`` reads USGS's own ``surface_deformation.disp`` (lon, lat, elevation, east,
 north, up in m), which is used to check the geometry convention (scripts/v2_hindcast.py ``check-ffm``).
@@ -46,16 +51,33 @@ def _f(pattern: str, text: str) -> float | None:
     return float(m.group(1)) if m else None
 
 
-def parse_fsp(text: str) -> list[Subfault]:
-    """Subfaults of an FSP file. Raises ValueError on anything it cannot place."""
-    if "center of each subfault" not in text:
-        raise ValueError("FSP does not state centre coordinates")
+def _top_to_centre(lat: float, lon: float, z_top_km: float, strike: float, dip: float,
+                   width_km: float) -> tuple[float, float, float]:
+    """Centre of a subfault given its top-centre point: half the width down dip."""
+    half = 0.5 * width_km
+    h = half * math.cos(math.radians(dip))                 # horizontal offset, km, towards strike + 90 deg
+    az = math.radians(strike + 90.0)
+    deg_km = 180.0 / (math.pi * 6371.0)
+    lat_c = lat + h * math.cos(az) * deg_km
+    lon_c = lon + h * math.sin(az) * deg_km / math.cos(math.radians(lat))
+    return lat_c, lon_c, z_top_km + half * math.sin(math.radians(dip))
+
+
+def parse_fsp(text: str, centre_rows_dz_km: float | None = None) -> list[Subfault]:
+    """Subfaults of an FSP file. Raises ValueError on anything it cannot place.
+
+    ``centre_rows_dz_km``: in a top-centre file, segments of this down-dip subfault size whose rows are in fact
+    centres (a known slip in one SRCMOD conversion, declared per source in the published-sources manifest)."""
+    top = "top-center of each subfault" in text
+    if not top and "center of each subfault" not in text:
+        raise ValueError("FSP does not state centre or top-centre coordinates")
     lines = text.splitlines()
     head = "\n".join(ln for ln in lines if ln.startswith("%"))
     gdx = _f(r"Invs\s*:\s*Dx\s*=\s*" + _NUM, head)
     gdz = _f(r"Invs\s*:\s*Dx\s*=\s*[-+0-9.eE]+\s*km\s*Dz\s*=\s*" + _NUM, head)
     gstrike = _f(r"Mech\s*:\s*STRK\s*=\s*" + _NUM, head)
     gdip = _f(r"Mech\s*:\s*STRK\s*=\s*[-+0-9.eE]+\s*DIP\s*=\s*" + _NUM, head)
+    grake = _f(r"Mech\s*:.*?RAKE\s*=\s*" + _NUM, head)
     # split into segments: a "SEGMENT #" header starts one; single-segment files have none
     segs: list[dict] = []
     cur = {"strike": gstrike, "dip": gdip, "dx": gdx, "dz": gdz, "rows": [], "len": None, "wid": None}
@@ -74,7 +96,7 @@ def parse_fsp(text: str) -> list[Subfault]:
             elif seg_mode and re.search(r"%\s*Dx\s*=", ln):
                 cur["dx"] = _f(r"Dx\s*=\s*" + _NUM, ln)
                 cur["dz"] = _f(r"Dz\s*=\s*" + _NUM, ln)
-            elif "LAT LON" in ln and "SLIP" in ln:
+            elif re.search(r"\bLAT\s+LON\b", ln) and "SLIP" in ln:
                 cols = ln.lstrip("%").split()
             continue
         parts = ln.split()
@@ -94,7 +116,13 @@ def parse_fsp(text: str) -> list[Subfault]:
             if n_exp != len(s["rows"]):
                 raise ValueError(f"segment {k}: {len(s['rows'])} rows, expected {n_exp} from LEN/WID/Dx/Dz")
         for r in s["rows"]:
-            out.append(Subfault(lat=r["LAT"], lon=r["LON"], depth_km=r["Z"], slip_m=r["SLIP"], rake=r["RAKE"],
+            rake = r.get("RAKE", grake)
+            if rake is None:
+                raise ValueError(f"segment {k}: no RAKE column and no header rake")
+            lat, lon, z = r["LAT"], r["LON"], r["Z"]
+            if top and not (centre_rows_dz_km is not None and abs(s["dz"] - centre_rows_dz_km) < 1e-9):
+                lat, lon, z = _top_to_centre(lat, lon, z, s["strike"], s["dip"], s["dz"])
+            out.append(Subfault(lat=lat, lon=lon, depth_km=z, slip_m=r["SLIP"], rake=rake,
                                 strike=s["strike"], dip=s["dip"], length_km=s["dx"], width_km=s["dz"],
                                 t_rup_s=r.get("TRUP", 0.0), rise_s=r.get("RISE", 0.0), segment=k))
     if not out:
@@ -102,8 +130,8 @@ def parse_fsp(text: str) -> list[Subfault]:
     return out
 
 
-def read_fsp(path: str | Path) -> list[Subfault]:
-    return parse_fsp(Path(path).read_text())
+def read_fsp(path: str | Path, centre_rows_dz_km: float | None = None) -> list[Subfault]:
+    return parse_fsp(Path(path).read_text(), centre_rows_dz_km)
 
 
 def read_disp(path: str | Path) -> np.ndarray:
