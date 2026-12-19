@@ -344,7 +344,9 @@ model the authors prefer, fixed before any run.
 | 2010 Maule Mw 8.8 | Lorito et al. 2011 (Nat. Geosci. 4, 173–177), average model (SRCMOD s2010MAULEC01LORI) | 15 gauges + 4 DARTs, jointly with InSAR, GPS, land-level changes | none stated; redistributed at the maintainer's decision of 2026-12-18 | 32412, 51406, 51426, 54401 (Suppl. Table S2) |
 
 All five are pinned in `data/v2/hindcast/published_sources.json` (URL, citation, licence or terms, SHA-256 of
-every file); the files live under `raw/v2/published/` like the USGS finite-fault models and ship in the bundle. Also
+every file). The files a run reads are in the repository under `data/v2/published/` (1.68 MB, Iquique's 1.37 MB
+included; decision D4, a self-contained bundle). `fetch` re-downloads from the source URLs only to re-verify the
+pins; the release archives and Iquique's two alternative results are pinned for that check but not bundled. Also
 pinned, as sensitivity runs only: Goldberg et al.'s DART-only Kamchatka model (same release), and Satake et al. with
 the horizontal-motion term off.
 
@@ -441,7 +443,7 @@ Box (c7i.16xlarge), code at 6a74daf: six 4′ runs (four M1a sources, two sensit
 threads, `--block-rows 8`.
 
 ```sh
-python -I scripts/v2_m1a.py fetch                  # downloads the manifest's files into raw/v2/published/
+python -I scripts/v2_m1a.py fetch                  # optional: re-verifies the bundled files against their sources
 python -I scripts/v2_m1a.py check                  # moments, peaks -> runs/v2/m1/m1a_sources.json
 python -I scripts/v2_m1a.py run --workers 6 --threads 10 --block-rows 8
 python -I scripts/v2_m1a.py gate                   # -> runs/v2/m1/m1a.json, m1a.md

@@ -1,6 +1,6 @@
 {
  "schema": "tsunamisim-v2-published-sources/1",
- "note": "Published tsunami-constrained sources for the M1a solver test (docs/v2/PLAN.md decision 10, docs/v2/hindcast.md round 4). Each file is pinned by URL and SHA-256 and lives under raw/v2/published/ (scripts/v2_m1a.py fetch), like the USGS finite-fault models of ffm_sources.json; the bundle ships them. Two sources come from SRCMOD, which states no licence (its terms are quoted in terms_text); they are redistributed at the maintainer's decision of 2026-12-18 (licence_explicit false).",
+ "note": "Published tsunami-constrained sources for the M1a solver test (docs/v2/PLAN.md decision 10, docs/v2/hindcast.md round 4). The files a run reads are bundled under data/v2/published/ (bundled: true), so rerunning needs no download; each is pinned by its source URL (or the archive it comes from) and SHA-256, and `scripts/v2_m1a.py fetch` re-downloads from the source into raw/v2/published/ only to re-verify the pins. Entries with bundled: false (the data release's zip archives, Iquique's alternative results) are pinned for that check only. Two sources come from SRCMOD, which states no licence (its terms are quoted in terms_text); they are redistributed at the maintainer's decision of 2026-12-18 (licence_explicit false).",
  "user_agent": "TsunamiSimEnv-build/0.1 (+https://github.com/earakely-scale/agentenv-tsunamisim-plugin)",
  "sources": [
   {
@@ -31,42 +31,49 @@
     {
      "name": "Teleseismic_and_DART_Model.zip",
      "url": "https://www.sciencebase.gov/catalog/file/get/6aa1ade31ba49bf0b10fde12?f=__disk__53%2F69%2F31%2F5369317944bab0fbc4938de2a265c0fd0816b9b2",
-     "path": "raw/v2/published/2025-07-29-kamchatka/goldberg2026/Teleseismic_and_DART_Model.zip",
      "bytes": 13247724,
      "sha256": "73d8f19fd6fa863e5f4750a420c1a3679d3430852d0b8c8c86f36c7a2f937b13",
-     "md5_publisher": "e8ab94891f85e18cb7df28ce24eaeb5b"
+     "md5_publisher": "e8ab94891f85e18cb7df28ce24eaeb5b",
+     "bundled": false,
+     "cache_path": "raw/v2/published/2025-07-29-kamchatka/goldberg2026/Teleseismic_and_DART_Model.zip",
+     "why_not_bundled": "archive of the data release: the bundled member files are pinned on their own; fetched only to re-verify them"
     },
     {
      "name": "Teleseismic_and_DART/us6000qw60.fsp",
      "from_zip": "Teleseismic_and_DART_Model.zip",
      "member": "Teleseismic_and_DART_Model/us6000qw60.fsp",
-     "path": "raw/v2/published/2025-07-29-kamchatka/goldberg2026/Teleseismic_and_DART_Model/us6000qw60.fsp",
+     "path": "data/v2/published/2025-07-29-kamchatka/goldberg2026/Teleseismic_and_DART_Model/us6000qw60.fsp",
      "bytes": 49179,
-     "sha256": "5d66eb62ee88ab7c588073bc2f234d98f3a48940b06c93ba696263b7fdc6737e"
+     "sha256": "5d66eb62ee88ab7c588073bc2f234d98f3a48940b06c93ba696263b7fdc6737e",
+     "bundled": true
     },
     {
      "name": "ModelParameters.zip",
      "url": "https://www.sciencebase.gov/catalog/file/get/6aa1ade31ba49bf0b10fde12?f=__disk__63%2F4c%2Ff8%2F634cf82bb052d80effcb77b27246cd0b0204c48f",
-     "path": "raw/v2/published/2025-07-29-kamchatka/goldberg2026/ModelParameters.zip",
      "bytes": 16119,
      "sha256": "500d64d80e47d41e835bd65431c4082c0077ade5ef4804e701fc7a36ed0de999",
-     "md5_publisher": "6347fb660af98374b9dbfd71b45d9265"
+     "md5_publisher": "6347fb660af98374b9dbfd71b45d9265",
+     "bundled": false,
+     "cache_path": "raw/v2/published/2025-07-29-kamchatka/goldberg2026/ModelParameters.zip",
+     "why_not_bundled": "archive of the data release: the bundled member files are pinned on their own; fetched only to re-verify them"
     },
     {
      "name": "dart_waves.json",
      "from_zip": "ModelParameters.zip",
      "member": "ModelParameters/dart_waves.json",
-     "path": "raw/v2/published/2025-07-29-kamchatka/goldberg2026/ModelParameters/dart_waves.json",
+     "path": "data/v2/published/2025-07-29-kamchatka/goldberg2026/ModelParameters/dart_waves.json",
      "bytes": 2040,
-     "sha256": "9da0f1fa9cfd59682189f5152d11d968d2804125dd9e18babedc46acdebc66ce"
+     "sha256": "9da0f1fa9cfd59682189f5152d11d968d2804125dd9e18babedc46acdebc66ce",
+     "bundled": true
     },
     {
      "name": "ReadMe.txt",
      "url": "https://www.sciencebase.gov/catalog/file/get/6aa1ade31ba49bf0b10fde12?f=__disk__cb%2F01%2Fae%2Fcb01ae2bf529ae4188a2823b929b78acd283d584",
-     "path": "raw/v2/published/2025-07-29-kamchatka/goldberg2026/ReadMe.txt",
+     "path": "data/v2/published/2025-07-29-kamchatka/goldberg2026/ReadMe.txt",
      "bytes": 7863,
      "sha256": "c374b6a624705312c17fdc6d816c50eac7c83c786ac39a3bf15d095a57f765c0",
-     "md5_publisher": "39c14e759bf5a81315254efe1f8d3b97"
+     "md5_publisher": "39c14e759bf5a81315254efe1f8d3b97",
+     "bundled": true
     }
    ],
    "paper_values": {
@@ -101,26 +108,31 @@
     {
      "name": "src_TRIstart.txt",
      "url": "https://zenodo.org/records/2833419/files/src_TRIstart.txt?download=1",
-     "path": "raw/v2/published/2014-04-01-iquique/zhou2019/src_TRIstart.txt",
+     "path": "data/v2/published/2014-04-01-iquique/zhou2019/src_TRIstart.txt",
      "bytes": 1370506,
      "sha256": "ed9501353d4b41d9f1606dfa9faa64657a439ec49132e9aeb4009d3d1d96cf27",
-     "md5_publisher": "6405a402769db02d66815acb47c63312"
+     "md5_publisher": "6405a402769db02d66815acb47c63312",
+     "bundled": true
     },
     {
      "name": "src_zerostart.txt",
      "url": "https://zenodo.org/records/2833419/files/src_zerostart.txt?download=1",
-     "path": "raw/v2/published/2014-04-01-iquique/zhou2019/src_zerostart.txt",
      "bytes": 1361501,
      "sha256": "e9d17de6b3b4ad84bea9b1b252bd6ceb80b42840a838a49e710833bf5324eb6d",
-     "md5_publisher": "33b76540ad56ced39916582a84d8ebb4"
+     "md5_publisher": "33b76540ad56ced39916582a84d8ebb4",
+     "bundled": false,
+     "cache_path": "raw/v2/published/2014-04-01-iquique/zhou2019/src_zerostart.txt",
+     "why_not_bundled": "an alternative result of the same record that no run reads; pinned for re-verification only"
     },
     {
      "name": "src_USGSunistart.txt",
      "url": "https://zenodo.org/records/2833419/files/src_USGSunistart.txt?download=1",
-     "path": "raw/v2/published/2014-04-01-iquique/zhou2019/src_USGSunistart.txt",
      "bytes": 1368551,
      "sha256": "289897b747e2b5628591e63f5d2060269a2b36a63069d3f5bd2667a022143843",
-     "md5_publisher": "869620cdf5a0f6f8b3da482df362773c"
+     "md5_publisher": "869620cdf5a0f6f8b3da482df362773c",
+     "bundled": false,
+     "cache_path": "raw/v2/published/2014-04-01-iquique/zhou2019/src_USGSunistart.txt",
+     "why_not_bundled": "an alternative result of the same record that no run reads; pinned for re-verification only"
     }
    ],
    "paper_values": {
@@ -163,9 +175,10 @@
     {
      "name": "s2011TOHOKU03SATA.fsp",
      "url": "http://equake-rc.info/media/srcmod/_fsp_files/s2011TOHOKU03SATA.fsp",
-     "path": "raw/v2/published/2011-03-11-tohoku/srcmod/s2011TOHOKU03SATA.fsp",
+     "path": "data/v2/published/2011-03-11-tohoku/srcmod/s2011TOHOKU03SATA.fsp",
      "bytes": 24386,
-     "sha256": "cf4867166ee7238d0a5f6d19df36fa045f71c9fccb09febb53c0b0aad31c3bb0"
+     "sha256": "cf4867166ee7238d0a5f6d19df36fa045f71c9fccb09febb53c0b0aad31c3bb0",
+     "bundled": true
     }
    ],
    "paper_values": {
@@ -212,9 +225,10 @@
     {
      "name": "s2010MAULEC01LORI.fsp",
      "url": "http://equake-rc.info/media/srcmod/_fsp_files/s2010MAULEC01LORI.fsp",
-     "path": "raw/v2/published/2010-02-27-maule/srcmod/s2010MAULEC01LORI.fsp",
+     "path": "data/v2/published/2010-02-27-maule/srcmod/s2010MAULEC01LORI.fsp",
      "bytes": 172456,
-     "sha256": "7505e8476535155bfc3bf0e22ff2a37be8de30be0c80db3000baa4d9b6aff795"
+     "sha256": "7505e8476535155bfc3bf0e22ff2a37be8de30be0c80db3000baa4d9b6aff795",
+     "bundled": true
     }
    ],
    "paper_values": {
@@ -256,42 +270,49 @@
     {
      "name": "DART_Only_Model.zip",
      "url": "https://www.sciencebase.gov/catalog/file/get/6aa1ade31ba49bf0b10fde12?f=__disk__12%2F17%2F10%2F121710c67682c5553317a7ae90845988a084ae58",
-     "path": "raw/v2/published/2025-07-29-kamchatka/goldberg2026/DART_Only_Model.zip",
      "bytes": 3405257,
      "sha256": "e797a866ba2378d5f65656c8b2da5431d152278667714449586836bee458c349",
-     "md5_publisher": "0b5286c016deb96ab6e39f2339c5ed94"
+     "md5_publisher": "0b5286c016deb96ab6e39f2339c5ed94",
+     "bundled": false,
+     "cache_path": "raw/v2/published/2025-07-29-kamchatka/goldberg2026/DART_Only_Model.zip",
+     "why_not_bundled": "archive of the data release: the bundled member files are pinned on their own; fetched only to re-verify them"
     },
     {
      "name": "DART_Only/us6000qw60.fsp",
      "from_zip": "DART_Only_Model.zip",
      "member": "DART_Only_Model/us6000qw60.fsp",
-     "path": "raw/v2/published/2025-07-29-kamchatka/goldberg2026/DART_Only_Model/us6000qw60.fsp",
+     "path": "data/v2/published/2025-07-29-kamchatka/goldberg2026/DART_Only_Model/us6000qw60.fsp",
      "bytes": 49169,
-     "sha256": "cc166918222038756cb11e73e53ae5ee3fd132b8a2945f6882b91d296a214348"
+     "sha256": "cc166918222038756cb11e73e53ae5ee3fd132b8a2945f6882b91d296a214348",
+     "bundled": true
     },
     {
      "name": "ModelParameters.zip",
      "url": "https://www.sciencebase.gov/catalog/file/get/6aa1ade31ba49bf0b10fde12?f=__disk__63%2F4c%2Ff8%2F634cf82bb052d80effcb77b27246cd0b0204c48f",
-     "path": "raw/v2/published/2025-07-29-kamchatka/goldberg2026/ModelParameters.zip",
      "bytes": 16119,
      "sha256": "500d64d80e47d41e835bd65431c4082c0077ade5ef4804e701fc7a36ed0de999",
-     "md5_publisher": "6347fb660af98374b9dbfd71b45d9265"
+     "md5_publisher": "6347fb660af98374b9dbfd71b45d9265",
+     "bundled": false,
+     "cache_path": "raw/v2/published/2025-07-29-kamchatka/goldberg2026/ModelParameters.zip",
+     "why_not_bundled": "archive of the data release: the bundled member files are pinned on their own; fetched only to re-verify them"
     },
     {
      "name": "dart_waves.json",
      "from_zip": "ModelParameters.zip",
      "member": "ModelParameters/dart_waves.json",
-     "path": "raw/v2/published/2025-07-29-kamchatka/goldberg2026/ModelParameters/dart_waves.json",
+     "path": "data/v2/published/2025-07-29-kamchatka/goldberg2026/ModelParameters/dart_waves.json",
      "bytes": 2040,
-     "sha256": "9da0f1fa9cfd59682189f5152d11d968d2804125dd9e18babedc46acdebc66ce"
+     "sha256": "9da0f1fa9cfd59682189f5152d11d968d2804125dd9e18babedc46acdebc66ce",
+     "bundled": true
     },
     {
      "name": "ReadMe.txt",
      "url": "https://www.sciencebase.gov/catalog/file/get/6aa1ade31ba49bf0b10fde12?f=__disk__cb%2F01%2Fae%2Fcb01ae2bf529ae4188a2823b929b78acd283d584",
-     "path": "raw/v2/published/2025-07-29-kamchatka/goldberg2026/ReadMe.txt",
+     "path": "data/v2/published/2025-07-29-kamchatka/goldberg2026/ReadMe.txt",
      "bytes": 7863,
      "sha256": "c374b6a624705312c17fdc6d816c50eac7c83c786ac39a3bf15d095a57f765c0",
-     "md5_publisher": "39c14e759bf5a81315254efe1f8d3b97"
+     "md5_publisher": "39c14e759bf5a81315254efe1f8d3b97",
+     "bundled": true
     }
    ],
    "paper_values": {

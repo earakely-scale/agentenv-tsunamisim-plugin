@@ -3,9 +3,11 @@
 
 M1a runs the solver from slip models (or initial sea surfaces) that their authors inverted from tsunami records, so a
 miss is the solver's and not our 2-3-DART inversion's. Each source is pinned by URL and SHA-256 in the manifest
-``data/v2/hindcast/published_sources.json``; its files live under ``raw/v2/published/`` and ship in the bundle. Sources
-with an explicit licence (CC0, CC-BY) have ``licence_explicit`` true; the SRCMOD ones state no licence (their terms
-are quoted in ``terms_text``) and are redistributed at the maintainer's decision of 2026-12-18.
+``data/v2/hindcast/published_sources.json``. The files a run reads are bundled under ``data/v2/published/``
+(``bundled: true``), so a rerun needs no download (decision D4); ``scripts/v2_m1a.py fetch`` only re-verifies the pins
+against the source URLs. Sources with an explicit licence (CC0, CC-BY) have ``licence_explicit`` true; the SRCMOD ones
+state no licence (their terms are quoted in ``terms_text``) and are redistributed at the maintainer's decision of
+2026-12-18.
 
 A source entry gives the event, the citation, the licence, the DARTs its authors inverted (``in_sample_darts``; the
 other DARTs are held out), the file to read and how:
@@ -65,13 +67,24 @@ def file_entry(src: dict, name: str) -> dict:
 
 
 def file_path(src: dict, name: str, verify: bool = True) -> Path:
+    """The bundled copy of a source file (``data/v2/published/``), checked against its pin."""
     f = file_entry(src, name)
+    if not f.get("bundled"):
+        raise ValueError(f"{src['id']}: {name} is not bundled (pinned for re-verification only)")
     p = REPO_ROOT / f["path"]
     if verify:
         got = sha256_file(p)
         if got != f["sha256"]:
             raise ValueError(f"{p}: sha256 {got} != pin {f['sha256']}")
     return p
+
+
+def cache_path(f: dict) -> Path:
+    """Where ``scripts/v2_m1a.py fetch`` puts a file it re-downloads from the source (``raw/v2/published/``, never
+    ``data/``)."""
+    if f.get("cache_path"):
+        return REPO_ROOT / f["cache_path"]
+    return REPO_ROOT / f["path"].replace("data/v2/published/", "raw/v2/published/", 1)
 
 
 def subfaults(src: dict) -> list[ffm.Subfault]:

@@ -8,8 +8,9 @@ predict held-out DART first waves: its spread is the source-error model of the s
 
 Steps (outputs under runs/v2/, git-ignored):
 
-  fetch   download every pinned file of data/v2/hindcast/published_sources.json (build User-Agent) into
-          raw/v2/published/, verify SHA-256, extract zip members
+  fetch   re-verify only (runs read the bundled copies in data/v2/published/): download every pinned URL of
+          data/v2/hindcast/published_sources.json (build User-Agent) into raw/v2/published/, check the SHA-256 of
+          each file and zip member, and that the bundled copies match
   check   per source: subfaults, moment, max slip, peak uplift and subsidence (Okada on a 0.02 deg grid and the 4'
           initial condition actually used), against the paper's stated values -> runs/v2/m1/m1a_sources.json
   run     24-h 4' runs of every source (and the no-horizontal-term variant of sources that use it)
@@ -30,6 +31,7 @@ Example (box): python -I scripts/v2_m1a.py all --workers 8 --threads 8
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import multiprocessing as mp
@@ -70,26 +72,35 @@ def _f(x, fmt="{:.2f}"):
 # ------------------------------------------------------------------ fetch
 
 def cmd_fetch() -> None:
+    """Re-verify the pins against the sources. Runs never need this: they read the bundled copies in
+    data/v2/published/. Downloads each pinned URL into raw/v2/published/ (a cache, never data/), checks its SHA-256,
+    checks the archive members' SHA-256, and checks that every bundled copy matches its pin and the source."""
+    bad = []
     for src in published.load_sources():
         for f in src["files"]:
-            p = ROOT / f["path"]
-            if p.exists() and published.sha256_file(p) == f["sha256"]:
-                continue
-            p.parent.mkdir(parents=True, exist_ok=True)
-            if "from_zip" in f:
-                zp = ROOT / published.file_entry(src, f["from_zip"])["path"]
-                with zipfile.ZipFile(zp) as zf:
-                    p.write_bytes(zf.read(f["member"]))
+            if "url" in f:
+                p = published.cache_path(f)
+                if not (p.exists() and published.sha256_file(p) == f["sha256"]):
+                    p.parent.mkdir(parents=True, exist_ok=True)
+                    req = urllib.request.Request(f["url"], headers={"User-Agent": UA})
+                    with urllib.request.urlopen(req, timeout=120) as r:
+                        p.write_bytes(r.read())
+                    time.sleep(0.5)
+                got = published.sha256_file(p)
             else:
-                req = urllib.request.Request(f["url"], headers={"User-Agent": UA})
-                with urllib.request.urlopen(req, timeout=120) as r:
-                    p.write_bytes(r.read())
-                time.sleep(0.5)
-            got = published.sha256_file(p)
+                zp = published.cache_path(published.file_entry(src, f["from_zip"]))
+                with zipfile.ZipFile(zp) as zf:
+                    got = hashlib.sha256(zf.read(f["member"])).hexdigest()
             if got != f["sha256"]:
-                raise SystemExit(f"{p}: sha256 {got} != pin {f['sha256']}")
-            log(f"fetch {src['id']}: {f['name']} ({p.stat().st_size} B) ok")
-    log("fetch: all pinned files present and verified")
+                bad.append(f"{src['id']}: {f['name']} from the source has sha256 {got}, pin {f['sha256']}")
+            if f.get("bundled"):
+                have = published.sha256_file(ROOT / f["path"])
+                if have != f["sha256"]:
+                    bad.append(f"{src['id']}: bundled {f['path']} has sha256 {have}, pin {f['sha256']}")
+            log(f"fetch {src['id']}: {f['name']} {'matches' if got == f['sha256'] else 'DIFFERS'}")
+    if bad:
+        raise SystemExit("fetch: pins not reproduced:\n  " + "\n  ".join(bad))
+    log("fetch: every pin reproduced from its source, and every bundled copy matches")
 
 
 # ------------------------------------------------------------------ sources

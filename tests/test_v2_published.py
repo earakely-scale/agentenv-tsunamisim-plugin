@@ -136,12 +136,28 @@ def test_manifest_complete_with_licence_or_terms():
         names = {f["name"] for f in s["files"]}
         assert s["source_file"] in names
         for f in s["files"]:
-            assert re.fullmatch(r"[0-9a-f]{64}", f["sha256"]) and f["path"].startswith("raw/v2/published/")
+            assert re.fullmatch(r"[0-9a-f]{64}", f["sha256"])
             assert "url" in f or f.get("from_zip") in names
+            if f["bundled"]:
+                assert f["path"].startswith("data/v2/published/")
+            else:
+                assert f["cache_path"].startswith("raw/v2/published/") and f["why_not_bundled"]
+        assert next(f for f in s["files"] if f["name"] == s["source_file"])["bundled"]
 
 
-@pytest.mark.skipif(not (REPO / "raw/v2/published/2025-07-29-kamchatka").exists(),
-                    reason="published sources not fetched (scripts/v2_m1a.py fetch)")
+def test_bundled_source_files_match_their_pins():
+    """Decision D4: everything a run reads is in the repository, byte for byte as published."""
+    total, seen = 0, set()
+    for s in published.load_sources():
+        for f in s["files"]:
+            if f["bundled"] and f["path"] not in seen:
+                seen.add(f["path"])
+                p = REPO / f["path"]
+                assert p.stat().st_size == f["bytes"] and published.sha256_file(p) == f["sha256"], f["path"]
+                total += f["bytes"]
+    assert 1.5e6 < total < 2.0e6                    # about 1.7 MB: keep data/v2 small
+
+
 def test_kamchatka_published_model_parses_with_paper_moment():
     src = next(s for s in published.load_sources() if s["role"] == "m1a" and s["kind"] == "fsp")
     sfs = published.subfaults(src)
