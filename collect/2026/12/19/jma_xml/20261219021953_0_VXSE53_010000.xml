@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report xmlns="http://xml.kishou.go.jp/jmaxml1/" xmlns:jmx="http://xml.kishou.go.jp/jmaxml1/">
+<Control>
+<Title>震源・震度に関する情報</Title>
+<DateTime>2026-12-19T02:19:52Z</DateTime>
+<Status>通常</Status>
+<EditorialOffice>気象庁本庁</EditorialOffice>
+<PublishingOffice>気象庁</PublishingOffice>
+</Control>
+<Head xmlns="http://xml.kishou.go.jp/jmaxml1/informationBasis1/">
+<Title>震源・震度情報</Title>
+<ReportDateTime>2026-12-19T11:19:00+09:00</ReportDateTime>
+<TargetDateTime>2026-12-19T11:19:00+09:00</TargetDateTime>
+<EventID>20261219111619</EventID>
+<InfoType>発表</InfoType>
+<Serial>1</Serial>
+<InfoKind>地震情報</InfoKind>
+<InfoKindVersion>1.0_1</InfoKindVersion>
+<Headline>
+<Text>１９日１１時１６分ころ、地震がありました。</Text>
+<Information type="震源・震度に関する情報（細分区域）">
+<Item>
+<Kind><Name>震度３</Name></Kind>
+<Areas codeType="地震情報／細分区域">
+<Area><Name>福井県嶺北</Name><Code>400</Code></Area>
+</Areas>
+</Item>
+</Information>
+<Information type="震源・震度に関する情報（市町村等）">
+<Item>
+<Kind><Name>震度３</Name></Kind>
+<Areas codeType="気象・地震・火山情報／市町村等">
+<Area><Name>大野市</Name><Code>1820500</Code></Area>
+</Areas>
+</Item>
+</Information>
+</Headline>
+</Head>
+<Body xmlns="http://xml.kishou.go.jp/jmaxml1/body/seismology1/" xmlns:jmx_eb="http://xml.kishou.go.jp/jmaxml1/elementBasis1/">
+<Earthquake>
+<OriginTime>2026-12-19T11:16:00+09:00</OriginTime>
+<ArrivalTime>2026-12-19T11:16:00+09:00</ArrivalTime>
+<Hypocenter>
+<Area>
+<Name>福井県嶺北</Name>
+<Code type="震央地名">400</Code>
+<jmx_eb:Coordinate description="北緯３５．９度　東経１３６．６度　深さ　１０ｋｍ" >+35.9+136.6-10000/</jmx_eb:Coordinate>
+</Area>
+</Hypocenter>
+<jmx_eb:Magnitude type="Mj" description="Ｍ４．０">4.0</jmx_eb:Magnitude>
+</Earthquake>
+<Intensity>
+<Observation>
+<CodeDefine>
+<Type xpath="Pref/Code">地震情報／都道府県等</Type>
+<Type xpath="Pref/Area/Code">地震情報／細分区域</Type>
+<Type xpath="Pref/Area/City/Code">気象・地震・火山情報／市町村等</Type>
+<Type xpath="Pref/Area/City/IntensityStation/Code">震度観測点</Type>
+</CodeDefine>
+<MaxInt>3</MaxInt>
+<Pref><Name>福井県</Name><Code>18</Code><MaxInt>3</MaxInt>
+<Area><Name>福井県嶺北</Name><Code>400</Code><MaxInt>3</MaxInt>
+<City><Name>大野市</Name><Code>1820500</Code><MaxInt>3</MaxInt>
+<IntensityStation><Name>大野市貝皿＊</Name><Code>1820522</Code><Int>3</Int></IntensityStation>
+<IntensityStation><Name>大野市天神町＊</Name><Code>1820533</Code><Int>2</Int></IntensityStation>
+</City>
+<City><Name>勝山市</Name><Code>1820600</Code><MaxInt>2</MaxInt>
+<IntensityStation><Name>勝山市旭町</Name><Code>1820600</Code><Int>2</Int></IntensityStation>
+</City>
+<City><Name>あわら市</Name><Code>1820800</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>あわら市市姫＊</Name><Code>1820832</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>越前市</Name><Code>1820900</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>越前市村国＊</Name><Code>1820920</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>越前市粟田部＊</Name><Code>1820932</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>永平寺町</Name><Code>1832200</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>永平寺町山王＊</Name><Code>1832234</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>福井池田町</Name><Code>1838200</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>福井池田町稲荷＊</Name><Code>1838230</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>越前町</Name><Code>1842300</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>越前町江波＊</Name><Code>1842335</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>越前町西田中＊</Name><Code>1842337</Code><Int>1</Int></IntensityStation>
+</City>
+</Area>
+</Pref>
+<Pref><Name>岐阜県</Name><Code>21</Code><MaxInt>2</MaxInt>
+<Area><Name>岐阜県飛騨</Name><Code>430</Code><MaxInt>2</MaxInt>
+<City><Name>高山市</Name><Code>2120300</Code><MaxInt>2</MaxInt>
+<IntensityStation><Name>高山市荘川町＊</Name><Code>2120339</Code><Int>2</Int></IntensityStation>
+<IntensityStation><Name>高山市国府町＊</Name><Code>2120343</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>高山市上宝町本郷＊</Name><Code>2120344</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>飛騨市</Name><Code>2121700</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>飛騨市古川町＊</Name><Code>2121730</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>飛騨市神岡町東町＊</Name><Code>2121736</Code><Int>1</Int></IntensityStation>
+</City>
+</Area>
+<Area><Name>岐阜県美濃中西部</Name><Code>432</Code><MaxInt>1</MaxInt>
+<City><Name>関市</Name><Code>2120500</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>関市若草通り＊</Name><Code>2120530</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>美濃市</Name><Code>2120700</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>美濃市役所＊</Name><Code>2120730</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>郡上市</Name><Code>2121900</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>郡上市白鳥町長滝＊</Name><Code>2121922</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>郡上市高鷲町＊</Name><Code>2121939</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>揖斐川町</Name><Code>2140100</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>揖斐川町東杉原＊</Name><Code>2140120</Code><Int>1</Int></IntensityStation>
+</City>
+</Area>
+</Pref>
+<Pref><Name>石川県</Name><Code>17</Code><MaxInt>1</MaxInt>
+<Area><Name>石川県加賀</Name><Code>391</Code><MaxInt>1</MaxInt>
+<City><Name>加賀市</Name><Code>1720600</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>加賀市直下町</Name><Code>1720600</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>加賀市山中温泉本町＊</Name><Code>1720632</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>白山市</Name><Code>1721000</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>白山市白峰＊</Name><Code>1721021</Code><Int>1</Int></IntensityStation>
+</City>
+</Area>
+</Pref>
+</Observation>
+</Intensity>
+<Comments>
+<ForecastComment codeType="固定付加文">
+<Text>この地震による津波の心配はありません。</Text>
+<Code>0215</Code>
+</ForecastComment>
+<VarComment codeType="固定付加文">
+<Text>＊印は気象庁以外の震度観測点についての情報です。</Text>
+<Code>0262</Code>
+</VarComment>
+</Comments>
+</Body>
+</Report>
