@@ -8,7 +8,57 @@ sampling proposal, certified later by SE ≤ 0.015). Code: `src/tsunamisim_v2/ca
 
 ## Status
 
-<!-- RESULTS -->
+**Built at 8′ on the 7-row store**, tag `kuril_kamchatka_pacific_4m_c2_36h_n20000_s20261219`. The 4′ 14-row catalogue
+follows the box run (`docs/v2/greens.md`).
+
+| File (under `raw/v2/catalogue/<tag>/`) | Bytes | SHA-256 |
+|---|---|---|
+| `scenarios.npz` | 5,014,832 | `f75991ae…73e0` |
+| `etas.npz` | 3,249,513 | `71d0a4c0…b516` |
+| `outcomes.npz` | 15,426,231 | `7061601c5ed1c9dcbcf2ac7993ca2aa12463b26395398deefedb5b458c913d9a` |
+
+Wall times on the laptop: scenarios 1 s; ETAs 1,413 s for 15,651 travel-time fields (while the units ran); outcomes
+427 s with 8 workers.
+
+**Bayes-risk gate: pending the oracle.** `catalogue.bayes_risk_stability(oracle_risk, outcomes)` is the hook; the
+stability file records `"status": "pending: needs the oracle"`.
+
+**Stand-in: the no-data risk.** The cheapest level per zone-minute under the catalogue (V1 scoring v1c-1, minutes
+0–24 h) changes by **3.86 %** from 10k to 20k. That is above the 2 % bar.
+
+| Scenarios | 2.5k | 5k | 10k | 15k | 20k |
+|---|---|---|---|---|---|
+| Risk (de) | 21.14 | 18.67 | 17.25 | 17.83 | 17.94 |
+
+- The change is driven by rare large events at a few zones: PH-MINDANAO (5.06 de at 20k), JP-SANRIKU (3.86) and
+  JP-BOSO (1.17) carry 56 % of the risk.
+- The no-data risk is not the gate's quantity: the oracle's risk with data will weigh the tail differently. It does
+  say that plain Monte Carlo at 20k may be short for a 2 % bar. The fix PLAN decision 8 already names is an importance
+  sampling proposal; the alternative is more draws (the catalogue is a pure function of (seed, index), so n = 40,000
+  extends n = 20,000 exactly).
+- **The 40k extension** (`<tag>` with n40000; its manifest and stability files are committed as evidence, its npz files
+  are not): the first 20,000 outcomes are byte-identical to the n20000 catalogue's, and the risk at 40k is 17.43 de,
+  **2.95 %** from 20k. Still above 2 %. ETAs 403 s, outcomes 784 s with 10 workers. Its exceedance against 20k: max
+  |ΔP| 0.0051, max |ΔP|/SE 2.27. Plain Monte Carlo approaches a 2 % bar on this stand-in slowly (3.9 % at 10k → 20k,
+  3.0 % at 20k → 40k).
+
+**Exceedance, 10k against 20k**: max |ΔP| 0.0034, max |ΔP|/SE 1.73, and a largest relative difference of 0.11 among the
+78 zone-level cells with P ≥ 0.01. No zone's window runs past the end of its series.
+
+**Draws.** Mw median 7.81, 90th percentile 8.50, 99th 9.12, maximum 9.30; 9.9 % of draws reach Mw 8.5.
+
+**Largest exceedance probabilities**, P(Y ≥ 0.3 m) ± SE, with the median ETA:
+
+| Zone | P(≥ 0.3 m) | P(≥ 1 m) | P(≥ 3 m) | ETA median |
+|---|---|---|---|---|
+| RU-KAMCHATKA | 0.426 ± 0.003 | 0.182 | 0.054 | 0.9 h |
+| HI-KAHULUI | 0.285 ± 0.003 | 0.070 | 0.014 | 6.5 h |
+| JP-HOKKAIDO-E | 0.226 ± 0.003 | 0.073 | 0.015 | 0.9 h |
+| CL-COQUIMBO | 0.218 ± 0.003 | 0.052 | 0.010 | 20.7 h |
+| PF-MARQUESAS | 0.214 ± 0.003 | 0.047 | 0.008 | 11.4 h |
+| JP-SANRIKU | 0.205 ± 0.003 | 0.058 | 0.012 | 1.5 h |
+
+Every zone's P(≥ 0.3 m) is at least 0.013, and every zone has a truth-gauge receiver.
 
 ## Outcomes
 

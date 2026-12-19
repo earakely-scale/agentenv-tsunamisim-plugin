@@ -1,6 +1,6 @@
 {
  "counts": {
-  "dart": 106,
+  "dart": 112,
   "gauge": 62,
   "zone": 46
  },
@@ -15,7 +15,7 @@
   ],
   "tag": "pacific_4m_c2"
  },
- "n": 214,
+ "n": 220,
  "outside": [
   {
    "kind": "dart",
@@ -357,15 +357,69 @@
    "lon": -61.664,
    "reason": "Atlantic basin",
    "station": "44403"
-  },
-  {
-   "kind": "dart",
-   "lat": -14.046,
-   "lon": 110.028,
-   "station": "56001"
   }
  ],
  "receivers": [
+  {
+   "depth_m": 5178.125,
+   "i": 271,
+   "id": "dart:21346:767:271",
+   "j": 767,
+   "kind": "dart",
+   "lat": 40.302,
+   "lon": 146.192,
+   "offset_km": 3.5495,
+   "positions": [
+    {
+     "events": [
+      "extra:extra_darts.json"
+     ],
+     "lat": 40.302,
+     "lon": 146.192
+    }
+   ],
+   "station": "21346"
+  },
+  {
+   "depth_m": 5217.529,
+   "i": 268,
+   "id": "dart:21347:762:268",
+   "j": 762,
+   "kind": "dart",
+   "lat": 39.601,
+   "lon": 145.799,
+   "offset_km": 7.3023,
+   "positions": [
+    {
+     "events": [
+      "extra:extra_darts.json"
+     ],
+     "lat": 39.601,
+     "lon": 145.799
+    }
+   ],
+   "station": "21347"
+  },
+  {
+   "depth_m": 5258.188,
+   "i": 266,
+   "id": "dart:21348:756:266",
+   "j": 756,
+   "kind": "dart",
+   "lat": 38.816,
+   "lon": 145.595,
+   "offset_km": 7.7631,
+   "positions": [
+    {
+     "events": [
+      "extra:extra_darts.json"
+     ],
+     "lat": 38.816,
+     "lon": 145.595
+    }
+   ],
+   "station": "21348"
+  },
   {
    "depth_m": 5293.395,
    "i": 319,
@@ -2724,6 +2778,46 @@
    "station": "46419"
   },
   {
+   "depth_m": 2799.828,
+   "i": 932,
+   "id": "dart:46451:801:932",
+   "j": 801,
+   "kind": "dart",
+   "lat": 44.815,
+   "lon": -125.699,
+   "offset_km": 6.2853,
+   "positions": [
+    {
+     "events": [
+      "extra:extra_darts.json"
+     ],
+     "lat": 44.815,
+     "lon": -125.699
+    }
+   ],
+   "station": "46451"
+  },
+  {
+   "depth_m": 2833.962,
+   "i": 931,
+   "id": "dart:46452:801:931",
+   "j": 801,
+   "kind": "dart",
+   "lat": 44.807,
+   "lon": -125.759,
+   "offset_km": 7.3804,
+   "positions": [
+    {
+     "events": [
+      "extra:extra_darts.json"
+     ],
+     "lat": 44.807,
+     "lon": -125.759
+    }
+   ],
+   "station": "46452"
+  },
+  {
    "depth_m": 4395.438,
    "i": 937,
    "id": "dart:51406:401:937",
@@ -3530,6 +3624,31 @@
     }
    ],
    "station": "55023"
+  },
+  {
+   "depth_m": 5685.808,
+   "i": 0,
+   "id": "dart:56001:359:0",
+   "j": 359,
+   "kind": "dart",
+   "lat": -14.046,
+   "lon": 110.028,
+   "note": "4.17 km west of the grid's western (open) edge",
+   "offset_km": 4.762,
+   "positions": [
+    {
+     "events": [
+      "2011-03-11-tohoku",
+      "2013-02-06-santa-cruz",
+      "2016-11-13-kaikoura",
+      "2016-12-17-new-ireland",
+      "extra:extra_darts.json"
+     ],
+     "lat": -14.046,
+     "lon": 110.028
+    }
+   ],
+   "station": "56001"
   },
   {
    "depth_m": 5665.5,

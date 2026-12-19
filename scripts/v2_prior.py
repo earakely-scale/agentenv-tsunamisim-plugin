@@ -409,7 +409,10 @@ def step_gate(zone: str, greens_tag: str, workers: int) -> None:
     grid = man["grid_tag"]
     receivers = json.loads((greens.DATA_GREENS / f"receivers_{grid}.json").read_text())["receivers"]
     params = prior.load_params(zone)
-    basis = faults.load_basis(zone)
+    bpath = ROOT / man["basis"]["path"]            # the store's own basis (the zone's, or a variant such as r14)
+    if greens.sha256_file(bpath) != man["basis"]["sha256"]:
+        raise SystemExit(f"{bpath} does not match the basis of {greens_tag}")
+    basis = faults.load_basis(bpath)
     store = greens.GreensStore(greens.RAW_GREENS / greens_tag / "greens.npz", kinds=("dart", "gauge"))
     table = prior.load_site_table(params, grid)
     if table is None:

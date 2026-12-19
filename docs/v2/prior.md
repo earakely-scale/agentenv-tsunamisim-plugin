@@ -6,7 +6,48 @@ unit sources of `docs/v2/faults.md`. Code: `src/tsunamisim_v2/prior.py`; paramet
 
 ## Status
 
-<!-- RESULTS -->
+**Gate: fail** at 8′ on the 7-row store (`data/v2/prior/kuril_kamchatka_pacific_4m_c2_36h_predictive.json`): 1,000
+conditional draws for each of 20 events, 65 s. The 4′ 14-row run will repeat it.
+
+| Observations | n | PITs in [0.025, 0.975] | Outside [0.005, 0.995] (limit) | Pass |
+|---|---|---|---|---|
+| **All** | 98 | **88.8 %** | **7 (4)** | **no** |
+| Hawaii tide gauges (NCEI) | 70 | 94.3 % | 1 (3) | yes |
+| DART heights (NCEI) | 19 | 100 % | 0 (2) | yes |
+| DART first crests from V1's records (2006, 2025-12-08) | 9 | 22 % | 6 | no |
+| Interface events only (without 1994 and 2007) | 88 | 87.5 % | 7 (4) | no |
+
+**The failure comes from the 2006 DART peaks taken from V1's records.**
+
+- Five of the seven hard misses are 2006 DART peaks: 0.054–0.117 m against predictive medians of 0.006–0.024 m
+  (PIT 0.997–1.0). The sixth is the 2025-12-08 Aomori peak at 21419 from V1's records (0.027 m against a median of
+  0.004 m); the seventh is Honolulu in 1973 (0.1 m against 0.016 m).
+- The 2006 USGS finite-fault model's own direct run also falls short of them. Over the whole 36 h it peaks 1.2–5×
+  below them (at 46409, 0.020 m against 0.103 m), and inside the first-wave windows the gap reaches 12×.
+- At 46409 the observed 0.103 m is 2.7× what the 2025 Mw 8.8 model gives there (0.038 m).
+- These records have 0.5–1.6 cm of pre-event noise, and their maxima fall near or before the model's onset.
+
+So either the stand-in observations carry something besides the first wave, or the 2006 tsunami was much more
+efficient than a typical Mw 8.3 thrust (and than the USGS model). This was not resolved here. Without the 2006
+stand-ins the gate would pass: 90 observations, 94.4 % in band, 2 outside. That is reported, not adopted. The lead
+decides whether these observations stay.
+
+**The record overall.** The unconditional prior (4,000 draws) expects 17.7, 7.4 and 1.7 of the 24 record events to
+reach 0.1, 0.3 and 1 m at the largest Hawaii gauge. The record has 17, 10 and 2. The 2025-07 NCEI height at DART 52402
+has no receiver within 50 km (the nearest is 62 km away) and is left out.
+
+**Draw sanity** (the 20,000 scenarios of the n20000 catalogue, 7-row basis):
+
+- Mw: median 7.81, 99th percentile 9.12, maximum 9.30. P(Mw ≥ 8.5) is 0.099, against 0.096 from the law.
+- Size: 29 units per scenario on average (median 12).
+- Median peak slip by magnitude band:
+
+  | Mw | 7.5–8 | 8–8.5 | 8.5–9 | 9–9.3 |
+  |---|---|---|---|---|
+  | Scenarios | 13,464 | 4,560 | 1,601 | 375 |
+  | Median peak slip | 3.5 m | 6.6 m | 13 m | 32 m |
+
+- Every scenario's slip × area × μ equals its M0 to within 3 × 10⁻⁷, and the same seed gives the same bytes.
 
 ## The draw
 

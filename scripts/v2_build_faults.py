@@ -11,7 +11,11 @@ Steps:
 Slab2: Hayes, G. (2018), Slab2 - A Comprehensive Subduction Zone Geometry Model, U.S. Geological Survey data release,
 doi:10.5066/F7PV6JNV; Hayes et al. (2018), Science 362, 58-61. Public domain (U.S. Government work).
 
-Usage: .venv/bin/python -I scripts/v2_build_faults.py [fetch [--pin]] [build] [--no-plot]
+Usage: .venv/bin/python -I scripts/v2_build_faults.py [fetch [--pin]] [build] [--no-plot] [--rows N --name NAME]
+
+``--rows N`` fixes the number of rows (default: the median trace length / 25 km, i.e. 7) and ``--name`` names the
+files of such a variant: ``--rows 14 --name kuril_kamchatka_r14`` gives the 25 x 12.5 km basis whose rows are the
+exact halves of the default's (docs/v2/greens.md, projection gate).
 """
 from __future__ import annotations
 
@@ -183,22 +187,23 @@ def plot(basis: F.Basis, path: Path, grid_path: Path, box=(138.0, 168.0, 38.0, 5
     _png(path, img)
 
 
-def build(cfg: F.BasisConfig, do_plot: bool) -> None:
+def build(cfg: F.BasisConfig, do_plot: bool, n_rows: int | None = None, name: str | None = None) -> None:
     F.verify_slab_pins(cfg)
     slab = F.load_slab(cfg)
     dipg = F.load_slab(cfg, "dip")
     strg = F.load_slab(cfg, "str")
-    basis = F.build_basis(slab, cfg)
-    p = F.write_basis(basis)
+    basis = F.build_basis(slab, cfg, n_rows=n_rows)
+    name = name or cfg.zone
+    p = F.write_basis(basis, F.basis_path(name))
     chk = F.check_basis(basis, slab, dipg, strg)
     chk["basis_sha256"] = sha256(p)
     chk["slab2"] = {r["name"]: r["sha256"] for r in json.loads(F.SLAB2_PINS.read_text())["files"]}
-    cp = F.BASIS_DIR / f"{cfg.zone}_check.json"
+    cp = F.BASIS_DIR / f"{name}_check.json"
     cp.write_text(json.dumps(chk, indent=1, sort_keys=True) + "\n")
     print(json.dumps({"basis": str(p.relative_to(ROOT)), "sha256": chk["basis_sha256"], "n": basis.n,
                       "rows": basis.n_rows, "cols": basis.n_cols, "pass": chk["pass"], "worst_km": chk["worst_km"]}))
     if do_plot:
-        out = ROOT / "docs" / "v2" / f"faults_{cfg.zone}.png"
+        out = ROOT / "docs" / "v2" / f"faults_{name}.png"
         plot(basis, out, ROOT / "raw" / "v2" / "grids" / "pacific_4m.npz")
         print(f"plot -> {out.relative_to(ROOT)} ({out.stat().st_size} bytes)")
 
@@ -208,12 +213,14 @@ def main() -> None:
     ap.add_argument("steps", nargs="*", default=["build"], choices=["fetch", "build"])
     ap.add_argument("--pin", action="store_true", help="fetch: write the pins instead of verifying them")
     ap.add_argument("--no-plot", action="store_true")
+    ap.add_argument("--rows", type=int, default=None, help="build: number of rows (default: from the 25 km target)")
+    ap.add_argument("--name", default=None, help="build: file name of the basis (default: the zone)")
     a = ap.parse_args()
     cfg = F.KURIL_KAMCHATKA
     if "fetch" in a.steps:
         fetch(cfg, a.pin)
     if "build" in a.steps:
-        build(cfg, not a.no_plot)
+        build(cfg, not a.no_plot, a.rows, a.name)
 
 
 if __name__ == "__main__":

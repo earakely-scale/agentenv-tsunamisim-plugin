@@ -14,11 +14,12 @@ M1):
   - zone points: every zone's lat/lon in ``zones.json`` (id ``zone:<zone_id>``).
 Receivers outside the grid (Atlantic and Indian Ocean DARTs) are listed under ``outside``.
 
-Why forward runs, not reciprocity: one forward run per unit source costs 602 runs for this zone (about 15 h of box
-time at 40 vCPUs for 36-h 4' runs); reciprocity needs one adjoint run per receiver (234 at 4', about 6 h) plus an exact
-discrete adjoint of the leapfrog scheme with Coriolis and radiation edges, which does not exist yet and would need its
-own verification. At M2 the forward runs need no new solver code; at M3 (six zones, about 3,600 unit sources, the
-same receivers) one adjoint set would replace all forward runs (docs/v2/greens.md).
+Why forward runs, not reciprocity: one forward run per unit source costs 1.6-3.2 min of box time at 40 vCPUs (4',
+36 h; measured), 16-32 h for the 602 sources of the 7-row basis and twice that for the 14-row one; reciprocity needs
+one adjoint run per receiver (240 at 4', 6-13 h whatever the basis) plus an exact discrete adjoint of the leapfrog
+scheme with Coriolis and radiation edges, which does not exist yet and would need its own verification. At M2 the
+forward runs need no new solver code; from M3 on (six zones, the same receivers) one adjoint set would replace all
+forward runs (docs/v2/greens.md).
 
 Storage. Every unit run is written on its own (``unit_<k>.npz``: float32 series, run metadata), so a run that stops
 can resume where it stopped and a finished unit is never recomputed (:func:`unit_done` checks the metadata, not
@@ -61,13 +62,17 @@ class GreensConfig:
     courant: float = 0.8
     speed_factor: float = DEFAULT_SPEED_FACTOR
     margin_deg: float = 3.0
+    basis: str = ""                   # basis file name in data/v2/faults/ (default: the zone's)
+
+    def basis_name(self) -> str:
+        return self.basis or self.zone
 
     def grid_tag(self) -> str:
         g = Path(self.grid_path).stem
         return f"{g}_c{self.coarsen}" if self.coarsen != 1 else g
 
     def tag(self) -> str:
-        return f"{self.zone}_{self.grid_tag()}_{self.hours:g}h"
+        return f"{self.basis_name()}_{self.grid_tag()}_{self.hours:g}h"
 
     def n_out(self) -> int:
         return round(self.hours * 3600.0 / self.out_dt_s) + 1
@@ -91,9 +96,10 @@ def make_model(cfg: GreensConfig, threads: int = 1, block_rows: int = 0, grid: G
 
 # ------------------------------------------------------------------ receivers
 
-def receiver_points(v1_data: str | Path = V1_DATA) -> list[dict]:
-    """Candidate receiver positions before placement: every DART position in V1's event files (one row per distinct
-    rounded position, sorted), every zone and extra gauge, every zone point."""
+def receiver_points(v1_data: str | Path = V1_DATA, extra_darts: str | Path | None = None) -> list[dict]:
+    """Candidate receiver positions before placement: every DART position in V1's event files and in ``extra_darts``
+    (default ``data/v2/greens/extra_darts.json``; one row per distinct rounded position, sorted), every zone and extra
+    gauge, every zone point."""
     v1 = Path(v1_data)
     zones = json.loads((v1 / "zones.json").read_text())
     extras = json.loads((v1 / "gauges_extra.json").read_text())
@@ -104,6 +110,11 @@ def receiver_points(v1_data: str | Path = V1_DATA) -> list[dict]:
         key = (str(d["station"]), round(float(d["lat"]), 4), round(float(d["lon"]), 4))
         dpos.setdefault(key, {"station": key[0], "lat": key[1], "lon": key[2], "events": []})
         dpos[key]["events"].append(Path(p).parts[-3])
+    xp = Path(extra_darts) if extra_darts is not None else EXTRA_DARTS
+    for d in json.loads(xp.read_text())["darts"] if xp.exists() else []:
+        key = (str(d["station"]), round(float(d["lat"]), 4), round(float(d["lon"]), 4))
+        dpos.setdefault(key, {"station": key[0], "lat": key[1], "lon": key[2], "events": []})
+        dpos[key]["events"].append(f"extra:{xp.name}")
     for p in sorted(glob.glob(str(v1 / "events" / "*" / "gauges" / "*.json"))):
         g = json.loads(Path(p).read_text())
         gpos.setdefault(str(g["gauge_id"]), (float(g["lat"]), float(g["lon"])))
@@ -120,6 +131,24 @@ def receiver_points(v1_data: str | Path = V1_DATA) -> list[dict]:
 
 
 ATLANTIC_DART_BLOCKS = ("41", "42", "44")     # WMO blocks of NDBC's Atlantic, Caribbean and Gulf of Mexico DARTs
+EXTRA_DARTS = DATA_GREENS / "extra_darts.json"
+EDGE_SEARCH_CELLS = 12                        # as Model.locate's search radius
+
+
+def _locate_dart(model: LinearSWE, station: str, lat: float, lon: float):
+    """``model.locate``, except that a position just west of the grid's western edge (within the search radius) is
+    placed at the nearest wet cell inside: the grid's index wraps longitudes, so such a point would otherwise land
+    360 degrees away and count as outside (DART 56001 lies 0.4 km west of the 4' grid's edge). Returns
+    (station or None, note or None); the offset is from the true position."""
+    g = model.grid
+    dlon = (lon - g.lon0 + 180.0) % 360.0 - 180.0
+    if not (-EDGE_SEARCH_CELLS * g.d <= dlon < 0.0):
+        return model.locate(station, lat, lon), None
+    st = model.locate(station, lat, g.lon0)
+    if st is None:
+        return None, None
+    st.offset_km = float(faults.gc_km(lat, lon, g.lat0 + st.j * g.d, g.lon0 + st.i * g.d))
+    return st, f"{faults.gc_km(lat, lon, lat, g.lon0):.2f} km west of the grid's western (open) edge"
 
 
 def build_receivers(model: LinearSWE, v1_data: str | Path = V1_DATA) -> dict:
@@ -136,7 +165,7 @@ def build_receivers(model: LinearSWE, v1_data: str | Path = V1_DATA) -> dict:
                             "reason": "Atlantic basin"})
             continue
         if p["kind"] == "dart":
-            st = model.locate(p["station"], p["lat"], p["lon"])
+            st, note = _locate_dart(model, p["station"], p["lat"], p["lon"])
             if st is None:
                 outside.append({"kind": "dart", "station": p["station"], "lat": p["lat"], "lon": p["lon"]})
                 continue
@@ -146,6 +175,8 @@ def build_receivers(model: LinearSWE, v1_data: str | Path = V1_DATA) -> dict:
                                    "lat": p["lat"], "lon": p["lon"], "j": st.j, "i": st.i,
                                    "depth_m": round(st.depth_m, 3), "offset_km": round(st.offset_km, 4),
                                    "positions": []}
+                if note:
+                    dart_cells[key]["note"] = note
                 rec.append(dart_cells[key])
             dart_cells[key]["positions"].append({"lat": p["lat"], "lon": p["lon"], "events": p["events"]})
         else:
@@ -239,6 +270,7 @@ def _meta_key(m: dict) -> dict:
     keep = ("greens_version", "solver_version", "config", "basis_sha256", "grid_sha256", "receivers_sha256", "unit")
     c = dict(m["config"])
     c.pop("grid_path", None)          # the grid is identified by its hash, not by where it lies
+    c.pop("basis", None)              # the basis likewise by its hash, not by its file name
     return {k: (c if k == "config" else m[k]) for k in keep}
 
 

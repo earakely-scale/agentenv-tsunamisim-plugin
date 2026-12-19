@@ -87,7 +87,7 @@ class Ctx:
         self.raw = RAW / cfg.tag()
         self.params_path = params_path
         self.params = prior.load_params(params_path)
-        self.basis = faults.load_basis(cfg.zone)
+        self.basis = C.basis_for(cfg)
         self.prior = prior.Prior(self.params, self.basis)
         self.greens_path = greens.RAW_GREENS / cfg.greens_tag / "greens.npz"
         self.site_path = prior.site_table_path(self.params, cfg.site_grid)
@@ -103,8 +103,11 @@ class Ctx:
 
     @property
     def grid_tag(self) -> str:
-        """The store's grid tag from its tag <zone>_<grid>_<hours>h."""
-        return self.cfg.greens_tag[len(self.cfg.zone) + 1:].rsplit("_", 1)[0]
+        """The store's grid tag from its tag <basis>_<grid>_<hours>h."""
+        b = self.cfg.basis_name()
+        if not self.cfg.greens_tag.startswith(b + "_"):
+            raise ValueError(f"greens tag {self.cfg.greens_tag} is not of basis {b}")
+        return self.cfg.greens_tag[len(b) + 1:].rsplit("_", 1)[0]
 
     @property
     def zones(self) -> list[dict]:
@@ -118,7 +121,7 @@ class Ctx:
     def scen_meta(self) -> dict:
         return {"catalogue_version": C.CATALOGUE_VERSION, "prior_version": self.params["prior_version"],
                 "params_sha256": hindcast.sha256_file(self.params_path),
-                "basis_sha256": hindcast.sha256_file(faults.basis_path(self.cfg.zone)),
+                "basis_sha256": hindcast.sha256_file(faults.basis_path(self.cfg.basis_name())),
                 "seed": self.cfg.seed, "n": self.cfg.n}
 
     def eta_meta(self) -> dict:
@@ -338,6 +341,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("steps", nargs="+", choices=["scenarios", "etas", "outcomes", "report"])
     ap.add_argument("--zone", default="kuril_kamchatka")
+    ap.add_argument("--basis", default="", help="basis file name in data/v2/faults/ (default: the zone's)")
     ap.add_argument("--n", type=int, default=20000)
     ap.add_argument("--seed", type=int, default=20261219)
     ap.add_argument("--greens", default="kuril_kamchatka_pacific_4m_36h")
@@ -348,7 +352,7 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=4)
     a = ap.parse_args()
     cfg = C.CatalogueConfig(zone=a.zone, n=a.n, seed=a.seed, greens_tag=a.greens, site_grid=a.site_grid,
-                            chunk=a.chunk)
+                            chunk=a.chunk, basis=a.basis)
     ctx = Ctx(cfg, Path(a.params) if a.params else prior.params_path(a.zone))
     for s in a.steps:
         t0 = time.time()

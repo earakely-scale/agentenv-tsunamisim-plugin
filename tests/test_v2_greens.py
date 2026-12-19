@@ -76,6 +76,11 @@ def test_unit_files_atomic_and_idempotent(tmp_path):
                                                 "r" * 64, 7))
     assert not greens.unit_done(p, greens.unit_meta(replace(cfg, hours=2.0), "b" * 64, "g" * 64, "r" * 64, 7))
     assert not greens.unit_done(p, greens.unit_meta(cfg, "x" * 64, "g" * 64, "r" * 64, 7))
+    # the basis is identified by its hash as well: a unit written before the basis option existed (no "basis" key)
+    # and one written under another file name of the same basis count as done
+    old_style = {**meta, "config": {k: v for k, v in meta["config"].items() if k != "basis"}}
+    greens.write_unit(p, np.ones((3, cfg.n_out())), old_style)
+    assert greens.unit_done(p, greens.unit_meta(replace(cfg, basis="renamed"), "b" * 64, "g" * 64, "r" * 64, 7))
     p.write_bytes(b"truncated")
     assert not greens.unit_done(p, meta)
 
@@ -126,3 +131,53 @@ def test_receiver_ids_and_hash():
     assert sum(k == "zone" for k in kinds) == 46
     assert greens.receivers_hash(rec["receivers"]) == greens.receivers_hash(json.loads(json.dumps(rec["receivers"])))
     assert hindcast.SOLVER_VERSION
+
+
+def test_basis_option_names_the_store():
+    cfg = greens.GreensConfig(coarsen=2)
+    assert cfg.basis_name() == "kuril_kamchatka" and cfg.tag() == "kuril_kamchatka_pacific_4m_c2_36h"
+    r14 = replace(cfg, basis="kuril_kamchatka_r14")
+    assert r14.tag() == "kuril_kamchatka_r14_pacific_4m_c2_36h"
+    b7, b14 = faults.load_basis(), faults.load_basis("kuril_kamchatka_r14")
+    assert (b7.n_rows, b14.n_rows, b7.n_cols, b14.n_cols) == (7, 14, 86, 86)
+    # the 14-row basis halves every row of the 7-row one
+    for c in (0, 43, 85):
+        for r in range(7):
+            u, a, b = b7.sources[b7.index(r, c)], b14.sources[b14.index(2 * r, c)], b14.sources[b14.index(2 * r + 1, c)]
+            assert abs(u.width_km - a.width_km - b.width_km) < 1e-3
+            assert abs(u.length_km - 0.5 * (a.length_km + b.length_km)) < 0.05
+    bg = _load_script("v2_build_greens")
+    assert bg.composite_rows(b7) == range(5) and bg.composite_rows(b14) == range(10)
+    s7 = bg.composite_slip(b7)
+    assert np.count_nonzero(s7) == 60 and np.count_nonzero(bg.composite_slip(b14)) == 120
+
+
+def _load_script(name):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(name, faults.REPO_ROOT / "scripts" / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_dart_just_west_of_the_grid_edge_is_placed_inside():
+    d = 0.2
+    z = np.full((20, 30), -4000.0)                     # all water: the west edge column is wet
+    g = Grid(z=z, lon0=150.0, lat0=40.0, d=d)
+    model = LinearSWE(g)
+    st, note = greens._locate_dart(model, "w", 42.0, 150.0 - 0.3)       # 1.5 cells west of the edge
+    assert st is not None and st.i == 0 and st.j == 10 and "west of the grid" in note
+    assert abs(st.offset_km - faults.gc_km(42.0, 149.7, 42.0, 150.0)) < 1e-6
+    assert model.locate("w", 42.0, 150.0 - 0.3) is None                # the plain index wraps it away
+    st, note = greens._locate_dart(model, "far", 42.0, 150.0 - 12.0)    # far outside: still outside
+    assert st is None and note is None
+    st, note = greens._locate_dart(model, "in", 42.0, 151.0)            # inside: unchanged
+    assert note is None and (st.j, st.i) == (model.locate("in", 42.0, 151.0).j, model.locate("in", 42.0, 151.0).i)
+
+
+def test_committed_receivers_include_the_real_day_darts():
+    for grid in ("pacific_4m", "pacific_4m_c2"):
+        rec = json.loads((greens.DATA_GREENS / f"receivers_{grid}.json").read_text())["receivers"]
+        stations = {r["station"] for r in rec if r["kind"] == "dart"}
+        assert {"21346", "21347", "21348", "46451", "46452", "56001"} <= stations
