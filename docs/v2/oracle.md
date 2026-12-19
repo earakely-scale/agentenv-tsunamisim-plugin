@@ -482,6 +482,158 @@ this experiment is the catalogue Bayes-risk gate (`catalogue.bayes_risk_stabilit
   0.40% of risk at 600 episodes; 1,200 brings it near 0.28%, which is what a change near 1.5% needs to be resolved
   under 2%. The report also gives run 2 at its first 600 episodes.
 
+## Results: catalogue-truth convergence (2026-12-19)
+
+All numbers in this section come from the real 8′ catalogue and store:
+- the physics agent's n40000 extension, with each row's own zone discrepancy (`oracle_catalogue_n40000_zd.npz`, digest
+  d1488daa…);
+- the full 602-unit 8′ store;
+- discrepancy v2-disc-2.
+
+They are not dry-run numbers, and they do not come from the final 4′ r14 store. Run 2 used generator v2-season-4,
+oracle v2-oracle-0.3 and seed 720261219, with 1,200 episodes. Its truths were drawn uniformly from the first 10,000
+rows: 439 threat, 363 advisory and 398 null.
+
+**Outcome under the rule.** 20k → 40k passes and 10k → 20k does not. **By the rule, Tier 1 adopts catalogue truth
+with exact enumeration at N = 20,000.**
+
+| Doubling (run 2, 1,200 episodes) | Mean Δ / mean R (larger N) | SE | Bound (\|Δ\| + 1.96 SE) | Verdict | Same, relative to the smaller N |
+|---|---|---|---|---|---|
+| 10k → 20k | +2.84% | 0.50% | 3.82% | fail | +2.93% ± 0.51%, bound 3.93%, fail |
+| 20k → 40k | +1.37% | 0.24% | 1.85% | **pass** | +1.39% ± 0.25%, bound 1.88%, pass |
+
+- The two normalisations give the same verdicts.
+- The paired SEs (0.24% and 0.50% of risk) are under the 1% aimed at.
+- How close the pass is:
+  - The bound is 1.85% against 2%. At 600 episodes the same data would not have passed: run 2's first 600 give a
+    bound of 2.23%, and so does run 1.
+  - The size of 1,200 was fixed before any run-2 result was seen, so the verdict stands under the rule.
+  - The pass rests on the pooled risk. By stratum, 20k → 40k passes only for null episodes:
+
+    | Stratum | 20k → 40k | Bound | Verdict |
+    |---|---|---|---|
+    | Threat | +1.50% ± 0.41% | 2.30% | fail |
+    | Advisory | +1.78% ± 0.51% | 2.77% | fail |
+    | Null | +0.85% ± 0.35% | 1.54% | pass |
+
+**The trend.** The risk rises with N, and each doubling adds about half as much as the one before.
+- |Δ| fits N^−a with a = 1.05.
+- A doubling changes the risk by 2% at N ≈ 14,000 and by 1% at N ≈ 27,000.
+- Summing the remaining doublings, the infinite-catalogue risk would be about 1.3% above R_40k and 2.7% above R_20k.
+- So the N = 20k oracle states the risk about 3% lower than a catalogue that leaves the oracle nothing to exploit.
+
+| N | Mean R | Realised cost of the Bayes action, mean | ρ(R3) ± SE | ρ(R2) ± SE |
+|---|---|---|---|---|
+| 10,000 | 0.2181 | 0.206 | 0.805 ± 0.028 | 0.995 ± 0.043 |
+| 20,000 | 0.2245 | 0.205 | 0.805 ± 0.028 | 0.995 ± 0.042 |
+| 40,000 | 0.2276 | 0.214 | 0.805 ± 0.028 | 0.995 ± 0.042 |
+
+- ρ does not move with N: R3 changes by under 0.0001, R2 by under 0.00005. A policy's regret (its expected cost
+  under the oracle's posterior minus the Bayes action's) is about 300 times the oracle's risk: 65 per episode for R0,
+  against R ≈ 0.22. So the risk's 1–3% change with N barely reaches ρ.
+- Against run 1, on the same 600 episodes at 10k:
+
+  | | ρ(R3) | ρ(R2) |
+  |---|---|---|
+  | Run 1 | 0.807 | 0.941 |
+  | Run 2 | 0.776 ± 0.036 | 0.933 ± 0.045 |
+
+  The all-1,200 values in the table above include the second 600 episodes. Every difference is within about one SE.
+
+**Posterior effective rows (ESS) over time.** Each cell is the median over episodes, with the 10th–90th percentiles
+in brackets.
+
+| N | 5 min | 10 min | 15 min | 20 min | 25 min | 30 min | 40 min | 60 min |
+|---|---|---|---|---|---|---|---|---|
+| 10,000 | 10,000 (9,737–10,000) | 62 (2–7,461) | 18 (1–2,691) | 1.27 (1.00–26.8) | 1.00 (1.00–4.31) | 1.00 (1.00–2.92) | 1.00 (1.00–1.49) | 1.00 |
+| 20,000 | 20,000 (19,502–20,000) | 123 (3–14,905) | 34 (1–5,589) | 1.71 (1.00–50.1) | 1.02 (1.00–7.28) | 1.00 (1.00–4.52) | 1.00 (1.00–1.92) | 1.00 |
+| 40,000 | 40,000 (38,931–40,000) | 239 (5–29,984) | 62 (1–10,578) | 2.26 (1.00–96.9) | 1.09 (1.00–12.4) | 1.00 (1.00–8.13) | 1.00 (1.00–2.71) | 1.00 |
+
+- Up to 15 min, ESS grows in proportion to N: the rows that fit the first data are a fixed fraction of the
+  catalogue.
+- From 20 min to 30 min the posterior narrows to one row at every N. The N-trend in R comes from this first half
+  hour.
+- Rows kept after the 15-min stage (median): 997, 1,984 and 3,993. After the 30-min stage: 20, 42 and 80. From the
+  60-min stage on, one row is kept.
+
+**The oracle's cost per episode** (one core per episode, 6 workers, local machine).
+
+| N | Staged enumeration of that N alone (6 episodes) | Unpruned enumeration |
+|---|---|---|
+| 10,000 | 7.0 s | 1,972 s and 2,091 s (2 episodes) |
+| 20,000 | 8.7 s | about 1.1 h (scaled) |
+| 40,000 | 11.8 s | about 2.2 h (scaled) |
+
+- The run's joint pass serves all three N at once: 9.8 s mean, 9.3 s median, 13.8 s at the 90th percentile and
+  26 s at most.
+- Playing the agents on the episode adds 2.3 s.
+
+**Pruning check** (N = 10k, episodes 0 and 1, staged against unpruned enumeration).
+- R agrees to 1e-6: 0.161093 against 0.161092, and 0.394079 against 0.394079.
+- The largest table difference is 4.7e-4 (in a3, b and p), and the Bayes levels are equal.
+- The 50-nat pruning is not exact in principle, because a pruned row could regain weight. Here it changes nothing
+  that matters.
+
+**Calibration: realised against expected cost.**
+- Run 2: the mean of C − EC for the Bayes action is −0.014 ± 0.008 at 40k (−0.012 at 10k, −0.019 at 20k). The
+  largest realised cost in an episode is 4.5. The oracle's expected cost is honest.
+- Run 1: +0.82 ± 0.49. Three episodes cost 55–264, all from the two DART defects that v2-season-4 and
+  v2-oracle-0.3 fixed.
+- Is the truth the oracle's best row (run 2, first 300 episodes, N = 10k)?
+
+  | Minute | 15 | 60 | 240 | 1439 |
+  |---|---|---|---|---|
+  | Episodes where the truth is the best row | 97 | 296 | 300 | 300 |
+
+  - At 15 min the truth trails the best row by 0.7 nats (median), 3.7 at the 90th percentile and 19.7 at most.
+  - The four misses at 60 min are Mw 7.5–8.1 events, and all four are resolved by 240 min.
+  - Run 1's failure at the horizon in this range (episode 224, DART 21416's step) is gone.
+
+**Run 1, as found** (v2-season-3, v2-oracle-0.2, 600 episodes, the same seed).
+
+| | Mean R (10k / 20k / 40k) | 10k → 20k | 20k → 40k | a | N for 2% per doubling |
+|---|---|---|---|---|---|
+| Run 1 | 0.2176 / 0.2240 / 0.2273 | +2.87% ± 0.76%, bound 4.37%, fail | +1.45% ± 0.39%, bound 2.23%, fail | 0.98 | 14,450 |
+| Run 2, first 600 | 0.2184 / 0.2243 / 0.2277 | +2.66% ± 0.75%, bound 4.13%, fail | +1.46% ± 0.40%, bound 2.23%, fail | 0.87 | 13,900 |
+| Run 2, all 1,200 | 0.2181 / 0.2245 / 0.2276 | +2.84% ± 0.50%, bound 3.82%, fail | +1.37% ± 0.24%, bound 1.85%, pass | 1.05 | 14,000 |
+
+- On the same 600 episodes the DART fixes leave the trend where it was.
+- The truths are the same in both runs; mean R_10k is 0.2176 in run 1 and 0.2184 in run 2.
+- The fixes change the calibration and the outliers, not the convergence.
+
+**Diagnostic: the rows' own zone residuals** (`variant`, the first 96 episodes). This oracle reads the zone gauges
+like every other station: it integrates their discrepancy and does not know each row's own residual.
+
+| Oracle | Mean R (10k / 20k / 40k) | 10k → 20k | 20k → 40k |
+|---|---|---|---|
+| Exact (the run) | 0.2157 / 0.2185 / 0.2240 | +1.28% ± 0.82% | +2.47% ± 1.36% |
+| Zone gauges integrated | 0.2417 / 0.2468 / 0.2616 | +2.07% ± 1.28% | +5.65% ± 2.01% |
+
+- Not knowing the rows' residuals raises the risk by 12–17%.
+- The N-trend becomes steeper: about 5.7% for 20k → 40k, against about 1.4% for the exact oracle over all 1,200
+  episodes. This is 96 episodes, so the SEs are wide.
+- The ESS is higher at every minute; at 40k and 15 min it is 163 against 97 (medians).
+- How to read it: in catalogue mode the zone residual is part of the row, so the exact oracle is the correct Bayes
+  oracle of that world. Part of its stability in N comes from that per-row knowledge. Once the wave reaches a zone
+  gauge, the gauge's record singles out the row. An agent that does not hold the catalogue's residuals cannot do
+  this.
+
+**Caveats.**
+- The store is 8′, not r14, and the discrepancy is v2-disc-2. The gauge part of v2-disc-2 under-spreads H2 (0.47 against 0.56 observed), so the zone residuals that separate the rows are
+  somewhat smaller than real ones.
+- The noise model is known to be misspecified:
+  - The real-day noise gate fails (`data/v2/realdays/noise_gate.json`: reject rate 0.99 for dart15 and 0.94 for
+    gauges).
+  - About 6% of gauge records carry pre-origin spikes over 0.5 m.
+  - The dart15 tide is extrapolated from the page's batch.
+
+  None of this differs by N, so it bears on the level of R, not on the paired differences. It could bear on how
+  fast the posterior collapses.
+- The level-step rule leaves out about one good DART per episode (under "Which stations are used"). Again this is
+  the same for every N.
+- Δ is taken relative to the larger N. The rule's text reads the other way round. Both normalisations are reported
+  above, and they agree.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
@@ -704,6 +856,22 @@ the whole episode. A season built with `V2_SKIP_ORACLE=1` skips the catalogue or
 V2_SKIP_ORACLE=1 .venv/bin/python -I scripts/v2_generate_season.py generate --season dry5 --seed 11 --n 4 --dry-run ...
 .venv/bin/python -I scripts/v2_refine.py <season_dir> --start 0 --stop 4 --n 2000 --workers 6
 .venv/bin/python -I scripts/v2_final_error.py check --store <greens.npz> [--zone kuril_kamchatka_r14]
+```
+
+Catalogue-truth convergence, run 2 as it was run (local, 6 workers, about 1 h 40 min in all; the season seed is
+the script's default):
+
+```
+P=".venv/bin/python -I scripts/v2_catalogue_convergence.py"
+$P build --catalogue-dir raw/v2/catalogue/kuril_kamchatka_pacific_4m_c2_36h_n40000_s20261219 \
+    --store raw/v2/greens/kuril_kamchatka_pacific_4m_c2_36h/greens.npz --out raw/v2/catalogue/oracle_catalogue_n40000_zd.npz
+$P generate --out runs/catconv2 --catalogue raw/v2/catalogue/oracle_catalogue_n40000_zd.npz \
+    --store raw/v2/greens/kuril_kamchatka_pacific_4m_c2_36h/greens.npz --start 0 --stop 1200 --workers 6
+$P run --out runs/catconv2 --start 0 --stop 1200 --workers 4 &
+$P validate --out runs/catconv2 --n 2 --sizes 10000 --workers 2; wait
+$P cost --out runs/catconv2 --n 6 --workers 6
+$P variant --out runs/catconv2 --n 96 --workers 6
+$P report --out runs/catconv2            # writes runs/catconv2/report.json
 ```
 
 **Cost estimate.** Each episode takes about 35 s of CPU: about 5 s to generate, 24 s for the oracle and 3–5 s to play.
