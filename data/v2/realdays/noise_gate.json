@@ -1,0 +1,226 @@
+{
+ "blocks": {
+  "rd-20160218": {
+   "path": "raw/v2/realdays/blocks/rd-20160218.npz",
+   "sha256": "3faaa7a319f3f7eb2189f1559744dab3058565489bbec9e87258f21300ad55a5"
+  },
+  "rd-20160406": {
+   "path": "raw/v2/realdays/blocks/rd-20160406.npz",
+   "sha256": "eb271bd5c9a5003b9bffcf50550c8a29e513ff1ee4a6a904dd6d32b209e53be5"
+  },
+  "rd-20160517": {
+   "path": "raw/v2/realdays/blocks/rd-20160517.npz",
+   "sha256": "9b4f33fca11db0463a22a61fe1aa007dd2df0563ceb57a1df7e439759155e7de"
+  },
+  "rd-20160711": {
+   "path": "raw/v2/realdays/blocks/rd-20160711.npz",
+   "sha256": "82cc51ae9bc60c56558a8818b7dd2707139a4f792163903ac0ee5a30714c480e"
+  },
+  "rd-20160913": {
+   "path": "raw/v2/realdays/blocks/rd-20160913.npz",
+   "sha256": "61278190251d8c6514e78efb7516d54baf62559db9b1891fe8b61a76b89ebd51"
+  },
+  "rd-20161010": {
+   "path": "raw/v2/realdays/blocks/rd-20161010.npz",
+   "sha256": "d12c11a6d775c75a91ccde0a2141eaa1ed55a84a812a4fe608fa261ffb450a5a"
+  },
+  "rd-20161126": {
+   "path": "raw/v2/realdays/blocks/rd-20161126.npz",
+   "sha256": "1936bafcde8b13293156b230182574bc3e1794936dffe0a8fbdd38386454c50f"
+  },
+  "rd-20170307": {
+   "path": "raw/v2/realdays/blocks/rd-20170307.npz",
+   "sha256": "2cca8b4e8f8ff00353d36491bd3c52674c48ecc8d04174779a1f30078c56a6d0"
+  },
+  "rd-20170330": {
+   "path": "raw/v2/realdays/blocks/rd-20170330.npz",
+   "sha256": "4a2deb3fa3d54118104cfb38ce81e1a68fcb9416f8843f3260708c6e5e1f67bb"
+  },
+  "rd-20170416": {
+   "path": "raw/v2/realdays/blocks/rd-20170416.npz",
+   "sha256": "6659aedb50bc76552465d55306b9e3385a5470c78d584858559898fcdbe2d53f"
+  },
+  "rd-20170603": {
+   "path": "raw/v2/realdays/blocks/rd-20170603.npz",
+   "sha256": "6dcee8cf8c3077f1a1bb025f11ef1622ef6a8d16902b9c276bfc3d98701627b4"
+  },
+  "rd-20170629": {
+   "path": "raw/v2/realdays/blocks/rd-20170629.npz",
+   "sha256": "21799c734c1b35ed46681f4c58ac4a3d3db9ed86bdd79ff0e4c5650f89319f21"
+  },
+  "rd-20171002": {
+   "path": "raw/v2/realdays/blocks/rd-20171002.npz",
+   "sha256": "1bd9824cc691d382aa2152997514ed6a80ad3ebe45c0218218c892e61d4e6db6"
+  },
+  "rd-20171104": {
+   "path": "raw/v2/realdays/blocks/rd-20171104.npz",
+   "sha256": "95197dd9185f2d259ba978da3c1538ff89daac5ab435c1d074c4a01232203b64"
+  },
+  "rd-20180415": {
+   "path": "raw/v2/realdays/blocks/rd-20180415.npz",
+   "sha256": "ba889c64cb15cf4713aa88a9cbdc802d6c42ca2e1b58c288bb06ffc8ef8f223f"
+  },
+  "rd-20180517": {
+   "path": "raw/v2/realdays/blocks/rd-20180517.npz",
+   "sha256": "9d9928ff05962f830665a22ed30ce664a20c22ab28fad4abcf950c713680a0ae"
+  },
+  "rd-20180610": {
+   "path": "raw/v2/realdays/blocks/rd-20180610.npz",
+   "sha256": "a54a534607e1c1d131c827e99263d3d5efbde9f645f02300ca302b64a8aac14a"
+  },
+  "rd-20180626": {
+   "path": "raw/v2/realdays/blocks/rd-20180626.npz",
+   "sha256": "54e6536d2a0a02f982d0a19c410dc155833c72378fafdd53dc41c06f733fd4c6"
+  },
+  "rd-20180712": {
+   "path": "raw/v2/realdays/blocks/rd-20180712.npz",
+   "sha256": "b43858f6def90f04ec4672ce68597623a6d1a9292308d5cea428c868918747e6"
+  },
+  "rd-20180803": {
+   "path": "raw/v2/realdays/blocks/rd-20180803.npz",
+   "sha256": "49b8f33abbba0d9c0ff165bbd1ac3e918204c3b53f55e56441575c2c6b52b174"
+  },
+  "rd-20181102": {
+   "path": "raw/v2/realdays/blocks/rd-20181102.npz",
+   "sha256": "5668c256ff7a19acd4d10903d0f059f8e429bd825e63ae3e57f181f2b4b71868"
+  },
+  "rd-20190205": {
+   "path": "raw/v2/realdays/blocks/rd-20190205.npz",
+   "sha256": "89f1b81a667512cb9740d07012a14776c30e7b2508e0dbad71429df64ca00f7f"
+  },
+  "rd-20190310": {
+   "path": "raw/v2/realdays/blocks/rd-20190310.npz",
+   "sha256": "6b740b491a180350f79406f7fa3bc3d14d5e9a3d95bdfdfe27ba756cf6834ae9"
+  }
+ },
+ "definition": {
+  "alpha": 0.05,
+  "dart15": {
+   "fit": "pre-origin 3 days of standard 15-min samples, residual height - V1's DART tide fit (tsunamisim_core.dart.tide_fit on the same 3 days)",
+   "held_out": "origin .. origin + 24 h (96 samples)",
+   "lags": 10,
+   "min_coverage": 0.9
+  },
+  "gauge": {
+   "fit": "pre-origin 24 h (origin - 24 h .. origin), residual raw - tide_agent (V1's agent tide)",
+   "held_out": "four 6-h windows origin + 6k h .. origin + 6(k+1) h, k = 0..3",
+   "lags": 20,
+   "min_coverage": 0.9
+  },
+  "origin": "anchor day 12:00 UTC",
+  "pass_if": "rejection rate at alpha <= 0.10 per station type"
+ },
+ "partial": {
+  "n_blocks_built": 23,
+  "n_blocks_pool": 73,
+  "note": "interim: the blocks whose downloads had completed; a full build rewrites this"
+ },
+ "result": {
+  "dart15": {
+   "best_stations": [
+    [
+     0.909,
+     "21413"
+    ],
+    [
+     0.929,
+     "52402"
+    ],
+    [
+     0.938,
+     "52401"
+    ],
+    [
+     0.952,
+     "55012"
+    ],
+    [
+     0.961,
+     "43412"
+    ]
+   ],
+   "info_one_step_90pct_interval_coverage": 0.6317,
+   "median_p": 0.0,
+   "pass": false,
+   "reject_rate": 0.9877,
+   "skipped": 214,
+   "station_days": 2978,
+   "windows": 2764,
+   "worst_stations": [
+    [
+     1.0,
+     "56003"
+    ],
+    [
+     1.0,
+     "56001"
+    ],
+    [
+     1.0,
+     "52405"
+    ],
+    [
+     1.0,
+     "52404"
+    ],
+    [
+     1.0,
+     "51426"
+    ]
+   ]
+  },
+  "gauge": {
+   "best_stations": [
+    [
+     0.63,
+     "ioc:petr"
+    ],
+    [
+     0.751,
+     "ioc:deke"
+    ],
+    [
+     0.767,
+     "ioc:mala"
+    ],
+    [
+     0.769,
+     "ioc:nkfa"
+    ],
+    [
+     0.838,
+     "ioc:davo"
+    ]
+   ],
+   "info_one_step_90pct_interval_coverage": 0.8659,
+   "median_p": 0.0,
+   "pass": false,
+   "reject_rate": 0.9417,
+   "skipped": 1377,
+   "station_days": 6687,
+   "windows": 20275,
+   "worst_stations": [
+    [
+     1.0,
+     "ioc:zihu"
+    ],
+    [
+     1.0,
+     "ioc:tumc2"
+    ],
+    [
+     1.0,
+     "ioc:rbct"
+    ],
+    [
+     1.0,
+     "ioc:raro"
+    ],
+    [
+     1.0,
+     "ioc:ofun"
+    ]
+   ]
+  }
+ }
+}

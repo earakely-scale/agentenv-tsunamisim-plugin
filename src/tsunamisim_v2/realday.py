@@ -1,0 +1,249 @@
+"""Real-day pool for the Kuril-Kamchatka Tier-1 slice (docs/v2/realworld.md, section 1).
+
+A synthetic episode is recorded on a real day: the real tide-gauge and DART records of that day, with their real
+noise and real outages, plus the synthetic signal (docs/v2/PLAN.md, episode recipe, and decision 4). This module
+holds the pure parts: the zone's station set, the deterministic choice of days, outage masks, and the noise model
+(AR(2) per station-day, the fallback of decision 4 and the oracle's likelihood). The downloads and the V1-format
+records are built by ``scripts/v2_fetch_realdays.py`` with V1's own fetch code (``scripts/fetch_dart.py``,
+``scripts/fetch_sealevel.py``).
+
+numpy and the standard library only. Every function is deterministic.
+"""
+from __future__ import annotations
+
+import math
+from datetime import UTC, datetime
+
+import numpy as np
+
+DAY_S = 86400.0
+
+# ---------------------------------------------------------------- zone and stations
+
+ZONE_ID = "kuril-kamchatka"
+# Points along the trench from Hokkaido (Tokachi) to the Commander Islands (lat, lon); docs/v2/PLAN.md, M2 table.
+ZONE_POINTS = ((41.8, 143.9), (43.6, 147.6), (46.4, 152.9), (49.8, 157.4), (52.5, 160.3), (55.2, 165.0))
+DART_RADIUS_KM = 9000.0   # V1's rule (tsunamisim_core.dart.RADIUS_KM), applied to the nearest zone point
+
+# ---------------------------------------------------------------- the pool of days
+
+POOL_FIRST_YEAR, POOL_LAST_YEAR = 2016, 2025
+BLOCK_DAYS = 5            # anchor days per block (consecutive)
+N_BLOCKS = 73             # 73 x 5 = 365 anchor days
+MIN_BLOCK_GAP_DAYS = 15   # block starts at least this far apart: the blocks' data spans never overlap
+EXCLUDE_MW = 7.0          # no ComCat M >= 7 earthquake (any depth, anywhere) inside a block's data span
+POOL_SEED = 20160101
+# Data spans relative to a block's first anchor day S (00:00 UTC), in days. An origin can fall anywhere in
+# [S, S + BLOCK_DAYS). V1's gauge files need origin - 24 h .. origin + 36 h, the IOC agent tide fit origin - 7 d
+# .. origin - 1 h (V1 fetches IOC from origin - 7 d to origin + 2 d), V1's DART files origin - 3 d .. origin + 24 h.
+SPAN_IOC = (-7.0, BLOCK_DAYS + 2.0)
+SPAN_COOPS = (-1.0, BLOCK_DAYS + 2.0)
+SPAN_COOPS_PRED = (-2.0, BLOCK_DAYS + 2.0)
+SPAN_DART = (-3.0, BLOCK_DAYS + 1.0)
+SPAN_ALL = (min(SPAN_IOC[0], SPAN_DART[0]), max(SPAN_IOC[1], SPAN_DART[1]))
+
+
+def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp, dl = p2 - p1, math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * 6371.0 * math.asin(min(1.0, math.sqrt(a)))
+
+
+def zone_distance_km(lat: float, lon: float) -> float:
+    """Distance from (lat, lon) to the nearest zone point."""
+    return min(haversine_km(a, b, lat, lon) for a, b in ZONE_POINTS)
+
+
+def day_epoch(y: int, m: int, d: int) -> float:
+    return datetime(y, m, d, tzinfo=UTC).timestamp()
+
+
+def iso_day(t: float) -> str:
+    return datetime.fromtimestamp(round(t), tz=UTC).strftime("%Y-%m-%d")
+
+
+def select_blocks(quake_times: list[float], seed: int = POOL_SEED, n_blocks: int = N_BLOCKS) -> list[dict]:
+    """The pool's blocks of consecutive anchor days, a deterministic function of the seed and the M >= 7 times.
+
+    Rule: n_blocks // 10 blocks in each year 2016-2025 and the remainder in years drawn by the seed. Within a year,
+    block starts are drawn uniformly (numpy PCG64 with ``seed``) from the days whose block lies inside the year and
+    whose data span SPAN_ALL holds no M >= EXCLUDE_MW earthquake, rejecting a start closer than MIN_BLOCK_GAP_DAYS
+    to one already drawn. Blocks are returned sorted by start, with ids ``rd-YYYYMMDD``.
+    """
+    rng = np.random.Generator(np.random.PCG64(seed))
+    years = list(range(POOL_FIRST_YEAR, POOL_LAST_YEAR + 1))
+    per_year = {y: n_blocks // len(years) for y in years}
+    extra = rng.choice(len(years), size=n_blocks - sum(per_year.values()), replace=False)
+    for i in sorted(int(k) for k in extra):
+        per_year[years[i]] += 1
+    qt = np.sort(np.asarray(quake_times, float))
+    chosen: list[float] = []
+    for y in years:
+        first, last = day_epoch(y, 1, 1), day_epoch(y + 1, 1, 1) - BLOCK_DAYS * DAY_S
+        starts = np.arange(first, last + 1.0, DAY_S)
+        ok = []
+        for s in starts:
+            lo, hi = s + SPAN_ALL[0] * DAY_S, s + SPAN_ALL[1] * DAY_S
+            k = np.searchsorted(qt, lo)
+            if k < qt.size and qt[k] < hi:
+                continue
+            ok.append(s)
+        ok = np.array(ok)
+        got = 0
+        order = rng.permutation(ok.size)
+        for j in order:
+            s = float(ok[j])
+            if all(abs(s - c) >= MIN_BLOCK_GAP_DAYS * DAY_S for c in chosen):
+                chosen.append(s)
+                got += 1
+                if got == per_year[y]:
+                    break
+        if got < per_year[y]:
+            raise ValueError(f"year {y}: only {got} eligible blocks")
+    chosen.sort()
+    out = []
+    for s in chosen:
+        out.append({"block_id": "rd-" + datetime.fromtimestamp(s, tz=UTC).strftime("%Y%m%d"),
+                    "start_utc": datetime.fromtimestamp(s, tz=UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "days": [iso_day(s + k * DAY_S) for k in range(BLOCK_DAYS)]})
+    return out
+
+
+# ---------------------------------------------------------------- outage masks
+
+def runs_of_false(ok: np.ndarray) -> list[tuple[int, int]]:
+    """[(start, stop)) index runs where ``ok`` is False (the outages of a sample grid)."""
+    ok = np.asarray(ok, bool)
+    if ok.size == 0:
+        return []
+    d = np.diff(np.concatenate([[1], ok.astype(np.int8), [1]]))
+    return list(zip(np.flatnonzero(d == -1).tolist(), np.flatnonzero(d == 1).tolist(), strict=True))
+
+
+def mask_from_runs(n: int, runs: list[tuple[int, int]]) -> np.ndarray:
+    ok = np.ones(n, bool)
+    for a, b in runs:
+        ok[a:b] = False
+    return ok
+
+
+# ---------------------------------------------------------------- AR(2) noise model
+
+def _lag_matrix(x: np.ndarray, p: int) -> tuple[np.ndarray, np.ndarray]:
+    X = np.column_stack([x[p - k - 1:x.size - k - 1] for k in range(p)])
+    return X, x[p:]
+
+
+def fit_ar(x: np.ndarray, p: int = 2) -> dict:
+    """Conditional least-squares AR(p) on a series with gaps (NaN): every run of p + 1 finite consecutive samples is
+    one equation. The mean is removed first. Returns {p, phi, sigma, mean, n}; ``phi`` is shrunk toward 0 until the
+    process is stationary (all roots of 1 - sum phi_k z^k outside the unit circle)."""
+    x = np.asarray(x, float)
+    mean = float(np.nanmean(x)) if np.isfinite(x).any() else 0.0
+    y = x - mean
+    X, t = _lag_matrix(y, p)
+    ok = np.all(np.isfinite(X), axis=1) & np.isfinite(t)
+    if ok.sum() < 5 * p + 5:
+        return {"p": p, "phi": [0.0] * p, "sigma": float(np.nanstd(y)) if np.isfinite(y).any() else float("nan"),
+                "mean": mean, "n": int(ok.sum())}
+    phi, *_ = np.linalg.lstsq(X[ok], t[ok], rcond=None)
+    for _ in range(50):
+        if is_stationary(phi):
+            break
+        phi = phi * 0.98
+    e = t[ok] - X[ok] @ phi
+    return {"p": p, "phi": [float(v) for v in phi], "sigma": float(np.sqrt(np.mean(e * e))), "mean": mean,
+            "n": int(ok.sum())}
+
+
+def is_stationary(phi) -> bool:
+    phi = np.asarray(phi, float)
+    if phi.size == 0:
+        return True
+    roots = np.roots(np.concatenate([-phi[::-1], [1.0]]))
+    return bool(np.all(np.abs(roots) > 1.0 + 1e-9))
+
+
+def innovations(x: np.ndarray, model: dict) -> np.ndarray:
+    """One-step prediction errors of ``x`` under ``model`` where the p previous samples are finite (others NaN)."""
+    p = model["p"]
+    y = np.asarray(x, float) - model["mean"]
+    out = np.full(y.size, np.nan)
+    if y.size <= p:
+        return out
+    X, t = _lag_matrix(y, p)
+    out[p:] = t - X @ np.asarray(model["phi"], float)
+    return out
+
+
+def ar_loglik(x: np.ndarray, model: dict) -> float:
+    """Gaussian log-likelihood of ``x`` (NaN = missing) under the AR model, conditional on the first p samples of
+    every finite run. This is the oracle's per-station likelihood of a residual series (obs - signal)."""
+    e = innovations(x, model)
+    e = e[np.isfinite(e)]
+    s2 = model["sigma"] ** 2
+    return float(-0.5 * (e.size * math.log(2 * math.pi * s2) + np.sum(e * e) / s2))
+
+
+def simulate_ar(n: int, model: dict, rng: np.random.Generator, burn: int = 200) -> np.ndarray:
+    """A stationary AR sample path of length n (the decision-4 fallback noise where no real window exists)."""
+    p, phi, sig = model["p"], np.asarray(model["phi"], float), float(model["sigma"])
+    z = rng.standard_normal(n + burn) * sig
+    x = np.zeros(n + burn)
+    for i in range(p, n + burn):
+        x[i] = z[i] + float(np.dot(phi, x[i - p:i][::-1]))
+    return x[burn:]
+
+
+# ---------------------------------------------------------------- Ljung-Box (numpy-only chi-square tail)
+
+def _gammq(a: float, x: float) -> float:
+    """Regularised upper incomplete gamma Q(a, x) (Numerical Recipes: series below a + 1, continued fraction above)."""
+    if x <= 0:
+        return 1.0
+    gln = math.lgamma(a)
+    if x < a + 1.0:
+        ap, s, d = a, 1.0 / a, 1.0 / a
+        for _ in range(1000):
+            ap += 1.0
+            d *= x / ap
+            s += d
+            if abs(d) < abs(s) * 1e-15:
+                break
+        return max(0.0, 1.0 - s * math.exp(-x + a * math.log(x) - gln))
+    b = x + 1.0 - a
+    c, d = 1.0 / 1e-300, 1.0 / b
+    h = d
+    for i in range(1, 1000):
+        an = -i * (i - a)
+        b += 2.0
+        d = an * d + b
+        d = 1e-300 if abs(d) < 1e-300 else d
+        c = b + an / c
+        c = 1e-300 if abs(c) < 1e-300 else c
+        d = 1.0 / d
+        de = d * c
+        h *= de
+        if abs(de - 1.0) < 1e-15:
+            break
+    return math.exp(-x + a * math.log(x) - gln) * h
+
+
+def chi2_sf(q: float, k: int) -> float:
+    return _gammq(0.5 * k, 0.5 * q)
+
+
+def ljung_box(e: np.ndarray, lags: int = 20, fitdf: int = 2) -> tuple[float, float]:
+    """Ljung-Box Q over ``lags`` autocorrelations of the finite values of ``e`` (gaps are skipped pairwise), and its
+    p-value against chi-square with lags - fitdf degrees of freedom."""
+    e = np.asarray(e, float)
+    ok = np.isfinite(e)
+    n = int(ok.sum())
+    if n <= lags + 1:
+        return float("nan"), float("nan")
+    z = np.where(ok, e - e[ok].mean(), 0.0)
+    d = float(np.sum(z * z))
+    r = np.array([np.sum(z[k:] * z[:-k]) / d for k in range(1, lags + 1)])
+    q = float(n * (n + 2) * np.sum(r * r / (n - np.arange(1, lags + 1))))
+    return q, chi2_sf(q, lags - fitdf)
