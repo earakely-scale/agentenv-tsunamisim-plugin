@@ -288,7 +288,9 @@ def emulate(origin: float, dist_km: float, mw: float, background15: Sequence[tup
     A bottom-pressure sensor rides the seafloor, so it records the sea surface minus the coseismic seafloor
     displacement: when the solver's series starts at the origin, its first value (the initial uplift at the site)
     is subtracted.
-    Returns V1's build_samples dict plus {cause, seismic_trigger_utc, tda_first_exceedance_utc, episodes_model}."""
+    Returns V1's build_samples dict plus {cause ("seismic", "tda" or None), seismic_trigger_utc,
+    tda_first_exceedance_utc (the burst start the first exceedance implies: detection - BURST_LEAD_S),
+    episodes_model}."""
     rng = np.random.Generator(np.random.PCG64(seed))
     base = background_level(background15)
     a, b = origin - HISTORY_S - 3600.0, origin + D.WINDOW_AFTER_S + 6 * 3600.0
