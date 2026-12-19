@@ -1,0 +1,1621 @@
+{
+ "checks": {
+  "first_magnitude_90pct_coverage": {
+   "coverage": 0.9483,
+   "n": 58,
+   "pass": true
+  },
+  "ks_first_delay_at": {
+   "D": 0.2098,
+   "n": 42,
+   "p": 0.0423,
+   "pass": false
+  },
+  "ks_first_delay_us_body": {
+   "D": 0.1922,
+   "n": 34,
+   "p": 0.1438,
+   "pass": true
+  },
+  "ks_first_delay_us_fast": {
+   "D": 0.4989,
+   "n": 2,
+   "p": 0.5373,
+   "pass": true
+  },
+  "ks_first_delay_us_ff": {
+   "D": 0.1819,
+   "n": 36,
+   "p": 0.1653,
+   "pass": true
+  },
+  "ks_first_delay_us_ww": {
+   "D": 0.1044,
+   "n": 58,
+   "p": 0.5292,
+   "pass": true
+  },
+  "ks_first_release_delay": {
+   "D": 0.186,
+   "n": 58,
+   "p": 0.0314,
+   "pass": false
+  },
+  "ks_wphase_delay": {
+   "D": 0.1044,
+   "n": 58,
+   "p": 0.5292,
+   "pass": true
+  },
+  "wphase_magnitude_90pct_coverage": {
+   "coverage": 0.9655,
+   "n": 58,
+   "pass": false
+  }
+ },
+ "era_start_utc": "2017-01-01T00:00:00Z",
+ "first_release_rows": [
+  {
+   "channel": "at",
+   "comcat_id": "nc75095651",
+   "covered": true,
+   "delay_min": 6.48,
+   "lattice_interval": [
+    6.8,
+    7.4
+   ],
+   "mag": 7.3,
+   "mw": 7.0,
+   "rpit": 0.8615,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us1000gcii",
+   "covered": true,
+   "delay_min": 9.39,
+   "lattice_interval": [
+    7.7,
+    8.4
+   ],
+   "mag": 7.9,
+   "mw": 8.2,
+   "rpit": 0.1851,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us1000gjaz",
+   "covered": true,
+   "delay_min": 7.18,
+   "lattice_interval": [
+    6.9,
+    7.5
+   ],
+   "mag": 7.0,
+   "mw": 7.1,
+   "rpit": 0.2086,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us1000j96d",
+   "covered": true,
+   "delay_min": 7.22,
+   "lattice_interval": [
+    6.8,
+    7.4
+   ],
+   "mag": 7.1,
+   "mw": 7.0,
+   "rpit": 0.6698,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us20009x42",
+   "covered": true,
+   "delay_min": 8.82,
+   "lattice_interval": [
+    7.3,
+    8.0
+   ],
+   "mag": 7.4,
+   "mw": 7.7,
+   "rpit": 0.0873,
+   "type": "mi"
+  },
+  {
+   "channel": "us_ww",
+   "comcat_id": "us2000ar20",
+   "covered": true,
+   "delay_min": 17.5,
+   "lattice_interval": [
+    6.9,
+    7.5
+   ],
+   "mag": 7.1,
+   "mw": 7.1,
+   "rpit": 0.4499,
+   "type": "mww"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us2000d7q6",
+   "covered": true,
+   "delay_min": 11.26,
+   "lattice_interval": [
+    7.2,
+    7.8
+   ],
+   "mag": 7.6,
+   "mw": 7.5,
+   "rpit": 0.7327,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us2000h9e2",
+   "covered": true,
+   "delay_min": 7.1,
+   "lattice_interval": [
+    7.4,
+    8.1
+   ],
+   "mag": 8.1,
+   "mw": 7.9,
+   "rpit": 0.9496,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us2000ivfw",
+   "covered": true,
+   "delay_min": 10.4,
+   "lattice_interval": [
+    7.0,
+    7.6
+   ],
+   "mag": 7.3,
+   "mw": 7.3,
+   "rpit": 0.2995,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us2000iyta",
+   "covered": true,
+   "delay_min": 8.3,
+   "lattice_interval": [
+    6.8,
+    7.4
+   ],
+   "mag": 7.2,
+   "mw": 7.0,
+   "rpit": 0.7951,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us2000jlfv",
+   "covered": true,
+   "delay_min": 8.3,
+   "lattice_interval": [
+    7.2,
+    7.8
+   ],
+   "mag": 7.7,
+   "mw": 7.5,
+   "rpit": 0.8829,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us6000ah9t",
+   "covered": true,
+   "delay_min": 12.39,
+   "lattice_interval": [
+    7.1,
+    7.7
+   ],
+   "mag": 7.7,
+   "mw": 7.4,
+   "rpit": 0.9253,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us6000c9hg",
+   "covered": true,
+   "delay_min": 6.27,
+   "lattice_interval": [
+    7.2,
+    7.9
+   ],
+   "mag": 7.4,
+   "mw": 7.6,
+   "rpit": 0.2062,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us6000dg77",
+   "covered": true,
+   "delay_min": 11.06,
+   "lattice_interval": [
+    7.3,
+    8.0
+   ],
+   "mag": 7.9,
+   "mw": 7.7,
+   "rpit": 0.9358,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us6000f4ly",
+   "covered": true,
+   "delay_min": 17.73,
+   "lattice_interval": [
+    7.2,
+    7.8
+   ],
+   "mag": 7.6,
+   "mw": 7.5,
+   "rpit": 0.704,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us6000f65h",
+   "covered": true,
+   "delay_min": 11.58,
+   "lattice_interval": [
+    7.0,
+    7.6
+   ],
+   "mag": 7.0,
+   "mw": 7.2,
+   "rpit": 0.0677,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us6000f9sq",
+   "covered": true,
+   "delay_min": 13.48,
+   "lattice_interval": [
+    6.9,
+    7.5
+   ],
+   "mag": 7.2,
+   "mw": 7.1,
+   "rpit": 0.6903,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us6000gc2a",
+   "covered": true,
+   "delay_min": 13.1,
+   "lattice_interval": [
+    7.0,
+    7.6
+   ],
+   "mag": 7.6,
+   "mw": 7.3,
+   "rpit": 0.9435,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us6000h519",
+   "covered": true,
+   "delay_min": 16.13,
+   "lattice_interval": [
+    7.0,
+    7.6
+   ],
+   "mag": 7.3,
+   "mw": 7.3,
+   "rpit": 0.5381,
+   "type": "mi"
+  },
+  {
+   "channel": "us_ww",
+   "comcat_id": "us6000i5rd",
+   "covered": true,
+   "delay_min": 13.7,
+   "lattice_interval": [
+    6.8,
+    7.4
+   ],
+   "mag": 7.1,
+   "mw": 7.0,
+   "rpit": 0.5322,
+   "type": "mww"
+  },
+  {
+   "channel": "us_ww",
+   "comcat_id": "us6000jllz",
+   "covered": true,
+   "delay_min": 11.43,
+   "lattice_interval": [
+    7.4,
+    8.0
+   ],
+   "mag": 7.8,
+   "mw": 7.8,
+   "rpit": 0.785,
+   "type": "mww"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us6000kd0n",
+   "covered": true,
+   "delay_min": 7.46,
+   "lattice_interval": [
+    7.3,
+    8.0
+   ],
+   "mag": 7.7,
+   "mw": 7.7,
+   "rpit": 0.5954,
+   "type": "mi"
+  },
+  {
+   "channel": "us_ww",
+   "comcat_id": "us6000pi9w",
+   "covered": true,
+   "delay_min": 13.22,
+   "lattice_interval": [
+    6.9,
+    7.5
+   ],
+   "mag": 7.0,
+   "mw": 7.1,
+   "rpit": 0.1343,
+   "type": "mww"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us6000qvsf",
+   "covered": true,
+   "delay_min": 12.7,
+   "lattice_interval": [
+    6.8,
+    7.4
+   ],
+   "mag": 7.0,
+   "mw": 7.0,
+   "rpit": 0.461,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us6000qw60",
+   "covered": false,
+   "delay_min": 11.24,
+   "lattice_interval": [
+    8.1,
+    8.9
+   ],
+   "mag": 8.0,
+   "mw": 8.8,
+   "rpit": 0.0161,
+   "type": "mi"
+  },
+  {
+   "channel": "us_ww",
+   "comcat_id": "us6000rfwz",
+   "covered": true,
+   "delay_min": 12.07,
+   "lattice_interval": [
+    7.1,
+    7.7
+   ],
+   "mag": 7.4,
+   "mw": 7.4,
+   "rpit": 0.4886,
+   "type": "mww"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us6000rgf4",
+   "covered": true,
+   "delay_min": 12.52,
+   "lattice_interval": [
+    7.2,
+    7.9
+   ],
+   "mag": 7.8,
+   "mw": 7.6,
+   "rpit": 0.8522,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us6000rtdt",
+   "covered": true,
+   "delay_min": 15.25,
+   "lattice_interval": [
+    7.2,
+    7.9
+   ],
+   "mag": 7.6,
+   "mw": 7.6,
+   "rpit": 0.6697,
+   "type": "mi"
+  },
+  {
+   "channel": "us_ww",
+   "comcat_id": "us6000slss",
+   "covered": true,
+   "delay_min": 17.53,
+   "lattice_interval": [
+    7.1,
+    7.7
+   ],
+   "mag": 7.4,
+   "mw": 7.4,
+   "rpit": 0.4369,
+   "type": "mww"
+  },
+  {
+   "channel": "us_ww",
+   "comcat_id": "us6000sri7",
+   "covered": true,
+   "delay_min": 18.97,
+   "lattice_interval": [
+    7.1,
+    7.7
+   ],
+   "mag": 7.4,
+   "mw": 7.4,
+   "rpit": 0.6022,
+   "type": "mww"
+  },
+  {
+   "channel": "us_ww",
+   "comcat_id": "us6000t7zp",
+   "covered": true,
+   "delay_min": 57.78,
+   "lattice_interval": [
+    7.2,
+    7.8
+   ],
+   "mag": 7.5,
+   "mw": 7.5,
+   "rpit": 0.4838,
+   "type": "mww"
+  },
+  {
+   "channel": "us_ww",
+   "comcat_id": "us6000tkt2",
+   "covered": true,
+   "delay_min": 21.94,
+   "lattice_interval": [
+    7.4,
+    8.009999999999991
+   ],
+   "mag": 7.7,
+   "mw": 7.8,
+   "rpit": 0.4589,
+   "type": "mww"
+  },
+  {
+   "channel": "us_ww",
+   "comcat_id": "us6000u18k",
+   "covered": true,
+   "delay_min": 15.12,
+   "lattice_interval": [
+    7.3,
+    8.0
+   ],
+   "mag": 7.6,
+   "mw": 7.7,
+   "rpit": 0.3375,
+   "type": "mww"
+  },
+  {
+   "channel": "us_ww",
+   "comcat_id": "us6000u43g",
+   "covered": true,
+   "delay_min": 19.2,
+   "lattice_interval": [
+    6.8,
+    7.4
+   ],
+   "mag": 7.0,
+   "mw": 7.0,
+   "rpit": 0.2672,
+   "type": "mww"
+  },
+  {
+   "channel": "us_ww",
+   "comcat_id": "us6000uee5",
+   "covered": true,
+   "delay_min": 11.83,
+   "lattice_interval": [
+    7.1,
+    7.7
+   ],
+   "mag": 7.4,
+   "mw": 7.4,
+   "rpit": 0.5889,
+   "type": "mww"
+  },
+  {
+   "channel": "us_ww",
+   "comcat_id": "us70003kyy",
+   "covered": true,
+   "delay_min": 19.55,
+   "lattice_interval": [
+    7.2,
+    7.9
+   ],
+   "mag": 7.5,
+   "mw": 7.6,
+   "rpit": 0.2878,
+   "type": "mww"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us70007pa9",
+   "covered": true,
+   "delay_min": 10.03,
+   "lattice_interval": [
+    6.8,
+    7.4
+   ],
+   "mag": 7.0,
+   "mw": 7.0,
+   "rpit": 0.2556,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us70008fi4",
+   "covered": false,
+   "delay_min": 12.9,
+   "lattice_interval": [
+    7.2,
+    7.8
+   ],
+   "mag": 7.8,
+   "mw": 7.5,
+   "rpit": 0.9619,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us7000aq3e",
+   "covered": true,
+   "delay_min": 8.6,
+   "lattice_interval": [
+    6.8,
+    7.4
+   ],
+   "mag": 7.3,
+   "mw": 7.0,
+   "rpit": 0.8378,
+   "type": "mi"
+  },
+  {
+   "channel": "us_ww",
+   "comcat_id": "us7000c7y0",
+   "covered": true,
+   "delay_min": 19.01,
+   "lattice_interval": [
+    6.8,
+    7.4
+   ],
+   "mag": 7.0,
+   "mw": 7.0,
+   "rpit": 0.2018,
+   "type": "mww"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us7000dfk3",
+   "covered": true,
+   "delay_min": 9.43,
+   "lattice_interval": [
+    7.1,
+    7.7
+   ],
+   "mag": 7.5,
+   "mw": 7.4,
+   "rpit": 0.7355,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us7000dl6y",
+   "covered": true,
+   "delay_min": 15.45,
+   "lattice_interval": [
+    6.8,
+    7.4
+   ],
+   "mag": 7.2,
+   "mw": 7.0,
+   "rpit": 0.7604,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us7000fxq2",
+   "covered": true,
+   "delay_min": 11.44,
+   "lattice_interval": [
+    7.2,
+    7.8
+   ],
+   "mag": 7.4,
+   "mw": 7.5,
+   "rpit": 0.243,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us7000gymk",
+   "covered": true,
+   "delay_min": 9.55,
+   "lattice_interval": [
+    6.8,
+    7.4
+   ],
+   "mag": 7.2,
+   "mw": 7.0,
+   "rpit": 0.6775,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us7000i9bw",
+   "covered": true,
+   "delay_min": 6.08,
+   "lattice_interval": [
+    7.2,
+    7.9
+   ],
+   "mag": 7.5,
+   "mw": 7.6,
+   "rpit": 0.3959,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us7000j2yw",
+   "covered": true,
+   "delay_min": 8.99,
+   "lattice_interval": [
+    6.8,
+    7.4
+   ],
+   "mag": 7.2,
+   "mw": 7.0,
+   "rpit": 0.7602,
+   "type": "mi"
+  },
+  {
+   "channel": "us_ww",
+   "comcat_id": "us7000j36j",
+   "covered": true,
+   "delay_min": 14.72,
+   "lattice_interval": [
+    7.2,
+    7.9
+   ],
+   "mag": 7.6,
+   "mw": 7.6,
+   "rpit": 0.6401,
+   "type": "mww"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us7000j553",
+   "covered": true,
+   "delay_min": 10.54,
+   "lattice_interval": [
+    6.8,
+    7.4
+   ],
+   "mag": 7.2,
+   "mw": 7.0,
+   "rpit": 0.7492,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us7000k8qh",
+   "covered": true,
+   "delay_min": 10.26,
+   "lattice_interval": [
+    6.9,
+    7.6
+   ],
+   "mag": 7.0,
+   "mw": 7.2,
+   "rpit": 0.0654,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us7000lff4",
+   "covered": true,
+   "delay_min": 9.76,
+   "lattice_interval": [
+    7.2,
+    7.9
+   ],
+   "mag": 7.7,
+   "mw": 7.6,
+   "rpit": 0.7814,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us7000pcdl",
+   "covered": false,
+   "delay_min": 9.32,
+   "lattice_interval": [
+    7.2,
+    7.9
+   ],
+   "mag": 8.0,
+   "mw": 7.6,
+   "rpit": 0.9918,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us7000qd1y",
+   "covered": true,
+   "delay_min": 5.19,
+   "lattice_interval": [
+    7.0,
+    7.6
+   ],
+   "mag": 7.2,
+   "mw": 7.3,
+   "rpit": 0.2099,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us7000qdyl",
+   "covered": true,
+   "delay_min": 13.71,
+   "lattice_interval": [
+    7.1,
+    7.7
+   ],
+   "mag": 7.5,
+   "mw": 7.4,
+   "rpit": 0.7631,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us7000qvw5",
+   "covered": true,
+   "delay_min": 15.17,
+   "lattice_interval": [
+    7.1,
+    7.7
+   ],
+   "mag": 7.5,
+   "mw": 7.4,
+   "rpit": 0.7819,
+   "type": "mi"
+  },
+  {
+   "channel": "at",
+   "comcat_id": "us7000qx2g",
+   "covered": true,
+   "delay_min": 9.35,
+   "lattice_interval": [
+    7.4,
+    8.0
+   ],
+   "mag": 7.8,
+   "mw": 7.8,
+   "rpit": 0.7002,
+   "type": "mi"
+  },
+  {
+   "channel": "us_ww",
+   "comcat_id": "us7000s789",
+   "covered": true,
+   "delay_min": 9.76,
+   "lattice_interval": [
+    7.2,
+    7.8
+   ],
+   "mag": 7.6,
+   "mw": 7.5,
+   "rpit": 0.8018,
+   "type": "mww"
+  },
+  {
+   "channel": "us_ww",
+   "comcat_id": "us7000srb1",
+   "covered": true,
+   "delay_min": 19.27,
+   "lattice_interval": [
+    7.4,
+    8.0
+   ],
+   "mag": 7.8,
+   "mw": 7.8,
+   "rpit": 0.6386,
+   "type": "mww"
+  },
+  {
+   "channel": "us_ww",
+   "comcat_id": "us7000t1bu",
+   "covered": true,
+   "delay_min": 19.62,
+   "lattice_interval": [
+    7.0,
+    7.6
+   ],
+   "mag": 7.3,
+   "mw": 7.3,
+   "rpit": 0.5491,
+   "type": "mww"
+  }
+ ],
+ "info": {
+  "first_magnitude_lattice_interval_coverage": 0.9655,
+  "first_magnitude_rpit_above_0.95": 2,
+  "first_magnitude_rpit_below_0.05": 1,
+  "first_magnitude_rpit_ks": {
+   "D": 0.1438,
+   "p": 0.1664
+  },
+  "wphase_magnitude_lattice_interval_coverage": 0.9828,
+  "wphase_magnitude_rpit_above_0.95": 0,
+  "wphase_magnitude_rpit_below_0.05": 2,
+  "wphase_magnitude_rpit_ks": {
+   "D": 0.137,
+   "p": 0.2098
+  }
+ },
+ "n_draws": 4000,
+ "n_held_out": 59,
+ "presence": {
+  "at": {
+   "held_out": 0.7119,
+   "model": 0.773973
+  },
+  "us_body": {
+   "held_out": 0.5763,
+   "model": 0.582192
+  },
+  "us_fast": {
+   "held_out": 0.0339,
+   "model": 0.047945
+  },
+  "us_ff": {
+   "held_out": 0.6102,
+   "model": 0.40411
+  },
+  "us_ww": {
+   "held_out": 0.9831,
+   "model": 0.993151
+  }
+ },
+ "verdict": {
+  "all": false,
+  "first_magnitude_90pct_coverage": true,
+  "ks_first_delay_at": false,
+  "ks_first_delay_us_body": true,
+  "ks_first_delay_us_fast": true,
+  "ks_first_delay_us_ff": true,
+  "ks_first_delay_us_ww": true,
+  "ks_first_release_delay": false,
+  "ks_wphase_delay": true,
+  "wphase_magnitude_90pct_coverage": false
+ },
+ "wphase_rows": [
+  {
+   "comcat_id": "nc75095651",
+   "covered": true,
+   "delay_min": 10.8,
+   "lattice_interval": [
+    6.8,
+    7.1
+   ],
+   "mag": 7.0,
+   "mw": 7.0,
+   "rpit": 0.2164
+  },
+  {
+   "comcat_id": "us1000gcii",
+   "covered": true,
+   "delay_min": 18.29,
+   "lattice_interval": [
+    7.8,
+    8.4
+   ],
+   "mag": 8.2,
+   "mw": 8.2,
+   "rpit": 0.6646
+  },
+  {
+   "comcat_id": "us1000gjaz",
+   "covered": true,
+   "delay_min": 19.45,
+   "lattice_interval": [
+    6.9,
+    7.2
+   ],
+   "mag": 7.1,
+   "mw": 7.1,
+   "rpit": 0.3456
+  },
+  {
+   "comcat_id": "us1000j96d",
+   "covered": true,
+   "delay_min": 16.37,
+   "lattice_interval": [
+    6.8,
+    7.1
+   ],
+   "mag": 7.0,
+   "mw": 7.0,
+   "rpit": 0.3306
+  },
+  {
+   "comcat_id": "us20009x42",
+   "covered": true,
+   "delay_min": 46.87,
+   "lattice_interval": [
+    7.4,
+    7.9
+   ],
+   "mag": 7.7,
+   "mw": 7.7,
+   "rpit": 0.5725
+  },
+  {
+   "comcat_id": "us2000ar20",
+   "covered": true,
+   "delay_min": 17.5,
+   "lattice_interval": [
+    6.9,
+    7.2
+   ],
+   "mag": 7.1,
+   "mw": 7.1,
+   "rpit": 0.6734
+  },
+  {
+   "comcat_id": "us2000d7q6",
+   "covered": true,
+   "delay_min": 18.36,
+   "lattice_interval": [
+    7.2,
+    7.7
+   ],
+   "mag": 7.5,
+   "mw": 7.5,
+   "rpit": 0.4946
+  },
+  {
+   "comcat_id": "us2000h9e2",
+   "covered": true,
+   "delay_min": 19.95,
+   "lattice_interval": [
+    7.6,
+    8.1
+   ],
+   "mag": 7.8,
+   "mw": 7.9,
+   "rpit": 0.1625
+  },
+  {
+   "comcat_id": "us2000ivfw",
+   "covered": true,
+   "delay_min": 19.86,
+   "lattice_interval": [
+    7.1,
+    7.4
+   ],
+   "mag": 7.4,
+   "mw": 7.3,
+   "rpit": 0.8859
+  },
+  {
+   "comcat_id": "us2000iyta",
+   "covered": true,
+   "delay_min": 21.3,
+   "lattice_interval": [
+    6.8,
+    7.1
+   ],
+   "mag": 6.9,
+   "mw": 7.0,
+   "rpit": 0.0732
+  },
+  {
+   "comcat_id": "us2000jlfv",
+   "covered": true,
+   "delay_min": 18.02,
+   "lattice_interval": [
+    7.2,
+    7.7
+   ],
+   "mag": 7.5,
+   "mw": 7.5,
+   "rpit": 0.4498
+  },
+  {
+   "comcat_id": "us6000ah9t",
+   "covered": true,
+   "delay_min": 19.21,
+   "lattice_interval": [
+    7.2,
+    7.6
+   ],
+   "mag": 7.4,
+   "mw": 7.4,
+   "rpit": 0.845
+  },
+  {
+   "comcat_id": "us6000c9hg",
+   "covered": true,
+   "delay_min": 19.97,
+   "lattice_interval": [
+    7.3,
+    7.8
+   ],
+   "mag": 7.5,
+   "mw": 7.6,
+   "rpit": 0.1692
+  },
+  {
+   "comcat_id": "us6000dg77",
+   "covered": true,
+   "delay_min": 23.16,
+   "lattice_interval": [
+    7.4,
+    7.9
+   ],
+   "mag": 7.5,
+   "mw": 7.7,
+   "rpit": 0.1366
+  },
+  {
+   "comcat_id": "us6000f4ly",
+   "covered": true,
+   "delay_min": 26.18,
+   "lattice_interval": [
+    7.2,
+    7.7
+   ],
+   "mag": 7.5,
+   "mw": 7.5,
+   "rpit": 0.5582
+  },
+  {
+   "comcat_id": "us6000f65h",
+   "covered": true,
+   "delay_min": 18.94,
+   "lattice_interval": [
+    7.0,
+    7.3
+   ],
+   "mag": 7.2,
+   "mw": 7.2,
+   "rpit": 0.446
+  },
+  {
+   "comcat_id": "us6000f9sq",
+   "covered": true,
+   "delay_min": 20.42,
+   "lattice_interval": [
+    6.9,
+    7.2
+   ],
+   "mag": 7.0,
+   "mw": 7.1,
+   "rpit": 0.1301
+  },
+  {
+   "comcat_id": "us6000gc2a",
+   "covered": true,
+   "delay_min": 21.35,
+   "lattice_interval": [
+    7.1,
+    7.4
+   ],
+   "mag": 7.3,
+   "mw": 7.3,
+   "rpit": 0.6074
+  },
+  {
+   "comcat_id": "us6000h519",
+   "covered": true,
+   "delay_min": 19.25,
+   "lattice_interval": [
+    7.1,
+    7.4
+   ],
+   "mag": 7.3,
+   "mw": 7.3,
+   "rpit": 0.5997
+  },
+  {
+   "comcat_id": "us6000i5rd",
+   "covered": true,
+   "delay_min": 13.7,
+   "lattice_interval": [
+    6.8,
+    7.1
+   ],
+   "mag": 7.1,
+   "mw": 7.0,
+   "rpit": 0.8889
+  },
+  {
+   "comcat_id": "us6000jllz",
+   "covered": true,
+   "delay_min": 11.43,
+   "lattice_interval": [
+    7.5,
+    8.0
+   ],
+   "mag": 7.8,
+   "mw": 7.8,
+   "rpit": 0.8313
+  },
+  {
+   "comcat_id": "us6000kd0n",
+   "covered": true,
+   "delay_min": 18.98,
+   "lattice_interval": [
+    7.4,
+    7.9
+   ],
+   "mag": 7.7,
+   "mw": 7.7,
+   "rpit": 0.3807
+  },
+  {
+   "comcat_id": "us6000pi9w",
+   "covered": true,
+   "delay_min": 13.22,
+   "lattice_interval": [
+    6.9,
+    7.2
+   ],
+   "mag": 7.0,
+   "mw": 7.1,
+   "rpit": 0.1589
+  },
+  {
+   "comcat_id": "us6000qvsf",
+   "covered": true,
+   "delay_min": 19.9,
+   "lattice_interval": [
+    6.8,
+    7.1
+   ],
+   "mag": 6.9,
+   "mw": 7.0,
+   "rpit": 0.1277
+  },
+  {
+   "comcat_id": "us6000qw60",
+   "covered": false,
+   "delay_min": 19.08,
+   "lattice_interval": [
+    8.3,
+    9.1
+   ],
+   "mag": 8.0,
+   "mw": 8.8,
+   "rpit": 0.0133
+  },
+  {
+   "comcat_id": "us6000rfwz",
+   "covered": true,
+   "delay_min": 12.07,
+   "lattice_interval": [
+    7.2,
+    7.6
+   ],
+   "mag": 7.4,
+   "mw": 7.4,
+   "rpit": 0.433
+  },
+  {
+   "comcat_id": "us6000rgf4",
+   "covered": true,
+   "delay_min": 17.93,
+   "lattice_interval": [
+    7.3,
+    7.8
+   ],
+   "mag": 7.6,
+   "mw": 7.6,
+   "rpit": 0.546
+  },
+  {
+   "comcat_id": "us6000rtdt",
+   "covered": true,
+   "delay_min": 16.72,
+   "lattice_interval": [
+    7.3,
+    7.8
+   ],
+   "mag": 7.6,
+   "mw": 7.6,
+   "rpit": 0.7059
+  },
+  {
+   "comcat_id": "us6000slss",
+   "covered": true,
+   "delay_min": 17.53,
+   "lattice_interval": [
+    7.2,
+    7.6
+   ],
+   "mag": 7.4,
+   "mw": 7.4,
+   "rpit": 0.6176
+  },
+  {
+   "comcat_id": "us6000sri7",
+   "covered": true,
+   "delay_min": 18.97,
+   "lattice_interval": [
+    7.2,
+    7.6
+   ],
+   "mag": 7.4,
+   "mw": 7.4,
+   "rpit": 0.478
+  },
+  {
+   "comcat_id": "us6000t7zp",
+   "covered": true,
+   "delay_min": 57.78,
+   "lattice_interval": [
+    7.2,
+    7.7
+   ],
+   "mag": 7.5,
+   "mw": 7.5,
+   "rpit": 0.2377
+  },
+  {
+   "comcat_id": "us6000tkt2",
+   "covered": true,
+   "delay_min": 21.94,
+   "lattice_interval": [
+    7.5,
+    8.0
+   ],
+   "mag": 7.7,
+   "mw": 7.8,
+   "rpit": 0.1686
+  },
+  {
+   "comcat_id": "us6000u18k",
+   "covered": true,
+   "delay_min": 15.12,
+   "lattice_interval": [
+    7.4,
+    7.9
+   ],
+   "mag": 7.6,
+   "mw": 7.7,
+   "rpit": 0.157
+  },
+  {
+   "comcat_id": "us6000u43g",
+   "covered": true,
+   "delay_min": 19.2,
+   "lattice_interval": [
+    6.8,
+    7.1
+   ],
+   "mag": 7.0,
+   "mw": 7.0,
+   "rpit": 0.4512
+  },
+  {
+   "comcat_id": "us6000uee5",
+   "covered": true,
+   "delay_min": 11.83,
+   "lattice_interval": [
+    7.2,
+    7.6
+   ],
+   "mag": 7.4,
+   "mw": 7.4,
+   "rpit": 0.8245
+  },
+  {
+   "comcat_id": "us70003kyy",
+   "covered": true,
+   "delay_min": 19.55,
+   "lattice_interval": [
+    7.3,
+    7.8
+   ],
+   "mag": 7.5,
+   "mw": 7.6,
+   "rpit": 0.1484
+  },
+  {
+   "comcat_id": "us70007pa9",
+   "covered": true,
+   "delay_min": 16.84,
+   "lattice_interval": [
+    6.8,
+    7.1
+   ],
+   "mag": 6.9,
+   "mw": 7.0,
+   "rpit": 0.1538
+  },
+  {
+   "comcat_id": "us70008fi4",
+   "covered": true,
+   "delay_min": 19.55,
+   "lattice_interval": [
+    7.2,
+    7.7
+   ],
+   "mag": 7.5,
+   "mw": 7.5,
+   "rpit": 0.4266
+  },
+  {
+   "comcat_id": "us7000aq3e",
+   "covered": true,
+   "delay_min": 16.33,
+   "lattice_interval": [
+    6.8,
+    7.1
+   ],
+   "mag": 6.9,
+   "mw": 7.0,
+   "rpit": 0.0925
+  },
+  {
+   "comcat_id": "us7000c7y0",
+   "covered": true,
+   "delay_min": 19.01,
+   "lattice_interval": [
+    6.8,
+    7.1
+   ],
+   "mag": 7.0,
+   "mw": 7.0,
+   "rpit": 0.7416
+  },
+  {
+   "comcat_id": "us7000dfk3",
+   "covered": true,
+   "delay_min": 17.99,
+   "lattice_interval": [
+    7.2,
+    7.6
+   ],
+   "mag": 7.4,
+   "mw": 7.4,
+   "rpit": 0.6314
+  },
+  {
+   "comcat_id": "us7000dl6y",
+   "covered": true,
+   "delay_min": 18.53,
+   "lattice_interval": [
+    6.8,
+    7.1
+   ],
+   "mag": 7.0,
+   "mw": 7.0,
+   "rpit": 0.1798
+  },
+  {
+   "comcat_id": "us7000fxq2",
+   "covered": true,
+   "delay_min": 16.84,
+   "lattice_interval": [
+    7.2,
+    7.7
+   ],
+   "mag": 7.5,
+   "mw": 7.5,
+   "rpit": 0.3556
+  },
+  {
+   "comcat_id": "us7000gymk",
+   "covered": false,
+   "delay_min": 20.88,
+   "lattice_interval": [
+    6.8,
+    7.1
+   ],
+   "mag": 6.8,
+   "mw": 7.0,
+   "rpit": 0.0429
+  },
+  {
+   "comcat_id": "us7000i9bw",
+   "covered": true,
+   "delay_min": 18.6,
+   "lattice_interval": [
+    7.3,
+    7.8
+   ],
+   "mag": 7.6,
+   "mw": 7.6,
+   "rpit": 0.8001
+  },
+  {
+   "comcat_id": "us7000j2yw",
+   "covered": true,
+   "delay_min": 17.63,
+   "lattice_interval": [
+    6.8,
+    7.1
+   ],
+   "mag": 7.0,
+   "mw": 7.0,
+   "rpit": 0.8569
+  },
+  {
+   "comcat_id": "us7000j36j",
+   "covered": true,
+   "delay_min": 14.72,
+   "lattice_interval": [
+    7.3,
+    7.8
+   ],
+   "mag": 7.6,
+   "mw": 7.6,
+   "rpit": 0.7642
+  },
+  {
+   "comcat_id": "us7000j553",
+   "covered": true,
+   "delay_min": 23.38,
+   "lattice_interval": [
+    6.8,
+    7.1
+   ],
+   "mag": 7.0,
+   "mw": 7.0,
+   "rpit": 0.5556
+  },
+  {
+   "comcat_id": "us7000k8qh",
+   "covered": true,
+   "delay_min": 16.34,
+   "lattice_interval": [
+    7.0,
+    7.3
+   ],
+   "mag": 7.2,
+   "mw": 7.2,
+   "rpit": 0.2921
+  },
+  {
+   "comcat_id": "us7000lff4",
+   "covered": true,
+   "delay_min": 15.89,
+   "lattice_interval": [
+    7.3,
+    7.8
+   ],
+   "mag": 7.6,
+   "mw": 7.6,
+   "rpit": 0.2822
+  },
+  {
+   "comcat_id": "us7000pcdl",
+   "covered": true,
+   "delay_min": 19.27,
+   "lattice_interval": [
+    7.3,
+    7.8
+   ],
+   "mag": 7.6,
+   "mw": 7.6,
+   "rpit": 0.2826
+  },
+  {
+   "comcat_id": "us7000qd1y",
+   "covered": true,
+   "delay_min": 14.91,
+   "lattice_interval": [
+    7.1,
+    7.4
+   ],
+   "mag": 7.3,
+   "mw": 7.3,
+   "rpit": 0.2767
+  },
+  {
+   "comcat_id": "us7000qdyl",
+   "covered": true,
+   "delay_min": 16.08,
+   "lattice_interval": [
+    7.2,
+    7.6
+   ],
+   "mag": 7.4,
+   "mw": 7.4,
+   "rpit": 0.667
+  },
+  {
+   "comcat_id": "us7000qvw5",
+   "covered": true,
+   "delay_min": 18.5,
+   "lattice_interval": [
+    7.2,
+    7.6
+   ],
+   "mag": 7.4,
+   "mw": 7.4,
+   "rpit": 0.4035
+  },
+  {
+   "comcat_id": "us7000qx2g",
+   "covered": true,
+   "delay_min": 17.8,
+   "lattice_interval": [
+    7.5,
+    8.0
+   ],
+   "mag": 7.8,
+   "mw": 7.8,
+   "rpit": 0.5237
+  },
+  {
+   "comcat_id": "us7000s789",
+   "covered": true,
+   "delay_min": 9.76,
+   "lattice_interval": [
+    7.2,
+    7.7
+   ],
+   "mag": 7.6,
+   "mw": 7.5,
+   "rpit": 0.8946
+  },
+  {
+   "comcat_id": "us7000srb1",
+   "covered": true,
+   "delay_min": 19.27,
+   "lattice_interval": [
+    7.5,
+    8.0
+   ],
+   "mag": 7.8,
+   "mw": 7.8,
+   "rpit": 0.3869
+  },
+  {
+   "comcat_id": "us7000t1bu",
+   "covered": true,
+   "delay_min": 19.62,
+   "lattice_interval": [
+    7.1,
+    7.4
+   ],
+   "mag": 7.3,
+   "mw": 7.3,
+   "rpit": 0.5365
+  }
+ ]
+}

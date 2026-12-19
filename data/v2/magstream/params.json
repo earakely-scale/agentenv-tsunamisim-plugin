@@ -1,0 +1,312 @@
+{
+ "channels": {
+  "at": {
+   "continue": 0.034483,
+   "delay": {
+    "beta": -0.04997778658359833,
+    "components": [
+     {
+      "mu": 2.2645758966583998,
+      "sigma": 0.14633239919192342,
+      "w": 0.5485801062090213
+     },
+     {
+      "mu": 2.1810823015468137,
+      "sigma": 0.5980638582680066,
+      "w": 0.4514198937909787
+     }
+    ],
+    "n": 56
+   },
+   "gap": {
+    "mu": 0.0,
+    "sigma": 1.0
+   },
+   "location": {
+    "origin": {
+     "depth_bias_km": -2.0,
+     "n": 58,
+     "sd_depth_km": 23.736426,
+     "sd_horizontal_km": 13.970837366128018
+    }
+   },
+   "mag_first": {
+    "a": -0.009684486788241627,
+    "b": -0.2782901935121602,
+    "gamma": 0.0782683884233506,
+    "n": 56,
+    "p_exact": 0.026068035622355042,
+    "sigma": 0.20812584462286352
+   },
+   "mag_next": {
+    "rho": 1.0,
+    "tau": 0.09574271077563382
+   },
+   "mag_types": {
+    "mi": 0.932773,
+    "mw": 0.042017,
+    "mwp": 0.02521
+   },
+   "n_present": 56,
+   "n_releases": 58,
+   "patterns": {
+    "origin": 1.0
+   },
+   "presence": 0.773973,
+   "resolution": 0.1,
+   "spelling": {
+    "mi|origin": "Mi",
+    "mwp|origin": "mwp",
+    "mw|origin": "Mw"
+   }
+  },
+  "us_body": {
+   "continue": 0.408451,
+   "delay": {
+    "beta": 1.200160601976979,
+    "components": [
+     {
+      "mu": 4.380084108233719,
+      "sigma": 0.6404121172188874,
+      "w": 0.7437810128117237
+     },
+     {
+      "mu": 6.66799418753779,
+      "sigma": 0.5060908095295069,
+      "w": 0.25621898718827624
+     }
+    ],
+    "n": 42
+   },
+   "gap": {
+    "mu": -0.3018913229635651,
+    "sigma": 2.5875489123595288
+   },
+   "location": {
+    "moment-tensor": {
+     "depth_bias_km": 2.5,
+     "n": 83,
+     "sd_depth_km": 12.305579999999996,
+     "sd_horizontal_km": 32.07909953954682
+    }
+   },
+   "mag_first": {
+    "a": -0.05586882306982351,
+    "b": -0.02165620797853619,
+    "gamma": 0.0,
+    "n": 42,
+    "p_exact": 0.044988716847610695,
+    "sigma": 0.06853877883822639
+   },
+   "mag_next": {
+    "rho": 0.6000000000000011,
+    "tau": 0.04227713710552156
+   },
+   "mag_types": {
+    "mwb": 0.659722,
+    "mwc": 0.340278
+   },
+   "n_present": 42,
+   "n_releases": 71,
+   "patterns": {
+    "moment-tensor": 1.0
+   },
+   "presence": 0.582192,
+   "resolution": 0.1,
+   "spelling": {
+    "mwb|moment-tensor": "Mwb",
+    "mwc|moment-tensor": "Mwc"
+   }
+  },
+  "us_fast": {
+   "continue": 0.0,
+   "delay": {
+    "beta": 0.09048655979777213,
+    "components": [
+     {
+      "mu": 2.9239450136765535,
+      "sigma": 0.08560040780216349,
+      "w": 1.0
+     }
+    ],
+    "n": 3
+   },
+   "gap": {
+    "mu": 0.0,
+    "sigma": 1.0
+   },
+   "location": {
+    "origin": {
+     "depth_bias_km": 2.3500000000000227,
+     "n": 3,
+     "sd_depth_km": 19.80753600000003,
+     "sd_horizontal_km": 3.5209467917835386
+    }
+   },
+   "mag_first": {
+    "a": -0.06667313534501806,
+    "b": 0.0,
+    "gamma": 0.0,
+    "n": 3,
+    "p_exact": 4.127226292700169e-12,
+    "sigma": 0.23391131369371604
+   },
+   "mag_next": {
+    "rho": 1.0,
+    "tau": 0.09574271077563382
+   },
+   "mag_types": {
+    "mwp": 1.0
+   },
+   "n_present": 3,
+   "n_releases": 3,
+   "patterns": {
+    "origin": 1.0
+   },
+   "presence": 0.047945,
+   "resolution": 0.1,
+   "spelling": {
+    "mwp|origin": "mwp"
+   }
+  },
+  "us_ff": {
+   "continue": 0.236842,
+   "delay": {
+    "beta": -0.2855641224452578,
+    "components": [
+     {
+      "mu": 4.98409004734612,
+      "sigma": 0.18132181355809482,
+      "w": 0.5232044673463969
+     },
+     {
+      "mu": 5.931673270759047,
+      "sigma": 0.6202078514882098,
+      "w": 0.4767955326536032
+     }
+    ],
+    "n": 29
+   },
+   "gap": {
+    "mu": -2.682001326903292,
+    "sigma": 2.2389766580457655
+   },
+   "location": {
+    "finite-fault": {
+     "depth_bias_km": -3.5999999999999943,
+     "n": 42,
+     "sd_depth_km": 10.674719999999999,
+     "sd_horizontal_km": 16.587669304109617
+    }
+   },
+   "mag_first": {
+    "a": 0.010420591718734494,
+    "b": 0.022604863589001243,
+    "gamma": 0.0,
+    "n": 29,
+    "p_exact": 0.0,
+    "sigma": 0.045411883303055185
+   },
+   "mag_next": {
+    "rho": 0.9959944061728422,
+    "tau": 0.01
+   },
+   "mag_types": {
+    "mw": 1.0
+   },
+   "n_present": 29,
+   "n_releases": 38,
+   "patterns": {
+    "finite-fault": 1.0
+   },
+   "presence": 0.40411,
+   "resolution": 0.0001,
+   "spelling": {
+    "mw|finite-fault": "Mw"
+   }
+  },
+  "us_ww": {
+   "continue": 0.571429,
+   "delay": {
+    "beta": 0.04874242457254734,
+    "components": [
+     {
+      "mu": 2.895311484788372,
+      "sigma": 0.11472037430331038,
+      "w": 0.8093892560518892
+     },
+     {
+      "mu": 2.9063786425602167,
+      "sigma": 0.4418451839017393,
+      "w": 0.1906107439481109
+     }
+    ],
+    "n": 72
+   },
+   "gap": {
+    "mu": 0.42039063640049834,
+    "sigma": 1.3352488065019907
+   },
+   "location": {
+    "moment-tensor": {
+     "depth_bias_km": 0.0,
+     "n": 127,
+     "sd_depth_km": 1.0,
+     "sd_horizontal_km": 1.0
+    },
+    "origin": {
+     "depth_bias_km": 0.0,
+     "n": 122,
+     "sd_depth_km": 11.00608110000001,
+     "sd_horizontal_km": 4.191782173727746
+    }
+   },
+   "mag_first": {
+    "a": -0.04935073103958882,
+    "b": -0.06836049140935835,
+    "gamma": 0.5033218986837832,
+    "n": 72,
+    "p_exact": 0.5731568988799538,
+    "sigma": 0.1705980529205007
+   },
+   "mag_next": {
+    "rho": 0.0,
+    "tau": 0.01443375672974063
+   },
+   "mag_types": {
+    "mww": 1.0
+   },
+   "n_present": 72,
+   "n_releases": 168,
+   "patterns": {
+    "moment-tensor": 0.274336,
+    "origin": 0.244838,
+    "origin+moment-tensor": 0.480826
+   },
+   "presence": 0.993151,
+   "resolution": 0.1,
+   "spelling": {
+    "mww|moment-tensor": "Mww",
+    "mww|origin": "mww"
+   }
+  }
+ },
+ "era_start_utc": "2017-01-01T00:00:00Z",
+ "fitted_on": {
+  "events_sha256": "f9c1ee69161259b0b959c0e5c7d19b0d6fd8d50bcfafba8e5dea5d07e731ca01",
+  "n_in_era": 72,
+  "n_train_events": 105,
+  "split": "data/v2/magstream/split.json"
+ },
+ "group_s": 60.0,
+ "horizon_min": 1440.0,
+ "mechanism": {
+  "n": 127,
+  "sd_dip": 0.5,
+  "sd_rake": 1.0,
+  "sd_strike": 1.0
+ },
+ "mw_ref": 7.5,
+ "n_events": 72,
+ "version": "magstream-1"
+}
