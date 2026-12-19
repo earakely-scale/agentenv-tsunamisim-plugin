@@ -203,3 +203,27 @@ def test_depth_weight_variant_moves_moment_up_dip_only_when_asked():
         assert abs(mb.sum() / ma.sum() - 1.0) < 1e-5
         zd = depth[sa.units]
         assert (mb * zd).sum() / mb.sum() < (ma * zd).sum() / ma.sum()
+
+
+def test_r14_params_are_the_zone_params_on_the_r14_basis():
+    """``kuril_kamchatka_r14.json`` (v2-prior-kk-0.2) differs from v0.1 only in its version, basis and notes, so a
+    draw on the r14 basis is the same with either file (the M2 box chain read v0.1 on the r14 basis), and the
+    depth-weight calibration left it without ``slip.depth_weight``."""
+    import copy
+
+    from tsunamisim_v2 import faults, prior
+
+    p1 = prior.load_params("kuril_kamchatka")
+    p2 = prior.load_params("kuril_kamchatka_r14")
+    assert p2["prior_version"] == "v2-prior-kk-0.2" and p2["basis"].endswith("kuril_kamchatka_r14.json")
+    assert "depth_weight" not in p2["slip"] and "depth_weight_calibration.json" in p2["slip"]["depth_weight_note"]
+    a, b = copy.deepcopy(p1), copy.deepcopy(p2)
+    for d in (a, b):
+        for k in ("prior_version", "basis", "notes"):
+            d.pop(k)
+        d["slip"].pop("depth_weight_note", None)
+    assert a == b
+    basis = faults.load_basis("kuril_kamchatka_r14")
+    x, y = prior.Prior(p1, basis), prior.Prior(p2, basis)
+    for i in range(3):
+        assert x.scenario(20261219, i) == y.scenario(20261219, i)

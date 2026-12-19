@@ -1,8 +1,18 @@
 # V2 Tier-1 prior: Kuril-Kamchatka (M2)
 
 The distribution that Tier-1 episodes are drawn from (PLAN decision 8: truth comes from the continuous prior), on the
-unit sources of `docs/v2/faults.md`. Code: `src/tsunamisim_v2/prior.py`; parameters:
-`data/v2/prior/kuril_kamchatka.json` (`prior_version` `v2-prior-kk-0.1`); gate runner: `scripts/v2_prior.py`.
+unit sources of `docs/v2/faults.md`. Code: `src/tsunamisim_v2/prior.py`; gate runner: `scripts/v2_prior.py`.
+
+Parameters:
+
+- `data/v2/prior/kuril_kamchatka_r14.json` (`prior_version` `v2-prior-kk-0.2`) is the default on the adopted 14-row
+  basis.
+- `data/v2/prior/kuril_kamchatka.json` (`v2-prior-kk-0.1`) is the 7-row original.
+
+The two files differ only in version, basis and notes, and v0.2 adds the depth-weight calibration note ("Depth of
+slip" below). A draw on the r14 basis is therefore the same with either file (`tests/test_v2_prior.py`). The 4′ box
+chain read v0.1 on the r14 basis, so its gate and catalogue outputs carry the label `v2-prior-kk-0.1`. They are the
+draws of v0.2.
 
 ## Status
 
@@ -74,7 +84,7 @@ bytes.
 |---|---|---|
 | Magnitude | Tapered Gutenberg-Richter in moment (Kagan 2002), truncated to Mw 7.5–9.3; inverse CDF by bisection | β = 0.64 (Kagan, Bird & Jackson 2010, trenches: 0.639 ± 0.024); corner Mw 9.58 (Bird & Kagan 2004, subduction), M_c = 10^(1.5 × 9.58 + 9.05) N·m |
 | Length, width | Allen & Hayes (2017), interface, Table 2; independent log-normal scatter | log10 L = −2.90 + 0.63 Mw (σ 0.182); log10 W = −1.91 + 0.48 Mw up to Mw 8.75, then 2.29 (σ 0.137) |
-| On the basis | n_col = round(L / 24.8 km), n_row = round(W / 24.5 km), clipped to 1–86 and 1–7; first column uniform over the positions that fit (or over those covering a given column); first row uniform | – |
+| On the basis | n_col = round(L / 24.8 km), n_row = round(W / w̄), w̄ the median unit width (24.5 km on the 7-row basis, 12.3 km on the 14-row one), clipped to 1–86 and to the basis's rows; first column uniform over the positions that fit (or over those covering a given column); first row uniform over the rows that fit | – |
 | Slip | Log-normal random field (LeVeque et al. 2016): g ~ N(μ_g, C_g), slip = exp(g), C_g = log(α² C + 1), μ_g = −½ log(α² + 1); C a von Kármán correlation with Hurst exponent 1 (k⁻² spectrum, Mai & Beroza 2002) over on-fault distances | correlation lengths 0.4 × the rupture's length and 0.4 × its width; α = 0.75 (slip coefficient of variation) |
 | Taper and moment | τ(d) = 1 − exp(−20 (d_max − d)/d_max) at the rupture's bottom edge (LeVeque et al. 2016); slips rescaled so that Σ μ A_j s_j = M0; rounded to 1 µm | μ = 4 × 10¹⁰ Pa (as in M1) |
 | Hypocentre | A unit source drawn in proportion to its moment (hypocentres lie in or near high slip; Mai, Spudich & Boatwright 2005), at a uniform point of its quadrilateral | – |
@@ -111,20 +121,107 @@ The lead accepted these for M2 (2026-12-19):
   convergence, is a candidate for M3. It would need a second unit run per source (strike-slip component), or an
   along-strike rake field projected on two Green's functions per source.
 
-### Candidate: kinematic rupture timing (off)
+### Kinematic rupture timing: not adopted for M2
 
 The default prior has instantaneous sources. A variant, `data/v2/prior/kuril_kamchatka_kinematic.json`, adds a
 `kinematic` block with cited ranges: v_r 1.5–2.5 km/s, 1.0–1.5 km/s above 15 km, and a self-similar rise time.
-Everything else in it is the default's. It stays a proposal until the lead decides. The method, the parameters and
-the DRY RUN evidence are in `docs/v2/kinematic.md`. In short, on the 8′ store kinematic truth raises the
-within-event DART spread of the released-solution forecast from 0.200 to 0.211, against a real-world 0.45.
+Everything else in it is the default's. The method, the parameters and the DRY RUN evidence are in
+`docs/v2/kinematic.md`.
 
-The comparison with M1's real point-source target (within-event 0.47) and a sensitivity study of other prior features
-are in the same doc (`scripts/v2_prior_sensitivity.py`, `data/v2/prior/sensitivity_8m.json`). Kinematic timing closes
-2–3 % of the within-event gap. Shallow slip concentration is the best-supported prior candidate: both of the zone's
-finite faults put their moment 7–10 km shallower than the prior's median, and an up-dip slip weight closes 10 % of
-the gap (14 % with the timing). Slip roughness closes 12–27 %, but it pulls the median away from the target. The
-optional `slip.depth_weight` key that the study uses is in no zone's params file, so the default prior is unchanged.
+On the 8′ store, kinematic truth closes 2–3 % of the within-event gap to M1's real point-source target (within-event
+0.47). The lead did not adopt it for M2 (2026-12-19). `kinematic.py` stays in the code, off by default. It is a
+candidate for V3's near-field desk, where rupture duration matters for arrival times.
+
+The sensitivity study of other prior features is in the same doc (`scripts/v2_prior_sensitivity.py`,
+`data/v2/prior/sensitivity_8m.json`). Slip roughness closes 12–27 % of the gap, but it pulls the median away from the
+target. The optional `slip.depth_weight` key that the study uses is in no zone's params file. The up-dip weight it
+tests was calibrated and came out null (next section).
+
+### Depth of slip (calibration, 2026-12-19)
+
+**Question.** In the sensitivity study, both of the zone's own finite faults (2006 Kuril, 2025 Kamchatka) put their
+moment 7–10 km shallower than the prior's median. The lead therefore adopted an up-dip slip weight, on the condition
+that it be calibrated on more than two events. It was calibrated on the 67 shallow-thrust USGS finite faults of the
+final-solution error layer (M ≥ 7, 2014 on; `data/v2/magstream/final_error.json`).
+
+- Code: `scripts/v2_depth_calibration.py`.
+- Output: `data/v2/prior/depth_weight_calibration.json` (38 s on a laptop, deterministic).
+
+**Method**
+
+- **Measure.** Potency (slip × area). The prior's rigidity is constant, so its moment is potency times a constant.
+  Depth is taken below each fault's top edge.
+- **Trimming.** Each finite fault is first trimmed to its slipping rows (Somerville et al. 1999: edge rows with mean
+  slip below 0.3 of the fault's mean are removed). A USGS grid is laid out larger than the rupture.
+- **Prior side.** 60 prior draws per fault, on the r14 basis, at the fault's Mw, trimmed the same way.
+- **Weight forms.** Three forms of the weight, each 1 + A·exp(−x/λ) before the moment rescale:
+  - x below the rupture's top edge (λ 3–30 km);
+  - x below the basis's top edge;
+  - x as normalised depth ζ = (d − d_top)/(d_bottom − d_top) (λ 0.05–0.75).
+- **Grid.** A runs from 0 to 12.
+- **Misfit.** Mean squared difference over the Mw bands, weighted by number of faults, of three normalised measures:
+  the top-third share, the top-half share and the mean ζ.
+
+**Why normalised.** The km measures in the brief (shares within 10, 20 and 30 km of the top edge, and moment-weighted
+depth) mostly measure geometry. The finite faults are wider than the prior's ruptures, because of USGS smoothing, and
+34 of the 67 dip more than 30°, so they span more depth.
+
+| Mw band (faults) | | Share within 10 / 20 / 30 km | Weighted depth | Depth extent | Top-third share | Mean ζ |
+|---|---|---|---|---|---|---|
+| < 7.5 (46) | finite faults | 0.47 / 0.77 / 0.92 | 13.7 km | 27 km | 0.26 | 0.51 |
+| | default prior | 0.86 / 0.99 / 1.00 | 5.1 km | 12 km | 0.41 | 0.44 |
+| 7.5–8 (16) | finite faults | 0.33 / 0.67 / 0.86 | 17.7 km | 42 km | 0.35 | 0.45 |
+| | default prior | 0.68 / 0.91 / 0.99 | 8.4 km | 20 km | 0.44 | 0.42 |
+| ≥ 8 (5) | finite faults | 0.29 / 0.52 / 0.75 | 20.0 km | 47 km | 0.41 | 0.42 |
+| | default prior | 0.51 / 0.75 / 0.89 | 13.4 km | 36 km | 0.52 | 0.37 |
+
+**Result: no up-dip weight.** The best fit is A = 0 in every form:
+
+- on all 67 faults: misfit 0.032;
+- on the 33 with dip ≤ 30°: misfit 0.044;
+- against the untrimmed faults.
+
+The best non-zero weights do worse: A 0.5 with λ 3 km below the basis top gives 0.035, and A 0.5 with λ 0.05 in ζ
+gives 0.036.
+
+Relative to its own top edge, the prior is already more top-heavy than the finite faults, by 0.03 to 0.15 in each
+normalised measure and band. This is the effect of its bottom taper (τ, k = 20). An up-dip weight would widen the
+difference.
+
+Placement does not support a change either. For the 15 interface finite faults with Mw ≥ 7.5:
+
+| | Top edge | Potency-weighted depth |
+|---|---|---|
+| Finite faults | median 7.4 km absolute (interquartile range 4.4–10.7) | median 28.8 km |
+| Prior on r14 | median 5.7 km below the basis top of 7.5 km; 44 % within 5 km of it | median 24.7 km |
+
+The lead confirmed the null the same day:
+
+- `kuril_kamchatka_r14.json` carries no `depth_weight`, and its `slip.depth_weight_note` cites the calibration;
+- there is no placement preference for large ruptures;
+- the 4′ prior gate was not re-tuned.
+
+**Resolution bias of the finite faults.** USGS finite faults resolve depth poorly, and the two main effects pull
+opposite ways.
+
+1. Teleseismic waves constrain slip depth weakly, and the inversions are smoothed. This spreads slip towards a uniform
+   profile (ζ → 0.5, top-third share → 1/3). Real near-trench concentration, such as Tohoku's, is under-resolved, so
+   the finite faults may understate how top-heavy ruptures are.
+2. USGS uses a layered rigidity that is low near the surface. For a given moment the shallow rows therefore carry more
+   slip, and potency leans shallower than moment would.
+
+The net bias is of unknown sign. It is unlikely to be large enough to reverse a difference of 0.03–0.15.
+
+**Open notes**
+
+- **The 2006 and 2025 observation.** Both of the zone's finite faults put their potency at 16 and 19 km absolute
+  depth, against the prior's median of about 26 km, a draw probability of 0.05 and 0.035. This is about where ruptures
+  sit on the interface (absolute depth), not about how slip is distributed within them. The 15 interface faults above
+  show no such shift, so it is recorded here, not acted on. Two more large Kuril-Kamchatka finite faults would test
+  it.
+- **Trench depth per zone.** The placement comparison uses absolute depths, and each zone has its own trench depth
+  and interface geometry (the Kuril-Kamchatka basis top is 7.5–8 km). A placement law calibrated across zones would
+  need depth below each zone's own trench. That is for the multi-zone prior (M3 and later).
 
 ### Source-error model
 
