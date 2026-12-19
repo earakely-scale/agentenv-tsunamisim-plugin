@@ -1,0 +1,128 @@
+"""V2 unit-source Green's functions on a small synthetic basin: superposition, unit files (atomic, idempotent),
+the store's sums, the gates' arithmetic."""
+
+import json
+from dataclasses import replace
+
+import numpy as np
+import pytest
+
+from tsunamisim_v2 import faults, greens, hindcast
+from tsunamisim_v2.swe import Grid, LinearSWE
+
+
+@pytest.fixture(scope="module")
+def basis():
+    return faults.load_basis("kuril_kamchatka")
+
+
+@pytest.fixture(scope="module")
+def basin():
+    """A flat 4000 m basin at 0.2 deg over 150-162 E, 44-52 N with a land rim, so unit sources of columns 40-50
+    (off the central Kurils) lie well inside it."""
+    d = 0.2
+    nx, ny = 60, 40
+    z = np.full((ny, nx), -4000.0)
+    z[0, :] = z[-1, :] = 50.0
+    z[:, 0] = z[:, -1] = 50.0
+    return Grid(z=z, lon0=150.0 + d / 2, lat0=44.0 + d / 2, d=d)
+
+
+def receivers_on(model: LinearSWE, pts):
+    out = []
+    for n, (la, lo) in enumerate(pts):
+        st = model.locate(f"r{n}", la, lo)
+        out.append({"id": f"r{n}", "kind": "dart", "station": f"r{n}", "lat": la, "lon": lo, "j": st.j, "i": st.i,
+                    "depth_m": st.depth_m, "offset_km": st.offset_km})
+    return out
+
+
+def test_superposition_on_synthetic_basin(basis, basin):
+    units = [basis.index(r, c) for c in (44, 45) for r in (0, 3)]
+    for k in units:   # the test basin must contain the sources' boxes
+        u = basis.sources[k]
+        assert 151 < u.lon < 161 and 45 < u.lat < 51
+    model = LinearSWE(basin, coriolis=True, speed_factor=0.985)
+    rec = receivers_on(model, [(46.0, 157.0), (49.0, 154.0), (47.5, 159.5)])
+    hours = 1.0
+    series = []
+    for k in units:
+        js, is_, f = greens.unit_uplift(basis.sources[k], basin, 1.0)
+        eta0 = np.zeros((basin.ny, basin.nx))
+        eta0[js, is_] = f
+        _, s, _ = greens.run_source(model, eta0, rec, hours)
+        series.append(s)
+    slip = np.zeros(basis.n)
+    slip[units] = [2.0, 5.0, 1.5, 7.0]
+    eta0 = greens.composite_eta0(basis, slip, basin, 1.0)
+    _, direct, _ = greens.run_source(model, eta0, rec, hours)
+    sup = sum(slip[k] * s for k, s in zip(units, series, strict=True))
+    res = greens.superposition_check(direct, sup, [r["id"] for r in rec], min_peak=1e-4)
+    assert res["pass"] and res["max_rel_err"] < 1e-9
+
+
+def test_unit_files_atomic_and_idempotent(tmp_path):
+    cfg = greens.GreensConfig(hours=1.0)
+    meta = greens.unit_meta(cfg, "b" * 64, "g" * 64, "r" * 64, 7)
+    p = greens.unit_path(tmp_path, 7)
+    assert not greens.unit_done(p, meta)
+    greens.write_unit(p, np.ones((3, cfg.n_out())), {**meta, "run": {"wall_s": 1.0}})
+    assert greens.unit_done(p, meta)
+    assert not list(tmp_path.glob("*.tmp"))
+    eta, m = greens.read_unit(p)
+    assert eta.dtype == np.float32 and eta.shape == (3, 61) and m["unit"] == 7
+    # where the grid lies does not matter (its hash does); other settings do
+    assert greens.unit_done(p, greens.unit_meta(replace(cfg, grid_path="/elsewhere.npz"), "b" * 64, "g" * 64,
+                                                "r" * 64, 7))
+    assert not greens.unit_done(p, greens.unit_meta(replace(cfg, hours=2.0), "b" * 64, "g" * 64, "r" * 64, 7))
+    assert not greens.unit_done(p, greens.unit_meta(cfg, "x" * 64, "g" * 64, "r" * 64, 7))
+    p.write_bytes(b"truncated")
+    assert not greens.unit_done(p, meta)
+
+
+def test_pack_and_store(tmp_path, basis):
+    cfg = greens.GreensConfig(hours=0.05, out_dt_s=60.0)      # 4 samples
+    small = faults.Basis(config=basis.config, sources=basis.sources[:3], n_rows=3, n_cols=1)
+    rec = [{"id": "dart:a", "kind": "dart"}, {"id": "g1", "kind": "gauge"}, {"id": "zone:Z", "kind": "zone"}]
+    rng = np.random.default_rng(1)
+
+    def want(k):
+        return greens.unit_meta(cfg, "b", "g", "r", k)
+
+    for k in range(3):
+        greens.write_unit(greens.unit_path(tmp_path, k), rng.normal(size=(3, cfg.n_out())), want(k))
+    info = greens.pack(cfg, small, rec, tmp_path, tmp_path / "greens.npz", want)
+    st = greens.GreensStore(tmp_path / "greens.npz")
+    assert st.n_src == 3 and st.ids["gauge"] == ["g1"] and st.G["dart"].shape == (3, 1, 4)
+    s = np.array([1.5, 0.0, -2.0])
+    dense = st.series(s, "dart")
+    sparse = st.series_sparse([0, 2], [1.5, -2.0], "dart")
+    assert np.allclose(dense, sparse, atol=1e-12, rtol=0)
+    assert np.allclose(st.batch(s[None], "dart")[0], dense, atol=1e-5)
+    assert info["n_units"] == 3 and len(info["sha256"]) == 64
+    # a stale unit stops the pack
+    greens.write_unit(greens.unit_path(tmp_path, 1), np.zeros((3, cfg.n_out())), greens.unit_meta(cfg, "x", "g", "r", 1))
+    with pytest.raises(FileNotFoundError):
+        greens.pack(cfg, small, rec, tmp_path, tmp_path / "g2.npz", want)
+
+
+def test_dart_window_peak_and_projection_check():
+    t = np.arange(24 * 60, dtype=float)
+    x = np.where(t > 100, 0.05 * np.sin((t - 100) / 8.0), 0.0) * np.exp(-np.maximum(t - 100, 0) / 300.0)
+    pk, on = greens.dart_window_peak(x, len(t))
+    assert on is not None and 100 < on < 110 and abs(pk - np.max(np.abs(x))) < 1e-12
+    res = greens.projection_check(x[None, :], 1.03 * x[None, :], ["dart:1"])
+    assert res["pass"] and abs(res["darts"][0]["ratio"] - 1.03) < 1e-9
+    res = greens.projection_check(x[None, :], 1.06 * x[None, :], ["dart:1"])
+    assert not res["pass"]
+
+
+def test_receiver_ids_and_hash():
+    rec = json.loads((greens.DATA_GREENS / "receivers_pacific_4m.json").read_text())
+    ids = [r["id"] for r in rec["receivers"]]
+    assert len(ids) == len(set(ids)) == rec["n"]
+    kinds = [r["kind"] for r in rec["receivers"]]
+    assert kinds == sorted(kinds, key=greens.KINDS.index)
+    assert sum(k == "zone" for k in kinds) == 46
+    assert greens.receivers_hash(rec["receivers"]) == greens.receivers_hash(json.loads(json.dumps(rec["receivers"])))
+    assert hindcast.SOLVER_VERSION
