@@ -6,7 +6,30 @@ V1 zone point. The solver is linear, so the wave of any slip vector s is Σ_j s_
 
 ## Status
 
-<!-- RESULTS -->
+| Store | Units | Where | State | Superposition (1 %) | Projection (every DART within 5 %) |
+|---|---|---|---|---|---|
+| `kuril_kamchatka_pacific_4m_c2_36h` (8′, 7 rows) | 602 | local, 6,790 s with 8 workers | **complete**, packed | **pass**: max error 6.0e-8 over 217 receivers | **fail**: 2006 31/61 (median 0.990, worst 0.64); 2025 36/105 (median 0.907, worst 0.59) |
+| `kuril_kamchatka_r14_pacific_4m_36h` (4′, 14 rows) | 1,204 | box, from 04:11Z on 2026-12-19 | running: 100 of 1,204 units at 06:25Z; units done about 07:00Z on 2026-12-20 | pending (its 120 units run first) | pending; the 8′ runs below predict 2006 42/61 and 2025 98/105 |
+
+**The 8′ store.**
+
+- `raw/v2/greens/kuril_kamchatka_pacific_4m_c2_36h/greens.npz`: 869 MB, sha256 `42f918a1…`. It holds 602 units ×
+  220 receivers (112 DART cells, 62 gauges, 46 zone points) × 2,161 minutes.
+- The manifest is `data/v2/greens/kuril_kamchatka_pacific_4m_c2_36h_manifest.json`, the gate
+  `…_gate.json`.
+- The direct runs took 77 s each.
+- The projected moments are Mw 8.34 (2006) and 8.88 (2025), with μ = 40 GPa.
+
+**The 14-row basis at 8′, on the same receivers.** These are runs of the projected field, compared with the store's
+direct runs:
+
+| Event | Within 5 % | Within 10 % | Median | Worst | 5–95 % of ratios |
+|---|---|---|---|---|---|
+| 2006 | 42 / 61 | 60 / 61 | 1.002 | 0.89 | 0.93–1.06 |
+| 2025 | 98 / 105 | 104 / 105 | 0.996 | 0.89 | 0.95–1.03 |
+
+The real-day DARTs off Oregon (46451, 46452) are the 7-row basis's worst for 2025, at 0.59 and 0.69. On 14 rows both
+fall within 5 %.
 
 ### The projection gate on the 7-row basis: a preview at 8′
 
@@ -128,13 +151,21 @@ The chain runs in its own clone `/opt/tsunamisim/m2b`, shipped as a git bundle o
    kept in `stale_rec234/`.
 3. It restarted at 04:11Z.
 4. The auto-stop was moved from 10:44Z on 2026-12-19 to 04:11Z on 2026-12-20, 24 h ahead, the most allowed at a
-   time.
+   time. At 06:25Z on 2026-12-19 it was moved again, to 06:15Z on 2026-12-20. Neither time had the M1 agent set a
+   later one.
+5. **The run outlasts that auto-stop.** Before 06:15Z on 2026-12-20, move it again (`sudo shutdown -c; sudo shutdown
+   -P +<min>`, at most 24 h ahead, never earlier than an M1 setting), or let it stop and rerun the command below,
+   which skips the finished units.
 
 **Measured rate.** A 4′ 36-h unit took 32 min with 10 running at once, which is 3.2 min of box time per unit. The M1
 agent's runs held about 44 of the 64 vCPUs at the same time, so these 10 workers got about 2.2 cores each instead of
 4. At that rate the 1,204 units of `kuril_kamchatka_r14` need about 64 h, and about 32 h with the box to themselves
 (40 vCPUs). The 602 units of the 7-row basis need half of that. The composite's 120 units run first, so the
 superposition gate can be checked after about 6.4 h.
+
+Later the M1 load fell to about one core, and the first 100 units took 134 min: 80 s of box time per unit, at
+10 workers × 4 threads (33 vCPUs busy). At that rate the remaining 1,104 units end about 07:00Z on 2026-12-20,
+24.5 h after this measurement. The direct runs, pack, gates, prior gate and 4′ catalogue then add an estimated 1–2 h.
 
 The commands:
 
