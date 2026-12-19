@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report xmlns="http://xml.kishou.go.jp/jmaxml1/" xmlns:jmx="http://xml.kishou.go.jp/jmaxml1/">
+<Control>
+<Title>震源・震度に関する情報</Title>
+<DateTime>2026-12-19T16:53:39Z</DateTime>
+<Status>通常</Status>
+<EditorialOffice>気象庁本庁</EditorialOffice>
+<PublishingOffice>気象庁</PublishingOffice>
+</Control>
+<Head xmlns="http://xml.kishou.go.jp/jmaxml1/informationBasis1/">
+<Title>震源・震度情報</Title>
+<ReportDateTime>2026-12-20T01:53:00+09:00</ReportDateTime>
+<TargetDateTime>2026-12-20T01:53:00+09:00</TargetDateTime>
+<EventID>20261220015054</EventID>
+<InfoType>発表</InfoType>
+<Serial>1</Serial>
+<InfoKind>地震情報</InfoKind>
+<InfoKindVersion>1.0_1</InfoKindVersion>
+<Headline>
+<Text>２０日０１時５０分ころ、地震がありました。</Text>
+</Headline>
+</Head>
+<Body xmlns="http://xml.kishou.go.jp/jmaxml1/body/seismology1/" xmlns:jmx_eb="http://xml.kishou.go.jp/jmaxml1/elementBasis1/">
+<Earthquake>
+<OriginTime>2026-12-20T01:50:00+09:00</OriginTime>
+<ArrivalTime>2026-12-20T01:50:00+09:00</ArrivalTime>
+<Hypocenter>
+<Area>
+<Name>群馬県北部</Name>
+<Code type="震央地名">320</Code>
+<jmx_eb:Coordinate description="北緯３６．７度　東経１３９．３度　深さ　１０ｋｍ" >+36.7+139.3-10000/</jmx_eb:Coordinate>
+</Area>
+</Hypocenter>
+<jmx_eb:Magnitude type="Mj" description="Ｍ３．１">3.1</jmx_eb:Magnitude>
+</Earthquake>
+<Intensity>
+<Observation>
+<CodeDefine>
+<Type xpath="Pref/Code">地震情報／都道府県等</Type>
+<Type xpath="Pref/Area/Code">地震情報／細分区域</Type>
+<Type xpath="Pref/Area/City/Code">気象・地震・火山情報／市町村等</Type>
+<Type xpath="Pref/Area/City/IntensityStation/Code">震度観測点</Type>
+</CodeDefine>
+<MaxInt>2</MaxInt>
+<Pref><Name>群馬県</Name><Code>10</Code><MaxInt>2</MaxInt>
+<Area><Name>群馬県北部</Name><Code>320</Code><MaxInt>2</MaxInt>
+<City><Name>片品村</Name><Code>1044300</Code><MaxInt>2</MaxInt>
+<IntensityStation><Name>片品村鎌田＊</Name><Code>1044320</Code><Int>2</Int></IntensityStation>
+</City>
+<City><Name>沼田市</Name><Code>1020600</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>沼田市西倉内町</Name><Code>1020601</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>沼田市尾瀬高等学校</Name><Code>1020602</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>沼田市下久屋町＊</Name><Code>1020620</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>沼田市白沢町＊</Name><Code>1020631</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>沼田市利根町＊</Name><Code>1020634</Code><Int>1</Int></IntensityStation>
+</City>
+</Area>
+<Area><Name>群馬県南部</Name><Code>321</Code><MaxInt>1</MaxInt>
+<City><Name>みどり市</Name><Code>1021200</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>みどり市東町＊</Name><Code>1021230</Code><Int>1</Int></IntensityStation>
+</City>
+</Area>
+</Pref>
+<Pref><Name>栃木県</Name><Code>09</Code><MaxInt>1</MaxInt>
+<Area><Name>栃木県北部</Name><Code>310</Code><MaxInt>1</MaxInt>
+<City><Name>日光市</Name><Code>0920600</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>日光市足尾町中才＊</Name><Code>0920623</Code><Int>1</Int></IntensityStation>
+</City>
+</Area>
+</Pref>
+</Observation>
+</Intensity>
+<Comments>
+<ForecastComment codeType="固定付加文">
+<Text>この地震による津波の心配はありません。</Text>
+<Code>0215</Code>
+</ForecastComment>
+<VarComment codeType="固定付加文">
+<Text>＊印は気象庁以外の震度観測点についての情報です。</Text>
+<Code>0262</Code>
+</VarComment>
+</Comments>
+</Body>
+</Report>
