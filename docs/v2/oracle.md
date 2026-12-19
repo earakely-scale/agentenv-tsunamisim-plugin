@@ -689,6 +689,98 @@ change it).
 - Δ is taken relative to the larger N. The rule's text reads the other way round. Both normalisations are reported
   above, and they agree.
 
+## Amendment 1: catalogue-truth convergence with zone residuals per episode (pre-registered 2026-12-19, before any run)
+
+**Why** (the lead, after run 2). In run 2 each catalogue row carried its own site terms ε and zone-gauge
+discrepancy. Once the oracle had singled out the row (by about 30 min), it therefore knew every coast's site
+response, which no forecaster or agent can know.
+- This inflates the oracle's skill and flatters its stability in N: the zone-integrated diagnostic gave +5.65% ±
+  2.01% for 20k → 40k, against +2.47% for the exact oracle on the same 96 episodes.
+- The lead's decision:
+  - The source part of Tier 1 stays catalogue truth with exact enumeration.
+  - The zone-level randomness (the site terms ε, decision 9/11, and the zone gauges' discrepancy) is drawn per
+    episode and integrated by the oracle.
+- Run 2's verdict (N = 20k) stands as recorded but is not adopted. The test is re-run under the corrected design
+  with the same 2% rule. This is stricter, not looser.
+
+**The corrected world** (generator v2-season-5).
+- The source is a catalogue row: the physics agent's 8′ catalogue, extended to 80k (and to 160k if needed) with
+  main's builder (`scripts/v2_build_catalogue.py`, same seed). Its first 40,000 rows are those of n40000; this is
+  checked.
+- **Site terms per episode.** ε ~ N(0, 0.38²) independently for each of the 62 gauges, independent of the row.
+- **Discrepancy per episode at every station, the zone gauges included** (gauge class, on the truth row's
+  unperturbed series, as in continuous mode). A zone's outcome is V1's truth on f_g exp(ε) × its truth gauge's
+  perturbed series, so the gauge's record is the truth, as before.
+- The catalogue rows no longer carry ε or a zone discrepancy.
+- Generator fixes, made before the run:
+  - **DART step rule.** The step test runs on the residual of a tide fit to the whole real record (V1's
+    `tide_fit`), so tide across transmission gaps is no longer dropped. The report gives the drop rate before and
+    after.
+  - **Gauge spikes.** The real gauge noise windows are despiked when the pool is loaded, with M1's despike rule for
+    the cleaned metric (`published.despike`), so the world's noise matches the oracle's noise model. Agents then
+    see despiked windows.
+- Discrepancy parameters: v2-disc-2, or its refit if the gauge ML-II converges before the run (the version used is
+  recorded in the run's manifest).
+
+**The oracle** (v2-oracle-0.4, "integrated").
+- Prior uniform over the first N rows (sources only); staged enumeration with the 50-nat pruning of run 2,
+  re-validated against unpruned enumeration.
+- **Likelihood.**
+  - ComCat with the layer, as before.
+  - Every station through the discrepancy Kalman filter, the zone gauges included.
+  - Each gauge's ε integrated by Gauss–Hermite quadrature on Q = 8 nodes (rows × shifts × nodes, summed in log
+    space). If on the validation episodes the 8-node log-likelihood differs from a 32-node rule by more than 0.01
+    nats at any minute, Q is raised before the run.
+  - Exact up to that quadrature.
+- **Zone outcomes.** For row r and zone z, the oracle needs P(outcome event | r, zone gauge data). It computes this
+  by Monte Carlo over the zone residual (ε_z, the shift τ, the block coefficients and the additive residual ξ).
+  - **Before row r's signal can reach z's gauge** (no shift in τ's support has reached a visible sample), the data
+    carry no information about the residual:
+    - M₀ = 32 prior draws per (row, zone), seeded by (row, zone) and the same in every episode. They are computed
+      once, with the catalogue.
+    - A row holding at least 1% of the posterior gets fresh prior draws up to M₁ = 256.
+  - **After that**, draws come from the exact conditional given the gauge's visible data:
+    - (Gauss–Hermite node of ε, τ) from their discrete posterior;
+    - then the Gaussian latent (block coefficients and ξ, past and future up to the outcome window's end) from its
+      exact conditional, by a banded-precision Gaussian sampler. The latent is linear-Gaussian given (ε node, τ):
+      the same model as the filter.
+    - M₁ = 256 draws for rows holding at least 1% of the posterior, 64 for the rest of the rows that together hold
+      the top 1 − 10⁻⁴ of it.
+    - The remaining rows keep their prior draws. That changes no table entry by more than 10⁻⁴.
+  - Draws are refreshed every 15 min. Between refreshes they are importance-weighted by the new data given the
+    draw: exact importance sampling on the extended space, as in `refine.py`.
+  - Each draw's outcomes are V1's truth of its series, by a vectorised truth processor tested equal to
+    `catalogue.truth_record`.
+  - Tables are then the posterior mean over (row, draw).
+  - Tolerances: Monte Carlo error, reported as the importance-sampling SE of p; quadrature in ε only.
+- **Tests before the run.**
+  - The integrated zone predictive against brute-force Monte Carlo (10⁵ draws of the world's own `discrepancy.draw`
+    and `apply`) on toy rows, with and without gauge data.
+  - The Gauss–Hermite likelihood against a fine grid.
+  - The vectorised truth against `truth_record`.
+
+**Design and rule** (as before, except where stated).
+- Paired: each episode's truth is uniform over the first 10,000 rows. One nested pass scores it at N = 20k, 40k and
+  80k.
+- 160k is added (same episodes, a new nested pass) only if 40k → 80k fails.
+- 1,200 episodes, with the season seed of run 2 (the same truth rows, days and origins). Strata threat, advisory
+  and null are reported.
+- N passes if |mean Δ| / mean R_2N + 1.96 SE < 0.02, on the pooled risk, where Δ = R_2N − R_N per episode.
+- **The N choice.**
+  - N* = the smallest N whose doubling to 2N passes (pooled).
+  - If the threat-stratum bound at N* exceeds 2%, and the oracle's cost at 2N* stays under 60 s per episode, Tier
+    1 uses 2N* instead.
+  - If no tested doubling passes, the report gives the trend and the N it implies, and the lead decides.
+- Reported:
+  - the bounds for each doubling, pooled and by stratum;
+  - mean R, ρ(R3) and ρ(R2);
+  - the posterior's effective rows over time;
+  - the cost per episode at each N;
+  - realised minus expected cost;
+  - SBC reliability by decile: the oracle's p at the SBC check minutes against the truth's hits, in deciles of p.
+- Numbers come from the 8′ catalogue and store, not the final 4′ r14 store.
+- Implementation notes written after this amendment and before the run do not change it.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
