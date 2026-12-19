@@ -169,6 +169,8 @@ def cmd_units(cfg, workers, threads, block_rows, only=None) -> None:
         want = greens.unit_meta(cfg, ctx["basis_sha"], ctx["grid_sha"], ctx["rec_hash"], k)
         if not greens.unit_done(greens.unit_path(p["units"], k), want):
             todo.append(k)
+    first = set(np.flatnonzero(composite_slip(ctx["basis"])).tolist())   # the superposition gate's units first
+    todo.sort(key=lambda k: (k not in first, k))
     log(f"units: {len(todo)} to run of {len(list(ks))} ({cfg.tag()}, {workers} workers x {threads} threads)")
     if not todo:
         return
