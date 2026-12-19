@@ -415,7 +415,11 @@ def ffbs_draws(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndarray,
     taus = tau_support(p, float(T.max()))
     lpt = tau_logpmf(p, T, taus)
     pd: dict = {}
-    station_loglik(X, T, p, lags_k, coef, u, sigma, taus, lpt, pairs_out=pd)
+    if lags_k.shape[0]:
+        station_loglik(X, T, p, lags_k, coef, u, sigma, taus, lpt, pairs_out=pd)
+    else:
+        rr0, ss0 = np.nonzero(np.isfinite(lpt))
+        pd.update(rr=rr0, ss=ss0, tot=lpt[rr0, ss0])
     rr, ss, tot = pd["rr"], pd["ss"], pd["tot"]
     pick = np.zeros(R, np.int64)
     starts = np.flatnonzero(np.r_[True, rr[1:] != rr[:-1]])

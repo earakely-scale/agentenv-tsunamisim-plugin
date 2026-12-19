@@ -1,11 +1,25 @@
 {
  "dart_peak_min_m": 0.01,
- "decomposition": {
-  "note": "sd(released with layer)^2 - sd(true point source)^2: the spread the released solution's error adds to a scaling-law forecast, beside the shape error of the forecast itself",
-  "released_solution_error_with_layer": 0.2664,
-  "released_solution_error_without_layer": 0.2222
+ "discrepancy": {
+  "dart": {
+   "c0": 0.13565679975939918,
+   "c1": 1.5639482878645248,
+   "e0": 0.18697878391951192,
+   "e1": 1.015100296411202,
+   "mu_a": 1.0,
+   "mu_tau": 0.0,
+   "r_tau": 0.0066775255579395384,
+   "rho": 0.0027936067011983755,
+   "s_tau": 0.0,
+   "t1": 35.0,
+   "t2": 70.0,
+   "tau_cap": 12
+  },
+  "path": "data/v2/discrepancy/discrepancy.json",
+  "sha256": "10e126738420077a4109d71f1ddadb5f30b0749e137b22c049267b0358ef195b"
  },
- "label": "partial store, DRY RUN: 255 unit sources in the store",
+ "forecast": "POINT source: the released W-phase's Mw and centroid through the prior's median rupture (uniform slip). M1b uses USGS finite faults, so this forecast carries more shape error",
+ "label": "DRY RUN, partial store: 255 unit sources",
  "layer": {
   "sd_depth_km": 5.5125,
   "sd_dip": 3.2185,
@@ -14,42 +28,251 @@
   "sd_rake": 7.6588,
   "sd_strike": 4.2983
  },
+ "metric": "M1's cleaned first-wave ratio (published.fw_peak_clean), forecast / record, dynamic part",
  "mw": {
   "max": 9.181,
   "median": 7.805,
   "min": 7.504
  },
  "n_events": 253,
- "sigma_src_target": {
-  "from": "sqrt(sigma_M1b^2 - sigma_M1a^2), provisional round-4 M1: raw-USGS megathrust 0.65, held-out inversion 0.47",
-  "value": 0.449
+ "noise": {
+  "from": "data/v2/m1/residuals_m1a_summary.json (M1 branch worktree-agent-a40655bb561c92204)",
+  "sha256": "007220edaa0f6a97c981c42a92084dfe6d1670ff66008873fa76d011074b529f",
+  "sigma_m_quantiles": [
+   0.0035,
+   0.0048,
+   0.00846
+  ],
+  "what": "white noise, sigma drawn per DART from M1a's held-out DARTs' noise sigma"
  },
  "skipped": {
   "forecast_off_store": 3,
   "no_dart_above_1cm": 0,
   "no_wphase": 44
  },
+ "snr_min": 10.0,
  "spreads": {
   "released_with_layer": {
-   "between_event_sd": 0.399,
-   "mean_log_ratio": -0.1934,
-   "n_dart_events": 8880,
-   "sd_log_ratio": 0.4357
+   "discrepancy": {
+    "all": {
+     "bias_exp_mean_ln": 0.8685,
+     "median_ratio": 0.8885,
+     "n": 7292,
+     "n_events": 253,
+     "share_within_20pct": 0.3978,
+     "sigma_between_event": 0.3847,
+     "sigma_ln": 0.4416,
+     "sigma_within_event": 0.237
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.8078,
+     "median_ratio": 0.8366,
+     "n": 1584,
+     "n_events": 212,
+     "share_within_20pct": 0.3756,
+     "sigma_between_event": 0.4235,
+     "sigma_ln": 0.4533,
+     "sigma_within_event": 0.2496
+    }
+   },
+   "discrepancy_and_noise": {
+    "all": {
+     "bias_exp_mean_ln": 0.6814,
+     "median_ratio": 0.6909,
+     "n": 7292,
+     "n_events": 253,
+     "share_within_20pct": 0.2674,
+     "sigma_between_event": 0.387,
+     "sigma_ln": 0.4809,
+     "sigma_within_event": 0.3082
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.7884,
+     "median_ratio": 0.8167,
+     "n": 1584,
+     "n_events": 212,
+     "share_within_20pct": 0.3573,
+     "sigma_between_event": 0.421,
+     "sigma_ln": 0.4531,
+     "sigma_within_event": 0.2498
+    }
+   },
+   "no_discrepancy": {
+    "all": {
+     "bias_exp_mean_ln": 0.8737,
+     "median_ratio": 0.8954,
+     "n": 7292,
+     "n_events": 253,
+     "share_within_20pct": 0.4181,
+     "sigma_between_event": 0.3857,
+     "sigma_ln": 0.4231,
+     "sigma_within_event": 0.1953
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.8086,
+     "median_ratio": 0.842,
+     "n": 1584,
+     "n_events": 212,
+     "share_within_20pct": 0.399,
+     "sigma_between_event": 0.4194,
+     "sigma_ln": 0.4318,
+     "sigma_within_event": 0.2074
+    }
+   }
   },
   "released_without_layer": {
-   "between_event_sd": 0.368,
-   "mean_log_ratio": -0.1825,
-   "n_dart_events": 8880,
-   "sd_log_ratio": 0.4102
+   "discrepancy": {
+    "all": {
+     "bias_exp_mean_ln": 0.8806,
+     "median_ratio": 0.8917,
+     "n": 7292,
+     "n_events": 253,
+     "share_within_20pct": 0.4238,
+     "sigma_between_event": 0.3499,
+     "sigma_ln": 0.4104,
+     "sigma_within_event": 0.23
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.8152,
+     "median_ratio": 0.8355,
+     "n": 1584,
+     "n_events": 212,
+     "share_within_20pct": 0.3819,
+     "sigma_between_event": 0.3856,
+     "sigma_ln": 0.435,
+     "sigma_within_event": 0.245
+    }
+   },
+   "discrepancy_and_noise": {
+    "all": {
+     "bias_exp_mean_ln": 0.6908,
+     "median_ratio": 0.698,
+     "n": 7292,
+     "n_events": 253,
+     "share_within_20pct": 0.2765,
+     "sigma_between_event": 0.3507,
+     "sigma_ln": 0.452,
+     "sigma_within_event": 0.3018
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.7955,
+     "median_ratio": 0.8187,
+     "n": 1584,
+     "n_events": 212,
+     "share_within_20pct": 0.3655,
+     "sigma_between_event": 0.3843,
+     "sigma_ln": 0.4347,
+     "sigma_within_event": 0.2452
+    }
+   },
+   "no_discrepancy": {
+    "all": {
+     "bias_exp_mean_ln": 0.8854,
+     "median_ratio": 0.9015,
+     "n": 7292,
+     "n_events": 253,
+     "share_within_20pct": 0.449,
+     "sigma_between_event": 0.3512,
+     "sigma_ln": 0.3903,
+     "sigma_within_event": 0.1875
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.8156,
+     "median_ratio": 0.8422,
+     "n": 1584,
+     "n_events": 212,
+     "share_within_20pct": 0.3965,
+     "sigma_between_event": 0.3877,
+     "sigma_ln": 0.4144,
+     "sigma_within_event": 0.2023
+    }
+   }
   },
   "true_point_source": {
-   "between_event_sd": 0.2884,
-   "mean_log_ratio": -0.1446,
-   "n_dart_events": 8880,
-   "sd_log_ratio": 0.3448
+   "discrepancy": {
+    "all": {
+     "bias_exp_mean_ln": 0.9137,
+     "median_ratio": 0.9126,
+     "n": 7292,
+     "n_events": 253,
+     "share_within_20pct": 0.4853,
+     "sigma_between_event": 0.2641,
+     "sigma_ln": 0.3454,
+     "sigma_within_event": 0.2255
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.8362,
+     "median_ratio": 0.8458,
+     "n": 1584,
+     "n_events": 212,
+     "share_within_20pct": 0.4085,
+     "sigma_between_event": 0.3028,
+     "sigma_ln": 0.3844,
+     "sigma_within_event": 0.2425
+    }
+   },
+   "discrepancy_and_noise": {
+    "all": {
+     "bias_exp_mean_ln": 0.7174,
+     "median_ratio": 0.7222,
+     "n": 7292,
+     "n_events": 253,
+     "share_within_20pct": 0.2983,
+     "sigma_between_event": 0.2727,
+     "sigma_ln": 0.3977,
+     "sigma_within_event": 0.2982
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.8164,
+     "median_ratio": 0.8279,
+     "n": 1584,
+     "n_events": 212,
+     "share_within_20pct": 0.3927,
+     "sigma_between_event": 0.3019,
+     "sigma_ln": 0.3839,
+     "sigma_within_event": 0.2428
+    }
+   },
+   "no_discrepancy": {
+    "all": {
+     "bias_exp_mean_ln": 0.9192,
+     "median_ratio": 0.9169,
+     "n": 7292,
+     "n_events": 253,
+     "share_within_20pct": 0.5336,
+     "sigma_between_event": 0.2646,
+     "sigma_ln": 0.3224,
+     "sigma_within_event": 0.1845
+    },
+    "snr_ge_10": {
+     "bias_exp_mean_ln": 0.8367,
+     "median_ratio": 0.8551,
+     "n": 1584,
+     "n_events": 212,
+     "share_within_20pct": 0.4426,
+     "sigma_between_event": 0.3053,
+     "sigma_ln": 0.3618,
+     "sigma_within_event": 0.2
+    }
+   }
   }
  },
  "store": "raw/v2/dryrun/greens_dry.npz",
  "store_sha256": "6304c5898769a6c310d448259fcae68197a4cafa77dc4b0dd8a975f525bcbfae",
+ "targets": {
+  "note": "M1a's 0.20 holds propagation, noise and the published sources' own error, so it is an upper bound for propagation: the 'without' target is a lower bound for source error",
+  "with_discrepancy": {
+   "between": 0.47,
+   "from": "M1b raw USGS, megathrust, cleaned first-wave metric",
+   "total": 0.62,
+   "within": 0.45
+  },
+  "without_discrepancy": {
+   "between": 0.47,
+   "from": "sqrt(sigma_M1b^2 - sigma_M1a^2), M1b raw USGS megathrust and M1a held-out, both cleaned",
+   "total": 0.587,
+   "within": 0.403
+  }
+ },
  "version": "final-error-1"
 }

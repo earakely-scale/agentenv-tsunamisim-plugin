@@ -392,31 +392,68 @@ The method:
 - For comparison, the within-history spreads magstream had before are 1 km (W-phase centroid) and 0.5–1°
   (mechanism), about 15 and 5 times smaller.
 
-**Check (b)** (`scripts/v2_final_error.py check` writes `data/v2/magstream/final_error_check.json`). This is a
-DRY RUN on the partial store: 255 of 602 unit sources, from the physics agent's earlier receiver set.
+**Check (b)** (`scripts/v2_final_error.py check` writes `data/v2/magstream/final_error_check.json`; decision 15,
+3b and its continuation, point 4). This is a DRY RUN on the partial store: 255 of 602 unit sources.
+
+**Setup.**
 
 - 253 synthetic events, prior draws restricted to the store, Mw 7.50–9.18 with a median of 7.81. 44 events had no
   W-phase release within 24 h, and 3 had a forecast source off the store.
-- The forecast turns a point solution into the prior's median rupture (Allen & Hayes length and width), centred on
-  the unit source nearest the centroid, with uniform slip carrying the moment.
-- Each spread below is of log(forecast peak / true peak), over the DARTs with a true peak of at least 1 cm (8,880
-  DART-events), with M1's peak window.
+- **The forecast is a point source, not a finite fault.** The released final W-phase's Mw and centroid go
+  through the prior's median rupture (Allen & Hayes length and width, uniform slip, centred on the nearest unit
+  source). M1b forecasts from USGS finite faults, so this forecast carries more shape error of its own. The
+  `true_point_source` line, the exact true Mw and centroid through the same recipe, shows how much.
+- **The metric is M1's cleaned first-wave ratio** (`published.fw_peak_clean`): forecast / record, window
+  [onset − 5, onset + 35] min around the forecast's onset, best shift ≤ 5 min, the record's baseline a line through
+  its pre-arrival hour. Both series are taken without the coseismic offset.
+- **Three worlds for the record:**
+  - the true series;
+  - the true series with the generator's station discrepancy (`data/v2/discrepancy/discrepancy.json`);
+  - that plus white noise, its σ drawn per DART from M1a's held-out DARTs (median 4.8 mm).
+- DARTs with a true first-wave peak of at least 1 cm (7,292 DART-events). The SNR ≥ 10 subset has 1,584.
+- The statistics are M1's: σ_ln, and the one-way split by event (method of moments) into σ between and σ within.
 
-| Forecast from | sd of log ratio | Between-event sd | Mean |
-|---|---|---|---|
-| The released final W-phase solution, with the layer | 0.44 | 0.40 | −0.19 |
-| The released solution, without the layer | 0.41 | 0.37 | −0.18 |
-| The exact true point source (shape error alone) | 0.34 | 0.29 | −0.14 |
+**Targets (cleaned metric).**
 
-How to read it:
+- With the discrepancy: M1b raw USGS on megathrust events, 0.62 total (0.47 between, 0.45 within).
+- Without it: √(σ_M1b² − σ_M1a²) with M1a's held-out DARTs, 0.59 total (0.47 between, 0.40 within). M1a's 0.20
+  includes the published sources' own error, so this is a lower bound for source error.
 
-- A forecast from the released solution misses the true DART peaks by 0.44 in log, against σ_src ≈ 0.45 from M1.
-- Most of that is the forecast's own shape error: a uniform median rupture against heterogeneous slip.
-- The released solution's error adds √(0.44² − 0.34²) = 0.27 with the layer, and 0.22 without it.
-- The real σ_src mixes both parts, since a USGS source also has the wrong shape. So the total (0.44) is the closer
-  analogue.
-- This rests on a partial store biased to small events. It is repeated on the full store when greens.npz exists:
-  `scripts/v2_final_error.py check --store <greens.npz>`, which takes seconds.
+| Forecast, record | σ_ln total | σ between | σ within | Median ratio |
+|---|---|---|---|---|
+| Released with layer, true series | 0.42 | 0.39 | 0.20 | 0.90 |
+| Released with layer, with discrepancy | 0.44 | 0.38 | 0.24 | 0.89 |
+| Released with layer, with discrepancy and noise | 0.48 | 0.39 | 0.31 | 0.69 |
+| Same, SNR ≥ 10 | 0.45 | 0.42 | 0.25 | 0.82 |
+| Released without layer, with discrepancy | 0.41 | 0.35 | 0.23 | 0.89 |
+| True point source, true series (shape error alone) | 0.32 | 0.26 | 0.18 | 0.92 |
+| True point source, with discrepancy | 0.35 | 0.26 | 0.23 | 0.91 |
+
+**Reading.**
+
+- **Neither total is reached.** With the discrepancy the world gives 0.44–0.45 against M1b's 0.62. Without it,
+  0.42 against 0.59.
+- **Between events the world comes close:** 0.38–0.42 against 0.47.
+- **Within an event it falls far short:** 0.20–0.25 against 0.40–0.45. This holds even though the forecast here
+  is a cruder point source than M1b's finite fault.
+- The released-solution layer moves the whole source rigidly (centroid, mechanism, Mw), so its error is mostly
+  shared by all of an event's DARTs. It adds only about 0.1 to σ within. The station discrepancy adds about 0.13
+  within (√(0.24² − 0.20²)).
+- So **the within-event source error of an early solution (about 0.40, M1's reading) has no counterpart in the
+  world.** In the real world a USGS finite fault misses the DART-to-DART pattern by about 0.40 beyond
+  propagation. In the world, released solutions know the truth's DART pattern too well, and the forecasting task
+  is easier than reality there.
+- **Options, for the lead:**
+  - A within-event slip-shape error between the truth and the released solutions. For example, a finite-fault
+    product drawn as the truth's slip times an independent log-normal k⁻² field, which reaches DARTs as a
+    DART-to-DART error.
+  - Rougher prior slip (larger α), if the prior is too smooth compared with real ruptures.
+  - Accepting the gap and saying so in the realism notes.
+- The noise rows show that at low SNR the white-noise record biases the peak ratio (median 0.69). The SNR ≥ 10 row
+  is the cleaner comparison.
+- This rests on a partial store biased to small events, with more and farther DARTs per event than M1b's
+  70 DARTs over 11 events. It is repeated on the full store when greens.npz exists:
+  `scripts/v2_final_error.py check --store <greens.npz>`.
 
 **magstream's own tests** pass unchanged. Its held-out gate is not re-run: decision 12 requires a fresh re-test
 later.
