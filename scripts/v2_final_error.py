@@ -659,8 +659,8 @@ def cmd_check(args) -> None:
     if abs(float(store.t_s[1] - store.t_s[0]) - 60.0) > 1e-9:
         raise SystemExit("the check needs a 1-min store (the discrepancy lives on the 1-min lattice)")
     unit_rows = store_unit_rows(store_path)
-    basis = faults.load_basis(ZONE)
-    pr = prior.Prior(prior.load_params(ZONE), basis)
+    basis = faults.load_basis(args.zone)
+    pr = prior.Prior(prior.load_params(args.zone), basis)
     ms = json.loads((DATA / "params.json").read_text())
     layer = json.loads(OUT.read_text())["layer"]
     disc_path = Path(args.discrepancy)
@@ -773,6 +773,7 @@ def main() -> int:
                     help="check: the station-discrepancy parameters (decision 15, continued)")
     ap.add_argument("--m1-summary", default=str(M1_SUMMARY),
                     help="check: M1's residual summary (residuals_m1a_summary.json), for the DART noise levels")
+    ap.add_argument("--zone", default=ZONE, help="check: basis and prior (kuril_kamchatka_r14 for the 4' store)")
     ap.add_argument("--out", default="", help="check: output JSON (default data/v2/magstream/final_error_check.json)")
     a = ap.parse_args()
     {"fetch": cmd_fetch, "fit": cmd_fit, "check": cmd_check}[a.cmd](a)

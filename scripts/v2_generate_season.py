@@ -73,6 +73,32 @@ DEFAULT_INPUTS = {
     "pool": DATA_V2 / "realdays" / "pool.json",
 }
 ZONE = "kuril_kamchatka"
+ZONES = ("kuril_kamchatka", "kuril_kamchatka_r14")     # the 7-row (602 units, 8') and 14-row (1204 units, 4') bases
+
+
+def store_n_src(path: str | Path) -> int:
+    """Unit sources in a packed store, from an array header (no array read)."""
+    import zipfile
+    with zipfile.ZipFile(path) as zf:
+        name = next(n for n in zf.namelist() if n.startswith("G_"))
+        with zf.open(name) as f:
+            v = np.lib.format.read_magic(f)
+            rd = np.lib.format.read_array_header_1_0 if v == (1, 0) else np.lib.format.read_array_header_2_0
+            shape = rd(f)[0]
+    return int(shape[0])
+
+
+def zone_of(n_src: int) -> str:
+    """The basis (and prior parameters) of a store with n_src unit sources: the bases differ in size, so a store's
+    unit count names its basis. A dry-run sub-store keeps the full basis's count in its catalogue (n_src). A count
+    no basis has (the tests' toy stores) gets the default, ZONE."""
+    for z in ZONES:
+        try:
+            if len(faults.load_basis(z).sources) == int(n_src):
+                return z
+        except FileNotFoundError:
+            continue
+    return ZONE
 SITE_GRID = "pacific_4m_c2"
 # PCG64 stream numbers (SeedSequence entropy [season seed, episode index, stream])
 STREAM_DRAW, STREAM_SITE, STREAM_SCEN, STREAM_FINAL = 0, 1, 2, 3
@@ -137,7 +163,8 @@ class Physics:
         self.store = greens.GreensStore(cfg.store, kinds=("dart", "gauge", "zone"))
         self.receivers = json.loads(Path(inp["receivers"]).read_text())["receivers"]
         self.rmap = O.receiver_rows(self.store, self.receivers)
-        self.params = prior.load_params(ZONE)
+        self.zone = zone_of(self.cat.n_src)
+        self.params = prior.load_params(self.zone)
         self.site_table = prior.load_site_table(self.params, SITE_GRID)
         self.ms = json.loads(Path(inp["magstream"]).read_text())
         fe = inp.get("final_error") or ""
@@ -150,7 +177,7 @@ class Physics:
         self.zones = C.zone_table(self.store.ids)
         self.v1_zones = D.load_zones(paths.data_root(None))
         self.gauge_cols = {g: k for k, g in enumerate(self.cat.gauge_ids) if g}
-        self.basis = faults.load_basis(ZONE)
+        self.basis = faults.load_basis(self.zone)
         if self.cat.n_src != self.store.n_src:
             raise SystemExit(f"catalogue has {self.cat.n_src} unit sources, the store {self.store.n_src}")
         if [z["zone_id"] for z in self.zones] != self.cat.zone_ids:
@@ -594,8 +621,11 @@ def pack_units(unit_dir: Path, receivers: list[dict], units: list[int], out: Pat
 
 def build_catalogue(cat_dir: Path, store_path: Path, out: Path, receivers_path: Path, dry_units: Path | None = None,
                     max_n: int | None = None, workers: int = 1) -> dict:
-    basis = faults.load_basis(ZONE)
-    params = prior.load_params(ZONE)
+    zone = ZONE
+    if dry_units is None and Path(store_path).exists():       # a full store's unit count names its basis
+        zone = zone_of(store_n_src(store_path))
+    basis = faults.load_basis(zone)
+    params = prior.load_params(zone)
     table = prior.load_site_table(params, SITE_GRID)
     sc = hindcast.read_npz(cat_dir / "scenarios.npz")
     meta = json.loads(sc.pop("meta").tobytes().decode())

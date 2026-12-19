@@ -67,3 +67,21 @@ def test_prior_density_of_sampler_draws_is_consistent(pr):
     lp_shift = fp.log_perp(u + 0.37)                     # the constant direction carries no shape information
     assert np.allclose(lp, lp_shift)
     assert np.all(np.isfinite(lp))
+
+
+def test_station_information_is_the_larger_sd():
+    """The gate for Laplace components: the larger of the weighted and the plain sd of the stations' log-likelihood
+    over the live particles (0 when the stations do not separate them, whatever the weights)."""
+    rng = np.random.default_rng(5)
+    w = rng.random(50)
+    w /= w.sum()
+    d = rng.normal(3.0, 2.0, 50)
+    m = float(np.sum(w * d))
+    ws = math.sqrt(float(np.sum(w * (d - m) ** 2)))
+    assert math.isclose(RF.Refiner.station_information(w, d), max(ws, float(np.std(d))))
+    assert RF.Refiner.station_information(w, np.full(50, -7.0)) < 1e-12
+    # collapsed weights: the plain sd still shows how sharp the stations are
+    w1 = np.zeros(50)
+    w1[3] = 1.0
+    w1[7] = 1e-12
+    assert RF.Refiner.station_information(w1, d) > 0.0

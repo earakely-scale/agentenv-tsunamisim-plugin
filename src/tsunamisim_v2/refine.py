@@ -18,7 +18,7 @@ posterior itself. This module does it by staged importance sampling, with exact 
   footprint placed over ComCat's location, the hypocentre unit favoured near ComCat's epicentre) and, once
   stations carry signal, a Laplace mixture over footprints: per footprint a Gauss-Newton fit of (u, eps of the
   data gauges) to a Gaussian surrogate of the station likelihood (each 15-min block's discrepancy marginalised with
-  its plug-in covariance), a multivariate-t around it, footprints weighted by their Laplace evidence. The
+  its plug-in covariance), a Gaussian around it, footprints weighted by their Laplace evidence. The
   ComCat-informed prior stays in the mixture (defensive weight). Densities of both are exact, so the weights are.
 - Stages end where the SE certificate (``regret.se_certificate``) first fails on the stage's particles; the next
   stage refits its proposal at that minute. Tables of every minute come from the stage that holds it.
@@ -46,17 +46,19 @@ from . import regret as RG
 VERSION = "v2-refine-0.1"
 N_PARTICLES = 4000
 N_MAX = 16000
-DEFENSIVE = 0.10            # share of the ComCat-informed prior in the mixture once Laplace components exist
+DEFENSIVE = 0.25            # share of the ComCat-informed prior in the mixture once Laplace components exist
 MW_STEP = 0.01              # magnitude grid of the ComCat-informed proposal
 MW_PRIOR_SHARE = 0.10       # share of the plain prior magnitude law in it
 COL_COVER_SHARE = 0.85      # share of footprints placed over ComCat's location column
 HYPO_SD_KM = 40.0           # hypocentre-unit preference around ComCat's epicentre
-NU_T = 8.0                  # degrees of freedom of the Laplace components
+NU_T = math.inf             # Laplace components are Gaussian: a multivariate t's shared radial factor
+                            # wastes most samples in the 50-200 dimensions of (u, eps)
 MAX_FOOTPRINTS = 24
 GN_ITERS = 12
 LOOKAHEAD_MIN = (30, 120, 480, 1e9)
 CHUNK = 512
 DROP_W = 1e-8               # particles whose weight stays below this in a stage get no outcomes (weight set to 0)
+STATION_INFO_NATS = 1.0     # Laplace components only once the stations separate the particles by this much (sd)
 LOG_DMW_DLAMBDA = math.log((2.0 / 3.0) / math.log(10.0))
 
 
@@ -293,7 +295,23 @@ class Refiner:
             lp = lp + cc
         post = np.exp(lp - lp.max())
         post /= post.sum()
-        return {"grid": grid, "post": post, "loc": loc if rel else None, "t": t}
+        loc_ll = self._hypo_loglik(rel, float(grid[int(np.argmax(post))]), loc, t) if rel and loc is not None else None
+        return {"grid": grid, "post": post, "loc": loc if rel else None, "t": t, "loc_ll": loc_ll}
+
+    def _hypo_loglik(self, rel: list[dict], mw: float, loc: tuple, t: float) -> np.ndarray:
+        """ComCat's log-likelihood at t as a function of the hypocentre alone, at each basis unit's centre [n_units]
+        (Mw, centroid and mechanism held at fixed values, so only the origin rows' location terms vary)."""
+        n = len(self.basis.sources)
+        hy = np.array([self.pr._point_in_unit(k, 0.5, 0.5) for k in range(n)])
+        geom_c = np.tile(np.array(loc), (n, 1))
+        mech = np.tile(np.array([float(np.median([u.strike for u in self.basis.sources])), 15.0, 90.0]), (n, 1))
+        cat = O.Catalogue(tag="hypogrid", index=np.arange(n), mw=np.full(n, mw), hypo=hy, centroid=geom_c, mech=mech,
+                          indptr=np.zeros(n + 1, np.int64), units=np.zeros(0, np.int64), slip=np.zeros(0),
+                          n_src=self.store.n_src, zone_ids=[], observed=np.zeros((n, 0), bool),
+                          Y=np.zeros((n, 0, 3)), T_z=np.zeros((n, 0)), T_end=np.zeros((n, 0, 3)), gauge_ids=[],
+                          eps=np.zeros((n, 0)))
+        ll = O.comcat_loglik(rel, cat, self.ph.ms, self.origin, np.array([t]), layer=self.ph.layer)[:, 0]
+        return ll - float(np.max(ll))
 
     # ------------------------------------------------------------------ proposal B: the ComCat-informed prior
     def _q_mw(self, info: dict, mw: np.ndarray) -> np.ndarray:
@@ -378,8 +396,13 @@ class Refiner:
 
     # ------------------------------------------------------------------ hypocentre and site terms
     def _hypo_q(self, info: dict, fp: FP, s: np.ndarray) -> np.ndarray:
+        """Hypocentre unit proposal: the prior's slip x area times ComCat's location likelihood at the unit centres
+        (or a 40 km Gaussian around its latest location), with a 1e-6 floor of the prior."""
         w = s * fp.area
-        if info["loc"] is not None:
+        if info.get("loc_ll") is not None:
+            ll = np.asarray(info["loc_ll"])[fp.units]
+            w = w * np.exp(ll - ll.max()) + 1e-6 * w
+        elif info["loc"] is not None:
             from . import faults
             lat = np.array([self.basis.sources[k].lat for k in fp.units])
             lon = np.array([self.basis.sources[k].lon for k in fp.units])
@@ -411,7 +434,8 @@ class Refiner:
             else:
                 c = comps[int(np.searchsorted(np.cumsum(pis), rng.random() * pis.sum(), side="right")).__index__()
                            if pis.size > 1 else 0]
-                x = c["m"] + c["Lc"] @ rng.standard_normal(c["m"].size) / math.sqrt(rng.chisquare(NU_T) / NU_T)
+                rad = 1.0 if math.isinf(NU_T) else math.sqrt(rng.chisquare(NU_T) / NU_T)
+                x = c["m"] + c["Lc"] @ rng.standard_normal(c["m"].size) / rad
                 f, u = c["f"], x[:c["n"]]
                 e[dcols] = x[c["n"]:]
             fp = self.fp(f)
@@ -462,9 +486,10 @@ class Refiner:
                            T_end=np.full((n, nz, 3), np.nan), gauge_ids=list(cat.gauge_ids), eps=P.eps)
 
     # ------------------------------------------------------------------ exact log-likelihood
-    def loglik(self, cat: O.Catalogue, t_lo: float, t_hi: float, rng) -> tuple[np.ndarray, dict]:
-        """Cumulative log-likelihood [N, T] on the grid up to t_hi (columns past t_hi hold the value at t_hi), and
-        the zone-gauge discrepancy draws (station zone index -> list of draws), conditional on data up to t_lo."""
+    def loglik(self, cat: O.Catalogue, t_lo: float, t_hi: float, rng) -> tuple[np.ndarray, dict, np.ndarray]:
+        """Cumulative log-likelihood [N, T] on the grid up to t_hi (columns past t_hi hold the value at t_hi), the
+        zone-gauge discrepancy draws (station zone index -> list of draws), conditional on data up to t_lo, and the
+        ComCat part of the log-likelihood [N, T] (included in the first)."""
         chunks = [(a, min(cat.n, a + CHUNK)) for a in range(0, cat.n, CHUNK)]
         seeds = rng.integers(0, 2 ** 63 - 1, size=len(chunks))
         jobs = [(a, b, t_lo, t_hi, int(sd)) for (a, b), sd in zip(chunks, seeds, strict=True)]
@@ -475,8 +500,9 @@ class Refiner:
             for z, dd in r[1].items():
                 draws.setdefault(z, []).extend(dd)
         np.cumsum(D, axis=1, out=D)
-        D += O.comcat_loglik(self.rows, cat, self.ph.ms, self.origin, self.grid, layer=self.ph.layer)
-        return D, draws
+        cc = O.comcat_loglik(self.rows, cat, self.ph.ms, self.origin, self.grid, layer=self.ph.layer)
+        D += cc
+        return D, draws, cc
 
     def _loglik_chunk(self, cat: O.Catalogue, a: int, b: int, t_lo: float, t_hi: float, seed: int):
         grid = self.grid
@@ -524,9 +550,19 @@ class Refiner:
         if self.workers <= 1 or len(jobs) <= 1:
             return [getattr(self, name)(cat, *extra, *j) for j in jobs]
         import multiprocessing as mp
+        from concurrent.futures import ProcessPoolExecutor
+        from concurrent.futures.process import BrokenProcessPool
         _POOL_CTX.update(ref=self, name=name, cat=cat, extra=extra)
-        with mp.get_context("fork").Pool(min(self.workers, len(jobs))) as pool:
-            return pool.map(_pool_call, jobs, chunksize=max(1, len(jobs) // (4 * self.workers)))
+        # a worker that dies (on macOS, a forked child touching Accelerate/GCD can) breaks the executor instead of
+        # hanging the run, as multiprocessing.Pool does; then retry once and fall back to this process
+        for attempt in range(2):
+            try:
+                with ProcessPoolExecutor(min(self.workers, len(jobs)), mp_context=mp.get_context("fork")) as ex:
+                    return list(ex.map(_pool_call, jobs, chunksize=max(1, len(jobs) // (4 * self.workers))))
+            except BrokenProcessPool:
+                self.log(f"{name}: a worker died (attempt {attempt + 1}); retrying")
+        self.log(f"{name}: running in this process")
+        return [getattr(self, name)(cat, *extra, *j) for j in jobs]
 
     # ------------------------------------------------------------------ zone outcomes
     def outcomes(self, cat: O.Catalogue, P: Particles, draws: dict, rng, need: np.ndarray) -> None:
@@ -589,19 +625,32 @@ class Refiner:
                 ob[r, i], ce[r, i] = rec["observed"], rec["censored"]
         return Y, Tz, Te, ob, ce
 
-    def has_signal(self, P: Particles, W: np.ndarray, t: float) -> bool:
-        """Whether, at t, some station's released data reach the arrival of the weighted particles' signal (for at
-        least 1% of the weight): before that the stations add nothing a Laplace fit could use."""
-        Sm = self.slip_matrix(P)
-        for stn in self.stations:
-            n = int(np.searchsorted(stn["seq"]["avail"], t, side="right"))
-            if n == 0:
-                continue
-            k_last = int(stn["seq"]["lags_k"][n - 1, 0])
-            Tarr = Dz.arrival_index(np.asarray(Sm @ stn["U"]))
-            if float(W[Tarr <= k_last].sum()) >= 0.01:
-                return True
-        return False
+    @staticmethod
+    def station_information(W: np.ndarray, d_st: np.ndarray) -> float:
+        """How far the stations already separate the particles: the larger of the weighted and the plain sd (nats)
+        of their log-likelihood d_st [N] over the particles with weight W > 0. The plain sd matters when the weights
+        have collapsed, where the weighted one is near 0 however sharp the stations are. Below STATION_INFO_NATS the
+        ComCat-informed prior is the better proposal and no Laplace components are fitted."""
+        live = W > 0
+        if live.sum() < 2:
+            return 0.0
+        w, d = W[live] / W[live].sum(), d_st[live]
+        m = float(np.sum(w * d))
+        return max(math.sqrt(max(float(np.sum(w * (d - m) ** 2)), 0.0)), float(np.std(d)))
+
+    def cc_footprint(self, f: Footprint, u: np.ndarray, t: float) -> float:
+        """log of ComCat's likelihood at t for footprint f with log-slips u, the hypocentre summed over the
+        footprint's units with the prior's weights (slip x area; each unit at its centre)."""
+        fp = self.fp(f)
+        s = np.exp(u)
+        lpk = np.log(s * fp.area / float(np.sum(s * fp.area)))
+        n = fp.n
+        hy = np.array([self.pr._point_in_unit(int(k), 0.5, 0.5) for k in fp.units])
+        P = Particles(f=[f] * n, u=[u] * n, hypo_unit=np.asarray(fp.units), hypo=hy, eps=np.zeros((n, self.G)),
+                      log_p=np.zeros(n), log_q=np.zeros(n))
+        cc = O.comcat_loglik(self.rows, self.catalogue(P), self.ph.ms, self.origin, np.array([t]),
+                             layer=self.ph.layer)[:, 0]
+        return float(logsumexp(lpk + cc))
 
     # ------------------------------------------------------------------ Laplace components
     def surrogate_data(self, t: float, units: np.ndarray) -> list[dict]:
@@ -759,7 +808,15 @@ class Refiner:
                 comps.append(c)
         if not comps:
             return []
-        ev = np.array([c["evid"] for c in comps])
+        # footprint weights: Laplace evidence with ComCat's magnitude term swapped for its full likelihood (location,
+        # mechanism, magnitude) at the fitted slips, the hypocentre summed out
+        mwg, mwlp = info["grid"], np.log(np.maximum(info["post"], 1e-300)) - log_mw_pdf(self.pr, info["grid"])
+        for c in comps:
+            u = c["m"][:c["n"]]
+            c["evid_cc"] = (c["evid"] - float(np.interp(mw_of(self.fp(c["f"]), u), mwg, mwlp))
+                            + self.cc_footprint(c["f"], u, t))
+        ev = np.array([c["evid_cc"] for c in comps])
+        ev = np.where(np.isfinite(ev), ev, -np.inf)
         pi = np.exp(ev - ev.max())
         pi /= pi.sum()
         for c, p in zip(comps, pi, strict=True):
@@ -775,14 +832,16 @@ class Refiner:
         stages = []
         comps: list[dict] = []
         k = 0
-        prevP, prevW = None, None
+        prevP, nextW, next_info = None, None, 0.0
         N = self.N
         while k < T and len(stages) < max_stages:
             t0 = time.time()
             tk = float(grid[k])
             info = self.comcat_info(tk)
-            if prevP is not None and self.has_signal(prevP, prevW, tk):
-                comps = self.components(prevP, prevW, tk, info, comps)
+            if prevP is not None and next_info >= STATION_INFO_NATS:
+                comps = self.components(prevP, nextW, tk, info, comps)
+            else:
+                comps = []
             t_fit = time.time() - t0
             P = self.draw(info, comps, N, self.rng)
             cat = self.catalogue(P)
@@ -791,7 +850,7 @@ class Refiner:
             dropped = 0.0
             for la in LOOKAHEAD_MIN:
                 t_hi = min(float(grid[-1]), tk + 60.0 * la)
-                D, draws = self.loglik(cat, tk, t_hi, self.rng)
+                D, draws, cc = self.loglik(cat, tk, t_hi, self.rng)
                 j_hi = int(np.searchsorted(grid, t_hi, side="right"))
                 lw = D[:, k:j_hi] + (P.log_p - P.log_q)[:, None]
                 W = O.posterior(lw, inplace=True)
@@ -835,7 +894,15 @@ class Refiner:
                 N = min(N_MAX, 2 * N)
             elif ok0 and N > self.N and stages[-1]["ess_start"] > 4000:
                 N = max(self.N, N // 2)
-            prevP, prevW = P, W[:, m - 1]
+            # the exact weights of these particles at the next stage's first minute (when the window reaches it):
+            # footprints for the next components, and the stations' information there
+            prevP = P
+            if m < W.shape[1]:
+                nextW = W[:, m]
+                next_info = self.station_information(nextW, D[:, end] - cc[:, end])
+            else:
+                nextW, next_info = W[:, m - 1], 0.0
+            stages[-1]["station_info_next"] = round(next_info, 2)
             k = end
         res_tb = {kk: tb[kk].astype(np.float32) for kk in (*O.TABLE_KEYS, "p_se")}
         res_tb["ess"] = tb["ess"]
@@ -875,6 +942,8 @@ def _log_mvt(x: np.ndarray, c: dict) -> float:
     d = x.size
     z = np.linalg.solve(c["Lc"], x - c["m"])
     q = float(z @ z)
+    if math.isinf(NU_T):
+        return -0.5 * d * math.log(2 * math.pi) - 0.5 * c["logdet"] - 0.5 * q
     return (math.lgamma(0.5 * (NU_T + d)) - math.lgamma(0.5 * NU_T) - 0.5 * d * math.log(NU_T * math.pi)
             - 0.5 * c["logdet"] - 0.5 * (NU_T + d) * math.log1p(q / NU_T))
 

@@ -87,14 +87,23 @@ def make_policy(name: str, oracle_path: Path) -> REF.Policy:
     return BayesPolicy(oracle_path) if name == "bayes" else REF.make_policy(name)
 
 
+def oracle_path(season_dir: Path, mrow: dict) -> Path:
+    """The episode's oracle tables: the continuous refinement's (``scripts/v2_refine.py``, decision 8) when it ran
+    the whole episode, else the generator's catalogue tables."""
+    ref = season_dir / "refined" / f"{mrow['episode_id']}.npz"
+    if ref.exists() and O.read_result(ref).meta.get("complete"):
+        return ref
+    if mrow.get("oracle") is None:
+        raise ValueError(f"{mrow['episode_id']}: built with V2_SKIP_ORACLE=1 and not refined: no oracle tables")
+    return season_dir / mrow["oracle"]["path"]
+
+
 def play_episode(season_dir: Path, mrow: dict, policies=POLICIES, settings: dict | None = None,
                  keep_logs: bool = False) -> dict:
     """One episode: every policy through V1's Session; regret, expected and realised cost per policy."""
     root = season_dir / "root"
     eid = mrow["episode_id"]
-    if mrow.get("oracle") is None:
-        raise ValueError(f"{eid}: built with V2_SKIP_ORACLE=1 (diagnostic season): no oracle tables to play against")
-    opath = season_dir / mrow["oracle"]["path"]
+    opath = oracle_path(season_dir, mrow)
     res = O.read_result(opath)
     zones = D.load_zones(root)
     zone_ids = [z["zone_id"] for z in zones]
@@ -201,7 +210,7 @@ def oracle_quality(season_dir: Path, man: dict) -> dict:
     catalogue mode the collapse of the weights is the exact posterior, so no certificate applies."""
     ess, cert = [], []
     for r in man["episodes"]:
-        res = O.read_result(season_dir / r["oracle"]["path"])
+        res = O.read_result(oracle_path(season_dir, r))
         m = np.rint((res.t_grid - res.origin) / 60.0).astype(int)
         e = np.asarray(res.tables["ess"], np.float64)
         ess.append([float(e[np.flatnonzero(m >= k)[0]]) if (m >= k).any() else float("nan") for k in ESS_MINUTES])
@@ -233,7 +242,7 @@ def sbc(season_dir: Path, max_n: int = 500) -> dict:
     root = season_dir / "root"
     ps, ys = [], []
     for r in rows:
-        res = O.read_result(season_dir / r["oracle"]["path"])
+        res = O.read_result(oracle_path(season_dir, r))
         truth = D.load_truth(root, r["episode_id"])
         p, y = O.sbc_pairs(res, O.truth_hits(truth, res.zone_ids, res.horizon))
         ps.append(p)
