@@ -298,11 +298,13 @@ class LinearSWE:
         self.t = self.nstep * self.dt
 
     def run(self, t_end_s: float, stations: list[Station], out_dt_s: float = 60.0, track_max: bool = True,
-            progress=None):
+            progress=None, forcing=None):
         """Advance from the current state to ``t_end_s`` and sample eta at the stations every ``out_dt_s``.
 
         Returns (times (n_out,), series (n_sta, n_out), max_abs_eta (ny, nx) or None); the first sample is the
-        current state. ``out_dt_s`` must be a multiple of dt."""
+        current state. ``out_dt_s`` must be a multiple of dt. ``forcing`` (optional) moves the sea surface during the
+        run, e.g. a kinematic rupture: after each step from t0 to t1 while t0 < ``forcing.t_end_s``,
+        ``forcing.increment(t0, t1)`` returns (row slice, column slice, delta eta) added on the wet cells."""
         k_out = round(out_dt_s / self.dt)
         if abs(k_out * self.dt - out_dt_s) > 1e-9:
             raise ValueError("out_dt_s must be a multiple of dt")
@@ -315,7 +317,11 @@ class LinearSWE:
         series[:, 0] = self.eta[jj, ii]
         for k in range(1, n_out):
             for _ in range(k_out):
+                t0 = self.t
                 self.step()
+                if forcing is not None and t0 < forcing.t_end_s:
+                    js, is_, d = forcing.increment(t0, self.t)
+                    self.eta[js, is_] += np.where(self.wet[js, is_], d, 0.0)
             series[:, k] = self.eta[jj, ii]
             if track_max:
                 np.maximum(emax, np.abs(self.eta), out=emax)

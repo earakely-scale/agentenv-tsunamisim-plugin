@@ -8,13 +8,15 @@ predict held-out DART first waves: its spread is the source-error model of the s
 
 Steps (outputs under runs/v2/, git-ignored):
 
-  fetch   download every pinned file of data/v2/hindcast/published_sources.json and, if present, the local
-          raw/v2/published/pending_sources.json (build User-Agent), verify SHA-256, extract zip members
+  fetch   download every pinned file of data/v2/hindcast/published_sources.json (build User-Agent) into
+          raw/v2/published/, verify SHA-256, extract zip members
   check   per source: subfaults, moment, max slip, peak uplift and subsidence (Okada on a 0.02 deg grid and the 4'
           initial condition actually used), against the paper's stated values -> runs/v2/m1/m1a_sources.json
   run     24-h 4' runs of every source (and the no-horizontal-term variant of sources that use it)
-          -> runs/v2/hindcast/<tag>_pub/<source id>/
-  gate    the M1a gate -> runs/v2/m1/m1a.json, m1a.md (also printed)
+          -> runs/v2/hindcast/<tag>_pub[_hzall][_kin]/<source id>/
+          ladder switches (round-4 diagnosis): --kajiura, --horizontal-all, --kinematic; --grid for 2'
+  gate    the M1a gate -> runs/v2/m1/m1a.json, m1a.md (also printed); with ladder switches m1a_<tag>.json, and
+          --dispersion applies the far-field dispersion phase correction to the modelled DART series (_disp)
   m1b     held-out first-wave log-ratio statistics of the raw-USGS and round-3 lines -> runs/v2/m1/m1b.json, .md
   all     every step in order
 
@@ -35,7 +37,7 @@ import sys
 import time
 import urllib.request
 import zipfile
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -92,8 +94,38 @@ def cmd_fetch() -> None:
 
 # ------------------------------------------------------------------ sources
 
+@dataclass(frozen=True)
+class Opts:
+    """Solver-upgrade ladder switches (docs/v2/hindcast.md, round 4 diagnosis). The Kajiura filter lives in the
+    HindcastConfig (``kajiura``, tag ``_kj``); these two are per-source choices of M1a."""
+    horizontal_all: bool = False     # the horizontal-motion term on every slip source, not only where its authors used it
+    kinematic: bool = False          # rupture timing: the FSP's TRUP/RISE, or the paper's rupture front (``kinematic``)
+    dispersion: bool = False         # gate only: far-field dispersion phase correction of the modelled DART series
+
+    def suffix(self) -> str:
+        return ("_hzall" if self.horizontal_all else "") + ("_kin" if self.kinematic else "")
+
+
+OPTS = Opts()
+
+
+def run_tag(cfg: hindcast.HindcastConfig, opts: Opts = OPTS) -> str:
+    return f"{cfg.tag()}_pub{opts.suffix()}"
+
+
+def source_dir(src: dict, cfg: hindcast.HindcastConfig, opts: Opts = OPTS) -> Path:
+    """The run directory of a source under the ladder switches, dropping the switches that do not change it (so an
+    unchanged source is run once and shared): the Kajiura filter and the horizontal term touch slip sources only,
+    --horizontal-all only those whose authors did not use the term, --kinematic only sources with rupture timing."""
+    fsp = src["kind"] == "fsp"
+    timed = fsp and (bool(src.get("kinematic")) or any(s.t_rup_s > 0 for s in published.subfaults(src)))
+    eff = Opts(horizontal_all=opts.horizontal_all and fsp and not src.get("horizontal"),
+               kinematic=opts.kinematic and timed)
+    return m1.OUT_H / run_tag(replace(cfg, kajiura=cfg.kajiura and fsp), eff) / src["id"]
+
+
 def variants() -> list[dict]:
-    """Every source to run: the manifests' sources, plus a no-horizontal-term variant of those that use the term
+    """Every source to run: the manifest's sources, plus a no-horizontal-term variant of those that use the term
     (sensitivity, not gated)."""
     out = []
     for s in published.load_sources():
@@ -104,10 +136,41 @@ def variants() -> list[dict]:
     return out
 
 
-def source_eta0(src: dict, grid, cfg: hindcast.HindcastConfig) -> tuple[np.ndarray, dict]:
+def source_horizontal(src: dict, opts: Opts = OPTS) -> bool:
+    return src["kind"] == "fsp" and (bool(src.get("horizontal")) or opts.horizontal_all)
+
+
+def source_kinematic(src: dict, sfs: list, grid, cfg: hindcast.HindcastConfig, opts: Opts = OPTS):
+    """The kinematic source of a slip model, or None (static: no timing in the file or the manifest)."""
+    if not opts.kinematic or src["kind"] != "fsp":
+        return None, None
+    cfg_h = replace(cfg, horizontal=source_horizontal(src, opts))
+    if any(s.t_rup_s > 0 for s in sfs):
+        return hindcast.kinematic_source(sfs, grid, cfg_h), {"timing": "fsp TRUP/RISE"}
+    kin = src.get("kinematic")
+    if not kin:
+        return None, None
+    ev = hindcast.event_record(src["event_id"])
+    lat0, lon0, z0 = ev["lat"], ev["lon"], float(ev.get("depth_km") or 25.0)
+    t0 = []
+    for s in sfs:
+        dh = _gc_km(lat0, lon0, s.lat, s.lon)
+        t0.append(math.hypot(dh, s.depth_km - z0) / kin["vr_km_s"])
+    rise = np.full(len(sfs), float(kin["spread_s"]))
+    return (hindcast.kinematic_source(sfs, grid, cfg_h, t0_s=np.array(t0), rise_s=rise),
+            {"timing": f"rupture front {kin['vr_km_s']} km/s from the hypocentre, slip spread over {kin['spread_s']} s"})
+
+
+def _gc_km(lat1, lon1, lat2, lon2) -> float:
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    a = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lon2 - lon1) / 2) ** 2
+    return 2 * 6371.0 * math.asin(min(1.0, math.sqrt(a)))
+
+
+def source_eta0(src: dict, grid, cfg: hindcast.HindcastConfig, opts: Opts = OPTS) -> tuple[np.ndarray, dict]:
     if src["kind"] == "fsp":
         sfs = published.subfaults(src)
-        eta0 = hindcast.initial_condition(sfs, grid, replace(cfg, horizontal=bool(src.get("horizontal"))))
+        eta0 = hindcast.initial_condition(sfs, grid, replace(cfg, horizontal=source_horizontal(src, opts)))
         rep = ffm.geometry_report(sfs)
         mu = (src.get("paper_values") or {}).get("rigidity_pa") or 4.0e10
         meta = {"n_subfaults": rep["n_subfaults"], "n_segments": rep["n_segments"], "max_slip_m": rep["max_slip_m"],
@@ -139,7 +202,7 @@ def cmd_check(cfg: hindcast.HindcastConfig) -> dict:
     out = {}
     for src in variants():
         eta0, meta = source_eta0(src, grid, cfg)
-        row = {"event": src["event_id"], "role": src["role"], "kind": src["kind"], "manifest": src["manifest"],
+        row = {"event": src["event_id"], "role": src["role"], "kind": src["kind"], "licence_explicit": bool(src.get("licence_explicit")),
                "horizontal": bool(src.get("horizontal")), "paper": src.get("paper_values"), **meta,
                "eta0_4m_max_m": float(eta0.max()), "eta0_4m_min_m": float(eta0.min())}
         if src["kind"] == "fsp":
@@ -159,8 +222,9 @@ def cmd_check(cfg: hindcast.HindcastConfig) -> dict:
 _W: dict = {}
 
 
-def _init(cfg_dict: dict) -> None:
+def _init(cfg_dict: dict, opts_dict: dict) -> None:
     _W["cfg"] = hindcast.HindcastConfig(**cfg_dict)
+    _W["opts"] = Opts(**opts_dict)
     _W["model"] = None
 
 
@@ -170,22 +234,40 @@ def _job(src: dict):
     if _W["model"] is None:
         _W["model"] = hindcast.make_model(cfg)
     model = _W["model"]
-    eta0, meta = source_eta0(src, model.grid, cfg)
+    opts = _W["opts"]
+    eta0, meta = source_eta0(src, model.grid, cfg, opts)
+    forcing, kmeta = (source_kinematic(src, published.subfaults(src), model.grid, cfg, opts)
+                      if src["kind"] == "fsp" else (None, None))
+    if forcing is not None:
+        eta0 = forcing.initial(eta0.shape)
+        meta = {**meta, "kinematic": {**kmeta, "t_end_s": forcing.t_end_s}}
     smeta = {"kind": "published", "source_id": src["id"], "citation": src["citation"], "licence": src["licence"],
-             "manifest": src["manifest"], "horizontal": bool(src.get("horizontal")),
+             "licence_explicit": bool(src.get("licence_explicit")), "horizontal": source_horizontal(src, opts),
+             "kajiura": bool(cfg.kajiura and src["kind"] == "fsp"),
              "files": [{k: f[k] for k in ("name", "sha256")} for f in src["files"] if f["name"] == src["source_file"]],
              **meta}
-    out_dir = m1.OUT_H / f"{cfg.tag()}_pub" / src["id"]
-    run = hindcast.run_event(src["event_id"], cfg, out_dir, eta0=eta0, source_meta=smeta, model=model)
+    out_dir = source_dir(src, cfg, opts)
+    run = hindcast.run_event(src["event_id"], cfg, out_dir, eta0=eta0, source_meta=smeta, model=model, forcing=forcing)
     m = metrics.event_metrics(out_dir, hindcast.V1_DATA)
     (out_dir / "metrics.json").write_text(json.dumps(m, indent=1, sort_keys=True) + "\n")
     return src["id"], time.time() - t0, run["n_steps"]
 
 
-def cmd_run(cfg: hindcast.HindcastConfig, workers: int, only: set[str] | None = None) -> None:
-    jobs = [s for s in variants() if only is None or s["id"] in only]
+def cmd_run(cfg: hindcast.HindcastConfig, workers: int, only: set[str] | None = None, opts: Opts = OPTS) -> None:
+    jobs = []
+    for s in variants():
+        if only is not None and s["id"] not in only:
+            continue
+        d = source_dir(s, cfg, opts)
+        if d.parent.name != run_tag(cfg, opts) and (d / "metrics.json").exists():
+            log(f"run {s['id']}: unchanged by the switches, shares {d.parent.name}")
+            continue
+        jobs.append(s)
+    if not jobs:
+        return
     t0 = time.time()
-    with mp.get_context("fork").Pool(min(workers, len(jobs)), initializer=_init, initargs=(asdict(cfg),)) as pool:
+    with mp.get_context("fork").Pool(min(workers, len(jobs)), initializer=_init,
+                                     initargs=(asdict(cfg), asdict(opts))) as pool:
         for sid, wall, n in pool.imap_unordered(_job, jobs):
             log(f"run {sid}: {n} steps, {wall:.0f} s")
     log(f"run: {len(jobs)} runs, {time.time() - t0:.0f} s wall")
@@ -193,12 +275,36 @@ def cmd_run(cfg: hindcast.HindcastConfig, workers: int, only: set[str] | None = 
 
 # ------------------------------------------------------------------ first-wave rows
 
-def fw_rows(run_dir: Path, in_sample: set[str] | None, exclude: set[str] = frozenset()) -> list[dict]:
+def _dispersion_fn(run: dict, grid, lat0: float, lon0: float, lat1: float, lon1: float):
+    """delay(omega) of the path from (lat0, lon0) to (lat1, lon1) on the run's grid (published.dispersion_delay)."""
+    mlat, mlon, ds, th = published.great_circle_path(lat0, lon0, lat1, lon1)
+    j = np.clip(np.round((mlat - grid.lat0) / grid.d).astype(int), 0, grid.ny - 1)
+    i = np.clip(np.round(((mlon - grid.lon0) % 360.0) / grid.d).astype(int), 0, grid.nx - 1)
+    h = -grid.z[j, i]
+    dy, _ = hindcast.kaj.grid_spacing_m(grid.d, 0.0)
+    dx = dy * np.cos(np.radians(mlat))
+    sf = float(run["config"].get("speed_factor", 1.0))
+    return lambda om: published.dispersion_delay(om, h, ds, dx, dy, th, float(run["dt_s"]), sf)
+
+
+_GRIDS: dict = {}
+
+
+def fw_rows(run_dir: Path, in_sample: set[str] | None, exclude: set[str] = frozenset(),
+            dispersion: bool = False) -> list[dict]:
     """One row per DART the hindcast metric marks usable: the metric's fields plus the first-wave comparison
-    (published.fw_peak). ``in_sample``: the DARTs the source used (None: unknown); ``exclude``: left out."""
+    (published.fw_peak). ``in_sample``: the DARTs the source used (None: unknown); ``exclude``: left out;
+    ``dispersion``: the modelled series get the far-field dispersion phase correction first."""
     m = json.loads((run_dir / "metrics.json").read_text())
     run = json.loads((run_dir / "run.json").read_text())
     eta = hindcast.read_npz(run_dir / "series.npz")["eta"]
+    if dispersion:
+        gp = str(hindcast.REPO_ROOT / run["grid"]["path"])
+        if gp not in _GRIDS:
+            _GRIDS[gp] = hindcast.load_grid(gp, run["grid"]["coarsen"])
+        grid = _GRIDS[gp]
+        ev = hindcast.event_record(run["event_id"])
+        sta = {s["id"]: s for s in run["stations"]}
     idx = {st["id"]: k for k, st in enumerate(run["stations"])}
     eid = run["event_id"]
     recs, origin = m1.dart_records(eid), m1.origin_of(eid)
@@ -207,6 +313,9 @@ def fw_rows(run_dir: Path, in_sample: set[str] | None, exclude: set[str] = froze
         if d.get("status") != "ok" or d["station"] in exclude:
             continue
         mod = np.asarray(eta[idx[f"dart:{d['station']}"]], dtype=float)
+        if dispersion:
+            s = sta[f"dart:{d['station']}"]
+            mod = published.apply_delay(mod, 60.0, _dispersion_fn(run, grid, ev["lat"], ev["lon"], s["lat"], s["lon"]))
         obs, _ = metrics.dart_observed_series(recs[d["station"]], origin, mod.size)
         role = "unknown" if in_sample is None else ("in-sample" if d["station"] in in_sample else "held-out")
         rows.append({"event": eid, "station": d["station"], "role": role, "distance_km": d.get("distance_km"),
@@ -234,21 +343,22 @@ def _dart_block(rows: list[dict]) -> dict:
 
 # ------------------------------------------------------------------ M1a gate
 
-def m1a_gate(cfg: hindcast.HindcastConfig) -> dict:
-    tag = f"{cfg.tag()}_pub"
+def m1a_gate(cfg: hindcast.HindcastConfig, opts: Opts = OPTS) -> dict:
+    tag = run_tag(cfg, opts)
     region = m1._region_of()
-    res = {"tag": tag, "lines": {}}
+    res = {"tag": tag, "opts": asdict(opts), "kajiura": cfg.kajiura, "lines": {}}
     for line, roles in (("m1a", ("m1a",)), ("sensitivity", ("sensitivity",))):
-        srcs = [s for s in variants() if s["role"] in roles and (m1.OUT_H / tag / s["id"] / "metrics.json").exists()]
+        srcs = [s for s in variants() if s["role"] in roles and (source_dir(s, cfg, opts) / "metrics.json").exists()]
         ev_rows, all_rows, all_pairs = {}, [], []
         for s in srcs:
-            rd = m1.OUT_H / tag / s["id"]
+            rd = source_dir(s, cfg, opts)
             ins = None if s.get("in_sample_darts") is None else set(s["in_sample_darts"])
-            rows = fw_rows(rd, ins)
+            rows = fw_rows(rd, ins, dispersion=opts.dispersion)
             pairs = m1._gauge_pairs(json.loads((rd / "metrics.json").read_text()))
             if line == "sensitivity":          # each variant against its own event's gauges only
                 pairs = [{**p, "event": s["id"]} for p in pairs]
-            ev_rows[s["id"]] = {"event": s["event_id"], "manifest": s["manifest"], "rows": rows, "pairs": pairs,
+            ev_rows[s["id"]] = {"event": s["event_id"], "licence_explicit": bool(s.get("licence_explicit")),
+                                "run_dir": rd.parent.name, "rows": rows, "pairs": pairs,
                                 "dart_all": _dart_block(rows),
                                 "dart_in_sample": _dart_block([r for r in rows if r["role"] != "held-out"]),
                                 "dart_held_out": _dart_block([r for r in rows if r["role"] == "held-out"]),
@@ -272,7 +382,7 @@ def m1a_gate(cfg: hindcast.HindcastConfig) -> dict:
                                                                                          "kappa": None},
                 "gauge_uncorrected": sitefactor.gate_aida(withf, corrected=False) if withf else {"n": 0},
                 "gauge_pairs": withf,
-                "redistributable_only": _subset_summary([e for e in ev_rows.values() if e["manifest"] == "repository"]),
+                "explicit_licence_only": _subset_summary([e for e in ev_rows.values() if e["licence_explicit"]]),
             }
         else:
             for er in ev_rows.values():
@@ -331,8 +441,8 @@ def m1a_markdown(res: dict) -> str:
         out.append(f"| {k[5:]} | {d['n']} | {_f(d.get('median_ratio'))} | {d.get('within_20pct')} "
                    f"({_f(100 * d['share_within_20pct'], '{:.0f}')}%) | {d.get('within_50pct')} | "
                    f"{_f(d.get('bias_exp_mean_ln'))} | {_f(d.get('sigma_ln'))} | {_f(d.get('gate_window_median'))} |")
-    rd = L["redistributable_only"]
-    out.append(f"\nRedistributable sources only ({rd['n_sources']}): first-wave median "
+    rd = L["explicit_licence_only"]
+    out.append(f"\nSources with an explicit licence only ({rd['n_sources']}, informational): first-wave median "
                f"{_f(rd['dart_all'].get('median_ratio'))}, {rd['dart_all'].get('within_20pct')}/"
                f"{rd['dart_all'].get('n')} within 20%, far field {rd['arrivals']['far_within_3pct']}/"
                f"{rd['arrivals']['n_far']}.")
@@ -352,11 +462,18 @@ def m1a_markdown(res: dict) -> str:
     return "\n".join(out)
 
 
-def cmd_gate(cfg: hindcast.HindcastConfig) -> dict:
-    res = m1a_gate(cfg)
-    write_json(m1.M1 / "m1a.json", res)
+def gate_name(cfg: hindcast.HindcastConfig, opts: Opts = OPTS) -> str:
+    """m1a for the baseline line, else m1a_<run tag>[_disp]."""
+    base = run_tag(cfg, opts) == run_tag(hindcast.HindcastConfig(), Opts())
+    return ("m1a" if base else f"m1a_{run_tag(cfg, opts)}") + ("_disp" if opts.dispersion else "")
+
+
+def cmd_gate(cfg: hindcast.HindcastConfig, opts: Opts = OPTS) -> dict:
+    res = m1a_gate(cfg, opts)
+    name = gate_name(cfg, opts)
+    write_json(m1.M1 / f"{name}.json", res)
     md = m1a_markdown(res)
-    (m1.M1 / "m1a.md").write_text(md + "\n")
+    (m1.M1 / f"{name}.md").write_text(md + "\n")
     print(md)
     return res
 
@@ -417,19 +534,24 @@ def main() -> None:
     ap.add_argument("--block-rows", type=int, default=0)
     ap.add_argument("--sources", default="", help="run: only these source ids (comma-separated)")
     ap.add_argument("--m1-dir", default="", help="outputs (json/md) here instead of runs/v2/m1")
+    ap.add_argument("--kajiura", action="store_true", help="ladder: Kajiura filter on slip sources")
+    ap.add_argument("--horizontal-all", action="store_true", help="ladder: horizontal-motion term on every slip source")
+    ap.add_argument("--kinematic", action="store_true", help="ladder: rupture timing where the source gives it")
+    ap.add_argument("--dispersion", action="store_true", help="gate: far-field dispersion phase correction")
     args = ap.parse_args()
+    opts = Opts(horizontal_all=args.horizontal_all, kinematic=args.kinematic, dispersion=args.dispersion)
     if args.m1_dir:
         m1.M1 = Path(args.m1_dir).resolve()
     cfg = hindcast.HindcastConfig(grid_path=str(Path(args.grid).resolve()), threads=args.threads,
-                                  block_rows=args.block_rows)
+                                  block_rows=args.block_rows, kajiura=args.kajiura)
     if args.cmd in ("fetch", "all"):
         cmd_fetch()
     if args.cmd in ("check", "all"):
         cmd_check(cfg)
     if args.cmd in ("run", "all"):
-        cmd_run(cfg, args.workers, {s for s in args.sources.split(",") if s} or None)
+        cmd_run(cfg, args.workers, {s for s in args.sources.split(",") if s} or None, opts)
     if args.cmd in ("gate", "all"):
-        cmd_gate(cfg)
+        cmd_gate(cfg, opts)
     if args.cmd in ("m1b", "all"):
         cmd_m1b(cfg)
 

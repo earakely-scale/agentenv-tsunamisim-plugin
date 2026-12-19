@@ -2,12 +2,10 @@
 (docs/v2/PLAN.md, decision 10; docs/v2/hindcast.md, round 4).
 
 M1a runs the solver from slip models (or initial sea surfaces) that their authors inverted from tsunami records, so a
-miss is the solver's and not our 2-3-DART inversion's. Each source is pinned by URL and SHA-256 in a manifest:
-
-  - ``data/v2/hindcast/published_sources.json``: sources whose licence allows redistribution with attribution;
-  - ``raw/v2/published/pending_sources.json`` (outside the repository): sources whose terms do not clearly allow it
-    (SRCMOD asks only for acknowledgement). They are listed for the lead with the terms quoted and are used for the
-    test only from a local download; no byte of them is in the repository.
+miss is the solver's and not our 2-3-DART inversion's. Each source is pinned by URL and SHA-256 in the manifest
+``data/v2/hindcast/published_sources.json``; its files live under ``raw/v2/published/`` and ship in the bundle. Sources
+with an explicit licence (CC0, CC-BY) have ``licence_explicit`` true; the SRCMOD ones state no licence (their terms
+are quoted in ``terms_text``) and are redistributed at the maintainer's decision of 2026-12-18.
 
 A source entry gives the event, the citation, the licence, the DARTs its authors inverted (``in_sample_darts``; the
 other DARTs are held out), the file to read and how:
@@ -39,7 +37,6 @@ from .swe import Grid
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = REPO_ROOT / "data" / "v2" / "hindcast" / "published_sources.json"
-PENDING = REPO_ROOT / "raw" / "v2" / "published" / "pending_sources.json"
 FW_MIN_COVERAGE = 0.8
 RATIO_BAND_20 = (0.8, 1.2)
 RATIO_BAND_50 = (0.5, 1.5)
@@ -55,15 +52,9 @@ def sha256_file(path: str | Path) -> str:
     return h.hexdigest()
 
 
-def load_sources(include_pending: bool = True) -> list[dict]:
-    """Every source of the repository manifest, then of the local pending manifest if present."""
-    out = []
-    for path, origin in ((MANIFEST, "repository"), (PENDING, "pending")):
-        if origin == "pending" and (not include_pending or not path.exists()):
-            continue
-        for s in json.loads(path.read_text())["sources"]:
-            out.append({**s, "manifest": origin})
-    return out
+def load_sources() -> list[dict]:
+    """Every source of the manifest."""
+    return json.loads(MANIFEST.read_text())["sources"]
 
 
 def file_entry(src: dict, name: str) -> dict:
@@ -205,3 +196,94 @@ def ratio_stats(rows: list[dict], key: str = "fw_ratio") -> dict:
         out["sigma_between_event"] = math.sqrt(max(s2b, 0.0))
         out["event_bias"] = {e: float(math.exp(np.mean(v))) for e, v in sorted(by_ev.items())}
     return out
+
+
+# ------------------------------------------------------------------ far-field dispersion (diagnosis, M1a round 4)
+
+G = 9.81
+
+
+def k_physical(omega: np.ndarray, h: np.ndarray, c_scale: float = 1.0) -> np.ndarray:
+    """Wavenumber of linear water waves, omega^2 = c_scale^2 g k tanh(k h) (c_scale: the solver's speed factor, so
+    that both relations share the same long-wave speed)."""
+    w2 = (np.asarray(omega, float) / c_scale) ** 2
+    h = np.asarray(h, float)
+    k = w2 / G / np.sqrt(np.tanh(np.maximum(w2 * h / G, 1e-300)))       # Eckart (1951), then Newton
+    for _ in range(4):
+        th = np.tanh(k * h)
+        k = k - (G * k * th - w2) / (G * th + G * k * h * (1.0 - th * th))
+    return k
+
+
+def k_numerical(omega: np.ndarray, h: np.ndarray, dt_s: float, dx_m: np.ndarray, dy_m: float, theta: np.ndarray,
+                c_scale: float = 1.0) -> np.ndarray:
+    """Wavenumber of the solver's own (non-dispersive) long waves on the staggered leapfrog C grid,
+    sin^2(omega dt / 2) = (c dt)^2 [sin^2(k cos(theta) dx / 2) / dx^2 + sin^2(k sin(theta) dy / 2) / dy^2],
+    c = c_scale sqrt(g h), theta the direction from east; NaN where the grid cannot carry omega."""
+    omega, h, dx, th = np.broadcast_arrays(np.asarray(omega, float), np.asarray(h, float),
+                                           np.asarray(dx_m, float), np.asarray(theta, float))
+    c = c_scale * np.sqrt(G * np.maximum(h, 1e-6))
+    lhs = np.sin(omega * dt_s / 2.0) ** 2 / (c * dt_s) ** 2
+    cx, sy = np.abs(np.cos(th)), np.abs(np.sin(th))
+    kmax = np.pi / np.maximum(cx * dx, sy * dy_m)                       # the first component reaching pi/2
+    def rhs(k):
+        return np.sin(k * cx * dx / 2.0) ** 2 / dx ** 2 + np.sin(k * sy * dy_m / 2.0) ** 2 / dy_m ** 2
+    lo, hi = np.zeros_like(lhs), kmax.copy()
+    ok = rhs(hi) >= lhs
+    for _ in range(60):
+        mid = 0.5 * (lo + hi)
+        big = rhs(mid) >= lhs
+        hi, lo = np.where(big, mid, hi), np.where(big, lo, mid)
+    return np.where(ok, 0.5 * (lo + hi), np.nan)
+
+
+DISPERSION_MIN_DEPTH_M = 1000.0
+
+
+def dispersion_delay(omega: np.ndarray, path_h: np.ndarray, path_ds: np.ndarray, path_dx: np.ndarray, dy_m: float,
+                     path_theta: np.ndarray, dt_s: float, c_scale: float = 1.0,
+                     min_depth_m: float = DISPERSION_MIN_DEPTH_M) -> np.ndarray:
+    """Extra travel time (s) of each angular frequency along a path, physical (dispersive) minus the solver's
+    numerical: sum over path steps of ds (1/c_phys(omega) - 1/c_num(omega)). Only deep-water steps count
+    (h >= ``min_depth_m``): the leading wave of a far-field DART travels in the deep ocean, and a great circle that
+    crosses a shelf or land is not its path; frequencies the grid cannot carry get no correction."""
+    om = np.asarray(omega, float)[:, None]
+    wet = np.asarray(path_h) >= min_depth_m
+    h, ds, dx, th = (np.asarray(a, float)[wet][None, :] for a in (path_h, path_ds, path_dx, path_theta))
+    with np.errstate(invalid="ignore", divide="ignore"):
+        kp = k_physical(om, h, c_scale)
+        kn = k_numerical(om, h, dt_s, dx, dy_m, th, c_scale)
+        d = np.where(np.isfinite(kn), (kp - kn) / om, 0.0)
+    d[~np.isfinite(d)] = 0.0
+    return (d * ds).sum(axis=1)
+
+
+def apply_delay(series: np.ndarray, sample_s: float, delay_fn) -> np.ndarray:
+    """``series`` (finite, uniformly sampled) with every frequency delayed by delay_fn(omega) seconds (phase
+    correction in the Fourier domain, zero-padded to twice the length against wrap-around)."""
+    x = np.asarray(series, float)
+    n = x.size
+    N = 2 * n
+    X = np.fft.rfft(x, N)
+    om = 2.0 * np.pi * np.fft.rfftfreq(N, d=sample_s)
+    tau = np.zeros_like(om)
+    tau[1:] = delay_fn(om[1:])
+    return np.fft.irfft(X * np.exp(-1j * om * tau), N)[:n]
+
+
+def great_circle_path(lat1: float, lon1: float, lat2: float, lon2: float, n: int = 400):
+    """Midpoints (lat, lon in deg), step lengths (m) and local directions from east (rad) of n equal steps along the
+    great circle from point 1 to point 2."""
+    p1, l1, p2, l2 = map(math.radians, (lat1, lon1, lat2, lon2))
+    a = np.array([math.cos(p1) * math.cos(l1), math.cos(p1) * math.sin(l1), math.sin(p1)])
+    b = np.array([math.cos(p2) * math.cos(l2), math.cos(p2) * math.sin(l2), math.sin(p2)])
+    om = math.acos(max(-1.0, min(1.0, float(a @ b))))
+    f = (np.arange(n + 1) / n)[:, None]
+    pts = (np.sin((1 - f) * om) * a + np.sin(f * om) * b) / math.sin(om) if om > 0 else np.repeat(a[None], n + 1, 0)
+    lat = np.degrees(np.arcsin(np.clip(pts[:, 2], -1, 1)))
+    lon = np.degrees(np.arctan2(pts[:, 1], pts[:, 0]))
+    mlat, mlon = 0.5 * (lat[1:] + lat[:-1]), lon[:-1] + 0.5 * (((lon[1:] - lon[:-1]) + 180.0) % 360.0 - 180.0)
+    dn = np.radians(lat[1:] - lat[:-1])
+    de = np.radians(((lon[1:] - lon[:-1]) + 180.0) % 360.0 - 180.0) * np.cos(np.radians(mlat))
+    ds = np.full(n, 6371000.0 * om / n)
+    return mlat, mlon, ds, np.arctan2(dn, de)

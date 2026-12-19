@@ -1,6 +1,6 @@
 {
  "schema": "tsunamisim-v2-published-sources/1",
- "note": "Published tsunami-constrained sources for the M1a solver test (docs/v2/PLAN.md decision 10, docs/v2/hindcast.md round 4). Only sources whose licence allows redistribution with attribution are listed here; the files themselves live under raw/v2/published/ (scripts/v2_m1a.py fetch). Sources with unclear terms are kept out of the repository (raw/v2/published/pending_sources.json) and listed for the lead in docs/v2/hindcast.md.",
+ "note": "Published tsunami-constrained sources for the M1a solver test (docs/v2/PLAN.md decision 10, docs/v2/hindcast.md round 4). Each file is pinned by URL and SHA-256 and lives under raw/v2/published/ (scripts/v2_m1a.py fetch), like the USGS finite-fault models of ffm_sources.json; the bundle ships them. Two sources come from SRCMOD, which states no licence (its terms are quoted in terms_text); they are redistributed at the maintainer's decision of 2026-12-18 (licence_explicit false).",
  "user_agent": "TsunamiSimEnv-build/0.1 (+https://github.com/earakely-scale/agentenv-tsunamisim-plugin)",
  "sources": [
   {
@@ -75,7 +75,158 @@
     "max_slip_m": null,
     "peak_uplift_m": null,
     "where": "FSP header (Mo, Mw; layered rigidity of the FSP's velocity model)"
+   },
+   "licence_explicit": true
+  },
+  {
+   "id": "iquique2014-zhou2019-adjoint-tristart",
+   "event_id": "2014-04-01-iquique",
+   "citation": "Zhou, T., Meng, L., Xie, Y., & Han, J. (2019). An adjoint-state full-waveform tsunami source inversion method and its application to the 2014 Chile-Iquique tsunami event. Journal of Geophysical Research: Solid Earth, 124, 6737-6750, https://doi.org/10.1029/2018JB016678",
+   "data_citation": "Zhou, T., Meng, L., Xie, Y., & Han, J. (2019). Final data of the adjoint-state full waveform tsunami source inversion, applied to Chile-Iquique tsunami event [Data set]. Zenodo. https://doi.org/10.5281/zenodo.2833419",
+   "landing_url": "https://zenodo.org/records/2833419",
+   "licence": "CC-BY-4.0",
+   "licence_text": "Creative Commons Attribution 4.0 International [Zenodo record 2833419, 'license': cc-by-4.0]",
+   "redistribution": "allowed (with attribution)",
+   "in_sample_darts": null,
+   "in_sample_source": "not established: the paper (paywalled) lists the stations; the data record does not. Every DART of this event is reported as 'unknown', apart from the in-sample and held-out ones",
+   "kind": "eta_grid",
+   "model": "initial water elevation, adjoint-state inversion started from the time-reverse-imaging (TRI) image",
+   "data_types": "tsunami waveforms (adjoint-state full-waveform inversion of the initial sea surface; not a slip model)",
+   "role": "m1a",
+   "selection": "the TRI-start result, listed first in the record: the zero-start result peaks at 0.20 m, which no Mw 8.1 source does (an unconverged start), and the USGS-start result uses the USGS model as its prior, which would bring the USGS source back into the test (chosen before any run)",
+   "horizontal": false,
+   "horizontal_note": "an initial sea surface: no deformation step",
+   "source_file": "src_TRIstart.txt",
+   "files": [
+    {
+     "name": "src_TRIstart.txt",
+     "url": "https://zenodo.org/records/2833419/files/src_TRIstart.txt?download=1",
+     "path": "raw/v2/published/2014-04-01-iquique/zhou2019/src_TRIstart.txt",
+     "bytes": 1370506,
+     "sha256": "ed9501353d4b41d9f1606dfa9faa64657a439ec49132e9aeb4009d3d1d96cf27",
+     "md5_publisher": "6405a402769db02d66815acb47c63312"
+    },
+    {
+     "name": "src_zerostart.txt",
+     "url": "https://zenodo.org/records/2833419/files/src_zerostart.txt?download=1",
+     "path": "raw/v2/published/2014-04-01-iquique/zhou2019/src_zerostart.txt",
+     "bytes": 1361501,
+     "sha256": "e9d17de6b3b4ad84bea9b1b252bd6ceb80b42840a838a49e710833bf5324eb6d",
+     "md5_publisher": "33b76540ad56ced39916582a84d8ebb4"
+    },
+    {
+     "name": "src_USGSunistart.txt",
+     "url": "https://zenodo.org/records/2833419/files/src_USGSunistart.txt?download=1",
+     "path": "raw/v2/published/2014-04-01-iquique/zhou2019/src_USGSunistart.txt",
+     "bytes": 1368551,
+     "sha256": "289897b747e2b5628591e63f5d2060269a2b36a63069d3f5bd2667a022143843",
+     "md5_publisher": "869620cdf5a0f6f8b3da482df362773c"
+    }
+   ],
+   "paper_values": {
+    "Mo_Nm": null,
+    "Mw": null,
+    "max_slip_m": null,
+    "peak_uplift_m": null,
+    "where": "the paper is not open; the record states only the grid (70.3-71.5 W, 18.5-21 S)"
+   },
+   "licence_explicit": true
+  },
+  {
+   "id": "tohoku2011-satake2013",
+   "event_id": "2011-03-11-tohoku",
+   "citation": "Satake, K., Fujii, Y., Harada, T., & Namegaya, Y. (2013). Time and space distribution of coseismic slip of the 2011 Tohoku earthquake as inferred from tsunami waveform data. Bulletin of the Seismological Society of America, 103(2B), 1473-1492, https://doi.org/10.1785/0120120122",
+   "data_citation": "Mai, P.M. and Thingbaijam, K.K.S. (2014). SRCMOD: An online database of finite-fault rupture models. Seismological Research Letters, 85(6), 1348-1357; model s2011TOHOKU03SATA",
+   "landing_url": "http://equake-rc.info/SRCMOD/searchmodels/viewmodel/s2011TOHOKU03SATA/",
+   "licence": "no explicit licence; redistributed at the maintainer's decision of 2026-12-18",
+   "redistribution": "maintainer decision 2026-12-18: the project ships all public data it uses, so anyone can rerun the task exactly",
+   "in_sample_darts": [
+    "21418",
+    "21401",
+    "21419",
+    "21413"
+   ],
+   "in_sample_source": "Satake et al. (2013) Table 1 (author preprint, ERI)",
+   "kind": "fsp",
+   "horizontal": true,
+   "horizontal_note": "the paper includes the horizontal-motion term (Tanioka & Satake 1996b) in its tsunami computation",
+   "model": "final 55-subfault model, total slip of the five time windows (instantaneous here)",
+   "data_types": "53 tsunami waveforms (ocean-bottom pressure incl. 4 DARTs, GPS buoys, wave and tide gauges)",
+   "role": "m1a",
+   "selection": "the paper's final model (55 subfaults, max slip 69 m, Mo 4.2e22 N m at 40 GPa): SRCMOD's 03SATA; 01SATA and 02SATA are 44-subfault models (chosen before any run)",
+   "fsp_fix": {
+    "centre_rows_dz_km": 25.0,
+    "reason": "SRCMOD lists the two 25-km-wide shallow columns (0*, 1*) at their centres although the file says top-centre: their corners are 12.5 km off the paper's Table 2 and their tops at 1.74 and 5.22 km instead of the paper's 0 and 3.5 km. Read as centres, all 55 corners match Table 2 within 3 km (median 0.4 km) and the top depths are 0, 3.5, 7, 15.6 and 26 km."
+   },
+   "source_file": "s2011TOHOKU03SATA.fsp",
+   "files": [
+    {
+     "name": "s2011TOHOKU03SATA.fsp",
+     "url": "http://equake-rc.info/media/srcmod/_fsp_files/s2011TOHOKU03SATA.fsp",
+     "path": "raw/v2/published/2011-03-11-tohoku/srcmod/s2011TOHOKU03SATA.fsp",
+     "bytes": 24386,
+     "sha256": "cf4867166ee7238d0a5f6d19df36fa045f71c9fccb09febb53c0b0aad31c3bb0"
+    }
+   ],
+   "paper_values": {
+    "Mo_Nm": 4.2e+22,
+    "Mw": 9.0,
+    "rigidity_pa": 40000000000.0,
+    "max_slip_m": 69.0,
+    "peak_uplift_m": "> 10 (vertical only, above subfault 0F)",
+    "where": "Satake et al. (2013), text and Table 2"
+   },
+   "licence_explicit": false,
+   "terms_text": "SRCMOD 'About' page (equake-rc.info/SRCMOD/about/, archived): USAGE : Each user of the data and meta-data of the SRCMOD-database should verify that the given data are appropriate and accurate enough for the particular application/study. [...] If you find this database of earthquake rupture models useful and you utilize it somehow for research or educational purposes, We would be more than grateful if you acknowledge this website appropriately. Please cite the following paper: Mai, P.M. and Thingbaijam, K.K.S. (2014). SRCMOD: An online database of finite-fault rupture models. Seismological Research Letters, 85(6), pp.1348-1357. DISCLAIMER : While some models have been extracted from publications, most of the data were kindly sent to us in electronic format by the authors. [...] Model page: 'Data source : Downloaded from publicly accessible website.' No licence or redistribution terms are stated.",
+   "kinematic": {
+    "vr_km_s": 2.0,
+    "spread_s": 150.0,
+    "source": "Satake et al. (2013): rupture front at 2.0 km/s from the hypocentre and five 30-s time windows; the SRCMOD file has the total slip only, so the ladder's kinematic step spreads it evenly over the 150 s of the windows (an approximation)"
    }
+  },
+  {
+   "id": "maule2010-lorito2011",
+   "event_id": "2010-02-27-maule",
+   "citation": "Lorito, S., Romano, F., Atzori, S., Tong, X., Avallone, A., McCloskey, J., Cocco, M., Boschi, E., & Piatanesi, A. (2011). Limited overlap between the seismic gap and coseismic slip of the great 2010 Chile earthquake. Nature Geoscience, 4, 173-177, https://doi.org/10.1038/ngeo1073",
+   "data_citation": "Mai, P.M. and Thingbaijam, K.K.S. (2014). SRCMOD: An online database of finite-fault rupture models. Seismological Research Letters, 85(6), 1348-1357; model s2010MAULEC01LORI",
+   "landing_url": "http://equake-rc.info/SRCMOD/searchmodels/viewmodel/s2010MAULEC01LORI/",
+   "licence": "no explicit licence; redistributed at the maintainer's decision of 2026-12-18",
+   "redistribution": "maintainer decision 2026-12-18: the project ships all public data it uses, so anyone can rerun the task exactly",
+   "in_sample_darts": [
+    "32412",
+    "51406",
+    "51426",
+    "54401"
+   ],
+   "in_sample_source": "Lorito et al. (2011) Supplementary Table S2",
+   "kind": "fsp",
+   "horizontal": false,
+   "horizontal_note": "not stated in the supplement",
+   "model": "the paper's average model (200 subfaults)",
+   "data_types": "19 tsunami records (15 tide gauges, 4 DARTs) jointly with InSAR, GPS and land-level changes",
+   "role": "m1a",
+   "selection": "01LORI is the paper's 'average model' (the one it shows; matches Supplementary Table S1 to 15 m in position and exactly in depth and slip); 02LORI is its 'best model' (chosen before any run). The FSP has one rake (111.2 deg) where the paper has three block rakes (106.3, 112.7, 116.5 deg)",
+   "fsp_fix": null,
+   "source_file": "s2010MAULEC01LORI.fsp",
+   "files": [
+    {
+     "name": "s2010MAULEC01LORI.fsp",
+     "url": "http://equake-rc.info/media/srcmod/_fsp_files/s2010MAULEC01LORI.fsp",
+     "path": "raw/v2/published/2010-02-27-maule/srcmod/s2010MAULEC01LORI.fsp",
+     "bytes": 172456,
+     "sha256": "7505e8476535155bfc3bf0e22ff2a37be8de30be0c80db3000baa4d9b6aff795"
+    }
+   ],
+   "paper_values": {
+    "Mo_Nm": null,
+    "Mw": 8.8,
+    "rigidity_pa": 30000000000.0,
+    "max_slip_m": 18.8,
+    "peak_uplift_m": null,
+    "where": "Supplementary Table S1 (slip), SRCMOD page (Mw 8.80, Mo 1.78e22); the main text is not open"
+   },
+   "licence_explicit": false,
+   "terms_text": "SRCMOD 'About' page (equake-rc.info/SRCMOD/about/, archived): USAGE : Each user of the data and meta-data of the SRCMOD-database should verify that the given data are appropriate and accurate enough for the particular application/study. [...] If you find this database of earthquake rupture models useful and you utilize it somehow for research or educational purposes, We would be more than grateful if you acknowledge this website appropriately. Please cite the following paper: Mai, P.M. and Thingbaijam, K.K.S. (2014). SRCMOD: An online database of finite-fault rupture models. Seismological Research Letters, 85(6), pp.1348-1357. DISCLAIMER : While some models have been extracted from publications, most of the data were kindly sent to us in electronic format by the authors. [...] Model page: 'Data source : Downloaded from publicly accessible website.' No licence or redistribution terms are stated."
   },
   {
    "event_id": "2025-07-29-kamchatka",
@@ -149,60 +300,8 @@
     "max_slip_m": null,
     "peak_uplift_m": null,
     "where": "FSP header (Mo, Mw; layered rigidity of the FSP's velocity model)"
-   }
-  },
-  {
-   "id": "iquique2014-zhou2019-adjoint-tristart",
-   "event_id": "2014-04-01-iquique",
-   "citation": "Zhou, T., Meng, L., Xie, Y., & Han, J. (2019). An adjoint-state full-waveform tsunami source inversion method and its application to the 2014 Chile-Iquique tsunami event. Journal of Geophysical Research: Solid Earth, 124, 6737-6750, https://doi.org/10.1029/2018JB016678",
-   "data_citation": "Zhou, T., Meng, L., Xie, Y., & Han, J. (2019). Final data of the adjoint-state full waveform tsunami source inversion, applied to Chile-Iquique tsunami event [Data set]. Zenodo. https://doi.org/10.5281/zenodo.2833419",
-   "landing_url": "https://zenodo.org/records/2833419",
-   "licence": "CC-BY-4.0",
-   "licence_text": "Creative Commons Attribution 4.0 International [Zenodo record 2833419, 'license': cc-by-4.0]",
-   "redistribution": "allowed (with attribution)",
-   "in_sample_darts": null,
-   "in_sample_source": "not established: the paper (paywalled) lists the stations; the data record does not. Every DART of this event is reported as 'unknown' and counted with the in-sample ones",
-   "kind": "eta_grid",
-   "model": "initial water elevation, adjoint-state inversion started from the time-reverse-imaging (TRI) image",
-   "data_types": "tsunami waveforms (adjoint-state full-waveform inversion of the initial sea surface; not a slip model)",
-   "role": "m1a",
-   "selection": "the TRI-start result, listed first in the record: the zero-start result peaks at 0.20 m, which no Mw 8.1 source does (an unconverged start), and the USGS-start result uses the USGS model as its prior, which would bring the USGS source back into the test (chosen before any run)",
-   "horizontal": false,
-   "horizontal_note": "an initial sea surface: no deformation step",
-   "source_file": "src_TRIstart.txt",
-   "files": [
-    {
-     "name": "src_TRIstart.txt",
-     "url": "https://zenodo.org/records/2833419/files/src_TRIstart.txt?download=1",
-     "path": "raw/v2/published/2014-04-01-iquique/zhou2019/src_TRIstart.txt",
-     "bytes": 1370506,
-     "sha256": "ed9501353d4b41d9f1606dfa9faa64657a439ec49132e9aeb4009d3d1d96cf27",
-     "md5_publisher": "6405a402769db02d66815acb47c63312"
-    },
-    {
-     "name": "src_zerostart.txt",
-     "url": "https://zenodo.org/records/2833419/files/src_zerostart.txt?download=1",
-     "path": "raw/v2/published/2014-04-01-iquique/zhou2019/src_zerostart.txt",
-     "bytes": 1361501,
-     "sha256": "e9d17de6b3b4ad84bea9b1b252bd6ceb80b42840a838a49e710833bf5324eb6d",
-     "md5_publisher": "33b76540ad56ced39916582a84d8ebb4"
-    },
-    {
-     "name": "src_USGSunistart.txt",
-     "url": "https://zenodo.org/records/2833419/files/src_USGSunistart.txt?download=1",
-     "path": "raw/v2/published/2014-04-01-iquique/zhou2019/src_USGSunistart.txt",
-     "bytes": 1368551,
-     "sha256": "289897b747e2b5628591e63f5d2060269a2b36a63069d3f5bd2667a022143843",
-     "md5_publisher": "869620cdf5a0f6f8b3da482df362773c"
-    }
-   ],
-   "paper_values": {
-    "Mo_Nm": null,
-    "Mw": null,
-    "max_slip_m": null,
-    "peak_uplift_m": null,
-    "where": "the paper is not open; the record states only the grid (70.3-71.5 W, 18.5-21 S)"
-   }
+   },
+   "licence_explicit": true
   }
  ]
 }
