@@ -348,6 +348,52 @@ does not use the catalogue at all. Its counterpart is the SE certificate, which 
 more N) cell by cell. The proposal is to drop the gate for the refined oracle, or to run it only for information
 once the certificate passes. The physics agent's no-data stand-in moved 3.9% from 10k to 20k (informational).
 
+## Experiment: catalogue-truth convergence (pre-stated rule, committed before the run)
+
+**Why** (the lead, 2026-12-19). Catalogue truth with exact enumeration gives a deterministic verifier, which the
+maintainer prefers. The risk is that the oracle profits from the catalogue's sparsity, which is knowledge an agent
+cannot have. If the oracle's Bayes risk is stable in the catalogue size N, that is not happening. In catalogue mode
+this experiment is the catalogue Bayes-risk gate (`catalogue.bayes_risk_stability`).
+
+**Setup.**
+
+- Catalogue: the physics agent's 8′ 7-row catalogue, the 40,000-row extension (`..._n40000_s20261219`; its first
+  20,000 rows are byte-identical to n20000), on the full 602-unit 8′ store.
+- World: the released-solution layer and the full station discrepancy (v2-disc-2, with the additive residual).
+  - A catalogue row is (source, 62 site terms ε, the discrepancy of each zone point). The zone discrepancy is drawn
+    from the row's own seed (catalogue seed, catalogue index, zone station), so row i is the same in the 10k, 20k
+    and 40k catalogues. The row's outcomes are V1's truth on its perturbed zone series. A zone whose truth point is
+    a gauge shares that gauge's draw, as in continuous mode, so the gauge's record is the truth.
+  - This makes the truth a deterministic function of the row, as ε already was, which exact enumeration needs.
+  - Every other station's discrepancy (DARTs, the extra gauges) is drawn per episode, and the oracle integrates it
+    exactly (the Kalman filter). At a zone gauge the oracle uses each row's own draw.
+- Oracle: exact enumeration over all N rows, with no cut, at N = 10k, 20k and 40k. A row's log-likelihood does not
+  depend on N, so one pass over the 40k rows gives all three posteriors (the first N rows, renormalised).
+- Paired design: each episode's truth is drawn uniformly from the first 10,000 rows, and the episode is scored by
+  all three oracles. By exchangeability such a truth is a valid draw for each N.
+
+**What is reported.**
+
+- The Bayes risk of an episode under N, R_N = Σ over zone-minutes of the Bayes action's posterior expected cost
+  (`EC_bayes`, V1's cost weights). Also, for information, the Bayes action's realised cost against the truth.
+- The paired differences Δ₁ = R_20k − R_10k and Δ₂ = R_40k − R_20k: their means relative to the mean of R_40k
+  (respectively R_20k), with SE = sd(Δ)/√n over that mean.
+- The posterior's effective rows (ESS) over time, under each N.
+- ρ(R3) and ρ(R2) under each N (`regret.rho`, baseline R0).
+- The oracle's cost per episode at each N (wall time, 6 workers).
+- As many episodes as local compute allows (at most 6 workers), aiming at a paired SE under 1% of the risk. If that
+  is not feasible, the report says what is.
+
+**The rule** (fixed before the run):
+
+- N passes if doubling it changes the risk by less than 2% and the SE resolves it:
+  |mean Δ| / mean R + 1.96 SE < 0.02.
+- If 20k → 40k passes, Tier 1 adopts catalogue truth with exact enumeration, at the smallest N that passes (10k if
+  10k → 20k also passes, otherwise 20k).
+- If not, the report gives the trend and the N it implies (|Δ| fitted as a power of N through the two doublings
+  and extrapolated to the N where a doubling changes the risk by 2%), and the lead decides.
+- Numbers come from the 8′ catalogue and store, not the final 4′ r14 store.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).

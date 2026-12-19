@@ -7,19 +7,24 @@ writes data/v2/discrepancy/discrepancy.json. Steps (docs/v2/oracle.md, "Station 
 
 1. Arrival shift at DARTs: tau sd = r_tau x travel time, r_tau the zero-mean Gaussian maximum-likelihood fit of
    M1a's 41 far-field arrival residuals (dt / T).
-2. DART amplitude and timing coefficients: the profile (c0, c1, e0, e1) and the block correlation rho by type-II
-   maximum likelihood on the 37 held-out DARTs' windows [onset - 10, onset + 120] min (cleaned observed vs M1a model,
-   each station's own noise sd), the shift integrated out with step 1's prior, with the oracle's own Kalman filter.
-3. Matching on the lead's metric: c0 and e0 are scaled together so the world's first-wave peak ratio (peak |x'| over
-   peak |x| in [onset - 5, onset + 35], plus the station's noise) has the cleaned M1a held-out spread (sd of ln) on
-   the DARTs with first-wave SNR >= SNR_MIN. Below that the cleaned metric's spread is mostly the record's noise,
-   which the world has on its own (real backgrounds and the emulator's noise), so it is reported, not matched.
+2. DART amplitude and timing coefficients and the additive residual, jointly: the profiles (c0, c1, e0, e1,
+   kappa0, kappa1), the block correlation rho and the residual's correlation time xi_efold by type-II maximum
+   likelihood on the 37 held-out DARTs' windows [onset - 10, onset + 120] min (cleaned observed vs M1a model, each
+   station's own noise sd), the shift integrated out with step 1's prior, with the oracle's own Kalman filter.
+3. Matching on the lead's metric: the first-wave terms (c0, e0, kappa0) are scaled together so the world's
+   first-wave peak ratio (peak |x'| over peak |x| in [onset - 5, onset + 35], plus the station's noise) has the
+   cleaned M1a held-out spread (sd of ln) on the DARTs with first-wave SNR >= SNR_MIN, and the later terms (c1, e1,
+   kappa1, rho, xi_efold) are refitted by type-II likelihood given them. Below that SNR the cleaned metric's spread
+   is mostly the record's noise, which the world has on its own (real backgrounds and the emulator's noise), so it
+   is reported, not matched.
 4. Gauges (1-min gauges of the M1a gauge criterion's pairs, first 4 h after onset): the shift's mean and sd are
    M1a's cross-correlation shifts of the well-correlated pairs (median and MAD-sd; the waveform likelihood alone
-   cannot place them, as gauge residuals are mostly not timing); mu_a, the profile and rho by type-II likelihood with
-   the site term exp(eps), eps ~ N(0, 0.38^2), integrated by Gauss-Hermite. M1a's site factors are fitted on H2
-   ratios, so the whole perturbed series is then scaled by one factor that keeps the world's median H2 against
-   model x f_g at M1a's; the world's H2 spread is reported beside M1a's LOEO gauge pairs (K, kappa).
+   cannot place them, as gauge residuals are mostly not timing); mu_a, the profiles, rho and xi_efold by type-II
+   likelihood with the site term exp(eps), eps ~ N(0, 0.38^2), integrated by Gauss-Hermite. M1a's site factors are
+   fitted on H2 ratios, so the whole perturbed series is then scaled by one factor that keeps the world's median H2
+   against model x f_g at M1a's; the world's H2 spread is reported beside M1a's LOEO gauge pairs (K, kappa).
+5. Checks: the world's residual rms over observed rms on M1's windows beside M1a's (0.85 at DARTs, 1.26 at gauges
+   in M1's summary), recomputed here on the same records.
 
 All M1a spreads include the published sources' own error, so they bound propagation error from above. The fit uses
 them as they are (docs/v2/oracle.md says why); the file records the within/between-event split as a gauge of the
@@ -41,8 +46,8 @@ from scipy import optimize
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from tsunamisim_core import truth as TR  # noqa: E402
-from tsunamisim_v2 import discrepancy as Dz  # noqa: E402
+from tsunamisim_core import truth as TR
+from tsunamisim_v2 import discrepancy as Dz
 
 OUT = ROOT / "data" / "v2" / "discrepancy" / "discrepancy.json"
 SIGMA_SITE = 0.38
@@ -55,8 +60,6 @@ SEED = 20261219
 N_SIM = 400
 SNR_MIN = 10.0
 GAUGE_XCORR_MIN = 0.7
-PHI_GRID = tuple(np.linspace(0.0, 0.5 * np.pi, 7).tolist())
-OMEGA_REF = 2.0 * math.pi / 15.0       # rad/min: a 15-min period (e0 * OMEGA_REF is the timing term's relative size)
 
 
 def sha256_file(p: Path) -> str:
@@ -162,7 +165,7 @@ def fit_ml2(stations: list[dict], base: dict, names: list[str], x0: list[float],
     res = optimize.minimize(nll, np.asarray(x0, float), method="Nelder-Mead",
                             options={"maxiter": maxiter, "xatol": 1e-3, "fatol": 0.05})
     p = _params(res.x, base, names)
-    p0 = Dz.ClassParams(**{**p.to_json(), "c0": 0.0, "c1": 0.0, "e0": 0.0, "e1": 0.0})
+    p0 = Dz.ClassParams(**{**p.to_json(), "c0": 0.0, "c1": 0.0, "e0": 0.0, "e1": 0.0, "kappa0": 0.0, "kappa1": 0.0})
     null = -sum(station_ll(st, p0, scales, logw, inner_fn(st)) for st in stations)
     return p, {"loglik": float(-res.fun), "loglik_no_modulation": float(-null), "n_eval": int(res.nfev),
                "converged": bool(res.success), "seconds": round(time.time() - t0, 1)}
@@ -232,6 +235,42 @@ def gauge_spread(gauges: list[dict], p: Dz.ClassParams, n_sim: int, seed: int) -
     return {"sd_ln": float(np.std(lr)), "median_ratio": float(np.exp(np.median(lr))), "K": float(np.exp(np.mean(lr)))}
 
 
+def rms_ratio_observed(sts: list[dict]) -> dict:
+    """M1a's residual rms over observed rms on each record's window (pooled over the records' samples)."""
+    num = den = 0.0
+    per = []
+    for st in sts:
+        ok = np.isfinite(st["obs"]) & np.isfinite(st["model"])
+        r2 = float(np.sum((st["model"][ok] - st["obs"][ok]) ** 2))
+        o2 = float(np.sum(st["obs"][ok] ** 2))
+        num, den = num + r2, den + o2
+        per.append(math.sqrt(r2 / o2) if o2 > 0 else float("nan"))
+    return {"pooled": math.sqrt(num / den), "median": float(np.nanmedian(per)), "n": len(sts)}
+
+
+def rms_ratio_world(sts: list[dict], p: Dz.ClassParams, n_sim: int, seed: int, site: bool = False) -> dict:
+    """The same ratio in the world: model x against x' (+ the station's noise; times exp(eps) at gauges)."""
+    rng = np.random.default_rng(seed)
+    num = den = 0.0
+    per = []
+    for st in sts:
+        L = st["_lat"]
+        k = L["k"][L["ok"]]
+        X = L["X"]
+        sig = float(st.get("noise_sigma_m") or 0.0)
+        r2 = o2 = 0.0
+        for _ in range(n_sim):
+            xs = world_series(rng, X, p)
+            if site:
+                xs = math.exp(rng.normal(0.0, SIGMA_SITE)) * xs
+            obs = xs[k] + rng.normal(0.0, sig, k.size)
+            r2 += float(np.sum((X[k] - obs) ** 2))
+            o2 += float(np.sum(obs ** 2))
+        num, den = num + r2, den + o2
+        per.append(math.sqrt(r2 / o2) if o2 > 0 else float("nan"))
+    return {"pooled": math.sqrt(num / den), "median": float(np.nanmedian(per)), "n": len(sts)}
+
+
 def scaled(p: Dz.ClassParams, f: float, keys=("c0", "e0")) -> Dz.ClassParams:
     kw = p.to_json()
     for k in keys:
@@ -279,13 +318,14 @@ def cmd_fit(a) -> None:
 
     # step 2: DARTs
     dbase = {"mu_tau": 0.0, "r_tau": tau["r_tau"], "tau_cap": DART_TAU_CAP, "t1": T1, "t2": T2,
-             "c0": 0.0, "c1": 0.0, "e0": 0.0, "e1": 0.0, "rho": 0.0}
-    names = ["c0", "c1", "e0", "e1", "rho"]
-    x0 = [math.log(0.2), math.log(0.8), math.log(0.5), math.log(1.0), 0.5]
+             "c0": 0.0, "c1": 0.0, "e0": 0.0, "e1": 0.0, "rho": 0.0, "kappa0": 0.0, "kappa1": 0.0, "xi_efold": 2.0}
+    names = ["c0", "c1", "e0", "e1", "rho", "kappa0", "kappa1", "xi_efold"]
+    x0 = [math.log(0.15), math.log(1.0), math.log(0.2), math.log(1.0), 0.1, math.log(0.3), math.log(0.6),
+          math.log(2.0)]
     dinner = (lambda st: (int(st["_lat"]["k"].min()), int(st["_lat"]["k"].max()) - DART_TAU_CAP))
     dsub = darts if a.n_dart <= 0 else darts[:a.n_dart]
     pd_ml, dinfo = fit_ml2(dsub, dbase, names, x0, dinner, maxiter=a.maxiter)
-    print("dart ml2", pd_ml.to_json(), dinfo)
+    print("dart ml2", pd_ml.to_json(), dinfo, flush=True)
 
     # step 3: match the first-wave spread
     obs = fw_observed(darts)
@@ -293,37 +333,32 @@ def cmd_fit(a) -> None:
     obs_hi = fw_observed(hi)
     split = event_split(np.asarray(obs["ln_ratio"]), [d["source"] for d in darts])
     split_hi = event_split(np.asarray(obs_hi["ln_ratio"]), [d["source"] for d in hi])
-    # The first-wave pair (c0, e0) is held on the curve where the world's high-SNR peak spread equals the observed
-    # one (direction phi: c0 = r cos phi, e0 = r sin phi / OMEGA_REF, r matched), and the type-II likelihood picks phi
-    # and the later profile (c1, e1, rho). Unconstrained, the likelihood puts more waveform error on the first wave
-    # than the peaks show (the cleaned residual is mostly shape and timing, which the linear timing term can carry
-    # only while e * omega is small).
-    spread = lambda q: fw_spread(hi, q, a.n_sim, SEED)["sd_ln"]  # noqa: E731
-    best = None
-    grid = []
-    for phi in PHI_GRID:
-        unit = Dz.ClassParams(**{**pd_ml.to_json(), "c0": math.cos(phi), "e0": math.sin(phi) / OMEGA_REF})
-        f, q, sdq = match(spread, unit, obs_hi["sd_ln"], ("c0", "e0"), lo=1e-3, hi=2.0)
-        base2 = {**q.to_json()}
-        names2 = ["c1", "e1", "rho"]
-        x2 = [math.log(max(pd_ml.c1, 0.05)), math.log(max(pd_ml.e1, 0.05)), float(np.arctanh(min(max(pd_ml.rho, 0.0)
-                                                                                               / 0.98, 0.95)))]
-        q2, info2 = fit_ml2(dsub, base2, names2, x2, dinner, maxiter=a.maxiter // 2)
-        row = {"phi": phi, "c0": q2.c0, "e0": q2.e0, "c1": q2.c1, "e1": q2.e1, "rho": q2.rho, "spread": sdq,
-               "loglik": info2["loglik"]}
-        grid.append(row)
-        print("phi", json.dumps(row))
-        if best is None or info2["loglik"] > best[1]["loglik"]:
-            best = (q2, info2)
-    pd, dinfo2 = best
+    # The first-wave terms (c0, e0, kappa0) keep the direction the free type-II fit gives them and are scaled so the
+    # world's high-SNR peak spread equals the observed one; the later terms are then refitted. Unconstrained, the
+    # likelihood puts more waveform error on the first wave than the peaks show.
+    spread = lambda q: fw_spread(hi, q, a.n_sim, SEED)["sd_ln"]
+    fkeys = ("c0", "e0", "kappa0")
+    sd_ml_hi = spread(pd_ml)
+    f1, q1, sd1 = match(spread, pd_ml, obs_hi["sd_ln"], fkeys, lo=1e-3, hi=4.0)
+    print("first-wave factor", f1, sd_ml_hi, sd1, obs_hi["sd_ln"], flush=True)
+    names2 = ["c1", "e1", "rho", "kappa1", "xi_efold"]
+    x2 = [math.log(max(q1.c1, 0.02)), math.log(max(q1.e1, 0.02)), float(np.arctanh(min(max(q1.rho, 0.0) / 0.98, 0.95))),
+          math.log(max(q1.kappa1, 0.02)), math.log(max(q1.xi_efold, 0.2))]
+    pd, dinfo2 = fit_ml2(dsub, q1.to_json(), names2, x2, dinner, maxiter=a.maxiter)
+    # the refit can move the first-wave spread a little (kappa1 and xi reach into the window): re-match once
+    f2, pd, sd_fit = match(spread, pd, obs_hi["sd_ln"], fkeys, lo=0.25, hi=4.0)
     pd2 = pd
-    sd_fit = spread(pd)
-    fdart = {"phi_grid": grid}
+    fdart = {"direction": "free type-II fit", "factor_first": f1, "factor_rematch": f2,
+             "world_hi_at_free_fit": sd_ml_hi}
     fw = {"world_ml2_hi": fw_spread(hi, pd_ml, a.n_sim, SEED), "world_final_hi": fw_spread(hi, pd, a.n_sim, SEED),
           "world_final_all": fw_spread(darts, pd, a.n_sim, SEED),
           "noise_only_all": fw_spread(darts, Dz.ClassParams(), a.n_sim, SEED),
           "noise_only_hi": fw_spread(hi, Dz.ClassParams(), a.n_sim, SEED)}
-    print("dart final", pd.to_json(), sd_fit, obs_hi["sd_ln"], json.dumps(fw))
+    nsr = max(a.n_sim // 20, 10)
+    drms = {"observed": rms_ratio_observed(darts), "world": rms_ratio_world(darts, pd, nsr, SEED + 2),
+            "world_without_residual": rms_ratio_world(darts, Dz.ClassParams(**{**pd.to_json(), "kappa0": 0.0,
+                                                                                "kappa1": 0.0}), nsr, SEED + 2)}
+    print("dart final", pd.to_json(), sd_fit, obs_hi["sd_ln"], json.dumps(fw), json.dumps(drms), flush=True)
 
     # step 4: gauges
     gh_x, gh_w = np.polynomial.hermite_e.hermegauss(GH_N)
@@ -336,30 +371,35 @@ def cmd_fit(a) -> None:
               "sd_min": float(np.std(shifts))}
     gcap = min(GAUGE_TAU_CAP, math.ceil(2.5 * g_sd))
     gbase = {"mu_tau": g_mu, "s_tau": g_sd, "r_tau": 0.0, "tau_cap": gcap, "mu_a": 1.0, "t1": T1, "t2": T2,
-             "c0": 0.0, "c1": 0.0, "e0": 0.0, "e1": 0.0, "rho": 0.0}
-    gnames = ["mu_a", "c0", "c1", "e0", "e1", "rho"]
-    gx0 = [math.log(0.5), math.log(1.0), math.log(0.8), math.log(2.0), math.log(1.5), 0.3]
+             "c0": 0.0, "c1": 0.0, "e0": 0.0, "e1": 0.0, "rho": 0.0, "kappa0": 0.0, "kappa1": 0.0, "xi_efold": 3.6}
+    gnames = ["mu_a", "c0", "c1", "e0", "e1", "rho", "kappa0", "kappa1", "xi_efold"]
+    gx0 = [math.log(0.5), math.log(0.6), math.log(0.5), math.log(1.5), math.log(1.4), 0.1, math.log(0.5),
+           math.log(0.5), math.log(3.6)]
     ginner = (lambda st: (int(st["_lat"]["k"].min()) + gcap + round(g_mu) + 3,
                           min(int(st["_lat"]["k"].min()) + GAUGE_FIT_MIN, int(st["_lat"]["k"].max()) - gcap)))
     gsub = gauges if a.n_gauge <= 0 else gauges[:a.n_gauge]
     pg_ml, ginfo = fit_ml2(gsub, gbase, gnames, gx0, ginner, scales=scales, logw=logw, maxiter=a.maxiter)
-    print("gauge ml2", pg_ml.to_json(), ginfo)
+    print("gauge ml2", pg_ml.to_json(), ginfo, flush=True)
     # M1a's site factors are fitted on H2 ratios, so the world keeps their median: the whole perturbed series (mu_a
     # and the coefficients) is scaled by one factor, which is a change of the gauge factor, not of the waveform error
     gobs = gauge_observed(m1["gauges"])
     nsg = max(a.n_sim // 8, 20)
-    gmed = lambda q: math.log(gauge_spread(gauges, q, nsg, SEED + 1)["median_ratio"])  # noqa: E731
-    fgauge, pg, _ = match(gmed, pg_ml, math.log(gobs["median_ratio"]), ("mu_a", "c0", "c1", "e0", "e1"),
-                          lo=0.2, hi=2.0)
+    gmed = lambda q: math.log(gauge_spread(gauges, q, nsg, SEED + 1)["median_ratio"])
+    fgauge, pg, _ = match(gmed, pg_ml, math.log(gobs["median_ratio"]),
+                          ("mu_a", "c0", "c1", "e0", "e1", "kappa0", "kappa1"), lo=0.2, hi=2.0)
     gworld_ml = gauge_spread(gauges, pg_ml, nsg, SEED + 1)
     gworld = gauge_spread(gauges, pg, nsg, SEED + 1)
     geps = gauge_spread(gauges, Dz.ClassParams(), nsg, SEED + 1)
+    grms = {"observed": rms_ratio_observed(gauges), "world": rms_ratio_world(gauges, pg, nsr, SEED + 3, site=True),
+            "world_without_residual": rms_ratio_world(gauges, Dz.ClassParams(**{**pg.to_json(), "kappa0": 0.0,
+                                                                                 "kappa1": 0.0}), nsr, SEED + 3,
+                                                      site=True)}
     print("gauge h2", json.dumps({"observed": gobs, "world_ml2": gworld_ml, "world": gworld, "eps_only": geps,
-                                  "factor": fgauge}))
+                                  "factor": fgauge, "rms_ratio": grms}), flush=True)
 
     doc = {
-        "schema": "tsunamisim-v2-discrepancy/1", "version": Dz.VERSION, "block_min": Dz.BLOCK_MIN,
-        "ramp_min": Dz.RAMP_MIN, "arrival_frac": Dz.ARRIVAL_FRAC,
+        "schema": "tsunamisim-v2-discrepancy/2", "version": Dz.VERSION, "block_min": Dz.BLOCK_MIN,
+        "ramp_min": Dz.RAMP_MIN, "arrival_frac": Dz.ARRIVAL_FRAC, "env_half": Dz.ENV_HALF,
         "params": {"dart": pd.to_json(), "gauge": pg.to_json()},
         "sources": {"residuals": {"path": "runs/v2/m1/residuals_m1a.npz", "sha256": sha256_file(Path(a.residuals))},
                     "summary": {"path": "data/v2/m1/residuals_m1a_summary.json",
@@ -375,11 +415,13 @@ def cmd_fit(a) -> None:
                                 "observed_hi": {k: v for k, v in obs_hi.items() if k != "ln_ratio"},
                                 "observed_event_split_all": split, "observed_event_split_hi": split_hi,
                                 **fw, "first_wave_constraint": fdart},
+            "dart_rms_ratio": drms,
             "gauge_shift": gshift,
             "gauge_ml2": {"params": pg_ml.to_json(), **ginfo, "n_stations": len(gsub),
                           "sigma_site": SIGMA_SITE},
             "gauge_h2": {"observed_loeo": gobs, "world_ml2": gworld_ml, "world": gworld, "eps_only": geps,
                          "scale_all": fgauge},
+            "gauge_rms_ratio": grms,
             "settings": {"t1": T1, "t2": T2, "dart_tau_cap": DART_TAU_CAP, "gauge_tau_cap": GAUGE_TAU_CAP,
                          "gauge_fit_min": GAUGE_FIT_MIN, "n_sim": a.n_sim, "seed": SEED, "gh_n": GH_N, "snr_min": SNR_MIN},
         },
