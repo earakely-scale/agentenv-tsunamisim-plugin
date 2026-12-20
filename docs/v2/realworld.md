@@ -248,6 +248,104 @@ the origin, over the same 8,160 windows:
 - **D. A better tide prediction.** A longer fit (15–29 days of 15-min data resolves more constituents) or a
   published harmonic prediction per DART, if one exists.
 
+### Decision 12, option C: a tide-error state in the likelihood (pre-registered 2026-12-20, before any fit)
+
+**Decision** (the lead, 2026-12-20, within the maintainer's choice of a richer likelihood rather than variance
+inflation): model the tide-extrapolation error that the AR(p) test located. This section was written and committed
+before the model below was fitted to any data. The test windows (decision 12's held-out windows) are used once, for
+the gate.
+
+**Not combined with D.** The oracle conditions on exactly what the agent sees. An episode's DART record starts 3
+days before the origin, and the tide fit already uses all of it. A longer fit would need data the agents do not have.
+
+**The model ("TE"),** for one window (decision 12's residual r and fit window):
+
+- r(t) = n(t) up to t_end, and r(t) = s(t) + n(t) after it.
+  - t_end is the end of the data that the tide and the AR are fitted on. In decision 12's windows that is the
+    origin. In the oracle it is the last pre-origin sample visible at the page.
+- n is the AR(p) noise by BIC (`realday.fit_ar_bic`), fitted on the fit window as in the AR(p) test, fixed per
+  window.
+- s is the tide error, with state x = (ℓ, d, a_D, b_D, a_S, b_S) and τ the hours since t_end:
+  s(t) = ℓ(t) + d·τ/24 + a_D cos ω_D τ + b_D sin ω_D τ + a_S cos ω_S τ + b_S sin ω_S τ.
+  - ω_S = 28.984 °/h (M2); ω_D = 14.492 °/h (the mean of K1 and O1).
+  - **Start at t_end:** x ~ N(0, diag(σ_ℓ², σ_d², (κ_D A_D)², (κ_D A_D)², (κ_S A_S)², (κ_S A_S)²)), independent of
+    n. A_D and A_S are the amplitudes of the window's own tide prediction in the two bands: least squares of the
+    prediction over the fit window on 1, τ, cos/sin ω_D τ and cos/sin ω_S τ.
+  - **Process noise:** ℓ is a random walk, with variance q·Δt per step (Δt in hours). d and the four harmonic
+    coefficients have none. A tide fit's error is a fixed function once the fit is made; ℓ's random walk carries
+    what is not fixed, such as non-tidal low-frequency sea level.
+- **Scale of ℓ and d.** Two forms with the same number of parameters; the one with the higher training
+  log-likelihood is used:
+  - (i) absolute: σ_ℓ in m, √q in m/√h, σ_d in m/day;
+  - (ii) relative: each is a multiple of the window's in-sample residual rms.
+- **Parameters:** σ_ℓ, q, σ_d, κ_D, κ_S. That is five per class (DART, gauge), shared by every station of the
+  class.
+- **Likelihood.** Exact Gaussian, from a Kalman filter on (x, the AR's p lags) over the whole window:
+  - the fit window conditions the AR lags, with s off;
+  - every finite sample after t_end gets its one-step predictive given every earlier finite sample of the window;
+  - gaps are skipped updates.
+
+**Fit data.** No test window is used.
+
+- **DARTs: earlier days.** Training windows have origins at S − 0.5, S − 1.5, S − 2.5 and S − 3.5 days (12:00
+  UTC), where S is the block's first day.
+  - Their 24-h held-out parts end by S + 12 h, where the first test window starts.
+  - They follow the same inclusion rules: at least 90 % finite in both parts.
+  - Their fit windows start at or after S − 6.5 days, inside the block's quake-free span (S ± 7 days).
+  - All 73 blocks contribute.
+- **Gauges: a split of blocks.** The raw gauge data start 1 day before S (CO-OPS), or 7 days before S (IOC, which
+  the agent tide needs in full), so there are no earlier days to use.
+  - Blocks with an even pool index (37 blocks, in date order) train; the odd ones (36) test.
+  - Training uses a fixed random subsample of 1,000 station-days from the even blocks (seed 20261221), for speed.
+- **Method.** Maximum likelihood on the training held-out samples: the sum over windows of the one-step log
+  predictive densities after t_end.
+  - L-BFGS-B on the log-parameters.
+  - Start: σ_ℓ = 1 cm, √q = 1 mm/√h, σ_d = 1 cm/day, κ = 0.05. In the relative form: 1, 0.1, 1, with the same κ.
+  - Bounds: 10⁻⁴ to 10² times the start.
+
+**Evaluation** (test windows only):
+
+- **DARTs:** decision 12's 8,160 windows (all 73 blocks), with the fitted DART parameters.
+- **Gauges:** decision 12's station-days in the odd blocks, under TE (gauge parameters) and under AR(2) (exact
+  predictive), on the same windows.
+- **Scores**, as in the AR(p) test:
+  - coverage is |e| ≤ 1.645 sd; overall coverage is the mean over windows;
+  - the PIT is Φ(e/sd), its tails sample-pooled;
+  - band coverage is sample-pooled within each band of lead time from the origin: 0–1 h, 1–6 h and 6–24 h.
+
+**Gate:**
+
+1. DART coverage in [0.85, 0.95], and both PIT tails (< 0.05 and > 0.95) each in [0.025, 0.075].
+2. DART coverage in [0.80, 0.97] in each band.
+3. Gauges: TE is no worse than AR(2), overall and in each band. "No worse" means |coverage − 0.90| is no larger
+   than AR(2)'s.
+
+DARTs adopt TE if 1 and 2 hold. Gauges adopt the same model only if 3 also holds. Otherwise they keep AR(2), so they
+are never worse. This is how the lead's gate is read, written down before the fit.
+
+**Reported, not gated:**
+
+- the per-station spread;
+- the fitted parameters and the scaling chosen;
+- coverage on the training windows;
+- the gauges' PIT;
+- AR(2) and AR(p) without TE on the same windows.
+
+**If the gate fails,** that is the result. Variance inflation (option A) and fitting on out-of-sample residuals
+(option B) still need the maintainer's approval.
+
+**If it passes:**
+
+- The oracle integrates TE exactly as v2-oracle-0.6:
+  - the five static components are extra states of each DART's filter;
+  - ℓ is a Markov state, held at the minutes the coming innovations need, as the additive residual ξ is.
+- The 1-min DART stream takes the same tide error (the same tide prediction is subtracted from it). It has no real
+  1-min held-out data, so it is not separately gated.
+- The oracle's SBC is re-run, and a 0.5-versus-0.6 spot check of catalogue convergence is made on a few dozen
+  catconv2 episodes, with the cost change.
+- The first M2 season runs with v2-oracle-0.5 (AR(2) at DARTs) and is labelled so. If 0.6 passes, the release
+  season is regenerated with it.
+
 ## 2. DART emulator
 
 ### What it does

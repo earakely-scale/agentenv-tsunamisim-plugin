@@ -315,6 +315,9 @@ weaker evidence than one that passes as written. The original gates and their re
     - **DARTs: the richer likelihood (maintainer's choice, 2026-12-20), tried and failed its gate.** AR(p) by BIC,
       exact with gaps, covers 0.676 against [0.85, 0.95] (`docs/v2/realworld.md`). The cause is the tide-fit
       residual, not the AR order. The oracle keeps AR(2); no variance inflation without the maintainer's approval.
+      Next, the lead's option C: a tide-error state in the likelihood, pre-registered with its own gate. The first
+      M2 season runs with v2-oracle-0.5 (AR(2) at DARTs), labelled; if the tide-error state passes, v2-oracle-0.6
+      carries it and the release season is regenerated with it.
     - **DART emulator.** ±1 min for 90% is not reachable. Seismic triggers depend on unmodelled ground motion,
       and tsunami triggers inherit the solver's timing. The detector replay on real records reproduces 68.5% of the
       real triggers within 60 s, and the full emulator 72.2% within ±1 min. The gate becomes distributional:
