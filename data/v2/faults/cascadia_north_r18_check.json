@@ -1,0 +1,70 @@
+{
+ "abs_dlength_km": {
+  "max": 0.5222,
+  "median": 0.24,
+  "n": 216,
+  "p95": 0.4841
+ },
+ "abs_dwidth_km": {
+  "max": 0.5226,
+  "median": 0.23,
+  "n": 216,
+  "p95": 0.5218
+ },
+ "abs_dz_centre_km": {
+  "max": 0.0001,
+  "median": 0.0,
+  "n": 216,
+  "p95": 0.0
+ },
+ "abs_dz_corners_km": {
+  "max": 2.0152,
+  "median": 0.3393,
+  "n": 216,
+  "p95": 1.2067
+ },
+ "area_km2": 69291.2,
+ "basis_sha256": "28f980242f36b5294dcfc63de51984328d74445779673c279806506ee09e7682",
+ "bottom_depth_km": {
+  "max": 60.0
+ },
+ "centre_depth_km": {
+  "max": 58.038,
+  "min": 5.721
+ },
+ "dip_minus_slab2_deg": {
+  "max": 1.4942,
+  "median": -0.0594,
+  "n": 216,
+  "p95": 0.0272
+ },
+ "length_km": {
+  "max": 30.245,
+  "median": 24.121,
+  "min": 8.42
+ },
+ "mccrory2012": {
+  "Modeled_slab_XYZ_Grid_GCS_WGS84.txt": "bcf77fc1e31e18981c858e42d092a5b480c7cd0a6d7ec4c12cda8335dfcf46f1"
+ },
+ "n_cols": 12,
+ "n_corner_points_off_slab": 5,
+ "n_rows": 18,
+ "n_sources": 216,
+ "pass": false,
+ "strike_minus_slab2_deg": {
+  "max": 23.7124,
+  "median": -2.8377,
+  "n": 216,
+  "p95": 14.6247
+ },
+ "tol_km": 2.0,
+ "top_depth_km": {
+  "min": 5.0
+ },
+ "width_km": {
+  "max": 16.637,
+  "median": 12.736,
+  "min": 12.147
+ },
+ "worst_km": 2.0152
+}

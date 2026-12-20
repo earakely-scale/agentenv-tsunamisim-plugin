@@ -125,25 +125,16 @@ def summary(rows: list[dict]) -> dict:
             "corner_error_km": q("corner_error_km"), "pieces_corner_error_km": q("pieces_corner_error_km")}
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--basis", required=True, help="basis name in data/v2/faults/")
-    ap.add_argument("--no-per-quad", action="store_true", help="skip the per-quad numbers (information only)")
-    a = ap.parse_args()
-    basis = F.load_basis(a.basis)
-    slab = F.load_slab(basis.config)
-    cfg = greens.GreensConfig(zone=basis.config.zone, basis=a.basis)
-    model = greens.make_model(cfg)
-    grid, wet = model.grid, np.asarray(model.wet, dtype=bool)
-
+def decision18(basis: F.Basis, slab: F.SlabGrid, grid, wet: np.ndarray, log: bool = True) -> dict:
+    """Rules (1)-(3) on a basis that fails the gate on corner depth only (ValueError otherwise)."""
     fail_units = [u for u in basis.sources if corner_error(u, slab) > TOL_KM]
     fail = {u.index for u in fail_units}
     if not fail:
-        raise SystemExit(f"{a.basis}: no quad fails the gate; no exception needed")
+        raise ValueError("no quad fails the gate; no exception needed")
     other = F.check_basis(basis, slab)
     other_worst = max(other["abs_dz_centre_km"]["max"], other["abs_dlength_km"]["max"], other["abs_dwidth_km"]["max"])
     if other_worst > TOL_KM:
-        raise SystemExit(f"{a.basis}: fails the gate on centre depth or size ({other_worst} km); the rule does not apply")
+        raise ValueError(f"fails the gate on centre depth or size ({other_worst} km); the rule does not apply")
 
     row_top = {r: min(min(u.corners[0][2], u.corners[1][2]) for u in basis.sources if u.row == r)
                for r in range(basis.n_rows)}
@@ -165,22 +156,43 @@ def main() -> None:
         r["pass_l2"] = r["rel_l2_wet"] <= MAX_REL_L2
         r["pass_peak"] = PEAK_RANGE[0] <= r["peak_ratio_wet"] <= PEAK_RANGE[1]
         patches.append(r)
-        print(json.dumps(r), flush=True)
+        if log:
+            print(json.dumps(r), flush=True)
     rule2 = all(p["pass_l2"] for p in patches)
     rule3 = all(p["pass_peak"] for p in patches)
+    return {"rule": "docs/v2/PLAN.md decision 18",
+            "tol_km": TOL_KM, "min_row_top_km": MIN_ROW_TOP_KM, "max_rel_l2": MAX_REL_L2, "peak_range": PEAK_RANGE,
+            "sub": SUB, "box_deg": BOX_DEG,
+            "n_units": basis.n, "n_failing": len(fail_units), "failing_rows": fail_rows, "failing_cols": fail_cols,
+            "failing_units": sorted(fail),
+            "worst_corner_error_km": round(max(corner_error(u, slab) for u in fail_units), 3),
+            "row_top_depth_km": {str(r): round(row_top[r], 2) for r in fail_rows},
+            "rule1_rows_top_ge_30km": rule1, "rule2_rel_l2": rule2, "rule3_peak": rule3,
+            "pass": bool(rule1 and rule2 and rule3), "patch_sets": patches}
 
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--basis", required=True, help="basis name in data/v2/faults/")
+    ap.add_argument("--no-per-quad", action="store_true", help="skip the per-quad numbers (information only)")
+    a = ap.parse_args()
+    basis = F.load_basis(a.basis)
+    slab = F.load_slab(basis.config)
+    cfg = greens.GreensConfig(zone=basis.config.zone, basis=a.basis)
+    model = greens.make_model(cfg)
+    grid, wet = model.grid, np.asarray(model.wet, dtype=bool)
+    try:
+        rule = decision18(basis, slab, grid, wet)
+    except ValueError as e:
+        raise SystemExit(f"{a.basis}: {e}") from None
     out = {"basis": a.basis, "basis_sha256": greens.sha256_file(F.basis_path(a.basis)),
-           "grid_sha256": greens.sha256_file(cfg.grid_path), "rule": "docs/v2/PLAN.md decision 18",
-           "tol_km": TOL_KM, "min_row_top_km": MIN_ROW_TOP_KM, "max_rel_l2": MAX_REL_L2, "peak_range": PEAK_RANGE,
-           "sub": SUB, "box_deg": BOX_DEG,
-           "n_units": basis.n, "n_failing": len(fail_units), "failing_rows": fail_rows, "failing_cols": fail_cols,
-           "worst_corner_error_km": round(max(corner_error(u, slab) for u in fail_units), 3),
-           "row_top_depth_km": {str(r): round(row_top[r], 2) for r in fail_rows},
-           "rule1_rows_top_ge_30km": rule1, "rule2_rel_l2": rule2, "rule3_peak": rule3,
-           "pass": bool(rule1 and rule2 and rule3), "patch_sets": patches}
+           "grid_sha256": greens.sha256_file(cfg.grid_path), **rule}
+    fail_units = [u for u in basis.sources if u.index in set(rule["failing_units"])]
+    fail = {u.index for u in fail_units}
+    del out["failing_units"]
     if not a.no_per_quad:
         rows_fail = [one_quad(u, slab, grid, wet) for u in fail_units]
-        passing = [u for u in basis.sources if u.index not in fail and u.row in fail_rows]
+        passing = [u for u in basis.sources if u.index not in fail and u.row in rule["failing_rows"]]
         rows_pass = [one_quad(u, slab, grid, wet) for u in passing]
         out["per_quad_information_only"] = {"failing": {"summary": summary(rows_fail), "units": rows_fail},
                                             "passing_same_rows": {"summary": summary(rows_pass), "units": rows_pass}}

@@ -359,13 +359,14 @@ receivers as Kuril-Kamchatka. There are 239 receivers since DART 56001 was dropp
 
 **Superposition gate (fixed before any M3 result).** It is the same as Kuril-Kamchatka's, applied to the basis's 12
 central columns: columns (n_cols − 12) // 2 to that + 11, in the top round(5 × n_rows / 7) rows, with slips drawn the
-same way (log-normal, median 5 m, σ_ln 0.6, seed 20261219). No finite-fault model is pinned for these zones, so only
+same way (log-normal, median 5 m, σ_ln 0.6, seed 20261219). A basis with 12 columns or fewer uses all of them. No finite-fault model is pinned for these zones, so only
 the superposition gate applies; there is no projection gate.
 
 | Store | Units | Composite (cols, rows) | Boxes |
 |---|---|---|---|
 | `japan_trench_r18_pacific_4m_36h` | 468 | 7–18, 0–12 | box 3 |
-| `cascadia_r20_pacific_4m_36h` | 840 | 15–26, 0–13 | box 3 (cols 0–26, direct run), box 2 (cols 27–41) |
+| `cascadia_r20_pacific_4m_36h` | 720 | 12–23, 0–13 | box 3 (cols 0–26, direct run), box 2 (cols 27–35) |
+| `cascadia_north_r18_pacific_4m_36h` | 216 | 0–11, 0–12 | box 5 (direct run), after its Peru-Chile half; box 1 if box 5 is late |
 | `aleutians_r12_pacific_4m_36h` | 1,092 | 39–50, 0–8 | box 2 |
 | `aleutians_kodiak_pws_r30_pacific_4m_36h` | 810 | 7–18, 0–20 | box 3 (cols 0–20, direct run), box 2 (cols 21–26) |
 | `tonga_kermadec_r14_pacific_4m_36h` | 1,414 | 44–55, 0–9 | box 1 |
@@ -387,6 +388,9 @@ pack and receivers checksums, ids, shapes, finite values and the direct run.
   over it and checked by sha256. It reads the 4′ grid from the shared checkout (sha256 `cfc8cc44…`).
 - A zone split between two boxes is merged on the box with the direct run, through a temporary private S3 bucket.
   Pack and gate then run on that box.
+- Cascadia was cut to 36 columns (720 units) on 2026-12-20, before any of its units ran (`docs/v2/faults.md`, "Cascadia
+  north"). Its composite moved by the same rule, from columns 15–26 to 12–23. The Cascadia north store is packed on
+  its own box, then moved through the bucket to box 3, so the season generator finds both Cascadia stores together.
 - The units started with a provisional copy of the 239-receiver file. Its receivers (id, cell) are the same as the
   committed file's. Unit files carry the receivers hash, which depends only on (id, j, i), so they stay valid. The
   committed file was put on every box at 07:30Z on 2026-12-20, before any pack, so each manifest records its sha256.
