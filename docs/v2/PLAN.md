@@ -494,6 +494,11 @@ rewritten when M2 starts.
     "no explicit licence; redistributed at the maintainer's decision of 2026-12-18". This replaces the earlier
     option of fetching them at build time. It extends D4 (a self-contained bundle). Where a source's own terms
     forbid redistribution outright (none in V2 so far), the lead raises it with the maintainer before pinning.
+    Raised on 2026-12-20 for V3's Miyagi survey PDF. The maintainer decided to bundle such files too, on the grounds
+    that the work is non-commercial and for the public good. Each is pinned with its own terms quoted
+    in the manifest, the licence "redistribution not permitted by the source's terms; included at the maintainer's
+    decision of 2026-12-20", and a removal note: a file is withdrawn from the bundle on the rights holder's request,
+    and its facts and checksum stay.
 
 15. **M2 oracle: released-solution error, station discrepancy, truth mode (2026-12-19, the lead's recommendation, approved by the maintainer; in
     progress).** Details are in `docs/v2/oracle.md`.
