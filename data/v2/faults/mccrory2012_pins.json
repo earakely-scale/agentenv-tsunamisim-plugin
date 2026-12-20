@@ -1,0 +1,22 @@
+{
+ "archive": {
+  "bytes": 8117115,
+  "name": "DS633_Data.zip",
+  "path": "raw/v2/mccrory2012/DS633_Data.zip",
+  "sha256": "ade4d611beed045846ac264abb1a59b652aff67eac2a908059dcc671a8078e3e",
+  "url": "https://pubs.usgs.gov/ds/633/DS633_Data.zip"
+ },
+ "citation": "McCrory, P.A., Blair, J.L., Waldhauser, F., and Oppenheimer, D.H., 2012, Juan de Fuca slab geometry and its relation to Wadati-Benioff zone seismicity: Journal of Geophysical Research, v. 117, B09306, doi:10.1029/2012JB009407; grid from Blair, J.L., McCrory, P.A., Oppenheimer, D.H., and Waldhauser, F., 2011, revised 2013, A Geo-referenced 3D model of the Juan de Fuca Slab and associated seismicity: U.S. Geological Survey Data Series 633, v.1.2, https://pubs.usgs.gov/ds/633/, doi:10.3133/ds633",
+ "doi": "10.3133/ds633",
+ "files": [
+  {
+   "bytes": 305755,
+   "member": "DS633_Data/DS633_ASCII_GIS_Data/Modeled_slab_XYZ_Grid_GCS_WGS84.txt",
+   "name": "Modeled_slab_XYZ_Grid_GCS_WGS84.txt",
+   "sha256": "bcf77fc1e31e18981c858e42d092a5b480c7cd0a6d7ec4c12cda8335dfcf46f1"
+  }
+ ],
+ "grid": "Modeled (GMT Surface, smoothed; 5-minute; the DS 633 alternative 'Drafted' grid is not used)",
+ "licence": "Public domain: U.S. Government work (USGS Data Series 633). Its metadata states no access or use constraints beyond the standard USGS disclaimer and the note on trade names.",
+ "source": "USGS Data Series 633 v1.2 (McCrory et al. 2012 Juan de Fuca slab model)"
+}

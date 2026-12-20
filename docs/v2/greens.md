@@ -359,17 +359,26 @@ receivers as Kuril-Kamchatka. There are 239 receivers since DART 56001 was dropp
 
 **Superposition gate (fixed before any M3 result).** It is the same as Kuril-Kamchatka's, applied to the basis's 12
 central columns: columns (n_cols − 12) // 2 to that + 11, in the top round(5 × n_rows / 7) rows, with slips drawn the
-same way (log-normal, median 5 m, σ_ln 0.6, seed 20261219). No finite-fault model is pinned for these zones, so only
+same way (log-normal, median 5 m, σ_ln 0.6, seed 20261219). A basis with 12 columns or fewer uses all of them. No finite-fault model is pinned for these zones, so only
 the superposition gate applies; there is no projection gate.
 
 | Store | Units | Composite (cols, rows) | Boxes |
 |---|---|---|---|
 | `japan_trench_r18_pacific_4m_36h` | 468 | 7–18, 0–12 | box 3 |
-| `cascadia_r20_pacific_4m_36h` | 840 | 15–26, 0–13 | box 3 (cols 0–26, direct run), box 2 (cols 27–41) |
+| `cascadia_r20_pacific_4m_36h` | 720 | 12–23, 0–13 | box 3 (cols 0–26, direct run), box 2 (cols 27–35) |
+| `cascadia_north_r18_pacific_4m_36h` | 216 | 0–11, 0–12 | box 5 (direct run), after its Peru-Chile half; box 1 if box 5 is late |
 | `aleutians_r12_pacific_4m_36h` | 1,092 | 39–50, 0–8 | box 2 |
 | `aleutians_kodiak_pws_r30_pacific_4m_36h` | 810 | 7–18, 0–20 | box 3 (cols 0–20, direct run), box 2 (cols 21–26) |
 | `tonga_kermadec_r14_pacific_4m_36h` | 1,414 | 44–55, 0–9 | box 1 |
 | `peru_chile_r14_pacific_4m_36h` | 2,800 | 94–105, 0–9 | box 4 (cols 0–99, direct run), box 5 (cols 100–199) |
+
+**Results.** Each store's manifest and gate are in `data/v2/greens/<tag>_manifest.json` and `<tag>_gate.json`. The
+pack itself, `raw/v2/greens/<tag>/greens.npz`, stays on the box. Each manifest also carries a `verify` integrity block:
+pack and receivers checksums, ids, shapes, finite values and the direct run.
+
+| Store | Units done (box, wall time) | Superposition (1 %) | Integrity | Pack sha256 |
+|---|---|---|---|---|
+| `japan_trench_r18_pacific_4m_36h` | 07:05Z to 16:05Z on 2026-12-20 (box 3, 9.0 h; 69 s of box time per unit) | **pass**: max error 6.1e-8 over 238 of 239 receivers | pass | `b59c0fc6…` (718 MB) |
 
 **Box run.**
 
@@ -379,6 +388,9 @@ the superposition gate applies; there is no projection gate.
   over it and checked by sha256. It reads the 4′ grid from the shared checkout (sha256 `cfc8cc44…`).
 - A zone split between two boxes is merged on the box with the direct run, through a temporary private S3 bucket.
   Pack and gate then run on that box.
+- Cascadia was cut to 36 columns (720 units) on 2026-12-20, before any of its units ran (`docs/v2/faults.md`, "Cascadia
+  north"). Its composite moved by the same rule, from columns 15–26 to 12–23. The Cascadia north store is packed on
+  its own box, then moved through the bucket to box 3, so the season generator finds both Cascadia stores together.
 - The units started with a provisional copy of the 239-receiver file. Its receivers (id, cell) are the same as the
   committed file's. Unit files carry the receivers hash, which depends only on (id, j, i), so they stay valid. The
   committed file was put on every box at 07:30Z on 2026-12-20, before any pack, so each manifest records its sha256.

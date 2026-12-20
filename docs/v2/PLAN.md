@@ -328,6 +328,9 @@ weaker evidence than one that passes as written. The original gates and their re
 ### M3. All six zones, train and held-out seasons
 
 - Japan Trench and Cascadia (train); Aleutians, Tonga-Kermadec and Peru-Chile (held out).
+- Cascadia extended north with McCrory et al. 2012 from 48.255°N (where Slab2 and McCrory agree within ~2 km at depth)
+  to ~50.2°N at the 30-km contour; the trench row reaches ~49.7°N (maintainer's choice of 2026-12-20; join and
+  settings chosen by the lead). Basis `cascadia_north_r18`; `docs/v2/faults.md`, "Cascadia north".
 - One prior family, zone parameters from each zone's catalogue.
 - Leaderboard columns: regret (Tier 1), V1 skill on synthetic truth, and the real track.
 
@@ -593,7 +596,10 @@ rewritten when M2 starts.
     - **Why it is allowed.** Rupture-scale differences of this size are well inside the other error terms carried,
       where the discrepancy σ is in the tens of percent. The other fixes cost more: a deeper reference contour
       leaves top-row slivers shorter than a 4′ cell, and cuts trench coverage.
-    - **Applied to** `aleutians_kodiak_pws_r30` and Cascadia (`docs/v2/faults.md`, "M3 zones").
+    - **Applied to** `aleutians_kodiak_pws_r30` and Cascadia (`docs/v2/faults.md`, "M3 zones"), and to
+      `cascadia_north_r18`. That basis is on McCrory et al. (2012), so its pieces follow McCrory, not Slab2. Its
+      settings came from a search declared before it was run, with this rule as one of the criteria. The rule's
+      thresholds were not changed.
     - **Script and record.** `scripts/v2_m3_slab_exception.py` runs the test; the result is in
       `data/v2/faults/<basis>_exception.json`.
 

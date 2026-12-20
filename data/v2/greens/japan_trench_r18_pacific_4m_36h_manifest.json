@@ -1,0 +1,64 @@
+{
+ "basis": {
+  "path": "data/v2/faults/japan_trench_r18.json",
+  "sha256": "baa990e477a8717901958620fa9cc32c9486543d199d735f3e2441de36b50321"
+ },
+ "config": {
+  "basis": "japan_trench_r18",
+  "coarsen": 1,
+  "coriolis": true,
+  "courant": 0.8,
+  "grid_path": null,
+  "h_wall": 10.0,
+  "hours": 36.0,
+  "margin_deg": 3.0,
+  "out_dt_s": 60.0,
+  "speed_factor": 0.985,
+  "zone": "japan_trench"
+ },
+ "greens_version": "v2-greens-0.1",
+ "grid_sha256": "cfc8cc44a41c04ee2faa3ffe47c2e29c161915dc19f4cb3c3a10c5e8608e1f49",
+ "grid_tag": "pacific_4m",
+ "integrity": {
+  "checks": {
+   "direct_composite": true,
+   "finite": true,
+   "ids": true,
+   "pack_sha256": true,
+   "receivers_hash": true,
+   "receivers_sha256": true,
+   "shapes": true,
+   "t_s": true
+  },
+  "n_receivers": 239,
+  "n_units": 468,
+  "pass": true
+ },
+ "pack": {
+  "bytes": 717996388,
+  "n_units": 468,
+  "path": "raw/v2/greens/japan_trench_r18_pacific_4m_36h/greens.npz",
+  "sha256": "b59c0fc6c03469f90bd1aa2b75ab0c6544aab451235cd46046ae96d8a12e638e",
+  "unit_sha256": "1b7b68d7800bfe937477f39059d5b171631ad85665d1073393ca0cfa1f4ab172"
+ },
+ "receivers": {
+  "hash": "5b65057744a4637e19820420334dc600a66130890ad46686e25e23ee801c0554",
+  "path": "data/v2/greens/receivers_pacific_4m.json",
+  "sha256": "2aa883d70c91ac9004f4bc916a2c74b23e84c04159f2cd34d8b68204fdecbe2e"
+ },
+ "schema": "tsunamisim-v2-greens-manifest/1",
+ "solver_version": "v2-linear-0.2",
+ "timing": {
+  "batches": [
+   {
+    "block_rows": 8,
+    "box_s_per_unit": 69.2,
+    "threads": 4,
+    "unit_wall_s_median": 965.9,
+    "units": 468,
+    "wall_s": 32387.6,
+    "workers": 14
+   }
+  ]
+ }
+}

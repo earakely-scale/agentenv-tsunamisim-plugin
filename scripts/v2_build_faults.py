@@ -24,6 +24,10 @@ exact halves of the default's (docs/v2/greens.md, projection gate).
 ``--zone`` picks a zone of ``faults.ZONES`` (default kuril_kamchatka). ``--double-rows`` builds the zone's adopted M3
 basis: twice the default row count, named ``<zone>_r<rows>`` (docs/v2/faults.md, "M3 zones"). ``fetch --pin`` adds the
 zone's three Slab2 grids to the pins file and keeps the other zones' pins.
+
+cascadia_north uses McCrory et al. (2012), USGS Data Series 633 v1.2 (doi:10.3133/ds633; public domain), not Slab2:
+``fetch --zone cascadia_north`` downloads https://pubs.usgs.gov/ds/633/DS633_Data.zip into raw/v2/mccrory2012/, extracts
+the Modeled grid and verifies it against data/v2/faults/mccrory2012_pins.json (``--pin`` writes them).
 """
 from __future__ import annotations
 
@@ -36,6 +40,7 @@ import struct
 import sys
 import tarfile
 import urllib.request
+import zipfile
 import zlib
 from pathlib import Path
 
@@ -73,7 +78,55 @@ def members(cfg: F.BasisConfig) -> list[str]:
     return [f"Slab2Distribute_Mar2018/Slab2_TXT/{cfg.slab_file(k)}" for k in KINDS]
 
 
+MCC_URL = "https://pubs.usgs.gov/ds/633/DS633_Data.zip"
+MCC_ZIP = "DS633_Data.zip"
+MCC_CITATION = ("McCrory, P.A., Blair, J.L., Waldhauser, F., and Oppenheimer, D.H., 2012, Juan de Fuca slab geometry and "
+                "its relation to Wadati-Benioff zone seismicity: Journal of Geophysical Research, v. 117, B09306, "
+                "doi:10.1029/2012JB009407; grid from Blair, J.L., McCrory, P.A., Oppenheimer, D.H., and Waldhauser, F., "
+                "2011, revised 2013, A Geo-referenced 3D model of the Juan de Fuca Slab and associated seismicity: U.S. "
+                "Geological Survey Data Series 633, v.1.2, https://pubs.usgs.gov/ds/633/, doi:10.3133/ds633")
+MCC_LICENCE = ("Public domain: U.S. Government work (USGS Data Series 633). Its metadata states no access or use "
+               "constraints beyond the standard USGS disclaimer and the note on trade names.")
+
+
+def fetch_mccrory(pin: bool) -> None:
+    """McCrory et al. (2012), USGS DS 633 v1.2: download the data zip into raw/v2/mccrory2012/ (git-ignored) if absent,
+    extract the Modeled grid, and verify (or with ``pin`` write) data/v2/faults/mccrory2012_pins.json."""
+    F.MCCRORY_DIR.mkdir(parents=True, exist_ok=True)
+    z = F.MCCRORY_DIR / MCC_ZIP
+    if not z.exists():
+        print(f"downloading {MCC_URL}", file=sys.stderr)
+        req = urllib.request.Request(MCC_URL, headers={"User-Agent": UA})
+        tmp = z.with_suffix(".part")
+        with urllib.request.urlopen(req, timeout=600) as r, open(tmp, "wb") as f:
+            while chunk := r.read(1 << 20):
+                f.write(chunk)
+        tmp.replace(z)
+    m = F.MCCRORY_GRID
+    if not (F.MCCRORY_DIR / m).exists():
+        with zipfile.ZipFile(z) as zf:
+            zf.extract(m, F.MCCRORY_DIR)
+    pins = {"source": "USGS Data Series 633 v1.2 (McCrory et al. 2012 Juan de Fuca slab model)",
+            "doi": "10.3133/ds633", "licence": MCC_LICENCE, "citation": MCC_CITATION,
+            "grid": "Modeled (GMT Surface, smoothed; 5-minute; the DS 633 alternative 'Drafted' grid is not used)",
+            "archive": {"name": MCC_ZIP, "url": MCC_URL, "bytes": z.stat().st_size, "sha256": sha256(z),
+                        "path": str(z.relative_to(ROOT))},
+            "files": [{"name": Path(m).name, "member": m, "bytes": (F.MCCRORY_DIR / m).stat().st_size,
+                       "sha256": sha256(F.MCCRORY_DIR / m)}]}
+    if pin:
+        F.MCCRORY_PINS.write_text(json.dumps(pins, indent=1, sort_keys=True) + "\n")
+        print(f"pinned -> {F.MCCRORY_PINS.relative_to(ROOT)}")
+        return
+    old = json.loads(F.MCCRORY_PINS.read_text())
+    if old["archive"]["sha256"] != pins["archive"]["sha256"]:
+        sys.exit(f"{z}: sha256 {pins['archive']['sha256']} != pin {old['archive']['sha256']}")
+    print(json.dumps(F.verify_slab_pins(F.CASCADIA_NORTH), indent=1))
+
+
 def fetch(cfg: F.BasisConfig, pin: bool) -> None:
+    if cfg.slab_model == "mccrory2012":
+        fetch_mccrory(pin)
+        return
     RAW.mkdir(parents=True, exist_ok=True)
     tar = RAW / TAR_NAME
     if not tar.exists():
@@ -209,8 +262,11 @@ def write_check(name: str, basis: F.Basis, slab: F.SlabGrid, dipg: F.SlabGrid, s
     """The gate of a basis file -> data/v2/faults/<name>_check.json."""
     chk = F.check_basis(basis, slab, dipg, strg)
     chk["basis_sha256"] = sha256(F.basis_path(name))
-    chk["slab2"] = {r["name"]: r["sha256"] for r in json.loads(F.SLAB2_PINS.read_text())["files"]
-                    if r["name"].startswith(f"{basis.config.slab}_slab2_")}
+    if basis.config.slab_model == "mccrory2012":
+        chk["mccrory2012"] = {r["name"]: r["sha256"] for r in json.loads(F.MCCRORY_PINS.read_text())["files"]}
+    else:
+        chk["slab2"] = {r["name"]: r["sha256"] for r in json.loads(F.SLAB2_PINS.read_text())["files"]
+                        if r["name"].startswith(f"{basis.config.slab}_slab2_")}
     cp = F.BASIS_DIR / f"{name}_check.json"
     cp.write_text(json.dumps(chk, indent=1, sort_keys=True) + "\n")
     return chk
@@ -221,6 +277,8 @@ def check(name: str) -> None:
     basis = F.load_basis(name)
     cfg = basis.config
     F.verify_slab_pins(cfg)
+    if cfg.join_zone is not None:
+        F.verify_slab_pins(F.ZONES[cfg.join_zone])
     chk = write_check(name, basis, *(F.load_slab(cfg, k) for k in KINDS))
     print(json.dumps({"basis": name, "pass": chk["pass"], "worst_km": chk["worst_km"],
                       "strike_minus_slab2_deg": chk["strike_minus_slab2_deg"]}))
@@ -229,6 +287,8 @@ def check(name: str) -> None:
 def build(cfg: F.BasisConfig, do_plot: bool, n_rows: int | None = None, name: str | None = None,
           double_rows: bool = False) -> None:
     F.verify_slab_pins(cfg)
+    if cfg.join_zone is not None:                # the first profile is traced on the joined zone's slab
+        F.verify_slab_pins(F.ZONES[cfg.join_zone])
     slab = F.load_slab(cfg)
     dipg = F.load_slab(cfg, "dip")
     strg = F.load_slab(cfg, "str")

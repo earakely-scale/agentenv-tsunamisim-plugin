@@ -15,8 +15,8 @@ from tsunamisim_v2 import faults
 FAULTS = faults.REPO_ROOT / "data" / "v2" / "faults"
 M3_BASES = {"japan_trench": "japan_trench_r18", "cascadia": "cascadia_r20", "aleutians": "aleutians_r12",
             "aleutians_kodiak_pws": "aleutians_kodiak_pws_r30", "tonga_kermadec": "tonga_kermadec_r14",
-            "peru_chile": "peru_chile_r14"}
-EXCEPTIONS = {"cascadia_r20", "aleutians_kodiak_pws_r30"}      # adopted under decision 18
+            "peru_chile": "peru_chile_r14", "cascadia_north": "cascadia_north_r18"}
+EXCEPTIONS = {"cascadia_r20", "aleutians_kodiak_pws_r30", "cascadia_north_r18"}      # adopted under decision 18
 
 
 def _json(name):
@@ -87,13 +87,15 @@ def test_japan_trench_shares_kuril_kamchatkas_first_profile():
 def _slab_or_skip(cfg):
     try:
         faults.verify_slab_pins(cfg)
+        if cfg.join_zone is not None:
+            faults.verify_slab_pins(faults.ZONES[cfg.join_zone])
     except (FileNotFoundError, OSError):
-        pytest.skip("Slab2 files not under raw/v2/slab2")
+        pytest.skip("slab files not under raw/v2/slab2 (or raw/v2/mccrory2012)")
     return faults.load_slab(cfg, "dep")
 
 
 @pytest.mark.parametrize("zone,name", sorted(M3_BASES.items()))
-def test_m3_rebuild_from_slab2_is_byte_identical(tmp_path, zone, name):
+def test_m3_rebuild_from_the_slab_model_is_byte_identical(tmp_path, zone, name):
     cfg = faults.ZONES[zone]
     slab = _slab_or_skip(cfg)
     n_rows = 2 * faults.build_basis(slab, cfg).n_rows
@@ -169,8 +171,78 @@ def test_m3_superposition_composite_is_the_central_12_columns():
     for name in M3_BASES.values():
         b = faults.load_basis(name)
         cols = list(V.composite_cols(b))
-        c0 = (b.n_cols - 12) // 2
-        assert cols == list(range(c0, c0 + 12))
+        c0 = max(0, (b.n_cols - 12) // 2)                      # every column of a basis narrower than 12
+        assert cols == list(range(c0, min(b.n_cols, c0 + 12)))
         s = np.asarray(V.composite_slip(b))
         on = {(b.sources[k].row, b.sources[k].col) for k in np.nonzero(s)[0]}
         assert on == {(r, c) for r in range(round(5 * b.n_rows / 7)) for c in cols}
+
+
+def test_mccrory_grid_reader_and_derived_dip(tmp_path):
+    d = 0.0833
+    rows = ["Longitude,Latitude,Depth_km"]                     # DS 633's layout: lon < 0, depth negative down
+    for j in range(5):
+        for i in range(6):
+            lon, lat = -128.0 + i * d, 48.0 + j * d
+            x = i * d * 111.195 * math.cos(math.radians(lat))  # km east of the first column
+            rows.append(f"{lon:.4f},{lat:.4f},{-(7.0 + math.tan(math.radians(10.0)) * x):.6f}")
+    p = tmp_path / "grid.txt"
+    p.write_text("\n".join(rows) + "\n")
+    g = faults.load_mccrory_xyz(p)
+    assert (g.d, g.v.shape) == (0.0833, (5, 6))
+    assert g.lon0 == pytest.approx(232.0) and g.lat0 == pytest.approx(48.0)
+    assert g.v[0, 0] == pytest.approx(7.0) and np.all(np.diff(g.v, axis=1) > 0)   # positive down, deepening east
+    dip = faults.derived_dip_strike(g, "dip").v[1:-1, 1:-1]
+    strike = faults.derived_dip_strike(g, "str").v[1:-1, 1:-1]
+    assert np.allclose(dip, 10.0, atol=0.05)
+    assert np.all(np.abs(faults.angle_diff_deg(strike, 0.0)) < 0.5)                # dips east: strike north
+    p.write_text("\n".join([*rows, "-127.9000,48.0000,-9.0"]) + "\n")             # off the 5' lattice
+    with pytest.raises(ValueError):
+        faults.load_mccrory_xyz(p)
+
+
+def test_mccrory_pins_record_the_source_and_licence():
+    pins = _json("mccrory2012_pins.json")
+    assert pins["archive"]["url"] == "https://pubs.usgs.gov/ds/633/DS633_Data.zip"
+    assert pins["doi"] == "10.3133/ds633" and "B09306" in pins["citation"]
+    assert pins["licence"].startswith("Public domain")
+    assert [f["member"] for f in pins["files"]] == [faults.MCCRORY_GRID]
+    try:
+        got = faults.verify_slab_pins(faults.CASCADIA_NORTH)
+    except (FileNotFoundError, OSError):
+        pytest.skip("McCrory grid not under raw/v2/mccrory2012")
+    assert got == [{"name": f["name"], "sha256": f["sha256"]} for f in pins["files"]]
+
+
+def _unit_vector(lat, lon):
+    la, lo = math.radians(lat), math.radians(lon)
+    return np.array([math.cos(la) * math.cos(lo), math.cos(la) * math.sin(lo), math.sin(la)])
+
+
+def test_cascadia_bases_meet_on_one_profile_without_gap_or_overlap():
+    c = faults.load_basis("cascadia_r20")
+    n = faults.load_basis(M3_BASES["cascadia_north"])
+    assert n.config.join_zone == "cascadia" and n.config.lat_start == c.config.lat_end
+    cc = c.n_cols - 1
+    right = [c.sources[c.index(r, cc)].corners[1] for r in range(c.n_rows)] + [c.sources[c.index(c.n_rows - 1, cc)].corners[2]]
+    left = [n.sources[n.index(r, 0)].corners[0] for r in range(n.n_rows)] + [n.sources[n.index(n.n_rows - 1, 0)].corners[3]]
+    g = math.gcd(c.n_rows, n.n_rows)
+    for k in range(g + 1):                                     # identical edges at every shared row fraction k/g
+        assert right[k * c.n_rows // g] == left[k * n.n_rows // g]
+    # both edges lie on the shared profile's great circle; every other corner of the north basis lies on one side of
+    # it and every other corner of Cascadia's on the other: no gap, no overlap
+    nrm = np.cross(_unit_vector(*right[0][:2]), _unit_vector(*right[-1][:2]))
+    nrm /= np.linalg.norm(nrm)
+
+    def side(p):
+        return 6371.0 * math.asin(float(np.dot(nrm, _unit_vector(p[0], p[1]))))
+    assert max(abs(side(p)) for p in right + left) < 0.01     # within 10 m of the line
+    north = [side(p) for u in n.sources for k, p in enumerate(u.corners) if u.col > 0 or k in (1, 2)]
+    south = [side(p) for u in c.sources for k, p in enumerate(u.corners) if u.col < cc or k in (0, 3)]
+    s = math.copysign(1.0, float(np.median(north)))
+    assert min(s * x for x in north) > 1.0 and min(-s * x for x in south) > 1.0
+
+
+def test_cascadia_north_join_profile_is_the_cut_cascadias_last():
+    slab = _slab_or_skip(faults.CASCADIA)
+    assert faults.end_profile(slab, faults.CASCADIA) == faults.CASCADIA_NORTH.join_profile

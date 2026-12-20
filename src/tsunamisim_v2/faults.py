@@ -51,6 +51,11 @@ EARTH_RADIUS_KM = 6371.0
 BASIS_VERSION = "v2-faults-0.1"
 SLAB2_DIR = REPO_ROOT / "raw" / "v2" / "slab2" / "Slab2Distribute_Mar2018"
 SLAB2_PINS = REPO_ROOT / "data" / "v2" / "faults" / "slab2_pins.json"
+# McCrory et al. (2012) Juan de Fuca slab, USGS Data Series 633 v1.2 (public domain): the "Modeled" 5-minute grid,
+# used north of Slab2's 60 km coverage in Cascadia (docs/v2/faults.md, "Cascadia north").
+MCCRORY_DIR = REPO_ROOT / "raw" / "v2" / "mccrory2012"
+MCCRORY_PINS = REPO_ROOT / "data" / "v2" / "faults" / "mccrory2012_pins.json"
+MCCRORY_GRID = "DS633_Data/DS633_ASCII_GIS_Data/Modeled_slab_XYZ_Grid_GCS_WGS84.txt"
 BASIS_DIR = REPO_ROOT / "data" / "v2" / "faults"
 
 
@@ -77,11 +82,17 @@ class BasisConfig:
     # running coordinate (latitude, or longitude for "south") lies in [lo, hi] before smoothing (None: all).
     # ``join_profile``: (lat, lon, up-dip azimuth) of the first column's profile, taken from the last profile of the
     # basis this one continues (so the two share that profile exactly); None: from this basis's own curve.
+    # ``slab_model``: "slab2" (the ``slab``/``slab_date`` files) or "mccrory2012" (the McCrory et al. 2012 grid,
+    # MCCRORY_GRID; ``slab`` and ``slab_date`` then only name it). ``join_zone``: the zone whose slab model the first
+    # profile (``join_profile``) is traced on, when it is not this basis's own, so the two bases share that trace
+    # exactly; None: this basis's own slab.
     trench: str = "east"
     lon_start: float | None = None
     lon_end: float | None = None
     curve_clip: tuple | None = None
     join_profile: tuple | None = None
+    slab_model: str = "slab2"
+    join_zone: str | None = None
 
     def slab_file(self, kind: str = "dep") -> str:
         return f"{self.slab}_slab2_{kind}_{self.slab_date}.xyz"
@@ -105,8 +116,9 @@ class BasisConfig:
         return BasisConfig(**d)
 
 
-M3_FIELDS = ("trench", "lon_start", "lon_end", "curve_clip", "join_profile")
-M3_DEFAULTS = {"trench": "east", "lon_start": None, "lon_end": None, "curve_clip": None, "join_profile": None}
+M3_FIELDS = ("trench", "lon_start", "lon_end", "curve_clip", "join_profile", "slab_model", "join_zone")
+M3_DEFAULTS = {"trench": "east", "lon_start": None, "lon_end": None, "curve_clip": None, "join_profile": None,
+               "slab_model": "slab2", "join_zone": None}
 
 KURIL_KAMCHATKA = BasisConfig()
 
@@ -119,7 +131,9 @@ JAPAN_TRENCH = BasisConfig(zone="japan_trench", slab="kur", slab_date="02.24.18"
                            lat_end=41.0)       # Kuril-Kamchatka's lat_start: the two bases share that profile
 CASCADIA = BasisConfig(zone="cascadia", slab="cas", slab_date="02.24.18", trench="west",
                        lat_start=40.4,         # just north of the Mendocino triple junction
-                       lat_end=49.3)           # north of this the profiles do not reach 60 km on Slab2 'cas'
+                       # its column-36 node with lat_end 49.3 (where Slab2's profiles stop reaching 60 km): cut there,
+                       # where Slab2 and McCrory agree at depth, so columns 0-35 are unchanged; CASCADIA_NORTH goes on
+                       lat_end=48.25462546441815)
 ALEUTIANS = BasisConfig(zone="aleutians", slab="alu", slab_date="02.23.18", trench="south", lat_start=None,
                         lat_end=None,
                         lon_start=172.5,       # west of about 171.5 E Slab2 'alu' does not reach 60 km
@@ -139,8 +153,19 @@ ALEUTIANS_KODIAK_PWS = BasisConfig(zone="aleutians_kodiak_pws", slab="alu", slab
                                    lon_start=205.5,  # its second node; the first profile is the join
                                    lon_end=213.0,    # 147 W: the last profile's top lies at the trench off PWS
                                    join_profile=(56.823682183762415, 205.0, 140.41657735548847))
+# Cascadia's second basis, on McCrory et al. (2012)'s modelled Juan de Fuca slab, where Slab2 'cas' flattens at the
+# edge of its coverage (maintainer's choice, 2026-12-20; join and settings chosen by the lead). The first profile is
+# CASCADIA's last (``join_profile`` = end_profile(CASCADIA)), traced on Slab2 'cas' (``join_zone``), so the two meet
+# exactly at 48.255 N; every other profile is on McCrory's grid. Settings from the search declared in
+# docs/v2/faults.md ("Cascadia north"): smoothing 30 km. Its gate fails in two deep quads; adopted under decision 18.
+CASCADIA_NORTH = BasisConfig(zone="cascadia_north", slab="jdf", slab_date="ds633v1.2", slab_model="mccrory2012",
+                             trench="west", smooth_km=30.0,
+                             lat_start=48.25462546441815,  # CASCADIA's lat_end; the first profile is the join
+                             lat_end=50.23868036764539,    # the smoothed 30 km contour's north end on McCrory's grid
+                             join_zone="cascadia",
+                             join_profile=(48.25462546441815, 235.54890568990535, 235.03539237056754))
 ZONES = {c.zone: c for c in (KURIL_KAMCHATKA, JAPAN_TRENCH, CASCADIA, ALEUTIANS, TONGA_KERMADEC, PERU_CHILE,
-                             ALEUTIANS_KODIAK_PWS)}
+                             ALEUTIANS_KODIAK_PWS, CASCADIA_NORTH)}
 M3_ZONES = ("japan_trench", "cascadia", "aleutians", "tonga_kermadec", "peru_chile")
 
 
@@ -283,14 +308,63 @@ def load_slab_xyz(path: str | Path, negate: bool = False) -> SlabGrid:
     return SlabGrid(v=v, lon0=lon0, lat0=lat0, d=d)
 
 
+def load_mccrory_xyz(path: str | Path) -> SlabGrid:
+    """Read a McCrory et al. (2012) DS 633 slab grid (header line, then lon, lat, depth in km negative down; regular
+    5-minute grid, step 0.0833 degrees). Longitudes become 0-360 (Slab2 'cas' convention), depths positive down."""
+    a = np.loadtxt(path, delimiter=",", skiprows=1, dtype=np.float64)
+    a[:, 0] = a[:, 0] % 360.0
+    d = 0.0833
+    lon0, lat0 = float(a[:, 0].min()), float(a[:, 1].min())
+    i = np.rint((a[:, 0] - lon0) / d).astype(np.int64)
+    j = np.rint((a[:, 1] - lat0) / d).astype(np.int64)
+    if np.max(np.abs(lon0 + i * d - a[:, 0])) > 1e-4 or np.max(np.abs(lat0 + j * d - a[:, 1])) > 1e-4:
+        raise ValueError(f"{path}: not a regular {d} degree grid")
+    v = np.full((int(j.max()) + 1, int(i.max()) + 1), np.nan)
+    v[j, i] = -a[:, 2]
+    return SlabGrid(v=v, lon0=lon0, lat0=lat0, d=d)
+
+
+def derived_dip_strike(depth: SlabGrid, kind: str) -> SlabGrid:
+    """Dip ("dip", degrees) or strike ("str", degrees, the dip direction - 90) of a depth grid from its own gradient
+    (central differences; NaN next to the slab's edge). For slab models that ship depth only (McCrory et al. 2012)."""
+    km = 111.195 * depth.d
+    lat = depth.lat0 + depth.d * np.arange(depth.v.shape[0])
+    dz_dy, dz_dx = np.gradient(depth.v, km, km)
+    dz_dx = dz_dx / np.cos(np.radians(lat))[:, None]
+    if kind == "dip":
+        v = np.degrees(np.arctan(np.hypot(dz_dx, dz_dy)))
+    elif kind == "str":
+        v = (np.degrees(np.arctan2(dz_dx, dz_dy)) - 90.0) % 360.0
+    else:
+        raise ValueError(kind)
+    return SlabGrid(v=v, lon0=depth.lon0, lat0=depth.lat0, d=depth.d)
+
+
 def load_slab(cfg: BasisConfig = KURIL_KAMCHATKA, kind: str = "dep", slab_dir: str | Path | None = None) -> SlabGrid:
+    """The zone's slab field ("dep" positive down in km, "dip", "str"). McCrory et al. (2012) ships depth only: its
+    dip and strike are derived from the depth grid (:func:`derived_dip_strike`)."""
+    if cfg.slab_model == "mccrory2012":
+        g = load_mccrory_xyz(Path(slab_dir or MCCRORY_DIR) / MCCRORY_GRID)
+        return g if kind == "dep" else derived_dip_strike(g, kind)
+    if cfg.slab_model != "slab2":
+        raise ValueError(f"unknown slab model {cfg.slab_model!r}")
     p = Path(slab_dir or SLAB2_DIR) / "Slab2_TXT" / cfg.slab_file(kind)
     return load_slab_xyz(p, negate=(kind == "dep"))
 
 
 def verify_slab_pins(cfg: BasisConfig = KURIL_KAMCHATKA, slab_dir: str | Path | None = None,
                      pins_path: str | Path = SLAB2_PINS) -> list[dict]:
-    """Check the zone's Slab2 files against data/v2/faults/slab2_pins.json; raises on a mismatch."""
+    """Check the zone's Slab2 files against data/v2/faults/slab2_pins.json (McCrory et al. 2012: its grid against
+    data/v2/faults/mccrory2012_pins.json); raises on a mismatch."""
+    if cfg.slab_model == "mccrory2012":
+        pins = json.loads(MCCRORY_PINS.read_text())
+        out = []
+        for f in pins["files"]:
+            got = hashlib.sha256((Path(slab_dir or MCCRORY_DIR) / f["member"]).read_bytes()).hexdigest()
+            if got != f["sha256"]:
+                raise ValueError(f"{f['member']}: sha256 {got} != pin {f['sha256']}")
+            out.append({"name": f["name"], "sha256": got})
+        return out
     pins = json.loads(Path(pins_path).read_text())
     base = Path(slab_dir or SLAB2_DIR)
     out = []
@@ -487,10 +561,17 @@ def end_profile(slab: SlabGrid, cfg: BasisConfig) -> tuple[float, float, float]:
     return float(nlat[-1]), float(nlon[-1]), float(updip[-1])
 
 
-def build_basis(slab: SlabGrid, cfg: BasisConfig = KURIL_KAMCHATKA, n_rows: int | None = None) -> Basis:
-    """The unit-source mesh of the module docstring."""
+def build_basis(slab: SlabGrid, cfg: BasisConfig = KURIL_KAMCHATKA, n_rows: int | None = None,
+                join_slab: SlabGrid | None = None) -> Basis:
+    """The unit-source mesh of the module docstring. With ``cfg.join_zone`` the first profile is traced on that zone's
+    slab (``join_slab``, loaded if not given) with that zone's profile settings, so it is the other basis's last trace
+    exactly; every other profile, and every rectangle, uses ``slab``."""
     nlat, nlon, updip, s_nodes, s_a, s_b, n_cols = column_profiles(slab, cfg)
     traces = [_profile_trace(slab, float(nlat[c]), float(nlon[c]), float(updip[c]), cfg) for c in range(n_cols + 1)]
+    if cfg.join_zone is not None:
+        jcfg = ZONES[cfg.join_zone]
+        jslab = join_slab if join_slab is not None else load_slab(jcfg)
+        traces[0] = _profile_trace(jslab, float(nlat[0]), float(nlon[0]), float(updip[0]), jcfg)
     lengths = np.array([t[3][-1] for t in traces])
     if n_rows is None:
         n_rows = round(float(np.median(lengths)) / cfg.target_km)
