@@ -57,15 +57,25 @@ from tsunamisim_v2 import catalogue as C
 from tsunamisim_v2 import dartsim, faults, greens, hindcast, kinematic, prior
 from tsunamisim_v2 import discrepancy as Dz
 from tsunamisim_v2 import eventdir as E
+from tsunamisim_v2 import integrated as INT
 from tsunamisim_v2 import magstream as MS
 from tsunamisim_v2 import oracle as O
 from tsunamisim_v2 import zonedisc as ZD
+from tsunamisim_v2 import zoneint as ZI
 
 SEASONS = ROOT / "runs" / "v2" / "seasons"
-GENERATOR_VERSION = "v2-season-4"
+GENERATOR_VERSION = "v2-season-5"
 # a step this large between consecutive real 15-min DART samples is a redeployment or a sensor reset, not sea level:
-# such a DART is left out of the episode (v2-season-4; the real-day pool holds steps of 8 m to 2 km)
+# such a DART is left out of the episode (the real-day pool holds steps of 8 m to 2 km). v2-season-5 tests the step
+# on the residual of V1's tide fit to the whole record (``dart_tide_step``), so the tide across a transmission gap is
+# not taken for a step (v2-season-4 tested the raw heights, ``dart_level_step``, and dropped about one good DART per
+# episode; the manifest still lists the DARTs that rule would have dropped, "dart_level_step_v4")
 DART_STEP_M = 1.0
+# the real gauge records are despiked when the pool is read (M1's rule for the cleaned metric, published.despike:
+# a sample more than 5 robust sigmas from the median of its +-2 neighbours is set missing), so the world's noise
+# matches the oracle's noise model; agents see the despiked records
+GAUGE_DESPIKE = {"half": 2, "k": 5.0, "floor_m": 0.002}
+SPIKE_STAT_M = 0.5          # manifest diagnostic: a pre-origin residual step above this (raw - tide_agent)
 POOL_JSON_CACHE = 256       # parsed raw gauge files kept per worker (see RealDays)
 POOL_DART_CACHE = 64        # cleaned DART station-years kept per worker
 DATA_V2 = ROOT / "data" / "v2"
@@ -189,6 +199,16 @@ class Physics:
         self.gauge_cols = {g: k for k, g in enumerate(self.cat.gauge_ids) if g}
         self.basis = faults.load_basis(self.zone)
         self.zs = None
+        self.zi = self.cat.meta.get("zone_int")
+        self.zprior = None
+        if self.zi:
+            # v2-oracle-0.4: the rows carry no zone residual; the world draws it per episode and the oracle integrates
+            # it, with the catalogue's packed prior draws (zoneint.build_prior), which must use the season's model
+            self.zprior = ZI.ZonePrior(Path(cfg.catalogue).parent / self.zi["prior_dir"])
+            if self.zprior.meta["discrepancy_gauge"] != self.disc["gauge"].to_json():
+                raise SystemExit("the zone-int catalogue's prior draws use another gauge discrepancy than the season")
+            if abs(float(self.zprior.meta["sigma_eps"]) - prior.site_sigma(self.params)) > 1e-12:
+                raise SystemExit("the zone-int catalogue's prior draws use another site-term sd than the prior")
         zd = self.cat.meta.get("zone_disc")
         if zd:
             # the catalogue's rows carry their own zone discrepancy (zonedisc): the world's must be the same model
@@ -248,16 +268,78 @@ class RealDays:
         return D.iso_to_epoch(b["start_utc"])
 
     def gauge(self, block: dict, gauge_id: str, origin: float) -> dict | None:
-        return self.RD.gauge_record(block, gauge_id, origin)
+        """V1's gauge record of a real day, its raw series despiked (GAUGE_DESPIKE); rec["despike"] counts the
+        samples set missing and flags a pre-origin residual step above SPIKE_STAT_M before and after."""
+        rec = self.RD.gauge_record(block, gauge_id, origin)
+        if rec is None:
+            return None
+        raw = np.asarray(rec["raw"], np.float64)
+        clean = despike(raw, **GAUGE_DESPIKE)
+        t = np.asarray(rec["_grid"], np.float64)
+        tide = np.asarray(rec["tide_agent"], np.float64)
+        out = dict(rec)
+        out["raw"] = clean
+        out["despike"] = {"n": int(np.sum(np.isfinite(raw) & ~np.isfinite(clean))),
+                          "step_before": pre_origin_step(t, raw, tide, origin) > SPIKE_STAT_M,
+                          "step_after": pre_origin_step(t, clean, tide, origin) > SPIKE_STAT_M}
+        return out
 
     def dart_background(self, station: str, t0: float, t1: float) -> list[tuple[float, float]]:
         return [(t, h) for t, tt, h in self.RD.dart_rows(station, t0, t1) if tt == 1 and math.isfinite(h)]
 
 
+def despike(x: np.ndarray, half: int = 2, k: float = 5.0, floor_m: float = 0.002) -> np.ndarray:
+    """``published.despike``, vectorised (tested equal): a sample further than k robust sigmas (1.4826 MAD of its
+    +-half neighbours, at least floor_m) from their median is set to NaN; a sample with fewer than 2 finite
+    neighbours is kept."""
+    x = np.asarray(x, np.float64)
+    n = x.size
+    if n == 0:
+        return x.copy()
+    pad = np.concatenate([np.full(half, np.nan), x, np.full(half, np.nan)])
+    offs = [o for o in range(-half, half + 1) if o != 0]
+    nb = np.stack([pad[half + o:half + o + n] for o in offs], axis=1)            # [n, 2 half]
+    cnt = np.isfinite(nb).sum(axis=1)
+    ok = np.isfinite(x) & (cnt >= 2)
+    out = x.copy()
+    if not ok.any():
+        return out
+    nbo = nb[ok]
+    med = np.nanmedian(nbo, axis=1)
+    s = np.maximum(floor_m, 1.4826 * np.nanmedian(np.abs(nbo - med[:, None]), axis=1))
+    bad = np.abs(x[ok] - med) > k * s
+    idx = np.flatnonzero(ok)[bad]
+    out[idx] = np.nan
+    return out
+
+
+def pre_origin_step(t: np.ndarray, raw: np.ndarray, tide: np.ndarray, origin: float) -> float:
+    """The largest change between consecutive finite pre-origin samples of raw - tide (a spike's footprint)."""
+    e = (raw - tide)[t < origin]
+    e = e[np.isfinite(e)]
+    return float(np.max(np.abs(np.diff(e)))) if e.size > 1 else 0.0
+
+
 def dart_level_step(bg: list[tuple[float, float]]) -> float:
-    """The largest change between consecutive samples (in time order, across gaps) of a real 15-min DART record."""
+    """The largest change between consecutive samples (in time order, across gaps) of a real 15-min DART record
+    (v2-season-4's rule; kept for the manifest's diagnostic)."""
     h = np.array([x[1] for x in sorted(bg)], np.float64)
     return float(np.max(np.abs(np.diff(h)))) if h.size > 1 else 0.0
+
+
+def dart_tide_step(bg: list[tuple[float, float]]) -> float:
+    """The largest change between consecutive samples of a real 15-min DART record after V1's tide fit to the whole
+    record is removed (``tsunamisim_core.dart.tide_fit``: harmonic, spike-masked, robust), so a gap's tide is not a
+    step."""
+    srt = sorted(bg)
+    t = np.array([x[0] for x in srt], np.float64)
+    h = np.array([x[1] for x in srt], np.float64)
+    if h.size < 2:
+        return 0.0
+    pred, _method = D1.tide_fit(t, h, np.full(t.size, 15.0))
+    r = h - pred(t)
+    r = r[np.isfinite(r)]
+    return float(np.max(np.abs(np.diff(r)))) if r.size > 1 else 0.0
 
 
 def dart_position(meta: dict, t: float) -> tuple[float, float] | None:
@@ -290,7 +372,8 @@ def scenario_of(cfg: SeasonConfig, ph: Physics, index: int, row: int) -> dict:
                 "geom": {"centroid": tuple(float(x) for x in ph.cat.centroid[row]),
                          "strike": float(ph.cat.mech[row, 0]), "dip": float(ph.cat.mech[row, 1]),
                          "rake": float(ph.cat.mech[row, 2])},
-                "eps": np.asarray(ph.cat.eps[row], np.float64)}
+                "eps": (prior.draw_site_eps(rng_of(cfg.seed, index, STREAM_SITE), len(ph.cat.gauge_ids), ph.params)
+                        if ph.zi else np.asarray(ph.cat.eps[row], np.float64))}
     if cfg.mode != "continuous":
         raise ValueError(f"unknown mode {cfg.mode!r}")
     # A full store holds every unit source, so the first draw is the truth. A dry-run sub-store holds some: draws are
@@ -440,7 +523,10 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
     # step 3a: gauges (real raw + Tier-1 signal; V1's tide_agent from the real pre-origin record)
     t0 = time.time()
     gauges, dropped = [], {"gauge_no_data": [], "gauge_off_lattice": [], "gauge_no_receiver": [],
-                           "dart_no_position": [], "dart_no_receiver": [], "dart_no_data": [], "dart_level_step": []}
+                           "dart_no_position": [], "dart_no_receiver": [], "dart_no_data": [], "dart_level_step": [],
+                           "dart_level_step_v4": []}
+    despiked: dict[str, int] = {}
+    spike_steps = {"before": [], "after": []}
     for gid in sorted({g for g in ph.cat.gauge_ids if g}):
         if gid not in ph.rmap["gauge"]:
             dropped["gauge_no_receiver"].append(gid)
@@ -459,6 +545,13 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
                 draws[gid] = d
         raw = np.asarray(rec["raw"], np.float64) + gauge_signal(ph, sc, gid, t, origin, draws.get(gid))
         gauges.append(E.gauge_doc(rec, raw))
+        ds_ = rec.get("despike")
+        if ds_:
+            if ds_["n"]:
+                despiked[gid] = ds_["n"]
+            for k_ in ("before", "after"):
+                if ds_[f"step_{k_}"]:
+                    spike_steps[k_].append(gid)
     timing["gauges_s"] = time.time() - t0
 
     # step 3b: DARTs (real 15-min record + signal through the DART emulator)
@@ -481,6 +574,8 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
             dropped["dart_no_data"].append(st)
             continue
         if dart_level_step(bg) > DART_STEP_M:
+            dropped["dart_level_step_v4"].append(st)
+        if dart_tide_step(bg) > DART_STEP_M:
             dropped["dart_level_step"].append(st)
             continue
         eta = station_series(ph, sc, "dart", [row])[0]
@@ -510,9 +605,10 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
     final, delta = MS.final_solution(scen, ph.layer, rng_of(cfg.seed, index, STREAM_FINAL))
     code = "v2" + hashlib.sha256(eid.encode()).hexdigest()[:8]
     comcat = MS.sample(final, ph.ms, seed_of("magstream", cfg.season, cfg.seed, index), code=code)
-    if cfg.mode == "catalogue":
+    if cfg.mode == "catalogue" and not ph.zi:
         truth = O.catalogue_truth(ph.cat, dr["row"], origin, eid)
     else:
+        # a zone-int catalogue's row: the source is the row, the zone residual this episode's own draw
         truth = continuous_truth(ph, sc, origin, eid, draws if disc_on else None)
     files = E.write_event(root, eid, comcat, gauges, darts, truth)
     disc_row = None
@@ -529,20 +625,35 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
     t0 = time.time()
     if os.environ.get("V2_SKIP_ORACLE") == "1":
         return _finish(cfg, eid, index, sc, delta, block, origin_utc, erow, dropped, disc_row, gauges, darts, comcat,
-                       files, None, None, timing, t_wall)
+                       files, None, None, timing, t_wall, despiked, spike_steps)
     ed = load_event(root, erow)
-    res = O.run_episode(ph.cat, ph.store, ed, ed.comcat, ph.ms, ph.rmap, ph.site_table, ph.gauge_cols,
-                        ph.dart_noise, origin + 180.0, origin + 86400.0, layer=ph.layer,
-                        disc=ph.disc if disc_on else None, zs=ph.zs)
+    if ph.zi:
+        res = oracle_int(ph, ed, [ph.cat.n], index, cfg)[ph.cat.n]
+    else:
+        res = O.run_episode(ph.cat, ph.store, ed, ed.comcat, ph.ms, ph.rmap, ph.site_table, ph.gauge_cols,
+                            ph.dart_noise, origin + 180.0, origin + 86400.0, layer=ph.layer,
+                            disc=ph.disc if disc_on else None, zs=ph.zs)
     res.meta.update({"episode_id": eid, "mode": cfg.mode})
     opath = O.write_result(cfg.dir / "oracle" / f"{eid}.npz", res)
     timing["oracle_s"] = time.time() - t0
     return _finish(cfg, eid, index, sc, delta, block, origin_utc, erow, dropped, disc_row, gauges, darts, comcat,
-                   files, res, opath, timing, t_wall)
+                   files, res, opath, timing, t_wall, despiked, spike_steps)
+
+
+def oracle_int(ph: Physics, ed, sizes, index: int, cfg: SeasonConfig, prune_nats: float = INT.PRUNE_NATS,
+               log=None):
+    """The integrated oracles (v2-oracle-0.4) of an episode of a zone-int catalogue, for each N in ``sizes``; the
+    conditional zone draws are seeded by the episode."""
+    origin = float(ed.origin)
+    res, _ = INT.run_episode(ph.cat, ph.store, ed, ed.comcat, ph.ms, ph.rmap, ph.site_table, ph.dart_noise,
+                             origin + 180.0, origin + 86400.0, ph.disc, ph.zprior, ph.zones, sizes=list(sizes),
+                             prune_nats=prune_nats, layer=ph.layer, seed=seed_of("oracle-int", cfg.season, cfg.seed,
+                                                                                 index), log=log)
+    return res
 
 
 def _finish(cfg, eid, index, sc, delta, block, origin_utc, erow, dropped, disc_row, gauges, darts, comcat, files, res,
-            opath, timing, t_wall) -> dict:
+            opath, timing, t_wall, despiked=None, spike_steps=None) -> dict:
     srow = {k: v for k, v in sc.items() if k not in ("units", "slip", "eps", "geom", "kin", "kin_scenario")}
     if sc.get("kin") is not None:
         srow["kinematics"] = sc["kin"].to_json()
@@ -556,6 +667,7 @@ def _finish(cfg, eid, index, sc, delta, block, origin_utc, erow, dropped, disc_r
            "dry_run": cfg.dry_run, "generator_version": GENERATOR_VERSION, "scenario": srow,
            "real_day": {"block_id": block["block_id"], "origin_utc": origin_utc}, "event_row": erow,
            "dropped": dropped, "discrepancy": disc_row, "n_gauges": len(gauges), "n_darts": len(darts),
+           "despiked": despiked or {}, "pre_origin_spike_steps": spike_steps or {"before": [], "after": []},
            "n_comcat_rows": len(comcat), "files": files, "oracle": orow}
     mdir = cfg.dir / "manifest.d"
     mdir.mkdir(parents=True, exist_ok=True)
@@ -673,7 +785,8 @@ def pack_units(unit_dir: Path, receivers: list[dict], units: list[int], out: Pat
 
 
 def build_catalogue(cat_dir: Path, store_path: Path, out: Path, receivers_path: Path, dry_units: Path | None = None,
-                    max_n: int | None = None, workers: int = 1, zone_disc: Path | None = None) -> dict:
+                    max_n: int | None = None, workers: int = 1, zone_disc: Path | None = None,
+                    zone_int: Path | None = None) -> dict:
     zone = ZONE
     if dry_units is None and Path(store_path).exists():       # a full store's unit count names its basis
         zone = zone_of(store_n_src(store_path))
@@ -721,7 +834,25 @@ def build_catalogue(cat_dir: Path, store_path: Path, out: Path, receivers_path: 
     eps = np.stack([C.site_eps(params, meta["seed"], int(i), len(gauge_ids)) for i in sub["index"]])
     out_path = cat_dir / "outcomes.npz"
     zd_meta = None
-    if zone_disc is not None:
+    zi_meta = None
+    if zone_int is not None:
+        # v2-oracle-0.4: the zone residual (site terms and the zone gauges' discrepancy) is drawn per episode and
+        # integrated by the oracle, so the rows carry no outcomes and no site terms; the oracle's prior predictive
+        # is the catalogue's packed prior draws (zoneint.build_prior)
+        if remap is not None:
+            raise SystemExit("--zone-int needs the full store")
+        disc = Dz.load_params(zone_int)
+        nz = len(zones)
+        oc = {"H2": np.zeros((keep.size, nz)), "Z": np.zeros((keep.size, nz)), "T_z": np.zeros((keep.size, nz)),
+              "T_end": np.full((keep.size, nz, 3), np.nan), "observed": np.ones((keep.size, nz), bool),
+              "censored": np.zeros((keep.size, nz), bool)}
+        eps = np.zeros_like(eps)
+        fg = np.array([prior.site_factor(table, z["gauge"]) if z["gauge"] else 1.0 for z in zones])
+        zi_meta = {"version": "v2-zoneint-1", "discrepancy": disc["version"],
+                   "discrepancy_sha256": hindcast.sha256_file(zone_int),
+                   "params_revision": disc["doc"].get("params_revision", 0), "sigma_eps": prior.site_sigma(params),
+                   "prior_dir": out.with_name(out.stem + "_zoneprior").name, "M0": ZI.M0}
+    elif zone_disc is not None:
         # every row carries its own zone discrepancy (zonedisc; the catalogue-truth convergence experiment)
         if remap is not None:
             raise SystemExit("--zone-disc needs the full store")
@@ -750,8 +881,16 @@ def build_catalogue(cat_dir: Path, store_path: Path, out: Path, receivers_path: 
     cmeta = {"catalogue_meta": meta, **info, "store_sha256": hindcast.sha256_file(store_path)}
     if zd_meta:
         cmeta["zone_disc"] = zd_meta
+    if zi_meta:
+        cmeta["zone_int"] = zi_meta
+        tag += "-zi"
     cat = O.catalogue_from_arrays(tag, sub, oc, sub_basis, [z["zone_id"] for z in zones], gauge_ids, eps,
                                   meta=cmeta)
+    if zi_meta:
+        pinfo = ZI.build_prior(cat, store_path, etas[keep], zones, fg, disc["gauge"], prior.site_sigma(params),
+                               out.with_name(out.stem + "_zoneprior"), meta["seed"], workers=workers, log=log,
+                               meta={"catalogue_tag": tag})
+        info["zone_prior"] = {k: pinfo[k] for k in ("series_computed", "seconds", "M")}
     O.write_catalogue(out, cat)
     info.update({"n": cat.n, "digest": cat.digest(), "out": str(out)})
     return info
@@ -778,6 +917,8 @@ def main() -> int:
     c.add_argument("--dry-run-units", default=None)
     c.add_argument("--max-n", type=int, default=None)
     c.add_argument("--zone-disc", default=None, help="discrepancy params: every row carries its own zone discrepancy")
+    c.add_argument("--zone-int", default=None, help="discrepancy params: the zone residual is integrated by the oracle "
+                                                    "(v2-oracle-0.4): no outcomes, the packed prior draws instead")
     c.add_argument("--workers", type=int, default=1)
     g = sub.add_parser("generate")
     g.add_argument("--season", required=True)
@@ -803,7 +944,8 @@ def main() -> int:
     if a.cmd == "catalogue":
         info = build_catalogue(Path(a.catalogue_dir), Path(a.store), Path(a.out), Path(a.receivers),
                                Path(a.dry_run_units) if a.dry_run_units else None, a.max_n, a.workers,
-                               Path(a.zone_disc) if a.zone_disc else None)
+                               Path(a.zone_disc) if a.zone_disc else None,
+                               Path(a.zone_int) if a.zone_int else None)
         log(json.dumps(info))
         return 0
     if a.cmd == "generate":

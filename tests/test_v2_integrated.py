@@ -1,0 +1,356 @@
+"""The integrated oracle's parts (v2-oracle-0.4; docs/v2/oracle.md, "Amendment 1"): the eps quadrature, the filter's
+resumption, the vectorised zone truth, the zone residual's prior and conditional draws against brute-force Monte
+Carlo of the world's own ``discrepancy.draw`` / ``apply``, the draw sets' settling rule, and the generator's
+despiker. Synthetic series only (no catalogue or store)."""
+
+from __future__ import annotations
+
+import math
+import sys
+import types
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from tsunamisim_v2 import catalogue as C
+from tsunamisim_v2 import discrepancy as Dz
+from tsunamisim_v2 import integrated as INT
+from tsunamisim_v2 import published
+from tsunamisim_v2 import zoneint as ZI
+
+P = Dz.load_params(ROOT / "data" / "v2" / "discrepancy" / "discrepancy.json")["gauge"]
+SIG_EPS = 0.38
+
+
+def wave(K: int, t0: int, amp: float, per: float, decay: float = 240.0) -> np.ndarray:
+    t = np.arange(K, dtype=np.float64)
+    return np.where(t >= t0, amp * np.sin(2 * np.pi * (t - t0) / per) * np.exp(-(t - t0) / decay)
+                    * np.minimum((t - t0) / 6.0, 1.0), 0.0)
+
+
+# ------------------------------------------------------------------ eps quadrature
+
+def test_eps_integral_matches_a_fine_grid():
+    """The interpolant of log L(eps) on Lobatto nodes, integrated against the prior on the fine grid (or the zoomed
+    window), against a 20,001-point trapezoid on +-10 prior sd, for likelihoods of a scaled signal (broad and
+    sharp)."""
+    rng = np.random.default_rng(0)
+    for s_obs, n_obs in ((0.3, 5), (0.05, 40), (0.02, 200)):
+        y = 0.4 * math.exp(rng.normal(0, SIG_EPS)) + rng.normal(0, s_obs, n_obs)
+
+        def logL(e, y=y, s_obs=s_obs):
+            e = np.asarray(e, np.float64)[..., None]
+            return (-0.5 * ((y - 0.4 * np.exp(e)) / s_obs) ** 2 + 0.5 * (y / s_obs) ** 2).sum(axis=-1)
+
+        eg = np.linspace(-10 * SIG_EPS, 10 * SIG_EPS, 20001)
+        lg = logL(eg) - 0.5 * (eg / SIG_EPS) ** 2 - math.log(math.sqrt(2 * math.pi) * SIG_EPS)
+        mx = lg.max()
+        ref = mx + math.log(np.trapezoid(np.exp(lg - mx), eg))
+        # StationInt's rules: the prior interval, widened while the posterior is not negligible at an end, refined
+        # until the interpolation error is below EPS_TOL; then (next stage) the posterior's +-7 sd once narrower
+        post = None
+        for narrow in (False, True):
+            c, L, n = 0.0, INT.EPS_PRIOR_SPAN * SIG_EPS, 3
+            if narrow:
+                c, L = INT.eps_interval(post, SIG_EPS)
+                n = INT.REGRID_LEVEL
+            for _ in range(30):
+                x = INT.cheb_level(n)[0]
+                ei = INT.eps_integral(logL(c + L * x)[None, :, None], np.array([c]), np.array([L]), SIG_EPS)
+                act, c, L, n = INT.eps_step(c, L, n, {k: v[0] for k, v in ei.items()}, SIG_EPS)
+                if act != "refine" and act != "widen" and act != "narrow":
+                    break
+            assert act == "ok"
+            post = {"mu": float(ei["mu"][0]), "sd": float(ei["sd"][0])}
+            assert ei["ierr"][0] <= INT.EPS_TOL and ei["qerr"][0] <= INT.EPS_TOL
+            assert abs(float(ei["logI"][0, 0]) - ref) < 2e-3
+
+
+def _run_steps(logL, c, L, n, tol=INT.EPS_TOL, rounds=30):
+    for _ in range(rounds):
+        x = INT.cheb_level(n)[0]
+        ei = INT.eps_integral(logL(c + L * x)[None, :, None], np.array([c]), np.array([L]), SIG_EPS)
+        act, c, L, n = INT.eps_step(c, L, n, {k: v[0] for k, v in ei.items()}, SIG_EPS, tol)
+        if act not in ("refine", "widen", "narrow"):
+            return act, ei
+    return act, ei
+
+
+def test_eps_integral_ignores_pruning_far_from_the_peak():
+    """The filter's shift pruning can lower log L(eps) by many nats far from the peak (a shift dropped early that the
+    later data favour there). The local interpolant keeps that away from the peak: a sharp likelihood (posterior sd
+    0.02) lowered by up to 10^5 nats more than 0.5 below its peak, on the prior interval, matches the undistorted
+    integral; a global polynomial through the same nodes is off by nats."""
+    mu0, s0 = 0.6, 0.02
+
+    def clean(e):
+        e = np.asarray(e, np.float64)
+        return -0.5 * ((np.exp(e) - math.exp(mu0)) / (s0 * math.exp(mu0))) ** 2
+
+    def pruned(e):
+        e = np.asarray(e, np.float64)
+        d = np.maximum(mu0 - 0.5 - e, 0.0)
+        return clean(e) - 1e5 * d * (1.0 + np.sin(17.0 * e) ** 2)
+
+    eg = np.linspace(mu0 - 0.3, mu0 + 0.3, 200001)
+    lg = clean(eg) - 0.5 * (eg / SIG_EPS) ** 2 - math.log(math.sqrt(2 * math.pi) * SIG_EPS)
+    mx = lg.max()
+    ref = mx + math.log(np.trapezoid(np.exp(lg - mx), eg))
+    act, ei = _run_steps(pruned, 0.0, INT.EPS_PRIOR_SPAN * SIG_EPS, 3)
+    assert act == "ok"
+    assert abs(float(ei["logI"][0, -1]) - ref) < 2e-3
+    assert abs(float(ei["mu"][0]) - mu0) < 0.01 and abs(float(ei["sd"][0]) / s0 - 1.0) < 0.1
+    # a global polynomial on the same 65 nodes
+    x, E, _ = INT.cheb_level(65)
+    L = INT.EPS_PRIOR_SPAN * SIG_EPS
+    gx = L * np.linspace(-1.0, 1.0, 20001)
+    phi = np.interp(gx, L * np.linspace(-1.0, 1.0, INT.FINE_G), E @ pruned(L * x)) - 0.5 * (gx / SIG_EPS) ** 2 - \
+        math.log(math.sqrt(2 * math.pi) * SIG_EPS)
+    assert abs(phi.max() + math.log(np.trapezoid(np.exp(phi - phi.max()), gx)) - ref) > 1.0
+
+
+def test_eps_integral_posterior_cut_off_at_the_cap():
+    """A row whose likelihood would put eps beyond the widest interval (+10 prior sd): the posterior piles up at the
+    interval's end, falling off exponentially (slopes 10^2 to 10^6 nats per unit eps). The zoom brackets it and
+    Simpson's rule integrates it to the tolerance, with an early minute (flat likelihood) in the same row."""
+    c, L = 0.76, 3.04
+    cap = c + L
+    for slope in (1e2, 1e4, 1e6):
+        x = INT.cheb_level(33)[0]
+        e = c + L * x
+        F = np.stack([np.zeros_like(e), slope * (e - cap) - 0.05 * slope * (e - cap) ** 2], axis=1)[None]
+        ei = INT.eps_integral(F, np.array([c]), np.array([L]), SIG_EPS)
+        eg = np.linspace(cap - 80.0 / slope, cap, 400001)
+        lg = slope * (eg - cap) - 0.05 * slope * (eg - cap) ** 2 - 0.5 * (eg / SIG_EPS) ** 2 - \
+            math.log(math.sqrt(2 * math.pi) * SIG_EPS)
+        mx = lg.max()
+        ref = mx + math.log(np.trapezoid(np.exp(lg - mx), eg))
+        assert abs(float(ei["logI"][0, 1]) - ref) < INT.EPS_TOL
+        assert float(ei["qerr_c"][0, 1]) < INT.EPS_TOL
+        assert abs(float(ei["sd"][0]) * (slope - cap / SIG_EPS ** 2) - 1.0) < 0.05     # (the prior's slope there)
+
+
+def test_eps_posterior_cdf_has_no_half_step_offset():
+    """Inverting the posterior CDF on the fine grid reproduces the posterior mean to a small fraction of a step."""
+    f = np.zeros(9)                              # flat likelihood: the posterior is the prior (truncated at +-6 sd)
+    c, L = 0.3, 1.0
+    eg, cdf = INT.eps_posterior_grid(f, c, L, SIG_EPS)
+    u = (np.arange(20000) + 0.5) / 20000
+    e = np.interp(u, cdf, eg)
+    w = np.exp(-0.5 * (eg / SIG_EPS) ** 2)
+    mean = np.trapezoid(w * eg, eg) / np.trapezoid(w, eg)
+    step = eg[1] - eg[0]
+    assert abs(e.mean() - mean) < 0.02 * step
+
+
+# ------------------------------------------------------------------ the filter, resumed
+
+def test_filter_resumed_and_subset_equal_one_pass():
+    rng = np.random.default_rng(1)
+    x = wave(900, 300, 0.3, 18.0, 600.0)
+    R = 6
+    X = np.exp(rng.normal(0, 0.3, R))[:, None] * x[None, :]
+    X[3] = np.roll(x, 40)
+    T = Dz.arrival_index(X)
+    obs = Dz.apply(x, Dz.draw(rng, x, P)) + rng.normal(0, 0.01, x.size)
+    k = np.arange(2, 880)
+    lags = np.stack([k, k - 1, k - 2], axis=1)
+    coef = np.array([1.0, -0.5, 0.1])
+    u = obs[k] - 0.5 * obs[k - 1] + 0.1 * obs[k - 2]
+    taus = Dz.tau_support(P, float(T.max()))
+    lpt = Dz.tau_logpmf(P, T, taus)
+    for prune in (np.inf, 50.0):
+        full = Dz.station_loglik(X, T, P, lags, coef, u, 0.01, taus, lpt, prune_nats=prune)
+        acc = np.zeros_like(full)
+        resume = None
+        for cut in (200, 350, 351, 700, lags.shape[0]):
+            sv: dict = {}
+            acc[:, :cut] += Dz.station_loglik(X, T, P, lags[:cut], coef, u[:cut], 0.01, taus, lpt, prune_nats=prune,
+                                              resume=resume, save=sv)
+            resume = sv
+        assert np.abs(acc - full).max() < 1e-8
+    sv = {}
+    first = Dz.station_loglik(X, T, P, lags[:500], coef, u[:500], 0.01, taus, lpt, save=sv)
+    keep = np.array([5, 1, 3])
+    rest = Dz.station_loglik(X[keep], T[keep], P, lags, coef, u, 0.01, taus, lpt[keep],
+                             resume=Dz.resume_subset(sv, keep))
+    rest[:, :500] += first[keep]
+    full = Dz.station_loglik(X, T, P, lags, coef, u, 0.01, taus, lpt)
+    assert np.abs(rest - full[keep]).max() < 1e-8
+    # two halves of the rows filtered apart, merged, then resumed, against one pass
+    a, b = {}, {}
+    ia = Dz.station_loglik(X[:3], T[:3], P, lags[:500], coef, u[:500], 0.01, taus, lpt[:3], save=a)
+    ib = Dz.station_loglik(X[3:], T[3:], P, lags[:500], coef, u[:500], 0.01, taus, lpt[3:], save=b)
+    m = Dz.merge_states([a, b], [3, R - 3])
+    tail = Dz.station_loglik(X, T, P, lags, coef, u, 0.01, taus, lpt, resume=m)
+    tail[:3, :500] += ia
+    tail[3:, :500] += ib
+    assert np.abs(tail - full).max() < 1e-8
+
+
+# ------------------------------------------------------------------ the zone truth, vectorised
+
+def test_truth_batch_equals_truth_record():
+    rng = np.random.default_rng(2)
+    K = 1000
+    S, E = [], []
+    for amp, t0 in ((0.25, 60), (0.9, 80), (2.5, 50), (0.05, 120)):
+        x = wave(K, t0, amp, 20.0)
+        s, _ = ZI.prior_series(rng, x, P, 12, 1.1, SIG_EPS)
+        S.append(s)
+        E.append(np.full(12, 60.0 * t0))
+    S = np.concatenate(S)
+    E = np.concatenate(E)
+    for b in np.flatnonzero(rng.random(S.shape[0]) < 0.25):        # spikes
+        k = rng.integers(0, K, size=int(rng.integers(1, 30)))
+        S[b, k] += rng.normal(0, 0.5, k.size)
+    got = ZI.truth_batch(S, E)
+    for b in range(S.shape[0]):
+        r = C.truth_record(S[b], float(E[b]))
+        assert r["H2"] == got["H2"][b] and r["Z"] == got["Z"][b] and r["T_z"] == got["T_z"][b]
+        assert np.array_equal(np.asarray(r["T_end"]), got["T_end"][b], equal_nan=True)
+        assert r["observed"] == got["observed"][b] and r["censored"] == got["censored"][b]
+    # lite mode on the outcome windows (H2 only when it can reach 0.3 m)
+    _, klo, khi, _ = ZI.window_bounds(E)
+    k0 = np.maximum(klo - 5, 0)
+    n = int((khi + 6 - k0).max()) + 1
+    cols = np.minimum(k0[:, None] + np.arange(n)[None, :], K - 1)
+    lt = ZI.truth_batch(np.take_along_axis(S, cols, axis=1), E, k0=k0, lite=True, K_full=K)
+    for b in range(S.shape[0]):
+        r = C.truth_record(S[b], float(E[b]))
+        assert (r["H2"] < 0.3) if np.isnan(lt["H2"][b]) else (r["H2"] == lt["H2"][b])
+        assert r["Z"] == lt["Z"][b]
+        assert np.array_equal(np.asarray(r["T_end"]), lt["T_end"][b], equal_nan=True)
+
+
+# ------------------------------------------------------------------ the zone predictive against brute force
+
+def _outcomes(S: np.ndarray, ka: int, eta: float, T0: int) -> np.ndarray:
+    if ka > 0:
+        S = np.concatenate([np.zeros((S.shape[0], ka)), S], axis=1)
+    r = ZI.truth_batch(S, np.full(S.shape[0], eta))
+    return np.stack([r["H2"] >= 0.3, r["Z"] >= 1.0, r["Z"] >= 3.0,
+                     np.isfinite(r["T_end"][:, 0]) & (r["T_end"][:, 0] <= 60.0 * (T0 + 90))], axis=1).astype(float)
+
+
+def _engine(x, eta, fg, lags, u, sig_n, seed):
+    """A ZoneEngine reduced to one row and one zone whose gauge reports every minute with white noise sig_n."""
+    K = x.size
+    grid = 60.0 * np.arange(K)
+    eng = object.__new__(INT.ZoneEngine)
+    eng.ZI, eng.p, eng.sigma, eng.fg, eng.K, eng.seed = ZI, P, SIG_EPS, np.array([fg]), K, seed
+    eng.seq = {0: {"lags_k": lags, "coef": np.ones(lags.shape), "u": u, "sigma": np.full(lags.shape[0], sig_n),
+                   "avail": grid[lags[:, 0]]}}
+    eng.m = {0: lags[:, 0].copy()}
+    eng.grid = grid
+    eng._x = {(0, 0): x}
+    eng.zp = types.SimpleNamespace(etas=np.array([[eta]]), M=32)
+    eng.cat = types.SimpleNamespace(index=np.array([0]))
+    eng.stats = {"latent_factors": 0}
+    return eng
+
+
+def _snapshot(x, fg, lags, u, sig_n):
+    """The gauge's snapshot as StationInt makes it: log L at 33 Lobatto nodes of the prior interval, and the shifts'
+    best totals."""
+    xn = INT.cheb_level(33)[0]
+    c, L = 0.0, INT.EPS_PRIOR_SPAN * SIG_EPS
+    X = fg * np.exp(c + L * xn)[:, None] * x[None, :]
+    T = Dz.arrival_index(X)
+    taus = Dz.tau_support(P, float(x.size))
+    po: dict = {}
+    inc = Dz.station_loglik(X, T, P, lags, np.ones(1), u, sig_n, taus, Dz.tau_logpmf(P, T, taus),
+                            prune_nats=INT.KF_PRUNE, pairs_out=po)
+    tt = np.full(taus.size, -np.inf)
+    np.maximum.at(tt, po["ss"], po["tot"])
+    ok = np.isfinite(tt)
+    return {"c": c, "L": L, "f": inc.sum(axis=1), "taus": taus[ok], "tau_tot": tt[ok]}
+
+
+@pytest.mark.parametrize("case", [0, 1])
+def test_zone_predictive_against_brute_force(case):
+    """Amendment 1's pre-registered test, reduced in size (the 10^5-draw run is in docs/v2/oracle.md): P(H2 >= 0.3 m),
+    P(Z >= 1 m), P(Z >= 3 m) and P(T_end within 90 min) of the zone outcome, from the world's own draw / apply (the
+    brute force, importance-weighted by the gauge data), against the oracle's prior draws (no data) and its
+    conditional draws (data to a few minutes after the arrival)."""
+    K, (T0, AMP, PER), fg = 1000, ((60, 0.45, 18.0), (80, 1.1, 25.0))[case], 1.2
+    x = wave(K, T0, AMP, PER)
+    eta = 60.0 * T0
+    _, k1 = ZI.zone_window(eta)
+    rng = np.random.default_rng(11 + case)
+    N = 40_000
+    Y = np.empty((N, K))
+    for i in range(N):
+        Y[i] = fg * math.exp(SIG_EPS * rng.standard_normal()) * Dz.apply(x, Dz.draw(rng, x, P))
+    ow = _outcomes(Y[:, :k1 + 1], 0, eta, T0)
+    # no data: the oracle's prior draws
+    S, _ = ZI.prior_series(np.random.SeedSequence([5, case]), x, P, 20000, fg, SIG_EPS, k_range=(0, k1))
+    op = _outcomes(S, 0, eta, T0)
+    pw, pp = ow.mean(0), op.mean(0)
+    se = np.sqrt(pw * (1 - pw) / N + pp * (1 - pp) / 20000)
+    assert np.all(np.abs(pp - pw) <= 4.0 * se + 1e-4)
+    # data: the first minutes of a held-out world draw with white noise
+    sig_n = (0.15, 0.25)[case]
+    obs = fg * math.exp(SIG_EPS * rng.standard_normal()) * Dz.apply(x, Dz.draw(rng, x, P)) + \
+        sig_n * rng.standard_normal(K)
+    t_obs = T0 + 4
+    ks = np.arange(0, t_obs + 1)
+    lags = ks[:, None]
+    u = obs[ks]
+    lw = -0.5 * (((u[None, :] - Y[:, ks]) / sig_n) ** 2).sum(axis=1)
+    w = np.exp(lw - lw.max())
+    w /= w.sum()
+    assert 1.0 / float((w * w).sum()) > 2000                     # the brute force is still reliable
+    pb = (w[:, None] * ow).sum(0)
+    seb = np.sqrt(((w[:, None] ** 2) * (ow - pb[None, :]) ** 2).sum(0))
+    snap = _snapshot(x, fg, lags, u, sig_n)
+    reps = []
+    for rep in range(24):
+        eng = _engine(x, eta, fg, lags, u, sig_n, 100 * case + rep)
+        Sc, ka, lab = eng._cond_series(0, 0, int(t_obs), snap, 256)
+        assert Sc.shape[0] == 256 and lab.size == 256
+        reps.append(_outcomes(Sc[:, :k1 - ka + 1], ka, eta, T0).mean(0))
+    reps = np.array(reps)
+    pc = reps.mean(0)
+    sec = reps.std(0, ddof=1) / math.sqrt(len(reps))
+    assert np.all(np.abs(pc - pb) <= 4.0 * np.sqrt(seb ** 2 + sec ** 2) + 1e-3)
+
+
+# ------------------------------------------------------------------ draw sets settle only when nothing can move
+
+def test_draw_sets_settle_only_after_the_window_for_conditional_draws():
+    fl = np.full(8, 1, np.uint8)                 # every draw reaches the lowest threshold
+    tz = np.full(8, 100, np.int64)
+    te = np.tile(np.array([200, ZI.NO_TIME, ZI.NO_TIME]), (8, 1))
+    S = np.zeros((8, 10))
+    prior = INT.DrawSet("prior", -1, fl, tz, te, S, 0, 0, 500)
+    cond = INT.DrawSet("cond", 50, fl, tz, te, S, 0, 3, 500, np.zeros(8, np.int64))
+    assert not prior.settled(1000.0)             # a conditional draw may reach what no prior draw does
+    assert not cond.settled(400.0)               # the window (to lattice minute 500) is still open
+    assert cond.settled(501.0)
+    none = INT.DrawSet("cond", 50, np.zeros(8, np.uint8), tz, te, S, 0, 3, 500, np.zeros(8, np.int64))
+    assert not none.settled(499.0) and none.settled(501.0)
+    mixed = fl.copy()
+    mixed[0] = 3
+    assert not INT.DrawSet("cond", 50, mixed, tz, te, S, 0, 3, 500).settled(600.0)
+
+
+# ------------------------------------------------------------------ the generator's despiker
+
+def test_vectorised_despike_equals_published():
+    import v2_generate_season as G
+
+    rng = np.random.default_rng(4)
+    for n in (1, 2, 5, 200, 1500):
+        x = np.cumsum(rng.normal(0, 0.003, n)) + 0.2 * np.sin(np.arange(n) / 30.0)
+        k = rng.random(n) < 0.04
+        x[k] += rng.choice([-1.0, 1.0], int(k.sum())) * rng.uniform(0.05, 1.0, int(k.sum()))
+        x[rng.random(n) < 0.03] = np.nan
+        a = G.despike(x)
+        b = published.despike(x)
+        assert np.array_equal(a, b, equal_nan=True)

@@ -312,6 +312,9 @@ weaker evidence than one that passes as written. The original gates and their re
       the PIT. Gauges cover 0.87; DARTs cover 0.63 and fail. So DARTs need a variance inflation fitted on held-out
       windows, or a richer likelihood (per-station Whittle or high-order AR). The choice follows from the oracle's
       SBC gate: if the oracle is miscalibrated and the likelihood is the cause, use the richer likelihood.
+    - **DARTs: the richer likelihood (maintainer's choice, 2026-12-20), tried and failed its gate.** AR(p) by BIC,
+      exact with gaps, covers 0.676 against [0.85, 0.95] (`docs/v2/realworld.md`). The cause is the tide-fit
+      residual, not the AR order. The oracle keeps AR(2); no variance inflation without the maintainer's approval.
     - **DART emulator.** ±1 min for 90% is not reachable. Seismic triggers depend on unmodelled ground motion,
       and tsunami triggers inherit the solver's timing. The detector replay on real records reproduces 68.5% of the
       real triggers within 60 s, and the full emulator 72.2% within ±1 min. The gate becomes distributional:
@@ -540,6 +543,10 @@ rewritten when M2 starts.
       spread, so it is not adopted for M2. An up-dip slip weight is not adopted either: a calibration on 67
       shallow-thrust USGS finite faults gives zero weight. Check (b) is being re-run with real-day noise and a
       released-geometry forecast; whatever gap remains is recorded as a known limit.
+    - **Within-event DART term (maintainer's choice, 2026-12-20), tested first and not added.** A bootstrap over
+      events puts the gap between the real 0.47–0.48 and the synthetic 0.37 at 0.10 (95 % CI −0.10 to 0.29) on the
+      basis plane and 0.12 (−0.07 to 0.29) on the W-phase plane. Both include zero, so by the maintainer's rule no
+      term is added (`docs/v2/oracle.md`). The real excess comes from two of 11 events.
 16. **M1 round 4 outcome and solver freeze (2026-12-19, the lead's decision).**
     - **M1a failed as written.** 30 of 56 DART first-wave peaks were within 20%, against 2/3; every other M1a bar
       passed. Of the 26 misses, 14 come from the metric reading spikes or leftover tide in the raw record, 6 have a

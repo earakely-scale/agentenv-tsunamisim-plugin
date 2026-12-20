@@ -330,15 +330,19 @@ def _transition_full(m, P, rho, nw):
 def _xi_add(m, P, held: list, k: int, phi: float, off: int):
     """Append xi(k) to the state from its AR(1) conditional on the nearest held minutes on either side (Markov: given
     them it is independent of everything else held or dropped, so of the data so far)."""
-    a = max((h for h in held if h < k), default=None)
-    b = min((h for h in held if h > k), default=None)
+    a = b = None
+    for h in held:
+        if h < k:
+            if a is None or h > a:
+                a = h
+        elif h > k and (b is None or h < b):
+            b = h
     if a is not None and b is not None:
         ca, cb, cab = phi ** (k - a), phi ** (b - k), phi ** (b - a)
-        S = np.array([[1.0, cab], [cab, 1.0]])
-        c = np.array([ca, cb])
-        A = np.linalg.solve(S, c)
+        det = 1.0 - cab * cab                                   # [[1, cab], [cab, 1]] A = (ca, cb)
+        A = np.array([(ca - cab * cb) / det, (cb - cab * ca) / det])
         idx = [off + held.index(a), off + held.index(b)]
-        v = 1.0 - float(c @ A)
+        v = 1.0 - (ca * A[0] + cb * A[1])
     elif a is not None:
         A, idx, v = np.array([phi ** (k - a)]), [off + held.index(a)], 1.0 - phi ** (2 * (k - a))
     elif b is not None:
@@ -352,7 +356,7 @@ def _xi_add(m, P, held: list, k: int, phi: float, off: int):
     P2[:, :ns, :ns] = P
     if idx:
         m2[:, ns] = m[:, idx] @ A
-        row = np.einsum("j,mjk->mk", A, P[:, idx, :])
+        row = A[0] * P[:, idx[0], :] if len(idx) == 1 else A[0] * P[:, idx[0], :] + A[1] * P[:, idx[1], :]
         P2[:, ns, :ns] = row
         P2[:, :ns, ns] = row
         P2[:, ns, ns] = row[:, idx] @ A + v
@@ -387,7 +391,8 @@ PRUNE_EVERY = 8
 def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndarray, coef: np.ndarray, u: np.ndarray,
                    sigma, taus: np.ndarray | None = None, logp_tau: np.ndarray | None = None,
                    prune_nats: float = PRUNE_NATS, pairs_out: dict | None = None,
-                   record: list | None = None) -> np.ndarray:
+                   record: list | None = None, snap_at: dict | None = None, resume: dict | None = None,
+                   save: dict | None = None) -> np.ndarray:
     """Per-innovation log-likelihood increments [R, n] of one station, the discrepancy and the shift integrated out,
     relative to the scenario-free term -u^2 / (2 sigma^2) (so a zero signal gives 0, as the oracle's plain terms).
 
@@ -402,7 +407,13 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
 
     ``pairs_out`` (a dict, filled in): the (row, shift) pairs and each pair's total log P(tau) + log-likelihood, for
     sampling the shift. ``record`` (a list, appended to): the filtered window (block J, pair rows, mean, covariance)
-    before every block transition and at the end, for backward sampling (``ffbs_draws``)."""
+    before every block transition and at the end, for backward sampling (``ffbs_draws``). ``snap_at`` (a dict keyed
+    by innovation index, filled in): the pairs and their totals as ``pairs_out`` has them, once innovation i is in
+    (an index before the first innovation that can see the signal gets the prior pairs).
+
+    ``save`` (a dict, filled in) keeps the filter's state after the last innovation; ``resume`` (such a state, for
+    the same rows of X and the same shifts, with the innovations of that call as a prefix of these) continues from
+    it, so a station's data can be taken in pieces (the increments before the resumed point are 0 here)."""
     X = np.asarray(X, np.float64)
     R = X.shape[0]
     n = lags_k.shape[0]
@@ -420,6 +431,11 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
     if pairs_out is not None:
         rr0, ss0 = np.nonzero(np.isfinite(np.asarray(logp_tau, np.float64)))
         pairs_out.update(rr=rr0, ss=ss0, tot=np.asarray(logp_tau, np.float64)[rr0, ss0], taus=taus)
+    if snap_at is not None:
+        rr0, ss0 = np.nonzero(np.isfinite(np.asarray(logp_tau, np.float64)))
+        prior_snap = {"rr": rr0, "ss": ss0, "tot": np.asarray(logp_tau, np.float64)[rr0, ss0]}
+        for key in snap_at:
+            snap_at[key] = prior_snap
     nz = np.flatnonzero(np.any(X != 0.0, axis=0))
     if nz.size == 0:
         return out
@@ -431,9 +447,18 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
     # the earliest non-zero shifted sample has V = 0 and h = 0 for every scenario and shift: its increment is 0
     look = max(1, ENV_HALF) if res_on else 1
     first = int(np.searchsorted(lags_k[:, 0] + look, k_nz + int(taus.min()), side="left"))
+    if resume is not None and not resume.get("started"):
+        resume = None
     if first >= n:
+        if save is not None:
+            save.clear()
+            save["started"] = False
         return out
     kmin = int(lags_k[first:].min()) - int(taus.max()) - 1
+    if resume is not None:
+        if resume["nw"] != nw or kmin < resume["kmin"]:
+            raise ValueError("cannot resume: the innovations changed before the resumed point")
+        kmin = int(resume["kmin"])
     kmax = int(lags_k[first:].max()) - int(taus.min()) + 1
     Xp = padded(X, kmin, kmax)                                  # [R, kmax - kmin + 1]
     if res_on:
@@ -465,10 +490,22 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
     Lp = np.zeros(M)
     Jcur = int(jn_all[first])
     prev = np.zeros(R)
+    i0 = first
+    if resume is not None:
+        rr, ss, lp, Lp = resume["rr"].copy(), resume["ss"].copy(), resume["lp"].copy(), resume["Lp"].copy()
+        m, P = resume["m"].copy(), resume["P"].copy()
+        M = rr.size
+        Jcur = int(resume["Jcur"])
+        prev = resume["prev"].copy()
+        if res_on:
+            held = list(resume["held"])
+            max_dropped = int(resume["max_dropped"])
+        i0 = max(first, int(resume["i"]))
     Tf = T.astype(np.float64)
     tau_f = taus.astype(np.float64)
     off = 2 * nw
-    for i in range(first, n):
+    sig_key = None
+    for i in range(i0, n):
         s2 = float(s2_all[i])
         J = int(jn_all[i])
         while Jcur < J:
@@ -482,8 +519,9 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
                     if int(kq) <= max_dropped:
                         raise RuntimeError("residual state needed after it was dropped")
                     m, P = _xi_add(m, P, held, int(kq), phi, off)
-        blocks = np.arange(J - nw + 1, J + 1)
-        sc, se = block_sigmas(p, Tf[rr], tau_f[ss], blocks)                    # [M, nw]
+        if sig_key != (J, M):                       # per block and pair set (M only falls, by pruning)
+            sc, se = block_sigmas(p, Tf[rr], tau_f[ss], np.arange(J - nw + 1, J + 1))   # [M, nw]
+            sig_key = (J, M)
         V = np.zeros(M)
         h = np.zeros((M, m.shape[1]))
         for l in range(lags_k.shape[1]):
@@ -520,16 +558,20 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
         rows = rr[starts]
         out[rows, i] = cur - prev[rows]
         prev[rows] = cur
-        if res_on:
+        if snap_at is not None and i in snap_at:
+            snap_at[i] = {"rr": rr.copy(), "ss": ss.copy(), "tot": tot.copy()}
+        if res_on and not (save is not None and i == n - 1):    # a saved state keeps what later data may need
             tn = int(thr_next[i])
             below = [hk for hk in held if hk < tn]
             if below:
                 keep_k = max(below) if tn not in held else None
                 drop = [hk for hk in below if hk != keep_k]
                 if drop:
-                    ids = [off + held.index(hk) for hk in drop]
-                    m = np.delete(m, ids, axis=1)
-                    P = np.delete(np.delete(P, ids, axis=1), ids, axis=2)
+                    kc = np.ones(m.shape[1], bool)
+                    kc[[off + held.index(hk) for hk in drop]] = False
+                    kc = np.flatnonzero(kc)
+                    m = m[:, kc]
+                    P = P[:, kc[:, None], kc[None, :]]
                     max_dropped = max(max_dropped, max(drop))
                     held = [hk for hk in held if hk not in drop]
         if np.isfinite(prune_nats) and (i - first) % PRUNE_EVERY == PRUNE_EVERY - 1:
@@ -541,6 +583,61 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
         record.append((Jcur, rr.copy(), m.copy(), P.copy()))
     if pairs_out is not None:
         pairs_out.update(rr=rr, ss=ss, tot=Lp + lp, taus=taus)
+    if save is not None:
+        save.clear()
+        save.update(started=True, first=first, nw=nw, kmin=kmin, i=n, rr=rr, ss=ss, lp=lp, Lp=Lp, m=m, P=P,
+                    Jcur=Jcur, prev=prev, held=list(held) if res_on else [],
+                    max_dropped=max_dropped if res_on else 0)
+    return out
+
+
+def merge_states(states: list[dict], sizes: list[int]) -> dict:
+    """One saved filter state for the stacked rows of several calls on the same station data (``states`` from
+    ``station_loglik``'s ``save``, all at the same innovation; ``sizes`` their numbers of rows of X, stacked in
+    that order). The residual minutes each state holds are put in one order; the sets must agree."""
+    st = [s for s in states if s.get("started")]
+    if len(st) != len(states):
+        raise ValueError("cannot merge a filter that has not started")
+    if len({int(s["i"]) for s in st}) != 1 or len({int(s["nw"]) for s in st}) != 1 or \
+            len({int(s["Jcur"]) for s in st}) != 1:
+        raise ValueError("cannot merge filters at different points")
+    # the residual minutes all of them hold (a minute only some hold is marginalised out of those: it is older
+    # than every minute a later innovation needs, which every started filter holds after its last innovation)
+    hs = sorted(set.intersection(*[set(s["held"]) for s in st]))
+    off = 2 * int(st[0]["nw"])
+    parts = {k: [] for k in ("rr", "ss", "lp", "Lp", "m", "P", "prev")}
+    base = 0
+    for s, n in zip(st, sizes, strict=True):
+        perm = np.r_[np.arange(off), off + np.array([s["held"].index(h) for h in hs], np.int64)].astype(np.int64)
+        parts["rr"].append(s["rr"] + base)
+        parts["ss"].append(s["ss"])
+        parts["lp"].append(s["lp"])
+        parts["Lp"].append(s["Lp"])
+        parts["m"].append(s["m"][:, perm])
+        parts["P"].append(s["P"][:, perm[:, None], perm[None, :]])
+        parts["prev"].append(s["prev"])
+        base += int(n)
+    out = {k: np.concatenate(v) for k, v in parts.items()}
+    out.update(started=True, first=min(int(s["first"]) for s in st), nw=int(st[0]["nw"]),
+               kmin=min(int(s["kmin"]) for s in st), i=int(st[0]["i"]), Jcur=int(st[0]["Jcur"]), held=list(hs),
+               max_dropped=max(int(s["max_dropped"]) for s in st))
+    return out
+
+
+def resume_subset(state: dict, keep: np.ndarray) -> dict:
+    """A saved filter state (``station_loglik``'s ``save``) for the rows ``keep`` of its X only (in that order)."""
+    if not state.get("started"):
+        return dict(state)
+    keep = np.asarray(keep, np.int64)
+    pos = np.full(int(state["prev"].size), -1, np.int64)
+    pos[keep] = np.arange(keep.size)
+    sel = pos[state["rr"]] >= 0
+    out = dict(state)
+    out.update(rr=pos[state["rr"][sel]], ss=state["ss"][sel], lp=state["lp"][sel], Lp=state["Lp"][sel],
+               m=state["m"][sel], P=state["P"][sel], prev=state["prev"][keep])
+    order = np.argsort(out["rr"], kind="stable")
+    for k in ("rr", "ss", "lp", "Lp", "m", "P"):
+        out[k] = out[k][order]
     return out
 
 

@@ -689,6 +689,388 @@ change it).
 - Δ is taken relative to the larger N. The rule's text reads the other way round. Both normalisations are reported
   above, and they agree.
 
+## Amendment 1: catalogue-truth convergence with zone residuals per episode (pre-registered 2026-12-19, before any run)
+
+**Why** (the lead, after run 2). In run 2 each catalogue row carried its own site terms ε and zone-gauge
+discrepancy. Once the oracle had singled out the row (by about 30 min), it therefore knew every coast's site
+response, which no forecaster or agent can know.
+- This inflates the oracle's skill and flatters its stability in N: the zone-integrated diagnostic gave +5.65% ±
+  2.01% for 20k → 40k, against +2.47% for the exact oracle on the same 96 episodes.
+- The lead's decision:
+  - The source part of Tier 1 stays catalogue truth with exact enumeration.
+  - The zone-level randomness (the site terms ε, decision 9/11, and the zone gauges' discrepancy) is drawn per
+    episode and integrated by the oracle.
+- Run 2's verdict (N = 20k) stands as recorded but is not adopted. The test is re-run under the corrected design
+  with the same 2% rule. This is stricter, not looser.
+
+**The corrected world** (generator v2-season-5).
+- The source is a catalogue row: the physics agent's 8′ catalogue, extended to 80k (and to 160k if needed) with
+  main's builder (`scripts/v2_build_catalogue.py`, same seed). Its first 40,000 rows are those of n40000; this is
+  checked.
+- **Site terms per episode.** ε ~ N(0, 0.38²) independently for each of the 62 gauges, independent of the row.
+- **Discrepancy per episode at every station, the zone gauges included** (gauge class, on the truth row's
+  unperturbed series, as in continuous mode). A zone's outcome is V1's truth on f_g exp(ε) × its truth gauge's
+  perturbed series, so the gauge's record is the truth, as before.
+- The catalogue rows no longer carry ε or a zone discrepancy.
+- Generator fixes, made before the run:
+  - **DART step rule.** The step test runs on the residual of a tide fit to the whole real record (V1's
+    `tide_fit`), so tide across transmission gaps is no longer dropped. The report gives the drop rate before and
+    after.
+  - **Gauge spikes.** The real gauge noise windows are despiked when the pool is loaded, with M1's despike rule for
+    the cleaned metric (`published.despike`), so the world's noise matches the oracle's noise model. Agents then
+    see despiked windows.
+- Discrepancy parameters: v2-disc-2, or its refit if the gauge ML-II converges before the run (the version used is
+  recorded in the run's manifest).
+
+**The oracle** (v2-oracle-0.4, "integrated").
+- Prior uniform over the first N rows (sources only); staged enumeration with the 50-nat pruning of run 2,
+  re-validated against unpruned enumeration.
+- **Likelihood.**
+  - ComCat with the layer, as before.
+  - Every station through the discrepancy Kalman filter, the zone gauges included.
+  - Each gauge's ε integrated by Gauss–Hermite quadrature on Q = 8 nodes (rows × shifts × nodes, summed in log
+    space). If on the validation episodes the 8-node log-likelihood differs from a 32-node rule by more than 0.01
+    nats at any minute, Q is raised before the run.
+  - Exact up to that quadrature.
+- **Zone outcomes.** For row r and zone z, the oracle needs P(outcome event | r, zone gauge data). It computes this
+  by Monte Carlo over the zone residual (ε_z, the shift τ, the block coefficients and the additive residual ξ).
+  - **Before row r's signal can reach z's gauge** (no shift in τ's support has reached a visible sample), the data
+    carry no information about the residual:
+    - M₀ = 32 prior draws per (row, zone), seeded by (row, zone) and the same in every episode. They are computed
+      once, with the catalogue.
+    - A row holding at least 1% of the posterior gets fresh prior draws up to M₁ = 256.
+  - **After that**, draws come from the exact conditional given the gauge's visible data:
+    - (Gauss–Hermite node of ε, τ) from their discrete posterior;
+    - then the Gaussian latent (block coefficients and ξ, past and future up to the outcome window's end) from its
+      exact conditional, by a banded-precision Gaussian sampler. The latent is linear-Gaussian given (ε node, τ):
+      the same model as the filter.
+    - M₁ = 256 draws for rows holding at least 1% of the posterior, 64 for the rest of the rows that together hold
+      the top 1 − 10⁻⁴ of it.
+    - The remaining rows keep their prior draws. That changes no table entry by more than 10⁻⁴.
+  - Draws are refreshed every 15 min. Between refreshes they are importance-weighted by the new data given the
+    draw: exact importance sampling on the extended space, as in `refine.py`.
+  - Each draw's outcomes are V1's truth of its series, by a vectorised truth processor tested equal to
+    `catalogue.truth_record`.
+  - Tables are then the posterior mean over (row, draw).
+  - Tolerances: Monte Carlo error, reported as the importance-sampling SE of p; quadrature in ε only.
+- **Tests before the run.**
+  - The integrated zone predictive against brute-force Monte Carlo (10⁵ draws of the world's own `discrepancy.draw`
+    and `apply`) on toy rows, with and without gauge data.
+  - The Gauss–Hermite likelihood against a fine grid.
+  - The vectorised truth against `truth_record`.
+
+**Design and rule** (as before, except where stated).
+- Paired: each episode's truth is uniform over the first 10,000 rows. One nested pass scores it at N = 20k, 40k and
+  80k.
+- 160k is added (same episodes, a new nested pass) only if 40k → 80k fails.
+- 1,200 episodes, with the season seed of run 2 (the same truth rows, days and origins). Strata threat, advisory
+  and null are reported.
+- N passes if |mean Δ| / mean R_2N + 1.96 SE < 0.02, on the pooled risk, where Δ = R_2N − R_N per episode.
+- **The N choice.**
+  - N* = the smallest N whose doubling to 2N passes (pooled).
+  - If the threat-stratum bound at N* exceeds 2%, and the oracle's cost at 2N* stays under 60 s per episode, Tier
+    1 uses 2N* instead.
+  - If no tested doubling passes, the report gives the trend and the N it implies, and the lead decides.
+- Reported:
+  - the bounds for each doubling, pooled and by stratum;
+  - mean R, ρ(R3) and ρ(R2);
+  - the posterior's effective rows over time;
+  - the cost per episode at each N;
+  - realised minus expected cost;
+  - SBC reliability by decile: the oracle's p at the SBC check minutes against the truth's hits, in deciles of p.
+- Numbers come from the 8′ catalogue and store, not the final 4′ r14 store.
+- Implementation notes written after this amendment and before the run do not change it.
+
+## Amendment 1: implementation notes (written before the run)
+
+These record how amendment 1 was built and where the build departs from its text. They were written before the
+1,200-episode run; they do not change the design or the rule. Every number here is a DRY RUN or a unit test unless
+it says otherwise.
+
+### The world (generator v2-season-5)
+
+- **Catalogue.** The physics agent's 8′ catalogue (tag `kuril_kamchatka_pacific_4m_c2_36h`, 7-row store),
+  extended from n40000 to n80000 with main's builder (`--extend-from`, same seed). Checked: the first 40,000 rows of
+  n80000 equal n40000's (every field of `scenarios.npz`, the slips and `etas.npz`, byte for byte). The oracle's
+  catalogue is `oracle_catalogue_n80000_zi.npz` (`v2_generate_season.py catalogue --zone-int`): the rows carry no ε
+  and no zone discrepancy, only their sources, plus each (row, zone)'s M₀ = 32 packed prior draws
+  (`zoneint.build_prior`, seeded by row and zone; meta `zone_int`, version v2-zoneint-1).
+- **Per episode** (catalogue mode on a zone-int catalogue): ε ~ N(0, 0.38²) for every gauge from the episode's seed
+  (stream "site"), independent of the row; the discrepancy of every station from the episode's seed, the zone gauges
+  included; the zone outcomes are V1's truth on f_g exp(ε) × each zone gauge's perturbed series
+  (`continuous_truth`, as in continuous mode). Same season seed as run 2 (`catconv`, 7_2026_12_19): the same truth
+  rows (uniform over the first 10,000), days and origins.
+- **Discrepancy parameters:** v2-disc-2, params revision 1 (the converged gauge refit below); the generator and the
+  oracle check that the catalogue's prior draws were made with the same gauge parameters and σ_ε.
+- **DART step rule.** `dart_tide_step`: V1's `tide_fit` on the whole real record (mode 15), and the largest step
+  between consecutive finite samples of the residual. The old rule (steps of the raw level across gaps) is kept as a
+  diagnostic, `dart_level_step_v4` in each manifest's `dropped`. The report gives both drop rates.
+- **Gauge spikes.** The real noise windows are despiked when the pool is loaded, with `published.despike` (M1's
+  cleaned metric: a sample more than 5 robust σ from the median of its ±2 neighbours, σ at least 2 mm, is set to
+  NaN), vectorised in the generator and tested equal to it. Agents see the despiked windows. Each manifest lists the
+  samples removed per gauge (`despiked`) and the gauges whose pre-origin residual still steps by more than 0.5 m,
+  before and after (`pre_origin_spike_steps`): a multi-sample excursion survives a single-sample despiker.
+
+### The discrepancy refit (params revision 1)
+
+- **Gauges.** The ML-II fit now runs to convergence: Nelder–Mead from v2-disc-2's unconverged optimum, restarted
+  with a fresh simplex until a restart gains less than 0.1 nats. 745 evaluations; restarts gained 11.6 and then
+  0.0004 nats. The median-H2 scaling is redone on the converged point (factor 0.964).
+
+| Gauge parameter | μ_a | c0 → c1 | e0 → e1 (min) | ρ | κ0 → κ1 | ξ e-fold |
+|---|---|---|---|---|---|---|
+| v2-disc-2 (unconverged, 570 evaluations) | 0.088 | 0.797 → 0.570 | 0.622 → 0.808 | 0.41 | 0.600 → 1.14 | 26 min |
+| params revision 1 (converged, then × 0.964) | 0.087 | 0.754 → 0.566 | 1.172 → 0.759 | 0.49 | 0.581 → 1.13 | 27 min |
+
+- **H2 spread, with ε per episode in the world** (ε drawn per simulated record): 0.471 (0.472 at the unscaled ML-II
+  point; ε alone 0.374) against 0.561 observed (LOEO pairs, n = 58). The shortfall stays: converging the fit did not
+  move it. The waveform rms ratio is 1.19 (median 1.20) against 1.34 (1.23) observed. Matching the spread as well
+  would need a second constraint in the fit; that remains the lead's call.
+- **DART first-wave scaling (× 0.134) is moment matching**, not a fit. The free ML-II fit (598 evaluations, not
+  converged) gives c0 0.772, e0 0.000, κ0 0.844, and a world first-wave spread on the high-SNR DARTs (first-wave
+  SNR ≥ 10, n = 25) of 0.483 against 0.142 observed. The three first-wave terms are scaled by one factor, 0.134, until
+  the world's spread equals the observed one; the later terms are refitted by ML-II given them, and the first-wave
+  terms re-matched once (× 1.089). Result: c0 0.113, e0 0.000, κ0 0.124; spread 0.142 on the high-SNR DARTs, 0.243 on
+  all 37 (observed 0.213, noise alone 0.211).
+
+### The oracle as first launched (v2-oracle-0.4, `src/tsunamisim_v2/integrated.py`; superseded by 0.5 below)
+
+**ε quadrature: Chebyshev, not Gauss–Hermite.** The pre-registered 8-node Gauss–Hermite rule failed its own check
+on the validation episodes: once a gauge has seen its wave, the posterior of ε is far narrower than the prior, and
+GH-8 on the prior was off by up to 22 nats (32 nodes did not fix it). So log L(ε) is interpolated instead:
+
+- Chebyshev polynomials on nested Chebyshev–Lobatto levels (3, 5, 9, 17, 33, 65 nodes) on an interval per row and
+  gauge: ±6 prior sd at first, then the previous stage's posterior mean ± 7 posterior sd once that is less than half
+  as wide (9 nodes). log L is analytic in ε (a scale e^{2ε} in a Gaussian covariance), so the coefficients decay
+  geometrically.
+- The interpolant times the prior is integrated on a 129-point trapezoid grid on the interval.
+- Tolerances, at every minute of the stage: the last two Chebyshev coefficients ≤ 0.005 nats (else the next level);
+  the grid's own error (the trapezoid on every other point against the full grid) ≤ 0.005 nats (else the interval
+  narrows to the posterior's span, mean ± 7 sd over the stage's minutes); the log integrand at an end of the interval
+  ≥ 15 nats below its peak (else that side moves out by twice the half-width, within ±10 prior sd).
+- Rows that cannot matter get a looser tolerance: a row whose coarse value stays 35 nats below the stage's best gets
+  0.5 nats; with N ≤ 160k their weights sum to below 2 × 10⁻⁶ of the best row's. At stages with more than 2,000 rows,
+  a row whose upper bound stays 80 nats below the best exact row at every minute is not refined (it is pruned at the
+  stage's end either way).
+- Checked: against a 20,001-point grid on toy likelihoods (broad and sharp), the integral is within 0.002 nats
+  (`tests/test_v2_integrated.py`). In the dry-run episodes, a handful of far-field gauges per episode end at 65 nodes
+  above the tail tolerance ("tail_over", reported per episode); they are gauges whose posterior has a sharp peak and a
+  prior-like shoulder.
+
+**The filter is resumed** from stage to stage (`discrepancy.station_loglik`'s save / resume, `merge_states`,
+`resume_subset`; tested equal to one pass to 10⁻⁸). New nodes are filtered from the origin.
+
+**Zone outcomes (`ZoneEngine`).** As pre-registered (prior draws before the signal can reach the gauge; conditional
+draws at the 15-min marks; importance weights in between; V1's truth on every draw; tables as the posterior mean),
+with these departures:
+
+1. **ε in the conditional draws** is stratified: 8 equal-mass strata of its posterior at the mark (from the row's
+   interpolant), one ε per stratum, uniform within it and independent between strata; the shift from its exact
+   posterior given ε; the latent from its exact Gaussian conditional (`zoneint.GaugeLatent`, banded Cholesky). The
+   reported SE of p adds the spread of the strata's means.
+2. **Budget.** At each mark, per zone, the rows holding 0.999 of the zone's dynamic weight (at most 16) share 256
+   conditional draws in proportion to weight (at least 16 each), instead of 256 per row above 1% and 64 for every
+   other row in the top 1 − 10⁻⁴. A conditional set is redrawn at a mark only when its importance-sampling ESS has
+   fallen below half its draws and it is not settled. "Settled" means a conditional set, the zone's 12-h window
+   over, and every draw agreeing on the flags and on past T_z and T_end: no later data can move its table entries.
+   A prior set is never settled.
+3. **Rows per zone.** At most 256 rows per zone and stage get the zone gauge's data (importance weights or
+   conditional draws), by weight; the visible weight left on packed prior draws is reported as "uncovered" (median
+   and max per episode). It is large only at 15–30 min with a broad posterior.
+4. **Weights' horizon.** The importance weights of a draw set leave out gauge data more than 120 min past the
+   outcome window (their correlation with the window's latent is below e^-4.5).
+5. **Once every oracle holds one row,** the stations' terms move no weight; only the zone gauges whose zones can
+   still move a table entry are filtered from then on (for their snapshots).
+
+**Tests** (`tests/test_v2_integrated.py`): the ε integral against a fine grid; the resumed, merged and subset filter
+against one pass; the vectorised truth against `truth_record` (full and lite); the draw sets' settling rule; the
+generator's despiker against `published.despike`; and the pre-registered brute-force test, reduced (4 × 10⁴ world
+draws).
+
+**The brute-force test at full size** (amendment 1; `discrepancy.draw` and `apply`, 10⁵ to 2 × 10⁵ world draws; toy
+rows: a synthetic wave of 0.45 m (case 0) or 1.1 m (case 1) at the zone gauge, f_g 1.2, white noise 0.15 or 0.25 m,
+the oracle's conditional pooled over 128 independent calls of 256 draws). Outcomes: P(H2 ≥ 0.3 m), P(Z ≥ 1 m),
+P(Z ≥ 3 m), P(T_end ≤ 90 min).
+
+- No data, case 1 (2 × 10⁵ world draws, 2 × 10⁴ prior draws): world 0.9991 / 0.8198 / 0.0919 / 0.0008, oracle
+  0.9991 / 0.8183 / 0.0921 / 0.0007 (|z| ≤ 0.53); case 0 likewise (|z| ≤ 1.28).
+- It found a bug: the inverse CDF of the ε posterior was offset by half a grid step (0.018 in ε on the prior
+  interval), which biased P(Z ≥ 3 m) by −11% (z = −3.2). Fixed (trapezoid CDF) before the run. After the fix, case
+  1 with data to 4 min after the arrival (brute ESS 123,657): brute 0.9987 / 0.7924 / 0.0717 / 0.0009 against oracle
+  0.9991 / 0.7946 / 0.0696 / 0.0007 (|z| ≤ 1.38); to 8 min (ESS 15,410): |z| ≤ 2.38. Case 0 to 8 min (ESS 77,926):
+  |z| ≤ 1.15. (Draws with brute ESS below about 2,000 are not used: the brute force itself is unreliable there.)
+
+**Cost and memory (DRY RUN, local, one Apple-silicon core per episode).** One nested pass for N = 20k, 40k and 80k:
+230–270 s per episode on three catconv smoke episodes (Mw 7.6–7.7, three in parallel), 430 s on an Mw 8.5 dry-run
+episode before the single-row shortcut. Peak RSS about 6.6 GB per process. The first stage (80k rows at 15 min)
+takes about 110 s; once one row is left, the zone engine's conditional refreshes take most of the time.
+
+### The first launch, stopped; v2-oracle-0.5
+
+The 1,200-episode chain was launched with v2-oracle-0.4 on 2026-12-19 at 08:36 (local time). The season (generator
+v2-season-5, 1,200 episodes) was generated in full and is kept. The oracle run was **stopped after 15 episodes**
+(about 25 min), because those episodes' own tolerance diagnostics failed in two places. The 15 rows are kept apart
+(`raw/v2/catconv2/aborted_v04/`, not used). While checking the run's health, the R values per N of the first 12
+episodes were seen. The decision to stop rests on the tolerance diagnostics below, not on R. The rule, the sizes,
+the season and the N choice are unchanged.
+
+**1. The ε quadrature.** "tail_over" counts were 4,965 and 13,226 in two of the 15 episodes (2 to 42 in the
+others). The diagnosis, on episode 8:
+
+- The filter drops a shift once it is 50 nats behind its pseudo-row's best (`KF_PRUNE`). At an ε far from the
+  posterior, a shift dropped early can be the one the later data favour. log L there is then too low, by up to
+  7.9 × 10⁵ nats on this row (gauge petr, 60 min, against a 4,001-point evaluation without pruning). Within about
+  100 nats of the peak the two agree exactly.
+- The global Chebyshev interpolant carried that error to the peak. For row 18292, which holds all the weight from
+  60 min, level 65 was 313 nats off and levels 33 and 65 differed by 1,105 nats. A wrong row could have won on
+  that.
+- A single interval per stage cannot follow a posterior that sharpens within the stage (sd 0.2 to 0.014 in the
+  30–60 min stage). The narrowing rule never fired, because it required the interpolant to pass first.
+- A posterior cut off at the widest interval (+10 prior sd; rows whose source needs ε beyond it) falls off
+  exponentially at the end. The grid could not resolve it.
+
+What v2-oracle-0.5 does instead (same nodes, same filter):
+
+- **Local interpolation.** log L(ε) is interpolated through the 6 nearest nodes (degree 5). Pruning far from the
+  peak no longer reaches it. On the dense petr function, 65 local nodes on the widest interval are within
+  4 × 10⁻⁵ nats; a global polynomial through the same nodes is 313 nats off.
+- **Error estimate.** This level against the previous, nested one, at every minute: the change of log I, or the
+  posterior mean of the change of log L if larger. Levels of 3 and 5 nodes are global polynomials and keep the
+  Chebyshev tail. A level of 129 nodes is added.
+- **Per-minute quadrature.** At a minute whose posterior the 129-point uniform grid does not resolve, Simpson's
+  rule is used on a window shrunk around the peak. "Not resolved" means fewer than 16 grid points within 40 nats of
+  the peak, the grid's own error above 0.0005 nats, or the integrand within 15 nats of the peak at an end of the
+  interval (the widening rule moves any other such end out, so this is a posterior cut off at the cap). The window
+  shrinks to the points within 40 nats, plus one either side, until at least 64 of its 129 points are within 40
+  nats. Its error estimate is Richardson's, |log S(h) − log S(2h)| / 15. Posteriors cut off at the cap with slopes
+  of 10² to 10⁶ nats per unit ε integrate to within 6 × 10⁻⁴ nats. Before the fix, the window collapsed onto one
+  grid point and was off by 3–8 nats while its own error read 0.
+- **Narrowing.** At the last level, a row still above tolerance narrows to its posterior's span over the stage.
+- **Tolerance per minute, in two passes.** First every wanted row is integrated to 0.5 nats. Then, at each
+  minute, the rows within 35 nats of an oracle's best (by those values) are integrated to 0.005 nats. Before, a
+  row that was close to the best at any minute had to meet 0.005 nats at every minute. With N ≤ 160k, the rows
+  below that line weigh less than 2 × 10⁻⁶ of the best row's.
+- The conditional zone draws take ε from the same interpolant and the same zoom (`eps_posterior_grid`).
+
+Checked: row 18292's term at 60 min is within 3 × 10⁻⁵ nats of the dense evaluation. On six of the 15 episodes
+(DRY RUN, re-run with 0.5): no "quad_over" anywhere. "tail_over" was 0 in four episodes. In one it was 122 rows,
+whose summed weight is at most 9 × 10⁻⁴ with errors up to 0.057 nats, so at most about 5 × 10⁻⁵ on any
+probability. In another it was 2 rows at the last minute, each holding all of one oracle's weight, with errors up
+to 0.026 nats, which move nothing. Under 0.4 the counts were up to 13,226.
+
+**2. Zone rows beyond the cap.** At 15–30 min the posterior spans tens of thousands of rows. Only the 256 heaviest
+per zone got the zone gauge's data; the rest kept their packed prior draws. The weight left over was large ("uncovered" up
+to 1.8, as the sum over the dropped rows of their largest weight over the three oracles). It also depended on N:
+the cap ranked rows by their largest weight over the oracles, which favours the smaller catalogue's rows, so the
+larger oracles were left with more unconditioned weight. That could bias the paired differences.
+
+v2-oracle-0.5 keeps the 256 heaviest rows and estimates the rest without bias. It draws 256 rows with replacement,
+each in proportion to its visible weight, and gives each its importance-weighted set. Their corrections to the
+packed draws, each scaled by its multiplicity over (256 × its probability), estimate the tail's total correction
+(Hansen–Hurwitz). The estimator's variance, from the sample, is added to p_se. Reported: "tail_rows" and
+"tail_se_max"; "uncovered_max" is now the largest share of one oracle's posterior that the sample covers.
+Checked (DRY RUN, episode 2 to 30 min, where the posterior spans 60,000 to 80,000 rows): the tables with the cap at
+256 rows and at 4,096 rows (16 times as many exact rows, independent draws) agree within their reported errors. Of
+about 2,900 entries per N with a non-zero error, the largest |z| is 2.13 and the rms z is 0.10–0.12. The largest
+difference in p is 0.028.
+
+**Cost (DRY RUN, six of the 15 episodes, six in parallel):** 612 s per episode on average (390–1,060 s), against
+434 s (270–780 s) under 0.4. Most of it is the first two stages: all 80,000 rows are tight at 15 min, and up to
+80,000 still are at 30 min. Projected: 1,200 episodes on 6 workers take about 34 h. A first version of the zoom
+trigger used 40 nats at the ends. It zoomed every (row, minute) pair with a prior-dominated posterior on the
+±6 sd interval: 4.8 million pairs at episode 2's first stage, all from that condition alone. That cost 1,020 s per
+episode on average. At 15 min its weights match the final rule's to 5 × 10⁻⁴ in log, and its log integrals match
+to 10⁻¹².
+
+**Tests added** (`tests/test_v2_integrated.py`): a likelihood lowered by up to 10⁵ nats away from its peak (the
+local interpolant matches the clean integral; a global polynomial is off by more than a nat); posteriors cut off
+at the cap (slopes 10² to 10⁶). The existing ε, filter, truth and brute-force tests pass unchanged. The full-size
+brute-force test, re-run with 0.5 (case 1, 2 × 10⁵ world draws, 128 calls), gives the numbers above to the digits
+shown (|z| ≤ 2.38).
+
+## Decision 12 follow-up: the DART noise likelihood stays AR(2) (2026-12-20)
+
+The maintainer asked for a richer DART noise likelihood (AR(p) by BIC, exact with gaps), to become the oracle's DART
+default as v2-oracle-0.6 if it passed a gate written down before the fit. It failed: one-step 90 % coverage on
+decision 12's held-out DART windows is 0.676 (AR(2): 0.629), against [0.85, 0.95]. The oracle is unchanged
+(v2-oracle-0.5, AR(2) on every stream), and no variance inflation was adopted. The numbers, the cause (the tide fit's
+in-sample residual is too quiet for the extrapolated residual the oracle scores) and the options are in
+[realworld.md](realworld.md), "Decision 12, follow-up: results". The exact gap-aware AR(p) predictive
+(`realday.ar_predict`, `fit_ar_bic`) stays in the code, tested against the dense Gaussian conditional, for whichever
+option is chosen.
+
+## Check (b)'s within-event DART gap: is it real? (pre-registered 2026-12-20, before the bootstrap)
+
+**The question** (the maintainer, 2026-12-20). Check (b) found the synthetic world's within-event DART spread at
+0.374 on all usable DARTs, against 0.465 (basis plane) and 0.483 (W-phase plane) on M1's real events
+(`docs/v2/kinematic.md`, "Known limit"). The maintainer's step 1: "Test first. Bootstrap the 0.37 vs 0.47 gap over
+events and report the CI. If the CI includes zero, stop and report; no term gets added." Step 2, only if the gap is
+real: a per-station, per-episode log-amplitude term at DARTs (v2-disc-3), in the world and the oracle.
+
+**Data.**
+
+- **Real:** M1's point-source rows, one per usable DART (`data/v2/m1/pointsource/dart_ratios.json`: 97 DARTs in 11
+  events per line, copied from M1's `runs/v2/m1ps/score.json`). They give M1's published σ_within to the digit
+  (0.4654 slab-like, 0.4833 W-phase plane; at SNR ≥ 10, 0.3488 and 0.3954).
+- **Synthetic:** check (b) re-run with the same code and arguments as `check_variants_8m.json` (1,000 draws, the 8′
+  store sha256 42f918a1…, default prior, real records, both geometries), keeping the per-event arrays it pools
+  (`scripts/v2_check_b_gap.py dump`). The arrays must give the check's own σ_within to the digit, or the script
+  stops. Two worlds:
+  - **v2-disc-2, the current world, decides.** It is the discrepancy the season generator draws now, and the one a
+    new term would be added to.
+  - v2-disc-1, the world behind the published 0.374, is re-run to show the arrays reproduce the published file.
+
+**Statistic.** The pooled within-event σ of ln(forecast / record), as `v2_final_error.one_way` computes it: events
+with at least 2 DARTs, the sum of squares about each event's mean over Σ(n − 1). The gap is σ_within(real) −
+σ_within(synthetic).
+
+**Bootstrap.** Events are resampled with replacement, independently in the real set (11 events) and the synthetic
+set (about 800), B = 20,000, seed 20261220. The CI is the 95 % percentile interval.
+
+**Rule.** The gap is real only if the 95 % CI of the gap, on all usable DARTs, excludes zero for **both** pairs:
+slab-like against the basis plane, and W-phase plane against the W-phase plane. Otherwise the work stops here, no
+term is added, and the known limit stays as written.
+
+**Reported, not part of the rule:** the same at SNR ≥ 10; the gap in variance; the quadrature size of the missing
+term, √(σ_real² − σ_syn²), with its CI; the jackknife (over events) SE and z of the gap. With only 11 real events the
+percentile bootstrap is known to run somewhat narrow (its SE is about √(10/11) of the jackknife's), so the jackknife
+is reported next to it.
+
+### Result (2026-12-20): the gap is not significant; no term is added
+
+`scripts/v2_check_b_gap.py dump --tag disc2` and `--tag disc1`, then `boot --tags disc2 disc1` →
+`data/v2/magstream/check_b_gap.json`. The arrays give the check's own σ_within to the digit in both worlds. The
+v2-disc-1 re-run reproduces every spread in `check_variants_8m.json` exactly.
+
+All usable DARTs, the current world (v2-disc-2, which decides):
+
+| Pair | Real σ_within (11 events) | Synthetic σ_within (805 events) | Gap | 95 % CI of the gap | Share of resamples ≤ 0 | Jackknife z |
+|---|---|---|---|---|---|---|
+| Basis plane | 0.465 [0.281, 0.640] | 0.368 [0.303, 0.445] | 0.098 | **[−0.098, 0.289]** | 0.16 | 0.98 |
+| W-phase plane | 0.483 [0.307, 0.645] | 0.366 [0.314, 0.430] | 0.118 | **[−0.065, 0.291]** | 0.10 | 1.27 |
+
+- **Both CIs include zero, so by the rule the work stops here.** No v2-disc-3 term is added, and check (b)'s gap
+  stays a known limit (`docs/v2/kinematic.md`).
+- **In the published world (v2-disc-1)** the synthetic σ_within is 0.374 for both geometries. The gaps are 0.092
+  [−0.102, 0.280] and 0.109 [−0.075, 0.282]. Both include zero.
+- **At SNR ≥ 10** (reported only): real 0.349 and 0.395 (8 events), synthetic 0.260 and 0.281. The gaps are 0.089
+  [−0.130, 0.132] and 0.114 [−0.115, 0.221]. Both include zero.
+- **The missing term in quadrature**, √(σ_real² − σ_syn²): 0.29 (CI 0 to 0.53) on the basis plane and 0.32 (0 to
+  0.54) on the W-phase plane. The maintainer's 0.29 is the point estimate. The data allow anything from nothing to
+  about 0.5.
+- **Why the CI is so wide.** The real σ_within rests on two events:
+  - 2006 Kuril (11 DARTs, within-event sd 0.82) and 2021 Chignik (5 DARTs, sd 1.07) carry 56–60 % of the real
+    within-event sum of squares.
+  - The other nine events have sd 0.08–0.46, median 0.21.
+  - The jackknife SE of the real σ_within is 0.09, not the 0.035 that 86 degrees of freedom would give under
+    normality (`kinematic.md`'s estimate).
+  - The synthetic σ_within is heavy-tailed too: its 10 largest events carry 38 % of the sum of squares.
+- **What the data do say** (post hoc, descriptive, not a test). The typical event is matched: among events with at
+  least 5 DARTs, the median within-event sd is 0.24–0.28 real (10 events) against 0.25–0.27 synthetic (about
+  305 events). The real excess is two events with sd ≥ 0.8. Only 0.7 % of synthetic events scatter that much. A
+  per-station amplitude term of 0.29 would widen every event a little rather than produce such outlier events. If
+  the maintainer wants to pursue this, the question is what makes those two events scatter, not a uniform term.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
