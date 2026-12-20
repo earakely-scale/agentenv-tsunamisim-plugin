@@ -130,7 +130,17 @@ TONGA_KERMADEC = BasisConfig(zone="tonga_kermadec", slab="ker", slab_date="02.24
 PERU_CHILE = BasisConfig(zone="peru_chile", slab="sam", slab_date="02.23.18", trench="west",
                          lat_start=-44.0,      # south of about 44.1 S the profiles do not reach 60 km on Slab2 'sam'
                          lat_end=-3.0)         # the Gulf of Guayaquil
-ZONES = {c.zone: c for c in (KURIL_KAMCHATKA, JAPAN_TRENCH, CASCADIA, ALEUTIANS, TONGA_KERMADEC, PERU_CHILE)}
+# The Aleutian zone's second basis, Kodiak to Prince William Sound (the 1964 segment). The 5-60 km band is 270-450 km
+# wide here and the 30 km contour wraps round Cook Inlet, so its profiles are normal to the 20 km contour smoothed over
+# 150 km; the first profile is ALEUTIANS's last (``join_profile`` = end_profile(ALEUTIANS)), so the two meet exactly
+# at 155 W. Its gate fails in the deepest 5 rows only (docs/v2/faults.md, "Kodiak-PWS").
+ALEUTIANS_KODIAK_PWS = BasisConfig(zone="aleutians_kodiak_pws", slab="alu", slab_date="02.23.18", trench="south",
+                                   lat_start=None, lat_end=None, ref_depth_km=20.0, smooth_km=150.0,
+                                   lon_start=205.5,  # its second node; the first profile is the join
+                                   lon_end=213.0,    # 147 W: the last profile's top lies at the trench off PWS
+                                   join_profile=(56.823682183762415, 205.0, 140.41657735548847))
+ZONES = {c.zone: c for c in (KURIL_KAMCHATKA, JAPAN_TRENCH, CASCADIA, ALEUTIANS, TONGA_KERMADEC, PERU_CHILE,
+                             ALEUTIANS_KODIAK_PWS)}
 M3_ZONES = ("japan_trench", "cascadia", "aleutians", "tonga_kermadec", "peru_chile")
 
 
