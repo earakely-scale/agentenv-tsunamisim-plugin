@@ -10,6 +10,60 @@
  "doi": "10.5066/F7PV6JNV",
  "files": [
   {
+   "bytes": 10239188,
+   "member": "Slab2Distribute_Mar2018/Slab2_TXT/alu_slab2_dep_02.23.18.xyz",
+   "name": "alu_slab2_dep_02.23.18.xyz",
+   "sha256": "d845fcf63d33c111fbf5b734be2e3b38f07394b0449bbeccd08df66020afaa4b"
+  },
+  {
+   "bytes": 10168614,
+   "member": "Slab2Distribute_Mar2018/Slab2_TXT/alu_slab2_dip_02.23.18.xyz",
+   "name": "alu_slab2_dip_02.23.18.xyz",
+   "sha256": "c6e9c3ed2821b69ab52bfb978bf11b4c71328de724c57f604c96fa48a1071f50"
+  },
+  {
+   "bytes": 10168861,
+   "member": "Slab2Distribute_Mar2018/Slab2_TXT/alu_slab2_str_02.23.18.xyz",
+   "name": "alu_slab2_str_02.23.18.xyz",
+   "sha256": "9944dd63fe38e701aab779ed0c6b6ca9689a1242256550013972274fc82059b4"
+  },
+  {
+   "bytes": 2461361,
+   "member": "Slab2Distribute_Mar2018/Slab2_TXT/cas_slab2_dep_02.24.18.xyz",
+   "name": "cas_slab2_dep_02.24.18.xyz",
+   "sha256": "d67aebcba62b97f60f263f920a2c2e2aabcda3d702547040202340a54cecb9a8"
+  },
+  {
+   "bytes": 2434814,
+   "member": "Slab2Distribute_Mar2018/Slab2_TXT/cas_slab2_dip_02.24.18.xyz",
+   "name": "cas_slab2_dip_02.24.18.xyz",
+   "sha256": "78a2709b3d626a0918251bae0a050aada835b15c48d50c90eab5d7bc084aa443"
+  },
+  {
+   "bytes": 2435666,
+   "member": "Slab2Distribute_Mar2018/Slab2_TXT/cas_slab2_str_02.24.18.xyz",
+   "name": "cas_slab2_str_02.24.18.xyz",
+   "sha256": "e82fa25ec58fedd7c63c6dac03063887f931f9d4e1edb3f71e378f7ffd317ce6"
+  },
+  {
+   "bytes": 4600711,
+   "member": "Slab2Distribute_Mar2018/Slab2_TXT/ker_slab2_dep_02.24.18.xyz",
+   "name": "ker_slab2_dep_02.24.18.xyz",
+   "sha256": "0cbb8155aa2a94a357fb6741cdea1817e569fb90ad3cdafe00f38610e081dc79"
+  },
+  {
+   "bytes": 4531388,
+   "member": "Slab2Distribute_Mar2018/Slab2_TXT/ker_slab2_dip_02.24.18.xyz",
+   "name": "ker_slab2_dip_02.24.18.xyz",
+   "sha256": "6101d83a8550eb2cd228c1fe451cec652791ad2b5b35942ea2742a3496f45694"
+  },
+  {
+   "bytes": 4531363,
+   "member": "Slab2Distribute_Mar2018/Slab2_TXT/ker_slab2_str_02.24.18.xyz",
+   "name": "ker_slab2_str_02.24.18.xyz",
+   "sha256": "2709ea9fedff9cc829af7385d338f01cd6eae352be8e8d086e527b6cd5c0be83"
+  },
+  {
    "bytes": 9375495,
    "member": "Slab2Distribute_Mar2018/Slab2_TXT/kur_slab2_dep_02.24.18.xyz",
    "name": "kur_slab2_dep_02.24.18.xyz",
@@ -26,6 +80,24 @@
    "member": "Slab2Distribute_Mar2018/Slab2_TXT/kur_slab2_str_02.24.18.xyz",
    "name": "kur_slab2_str_02.24.18.xyz",
    "sha256": "b77296b12612fb7318ccf58afd59b616217a2616138d352983947b41f27a583c"
+  },
+  {
+   "bytes": 14339837,
+   "member": "Slab2Distribute_Mar2018/Slab2_TXT/sam_slab2_dep_02.23.18.xyz",
+   "name": "sam_slab2_dep_02.23.18.xyz",
+   "sha256": "0522c999fcd3f80422407e0f6bdb4cb1ce09bd2cf1f13d68c2b169c26762bbca"
+  },
+  {
+   "bytes": 14134592,
+   "member": "Slab2Distribute_Mar2018/Slab2_TXT/sam_slab2_dip_02.23.18.xyz",
+   "name": "sam_slab2_dip_02.23.18.xyz",
+   "sha256": "dcdd1c10ceaf5423a9f4ffbd7a238525f24112d66a83e2e62ce9ae7576c6411c"
+  },
+  {
+   "bytes": 14136413,
+   "member": "Slab2Distribute_Mar2018/Slab2_TXT/sam_slab2_str_02.23.18.xyz",
+   "name": "sam_slab2_str_02.23.18.xyz",
+   "sha256": "c138d970788e9c1d4efa95a25ce0b62472cc6c3f53457adfb48db5a3536d7422"
   }
  ],
  "item": "https://www.sciencebase.gov/catalog/item/5aa1b00ee4b0b1c392e86467",

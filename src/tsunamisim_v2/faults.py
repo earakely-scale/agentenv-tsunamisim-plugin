@@ -69,12 +69,74 @@ class BasisConfig:
     rake: float = 90.0
     profile_step_km: float = 0.25
     profile_half_km: float = 400.0
+    # M3 (additive; the defaults are Kuril-Kamchatka's construction and are left out of the basis file, so its bytes
+    # do not change). ``trench``: the side of the reference curve the trench lies on. "east" or "west": the contour is
+    # found per latitude row, scanning from that side, and the curve runs south to north (``lat_start`` to
+    # ``lat_end``). "south": per longitude column, scanning north from the slab's southern edge, and the curve runs
+    # west to east (``lon_start`` to ``lon_end``, degrees east, 0-360). ``curve_clip``: keep only contour points whose
+    # running coordinate (latitude, or longitude for "south") lies in [lo, hi] before smoothing (None: all).
+    # ``join_profile``: (lat, lon, up-dip azimuth) of the first column's profile, taken from the last profile of the
+    # basis this one continues (so the two share that profile exactly); None: from this basis's own curve.
+    trench: str = "east"
+    lon_start: float | None = None
+    lon_end: float | None = None
+    curve_clip: tuple | None = None
+    join_profile: tuple | None = None
 
     def slab_file(self, kind: str = "dep") -> str:
         return f"{self.slab}_slab2_{kind}_{self.slab_date}.xyz"
 
+    def to_json(self) -> dict:
+        d = asdict(self)
+        for k in M3_FIELDS:                      # Kuril-Kamchatka's files predate these fields: omit them at default
+            if d[k] == M3_DEFAULTS[k]:
+                del d[k]
+        for k in ("curve_clip", "join_profile"):
+            if d.get(k) is not None:
+                d[k] = list(d[k])
+        return d
+
+    @staticmethod
+    def from_json(d: dict) -> BasisConfig:
+        d = dict(d)
+        for k in ("curve_clip", "join_profile"):
+            if d.get(k) is not None:
+                d[k] = tuple(d[k])
+        return BasisConfig(**d)
+
+
+M3_FIELDS = ("trench", "lon_start", "lon_end", "curve_clip", "join_profile")
+M3_DEFAULTS = {"trench": "east", "lon_start": None, "lon_end": None, "curve_clip": None, "join_profile": None}
 
 KURIL_KAMCHATKA = BasisConfig()
+
+# M3 zones (docs/v2/faults.md, "M3 zones"). Each keeps Kuril-Kamchatka's construction (30 km reference contour,
+# 50 km smoothing, 25 km columns, 5-60 km); only the slab, the trench side and the ends differ, except where noted.
+# The adopted basis of each has twice the default row count (rows of about 12.5 km, as kuril_kamchatka_r14), named
+# by :func:`m3_basis_name`.
+JAPAN_TRENCH = BasisConfig(zone="japan_trench", slab="kur", slab_date="02.24.18",
+                           lat_start=35.5,     # Slab2 'kur' ends at 35.0 N; the first profile's top stays inside it
+                           lat_end=41.0)       # Kuril-Kamchatka's lat_start: the two bases share that profile
+CASCADIA = BasisConfig(zone="cascadia", slab="cas", slab_date="02.24.18", trench="west",
+                       lat_start=40.4,         # just north of the Mendocino triple junction
+                       lat_end=49.3)           # north of this the profiles do not reach 60 km on Slab2 'cas'
+ALEUTIANS = BasisConfig(zone="aleutians", slab="alu", slab_date="02.23.18", trench="south", lat_start=None,
+                        lat_end=None,
+                        lon_start=172.5,       # west of about 171.5 E Slab2 'alu' does not reach 60 km
+                        lon_end=205.0)         # 155 W, the south-west end of Kodiak; east of it ALEUTIANS_KODIAK_PWS
+TONGA_KERMADEC = BasisConfig(zone="tonga_kermadec", slab="ker", slab_date="02.24.18",
+                             lat_start=-37.0,  # the Kermadec-Hikurangi junction
+                             lat_end=-15.5)    # the northern end of the Tonga trench
+PERU_CHILE = BasisConfig(zone="peru_chile", slab="sam", slab_date="02.23.18", trench="west",
+                         lat_start=-44.0,      # south of about 44.1 S the profiles do not reach 60 km on Slab2 'sam'
+                         lat_end=-3.0)         # the Gulf of Guayaquil
+ZONES = {c.zone: c for c in (KURIL_KAMCHATKA, JAPAN_TRENCH, CASCADIA, ALEUTIANS, TONGA_KERMADEC, PERU_CHILE)}
+M3_ZONES = ("japan_trench", "cascadia", "aleutians", "tonga_kermadec", "peru_chile")
+
+
+def m3_basis_name(zone: str, n_rows: int) -> str:
+    """File name of a zone's adopted M3 basis: ``<zone>_r<rows>`` (rows = twice the default row count)."""
+    return f"{zone}_r{n_rows}"
 
 
 @dataclass(frozen=True)
@@ -116,7 +178,7 @@ class Basis:
         return col * self.n_rows + row
 
     def to_json(self) -> dict:
-        return {"schema": "tsunamisim-v2-faults/1", "basis_version": BASIS_VERSION, "config": asdict(self.config),
+        return {"schema": "tsunamisim-v2-faults/1", "basis_version": BASIS_VERSION, "config": self.config.to_json(),
                 "n_rows": self.n_rows, "n_cols": self.n_cols, "n_sources": self.n, "meta": self.meta,
                 "sources": [s.to_json() for s in self.sources]}
 
@@ -216,6 +278,8 @@ def verify_slab_pins(cfg: BasisConfig = KURIL_KAMCHATKA, slab_dir: str | Path | 
         if got != f["sha256"]:
             raise ValueError(f"{p}: sha256 {got} != pin {f['sha256']}")
         out.append({"name": f["name"], "sha256": got})
+    if not out:
+        raise ValueError(f"no Slab2 pins for slab {cfg.slab!r} in {pins_path}")
     return out
 
 
@@ -241,6 +305,49 @@ def contour_by_rows(slab: SlabGrid, depth_km: float) -> tuple[np.ndarray, np.nda
         f = (depth_km - a) / (b - a)
         lats.append(slab.lat0 + j * slab.d)
         lons.append(slab.lon0 + (k - f) * slab.d)
+    return np.array(lats), np.array(lons)
+
+
+def _first_crossing(v: np.ndarray, depth_km: float, step: int) -> float | None:
+    """Fractional index of the first ``depth_km`` crossing in the 1-D slab profile ``v``, scanning from its trench-side
+    finite end (the first finite node for step +1, the last for step -1) in the direction ``step``."""
+    fin = np.flatnonzero(np.isfinite(v))
+    if fin.size == 0:
+        return None
+    k = int(fin[0] if step > 0 else fin[-1])
+    if v[k] >= depth_km:
+        return None
+    n = v.size
+    while 0 <= k + step < n and np.isfinite(v[k + step]) and v[k + step] < depth_km:
+        k += step
+    if not (0 <= k + step < n) or not np.isfinite(v[k + step]):
+        return None
+    a, b = v[k], v[k + step]
+    return k + step * (depth_km - a) / (b - a)
+
+
+def contour(slab: SlabGrid, depth_km: float, trench: str = "east") -> tuple[np.ndarray, np.ndarray]:
+    """(lat, lon) of the depth contour, one point per grid row (``trench`` "east" or "west": scanning from the row's
+    easternmost or westernmost slab node) or per grid column ("south": scanning north from the column's southernmost
+    slab node) to the first node at or below ``depth_km``, interpolated linearly. Points run south to north, or west
+    to east for "south". "east" is :func:`contour_by_rows` (Kuril-Kamchatka's construction)."""
+    if trench == "east":
+        return contour_by_rows(slab, depth_km)
+    lats, lons = [], []
+    if trench == "west":
+        for j in range(slab.v.shape[0]):
+            x = _first_crossing(slab.v[j], depth_km, +1)
+            if x is not None:
+                lats.append(slab.lat0 + j * slab.d)
+                lons.append(slab.lon0 + x * slab.d)
+    elif trench == "south":
+        for i in range(slab.v.shape[1]):
+            y = _first_crossing(slab.v[:, i], depth_km, +1)
+            if y is not None:
+                lats.append(slab.lat0 + y * slab.d)
+                lons.append(slab.lon0 + i * slab.d)
+    else:
+        raise ValueError(f"trench side {trench!r} is not east, west or south")
     return np.array(lats), np.array(lons)
 
 
@@ -317,24 +424,48 @@ def _interp_trace(trace, s_target):
     return np.interp(s_target, s, tl), np.interp(s_target, s, tn), np.interp(s_target, s, tz)
 
 
-def build_basis(slab: SlabGrid, cfg: BasisConfig = KURIL_KAMCHATKA, n_rows: int | None = None) -> Basis:
-    """The unit-source mesh of the module docstring."""
-    clat, clon = contour_by_rows(slab, cfg.ref_depth_km)
+def column_profiles(slab: SlabGrid, cfg: BasisConfig = KURIL_KAMCHATKA):
+    """The column nodes on the smoothed reference curve and their profiles' up-dip azimuths (steps 1-3 of the module
+    docstring): (nlat, nlon, updip, s_nodes, s_a, s_b, n_cols). With ``cfg.join_profile`` the first profile is that
+    one (another basis's last), not this curve's."""
+    clat, clon = contour(slab, cfg.ref_depth_km, cfg.trench)
+    run_lon = cfg.trench == "south"               # the curve's running coordinate: longitude for "south"
+    if cfg.curve_clip is not None:
+        x = clon if run_lon else clat
+        keep = (x >= cfg.curve_clip[0]) & (x <= cfg.curve_clip[1])
+        clat, clon = clat[keep], clon[keep]
     slat, slon, ss = smooth_curve(clat, clon, 1.0, cfg.smooth_km)
-    s_a = float(np.interp(cfg.lat_start, slat, ss)) if np.all(np.diff(slat) > 0) else None
-    s_b = float(np.interp(cfg.lat_end, slat, ss)) if np.all(np.diff(slat) > 0) else None
+    srun = slon if run_lon else slat
+    x_a, x_b = (cfg.lon_start, cfg.lon_end) if run_lon else (cfg.lat_start, cfg.lat_end)
+    s_a = float(np.interp(x_a, srun, ss)) if np.all(np.diff(srun) > 0) else None
+    s_b = float(np.interp(x_b, srun, ss)) if np.all(np.diff(srun) > 0) else None
     if s_a is None or s_b is None:
-        raise ValueError("reference curve is not monotone in latitude")
+        raise ValueError(f"reference curve is not monotone in {'longitude' if run_lon else 'latitude'}")
     n_cols = round((s_b - s_a) / cfg.target_km)
     s_nodes = s_a + (s_b - s_a) * np.arange(n_cols + 1) / n_cols
     nlat, nlon = np.interp(s_nodes, ss, slat), np.interp(s_nodes, ss, slon)
     # tangent by central difference on the smoothed curve (1 km either side), up-dip = tangent + 90 (towards the
-    # trench, east of a north-going curve)
+    # trench, east of a north-going curve; south of an east-going one), tangent - 90 for a trench to the west
     e = 1.0
     la1, lo1 = np.interp(s_nodes - e, ss, slat), np.interp(s_nodes - e, ss, slon)
     la2, lo2 = np.interp(s_nodes + e, ss, slat), np.interp(s_nodes + e, ss, slon)
     tang = bearing_deg(la1, lo1, la2, lo2)
-    updip = (tang + 90.0) % 360.0
+    updip = (tang + (-90.0 if cfg.trench == "west" else 90.0)) % 360.0
+    if cfg.join_profile is not None:                # continue another basis: start on its last profile
+        nlat, nlon, updip = (np.array(a, dtype=float) for a in (nlat, nlon, updip))
+        nlat[0], nlon[0], updip[0] = cfg.join_profile
+    return nlat, nlon, updip, s_nodes, s_a, s_b, n_cols
+
+
+def end_profile(slab: SlabGrid, cfg: BasisConfig) -> tuple[float, float, float]:
+    """(lat, lon, up-dip azimuth) of the basis's last column profile: the ``join_profile`` of a basis continuing it."""
+    nlat, nlon, updip, *_ = column_profiles(slab, cfg)
+    return float(nlat[-1]), float(nlon[-1]), float(updip[-1])
+
+
+def build_basis(slab: SlabGrid, cfg: BasisConfig = KURIL_KAMCHATKA, n_rows: int | None = None) -> Basis:
+    """The unit-source mesh of the module docstring."""
+    nlat, nlon, updip, s_nodes, s_a, s_b, n_cols = column_profiles(slab, cfg)
     traces = [_profile_trace(slab, float(nlat[c]), float(nlon[c]), float(updip[c]), cfg) for c in range(n_cols + 1)]
     lengths = np.array([t[3][-1] for t in traces])
     if n_rows is None:
@@ -361,6 +492,8 @@ def build_basis(slab: SlabGrid, cfg: BasisConfig = KURIL_KAMCHATKA, n_rows: int 
             hdist = float(gc_km(mid_top[0], mid_top[1], mid_bot[0], mid_bot[1]))
             dip = math.degrees(math.atan2(zbot - ztop, hdist))
             clat_, clon_ = _horizontal_mean([tl, tr, br, bl])
+            if abs(clon_ - float(tl[1])) > 180.0:          # keep the slab's longitudes (0-360 east of 180 E)
+                clon_ += 360.0 if clon_ < float(tl[1]) else -360.0
             cz = float(slab.at(clat_, clon_))
             if not math.isfinite(cz):
                 cz = 0.25 * (tl[2] + tr[2] + br[2] + bl[2])
@@ -512,6 +645,6 @@ def load_basis(zone_or_path: str | Path = KURIL_KAMCHATKA.zone) -> Basis:
     if not p.suffix:
         p = basis_path(str(zone_or_path))
     d = json.loads(p.read_text())
-    cfg = BasisConfig(**d["config"])
-    srcs = [UnitSource(**{**s, "corners": tuple(tuple(c) for c in s["corners"])}) for s in d["sources"]]
+    cfg = BasisConfig.from_json(d["config"])
+    srcs =[UnitSource(**{**s, "corners": tuple(tuple(c) for c in s["corners"])}) for s in d["sources"]]
     return Basis(config=cfg, sources=srcs, n_rows=d["n_rows"], n_cols=d["n_cols"], meta=d.get("meta", {}))
