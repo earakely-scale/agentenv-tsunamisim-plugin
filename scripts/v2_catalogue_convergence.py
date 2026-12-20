@@ -382,6 +382,10 @@ def _ess(rows: list[list]) -> np.ndarray:
 def report(out: Path) -> dict:
     rows = [json.loads(p.read_text()) for p in sorted((out / "rows").glob("*.json"))]
     rows.sort(key=lambda r: r["index"])
+    # a row written before 0.6 has no oracle_version; one report never pools two oracles
+    versions = sorted({str(r.get("oracle_version")) for r in rows})
+    if len(versions) > 1:
+        raise SystemExit(f"{out}: rows from more than one oracle version: {versions}")
     sizes = rows[0]["sizes"]
     R = {n: np.array([r["per_n"][str(n)]["R_bayes"] for r in rows]) for n in sizes}
     C = {n: np.array([r["per_n"][str(n)]["C_bayes"] for r in rows]) for n in sizes}
