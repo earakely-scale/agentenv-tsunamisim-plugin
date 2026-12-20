@@ -697,6 +697,12 @@ class StationInt:
         self.F = np.zeros((self.ps["row"].size, cols.size))
         if self.ps["row"].size:
             resume = self.state if (self.state is not None and self.state.get("started")) else None
+            if resume is not None and int(resume["nw"]) != Dz.window_size(sq["lags_k"][:n_use]):
+                # the new innovations span more blocks than the saved state holds (a wider sampling step at this
+                # station): the blocks it dropped are gone, so refilter from the origin (exact). (v2-catconv-2:
+                # "cannot resume" in episodes 120, 394 and 468.)
+                resume = None
+                info["refilter_nw"] = 1
             i0 = self.i_done if resume is not None else 0
             F, tot, sv, started = self._filter(self.ps["row"], self.ps["eps"], n_use, last_idx, cx["snap_list"],
                                                best, resume, i0, self.ps["cum"] if resume is not None else None)
