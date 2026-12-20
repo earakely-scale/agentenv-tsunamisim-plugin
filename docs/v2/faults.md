@@ -1,8 +1,9 @@
-# V2 fault basis: Kuril-Kamchatka (M2)
+# V2 fault bases: Kuril-Kamchatka (M2) and the M3 zones
 
 The unit sources that the Green's functions (`docs/v2/greens.md`), the prior (`docs/v2/prior.md`) and the catalogue
 (`docs/v2/catalogue.md`) are built on. Code: `src/tsunamisim_v2/faults.py`; runner: `scripts/v2_build_faults.py`;
-data: `data/v2/faults/`.
+data: `data/v2/faults/`. The M3 zones (Japan Trench, Cascadia, Aleutians, Tonga-Kermadec, Peru-Chile) are at the
+end, under "M3 zones".
 
 ## Result
 
@@ -87,3 +88,191 @@ stay under `raw/v2/slab2/`, which git ignores. `scripts/v2_build_faults.py fetch
 - **The southern end** stops at 41°N on the 30-km contour. It includes the 1952 and 2003 Tokachi-oki areas and the
   junction with the Japan Trench (the 1968 and 2025-12-08 events lie within 60 km of the basis), but not the Japan
   Trench itself.
+
+## M3 zones
+
+The five M3 zones use Kuril-Kamchatka's construction and gate unchanged. The 30-km reference contour is smoothed over
+50 km, with 25-km columns, the 5–60 km band and rake 90°. Each zone changes only its slab, its trench side and its
+two ends; Kodiak–PWS also changes its reference contour (below). Each adopted basis has twice the default row count,
+so its rows are about 12.5 km down dip, like `kuril_kamchatka_r14`. It is named `<zone>_r<rows>`.
+
+Build: `scripts/v2_build_faults.py build --zone <zone> --double-rows`. The zone settings are constants in
+`faults.py`. The code changes are additive: `kuril_kamchatka.json` and `kuril_kamchatka_r14.json` rebuild to the same
+bytes.
+
+- **Trench side.** Kuril-Kamchatka's trench is east of the arc. Cascadia and Peru-Chile have it to the west, and the
+  Aleutians to the south. For those, the contour is scanned along the matching axis (by longitude for the Aleutians),
+  and up dip is the curve's tangent turned the other way.
+- **Ends.** Each end is set where the profiles still reach 60 km on Slab2, or at a tectonic boundary. The comments in
+  `faults.py` give each reason.
+
+| Basis | Slab2 | Trench (top row) | Units (cols × rows) | Corner − Slab2 (median / p95 / max) | Gate | sha256 |
+|---|---|---|---|---|---|---|
+| `japan_trench_r18` | kur | 35.1°N to 40.6°N | 468 (26 × 18) | 0.11 / 0.45 / 0.62 km | pass | `baa990e4…` |
+| `cascadia_r20` | cas | 40.4°N to 48.6°N | 840 (42 × 20) | 0.29 / 1.61 / **4.17 km** | exception (decision 18) | `9afa1c8b…` |
+| `aleutians_r12` | alu | 171.6°E to 155°W | 1,092 (91 × 12) | 0.28 / 0.76 / 1.93 km | pass | `9fd835fb…` |
+| `aleutians_kodiak_pws_r30` | alu | 155°W to 145.4°W | 810 (27 × 30) | 0.30 / 1.47 / **6.49 km** | exception (decision 18) | `6c4a4b23…` |
+| `tonga_kermadec_r14` | ker | 37.5°S to 15.0°S | 1,414 (101 × 14) | 0.16 / 0.69 / 1.21 km | pass | `31a06d95…` |
+| `peru_chile_r14` | sam | 43.9°S to 2.9°S | 2,800 (200 × 14) | 0.11 / 0.29 / 0.76 km | pass | `9f9d0219…` |
+
+Every basis is well inside the 2 km bar on the other gate checks:
+
+- Centre depth − Slab2: 0.0001 km at most.
+- Length − edges: 0.83 km at most. Width − edges: 0.68 km at most.
+
+Each basis has its gate in `<basis>_check.json` and its plot in `docs/v2/faults_<basis>.png`. Sizes, dip and strike:
+
+| Basis | Length, km (min–max, median) | Width, km (median) | Dip − Slab2, max | Area, km² |
+|---|---|---|---|---|
+| `japan_trench_r18` | 21.0–30.1 (25.0) | 12.3 | 0.38° | 143,561 |
+| `cascadia_r20` | 9.5–37.9 (24.9) | 12.8 | 2.04° | 259,769 |
+| `aleutians_r12` | 20.1–35.4 (26.4) | 13.0 | 0.76° | 408,922 |
+| `aleutians_kodiak_pws_r30` | 14.2–37.9 (24.1) | 12.2 | 3.64° | 236,990 |
+| `tonga_kermadec_r14` | 18.7–40.1 (25.2) | 11.8 | 0.68° | 420,444 |
+| `peru_chile_r14` | 19.9–30.1 (25.1) | 13.0 | 0.15° | 905,965 |
+
+Strike is reported, not gated.
+
+- **Cascadia (34 units) and Peru-Chile (11 units)** differ from Slab2's strike by more than 30°. This is an artefact
+  of the check, not of the basis. Both margins strike close to north, and the check interpolates Slab2's strike grid
+  bilinearly across 0°/360°. Against the strike of Slab2's own depth gradient, 33 of the 34 and all 11 agree within
+  15°.
+- **Kodiak–PWS (31 units)** differs for real: by 40–80° on the shelf off Kodiak, where the slab dips only 3–7°. Its
+  profiles follow the 20-km contour smoothed over 150 km, not the local strike.
+- **The Aleutians (4 units)** differ by more than 30° at the same corner, at 155°W.
+
+### Japan Trench
+
+Slab2 'kur' is the same model Kuril-Kamchatka uses. The reference curve runs from 35.5°N to 41.0°N, where
+Kuril-Kamchatka's begins, so the two bases share that profile exactly. The first profile's top is at 35.1°N, since Slab2
+'kur' stops at 35.0°N. The Boso segment south of that is not covered.
+
+### Cascadia
+
+Slab2 'cas', trench to the west. The reference curve runs from 40.4°N, just north of the Mendocino triple junction,
+to 49.3°N; north of that the profiles do not reach 60 km. The top row runs from 40.4°N to 48.6°N. The trench north of
+48.6°N, off Vancouver Island, is not covered.
+
+**Gate: fails on corner depth in 26 quads.** They lie in the deepest 4 rows (16–19, whose top edges are at 37–52 km)
+and in three groups of columns: 1–4 (40.6–41.3°N), 10–15 (42.8–43.9°N) and 30–31 (47°N). There the deep quads are up
+to 30 km long, and the slab's depth is not linear across them. A flat rectangle misses it by up to 4.17 km.
+
+The basis is adopted under the deep-row exception, decision 18 (below), which it passes.
+
+- **Deeper reference contours were tried and not adopted.** Contours of 50–55 km pass the gate (worst 1.5–1.9 km).
+  But they leave top-row units 2–7 km long at the Olympic bend (47.1–47.7°N), shorter than a 4′ cell there (about
+  5 km). They also end the trench at 47.7°N instead of 48.6°N, which cuts the northern end of a full-margin
+  (1700-type) rupture.
+- **Contours of 35–45 km** fail by 2.2–3.7 km, and still leave short units.
+- **The adopted basis's shortest top-row unit** is 9.5 km long, at the Olympic bend. 17 units are shorter than 15 km.
+
+### Aleutians: two bases meeting at 155°W
+
+Slab2 'alu', trench to the south; the contour is scanned by longitude.
+
+- **`aleutians_r12`** runs from 172.5°E to 205.0°E (155°W, the south-west end of Kodiak). West of about 171.5°E,
+  Slab2 'alu' does not reach 60 km. The Commander segment, 163.5–172.5°E, is covered by neither this basis nor
+  Kuril-Kamchatka.
+- **`aleutians_kodiak_pws_r30`** covers Kodiak to Prince William Sound, the 1964 segment, from 155°W to 147°W on the
+  curve. Its top row ends at 145.4°W. Here the 5–60 km band is 270–450 km wide and the 30-km contour wraps around
+  Cook Inlet. With the zone's usual settings, one basis through Alaska had profiles up to 540 km long that crossed
+  each other, and it failed the gate by 5–15 km.
+  - So this basis's profiles are normal to the 20-km contour smoothed over 150 km.
+  - Its first profile is `aleutians_r12`'s last: `join_profile` = `faults.end_profile(ALEUTIANS)`. The two bases meet
+    edge to edge, with no gap or overlap.
+  - Column lengths vary more than elsewhere: 14–38 km.
+
+**For the prior:** the Aleutian zone is two bases that meet at 155°W. Ruptures may span the join. A rupture's
+along-strike length must come from the units' own lengths, not from a count of columns.
+
+**Gate of `aleutians_kodiak_pws_r30`: fails on corner depth in 33 quads.** They are in rows 25–29 (top edges at
+32–53 km), columns 17–25, under Cook Inlet and Anchorage, with errors of 2.0–6.49 km. The basis is adopted under
+decision 18, which it passes.
+
+### Tonga-Kermadec
+
+Slab2 'ker', trench to the east. The reference curve runs from 37.0°S, at the Kermadec-Hikurangi junction, to
+15.5°S, at the northern end of the Tonga trench. Hikurangi is not included.
+
+### Peru-Chile
+
+Slab2 'sam', trench to the west. The reference curve runs from 44.0°S to 3.0°S (the Gulf of Guayaquil). South of
+about 44.1°S the profiles do not reach 60 km on Slab2 'sam'. The basis therefore stops about 200 km short of the
+Chile triple junction (46.5°S). It covers most of the 1960 Valdivia rupture zone, but not its southern end.
+
+### The deep-row exception (decision 18)
+
+The rule is in `docs/v2/PLAN.md`, decision 18. A basis that fails the gate only on corner depth is adopted if three
+conditions hold:
+
+- (1) Every failing quad lies in a row whose top depth is at least 30 km.
+- (2) With 1 m of thrust slip, the built rectangles and the Slab2-following version differ by at most 2% (relative L2
+  on the 4′ wet cells within 3°). In the Slab2-following version, each failing quad is replaced by 4 × 4 pieces made
+  by the basis's own rectangle rule. This must hold for four patch sets, each containing all failing quads:
+  - (a) the whole basis;
+  - (b) every row of the failing columns;
+  - (c) the failing columns in the deepest third of the rows;
+  - (d) the failing quads alone.
+- (3) The peak ratio is within [0.98, 1.02] for each of the same patch sets.
+
+**Disclosure.** The 2% threshold was set after Kodiak–PWS's rupture-scale figure of 1.1% was known, and before
+Cascadia was tested. Kodiak–PWS's patch set (c) was computed afterwards, at 1.85%.
+
+Script: `scripts/v2_m3_slab_exception.py --basis <basis>`. Record: `data/v2/faults/<basis>_exception.json`.
+
+| Patch set | Kodiak–PWS: rel. L2 / peak ratio | Cascadia: rel. L2 / peak ratio |
+|---|---|---|
+| (a) whole basis | 0.39% / 1.000 (810 units) | 0.03% / 1.000 (840 units) |
+| (b) failing columns, all rows | 0.69% / 1.000 (270) | 0.06% / 1.000 (240) |
+| (c) failing columns, deepest third | 1.85% / 1.000 (90; rows 20–29) | 0.57% / 1.000 (84; rows 13–19) |
+| (d) failing quads alone | 1.08% / 0.992 (33) | 1.28% / 1.008 (26) |
+| (1) top depth of the failing rows | 32.3–52.8 km | 37.1–52.0 km |
+| **Rule** | **pass** | **pass** |
+
+Per-quad numbers are for information only.
+
+- **Kodiak–PWS, 33 failing quads tested one at a time:**
+  - relative L2: median 3.4%, p90 7.0%, max 13.8%; peak ratio 0.94–1.14;
+  - their wet uplift is small, 1–6 cm per metre of slip, against 19 cm for a top-row unit;
+  - for comparison, the 102 passing quads in the same rows: median 0.7%, max 6.8%.
+- **Cascadia, 26 failing quads:**
+  - relative L2: median 1.0%, max 2.2%; peak ratio 0.98–1.02;
+  - for comparison, the 142 passing quads in the same rows: median 0.9%, max 4.1%.
+- **The Slab2-following pieces** themselves match Slab2 within 1.5 km (Kodiak–PWS) and 1.0 km (Cascadia).
+
+### Slab2 pins (M3)
+
+The models come from the same archive, with the same licence, as Kuril-Kamchatka's. Full hashes are in
+`data/v2/faults/slab2_pins.json`.
+
+| File | Pin (sha256) |
+|---|---|
+| `alu_slab2_dep_02.23.18.xyz` | `d845fcf6…aa4b` |
+| `alu_slab2_dip_02.23.18.xyz` | `c6e9c3ed…1f50` |
+| `alu_slab2_str_02.23.18.xyz` | `9944dd63…59b4` |
+| `cas_slab2_dep_02.24.18.xyz` | `d67aebcb…b9a8` |
+| `cas_slab2_dip_02.24.18.xyz` | `78a2709b…a443` |
+| `cas_slab2_str_02.24.18.xyz` | `e82fa25e…7ce6` |
+| `ker_slab2_dep_02.24.18.xyz` | `0cbb8155…dc79` |
+| `ker_slab2_dip_02.24.18.xyz` | `6101d83a…5694` |
+| `ker_slab2_str_02.24.18.xyz` | `2709ea9f…be83` |
+| `sam_slab2_dep_02.23.18.xyz` | `0522c999…bbca` |
+| `sam_slab2_dip_02.23.18.xyz` | `dcdd1c10…411c` |
+| `sam_slab2_str_02.23.18.xyz` | `c138d970…7422` |
+
+### Coverage limits
+
+- Japan Trench stops at 35.1°N; the Boso segment is not covered.
+- The Commander segment (163.5–172.5°E), between Kuril-Kamchatka and the Aleutians, is not covered.
+- Peru-Chile stops about 200 km short of the Chile triple junction.
+- Cascadia's trench is covered only to 48.6°N, and its reference curve to 49.3°N.
+- Hikurangi, south of Tonga-Kermadec, is not covered.
+
+### For the prior and the catalogue
+
+- **The Aleutians are two bases** (above). Ruptures may span the join at 155°W.
+- **Column lengths are not uniform** in Alaska (14–38 km) or Cascadia (9.5–38 km). Lengths and areas come from the
+  units, not from column counts.
+- **Rake is 90° everywhere.** This is a simplification on oblique margins: the western Aleutians, where convergence
+  turns nearly parallel to the trench west of about 180°, and northern Tonga.
+- **The Commander gap** means a Kamchatka–Aleutian rupture through 163.5–172.5°E cannot be drawn.
