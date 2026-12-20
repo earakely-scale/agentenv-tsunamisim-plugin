@@ -311,7 +311,8 @@ def report(out: Path) -> dict:
     truth_rows = json.loads((season_dir(out) / "season.json").read_text())["truth_rows"]
     rep = {"version": VERSION, "n_episodes": len(rows), "sizes": sizes, "truth_rows": truth_rows,
            "prune_nats": rows[0]["prune_nats"],
-           "label": "8' catalogue and store (the physics agent's n40000 extension), not the final 4' r14 store",
+           "label": "8' catalogue and store (n80000: the physics agent's n40000 extended with main's builder), "
+                    "not the final 4' r14 store",
            "R_mean": {str(n): float(R[n].mean()) for n in sizes},
            "R_sd": {str(n): float(R[n].std(ddof=1)) for n in sizes},
            "C_bayes_mean": {str(n): float(C[n].mean()) for n in sizes}}

@@ -118,6 +118,74 @@ Options for the lead:
 
 Recommendation: **A** for M2, and **B** if the oracle's calibration gate shows the likelihood is the weak link.
 
+### Decision 12, follow-up: a richer DART likelihood (pre-registered 2026-12-20, before any fit)
+
+The maintainer chose option B for DARTs on 2026-12-20: a richer per-station likelihood, adopted now rather than
+after SBC. This section was written and committed before any model below was fitted to the pool. Gauges change
+only if the same model also helps them.
+
+**Choice: AR(p) per station-day, not Whittle.** The oracle takes each station's data as one-step innovations in
+time order. The discrepancy Kalman filter updates on them, and each one becomes visible at its own release time:
+DART 15-min samples arrive in 6-hour batches, and outages leave gaps. An AR(p) gives exactly those innovations,
+with their variances, under any outage mask. A Whittle likelihood approximates the joint density of a complete,
+evenly sampled stretch through its periodogram. It has no causal innovations, and gaps would have to be imputed.
+So the time-domain AR(p), the maintainer's default.
+
+**The model** (`realday.fit_ar_bic`, `realday.ar_predict`):
+
+- **Residuals and fit windows:** the same as decision 12. DARTs: standard 15-min samples, spike-masked, minus V1's
+  DART tide fit on the 3 days before the origin. Gauges: raw − tide_agent, 1-min sensors, the 24 h before the
+  origin. The fit window's mean is removed.
+- **Coefficients:** for each p = 1 … 16, φ by conditional least squares on every run of p + 1 consecutive finite
+  samples, shrunk to stationarity (`realday.fit_ar`'s rule). σ is the residual rms.
+- **Order:** the p with the lowest BIC = −2ℓ + (p + 2) ln n. Here ℓ is the exact Gaussian log-likelihood of the n
+  finite samples of the fit window (stationary start, gaps missing).
+- **Exact likelihood with gaps:** each finite sample gets its one-step predictive given every finite sample before
+  it, which is what the Kalman filter gives:
+  - If the p samples just before it are finite, this is the plain AR innovation.
+  - Otherwise it is Gaussian conditioning on the AR's autocovariances. By the Markov property this needs only the
+    samples since the start of the last run of p finite samples.
+  - That span is capped at 32 samples. Where no run of p finite samples lies within it, the predictive conditions
+    on the finite samples inside the cap. This is approximate, and the count is reported.
+
+**Evaluation.** These are decision 12's windows, with every inclusion rule unchanged:
+
+- **DARTs.** Each (block, DART, anchor day) window, origin at 12:00 UTC. Both the 3-day fit window and the 24-h
+  held-out window must be at least 90% finite. Each held-out finite sample gets the one-step predictive above, given
+  every finite sample since the fit window's start. Coverage is the share inside the central 90% interval
+  (±1.645 sd). The pooled coverage is the mean over windows, as in decision 12 (8,160 windows, 0.629); the
+  sample-pooled value is also reported. The PIT is Φ(e/sd).
+- **Gauges.** Each (block, gauge, anchor day), the same way, over the four 6-h windows after the origin (each at
+  least 90% finite), conditioning on every finite sample since the fit window's start.
+  - Decision 12's gauge code conditioned the first two samples of the windows after the first on the fit window's
+    last two samples, not on the samples just before them. That affects 2 of 360 innovations per window.
+  - "Before" is therefore given twice: decision 12's published numbers (DARTs 0.629, gauges 0.867), and AR(2)
+    re-evaluated with the predictive above on the same windows.
+
+**Gate** (all must hold):
+
+1. DART coverage, the mean over windows, is in [0.85, 0.95].
+2. DART PIT, sample-pooled: the share below 0.05 and the share above 0.95 are each in [0.025, 0.075]. Deciles are
+   reported.
+3. Gauges: the same model is evaluated on their windows.
+   - They switch to it only if their coverage moves closer to 0.90 than AR(2)'s under the same evaluation, and lies
+     in [0.85, 0.95].
+   - Otherwise they keep AR(2). Either way their coverage does not get worse.
+4. Reported, not gated:
+   - the per-station spread: each station's coverage (mean over its windows), with 10th, 50th and 90th
+     percentiles, the minimum and maximum, and the stations below 0.80 or above 0.97;
+   - the orders BIC picks, and how often it picks 16;
+   - the approximate-predictive count;
+   - coverage with the oracle's σ floors (1 mm).
+
+If the gate fails, that is the result: no variance inflation without the maintainer's approval. If it passes:
+
+- DARTs (15-min and 1-min streams) use AR(p)-BIC in the oracle (v2-oracle-0.6), with the exact gap handling above.
+- The 1-min stream's model is fitted on the emulator's 1-min background as before. There is no real 1-min held-out
+  data, so its rule is the same but it is not separately gated.
+- The oracle's SBC check is re-run.
+- A spot check of catalogue convergence compares 0.5 and 0.6 on a few dozen catconv2 episodes.
+
 ## 2. DART emulator
 
 ### What it does
