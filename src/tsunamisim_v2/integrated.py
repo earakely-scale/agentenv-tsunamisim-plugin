@@ -1,4 +1,5 @@
-"""The Tier-1 oracle with the zone residual integrated (v2-oracle-0.5; docs/v2/oracle.md, "Amendment 1").
+"""The Tier-1 oracle with the zone residual integrated (v2-oracle-0.6: 0.5 plus the DART tide error; docs/v2/oracle.md,
+"Amendment 1" and "v2-oracle-0.6").
 
 The source is a catalogue row (exact enumeration over the first N rows, staged with the 50-nat pruning of
 ``oracle.run_episode_nested``). The zone-level randomness is not carried by the row: every gauge's site term eps ~
@@ -53,6 +54,7 @@ from . import discrepancy as Dz
 from . import oracle as O
 
 VERSION = "v2-oracle-0.6"
+VERSION_NO_TE = "v2-oracle-0.5"   # run_episode with dart_te=False
 EPS_TOL = 0.005               # nats: the Chebyshev tail allowed in log L(eps) at any minute of a stage
 EPS_LEVELS = (3, 5, 9, 17, 33, 65, 129)
 NEW_LEVEL = 3                 # a row new to a gauge starts with 3 nodes on the prior interval
@@ -1677,11 +1679,12 @@ def zone_streams_of(zones: list[dict], streams: list[O.Stream]) -> dict[int, O.S
 def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, rmap: dict, site_table: dict | None,
                 dart_noise: dict, t_start: float, horizon: float, disc: dict, zprior, zones: list[dict],
                 sizes=None, prune_nats: float = PRUNE_NATS, stages_min=STAGES_MIN, layer: dict | None = None,
-                seed: int = 0, log=None) -> tuple[dict[int, O.OracleResult], list[dict]]:
+                seed: int = 0, log=None, dart_te: bool | None = None) -> tuple[dict[int, O.OracleResult], list[dict]]:
     """The integrated oracles of one episode over the first N rows of a zone-int catalogue (``cat.meta["zone_int"]``)
     for every N in ``sizes``, from one staged pass (``oracle.run_episode_nested``'s pruning: a row leaves an oracle
     at a stage's end once its log posterior is ``prune_nats`` below that oracle's best). ``seed``: the episode's
-    seed of the conditional zone draws. Returns ({N: OracleResult}, a log per stage)."""
+    seed of the conditional zone draws. ``dart_te``: the DART tide error (v2-oracle-0.6; False: 0.5; None: DART_TE).
+    Returns ({N: OracleResult}, a log per stage)."""
     from . import prior
 
     t_wall = time.perf_counter()
@@ -1696,7 +1699,8 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
     sizes = sorted({int(n) for n in (sizes or [cat.n])})
     if sizes[0] < 1 or sizes[-1] > cat.n:
         raise ValueError(f"sizes {sizes} outside 1..{cat.n}")
-    dart_te = O.te_params() if DART_TE else None
+    te_on = DART_TE if dart_te is None else bool(dart_te)
+    dart_te = O.te_params() if te_on else None
     streams = O.streams_from_event(ed, origin, t_start, horizon, rmap, site_table, {}, dart_noise, dart_te)
     groups: dict[str, list[O.Stream]] = {}
     for st in streams:
@@ -1879,7 +1883,7 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
     for n in sizes:
         tb = {k: acc[n][k].astype(np.float32) for k in (*O.TABLE_KEYS, "p_se")}
         tb["ess"] = ess[n]
-        meta = {"oracle_version": VERSION, "catalogue": cat.tag, "catalogue_n": n, "catalogue_digest": cat.digest(),
+        meta = {"oracle_version": VERSION if te_on else VERSION_NO_TE, "catalogue": cat.tag, "catalogue_n": n, "catalogue_digest": cat.digest(),
                 "n_streams": len(streams), "streams": [s.to_json() for s in streams],
                 "n_comcat_rows": len(rows),
                 "final_error_layer": ({k: float(layer[k]) for k in O.MS.FINAL_KEYS} if O.MS.layer_on(layer)

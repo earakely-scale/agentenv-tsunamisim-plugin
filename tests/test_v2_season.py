@@ -360,6 +360,18 @@ def test_dart_streams_carry_the_tide_error():
     assert all(s.te is None for s in plain) and "te" not in O.disc_sequence(plain, origin)
 
 
+def test_season_config_pins_the_dart_tide_error():
+    """v2-oracle-0.6 is a season's choice: on, season.json says so; off, the key is left out, so a season begun before
+    0.6 (no key) resumes only with --no-dart-te, and a worker rebuilds the same config either way."""
+    G = T.load_script("v2_generate_season")
+    base = {"season": "s", "seed": 1, "n": 2, "catalogue": "c.npz", "store": "g.npz"}
+    on, off = G.SeasonConfig(**base, dart_te=True).to_json(), G.SeasonConfig(**base).to_json()
+    assert on["dart_te"] is True and "dart_te" not in off
+    for d in (on, off):
+        cfg = G.SeasonConfig(**{k: v for k, v in d.items() if k != "generator_version"}, out="x")
+        assert cfg.to_json() == d
+
+
 def test_season_label_catalogue_truth_is_the_design(toy, tmp_path):
     """Decision 15 (approved) made catalogue truth the design: a season generated without --dry-run is "season" in
     either truth mode, with no DEBUG label and a gate note on the season as generated; DRY RUN stays for dry runs."""
