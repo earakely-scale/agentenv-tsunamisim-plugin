@@ -988,6 +988,43 @@ at the cap (slopes 10² to 10⁶). The existing ε, filter, truth and brute-forc
 brute-force test, re-run with 0.5 (case 1, 2 × 10⁵ world draws, 128 calls), gives the numbers above to the digits
 shown (|z| ≤ 2.38).
 
+## Check (b)'s within-event DART gap: is it real? (pre-registered 2026-12-20, before the bootstrap)
+
+**The question** (the maintainer, 2026-12-20). Check (b) found the synthetic world's within-event DART spread at
+0.374 on all usable DARTs, against 0.465 (basis plane) and 0.483 (W-phase plane) on M1's real events
+(`docs/v2/kinematic.md`, "Known limit"). The maintainer's step 1: "Test first. Bootstrap the 0.37 vs 0.47 gap over
+events and report the CI. If the CI includes zero, stop and report; no term gets added." Step 2, only if the gap is
+real: a per-station, per-episode log-amplitude term at DARTs (v2-disc-3), in the world and the oracle.
+
+**Data.**
+
+- **Real:** M1's point-source rows, one per usable DART (`data/v2/m1/pointsource/dart_ratios.json`: 97 DARTs in 11
+  events per line, copied from M1's `runs/v2/m1ps/score.json`). They give M1's published σ_within to the digit
+  (0.4654 slab-like, 0.4833 W-phase plane; at SNR ≥ 10, 0.3488 and 0.3954).
+- **Synthetic:** check (b) re-run with the same code and arguments as `check_variants_8m.json` (1,000 draws, the 8′
+  store sha256 42f918a1…, default prior, real records, both geometries), keeping the per-event arrays it pools
+  (`scripts/v2_check_b_gap.py dump`). The arrays must give the check's own σ_within to the digit, or the script
+  stops. Two worlds:
+  - **v2-disc-2, the current world, decides.** It is the discrepancy the season generator draws now, and the one a
+    new term would be added to.
+  - v2-disc-1, the world behind the published 0.374, is re-run to show the arrays reproduce the published file.
+
+**Statistic.** The pooled within-event σ of ln(forecast / record), as `v2_final_error.one_way` computes it: events
+with at least 2 DARTs, the sum of squares about each event's mean over Σ(n − 1). The gap is σ_within(real) −
+σ_within(synthetic).
+
+**Bootstrap.** Events are resampled with replacement, independently in the real set (11 events) and the synthetic
+set (about 800), B = 20,000, seed 20261220. The CI is the 95 % percentile interval.
+
+**Rule.** The gap is real only if the 95 % CI of the gap, on all usable DARTs, excludes zero for **both** pairs:
+slab-like against the basis plane, and W-phase plane against the W-phase plane. Otherwise the work stops here, no
+term is added, and the known limit stays as written.
+
+**Reported, not part of the rule:** the same at SNR ≥ 10; the gap in variance; the quadrature size of the missing
+term, √(σ_real² − σ_syn²), with its CI; the jackknife (over events) SE and z of the gap. With only 11 real events the
+percentile bootstrap is known to run somewhat narrow (its SE is about √(10/11) of the jackknife's), so the jackknife
+is reported next to it.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
