@@ -188,7 +188,7 @@ def test_draw_is_seeded_and_apply_mixes_blocks():
     assert d1 == d2
     assert np.array_equal(Dz.apply(X, None), X)
     k = np.arange(X.size)
-    j, w = Dz.block_of(k)
+    _j, w = Dz.block_of(k)
     assert np.all((w >= 0) & (w <= 1)) and np.all(w[(k % Dz.BLOCK_MIN) >= Dz.RAMP_MIN] == 1.0)
     # with zero coefficients the world is the shifted, mu_a-scaled series
     d0 = {**d1, "c": [0.0] * len(d1["c"]), "e": [0.0] * len(d1["e"])}
@@ -263,7 +263,7 @@ def test_ffbs_draws_follow_the_exact_conditional():
     T = Dz.arrival_index(X)
     draws = Dz.ffbs_draws(X, T, p, lags, coef, u, sigma, np.random.default_rng(11))
     jj = np.arange(-1, K // Dz.BLOCK_MIN + 2)
-    sc, se = Dz.block_sigmas(p, np.array(float(T[0])), np.array(0.0), jj)
+    sc, _se = Dz.block_sigmas(p, np.array(float(T[0])), np.array(0.0), jj)
     Zs = np.array([np.asarray(d["c"])[:jj.size] for d in draws]) / sc
     # dense posterior of the standardized blocks given all innovations (exact Gaussian conditioning)
     nb = jj.size
