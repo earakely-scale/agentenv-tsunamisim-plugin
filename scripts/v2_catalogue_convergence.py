@@ -28,6 +28,7 @@ Usage:
   .venv/bin/python -I scripts/v2_catalogue_convergence.py generate --out DIR --catalogue cat.npz --store greens.npz
         --start 0 --stop 30 [--workers 6]
   .venv/bin/python -I scripts/v2_catalogue_convergence.py run --out DIR --start 0 --stop 30 [--workers 6]
+        [--reverse] [--bound-file FILE]
   .venv/bin/python -I scripts/v2_catalogue_convergence.py validate|cost --out DIR --n 2
   .venv/bin/python -I scripts/v2_catalogue_convergence.py report --out DIR
 """
@@ -43,6 +44,7 @@ import multiprocessing as mp
 import os
 import sys
 import time
+import traceback
 from pathlib import Path
 
 import numpy as np
@@ -190,28 +192,95 @@ def episode(index: int) -> dict:
 
 
 def _pool(workers: int, out: Path, sizes, prune: float):
+    """Workers with the season's physics loaded. On Linux they fork from this process once it has loaded it, so the
+    Green's functions and the catalogue are one copy that every worker shares (about 1.6 GB less per worker); on
+    macOS (fork is unsafe with Accelerate) every spawned worker loads its own."""
+    if sys.platform.startswith("linux"):
+        _init(str(out), tuple(sizes), prune)
+        return cf.ProcessPoolExecutor(workers, mp_context=mp.get_context("fork"))
     return cf.ProcessPoolExecutor(workers, mp_context=mp.get_context("spawn"), initializer=_init,
                                   initargs=(str(out), tuple(sizes), prune))
 
 
-def run(out: Path, start: int, stop: int, workers: int, sizes=SIZES, prune: float = PRUNE_NATS) -> None:
+def _bound(path: str | None) -> int | None:
+    """The split point in a --bound-file (its first word), read afresh each time; None without one."""
+    if not path or not Path(path).exists():
+        return None
+    w = Path(path).read_text().split()
+    return int(w[0]) if w else None
+
+
+def run(out: Path, start: int, stop: int, workers: int, sizes=SIZES, prune: float = PRUNE_NATS,
+        reverse: bool = False, bound_file: str | None = None) -> None:
+    """The episodes [start, stop) without a row, in ascending order (descending with ``reverse``), ``workers`` at a
+    time. With ``bound_file``, two machines share the range without computing a row twice: the ascending one takes
+    only episodes below the file's number B, the descending one only those at or above it. An episode is submitted
+    when a worker is free, after the file is read again (so B can be moved while both run, into the gap between the
+    two "submit" frontiers in their logs) and after its row is checked for again (a row copied in since the start is
+    skipped)."""
     idx = [i for i in range(start, stop)
            if not (out / "rows" / f"{G.episode_id(SEASON, SEED, i)}.json").exists()]
+    if reverse:
+        idx.reverse()
+
+    def allowed(i: int) -> bool:
+        b = _bound(bound_file)
+        return b is None or (i >= b if reverse else i < b)
+
     t0 = time.time()
     if workers <= 1:
         _init(str(out), tuple(sizes), prune)
         for k, i in enumerate(idx, 1):
+            if not allowed(i):
+                log(f"stopped at the bound {_bound(bound_file)}")
+                break
             r = episode(i)
             log(f"episode {i}: {r['episode_id']} oracle {r['oracle_s']:.0f} s ({k}/{len(idx)}, "
                 f"{time.time() - t0:.0f} s)")
         return
+    failed: list[int] = []
+    nxt, k = 0, 0
     with _pool(workers, out, sizes, prune) as ex:
-        futs = {ex.submit(episode, i): i for i in idx}
-        for k, f in enumerate(cf.as_completed(futs), 1):
-            r = f.result()
-            el = time.time() - t0
-            log(f"episode {r['index']}: {r['episode_id']} oracle {r['oracle_s']:.0f} s ({k}/{len(idx)}, {el:.0f} s, "
-                f"~{el / k * (len(idx) - k):.0f} s left)")
+        futs: dict = {}
+
+        def submit() -> None:
+            nonlocal nxt
+            while len(futs) < workers and nxt < len(idx) and allowed(idx[nxt]):
+                i = idx[nxt]
+                nxt += 1
+                if (out / "rows" / f"{G.episode_id(SEASON, SEED, i)}.json").exists():
+                    continue
+                futs[ex.submit(episode, i)] = i
+                log(f"submit {i}")
+
+        submit()
+        while futs:
+            done, _ = cf.wait(futs, return_when=cf.FIRST_COMPLETED)
+            broken = False
+            for f in done:
+                i = futs.pop(f)
+                k += 1
+                try:
+                    r = f.result()
+                except cf.BrokenExecutor:   # a worker died (e.g. out of memory): every episode in flight fails
+                    failed = sorted(set(failed) | {i} | set(futs.values()))
+                    log(f"the pool broke (a worker died); episodes not done: {failed}: run again to finish them")
+                    broken = True
+                    break
+                except Exception as e:  # noqa: BLE001  (v2-catconv-2: one error no longer hides the others)
+                    failed.append(i)
+                    log(f"episode {i}: FAILED, no row written\n" + "".join(traceback.format_exception(e)))
+                    continue
+                el = time.time() - t0
+                log(f"episode {r['index']}: {r['episode_id']} oracle {r['oracle_s']:.0f} s ({k} done, {el:.0f} s, "
+                    f"{len(idx) - nxt} not yet submitted)")
+            if broken:
+                break
+            submit()
+        if nxt < len(idx) and not failed:
+            log(f"stopped at the bound {_bound(bound_file)}: next would be {idx[nxt]}")
+    if failed:
+        raise SystemExit(f"{len(set(failed))} episodes without a row: {sorted(set(failed))}")
 
 
 # ------------------------------------------------------------------ validation and cost
@@ -489,6 +558,10 @@ def main() -> int:
         if name in ("generate", "run"):
             p.add_argument("--start", type=int, default=0)
             p.add_argument("--stop", type=int, required=True)
+        if name == "run":
+            p.add_argument("--reverse", action="store_true", help="descending order")
+            p.add_argument("--bound-file", default=None,
+                           help="split [start, stop) with another machine at the number in this file (run's doc)")
         if name in ("validate", "cost"):
             p.add_argument("--n", type=int, default=2)
         if name != "report":
@@ -515,7 +588,7 @@ def main() -> int:
         G.merge(cfg.dir)
         return 0
     if a.cmd == "run":
-        run(out, a.start, a.stop, a.workers, sizes, a.prune)
+        run(out, a.start, a.stop, a.workers, sizes, a.prune, a.reverse, a.bound_file)
         return 0
     side_runs(out, a.cmd, a.n, a.workers, sizes, a.prune)
     return 0
