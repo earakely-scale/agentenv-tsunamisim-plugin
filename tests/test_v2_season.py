@@ -113,6 +113,39 @@ def test_generate_pool_restarts_after_a_dead_worker_and_logs_errors(toy, monkeyp
     assert sorted(set(ran)) == list(range(10)) and ran.count(5) == 1
 
 
+def test_generate_cap_file_sets_the_episodes_in_flight(toy, monkeypatch, tmp_path):
+    """--cap-file: the pool is made at its full size, at most the file's number of episodes run at once, and raising
+    the number while it runs raises it (read again at least once a minute; here at each completion)."""
+    import concurrent.futures as cf
+    import threading
+    import time
+    from dataclasses import replace
+
+    gen = toy["gen"]
+    cfg5 = replace(toy["cfg"], out=str(tmp_path / "cap"))
+    cap = tmp_path / "cap.txt"
+    cap.write_text("1\n")
+    lock, now, peak = threading.Lock(), [0], {}
+
+    def job(i):
+        with lock:
+            now[0] += 1
+            peak[i] = now[0]
+        time.sleep(0.05)
+        if i == 2:
+            cap.write_text("3")
+        with lock:
+            now[0] -= 1
+        return i, f"e{i}"
+
+    monkeypatch.setattr(gen, "_executor", lambda ctx, w, cfg: cf.ThreadPoolExecutor(w))
+    monkeypatch.setattr(gen, "_job", job)
+    monkeypatch.setattr(gen, "_context", lambda: gen.mp.get_context("spawn"))
+    out = gen.generate(cfg5, 0, 10, 4, pool=toy["pool"], cap_file=str(cap))
+    assert len(out) == 10
+    assert max(peak[i] for i in range(3)) == 1 and max(peak.values()) == 3
+
+
 def test_manifest_hashes_every_file(toy):
     sd = toy["cfg"].dir
     man = toy["man"]

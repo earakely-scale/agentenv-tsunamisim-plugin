@@ -185,7 +185,8 @@ def episode(index: int) -> dict:
            "catalogue_index": mrow["scenario"]["catalogue_index"], "mw": mrow["scenario"]["mw"],
            "prune_nats": _W["prune"], "sizes": list(_W["sizes"]), "played": played, "per_n": per_n,
            "stages": stages, "seconds": {"oracle": round(t_oracle, 2), "play": round(t_play, 2)},
-           "ess_minutes": list(ESS_MIN)}
+           "ess_minutes": list(ESS_MIN),
+           "oracle_version": next(iter(res.values())).meta.get("oracle_version")}
     (out / "rows").mkdir(parents=True, exist_ok=True)
     (out / "rows" / f"{eid}.json").write_bytes(E.dumps(row, indent=1))
     return {"episode_id": eid, "index": index, "oracle_s": t_oracle}
