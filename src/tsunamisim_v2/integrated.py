@@ -701,7 +701,21 @@ class StationInt:
             F, tot, sv, started = self._filter(self.ps["row"], self.ps["eps"], n_use, last_idx, cx["snap_list"],
                                                best, resume, i0, self.ps["cum"] if resume is not None else None)
             if not started.all():
-                raise RuntimeError(f"{self.key}: a filtered pseudo-row lost its signal")
+                # "Started" is decided per chunk (any of its rows sees the signal). A pseudo-row can have started
+                # with a chunk-mate whose signal came earlier, and now sit in a chunk none of whose rows the data
+                # can see yet. Its terms are then exactly 0 so far: drop its row here, and it comes back in step 2
+                # as a new row, filtered from the origin (as if never filtered; the state of the started chunks,
+                # merged in order, matches the pseudo-rows kept). (v2-catconv-2: this raised in 8 of 594 episodes.)
+                lost = np.unique(self.ps["row"][~started])
+                if np.any(np.isin(self.ps["row"][started], lost)):
+                    raise RuntimeError(f"{self.key}: nodes of one row started in one chunk and not in another")
+                keep = np.flatnonzero(started)
+                for k in self.ps:
+                    self.ps[k] = self.ps[k][keep]
+                F, tot = F[keep], tot[keep]
+                for r in lost.tolist():
+                    self.rows.pop(int(r), None)
+                info["dropped_unseen"] = int(lost.size)
             self.F, self.ps["cum"], self.state = F, tot, sv
             if resume is not None:
                 for i in snap_idx.values():
