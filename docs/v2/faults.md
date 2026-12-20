@@ -177,6 +177,39 @@ The basis is adopted under the deep-row exception, decision 18 (below), which it
 - **Contours of 35–45 km** fail by 2.2–3.7 km, and still leave short units.
 - **The adopted basis's shortest top-row unit** is 9.5 km long, at the Olympic bend. 17 units are shorter than 15 km.
 
+### Cascadia north (McCrory et al. 2012)
+
+North of about 49.3°N, Slab2 'cas' no longer reaches 60 km. The maintainer chose to extend Cascadia there with McCrory
+et al. (2012), the regional Juan de Fuca slab model (2026-12-20). The lead chose the join and the settings.
+
+**The join is at 48.255°N, cascadia_r20's column-36 node,** not at 49.3°N. North of about 48.4°N, Slab2 flattens at
+the edge of its coverage and runs 5–15 km shallower than McCrory at depth. South of that the two agree within about
+2 km (table below). Cascadia's own basis is cut at that node; its first 36 columns do not change. The north basis's
+first profile is the cut basis's last, traced on Slab2, so the two share it exactly.
+
+**Settings search, written down before it was run.** The join is fixed. The search covers 60 settings:
+
+- rows: 16, 17, 18, 19, 20;
+- reference contour: 25, 30, 35, 40 km;
+- smoothing: 30, 50, 70 km.
+
+The other settings are Kuril-Kamchatka's (25 km columns, 5–60 km, rake 90°). The north end is where the smoothed
+reference contour ends. If the profile there does not reach both 5 km and 60 km, the end moves south, in steps of
+0.01° of latitude, to the first point where it does.
+
+A setting is rejected if a profile fails, if any quad folds, or if any unit is narrower than 10 km or wider than
+17 km down dip. Among the rest:
+
+1. Settings that pass the 2 km gate outright come first. The one with the smallest worst error wins.
+2. If none passes, the settings that pass decision 18 exactly as written come next. The one with the smallest (d)
+   wins.
+
+A tie means equal at the precision reported: 0.01 km for the gate, 0.01 percentage points for (d). Ties go to the
+setting fewest grid steps from the defaults (18 rows, 30 km, 50 km), then to the one with fewer units. If nothing
+passes, nothing is adopted and no units are run.
+
+Results: below, once run.
+
 ### Aleutians: two bases meeting at 155°W
 
 Slab2 'alu', trench to the south; the contour is scanned by longitude.
