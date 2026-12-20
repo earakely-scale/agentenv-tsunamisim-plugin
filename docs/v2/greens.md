@@ -371,6 +371,14 @@ the superposition gate applies; there is no projection gate.
 | `tonga_kermadec_r14_pacific_4m_36h` | 1,414 | 44–55, 0–9 | box 1 |
 | `peru_chile_r14_pacific_4m_36h` | 2,800 | 94–105, 0–9 | box 4 (cols 0–99, direct run), box 5 (cols 100–199) |
 
+**Results.** Each store's manifest and gate are in `data/v2/greens/<tag>_manifest.json` and `<tag>_gate.json`. The
+pack itself, `raw/v2/greens/<tag>/greens.npz`, stays on the box. Each manifest also carries a `verify` integrity block:
+pack and receivers checksums, ids, shapes, finite values and the direct run.
+
+| Store | Units done (box, wall time) | Superposition (1 %) | Integrity | Pack sha256 |
+|---|---|---|---|---|
+| `japan_trench_r18_pacific_4m_36h` | 07:05Z to 16:05Z on 2026-12-20 (box 3, 9.0 h; 69 s of box time per unit) | **pass**: max error 6.1e-8 over 238 of 239 receivers | pass | `b59c0fc6…` (718 MB) |
+
 **Box run.**
 
 - Five c7i.16xlarge boxes, each running 14 workers × 4 threads. The direct composite runs beside the units at

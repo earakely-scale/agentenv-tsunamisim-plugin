@@ -1,0 +1,42 @@
+{
+ "greens_version": "v2-greens-0.1",
+ "pass": true,
+ "pass_restated": true,
+ "projection": {},
+ "projection_note": "no finite-fault model is pinned for this zone: superposition gate only (M3)",
+ "solver_version": "v2-linear-0.2",
+ "superposition": {
+  "max_rel_err": 6.143356529751984e-08,
+  "median_rel_err": 2.7616501040347063e-08,
+  "min_peak_m": 0.001,
+  "moved_receivers": {
+   "max_rel_err": 2.1233785583737147e-08,
+   "median_rel_err": 2.1233785583737147e-08,
+   "min_peak_m": 0.001,
+   "n_receivers": 3,
+   "n_total": 3,
+   "pass": true,
+   "tol": 0.01,
+   "worst_receiver": "ioc:petr"
+  },
+  "n_receivers": 238,
+  "n_total": 239,
+  "pass": true,
+  "source": {
+   "cols": [
+    7,
+    18
+   ],
+   "n_units": 156,
+   "rows": [
+    0,
+    12
+   ],
+   "seed": 20261219
+  },
+  "tol": 0.01,
+  "worst_receiver": "dart:21416:1651:799"
+ },
+ "tag": "japan_trench_r18_pacific_4m_36h",
+ "unit_series_from": "units"
+}
