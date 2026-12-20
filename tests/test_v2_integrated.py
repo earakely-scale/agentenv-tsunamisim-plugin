@@ -81,6 +81,25 @@ def _run_steps(logL, c, L, n, tol=INT.EPS_TOL, rounds=30):
     return act, ei
 
 
+def test_eps_integral_is_row_by_row():
+    """Any grouping of the rows (StationInt._integrate's INTEGRATE_CELLS) gives the same values, row by row (up to
+    the BLAS's rounding, which on some machines depends on a product's shape: about 1e-14 here)."""
+    rng = np.random.default_rng(5)
+    for n, nc in ((5, 9), (17, 40)):
+        R = 300
+        x = INT.cheb_level(n)[0]
+        c, L = rng.normal(0, 0.3, R), rng.uniform(0.5, 2.0, R)
+        e = c[:, None] + L[:, None] * x[None, :]
+        F = -0.5 * rng.uniform(0.5, 40, (R, 1, nc)) * (e[:, :, None] - rng.normal(0, 0.5, (R, 1, nc))) ** 2
+        whole = INT.eps_integral(F, c, L, 0.4)
+        parts = [INT.eps_integral(F[g], c[g], L[g], 0.4) for g in (slice(0, 41), slice(41, 200), slice(200, R))]
+        for k, v in whole.items():
+            if k != "zoomed":
+                w = np.concatenate([q[k] for q in parts])
+                assert np.array_equal(np.isfinite(v), np.isfinite(w)), k
+                assert np.allclose(v, w, rtol=0.0, atol=1e-12, equal_nan=True), k
+
+
 def test_eps_integral_ignores_pruning_far_from_the_peak():
     """The filter's shift pruning can lower log L(eps) by many nats far from the peak (a shift dropped early that the
     later data favour there). The local interpolant keeps that away from the peak: a sharp likelihood (posterior sd
@@ -191,6 +210,18 @@ def test_filter_resumed_and_subset_equal_one_pass():
     tail[:3, :500] += ia
     tail[3:, :500] += ib
     assert np.abs(tail - full).max() < 1e-8
+    # the in-place merge that releases its inputs, and a chunk's state as views, give the same arrays exactly
+    a2, b2 = {k: (v.copy() if isinstance(v, np.ndarray) else v) for k, v in a.items()}, \
+        {k: (v.copy() if isinstance(v, np.ndarray) else v) for k, v in b.items()}
+    mc = Dz.merge_states([a2, b2], [3, R - 3], consume=True)
+    assert a2["P"] is None and b2["m"] is None
+    for k in ("rr", "ss", "lp", "Lp", "m", "P", "prev"):
+        assert np.array_equal(mc[k], m[k]) and mc[k].dtype == m[k].dtype
+    for lo, hi in ((0, 3), (2, 5), (3, R), (R - 1, R)):
+        v, c = Dz.resume_slice(m, lo, hi), Dz.resume_subset(m, np.arange(lo, hi))
+        for k in ("rr", "ss", "lp", "Lp", "m", "P", "prev"):
+            assert np.array_equal(v[k], c[k])
+        assert np.shares_memory(v["P"], m["P"]) or v["P"].size == 0
 
 
 # ------------------------------------------------------------------ the zone truth, vectorised
