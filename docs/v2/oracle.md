@@ -999,10 +999,13 @@ in-sample residual is too quiet for the extrapolated residual the oracle scores)
 (`realday.ar_predict`, `fit_ar_bic`) stays in the code, tested against the dense Gaussian conditional, for whichever
 option is chosen.
 
-**Next (the lead, 2026-12-20): option C, a tide-error state** in the likelihood, pre-registered in
-[realworld.md](realworld.md) ("Decision 12, option C"). **Season labelling:** the first M2 season runs with
-v2-oracle-0.5 (AR(2) at DARTs) and says so. If the tide-error state passes its gate, it becomes v2-oracle-0.6 and the
-release season is regenerated with it.
+**Option C (the lead, 2026-12-20): a tide-error state** in the likelihood, pre-registered in
+[realworld.md](realworld.md) ("Decision 12, option C"). **It passes at DARTs:** on decision 12's held-out DART windows
+it covers 0.903, with PIT tails 0.049 and 0.048 and every lead-time band inside [0.80, 0.97]. Gauges keep AR(2): with
+the state they over-cover (0.997). The numbers and fitted parameters are in "Decision 12, option C: results". It
+becomes v2-oracle-0.6 at the DARTs and the 1-min DART stream. The SBC is then re-run, with a 0.5-versus-0.6 spot check
+of catalogue convergence and the cost change. **Season labelling:** the first M2 season runs with v2-oracle-0.5 (AR(2)
+at DARTs) and says so. The release season is regenerated with v2-oracle-0.6.
 
 ## Check (b)'s within-event DART gap: is it real? (pre-registered 2026-12-20, before the bootstrap)
 

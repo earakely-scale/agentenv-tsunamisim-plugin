@@ -187,7 +187,8 @@ def ar_loglik(x: np.ndarray, model: dict) -> float:
 
 
 # ---------------------------------------------------------------- AR(p) by BIC, exact likelihood with gaps
-# (docs/v2/realworld.md, "Decision 12, follow-up"; the oracle's DART likelihood from v2-oracle-0.6)
+# (docs/v2/realworld.md, "Decision 12, follow-up": it failed its gate alone; it is the noise part of option C's
+# tide-error likelihood below)
 
 P_MAX_BIC = 16          # orders tried: 1 .. P_MAX_BIC
 COND_SPAN_MAX = 32      # a one-step predictive conditions on at most this many samples back (see ar_conditioners)
@@ -346,6 +347,134 @@ def fit_ar_bic(x: np.ndarray, p_max: int = P_MAX_BIC, span_max: int = COND_SPAN_
         m = fit_ar(x, 1)
         return dict(m, kind="ar_bic", bic=None, bic_by_p={})
     return dict(best, kind="ar_bic", bic_by_p=table)
+
+
+# ---------------------------------------------------------------- tide-error state (decision 12, option C)
+#
+# docs/v2/realworld.md, "Decision 12, option C". After t_end (the end of the data the tide and the AR are fitted on)
+# the residual is r = s + n: n the window's AR(p), s the tide error
+#   s(t) = l(t) + d tau / 24 + a_D cos(w_D tau) + b_D sin(w_D tau) + a_S cos(w_S tau) + b_S sin(w_S tau),
+# tau in hours since t_end, x = (l, d, a_D, b_D, a_S, b_S) ~ N(0, diag(p0)) at t_end, l a random walk (variance
+# q per hour), the rest fixed.
+
+TE_OMEGA_D = math.radians(0.5 * (15.0410686 + 13.9430356))   # rad/h: the mean of K1 and O1
+TE_OMEGA_S = math.radians(28.9841042)                         # rad/h: M2
+TE_NX = 6
+
+
+def te_basis(tau_h) -> np.ndarray:
+    """[n, 6]: the tide error's observation row at hours tau since t_end (zeros before t_end)."""
+    tau = np.asarray(tau_h, float)
+    on = (tau >= 0.0).astype(float)
+    return on[:, None] * np.column_stack([np.ones_like(tau), tau / 24.0, np.cos(TE_OMEGA_D * tau),
+                                          np.sin(TE_OMEGA_D * tau), np.cos(TE_OMEGA_S * tau),
+                                          np.sin(TE_OMEGA_S * tau)])
+
+
+def tide_band_amplitudes(tau_h, tide) -> tuple[float, float]:
+    """(A_D, A_S): amplitudes of a tide prediction in the diurnal and semidiurnal bands, by least squares over the
+    fit window on 1, tau, and cos/sin at TE_OMEGA_D and TE_OMEGA_S (tau in hours, any origin)."""
+    tau = np.asarray(tau_h, float)
+    y = np.asarray(tide, float)
+    ok = np.isfinite(y)
+    X = np.column_stack([np.ones_like(tau), tau / 24.0, np.cos(TE_OMEGA_D * tau), np.sin(TE_OMEGA_D * tau),
+                         np.cos(TE_OMEGA_S * tau), np.sin(TE_OMEGA_S * tau)])[ok]
+    c, *_ = np.linalg.lstsq(X, y[ok], rcond=None)
+    return float(math.hypot(c[2], c[3])), float(math.hypot(c[4], c[5]))
+
+
+def te_prior(params: dict, A_D, A_S, rrms) -> tuple[np.ndarray, np.ndarray]:
+    """(p0 [W, 6], q [W]): the tide error's start variances and the level's random-walk variance per hour, from the
+    class parameters {form: "absolute" | "relative", sigma_l, sqrt_q, sigma_d, kappa_D, kappa_S} and each window's
+    band amplitudes and in-sample residual rms (the relative form scales sigma_l, sqrt_q, sigma_d by it)."""
+    A_D = np.atleast_1d(np.asarray(A_D, float))
+    A_S = np.atleast_1d(np.asarray(A_S, float))
+    sc = np.atleast_1d(np.asarray(rrms, float)) if params["form"] == "relative" else np.ones_like(A_D)
+    p0 = np.column_stack([(params["sigma_l"] * sc) ** 2, (params["sigma_d"] * sc) ** 2,
+                          (params["kappa_D"] * A_D) ** 2, (params["kappa_D"] * A_D) ** 2,
+                          (params["kappa_S"] * A_S) ** 2, (params["kappa_S"] * A_S) ** 2])
+    return p0, (params["sqrt_q"] * sc) ** 2
+
+
+def _ar_shift(m: np.ndarray, P: np.ndarray, phi: np.ndarray, off: int) -> tuple[np.ndarray, np.ndarray]:
+    """F m, F P F' for the AR block at [off, off + p) (newest first): n_new = phi . lags, the lags shift by one."""
+    lag_m = m[:, off:]
+    m2 = np.concatenate([m[:, :off], np.einsum("wp,wp->w", phi, lag_m)[:, None], lag_m[:, :-1]], axis=1)
+    rows = P[:, off:, :]
+    P1 = np.concatenate([P[:, :off, :], np.einsum("wp,wps->ws", phi, rows)[:, None, :], rows[:, :-1, :]], axis=1)
+    cols = P1[:, :, off:]
+    P2 = np.concatenate([P1[:, :, :off], np.einsum("wp,wsp->ws", phi, cols)[:, :, None], cols[:, :, :-1]], axis=2)
+    return m2, P2
+
+
+def ar_lag_state(Y: np.ndarray, phi: np.ndarray, sigma: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Kalman filter of a batch of zero-mean AR(p) windows (all the same p) over their samples Y [W, n] (NaN =
+    missing), stationary start: mean [W, p] and covariance [W, p, p] of (n(k-1), .., n(k-p)) after the last sample,
+    given every finite sample (exact)."""
+    Y = np.asarray(Y, float)
+    phi = np.asarray(phi, float)
+    W, p = phi.shape
+    sig2 = np.asarray(sigma, float) ** 2
+    m = np.zeros((W, p))
+    P = np.zeros((W, p, p))
+    for w in range(W):
+        g = ar_autocov(phi[w], float(np.sqrt(sig2[w])), p)
+        P[w] = g[np.abs(np.arange(p)[:, None] - np.arange(p)[None, :])]
+    for k in range(Y.shape[1]):
+        m, P = _ar_shift(m, P, phi, 0)
+        P[:, 0, 0] += sig2
+        y = Y[:, k]
+        ok = np.isfinite(y)
+        if ok.any():
+            v = P[ok, 0, 0]
+            g = P[ok, :, 0] / v[:, None]
+            e = y[ok] - m[ok, 0]
+            m[ok] += g * e[:, None]
+            P[ok] -= g[:, :, None] * P[ok, 0, :][:, None, :]
+    return m, P
+
+
+def te_filter(Y: np.ndarray, m_ar: np.ndarray, P_ar: np.ndarray, phi: np.ndarray, sigma: np.ndarray,
+              tau_h: np.ndarray, p0: np.ndarray, q: np.ndarray) -> dict:
+    """The one-step predictives of a batch of windows after t_end under AR(p) + tide error (all the same p).
+
+    Y [W, n]: the zero-mean residual at the samples after t_end (NaN = missing); m_ar, P_ar: ``ar_lag_state`` over the
+    samples before them; tau_h [n]: hours since t_end of each sample (shared by the batch); p0 [W, 6], q [W]
+    (``te_prior``; zeros give the plain AR predictive). Returns e, v [W, n] (prediction error and variance; NaN where
+    Y is missing) and loglik [W] (the sum of the one-step log densities)."""
+    Y = np.asarray(Y, float)
+    W, n = Y.shape
+    p = phi.shape[1]
+    S = TE_NX + p
+    m = np.concatenate([np.zeros((W, TE_NX)), m_ar], axis=1)
+    P = np.zeros((W, S, S))
+    P[:, :TE_NX, :TE_NX] = p0[:, :, None] * np.eye(TE_NX)[None]
+    P[:, TE_NX:, TE_NX:] = P_ar
+    sig2 = np.asarray(sigma, float) ** 2
+    Hb = te_basis(tau_h)
+    E = np.full((W, n), np.nan)
+    V = np.full((W, n), np.nan)
+    ll = np.zeros(W)
+    for j in range(n):
+        m, P = _ar_shift(m, P, phi, TE_NX)
+        P[:, TE_NX, TE_NX] += sig2
+        if j > 0:
+            P[:, 0, 0] += q * (float(tau_h[j]) - float(tau_h[j - 1]))
+        h = np.concatenate([Hb[j], [1.0], np.zeros(p - 1)])
+        Ph = P @ h
+        v = Ph @ h
+        mu = m @ h
+        y = Y[:, j]
+        ok = np.isfinite(y)
+        if ok.any():
+            e = y[ok] - mu[ok]
+            vv = v[ok]
+            E[ok, j], V[ok, j] = e, vv
+            ll[ok] += -0.5 * (np.log(2.0 * math.pi * vv) + e * e / vv)
+            g = Ph[ok] / vv[:, None]
+            m[ok] += g * e[:, None]
+            P[ok] -= g[:, :, None] * Ph[ok][:, None, :]
+    return {"e": E, "v": V, "loglik": ll}
 
 
 def simulate_ar(n: int, model: dict, rng: np.random.Generator, burn: int = 200) -> np.ndarray:

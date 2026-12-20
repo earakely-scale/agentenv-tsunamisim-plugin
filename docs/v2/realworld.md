@@ -188,8 +188,9 @@ If the gate fails, that is the result: no variance inflation without the maintai
 
 ### Decision 12, follow-up: results (2026-12-20)
 
-**The gate fails on DARTs.** The oracle keeps AR(2) for every stream: there is no v2-oracle-0.6, no SBC re-run and
-no spot check. No variance inflation was tried. What to do next is the maintainer's choice (options below).
+**The gate fails on DARTs.** The oracle keeps AR(2) for every stream: AR(p) makes no v2-oracle-0.6, no SBC re-run
+and no spot check (option C below does). No variance inflation was tried. What to do next is the maintainer's
+choice (options below).
 
 `scripts/v2_noise_gate_arp.py run`, then `summary` and `leadtime` → `data/v2/realdays/noise_gate_arp.json`. All
 73 blocks of the real-day pool, the same windows as decision 12.
@@ -345,6 +346,73 @@ are never worse. This is how the lead's gate is read, written down before the fi
   catconv2 episodes, with the cost change.
 - The first M2 season runs with v2-oracle-0.5 (AR(2) at DARTs) and is labelled so. If 0.6 passes, the release
   season is regenerated with it.
+
+### Decision 12, option C: results (2026-12-20)
+
+**DARTs pass; gauges keep AR(2).** The model was fitted on the training windows only, then scored once on the test
+windows (`scripts/v2_noise_gate_te.py prepare`, `fit`, `test` → `data/v2/realdays/noise_gate_te.json`; the `test`
+step refuses to run twice). The filter is `realday.te_filter`: an exact Kalman filter on the tide-error state and the
+AR lags, tested against the dense Gaussian conditional.
+
+| Test windows | Windows | Coverage | PIT < 0.05 | PIT > 0.95 | 0–1 h | 1–6 h | 6–24 h |
+|---|---|---|---|---|---|---|---|
+| **DART, TE** | 8,160 | **0.903** | **0.049** | **0.048** | **0.951** | **0.915** | **0.896** |
+| DART, AR(p)-BIC | 8,160 | 0.676 | 0.161 | 0.163 | 0.766 | 0.704 | 0.663 |
+| DART, AR(2) | 8,160 | 0.629 | 0.185 | 0.186 | 0.743 | 0.695 | 0.604 |
+| Gauge, TE | 8,806 | 0.997 | 0.002 | 0.002 | 0.997 | 0.998 | 0.997 |
+| Gauge, AR(p)-BIC | 8,806 | 0.879 | 0.060 | 0.062 | 0.900 | 0.890 | 0.874 |
+| Gauge, AR(2) | 8,806 | 0.869 | 0.064 | 0.067 | 0.897 | 0.883 | 0.863 |
+
+DART windows are all 781,443 held-out samples of decision 12's DART windows. Gauge windows are decision 12's
+station-days in the 36 odd blocks (12.2 million samples); the 8,855 in the even blocks were the training pool, and
+together they are decision 12's 17,661.
+
+**Gate:**
+
+1. DART coverage 0.903 is in [0.85, 0.95], and the PIT tails 0.049 and 0.048 are in [0.025, 0.075]. Holds.
+2. DART band coverage 0.951, 0.915 and 0.896 is in [0.80, 0.97]. Holds.
+3. Gauges: |0.997 − 0.90| = 0.097 against AR(2)'s 0.031 overall, and TE is further from 0.90 in every band. Fails.
+
+So DARTs adopt TE, and gauges keep AR(2).
+
+**DARTs:**
+
+- The PIT deciles run from 0.095 to 0.108: flat. Under AR(p) the outer deciles were 0.22.
+- Per station (39 DARTs): from 0.882 (21348) to 0.915 (21418); 10th/50th/90th percentiles 0.894 / 0.902 / 0.911.
+  Without TE all 39 were below 0.80.
+- The fit used 6,410 training windows from all 73 blocks (613,724 samples). The relative form won: training
+  log-likelihood 2,869,318 against 2,869,054 for the absolute form. Both converged with no parameter at a bound.
+  - Relative (adopted), as multiples of the window's in-sample residual rms: σ_ℓ = 2.85, √q = 0.156 per √h,
+    σ_d = 5.31 per day. κ_D = 0.062 and κ_S = 0.069.
+  - Absolute, for scale: σ_ℓ = 2.4 cm, √q = 1.4 mm/√h, σ_d = 4.4 cm/day, κ_D = 0.061, κ_S = 0.069.
+  - So the extrapolated tide's error in each band is about 6–7 % of that band's amplitude. Most of the rest is a
+    level and a drift a few times the in-sample residual rms.
+- Training coverage was 0.904 (bands 0.951 / 0.917 / 0.897; PIT tails 0.049 / 0.048), and 0.676 without TE. Test
+  and training agree.
+- Without TE, the same windows give AR(p) 0.676 and AR(2) 0.629, as in the AR(p) test and decision 12.
+
+**Gauges:**
+
+- TE over-covers: 0.997. The PIT deciles run from 0.003 at the ends to 0.38 in the middle two, so the predictive is
+  several times too wide. Training coverage was 0.997 too.
+- In both forms the fit drove √q to its upper bound (10 × rrms per √h relative; 0.1 m/√h absolute), with κ near
+  0.002. A level that random-walks that fast follows each new sample, so every predictive is wide.
+- A likely reading (not tested): the gauge residuals hold rare large departures (spikes, steps, seiche bursts). A
+  Gaussian likelihood buys them down with a wide predictive at every sample, which costs little per sample.
+- AR(2) stays. On the same windows it covers 0.869 (bands 0.897 / 0.883 / 0.863), inside [0.85, 0.95].
+
+**What follows** (as pre-registered):
+
+- v2-oracle-0.6 carries TE at every DART, with the relative-form parameters above. The five static components are
+  extra states of each DART's filter, and ℓ is a Markov state held like ξ. t_end is the last pre-origin sample
+  visible at the page, and rrms is that DART's in-sample tide-fit residual rms.
+- The 1-min DART stream takes the same tide error, since the same tide prediction is subtracted from it. It is not
+  separately gated.
+- Gauges stay on AR(2).
+- Then the oracle's SBC is re-run, and 0.5 and 0.6 are compared for catalogue convergence on a few dozen catconv2
+  episodes, with the cost change.
+- The first M2 season runs with v2-oracle-0.5 (AR(2) at DARTs) and is labelled so. The release season is regenerated
+  with 0.6.
 
 ## 2. DART emulator
 
