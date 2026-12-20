@@ -394,8 +394,13 @@ At SNR ≥ 10:
   under-predicts the first wave less than real point-source forecasts do. Before the fixes it was 0.04 below.
 - **What remains is within-event spread.**
   - Both geometries give 0.374 against 0.465–0.483: √(0.465² − 0.374²) ≈ 0.28 in quadrature (0.30 Mw-matched).
-  - The real σ_within has about 86 degrees of freedom, so a standard error of about 0.035. The gap is about 2.5–3
-    standard errors.
+  - **Correction (2026-12-20): the gap is not significant.** An earlier version of this page took the real
+    σ_within's standard error from its 86 degrees of freedom under normality (about 0.035) and called the gap
+    2.5–3 standard errors. Resampling events gives a jackknife SE of about 0.09: two of the 11 events (2006 Kuril,
+    2021 Chignik) carry 56–60 % of the real within-event sum of squares. A bootstrap over events puts the gap at
+    0.10, 95 % CI −0.10 to 0.29 (basis plane), and 0.12, −0.07 to 0.29 (W-phase plane), in the current world
+    (v2-disc-2). Both include zero (`docs/v2/oracle.md`, "Check (b)'s within-event DART gap";
+    `data/v2/magstream/check_b_gap.json`).
   - At SNR ≥ 10 the synthetic within-event σ is 0.26–0.29, against a real 0.35–0.40. The real between-event σ there
     (0.74–0.79 from 8 events) is too uncertain to use.
 
@@ -412,7 +417,11 @@ against 0.44–0.46. The episodes have the real-record world already, because th
 - the regret headroom of DART-heavy strategies is somewhat overstated;
 - tide-gauge evidence is somewhat undervalued by comparison.
 
-The size of the effect is the within-event gap above: about 0.28 in quadrature on a 0.47 real spread.
+The size of the effect is the within-event gap above: about 0.28 in quadrature on a 0.47 real spread. That gap is
+not significant over 11 events (95 % CI of the quadrature term 0 to about 0.53), so the limit may be smaller than
+this or absent. The typical real event is matched (median within-event sd 0.24–0.28 real against 0.25–0.27
+synthetic); the real excess comes from two events with an sd of 0.8 or more, which only 0.7 % of synthetic events
+reach. No term was added for it (the maintainer's rule, 2026-12-20).
 
 **Not modelled, candidates for the rest of the gap**
 
