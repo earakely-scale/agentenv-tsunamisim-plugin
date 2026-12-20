@@ -359,6 +359,18 @@
    "station": "44403"
   }
  ],
+ "placement": {
+  "h_wall_m": 10.0,
+  "n_moved": 1,
+  "ocean_cells": 991679,
+  "ocean_seed": [
+   387,
+   0
+  ],
+  "ocean_seed_depth_m": 7011.0,
+  "rule": "nearest ocean-connected wet cell within 12 cells: the solver's wet mask (depth >= h_wall) flood-filled through cell faces from the deepest wet cell on the open edge",
+  "wet_cells": 1036833
+ },
  "receivers": [
   {
    "depth_m": 5178.125,
@@ -3905,14 +3917,25 @@
    "offset_km": 8.2269
   },
   {
-   "depth_m": 47.481,
-   "i": 627,
+   "depth_m": 305.624,
+   "i": 625,
    "id": "coops:9462620",
-   "j": 868,
+   "j": 870,
    "kind": "gauge",
    "lat": 53.8792,
    "lon": -166.5403,
-   "offset_km": 16.1849
+   "moved": {
+    "from": [
+     868,
+     627
+    ],
+    "from_component_cells": 1,
+    "from_depth_m": 47.481,
+    "from_offset_km": 16.1849,
+    "note": "the nearest wet cell (868, 627), 16.2 km from the position, lies in a 1-cell water body that is not connected to the open ocean at this resolution, so no tsunami reaches it; read instead at the nearest ocean-connected cell. The enclosed water body's own response (such as a bay's resonance) is not represented: the site factor f_g and the residual eps carry the amplitude difference.",
+    "shift_km": 34.409
+   },
+   "offset_km": 21.2079
   },
   {
    "depth_m": 41.25,

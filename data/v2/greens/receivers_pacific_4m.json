@@ -359,6 +359,18 @@
    "station": "44403"
   }
  ],
+ "placement": {
+  "h_wall_m": 10.0,
+  "n_moved": 3,
+  "ocean_cells": 3967155,
+  "ocean_seed": [
+   775,
+   0
+  ],
+  "ocean_seed_depth_m": 7093.5,
+  "rule": "nearest ocean-connected wet cell within 12 cells: the solver's wet mask (depth >= h_wall) flood-filled through cell faces from the deepest wet cell on the open edge",
+  "wet_cells": 4148240
+ },
  "receivers": [
   {
    "depth_m": 5178.75,
@@ -4125,14 +4137,25 @@
    "offset_km": 3.8976
   },
   {
-   "depth_m": 32.323,
-   "i": 1315,
+   "depth_m": 54.589,
+   "i": 1317,
    "id": "coops:9459881",
    "j": 1755,
    "kind": "gauge",
    "lat": 55.0599,
    "lon": -162.3261,
-   "offset_km": 3.3899
+   "moved": {
+    "from": [
+     1755,
+     1315
+    ],
+    "from_component_cells": 1,
+    "from_depth_m": 32.323,
+    "from_offset_km": 3.3899,
+    "note": "the nearest wet cell (1755, 1315), 3.4 km from the position, lies in a 1-cell water body that is not connected to the open ocean at this resolution, so no tsunami reaches it; read instead at the nearest ocean-connected cell. The enclosed water body's own response (such as a bay's resonance) is not represented: the site factor f_g and the residual eps carry the amplitude difference.",
+    "shift_km": 8.4968
+   },
+   "offset_km": 10.5775
   },
   {
    "depth_m": 42.94,
@@ -4425,14 +4448,25 @@
    "offset_km": 3.7357
   },
   {
-   "depth_m": 19.0,
-   "i": 728,
+   "depth_m": 14.771,
+   "i": 732,
    "id": "ioc:petr",
-   "j": 1725,
+   "j": 1724,
    "kind": "gauge",
    "lat": 53.0167,
    "lon": 158.65,
-   "offset_km": 5.8722
+   "moved": {
+    "from": [
+     1725,
+     728
+    ],
+    "from_component_cells": 3,
+    "from_depth_m": 19.0,
+    "from_offset_km": 5.8722,
+    "note": "the nearest wet cell (1725, 728), 5.9 km from the position, lies in a 3-cell water body that is not connected to the open ocean at this resolution, so no tsunami reaches it; read instead at the nearest ocean-connected cell. The enclosed water body's own response (such as a bay's resonance) is not represented: the site factor f_g and the residual eps carry the amplitude difference.",
+    "shift_km": 19.3235
+   },
+   "offset_km": 13.4731
   },
   {
    "depth_m": 26.25,
@@ -4955,14 +4989,25 @@
    "offset_km": 3.646
   },
   {
-   "depth_m": 19.0,
-   "i": 728,
+   "depth_m": 14.771,
+   "i": 732,
    "id": "zone:RU-KAMCHATKA",
-   "j": 1725,
+   "j": 1724,
    "kind": "zone",
    "lat": 53.0167,
    "lon": 158.65,
-   "offset_km": 5.8722
+   "moved": {
+    "from": [
+     1725,
+     728
+    ],
+    "from_component_cells": 3,
+    "from_depth_m": 19.0,
+    "from_offset_km": 5.8722,
+    "note": "the nearest wet cell (1725, 728), 5.9 km from the position, lies in a 3-cell water body that is not connected to the open ocean at this resolution, so no tsunami reaches it; read instead at the nearest ocean-connected cell. The enclosed water body's own response (such as a bay's resonance) is not represented: the site factor f_g and the residual eps carry the amplitude difference.",
+    "shift_km": 19.3235
+   },
+   "offset_km": 13.4731
   },
   {
    "depth_m": 26.25,
