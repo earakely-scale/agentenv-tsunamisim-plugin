@@ -693,7 +693,8 @@ def run_one(event_id: str, a, out: Path, tag: str, driver: ModelDriver | None) -
 def select_events(a) -> list[str]:
     evs = D.load_events(a.data_root)
     if a.events:
-        want = list(dict.fromkeys(e for x in a.events for e in x.split(",") if e))  # dedupe, keep order
+        # one quoted string of ids works in any shell; dedupe, keep order
+        want = list(dict.fromkeys(e for x in a.events for e in x.replace(",", " ").split()))
         known = {e["event_id"] for e in evs}
         bad = [e for e in want if e not in known]
         if bad:

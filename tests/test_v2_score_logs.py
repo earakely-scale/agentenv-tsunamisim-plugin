@@ -270,3 +270,14 @@ def test_pick_first_n_and_by_stratum(season, rep):
               ["stratum"] for e in eps}
     for s in ("threat", "advisory", "null"):
         assert rep.pick(sd, 5, [s]) == [e["episode_id"] for e in eps if strata[e["episode_id"]] == s]
+
+
+def test_picked_ids_pass_to_the_runner_as_one_quoted_string(season, rep):
+    run_mod = T.load_script("run_episode")
+    ids = rep.pick(season["dir"], 5)
+    root = str(season["dir"] / "root")
+    cases = [([" ".join(ids)], ids), ([",".join(ids)], ids), (ids, ids),   # "$EV" in zsh, commas, split words
+             ([f"{ids[0]} ", ids[0]], ids[:1])]                             # repeats are dropped
+    for given, want in cases:
+        a = run_mod.argparse.Namespace(data_root=root, events=given, split=None)
+        assert run_mod.select_events(a) == want
