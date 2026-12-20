@@ -131,15 +131,26 @@ Each basis has its gate in `<basis>_check.json` and its plot in `docs/v2/faults_
 | `tonga_kermadec_r14` | 18.7–40.1 (25.2) | 11.8 | 0.68° | 420,444 |
 | `peru_chile_r14` | 19.9–30.1 (25.1) | 13.0 | 0.15° | 905,965 |
 
-Strike is reported, not gated.
+Strike is reported, not gated. The check reads Slab2's strike through its unit vector: sin and cos are interpolated,
+then combined with atan2, and differences are taken on the circle. Before 2026-12-20 it interpolated the angle
+itself. Across 0°/360° that gives nonsense (359° and 1° average to 180°), and it flagged 34 Cascadia and 11
+Peru-Chile units by mistake. Re-running the check on all eight bases changed no pass/fail flag. The worst strike
+difference changed only in Cascadia (178.8° to 32.4°), Peru-Chile (179.7° to 8.2°) and, by 0.0001°, in
+`kuril_kamchatka_r14`. Test: `tests/test_v2_faults_m3.py`. To re-run the check:
+`scripts/v2_build_faults.py check --basis <name>`.
 
-- **Cascadia (34 units) and Peru-Chile (11 units)** differ from Slab2's strike by more than 30°. This is an artefact
-  of the check, not of the basis. Both margins strike close to north, and the check interpolates Slab2's strike grid
-  bilinearly across 0°/360°. Against the strike of Slab2's own depth gradient, 33 of the 34 and all 11 agree within
-  15°.
-- **Kodiak–PWS (31 units)** differs for real: by 40–80° on the shelf off Kodiak, where the slab dips only 3–7°. Its
-  profiles follow the 20-km contour smoothed over 150 km, not the local strike.
-- **The Aleutians (4 units)** differ by more than 30° at the same corner, at 155°W.
+| Basis | Strike − Slab2, p95 / max |
+|---|---|
+| `japan_trench_r18` | 5.4° / 17.9° |
+| `cascadia_r20` | 12.9° / 32.4° |
+| `aleutians_r12` | 6.4° / 36.8° |
+| `aleutians_kodiak_pws_r30` | 24.2° / 81.8° |
+| `tonga_kermadec_r14` | 5.7° / 24.3° |
+| `peru_chile_r14` | 2.7° / 8.2° |
+
+Strike differences above 30° are all where the slab is nearly flat. Kodiak–PWS has 31 of them, 40–80° on the shelf
+off Kodiak, where the slab dips 3–7°; its profiles follow the 20-km contour smoothed over 150 km, not the local
+strike. The Aleutians have 4 at 155°W (dip 3–5°), and Cascadia 1 (32°, dip 6.6°).
 
 ### Japan Trench
 

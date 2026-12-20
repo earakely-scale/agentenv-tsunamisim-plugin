@@ -54,10 +54,10 @@
   "cas_slab2_str_02.24.18.xyz": "e82fa25ec58fedd7c63c6dac03063887f931f9d4e1edb3f71e378f7ffd317ce6"
  },
  "strike_minus_slab2_deg": {
-  "max": 178.7814,
-  "median": 0.2635,
+  "max": 32.3641,
+  "median": 0.2374,
   "n": 840,
-  "p95": 14.5853
+  "p95": 12.8588
  },
  "tol_km": 2.0,
  "top_depth_km": {

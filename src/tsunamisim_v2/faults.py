@@ -251,6 +251,20 @@ class SlabGrid:
         out = (v00 * (1 - fx) * (1 - fy) + v01 * fx * (1 - fy) + v10 * (1 - fx) * fy + v11 * fx * fy)
         return np.where(ok, out, np.nan)
 
+    def angle_at(self, lat, lon) -> np.ndarray:
+        """Bilinear interpolation of an angle field in degrees (Slab2 strike) through its unit-vector components:
+        sin and cos interpolated, then atan2, in [0, 360). Interpolating the angle itself goes wrong where the field
+        wraps through 0/360 (359 and 1 would give 180). NaN as :meth:`at`."""
+        r = np.radians(self.v)
+        s = SlabGrid(v=np.sin(r), lon0=self.lon0, lat0=self.lat0, d=self.d).at(lat, lon)
+        c = SlabGrid(v=np.cos(r), lon0=self.lon0, lat0=self.lat0, d=self.d).at(lat, lon)
+        return np.degrees(np.arctan2(s, c)) % 360.0
+
+
+def angle_diff_deg(a, b) -> np.ndarray:
+    """a - b on the circle, in [-180, 180)."""
+    return (np.asarray(a, dtype=float) - np.asarray(b, dtype=float) + 180.0) % 360.0 - 180.0
+
 
 def load_slab_xyz(path: str | Path, negate: bool = False) -> SlabGrid:
     """Read a Slab2 ``.xyz`` text grid (lon, lat, value; comma separated; NaN off the slab). ``negate`` turns
@@ -568,7 +582,9 @@ def check_basis(basis: Basis, slab: SlabGrid, dip_grid: SlabGrid | None = None,
     positions, and rectangle length and width against the mesh quadrilateral's edges, all within ``tol_km``."""
     dz_c, dz_k, dl, dw, dip_d, str_d = [], [], [], [], [], []
     n_off = 0
-    for u in basis.sources:
+    if strike_grid is not None:                  # Slab2 strike through its unit vector: it may wrap through 0/360
+        g_str = strike_grid.angle_at([u.lat for u in basis.sources], [u.lon for u in basis.sources])
+    for k, u in enumerate(basis.sources):
         zc = float(slab.at(u.lat, u.lon))
         dz_c.append(abs(u.depth_km - zc) if math.isfinite(zc) else math.nan)
         rc = rectangle_corners(u)
@@ -585,8 +601,8 @@ def check_basis(basis: Basis, slab: SlabGrid, dip_grid: SlabGrid | None = None,
             g = float(dip_grid.at(u.lat, u.lon))
             dip_d.append(u.dip - g if math.isfinite(g) else math.nan)
         if strike_grid is not None:
-            g = float(strike_grid.at(u.lat, u.lon))
-            str_d.append(((u.strike - g + 180.0) % 360.0) - 180.0 if math.isfinite(g) else math.nan)
+            g = float(g_str[k])
+            str_d.append(float(angle_diff_deg(u.strike, g)) if math.isfinite(g) else math.nan)
 
     def stats(x):
         a = np.asarray(x, dtype=float)

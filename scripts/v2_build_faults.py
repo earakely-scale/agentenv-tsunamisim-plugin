@@ -7,12 +7,15 @@ Steps:
           data/v2/faults/slab2_pins.json (``--pin`` writes the pins instead)
   build   build the basis (tsunamisim_v2.faults.build_basis), write data/v2/faults/<zone>.json and the gate report
           data/v2/faults/<zone>_check.json, and plot docs/v2/faults_<zone>.png (land from the 4' V2 grid)
+  check   re-run the gate on committed basis files (``--basis NAME``, repeatable) and rewrite their
+          data/v2/faults/<name>_check.json; no rebuild, no plot
 
 Slab2: Hayes, G. (2018), Slab2 - A Comprehensive Subduction Zone Geometry Model, U.S. Geological Survey data release,
 doi:10.5066/F7PV6JNV; Hayes et al. (2018), Science 362, 58-61. Public domain (U.S. Government work).
 
 Usage: .venv/bin/python -I scripts/v2_build_faults.py [fetch [--pin]] [build] [--no-plot] [--rows N --name NAME]
        [--zone ZONE [--double-rows]]
+       .venv/bin/python -I scripts/v2_build_faults.py check --basis NAME [--basis NAME ...]
 
 ``--rows N`` fixes the number of rows (default: the median trace length / 25 km, i.e. 7) and ``--name`` names the
 files of such a variant: ``--rows 14 --name kuril_kamchatka_r14`` gives the 25 x 12.5 km basis whose rows are the
@@ -202,6 +205,27 @@ def plot_box(basis: F.Basis, pad: float = 3.0) -> tuple[float, float, float, flo
             math.ceil(max(lats) + pad))
 
 
+def write_check(name: str, basis: F.Basis, slab: F.SlabGrid, dipg: F.SlabGrid, strg: F.SlabGrid) -> dict:
+    """The gate of a basis file -> data/v2/faults/<name>_check.json."""
+    chk = F.check_basis(basis, slab, dipg, strg)
+    chk["basis_sha256"] = sha256(F.basis_path(name))
+    chk["slab2"] = {r["name"]: r["sha256"] for r in json.loads(F.SLAB2_PINS.read_text())["files"]
+                    if r["name"].startswith(f"{basis.config.slab}_slab2_")}
+    cp = F.BASIS_DIR / f"{name}_check.json"
+    cp.write_text(json.dumps(chk, indent=1, sort_keys=True) + "\n")
+    return chk
+
+
+def check(name: str) -> None:
+    """Re-run the gate on a committed basis file (no rebuild, no plot)."""
+    basis = F.load_basis(name)
+    cfg = basis.config
+    F.verify_slab_pins(cfg)
+    chk = write_check(name, basis, *(F.load_slab(cfg, k) for k in KINDS))
+    print(json.dumps({"basis": name, "pass": chk["pass"], "worst_km": chk["worst_km"],
+                      "strike_minus_slab2_deg": chk["strike_minus_slab2_deg"]}))
+
+
 def build(cfg: F.BasisConfig, do_plot: bool, n_rows: int | None = None, name: str | None = None,
           double_rows: bool = False) -> None:
     F.verify_slab_pins(cfg)
@@ -214,12 +238,7 @@ def build(cfg: F.BasisConfig, do_plot: bool, n_rows: int | None = None, name: st
     basis = F.build_basis(slab, cfg, n_rows=n_rows)
     name = name or cfg.zone
     p = F.write_basis(basis, F.basis_path(name))
-    chk = F.check_basis(basis, slab, dipg, strg)
-    chk["basis_sha256"] = sha256(p)
-    chk["slab2"] = {r["name"]: r["sha256"] for r in json.loads(F.SLAB2_PINS.read_text())["files"]
-                    if r["name"].startswith(f"{cfg.slab}_slab2_")}
-    cp = F.BASIS_DIR / f"{name}_check.json"
-    cp.write_text(json.dumps(chk, indent=1, sort_keys=True) + "\n")
+    chk = write_check(name, basis, slab, dipg, strg)
     print(json.dumps({"basis": str(p.relative_to(ROOT)), "sha256": chk["basis_sha256"], "n": basis.n,
                       "rows": basis.n_rows, "cols": basis.n_cols, "pass": chk["pass"], "worst_km": chk["worst_km"]}))
     if do_plot:
@@ -231,12 +250,14 @@ def build(cfg: F.BasisConfig, do_plot: bool, n_rows: int | None = None, name: st
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("steps", nargs="*", default=["build"], choices=["fetch", "build"])
+    ap.add_argument("steps", nargs="*", default=["build"], choices=["fetch", "build", "check"])
     ap.add_argument("--pin", action="store_true", help="fetch: write the pins instead of verifying them")
     ap.add_argument("--no-plot", action="store_true")
     ap.add_argument("--rows", type=int, default=None, help="build: number of rows (default: from the 25 km target)")
     ap.add_argument("--name", default=None, help="build: file name of the basis (default: the zone)")
     ap.add_argument("--zone", default=F.KURIL_KAMCHATKA.zone, choices=sorted(F.ZONES))
+    ap.add_argument("--basis", action="append", default=[],
+                    help="check: basis file name in data/v2/faults/ (repeatable)")
     ap.add_argument("--double-rows", action="store_true",
                     help="build: twice the default row count, named <zone>_r<rows> (the adopted M3 basis)")
     a = ap.parse_args()
@@ -245,6 +266,9 @@ def main() -> None:
         fetch(cfg, a.pin)
     if "build" in a.steps:
         build(cfg, not a.no_plot, a.rows, a.name, a.double_rows)
+    if "check" in a.steps:
+        for name in a.basis:
+            check(name)
 
 
 if __name__ == "__main__":

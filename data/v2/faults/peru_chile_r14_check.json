@@ -54,10 +54,10 @@
   "sam_slab2_str_02.23.18.xyz": "c138d970788e9c1d4efa95a25ce0b62472cc6c3f53457adfb48db5a3536d7422"
  },
  "strike_minus_slab2_deg": {
-  "max": 179.7231,
-  "median": -0.0396,
+  "max": 8.2034,
+  "median": -0.0341,
   "n": 2800,
-  "p95": 2.6964
+  "p95": 2.6674
  },
  "tol_km": 2.0,
  "top_depth_km": {
