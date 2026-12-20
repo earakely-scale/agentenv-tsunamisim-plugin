@@ -1287,7 +1287,9 @@ What `generate` checks before the first episode:
   is refused, and so is a catalogue built with another grid's site factors.
 
 Commands, in the box checkout that holds the 4′ store. N is the season's catalogue size; `<private>` is the season
-seed; `W` is the worker count the pilot gives.
+seed; `W` is the worker count the pilot gives. The box's interpreter is `/opt/tsunamisim/venv/bin/python`: link it as
+`.venv/bin/python` in the checkout, or change the prefix. On 2026-12-20 the store there (sha256 0695628988…, the
+manifest's) had a row for each of the 131 DART receivers in `receivers_pacific_4m.json` on main.
 
 ```
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
@@ -1321,8 +1323,8 @@ During the pilot, watch `free -g` and each worker's peak memory (`VmHWM` in `/pr
 in `runs/v2/seasons/m2t1/timing/*.json` (`oracle_s`, `total_s`).
 
 **Time per episode.** Measured on the laptop (Apple M4 Pro, 6 workers on 10 performance cores) over the 559 catconv2
-episodes finished by 19:30Z on 2026-12-20: the 8′ store, v2-oracle-0.5, and the nested 20k/40k/80k pass, which costs what 80k alone would. Six
-episodes that spanned a laptop sleep are left out.
+episodes finished by 19:30Z on 2026-12-20: the 8′ store, v2-oracle-0.5, and the nested 20k/40k/80k pass, which
+costs what 80k alone would. Six episodes that spanned a laptop sleep are left out.
 
 - The oracle took 551 s on average (median 392 s, 90th percentile 1,100 s, 99th 2,220 s, maximum 3,990 s).
 - Generating an episode without its oracle takes about 7 s (1,200 in 1,366 s on 6 workers); playing the references
