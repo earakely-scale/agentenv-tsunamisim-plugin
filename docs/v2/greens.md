@@ -44,8 +44,8 @@ the ocean holds 3,967,155 of the 4,148,240 wet cells.
 - A receiver that the rule moves carries a `moved` record: its old cell, depth and offset, the size of the water body
   it sat in, the shift, and a note. The note says that the enclosed water's own response, such as Avacha Bay's
   resonance, is not represented: the site factor f_g and the residual ε carry the amplitude difference.
-- None of the four gauges has its own site factor. `ioc:petr` takes the RUSSIA region factor, the others the global
-  one, so the site tables need no change.
+- None of the four gauges has its own site factor, and their regions have none (RUSSIA has fewer than 3 pairs), so
+  all four take the global factor and the site tables need no change.
 - The receivers file records the rule, the seed and the cell counts under `placement`.
 - The tests (`tests/test_v2_greens.py`) cover:
   - a synthetic pond and a walled-off deeper basin;
@@ -182,9 +182,14 @@ max 5 %, at 4′).
     46451, 46452).
 
   That is 240 receivers at 4′ (132 DART cells) and 220 at 8′ (112). The 41 Atlantic-basin and 9 Indian Ocean DARTs
-  lie outside the Pacific grid. 56001 lies 0.6 km west of the grid's western edge (4′). The grid's index wraps
-  longitudes, so such a point would land 360° away. Points within the 12-cell search radius west of the edge
-  therefore go to the nearest wet cell inside, which for 56001 is the open edge column, noted in the receiver.
+  lie outside the Pacific grid. 56001 (110.028° E) lies inside the grid, in its western edge column: the grid's
+  western edge is at 110.000° E and the edge column's centre at 110.033° E (4′) or 110.067° E (8′). The grid's index
+  rounds longitudes after wrapping them, so a point less than half a cell west of the edge column's centre lands 360°
+  away, and `LinearSWE.locate` (M1) counts it outside. `greens._locate_dart` places such a point at the edge column
+  instead. Its note in the receivers file ("0.58 km west of the grid's western (open) edge") measures from the edge
+  column's centre, not from the edge. The edge column's western face is the radiating boundary, so 56001 reads the
+  solver's own value there but sees nothing from the Indian Ocean west of 110° E. Its signal from this zone is small
+  (0.35 mm in the superposition composite).
 - **Storage.** Each unit is written on its own, atomically, with its settings (greens and solver versions, config,
   basis, grid and receiver hashes). A unit whose file holds the same settings is skipped, so a stopped run resumes
   where it stopped. `pack` stacks the units into `raw/v2/greens/<tag>/greens.npz`: float32 arrays
