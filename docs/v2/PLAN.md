@@ -553,6 +553,31 @@ rewritten when M2 starts.
       the hard band against a limit of 4. Five of those seven were 2006 DART crests, with maxima near or before the
       model's onset. The 2006 observations are not dropped.
 
+18. **Deep-row slab-depth exception: rule, applied to Kodiak–PWS and Cascadia (2026-12-20, the lead's decision).**
+    - **The rule.** A basis that fails the fault-basis gate only on corner depth (a rectangle corner more than 2 km
+      from Slab2) is adopted with an exception if all three hold:
+      - (1) Every failing quad lies in a row whose top depth is at least 30 km. A row's top depth is the shallowest
+        depth of its top edge over all its columns.
+      - (2) Okada test, 1 m of thrust slip: each failing quad is replaced by its 4 × 4 Slab2-following pieces, each
+        made a rectangle by the basis's own rule; every other unit stays as built. The relative L2 difference,
+        ||built − pieces|| / ||pieces||, is at most 2% on the 4′ grid's wet cells within 3° of the patch set. This
+        must hold for every patch set of uniform slip that contains all failing quads:
+        - (a) the whole basis;
+        - (b) every row of the failing columns (the columns with at least one failing quad);
+        - (c) the failing columns in the deepest third of the rows (the deepest ⌈n_rows / 3⌉);
+        - (d) the failing quads alone.
+      - (3) For each of the same patch sets, the peak ratio max|built| / max|pieces| on those wet cells is within
+        [0.98, 1.02].
+    - **Per-quad numbers** (the same test on one failing quad at a time) are reported for information only.
+    - **Disclosure.** The 2% threshold was set after Kodiak–PWS's rupture-scale 1.1% was known, and before the
+      Cascadia check was run.
+    - **Why it is allowed.** Rupture-scale differences of this size are well inside the other error terms carried,
+      where the discrepancy σ is in the tens of percent. The other fixes cost more: a deeper reference contour
+      leaves top-row slivers shorter than a 4′ cell, and cuts trench coverage.
+    - **Applied to** `aleutians_kodiak_pws_r30` and Cascadia (`docs/v2/faults.md`, "M3 zones").
+    - **Script and record.** `scripts/v2_m3_slab_exception.py` runs the test; the result is in
+      `data/v2/faults/<basis>_exception.json`.
+
 How M1 applies decisions 2–3 (implementation choices, fixed before any held-out comparison; details in
 `docs/v2/hindcast.md`):
 
