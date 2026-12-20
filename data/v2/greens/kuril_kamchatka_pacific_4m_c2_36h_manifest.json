@@ -19,16 +19,58 @@
  "greens_version": "v2-greens-0.1",
  "grid_sha256": "cfc8cc44a41c04ee2faa3ffe47c2e29c161915dc19f4cb3c3a10c5e8608e1f49",
  "grid_tag": "pacific_4m_c2",
+ "integrity": {
+  "checks": {
+   "direct_2006-11-15-kuril": true,
+   "direct_2025-07-29-kamchatka": true,
+   "direct_composite": true,
+   "finite": true,
+   "ids": true,
+   "pack_sha256": true,
+   "receivers_hash": true,
+   "receivers_sha256": true,
+   "shapes": true,
+   "t_s": true
+  },
+  "n_receivers": 219,
+  "n_units": 602,
+  "pass": true
+ },
+ "invalid_receivers": {
+  "note": "the manifest records the current receivers file (sha256 and hash, after the prune), but this row still holds the series of the superseded cell (868, 627)",
+  "rows": {
+   "coops:9462620": "read at (868, 627), a single wet cell cut off from the ocean at 8' (Unalaska): no tsunami reaches it"
+  },
+  "status": "not patched: the 8' store is the dry run (docs/v2/greens.md); the receivers file now reads the gauge at the nearest ocean-connected cell (870, 625), 21.2 km from it"
+ },
  "pack": {
-  "bytes": 868649739,
+  "bytes": 864994492,
   "n_units": 602,
   "path": "raw/v2/greens/kuril_kamchatka_pacific_4m_c2_36h/greens.npz",
-  "sha256": "42f918a118212367f67018098a60fb119f2d35ad36291a18758a035413c62387",
+  "sha256": "76e1b510ef90fd6c1e4038e710442b7a45a04272c1ae78011e40606ad169d2fd",
   "unit_sha256": "731aeb943899ebc5fb7b00d869aa96b14ad5ab65a20977d588ab817f228ddc98"
  },
+ "pruned": {
+  "direct_runs": [
+   "2006-11-15-kuril.npz",
+   "2025-07-29-kamchatka.npz",
+   "composite.npz"
+  ],
+  "reason": "not placed by the receivers file's rule: its cell lies on or next to the radiating boundary (an edge cell's value is set by the absorbing condition, not by the ocean a real instrument sees; the lead's decision of 2026-12-20)",
+  "receivers": [
+   "dart:56001:359:0"
+  ],
+  "superseded": {
+   "pack_path": "raw/v2/greens/kuril_kamchatka_pacific_4m_c2_36h/greens_superseded_42f918a11821.npz",
+   "pack_sha256": "42f918a118212367f67018098a60fb119f2d35ad36291a18758a035413c62387",
+   "receivers_hash": null,
+   "receivers_sha256": "671c08db0da0764034b9270fcd2effc86ad75cf8ab626b7eb0212abdf27a7153"
+  }
+ },
  "receivers": {
+  "hash": "226f2bab72b9b57b98c9e196ce9469706c6def69de7b5c3275b63680a33a8100",
   "path": "data/v2/greens/receivers_pacific_4m_c2.json",
-  "sha256": "671c08db0da0764034b9270fcd2effc86ad75cf8ab626b7eb0212abdf27a7153"
+  "sha256": "02d1e2253b93aebc5cacd341fe50c98b6d8a356b70f2b2ba8176707a767859f4"
  },
  "schema": "tsunamisim-v2-greens-manifest/1",
  "solver_version": "v2-linear-0.2",

@@ -1,6 +1,6 @@
 {
  "counts": {
-  "dart": 132,
+  "dart": 131,
   "gauge": 62,
   "zone": 46
  },
@@ -15,60 +15,69 @@
   ],
   "tag": "pacific_4m"
  },
- "n": 240,
+ "n": 239,
  "outside": [
   {
    "kind": "dart",
    "lat": 10.165,
    "lon": 88.5,
+   "reason": "outside the grid's extent",
    "station": "23218"
   },
   {
    "kind": "dart",
    "lat": 13.472,
    "lon": 88.998,
+   "reason": "outside the grid's extent",
    "station": "23219"
   },
   {
    "kind": "dart",
    "lat": 14.433,
    "lon": 89.333,
+   "reason": "outside the grid's extent",
    "station": "23220"
   },
   {
    "kind": "dart",
    "lat": 17.333,
    "lon": 89.483,
+   "reason": "outside the grid's extent",
    "station": "23223"
   },
   {
    "kind": "dart",
    "lat": 20.2,
    "lon": 67.333,
+   "reason": "outside the grid's extent",
    "station": "23226"
   },
   {
    "kind": "dart",
    "lat": 6.265,
    "lon": 88.653,
+   "reason": "outside the grid's extent",
    "station": "23227"
   },
   {
    "kind": "dart",
    "lat": 20.764,
    "lon": 65.284,
+   "reason": "outside the grid's extent",
    "station": "23228"
   },
   {
    "kind": "dart",
    "lat": 8.86,
    "lon": 88.55,
+   "reason": "outside the grid's extent",
    "station": "23401"
   },
   {
    "kind": "dart",
    "lat": 9.554,
    "lon": 95.671,
+   "reason": "outside the grid's extent",
    "station": "23461"
   },
   {
@@ -357,8 +366,37 @@
    "lon": -61.664,
    "reason": "Atlantic basin",
    "station": "44403"
+  },
+  {
+   "cell": [
+    719,
+    0
+   ],
+   "kind": "dart",
+   "lat": -14.046,
+   "lon": 110.028,
+   "reason": "on or next to the radiating boundary",
+   "station": "56001"
   }
  ],
+ "outside_reasons": {
+  "Atlantic basin": 41,
+  "on or next to the radiating boundary": 1,
+  "outside the grid's extent": 9
+ },
+ "placement": {
+  "edge_margin_cells": 2,
+  "h_wall_m": 10.0,
+  "n_moved": 3,
+  "ocean_cells": 3967155,
+  "ocean_seed": [
+   775,
+   0
+  ],
+  "ocean_seed_depth_m": 7093.5,
+  "rule": "nearest ocean-connected wet cell within 12 cells: the solver's wet mask (depth >= h_wall) flood-filled through cell faces from the deepest open-edge cell of the largest edge-touching component; only positions inside the grid's cell-face extent, and only cells at least edge_margin_cells from an open (radiating) edge",
+  "wet_cells": 4148240
+ },
  "receivers": [
   {
    "depth_m": 5178.75,
@@ -3886,31 +3924,6 @@
    "station": "55023"
   },
   {
-   "depth_m": 5705.314,
-   "i": 0,
-   "id": "dart:56001:719:0",
-   "j": 719,
-   "kind": "dart",
-   "lat": -14.046,
-   "lon": 110.028,
-   "note": "0.58 km west of the grid's western (open) edge",
-   "offset_km": 1.5214,
-   "positions": [
-    {
-     "events": [
-      "2011-03-11-tohoku",
-      "2013-02-06-santa-cruz",
-      "2016-11-13-kaikoura",
-      "2016-12-17-new-ireland",
-      "extra:extra_darts.json"
-     ],
-     "lat": -14.046,
-     "lon": 110.028
-    }
-   ],
-   "station": "56001"
-  },
-  {
    "depth_m": 5699.0,
    "i": 121,
    "id": "dart:56003:704:121",
@@ -4125,14 +4138,25 @@
    "offset_km": 3.8976
   },
   {
-   "depth_m": 32.323,
-   "i": 1315,
+   "depth_m": 54.589,
+   "i": 1317,
    "id": "coops:9459881",
    "j": 1755,
    "kind": "gauge",
    "lat": 55.0599,
    "lon": -162.3261,
-   "offset_km": 3.3899
+   "moved": {
+    "from": [
+     1755,
+     1315
+    ],
+    "from_component_cells": 1,
+    "from_depth_m": 32.323,
+    "from_offset_km": 3.3899,
+    "note": "the nearest wet cell (1755, 1315), 3.4 km from the position, lies in a 1-cell water body that is not connected to the open ocean at this resolution, so no tsunami reaches it; read instead at the nearest ocean-connected cell. The enclosed water body's own response (such as a bay's resonance) is not represented: the site factor f_g and the residual eps carry the amplitude difference.",
+    "shift_km": 8.4968
+   },
+   "offset_km": 10.5775
   },
   {
    "depth_m": 42.94,
@@ -4425,14 +4449,25 @@
    "offset_km": 3.7357
   },
   {
-   "depth_m": 19.0,
-   "i": 728,
+   "depth_m": 14.771,
+   "i": 732,
    "id": "ioc:petr",
-   "j": 1725,
+   "j": 1724,
    "kind": "gauge",
    "lat": 53.0167,
    "lon": 158.65,
-   "offset_km": 5.8722
+   "moved": {
+    "from": [
+     1725,
+     728
+    ],
+    "from_component_cells": 3,
+    "from_depth_m": 19.0,
+    "from_offset_km": 5.8722,
+    "note": "the nearest wet cell (1725, 728), 5.9 km from the position, lies in a 3-cell water body that is not connected to the open ocean at this resolution, so no tsunami reaches it; read instead at the nearest ocean-connected cell. The enclosed water body's own response (such as a bay's resonance) is not represented: the site factor f_g and the residual eps carry the amplitude difference.",
+    "shift_km": 19.3235
+   },
+   "offset_km": 13.4731
   },
   {
    "depth_m": 26.25,
@@ -4955,14 +4990,25 @@
    "offset_km": 3.646
   },
   {
-   "depth_m": 19.0,
-   "i": 728,
+   "depth_m": 14.771,
+   "i": 732,
    "id": "zone:RU-KAMCHATKA",
-   "j": 1725,
+   "j": 1724,
    "kind": "zone",
    "lat": 53.0167,
    "lon": 158.65,
-   "offset_km": 5.8722
+   "moved": {
+    "from": [
+     1725,
+     728
+    ],
+    "from_component_cells": 3,
+    "from_depth_m": 19.0,
+    "from_offset_km": 5.8722,
+    "note": "the nearest wet cell (1725, 728), 5.9 km from the position, lies in a 3-cell water body that is not connected to the open ocean at this resolution, so no tsunami reaches it; read instead at the nearest ocean-connected cell. The enclosed water body's own response (such as a bay's resonance) is not represented: the site factor f_g and the residual eps carry the amplitude difference.",
+    "shift_km": 19.3235
+   },
+   "offset_km": 13.4731
   },
   {
    "depth_m": 26.25,

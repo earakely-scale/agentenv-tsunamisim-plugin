@@ -12,7 +12,134 @@ material.
 | Store | Units | Where | State | Superposition (1 %) | Projection as written (every DART within 5 %) | Projection restated (decision 17) |
 |---|---|---|---|---|---|---|
 | `kuril_kamchatka_pacific_4m_c2_36h` (8′, 7 rows, dry run) | 602 | local, 6,790 s with 8 workers | **complete**, packed | **pass**: max error 6.0e-8 over 217 receivers | **fail**: 2006 31/61 (median 0.990, worst 0.64); 2025 36/105 (median 0.907, worst 0.59) | **fail**: 2006 74 % within 10 %; 2025 median 0.907, 51 % within 10 % |
-| `kuril_kamchatka_r14_pacific_4m_36h` (4′, 14 rows, **adopted**) | 1,204 | box, from 04:11Z on 2026-12-19 | running: 270 of 1,204 units at 10:43Z, 14 workers since 07:27Z; units done about 08:40Z on 2026-12-20 | pending (its 120 units run first) | <!-- R14P --> pending; the 8′ runs below predict 2006 42/61 and 2025 98/105, so a fail | pending; the 8′ runs below predict a pass |
+| `kuril_kamchatka_r14_pacific_4m_36h` (4′, 14 rows, **adopted**) | 1,204 | box, 04:11Z on 2026-12-19 to 04:58Z on 2026-12-20 | **complete**, packed; three receivers invalid until the receiver patch below (<!-- R14PATCH --> running since 06:11Z on 2026-12-20) | **pass**: max error 6.5e-8 over 237 of 240 receivers (below 1 mm: King Cove's cut-off cell, which stays at zero, and the Indian Ocean DARTs 56001 and 56003) | **fail**: 2006 46/86 (median 1.009, worst 1.12); 2025 101/127 (median 0.985, worst 0.77) | **pass**: 2006 median 1.009, 85/86 (98.8 %) within 10 %; 2025 median 0.985, 120/127 (94.5 %) within 10 % |
+
+### Receivers cut off from the ocean, and the receiver patch (2026-12-20)
+
+**The defect.** The receivers were read at the nearest wet cell, M1's rule (`LinearSWE.locate`). A wet cell is any
+cell at least 10 m deep (the solver's wall depth), and the scheme moves water only through faces shared by two wet
+cells. So a wet cell can sit in water that the grid cuts off from the ocean, and no tsunami ever reaches it. After the
+4′ chain finished, three of its receivers turned out to be such cells:
+
+| Grid | Receiver | Old cell | Its water body | New cell | Offset from the position | Shift | New depth |
+|---|---|---|---|---|---|---|---|
+| 4′ | `ioc:petr` (Petropavlovsk) | (1725, 728), 5.9 km | 3 cells: a remnant of Avacha Bay | (1724, 732) | 13.5 km | 19.3 km | 14.8 m |
+| 4′ | `zone:RU-KAMCHATKA` | (1725, 728), 5.9 km | the same 3 cells | (1724, 732) | 13.5 km | 19.3 km | 14.8 m |
+| 4′ | `coops:9459881` (King Cove) | (1755, 1315), 3.4 km | 1 cell | (1755, 1317) | 10.6 km | 8.5 km | 54.6 m |
+| 8′ | `coops:9462620` (Unalaska) | (868, 627), 16.2 km | 1 cell | (870, 625) | 21.2 km | 34.4 km | 305.6 m |
+
+RU-KAMCHATKA's truth gauge is `ioc:petr`, so the 4′ catalogue's RU-KAMCHATKA column had zero amplitudes: P(H ≥ 0.3 m)
+was 0.0001, against 0.426 at 8′. King Cove is no zone's truth gauge. The prior gate uses Hawaii and DART sites only,
+so it was not affected. No other receiver at either resolution moves, DARTs included.
+
+**The rule now** (`greens.build_receivers`, the lead's decision of 2026-12-20). Every receiver, at every resolution,
+is read at the nearest *ocean-connected* wet cell within 12 cells (`greens.locate_ocean`). The ocean-connected cells
+(`greens.ocean_mask`) come from a flood fill of the solver's own wet mask, at its wall depth, through cell faces. The
+fill starts from a deep cell on the open edge (`greens.ocean_seed`): the deepest edge cell of the largest wet component
+that reaches the edge. It is the largest component, not the deepest edge cell. The grid's eastern edge (65° W) cuts the
+Atlantic north of Puerto Rico, 8.1 km deep at 4′, deeper than any edge cell of the Pacific component (7.1 km, the Java
+Trench on the western edge). The grid's closed Central American isthmus keeps that water apart from the Pacific. At 4′
+the ocean holds 3,967,155 of the 4,148,240 wet cells.
+
+- A receiver that the rule moves carries a `moved` record: its old cell, depth and offset, the size of the water body
+  it sat in, the shift, and a note. The note says that the enclosed water's own response, such as Avacha Bay's
+  resonance, is not represented: the site factor f_g and the residual ε carry the amplitude difference.
+- None of the four gauges has its own site factor, and their regions have none (RUSSIA has fewer than 3 pairs), so
+  all four take the global factor and the site tables need no change.
+- The receivers file records the rule, the seed and the cell counts under `placement`.
+- The tests (`tests/test_v2_greens.py`) cover:
+  - a synthetic pond and a walled-off deeper basin;
+  - Petropavlovsk on a 41 × 41 crop of the 4′ grid (`data/v2/greens/avacha_bay_crop_pacific_4m.npz`, 7 kB);
+  - with the 4′ grid present, that the committed files at 4′ and 8′ are exactly what the rule builds.
+
+  The Petropavlovsk test and the 4′ file test fail on the old receivers file.
+- M1's 4′ hindcasts used the same nearest-wet-cell rule. Their readings at Petropavlovsk and King Cove (if those
+  gauges were scored) came from the same cut-off cells.
+
+**The patch (option A, the lead's decision).** All 1,204 units are run again on the full grid for the full 36 h, with
+the same settings, sampled only at the three moved receivers. Their rows in the pack are then replaced. Regional runs
+with radiating edges (option B, about 3 h) were not adopted. They would lose the waves that leave the region and come
+back, which biases the zone truth's late quantities (T_end, late maxima) that scoring uses for cancellation timing.
+`scripts/v2_build_greens.py`:
+
+1. `patch-units` runs every unit at the moved receivers (`raw/v2/greens/<tag>/patch/units/`). In the same worker pool
+   it runs:
+   - the three direct runs on the new receivers file;
+   - one unit, `CHECK_UNIT` = row 0, column 66 (unit 924, the composite block's centre off southern Kamchatka),
+     sampled at every receiver.
+
+   These run first.
+2. `patch-pack` replaces the moved rows. The check unit must agree with the patched pack at every receiver within
+   10⁻⁶ of the receiver's peak, or nothing is written. The old pack is kept as `greens_superseded_<sha12>.npz`. The
+   manifest gets a `patch` block with:
+   - the moves;
+   - the patch units' hash;
+   - the check;
+   - the timing;
+   - under `superseded`, the old pack's sha256 and the old receivers file's hash.
+3. `gate` reads the unit series from the patched pack (the unit files hold the old receivers). It adds the
+   superposition check at the moved receivers alone.
+4. Then the prior gate runs again, and the catalogue reruns its outcomes and report on the patched store. The ETA rows
+   do not depend on the store, so they are reused.
+5. After the chain, with the receivers file of the open-edge margin (239 receivers), `prune verify gate` deletes 56001's
+   column from the patched store and the direct runs, re-records the receivers file in the manifest and checks the
+   store. The prior gate and the catalogue's outcomes and report then run once more on the pruned store.
+
+**Smoke test, local, 16′ for 0.5 h on the 7-row basis.** Three receivers were given fake old cells. After
+`patch-units` and `patch-pack`, the patched pack was array-for-array identical to a pack built from scratch on the new
+receivers. The check unit agreed at 202 of 202 receivers exactly.
+
+<!-- R14PATCHRESULT -->
+
+### Grid extent and the open-edge margin (2026-12-20)
+
+**The rule** (`greens.place`, the lead's decision of 2026-12-20). Two more conditions, at every resolution:
+
+- **Inside the grid's extent.** A position is placed only if it lies inside the grid's cell-face extent
+  (`greens.in_extent`): latitude in [lat0 − d/2, lat0 + (ny − ½) d), longitude, wrapped to within 180° of lon0, in
+  [lon0 − d/2, lon0 + (nx − ½) d). Nothing outside is placed, on any side. M1's `LinearSWE.locate` differs in two
+  ways. It searches up to 12 cells past the northern, southern and eastern edges. And it wraps longitudes before
+  rounding, so it sends a point in the western half of the edge column 360° away. The old west-edge clause
+  (`_locate_dart`) and its note are gone.
+- **Two cells from every open edge.** A position whose cell lies on an open (radiating) edge row or column, or on the
+  row or column next to it, goes under `outside` with the reason "on or next to the radiating boundary" (and its
+  cell). An edge cell's value is set by the absorbing condition, not by the ocean a real instrument sees. A synthetic
+  truth there would be an artefact of where the domain is cut, and the verifier should not score forecasts against
+  it.
+
+Every `outside` entry now carries its reason ("Atlantic basin", "outside the grid's extent", "no ocean-connected cell
+within 12 cells", "on or next to the radiating boundary"). The receivers file counts them under `outside_reasons`.
+
+**The one receiver it removes: DART 56001**, at both grids. It lies at 110.028° E. The grid's western edge face is at
+110.000° E, and the edge column's centre is at 110.033° E at 4′ and 110.067° E at 8′. So 56001 is inside the extent,
+in the edge column: cell (719, 0) at 4′ and (359, 0) at 8′. It is now listed under `outside`.
+
+| Grid | Before | After | DART cells |
+|---|---|---|---|
+| 4′ | 240 | 239 | 132 → 131 |
+| 8′ | 220 | 219 | 112 → 111 |
+
+- No other receiver at either grid is within 2 cells of an edge or outside the extent. Every other receiver keeps its
+  id, cell, depth and offset.
+- M1 never used 56001. It stays a station of the real-day pool. `oracle.dart_receiver` finds no row for it, so it
+  simply leaves episodes.
+- Its signal from this zone was small: 0.35 mm in the 4′ superposition composite, below the gate's 1 mm floor.
+- The Atlantic DARTs north of Puerto Rico (41420, 41424, 41425, 42407, 42408, 42409, 44402, and 41421) stay under
+  "Atlantic basin", before any placement. The ocean rule alone would also find no ocean cell within 12 cells for any
+  of their positions.
+
+**The stores.**
+
+- The 8′ store was pruned locally (`v2_build_greens.py prune verify --coarsen 2`):
+  - pack `42f918a1…` → `76e1b510…`, the old pack kept as `greens_superseded_42f918a11821.npz`;
+  - the three direct runs pruned;
+  - the manifest re-records the receivers file's sha256 and hash, and its `integrity` block passes.
+
+  Its unpatched Unalaska row stays marked invalid. The 8′ dry-run catalogues and check (b) were built on the
+  unpruned store and are not rebuilt.
+- The 4′ store is pruned after the patch chain (step 5 above).
+- **Smoke test, local, 16′ for 0.5 h.** The pruned pack was array-for-array identical to a pack built from scratch on
+  the pruned receivers file. The pruned direct run was identical to a fresh direct run.
 
 ### Decision 17: the projection gate, restated after the fail
 
@@ -97,7 +224,8 @@ max 5 %, at 4′).
 - **Unit run.** 1 m of thrust slip on one unit source, its Okada uplift on the M1 source box (wet cells within 3° of
   the source), the V2 linear solver (`v2-linear-0.2`: 4′ grid, speed factor 0.985, Coriolis, 10 m wall, Courant 0.8),
   36 h, sampled every 60 s.
-- **Receivers** (`data/v2/greens/receivers_<grid>.json`), read at the nearest wet cell within 12 cells as in M1:
+- **Receivers** (`data/v2/greens/receivers_<grid>.json`), read at the nearest ocean-connected wet cell within
+  12 cells (since 2026-12-20; M1's rule was the nearest wet cell; see "Receivers cut off from the ocean" above):
   - every DART station over V1's event files, one receiver per distinct cell (126 at 4′; stations moved between
     deployments);
   - the 62 gauges of `zones.json` and `gauges_extra.json`;
@@ -106,10 +234,9 @@ max 5 %, at 4′).
   - the real-day pool's DARTs that no V1 event file places (`data/v2/greens/extra_darts.json`: 21346–21348,
     46451, 46452).
 
-  That is 240 receivers at 4′ (132 DART cells) and 220 at 8′ (112). The 41 Atlantic-basin and 9 Indian Ocean DARTs
-  lie outside the Pacific grid. 56001 lies 0.6 km west of the grid's western edge (4′). The grid's index wraps
-  longitudes, so such a point would land 360° away. Points within the 12-cell search radius west of the edge
-  therefore go to the nearest wet cell inside, which for 56001 is the open edge column, noted in the receiver.
+  That is 239 receivers at 4′ (131 DART cells) and 219 at 8′ (111), after the open-edge margin removed 56001 (see
+  "Grid extent and the open-edge margin" above). The 41 Atlantic-basin and 9 Indian Ocean DARTs lie outside the
+  Pacific grid.
 - **Storage.** Each unit is written on its own, atomically, with its settings (greens and solver versions, config,
   basis, grid and receiver hashes). A unit whose file holds the same settings is skipped, so a stopped run resumes
   where it stopped. `pack` stacks the units into `raw/v2/greens/<tag>/greens.npz`: float32 arrays

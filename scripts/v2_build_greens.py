@@ -14,6 +14,23 @@ Steps (each idempotent; rerun any of them after an interruption and it continues
               model projected on the basis vs its direct run, DART window peaks within 5 %)
               -> data/v2/greens/<tag>_gate.json (committed)
 
+Patching receivers that moved (the ocean-connected placement rule, 2026-12-20: a receiver whose nearest wet cell lay
+in water cut off from the ocean carries a ``moved`` record in the receivers file):
+  patch-units every unit source run again on the full grid for its full duration, sampled only at the moved receivers
+              -> raw/v2/greens/<tag>/patch/units/unit_<k>.npz; in the same worker pool, the direct runs on the new
+              receivers file and one unit (CHECK_UNIT) sampled at every receiver -> raw/v2/greens/<tag>/patch/check/
+  patch-pack  the old pack with the moved receivers' rows replaced -> raw/v2/greens/<tag>/greens.npz (the old pack is
+              kept as greens_superseded_<sha12>.npz); the CHECK_UNIT run must agree with the patched pack at every
+              receiver to rounding; the manifest gets a ``patch`` block with the old pack's checksum as superseded
+  gate        then reads the unit series from the patched pack (the unit files hold the old receivers)
+
+Dropping receivers the placement rule no longer places (the open-edge margin, 2026-12-20: DART 56001):
+  prune       the pack's and the direct runs' rows of receivers not in the receivers file are deleted (the old pack
+              kept as greens_superseded_<sha12>.npz); the manifest re-records the receivers file's sha256 and hash
+              and gets a ``pruned`` block
+  verify      store integrity: pack and receivers checksums against the manifest, the pack's ids per kind against
+              the receivers file, shapes, finite values, the direct runs' rows -> the manifest's ``integrity`` block
+
 <tag> = <basis>_<grid>_<hours>h, e.g. kuril_kamchatka_pacific_4m_36h (--basis kuril_kamchatka_r14:
 kuril_kamchatka_r14_pacific_4m_36h). The basis is the zone's unless --basis names another file in data/v2/faults/.
 
@@ -23,6 +40,7 @@ gate --workers 10 --threads 4 --block-rows 8. Local coarse check: --coarsen 2 (8
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import multiprocessing as mp
 import sys
@@ -45,6 +63,10 @@ FFM_EVENTS = ("2006-11-15-kuril", "2025-07-29-kamchatka")
 COMPOSITE_COLS = range(60, 72)
 COMPOSITE_ROWS = range(5)
 COMPOSITE_SEED = 20261219
+# The unit run in full (every receiver) for the patch check: row 0, column 66 of the basis, the centre of the
+# composite block off southern Kamchatka (fixed before any patch run).
+CHECK_UNIT_RC = (0, 66)
+ROUNDING_TOL = 1e-6                    # patch check: max |difference| <= ROUNDING_TOL x the receiver's peak
 
 
 def log(msg: str) -> None:
@@ -59,6 +81,8 @@ def write_json(path: Path, obj) -> None:
 def paths(cfg: greens.GreensConfig) -> dict:
     raw = greens.RAW_GREENS / cfg.tag()
     return {"raw": raw, "units": raw / "units", "direct": raw / "direct", "pack": raw / "greens.npz",
+            "patch_units": raw / "patch" / "units", "check": raw / "patch" / "check",
+            "patch_timing": raw / "patch" / "timing.json",
             "receivers": greens.DATA_GREENS / f"receivers_{cfg.grid_tag()}.json",
             "manifest": greens.DATA_GREENS / f"{cfg.tag()}_manifest.json",
             "gate": greens.DATA_GREENS / f"{cfg.tag()}_gate.json", "timing": raw / "timing.json"}
@@ -81,9 +105,12 @@ def load_ctx(cfg: greens.GreensConfig) -> dict:
     p = paths(cfg)
     basis = faults.load_basis(cfg.basis_name())
     rec = json.loads(p["receivers"].read_text())["receivers"]
+    moved = [r for r in rec if "moved" in r]
+    old = greens.superseded_receivers(rec)
     return {"basis": basis, "basis_sha": greens.sha256_file(faults.basis_path(cfg.basis_name())),
             "grid_sha": greens.sha256_file(cfg.grid_path), "receivers": rec,
-            "rec_hash": greens.receivers_hash(rec)}
+            "rec_hash": greens.receivers_hash(rec), "moved": moved, "moved_hash": greens.receivers_hash(moved),
+            "old_hash": greens.receivers_hash(old)}
 
 
 # ------------------------------------------------------------------ worker pool
@@ -102,7 +129,7 @@ def _model():
     return _W["model"]
 
 
-def _job_unit(k: int):
+def _run_unit(k: int, receivers: list[dict], rec_hash: str, out_dir: Path) -> float:
     cfg, ctx = _W["cfg"], _W["ctx"]
     t0 = time.time()
     model = _model()
@@ -110,11 +137,29 @@ def _job_unit(k: int):
     js, is_, field = greens.unit_uplift(u, model.grid, cfg.margin_deg)
     eta0 = np.zeros((model.grid.ny, model.grid.nx))
     eta0[js, is_] = field
-    _, series, info = greens.run_source(model, eta0, ctx["receivers"], cfg.hours, cfg.out_dt_s)
-    meta = greens.unit_meta(cfg, ctx["basis_sha"], ctx["grid_sha"], ctx["rec_hash"], k)
+    _, series, info = greens.run_source(model, eta0, receivers, cfg.hours, cfg.out_dt_s)
+    meta = greens.unit_meta(cfg, ctx["basis_sha"], ctx["grid_sha"], rec_hash, k)
     meta["run"] = {**info, "box": [js.start, js.stop, is_.start, is_.stop]}
-    greens.write_unit(greens.unit_path(paths(cfg)["units"], k), series, meta)
-    return k, time.time() - t0
+    out_dir.mkdir(parents=True, exist_ok=True)
+    greens.write_unit(greens.unit_path(out_dir, k), series, meta)
+    return time.time() - t0
+
+
+def _job_unit(k: int):
+    ctx = _W["ctx"]
+    return k, _run_unit(k, ctx["receivers"], ctx["rec_hash"], paths(_W["cfg"])["units"])
+
+
+def _job_patch(item: tuple[str, object]):
+    """One job of the patch pool: ("patch", k) unit k at the moved receivers, ("check", k) unit k at every
+    receiver, ("direct", name) a direct run on the receivers file."""
+    kind, x = item
+    ctx, p = _W["ctx"], paths(_W["cfg"])
+    if kind == "direct":
+        return item, _job_direct(str(x))[1]
+    if kind == "patch":
+        return item, _run_unit(int(x), ctx["moved"], ctx["moved_hash"], p["patch_units"])
+    return item, _run_unit(int(x), ctx["receivers"], ctx["rec_hash"], p["check"])
 
 
 def _job_direct(name: str):
@@ -190,24 +235,257 @@ def cmd_units(cfg, workers, threads, block_rows, only=None) -> None:
     write_json(p["timing"], tim)
 
 
+def _direct_done(cfg, ctx, name: str) -> bool:
+    f = paths(cfg)["direct"] / f"{name}.npz"
+    if not f.exists():
+        return False
+    m = json.loads(hindcast.read_npz(f)["meta"].tobytes().decode())
+    want = greens.unit_meta(cfg, ctx["basis_sha"], ctx["grid_sha"], ctx["rec_hash"], -1)
+    return greens._meta_key(m) == greens._meta_key(want)
+
+
 def cmd_direct(cfg, workers, threads, block_rows, names) -> None:
-    p = paths(cfg)
     ctx = load_ctx(cfg)
-    todo = []
-    for name in names:
-        f = p["direct"] / f"{name}.npz"
-        if f.exists():
-            m = json.loads(hindcast.read_npz(f)["meta"].tobytes().decode())
-            want = greens.unit_meta(cfg, ctx["basis_sha"], ctx["grid_sha"], ctx["rec_hash"], -1)
-            if greens._meta_key(m) == greens._meta_key(want):
-                continue
-        todo.append(name)
+    todo = [name for name in names if not _direct_done(cfg, ctx, name)]
     log(f"direct: {todo or 'nothing'} to run")
     if not todo:
         return
     with _pool(cfg, min(workers, len(todo)), threads, block_rows) as pool:
         for name, wall in pool.imap_unordered(_job_direct, todo, chunksize=1):
             log(f"direct {name}: {wall:.0f} s")
+
+
+def check_unit(basis: faults.Basis) -> int:
+    return basis.index(*CHECK_UNIT_RC)
+
+
+def cmd_patch_units(cfg, workers, threads, block_rows, names) -> None:
+    """Every unit again on the full grid, sampled at the moved receivers only; with them in one pool the check unit
+    (every receiver) and the direct runs on the new receivers file, first, so the check can be read early."""
+    p = paths(cfg)
+    ctx = load_ctx(cfg)
+    if not ctx["moved"]:
+        log("patch-units: no moved receiver in the receivers file: nothing to do")
+        return
+    basis = ctx["basis"]
+    ck = check_unit(basis)
+    todo: list[tuple[str, object]] = []
+    if not greens.unit_done(greens.unit_path(p["check"], ck),
+                            greens.unit_meta(cfg, ctx["basis_sha"], ctx["grid_sha"], ctx["rec_hash"], ck)):
+        todo.append(("check", ck))
+    todo += [("direct", n) for n in names if not _direct_done(cfg, ctx, n)]
+    first = set(np.flatnonzero(composite_slip(basis)).tolist())
+    ks = sorted(range(basis.n), key=lambda k: (k != ck, k not in first, k))
+    for k in ks:
+        want = greens.unit_meta(cfg, ctx["basis_sha"], ctx["grid_sha"], ctx["moved_hash"], k)
+        if not greens.unit_done(greens.unit_path(p["patch_units"], k), want):
+            todo.append(("patch", k))
+    log(f"patch-units: {len(todo)} jobs ({sum(t[0] == 'patch' for t in todo)} of {basis.n} units at the "
+        f"{len(ctx['moved'])} moved receivers {[r['id'] for r in ctx['moved']]}; check unit {ck}; direct "
+        f"{[t[1] for t in todo if t[0] == 'direct']}), {workers} workers x {threads} threads")
+    if not todo:
+        return
+    t0 = time.time()
+    walls = []
+    with _pool(cfg, workers, threads, block_rows) as pool:
+        for n, (item, wall) in enumerate(pool.imap_unordered(_job_patch, todo, chunksize=1), start=1):
+            if item[0] == "patch":
+                walls.append(wall)
+            if n % 16 == 0 or n == len(todo) or n <= 4 or item[0] != "patch":
+                el = time.time() - t0
+                log(f"patch-units: {n}/{len(todo)} done, {el:.0f} s elapsed, ~{el / n * (len(todo) - n):.0f} s left "
+                    f"({item[0]} {item[1]}: {wall:.1f} s)")
+    tim = json.loads(p["patch_timing"].read_text()) if p["patch_timing"].exists() else {"batches": []}
+    tim["batches"].append({"jobs": len(todo), "patch_units": len(walls), "workers": workers, "threads": threads,
+                           "block_rows": block_rows, "wall_s": round(time.time() - t0, 1),
+                           "unit_wall_s_median": round(float(np.median(walls)), 1) if walls else None,
+                           "box_s_per_job": round((time.time() - t0) / len(todo), 2)})
+    write_json(p["patch_timing"], tim)
+
+
+def _rel(path: Path) -> str:
+    path = Path(path).resolve()
+    return str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
+
+
+def cmd_patch_pack(cfg) -> None:
+    """Replace the moved receivers' rows of the pack with the patch units (module docstring)."""
+    p = paths(cfg)
+    ctx = load_ctx(cfg)
+    rec, moved, basis = ctx["receivers"], ctx["moved"], ctx["basis"]
+    if not moved:
+        raise SystemExit("patch-pack: no moved receiver in the receivers file")
+    man = json.loads(p["manifest"].read_text())
+    rec_sha = greens.sha256_file(p["receivers"])
+    done = man.get("patch", {})
+    if done.get("moved_receivers_hash") == ctx["moved_hash"] and man["receivers"]["sha256"] == rec_sha:
+        log(f"patch-pack: the manifest already holds this patch (pack {man['pack']['sha256'][:12]})")
+        return
+    old_sha = man["pack"]["sha256"]
+    sup_path = p["raw"] / f"greens_superseded_{old_sha[:12]}.npz"
+    src = p["pack"] if p["pack"].exists() and greens.sha256_file(p["pack"]) == old_sha else sup_path
+    if not src.exists() or greens.sha256_file(src) != old_sha:
+        raise SystemExit(f"patch-pack: no pack with the manifest's sha256 {old_sha[:12]}")
+    u0 = greens.unit_path(p["units"], 0)
+    if u0.exists() and greens.read_unit(u0)[1]["receivers_sha256"] != ctx["old_hash"]:
+        raise SystemExit("patch-pack: the unit files were not run on the superseded receivers")
+    t0 = time.time()
+    a = hindcast.read_npz(src)
+    n_t = cfg.n_out()
+    G = {k: np.array(a[f"G_{k}"]) for k in greens.KINDS}
+    ids = {k: [str(x) for x in a[f"ids_{k}"]] for k in greens.KINDS}
+    for k in greens.KINDS:
+        if ids[k] != [r["id"] for r in rec if r["kind"] == k]:
+            raise SystemExit(f"patch-pack: the pack's {k} ids differ from the receivers file")
+    rows = [(r["kind"], ids[r["kind"]].index(r["id"])) for r in moved]
+    unit_sha = []
+    for k in range(basis.n):
+        f = greens.unit_path(p["patch_units"], k)
+        if not greens.unit_done(f, greens.unit_meta(cfg, ctx["basis_sha"], ctx["grid_sha"], ctx["moved_hash"], k)):
+            raise SystemExit(f"patch-pack: patch unit {k} missing or stale ({f})")
+        eta, _ = greens.read_unit(f)
+        if eta.shape != (len(moved), n_t):
+            raise SystemExit(f"patch-pack: patch unit {k} has shape {eta.shape}")
+        for c, (kind, row) in enumerate(rows):
+            G[kind][k, row] = eta[c]
+        unit_sha.append(greens.sha256_file(f))
+    # the check: one unit run at every receiver against the patched pack, row by row
+    ck = check_unit(basis)
+    fck = greens.unit_path(p["check"], ck)
+    if not greens.unit_done(fck, greens.unit_meta(cfg, ctx["basis_sha"], ctx["grid_sha"], ctx["rec_hash"], ck)):
+        raise SystemExit(f"patch-pack: check unit {ck} missing or stale ({fck})")
+    fresh = greens.read_unit(fck)[0].astype(np.float64)
+    idx = {k: 0 for k in greens.KINDS}
+    diff, peak = np.zeros(len(rec)), np.zeros(len(rec))
+    for n, r in enumerate(rec):
+        row = G[r["kind"]][ck, idx[r["kind"]]].astype(np.float64)
+        idx[r["kind"]] += 1
+        diff[n] = float(np.max(np.abs(row - fresh[n])))
+        peak[n] = float(np.max(np.abs(fresh[n])))
+    is_moved = np.array(["moved" in r for r in rec])
+    ok = bool(np.all(diff <= ROUNDING_TOL * peak))
+    check = {"unit": ck, "row_col": list(CHECK_UNIT_RC), "tol": f"max |patched pack - full run| <= {ROUNDING_TOL:g} x "
+             "the receiver's peak, every receiver", "n_receivers": len(rec),
+             "max_abs_diff_m_moved": float(diff[is_moved].max()), "max_abs_diff_m_other": float(diff[~is_moved].max()),
+             "n_identical": int(np.sum(diff == 0.0)),
+             "moved_peak_m": {r["id"]: round(float(peak[n]), 6) for n, r in enumerate(rec) if "moved" in r},
+             "pass": ok}
+    log(f"patch-pack: check unit {ck}: max |diff| moved {check['max_abs_diff_m_moved']:.3g} m, other "
+        f"{check['max_abs_diff_m_other']:.3g} m, {check['n_identical']}/{len(rec)} identical, pass={ok}")
+    if not ok:
+        raise SystemExit("patch-pack: the check unit disagrees with the patched pack")
+    arrays = {**{f"G_{k}": G[k] for k in greens.KINDS}, **{f"ids_{k}": a[f"ids_{k}"] for k in greens.KINDS},
+              "t_s": a["t_s"]}
+    tmp = p["pack"].with_name("greens.npz.patch.tmp")
+    hindcast._write_npz(tmp, arrays)
+    if src == p["pack"]:
+        p["pack"].replace(sup_path)
+    tmp.replace(p["pack"])
+    tim = json.loads(p["patch_timing"].read_text()) if p["patch_timing"].exists() else {}
+    info = {"path": str(p["pack"]), "sha256": greens.sha256_file(p["pack"]), "bytes": p["pack"].stat().st_size,
+            "unit_sha256": man["pack"].get("unit_sha256"), "n_units": basis.n,
+            "patch_unit_sha256": hashlib.sha256("".join(unit_sha).encode()).hexdigest()}
+    new = greens.manifest(cfg, faults.basis_path(cfg.basis_name()), p["receivers"], info, man.get("timing"))
+    new["patch"] = {
+        "reason": "receivers whose nearest wet cell lay in water cut off from the ocean, moved to the nearest "
+                  "ocean-connected cell (receivers file, placement); every unit run again on the full grid for the "
+                  "full duration, sampled at the moved receivers, and their rows replaced",
+        "receivers": [{"id": r["id"], "kind": r["kind"], "from": r["moved"]["from"], "to": [r["j"], r["i"]],
+                       "shift_km": r["moved"]["shift_km"], "from_component_cells": r["moved"]["from_component_cells"],
+                       "depth_m": r["depth_m"], "offset_km": r["offset_km"]} for r in moved],
+        "moved_receivers_hash": ctx["moved_hash"], "units_dir": _rel(p["patch_units"]),
+        "unit_sha256": info["patch_unit_sha256"], "timing": tim, "check": check,
+        "superseded": {"pack_sha256": old_sha, "pack_path": _rel(sup_path), "pack_bytes": sup_path.stat().st_size,
+                       "receivers_sha256": man["receivers"]["sha256"], "receivers_hash": ctx["old_hash"]},
+        "pack_s": round(time.time() - t0, 1)}
+    write_json(p["manifest"], new)
+    log(f"patch-pack: {len(moved)} receivers x {basis.n} units patched, pack {old_sha[:12]} -> "
+        f"{info['sha256'][:12]} in {time.time() - t0:.0f} s -> {p['manifest'].relative_to(ROOT)}")
+
+
+PRUNE_REASON = ("not placed by the receivers file's rule: its cell lies on or next to the radiating boundary (an "
+                "edge cell's value is set by the absorbing condition, not by the ocean a real instrument sees; the "
+                "lead's decision of 2026-12-20)")
+
+
+def cmd_prune(cfg) -> None:
+    """Delete from the pack and the direct runs every receiver the receivers file no longer holds."""
+    p = paths(cfg)
+    ctx = load_ctx(cfg)
+    rec = ctx["receivers"]
+    man = json.loads(p["manifest"].read_text())
+    rec_sha = greens.sha256_file(p["receivers"])
+    if man["receivers"]["sha256"] == rec_sha and man["receivers"].get("hash") == ctx["rec_hash"]:
+        log("prune: the manifest already records this receivers file: nothing to do")
+        return
+    old_sha = man["pack"]["sha256"]
+    if greens.sha256_file(p["pack"]) != old_sha:
+        raise SystemExit(f"prune: the pack is not the manifest's ({old_sha[:12]})")
+    a = hindcast.read_npz(p["pack"])
+    old_ids = [str(x) for k in greens.KINDS for x in a[f"ids_{k}"]]
+    new, removed = greens.prune_arrays(a, rec)
+    t0 = time.time()
+    sup_path = p["raw"] / f"greens_superseded_{old_sha[:12]}.npz"
+    if removed:
+        tmp = p["pack"].with_name("greens.npz.prune.tmp")
+        hindcast._write_npz(tmp, new)
+        p["pack"].replace(sup_path)
+        tmp.replace(p["pack"])
+    direct = []
+    for f in sorted(p["direct"].glob("*.npz")):
+        d = hindcast.read_npz(f)
+        meta = json.loads(d["meta"].tobytes().decode())
+        if d["eta"].shape[0] == len(rec) and meta.get("receivers_sha256") == ctx["rec_hash"]:
+            continue
+        if d["eta"].shape[0] != len(old_ids):
+            raise SystemExit(f"prune: {f.name} has {d['eta'].shape[0]} rows, the pack {len(old_ids)}")
+        meta["receivers_sha256"] = ctx["rec_hash"]
+        meta["pruned_receivers"] = removed
+        arrays = {**d, "eta": greens.prune_rows(d["eta"], old_ids, rec),
+                  "meta": np.frombuffer(json.dumps(meta, sort_keys=True).encode(), dtype=np.uint8)}
+        tmp = f.with_name(f.name + ".tmp")
+        hindcast._write_npz(tmp, arrays)
+        tmp.replace(f)
+        direct.append(f.name)
+    out = dict(man)
+    out["pack"] = {**man["pack"], "sha256": greens.sha256_file(p["pack"]), "bytes": p["pack"].stat().st_size}
+    out["receivers"] = {"path": _rel(p["receivers"]), "sha256": rec_sha, "hash": ctx["rec_hash"]}
+    out["pruned"] = {"receivers": removed, "reason": PRUNE_REASON, "direct_runs": direct,
+                     "superseded": {"pack_sha256": old_sha, "pack_path": _rel(sup_path) if removed else None,
+                                    "receivers_sha256": man["receivers"]["sha256"],
+                                    "receivers_hash": man["receivers"].get("hash")}}
+    out.pop("integrity", None)
+    write_json(p["manifest"], out)
+    log(f"prune: removed {removed} from the pack ({old_sha[:12]} -> {out['pack']['sha256'][:12]}) and from "
+        f"{len(direct)} direct runs in {time.time() - t0:.0f} s -> {p['manifest'].relative_to(ROOT)}")
+
+
+def cmd_verify(cfg) -> None:
+    """Store integrity against the manifest and the receivers file (module docstring)."""
+    p = paths(cfg)
+    ctx = load_ctx(cfg)
+    rec, n_t = ctx["receivers"], cfg.n_out()
+    man = json.loads(p["manifest"].read_text())
+    a = hindcast.read_npz(p["pack"])
+    chk = {"pack_sha256": greens.sha256_file(p["pack"]) == man["pack"]["sha256"],
+           "receivers_sha256": greens.sha256_file(p["receivers"]) == man["receivers"]["sha256"],
+           "receivers_hash": man["receivers"].get("hash") == ctx["rec_hash"],
+           "ids": all([str(x) for x in a[f"ids_{k}"]] == [r["id"] for r in rec if r["kind"] == k]
+                      for k in greens.KINDS),
+           "shapes": all(a[f"G_{k}"].shape == (ctx["basis"].n, sum(r["kind"] == k for r in rec), n_t)
+                         for k in greens.KINDS),
+           "finite": all(bool(np.isfinite(a[f"G_{k}"]).all()) for k in greens.KINDS),
+           "t_s": bool(np.array_equal(a["t_s"], cfg.out_dt_s * np.arange(n_t)))}
+    for f in sorted(p["direct"].glob("*.npz")):
+        d = hindcast.read_npz(f)
+        m = json.loads(d["meta"].tobytes().decode())
+        chk[f"direct_{f.stem}"] = bool(d["eta"].shape == (len(rec), n_t) and m.get("receivers_sha256") == ctx["rec_hash"])
+    ok = all(chk.values())
+    man["integrity"] = {"checks": chk, "pass": ok, "n_receivers": len(rec), "n_units": ctx["basis"].n}
+    write_json(p["manifest"], man)
+    log(f"verify: {'pass' if ok else 'FAIL'} {chk}")
+    if not ok:
+        raise SystemExit("verify: store integrity failed")
 
 
 def cmd_pack(cfg) -> None:
@@ -226,9 +504,31 @@ def cmd_pack(cfg) -> None:
 
 
 def _unit_series(cfg, ctx, ks) -> dict[int, np.ndarray]:
+    """Unit series (n_rec, n_t) at every receiver: from the unit files when they hold the receivers file's
+    receivers, else from the pack when the manifest says it does (a patched pack)."""
     p = paths(cfg)
     out = {}
+    if ctx.get("series_from") is None:
+        k0 = ks[0] if len(ks) else 0
+        fresh = greens.unit_done(greens.unit_path(p["units"], k0),
+                                 greens.unit_meta(cfg, ctx["basis_sha"], ctx["grid_sha"], ctx["rec_hash"], k0))
+        ctx["series_from"] = "units" if fresh else "pack"
+        if not fresh:
+            man = json.loads(p["manifest"].read_text())
+            if man["receivers"]["sha256"] != greens.sha256_file(p["receivers"]) or \
+                    man["pack"]["sha256"] != greens.sha256_file(p["pack"]):
+                raise FileNotFoundError("unit files stale and the pack does not match the receivers file")
+            ctx["store"] = greens.GreensStore(p["pack"])
+            log(f"gate: unit series from the pack {man['pack']['sha256'][:12]} (unit files hold other receivers)")
     for k in ks:
+        if ctx["series_from"] == "pack":
+            st, idx = ctx["store"], {kk: 0 for kk in greens.KINDS}
+            rows = []
+            for r in ctx["receivers"]:
+                rows.append(st.G[r["kind"]][k, idx[r["kind"]]])
+                idx[r["kind"]] += 1
+            out[k] = np.array(rows, dtype=np.float64)
+            continue
         want = greens.unit_meta(cfg, ctx["basis_sha"], ctx["grid_sha"], ctx["rec_hash"], k)
         f = greens.unit_path(p["units"], k)
         if not greens.unit_done(f, want):
@@ -254,6 +554,13 @@ def cmd_gate(cfg) -> None:
                                        "rows": [0, len(composite_rows(basis)) - 1],
                                        "seed": COMPOSITE_SEED, "n_units": len(ks)},
                             **greens.superposition_check(d["eta"], sup, ids)}
+    res["unit_series_from"] = ctx["series_from"]
+    mv = [n for n, r in enumerate(rec) if "moved" in r]
+    if mv:
+        res["superposition"]["moved_receivers"] = greens.superposition_check(d["eta"][mv], sup[mv],
+                                                                             [ids[n] for n in mv])
+        log(f"superposition at the moved receivers: max rel err "
+            f"{res['superposition']['moved_receivers']['max_rel_err']} pass={res['superposition']['moved_receivers']['pass']}")
     log(f"superposition: max rel err {res['superposition']['max_rel_err']:.2e} "
         f"({res['superposition']['n_receivers']} receivers) pass={res['superposition']['pass']}")
     # projection of the finite-fault models
@@ -290,7 +597,8 @@ def cmd_gate(cfg) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("steps", nargs="+", choices=["receivers", "units", "direct", "pack", "gate"])
+    ap.add_argument("steps", nargs="+", choices=["receivers", "units", "direct", "pack", "gate", "patch-units",
+                                                 "patch-pack", "prune", "verify"])
     ap.add_argument("--coarsen", type=int, default=1)
     ap.add_argument("--basis", default="", help="basis file name in data/v2/faults/ (default: the zone's)")
     ap.add_argument("--hours", type=float, default=greens.GreensConfig.hours)
@@ -314,6 +622,14 @@ def main() -> None:
             cmd_pack(cfg)
         elif step == "gate":
             cmd_gate(cfg)
+        elif step == "patch-units":
+            cmd_patch_units(cfg, a.workers, a.threads, a.block_rows, a.direct.split(","))
+        elif step == "patch-pack":
+            cmd_patch_pack(cfg)
+        elif step == "prune":
+            cmd_prune(cfg)
+        elif step == "verify":
+            cmd_verify(cfg)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,60 @@
+{
+ "basis": {
+  "path": "data/v2/faults/kuril_kamchatka_r14.json",
+  "sha256": "1a3b85eecd6ab5d67172184a54e15a81986c52a0517fe5934f1b2d8402d602e2"
+ },
+ "config": {
+  "basis": "kuril_kamchatka_r14",
+  "coarsen": 1,
+  "coriolis": true,
+  "courant": 0.8,
+  "grid_path": null,
+  "h_wall": 10.0,
+  "hours": 36.0,
+  "margin_deg": 3.0,
+  "out_dt_s": 60.0,
+  "speed_factor": 0.985,
+  "zone": "kuril_kamchatka"
+ },
+ "greens_version": "v2-greens-0.1",
+ "grid_sha256": "cfc8cc44a41c04ee2faa3ffe47c2e29c161915dc19f4cb3c3a10c5e8608e1f49",
+ "grid_tag": "pacific_4m",
+ "invalid_receivers": {
+  "note": "the receivers file has since moved them (placement rule: nearest ocean-connected cell); this manifest's receivers sha256 is the superseded file's",
+  "rows": {
+   "coops:9459881": "read at (1755, 1315), a single wet cell cut off from the ocean at 4' (King Cove): no tsunami reaches it",
+   "ioc:petr": "read at (1725, 728), one of 3 wet cells of Avacha Bay cut off from the ocean at 4': no tsunami reaches it",
+   "zone:RU-KAMCHATKA": "the same cut-off cell (1725, 728) as ioc:petr"
+  },
+  "status": "invalid until the receiver patch replaces these rows (option A, every unit run again at the ocean-connected cells; docs/v2/greens.md, 'Receiver patch')",
+  "to_prune": {
+   "dart:56001:719:0": "in the western edge column, on the radiating boundary: no longer placed (open-edge margin, 2026-12-20); its column is deleted after the patch chain (prune)"
+  }
+ },
+ "pack": {
+  "bytes": 1859772884,
+  "n_units": 1204,
+  "path": "raw/v2/greens/kuril_kamchatka_r14_pacific_4m_36h/greens.npz",
+  "sha256": "06956289882bcab53bf6a0f6500e61494d03ced239d36312df213aaaad59891c",
+  "unit_sha256": "e3f83ae5b1fc5523053341d89de529c7dc4ca1b6d48886e1a540d811d5d99050"
+ },
+ "receivers": {
+  "path": "data/v2/greens/receivers_pacific_4m.json",
+  "sha256": "86ef67114c92faacae1034c2660592da0c7dbc5309341ed7f793f66eb7e876c8"
+ },
+ "schema": "tsunamisim-v2-greens-manifest/1",
+ "solver_version": "v2-linear-0.2",
+ "timing": {
+  "batches": [
+   {
+    "block_rows": 8,
+    "box_s_per_unit": 71.68,
+    "threads": 4,
+    "unit_wall_s_median": 988.1,
+    "units": 1074,
+    "wall_s": 76980.0,
+    "workers": 14
+   }
+  ]
+ }
+}
