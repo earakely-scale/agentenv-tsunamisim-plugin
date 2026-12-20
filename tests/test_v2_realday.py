@@ -75,3 +75,70 @@ def test_pinned_pool_matches_the_rule():
     blocks = R.select_blocks(quakes, seed=pool["seed"])
     assert [b["block_id"] for b in blocks] == [b["block_id"] for b in pool["blocks"]]
     assert sum(len(b["days"]) for b in pool["blocks"]) == 365
+
+
+def _dense_predictive(y: np.ndarray, phi, sigma: float):
+    """Brute force: every finite sample's mean and variance given every finite sample before it, from the dense
+    stationary covariance."""
+    n = y.size
+    g = R.ar_autocov(phi, sigma, n)
+    fin = np.flatnonzero(np.isfinite(y))
+    out = []
+    for q, k in enumerate(fin):
+        J = fin[:q]
+        if J.size == 0:
+            out.append((k, 0.0, g[0]))
+            continue
+        S = g[np.abs(J[:, None] - J[None, :])]
+        r = g[k - J]
+        a = np.linalg.solve(S, r)
+        out.append((k, float(a @ y[J]), float(g[0] - r @ a)))
+    return out
+
+
+def test_ar_autocov_matches_the_yule_walker_recursion():
+    phi, sigma = [0.5, -0.3, 0.1], 0.7
+    g = R.ar_autocov(phi, sigma, 30)
+    x = R.simulate_ar(400000, {"p": 3, "phi": phi, "sigma": sigma, "mean": 0.0}, np.random.Generator(np.random.PCG64(5)))
+    emp = np.array([np.mean(x[h:] * x[:x.size - h]) for h in range(6)])
+    assert emp == pytest.approx(g[:6], abs=0.01)
+    for h in range(4, 31):
+        assert g[h] == pytest.approx(phi[0] * g[h - 1] + phi[1] * g[h - 2] + phi[2] * g[h - 3], abs=1e-12)
+
+
+@pytest.mark.parametrize("phi", [[0.7], [0.6, -0.25], [0.4, 0.1, -0.2, 0.15, 0.1]])
+def test_ar_predict_is_the_exact_gaussian_predictive_with_gaps(phi):
+    model = {"p": len(phi), "phi": phi, "sigma": 0.3, "mean": 0.05}
+    rng = np.random.Generator(np.random.PCG64(7))
+    x = R.simulate_ar(160, model, rng)
+    x[[3, 4, 10, 25, 26, 27, 28, 29, 30, 31, 60, 62, 64, 66, 100]] = np.nan
+    x[110:125] = np.nan
+    pr = R.ar_predict(x, model, span_max=400)
+    dense = _dense_predictive(x - model["mean"], phi, 0.3)
+    assert not pr["approx"].any()
+    assert [k for k, _, _ in dense] == list(pr["k"])
+    for q, (k, mu, v) in enumerate(dense):
+        assert pr["e"][q] == pytest.approx((x[k] - model["mean"]) - mu, abs=1e-9)
+        assert pr["sd"][q] ** 2 == pytest.approx(v, rel=1e-9)
+    ll = -0.5 * sum(math.log(2 * math.pi * v) + ((x[k] - model["mean"]) - mu) ** 2 / v for k, mu, v in dense)
+    assert R.ar_exact_loglik(x, model, span_max=400) == pytest.approx(ll, rel=1e-12)
+    # the default cap: exact except on samples flagged approx, which stay close
+    pc = R.ar_predict(x, model)
+    ok = ~pc["approx"]
+    assert pc["e"][ok] == pytest.approx(pr["e"][ok], abs=1e-9)
+    assert pc["e"] == pytest.approx(pr["e"], abs=1e-3)
+
+
+def test_fit_ar_bic_recovers_the_order():
+    rng = np.random.Generator(np.random.PCG64(11))
+    for phi in ([0.6, -0.25], [0.5, 0.0, 0.0, 0.0, 0.3]):
+        model = {"p": len(phi), "phi": phi, "sigma": 0.01, "mean": 0.3}
+        x = R.simulate_ar(6000, model, rng)
+        x[::113] = np.nan
+        x[2000:2040] = np.nan
+        fit = R.fit_ar_bic(x)
+        assert fit["p"] == len(phi)
+        assert fit["phi"] == pytest.approx(phi, abs=0.05)
+        assert fit["sigma"] == pytest.approx(0.01, rel=0.05)
+        assert R.is_stationary(fit["phi"])
+        assert min(fit["bic_by_p"], key=fit["bic_by_p"].get) == fit["p"]

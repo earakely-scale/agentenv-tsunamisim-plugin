@@ -312,6 +312,9 @@ weaker evidence than one that passes as written. The original gates and their re
       the PIT. Gauges cover 0.87; DARTs cover 0.63 and fail. So DARTs need a variance inflation fitted on held-out
       windows, or a richer likelihood (per-station Whittle or high-order AR). The choice follows from the oracle's
       SBC gate: if the oracle is miscalibrated and the likelihood is the cause, use the richer likelihood.
+    - **DARTs: the richer likelihood (maintainer's choice, 2026-12-20), tried and failed its gate.** AR(p) by BIC,
+      exact with gaps, covers 0.676 against [0.85, 0.95] (`docs/v2/realworld.md`). The cause is the tide-fit
+      residual, not the AR order. The oracle keeps AR(2); no variance inflation without the maintainer's approval.
     - **DART emulator.** ±1 min for 90% is not reachable. Seismic triggers depend on unmodelled ground motion,
       and tsunami triggers inherit the solver's timing. The detector replay on real records reproduces 68.5% of the
       real triggers within 60 s, and the full emulator 72.2% within ±1 min. The gate becomes distributional:

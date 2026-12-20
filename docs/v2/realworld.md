@@ -186,6 +186,68 @@ If the gate fails, that is the result: no variance inflation without the maintai
 - The oracle's SBC check is re-run.
 - A spot check of catalogue convergence compares 0.5 and 0.6 on a few dozen catconv2 episodes.
 
+### Decision 12, follow-up: results (2026-12-20)
+
+**The gate fails on DARTs.** The oracle keeps AR(2) for every stream: there is no v2-oracle-0.6, no SBC re-run and
+no spot check. No variance inflation was tried. What to do next is the maintainer's choice (options below).
+
+`scripts/v2_noise_gate_arp.py run`, then `summary` and `leadtime` → `data/v2/realdays/noise_gate_arp.json`. All
+73 blocks of the real-day pool, the same windows as decision 12.
+
+| | Windows | Held-out samples | Coverage (mean over windows) | PIT < 0.05 | PIT > 0.95 |
+|---|---|---|---|---|---|
+| DART, decision 12 as published | 8,160 | 780,495 | 0.629 | | |
+| DART, AR(2), exact predictive | 8,160 | 781,443 | 0.629 | 0.185 | 0.186 |
+| **DART, AR(p)-BIC** | 8,160 | 781,443 | **0.676** | **0.161** | **0.163** |
+| Gauge, decision 12 as published | 17,661 station-days | 24,126,285 | 0.867 | | |
+| Gauge, AR(2), exact predictive | 17,661 | 24,284,450 | 0.869 | 0.065 | 0.067 |
+| Gauge, AR(p)-BIC | 17,661 | 24,284,450 | 0.878 | 0.060 | 0.061 |
+
+- **Gate.** DART coverage 0.676 is outside [0.85, 0.95], and both PIT tails (0.16) are outside [0.025, 0.075]. Fail.
+- **DART PIT deciles** under AR(p): 0.220, 0.085, 0.069, 0.063, 0.061, 0.061, 0.063, 0.070, 0.087, 0.223. The
+  predictive is too narrow on both sides: the errors are not biased, they are larger than predicted.
+- **Per DART** (39 stations, each station's mean over its windows):
+  - AR(p): 10th/50th/90th percentiles 0.611 / 0.676 / 0.747, from 0.599 (46403) to 0.756 (55012).
+  - AR(2): 0.469 / 0.648 / 0.781, from 0.429 (46415) to 0.793 (52402).
+  - Under both, all 39 are below 0.80. AR(p) narrows the spread between stations but moves none into the band.
+- **Orders (DART):** median 4; 1–6 for 97% of station-days; 16 once in 8,160. 11 approximate predictives.
+- **σ floor:** the 1 mm floor changes nothing at DARTs. At gauges it adds 0.001.
+- **Gauges** meet their own rule: AR(p) moves coverage from 0.869 to 0.878, closer to 0.90 and inside [0.85, 0.95].
+  - Per gauge (62): 0.859 / 0.880 / 0.903, from 0.847 (CO-OPS 9457292) to 0.939 (IOC tumc2). None is below 0.80;
+    under AR(2) three are (IOC east, kusm, ofun).
+  - BIC wants long memory at gauges: median order 12, and 16 (the cap) on 20% of station-days. 0.43% of
+    predictives are approximate (the 32-sample cap).
+  - They do not switch. The gate is one rule ("all must hold"), and it failed. A gauge-only switch is for the
+    maintainer to decide; it would make the gauge filter's state larger (order up to 16 instead of 2).
+
+**Why the DART fails: the residual, not the AR order** (diagnostic, not gated; `leadtime`). Coverage by hours after
+the origin, over the same 8,160 windows:
+
+| | In-sample, last fit day | 0–1 h | 1–3 h | 3–6 h | 6–12 h | 12–24 h |
+|---|---|---|---|---|---|---|
+| AR(2) | 0.900 | 0.743 | 0.703 | 0.689 | 0.651 | 0.580 |
+| AR(p)-BIC | 0.901 | 0.766 | 0.710 | 0.700 | 0.693 | 0.647 |
+
+- In-sample, both models are calibrated (0.90).
+- Coverage drops to 0.74–0.77 in the first hour after the origin and keeps falling with lead time.
+- The residual is the record minus a tide fitted on the same 3 days. In-sample, the tide fit absorbs part of the
+  noise, so the AR fitted there is too narrow for the residual it scores afterwards. After the origin the tide is an
+  extrapolation, and its error grows with lead time.
+- A richer noise model fitted on in-sample residuals cannot learn either effect. More AR order helps only a little.
+
+**Options, for the maintainer** (none is taken):
+
+- **A. Variance inflation**, per station, fitted on held-out windows (decision 12's other option). It needs the
+  maintainer's approval.
+- **B. Fit the noise model on out-of-sample residuals.** Fit the tide on the first part of the fit window and the AR
+  on the residual of the part after it, so the model is fitted to the same kind of residual it scores (an
+  extrapolated tide). It is close to A in effect, so it also needs approval. It would need its own pre-registered
+  test on fresh windows, since these have now been seen.
+- **C. A tide-error term in the likelihood.** For example, a slowly varying state for the tide's extrapolation
+  error, with a variance that grows with lead time, integrated by the oracle's filter.
+- **D. A better tide prediction.** A longer fit (15–29 days of 15-min data resolves more constituents) or a
+  published harmonic prediction per DART, if one exists.
+
 ## 2. DART emulator
 
 ### What it does

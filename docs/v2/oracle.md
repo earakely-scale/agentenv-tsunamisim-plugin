@@ -988,6 +988,17 @@ at the cap (slopes 10² to 10⁶). The existing ε, filter, truth and brute-forc
 brute-force test, re-run with 0.5 (case 1, 2 × 10⁵ world draws, 128 calls), gives the numbers above to the digits
 shown (|z| ≤ 2.38).
 
+## Decision 12 follow-up: the DART noise likelihood stays AR(2) (2026-12-20)
+
+The maintainer asked for a richer DART noise likelihood (AR(p) by BIC, exact with gaps), to become the oracle's DART
+default as v2-oracle-0.6 if it passed a gate written down before the fit. It failed: one-step 90 % coverage on
+decision 12's held-out DART windows is 0.676 (AR(2): 0.629), against [0.85, 0.95]. The oracle is unchanged
+(v2-oracle-0.5, AR(2) on every stream), and no variance inflation was adopted. The numbers, the cause (the tide fit's
+in-sample residual is too quiet for the extrapolated residual the oracle scores) and the options are in
+[realworld.md](realworld.md), "Decision 12, follow-up: results". The exact gap-aware AR(p) predictive
+(`realday.ar_predict`, `fit_ar_bic`) stays in the code, tested against the dense Gaussian conditional, for whichever
+option is chosen.
+
 ## Check (b)'s within-event DART gap: is it real? (pre-registered 2026-12-20, before the bootstrap)
 
 **The question** (the maintainer, 2026-12-20). Check (b) found the synthetic world's within-event DART spread at
