@@ -29,6 +29,10 @@ tool call is answered by tsunamisim_core.tools.call_tool on the in-process Sessi
 HTTP client's requests to --base-url. The runner adds no web search, fetch or code tool, and sends no provider tool
 option (only `tools`, `tool_choice: auto` and the optional reasoning_effort, temperature, max_completion_tokens).
 
+V2 seasons (docs/v2/oracle.md, "Scoring model runs"): --data-root runs/v2/seasons/<season>/root plays a season's
+episodes, which get the V2 Tier-1 prompt (--world auto); the oracle and the manifest live outside the data root, so
+no tool can read them. Score the logs by regret with scripts/v2_season_report.py score-logs.
+
 Examples:
   python scripts/run_episode.py --policy R3 --split dev --run refs
   TSUNAMI_API_KEY=... python scripts/run_episode.py --model gpt-6.1-terra --base-url https://proxy/v1 \\
@@ -39,6 +43,7 @@ Examples:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import http.client
 import json
 import os
@@ -67,7 +72,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from tsunamisim_core import data as D
 from tsunamisim_core import paths
 from tsunamisim_core.logs import episode_log, result_row, write_log
-from tsunamisim_core.prompt import PROMPT_VERSION, system_prompt
+from tsunamisim_core.prompt import PROMPT_VERSIONS, WORLDS, system_prompt, world_of
 from tsunamisim_core.references import POLICIES, make_policy, run_policy
 from tsunamisim_core.scoring import skill
 from tsunamisim_core.session import Session
@@ -512,7 +517,8 @@ class ModelDriver:
         return out
 
     def run(self, s: Session) -> tuple[dict, dict, str | None]:
-        system = system_prompt(s.zones, s.settings, MAX_CALLS_PER_TURN, context_note=True)
+        system = system_prompt(s.zones, s.settings, MAX_CALLS_PER_TURN, context_note=True,
+                               world=episode_world(self.a, s.event_id))
         turns: list[dict] = []
         notes: dict[int, dict] = {}
         usage = new_usage()
@@ -588,6 +594,19 @@ class ModelDriver:
 
 # ---------------------------------------------------------------- episodes
 
+def episode_world(a, event_id: str) -> str:
+    """The prompt's world: --world, or (auto) a V2 Tier-1 synthetic episode for a V2 season id, else a V1 replay."""
+    w = getattr(a, "world", None) or "auto"
+    return world_of(event_id) if w == "auto" else w
+
+
+def events_sha256(data_root) -> str | None:
+    """SHA-256 of the data root's events.json: ties a log to the season it was played on (a V2 season's manifest
+    holds the same hash), without writing a local path into the log."""
+    p = paths.data_root(data_root) / "events.json"
+    return hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else None
+
+
 def settings_from(a) -> dict:
     st = {}
     if a.forecast_module:
@@ -650,7 +669,9 @@ def run_one(event_id: str, a, out: Path, tag: str, driver: ModelDriver | None) -
             extra["error"] = error
         extra["usage"] = usage
         extra["reasoning_effort"] = a.reasoning_effort
-        extra["harness"] = {"version": HARNESS_VERSION, "prompt_version": PROMPT_VERSION, "keep_turns": KEEP_TURNS,
+        world = episode_world(a, event_id)
+        extra["harness"] = {"version": HARNESS_VERSION, "prompt_version": PROMPT_VERSIONS[world], "world": world,
+                            "events_sha256": events_sha256(a.data_root), "keep_turns": KEEP_TURNS,
                             "full_turns": FULL_TURNS, "stub_chars": STUB_CHARS, "nudges": driver.nudges,
                             "cache_marks": driver.cache_marks,
                             "max_calls_per_turn": MAX_CALLS_PER_TURN, "params_sent": driver.sent_params,
@@ -664,7 +685,7 @@ def run_one(event_id: str, a, out: Path, tag: str, driver: ModelDriver | None) -
     row.update({"wall_s": round(time.time() - t0, 1), "log": str(path.relative_to(out))})
     if driver is not None:
         row.update({"usage": extra["usage"], "error": extra.get("error"), "reasoning_effort": a.reasoning_effort,
-                    "prompt_version": PROMPT_VERSION, "params_dropped": list(driver.dropped)})
+                    "prompt_version": extra["harness"]["prompt_version"], "params_dropped": list(driver.dropped)})
     append_row(out / "results.jsonl", row)
     return row
 
@@ -741,6 +762,9 @@ def main(argv=None) -> int:
                     help="skip events that already have a finished row (no error) for this tag in results.jsonl")
     ap.add_argument("--refs", default=str(DEFAULT_REFS), help="reference results.jsonl for the summary table")
     ap.add_argument("--data-root")
+    ap.add_argument("--world", choices=["auto", *WORLDS], default="auto",
+                    help="the system prompt's world: v1 (a real replay), v2t1 (a V2 Tier-1 synthetic episode, PLAN "
+                         "decision 6); auto picks v2t1 for V2 season episode ids (v2-...)")
     ap.add_argument("--forecast-module", help="dotted module or .py path for the forecast engine")
     ap.add_argument("--max-turns", type=int)
     ap.add_argument("--max-tool-calls", type=int)
