@@ -1036,6 +1036,41 @@ term, √(σ_real² − σ_syn²), with its CI; the jackknife (over events) SE a
 percentile bootstrap is known to run somewhat narrow (its SE is about √(10/11) of the jackknife's), so the jackknife
 is reported next to it.
 
+### Result (2026-12-20): the gap is not significant; no term is added
+
+`scripts/v2_check_b_gap.py dump --tag disc2` and `--tag disc1`, then `boot --tags disc2 disc1` →
+`data/v2/magstream/check_b_gap.json`. The arrays give the check's own σ_within to the digit in both worlds. The
+v2-disc-1 re-run reproduces every spread in `check_variants_8m.json` exactly.
+
+All usable DARTs, the current world (v2-disc-2, which decides):
+
+| Pair | Real σ_within (11 events) | Synthetic σ_within (805 events) | Gap | 95 % CI of the gap | Share of resamples ≤ 0 | Jackknife z |
+|---|---|---|---|---|---|---|
+| Basis plane | 0.465 [0.281, 0.640] | 0.368 [0.303, 0.445] | 0.098 | **[−0.098, 0.289]** | 0.16 | 0.98 |
+| W-phase plane | 0.483 [0.307, 0.645] | 0.366 [0.314, 0.430] | 0.118 | **[−0.065, 0.291]** | 0.10 | 1.27 |
+
+- **Both CIs include zero, so by the rule the work stops here.** No v2-disc-3 term is added, and check (b)'s gap
+  stays a known limit (`docs/v2/kinematic.md`).
+- **In the published world (v2-disc-1)** the synthetic σ_within is 0.374 for both geometries. The gaps are 0.092
+  [−0.102, 0.280] and 0.109 [−0.075, 0.282]. Both include zero.
+- **At SNR ≥ 10** (reported only): real 0.349 and 0.395 (8 events), synthetic 0.260 and 0.281. The gaps are 0.089
+  [−0.130, 0.132] and 0.114 [−0.115, 0.221]. Both include zero.
+- **The missing term in quadrature**, √(σ_real² − σ_syn²): 0.29 (CI 0 to 0.53) on the basis plane and 0.32 (0 to
+  0.54) on the W-phase plane. The maintainer's 0.29 is the point estimate. The data allow anything from nothing to
+  about 0.5.
+- **Why the CI is so wide.** The real σ_within rests on two events:
+  - 2006 Kuril (11 DARTs, within-event sd 0.82) and 2021 Chignik (5 DARTs, sd 1.07) carry 56–60 % of the real
+    within-event sum of squares.
+  - The other nine events have sd 0.08–0.46, median 0.21.
+  - The jackknife SE of the real σ_within is 0.09, not the 0.035 that 86 degrees of freedom would give under
+    normality (`kinematic.md`'s estimate).
+  - The synthetic σ_within is heavy-tailed too: its 10 largest events carry 38 % of the sum of squares.
+- **What the data do say** (post hoc, descriptive, not a test). The typical event is matched: among events with at
+  least 5 DARTs, the median within-event sd is 0.24–0.28 real (10 events) against 0.25–0.27 synthetic (about
+  305 events). The real excess is two events with sd ≥ 0.8. Only 0.7 % of synthetic events scatter that much. A
+  per-station amplitude term of 0.29 would widen every event a little rather than produce such outlier events. If
+  the maintainer wants to pursue this, the question is what makes those two events scatter, not a uniform term.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).

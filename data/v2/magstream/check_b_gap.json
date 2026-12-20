@@ -1,0 +1,392 @@
+{
+ "version": "v2-checkb-gap-1",
+ "what": "Check (b)'s within-event DART gap: is it real? A bootstrap over events (decision 15; the maintainer's step 1 of",
+ "real": {
+  "from": "data/v2/m1/pointsource/dart_ratios.json",
+  "sha256": "efc73f436e44510bb42100eb0515a56b680c154cb9e70c0ecacec36640a86a68"
+ },
+ "bootstrap": {
+  "B": 20000,
+  "seed": 20261220,
+  "unit": "event, with replacement, independently in the real and the synthetic set",
+  "ci": "95 % percentile",
+  "statistic": "pooled within-event sigma of ln(forecast / record) (v2_final_error.one_way)"
+ },
+ "rule": "pre-registered (docs/v2/oracle.md): the gap is real only if the 95 % percentile CI of sigma_within(real) - sigma_within(synthetic), all usable DARTs, excludes zero for BOTH pairs (basis plane: slab_like vs released_with_layer; W-phase plane: wphase_plane vs released_wphase_plane). Otherwise stop: no term is added",
+ "worlds": {
+  "disc2": {
+   "discrepancy": "data/v2/discrepancy/discrepancy.json",
+   "discrepancy_sha256": "1a370f2ee750d7f080c31b1fc98d90c3733ccb80a254c39fb92e561b6dcc850d",
+   "discrepancy_version": "v2-disc-2",
+   "store_sha256": "42f918a118212367f67018098a60fb119f2d35ad36291a18758a035413c62387",
+   "n_draws": 1000,
+   "n_events": 867,
+   "pairs": {
+    "basis_plane": {
+     "all": {
+      "real": {
+       "line": "slab_like",
+       "n": 97,
+       "n_events": 11,
+       "dof": 86,
+       "sigma_within": 0.4654,
+       "boot_ci": [
+        0.2806,
+        0.6396
+       ],
+       "jackknife_se": 0.0923
+      },
+      "synthetic": {
+       "forecast": "released_with_layer",
+       "n": 4473,
+       "n_events": 805,
+       "dof": 3668,
+       "sigma_within": 0.3675,
+       "boot_ci": [
+        0.3026,
+        0.4451
+       ],
+       "jackknife_se": 0.0391
+      },
+      "gap_sigma": 0.0979,
+      "gap_sigma_ci": [
+       -0.098,
+       0.2885
+      ],
+      "gap_sigma_share_le_0": 0.1568,
+      "gap_sigma_jackknife_z": 0.98,
+      "gap_variance": 0.0815,
+      "gap_variance_ci": [
+       -0.068,
+       0.281
+      ],
+      "term_quadrature": 0.2855,
+      "term_quadrature_ci": [
+       0.0,
+       0.5301
+      ]
+     },
+     "snr_ge_10": {
+      "real": {
+       "line": "slab_like",
+       "n": 47,
+       "n_events": 8,
+       "dof": 39,
+       "sigma_within": 0.3488,
+       "boot_ci": [
+        0.1311,
+        0.3866
+       ],
+       "jackknife_se": 0.0453
+      },
+      "synthetic": {
+       "forecast": "released_with_layer",
+       "n": 1627,
+       "n_events": 496,
+       "dof": 1131,
+       "sigma_within": 0.2595,
+       "boot_ci": [
+        0.2421,
+        0.2769
+       ],
+       "jackknife_se": 0.009
+      },
+      "gap_sigma": 0.0893,
+      "gap_sigma_ci": [
+       -0.1298,
+       0.1323
+      ],
+      "gap_sigma_share_le_0": 0.0995,
+      "gap_sigma_jackknife_z": 1.93,
+      "gap_variance": 0.0543,
+      "gap_variance_ci": [
+       -0.0511,
+       0.084
+      ],
+      "term_quadrature": 0.2331,
+      "term_quadrature_ci": [
+       0.0,
+       0.2898
+      ]
+     }
+    },
+    "wphase_plane": {
+     "all": {
+      "real": {
+       "line": "wphase_plane",
+       "n": 97,
+       "n_events": 11,
+       "dof": 86,
+       "sigma_within": 0.4833,
+       "boot_ci": [
+        0.3072,
+        0.6454
+       ],
+       "jackknife_se": 0.0874
+      },
+      "synthetic": {
+       "forecast": "released_wphase_plane",
+       "n": 4486,
+       "n_events": 805,
+       "dof": 3681,
+       "sigma_within": 0.3657,
+       "boot_ci": [
+        0.3138,
+        0.4299
+       ],
+       "jackknife_se": 0.0317
+      },
+      "gap_sigma": 0.1176,
+      "gap_sigma_ci": [
+       -0.0649,
+       0.2913
+      ],
+      "gap_sigma_share_le_0": 0.0978,
+      "gap_sigma_jackknife_z": 1.27,
+      "gap_variance": 0.0998,
+      "gap_variance_ci": [
+       -0.0458,
+       0.2878
+      ],
+      "term_quadrature": 0.316,
+      "term_quadrature_ci": [
+       0.0,
+       0.5365
+      ]
+     },
+     "snr_ge_10": {
+      "real": {
+       "line": "wphase_plane",
+       "n": 47,
+       "n_events": 8,
+       "dof": 39,
+       "sigma_within": 0.3954,
+       "boot_ci": [
+        0.1685,
+        0.5004
+       ],
+       "jackknife_se": 0.0821
+      },
+      "synthetic": {
+       "forecast": "released_wphase_plane",
+       "n": 1629,
+       "n_events": 495,
+       "dof": 1134,
+       "sigma_within": 0.2811,
+       "boot_ci": [
+        0.2616,
+        0.2999
+       ],
+       "jackknife_se": 0.0098
+      },
+      "gap_sigma": 0.1143,
+      "gap_sigma_ci": [
+       -0.1152,
+       0.2207
+      ],
+      "gap_sigma_share_le_0": 0.1086,
+      "gap_sigma_jackknife_z": 1.38,
+      "gap_variance": 0.0773,
+      "gap_variance_ci": [
+       -0.0527,
+       0.1716
+      ],
+      "term_quadrature": 0.2781,
+      "term_quadrature_ci": [
+       0.0,
+       0.4143
+      ]
+     }
+    }
+   },
+   "gap_real": false
+  },
+  "disc1": {
+   "discrepancy": "raw/v2/check_b_gap/discrepancy_v2-disc-1.json",
+   "discrepancy_sha256": "10e126738420077a4109d71f1ddadb5f30b0749e137b22c049267b0358ef195b",
+   "discrepancy_version": "v2-disc-1",
+   "store_sha256": "42f918a118212367f67018098a60fb119f2d35ad36291a18758a035413c62387",
+   "n_draws": 1000,
+   "n_events": 867,
+   "pairs": {
+    "basis_plane": {
+     "all": {
+      "real": {
+       "line": "slab_like",
+       "n": 97,
+       "n_events": 11,
+       "dof": 86,
+       "sigma_within": 0.4654,
+       "boot_ci": [
+        0.2813,
+        0.6433
+       ],
+       "jackknife_se": 0.0923
+      },
+      "synthetic": {
+       "forecast": "released_with_layer",
+       "n": 4396,
+       "n_events": 806,
+       "dof": 3590,
+       "sigma_within": 0.3736,
+       "boot_ci": [
+        0.309,
+        0.4488
+       ],
+       "jackknife_se": 0.0384
+      },
+      "gap_sigma": 0.0918,
+      "gap_sigma_ci": [
+       -0.1021,
+       0.2802
+      ],
+      "gap_sigma_share_le_0": 0.1775,
+      "gap_sigma_jackknife_z": 0.92,
+      "gap_variance": 0.077,
+      "gap_variance_ci": [
+       -0.0707,
+       0.2784
+      ],
+      "term_quadrature": 0.2775,
+      "term_quadrature_ci": [
+       0.0,
+       0.5276
+      ]
+     },
+     "snr_ge_10": {
+      "real": {
+       "line": "slab_like",
+       "n": 47,
+       "n_events": 8,
+       "dof": 39,
+       "sigma_within": 0.3488,
+       "boot_ci": [
+        0.1311,
+        0.387
+       ],
+       "jackknife_se": 0.0453
+      },
+      "synthetic": {
+       "forecast": "released_with_layer",
+       "n": 1572,
+       "n_events": 495,
+       "dof": 1077,
+       "sigma_within": 0.2553,
+       "boot_ci": [
+        0.2378,
+        0.2731
+       ],
+       "jackknife_se": 0.0092
+      },
+      "gap_sigma": 0.0935,
+      "gap_sigma_ci": [
+       -0.1245,
+       0.1366
+      ],
+      "gap_sigma_share_le_0": 0.0973,
+      "gap_sigma_jackknife_z": 2.02,
+      "gap_variance": 0.0565,
+      "gap_variance_ci": [
+       -0.0486,
+       0.0864
+      ],
+      "term_quadrature": 0.2376,
+      "term_quadrature_ci": [
+       0.0,
+       0.294
+      ]
+     }
+    },
+    "wphase_plane": {
+     "all": {
+      "real": {
+       "line": "wphase_plane",
+       "n": 97,
+       "n_events": 11,
+       "dof": 86,
+       "sigma_within": 0.4833,
+       "boot_ci": [
+        0.3059,
+        0.646
+       ],
+       "jackknife_se": 0.0874
+      },
+      "synthetic": {
+       "forecast": "released_wphase_plane",
+       "n": 4407,
+       "n_events": 805,
+       "dof": 3602,
+       "sigma_within": 0.3741,
+       "boot_ci": [
+        0.3218,
+        0.4371
+       ],
+       "jackknife_se": 0.0315
+      },
+      "gap_sigma": 0.1092,
+      "gap_sigma_ci": [
+       -0.0749,
+       0.2817
+      ],
+      "gap_sigma_share_le_0": 0.12,
+      "gap_sigma_jackknife_z": 1.18,
+      "gap_variance": 0.0936,
+      "gap_variance_ci": [
+       -0.0533,
+       0.2808
+      ],
+      "term_quadrature": 0.306,
+      "term_quadrature_ci": [
+       0.0,
+       0.5299
+      ]
+     },
+     "snr_ge_10": {
+      "real": {
+       "line": "wphase_plane",
+       "n": 47,
+       "n_events": 8,
+       "dof": 39,
+       "sigma_within": 0.3954,
+       "boot_ci": [
+        0.1687,
+        0.5008
+       ],
+       "jackknife_se": 0.0821
+      },
+      "synthetic": {
+       "forecast": "released_wphase_plane",
+       "n": 1579,
+       "n_events": 495,
+       "dof": 1084,
+       "sigma_within": 0.2852,
+       "boot_ci": [
+        0.2641,
+        0.3062
+       ],
+       "jackknife_se": 0.0108
+      },
+      "gap_sigma": 0.1102,
+      "gap_sigma_ci": [
+       -0.1199,
+       0.2172
+      ],
+      "gap_sigma_share_le_0": 0.1113,
+      "gap_sigma_jackknife_z": 1.33,
+      "gap_variance": 0.075,
+      "gap_variance_ci": [
+       -0.0554,
+       0.1699
+      ],
+      "term_quadrature": 0.2738,
+      "term_quadrature_ci": [
+       0.0,
+       0.4121
+      ]
+     }
+    }
+   },
+   "gap_real": false
+  }
+ }
+}

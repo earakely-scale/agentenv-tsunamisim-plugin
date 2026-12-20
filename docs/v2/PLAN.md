@@ -521,6 +521,10 @@ rewritten when M2 starts.
       spread, so it is not adopted for M2. An up-dip slip weight is not adopted either: a calibration on 67
       shallow-thrust USGS finite faults gives zero weight. Check (b) is being re-run with real-day noise and a
       released-geometry forecast; whatever gap remains is recorded as a known limit.
+    - **Within-event DART term (maintainer's choice, 2026-12-20), tested first and not added.** A bootstrap over
+      events puts the gap between the real 0.47–0.48 and the synthetic 0.37 at 0.10 (95 % CI −0.10 to 0.29) on the
+      basis plane and 0.12 (−0.07 to 0.29) on the W-phase plane. Both include zero, so by the maintainer's rule no
+      term is added (`docs/v2/oracle.md`). The real excess comes from two of 11 events.
 16. **M1 round 4 outcome and solver freeze (2026-12-19, the lead's decision).**
     - **M1a failed as written.** 30 of 56 DART first-wave peaks were within 20%, against 2/3; every other M1a bar
       passed. Of the 26 misses, 14 come from the metric reading spikes or leftover tide in the raw record, 6 have a
