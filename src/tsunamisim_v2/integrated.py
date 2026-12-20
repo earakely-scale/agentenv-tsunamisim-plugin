@@ -72,6 +72,9 @@ ZOOM_DROP = 40.0              # i.e. cut off at the cap) is integrated by Simpso
 ZOOM_MIN_PTS = 64             # ZOOM_MIN_PTS of them are within ZOOM_DROP nats of it (at most ZOOM_PASSES times)
 ZOOM_PASSES = 8
 ZOOM_CHUNK = 8192             # (row, minute) pairs per zoom call (memory)
+INTEGRATE_CELLS = 4_000_000   # fine-grid cells (rows x points x minutes) per eps_integral call (memory: its arrays
+                              # are this size; 2e7 until v2-catconv-2 held about 1 GB at once). Any size gives the
+                              # same values row by row, up to the BLAS's rounding (it can depend on a product's shape)
 KF_PRUNE = 50.0               # shift pairs this far below their pseudo-row's best are dropped (discrepancy.py)
 REGRID_FACTOR = 2.0           # a row's interval is narrowed at a stage's start once it is this many times wider than
                               # EPS_POST_SPAN posterior sd (and it uses 17 or more nodes)
@@ -454,6 +457,24 @@ class StationInt:
         self.off = False                         # left for good (run_episode, once every oracle holds one row)
 
     # -------------------------------------------------------------- bookkeeping
+    def release(self, rows: np.ndarray | None) -> None:
+        """Between stages (memory): keep only what the next stage uses. ``rows``: its catalogue rows, which the
+        next ``coarse`` would subset to first (so this changes nothing but when the rest is freed); None: the
+        station has left for good. The stage's node values and context go either way (``coarse`` makes new ones)."""
+        self.ctx = {}
+        self.F = np.zeros((self.ps["row"].size, 0))
+        if rows is None:
+            self.state, self.rows, self.last_best = None, {}, {}
+            self.ps = {k: v[:0] for k, v in self.ps.items()}
+            self.F = np.zeros((0, 0))
+            return
+        rows = np.asarray(rows, np.int64)
+        rowset = set(rows.tolist())
+        for r in [r for r in self.rows if r not in rowset]:
+            del self.rows[r]
+        if self.ps["row"].size:
+            self._subset(np.flatnonzero(np.isin(self.ps["row"], rows)))
+
     def _subset(self, keep: np.ndarray) -> None:
         if keep.size == self.ps["row"].size:
             return
@@ -497,7 +518,11 @@ class StationInt:
             lpt = Dz.tau_logpmf(self.p, T, self.taus)
             sv: dict = {}
             snaps = {i: None for i in snaps_l} if snaps_l else None
-            rs = Dz.resume_subset(resume, np.arange(a, b)) if resume is not None else None
+            rs = None
+            if resume is not None:          # (views of the station's state where its pairs are in row order)
+                rs = Dz.resume_slice(resume, a, b)
+                if rs is None:
+                    rs = Dz.resume_subset(resume, np.arange(a, b))
             inc = Dz.station_loglik(X, T, self.p, sq["lags_k"][:n_use], sq["coef"][:n_use], sq["u"][:n_use],
                                     sq["sigma"][:n_use], self.taus, lpt, prune_nats=KF_PRUNE, snap_at=snaps,
                                     resume=rs, save=sv)
@@ -514,7 +539,7 @@ class StationInt:
                 sizes.append(b - a)
         state = None
         if keep_state and states:              # (unstarted chunks are left out by the caller)
-            state = states[0] if len(states) == 1 else Dz.merge_states(states, sizes)
+            state = states[0] if len(states) == 1 else Dz.merge_states(states, sizes, consume=True)
         return F, tot, state, started
 
     def _absorb(self, snaps, ps_rows, best):
@@ -569,7 +594,7 @@ class StationInt:
             self.state = sv
         elif self.state is not None and sv is not None and \
                 (n_old + add["row"].size) * self.taus.size <= RESUME_MAX_PAIRS:
-            self.state = Dz.merge_states([self.state, sv], [n_old, add["row"].size])
+            self.state = Dz.merge_states([self.state, sv], [n_old, add["row"].size], consume=True)
         else:
             self.state = None
         for k in ("row", "eps", "node", "lev"):
@@ -613,7 +638,7 @@ class StationInt:
             by_n.setdefault(nodes[r].shape[0], []).append(r)
         C = self.F.shape[1]
         for n, rr in by_n.items():
-            step = max(1, int(2e7 // (FINE_G * max(C, 1))))
+            step = max(1, int(INTEGRATE_CELLS // (FINE_G * max(C, 1))))
             for g0 in range(0, len(rr), step):
                 g = rr[g0:g0 + step]
                 Fg = np.stack([nodes[r] for r in g])
@@ -845,7 +870,7 @@ class StationInt:
 
     def _check(self, rs: list[int], nodes: dict, info, tol_of) -> list[tuple[int, int | None]]:
         """Rows among ``rs`` that need more nodes: [(row, level whose nodes they keep, or None to start over)]."""
-        more = []
+        more, restart = [], []
         grp = [r for r in rs if r in nodes]
         if not grp:
             return more
@@ -864,8 +889,10 @@ class StationInt:
                 info["widened" if act == "widen" else "narrowed"] = \
                     info.get("widened" if act == "widen" else "narrowed", 0) + 1
                 st.update(c=c, L=L, n=n2)
-                self._subset(np.flatnonzero(self.ps["row"] != r))
+                restart.append(r)
                 more.append((r, None))
+        if restart:                 # their nodes start over: one subset for all of them (the same as one per row)
+            self._subset(np.flatnonzero(~np.isin(self.ps["row"], restart)))
         return more
 
 
@@ -887,6 +914,7 @@ TAIL_DRAWS = 256              # the tail: rows drawn (with replacement, in propo
                               # rows beyond the cap; their importance-weighted sets give an unbiased (Hansen-Hurwitz)
                               # estimate of the tail's correction to the packed draws, its variance added to p_se
 TAU_KEEP_NATS = 30.0          # shifts this far below the row's best at the mark are left out of the draw
+TRUTH_BATCH = 4096            # draws per zone-truth call (memory; truth_batch is row by row; 8192 until v2-catconv-2)
 POST_PAD_MIN = 120            # draws' series run this far past the outcome window; later gauge data are left out of
                               # the weights (their correlation with the window's latent is below e^-4.5)
 
@@ -1118,6 +1146,13 @@ class ZoneEngine:
         rows = np.asarray(rows, np.int64)
         return {k: v[rows].astype(np.float64) for k, v in sm.items()}
 
+    def release(self, rows: np.ndarray) -> None:
+        """Between stages (memory): the draw sets of rows not among the next stage's ``rows`` (no stage uses them
+        again: the kept rows only shrink; ``stage`` dropped them one stage later)."""
+        keep = set(np.asarray(rows, np.int64).tolist())
+        for key in [k for k in self.sets if k[0] not in keep]:
+            del self.sets[key]
+
     def _window(self, r: int, z: int) -> tuple[int, int, int, float]:
         x = self.xz(r, z)
         eta = float(self.zp.etas[r, z])
@@ -1180,7 +1215,7 @@ class ZoneEngine:
             self.topup[(r, z)] = out
         self.stats["topups"] += len(todo)
 
-    def _truth(self, items, batch: int = 8192) -> list[tuple[np.ndarray, np.ndarray, np.ndarray]]:
+    def _truth(self, items, batch: int = TRUTH_BATCH) -> list[tuple[np.ndarray, np.ndarray, np.ndarray]]:
         """Packed V1 truth (fl, tz, te) of each item (S [m, n] series from lattice minute ka, its ETA), batched over
         items (at most ``batch`` draws per call)."""
         ZI = self.ZI
@@ -1802,6 +1837,13 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
                 pos = np.searchsorted(U, alive[n])
                 last = L[pos, -1]
                 alive[n] = alive[n][last >= last.max() - prune_nats]
+        if cb < T:                  # free now what the next stage would drop at its start (memory)
+            U_next = alive[sizes[0]]
+            for n in sizes[1:]:
+                U_next = np.union1d(U_next, alive[n])
+            for si in stations.values():
+                si.release(None if si.off else U_next)
+            eng.release(U_next)
         rec = {"t_end_min": round(float(t_rel[cb - 1]) / 60.0, 3), "rows": int(U.size),
                "kept": {str(n): int(alive[n].size) for n in sizes}, "comcat_s": round(t_cc, 3),
                "stations_s": round(t_st, 3), "screened": screened, "tight_rows": n_tight,
