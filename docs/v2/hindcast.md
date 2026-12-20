@@ -14,6 +14,72 @@ Four rounds so far:
   and on tide gauges with leave-one-event-out site factors. It covers 15 events.
 - **First slice (2026-12-17)**, further down. Raw USGS sources, ten events, the gate as first worded.
 
+A receiver audit (2026-12-20, next section) checked every round for stations read on water cut off from the ocean.
+No M1 statistic used one.
+
+## Receiver audit (2026-12-20): stations on cut-off water
+
+M1 reads every station at the nearest wet cell within 12 cells (`LinearSWE.locate`, depth ≥ 10 m). The M2 work
+found that this rule can pick a wet cell cut off from the ocean, which no tsunami reaches. Its fix (commit 4828977,
+`greens.locate_ocean`) takes the nearest *ocean-connected* wet cell instead. The ocean is the face-connected
+component of the solver's wet mask that holds the deepest open-edge cell of the largest edge-touching component.
+
+`scripts/v2_m1_receiver_audit.py` reimplements that rule and applies it to every station of every M1 run: the
+first slice, rounds 2–4, M1a, M1b, the prospective runs and the point-source runs. That is 186 runs on the box
+(13,676 placements) and the 31 first-slice runs (2,380). As checks, every recorded cell is reproduced by
+`LinearSWE.locate` (no mismatches), and every run's grid hash matches the grid file. A station moves exactly when
+its M1 cell is not ocean-connected.
+
+| Grid | Station | M1 cell → ocean cell | Pond (cells) | Offset from the station, M1 → new (km) | Runs |
+|---|---|---|---:|---|---:|
+| 4′ | ioc:petr (Petropavlovsk) | (1725, 728) → (1724, 732) | 3 | 5.9 → 13.5 | 107 + 16 first slice |
+| 4′ | coops:9459881 (King Cove) | (1755, 1315) → (1755, 1317) | 1 | 3.4 → 10.6 | 167 + 20 |
+| 8′ (first slice) | coops:9462620 (Unalaska) | (868, 627) → (870, 625) | 1 | 16.2 → 21.2 | 10 |
+| 2′ | ioc:petr | (3450, 1458) → (3447, 1459) | 15 | 2.2 → 11.1 | 8 + 1 |
+| 2′ | ioc:bitu (Bitung) | (1903, 456) → (1902, 454) | 1 | 3.2 → 5.1 | 12 + 1 |
+| 2′ | ioc:mala (Malakal) | (2079, 733) → (2078, 734) | 22 | 1.3 → 6.2 | 14 + 1 |
+| 2′ | coops:9457292 Kodiak, 9461380 Adak, 9462620 Unalaska | one cell each, 4–6 km | 1 | 1.5–2.8 → 2.9–4.0 | 14 + 1 |
+
+The 2′ rows are the same on both 2′ grids (`pacific_2m`, `pacific_2m_r3`).
+
+Seven DARTs also move: 41420, 41424, 41425, 42407, 42408, 42409 and 44402, plus 41421 at 8′. They lie in the
+grid's Atlantic water north of Puerto Rico, which the closed Central American isthmus separates from the Pacific
+(140,725 cells at 4′). The new rule finds no ocean cell within 12 cells of them, so it would place them outside the
+grid.
+
+**None of these stations entered an M1 statistic.**
+
+- **Gauges.** Every M1 gauge statistic uses only ok comparisons with observed H2 ≥ 0.3 m. That covers the gate's
+  and M1a's Aida K and κ, the LOEO site-factor fits, σ_site (one-way 0.56, decision 9; two-way 0.38, decision 11),
+  the residual export and the prospective gauge pairs. Observed H2 does not depend on the model cell. The highest
+  observed H2 at a moved gauge in any M1 event is 0.264 m (Bitung, Tohoku); Malakal's is 0.127 m and Petropavlovsk's
+  0.108 m. King Cove, Kodiak, Adak and Unalaska are not the scored gauge of any zone in any M1 event. So no affected
+  pair was counted, and none was left out that a correct cell would have let in.
+- **The defect itself.** Petropavlovsk in Kamchatka 2025 shows it: the 4′ and 2′ ponds take the source's own
+  uplift and give model H2 0.010–0.119 m against 0.061 m observed. That is below the floor, so it is in no
+  statistic.
+- **DARTs.** Every moved DART has status "model signal < 1 mm" in every run, so no DART statistic used it: not
+  M1b's cleaned first-wave peaks, the point-source target, the prospective rule, nor the residual export's DARTs and
+  arrivals. Under the new rule they would be outside the grid, which also leaves them out.
+- **The statistic files.** None carries a moved gauge with observed H2 ≥ 0.3 m or a moved DART: `gate*.json`,
+  `gate_gauges_pacific_2m_sf0.985.json`, `m1a*.json`, `m1b.json`, the prospective and point-source results,
+  `residuals_m1a.npz` (`e5b009b5b713…`) and its summary. The provisional site-factor tables on main (4′ and 8′) have
+  no factor for any moved gauge. Petropavlovsk, Bitung and Malakal fall back to the global factor, which is fitted
+  from other gauges' pairs.
+
+No M1 number changes, and no rerun is needed. One related difference: M2's receivers also place a DART that lies
+just west of the grid's western edge (56001) inside the grid, where M1 counts it outside. That is a separate
+convention, not a cut-off cell, and M1 never used such a DART.
+
+Outputs: `data/v2/m1/receiver_audit.json` (the box's runs; SHA-256 `f775b1c2f180…`) and
+`data/v2/m1/receiver_audit_first_slice.json` (the first slice; `9127585b1216…`).
+
+```sh
+python -I scripts/v2_m1_receiver_audit.py                         # box: every run under runs/v2
+python -I scripts/v2_m1_receiver_audit.py --roots runs/v2/hindcast \
+    --out data/v2/m1/receiver_audit_first_slice.json              # local first-slice runs
+```
+
 ## Round 4 (2026-12-18): M1a from published sources, M1b source scatter
 
 **Verdict: M1a fails on one criterion, the share of DART first-wave peaks within 20%: 30 of 56 (54%) against
