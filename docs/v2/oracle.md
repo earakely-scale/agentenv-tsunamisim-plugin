@@ -1314,3 +1314,84 @@ $P report --out runs/catconv2            # writes runs/catconv2/report.json
 **Cost estimate.** Each episode takes about 35 s of CPU: about 5 s to generate, 24 s for the oracle and 3–5 s to play.
 So 2,000 episodes take about 20 CPU-hours: 20–30 min on 64 cores, if memory allows about 2 GB per worker. On Linux
 the workers share the store and the catalogue through fork. SBC reuses the season's first 500 oracle files.
+
+## Scoring model runs
+
+A model plays a season through V1's runner and is scored by regret from the season's oracle tables, beside the
+references on the same episodes.
+
+- **Runner** (`scripts/run_episode.py`, docs/runner.md "V2 seasons"). `--data-root <season>/root` plays the season's
+  episodes; the oracle, the manifest and `rows/` sit outside the data root, so no tool can read them. The model gets
+  V1's twelve desk tools and nothing else (no web, fetch or code tool; the only network traffic is to `--base-url`),
+  V1's caps and context policy, and the V2 Tier-1 prompt `p5-v2t1` (decision 6: a simulated earthquake on real
+  instrument records, judged on the simulated wave, a solo desk with no bulletins). Each log records the prompt
+  version, the world and the SHA-256 of the data root's events.json.
+- **`v2_season_report.py pick`** prints episode ids for `--events`: the first `--n` in index order. Draws are
+  independent, so that is a random sample of the season. `--strata threat,advisory` (from `play`'s rows) keeps only
+  those episodes; such a pick is not a random sample, so read the model against the references on the same rows.
+- **`v2_season_report.py score-logs`** reads a run directory's episode logs (one tag, or each tag in turn). It checks
+  that every log is an episode of the season, played on its data root (the events.json hash) and on the oracle's
+  minute grid. For each log it gives the regret (`regret.log_regret`, the same weights and level matrix as `play`), the
+  realised V1 cost rescored against the season's truth, the references' regret from `play`'s rows (without a row,
+  R0's regret from the tables: idle issues nothing), tokens, the proxy's cost and wall time. It pools
+  ρ(model) = ΣR(model) / ΣR(R0) over the model's finished episodes (end `horizon`, `turn_cap` or `tool_cap`, no error),
+  with ρ(R1), ρ(R2), ρ(R3) and ρ(bayes) on the same rows, delta-method standard errors and V1 skill S. It writes
+  `<season>/models/<label>.json` and prints the per-episode table. A dry-run season's files say DRY RUN.
+- **`report`** adds every scored model to report.json (`models`), so the headroom gate and the models sit in one file.
+
+**Commands for the season** (S is the season name, e.g. m2t1; the generate and play lines are the ones in "Commands"
+above, with whatever mode and catalogue the oracle work settles on):
+
+```
+# 1. on the box: generate, merge, play the references and the Bayes policy, report
+.venv/bin/python -I scripts/v2_generate_season.py generate --season S --seed <private> --n 2000 ... --workers 60
+.venv/bin/python -I scripts/v2_generate_season.py merge --season S
+.venv/bin/python -I scripts/v2_season_report.py play --season S --workers 60
+.venv/bin/python -I scripts/v2_season_report.py report --season S
+
+# 2. where the models run: the season directory (root/, oracle/ or refined/, manifest.json, rows/) must be there
+EV=$(.venv/bin/python -I scripts/v2_season_report.py pick --season S --n 100)
+for M in gpt-6.1-terra anthropic/claude-opus-5-5; do
+  T=$(basename $M)
+  TSUNAMI_API_KEY="$(cat <key file outside the repo>)" .venv/bin/python -I scripts/run_episode.py --model $M \
+      --base-url https://litellm-proxy.ml.scale.com/v1 --reasoning-effort high \
+      --data-root runs/v2/seasons/S/root --events "$EV" --run S-$T --tag $T --parallel 8 --resume --progress
+done
+
+# 3. score each run by regret, then the combined report
+for T in gpt-6.1-terra claude-opus-5-5; do
+  .venv/bin/python -I scripts/v2_season_report.py score-logs --season S --runs runs/S-$T --tag $T
+done
+.venv/bin/python -I scripts/v2_season_report.py report --season S      # report.json: gate, references, models
+```
+
+`--resume` re-runs only the episodes without a finished log, so step 2 can be repeated after an interruption; run
+step 3 after it. `score-logs` warns if a log was played with another prompt, carries no events.json hash, or has a
+realised cost that differs from the rescore.
+
+### DRY RUN smk3: smoke test of the path (2026-12-20, local; not a result, n = 3)
+
+Season smk3: catalogue mode with the layer, the 8′ store and the 8′ 20,000-row catalogue, seed 7, six episodes
+(three threat, two advisory, one null by R0's stratum), generated on two workers in about 2.6 minutes with the
+discrepancy model left out of the inputs by a local driver (with it in, below). `play` (R0–R3, bayes) took 10 s;
+the six-row report has ρ(R1) 18.8, ρ(R2) 1.75, ρ(R3) 0.71. Both models played the three threat episodes
+(`pick --n 3 --strata threat`) at reasoning effort high, three episodes in parallel, through the proxy:
+
+| episode | R0 (idle) | R3 | terra R | terra C | Opus R | Opus C | C_idle |
+|---|---|---|---|---|---|---|---|
+| 57ce389b8b9a (Mw 7.6) | 0.412 | 0.412 | 0.191 | 0.226 | 0.198 | 0.233 | 0.448 |
+| 74e1199d5c8f (Mw 8.7) | 7.488 | 7.489 | 21.293 | 21.391 | 9.873 | 9.970 | 7.585 |
+| 28db3f9a962e (Mw 8.7) | 204.614 | 142.324 | 132.082 | 135.007 | 103.616 | 107.930 | 208.934 |
+
+ρ on these three rows: gpt-6.1-terra 0.723 (SE 0.129), claude-opus-5-5 0.535 (SE 0.048), R3 0.707, R2 1.650, R1 9.14;
+bayes is 0 by construction (it plays the tables' argmin). Every episode ran to the 24 h horizon with no API error
+or retry, and every realised cost agreed with the rescore. Both models were worse than idle on 74e1 (terra mostly
+by false alarms). Per episode, terra used 12.2 M prompt tokens (77 % cache reads), 41 k completion tokens, 290
+model calls and 1,026 s of wall time; Opus used 6.9 M prompt tokens (81 % cache reads), 92 k completion tokens,
+193 model calls and 1,040 s. Wall time is almost all API time. The proxy sends no cost header and its model-info
+routes are closed, so the logs carry no USD; at Anthropic's list price for claude-opus-5-5 (cache writes taken at
+1.25 times input) Opus comes to about 9.5 USD an episode, 3.4 to 15 by episode.
+
+Generation with the discrepancy model in the inputs (the default) and this catalogue, which has no zone_disc
+meta, did not finish one episode in about 15 CPU-minutes per worker (a 2,000-row cut: none in 8 minutes); without
+it an episode took 38 s, 31 s of it the oracle. Whatever the season's inputs are, time one episode before the run.

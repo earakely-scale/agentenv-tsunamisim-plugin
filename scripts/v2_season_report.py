@@ -14,11 +14,20 @@ Stages:
           replay). A season generated with --dry-run is labelled DRY RUN everywhere.
   sbc     simulation-based calibration of P(Y >= theta) (oracle.reliability) over the first --max-n episodes at
           fixed minutes after the origin -> <season>/sbc.json. The gate: every decile within +-0.03.
+  pick    episode ids for model runs (scripts/run_episode.py --events): the first --n in manifest order (draws are
+          independent, so that is a random sample), optionally only those of some strata (needs play's rows).
+  score-logs  the episode logs of a model run (scripts/run_episode.py --data-root <season>/root) scored by regret
+          from the season's oracle tables, beside the references' regret on the same episodes (play's rows) and
+          V1's realised cost -> <season>/models/<label>.json: per-episode table, rho(model) = sum R(model) /
+          sum R(R0) pooled over the model's finished episodes with R0..R3 and bayes on the same rows, V1 skill,
+          tokens, cost and wall time. ``report`` adds every scored model to report.json.
 
 Usage:
   .venv/bin/python -I scripts/v2_season_report.py play --season S [--workers k] [--policies R0,R1,R2,R3,bayes]
   .venv/bin/python -I scripts/v2_season_report.py report --season S
   .venv/bin/python -I scripts/v2_season_report.py sbc --season S [--max-n 500]
+  .venv/bin/python -I scripts/v2_season_report.py pick --season S --n 50 [--strata threat,advisory]
+  .venv/bin/python -I scripts/v2_season_report.py score-logs --season S --runs runs/<run> [--tag T] [--label L]
 """
 
 from __future__ import annotations
@@ -39,7 +48,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from tsunamisim_core import data as D
 from tsunamisim_core import references as REF
 from tsunamisim_core import scoring
-from tsunamisim_core.logs import episode_log, write_log
+from tsunamisim_core.logs import episode_log, rescore_log, write_log
 from tsunamisim_core.session import Session
 from tsunamisim_v2 import eventdir as E
 from tsunamisim_v2 import oracle as O
@@ -48,7 +57,9 @@ from tsunamisim_v2 import regret as RG
 SEASONS = ROOT / "runs" / "v2" / "seasons"
 POLICIES = ("R0", "R1", "R2", "R3", "bayes")
 GATE_RHO_R3 = 0.25
-REPORT_VERSION = "v2-season-report-2"
+REPORT_VERSION = "v2-season-report-3"
+SCORE_LOGS_VERSION = "v2-score-logs-1"
+FINISHED = ("horizon", "turn_cap", "tool_cap")      # scripts/run_episode.py: an episode that ran to its end
 
 
 def log(msg: str) -> None:
@@ -163,6 +174,13 @@ def play(season_dir: Path, policies=POLICIES, workers: int = 1, settings: dict |
     return len(rows)
 
 
+def season_label(man: dict) -> str:
+    """DRY RUN for a season generated with --dry-run (every number from it is labelled so)."""
+    if man.get("dry_run"):
+        return "DRY RUN"
+    return "DEBUG (catalogue mode)" if man["season"]["mode"] == "catalogue" else "season"
+
+
 def report(season_dir: Path) -> dict:
     man = json.loads((season_dir / "manifest.json").read_text())
     dry = bool(man.get("dry_run"))
@@ -170,7 +188,7 @@ def report(season_dir: Path) -> dict:
     rows.sort(key=lambda r: r["index"])
     pols = [p for p in POLICIES if rows and all(p in r["policies"] for r in rows)]
     rr = [{p: r["policies"][p]["R"] for p in pols} for r in rows]
-    label = "DRY RUN" if dry else ("DEBUG (catalogue mode)" if man["season"]["mode"] == "catalogue" else "season")
+    label = season_label(man)
     out = {"report_version": REPORT_VERSION, "label": label, "dry_run": dry,
            "season": man["season"]["season"], "mode": man["season"]["mode"], "n_episodes_manifest": man["n_episodes"],
            "n_rows": len(rows), "policies": pols}
@@ -199,6 +217,7 @@ def report(season_dir: Path) -> dict:
     out["strata"] = {s: sum(1 for r in rows if r["policies"]["R0"]["stratum"] == s) for s in ("threat", "advisory",
                                                                                              "null")}
     out["oracle_quality"] = oracle_quality(season_dir, man)
+    out["models"] = models_summary(season_dir)
     return out
 
 
@@ -254,9 +273,251 @@ def sbc(season_dir: Path, max_n: int = 500) -> dict:
             "note": "DRY RUN: not a gate result" if dry else "oracle SBC gate: every judged decile within +-0.03"}
 
 
+# ------------------------------------------------------------------------------- model runs
+
+def pick(season_dir: Path, n: int, strata: list[str] | None = None, start: int = 0) -> list[str]:
+    """Episode ids for a model run: the first n in manifest (index) order from ``start``, optionally only those whose
+    played R0 row has one of ``strata`` (V1's threat / advisory / null; needs ``play``). A filtered pick is not a
+    random sample of the season: compare a model with the references on the same rows (``score-logs`` does)."""
+    man = json.loads((season_dir / "manifest.json").read_text())
+    out = []
+    for m in sorted(man["episodes"], key=lambda r: r["index"])[start:]:
+        if len(out) >= n:
+            break
+        if strata:
+            rp = season_dir / "rows" / f"{m['episode_id']}.json"
+            if not rp.exists():
+                raise SystemExit(f"{m['episode_id']}: no played row (run play first, or pick without --strata)")
+            if json.loads(rp.read_text())["policies"]["R0"]["stratum"] not in strata:
+                continue
+        out.append(m["episode_id"])
+    return out
+
+
+def read_run(runs_dir: Path) -> tuple[dict[str, list[dict]], dict[tuple[str, str], dict]]:
+    """A run directory of scripts/run_episode.py: its episode logs grouped by tag, and its results.jsonl rows by
+    (event_id, tag), the last row winning (a resumed episode)."""
+    logs: dict[str, list[dict]] = {}
+    for p in sorted((runs_dir / "episodes").glob("*.json")):
+        lg = json.loads(p.read_text())
+        logs.setdefault(lg["tag"], []).append(lg)
+    res: dict[tuple[str, str], dict] = {}
+    rp = runs_dir / "results.jsonl"
+    if rp.exists():
+        for line in rp.read_text().splitlines():
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue                    # a torn line from a killed process
+            res[(r.get("event_id"), r.get("tag"))] = r
+    return logs, res
+
+
+def score_log(season_dir: Path, mrow: dict, lg: dict) -> dict:
+    """One model episode log against the season: regret from the oracle's tables (``regret.log_regret``, the same
+    weights and level matrix as ``play_episode``) and V1's realised cost against the episode's truth."""
+    root = season_dir / "root"
+    eid = mrow["episode_id"]
+    if lg["event"]["event_id"] != eid:
+        raise ValueError(f"log of {lg['event']['event_id']} given for {eid}")
+    res = O.read_result(oracle_path(season_dir, mrow))
+    zones = D.load_zones(root)
+    zone_ids = [z["zone_id"] for z in zones]
+    if zone_ids != res.zone_ids:
+        raise ValueError(f"{eid}: zones.json order differs from the oracle's zones")
+    ec = res.ec(O.Weights.from_zones(zones, zone_ids))
+    r = RG.log_regret(lg, ec, zone_ids, res.t_grid)
+    sc = rescore_log(lg, root)
+    logged = (lg.get("score") or {}).get("C")
+    return {"R": r["R"], "EC": r["EC_policy"], "EC_bayes": r["EC_bayes"], "n_minutes_off_bayes":
+            r["n_minutes_off_bayes"], "C": sc["C"], "C_idle": sc["C_idle"], "miss": sc["miss"], "fa": sc["fa"],
+            "fa_zone_hours": sc["fa_zone_hours"], "stratum": sc["stratum"],
+            "C_logged_agrees": None if logged is None else bool(abs(logged - sc["C"]) <= 1e-9 * max(1.0, abs(sc["C"])))}
+
+
+def _refs(season_dir: Path, mrow: dict) -> dict:
+    """The references' regret and realised cost on one episode from play's row. Without a row, R0 alone: idle issues
+    nothing, so its regret is that of the all-zero level matrix."""
+    rp = season_dir / "rows" / f"{mrow['episode_id']}.json"
+    if rp.exists():
+        row = json.loads(rp.read_text())
+        return {p: {"R": v["R"], "C": v["C"], "C_idle": v["C_idle"], "stratum": v["stratum"], "fa": v["fa"],
+                    "fa_zone_hours": v["fa_zone_hours"]} for p, v in row["policies"].items()}
+    res = O.read_result(oracle_path(season_dir, mrow))
+    zones = D.load_zones(season_dir / "root")
+    ec = res.ec(O.Weights.from_zones(zones, res.zone_ids))
+    return {"R0": {"R": RG.regret_of_levels(ec, np.zeros((ec.shape[0], ec.shape[2]), np.int8))["R"]}}
+
+
+def pool_model(eps: list[dict]) -> dict:
+    """rho(model) and the references' rho over the same episodes (each episode's R0 the baseline), V1 skill S."""
+    refs = [p for p in POLICIES if eps and all(p in e["refs"] for e in eps)]
+    out: dict = {"n": len(eps), "refs": refs}
+    if not eps or "R0" not in refs:
+        out["error"] = "no episodes" if not eps else "no R0 regret"
+        return out
+    rr = [{"model": e["R"], **{p: e["refs"][p]["R"] for p in refs}} for e in eps]
+    rh = RG.rho(rr, ["model", *[p for p in refs if p != "R0"]])
+    out.update(rho=rh["rho"], rho_se=rh["rho_se"], R_total=rh["R"] | {"R0": rh["R_baseline"]},
+               R_mean={k: v / len(eps) for k, v in (rh["R"] | {"R0": rh["R_baseline"]}).items()})
+    keys = ("C", "C_idle", "stratum", "fa", "fa_zone_hours")
+    out["skill"] = {"model": scoring.skill([{k: e[k] for k in keys} for e in eps])["overall"]}
+    for p in refs:
+        if all("C" in e["refs"][p] for e in eps):
+            out["skill"][p] = scoring.skill([{k: e["refs"][p][k] for k in keys} for e in eps])["overall"]
+    out["strata"] = {s: sum(1 for e in eps if e["stratum"] == s) for s in ("threat", "advisory", "null")}
+    return out
+
+
+USAGE_KEYS = ("prompt_tokens", "completion_tokens", "reasoning_tokens", "cached_tokens", "cache_write_tokens", "calls",
+              "api_s", "retries", "api_errors")
+
+
+def usage_totals(eps: list[dict]) -> dict:
+    """Tokens, model calls, API seconds, wall seconds and the proxy's cost (x-litellm-response-cost), in total and per
+    episode; the cost covers only episodes whose every response carried it."""
+    n = len(eps)
+    tot = {k: sum((e.get("usage") or {}).get(k) or 0 for e in eps) for k in USAGE_KEYS}
+    costs = [(e.get("usage") or {}).get("cost_usd") for e in eps]
+    walls = [e.get("wall_s") for e in eps]
+    tot["cost_usd"] = round(sum(c for c in costs if c is not None), 6) if any(c is not None for c in costs) else None
+    tot["n_with_cost"] = sum(c is not None for c in costs)
+    tot["wall_s"] = round(sum(w for w in walls if w is not None), 1) if any(w is not None for w in walls) else None
+    tot["n_with_wall"] = sum(w is not None for w in walls)
+    per = {k: (tot[k] / n if n and tot[k] is not None else None) for k in (*USAGE_KEYS, "cost_usd", "wall_s")}
+    if tot["n_with_cost"]:
+        per["cost_usd"] = tot["cost_usd"] / tot["n_with_cost"]
+    if tot["n_with_wall"]:
+        per["wall_s"] = tot["wall_s"] / tot["n_with_wall"]
+    return {"total": tot, "per_episode": per}
+
+
+def score_logs(season_dir: Path, runs_dir: Path, tag: str | None = None, label: str | None = None) -> list[dict]:
+    """Score every model log of a run directory (one tag, or each tag in turn) against the season; one summary per
+    tag, written to <season>/models/<label>.json (label: the tag unless given)."""
+    man = json.loads((season_dir / "manifest.json").read_text())
+    by_id = {m["episode_id"]: m for m in man["episodes"]}
+    events_sha = (man.get("root_files") or {}).get("events.json")
+    logs, results = read_run(runs_dir)
+    if not logs:
+        raise SystemExit(f"no episode logs under {runs_dir}/episodes")
+    tags = [tag] if tag else sorted(logs)
+    if tag and tag not in logs:
+        raise SystemExit(f"no logs with tag {tag!r} (tags: {', '.join(sorted(logs))})")
+    if label and len(tags) > 1:
+        raise SystemExit(f"--label needs one tag; the run has {', '.join(tags)} (give --tag)")
+    outs = []
+    for tg in tags:
+        unknown = [lg["event"]["event_id"] for lg in logs[tg] if lg["event"]["event_id"] not in by_id]
+        if unknown:
+            raise SystemExit(f"tag {tg}: {len(unknown)} log(s) are not episodes of this season: {unknown[:5]}")
+        eps = []
+        for lg in sorted(logs[tg], key=lambda x: by_id[x["event"]["event_id"]]["index"]):
+            eid = lg["event"]["event_id"]
+            mrow = by_id[eid]
+            hz = lg.get("harness") or {}
+            if hz.get("events_sha256") and events_sha and hz["events_sha256"] != events_sha:
+                raise SystemExit(f"{eid}: the log was played on another data root (events.json hash differs)")
+            rrow = results.get((eid, tg)) or {}
+            e = {"episode_id": eid, "index": mrow["index"], "end_reason": lg.get("end_reason"),
+                 "error": lg.get("error"), "finished": lg.get("end_reason") in FINISHED and not lg.get("error"),
+                 **score_log(season_dir, mrow, lg), "refs": _refs(season_dir, mrow),
+                 "n_products": len(lg["products"]), "n_turns": lg.get("n_turns"),
+                 "n_tool_calls": lg.get("n_tool_calls"), "usage": lg.get("usage"), "wall_s": rrow.get("wall_s"),
+                 "prompt_version": hz.get("prompt_version"), "world": hz.get("world"),
+                 "data_check": ("events.json hash matches" if hz.get("events_sha256") and events_sha else
+                                "no hash in the log")}
+            eps.append(e)
+        fin = [e for e in eps if e["finished"]]
+        warn = []
+        if any(e["world"] != "v2t1" for e in eps):
+            warn.append("some episodes were not played with the V2 Tier-1 prompt (harness.world != v2t1)")
+        if any(e["data_check"] != "events.json hash matches" for e in eps):
+            warn.append("some logs carry no events.json hash: not checked against this season's data root")
+        if any(e["C_logged_agrees"] is False for e in eps):
+            warn.append("some logs' realised cost differs from a rescore against this season's truth")
+        models = sorted({lg.get("model") or lg.get("policy") for lg in logs[tg]})
+        efforts = sorted({str(lg.get("reasoning_effort")) for lg in logs[tg]})
+        out = {"score_logs_version": SCORE_LOGS_VERSION, "label": season_label(man), "dry_run": bool(man.get("dry_run")),
+               "season": man["season"]["season"], "mode": man["season"]["mode"], "model_label": label or tg,
+               "tag": tg, "models": models, "reasoning_effort": efforts, "run": runs_dir.name,
+               "prompt_versions": sorted({str(e["prompt_version"]) for e in eps}),
+               "n_logs": len(eps), "n_finished": len(fin), "warnings": warn,
+               "unfinished": [{"episode_id": e["episode_id"], "end_reason": e["end_reason"], "error": e["error"]}
+                              for e in eps if not e["finished"]],
+               "pooled": pool_model(fin), "pooled_all_logs": pool_model(eps), "usage": usage_totals(eps),
+               "episodes": eps,
+               "note": ("DRY RUN: not a result" if man.get("dry_run") else
+                        "rho pools the model's finished episodes; the references are on the same rows")}
+        name = "".join(c if c.isalnum() or c in "-_." else "_" for c in (label or tg))
+        (season_dir / "models").mkdir(parents=True, exist_ok=True)
+        (season_dir / "models" / f"{name}.json").write_bytes(E.dumps(out, indent=1))
+        outs.append(out)
+    return outs
+
+
+def _f(x, nd: int = 3) -> str:
+    return "-" if x is None else f"{x:.{nd}f}"
+
+
+def model_table(out: dict) -> str:
+    """The per-episode table and the pooled lines of one scored model."""
+    refs = [p for p in ("R0", "R1", "R2", "R3") if any(p in e["refs"] for e in out["episodes"])]
+    head = (f"[{out['label']}] season {out['season']} ({out['mode']}), model {out['model_label']} "
+            f"({', '.join(out['models'])}; effort {', '.join(out['reasoning_effort'])}; prompt "
+            f"{', '.join(out['prompt_versions'])}): {out['n_finished']} of {out['n_logs']} episodes finished")
+    cols = (f"{'episode':24} {'stratum':8} {'end':9} {'R':>8} " + " ".join(f"{'R_' + p:>8}" for p in refs)
+            + f" {'C':>8} {'C_idle':>8} {'turns':>5} {'calls':>5} {'in_tok':>9} {'out_tok':>8} {'usd':>7} {'wall_s':>7}")
+    lines = [head, *(f"WARNING: {w}" for w in out.get("warnings") or []), cols]
+    for e in out["episodes"]:
+        u = e.get("usage") or {}
+        lines.append(f"{e['episode_id'][:24]:24} {e['stratum']:8} {str(e['end_reason'])[:9]:9} {_f(e['R']):>8} "
+                     + " ".join(f"{_f((e['refs'].get(p) or {}).get('R')):>8}" for p in refs)
+                     + f" {_f(e['C']):>8} {_f(e['C_idle']):>8} {e['n_turns'] or 0:>5} {u.get('calls', 0):>5} "
+                     f"{u.get('prompt_tokens', 0):>9} {u.get('completion_tokens', 0):>8} {_f(u.get('cost_usd'), 2):>7} "
+                     f"{_f(e.get('wall_s'), 0):>7}" + (f"  ERROR {str(e['error'])[:60]}" if e.get("error") else ""))
+    pl = out["pooled"]
+    if "rho" in pl:
+        lines.append(f"rho over {pl['n']} finished episodes (R0 = idle is 1): "
+                     + "; ".join(f"{k} {_f(v)} (SE {_f(pl['rho_se'][k])})" for k, v in pl["rho"].items()))
+        lines.append("V1 skill S: " + "; ".join(f"{k} {_f(v['S'])}" for k, v in pl["skill"].items()))
+    else:
+        lines.append(f"rho: {pl.get('error')}")
+    up = out["usage"]["per_episode"]
+    lines.append(f"per episode: {_f(up['prompt_tokens'], 0)} prompt tokens, {_f(up['completion_tokens'], 0)} completion "
+                 f"tokens, {_f(up['calls'], 1)} model calls, {_f(up['cost_usd'], 2)} USD, {_f(up['wall_s'], 0)} s wall")
+    return "\n".join(lines)
+
+
+def models_summary(season_dir: Path) -> dict:
+    """Every scored model of the season (<season>/models/*.json), pooled as score-logs pooled it."""
+    out = {}
+    for p in sorted((season_dir / "models").glob("*.json")):
+        m = json.loads(p.read_text())
+        pl = m["pooled"]
+        out[m["model_label"]] = {"models": m["models"], "tag": m["tag"], "reasoning_effort": m["reasoning_effort"],
+                                 "prompt_versions": m["prompt_versions"], "n_logs": m["n_logs"],
+                                 "n_finished": m["n_finished"], "rho": pl.get("rho"), "rho_se": pl.get("rho_se"),
+                                 "skill": pl.get("skill"), "strata": pl.get("strata"),
+                                 "usage_per_episode": m["usage"]["per_episode"], "label": m["label"]}
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
+    for name in ("pick", "score-logs"):
+        p = sub.add_parser(name)
+        p.add_argument("--season", required=True)
+        p.add_argument("--out", default="", help="season directory (default runs/v2/seasons/<season>)")
+        if name == "pick":
+            p.add_argument("--n", type=int, required=True)
+            p.add_argument("--strata", default="", help="threat,advisory,null (from play's rows)")
+            p.add_argument("--start", type=int, default=0)
+        else:
+            p.add_argument("--runs", required=True, help="a run directory of scripts/run_episode.py")
+            p.add_argument("--tag", default=None)
+            p.add_argument("--label", default=None)
     for name in ("play", "report", "sbc"):
         p = sub.add_parser(name)
         p.add_argument("--season", required=True)
@@ -277,10 +538,20 @@ def main() -> int:
         n = play(sd, a.policies.split(","), a.workers, settings, a.start, a.stop, a.logs)
         log(f"played {n} episodes")
         return 0
+    if a.cmd == "pick":
+        print(" ".join(pick(sd, a.n, [s for s in a.strata.split(",") if s], a.start)))
+        return 0
+    if a.cmd == "score-logs":
+        for out in score_logs(sd, Path(a.runs), a.tag, a.label):
+            print(model_table(out))
+        return 0
     if a.cmd == "report":
         out = report(sd)
         (sd / "report.json").write_bytes(E.dumps(out, indent=1))
         log(json.dumps({k: out.get(k) for k in ("label", "n_rows", "rho", "gate")}, indent=1))
+        for name, m in (out.get("models") or {}).items():
+            log(f"model {name} [{m['label']}]: {m['n_finished']} of {m['n_logs']} finished; rho "
+                + json.dumps({k: (None if v is None else round(v, 4)) for k, v in (m["rho"] or {}).items()}))
         return 0
     out = sbc(sd, a.max_n)
     (sd / "sbc.json").write_bytes(E.dumps(out, indent=1))
