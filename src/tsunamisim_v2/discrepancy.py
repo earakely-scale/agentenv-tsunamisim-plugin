@@ -591,10 +591,16 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
     return out
 
 
-def merge_states(states: list[dict], sizes: list[int]) -> dict:
+_STATE_KEYS = ("rr", "ss", "lp", "Lp", "m", "P", "prev")
+
+
+def merge_states(states: list[dict], sizes: list[int], consume: bool = False) -> dict:
     """One saved filter state for the stacked rows of several calls on the same station data (``states`` from
     ``station_loglik``'s ``save``, all at the same innovation; ``sizes`` their numbers of rows of X, stacked in
-    that order). The residual minutes each state holds are put in one order; the sets must agree."""
+    that order). The residual minutes each state holds are put in one order; the sets must agree.
+
+    The result is filled in place, state by state; with ``consume`` each input's arrays are released once copied
+    (memory: the merged state plus one input at a time, instead of all of them twice)."""
     st = [s for s in states if s.get("started")]
     if len(st) != len(states):
         raise ValueError("cannot merge a filter that has not started")
@@ -605,22 +611,48 @@ def merge_states(states: list[dict], sizes: list[int]) -> dict:
     # than every minute a later innovation needs, which every started filter holds after its last innovation)
     hs = sorted(set.intersection(*[set(s["held"]) for s in st]))
     off = 2 * int(st[0]["nw"])
-    parts = {k: [] for k in ("rr", "ss", "lp", "Lp", "m", "P", "prev")}
-    base = 0
+    meta = {"started": True, "first": min(int(s["first"]) for s in st), "nw": int(st[0]["nw"]),
+            "kmin": min(int(s["kmin"]) for s in st), "i": int(st[0]["i"]), "Jcur": int(st[0]["Jcur"]),
+            "held": list(hs), "max_dropped": max(int(s["max_dropped"]) for s in st)}
+    ns = off + len(hs)
+    npair = sum(int(s["rr"].size) for s in st)
+    nrow = sum(int(s["prev"].size) for s in st)
+    out = {k: np.empty((nrow if k == "prev" else npair,) + ((ns,) if k == "m" else (ns, ns) if k == "P" else ()),
+                       np.result_type(*[s[k] for s in st]))
+           for k in _STATE_KEYS}
+    base = a = ap = 0
     for s, n in zip(st, sizes, strict=True):
+        k = int(s["rr"].size)
         perm = np.r_[np.arange(off), off + np.array([s["held"].index(h) for h in hs], np.int64)].astype(np.int64)
-        parts["rr"].append(s["rr"] + base)
-        parts["ss"].append(s["ss"])
-        parts["lp"].append(s["lp"])
-        parts["Lp"].append(s["Lp"])
-        parts["m"].append(s["m"][:, perm])
-        parts["P"].append(s["P"][:, perm[:, None], perm[None, :]])
-        parts["prev"].append(s["prev"])
+        same = perm.size == s["m"].shape[1] and bool(np.all(perm == np.arange(perm.size)))
+        out["rr"][a:a + k] = s["rr"] + base
+        for key in ("ss", "lp", "Lp"):
+            out[key][a:a + k] = s[key]
+        out["m"][a:a + k] = s["m"] if same else s["m"][:, perm]
+        out["P"][a:a + k] = s["P"] if same else s["P"][:, perm[:, None], perm[None, :]]
+        out["prev"][ap:ap + s["prev"].size] = s["prev"]
+        ap += int(s["prev"].size)
+        a += k
         base += int(n)
-    out = {k: np.concatenate(v) for k, v in parts.items()}
-    out.update(started=True, first=min(int(s["first"]) for s in st), nw=int(st[0]["nw"]),
-               kmin=min(int(s["kmin"]) for s in st), i=int(st[0]["i"]), Jcur=int(st[0]["Jcur"]), held=list(hs),
-               max_dropped=max(int(s["max_dropped"]) for s in st))
+        if consume:
+            for key in _STATE_KEYS:
+                s[key] = None
+    out.update(meta)
+    return out
+
+
+def resume_slice(state: dict, a: int, b: int) -> dict | None:
+    """``resume_subset(state, arange(a, b))`` as views, without a copy, when the state's pairs are in row order (as
+    ``station_loglik``, ``merge_states`` and ``resume_subset`` leave them); None otherwise."""
+    if not state.get("started"):
+        return dict(state)
+    rr = state["rr"]
+    if rr.size > 1 and not bool(np.all(rr[1:] >= rr[:-1])):
+        return None
+    lo, hi = int(np.searchsorted(rr, a, side="left")), int(np.searchsorted(rr, b, side="left"))
+    out = dict(state)
+    out.update(rr=rr[lo:hi] - a, ss=state["ss"][lo:hi], lp=state["lp"][lo:hi], Lp=state["Lp"][lo:hi],
+               m=state["m"][lo:hi], P=state["P"][lo:hi], prev=state["prev"][a:b])
     return out
 
 

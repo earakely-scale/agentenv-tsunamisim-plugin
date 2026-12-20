@@ -211,13 +211,16 @@ def _bound(path: str | None) -> int | None:
 
 
 def run(out: Path, start: int, stop: int, workers: int, sizes=SIZES, prune: float = PRUNE_NATS,
-        reverse: bool = False, bound_file: str | None = None) -> None:
+        reverse: bool = False, bound_file: str | None = None, cap_file: str | None = None) -> None:
     """The episodes [start, stop) without a row, in ascending order (descending with ``reverse``), ``workers`` at a
     time. With ``bound_file``, two machines share the range without computing a row twice: the ascending one takes
     only episodes below the file's number B, the descending one only those at or above it. An episode is submitted
     when a worker is free, after the file is read again (so B can be moved while both run, into the gap between the
     two "submit" frontiers in their logs) and after its row is checked for again (a row copied in since the start is
-    skipped)."""
+    skipped). With ``cap_file``, at most min(workers, the file's number) episodes are in flight, read again before
+    each submission and at least once a minute: on a shared machine the pool is forked at its full size (an idle
+    forked worker costs little) and the number running is raised or lowered without stopping the episodes in
+    flight."""
     idx = [i for i in range(start, stop)
            if not (out / "rows" / f"{G.episode_id(SEASON, SEED, i)}.json").exists()]
     if reverse:
@@ -226,6 +229,10 @@ def run(out: Path, start: int, stop: int, workers: int, sizes=SIZES, prune: floa
     def allowed(i: int) -> bool:
         b = _bound(bound_file)
         return b is None or (i >= b if reverse else i < b)
+
+    def cap() -> int:
+        c = _bound(cap_file)
+        return workers if c is None else max(1, min(workers, c))
 
     t0 = time.time()
     if workers <= 1:
@@ -245,7 +252,7 @@ def run(out: Path, start: int, stop: int, workers: int, sizes=SIZES, prune: floa
 
         def submit() -> None:
             nonlocal nxt
-            while len(futs) < workers and nxt < len(idx) and allowed(idx[nxt]):
+            while len(futs) < cap() and nxt < len(idx) and allowed(idx[nxt]):
                 i = idx[nxt]
                 nxt += 1
                 if (out / "rows" / f"{G.episode_id(SEASON, SEED, i)}.json").exists():
@@ -255,7 +262,7 @@ def run(out: Path, start: int, stop: int, workers: int, sizes=SIZES, prune: floa
 
         submit()
         while futs:
-            done, _ = cf.wait(futs, return_when=cf.FIRST_COMPLETED)
+            done, _ = cf.wait(futs, timeout=60 if cap_file else None, return_when=cf.FIRST_COMPLETED)
             broken = False
             for f in done:
                 i = futs.pop(f)
@@ -562,6 +569,8 @@ def main() -> int:
             p.add_argument("--reverse", action="store_true", help="descending order")
             p.add_argument("--bound-file", default=None,
                            help="split [start, stop) with another machine at the number in this file (run's doc)")
+            p.add_argument("--cap-file", default=None,
+                           help="at most this file's number of episodes in flight, read again as it runs (run's doc)")
         if name in ("validate", "cost"):
             p.add_argument("--n", type=int, default=2)
         if name != "report":
@@ -588,7 +597,7 @@ def main() -> int:
         G.merge(cfg.dir)
         return 0
     if a.cmd == "run":
-        run(out, a.start, a.stop, a.workers, sizes, a.prune, a.reverse, a.bound_file)
+        run(out, a.start, a.stop, a.workers, sizes, a.prune, a.reverse, a.bound_file, a.cap_file)
         return 0
     side_runs(out, a.cmd, a.n, a.workers, sizes, a.prune)
     return 0
