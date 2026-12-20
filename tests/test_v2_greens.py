@@ -171,26 +171,79 @@ def _load_script(name):
     return mod
 
 
-def test_dart_just_west_of_the_grid_edge_is_placed_inside():
-    d = 0.2
-    z = np.full((20, 30), -4000.0)                     # all water: the west edge column is wet
-    g = Grid(z=z, lon0=150.0, lat0=40.0, d=d)
-    model = LinearSWE(g)
-    st, note = greens._locate_dart(model, "w", 42.0, 150.0 - 0.3)       # 1.5 cells west of the edge
-    assert st is not None and st.i == 0 and st.j == 10 and "west of the grid" in note
-    assert abs(st.offset_km - faults.gc_km(42.0, 149.7, 42.0, 150.0)) < 1e-6
-    assert model.locate("w", 42.0, 150.0 - 0.3) is None                # the plain index wraps it away
-    st, note = greens._locate_dart(model, "far", 42.0, 150.0 - 12.0)    # far outside: still outside
-    assert st is None and note is None
-    st, note = greens._locate_dart(model, "in", 42.0, 151.0)            # inside: unchanged
-    assert note is None and (st.j, st.i) == (model.locate("in", 42.0, 151.0).j, model.locate("in", 42.0, 151.0).i)
+def _open_basin():
+    """All water, 20 x 30 cells of 0.2 deg from (40 N, 150 E): the cell-face extent is 149.9-155.9 E, 39.9-43.9 N."""
+    return LinearSWE(Grid(z=np.full((20, 30), -4000.0), lon0=150.0, lat0=40.0, d=0.2))
 
 
-def test_committed_receivers_include_the_real_day_darts():
-    for grid in ("pacific_4m", "pacific_4m_c2"):
-        rec = json.loads((greens.DATA_GREENS / f"receivers_{grid}.json").read_text())["receivers"]
-        stations = {r["station"] for r in rec if r["kind"] == "dart"}
-        assert {"21346", "21347", "21348", "46451", "46452", "56001"} <= stations
+def test_a_point_west_of_the_edge_column_centre_is_placed_only_inside_the_extent():
+    model = _open_basin()
+    ocean = greens.ocean_mask(model)
+    # 0.3 cell west of the edge column's centre: inside the extent (cell 0); M1's index wraps it 360 degrees away
+    assert greens.in_extent(model.grid, 42.0, 150.0 - 0.06) and model.locate("w", 42.0, 150.0 - 0.06) is None
+    st = greens.locate_ocean(model, ocean, "w", 42.0, 150.0 - 0.06)
+    assert (st.j, st.i) == (10, 0) and abs(st.offset_km - faults.gc_km(42.0, 149.94, 42.0, 150.0)) < 1e-9
+    # 0.7 cell west: outside the extent, not placed (no clamping, no search past the edge), on every side
+    for la, lo in ((42.0, 150.0 - 0.14), (39.86, 152.0), (43.94, 152.0), (42.0, 155.0 + 0.94)):
+        assert not greens.in_extent(model.grid, la, lo)
+        assert greens.locate_ocean(model, ocean, "x", la, lo) is None
+        assert greens.place(model, ocean, "x", la, lo) == (None, greens.OUTSIDE_EXTENT)
+    assert model.locate("n", 43.94, 152.0) is not None          # M1's locate searches past the northern edge
+    # inside, away from the edges: exactly M1's cell
+    a, b = greens.locate_ocean(model, ocean, "in", 42.0, 151.0), model.locate("in", 42.0, 151.0)
+    assert (a.j, a.i, a.offset_km) == (b.j, b.i, b.offset_km)
+
+
+def test_a_cell_on_or_next_to_an_open_edge_is_not_placed():
+    model = _open_basin()
+    ocean = greens.ocean_mask(model)
+    assert greens.EDGE_MARGIN_CELLS == 2
+    for la, lo, cell in ((42.0, 150.0 - 0.06, (10, 0)), (42.0, 150.2, (10, 1)), (40.0, 152.0, (0, 10)),
+                         (43.6, 152.0, (18, 10)), (42.0, 155.8, (10, 29))):
+        st, why = greens.place(model, ocean, "e", la, lo)
+        assert why == greens.AT_OPEN_EDGE and (st.j, st.i) == cell
+    st, why = greens.place(model, ocean, "ok", 42.0, 150.4)       # two cells in: placed
+    assert why is None and (st.j, st.i) == (10, 2)
+    shut = LinearSWE(model.grid, open_boundary=False)              # no open edge, no margin
+    assert greens.edge_cells(shut, 10, 0) is None
+
+
+def test_committed_receivers_drop_56001_at_the_edge_and_keep_the_atlantic_darts_out():
+    """56001 lies in the western edge column at 4' and 8' and is listed under outside (it stays a real-day pool
+    station; the oracle's dart_receiver then finds no row for it). The Atlantic DARTs north of Puerto Rico stay under
+    "Atlantic basin", before any placement."""
+    atlantic = {"41420", "41424", "41425", "42407", "42408", "42409", "44402", "41421"}
+    for grid, n, cell in (("pacific_4m", 239, [719, 0]), ("pacific_4m_c2", 219, [359, 0])):
+        f = json.loads((greens.DATA_GREENS / f"receivers_{grid}.json").read_text())
+        stations = {r["station"] for r in f["receivers"] if r["kind"] == "dart"}
+        assert f["n"] == len(f["receivers"]) == n and f["counts"]["zone"] == 46 and f["counts"]["gauge"] == 62
+        assert {"21346", "21347", "21348", "46451", "46452"} <= stations and "56001" not in stations
+        edge = [o for o in f["outside"] if o["reason"] == greens.AT_OPEN_EDGE]
+        assert [(o["station"], o["cell"]) for o in edge] == [("56001", cell)]
+        assert not stations & atlantic
+        out_atl = {o["station"]: o["reason"] for o in f["outside"] if o.get("station") in atlantic}
+        assert set(out_atl) == atlantic and set(out_atl.values()) == {"Atlantic basin"}
+        assert all("note" not in r for r in f["receivers"])
+        assert f["placement"]["edge_margin_cells"] == greens.EDGE_MARGIN_CELLS
+
+
+def test_prune_drops_the_receivers_the_file_no_longer_holds():
+    rec = [{"id": "dart:a:1:1", "kind": "dart"}, {"id": "dart:c:3:3", "kind": "dart"}, {"id": "g1", "kind": "gauge"},
+           {"id": "zone:Z", "kind": "zone"}]
+    G = np.arange(2 * 3 * 4, dtype=np.float32).reshape(2, 3, 4)
+    arrays = {"G_dart": G, "ids_dart": np.array(["dart:a:1:1", "dart:b:2:0", "dart:c:3:3"]),
+              "G_gauge": G[:, :1], "ids_gauge": np.array(["g1"]), "G_zone": G[:, 2:], "ids_zone": np.array(["zone:Z"]),
+              "t_s": np.arange(4.0)}
+    out, removed = greens.prune_arrays(arrays, rec)
+    assert removed == ["dart:b:2:0"] and list(out["ids_dart"]) == ["dart:a:1:1", "dart:c:3:3"]
+    assert np.array_equal(out["G_dart"], G[:, [0, 2]]) and np.array_equal(out["G_gauge"], arrays["G_gauge"])
+    old_ids = ["dart:a:1:1", "dart:b:2:0", "dart:c:3:3", "g1", "zone:Z"]
+    eta = np.arange(5.0)[:, None] * np.ones(4)
+    assert np.array_equal(greens.prune_rows(eta, old_ids, rec)[:, 0], [0.0, 2.0, 3.0, 4.0])
+    with pytest.raises(ValueError):
+        greens.prune_arrays(arrays, rec + [{"id": "dart:new:9:9", "kind": "dart"}])     # not in the pack
+    with pytest.raises(ValueError):
+        greens.prune_arrays(arrays, [rec[1], rec[0]] + rec[2:])                            # another order
 
 
 # ------------------------------------------------------------------ receiver placement: ocean-connected cells

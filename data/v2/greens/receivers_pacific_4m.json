@@ -1,6 +1,6 @@
 {
  "counts": {
-  "dart": 132,
+  "dart": 131,
   "gauge": 62,
   "zone": 46
  },
@@ -15,60 +15,69 @@
   ],
   "tag": "pacific_4m"
  },
- "n": 240,
+ "n": 239,
  "outside": [
   {
    "kind": "dart",
    "lat": 10.165,
    "lon": 88.5,
+   "reason": "outside the grid's extent",
    "station": "23218"
   },
   {
    "kind": "dart",
    "lat": 13.472,
    "lon": 88.998,
+   "reason": "outside the grid's extent",
    "station": "23219"
   },
   {
    "kind": "dart",
    "lat": 14.433,
    "lon": 89.333,
+   "reason": "outside the grid's extent",
    "station": "23220"
   },
   {
    "kind": "dart",
    "lat": 17.333,
    "lon": 89.483,
+   "reason": "outside the grid's extent",
    "station": "23223"
   },
   {
    "kind": "dart",
    "lat": 20.2,
    "lon": 67.333,
+   "reason": "outside the grid's extent",
    "station": "23226"
   },
   {
    "kind": "dart",
    "lat": 6.265,
    "lon": 88.653,
+   "reason": "outside the grid's extent",
    "station": "23227"
   },
   {
    "kind": "dart",
    "lat": 20.764,
    "lon": 65.284,
+   "reason": "outside the grid's extent",
    "station": "23228"
   },
   {
    "kind": "dart",
    "lat": 8.86,
    "lon": 88.55,
+   "reason": "outside the grid's extent",
    "station": "23401"
   },
   {
    "kind": "dart",
    "lat": 9.554,
    "lon": 95.671,
+   "reason": "outside the grid's extent",
    "station": "23461"
   },
   {
@@ -357,9 +366,26 @@
    "lon": -61.664,
    "reason": "Atlantic basin",
    "station": "44403"
+  },
+  {
+   "cell": [
+    719,
+    0
+   ],
+   "kind": "dart",
+   "lat": -14.046,
+   "lon": 110.028,
+   "reason": "on or next to the radiating boundary",
+   "station": "56001"
   }
  ],
+ "outside_reasons": {
+  "Atlantic basin": 41,
+  "on or next to the radiating boundary": 1,
+  "outside the grid's extent": 9
+ },
  "placement": {
+  "edge_margin_cells": 2,
   "h_wall_m": 10.0,
   "n_moved": 3,
   "ocean_cells": 3967155,
@@ -368,7 +394,7 @@
    0
   ],
   "ocean_seed_depth_m": 7093.5,
-  "rule": "nearest ocean-connected wet cell within 12 cells: the solver's wet mask (depth >= h_wall) flood-filled through cell faces from the deepest wet cell on the open edge",
+  "rule": "nearest ocean-connected wet cell within 12 cells: the solver's wet mask (depth >= h_wall) flood-filled through cell faces from the deepest open-edge cell of the largest edge-touching component; only positions inside the grid's cell-face extent, and only cells at least edge_margin_cells from an open (radiating) edge",
   "wet_cells": 4148240
  },
  "receivers": [
@@ -3896,31 +3922,6 @@
     }
    ],
    "station": "55023"
-  },
-  {
-   "depth_m": 5705.314,
-   "i": 0,
-   "id": "dart:56001:719:0",
-   "j": 719,
-   "kind": "dart",
-   "lat": -14.046,
-   "lon": 110.028,
-   "note": "0.58 km west of the grid's western (open) edge",
-   "offset_km": 1.5214,
-   "positions": [
-    {
-     "events": [
-      "2011-03-11-tohoku",
-      "2013-02-06-santa-cruz",
-      "2016-11-13-kaikoura",
-      "2016-12-17-new-ireland",
-      "extra:extra_darts.json"
-     ],
-     "lat": -14.046,
-     "lon": 110.028
-    }
-   ],
-   "station": "56001"
   },
   {
    "depth_m": 5699.0,

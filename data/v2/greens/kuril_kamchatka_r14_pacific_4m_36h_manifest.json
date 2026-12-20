@@ -26,7 +26,10 @@
    "ioc:petr": "read at (1725, 728), one of 3 wet cells of Avacha Bay cut off from the ocean at 4': no tsunami reaches it",
    "zone:RU-KAMCHATKA": "the same cut-off cell (1725, 728) as ioc:petr"
   },
-  "status": "invalid until the receiver patch replaces these rows (option A, every unit run again at the ocean-connected cells; docs/v2/greens.md, 'Receiver patch')"
+  "status": "invalid until the receiver patch replaces these rows (option A, every unit run again at the ocean-connected cells; docs/v2/greens.md, 'Receiver patch')",
+  "to_prune": {
+   "dart:56001:719:0": "in the western edge column, on the radiating boundary: no longer placed (open-edge margin, 2026-12-20); its column is deleted after the patch chain (prune)"
+  }
  },
  "pack": {
   "bytes": 1859772884,
