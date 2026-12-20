@@ -175,10 +175,10 @@ def play(season_dir: Path, policies=POLICIES, workers: int = 1, settings: dict |
 
 
 def season_label(man: dict) -> str:
-    """DRY RUN for a season generated with --dry-run (every number from it is labelled so)."""
-    if man.get("dry_run"):
-        return "DRY RUN"
-    return "DEBUG (catalogue mode)" if man["season"]["mode"] == "catalogue" else "season"
+    """DRY RUN for a season generated with --dry-run (every number from it is labelled so); otherwise "season", in
+    either truth mode. Catalogue truth is the design (PLAN decision 15, approved 2026-12-20), so a catalogue-mode
+    season is a real season, not a debugging run."""
+    return "DRY RUN" if man.get("dry_run") else "season"
 
 
 def report(season_dir: Path) -> dict:
@@ -203,9 +203,7 @@ def report(season_dir: Path) -> dict:
     r3 = rho["rho"].get("R3")
     out["gate"] = {"name": "headroom rho(R3) >= 0.25", "rho_R3": r3,
                    "pass": (r3 is not None and r3 >= GATE_RHO_R3), "n": len(rows),
-                   "note": ("DRY RUN: not a gate result" if dry else
-                            "catalogue mode: not a gate result" if man["season"]["mode"] == "catalogue" else
-                            "on the season as generated")}
+                   "note": "DRY RUN: not a gate result" if dry else "on the season as generated"}
     out["skill"] = {p: scoring.skill([{"C": r["policies"][p]["C"], "C_idle": r["policies"][p]["C_idle"],
                                        "stratum": r["policies"][p]["stratum"], "fa": r["policies"][p]["fa"],
                                        "fa_zone_hours": r["policies"][p]["fa_zone_hours"]} for r in rows])["overall"]
@@ -251,7 +249,8 @@ def oracle_quality(season_dir: Path, man: dict) -> dict:
             "share_minutes_ok": float(np.mean([c["share_minutes_ok"] for c in cert])),
             "first_failing_minute_quantiles": ([float(x) for x in np.quantile(ff, (0.1, 0.5, 0.9))] if ff else None)}
     else:
-        out["se_certificate"] = {"note": "catalogue mode (tests and debugging): the posterior is exact; no certificate"}
+        out["se_certificate"] = {"note": "catalogue mode: the posterior over the catalogue rows is exact; no "
+                                         "importance-sampling certificate"}
     return out
 
 

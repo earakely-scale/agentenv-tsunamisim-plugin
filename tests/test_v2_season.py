@@ -255,3 +255,97 @@ def test_event_mode_residuals_are_relevelled():
     pre = (s1.t < origin) & np.isfinite(s1.e)
     assert np.median(s1.e[pre][-O.DART1_LEVEL_N:]) == pytest.approx(s1.model["mean"], abs=1e-9)
     assert np.all(np.abs(s1.e[np.isfinite(s1.e)] - s1.model["mean"]) < 0.01)
+
+
+def test_season_label_catalogue_truth_is_the_design(toy, tmp_path):
+    """Decision 15 (approved) made catalogue truth the design: a season generated without --dry-run is "season" in
+    either truth mode, with no DEBUG label and a gate note on the season as generated; DRY RUN stays for dry runs."""
+    import shutil
+
+    rep = T.load_script("v2_season_report")
+    for mode in ("catalogue", "continuous"):
+        assert rep.season_label({"dry_run": False, "season": {"mode": mode}}) == "season"
+        assert rep.season_label({"dry_run": True, "season": {"mode": mode}}) == "DRY RUN"
+    sd = tmp_path / "real"
+    shutil.copytree(toy["cfg"].dir, sd)
+    man = json.loads((sd / "manifest.json").read_text())
+    assert man["season"]["mode"] == "catalogue"
+    man["dry_run"] = False
+    (sd / "manifest.json").write_text(json.dumps(man))
+    rep.play(sd, ("R0", "bayes"), 1, {"forecast_module": STUB_FORECAST})
+    out = rep.report(sd)
+    assert out["label"] == "season" and out["mode"] == "catalogue"
+    assert out["gate"]["note"] == "on the season as generated"
+    assert "DEBUG" not in json.dumps(out)
+    assert "catalogue mode" in out["oracle_quality"]["se_certificate"]["note"]
+
+
+def _catalogue_copy(toy, path: Path, **meta) -> Path:
+    from dataclasses import replace
+
+    cat = O.read_catalogue(toy["tmp"] / "cat.npz")
+    O.write_catalogue(path, replace(cat, meta={**cat.meta, **meta}))
+    return path
+
+
+def test_generate_refuses_a_catalogue_the_oracle_cannot_use(toy, tmp_path, monkeypatch):
+    """With the discrepancy model on, a catalogue without the zone_int meta would send the oracle to the exact
+    filter over every row, shift and station (hours per episode): refused before any file is written, except for a
+    dry run on at most EXACT_ORACLE_MAX_ROWS rows (the toys) or with V2_SKIP_ORACLE=1. A catalogue built on another
+    store is refused too."""
+    from dataclasses import replace
+
+    gen = toy["gen"]
+    monkeypatch.delenv("V2_SKIP_ORACLE", raising=False)
+    store_sha = gen.hindcast.sha256_file(toy["store"])
+    base = T.season_config(gen, tmp_path, toy["tmp"] / "cat.npz", toy["store"], out=str(tmp_path / "s"))
+    assert gen.disc_on_inputs(base)
+    gen.check_oracle_inputs(base, store_sha)                    # a dry run on the 10-row toy: allowed
+    real = replace(base, dry_run=False)
+    with pytest.raises(SystemExit, match="no zone_int meta"):
+        gen.generate(real, 0, 1, 1, pool=toy["pool"])
+    assert not (tmp_path / "s").exists()
+    monkeypatch.setattr(gen, "EXACT_ORACLE_MAX_ROWS", 5)
+    with pytest.raises(SystemExit, match="plain catalogue"):
+        gen.check_oracle_inputs(base, store_sha)                # a dry run on more rows than the cap
+    zd = _catalogue_copy(toy, tmp_path / "zd.npz", zone_disc={"version": "toy"})
+    with pytest.raises(SystemExit, match="zone-disc catalogue"):
+        gen.check_oracle_inputs(replace(real, catalogue=str(zd)), store_sha)
+    zi = _catalogue_copy(toy, tmp_path / "zi.npz", zone_int={"version": "v2-zoneint-1"})
+    gen.check_oracle_inputs(replace(real, catalogue=str(zi)), store_sha)
+    gen.check_oracle_inputs(replace(real, inputs={**real.inputs, "discrepancy": ""}), store_sha)
+    monkeypatch.setenv("V2_SKIP_ORACLE", "1")
+    gen.check_oracle_inputs(real, store_sha)
+    other = _catalogue_copy(toy, tmp_path / "other.npz", store_sha256="0" * 64)
+    with pytest.raises(SystemExit, match="another store"):
+        gen.check_oracle_inputs(replace(real, catalogue=str(other)), store_sha)
+
+
+def test_receivers_and_site_factors_follow_the_store(toy, tmp_path):
+    """The 4' store's receivers and site factors are not the 8' (c2) ones: the generator takes the receivers from the
+    store's manifest and the site-factor grid from the receivers' grid tag, and refuses a receivers file whose DART
+    receivers are not rows of the store (the DARTs would drop out of every episode) or a catalogue built with
+    another grid's site factors."""
+    from dataclasses import replace
+
+    gen = toy["gen"]
+    root = Path(__file__).resolve().parents[1]
+    r4 = gen.store_receivers("raw/v2/greens/kuril_kamchatka_r14_pacific_4m_36h/greens.npz")
+    assert r4 == root / "data/v2/greens/receivers_pacific_4m.json"
+    assert gen.site_grid_of(json.loads(r4.read_text())) == "pacific_4m"
+    r8 = gen.store_receivers("raw/v2/greens/kuril_kamchatka_pacific_4m_c2_36h/greens.npz")
+    assert gen.site_grid_of(json.loads(r8.read_text())) == "pacific_4m_c2"
+    assert gen.store_receivers(toy["store"]) is None
+    assert (root / "data/v2/prior/site_factors_pacific_4m.json").exists()
+    ph = gen.Physics(toy["cfg"])
+    assert ph.site_grid == "pacific_4m_c2"
+    rec = [dict(r) for r in ph.receivers]
+    gen.check_receivers(rec, ph.store, "toy", "toy")
+    for r in rec:                                                  # every DART at another cell: another grid's file
+        if r["kind"] == "dart":
+            r["id"] = r["id"].rsplit(":", 1)[0] + ":9999"
+    with pytest.raises(SystemExit, match="receivers are on another grid"):
+        gen.check_receivers(rec, ph.store, "toy", "toy")
+    c4 = _catalogue_copy(toy, tmp_path / "c4.npz", site_grid="pacific_4m")
+    with pytest.raises(SystemExit, match="site factors of grid pacific_4m"):
+        gen.Physics(replace(toy["cfg"], catalogue=str(c4)))

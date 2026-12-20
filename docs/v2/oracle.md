@@ -1265,23 +1265,102 @@ The final-solution layer (fetch writes the pins to `data/v2/magstream/final_erro
 .venv/bin/python -I scripts/v2_final_error.py check --store raw/v2/greens/kuril_kamchatka_pacific_4m_c2_36h/greens.npz
 ```
 
-Real catalogue (once outcomes.npz and the packed greens.npz exist). `generate` uses continuous mode and the layer
-by default:
+**The 4′ Kuril-Kamchatka season on the box** (written 2026-12-20). The season is catalogue truth (decision 15) on a
+zone-int catalogue with the discrepancy model on, as the catalogue-truth convergence run 2 under amendment 1
+(catconv2) runs it, at one catalogue size N: N\* or 2N\* from catconv2's rule. The first season runs with
+v2-oracle-0.5 (AR(2) at DARTs) and says so.
+
+What `generate` checks before the first episode:
+
+- **The catalogue's meta.** With the discrepancy model on (the default), the catalogue must carry the `zone_int` meta
+  (`catalogue --zone-int`). The oracle is then `integrated.run_episode` (v2-oracle-0.5), staged, dropping rows and
+  discrepancy shifts more than 50 nats down. A plain or zone-disc catalogue sends it to `oracle.run_episode` with no
+  pruning: the exact discrepancy filter for every row, shift and station at every minute. That is why the smk3 DRY
+  RUN below did not finish an episode, and on a plain catalogue the tables are only diagnostics. Dry runs on at most
+  100 rows (the toy tests) may still use it; `V2_SKIP_ORACLE=1` writes no tables.
+- **The store.** The catalogue must have been built on the season's store (its `store_sha256`).
+- **Receivers and site factors.** `generate` and `catalogue` take the receivers from the store's manifest
+  (`data/v2/greens/<tag>_manifest.json`; `--receivers` overrides) and the site factors from the receivers' grid
+  (`pacific_4m` at 4′, `pacific_4m_c2` at 8′). Before this fix they always took the 8′ files. On the 4′ store no DART
+  receiver id would have matched, so every DART would have dropped out of every episode without a word, and the
+  gauges would have had the 8′ site factors. Now a receivers file none of whose DART receivers is a row of the store
+  is refused, and so is a catalogue built with another grid's site factors.
+
+Commands, in the box checkout that holds the 4′ store. N is the season's catalogue size; `<private>` is the season
+seed; `W` is the worker count the pilot gives. The box's interpreter is `/opt/tsunamisim/venv/bin/python`: link it as
+`.venv/bin/python` in the checkout, or change the prefix. On 2026-12-20 the store there (sha256 0695628988…, the
+manifest's) had a row for each of the 131 DART receivers in `receivers_pacific_4m.json` on main.
 
 ```
-.venv/bin/python -I scripts/v2_generate_season.py catalogue \
-    --catalogue-dir raw/v2/catalogue/kuril_kamchatka_pacific_4m_c2_36h_n20000_s20261219 \
-    --store raw/v2/greens/kuril_kamchatka_pacific_4m_c2_36h/greens.npz --out raw/v2/oracle/catalogue_n20000.npz
-.venv/bin/python -I scripts/v2_generate_season.py generate --season m2t1 --seed <private> --n 2000 \
-    --catalogue raw/v2/oracle/catalogue_n20000.npz --store raw/v2/greens/kuril_kamchatka_pacific_4m_c2_36h/greens.npz \
-    --workers 60
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+TAG=kuril_kamchatka_r14_pacific_4m_36h
+STORE=raw/v2/greens/$TAG/greens.npz              # the patched store, after the receiver patch chain
+# 1. the physics catalogue, nested up to 160k: each step computes only its new rows (docs/v2/catalogue.md). The
+#    oracle catalogue reads scenarios and etas only; outcomes and report are the catalogue's own evidence.
+for n in 40000 80000 160000; do
+  .venv/bin/python -I scripts/v2_build_catalogue.py scenarios etas outcomes report --n $n --extend-from $((n / 2)) \
+      --greens $TAG --basis kuril_kamchatka_r14 --site-grid pacific_4m --workers 36
+done
+# 2. the oracle catalogue: the first N rows of the 160k one (byte for byte the n$N catalogue's rows), the zone_int
+#    meta, and every (row, zone)'s 32 packed prior draws, seeded by row and zone, so they nest too
+.venv/bin/python -I scripts/v2_generate_season.py catalogue --catalogue-dir raw/v2/catalogue/${TAG}_n160000_s20261219 \
+    --store $STORE --zone-int data/v2/discrepancy/discrepancy.json --max-n $N --workers 60 \
+    --out raw/v2/catalogue/oracle_catalogue_r14_n${N}_zi.npz
+# 3. a pilot of one episode per worker, then the rest. An episode is a pure function of the seed and its index,
+#    so the pilot's episodes are the season's.
+GEN=".venv/bin/python -I scripts/v2_generate_season.py generate --season m2t1 --seed <private> --n 2000 \
+    --mode catalogue --catalogue raw/v2/catalogue/oracle_catalogue_r14_n${N}_zi.npz --store $STORE"
+$GEN --start 0 --stop 40 --workers 40 > m2t1_pilot.log 2>&1
+$GEN --start 40 --stop 2000 --workers W > m2t1_gen.log 2>&1
+# 4. merge, play the references and the Bayes policy, report, oracle SBC (the first 500 episodes)
 .venv/bin/python -I scripts/v2_generate_season.py merge --season m2t1
 .venv/bin/python -I scripts/v2_season_report.py play --season m2t1 --workers 60
 .venv/bin/python -I scripts/v2_season_report.py report --season m2t1
 .venv/bin/python -I scripts/v2_season_report.py sbc --season m2t1 --max-n 500
 ```
 
-Run the season only after risk 1 is settled: with plain importance sampling, the certificate will fail.
+During the pilot, watch `free -g` and each worker's peak memory (`VmHWM` in `/proc/<pid>/status`). Its timings are
+in `runs/v2/seasons/m2t1/timing/*.json` (`oracle_s`, `total_s`).
+
+**Time per episode.** Measured on the laptop (Apple M4 Pro, 6 workers on 10 performance cores) over the 559 catconv2
+episodes finished by 19:30Z on 2026-12-20: the 8′ store, v2-oracle-0.5, and the nested 20k/40k/80k pass, which
+costs what 80k alone would. Six episodes that spanned a laptop sleep are left out.
+
+- The oracle took 551 s on average (median 392 s, 90th percentile 1,100 s, 99th 2,220 s, maximum 3,990 s).
+- Generating an episode without its oracle takes about 7 s (1,200 in 1,366 s on 6 workers); playing the references
+  takes about 1 s.
+- The first two stages (to 30 minutes) take 68 % of the oracle's time, and their cost grows with the rows. Roughly,
+  an episode costs 180 s + 370 s × N / 80,000 on the laptop: about 270 s at 20k, 370 s at 40k, 550 s at 80k and
+  920 s at 160k.
+
+On the box (Xeon Platinum 8488C, 32 cores, 64 threads, 123 GB) this oracle has not been timed. A worker on one of a
+core's two busy hyperthreads should run about 2 to 2.5 times slower than on an M4 performance core. The 4′ basis
+also has twice the unit sources, which doubles the part of the cost that multiplies slips by unit series (not in
+the figures below). So, as estimates within about ±50 % (the pilot measures them):
+
+| N | Per episode per worker | 2,000 episodes on 60 workers |
+|---|---|---|
+| 20k | 9–12 min | about 6 h |
+| 40k | 12–16 min | about 8 h |
+| 80k | 19–23 min | about 12 h |
+| 160k | 31–39 min | about 21 h |
+
+On 40 workers the season takes about 20 % longer. The slowest episode takes about 7 times the mean one, so the last
+one can add 1 to 4 hours, by N.
+
+**Workers and threads.** One thread per worker: the oracle is numpy on small arrays, and threads do not help it.
+On Linux the workers fork from the parent, which has loaded the store (1.86 GB at 4′) and memory-maps the zone prior
+draws (1.2 GB at 80k rows, 2.4 GB at 160k), so those pages are shared.
+
+- On the laptop each catconv2 worker holds 1.3–3.5 GB. There every worker is spawned and holds its own copy of the
+  0.83 GB 8′ store, so the private part is roughly 0.5–2.7 GB.
+- Run the pilot with 40 workers. Then set W to the smaller of 60 and (115 GB minus the shared pages) divided by the
+  pilot's largest peak: about 40 at a 2.5 GB peak, about 56 at 1.8 GB.
+- Past 32 workers each extra worker shares a core: going from 32 to 64 workers adds about a quarter more
+  throughput, not double.
+
+Disk: 2,000 episodes take about 8 GB of event files and discrepancy draws (catconv2's 1,200 take 4.9 GB). The
+oracle tables are about 100 KB an episode.
 
 Discrepancy and refinement (decision 15, continued). `fit` reads M1's residual export; `v2_refine.py` writes
 `<season>/refined/<episode>.npz`, which `v2_season_report.py` plays instead of the generator's tables when it covers
@@ -1311,9 +1390,9 @@ $P variant --out runs/catconv2 --n 96 --workers 6
 $P report --out runs/catconv2            # writes runs/catconv2/report.json
 ```
 
-**Cost estimate.** Each episode takes about 35 s of CPU: about 5 s to generate, 24 s for the oracle and 3–5 s to play.
-So 2,000 episodes take about 20 CPU-hours: 20–30 min on 64 cores, if memory allows about 2 GB per worker. On Linux
-the workers share the store and the catalogue through fork. SBC reuses the season's first 500 oracle files.
+**Cost estimate (superseded).** About 35 s of CPU per episode was the plain catalogue without the discrepancy
+model. The season's oracle costs 10 to 30 times that: see "The 4′ Kuril-Kamchatka season on the box" above. SBC
+reuses the season's first 500 oracle files.
 
 ## Scoring model runs
 
@@ -1339,15 +1418,12 @@ references on the same episodes.
   `<season>/models/<label>.json` and prints the per-episode table. A dry-run season's files say DRY RUN.
 - **`report`** adds every scored model to report.json (`models`), so the headroom gate and the models sit in one file.
 
-**Commands for the season** (S is the season name, e.g. m2t1; the generate and play lines are the ones in "Commands"
-above, with whatever mode and catalogue the oracle work settles on):
+**Commands for the season** (S is the season name, e.g. m2t1; step 1 is "The 4′ Kuril-Kamchatka season on the box"
+in "Commands" above):
 
 ```
-# 1. on the box: generate, merge, play the references and the Bayes policy, report
-.venv/bin/python -I scripts/v2_generate_season.py generate --season S --seed <private> --n 2000 ... --workers 60
-.venv/bin/python -I scripts/v2_generate_season.py merge --season S
-.venv/bin/python -I scripts/v2_season_report.py play --season S --workers 60
-.venv/bin/python -I scripts/v2_season_report.py report --season S
+# 1. on the box: the oracle catalogue, a pilot, generate, merge, play the references and the Bayes policy, report
+#    (the recipe in "Commands")
 
 # 2. where the models run: the season directory (root/, oracle/ or refined/, manifest.json, rows/) must be there
 EV=$(.venv/bin/python -I scripts/v2_season_report.py pick --season S --n 100)
@@ -1395,3 +1471,5 @@ routes are closed, so the logs carry no USD; at Anthropic's list price for claud
 Generation with the discrepancy model in the inputs (the default) and this catalogue, which has no zone_disc
 meta, did not finish one episode in about 15 CPU-minutes per worker (a 2,000-row cut: none in 8 minutes); without
 it an episode took 38 s, 31 s of it the oracle. Whatever the season's inputs are, time one episode before the run.
+The cause: without the zone_int meta the oracle runs the exact discrepancy filter over every row, shift and station
+with no pruning. `generate` now refuses such a catalogue before the first episode ("Commands").

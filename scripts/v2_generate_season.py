@@ -9,7 +9,10 @@ Stages:
              --dry-run-units DIR it packs the unit runs present in DIR into a sub-store, keeps only the scenarios
              those units cover (at most --max-n) and computes their outcomes itself (catalogue.outcomes): a DRY RUN.
   generate   episodes [--start, --stop) of a season: event folders under <season>/root/events/, oracle tables under
-             <season>/oracle/, one hidden manifest row per episode under <season>/manifest.d/.
+             <season>/oracle/, one hidden manifest row per episode under <season>/manifest.d/. With the discrepancy
+             model on (the default) the oracle needs a zone-int catalogue (catalogue --zone-int, meta "zone_int");
+             generate refuses any other catalogue before the first episode (``check_oracle_inputs``), and one built
+             on another store.
   merge      <season>/root/events.json, zones.json, gauges_extra.json and <season>/manifest.json from the rows.
 
 A season directory (default runs/v2/seasons/<season>/, git-ignored):
@@ -116,7 +119,12 @@ def zone_of(n_src: int) -> str:
         except FileNotFoundError:
             continue
     return ZONE
-SITE_GRID = "pacific_4m_c2"
+SITE_GRID = "pacific_4m_c2"      # site factors of a receivers file without a grid tag (the toy tests' is tagged too)
+GREENS_DATA = DATA_V2 / "greens"
+# dry runs only: the exact discrepancy oracle (oracle.run_episode, every row, shift and station at every minute, no
+# pruning) on a catalogue without the zone_int meta. A DRY RUN on the 8' 20,000-row catalogue did not finish one
+# episode in about 15 CPU-minutes, nor a 2,000-row cut in 8 minutes; the toy tests use 10 rows.
+EXACT_ORACLE_MAX_ROWS = 100
 # PCG64 stream numbers (SeedSequence entropy [season seed, episode index, stream])
 STREAM_DRAW, STREAM_SITE, STREAM_SCEN, STREAM_FINAL = 0, 1, 2, 3
 MAX_PRIOR_ATTEMPTS = 2000           # dry runs: prior draws until one lies on the sub-store's unit sources
@@ -153,9 +161,9 @@ class SeasonConfig:
     n: int
     catalogue: str                      # oracle catalogue npz
     store: str                          # packed Green's functions npz
-    mode: str = "continuous"            # continuous: truth is a fresh prior draw (decision 8, the M2 default);
-    #                                     catalogue: truth is a catalogue row (tests, debugging and the catalogue-truth
-    #                                     convergence experiment)
+    mode: str = "continuous"            # continuous: truth is a fresh prior draw (decision 8);
+    #                                     catalogue: truth is a catalogue row (decision 15, approved 2026-12-20: the
+    #                                     design; on a zone-int catalogue the zone residual is drawn per episode)
     truth_rows: int = 0                 # catalogue mode: the truth is drawn from the first truth_rows rows (0: all)
     dry_run: bool = False
     out: str = ""                       # season dir (default runs/v2/seasons/<season>)
@@ -180,12 +188,20 @@ class Physics:
         inp = cfg.inputs
         self.cat = O.read_catalogue(cfg.catalogue)
         self.store = greens.GreensStore(cfg.store, kinds=("dart", "gauge", "zone"))
-        self.receivers = json.loads(Path(inp["receivers"]).read_text())["receivers"]
+        rdoc = json.loads(Path(inp["receivers"]).read_text())
+        self.receivers = rdoc["receivers"]
+        check_receivers(self.receivers, self.store, inp["receivers"], cfg.store)
         self.rmap = O.receiver_rows(self.store, self.receivers)
         self.zone = zone_of(self.cat.n_src)
         # a prior variant (inputs["prior_params"], e.g. the kinematic one) or the zone's own params file
         self.params = prior.load_params(inp.get("prior_params") or self.zone)
-        self.site_table = prior.load_site_table(self.params, SITE_GRID)
+        # the site factors of the receivers' grid (f_g corrects the model at the gauge's wet cell of that grid)
+        self.site_grid = site_grid_of(rdoc)
+        built = self.cat.meta.get("site_grid")
+        if built and built != self.site_grid:
+            raise SystemExit(f"the catalogue was built with the site factors of grid {built}, the season's receivers "
+                             f"are on grid {self.site_grid}: rebuild the catalogue with this store's receivers")
+        self.site_table = prior.load_site_table(self.params, self.site_grid)
         self.ms = json.loads(Path(inp["magstream"]).read_text())
         fe = inp.get("final_error") or ""
         self.layer = json.loads(Path(fe).read_text())["layer"] if fe else None
@@ -226,6 +242,79 @@ class Physics:
         if self._prior is None:
             self._prior = prior.Prior(self.params, self.basis)
         return self._prior
+
+
+def store_receivers(store: str | Path) -> Path | None:
+    """The receivers file a packed store was computed on, from its committed manifest
+    (data/v2/greens/<tag>_manifest.json, <tag> the name of the store's directory): the 4' store and the 8' (c2) one
+    have different receivers (cells, and so DART receiver ids). None when there is no manifest (the tests' toy
+    stores, a dry-run sub-store, a store moved under another name)."""
+    mp_ = GREENS_DATA / f"{Path(store).resolve().parent.name}_manifest.json"
+    if not mp_.exists():
+        return None
+    rel = json.loads(mp_.read_text()).get("receivers", {}).get("path")
+    return (ROOT / rel) if rel else None
+
+
+def site_grid_of(receivers_doc: dict) -> str:
+    """The grid whose site factors go with a receivers file: its grid tag (receivers_pacific_4m.json: pacific_4m)."""
+    return str((receivers_doc.get("grid") or {}).get("tag") or SITE_GRID)
+
+
+def check_receivers(receivers: list[dict], store, receivers_path, store_path) -> None:
+    """The receivers file must be the one the store was computed on. The oracle and the generator find a DART's row
+    by its receiver id, which names the grid cell, so with a receivers file of another grid every DART would drop out
+    of every episode, silently. Refused: a file none of whose DART receivers is a row of the store (while the store
+    has DART rows). Logged: the file's DART receivers that are not rows although the store has rows for their station
+    (a receiver moved after the store was computed; the tests' toy stores hold one receiver per station)."""
+    have = set(store.ids["dart"])
+    darts = [r["id"] for r in receivers if r["kind"] == "dart"]
+    if have and darts and not have.intersection(darts):
+        raise SystemExit(f"no DART receiver of {receivers_path} is a row of the store {store_path} (e.g. "
+                         f"{darts[0]}): the receivers are on another grid. Use the receivers file the store was "
+                         f"computed on (its manifest's, data/v2/greens/<tag>_manifest.json)")
+    stations = {str(i).split(":")[1] for i in have}
+    missing = sorted(i for i in darts if i not in have and str(i).split(":")[1] in stations)
+    if missing:
+        log(f"warning: {len(missing)} DART receivers of {receivers_path} are not rows of the store (e.g. "
+            f"{missing[0]}): a DART nearest to one of them drops out of its episodes")
+
+
+def disc_on_inputs(cfg: SeasonConfig) -> bool:
+    dz = cfg.inputs.get("discrepancy") or ""
+    return bool(dz) and Dz.params_on(Dz.load_params(dz))
+
+
+def check_oracle_inputs(cfg: SeasonConfig, store_sha256: str) -> None:
+    """Refuse, before the first episode, a season whose oracle would crawl or would not be the season's oracle.
+
+    - The catalogue must have been built on the season's store (its meta's store_sha256).
+    - With the discrepancy model on (the default; ``inputs["discrepancy"]``), the catalogue must carry the zone_int
+      meta (``catalogue --zone-int``): the oracle is then ``integrated.run_episode`` (v2-oracle-0.5), staged with
+      50-nat pruning of rows and of discrepancy shifts. Any other catalogue sends the oracle to
+      ``oracle.run_episode`` with no pruning: the exact discrepancy Kalman filter for every row, shift and station at
+      every minute, hours per episode on a real catalogue; on a plain catalogue its tables are also only diagnostics
+      (the zone gauges' discrepancy is not in the rows). Dry runs on at most EXACT_ORACLE_MAX_ROWS rows may still use
+      it (the toy tests). V2_SKIP_ORACLE=1 writes no oracle tables and skips this rule."""
+    cat = O.read_catalogue(cfg.catalogue)
+    built = cat.meta.get("store_sha256")
+    if built and built != store_sha256:
+        raise SystemExit(f"the catalogue {cfg.catalogue} was built on another store (sha256 {built[:12]}...) than the "
+                         f"season's {cfg.store} ({store_sha256[:12]}...): rebuild it on this store")
+    if os.environ.get("V2_SKIP_ORACLE") == "1" or not disc_on_inputs(cfg) or cat.meta.get("zone_int"):
+        return
+    if cfg.dry_run and cat.n <= EXACT_ORACLE_MAX_ROWS:
+        return
+    kind = "a zone-disc catalogue (rows carry their own zone discrepancy)" if cat.meta.get("zone_disc") else \
+        "a plain catalogue"
+    raise SystemExit(
+        f"the catalogue {cfg.catalogue} ({cat.n} rows) has no zone_int meta: it is {kind}. With the discrepancy model "
+        f"on, the season's oracle is the zone-integrated one (v2-oracle-0.5), which needs a catalogue built with "
+        f"`v2_generate_season.py catalogue --zone-int data/v2/discrepancy/discrepancy.json ...` (docs/v2/oracle.md, "
+        f"'Commands'). On this catalogue the oracle would run the exact discrepancy filter over every row, shift and "
+        f"station at every minute: hours per episode (a DRY RUN on the 8' 20,000-row catalogue did not finish one "
+        f"episode in 15 CPU-minutes). Dry runs on at most {EXACT_ORACLE_MAX_ROWS} rows may use it; V2_SKIP_ORACLE=1 "
+        f"generates without oracle tables.")
 
 
 def store_unit_rows(path: str | Path) -> dict[int, int] | None:
@@ -720,8 +809,9 @@ def season_json(cfg: SeasonConfig) -> dict:
 
 
 def generate(cfg: SeasonConfig, start: int, stop: int, workers: int = 1, pool: RealDays | None = None) -> list[str]:
-    cfg.dir.mkdir(parents=True, exist_ok=True)
     sj = season_json(cfg)
+    check_oracle_inputs(cfg, sj["input_sha256"]["store"])
+    cfg.dir.mkdir(parents=True, exist_ok=True)
     p = cfg.dir / "season.json"
     if p.exists() and json.loads(p.read_text()) != json.loads(E.dumps(sj)):
         raise SystemExit(f"{p} holds another season's inputs: use a new season name or directory")
@@ -792,11 +882,13 @@ def build_catalogue(cat_dir: Path, store_path: Path, out: Path, receivers_path: 
         zone = zone_of(store_n_src(store_path))
     basis = faults.load_basis(zone)
     params = prior.load_params(zone)
-    table = prior.load_site_table(params, SITE_GRID)
+    rdoc = json.loads(receivers_path.read_text())
+    receivers = rdoc["receivers"]
+    site_grid = site_grid_of(rdoc)           # the season's generator checks it against its own receivers' grid
+    table = prior.load_site_table(params, site_grid)
     sc = hindcast.read_npz(cat_dir / "scenarios.npz")
     meta = json.loads(sc.pop("meta").tobytes().decode())
     etas = hindcast.read_npz(cat_dir / "etas.npz")["eta_s"]
-    receivers = json.loads(receivers_path.read_text())["receivers"]
     n = len(sc["mw"])
     keep = np.arange(n)
     remap = None
@@ -878,7 +970,7 @@ def build_catalogue(cat_dir: Path, store_path: Path, out: Path, receivers_path: 
         info["outcomes_s"] = round(time.time() - t0, 1)
     sub_basis = basis if remap is None else _SubBasis(basis, sorted(remap, key=remap.get))
     tag = f"{cat_dir.name}{'-dry' if remap is not None else ''}{'-zd' if zd_meta else ''}"
-    cmeta = {"catalogue_meta": meta, **info, "store_sha256": hindcast.sha256_file(store_path)}
+    cmeta = {"catalogue_meta": meta, **info, "store_sha256": hindcast.sha256_file(store_path), "site_grid": site_grid}
     if zd_meta:
         cmeta["zone_disc"] = zd_meta
     if zi_meta:
@@ -913,7 +1005,7 @@ def main() -> int:
     c.add_argument("--catalogue-dir", required=True)
     c.add_argument("--store", required=True, help="packed greens.npz (written there with --dry-run-units)")
     c.add_argument("--out", required=True)
-    c.add_argument("--receivers", default=str(DEFAULT_INPUTS["receivers"]))
+    c.add_argument("--receivers", default="", help="the store's receivers file (default: its manifest's)")
     c.add_argument("--dry-run-units", default=None)
     c.add_argument("--max-n", type=int, default=None)
     c.add_argument("--zone-disc", default=None, help="discrepancy params: every row carries its own zone discrepancy")
@@ -934,6 +1026,8 @@ def main() -> int:
     g.add_argument("--workers", type=int, default=1)
     g.add_argument("--dry-run", action="store_true")
     g.add_argument("--out", default="")
+    g.add_argument("--receivers", default="", help="the store's receivers file (default: its manifest's, "
+                                                   "data/v2/greens/<tag>_manifest.json; else the 8' (c2) file)")
     g.add_argument("--prior-params", default="",
                    help="a prior params file or name (e.g. kuril_kamchatka_kinematic) instead of the zone's own; its "
                         "kinematic block, if on, times the truth's rupture")
@@ -942,7 +1036,8 @@ def main() -> int:
     m.add_argument("--out", default="")
     a = ap.parse_args()
     if a.cmd == "catalogue":
-        info = build_catalogue(Path(a.catalogue_dir), Path(a.store), Path(a.out), Path(a.receivers),
+        rec = Path(a.receivers) if a.receivers else (store_receivers(a.store) or DEFAULT_INPUTS["receivers"])
+        info = build_catalogue(Path(a.catalogue_dir), Path(a.store), Path(a.out), rec,
                                Path(a.dry_run_units) if a.dry_run_units else None, a.max_n, a.workers,
                                Path(a.zone_disc) if a.zone_disc else None,
                                Path(a.zone_int) if a.zone_int else None)
@@ -952,6 +1047,9 @@ def main() -> int:
         cfg = SeasonConfig(season=a.season, seed=a.seed, n=a.n, catalogue=str(Path(a.catalogue).resolve()),
                            store=str(Path(a.store).resolve()), mode=a.mode, dry_run=a.dry_run, out=a.out,
                            truth_rows=a.truth_rows)
+        rec = Path(a.receivers) if a.receivers else store_receivers(a.store)
+        if rec is not None:
+            cfg.inputs["receivers"] = str(rec.resolve())
         if a.prior_params:
             pp = Path(a.prior_params)
             cfg.inputs["prior_params"] = str((pp if pp.suffix else prior.params_path(a.prior_params)).resolve())
