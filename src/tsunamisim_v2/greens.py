@@ -5,8 +5,11 @@ source box rule: wet cells within ``margin_deg`` of the source), propagated by t
 version ``hindcast.SOLVER_VERSION``) for ``hours`` and sampled every minute at every receiver. The solver is linear,
 so the sea surface of any slip vector s at a receiver is sum_j s_j G_j(t) (:class:`GreensStore`).
 
-Receivers (:func:`build_receivers`), each read at the nearest wet cell within 12 cells (``LinearSWE.locate``, as in
-M1):
+Receivers (:func:`build_receivers`), each read at the nearest ocean-connected wet cell within 12 cells
+(:func:`locate_ocean`: ``LinearSWE.locate`` restricted to :func:`ocean_mask`, the solver's wet cells reached by a
+flood fill from the deepest wet cell on the open edge). M1's rule, the nearest wet cell, put the Petropavlovsk gauge
+and zone point at 4' in a 3-cell remnant of Avacha Bay that no tsunami reaches; a receiver that the ocean rule moves
+carries a ``moved`` record (its old cell) and a note:
   - DARTs: every distinct grid cell taken by a DART station over V1's event files (``data/v1/events/*/dart``);
     stations moved between deployments, so a station may have several receivers (id ``dart:<station>:<j>:<i>``);
   - gauges: every gauge of ``data/v1/zones.json`` and ``gauges_extra.json`` at its gauge-file position (id = the V1
@@ -40,7 +43,7 @@ from pathlib import Path
 import numpy as np
 
 from . import faults, hindcast
-from .swe import DEFAULT_SPEED_FACTOR, Grid, LinearSWE, load_grid
+from .swe import DEFAULT_SPEED_FACTOR, Grid, LinearSWE, Station, _gc_km, load_grid
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 V1_DATA = REPO_ROOT / "data" / "v1"
@@ -135,37 +138,125 @@ EXTRA_DARTS = DATA_GREENS / "extra_darts.json"
 EDGE_SEARCH_CELLS = 12                        # as Model.locate's search radius
 
 
-def _locate_dart(model: LinearSWE, station: str, lat: float, lon: float):
-    """``model.locate``, except that a position just west of the grid's western edge (within the search radius) is
-    placed at the nearest wet cell inside: the grid's index wraps longitudes, so such a point would otherwise land
-    360 degrees away and count as outside (DART 56001 lies 0.4 km west of the 4' grid's edge). Returns
-    (station or None, note or None); the offset is from the true position."""
+def wet_components(model: LinearSWE) -> tuple[np.ndarray, np.ndarray]:
+    """(labels, sizes): the face-connected components of the solver's wet mask (depth >= h_wall). The scheme moves
+    water only through faces shared by two wet cells, so 4-neighbour connectivity is exactly the solver's; label 0 is
+    land and sizes[label] counts the cells of a component."""
+    from scipy import ndimage
+
+    lab, _ = ndimage.label(np.asarray(model.wet, dtype=bool))
+    return lab, np.bincount(lab.ravel())
+
+
+def ocean_seed(model: LinearSWE, components: tuple[np.ndarray, np.ndarray] | None = None) -> tuple[int, int]:
+    """The flood fill's seed: the deepest open-edge cell (ties to the lowest (j, i)) of the largest wet component
+    that reaches the domain's open (radiating) edge. Largest, not simply deepest: the Pacific grid's eastern edge
+    (65 W) cuts the Atlantic north of Puerto Rico, whose deepest edge cell (8.1 km at 4') is deeper than any edge cell
+    of the Pacific component (7.1 km, the Java Trench on the western edge), and the grid's closed Central American
+    isthmus keeps that water apart from the Pacific."""
+    if not model.open_boundary:
+        raise ValueError("ocean_seed needs a model with open edges")
+    lab, sizes = components if components is not None else wet_components(model)
+    edge = np.zeros(model.wet.shape, dtype=bool)
+    edge[0, :] = edge[-1, :] = edge[:, 0] = edge[:, -1] = True
+    cand = edge & model.wet
+    if not cand.any():
+        raise ValueError("no wet cell on the open edge")
+    labels = np.unique(lab[cand])
+    big = labels[int(np.argmax(sizes[labels]))]
+    j, i = np.unravel_index(int(np.argmax(np.where(cand & (lab == big), model.h, -1.0))), model.wet.shape)
+    return int(j), int(i)
+
+
+def ocean_mask(model: LinearSWE, components: tuple[np.ndarray, np.ndarray] | None = None) -> np.ndarray:
+    """The wet cells connected to the open ocean: a flood fill (face-connected, :func:`wet_components`) of the
+    solver's own wet mask from :func:`ocean_seed`. A wet cell outside it (a bay or lagoon whose entrance is shallower
+    than ``h_wall`` or narrower than a cell at this resolution) never sees a tsunami from the zone."""
+    comps = components if components is not None else wet_components(model)
+    j, i = ocean_seed(model, comps)
+    return comps[0] == comps[0][j, i]
+
+
+def locate_ocean(model: LinearSWE, ocean: np.ndarray, sid: str, lat: float, lon: float,
+                 search_cells: int = EDGE_SEARCH_CELLS) -> Station | None:
+    """``LinearSWE.locate`` restricted to ``ocean`` cells (:func:`ocean_mask`): the nearest of them within
+    ``search_cells`` cells (same distance, same tie rule), or None."""
+    g = model.grid
+    j0, i0 = g.index_of(lat, lon)
+    if not (-search_cells <= j0 < g.ny + search_cells and -search_cells <= i0 < g.nx + search_cells):
+        return None
+    best = None
+    for j in range(max(0, j0 - search_cells), min(g.ny, j0 + search_cells + 1)):
+        for i in range(max(0, i0 - search_cells), min(g.nx, i0 + search_cells + 1)):
+            if not ocean[j, i]:
+                continue
+            dkm = _gc_km(lat, lon, g.lat0 + j * g.d, g.lon0 + i * g.d)
+            if best is None or dkm < best[0] - 1e-12 or (abs(dkm - best[0]) <= 1e-12 and (j, i) < best[1:]):
+                best = (dkm, j, i)
+    if best is None:
+        return None
+    dkm, j, i = best
+    return Station(id=sid, lat=lat, lon=lon, j=j, i=i, depth_m=float(model.h[j, i]), offset_km=float(dkm))
+
+
+def _locate_dart(model: LinearSWE, station: str, lat: float, lon: float, ocean: np.ndarray | None = None):
+    """``model.locate`` (with ``ocean``: :func:`locate_ocean`), except that a position just west of the grid's
+    western edge (within the search radius) is placed at the nearest wet cell inside: the grid's index wraps
+    longitudes, so such a point would otherwise land 360 degrees away and count as outside (DART 56001 lies 0.4 km
+    west of the 4' grid's edge). Returns (station or None, note or None); the offset is from the true position."""
+    def loc(la: float, lo: float):
+        return model.locate(station, la, lo) if ocean is None else locate_ocean(model, ocean, station, la, lo)
+
     g = model.grid
     dlon = (lon - g.lon0 + 180.0) % 360.0 - 180.0
     if not (-EDGE_SEARCH_CELLS * g.d <= dlon < 0.0):
-        return model.locate(station, lat, lon), None
-    st = model.locate(station, lat, g.lon0)
+        return loc(lat, lon), None
+    st = loc(lat, g.lon0)
     if st is None:
         return None, None
     st.offset_km = float(faults.gc_km(lat, lon, g.lat0 + st.j * g.d, g.lon0 + st.i * g.d))
     return st, f"{faults.gc_km(lat, lon, lat, g.lon0):.2f} km west of the grid's western (open) edge"
 
 
+MOVED_NOTE = ("the nearest wet cell ({j}, {i}), {km:.1f} km from the position, lies in a {n}-cell water body that "
+              "is not connected to the open ocean at this resolution, so no tsunami reaches it; read instead at the "
+              "nearest ocean-connected cell. The enclosed water body's own response (such as a bay's resonance) is "
+              "not represented: the site factor f_g and the residual eps carry the amplitude difference.")
+
+
+def _moved(model: LinearSWE, comps, old, new, note_extra: str | None = None) -> dict | None:
+    """The ``moved`` record of a receiver whose ocean-connected cell differs from M1's nearest wet cell."""
+    if old is None or (old.j, old.i) == (new.j, new.i):
+        return None
+    lab, sizes = comps
+    n = int(sizes[lab[old.j, old.i]])
+    return {"from": [old.j, old.i], "from_depth_m": round(old.depth_m, 3), "from_offset_km": round(old.offset_km, 4),
+            "from_component_cells": n, "shift_km": round(_gc_km(model.grid.lat0 + old.j * model.grid.d,
+                                                                model.grid.lon0 + old.i * model.grid.d,
+                                                                model.grid.lat0 + new.j * model.grid.d,
+                                                                model.grid.lon0 + new.i * model.grid.d), 4),
+            "note": MOVED_NOTE.format(j=old.j, i=old.i, km=old.offset_km, n=n) + (f" {note_extra}" if note_extra else "")}
+
+
 def build_receivers(model: LinearSWE, v1_data: str | Path = V1_DATA) -> dict:
-    """Receivers placed on the model grid (module docstring). DART positions that fall in the same wet cell are one
-    receiver; its ``positions`` list keeps every V1 position (and the events that used it). Atlantic, Caribbean and
-    Gulf DARTs (WMO blocks 41, 42, 44) lie partly inside the grid's box but no Pacific wave reaches them: they are
-    listed under ``outside``."""
+    """Receivers placed on the model grid (module docstring): each at the nearest ocean-connected wet cell. DART
+    positions that fall in the same cell are one receiver; its ``positions`` list keeps every V1 position (and the
+    events that used it). Atlantic, Caribbean and Gulf DARTs (WMO blocks 41, 42, 44) lie partly inside the grid's box
+    but no Pacific wave reaches them: they are listed under ``outside``. A receiver whose cell differs from M1's rule
+    (the nearest wet cell, ``LinearSWE.locate``) carries a ``moved`` record."""
     rec: list[dict] = []
     outside: list[dict] = []
     dart_cells: dict[tuple, dict] = {}
+    comps = wet_components(model)
+    ocean = ocean_mask(model, comps)
+    seed = ocean_seed(model, comps)
     for p in receiver_points(v1_data):
         if p["kind"] == "dart" and p["station"][:2] in ATLANTIC_DART_BLOCKS:
             outside.append({"kind": "dart", "station": p["station"], "lat": p["lat"], "lon": p["lon"],
                             "reason": "Atlantic basin"})
             continue
         if p["kind"] == "dart":
-            st, note = _locate_dart(model, p["station"], p["lat"], p["lon"])
+            st, note = _locate_dart(model, p["station"], p["lat"], p["lon"], ocean)
             if st is None:
                 outside.append({"kind": "dart", "station": p["station"], "lat": p["lat"], "lon": p["lon"]})
                 continue
@@ -177,22 +268,48 @@ def build_receivers(model: LinearSWE, v1_data: str | Path = V1_DATA) -> dict:
                                    "positions": []}
                 if note:
                     dart_cells[key]["note"] = note
+                mv = _moved(model, comps, _locate_dart(model, p["station"], p["lat"], p["lon"])[0], st)
+                if mv:
+                    dart_cells[key]["moved"] = mv
                 rec.append(dart_cells[key])
             dart_cells[key]["positions"].append({"lat": p["lat"], "lon": p["lon"], "events": p["events"]})
         else:
-            st = model.locate(p["id"], p["lat"], p["lon"])
+            st = locate_ocean(model, ocean, p["id"], p["lat"], p["lon"])
             if st is None:
                 outside.append({"kind": p["kind"], "id": p["id"], "lat": p["lat"], "lon": p["lon"]})
                 continue
-            rec.append({"id": p["id"], "kind": p["kind"], "lat": p["lat"], "lon": p["lon"], "j": st.j, "i": st.i,
-                        "depth_m": round(st.depth_m, 3), "offset_km": round(st.offset_km, 4)})
+            r = {"id": p["id"], "kind": p["kind"], "lat": p["lat"], "lon": p["lon"], "j": st.j, "i": st.i,
+                 "depth_m": round(st.depth_m, 3), "offset_km": round(st.offset_km, 4)}
+            mv = _moved(model, comps, model.locate(p["id"], p["lat"], p["lon"]), st)
+            if mv:
+                r["moved"] = mv
+            rec.append(r)
     order = {k: n for n, k in enumerate(KINDS)}
     rec.sort(key=lambda r: (order[r["kind"]], r["id"]))
     g = model.grid
     return {"schema": "tsunamisim-v2-receivers/1", "grid": {"lon0": g.lon0, "lat0": g.lat0, "d": g.d,
                                                             "shape": [g.ny, g.nx]},
+            "placement": {"rule": "nearest ocean-connected wet cell within 12 cells: the solver's wet mask (depth >= "
+                                  "h_wall) flood-filled through cell faces from the deepest wet cell on the open edge",
+                          "h_wall_m": model.h_wall, "ocean_seed": list(seed),
+                          "ocean_seed_depth_m": round(float(model.h[seed]), 3), "ocean_cells": int(ocean.sum()),
+                          "wet_cells": int(model.wet.sum()), "n_moved": sum("moved" in r for r in rec)},
             "n": len(rec), "counts": {k: sum(r["kind"] == k for r in rec) for k in KINDS},
             "receivers": rec, "outside": outside}
+
+
+def superseded_receivers(receivers: list[dict]) -> list[dict]:
+    """The receivers as M1's rule placed them (each ``moved`` receiver back at its ``from`` cell): the receiver list
+    a store built before the ocean rule was run on."""
+    out = []
+    for r in receivers:
+        r = dict(r)
+        mv = r.pop("moved", None)
+        if mv:
+            r["j"], r["i"] = mv["from"]
+            r["depth_m"], r["offset_km"] = mv["from_depth_m"], mv["from_offset_km"]
+        out.append(r)
+    return out
 
 
 def receivers_hash(receivers: list[dict]) -> str:
@@ -244,7 +361,6 @@ def composite_eta0(basis: faults.Basis, slip, grid: Grid, margin_deg: float, cac
 def run_source(model: LinearSWE, eta0: np.ndarray, receivers: list[dict], hours: float,
                out_dt_s: float = 60.0) -> tuple[np.ndarray, np.ndarray, dict]:
     """Run the model from eta0 and sample eta at the receivers' cells. Returns (t_s, series (n_rec, n_t), info)."""
-    from .swe import Station
 
     sts = [Station(id=r["id"], lat=r["lat"], lon=r["lon"], j=r["j"], i=r["i"], depth_m=r["depth_m"],
                    offset_km=r["offset_km"]) for r in receivers]

@@ -191,3 +191,87 @@ def test_committed_receivers_include_the_real_day_darts():
         rec = json.loads((greens.DATA_GREENS / f"receivers_{grid}.json").read_text())["receivers"]
         stations = {r["station"] for r in rec if r["kind"] == "dart"}
         assert {"21346", "21347", "21348", "46451", "46452", "56001"} <= stations
+
+
+# ------------------------------------------------------------------ receiver placement: ocean-connected cells
+
+def _pond_grid():
+    """A 4000 m ocean open on every edge, a land block in the middle holding a 2-cell pond (60 m deep), and a deeper
+    (6000 m) basin on the east edge walled off from the ocean."""
+    d = 0.1
+    z = np.full((30, 40), -4000.0)
+    z[10:20, 10:20] = 20.0                 # land
+    z[14, 14:16] = -60.0                   # the pond, inside the land
+    z[:, 34] = 20.0                        # wall
+    z[:, 35:] = -6000.0                    # walled-off deep basin on the east edge
+    return Grid(z=z, lon0=150.0, lat0=40.0, d=d)
+
+
+def test_ocean_rule_skips_a_pond_and_seeds_in_the_largest_edge_component():
+    g = _pond_grid()
+    model = LinearSWE(g)
+    comps = greens.wet_components(model)
+    ocean = greens.ocean_mask(model, comps)
+    j, i = greens.ocean_seed(model, comps)
+    assert i < 34 and model.h[j, i] == 4000.0          # not the deeper walled-off basin: the largest component
+    assert not ocean[14, 14] and not ocean[:, 35:].any() and ocean[0, 0]
+    lat, lon = 40.0 + 14 * 0.1, 150.0 + 14.4 * 0.1     # on the pond
+    old = model.locate("g", lat, lon)
+    new = greens.locate_ocean(model, ocean, "g", lat, lon)
+    assert (old.j, old.i) == (14, 14) and ocean[new.j, new.i] and new.offset_km > old.offset_km
+    mv = greens._moved(model, comps, old, new)
+    assert mv["from"] == [14, 14] and mv["from_component_cells"] == 2 and "not connected to the open ocean" in mv["note"]
+    # a receiver in open water is placed exactly as by M1's rule
+    o2, n2 = model.locate("w", 40.5, 150.5), greens.locate_ocean(model, ocean, "w", 40.5, 150.5)
+    assert (o2.j, o2.i, o2.offset_km) == (n2.j, n2.i, n2.offset_km) and greens._moved(model, comps, o2, n2) is None
+    r = {"id": "g", "kind": "gauge", "lat": lat, "lon": lon, "j": new.j, "i": new.i, "depth_m": new.depth_m,
+         "offset_km": new.offset_km, "moved": mv}
+    back = greens.superseded_receivers([r])[0]
+    assert (back["j"], back["i"]) == (14, 14) and "moved" not in back and "moved" in r
+
+
+def _avacha():
+    a = hindcast.read_npz(greens.DATA_GREENS / "avacha_bay_crop_pacific_4m.npz")
+    g = Grid(z=a["z"].astype(np.float64), lon0=a["lon0"].item(), lat0=a["lat0"].item(), d=a["d"].item())
+    return LinearSWE(g), a["j0"].item(), a["i0"].item()
+
+
+def test_petropavlovsk_is_read_outside_the_cut_off_avacha_bay_remnant_at_4m():
+    """At 4' the nearest wet cell to the Petropavlovsk gauge (M1's rule) is one of 3 wet cells of Avacha Bay that the
+    grid cuts off from the ocean: no tsunami reaches it, and the 4' store first sampled it (RU-KAMCHATKA's truth was
+    zero). On a 41 x 41 crop of the 4' grid around the bay (the remnant is cut off within the crop too), the ocean
+    rule reads the gauge 13.5 km away, outside the remnant, at the cell the committed receivers file holds."""
+    model, j0, i0 = _avacha()
+    comps = greens.wet_components(model)
+    ocean = greens.ocean_mask(model, comps)
+    rec = {r["id"]: r for r in json.loads((greens.DATA_GREENS / "receivers_pacific_4m.json").read_text())["receivers"]}
+    petr = rec["ioc:petr"]
+    old = model.locate("ioc:petr", petr["lat"], petr["lon"])
+    assert (old.j + j0, old.i + i0) == (1725, 728)
+    assert not ocean[old.j, old.i] and comps[1][comps[0][old.j, old.i]] == 3          # M1's rule: the remnant
+    new = greens.locate_ocean(model, ocean, "ioc:petr", petr["lat"], petr["lon"])
+    assert (new.j + j0, new.i + i0) == (1724, 732) and abs(new.offset_km - 13.473) < 1e-3
+    for rid in ("ioc:petr", "zone:RU-KAMCHATKA"):
+        r = rec[rid]
+        assert (r["j"], r["i"]) == (1724, 732) and r["moved"]["from"] == [1725, 728]
+        assert ocean[r["j"] - j0, r["i"] - i0]
+
+
+GRID_4M = hindcast.DEFAULT_GRID
+
+
+@pytest.mark.skipif(not GRID_4M.exists(), reason="needs raw/v2/grids/pacific_4m.npz")
+@pytest.mark.parametrize("coarsen, moved", [(1, {"coops:9459881", "ioc:petr", "zone:RU-KAMCHATKA"}),
+                                            (2, {"coops:9462620"})])
+def test_committed_receivers_are_the_ocean_rule_on_the_grid(coarsen, moved):
+    """Every committed receiver lies in its grid's ocean-connected water, the files are exactly what the rule builds,
+    and the receivers the rule moved are the ones reported (3 at 4', Unalaska at 8')."""
+    cfg = greens.GreensConfig(coarsen=coarsen)
+    model = greens.make_model(cfg)
+    ocean = greens.ocean_mask(model)
+    committed = json.loads((greens.DATA_GREENS / f"receivers_{cfg.grid_tag()}.json").read_text())
+    assert all(ocean[r["j"], r["i"]] for r in committed["receivers"])
+    assert {r["id"] for r in committed["receivers"] if "moved" in r} == moved
+    built = greens.build_receivers(model)
+    assert built["receivers"] == committed["receivers"] and built["outside"] == committed["outside"]
+    assert built["placement"] == committed["placement"]

@@ -9,8 +9,12 @@ sampling proposal, certified later by SE ≤ 0.015). Code: `src/tsunamisim_v2/ca
 ## Status
 
 **Built at 8′ on the 7-row store** (dry run), tag `kuril_kamchatka_pacific_4m_c2_36h_n20000_s20261219`. The lead
-adopted the 14-row basis for Tier 1. Its 4′ catalogue, `kuril_kamchatka_r14_pacific_4m_36h_n20000_s20261219`, is the
-last step of the box run (`docs/v2/greens.md`).
+adopted the 14-row basis for Tier 1. Its 4′ catalogue, `kuril_kamchatka_r14_pacific_4m_36h_n20000_s20261219`, was
+built at the end of the box run (05:05Z on 2026-12-20, `docs/v2/greens.md`). **Its RU-KAMCHATKA column is invalid
+until the receiver patch:** the column's truth gauge, `ioc:petr`, was read at a cell of Avacha Bay that the 4′ grid cuts
+off from the ocean, so its amplitudes are zero (P(H ≥ 0.3 m) 0.0001, against 0.426 at 8′). The manifest marks the column
+and the store rows of `ioc:petr`, `zone:RU-KAMCHATKA` and `coops:9459881` invalid. The catalogue's outcomes and report
+run again on the patched store. <!-- R14CATPATCH -->
 
 | File (under `raw/v2/catalogue/<tag>/`) | Bytes | SHA-256 |
 |---|---|---|
@@ -52,7 +56,18 @@ For example, after the box chain's n20000:
     --greens kuril_kamchatka_r14_pacific_4m_36h --basis kuril_kamchatka_r14 --site-grid pacific_4m --workers 36
 ```
 
-<!-- R14CAT --> Box times for 40k, 80k and 160k: pending the 4′ n20000 timings (the last step of the chain).
+**Box times.** The 4′ n20000 build took 222 s on the box with 36 single-thread workers: scenarios 1.7 s, ETAs
+95.1 s, outcomes 124.1 s, report 0.7 s. The ETA and outcome steps scale with the rows computed. Extending from
+the n20000 catalogue therefore takes, as a linear upper bound:
+
+| Target N | Rows computed | Box time (36 workers) |
+|---|---|---|
+| 40k | 20k | about 4 min |
+| 80k | 60k | about 11 min |
+| 160k | 140k | about 26 min |
+
+Extending in steps (20k → 40k → 80k → 160k) costs the same in total, since each step computes only its new rows.
+These replace the laptop-scaled estimates sent earlier (10, 30 and 70 min).
 
 **Stand-in, for information only: the no-data risk.** The cheapest level per zone-minute under the catalogue (V1 scoring v1c-1, minutes
 0–24 h) changes by **3.86 %** from 10k to 20k. That is above the 2 % bar.

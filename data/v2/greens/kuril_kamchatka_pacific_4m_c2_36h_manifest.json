@@ -19,6 +19,13 @@
  "greens_version": "v2-greens-0.1",
  "grid_sha256": "cfc8cc44a41c04ee2faa3ffe47c2e29c161915dc19f4cb3c3a10c5e8608e1f49",
  "grid_tag": "pacific_4m_c2",
+ "invalid_receivers": {
+  "note": "this manifest's receivers sha256 is the superseded file's",
+  "rows": {
+   "coops:9462620": "read at (868, 627), a single wet cell cut off from the ocean at 8' (Unalaska): no tsunami reaches it"
+  },
+  "status": "not patched: the 8' store is the dry run (docs/v2/greens.md); the receivers file now reads the gauge at the nearest ocean-connected cell (870, 625), 21.2 km from it"
+ },
  "pack": {
   "bytes": 868649739,
   "n_units": 602,

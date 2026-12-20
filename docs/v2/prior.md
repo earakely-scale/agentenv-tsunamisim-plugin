@@ -19,9 +19,35 @@ draws of v0.2.
 | Run | Store | DART peaks from V1's records | Verdict |
 |---|---|---|---|
 | First | 8′, 7-row basis (dry run) | first crest over [ETA − 10, ETA + 120] min | **fail**: 88.8 % in band, 7 outside the hard band (limit 4) |
-| Official | 4′, 14-row basis (adopted) | cleaned first-wave metric, decision 16(i) | <!-- R14 --> pending: runs once, in the box chain after the Green's functions |
+| Official | 4′, 14-row basis (adopted) | cleaned first-wave metric, decision 16(i) | **pass, at the limit**: 92.9 % in band, 4 outside the hard band (limit 4). The DART subset alone is at 89.3 %. <!-- R14PRIORPATCH --> |
 
 The lead adopted the 14-row basis for Tier 1. The 8′ 7-row products are dry-run material.
+
+### Official run: 4′, 14-row basis
+
+`data/v2/prior/kuril_kamchatka_r14_pacific_4m_36h_predictive.json`: 1,000 conditional draws for each of 20 events,
+seed 20261220, 180 s on the box (36 workers), after the 4′ Green's functions. The run is labelled `v2-prior-kk-0.1`.
+The box checkout holds the zone's parameter file, which gives the same draws as `kuril_kamchatka_r14.json`
+(v2-prior-kk-0.2; see "Parameters" at the top).
+
+| Observations | n | PITs in [0.025, 0.975] | Outside [0.005, 0.995] (limit) | Pass |
+|---|---|---|---|---|
+| **All** (cleaned metric for the 9 peaks from V1's records) | 98 | **92.9 %** | **4 (4)** | **yes, at the limit** |
+| All, with the raw V1 first-crest metric instead | 98 | 88.8 % | 7 (4) | no |
+| Hawaii tide gauges (NCEI) | 70 | 94.3 % | 2 (3) | yes |
+| DARTs (19 NCEI heights and the 9 cleaned peaks from V1's records) | 28 | 89.3 % | 2 (2) | **no**: below 90 % |
+| Interface events only (without 1994 and 2007) | 88 | 92.0 % | 4 (4) | yes |
+
+- **The verdict is a pass at the limit.** Four observations fall outside the hard band, and four is the most the
+  criterion allows for n = 98. One more would fail it.
+- **The DART observations alone would fail** (89.3 % in band). The pass rests on the Hawaii gauges.
+- **The cleaned metric moves the verdict.** With the raw V1 first-crest metric the same draws give 88.8 % and 7
+  outside, the first run's numbers. The cleaned metric was adopted on M1 data before this run (decision 16(i)).
+- **The record overall:** the unconditional prior (4,000 draws) expects 17.96, 7.06 and 1.61 of the 24 record events
+  to reach 0.1, 0.3 and 1 m at the largest Hawaii gauge. The record has 17, 10 and 2.
+- **Receivers.** The gate uses Hawaii gauges and DARTs only. The receiver patch of 2026-12-20 (three cut-off cells at
+  4′, `docs/v2/greens.md`) moves none of them, so the verdict is expected to be unchanged. The gate runs again on the
+  patched store to confirm.
 
 ### First run: 8′, 7-row basis
 

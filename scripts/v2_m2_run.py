@@ -7,6 +7,8 @@ stopped (finished unit runs, catalogue chunks and so on are skipped when their s
   links      raw/v2/grids and raw/v2/ffm -> the shared checkout's copies (--raw-from, default
              /opt/tsunamisim/repo/raw/v2); nothing is downloaded or copied
   greens     scripts/v2_build_greens.py units direct pack gate at 4' (36 h), on the committed receivers file
+  patch      scripts/v2_build_greens.py patch-units patch-pack gate: the receivers the ocean-connected placement
+             rule moved, every unit run again at them on the full grid (docs/v2/greens.md, "Receiver patch")
   prior      scripts/v2_prior.py gate with the 4' store
   catalogue  scripts/v2_build_catalogue.py scenarios etas outcomes report with the 4' store
 
@@ -75,7 +77,7 @@ def run(step: str, args: list[str], blas_threads: int | None = None) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("steps", nargs="+", choices=["links", "greens", "prior", "catalogue"])
+    ap.add_argument("steps", nargs="+", choices=["links", "greens", "patch", "prior", "catalogue"])
     ap.add_argument("--raw-from", default="/opt/tsunamisim/repo/raw/v2")
     ap.add_argument("--workers", type=int, default=10, help="unit-run workers (x --threads vCPUs)")
     ap.add_argument("--threads", type=int, default=4)
@@ -91,6 +93,9 @@ def main() -> None:
             run("greens", ["scripts/v2_build_greens.py", "units", "direct", "pack", "gate",
                            "--workers", str(a.workers), "--threads", str(a.threads), "--block-rows", "8",
                            *basis_arg])
+        elif s == "patch":
+            run("patch", ["scripts/v2_build_greens.py", "patch-units", "patch-pack", "gate",
+                          "--workers", str(a.workers), "--threads", str(a.threads), "--block-rows", "8", *basis_arg])
         elif s == "prior":
             run("prior", ["scripts/v2_prior.py", "gate", "--greens", greens_tag, "--workers", str(a.cpu_workers)],
                 blas_threads=1)
