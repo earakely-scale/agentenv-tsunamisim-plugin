@@ -409,6 +409,20 @@ The lead answered the open questions of 2026-12-17. These decisions replace that
 described above (the episode recipe and the oracle, written before them), the decision wins; those sections are
 rewritten when M2 starts.
 
+**Maintainer review, 2026-12-20.** The maintainer reviewed decisions 12 and 14–18 one by one:
+- **Decision 12** is approved. DARTs always get the richer noise likelihood; the oracle's calibration check no longer
+  chooses.
+- **Decision 14** is extended: files whose terms forbid redistribution are bundled too.
+- **Decision 15** is approved: catalogue truth with exact enumeration. The within-event DART spread gap from check
+  (b) is closed before V2 ships. The release season is regenerated, and the headroom gate and model runs are re-run
+  on it.
+- **Decision 16** is approved as written.
+- **Decision 17** is approved, with a safeguard: if the 4′ prior gate fails after the receiver patch, no season is
+  generated until the prior is revisited with the maintainer.
+- **Decision 18** is approved, with both exceptions.
+- **Cascadia** is extended north to about 50.5°N with McCrory et al. 2012. The other M3 coverage limits stand.
+- **M3 compute** past "about a day" (about 168 box-hours) is approved.
+
 1. **Tier-1 truth.** Truth is the noise-free synthetic wave times a known site term. Agents see noisy observations.
 2. **and 3. The M1 gate is redefined to test the propagation physics, not the USGS seismic sources.**
    - **(a) Sources.** For each event, slip is re-inverted on the event's USGS fault geometry with tsunami data,
