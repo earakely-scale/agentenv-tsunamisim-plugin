@@ -51,6 +51,67 @@ def test_rerun_is_byte_identical_in_any_order(toy):
     assert diff == []
 
 
+def test_generate_skips_finished_episodes_and_goes_on_after_an_error(toy, monkeypatch):
+    gen = toy["gen"]
+    cfg3 = T.season_config(gen, toy["tmp"], toy["tmp"] / "cat.npz", toy["store"], out=str(toy["tmp"] / "robust"))
+    real, calls = gen.build_episode, []
+
+    def flaky(cfg, ph, pool, i):
+        calls.append(i)
+        if i == 1 and len(calls) <= 3:
+            raise RuntimeError("boom")
+        return real(cfg, ph, pool, i)
+
+    monkeypatch.setattr(gen, "build_episode", flaky)
+    with pytest.raises(SystemExit, match=r"1 episodes without a manifest row: \[1\]"):
+        gen.generate(cfg3, 0, N_EP, 1, pool=toy["pool"])
+    assert calls == [0, 1, 2]
+    assert sorted(p.name for p in (cfg3.dir / "manifest.d").glob("*.json")) == \
+        sorted(f"{gen.episode_id(cfg3.season, cfg3.seed, i)}.json" for i in (0, 2))
+    gen.generate(cfg3, 0, N_EP, 1, pool=toy["pool"])          # only the missing episode is built
+    assert calls == [0, 1, 2, 1]
+    gen.merge(cfg3.dir)
+    a, b = tree(toy["cfg"].dir), tree(cfg3.dir)
+    assert sorted(a) == sorted(b) and [k for k in a if a[k] != b[k]] == []
+
+
+def test_generate_pool_restarts_after_a_dead_worker_and_logs_errors(toy, monkeypatch, tmp_path):
+    import concurrent.futures as cf
+    from concurrent.futures.process import BrokenProcessPool
+    from dataclasses import replace
+
+    gen = toy["gen"]
+    cfg4 = replace(toy["cfg"], out=str(tmp_path / "pool"))
+    made, ran = [], []
+
+    class Fake(cf.ThreadPoolExecutor):
+        def __init__(self, workers):
+            super().__init__(workers)
+            self.k = len(made)
+            made.append(workers)
+
+        def submit(self, fn, i):
+            if self.k == 0 and i == 3:                  # the first pool loses a worker at episode 3
+                f = cf.Future()
+                f.set_exception(BrokenProcessPool("a worker died"))
+                return f
+            return super().submit(fn, i)
+
+    def job(i):
+        ran.append(i)
+        if i == 5:
+            raise ValueError("bad episode")
+        return i, f"e{i}"
+
+    monkeypatch.setattr(gen, "_executor", lambda ctx, w, cfg: Fake(w))
+    monkeypatch.setattr(gen, "_job", job)
+    monkeypatch.setattr(gen, "_context", lambda: gen.mp.get_context("spawn"))
+    with pytest.raises(SystemExit, match=r"1 episodes without a manifest row: \[5\]"):
+        gen.generate(cfg4, 0, 10, 4, pool=toy["pool"])
+    assert made[0] == 4 and made[1] == 3                # started again with 3/4 of the workers
+    assert sorted(set(ran)) == list(range(10)) and ran.count(5) == 1
+
+
 def test_manifest_hashes_every_file(toy):
     sd = toy["cfg"].dir
     man = toy["man"]

@@ -36,6 +36,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import concurrent.futures as cf
 import functools
 import hashlib
 import json
@@ -44,6 +45,7 @@ import multiprocessing as mp
 import os
 import sys
 import time
+import traceback
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -760,7 +762,9 @@ def _finish(cfg, eid, index, sc, delta, block, origin_utc, erow, dropped, disc_r
            "n_comcat_rows": len(comcat), "files": files, "oracle": orow}
     mdir = cfg.dir / "manifest.d"
     mdir.mkdir(parents=True, exist_ok=True)
-    (mdir / f"{eid}.json").write_bytes(E.dumps(row, indent=1))
+    tmp = mdir / f".{eid}.json.tmp"           # written last and whole: a manifest row marks a finished episode
+    tmp.write_bytes(E.dumps(row, indent=1))
+    os.replace(tmp, mdir / f"{eid}.json")
     timing["total_s"] = time.time() - t_wall
     tdir = cfg.dir / "timing"
     tdir.mkdir(parents=True, exist_ok=True)
@@ -808,7 +812,50 @@ def season_json(cfg: SeasonConfig) -> dict:
     return {**cfg.to_json(), "input_sha256": h}
 
 
-def generate(cfg: SeasonConfig, start: int, stop: int, workers: int = 1, pool: RealDays | None = None) -> list[str]:
+def _executor(ctx, workers: int, cfg: SeasonConfig):
+    return cf.ProcessPoolExecutor(workers, mp_context=ctx, initializer=_init, initargs=(cfg.to_json(), cfg.out))
+
+
+def _pool_pass(cfg: SeasonConfig, ctx, workers: int, todo: list[int], out: list[str], failed: dict,
+               t0: float) -> tuple[set[int], bool]:
+    """One pool over the episodes ``todo``, one submitted per free worker. Returns (indices done, whether the pool
+    broke: a worker died, e.g. out of memory, and the episodes in flight were lost)."""
+    done: set[int] = set()
+    nxt = 0
+    with _executor(ctx, workers, cfg) as ex:
+        futs: dict = {}
+        while True:
+            while len(futs) < workers and nxt < len(todo):
+                futs[ex.submit(_job, todo[nxt])] = todo[nxt]
+                nxt += 1
+            if not futs:
+                return done, False
+            fin, _ = cf.wait(futs, return_when=cf.FIRST_COMPLETED)
+            for f in fin:
+                i = futs.pop(f)
+                try:
+                    _, eid = f.result()
+                except cf.BrokenExecutor:
+                    log(f"the pool broke (a worker died) at episode {i}; in flight: {sorted([i, *futs.values()])}")
+                    return done, True
+                except Exception as e:  # noqa: BLE001  (one episode's error is logged; the others go on)
+                    failed[i] = f"{type(e).__name__}: {e}"
+                    log(f"episode {i}: FAILED, no manifest row\n" + "".join(traceback.format_exception(e)))
+                    continue
+                done.add(i)
+                out.append(eid)
+                el = time.time() - t0
+                log(f"episode {i}: {eid} ({len(out)} done, {el:.0f} s, {len(todo) - nxt} not yet submitted)")
+
+
+def generate(cfg: SeasonConfig, start: int, stop: int, workers: int = 1, pool: RealDays | None = None,
+             restarts: int = 4) -> list[str]:
+    """Episodes [start, stop) of the season. An episode with a manifest row (written last, whole) is finished and
+    skipped (season.json, checked first, pins the inputs and the generator version). An episode that raises is
+    logged with its traceback and the others go on. With workers > 1, a pool that breaks (a dead worker) is started
+    again with 3/4 of the workers for the episodes not done, at most ``restarts`` times; workers fork on Linux from
+    this process with the inputs loaded (shared pages), spawn elsewhere. Exits non-zero listing the episodes
+    without a manifest row, if any."""
     sj = season_json(cfg)
     check_oracle_inputs(cfg, sj["input_sha256"]["store"])
     cfg.dir.mkdir(parents=True, exist_ok=True)
@@ -817,24 +864,43 @@ def generate(cfg: SeasonConfig, start: int, stop: int, workers: int = 1, pool: R
         raise SystemExit(f"{p} holds another season's inputs: use a new season name or directory")
     p.write_bytes(E.dumps(sj, indent=1))
     E.write_static(cfg.dir / "root")
-    idx = list(range(start, stop))
+    mdir = cfg.dir / "manifest.d"
+    idx = [i for i in range(start, stop) if not (mdir / f"{episode_id(cfg.season, cfg.seed, i)}.json").exists()]
+    if len(idx) < stop - start:
+        log(f"{stop - start - len(idx)} of the episodes [{start}, {stop}) have a manifest row: skipped")
     t0 = time.time()
-    out = []
+    out: list[str] = []
+    failed: dict[int, str] = {}
+    todo = idx
     if workers <= 1:
         ph = Physics(cfg)
         pool = pool or RealDays(cfg.inputs["stations"], cfg.inputs["pool"])
         for k, i in enumerate(idx, 1):
-            out.append(build_episode(cfg, ph, pool, i)["episode_id"])
+            try:
+                out.append(build_episode(cfg, ph, pool, i)["episode_id"])
+            except Exception as e:  # noqa: BLE001  (one episode's error is logged; the others go on)
+                failed[i] = f"{type(e).__name__}: {e}"
+                log(f"episode {i}: FAILED, no manifest row\n" + "".join(traceback.format_exception(e)))
+                continue
             log(f"episode {i}: {out[-1]} ({k}/{len(idx)}, {time.time() - t0:.0f} s)")
-        return out
-    ctx = _context()
-    if ctx.get_start_method() == "fork":
-        _W.update(cfg=cfg, ph=Physics(cfg), pool=pool or RealDays(cfg.inputs["stations"], cfg.inputs["pool"]))
-    with ctx.Pool(workers, initializer=_init, initargs=(cfg.to_json(), cfg.out)) as wp:
-        for k, (i, eid) in enumerate(wp.imap_unordered(_job, idx), 1):
-            out.append(eid)
-            el = time.time() - t0
-            log(f"episode {i}: {eid} ({k}/{len(idx)}, {el:.0f} s, ~{el / k * (len(idx) - k):.0f} s left)")
+        todo = []
+    else:
+        ctx = _context()
+        if ctx.get_start_method() == "fork":
+            _W.update(cfg=cfg, ph=Physics(cfg), pool=pool or RealDays(cfg.inputs["stations"], cfg.inputs["pool"]))
+        w = workers
+        for attempt in range(restarts + 1):
+            done, broken = _pool_pass(cfg, ctx, w, todo, out, failed, t0)
+            todo = [i for i in todo if i not in done and i not in failed]
+            if not broken or not todo:
+                break
+            if attempt < restarts:
+                w = max(1, w * 3 // 4)
+                log(f"starting the pool again with {w} workers for the {len(todo)} episodes not done")
+    missing = sorted(set(failed) | set(todo))
+    if missing:
+        raise SystemExit(f"{len(missing)} episodes without a manifest row: {missing}"
+                         + (f"; failed: {failed}" if failed else ""))
     return out
 
 
