@@ -1,4 +1,4 @@
-# V2 Green's functions: Kuril-Kamchatka unit sources (M2)
+# V2 Green's functions: Kuril-Kamchatka (M2) and the M3 zones
 
 One linear run per unit source of the fault basis (`docs/v2/faults.md`), sampled every minute at every DART, gauge and
 V1 zone point. The solver is linear, so the wave of any slip vector s is Σ_j s_j G_j(t). Code:
@@ -350,3 +350,35 @@ setsid nohup /opt/tsunamisim/venv/bin/python -I scripts/v2_m2_run.py greens prio
 - `prior` and `catalogue` run with 36 single-thread workers.
 - `setsid` matters: SSM kills the process group of a command when the command times out.
 - Rerun the same command after any stop, and it continues where it stopped.
+
+## M3 zones
+
+The M3 stores use the same solver (v2-linear-0.2), grid (4′, `pacific_4m`), run length (36 h), sampling (60 s) and
+receivers as Kuril-Kamchatka. There are 239 receivers since DART 56001 was dropped, receivers file sha256
+`2aa883d7…`. The bases are in `docs/v2/faults.md`, "M3 zones".
+
+**Superposition gate (fixed before any M3 result).** It is the same as Kuril-Kamchatka's, applied to the basis's 12
+central columns: columns (n_cols − 12) // 2 to that + 11, in the top round(5 × n_rows / 7) rows, with slips drawn the
+same way (log-normal, median 5 m, σ_ln 0.6, seed 20261219). No finite-fault model is pinned for these zones, so only
+the superposition gate applies; there is no projection gate.
+
+| Store | Units | Composite (cols, rows) | Boxes |
+|---|---|---|---|
+| `japan_trench_r18_pacific_4m_36h` | 468 | 7–18, 0–12 | box 3 |
+| `cascadia_r20_pacific_4m_36h` | 840 | 15–26, 0–13 | box 3 (cols 0–26, direct run), box 2 (cols 27–41) |
+| `aleutians_r12_pacific_4m_36h` | 1,092 | 39–50, 0–8 | box 2 |
+| `aleutians_kodiak_pws_r30_pacific_4m_36h` | 810 | 7–18, 0–20 | box 3 (cols 0–20, direct run), box 2 (cols 21–26) |
+| `tonga_kermadec_r14_pacific_4m_36h` | 1,414 | 44–55, 0–9 | box 1 |
+| `peru_chile_r14_pacific_4m_36h` | 2,800 | 94–105, 0–9 | box 4 (cols 0–99, direct run), box 5 (cols 100–199) |
+
+**Box run.**
+
+- Five c7i.16xlarge boxes, each running 14 workers × 4 threads. The direct composite runs beside the units at
+  1 × 4. A 4′ 36-h unit takes about 72 s of box time.
+- Each box runs a fresh public clone at `0e65382` in `/opt/tsunamisim/m3/repo`, with this branch's M3 files placed
+  over it and checked by sha256. It reads the 4′ grid from the shared checkout (sha256 `cfc8cc44…`).
+- A zone split between two boxes is merged on the box with the direct run, through a temporary private S3 bucket.
+  Pack and gate then run on that box.
+- The units started with a provisional copy of the 239-receiver file. Its receivers (id, cell) are the same as the
+  committed file's. Unit files carry the receivers hash, which depends only on (id, j, i), so they stay valid. The
+  committed file was put on every box at 07:30Z on 2026-12-20, before any pack, so each manifest records its sha256.

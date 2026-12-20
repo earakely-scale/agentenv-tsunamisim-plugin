@@ -34,6 +34,10 @@ Dropping receivers the placement rule no longer places (the open-edge margin, 20
 <tag> = <basis>_<grid>_<hours>h, e.g. kuril_kamchatka_pacific_4m_36h (--basis kuril_kamchatka_r14:
 kuril_kamchatka_r14_pacific_4m_36h). The basis is the zone's unless --basis names another file in data/v2/faults/.
 
+M3 zones (docs/v2/greens.md, "M3"): --zone <zone> --basis <zone>_r<rows>. Their direct runs and gate are the
+composite and the superposition gate only (no finite-fault model is pinned for them), on the 12 central columns of the
+basis. --cols A:B runs the units of columns A to B-1 only, so one zone can be shared out between boxes.
+
 Box (c7i.16xlarge, at most ~40 vCPUs): .venv/bin/python -I scripts/v2_build_greens.py receivers units direct pack
 gate --workers 10 --threads 4 --block-rows 8. Local coarse check: --coarsen 2 (8') with --units 0,1,2,...
 """
@@ -63,6 +67,9 @@ FFM_EVENTS = ("2006-11-15-kuril", "2025-07-29-kamchatka")
 COMPOSITE_COLS = range(60, 72)
 COMPOSITE_ROWS = range(5)
 COMPOSITE_SEED = 20261219
+# M3 zones (fixed before any of their results): the same rule on the basis's 12 central columns,
+# columns (n_cols - 12) // 2 to that + 11.
+COMPOSITE_N_COLS = 12
 # The unit run in full (every receiver) for the patch check: row 0, column 66 of the basis, the centre of the
 # composite block off southern Kamchatka (fixed before any patch run).
 CHECK_UNIT_RC = (0, 66)
@@ -92,10 +99,18 @@ def composite_rows(basis: faults.Basis) -> range:
     return range(round(len(COMPOSITE_ROWS) * basis.n_rows / 7))
 
 
+def composite_cols(basis: faults.Basis) -> range:
+    """Kuril-Kamchatka's fixed block (columns 60-71); for any other zone the basis's 12 central columns."""
+    if basis.config.zone == faults.KURIL_KAMCHATKA.zone:
+        return COMPOSITE_COLS
+    c0 = max(0, (basis.n_cols - COMPOSITE_N_COLS) // 2)
+    return range(c0, min(basis.n_cols, c0 + COMPOSITE_N_COLS))
+
+
 def composite_slip(basis: faults.Basis) -> np.ndarray:
     rng = np.random.Generator(np.random.PCG64(COMPOSITE_SEED))
     slip = np.zeros(basis.n)
-    for c in COMPOSITE_COLS:
+    for c in composite_cols(basis):
         for r in composite_rows(basis):
             slip[basis.index(r, c)] = 5.0 * float(np.exp(0.6 * rng.standard_normal()))
     return slip
@@ -550,7 +565,8 @@ def cmd_gate(cfg) -> None:
     ks = [int(k) for k in np.flatnonzero(slip)]
     units = _unit_series(cfg, ctx, ks)
     sup = sum(slip[k] * units[k] for k in ks)
-    res["superposition"] = {"source": {"cols": [COMPOSITE_COLS.start, COMPOSITE_COLS.stop - 1],
+    cc = composite_cols(basis)
+    res["superposition"] = {"source": {"cols": [cc.start, cc.stop - 1],
                                        "rows": [0, len(composite_rows(basis)) - 1],
                                        "seed": COMPOSITE_SEED, "n_units": len(ks)},
                             **greens.superposition_check(d["eta"], sup, ids)}
@@ -568,7 +584,9 @@ def cmd_gate(cfg) -> None:
     model = greens.make_model(cfg, grid=grid)
     cache: dict = {}
     res["projection"] = {}
-    for ev in FFM_EVENTS:
+    if cfg.zone != faults.KURIL_KAMCHATKA.zone:
+        res["projection_note"] = "no finite-fault model is pinned for this zone: superposition gate only (M3)"
+    for ev in (FFM_EVENTS if cfg.zone == faults.KURIL_KAMCHATKA.zone else ()):
         f = p["direct"] / f"{ev}.npz"
         if not f.exists():
             res["projection"][ev] = {"error": "direct run missing"}
@@ -607,10 +625,19 @@ def main() -> None:
     ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--block-rows", type=int, default=8)
     ap.add_argument("--units", default=None, help="comma-separated unit indices (default: all)")
-    ap.add_argument("--direct", default="composite," + ",".join(FFM_EVENTS))
+    ap.add_argument("--cols", default=None, help="A:B, the units of basis columns A to B-1 only (default: all)")
+    ap.add_argument("--zone", default=greens.GreensConfig.zone, choices=sorted(faults.ZONES))
+    ap.add_argument("--direct", default=None, help="comma-separated direct runs (default: composite and, for "
+                    "kuril_kamchatka, the two finite-fault models)")
     a = ap.parse_args()
-    cfg = greens.GreensConfig(grid_path=a.grid, coarsen=a.coarsen, hours=a.hours, basis=a.basis)
+    cfg = greens.GreensConfig(grid_path=a.grid, coarsen=a.coarsen, hours=a.hours, basis=a.basis, zone=a.zone)
+    if a.direct is None:
+        a.direct = "composite," + ",".join(FFM_EVENTS) if a.zone == faults.KURIL_KAMCHATKA.zone else "composite"
     only = [int(x) for x in a.units.split(",")] if a.units else None
+    if a.cols:
+        b = faults.load_basis(cfg.basis_name())
+        c0, c1 = (int(x) for x in a.cols.split(":"))
+        only = [b.index(r, c) for c in range(c0, min(c1, b.n_cols)) for r in range(b.n_rows)]
     for step in a.steps:
         if step == "receivers":
             cmd_receivers(cfg)

@@ -1,0 +1,72 @@
+{
+ "abs_dlength_km": {
+  "max": 0.7453,
+  "median": 0.1646,
+  "n": 840,
+  "p95": 0.6911
+ },
+ "abs_dwidth_km": {
+  "max": 0.4772,
+  "median": 0.1151,
+  "n": 840,
+  "p95": 0.301
+ },
+ "abs_dz_centre_km": {
+  "max": 0.0001,
+  "median": 0.0,
+  "n": 840,
+  "p95": 0.0
+ },
+ "abs_dz_corners_km": {
+  "max": 4.1688,
+  "median": 0.2942,
+  "n": 840,
+  "p95": 1.6058
+ },
+ "area_km2": 259769.4,
+ "basis_sha256": "9afa1c8b998afd847e0c081db8471d2ebe953335d6229e1e2197e2b5301924ac",
+ "bottom_depth_km": {
+  "max": 60.0
+ },
+ "centre_depth_km": {
+  "max": 57.939,
+  "min": 5.403
+ },
+ "dip_minus_slab2_deg": {
+  "max": 2.0361,
+  "median": -0.0447,
+  "n": 840,
+  "p95": 0.0122
+ },
+ "length_km": {
+  "max": 37.874,
+  "median": 24.924,
+  "min": 9.472
+ },
+ "n_cols": 42,
+ "n_corner_points_off_slab": 42,
+ "n_rows": 20,
+ "n_sources": 840,
+ "pass": false,
+ "slab2": {
+  "cas_slab2_dep_02.24.18.xyz": "d67aebcba62b97f60f263f920a2c2e2aabcda3d702547040202340a54cecb9a8",
+  "cas_slab2_dip_02.24.18.xyz": "78a2709b3d626a0918251bae0a050aada835b15c48d50c90eab5d7bc084aa443",
+  "cas_slab2_str_02.24.18.xyz": "e82fa25ec58fedd7c63c6dac03063887f931f9d4e1edb3f71e378f7ffd317ce6"
+ },
+ "strike_minus_slab2_deg": {
+  "max": 32.3641,
+  "median": 0.2374,
+  "n": 840,
+  "p95": 12.8588
+ },
+ "tol_km": 2.0,
+ "top_depth_km": {
+  "min": 5.0
+ },
+ "width_km": {
+  "max": 15.966,
+  "median": 12.788,
+  "min": 9.114
+ },
+ "worst_km": 4.1688
+}
