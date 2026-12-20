@@ -142,3 +142,52 @@ def test_fit_ar_bic_recovers_the_order():
         assert fit["sigma"] == pytest.approx(0.01, rel=0.05)
         assert R.is_stationary(fit["phi"])
         assert min(fit["bic_by_p"], key=fit["bic_by_p"].get) == fit["p"]
+
+
+def test_te_filter_is_the_exact_gaussian_predictive():
+    """AR(p) + tide-error state: the batched filter's one-step predictives after t_end equal dense Gaussian
+    conditioning on every earlier finite sample (AR stationary over the whole window, tide error after t_end)."""
+    rng = np.random.Generator(np.random.PCG64(21))
+    phi = np.array([[0.5, 0.2, -0.1], [0.3, -0.2, 0.25]])
+    sigma = np.array([0.002, 0.003])
+    n_pre, n_post, dt_h = 40, 30, 0.25
+    tau = dt_h * np.arange(n_post)
+    p0 = np.array([[4e-5, 1e-5, 9e-6, 9e-6, 2e-5, 2e-5], [1e-5, 4e-5, 1e-6, 1e-6, 5e-6, 5e-6]])
+    q = np.array([3e-6, 1e-6])
+    Y = rng.standard_normal((2, n_pre + n_post)) * 0.01
+    Y[:, [5, 6, 20, n_pre - 1, n_pre + 3, n_pre + 4, n_pre + 17]] = np.nan
+    m_ar, P_ar = R.ar_lag_state(Y[:, :n_pre], phi, sigma)
+    out = R.te_filter(Y[:, n_pre:], m_ar, P_ar, phi, sigma, tau, p0, q)
+    B = R.te_basis(tau)
+    for w in range(2):
+        g = R.ar_autocov(phi[w], float(sigma[w]), n_pre + n_post)
+        idx = np.arange(n_pre + n_post)
+        C = g[np.abs(idx[:, None] - idx[None, :])]
+        Cs = B @ np.diag(p0[w]) @ B.T + q[w] * np.minimum(tau[:, None], tau[None, :])
+        C[n_pre:, n_pre:] += Cs
+        fin = np.flatnonzero(np.isfinite(Y[w]))
+        ll = 0.0
+        for k in fin[fin >= n_pre]:
+            J = fin[fin < k]
+            a = np.linalg.solve(C[np.ix_(J, J)], C[J, k])
+            mu, v = float(a @ Y[w, J]), float(C[k, k] - C[J, k] @ a)
+            j = k - n_pre
+            assert out["e"][w, j] == pytest.approx(Y[w, k] - mu, abs=1e-12)
+            assert out["v"][w, j] == pytest.approx(v, rel=1e-8)
+            ll += -0.5 * (math.log(2 * math.pi * v) + (Y[w, k] - mu) ** 2 / v)
+        assert out["loglik"][w] == pytest.approx(ll, rel=1e-9)
+    assert np.isnan(out["e"][:, 3]).all()
+    # no tide error: the plain AR predictive (ar_predict) after t_end
+    plain = R.te_filter(Y[:, n_pre:], m_ar, P_ar, phi, sigma, tau, np.zeros((2, 6)), np.zeros(2))
+    pr = R.ar_predict(Y[0], {"p": 3, "phi": phi[0].tolist(), "sigma": float(sigma[0]), "mean": 0.0}, span_max=400)
+    sel = pr["k"] >= n_pre
+    assert plain["e"][0][pr["k"][sel] - n_pre] == pytest.approx(pr["e"][sel], abs=1e-12)
+    assert np.sqrt(plain["v"][0][pr["k"][sel] - n_pre]) == pytest.approx(pr["sd"][sel], rel=1e-9)
+
+
+def test_tide_band_amplitudes():
+    tau = np.arange(0, 72, 0.25)
+    tide = 0.3 + 0.01 * tau + 0.4 * np.cos(R.TE_OMEGA_D * tau + 0.3) + 0.9 * np.sin(R.TE_OMEGA_S * tau - 1.0)
+    a_d, a_s = R.tide_band_amplitudes(tau, tide)
+    assert a_d == pytest.approx(0.4, abs=1e-9)
+    assert a_s == pytest.approx(0.9, abs=1e-9)
