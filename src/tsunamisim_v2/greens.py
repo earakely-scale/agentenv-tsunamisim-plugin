@@ -9,13 +9,15 @@ Receivers (:func:`build_receivers`), each read at the nearest ocean-connected we
 (:func:`locate_ocean`: ``LinearSWE.locate`` restricted to :func:`ocean_mask`, the solver's wet cells reached by a
 flood fill from the deepest wet cell on the open edge). M1's rule, the nearest wet cell, put the Petropavlovsk gauge
 and zone point at 4' in a 3-cell remnant of Avacha Bay that no tsunami reaches; a receiver that the ocean rule moves
-carries a ``moved`` record (its old cell) and a note:
+carries a ``moved`` record (its old cell) and a note. A position outside the grid's cell-face extent, or whose cell lies
+on or next to an open (radiating) edge, is not placed (:func:`place`):
   - DARTs: every distinct grid cell taken by a DART station over V1's event files (``data/v1/events/*/dart``);
     stations moved between deployments, so a station may have several receivers (id ``dart:<station>:<j>:<i>``);
   - gauges: every gauge of ``data/v1/zones.json`` and ``gauges_extra.json`` at its gauge-file position (id = the V1
     gauge id);
   - zone points: every zone's lat/lon in ``zones.json`` (id ``zone:<zone_id>``).
-Receivers outside the grid (Atlantic and Indian Ocean DARTs) are listed under ``outside``.
+Positions not placed (Atlantic and Indian Ocean DARTs, DART 56001 in the western edge column) are listed under
+``outside`` with the reason.
 
 Why forward runs, not reciprocity: one forward run per unit source costs 1.6-3.2 min of box time at 40 vCPUs (4',
 36 h; measured), 16-32 h for the 602 sources of the 7-row basis and twice that for the 14-row one; reciprocity needs
@@ -136,6 +138,10 @@ def receiver_points(v1_data: str | Path = V1_DATA, extra_darts: str | Path | Non
 ATLANTIC_DART_BLOCKS = ("41", "42", "44")     # WMO blocks of NDBC's Atlantic, Caribbean and Gulf of Mexico DARTs
 EXTRA_DARTS = DATA_GREENS / "extra_darts.json"
 EDGE_SEARCH_CELLS = 12                        # as Model.locate's search radius
+EDGE_MARGIN_CELLS = 2                         # a placed cell must lie at least this many cells from an open edge
+OUTSIDE_EXTENT = "outside the grid's extent"
+NO_OCEAN_CELL = "no ocean-connected cell within 12 cells"
+AT_OPEN_EDGE = "on or next to the radiating boundary"
 
 
 def wet_components(model: LinearSWE) -> tuple[np.ndarray, np.ndarray]:
@@ -177,14 +183,33 @@ def ocean_mask(model: LinearSWE, components: tuple[np.ndarray, np.ndarray] | Non
     return comps[0] == comps[0][j, i]
 
 
+def in_extent(grid: Grid, lat: float, lon: float) -> bool:
+    """True if (lat, lon) lies inside the grid's cell-face extent: lat in [lat0 - d/2, lat0 + (ny - 1/2) d) and the
+    longitude, wrapped to within 180 degrees of lon0, in [lon0 - d/2, lon0 + (nx - 1/2) d). ``Grid.index_of`` wraps
+    before it rounds, so it sends a point in the western half of the edge column 360 degrees away; this does not."""
+    dlon = (lon - grid.lon0 + 180.0) % 360.0 - 180.0
+    return (-0.5 * grid.d <= lat - grid.lat0 < (grid.ny - 0.5) * grid.d
+            and -0.5 * grid.d <= dlon < (grid.nx - 0.5) * grid.d)
+
+
+def edge_cells(model: LinearSWE, j: int, i: int) -> int | None:
+    """How many cells (j, i) lies from the nearest open edge (0 on the edge row or column); None without open edges."""
+    if not model.open_boundary:
+        return None
+    return min(j, model.grid.ny - 1 - j, i, model.grid.nx - 1 - i)
+
+
 def locate_ocean(model: LinearSWE, ocean: np.ndarray, sid: str, lat: float, lon: float,
                  search_cells: int = EDGE_SEARCH_CELLS) -> Station | None:
-    """``LinearSWE.locate`` restricted to ``ocean`` cells (:func:`ocean_mask`): the nearest of them within
-    ``search_cells`` cells (same distance, same tie rule), or None."""
+    """The nearest ``ocean`` cell (:func:`ocean_mask`) within ``search_cells`` cells of a position inside the grid's
+    extent (:func:`in_extent`), with ``LinearSWE.locate``'s distance and tie rule; None outside the extent or if
+    there is none. Unlike ``LinearSWE.locate``, no position outside the extent is placed (that one searches up to
+    12 cells past the northern, southern and eastern edges)."""
     g = model.grid
-    j0, i0 = g.index_of(lat, lon)
-    if not (-search_cells <= j0 < g.ny + search_cells and -search_cells <= i0 < g.nx + search_cells):
+    if not in_extent(g, lat, lon):
         return None
+    j0 = round((lat - g.lat0) / g.d)
+    i0 = round(((lon - g.lon0 + 180.0) % 360.0 - 180.0) / g.d)
     best = None
     for j in range(max(0, j0 - search_cells), min(g.ny, j0 + search_cells + 1)):
         for i in range(max(0, i0 - search_cells), min(g.nx, i0 + search_cells + 1)):
@@ -199,23 +224,21 @@ def locate_ocean(model: LinearSWE, ocean: np.ndarray, sid: str, lat: float, lon:
     return Station(id=sid, lat=lat, lon=lon, j=j, i=i, depth_m=float(model.h[j, i]), offset_km=float(dkm))
 
 
-def _locate_dart(model: LinearSWE, station: str, lat: float, lon: float, ocean: np.ndarray | None = None):
-    """``model.locate`` (with ``ocean``: :func:`locate_ocean`), except that a position just west of the grid's
-    western edge (within the search radius) is placed at the nearest wet cell inside: the grid's index wraps
-    longitudes, so such a point would otherwise land 360 degrees away and count as outside (DART 56001 lies 0.4 km
-    west of the 4' grid's edge). Returns (station or None, note or None); the offset is from the true position."""
-    def loc(la: float, lo: float):
-        return model.locate(station, la, lo) if ocean is None else locate_ocean(model, ocean, station, la, lo)
-
-    g = model.grid
-    dlon = (lon - g.lon0 + 180.0) % 360.0 - 180.0
-    if not (-EDGE_SEARCH_CELLS * g.d <= dlon < 0.0):
-        return loc(lat, lon), None
-    st = loc(lat, g.lon0)
+def place(model: LinearSWE, ocean: np.ndarray, sid: str, lat: float, lon: float) -> tuple[Station | None, str | None]:
+    """A receiver's cell under the placement rule, as (station, None), or (station or None, reason) if it is not
+    placed: outside the grid's extent, no ocean-connected cell within 12 cells, or a cell fewer than
+    EDGE_MARGIN_CELLS cells from an open edge. An edge cell's value is set by the absorbing condition, not by the
+    ocean a real instrument sees, so a synthetic truth there would be an artefact of where the domain is cut (the
+    lead's decision of 2026-12-20; it removes DART 56001, in the 4' and 8' western edge column)."""
+    if not in_extent(model.grid, lat, lon):
+        return None, OUTSIDE_EXTENT
+    st = locate_ocean(model, ocean, sid, lat, lon)
     if st is None:
-        return None, None
-    st.offset_km = float(faults.gc_km(lat, lon, g.lat0 + st.j * g.d, g.lon0 + st.i * g.d))
-    return st, f"{faults.gc_km(lat, lon, lat, g.lon0):.2f} km west of the grid's western (open) edge"
+        return None, NO_OCEAN_CELL
+    e = edge_cells(model, st.j, st.i)
+    if e is not None and e < EDGE_MARGIN_CELLS:
+        return st, AT_OPEN_EDGE
+    return st, None
 
 
 MOVED_NOTE = ("the nearest wet cell ({j}, {i}), {km:.1f} km from the position, lies in a {n}-cell water body that "
@@ -250,34 +273,35 @@ def build_receivers(model: LinearSWE, v1_data: str | Path = V1_DATA) -> dict:
     comps = wet_components(model)
     ocean = ocean_mask(model, comps)
     seed = ocean_seed(model, comps)
+    def out(p: dict, reason: str, st: Station | None) -> None:
+        o = {"kind": p["kind"], **({"station": p["station"]} if p["kind"] == "dart" else {"id": p["id"]}),
+             "lat": p["lat"], "lon": p["lon"], "reason": reason}
+        if st is not None:
+            o["cell"] = [st.j, st.i]
+        outside.append(o)
+
     for p in receiver_points(v1_data):
         if p["kind"] == "dart" and p["station"][:2] in ATLANTIC_DART_BLOCKS:
-            outside.append({"kind": "dart", "station": p["station"], "lat": p["lat"], "lon": p["lon"],
-                            "reason": "Atlantic basin"})
+            out(p, "Atlantic basin", None)
+            continue
+        sid = p["station"] if p["kind"] == "dart" else p["id"]
+        st, why = place(model, ocean, sid, p["lat"], p["lon"])
+        if why is not None:
+            out(p, why, st)
             continue
         if p["kind"] == "dart":
-            st, note = _locate_dart(model, p["station"], p["lat"], p["lon"], ocean)
-            if st is None:
-                outside.append({"kind": "dart", "station": p["station"], "lat": p["lat"], "lon": p["lon"]})
-                continue
             key = (p["station"], st.j, st.i)
             if key not in dart_cells:
                 dart_cells[key] = {"id": f"dart:{p['station']}:{st.j}:{st.i}", "kind": "dart", "station": p["station"],
                                    "lat": p["lat"], "lon": p["lon"], "j": st.j, "i": st.i,
                                    "depth_m": round(st.depth_m, 3), "offset_km": round(st.offset_km, 4),
                                    "positions": []}
-                if note:
-                    dart_cells[key]["note"] = note
-                mv = _moved(model, comps, _locate_dart(model, p["station"], p["lat"], p["lon"])[0], st)
+                mv = _moved(model, comps, model.locate(sid, p["lat"], p["lon"]), st)
                 if mv:
                     dart_cells[key]["moved"] = mv
                 rec.append(dart_cells[key])
             dart_cells[key]["positions"].append({"lat": p["lat"], "lon": p["lon"], "events": p["events"]})
         else:
-            st = locate_ocean(model, ocean, p["id"], p["lat"], p["lon"])
-            if st is None:
-                outside.append({"kind": p["kind"], "id": p["id"], "lat": p["lat"], "lon": p["lon"]})
-                continue
             r = {"id": p["id"], "kind": p["kind"], "lat": p["lat"], "lon": p["lon"], "j": st.j, "i": st.i,
                  "depth_m": round(st.depth_m, 3), "offset_km": round(st.offset_km, 4)}
             mv = _moved(model, comps, model.locate(p["id"], p["lat"], p["lon"]), st)
@@ -287,15 +311,20 @@ def build_receivers(model: LinearSWE, v1_data: str | Path = V1_DATA) -> dict:
     order = {k: n for n, k in enumerate(KINDS)}
     rec.sort(key=lambda r: (order[r["kind"]], r["id"]))
     g = model.grid
+    reasons: dict[str, int] = {}
+    for o in outside:
+        reasons[o["reason"]] = reasons.get(o["reason"], 0) + 1
     return {"schema": "tsunamisim-v2-receivers/1", "grid": {"lon0": g.lon0, "lat0": g.lat0, "d": g.d,
                                                             "shape": [g.ny, g.nx]},
             "placement": {"rule": "nearest ocean-connected wet cell within 12 cells: the solver's wet mask (depth >= "
-                                  "h_wall) flood-filled through cell faces from the deepest wet cell on the open edge",
-                          "h_wall_m": model.h_wall, "ocean_seed": list(seed),
+                                  "h_wall) flood-filled through cell faces from the deepest open-edge cell of the "
+                                  "largest edge-touching component; only positions inside the grid's cell-face extent, "
+                                  "and only cells at least edge_margin_cells from an open (radiating) edge",
+                          "edge_margin_cells": EDGE_MARGIN_CELLS, "h_wall_m": model.h_wall, "ocean_seed": list(seed),
                           "ocean_seed_depth_m": round(float(model.h[seed]), 3), "ocean_cells": int(ocean.sum()),
                           "wet_cells": int(model.wet.sum()), "n_moved": sum("moved" in r for r in rec)},
             "n": len(rec), "counts": {k: sum(r["kind"] == k for r in rec) for k in KINDS},
-            "receivers": rec, "outside": outside}
+            "outside_reasons": dict(sorted(reasons.items())), "receivers": rec, "outside": outside}
 
 
 def superseded_receivers(receivers: list[dict]) -> list[dict]:
@@ -444,6 +473,37 @@ def pack(cfg: GreensConfig, basis: faults.Basis, receivers: list[dict], unit_dir
     os.replace(tmp, out_path)
     return {"path": str(out_path), "sha256": sha256_file(out_path), "bytes": out_path.stat().st_size,
             "unit_sha256": hashlib.sha256("".join(unit_sha).encode()).hexdigest(), "n_units": basis.n}
+
+
+def prune_arrays(arrays: dict, receivers: list[dict]) -> tuple[dict, list[str]]:
+    """A pack's arrays restricted to ``receivers`` (a receivers file's list), in its order, and the ids dropped. Every
+    receiver of the list must be in the pack, in the same order; the pack's others are dropped (a receiver the
+    placement rule no longer places)."""
+    out = dict(arrays)
+    removed: list[str] = []
+    for k in KINDS:
+        ids = [str(x) for x in arrays[f"ids_{k}"]]
+        want = [r["id"] for r in receivers if r["kind"] == k]
+        pos = {x: n for n, x in enumerate(ids)}
+        missing = [x for x in want if x not in pos]
+        if missing:
+            raise ValueError(f"{k} receivers not in the pack: {missing}")
+        keep = [pos[x] for x in want]
+        if keep != sorted(keep):
+            raise ValueError(f"{k} receivers in another order than the pack's")
+        removed += [x for x in ids if x not in set(want)]
+        out[f"G_{k}"] = arrays[f"G_{k}"][:, keep]
+        out[f"ids_{k}"] = arrays[f"ids_{k}"][keep]
+    return out, removed
+
+
+def prune_rows(series: np.ndarray, old_ids: list[str], receivers: list[dict]) -> np.ndarray:
+    """Rows of a run sampled at ``old_ids`` (receivers-file order), restricted to ``receivers`` in its order."""
+    pos = {x: n for n, x in enumerate(old_ids)}
+    keep = [pos[r["id"]] for r in receivers]
+    if keep != sorted(keep):
+        raise ValueError("receivers in another order than the run's")
+    return series[keep]
 
 
 class GreensStore:
@@ -631,7 +691,8 @@ def manifest(cfg: GreensConfig, basis_path: str | Path, receivers_path: str | Pa
             "basis": {"path": str(Path(basis_path).resolve().relative_to(REPO_ROOT)),
                       "sha256": sha256_file(basis_path)},
             "receivers": {"path": str(Path(receivers_path).resolve().relative_to(REPO_ROOT)),
-                          "sha256": sha256_file(receivers_path)},
+                          "sha256": sha256_file(receivers_path),
+                          "hash": receivers_hash(json.loads(Path(receivers_path).read_text())["receivers"])},
             "pack": {**pack_info, "path": str(Path(pack_info["path"]).resolve().relative_to(REPO_ROOT))
                      if Path(pack_info["path"]).resolve().is_relative_to(REPO_ROOT) else pack_info["path"]},
             "timing": timing or {}}

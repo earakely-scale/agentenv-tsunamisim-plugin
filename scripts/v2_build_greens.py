@@ -24,6 +24,13 @@ in water cut off from the ocean carries a ``moved`` record in the receivers file
               receiver to rounding; the manifest gets a ``patch`` block with the old pack's checksum as superseded
   gate        then reads the unit series from the patched pack (the unit files hold the old receivers)
 
+Dropping receivers the placement rule no longer places (the open-edge margin, 2026-12-20: DART 56001):
+  prune       the pack's and the direct runs' rows of receivers not in the receivers file are deleted (the old pack
+              kept as greens_superseded_<sha12>.npz); the manifest re-records the receivers file's sha256 and hash
+              and gets a ``pruned`` block
+  verify      store integrity: pack and receivers checksums against the manifest, the pack's ids per kind against
+              the receivers file, shapes, finite values, the direct runs' rows -> the manifest's ``integrity`` block
+
 <tag> = <basis>_<grid>_<hours>h, e.g. kuril_kamchatka_pacific_4m_36h (--basis kuril_kamchatka_r14:
 kuril_kamchatka_r14_pacific_4m_36h). The basis is the zone's unless --basis names another file in data/v2/faults/.
 
@@ -411,6 +418,91 @@ def cmd_patch_pack(cfg) -> None:
         f"{info['sha256'][:12]} in {time.time() - t0:.0f} s -> {p['manifest'].relative_to(ROOT)}")
 
 
+PRUNE_REASON = ("not placed by the receivers file's rule: its cell lies on or next to the radiating boundary (an "
+                "edge cell's value is set by the absorbing condition, not by the ocean a real instrument sees; the "
+                "lead's decision of 2026-12-20)")
+
+
+def cmd_prune(cfg) -> None:
+    """Delete from the pack and the direct runs every receiver the receivers file no longer holds."""
+    p = paths(cfg)
+    ctx = load_ctx(cfg)
+    rec = ctx["receivers"]
+    man = json.loads(p["manifest"].read_text())
+    rec_sha = greens.sha256_file(p["receivers"])
+    if man["receivers"]["sha256"] == rec_sha and man["receivers"].get("hash") == ctx["rec_hash"]:
+        log("prune: the manifest already records this receivers file: nothing to do")
+        return
+    old_sha = man["pack"]["sha256"]
+    if greens.sha256_file(p["pack"]) != old_sha:
+        raise SystemExit(f"prune: the pack is not the manifest's ({old_sha[:12]})")
+    a = hindcast.read_npz(p["pack"])
+    old_ids = [str(x) for k in greens.KINDS for x in a[f"ids_{k}"]]
+    new, removed = greens.prune_arrays(a, rec)
+    t0 = time.time()
+    sup_path = p["raw"] / f"greens_superseded_{old_sha[:12]}.npz"
+    if removed:
+        tmp = p["pack"].with_name("greens.npz.prune.tmp")
+        hindcast._write_npz(tmp, new)
+        p["pack"].replace(sup_path)
+        tmp.replace(p["pack"])
+    direct = []
+    for f in sorted(p["direct"].glob("*.npz")):
+        d = hindcast.read_npz(f)
+        meta = json.loads(d["meta"].tobytes().decode())
+        if d["eta"].shape[0] == len(rec) and meta.get("receivers_sha256") == ctx["rec_hash"]:
+            continue
+        if d["eta"].shape[0] != len(old_ids):
+            raise SystemExit(f"prune: {f.name} has {d['eta'].shape[0]} rows, the pack {len(old_ids)}")
+        meta["receivers_sha256"] = ctx["rec_hash"]
+        meta["pruned_receivers"] = removed
+        arrays = {**d, "eta": greens.prune_rows(d["eta"], old_ids, rec),
+                  "meta": np.frombuffer(json.dumps(meta, sort_keys=True).encode(), dtype=np.uint8)}
+        tmp = f.with_name(f.name + ".tmp")
+        hindcast._write_npz(tmp, arrays)
+        tmp.replace(f)
+        direct.append(f.name)
+    out = dict(man)
+    out["pack"] = {**man["pack"], "sha256": greens.sha256_file(p["pack"]), "bytes": p["pack"].stat().st_size}
+    out["receivers"] = {"path": _rel(p["receivers"]), "sha256": rec_sha, "hash": ctx["rec_hash"]}
+    out["pruned"] = {"receivers": removed, "reason": PRUNE_REASON, "direct_runs": direct,
+                     "superseded": {"pack_sha256": old_sha, "pack_path": _rel(sup_path) if removed else None,
+                                    "receivers_sha256": man["receivers"]["sha256"],
+                                    "receivers_hash": man["receivers"].get("hash")}}
+    out.pop("integrity", None)
+    write_json(p["manifest"], out)
+    log(f"prune: removed {removed} from the pack ({old_sha[:12]} -> {out['pack']['sha256'][:12]}) and from "
+        f"{len(direct)} direct runs in {time.time() - t0:.0f} s -> {p['manifest'].relative_to(ROOT)}")
+
+
+def cmd_verify(cfg) -> None:
+    """Store integrity against the manifest and the receivers file (module docstring)."""
+    p = paths(cfg)
+    ctx = load_ctx(cfg)
+    rec, n_t = ctx["receivers"], cfg.n_out()
+    man = json.loads(p["manifest"].read_text())
+    a = hindcast.read_npz(p["pack"])
+    chk = {"pack_sha256": greens.sha256_file(p["pack"]) == man["pack"]["sha256"],
+           "receivers_sha256": greens.sha256_file(p["receivers"]) == man["receivers"]["sha256"],
+           "receivers_hash": man["receivers"].get("hash") == ctx["rec_hash"],
+           "ids": all([str(x) for x in a[f"ids_{k}"]] == [r["id"] for r in rec if r["kind"] == k]
+                      for k in greens.KINDS),
+           "shapes": all(a[f"G_{k}"].shape == (ctx["basis"].n, sum(r["kind"] == k for r in rec), n_t)
+                         for k in greens.KINDS),
+           "finite": all(bool(np.isfinite(a[f"G_{k}"]).all()) for k in greens.KINDS),
+           "t_s": bool(np.array_equal(a["t_s"], cfg.out_dt_s * np.arange(n_t)))}
+    for f in sorted(p["direct"].glob("*.npz")):
+        d = hindcast.read_npz(f)
+        m = json.loads(d["meta"].tobytes().decode())
+        chk[f"direct_{f.stem}"] = bool(d["eta"].shape == (len(rec), n_t) and m.get("receivers_sha256") == ctx["rec_hash"])
+    ok = all(chk.values())
+    man["integrity"] = {"checks": chk, "pass": ok, "n_receivers": len(rec), "n_units": ctx["basis"].n}
+    write_json(p["manifest"], man)
+    log(f"verify: {'pass' if ok else 'FAIL'} {chk}")
+    if not ok:
+        raise SystemExit("verify: store integrity failed")
+
+
 def cmd_pack(cfg) -> None:
     p = paths(cfg)
     ctx = load_ctx(cfg)
@@ -524,7 +616,7 @@ def cmd_gate(cfg) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("steps", nargs="+", choices=["receivers", "units", "direct", "pack", "gate", "patch-units",
-                                                 "patch-pack"])
+                                                 "patch-pack", "prune", "verify"])
     ap.add_argument("--coarsen", type=int, default=1)
     ap.add_argument("--basis", default="", help="basis file name in data/v2/faults/ (default: the zone's)")
     ap.add_argument("--hours", type=float, default=greens.GreensConfig.hours)
@@ -561,6 +653,10 @@ def main() -> None:
             cmd_patch_units(cfg, a.workers, a.threads, a.block_rows, a.direct.split(","))
         elif step == "patch-pack":
             cmd_patch_pack(cfg)
+        elif step == "prune":
+            cmd_prune(cfg)
+        elif step == "verify":
+            cmd_verify(cfg)
 
 
 if __name__ == "__main__":
