@@ -93,7 +93,9 @@ OpenAI function definitions are in `tools.TOOL_SPECS`. Notes:
   reliable magnitude type (rank 3: Mww, Mw, Mwc, Mwb, Mwr; rank 2: Mi, Mwp; rank 1: M; rank 0: anything else, such as
   ml; the latest release of the best rank wins, so a later ml never replaces an Mww); location, depth and origin time
   from the latest released hypocentre, i.e. the latest located solution that is not a `moment-tensor` or
-  `finite-fault` product (finite-fault products carry a date-only 00:00:00Z origin time in ComCat); strike/dip/rake
+  `finite-fault` product (finite-fault products carry a date-only 00:00:00Z origin time in ComCat); with no
+  hypocentre released, the location of the latest moment-tensor centroid (else the event's) and the event's origin
+  time, never a moment tensor's or a finite fault's; strike/dip/rake
   from the latest released moment tensor. ETAs in `list_zones`, `list_gauges`, `list_darts` come from the engine
   (`forecast.etas`) on the current source, cached per source; if the engine fails they are empty and `eta_basis` is
   `unavailable (<error type>)`, never `travel_times.json`. Before any solution, ETAs are null and `forecast` returns

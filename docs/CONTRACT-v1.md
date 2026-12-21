@@ -357,8 +357,11 @@ which follow the wave's swing, and a warning by coastal flooding, which follows 
   with the most reliable magnitude type: Mww, Mw, Mwc, Mwb and Mwr rank first, then Mi and Mwp, then M, then all
   others (such as ml), and the latest solution of the best rank wins. Location, depth and origin time come from the
   latest visible hypocentre: any located solution that is not a moment-tensor or finite-fault product (finite-fault
-  products carry a date-only 00:00:00Z origin time in ComCat). Strike, dip and rake come from the latest visible
-  moment tensor. ETAs in `list_zones`, `list_gauges` and `list_darts` and the `forecast` tool use it; before any
+  products carry a date-only 00:00:00Z origin time in ComCat). With no hypocentre visible, the location comes from
+  the latest visible moment-tensor centroid, else the event, and the origin time from the event: never from a moment
+  tensor or a finite fault (fixed 2026-12-21; before, it fell back to the best-magnitude solution, and a finite
+  fault's date-only time moved every ETA hours early; no V1 event reaches this case). Strike, dip and rake come from
+  the latest visible moment tensor. ETAs in `list_zones`, `list_gauges` and `list_darts` and the `forecast` tool use it; before any
   solution, ETAs are null and `forecast` returns an error. Reason: warning centres compute travel times from the
   hypocentre, and a later local magnitude must not replace a W-phase or moment magnitude, since local magnitudes
   saturate.

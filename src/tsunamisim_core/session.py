@@ -180,7 +180,10 @@ class Session:
             return {}, self.origin
         v0 = min(vis, key=lambda v: v["_release"])
         src = {"lat": v0["lat"], "lon": v0["lon"], "depth_km": v0["depth_km"], "mag": v0["mag"],
-               "mag_type": v0.get("mag_type"), "origin_utc": v0.get("origin_utc") or self.event["origin_utc"],
+               "mag_type": v0.get("mag_type"),
+               # never a moment tensor's or a finite fault's origin time (date-only in ComCat): tools.current_source
+               "origin_utc": (v0.get("origin_utc") if v0.get("product") not in ("moment-tensor", "finite-fault")
+                              else None) or self.event["origin_utc"],
                "strike": None, "dip": None, "rake": None}
         pts = [{"id": gid, "lat": g.lat, "lon": g.lon, "kind": "gauge"} for gid, g in sorted(self.ed.gauges.items())]
         try:
