@@ -53,8 +53,12 @@ from scipy.special import log_ndtr
 from . import discrepancy as Dz
 from . import oracle as O
 
-VERSION = "v2-oracle-0.6"
-VERSION_NO_TE = "v2-oracle-0.5"   # run_episode with dart_te=False
+# v2-oracle-rt1 (a placeholder: the final label is set at merge, so it cannot collide with 0.7 or 0.8): 0.6 with the
+# red team's round 2 (docs/v2/oracle.md, "The seismic transient", "Native quantum at gauges"): a DART's seismic
+# transient enters the likelihood exactly (oracle.transient_rows: only a whole-minute detecting sample is left out),
+# and gauges on a native lattice are dithered by the generator, so the plain filter of the signal holds there
+VERSION = "v2-oracle-rt1"
+VERSION_NO_TE = "v2-oracle-rt1-no-te"   # run_episode with dart_te=False (0.5 plus the same changes)
 EPS_TOL = 0.005               # nats: the Chebyshev tail allowed in log L(eps) at any minute of a stage
 EPS_LEVELS = (3, 5, 9, 17, 33, 65, 129)
 NEW_LEVEL = 3                 # a row new to a gauge starts with 3 nodes on the prior interval

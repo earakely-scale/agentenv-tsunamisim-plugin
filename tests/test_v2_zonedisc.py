@@ -14,7 +14,9 @@ from fixtures import v2_season_toy as T
 
 from tsunamisim_core import data as D
 from tsunamisim_v2 import discrepancy as Dz
+from tsunamisim_v2 import eventdir as E
 from tsunamisim_v2 import oracle as O
+from tsunamisim_v2 import realday as R
 from tsunamisim_v2 import zonedisc as ZD
 
 N_CAT = 12
@@ -85,7 +87,10 @@ def test_world_zone_gauges_carry_the_truth_rows_draws(toy):
             rec = pool.gauge(T.BLOCK, gid, origin)
             sig = gen.gauge_signal(ph, sc, gid, g.t, origin, want[gid])
             ok = np.isfinite(rec["raw"])
-            assert np.max(np.abs(g.raw[ok] - (rec["raw"][ok] + sig[ok]))) <= 5e-4 + 1e-9
+            q = R.native_quantum(np.asarray(E._r3(rec["raw"][g.t < origin]), np.float64))
+            u = R.dither(q, rec["raw"].size, gen.seed_of("dither", cfg.season, cfg.seed, row["index"], gid))
+            shown = np.asarray(E._r3(rec["raw"] + u + sig), np.float64)   # finding 3, option B: dithered record
+            assert np.max(np.abs(g.raw[ok] - shown[ok])) <= 1e-9
         assert n_zone > 0
 
 
@@ -110,7 +115,8 @@ def _episode(toy, k=0):
 
 def test_zone_gauge_terms_are_the_plain_terms_of_the_rows_series(toy):
     """With every row's kept series set to its unperturbed series, the zone gauge terms are the oracle's plain AR
-    terms (``station_loglik_increments``) for those gauges."""
+    terms (``station_loglik_increments``) for those gauges (float32 series, as the catalogue keeps them, and
+    float64)."""
     ph, cat = toy["ph"], toy["cat"]
     ed, origin = _episode(toy)
     grid = O.episode_grid(origin, origin + 180.0, origin + 86400.0)
@@ -118,15 +124,16 @@ def test_zone_gauge_terms_are_the_plain_terms_of_the_rows_series(toy):
                                    ph.gauge_cols, ph.dart_noise)
     zone_st, other = O.split_streams(cat, streams)
     assert zone_st and other and len(zone_st) + len(other) == len(streams)
-    ser = np.stack([ZD.zone_series(ph.store, ph.zones, *cat.scenario_slip(i))[:, :ZD.SERIES_MIN]
-                    for i in range(cat.n)]).astype(np.float32)
-    nz = ser != 0
-    fake = SimpleNamespace(series=ser, first=np.where(nz.any(axis=2), np.argmax(nz, axis=2), ZD.SERIES_MIN),
-                           stations=ph.zs.stations, series_min=ZD.SERIES_MIN)
-    got, _ = O.zone_gauge_loglik(cat, fake, np.arange(cat.n), zone_st, origin, grid)
     want, _ = O.station_loglik_increments(cat, ph.store, zone_st, origin, grid)
     assert np.abs(want).max() > 1.0
-    assert np.allclose(got, want, rtol=1e-4, atol=1e-6 * np.abs(want).max())
+    for dtype in (np.float32, np.float64):
+        ser = np.stack([ZD.zone_series(ph.store, ph.zones, *cat.scenario_slip(i))[:, :ZD.SERIES_MIN]
+                        for i in range(cat.n)]).astype(dtype)
+        nz = ser != 0
+        fake = SimpleNamespace(series=ser, first=np.where(nz.any(axis=2), np.argmax(nz, axis=2), ZD.SERIES_MIN),
+                               stations=ph.zs.stations, series_min=ZD.SERIES_MIN)
+        got, _ = O.zone_gauge_loglik(cat, fake, np.arange(cat.n), zone_st, origin, grid)
+        assert np.allclose(got, want, rtol=1e-4, atol=1e-6 * np.abs(want).max())
 
 
 def test_nested_oracles_equal_separate_ones_and_staging_changes_nothing(toy):
