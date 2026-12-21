@@ -4189,10 +4189,20 @@
  "solver_version": "v2-linear-0.2",
  "superposition": {
   "max_rel_err": 6.506944373761555e-08,
-  "median_rel_err": 3.141588079415158e-08,
+  "median_rel_err": 3.14042450304726e-08,
   "min_peak_m": 0.001,
-  "n_receivers": 237,
-  "n_total": 240,
+  "moved_receivers": {
+   "max_rel_err": 2.4151476071520195e-08,
+   "median_rel_err": 1.4494760752631352e-08,
+   "min_peak_m": 0.001,
+   "n_receivers": 3,
+   "n_total": 3,
+   "pass": true,
+   "tol": 0.01,
+   "worst_receiver": "coops:9459881"
+  },
+  "n_receivers": 238,
+  "n_total": 239,
   "pass": true,
   "source": {
    "cols": [
@@ -4209,5 +4219,6 @@
   "tol": 0.01,
   "worst_receiver": "dart:46412:1416:1941"
  },
- "tag": "kuril_kamchatka_r14_pacific_4m_36h"
+ "tag": "kuril_kamchatka_r14_pacific_4m_36h",
+ "unit_series_from": "pack"
 }

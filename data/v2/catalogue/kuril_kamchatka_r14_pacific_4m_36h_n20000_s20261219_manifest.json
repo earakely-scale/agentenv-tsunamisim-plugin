@@ -16,9 +16,9 @@
    "sha256": "4275b2065ece1087b0df9b11d4cd89dc3a5283d88f11a0d9edadefa18a565422"
   },
   "outcomes.npz": {
-   "bytes": 15399701,
+   "bytes": 15504460,
    "path": "raw/v2/catalogue/kuril_kamchatka_r14_pacific_4m_36h_n20000_s20261219/outcomes.npz",
-   "sha256": "da52e21400a6d02e758bb37629f3cda5f5a85ff1a62329ecf05ed9e8889900bc"
+   "sha256": "a24a701cc3cc7dc677690a51d020efc4faea4f71762fb73199052f3b5e0c8ac7"
   },
   "scenarios.npz": {
    "bytes": 9042480,
@@ -26,23 +26,12 @@
    "sha256": "00f7ecd2205582084ab8dc78f6696f45d29a3d5473174281aa452032a5a312ec"
   }
  },
- "invalid": {
-  "columns": {
-   "RU-KAMCHATKA": "truth gauge ioc:petr read at a cut-off cell of Avacha Bay: the column's amplitudes are zero (P(H >= 0.3 m) 0.0001 here, 0.426 at 8')"
-  },
-  "status": "invalid until the receiver patch replaces these rows (option A, every unit run again at the ocean-connected cells; docs/v2/greens.md, 'Receiver patch')",
-  "store_rows": {
-   "coops:9459881": "read at (1755, 1315), a single wet cell cut off from the ocean at 4' (King Cove): no tsunami reaches it",
-   "ioc:petr": "read at (1725, 728), one of 3 wet cells of Avacha Bay cut off from the ocean at 4': no tsunami reaches it",
-   "zone:RU-KAMCHATKA": "the same cut-off cell (1725, 728) as ioc:petr"
-  }
- },
  "meta": {
   "basis_sha256": "1a3b85eecd6ab5d67172184a54e15a81986c52a0517fe5934f1b2d8402d602e2",
   "catalogue_version": "v2-catalogue-0.1",
   "chunk": 250,
   "engine": "v1-sift-lite-1",
-  "greens_sha256": "06956289882bcab53bf6a0f6500e61494d03ced239d36312df213aaaad59891c",
+  "greens_sha256": "64a139dde890c228df08f9e35857f9532dde07b4258c1dac3d3a856d0e6017c6",
   "greens_tag": "kuril_kamchatka_r14_pacific_4m_36h",
   "n": 20000,
   "params_sha256": "4c7fdc5460cd8d7e40b96c6c01e596fad3e68331fc0ef2aa1ad53ef6bc1a76a3",

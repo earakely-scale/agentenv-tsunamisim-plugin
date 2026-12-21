@@ -13,17 +13,17 @@
   "zone": "kuril_kamchatka"
  },
  "exceedance": {
-  "max_abs_diff": 0.0032,
+  "max_abs_diff": 0.0033,
   "max_abs_diff_over_se": 1.880960923,
   "max_rel_diff_p_ge_0.01": 0.100917431,
-  "n_cells_p_ge_0.01": 81
+  "n_cells_p_ge_0.01": 84
  },
  "meta": {
   "basis_sha256": "1a3b85eecd6ab5d67172184a54e15a81986c52a0517fe5934f1b2d8402d602e2",
   "catalogue_version": "v2-catalogue-0.1",
   "chunk": 250,
   "engine": "v1-sift-lite-1",
-  "greens_sha256": "06956289882bcab53bf6a0f6500e61494d03ced239d36312df213aaaad59891c",
+  "greens_sha256": "64a139dde890c228df08f9e35857f9532dde07b4258c1dac3d3a856d0e6017c6",
   "greens_tag": "kuril_kamchatka_r14_pacific_4m_36h",
   "n": 20000,
   "params_sha256": "4c7fdc5460cd8d7e40b96c6c01e596fad3e68331fc0ef2aa1ad53ef6bc1a76a3",
@@ -96,7 +96,7 @@
  "prior_bayes_risk": {
   "by_n": {
    "2500": {
-    "risk_de": 17.175390765,
+    "risk_de": 17.990267982,
     "top_zones": [
      [
       "JP-SANRIKU",
@@ -127,13 +127,13 @@
       0.9457777009679748
      ],
      [
-      "HI-KAHULUI",
-      0.8024845371203728
+      "RU-KAMCHATKA",
+      0.8148772170957472
      ]
     ]
    },
    "5000": {
-    "risk_de": 15.636319948,
+    "risk_de": 16.489967625,
     "top_zones": [
      [
       "JP-SANRIKU",
@@ -170,7 +170,7 @@
     ]
    },
    "10000": {
-    "risk_de": 14.691739923,
+    "risk_de": 15.505636433,
     "top_zones": [
      [
       "JP-SANRIKU",
@@ -207,7 +207,7 @@
     ]
    },
    "15000": {
-    "risk_de": 14.764499505,
+    "risk_de": 15.577273352,
     "top_zones": [
      [
       "JP-SANRIKU",
@@ -244,7 +244,7 @@
     ]
    },
    "20000": {
-    "risk_de": 14.786771263,
+    "risk_de": 15.602855956,
     "top_zones": [
      [
       "JP-SANRIKU",
@@ -275,14 +275,14 @@
       0.9025147026761328
      ],
      [
-      "CL-COQUIMBO",
-      0.8009348095169357
+      "RU-KAMCHATKA",
+      0.8160853016385387
      ]
     ]
    }
   },
   "note": "the no-data oracle (cheapest level per zone-minute under the catalogue, V1 scoring v1c-1, minutes 0-24 h): a stand-in until the M2 oracle exists; the gate itself is catalogue.bayes_risk_stability(oracle_risk, outcomes)",
-  "rel_change_small_to_n": 0.006426781
+  "rel_change_small_to_n": 0.00623088
  },
  "schema": "tsunamisim-v2-catalogue-stability/1",
  "tag": "kuril_kamchatka_r14_pacific_4m_36h_n20000_s20261219",
@@ -590,25 +590,25 @@
    "f_g": 2.244858446,
    "gauge": "ioc:petr",
    "p": [
-    0.0001,
-    0.0,
-    0.0
+    0.5171,
+    0.2328,
+    0.07015
    ],
    "p_small": [
-    0.0001,
-    0.0,
-    0.0
+    0.5204,
+    0.2346,
+    0.0691
    ],
    "receiver": "gauge",
    "se": [
-    7.1e-05,
-    0.0,
-    0.0
+    0.003533,
+    0.002988,
+    0.001806
    ],
    "y_q99": [
-    0.038,
-    0.0,
-    0.0
+    12.015,
+    12.111,
+    12.111
    ],
    "zone_id": "RU-KAMCHATKA"
   },

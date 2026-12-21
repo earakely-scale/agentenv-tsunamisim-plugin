@@ -19,7 +19,7 @@ draws of v0.2.
 | Run | Store | DART peaks from V1's records | Verdict |
 |---|---|---|---|
 | First | 8′, 7-row basis (dry run) | first crest over [ETA − 10, ETA + 120] min | **fail**: 88.8 % in band, 7 outside the hard band (limit 4) |
-| Official | 4′, 14-row basis (adopted) | cleaned first-wave metric, decision 16(i) | **pass, at the limit**: 92.9 % in band, 4 outside the hard band (limit 4). The DART subset alone is at 89.3 %. <!-- R14PRIORPATCH --> |
+| Official | 4′, 14-row basis (adopted) | cleaned first-wave metric, decision 16(i) | **pass, at the limit**: 92.9 % in band, 4 of 4 allowed outside the hard band. The DART subset alone (n 28, a diagnostic, not part of the gate) would fail: 89.3 % in band, 2 outside against its limit of 2. The same numbers, byte for byte, after the receiver patch and after the prune (2026-12-21; "Official run" below) |
 
 The lead adopted the 14-row basis for Tier 1. The 8′ 7-row products are dry-run material.
 
@@ -46,8 +46,20 @@ The box checkout holds the zone's parameter file, which gives the same draws as 
 - **The record overall:** the unconditional prior (4,000 draws) expects 17.96, 7.06 and 1.61 of the 24 record events
   to reach 0.1, 0.3 and 1 m at the largest Hawaii gauge. The record has 17, 10 and 2.
 - **Receivers.** The gate uses Hawaii gauges and DARTs only. The receiver patch of 2026-12-20 (three cut-off cells at
-  4′, `docs/v2/greens.md`) moves none of them, so the verdict is expected to be unchanged. The gate runs again on the
-  patched store to confirm.
+  4′, `docs/v2/greens.md`) moves none of them. The prune of 2026-12-21 deletes DART 56001, which has no NCEI height
+  and no V1 peak in the gate.
+- **After the patch and the prune (decision 17's safeguard).** The gate ran again on the patched store (240
+  receivers, 05:39Z on 2026-12-21, 180 s) and on the patched and pruned store (239 receivers, 05:52Z, 183 s). Both
+  times the predictive file is byte-identical to the committed one (sha256 `bbd208e24f57…`). So at 240 and at 239
+  receivers:
+  - **the gate passes at its limit**: 92.9 % in band, 4 of 4 allowed outside the hard band;
+  - **the DART subset alone would fail** (n 28): 89.3 % in band, below the 90 % share, and 2 outside the hard band
+    against its limit of 2.
+
+  The DART subset is a diagnostic. The gate as fixed before any result (`scripts/v2_prior.py`'s docstring, "The gate"
+  below) has one criterion, on all observations pooled. Its other reported item, besides the unconditional counts, is
+  the interface-only subset. PLAN's gate for the prior ("covers the NCEI historical tsunami record") has no subset
+  criterion either. So decision 17's safeguard does not trigger.
 
 ### First run: 8′, 7-row basis
 

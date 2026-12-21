@@ -10,19 +10,50 @@ sampling proposal, certified later by SE ≤ 0.015). Code: `src/tsunamisim_v2/ca
 
 **Built at 8′ on the 7-row store** (dry run), tag `kuril_kamchatka_pacific_4m_c2_36h_n20000_s20261219`. The lead
 adopted the 14-row basis for Tier 1. Its 4′ catalogue, `kuril_kamchatka_r14_pacific_4m_36h_n20000_s20261219`, was
-built at the end of the box run (05:05Z on 2026-12-20, `docs/v2/greens.md`). **Its RU-KAMCHATKA column is invalid
-until the receiver patch:** the column's truth gauge, `ioc:petr`, was read at a cell of Avacha Bay that the 4′ grid cuts
-off from the ocean, so its amplitudes are zero (P(H ≥ 0.3 m) 0.0001, against 0.426 at 8′). The manifest marks the column
-and the store rows of `ioc:petr`, `zone:RU-KAMCHATKA` and `coops:9459881` invalid. The catalogue's outcomes and report
-run again on the patched store. <!-- R14CATPATCH -->
+built at the end of the box run (05:05Z on 2026-12-20, `docs/v2/greens.md`). Its RU-KAMCHATKA column was invalid
+until the receiver patch. The column's truth gauge, `ioc:petr`, was read at a cell of Avacha Bay that the 4′ grid cuts
+off from the ocean, so its amplitudes were zero: P(H ≥ 0.3 m) was 0.0001, against 0.426 at 8′.
 
-| File (under `raw/v2/catalogue/<tag>/`) | Bytes | SHA-256 |
+**On the patched and pruned store (2026-12-21).** The outcomes and report ran again twice:
+
+- on the patched store (240 receivers, 05:42Z, 127 s);
+- on the pruned one (239 receivers, 05:55Z, 131 s).
+
+The scenarios and ETAs do not depend on the store, so they were reused unchanged. No zone reads a DART, and the prune
+leaves the pack's gauge and zone arrays as they were (same size and CRC-32), so it changes no outcome: only the store's
+sha256 in the meta changes.
+
+- **Only RU-KAMCHATKA's column changed.** Every other zone's row of the stability file is identical.
+- **RU-KAMCHATKA** now has P(Y ≥ 0.3, 1, 3 m) = **0.517**, 0.233, 0.070 (± 0.004, 0.003, 0.002). Its median ETA is
+  0.9 h. The 8′ dry run gives 0.426, 0.182, 0.054. The 4′ cell, (1724, 732), is 13.5 km from the gauge in 14.8 m of
+  water, and takes the global site factor (2.24).
+- **The no-data risk**, before and after the patch:
+
+  | Scenarios | 2.5k | 5k | 10k | 15k | 20k |
+  |---|---|---|---|---|---|
+  | Risk (de), zero RU-KAMCHATKA column | 17.18 | 15.64 | 14.69 | 14.76 | 14.79 |
+  | Risk (de), patched | 17.99 | 16.49 | 15.51 | 15.58 | 15.60 |
+
+  From 10k to 20k it changes by 0.62 % (0.64 % before).
+- **Exceedance, 10k against 20k**: max |ΔP| 0.0033, max |ΔP|/SE 1.88, over 84 cells with P ≥ 0.01.
+- **Draws.** The Mw median is 7.814, as before. No zone's window runs past the end of its series.
+- **The manifest** carries the pruned store's sha256 `64a139dd…`, and no `invalid` block.
+
+| File (`<tag>` n20000, 4′) | Bytes | SHA-256 |
+|---|---|---|
+| `scenarios.npz` | 9,042,480 | `00f7ecd2…12ec` |
+| `etas.npz` | 3,234,851 | `4275b206…5422` |
+| `outcomes.npz` | 15,504,460 | `a24a701c…8ac7` |
+
+<!-- R14CATEXTEND -->
+
+| File (8′ dry run, under `raw/v2/catalogue/<tag>/`) | Bytes | SHA-256 |
 |---|---|---|
 | `scenarios.npz` | 5,014,832 | `f75991ae…73e0` |
 | `etas.npz` | 3,249,513 | `71d0a4c0…b516` |
 | `outcomes.npz` | 15,426,231 | `7061601c5ed1c9dcbcf2ac7993ca2aa12463b26395398deefedb5b458c913d9a` |
 
-Wall times on the laptop: scenarios 1 s; ETAs 1,413 s for 15,651 travel-time fields (while the units ran); outcomes
+Wall times of the 8′ dry run on the laptop: scenarios 1 s; ETAs 1,413 s for 15,651 travel-time fields (while the units ran); outcomes
 427 s with 8 workers.
 
 **Bayes-risk gate: see `docs/v2/oracle.md`, section "Results: catalogue-truth convergence".** The integration
