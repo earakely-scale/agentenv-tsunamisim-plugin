@@ -9,7 +9,7 @@ S3 and S4 pass.
 ## What V3 is
 
 V3 keeps V1's seat and adds a living public. The agent is still the PTWC duty scientist, with V1's tools, per-minute
-costs and session, and V2's synthetic oceans. V3 adds three things:
+costs and session, and V2's synthetic oceans. V3 adds four things:
 
 1. **Flow depth on land.** V2 M4's nonlinear inundation turns a coastal wave into depth and speed on land, cell by
    cell, so harm can be counted where people are. This part waits for V2 M4.
@@ -21,6 +21,13 @@ costs and session, and V2's synthetic oceans. V3 adds three things:
 3. **A near-field desk.** A second seat (the JMA / NWPTAC near-field duty officer of the roadmap's four seats)
    working from synthetic ocean-bottom pressure on the real S-net, DONET and N-net layouts, and synthetic
    REGARD-like GNSS products. Decision 7 below concerns the layouts.
+4. **The agent's own seismic analysis** (the headline feature; maintainer's decision of 2026-12-21, option A of
+   three). PTWC's duty scientists compute their own location and magnitude. In V1 and V2 the agent only receives
+   finished USGS-style solutions. In V3 it analyses seismograms with tools, and the oracle conditions on the same
+   seismograms, so regret stays exact. See "The seismic desk".
+
+Other centres' bulletins (NTWC, national warning centres) also return in V3. V2 drops its always-empty bulletin feed
+from synthetic episodes (V2 decision of 2026-12-21, no eval awareness).
 
 Like V2, V3 only adds files until its switch-over: `src/tsunamisim_v3/`, `tests/test_v3_*.py`, `docs/v3/` and small
 pinned files under `data/v3/`. The behaviour track is secondary until its gates pass (roadmap): the primary score
@@ -237,6 +244,42 @@ evacuation person-hours + vehicle-hours in gridlock] is computed over 50 seeds x
   levels for these networks (from papers, not records); the near-field oracle (V2 machinery) gives finite regret
   headroom.
 
+## The seismic desk
+
+Decided on 2026-12-21 (maintainer, option A): the headline feature of V3, not added to V2. The other options were
+(B) adding it to V2 before release, at a delay of at least two weeks, and (C) PTWC's own magnitudes as one more
+emulated feed in V2, with no analysis by the agent.
+
+- **Why.** Realism: PTWC computes its own location and magnitude, often before USGS posts one. Difficulty: the
+  agent picks stations, rejects bad data, chooses time windows and judges when an early magnitude is too low for a
+  great earthquake. Eval awareness: a model that knows how PTWC works may expect its own analysis.
+- **Fairness.** Regret compares the agent with the Bayes action on the information released. If the agent could
+  read seismograms that the oracle ignores, good use of them would count as regret. So:
+  1. **The oracle conditions on the seismograms.** Seismic waveforms are linear in slip, so the store is the
+     tsunami store's superposition: one response per fault patch and station. The oracle's seismic likelihood is
+     then exact over the catalogue. The seismograms carry rupture timing, so early magnitudes of great earthquakes
+     saturate by physics, not by an emulator rule.
+  2. **Tools are fixed functions of the waveforms visible at the call.** Examples: arrival picks, an early
+     magnitude per station, a W-phase inversion on chosen stations and window. The oracle conditions on every
+     released waveform, so the agent's choices change what it sees, not the information set.
+  3. **No inverse crime.** The synthetic seismograms carry a calibrated model-error term, such as a per-station
+     amplitude and timing error, and the agent's tools use a different Earth model from the generator's.
+  4. **Real seismic noise and outages** from the same real days as the DART and gauge records (open FDSN
+     networks; each network's licence pinned).
+  5. **USGS-style solutions stay** (V2's magstream). In the generator their errors are independent of the synthetic
+     waveforms. This is a known simplification: real USGS errors come from the same data.
+- **Gates.**
+  - Superposition of the seismic store.
+  - Error calibration: the W-phase and early-magnitude errors on synthetic episodes match real ones on historical
+    events.
+  - Information feasibility: no waveform before its arrival plus telemetry latency.
+  - SBC of the oracle with the seismic likelihood.
+  - A red-team pass.
+- **Cost.**
+  - A seismic store and real-day noise records for every zone.
+  - The oracle's seismic likelihood, which means more compute per episode.
+  - The tools.
+
 ## Milestones and gates
 
 | Milestone | Content | Gate |
@@ -249,6 +292,7 @@ evacuation person-hours + vehicle-hours in gridlock] is computed over 50 seeds x
 | M5 Showcase towns | SUMO + pedestrians in Hilo, Crescent City, one Japanese town; response surfaces | B within the agreed band of C on arrival curves and queue delay; rank agreement across draws (decision 6) |
 | M6 Near-field desk | layouts (decision 7), synthetic OBP and GNSS, tools, the second seat | as above |
 | M7 Switch-over | behaviour track joins the primary score if every behaviour gate passed | lead's call |
+| M8 Seismic desk | seismic store and real-day seismic noise per zone, analysis tools, the oracle's seismic likelihood ("The seismic desk") | superposition; error calibration against historical events; information feasibility; SBC; red team |
 
 ## Held-out protocol HO-1 (fixed 2026-12-18, before the model's first run on the test scenario)
 
