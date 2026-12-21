@@ -1,0 +1,159 @@
+{
+ "label": "season",
+ "dry_run": false,
+ "n_episodes": 500,
+ "check_minutes": [
+  5,
+  10,
+  15,
+  20,
+  30,
+  45,
+  60,
+  90,
+  120,
+  180,
+  240,
+  360,
+  720
+ ],
+ "reliability": {
+  "tol": 0.03,
+  "min_n": 200,
+  "n_pairs": 897000,
+  "bins": [
+   {
+    "bin": [
+     0.0,
+     0.1
+    ],
+    "n": 792877,
+    "mean_p": 0.00638,
+    "freq": 0.00666,
+    "gap": 0.00028,
+    "binomial_se": 9e-05,
+    "judged": true,
+    "within_tol": true
+   },
+   {
+    "bin": [
+     0.1,
+     0.2
+    ],
+    "n": 30784,
+    "mean_p": 0.14235,
+    "freq": 0.14504,
+    "gap": 0.00269,
+    "binomial_se": 0.00199,
+    "judged": true,
+    "within_tol": true
+   },
+   {
+    "bin": [
+     0.2,
+     0.3
+    ],
+    "n": 15195,
+    "mean_p": 0.24557,
+    "freq": 0.2614,
+    "gap": 0.01583,
+    "binomial_se": 0.00349,
+    "judged": true,
+    "within_tol": true
+   },
+   {
+    "bin": [
+     0.3,
+     0.4
+    ],
+    "n": 9423,
+    "mean_p": 0.3449,
+    "freq": 0.3467,
+    "gap": 0.0018,
+    "binomial_se": 0.0049,
+    "judged": true,
+    "within_tol": true
+   },
+   {
+    "bin": [
+     0.4,
+     0.5
+    ],
+    "n": 6480,
+    "mean_p": 0.44801,
+    "freq": 0.46065,
+    "gap": 0.01264,
+    "binomial_se": 0.00618,
+    "judged": true,
+    "within_tol": true
+   },
+   {
+    "bin": [
+     0.5,
+     0.6
+    ],
+    "n": 6099,
+    "mean_p": 0.54572,
+    "freq": 0.54747,
+    "gap": 0.00174,
+    "binomial_se": 0.00638,
+    "judged": true,
+    "within_tol": true
+   },
+   {
+    "bin": [
+     0.6,
+     0.7
+    ],
+    "n": 4775,
+    "mean_p": 0.64998,
+    "freq": 0.62241,
+    "gap": -0.02757,
+    "binomial_se": 0.0069,
+    "judged": true,
+    "within_tol": true
+   },
+   {
+    "bin": [
+     0.7,
+     0.8
+    ],
+    "n": 4858,
+    "mean_p": 0.7523,
+    "freq": 0.7359,
+    "gap": -0.0164,
+    "binomial_se": 0.00619,
+    "judged": true,
+    "within_tol": true
+   },
+   {
+    "bin": [
+     0.8,
+     0.9
+    ],
+    "n": 5713,
+    "mean_p": 0.85203,
+    "freq": 0.83406,
+    "gap": -0.01796,
+    "binomial_se": 0.0047,
+    "judged": true,
+    "within_tol": true
+   },
+   {
+    "bin": [
+     0.9,
+     1.0
+    ],
+    "n": 20796,
+    "mean_p": 0.98179,
+    "freq": 0.96509,
+    "gap": -0.0167,
+    "binomial_se": 0.00093,
+    "judged": true,
+    "within_tol": true
+   }
+  ],
+  "pass": true
+ },
+ "note": "oracle SBC gate: every judged decile within +-0.03"
+}
