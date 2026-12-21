@@ -1,0 +1,64 @@
+{
+ "basis": {
+  "path": "data/v2/faults/aleutians_kodiak_pws_r30.json",
+  "sha256": "6c4a4b23fade42a62a5f465e5ef63741403dc510465f91bca5b7c47dfa65073b"
+ },
+ "config": {
+  "basis": "aleutians_kodiak_pws_r30",
+  "coarsen": 1,
+  "coriolis": true,
+  "courant": 0.8,
+  "grid_path": null,
+  "h_wall": 10.0,
+  "hours": 36.0,
+  "margin_deg": 3.0,
+  "out_dt_s": 60.0,
+  "speed_factor": 0.985,
+  "zone": "aleutians_kodiak_pws"
+ },
+ "greens_version": "v2-greens-0.1",
+ "grid_sha256": "cfc8cc44a41c04ee2faa3ffe47c2e29c161915dc19f4cb3c3a10c5e8608e1f49",
+ "grid_tag": "pacific_4m",
+ "integrity": {
+  "checks": {
+   "direct_composite": true,
+   "finite": true,
+   "ids": true,
+   "pack_sha256": true,
+   "receivers_hash": true,
+   "receivers_sha256": true,
+   "shapes": true,
+   "t_s": true
+  },
+  "n_receivers": 239,
+  "n_units": 810,
+  "pass": true
+ },
+ "pack": {
+  "bytes": 1280306126,
+  "n_units": 810,
+  "path": "raw/v2/greens/aleutians_kodiak_pws_r30_pacific_4m_36h/greens.npz",
+  "sha256": "8494fcbe37334779e56f4f121c6524e9adc3d161537d67ed408100404c3b4f0d",
+  "unit_sha256": "09cfe8be20cf193d8818f3f74e097ea0843a5ee796ddcdda89ae73f360e8ce68"
+ },
+ "receivers": {
+  "hash": "5b65057744a4637e19820420334dc600a66130890ad46686e25e23ee801c0554",
+  "path": "data/v2/greens/receivers_pacific_4m.json",
+  "sha256": "2aa883d70c91ac9004f4bc916a2c74b23e84c04159f2cd34d8b68204fdecbe2e"
+ },
+ "schema": "tsunamisim-v2-greens-manifest/1",
+ "solver_version": "v2-linear-0.2",
+ "timing": {
+  "batches": [
+   {
+    "block_rows": 8,
+    "box_s_per_unit": 69.59,
+    "threads": 4,
+    "unit_wall_s_median": 972.9,
+    "units": 630,
+    "wall_s": 43841.5,
+    "workers": 14
+   }
+  ]
+ }
+}
