@@ -45,7 +45,35 @@ sha256 in the meta changes.
 | `etas.npz` | 3,234,851 | `4275b206…5422` |
 | `outcomes.npz` | 15,504,460 | `a24a701c…8ac7` |
 
-<!-- R14CATEXTEND -->
+**Nested to 160k on the patched and pruned store (2026-12-21, box).** The season recipe needs this catalogue
+(`docs/v2/oracle.md`, "Commands", step 1). Steps 20k → 40k → 80k → 160k, each with `--extend-from` n/2, 36 workers,
+from 06:08Z to 06:42Z.
+
+- **The code.** The box checkout was at an older commit (5db1ae1) without `--extend-from`. Its `src/tsunamisim_v2/`
+  and `scripts/v2_*.py` were set to main's 084344c (56 files, sha-checked). Every change on the catalogue's path
+  keeps the default behaviour: kinematic timing off, no depth weight. The meta is unchanged.
+- **Checked first.** Main's code recomputed chunks 0 and 79 of the n20000 catalogue, which the older code had built.
+  All 11 arrays of each chunk came out byte-identical.
+- **Checked after.** Each catalogue's first n/2 rows of `scenarios.npz`, `etas.npz` and `outcomes.npz` are
+  byte-identical to the smaller catalogue's. Each step took the smaller one's ETA rows and all its outcome chunks.
+- **The store.** The manifests carry the pruned store's sha256 `64a139dd…`. The manifest and stability files of
+  each N are committed; the npz files stay on the box, under `raw/v2/catalogue/<tag>/`.
+
+| N | Wall time (box) | ETAs | Outcomes | No-data risk (de) | Change from N/2 | RU-KAMCHATKA P(≥ 0.3 m) | `outcomes.npz` |
+|---|---|---|---|---|---|---|---|
+| 20k | (above) | | | 15.603 | +0.62 % | 0.517 ± 0.004 | `a24a701c…8ac7` |
+| 40k | 242 s | 101 s, 15,381 fields | 136 s, 80 chunks | 15.763 | +1.02 % | 0.513 ± 0.002 | `7efb1f2f…1f03` |
+| 80k | 585 s | 169 s, 25,048 fields | 406 s, 160 chunks | 15.689 | −0.47 % | 0.511 ± 0.002 | `22bed18a…2dc7` |
+| 160k | 1,209 s | 389 s, 36,429 fields | 796 s, 320 chunks | 15.580 | −0.70 % | 0.511 ± 0.001 | `ff9a1519…a099` |
+
+- **The no-data risk** settles near 15.6 de. Its changes per doubling stay within ±1.02 % from 10k on. From 10k it
+  moves 1.63 % to 40k, 1.17 % to 80k and 0.48 % to 160k. It remains the stand-in, not the gate.
+- **The exceedance probabilities** change by at most 0.0049 from 20k to 40k, 0.0035 from 40k to 80k, and 0.0016
+  from 80k to 160k (largest |ΔP| over all zones and thresholds).
+- **Draws at 160k:** Mw median 7.806, 90th percentile 8.485, 99th 9.12, maximum 9.30; 9.6 % reach Mw 8.5. Every
+  zone's P(≥ 0.3 m) is at least 0.0185. No zone's window runs past the end of its series.
+- **Box times.** The steps ran while the catconv2 run used the box too (load average about 60). Outcome chunks took
+  44 s each at 40k and 60–85 s at 80k and 160k. The ETA step scales with the new travel-time fields.
 
 | File (8′ dry run, under `raw/v2/catalogue/<tag>/`) | Bytes | SHA-256 |
 |---|---|---|
@@ -99,6 +127,11 @@ the n20000 catalogue therefore takes, as a linear upper bound:
 
 Extending in steps (20k → 40k → 80k → 160k) costs the same in total, since each step computes only its new rows.
 These replace the laptop-scaled estimates sent earlier (10, 30 and 70 min).
+
+**Measured (2026-12-21, in steps):** 242 s, 585 s and 1,209 s, so 4.0, 13.8 and 33.9 min from n20000.
+- At 40k this met the bound.
+- At 80k and 160k it was 25–30 % over, because the catconv2 run shared the box. The outcome chunks took 60–85 s
+  instead of 44 s, and the ETA fields went at 95 per second instead of 150.
 
 **Stand-in, for information only: the no-data risk.** The cheapest level per zone-minute under the catalogue (V1 scoring v1c-1, minutes
 0–24 h) changes by **3.86 %** from 10k to 20k. That is above the 2 % bar.
