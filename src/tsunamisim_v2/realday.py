@@ -128,6 +128,38 @@ def mask_from_runs(n: int, runs: list[tuple[int, int]]) -> np.ndarray:
     return ok
 
 
+# ---------------------------------------------------------------- native quantum (finding 3)
+
+QUANTA_M = (0.01, 0.001)    # candidate native quanta of a gauge record, coarsest first
+QUANTUM_SHARE = 0.99        # share of the finite pre-origin samples that must lie on the lattice
+QUANTUM_MIN_N = 50
+
+
+def native_quantum(x) -> float | None:
+    """A record's native quantum: the coarsest of QUANTA_M on whose lattice at least QUANTUM_SHARE of the finite
+    samples lie (IOC's cm radars and floats, against mm elsewhere), else None. The generator reads it from the real
+    record before the origin and dithers the record by it (``dither``)."""
+    v = np.asarray(x, np.float64)
+    v = v[np.isfinite(v)]
+    if v.size < QUANTUM_MIN_N:
+        return None
+    for q in QUANTA_M:
+        if float(np.mean(np.abs(v / q - np.rint(v / q)) < 1e-6)) >= QUANTUM_SHARE:
+            return q
+    return None
+
+
+def dither(q: float | None, n: int, seed: int) -> np.ndarray:
+    """Finding 3, option B: a uniform dither of one quantum, U(-q/2, q/2), that de-quantises a record stored on a q
+    lattice (zeros when q is None). The generator adds it to the whole real record before the signal, so the record
+    shows no lattice before or after the origin and the signal enters unrounded: the oracle's linear filter holds, and
+    what is left is the file's mm rounding, which the noise fit before the origin already includes. It depends only
+    on the seed, never on the scenario."""
+    if q is None:
+        return np.zeros(int(n))
+    return np.random.default_rng(int(seed)).uniform(-0.5 * q, 0.5 * q, int(n))
+
+
 # ---------------------------------------------------------------- AR(2) noise model
 
 def _lag_matrix(x: np.ndarray, p: int) -> tuple[np.ndarray, np.ndarray]:
