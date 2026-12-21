@@ -105,10 +105,17 @@ def _mag_rank(v: dict) -> int:
     return _MAG_RANK.get(str(v.get("mag_type") or "").lower(), 0)
 
 
+NOT_HYPOCENTRE = ("moment-tensor", "finite-fault")
+
+
 def current_source(s: Session) -> dict | None:
     """The released solution with the most reliable magnitude type (W-phase/moment magnitudes over Mi/Mwp over local
     magnitudes, which saturate), latest first within a type; location and time from the latest hypocentre; and the
-    mechanism of the latest released moment tensor."""
+    mechanism of the latest released moment tensor.
+
+    Location: the latest released hypocentre (an origin product), else the latest moment-tensor centroid, else the
+    event. Origin time: the latest hypocentre's, else the event's; never a moment tensor's or a finite fault's (a
+    finite fault's ComCat origin time is date-only, 00:00:00Z, which put every ETA hours early)."""
     vis = s.visible_comcat()
     cand = [v for v in vis if v.get("mag") is not None and v.get("lat") is not None]
     base = max(cand, key=lambda v: (_mag_rank(v), v["_release"]), default=None)
@@ -117,11 +124,13 @@ def current_source(s: Session) -> dict | None:
     mech = next((v for v in reversed(vis) if v.get("strike") is not None), None)
     # Location and time from the latest hypocentre (an origin product), not a moment-tensor centroid, as warning
     # centres compute travel times from the hypocentre; the magnitude is the latest one released.
-    # Finite-fault products carry a date-only origin time (00:00:00Z) in ComCat, so they never serve as the hypocentre.
-    hypo = next((v for v in reversed(vis) if v.get("lat") is not None
-                 and v.get("product") not in ("moment-tensor", "finite-fault")), base)
-    return {"lat": hypo["lat"], "lon": hypo["lon"], "depth_km": hypo["depth_km"], "mag": base["mag"],
-            "mag_type": base.get("mag_type"), "origin_utc": hypo.get("origin_utc") or s.event["origin_utc"],
+    hypo = next((v for v in reversed(vis) if v.get("lat") is not None and v.get("product") not in NOT_HYPOCENTRE),
+                None)
+    loc = hypo or next((v for v in reversed(vis) if v.get("lat") is not None and v.get("product") == "moment-tensor"),
+                       None) or s.event
+    origin = (hypo.get("origin_utc") if hypo else None) or s.event["origin_utc"]
+    return {"lat": loc["lat"], "lon": loc["lon"], "depth_km": loc["depth_km"], "mag": base["mag"],
+            "mag_type": base.get("mag_type"), "origin_utc": origin,
             "strike": mech["strike"] if mech else None, "dip": mech["dip"] if mech else None,
             "rake": mech["rake"] if mech else None, "release_utc": base["release_utc"],
             "source": base.get("source"), "product": base.get("product")}
@@ -440,8 +449,17 @@ IMPL = {"get_situation": t_get_situation, "get_earthquake": t_get_earthquake, "g
         "set_reminder": t_set_reminder}
 
 
-def call_tool(s: Session, name: str, args: dict | str | None = None) -> dict:
-    """Run one tool at the current virtual time, charge its cost and record the call. Returns the tool output."""
+def call_tool(s: Session, name: str, args: dict | str | None = None, *, names: dict[str, str] | None = None) -> dict:
+    """Run one tool at the current virtual time, charge its cost and record the call. Returns the tool output.
+
+    `names` (a driver that offers its own tool list, such as tsunamisim_v2.present for V2 episodes): the names it
+    offers, each mapped to this module's tool name ({"stand_by": "end_turn", "get_gauge": "get_gauge", ...}). A name
+    outside it is an unknown tool, even if this module has a tool of that name. The call is recorded under this
+    module's name. None (every V1 driver): the twelve names of TOOL_SPECS."""
+    unknown = False
+    if names is not None:
+        unknown = name not in names
+        name = names.get(name, name)
     if isinstance(args, str):
         try:
             args = json.loads(args) if args.strip() else {}
@@ -466,6 +484,8 @@ def call_tool(s: Session, name: str, args: dict | str | None = None) -> dict:
         out = {"error": err}
     elif not isinstance(args, dict):
         out = {"error": "arguments must be a JSON object"}
+    elif unknown:
+        out = {"error": f"unknown tool {name!r}; tools: {', '.join(names)}"}
     elif name == "end_turn" and len(s.calls) + 1 >= s.tool_hard_stop:
         s._finish("tool_cap")                    # the hard stop: the episode ends here, with no further wake-up
         out = {"ended_turn": True, "done": True, "reason": s.end_reason}

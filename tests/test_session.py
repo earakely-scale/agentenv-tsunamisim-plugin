@@ -12,7 +12,7 @@ from fixtures.common import EID, FIXTURE_ROOT, REPO, STUB_FORECAST, session
 from tsunamisim_core import data as D
 from tsunamisim_core.data import epoch_to_iso
 from tsunamisim_core.logs import episode_log
-from tsunamisim_core.tools import TOOL_NAMES, call_tool, tool_specs
+from tsunamisim_core.tools import TOOL_NAMES, call_tool, current_etas, current_source, tool_specs
 
 O = D.iso_to_epoch("2099-01-01T00:00:00Z")
 
@@ -301,3 +301,35 @@ def test_fixed_horizon_default():
     assert s.horizon_source == "fixed"
     assert s.horizon - s.origin == 24 * 3600
     assert s.settings["merge_s"] == 600
+
+
+def test_current_source_never_takes_an_origin_time_from_a_moment_tensor_or_finite_fault():
+    """No origin product released: the place is the latest moment-tensor centroid and the time is the event's. Before
+    the fix the source fell back to the best-magnitude solution, and a finite fault's date-only ComCat time
+    (00:00:00Z) moved every ETA hours early (V2 m2r1 episode c58a3e347bb2, red team 2026-12-21)."""
+    s = session()
+    origin = s.event["origin_utc"]
+    mt = {**next(v for v in s.comcat if v["product"] == "moment-tensor"), "origin_utc": "2099-01-01T00:00:51Z"}
+    ff = {**mt, "product": "finite-fault", "mag_type": "Mw", "mag": 8.61, "lat": 9.6, "lon": mt["lon"] + 0.4,
+          "depth_km": 20.48, "origin_utc": "2098-12-31T00:00:00Z", "strike": None, "dip": None, "rake": None,
+          "release_utc": "2099-01-01T01:30:00Z", "_release": mt["_release"] + 4200.0}
+    s.comcat = [mt, ff]
+    s.now = ff["_release"] + 60.0
+    src = current_source(s)
+    assert src["product"] == "finite-fault" and src["mag"] == 8.61          # the magnitude: the latest Mw
+    assert src["origin_utc"] == origin                                       # the time: the event's
+    assert (src["lat"], src["lon"], src["depth_km"]) == (mt["lat"], mt["lon"], mt["depth_km"])   # the MT's place
+    assert src["strike"] == mt["strike"]
+    etas = current_etas(s)["zones"]
+    assert etas and min(t for t in etas.values() if t is not None) >= D.iso_to_epoch(origin)
+    # no moment tensor either: the event's place and time
+    s.comcat = [ff]
+    src = current_source(s)
+    assert src["origin_utc"] == origin and (src["lat"], src["lon"]) == (s.event["lat"], s.event["lon"])
+    # a hypocentre, once released, gives both
+    hypo = {**ff, "product": "origin", "lat": 10.3, "origin_utc": "2099-01-01T00:00:02Z",
+            "release_utc": "2099-01-01T01:40:00Z", "_release": ff["_release"] + 600.0}
+    s.comcat = [mt, ff, hypo]
+    s.now = hypo["_release"]
+    src = current_source(s)
+    assert src["origin_utc"] == "2099-01-01T00:00:02Z" and src["lat"] == 10.3
