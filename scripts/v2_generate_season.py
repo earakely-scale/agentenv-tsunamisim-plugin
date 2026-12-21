@@ -170,6 +170,8 @@ class SeasonConfig:
     dry_run: bool = False
     dart_te: bool = False               # the zone-int oracle with the DART tide error (v2-oracle-0.6; off: 0.5). Off
     #                                     is left out of season.json, so a season begun before 0.6 resumes as 0.5
+    refresh_any: bool = False           # and its conditional zone draws refreshed at any minute (v2-oracle-0.7; off:
+    #                                     the marks only). Off is left out, so a season begun before 0.7 resumes as 0.6
     out: str = ""                       # season dir (default runs/v2/seasons/<season>)
     inputs: dict = field(default_factory=lambda: {k: str(v) for k, v in DEFAULT_INPUTS.items()})
 
@@ -183,6 +185,8 @@ class SeasonConfig:
         d.pop("out")
         if not d["dart_te"]:
             d.pop("dart_te")
+        if not d["refresh_any"]:
+            d.pop("refresh_any")
         d["generator_version"] = GENERATOR_VERSION
         return d
 
@@ -296,8 +300,9 @@ def check_oracle_inputs(cfg: SeasonConfig, store_sha256: str) -> None:
 
     - The catalogue must have been built on the season's store (its meta's store_sha256).
     - With the discrepancy model on (the default; ``inputs["discrepancy"]``), the catalogue must carry the zone_int
-      meta (``catalogue --zone-int``): the oracle is then ``integrated.run_episode`` (v2-oracle-0.6, or 0.5 with --no-dart-te), staged with
-      50-nat pruning of rows and of discrepancy shifts. Any other catalogue sends the oracle to
+      meta (``catalogue --zone-int``): the oracle is then ``integrated.run_episode`` (v2-oracle-0.7; 0.6 with
+      --no-refresh-any; 0.5 with --no-dart-te --no-refresh-any), staged with 50-nat pruning of rows and of
+      discrepancy shifts. Any other catalogue sends the oracle to
       ``oracle.run_episode`` with no pruning: the exact discrepancy Kalman filter for every row, shift and station at
       every minute, hours per episode on a real catalogue; on a plain catalogue its tables are also only diagnostics
       (the zone gauges' discrepancy is not in the rows). Dry runs on at most EXACT_ORACLE_MAX_ROWS rows may still use
@@ -315,7 +320,7 @@ def check_oracle_inputs(cfg: SeasonConfig, store_sha256: str) -> None:
         "a plain catalogue"
     raise SystemExit(
         f"the catalogue {cfg.catalogue} ({cat.n} rows) has no zone_int meta: it is {kind}. With the discrepancy model "
-        f"on, the season's oracle is the zone-integrated one (v2-oracle-0.6), which needs a catalogue built with "
+        f"on, the season's oracle is the zone-integrated one (v2-oracle-0.7), which needs a catalogue built with "
         f"`v2_generate_season.py catalogue --zone-int data/v2/discrepancy/discrepancy.json ...` (docs/v2/oracle.md, "
         f"'Commands'). On this catalogue the oracle would run the exact discrepancy filter over every row, shift and "
         f"station at every minute: hours per episode (a DRY RUN on the 8' 20,000-row catalogue did not finish one "
@@ -737,13 +742,15 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
 
 def oracle_int(ph: Physics, ed, sizes, index: int, cfg: SeasonConfig, prune_nats: float = INT.PRUNE_NATS,
                log=None):
-    """The integrated oracles (v2-oracle-0.6 with the season's ``dart_te``, else 0.5) of an episode of a zone-int
-    catalogue, for each N in ``sizes``; the conditional zone draws are seeded by the episode."""
+    """The integrated oracles (v2-oracle-0.7 with the season's ``dart_te`` and ``refresh_any``, 0.6 with ``dart_te``
+    alone, else 0.5) of an episode of a zone-int catalogue, for each N in ``sizes``; the conditional zone draws are
+    seeded by the episode."""
     origin = float(ed.origin)
     res, _ = INT.run_episode(ph.cat, ph.store, ed, ed.comcat, ph.ms, ph.rmap, ph.site_table, ph.dart_noise,
                              origin + 180.0, origin + 86400.0, ph.disc, ph.zprior, ph.zones, sizes=list(sizes),
                              prune_nats=prune_nats, layer=ph.layer, seed=seed_of("oracle-int", cfg.season, cfg.seed,
-                                                                                 index), log=log, dart_te=cfg.dart_te)
+                                                                                 index), log=log, dart_te=cfg.dart_te,
+                             refresh_any=cfg.refresh_any)
     return res
 
 
@@ -1110,6 +1117,10 @@ def main() -> int:
     g.add_argument("--dart-te", action=argparse.BooleanOptionalAction, default=True,
                    help="zone-int oracle: the DART tide error (v2-oracle-0.6, the default); --no-dart-te: v2-oracle-0.5 "
                         "(a season begun before 0.6 resumes only with it)")
+    g.add_argument("--refresh-any", action=argparse.BooleanOptionalAction, default=True,
+                   help="zone-int oracle: conditional zone draws refreshed at any minute a set's ESS falls below "
+                        "half its draws (v2-oracle-0.7, the default; needs --dart-te); --no-refresh-any: at the "
+                        "15-min marks only (0.6; a season begun before 0.7 resumes only with it)")
     g.add_argument("--out", default="")
     g.add_argument("--receivers", default="", help="the store's receivers file (default: its manifest's, "
                                                    "data/v2/greens/<tag>_manifest.json; else the 8' (c2) file)")
@@ -1129,9 +1140,12 @@ def main() -> int:
         log(json.dumps(info))
         return 0
     if a.cmd == "generate":
+        if a.refresh_any and not a.dart_te:
+            ap.error("--refresh-any (v2-oracle-0.7) is 0.6 plus refreshes at any minute: with --no-dart-te pass "
+                     "--no-refresh-any too (v2-oracle-0.5)")
         cfg = SeasonConfig(season=a.season, seed=a.seed, n=a.n, catalogue=str(Path(a.catalogue).resolve()),
                            store=str(Path(a.store).resolve()), mode=a.mode, dry_run=a.dry_run, out=a.out,
-                           truth_rows=a.truth_rows, dart_te=a.dart_te)
+                           truth_rows=a.truth_rows, dart_te=a.dart_te, refresh_any=a.refresh_any)
         rec = Path(a.receivers) if a.receivers else store_receivers(a.store)
         if rec is not None:
             cfg.inputs["receivers"] = str(rec.resolve())

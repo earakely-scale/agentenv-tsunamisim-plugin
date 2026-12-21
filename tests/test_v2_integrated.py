@@ -303,12 +303,13 @@ def _snapshot(x, fg, lags, u, sig_n):
     return {"c": c, "L": L, "f": inc.sum(axis=1), "taus": taus[ok], "tau_tot": tt[ok]}
 
 
-@pytest.mark.parametrize("case", [0, 1])
-def test_zone_predictive_against_brute_force(case):
+@pytest.mark.parametrize("case,totals", [(0, True), (1, True), (0, False), (1, False)])
+def test_zone_predictive_against_brute_force(case, totals):
     """Amendment 1's pre-registered test, reduced in size (the 10^5-draw run is in docs/v2/oracle.md): P(H2 >= 0.3 m),
     P(Z >= 1 m), P(Z >= 3 m) and P(T_end within 90 min) of the zone outcome, from the world's own draw / apply (the
     brute force, importance-weighted by the gauge data), against the oracle's prior draws (no data) and its
-    conditional draws (data to a few minutes after the arrival)."""
+    conditional draws (data to a few minutes after the arrival). ``totals`` False: the snapshot carries no shift
+    totals (v2-oracle-0.7 off a mark), so every shift of the support is screened by its exact likelihood."""
     K, (T0, AMP, PER), fg = 1000, ((60, 0.45, 18.0), (80, 1.1, 25.0))[case], 1.2
     x = wave(K, T0, AMP, PER)
     eta = 60.0 * T0
@@ -340,6 +341,8 @@ def test_zone_predictive_against_brute_force(case):
     pb = (w[:, None] * ow).sum(0)
     seb = np.sqrt(((w[:, None] ** 2) * (ow - pb[None, :]) ** 2).sum(0))
     snap = _snapshot(x, fg, lags, u, sig_n)
+    if not totals:
+        snap = {k: v for k, v in snap.items() if k in ("c", "L", "f")}
     reps = []
     for rep in range(24):
         eng = _engine(x, eta, fg, lags, u, sig_n, 100 * case + rep)
@@ -369,6 +372,60 @@ def test_draw_sets_settle_only_after_the_window_for_conditional_draws():
     mixed = fl.copy()
     mixed[0] = 3
     assert not INT.DrawSet("cond", 50, mixed, tz, te, S, 0, 3, 500).settled(600.0)
+
+
+# ------------------------------------------------------------------ v2-oracle-0.7: refreshes at any minute
+
+def test_oracle_version_labels():
+    assert INT.oracle_version(True, True) == INT.VERSION == "v2-oracle-0.7"
+    assert INT.oracle_version(True, False) == INT.VERSION_06 == "v2-oracle-0.6"
+    assert INT.oracle_version(False, False) == INT.VERSION_NO_TE == "v2-oracle-0.5"
+    with pytest.raises(ValueError):
+        INT.oracle_version(False, True)
+
+
+def _gauge_seq(rng, n_in: int, K: int, sig: float = 0.05):
+    k = np.sort(rng.choice(np.arange(5, K), size=n_in, replace=False))
+    lags = np.stack([k, k - 1], axis=1)
+    return {"lags_k": lags, "coef": np.tile([1.0, -0.4], (n_in, 1)), "u": rng.normal(0, 0.2, n_in),
+            "sigma": np.full(n_in, sig)}
+
+
+def test_running_ess_equals_the_tables_weights():
+    """DrawSet.ess_at (the 0.7 check at every minute, a running sum) is the ESS of weights_at (the tables' weights)
+    at every minute, for a prior set (from innovation 0) and a conditional one (from its own), and leaves the
+    tables' state alone."""
+    rng = np.random.default_rng(7)
+    K, M = 400, 64
+    seq = _gauge_seq(rng, 300, K)
+    fl = np.zeros(M, np.uint8)
+    tz = np.zeros(M, np.int64)
+    te = np.zeros((M, 3), np.int64)
+    for kind, i0, ka in (("prior", 0, 0), ("cond", 120, 30)):
+        S = rng.normal(0, 0.2, (M, K - ka - 50))                  # innovations past hi are left out of both
+        ds = INT.DrawSet(kind, -1 if kind == "prior" else 100, fl, tz, te, S, ka, i0, 200)
+        for li in (i0 - 1, i0, i0 + 3, i0 + 3, i0 + 40, 299):
+            w = ds.weights_at(seq, np.array([max(li, i0 - 1)]))[:, 0]
+            assert abs(ds.ess_at(seq, max(li, i0 - 1)) - 1.0 / float((w * w).sum())) < 1e-9 * M
+        assert ds.i_done == i0 and np.all(ds.logw == 0.0)
+
+
+def test_closed_segment_keeps_its_weights_and_drops_its_series():
+    rng = np.random.default_rng(8)
+    K, M = 300, 32
+    seq = _gauge_seq(rng, 200, K)
+    eng = object.__new__(INT.ZoneEngine)
+    eng.seq = {0: seq}
+    eng.m = {0: np.sort(rng.choice(np.arange(10, 280), size=200))}   # the column each innovation becomes visible
+    S = rng.normal(0, 0.2, (M, K))
+    ds = INT.DrawSet("prior", -1, np.zeros(M, np.uint8), np.zeros(M, np.int64), np.zeros((M, 3), np.int64), S, 0, 0,
+                     200)
+    li = np.searchsorted(eng.m[0], np.arange(40, 90), side="right") - 1
+    want = ds.weights_at(seq, np.maximum(li, -1))
+    seg = [40, 90, ds, None]
+    eng._close(0, seg)
+    assert np.array_equal(seg[3], want) and seg[3].shape == (M, 50)
+    assert ds.S is None
 
 
 # ------------------------------------------------------------------ the generator's despiker
