@@ -11,6 +11,45 @@ from .session import COSTS_S, DEFAULTS
 # p5: the adopted D2 costs (deaths-equivalent; per zone and threshold a full-miss cost and a needless-hour cost, from
 #     list_zones) in place of the placeholder weights (p4: the 1000-call tool budget; p3: a 400-call cap)
 PROMPT_VERSION = "p5"
+# V2 Tier-1 synthetic episodes (docs/v2/PLAN.md, decision 6): p5 with the sentences that describe a real replay, the
+# real gauge record as the judge, NTWC bulletins and ComCat's real history replaced by what a synthetic episode is.
+# Everything else (job, costs, turns, tools, caps) is p5's text.
+WORLDS = ("v1", "v2t1")
+PROMPT_VERSIONS = {"v1": PROMPT_VERSION, "v2t1": f"{PROMPT_VERSION}-v2t1"}
+
+_WORLD_TEXT = {
+    "v1": {
+        "intro": "This is a replay of a real earthquake on its real timeline: data arrive at the times they really became "
+                 "available, on a virtual clock. Nothing you issue goes to the public; every product is stamped EXERCISE. "
+                 "You work alone: decide and act with the tools; there is no one to ask.",
+        "judged": "Each zone is judged against what its real tide gauge recorded",
+        "wake_bulletin": " another centre's bulletin,",
+        "quakes": "- Earthquake solutions as they were released: USGS ComCat products (origins, moment tensors, finite "
+                  "faults) from several networks, or for some older events the parameters NTWC broadcast in its bulletins "
+                  "(source at-bulletin).",
+        "bulletins": "- Bulletins from other centres (NTWC) at their issue times; never PTWC's own.",
+    },
+    "v2t1": {
+        "intro": "This is a simulated earthquake: its earthquake solutions and its tsunami are synthetic, and the tsunami "
+                 "is added to the real records of tide gauges and DART buoys on a real day. Data arrive at the times they "
+                 "would become available, on a virtual clock. Nothing you issue goes to the public; every product is "
+                 "stamped EXERCISE. You work alone, a solo desk with no other centre's bulletins: decide and act with the "
+                 "tools; there is no one to ask.",
+        "judged": "Each zone is judged against the simulated tsunami at its tide gauge (the simulated wave itself, "
+                  "without the gauge's noise)",
+        "wake_bulletin": "",
+        "quakes": "- Earthquake solutions as they are released: simulated ComCat-style products (origins, moment tensors, "
+                  "finite faults) from several networks, with release delays and errors drawn to match real ComCat "
+                  "histories.",
+        "bulletins": "- No bulletins from other centres in this exercise: get_bulletins returns none.",
+    },
+}
+
+
+def world_of(event_id: str) -> str:
+    """The episode's world: V2 season episodes have ids "v2-<season>-<hash>" (tsunamisim_v2's generator); every other
+    event is a V1 replay."""
+    return "v2t1" if str(event_id).startswith("v2-") else "v1"
 
 
 def _cost(name: str, costs: dict | None = None) -> str:
@@ -58,9 +97,13 @@ def _horizon_text(s: dict) -> str:
 
 
 def system_prompt(zones: list[dict], settings: dict | None = None, max_calls_per_turn: int | None = None,
-                  context_note: bool = False) -> str:
+                  context_note: bool = False, world: str = "v1") -> str:
     """The system prompt. A driver that enforces a per-turn cap or trims old turns from the context (the in-process
-    runner, scripts/run_episode.py) says so with `max_calls_per_turn` and `context_note`; other drivers omit both."""
+    runner, scripts/run_episode.py) says so with `max_calls_per_turn` and `context_note`; other drivers omit both.
+    `world` "v2t1" describes a V2 Tier-1 synthetic episode (version PROMPT_VERSIONS["v2t1"]); "v1" is p5 unchanged."""
+    if world not in WORLDS:
+        raise ValueError(f"unknown world {world!r}")
+    wt = _WORLD_TEXT[world]
     s = {**DEFAULTS, **(settings or {})}
     costs = {**COSTS_S, **(s.get("costs_s") or {})}
     n_hi = sum(1 for z in zones if z["region"] == "hawaii")
@@ -92,10 +135,7 @@ def system_prompt(zones: list[dict], settings: dict | None = None, max_calls_per
             f". The episode's tool budget is {cap} calls; once it is used up only issue_product still works (end_turn "
             f"still ends a turn), so you can always change levels, and the episode ends at {stop} calls.")
 
-    return f"""EXERCISE. You are the duty scientist at the Pacific Tsunami Warning Center (PTWC) in Honolulu. This is a \
-replay of a real earthquake on its real timeline: data arrive at the times they really became available, on a virtual \
-clock. Nothing you issue goes to the public; every product is stamped EXERCISE. You work alone: decide and act with the \
-tools; there is no one to ask.
+    return f"""EXERCISE. You are the duty scientist at the Pacific Tsunami Warning Center (PTWC) in Honolulu. {wt['intro']}
 
 YOUR JOB
 For each forecast zone, keep the right tsunami threat level in effect, minute by minute, from the moment you are paged \
@@ -108,7 +148,7 @@ Set levels with issue_product. It lists only the zones you change; every other z
 effect until you change it, so cancelling (level 0) is an action you must take. The headline is for the record only.
 
 HOW YOU ARE SCORED
-Each zone is judged against what its real tide gauge recorded, separately for three thresholds: {t1} (advisory), {t2} \
+{wt['judged']}, separately for three thresholds: {t1} (advisory), {t2} \
 (warning) and {t3} (major warning). The {t1} threshold is judged on half the largest trough-to-crest swing; the {t2} and \
 {t3} thresholds on the highest crest above the predicted tide. A level of k covers every threshold up to k. Costs are in \
 deaths-equivalent (de): one statistical death, with injuries, lost time and disruption converted to it at one value of a \
@@ -135,8 +175,8 @@ hours. Zones differ by orders of magnitude, so look at each zone's costs.{zero} 
 record the event are not scored. You cannot see the score during the episode.
 
 TIME AND TURNS
-You are woken up (a turn starts) when you are paged, and later when something new arrives: a new earthquake solution, \
-another centre's bulletin, a DART buoy entering event mode, or a tide gauge whose residual first reaches 0.1 m after its \
+You are woken up (a turn starts) when you are paged, and later when something new arrives: a new earthquake \
+solution,{wt['wake_bulletin']} a DART buoy entering event mode, or a tide gauge whose residual first reaches 0.1 m after its \
 ETA - 30 min; or at your reminder (set_reminder, {s['reminder_min']}-{s['reminder_max']} min), or otherwise \
 {s['heartbeat_s'] // 60} min after the previous wake-up. Wake-ups closer than {s['merge_s'] // 60} min are merged. Each \
 wake-up message lists what was released since the last one and the levels in effect. The clock is frozen while you work, \
@@ -148,12 +188,11 @@ are woken as soon as anything new is released, or at your reminder. Repeating a 
 budget. End every turn with end_turn (a reply with no tool call also ends it). {caps} {note}
 
 THE DATA
-- Earthquake solutions as they were released: USGS ComCat products (origins, moment tensors, finite faults) from several \
-networks, or for some older events the parameters NTWC broadcast in its bulletins (source at-bulletin). The first \
+{wt['quakes']} The first \
 magnitudes of a great earthquake (local ml, body-wave mb, the fast Mi/Mwp) often run low; W-phase moment magnitudes \
 (Mww) are the most reliable. Tsunamis come mostly from shallow thrust and normal faulting under the sea; deep or strike-slip events make \
 smaller ones.
-- Bulletins from other centres (NTWC) at their issue times; never PTWC's own.
+{wt['bulletins']}
 - DART deep-ocean pressure buoys: height and a residual de-tided with a fit on pre-event data only. 15-min samples \
 arrive in six-hour batches; event-mode (1-min, 15-s) samples arrive within minutes. A DART reading is the open-ocean \
 wave, much smaller than at the coast.

@@ -1,0 +1,1560 @@
+{
+"what": "M1's point-source forecasts on the real DARTs of M1b's 11 megathrust events, one row per usable DART: the cleaned first-wave ratio forecast / record (published.fw_peak_clean), the record's pre-origin noise sigma and its observed first-wave peak (SNR >= 10: peak >= 10 x noise). The summaries in results.json (lines point_source_slab_like and point_source_wphase_plane, all_usable) are these rows' statistics",
+"from": "runs/v2/m1ps/score.json of M1's point-source run (the 'rows' of each line), copied 2026-12-20",
+"results_json_sha256": "a4b2f6bf02ad9af00388150283253e7a5e07f0de3d8fe124795185000a7fe25c",
+"n": 194,
+"rows": [
+{
+"line": "slab_like",
+"event": "2006-11-15-kuril",
+"station": "46402",
+"fw_ratio": 0.9497703513852737,
+"obs_noise_m": 0.0129,
+"fw_obs_peak_m": 0.020656517862932204
+},
+{
+"line": "slab_like",
+"event": "2006-11-15-kuril",
+"station": "46403",
+"fw_ratio": 0.10896271800685492,
+"obs_noise_m": 0.0162,
+"fw_obs_peak_m": 0.11382222949601377
+},
+{
+"line": "slab_like",
+"event": "2006-11-15-kuril",
+"station": "46405",
+"fw_ratio": 1.045407169209447,
+"obs_noise_m": 0.0082,
+"fw_obs_peak_m": 0.02239010824985421
+},
+{
+"line": "slab_like",
+"event": "2006-11-15-kuril",
+"station": "46408",
+"fw_ratio": 0.9218604073445568,
+"obs_noise_m": 0.0107,
+"fw_obs_peak_m": 0.04106788405560689
+},
+{
+"line": "slab_like",
+"event": "2006-11-15-kuril",
+"station": "46409",
+"fw_ratio": 0.5723839247803172,
+"obs_noise_m": 0.0109,
+"fw_obs_peak_m": 0.011413514784182718
+},
+{
+"line": "slab_like",
+"event": "2006-11-15-kuril",
+"station": "46410",
+"fw_ratio": 0.177893161064085,
+"obs_noise_m": 0.0118,
+"fw_obs_peak_m": 0.019503378817000497
+},
+{
+"line": "slab_like",
+"event": "2006-11-15-kuril",
+"station": "46411",
+"fw_ratio": 1.06667374093716,
+"obs_noise_m": 0.0055,
+"fw_obs_peak_m": 0.03089392934112814
+},
+{
+"line": "slab_like",
+"event": "2006-11-15-kuril",
+"station": "46412",
+"fw_ratio": 0.8452206478993801,
+"obs_noise_m": 0.0075,
+"fw_obs_peak_m": 0.015797678923629807
+},
+{
+"line": "slab_like",
+"event": "2006-11-15-kuril",
+"station": "46413",
+"fw_ratio": 0.9015985171206988,
+"obs_noise_m": 0.0085,
+"fw_obs_peak_m": 0.06024362930332707
+},
+{
+"line": "slab_like",
+"event": "2006-11-15-kuril",
+"station": "46419",
+"fw_ratio": 1.0369949715867088,
+"obs_noise_m": 0.0107,
+"fw_obs_peak_m": 0.018938721657309365
+},
+{
+"line": "slab_like",
+"event": "2006-11-15-kuril",
+"station": "51407",
+"fw_ratio": 0.26512282847754803,
+"obs_noise_m": 0.0068,
+"fw_obs_peak_m": 0.06517341988680707
+},
+{
+"line": "slab_like",
+"event": "2010-02-27-maule",
+"station": "32412",
+"fw_ratio": 0.5108475208352277,
+"obs_noise_m": 0.0046,
+"fw_obs_peak_m": 0.23263714745671388
+},
+{
+"line": "slab_like",
+"event": "2010-02-27-maule",
+"station": "43412",
+"fw_ratio": 0.4788095243694068,
+"obs_noise_m": 0.0065,
+"fw_obs_peak_m": 0.1373860472075666
+},
+{
+"line": "slab_like",
+"event": "2010-02-27-maule",
+"station": "51406",
+"fw_ratio": 0.6649679585741499,
+"obs_noise_m": 0.0077,
+"fw_obs_peak_m": 0.2855954767349471
+},
+{
+"line": "slab_like",
+"event": "2010-02-27-maule",
+"station": "51426",
+"fw_ratio": 0.43762079514584723,
+"obs_noise_m": 0.0048,
+"fw_obs_peak_m": 0.058018652241629554
+},
+{
+"line": "slab_like",
+"event": "2010-02-27-maule",
+"station": "54401",
+"fw_ratio": 0.4428412605671225,
+"obs_noise_m": 0.0054,
+"fw_obs_peak_m": 0.06777683658942885
+},
+{
+"line": "slab_like",
+"event": "2011-03-11-tohoku",
+"station": "21401",
+"fw_ratio": 0.32508043405787124,
+"obs_noise_m": 0.0055,
+"fw_obs_peak_m": 0.6946928720188495
+},
+{
+"line": "slab_like",
+"event": "2011-03-11-tohoku",
+"station": "21413",
+"fw_ratio": 0.6866752229651967,
+"obs_noise_m": 0.0047,
+"fw_obs_peak_m": 0.7808605568395085
+},
+{
+"line": "slab_like",
+"event": "2011-03-11-tohoku",
+"station": "21414",
+"fw_ratio": 0.28840670532935503,
+"obs_noise_m": 0.0025,
+"fw_obs_peak_m": 0.265803536927561
+},
+{
+"line": "slab_like",
+"event": "2011-03-11-tohoku",
+"station": "21415",
+"fw_ratio": 0.2920324275586661,
+"obs_noise_m": 0.0026,
+"fw_obs_peak_m": 0.2718426394040571
+},
+{
+"line": "slab_like",
+"event": "2011-03-11-tohoku",
+"station": "21418",
+"fw_ratio": 0.7856960563923114,
+"obs_noise_m": 0.0053,
+"fw_obs_peak_m": 1.7982590041892308
+},
+{
+"line": "slab_like",
+"event": "2011-03-11-tohoku",
+"station": "21419",
+"fw_ratio": 0.2898784361505202,
+"obs_noise_m": 0.0065,
+"fw_obs_peak_m": 0.5598961254541632
+},
+{
+"line": "slab_like",
+"event": "2011-03-11-tohoku",
+"station": "46402",
+"fw_ratio": 0.3089594168842966,
+"obs_noise_m": 0.0033,
+"fw_obs_peak_m": 0.1426057389895249
+},
+{
+"line": "slab_like",
+"event": "2011-03-11-tohoku",
+"station": "46403",
+"fw_ratio": 0.3540300601879851,
+"obs_noise_m": 0.0047,
+"fw_obs_peak_m": 0.09732402269006231
+},
+{
+"line": "slab_like",
+"event": "2011-03-11-tohoku",
+"station": "46404",
+"fw_ratio": 0.263651292532294,
+"obs_noise_m": 0.0096,
+"fw_obs_peak_m": 0.1470497989364682
+},
+{
+"line": "slab_like",
+"event": "2011-03-11-tohoku",
+"station": "46407",
+"fw_ratio": 0.34416596440014663,
+"obs_noise_m": 0.0064,
+"fw_obs_peak_m": 0.11572175087530365
+},
+{
+"line": "slab_like",
+"event": "2011-03-11-tohoku",
+"station": "46408",
+"fw_ratio": 0.27471654797629064,
+"obs_noise_m": 0.0041,
+"fw_obs_peak_m": 0.21744909947320112
+},
+{
+"line": "slab_like",
+"event": "2011-03-11-tohoku",
+"station": "46409",
+"fw_ratio": 0.4044315026743485,
+"obs_noise_m": 0.0083,
+"fw_obs_peak_m": 0.05329233066030167
+},
+{
+"line": "slab_like",
+"event": "2011-03-11-tohoku",
+"station": "46410",
+"fw_ratio": 0.5333309538122367,
+"obs_noise_m": 0.0108,
+"fw_obs_peak_m": 0.03016206913573749
+},
+{
+"line": "slab_like",
+"event": "2011-03-11-tohoku",
+"station": "46411",
+"fw_ratio": 0.2847747187449678,
+"obs_noise_m": 0.0048,
+"fw_obs_peak_m": 0.18150085095511834
+},
+{
+"line": "slab_like",
+"event": "2011-03-11-tohoku",
+"station": "46412",
+"fw_ratio": 0.3739032637840075,
+"obs_noise_m": 0.0039,
+"fw_obs_peak_m": 0.11442695976938122
+},
+{
+"line": "slab_like",
+"event": "2011-03-11-tohoku",
+"station": "51407",
+"fw_ratio": 0.7976795731065844,
+"obs_noise_m": 0.0039,
+"fw_obs_peak_m": 0.3122225697439796
+},
+{
+"line": "slab_like",
+"event": "2011-03-11-tohoku",
+"station": "51425",
+"fw_ratio": 0.6218205139321166,
+"obs_noise_m": 0.0051,
+"fw_obs_peak_m": 0.14299480358892314
+},
+{
+"line": "slab_like",
+"event": "2011-03-11-tohoku",
+"station": "52402",
+"fw_ratio": 0.3284858847894037,
+"obs_noise_m": 0.0035,
+"fw_obs_peak_m": 0.3272731258269409
+},
+{
+"line": "slab_like",
+"event": "2011-03-11-tohoku",
+"station": "52403",
+"fw_ratio": 0.5838538009667829,
+"obs_noise_m": 0.005,
+"fw_obs_peak_m": 0.13392635111472104
+},
+{
+"line": "slab_like",
+"event": "2011-03-11-tohoku",
+"station": "52405",
+"fw_ratio": 0.6058010902505155,
+"obs_noise_m": 0.0054,
+"fw_obs_peak_m": 0.09810123403542681
+},
+{
+"line": "slab_like",
+"event": "2011-03-11-tohoku",
+"station": "52406",
+"fw_ratio": 0.467146246142075,
+"obs_noise_m": 0.0074,
+"fw_obs_peak_m": 0.19124337732791072
+},
+{
+"line": "slab_like",
+"event": "2011-03-11-tohoku",
+"station": "55012",
+"fw_ratio": 1.010549219574845,
+"obs_noise_m": 0.0045,
+"fw_obs_peak_m": 0.027595235670408752
+},
+{
+"line": "slab_like",
+"event": "2011-03-11-tohoku",
+"station": "55023",
+"fw_ratio": 0.8872734330261194,
+"obs_noise_m": 0.0048,
+"fw_obs_peak_m": 0.007365518037710073
+},
+{
+"line": "slab_like",
+"event": "2012-10-28-haida-gwaii",
+"station": "46402",
+"fw_ratio": 1.2505665945245994,
+"obs_noise_m": 0.006,
+"fw_obs_peak_m": 0.02801177282824649
+},
+{
+"line": "slab_like",
+"event": "2012-10-28-haida-gwaii",
+"station": "46403",
+"fw_ratio": 1.2901921438737805,
+"obs_noise_m": 0.0074,
+"fw_obs_peak_m": 0.026565781984360937
+},
+{
+"line": "slab_like",
+"event": "2012-10-28-haida-gwaii",
+"station": "46404",
+"fw_ratio": 0.7276236909640917,
+"obs_noise_m": 0.0133,
+"fw_obs_peak_m": 0.05482935019383515
+},
+{
+"line": "slab_like",
+"event": "2012-10-28-haida-gwaii",
+"station": "46407",
+"fw_ratio": 0.8106496547261781,
+"obs_noise_m": 0.0169,
+"fw_obs_peak_m": 0.06868748097435146
+},
+{
+"line": "slab_like",
+"event": "2012-10-28-haida-gwaii",
+"station": "46409",
+"fw_ratio": 1.0050539613094465,
+"obs_noise_m": 0.009,
+"fw_obs_peak_m": 0.03234594828200951
+},
+{
+"line": "slab_like",
+"event": "2012-10-28-haida-gwaii",
+"station": "46410",
+"fw_ratio": 1.3971640264043717,
+"obs_noise_m": 0.0096,
+"fw_obs_peak_m": 0.025100153970992467
+},
+{
+"line": "slab_like",
+"event": "2012-10-28-haida-gwaii",
+"station": "46411",
+"fw_ratio": 0.8252583519765709,
+"obs_noise_m": 0.0104,
+"fw_obs_peak_m": 0.04661433071731916
+},
+{
+"line": "slab_like",
+"event": "2012-10-28-haida-gwaii",
+"station": "46419",
+"fw_ratio": 0.7461462726720474,
+"obs_noise_m": 0.0126,
+"fw_obs_peak_m": 0.07324024627957876
+},
+{
+"line": "slab_like",
+"event": "2013-02-06-santa-cruz",
+"station": "52402",
+"fw_ratio": 0.4345997919421931,
+"obs_noise_m": 0.0078,
+"fw_obs_peak_m": 0.015062304586260969
+},
+{
+"line": "slab_like",
+"event": "2013-02-06-santa-cruz",
+"station": "52403",
+"fw_ratio": 0.8739721288163264,
+"obs_noise_m": 0.0058,
+"fw_obs_peak_m": 0.01632995781726889
+},
+{
+"line": "slab_like",
+"event": "2013-02-06-santa-cruz",
+"station": "52406",
+"fw_ratio": 0.817196908321598,
+"obs_noise_m": 0.0158,
+"fw_obs_peak_m": 0.08481857410047847
+},
+{
+"line": "slab_like",
+"event": "2013-02-06-santa-cruz",
+"station": "55012",
+"fw_ratio": 0.807274049197187,
+"obs_noise_m": 0.0038,
+"fw_obs_peak_m": 0.21117984228149378
+},
+{
+"line": "slab_like",
+"event": "2013-02-06-santa-cruz",
+"station": "55023",
+"fw_ratio": 0.6123176910781006,
+"obs_noise_m": 0.0046,
+"fw_obs_peak_m": 0.05485396212934459
+},
+{
+"line": "slab_like",
+"event": "2014-04-01-iquique",
+"station": "32401",
+"fw_ratio": 1.712115902534118,
+"obs_noise_m": 0.0043,
+"fw_obs_peak_m": 0.24017767076054497
+},
+{
+"line": "slab_like",
+"event": "2014-04-01-iquique",
+"station": "32402",
+"fw_ratio": 1.592964937183097,
+"obs_noise_m": 0.0041,
+"fw_obs_peak_m": 0.04606849984918797
+},
+{
+"line": "slab_like",
+"event": "2014-04-01-iquique",
+"station": "32411",
+"fw_ratio": 1.3916225843800982,
+"obs_noise_m": 0.0068,
+"fw_obs_peak_m": 0.010211852066868199
+},
+{
+"line": "slab_like",
+"event": "2014-04-01-iquique",
+"station": "32412",
+"fw_ratio": 1.7750693018935655,
+"obs_noise_m": 0.0044,
+"fw_obs_peak_m": 0.06428419617775862
+},
+{
+"line": "slab_like",
+"event": "2014-04-01-iquique",
+"station": "32413",
+"fw_ratio": 1.4529367942384321,
+"obs_noise_m": 0.0064,
+"fw_obs_peak_m": 0.03441945027596793
+},
+{
+"line": "slab_like",
+"event": "2014-04-01-iquique",
+"station": "43413",
+"fw_ratio": 1.8889866405251858,
+"obs_noise_m": 0.0051,
+"fw_obs_peak_m": 0.007808403617504706
+},
+{
+"line": "slab_like",
+"event": "2014-04-01-iquique",
+"station": "46412",
+"fw_ratio": 1.0178352991893027,
+"obs_noise_m": 0.0054,
+"fw_obs_peak_m": 0.01367497405221843
+},
+{
+"line": "slab_like",
+"event": "2015-09-16-illapel",
+"station": "32401",
+"fw_ratio": 0.8444278525015552,
+"obs_noise_m": 0.0033,
+"fw_obs_peak_m": 0.06845196034372494
+},
+{
+"line": "slab_like",
+"event": "2015-09-16-illapel",
+"station": "32402",
+"fw_ratio": 0.9956316846080471,
+"obs_noise_m": 0.0028,
+"fw_obs_peak_m": 0.10151463830207809
+},
+{
+"line": "slab_like",
+"event": "2015-09-16-illapel",
+"station": "32411",
+"fw_ratio": 0.8405617737078287,
+"obs_noise_m": 0.0083,
+"fw_obs_peak_m": 0.02978534089764555
+},
+{
+"line": "slab_like",
+"event": "2015-09-16-illapel",
+"station": "32412",
+"fw_ratio": 0.994239364249129,
+"obs_noise_m": 0.0052,
+"fw_obs_peak_m": 0.0740131372057548
+},
+{
+"line": "slab_like",
+"event": "2015-09-16-illapel",
+"station": "43412",
+"fw_ratio": 0.9318487148203118,
+"obs_noise_m": 0.0041,
+"fw_obs_peak_m": 0.027487805496639324
+},
+{
+"line": "slab_like",
+"event": "2015-09-16-illapel",
+"station": "43413",
+"fw_ratio": 0.8480636508448164,
+"obs_noise_m": 0.006,
+"fw_obs_peak_m": 0.01993144252992388
+},
+{
+"line": "slab_like",
+"event": "2020-07-22-simeonof",
+"station": "46409",
+"fw_ratio": 2.262257656993034,
+"obs_noise_m": 0.0087,
+"fw_obs_peak_m": 0.008993827594029839
+},
+{
+"line": "slab_like",
+"event": "2020-07-22-simeonof",
+"station": "46415",
+"fw_ratio": 2.022384508343225,
+"obs_noise_m": 0.0066,
+"fw_obs_peak_m": 0.00986978483176641
+},
+{
+"line": "slab_like",
+"event": "2021-07-29-chignik",
+"station": "46402",
+"fw_ratio": 1.619450148714583,
+"obs_noise_m": 0.0075,
+"fw_obs_peak_m": 0.022826474388010904
+},
+{
+"line": "slab_like",
+"event": "2021-07-29-chignik",
+"station": "46408",
+"fw_ratio": 0.9026047079889966,
+"obs_noise_m": 0.0068,
+"fw_obs_peak_m": 0.029728471130552693
+},
+{
+"line": "slab_like",
+"event": "2021-07-29-chignik",
+"station": "46410",
+"fw_ratio": 0.1317822635539307,
+"obs_noise_m": 0.009,
+"fw_obs_peak_m": 0.17202894049018874
+},
+{
+"line": "slab_like",
+"event": "2021-07-29-chignik",
+"station": "46413",
+"fw_ratio": 0.9679684572013213,
+"obs_noise_m": 0.0055,
+"fw_obs_peak_m": 0.02199876800208113
+},
+{
+"line": "slab_like",
+"event": "2021-07-29-chignik",
+"station": "46414",
+"fw_ratio": 1.9395829645242593,
+"obs_noise_m": 0.0111,
+"fw_obs_peak_m": 0.03971460961073694
+},
+{
+"line": "slab_like",
+"event": "2025-07-29-kamchatka",
+"station": "21413",
+"fw_ratio": 0.5174212934916795,
+"obs_noise_m": 0.0049,
+"fw_obs_peak_m": 0.08994107803983041
+},
+{
+"line": "slab_like",
+"event": "2025-07-29-kamchatka",
+"station": "21414",
+"fw_ratio": 1.0596210433301587,
+"obs_noise_m": 0.0049,
+"fw_obs_peak_m": 0.268849444117744
+},
+{
+"line": "slab_like",
+"event": "2025-07-29-kamchatka",
+"station": "21415",
+"fw_ratio": 1.5395529769682115,
+"obs_noise_m": 0.005,
+"fw_obs_peak_m": 0.33724422923651975
+},
+{
+"line": "slab_like",
+"event": "2025-07-29-kamchatka",
+"station": "21416",
+"fw_ratio": 0.6306905477799709,
+"obs_noise_m": 0.0035,
+"fw_obs_peak_m": 0.8251242693049562
+},
+{
+"line": "slab_like",
+"event": "2025-07-29-kamchatka",
+"station": "21418",
+"fw_ratio": 0.5175573774376568,
+"obs_noise_m": 0.0057,
+"fw_obs_peak_m": 0.08156400083173498
+},
+{
+"line": "slab_like",
+"event": "2025-07-29-kamchatka",
+"station": "21419",
+"fw_ratio": 0.3343918449745528,
+"obs_noise_m": 0.0047,
+"fw_obs_peak_m": 0.26286439457667515
+},
+{
+"line": "slab_like",
+"event": "2025-07-29-kamchatka",
+"station": "21420",
+"fw_ratio": 0.5898028222364906,
+"obs_noise_m": 0.0043,
+"fw_obs_peak_m": 0.03703886749578425
+},
+{
+"line": "slab_like",
+"event": "2025-07-29-kamchatka",
+"station": "43412",
+"fw_ratio": 0.6922256886015806,
+"obs_noise_m": 0.0059,
+"fw_obs_peak_m": 0.05671220996113728
+},
+{
+"line": "slab_like",
+"event": "2025-07-29-kamchatka",
+"station": "46402",
+"fw_ratio": 0.722423978917658,
+"obs_noise_m": 0.0035,
+"fw_obs_peak_m": 0.06961933412339337
+},
+{
+"line": "slab_like",
+"event": "2025-07-29-kamchatka",
+"station": "46403",
+"fw_ratio": 0.7129301450935315,
+"obs_noise_m": 0.0048,
+"fw_obs_peak_m": 0.03984217292454213
+},
+{
+"line": "slab_like",
+"event": "2025-07-29-kamchatka",
+"station": "46404",
+"fw_ratio": 0.6736743701796636,
+"obs_noise_m": 0.0087,
+"fw_obs_peak_m": 0.055628976134534866
+},
+{
+"line": "slab_like",
+"event": "2025-07-29-kamchatka",
+"station": "46407",
+"fw_ratio": 0.6257401190354845,
+"obs_noise_m": 0.0067,
+"fw_obs_peak_m": 0.05863150230338925
+},
+{
+"line": "slab_like",
+"event": "2025-07-29-kamchatka",
+"station": "46408",
+"fw_ratio": 0.7671672299504567,
+"obs_noise_m": 0.0044,
+"fw_obs_peak_m": 0.11401634261084576
+},
+{
+"line": "slab_like",
+"event": "2025-07-29-kamchatka",
+"station": "46411",
+"fw_ratio": 0.6490208546078934,
+"obs_noise_m": 0.0044,
+"fw_obs_peak_m": 0.08389050592280885
+},
+{
+"line": "slab_like",
+"event": "2025-07-29-kamchatka",
+"station": "46413",
+"fw_ratio": 0.7806659889335805,
+"obs_noise_m": 0.0046,
+"fw_obs_peak_m": 0.20183661157512683
+},
+{
+"line": "slab_like",
+"event": "2025-07-29-kamchatka",
+"station": "46416",
+"fw_ratio": 0.6047451399704002,
+"obs_noise_m": 0.0082,
+"fw_obs_peak_m": 0.051141403383644354
+},
+{
+"line": "slab_like",
+"event": "2025-07-29-kamchatka",
+"station": "46419",
+"fw_ratio": 0.6267321132732611,
+"obs_noise_m": 0.0095,
+"fw_obs_peak_m": 0.05359645270155227
+},
+{
+"line": "slab_like",
+"event": "2025-07-29-kamchatka",
+"station": "51425",
+"fw_ratio": 0.40195334109387554,
+"obs_noise_m": 0.0044,
+"fw_obs_peak_m": 0.06283841450740363
+},
+{
+"line": "slab_like",
+"event": "2025-07-29-kamchatka",
+"station": "52402",
+"fw_ratio": 0.5724700608600347,
+"obs_noise_m": 0.0035,
+"fw_obs_peak_m": 0.07923744240508303
+},
+{
+"line": "slab_like",
+"event": "2025-07-29-kamchatka",
+"station": "55012",
+"fw_ratio": 0.4496418794797192,
+"obs_noise_m": 0.0048,
+"fw_obs_peak_m": 0.03150789599408471
+},
+{
+"line": "slab_like",
+"event": "2025-09-18-kamchatka-m78",
+"station": "21414",
+"fw_ratio": 1.3817687442669462,
+"obs_noise_m": 0.0054,
+"fw_obs_peak_m": 0.058774746279958205
+},
+{
+"line": "slab_like",
+"event": "2025-09-18-kamchatka-m78",
+"station": "21415",
+"fw_ratio": 1.775908768090519,
+"obs_noise_m": 0.0058,
+"fw_obs_peak_m": 0.06602814065659733
+},
+{
+"line": "slab_like",
+"event": "2025-09-18-kamchatka-m78",
+"station": "21416",
+"fw_ratio": 1.2063285961382,
+"obs_noise_m": 0.0061,
+"fw_obs_peak_m": 0.04868396091181394
+},
+{
+"line": "slab_like",
+"event": "2025-09-18-kamchatka-m78",
+"station": "21419",
+"fw_ratio": 1.3276075885337186,
+"obs_noise_m": 0.0078,
+"fw_obs_peak_m": 0.0140755406890999
+},
+{
+"line": "slab_like",
+"event": "2025-09-18-kamchatka-m78",
+"station": "46413",
+"fw_ratio": 1.546806577358228,
+"obs_noise_m": 0.0049,
+"fw_obs_peak_m": 0.030561335033785587
+},
+{
+"line": "wphase_plane",
+"event": "2006-11-15-kuril",
+"station": "46402",
+"fw_ratio": 0.9824167861125785,
+"obs_noise_m": 0.0129,
+"fw_obs_peak_m": 0.020723933204039088
+},
+{
+"line": "wphase_plane",
+"event": "2006-11-15-kuril",
+"station": "46403",
+"fw_ratio": 0.10794585860701891,
+"obs_noise_m": 0.0162,
+"fw_obs_peak_m": 0.11389677187453358
+},
+{
+"line": "wphase_plane",
+"event": "2006-11-15-kuril",
+"station": "46405",
+"fw_ratio": 0.9980856624076957,
+"obs_noise_m": 0.0082,
+"fw_obs_peak_m": 0.02239010824985421
+},
+{
+"line": "wphase_plane",
+"event": "2006-11-15-kuril",
+"station": "46408",
+"fw_ratio": 1.0464264933675742,
+"obs_noise_m": 0.0107,
+"fw_obs_peak_m": 0.04114200490773565
+},
+{
+"line": "wphase_plane",
+"event": "2006-11-15-kuril",
+"station": "46409",
+"fw_ratio": 0.5577857688435964,
+"obs_noise_m": 0.0109,
+"fw_obs_peak_m": 0.011413514784182718
+},
+{
+"line": "wphase_plane",
+"event": "2006-11-15-kuril",
+"station": "46410",
+"fw_ratio": 0.1725524413247167,
+"obs_noise_m": 0.0118,
+"fw_obs_peak_m": 0.019503378817000497
+},
+{
+"line": "wphase_plane",
+"event": "2006-11-15-kuril",
+"station": "46411",
+"fw_ratio": 1.0551839617910097,
+"obs_noise_m": 0.0055,
+"fw_obs_peak_m": 0.03089392934112814
+},
+{
+"line": "wphase_plane",
+"event": "2006-11-15-kuril",
+"station": "46412",
+"fw_ratio": 0.9109234483039782,
+"obs_noise_m": 0.0075,
+"fw_obs_peak_m": 0.015797678923629807
+},
+{
+"line": "wphase_plane",
+"event": "2006-11-15-kuril",
+"station": "46413",
+"fw_ratio": 0.9855447370980005,
+"obs_noise_m": 0.0085,
+"fw_obs_peak_m": 0.06024362930332707
+},
+{
+"line": "wphase_plane",
+"event": "2006-11-15-kuril",
+"station": "46419",
+"fw_ratio": 1.2584190445670547,
+"obs_noise_m": 0.0107,
+"fw_obs_peak_m": 0.018938721657309365
+},
+{
+"line": "wphase_plane",
+"event": "2006-11-15-kuril",
+"station": "51407",
+"fw_ratio": 0.2918287800411014,
+"obs_noise_m": 0.0068,
+"fw_obs_peak_m": 0.06517341988680707
+},
+{
+"line": "wphase_plane",
+"event": "2010-02-27-maule",
+"station": "32412",
+"fw_ratio": 0.47524597654449746,
+"obs_noise_m": 0.0046,
+"fw_obs_peak_m": 0.23263714745671388
+},
+{
+"line": "wphase_plane",
+"event": "2010-02-27-maule",
+"station": "43412",
+"fw_ratio": 0.46256561367513066,
+"obs_noise_m": 0.0065,
+"fw_obs_peak_m": 0.13813178656258487
+},
+{
+"line": "wphase_plane",
+"event": "2010-02-27-maule",
+"station": "51406",
+"fw_ratio": 0.676800766206291,
+"obs_noise_m": 0.0077,
+"fw_obs_peak_m": 0.2847501792072031
+},
+{
+"line": "wphase_plane",
+"event": "2010-02-27-maule",
+"station": "51426",
+"fw_ratio": 0.49241902911173335,
+"obs_noise_m": 0.0048,
+"fw_obs_peak_m": 0.05758620910674217
+},
+{
+"line": "wphase_plane",
+"event": "2010-02-27-maule",
+"station": "54401",
+"fw_ratio": 0.49989974442136037,
+"obs_noise_m": 0.0054,
+"fw_obs_peak_m": 0.06777683658942885
+},
+{
+"line": "wphase_plane",
+"event": "2011-03-11-tohoku",
+"station": "21401",
+"fw_ratio": 0.3018717360115997,
+"obs_noise_m": 0.0055,
+"fw_obs_peak_m": 0.6946928720188495
+},
+{
+"line": "wphase_plane",
+"event": "2011-03-11-tohoku",
+"station": "21413",
+"fw_ratio": 0.5089389103739017,
+"obs_noise_m": 0.0047,
+"fw_obs_peak_m": 0.7794439061088296
+},
+{
+"line": "wphase_plane",
+"event": "2011-03-11-tohoku",
+"station": "21414",
+"fw_ratio": 0.3000136306501842,
+"obs_noise_m": 0.0025,
+"fw_obs_peak_m": 0.265803536927561
+},
+{
+"line": "wphase_plane",
+"event": "2011-03-11-tohoku",
+"station": "21415",
+"fw_ratio": 0.2894998800668733,
+"obs_noise_m": 0.0026,
+"fw_obs_peak_m": 0.27162413234809946
+},
+{
+"line": "wphase_plane",
+"event": "2011-03-11-tohoku",
+"station": "21416",
+"fw_ratio": 0.2841668585711119,
+"obs_noise_m": 0.0038,
+"fw_obs_peak_m": 0.33536734212299135
+},
+{
+"line": "wphase_plane",
+"event": "2011-03-11-tohoku",
+"station": "21418",
+"fw_ratio": 0.7427245038780986,
+"obs_noise_m": 0.0053,
+"fw_obs_peak_m": 1.7982590041892308
+},
+{
+"line": "wphase_plane",
+"event": "2011-03-11-tohoku",
+"station": "21419",
+"fw_ratio": 0.27143245103499786,
+"obs_noise_m": 0.0065,
+"fw_obs_peak_m": 0.5581526948901904
+},
+{
+"line": "wphase_plane",
+"event": "2011-03-11-tohoku",
+"station": "46402",
+"fw_ratio": 0.3902253492646421,
+"obs_noise_m": 0.0033,
+"fw_obs_peak_m": 0.14259383401233836
+},
+{
+"line": "wphase_plane",
+"event": "2011-03-11-tohoku",
+"station": "46403",
+"fw_ratio": 0.4533373289140443,
+"obs_noise_m": 0.0047,
+"fw_obs_peak_m": 0.09754319385842937
+},
+{
+"line": "wphase_plane",
+"event": "2011-03-11-tohoku",
+"station": "46404",
+"fw_ratio": 0.2874012839506704,
+"obs_noise_m": 0.0096,
+"fw_obs_peak_m": 0.14484173568764624
+},
+{
+"line": "wphase_plane",
+"event": "2011-03-11-tohoku",
+"station": "46408",
+"fw_ratio": 0.32858990860030246,
+"obs_noise_m": 0.0041,
+"fw_obs_peak_m": 0.21675814098416202
+},
+{
+"line": "wphase_plane",
+"event": "2011-03-11-tohoku",
+"station": "46409",
+"fw_ratio": 0.4988011516543338,
+"obs_noise_m": 0.0083,
+"fw_obs_peak_m": 0.05352998603962794
+},
+{
+"line": "wphase_plane",
+"event": "2011-03-11-tohoku",
+"station": "46410",
+"fw_ratio": 0.6542270613155223,
+"obs_noise_m": 0.0108,
+"fw_obs_peak_m": 0.029871732785036714
+},
+{
+"line": "wphase_plane",
+"event": "2011-03-11-tohoku",
+"station": "46411",
+"fw_ratio": 0.28929208103367404,
+"obs_noise_m": 0.0048,
+"fw_obs_peak_m": 0.17982358273736807
+},
+{
+"line": "wphase_plane",
+"event": "2011-03-11-tohoku",
+"station": "46412",
+"fw_ratio": 0.4144254446502504,
+"obs_noise_m": 0.0039,
+"fw_obs_peak_m": 0.11442695976938122
+},
+{
+"line": "wphase_plane",
+"event": "2011-03-11-tohoku",
+"station": "51407",
+"fw_ratio": 1.0221414822202082,
+"obs_noise_m": 0.0039,
+"fw_obs_peak_m": 0.31288806400392993
+},
+{
+"line": "wphase_plane",
+"event": "2011-03-11-tohoku",
+"station": "51425",
+"fw_ratio": 0.5841918360311295,
+"obs_noise_m": 0.0051,
+"fw_obs_peak_m": 0.14299480358892314
+},
+{
+"line": "wphase_plane",
+"event": "2011-03-11-tohoku",
+"station": "52402",
+"fw_ratio": 0.3673454551314239,
+"obs_noise_m": 0.0035,
+"fw_obs_peak_m": 0.32643768417816144
+},
+{
+"line": "wphase_plane",
+"event": "2011-03-11-tohoku",
+"station": "52403",
+"fw_ratio": 0.5200517688164439,
+"obs_noise_m": 0.005,
+"fw_obs_peak_m": 0.13392635111472104
+},
+{
+"line": "wphase_plane",
+"event": "2011-03-11-tohoku",
+"station": "52405",
+"fw_ratio": 0.5500574487086929,
+"obs_noise_m": 0.0054,
+"fw_obs_peak_m": 0.09679880924076589
+},
+{
+"line": "wphase_plane",
+"event": "2011-03-11-tohoku",
+"station": "52406",
+"fw_ratio": 0.43393980088695233,
+"obs_noise_m": 0.0074,
+"fw_obs_peak_m": 0.19239848228312106
+},
+{
+"line": "wphase_plane",
+"event": "2011-03-11-tohoku",
+"station": "55012",
+"fw_ratio": 0.919527529233108,
+"obs_noise_m": 0.0045,
+"fw_obs_peak_m": 0.02773636204384579
+},
+{
+"line": "wphase_plane",
+"event": "2011-03-11-tohoku",
+"station": "55023",
+"fw_ratio": 0.737797603891755,
+"obs_noise_m": 0.0048,
+"fw_obs_peak_m": 0.008387367536159526
+},
+{
+"line": "wphase_plane",
+"event": "2012-10-28-haida-gwaii",
+"station": "46402",
+"fw_ratio": 0.8336049211383847,
+"obs_noise_m": 0.006,
+"fw_obs_peak_m": 0.026517878553438824
+},
+{
+"line": "wphase_plane",
+"event": "2012-10-28-haida-gwaii",
+"station": "46403",
+"fw_ratio": 0.7635294383319535,
+"obs_noise_m": 0.0074,
+"fw_obs_peak_m": 0.026297938341741052
+},
+{
+"line": "wphase_plane",
+"event": "2012-10-28-haida-gwaii",
+"station": "46404",
+"fw_ratio": 0.47340577059636924,
+"obs_noise_m": 0.0133,
+"fw_obs_peak_m": 0.05482935019383515
+},
+{
+"line": "wphase_plane",
+"event": "2012-10-28-haida-gwaii",
+"station": "46407",
+"fw_ratio": 0.44726029829060354,
+"obs_noise_m": 0.0169,
+"fw_obs_peak_m": 0.06873272732352424
+},
+{
+"line": "wphase_plane",
+"event": "2012-10-28-haida-gwaii",
+"station": "46409",
+"fw_ratio": 0.6627721927679437,
+"obs_noise_m": 0.009,
+"fw_obs_peak_m": 0.03193703265286497
+},
+{
+"line": "wphase_plane",
+"event": "2012-10-28-haida-gwaii",
+"station": "46410",
+"fw_ratio": 0.6823244120394986,
+"obs_noise_m": 0.0096,
+"fw_obs_peak_m": 0.025100153970992467
+},
+{
+"line": "wphase_plane",
+"event": "2012-10-28-haida-gwaii",
+"station": "46411",
+"fw_ratio": 0.46367521051941746,
+"obs_noise_m": 0.0104,
+"fw_obs_peak_m": 0.04661433071731916
+},
+{
+"line": "wphase_plane",
+"event": "2012-10-28-haida-gwaii",
+"station": "46419",
+"fw_ratio": 0.5086156721863363,
+"obs_noise_m": 0.0126,
+"fw_obs_peak_m": 0.07313139698143536
+},
+{
+"line": "wphase_plane",
+"event": "2013-02-06-santa-cruz",
+"station": "52402",
+"fw_ratio": 0.46419233674242927,
+"obs_noise_m": 0.0078,
+"fw_obs_peak_m": 0.023606186038388016
+},
+{
+"line": "wphase_plane",
+"event": "2013-02-06-santa-cruz",
+"station": "52403",
+"fw_ratio": 0.5839556102353265,
+"obs_noise_m": 0.0058,
+"fw_obs_peak_m": 0.016552418424092386
+},
+{
+"line": "wphase_plane",
+"event": "2013-02-06-santa-cruz",
+"station": "52406",
+"fw_ratio": 0.8328805585337691,
+"obs_noise_m": 0.0158,
+"fw_obs_peak_m": 0.0848243750839292
+},
+{
+"line": "wphase_plane",
+"event": "2013-02-06-santa-cruz",
+"station": "55012",
+"fw_ratio": 0.71912315074068,
+"obs_noise_m": 0.0038,
+"fw_obs_peak_m": 0.21102722536064325
+},
+{
+"line": "wphase_plane",
+"event": "2013-02-06-santa-cruz",
+"station": "55023",
+"fw_ratio": 0.5776943017302363,
+"obs_noise_m": 0.0046,
+"fw_obs_peak_m": 0.05485396212934459
+},
+{
+"line": "wphase_plane",
+"event": "2014-04-01-iquique",
+"station": "32401",
+"fw_ratio": 1.1732498416692216,
+"obs_noise_m": 0.0043,
+"fw_obs_peak_m": 0.24242876103769503
+},
+{
+"line": "wphase_plane",
+"event": "2014-04-01-iquique",
+"station": "32402",
+"fw_ratio": 1.186228334604622,
+"obs_noise_m": 0.0041,
+"fw_obs_peak_m": 0.04550627290017465
+},
+{
+"line": "wphase_plane",
+"event": "2014-04-01-iquique",
+"station": "32411",
+"fw_ratio": 1.198222993735364,
+"obs_noise_m": 0.0068,
+"fw_obs_peak_m": 0.009997226449959581
+},
+{
+"line": "wphase_plane",
+"event": "2014-04-01-iquique",
+"station": "32412",
+"fw_ratio": 1.5950259341375317,
+"obs_noise_m": 0.0044,
+"fw_obs_peak_m": 0.06428419617775862
+},
+{
+"line": "wphase_plane",
+"event": "2014-04-01-iquique",
+"station": "32413",
+"fw_ratio": 1.45799015756839,
+"obs_noise_m": 0.0064,
+"fw_obs_peak_m": 0.03430379833342319
+},
+{
+"line": "wphase_plane",
+"event": "2014-04-01-iquique",
+"station": "43413",
+"fw_ratio": 1.7557167248767356,
+"obs_noise_m": 0.0051,
+"fw_obs_peak_m": 0.007808403617504706
+},
+{
+"line": "wphase_plane",
+"event": "2014-04-01-iquique",
+"station": "46412",
+"fw_ratio": 0.9346573869879053,
+"obs_noise_m": 0.0054,
+"fw_obs_peak_m": 0.01351803209364764
+},
+{
+"line": "wphase_plane",
+"event": "2015-09-16-illapel",
+"station": "32401",
+"fw_ratio": 0.80428967179549,
+"obs_noise_m": 0.0033,
+"fw_obs_peak_m": 0.06845196034372494
+},
+{
+"line": "wphase_plane",
+"event": "2015-09-16-illapel",
+"station": "32402",
+"fw_ratio": 1.1716491083601817,
+"obs_noise_m": 0.0028,
+"fw_obs_peak_m": 0.10151463830207809
+},
+{
+"line": "wphase_plane",
+"event": "2015-09-16-illapel",
+"station": "32411",
+"fw_ratio": 0.8311611633914794,
+"obs_noise_m": 0.0083,
+"fw_obs_peak_m": 0.029569447050945004
+},
+{
+"line": "wphase_plane",
+"event": "2015-09-16-illapel",
+"station": "32412",
+"fw_ratio": 0.9660659544750849,
+"obs_noise_m": 0.0052,
+"fw_obs_peak_m": 0.0740131372057548
+},
+{
+"line": "wphase_plane",
+"event": "2015-09-16-illapel",
+"station": "43412",
+"fw_ratio": 0.8550524827660013,
+"obs_noise_m": 0.0041,
+"fw_obs_peak_m": 0.027487805496639324
+},
+{
+"line": "wphase_plane",
+"event": "2015-09-16-illapel",
+"station": "43413",
+"fw_ratio": 0.8170912774598046,
+"obs_noise_m": 0.006,
+"fw_obs_peak_m": 0.019766615116967885
+},
+{
+"line": "wphase_plane",
+"event": "2020-07-22-simeonof",
+"station": "46409",
+"fw_ratio": 1.8600626372394924,
+"obs_noise_m": 0.0087,
+"fw_obs_peak_m": 0.010496638297079704
+},
+{
+"line": "wphase_plane",
+"event": "2020-07-22-simeonof",
+"station": "46415",
+"fw_ratio": 2.190261417679476,
+"obs_noise_m": 0.0066,
+"fw_obs_peak_m": 0.00896374988895087
+},
+{
+"line": "wphase_plane",
+"event": "2021-07-29-chignik",
+"station": "46402",
+"fw_ratio": 1.4660243731200777,
+"obs_noise_m": 0.0075,
+"fw_obs_peak_m": 0.022826474388010904
+},
+{
+"line": "wphase_plane",
+"event": "2021-07-29-chignik",
+"station": "46408",
+"fw_ratio": 0.8175184977389188,
+"obs_noise_m": 0.0068,
+"fw_obs_peak_m": 0.029728471130552693
+},
+{
+"line": "wphase_plane",
+"event": "2021-07-29-chignik",
+"station": "46410",
+"fw_ratio": 0.1448718841590228,
+"obs_noise_m": 0.009,
+"fw_obs_peak_m": 0.17038505928735426
+},
+{
+"line": "wphase_plane",
+"event": "2021-07-29-chignik",
+"station": "46413",
+"fw_ratio": 0.9237413637251569,
+"obs_noise_m": 0.0055,
+"fw_obs_peak_m": 0.020899135366596253
+},
+{
+"line": "wphase_plane",
+"event": "2021-07-29-chignik",
+"station": "46414",
+"fw_ratio": 2.0425091296652154,
+"obs_noise_m": 0.0111,
+"fw_obs_peak_m": 0.03971460961073694
+},
+{
+"line": "wphase_plane",
+"event": "2025-07-29-kamchatka",
+"station": "21413",
+"fw_ratio": 1.136952597140047,
+"obs_noise_m": 0.0049,
+"fw_obs_peak_m": 0.09137126315664824
+},
+{
+"line": "wphase_plane",
+"event": "2025-07-29-kamchatka",
+"station": "21414",
+"fw_ratio": 2.368567837415883,
+"obs_noise_m": 0.0049,
+"fw_obs_peak_m": 0.27215435037285834
+},
+{
+"line": "wphase_plane",
+"event": "2025-07-29-kamchatka",
+"station": "21415",
+"fw_ratio": 2.568181235952008,
+"obs_noise_m": 0.005,
+"fw_obs_peak_m": 0.3340229527990164
+},
+{
+"line": "wphase_plane",
+"event": "2025-07-29-kamchatka",
+"station": "21416",
+"fw_ratio": 0.4280498998793904,
+"obs_noise_m": 0.0035,
+"fw_obs_peak_m": 0.819748295062368
+},
+{
+"line": "wphase_plane",
+"event": "2025-07-29-kamchatka",
+"station": "21418",
+"fw_ratio": 0.9696265814875245,
+"obs_noise_m": 0.0057,
+"fw_obs_peak_m": 0.081434218624942
+},
+{
+"line": "wphase_plane",
+"event": "2025-07-29-kamchatka",
+"station": "21419",
+"fw_ratio": 0.8242863674566036,
+"obs_noise_m": 0.0047,
+"fw_obs_peak_m": 0.26864171750643756
+},
+{
+"line": "wphase_plane",
+"event": "2025-07-29-kamchatka",
+"station": "21420",
+"fw_ratio": 0.9574154435845282,
+"obs_noise_m": 0.0043,
+"fw_obs_peak_m": 0.039009005268325236
+},
+{
+"line": "wphase_plane",
+"event": "2025-07-29-kamchatka",
+"station": "43412",
+"fw_ratio": 1.5213556446330223,
+"obs_noise_m": 0.0059,
+"fw_obs_peak_m": 0.057136108914681946
+},
+{
+"line": "wphase_plane",
+"event": "2025-07-29-kamchatka",
+"station": "46402",
+"fw_ratio": 1.397431239184697,
+"obs_noise_m": 0.0035,
+"fw_obs_peak_m": 0.0686924265635765
+},
+{
+"line": "wphase_plane",
+"event": "2025-07-29-kamchatka",
+"station": "46403",
+"fw_ratio": 1.3085499631217492,
+"obs_noise_m": 0.0048,
+"fw_obs_peak_m": 0.040819698614345146
+},
+{
+"line": "wphase_plane",
+"event": "2025-07-29-kamchatka",
+"station": "46404",
+"fw_ratio": 1.5501992346580404,
+"obs_noise_m": 0.0087,
+"fw_obs_peak_m": 0.055739102411221056
+},
+{
+"line": "wphase_plane",
+"event": "2025-07-29-kamchatka",
+"station": "46407",
+"fw_ratio": 1.4573946141453886,
+"obs_noise_m": 0.0067,
+"fw_obs_peak_m": 0.05920641269761659
+},
+{
+"line": "wphase_plane",
+"event": "2025-07-29-kamchatka",
+"station": "46408",
+"fw_ratio": 1.5809477028980485,
+"obs_noise_m": 0.0044,
+"fw_obs_peak_m": 0.1131341024479359
+},
+{
+"line": "wphase_plane",
+"event": "2025-07-29-kamchatka",
+"station": "46411",
+"fw_ratio": 1.5991957377375352,
+"obs_noise_m": 0.0044,
+"fw_obs_peak_m": 0.08431231726952064
+},
+{
+"line": "wphase_plane",
+"event": "2025-07-29-kamchatka",
+"station": "46413",
+"fw_ratio": 2.2006390509628946,
+"obs_noise_m": 0.0046,
+"fw_obs_peak_m": 0.2005722557827899
+},
+{
+"line": "wphase_plane",
+"event": "2025-07-29-kamchatka",
+"station": "46416",
+"fw_ratio": 1.3430472546550363,
+"obs_noise_m": 0.0082,
+"fw_obs_peak_m": 0.05002230342350758
+},
+{
+"line": "wphase_plane",
+"event": "2025-07-29-kamchatka",
+"station": "46419",
+"fw_ratio": 1.3806136003315743,
+"obs_noise_m": 0.0095,
+"fw_obs_peak_m": 0.053475239370050824
+},
+{
+"line": "wphase_plane",
+"event": "2025-07-29-kamchatka",
+"station": "51425",
+"fw_ratio": 0.6488959072885798,
+"obs_noise_m": 0.0044,
+"fw_obs_peak_m": 0.06309534853567854
+},
+{
+"line": "wphase_plane",
+"event": "2025-07-29-kamchatka",
+"station": "52402",
+"fw_ratio": 0.8354762955255544,
+"obs_noise_m": 0.0035,
+"fw_obs_peak_m": 0.07992649780064773
+},
+{
+"line": "wphase_plane",
+"event": "2025-07-29-kamchatka",
+"station": "55012",
+"fw_ratio": 0.6084909273523242,
+"obs_noise_m": 0.0048,
+"fw_obs_peak_m": 0.032226660231604407
+},
+{
+"line": "wphase_plane",
+"event": "2025-09-18-kamchatka-m78",
+"station": "21414",
+"fw_ratio": 1.2855504696290718,
+"obs_noise_m": 0.0054,
+"fw_obs_peak_m": 0.058774746279958205
+},
+{
+"line": "wphase_plane",
+"event": "2025-09-18-kamchatka-m78",
+"station": "21415",
+"fw_ratio": 1.7746054188749303,
+"obs_noise_m": 0.0058,
+"fw_obs_peak_m": 0.06602814065659733
+},
+{
+"line": "wphase_plane",
+"event": "2025-09-18-kamchatka-m78",
+"station": "21416",
+"fw_ratio": 1.3775531480397742,
+"obs_noise_m": 0.0061,
+"fw_obs_peak_m": 0.04868396091181394
+},
+{
+"line": "wphase_plane",
+"event": "2025-09-18-kamchatka-m78",
+"station": "21419",
+"fw_ratio": 1.3219895222655569,
+"obs_noise_m": 0.0078,
+"fw_obs_peak_m": 0.015294092093233933
+},
+{
+"line": "wphase_plane",
+"event": "2025-09-18-kamchatka-m78",
+"station": "46413",
+"fw_ratio": 1.612595504974981,
+"obs_noise_m": 0.0049,
+"fw_obs_peak_m": 0.030366154265544277
+}
+]
+}

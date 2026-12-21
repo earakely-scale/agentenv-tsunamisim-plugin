@@ -60,6 +60,8 @@ SEED = 20261219
 N_SIM = 400
 SNR_MIN = 10.0
 GAUGE_XCORR_MIN = 0.7
+RESTART_GAIN = 0.1             # nats: Nelder-Mead restarts stop when one gains less (and terminates successfully)
+MAX_RESTARTS = 8
 
 
 def sha256_file(p: Path) -> str:
@@ -162,13 +164,28 @@ def fit_ml2(stations: list[dict], base: dict, names: list[str], x0: list[float],
         p = _params(th, base, names)
         return -sum(station_ll(st, p, scales, logw, inner_fn(st)) for st in stations)
     t0 = time.time()
-    res = optimize.minimize(nll, np.asarray(x0, float), method="Nelder-Mead",
-                            options={"maxiter": maxiter, "xatol": 1e-3, "fatol": 0.05})
-    p = _params(res.x, base, names)
+    # Nelder-Mead, restarted with a fresh simplex from each result until a restart that terminates successfully gains
+    # less than RESTART_GAIN nats (revision 1 of the gauge fit: one run had stopped at maxiter)
+    x = np.asarray(x0, float)
+    f_prev = nll(x)
+    nfev, restarts, res = 1, [], None
+    for r in range(MAX_RESTARTS):
+        sim = np.vstack([x] + [x + 0.1 * np.eye(x.size)[j] for j in range(x.size)])
+        res = optimize.minimize(nll, x, method="Nelder-Mead",
+                                options={"maxiter": maxiter, "xatol": 1e-3, "fatol": 0.05, "initial_simplex": sim})
+        gain = f_prev - float(res.fun)
+        nfev += int(res.nfev)
+        restarts.append({"restart": r, "loglik": -float(res.fun), "gain": gain, "nfev": int(res.nfev),
+                         "success": bool(res.success)})
+        x, f_prev = res.x, float(res.fun)
+        if res.success and gain < RESTART_GAIN:
+            break
+    p = _params(x, base, names)
     p0 = Dz.ClassParams(**{**p.to_json(), "c0": 0.0, "c1": 0.0, "e0": 0.0, "e1": 0.0, "kappa0": 0.0, "kappa1": 0.0})
     null = -sum(station_ll(st, p0, scales, logw, inner_fn(st)) for st in stations)
-    return p, {"loglik": float(-res.fun), "loglik_no_modulation": float(-null), "n_eval": int(res.nfev),
-               "converged": bool(res.success), "seconds": round(time.time() - t0, 1)}
+    return p, {"loglik": float(-f_prev), "loglik_no_modulation": float(-null), "n_eval": nfev,
+               "converged": bool(restarts[-1]["success"] and restarts[-1]["gain"] < RESTART_GAIN),
+               "restarts": restarts, "seconds": round(time.time() - t0, 1)}
 
 
 # ---------------------------------------------------------------- simulation of the world on M1's model series

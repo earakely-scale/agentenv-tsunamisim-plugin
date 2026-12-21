@@ -689,6 +689,550 @@ change it).
 - Δ is taken relative to the larger N. The rule's text reads the other way round. Both normalisations are reported
   above, and they agree.
 
+## Amendment 1: catalogue-truth convergence with zone residuals per episode (pre-registered 2026-12-19, before any run)
+
+**Why** (the lead, after run 2). In run 2 each catalogue row carried its own site terms ε and zone-gauge
+discrepancy. Once the oracle had singled out the row (by about 30 min), it therefore knew every coast's site
+response, which no forecaster or agent can know.
+- This inflates the oracle's skill and flatters its stability in N: the zone-integrated diagnostic gave +5.65% ±
+  2.01% for 20k → 40k, against +2.47% for the exact oracle on the same 96 episodes.
+- The lead's decision:
+  - The source part of Tier 1 stays catalogue truth with exact enumeration.
+  - The zone-level randomness (the site terms ε, decision 9/11, and the zone gauges' discrepancy) is drawn per
+    episode and integrated by the oracle.
+- Run 2's verdict (N = 20k) stands as recorded but is not adopted. The test is re-run under the corrected design
+  with the same 2% rule. This is stricter, not looser.
+
+**The corrected world** (generator v2-season-5).
+- The source is a catalogue row: the physics agent's 8′ catalogue, extended to 80k (and to 160k if needed) with
+  main's builder (`scripts/v2_build_catalogue.py`, same seed). Its first 40,000 rows are those of n40000; this is
+  checked.
+- **Site terms per episode.** ε ~ N(0, 0.38²) independently for each of the 62 gauges, independent of the row.
+- **Discrepancy per episode at every station, the zone gauges included** (gauge class, on the truth row's
+  unperturbed series, as in continuous mode). A zone's outcome is V1's truth on f_g exp(ε) × its truth gauge's
+  perturbed series, so the gauge's record is the truth, as before.
+- The catalogue rows no longer carry ε or a zone discrepancy.
+- Generator fixes, made before the run:
+  - **DART step rule.** The step test runs on the residual of a tide fit to the whole real record (V1's
+    `tide_fit`), so tide across transmission gaps is no longer dropped. The report gives the drop rate before and
+    after.
+  - **Gauge spikes.** The real gauge noise windows are despiked when the pool is loaded, with M1's despike rule for
+    the cleaned metric (`published.despike`), so the world's noise matches the oracle's noise model. Agents then
+    see despiked windows.
+- Discrepancy parameters: v2-disc-2, or its refit if the gauge ML-II converges before the run (the version used is
+  recorded in the run's manifest).
+
+**The oracle** (v2-oracle-0.4, "integrated").
+- Prior uniform over the first N rows (sources only); staged enumeration with the 50-nat pruning of run 2,
+  re-validated against unpruned enumeration.
+- **Likelihood.**
+  - ComCat with the layer, as before.
+  - Every station through the discrepancy Kalman filter, the zone gauges included.
+  - Each gauge's ε integrated by Gauss–Hermite quadrature on Q = 8 nodes (rows × shifts × nodes, summed in log
+    space). If on the validation episodes the 8-node log-likelihood differs from a 32-node rule by more than 0.01
+    nats at any minute, Q is raised before the run.
+  - Exact up to that quadrature.
+- **Zone outcomes.** For row r and zone z, the oracle needs P(outcome event | r, zone gauge data). It computes this
+  by Monte Carlo over the zone residual (ε_z, the shift τ, the block coefficients and the additive residual ξ).
+  - **Before row r's signal can reach z's gauge** (no shift in τ's support has reached a visible sample), the data
+    carry no information about the residual:
+    - M₀ = 32 prior draws per (row, zone), seeded by (row, zone) and the same in every episode. They are computed
+      once, with the catalogue.
+    - A row holding at least 1% of the posterior gets fresh prior draws up to M₁ = 256.
+  - **After that**, draws come from the exact conditional given the gauge's visible data:
+    - (Gauss–Hermite node of ε, τ) from their discrete posterior;
+    - then the Gaussian latent (block coefficients and ξ, past and future up to the outcome window's end) from its
+      exact conditional, by a banded-precision Gaussian sampler. The latent is linear-Gaussian given (ε node, τ):
+      the same model as the filter.
+    - M₁ = 256 draws for rows holding at least 1% of the posterior, 64 for the rest of the rows that together hold
+      the top 1 − 10⁻⁴ of it.
+    - The remaining rows keep their prior draws. That changes no table entry by more than 10⁻⁴.
+  - Draws are refreshed every 15 min. Between refreshes they are importance-weighted by the new data given the
+    draw: exact importance sampling on the extended space, as in `refine.py`.
+  - Each draw's outcomes are V1's truth of its series, by a vectorised truth processor tested equal to
+    `catalogue.truth_record`.
+  - Tables are then the posterior mean over (row, draw).
+  - Tolerances: Monte Carlo error, reported as the importance-sampling SE of p; quadrature in ε only.
+- **Tests before the run.**
+  - The integrated zone predictive against brute-force Monte Carlo (10⁵ draws of the world's own `discrepancy.draw`
+    and `apply`) on toy rows, with and without gauge data.
+  - The Gauss–Hermite likelihood against a fine grid.
+  - The vectorised truth against `truth_record`.
+
+**Design and rule** (as before, except where stated).
+- Paired: each episode's truth is uniform over the first 10,000 rows. One nested pass scores it at N = 20k, 40k and
+  80k.
+- 160k is added (same episodes, a new nested pass) only if 40k → 80k fails.
+- 1,200 episodes, with the season seed of run 2 (the same truth rows, days and origins). Strata threat, advisory
+  and null are reported.
+- N passes if |mean Δ| / mean R_2N + 1.96 SE < 0.02, on the pooled risk, where Δ = R_2N − R_N per episode.
+- **The N choice.**
+  - N* = the smallest N whose doubling to 2N passes (pooled).
+  - If the threat-stratum bound at N* exceeds 2%, and the oracle's cost at 2N* stays under 60 s per episode, Tier
+    1 uses 2N* instead.
+  - If no tested doubling passes, the report gives the trend and the N it implies, and the lead decides.
+- Reported:
+  - the bounds for each doubling, pooled and by stratum;
+  - mean R, ρ(R3) and ρ(R2);
+  - the posterior's effective rows over time;
+  - the cost per episode at each N;
+  - realised minus expected cost;
+  - SBC reliability by decile: the oracle's p at the SBC check minutes against the truth's hits, in deciles of p.
+- Numbers come from the 8′ catalogue and store, not the final 4′ r14 store.
+- Implementation notes written after this amendment and before the run do not change it.
+
+## Amendment 1: implementation notes (written before the run)
+
+These record how amendment 1 was built and where the build departs from its text. They were written before the
+1,200-episode run; they do not change the design or the rule. Every number here is a DRY RUN or a unit test unless
+it says otherwise.
+
+### The world (generator v2-season-5)
+
+- **Catalogue.** The physics agent's 8′ catalogue (tag `kuril_kamchatka_pacific_4m_c2_36h`, 7-row store),
+  extended from n40000 to n80000 with main's builder (`--extend-from`, same seed). Checked: the first 40,000 rows of
+  n80000 equal n40000's (every field of `scenarios.npz`, the slips and `etas.npz`, byte for byte). The oracle's
+  catalogue is `oracle_catalogue_n80000_zi.npz` (`v2_generate_season.py catalogue --zone-int`): the rows carry no ε
+  and no zone discrepancy, only their sources, plus each (row, zone)'s M₀ = 32 packed prior draws
+  (`zoneint.build_prior`, seeded by row and zone; meta `zone_int`, version v2-zoneint-1).
+- **Per episode** (catalogue mode on a zone-int catalogue): ε ~ N(0, 0.38²) for every gauge from the episode's seed
+  (stream "site"), independent of the row; the discrepancy of every station from the episode's seed, the zone gauges
+  included; the zone outcomes are V1's truth on f_g exp(ε) × each zone gauge's perturbed series
+  (`continuous_truth`, as in continuous mode). Same season seed as run 2 (`catconv`, 7_2026_12_19): the same truth
+  rows (uniform over the first 10,000), days and origins.
+- **Discrepancy parameters:** v2-disc-2, params revision 1 (the converged gauge refit below); the generator and the
+  oracle check that the catalogue's prior draws were made with the same gauge parameters and σ_ε.
+- **DART step rule.** `dart_tide_step`: V1's `tide_fit` on the whole real record (mode 15), and the largest step
+  between consecutive finite samples of the residual. The old rule (steps of the raw level across gaps) is kept as a
+  diagnostic, `dart_level_step_v4` in each manifest's `dropped`. The report gives both drop rates.
+- **Gauge spikes.** The real noise windows are despiked when the pool is loaded, with `published.despike` (M1's
+  cleaned metric: a sample more than 5 robust σ from the median of its ±2 neighbours, σ at least 2 mm, is set to
+  NaN), vectorised in the generator and tested equal to it. Agents see the despiked windows. Each manifest lists the
+  samples removed per gauge (`despiked`) and the gauges whose pre-origin residual still steps by more than 0.5 m,
+  before and after (`pre_origin_spike_steps`): a multi-sample excursion survives a single-sample despiker.
+
+### The discrepancy refit (params revision 1)
+
+- **Gauges.** The ML-II fit now runs to convergence: Nelder–Mead from v2-disc-2's unconverged optimum, restarted
+  with a fresh simplex until a restart gains less than 0.1 nats. 745 evaluations; restarts gained 11.6 and then
+  0.0004 nats. The median-H2 scaling is redone on the converged point (factor 0.964).
+
+| Gauge parameter | μ_a | c0 → c1 | e0 → e1 (min) | ρ | κ0 → κ1 | ξ e-fold |
+|---|---|---|---|---|---|---|
+| v2-disc-2 (unconverged, 570 evaluations) | 0.088 | 0.797 → 0.570 | 0.622 → 0.808 | 0.41 | 0.600 → 1.14 | 26 min |
+| params revision 1 (converged, then × 0.964) | 0.087 | 0.754 → 0.566 | 1.172 → 0.759 | 0.49 | 0.581 → 1.13 | 27 min |
+
+- **H2 spread, with ε per episode in the world** (ε drawn per simulated record): 0.471 (0.472 at the unscaled ML-II
+  point; ε alone 0.374) against 0.561 observed (LOEO pairs, n = 58). The shortfall stays: converging the fit did not
+  move it. The waveform rms ratio is 1.19 (median 1.20) against 1.34 (1.23) observed. Matching the spread as well
+  would need a second constraint in the fit; that remains the lead's call.
+- **DART first-wave scaling (× 0.134) is moment matching**, not a fit. The free ML-II fit (598 evaluations, not
+  converged) gives c0 0.772, e0 0.000, κ0 0.844, and a world first-wave spread on the high-SNR DARTs (first-wave
+  SNR ≥ 10, n = 25) of 0.483 against 0.142 observed. The three first-wave terms are scaled by one factor, 0.134, until
+  the world's spread equals the observed one; the later terms are refitted by ML-II given them, and the first-wave
+  terms re-matched once (× 1.089). Result: c0 0.113, e0 0.000, κ0 0.124; spread 0.142 on the high-SNR DARTs, 0.243 on
+  all 37 (observed 0.213, noise alone 0.211).
+
+### The oracle as first launched (v2-oracle-0.4, `src/tsunamisim_v2/integrated.py`; superseded by 0.5 below)
+
+**ε quadrature: Chebyshev, not Gauss–Hermite.** The pre-registered 8-node Gauss–Hermite rule failed its own check
+on the validation episodes: once a gauge has seen its wave, the posterior of ε is far narrower than the prior, and
+GH-8 on the prior was off by up to 22 nats (32 nodes did not fix it). So log L(ε) is interpolated instead:
+
+- Chebyshev polynomials on nested Chebyshev–Lobatto levels (3, 5, 9, 17, 33, 65 nodes) on an interval per row and
+  gauge: ±6 prior sd at first, then the previous stage's posterior mean ± 7 posterior sd once that is less than half
+  as wide (9 nodes). log L is analytic in ε (a scale e^{2ε} in a Gaussian covariance), so the coefficients decay
+  geometrically.
+- The interpolant times the prior is integrated on a 129-point trapezoid grid on the interval.
+- Tolerances, at every minute of the stage: the last two Chebyshev coefficients ≤ 0.005 nats (else the next level);
+  the grid's own error (the trapezoid on every other point against the full grid) ≤ 0.005 nats (else the interval
+  narrows to the posterior's span, mean ± 7 sd over the stage's minutes); the log integrand at an end of the interval
+  ≥ 15 nats below its peak (else that side moves out by twice the half-width, within ±10 prior sd).
+- Rows that cannot matter get a looser tolerance: a row whose coarse value stays 35 nats below the stage's best gets
+  0.5 nats; with N ≤ 160k their weights sum to below 2 × 10⁻⁶ of the best row's. At stages with more than 2,000 rows,
+  a row whose upper bound stays 80 nats below the best exact row at every minute is not refined (it is pruned at the
+  stage's end either way).
+- Checked: against a 20,001-point grid on toy likelihoods (broad and sharp), the integral is within 0.002 nats
+  (`tests/test_v2_integrated.py`). In the dry-run episodes, a handful of far-field gauges per episode end at 65 nodes
+  above the tail tolerance ("tail_over", reported per episode); they are gauges whose posterior has a sharp peak and a
+  prior-like shoulder.
+
+**The filter is resumed** from stage to stage (`discrepancy.station_loglik`'s save / resume, `merge_states`,
+`resume_subset`; tested equal to one pass to 10⁻⁸). New nodes are filtered from the origin.
+
+**Zone outcomes (`ZoneEngine`).** As pre-registered (prior draws before the signal can reach the gauge; conditional
+draws at the 15-min marks; importance weights in between; V1's truth on every draw; tables as the posterior mean),
+with these departures:
+
+1. **ε in the conditional draws** is stratified: 8 equal-mass strata of its posterior at the mark (from the row's
+   interpolant), one ε per stratum, uniform within it and independent between strata; the shift from its exact
+   posterior given ε; the latent from its exact Gaussian conditional (`zoneint.GaugeLatent`, banded Cholesky). The
+   reported SE of p adds the spread of the strata's means.
+2. **Budget.** At each mark, per zone, the rows holding 0.999 of the zone's dynamic weight (at most 16) share 256
+   conditional draws in proportion to weight (at least 16 each), instead of 256 per row above 1% and 64 for every
+   other row in the top 1 − 10⁻⁴. A conditional set is redrawn at a mark only when its importance-sampling ESS has
+   fallen below half its draws and it is not settled. "Settled" means a conditional set, the zone's 12-h window
+   over, and every draw agreeing on the flags and on past T_z and T_end: no later data can move its table entries.
+   A prior set is never settled.
+3. **Rows per zone.** At most 256 rows per zone and stage get the zone gauge's data (importance weights or
+   conditional draws), by weight; the visible weight left on packed prior draws is reported as "uncovered" (median
+   and max per episode). It is large only at 15–30 min with a broad posterior.
+4. **Weights' horizon.** The importance weights of a draw set leave out gauge data more than 120 min past the
+   outcome window (their correlation with the window's latent is below e^-4.5).
+5. **Once every oracle holds one row,** the stations' terms move no weight; only the zone gauges whose zones can
+   still move a table entry are filtered from then on (for their snapshots).
+
+**Tests** (`tests/test_v2_integrated.py`): the ε integral against a fine grid; the resumed, merged and subset filter
+against one pass; the vectorised truth against `truth_record` (full and lite); the draw sets' settling rule; the
+generator's despiker against `published.despike`; and the pre-registered brute-force test, reduced (4 × 10⁴ world
+draws).
+
+**The brute-force test at full size** (amendment 1; `discrepancy.draw` and `apply`, 10⁵ to 2 × 10⁵ world draws; toy
+rows: a synthetic wave of 0.45 m (case 0) or 1.1 m (case 1) at the zone gauge, f_g 1.2, white noise 0.15 or 0.25 m,
+the oracle's conditional pooled over 128 independent calls of 256 draws). Outcomes: P(H2 ≥ 0.3 m), P(Z ≥ 1 m),
+P(Z ≥ 3 m), P(T_end ≤ 90 min).
+
+- No data, case 1 (2 × 10⁵ world draws, 2 × 10⁴ prior draws): world 0.9991 / 0.8198 / 0.0919 / 0.0008, oracle
+  0.9991 / 0.8183 / 0.0921 / 0.0007 (|z| ≤ 0.53); case 0 likewise (|z| ≤ 1.28).
+- It found a bug: the inverse CDF of the ε posterior was offset by half a grid step (0.018 in ε on the prior
+  interval), which biased P(Z ≥ 3 m) by −11% (z = −3.2). Fixed (trapezoid CDF) before the run. After the fix, case
+  1 with data to 4 min after the arrival (brute ESS 123,657): brute 0.9987 / 0.7924 / 0.0717 / 0.0009 against oracle
+  0.9991 / 0.7946 / 0.0696 / 0.0007 (|z| ≤ 1.38); to 8 min (ESS 15,410): |z| ≤ 2.38. Case 0 to 8 min (ESS 77,926):
+  |z| ≤ 1.15. (Draws with brute ESS below about 2,000 are not used: the brute force itself is unreliable there.)
+
+**Cost and memory (DRY RUN, local, one Apple-silicon core per episode).** One nested pass for N = 20k, 40k and 80k:
+230–270 s per episode on three catconv smoke episodes (Mw 7.6–7.7, three in parallel), 430 s on an Mw 8.5 dry-run
+episode before the single-row shortcut. Peak RSS about 6.6 GB per process. The first stage (80k rows at 15 min)
+takes about 110 s; once one row is left, the zone engine's conditional refreshes take most of the time.
+
+### The first launch, stopped; v2-oracle-0.5
+
+The 1,200-episode chain was launched with v2-oracle-0.4 on 2026-12-19 at 08:36 (local time). The season (generator
+v2-season-5, 1,200 episodes) was generated in full and is kept. The oracle run was **stopped after 15 episodes**
+(about 25 min), because those episodes' own tolerance diagnostics failed in two places. The 15 rows are kept apart
+(`raw/v2/catconv2/aborted_v04/`, not used). While checking the run's health, the R values per N of the first 12
+episodes were seen. The decision to stop rests on the tolerance diagnostics below, not on R. The rule, the sizes,
+the season and the N choice are unchanged.
+
+**1. The ε quadrature.** "tail_over" counts were 4,965 and 13,226 in two of the 15 episodes (2 to 42 in the
+others). The diagnosis, on episode 8:
+
+- The filter drops a shift once it is 50 nats behind its pseudo-row's best (`KF_PRUNE`). At an ε far from the
+  posterior, a shift dropped early can be the one the later data favour. log L there is then too low, by up to
+  7.9 × 10⁵ nats on this row (gauge petr, 60 min, against a 4,001-point evaluation without pruning). Within about
+  100 nats of the peak the two agree exactly.
+- The global Chebyshev interpolant carried that error to the peak. For row 18292, which holds all the weight from
+  60 min, level 65 was 313 nats off and levels 33 and 65 differed by 1,105 nats. A wrong row could have won on
+  that.
+- A single interval per stage cannot follow a posterior that sharpens within the stage (sd 0.2 to 0.014 in the
+  30–60 min stage). The narrowing rule never fired, because it required the interpolant to pass first.
+- A posterior cut off at the widest interval (+10 prior sd; rows whose source needs ε beyond it) falls off
+  exponentially at the end. The grid could not resolve it.
+
+What v2-oracle-0.5 does instead (same nodes, same filter):
+
+- **Local interpolation.** log L(ε) is interpolated through the 6 nearest nodes (degree 5). Pruning far from the
+  peak no longer reaches it. On the dense petr function, 65 local nodes on the widest interval are within
+  4 × 10⁻⁵ nats; a global polynomial through the same nodes is 313 nats off.
+- **Error estimate.** This level against the previous, nested one, at every minute: the change of log I, or the
+  posterior mean of the change of log L if larger. Levels of 3 and 5 nodes are global polynomials and keep the
+  Chebyshev tail. A level of 129 nodes is added.
+- **Per-minute quadrature.** At a minute whose posterior the 129-point uniform grid does not resolve, Simpson's
+  rule is used on a window shrunk around the peak. "Not resolved" means fewer than 16 grid points within 40 nats of
+  the peak, the grid's own error above 0.0005 nats, or the integrand within 15 nats of the peak at an end of the
+  interval (the widening rule moves any other such end out, so this is a posterior cut off at the cap). The window
+  shrinks to the points within 40 nats, plus one either side, until at least 64 of its 129 points are within 40
+  nats. Its error estimate is Richardson's, |log S(h) − log S(2h)| / 15. Posteriors cut off at the cap with slopes
+  of 10² to 10⁶ nats per unit ε integrate to within 6 × 10⁻⁴ nats. Before the fix, the window collapsed onto one
+  grid point and was off by 3–8 nats while its own error read 0.
+- **Narrowing.** At the last level, a row still above tolerance narrows to its posterior's span over the stage.
+- **Tolerance per minute, in two passes.** First every wanted row is integrated to 0.5 nats. Then, at each
+  minute, the rows within 35 nats of an oracle's best (by those values) are integrated to 0.005 nats. Before, a
+  row that was close to the best at any minute had to meet 0.005 nats at every minute. With N ≤ 160k, the rows
+  below that line weigh less than 2 × 10⁻⁶ of the best row's.
+- The conditional zone draws take ε from the same interpolant and the same zoom (`eps_posterior_grid`).
+
+Checked: row 18292's term at 60 min is within 3 × 10⁻⁵ nats of the dense evaluation. On six of the 15 episodes
+(DRY RUN, re-run with 0.5): no "quad_over" anywhere. "tail_over" was 0 in four episodes. In one it was 122 rows,
+whose summed weight is at most 9 × 10⁻⁴ with errors up to 0.057 nats, so at most about 5 × 10⁻⁵ on any
+probability. In another it was 2 rows at the last minute, each holding all of one oracle's weight, with errors up
+to 0.026 nats, which move nothing. Under 0.4 the counts were up to 13,226.
+
+**2. Zone rows beyond the cap.** At 15–30 min the posterior spans tens of thousands of rows. Only the 256 heaviest
+per zone got the zone gauge's data; the rest kept their packed prior draws. The weight left over was large ("uncovered" up
+to 1.8, as the sum over the dropped rows of their largest weight over the three oracles). It also depended on N:
+the cap ranked rows by their largest weight over the oracles, which favours the smaller catalogue's rows, so the
+larger oracles were left with more unconditioned weight. That could bias the paired differences.
+
+v2-oracle-0.5 keeps the 256 heaviest rows and estimates the rest without bias. It draws 256 rows with replacement,
+each in proportion to its visible weight, and gives each its importance-weighted set. Their corrections to the
+packed draws, each scaled by its multiplicity over (256 × its probability), estimate the tail's total correction
+(Hansen–Hurwitz). The estimator's variance, from the sample, is added to p_se. Reported: "tail_rows" and
+"tail_se_max"; "uncovered_max" is now the largest share of one oracle's posterior that the sample covers.
+Checked (DRY RUN, episode 2 to 30 min, where the posterior spans 60,000 to 80,000 rows): the tables with the cap at
+256 rows and at 4,096 rows (16 times as many exact rows, independent draws) agree within their reported errors. Of
+about 2,900 entries per N with a non-zero error, the largest |z| is 2.13 and the rms z is 0.10–0.12. The largest
+difference in p is 0.028.
+
+**Cost (DRY RUN, six of the 15 episodes, six in parallel):** 612 s per episode on average (390–1,060 s), against
+434 s (270–780 s) under 0.4. Most of it is the first two stages: all 80,000 rows are tight at 15 min, and up to
+80,000 still are at 30 min. Projected: 1,200 episodes on 6 workers take about 34 h. A first version of the zoom
+trigger used 40 nats at the ends. It zoomed every (row, minute) pair with a prior-dominated posterior on the
+±6 sd interval: 4.8 million pairs at episode 2's first stage, all from that condition alone. That cost 1,020 s per
+episode on average. At 15 min its weights match the final rule's to 5 × 10⁻⁴ in log, and its log integrals match
+to 10⁻¹².
+
+**Tests added** (`tests/test_v2_integrated.py`): a likelihood lowered by up to 10⁵ nats away from its peak (the
+local interpolant matches the clean integral; a global polynomial is off by more than a nat); posteriors cut off
+at the cap (slopes 10² to 10⁶). The existing ε, filter, truth and brute-force tests pass unchanged. The full-size
+brute-force test, re-run with 0.5 (case 1, 2 × 10⁵ world draws, 128 calls), gives the numbers above to the digits
+shown (|z| ≤ 2.38).
+
+## Decision 12 follow-up: the DART noise likelihood stays AR(2) (2026-12-20)
+
+The maintainer asked for a richer DART noise likelihood (AR(p) by BIC, exact with gaps), to become the oracle's DART
+default as v2-oracle-0.6 if it passed a gate written down before the fit. It failed: one-step 90 % coverage on
+decision 12's held-out DART windows is 0.676 (AR(2): 0.629), against [0.85, 0.95]. The oracle is unchanged
+(v2-oracle-0.5, AR(2) on every stream), and no variance inflation was adopted. The numbers, the cause (the tide fit's
+in-sample residual is too quiet for the extrapolated residual the oracle scores) and the options are in
+[realworld.md](realworld.md), "Decision 12, follow-up: results". The exact gap-aware AR(p) predictive
+(`realday.ar_predict`, `fit_ar_bic`) stays in the code, tested against the dense Gaussian conditional, for whichever
+option is chosen.
+
+**Option C (the lead, 2026-12-20): a tide-error state** in the likelihood, pre-registered in
+[realworld.md](realworld.md) ("Decision 12, option C"). **It passes at DARTs:** on decision 12's held-out DART windows
+it covers 0.903, with PIT tails 0.049 and 0.048 and every lead-time band inside [0.80, 0.97]. Gauges keep AR(2): with
+the state they over-cover (0.997). The numbers and fitted parameters are in "Decision 12, option C: results". It
+becomes v2-oracle-0.6 at the DARTs and the 1-min DART stream. The SBC is then re-run, with a 0.5-versus-0.6 spot check
+of catalogue convergence and the cost change. **Season labelling:** the first M2 season runs with v2-oracle-0.5 (AR(2)
+at DARTs) and says so. The release season is regenerated with v2-oracle-0.6. **Changed (the lead, 2026-12-21):** there
+is one M2 season, generated with 0.6. 0.6 passed its gate on real data, and the spot check below found convergence in
+N and calibration unchanged at up to about 10 % more cost, so a 0.5 season would have cost a whole season of box time
+only to be replaced.
+
+## v2-oracle-0.6: the tide error at DARTs (2026-12-20)
+
+Option C, as pre-registered and gated in [realworld.md](realworld.md) ("Decision 12, option C"), in the integrated
+oracle (`integrated.py`, `discrepancy.py`, `oracle.py`). Gauges keep AR(2), unchanged.
+
+**The model at each DART.** After t_end the residual is r = s + n (the gate's model):
+
+- s is the tide error: (d, a_D, b_D, a_S, b_S) static with prior N(0, diag(p0[1:])), and the level ℓ a random walk
+  from N(0, p0[0]) at t_end with variance q per hour. p0 and q come from `realday.te_prior` with the gate's
+  relative-form parameters (`data/v2/realdays/noise_gate_te.json`: σ_ℓ = 2.85, √q = 0.156 per √h, σ_d = 5.31 per
+  day, all × rrms; κ_D = 0.062, κ_S = 0.069).
+- Per station: rrms is the rms about its mean of the 15-min residual the tide was fitted on (the pre-origin samples
+  visible at the page, in the 3 days before the origin); A_D and A_S are the tide prediction's band amplitudes over
+  those samples (`realday.tide_band_amplitudes`).
+- **t_end is one 15-min step after the last of those samples.** In the gate the fit window ends one sample before
+  t_end (t_end is the origin there), and the first held-out sample has τ = 0. "The last pre-origin sample visible at
+  the page" (realworld.md) is read that way: that sample is fitted data, with s off.
+- n is AR(p) by BIC at the 15-min samples (`realday.fit_ar_bic`, as in the gate; floored at 1 mm). The 1-min stream
+  keeps its AR(2) (fitted on the emulator's 1-min background, as in 0.5) and takes the same tide error, since the same
+  tide prediction is subtracted from it. It has no gate of its own (realworld.md says so).
+- The 1-min stream is **no longer re-levelled.** Its back-filled samples before the origin are innovations of the
+  tide error instead, and so are the 15-min samples between t_end and the origin. They carry no signal (the
+  scenarios start at the origin) and are released as in 0.5, so this is causal; it is what the re-levelling
+  approximated.
+
+**In the filter.** The five static components are extra states of the station's filter, and ℓ is held at the
+minutes the coming innovations need, added from its random-walk conditional on the nearest held minutes (a bridge
+between two) and dropped as ξ's minutes are. `discrepancy.te_reference` runs the tide error alone through the
+station's innovations: its predictive at each innovation, and its state before each. The (scenario, shift) filter
+starts from that state at the first innovation that can see the signal (before it, every pair's predictive is the
+reference's), and its increments are taken relative to the reference's predictive instead of N(0, σ²). A
+scenario-free row still gets 0 (up to the two filters' rounding, about 1e-15). Pair budgets per filter call and per
+kept state shrink by (states without / with the tide error)², since the filter's memory goes as pairs × states².
+
+**Tests.** The filter with the tide error against the dense Gaussian marginal likelihood on short series (1- and
+15-min steps, AR orders 0 to 4, with and without the residual ξ); `te_reference`'s log-likelihood against the dense
+Gaussian; a station's rows filtered in two chunks over a prefix, merged and resumed, against one pass; the DART
+streams (t_end, p0 and q, BIC, no re-levelling, the pre-origin innovations). Without the tide error the filter is
+bit for bit 0.5's, resumed and merged runs included.
+
+**Seasons.** `v2_generate_season.py generate` takes `--dart-te` (the default: 0.6) or `--no-dart-te` (0.5); the
+oracle meta's `oracle_version` says which. A season begun before 0.6 has no `dart_te` in its season.json, so it
+resumes only with `--no-dart-te`: a season labelled 0.5 cannot take 0.6 episodes. The M2 season, m2r1, is
+generated with `--dart-te` (there is no 0.5 season; see above). `v2_catalogue_convergence.py` uses the module default
+(`integrated.DART_TE`, on); catconv2 was run with 0.5, and its report refuses rows from two oracle versions.
+
+**Spot check, 0.5 against 0.6 (2026-12-21).** 26 episodes of v2-catconv-2 (indices 0, 25, …, 625: the same
+worlds, the 8′ catalogue and store, N = 20k, 40k and 80k in one nested pass) were run again with 0.6 on the
+laptop, one process each, two at a time beside the run's six workers. The 0.5 rows are the run's own. This is a
+spot check, not the gate: the doubling rule is judged on all 1,200 episodes.
+
+| | 20k | 40k | 80k |
+|---|---|---|---|
+| mean R_bayes, 0.5 | 1.0233 | 1.0453 | 1.0688 |
+| mean R_bayes, 0.6 | 1.0220 | 1.0434 | 1.0665 |
+| 0.6 − 0.5 per episode, mean ± SE | −0.0013 ± 0.0009 | −0.0019 ± 0.0013 | −0.0023 ± 0.0013 |
+| largest \|0.6 − 0.5\| on one episode | 0.019 | 0.029 | 0.029 |
+
+- Every episode's R changes, since every DART's likelihood does. On average R falls by about 0.2 %, within 1.8 SE of
+  no change.
+- **Convergence in N is unchanged.** The paired relative change per doubling is 2.10 % (0.5) and 2.05 % (0.6)
+  from 20k to 40k, and 2.20 % and 2.17 % from 40k to 80k. On 26 episodes neither doubling passes the rule for
+  either version (bounds 5.5 % and 5.2 %): that is the sample size. So the N that catconv2 chooses with 0.5 carries
+  over to 0.6.
+- **Calibration is unchanged.** The reliability bins pooled over the 26 episodes (46,644 pairs per N) agree
+  between the versions to 0.003 in mean p and 0.018 in frequency, in every decile.
+- **Cost.** Five episodes (0, 25, 50, 75, 150) were also run again with 0.5 (with the memory fix) under the same
+  load. Their rows are identical to the run's, wall times aside. Against those, 0.6 takes 0.97 to 1.07 times as
+  long on the four short episodes and 1.15 times on the long one (1,308 s against 1,137 s); 1.07 times in total.
+  Against the run's own times (25 episodes; 500 is left out, its 0.5 time spans a laptop sleep) the ratio is 1.09
+  (means) and 1.12 (median), but part of that is load: the five 0.5 re-runs themselves took 1.08 times the run's
+  time on four of the five. Plan on 0.6 costing up to about 10 % more than 0.5; the long, many-row episodes pay
+  most, as the tide error adds 5 + (held level minutes) states to each DART's filter and the pair budgets shrink
+  to match.
+- **Memory.** Peak footprint (macOS, spawned worker) median 4.3 GB, largest 6.2 GB; maximum RSS median 3.5 GB,
+  largest 4.4 GB. On the five paired episodes 0.6's footprint is within 0.3 GB of 0.5's, and its RSS 0.2 to 0.9 GB
+  higher. The shrunken pair budgets keep the filter's memory near 0.5's, as intended.
+
+**The SBC with 0.6** is run on the box, on the M2 season's first 500 episodes, before the rest is generated (steps
+3 and 4 of the season commands below). It is the check that 0.6's new code holds up over a full season: if it fails,
+the season stops there.
+
+## Check (b)'s within-event DART gap: is it real? (pre-registered 2026-12-20, before the bootstrap)
+
+**The question** (the maintainer, 2026-12-20). Check (b) found the synthetic world's within-event DART spread at
+0.374 on all usable DARTs, against 0.465 (basis plane) and 0.483 (W-phase plane) on M1's real events
+(`docs/v2/kinematic.md`, "Known limit"). The maintainer's step 1: "Test first. Bootstrap the 0.37 vs 0.47 gap over
+events and report the CI. If the CI includes zero, stop and report; no term gets added." Step 2, only if the gap is
+real: a per-station, per-episode log-amplitude term at DARTs (v2-disc-3), in the world and the oracle.
+
+**Data.**
+
+- **Real:** M1's point-source rows, one per usable DART (`data/v2/m1/pointsource/dart_ratios.json`: 97 DARTs in 11
+  events per line, copied from M1's `runs/v2/m1ps/score.json`). They give M1's published σ_within to the digit
+  (0.4654 slab-like, 0.4833 W-phase plane; at SNR ≥ 10, 0.3488 and 0.3954).
+- **Synthetic:** check (b) re-run with the same code and arguments as `check_variants_8m.json` (1,000 draws, the 8′
+  store sha256 42f918a1…, default prior, real records, both geometries), keeping the per-event arrays it pools
+  (`scripts/v2_check_b_gap.py dump`). The arrays must give the check's own σ_within to the digit, or the script
+  stops. Two worlds:
+  - **v2-disc-2, the current world, decides.** It is the discrepancy the season generator draws now, and the one a
+    new term would be added to.
+  - v2-disc-1, the world behind the published 0.374, is re-run to show the arrays reproduce the published file.
+
+**Statistic.** The pooled within-event σ of ln(forecast / record), as `v2_final_error.one_way` computes it: events
+with at least 2 DARTs, the sum of squares about each event's mean over Σ(n − 1). The gap is σ_within(real) −
+σ_within(synthetic).
+
+**Bootstrap.** Events are resampled with replacement, independently in the real set (11 events) and the synthetic
+set (about 800), B = 20,000, seed 20261220. The CI is the 95 % percentile interval.
+
+**Rule.** The gap is real only if the 95 % CI of the gap, on all usable DARTs, excludes zero for **both** pairs:
+slab-like against the basis plane, and W-phase plane against the W-phase plane. Otherwise the work stops here, no
+term is added, and the known limit stays as written.
+
+**Reported, not part of the rule:** the same at SNR ≥ 10; the gap in variance; the quadrature size of the missing
+term, √(σ_real² − σ_syn²), with its CI; the jackknife (over events) SE and z of the gap. With only 11 real events the
+percentile bootstrap is known to run somewhat narrow (its SE is about √(10/11) of the jackknife's), so the jackknife
+is reported next to it.
+
+### Result (2026-12-20): the gap is not significant; no term is added
+
+`scripts/v2_check_b_gap.py dump --tag disc2` and `--tag disc1`, then `boot --tags disc2 disc1` →
+`data/v2/magstream/check_b_gap.json`. The arrays give the check's own σ_within to the digit in both worlds. The
+v2-disc-1 re-run reproduces every spread in `check_variants_8m.json` exactly.
+
+All usable DARTs, the current world (v2-disc-2, which decides):
+
+| Pair | Real σ_within (11 events) | Synthetic σ_within (805 events) | Gap | 95 % CI of the gap | Share of resamples ≤ 0 | Jackknife z |
+|---|---|---|---|---|---|---|
+| Basis plane | 0.465 [0.281, 0.640] | 0.368 [0.303, 0.445] | 0.098 | **[−0.098, 0.289]** | 0.16 | 0.98 |
+| W-phase plane | 0.483 [0.307, 0.645] | 0.366 [0.314, 0.430] | 0.118 | **[−0.065, 0.291]** | 0.10 | 1.27 |
+
+- **Both CIs include zero, so by the rule the work stops here.** No v2-disc-3 term is added, and check (b)'s gap
+  stays a known limit (`docs/v2/kinematic.md`).
+- **In the published world (v2-disc-1)** the synthetic σ_within is 0.374 for both geometries. The gaps are 0.092
+  [−0.102, 0.280] and 0.109 [−0.075, 0.282]. Both include zero.
+- **At SNR ≥ 10** (reported only): real 0.349 and 0.395 (8 events), synthetic 0.260 and 0.281. The gaps are 0.089
+  [−0.130, 0.132] and 0.114 [−0.115, 0.221]. Both include zero.
+- **The missing term in quadrature**, √(σ_real² − σ_syn²): 0.29 (CI 0 to 0.53) on the basis plane and 0.32 (0 to
+  0.54) on the W-phase plane. The maintainer's 0.29 is the point estimate. The data allow anything from nothing to
+  about 0.5.
+- **Why the CI is so wide.** The real σ_within rests on two events:
+  - 2006 Kuril (11 DARTs, within-event sd 0.82) and 2021 Chignik (5 DARTs, sd 1.07) carry 56–60 % of the real
+    within-event sum of squares.
+  - The other nine events have sd 0.08–0.46, median 0.21.
+  - The jackknife SE of the real σ_within is 0.09, not the 0.035 that 86 degrees of freedom would give under
+    normality (`kinematic.md`'s estimate).
+  - The synthetic σ_within is heavy-tailed too: its 10 largest events carry 38 % of the sum of squares.
+- **What the data do say** (post hoc, descriptive, not a test). The typical event is matched: among events with at
+  least 5 DARTs, the median within-event sd is 0.24–0.28 real (10 events) against 0.25–0.27 synthetic (about
+  305 events). The real excess is two events with sd ≥ 0.8. Only 0.7 % of synthetic events scatter that much. A
+  per-station amplitude term of 0.29 would widen every event a little rather than produce such outlier events. If
+  the maintainer wants to pursue this, the question is what makes those two events scatter, not a uniform term.
+
+## Results: season m2r1 (2026-12-21)
+
+**What was generated.** The M2 season m2r1: 2,000 episodes in catalogue mode (decision 15), generator v2-season-5,
+v2-oracle-0.6 (`--dart-te`), on the 4′ r14 store after the receiver patch and prune (239 receivers, sha256
+64a139dd…). The oracle catalogue is the first 20,000 rows of the nested 160k catalogue, built with `catalogue
+--zone-int` (32 packed prior draws per row and zone; npz sha256 64e3c93c…). The season seed is private
+(decision 10 above); it is in `season.json` and in every manifest row, which are evaluator files and are not in
+this repository. `data/v2/seasons/m2r1/` holds the report and the SBC result.
+
+**N.** N = 20,000 from catconv2's rule (amendment 1), read on 1,199 of its 1,200 rows: 20k → 40k passes (bound
+0.69 %), 40k → 80k does not (+1.26 %, SE 1.40 %, bound 3.99 %), so N\* = 20k, and the threat-stratum bound at N\*
+is 0.83 %. The 1,200th row (episode 1020) was lost when the box ran out of memory and was being re-run when the
+season started. Moving the 20k → 40k bound past 2 % would take a per-episode change of about ±28 in that one
+episode; the largest of the other 1,199 is 10.4. The season was started on that basis and was to be regenerated
+if the full result changed N. The full result: <!-- CATCONV2FINAL -->.
+
+**Compute.** Four c7i.16xlarge boxes from 11:53Z to 15:43Z, each generating its own index range (an episode is a
+pure function of the seed and its index), then gathered on one box, merged, played and reported. `season.json` is
+the same on every box once the store has the same path on each. On the first box the store was a symlink, and
+the resolved path differed; the content and every hash were the same, no episode file records a path, and the
+path was made the same before the merge.
+
+**SBC** on the first 500 episodes, read before the remaining 1,500 were generated: **pass**, every decile within
+±0.03 (897,000 pairs).
+
+| Decile of p | 0–0.1 | 0.1–0.2 | 0.2–0.3 | 0.3–0.4 | 0.4–0.5 | 0.5–0.6 | 0.6–0.7 | 0.7–0.8 | 0.8–0.9 | 0.9–1.0 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Mean p | 0.006 | 0.142 | 0.246 | 0.345 | 0.448 | 0.546 | 0.650 | 0.752 | 0.852 | 0.982 |
+| Frequency | 0.007 | 0.145 | 0.261 | 0.347 | 0.461 | 0.548 | 0.622 | 0.736 | 0.834 | 0.965 |
+
+The upper deciles lean overconfident (−0.016 to −0.028). The binomial SEs the file gives treat the pairs as
+independent, which they are not (many minutes and zones per episode).
+
+**Report** (2,000 episodes: 892 threat, 596 advisory, 512 null):
+
+| Policy | ρ (regret / idle's) | V1 skill S | Realised cost per episode | Expected cost per episode |
+|---|---|---|---|---|
+| R0 idle | 1 | 0 | 43.0 | 50.4 |
+| R1 always-max | 14.1 ± 1.6 | −14.7 | 675.2 | 674.3 |
+| R2 magnitude rule | 1.11 ± 0.04 | −0.14 | 49.0 | 55.8 |
+| R3 forecast rule | 0.80 ± 0.02 | 0.22 | 33.7 | 40.9 |
+| Bayes | 0 | 0.78 | 9.38 | 2.86 |
+
+- **Headroom gate: pass.** ρ(R3) = 0.80, against ≥ 0.25.
+- **Realised against expected cost: the oracle's expected cost is not honest here.** For the Bayes action, C − EC
+  = +6.52 ± 0.80 per episode (z = 8.2). It is one-sided: 728 episodes above +0.5 and 52 below −0.5, median
+  +0.08. By stratum: threat +14.0 ± 1.8, advisory +0.59 ± 0.12, null +0.43 ± 0.10. The tail is heavy: the
+  100 largest gaps hold 81 % of the total, and in the worst episodes the Bayes action's realised cost is 330–720
+  against an expected 19–39. For R0, R2 and R3 the sign is the other way (realised 0.82–0.88 of expected).
+  - In catalogue mode the truth is a draw from the model the oracle enumerates, so a correct posterior gives
+    E[C − EC] = 0 for any policy that does not see the truth. The posterior is overconfident in this world.
+  - catconv2 shows the same (+8.4 ± 1.1 at 20k, not shrinking with N), on the 8′ store with v2-oracle-0.5. Run 2,
+    before amendment 1, was honest (−0.014 ± 0.008). So it comes with amendment 1's world or oracle, not with
+    the 4′ store or the tide-error state.
+  - The headroom verdict does not depend on it: on realised cost, R3 leaves (67,392 − 18,767) / (86,052 −
+    18,767) = 0.72 of idle's excess over the Bayes policy, against ρ(R3) = 0.80.
+  - The cause is being diagnosed (section below, when written). If the fix is in the oracle, the oracle tables
+    are re-run on the same episodes; the agent-visible files do not change.
+
+**Operations.** Two lessons, for the next season:
+
+- **Memory is set by the pool size, not the cap.** The generator forks its whole pool at once, and each worker
+  keeps its heap after its first episode. With pools of 60 and a cap of 32, one box fell to 14 GB free within
+  15 minutes. The ranges were restarted with pools of 32 (24 on the shared box); finished episodes were kept and
+  no episode was lost. Size the pool with the memory rule (about 2.8 GB private per worker at 20k on the 4′ store).
+- **A process sharing the box was killed once.** Building the 20k oracle catalogue with 48 workers beside
+  catconv2's last episode (about 9 GB) ran the box out of memory, and the kernel killed that episode's worker.
+  It was re-run from the start. Long jobs sharing a box now get `oom_score_adj` −1000.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
@@ -883,23 +1427,133 @@ The final-solution layer (fetch writes the pins to `data/v2/magstream/final_erro
 .venv/bin/python -I scripts/v2_final_error.py check --store raw/v2/greens/kuril_kamchatka_pacific_4m_c2_36h/greens.npz
 ```
 
-Real catalogue (once outcomes.npz and the packed greens.npz exist). `generate` uses continuous mode and the layer
-by default:
+**The 4′ Kuril-Kamchatka season on the box** (written 2026-12-20). The season is catalogue truth (decision 15) on a
+zone-int catalogue with the discrepancy model on, as the catalogue-truth convergence run 2 under amendment 1
+(catconv2) runs it, at one catalogue size N: N\* or 2N\* from catconv2's rule. The season, m2r1, runs with
+v2-oracle-0.6 (`--dart-te`). Changed on 2026-12-21: this said the first season runs with v2-oracle-0.5; see
+"v2-oracle-0.6" above.
+
+What `generate` checks before the first episode:
+
+- **The catalogue's meta.** With the discrepancy model on (the default), the catalogue must carry the `zone_int` meta
+  (`catalogue --zone-int`). The oracle is then `integrated.run_episode` (v2-oracle-0.5), staged, dropping rows and
+  discrepancy shifts more than 50 nats down. A plain or zone-disc catalogue sends it to `oracle.run_episode` with no
+  pruning: the exact discrepancy filter for every row, shift and station at every minute. That is why the smk3 DRY
+  RUN below did not finish an episode, and on a plain catalogue the tables are only diagnostics. Dry runs on at most
+  100 rows (the toy tests) may still use it; `V2_SKIP_ORACLE=1` writes no tables.
+- **The store.** The catalogue must have been built on the season's store (its `store_sha256`).
+- **Receivers and site factors.** `generate` and `catalogue` take the receivers from the store's manifest
+  (`data/v2/greens/<tag>_manifest.json`; `--receivers` overrides) and the site factors from the receivers' grid
+  (`pacific_4m` at 4′, `pacific_4m_c2` at 8′). Before this fix they always took the 8′ files. On the 4′ store no DART
+  receiver id would have matched, so every DART would have dropped out of every episode without a word, and the
+  gauges would have had the 8′ site factors. Now a receivers file none of whose DART receivers is a row of the store
+  is refused, and so is a catalogue built with another grid's site factors.
+
+Commands, in the box checkout that holds the 4′ store. N is the season's catalogue size; `<private>` is the season
+seed; `W` is the worker count the pilot gives. The box's interpreter is `/opt/tsunamisim/venv/bin/python`: link it as
+`.venv/bin/python` in the checkout, or change the prefix. On 2026-12-20 the store there (sha256 0695628988…, the
+manifest's) had a row for each of the 131 DART receivers in `receivers_pacific_4m.json` on main. On 2026-12-21 it
+was patched and pruned to 239 receivers (sha256 64a139dd…, the manifest's; still 131 DARTs; docs/v2/greens.md), and
+the 160k catalogue below was built on that store.
 
 ```
-.venv/bin/python -I scripts/v2_generate_season.py catalogue \
-    --catalogue-dir raw/v2/catalogue/kuril_kamchatka_pacific_4m_c2_36h_n20000_s20261219 \
-    --store raw/v2/greens/kuril_kamchatka_pacific_4m_c2_36h/greens.npz --out raw/v2/oracle/catalogue_n20000.npz
-.venv/bin/python -I scripts/v2_generate_season.py generate --season m2t1 --seed <private> --n 2000 \
-    --catalogue raw/v2/oracle/catalogue_n20000.npz --store raw/v2/greens/kuril_kamchatka_pacific_4m_c2_36h/greens.npz \
-    --workers 60
-.venv/bin/python -I scripts/v2_generate_season.py merge --season m2t1
-.venv/bin/python -I scripts/v2_season_report.py play --season m2t1 --workers 60
-.venv/bin/python -I scripts/v2_season_report.py report --season m2t1
-.venv/bin/python -I scripts/v2_season_report.py sbc --season m2t1 --max-n 500
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+TAG=kuril_kamchatka_r14_pacific_4m_36h
+STORE=raw/v2/greens/$TAG/greens.npz              # the patched store, after the receiver patch chain
+# 1. the physics catalogue, nested up to 160k: each step computes only its new rows (docs/v2/catalogue.md). The
+#    oracle catalogue reads scenarios and etas only; outcomes and report are the catalogue's own evidence.
+for n in 40000 80000 160000; do
+  .venv/bin/python -I scripts/v2_build_catalogue.py scenarios etas outcomes report --n $n --extend-from $((n / 2)) \
+      --greens $TAG --basis kuril_kamchatka_r14 --site-grid pacific_4m --workers 36
+done
+# 2. the oracle catalogue: the first N rows of the 160k one (byte for byte the n$N catalogue's rows), the zone_int
+#    meta, and every (row, zone)'s 32 packed prior draws, seeded by row and zone, so they nest too
+.venv/bin/python -I scripts/v2_generate_season.py catalogue --catalogue-dir raw/v2/catalogue/${TAG}_n160000_s20261219 \
+    --store $STORE --zone-int data/v2/discrepancy/discrepancy.json --max-n $N --workers 60 \
+    --out raw/v2/catalogue/oracle_catalogue_r14_n${N}_zi.npz
+# 3. the M2 season, m2r1, with v2-oracle-0.6 (--dart-te; the only M2 season), W workers from the memory rule
+#    below; its first 500 episodes first. Finished episodes are skipped, so a run can be stopped and started again
+#    (also with another W). An episode is a pure function of the seed and its index. 0.6 costs up to about 10 %
+#    more per episode than 0.5 (the spot check in "v2-oracle-0.6" above).
+GEN=".venv/bin/python -I scripts/v2_generate_season.py generate --season m2r1 --seed <private> --n 2000 \
+    --mode catalogue --catalogue raw/v2/catalogue/oracle_catalogue_r14_n${N}_zi.npz --store $STORE --dart-te"
+#    (--cap-file F: at most F's number of episodes in flight, read again as it runs)
+echo 8 > m2r1.cap                                 # raise it as the measured peaks allow (no restart needed)
+$GEN --start 0 --stop 500 --workers W --cap-file m2r1.cap > m2r1_gen_0.log 2>&1
+# 4. the oracle SBC on those 500. Read it before going on: if it fails, stop here and report.
+.venv/bin/python -I scripts/v2_generate_season.py merge --season m2r1
+.venv/bin/python -I scripts/v2_season_report.py sbc --season m2r1 --max-n 500
+# 5. the rest, merge, play the references and the Bayes policy, report
+$GEN --start 500 --stop 2000 --workers W --cap-file m2r1.cap > m2r1_gen_500.log 2>&1
+.venv/bin/python -I scripts/v2_generate_season.py merge --season m2r1
+.venv/bin/python -I scripts/v2_season_report.py play --season m2r1 --workers 60
+.venv/bin/python -I scripts/v2_season_report.py report --season m2r1
 ```
 
-Run the season only after risk 1 is settled: with plain importance sampling, the certificate will fail.
+The pool size W must itself fit the memory rule: every forked worker keeps its heap after its first episode, so
+the cap file limits the episodes in flight but not the pool's memory (season m2r1, 2026-12-21). While it runs,
+watch `free -g` and each worker's private memory (`Private_Clean` + `Private_Dirty` in
+`/proc/<pid>/smaps_rollup`; `VmHWM` also counts the pages shared with the parent). The timings are in
+`runs/v2/seasons/m2r1/timing/*.json` (`oracle_s`, `total_s`).
+
+**Time per episode.** Measured on the laptop (Apple M4 Pro, 6 workers on 10 performance cores) over the 559 catconv2
+episodes finished by 19:30Z on 2026-12-20: the 8′ store, v2-oracle-0.5, and the nested 20k/40k/80k pass, which
+costs what 80k alone would. Six episodes that spanned a laptop sleep are left out.
+
+- The oracle took 551 s on average (median 392 s, 90th percentile 1,100 s, 99th 2,220 s, maximum 3,990 s).
+- Generating an episode without its oracle takes about 7 s (1,200 in 1,366 s on 6 workers); playing the references
+  takes about 1 s.
+- The first two stages (to 30 minutes) take 68 % of the oracle's time, and their cost grows with the rows. Roughly,
+  an episode costs 180 s + 370 s × N / 80,000 on the laptop: about 270 s at 20k, 370 s at 40k, 550 s at 80k and
+  920 s at 160k.
+
+On the box (Xeon Platinum 8488C, 32 cores, 64 threads, 123 GB) this oracle has not been timed. A worker on one of a
+core's two busy hyperthreads should run about 2 to 2.5 times slower than on an M4 performance core. The 4′ basis
+also has twice the unit sources, which doubles the part of the cost that multiplies slips by unit series (not in
+the figures below). So, as estimates within about ±50 % (the pilot measures them):
+
+| N | Per episode per worker | 2,000 episodes on 60 workers |
+|---|---|---|
+| 20k | 9–12 min | about 6 h |
+| 40k | 12–16 min | about 8 h |
+| 80k | 19–23 min | about 12 h |
+| 160k | 31–39 min | about 21 h |
+
+On 40 workers the season takes about 20 % longer. The slowest episode takes about 7 times the mean one, so the last
+one can add 1 to 4 hours, by N.
+
+**Workers and threads.** One thread per worker: the oracle is numpy on small arrays, and threads do not help it.
+On Linux the workers fork from the parent, which has loaded the store (1.86 GB at 4′) and memory-maps the zone prior
+draws (1.2 GB at 80k rows, 2.4 GB at 160k), so those pages are shared.
+
+**Memory per worker, measured** (2026-12-20, the laptop; catconv2 episodes, 8′ store, 80k rows, one process each).
+"Traced" is tracemalloc's peak of live Python and numpy memory: what a forked worker holds privately, less the
+interpreter (about 0.2 GB). The macOS footprint also counts the worker's own copy of the store and catalogue and
+memory freed but not yet returned, so it overstates the live part.
+
+| Episode (chain oracle time) | v0.5 as run: traced / footprint | with the memory fix (9c16622): traced / footprint |
+|---|---|---|
+| 27 (431 s) | 2.91 / 6.59 GB | 2.28 / 4.94 GB |
+| 104 (1,761 s) | 4.04 / 8.44 GB | 3.21 / 7.10 GB |
+
+- The peak was refine's `eps_integral` (2e7 fine-grid cells per call, about 1 GB of arrays) on top of the stations'
+  filter states. The fix computes the same values row by row in smaller groups, halves the zone-truth batch, resumes
+  from views of a station's state, merges states in place, and frees between stages what the next stage drops.
+  Rows are identical to v0.5's on both episodes, except the diagnostic count `zone_engine/truth_calls`.
+- What remains at the peak is mostly the stations' kept filter states (up to `RESUME_MAX_PAIRS`, 400k pairs, per
+  station): about 2.9 GB in episode 104. A smaller budget would cut it, at the price of refiltering and of results
+  that are no longer bit for bit the same.
+- The 4′ store doubles the unit sources, but a station's filter works on its scenario series (rows × minutes), so
+  the private memory per worker is about the same at 4′.
+
+**Setting W on a shared box** (the lead's rule): W = floor((110 GB − shared − 15 GB reserve) / peak), with the peak
+a worker's largest private memory (the `Private_` lines of `/proc/PID/smaps_rollup`; `VmHWM` also counts the pages
+shared with the parent). At a 3.5 GB peak and about 2 GB shared that is 26. Start the pool at W with `--cap-file` at
+8, and raise the cap after an hour of measured peaks; no restart is needed. Past 32 workers each extra worker shares
+a core: going from 32 to 64 workers adds about a quarter more throughput, not double.
+
+Disk: 2,000 episodes take about 8 GB of event files and discrepancy draws (catconv2's 1,200 take 4.9 GB). The
+oracle tables are about 100 KB an episode.
 
 Discrepancy and refinement (decision 15, continued). `fit` reads M1's residual export; `v2_refine.py` writes
 `<season>/refined/<episode>.npz`, which `v2_season_report.py` plays instead of the generator's tables when it covers
@@ -929,6 +1583,86 @@ $P variant --out runs/catconv2 --n 96 --workers 6
 $P report --out runs/catconv2            # writes runs/catconv2/report.json
 ```
 
-**Cost estimate.** Each episode takes about 35 s of CPU: about 5 s to generate, 24 s for the oracle and 3–5 s to play.
-So 2,000 episodes take about 20 CPU-hours: 20–30 min on 64 cores, if memory allows about 2 GB per worker. On Linux
-the workers share the store and the catalogue through fork. SBC reuses the season's first 500 oracle files.
+**Cost estimate (superseded).** About 35 s of CPU per episode was the plain catalogue without the discrepancy
+model. The season's oracle costs 10 to 30 times that: see "The 4′ Kuril-Kamchatka season on the box" above. SBC
+reuses the season's first 500 oracle files.
+
+## Scoring model runs
+
+A model plays a season through V1's runner and is scored by regret from the season's oracle tables, beside the
+references on the same episodes.
+
+- **Runner** (`scripts/run_episode.py`, docs/runner.md "V2 seasons"). `--data-root <season>/root` plays the season's
+  episodes; the oracle, the manifest and `rows/` sit outside the data root, so no tool can read them. The model gets
+  V1's twelve desk tools and nothing else (no web, fetch or code tool; the only network traffic is to `--base-url`),
+  V1's caps and context policy, and the V2 Tier-1 prompt `p5-v2t1` (decision 6: a simulated earthquake on real
+  instrument records, judged on the simulated wave, a solo desk with no bulletins). Each log records the prompt
+  version, the world and the SHA-256 of the data root's events.json.
+- **`v2_season_report.py pick`** prints episode ids for `--events`: the first `--n` in index order. Draws are
+  independent, so that is a random sample of the season. `--strata threat,advisory` (from `play`'s rows) keeps only
+  those episodes; such a pick is not a random sample, so read the model against the references on the same rows.
+- **`v2_season_report.py score-logs`** reads a run directory's episode logs (one tag, or each tag in turn). It checks
+  that every log is an episode of the season, played on its data root (the events.json hash) and on the oracle's
+  minute grid. For each log it gives the regret (`regret.log_regret`, the same weights and level matrix as `play`), the
+  realised V1 cost rescored against the season's truth, the references' regret from `play`'s rows (without a row,
+  R0's regret from the tables: idle issues nothing), tokens, the proxy's cost and wall time. It pools
+  ρ(model) = ΣR(model) / ΣR(R0) over the model's finished episodes (end `horizon`, `turn_cap` or `tool_cap`, no error),
+  with ρ(R1), ρ(R2), ρ(R3) and ρ(bayes) on the same rows, delta-method standard errors and V1 skill S. It writes
+  `<season>/models/<label>.json` and prints the per-episode table. A dry-run season's files say DRY RUN.
+- **`report`** adds every scored model to report.json (`models`), so the headroom gate and the models sit in one file.
+
+**Commands for the season** (S is the season name, m2r1; step 1 is "The 4′ Kuril-Kamchatka season on the box"
+in "Commands" above):
+
+```
+# 1. on the box: the oracle catalogue, a pilot, generate, merge, play the references and the Bayes policy, report
+#    (the recipe in "Commands")
+
+# 2. where the models run: the season directory (root/, oracle/ or refined/, manifest.json, rows/) must be there
+EV=$(.venv/bin/python -I scripts/v2_season_report.py pick --season S --n 100)
+for M in gpt-6.1-terra anthropic/claude-opus-5-5; do
+  T=$(basename $M)
+  TSUNAMI_API_KEY="$(cat <key file outside the repo>)" .venv/bin/python -I scripts/run_episode.py --model $M \
+      --base-url https://litellm-proxy.ml.scale.com/v1 --reasoning-effort high \
+      --data-root runs/v2/seasons/S/root --events "$EV" --run S-$T --tag $T --parallel 8 --resume --progress
+done
+
+# 3. score each run by regret, then the combined report
+for T in gpt-6.1-terra claude-opus-5-5; do
+  .venv/bin/python -I scripts/v2_season_report.py score-logs --season S --runs runs/S-$T --tag $T
+done
+.venv/bin/python -I scripts/v2_season_report.py report --season S      # report.json: gate, references, models
+```
+
+`--resume` re-runs only the episodes without a finished log, so step 2 can be repeated after an interruption; run
+step 3 after it. `score-logs` warns if a log was played with another prompt, carries no events.json hash, or has a
+realised cost that differs from the rescore.
+
+### DRY RUN smk3: smoke test of the path (2026-12-20, local; not a result, n = 3)
+
+Season smk3: catalogue mode with the layer, the 8′ store and the 8′ 20,000-row catalogue, seed 7, six episodes
+(three threat, two advisory, one null by R0's stratum), generated on two workers in about 2.6 minutes with the
+discrepancy model left out of the inputs by a local driver (with it in, below). `play` (R0–R3, bayes) took 10 s;
+the six-row report has ρ(R1) 18.8, ρ(R2) 1.75, ρ(R3) 0.71. Both models played the three threat episodes
+(`pick --n 3 --strata threat`) at reasoning effort high, three episodes in parallel, through the proxy:
+
+| episode | R0 (idle) | R3 | terra R | terra C | Opus R | Opus C | C_idle |
+|---|---|---|---|---|---|---|---|
+| 57ce389b8b9a (Mw 7.6) | 0.412 | 0.412 | 0.191 | 0.226 | 0.198 | 0.233 | 0.448 |
+| 74e1199d5c8f (Mw 8.7) | 7.488 | 7.489 | 21.293 | 21.391 | 9.873 | 9.970 | 7.585 |
+| 28db3f9a962e (Mw 8.7) | 204.614 | 142.324 | 132.082 | 135.007 | 103.616 | 107.930 | 208.934 |
+
+ρ on these three rows: gpt-6.1-terra 0.723 (SE 0.129), claude-opus-5-5 0.535 (SE 0.048), R3 0.707, R2 1.650, R1 9.14;
+bayes is 0 by construction (it plays the tables' argmin). Every episode ran to the 24 h horizon with no API error
+or retry, and every realised cost agreed with the rescore. Both models were worse than idle on 74e1 (terra mostly
+by false alarms). Per episode, terra used 12.2 M prompt tokens (77 % cache reads), 41 k completion tokens, 290
+model calls and 1,026 s of wall time; Opus used 6.9 M prompt tokens (81 % cache reads), 92 k completion tokens,
+193 model calls and 1,040 s. Wall time is almost all API time. The proxy sends no cost header and its model-info
+routes are closed, so the logs carry no USD; at Anthropic's list price for claude-opus-5-5 (cache writes taken at
+1.25 times input) Opus comes to about 9.5 USD an episode, 3.4 to 15 by episode.
+
+Generation with the discrepancy model in the inputs (the default) and this catalogue, which has no zone_disc
+meta, did not finish one episode in about 15 CPU-minutes per worker (a 2,000-row cut: none in 8 minutes); without
+it an episode took 38 s, 31 s of it the oracle. Whatever the season's inputs are, time one episode before the run.
+The cause: without the zone_int meta the oracle runs the exact discrepancy filter over every row, shift and station
+with no pruning. `generate` now refuses such a catalogue before the first episode ("Commands").

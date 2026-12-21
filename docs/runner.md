@@ -212,6 +212,18 @@ a Claude smoke run read 0 of 770K prompt tokens from cache; with them a probe re
   signal aborts at once. Checked live against a local fake server (one injected 503 retried, the cost header summed,
   partial log written, the second event skipped).
 
+## V2 seasons
+
+A V2 season's data root has V1's layout, so the runner plays it with `--data-root runs/v2/seasons/<season>/root` and
+`--events` (ids from `scripts/v2_season_report.py pick`). Its episodes (ids `v2-<season>-<hash>`) get the V2 Tier-1
+prompt, `p5-v2t1` (`--world auto`; `--world v1` or `v2t1` forces one): p5 with the passages that describe a real
+replay replaced, namely a simulated earthquake on real instrument records, judged on the simulated wave without gauge
+noise, simulated ComCat-style solutions, and a solo desk with no other centre's bulletins, which also leave the list
+of wake-up reasons (PLAN decision 6). The
+tools, network restrictions, caps and context policy are V1's. Each model log's `harness` adds `world` and
+`events_sha256`, the hash of the data root's events.json, which `score-logs` checks against the season's manifest.
+Scoring by regret, and the commands, are in `docs/v2/oracle.md`, "Scoring model runs".
+
 ## Recall probe: `scripts/recall_probe.py`
 
 Decision Q3 (2026-12-17) compares models on events after their training cutoff with events before it. The probe

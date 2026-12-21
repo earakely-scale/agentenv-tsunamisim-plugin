@@ -35,6 +35,21 @@ def levels_from_log(log: dict, zone_ids: list[str], t_grid: np.ndarray) -> np.nd
     return level_matrix(products_from_log(log), zone_ids, t_grid)
 
 
+def log_regret(log: dict, ec: np.ndarray, zone_ids: list[str], t_grid: np.ndarray) -> dict:
+    """Regret of a V1 episode log from any driver (a reference policy, or a model run by scripts/run_episode.py)
+    against the episode's EC [Z, 4, T]: ``regret_of_levels`` plus the level matrix. The log must be on the oracle's
+    clock: the scored minutes of its t_start and horizon (``scoring.minute_grid``) are the oracle's t_grid."""
+    from tsunamisim_core.data import iso_to_epoch
+
+    grid = scoring.minute_grid(iso_to_epoch(log["t_start_utc"]), iso_to_epoch(log["horizon_utc"]))
+    t_grid = np.asarray(t_grid, np.float64)
+    if grid.shape != t_grid.shape or not np.array_equal(grid, t_grid):
+        raise ValueError(f"{log['event']['event_id']}: the log's scored minutes ({log['t_start_utc']} to "
+                         f"{log['horizon_utc']}) differ from the oracle's")
+    lv = levels_from_log(log, zone_ids, t_grid)
+    return {**regret_of_levels(ec, lv), "levels": lv}
+
+
 def regret_of_levels(ec: np.ndarray, levels: np.ndarray) -> dict:
     """Regret of a level matrix [Z, T] against expected costs EC [Z, 4, T]: total, per zone, and the policy's and the
     Bayes action's expected costs."""

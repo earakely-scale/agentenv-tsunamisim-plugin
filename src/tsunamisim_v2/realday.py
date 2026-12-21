@@ -186,6 +186,297 @@ def ar_loglik(x: np.ndarray, model: dict) -> float:
     return float(-0.5 * (e.size * math.log(2 * math.pi * s2) + np.sum(e * e) / s2))
 
 
+# ---------------------------------------------------------------- AR(p) by BIC, exact likelihood with gaps
+# (docs/v2/realworld.md, "Decision 12, follow-up": it failed its gate alone; it is the noise part of option C's
+# tide-error likelihood below)
+
+P_MAX_BIC = 16          # orders tried: 1 .. P_MAX_BIC
+COND_SPAN_MAX = 32      # a one-step predictive conditions on at most this many samples back (see ar_conditioners)
+
+
+def ar_autocov(phi, sigma: float, nlag: int) -> np.ndarray:
+    """gamma(0 .. nlag) of the stationary AR(p) with coefficients phi and innovation sd sigma."""
+    phi = np.asarray(phi, float)
+    p = phi.size
+    g = np.zeros(max(nlag, p) + 1)
+    if p == 0:
+        g[0] = sigma * sigma
+        return g[:nlag + 1]
+    A = np.eye(p + 1)
+    for h in range(p + 1):
+        for lag in range(1, p + 1):
+            A[h, abs(h - lag)] -= phi[lag - 1]
+    b = np.zeros(p + 1)
+    b[0] = sigma * sigma
+    g[:p + 1] = np.linalg.solve(A, b)
+    for h in range(p + 1, g.size):
+        g[h] = float(np.dot(phi, g[h - p:h][::-1]))
+    return g[:nlag + 1]
+
+
+def ar_conditioners(fin: np.ndarray, phi, sigma: float, span_max: int = COND_SPAN_MAX) -> dict:
+    """The one-step predictive of every finite sample of a zero-mean stationary AR(p) series with finiteness mask
+    ``fin``, given every finite sample before it: what the Kalman filter gives, by Gaussian conditioning.
+
+    By the Markov property the predictive of y_k needs only the finite samples from the start of the last run of p
+    finite samples before k. When that run is the p samples just before k, it is the plain AR innovation
+    (coefficients phi, variance sigma^2). Otherwise it is Gaussian conditioning on the AR's autocovariances. The span
+    is capped at ``span_max`` samples: where no run of p finite samples ends inside it (and finite samples exist
+    before it), the predictive conditions on the finite samples inside the cap ("approx", not exact).
+
+    Returns, over the finite samples in order: k [m], idx [m, W] (the conditioning samples, newest first, padded
+    with the oldest one), a [m, W] (prediction = sum a * y[idx]; 0 on padding), var [m], approx [m] (bool)."""
+    fin = np.asarray(fin, bool)
+    phi = np.asarray(phi, float)
+    p = phi.size
+    n = fin.size
+    ks = np.flatnonzero(fin)
+    m = ks.size
+    run = np.zeros(n, np.int64)                       # finite samples in a row ending at each index
+    c = 0
+    for i in range(n):
+        c = c + 1 if fin[i] else 0
+        run[i] = c
+    s2 = float(sigma) ** 2
+    W = max(p, 1)
+    regular = (ks >= p) & (run[np.maximum(ks - 1, 0)] >= p) if p > 0 else np.ones(m, bool)
+    irr = np.flatnonzero(~regular)
+    rows_idx: dict[int, np.ndarray] = {}
+    rows_a: dict[int, np.ndarray] = {}
+    var = np.full(m, s2)
+    approx = np.zeros(m, bool)
+    if irr.size:
+        g = ar_autocov(phi, sigma, span_max + p + 1)
+        full = np.flatnonzero(run >= p) if p > 0 else np.arange(n)      # ends of runs of p finite samples
+        for q in irr:
+            k = int(ks[q])
+            j = np.searchsorted(full, k, side="left") - 1                  # the last run end before k
+            if p > 0 and j >= 0 and int(full[j]) - p + 1 >= k - span_max:
+                start = int(full[j]) - p + 1
+            else:
+                start = max(0, k - span_max)
+                approx[q] = bool(start > 0 and fin[:start].any())
+            J = np.flatnonzero(fin[start:k])[::-1] + start                 # newest first
+            if J.size == 0:
+                var[q] = g[0]
+                rows_idx[q], rows_a[q] = np.zeros(0, np.int64), np.zeros(0)
+                continue
+            S = g[np.abs(J[:, None] - J[None, :])]
+            r = g[k - J]
+            a = np.linalg.solve(S, r)
+            v = g[0] - float(r @ a)
+            var[q] = max(v, s2) if np.isfinite(v) else s2
+            rows_idx[q], rows_a[q] = J, a
+            W = max(W, J.size)
+    idx = np.zeros((m, W), np.int64)
+    A = np.zeros((m, W))
+    if p > 0:
+        reg = np.flatnonzero(regular)
+        lagi = ks[reg][:, None] - np.arange(1, p + 1)[None, :]
+        idx[reg, :p] = lagi
+        idx[reg, p:] = lagi[:, -1:]
+        A[reg, :p] = phi[None, :]
+    for q in irr:
+        J = rows_idx[q]
+        if J.size:
+            idx[q, :J.size] = J
+            idx[q, J.size:] = J[-1]
+            A[q, :J.size] = rows_a[q]
+        else:
+            idx[q, :] = ks[q]                    # no conditioning samples: all-zero coefficients
+    return {"k": ks, "idx": idx, "a": A, "var": var, "approx": approx}
+
+
+def ar_predict(x: np.ndarray, model: dict, span_max: int = COND_SPAN_MAX) -> dict:
+    """One-step predictive of every finite sample of x (NaN = missing) under ``model`` ({p, phi, sigma, mean}),
+    given every finite sample before it (``ar_conditioners``): k, e (the prediction error), sd, approx."""
+    y = np.asarray(x, float) - float(model["mean"])
+    fin = np.isfinite(y)
+    cnd = ar_conditioners(fin, model["phi"], float(model["sigma"]), span_max)
+    yz = np.where(fin, y, 0.0)
+    e = yz[cnd["k"]] - np.einsum("mw,mw->m", cnd["a"], yz[cnd["idx"]])
+    return {"k": cnd["k"], "e": e, "sd": np.sqrt(cnd["var"]), "approx": cnd["approx"]}
+
+
+def ar_exact_loglik(x: np.ndarray, model: dict, span_max: int = COND_SPAN_MAX) -> float:
+    """Exact Gaussian log-likelihood of the finite samples of x (stationary start, gaps missing; ``ar_predict``)."""
+    pr = ar_predict(x, model, span_max)
+    v = pr["sd"] ** 2
+    return float(-0.5 * np.sum(np.log(2.0 * math.pi * v) + pr["e"] ** 2 / v))
+
+
+def _shrink_stationary(phi: np.ndarray) -> np.ndarray:
+    for _ in range(2000):
+        if is_stationary(phi):
+            return phi
+        phi = phi * 0.98
+    return phi * 0.0
+
+
+def fit_ar_bic(x: np.ndarray, p_max: int = P_MAX_BIC, span_max: int = COND_SPAN_MAX) -> dict:
+    """AR(p) on a series with gaps (NaN), p = 1 .. p_max by BIC on the exact likelihood (docs/v2/realworld.md,
+    "Decision 12, follow-up"). For each p: the mean removed, phi by conditional least squares on every run of
+    p + 1 finite samples, shrunk to stationarity, sigma the residual rms; BIC = -2 l + (p + 2) ln n with l the exact
+    log-likelihood of the n finite samples (``ar_exact_loglik``). Returns the chosen {p, phi, sigma, mean, n, bic,
+    kind: "ar_bic", bic_by_p}; an AR(1)-or-less fallback (``fit_ar``) when too few samples for any order."""
+    x = np.asarray(x, float)
+    mean = float(np.nanmean(x)) if np.isfinite(x).any() else 0.0
+    y = x - mean
+    nfin = int(np.isfinite(y).sum())
+    best, table = None, {}
+    for p in range(1, p_max + 1):
+        if y.size <= p:
+            break
+        X, t = _lag_matrix(y, p)
+        ok = np.all(np.isfinite(X), axis=1) & np.isfinite(t)
+        if ok.sum() < 5 * p + 5:
+            break
+        phi, *_ = np.linalg.lstsq(X[ok], t[ok], rcond=None)
+        phi = _shrink_stationary(np.asarray(phi, float))
+        e = t[ok] - X[ok] @ phi
+        sig = float(np.sqrt(np.mean(e * e)))
+        if not (sig > 0.0):
+            continue
+        mdl = {"p": p, "phi": [float(v) for v in phi], "sigma": sig, "mean": mean, "n": nfin}
+        ll = ar_exact_loglik(x, mdl, span_max)
+        bic = -2.0 * ll + (p + 2) * math.log(max(nfin, 2))
+        table[p] = round(bic, 3)
+        if best is None or bic < best["bic"]:
+            best = dict(mdl, bic=bic)
+    if best is None:
+        m = fit_ar(x, 1)
+        return dict(m, kind="ar_bic", bic=None, bic_by_p={})
+    return dict(best, kind="ar_bic", bic_by_p=table)
+
+
+# ---------------------------------------------------------------- tide-error state (decision 12, option C)
+#
+# docs/v2/realworld.md, "Decision 12, option C". After t_end (the end of the data the tide and the AR are fitted on)
+# the residual is r = s + n: n the window's AR(p), s the tide error
+#   s(t) = l(t) + d tau / 24 + a_D cos(w_D tau) + b_D sin(w_D tau) + a_S cos(w_S tau) + b_S sin(w_S tau),
+# tau in hours since t_end, x = (l, d, a_D, b_D, a_S, b_S) ~ N(0, diag(p0)) at t_end, l a random walk (variance
+# q per hour), the rest fixed.
+
+TE_OMEGA_D = math.radians(0.5 * (15.0410686 + 13.9430356))   # rad/h: the mean of K1 and O1
+TE_OMEGA_S = math.radians(28.9841042)                         # rad/h: M2
+TE_NX = 6
+
+
+def te_basis(tau_h) -> np.ndarray:
+    """[n, 6]: the tide error's observation row at hours tau since t_end (zeros before t_end)."""
+    tau = np.asarray(tau_h, float)
+    on = (tau >= 0.0).astype(float)
+    return on[:, None] * np.column_stack([np.ones_like(tau), tau / 24.0, np.cos(TE_OMEGA_D * tau),
+                                          np.sin(TE_OMEGA_D * tau), np.cos(TE_OMEGA_S * tau),
+                                          np.sin(TE_OMEGA_S * tau)])
+
+
+def tide_band_amplitudes(tau_h, tide) -> tuple[float, float]:
+    """(A_D, A_S): amplitudes of a tide prediction in the diurnal and semidiurnal bands, by least squares over the
+    fit window on 1, tau, and cos/sin at TE_OMEGA_D and TE_OMEGA_S (tau in hours, any origin)."""
+    tau = np.asarray(tau_h, float)
+    y = np.asarray(tide, float)
+    ok = np.isfinite(y)
+    X = np.column_stack([np.ones_like(tau), tau / 24.0, np.cos(TE_OMEGA_D * tau), np.sin(TE_OMEGA_D * tau),
+                         np.cos(TE_OMEGA_S * tau), np.sin(TE_OMEGA_S * tau)])[ok]
+    c, *_ = np.linalg.lstsq(X, y[ok], rcond=None)
+    return float(math.hypot(c[2], c[3])), float(math.hypot(c[4], c[5]))
+
+
+def te_prior(params: dict, A_D, A_S, rrms) -> tuple[np.ndarray, np.ndarray]:
+    """(p0 [W, 6], q [W]): the tide error's start variances and the level's random-walk variance per hour, from the
+    class parameters {form: "absolute" | "relative", sigma_l, sqrt_q, sigma_d, kappa_D, kappa_S} and each window's
+    band amplitudes and in-sample residual rms (the relative form scales sigma_l, sqrt_q, sigma_d by it)."""
+    A_D = np.atleast_1d(np.asarray(A_D, float))
+    A_S = np.atleast_1d(np.asarray(A_S, float))
+    sc = np.atleast_1d(np.asarray(rrms, float)) if params["form"] == "relative" else np.ones_like(A_D)
+    p0 = np.column_stack([(params["sigma_l"] * sc) ** 2, (params["sigma_d"] * sc) ** 2,
+                          (params["kappa_D"] * A_D) ** 2, (params["kappa_D"] * A_D) ** 2,
+                          (params["kappa_S"] * A_S) ** 2, (params["kappa_S"] * A_S) ** 2])
+    return p0, (params["sqrt_q"] * sc) ** 2
+
+
+def _ar_shift(m: np.ndarray, P: np.ndarray, phi: np.ndarray, off: int) -> tuple[np.ndarray, np.ndarray]:
+    """F m, F P F' for the AR block at [off, off + p) (newest first): n_new = phi . lags, the lags shift by one."""
+    lag_m = m[:, off:]
+    m2 = np.concatenate([m[:, :off], np.einsum("wp,wp->w", phi, lag_m)[:, None], lag_m[:, :-1]], axis=1)
+    rows = P[:, off:, :]
+    P1 = np.concatenate([P[:, :off, :], np.einsum("wp,wps->ws", phi, rows)[:, None, :], rows[:, :-1, :]], axis=1)
+    cols = P1[:, :, off:]
+    P2 = np.concatenate([P1[:, :, :off], np.einsum("wp,wsp->ws", phi, cols)[:, :, None], cols[:, :, :-1]], axis=2)
+    return m2, P2
+
+
+def ar_lag_state(Y: np.ndarray, phi: np.ndarray, sigma: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Kalman filter of a batch of zero-mean AR(p) windows (all the same p) over their samples Y [W, n] (NaN =
+    missing), stationary start: mean [W, p] and covariance [W, p, p] of (n(k-1), .., n(k-p)) after the last sample,
+    given every finite sample (exact)."""
+    Y = np.asarray(Y, float)
+    phi = np.asarray(phi, float)
+    W, p = phi.shape
+    sig2 = np.asarray(sigma, float) ** 2
+    m = np.zeros((W, p))
+    P = np.zeros((W, p, p))
+    for w in range(W):
+        g = ar_autocov(phi[w], float(np.sqrt(sig2[w])), p)
+        P[w] = g[np.abs(np.arange(p)[:, None] - np.arange(p)[None, :])]
+    for k in range(Y.shape[1]):
+        m, P = _ar_shift(m, P, phi, 0)
+        P[:, 0, 0] += sig2
+        y = Y[:, k]
+        ok = np.isfinite(y)
+        if ok.any():
+            v = P[ok, 0, 0]
+            g = P[ok, :, 0] / v[:, None]
+            e = y[ok] - m[ok, 0]
+            m[ok] += g * e[:, None]
+            P[ok] -= g[:, :, None] * P[ok, 0, :][:, None, :]
+    return m, P
+
+
+def te_filter(Y: np.ndarray, m_ar: np.ndarray, P_ar: np.ndarray, phi: np.ndarray, sigma: np.ndarray,
+              tau_h: np.ndarray, p0: np.ndarray, q: np.ndarray) -> dict:
+    """The one-step predictives of a batch of windows after t_end under AR(p) + tide error (all the same p).
+
+    Y [W, n]: the zero-mean residual at the samples after t_end (NaN = missing); m_ar, P_ar: ``ar_lag_state`` over the
+    samples before them; tau_h [n]: hours since t_end of each sample (shared by the batch); p0 [W, 6], q [W]
+    (``te_prior``; zeros give the plain AR predictive). Returns e, v [W, n] (prediction error and variance; NaN where
+    Y is missing) and loglik [W] (the sum of the one-step log densities)."""
+    Y = np.asarray(Y, float)
+    W, n = Y.shape
+    p = phi.shape[1]
+    S = TE_NX + p
+    m = np.concatenate([np.zeros((W, TE_NX)), m_ar], axis=1)
+    P = np.zeros((W, S, S))
+    P[:, :TE_NX, :TE_NX] = p0[:, :, None] * np.eye(TE_NX)[None]
+    P[:, TE_NX:, TE_NX:] = P_ar
+    sig2 = np.asarray(sigma, float) ** 2
+    Hb = te_basis(tau_h)
+    E = np.full((W, n), np.nan)
+    V = np.full((W, n), np.nan)
+    ll = np.zeros(W)
+    for j in range(n):
+        m, P = _ar_shift(m, P, phi, TE_NX)
+        P[:, TE_NX, TE_NX] += sig2
+        if j > 0:
+            P[:, 0, 0] += q * (float(tau_h[j]) - float(tau_h[j - 1]))
+        h = np.concatenate([Hb[j], [1.0], np.zeros(p - 1)])
+        Ph = P @ h
+        v = Ph @ h
+        mu = m @ h
+        y = Y[:, j]
+        ok = np.isfinite(y)
+        if ok.any():
+            e = y[ok] - mu[ok]
+            vv = v[ok]
+            E[ok, j], V[ok, j] = e, vv
+            ll[ok] += -0.5 * (np.log(2.0 * math.pi * vv) + e * e / vv)
+            g = Ph[ok] / vv[:, None]
+            m[ok] += g * e[:, None]
+            P[ok] -= g[:, :, None] * Ph[ok][:, None, :]
+    return {"e": E, "v": V, "loglik": ll}
+
+
 def simulate_ar(n: int, model: dict, rng: np.random.Generator, burn: int = 200) -> np.ndarray:
     """A stationary AR sample path of length n (the decision-4 fallback noise where no real window exists)."""
     p, phi, sig = model["p"], np.asarray(model["phi"], float), float(model["sigma"])

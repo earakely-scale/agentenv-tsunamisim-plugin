@@ -38,10 +38,12 @@ Guiding rules (V1/V2's, plus three):
 - **Held-out discipline (new).** Test data are never read by calibration code (enforced by a path guard and a test).
   A held-out protocol is written and committed before the model's first run on the test scenario, and each model
   version gets one clean run. Later runs on the same test are labelled post-look.
-- **Documents too, where not forbidden (revised 2026-12-18).** By the maintainer's decision (V2 decision 14), source
-  files with no stated licence are pinned as well as their numbers. Files whose terms forbid redistribution
-  outright (the Miyagi PDF, anything from NIED) stay facts only, with the file kept under the git-ignored `raw/`
-  with its hash. Until 2026-12-18 the rule was facts only for any file without a redistribution grant.
+- **Documents too, including restricted ones (revised 2026-12-20).** By the maintainer's decisions (V2 decision 14),
+  source files with no stated licence are pinned as well as their numbers (2026-12-18). Files whose terms forbid
+  redistribution outright, such as the Miyagi survey PDF, are pinned too (2026-12-20). Each such file's terms are quoted in the
+  manifest, with the licence "redistribution not permitted by the source's terms; included at the maintainer's
+  decision of 2026-12-20" and a removal note: the file is withdrawn on the rights holder's request, and its facts and
+  checksum stay. Until 2026-12-18 the rule was facts only for any file without a redistribution grant.
 - **Synthetic NIED feeds only (new).** No NIED record is fetched, stored or redistributed.
 
 ## Package layout

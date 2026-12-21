@@ -312,6 +312,15 @@ weaker evidence than one that passes as written. The original gates and their re
       the PIT. Gauges cover 0.87; DARTs cover 0.63 and fail. So DARTs need a variance inflation fitted on held-out
       windows, or a richer likelihood (per-station Whittle or high-order AR). The choice follows from the oracle's
       SBC gate: if the oracle is miscalibrated and the likelihood is the cause, use the richer likelihood.
+    - **DARTs: the richer likelihood (maintainer's choice, 2026-12-20), tried and failed its gate.** AR(p) by BIC,
+      exact with gaps, covers 0.676 against [0.85, 0.95] (`docs/v2/realworld.md`). The cause is the tide-fit
+      residual, not the AR order. The oracle keeps AR(2); no variance inflation without the maintainer's approval.
+      The lead's option C, a tide-error state in the likelihood with its own pre-registered gate, **passes at
+      DARTs**: coverage 0.903, PIT tails 0.049 / 0.048, bands 0.951 / 0.915 / 0.896 (`docs/v2/realworld.md`,
+      "Decision 12, option C: results"). Gauges keep AR(2): with the state they over-cover (0.997). v2-oracle-0.6
+      carries it at DARTs. The first M2 season runs with v2-oracle-0.5 (AR(2) at DARTs), labelled; the release
+      season is regenerated with 0.6. Changed on 2026-12-21 (the lead): one M2 season, m2r1, generated with 0.6;
+      its oracle SBC on the first 500 episodes comes before the rest (`docs/v2/oracle.md`, "v2-oracle-0.6").
     - **DART emulator.** ±1 min for 90% is not reachable. Seismic triggers depend on unmodelled ground motion,
       and tsunami triggers inherit the solver's timing. The detector replay on real records reproduces 68.5% of the
       real triggers within 60 s, and the full emulator 72.2% within ±1 min. The gate becomes distributional:
@@ -412,6 +421,20 @@ The lead answered the open questions of 2026-12-17. These decisions replace that
 described above (the episode recipe and the oracle, written before them), the decision wins; those sections are
 rewritten when M2 starts.
 
+**Maintainer review, 2026-12-20.** The maintainer reviewed decisions 12 and 14–18 one by one:
+- **Decision 12** is approved. DARTs always get the richer noise likelihood; the oracle's calibration check no longer
+  chooses.
+- **Decision 14** is extended: files whose terms forbid redistribution are bundled too.
+- **Decision 15** is approved: catalogue truth with exact enumeration. The within-event DART spread gap from check
+  (b) is closed before V2 ships. The release season is regenerated, and the headroom gate and model runs are re-run
+  on it.
+- **Decision 16** is approved as written.
+- **Decision 17** is approved, with a safeguard: if the 4′ prior gate fails after the receiver patch, no season is
+  generated until the prior is revisited with the maintainer.
+- **Decision 18** is approved, with both exceptions.
+- **Cascadia** is extended north to about 50.5°N with McCrory et al. 2012. The other M3 coverage limits stand.
+- **M3 compute** past "about a day" (about 168 box-hours) is approved.
+
 1. **Tier-1 truth.** Truth is the noise-free synthetic wave times a known site term. Agents see noisy observations.
 2. **and 3. The M1 gate is redefined to test the propagation physics, not the USGS seismic sources.**
    - **(a) Sources.** For each event, slip is re-inverted on the event's USGS fault geometry with tsunami data,
@@ -497,6 +520,11 @@ rewritten when M2 starts.
     "no explicit licence; redistributed at the maintainer's decision of 2026-12-18". This replaces the earlier
     option of fetching them at build time. It extends D4 (a self-contained bundle). Where a source's own terms
     forbid redistribution outright (none in V2 so far), the lead raises it with the maintainer before pinning.
+    Raised on 2026-12-20 for V3's Miyagi survey PDF. The maintainer decided to bundle such files too, on the grounds
+    that the work is non-commercial and for the public good. Each is pinned with its own terms quoted
+    in the manifest, the licence "redistribution not permitted by the source's terms; included at the maintainer's
+    decision of 2026-12-20", and a removal note: a file is withdrawn from the bundle on the rights holder's request,
+    and its facts and checksum stay.
 
 15. **M2 oracle: released-solution error, station discrepancy, truth mode (2026-12-19, the lead's recommendation, approved by the maintainer; in
     progress).** Details are in `docs/v2/oracle.md`.
@@ -521,6 +549,10 @@ rewritten when M2 starts.
       spread, so it is not adopted for M2. An up-dip slip weight is not adopted either: a calibration on 67
       shallow-thrust USGS finite faults gives zero weight. Check (b) is being re-run with real-day noise and a
       released-geometry forecast; whatever gap remains is recorded as a known limit.
+    - **Within-event DART term (maintainer's choice, 2026-12-20), tested first and not added.** A bootstrap over
+      events puts the gap between the real 0.47–0.48 and the synthetic 0.37 at 0.10 (95 % CI −0.10 to 0.29) on the
+      basis plane and 0.12 (−0.07 to 0.29) on the W-phase plane. Both include zero, so by the maintainer's rule no
+      term is added (`docs/v2/oracle.md`). The real excess comes from two of 11 events.
 16. **M1 round 4 outcome and solver freeze (2026-12-19, the lead's decision).**
     - **M1a failed as written.** 30 of 56 DART first-wave peaks were within 20%, against 2/3; every other M1a bar
       passed. Of the 26 misses, 14 come from the metric reading spikes or leftover tide in the raw record, 6 have a

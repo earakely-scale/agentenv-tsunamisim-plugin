@@ -1,0 +1,899 @@
+{
+ "definition": "docs/v2/realworld.md, 'Decision 12, option C' (pre-registered 2026-12-20, commit 5159dd4)",
+ "fit": {
+  "dart": {
+   "chosen": "relative",
+   "forms": {
+    "absolute": {
+     "at_bound": [],
+     "calls": 72,
+     "converged": true,
+     "loglik": 2869054.223,
+     "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+     "n_obs": 613724,
+     "params": {
+      "form": "absolute",
+      "kappa_D": 0.0605418655313139,
+      "kappa_S": 0.06868141481777114,
+      "sigma_d": 0.0441256373968775,
+      "sigma_l": 0.02383417314395079,
+      "sqrt_q": 0.0014148850716127447
+     }
+    },
+    "relative": {
+     "at_bound": [],
+     "calls": 60,
+     "converged": true,
+     "loglik": 2869318.346,
+     "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+     "n_obs": 613724,
+     "params": {
+      "form": "relative",
+      "kappa_D": 0.06199667500114905,
+      "kappa_S": 0.06899786469884132,
+      "sigma_d": 5.307820985598674,
+      "sigma_l": 2.852751354159234,
+      "sqrt_q": 0.15559270844271375
+     }
+    }
+   },
+   "n_blocks": 73,
+   "n_windows": 6410,
+   "params": {
+    "form": "relative",
+    "kappa_D": 0.06199667500114905,
+    "kappa_S": 0.06899786469884132,
+    "sigma_d": 5.307820985598674,
+    "sigma_l": 2.852751354159234,
+    "sqrt_q": 0.15559270844271375
+   },
+   "training_scores": {
+    "bands": {
+     "0-1h": {
+      "coverage": 0.9514,
+      "n": 25536
+     },
+     "1-6h": {
+      "coverage": 0.917,
+      "n": 127887
+     },
+     "6-24h": {
+      "coverage": 0.8972,
+      "n": 460301
+     }
+    },
+    "coverage_mean_over_windows": 0.9035,
+    "coverage_sample_pooled": 0.9036,
+    "n_samples": 613724,
+    "n_windows": 6410,
+    "per_station": {
+     "above_0.97": [],
+     "below_0.80": [],
+     "max": [
+      0.9457,
+      "21346"
+     ],
+     "min": [
+      0.8851,
+      "21348"
+     ],
+     "n_stations": 39,
+     "q10_q50_q90": [
+      0.8939,
+      0.9049,
+      0.9142
+     ]
+    },
+    "pit_above_0.95": 0.048,
+    "pit_below_0.05": 0.0485,
+    "pit_deciles": [
+     0.0958,
+     0.0976,
+     0.0988,
+     0.1005,
+     0.1073,
+     0.1084,
+     0.1006,
+     0.0989,
+     0.0968,
+     0.0952
+    ]
+   },
+   "training_scores_without_te": {
+    "bands": {
+     "0-1h": {
+      "coverage": 0.7695,
+      "n": 25536
+     },
+     "1-6h": {
+      "coverage": 0.7107,
+      "n": 127887
+     },
+     "6-24h": {
+      "coverage": 0.6612,
+      "n": 460301
+     }
+    },
+    "coverage_mean_over_windows": 0.676,
+    "coverage_sample_pooled": 0.676,
+    "n_samples": 613724,
+    "n_windows": 6410,
+    "per_station": {
+     "above_0.97": [],
+     "below_0.80": [
+      "21346",
+      "21347",
+      "21348",
+      "21402",
+      "21413",
+      "21414",
+      "21415",
+      "21416",
+      "21418",
+      "21419",
+      "21420",
+      "43412",
+      "46402",
+      "46403",
+      "46404",
+      "46407",
+      "46408",
+      "46409",
+      "46410",
+      "46411",
+      "46412",
+      "46413",
+      "46414",
+      "46415",
+      "46416",
+      "46419",
+      "51407",
+      "51425",
+      "51426",
+      "52401",
+      "52402",
+      "52403",
+      "52404",
+      "52405",
+      "52406",
+      "55012",
+      "55023",
+      "56001",
+      "56003"
+     ],
+     "max": [
+      0.7583,
+      "55012"
+     ],
+     "min": [
+      0.6086,
+      "46403"
+     ],
+     "n_stations": 39,
+     "q10_q50_q90": [
+      0.6237,
+      0.68,
+      0.7446
+     ]
+    },
+    "pit_above_0.95": 0.161,
+    "pit_below_0.05": 0.163,
+    "pit_deciles": [
+     0.2219,
+     0.0851,
+     0.0689,
+     0.0623,
+     0.0601,
+     0.0595,
+     0.0634,
+     0.0703,
+     0.0872,
+     0.2213
+    ]
+   }
+  },
+  "gauge": {
+   "chosen": "relative",
+   "forms": {
+    "absolute": {
+     "at_bound": [
+      "sqrt_q"
+     ],
+     "calls": 84,
+     "converged": true,
+     "loglik": 901489.455,
+     "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+     "n_obs": 1371714,
+     "params": {
+      "form": "absolute",
+      "kappa_D": 0.002116285802049299,
+      "kappa_S": 0.0012035282699141398,
+      "sigma_d": 0.009775885704238742,
+      "sigma_l": 0.0006312996215075556,
+      "sqrt_q": 0.10000000000000006
+     }
+    },
+    "relative": {
+     "at_bound": [
+      "sqrt_q"
+     ],
+     "calls": 84,
+     "converged": true,
+     "loglik": 2131800.552,
+     "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+     "n_obs": 1371714,
+     "params": {
+      "form": "relative",
+      "kappa_D": 0.002521630353263956,
+      "kappa_S": 0.0011618575803229697,
+      "sigma_d": 0.981833087308041,
+      "sigma_l": 0.02172075534829685,
+      "sqrt_q": 10.000000000000007
+     }
+    }
+   },
+   "n_blocks": 37,
+   "n_windows": 1000,
+   "params": {
+    "form": "relative",
+    "kappa_D": 0.002521630353263956,
+    "kappa_S": 0.0011618575803229697,
+    "sigma_d": 0.981833087308041,
+    "sigma_l": 0.02172075534829685,
+    "sqrt_q": 10.000000000000007
+   },
+   "training_scores": {
+    "bands": {
+     "0-1h": {
+      "coverage": 0.9973,
+      "n": 57092
+     },
+     "1-6h": {
+      "coverage": 0.9974,
+      "n": 285000
+     },
+     "6-24h": {
+      "coverage": 0.9969,
+      "n": 1029622
+     }
+    },
+    "coverage_mean_over_windows": 0.9971,
+    "coverage_sample_pooled": 0.9971,
+    "n_samples": 1371714,
+    "n_windows": 1000,
+    "per_station": {
+     "above_0.97": [
+      "coops:1611400",
+      "coops:1612340",
+      "coops:1615680",
+      "coops:1617433",
+      "coops:1617760",
+      "coops:1619910",
+      "coops:1630000",
+      "coops:1770000",
+      "coops:1820000",
+      "coops:1890000",
+      "coops:9412110",
+      "coops:9416841",
+      "coops:9419750",
+      "coops:9443090",
+      "coops:9451600",
+      "coops:9455090",
+      "coops:9457292",
+      "coops:9459450",
+      "coops:9459881",
+      "coops:9461380",
+      "coops:9461710",
+      "coops:9462450",
+      "coops:9462620",
+      "ioc:acaj",
+      "ioc:anto",
+      "ioc:balt",
+      "ioc:bitu",
+      "ioc:call",
+      "ioc:coqu",
+      "ioc:davo",
+      "ioc:deke",
+      "ioc:east",
+      "ioc:gist",
+      "ioc:hana",
+      "ioc:iqui",
+      "ioc:kuri",
+      "ioc:kusm",
+      "ioc:lali",
+      "ioc:lifo",
+      "ioc:lomb",
+      "ioc:mala",
+      "ioc:marsh",
+      "ioc:mera",
+      "ioc:mnza",
+      "ioc:nkfa",
+      "ioc:nuku",
+      "ioc:ofun",
+      "ioc:pape",
+      "ioc:petr",
+      "ioc:quepo",
+      "ioc:raro",
+      "ioc:rbct",
+      "ioc:solo",
+      "ioc:talc",
+      "ioc:tara",
+      "ioc:upol",
+      "ioc:valp",
+      "ioc:vanu",
+      "ioc:viti",
+      "ioc:xmas",
+      "ioc:zihu"
+     ],
+     "below_0.80": [],
+     "max": [
+      1.0,
+      "ioc:lomb"
+     ],
+     "min": [
+      0.9605,
+      "ioc:tumc2"
+     ],
+     "n_stations": 62,
+     "q10_q50_q90": [
+      0.9899,
+      0.9994,
+      1.0
+     ]
+    },
+    "pit_above_0.95": 0.0014,
+    "pit_below_0.05": 0.0015,
+    "pit_deciles": [
+     0.0031,
+     0.0082,
+     0.0246,
+     0.077,
+     0.3873,
+     0.3862,
+     0.0773,
+     0.0249,
+     0.0081,
+     0.0031
+    ]
+   },
+   "training_scores_without_te": {
+    "bands": {
+     "0-1h": {
+      "coverage": 0.8978,
+      "n": 57092
+     },
+     "1-6h": {
+      "coverage": 0.8886,
+      "n": 285000
+     },
+     "6-24h": {
+      "coverage": 0.8781,
+      "n": 1029622
+     }
+    },
+    "coverage_mean_over_windows": 0.8809,
+    "coverage_sample_pooled": 0.8811,
+    "n_samples": 1371714,
+    "n_windows": 1000,
+    "per_station": {
+     "above_0.97": [],
+     "below_0.80": [],
+     "max": [
+      0.9494,
+      "ioc:tumc2"
+     ],
+     "min": [
+      0.8197,
+      "coops:9455090"
+     ],
+     "n_stations": 62,
+     "q10_q50_q90": [
+      0.847,
+      0.8849,
+      0.9091
+     ]
+    },
+    "pit_above_0.95": 0.0607,
+    "pit_below_0.05": 0.0583,
+    "pit_deciles": [
+     0.1018,
+     0.0882,
+     0.0942,
+     0.1021,
+     0.114,
+     0.1146,
+     0.1009,
+     0.093,
+     0.0873,
+     0.1038
+    ]
+   }
+  }
+ },
+ "gate": {
+  "dart_bands_in_0.80_0.97": true,
+  "dart_coverage_in_0.85_0.95": true,
+  "dart_pass": true,
+  "dart_pit_tails_in_0.025_0.075": true,
+  "gauges_no_worse_than_ar2": false,
+  "gauges_switch": false
+ },
+ "test": {
+  "dart": {
+   "ar2": {
+    "bands": {
+     "0-1h": {
+      "coverage": 0.7431,
+      "n": 32526
+     },
+     "1-6h": {
+      "coverage": 0.6946,
+      "n": 162880
+     },
+     "6-24h": {
+      "coverage": 0.6037,
+      "n": 586037
+     }
+    },
+    "coverage_mean_over_windows": 0.6286,
+    "coverage_sample_pooled": 0.6285,
+    "n_samples": 781443,
+    "n_windows": 8160,
+    "per_station": {
+     "above_0.97": [],
+     "below_0.80": [
+      "21346",
+      "21347",
+      "21348",
+      "21402",
+      "21413",
+      "21414",
+      "21415",
+      "21416",
+      "21418",
+      "21419",
+      "21420",
+      "43412",
+      "46402",
+      "46403",
+      "46404",
+      "46407",
+      "46408",
+      "46409",
+      "46410",
+      "46411",
+      "46412",
+      "46413",
+      "46414",
+      "46415",
+      "46416",
+      "46419",
+      "51407",
+      "51425",
+      "51426",
+      "52401",
+      "52402",
+      "52403",
+      "52404",
+      "52405",
+      "52406",
+      "55012",
+      "55023",
+      "56001",
+      "56003"
+     ],
+     "max": [
+      0.7933,
+      "52402"
+     ],
+     "min": [
+      0.4292,
+      "46415"
+     ],
+     "n_stations": 39,
+     "q10_q50_q90": [
+      0.4692,
+      0.6478,
+      0.7809
+     ]
+    },
+    "pit_above_0.95": 0.1864,
+    "pit_below_0.05": 0.1851,
+    "pit_deciles": [
+     0.2409,
+     0.0786,
+     0.0633,
+     0.0574,
+     0.0551,
+     0.0559,
+     0.0582,
+     0.0646,
+     0.0821,
+     0.2439
+    ]
+   },
+   "arp": {
+    "bands": {
+     "0-1h": {
+      "coverage": 0.7662,
+      "n": 32526
+     },
+     "1-6h": {
+      "coverage": 0.704,
+      "n": 162880
+     },
+     "6-24h": {
+      "coverage": 0.6626,
+      "n": 586037
+     }
+    },
+    "coverage_mean_over_windows": 0.6756,
+    "coverage_sample_pooled": 0.6755,
+    "n_samples": 781443,
+    "n_windows": 8160,
+    "per_station": {
+     "above_0.97": [],
+     "below_0.80": [
+      "21346",
+      "21347",
+      "21348",
+      "21402",
+      "21413",
+      "21414",
+      "21415",
+      "21416",
+      "21418",
+      "21419",
+      "21420",
+      "43412",
+      "46402",
+      "46403",
+      "46404",
+      "46407",
+      "46408",
+      "46409",
+      "46410",
+      "46411",
+      "46412",
+      "46413",
+      "46414",
+      "46415",
+      "46416",
+      "46419",
+      "51407",
+      "51425",
+      "51426",
+      "52401",
+      "52402",
+      "52403",
+      "52404",
+      "52405",
+      "52406",
+      "55012",
+      "55023",
+      "56001",
+      "56003"
+     ],
+     "max": [
+      0.7557,
+      "55012"
+     ],
+     "min": [
+      0.5993,
+      "46403"
+     ],
+     "n_stations": 39,
+     "q10_q50_q90": [
+      0.6109,
+      0.6756,
+      0.7469
+     ]
+    },
+    "pit_above_0.95": 0.163,
+    "pit_below_0.05": 0.1614,
+    "pit_deciles": [
+     0.22,
+     0.0852,
+     0.0686,
+     0.0626,
+     0.0605,
+     0.0608,
+     0.0626,
+     0.0699,
+     0.0869,
+     0.2228
+    ]
+   },
+   "te": {
+    "bands": {
+     "0-1h": {
+      "coverage": 0.9507,
+      "n": 32526
+     },
+     "1-6h": {
+      "coverage": 0.9153,
+      "n": 162880
+     },
+     "6-24h": {
+      "coverage": 0.8964,
+      "n": 586037
+     }
+    },
+    "coverage_mean_over_windows": 0.9026,
+    "coverage_sample_pooled": 0.9026,
+    "n_samples": 781443,
+    "n_windows": 8160,
+    "per_station": {
+     "above_0.97": [],
+     "below_0.80": [],
+     "max": [
+      0.9149,
+      "21418"
+     ],
+     "min": [
+      0.8818,
+      "21348"
+     ],
+     "n_stations": 39,
+     "q10_q50_q90": [
+      0.8935,
+      0.9021,
+      0.9114
+     ]
+    },
+    "pit_above_0.95": 0.0484,
+    "pit_below_0.05": 0.049,
+    "pit_deciles": [
+     0.0964,
+     0.0965,
+     0.0988,
+     0.1011,
+     0.1068,
+     0.1083,
+     0.101,
+     0.0992,
+     0.0968,
+     0.0951
+    ]
+   }
+  },
+  "gauge": {
+   "ar2": {
+    "bands": {
+     "0-1h": {
+      "coverage": 0.8969,
+      "n": 508254
+     },
+     "1-6h": {
+      "coverage": 0.8834,
+      "n": 2531563
+     },
+     "6-24h": {
+      "coverage": 0.8631,
+      "n": 9142648
+     }
+    },
+    "coverage_mean_over_windows": 0.8688,
+    "coverage_sample_pooled": 0.8687,
+    "n_samples": 12182465,
+    "n_windows": 8806,
+    "per_station": {
+     "above_0.97": [],
+     "below_0.80": [
+      "ioc:east",
+      "ioc:kusm",
+      "ioc:ofun"
+     ],
+     "max": [
+      0.9257,
+      "ioc:mnza"
+     ],
+     "min": [
+      0.75,
+      "ioc:east"
+     ],
+     "n_stations": 62,
+     "q10_q50_q90": [
+      0.8297,
+      0.8777,
+      0.9028
+     ]
+    },
+    "pit_above_0.95": 0.067,
+    "pit_below_0.05": 0.0643,
+    "pit_deciles": [
+     0.1087,
+     0.0885,
+     0.0926,
+     0.0997,
+     0.1098,
+     0.1112,
+     0.0992,
+     0.0918,
+     0.0874,
+     0.1111
+    ]
+   },
+   "arp": {
+    "bands": {
+     "0-1h": {
+      "coverage": 0.8999,
+      "n": 508254
+     },
+     "1-6h": {
+      "coverage": 0.89,
+      "n": 2531563
+     },
+     "6-24h": {
+      "coverage": 0.8741,
+      "n": 9142648
+     }
+    },
+    "coverage_mean_over_windows": 0.8786,
+    "coverage_sample_pooled": 0.8785,
+    "n_samples": 12182465,
+    "n_windows": 8806,
+    "per_station": {
+     "above_0.97": [],
+     "below_0.80": [],
+     "max": [
+      0.9399,
+      "ioc:tumc2"
+     ],
+     "min": [
+      0.8496,
+      "ioc:lifo"
+     ],
+     "n_stations": 62,
+     "q10_q50_q90": [
+      0.8613,
+      0.8792,
+      0.904
+     ]
+    },
+    "pit_above_0.95": 0.0615,
+    "pit_below_0.05": 0.06,
+    "pit_deciles": [
+     0.103,
+     0.0872,
+     0.0935,
+     0.1006,
+     0.1144,
+     0.1161,
+     0.1005,
+     0.0927,
+     0.0873,
+     0.1046
+    ]
+   },
+   "te": {
+    "bands": {
+     "0-1h": {
+      "coverage": 0.9968,
+      "n": 508254
+     },
+     "1-6h": {
+      "coverage": 0.9979,
+      "n": 2531563
+     },
+     "6-24h": {
+      "coverage": 0.9965,
+      "n": 9142648
+     }
+    },
+    "coverage_mean_over_windows": 0.9967,
+    "coverage_sample_pooled": 0.9968,
+    "n_samples": 12182465,
+    "n_windows": 8806,
+    "per_station": {
+     "above_0.97": [
+      "coops:1611400",
+      "coops:1612340",
+      "coops:1615680",
+      "coops:1617433",
+      "coops:1617760",
+      "coops:1619910",
+      "coops:1630000",
+      "coops:1770000",
+      "coops:1820000",
+      "coops:1890000",
+      "coops:9412110",
+      "coops:9416841",
+      "coops:9419750",
+      "coops:9443090",
+      "coops:9451600",
+      "coops:9455090",
+      "coops:9457292",
+      "coops:9459450",
+      "coops:9459881",
+      "coops:9461380",
+      "coops:9461710",
+      "coops:9462450",
+      "coops:9462620",
+      "ioc:acaj",
+      "ioc:anto",
+      "ioc:balt",
+      "ioc:bitu",
+      "ioc:call",
+      "ioc:coqu",
+      "ioc:davo",
+      "ioc:deke",
+      "ioc:east",
+      "ioc:gist",
+      "ioc:hana",
+      "ioc:iqui",
+      "ioc:kuri",
+      "ioc:kusm",
+      "ioc:lali",
+      "ioc:lifo",
+      "ioc:lomb",
+      "ioc:mala",
+      "ioc:marsh",
+      "ioc:mera",
+      "ioc:mnza",
+      "ioc:nkfa",
+      "ioc:nuku",
+      "ioc:ofun",
+      "ioc:pape",
+      "ioc:petr",
+      "ioc:quepo",
+      "ioc:raro",
+      "ioc:rbct",
+      "ioc:solo",
+      "ioc:talc",
+      "ioc:tara",
+      "ioc:tumc2",
+      "ioc:upol",
+      "ioc:valp",
+      "ioc:vanu",
+      "ioc:viti",
+      "ioc:xmas",
+      "ioc:zihu"
+     ],
+     "below_0.80": [],
+     "max": [
+      1.0,
+      "ioc:bitu"
+     ],
+     "min": [
+      0.9747,
+      "ioc:iqui"
+     ],
+     "n_stations": 62,
+     "q10_q50_q90": [
+      0.9915,
+      0.9989,
+      0.9999
+     ]
+    },
+    "pit_above_0.95": 0.0016,
+    "pit_below_0.05": 0.0017,
+    "pit_deciles": [
+     0.0034,
+     0.0086,
+     0.0253,
+     0.0795,
+     0.3827,
+     0.3832,
+     0.08,
+     0.0254,
+     0.0085,
+     0.0033
+    ]
+   }
+  }
+ },
+ "train": {
+  "dart_origins_days_from_block_start": [
+   -0.5,
+   -1.5,
+   -2.5,
+   -3.5
+  ],
+  "gauge_blocks": "even pool index",
+  "gauge_subsample": [
+   1000,
+   20261221
+  ]
+ }
+}

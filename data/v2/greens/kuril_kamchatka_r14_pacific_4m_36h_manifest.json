@@ -19,28 +19,148 @@
  "greens_version": "v2-greens-0.1",
  "grid_sha256": "cfc8cc44a41c04ee2faa3ffe47c2e29c161915dc19f4cb3c3a10c5e8608e1f49",
  "grid_tag": "pacific_4m",
- "invalid_receivers": {
-  "note": "the receivers file has since moved them (placement rule: nearest ocean-connected cell); this manifest's receivers sha256 is the superseded file's",
-  "rows": {
-   "coops:9459881": "read at (1755, 1315), a single wet cell cut off from the ocean at 4' (King Cove): no tsunami reaches it",
-   "ioc:petr": "read at (1725, 728), one of 3 wet cells of Avacha Bay cut off from the ocean at 4': no tsunami reaches it",
-   "zone:RU-KAMCHATKA": "the same cut-off cell (1725, 728) as ioc:petr"
+ "integrity": {
+  "checks": {
+   "direct_2006-11-15-kuril": true,
+   "direct_2025-07-29-kamchatka": true,
+   "direct_composite": true,
+   "finite": true,
+   "ids": true,
+   "pack_sha256": true,
+   "receivers_hash": true,
+   "receivers_sha256": true,
+   "shapes": true,
+   "t_s": true
   },
-  "status": "invalid until the receiver patch replaces these rows (option A, every unit run again at the ocean-connected cells; docs/v2/greens.md, 'Receiver patch')",
-  "to_prune": {
-   "dart:56001:719:0": "in the western edge column, on the radiating boundary: no longer placed (open-edge margin, 2026-12-20); its column is deleted after the patch chain (prune)"
-  }
+  "n_receivers": 239,
+  "n_units": 1204,
+  "pass": true
  },
  "pack": {
-  "bytes": 1859772884,
+  "bytes": 1875071242,
   "n_units": 1204,
+  "patch_unit_sha256": "53cd5f0e47c11ae5856288ea70b96965f6081b21a52851ea260d6968af2d3bee",
   "path": "raw/v2/greens/kuril_kamchatka_r14_pacific_4m_36h/greens.npz",
-  "sha256": "06956289882bcab53bf6a0f6500e61494d03ced239d36312df213aaaad59891c",
+  "sha256": "64a139dde890c228df08f9e35857f9532dde07b4258c1dac3d3a856d0e6017c6",
   "unit_sha256": "e3f83ae5b1fc5523053341d89de529c7dc4ca1b6d48886e1a540d811d5d99050"
  },
+ "patch": {
+  "check": {
+   "max_abs_diff_m_moved": 0.0,
+   "max_abs_diff_m_other": 0.0,
+   "moved_peak_m": {
+    "coops:9459881": 0.000532,
+    "ioc:petr": 0.003246,
+    "zone:RU-KAMCHATKA": 0.003246
+   },
+   "n_identical": 240,
+   "n_receivers": 240,
+   "pass": true,
+   "row_col": [
+    0,
+    66
+   ],
+   "tol": "max |patched pack - full run| <= 1e-06 x the receiver's peak, every receiver",
+   "unit": 924
+  },
+  "moved_receivers_hash": "9836cad5a89b8f921d4e678c901eb2f38e1555a24a7677cb6250c1b8a67e85e0",
+  "pack_s": 71.4,
+  "reason": "receivers whose nearest wet cell lay in water cut off from the ocean, moved to the nearest ocean-connected cell (receivers file, placement); every unit run again on the full grid for the full duration, sampled at the moved receivers, and their rows replaced",
+  "receivers": [
+   {
+    "depth_m": 54.589,
+    "from": [
+     1755,
+     1315
+    ],
+    "from_component_cells": 1,
+    "id": "coops:9459881",
+    "kind": "gauge",
+    "offset_km": 10.5775,
+    "shift_km": 8.4968,
+    "to": [
+     1755,
+     1317
+    ]
+   },
+   {
+    "depth_m": 14.771,
+    "from": [
+     1725,
+     728
+    ],
+    "from_component_cells": 3,
+    "id": "ioc:petr",
+    "kind": "gauge",
+    "offset_km": 13.4731,
+    "shift_km": 19.3235,
+    "to": [
+     1724,
+     732
+    ]
+   },
+   {
+    "depth_m": 14.771,
+    "from": [
+     1725,
+     728
+    ],
+    "from_component_cells": 3,
+    "id": "zone:RU-KAMCHATKA",
+    "kind": "zone",
+    "offset_km": 13.4731,
+    "shift_km": 19.3235,
+    "to": [
+     1724,
+     732
+    ]
+   }
+  ],
+  "superseded": {
+   "pack_bytes": 1859772884,
+   "pack_path": "raw/v2/greens/kuril_kamchatka_r14_pacific_4m_36h/greens_superseded_06956289882b.npz",
+   "pack_sha256": "06956289882bcab53bf6a0f6500e61494d03ced239d36312df213aaaad59891c",
+   "receivers_hash": "9cb57a857509d069c0254ac1f7410409749afad8dbf2c2e56df49a57fde2c01f",
+   "receivers_sha256": "86ef67114c92faacae1034c2660592da0c7dbc5309341ed7f793f66eb7e876c8"
+  },
+  "timing": {
+   "batches": [
+    {
+     "block_rows": 8,
+     "box_s_per_job": 69.86,
+     "jobs": 1208,
+     "patch_units": 1204,
+     "threads": 4,
+     "unit_wall_s_median": 1117.4,
+     "wall_s": 84385.9,
+     "workers": 16
+    }
+   ]
+  },
+  "unit_sha256": "53cd5f0e47c11ae5856288ea70b96965f6081b21a52851ea260d6968af2d3bee",
+  "units_dir": "raw/v2/greens/kuril_kamchatka_r14_pacific_4m_36h/patch/units"
+ },
+ "pruned": {
+  "direct_runs": [
+   "2006-11-15-kuril.npz",
+   "2025-07-29-kamchatka.npz",
+   "composite.npz"
+  ],
+  "reason": "not placed by the receivers file's rule: its cell lies on or next to the radiating boundary (an edge cell's value is set by the absorbing condition, not by the ocean a real instrument sees; the lead's decision of 2026-12-20)",
+  "receivers": [
+   "dart:56001:719:0"
+  ],
+  "superseded": {
+   "pack_path": "raw/v2/greens/kuril_kamchatka_r14_pacific_4m_36h/greens_superseded_5a6588491006.npz",
+   "pack_sha256": "5a6588491006908e626ba0a629e668b7649a3b6710b8f623ddfdb6862c22fbba",
+   "receivers_hash": null,
+   "receivers_sha256": "8c0285fb423fc5d249a633a02952d670f573f3ab5454fad503b6f12c0d1fee77"
+  }
+ },
  "receivers": {
+  "hash": "5b65057744a4637e19820420334dc600a66130890ad46686e25e23ee801c0554",
   "path": "data/v2/greens/receivers_pacific_4m.json",
-  "sha256": "86ef67114c92faacae1034c2660592da0c7dbc5309341ed7f793f66eb7e876c8"
+  "sha256": "2aa883d70c91ac9004f4bc916a2c74b23e84c04159f2cd34d8b68204fdecbe2e"
  },
  "schema": "tsunamisim-v2-greens-manifest/1",
  "solver_version": "v2-linear-0.2",

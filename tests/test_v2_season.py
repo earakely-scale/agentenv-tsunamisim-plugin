@@ -15,6 +15,7 @@ from fixtures.common import STUB_FORECAST
 
 from tsunamisim_core import data as D
 from tsunamisim_v2 import oracle as O
+from tsunamisim_v2 import realday as R
 from tsunamisim_v2 import regret as RG
 
 N_EP = 3
@@ -49,6 +50,100 @@ def test_rerun_is_byte_identical_in_any_order(toy):
     assert sorted(a) == sorted(b)
     diff = [k for k in a if a[k] != b[k]]
     assert diff == []
+
+
+def test_generate_skips_finished_episodes_and_goes_on_after_an_error(toy, monkeypatch):
+    gen = toy["gen"]
+    cfg3 = T.season_config(gen, toy["tmp"], toy["tmp"] / "cat.npz", toy["store"], out=str(toy["tmp"] / "robust"))
+    real, calls = gen.build_episode, []
+
+    def flaky(cfg, ph, pool, i):
+        calls.append(i)
+        if i == 1 and len(calls) <= 3:
+            raise RuntimeError("boom")
+        return real(cfg, ph, pool, i)
+
+    monkeypatch.setattr(gen, "build_episode", flaky)
+    with pytest.raises(SystemExit, match=r"1 episodes without a manifest row: \[1\]"):
+        gen.generate(cfg3, 0, N_EP, 1, pool=toy["pool"])
+    assert calls == [0, 1, 2]
+    assert sorted(p.name for p in (cfg3.dir / "manifest.d").glob("*.json")) == \
+        sorted(f"{gen.episode_id(cfg3.season, cfg3.seed, i)}.json" for i in (0, 2))
+    gen.generate(cfg3, 0, N_EP, 1, pool=toy["pool"])          # only the missing episode is built
+    assert calls == [0, 1, 2, 1]
+    gen.merge(cfg3.dir)
+    a, b = tree(toy["cfg"].dir), tree(cfg3.dir)
+    assert sorted(a) == sorted(b) and [k for k in a if a[k] != b[k]] == []
+
+
+def test_generate_pool_restarts_after_a_dead_worker_and_logs_errors(toy, monkeypatch, tmp_path):
+    import concurrent.futures as cf
+    from concurrent.futures.process import BrokenProcessPool
+    from dataclasses import replace
+
+    gen = toy["gen"]
+    cfg4 = replace(toy["cfg"], out=str(tmp_path / "pool"))
+    made, ran = [], []
+
+    class Fake(cf.ThreadPoolExecutor):
+        def __init__(self, workers):
+            super().__init__(workers)
+            self.k = len(made)
+            made.append(workers)
+
+        def submit(self, fn, i):
+            if self.k == 0 and i == 3:                  # the first pool loses a worker at episode 3
+                f = cf.Future()
+                f.set_exception(BrokenProcessPool("a worker died"))
+                return f
+            return super().submit(fn, i)
+
+    def job(i):
+        ran.append(i)
+        if i == 5:
+            raise ValueError("bad episode")
+        return i, f"e{i}"
+
+    monkeypatch.setattr(gen, "_executor", lambda ctx, w, cfg: Fake(w))
+    monkeypatch.setattr(gen, "_job", job)
+    monkeypatch.setattr(gen, "_context", lambda: gen.mp.get_context("spawn"))
+    with pytest.raises(SystemExit, match=r"1 episodes without a manifest row: \[5\]"):
+        gen.generate(cfg4, 0, 10, 4, pool=toy["pool"])
+    assert made[0] == 4 and made[1] == 3                # started again with 3/4 of the workers
+    assert sorted(set(ran)) == list(range(10)) and ran.count(5) == 1
+
+
+def test_generate_cap_file_sets_the_episodes_in_flight(toy, monkeypatch, tmp_path):
+    """--cap-file: the pool is made at its full size, at most the file's number of episodes run at once, and raising
+    the number while it runs raises it (read again at least once a minute; here at each completion)."""
+    import concurrent.futures as cf
+    import threading
+    import time
+    from dataclasses import replace
+
+    gen = toy["gen"]
+    cfg5 = replace(toy["cfg"], out=str(tmp_path / "cap"))
+    cap = tmp_path / "cap.txt"
+    cap.write_text("1\n")
+    lock, now, peak = threading.Lock(), [0], {}
+
+    def job(i):
+        with lock:
+            now[0] += 1
+            peak[i] = now[0]
+        time.sleep(0.05)
+        if i == 2:
+            cap.write_text("3")
+        with lock:
+            now[0] -= 1
+        return i, f"e{i}"
+
+    monkeypatch.setattr(gen, "_executor", lambda ctx, w, cfg: cf.ThreadPoolExecutor(w))
+    monkeypatch.setattr(gen, "_job", job)
+    monkeypatch.setattr(gen, "_context", lambda: gen.mp.get_context("spawn"))
+    out = gen.generate(cfg5, 0, 10, 4, pool=toy["pool"], cap_file=str(cap))
+    assert len(out) == 10
+    assert max(peak[i] for i in range(3)) == 1 and max(peak.values()) == 3
 
 
 def test_manifest_hashes_every_file(toy):
@@ -255,3 +350,150 @@ def test_event_mode_residuals_are_relevelled():
     pre = (s1.t < origin) & np.isfinite(s1.e)
     assert np.median(s1.e[pre][-O.DART1_LEVEL_N:]) == pytest.approx(s1.model["mean"], abs=1e-9)
     assert np.all(np.abs(s1.e[np.isfinite(s1.e)] - s1.model["mean"]) < 0.01)
+
+
+def test_dart_streams_carry_the_tide_error():
+    """v2-oracle-0.6: with the tide-error parameters, both DART streams carry the station's tide error (t_end one 15-min
+    step after the last pre-origin sample visible at the page, p0 and q by realday.te_prior), the 15-min AR is by
+    BIC, the event-mode stream is not re-levelled, and its back-filled pre-origin samples are innovations."""
+    origin = math.floor(1_700_000_000.0 / 900.0) * 900.0
+    t15 = np.arange(origin - 3 * 86400.0, origin + 86400.0 + 1.0, 900.0)
+    tide = lambda t: 4000.0 + 0.4 * np.sin(2 * np.pi * t / 44712.0)
+    trig = origin + 480.0
+    t1 = np.arange(origin - 3600.0, origin + 7200.0 + 1.0, 60.0)
+    rng = np.random.default_rng(3)
+    h1 = np.round(tide(t1) + 0.25 + rng.normal(0.0, 0.0008, t1.size), 3)
+    t = np.r_[t15, t1]
+    h = np.r_[np.round(tide(t15) + rng.normal(0.0, 0.002, t15.size), 3), h1]
+    mode = np.r_[np.full(t15.size, 15.0), np.full(t1.size, 1.0)]
+    b0 = origin - 4 * 3600.0                     # 6-h batches from here: the one holding the origin comes 2 h after it
+    batch = b0 + 21600.0 * (np.floor((t15 - b0) / 21600.0) + 1.0) + 600.0
+    rel = np.r_[np.where(t15 < b0, t15 + 600.0, batch), np.maximum(t1, trig) + 180.0]
+    o = np.argsort(t, kind="stable")
+    d = D.Dart(station="99999", lat=0.0, lon=0.0, t=t[o], height=h[o], mode=mode[o], release=rel[o], latency_s=180.0,
+               trigger=trig)
+    nm = json.loads((Path(__file__).resolve().parents[1] / "data/v2/dartsim/noise_ar2.json").read_text())["pooled"]
+    tp = O.te_params()
+    assert tp["form"] == "relative"
+    sts = O.dart_streams(d, origin, origin + 180.0, origin + 86400.0, 0, nm, tp)
+    s15 = next(s for s in sts if s.kind == "dart15")
+    s1 = next(s for s in sts if s.kind == "dart1")
+    vis = t15[t15 < b0]
+    assert s15.te is s1.te and s15.te["t_end"] == vis[-1] + 900.0
+    assert s15.model["kind"] == "ar_bic" and s1.model["level_m"] == 0.0
+    p0, q = R.te_prior(tp, s15.te["A_D"], s15.te["A_S"], s15.te["rrms"])
+    assert np.allclose(s15.te["p0"], p0[0]) and s15.te["q"] == pytest.approx(float(q[0]))
+    it = O.innovation_terms(s1, origin)
+    assert np.any(s1.t[it["k"]] < origin) and np.all(s1.t[it["k"]] >= s1.te["t_end"])
+    it15 = O.innovation_terms(s15, origin)
+    assert np.any(s15.t[it15["k"]] < origin) and np.all(s15.t[it15["k"]] >= s15.te["t_end"])
+    seq = O.disc_sequence(sts, origin)
+    assert seq["te"]["k_end"] == round((s15.te["t_end"] - origin) / 60.0)
+    plain = O.dart_streams(d, origin, origin + 180.0, origin + 86400.0, 0, nm)
+    assert all(s.te is None for s in plain) and "te" not in O.disc_sequence(plain, origin)
+
+
+def test_season_config_pins_the_dart_tide_error():
+    """v2-oracle-0.6 is a season's choice: on, season.json says so; off, the key is left out, so a season begun before
+    0.6 (no key) resumes only with --no-dart-te, and a worker rebuilds the same config either way."""
+    G = T.load_script("v2_generate_season")
+    base = {"season": "s", "seed": 1, "n": 2, "catalogue": "c.npz", "store": "g.npz"}
+    on, off = G.SeasonConfig(**base, dart_te=True).to_json(), G.SeasonConfig(**base).to_json()
+    assert on["dart_te"] is True and "dart_te" not in off
+    for d in (on, off):
+        cfg = G.SeasonConfig(**{k: v for k, v in d.items() if k != "generator_version"}, out="x")
+        assert cfg.to_json() == d
+
+
+def test_season_label_catalogue_truth_is_the_design(toy, tmp_path):
+    """Decision 15 (approved) made catalogue truth the design: a season generated without --dry-run is "season" in
+    either truth mode, with no DEBUG label and a gate note on the season as generated; DRY RUN stays for dry runs."""
+    import shutil
+
+    rep = T.load_script("v2_season_report")
+    for mode in ("catalogue", "continuous"):
+        assert rep.season_label({"dry_run": False, "season": {"mode": mode}}) == "season"
+        assert rep.season_label({"dry_run": True, "season": {"mode": mode}}) == "DRY RUN"
+    sd = tmp_path / "real"
+    shutil.copytree(toy["cfg"].dir, sd)
+    man = json.loads((sd / "manifest.json").read_text())
+    assert man["season"]["mode"] == "catalogue"
+    man["dry_run"] = False
+    (sd / "manifest.json").write_text(json.dumps(man))
+    rep.play(sd, ("R0", "bayes"), 1, {"forecast_module": STUB_FORECAST})
+    out = rep.report(sd)
+    assert out["label"] == "season" and out["mode"] == "catalogue"
+    assert out["gate"]["note"] == "on the season as generated"
+    assert "DEBUG" not in json.dumps(out)
+    assert "catalogue mode" in out["oracle_quality"]["se_certificate"]["note"]
+
+
+def _catalogue_copy(toy, path: Path, **meta) -> Path:
+    from dataclasses import replace
+
+    cat = O.read_catalogue(toy["tmp"] / "cat.npz")
+    O.write_catalogue(path, replace(cat, meta={**cat.meta, **meta}))
+    return path
+
+
+def test_generate_refuses_a_catalogue_the_oracle_cannot_use(toy, tmp_path, monkeypatch):
+    """With the discrepancy model on, a catalogue without the zone_int meta would send the oracle to the exact
+    filter over every row, shift and station (hours per episode): refused before any file is written, except for a
+    dry run on at most EXACT_ORACLE_MAX_ROWS rows (the toys) or with V2_SKIP_ORACLE=1. A catalogue built on another
+    store is refused too."""
+    from dataclasses import replace
+
+    gen = toy["gen"]
+    monkeypatch.delenv("V2_SKIP_ORACLE", raising=False)
+    store_sha = gen.hindcast.sha256_file(toy["store"])
+    base = T.season_config(gen, tmp_path, toy["tmp"] / "cat.npz", toy["store"], out=str(tmp_path / "s"))
+    assert gen.disc_on_inputs(base)
+    gen.check_oracle_inputs(base, store_sha)                    # a dry run on the 10-row toy: allowed
+    real = replace(base, dry_run=False)
+    with pytest.raises(SystemExit, match="no zone_int meta"):
+        gen.generate(real, 0, 1, 1, pool=toy["pool"])
+    assert not (tmp_path / "s").exists()
+    monkeypatch.setattr(gen, "EXACT_ORACLE_MAX_ROWS", 5)
+    with pytest.raises(SystemExit, match="plain catalogue"):
+        gen.check_oracle_inputs(base, store_sha)                # a dry run on more rows than the cap
+    zd = _catalogue_copy(toy, tmp_path / "zd.npz", zone_disc={"version": "toy"})
+    with pytest.raises(SystemExit, match="zone-disc catalogue"):
+        gen.check_oracle_inputs(replace(real, catalogue=str(zd)), store_sha)
+    zi = _catalogue_copy(toy, tmp_path / "zi.npz", zone_int={"version": "v2-zoneint-1"})
+    gen.check_oracle_inputs(replace(real, catalogue=str(zi)), store_sha)
+    gen.check_oracle_inputs(replace(real, inputs={**real.inputs, "discrepancy": ""}), store_sha)
+    monkeypatch.setenv("V2_SKIP_ORACLE", "1")
+    gen.check_oracle_inputs(real, store_sha)
+    other = _catalogue_copy(toy, tmp_path / "other.npz", store_sha256="0" * 64)
+    with pytest.raises(SystemExit, match="another store"):
+        gen.check_oracle_inputs(replace(real, catalogue=str(other)), store_sha)
+
+
+def test_receivers_and_site_factors_follow_the_store(toy, tmp_path):
+    """The 4' store's receivers and site factors are not the 8' (c2) ones: the generator takes the receivers from the
+    store's manifest and the site-factor grid from the receivers' grid tag, and refuses a receivers file whose DART
+    receivers are not rows of the store (the DARTs would drop out of every episode) or a catalogue built with
+    another grid's site factors."""
+    from dataclasses import replace
+
+    gen = toy["gen"]
+    root = Path(__file__).resolve().parents[1]
+    r4 = gen.store_receivers("raw/v2/greens/kuril_kamchatka_r14_pacific_4m_36h/greens.npz")
+    assert r4 == root / "data/v2/greens/receivers_pacific_4m.json"
+    assert gen.site_grid_of(json.loads(r4.read_text())) == "pacific_4m"
+    r8 = gen.store_receivers("raw/v2/greens/kuril_kamchatka_pacific_4m_c2_36h/greens.npz")
+    assert gen.site_grid_of(json.loads(r8.read_text())) == "pacific_4m_c2"
+    assert gen.store_receivers(toy["store"]) is None
+    assert (root / "data/v2/prior/site_factors_pacific_4m.json").exists()
+    ph = gen.Physics(toy["cfg"])
+    assert ph.site_grid == "pacific_4m_c2"
+    rec = [dict(r) for r in ph.receivers]
+    gen.check_receivers(rec, ph.store, "toy", "toy")
+    for r in rec:                                                  # every DART at another cell: another grid's file
+        if r["kind"] == "dart":
+            r["id"] = r["id"].rsplit(":", 1)[0] + ":9999"
+    with pytest.raises(SystemExit, match="receivers are on another grid"):
+        gen.check_receivers(rec, ph.store, "toy", "toy")
+    c4 = _catalogue_copy(toy, tmp_path / "c4.npz", site_grid="pacific_4m")
+    with pytest.raises(SystemExit, match="site factors of grid pacific_4m"):
+        gen.Physics(replace(toy["cfg"], catalogue=str(c4)))
