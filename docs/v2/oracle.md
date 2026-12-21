@@ -1233,6 +1233,101 @@ independent, which they are not (many minutes and zones per episode).
   catconv2's last episode (about 9 GB) ran the box out of memory, and the kernel killed that episode's worker.
   It was re-run from the start. Long jobs sharing a box now get `oom_score_adj` −1000.
 
+## The red team's generator findings: what the oracle reads now (2026-12-21)
+
+The red team's report on m2r1 found generator output no real record has. The generator changes are in
+`docs/v2/realworld.md` (section 2, "dartsim-2"; section 3, "magstream-2"; section 1, "Native quantum"). Each one
+either enters the likelihood exactly or carries no information about the scenario beyond what the oracle already
+reads. The oracle functions touched, all in `oracle.py`:
+
+| Function | Change |
+|---|---|
+| `comcat_loglik` | delegates to `magstream.loglik`, the generator's own density (magstream-2) |
+| `dart_streams` | leaves a seismic burst's transient minutes out of the 1-min stream (calls `dart_transient`) |
+| `dart_transient` (new) | reads the seismic burst from the record and returns the minutes to leave out |
+| `Stream` | new field `quantum` (a gauge record's native quantum) |
+| `gauge_stream` | sets `quantum` from the pre-origin record (`realday.native_quantum`) |
+| `station_loglik_increments` | a gauge with a quantum takes its signal through `quantised_filtered_signal` |
+| `quantised_filtered_signal` (new) | each row's scaled signal at the samples read, quantised, then filtered |
+| `zone_gauge_loglik` | quantises each row's scaled series before filtering |
+| `Stream.to_json` | reports `quantum` |
+
+`integrated.py` and `discrepancy.py` are not touched.
+
+### The seismic transient (dartsim-2)
+
+A seismic trigger now brings the shaking that causes it: from the detecting 15-s sample (burst start + 30 s), a
+decaying burst of noise is added on top of the station's AR noise, on the whole minutes for 4 to 15 minutes
+(`dartsim.transient_span_min`: 2 dt, where dt is the trigger's delay after the origin) and on the off-minute 15-s
+samples; the detecting sample is an exceedance of 3.5–9.5 cm.
+
+- **What the oracle reads.** `dartsim.seismic_bursts` reads the burst from the record alone: a burst at or after
+  the origin is seismic when one of its off-minute samples lies more than 1 cm off the line through the event-mode
+  samples at the whole minutes either side. Without a transient an off-minute sample is that line plus the fine
+  15-s noise (at most 4 mm, truncated) and millimetre rounding, and the signal on the 15-s grid is linear between
+  whole minutes; with one, the emulator guarantees a deviation of at least 2 cm. So generator and oracle agree on
+  every record, and the emulator checks it on the samples it writes: if a record would not read back (a gap at the
+  burst, or a burst that runs into another), the transient is left out; a burst without a transient that read as
+  seismic would stop the generator.
+- **Why leaving the minutes out is exact.** The AR noise runs on underneath the transient, so every whole minute
+  outside the transient's minutes is the station's AR noise, as without a transient. `dart_streams` sets the
+  transient's minutes to missing; the filter drops every innovation that reads one, as at any gap. The fine 15-s
+  noise and the 15-s transient are independent of the scenario, so choice 5 (15-s samples ignored) still loses
+  nothing outside the left-out minutes.
+- **Why not model the transient instead.** A white-noise window in the likelihood (tried first: per-innovation
+  coefficients and sds through the filter) reads the residual unfiltered, so the tide-fit drift that the AR filter
+  removes everywhere else enters at full size: on emulated records with no tsunami the window's innovations had
+  mean 6.1 and variance 27 instead of 0 and 1. Adding the transient to the AR noise and keeping it in the
+  likelihood makes the innovations MA-correlated across the window, which a filter with p + 1 coefficients cannot
+  represent. Leaving the minutes out is exact and costs only what they carry.
+- **What leaving them out costs.** The signal at the left-out minutes, and nothing else: the off-minute samples
+  inside the window are the line through the record minus the line through the whole-minute transient, plus the
+  15-s transient and the fine noise, so they too say something only about the left-out minutes. Measured on 40
+  emulated episodes (locA, a local test seed; 605 1-min DART streams, 317 seismic bursts, 3,941 left-out minutes):
+  for each catalogue row r, ½ Σ s_r(t)² / (σ² + v(t)) over the left-out minutes (σ the stream's innovation sd, v the
+  transient's variance) is about the log-likelihood ratio those minutes would give between r and no signal.
+  - The true row tops 1 nat in 2 of the 317 bursts, both at DART 21416, which sits next to the rupture: 91 nats
+    (trigger 3 min after the origin, the tsunami already 14 mm inside the window) and 1.6 nats. The other 315 are
+    under 0.4 nats. Over the 40 episodes the true rows lose 94 nats in all.
+  - Other rows: in 86 bursts (27%) some rows top 1 nat, on average 1.7% of the rows (at most 21%). These are rows
+    whose source lies at or next to the DART (21346–21348, 21402, 21416, 21418, 21419), which the ComCat stream and
+    the other DARTs already weigh against.
+  - So the oracle discards information that matters only when a DART above or next to the rupture triggers
+    seismically and the tsunami starts within the window. An exact alternative keeps the minutes. With the AR
+    running underneath, the window's innovations are ε + A·T, where T is the transient (white, variance v) and A
+    the AR filter. Their covariance σ²·I + A·diag(v)·Aᵀ is the same for every row, so one Cholesky factor per burst
+    whitens them. That needs a block path in `station_loglik_increments` and in `integrated.py`, and the latter is
+    being changed on another branch, so it is left as a follow-up.
+- **Trigger information** is still ignored (choice 6). A seismic burst's existence and time were visible before;
+  the oracle now reads its start, which only places the left-out minutes.
+
+### Native quantum at gauges (finding 3)
+
+Petropavlovsk (ioc:petr) and ioc:tumc2 report whole centimetres. In m2r1 their values left the 1-cm lattice exactly
+when the synthetic signal started (0.41 of post-origin samples on the lattice, against 1.00 in every real record),
+so `raw mod 1 cm` showed the signal itself to the millimetre, noise-free: information no oracle used.
+
+The generator now adds `realday.quantise_signal(s, q) = q·rint(s / q)` to the real record, with q the record's
+native quantum (`realday.native_quantum`: the coarsest of 1 cm and 1 mm holding 99% of the pre-origin samples, read
+from the values as the file shows them). The real record is on the lattice, so this is the record plus signal
+rounded to the lattice, and the residual against the quantised signal is the real record's own noise, as before the
+origin. `station_loglik_increments` and `zone_gauge_loglik` use the quantised signal, so they stay exact whatever the
+noise model (`tests/test_v2_gauge_quantum.py`).
+
+**Not exact in the integrated oracle.** `integrated.py` integrates each gauge's discrepancy (shift, block
+coefficients, additive residual) by a Kalman filter, in which the signal is linear in the latent; q·rint(·) is not,
+so the filter still uses the unquantised signal. At 1-mm gauges the error is at most 0.5 mm, as it always was (the
+files are written to the millimetre). At 1-cm gauges it is up to 5 mm a sample, against a petr innovation sd of
+4–5 mm: on 2 h of a 1–30 cm wave at σ = 4.5 mm the true scenario's log-likelihood ratio against no signal is about
+30 nats lower than exact (a simulation with AR(2) noise φ = (0.6, 0.2), 400 draws per amplitude; below 1 cm the
+quantised wave is often invisible and the unquantised model wrongly expects it). Options, for the lead:
+
+- **A.** Leave it: the error is confined to the 1-cm gauges (about 1.7 gauge records per episode in m2r1).
+- **B.** De-quantise instead of quantising: add uniform noise within the cell to the real 1-cm record before and
+  after the origin. Exact in every path, no oracle change; the cost is that ioc:petr no longer looks like a 1-cm
+  record.
+- **C.** A cell likelihood for 1-cm gauges in the integrated filter (a restructure of the gauge term).
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
@@ -1249,7 +1344,10 @@ independent, which they are not (many minutes and zones per episode).
 5. **DART 15-s samples are ignored.** In the emulator, a 15-s value between whole minutes is a linear interpolation
    of the whole-minute noise and signal, plus a background term that is the same for every scenario. So it says
    nothing about the scenario beyond its two whole-minute neighbours. It could add information only while it is
-   visible and the next whole-minute sample is not.
+   visible and the next whole-minute sample is not. dartsim-2 adds noise independent of the scenario to these
+   samples (the fine 15-s noise, and a seismic burst's 15-s transient) and makes the signal on the 15-s grid linear
+   between whole minutes, so this still holds; a seismic burst's transient minutes are left out ("The red team's
+   generator findings" above).
 6. **Triggers are ignored.** Whether and when a DART triggers depends on the scenario: the seismic trigger depends
    on Mw and distance, and the detector trigger on the signal. The oracle does not use this information. This is an
    approximation, and SBC judges it.
