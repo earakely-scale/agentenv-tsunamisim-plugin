@@ -327,9 +327,8 @@ def _transition_full(m, P, rho, nw):
     return m @ F.T, np.matmul(np.matmul(F, P), F.T) + Q
 
 
-def _xi_add(m, P, held: list, k: int, phi: float, off: int):
-    """Append xi(k) to the state from its AR(1) conditional on the nearest held minutes on either side (Markov: given
-    them it is independent of everything else held or dropped, so of the data so far)."""
+def _xi_cond(held: list, k: int, phi: float) -> tuple[np.ndarray, list, float]:
+    """xi(k)'s AR(1) conditional on the nearest held minutes on either side: (coefficients, those minutes, variance)."""
     a = b = None
     for h in held:
         if h < k:
@@ -341,14 +340,16 @@ def _xi_add(m, P, held: list, k: int, phi: float, off: int):
         ca, cb, cab = phi ** (k - a), phi ** (b - k), phi ** (b - a)
         det = 1.0 - cab * cab                                   # [[1, cab], [cab, 1]] A = (ca, cb)
         A = np.array([(ca - cab * cb) / det, (cb - cab * ca) / det])
-        idx = [off + held.index(a), off + held.index(b)]
-        v = 1.0 - (ca * A[0] + cb * A[1])
-    elif a is not None:
-        A, idx, v = np.array([phi ** (k - a)]), [off + held.index(a)], 1.0 - phi ** (2 * (k - a))
-    elif b is not None:
-        A, idx, v = np.array([phi ** (b - k)]), [off + held.index(b)], 1.0 - phi ** (2 * (b - k))
-    else:
-        A, idx, v = np.zeros(0), [], 1.0
+        return A, [a, b], 1.0 - (ca * A[0] + cb * A[1])
+    if a is not None:
+        return np.array([phi ** (k - a)]), [a], 1.0 - phi ** (2 * (k - a))
+    if b is not None:
+        return np.array([phi ** (b - k)]), [b], 1.0 - phi ** (2 * (b - k))
+    return np.zeros(0), [], 1.0
+
+
+def _append(m, P, idx: list, A: np.ndarray, v: float):
+    """The state with one more component x = A . state[idx] + N(0, v) (independent noise) appended last."""
     M, ns = m.shape
     m2 = np.empty((M, ns + 1))
     m2[:, :ns] = m
@@ -365,7 +366,6 @@ def _xi_add(m, P, held: list, k: int, phi: float, off: int):
         P2[:, ns, :ns] = 0.0
         P2[:, :ns, ns] = 0.0
         P2[:, ns, ns] = v
-    held.append(k)
     return m2, P2
 
 
@@ -384,6 +384,126 @@ def padded(X: np.ndarray, kmin: int, kmax: int) -> np.ndarray:
     return extended(X, np.arange(kmin, kmax + 1))
 
 
+# ------------------------------------------------------------------ the tide error (v2-oracle-0.6, DARTs)
+#
+# A DART's residual is r = s + n after t_end (docs/v2/realworld.md, "Decision 12, option C"): s the tide error,
+# s(t) = l(t) + d tau / 24 + a_D cos(w_D tau) + b_D sin(w_D tau) + a_S cos(w_S tau) + b_S sin(w_S tau) for tau >= 0
+# (hours since t_end; 0 before), the five coefficients static with prior N(0, diag(p0[1:])), the level l a random
+# walk from N(0, p0[0]) at t_end with variance q per hour. In the filter the static five are extra states and l is
+# held at the minutes the coming innovations need, as xi is. A station's increments are then relative to the tide
+# error alone (``te_reference``), so a scenario-free row still gets 0.
+
+TE_STATIC = 5
+
+
+def te_static_rows(lags_k: np.ndarray, coef: np.ndarray, k_end: int) -> np.ndarray:
+    """[n, 5]: each innovation's coefficients on (d, a_D, b_D, a_S, b_S): ``realday.te_basis``'s columns 1-5 at its
+    samples (minute k is tau = (k - k_end) / 60 h; on from k_end), times the filter row."""
+    from . import realday as R
+
+    lags_k = np.asarray(lags_k, np.int64)
+    coef = np.broadcast_to(np.asarray(coef, np.float64), lags_k.shape)
+    B = R.te_basis(((lags_k - k_end) / 60.0).ravel()).reshape(lags_k.shape + (6,))[..., 1:]
+    return np.einsum("il,ilj->ij", coef, B)
+
+
+def te_level_needs(lags_k: np.ndarray, coef: np.ndarray, k_end: int) -> list[tuple[np.ndarray, np.ndarray]]:
+    """Per innovation: the minutes (>= k_end) at which it reads the level, and its coefficient on each."""
+    lags_k = np.asarray(lags_k, np.int64)
+    coef = np.broadcast_to(np.asarray(coef, np.float64), lags_k.shape)
+    out = []
+    for i in range(lags_k.shape[0]):
+        on = (lags_k[i] >= k_end) & (coef[i] != 0.0)
+        ks, inv = np.unique(lags_k[i][on], return_inverse=True)
+        out.append((ks, np.bincount(inv, weights=coef[i][on], minlength=ks.size) if ks.size else np.zeros(0)))
+    return out
+
+
+def _l_cond(held: list, k: int, k_end: int, var0: float, q: float) -> tuple[np.ndarray, list, float]:
+    """l(k)'s conditional on the nearest held level minutes on either side (a random walk from N(0, var0) at k_end,
+    variance q per hour: Markov, so they screen off everything else): (coefficients, those minutes, variance)."""
+    a = b = None
+    for h in held:
+        if h < k:
+            if a is None or h > a:
+                a = h
+        elif h > k and (b is None or h < b):
+            b = h
+    qm = q / 60.0
+    if a is not None and b is not None:                     # the bridge
+        return np.array([(b - k) / (b - a), (k - a) / (b - a)]), [a, b], qm * (k - a) * (b - k) / (b - a)
+    if a is not None:
+        return np.array([1.0]), [a], qm * (k - a)
+    vk = var0 + qm * (k - k_end)
+    if b is not None:
+        vb = var0 + qm * (b - k_end)
+        return np.array([vk / vb]), [b], vk - vk * vk / vb
+    return np.zeros(0), [], vk
+
+
+def _drop_thresholds(mins: np.ndarray) -> np.ndarray:
+    """thr_next[i]: the earliest minute any innovation after i needs (a held minute below it is dropped after i,
+    keeping the latest one below it while that minute is not yet held)."""
+    big = np.iinfo(np.int64).max
+    thr = np.minimum.accumulate(np.asarray(mins, np.int64)[::-1])[::-1] if len(mins) else np.zeros(0, np.int64)
+    return np.r_[thr[1:], big].astype(np.int64) if len(mins) else np.zeros(0, np.int64)
+
+
+def te_reference(lags_k: np.ndarray, coef: np.ndarray, u: np.ndarray, sigma, k_end: int, p0, q: float) -> dict:
+    """The tide error alone through one station's innovations (no signal, no discrepancy): an exact Kalman filter on
+    (the five static coefficients, the level at the held minutes). Returns, per innovation i, the predictive mean and
+    variance of u_i given u_0..u_(i-1) (mu0, v0) and the filter before it (snaps[i]: mean, covariance, held level
+    minutes, the latest minute dropped), plus the static rows and level needs the station filter uses. Innovations in
+    time order, as ``station_loglik`` takes them."""
+    lags_k = np.asarray(lags_k, np.int64)
+    n = lags_k.shape[0]
+    coef = np.broadcast_to(np.asarray(coef, np.float64), lags_k.shape)
+    s2 = np.broadcast_to(np.asarray(sigma, np.float64) ** 2, (n,))
+    p0 = np.asarray(p0, np.float64)
+    H5 = te_static_rows(lags_k, coef, k_end)
+    need = te_level_needs(lags_k, coef, k_end)
+    big = np.iinfo(np.int64).max
+    thr_next = _drop_thresholds(np.array([q_[0].min() if q_[0].size else big for q_ in need], np.int64))
+    m = np.zeros((1, TE_STATIC))
+    P = np.diag(p0[1:])[None].copy()
+    held: list[int] = []
+    max_dropped = -big
+    mu0, v0 = np.zeros(n), np.zeros(n)
+    snaps = []
+    for i in range(n):
+        snaps.append((m[0].copy(), P[0].copy(), list(held), max_dropped))
+        ks, cs = need[i]
+        for k in ks.tolist():
+            if k not in held:
+                if k <= max_dropped:
+                    raise RuntimeError("tide-error level needed after it was dropped")
+                A, nb, v = _l_cond(held, k, k_end, float(p0[0]), float(q))
+                m, P = _append(m, P, [TE_STATIC + held.index(h) for h in nb], A, v)
+                held.append(k)
+        h = np.zeros(m.shape[1])
+        h[:TE_STATIC] = H5[i]
+        for k, c in zip(ks.tolist(), cs.tolist(), strict=True):
+            h[TE_STATIC + held.index(k)] += c
+        Ph = P[0] @ h
+        v0[i] = s2[i] + h @ Ph
+        mu0[i] = h @ m[0]
+        g = Ph / v0[i]
+        m = m + g[None] * (u[i] - mu0[i])
+        P = P - (g[:, None] * Ph[None, :])[None]
+        tn = int(thr_next[i])
+        below = [hk for hk in held if hk < tn]
+        drop = [hk for hk in below if hk != max(below)] if (below and tn not in held) else below
+        if drop:
+            kc = np.flatnonzero(~np.isin(np.arange(m.shape[1]), [TE_STATIC + held.index(hk) for hk in drop]))
+            m, P = m[:, kc], P[:, kc[:, None], kc[None, :]]
+            max_dropped = max(max_dropped, max(drop))
+            held = [hk for hk in held if hk not in drop]
+    e = np.asarray(u, np.float64)[:n] - mu0
+    return {"k_end": int(k_end), "var0": float(p0[0]), "q": float(q), "H5": H5, "need": need, "mu0": mu0, "v0": v0,
+            "snaps": snaps,
+            "loglik": float(np.sum(-0.5 * (np.log(2.0 * math.pi * v0) + e * e / v0))) if n else 0.0}
+
+
 PRUNE_NATS = float("inf")   # no pruning by default (exact); a finite value drops pairs this far below their scenario
 PRUNE_EVERY = 8
 
@@ -392,7 +512,7 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
                    sigma, taus: np.ndarray | None = None, logp_tau: np.ndarray | None = None,
                    prune_nats: float = PRUNE_NATS, pairs_out: dict | None = None,
                    record: list | None = None, snap_at: dict | None = None, resume: dict | None = None,
-                   save: dict | None = None) -> np.ndarray:
+                   save: dict | None = None, te: dict | None = None) -> np.ndarray:
     """Per-innovation log-likelihood increments [R, n] of one station, the discrepancy and the shift integrated out,
     relative to the scenario-free term -u^2 / (2 sigma^2) (so a zero signal gives 0, as the oracle's plain terms).
 
@@ -413,7 +533,11 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
 
     ``save`` (a dict, filled in) keeps the filter's state after the last innovation; ``resume`` (such a state, for
     the same rows of X and the same shifts, with the innovations of that call as a prefix of these) continues from
-    it, so a station's data can be taken in pieces (the increments before the resumed point are 0 here)."""
+    it, so a station's data can be taken in pieces (the increments before the resumed point are 0 here).
+
+    ``te`` (``te_reference`` of this station's whole innovation sequence, these innovations a prefix of it): the tide
+    error (v2-oracle-0.6, DARTs) as extra states, started from the reference's filter at the first innovation that
+    can see the signal; the increments are then relative to the reference's predictive instead of N(0, sigma^2)."""
     X = np.asarray(X, np.float64)
     R = X.shape[0]
     n = lags_k.shape[0]
@@ -477,6 +601,15 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
         phi = p.xi_phi
         held: list[int] = []
         max_dropped = -big
+    te_on = te is not None
+    if te_on:
+        if record is not None:
+            raise ValueError("backward sampling with the tide error is not implemented")
+        big = np.iinfo(np.int64).max
+        H5, need_l, mu0, v0 = te["H5"], te["need"], te["mu0"], te["v0"]
+        if len(need_l) < n:
+            raise ValueError("the tide-error reference is shorter than the innovations")
+        thr_l = _drop_thresholds(np.array([q_[0].min() if q_[0].size else big for q_ in need_l[:n]], np.int64))
     jn_all = np.floor_divide(lags_k[:, 0], BLOCK_MIN)
     jb, wb = block_of(lags_k)
     # flat (scenario, shift) pairs, sorted by scenario; pairs with zero prior mass are never made
@@ -485,8 +618,21 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
     lp = lp_full[rr, ss]
     M = rr.size
     m0, P0 = _prior_window(nw, p.rho)
-    m = np.broadcast_to(m0, (M, 2 * nw)).copy()
-    P = np.broadcast_to(P0, (M, 2 * nw, 2 * nw)).copy()
+    slots: list[tuple[str, int]] = []           # the components after the 2 nw block slots, in state order
+    if te_on:                                   # the reference's tide error before the first innovation (shared)
+        mt, Pt, held_l, max_dropped_l = te["snaps"][first]
+        held_l = list(held_l)
+        nt = mt.size
+        m = np.zeros((M, 2 * nw + nt))
+        P = np.zeros((M, 2 * nw + nt, 2 * nw + nt))
+        m[:, :2 * nw] = m0
+        m[:, 2 * nw:] = mt
+        P[:, :2 * nw, :2 * nw] = P0
+        P[:, 2 * nw:, 2 * nw:] = Pt
+        slots = [("s", j) for j in range(TE_STATIC)] + [("l", k) for k in held_l]
+    else:
+        m = np.broadcast_to(m0, (M, 2 * nw)).copy()
+        P = np.broadcast_to(P0, (M, 2 * nw, 2 * nw)).copy()
     Lp = np.zeros(M)
     Jcur = int(jn_all[first])
     prev = np.zeros(R)
@@ -500,6 +646,12 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
         if res_on:
             held = list(resume["held"])
             max_dropped = int(resume["max_dropped"])
+        slots = list(resume.get("slots") or [("x", k) for k in resume["held"]])
+        if te_on:
+            if not any(t == "s" for t, _ in slots):
+                raise ValueError("cannot resume a filter without the tide error with it")
+            held_l = list(resume["held_l"])
+            max_dropped_l = int(resume["max_dropped_l"])
         i0 = max(first, int(resume["i"]))
     Tf = T.astype(np.float64)
     tau_f = taus.astype(np.float64)
@@ -518,7 +670,20 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
                 if int(kq) not in held:
                     if int(kq) <= max_dropped:
                         raise RuntimeError("residual state needed after it was dropped")
-                    m, P = _xi_add(m, P, held, int(kq), phi, off)
+                    A_x, nb_x, var_x = _xi_cond(held, int(kq), phi)
+                    m, P = _append(m, P, [off + slots.index(("x", hh)) for hh in nb_x], A_x, var_x)
+                    held.append(int(kq))
+                    slots.append(("x", int(kq)))
+        if te_on:
+            ks_l, cs_l = need_l[i]
+            for kq in ks_l.tolist():
+                if kq not in held_l:
+                    if kq <= max_dropped_l:
+                        raise RuntimeError("tide-error level needed after it was dropped")
+                    A_l, nb_l, var_l = _l_cond(held_l, kq, int(te["k_end"]), float(te["var0"]), float(te["q"]))
+                    m, P = _append(m, P, [off + slots.index(("l", hh)) for hh in nb_l], A_l, var_l)
+                    held_l.append(kq)
+                    slots.append(("l", kq))
         if sig_key != (J, M):                       # per block and pair set (M only falls, by pruning)
             sc, se = block_sigmas(p, Tf[rr], tau_f[ss], np.arange(J - nw + 1, J + 1))   # [M, nw]
             sig_key = (J, M)
@@ -543,11 +708,20 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
             if res_on and int(lags_k[i, l]) >= 0:
                 kl = int(lags_k[i, l])
                 kap = profile(kl - (Tf[rr] + tau_f[ss]), p.kappa0, p.kappa1, p.t1, p.t2)
-                h[:, off + held.index(kl)] += c * kap * Ep[rr, base]
+                h[:, off + slots.index(("x", kl))] += c * kap * Ep[rr, base]
+        if te_on:
+            j0 = off + slots.index(("s", 0))
+            h[:, j0:j0 + TE_STATIC] += H5[i]
+            for kq, cq in zip(ks_l.tolist(), cs_l.tolist(), strict=True):
+                h[:, off + slots.index(("l", kq))] += cq
         Ph = np.matmul(P, h[:, :, None])[:, :, 0]
         sv = s2 + np.einsum("mi,mi->m", h, Ph)
         v = u[i] - V - np.einsum("mi,mi->m", h, m)
-        Lp += (u[i] * u[i] - v * v * (s2 / sv)) / (2.0 * s2) - 0.5 * np.log(sv / s2)
+        if te_on:
+            e0 = u[i] - mu0[i]
+            Lp += 0.5 * (e0 * e0 / v0[i] - v * v / sv) - 0.5 * np.log(sv / v0[i])
+        else:
+            Lp += (u[i] * u[i] - v * v * (s2 / sv)) / (2.0 * s2) - 0.5 * np.log(sv / s2)
         g = Ph / sv[:, None]
         m += g * v[:, None]
         P -= g[:, :, None] * Ph[:, None, :]
@@ -560,20 +734,35 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
         prev[rows] = cur
         if snap_at is not None and i in snap_at:
             snap_at[i] = {"rr": rr.copy(), "ss": ss.copy(), "tot": tot.copy()}
-        if res_on and not (save is not None and i == n - 1):    # a saved state keeps what later data may need
-            tn = int(thr_next[i])
-            below = [hk for hk in held if hk < tn]
-            if below:
-                keep_k = max(below) if tn not in held else None
-                drop = [hk for hk in below if hk != keep_k]
-                if drop:
-                    kc = np.ones(m.shape[1], bool)
-                    kc[[off + held.index(hk) for hk in drop]] = False
-                    kc = np.flatnonzero(kc)
-                    m = m[:, kc]
-                    P = P[:, kc[:, None], kc[None, :]]
-                    max_dropped = max(max_dropped, max(drop))
-                    held = [hk for hk in held if hk not in drop]
+        if (res_on or te_on) and not (save is not None and i == n - 1):  # a saved state keeps what later data needs
+            gone: list[tuple[str, int]] = []
+            if res_on:
+                tn = int(thr_next[i])
+                below = [hk for hk in held if hk < tn]
+                if below:
+                    keep_k = max(below) if tn not in held else None
+                    drop = [hk for hk in below if hk != keep_k]
+                    if drop:
+                        gone += [("x", hk) for hk in drop]
+                        max_dropped = max(max_dropped, max(drop))
+                        held = [hk for hk in held if hk not in drop]
+            if te_on:
+                tn = int(thr_l[i])
+                below = [hk for hk in held_l if hk < tn]
+                if below:
+                    keep_k = max(below) if tn not in held_l else None
+                    drop = [hk for hk in below if hk != keep_k]
+                    if drop:
+                        gone += [("l", hk) for hk in drop]
+                        max_dropped_l = max(max_dropped_l, max(drop))
+                        held_l = [hk for hk in held_l if hk not in drop]
+            if gone:
+                kc = np.ones(m.shape[1], bool)
+                kc[[off + slots.index(g_) for g_ in gone]] = False
+                kc = np.flatnonzero(kc)
+                m = m[:, kc]
+                P = P[:, kc[:, None], kc[None, :]]
+                slots = [g_ for g_ in slots if g_ not in gone]
         if np.isfinite(prune_nats) and (i - first) % PRUNE_EVERY == PRUNE_EVERY - 1:
             keep = tot >= np.repeat(mx, np.diff(np.r_[starts, M])) - prune_nats
             if not keep.all():
@@ -587,7 +776,9 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
         save.clear()
         save.update(started=True, first=first, nw=nw, kmin=kmin, i=n, rr=rr, ss=ss, lp=lp, Lp=Lp, m=m, P=P,
                     Jcur=Jcur, prev=prev, held=list(held) if res_on else [],
-                    max_dropped=max_dropped if res_on else 0)
+                    max_dropped=max_dropped if res_on else 0, slots=list(slots))
+        if te_on:
+            save.update(held_l=list(held_l), max_dropped_l=max_dropped_l)
     return out
 
 
@@ -607,23 +798,29 @@ def merge_states(states: list[dict], sizes: list[int], consume: bool = False) ->
     if len({int(s["i"]) for s in st}) != 1 or len({int(s["nw"]) for s in st}) != 1 or \
             len({int(s["Jcur"]) for s in st}) != 1:
         raise ValueError("cannot merge filters at different points")
-    # the residual minutes all of them hold (a minute only some hold is marginalised out of those: it is older
-    # than every minute a later innovation needs, which every started filter holds after its last innovation)
-    hs = sorted(set.intersection(*[set(s["held"]) for s in st]))
+    # the residual (and tide-error level) minutes all of them hold (a minute only some hold is marginalised out of
+    # those: it is older than every minute a later innovation needs, which every started filter holds after its last
+    # innovation); the tide error's static components, when there, are in all of them
+    sl = [list(s.get("slots") or [("x", h) for h in s["held"]]) for s in st]
+    common = sorted(set.intersection(*[set(x) for x in sl]))
+    hs = [k for t, k in common if t == "x"]
     off = 2 * int(st[0]["nw"])
     meta = {"started": True, "first": min(int(s["first"]) for s in st), "nw": int(st[0]["nw"]),
             "kmin": min(int(s["kmin"]) for s in st), "i": int(st[0]["i"]), "Jcur": int(st[0]["Jcur"]),
-            "held": list(hs), "max_dropped": max(int(s["max_dropped"]) for s in st)}
-    ns = off + len(hs)
+            "held": list(hs), "max_dropped": max(int(s["max_dropped"]) for s in st), "slots": list(common)}
+    if any(t == "s" for t, _ in common):
+        meta.update(held_l=[k for t, k in common if t == "l"],
+                    max_dropped_l=max(int(s["max_dropped_l"]) for s in st))
+    ns = off + len(common)
     npair = sum(int(s["rr"].size) for s in st)
     nrow = sum(int(s["prev"].size) for s in st)
     out = {k: np.empty((nrow if k == "prev" else npair,) + ((ns,) if k == "m" else (ns, ns) if k == "P" else ()),
                        np.result_type(*[s[k] for s in st]))
            for k in _STATE_KEYS}
     base = a = ap = 0
-    for s, n in zip(st, sizes, strict=True):
+    for s, sls, n in zip(st, sl, sizes, strict=True):
         k = int(s["rr"].size)
-        perm = np.r_[np.arange(off), off + np.array([s["held"].index(h) for h in hs], np.int64)].astype(np.int64)
+        perm = np.r_[np.arange(off), off + np.array([sls.index(c) for c in common], np.int64)].astype(np.int64)
         same = perm.size == s["m"].shape[1] and bool(np.all(perm == np.arange(perm.size)))
         out["rr"][a:a + k] = s["rr"] + base
         for key in ("ss", "lp", "Lp"):

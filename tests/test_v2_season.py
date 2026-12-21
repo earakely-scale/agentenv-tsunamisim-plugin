@@ -15,6 +15,7 @@ from fixtures.common import STUB_FORECAST
 
 from tsunamisim_core import data as D
 from tsunamisim_v2 import oracle as O
+from tsunamisim_v2 import realday as R
 from tsunamisim_v2 import regret as RG
 
 N_EP = 3
@@ -110,6 +111,39 @@ def test_generate_pool_restarts_after_a_dead_worker_and_logs_errors(toy, monkeyp
         gen.generate(cfg4, 0, 10, 4, pool=toy["pool"])
     assert made[0] == 4 and made[1] == 3                # started again with 3/4 of the workers
     assert sorted(set(ran)) == list(range(10)) and ran.count(5) == 1
+
+
+def test_generate_cap_file_sets_the_episodes_in_flight(toy, monkeypatch, tmp_path):
+    """--cap-file: the pool is made at its full size, at most the file's number of episodes run at once, and raising
+    the number while it runs raises it (read again at least once a minute; here at each completion)."""
+    import concurrent.futures as cf
+    import threading
+    import time
+    from dataclasses import replace
+
+    gen = toy["gen"]
+    cfg5 = replace(toy["cfg"], out=str(tmp_path / "cap"))
+    cap = tmp_path / "cap.txt"
+    cap.write_text("1\n")
+    lock, now, peak = threading.Lock(), [0], {}
+
+    def job(i):
+        with lock:
+            now[0] += 1
+            peak[i] = now[0]
+        time.sleep(0.05)
+        if i == 2:
+            cap.write_text("3")
+        with lock:
+            now[0] -= 1
+        return i, f"e{i}"
+
+    monkeypatch.setattr(gen, "_executor", lambda ctx, w, cfg: cf.ThreadPoolExecutor(w))
+    monkeypatch.setattr(gen, "_job", job)
+    monkeypatch.setattr(gen, "_context", lambda: gen.mp.get_context("spawn"))
+    out = gen.generate(cfg5, 0, 10, 4, pool=toy["pool"], cap_file=str(cap))
+    assert len(out) == 10
+    assert max(peak[i] for i in range(3)) == 1 and max(peak.values()) == 3
 
 
 def test_manifest_hashes_every_file(toy):
@@ -316,6 +350,59 @@ def test_event_mode_residuals_are_relevelled():
     pre = (s1.t < origin) & np.isfinite(s1.e)
     assert np.median(s1.e[pre][-O.DART1_LEVEL_N:]) == pytest.approx(s1.model["mean"], abs=1e-9)
     assert np.all(np.abs(s1.e[np.isfinite(s1.e)] - s1.model["mean"]) < 0.01)
+
+
+def test_dart_streams_carry_the_tide_error():
+    """v2-oracle-0.6: with the tide-error parameters, both DART streams carry the station's tide error (t_end one 15-min
+    step after the last pre-origin sample visible at the page, p0 and q by realday.te_prior), the 15-min AR is by
+    BIC, the event-mode stream is not re-levelled, and its back-filled pre-origin samples are innovations."""
+    origin = math.floor(1_700_000_000.0 / 900.0) * 900.0
+    t15 = np.arange(origin - 3 * 86400.0, origin + 86400.0 + 1.0, 900.0)
+    tide = lambda t: 4000.0 + 0.4 * np.sin(2 * np.pi * t / 44712.0)
+    trig = origin + 480.0
+    t1 = np.arange(origin - 3600.0, origin + 7200.0 + 1.0, 60.0)
+    rng = np.random.default_rng(3)
+    h1 = np.round(tide(t1) + 0.25 + rng.normal(0.0, 0.0008, t1.size), 3)
+    t = np.r_[t15, t1]
+    h = np.r_[np.round(tide(t15) + rng.normal(0.0, 0.002, t15.size), 3), h1]
+    mode = np.r_[np.full(t15.size, 15.0), np.full(t1.size, 1.0)]
+    b0 = origin - 4 * 3600.0                     # 6-h batches from here: the one holding the origin comes 2 h after it
+    batch = b0 + 21600.0 * (np.floor((t15 - b0) / 21600.0) + 1.0) + 600.0
+    rel = np.r_[np.where(t15 < b0, t15 + 600.0, batch), np.maximum(t1, trig) + 180.0]
+    o = np.argsort(t, kind="stable")
+    d = D.Dart(station="99999", lat=0.0, lon=0.0, t=t[o], height=h[o], mode=mode[o], release=rel[o], latency_s=180.0,
+               trigger=trig)
+    nm = json.loads((Path(__file__).resolve().parents[1] / "data/v2/dartsim/noise_ar2.json").read_text())["pooled"]
+    tp = O.te_params()
+    assert tp["form"] == "relative"
+    sts = O.dart_streams(d, origin, origin + 180.0, origin + 86400.0, 0, nm, tp)
+    s15 = next(s for s in sts if s.kind == "dart15")
+    s1 = next(s for s in sts if s.kind == "dart1")
+    vis = t15[t15 < b0]
+    assert s15.te is s1.te and s15.te["t_end"] == vis[-1] + 900.0
+    assert s15.model["kind"] == "ar_bic" and s1.model["level_m"] == 0.0
+    p0, q = R.te_prior(tp, s15.te["A_D"], s15.te["A_S"], s15.te["rrms"])
+    assert np.allclose(s15.te["p0"], p0[0]) and s15.te["q"] == pytest.approx(float(q[0]))
+    it = O.innovation_terms(s1, origin)
+    assert np.any(s1.t[it["k"]] < origin) and np.all(s1.t[it["k"]] >= s1.te["t_end"])
+    it15 = O.innovation_terms(s15, origin)
+    assert np.any(s15.t[it15["k"]] < origin) and np.all(s15.t[it15["k"]] >= s15.te["t_end"])
+    seq = O.disc_sequence(sts, origin)
+    assert seq["te"]["k_end"] == round((s15.te["t_end"] - origin) / 60.0)
+    plain = O.dart_streams(d, origin, origin + 180.0, origin + 86400.0, 0, nm)
+    assert all(s.te is None for s in plain) and "te" not in O.disc_sequence(plain, origin)
+
+
+def test_season_config_pins_the_dart_tide_error():
+    """v2-oracle-0.6 is a season's choice: on, season.json says so; off, the key is left out, so a season begun before
+    0.6 (no key) resumes only with --no-dart-te, and a worker rebuilds the same config either way."""
+    G = T.load_script("v2_generate_season")
+    base = {"season": "s", "seed": 1, "n": 2, "catalogue": "c.npz", "store": "g.npz"}
+    on, off = G.SeasonConfig(**base, dart_te=True).to_json(), G.SeasonConfig(**base).to_json()
+    assert on["dart_te"] is True and "dart_te" not in off
+    for d in (on, off):
+        cfg = G.SeasonConfig(**{k: v for k, v in d.items() if k != "generator_version"}, out="x")
+        assert cfg.to_json() == d
 
 
 def test_season_label_catalogue_truth_is_the_design(toy, tmp_path):

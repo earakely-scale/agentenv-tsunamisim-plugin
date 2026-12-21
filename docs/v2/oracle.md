@@ -1007,6 +1007,87 @@ becomes v2-oracle-0.6 at the DARTs and the 1-min DART stream. The SBC is then re
 of catalogue convergence and the cost change. **Season labelling:** the first M2 season runs with v2-oracle-0.5 (AR(2)
 at DARTs) and says so. The release season is regenerated with v2-oracle-0.6.
 
+## v2-oracle-0.6: the tide error at DARTs (2026-12-20)
+
+Option C, as pre-registered and gated in [realworld.md](realworld.md) ("Decision 12, option C"), in the integrated
+oracle (`integrated.py`, `discrepancy.py`, `oracle.py`). Gauges keep AR(2), unchanged.
+
+**The model at each DART.** After t_end the residual is r = s + n (the gate's model):
+
+- s is the tide error: (d, a_D, b_D, a_S, b_S) static with prior N(0, diag(p0[1:])), and the level ℓ a random walk
+  from N(0, p0[0]) at t_end with variance q per hour. p0 and q come from `realday.te_prior` with the gate's
+  relative-form parameters (`data/v2/realdays/noise_gate_te.json`: σ_ℓ = 2.85, √q = 0.156 per √h, σ_d = 5.31 per
+  day, all × rrms; κ_D = 0.062, κ_S = 0.069).
+- Per station: rrms is the rms about its mean of the 15-min residual the tide was fitted on (the pre-origin samples
+  visible at the page, in the 3 days before the origin); A_D and A_S are the tide prediction's band amplitudes over
+  those samples (`realday.tide_band_amplitudes`).
+- **t_end is one 15-min step after the last of those samples.** In the gate the fit window ends one sample before
+  t_end (t_end is the origin there), and the first held-out sample has τ = 0. "The last pre-origin sample visible at
+  the page" (realworld.md) is read that way: that sample is fitted data, with s off.
+- n is AR(p) by BIC at the 15-min samples (`realday.fit_ar_bic`, as in the gate; floored at 1 mm). The 1-min stream
+  keeps its AR(2) (fitted on the emulator's 1-min background, as in 0.5) and takes the same tide error, since the same
+  tide prediction is subtracted from it. It has no gate of its own (realworld.md says so).
+- The 1-min stream is **no longer re-levelled.** Its back-filled samples before the origin are innovations of the
+  tide error instead, and so are the 15-min samples between t_end and the origin. They carry no signal (the
+  scenarios start at the origin) and are released as in 0.5, so this is causal; it is what the re-levelling
+  approximated.
+
+**In the filter.** The five static components are extra states of the station's filter, and ℓ is held at the
+minutes the coming innovations need, added from its random-walk conditional on the nearest held minutes (a bridge
+between two) and dropped as ξ's minutes are. `discrepancy.te_reference` runs the tide error alone through the
+station's innovations: its predictive at each innovation, and its state before each. The (scenario, shift) filter
+starts from that state at the first innovation that can see the signal (before it, every pair's predictive is the
+reference's), and its increments are taken relative to the reference's predictive instead of N(0, σ²). A
+scenario-free row still gets 0 (up to the two filters' rounding, about 1e-15). Pair budgets per filter call and per
+kept state shrink by (states without / with the tide error)², since the filter's memory goes as pairs × states².
+
+**Tests.** The filter with the tide error against the dense Gaussian marginal likelihood on short series (1- and
+15-min steps, AR orders 0 to 4, with and without the residual ξ); `te_reference`'s log-likelihood against the dense
+Gaussian; a station's rows filtered in two chunks over a prefix, merged and resumed, against one pass; the DART
+streams (t_end, p0 and q, BIC, no re-levelling, the pre-origin innovations). Without the tide error the filter is
+bit for bit 0.5's, resumed and merged runs included.
+
+**Seasons.** `v2_generate_season.py generate` takes `--dart-te` (the default: 0.6) or `--no-dart-te` (0.5); the
+oracle meta's `oracle_version` says which. A season begun before 0.6 has no `dart_te` in its season.json, so it
+resumes only with `--no-dart-te`: a season labelled 0.5 cannot take 0.6 episodes. The first M2 season is generated
+with `--no-dart-te` (labelled 0.5, as decided); the release season with the default. `v2_catalogue_convergence.py`
+uses the module default (`integrated.DART_TE`, on).
+
+**Spot check, 0.5 against 0.6 (2026-12-21).** 26 episodes of v2-catconv-2 (indices 0, 25, …, 625: the same
+worlds, the 8′ catalogue and store, N = 20k, 40k and 80k in one nested pass) were run again with 0.6 on the
+laptop, one process each, two at a time beside the run's six workers. The 0.5 rows are the run's own. This is a
+spot check, not the gate: the doubling rule is judged on all 1,200 episodes.
+
+| | 20k | 40k | 80k |
+|---|---|---|---|
+| mean R_bayes, 0.5 | 1.0233 | 1.0453 | 1.0688 |
+| mean R_bayes, 0.6 | 1.0220 | 1.0434 | 1.0665 |
+| 0.6 − 0.5 per episode, mean ± SE | −0.0013 ± 0.0009 | −0.0019 ± 0.0013 | −0.0023 ± 0.0013 |
+| largest \|0.6 − 0.5\| on one episode | 0.019 | 0.029 | 0.029 |
+
+- Every episode's R changes, since every DART's likelihood does. On average R falls by about 0.2 %, within 1.8 SE of
+  no change.
+- **Convergence in N is unchanged.** The paired relative change per doubling is 2.10 % (0.5) and 2.05 % (0.6)
+  from 20k to 40k, and 2.20 % and 2.17 % from 40k to 80k. On 26 episodes neither doubling passes the rule for
+  either version (bounds 5.5 % and 5.2 %): that is the sample size. So the N that catconv2 chooses with 0.5 carries
+  over to 0.6.
+- **Calibration is unchanged.** The reliability bins pooled over the 26 episodes (46,644 pairs per N) agree
+  between the versions to 0.003 in mean p and 0.018 in frequency, in every decile.
+- **Cost.** Five episodes (0, 25, 50, 75, 150) were also run again with 0.5 (with the memory fix) under the same
+  load. Their rows are identical to the run's, wall times aside. Against those, 0.6 takes 0.97 to 1.07 times as
+  long on the four short episodes and 1.15 times on the long one (1,308 s against 1,137 s); 1.07 times in total.
+  Against the run's own times (25 episodes; 500 is left out, its 0.5 time spans a laptop sleep) the ratio is 1.09
+  (means) and 1.12 (median), but part of that is load: the five 0.5 re-runs themselves took 1.08 times the run's
+  time on four of the five. Plan on 0.6 costing up to about 10 % more than 0.5; the long, many-row episodes pay
+  most, as the tide error adds 5 + (held level minutes) states to each DART's filter and the pair budgets shrink
+  to match.
+- **Memory.** Peak footprint (macOS, spawned worker) median 4.3 GB, largest 6.2 GB; maximum RSS median 3.5 GB,
+  largest 4.4 GB. On the five paired episodes 0.6's footprint is within 0.3 GB of 0.5's, and its RSS 0.2 to 0.9 GB
+  higher. The shrunken pair budgets keep the filter's memory near 0.5's, as intended.
+
+**The SBC re-run with 0.6** is left for the box, on the release season's first 500 episodes: step 5 of the season
+commands below.
+
 ## Check (b)'s within-event DART gap: is it real? (pre-registered 2026-12-20, before the bootstrap)
 
 **The question** (the maintainer, 2026-12-20). Check (b) found the synthetic world's within-event DART spread at
@@ -1314,21 +1395,34 @@ done
 .venv/bin/python -I scripts/v2_generate_season.py catalogue --catalogue-dir raw/v2/catalogue/${TAG}_n160000_s20261219 \
     --store $STORE --zone-int data/v2/discrepancy/discrepancy.json --max-n $N --workers 60 \
     --out raw/v2/catalogue/oracle_catalogue_r14_n${N}_zi.npz
-# 3. a pilot of one episode per worker, then the rest. An episode is a pure function of the seed and its index,
-#    so the pilot's episodes are the season's.
+# 3. the season, W workers from the memory rule below; finished episodes are skipped, so a run can be stopped and
+#    started again (also with another W). An episode is a pure function of the seed and its index.
 GEN=".venv/bin/python -I scripts/v2_generate_season.py generate --season m2t1 --seed <private> --n 2000 \
-    --mode catalogue --catalogue raw/v2/catalogue/oracle_catalogue_r14_n${N}_zi.npz --store $STORE"
-$GEN --start 0 --stop 40 --workers 40 > m2t1_pilot.log 2>&1
-$GEN --start 40 --stop 2000 --workers W > m2t1_gen.log 2>&1
+    --mode catalogue --catalogue raw/v2/catalogue/oracle_catalogue_r14_n${N}_zi.npz --store $STORE --no-dart-te"
+#    (--no-dart-te: the first M2 season is v2-oracle-0.5, as decided; --cap-file F: at most F's number in flight)
+echo 8 > m2t1.cap                                 # raise it as the measured peaks allow (no restart needed)
+$GEN --start 0 --stop 2000 --workers W --cap-file m2t1.cap > m2t1_gen.log 2>&1
 # 4. merge, play the references and the Bayes policy, report, oracle SBC (the first 500 episodes)
 .venv/bin/python -I scripts/v2_generate_season.py merge --season m2t1
 .venv/bin/python -I scripts/v2_season_report.py play --season m2t1 --workers 60
 .venv/bin/python -I scripts/v2_season_report.py report --season m2t1
 .venv/bin/python -I scripts/v2_season_report.py sbc --season m2t1 --max-n 500
+# 5. v2-oracle-0.6 (the release season, the DART tide error): the same worlds (same seed), its first 500 episodes
+#    for the SBC re-run first, then the rest. It costs up to about 10 % more per episode than 0.5 (the spot
+#    check in "v2-oracle-0.6" above).
+REL=".venv/bin/python -I scripts/v2_generate_season.py generate --season m2r1 --seed <private> --n 2000 \
+    --mode catalogue --catalogue raw/v2/catalogue/oracle_catalogue_r14_n${N}_zi.npz --store $STORE --dart-te"
+echo 8 > m2r1.cap
+$REL --start 0 --stop 500 --workers W --cap-file m2r1.cap > m2r1_sbc_gen.log 2>&1
+.venv/bin/python -I scripts/v2_generate_season.py merge --season m2r1
+.venv/bin/python -I scripts/v2_season_report.py sbc --season m2r1 --max-n 500
+$REL --start 500 --stop 2000 --workers W --cap-file m2r1.cap > m2r1_gen.log 2>&1
+.venv/bin/python -I scripts/v2_generate_season.py merge --season m2r1
 ```
 
-During the pilot, watch `free -g` and each worker's peak memory (`VmHWM` in `/proc/<pid>/status`). Its timings are
-in `runs/v2/seasons/m2t1/timing/*.json` (`oracle_s`, `total_s`).
+While it runs, watch `free -g` and each worker's private memory (`Private_Clean` + `Private_Dirty` in
+`/proc/<pid>/smaps_rollup`; `VmHWM` also counts the pages shared with the parent). The timings are in
+`runs/v2/seasons/m2t1/timing/*.json` (`oracle_s`, `total_s`).
 
 **Time per episode.** Measured on the laptop (Apple M4 Pro, 6 workers on 10 performance cores) over the 559 catconv2
 episodes finished by 19:30Z on 2026-12-20: the 8′ store, v2-oracle-0.5, and the nested 20k/40k/80k pass, which
@@ -1360,12 +1454,31 @@ one can add 1 to 4 hours, by N.
 On Linux the workers fork from the parent, which has loaded the store (1.86 GB at 4′) and memory-maps the zone prior
 draws (1.2 GB at 80k rows, 2.4 GB at 160k), so those pages are shared.
 
-- On the laptop each catconv2 worker holds 1.3–3.5 GB. There every worker is spawned and holds its own copy of the
-  0.83 GB 8′ store, so the private part is roughly 0.5–2.7 GB.
-- Run the pilot with 40 workers. Then set W to the smaller of 60 and (115 GB minus the shared pages) divided by the
-  pilot's largest peak: about 40 at a 2.5 GB peak, about 56 at 1.8 GB.
-- Past 32 workers each extra worker shares a core: going from 32 to 64 workers adds about a quarter more
-  throughput, not double.
+**Memory per worker, measured** (2026-12-20, the laptop; catconv2 episodes, 8′ store, 80k rows, one process each).
+"Traced" is tracemalloc's peak of live Python and numpy memory: what a forked worker holds privately, less the
+interpreter (about 0.2 GB). The macOS footprint also counts the worker's own copy of the store and catalogue and
+memory freed but not yet returned, so it overstates the live part.
+
+| Episode (chain oracle time) | v0.5 as run: traced / footprint | with the memory fix (9c16622): traced / footprint |
+|---|---|---|
+| 27 (431 s) | 2.91 / 6.59 GB | 2.28 / 4.94 GB |
+| 104 (1,761 s) | 4.04 / 8.44 GB | 3.21 / 7.10 GB |
+
+- The peak was refine's `eps_integral` (2e7 fine-grid cells per call, about 1 GB of arrays) on top of the stations'
+  filter states. The fix computes the same values row by row in smaller groups, halves the zone-truth batch, resumes
+  from views of a station's state, merges states in place, and frees between stages what the next stage drops.
+  Rows are identical to v0.5's on both episodes, except the diagnostic count `zone_engine/truth_calls`.
+- What remains at the peak is mostly the stations' kept filter states (up to `RESUME_MAX_PAIRS`, 400k pairs, per
+  station): about 2.9 GB in episode 104. A smaller budget would cut it, at the price of refiltering and of results
+  that are no longer bit for bit the same.
+- The 4′ store doubles the unit sources, but a station's filter works on its scenario series (rows × minutes), so
+  the private memory per worker is about the same at 4′.
+
+**Setting W on a shared box** (the lead's rule): W = floor((110 GB − shared − 15 GB reserve) / peak), with the peak
+a worker's largest private memory (the `Private_` lines of `/proc/PID/smaps_rollup`; `VmHWM` also counts the pages
+shared with the parent). At a 3.5 GB peak and about 2 GB shared that is 26. Start the pool at W with `--cap-file` at
+8, and raise the cap after an hour of measured peaks; no restart is needed. Past 32 workers each extra worker shares
+a core: going from 32 to 64 workers adds about a quarter more throughput, not double.
 
 Disk: 2,000 episodes take about 8 GB of event files and discrepancy draws (catconv2's 1,200 take 4.9 GB). The
 oracle tables are about 100 KB an episode.

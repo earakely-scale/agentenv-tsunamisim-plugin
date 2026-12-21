@@ -71,6 +71,15 @@ DART15_FIT_S = 3 * 86400.0     # DART 15-min AR fit window: the 3 days before th
 DART1_FIT_S = 86400.0          # DART 1-min AR fit window (emulated background): the day before the origin
 DART1_LEVEL_N = 15             # event-mode residuals re-levelled on the median of their last 15 samples before the origin
 CHUNK = 2048                   # scenarios per block in the station likelihood
+# v2-oracle-0.6: the DART tide error (docs/v2/realworld.md, "Decision 12, option C": results), the class's fitted
+# parameters in the relative form (multiples of the window's in-sample residual rms; kappa per band amplitude)
+TE_PARAMS_PATH = Path(__file__).resolve().parents[2] / "data" / "v2" / "realdays" / "noise_gate_te.json"
+
+
+def te_params(path: str | Path | None = None) -> dict:
+    """The DART tide-error parameters adopted by the gate (the chosen form's fit)."""
+    fit = json.loads(Path(path or TE_PARAMS_PATH).read_text())["fit"]["dart"]
+    return dict(fit["forms"][fit["chosen"]]["params"])
 
 
 # ======================================================================== the catalogue
@@ -648,6 +657,7 @@ class Stream:
     scale_col: int | None = None # eps column of the gauge's site term (None: scale 1)
     f_g: float = 1.0             # the gauge's fixed site factor
     uplift: bool = False         # subtract the coseismic uplift G(0) (a bottom-pressure sensor rides the seafloor)
+    te: dict | None = None       # the tide error (v2-oracle-0.6, DARTs): {t_end, p0 [6], q, rrms, A_D, A_S}
 
     def to_json(self) -> dict:
         return {"sid": self.sid, "kind": self.kind, "rkind": self.rkind, "row": self.row, "n": int(self.t.size),
@@ -675,8 +685,9 @@ def unit_series(store, rkind: str, row: int, t: np.ndarray, origin: float, uplif
 
 
 def innovation_terms(st: Stream, origin: float) -> dict:
-    """The stream's one-step innovations that involve post-origin samples: index k, availability time (the latest
-    release of samples k-p..k), u_k (the filtered residual) and the filter."""
+    """The stream's one-step innovations that involve post-origin samples (with the tide error, those from t_end on:
+    the samples after the tide fit's data, signal-free before the origin, inform the tide error): index k,
+    availability time (the latest release of samples k-p..k), u_k (the filtered residual) and the filter."""
     p = int(st.model["p"])
     c = np.concatenate([[1.0], -np.asarray(st.model["phi"], np.float64)])
     y = st.e - float(st.model["mean"])
@@ -692,7 +703,8 @@ def innovation_terms(st: Stream, origin: float) -> dict:
         fin &= np.isfinite(yl)
         u += c[l] * np.where(np.isfinite(yl), yl, 0.0)
         av = np.maximum(av, st.release[k - l])
-    keep = fin & (st.t[k] >= origin) & np.isfinite(av)
+    t_from = origin if st.te is None else min(origin, float(st.te["t_end"]))
+    keep = fin & (st.t[k] >= t_from) & np.isfinite(av)
     return {"k": k[keep], "avail": av[keep], "u": u[keep], "c": c, "p": p}
 
 
@@ -773,6 +785,9 @@ def disc_sequence(sts: list[Stream], origin: float) -> dict | None:
     order = np.argsort(seq["lags_k"][:, 0], kind="stable")
     seq = {key: v[order] for key, v in seq.items()}
     seq["avail"] = np.maximum.accumulate(seq["avail"])
+    te = [s.te for s in sts if s.te is not None]
+    if te:                       # (v2-oracle-0.6: a DART's streams share its tide error)
+        seq["te"] = dict(te[0], k_end=round((float(te[0]["t_end"]) - origin) / 60.0))
     return seq
 
 
@@ -944,7 +959,36 @@ def _grid_series(t0: float, step: float, n: int, ts: np.ndarray, vs: np.ndarray,
     return grid, e, r
 
 
-def dart_streams(d, origin: float, t_page: float, horizon: float, row: int, noise_model: dict) -> list[Stream]:
+def dart_tide_error(grid: np.ndarray, e: np.ndarray, pre: np.ndarray, predict, params: dict) -> dict | None:
+    """The tide error's start (v2-oracle-0.6) from the 15-min samples the tide was fitted on (``pre``, finite):
+    t_end is one 15-min step after the last of them (as in the gate, whose fit window ends one step before t_end);
+    rrms is their residual's rms about its mean; A_D, A_S the tide prediction's band amplitudes over them
+    (``realday.tide_band_amplitudes``); p0 and q by ``realday.te_prior``."""
+    ok = pre & np.isfinite(e)
+    if not ok.any():
+        return None
+    f = e[ok]
+    rrms = float(np.sqrt(np.mean((f - f.mean()) ** 2)))
+    tg = grid[ok]
+    A_D, A_S = R.tide_band_amplitudes((tg - tg[-1]) / 3600.0, predict(tg))
+    p0, q = R.te_prior(params, A_D, A_S, rrms)
+    return {"t_end": float(tg[-1]) + 900.0, "p0": [float(x) for x in p0[0]], "q": float(q[0]), "rrms": rrms,
+            "A_D": float(A_D), "A_S": float(A_S)}
+
+
+def fit_noise_bic(x: np.ndarray, kind: str) -> dict:
+    """AR(p) by BIC (``realday.fit_ar_bic``, exact with gaps; v2-oracle-0.6 at DART 15-min samples, as the tide-error
+    gate used it), the innovation sd floored as in ``fit_noise``."""
+    m = dict(R.fit_ar_bic(np.asarray(x, np.float64)))
+    m.pop("bic_by_p", None)
+    sig = float(m["sigma"])
+    m["sigma_fit"] = sig if math.isfinite(sig) else None
+    m["sigma"] = max(sig, SIGMA_FLOOR_M[kind]) if math.isfinite(sig) else SIGMA_FLOOR_M[kind]
+    return m
+
+
+def dart_streams(d, origin: float, t_page: float, horizon: float, row: int, noise_model: dict,
+                 te: dict | None = None) -> list[Stream]:
     """A DART (``tsunamisim_core.data.Dart``) as two streams: standard 15-min samples and whole-minute event-mode
     samples (the emulator's 15-s values between whole minutes are linear interpolations of the whole-minute noise
     and signal, so they carry no information about the scenario that the whole-minute samples do not). Residuals
@@ -957,11 +1001,16 @@ def dart_streams(d, origin: float, t_page: float, horizon: float, row: int, nois
     can end hours before the origin (6-h batches), so its extrapolation is off by about 1.4 cm at the origin
     (median over the catconv season; 4 cm at the 90th percentile), against a 1-min innovation sd near 1 mm. The
     back-filled samples are released with the first event-mode samples (trigger + latency) and carry no signal, so
-    this is causal. ``model["level_m"]`` records the shift."""
+    this is causal. ``model["level_m"]`` records the shift.
+
+    ``te`` (the tide-error parameters, v2-oracle-0.6): the 15-min AR is fitted by BIC, both streams carry the
+    station's tide error (``dart_tide_error``), and the event-mode residuals are not re-levelled: their back-filled
+    samples before the origin are innovations of the tide error instead."""
     from . import dartsim
 
     predict, _method = dart_tide(d, origin, t_page)
     out = []
+    te_st = None
     fin = np.isfinite(d.height)
     m15 = fin & (d.mode == 15.0)
     if m15.any():
@@ -971,9 +1020,14 @@ def dart_streams(d, origin: float, t_page: float, horizon: float, row: int, nois
         e = h - predict(grid)
         pre = (grid < origin) & (rel <= t_page)
         if np.isfinite(e[pre]).sum() >= 5 * AR_ORDER + 5:
-            model = fit_noise(np.where(pre, e, np.nan), "dart15")
+            if te is None:
+                model = fit_noise(np.where(pre, e, np.nan), "dart15")
+            else:
+                model = fit_noise_bic(np.where(pre, e, np.nan), "dart15")
+                te_st = dart_tide_error(grid, e, pre, predict, te)
+                model["te"] = te_st
             out.append(Stream(sid=f"dart15:{d.station}", kind="dart15", rkind="dart", row=row, t=grid, e=e,
-                              release=rel, model=model, uplift=True))
+                              release=rel, model=model, uplift=True, te=te_st))
     mev = fin & (d.mode < 15.0) & (np.abs(np.mod(d.t, 60.0)) < 1e-6) & (d.t <= horizon)
     if mev.any():
         bg_sel = m15 & (d.t < origin) & (d.release <= t_page)
@@ -990,9 +1044,12 @@ def dart_streams(d, origin: float, t_page: float, horizon: float, row: int, nois
             e1 = h - predict(grid)
             pre = np.flatnonzero((grid < origin) & np.isfinite(e1))[-DART1_LEVEL_N:]
             level = float(np.median(e1[pre])) - float(model["mean"]) if pre.size >= DART1_LEVEL_N else 0.0
+            if te_st is not None:
+                level = 0.0
+                model["te"] = te_st
             model["level_m"] = level
             out.append(Stream(sid=f"dart1:{d.station}", kind="dart1", rkind="dart", row=row, t=grid,
-                              e=e1 - level, release=rel, model=model, uplift=True))
+                              e=e1 - level, release=rel, model=model, uplift=True, te=te_st))
     return out
 
 
@@ -1029,10 +1086,10 @@ def visible_rows(rows: list[dict], withheld=("pt",)) -> list[dict]:
 
 
 def streams_from_event(ed, origin: float, t_page: float, horizon: float, rmap: dict, site_table: dict | None,
-                       gauge_cols: dict[str, int], dart_noise: dict) -> list[Stream]:
+                       gauge_cols: dict[str, int], dart_noise: dict, dart_te: dict | None = None) -> list[Stream]:
     """Every station stream of an event directory (``tsunamisim_core.data.EventData``): only agent-visible data and
     published models enter. Stations without a receiver, or without a usable pre-origin noise window, are left out
-    (``streams_report`` lists them)."""
+    (``streams_report`` lists them). ``dart_te``: the DART tide-error parameters (v2-oracle-0.6; ``dart_streams``)."""
     from . import prior
 
     out = []
@@ -1050,7 +1107,7 @@ def streams_from_event(ed, origin: float, t_page: float, horizon: float, rmap: d
         if row is None:
             continue
         nm = dart_noise.get("stations", {}).get(name) or dart_noise["pooled"]
-        out.extend(dart_streams(d, origin, t_page, horizon, row, nm))
+        out.extend(dart_streams(d, origin, t_page, horizon, row, nm, dart_te))
     return out
 
 

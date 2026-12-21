@@ -25,8 +25,28 @@ def series(R=4, K=240, seed=0):
     return X
 
 
-def dense_loglik(X, T, p, lags, coef, u, sigma, m_):
-    """log sum_tau P(tau) N(u[:m]; V_tau, sigma^2 I + H_tau Lam_tau H_tau^T), relative to N(u[:m]; 0, sigma^2 I)."""
+def dense_te_cov(lags, coef, k_end, p0, q, m_):
+    """The tide error's covariance of the first m_ innovations (v2-oracle-0.6), built from its definition: the static
+    five through ``realday.te_basis`` and the level as a random walk from k_end (cov var0 + q min(s, t) / 60 h)."""
+    from tsunamisim_v2 import realday as R
+
+    lags = lags[:m_]
+    coef = np.broadcast_to(np.asarray(coef, float), lags.shape)
+    B = R.te_basis(((lags - k_end) / 60.0).ravel()).reshape(lags.shape + (6,))
+    H5 = np.einsum("il,ilj->ij", coef, B[..., 1:])
+    ks = np.unique(lags[lags >= k_end])
+    Hl = np.zeros((m_, ks.size))
+    for lag in range(lags.shape[1]):
+        on = lags[:, lag] >= k_end
+        Hl[np.flatnonzero(on), np.searchsorted(ks, lags[on, lag])] += coef[on, lag]
+    mn = np.minimum.outer(ks, ks) - k_end
+    Sl = p0[0] + q * mn / 60.0
+    return H5 @ np.diag(p0[1:]) @ H5.T + Hl @ Sl @ Hl.T
+
+
+def dense_loglik(X, T, p, lags, coef, u, sigma, m_, te_cov=None):
+    """log sum_tau P(tau) N(u[:m]; V_tau, sigma^2 I + H_tau Lam_tau H_tau^T), relative to N(u[:m]; 0, sigma^2 I)
+    (``te_cov``: plus the tide error's covariance in both)."""
     taus = Dz.tau_support(p, float(T.max()))
     lpt = Dz.tau_logpmf(p, T, taus)
     jmin = (lags.min() - Dz.RAMP_MIN) // Dz.BLOCK_MIN - 1
@@ -70,6 +90,14 @@ def dense_loglik(X, T, p, lags, coef, u, sigma, m_):
                             Hx[i, np.searchsorted(ks, k[i])] += coef[lag] * kap[i] * env[i]
                 C = C + Hx @ Sx @ Hx.T
             res = u[:m_] - V
+            if te_cov is not None:
+                C = C + te_cov
+                C0 = sigma ** 2 * np.eye(m_) + te_cov
+                _, ld = np.linalg.slogdet(C)
+                _, ld0 = np.linalg.slogdet(C0)
+                ll.append(-0.5 * (res @ np.linalg.solve(C, res) + ld) + 0.5 * (u[:m_] @ np.linalg.solve(C0, u[:m_])
+                                                                                + ld0))
+                continue
             _, ld = np.linalg.slogdet(C)
             ll.append(-0.5 * (res @ np.linalg.solve(C, res) + ld) + 0.5 * (u[:m_] @ u[:m_] / sigma ** 2
                                                                             + m_ * math.log(sigma ** 2)))
@@ -134,6 +162,64 @@ def test_filter_with_the_residual_on_interleaved_streams():
     inc = Dz.station_loglik(X, T, PR, lags, coef, u, 0.004, prune_nats=np.inf)
     ref = dense_loglik(X, T, PR, lags, coef, u, 0.004, lags.shape[0])
     assert np.allclose(inc.sum(axis=1), ref, atol=1e-8, rtol=1e-10)
+
+
+TE_P0 = np.array([0.02, 0.03, 0.006, 0.005, 0.007, 0.004]) ** 2      # (level, d, a_D, b_D, a_S, b_S) variances
+TE_Q = 0.004                                                          # the level's random-walk variance per hour
+
+
+@pytest.mark.parametrize("step,coef,n_s,k0,k_end", [(1, [1.0, -0.5, 0.2], 200, -40, -25), (1, [1.0], 160, -10, 0),
+                                                    (15, [1.0, -0.4, 0.1], 30, -300, -200),
+                                                    (15, [1.0, -0.4, 0.1, 0.05, -0.02], 30, -300, -120)])
+@pytest.mark.parametrize("params", ["plain", "residual"])
+def test_filter_with_the_tide_error_equals_the_dense_marginal_likelihood(step, coef, n_s, k0, k_end, params):
+    """v2-oracle-0.6: the tide error (static five and the random-walk level, from k_end) in the filter, started from
+    the reference's state where the signal begins, against the dense Gaussian marginal; increments are relative to
+    the tide error alone, whose own log-likelihood is the dense one too."""
+    pp = P if params == "plain" else PR
+    rng = np.random.default_rng(100 + step + len(coef))
+    X = series()
+    T = Dz.arrival_index(X)
+    ks = k0 + step * np.arange(n_s)
+    p_ = len(coef) - 1
+    lags = np.stack([ks[p_:] - step * lag for lag in range(p_ + 1)], axis=1)
+    u = rng.normal(0, 0.01, lags.shape[0])
+    sig = 0.004
+    te = Dz.te_reference(lags, np.asarray(coef), u, sig, k_end, TE_P0, TE_Q)
+    n = lags.shape[0]
+    C0 = sig ** 2 * np.eye(n) + dense_te_cov(lags, coef, k_end, TE_P0, TE_Q, n)
+    _, ld0 = np.linalg.slogdet(C0)
+    assert np.isclose(te["loglik"], -0.5 * (u @ np.linalg.solve(C0, u) + ld0 + n * math.log(2 * math.pi)),
+                      atol=1e-8, rtol=1e-10)
+    inc = Dz.station_loglik(X, T, pp, lags, np.asarray(coef), u, sig, prune_nats=np.inf, te=te)
+    for m_ in (n // 3, n):
+        ref = dense_loglik(X, T, pp, lags, np.asarray(coef), u, sig, m_,
+                           te_cov=dense_te_cov(lags, coef, k_end, TE_P0, TE_Q, m_))
+        assert np.allclose(inc[:, :m_].sum(axis=1), ref, atol=1e-8, rtol=1e-10)
+
+
+def test_tide_error_filter_resumes_and_merges():
+    """With the tide error: two chunks of rows filtered over a prefix, merged and resumed over the rest, give the
+    one-pass increments (the oracle's stage-to-stage path); a scenario-free row gets 0 (up to rounding)."""
+    rng = np.random.default_rng(7)
+    X = series(R=6)
+    X[2] = 0.0
+    T = Dz.arrival_index(X)
+    ks = -30 + np.arange(180)
+    coef = np.array([1.0, -0.5, 0.2])
+    lags = np.stack([ks[2:] - lag for lag in range(3)], axis=1)
+    u = rng.normal(0, 0.01, lags.shape[0])
+    te = Dz.te_reference(lags, coef, u, 0.004, -12, TE_P0, TE_Q)
+    full = Dz.station_loglik(X, T, PR, lags, coef, u, 0.004, prune_nats=np.inf, te=te)
+    assert np.allclose(full[2], 0.0, atol=1e-12)     # (in a chunk with signal: 0 up to the two filters' rounding)
+    h = 120
+    s1, s2 = {}, {}
+    a1 = Dz.station_loglik(X[:3], T[:3], PR, lags[:h], coef, u[:h], 0.004, prune_nats=np.inf, save=s1, te=te)
+    a2 = Dz.station_loglik(X[3:], T[3:], PR, lags[:h], coef, u[:h], 0.004, prune_nats=np.inf, save=s2, te=te)
+    mg = Dz.merge_states([s1, s2], [3, 3])
+    b = Dz.station_loglik(X, T, PR, lags, coef, u, 0.004, prune_nats=np.inf, resume=mg, te=te)
+    got = np.concatenate([a1, a2])[:, :h].sum(axis=1) + b.sum(axis=1)
+    assert np.allclose(got, full.sum(axis=1), atol=1e-9, rtol=1e-10)
 
 
 def test_residual_draws_have_the_model_variance():

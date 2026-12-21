@@ -1,4 +1,5 @@
-"""The Tier-1 oracle with the zone residual integrated (v2-oracle-0.5; docs/v2/oracle.md, "Amendment 1").
+"""The Tier-1 oracle with the zone residual integrated (v2-oracle-0.6: 0.5 plus the DART tide error; docs/v2/oracle.md,
+"Amendment 1" and "v2-oracle-0.6").
 
 The source is a catalogue row (exact enumeration over the first N rows, staged with the 50-nat pruning of
 ``oracle.run_episode_nested``). The zone-level randomness is not carried by the row: every gauge's site term eps ~
@@ -52,7 +53,8 @@ from scipy.special import log_ndtr
 from . import discrepancy as Dz
 from . import oracle as O
 
-VERSION = "v2-oracle-0.5"
+VERSION = "v2-oracle-0.6"
+VERSION_NO_TE = "v2-oracle-0.5"   # run_episode with dart_te=False
 EPS_TOL = 0.005               # nats: the Chebyshev tail allowed in log L(eps) at any minute of a stage
 EPS_LEVELS = (3, 5, 9, 17, 33, 65, 129)
 NEW_LEVEL = 3                 # a row new to a gauge starts with 3 nodes on the prior interval
@@ -410,6 +412,7 @@ def _cum_at_cols(inc: np.ndarray, last_idx: np.ndarray, i0: int = 0, base: np.nd
     return out
 
 
+DART_TE = True                # v2-oracle-0.6: the tide error at DARTs (oracle.dart_streams; discrepancy.te_reference)
 PAIR_CHUNK = 50_000           # (pseudo-row, shift) pairs per filter call (memory)
 RESUME_MAX_PAIRS = 400_000    # a station's filter state is kept between stages only up to this many pairs; above it,
                               # the next stage filters the station's rows from the origin again (same result)
@@ -437,6 +440,17 @@ class StationInt:
         self.st0 = sts[0]
         self.key = O.station_key(sts[0])
         self.seq = O.disc_sequence(sts, origin)
+        # the tide error alone through the station's innovations (v2-oracle-0.6, DARTs), and the pair budgets scaled
+        # by the state's size (the filter's memory goes as pairs x states^2): the blocks and residual minutes, plus
+        # the static five and the level minutes
+        self.te, self.pair_scale = None, 1.0
+        if self.seq is not None and "te" in self.seq:
+            t = self.seq["te"]
+            self.te = Dz.te_reference(self.seq["lags_k"], self.seq["coef"], self.seq["u"], self.seq["sigma"],
+                                      int(t["k_end"]), t["p0"], float(t["q"]))
+            nl = int(self.seq["lags_k"].shape[1])
+            ns0 = 2 * Dz.window_size(self.seq["lags_k"]) + (nl if p.residual_on() else 0)
+            self.pair_scale = (ns0 / (ns0 + Dz.TE_STATIC + nl)) ** 2
         U = store.G[self.st0.rkind][:, self.st0.row, :]          # a view of the store (float32)
         if self.st0.uplift:
             U = U - U[:, :1]
@@ -490,8 +504,8 @@ class StationInt:
         ``PAIR_CHUNK`` pairs at a time. Returns (F [n_ps, C] cumulative at the stage's columns, total [n_ps], the
         merged state or None, started [n_ps] bool)."""
         n_ps = ps_rows.size
-        per = max(1, PAIR_CHUNK // self.taus.size)
-        keep_state = n_ps * self.taus.size <= RESUME_MAX_PAIRS
+        per = max(1, int(PAIR_CHUNK * self.pair_scale) // self.taus.size)
+        keep_state = n_ps * self.taus.size <= RESUME_MAX_PAIRS * self.pair_scale
         sq = self.seq
         F = np.zeros((n_ps, last_idx.size))
         tot = np.zeros(n_ps)
@@ -525,7 +539,7 @@ class StationInt:
                     rs = Dz.resume_subset(resume, np.arange(a, b))
             inc = Dz.station_loglik(X, T, self.p, sq["lags_k"][:n_use], sq["coef"][:n_use], sq["u"][:n_use],
                                     sq["sigma"][:n_use], self.taus, lpt, prune_nats=KF_PRUNE, snap_at=snaps,
-                                    resume=rs, save=sv)
+                                    resume=rs, save=sv, te=self.te)
             self.calls += 1
             if not sv.get("started"):
                 continue
@@ -593,7 +607,7 @@ class StationInt:
         if n_old == 0:
             self.state = sv
         elif self.state is not None and sv is not None and \
-                (n_old + add["row"].size) * self.taus.size <= RESUME_MAX_PAIRS:
+                (n_old + add["row"].size) * self.taus.size <= RESUME_MAX_PAIRS * self.pair_scale:
             self.state = Dz.merge_states([self.state, sv], [n_old, add["row"].size], consume=True)
         else:
             self.state = None
@@ -1665,11 +1679,12 @@ def zone_streams_of(zones: list[dict], streams: list[O.Stream]) -> dict[int, O.S
 def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, rmap: dict, site_table: dict | None,
                 dart_noise: dict, t_start: float, horizon: float, disc: dict, zprior, zones: list[dict],
                 sizes=None, prune_nats: float = PRUNE_NATS, stages_min=STAGES_MIN, layer: dict | None = None,
-                seed: int = 0, log=None) -> tuple[dict[int, O.OracleResult], list[dict]]:
+                seed: int = 0, log=None, dart_te: bool | None = None) -> tuple[dict[int, O.OracleResult], list[dict]]:
     """The integrated oracles of one episode over the first N rows of a zone-int catalogue (``cat.meta["zone_int"]``)
     for every N in ``sizes``, from one staged pass (``oracle.run_episode_nested``'s pruning: a row leaves an oracle
     at a stage's end once its log posterior is ``prune_nats`` below that oracle's best). ``seed``: the episode's
-    seed of the conditional zone draws. Returns ({N: OracleResult}, a log per stage)."""
+    seed of the conditional zone draws. ``dart_te``: the DART tide error (v2-oracle-0.6; False: 0.5; None: DART_TE).
+    Returns ({N: OracleResult}, a log per stage)."""
     from . import prior
 
     t_wall = time.perf_counter()
@@ -1684,7 +1699,9 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
     sizes = sorted({int(n) for n in (sizes or [cat.n])})
     if sizes[0] < 1 or sizes[-1] > cat.n:
         raise ValueError(f"sizes {sizes} outside 1..{cat.n}")
-    streams = O.streams_from_event(ed, origin, t_start, horizon, rmap, site_table, {}, dart_noise)
+    te_on = DART_TE if dart_te is None else bool(dart_te)
+    dart_te = O.te_params() if te_on else None
+    streams = O.streams_from_event(ed, origin, t_start, horizon, rmap, site_table, {}, dart_noise, dart_te)
     groups: dict[str, list[O.Stream]] = {}
     for st in streams:
         groups.setdefault(O.station_key(st), []).append(st)
@@ -1866,12 +1883,13 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
     for n in sizes:
         tb = {k: acc[n][k].astype(np.float32) for k in (*O.TABLE_KEYS, "p_se")}
         tb["ess"] = ess[n]
-        meta = {"oracle_version": VERSION, "catalogue": cat.tag, "catalogue_n": n, "catalogue_digest": cat.digest(),
+        meta = {"oracle_version": VERSION if te_on else VERSION_NO_TE, "catalogue": cat.tag, "catalogue_n": n, "catalogue_digest": cat.digest(),
                 "n_streams": len(streams), "streams": [s.to_json() for s in streams],
                 "n_comcat_rows": len(rows),
                 "final_error_layer": ({k: float(layer[k]) for k in O.MS.FINAL_KEYS} if O.MS.layer_on(layer)
                                       else None),
-                "discrepancy": disc["version"], "zone_int": zi, "tables": "integrated zone residual",
+                "discrepancy": disc["version"], "dart_tide_error": dart_te, "zone_int": zi,
+                "tables": "integrated zone residual",
                 "prune_nats": prune_nats, "seed": int(seed), "stages": stage_log,
                 "eps_quadrature": {"tol_nats": EPS_TOL, "levels": list(EPS_LEVELS), "local_k": LOCAL_K,
                                    "tail_over": tail_over, "quad_over": quad_over},

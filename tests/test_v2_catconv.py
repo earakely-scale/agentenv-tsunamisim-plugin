@@ -86,3 +86,15 @@ def test_n_choice_moves_to_2n_star_when_the_threat_stratum_bound_is_wide_and_2n_
     assert cc.report(tmp_path)["rule"]["N"] == 20
     (tmp_path / "cost.json").write_text(json.dumps({"runs": [{"index": 0, "size": 20, "seconds": 90.0}]}))
     assert cc.report(tmp_path)["rule"]["N"] == 10
+
+
+def test_report_refuses_rows_from_two_oracle_versions(cc, tmp_path):
+    """A row written before 0.6 has no oracle_version; one report never pools two oracles."""
+    base = np.linspace(1.0, 2.0, 6)
+    write_rows(tmp_path, {s: base for s in SIZES})
+    cc.report(tmp_path)                                          # none recorded: one version
+    p = min((tmp_path / "rows").glob("*.json"))
+    row = json.loads(p.read_text())
+    p.write_text(json.dumps({**row, "oracle_version": "v2-oracle-0.6"}))
+    with pytest.raises(SystemExit, match="more than one oracle version"):
+        cc.report(tmp_path)

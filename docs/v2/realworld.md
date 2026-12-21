@@ -414,6 +414,8 @@ So DARTs adopt TE, and gauges keep AR(2).
 - The first M2 season runs with v2-oracle-0.5 (AR(2) at DARTs) and is labelled so. The release season is regenerated
   with 0.6.
 
+The oracle as built, its tests, the spot check and the cost are in [oracle.md](oracle.md), "v2-oracle-0.6".
+
 ## 2. DART emulator
 
 ### What it does
