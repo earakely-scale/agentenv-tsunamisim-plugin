@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "agentenv-tsunamisim"
 version = "0.1.0"
-description = "TsunamiSimEnv: work the Pacific Tsunami Warning Center desk on real events, replayed on their real clock, an AgentEnv environment"
+description = "TsunamiSimEnv: work the Pacific Tsunami Warning Center desk through simulated tsunami events and real ones replayed on their real clock, an AgentEnv environment"
 requires-python = ">=3.11"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
@@ -28,7 +28,7 @@ tsunamisim-env = "agentenv_tsunamisim.server:main"
 tsunamisim = "agentenv_tsunamisim.cli:tsunamisim"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/tsunamisim_core", "src/agentenv_tsunamisim"]
+packages = ["src/tsunamisim_core", "src/tsunamisim_v2", "src/agentenv_tsunamisim"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "data" = "tsunamisim_core/data"
