@@ -105,10 +105,17 @@ def _mag_rank(v: dict) -> int:
     return _MAG_RANK.get(str(v.get("mag_type") or "").lower(), 0)
 
 
+NOT_HYPOCENTRE = ("moment-tensor", "finite-fault")
+
+
 def current_source(s: Session) -> dict | None:
     """The released solution with the most reliable magnitude type (W-phase/moment magnitudes over Mi/Mwp over local
     magnitudes, which saturate), latest first within a type; location and time from the latest hypocentre; and the
-    mechanism of the latest released moment tensor."""
+    mechanism of the latest released moment tensor.
+
+    Location: the latest released hypocentre (an origin product), else the latest moment-tensor centroid, else the
+    event. Origin time: the latest hypocentre's, else the event's; never a moment tensor's or a finite fault's (a
+    finite fault's ComCat origin time is date-only, 00:00:00Z, which put every ETA hours early)."""
     vis = s.visible_comcat()
     cand = [v for v in vis if v.get("mag") is not None and v.get("lat") is not None]
     base = max(cand, key=lambda v: (_mag_rank(v), v["_release"]), default=None)
@@ -117,11 +124,13 @@ def current_source(s: Session) -> dict | None:
     mech = next((v for v in reversed(vis) if v.get("strike") is not None), None)
     # Location and time from the latest hypocentre (an origin product), not a moment-tensor centroid, as warning
     # centres compute travel times from the hypocentre; the magnitude is the latest one released.
-    # Finite-fault products carry a date-only origin time (00:00:00Z) in ComCat, so they never serve as the hypocentre.
-    hypo = next((v for v in reversed(vis) if v.get("lat") is not None
-                 and v.get("product") not in ("moment-tensor", "finite-fault")), base)
-    return {"lat": hypo["lat"], "lon": hypo["lon"], "depth_km": hypo["depth_km"], "mag": base["mag"],
-            "mag_type": base.get("mag_type"), "origin_utc": hypo.get("origin_utc") or s.event["origin_utc"],
+    hypo = next((v for v in reversed(vis) if v.get("lat") is not None and v.get("product") not in NOT_HYPOCENTRE),
+                None)
+    loc = hypo or next((v for v in reversed(vis) if v.get("lat") is not None and v.get("product") == "moment-tensor"),
+                       None) or s.event
+    origin = (hypo.get("origin_utc") if hypo else None) or s.event["origin_utc"]
+    return {"lat": loc["lat"], "lon": loc["lon"], "depth_km": loc["depth_km"], "mag": base["mag"],
+            "mag_type": base.get("mag_type"), "origin_utc": origin,
             "strike": mech["strike"] if mech else None, "dip": mech["dip"] if mech else None,
             "rake": mech["rake"] if mech else None, "release_utc": base["release_utc"],
             "source": base.get("source"), "product": base.get("product")}
