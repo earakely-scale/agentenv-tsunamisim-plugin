@@ -48,16 +48,15 @@ from pathlib import Path
 
 import numpy as np
 import scipy.sparse as sp
-from scipy.special import erfc
 
 from tsunamisim_core import scoring
-from tsunamisim_core.data import iso_to_epoch
+from tsunamisim_core.data import iso_to_epoch  # noqa: F401 - re-exported (refine.py uses O.iso_to_epoch)
 
 from . import discrepancy as Dz
 from . import magstream as MS
 from . import realday as R
 
-ORACLE_VERSION = "v2-oracle-0.3"
+ORACLE_VERSION = "v2-oracle-0.8-plain"   # the plain oracle (0.3) with round 2's DART transient rows (Gaussian gauges)
 TABLE_KEYS = ("a1", "a2", "a3", "apost", "b", "p")
 THETA = scoring.THETA
 LEAD_BINS_MIN = ((1, 15), (16, 30), (31, 60))
@@ -99,6 +98,18 @@ def gauge_mix_of(gm: dict | None, gauge_id: str) -> dict | None:
     g = gm["gauges"].get(gauge_id) or gm["pooled"]
     return {"lam": gm["lam"], "w_pre": gm["w_pre"], "bands_min": gm["bands_min"], "classes_f5": gm["classes_f5"],
             "w_post": g["w_post"]}
+
+
+def gauge_mix_terms(mx: dict | None, lags_k: np.ndarray) -> dict:
+    """A gauge stream's mixture terms per innovation for ``disc_sequence`` (v2-oracle-0.8; ``fit_noise``'s
+    ``model["mix"]``): the log weights of each innovation's lead band, by its newest sample's minute (lags_k[:, 0]),
+    and the scales. {} without the mixture."""
+    if mx is None:
+        return {}
+    wp = np.log(np.maximum(np.asarray(mx["w_post"], np.float64), 1e-300))
+    band = np.clip(np.searchsorted(np.asarray(mx["bands_min"], np.float64), lags_k[:, 0], side="right") - 1, 0,
+                   wp.shape[0] - 1)
+    return {"mix_logw": wp[band], "mix_lam": np.asarray(mx["lam"], np.float64)}
 
 
 def te_params(path: str | Path | None = None) -> dict:
@@ -327,342 +338,25 @@ def bayes_levels(ec: np.ndarray) -> np.ndarray:
     return np.argmin(ec, axis=1).astype(np.int8)
 
 
-# ======================================================================== the magnitude stream, vectorised
+# ======================================================================== the magnitude stream
 
-_SQRT2 = math.sqrt(2.0)
-_LOG_SQRT_2PI = math.log(math.sqrt(2.0 * math.pi))
-
-
-def _phi_v(x):
-    return 0.5 * erfc(-np.asarray(x, dtype=np.float64) / _SQRT2)
-
-
-def _norm_logpdf_v(x, mu, s):
-    s = np.asarray(s, dtype=np.float64)
-    return -0.5 * ((np.asarray(x, np.float64) - mu) / s) ** 2 - np.log(s) - _LOG_SQRT_2PI
-
-
-def _delay_cdf_v(t: float, d: dict, mw: np.ndarray) -> np.ndarray:
-    if t <= 0:
-        return np.zeros_like(mw)
-    sh = d["beta"] * (mw - MS.MW_REF)
-    lt = math.log(t)
-    out = np.zeros_like(mw)
-    for c in d["components"]:
-        out = out + c["w"] * _phi_v((lt - c["mu"] - sh) / c["sigma"])
-    return out
-
-
-def _delay_logpdf_v(t: float, d: dict, mw: np.ndarray) -> np.ndarray:
-    sh = d["beta"] * (mw - MS.MW_REF)
-    lt = math.log(t)
-    p = np.zeros_like(mw)
-    for c in d["components"]:
-        p = p + c["w"] * np.exp(_norm_logpdf_v(lt, c["mu"] + sh, c["sigma"]))
-    return np.log(np.maximum(p, 1e-300)) - lt
-
-
-def _log_rounded_v(m: float, mu: np.ndarray, s: np.ndarray, res: float) -> np.ndarray:
-    if res < 0.01:
-        return _norm_logpdf_v(m, mu, s) + math.log(res)
-    p = _phi_v((m + res / 2 - mu) / s) - _phi_v((m - res / 2 - mu) / s)
-    return np.log(np.maximum(p, 1e-300))
-
-
-def _round_res_v(x: np.ndarray, res: float) -> np.ndarray:
-    return np.round(np.rint(x / res) * res, 4 if res < 0.01 else 1)
-
-
-def _log_first_mag_v(mag: float, mw: np.ndarray, m: dict, res: float) -> np.ndarray:
-    sd = m["sigma"] * np.exp(m.get("gamma", 0.0) * (mw - MS.MW_REF))
-    lp = _log_rounded_v(mag, mw + m["a"] + m["b"] * (mw - MS.MW_REF), sd, res)
-    pe = MS._p_exact(m, res)
-    if pe <= 0.0:
-        return lp
-    point = (np.abs(mag - _round_res_v(mw, res)) < 1e-6).astype(np.float64)
-    return np.log(np.maximum(pe * point + (1 - pe) * np.exp(lp), 1e-300))
-
-
-def _wrap180_v(a):
-    return np.mod(np.asarray(a, np.float64) + 180.0, 360.0) - 180.0
-
-
-def _row_location_v(row: dict, p: dict, cat: Catalogue, mech_sd: dict) -> np.ndarray:
-    kind = row["product"]
-    loc = p["location"].get(kind) or p["location"].get("origin")
-    if loc is None or row.get("lat") is None:
-        return np.zeros(cat.n)
-    ref = cat.hypo if kind == "origin" else cat.centroid
-    lat0, lon0 = ref[:, 0], ref[:, 1]
-    dn = np.radians(row["lat"] - lat0) * 6371.0
-    de = np.radians(_wrap180_v(row["lon"] - lon0)) * 6371.0 * np.cos(np.radians(0.5 * (row["lat"] + lat0)))
-    s = loc["sd_horizontal_km"]
-    lp = _norm_logpdf_v(dn, 0.0, s) + _norm_logpdf_v(de, 0.0, s)
-    if row.get("depth_km") is not None:
-        lp = lp + _norm_logpdf_v(row["depth_km"] - ref[:, 2], loc["depth_bias_km"], loc["sd_depth_km"])
-    if kind == "moment-tensor" and row.get("strike") is not None:
-        lp = lp + _norm_logpdf_v(_wrap180_v(row["strike"] - cat.mech[:, 0]), 0.0, mech_sd["sd_strike"])
-        lp = lp + _norm_logpdf_v(row["dip"] - cat.mech[:, 1], 0.0, mech_sd["sd_dip"])
-        lp = lp + _norm_logpdf_v(_wrap180_v(row["rake"] - cat.mech[:, 2]), 0.0, mech_sd["sd_rake"])
-    return lp
-
-
-def _channel_static(c: str, rel: list, cat: Catalogue, params: dict) -> np.ndarray:
-    """The part of ``magstream.logpdf`` of one channel with releases that does not depend on t."""
-    p = params["channels"][c]
-    mw = cat.mw
-    res = p["resolution"]
-    fu = _delay_cdf_v(MS.HORIZON_MIN, p["delay"], mw)
-    lp = math.log(p["presence"]) + _delay_logpdf_v(rel[0].delay_min, p["delay"], mw) - np.log(fu)
-    prev = None
-    for k, r in enumerate(rel):
-        if k == 0:
-            lp = lp + _log_first_mag_v(r.mag, mw, p["mag_first"], res)
-        else:
-            g = r.delay_min - rel[k - 1].delay_min
-            lp = lp + (math.log(p["continue"]) + MS._logpdf_norm(math.log(g / rel[k - 1].delay_min), p["gap"]["mu"],
-                                                                 p["gap"]["sigma"]) - math.log(g)
-                       - math.log(MS._gap_sf(MS.GAP_MIN, rel[k - 1].delay_min, p["gap"])))
-            m = p["mag_next"]
-            lp = lp + _log_rounded_v(r.mag, mw + m["rho"] * (prev - mw), np.full_like(mw, m["tau"]), res)
-        prev = r.mag
-        lp = lp + math.log(max(1e-12, p["mag_types"].get(r.mag_type, 0.0)))
-        lp = lp + math.log(max(1e-12, p["patterns"].get(r.pattern, 0.0)))
-        for row in r.rows:
-            lp = lp + _row_location_v(row, p, cat, params["mechanism"])
-    return lp
-
-
-def _channel_trailing(rel: list, tmin: float, p: dict) -> float:
-    last = rel[-1].delay_min
-    if tmin - last > MS.GAP_MIN:
-        sf = MS._gap_sf(tmin - last, last, p["gap"]) / MS._gap_sf(MS.GAP_MIN, last, p["gap"])
-        return math.log(max(1e-300, (1 - p["continue"]) + p["continue"] * sf))
-    return 0.0
+MW_GRID_PER_SD = MS.MW_GRID_PER_SD     # the final-solution layer's quadrature (magstream.mw_grid)
+MW_KERNEL_SD = MS.MW_KERNEL_SD
+mw_grid = MS.mw_grid
 
 
 def comcat_loglik(rows: list[dict], cat: Catalogue, params: dict, origin: float, times: np.ndarray,
                   layer: dict | None = None) -> np.ndarray:
-    """log p(ComCat rows released by t | scenario i) for every catalogue scenario and every t in ``times``.
+    """log P(ComCat rows released by t | scenario i) for every catalogue scenario and every t in ``times``.
 
-    With no final-solution layer this is exactly ``magstream.logpdf(rows, scenario_i, params, t)`` (the tests check
-    it), computed once per set of visible rows. With a layer (decision 15) the released solutions scatter around a
-    hidden final solution F = scenario + delta, delta ~ N(0, diag(layer)), and this is the exact marginal
-    log E_delta[p(rows | F)] (``_comcat_loglik_layer``)."""
-    if MS.layer_on(layer):
-        return _comcat_loglik_layer(rows, cat, params, origin, times, layer)
-    times = np.asarray(times, np.float64)
-    out = np.zeros((cat.n, times.size))
-    rel_t = np.array(sorted(iso_to_epoch(r["release_utc"]) for r in rows), dtype=np.float64)
-    state = np.searchsorted(rel_t, times, side="right")
-    mw = cat.mw
-    fus = {c: _delay_cdf_v(MS.HORIZON_MIN, params["channels"][c]["delay"], mw) for c in MS.CHANNELS}
-    for s in np.unique(state):
-        cols = np.flatnonzero(state == s)
-        t_any = float(times[cols[0]])
-        by = MS._releases_by_channel(rows, origin, t_any)
-        static = np.zeros(cat.n)
-        empty, full = [], []
-        for c in MS.CHANNELS:
-            rel = by.get(c, [])
-            if rel:
-                static = static + _channel_static(c, rel, cat, params)
-                full.append((c, rel))
-            else:
-                empty.append(c)
-        for j in cols:
-            tmin = (float(times[j]) - origin) / 60.0
-            col = static.copy()
-            for c in empty:
-                p = params["channels"][c]
-                col += np.log(np.maximum(1e-300, (1 - p["presence"]) + p["presence"]
-                                         * (1 - _delay_cdf_v(tmin, p["delay"], mw) / fus[c])))
-            for c, rel in full:
-                col += _channel_trailing(rel, tmin, params["channels"][c])
-            out[:, j] = col
-    return out
-
-
-# ------------------------------------------------------------------------ the final-solution layer (decision 15)
-
-MW_GRID_PER_SD = 32          # Mw quadrature: grid step sd_mw / 32
-MW_KERNEL_SD = 8.0           # and the Gaussian kernel cut at 8 sd
-
-
-def _channel_mw_terms(c: str, rel: list, mw: np.ndarray, params: dict) -> np.ndarray:
-    """The Mw-dependent part of a channel with releases: presence, first delay (truncated at 24 h), magnitudes."""
-    p = params["channels"][c]
-    res = p["resolution"]
-    lp = (math.log(p["presence"]) + _delay_logpdf_v(rel[0].delay_min, p["delay"], mw)
-          - np.log(_delay_cdf_v(MS.HORIZON_MIN, p["delay"], mw)))
-    prev = None
-    for k, r in enumerate(rel):
-        if k == 0:
-            lp = lp + _log_first_mag_v(r.mag, mw, p["mag_first"], res)
-        else:
-            m = p["mag_next"]
-            lp = lp + _log_rounded_v(r.mag, mw + m["rho"] * (prev - mw), np.full_like(mw, m["tau"]), res)
-        prev = r.mag
-    return lp
-
-
-def _channel_const_terms(rel: list, p: dict) -> float:
-    """The part of a channel with releases that no scenario changes: gaps, magnitude types, row patterns."""
-    lp = 0.0
-    for k, r in enumerate(rel):
-        if k > 0:
-            g = r.delay_min - rel[k - 1].delay_min
-            lp += (math.log(p["continue"]) + MS._logpdf_norm(math.log(g / rel[k - 1].delay_min), p["gap"]["mu"],
-                                                             p["gap"]["sigma"]) - math.log(g)
-                   - math.log(MS._gap_sf(MS.GAP_MIN, rel[k - 1].delay_min, p["gap"])))
-        lp += math.log(max(1e-12, p["mag_types"].get(r.mag_type, 0.0)))
-        lp += math.log(max(1e-12, p["patterns"].get(r.pattern, 0.0)))
-    return lp
-
-
-def _offsets_v(lat, lon, lat0: np.ndarray, lon0: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    dn = np.radians(lat - lat0) * 6371.0
-    de = np.radians(_wrap180_v(lon - lon0)) * 6371.0 * np.cos(np.radians(0.5 * (lat + lat0)))
-    return dn, de
-
-
-def _origin_location_v(row: dict, p: dict, cat: Catalogue) -> np.ndarray:
-    """An origin row's location terms (around the hypocentre, which the layer does not move)."""
-    loc = p["location"].get("origin")
-    if loc is None or row.get("lat") is None:
-        return np.zeros(cat.n)
-    dn, de = _offsets_v(row["lat"], row["lon"], cat.hypo[:, 0], cat.hypo[:, 1])
-    s = loc["sd_horizontal_km"]
-    lp = _norm_logpdf_v(dn, 0.0, s) + _norm_logpdf_v(de, 0.0, s)
-    if row.get("depth_km") is not None:
-        lp = lp + _norm_logpdf_v(row["depth_km"] - cat.hypo[:, 2], loc["depth_bias_km"], loc["sd_depth_km"])
-    return lp
-
-
-def _solution_terms_layer(sol_rows: list[tuple[dict, dict]], cat: Catalogue, mech_sd: dict,
-                          layer: dict) -> np.ndarray:
-    """log E_delta[prod_i p(row_i | F)] over the centroid and mechanism of every moment-tensor and finite-fault row.
-
-    Each coordinate x (north, east, depth, strike, dip, rake) of a released solution is Gaussian around F's:
-    r_i = x_i - x_scenario = delta + e_i, e_i ~ N(0, s_i^2), delta ~ N(0, sigma^2), so r ~ N(0, D + sigma^2 1 1')
-    with D = diag(s_i^2). Sherman-Morrison gives the inverse and the determinant: with w_i = 1/s_i^2, W = sum w_i,
-    log p(r) = -1/2 [sum w r^2 - sigma^2 (sum w r)^2 / (1 + sigma^2 W)] - 1/2 sum log(2 pi s_i^2)
-    - 1/2 log(1 + sigma^2 W). With sigma = 0 this is magstream's own density. The offsets are taken from each
-    scenario's centroid in its local tangent plane (as magstream takes them from F's), so a shift of F is a shift of
-    every offset up to the plane's curvature (well under 0.1% at these distances)."""
-    acc: dict[str, list] = {}
-
-    def add(coord: str, r: np.ndarray, s: float) -> None:
-        w = 1.0 / (s * s)
-        a = acc.setdefault(coord, [0.0, np.zeros(cat.n), np.zeros(cat.n), 0.0])
-        a[0] += w
-        a[1] += w * r
-        a[2] += w * r * r
-        a[3] += math.log(2.0 * math.pi * s * s)
-
-    for row, p in sol_rows:
-        kind = row["product"]
-        loc = p["location"].get(kind) or p["location"].get("origin")
-        if loc is not None and row.get("lat") is not None:
-            dn, de = _offsets_v(row["lat"], row["lon"], cat.centroid[:, 0], cat.centroid[:, 1])
-            add("n", dn, loc["sd_horizontal_km"])
-            add("e", de, loc["sd_horizontal_km"])
-            if row.get("depth_km") is not None:
-                add("z", row["depth_km"] - cat.centroid[:, 2] - loc["depth_bias_km"], loc["sd_depth_km"])
-        if kind == "moment-tensor" and row.get("strike") is not None:
-            add("strike", _wrap180_v(row["strike"] - cat.mech[:, 0]), mech_sd["sd_strike"])
-            add("dip", row["dip"] - cat.mech[:, 1], mech_sd["sd_dip"])
-            add("rake", _wrap180_v(row["rake"] - cat.mech[:, 2]), mech_sd["sd_rake"])
-    sig = {"n": layer["sd_horizontal_km"], "e": layer["sd_horizontal_km"], "z": layer["sd_depth_km"],
-           "strike": layer["sd_strike"], "dip": layer["sd_dip"], "rake": layer["sd_rake"]}
-    lp = np.zeros(cat.n)
-    for coord, (W, S1, S2, c) in acc.items():
-        s2 = float(sig[coord]) ** 2
-        lp += -0.5 * (S2 - s2 * S1 * S1 / (1.0 + s2 * W)) - 0.5 * c - 0.5 * math.log1p(s2 * W)
-    return lp
-
-
-def mw_grid(mw: np.ndarray, sd: float) -> tuple[np.ndarray, float]:
-    """The quadrature grid of F's Mw: step sd / MW_GRID_PER_SD, covering every scenario's Mw +- MW_KERNEL_SD sd."""
-    h = sd / MW_GRID_PER_SD
-    lo = float(np.min(mw)) - MW_KERNEL_SD * sd - 2 * h
-    hi = float(np.max(mw)) + MW_KERNEL_SD * sd + 2 * h
-    return lo + h * np.arange(math.ceil((hi - lo) / h) + 1), h
-
-
-def _mw_marginal(G: np.ndarray, grid: np.ndarray, h: float, mw: np.ndarray, sd: float) -> np.ndarray:
-    """log int exp(G(m, t)) N(m; mw_i, sd^2) dm for every scenario i and column t, from G on the grid: a direct
-    (not FFT) convolution with the sampled Gaussian kernel (trapezoid rule; the grid extends 8 sd past every mw_i, so
-    the end corrections vanish), then linear interpolation at mw_i, which is smooth on the scale sd."""
-    from scipy.ndimage import convolve1d
-
-    nk = math.ceil(MW_KERNEL_SD * sd / h)
-    k = np.arange(-nk, nk + 1) * h
-    kern = np.exp(-0.5 * (k / sd) ** 2) * h / (sd * math.sqrt(2.0 * math.pi))
-    A = G.max(axis=0)
-    C = convolve1d(np.exp(G - A[None, :]), kern, axis=0, mode="constant", cval=0.0)
-    pos = (mw - grid[0]) / h
-    i0 = np.clip(np.floor(pos).astype(np.int64), 0, grid.size - 2)
-    f = (pos - i0)[:, None]
-    val = C[i0] * (1.0 - f) + C[i0 + 1] * f
-    return A[None, :] + np.log(np.maximum(val, 1e-300))
-
-
-def _comcat_loglik_layer(rows: list[dict], cat: Catalogue, params: dict, origin: float, times: np.ndarray,
-                         layer: dict) -> np.ndarray:
-    """``comcat_loglik`` with the final-solution layer: the exact marginal over delta. The stream's log density is a
-    sum of terms in F's Mw (presence, delays, magnitudes), in F's centroid and mechanism (moment-tensor and
-    finite-fault rows), in the hypocentre (origin rows, not moved) and constants, and the layer's components are
-    independent, so the integral factorises: Mw by quadrature on a grid shared by every scenario (``_mw_marginal``),
-    centroid and mechanism in closed form (``_solution_terms_layer``)."""
-    times = np.asarray(times, np.float64)
-    sd_m = float(layer.get("sd_mw", 0.0))
-    if sd_m > 0.0:
-        grid, h = mw_grid(cat.mw, sd_m)
-    else:
-        grid, h = cat.mw, 0.0
-    G = np.zeros((grid.size, times.size))
-    rest = np.zeros((cat.n, times.size))
-    rel_t = np.array(sorted(iso_to_epoch(r["release_utc"]) for r in rows), dtype=np.float64)
-    state = np.searchsorted(rel_t, times, side="right")
-    fus = {c: _delay_cdf_v(MS.HORIZON_MIN, params["channels"][c]["delay"], grid) for c in MS.CHANNELS}
-    for s in np.unique(state):
-        cols = np.flatnonzero(state == s)
-        by = MS._releases_by_channel(rows, origin, float(times[cols[0]]))
-        g_static = np.zeros(grid.size)
-        r_static = np.zeros(cat.n)
-        const = 0.0
-        empty, full, sol_rows = [], [], []
-        for c in MS.CHANNELS:
-            rel = by.get(c, [])
-            p = params["channels"][c]
-            if not rel:
-                empty.append(c)
-                continue
-            full.append((c, rel))
-            g_static = g_static + _channel_mw_terms(c, rel, grid, params)
-            const += _channel_const_terms(rel, p)
-            for r in rel:
-                for row in r.rows:
-                    if row["product"] == "origin":
-                        r_static = r_static + _origin_location_v(row, p, cat)
-                    else:
-                        sol_rows.append((row, p))
-        if sol_rows:
-            r_static = r_static + _solution_terms_layer(sol_rows, cat, params["mechanism"], layer)
-        for j in cols:
-            tmin = (float(times[j]) - origin) / 60.0
-            gcol = g_static.copy()
-            for c in empty:
-                p = params["channels"][c]
-                gcol += np.log(np.maximum(1e-300, (1 - p["presence"]) + p["presence"]
-                                          * (1 - _delay_cdf_v(tmin, p["delay"], grid) / fus[c])))
-            G[:, j] = gcol
-            rest[:, j] = r_static + const + sum(_channel_trailing(rel, tmin, params["channels"][c])
-                                                for c, rel in full)
-    if sd_m > 0.0:
-        return rest + _mw_marginal(G, grid, h, cat.mw, sd_m)
-    return rest + G
+    This is ``magstream.loglik``, the emulator's own exact log probability vectorised over the catalogue (since
+    magstream-2 the oracle and the generator share one implementation, so the oracle is the generator's density by
+    construction; the tests check it against ``magstream.logpdf`` and, with a layer, against quadrature). With no
+    final-solution layer it is magstream.logpdf(rows, scenario_i, params, t) for each i. With a layer (decision 15)
+    the released solutions scatter around a hidden final solution F = scenario + delta, delta ~ N(0, diag(layer)),
+    and this is the exact marginal log E_delta[P(rows | F)]: Mw and the moment tensors' centroid depth by quadrature,
+    the horizontal centroid and the mechanism in closed form."""
+    return MS.loglik(rows, cat, params, origin, times, layer=layer)
 
 
 # ======================================================================== station likelihoods
@@ -711,26 +405,132 @@ def unit_series(store, rkind: str, row: int, t: np.ndarray, origin: float, uplif
 
 def innovation_terms(st: Stream, origin: float) -> dict:
     """The stream's one-step innovations that involve post-origin samples (with the tide error, those from t_end on:
-    the samples after the tide fit's data, signal-free before the origin, inform the tide error): index k,
-    availability time (the latest release of samples k-p..k), u_k (the filtered residual) and the filter."""
+    the samples after the tide fit's data, signal-free before the origin, inform the tide error), one row each: index
+    k (its newest sample), the samples it reads (lags [n, L], column 0 = k, then older; a row narrower than L repeats
+    its oldest sample with coefficient 0), its coefficients on them (coef [n, L]), its sd (sigma [n]), u_k (the
+    filtered residual, sum coef y) and availability (the latest release of the samples it reads). A plain row is the
+    AR filter (1, -phi_1, .., -phi_p) on samples k..k-p with sd sigma. A DART's seismic transient
+    (``model["transient"]`` with ``exact``, from ``dart_streams``) replaces the rows of its window and the p after it
+    by the exact innovations of AR noise plus the transient's white noise (``transient_rows``). ``c`` and ``p`` are
+    the plain filter and order."""
     p = int(st.model["p"])
-    c = np.concatenate([[1.0], -np.asarray(st.model["phi"], np.float64)])
+    phi = np.asarray(st.model["phi"], np.float64)
+    c = np.concatenate([[1.0], -phi])
+    sigma = float(st.model["sigma"])
     y = st.e - float(st.model["mean"])
     n = y.size
     if n <= p:
-        return {"k": np.zeros(0, np.int64), "avail": np.zeros(0), "u": np.zeros(0), "c": c, "p": p}
+        return {"k": np.zeros(0, np.int64), "avail": np.zeros(0), "u": np.zeros(0), "c": c, "p": p,
+                "lags": np.zeros((0, p + 1), np.int64), "coef": np.zeros((0, p + 1)), "sigma": np.zeros(0)}
     k = np.arange(p, n)
-    fin = np.ones(k.size, bool)
-    u = np.zeros(k.size)
-    av = np.full(k.size, -np.inf)
-    for l in range(p + 1):
-        yl = y[k - l]
-        fin &= np.isfinite(yl)
-        u += c[l] * np.where(np.isfinite(yl), yl, 0.0)
-        av = np.maximum(av, st.release[k - l])
+    lags = k[:, None] - np.arange(p + 1)[None, :]
+    coef = np.broadcast_to(c, lags.shape).copy()
+    sig = np.full(k.size, sigma)
+    tr = st.model.get("transient")
+    if tr is not None and tr.get("exact"):
+        blk = transient_rows(y, phi, sigma, int(tr["a"]), int(tr["b"]), np.asarray(tr["v"], np.float64))
+        out_blk = (k >= blk["lo"]) & (k < blk["hi"])
+        k = np.concatenate([k[~out_blk], blk["k"]])
+        lags, coef = pad_rows([lags[~out_blk], blk["lags"]], [coef[~out_blk], blk["coef"]])
+        sig = np.concatenate([sig[~out_blk], blk["sigma"]])
+        order = np.argsort(k, kind="stable")
+        k, lags, coef, sig = k[order], lags[order], coef[order], sig[order]
+    on = coef != 0.0
+    yl = y[lags]
+    fin = np.all(np.isfinite(yl) | ~on, axis=1)
+    u = np.sum(np.where(on, coef * np.where(np.isfinite(yl), yl, 0.0), 0.0), axis=1)
+    av = np.max(np.where(on, st.release[lags], -np.inf), axis=1)
     t_from = origin if st.te is None else min(origin, float(st.te["t_end"]))
     keep = fin & (st.t[k] >= t_from) & np.isfinite(av)
-    return {"k": k[keep], "avail": av[keep], "u": u[keep], "c": c, "p": p}
+    return {"k": k[keep], "avail": av[keep], "u": u[keep], "c": c, "p": p, "lags": lags[keep], "coef": coef[keep],
+            "sigma": sig[keep]}
+
+
+def pad_rows(lags: list[np.ndarray], coef: list[np.ndarray]) -> tuple[np.ndarray, np.ndarray]:
+    """Stack innovation rows of different widths: a narrower row repeats its oldest sample with coefficient 0."""
+    L = max(int(q.shape[1]) for q in lags)
+    out_l, out_c = [], []
+    for lq, cq in zip(lags, coef, strict=True):
+        w = int(lq.shape[1])
+        if w < L:
+            lq = np.concatenate([lq, np.repeat(lq[:, -1:], L - w, axis=1)], axis=1)
+            cq = np.concatenate([cq, np.zeros((cq.shape[0], L - w))], axis=1)
+        out_l.append(np.asarray(lq, np.int64))
+        out_c.append(np.asarray(cq, np.float64))
+    return np.concatenate(out_l), np.concatenate(out_c)
+
+
+def ar_impulse(phi: np.ndarray, n: int) -> np.ndarray:
+    """psi [n]: the AR(p) filter's impulse response (psi_0 = 1, psi_j = sum_l phi_l psi_(j-l))."""
+    phi = np.asarray(phi, np.float64)
+    psi = np.zeros(n)
+    if n:
+        psi[0] = 1.0
+    for j in range(1, n):
+        m = min(j, phi.size)
+        psi[j] = float(np.dot(phi[:m], psi[j - 1::-1][:m]))
+    return psi
+
+
+def transient_rows(y: np.ndarray, phi: np.ndarray, sigma: float, a: int, b: int, v: np.ndarray) -> dict:
+    """The exact innovations of a mean-removed AR(p) series y (NaN = missing) that carries independent white noise of
+    known variance v[t - a] at samples a..b-1 on top of the AR noise (dartsim's seismic transient), for its samples
+    a..b+p-1 (the samples whose one-step conditional the white noise changes); every other sample keeps its plain AR
+    innovation. Samples a-p..a-1 must be finite (``dart_streams`` checks it): given them the block is Gaussian,
+    x_Q = D x_(a-p..a-1) + Psi eps_Q, y_Q = x_Q + w_Q, with Cov = sigma^2 Psi Psi' + diag(v) over its finite samples;
+    its Cholesky factor L gives, for the i-th finite sample, the innovation L_ii (L^-1)_i (y_Q - D y_(a-p..a-1)), a
+    row on samples a-p..t with sd L_ii, independent of every other row given the signal. No stationarity needed.
+    Returns {k, lags, coef, sigma, lo, hi} (lo..hi-1: the samples whose plain rows these replace)."""
+    phi = np.asarray(phi, np.float64)
+    p = phi.size
+    n = y.size
+    if a - p < 0 or not np.all(np.isfinite(y[a - p:a])):
+        raise ValueError("transient_rows: the p samples before the window must be finite")
+    hi = min(b + p, n)
+    nq = hi - a
+    # D [nq, p]: x_t (t = a..hi-1) on x_(a-p..a-1) by the recursion; Psi [nq, nq]: on eps_a..eps_(hi-1)
+    hist = [np.eye(p)[j] for j in range(p)]          # x_(a-p+j) = e_j
+    D = np.zeros((nq, p))
+    for i in range(nq):
+        row = np.zeros(p)
+        for l in range(1, p + 1):
+            row += phi[l - 1] * hist[-l]
+        D[i] = row
+        hist.append(row)
+    psi = ar_impulse(phi, nq)
+    Psi = np.zeros((nq, nq))
+    for i in range(nq):
+        Psi[i, :i + 1] = psi[i::-1]
+    vq = np.zeros(nq)
+    m = max(0, min(b, hi) - a)
+    vq[:m] = np.asarray(v, np.float64)[:m]
+    C = sigma * sigma * (Psi @ Psi.T) + np.diag(vq)
+    yq = y[a:hi]
+    A = np.flatnonzero(np.isfinite(yq))
+    if A.size == 0:
+        return {"k": np.zeros(0, np.int64), "lags": np.zeros((0, 1), np.int64), "coef": np.zeros((0, 1)),
+                "sigma": np.zeros(0), "lo": a, "hi": hi}
+    L = np.linalg.cholesky(C[np.ix_(A, A)])
+    Linv = np.linalg.solve(L, np.eye(A.size))
+    pos_cond = a - p + np.arange(p)
+    rows_l, rows_c = [], []
+    sd = np.diag(L).copy()
+    for i in range(A.size):
+        cA = sd[i] * Linv[i, :i + 1]                  # on samples a + A[0..i]
+        cC = -cA @ D[A[:i + 1]]                       # on samples a-p..a-1
+        pos = np.concatenate([a + A[:i + 1], pos_cond])
+        cf = np.concatenate([cA, cC])
+        o = np.argsort(-pos, kind="stable")           # newest first
+        rows_l.append(pos[o])
+        rows_c.append(cf[o])
+    W = max(r.size for r in rows_l)
+    lags = np.zeros((A.size, W), np.int64)
+    coef = np.zeros((A.size, W))
+    for i, (lq, cq) in enumerate(zip(rows_l, rows_c, strict=True)):
+        lags[i, :lq.size] = lq
+        lags[i, lq.size:] = lq[-1]
+        coef[i, :cq.size] = cq
+    return {"k": (a + A).astype(np.int64), "lags": lags, "coef": coef, "sigma": sd, "lo": a, "hi": hi}
 
 
 def station_loglik_increments(cat: Catalogue, store, streams: list[Stream], origin: float, times: np.ndarray,
@@ -750,11 +550,11 @@ def station_loglik_increments(cat: Catalogue, store, streams: list[Stream], orig
         if k.size == 0:
             info.append({"sid": st.sid, "n_innov": 0, "n_active": 0})
             continue
-        p, c = it["p"], it["c"]
+        lags, coef = it["lags"], it["coef"]
         U = unit_series(store, st.rkind, st.row, st.t, origin, st.uplift)
         W = np.zeros((U.shape[0], k.size))
-        for lag in range(p + 1):
-            W += c[lag] * U[:, k - lag]
+        for lag in range(lags.shape[1]):
+            W += coef[:, lag][None, :] * U[:, lags[:, lag]]
         m = np.searchsorted(times, it["avail"], side="left")
         active = np.any(W != 0.0, axis=0) & (m < T)
         info.append({"sid": st.sid, "n_innov": int(k.size), "n_active": int(active.sum())})
@@ -762,16 +562,16 @@ def station_loglik_increments(cat: Catalogue, store, streams: list[Stream], orig
             continue
         order = np.argsort(m[active], kind="stable")
         W, u, m = W[:, active][:, order], it["u"][active][order], m[active][order]
+        inv_s2 = 1.0 / it["sigma"][active][order] ** 2
         starts = np.flatnonzero(np.r_[True, m[1:] != m[:-1]])
         cols = m[starts]
-        inv_s2 = 1.0 / float(st.model["sigma"]) ** 2
         for a in range(0, cat.n, chunk):
             b = min(cat.n, a + chunk)
             V = np.asarray(S[a:b] @ W)
             if st.scale_col is not None:
                 V *= (st.f_g * np.exp(cat.eps[a:b, st.scale_col]))[:, None]
-            inc = V * (u[None, :] - 0.5 * V)          # (u V - V^2 / 2), times 1 / sigma^2 below
-            D[a:b, cols] += inv_s2 * np.add.reduceat(inc, starts, axis=1)
+            inc = V * (u[None, :] - 0.5 * V) * inv_s2[None, :]          # (u V - V^2 / 2) / sigma^2
+            D[a:b, cols] += np.add.reduceat(inc, starts, axis=1)
     return D, info
 
 
@@ -782,7 +582,8 @@ def station_key(st: Stream) -> str:
 
 def disc_sequence(sts: list[Stream], origin: float) -> dict | None:
     """One station's innovations for the discrepancy filter, in time order: lattice minutes of each innovation's
-    samples (lags_k [n, p+1]), filter rows, innovation sd, u, and availability. A DART with event-mode samples uses
+    samples (lags_k [n, L]), their coefficients (coef [n, L]; ``innovation_terms``), innovation sd, u, and
+    availability (streams of different widths are padded, ``pad_rows``). A DART with event-mode samples uses
     its 1-min stream alone: its 15-min samples after the origin come in 6-hour batches and see the same signal and
     discrepancy as the 1-min samples, so the filter, which needs each station's data as a prefix in time, leaves them
     out (docs/v2/oracle.md). Availability is the running maximum over the sequence (an innovation counts once every
@@ -795,31 +596,23 @@ def disc_sequence(sts: list[Stream], origin: float) -> dict | None:
         k = it["k"]
         if k.size == 0:
             continue
-        p = it["p"]
-        lt = np.stack([st.t[k - lag] for lag in range(p + 1)], axis=1)
+        lt = st.t[it["lags"]]
         lk = np.rint((lt - origin) / 60.0).astype(np.int64)
         if np.any(np.abs(lt - origin - 60.0 * lk) > 1e-6):
             raise ValueError(f"{st.sid}: samples off the 60-s lattice")
-        part = {"lags_k": lk, "coef": np.broadcast_to(it["c"], lk.shape), "sigma": np.full(k.size,
-                float(st.model["sigma"])), "u": it["u"], "avail": it["avail"]}
-        mx = st.model.get("mix")
-        if mx is not None:              # (v2-oracle-0.8: each innovation's mixture weights, by its lead band)
-            wp = np.log(np.maximum(np.asarray(mx["w_post"], np.float64), 1e-300))
-            band = np.clip(np.searchsorted(np.asarray(mx["bands_min"], np.float64), lk[:, 0], side="right") - 1,
-                           0, wp.shape[0] - 1)
-            part["mix_logw"] = wp[band]
-            part["mix_lam"] = np.asarray(mx["lam"], np.float64)
+        part = {"lags_k": lk, "coef": it["coef"], "sigma": it["sigma"], "u": it["u"], "avail": it["avail"]}
+        part.update(gauge_mix_terms(st.model.get("mix"), lk))
         parts.append(part)
     if not parts:
         return None
-    if len({q["lags_k"].shape[1] for q in parts}) != 1:
-        raise ValueError("streams of one station with different AR orders")
     if len({"mix_lam" in q for q in parts}) != 1:
         raise ValueError("streams of one station with and without the noise mixture")
     lam = parts[0].pop("mix_lam", None)
     for q in parts[1:]:
         q.pop("mix_lam", None)
-    seq = {key: np.concatenate([q[key] for q in parts]) for key in parts[0]}
+    lags_k, coef = pad_rows([q["lags_k"] for q in parts], [q["coef"] for q in parts])
+    seq = {key: np.concatenate([q[key] for q in parts]) for key in parts[0] if key not in ("lags_k", "coef")}
+    seq["lags_k"], seq["coef"] = lags_k, coef
     order = np.argsort(seq["lags_k"][:, 0], kind="stable")
     seq = {key: v[order] for key, v in seq.items()}
     seq["avail"] = np.maximum.accumulate(seq["avail"])
@@ -919,14 +712,13 @@ def zone_gauge_loglik(cat: Catalogue, zs, rows: np.ndarray, streams: list[Stream
         info.append({"sid": st.sid, "n_innov": int(k.size), "n_used": int(use.sum()), "zone_disc": True})
         if not use.any():
             continue
-        p, c = it["p"], it["c"]
-        lt = np.stack([st.t[k - lag] for lag in range(p + 1)], axis=1)[use]
+        lt = st.t[it["lags"][use]]
         lk = np.rint((lt - origin) / 60.0).astype(np.int64)
         if np.any(np.abs(lt - origin - 60.0 * lk) > 1e-6):
             raise ValueError(f"{st.sid}: samples off the 60-s lattice")
-        u, m = it["u"][use], m[use]
+        u, m, cf, s2 = it["u"][use], m[use], it["coef"][use], it["sigma"][use] ** 2
         order = np.argsort(m, kind="stable")
-        lk, u, m = lk[order], u[order], m[order]
+        lk, u, m, cf, s2 = lk[order], u[order], m[order], cf[order], s2[order]
         starts = np.flatnonzero(np.r_[True, m[1:] != m[:-1]])
         cols = m[starts]
         kmax = int(lk.max())
@@ -935,7 +727,6 @@ def zone_gauge_loglik(cat: Catalogue, zs, rows: np.ndarray, streams: list[Stream
         idx = np.where(lk >= 0, lk + 1, 0)          # column 0 of the padded series is the 0 before the origin
         act = np.flatnonzero(zs.first[rows, si] <= kmax)
         info[-1]["n_rows_active"] = int(act.size)
-        inv_s2 = 1.0 / float(st.model["sigma"]) ** 2
         for a in range(0, act.size, chunk):
             r = act[a:a + chunk]
             X = np.zeros((r.size, kmax + 2))
@@ -945,10 +736,10 @@ def zone_gauge_loglik(cat: Catalogue, zs, rows: np.ndarray, streams: list[Stream
             elif st.f_g != 1.0:
                 X *= st.f_g
             V = np.zeros((r.size, lk.shape[0]))
-            for lag in range(p + 1):
-                V += c[lag] * X[:, idx[:, lag]]
-            inc = V * (u[None, :] - 0.5 * V)
-            D[r[:, None], cols[None, :]] += inv_s2 * np.add.reduceat(inc, starts, axis=1)
+            for lag in range(lk.shape[1]):
+                V += cf[:, lag][None, :] * X[:, idx[:, lag]]
+            inc = V * (u[None, :] - 0.5 * V) / s2[None, :]
+            D[r[:, None], cols[None, :]] += np.add.reduceat(inc, starts, axis=1)
     return D, info
 
 
@@ -1046,8 +837,10 @@ def fit_noise_bic(x: np.ndarray, kind: str) -> dict:
 def dart_streams(d, origin: float, t_page: float, horizon: float, row: int, noise_model: dict,
                  te: dict | None = None) -> list[Stream]:
     """A DART (``tsunamisim_core.data.Dart``) as two streams: standard 15-min samples and whole-minute event-mode
-    samples (the emulator's 15-s values between whole minutes are linear interpolations of the whole-minute noise
-    and signal, so they carry no information about the scenario that the whole-minute samples do not). Residuals
+    samples (the emulator's 15-s values between whole minutes are the record's whole minutes plus noise independent
+    of the scenario, so they carry no information about the scenario that the whole-minute samples do not). A
+    seismic burst's transient enters the likelihood as white noise of known variance on its whole minutes
+    (``dart_transient``, ``transient_model``, ``transient_rows``): only the detecting sample is left out. Residuals
     against ``dart_tide``. The 15-min AR model is fitted on the 3 days before the origin; the 1-min one on the
     DART emulator's 1-min background (``dartsim.background_level`` of the visible pre-origin 15-min samples plus
     the station's AR noise, written to 1 mm) over the day before the origin.
@@ -1104,9 +897,55 @@ def dart_streams(d, origin: float, t_page: float, horizon: float, row: int, nois
                 level = 0.0
                 model["te"] = te_st
             model["level_m"] = level
+            tr = dart_transient(d, origin, grid)
+            if tr is not None:
+                e1 = transient_model(e1, model, tr)
             out.append(Stream(sid=f"dart1:{d.station}", kind="dart1", rkind="dart", row=row, t=grid,
                               e=e1 - level, release=rel, model=model, uplift=True, te=te_st))
     return out
+
+
+def dart_transient(d, origin: float, grid: np.ndarray) -> dict | None:
+    """dartsim's seismic transient as the 1-min stream sees it (docs/v2/oracle.md, "The seismic transient"), or None
+    when the DART has no seismic burst: the burst's start t_b, read from the record (``dartsim.seismic_bursts``: an
+    off-minute 15-s sample off the line through its whole-minute neighbours, which only a seismic burst has), the grid
+    indices of the whole minutes the transient covers (``dartsim.transient_window``: from the detecting sample on, 4
+    to 15 minutes; contiguous), the transient's variance on each (v), and the index of the detecting sample when it is
+    a whole minute (det; else None). {t_b, k, v, det}."""
+    from . import dartsim
+
+    tb = dartsim.seismic_bursts(d.t, d.height, d.mode, origin)
+    if not tb:
+        return None
+    tw, v = dartsim.transient_window(tb[0], origin)
+    k = np.rint((tw - grid[0]) / 60.0).astype(np.int64)
+    ok = (k >= 0) & (k < grid.size)
+    t_det = tb[0] + dartsim.BURST_LEAD_S
+    det = int(k[0]) if (k.size and ok[0] and abs(float(tw[0]) - t_det) < 1e-6) else None
+    return {"t_b": float(tb[0]), "k": [int(j) for j in k[ok]], "v": [float(x) for x in v[ok]], "det": det}
+
+
+def transient_model(e1: np.ndarray, model: dict, tr: dict) -> np.ndarray:
+    """The 1-min residuals and AR model with a seismic transient (``dart_transient``) in them: the detecting whole
+    minute (its value is conditioned on the exceedance) is left out, and the window enters the likelihood exactly as
+    AR noise plus white noise of variance v (``model["transient"]`` = {t_b, a, b, v, det, exact: True};
+    ``innovation_terms``, ``transient_rows``). When the p samples before the window are not all finite (the exact
+    rows condition on them) the whole window is left out instead (exact: False, as dartsim-2's oracle did)."""
+    e1 = np.array(e1, np.float64)
+    p = int(model["p"])
+    if not tr["k"]:
+        model["transient"] = {"t_b": tr["t_b"], "exact": False, "n_masked": 0}
+        return e1
+    a, b = int(tr["k"][0]), int(tr["k"][-1]) + 1
+    if tr["det"] is not None:
+        e1[int(tr["det"])] = np.nan
+    if a - p >= 0 and np.all(np.isfinite(e1[a - p:a])):
+        model["transient"] = {"t_b": tr["t_b"], "a": a, "b": b, "v": list(tr["v"]), "det": tr["det"], "exact": True,
+                              "n_masked": int(tr["det"] is not None)}
+    else:
+        e1[a:b] = np.nan
+        model["transient"] = {"t_b": tr["t_b"], "exact": False, "n_masked": b - a}
+    return e1
 
 
 def _seed_of(*parts) -> int:

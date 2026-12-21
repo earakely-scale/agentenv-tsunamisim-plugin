@@ -70,10 +70,14 @@ from scipy.special import log_ndtr
 from . import discrepancy as Dz
 from . import oracle as O
 
-VERSION_08 = "v2-oracle-0.8"      # run_episode with gauge_mix=True (0.7 plus the gauge noise mixture)
-VERSION = "v2-oracle-0.7"
-VERSION_06 = "v2-oracle-0.6"      # run_episode with refresh_any=False (conditional draws refreshed at the marks only)
-VERSION_NO_TE = "v2-oracle-0.5"   # run_episode with dart_te=False and refresh_any=False
+# v2-oracle-0.8 (set at the merge of the generator's round 2): 0.7 with the gauge noise mixture, on the likelihood of
+# the red team's round 2 (docs/v2/oracle.md, "The seismic transient", "Native quantum at gauges": a DART's seismic
+# transient enters exactly, gauges on a native lattice are dithered by the generator). Each variant below is the one
+# above it less one change; none of them is 0.5, 0.6 or 0.7, which predate round 2.
+VERSION = "v2-oracle-0.8"
+VERSION_NO_MIX = "v2-oracle-0.8-no-mix"   # run_episode with gauge_mix=False (0.7's model with round 2)
+VERSION_MARKS = "v2-oracle-0.8-marks"     # and refresh_any=False (0.6 with round 2; round 2's v2-oracle-rt1)
+VERSION_NO_TE = "v2-oracle-0.8-no-te"     # and dart_te=False (0.5 with round 2; round 2's v2-oracle-rt1-no-te)
 EPS_TOL = 0.005               # nats: the Chebyshev tail allowed in log L(eps) at any minute of a stage
 EPS_LEVELS = (3, 5, 9, 17, 33, 65, 129)
 NEW_LEVEL = 3                 # a row new to a gauge starts with 3 nodes on the prior interval
@@ -103,8 +107,8 @@ REFRESH_MIN = 15              # conditional zone draws are refreshed at these ma
 REFRESH_ANY = True            # v2-oracle-0.7: and at any other minute at which a set's ESS has fallen below
                               # ESS_REFRESH of its draws (docs/v2/oracle.md, "Realised against expected cost under
                               # amendment 1"); False: 0.6, the marks only
-GAUGE_MIX = False             # v2-oracle-0.8: the gauge innovations a Gaussian scale mixture (oracle.gauge_mix_params;
-                              # docs/v2/oracle.md, "v2-oracle-0.8"); False: Gaussian (0.7)
+GAUGE_MIX = True              # v2-oracle-0.8: the gauge innovations a Gaussian scale mixture (oracle.gauge_mix_params;
+                              # docs/v2/oracle.md, "v2-oracle-0.8"); False: Gaussian (0.8-no-mix)
 MIX_FLAG = 1e-3               # a conditional refresh's proposal inflates an innovation's sd where the expected
                               # precision factor of its residual is below 1 - MIX_FLAG
 MIX_EM_ITERS = 2              # EM passes of the proposal's responsibilities (at the shift and scale of the mode)
@@ -1926,16 +1930,18 @@ def _dbg(msg: str) -> None:
 
 
 def oracle_version(dart_te: bool, refresh_any: bool, gauge_mix: bool = False) -> str:
-    """The oracle's label: v2-oracle-0.8 (0.7 with the gauge noise mixture), 0.7 (the DART tide error, refreshes at
-    any minute), 0.6 (the tide error, the marks only), 0.5 (neither). Each is the previous plus its change: there is
-    no oracle with the refreshes and without the tide error, or with the mixture and without the refreshes."""
+    """The oracle's label: v2-oracle-0.8 (the DART tide error, refreshes at any minute, the gauge noise mixture), and
+    its variants each less one more change: 0.8-no-mix (no mixture), 0.8-marks (refreshes at the marks only),
+    0.8-no-te (no tide error). There is no oracle with the refreshes and without the tide error, or with the mixture
+    and without the refreshes."""
     if refresh_any and not dart_te:
-        raise ValueError("refresh_any (v2-oracle-0.7) is 0.6 plus refreshes at any minute: it needs dart_te")
+        raise ValueError("refresh_any is the tide-error oracle plus refreshes at any minute: it needs dart_te")
     if gauge_mix and not refresh_any:
-        raise ValueError("gauge_mix (v2-oracle-0.8) is 0.7 plus the gauge noise mixture: it needs refresh_any")
+        raise ValueError("gauge_mix (v2-oracle-0.8) is the any-minute oracle plus the gauge noise mixture: it needs "
+                         "refresh_any")
     if gauge_mix:
-        return VERSION_08
-    return VERSION if refresh_any else (VERSION_06 if dart_te else VERSION_NO_TE)
+        return VERSION
+    return VERSION_NO_MIX if refresh_any else (VERSION_MARKS if dart_te else VERSION_NO_TE)
 
 
 def zone_streams_of(zones: list[dict], streams: list[O.Stream]) -> dict[int, O.Stream]:

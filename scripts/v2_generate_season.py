@@ -65,11 +65,18 @@ from tsunamisim_v2 import eventdir as E
 from tsunamisim_v2 import integrated as INT
 from tsunamisim_v2 import magstream as MS
 from tsunamisim_v2 import oracle as O
+from tsunamisim_v2 import realday as R
 from tsunamisim_v2 import zonedisc as ZD
 from tsunamisim_v2 import zoneint as ZI
 
 SEASONS = ROOT / "runs" / "v2" / "seasons"
-GENERATOR_VERSION = "v2-season-5"
+GENERATOR_VERSION = "v2-season-7"
+# v2-season-7 (red team round 2): a quantised gauge record is dithered by its own quantum and the signal added
+# unrounded (option B), in place of v2-season-6's signal rounded to the quantum; dartsim-3 (the seismic transient
+# in the likelihood, only the detecting sample masked)
+# v2-season-6 (red-team generator findings, 2026-12-21): magstream-2, dartsim-2 (seismic transient, fine 15-s noise,
+# no 15-min samples in event mode) and gauge signals rounded to the record's native quantum; season.json pins it,
+# so a v2-season-5 season (m2r1) does not resume with this code
 # a step this large between consecutive real 15-min DART samples is a redeployment or a sensor reset, not sea level:
 # such a DART is left out of the episode (the real-day pool holds steps of 8 m to 2 km). v2-season-5 tests the step
 # on the residual of V1's tide fit to the whole record (``dart_tide_step``), so the tide across a transmission gap is
@@ -168,12 +175,13 @@ class SeasonConfig:
     #                                     design; on a zone-int catalogue the zone residual is drawn per episode)
     truth_rows: int = 0                 # catalogue mode: the truth is drawn from the first truth_rows rows (0: all)
     dry_run: bool = False
-    dart_te: bool = False               # the zone-int oracle with the DART tide error (v2-oracle-0.6; off: 0.5). Off
-    #                                     is left out of season.json, so a season begun before 0.6 resumes as 0.5
-    refresh_any: bool = False           # and its conditional zone draws refreshed at any minute (v2-oracle-0.7; off:
-    #                                     the marks only). Off is left out, so a season begun before 0.7 resumes as 0.6
+    dart_te: bool = False               # the zone-int oracle with the DART tide error (off: v2-oracle-0.8-no-te). Off
+    #                                     is left out of season.json, so a season begun without it resumes without it
+    refresh_any: bool = False           # and its conditional zone draws refreshed at any minute (off: the marks only,
+    #                                     0.8-marks). Off is left out, so a season begun without it resumes without it
     gauge_mix: bool = False             # and the gauge innovations a Gaussian scale mixture (v2-oracle-0.8; off:
-    #                                     Gaussian). Off is left out, so a season begun before 0.8 resumes as 0.7
+    #                                     Gaussian, 0.8-no-mix). Off is left out, so a season begun without it resumes
+    #                                     without it
     out: str = ""                       # season dir (default runs/v2/seasons/<season>)
     inputs: dict = field(default_factory=lambda: {k: str(v) for k, v in DEFAULT_INPUTS.items()})
 
@@ -304,8 +312,8 @@ def check_oracle_inputs(cfg: SeasonConfig, store_sha256: str) -> None:
 
     - The catalogue must have been built on the season's store (its meta's store_sha256).
     - With the discrepancy model on (the default; ``inputs["discrepancy"]``), the catalogue must carry the zone_int
-      meta (``catalogue --zone-int``): the oracle is then ``integrated.run_episode`` (v2-oracle-0.7; 0.6 with
-      --no-refresh-any; 0.5 with --no-dart-te --no-refresh-any), staged with 50-nat pruning of rows and of
+      meta (``catalogue --zone-int``): the oracle is then ``integrated.run_episode`` (v2-oracle-0.8; 0.8-no-mix with
+      --no-gauge-mix; 0.8-marks with --no-refresh-any too; 0.8-no-te with --no-dart-te as well), staged with 50-nat pruning of rows and of
       discrepancy shifts. Any other catalogue sends the oracle to
       ``oracle.run_episode`` with no pruning: the exact discrepancy Kalman filter for every row, shift and station at
       every minute, hours per episode on a real catalogue; on a plain catalogue its tables are also only diagnostics
@@ -324,7 +332,7 @@ def check_oracle_inputs(cfg: SeasonConfig, store_sha256: str) -> None:
         "a plain catalogue"
     raise SystemExit(
         f"the catalogue {cfg.catalogue} ({cat.n} rows) has no zone_int meta: it is {kind}. With the discrepancy model "
-        f"on, the season's oracle is the zone-integrated one (v2-oracle-0.7), which needs a catalogue built with "
+        f"on, the season's oracle is the zone-integrated one (v2-oracle-0.8), which needs a catalogue built with "
         f"`v2_generate_season.py catalogue --zone-int data/v2/discrepancy/discrepancy.json ...` (docs/v2/oracle.md, "
         f"'Commands'). On this catalogue the oracle would run the exact discrepancy filter over every row, shift and "
         f"station at every minute: hours per episode (a DRY RUN on the 8' 20,000-row catalogue did not finish one "
@@ -647,7 +655,14 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
             d = disc_draw(cfg, ph, index, "gauge", gid, gauge_series(ph, sc, gid))
             if d is not None:
                 draws[gid] = d
-        raw = np.asarray(rec["raw"], np.float64) + gauge_signal(ph, sc, gid, t, origin, draws.get(gid))
+        # finding 3, option B: a quantised record (1 cm or 1 mm, as the file shows it before the origin) is first
+        # de-quantised by its own quantum (a uniform dither of one quantum, scenario-free, over the whole record),
+        # then the unrounded signal is added; the file stores it to the mm as before, so the record is real sea
+        # level + signal and the oracle's linear filter holds, apart from the mm rounding it already fits
+        raw0 = np.asarray(rec["raw"], np.float64)
+        q = R.native_quantum(E._r3(raw0[t < origin]))
+        raw = raw0 + R.dither(q, len(raw0), seed_of("dither", cfg.season, cfg.seed, index, gid))
+        raw = raw + gauge_signal(ph, sc, gid, t, origin, draws.get(gid))
         gauges.append(E.gauge_doc(rec, raw))
         ds_ = rec.get("despike")
         if ds_:
@@ -746,8 +761,8 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
 
 def oracle_int(ph: Physics, ed, sizes, index: int, cfg: SeasonConfig, prune_nats: float = INT.PRUNE_NATS,
                log=None):
-    """The integrated oracles (v2-oracle-0.8 with the season's ``dart_te``, ``refresh_any`` and ``gauge_mix``, 0.7
-    without ``gauge_mix``, 0.6 with ``dart_te`` alone, else 0.5) of an episode of a zone-int catalogue, for each N in
+    """The integrated oracles (v2-oracle-0.8 with the season's ``dart_te``, ``refresh_any`` and ``gauge_mix``,
+    0.8-no-mix without ``gauge_mix``, 0.8-marks with ``dart_te`` alone, else 0.8-no-te) of an episode of a zone-int catalogue, for each N in
     ``sizes``; the conditional zone draws are seeded by the episode."""
     origin = float(ed.origin)
     res, _ = INT.run_episode(ph.cat, ph.store, ed, ed.comcat, ph.ms, ph.rmap, ph.site_table, ph.dart_noise,
@@ -1119,16 +1134,16 @@ def main() -> int:
                                                     "it runs (a shared machine)")
     g.add_argument("--dry-run", action="store_true")
     g.add_argument("--dart-te", action=argparse.BooleanOptionalAction, default=True,
-                   help="zone-int oracle: the DART tide error (v2-oracle-0.6, the default); --no-dart-te: v2-oracle-0.5 "
-                        "(a season begun before 0.6 resumes only with it)")
+                   help="zone-int oracle: the DART tide error (the default); --no-dart-te: v2-oracle-0.8-no-te "
+                        "(a season begun without it resumes only with it)")
     g.add_argument("--refresh-any", action=argparse.BooleanOptionalAction, default=True,
                    help="zone-int oracle: conditional zone draws refreshed at any minute a set's ESS falls below "
-                        "half its draws (v2-oracle-0.7, the default; needs --dart-te); --no-refresh-any: at the "
-                        "15-min marks only (0.6; a season begun before 0.7 resumes only with it)")
+                        "half its draws (the default; needs --dart-te); --no-refresh-any: at the "
+                        "15-min marks only (0.8-marks; a season begun without it resumes only with it)")
     g.add_argument("--gauge-mix", action=argparse.BooleanOptionalAction, default=True,
                    help="zone-int oracle: the gauge innovations a Gaussian scale mixture fitted on the real-day pool "
-                        "(v2-oracle-0.8, the default; needs --refresh-any); --no-gauge-mix: Gaussian (0.7; a season "
-                        "begun before 0.8 resumes only with it)")
+                        "(v2-oracle-0.8, the default; needs --refresh-any); --no-gauge-mix: Gaussian (0.8-no-mix; a "
+                        "season begun without it resumes only with it)")
     g.add_argument("--out", default="")
     g.add_argument("--receivers", default="", help="the store's receivers file (default: its manifest's, "
                                                    "data/v2/greens/<tag>_manifest.json; else the 8' (c2) file)")
@@ -1149,11 +1164,11 @@ def main() -> int:
         return 0
     if a.cmd == "generate":
         if a.refresh_any and not a.dart_te:
-            ap.error("--refresh-any (v2-oracle-0.7) is 0.6 plus refreshes at any minute: with --no-dart-te pass "
-                     "--no-refresh-any too (v2-oracle-0.5)")
+            ap.error("--refresh-any is the tide-error oracle plus refreshes at any minute: with --no-dart-te pass "
+                     "--no-refresh-any too (v2-oracle-0.8-no-te)")
         if a.gauge_mix and not a.refresh_any:
-            ap.error("--gauge-mix (v2-oracle-0.8) is 0.7 plus the gauge noise mixture: with --no-refresh-any pass "
-                     "--no-gauge-mix too")
+            ap.error("--gauge-mix (v2-oracle-0.8) is the any-minute oracle plus the gauge noise mixture: with "
+                     "--no-refresh-any pass --no-gauge-mix too")
         cfg = SeasonConfig(season=a.season, seed=a.seed, n=a.n, catalogue=str(Path(a.catalogue).resolve()),
                            store=str(Path(a.store).resolve()), mode=a.mode, dry_run=a.dry_run, out=a.out,
                            truth_rows=a.truth_rows, dart_te=a.dart_te, refresh_any=a.refresh_any,

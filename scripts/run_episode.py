@@ -620,7 +620,8 @@ class ModelDriver:
                         ended = True
                 if getattr(self.a, "progress", False):
                     print(f"[{s.event_id}] turn {w['turn']} {w['t_utc']} calls={n_calls} products={len(cur['products'])}"
-                          f" model_calls={usage['calls']} in={usage['prompt_tokens']} out={usage['completion_tokens']}",
+                          f" model_calls={usage['calls']} in={usage['prompt_tokens']} out={usage['completion_tokens']}"
+                          f" cached={usage['cached_tokens']} cache_write={usage['cache_write_tokens']}",
                           file=sys.stderr, flush=True)
         except Exception as e:  # noqa: BLE001 - record (redacted) and keep the partial episode
             error = redact(f"{type(e).__name__}: {e}")[:500]

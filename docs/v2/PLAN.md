@@ -335,6 +335,11 @@ weaker evidence than one that passes as written. The original gates and their re
       correction; the smallest p, 0.031, passes. The held-out set has been seen twice, so this is not a clean pass.
       A re-test on M ≥ 7 events after 2026-12-01 is required before V2 ships. The NTWC delay gets a year trend if
       that re-test still shows the drift: the median was 8.7 min in 2017–2020 and 10.2 min in 2021–2026.
+      - magstream-2 (2026-12-21, the red team's solution-stream findings) re-ran the gate on the same held-out set,
+        now seen three times. The same three checks fail as stated (first-release delay KS p = 0.019, `at` delay
+        p = 0.042, W-phase coverage 0.966), and all pass under this restatement: eight KS tests now (us_body split
+        into us_mwb and us_mwc), smallest p 0.019 > 0.05 / 8 (`docs/v2/realworld.md`, "magstream-2"). The
+        re-test on new events stays required.
 
 ### M3. All six zones, train and held-out seasons
 
@@ -450,6 +455,9 @@ rewritten when M2 starts.
   `scripts/run_episode.py`. The Session, the scorer and the logs stay in internal time. `tools.call_tool` takes an
   optional map of offered tool names, so `stand_by` runs as `end_turn`. An optional probe (`--awareness-probe`) asks
   the agent after each episode whether the event was real or a drill. Details: `docs/runner.md`, "V2 seasons".
+
+**Maintainer decision, 2026-12-21: release order.** V2 replaces V1 (M5) once M3 is done. Tier 2 (M4) follows as
+an update after the release, as its own track. It does not hold the release back.
 
 1. **Tier-1 truth.** Truth is the noise-free synthetic wave times a known site term. Agents see noisy observations.
 2. **and 3. The M1 gate is redefined to test the propagation physics, not the USGS seismic sources.**

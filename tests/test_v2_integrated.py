@@ -449,14 +449,16 @@ def test_draw_sets_settle_only_after_the_window_for_conditional_draws():
 # ------------------------------------------------------------------ v2-oracle-0.7: refreshes at any minute
 
 def test_oracle_version_labels():
-    assert INT.oracle_version(True, True, True) == INT.VERSION_08 == "v2-oracle-0.8"
+    assert INT.oracle_version(True, True, True) == INT.VERSION == "v2-oracle-0.8"
     with pytest.raises(ValueError):
         INT.oracle_version(True, False, True)
-    assert INT.oracle_version(True, True) == INT.VERSION == "v2-oracle-0.7"
-    assert INT.oracle_version(True, False) == INT.VERSION_06 == "v2-oracle-0.6"
-    assert INT.oracle_version(False, False) == INT.VERSION_NO_TE == "v2-oracle-0.5"
+    assert INT.oracle_version(True, True) == INT.VERSION_NO_MIX == "v2-oracle-0.8-no-mix"
+    assert INT.oracle_version(True, False) == INT.VERSION_MARKS == "v2-oracle-0.8-marks"
+    assert INT.oracle_version(False, False) == INT.VERSION_NO_TE == "v2-oracle-0.8-no-te"
     with pytest.raises(ValueError):
         INT.oracle_version(False, True)
+    # the default run is 0.8
+    assert INT.oracle_version(INT.DART_TE, INT.REFRESH_ANY, INT.GAUGE_MIX) == INT.VERSION
 
 
 def _gauge_seq(rng, n_in: int, K: int, sig: float = 0.05):
