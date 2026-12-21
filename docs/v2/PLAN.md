@@ -451,6 +451,9 @@ rewritten when M2 starts.
   optional map of offered tool names, so `stand_by` runs as `end_turn`. An optional probe (`--awareness-probe`) asks
   the agent after each episode whether the event was real or a drill. Details: `docs/runner.md`, "V2 seasons".
 
+**Maintainer decision, 2026-12-21: release order.** V2 replaces V1 (M5) once M3 is done. Tier 2 (M4) follows as
+an update after the release, as its own track. It does not hold the release back.
+
 1. **Tier-1 truth.** Truth is the noise-free synthetic wave times a known site term. Agents see noisy observations.
 2. **and 3. The M1 gate is redefined to test the propagation physics, not the USGS seismic sources.**
    - **(a) Sources.** For each event, slip is re-inverted on the event's USGS fault geometry with tsunami data,
