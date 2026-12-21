@@ -382,6 +382,7 @@ pack and receivers checksums, ids, shapes, finite values and the direct run.
 |---|---|---|---|---|
 | `japan_trench_r18_pacific_4m_36h` | 07:05Z to 16:05Z on 2026-12-20 (box 3, 9.0 h; 69 s of box time per unit) | **pass**: max error 6.1e-8 over 238 of 239 receivers | pass | `b59c0fc6…` (718 MB) |
 | `cascadia_r20_pacific_4m_36h` | box 3: cols 0–26, 04:17Z to 14:39Z on 2026-12-21 (10.4 h, 69 s per unit); box 2: cols 27–35, 08:48Z to 12:25Z (3.6 h, 72 s per unit); merged on box 3 at 12:35Z | **pass**: max error 6.8e-8 over 239 of 239 receivers | pass | `1b21e6d1…` (1,127 MB) |
+| `cascadia_north_r18_pacific_4m_36h` | 11:29Z to 15:54Z on 2026-12-21 (box 5, 4.4 h; 73 s of box time per unit); the packed store moved to box 3 at 15:57Z | **pass**: max error 5.6e-8 over 239 of 239 receivers | pass (on box 5, and again on box 3 after the move) | `5d675e59…` (337 MB) |
 | `aleutians_r12_pacific_4m_36h` | 07:11Z on 2026-12-20 to 05:09Z on 2026-12-21 (box 2, 22.0 h; 72 s of box time per unit) | **pass**: max error 7.8e-8 over 238 of 239 receivers | pass | `1e081044…` (1,750 MB) |
 | `aleutians_kodiak_pws_r30_pacific_4m_36h` | box 3: cols 0–20, 16:06Z on 2026-12-20 to 04:17Z (12.2 h, 70 s per unit); box 2: cols 21–26, 05:11Z to 08:48Z on 2026-12-21 (3.6 h, 72 s per unit); merged on box 3 at 08:57Z | **pass**: max error 5.5e-8 over 238 of 239 receivers | pass | `8494fcbe…` (1,280 MB) |
 
@@ -394,8 +395,12 @@ pack and receivers checksums, ids, shapes, finite values and the direct run.
 - A zone split between two boxes is merged on the box with the direct run, through a temporary private S3 bucket.
   Pack and gate then run on that box.
 - Cascadia was cut to 36 columns (720 units) on 2026-12-20, before any of its units ran (`docs/v2/faults.md`, "Cascadia
-  north"). Its composite moved by the same rule, from columns 15–26 to 12–23. The Cascadia north store is packed on
-  its own box, then moved through the bucket to box 3, so the season generator finds both Cascadia stores together.
+  north"). Its composite moved by the same rule, from columns 15–26 to 12–23. The Cascadia north store was packed on
+  box 5, then moved whole (units, direct run, pack, manifest and gate) through the bucket to box 3. The season
+  generator finds both Cascadia stores there. Its pack sha256 matched the manifest after the move, and `verify`
+  passed again on box 3.
+- Where the packs are (each under `/opt/tsunamisim/m3/repo/raw/v2/greens/`): Japan Trench, Kodiak–PWS, Cascadia and
+  Cascadia north on box 3; Aleutians on box 2; Tonga-Kermadec on box 1; Peru-Chile on box 4.
 - The units started with a provisional copy of the 239-receiver file. Its receivers (id, cell) are the same as the
   committed file's. Unit files carry the receivers hash, which depends only on (id, j, i), so they stay valid. The
   committed file was put on every box at 07:30Z on 2026-12-20, before any pack, so each manifest records its sha256.
