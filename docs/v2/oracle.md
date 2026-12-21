@@ -1312,7 +1312,10 @@ native quantum (`realday.native_quantum`: the coarsest of 1 cm and 1 mm holding 
 from the values as the file shows them). The real record is on the lattice, so this is the record plus signal
 rounded to the lattice, and the residual against the quantised signal is the real record's own noise, as before the
 origin. `station_loglik_increments` and `zone_gauge_loglik` use the quantised signal, so they stay exact whatever the
-noise model (`tests/test_v2_gauge_quantum.py`).
+noise model (`tests/test_v2_gauge_quantum.py`). One caveat: `zone_gauge_loglik` quantises the catalogue's zone
+series, which are kept as float32. Their rounding can put a sample in the cell next to the one the generator's
+float64 signal falls in: about 1 sample in 10⁴ for a 1-m signal at q = 1 mm (1 entry in 17,244 in the toy test),
+changing that sample's term by about q·|residual| / σ². The two paths agree exactly on float64 series.
 
 **Not exact in the integrated oracle.** `integrated.py` integrates each gauge's discrepancy (shift, block
 coefficients, additive residual) by a Kalman filter, in which the signal is linear in the latent; q·rint(·) is not,

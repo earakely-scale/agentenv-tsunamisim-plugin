@@ -491,7 +491,7 @@ def emulate(origin: float, dist_km: float, mw: float, background15: Sequence[tup
     t15 = np.arange(math.floor(a / DT15_S) * DT15_S, b, DT15_S)
     from tsunamisim_v2 import realday as R
 
-    t1 = math.floor(t15[0] / 60.0) * 60.0 + 60.0 * np.arange(int(math.ceil((t15[-1] - t15[0]) / 60.0)) + 3)
+    t1 = math.floor(t15[0] / 60.0) * 60.0 + 60.0 * np.arange(math.ceil((t15[-1] - t15[0]) / 60.0) + 3)
     x1 = R.simulate_ar(t1.size, noise_model, rng)
 
     if signal_t is not None and signal_eta is not None:

@@ -24,14 +24,13 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import sys
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 
 
 def epoch(s: str) -> float:
-    return datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(timezone.utc).timestamp()
+    return datetime.fromisoformat(s).timestamp()      # ISO with Z or an offset (Python 3.11+)
 
 
 def n_dec(x: float) -> int:
@@ -206,7 +205,7 @@ def dart_cues(d: dict, acc: dict, mw: float | None = None) -> None:
             mb["triggers_after_6h"] += 1
         if abs(off / 60.0 - round(off / 60.0)) < 1e-6:
             acc["triggers_whole_minute_offset"] += 1
-        ph = int(round(off % 900.0 / 15.0)) % 60
+        ph = round(off % 900.0 / 15.0) % 60
         acc["phase_mod_15min"][ph] += 1
         f = flat(S, t)
         if f is not None:

@@ -175,7 +175,7 @@ def test_transient_leaves_the_ar_noise_alone_outside_its_minutes(phase):
     x1 = R.simulate_ar(t1.size, AR, np.random.Generator(np.random.PCG64(1)))
     n0, w0 = S.seismic_noise(t15, t1, x1, None, origin, np.random.Generator(np.random.PCG64(2)))
     n1, w1 = S.seismic_noise(t15, t1, x1, t_b, origin, np.random.Generator(np.random.PCG64(2)))
-    tw, v = S.transient_window(t_b, origin)
+    tw, _ = S.transient_window(t_b, origin)
     mask = np.isin(t1, tw)
     assert np.array_equal(w0, x1) and np.array_equal(w1[~mask], x1[~mask]) and np.all(w1[mask] != x1[mask])
     t_det = t_b + S.BURST_LEAD_S
@@ -249,7 +249,7 @@ def test_oracle_reads_only_ar_minutes():
     for seed in range(16):
         out = emulate_seismic(seed, signal=False)
         sts = O.dart_streams(_dart(out), ORIGIN, ORIGIN + 180.0, ORIGIN + 12 * 3600.0, 0, noise, None)
-        st = [x for x in sts if x.kind == "dart1"][0]
+        st = next(x for x in sts if x.kind == "dart1")
         if out["transient"] is None:
             assert "transient" not in st.model
             continue

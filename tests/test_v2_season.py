@@ -14,6 +14,7 @@ from fixtures import v2_season_toy as T
 from fixtures.common import STUB_FORECAST
 
 from tsunamisim_core import data as D
+from tsunamisim_v2 import eventdir as E
 from tsunamisim_v2 import oracle as O
 from tsunamisim_v2 import realday as R
 from tsunamisim_v2 import regret as RG
@@ -198,8 +199,17 @@ def test_gauge_files_are_the_real_record_plus_the_signal(toy):
             sig = gen.gauge_signal(ph, sc, gid, g.t, origin, draws.get(gid))
             ok = np.isfinite(rec["raw"])
             assert np.array_equal(np.isfinite(g.raw), ok)
-            assert np.max(np.abs(g.raw[ok] - (rec["raw"][ok] + sig[ok]))) <= 5e-4 + 1e-9
-            assert np.all(sig[g.t < origin] == 0.0)
+            # finding 3: the signal is rounded to the record's native quantum, read from the pre-origin record as
+            # the file shows it; the file is then the real record plus that, to its millimetre, and the file minus
+            # the quantised signal is the real record as the file shows it (what the oracle's residual relies on)
+            pre = g.t < origin
+            q = R.native_quantum(np.asarray(E._r3(rec["raw"][pre]), np.float64))
+            assert q is not None
+            sq = R.quantise_signal(sig, q)
+            assert np.max(np.abs(g.raw[ok] - (rec["raw"][ok] + sq[ok]))) <= 5e-4 + 1e-9
+            shown = np.asarray(E._r3(rec["raw"]), np.float64)
+            assert np.max(np.abs(g.raw[ok] - sq[ok] - shown[ok])) <= 1e-9
+            assert np.all(sig[pre] == 0.0)
         assert ed.darts, "every toy DART has a receiver and a background"
         for d in ed.darts.values():
             assert np.all(np.isfinite(d.release)) and np.all(d.release >= d.t)

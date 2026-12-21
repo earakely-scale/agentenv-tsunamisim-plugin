@@ -168,13 +168,13 @@ def _coarse(dm):
 
 def _depth_support(dm, hi):
     lat = dm["lattice"]
-    vals = set(float(m["value"]) for m in dm.get("masses", []))
+    vals = {float(m["value"]) for m in dm.get("masses", [])}
     if "nodes" in lat:
         vals |= set(lat["nodes"])
     else:
         for js in lat["decimals"]:
             j = int(js)
-            vals |= {round(k * 10.0 ** -j, j) for k in range(0, int(hi * 10 ** j) + 1)}
+            vals |= {round(k * 10.0 ** -j, j) for k in range(int(hi * 10 ** j) + 1)}
     return sorted(vals)
 
 
@@ -231,7 +231,7 @@ def test_latlon_cells_sum_to_one_and_match_sampler():
 @pytest.mark.parametrize("mag", [7.6, 8.3, 8.9])
 def test_centroid_lag_pmf_sums_to_one_and_matches_sampler(mag):
     lg = PARAMS["channels"]["us_ww"]["centroid_lag"]
-    p = np.array([math.exp(MS.lag_logp(L, mag, lg)) for L in range(0, 4000)])
+    p = np.array([math.exp(MS.lag_logp(L, mag, lg)) for L in range(4000)])
     assert p.sum() == pytest.approx(1.0, abs=1e-6)
     rng = np.random.Generator(np.random.PCG64(2))
     d = np.array([MS.lag_sample(rng, mag, lg) for _ in range(20000)])
