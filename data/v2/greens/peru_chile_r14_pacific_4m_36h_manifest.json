@@ -1,0 +1,64 @@
+{
+ "basis": {
+  "path": "data/v2/faults/peru_chile_r14.json",
+  "sha256": "9f9d021985a8887bfab762d3c1582f76bf649e6f1aed12dbe435b9f7065acc39"
+ },
+ "config": {
+  "basis": "peru_chile_r14",
+  "coarsen": 1,
+  "coriolis": true,
+  "courant": 0.8,
+  "grid_path": null,
+  "h_wall": 10.0,
+  "hours": 36.0,
+  "margin_deg": 3.0,
+  "out_dt_s": 60.0,
+  "speed_factor": 0.985,
+  "zone": "peru_chile"
+ },
+ "greens_version": "v2-greens-0.1",
+ "grid_sha256": "cfc8cc44a41c04ee2faa3ffe47c2e29c161915dc19f4cb3c3a10c5e8608e1f49",
+ "grid_tag": "pacific_4m",
+ "integrity": {
+  "checks": {
+   "direct_composite": true,
+   "finite": true,
+   "ids": true,
+   "pack_sha256": true,
+   "receivers_hash": true,
+   "receivers_sha256": true,
+   "shapes": true,
+   "t_s": true
+  },
+  "n_receivers": 239,
+  "n_units": 2800,
+  "pass": true
+ },
+ "pack": {
+  "bytes": 3519042763,
+  "n_units": 2800,
+  "path": "raw/v2/greens/peru_chile_r14_pacific_4m_36h/greens.npz",
+  "sha256": "6888a2d481088b6029b41012e694ec86d7406439b6e6fa0bc82544b9c2d06802",
+  "unit_sha256": "f2b3b2544ee6a5b0aae96d698a210ebd1ebebe6cd1fbefc7fca3708583b830c4"
+ },
+ "receivers": {
+  "hash": "5b65057744a4637e19820420334dc600a66130890ad46686e25e23ee801c0554",
+  "path": "data/v2/greens/receivers_pacific_4m.json",
+  "sha256": "2aa883d70c91ac9004f4bc916a2c74b23e84c04159f2cd34d8b68204fdecbe2e"
+ },
+ "schema": "tsunamisim-v2-greens-manifest/1",
+ "solver_version": "v2-linear-0.2",
+ "timing": {
+  "batches": [
+   {
+    "block_rows": 8,
+    "box_s_per_unit": 71.16,
+    "threads": 4,
+    "unit_wall_s_median": 985.2,
+    "units": 1400,
+    "wall_s": 99629.1,
+    "workers": 14
+   }
+  ]
+ }
+}

@@ -369,6 +369,8 @@ the superposition gate applies; there is no projection gate.
 | `cascadia_north_r18_pacific_4m_36h` | 216 | 0–11, 0–12 | box 5 (direct run), after its Peru-Chile half; box 1 if box 5 is late |
 | `aleutians_r12_pacific_4m_36h` | 1,092 | 39–50, 0–8 | box 2 |
 | `aleutians_kodiak_pws_r30_pacific_4m_36h` | 810 | 7–18, 0–20 | box 3 (cols 0–20, direct run), box 2 (cols 21–26) |
+| `tonga_kermadec_r14_pacific_4m_36h` | 07:11Z on 2026-12-20 to 11:13Z on 2026-12-21 (box 1, 28.0 h; 71 s of box time per unit) | **pass**: max error 5.6e-8 over 238 of 239 receivers | pass | `4e67d9c8…` (2,113 MB) |
+| `peru_chile_r14_pacific_4m_36h` | box 4: cols 0–99, 07:11Z on 2026-12-20 to 10:52Z on 2026-12-21 (27.7 h, 71 s per unit); box 5: cols 100–199, to 11:27Z (28.3 h, 73 s per unit); merged on box 4 at 11:29Z | **pass**: max error 5.3e-8 over 238 of 239 receivers | pass | `6888a2d4…` (3,519 MB) |
 | `tonga_kermadec_r14_pacific_4m_36h` | 1,414 | 44–55, 0–9 | box 1 |
 | `peru_chile_r14_pacific_4m_36h` | 2,800 | 94–105, 0–9 | box 4 (cols 0–99, direct run), box 5 (cols 100–199) |
 
