@@ -25,10 +25,16 @@ messages. Nothing here changes play: the same calls reach the same Session at th
 - **Origin time.** A V2 origin is a whole minute, and every solution carries it; real origins have seconds and
   networks disagree by seconds. The agent sees the seismic alarm's origin, `origin_offset_s` (3-57 s, from
   sha256("origin|" + id)) after the internal one: on the first page (an automatic alarm: an origin time, no location)
-  and as alarm_origin_utc. Each earthquake solution has its own origin time, the alarm's plus a jitter
-  (`solution_jitter_s`): 1-10 s either way for a solution released within an hour of the origin or not reviewed,
-  0.1-2 s for a later reviewed one. Every ETA is shown origin_offset_s later, so ETA minus the alarm's origin is the
-  engine's travel time (eta_min_after_origin, unchanged), and no ETA comes before the origin.
+  and as alarm_origin_utc. Each earthquake solution has its own origin time (`solution_display`; v2-present-3):
+  - an origin (hypocentre) solution: the alarm's plus a jitter (`solution_jitter_s`): 1-10 s either way for a
+    solution released within an hour of the origin or not reviewed, 0.1-2 s for a later reviewed one. The generator
+    writes these at the internal whole-minute origin, so they keep the jitter;
+  - a moment tensor: the generator's own time (magstream-2's centroid time, the origin plus a whole-second lag)
+    moved by origin_offset_s, so its lag after the alarm's origin is the generator's;
+  - a finite fault: the displayed time of the NEIC origin it copies (`magstream.ff_source`: the latest 'us' origin
+    released at or before it), as ComCat's finite faults copy it.
+  Every ETA is shown origin_offset_s later, so ETA minus the alarm's origin is the engine's travel time
+  (eta_min_after_origin, unchanged), and no ETA comes before the origin.
 - **Clock.** Each page shows PAGE_DELAY_S (3-40 s) after the internal wake-up, and each time shown during a page
   (now_utc, an issued product's time) adds a step jitter (0-8 s), so requests do not take exact 30, 60 or 120 s and
   pages do not fall on whole minutes. Displayed times never go back and never come before the internal time.
@@ -55,7 +61,7 @@ from tsunamisim_core.prompt import takes
 from tsunamisim_core.session import COSTS_S, Session
 from tsunamisim_core.tools import TOOL_SPECS, call_tool
 
-PRESENT_VERSION = "v2-present-2"
+PRESENT_VERSION = "v2-present-3"
 WORLD = "v2t1"
 
 # The episode's real origin date maps to a day in [SHIFT_FIRST, SHIFT_LAST]. A tool shows data from at most 24 h
@@ -179,6 +185,33 @@ def step_jitter_s(episode_id: str, page: int, t: int) -> int:
     return lo + int(hashlib.sha256(f"step|{episode_id}|{page}|{t}".encode()).hexdigest()[:16], 16) % (hi - lo + 1)
 
 
+def solution_display(rows: list[dict], internal_origin: float, origin: float, offset_s: int,
+                     jitter_s: list[float]) -> list[dict]:
+    """Each solution's displayed origin time (epoch, internal date) and its rule (v2-present-3): "jitter" for an
+    origin solution (the displayed origin plus its jitter: the generator writes origins at the internal whole
+    minute), "generator" for a moment tensor (its own time plus offset_s: the centroid lag after the origin stays
+    the generator's), "copy" for a finite fault (the displayed time of the NEIC origin it copies, ``magstream.
+    ff_source``; ``source`` its index). A moment tensor without a time, or a finite fault whose source is not found,
+    keeps the jitter."""
+    from . import magstream as MS
+
+    out: list[dict] = []
+    pos = {id(v): i for i, v in enumerate(rows)}
+    for i, v in enumerate(rows):
+        d = {"index": i, "rule": "jitter", "origin_epoch": origin + jitter_s[i]}
+        prod = v.get("product")
+        t = D.iso_to_epoch(v.get("origin_utc")) if v.get("origin_utc") else None
+        if prod == "moment-tensor" and t is not None:
+            d.update(rule="generator", origin_epoch=float(t) + offset_s)
+        elif prod == "finite-fault":
+            src = MS.ff_source(rows[:i], internal_origin, round(v["_release"] - internal_origin))
+            j = pos.get(id(src)) if src is not None else None
+            if j is not None and src.get("origin_utc") == v.get("origin_utc"):
+                d.update(rule="copy", source=j, origin_epoch=out[j]["origin_epoch"])
+        out.append(d)
+    return out
+
+
 def iso_ms(t: float) -> str:
     """Epoch seconds as an ISO date-time with milliseconds, as ComCat gives origin times."""
     ms = round(t * 1000.0)
@@ -296,6 +329,8 @@ class Presenter:
             self.jitters.append({"index": i, "release_utc": v.get("release_utc"), "source": v.get("source"),
                                  "product": v.get("product"), "early": early,
                                  "jitter_s": solution_jitter_s(s.event_id, i, early)})
+        self.display = solution_display(self._comcat, self.internal_origin, self.origin, self.origin_offset_s,
+                                        [j["jitter_s"] for j in self.jitters])
         # the displayed clock
         self._page = 0
         self._clock: dict[int, float] = {}       # internal second -> displayed epoch, for times now or past
@@ -332,7 +367,7 @@ class Presenter:
         """The log's record of this presentation (never shown to the agent)."""
         return {"version": PRESENT_VERSION, "offset_days": self.offset_days, "tool_aliases": dict(ALIASES),
                 "tools": list(TOOL_ORDER), "n_scrubbed": self.n_scrubbed, "origin_offset_s": self.origin_offset_s,
-                "solution_jitter_s": copy.deepcopy(self.jitters),
+                "solution_jitter_s": copy.deepcopy(self.jitters), "solution_display": copy.deepcopy(self.display),
                 "clock": {"page_delay_s": list(PAGE_DELAY_S), "step_jitter_s": list(STEP_JITTER_S),
                           "pages": copy.deepcopy(self.page_offsets)}}
 
@@ -376,9 +411,9 @@ class Presenter:
     def solution_origin(self, i: int | None) -> str:
         """The displayed origin time (internal date, ms) of solution `i` of the session's list; the seismic alarm's
         origin when the solution is not known."""
-        if i is None or not 0 <= i < len(self.jitters):
+        if i is None or not 0 <= i < len(self.display):
             return self.origin_iso
-        return iso_ms(self.origin + self.jitters[i]["jitter_s"])
+        return iso_ms(self.display[i]["origin_epoch"])
 
     def _index(self, sol: dict, hint: int | None = None) -> int | None:
         """The index in the session's list of a solution as Session.solution shows it (`hint` first)."""

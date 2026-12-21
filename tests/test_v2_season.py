@@ -14,6 +14,7 @@ from fixtures import v2_season_toy as T
 from fixtures.common import STUB_FORECAST
 
 from tsunamisim_core import data as D
+from tsunamisim_v2 import eventdir as E
 from tsunamisim_v2 import oracle as O
 from tsunamisim_v2 import realday as R
 from tsunamisim_v2 import regret as RG
@@ -198,8 +199,18 @@ def test_gauge_files_are_the_real_record_plus_the_signal(toy):
             sig = gen.gauge_signal(ph, sc, gid, g.t, origin, draws.get(gid))
             ok = np.isfinite(rec["raw"])
             assert np.array_equal(np.isfinite(g.raw), ok)
-            assert np.max(np.abs(g.raw[ok] - (rec["raw"][ok] + sig[ok]))) <= 5e-4 + 1e-9
-            assert np.all(sig[g.t < origin] == 0.0)
+            # finding 3, option B: the record is dithered by its native quantum (read from the pre-origin record as
+            # the file shows it; scenario-free) and the unrounded signal added; the file is that to its millimetre
+            pre = g.t < origin
+            q = R.native_quantum(np.asarray(E._r3(rec["raw"][pre]), np.float64))
+            assert q is not None
+            u = R.dither(q, rec["raw"].size, gen.seed_of("dither", cfg.season, cfg.seed, row["index"], gid))
+            assert np.max(np.abs(u)) <= q / 2 and np.std(u) > q / 4
+            want = np.asarray(E._r3(rec["raw"] + u + sig), np.float64)
+            assert np.max(np.abs(g.raw[ok] - want[ok])) <= 1e-9
+            if q == 0.01:                    # the dithered record shows no cm lattice, before the origin or after
+                assert R.native_quantum(g.raw[pre]) == 0.001 and R.native_quantum(g.raw[~pre]) == 0.001
+            assert np.all(sig[pre] == 0.0)
         assert ed.darts, "every toy DART has a receiver and a background"
         for d in ed.darts.values():
             assert np.all(np.isfinite(d.release)) and np.all(d.release >= d.t)

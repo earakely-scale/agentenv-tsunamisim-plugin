@@ -335,6 +335,11 @@ weaker evidence than one that passes as written. The original gates and their re
       correction; the smallest p, 0.031, passes. The held-out set has been seen twice, so this is not a clean pass.
       A re-test on M ≥ 7 events after 2026-12-01 is required before V2 ships. The NTWC delay gets a year trend if
       that re-test still shows the drift: the median was 8.7 min in 2017–2020 and 10.2 min in 2021–2026.
+      - magstream-2 (2026-12-21, the red team's solution-stream findings) re-ran the gate on the same held-out set,
+        now seen three times. The same three checks fail as stated (first-release delay KS p = 0.019, `at` delay
+        p = 0.042, W-phase coverage 0.966), and all pass under this restatement: eight KS tests now (us_body split
+        into us_mwb and us_mwc), smallest p 0.019 > 0.05 / 8 (`docs/v2/realworld.md`, "magstream-2"). The
+        re-test on new events stays required.
 
 ### M3. All six zones, train and held-out seasons
 

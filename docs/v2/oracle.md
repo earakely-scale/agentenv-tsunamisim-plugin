@@ -1233,6 +1233,284 @@ independent, which they are not (many minutes and zones per episode).
   catconv2's last episode (about 9 GB) ran the box out of memory, and the kernel killed that episode's worker.
   It was re-run from the start. Long jobs sharing a box now get `oom_score_adj` −1000.
 
+## The red team's generator findings: what the oracle reads now (2026-12-21; revised in round 2)
+
+The red team's report on m2r1 found generator output that no real record has. The generator changes are in
+`docs/v2/realworld.md`: section 2, "dartsim-2" and "dartsim-3"; section 3, "magstream-2"; section 1, "Native
+quantum". Each change does one of two things:
+
+- it enters the likelihood exactly; or
+- it carries no information about the scenario beyond what the oracle already reads.
+
+Round 2 makes two changes:
+
+- the seismic transient now enters the likelihood exactly instead of being left out;
+- the gauges' native quantum is handled by dithering (option B) instead of rounding the signal.
+
+The version labels are placeholders, which the coordinator sets at merge:
+
+- `oracle.ORACLE_VERSION` is `v2-oracle-rt1-plain`;
+- `integrated.VERSION` is `v2-oracle-rt1`, and `VERSION_NO_TE` is `v2-oracle-rt1-no-te`;
+- the generator is `v2-season-7` and the emulator `dartsim-3`.
+
+The oracle functions touched:
+
+| Function | Change |
+|---|---|
+| `oracle.comcat_loglik` | delegates to `magstream.loglik`, the generator's own density (magstream-2) |
+| `oracle.dart_streams` | passes a seismic burst's transient to `transient_model` (round 2: exact, not left out) |
+| `oracle.dart_transient` (new) | reads the seismic burst from the record. Returns `{t_b, k, v, det}`: its start, the window's grid indices and variances, and the detecting sample's index when that sample is a whole minute |
+| `oracle.transient_model` (new, round 2) | leaves out the detecting whole minute and sets `model["transient"]` (`exact: True`). If the p samples before the window are not all finite, it leaves out the whole window instead |
+| `oracle.transient_rows` (new, round 2) | the exact innovations of AR noise plus the transient's white noise over the window and the p samples after it |
+| `oracle.ar_impulse` (new, round 2) | the AR filter's impulse response (for `transient_rows`) |
+| `oracle.pad_rows` (new, round 2) | stacks innovation rows of different widths: a narrower row repeats its oldest sample with coefficient 0 |
+| `oracle.innovation_terms` | returns per-row `lags`, `coef` and `sigma`. Plain rows are the AR filter; a transient's rows come from `transient_rows`. Availability is the latest release among the samples read with non-zero coefficients |
+| `oracle.station_loglik_increments` | per-row coefficients and sd (round 2); the round-1 quantised branch is removed |
+| `oracle.disc_sequence` | per-row coefficients and sd; joins stations of different widths with `pad_rows` |
+| `oracle.zone_gauge_loglik` | per-row coefficients and sd; the round-1 quantisation is removed |
+| `oracle.gauge_stream`, `oracle.Stream`, `oracle.Stream.to_json` | round 1's `quantum` field is removed |
+| `oracle.quantised_filtered_signal` | removed (round 1 only) |
+| `integrated.VERSION`, `integrated.VERSION_NO_TE` | placeholder labels; no other change |
+
+`integrated.py` needs no other change. It takes its DART streams from `oracle.streams_from_event` →
+`dart_streams` and its innovation rows from `oracle.disc_sequence`. Its station filter (`Dz.station_loglik`,
+`te_reference`, `te_level_needs`, `window_size`) already handles rows of any width.
+
+A station with a transient has wider rows, so its pair budget (`pair_scale`, from `lags_k.shape[1]`) is smaller.
+That costs compute only. A changed `nw` triggers the exact refilter, as before.
+
+`discrepancy.py` is not touched.
+
+**Merging with 0.8 (branch v2-oracle-ec-diag).** The transient code is self-contained:
+
+- `transient_model`, `transient_rows`, `ar_impulse` and `pad_rows` are new;
+- `innovation_terms` replaces the rows in `[lo, hi)` and keeps every other row as before.
+
+Any path that reads `innovation_terms`' `lags`, `coef` and `sigma` gets the transient exactly, `integrated.py`
+included.
+
+### The seismic transient (dartsim-2; exact since round 2)
+
+A seismic trigger brings the shaking that causes it. From the detecting 15-s sample (burst start + 30 s), a
+decaying burst of noise is added on top of the station's AR noise:
+
+- on the whole minutes, for 4 to 15 minutes (`dartsim.transient_span_min`: 2 dt, where dt is the trigger's delay
+  after the origin);
+- on the off-minute 15-s samples.
+
+The detecting sample is an exceedance of 3.5–9.5 cm.
+
+- **What the oracle reads.** `dartsim.seismic_bursts` reads the burst from the record alone. A burst at or after
+  the origin is seismic when one of its off-minute samples lies more than 1 cm off the line through the event-mode
+  samples at the whole minutes either side.
+  - Without a transient, an off-minute sample is that line, plus three terms:
+    - dartsim-3's capped cubic (at most 4 mm);
+    - the fine 15-s noise (at most 4 mm, truncated);
+    - millimetre rounding.
+  - With a transient, the emulator guarantees a deviation of at least 2 cm.
+
+  So generator and oracle agree on every record, and the emulator checks this on the samples it writes. If a record
+  would not read back (a gap at the burst, or a burst that runs into another), the transient is left out.
+  A burst without a transient that read as seismic would stop the generator.
+- **The model.** The AR noise x runs on underneath, and the transient T is independent and white, with known
+  variance v_t on the window's whole minutes (`dartsim.transient_window`). The 1-min residual is therefore
+  y = x + T there, and y = x elsewhere.
+
+  The detecting whole minute is the exception: the emulator writes there x plus an exceedance drawn on 3.5–9.5 cm.
+  That value is conditioned on the trigger, not Gaussian, so the oracle leaves it out. That is the only sample left
+  out.
+- **The exact rows** (`transient_rows`). Take the block Q = window + p samples, given the p samples before it:
+  - it is Gaussian, with x_Q = D·x_cond + Ψ·ε and y_Q = x_Q + T_Q;
+  - D and Ψ come from the AR recursion;
+  - Cov(y_Q | y_cond) = σ²ΨΨᵀ + diag(v), over the block's finite samples.
+
+  Its Cholesky factor L gives one row per finite sample i. The innovation is L_ii·(L⁻¹)_i·(y_Q − D·y_cond), with
+  sd L_ii. Its coefficient on y_i is 1. It reads samples a−p..i.
+
+  These rows are independent of each other and of every plain row given the signal. The likelihood is therefore the
+  exact Gaussian density of the record:
+  - with any gaps;
+  - with the left-out detecting sample;
+  - with no stationarity assumption.
+
+  Checks:
+  - against the dense Gaussian density, to 10⁻⁶, with a masked detecting sample and a gap (a direct check made
+    during development);
+  - `tests/test_v2_discrepancy.py::test_filter_with_transient_rows_equals_the_dense_marginal_likelihood`, through
+    the discrepancy filter with and without the tide error.
+
+  With v = 0 the rows reduce to the plain AR rows. If the p samples before the window are not all finite, the window
+  is left out as in round 1 (`exact: False`). That did not happen in the 40-episode test season.
+- **Why this works where round 1's attempt failed.** Round 1 tried per-innovation white noise with coefficient 1 on
+  the window. That read the residual unfiltered, so the tide-fit drift entered at full size: mean 6.1 and variance
+  27, against 0 and 1.
+
+  The exact rows condition on the AR history and filter the window through it. On 200 emulated records with no
+  tsunami and a flat background (`tests/test_v2_dartsim.py::test_oracle_takes_the_transient_exactly` keeps 24 of
+  them as a test):
+
+  | Rows | Mean | Variance |
+  |---|---|---|
+  | The window's standardised innovations | −0.04 / −0.06 | 1.00–1.11 |
+  | The plain rows next to them | 0.02–0.04 | 1.05–1.09 |
+
+  With a toy tide, both groups' means move to 0.24–0.31. That is the shared tide-fit drift, not the transient.
+- **What it costs.** Measured on 40 emulated episodes: locA, the local test seed 12345, 613 1-min DART streams
+  and 317 seismic bursts. Every burst took the exact rows; none fell back to leaving the window out.
+
+  The measure: for a catalogue row r, ½ Σᵢ (cᵢ·s_r)² / sdᵢ² over a block's rows is the expected log-likelihood
+  ratio between r and no signal that those rows carry.
+  - **The detecting sample** is left out in the 86 bursts where it is a whole minute. That is all the exact
+    likelihood gives up. It was computed with the sample in, at the exceedance's variance (E[d²] = (6.7 cm)²),
+    against it out:
+    - the true rows lose 0.000 nats in all;
+    - other rows lose under 0.07 nats in 85 of the 86 bursts;
+    - in the one other burst (DART 21346, trigger 3.5 min after the origin), some rows lose up to 73 nats. These
+      are rows with a large signal at that DART within 4 minutes of the origin, which the other data already weigh
+      against.
+  - **Against dartsim-2's left-out window**, the exact rows give the true rows 37.3 nats more in all:
+    - 34.6 at one burst (DART 21416, trigger 3 min after the origin, with the tsunami already inside the window);
+    - 2.7 over the other 316 bursts.
+
+    In 86 bursts some rows gain over 1 nat: 1.5% of the rows on average. These are rows whose source lies at or
+    next to the DART.
+
+  Round 1 quoted 94 nats on its own episodes. That figure came from a cruder estimate, ½ Σ s² / (σ² + v), which
+  ignores how the rows correlate.
+- **Trigger information** is still ignored (choice 6). A seismic burst's existence and time were visible before;
+  the oracle reads its start, which only places the window.
+
+### Native quantum at gauges (finding 3; option B since round 2)
+
+Petropavlovsk (ioc:petr) and ioc:tumc2 report whole centimetres. In m2r1, their values left the 1-cm lattice exactly
+when the synthetic signal started: 0.41 of post-origin samples stayed on the lattice, against 1.00 in every real
+record. So `raw mod 1 cm` showed the signal itself to the millimetre, noise-free. No oracle used that information.
+
+Round 1 rounded the signal to the lattice, which made the integrated oracle inexact: its Kalman filter needs a
+signal linear in the latent.
+
+Round 2 dithers instead (option B):
+
+- The generator reads the record's native quantum q (`realday.native_quantum`: the coarsest of 1 cm and 1 mm that
+  holds 99% of the pre-origin samples, as the file shows them).
+- It adds `realday.dither(q, n, seed)` to the whole record, before and after the origin: uniform on (−q/2, q/2),
+  seeded from (season, seed, episode index, gauge), so it is independent of the scenario.
+- It then adds the unrounded signal.
+- The file is written to the millimetre, as every gauge file is.
+
+A 1-cm record no longer sits on the 1-cm lattice before or after the origin. A 1-mm record gets dither within its
+own millimetre cell.
+
+The oracle has one rule for every gauge: residual = file − signal, read by the plain model. The noise model is
+fitted on the pre-origin samples, which carry the same dither, so the dither is part of the noise the oracle fits.
+
+Round 1's machinery is removed: `Stream.quantum`, `quantised_filtered_signal`, `realday.quantise_signal`, and the
+quantised branches of `station_loglik_increments` and `zone_gauge_loglik`. With it goes round 1's float32 caveat in
+`zone_gauge_loglik`.
+
+**The residual rounding effect.** The file rounds dither + signal to the millimetre together, so after the origin
+the residual is not exactly the pre-origin noise process. The cost was measured against the ideal file (the same
+dither and noise, with the signal added after the rounding, for which the linear model is exact):
+
+- the 2-h log-likelihood ratio of the true signal against none;
+- AR(2) noise φ = (0.6, 0.2), σ = 4.5 mm, fitted on the record's own 24 h before the origin;
+- a sine of period 20 min;
+- 400 draws per amplitude.
+
+| Amplitude | 1-cm record: ideal LLR | 1-cm: B − ideal (sd) | 1-cm: B with Sheppard − ideal | 1-cm: round-1 rule, plain model − exact | 1-mm record: B − ideal (sd) | 1-mm: B with Sheppard − ideal |
+|---|---|---|---|---|---|---|
+| 0.3 cm | 1.6 | −0.00 (0.05) | −0.00 | −1.7 | 0.00 (0.07) | −0.01 |
+| 1 cm | 17.2 | 0.00 (0.17) | −0.03 | −18.0 | 0.01 (0.25) | −0.09 |
+| 3 cm | 150 | −0.02 (0.53) | −0.32 | −17.9 | 0.03 (0.74) | −0.86 |
+| 10 cm | 1,671 | 0.01 (1.77) | −3.3 | −18.6 | 0.17 (2.77) | −9.7 |
+| 30 cm | 15,154 | −0.36 (5.54) | −30.4 | −20.8 | −0.03 (7.93) | −87.6 |
+
+- **What remains.** B's residual is at most 0.36 nats per 2 h on average, within its own sd at every amplitude.
+- **Round 1's error.** Round 1's integrated filter read the round-1 files with the unrounded signal. On the same
+  draws as B, that lost 18–21 nats per 2 h at 1-cm gauges. Round 1's note said about 30 nats, from a separate
+  simulation.
+- **No Sheppard term.** A Sheppard correction (q²/12 = 1 mm²/12 added to the innovation variance) makes it worse:
+  −30 nats at 30 cm on 1-cm records, −88 on 1-mm records. The pre-origin σ fit already includes the dither and the
+  rounding, so the correction counts them twice. No term is added.
+
+**For 0.8 (branch v2-oracle-ec-diag).** 0.8 fits each record's noise core on its own 24 h before the origin, so it
+fits dithered records as they are. Its pooled post-origin mixture weights, however, were fitted on undithered
+records. At the cm gauges (about 1.7 gauge records per episode in m2r1), those weights describe a noise that
+sat on the lattice. They should be checked, or refitted, on a dithered season before 0.8 is used on one.
+
+### Late triggers and the discrepancy's minute-scale roughness (round 2 check)
+
+The late-trigger excess (finding 10, `docs/v2/realworld.md`, "dartsim-2") comes from the station discrepancy. Its
+late signal is about twice as rough at the minute scale as without it. The question was whether decision 15's
+calibration evidence supports that roughness. The evidence is the M1a hindcast residuals at the 37 held-out DARTs,
+on which the discrepancy was fitted (`scripts/v2_discrepancy.py fit`; the M1a arrays from the EC2 run's
+`runs/v2/m1/residuals_m1a.npz`).
+
+**Roughness.** The window is from 70 min after the modelled arrival to the end of the fit window (onset + 120 min).
+The measure is the rms second difference of the 1-min series, median (p25–p75) over stations:
+
+| Series | Late Δ² rms |
+|---|---|
+| Observed | 11.9 mm (7.1–21.2) |
+| Pre-onset noise | 2.6 mm |
+| M1a model | 23.5 mm (11.0–116) |
+| Residual (observed − model) | 26.9 mm |
+| The world: v2-disc-2 drawn on the M1a model | 50.5 mm (32–180) |
+
+- Observed / (world + noise): median 0.22 (p25–p75 0.12–0.28).
+- Observed / (model + noise): 0.44.
+- World / model: 1.82.
+- The 23 high-SNR stations give the same ratios.
+
+So the generated world is about 4 times rougher than the real records late in the wave, and the M1a model alone is
+already twice as rough. The model is spuriously rough: at Tohoku 21416 it swings ±500 mm from minute to minute
+against a smooth observed record. The residual's minute-scale content is the model's own, and the white-noise
+likelihood (coefficient 1, station σ) gave it to ξ, the discrepancy's AR(1) residual.
+
+**Does the evidence prefer a smoother ξ?** Not within the model family:
+
+- **Profile over ξ's e-fold time**, other parameters fixed:
+  - on 1-min data, the best is 2.65 min: log-likelihood 352,399, against 352,091 at 5 min and 348,401 at 20 min;
+  - on 5-min means, which discount the minute scale, the best is near 5 min: 282,180, against 282,138 at 2.65 min
+    and 281,646 at 20 min.
+- **Refit of (c1, e1, ρ, κ1, ξ e-fold)**, with the first-wave terms kept, by the same type-II likelihood as
+  `v2_discrepancy.py`'s step 3 (re-implemented for this check). "Gain" is the log-likelihood gain over v2-disc-2 on
+  the same data:
+
+  | Fit | c1 | e1 | ρ | κ1 | ξ e-fold | Gain | Late Δ² rms of the world | World / model |
+  |---|---|---|---|---|---|---|---|---|
+  | v2-disc-2 (shipped) | 1.23 | 0.98 | 0.34 | 0.91 | 2.65 min | | 50.5 mm | 1.82 |
+  | 1-min samples | 1.13 | 0 | 0.36 | 0.90 | 2.76 min | +94 nats | | |
+  | 5-min means | 0.51 | 1.75 | ≈ 0 | 1.39 | 4.4 min | +110 nats | 55.3 mm | 2.02 |
+  | 5-min means, e-fold fixed at 20 min | 0.69 | 5.1 | ≈ 0 | 1.43 | 20 min | | 95.8 mm | |
+
+  - The 1-min refit keeps ξ's e-fold time at the shipped value. It drops the timing term e1, which the shipped fit
+    had at 0.98. That gain may partly come from details in which the re-implementation differs from the original
+    fit; it does not bear on the roughness.
+  - On 5-min means, the fit moves weight from the residual to the timing term e·ẋ. That term inherits the model's
+    own roughness, so the world gets rougher, not smoother.
+
+**Conclusion.** Within the AR(1)-ξ family, the calibration evidence does not give a smoother late discrepancy, so it
+is left as it is (v2-disc-2) and documented here. The fix is structural, and that choice is for the lead. Two
+options:
+
+- a band-limited residual;
+- a likelihood that discounts the model's high-frequency content.
+
+The evidence also has a gap: the fit window ends at onset + 120 min, so it holds nothing on the 6–24 h regime where
+the late triggers fall.
+
+In the generated world (leak (c), 786 DART-episodes), the discrepancy roughly doubles the late signal:
+
+| Late signal, 6–24 h | Without the discrepancy | With it |
+|---|---|---|
+| Roughness (signal only) | 5.2 mm | 11.8 mm |
+| Amplitude | 2.2 cm | 5.8 cm |
+
+dartsim-3's capped cubic (`docs/v2/realworld.md`, "dartsim-3") cuts the whole-minute phase bias that this roughness
+causes: χ² (3 df) over the late triggers' phases falls from 156 to 27. It cannot remove that bias, nor the excess
+late triggers; both go only with a smoother late discrepancy.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
@@ -1249,7 +1527,13 @@ independent, which they are not (many minutes and zones per episode).
 5. **DART 15-s samples are ignored.** In the emulator, a 15-s value between whole minutes is a linear interpolation
    of the whole-minute noise and signal, plus a background term that is the same for every scenario. So it says
    nothing about the scenario beyond its two whole-minute neighbours. It could add information only while it is
-   visible and the next whole-minute sample is not.
+   visible and the next whole-minute sample is not. dartsim-2 adds noise independent of the scenario to these
+   samples (the fine 15-s noise, and a seismic burst's 15-s transient) and makes the signal on the 15-s grid linear
+   between whole minutes, so this still holds. dartsim-3 adds the capped cubic through the whole-minute record
+   (at most 4 mm off the line), whose stencil also reads the whole minutes before and after the two neighbours; it
+   is still a function of the whole-minute record, so the same holds, and while a 15-s sample is visible before
+   those whole minutes it says at most 4 mm about them. A seismic burst's transient minutes enter exactly
+   ("The red team's generator findings" above).
 6. **Triggers are ignored.** Whether and when a DART triggers depends on the scenario: the seismic trigger depends
    on Mw and distance, and the detector trigger on the signal. The oracle does not use this information. This is an
    approximation, and SBC judges it.
@@ -1606,9 +1890,11 @@ references on the same episodes.
     `harness.present`, never shown);
   - the first page as the centre's automatic seismic alarm (an origin time, no location);
   - origin times off the whole minute, for display only: the alarm's origin 3-57 s after the internal one
-    (`origin_offset_s`), each solution's origin time that plus its own jitter (1-10 s for early or unreviewed
-    solutions, 0.1-2 s for later reviewed ones; `solution_jitter_s`), and every ETA moved with the origin, so travel
-    times are the engine's. Later seasons could emit origin-time errors from magstream instead;
+    (`origin_offset_s`). Each origin solution shows that plus its own jitter (1-10 s for early or unreviewed
+    solutions, 0.1-2 s for later reviewed ones; `solution_jitter_s`). Since v2-present-3, a moment tensor shows the
+    generator's centroid time moved by `origin_offset_s`, and a finite fault shows its NEIC origin's displayed time.
+    Every ETA moves with the origin, so travel times are the engine's. Later seasons could emit origin-time errors
+    from magstream instead;
   - a displayed clock, for display only: pages 3-40 s after the internal wake-up and 0-8 s of jitter on each time
     shown during a page;
   - page messages, tool results and runner messages without turn, budget, score, episode or exercise words (console
@@ -1618,7 +1904,8 @@ references on the same episodes.
 
   The Session, the scorer, the oracle's minute grid and the log's level timeline stay in internal time, so regret and
   cost are computed exactly as before. Logs played with `p5-v2t1` (2026-12-18 to 2026-12-21) told the agent the event
-  was simulated. Presentation `v2-present-2` (2026-12-21) adds the alarm page, the ETA shift and the clock.
+  was simulated. Presentation `v2-present-2` (2026-12-21) adds the alarm page, the ETA shift and the clock;
+  `v2-present-3` (round 2) shows moment tensors' and finite faults' own times, as above.
 - **Forecast source fix** (2026-12-21, `tools.current_source`, which also changes play). With no origin product
   released, the source took its place and origin time from the best-magnitude solution. When that was a finite fault,
   whose ComCat origin time is date-only (00:00:00Z), every ETA and the DART windows of `forecast(use_dart)` moved

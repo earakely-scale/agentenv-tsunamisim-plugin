@@ -516,22 +516,40 @@ def test_no_origin_time_the_agent_sees_is_a_whole_minute(presented, season):
     tops.append(re.search(r"origin time (\S+)\.", first_page)[1])
     times += tops
     assert len(times) > 10 and not any("origin_utc" in o for o in outs)
+    # v2-present-3: a moment tensor shows the generator's time (the origin plus a whole-second lag) moved by
+    # origin_offset_s, so it falls on a whole minute only as often as a real one; every other time never does
+    disp = pres["solution_display"]
+    mt_times = {P.shift_text(P.iso_ms(d["origin_epoch"]), k) for d in disp if d["rule"] == "generator"}
     for x in times:
-        assert D.iso_to_epoch(x) % 60 != 0, x
+        assert x in mt_times or D.iso_to_epoch(x) % 60 != 0, x
     # the event's origin is the seismic alarm's, the displayed one, everywhere
     assert {D.iso_to_epoch(x) for x in tops} == {shown}
-    # each solution: the displayed origin plus its logged jitter; the solutions disagree
+    # each solution by its rule: an origin the displayed origin plus its logged jitter, a moment tensor the
+    # generator's time plus the offset, a finite fault its NEIC origin's displayed time; the origins disagree
     jit = pres["solution_jitter_s"]
+    rows = Session(season["eid"], season["dir"] / "root", {"forecast_module": STUB_FORECAST}).comcat
+    assert len(disp) == len(jit) == len(rows)
     quake = max((o for o in outs if "solutions" in o), key=lambda o: len(o["solutions"]))
     sols = quake["solutions"]
     assert len(sols) >= 2 and len(jit) >= len(sols)
     got = [s["origin_utc"] for s in sols]
-    assert len(set(got)) == len(got)
-    assert got == [P.iso_ms(shown + j["jitter_s"]) for j in jit[:len(sols)]]
-    for s, j in zip(sols, jit, strict=False):
+    assert got == [P.shift_text(P.iso_ms(d["origin_epoch"]), k) for d in disp[:len(sols)]]
+    o_got = [g for g, d in zip(got, disp, strict=False) if d["rule"] == "jitter"]
+    assert len(set(o_got)) == len(o_got) >= 1
+    for s, j, d, v in zip(sols, jit, disp, rows, strict=False):
         assert P.shift_text(j["release_utc"], k) == s["release_utc"]
-        lo, hi = (1.0, 10.0) if j["early"] else (0.1, 2.0)
-        assert lo <= abs(D.iso_to_epoch(s["origin_utc"]) - shown) <= hi + 1e-6
+        if d["rule"] == "jitter":
+            assert v["product"] not in P.SOLUTION_PRODUCTS_NO_HYPO or not v.get("origin_utc")
+            assert got[d["index"]] == P.shift_text(P.iso_ms(shown + j["jitter_s"]), k)
+            lo, hi = (1.0, 10.0) if j["early"] else (0.1, 2.0)
+            assert lo <= abs(D.iso_to_epoch(s["origin_utc"]) - shown) <= hi + 1e-6
+        elif d["rule"] == "generator":
+            assert v["product"] == "moment-tensor"
+            lag = D.iso_to_epoch(v["origin_utc"]) - internal
+            assert abs(D.iso_to_epoch(s["origin_utc"]) - (shown + lag)) < 1e-6 and lag == round(lag)
+        else:
+            assert v["product"] == "finite-fault" and rows[d["source"]]["product"] == "origin"
+            assert s["origin_utc"] == P.shift_text(P.iso_ms(disp[d["source"]]["origin_epoch"]), k)
     # get_situation's latest solution and the forecast's source carry a solution's time
     every = {s["origin_utc"] for o in outs if "solutions" in o for s in o["solutions"]}
     latest = [o["latest_solution"]["origin_utc"] for o in outs if (o.get("latest_solution") or {}).get("origin_utc")]
