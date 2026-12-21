@@ -603,3 +603,29 @@ None of these were acted on. Each needs a decision before anything else runs for
 
 - "Zone parameters from each zone's catalogue" was read as the basis and the record, with no fitted magnitude law.
 - An "earthquake cause" was read as NCEI cause code 1 or 3, which brings in 1964 Alaska.
+
+## M3 re-runs: zero heights censored
+
+**Disclosure.** This rule was written after the Aleutians fail had been seen, and because of it. The maintainer chose
+option A above on 2026-12-21. It is a change to the gate made with knowledge of one result, not a setting fixed before
+any result. The original M3 files and the table in "M3 results" stay as they are. The re-runs are written beside them.
+
+**The rule** (`scripts/v2_prior.py`, `pit_of`; committed before any re-run):
+
+- NCEI gives tsunami heights to 0.01 m, so an NCEI height of **0.0 m** means a height below 0.005 m. It is treated as
+  censored there.
+- Its PIT is the mid-PIT of the censored interval: **F(0.005) / 2**, where F(0.005) is the share of the 1,000 draws
+  below 0.005 m (ties half). A predictive with every draw below 0.005 m gives 0.5; one with every draw above gives 0.
+- It applies in every zone, to NCEI heights only: NCEI DART heights and Hawaii tide-gauge heights. V1's DART records
+  are not NCEI heights and are unchanged.
+- Everything else is unchanged: events, observations, draws, seed 20261220, model values, bands and the pass rule. A
+  censored row keeps its uncensored PIT (`pit_uncensored`) and the draws' share below 0.005 m.
+- The rule is the default from now on. Its outputs are `data/v2/prior/<store>_predictive_zc.json`. `--uncensored`
+  gives the earlier rule and its file names.
+- Only the Aleutians (5 DART heights of 2020-07-22 Simeonof) and Tonga-Kermadec (DARTs 32401 and 46407 for 2009 Samoa)
+  have 0.0 m heights. In Kuril-Kamchatka, Japan Trench and Peru-Chile no row can change, and the draws are seeded per
+  event and draw, so their re-runs must reproduce their PITs exactly. Cascadia has no observation.
+
+**The re-runs.** Every zone's gate runs once more with the rule: Kuril-Kamchatka (on `kuril_kamchatka_r14_pacific_4m_36h`,
+the season store), Japan Trench, Peru-Chile, the Aleutians, and Tonga-Kermadec for the record. If a passing zone's
+verdict changed, that would stop the work and go to the maintainer. The results follow below.

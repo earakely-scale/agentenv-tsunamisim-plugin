@@ -84,3 +84,27 @@ def test_kuril_draws_unchanged_by_zone_code():
     assert not kk.zone_mode
     s = kk.scenario(20261219, 0)
     assert s.n_col * s.n_row == len(s.units)
+
+
+def test_zero_heights_are_censored_below_half_a_centimetre():
+    """Revision 2026-12-21 (docs/v2/prior.md, "M3 re-runs"): an NCEI 0.0 m height is censored below 0.005 m, PIT =
+    F(0.005) / 2; a positive height keeps the share-below rule; --uncensored keeps the earlier rule."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("v2_prior", ROOT / "scripts" / "v2_prior.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    assert m.ZERO_CENSOR_M == 0.005
+    draws = np.array([0.001, 0.002, 0.004, 0.005, 0.006, 0.01, 0.02, 0.03])
+    assert m.pit_of(draws, 0.0, True) == ((3 + 0.5) / 8 / 2, True)           # F(0.005) with the tie halved, / 2
+    assert m.pit_of(draws, 0.0, False) == (0.0, False)                         # the earlier rule: PIT 0
+    assert m.pit_of(draws, 0.01, True) == ((5 + 0.5) / 8, False)               # a positive height is not censored
+    assert m.pit_of(np.full(10, 0.001), 0.0, True) == (0.5, True)             # all draws below: the mid-PIT is 0.5
+    assert m.pit_of(np.full(10, 0.02), 0.0, True) == (0.0, True)              # all draws above: still 0
+    # only the Aleutians and Tonga-Kermadec records hold zero heights; the passing zones' gates cannot change
+    zeros = {}
+    for z in ("kuril_kamchatka",) + M3:
+        rec = json.loads((ROOT / f"data/v2/prior/ncei_{z}.json").read_text())
+        zeros[z] = sum(o["obs_m"] == 0.0 for e in rec["events"] for k in ("darts", "hawaii") for o in e[k])
+    assert zeros == {"kuril_kamchatka": 0, "japan_trench": 0, "cascadia": 0, "aleutians": 5, "tonga_kermadec": 2,
+                     "peru_chile": 0}
