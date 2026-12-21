@@ -380,6 +380,7 @@ pack and receivers checksums, ids, shapes, finite values and the direct run.
 |---|---|---|---|---|
 | `japan_trench_r18_pacific_4m_36h` | 07:05Z to 16:05Z on 2026-12-20 (box 3, 9.0 h; 69 s of box time per unit) | **pass**: max error 6.1e-8 over 238 of 239 receivers | pass | `b59c0fc6…` (718 MB) |
 | `aleutians_r12_pacific_4m_36h` | 07:11Z on 2026-12-20 to 05:09Z on 2026-12-21 (box 2, 22.0 h; 72 s of box time per unit) | **pass**: max error 7.8e-8 over 238 of 239 receivers | pass | `1e081044…` (1,750 MB) |
+| `aleutians_kodiak_pws_r30_pacific_4m_36h` | box 3: cols 0–20, 16:06Z on 2026-12-20 to 04:17Z (12.2 h, 70 s per unit); box 2: cols 21–26, 05:11Z to 08:48Z on 2026-12-21 (3.6 h, 72 s per unit); merged on box 3 at 08:57Z | **pass**: max error 5.5e-8 over 238 of 239 receivers | pass | `8494fcbe…` (1,280 MB) |
 
 **Box run.**
 

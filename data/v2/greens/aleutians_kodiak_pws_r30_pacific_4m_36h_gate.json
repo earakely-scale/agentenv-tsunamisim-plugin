@@ -1,0 +1,42 @@
+{
+ "greens_version": "v2-greens-0.1",
+ "pass": true,
+ "pass_restated": true,
+ "projection": {},
+ "projection_note": "no finite-fault model is pinned for this zone: superposition gate only (M3)",
+ "solver_version": "v2-linear-0.2",
+ "superposition": {
+  "max_rel_err": 5.530808172187033e-08,
+  "median_rel_err": 3.393822719449085e-08,
+  "min_peak_m": 0.001,
+  "moved_receivers": {
+   "max_rel_err": 3.008023266138821e-08,
+   "median_rel_err": 3.008023266138821e-08,
+   "min_peak_m": 0.001,
+   "n_receivers": 3,
+   "n_total": 3,
+   "pass": true,
+   "tol": 0.01,
+   "worst_receiver": "ioc:petr"
+  },
+  "n_receivers": 238,
+  "n_total": 239,
+  "pass": true,
+  "source": {
+   "cols": [
+    7,
+    18
+   ],
+   "n_units": 252,
+   "rows": [
+    0,
+    20
+   ],
+   "seed": 20261219
+  },
+  "tol": 0.01,
+  "worst_receiver": "coops:1611400"
+ },
+ "tag": "aleutians_kodiak_pws_r30_pacific_4m_36h",
+ "unit_series_from": "units"
+}
