@@ -220,6 +220,11 @@ def test_p6_prompt_has_no_cue():
             assert x not in body, x
         assert "duty scientist on watch" in body and "The seismic alarm pages you first" in body
         assert "the watch on this event ends, 24 hours after the earthquake" in body
+        # request costs and polling as operational facts, with the engine's numbers (30 s a data request)
+        for x in ("ten gauge reads", "pass time"):
+            assert x not in body, x
+        assert "Each record you pull costs about 30 s of watch time, so ten gauge records cost 5 minutes: choose what to read." in body
+        assert "asking for a record again does not make new samples or solutions arrive sooner" in body
     assert "shift log" in system_prompt(zones, None, 40, True, world="v2t1")
     assert "shift log" not in system_prompt(zones, world="v2t1")
 

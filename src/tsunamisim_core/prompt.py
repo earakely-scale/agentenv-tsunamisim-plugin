@@ -303,10 +303,11 @@ at your reminder (set_reminder, {s['reminder_min']}-{s['reminder_max']} min); or
 page lists what was released since the last one and the levels in effect. Requests take time: a data request \
 (get_situation, get_earthquake, get_gauge, get_dart) takes {data_req}; a forecast run {takes(costs['forecast'])}; \
 issuing a product {takes(costs['issue_product'])} (the levels take effect when it is issued, after that time); \
-{', '.join(zero_time)} and stand_by take no time, so ten gauge reads take {ten:g} minutes. New data come with the next \
-page: to wait for data, stand by (stand_by) - you are paged as soon as anything new is released, or at your reminder. \
-Repeating a request to pass time does not bring data sooner. When you have done what you can for now, stand by (a \
-reply with no request also stands by). {note}
+{', '.join(zero_time)} and stand_by take no time. Each record you pull costs {data_req} of watch time, so ten gauge \
+records cost {ten:g} minutes: choose what to read. New data come with the next page: to wait for data, stand by \
+(stand_by) - you are paged as soon as anything new is released, or at your reminder. Data arrive on the networks' \
+schedules, so asking for a record again does not make new samples or solutions arrive sooner. When you have done what \
+you can for now, stand by (a reply with no request also stands by). {note}
 
 THE DATA
 - USGS ComCat solutions as they are released (origins, moment tensors, finite faults) from several networks. The first \
