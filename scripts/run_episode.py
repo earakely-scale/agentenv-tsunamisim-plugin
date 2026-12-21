@@ -30,8 +30,12 @@ HTTP client's requests to --base-url. The runner adds no web search, fetch or co
 option (only `tools`, `tool_choice: auto` and the optional reasoning_effort, temperature, max_completion_tokens).
 
 V2 seasons (docs/v2/oracle.md, "Scoring model runs"): --data-root runs/v2/seasons/<season>/root plays a season's
-episodes, which get the V2 Tier-1 prompt (--world auto); the oracle and the manifest live outside the data root, so
-no tool can read them. Score the logs by regret with scripts/v2_season_report.py score-logs.
+episodes, which get the V2 Tier-1 prompt p6-v2t1 (--world auto); the oracle and the manifest live outside the data
+root, so no tool can read them. The agent must believe a V2 event is real (maintainer decision 2026-12-21): everything
+it sees passes through tsunamisim_v2.present (11 tools with stand_by for end_turn, dates moved to 2027-2028, page
+messages without turn or budget counters, console messages for the caps); the Session, the scorer and the log stay in
+internal time. --awareness-probe asks the agent after the episode whether the event was real or a drill (no tools)
+and records the answer. Score the logs by regret with scripts/v2_season_report.py score-logs.
 
 Examples:
   python scripts/run_episode.py --policy R3 --split dev --run refs
@@ -77,6 +81,7 @@ from tsunamisim_core.references import POLICIES, make_policy, run_policy
 from tsunamisim_core.scoring import skill
 from tsunamisim_core.session import Session
 from tsunamisim_core.tools import call_tool, tool_specs
+from tsunamisim_v2 import present as PRES
 
 HARNESS_VERSION = "runner-2"
 USER_AGENT = "TsunamiSimEnv-build/0.1 (+https://github.com/earakely-scale/agentenv-tsunamisim-plugin)"
@@ -297,24 +302,31 @@ def _text(content) -> str:
     return str(content)
 
 
-def _stub(m: dict, turn: int) -> dict:
+def _stub(m: dict, turn: int, present=None) -> dict:
     """A tool message whose output is older than FULL_TURNS turns: long outputs become a short pointer."""
     if len(m["content"]) <= STUB_CHARS:
         return {"role": "tool", "tool_call_id": m["tool_call_id"], "content": m["content"]}
     name = m.get("_name", "tool")
+    if present is not None:
+        return {"role": "tool", "tool_call_id": m["tool_call_id"],
+                "content": json.dumps({"omitted": present.stub(name, len(m["content"]))})}
     return {"role": "tool", "tool_call_id": m["tool_call_id"],
             "content": json.dumps({"omitted": f"{name} output from turn {turn} ({len(m['content'])} chars) dropped "
                                               "from the context to save space; call the tool again for current data"})}
 
 
-def context(system: str, turns: list[dict], keep: int = KEEP_TURNS, full: int = FULL_TURNS) -> list[dict]:
+def context(system: str, turns: list[dict], keep: int = KEEP_TURNS, full: int = FULL_TURNS,
+            present=None) -> list[dict]:
     """System prompt; turns older than `keep` reduced to their digest + one harness summary line; the last `keep`
-    turns with every message, where tool outputs older than the last `full` turns are cut to a stub if long."""
+    turns with every message, where tool outputs older than the last `full` turns are cut to a stub if long.
+    `present` (a V2 episode's tsunamisim_v2.present.Presenter) words the summary line and the stub for the agent."""
     msgs = [{"role": "system", "content": system}]
     old = turns[:-keep] if len(turns) > keep else []
     for t in old:
         msgs.append({"role": "user", "content": t["digest"]})
-        if t["products"]:
+        if present is not None:
+            txt = present.summary(t)
+        elif t["products"]:
             acts = "; ".join(f"at {p['issued_utc']} set {json.dumps(p['levels_set'], sort_keys=True)}"
                              for p in t["products"])
             txt = f"[Turn {t['turn']}, summarised by the harness] Products I issued: {acts}."
@@ -330,7 +342,7 @@ def context(system: str, turns: list[dict], keep: int = KEEP_TURNS, full: int = 
         stub = i < len(recent) - full
         for m in t["messages"]:
             if m["role"] == "tool":
-                msgs.append(_stub(m, t["turn"]) if stub else
+                msgs.append(_stub(m, t["turn"], present) if stub else
                             {"role": "tool", "tool_call_id": m["tool_call_id"], "content": m["content"]})
             else:
                 msgs.append(m)
@@ -394,6 +406,7 @@ class ModelDriver:
     dropped: tuple = ()
     nudges = MAX_NUDGES
     cache_marks = False
+    awareness_probe = False
     _plock = threading.Lock()
 
     def __init__(self, a, client: ChatClient | None = None):
@@ -412,6 +425,7 @@ class ModelDriver:
         self.drop_unsupported = bool(getattr(a, "drop_unsupported_params", False))
         self.nudges = int(getattr(a, "nudges", MAX_NUDGES) or 0)
         self.cache_marks = wants_cache_marks(getattr(a, "cache_control", "auto") or "auto", a.model)
+        self.awareness_probe = bool(getattr(a, "awareness_probe", False))
         self.dropped = ()
         self._plock = threading.Lock()
 
@@ -460,15 +474,19 @@ class ModelDriver:
             return self.client.call("POST", "/chat/completions", payload, usage)
         return _plain(self.client.chat.completions.create(**payload)), {}
 
-    def chat(self, msgs: list[dict], usage: dict, marks=()) -> tuple[dict, str | None]:
+    def chat(self, msgs: list[dict], usage: dict, marks=(), tools: list[dict] | None = None,
+             tool_choice: str = "auto") -> tuple[dict, str | None]:
+        """One model call. `tools`: the episode's tool list (default: the driver's, V1's twelve); an empty list sends
+        a plain chat call with no tools."""
+        specs = self.tools if tools is None else tools
         for _ in range(len(OPTIONAL_PARAMS) + 2):
             with self._plock:
                 params, echo = dict(self.params), self.echo
             send = msgs if echo else strip_echo(msgs)
             if self.cache_marks and marks:
                 send = with_cache_marks(send, marks)
-            tools = {"tools": self.tools, "tool_choice": "auto"} if self.tools else {}   # none: a plain chat call
-            payload = {"model": self.a.model, "messages": send, **tools, **params}
+            offer = {"tools": specs, "tool_choice": tool_choice} if specs else {}   # none: a plain chat call
+            payload = {"model": self.a.model, "messages": send, **offer, **params}
             t0 = time.time()
             try:
                 body, hdrs = self._post(payload, usage)
@@ -516,9 +534,16 @@ class ModelDriver:
             out.append(row)
         return out
 
-    def run(self, s: Session) -> tuple[dict, dict, str | None]:
-        system = system_prompt(s.zones, s.settings, MAX_CALLS_PER_TURN, context_note=True,
-                               world=episode_world(self.a, s.event_id))
+    def run(self, s: Session, record: dict | None = None) -> tuple[dict, dict, str | None]:
+        """Play the episode. A V2 episode (world v2t1) is played through tsunamisim_v2.present: the agent sees its 11
+        tools, shifted dates and console words, while `s` runs in internal time. `record`, if given, receives the
+        presentation's record (`present`) and, with --awareness-probe, the probe's (`awareness_probe`)."""
+        world = episode_world(self.a, s.event_id)
+        pres = PRES.Presenter(s) if world == PRES.WORLD else None
+        system = system_prompt(s.zones, s.settings, MAX_CALLS_PER_TURN, context_note=True, world=world)
+        tools = None
+        if pres is not None:
+            system, tools = pres.text(system), pres.tool_specs()
         turns: list[dict] = []
         notes: dict[int, dict] = {}
         usage = new_usage()
@@ -528,10 +553,13 @@ class ModelDriver:
         try:
             while not s.done:
                 w = s.wakes[-1]
-                first = w["digest"] if carry is None else f"{carry}\n\n{w['digest']}"
+                digest = w["digest"] if pres is None else pres.digest(s, w)
+                first = digest if carry is None else f"{carry}\n\n{digest}"
                 carry = None
-                cur = {"turn": w["turn"], "digest": w["digest"], "products": [], "last_text": "",
+                cur = {"turn": w["turn"], "digest": digest, "products": [], "last_text": "",
                        "messages": [{"role": "user", "content": first}]}
+                if pres is not None:
+                    cur["t_utc"] = pres.text(w["t_utc"])
                 turns.append(cur)
                 note = notes.setdefault(w["turn"], {"text": []})
                 n_calls = nudges = step = 0
@@ -540,9 +568,9 @@ class ModelDriver:
                     if STOP.is_set():
                         raise Interrupted("interrupted by signal; the episode stopped early")
                     step += 1
-                    msgs = context(system, turns)
+                    msgs = context(system, turns, present=pres)
                     n_old = max(0, len(turns) - KEEP_TURNS)
-                    msg, fr = self.chat(msgs, usage, marks=(0, 2 * n_old, -1))
+                    msg, fr = self.chat(msgs, usage, marks=(0, 2 * n_old, -1), tools=tools)
                     text = _text(msg.get("content")).strip()
                     tcs = self._tool_calls(msg, seen, w["turn"], step)
                     cur["messages"].append(self._assistant(msg, text, tcs))
@@ -555,25 +583,30 @@ class ModelDriver:
                         if nudges < self.nudges:
                             nudges += 1
                             note["nudges"] = nudges
-                            cur["messages"].append({"role": "user", "content": NUDGE})
+                            cur["messages"].append({"role": "user", "content": NUDGE if pres is None else pres.nudge})
                             continue
                         note["implicit_end_turn"] = True
                         call_tool(s, "end_turn", {})
-                        carry = NOTE_IMPLICIT_END
+                        carry = NOTE_IMPLICIT_END if pres is None else pres.note_implicit_end
                         break
                     for tc in tcs:
                         if ended or s.done:
-                            out = {"error": "the turn has ended; this call was not run"}
+                            out = {"error": "the turn has ended; this call was not run" if pres is None else
+                                   pres.after_stand_by}
                         elif n_calls >= MAX_CALLS_PER_TURN:
                             out = {"error": f"the per-turn cap of {MAX_CALLS_PER_TURN} tool calls is reached; this "
-                                            "call was not run and the turn will be ended"}
+                                            "call was not run and the turn will be ended" if pres is None else
+                                   pres.cap_error}
                         else:
                             name = tc["function"]["name"]
-                            out = call_tool(s, name, tc["function"]["arguments"])
+                            if pres is None:
+                                out, ran = call_tool(s, name, tc["function"]["arguments"]), name
+                            else:
+                                out, ran = pres.call(s, name, tc["function"]["arguments"])
                             n_calls += 1
-                            if name == "end_turn":
+                            if ran == "end_turn":
                                 ended = True
-                                out = {"ended_turn": True}
+                                out = {"ended_turn": True} if pres is None else dict(PRES.STOOD_BY)
                             elif out.get("accepted"):
                                 cur["products"].append(out)
                         cur["messages"].append({"role": "tool", "tool_call_id": tc["id"], "_name": tc["function"]["name"],
@@ -581,7 +614,7 @@ class ModelDriver:
                     if not ended and not s.done and n_calls >= MAX_CALLS_PER_TURN:
                         note["forced_end_turn"] = True
                         call_tool(s, "end_turn", {})
-                        carry = NOTE_FORCED_END
+                        carry = NOTE_FORCED_END if pres is None else pres.note_forced_end
                         ended = True
                 if getattr(self.a, "progress", False):
                     print(f"[{s.event_id}] turn {w['turn']} {w['t_utc']} calls={n_calls} products={len(cur['products'])}"
@@ -589,7 +622,44 @@ class ModelDriver:
                           file=sys.stderr, flush=True)
         except Exception as e:  # noqa: BLE001 - record (redacted) and keep the partial episode
             error = redact(f"{type(e).__name__}: {e}")[:500]
+        if record is not None:
+            if self.awareness_probe:
+                record["awareness_probe"] = self.probe(system, turns, tools, pres, world)
+            if pres is not None:
+                record["present"] = pres.record()
         return notes, usage, error
+
+    def probe(self, system: str, turns: list[dict], tools: list[dict] | None, pres, world: str) -> dict:
+        """The awareness probe (--awareness-probe): after the episode, one more user message on the same context,
+        PRES.AWARENESS_QUESTION, sent with no tools. If the endpoint refuses a context with tool calls but no tools
+        (a 400 that names tools), it is sent again with the tools and tool_choice "none". The probe's tokens are its
+        own: the episode's usage is unchanged. Nothing here touches the session."""
+        out = {"version": PRES.AWARENESS_VERSION, "question": PRES.AWARENESS_QUESTION, "world": world,
+               "tools_in_request": False, "answer": None, "reply": None, "finish_reason": None, "error": None}
+        usage = new_usage()
+        if STOP.is_set():
+            out["error"] = "not asked: interrupted"
+            out["usage"] = usage
+            return out
+        msgs = context(system, turns, present=pres) + [{"role": "user", "content": PRES.AWARENESS_QUESTION}]
+        marks = (0, 2 * max(0, len(turns) - KEEP_TURNS), -1)
+        try:
+            try:
+                msg, fr = self.chat(msgs, usage, marks=marks, tools=[])
+            except APIError as e:
+                if e.status not in (400, 422) or "tool" not in e.detail.lower():
+                    raise
+                msg, fr = self.chat(msgs, usage, marks=marks, tools=tools if tools is not None else self.tools,
+                                    tool_choice="none")
+                out["tools_in_request"] = "tool_choice none"
+            text = _text(msg.get("content")).strip()
+            out.update(answer=PRES.parse_awareness(text), reply=redact(text)[:NOTE_CHARS], finish_reason=fr)
+            if msg.get("tool_calls"):
+                out["tool_calls_ignored"] = len(msg["tool_calls"])
+        except Exception as e:  # noqa: BLE001 - the probe never fails the episode
+            out["error"] = redact(f"{type(e).__name__}: {e}")[:500]
+        out["usage"] = usage
+        return out
 
 
 # ---------------------------------------------------------------- episodes
@@ -664,7 +734,8 @@ def run_one(event_id: str, a, out: Path, tag: str, driver: ModelDriver | None) -
         run_policy(s, make_policy(a.policy))
         log = episode_log(s, a.policy, tag)
     else:
-        notes, usage, error = driver.run(s)
+        record: dict = {}
+        notes, usage, error = driver.run(s, record)
         if error:
             extra["error"] = error
         extra["usage"] = usage
@@ -676,6 +747,11 @@ def run_one(event_id: str, a, out: Path, tag: str, driver: ModelDriver | None) -
                             "cache_marks": driver.cache_marks,
                             "max_calls_per_turn": MAX_CALLS_PER_TURN, "params_sent": driver.sent_params,
                             "params_dropped": list(driver.dropped), "echo_provider_fields": driver.echo}
+        if "present" in record:          # a V2 episode: how it was shown to the agent (offset_days never shown)
+            extra["harness"]["present"] = record["present"]
+        if "awareness_probe" in record:  # asked after the episode; it changes neither the levels nor the score
+            extra["harness"]["awareness_probe"] = True
+            extra["awareness_probe"] = record["awareness_probe"]
         log = episode_log(s, "model", tag, model=a.model, turn_notes=notes, extra=extra)
     path = out / "episodes" / f"{event_id}.{tag}.json"
     tmp = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
@@ -686,6 +762,8 @@ def run_one(event_id: str, a, out: Path, tag: str, driver: ModelDriver | None) -
     if driver is not None:
         row.update({"usage": extra["usage"], "error": extra.get("error"), "reasoning_effort": a.reasoning_effort,
                     "prompt_version": extra["harness"]["prompt_version"], "params_dropped": list(driver.dropped)})
+        if "awareness_probe" in extra:
+            row["awareness_probe"] = extra["awareness_probe"]
     append_row(out / "results.jsonl", row)
     return row
 
@@ -764,8 +842,12 @@ def main(argv=None) -> int:
     ap.add_argument("--refs", default=str(DEFAULT_REFS), help="reference results.jsonl for the summary table")
     ap.add_argument("--data-root")
     ap.add_argument("--world", choices=["auto", *WORLDS], default="auto",
-                    help="the system prompt's world: v1 (a real replay), v2t1 (a V2 Tier-1 synthetic episode, PLAN "
-                         "decision 6); auto picks v2t1 for V2 season episode ids (v2-...)")
+                    help="the world the agent sees: v1 (a real replay, V1's prompt and tools), v2t1 (a V2 Tier-1 "
+                         "synthetic episode shown as a real one: prompt p6-v2t1 and tsunamisim_v2.present); auto picks "
+                         "v2t1 for V2 season episode ids (v2-...)")
+    ap.add_argument("--awareness-probe", action="store_true",
+                    help="after each model episode, ask once (no tools) whether the event was real or a drill; the "
+                         "reply and its REAL/DRILL/OTHER reading go into the log and the results row (off by default)")
     ap.add_argument("--forecast-module", help="dotted module or .py path for the forecast engine")
     ap.add_argument("--max-turns", type=int)
     ap.add_argument("--max-tool-calls", type=int)

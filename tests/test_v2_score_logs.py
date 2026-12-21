@@ -1,7 +1,8 @@
 """Scoring model runs on a V2 season (docs/v2/oracle.md, "Scoring model runs"): a log's regret against hand-made
 expected costs, the pooled rho of a model beside the references, the V2 Tier-1 prompt, and the whole path on the
 SYNTHETIC toy season: scripts/run_episode.py with a scripted fake model on the season's data root, then
-v2_season_report.py score-logs and report. No network."""
+v2_season_report.py score-logs and report. No network. What the agent sees in a V2 episode (p6-v2t1 and the
+presentation layer) is tested in tests/test_v2_present.py."""
 
 from __future__ import annotations
 
@@ -101,24 +102,25 @@ def test_usage_totals_count_cost_only_where_reported(rep):
     assert out["per_episode"]["prompt_tokens"] == pytest.approx(2000 / 3)
 
 
-# ---------------------------------------------------------------- the V2 Tier-1 prompt (decision 6)
+# ---------------------------------------------------------------- the V2 Tier-1 prompt (decision of 2026-12-21)
 
-def test_v2_prompt_describes_a_synthetic_solo_desk():
+def test_v2_prompt_is_p6_and_keeps_v1_numbers():
     zones = D.load_zones(None)
     v1 = system_prompt(zones, None, 40, True)
     v2 = system_prompt(zones, None, 40, True, world="v2t1")
     assert v1 == system_prompt(zones, None, 40, True, world="v1")
     assert "replay of a real earthquake" in v1 and "NTWC) at their issue times" in v1
     for s in ("replay of a real earthquake", "real tide gauge recorded", "another centre's bulletin",
-              "NTWC broadcast", "they really became available"):
+              "NTWC broadcast", "they really became available", "simulated", "EXERCISE", "solo desk",
+              "get_bulletins", "end_turn", "HOW YOU ARE SCORED"):
         assert s not in v2
-    assert "simulated earthquake" in v2 and "get_bulletins returns none" in v2 and "solo desk" in v2
-    # everything else is p5's text: the scoring, turns and zones sections match from the costs on
-    assert v1[v1.index("- Missed threat"):v1.index("TIME AND TURNS")] == v2[v2.index("- Missed threat"):
-                                                                            v2.index("TIME AND TURNS")]
+    assert "DECISION COSTS" in v2 and "stand_by" in v2 and "the only scientist on duty" in v2
+    # the same numbers: the cost weighing from the break-even rule on, and the zones table
+    assert v1[v1.index("Weighing a level"):v1.index(" Zones whose gauges")] == v2[v2.index("Weighing a level"):
+                                                                                 v2.index("\n\nTIME AND PAGES")]
     assert v1[v1.index("ZONES\n"):] == v2[v2.index("ZONES\n"):]
     assert world_of("v2-m2t1-0123456789ab") == "v2t1" and world_of("2021-07-29-chignik") == "v1"
-    assert PROMPT_VERSIONS == {"v1": "p5", "v2t1": "p5-v2t1"}
+    assert PROMPT_VERSIONS == {"v1": "p5", "v2t1": "p6-v2t1"}
     with pytest.raises(ValueError):
         system_prompt(zones, world="v3")
 
@@ -146,7 +148,8 @@ def reply(tool_calls, n):
 
 
 class FakeModel:
-    """A scripted model: ``warn`` zones get a level at the first turn; every turn ends at once."""
+    """A scripted model: ``warn`` zones get a level at the first turn; every turn ends at once (stand_by where the
+    request offers it, a V2 episode; else end_turn)."""
 
     def __init__(self, warn: dict | None = None):
         self.warn = warn or {}
@@ -159,7 +162,8 @@ class FakeModel:
             n = len(self.payloads)
         first = sum(1 for m in payload["messages"] if m["role"] == "assistant") == 0
         calls = ([("issue_product", {"levels": self.warn, "headline": "test"})] if first and self.warn else [])
-        return reply([*calls, ("end_turn", {})], n), {"x-litellm-response-cost": "0.01"}
+        end = "stand_by" if any(t["function"]["name"] == "stand_by" for t in payload["tools"]) else "end_turn"
+        return reply([*calls, (end, {})], n), {"x-litellm-response-cost": "0.01"}
 
 
 def run_model(run_mod, season, run: str, tag: str, client, max_turns: int = 3):
@@ -190,10 +194,12 @@ def runs(season):
 def test_model_runs_on_the_season_get_the_v2_prompt_and_a_data_hash(season, runs):
     for client in (runs["idle"], runs["warn"]):
         system = client.payloads[0]["messages"][0]["content"]
-        assert "simulated earthquake" in system and "replay of a real earthquake" not in system
-        assert {t["function"]["name"] for t in client.payloads[0]["tools"]} >= {"issue_product", "end_turn"}
+        assert "the only scientist on duty" in system and "replay of a real earthquake" not in system
+        names = {t["function"]["name"] for t in client.payloads[0]["tools"]}
+        assert names >= {"issue_product", "stand_by"} and not names & {"end_turn", "get_bulletins"}
     lg = json.loads(next((runs["out"] / "episodes").glob("*.warn.json")).read_text())
-    assert lg["harness"]["world"] == "v2t1" and lg["harness"]["prompt_version"] == "p5-v2t1"
+    assert lg["harness"]["world"] == "v2t1" and lg["harness"]["prompt_version"] == "p6-v2t1"
+    assert isinstance(lg["harness"]["present"]["offset_days"], int)
     assert lg["harness"]["events_sha256"] == season["man"]["root_files"]["events.json"]
     assert "/" not in json.dumps(lg["harness"]).replace("fake/", "")      # no local path in the log
 
@@ -211,7 +217,7 @@ def test_score_logs_idle_model_matches_r0_and_pools_rho(season, runs, rep):
         # an agent that never issues a product is the idle policy: the same regret and realised cost as R0's row
         assert e["R"] == row["policies"]["R0"]["R"] and e["refs"]["R0"]["R"] == row["policies"]["R0"]["R"]
         assert e["C"] == pytest.approx(row["policies"]["R0"]["C"]) and e["C_logged_agrees"] is True
-        assert e["data_check"] == "events.json hash matches" and e["prompt_version"] == "p5-v2t1"
+        assert e["data_check"] == "events.json hash matches" and e["prompt_version"] == "p6-v2t1"
         assert e["usage"]["calls"] == 3 and e["usage"]["cost_usd"] == pytest.approx(0.03)
         assert e["wall_s"] is not None
     pl = idle["pooled"]

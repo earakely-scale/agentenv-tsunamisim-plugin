@@ -440,8 +440,17 @@ IMPL = {"get_situation": t_get_situation, "get_earthquake": t_get_earthquake, "g
         "set_reminder": t_set_reminder}
 
 
-def call_tool(s: Session, name: str, args: dict | str | None = None) -> dict:
-    """Run one tool at the current virtual time, charge its cost and record the call. Returns the tool output."""
+def call_tool(s: Session, name: str, args: dict | str | None = None, *, names: dict[str, str] | None = None) -> dict:
+    """Run one tool at the current virtual time, charge its cost and record the call. Returns the tool output.
+
+    `names` (a driver that offers its own tool list, such as tsunamisim_v2.present for V2 episodes): the names it
+    offers, each mapped to this module's tool name ({"stand_by": "end_turn", "get_gauge": "get_gauge", ...}). A name
+    outside it is an unknown tool, even if this module has a tool of that name. The call is recorded under this
+    module's name. None (every V1 driver): the twelve names of TOOL_SPECS."""
+    unknown = False
+    if names is not None:
+        unknown = name not in names
+        name = names.get(name, name)
     if isinstance(args, str):
         try:
             args = json.loads(args) if args.strip() else {}
@@ -466,6 +475,8 @@ def call_tool(s: Session, name: str, args: dict | str | None = None) -> dict:
         out = {"error": err}
     elif not isinstance(args, dict):
         out = {"error": "arguments must be a JSON object"}
+    elif unknown:
+        out = {"error": f"unknown tool {name!r}; tools: {', '.join(names)}"}
     elif name == "end_turn" and len(s.calls) + 1 >= s.tool_hard_stop:
         s._finish("tool_cap")                    # the hard stop: the episode ends here, with no further wake-up
         out = {"ended_turn": True, "done": True, "reason": s.end_reason}
