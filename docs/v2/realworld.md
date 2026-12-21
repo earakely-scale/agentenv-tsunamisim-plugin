@@ -79,19 +79,36 @@ Some real gauges report whole centimetres: IOC's ioc:petr (Petropavlovsk) and io
 signal to them made the values leave the 1-cm lattice exactly when the tsunami arrived: 0.41 of post-origin samples
 stayed on the lattice in m2r1, against 1.00 in every V1 record (41 gauges).
 
-The generator now reads each record's native quantum from its pre-origin samples, as the file shows them
-(`realday.native_quantum`: the coarsest of 1 cm and 1 mm holding at least 99% of the finite samples, so a few
-despiked values do not matter), and adds the signal rounded to that lattice (`realday.quantise_signal`). The real
-record is on the lattice, so the sum is the record plus signal rounded to the lattice. At 1-mm gauges nothing
-changes: the files were already written to the millimetre. The oracle's side is in `docs/v2/oracle.md` ("Native
-quantum at gauges"), including the one place it is not exact.
+The generator reads each record's native quantum q from its pre-origin samples, as the file shows them
+(`realday.native_quantum`). q is the coarsest of 1 cm and 1 mm that holds at least 99% of the finite samples, so a
+few despiked values do not matter.
+
+Round 1 added the signal rounded to that lattice. That kept the records on the lattice, but it made the integrated
+oracle inexact, because its filter needs a signal linear in the latent.
+
+Since round 2 (option B, generator v2-season-7), the generator does three things:
+- it de-quantises the whole record, before and after the origin, with uniform noise across one native cell
+  (`realday.dither`: U(−q/2, q/2), seeded by season, seed, episode index and gauge, so it is independent of the
+  scenario);
+- it adds the unrounded signal;
+- it writes the file to the millimetre, as every gauge file is.
+
+Effects:
+- A 1-cm record no longer sits on the 1-cm lattice, before or after the origin: Petropavlovsk now looks like a
+  1-mm record with 1-cm-cell noise.
+- A 1-mm record gets dither within its own millimetre.
+- The oracle reads every gauge the same way (file − signal, noise fitted on the dithered pre-origin record). It is
+  exact up to the file's millimetre rounding: at most 0.36 nats per 2 h in the measured cases, within noise.
+
+The figures, and why no Sheppard term is added, are in `docs/v2/oracle.md` ("Native quantum at gauges").
 
 **Hawaii 1-min (finding 14): not available.** Hilo (1617760) and Kahului (1615680) are 6-min in some episodes
 because CO-OPS has no 1-minute data for those blocks: the `one_minute_water_level` product answers "No data was
 found. This product may not be offered at this station at the requested time." for every 3-day chunk of 7 of the
 73 blocks at Hilo (2019-03 to 2019-11) and 16 at Kahului (2016-02, 2018-04 to 2019-11); Kawaihae (1617433) lacks 3
 blocks. Re-queried on 2026-12-21: the same answer. The pool keeps the 6-min fallback for those blocks; the
-alternative is to treat them as outages (no record) instead.
+alternative is to treat them as outages (no record) instead. Round 2 keeps them at 6 min, as the real centre would
+have them.
 
 ### Gate: noise-model whiteness
 
@@ -569,8 +586,9 @@ before a 200 m/s tsunami could arrive.
   cost below); on the off-minute samples over the same span; tapered (1 − (τ/L)²)² to its end; dt clipped to V1's range,
   1–45 min. The detecting sample is an exceedance of 3.5–9.5 cm (not a spike), so the TDA replayed on the record
   detects where the burst says it did, and some off-minute burst sample deviates at least 2 cm.
-- The oracle reads the burst from the record and leaves its transient minutes out (`docs/v2/oracle.md`, "The
-  seismic transient").
+- The oracle reads the burst from the record. Its transient minutes enter the likelihood exactly, as AR noise plus
+  white noise of known variance; only the detecting sample is left out, when it is a whole minute (round 2; dartsim-2
+  as first written left the whole window out). Details: `docs/v2/oracle.md`, "The seismic transient".
 
 **Fine 15-s noise.** Off-minute 15-s samples get independent noise, sd 1 mm truncated at 4 mm (V1's quiet 15-s
 blocks: robust sd 0.7–1.9 mm). A 15-s sample is no longer exactly on the line between its minutes, and the signal
@@ -594,7 +612,11 @@ emulated episodes, triggers more than 6 h after the origin per DART-day, by Mw:
 
 Without the discrepancy the emulator matches V1. The discrepancy (decision 15, `discrepancy.py`) is shared with
 the oracle, so it is not changed here; the likely mechanism is its linearised timing term e·ẋ, which inflates
-late-wave amplitude when e·ω is not small. With no signal at all, the detector's false triggers run at 0.009 per
+late-wave amplitude when e·ω is not small. Round 2 checked the discrepancy against its calibration evidence
+(`docs/v2/oracle.md`, "Late triggers and the discrepancy's minute-scale roughness"). The generated late wave is
+about 4 times rougher at the minute scale than real records, mostly through the AR(1) residual ξ, which took the
+M1a model's own minute-scale roughness. A refit within the model family does not make it smoother, so it is left
+as it is. With no signal at all, the detector's false triggers run at 0.009 per
 DART-day against V1's 0.0148 before the origin; the fine 15-s noise, truncated at 4 mm, cannot change that.
 
 **Leak (c).** A trigger time is a 15-s sample, so relative to a whole-minute internal origin a quarter of them fall
@@ -606,10 +628,10 @@ the minute; V1 78 / 66 / 83 / 80).
 dartsim-2 does not remove that bias. On 40 paired episodes (the same scenarios, generated with the code before and
 after; burst starts at :00 / :15 / :30 / :45 past the minute):
 
-| Trigger delay after the origin | Before | After | V1 (all triggers) |
-|---|---|---|---|
-| Up to 30 min (mostly seismic) | 74 / 72 / 85 / 80 | 74 / 72 / 85 / 80 | 78 / 66 / 83 / 80 |
-| More than 6 h | 76 / 135 / 280 / 64 | 93 / 141 / 260 / 67 | |
+| Trigger delay after the origin | Before | After (dartsim-2) | Round 2 (dartsim-3) | V1 (all triggers) |
+|---|---|---|---|---|
+| Up to 30 min (mostly seismic) | 74 / 72 / 85 / 80 | 74 / 72 / 85 / 80 | 74 / 72 / 85 / 80 | 78 / 66 / 83 / 80 |
+| More than 6 h | 76 / 135 / 280 / 64 | 93 / 141 / 260 / 67 | 110 / 174 / 176 / 116 | |
 
 - Early triggers were already uniform: a seismic trigger time is drawn on a continuous scale.
 - Late detections (burst start + 30 s) fall on whole minutes. The late signal is rough at the minute scale: the rms
@@ -622,8 +644,8 @@ after; burst starts at :00 / :15 / :30 / :45 past the minute):
 - So the bias comes with the excess late triggers above and should go with them.
 - A smooth interpolation of the record between whole minutes (cubic, its departure from the line capped so that
   no burst without a transient reads as seismic) would still be a function of the whole-minute record plus noise
-  independent of the scenario, so it would stay exact, and it should move late peaks off the whole minutes. It was
-  not tried here.
+  independent of the scenario, so it would stay exact, and it should move late peaks off the whole minutes.
+  dartsim-3 does this (below).
 - The share of trigger offsets from the internal origin that are whole minutes: 0.17 before, 0.19 after (uniform
   0.25). Since the display moves the origin off the whole minute (main, v2-present-2) and every DART sample stays
   on the UTC 15-s grid, as real DARTs' do, all triggers of an episode share one phase relative to the shown origin,
@@ -634,20 +656,20 @@ catalogue mode, the same scenarios and real days, generated without the oracle),
 generator code: before = 1c3006e, after = this branch. m2r1 is every 4th of its 2,000 episodes (500), counted on
 the EC2 root. V1 is the 29 real events.
 
-| Cue | m2r1 (500) | Before (40) | After (40) | V1 (29 real) |
-|---|---|---|---|---|
-| DART triggers on a flat record (±3 cm over −5..+15 min) / of them in the first 30 min | 5,468 / 3,403 of 8,780 | 522 / 308 of 953 | 221 / 0 of 960 | 70 / 5 of 337 |
-| Triggers > 6 h after the origin, per DART-day | 0.35 | 0.56 | 0.57 | 0.12 |
-| Event-mode hours, median / q90 | 4.1 / 19.4 | 4.7 / 18.9 | 4.7 / 18.9 | 3.9 / 15.0 |
-| Burst starts at :00 / :15 / :30 / :45 (shares) | .20 / .25 / .37 / .17 | .17 / .25 / .41 / .17 | .19 / .25 / .39 / .17 | .28 / .22 / .23 / .27 |
-| cm gauges: post-origin samples on the 1-cm lattice | 0.41 (834 gauges) | 0.40 (66) | 1.00 (66; 30 of 82,239 off) | 1.00 (41) |
-| ComCat: negative depths (origin / MT / FF) | 114 / 16 / 13 | 9 / 3 / 2 | 0 / 0 / 0 | 0 |
-| ComCat: depths below 5 km (origin / MT / FF) | 178 / 39 / 33 | 13 / 5 / 3 | 0 / 0 / 0 | 1 / 0 / 0 |
-| First us release without an origin / no origin product | 122 / 8 | 13 / 3 | 0 / 0 | 1 / 0 |
-| mww origin > 60 s before the first MT (episodes with an MT) | 103 of 465 | 6 of 34 | 13 of 34 | 9 of 29 |
-| MT centroid within 10 s of the hypocentre; lag q50 / q90 (s) | 1,042 of 1,042; 0 / 0 | 67 of 67; 0 / 0 | 31 of 94; 29 / 68 | 64 of 370; 24 / 62 |
-| FF origin time date-only | 267 of 267 | 26 of 26 | 0 of 24 | 59 of 125 |
-| `at` outside Alaska: lat/lon > 1 decimal / depth not whole km | 412 / 408 of 412 | 28 / 27 | 1 / 0 of 35 | 0 / 0 of 17 |
+| Cue | m2r1 (500) | Before (40) | After (40) | Round 2 (40) | V1 (29 real) |
+|---|---|---|---|---|---|
+| DART triggers on a flat record (±3 cm over −5..+15 min) / of them in the first 30 min | 5,468 / 3,403 of 8,780 | 522 / 308 of 953 | 221 / 0 of 960 | 237 / 0 of 975 | 70 / 5 of 337 |
+| Triggers > 6 h after the origin, per DART-day | 0.35 | 0.56 | 0.57 | 0.58 | 0.12 |
+| Event-mode hours, median / q90 | 4.1 / 19.4 | 4.7 / 18.9 | 4.7 / 18.9 | 4.8 / 19.2 | 3.9 / 15.0 |
+| Burst starts at :00 / :15 / :30 / :45 (shares) | .20 / .25 / .37 / .17 | .17 / .25 / .41 / .17 | .19 / .25 / .39 / .17 | .21 / .28 / .29 / .22 | .28 / .22 / .23 / .27 |
+| cm gauges: post-origin samples on the 1-cm lattice | 0.41 (834 gauges) | 0.40 (66) | 1.00 (66; 30 of 82,239 off) | 0.10, and 0.10 before the origin (66; option B) | 1.00 (41) |
+| ComCat: negative depths (origin / MT / FF) | 114 / 16 / 13 | 9 / 3 / 2 | 0 / 0 / 0 | 0 / 0 / 0 | 0 |
+| ComCat: depths below 5 km (origin / MT / FF) | 178 / 39 / 33 | 13 / 5 / 3 | 0 / 0 / 0 | 0 / 0 / 0 | 1 / 0 / 0 |
+| First us release without an origin / no origin product | 122 / 8 | 13 / 3 | 0 / 0 | 0 / 0 | 1 / 0 |
+| mww origin > 60 s before the first MT (episodes with an MT) | 103 of 465 | 6 of 34 | 13 of 34 | 13 of 34 | 9 of 29 |
+| MT centroid within 10 s of the hypocentre; lag q50 / q90 (s) | 1,042 of 1,042; 0 / 0 | 67 of 67; 0 / 0 | 31 of 94; 29 / 68 | 31 of 94; 29 / 68 | 64 of 370; 24 / 62 |
+| FF origin time date-only | 267 of 267 | 26 of 26 | 0 of 24 | 0 of 24 | 59 of 125 |
+| `at` outside Alaska: lat/lon > 1 decimal / depth not whole km | 412 / 408 of 412 | 28 / 27 | 1 / 0 of 35 | 1 / 0 of 35 | 0 / 0 of 17 |
 
 - The 30 off-lattice samples at cm gauges are the real record's own: Bitung (ioc:bitu, 6-min), whose pre-origin
   values are only 0 and 6 cm (a stuck sensor) and which reads 4.6 cm for 3 h after the origin, unchanged by the
@@ -660,6 +682,54 @@ the EC2 root. V1 is the 29 real events.
   2026-04) or none, and copy the NEIC origin to the second only in the two latest (2026-06 and 2026-11).
   magstream-2 follows the current behaviour and copies it; this is a deterministic function of released rows, and
   the forecast no longer takes an origin time from a finite fault (main, 7a3c3f3).
+- Round 2 is the same 40 scenarios and real days with generator v2-season-7 (option B gauges, dartsim-3); the
+  ComCat rows do not change.
+- cm gauges under option B: the 66 records whose real record is on the 1-cm lattice have 10% of their values on
+  it before and after the origin (8,378 of 82,917 before, 8,224 of 82,239 after), as a uniform dither gives. The
+  cue (the signal showing in `raw mod 1 cm`) is gone; the cost is that no gauge looks like a 1-cm record any more
+  (real: 1.00).
+
+### dartsim-3 (round 2, 2026-12-21)
+
+dartsim-3 changes `dartsim.seismic_noise` in three ways. The oracle's side is in `docs/v2/oracle.md`, "The seismic
+transient".
+
+- **The capped cubic.** Off-minute 15-s samples follow the Catmull-Rom cubic through the record's whole minutes
+  (less the background), at most 4 mm off the line (`cubic_dev`, `CUBIC_CAP_M`).
+  - The cubic is a function of the whole-minute record alone, so the off-minute samples still carry nothing about
+    the scenario beyond the whole minutes. The oracle needs no change for it.
+  - With the fine noise (at most 4 mm) and the file's rounding, an off-minute sample without a transient stays
+    within 9 mm of the line, under the 1-cm seismic class. So no burst without a transient reads as seismic.
+  - On a smooth wave, the cubic misses the signal by 0.04 mm where the line misses it by 0.45 mm.
+- **The transient enters exactly.** The whole-minute transient is drawn once, independent of everything else, with
+  the variance `transient_window` gives. The AR noise runs on underneath, so the oracle's exact rows (AR noise plus
+  white noise of known variance) are the generator's own model. Only the detecting whole minute is left out: its
+  value is an exceedance drawn on 3.5–9.5 cm.
+- **No sample before the detecting one reads the transient:**
+  - In the detecting sample's minute, the off-minute samples carry on the record from the whole minute before it,
+    plus a drift independent of the scenario (`TR_CONT_SD_M`, 1 mm per minute).
+  - In the minute before that, they take no cubic: its stencil reaches the transient's first whole minute.
+
+**The phase bias.** The cubic moves late detections off the whole minute, but it does not remove the bias. Over
+the triggers more than 6 h after the origin, χ² (3 df) against uniform phases falls from 156 (dartsim-2) to 27,
+with burst starts at :00 / :15 / :30 / :45 of 110 / 174 / 176 / 116 (table above). Over all triggers, the share of
+burst starts at whole minutes is 0.21 (uniform 0.25).
+
+What remains has a structural cause. The late signal is rough at the minute scale: about 4 times rougher than real
+records late in the wave, from the station discrepancy (`docs/v2/oracle.md`, "Late triggers and the discrepancy's
+minute-scale roughness"). Any interpolant through rough whole-minute values keeps its peaks within one 15-s sample
+of them, so detections now cluster at the whole minute and the sample before it, not on it.
+
+Two ways to randomise the 15-s peaks fail:
+- a stochastic bridge large enough to do it would break the 1-cm seismic class;
+- one sized to the signal would depend on the scenario.
+
+So the rest of the bias goes only with a smoother late discrepancy.
+
+The cubic stays exact. Setting `CUBIC_CAP_M = 0` turns it off, back to dartsim-2's line.
+
+Toy check (`emulate` on a rough late wave, 120 seeds, detecting-sample phase): whole-minute share 0.36 with the
+line and 0.24 with the cubic (uniform 0.25).
 
 ## 3. Magnitude stream
 
@@ -788,6 +858,11 @@ How each enters the likelihood (the rule: every rounding is a cell probability):
   Their 4-decimal Mw is an exact cell.
 - **Release seconds** are whole seconds: the first and anchored delays enter as one-second cells; gaps are drawn
   from the recorded seconds, so their terms are scenario-free.
+- **What the agent sees** (presentation v2-present-3, `docs/runner.md`). Moment tensors show their centroid time,
+  moved by the display's origin offset, so the lag after the alarm's origin is the generator's. Finite faults show
+  the displayed time of the NEIC origin they copy. Origin solutions are written at the internal whole-minute origin,
+  so they keep the display's per-solution jitter; otherwise the internal origin could be read back. The other way
+  would be to draw origin-time errors in the generator.
 
 **Gate, re-run** (`gate.json`, 58 held-out events from 2017; the held-out set has now been seen three times):
 
