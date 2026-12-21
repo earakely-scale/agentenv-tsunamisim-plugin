@@ -27,8 +27,9 @@ Each item must be true. If one is not, stop.
 - [ ] **The oracle's cost check** (`report.json` `cost_calibration.bayes`) is understood and the maintainer has
       decided what the release says about it (it is not honest on m2r1; `docs/v2/oracle.md`).
 - [ ] **The magnitude-stream re-test** on M ≥ 7 events after 2026-12-01 is done (PLAN decision 12).
-- [ ] **Model runs** on every season with the current prompt and presentation (`p6-v2t1`, `v2-present-2`), each run
-      folder named `runs/<S>-<tag>`, each scored:
+- [ ] **Model runs** on every season with the current prompt and presentation (`p6-v2t1` and
+      `tsunamisim_v2.present.PRESENT_VERSION` as of the release: `score-logs` warns on another prompt, the Space
+      builder on another prompt or presentation), each run folder named `runs/<S>-<tag>`, each scored:
       ```bash
       EV=$(.venv/bin/python scripts/v2_season_report.py pick --season S --n <N>)
       .venv/bin/python scripts/run_episode.py --model <model> --base-url https://<endpoint>/v1 --reasoning-effort high \
@@ -95,8 +96,9 @@ mismatched or unlisted file.
 .venv/bin/python scripts/hub_placeholders.py suggest --dataset build/hf-dataset --out build/values.json
 ```
 
-Open `build/values.json`. `values` holds what the files give, `sources` where each came from, `to_do` what is left.
-Check each value against its source. Then add the values only a person can write, in plain words and with nothing
+Open `build/values.json`. `values` holds what the files give, `sources` where each came from, `to_do` what is left,
+`problems` what stops the release (for example published logs played with another presentation than the code's:
+re-run those episodes). Check each value against its source. Then add the values only a person can write, in plain words and with nothing
 the files do not show:
 
 - `TIER1_READING`: what the Tier-1 table says (the README's "How to read this").

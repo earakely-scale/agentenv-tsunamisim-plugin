@@ -37,7 +37,7 @@ TsunamiSimEnv is a research simulation. It is not a warning service and not for 
 ## Leaderboard
 
 Model runs: {{MODELS_LIST}}, run on {{MODEL_RUN_DATES}} with `scripts/run_episode.py`, prompt `p6-v2t1`,
-presentation `v2-present-2`, {{N_MODEL_EPISODES}} episodes per model and season (`scripts/v2_season_report.py pick`:
+presentation `{{PRESENT_VERSION}}`, {{N_MODEL_EPISODES}} episodes per model and season (`scripts/v2_season_report.py pick`:
 the first episodes in play order, a random sample). Every number in the tables below is computed by the builder from
 the files in this dataset.
 

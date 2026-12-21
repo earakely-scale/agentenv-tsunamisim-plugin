@@ -175,15 +175,15 @@ def oracle_block(stage: Path, eid: str, origin: float, logs: list[dict]) -> tupl
     post = {}
     for z, zid in enumerate(zone_ids):
         if p[z].max() >= POST_MIN:
-            post[zid] = [[int(round(100 * float(v))) for v in p[z, k, idx]] for k in range(3)]
+            post[zid] = [[round(100 * float(v)) for v in p[z, k, idx]] for k in range(3)]
     bayes = {}
     for z, zid in enumerate(zone_ids):
         row = bl[z]
         if row.max() == 0:
             continue
-        ch = [[int(round(tg[0] - origin)), int(row[0])]]
+        ch = [[round(float(tg[0] - origin)), int(row[0])]]
         for j in np.flatnonzero(np.diff(row)) + 1:
-            ch.append([int(round(tg[j] - origin)), int(row[j])])
+            ch.append([round(float(tg[j] - origin)), int(row[j])])
         bayes[zid] = ch
     idle = RG.regret_of_levels(ec, np.zeros((ec.shape[0], ec.shape[2]), np.int8))
     regs = {}
@@ -192,7 +192,7 @@ def oracle_block(stage: Path, eid: str, origin: float, logs: list[dict]) -> tupl
         regs[lg["tag"]] = {"R": r["R"], "EC": r["EC_policy"], "EC_bayes": r["EC_bayes"],
                            "per_zone": {zid: float(v) for zid, v in zip(zone_ids, r["per_zone"], strict=True)}}
     blk = {"version": res.meta.get("oracle_version"), "mode": res.meta.get("mode"), "step_s": POST_STEP_S,
-           "t0": int(round(tg[0] - origin)), "thresholds_m": [0.3, 1.0, 3.0], "p": post, "bayes_levels": bayes,
+           "t0": round(float(tg[0] - origin)), "thresholds_m": [0.3, 1.0, 3.0], "p": post, "bayes_levels": bayes,
            "note": "P(Y >= threshold) at each zone given everything released by that minute (Y: half-swing H2 for "
                    "0.3 m, crest Z for 1 and 3 m); percent; zones whose largest probability reaches 5%"}
     return blk, {"R": idle["R"], "EC": idle["EC_policy"]}, regs

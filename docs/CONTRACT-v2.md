@@ -59,7 +59,7 @@ The versions that define an episode, as recorded in the logs and season files:
 | Session, tools, products, cost | `tsunamisim_core.scoring.SCORING_VERSION` | `v1c-1` |
 | Real-event truth | `tsunamisim_core.truth.TRUTH_VERSION` | `v1b-2` |
 | Prompts | `tsunamisim_core.prompt.PROMPT_VERSIONS` | `{"v1": "p5", "v2t1": "p6-v2t1"}` |
-| Presentation | `tsunamisim_v2.present.PRESENT_VERSION` | `v2-present-2` |
+| Presentation | `tsunamisim_v2.present.PRESENT_VERSION` | `{{PRESENT_VERSION}}` |
 | Season generator | `scripts/v2_generate_season.py` `GENERATOR_VERSION` | `{{GENERATOR_VERSION}}` |
 | Tier-1 truth | `tsunamisim_v2.oracle.TRUTH_VERSION` (in each `truth.json`) | `v2-tier1-1` |
 | Oracle | the tables' `meta.oracle_version` | `{{ORACLE_VERSION}}` |

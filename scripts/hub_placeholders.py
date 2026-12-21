@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import io
+import gzip
 import json
 import re
 import sys
@@ -222,14 +222,31 @@ def suggest(dataset: Path) -> dict:
                              + "; ".join(tallies) + ".") if tallies else
         "The release runs did not ask the awareness probe.", "seasons/*/models/*/score.json awareness_probe")
     txt = (ROOT / "pyproject.toml").read_text()
-    m = re.search(r'^version\s*=\s*"([^"]+)"', txt, re.M)
+    m = re.search(r'^version\s*=\s*"([^"]+)"', txt, re.MULTILINE)
     if m:
         put("PACKAGE_VERSION", m.group(1), "pyproject.toml version (bump it first)")
-    gen = re.search(r'^GENERATOR_VERSION\s*=\s*"([^"]+)"', (ROOT / "scripts" / "v2_generate_season.py").read_text(), re.M)
+    gen = re.search(r'^GENERATOR_VERSION\s*=\s*"([^"]+)"', (ROOT / "scripts" / "v2_generate_season.py").read_text(), re.MULTILINE)
     if gen:
         put("GENERATOR_VERSION", gen.group(1), "scripts/v2_generate_season.py (check the seasons were made with it)")
-    put("RELEASE_DATE", dt.datetime.now(dt.timezone.utc).date().isoformat(), "today (UTC): change it to the push date")
-    return {"dataset": str(dataset), "dry_run_seasons": dry,
+    # the presentation the published logs were played with (harness.present.version), against the code's
+    pv = set()
+    for p in sorted(dataset.glob("seasons/*/models/*/episodes/*.json.gz")):
+        pv.add(((json.loads(gzip.decompress(p.read_bytes())).get("harness") or {}).get("present") or {}).get("version"))
+    code = re.search(r'^PRESENT_VERSION\s*=\s*"([^"]+)"', (ROOT / "src" / "tsunamisim_v2" / "present.py").read_text(),
+                     re.MULTILINE)
+    problems = []
+    if len(pv) == 1 and None not in pv:
+        put("PRESENT_VERSION", next(iter(pv)), "harness.present.version of the published logs")
+        if code and code.group(1) not in pv:
+            problems.append(f"the published logs were played with presentation {next(iter(pv))}, the code is at "
+                            f"{code.group(1)}")
+    elif pv:
+        problems.append("the published logs carry presentation versions "
+                        f"{sorted(str(v) for v in pv)} (None: played before the layer); the release needs one")
+    elif code:
+        put("PRESENT_VERSION", code.group(1), "tsunamisim_v2.present.PRESENT_VERSION (no published model log)")
+    put("RELEASE_DATE", dt.datetime.now(dt.UTC).date().isoformat(), "today (UTC): change it to the push date")
+    return {"dataset": str(dataset), "dry_run_seasons": dry, "problems": problems,
             "values": {k: v["value"] for k, v in sorted(vals.items())},
             "sources": {k: v["source"] for k, v in sorted(vals.items())}}
 

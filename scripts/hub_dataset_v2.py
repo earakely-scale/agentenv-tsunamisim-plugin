@@ -61,7 +61,7 @@ LB_COLUMNS = ("track", "label", "slice", "role", "zone", "player", "name", "kind
 REF_NAMES = {"R0": "R0 idle", "R1": "R1 always level 3", "R2": "R2 magnitude rule", "R3": "R3 forecast rule",
              "bayes": "Bayes action (the oracle)"}
 # words that would tell the agent the event is simulated or an exercise (maintainer decision 2026-12-21)
-AGENT_BANNED = re.compile(r"simulat|synthetic|\bexercise\b|\bdrill\b|tier[- ]?1|\bseason\b|\breplay|\bv2-", re.I)
+AGENT_BANNED = re.compile(r"simulat|synthetic|\bexercise\b|\bdrill\b|tier[- ]?1|\bseason\b|\breplay|\bv2-", re.IGNORECASE)
 YAML = """---
 license: cc-by-nc-4.0
 pretty_name: 'TsunamiSimEnv: the PTWC tsunami warning desk on simulated and real events'
@@ -360,9 +360,9 @@ def licences_md(manifest: list[dict], members: Counter) -> str:
     for (lic, nc), n in sorted(cnt.items(), key=lambda kv: -kv[1]):
         out.append(f"| {lic.replace('|', '/')} | {'yes' if nc else 'no'} | {n} |")
     rem = sum(1 for r in manifest if r.get("removal_note"))
-    out += ["", f"{rem} file(s) carry a removal note (bundled without an explicit licence, or against the source's "
-            "terms, at the maintainer's decision); each is withdrawn on the rights holder's request, and its citation, "
-            "source URL and SHA-256 stay in `manifest.json`."]
+    out += ["", (f"{rem} file(s) carry a removal note (bundled without an explicit licence, or against the source's "
+                 "terms, at the maintainer's decision); each is withdrawn on the rights holder's request, and its "
+                 "citation, source URL and SHA-256 stay in `manifest.json`.")]
     return "\n".join(out)
 
 

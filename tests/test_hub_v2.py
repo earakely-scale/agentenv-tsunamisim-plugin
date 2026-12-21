@@ -273,7 +273,7 @@ def test_episode_selection_modes(mods, season, tmp_path):
     ids = sorted(e["episode_id"] for e in season["man"]["episodes"])
     one = tmp_path / "one"
     (one / "episodes").mkdir(parents=True)
-    lg = sorted((season["runs"] / "episodes").glob("*.idle.json"))[0]
+    lg = min((season["runs"] / "episodes").glob("*.idle.json"))
     shutil.copy2(lg, one / "episodes" / lg.name)
     picked = lg.name.split(".")[0]
 
@@ -320,3 +320,15 @@ def test_fill_writes_values_and_refuses_bad_ones(mods, tmp_path):
             HP.fill(reg, bad, True, tmp_path)
     (tmp_path / "a.md").write_text("{{RHO_A}} {{NEW_ONE}}\n")
     assert any("NEW_ONE" in p for p in HP.check(reg, tmp_path))
+
+
+def test_suggest_reads_the_values_a_draft_build_gives(mods, dataset):
+    from tsunamisim_v2 import present as PRES
+
+    sg = mods["HP"].suggest(dataset["out"])
+    v = sg["values"]
+    assert sg["dry_run_seasons"] == ["toy"] and sg["problems"] == []
+    assert v["SEASON_KURIL_KAMCHATKA"] == "toy" and v["PRESENT_VERSION"] == PRES.PRESENT_VERSION
+    assert v["KK_RHO_R3"] and v["ORACLE_VERSION"] and v["N_MODEL_EPISODES"] == str(N_EP)
+    assert set(v) <= set(mods["HP"].load_registry()["placeholders"])
+    assert all(sg["sources"][k] for k in v)

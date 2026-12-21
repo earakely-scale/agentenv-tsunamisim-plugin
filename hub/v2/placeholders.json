@@ -56,6 +56,7 @@
 
   "ORACLE_VERSION": {"stage": "versions", "what": "the oracle version of the release seasons' tables", "how": "suggest (meta.oracle_version of the published tables; must be one value)", "files": ["docs/CONTRACT-v2.md"]},
   "GENERATOR_VERSION": {"stage": "versions", "what": "the generator version of the release seasons", "how": "suggest reads scripts/v2_generate_season.py GENERATOR_VERSION; check it against the seasons' generation notes", "files": ["docs/CONTRACT-v2.md"]},
+  "PRESENT_VERSION": {"stage": "versions", "what": "the presentation version the release model runs were played with (what the agent sees)", "how": "suggest reads harness.present.version of the published logs and tsunamisim_v2.present.PRESENT_VERSION; they must be one value (the Space builder flags any other, and a release build refuses it)", "files": ["README.md", "docs/CONTRACT-v2.md", "hub/v2/dataset/README.md"]},
   "PACKAGE_VERSION": {"stage": "versions", "what": "the package version of the release (pyproject.toml version, bumped for V2)", "how": "suggest reads pyproject.toml after the bump", "files": ["docs/CONTRACT-v2.md", "hub/v2/dataset/README.md"]},
   "RELEASE_DATE": {"stage": "versions", "what": "the release date (UTC, YYYY-MM-DD)", "how": "the day of the push", "files": ["hub/v2/dataset/README.md"]}
  }

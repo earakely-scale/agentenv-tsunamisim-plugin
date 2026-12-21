@@ -127,7 +127,7 @@ logs: on simulated events, beside the map and the gauges, what the agent saw and
 ### Simulated seasons (Tier 1)
 
 Model runs: {{MODELS_LIST}}, on {{MODEL_RUN_DATES}}, with `scripts/run_episode.py`, prompt `p6-v2t1`, presentation
-`v2-present-2`, reasoning effort high and no internet, {{N_MODEL_EPISODES}} episodes per model and season (the first
+`{{PRESENT_VERSION}}`, reasoning effort high and no internet, {{N_MODEL_EPISODES}} episodes per model and season (the first
 in play order). ρ = ΣR(player) / ΣR(R0 idle) over the same episodes: 0 is the oracle's Bayes action, 1 is doing
 nothing, above 1 is worse than doing nothing. Each model's ρ is over the episodes it played; the references' is over
 every episode of the seasons. The dataset's leaderboard has the per-season tables with standard errors, and each
