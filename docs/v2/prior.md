@@ -23,6 +23,10 @@ draws of v0.2.
 
 The lead adopted the 14-row basis for Tier 1. The 8′ 7-row products are dry-run material.
 
+**M3 zones (2026-12-21, one run each at 4′; "M3 results" below).** Japan Trench and Peru-Chile pass. Tonga-Kermadec and
+the Aleutians fail. Cascadia is not evaluable: its record holds no event of magnitude 7.5 or more. By the safeguard,
+the last three get no catalogue, and they go to the maintainer.
+
 ### Official run: 4′, 14-row basis
 
 `data/v2/prior/kuril_kamchatka_r14_pacific_4m_36h_predictive.json`: 1,000 conditional draws for each of 20 events,
@@ -111,6 +115,10 @@ has no receiver within 50 km (the nearest is 62 km away) and is left out.
   | Median peak slip | 3.5 m | 6.6 m | 13 m | 32 m |
 
 - Every scenario's slip × area × μ equals its M0 to within 3 × 10⁻⁷, and the same seed gives the same bytes.
+  The 3 × 10⁻⁷ is the largest error seen at 20k, not a bound. Slips are rounded to 10⁻⁶ m after the rescale, so the
+  bound is 5 × 10⁻⁷ divided by the area-weighted mean slip. In each of the Japan Trench and Peru-Chile 160k
+  catalogues, 3 of 160,000 scenarios reach 3.0–3.8 × 10⁻⁷ (Mw 7.55–7.57, mean slip 0.26–0.45 m). Each is within its
+  bound (`docs/v2/catalogue.md`, "M3 zones").
 
 ## The draw
 
@@ -361,7 +369,7 @@ are pinned by SHA-256 in `data/v2/prior/ncei_kuril_kamchatka.json` and stay unde
 ## M3 zones
 
 The prior of the five M3 zones and its gate against the NCEI record. The settings below were written and committed
-before any M3 gate ran. Results are in "M3 results" (below), one run per zone.
+before any M3 gate ran (commit 4bfe68a). Results are in "M3 results" (below), one run per zone.
 
 ### How the stores combine into zones
 
@@ -470,3 +478,128 @@ or overlap, and ruptures may span the join.
 The NCEI DART counts are upper bounds: a height without a receiver within 50 km drops out at the gate. **Cascadia**
 has no NCEI tsunami event of magnitude ≥ 7.5 since 1952 within 100 km of its bases. Its largest instrumental events
 (1980, 1992 and 2005, near Mendocino) are Mw 7.2–7.3. The 1700 event predates the record.
+
+## M3 results
+
+One gate run per zone at 4′, on 2026-12-21 between 22:41Z and 22:49Z. Japan Trench, the Aleutians and Cascadia ran on
+box 3; Tonga-Kermadec and Peru-Chile on box 5. Each box ran a `git archive` of the settings commit (4bfe68a) with 36
+workers. The two zones of two bases ran on their zone stores (`docs/v2/greens.md`, "M3 zones"). As for
+Kuril-Kamchatka, the site factors are the provisional table (`site_factors_pacific_4m.json`). Outputs are in
+`data/v2/prior/<store>_predictive.json`. Each zone ran once. Nothing was retuned or run again.
+
+| Zone | Events with an observation | n | PITs in [0.025, 0.975] | Outside [0.005, 0.995] (limit) | Verdict | Draws |
+|---|---|---|---|---|---|---|
+| Japan Trench | 3 of 7 | 33 | **97.0 %** | **1 (2)** | **pass** | 46 s |
+| Peru-Chile | 15 of 21 | 76 | **98.7 %** | **0 (3)** | **pass** | 39 s |
+| Tonga-Kermadec | 8 of 13 | 34 | **73.5 %** | **3 (2)** | **fail**: both criteria | 16 s |
+| Aleutians | 12 of 12 | 59 | **89.8 %** | **5 (3)** | **fail**: both criteria | 42 s |
+| Cascadia | 0 of 0 | 0 | none | none | **not evaluable** | none |
+
+Diagnostic subsets (not part of the gate), each given as n, share in band, outside the hard band (its limit):
+
+| Zone | Hawaii gauges | DARTs | Interface events only | Cause code 1 only | Unconditional prior: expected events reaching 0.1 / 0.3 / 1 m at the largest Hawaii gauge, against the record |
+|---|---|---|---|---|---|
+| Japan Trench | 9, 100 %, 0 (1) | 24, 95.8 %, 1 (2) | as all | as all | 5.33 / 2.14 / 0.57, against 2 / 2 / 1 of 7 |
+| Peru-Chile | 50, 100 %, 0 (3) | 26, 96.2 %, 0 (2) | as all (1970 Ancash has no observation) | as all | 15.08 / 6.49 / 1.53, against 14 / 8 / 1 of 21 |
+| Tonga-Kermadec | 28, 71.4 %, 2 (2) | 6, 83.3 %, 1 (1) | 24, 75.0 %, 1 (2) | as all | 6.45 / 1.90 / 0.31, against 5 / 1 / 0 of 13 |
+| Aleutians | 38, **97.4 %, 0 (2)** | 21, 76.2 %, 5 (2) | 38, 86.8 %, 5 (2) | 55, 89.1 %, 5 (3) | 9.12 / 4.74 / 1.31, against 11 / 5 / 2 of 12 |
+
+### Japan Trench: pass
+
+- **The one observation outside the hard band** is 2011 Tohoku at DART 46402. NCEI gives 0.01 m; the model median is
+  0.14 m (PIT 0.000). The other 22 DART heights of 2011 are in band (PITs 0.13–0.81).
+- **The single V1 DART record** (2025-12-08, DART 21419) uses the cleaned metric. With the raw V1 first-crest metric
+  the result is 93.9 % in band and 2 outside: still a pass.
+- **Unmatched DARTs.** Three 2011 heights have no receiver within 50 km: 52402 (62 km), 52403 (107 km) and 32401
+  (203 km).
+
+### Peru-Chile: pass
+
+- **No observation is outside the hard band.** The one below the band is 2014 Iquique at DART 32402: 0.03 m against
+  a median of 0.077 m (PIT 0.005, on the closed band's edge).
+- **1960 Chile** (NCEI Mw 9.5, drawn within 7.5–9.3) is in band at all four Hawaii gauges. Its PITs are Hilo 0.08,
+  Honolulu 0.71, Kahului 0.62 and Nawiliwili 0.67.
+- **The subsets lean in opposite directions.** The Hawaii PITs average 0.61 (the model a little low) and the DART PITs
+  0.33 (the model a little high).
+
+### Tonga-Kermadec: fail
+
+- **Nine observations are out of band.** Seven are above it and two below; the PIT mean is 0.73. The model
+  under-predicts the record at Hawaii.
+- **Three are outside the hard band (limit 2):**
+  - 1982-12-19 at Honolulu: 0.05 m against a median of 0.014 m (PIT 0.998);
+  - 2009-09-29 Samoa at DART 46407: NCEI height **0.0 m** against a median of 0.013 m (PIT 0);
+  - 2009-09-29 Samoa at Kawaihae: 0.03 m against a median of 0.14 m (PIT 0.003).
+
+  Two of the three come from Samoa, a non-interface event (outer-rise normal faulting) that is drawn as an interface
+  event. The interface-only subset still fails on its share in band (75.0 %, 1 outside).
+- **Honolulu carries the under-prediction.** Six of its eight PITs are above 0.975 (1982, 1986, 2006, 2009-03,
+  2009-09 and 2011-07; median 0.993), with model medians 3–4 times below the observations.
+  - The provisional site-factor table gives Honolulu (`coops:1612340`) f_g = 0.66, from only 2 hindcast pairs. The
+    other four Hawaii gauges have 2.27–3.43, and the USA-HAWAII region factor is 2.37: 3.6 times Honolulu's own.
+  - Honolulu leans high in every zone: its median PIT is 0.78 in Kuril-Kamchatka, 0.75 in Peru-Chile and 0.75 in the
+    Aleutians. Only from Tonga-Kermadec are its predicted heights small enough (0.014–0.04 m) to leave the band.
+  - Without Honolulu (a diagnostic, not a gate) the zone would still fail on its share in band: 26 observations,
+    88.5 % in band, 2 outside. If all eight Honolulu rows landed in band, it would pass at the limit: 31 of 34 in
+    band (91.2 %), 2 outside.
+- **The unconditional counts agree with the record:** 6.45, 1.90 and 0.31 expected events at 0.1, 0.3 and 1 m,
+  against 5, 1 and 0 in the record. The fail is in the per-gauge pattern, not in the event rate.
+
+### Aleutians: fail
+
+- **Six observations are below the band and none above it.**
+- **All five outside the hard band (limit 3) are zero heights.** They are DART heights of 2020-07-22 Simeonof (Mw 7.8)
+  that NCEI lists as **0.0 m**: DARTs 21414, 46408, 46409, 46413 and 46415. The model medians there are 0.005–0.014 m.
+  - A zero height takes PIT 0 against any positive predictive.
+  - NCEI gives DART heights to 0.01 m, so 0.0 means below about 0.005 m. That is about the model's median at those
+    stations.
+  - The M2 rule never had to handle a zero height: Kuril-Kamchatka's smallest observation is 0.009 m.
+- **The sixth** is 2014-06-23 Rat Islands at Kahului: 0.10 m against a median of 0.36 m (PIT 0.013). It is a
+  non-interface event (intraslab, about 105 km deep) drawn as an interface event.
+- **The Hawaii gauges alone pass**: 97.4 % in band, 0 outside the hard band.
+- **Without the five zero heights** (a diagnostic, not the gate) the remaining 54 observations would have 98.1 % in
+  band and 0 outside.
+- **1964 Alaska** (cause code 3) is in band at its four Hawaii gauges. The code-1 subset fails like the whole.
+
+### Cascadia: not evaluable
+
+No NCEI tsunami event of magnitude 7.5 or more since 1952 lies within 100 km of the zone. By the rule fixed before the
+gates, the file `cascadia_zone_pacific_4m_36h_predictive.json` records "not evaluable". That is not a pass: no
+catalogue was made, and the zone goes to the maintainer.
+
+### Decisions for the maintainer
+
+None of these were acted on. Each needs a decision before anything else runs for the zone.
+
+**Aleutians**
+
+- **A.** Treat a 0.0 m NCEI height as censored below 0.005 m, for every zone. The PIT would come from the predictive
+  probability below 0.005 m. Fix the rule, then run the gate once more. The rule changes no other zone's result
+  except Tonga-Kermadec's DART 46407.
+- **B.** Treat zero heights as missing, then run the gate once more.
+- **C.** Keep the fail and revisit the prior. The miss is at the Gulf of Alaska DARTs for Simeonof.
+
+**Tonga-Kermadec**
+
+- **A.** Replace the provisional site-factor table with the M1 gate line's all-event factors, as the table's own note
+  says to, and run every gate once more, Kuril-Kamchatka's included. Kuril-Kamchatka passed at its limit, so its
+  result could change.
+- **B.** Give a gauge with fewer than 3 hindcast pairs its region's factor, the same threshold the region fallback
+  uses. Honolulu would get 2.37. Then run every gate once more.
+- **C.** Keep the fail and revisit the prior for Tonga-Kermadec.
+
+  A or B alone may not be enough. Without Honolulu the zone still fails on its share in band (above). It passes only
+  if Honolulu's rows come into the band and the other misses stay as they are.
+
+**Cascadia**
+
+- **A.** Accept its prior on the family's evidence: the same laws pass at Kuril-Kamchatka, Japan Trench and
+  Peru-Chile. Then build its catalogue (about 5 min on a box).
+- **B.** Gate it against other evidence, with a rule fixed first. Examples are the 1700 tsunami's heights in Japan, or
+  the paleoseismic recurrence.
+- **C.** Leave Cascadia out of the M3 seasons.
+
+**Two readings in the settings** (described in "M3 zones" above):
+
+- "Zone parameters from each zone's catalogue" was read as the basis and the record, with no fitted magnitude law.
+- An "earthquake cause" was read as NCEI cause code 1 or 3, which brings in 1964 Alaska.
