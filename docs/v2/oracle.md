@@ -1164,6 +1164,131 @@ All usable DARTs, the current world (v2-disc-2, which decides):
   per-station amplitude term of 0.29 would widen every event a little rather than produce such outlier events. If
   the maintainer wants to pursue this, the question is what makes those two events scatter, not a uniform term.
 
+## Realised against expected cost under amendment 1 (2026-12-21)
+
+### The finding (measured 2026-12-21, before this section was written)
+
+- **m2r1** (2,000 episodes, catalogue truth uniform over all 20,000 rows, generator v2-season-5, v2-oracle-0.6
+  with the DART tide error, the 4′ store `kuril_kamchatka_r14_pacific_4m_36h`, the zone-int catalogue N = 20,000
+  with M₀ = 32 packed prior draws per (row, zone)).
+  - ρ(R3) = 0.80 ± 0.02, so the headroom gate passes.
+  - The SBC on the first 500 episodes passes: every decile is within ±0.03. Deciles 0.6–1.0 lean overconfident
+    (gaps −0.016 to −0.028).
+- **The Bayes action's realised cost exceeds its posterior expected cost.** Mean C − EC = +6.52 ± 0.80 per episode
+  (realised 9.38, expected 2.86, ratio 3.3, z = 8.2). It is one-sided: 728 episodes have C − EC > 0.5 and 52 have
+  C − EC < −0.5 (median +0.084).
+  - By stratum: threat +13.97 ± 1.76 (n = 892), advisory +0.59 ± 0.12 (596), null +0.43 ± 0.10 (512).
+  - The tail is heavy: the 100 worst episodes hold 81 % of the total gap. The worst have C = 330–720 against
+    EC = 19–39 (indices 992, 1499, 1500, 235, 675, 1650, 1480, 1473).
+  - For R0, R2 and R3 the sign flips: realised is below expected (ratios 0.82–0.88, z ≈ −4).
+- **catconv2** (amendment 1, 8′ store, v2-oracle-0.5, 1,199 of 1,200 rows) shows the same: +8.39 ± 1.08 at 20k
+  (+8.46 at 40k, +8.50 at 80k). So the gap is not specific to 4′ or to 0.6, and it does not shrink with N.
+- **catconv run 2** (before amendment 1: v2-season-4, v2-oracle-0.3, the zone discrepancy drawn per catalogue row)
+  was honest: −0.014 ± 0.008 at 40k.
+- **Why this matters.** In catalogue-truth mode the truth is a draw from the generative model the oracle
+  enumerates. For a correct posterior, E[C − EC] = 0 for any policy that does not anticipate. A systematic gap
+  means the oracle's tables do not match the world that generates the season.
+
+### Exploratory decomposition (run before the tests below were written; descriptive, not a test)
+
+These numbers come from the 0.6 tables and truths of the 1,500 m2r1 episodes held on M3 boxes 1, 2 and 4
+(indices 170–499 and 830–1999). There, the Bayes C − EC, recomputed from the tables with `scoring.score_levels`, is +6.94 ± 0.99.
+
+- Script: `decomp.py`, diagnostics kept outside the repository.
+- Each zone-minute cost of the Bayes action (and of idle, R0) is split into three parts:
+  - by threshold;
+  - by phase against the truth's own times: before T_z, in [T_z, T_end], after T_end;
+  - by minutes since the last 15-min refresh mark of the zone engine: 0, 1–2, 3–14.
+- The marks are fixed clock minutes, unrelated to the truth. For a correct oracle the gap per minute should
+  therefore not depend on minutes since the mark.
+
+| Bayes action, per scored minute, by minutes since the mark (1,500 episodes) | 0 (fresh conditional draws) | 1–2 | 3–14 |
+|---|---|---|---|
+| EC, after T_z and up to T_end | 0.049 | 0.037 | 0.015 |
+| C, after T_z and up to T_end | 0.085 | 0.209 | 0.418 |
+| C − EC, every phase, per minute | 0.066 | 0.233 | 0.534 |
+
+- **By threshold:** 3 m +5.14 ± 0.94, 1 m +1.72 ± 0.15, 0.3 m +0.08.
+- **By phase × minutes since the mark:** after T_z and in minutes 3–14 alone, +4.83 ± 0.83 per episode.
+- **Idle (R0) per minute does not depend on minutes since the mark** (before T_z: EC 1.650, 1.636, 1.618 against
+  C 1.418, 1.414, 1.435). So the zone tables are not biased between the marks, only noisy. The Bayes action, which
+  picks the cheapest level on those noisy tables, is what turns the noise into a one-sided gap.
+- **Example, episode 992, PH-MINDANAO** (M_de at 3 m: 1,287):
+  - The truth is Z = 3.06 m.
+  - After T_z, the oracle's p(3 m) jumps between 0 and 1 from minute to minute (p_se up to 0.38, the draw sets'
+    ESS about 1).
+  - The Bayes level falls to 2 on most minutes after the arrival. It pays the (1 − β) share of a 3 m miss, spread
+    over [T_z, T_end]: 488 de against an expected 8.5.
+- **Reading.** Between the marks, a zone's draw set is importance-weighted by the zone gauge's new data. Once the
+  gauge records the wave, one minute of data is worth far more than the spread of the draws' predictive: at a gauge
+  the additive residual is κ = 0.58 to 1.13 times the local rms, and its one-minute innovation sd is 0.27 of that
+  (e-fold 27 min). Against centimetre noise that is decisive. So the weights collapse to one draw within a minute or two of each mark, and every table entry
+  is then 0 or 1 until the next mark.
+  - The M₀ = 32 packed prior draws are not the cause: before the wave reaches the gauge, the per-minute gap is
+    small.
+  - Catconv run 2 knew each row's zone residual, so it had no zone draws to collapse. That is why it was honest.
+- **A second, smaller effect,** on the same 1,500 episodes: idle's EC exceeds its realised cost by 16 % (−8.86 ±
+  2.37 per episode, mostly at 3 m: 44.7 against 37.0). It is present at the mark minutes too, so it is not the
+  collapse. It is examined in test 3.
+
+### Pre-stated tests (written 2026-12-21, before any 0.7 result existed)
+
+**The fix (v2-oracle-0.7).**
+
+- A zone's conditional draw set is drawn again from its exact conditional given the zone gauge's data at every
+  minute where its importance-sampling ESS has fallen below ESS_REFRESH (one half) of its draws. Before this, that
+  happened only at the 15-min marks.
+- The rules for choosing rows and budget are unchanged: at most 16 rows per zone, holding 0.999 of its dynamic
+  weight, share 256 draws.
+- Everything else is as in 0.6: the stations' likelihood, the ε quadrature, the prior draws and the tables. The row
+  posterior does not change. Only the zone tables change.
+
+**Sample** (chosen before any 0.7 run).
+
+- **Worst-gap set W:** the 50 m2r1 episodes on boxes 1, 2 and 4 with the largest 0.6 Bayes C − EC. They hold 59 %
+  of the season's total gap; their smallest gap is 47.0.
+- **Random set S:** 160 episodes drawn uniformly without replacement from the other 1,450 episodes on those boxes
+  (`numpy.random.default_rng(20261221).choice`, on the sorted index list).
+- W is selected on 0.6's outcome against the truth. Even a correct oracle's C − EC is biased upward on W, so W is
+  reported but not judged.
+- The 0.6 numbers are the season's own rows and tables. The 0.7 tables are new, and all five policies are played
+  again on them through V1's Session, as `v2_season_report.py play` does.
+
+**Test 1: realised against expected cost** (judged on S).
+
+- 0.7 passes if the Bayes action's mean C − EC is within 2 SE of 0 on S as a whole and on S's threat stratum.
+- Reported for 0.6 and 0.7, on S, on W and on S ∪ W:
+  - C − EC for the Bayes action and for R0–R3;
+  - the per-minute EC and C profile after T_z (and in each phase) against minutes since the mark;
+  - ρ(R1), ρ(R2), ρ(R3) and the Bayes policy's skill S. Regret is computed from EC, so the references' regret
+    changes with the tables.
+  - the oracle's wall time per episode under each version.
+
+**Test 2: SBC at the marks and off the marks.**
+
+- The reliability by decile of p (the gate's ±0.03 per decile with at least 200 pairs, unchanged) is computed for
+  0.6 and 0.7 on S at two sets of minutes:
+  - the gate's check minutes (5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360, 720);
+  - minutes off the marks (7, 22, 37, 52, 67, 97, 127, 187, 247, 367, 727).
+- Expected if the collapse is the cause: 0.6 is worse off the marks than at them, and 0.7 is not.
+- The off-mark split is a diagnostic; the gate stays as defined.
+
+**Test 3: the second effect** (on the 0.6 tables already computed for the 1,500 episodes; no new oracle runs).
+
+- In catalogue-truth mode the posterior predictive is a martingale. So the season mean of p_zk(t) should equal the
+  hit frequency at every minute t: the mean of Σ_zk M_zk (p_zk(t) − hit_zk) over episodes is 0 within its SE (the
+  spread over episodes / √n). This is reported for every SBC minute, M-weighted and unweighted, at each threshold.
+- Reading:
+  - **A bias already at t ≤ 10 min,** where the posterior is still close to the prior, is a mismatch between the
+    world's zone residual and the oracle's packed prior draws (candidate b).
+  - **A bias that grows with t** points at the likelihood: the noise model against the real days, the DART step
+    rule or the despiking (candidate c).
+  - **No bias in p, but a gap in idle's EC,** puts the cause in the timing tables (a1–a3, apost) and not in p.
+
+**Test 4 (only if test 3 points at the likelihood).** A world generated from the oracle's own noise model (AR(2)
+noise in place of the real-day records) on a handful of episodes, if compute allows. Its result is reported as
+found, with its size.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
