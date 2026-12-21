@@ -27,13 +27,17 @@ dartsim-2 (docs/v2/realworld.md, section 2, "dartsim-2"):
 * **The seismic transient.** A seismic trigger now comes with the shaking that causes it: from the detecting 15-s
   sample (the burst start + 30 s) on, the record carries a decaying burst of noise, tens of cm at 15 s near the
   source, fitted on V1's 169 real seismic triggers (``TR_*``). It is added on top of the station's AR noise, on the
-  whole minutes for 4 to 15 minutes (``transient_span_min``: over before the tsunami can arrive) and on the
-  off-minute 15-s samples, and the detecting sample is an exceedance. The oracle reads the burst from the record
-  (one of its off-minute samples is more than SEISMIC_CLASS_M off the line through its whole-minute neighbours,
-  which no other burst is: ``seismic_bursts``) and leaves the transient's whole minutes out; everywhere else the
-  noise is the AR noise, as before.
+  whole minutes for 4 to 15 minutes (``transient_span_min``) and on the off-minute 15-s samples, and the detecting
+  sample is an exceedance. The oracle reads the burst from the record (one of its off-minute samples is more than
+  SEISMIC_CLASS_M off the line through its whole-minute neighbours, which no other burst is: ``seismic_bursts``).
+  dartsim-3: the oracle takes the transient's whole minutes as AR noise plus white noise of the known variance
+  (``oracle.transient_rows``) and leaves out only a whole-minute detecting sample; the off-minute samples in the
+  detecting sample's minute continue the record from the minute before, and the minute before that takes no cubic
+  (``seismic_noise``), so no off-minute sample reads a whole minute's transient before the detection.
 * **Fine 15-s noise.** Off-minute 15-s samples carry independent noise (FINE_SD_M, real quiet 15-s blocks), so the
   15-s record is no longer a line between minutes and detector exceedances no longer favour the whole minute.
+  dartsim-3 adds the Catmull-Rom cubic through the record's whole minutes, capped at CUBIC_CAP_M off the line
+  (``cubic_dev``), so a rough signal's peaks no longer sit on whole minutes either.
 * **No 15-min samples in event mode** (real DARTs: 0 of 7,578 quarter hours inside V1's episodes), and back-filled
   hours keep their 15-min samples only if their 6-h batch was sent before the trigger (338 of 355 kept, 1,293 of
   1,328 dropped).
@@ -50,7 +54,7 @@ import numpy as np
 
 from tsunamisim_core import dart as D
 
-VERSION = "dartsim-2"
+VERSION = "dartsim-3"
 
 # NOAA TDA (North Pacific settings)
 TDA_WEIGHTS = (1.16818457031250, -0.28197558593750, 0.14689746093750, -0.03310644531250)
@@ -91,6 +95,11 @@ TR_BURST_MIN_M = 0.02          # some off-minute burst sample of a seismic burst
 FINE_SD_M = 0.001              # off-minute 15-s noise (real quiet 15-s blocks: robust sd 0.7 to 1.9 mm) ...
 FINE_CAP_M = 0.004             # ... truncated here, so no other burst can look seismic
 SEISMIC_CLASS_M = 0.010        # an off-minute deviation above this marks a burst as seismic
+TR_CONT_SD_M = 0.001           # dartsim-3: drift per minute of the off-minute samples in the detecting sample's minute
+                               # (the pooled 1-min AR noise changes by 0.9 mm sd in a minute)
+CUBIC_CAP_M = 0.004            # dartsim-3: off-minute samples follow the cubic (Catmull-Rom) through the record's whole
+                               # minutes, at most this far off their line, so with the fine noise (FINE_CAP_M) and the
+                               # file's mm rounding no burst without a transient reads as seismic (SEISMIC_CLASS_M)
 
 
 def lagrange_weights(nodes_h: Sequence[float] = TDA_NODES_H, s_h: float = TDA_LEAD_H) -> tuple[float, ...]:
@@ -334,7 +343,8 @@ def transient_sd(tau_min: np.ndarray, dt_min: float, fine: bool = False) -> np.n
 def transient_window(t_b: float, origin: float) -> tuple[np.ndarray, np.ndarray]:
     """The whole minutes the transient of a seismic burst starting at t_b (epoch s) covers, and its variance there:
     minutes from the detecting sample (t_b + BURST_LEAD_S) on, for ``transient_span_min``. The oracle reads t_b from
-    the record (``seismic_bursts``) and leaves these minutes out."""
+    the record (``seismic_bursts``) and takes these minutes as AR noise plus white noise of this variance
+    (``oracle.transient_rows``)."""
     t_det = t_b + BURST_LEAD_S
     dt_min = (t_b - origin) / 60.0
     span = transient_span_min(dt_min)
@@ -380,6 +390,26 @@ def seismic_bursts(t: np.ndarray, h: np.ndarray, mode: np.ndarray, origin: float
     return out
 
 
+def cubic_dev(t: np.ndarray, t1: np.ndarray, y1: np.ndarray, cap: float = CUBIC_CAP_M) -> np.ndarray:
+    """At off-minute times t: the Catmull-Rom cubic through y1 (the record less its background at the whole minutes
+    t1, a 60-s grid) less the line through it, clipped to +-cap (0 where a neighbour is missing). A function of the
+    whole minutes alone, so the off-minute samples still carry nothing about the scenario beyond them; it moves a
+    rough signal's 15-s peaks off the whole minute (a line between minutes puts every peak on one)."""
+    t = np.asarray(t, np.float64)
+    y1 = np.asarray(y1, np.float64)
+    j = np.floor((t - t1[0]) / 60.0 + 1e-9).astype(np.int64)
+    w = (t - t1[0]) / 60.0 - j
+    ok = (j >= 1) & (j + 2 < y1.size)
+    out = np.zeros(t.size)
+    jj, ww = j[ok], w[ok]
+    p0, p1, p2, p3 = y1[jj - 1], y1[jj], y1[jj + 1], y1[jj + 2]
+    cr = p1 + 0.5 * ww * (p2 - p0) + ww ** 2 * (p0 - 2.5 * p1 + 2.0 * p2 - 0.5 * p3) + \
+        ww ** 3 * (-0.5 * p0 + 1.5 * p1 - 1.5 * p2 + 0.5 * p3)
+    out[ok] = np.clip(cr - (p1 + ww * (p2 - p1)), -cap, cap)
+    out[~np.isfinite(out)] = 0.0
+    return out
+
+
 def _truncnorm(rng: np.random.Generator, n: int, sd: float, cap: float) -> np.ndarray:
     z = rng.standard_normal(n) * sd
     bad = np.abs(z) > cap
@@ -390,20 +420,30 @@ def _truncnorm(rng: np.random.Generator, n: int, sd: float, cap: float) -> np.nd
 
 
 def seismic_noise(t15: np.ndarray, t1: np.ndarray, x1: np.ndarray, t_b: float | None, origin: float,
-                  rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
-    """The noise on the 15-s grid t15 from the whole-minute AR noise x1 (at t1): whole minutes carry x1, off-minute
-    samples the line through it plus dartsim-2's fine 15-s noise. For a seismic burst starting at t_b, the whole
-    minutes in ``transient_window`` add the transient (independent, variance v_k: x1 itself runs on underneath, so
-    every other minute is the station's AR noise exactly as without one), and off-minute samples from the detecting
-    one on add the 15-s transient. The detecting sample deviates by TR_DET_M (an exceedance, not a spike); some
-    off-minute burst sample deviates at least TR_BURST_MIN_M from the line through its whole minutes. Returns
-    (noise on t15, the whole-minute noise as written)."""
+                  rng: np.random.Generator, s1: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
+    """The noise on the 15-s grid t15 from the whole-minute AR noise x1 (at t1; s1 the signal there, zeros if None):
+    whole minutes carry the record's noise xo, off-minute samples the line through it, the capped cubic of the record
+    (``cubic_dev``) and dartsim-2's fine 15-s noise, so given the whole minutes they carry nothing about the scenario. For a seismic burst starting at t_b, the
+    whole minutes in ``transient_window`` add the transient (independent, variance v_k, drawn once: x1 runs on
+    underneath, and the oracle takes the window as AR noise plus white noise of variance v, ``oracle.transient_rows``)
+    and off-minute samples from the detecting one on add the 15-s transient. The detecting sample deviates by TR_DET_M
+    (an exceedance, not a spike; the oracle leaves it out when it is a whole minute). In the minute that holds the
+    detecting sample, the off-minute samples continue the record from the whole minute before it (its noise and
+    signal) with a scenario-free drift (TR_CONT_SD_M per minute), not the line to the next whole minute, whose
+    transient would otherwise cross the threshold before the detecting sample, and in the minute before that they
+    take no cubic (its stencil reaches the transient's first minute); some off-minute burst sample deviates
+    at least TR_BURST_MIN_M from the line through its whole minutes (redrawing only the off-minute transient, which
+    depends on nothing but the record and scenario-free draws). Returns (noise on t15, the whole-minute noise as
+    written)."""
     x1 = np.asarray(x1, np.float64)
+    s1 = np.zeros_like(x1) if s1 is None else np.asarray(s1, np.float64)
     off = _off_minute(t15)
-    out = np.interp(t15, t1, x1)
-    out[off] += _truncnorm(rng, int(off.sum()), FINE_SD_M, FINE_CAP_M)
+    fine = np.zeros(t15.size)
+    fine[off] = _truncnorm(rng, int(off.sum()), FINE_SD_M, FINE_CAP_M)
     xo = x1.copy()
     if t_b is None:
+        out = np.interp(t15, t1, xo) + fine
+        out[off] += cubic_dev(t15[off], t1, xo + s1)
         return out, xo
     t_det = t_b + BURST_LEAD_S
     dt_min = (t_b - origin) / 60.0
@@ -413,6 +453,19 @@ def seismic_noise(t15: np.ndarray, t1: np.ndarray, x1: np.ndarray, t_b: float | 
     xo[k[ok]] += np.sqrt(v[ok]) * rng.standard_normal(int(ok.sum()))
     if k.size and ok[0] and abs(tw[0] - t_det) < 1e-6:          # the detecting sample is this whole minute
         xo[k[0]] = x1[k[0]] + rng.choice((-1.0, 1.0)) * rng.uniform(*TR_DET_M)
+    # the minute (m0, m0 + 60] that holds the detecting sample: the record at m0 carried on (noise x1(m0) + signal
+    # s1(m0), less the signal's line the caller adds) plus a drift, so nothing in it reads the next whole minute
+    m0 = math.ceil(t_det / 60.0 - 1e-9) * 60.0 - 60.0
+    j0 = round((m0 - t1[0]) / 60.0)
+    out = np.interp(t15, t1, xo) + fine
+    cub = cubic_dev(t15[off], t1, xo + s1)
+    cub[(t15[off] > m0 - 60.0) & (t15[off] < m0)] = 0.0         # its cubic would read the transient's first minute
+    out[off] += cub
+    cont = off & (t15 > m0) & (t15 < m0 + 60.0)
+    if 0 <= j0 < x1.size - 1:
+        w = (t15[cont] - m0) / 60.0
+        drift = TR_CONT_SD_M * rng.standard_normal()
+        out[cont] = xo[j0] + w * (s1[j0] - s1[j0 + 1] + drift) + fine[cont]
     span = transient_span_min(dt_min)
     idx = np.flatnonzero(off & (t15 >= t_det - 1e-6) & (t15 < t_det + 60.0 * span))
     sd = transient_sd((t15[idx] - t_b) / 60.0, dt_min, fine=True)
@@ -426,8 +479,6 @@ def seismic_noise(t15: np.ndarray, t1: np.ndarray, x1: np.ndarray, t_b: float | 
         free = burst if not det.size else burst[burst != det[0]]
         x[free] = sd[free] * rng.standard_normal(free.size)
     out[idx] += x
-    whole = ~off
-    out[whole] = np.interp(t15[whole], t1, xo)
     return out, xo
 
 
@@ -481,7 +532,9 @@ def emulate(origin: float, dist_km: float, mw: float, background15: Sequence[tup
     dartsim-2: a seismic trigger brings its transient (``seismic_noise``; ``transient=False`` leaves it out), and the
     record is checked to read back as seismic exactly when it has one (``seismic_bursts``: its first seismic burst is
     this one); in the rare case it would not (a gap in the 15-min record at the trigger, or a burst that runs into
-    another), the transient is left out. The signal on the 15-s grid is linear between whole UTC minutes.
+    another), the transient is left out. The signal on the 15-s grid is linear between whole UTC minutes, and
+    dartsim-3's capped cubic of the whole-minute record (signal and noise together, ``cubic_dev``) is added to the
+    off-minute samples.
     Returns V1's build_samples dict plus {cause ("seismic", "tda" or None), seismic_trigger_utc,
     tda_first_exceedance_utc (the burst start the first exceedance implies: detection - BURST_LEAD_S),
     episodes_model, transient (the seismic burst start, or None)}."""
@@ -527,7 +580,7 @@ def emulate(origin: float, dist_km: float, mw: float, background15: Sequence[tup
 
     def build(with_transient: bool):
         rng2 = np.random.Generator(np.random.PCG64([seed, 2]))
-        noise, _ = seismic_noise(t15, t1, x1, t_b if with_transient else None, origin, rng2)
+        noise, _ = seismic_noise(t15, t1, x1, t_b if with_transient else None, origin, rng2, sig(t1))
         h15 = base(t15) + noise + sig_lin(t15)
         res = tda(h15)
         exc = t15[res["exceed"] & (t15 >= origin)] - BURST_LEAD_S

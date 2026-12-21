@@ -138,8 +138,7 @@ QUANTUM_MIN_N = 50
 def native_quantum(x) -> float | None:
     """A record's native quantum: the coarsest of QUANTA_M on whose lattice at least QUANTUM_SHARE of the finite
     samples lie (IOC's cm radars and floats, against mm elsewhere), else None. The generator reads it from the real
-    record before the origin and the oracle from the same samples in the agent's file, which carry no signal, so they
-    agree."""
+    record before the origin and dithers the record by it (``dither``)."""
     v = np.asarray(x, np.float64)
     v = v[np.isfinite(v)]
     if v.size < QUANTUM_MIN_N:
@@ -150,13 +149,15 @@ def native_quantum(x) -> float | None:
     return None
 
 
-def quantise_signal(s, q: float | None) -> np.ndarray:
-    """The signal as a record on a q lattice shows it: q rint(s / q) (s itself when q is None). A real sample on the
-    lattice plus the signal, rounded to the lattice, is the sample plus exactly this, so the generator adds it to the
-    real record and the oracle's likelihood uses it in place of the signal: the residual against it is the real
-    record's own noise, as before the origin."""
-    s = np.asarray(s, np.float64)
-    return s if q is None else q * np.rint(s / q)
+def dither(q: float | None, n: int, seed: int) -> np.ndarray:
+    """Finding 3, option B: a uniform dither of one quantum, U(-q/2, q/2), that de-quantises a record stored on a q
+    lattice (zeros when q is None). The generator adds it to the whole real record before the signal, so the record
+    shows no lattice before or after the origin and the signal enters unrounded: the oracle's linear filter holds, and
+    what is left is the file's mm rounding, which the noise fit before the origin already includes. It depends only
+    on the seed, never on the scenario."""
+    if q is None:
+        return np.zeros(int(n))
+    return np.random.default_rng(int(seed)).uniform(-0.5 * q, 0.5 * q, int(n))
 
 
 # ---------------------------------------------------------------- AR(2) noise model

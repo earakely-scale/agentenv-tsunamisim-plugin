@@ -163,8 +163,11 @@ def test_seismic_bursts_reads_the_record():
 
 @pytest.mark.parametrize("phase", [0.0, 15.0, 30.0, 45.0])
 def test_transient_leaves_the_ar_noise_alone_outside_its_minutes(phase):
-    """The whole-minute noise is the AR draw itself except at the transient's minutes, which the oracle leaves out
-    (``oracle.dart_transient``), and off-minute samples outside the transient are as without one."""
+    """The whole-minute noise is the AR draw itself except at the transient's minutes (which the oracle takes as AR
+    noise plus white noise, ``oracle.transient_rows``); off-minute samples are as without a transient outside the
+    detecting sample's minute, the minute before it and the window plus a minute (the capped cubic's stencil); in the
+    detecting sample's minute, before it, they continue the minute before it, and in the minute before that they
+    take no cubic (no sample before the detecting one reads the transient)."""
     from tsunamisim_v2 import oracle as O
     from tsunamisim_v2 import realday as R
 
@@ -179,13 +182,28 @@ def test_transient_leaves_the_ar_noise_alone_outside_its_minutes(phase):
     mask = np.isin(t1, tw)
     assert np.array_equal(w0, x1) and np.array_equal(w1[~mask], x1[~mask]) and np.all(w1[mask] != x1[mask])
     t_det = t_b + S.BURST_LEAD_S
-    outside = (t15 < t_det - 1e-6) | (t15 >= t_det + 60.0 * S.transient_span_min((t_b - origin) / 60.0))
+    m0 = math.ceil(t_det / 60.0 - 1e-9) * 60.0 - 60.0
+    outside = (t15 <= m0 - 60.0 + 1e-6) | (t15 >= tw[-1] + 120.0 - 1e-6)
     assert np.array_equal(n0[outside], n1[outside])
+    whole = ~S._off_minute(t15)
+    assert np.allclose(n1[whole], np.interp(t15[whole], t1, w1))
+    c0 = np.zeros(t15.size)
+    c0[~whole] = S.cubic_dev(t15[~whole], t1, x1)
+    before = (t15 > m0 - 60.0 + 1e-6) & (t15 <= m0 + 1e-6)          # the line and the fine noise, no cubic
+    assert np.allclose(n1[before], n0[before] - c0[before], atol=1e-12)
+    j0 = round((m0 - t1[0]) / 60.0)
+    pre = np.flatnonzero((t15 > m0 + 1e-6) & (t15 < t_det - 1e-6))
+    if pre.size:                       # x1(m0) + w drift + the same fine noise: one drift for the minute
+        w = (t15[pre] - m0) / 60.0
+        drift = (n1[pre] - n0[pre] + c0[pre] - x1[j0] + np.interp(t15[pre], t1, x1)) / w
+        assert np.allclose(drift, drift[0]) and abs(drift[0]) < 6 * S.TR_CONT_SD_M
     det = np.flatnonzero(np.abs(t15 - t_det) < 1e-6)[0]
-    assert S.TR_DET_M[0] <= abs(n1[det] - n0[det]) <= S.TR_DET_M[1] + 1e-9
+    if whole[det]:
+        assert S.TR_DET_M[0] <= abs(n1[det] - n0[det]) <= S.TR_DET_M[1] + 1e-9
     d = _toy_dart(origin, t_b)
     tr = O.dart_transient(d, origin, t1)
-    assert tr["t_b"] == t_b and t1[tr["mask"]].tolist() == tw.tolist()
+    assert tr["t_b"] == t_b and t1[tr["k"]].tolist() == tw.tolist() and len(tr["v"]) == tw.size
+    assert tr["det"] == (int(tr["k"][0]) if phase == 30.0 else None)
 
 
 def emulate_seismic(seed, dist=1000.0, mw=8.5, signal=True, transient=True):
@@ -239,14 +257,17 @@ def test_emulated_seismic_trigger_reads_back_and_detects():
     assert n_tr >= 10 and n_min >= 1
 
 
-def test_oracle_reads_only_ar_minutes():
-    """End to end: the oracle's 1-min stream of an emulated seismic DART leaves out exactly the transient's minutes,
-    no innovation it keeps reads one, and with no tsunami its innovations are N(0, 1)."""
+def test_oracle_takes_the_transient_exactly():
+    """End to end: the oracle's 1-min stream of an emulated seismic DART leaves out at most the detecting whole minute,
+    replaces the window's rows by the exact rows of AR noise plus the transient (``oracle.transient_rows``), and with
+    no tsunami every innovation is N(0, 1), the window's as the plain ones near it (the toy's tide fit leaves a small
+    drift that both see alike: with a flat background the window's rows have mean -0.04 and variance 1.0 over 100
+    seeds, the plain rows within 30 minutes 0.04 and 1.05)."""
     from tsunamisim_v2 import oracle as O
 
     noise = {"p": 2, "phi": [0.4, 0.1], "sigma": 0.001, "n": 1000}
-    z, n_tr = [], 0
-    for seed in range(16):
+    z, zw, zp, n_tr, n_det = [], [], [], 0, 0
+    for seed in range(24):
         out = emulate_seismic(seed, signal=False)
         sts = O.dart_streams(_dart(out), ORIGIN, ORIGIN + 180.0, ORIGIN + 12 * 3600.0, 0, noise, None)
         st = next(x for x in sts if x.kind == "dart1")
@@ -255,18 +276,25 @@ def test_oracle_reads_only_ar_minutes():
             continue
         n_tr += 1
         t_b = D.epoch(out["transient"])
-        assert st.model["transient"]["t_b"] == t_b
-        tw, _ = S.transient_window(t_b, ORIGIN)
-        masked = np.isin(st.t, tw)
-        assert masked.sum() == st.model["transient"]["n_masked"] == tw.size
-        assert np.all(np.isnan(st.e[masked]))
+        tr = st.model["transient"]
+        assert tr["t_b"] == t_b and tr["exact"]
+        tw, v = S.transient_window(t_b, ORIGIN)
+        assert st.t[tr["a"]:tr["b"]].tolist() == tw.tolist() and np.allclose(tr["v"], v)
+        nan_w = np.isnan(st.e[tr["a"]:tr["b"]])
+        assert nan_w.sum() == tr["n_masked"] == int(tr["det"] is not None)
+        n_det += tr["det"] is not None
         it = O.innovation_terms(st, ORIGIN)
-        for lag in range(it["p"] + 1):
-            assert not masked[it["k"] - lag].any()
-        z += (it["u"] / float(st.model["sigma"])).tolist()
-    z = np.array(z)
-    assert n_tr >= 12
+        zz = it["u"] / it["sigma"]
+        win = (it["k"] >= tr["a"]) & (it["k"] < tr["b"] + it["p"])
+        assert win.sum() >= tw.size - 1 and np.count_nonzero(it["coef"][win], axis=1).max() > it["p"] + 1
+        near = (it["k"] >= tr["a"] - 30) & (it["k"] < tr["b"] + 30) & ~win
+        z += zz.tolist()
+        zw += zz[win].tolist()
+        zp += zz[near].tolist()
+    z, zw, zp = np.array(z), np.array(zw), np.array(zp)
+    assert n_tr >= 18 and n_det >= 1
     assert abs(float(z.mean())) < 0.1 and 0.85 < float(z.var()) < 1.2
+    assert abs(float(zw.mean()) - float(zp.mean())) < 0.2 and 0.75 < float(zw.var()) < 1.3
 
 
 def test_no_standard_samples_in_event_mode():
@@ -294,7 +322,7 @@ def test_off_minute_samples_without_a_transient_stay_on_the_line():
             if a in whole and a + 60 in whole:
                 dev.append(h[i] - (whole[a] + (whole[a + 60] - whole[a]) * (t[i] - a) / 60.0))
         dev = np.abs(np.array(dev))
-        assert dev.size and dev.max() <= S.FINE_CAP_M + 0.0011
+        assert dev.size and dev.max() <= S.FINE_CAP_M + S.CUBIC_CAP_M + 0.0011     # fine noise, the capped cubic, rounding
         assert dev.max() > 0.0              # fine noise: no longer exactly the line
 
 

@@ -70,7 +70,10 @@ from tsunamisim_v2 import zonedisc as ZD
 from tsunamisim_v2 import zoneint as ZI
 
 SEASONS = ROOT / "runs" / "v2" / "seasons"
-GENERATOR_VERSION = "v2-season-6"
+GENERATOR_VERSION = "v2-season-7"
+# v2-season-7 (red team round 2): a quantised gauge record is dithered by its own quantum and the signal added
+# unrounded (option B), in place of v2-season-6's signal rounded to the quantum; dartsim-3 (the seismic transient
+# in the likelihood, only the detecting sample masked)
 # v2-season-6 (red-team generator findings, 2026-12-21): magstream-2, dartsim-2 (seismic transient, fine 15-s noise,
 # no 15-min samples in event mode) and gauge signals rounded to the record's native quantum; season.json pins it,
 # so a v2-season-5 season (m2r1) does not resume with this code
@@ -642,11 +645,14 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
             d = disc_draw(cfg, ph, index, "gauge", gid, gauge_series(ph, sc, gid))
             if d is not None:
                 draws[gid] = d
-        # finding 3: the signal on the record's native lattice (the real raw is on it, so this is raw + signal
-        # rounded to it; the oracle uses the same quantised signal)
+        # finding 3, option B: a quantised record (1 cm or 1 mm, as the file shows it before the origin) is first
+        # de-quantised by its own quantum (a uniform dither of one quantum, scenario-free, over the whole record),
+        # then the unrounded signal is added; the file stores it to the mm as before, so the record is real sea
+        # level + signal and the oracle's linear filter holds, apart from the mm rounding it already fits
         raw0 = np.asarray(rec["raw"], np.float64)
-        q = R.native_quantum(E._r3(raw0[t < origin]))      # as the file shows them
-        raw = raw0 + R.quantise_signal(gauge_signal(ph, sc, gid, t, origin, draws.get(gid)), q)
+        q = R.native_quantum(E._r3(raw0[t < origin]))
+        raw = raw0 + R.dither(q, len(raw0), seed_of("dither", cfg.season, cfg.seed, index, gid))
+        raw = raw + gauge_signal(ph, sc, gid, t, origin, draws.get(gid))
         gauges.append(E.gauge_doc(rec, raw))
         ds_ = rec.get("despike")
         if ds_:

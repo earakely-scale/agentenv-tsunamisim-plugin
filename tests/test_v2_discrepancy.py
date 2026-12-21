@@ -3,6 +3,7 @@ dense Gaussian marginal likelihood, on SYNTHETIC series."""
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import math
 
@@ -30,8 +31,8 @@ def dense_te_cov(lags, coef, k_end, p0, q, m_):
     five through ``realday.te_basis`` and the level as a random walk from k_end (cov var0 + q min(s, t) / 60 h)."""
     from tsunamisim_v2 import realday as R
 
+    coef = np.broadcast_to(np.asarray(coef, float), lags.shape)[:m_]
     lags = lags[:m_]
-    coef = np.broadcast_to(np.asarray(coef, float), lags.shape)
     B = R.te_basis(((lags - k_end) / 60.0).ravel()).reshape(lags.shape + (6,))
     H5 = np.einsum("il,ilj->ij", coef, B[..., 1:])
     ks = np.unique(lags[lags >= k_end])
@@ -46,7 +47,9 @@ def dense_te_cov(lags, coef, k_end, p0, q, m_):
 
 def dense_loglik(X, T, p, lags, coef, u, sigma, m_, te_cov=None):
     """log sum_tau P(tau) N(u[:m]; V_tau, sigma^2 I + H_tau Lam_tau H_tau^T), relative to N(u[:m]; 0, sigma^2 I)
-    (``te_cov``: plus the tide error's covariance in both)."""
+    (``te_cov``: plus the tide error's covariance in both). coef [p+1] or per row [n, L]; sigma scalar or [n]."""
+    coef = np.broadcast_to(np.asarray(coef, np.float64), lags.shape)
+    s2 = np.broadcast_to(np.asarray(sigma, np.float64) ** 2, (lags.shape[0],))[:m_]
     taus = Dz.tau_support(p, float(T.max()))
     lpt = Dz.tau_logpmf(p, T, taus)
     jmin = (lags.min() - Dz.RAMP_MIN) // Dz.BLOCK_MIN - 1
@@ -68,14 +71,14 @@ def dense_loglik(X, T, p, lags, coef, u, sigma, m_, te_cov=None):
                 k = lags[:m_, lag]
                 a, d = Dz.shifted(X[r], k, int(tau))
                 j, w = Dz.block_of(k)
-                V += coef[lag] * p.mu_a * a
+                V += coef[:m_, lag] * p.mu_a * a
                 for i in range(m_):
                     b = j[i] - jmin
-                    H[i, b] += coef[lag] * w[i] * a[i]
-                    H[i, nb + b] += coef[lag] * w[i] * d[i]
-                    H[i, b - 1] += coef[lag] * (1 - w[i]) * a[i]
-                    H[i, nb + b - 1] += coef[lag] * (1 - w[i]) * d[i]
-            C = sigma ** 2 * np.eye(m_) + H @ Lam @ H.T
+                    H[i, b] += coef[i, lag] * w[i] * a[i]
+                    H[i, nb + b] += coef[i, lag] * w[i] * d[i]
+                    H[i, b - 1] += coef[i, lag] * (1 - w[i]) * a[i]
+                    H[i, nb + b - 1] += coef[i, lag] * (1 - w[i]) * d[i]
+            C = np.diag(s2) + H @ Lam @ H.T
             if p.residual_on():
                 # the additive residual: xi over every sample minute >= 0, stationary AR(1)
                 ks = np.unique(lags[:m_][lags[:m_] >= 0])
@@ -87,20 +90,20 @@ def dense_loglik(X, T, p, lags, coef, u, sigma, m_, te_cov=None):
                     kap = Dz.profile(k - (T[r] + tau), p.kappa0, p.kappa1, p.t1, p.t2)
                     for i in range(m_):
                         if k[i] >= 0:
-                            Hx[i, np.searchsorted(ks, k[i])] += coef[lag] * kap[i] * env[i]
+                            Hx[i, np.searchsorted(ks, k[i])] += coef[i, lag] * kap[i] * env[i]
                 C = C + Hx @ Sx @ Hx.T
             res = u[:m_] - V
             if te_cov is not None:
                 C = C + te_cov
-                C0 = sigma ** 2 * np.eye(m_) + te_cov
+                C0 = np.diag(s2) + te_cov
                 _, ld = np.linalg.slogdet(C)
                 _, ld0 = np.linalg.slogdet(C0)
                 ll.append(-0.5 * (res @ np.linalg.solve(C, res) + ld) + 0.5 * (u[:m_] @ np.linalg.solve(C0, u[:m_])
                                                                                 + ld0))
                 continue
             _, ld = np.linalg.slogdet(C)
-            ll.append(-0.5 * (res @ np.linalg.solve(C, res) + ld) + 0.5 * (u[:m_] @ u[:m_] / sigma ** 2
-                                                                            + m_ * math.log(sigma ** 2)))
+            ll.append(-0.5 * (res @ np.linalg.solve(C, res) + ld) + 0.5 * (np.sum(u[:m_] ** 2 / s2)
+                                                                            + np.sum(np.log(s2))))
         tot = np.array(ll) + lpt[r]
         fin = np.isfinite(tot)
         out.append(float(np.log(np.exp(tot[fin] - tot[fin].max()).sum()) + tot[fin].max()))
@@ -195,6 +198,39 @@ def test_filter_with_the_tide_error_equals_the_dense_marginal_likelihood(step, c
     for m_ in (n // 3, n):
         ref = dense_loglik(X, T, pp, lags, np.asarray(coef), u, sig, m_,
                            te_cov=dense_te_cov(lags, coef, k_end, TE_P0, TE_Q, m_))
+        assert np.allclose(inc[:, :m_].sum(axis=1), ref, atol=1e-8, rtol=1e-10)
+
+
+@pytest.mark.parametrize("te_on", [False, True])
+@pytest.mark.parametrize("params", ["plain", "residual"])
+def test_filter_with_transient_rows_equals_the_dense_marginal_likelihood(params, te_on):
+    """dartsim-3: a 1-min stream whose seismic-transient window carries the exact rows of ``oracle.transient_rows``
+    (wide rows with their own coefficients and sd, the detecting minute left out), between plain rows, through the
+    station filter (discrepancy, residual, tide error) against the dense Gaussian marginal."""
+    from tsunamisim_v2 import oracle as O
+
+    pp = P if params == "plain" else PR
+    rng = np.random.default_rng(31)
+    X = series()
+    T = Dz.arrival_index(X)
+    k0, n_s, a, b = -20, 150, 62, 74                  # the window: minutes 42..53, over the signal's start
+    y = rng.normal(0, 0.01, n_s)
+    y[a] = np.nan                                      # the detecting whole minute
+    v = (0.03 * (1.0 + np.arange(b - a)) ** -0.8) ** 2
+    t = 60.0 * (k0 + np.arange(n_s))
+    st = O.Stream(sid="dart1:X", kind="dart1", rkind="dart", row=0, t=t, e=y, release=t + 60.0,
+                  model={"p": 2, "phi": [0.5, 0.2], "sigma": 0.004, "mean": 0.0,
+                         "transient": {"a": a, "b": b, "v": v.tolist(), "exact": True}})
+    it = O.innovation_terms(st, -1e12)
+    lags, coef, u, sig = k0 + it["lags"], it["coef"], it["u"], it["sigma"]
+    assert lags.shape[1] > 3 and np.ptp(sig) > 0.0 and a not in it["k"]
+    n = lags.shape[0]
+    k_end = -12
+    te = Dz.te_reference(lags, coef, u, sig, k_end, TE_P0, TE_Q) if te_on else None
+    inc = Dz.station_loglik(X, T, pp, lags, coef, u, sig, prune_nats=np.inf, te=te)
+    for m_ in (n // 2, n):
+        tc = dense_te_cov(lags, coef, k_end, TE_P0, TE_Q, m_) if te_on else None
+        ref = dense_loglik(X, T, pp, lags, coef, u, sig, m_, te_cov=tc)
         assert np.allclose(inc[:, :m_].sum(axis=1), ref, atol=1e-8, rtol=1e-10)
 
 
@@ -326,6 +362,43 @@ def test_oracle_station_filter_reduces_to_the_plain_terms(tmp_path):
     zero = {"version": Dz.VERSION, "dart": Dz.ClassParams(), "gauge": Dz.ClassParams()}
     b, _ = O.station_loglik_disc(cat, store, [st], origin, grid, zero)
     assert np.allclose(np.cumsum(a, axis=1), np.cumsum(b, axis=1), atol=1e-7)
+
+
+def test_oracle_station_filter_reduces_to_the_plain_terms_with_a_transient(tmp_path):
+    """dartsim-3: a DART 1-min stream with an exact seismic-transient window (wide rows, ``oracle.transient_rows``),
+    padded in ``disc_sequence`` to the width of its widest row: with zero discrepancy the station filter gives the
+    plain terms, which differ from the same stream's with the window left out."""
+    from fixtures import v2_season_toy as TY
+
+    from tsunamisim_v2 import greens
+
+    store_path, _ = TY.make_store(tmp_path / "greens.npz")
+    cat = TY.make_catalogue(store_path, tmp_path / "cat.npz")
+    store = greens.GreensStore(store_path, kinds=("dart", "gauge", "zone"))
+    origin = 1.7e9
+    rng = np.random.default_rng(3)
+    t = origin + 60.0 * np.arange(-2, 400)
+    e = rng.normal(0, 0.002, t.size)
+    a, b = 40, 52
+    e[a] = np.nan
+    v = (0.05 * (1.0 + np.arange(b - a)) ** -0.8) ** 2
+    e[a + 1:b] += np.sqrt(v[1:]) * rng.standard_normal(b - a - 1)
+    model = {"p": 2, "phi": [0.5, 0.2], "sigma": 0.002, "mean": 0.0,
+             "transient": {"a": a, "b": b, "v": v.tolist(), "exact": True}}
+    st = O.Stream(sid="dart1:toy", kind="dart1", rkind="dart", row=0, t=t, e=e, release=t + 60.0, model=model,
+                  uplift=True)
+    seq = O.disc_sequence([st], origin)
+    assert seq["lags_k"].shape[1] > 3 and np.all(seq["coef"][seq["coef"].shape[0] // 2:, 3:] == 0.0)
+    grid = O.episode_grid(origin, origin + 180.0, origin + 86400.0)
+    a1, _ = O.station_loglik_increments(cat, store, [st], origin, grid)
+    zero = {"version": Dz.VERSION, "dart": Dz.ClassParams(), "gauge": Dz.ClassParams()}
+    b1, _ = O.station_loglik_disc(cat, store, [st], origin, grid, zero)
+    assert np.abs(a1).max() > 1.0
+    assert np.allclose(np.cumsum(a1, axis=1), np.cumsum(b1, axis=1), atol=1e-7)
+    masked = dataclasses.replace(st, e=np.where((np.arange(t.size) >= a) & (np.arange(t.size) < b), np.nan, e),
+                                 model={k: v_ for k, v_ in model.items() if k != "transient"})
+    c1, _ = O.station_loglik_increments(cat, store, [masked], origin, grid)
+    assert not np.allclose(a1.sum(axis=1), c1.sum(axis=1))
 
 
 def test_ffbs_draws_follow_the_exact_conditional():

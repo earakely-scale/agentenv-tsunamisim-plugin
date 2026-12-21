@@ -199,16 +199,17 @@ def test_gauge_files_are_the_real_record_plus_the_signal(toy):
             sig = gen.gauge_signal(ph, sc, gid, g.t, origin, draws.get(gid))
             ok = np.isfinite(rec["raw"])
             assert np.array_equal(np.isfinite(g.raw), ok)
-            # finding 3: the signal is rounded to the record's native quantum, read from the pre-origin record as
-            # the file shows it; the file is then the real record plus that, to its millimetre, and the file minus
-            # the quantised signal is the real record as the file shows it (what the oracle's residual relies on)
+            # finding 3, option B: the record is dithered by its native quantum (read from the pre-origin record as
+            # the file shows it; scenario-free) and the unrounded signal added; the file is that to its millimetre
             pre = g.t < origin
             q = R.native_quantum(np.asarray(E._r3(rec["raw"][pre]), np.float64))
             assert q is not None
-            sq = R.quantise_signal(sig, q)
-            assert np.max(np.abs(g.raw[ok] - (rec["raw"][ok] + sq[ok]))) <= 5e-4 + 1e-9
-            shown = np.asarray(E._r3(rec["raw"]), np.float64)
-            assert np.max(np.abs(g.raw[ok] - sq[ok] - shown[ok])) <= 1e-9
+            u = R.dither(q, rec["raw"].size, gen.seed_of("dither", cfg.season, cfg.seed, row["index"], gid))
+            assert np.max(np.abs(u)) <= q / 2 and np.std(u) > q / 4
+            want = np.asarray(E._r3(rec["raw"] + u + sig), np.float64)
+            assert np.max(np.abs(g.raw[ok] - want[ok])) <= 1e-9
+            if q == 0.01:                    # the dithered record shows no cm lattice, before the origin or after
+                assert R.native_quantum(g.raw[pre]) == 0.001 and R.native_quantum(g.raw[~pre]) == 0.001
             assert np.all(sig[pre] == 0.0)
         assert ed.darts, "every toy DART has a receiver and a background"
         for d in ed.darts.values():

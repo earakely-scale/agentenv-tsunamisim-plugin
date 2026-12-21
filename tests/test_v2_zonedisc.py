@@ -5,7 +5,6 @@ pass equals separate oracles on the first N rows; staged enumeration without pru
 
 from __future__ import annotations
 
-import dataclasses
 import json
 from types import SimpleNamespace
 
@@ -89,8 +88,9 @@ def test_world_zone_gauges_carry_the_truth_rows_draws(toy):
             sig = gen.gauge_signal(ph, sc, gid, g.t, origin, want[gid])
             ok = np.isfinite(rec["raw"])
             q = R.native_quantum(np.asarray(E._r3(rec["raw"][g.t < origin]), np.float64))
-            sq = R.quantise_signal(sig, q)                  # finding 3: the signal on the record's native lattice
-            assert np.max(np.abs(g.raw[ok] - (rec["raw"][ok] + sq[ok]))) <= 5e-4 + 1e-9
+            u = R.dither(q, rec["raw"].size, gen.seed_of("dither", cfg.season, cfg.seed, row["index"], gid))
+            shown = np.asarray(E._r3(rec["raw"] + u + sig), np.float64)   # finding 3, option B: dithered record
+            assert np.max(np.abs(g.raw[ok] - shown[ok])) <= 1e-9
         assert n_zone > 0
 
 
@@ -115,9 +115,8 @@ def _episode(toy, k=0):
 
 def test_zone_gauge_terms_are_the_plain_terms_of_the_rows_series(toy):
     """With every row's kept series set to its unperturbed series, the zone gauge terms are the oracle's plain AR
-    terms (``station_loglik_increments``) for those gauges. Quantised (finding 3) the two agree when the series are
-    float64; the catalogue keeps them as float32, whose rounding can move a sample across a lattice cell (one entry
-    in 17,244 here), so the float32 comparison is made on the unquantised terms."""
+    terms (``station_loglik_increments``) for those gauges (float32 series, as the catalogue keeps them, and
+    float64)."""
     ph, cat = toy["ph"], toy["cat"]
     ed, origin = _episode(toy)
     grid = O.episode_grid(origin, origin + 180.0, origin + 86400.0)
@@ -125,17 +124,15 @@ def test_zone_gauge_terms_are_the_plain_terms_of_the_rows_series(toy):
                                    ph.gauge_cols, ph.dart_noise)
     zone_st, other = O.split_streams(cat, streams)
     assert zone_st and other and len(zone_st) + len(other) == len(streams)
-    assert all(st.quantum is not None for st in zone_st)
-    for dtype, quantised in ((np.float32, False), (np.float64, True)):
-        sts = zone_st if quantised else [dataclasses.replace(st, quantum=None) for st in zone_st]
+    want, _ = O.station_loglik_increments(cat, ph.store, zone_st, origin, grid)
+    assert np.abs(want).max() > 1.0
+    for dtype in (np.float32, np.float64):
         ser = np.stack([ZD.zone_series(ph.store, ph.zones, *cat.scenario_slip(i))[:, :ZD.SERIES_MIN]
                         for i in range(cat.n)]).astype(dtype)
         nz = ser != 0
         fake = SimpleNamespace(series=ser, first=np.where(nz.any(axis=2), np.argmax(nz, axis=2), ZD.SERIES_MIN),
                                stations=ph.zs.stations, series_min=ZD.SERIES_MIN)
-        got, _ = O.zone_gauge_loglik(cat, fake, np.arange(cat.n), sts, origin, grid)
-        want, _ = O.station_loglik_increments(cat, ph.store, sts, origin, grid)
-        assert np.abs(want).max() > 1.0
+        got, _ = O.zone_gauge_loglik(cat, fake, np.arange(cat.n), zone_st, origin, grid)
         assert np.allclose(got, want, rtol=1e-4, atol=1e-6 * np.abs(want).max())
 
 
