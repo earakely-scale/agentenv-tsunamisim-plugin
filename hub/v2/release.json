@@ -1,0 +1,23 @@
+{
+ "note": "The V2 release (milestone M5): six Tier-1 seasons, three train and three held out, and the real-event track. Fill every placeholder first (docs/v2/release-checklist.md; hub/v2/placeholders.json lists them, scripts/hub_placeholders.py fills them); the builders refuse this file while one is left. Paths starting with runs/ are read from $TSUNAMISIM_RUNS when it is set.",
+ "release": true,
+ "dry_run": false,
+ "seasons": [
+  {"name": "{{SEASON_KURIL_KAMCHATKA}}", "zone": "Kuril-Kamchatka", "role": "train", "episodes": "all",
+   "model_runs": [{"dir": "runs/{{SEASON_KURIL_KAMCHATKA}}-{{RUN_MODEL_1}}"}, {"dir": "runs/{{SEASON_KURIL_KAMCHATKA}}-{{RUN_MODEL_2}}"}]},
+  {"name": "{{SEASON_JAPAN_TRENCH}}", "zone": "Japan Trench", "role": "train", "episodes": "all",
+   "model_runs": [{"dir": "runs/{{SEASON_JAPAN_TRENCH}}-{{RUN_MODEL_1}}"}, {"dir": "runs/{{SEASON_JAPAN_TRENCH}}-{{RUN_MODEL_2}}"}]},
+  {"name": "{{SEASON_CASCADIA}}", "zone": "Cascadia", "role": "train", "episodes": "all",
+   "model_runs": [{"dir": "runs/{{SEASON_CASCADIA}}-{{RUN_MODEL_1}}"}, {"dir": "runs/{{SEASON_CASCADIA}}-{{RUN_MODEL_2}}"}]},
+  {"name": "{{SEASON_ALEUTIANS}}", "zone": "Aleutians", "role": "held-out", "episodes": "all",
+   "model_runs": [{"dir": "runs/{{SEASON_ALEUTIANS}}-{{RUN_MODEL_1}}"}, {"dir": "runs/{{SEASON_ALEUTIANS}}-{{RUN_MODEL_2}}"}]},
+  {"name": "{{SEASON_TONGA_KERMADEC}}", "zone": "Tonga-Kermadec", "role": "held-out", "episodes": "all",
+   "model_runs": [{"dir": "runs/{{SEASON_TONGA_KERMADEC}}-{{RUN_MODEL_1}}"}, {"dir": "runs/{{SEASON_TONGA_KERMADEC}}-{{RUN_MODEL_2}}"}]},
+  {"name": "{{SEASON_PERU_CHILE}}", "zone": "Peru-Chile", "role": "held-out", "episodes": "all",
+   "model_runs": [{"dir": "runs/{{SEASON_PERU_CHILE}}-{{RUN_MODEL_1}}"}, {"dir": "runs/{{SEASON_PERU_CHILE}}-{{RUN_MODEL_2}}"}]}
+ ],
+ "real_track": {"runs": ["runs/refs-v1c", "runs/claude-v1c", "runs/claude-v1c-r2", "runs/claude-v1c-r3",
+                         "runs/terra-v1c", "runs/terra-v1c-r2", "runs/terra-v1c-r3"]},
+ "space": {"simulated_episodes": null, "real_events": null},
+ "labels": {}
+}
