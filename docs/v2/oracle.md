@@ -1360,8 +1360,9 @@ The final-solution layer (fetch writes the pins to `data/v2/magstream/final_erro
 
 **The 4′ Kuril-Kamchatka season on the box** (written 2026-12-20). The season is catalogue truth (decision 15) on a
 zone-int catalogue with the discrepancy model on, as the catalogue-truth convergence run 2 under amendment 1
-(catconv2) runs it, at one catalogue size N: N\* or 2N\* from catconv2's rule. The first season runs with
-v2-oracle-0.5 (AR(2) at DARTs) and says so.
+(catconv2) runs it, at one catalogue size N: N\* or 2N\* from catconv2's rule. The season, m2r1, runs with
+v2-oracle-0.6 (`--dart-te`). Changed on 2026-12-21: this said the first season runs with v2-oracle-0.5; see
+"v2-oracle-0.6" above.
 
 What `generate` checks before the first episode:
 
@@ -1382,7 +1383,9 @@ What `generate` checks before the first episode:
 Commands, in the box checkout that holds the 4′ store. N is the season's catalogue size; `<private>` is the season
 seed; `W` is the worker count the pilot gives. The box's interpreter is `/opt/tsunamisim/venv/bin/python`: link it as
 `.venv/bin/python` in the checkout, or change the prefix. On 2026-12-20 the store there (sha256 0695628988…, the
-manifest's) had a row for each of the 131 DART receivers in `receivers_pacific_4m.json` on main.
+manifest's) had a row for each of the 131 DART receivers in `receivers_pacific_4m.json` on main. On 2026-12-21 it
+was patched and pruned to 239 receivers (sha256 64a139dd…, the manifest's; still 131 DARTs; docs/v2/greens.md), and
+the 160k catalogue below was built on that store.
 
 ```
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
