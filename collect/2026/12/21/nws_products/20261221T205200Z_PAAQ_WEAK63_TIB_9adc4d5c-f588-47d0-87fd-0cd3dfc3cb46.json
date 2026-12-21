@@ -1,0 +1,14 @@
+{
+    "@context": {
+        "@version": "1.1",
+        "@vocab": "https://api.weather.gov/ontology#"
+    },
+    "@id": "https://api.weather.gov/products/9adc4d5c-f588-47d0-87fd-0cd3dfc3cb46",
+    "id": "9adc4d5c-f588-47d0-87fd-0cd3dfc3cb46",
+    "wmoCollectiveId": "WEAK63",
+    "issuingOffice": "PAAQ",
+    "issuanceTime": "2026-12-21T20:52:00+00:00",
+    "productCode": "TIB",
+    "productName": "Tsunami Bulletin",
+    "productText": "\n000\nWEAK63 PAAQ 212052\nTIBSPN\n\nBoletin Informativo de Tsunami Numero 1\nNWS Centro Nacional de Alerta de Tsunami Palmer AK\n1152 AM AKST Mon Dec 21 2026\n\n...ESTE ES UN MENSAJE INFORMATIVO DE TSUNAMI...\n\nEVALUACION\n----------\n * Ha ocurrido un terremoto; no hay peligro de tsunami.\n\n\nPARAMETROS PRELIMINARES DEL TERREMOTO\n-------------------------------------\n\n * LOS SIGUIENTES PARAMETROS ESTAN BASADOS EN UNA EVALUACION\n   PRELIMINAR RAPIDA Y PUEDEN VARIAR.\n\n * Magnitud          5.3\n * Tiempo de Origen  1147 AKST Dec 21 2026\n                     1247  PST Dec 21 2026\n                     2047  UTC Dec 21 2026\n * Coordenadas       52.3 Norte 175.0 Oeste\n * Profundidad       68 millas\n * Localizacion      35 millas W de Atka Village, Alaska\n                     75 millas NE de Adak, Alaska\n\n\nINFORMACION ADICIONAL Y PROXIMA ACTUALIZACION\n---------------------------------------------\n * Los parametros del terremoto estan basados en informacion\n   preliminar.\n\n * Informacion adicional sera emitida por el Servicio Geologico\n   de Los Estados Unidos (earthquake.usgs.gov) o la\n   correspondiente red sismica regional.\n\n * Este sera el unico mensaje proveniente del Centro Nacional de\n   Alerta de Tsunami de Los Estados Unidos para este evento\n   a menos que se disponga de informacion adicional.\n\n$$\n\n"
+}
