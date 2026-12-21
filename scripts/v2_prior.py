@@ -39,6 +39,12 @@ whose modelled peak is below their observed one (ties half). Draws whose aligned
 are left out of that PIT; a draw with less than 1 mm at the DART counts as below. The row's ``obs_m`` is the median
 observed peak over the draws. The selection of the records (``v1_dart_peaks``' quality rules) is unchanged, and the
 earlier metric's PIT is kept in each row (``pit_raw_metric``) for comparison.
+
+M3 zones (docs/v2/prior.md, "M3 zones"; fixed before any M3 gate result). The same gate per zone, with ``--zone`` one of
+japan_trench, cascadia, aleutians, tonga_kermadec, peru_chile and ``--greens`` its store (a zone of two bases:
+``<zone>_zone_pacific_4m_36h``, from scripts/v2_m3_zone_store.py). Per zone: the NCEI query boxes, raw pages under
+raw/v2/ncei/<zone>/ and the non-interface list (``ZONE_NCEI``); an earthquake cause is NCEI cause code 1 or 3, and the
+code-1 subset is reported. A zone with no observation is written as "not evaluable", which is not a pass.
 """
 from __future__ import annotations
 
@@ -87,6 +93,60 @@ PIT_HARD = (0.005, 0.995)
 PIT_SHARE = 0.9
 ONSET_FRAC = M.ONSET_FRAC            # model onset: first |x| >= 10 % of the 24-h maximum (M1's dart_compare)
 MODEL_MIN_M = 1e-3                   # below this a draw's DART series counts as no signal (M1's dart_compare)
+
+# M3 zones (docs/v2/prior.md, "M3 zones"; fixed before any M3 gate result). The gate is Kuril-Kamchatka's, unchanged,
+# with per zone: the NCEI query boxes (a box only fetches candidates; the 100 km rule selects), the raw pages under
+# raw/v2/ncei/<zone>/, and the known non-interface events, which only make a reported subset. Kuril-Kamchatka keeps
+# its M2 constants and pinned page names. An "earthquake cause" is NCEI cause code 1 (earthquake) or 3 (earthquake and
+# landslide): the docstring's and docs' words. Kuril-Kamchatka's code took code 1 only; its box has no code-3 event of
+# magnitude >= 7.5 and validity 4, so its selection is the same under both readings. The 1964 Alaska event is code 3.
+# The subset of code-1 events is reported beside each M3 result.
+EQ_CAUSES = (1, 3)
+_BOX = {"minYear": 1952}
+ZONE_NCEI = {
+    "kuril_kamchatka": {"regions": [REGION], "causes": (1,), "non_interface": NON_INTERFACE},
+    "japan_trench": {"regions": [{"minLatitude": 32, "maxLatitude": 45, "minLongitude": 137, "maxLongitude": 148,
+                                  **_BOX}],
+                     "non_interface": {}},
+    "cascadia": {"regions": [{"minLatitude": 37, "maxLatitude": 54, "minLongitude": -132, "maxLongitude": -118,
+                              **_BOX}],
+                 "non_interface": {}},
+    "aleutians": {"regions": [{"minLatitude": 47, "maxLatitude": 66, "minLongitude": 168, "maxLongitude": 180, **_BOX},
+                              {"minLatitude": 47, "maxLatitude": 66, "minLongitude": -180, "maxLongitude": -141,
+                               **_BOX}],
+                  "non_interface": {5571: "2014-06-23 Rat Islands, intermediate depth (about 105 km), intraslab",
+                                    5673: "2018-01-23 Gulf of Alaska, strike-slip in the Pacific plate south of the "
+                                          "trench",
+                                    5755: "2020-10-19 Shumagin Islands, strike-slip within the slab",
+                                    2179: "1987-11-30 Gulf of Alaska, strike-slip in the Pacific plate",
+                                    2181: "1988-03-06 Gulf of Alaska, strike-slip in the Pacific plate"}},
+    "tonga_kermadec": {"regions": [{"minLatitude": -41, "maxLatitude": -11, "minLongitude": 175, "maxLongitude": 180,
+                                    **_BOX},
+                                   {"minLatitude": -41, "maxLatitude": -11, "minLongitude": -180, "maxLongitude": -169,
+                                    **_BOX}],
+                       "non_interface": {4440: "2009-09-29 Samoa, outer-rise normal faulting (with an interface doublet)",
+                                         2275: "1997-10-14 Tonga, 167 km deep, intraslab",
+                                         3599: "2007-12-09 Kermadec, 153 km deep, intraslab",
+                                         5686: "2018-08-19 Fiji, 600 km deep"}},
+    "peru_chile": {"regions": [{"minLatitude": -47, "maxLatitude": 1, "minLongitude": -86, "maxLongitude": -66,
+                                **_BOX}],
+                   "non_interface": {2021: "1970-05-31 Ancash, Peru, normal faulting within the subducting plate"}},
+}
+
+
+def zone_ncei(zone: str) -> dict:
+    z = dict(ZONE_NCEI[zone])
+    z.setdefault("causes", EQ_CAUSES)
+    z["raw"] = RAW_NCEI if zone == "kuril_kamchatka" else RAW_NCEI / zone
+    z["names"] = ["events"] if zone == "kuril_kamchatka" else [f"events_{k}" for k in range(len(z["regions"]))]
+    return z
+
+
+def zone_basis(zone: str):
+    """The zone's basis as its prior parameters name it (Kuril-Kamchatka: its default basis, as in M2)."""
+    if zone == "kuril_kamchatka":
+        return faults.load_basis(zone)
+    return faults.load_basis(ROOT / prior.load_params(zone)["basis"])
 
 
 def log(msg: str) -> None:
@@ -155,12 +215,13 @@ def _get(url: str, tries: int = 4) -> bytes:
     raise RuntimeError("unreachable")
 
 
-def _paged(base: str, name: str, pin: bool, pins: dict) -> list[dict]:
-    """All items of a paged NCEI query; the raw pages are kept under raw/v2/ncei and pinned by SHA-256."""
+def _paged(base: str, name: str, pin: bool, pins: dict, raw: Path = RAW_NCEI) -> list[dict]:
+    """All items of a paged NCEI query; the raw pages are kept under raw/v2/ncei (an M3 zone: raw/v2/ncei/<zone>) and
+    pinned by SHA-256."""
     items, page = [], 1
     while True:
         url = f"{base}&itemsPerPage=200&page={page}"
-        path = RAW_NCEI / f"{name}_p{page}.json"
+        path = raw / f"{name}_p{page}.json"
         if pin or not path.exists():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(_get(url))
@@ -271,13 +332,17 @@ def paired_pit(pairs: list[tuple[float, float] | None]) -> dict:
 def step_ncei(zone: str, pin: bool) -> None:
     out = prior.PRIOR_DIR / f"ncei_{zone}.json"
     pins = {} if pin else json.loads(out.read_text())["source"]["pins"]
-    basis = faults.load_basis(zone)
-    q = "&".join(f"{k}={v}" for k, v in REGION.items())
-    events = _paged(f"{API}/events?{q}", "events", pin, pins)
+    zs = zone_ncei(zone)
+    basis = zone_basis(zone)
+    events = {}
+    for region, name in zip(zs["regions"], zs["names"], strict=True):
+        q = "&".join(f"{k}={v}" for k, v in region.items())
+        for e in _paged(f"{API}/events?{q}", name, pin, pins, zs["raw"]):
+            events[e["id"]] = e
     sel = []
-    for e in sorted(events, key=lambda e: e["id"]):
+    for e in sorted(events.values(), key=lambda e: e["id"]):
         mag = e.get("eqMagnitude")
-        if (e.get("causeCode") != 1 or e.get("eventValidity") != 4 or mag is None or mag < MIN_MAG
+        if (e.get("causeCode") not in zs["causes"] or e.get("eventValidity") != 4 or mag is None or mag < MIN_MAG
                 or e.get("latitude") is None):
             continue
         d = _epi_dist_km(basis, e["latitude"], e["longitude"])
@@ -285,7 +350,7 @@ def step_ncei(zone: str, pin: bool) -> None:
             sel.append((e, d))
     rows = []
     for e, d in sel:
-        runs = _paged(f"{API}/runups?tsunamiEventId={e['id']}", f"runups_{e['id']}", pin, pins)
+        runs = _paged(f"{API}/runups?tsunamiEventId={e['id']}", f"runups_{e['id']}", pin, pins, zs["raw"])
         hi: dict[str, dict] = {}
         darts: dict[str, dict] = {}
         for r in runs:
@@ -316,12 +381,17 @@ def step_ncei(zone: str, pin: bool) -> None:
                      "mag": e["eqMagnitude"], "lat": e["latitude"], "lon": e["longitude"],
                      "location": e.get("locationName"), "dist_to_basis_km": round(d, 1),
                      "max_water_height_m": e.get("maxWaterHeight"), "n_runups": len(runs),
-                     "non_interface": NON_INTERFACE.get(e["id"]),
+                     "non_interface": zs["non_interface"].get(e["id"]),
+                     **({} if zone == "kuril_kamchatka" else {"cause_code": e.get("causeCode"),
+                                                             "eq_depth_km": e.get("eqDepth")}),
                      "hawaii": [hi[z] for z in sorted(hi)], "darts": [darts[s] for s in sorted(darts)]})
     doc = {"schema": "tsunamisim-v2-ncei-record/1", "zone": zone,
            "source": {"api": API, "licence": NCEI_LICENCE, "pins": pins,
-                      "query": {"events": REGION, "runups": "tsunamiEventId=<id>"}},
-           "selection": {"cause": "earthquake (causeCode 1)", "validity": 4, "min_magnitude": MIN_MAG,
+                      "query": {"events": REGION if zone == "kuril_kamchatka" else zs["regions"],
+                                "runups": "tsunamiEventId=<id>"}},
+           "selection": {"cause": "earthquake (causeCode 1)" if zs["causes"] == (1,) else
+                         "earthquake (causeCode 1) or earthquake and landslide (causeCode 3)",
+                         "validity": 4, "min_magnitude": MIN_MAG,
                          "min_year": REGION["minYear"], "max_dist_to_basis_km": MAX_DIST_KM,
                          "hawaii": "typeMeasurementId 2 (tide gauge), area HI, the five V1 Hawaii zone gauges",
                          "darts": "typeMeasurementId 3 (deep-ocean gauge), station number from the location name"},
@@ -402,7 +472,8 @@ def _draw_event(ev: dict) -> dict:
                    "kind": kind + ("_v1" if o.get("window_min") else ""),
                    "id": o.get("receiver") or o.get("zone"), "obs_m": x,
                    "model_q": {q: round(float(np.quantile(m, float(q))), 4) for q in ("0.05", "0.5", "0.95")},
-                   "pit": round(pit, 4), "non_interface": bool(ev.get("non_interface"))}
+                   "pit": round(pit, 4), "non_interface": bool(ev.get("non_interface")),
+                   **({"cause_code": ev["cause_code"]} if "cause_code" in ev else {})}
             if kind == "dart" and o.get("window_min"):
                 c = paired_pit(v1_pairs[i])
                 row.update({"metric": "fw_peak_clean (decision 16(i)), paired per draw", "obs_m_raw_metric": x,
@@ -502,6 +573,18 @@ def step_gate(zone: str, greens_tag: str, workers: int) -> None:
                                   "nearest_km": None if dist is None else round(dist, 1)})
         if ev["hawaii"] or any(d.get("receiver") for d in ev["darts"]):
             events.append(ev)
+    path = prior.PRIOR_DIR / f"{greens_tag}_predictive.json"
+    if not events:   # M3 rule, fixed before any M3 result: no observation, no gate result (docs/v2/prior.md)
+        write_json(path, {"schema": "tsunamisim-v2-prior-predictive/1", "zone": zone, "greens_tag": greens_tag,
+                          "grid": grid, "prior_version": params["prior_version"], "draws": DRAWS,
+                          "all": {"n": 0, "pass": None}, "verdict": "not evaluable",
+                          "note": "no selected NCEI event has a Hawaii tide-gauge or matched DART observation, so the "
+                                  "prior predictive cannot be compared with the record; by the rule fixed before the "
+                                  "M3 gates this is not a pass, and the zone goes to the maintainer before any "
+                                  "catalogue",
+                          "n_record_events": len(rec["events"]), "unmatched_darts": unmatched})
+        log(f"gate: no observations for {zone} -> not evaluable ({path.relative_to(ROOT)})")
+        return
     _W.update(prior=prior.Prior(params, basis), store=store, params=params, table=table, hawaii_pts=hawaii_pts)
     forecast.travel_time_field(events[0]["lat"], events[0]["lon"], 8.0, use_disk=False)   # graph before the fork
     t0 = time.time()
@@ -525,6 +608,8 @@ def step_gate(zone: str, greens_tag: str, workers: int) -> None:
            "criterion": f">= {PIT_SHARE:.0%} of PITs in [{PIT_BAND[0]}, {PIT_BAND[1]}] and at most the 99th "
                         f"percentile of Binomial(n, 0.01) outside [{PIT_HARD[0]}, {PIT_HARD[1]}]",
            "all": summary(rows), "interface_only": summary([r for r in rows if not r["non_interface"]]),
+           **({"cause_code_1_only": summary([r for r in rows if r.get("cause_code") == 1])}
+              if any("cause_code" in r for r in rows) else {}),
            "dart": summary([r for r in rows if r["kind"].startswith("dart")]),
            "hawaii": summary([r for r in rows if r["kind"] == "hawaii"]),
            "dart_v1_metric": "published.fw_peak_clean (decision 16(i)), paired per draw; rows keep pit_raw_metric",
@@ -532,7 +617,8 @@ def step_gate(zone: str, greens_tag: str, workers: int) -> None:
                                         key="pit_raw"),
            "unconditional_hawaii_max": {"n_record_events": len(all_ev), "draws": UNCOND_DRAWS, "by_level_m": uncond},
            "unmatched_darts": unmatched, "events": res}
-    path = prior.PRIOR_DIR / f"{greens_tag}_predictive.json"
+    if zone != "kuril_kamchatka":          # Kuril-Kamchatka's file keeps its M2 bytes
+        out["verdict"] = "pass" if out["all"]["pass"] else "fail"
     write_json(path, out)
     s = out["all"]
     log(f"gate: {s['n']} observations, {100 * s['share_in_band']:.0f} % in band, {s['n_outside_hard']} outside the "

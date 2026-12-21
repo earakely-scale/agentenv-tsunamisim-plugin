@@ -1,0 +1,30 @@
+{
+ "basis_version": "v2-faults-0.1",
+ "n_cols": 118,
+ "n_sources": 1902,
+ "parts": [
+  {
+   "col_offset": 0,
+   "n_cols": 91,
+   "n_rows": 12,
+   "n_sources": 1092,
+   "name": "aleutians_r12",
+   "path": "data/v2/faults/aleutians_r12.json",
+   "sha256": "9fd835fb039b342f792e5ffdbaf1f189eb838616eedb95083693fd103d7931b8",
+   "unit_offset": 0
+  },
+  {
+   "col_offset": 91,
+   "n_cols": 27,
+   "n_rows": 30,
+   "n_sources": 810,
+   "name": "aleutians_kodiak_pws_r30",
+   "path": "data/v2/faults/aleutians_kodiak_pws_r30.json",
+   "sha256": "6c4a4b23fade42a62a5f465e5ef63741403dc510465f91bca5b7c47dfa65073b",
+   "unit_offset": 1092
+  }
+ ],
+ "rule": "unit sources and columns of the parts concatenated in along-strike order; column length = sum of its units' areas / sum of their widths; along_km = running sum of column lengths to the column centre (docs/v2/faults.md, 'For the prior and the catalogue')",
+ "schema": "tsunamisim-v2-zone/1",
+ "zone": "aleutians"
+}

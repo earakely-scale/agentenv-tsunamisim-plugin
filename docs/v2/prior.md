@@ -1,4 +1,4 @@
-# V2 Tier-1 prior: Kuril-Kamchatka (M2)
+# V2 Tier-1 prior: Kuril-Kamchatka (M2) and the M3 zones
 
 The distribution that Tier-1 episodes are drawn from (PLAN decision 8: truth comes from the continuous prior), on the
 unit sources of `docs/v2/faults.md`. Code: `src/tsunamisim_v2/prior.py`; gate runner: `scripts/v2_prior.py`.
@@ -357,3 +357,116 @@ Fixed 2026-12-19, before any result with it, at the lead's instruction (PLAN dec
 
 NCEI licence: public domain (NOAA NCEI Global Historical Tsunami Database, doi:10.7289/V5PN93H7). The raw API pages
 are pinned by SHA-256 in `data/v2/prior/ncei_kuril_kamchatka.json` and stay under `raw/v2/ncei/`.
+
+## M3 zones
+
+The prior of the five M3 zones and its gate against the NCEI record. The settings below were written and committed
+before any M3 gate ran. Results are in "M3 results" (below), one run per zone.
+
+### How the stores combine into zones
+
+Five zones, seven bases. Two zones are each made of two bases joined end to end (`docs/v2/faults.md`, "For the prior
+and the catalogue"). In each pair the second basis's first profile is the first basis's last, so they meet with no gap
+or overlap, and ruptures may span the join.
+
+| Zone | Split | Bases, in along-strike order | Units (columns) | Store |
+|---|---|---|---|---|
+| Japan Trench | train | `japan_trench_r18` | 468 (26) | `japan_trench_r18_pacific_4m_36h` |
+| Cascadia | train | `cascadia_r20` (Slab2), then `cascadia_north_r18` (McCrory et al. 2012), joined at 48.255°N | 936 (36 + 12) | `cascadia_zone_pacific_4m_36h` |
+| Aleutians | held out | `aleutians_r12`, then `aleutians_kodiak_pws_r30`, joined at 155°W | 1,902 (91 + 27) | `aleutians_zone_pacific_4m_36h` |
+| Tonga-Kermadec | held out | `tonga_kermadec_r14` | 1,414 (101) | `tonga_kermadec_r14_pacific_4m_36h` |
+| Peru-Chile | held out | `peru_chile_r14` | 2,800 (200) | `peru_chile_r14_pacific_4m_36h` |
+
+- **Zone basis.** `data/v2/faults/<zone>_zone.json` names the two parts with their sha256. `faults.load_basis`
+  returns a `ZoneBasis`: the parts' units concatenated in order (global index = part offset + own index), and the
+  parts' columns in order. Each column's along-strike length comes from its units' own lengths (sum of areas / sum of
+  widths), as `faults.md` asks for Alaska and Cascadia. `along_km` is the running sum of these lengths.
+- **Zone store.** `scripts/v2_m3_zone_store.py` stacks the two parts' packs in the same order into one pack. The
+  parts are read only and checked against their manifests' sha256; the result is read back and compared row by row.
+  No unit is run again, and each part has passed its own superposition and integrity gates (`docs/v2/greens.md`).
+- **Row counts differ across a join.** Each basis cuts its profiles into its own number of rows of equal slab arc
+  length. At 155°W the shared profile is cut into 12 rows on the Aleutian side (22 km each) and 30 on the Kodiak side
+  (9 km each). At 48.255°N it is cut into 20 and 18 rows (15 and 17 km).
+
+### The prior: one family, zone parameters
+
+- **Laws and numbers.** Every law and number is Kuril-Kamchatka's (`v2-prior-kk-0.2`): the tapered Gutenberg-Richter
+  law (β 0.64, corner Mw 9.58, Mw 7.5–9.3), Allen & Hayes (2017) sizes, the k⁻² log-normal slip (α 0.75, correlation
+  0.4 of the rupture's extent, taper k = 20, μ 4 × 10¹⁰ Pa), the moment-weighted hypocentre, rake 90°, and the site term
+  (σ 0.38). These are global subduction-zone values from the literature, not fits to Kuril-Kamchatka.
+- **Parameter files.** `data/v2/prior/<zone>.json`, versions `v2-prior-jt-0.1`, `-cas-0.1`, `-alu-0.1`, `-tk-0.1`,
+  `-pc-0.1`. They differ from `kuril_kamchatka_r14.json` only in zone, basis, version and notes, plus the zone rule
+  below for the two zones of two bases (`tests/test_v2_prior_m3.py`).
+- **Reading of PLAN's "zone parameters from each zone's catalogue".** The zone-specific parameters are the basis and
+  the record the zone is gated on. No magnitude law is fitted to a zone's earthquake catalogue:
+  - Kuril-Kamchatka did not do that;
+  - fitting to the zone's record and then gating on the same record would be circular.
+
+  If the line meant per-zone fits of β or the corner magnitude, that is a change to the family and needs its own
+  decision.
+- **Single-basis zones** (Japan Trench, Tonga-Kermadec, Peru-Chile) use Kuril-Kamchatka's code path unchanged.
+- **Zones of two bases (Aleutians, Cascadia): the zone rule** (`prior.Prior._sample_zone`). This is a zone-specific
+  choice. The random draws come in the same order as on one basis.
+  - Along strike: from each first column, the column count whose summed column lengths come closest to L (ties: fewer
+    columns). The placement is uniform over the placements the zone does not cut short: the length from the first
+    column to the zone's end must be at least L less half the last column. If L is longer than the zone, the whole
+    zone. On a basis of equal columns this is exactly the single-basis rule (`round(L / length)` columns at any of
+    `n_cols − n_col + 1` positions; tested).
+  - Down dip: n_row = round(W / the zone's median unit width), clipped to 1 and to R, the most rows of any of the
+    rupture's columns. The first row is uniform over 0..R − n_row. A column of R_c rows takes min(n_row, R_c) rows from
+    min(row0, R_c − that), so the rupture stays inside each column. Inside one part this is the single-basis rule.
+  - Slip correlation lengths: 0.4 × the rupture's summed column lengths, and 0.4 × n_row × the median width.
+  - **Known effect at 155°W.** Rows there are 22 km wide on the Aleutian side and 9 km on the Kodiak side, so a rupture
+    spanning the join is about 2.5 times wider down dip on the Aleutian side. The single-basis rule already gives
+    `aleutians_r12` 22-km rows at its eastern end, where its 12 rows span a 270 km band. Across Cascadia's join the
+    widths differ by about 10 %.
+
+### The gate: Kuril-Kamchatka's, per zone
+
+`scripts/v2_prior.py ncei` and `gate`, unchanged except for the following:
+
+- **Events.** NCEI tsunami events since 1952, validity 4, magnitude ≥ 7.5, epicentre within 100 km of a unit source of
+  the zone. Query boxes per zone (`ZONE_NCEI`) only fetch candidates. The Aleutian and Tonga-Kermadec boxes are split
+  at 180°. The raw pages are pinned in `data/v2/prior/ncei_<zone>.json` and kept under `raw/v2/ncei/<zone>/`.
+- **Earthquake cause: NCEI cause code 1 or 3** (earthquake; earthquake and landslide). This is a reading of the
+  docstring's and this doc's words ("an earthquake cause"). M2's code took code 1 only. Kuril-Kamchatka's box has no
+  code-3 event of magnitude ≥ 7.5 and validity 4, so its selection is the same under both readings. The one code-3
+  event selected in M3 is 1964 Alaska (Mw 9.2; Hawaii records at 4 gauges). It stays in. The subset of code-1 events
+  is reported beside each result (`cause_code_1_only`), as a diagnostic.
+- **Observations, draws, model values, PIT, pass rule.** As for Kuril-Kamchatka:
+  - Observations: the five Hawaii gauges, NCEI DART heights with a receiver within 50 km, and V1's DART records (with
+    the cleaned metric of decision 16(i)) for a V1 event without NCEI DART heights.
+  - Draws: 1,000 conditional draws per event, seed 20261220; Mw ~ N(Mw_NCEI, 0.1²) within 7.5–9.3; a rupture covering
+    the column nearest the epicentre.
+  - Pass: at least 90 % of the PITs in [0.025, 0.975], and at most the 99th percentile of Binomial(n, 0.01) outside
+    [0.005, 0.995].
+  - Run once, at 4′, on the zone's store.
+- **Magnitudes above the range.** 1960 Chile (NCEI Mw 9.5) lies above the prior's 9.3. Its draws are Mw 9.5 + 0.1 z,
+  kept within 7.5–9.3, as the rule says. The prior's range is not widened for it.
+- **Non-interface events** (reported subset only, as for Kuril-Kamchatka). Listed in `ZONE_NCEI` from the record
+  before any gate, and flagged in `ncei_<zone>.json`:
+  - Aleutians: 2014-06-23 Rat Islands (intraslab, about 105 km deep); 2018-01-23 Gulf of Alaska (strike-slip in the
+    Pacific plate); 2020-10-19 Shumagin (strike-slip in the slab). Two 1987–1988 Gulf of Alaska events are listed but
+    lie over 100 km from the basis.
+  - Tonga-Kermadec: 2009-09-29 Samoa (outer-rise normal faulting); 1997-10-14 Tonga (167 km) and 2007-12-09 Kermadec
+    (153 km), both intraslab. 2018 Fiji (600 km deep) is listed but lies over 100 km from the basis.
+  - Peru-Chile: 1970-05-31 Ancash (normal faulting in the subducting plate).
+  - Japan Trench: none.
+- **A zone with no observation has no gate result.** It is reported as "not evaluable". That is not a pass:
+  decision 17's safeguard applies as for a fail. No catalogue is made, and the zone goes to the maintainer.
+- **Safeguard.** If a zone fails, it stops there: no catalogue and no season, and the result goes to the maintainer
+  with diagnostics. No retuning, no re-run.
+
+### The record per zone (from the NCEI step, before any gate)
+
+| Zone | Selected events | With an observation | Hawaii | NCEI DART (upper bound) | V1 DART | Hard-band limit at that n |
+|---|---|---|---|---|---|---|
+| Japan Trench | 7 | 3 (1968, 2011, 2025-12-08) | 9 | 26 (all 2011) | 1 (2025-12-08, 21419) | 2 |
+| Cascadia | **0** | 0 | 0 | 0 | 0 | none: **not evaluable** |
+| Aleutians | 12 | 12 | 38 | 21 | 0 | 3 |
+| Tonga-Kermadec | 13 | 8 | 28 | 7 | 0 | 2 |
+| Peru-Chile | 21 | 15 | 50 | 29 | 0 | 3 |
+
+The NCEI DART counts are upper bounds: a height without a receiver within 50 km drops out at the gate. **Cascadia**
+has no NCEI tsunami event of magnitude ≥ 7.5 since 1952 within 100 km of its bases. Its largest instrumental events
+(1980, 1992 and 2005, near Mendocino) are Mw 7.2–7.3. The 1700 event predates the record.

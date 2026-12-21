@@ -149,9 +149,10 @@ class Scenario:
 
 
 class Prior:
-    def __init__(self, params: dict, basis: faults.Basis):
+    def __init__(self, params: dict, basis: faults.Basis | faults.ZoneBasis):
         self.p = params
         self.basis = basis
+        self.zone_mode = isinstance(basis, faults.ZoneBasis)
         lens = np.array([u.length_km for u in basis.sources])
         wids = np.array([u.width_km for u in basis.sources])
         self.unit_length_km = float(np.median(lens))
@@ -161,6 +162,11 @@ class Prior:
         self.downdip = np.array([u.downdip_km for u in basis.sources])
         self.depth = np.array([u.depth_km for u in basis.sources])
         self.bottom = np.array([max(u.corners[2][2], u.corners[3][2]) for u in basis.sources])
+        if self.zone_mode:
+            self.col_length = np.asarray(basis.col_length_km, dtype=float)
+            self.col_rows = np.array([basis.rows_of(c) for c in range(basis.n_cols)])
+            self.col_cum = np.concatenate([[0.0], np.cumsum(self.col_length)])
+            self._starts_cache: dict = {}
         mag = params["magnitude"]
         self.beta = float(mag["beta"])
         self.m_t = mw_to_m0(float(mag["mw_min"]))
@@ -227,6 +233,8 @@ class Prior:
         z1, z2 = (float(v) for v in rng.standard_normal(2))
         L = self.median_length_km(mw) * 10.0 ** (rs["length"][2] * z1)
         W = self.median_width_km(mw) * 10.0 ** (rs["width"]["sigma"] * z2)
+        if self.zone_mode:
+            return self._sample_zone(rng, seed, index, mw, L, W, cover_col)
         n_col = int(min(b.n_cols, max(1, round(L / self.unit_length_km))))
         n_row = int(min(b.n_rows, max(1, round(W / self.unit_width_km))))
         if cover_col is None:
@@ -246,15 +254,19 @@ class Prior:
                         hypo_lat=round(hl, 6), hypo_lon=round(hn, 6), hypo_depth_km=round(hz, 4),
                         hypo_unit=int(units[k]), units=[int(u) for u in units], slip_m=[float(s) for s in slip])
 
-    def _slip(self, rng: np.random.Generator, units: list[int], mw: float) -> np.ndarray:
+    def _slip(self, rng: np.random.Generator, units: list[int], mw: float,
+              extent: tuple[float, float] | None = None) -> np.ndarray:
         sp = self.p["slip"]
         idx = np.asarray(units)
         x = self.along[idx]
         z = self.downdip[idx]
-        n_col = len(set(np.round(x, 3)))
-        n_row = len(units) // n_col
-        Lr = n_col * self.unit_length_km
-        Wr = n_row * self.unit_width_km
+        if extent is None:
+            n_col = len(set(np.round(x, 3)))
+            n_row = len(units) // n_col
+            Lr = n_col * self.unit_length_km
+            Wr = n_row * self.unit_width_km
+        else:                     # a zone of several bases: the rupture's own column lengths and nominal width
+            Lr, Wr = extent
         a_s = sp["corr_frac_strike"] * Lr
         a_d = sp["corr_frac_dip"] * Wr
         r = np.sqrt(((x[:, None] - x[None, :]) / a_s) ** 2 + ((z[:, None] - z[None, :]) / a_d) ** 2)
@@ -275,6 +287,68 @@ class Prior:
         m0 = mw_to_m0(mw)
         s *= m0 / (float(sp["rigidity_pa"]) * float(np.sum(self.area_m2[idx] * s)))
         return np.round(s, 6)
+
+    # -- zones of several bases (faults.ZoneBasis): the M3 Aleutians and Cascadia
+    def zone_starts(self, L: float) -> tuple[list[tuple[int, int]], list[tuple[int, int]]]:
+        """(valid, all) rupture placements (first column, column count) for an along-strike length L on a zone of
+        several bases. From each first column, the column count is the one whose summed column lengths (the units' own
+        lengths) come closest to L (ties: the fewer columns). A placement is valid if the zone does not cut it short:
+        the length from its first column to the zone's end is at least L less half the last column's length. On a
+        basis of equal columns this is round(L / length) columns at any of the n_cols - n_col + 1 positions, the rule
+        of a single basis."""
+        key = round(float(L), 9)
+        hit = self._starts_cache.get(key)
+        if hit is not None:
+            return hit
+        K = len(self.col_length)
+        cum = self.col_cum
+        valid, every = [], []
+        for c0 in range(K):
+            span = cum[c0 + 1:] - cum[c0]
+            n = int(np.argmin(np.abs(span - L))) + 1
+            every.append((c0, n))
+            if cum[K] - cum[c0] >= L - 0.5 * self.col_length[-1]:
+                valid.append((c0, n))
+        if not valid:                                   # longer than the zone: the whole zone
+            valid = [(0, K)]
+        if len(self._starts_cache) < 4096:
+            self._starts_cache[key] = (valid, every)
+        return valid, every
+
+    def _sample_zone(self, rng: np.random.Generator, seed: int, index: int, mw: float, L: float, W: float,
+                     cover_col: int | None) -> Scenario:
+        """The draw on a zone of several bases (docs/v2/prior.md, "M3: zones of two bases"). Magnitude, L and W, slip,
+        taper, moment and hypocentre as on one basis; the RNG draws come in the same order. Along strike: a placement
+        from :meth:`zone_starts`, uniform over the valid ones (with ``cover_col``, over the valid ones that contain it,
+        else over every one that does). Down dip: n_row = round(W / median unit width of the zone), clipped to 1 and to
+        R, the most rows of any of the rupture's columns; the first row uniform over 0..R - n_row; in a column of R_c
+        rows the rupture takes min(n_row, R_c) rows from min(row0, R_c - that), so it stays inside the column. Inside
+        one part this is the rule of a single basis. The slip's correlation lengths use the rupture's summed column
+        lengths and n_row x the median unit width."""
+        valid, every = self.zone_starts(L)
+        opts = valid
+        if cover_col is not None:
+            opts = [s for s in valid if s[0] <= cover_col < s[0] + s[1]] or \
+                [s for s in every if s[0] <= cover_col < s[0] + s[1]]
+        col0, n_col = opts[int(rng.integers(0, len(opts)))]
+        R = int(self.col_rows[col0:col0 + n_col].max())
+        n_row = int(min(R, max(1, round(W / self.unit_width_km))))
+        row0 = int(rng.integers(0, R - n_row + 1))
+        units = []
+        for c in range(col0, col0 + n_col):
+            rc = int(self.col_rows[c])
+            nc = min(n_row, rc)
+            r0 = min(row0, rc - nc)
+            units += self.basis.columns[c][r0:r0 + nc]
+        Lr = float(self.col_cum[col0 + n_col] - self.col_cum[col0])
+        slip = self._slip(rng, units, mw, extent=(Lr, n_row * self.unit_width_km))
+        k = self._hypocentre_unit(rng, units, slip)
+        uu, vv = (float(v) for v in rng.random(2))
+        hl, hn, hz = self._point_in_unit(units[k], uu, vv)
+        return Scenario(seed=int(seed), index=int(index), mw=round(float(mw), 6), m0_nm=mw_to_m0(mw),
+                        length_km=round(L, 4), width_km=round(W, 4), n_col=n_col, n_row=n_row, col0=col0, row0=row0,
+                        hypo_lat=round(hl, 6), hypo_lon=round(hn, 6), hypo_depth_km=round(hz, 4),
+                        hypo_unit=int(units[k]), units=[int(u) for u in units], slip_m=[float(s) for s in slip])
 
     def _hypocentre_unit(self, rng: np.random.Generator, units: list[int], slip: np.ndarray) -> int:
         w = slip * self.area_m2[np.asarray(units)]
