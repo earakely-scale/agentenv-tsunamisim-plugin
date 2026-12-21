@@ -1,5 +1,6 @@
-"""The Tier-1 oracle with the zone residual integrated (v2-oracle-0.6: 0.5 plus the DART tide error; docs/v2/oracle.md,
-"Amendment 1" and "v2-oracle-0.6").
+"""The Tier-1 oracle with the zone residual integrated (v2-oracle-0.7: 0.6 with the conditional zone draws refreshed at
+any minute; 0.6: 0.5 plus the DART tide error; docs/v2/oracle.md, "Amendment 1", "v2-oracle-0.6" and "Realised against
+expected cost under amendment 1").
 
 The source is a catalogue row (exact enumeration over the first N rows, staged with the 50-nat pruning of
 ``oracle.run_episode_nested``). The zone-level randomness is not carried by the row: every gauge's site term eps ~
@@ -37,7 +38,11 @@ coefficients and the additive residual), the draws' outcomes computed by ``zonei
   shift from its exact posterior given eps, the Gaussian latent from its exact conditional
   (``zoneint.GaugeLatent``); between marks the draws are importance-weighted by the gauge's new data given each draw
   (exact importance sampling on the extended space). A set is redrawn only while its ESS is below ESS_REFRESH of its
-  draws and it is not settled (``DrawSet.settled``).
+  draws and it is not settled (``DrawSet.settled``). In 0.6 that is checked at the marks only; once a zone gauge
+  records the wave, one minute of its data can collapse a set's weights to one draw, and the tables between the marks
+  are then 0 or 1 (the Bayes action's realised cost was 3.3 times its expected cost on m2r1). v2-oracle-0.7
+  (``refresh_any``) checks the same rows at every minute and redraws any set (prior or conditional) whose ESS there
+  has fallen below ESS_REFRESH of its draws, from its conditional given the data visible at that minute.
 
 numpy/scipy only.
 """
