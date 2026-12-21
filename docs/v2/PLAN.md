@@ -319,7 +319,8 @@ weaker evidence than one that passes as written. The original gates and their re
       DARTs**: coverage 0.903, PIT tails 0.049 / 0.048, bands 0.951 / 0.915 / 0.896 (`docs/v2/realworld.md`,
       "Decision 12, option C: results"). Gauges keep AR(2): with the state they over-cover (0.997). v2-oracle-0.6
       carries it at DARTs. The first M2 season runs with v2-oracle-0.5 (AR(2) at DARTs), labelled; the release
-      season is regenerated with 0.6.
+      season is regenerated with 0.6. Changed on 2026-12-21 (the lead): one M2 season, m2r1, generated with 0.6;
+      its oracle SBC on the first 500 episodes comes before the rest (`docs/v2/oracle.md`, "v2-oracle-0.6").
     - **DART emulator.** ±1 min for 90% is not reachable. Seismic triggers depend on unmodelled ground motion,
       and tsunami triggers inherit the solver's timing. The detector replay on real records reproduces 68.5% of the
       real triggers within 60 s, and the full emulator 72.2% within ±1 min. The gate becomes distributional:

@@ -1005,7 +1005,10 @@ it covers 0.903, with PIT tails 0.049 and 0.048 and every lead-time band inside 
 the state they over-cover (0.997). The numbers and fitted parameters are in "Decision 12, option C: results". It
 becomes v2-oracle-0.6 at the DARTs and the 1-min DART stream. The SBC is then re-run, with a 0.5-versus-0.6 spot check
 of catalogue convergence and the cost change. **Season labelling:** the first M2 season runs with v2-oracle-0.5 (AR(2)
-at DARTs) and says so. The release season is regenerated with v2-oracle-0.6.
+at DARTs) and says so. The release season is regenerated with v2-oracle-0.6. **Changed (the lead, 2026-12-21):** there
+is one M2 season, generated with 0.6. 0.6 passed its gate on real data, and the spot check below found convergence in
+N and calibration unchanged at up to about 10 % more cost, so a 0.5 season would have cost a whole season of box time
+only to be replaced.
 
 ## v2-oracle-0.6: the tide error at DARTs (2026-12-20)
 
@@ -1049,9 +1052,9 @@ bit for bit 0.5's, resumed and merged runs included.
 
 **Seasons.** `v2_generate_season.py generate` takes `--dart-te` (the default: 0.6) or `--no-dart-te` (0.5); the
 oracle meta's `oracle_version` says which. A season begun before 0.6 has no `dart_te` in its season.json, so it
-resumes only with `--no-dart-te`: a season labelled 0.5 cannot take 0.6 episodes. The first M2 season is generated
-with `--no-dart-te` (labelled 0.5, as decided); the release season with the default. `v2_catalogue_convergence.py`
-uses the module default (`integrated.DART_TE`, on).
+resumes only with `--no-dart-te`: a season labelled 0.5 cannot take 0.6 episodes. The M2 season, m2r1, is
+generated with `--dart-te` (there is no 0.5 season; see above). `v2_catalogue_convergence.py` uses the module default
+(`integrated.DART_TE`, on); catconv2 was run with 0.5, and its report refuses rows from two oracle versions.
 
 **Spot check, 0.5 against 0.6 (2026-12-21).** 26 episodes of v2-catconv-2 (indices 0, 25, …, 625: the same
 worlds, the 8′ catalogue and store, N = 20k, 40k and 80k in one nested pass) were run again with 0.6 on the
@@ -1085,8 +1088,9 @@ spot check, not the gate: the doubling rule is judged on all 1,200 episodes.
   largest 4.4 GB. On the five paired episodes 0.6's footprint is within 0.3 GB of 0.5's, and its RSS 0.2 to 0.9 GB
   higher. The shrunken pair budgets keep the filter's memory near 0.5's, as intended.
 
-**The SBC re-run with 0.6** is left for the box, on the release season's first 500 episodes: step 5 of the season
-commands below.
+**The SBC with 0.6** is run on the box, on the M2 season's first 500 episodes, before the rest is generated (steps
+3 and 4 of the season commands below). It is the check that 0.6's new code holds up over a full season: if it fails,
+the season stops there.
 
 ## Check (b)'s within-event DART gap: is it real? (pre-registered 2026-12-20, before the bootstrap)
 
@@ -1395,34 +1399,28 @@ done
 .venv/bin/python -I scripts/v2_generate_season.py catalogue --catalogue-dir raw/v2/catalogue/${TAG}_n160000_s20261219 \
     --store $STORE --zone-int data/v2/discrepancy/discrepancy.json --max-n $N --workers 60 \
     --out raw/v2/catalogue/oracle_catalogue_r14_n${N}_zi.npz
-# 3. the season, W workers from the memory rule below; finished episodes are skipped, so a run can be stopped and
-#    started again (also with another W). An episode is a pure function of the seed and its index.
-GEN=".venv/bin/python -I scripts/v2_generate_season.py generate --season m2t1 --seed <private> --n 2000 \
-    --mode catalogue --catalogue raw/v2/catalogue/oracle_catalogue_r14_n${N}_zi.npz --store $STORE --no-dart-te"
-#    (--no-dart-te: the first M2 season is v2-oracle-0.5, as decided; --cap-file F: at most F's number in flight)
-echo 8 > m2t1.cap                                 # raise it as the measured peaks allow (no restart needed)
-$GEN --start 0 --stop 2000 --workers W --cap-file m2t1.cap > m2t1_gen.log 2>&1
-# 4. merge, play the references and the Bayes policy, report, oracle SBC (the first 500 episodes)
-.venv/bin/python -I scripts/v2_generate_season.py merge --season m2t1
-.venv/bin/python -I scripts/v2_season_report.py play --season m2t1 --workers 60
-.venv/bin/python -I scripts/v2_season_report.py report --season m2t1
-.venv/bin/python -I scripts/v2_season_report.py sbc --season m2t1 --max-n 500
-# 5. v2-oracle-0.6 (the release season, the DART tide error): the same worlds (same seed), its first 500 episodes
-#    for the SBC re-run first, then the rest. It costs up to about 10 % more per episode than 0.5 (the spot
-#    check in "v2-oracle-0.6" above).
-REL=".venv/bin/python -I scripts/v2_generate_season.py generate --season m2r1 --seed <private> --n 2000 \
+# 3. the M2 season, m2r1, with v2-oracle-0.6 (--dart-te; the only M2 season), W workers from the memory rule
+#    below; its first 500 episodes first. Finished episodes are skipped, so a run can be stopped and started again
+#    (also with another W). An episode is a pure function of the seed and its index. 0.6 costs up to about 10 %
+#    more per episode than 0.5 (the spot check in "v2-oracle-0.6" above).
+GEN=".venv/bin/python -I scripts/v2_generate_season.py generate --season m2r1 --seed <private> --n 2000 \
     --mode catalogue --catalogue raw/v2/catalogue/oracle_catalogue_r14_n${N}_zi.npz --store $STORE --dart-te"
-echo 8 > m2r1.cap
-$REL --start 0 --stop 500 --workers W --cap-file m2r1.cap > m2r1_sbc_gen.log 2>&1
+#    (--cap-file F: at most F's number of episodes in flight, read again as it runs)
+echo 8 > m2r1.cap                                 # raise it as the measured peaks allow (no restart needed)
+$GEN --start 0 --stop 500 --workers W --cap-file m2r1.cap > m2r1_gen_0.log 2>&1
+# 4. the oracle SBC on those 500. Read it before going on: if it fails, stop here and report.
 .venv/bin/python -I scripts/v2_generate_season.py merge --season m2r1
 .venv/bin/python -I scripts/v2_season_report.py sbc --season m2r1 --max-n 500
-$REL --start 500 --stop 2000 --workers W --cap-file m2r1.cap > m2r1_gen.log 2>&1
+# 5. the rest, merge, play the references and the Bayes policy, report
+$GEN --start 500 --stop 2000 --workers W --cap-file m2r1.cap > m2r1_gen_500.log 2>&1
 .venv/bin/python -I scripts/v2_generate_season.py merge --season m2r1
+.venv/bin/python -I scripts/v2_season_report.py play --season m2r1 --workers 60
+.venv/bin/python -I scripts/v2_season_report.py report --season m2r1
 ```
 
 While it runs, watch `free -g` and each worker's private memory (`Private_Clean` + `Private_Dirty` in
 `/proc/<pid>/smaps_rollup`; `VmHWM` also counts the pages shared with the parent). The timings are in
-`runs/v2/seasons/m2t1/timing/*.json` (`oracle_s`, `total_s`).
+`runs/v2/seasons/m2r1/timing/*.json` (`oracle_s`, `total_s`).
 
 **Time per episode.** Measured on the laptop (Apple M4 Pro, 6 workers on 10 performance cores) over the 559 catconv2
 episodes finished by 19:30Z on 2026-12-20: the 8′ store, v2-oracle-0.5, and the nested 20k/40k/80k pass, which
@@ -1539,7 +1537,7 @@ references on the same episodes.
   `<season>/models/<label>.json` and prints the per-episode table. A dry-run season's files say DRY RUN.
 - **`report`** adds every scored model to report.json (`models`), so the headroom gate and the models sit in one file.
 
-**Commands for the season** (S is the season name, e.g. m2t1; step 1 is "The 4′ Kuril-Kamchatka season on the box"
+**Commands for the season** (S is the season name, m2r1; step 1 is "The 4′ Kuril-Kamchatka season on the box"
 in "Commands" above):
 
 ```
