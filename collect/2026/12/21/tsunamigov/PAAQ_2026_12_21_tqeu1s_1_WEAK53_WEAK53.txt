@@ -1,0 +1,45 @@
+
+WEAK53 PAAQ 211935
+TIBAK1
+
+Tsunami Information Statement Number 1
+NWS National Tsunami Warning Center Palmer AK
+1035 AM AKST Mon Dec 21 2026
+
+...THIS IS A TSUNAMI INFORMATION STATEMENT...
+
+EVALUATION
+----------
+ * There is NO tsunami danger from this earthquake.
+
+
+PRELIMINARY EARTHQUAKE PARAMETERS
+---------------------------------
+
+ * The following parameters are based on a rapid preliminary
+   assessment of the earthquake and changes may occur.
+
+ * Magnitude      4.1
+ * Origin Time    1027 AKST Dec 21 2026
+                  1127  PST Dec 21 2026
+                  1927  UTC Dec 21 2026
+ * Coordinates    58.7 North 137.7 West
+ * Depth          1 miles
+ * Location       90 miles SW of Haines, Alaska
+                  125 miles NW of Juneau, Alaska
+
+
+ADDITIONAL INFORMATION AND NEXT UPDATE
+--------------------------------------
+ * Further information will be issued by the United States
+   Geological Survey (earthquake.usgs.gov) or the appropriate
+   regional seismic network.
+
+ * This will be the only U.S. National Tsunami Warning Center
+   message issued for this event unless additional information
+   becomes available.
+
+$$
+
+
+
