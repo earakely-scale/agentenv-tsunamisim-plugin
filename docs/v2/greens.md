@@ -402,18 +402,16 @@ receivers as Kuril-Kamchatka. There are 239 receivers since DART 56001 was dropp
 
 **Superposition gate (fixed before any M3 result).** It is the same as Kuril-Kamchatka's, applied to the basis's 12
 central columns: columns (n_cols − 12) // 2 to that + 11, in the top round(5 × n_rows / 7) rows, with slips drawn the
-same way (log-normal, median 5 m, σ_ln 0.6, seed 20261219). A basis with 12 columns or fewer uses all of them. No finite-fault model is pinned for these zones, so only
-the superposition gate applies; there is no projection gate.
+same way (log-normal, median 5 m, σ_ln 0.6, seed 20261219). A basis with 12 columns or fewer uses all of them. No
+finite-fault model is pinned for these zones, so only the superposition gate applies; there is no projection gate.
 
 | Store | Units | Composite (cols, rows) | Boxes |
 |---|---|---|---|
 | `japan_trench_r18_pacific_4m_36h` | 468 | 7–18, 0–12 | box 3 |
 | `cascadia_r20_pacific_4m_36h` | 720 | 12–23, 0–13 | box 3 (cols 0–26, direct run), box 2 (cols 27–35) |
-| `cascadia_north_r18_pacific_4m_36h` | 216 | 0–11, 0–12 | box 5 (direct run), after its Peru-Chile half; box 1 if box 5 is late |
+| `cascadia_north_r18_pacific_4m_36h` | 216 | 0–11, 0–12 | box 5 (direct run), after its Peru-Chile half; packed store moved to box 3 |
 | `aleutians_r12_pacific_4m_36h` | 1,092 | 39–50, 0–8 | box 2 |
 | `aleutians_kodiak_pws_r30_pacific_4m_36h` | 810 | 7–18, 0–20 | box 3 (cols 0–20, direct run), box 2 (cols 21–26) |
-| `tonga_kermadec_r14_pacific_4m_36h` | 07:11Z on 2026-12-20 to 11:13Z on 2026-12-21 (box 1, 28.0 h; 71 s of box time per unit) | **pass**: max error 5.6e-8 over 238 of 239 receivers | pass | `4e67d9c8…` (2,113 MB) |
-| `peru_chile_r14_pacific_4m_36h` | box 4: cols 0–99, 07:11Z on 2026-12-20 to 10:52Z on 2026-12-21 (27.7 h, 71 s per unit); box 5: cols 100–199, to 11:27Z (28.3 h, 73 s per unit); merged on box 4 at 11:29Z | **pass**: max error 5.3e-8 over 238 of 239 receivers | pass | `6888a2d4…` (3,519 MB) |
 | `tonga_kermadec_r14_pacific_4m_36h` | 1,414 | 44–55, 0–9 | box 1 |
 | `peru_chile_r14_pacific_4m_36h` | 2,800 | 94–105, 0–9 | box 4 (cols 0–99, direct run), box 5 (cols 100–199) |
 
@@ -424,8 +422,12 @@ pack and receivers checksums, ids, shapes, finite values and the direct run.
 | Store | Units done (box, wall time) | Superposition (1 %) | Integrity | Pack sha256 |
 |---|---|---|---|---|
 | `japan_trench_r18_pacific_4m_36h` | 07:05Z to 16:05Z on 2026-12-20 (box 3, 9.0 h; 69 s of box time per unit) | **pass**: max error 6.1e-8 over 238 of 239 receivers | pass | `b59c0fc6…` (718 MB) |
+| `cascadia_r20_pacific_4m_36h` | box 3: cols 0–26, 04:17Z to 14:39Z on 2026-12-21 (10.4 h, 69 s per unit); box 2: cols 27–35, 08:48Z to 12:25Z (3.6 h, 72 s per unit); merged on box 3 at 12:35Z | **pass**: max error 6.8e-8 over 239 of 239 receivers | pass | `1b21e6d1…` (1,127 MB) |
+| `cascadia_north_r18_pacific_4m_36h` | 11:29Z to 15:54Z on 2026-12-21 (box 5, 4.4 h; 73 s of box time per unit); the packed store moved to box 3 at 15:57Z | **pass**: max error 5.6e-8 over 239 of 239 receivers | pass (on box 5, and again on box 3 after the move) | `5d675e59…` (337 MB) |
 | `aleutians_r12_pacific_4m_36h` | 07:11Z on 2026-12-20 to 05:09Z on 2026-12-21 (box 2, 22.0 h; 72 s of box time per unit) | **pass**: max error 7.8e-8 over 238 of 239 receivers | pass | `1e081044…` (1,750 MB) |
 | `aleutians_kodiak_pws_r30_pacific_4m_36h` | box 3: cols 0–20, 16:06Z on 2026-12-20 to 04:17Z (12.2 h, 70 s per unit); box 2: cols 21–26, 05:11Z to 08:48Z on 2026-12-21 (3.6 h, 72 s per unit); merged on box 3 at 08:57Z | **pass**: max error 5.5e-8 over 238 of 239 receivers | pass | `8494fcbe…` (1,280 MB) |
+| `tonga_kermadec_r14_pacific_4m_36h` | 07:11Z on 2026-12-20 to 11:13Z on 2026-12-21 (box 1, 28.0 h; 71 s of box time per unit) | **pass**: max error 5.6e-8 over 238 of 239 receivers | pass | `4e67d9c8…` (2,113 MB) |
+| `peru_chile_r14_pacific_4m_36h` | box 4: cols 0–99, 07:11Z on 2026-12-20 to 10:52Z on 2026-12-21 (27.7 h, 71 s per unit); box 5: cols 100–199, to 11:27Z (28.3 h, 73 s per unit); merged on box 4 at 11:29Z | **pass**: max error 5.3e-8 over 238 of 239 receivers | pass | `6888a2d4…` (3,519 MB) |
 
 **Box run.**
 
@@ -436,8 +438,12 @@ pack and receivers checksums, ids, shapes, finite values and the direct run.
 - A zone split between two boxes is merged on the box with the direct run, through a temporary private S3 bucket.
   Pack and gate then run on that box.
 - Cascadia was cut to 36 columns (720 units) on 2026-12-20, before any of its units ran (`docs/v2/faults.md`, "Cascadia
-  north"). Its composite moved by the same rule, from columns 15–26 to 12–23. The Cascadia north store is packed on
-  its own box, then moved through the bucket to box 3, so the season generator finds both Cascadia stores together.
+  north"). Its composite moved by the same rule, from columns 15–26 to 12–23. The Cascadia north store was packed on
+  box 5, then moved whole (units, direct run, pack, manifest and gate) through the bucket to box 3. The season
+  generator finds both Cascadia stores there. Its pack sha256 matched the manifest after the move, and `verify`
+  passed again on box 3.
+- Where the packs are (each under `/opt/tsunamisim/m3/repo/raw/v2/greens/`): Japan Trench, Kodiak–PWS, Cascadia and
+  Cascadia north on box 3; Aleutians on box 2; Tonga-Kermadec on box 1; Peru-Chile on box 4.
 - The units started with a provisional copy of the 239-receiver file. Its receivers (id, cell) are the same as the
   committed file's. Unit files carry the receivers hash, which depends only on (id, j, i), so they stay valid. The
   committed file was put on every box at 07:30Z on 2026-12-20, before any pack, so each manifest records its sha256.
