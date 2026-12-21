@@ -172,6 +172,8 @@ class SeasonConfig:
     #                                     is left out of season.json, so a season begun before 0.6 resumes as 0.5
     refresh_any: bool = False           # and its conditional zone draws refreshed at any minute (v2-oracle-0.7; off:
     #                                     the marks only). Off is left out, so a season begun before 0.7 resumes as 0.6
+    gauge_mix: bool = False             # and the gauge innovations a Gaussian scale mixture (v2-oracle-0.8; off:
+    #                                     Gaussian). Off is left out, so a season begun before 0.8 resumes as 0.7
     out: str = ""                       # season dir (default runs/v2/seasons/<season>)
     inputs: dict = field(default_factory=lambda: {k: str(v) for k, v in DEFAULT_INPUTS.items()})
 
@@ -187,6 +189,8 @@ class SeasonConfig:
             d.pop("dart_te")
         if not d["refresh_any"]:
             d.pop("refresh_any")
+        if not d["gauge_mix"]:
+            d.pop("gauge_mix")
         d["generator_version"] = GENERATOR_VERSION
         return d
 
@@ -742,15 +746,15 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
 
 def oracle_int(ph: Physics, ed, sizes, index: int, cfg: SeasonConfig, prune_nats: float = INT.PRUNE_NATS,
                log=None):
-    """The integrated oracles (v2-oracle-0.7 with the season's ``dart_te`` and ``refresh_any``, 0.6 with ``dart_te``
-    alone, else 0.5) of an episode of a zone-int catalogue, for each N in ``sizes``; the conditional zone draws are
-    seeded by the episode."""
+    """The integrated oracles (v2-oracle-0.8 with the season's ``dart_te``, ``refresh_any`` and ``gauge_mix``, 0.7
+    without ``gauge_mix``, 0.6 with ``dart_te`` alone, else 0.5) of an episode of a zone-int catalogue, for each N in
+    ``sizes``; the conditional zone draws are seeded by the episode."""
     origin = float(ed.origin)
     res, _ = INT.run_episode(ph.cat, ph.store, ed, ed.comcat, ph.ms, ph.rmap, ph.site_table, ph.dart_noise,
                              origin + 180.0, origin + 86400.0, ph.disc, ph.zprior, ph.zones, sizes=list(sizes),
                              prune_nats=prune_nats, layer=ph.layer, seed=seed_of("oracle-int", cfg.season, cfg.seed,
                                                                                  index), log=log, dart_te=cfg.dart_te,
-                             refresh_any=cfg.refresh_any)
+                             refresh_any=cfg.refresh_any, gauge_mix=cfg.gauge_mix)
     return res
 
 
@@ -1121,6 +1125,10 @@ def main() -> int:
                    help="zone-int oracle: conditional zone draws refreshed at any minute a set's ESS falls below "
                         "half its draws (v2-oracle-0.7, the default; needs --dart-te); --no-refresh-any: at the "
                         "15-min marks only (0.6; a season begun before 0.7 resumes only with it)")
+    g.add_argument("--gauge-mix", action=argparse.BooleanOptionalAction, default=True,
+                   help="zone-int oracle: the gauge innovations a Gaussian scale mixture fitted on the real-day pool "
+                        "(v2-oracle-0.8, the default; needs --refresh-any); --no-gauge-mix: Gaussian (0.7; a season "
+                        "begun before 0.8 resumes only with it)")
     g.add_argument("--out", default="")
     g.add_argument("--receivers", default="", help="the store's receivers file (default: its manifest's, "
                                                    "data/v2/greens/<tag>_manifest.json; else the 8' (c2) file)")
@@ -1143,9 +1151,13 @@ def main() -> int:
         if a.refresh_any and not a.dart_te:
             ap.error("--refresh-any (v2-oracle-0.7) is 0.6 plus refreshes at any minute: with --no-dart-te pass "
                      "--no-refresh-any too (v2-oracle-0.5)")
+        if a.gauge_mix and not a.refresh_any:
+            ap.error("--gauge-mix (v2-oracle-0.8) is 0.7 plus the gauge noise mixture: with --no-refresh-any pass "
+                     "--no-gauge-mix too")
         cfg = SeasonConfig(season=a.season, seed=a.seed, n=a.n, catalogue=str(Path(a.catalogue).resolve()),
                            store=str(Path(a.store).resolve()), mode=a.mode, dry_run=a.dry_run, out=a.out,
-                           truth_rows=a.truth_rows, dart_te=a.dart_te, refresh_any=a.refresh_any)
+                           truth_rows=a.truth_rows, dart_te=a.dart_te, refresh_any=a.refresh_any,
+                           gauge_mix=a.gauge_mix)
         rec = Path(a.receivers) if a.receivers else store_receivers(a.store)
         if rec is not None:
             cfg.inputs["receivers"] = str(rec.resolve())

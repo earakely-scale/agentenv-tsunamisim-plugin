@@ -46,7 +46,8 @@ def dense_te_cov(lags, coef, k_end, p0, q, m_):
 
 def dense_loglik(X, T, p, lags, coef, u, sigma, m_, te_cov=None):
     """log sum_tau P(tau) N(u[:m]; V_tau, sigma^2 I + H_tau Lam_tau H_tau^T), relative to N(u[:m]; 0, sigma^2 I)
-    (``te_cov``: plus the tide error's covariance in both)."""
+    (``te_cov``: plus the tide error's covariance in both; sigma a scalar or one sd per innovation)."""
+    s2 = np.broadcast_to(np.asarray(sigma, np.float64) ** 2, (m_,))
     taus = Dz.tau_support(p, float(T.max()))
     lpt = Dz.tau_logpmf(p, T, taus)
     jmin = (lags.min() - Dz.RAMP_MIN) // Dz.BLOCK_MIN - 1
@@ -99,8 +100,8 @@ def dense_loglik(X, T, p, lags, coef, u, sigma, m_, te_cov=None):
                                                                                 + ld0))
                 continue
             _, ld = np.linalg.slogdet(C)
-            ll.append(-0.5 * (res @ np.linalg.solve(C, res) + ld) + 0.5 * (u[:m_] @ u[:m_] / sigma ** 2
-                                                                            + m_ * math.log(sigma ** 2)))
+            ll.append(-0.5 * (res @ np.linalg.solve(C, res) + ld) + 0.5 * (np.sum(u[:m_] ** 2 / sigma ** 2)
+                                                                            + np.sum(np.log(s2))))
         tot = np.array(ll) + lpt[r]
         fin = np.isfinite(tot)
         out.append(float(np.log(np.exp(tot[fin] - tot[fin].max()).sum()) + tot[fin].max()))

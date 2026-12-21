@@ -157,6 +157,85 @@ def fit_ar(x: np.ndarray, p: int = 2) -> dict:
             "n": int(ok.sum())}
 
 
+def mix_logpdf(r: np.ndarray, sigma, lam: np.ndarray, logw: np.ndarray) -> np.ndarray:
+    """log density of r under the Gaussian scale mixture sum_c w_c N(0, (lam_c sigma)^2) (sigma scalar or the shape
+    of r; lam, logw [K])."""
+    r = np.asarray(r, np.float64)
+    s = np.asarray(sigma, np.float64)
+    a = (logw - np.log(lam) - 0.5 * math.log(2.0 * math.pi))[(None,) * r.ndim] - np.log(s)[..., None] \
+        - 0.5 * (r[..., None] / (np.asarray(lam)[(None,) * r.ndim] * s[..., None])) ** 2
+    mx = a.max(axis=-1)
+    return mx + np.log(np.exp(a - mx[..., None]).sum(axis=-1))
+
+
+def mix_resp(r: np.ndarray, sigma, lam: np.ndarray, logw: np.ndarray) -> np.ndarray:
+    """[..., K] the component responsibilities of r under ``mix_logpdf``'s mixture."""
+    r = np.asarray(r, np.float64)
+    s = np.asarray(sigma, np.float64)
+    a = (logw - np.log(lam))[(None,) * r.ndim] - 0.5 * (r[..., None] / (np.asarray(lam)[(None,) * r.ndim]
+                                                                       * s[..., None])) ** 2
+    a = a - a.max(axis=-1, keepdims=True)
+    e = np.exp(a)
+    return e / e.sum(axis=-1, keepdims=True)
+
+
+def fit_ar_mix(x: np.ndarray, p: int, lam, w, iters: int = 30) -> dict:
+    """AR(p) whose innovations are a Gaussian scale mixture (sd lam_c sigma with probability w_c; lam_0 = 1 is the
+    core) with lam and w given, by EM on a series with gaps (every run of p + 1 finite consecutive samples is one
+    equation, as ``fit_ar``): the E step takes each equation's component responsibilities, the M step weighted
+    least squares for phi (weights E[1 / lam^2]) and sigma^2 = mean of E[r^2 / lam^2]. Starts from ``fit_ar`` with a
+    robust sigma (1.4826 MAD); the mean is removed first and phi kept stationary, as ``fit_ar``. Returns ``fit_ar``'s
+    keys with sigma the core sd."""
+    lam = np.asarray(lam, np.float64)
+    logw = np.log(np.maximum(np.asarray(w, np.float64), 1e-300))
+    m0 = fit_ar(x, p)
+    x = np.asarray(x, float)
+    y = x - float(m0["mean"])
+    X, t = _lag_matrix(y, p)
+    ok = np.all(np.isfinite(X), axis=1) & np.isfinite(t)
+    if ok.sum() < 5 * p + 5:
+        return m0
+    X, t = X[ok], t[ok]
+    phi = np.asarray(m0["phi"], float)
+    r = t - X @ phi
+    sig = 1.4826 * float(np.median(np.abs(r - np.median(r))))
+    if not sig > 0.0:
+        sig = float(np.sqrt(np.mean(r * r)))
+    if not sig > 0.0:
+        return m0
+    for _ in range(iters):
+        rho = mix_resp(r, sig, lam, logw)
+        q = rho @ (1.0 / lam ** 2)
+        sq = np.sqrt(q)
+        phi_new, *_ = np.linalg.lstsq(X * sq[:, None], t * sq, rcond=None)
+        for _ in range(50):
+            if is_stationary(phi_new):
+                break
+            phi_new = phi_new * 0.98
+        r = t - X @ phi_new
+        sig_new = float(np.sqrt(np.sum(q * r * r) / r.size))
+        done = abs(sig_new - sig) <= 1e-6 * sig and np.allclose(phi_new, phi, atol=1e-7)
+        phi, sig = phi_new, sig_new
+        if done or not sig > 0.0:
+            break
+    return {"p": p, "phi": [float(v) for v in phi], "sigma": sig, "mean": float(m0["mean"]), "n": int(ok.sum())}
+
+
+def simulate_ar_mix(n: int, model: dict, rng: np.random.Generator, scale=None, burn: int = 200) -> np.ndarray:
+    """A sample path of length n of the AR model with scale-mixture innovations (``model``: p, phi, sigma, lam, w):
+    innovation k is lam_c sigma scale_k N(0, 1) with c drawn with probability w_c (``scale`` [n]: the innovation sd's
+    multiplier per sample, 1 in the burn-in)."""
+    p, phi, sig = model["p"], np.asarray(model["phi"], float), float(model["sigma"])
+    lam, w = np.asarray(model["lam"], float), np.asarray(model["w"], float)
+    c = rng.choice(lam.size, size=n + burn, p=w / w.sum())
+    s = np.ones(n + burn) if scale is None else np.concatenate([np.ones(burn), np.asarray(scale, float)])
+    z = rng.standard_normal(n + burn) * sig * lam[c] * s
+    x = np.zeros(n + burn)
+    for i in range(p, n + burn):
+        x[i] = z[i] + float(np.dot(phi, x[i - p:i][::-1]))
+    return x[burn:]
+
+
 def is_stationary(phi) -> bool:
     phi = np.asarray(phi, float)
     if phi.size == 0:
