@@ -1264,6 +1264,23 @@ These numbers come from the 0.6 tables and truths of the 1,500 m2r1 episodes hel
     changes with the tables.
   - the oracle's wall time per episode under each version.
 
+**Amendment to test 1 (the lead, 2026-12-21; written before any 0.7 result existed).**
+
+- **Why.** Per-episode C − EC has an sd of about 36 over the season. On 160 episodes the SE is about 2.8, so 0.6's
+  own gap of +6.5 would sit only about 2.3 SE from 0. Test 1 is only informative if 0.6 fails it on the same
+  episodes.
+- **S is defined as a prefix.** S_n is the first n episodes of `numpy.random.default_rng(20261221).permutation`
+  of the sorted list of the 1,450 non-W indices. This replaces the `choice` above, before any draw was made.
+- **Choosing n.**
+  - Start at n = 160.
+  - Apply test 1's criterion to 0.6, using the season's rows on S_n.
+  - If 0.6 does not fail it both overall and in the threat stratum (a mean more than 2 SE from 0 in each), add 80
+    episodes and repeat, up to n = 600.
+  - The n reached is the S for 0.7.
+  - 0.6 is reported on that S under the same criterion.
+- **Reported in addition:** the paired difference per episode on S, (C − EC under 0.7) − (C − EC under 0.6), with its
+  mean and SE. Pairing removes most of the variance between episodes.
+
 **Test 2: SBC at the marks and off the marks.**
 
 - The reliability by decile of p (the gate's ±0.03 per decile with at least 200 pairs, unchanged) is computed for
