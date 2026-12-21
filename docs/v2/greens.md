@@ -379,6 +379,7 @@ pack and receivers checksums, ids, shapes, finite values and the direct run.
 | Store | Units done (box, wall time) | Superposition (1 %) | Integrity | Pack sha256 |
 |---|---|---|---|---|
 | `japan_trench_r18_pacific_4m_36h` | 07:05Z to 16:05Z on 2026-12-20 (box 3, 9.0 h; 69 s of box time per unit) | **pass**: max error 6.1e-8 over 238 of 239 receivers | pass | `b59c0fc6…` (718 MB) |
+| `aleutians_r12_pacific_4m_36h` | 07:11Z on 2026-12-20 to 05:09Z on 2026-12-21 (box 2, 22.0 h; 72 s of box time per unit) | **pass**: max error 7.8e-8 over 238 of 239 receivers | pass | `1e081044…` (1,750 MB) |
 
 **Box run.**
 
