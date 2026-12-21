@@ -19,17 +19,21 @@ import argparse
 import copy
 import hashlib
 import json
+import os
 import re
+import shutil
 import threading
 from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
 from fixtures import v2_season_toy as T
-from fixtures.common import EID, FIXTURE_ROOT, STUB_FORECAST
+from fixtures.common import EID, FIXTURE_ROOT, REPO, STUB_FORECAST
 
 from tsunamisim_core import data as D
 from tsunamisim_core.prompt import system_prompt
-from tsunamisim_core.tools import TOOL_SPECS
+from tsunamisim_core.session import Session
+from tsunamisim_core.tools import TOOL_SPECS, current_source
 from tsunamisim_v2 import present as P
 
 R = T.load_script("run_episode")
@@ -211,6 +215,11 @@ def test_p6_prompt_has_no_cue():
         # no cap is stated: no turn count, per-page count or call budget
         assert "120" not in body and "1000" not in body and "5000" not in body and " 40 " not in body
         assert "takes about 30 s" in body and "a forecast run about 2 min" in body and "about 1 min" in body
+        # shift words (red team findings 9 and 13): no "only scientist", no "visible", the alarm pages first
+        for x in ("only scientist", "no one to ask", "visible", "after the origin", "hand over the desk"):
+            assert x not in body, x
+        assert "duty scientist on watch" in body and "The seismic alarm pages you first" in body
+        assert "the watch on this event ends, 24 hours after the earthquake" in body
     assert "shift log" in system_prompt(zones, None, 40, True, world="v2t1")
     assert "shift log" not in system_prompt(zones, world="v2t1")
 
@@ -226,11 +235,16 @@ def test_v2t1_tool_specs():
         assert cue_words(json.dumps(f)) == [], f["name"]
         assert "EXERCISE" not in f["description"] and "Costs" not in f["description"]
         assert f["description"].startswith("Takes ")
-        assert f["parameters"] == v1[P.ALIASES.get(f["name"], f["name"])]["parameters"]
+        mine, theirs = f["parameters"], v1[P.ALIASES.get(f["name"], f["name"])]["parameters"]
+        assert {k: v for k, v in mine.items() if k != "properties"} == {k: v for k, v in theirs.items()
+                                                                        if k != "properties"}
+        assert {k: {x: y for x, y in v.items() if x != "description"} for k, v in mine["properties"].items()} == \
+            {k: {x: y for x, y in v.items() if x != "description"} for k, v in theirs["properties"].items()}
     d = {t["function"]["name"]: t["function"]["description"] for t in specs}
     assert d["get_gauge"].startswith("Takes about 30 s.") and d["forecast"].startswith("Takes about 2 min.")
     assert d["issue_product"].startswith("Takes about 1 min.") and d["stand_by"].startswith("Takes no time.")
     assert "decision costs" in d["list_zones"] and "scoring" not in d["list_zones"]
+    assert "visible" not in json.dumps(specs) and "seismic alarm's origin time" in d["get_situation"]
     assert len(TOOL_SPECS) == 12 and TOOL_SPECS[2]["function"]["name"] == "get_bulletins"   # V1's list untouched
     # costs come from the session's settings
     assert P.tool_specs({"get_gauge": 45})[3]["function"]["description"].startswith("Takes about 45 s.")
@@ -367,8 +381,9 @@ def test_the_scripted_episode_reaches_every_message(presented):
     assert any(a.get("forced_end_turn") for a in agent)
     raw = "\n".join(text_of(m) for p in c.payloads[:-1] for m in p["messages"])
     for s in (P.NUDGE, P.NOTE_IMPLICIT_END, P.NOTE_FORCED_END, P.CAP_ERROR, P.AFTER_STAND_BY, P.DATA_DOWN,
-              P.DATA_DOWN_NOW, "[Shift log, page at ", "dropped from the shift log", "unknown tool 'get_bulletins'",
-              '"standing_by":true', '"zone_gauge":true', "Next page scheduled at", "Reason: "):
+              P.DATA_DOWN_NOW, "Console log: ", "output is no longer on the console", "no request named 'get_bulletins'",
+              '"standing_by":true', '"zone_gauge":true', "Next page scheduled at", "Reason: seismic alarm",
+              '"eta_source":', '"tide_model":', '"last_received_utc":', '"alarm_origin_utc":'):
         assert s in raw, s
     seen = "\n".join(x for p in c.payloads[:-1] for _, x in seen_strings(p))
     # the products the model saw have no stamp; the session's do
@@ -416,17 +431,27 @@ def test_dates_are_shifted_by_the_logged_whole_days_everywhere(presented, season
     shown = [first[i] for i in order if first[i] not in (P.STOOD_BY, {"error": P.CAP_ERROR},
                                                            {"error": P.AFTER_STAND_BY})]
     assert len(shown) == len(calls) and len(calls) > 40
-    n_now = 0
+    n_now, offs, last = 0, [], None
     for cl, o in zip(calls, shown, strict=True):
         if "now_utc" in o:
-            assert D.iso_to_epoch(o["now_utc"]) - D.iso_to_epoch(cl["t_utc"]) == 86400.0 * k, (cl["name"], o["now_utc"])
+            # the displayed clock: the call's time moved by k days, plus a few seconds, never going back
+            off = D.iso_to_epoch(o["now_utc"]) - D.iso_to_epoch(cl["t_utc"]) - 86400.0 * k
+            assert 3 <= off <= 120, (cl["name"], o["now_utc"], off)
+            assert last is None or D.iso_to_epoch(o["now_utc"]) >= last
+            last = D.iso_to_epoch(o["now_utc"])
+            offs.append(off)
             n_now += 1
-    assert n_now > 20
-    # every page message: the page time is the wake-up time moved by k days
+    assert n_now > 20 and len(set(offs)) > 10
+    # every page message: the page time is the wake-up time moved by k days plus the logged page offset
     digests = [text_of(m) for m in c.payloads[-1]["messages"] if m["role"] == "user"]
-    page_times = [re.search(r"(?:paged at|Page at) (\S+)", d)[1] for d in digests if re.search(r"(?:paged|Page) at", d)]
+    page_times = [re.search(r"Page at (\S+)", d)[1] for d in digests if re.search(r"Page at", d)]
+    pages = log["harness"]["present"]["clock"]["pages"]
     internal = [t["t_utc"] for t in log["turns"]]
-    assert page_times == [P.shift_text(t, k) for t in internal][:len(page_times)] and len(page_times) == len(internal)
+    assert [p["internal_utc"] for p in pages] == internal and len(page_times) == len(internal)
+    for shown_t, p in zip(page_times, pages, strict=True):
+        assert D.iso_to_epoch(shown_t) == D.iso_to_epoch(P.shift_text(p["internal_utc"], k)) + p["offset_s"]
+        assert 3 <= p["offset_s"] <= 120
+    assert sum(D.iso_to_epoch(x) % 60 == 0 for x in page_times) < len(page_times) / 4
 
 
 # ---------------------------------------------------------------- origin times
@@ -481,12 +506,14 @@ def test_no_origin_time_the_agent_sees_is_a_whole_minute(presented, season):
     seen = [o for o in outs if "origin_utc" in json.dumps(o)]
     times = [v for o in seen for v in _values(o, "origin_utc")]
     first_page = text_of(next(m for m in c.payloads[0]["messages"] if m["role"] == "user"))
-    times.append(re.search(r"has occurred at (\S+)\.", first_page)[1])
-    assert len(times) > 10
+    assert "Reason: seismic alarm." in first_page and "no location or magnitude" in first_page
+    tops = [o["alarm_origin_utc"] for o in outs if "alarm_origin_utc" in o]
+    tops.append(re.search(r"origin time (\S+)\.", first_page)[1])
+    times += tops
+    assert len(times) > 10 and not any("origin_utc" in o for o in outs)
     for x in times:
         assert D.iso_to_epoch(x) % 60 != 0, x
-    # the event's origin is the displayed one everywhere
-    tops = [o["origin_utc"] for o in outs if "origin_utc" in o] + [times[-1]]
+    # the event's origin is the seismic alarm's, the displayed one, everywhere
     assert {D.iso_to_epoch(x) for x in tops} == {shown}
     # each solution: the displayed origin plus its logged jitter; the solutions disagree
     jit = pres["solution_jitter_s"]
@@ -504,7 +531,7 @@ def test_no_origin_time_the_agent_sees_is_a_whole_minute(presented, season):
     every = {s["origin_utc"] for o in outs if "solutions" in o for s in o["solutions"]}
     latest = [o["latest_solution"]["origin_utc"] for o in outs if (o.get("latest_solution") or {}).get("origin_utc")]
     sources = [o["source"]["origin_utc"] for o in outs if isinstance(o.get("source"), dict)]
-    assert latest and sources and set(latest) <= every and set(sources) <= every
+    assert latest and sources and set(latest) <= every and set(sources) <= every | {tops[0]}
     # the log and the session stay on internal time
     assert all(D.iso_to_epoch(t["t_utc"]) % 1 == 0 for t in log["turns"])
     assert P.shift_text(season["event"]["origin_utc"], k) not in times
@@ -513,7 +540,7 @@ def test_no_origin_time_the_agent_sees_is_a_whole_minute(presented, season):
 def test_minutes_count_from_the_displayed_origin(presented):
     log, c = presented["log"], presented["client"]
     pres = log["harness"]["present"]
-    origin = D.iso_to_epoch(next(o for o in _outputs(c.payloads) if "origin_utc" in o)["origin_utc"])
+    origin = D.iso_to_epoch(next(o for o in _outputs(c.payloads) if "alarm_origin_utc" in o)["alarm_origin_utc"])
     n = {"situation": 0, "eta": 0, "page": 0}
     for o in _outputs(c.payloads):
         if "minutes_since_origin" in o:
@@ -524,15 +551,15 @@ def test_minutes_count_from_the_displayed_origin(presented):
                 assert abs(z["eta_min_after_origin"] * 60 - (D.iso_to_epoch(z["eta_utc"]) - origin)) <= 3.0, z
                 n["eta"] += 1
     for m in c.payloads[-1]["messages"]:
-        hit = re.search(r"(?:paged at|Page at) (\S+) \(origin \+ ([0-9.]+) min\)", text_of(m)) if m["role"] == "user" \
-            else None
+        hit = re.search(r"Page at (\S+) \(origin \+ ([0-9.]+) min\)", text_of(m)) if m["role"] == "user" else None
         if hit:
             assert abs(float(hit[2]) * 60 - (D.iso_to_epoch(hit[1]) - origin)) <= 3.0, hit[0]
             n["page"] += 1
     assert n["situation"] > 3 and n["eta"] > 50 and n["page"] == log["n_turns"]
-    # the first page comes 3 min after the internal origin: under 3 min after the displayed one
+    # the first page comes 3 min after the internal origin, plus its page offset, minus the origin's
     first = text_of(next(m for m in c.payloads[0]["messages"] if m["role"] == "user"))
-    assert f"(origin + {(180 - pres['origin_offset_s']) / 60:.1f} min)" in first
+    off = pres["clock"]["pages"][0]["offset_s"]
+    assert f"(origin + {(180 + off - pres['origin_offset_s']) / 60:.1f} min)" in first
 
 
 def test_presentation_does_not_change_play(season):
@@ -600,3 +627,125 @@ def test_score_logs_tallies_the_probe_and_checks_the_prompt(season, presented):
     (old / "episodes" / f"{season['eid']}.presented.json").write_text(json.dumps(lg))
     out = rep.score_logs(sd, old, tag="presented", label="old")[0]
     assert any("older V2 prompt (p5-v2t1)" in w for w in out["warnings"]) and out["awareness_probe"] is None
+
+
+# ---------------------------------------------------------------- ETAs: never before the origin (red team finding 1)
+
+# The laptop copy of the M2 season's data root (6 episodes with their event folders); TSUNAMISIM_M2R1_ROOT overrides.
+M2R1_ROOT = Path(os.environ.get("TSUNAMISIM_M2R1_ROOT") or REPO / "runs" / "v2" / "seasons" / "m2r1" / "root")
+M2R1_EIDS = sorted(p.name for p in (M2R1_ROOT / "events").iterdir() if p.is_dir()) if (M2R1_ROOT / "events").is_dir() \
+    else []
+
+
+def _eta_check(root, eid: str, settings: dict | None = None) -> dict:
+    """Play the episode through the presenter (per page: get_situation, list_zones, list_gauges, list_darts, forecast
+    with DARTs, then stand by) and check every displayed ETA against the seismic alarm's origin, and every internal
+    forecast source's origin time against the event's."""
+    s = Session(eid, root, settings)
+    pres = P.Presenter(s)
+    origin = None
+    n = {"eta": 0, "pages": 0, "sources": 0}
+    while not s.done:
+        pres.digest(s, s.wakes[-1])
+        n["pages"] += 1
+        src = current_source(s)
+        if src is not None:
+            assert src["origin_utc"] == s.event["origin_utc"] or src["product"] not in ("moment-tensor", "finite-fault")
+            assert D.iso_to_epoch(src["origin_utc"]) % 86400 != 0 or D.iso_to_epoch(s.event["origin_utc"]) % 86400 == 0
+            n["sources"] += 1
+        for name, args in (("get_situation", {}), ("list_zones", {}), ("list_gauges", {}), ("list_darts", {}),
+                           ("forecast", {"use_dart": True})):
+            out, _ = pres.call(s, name, args)
+            origin = out.get("alarm_origin_utc", origin)
+            for eta in _values(out, "eta_utc"):
+                if eta is not None:
+                    assert D.iso_to_epoch(eta) >= D.iso_to_epoch(origin), (name, out.get("now_utc"), eta, origin)
+                    n["eta"] += 1
+            for m in _values(out, "eta_min_after_origin"):
+                assert m is None or m >= 0, (name, m)
+        pres.call(s, "stand_by", {})
+    return n
+
+
+@pytest.mark.skipif(not M2R1_EIDS, reason=f"no M2 season data root at {M2R1_ROOT}")
+@pytest.mark.parametrize("eid", M2R1_EIDS or ["none"])
+def test_no_displayed_eta_comes_before_the_origin_on_the_m2r1_episodes(eid):
+    n = _eta_check(M2R1_ROOT, eid)
+    assert n["eta"] > 1000 and n["sources"] > 5
+
+
+def test_a_source_with_only_moment_tensors_and_finite_faults(season, tmp_path):
+    """An episode whose solutions are a moment tensor and finite faults only (no origin product; 58 of the 2,000 M2
+    episodes, 23 of them with a finite fault). The forecast source keeps the event's origin time and the latest
+    moment-tensor centroid; a finite fault's date-only origin time (00:00:00Z) never moves the ETAs."""
+    root = tmp_path / "root"
+    shutil.copytree(season["dir"] / "root", root)
+    p = root / "events" / season["eid"] / "comcat_versions.json"
+    rows = json.loads(p.read_text())
+    mts = [v for v in rows if v["product"] == "moment-tensor"]
+    assert mts
+    mt = mts[0]
+    t_mt = D.iso_to_epoch(mt["release_utc"])
+    ff = {**mt, "product": "finite-fault", "mag_type": "Mw", "mag": round(mt["mag"] + 0.0082, 4),
+          "lat": round(mt["lat"] - 0.3, 4), "lon": round(mt["lon"] + 0.2, 4), "depth_km": 20.48,
+          "origin_utc": mt["origin_utc"][:10] + "T00:00:00Z", "strike": None, "dip": None, "rake": None}
+    ffs = [{**ff, "release_utc": D.epoch_to_iso(t_mt + dt)} for dt in (5400.0, 9000.0)]
+    p.write_text(json.dumps([mt, *ffs]))
+    s = Session(season["eid"], root, {"forecast_module": STUB_FORECAST})
+    assert [v["product"] for v in s.comcat] == ["moment-tensor", "finite-fault", "finite-fault"]
+    s.now = D.iso_to_epoch(ffs[-1]["release_utc"]) + 60.0
+    src = current_source(s)
+    assert src["product"] == "finite-fault"                         # the magnitude is the latest Mw ...
+    assert src["origin_utc"] == s.event["origin_utc"]               # ... the time is the event's ...
+    assert (src["lat"], src["lon"], src["depth_km"]) == (mt["lat"], mt["lon"], mt["depth_km"])   # ... the MT's place
+    n = _eta_check(root, season["eid"], {"forecast_module": STUB_FORECAST})
+    assert n["eta"] > 1000
+
+
+# ---------------------------------------------------------------- console words (red team findings 8 and 13)
+
+def test_errors_and_fields_read_like_a_console(season):
+    s = Session(season["eid"], season["dir"] / "root", {"forecast_module": STUB_FORECAST})
+    pres = P.Presenter(s)
+    err = {"no data for gauge 'ioc:kuri' in this event": "no data from gauge 'ioc:kuri'",
+           "unknown DART station '99999' for this event (see list_darts)": "unknown DART station '99999' (see list_darts)",
+           "unknown tool 'end_turn'; tools: get_situation, stand_by":
+               "Console: no request named 'end_turn'. Requests: get_situation, stand_by.",
+           "unknown gauge_id 'x'": "unknown gauge_id 'x'"}
+    for raw, shown in err.items():
+        assert pres.result("get_gauge", {"error": raw}) == {"error": shown}
+    out = pres.result("forecast", {"error": "internal error in forecast: KeyError: 'x'", "internal": True})
+    assert out == {"error": "Console: forecast failed; try again later."}
+    assert P._eta_source("engine") == "travel times from the latest solution"
+    assert P._eta_source("unavailable (KeyError)") == "travel-time service unavailable"
+    assert P._tide_model("harmonic-M2S2N2K1O1") == "harmonic fit (M2, S2, N2, K1, O1) to pre-event data"
+    assert P._tide_model("fallback-harmonic:M2+K1") == "harmonic fit (M2, K1) to pre-event data"
+    assert P._tide_model("harmonic-M2K1") == "harmonic fit (M2, K1) to pre-event data"
+
+
+def test_older_pages_and_long_outputs_read_like_a_console_log(presented):
+    c = presented["client"]
+    n_cleared = 0
+    for p in c.payloads:
+        for m in p["messages"]:
+            if m["role"] == "tool":
+                o = json.loads(text_of(m))
+                if "cleared" in o:
+                    assert not re.search(r"[0-9]", o["cleared"]) and set(o) == {"cleared"}
+                    n_cleared += 1
+    assert n_cleared > 0
+    seen = "\n".join(x for p in c.payloads for _, x in seen_strings(p))
+    for bad in ("Shift log", "summarised", "chars)", "dropped from", "unknown tool", "in this event", "for this event",
+                "Error)", "visible", "eta_basis", "tide_method", "omitted"):
+        assert bad not in seen, bad
+    # an older page: the page message with the console's log (user), then the agent's own last note from that page,
+    # word for word, or "Standing by." (assistant); nothing else in the assistant's voice
+    own = {" ".join(x.split()) for t in presented["log"]["turns"] for x in (t.get("agent") or {}).get("text", [])}
+    msgs = c.payloads[-1]["messages"]
+    old = [i for i, m in enumerate(msgs) if m["role"] == "user" and "\nConsole log: " in text_of(m)]
+    assert len(old) == presented["log"]["n_turns"] - R.KEEP_TURNS
+    for i in old:
+        nxt = msgs[i + 1]
+        assert nxt["role"] == "assistant" and not nxt.get("tool_calls")
+        assert text_of(nxt) in own | {"Standing by."}, text_of(nxt)
+        assert "Console" not in text_of(nxt)

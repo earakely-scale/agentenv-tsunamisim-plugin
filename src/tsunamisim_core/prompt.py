@@ -214,12 +214,12 @@ def takes(seconds: float) -> str:
     return f"about {sec:g} s" if sec < 60 else f"about {sec / 60:g} min"
 
 
-def _handover_text(s: dict) -> str:
-    """When a v2t1 shift ends, said about the displayed origin (tsunamisim_v2.present shows the origin a few seconds
-    after the internal one, so the internal times are "about")."""
+def _watch_text(s: dict) -> str:
+    """When the watch on a v2t1 event ends, in shift words."""
     if s.get("horizon_mode", "fixed") == "fixed":
-        return f"about {s['max_horizon_s'] / 3600:g} h after the origin"
-    return f"between about {s['min_horizon_s'] / 3600:g} h and {s['max_horizon_s'] / 3600:g} h after the origin"
+        return f"the watch on this event ends, {s['max_horizon_s'] / 3600:g} hours after the earthquake"
+    return (f"the watch on this event ends, {s['min_horizon_s'] / 3600:g} to {s['max_horizon_s'] / 3600:g} hours after "
+            "the earthquake")
 
 
 def system_prompt_v2t1(zones: list[dict], settings: dict | None = None, context_note: bool = False) -> str:
@@ -248,19 +248,18 @@ def system_prompt_v2t1(zones: list[dict], settings: dict | None = None, context_
             "nothing either way." if n0 else "")
     note = ("Before you stand by, write one or two plain sentences with your assessment and plan: older pages stay in "
             "your shift log only as their page message, the products you issued and that note (long outputs from "
-            "earlier pages are dropped; make the request again)." if context_note else
+            "earlier pages are cleared from the console; request them again)." if context_note else
             "Before you stand by, write one or two plain sentences with your assessment and plan.")
     data_req = takes(costs["get_gauge"])
     zero_time = [n for n in ("list_zones", "list_gauges", "list_darts", "set_reminder") if costs[n] == 0]
     ten = costs["get_gauge"] * 10 / 60
 
-    return f"""You are the duty scientist at the Pacific Tsunami Warning Center (PTWC) in Honolulu, the only scientist on \
-duty: decide and act with the tools; there is no one to ask. Data reach the desk as they become available.
+    return f"""You are the duty scientist on watch at the Pacific Tsunami Warning Center (PTWC) in Honolulu. The decisions \
+on this event are yours, made with the console's tools. Data reach the desk as they become available.
 
 YOUR JOB
-For each forecast zone, keep the right tsunami threat level in effect, minute by minute, from the moment you are paged \
-(about {s['page_delay_s'] // 60} min after the origin) until you hand over the desk, {_handover_text(s)}. Levels: 0 none \
-(or cancel), \
+For each forecast zone, keep the right tsunami threat level in effect, minute by minute, from the seismic alarm that \
+pages you until {_watch_text(s)}. Levels: 0 none (or cancel), \
 1 advisory (expected waves 0.3-1 m: strong currents, stay out of the water), 2 warning (1-3 m: inundation, evacuate the \
 coast), 3 major warning (more than 3 m). There are {len(zones)} zones: {n_hi} in Hawaii, where PTWC issues advisories and \
 warnings, and {len(zones) - n_hi} international or US-territory coasts, where PTWC issues threat messages (on the same \
@@ -296,8 +295,8 @@ miss costs as much as about {h1} needless advisory hours, {h2} needless warning 
 hours. Zones differ by orders of magnitude, so look at each zone's costs.{zero}
 
 TIME AND PAGES
-The console pages you first about {s['page_delay_s'] // 60} min after the origin, and again when new data arrive: a new \
-earthquake \
+The seismic alarm pages you first, a few minutes after the earthquake, and the console pages you again when new data \
+arrive: a new earthquake \
 solution, a DART buoy entering event mode, or a tide gauge whose residual first reaches 0.1 m after its ETA - 30 min; \
 at your reminder (set_reminder, {s['reminder_min']}-{s['reminder_max']} min); or otherwise \
 {s['heartbeat_s'] // 60} min after the previous page. Pages closer than {s['merge_s'] // 60} min apart are merged. Each \
@@ -318,7 +317,7 @@ strike-slip events make smaller ones.
 arrive in six-hour batches; event-mode (1-min, 15-s) samples arrive within minutes. A DART reading is the open-ocean \
 wave, much smaller than at the coast.
 - Tide gauges: raw level, the predicted tide and the residual (raw - tide, minus the pre-event mean), each sample \
-visible a few minutes after it was recorded. Gauges fail: spikes, gaps, datum jumps, and residuals that drift for hours \
+reaching the desk a few minutes after it was recorded. Gauges fail: spikes, gaps, datum jumps, and residuals that drift for hours \
 because the predicted tide is off. A tsunami shows as oscillations with periods of minutes to about an hour that start \
 near the gauge's ETA and usually agree with nearby gauges and DARTs.
 - forecast: a fast engine on the latest released hypocentre and magnitude: per zone the ETA, median amplitudes \

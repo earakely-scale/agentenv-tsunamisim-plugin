@@ -308,8 +308,7 @@ def _stub(m: dict, turn: int, present=None) -> dict:
         return {"role": "tool", "tool_call_id": m["tool_call_id"], "content": m["content"]}
     name = m.get("_name", "tool")
     if present is not None:
-        return {"role": "tool", "tool_call_id": m["tool_call_id"],
-                "content": json.dumps({"omitted": present.stub(name, len(m["content"]))})}
+        return {"role": "tool", "tool_call_id": m["tool_call_id"], "content": json.dumps(present.stub(name))}
     return {"role": "tool", "tool_call_id": m["tool_call_id"],
             "content": json.dumps({"omitted": f"{name} output from turn {turn} ({len(m['content'])} chars) dropped "
                                               "from the context to save space; call the tool again for current data"})}
@@ -319,14 +318,17 @@ def context(system: str, turns: list[dict], keep: int = KEEP_TURNS, full: int = 
             present=None) -> list[dict]:
     """System prompt; turns older than `keep` reduced to their digest + one harness summary line; the last `keep`
     turns with every message, where tool outputs older than the last `full` turns are cut to a stub if long.
-    `present` (a V2 episode's tsunamisim_v2.present.Presenter) words the summary line and the stub for the agent."""
+    `present` (a V2 episode's tsunamisim_v2.present.Presenter): an older turn is its page message with the console's
+    log of the products issued (user) and the agent's own last note (assistant), and the stub is a console line."""
     msgs = [{"role": "system", "content": system}]
     old = turns[:-keep] if len(turns) > keep else []
     for t in old:
-        msgs.append({"role": "user", "content": t["digest"]})
         if present is not None:
-            txt = present.summary(t)
-        elif t["products"]:
+            user, note = present.old_page(t, SUMMARY_NOTE_CHARS)
+            msgs += [{"role": "user", "content": user}, {"role": "assistant", "content": note}]
+            continue
+        msgs.append({"role": "user", "content": t["digest"]})
+        if t["products"]:
             acts = "; ".join(f"at {p['issued_utc']} set {json.dumps(p['levels_set'], sort_keys=True)}"
                              for p in t["products"])
             txt = f"[Turn {t['turn']}, summarised by the harness] Products I issued: {acts}."
@@ -559,7 +561,7 @@ class ModelDriver:
                 cur = {"turn": w["turn"], "digest": digest, "products": [], "last_text": "",
                        "messages": [{"role": "user", "content": first}]}
                 if pres is not None:
-                    cur["t_utc"] = pres.text(w["t_utc"])
+                    cur["t_utc"] = pres.page_utc
                 turns.append(cur)
                 note = notes.setdefault(w["turn"], {"text": []})
                 n_calls = nudges = step = 0

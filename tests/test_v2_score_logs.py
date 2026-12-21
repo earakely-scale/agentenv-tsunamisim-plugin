@@ -114,7 +114,7 @@ def test_v2_prompt_is_p6_and_keeps_v1_numbers():
               "NTWC broadcast", "they really became available", "simulated", "EXERCISE", "solo desk",
               "get_bulletins", "end_turn", "HOW YOU ARE SCORED"):
         assert s not in v2
-    assert "DECISION COSTS" in v2 and "stand_by" in v2 and "the only scientist on duty" in v2
+    assert "DECISION COSTS" in v2 and "stand_by" in v2 and "duty scientist on watch" in v2 and "only scientist" not in v2
     # the same numbers: the cost weighing from the break-even rule on, and the zones table
     assert v1[v1.index("Weighing a level"):v1.index(" Zones whose gauges")] == v2[v2.index("Weighing a level"):
                                                                                  v2.index("\n\nTIME AND PAGES")]
@@ -194,7 +194,7 @@ def runs(season):
 def test_model_runs_on_the_season_get_the_v2_prompt_and_a_data_hash(season, runs):
     for client in (runs["idle"], runs["warn"]):
         system = client.payloads[0]["messages"][0]["content"]
-        assert "the only scientist on duty" in system and "replay of a real earthquake" not in system
+        assert "duty scientist on watch" in system and "replay of a real earthquake" not in system
         names = {t["function"]["name"] for t in client.payloads[0]["tools"]}
         assert names >= {"issue_product", "stand_by"} and not names & {"end_turn", "get_bulletins"}
     lg = json.loads(next((runs["out"] / "episodes").glob("*.warn.json")).read_text())
