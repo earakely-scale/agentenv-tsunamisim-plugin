@@ -65,11 +65,15 @@ from tsunamisim_v2 import eventdir as E
 from tsunamisim_v2 import integrated as INT
 from tsunamisim_v2 import magstream as MS
 from tsunamisim_v2 import oracle as O
+from tsunamisim_v2 import realday as R
 from tsunamisim_v2 import zonedisc as ZD
 from tsunamisim_v2 import zoneint as ZI
 
 SEASONS = ROOT / "runs" / "v2" / "seasons"
-GENERATOR_VERSION = "v2-season-5"
+GENERATOR_VERSION = "v2-season-6"
+# v2-season-6 (red-team generator findings, 2026-12-21): magstream-2, dartsim-2 (seismic transient, fine 15-s noise,
+# no 15-min samples in event mode) and gauge signals rounded to the record's native quantum; season.json pins it,
+# so a v2-season-5 season (m2r1) does not resume with this code
 # a step this large between consecutive real 15-min DART samples is a redeployment or a sensor reset, not sea level:
 # such a DART is left out of the episode (the real-day pool holds steps of 8 m to 2 km). v2-season-5 tests the step
 # on the residual of V1's tide fit to the whole record (``dart_tide_step``), so the tide across a transmission gap is
@@ -638,7 +642,11 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
             d = disc_draw(cfg, ph, index, "gauge", gid, gauge_series(ph, sc, gid))
             if d is not None:
                 draws[gid] = d
-        raw = np.asarray(rec["raw"], np.float64) + gauge_signal(ph, sc, gid, t, origin, draws.get(gid))
+        # finding 3: the signal on the record's native lattice (the real raw is on it, so this is raw + signal
+        # rounded to it; the oracle uses the same quantised signal)
+        raw0 = np.asarray(rec["raw"], np.float64)
+        q = R.native_quantum(E._r3(raw0[t < origin]))      # as the file shows them
+        raw = raw0 + R.quantise_signal(gauge_signal(ph, sc, gid, t, origin, draws.get(gid)), q)
         gauges.append(E.gauge_doc(rec, raw))
         ds_ = rec.get("despike")
         if ds_:

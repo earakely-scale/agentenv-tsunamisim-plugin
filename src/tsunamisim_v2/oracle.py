@@ -340,11 +340,13 @@ class Stream:
     f_g: float = 1.0             # the gauge's fixed site factor
     uplift: bool = False         # subtract the coseismic uplift G(0) (a bottom-pressure sensor rides the seafloor)
     te: dict | None = None       # the tide error (v2-oracle-0.6, DARTs): {t_end, p0 [6], q, rrms, A_D, A_S}
+    quantum: float | None = None # a gauge record's native quantum (realday.native_quantum; finding 3): the signal
+    #                              enters as realday.quantise_signal (``quantised_filtered_signal``)
 
     def to_json(self) -> dict:
         return {"sid": self.sid, "kind": self.kind, "rkind": self.rkind, "row": self.row, "n": int(self.t.size),
                 "n_finite": int(np.isfinite(self.e).sum()), "model": self.model, "scale_col": self.scale_col,
-                "f_g": self.f_g, "uplift": self.uplift}
+                "f_g": self.f_g, "uplift": self.uplift, "quantum": self.quantum}
 
 
 def unit_series(store, rkind: str, row: int, t: np.ndarray, origin: float, uplift: bool) -> np.ndarray:
@@ -422,11 +424,16 @@ def station_loglik_increments(cat: Catalogue, store, streams: list[Stream], orig
         starts = np.flatnonzero(np.r_[True, m[1:] != m[:-1]])
         cols = m[starts]
         inv_s2 = 1.0 / float(st.model["sigma"]) ** 2
+        k_act = k[active][order]
         for a in range(0, cat.n, chunk):
             b = min(cat.n, a + chunk)
-            V = np.asarray(S[a:b] @ W)
-            if st.scale_col is not None:
-                V *= (st.f_g * np.exp(cat.eps[a:b, st.scale_col]))[:, None]
+            scale = None if st.scale_col is None else st.f_g * np.exp(cat.eps[a:b, st.scale_col])
+            if st.quantum is None:
+                V = np.asarray(S[a:b] @ W)
+                if scale is not None:
+                    V *= scale[:, None]
+            else:
+                V = quantised_filtered_signal(S[a:b], U, k_act, c, scale, st.quantum)
             inc = V * (u[None, :] - 0.5 * V)          # (u V - V^2 / 2), times 1 / sigma^2 below
             D[a:b, cols] += inv_s2 * np.add.reduceat(inc, starts, axis=1)
     return D, info
@@ -435,6 +442,24 @@ def station_loglik_increments(cat: Catalogue, store, streams: list[Stream], orig
 def station_key(st: Stream) -> str:
     """The station a stream belongs to: its two DART streams share one discrepancy."""
     return f"{st.rkind}:{st.sid.split(':', 1)[1]}"
+
+
+def quantised_filtered_signal(S, U: np.ndarray, k: np.ndarray, c: np.ndarray, scale: np.ndarray | None,
+                              q: float) -> np.ndarray:
+    """[rows, innovations]: the filtered signal of innovations k of a gauge on a q lattice (finding 3): each row's
+    scaled signal at the samples the innovations read, quantised as the generator quantises it
+    (``realday.quantise_signal``), then filtered with c. The residual against it is the real record's own noise, so
+    the AR likelihood stays exact whatever the noise model."""
+    p = c.size - 1
+    cols = np.unique(np.concatenate([k - lag for lag in range(p + 1)]))
+    X = np.asarray(S @ U[:, cols])
+    if scale is not None:
+        X = X * scale[:, None]
+    X = R.quantise_signal(X, q)
+    V = np.zeros((X.shape[0], k.size))
+    for lag in range(p + 1):
+        V += c[lag] * X[:, np.searchsorted(cols, k - lag)]
+    return V
 
 
 def disc_sequence(sts: list[Stream], origin: float) -> dict | None:
@@ -586,6 +611,8 @@ def zone_gauge_loglik(cat: Catalogue, zs, rows: np.ndarray, streams: list[Stream
                 X *= (st.f_g * np.exp(cat.eps[r, st.scale_col]))[:, None]
             elif st.f_g != 1.0:
                 X *= st.f_g
+            if st.quantum is not None:                 # finding 3: the record's native lattice
+                X = R.quantise_signal(X, st.quantum)
             V = np.zeros((r.size, lk.shape[0]))
             for lag in range(p + 1):
                 V += c[lag] * X[:, idx[:, lag]]
@@ -617,7 +644,8 @@ def gauge_stream(g, origin: float, horizon: float, row: int, scale_col: int | No
     model = fit_noise(e[fit], "gauge")
     use = (t >= origin - AR_ORDER * g.dt - 1e-6) & (t <= horizon)
     return Stream(sid=f"gauge:{g.gauge_id}", kind="gauge", rkind="gauge", row=row, t=t[use], e=e[use],
-                  release=(t + g.latency_s)[use], model=model, scale_col=scale_col, f_g=float(f_g))
+                  release=(t + g.latency_s)[use], model=model, scale_col=scale_col, f_g=float(f_g),
+                  quantum=R.native_quantum(g.raw[t < origin]))
 
 
 def dart_tide(d, origin: float, known_at: float):

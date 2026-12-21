@@ -128,6 +128,37 @@ def mask_from_runs(n: int, runs: list[tuple[int, int]]) -> np.ndarray:
     return ok
 
 
+# ---------------------------------------------------------------- native quantum (finding 3)
+
+QUANTA_M = (0.01, 0.001)    # candidate native quanta of a gauge record, coarsest first
+QUANTUM_SHARE = 0.99        # share of the finite pre-origin samples that must lie on the lattice
+QUANTUM_MIN_N = 50
+
+
+def native_quantum(x) -> float | None:
+    """A record's native quantum: the coarsest of QUANTA_M on whose lattice at least QUANTUM_SHARE of the finite
+    samples lie (IOC's cm radars and floats, against mm elsewhere), else None. The generator reads it from the real
+    record before the origin and the oracle from the same samples in the agent's file, which carry no signal, so they
+    agree."""
+    v = np.asarray(x, np.float64)
+    v = v[np.isfinite(v)]
+    if v.size < QUANTUM_MIN_N:
+        return None
+    for q in QUANTA_M:
+        if float(np.mean(np.abs(v / q - np.rint(v / q)) < 1e-6)) >= QUANTUM_SHARE:
+            return q
+    return None
+
+
+def quantise_signal(s, q: float | None) -> np.ndarray:
+    """The signal as a record on a q lattice shows it: q rint(s / q) (s itself when q is None). A real sample on the
+    lattice plus the signal, rounded to the lattice, is the sample plus exactly this, so the generator adds it to the
+    real record and the oracle's likelihood uses it in place of the signal: the residual against it is the real
+    record's own noise, as before the origin."""
+    s = np.asarray(s, np.float64)
+    return s if q is None else q * np.rint(s / q)
+
+
 # ---------------------------------------------------------------- AR(2) noise model
 
 def _lag_matrix(x: np.ndarray, p: int) -> tuple[np.ndarray, np.ndarray]:
