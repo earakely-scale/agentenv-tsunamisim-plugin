@@ -17,9 +17,10 @@ own noise path: the AR(2) fitted on the 24 h before the origin, its one-step inn
    CLASSES_F5: a record with outliers before the origin has many more after it), its post-origin innovations over
    the core sd; per class and lead band (BANDS_MIN) the pooled weights by EM, and per gauge, class and band by EM
    with a Dirichlet prior of ALPHA pseudo-innovations at the pooled ones (MAP), on the fit blocks.
-With ``--dither`` (gauge-mix-2) each record is first de-quantised as the generator does since round 2 (option B,
+Each record is first de-quantised as the generator does since round 2 (gauge-mix-2, the default; option B,
 ``realday.native_quantum`` and ``realday.dither``: U(-q/2, q/2) over the whole record, seeded here by the fit's
-block, origin and gauge), then stored to 1 mm. ``--compare`` scores the held-out records under another mixture file's
+block, origin and gauge), then stored to 1 mm; ``--no-dither`` reads the records as they are (gauge-mix-1, which
+v2-oracle-0.8 was first tested with on m2r1, a season generated before the dither). ``--compare`` scores the held-out records under another mixture file's
 weights as well.
 
 3. Checks on the held-out blocks: the log score per innovation (mixture against N(0, 1)); tail fractions observed
@@ -28,7 +29,7 @@ weights as well.
    scores (the AR's whiteness, which the mixture does not change).
 
 usage: .venv/bin/python -I scripts/v2_fit_gauge_mix.py [--per-block 8] [--workers 16] [--out PATH]
-       [--stations data/v2/realdays/stations.json] [--pool data/v2/realdays/pool.json] [--dither] [--compare PATH]
+       [--stations data/v2/realdays/stations.json] [--pool data/v2/realdays/pool.json] [--no-dither] [--compare PATH]
 """
 from __future__ import annotations
 
@@ -255,7 +256,9 @@ def main() -> int:
     ap.add_argument("--stations", default=str(ROOT / "data" / "v2" / "realdays" / "stations.json"))
     ap.add_argument("--pool", default=str(ROOT / "data" / "v2" / "realdays" / "pool.json"))
     ap.add_argument("--out", default=str(O.GAUGE_MIX_PATH))
-    ap.add_argument("--dither", action="store_true", help="de-quantise each record as the generator does (gauge-mix-2)")
+    ap.add_argument("--dither", action=argparse.BooleanOptionalAction, default=True,
+                    help="de-quantise each record as the generator does since round 2 (gauge-mix-2, the default); "
+                         "--no-dither: the records as they are (gauge-mix-1)")
     ap.add_argument("--compare", default="", help="also score the held-out records under this mixture file's weights")
     a = ap.parse_args()
     import multiprocessing as mp
