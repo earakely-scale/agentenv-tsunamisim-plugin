@@ -11,11 +11,14 @@ from .session import COSTS_S, DEFAULTS
 # p5: the adopted D2 costs (deaths-equivalent; per zone and threshold a full-miss cost and a needless-hour cost, from
 #     list_zones) in place of the placeholder weights (p4: the 1000-call tool budget; p3: a 400-call cap)
 PROMPT_VERSION = "p5"
-# V2 Tier-1 synthetic episodes (docs/v2/PLAN.md, decision 6): p5 with the sentences that describe a real replay, the
-# real gauge record as the judge, NTWC bulletins and ComCat's real history replaced by what a synthetic episode is.
-# Everything else (job, costs, turns, tools, caps) is p5's text.
+# V2 Tier-1 synthetic episodes. p6-v2t1 (maintainer decision 2026-12-21, docs/v2/PLAN.md): no eval awareness. The
+# same job, levels, zones, thresholds, costs and data as p5, with nothing that says the event is simulated, scored or
+# capped: the centre's decision cost model in place of "how you are scored", pages and standing by in place of turns,
+# and no turn cap, per-turn cap or tool budget stated. The agent sees it through tsunamisim_v2.present (11 tools,
+# shifted dates, console messages). p5-v2t1 (decision 6, 2026-12-18 to 2026-12-21) told the agent the event was
+# simulated.
 WORLDS = ("v1", "v2t1")
-PROMPT_VERSIONS = {"v1": PROMPT_VERSION, "v2t1": f"{PROMPT_VERSION}-v2t1"}
+PROMPT_VERSIONS = {"v1": PROMPT_VERSION, "v2t1": "p6-v2t1"}
 
 _WORLD_TEXT = {
     "v1": {
@@ -28,20 +31,6 @@ _WORLD_TEXT = {
                   "faults) from several networks, or for some older events the parameters NTWC broadcast in its bulletins "
                   "(source at-bulletin).",
         "bulletins": "- Bulletins from other centres (NTWC) at their issue times; never PTWC's own.",
-    },
-    "v2t1": {
-        "intro": "This is a simulated earthquake: its earthquake solutions and its tsunami are synthetic, and the tsunami "
-                 "is added to the real records of tide gauges and DART buoys on a real day. Data arrive at the times they "
-                 "would become available, on a virtual clock. Nothing you issue goes to the public; every product is "
-                 "stamped EXERCISE. You work alone, a solo desk with no other centre's bulletins: decide and act with the "
-                 "tools; there is no one to ask.",
-        "judged": "Each zone is judged against the simulated tsunami at its tide gauge (the simulated wave itself, "
-                  "without the gauge's noise)",
-        "wake_bulletin": "",
-        "quakes": "- Earthquake solutions as they are released: simulated ComCat-style products (origins, moment tensors, "
-                  "finite faults) from several networks, with release delays and errors drawn to match real ComCat "
-                  "histories.",
-        "bulletins": "- No bulletins from other centres in this exercise: get_bulletins returns none.",
     },
 }
 
@@ -100,9 +89,12 @@ def system_prompt(zones: list[dict], settings: dict | None = None, max_calls_per
                   context_note: bool = False, world: str = "v1") -> str:
     """The system prompt. A driver that enforces a per-turn cap or trims old turns from the context (the in-process
     runner, scripts/run_episode.py) says so with `max_calls_per_turn` and `context_note`; other drivers omit both.
-    `world` "v2t1" describes a V2 Tier-1 synthetic episode (version PROMPT_VERSIONS["v2t1"]); "v1" is p5 unchanged."""
+    `world` "v2t1" is the prompt of a V2 Tier-1 synthetic episode (version PROMPT_VERSIONS["v2t1"], `system_prompt_v2t1`);
+    "v1" is p5 unchanged."""
     if world not in WORLDS:
         raise ValueError(f"unknown world {world!r}")
+    if world == "v2t1":
+        return system_prompt_v2t1(zones, settings, context_note=context_note)
     wt = _WORLD_TEXT[world]
     s = {**DEFAULTS, **(settings or {})}
     costs = {**COSTS_S, **(s.get("costs_s") or {})}
@@ -207,6 +199,135 @@ a guide, not the truth: weigh it against the magnitude, the mechanism, DARTs and
 
 Work like a duty scientist: act quickly on the first solution, refine as DARTs and gauges report, and cancel each zone \
 once its threat has passed. Keep tool use purposeful: every call costs time while the tsunami travels.
+
+ZONES
+{zone_table(zones)}
+"""
+
+
+def takes(seconds: float) -> str:
+    """How long a request takes, as the v2t1 prompt and tool descriptions say it: "no time", "about 30 s",
+    "about 2 min"."""
+    sec = float(seconds)
+    if sec == 0:
+        return "no time"
+    return f"about {sec:g} s" if sec < 60 else f"about {sec / 60:g} min"
+
+
+def _watch_text(s: dict) -> str:
+    """When the watch on a v2t1 event ends, in shift words."""
+    if s.get("horizon_mode", "fixed") == "fixed":
+        return f"the watch on this event ends, {s['max_horizon_s'] / 3600:g} hours after the earthquake"
+    return (f"the watch on this event ends, {s['min_horizon_s'] / 3600:g} to {s['max_horizon_s'] / 3600:g} hours after "
+            "the earthquake")
+
+
+def system_prompt_v2t1(zones: list[dict], settings: dict | None = None, context_note: bool = False) -> str:
+    """p6-v2t1, the prompt of a V2 Tier-1 synthetic episode (maintainer decision 2026-12-21: no eval awareness). The
+    job, levels, zones, thresholds, cost numbers and data are p5's. It says nothing about whether the event is real,
+    whether products reach the public, or how the run is scored: the costs are the centre's decision cost model. It
+    speaks of pages and standing by (the tool stand_by), and states no turn cap, per-turn cap or tool budget. The
+    tools it names are tsunamisim_v2.present's 11 (no get_bulletins). `context_note`: the driver keeps older pages only
+    as summaries (the in-process runner)."""
+    s = {**DEFAULTS, **(settings or {})}
+    costs = {**COSTS_S, **(s.get("costs_s") or {})}
+    n_hi = sum(1 for z in zones if z["region"] == "hawaii")
+
+    def pct(lead_min):  # share of a zone protected by a level in place lead_min before arrival, to the nearest 5%
+        return f"{5 * round(float(F(lead_min)) * 20):.0f}%"
+
+    t1, t2, t3 = (f"{x:g} m" for x in THETA)
+    sc = cost_scale(zones)
+    m1, m2, m3 = (_sig(x) for x in sc["M"])
+    a1, a2, a3 = (_sig(x) for x in sc["A"])
+    h1, h2, h3 = ("-" if x is None else _sig(x) for x in sc["hours"])
+    pre_share = f"{BETA:.0%}"
+    post_share = f"{1 - BETA:.0%}"
+    n0 = sc["n_zero"]
+    zero = ((" One zone has" if n0 == 1 else f" {n0} zones have") + " no exposure (all costs 0): any level there costs "
+            "nothing either way." if n0 else "")
+    note = ("Before you stand by, write one or two plain sentences with your assessment and plan: older pages stay in "
+            "your shift log only as their page message, the products you issued and that note (long outputs from "
+            "earlier pages are cleared from the console; request them again)." if context_note else
+            "Before you stand by, write one or two plain sentences with your assessment and plan.")
+    data_req = takes(costs["get_gauge"])
+    zero_time = [n for n in ("list_zones", "list_gauges", "list_darts", "set_reminder") if costs[n] == 0]
+    ten = costs["get_gauge"] * 10 / 60
+
+    return f"""You are the duty scientist on watch at the Pacific Tsunami Warning Center (PTWC) in Honolulu. The decisions \
+on this event are yours, made with the console's tools. Data reach the desk as they become available.
+
+YOUR JOB
+For each forecast zone, keep the right tsunami threat level in effect, minute by minute, from the seismic alarm that \
+pages you until {_watch_text(s)}. Levels: 0 none (or cancel), \
+1 advisory (expected waves 0.3-1 m: strong currents, stay out of the water), 2 warning (1-3 m: inundation, evacuate the \
+coast), 3 major warning (more than 3 m). There are {len(zones)} zones: {n_hi} in Hawaii, where PTWC issues advisories and \
+warnings, and {len(zones) - n_hi} international or US-territory coasts, where PTWC issues threat messages (on the same \
+levels). NTWC, not PTWC, covers the US West Coast, Alaska and Canada: their gauges are observations only, not zones.
+Set levels with issue_product. It lists only the zones you change; every other zone keeps its level. A level stays in \
+effect until you change it, so cancelling (level 0) is an action you must take. The headline is for the record only.
+
+DECISION COSTS
+The centre weighs its decisions with a cost model. A zone's threat is decided by the tsunami wave at its tide gauge, \
+separately for three thresholds: {t1} (advisory), {t2} (warning) and {t3} (major warning). The {t1} threshold is \
+measured on half the largest trough-to-crest swing; the {t2} and {t3} thresholds on the highest crest above the \
+predicted tide. A level of k covers every threshold up to k. Costs are in deaths-equivalent (de): one statistical \
+death, with injuries, lost time and disruption converted to it at one value of a statistical life. Each zone has two \
+costs per threshold, which list_zones gives (it takes no time): M_de, the cost of a full miss of the threshold, and \
+A_de_per_hour, the cost of one needless hour at that level or above, on top of the level below. They scale with the \
+people exposed: beach and harbour users for the advisory, people in the evacuation zones for the warnings. Per zone and \
+per threshold:
+- Missed threat (the zone reaches the threshold and your level is below it): up to M_de in total. {pre_share} of it is for \
+the people not warned in time before the first wave arrives - a level in place 60 min before arrival avoids all of that \
+part, 30 min about {pct(30)}, 15 min about {pct(15)}, at arrival nothing. The other {post_share} is spread evenly over the \
+minutes from the first wave until an hour after the last wave above the threshold, counted for each of those minutes \
+your level is below it. A zone you never warn costs exactly M_de.
+- Needless level: every hour a zone holds a level whose threshold it never reaches, or still holds it after that threat \
+has passed (an hour after the last wave above the threshold), costs that threshold's A_de_per_hour: level 1 costs the \
+advisory's, level 2 adds the warning's, level 3 adds the major warning's.
+- A level in place early costs nothing extra while the threat is still to come, if the zone does reach the threshold; \
+but a level raised more than an hour before arrival protects no more people than one raised an hour ahead, and if the \
+threat does not come, every hour of it is needless.
+Weighing a level: if a zone reaches threshold k with probability p, holding level k for H hours is worth it when \
+p x M_de > (1 - p) x A_de_per_hour x H, that is when p > A x H / (A x H + M). Typical values (medians over the zones): \
+M_de {m1}, {m2} and {m3}; A_de_per_hour {a1}, {a2} and {a3} (advisory, warning, major warning). In a typical zone a full \
+miss costs as much as about {h1} needless advisory hours, {h2} needless warning hours or {h3} needless major-warning \
+hours. Zones differ by orders of magnitude, so look at each zone's costs.{zero}
+
+TIME AND PAGES
+The seismic alarm pages you first, a few minutes after the earthquake, and the console pages you again when new data \
+arrive: a new earthquake \
+solution, a DART buoy entering event mode, or a tide gauge whose residual first reaches 0.1 m after its ETA - 30 min; \
+at your reminder (set_reminder, {s['reminder_min']}-{s['reminder_max']} min); or otherwise \
+{s['heartbeat_s'] // 60} min after the previous page. Pages closer than {s['merge_s'] // 60} min apart are merged. Each \
+page lists what was released since the last one and the levels in effect. Requests take time: a data request \
+(get_situation, get_earthquake, get_gauge, get_dart) takes {data_req}; a forecast run {takes(costs['forecast'])}; \
+issuing a product {takes(costs['issue_product'])} (the levels take effect when it is issued, after that time); \
+{', '.join(zero_time)} and stand_by take no time. Each record you pull costs {data_req} of watch time, so ten gauge \
+records cost {ten:g} minutes: choose what to read. New data come with the next page: to wait for data, stand by \
+(stand_by) - you are paged as soon as anything new is released, or at your reminder. Data arrive on the networks' \
+schedules, so asking for a record again does not make new samples or solutions arrive sooner. When you have done what \
+you can for now, stand by (a reply with no request also stands by). {note}
+
+THE DATA
+- USGS ComCat solutions as they are released (origins, moment tensors, finite faults) from several networks. The first \
+magnitudes of a great earthquake (local ml, body-wave mb, the fast Mi/Mwp) often run low; W-phase moment magnitudes \
+(Mww) are the most reliable. Tsunamis come mostly from shallow thrust and normal faulting under the sea; deep or \
+strike-slip events make smaller ones.
+- DART deep-ocean pressure buoys: height and a residual de-tided with a fit on pre-event data only. 15-min samples \
+arrive in six-hour batches; event-mode (1-min, 15-s) samples arrive within minutes. A DART reading is the open-ocean \
+wave, much smaller than at the coast.
+- Tide gauges: raw level, the predicted tide and the residual (raw - tide, minus the pre-event mean), each sample \
+reaching the desk a few minutes after it was recorded. Gauges fail: spikes, gaps, datum jumps, and residuals that drift for hours \
+because the predicted tide is off. A tsunami shows as oscillations with periods of minutes to about an hour that start \
+near the gauge's ETA and usually agree with nearby gauges and DARTs.
+- forecast: a fast engine on the latest released hypocentre and magnitude: per zone the ETA, median amplitudes \
+(median_m, half-swing, for the 0.3 m threshold; median_crest_m, for 1 m and 3 m), a log-normal error and the \
+probabilities of reaching 0.3, 1 and 3 m. With use_dart it is scaled by DART data recorded after each DART's ETA. It is \
+a guide, not the truth: weigh it against the magnitude, the mechanism, DARTs and gauges.
+
+Act quickly on the first solution, refine as DARTs and gauges report, and cancel each zone once its threat has passed. \
+Keep requests purposeful: every request takes time while the tsunami travels.
 
 ZONES
 {zone_table(zones)}

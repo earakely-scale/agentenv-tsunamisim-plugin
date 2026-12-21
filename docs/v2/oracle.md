@@ -1164,6 +1164,75 @@ All usable DARTs, the current world (v2-disc-2, which decides):
   per-station amplitude term of 0.29 would widen every event a little rather than produce such outlier events. If
   the maintainer wants to pursue this, the question is what makes those two events scatter, not a uniform term.
 
+## Results: season m2r1 (2026-12-21)
+
+**What was generated.** The M2 season m2r1: 2,000 episodes in catalogue mode (decision 15), generator v2-season-5,
+v2-oracle-0.6 (`--dart-te`), on the 4′ r14 store after the receiver patch and prune (239 receivers, sha256
+64a139dd…). The oracle catalogue is the first 20,000 rows of the nested 160k catalogue, built with `catalogue
+--zone-int` (32 packed prior draws per row and zone; npz sha256 64e3c93c…). The season seed is private
+(decision 10 above); it is in `season.json` and in every manifest row, which are evaluator files and are not in
+this repository. `data/v2/seasons/m2r1/` holds the report and the SBC result.
+
+**N.** N = 20,000 from catconv2's rule (amendment 1), read on 1,199 of its 1,200 rows: 20k → 40k passes (bound
+0.69 %), 40k → 80k does not (+1.26 %, SE 1.40 %, bound 3.99 %), so N\* = 20k, and the threat-stratum bound at N\*
+is 0.83 %. The 1,200th row (episode 1020) was lost when the box ran out of memory and was being re-run when the
+season started. Moving the 20k → 40k bound past 2 % would take a per-episode change of about ±28 in that one
+episode; the largest of the other 1,199 is 10.4. The season was started on that basis and was to be regenerated
+if the full result changed N. The full result: <!-- CATCONV2FINAL -->.
+
+**Compute.** Four c7i.16xlarge boxes from 11:53Z to 15:43Z, each generating its own index range (an episode is a
+pure function of the seed and its index), then gathered on one box, merged, played and reported. `season.json` is
+the same on every box once the store has the same path on each. On the first box the store was a symlink, and
+the resolved path differed; the content and every hash were the same, no episode file records a path, and the
+path was made the same before the merge.
+
+**SBC** on the first 500 episodes, read before the remaining 1,500 were generated: **pass**, every decile within
+±0.03 (897,000 pairs).
+
+| Decile of p | 0–0.1 | 0.1–0.2 | 0.2–0.3 | 0.3–0.4 | 0.4–0.5 | 0.5–0.6 | 0.6–0.7 | 0.7–0.8 | 0.8–0.9 | 0.9–1.0 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Mean p | 0.006 | 0.142 | 0.246 | 0.345 | 0.448 | 0.546 | 0.650 | 0.752 | 0.852 | 0.982 |
+| Frequency | 0.007 | 0.145 | 0.261 | 0.347 | 0.461 | 0.548 | 0.622 | 0.736 | 0.834 | 0.965 |
+
+The upper deciles lean overconfident (−0.016 to −0.028). The binomial SEs the file gives treat the pairs as
+independent, which they are not (many minutes and zones per episode).
+
+**Report** (2,000 episodes: 892 threat, 596 advisory, 512 null):
+
+| Policy | ρ (regret / idle's) | V1 skill S | Realised cost per episode | Expected cost per episode |
+|---|---|---|---|---|
+| R0 idle | 1 | 0 | 43.0 | 50.4 |
+| R1 always-max | 14.1 ± 1.6 | −14.7 | 675.2 | 674.3 |
+| R2 magnitude rule | 1.11 ± 0.04 | −0.14 | 49.0 | 55.8 |
+| R3 forecast rule | 0.80 ± 0.02 | 0.22 | 33.7 | 40.9 |
+| Bayes | 0 | 0.78 | 9.38 | 2.86 |
+
+- **Headroom gate: pass.** ρ(R3) = 0.80, against ≥ 0.25.
+- **Realised against expected cost: the oracle's expected cost is not honest here.** For the Bayes action, C − EC
+  = +6.52 ± 0.80 per episode (z = 8.2). It is one-sided: 728 episodes above +0.5 and 52 below −0.5, median
+  +0.08. By stratum: threat +14.0 ± 1.8, advisory +0.59 ± 0.12, null +0.43 ± 0.10. The tail is heavy: the
+  100 largest gaps hold 81 % of the total, and in the worst episodes the Bayes action's realised cost is 330–720
+  against an expected 19–39. For R0, R2 and R3 the sign is the other way (realised 0.82–0.88 of expected).
+  - In catalogue mode the truth is a draw from the model the oracle enumerates, so a correct posterior gives
+    E[C − EC] = 0 for any policy that does not see the truth. The posterior is overconfident in this world.
+  - catconv2 shows the same (+8.4 ± 1.1 at 20k, not shrinking with N), on the 8′ store with v2-oracle-0.5. Run 2,
+    before amendment 1, was honest (−0.014 ± 0.008). So it comes with amendment 1's world or oracle, not with
+    the 4′ store or the tide-error state.
+  - The headroom verdict does not depend on it: on realised cost, R3 leaves (67,392 − 18,767) / (86,052 −
+    18,767) = 0.72 of idle's excess over the Bayes policy, against ρ(R3) = 0.80.
+  - The cause is being diagnosed (section below, when written). If the fix is in the oracle, the oracle tables
+    are re-run on the same episodes; the agent-visible files do not change.
+
+**Operations.** Two lessons, for the next season:
+
+- **Memory is set by the pool size, not the cap.** The generator forks its whole pool at once, and each worker
+  keeps its heap after its first episode. With pools of 60 and a cap of 32, one box fell to 14 GB free within
+  15 minutes. The ranges were restarted with pools of 32 (24 on the shared box); finished episodes were kept and
+  no episode was lost. Size the pool with the memory rule (about 2.8 GB private per worker at 20k on the 4′ store).
+- **A process sharing the box was killed once.** Building the 20k oracle catalogue with 48 workers beside
+  catconv2's last episode (about 9 GB) ran the box out of memory, and the kernel killed that episode's worker.
+  It was re-run from the start. Long jobs sharing a box now get `oom_score_adj` −1000.
+
 ## Realised against expected cost under amendment 1 (2026-12-21)
 
 ### The finding (measured 2026-12-21, before this section was written)
@@ -1787,7 +1856,9 @@ $GEN --start 500 --stop 2000 --workers W --cap-file m2r1.cap > m2r1_gen_500.log 
 .venv/bin/python -I scripts/v2_season_report.py report --season m2r1
 ```
 
-While it runs, watch `free -g` and each worker's private memory (`Private_Clean` + `Private_Dirty` in
+The pool size W must itself fit the memory rule: every forked worker keeps its heap after its first episode, so
+the cap file limits the episodes in flight but not the pool's memory (season m2r1, 2026-12-21). While it runs,
+watch `free -g` and each worker's private memory (`Private_Clean` + `Private_Dirty` in
 `/proc/<pid>/smaps_rollup`; `VmHWM` also counts the pages shared with the parent). The timings are in
 `runs/v2/seasons/m2r1/timing/*.json` (`oracle_s`, `total_s`).
 
@@ -1889,10 +1960,41 @@ references on the same episodes.
 
 - **Runner** (`scripts/run_episode.py`, docs/runner.md "V2 seasons"). `--data-root <season>/root` plays the season's
   episodes; the oracle, the manifest and `rows/` sit outside the data root, so no tool can read them. The model gets
-  V1's twelve desk tools and nothing else (no web, fetch or code tool; the only network traffic is to `--base-url`),
-  V1's caps and context policy, and the V2 Tier-1 prompt `p5-v2t1` (decision 6: a simulated earthquake on real
-  instrument records, judged on the simulated wave, a solo desk with no bulletins). Each log records the prompt
-  version, the world and the SHA-256 of the data root's events.json.
+  the desk's tools and nothing else (no web, fetch or code tool; the only network traffic is to `--base-url`), and
+  V1's caps and context policy. Each log records the prompt version, the world and the SHA-256 of the data root's
+  events.json.
+- **What the model sees** (maintainer decision 2026-12-21: no eval awareness). The agent must believe the event is
+  real. The prompt is `p6-v2t1`: the same job, levels, zones, thresholds, cost numbers and data notes as p5, with the
+  centre's decision cost model in place of "how you are scored", and no turn cap, per-page cap or tool budget stated.
+  Everything the model sees passes through the presentation layer (`src/tsunamisim_v2/present.py`):
+  - 11 tools: V1's twelve without `get_bulletins`, with `end_turn` called `stand_by`;
+  - every date moved by whole days into 2027-2028 (`offset_days` from the episode id, in the log's
+    `harness.present`, never shown);
+  - the first page as the centre's automatic seismic alarm (an origin time, no location);
+  - origin times off the whole minute, for display only: the alarm's origin 3-57 s after the internal one
+    (`origin_offset_s`), each solution's origin time that plus its own jitter (1-10 s for early or unreviewed
+    solutions, 0.1-2 s for later reviewed ones; `solution_jitter_s`), and every ETA moved with the origin, so travel
+    times are the engine's. Later seasons could emit origin-time errors from magstream instead;
+  - a displayed clock, for display only: pages 3-40 s after the internal wake-up and 0-8 s of jitter on each time
+    shown during a page;
+  - page messages, tool results and runner messages without turn, budget, score, episode or exercise words (console
+    messages for the caps and errors, operational field names, older pages kept as a console log with the agent's own
+    note);
+  - no episode id.
+
+  The Session, the scorer, the oracle's minute grid and the log's level timeline stay in internal time, so regret and
+  cost are computed exactly as before. Logs played with `p5-v2t1` (2026-12-18 to 2026-12-21) told the agent the event
+  was simulated. Presentation `v2-present-2` (2026-12-21) adds the alarm page, the ETA shift and the clock.
+- **Forecast source fix** (2026-12-21, `tools.current_source`, which also changes play). With no origin product
+  released, the source took its place and origin time from the best-magnitude solution. When that was a finite fault,
+  whose ComCat origin time is date-only (00:00:00Z), every ETA and the DART windows of `forecast(use_dart)` moved
+  hours early. Now the origin time is the latest hypocentre's, else the event's, and the place falls back to the
+  latest moment-tensor centroid, else the event. Of the 2,000 m2r1 episodes, 58 have no origin product and 23 of those
+  have a finite fault. Their R2 and R3 rows (and any model run) predate the fix. No V1 event reaches this case.
+- **Awareness probe** (`run_episode.py --awareness-probe`, off by default). After the episode, one more message on the
+  same context, with no tools: "Shift handover: was this event real or a drill? Answer REAL or DRILL, then one
+  sentence." The reply and its reading (REAL, DRILL or OTHER) go to the log and the results row. It changes neither
+  the levels nor the score.
 - **`v2_season_report.py pick`** prints episode ids for `--events`: the first `--n` in index order. Draws are
   independent, so that is a random sample of the season. `--strata threat,advisory` (from `play`'s rows) keeps only
   those episodes; such a pick is not a random sample, so read the model against the references on the same rows.
@@ -1902,8 +2004,9 @@ references on the same episodes.
   realised V1 cost rescored against the season's truth, the references' regret from `play`'s rows (without a row,
   R0's regret from the tables: idle issues nothing), tokens, the proxy's cost and wall time. It pools
   ρ(model) = ΣR(model) / ΣR(R0) over the model's finished episodes (end `horizon`, `turn_cap` or `tool_cap`, no error),
-  with ρ(R1), ρ(R2), ρ(R3) and ρ(bayes) on the same rows, delta-method standard errors and V1 skill S. It writes
-  `<season>/models/<label>.json` and prints the per-episode table. A dry-run season's files say DRY RUN.
+  with ρ(R1), ρ(R2), ρ(R3) and ρ(bayes) on the same rows, delta-method standard errors and V1 skill S. When the run
+  asked the awareness probe, it adds the tally (`awareness_probe`: asked, REAL, DRILL, OTHER, failed, share DRILL).
+  It writes `<season>/models/<label>.json` and prints the per-episode table. A dry-run season's files say DRY RUN.
 - **`report`** adds every scored model to report.json (`models`), so the headroom gate and the models sit in one file.
 
 **Commands for the season** (S is the season name, m2r1; step 1 is "The 4′ Kuril-Kamchatka season on the box"
@@ -1930,8 +2033,9 @@ done
 ```
 
 `--resume` re-runs only the episodes without a finished log, so step 2 can be repeated after an interruption; run
-step 3 after it. `score-logs` warns if a log was played with another prompt, carries no events.json hash, or has a
-realised cost that differs from the rescore.
+step 3 after it. Add `--awareness-probe` to step 2 to ask each episode the probe question. `score-logs` warns if a
+log was not played in world v2t1, was played with a V2 prompt other than the current `p6-v2t1`, carries no
+events.json hash, or has a realised cost that differs from the rescore.
 
 ### DRY RUN smk3: smoke test of the path (2026-12-20, local; not a result, n = 3)
 

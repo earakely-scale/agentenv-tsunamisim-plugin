@@ -9,10 +9,12 @@ observed records, and the rest from one source (Iquique) and low signal. The rec
 
 ## What V2 is
 
-V2 keeps V1's seat: the agent is the PTWC duty scientist. It also keeps V1's twelve tools, their per-minute costs
-and V1's scorer. What changes is where the events come from. V2 adds **synthetic oceans**: earthquakes drawn from a
-**published prior**, propagated by physics we control, and recorded on **real days** (real tides, real noise
-windows, real DART and gauge uptime).
+V2 keeps V1's seat: the agent is the PTWC duty scientist. It also keeps V1's tools, their per-minute costs and V1's
+scorer. V1 has twelve tools. A V2 synthetic episode (world `v2t1`) shows the agent 11: no `get_bulletins`, and
+`end_turn` is called `stand_by`. What changes is where the events come from. V2 adds **synthetic oceans**:
+earthquakes drawn from a **published prior**, propagated by physics we control, and recorded on **real days** (real
+tides, real noise windows, real DART and gauge uptime). The agent is not told that a V2 event is synthetic (decision
+of 2026-12-21, below).
 
 Because the prior is published and the physics is ours, the **information-feasible Bayes action** is exact. That is
 the best levels any policy could issue at each minute, given everything released up to that minute. Each episode can
@@ -435,6 +437,20 @@ rewritten when M2 starts.
 - **Cascadia** is extended north to about 50.5°N with McCrory et al. 2012. The other M3 coverage limits stand.
 - **M3 compute** past "about a day" (about 168 box-hours) is approved.
 
+**Maintainer decision, 2026-12-21: no eval awareness in V2 synthetic episodes.**
+- The agent must believe a V2 event is real. Nothing it sees says the event is simulated, scored, capped or an
+  exercise, and nothing names the episode.
+- Everything published (replays, the dataset, the Space) stays marked simulated. The dataset card states that agents
+  are not told.
+- V1's historical replays keep their replay framing. V1's prompt, tools and outputs are unchanged, byte for byte
+  (`tests/test_v2_present.py`).
+- National-centre traffic (bulletins) is V3.
+- How it is built: the prompt `p6-v2t1` and the presentation layer `src/tsunamisim_v2/present.py` (11 tools, dates
+  moved by whole days into 2027-2028, origin times off the whole minute, console words), applied by
+  `scripts/run_episode.py`. The Session, the scorer and the logs stay in internal time. `tools.call_tool` takes an
+  optional map of offered tool names, so `stand_by` runs as `end_turn`. An optional probe (`--awareness-probe`) asks
+  the agent after each episode whether the event was real or a drill. Details: `docs/runner.md`, "V2 seasons".
+
 1. **Tier-1 truth.** Truth is the noise-free synthetic wave times a known site term. Agents see noisy observations.
 2. **and 3. The M1 gate is redefined to test the propagation physics, not the USGS seismic sources.**
    - **(a) Sources.** For each event, slip is re-inverted on the event's USGS fault geometry with tsunami data,
@@ -459,7 +475,8 @@ rewritten when M2 starts.
    exists, and flagged.
 5. **ρ.** ρ(π) = E[R(π)] / E[R(idle)], as above: confirmed.
 6. **Bulletins.** Synthetic episodes in the M2 slice carry no bulletins (a solo desk, said in the prompt).
-   Doctrine-bot bulletins come at M3.
+   Doctrine-bot bulletins come at M3. Since 2026-12-21 the prompt no longer says so, `get_bulletins` is not offered,
+   and national-centre traffic is V3 (decision of 2026-12-21, above).
 7. **Zones.** No new forecast zones for now.
 8. **Truth and oracle.** Truth comes from the continuous prior (fresh slip draws), not from the catalogue. The oracle
    uses the published catalogue as an importance-sampling/SMC proposal with continuous refinement, certified by
