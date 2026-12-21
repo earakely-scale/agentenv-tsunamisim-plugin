@@ -19,7 +19,10 @@ src/tsunamisim_core/logs.py) and writes, under --out:
 The residual is the truth residual (tsunamisim_core.truth.residual): CO-OPS gauges are de-tided with CO-OPS's
 prediction, other gauges with the whole-window harmonic fit stored in truth.json (`tide_models`), falling back to the
 agent's pre-event tide when no fit is stored. When the same (event, tag) appears in several run folders, the last one
-given wins. --rescore scores every log again with the current truth (tsunamisim_core.logs.rescore_log)."""
+given wins. --rescore scores every log again with the current truth (tsunamisim_core.logs.rescore_log).
+
+V2: --config hub/v2/release.json builds the V2 Space instead (scripts/hub_space_v2.py): replays of simulated Tier-1
+episodes with what the agent saw and the oracle's posterior, beside the real-event track's replays."""
 
 from __future__ import annotations
 
@@ -876,7 +879,9 @@ def build(run_dirs: list[Path], out: Path, data_root=None, rescore: bool = False
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("runs", nargs="+", help="run folders, each with episodes/*.json")
+    ap.add_argument("runs", nargs="*", help="run folders, each with episodes/*.json")
+    ap.add_argument("--config", help="V2: a release config (hub/v2/release.json); the runs come from it")
+    ap.add_argument("--allow-placeholders", action="store_true", help="V2: accept a config with {{PLACEHOLDERS}} left")
     ap.add_argument("--out", default=str(ROOT / "build" / "hf-space"))
     ap.add_argument("--data-root")
     ap.add_argument("--rescore", action="store_true", help="score every log again with the current truth")
@@ -885,6 +890,22 @@ def main(argv=None) -> int:
     ap.add_argument("--default-event", default=DEFAULT_EVENT)
     a = ap.parse_args(argv)
     labels = dict(x.split("=", 1) for x in a.label)
+    if a.config:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import hub_seasons as HSN
+        import hub_space_v2 as V2
+
+        cfg = HSN.load_config(a.config, a.allow_placeholders)
+        cfg["labels"] = {**cfg["labels"], **labels}
+        res = V2.build(cfg, Path(a.out), not a.no_isochrones)
+        sz = sorted(res["sizes"].values())
+        print(json.dumps({"out": a.out, "replays": len(sz), "default": res["index"]["default"],
+                          "max_bytes": sz[-1], "median_bytes": sz[len(sz) // 2], "total_bytes": sum(sz),
+                          "fidelity_differ": {r["file"]: r["fidelity_differ"] for r in res["index"]["runs"]
+                                              if r.get("fidelity_differ")}}))
+        return 0
+    if not a.runs:
+        ap.error("give run folders, or --config")
     res = build([Path(r) for r in a.runs], Path(a.out), a.data_root, a.rescore, not a.no_isochrones, labels,
                 a.default_event)
     sz = sorted(res["sizes"].values())

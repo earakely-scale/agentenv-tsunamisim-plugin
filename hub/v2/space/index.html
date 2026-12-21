@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TsunamiSimEnv replays</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8C%8A%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>TsunamiSimEnv <span class="ver">replays</span></h1>
+    <p class="sub">Replays of an AI duty scientist at the PTWC desk: simulated tsunami events recorded on real days of real buoys and tide gauges, and real Pacific earthquakes replayed on their real clock. A research simulation, not a warning service.</p>
+  </div>
+  <div class="pickers">
+    <label>Event <select id="pickEvent"></select></label>
+    <label>Player <select id="pickPlayer"></select></label>
+  </div>
+</header>
+
+<div id="simBanner" class="banner" hidden></div>
+
+<main class="grid">
+  <section class="mapwrap">
+    <canvas id="map" role="img" aria-label="Pacific map: each forecast zone coloured by the level in effect at the current replay time"></canvas>
+    <div class="legend">
+      <span><i class="lv0"></i>no threat</span><span><i class="lv1"></i>advisory 0.3–1 m</span>
+      <span><i class="lv2"></i>warning 1–3 m</span><span><i class="lv3"></i>major &gt;3 m</span>
+      <span><i class="ring"></i>outer ring: the level the zone's truth called for (after the wave arrived)</span>
+    </div>
+    <div id="clock" class="clock"></div>
+  </section>
+
+  <aside class="side">
+    <div class="card score" id="score"></div>
+    <div class="card"><h3>Desk log <span class="note">(the log's own words and times)</span></h3><ol id="log" class="log"></ol></div>
+  </aside>
+
+  <section class="card chartwrap">
+    <div class="charthead"><h3 id="chartTitle">Tide gauge</h3><span class="note">Click a zone on the map to see its gauge. Shaded band: the level the player had in effect.</span></div>
+    <canvas id="chart" role="img" aria-label="De-tided water level at the selected zone's gauge, with the 0.3, 1 and 3 m thresholds and the level in effect"></canvas>
+  </section>
+
+  <section class="card chartwrap" id="postCard" hidden>
+    <div class="charthead"><h3 id="postTitle">The oracle's posterior</h3><span class="note" id="postNote"></span></div>
+    <canvas id="post" role="img" aria-label="Probability of reaching 0.3, 1 and 3 m at the selected zone given everything released so far, with the Bayes action's level and the player's level"></canvas>
+    <div class="legend inline"><span><i class="lv1"></i>P(≥ 0.3 m)</span><span><i class="lv2"></i>P(≥ 1 m)</span><span><i class="lv3"></i>P(≥ 3 m)</span><span>strips: the Bayes action's level, then the player's</span></div>
+  </section>
+
+  <section class="card timeline">
+    <button id="play" class="play" aria-label="Play">Play</button>
+    <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Replay time">
+    <select id="speed" aria-label="Replay speed"><option value="60">1 min/s</option><option value="300" selected>5 min/s</option><option value="900">15 min/s</option></select>
+  </section>
+
+  <section class="card agent" id="agentCard" hidden>
+    <div class="charthead"><h3>What the agent saw</h3><span class="note" id="agentNote"></span></div>
+    <ol id="pages" class="pages"></ol>
+  </section>
+
+  <section class="card compare">
+    <h3>Every player on this event</h3>
+    <table id="cmp"></table>
+    <p class="note" id="cmpNote"></p>
+    <p class="note weights"><strong>Weights:</strong> costs are in deaths-equivalent, from each zone's measured cost of a needless warning hour and of a missed threat (decision D2, adopted); outside review is welcome.</p>
+  </section>
+
+  <section class="card prompt" id="promptCard" hidden>
+    <details><summary id="promptSummary">The system prompt and tools as the agent saw them</summary>
+      <pre id="promptText" class="pre"></pre>
+      <ul id="promptTools" class="tools"></ul>
+    </details>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Code: <a href="https://github.com/earakely-scale/agentenv-tsunamisim-plugin">github.com/earakely-scale/agentenv-tsunamisim-plugin</a> (Apache-2.0) · Seasons, oracle tables, runs and tasks: <a href="https://huggingface.co/datasets/earakely-scale/TsunamiSimEnv-AgentEnv">the dataset</a> · Built on the <a href="https://www.agentenvframework.com">AgentEnv Framework</a>. Sea-level data: NOAA CO-OPS (public domain) and IOC SLSMF (CC BY-NC 4.0, DOI 10.14284/482); DART: NOAA NDBC; earthquakes: USGS ComCat; fault geometry: USGS Slab2; warning products: NWS via the Iowa Environmental Mesonet; bathymetry: NOAA NCEI ETOPO 2022; coastlines: Natural Earth. No agency endorses this work. Simulated events never happened. A simulation, not a warning service.</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

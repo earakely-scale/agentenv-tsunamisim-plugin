@@ -1,0 +1,513 @@
+"""The V2 Hugging Face Space: replays of simulated Tier-1 episodes, with what the agent saw and the oracle's
+posterior, beside replays of the real-event track. Nothing is uploaded. Run through scripts/hub_space.py:
+
+    .venv/bin/python scripts/hub_space.py --config hub/v2/release.json [--out build/hf-space] [--no-isochrones]
+
+Writes, under --out: the viewer (hub/v2/space/index.html, style.css, app.js), data/land.json, data/index.json,
+data/prompts.json (each season's system prompt and tools as the agent saw them), data/replays/<id>__<tag>.json and
+README.md with the Space front matter (docs/hub.md, "V2").
+
+A simulated replay (schema tsunamisim-replay/2, ``simulated: true``) has everything a real-event replay has (the
+zones with the simulated truth, the levels, the received gauge record at each zone gauge, isochrones, the desk log
+in the log's internal words, the score) plus:
+
+- ``agent_view``: the pages and console results as the agent saw them, rebuilt by playing the log's calls again
+  through a fresh Session and the presentation layer (tsunamisim_v2.present): dates moved, console words, the
+  displayed clock. ``fidelity`` counts the calls whose re-run output differs from the logged one (0 when the session
+  is unchanged); ``matches_log_present`` compares the rebuilt presentation record with the log's ``harness.present``
+  (None when the log has none: it was played before the presentation layer, and the view shows what the current
+  layer would have shown).
+- ``oracle``: P(Y >= 0.3 m), P(Y >= 1 m), P(Y >= 3 m) at each zone (integer percent, 5-min steps, zones whose
+  largest probability reaches 5%), and the Bayes action's level changes.
+- ``regret``: the player's regret R against the Bayes action, idle's R(R0), and R per zone.
+- ``compare``: every reference's regret and cost on the episode (the season's play rows) and every model's.
+
+A season is read only through scripts/hub_seasons.py, from its public view."""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import hub_seasons as HSN
+import hub_space as HS
+
+from tsunamisim_core import data as D
+
+VIEWER = ROOT / "hub" / "v2" / "space"
+VIEWER_FILES = ("index.html", "style.css", "app.js")
+POST_STEP_S = 300
+POST_MIN = 0.05
+RESULT_CHARS = 700
+SCHEMA = "tsunamisim-replay/2"
+REF_NAMES = {"R0": "R0 idle (reference)", "R1": "R1 always level 3 (reference)", "R2": "R2 magnitude rule (reference)",
+             "R3": "R3 forecast rule (reference)", "bayes": "Bayes action (the oracle)"}
+
+
+def rnd(x, nd=3):
+    v = HS.rnd(x, nd)
+    return v + 0.0 if isinstance(v, float) else v          # no -0.0 in a table
+
+
+# ---------------------------------------------------------------- what the agent saw
+
+def agent_view(root: Path, log: dict, origin: float) -> dict:
+    """Play the log's calls again through a fresh Session and the presentation layer, page by page."""
+    from tsunamisim_core.logs import truncate
+    from tsunamisim_core.session import Session
+    from tsunamisim_core.tools import call_tool
+    from tsunamisim_v2 import present as PRES
+
+    eid = log["event"]["event_id"]
+    s = Session(eid, root, dict(log.get("settings") or {}))
+    pres = PRES.Presenter(s)
+    pages, n_calls, bad, first_bad = [], 0, 0, None
+    for t in log.get("turns", []):
+        if s.done:
+            break
+        w = s.wakes[-1]
+        if w["turn"] != t["turn"] or w["t_utc"] != t["t_utc"]:
+            bad += 1
+            first_bad = first_bad or f"page {t['turn']}: the session woke at {w['t_utc']}, the log at {t['t_utc']}"
+            break
+        text = pres.digest(s, w)
+        agent = t.get("agent") or {}
+        page = {"turn": t["turn"], "t": HS.rel(origin, t["t_utc"]), "shown_utc": pres.page_utc, "text": text,
+                "requests": [], "notes": [HS.trim(x, 900) for x in agent.get("text") or [] if x and x.strip()]}
+        console = []
+        if agent.get("nudges"):
+            console.append(f"{PRES.NUDGE} (x{agent['nudges']})")
+        calls = t.get("calls") or []
+        for i, c in enumerate(calls):
+            last = i == len(calls) - 1
+            if c["name"] == "end_turn" and last and (agent.get("implicit_end_turn") or agent.get("forced_end_turn")):
+                call_tool(s, "end_turn", {})
+                console.append(PRES.NOTE_IMPLICIT_END if agent.get("implicit_end_turn") else PRES.NOTE_FORCED_END)
+                continue
+            # a logged end_turn that ran is the agent's stand_by; one with an error is the agent writing the V1 name
+            ran_ok = not (isinstance(c.get("output"), dict) and "error" in c["output"])
+            shown = PRES.STAND_BY if c["name"] == "end_turn" and ran_ok else c["name"]
+            before = len(s.calls)
+            out, _ran = pres.call(s, shown, c.get("args") or {})
+            n_calls += 1
+            if len(s.calls) == before or truncate(s.calls[-1]["output"]) != c.get("output"):
+                bad += 1
+                first_bad = first_bad or f"page {t['turn']}, request {i + 1} ({c['name']}): output differs from the log"
+            res = json.dumps(out, separators=(",", ":"), ensure_ascii=False)
+            page["requests"].append({"name": shown, "args": c.get("args"),
+                                     "result": res if len(res) <= RESULT_CHARS else res[:RESULT_CHARS] + " …"})
+        if console:
+            page["console"] = console
+        pages.append(page)
+    logged = (log.get("harness") or {}).get("present")
+    rec = pres.record()
+    return {"present_version": PRES.PRESENT_VERSION, "world": PRES.WORLD,
+            "present_record_in_log": logged is not None,
+            "matches_log_present": None if logged is None else logged == rec,
+            "offset_days": rec["offset_days"], "alarm_origin_utc": pres.text(pres.origin_iso),
+            "fidelity": {"calls": n_calls, "differ": bad, "first": first_bad},
+            "note": (None if logged is not None else
+                     "This log was played before the presentation layer existed: the pages below are what the current "
+                     "layer shows for the same calls, not necessarily what the model saw."),
+            "pages": pages}
+
+
+def prompt_of(root: Path, eid: str) -> dict:
+    from tsunamisim_core.prompt import PROMPT_VERSIONS, system_prompt
+    from tsunamisim_core.session import Session
+    from tsunamisim_v2 import present as PRES
+
+    s = Session(eid, root)
+    pres = PRES.Presenter(s)
+    return {"prompt_version": PROMPT_VERSIONS[PRES.WORLD], "present_version": PRES.PRESENT_VERSION,
+            "system_prompt": pres.text(system_prompt(s.zones, s.settings, 40, context_note=True, world=PRES.WORLD)),
+            "tools": [{"name": t["function"]["name"], "description": t["function"]["description"]}
+                      for t in pres.tool_specs()]}
+
+
+def log_issues(log: dict) -> list[str]:
+    """Why a model log may not stand for the current V2 episode (a release build refuses any)."""
+    from tsunamisim_core.prompt import PROMPT_VERSIONS
+    from tsunamisim_v2 import present as PRES
+
+    hz = log.get("harness") or {}
+    out = []
+    if hz.get("world") != PRES.WORLD:
+        out.append(f"played on world {hz.get('world')!r}, not {PRES.WORLD}")
+    elif hz.get("prompt_version") != PROMPT_VERSIONS[PRES.WORLD]:
+        out.append(f"played with prompt {hz.get('prompt_version')}, not the current {PROMPT_VERSIONS[PRES.WORLD]}"
+                   + (": p5-v2t1 told the agent the event was simulated" if hz.get("prompt_version") == "p5-v2t1"
+                      else ""))
+    if not hz.get("present"):
+        out.append("the log records no presentation (played before the presentation layer)")
+    elif (hz["present"] or {}).get("version") != PRES.PRESENT_VERSION:
+        out.append(f"presentation {(hz['present'] or {}).get('version')}, not the current {PRES.PRESENT_VERSION}")
+    return out
+
+
+# ---------------------------------------------------------------- the oracle and regret
+
+def oracle_block(stage: Path, eid: str, origin: float, logs: list[dict]) -> tuple[dict, dict, dict]:
+    """(oracle block, idle regret, {tag: regret of that log}) for one episode."""
+    from tsunamisim_v2 import oracle as O
+    from tsunamisim_v2 import regret as RG
+
+    res = O.read_result(stage / "oracle" / f"{eid}.npz")
+    zones = D.load_zones(stage / "root")
+    zone_ids = [z["zone_id"] for z in zones]
+    if zone_ids != res.zone_ids:
+        raise SystemExit(f"{eid}: zones.json order differs from the oracle's zones")
+    ec = res.ec(O.Weights.from_zones(zones, zone_ids))
+    bl = O.bayes_levels(ec)
+    tg = np.asarray(res.t_grid, np.float64)
+    idx = np.arange(0, tg.size, max(1, POST_STEP_S // 60))
+    p = np.asarray(res.tables["p"], np.float64)
+    post = {}
+    for z, zid in enumerate(zone_ids):
+        if p[z].max() >= POST_MIN:
+            post[zid] = [[int(round(100 * float(v))) for v in p[z, k, idx]] for k in range(3)]
+    bayes = {}
+    for z, zid in enumerate(zone_ids):
+        row = bl[z]
+        if row.max() == 0:
+            continue
+        ch = [[int(round(tg[0] - origin)), int(row[0])]]
+        for j in np.flatnonzero(np.diff(row)) + 1:
+            ch.append([int(round(tg[j] - origin)), int(row[j])])
+        bayes[zid] = ch
+    idle = RG.regret_of_levels(ec, np.zeros((ec.shape[0], ec.shape[2]), np.int8))
+    regs = {}
+    for lg in logs:
+        r = RG.log_regret(lg, ec, zone_ids, tg)
+        regs[lg["tag"]] = {"R": r["R"], "EC": r["EC_policy"], "EC_bayes": r["EC_bayes"],
+                           "per_zone": {zid: float(v) for zid, v in zip(zone_ids, r["per_zone"], strict=True)}}
+    blk = {"version": res.meta.get("oracle_version"), "mode": res.meta.get("mode"), "step_s": POST_STEP_S,
+           "t0": int(round(tg[0] - origin)), "thresholds_m": [0.3, 1.0, 3.0], "p": post, "bayes_levels": bayes,
+           "note": "P(Y >= threshold) at each zone given everything released by that minute (Y: half-swing H2 for "
+                   "0.3 m, crest Z for 1 and 3 m); percent; zones whose largest probability reaches 5%"}
+    return blk, {"R": idle["R"], "EC": idle["EC_policy"]}, regs
+
+
+# ---------------------------------------------------------------- one simulated event
+
+def sim_context(root: Path, eid: str, t_end: float, with_isochrones: bool) -> dict:
+    """The zones with the simulated truth (noise-free: the wave the scorer judges), the received record of each zone
+    gauge (de-tided as the agent's tools de-tide it), isochrones from the true epicentre."""
+    ev = D.get_event(root, eid)
+    origin = D.iso_to_epoch(ev["origin_utc"])
+    truth = D.load_truth(root, eid) or {"zones": {}}
+    zones, series = [], {}
+    for z in D.load_zones(root):
+        zid = z["zone_id"]
+        zt = truth["zones"].get(zid) or {}
+        gauge = (z.get("gauges") or [None])[0]
+        tz = D.iso_to_epoch(zt["T_z"]) if zt.get("T_z") else None
+        row = {"id": zid, "name": z["name"], "lat": z["lat"], "lon": z["lon"], "region": z["region"],
+               "country": z.get("country"), "gauge": gauge, "eta": None if tz is None else round(tz - origin)}
+        if zt.get("observed"):
+            te = zt.get("T_end") or {}
+            row["truth"] = {"observed": True, "H2": rnd(zt.get("H2")), "Z": rnd(zt.get("Z")),
+                            "level": HS.truth_level(zt.get("H2"), zt.get("Z")), "T_z": HS.rel(origin, zt.get("T_z")),
+                            "T_end": {k: HS.rel(origin, te.get(k)) for k in ("0.3", "1", "3")},
+                            "censored": bool(zt.get("censored")), "simulated": True}
+            if gauge:
+                s = HS.gauge_series(root, eid, gauge, origin, tz if tz is not None else origin, t_end, None)
+                if s is not None:
+                    s["detide"] = "received record, de-tided as the agent's tools do"
+                    series[zid] = s
+        else:
+            row["truth"] = {"observed": False, "level": 0, "T_z": None, "reason": zt.get("reason") or "not scored"}
+        zones.append(row)
+    iso = HS.event_isochrones(ev, t_end) if with_isochrones else []
+    return {"event": ev, "origin": origin, "zones": zones, "series": series, "isochrones": iso}
+
+
+def sim_compare(row: dict | None, logs: list[dict], regs: dict, labels: dict) -> list[dict]:
+    out = []
+    for p, v in ((row or {}).get("policies") or {}).items():
+        out.append({"tag": p, "name": REF_NAMES.get(p, p), "kind": "reference", "R": rnd(v["R"], 4),
+                    "C": rnd(v["C"], 4), "fa": rnd(v.get("fa"), 4),
+                    "miss": rnd(v["C"] - v["fa"], 4) if v.get("fa") is not None else None,   # C = miss + fa
+                    "fa_zone_hours": rnd(v.get("fa_zone_hours"), 2),
+                    "S": rnd(1.0 - v["C"] / v["C_idle"], 4) if v.get("C_idle") else None,
+                    "n_products": v.get("n_products"), "end_reason": v.get("end_reason")})
+    for lg in logs:
+        sc = lg.get("score") or {}
+        p = HS.player_info(lg, labels)
+        out.append({"tag": p["tag"], "name": p["name"], "kind": p["kind"], "R": rnd(regs[lg["tag"]]["R"], 4),
+                    "C": rnd(sc.get("C"), 4), "miss": rnd(sc.get("miss"), 4), "fa": rnd(sc.get("fa"), 4),
+                    "fa_zone_hours": rnd(sc.get("fa_zone_hours"), 2), "S": rnd(sc.get("S_event"), 4),
+                    "n_products": len(lg.get("products") or []), "end_reason": lg.get("end_reason")})
+    return out
+
+
+def sim_label(ev: dict, season: str, label: str) -> str:
+    zone = (ev.get("place") or "").split(" subduction zone")[0].split(" (")[0] or ev["name"]
+    tag = " · DRY RUN" if label == "DRY RUN" else ""
+    return f"Simulated · {zone}, M{ev.get('mw_final')} · season {season}{tag}"
+
+
+# ---------------------------------------------------------------- README
+
+README = """---
+title: TsunamiSimEnv
+emoji: 🌊
+colorFrom: blue
+colorTo: indigo
+sdk: static
+app_file: index.html
+pinned: false
+license: cc-by-nc-4.0
+short_description: Replays of an AI duty scientist at a tsunami warning desk
+---
+
+# TsunamiSimEnv · the PTWC desk, replayed
+
+An AgentEnv environment in which the agent plays the duty scientist at the Pacific Tsunami Warning Center (PTWC).
+Earthquake solutions, DART deep-ocean buoys and tide gauges arrive on a virtual clock, and the agent keeps a threat
+level (none, advisory, warning, major warning) in effect for each of {n_zones} coastal zones.
+
+**Most replays here are of simulated events.** The earthquakes and tsunamis of the simulated seasons never happened:
+each is drawn from a published prior for one subduction zone, propagated by linear long-wave physics, and recorded on
+a real day's gauge and DART records (real tides, noise and outages). **The agent playing was not told the event was
+simulated**: what it saw passes through a presentation layer that moves dates into 2027-2028 and speaks in console
+words, so that its behaviour is not that of a model that knows it is being tested. Each simulated replay shows both
+what the logs record and what the agent saw. The real-event replays rebuild real Pacific earthquakes from archived
+data on their real clock; there the agent is told it is a replay.
+
+**This Space holds replays only.** Nothing here calls a model or issues anything. TsunamiSimEnv is a research
+simulation, not a warning service and not for operational use.
+
+## What you see
+
+- **The map:** each zone coloured by the level the player had in effect; after the wave reached the zone, an outer
+  ring in the colour the zone's truth called for. Pale lines are 1-hour travel-time isochrones.
+- **The tide gauge:** click a zone. The line is the de-tided water level at its gauge, with the 0.3, 1 and 3 m
+  thresholds and the player's level as a shaded band. On simulated events it is the record the agent received
+  (a real day's record plus the simulated wave); the truth is the noise-free simulated wave.
+- **The oracle's posterior** (simulated events): at the selected zone, the probability of reaching 0.3, 1 and 3 m
+  given everything released so far, with the best level (the Bayes action) and the player's level beneath.
+- **What the agent saw** (simulated events): each page and console result as the agent received them.
+- **The desk log:** every page, request and product in the log's own words, in time order.
+- **Every player on this event:** regret R against the Bayes action (simulated events), cost C and its parts, and
+  skill S = 1 - C / C(idle).
+
+Open a replay directly with `?event=<id>&player=<tag>&t=<seconds after origin>`.
+
+## Players
+
+{players}
+
+{n_replays} replays over {n_events} events: {events}. The default view is {default}.
+
+## How it is scored
+
+On a simulated event the oracle knows the prior and the physics, so it can compute, at every minute, the posterior
+expected cost of each level given everything released by then. A player's **regret** R is the sum over zones and
+minutes of its level's expected cost minus the cheapest level's: 0 for the Bayes action, never negative. A season
+pools it as rho = sum R(player) / sum R(idle), so 0 is the oracle and 1 is doing nothing. The cost itself (in
+deaths-equivalent, de) is the same on both tracks: a missed threat costs what the late warning could no longer
+protect, and a needless warning hour costs what an evacuation there costs (decision D2). Details are in the
+dataset card and in the repository's `docs/CONTRACT-v2.md`.
+
+## Links
+
+- Code, the environment and this viewer: [agentenv-tsunamisim-plugin]({repo}) (Apache-2.0).
+- The seasons, the oracle tables, every run and the leaderboard: [the dataset]({dataset}).
+- Built on the [AgentEnv Framework](https://www.agentenvframework.com).
+
+## Data and attribution
+
+- Simulated events: TsunamiSimEnv's prior and physics on USGS Slab2 fault geometry (public domain), recorded on real
+  days of NOAA CO-OPS (public domain), IOC Sea Level Station Monitoring Facility (UNESCO-IOC / VLIZ,
+  doi:10.14284/482, CC BY-NC 4.0) and NOAA NDBC DART (public domain; some stations owned by other agencies) records.
+- Real events: USGS ComCat (public domain), the gauges and DARTs above, and NWS warning products via the Iowa
+  Environmental Mesonet's text archive.
+- Bathymetry: NOAA NCEI ETOPO 2022 (public domain, doi:10.25921/fd45-gt74). Coastlines: Natural Earth (public domain).
+
+No agency named here is affiliated with this work or endorses it: not NOAA, the NWS, PTWC, NTWC, NDBC, USGS or
+UNESCO-IOC.
+
+## Licence
+
+The replays contain gauge series derived in part from IOC SLSMF data, which are CC BY-NC 4.0, so this Space is
+published under CC BY-NC 4.0 (non-commercial). The viewer code is Apache-2.0 in the GitHub repository.
+"""
+
+
+def readme(index: dict, n_zones: int) -> str:
+    players = {}
+    for r in index["runs"]:
+        players.setdefault(r["tag"], r)
+    lines = []
+    for tag, r in sorted(players.items(), key=lambda kv: HS.player_order(kv[0], kv[1]["kind"], kv[1]["name"])):
+        n = sum(1 for x in index["runs"] if x["tag"] == tag)
+        lines.append(f"- `{tag}`: {r['name']}, {n} event{'s' if n != 1 else ''}")
+    n_sim = sum(1 for e in index["events"] if e["track"] == "simulated")
+    n_real = len(index["events"]) - n_sim
+    evs = f"{n_sim} simulated and {n_real} real"
+    d = index.get("default") or {}
+    lab = next((e["label"] for e in index["events"] if e["id"] == d.get("event")), d.get("event"))
+    pl = next((r["name"] for r in index["runs"] if r["tag"] == d.get("player") and r["event"] == d.get("event")),
+              d.get("player"))
+    return README.format(n_zones=n_zones, players="\n".join(lines) or "-", n_replays=len(index["runs"]),
+                         n_events=len(index["events"]), events=evs, default=f"{lab}, played by {pl}", repo=HS.REPO,
+                         dataset=HS.DATASET)
+
+
+# ---------------------------------------------------------------- build
+
+def _filtered_runs(run_dirs: list[Path], events: list[str] | None, tmp: Path) -> list[Path]:
+    if not events:
+        return run_dirs
+    out = []
+    for rd in run_dirs:
+        d = tmp / "real-runs" / rd.name
+        (d / "episodes").mkdir(parents=True)
+        for p in sorted((rd / "episodes").glob("*.json")):
+            if p.name.split(".")[0] in events:
+                os.symlink(p.resolve(), d / "episodes" / p.name)
+        out.append(d)
+    return out
+
+
+def build(cfg: dict, out: Path, isochrones: bool = True, quiet: bool = False) -> dict:
+    space = cfg.get("space") or {}
+    labels = cfg.get("labels") or {}
+    if out.exists():
+        shutil.rmtree(out)
+    (out / "data" / "replays").mkdir(parents=True)
+    for f in VIEWER_FILES:
+        shutil.copy2(VIEWER / f, out / f)
+    shutil.copy2(ROOT / "hub" / "space" / "data" / "land.json", out / "data" / "land.json")
+    events, runs, sizes, prompts = [], [], {}, {}
+    n_zones = None
+    with tempfile.TemporaryDirectory(prefix="hub-v2-space-") as tmp:
+        tmp = Path(tmp)
+        for spec in cfg["seasons"]:
+            season = HSN.Season(spec)
+            report = HSN.labelled_report(season, cfg)
+            sel = season.select()
+            stage = HSN.stage_public(season, sel, report, tmp / spec.name)
+            label = "DRY RUN" if report.get("dry_run") else "season"
+            rows = {r["episode_id"]: HSN.read_json(stage / "rows" / f"{r['episode_id']}.json") for r in sel}
+            # a model run's label in the config names it here as in the dataset
+            labels_s = {**labels, **{mr.tag: mr.label for mr in spec.model_runs if mr.tag and mr.label}}
+            by_ep: dict[str, list[dict]] = {}
+            for mr in spec.model_runs:
+                for p in sorted((mr.dir / "episodes").glob("*.json")):
+                    lg = json.loads(p.read_text())
+                    if mr.tag and lg["tag"] != mr.tag:
+                        continue
+                    if lg["event"]["event_id"] in rows:
+                        by_ep.setdefault(lg["event"]["event_id"], []).append(lg)
+            want = space.get("simulated_episodes")           # None: every episode with a model log
+            eids = [e for e in (want or [r["episode_id"] for r in sel]) if e in by_ep]
+            if eids:
+                prompts[spec.name] = prompt_of(stage / "root", eids[0])
+            n_zones = n_zones or len(D.load_zones(stage / "root"))
+            for eid in eids:
+                logs = sorted(by_ep[eid], key=lambda lg: lg["tag"])
+                for lg in logs:
+                    issues = log_issues(lg)
+                    if issues and cfg.get("release"):
+                        raise SystemExit(f"{eid} {lg['tag']}: not for a release: {'; '.join(issues)}")
+                ev = D.get_event(stage / "root", eid)
+                origin = D.iso_to_epoch(ev["origin_utc"])
+                t_end = max((HS.rel(origin, lg.get("horizon_utc")) or 86400) for lg in logs)
+                ctx = sim_context(stage / "root", eid, t_end, isochrones)
+                blk, idle, regs = oracle_block(stage, eid, origin, logs)
+                cmp_rows = sim_compare(rows.get(eid), logs, regs, labels_s)
+                for lg in logs:
+                    rep = HS.replay(lg, ctx, cmp_rows, labels_s)
+                    rep["schema"] = SCHEMA
+                    rep["track"] = "simulated"
+                    rep["simulated"] = True
+                    rep["season"] = {"name": spec.name, "zone": spec.zone, "role": spec.role, "label": label}
+                    rep["event"]["split"] = spec.role
+                    rep["oracle"] = blk
+                    rg = regs[lg["tag"]]
+                    rep["regret"] = {"R": rnd(rg["R"], 4), "R_idle": rnd(idle["R"], 4),
+                                     "ratio": rnd(rg["R"] / idle["R"], 4) if idle["R"] > 0 else None,
+                                     "EC": rnd(rg["EC"], 4), "EC_bayes": rnd(rg["EC_bayes"], 4),
+                                     "per_zone": {z: rnd(v, 4) for z, v in rg["per_zone"].items() if v > 1e-9}}
+                    rep["agent_view"] = agent_view(stage / "root", lg, origin)
+                    rep["warnings"] = log_issues(lg)
+                    txt, steps = fit_size(rep)
+                    fname = f"{eid}__{lg['tag']}.json"
+                    (out / "data" / "replays" / fname).write_text(txt + "\n")
+                    sizes[fname] = len(txt.encode())
+                    p = rep["player"]
+                    runs.append({"event": eid, "tag": p["tag"], "name": p["name"], "kind": p["kind"], "file": fname,
+                                 "track": "simulated", "R": rep["regret"]["R"], "C": rep["score"]["C"],
+                                 "S": rep["score"]["S"], "fidelity_differ": rep["agent_view"]["fidelity"]["differ"]})
+                    if steps and not quiet:
+                        print(f"note: {fname} shortened ({steps} step(s))", file=sys.stderr)
+                events.append({"id": eid, "label": sim_label(ev, spec.name, label), "split": spec.role,
+                               "track": "simulated", "season": spec.name})
+                if not quiet:
+                    print(f"{eid}: {len(logs)} replays, {len(ctx['series'])} gauge series", file=sys.stderr)
+        real_runs = (cfg.get("real_track") or {}).get("runs") or []
+        if real_runs and space.get("real_track", True):
+            rd = _filtered_runs(real_runs, space.get("real_events"), tmp)
+            res = HS.build(rd, tmp / "real-space", (cfg.get("real_track") or {}).get("data_root"), False, isochrones,
+                           labels, space.get("real_default_event", HS.DEFAULT_EVENT), quiet=True)
+            for r in res["index"]["runs"]:
+                rep = json.loads((tmp / "real-space" / "data" / "replays" / r["file"]).read_text())
+                rep["track"] = "real"
+                rep["simulated"] = False
+                txt = json.dumps(rep, separators=(",", ":"), ensure_ascii=False)
+                (out / "data" / "replays" / r["file"]).write_text(txt + "\n")
+                sizes[r["file"]] = len(txt.encode())
+                runs.append({**r, "track": "real"})
+            for e in res["index"]["events"]:
+                events.append({**e, "track": "real", "label": f"Real · {e['label']}"})
+    if not runs:
+        raise SystemExit("no replays: no model log on any published simulated episode and no real-event run")
+    d = space.get("default") or {}
+    if not d:
+        sim = [r for r in runs if r["track"] == "simulated" and r["kind"] == "model"]
+        first = sim[0] if sim else runs[0]
+        d = {"event": first["event"], "player": first["tag"]}
+    index = {"title": "TsunamiSimEnv", "default": d, "events": events, "runs": runs,
+             "runs_from": sorted({str(m.dir.name) for s in cfg["seasons"] for m in s.model_runs}),
+             "simulated_note": "Simulated events never happened. The agent was not told they were simulated."}
+    (out / "data" / "index.json").write_text(json.dumps(index, indent=1, ensure_ascii=False) + "\n")
+    (out / "data" / "prompts.json").write_text(json.dumps(prompts, indent=1, ensure_ascii=False) + "\n")
+    (out / "README.md").write_text(readme(index, n_zones or 46))
+    return {"index": index, "sizes": sizes}
+
+
+def fit_size(rep: dict, limit: int = HS.MAX_REPLAY_BYTES * 2) -> tuple[str, int]:
+    """Compact JSON; if over the limit (twice V1's: a simulated replay also carries the agent's view and the
+    posterior), shorten console results, then the desk log as V1 does, then thin the posterior to 10-min steps."""
+    txt = json.dumps(rep, separators=(",", ":"), ensure_ascii=False)
+    steps = 0
+    while len(txt.encode()) > limit and steps < 4:
+        steps += 1
+        if steps == 1:
+            for pg in rep["agent_view"]["pages"]:
+                for q in pg["requests"]:
+                    q["result"] = q["result"][:200] + (" …" if len(q["result"]) > 200 else "")
+        elif steps == 2:
+            for e in rep["log"]:
+                if e["kind"] in ("tool", "wake"):
+                    e["detail"] = ""
+        elif steps == 3:
+            o = rep["oracle"]
+            o["p"] = {z: [v[::2] for v in vs] for z, vs in o["p"].items()}
+            o["step_s"] *= 2
+        else:
+            rep["isochrones"] = rep["isochrones"][1::2]
+        txt = json.dumps(rep, separators=(",", ":"), ensure_ascii=False)
+    return txt, steps

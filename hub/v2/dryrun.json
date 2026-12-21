@@ -1,0 +1,13 @@
+{
+ "note": "Dry run of the V2 builders, never published: the laptop season m2r1 (the six episodes generated there, of the season's 2,000) and the two fixture model runs on it, which were played with an older prompt (p5-v2t1). Paths starting with runs/ are read from $TSUNAMISIM_RUNS when it is set. Everything built from this config is labelled DRY RUN.",
+ "release": false,
+ "dry_run": true,
+ "seasons": [
+  {"name": "m2r1", "zone": "Kuril-Kamchatka", "role": "train", "dir": "runs/v2/seasons/m2r1", "episodes": "available",
+   "report": "data/v2/seasons/m2r1/report.json", "sbc": "data/v2/seasons/m2r1/sbc.json", "episodes_per_shard": 4,
+   "model_runs": [{"dir": "runs/m2r1-claude-opus-5-5"}, {"dir": "runs/m2r1-gpt-6.1-terra"}]}
+ ],
+ "real_track": {"runs": ["runs/refs-v1c"]},
+ "space": {"real_events": ["2025-07-29-kamchatka"]},
+ "labels": {}
+}

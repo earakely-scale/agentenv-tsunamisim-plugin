@@ -25,7 +25,13 @@ Writes, under --out:
 - data/: a copy of data/v1 plus data/manifest.json, the rows of data/v1/manifest.d/*.json merged, each checked
   against the file's bytes and sha256 (the check is reported, nothing is rewritten).
 
-When the same (event, tag) appears in several run folders, the last folder given wins."""
+When the same (event, tag) appears in several run folders, the last folder given wins.
+
+V2 (the simulated Tier-1 seasons beside this real-event track): --config hub/v2/release.json builds the whole V2
+dataset instead, the real-event track under real/ (scripts/hub_dataset_v2.py; docs/hub.md, "V2"):
+
+    .venv/bin/python scripts/hub_dataset.py --config hub/v2/release.json [--out build/hf-dataset]
+        [--allow-placeholders] [--no-data] [--tasks all|none|N]"""
 
 from __future__ import annotations
 
@@ -956,7 +962,10 @@ def build(run_dirs: list[Path], out: Path, data_root=None, gzip_mode: str = "aut
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("runs", nargs="+", help="run folders, each with results.jsonl and/or episodes/*.json")
+    ap.add_argument("runs", nargs="*", help="run folders, each with results.jsonl and/or episodes/*.json")
+    ap.add_argument("--config", help="V2: a release config (hub/v2/release.json); the runs come from it")
+    ap.add_argument("--allow-placeholders", action="store_true", help="V2: write a draft card with {{PLACEHOLDERS}} left")
+    ap.add_argument("--tasks", default="all", help="V2: presented first pages per season: all, none or a count")
     ap.add_argument("--out", default=str(ROOT / "build" / "hf-dataset"))
     ap.add_argument("--data-root")
     ap.add_argument("--gzip", choices=("auto", "all", "none"), default="auto")
@@ -967,6 +976,17 @@ def main(argv=None) -> int:
     ap.add_argument("--cutoffs", default=str(CUTOFFS), help="model training cutoffs (JSON: model -> cutoff, source)")
     ap.add_argument("--recall-dir", default=str(RECALL_DIR), help="the recall probe's output (runs/recall)")
     a = ap.parse_args(argv)
+    if a.config:
+        import hub_dataset_v2 as V2
+        import hub_seasons as HSN
+
+        cfg = HSN.load_config(a.config, a.allow_placeholders)
+        res = V2.build(cfg, Path(a.out), a.allow_placeholders, not a.no_data,
+                       a.tasks if a.tasks in ("all", "none") else int(a.tasks))
+        print(json.dumps({k: v for k, v in res.items() if k != "leaderboard"}, indent=1))
+        return 0
+    if not a.runs:
+        ap.error("give run folders, or --config")
     res = build([Path(r) for r in a.runs], Path(a.out), a.data_root, a.gzip, dict(x.split("=", 1) for x in a.label),
                 a.note, a.card_only, not a.no_data, Path(a.cutoffs), Path(a.recall_dir))
     dc = res["data_check"]

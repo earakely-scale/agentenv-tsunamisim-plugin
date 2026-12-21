@@ -99,6 +99,19 @@ class BayesPolicy(REF.Policy):
             prev = L[:, j]
 
 
+def load_manifest(season_dir: Path) -> dict:
+    """The season's manifest.json (the generator's, private: it holds the season seed), else its public index
+    season_index.json (a published season, scripts/hub_seasons.py unpack). Both give what the stages here read:
+    season (season, mode), dry_run, root_files["events.json"] and episodes [{episode_id, index, oracle: {path}}]."""
+    for name in ("manifest.json", "season_index.json"):
+        p = season_dir / name
+        if p.exists():
+            man = json.loads(p.read_text())
+            man.setdefault("n_episodes", len(man["episodes"]))
+            return man
+    raise SystemExit(f"{season_dir}: no manifest.json or season_index.json")
+
+
 def make_policy(name: str, oracle_path: Path) -> REF.Policy:
     return BayesPolicy(oracle_path) if name == "bayes" else REF.make_policy(name)
 
@@ -161,7 +174,7 @@ def _job(mrow: dict) -> str:
 
 def play(season_dir: Path, policies=POLICIES, workers: int = 1, settings: dict | None = None, start: int = 0,
          stop: int | None = None, keep_logs: bool = False) -> int:
-    man = json.loads((season_dir / "manifest.json").read_text())
+    man = load_manifest(season_dir)
     rows = man["episodes"][start:stop]
     t0 = time.time()
     if workers <= 1:
@@ -187,7 +200,7 @@ def season_label(man: dict) -> str:
 
 
 def report(season_dir: Path) -> dict:
-    man = json.loads((season_dir / "manifest.json").read_text())
+    man = load_manifest(season_dir)
     dry = bool(man.get("dry_run"))
     rows = [json.loads(p.read_text()) for p in sorted((season_dir / "rows").glob("*.json"))]
     rows.sort(key=lambda r: r["index"])
@@ -260,7 +273,7 @@ def oracle_quality(season_dir: Path, man: dict) -> dict:
 
 
 def sbc(season_dir: Path, max_n: int = 500) -> dict:
-    man = json.loads((season_dir / "manifest.json").read_text())
+    man = load_manifest(season_dir)
     rows = man["episodes"][:max_n]
     root = season_dir / "root"
     ps, ys = [], []
@@ -283,7 +296,7 @@ def pick(season_dir: Path, n: int, strata: list[str] | None = None, start: int =
     """Episode ids for a model run: the first n in manifest (index) order from ``start``, optionally only those whose
     played R0 row has one of ``strata`` (V1's threat / advisory / null; needs ``play``). A filtered pick is not a
     random sample of the season: compare a model with the references on the same rows (``score-logs`` does)."""
-    man = json.loads((season_dir / "manifest.json").read_text())
+    man = load_manifest(season_dir)
     out = []
     for m in sorted(man["episodes"], key=lambda r: r["index"])[start:]:
         if len(out) >= n:
@@ -412,7 +425,7 @@ def probe_tally(eps: list[dict]) -> dict | None:
 def score_logs(season_dir: Path, runs_dir: Path, tag: str | None = None, label: str | None = None) -> list[dict]:
     """Score every model log of a run directory (one tag, or each tag in turn) against the season; one summary per
     tag, written to <season>/models/<label>.json (label: the tag unless given)."""
-    man = json.loads((season_dir / "manifest.json").read_text())
+    man = load_manifest(season_dir)
     by_id = {m["episode_id"]: m for m in man["episodes"]}
     events_sha = (man.get("root_files") or {}).get("events.json")
     logs, results = read_run(runs_dir)
