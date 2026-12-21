@@ -126,3 +126,93 @@ hf upload earakely-scale/TsunamiSimEnv-AgentEnv build/hf-dataset . --repo-type d
 ```
 
 The links in the Space README, the viewer footer and the card assume these two repo ids.
+
+## V2
+
+With `--config`, both builders build the V2 release: the simulated seasons (Tier 1) and the real-event track, from a
+config file instead of run folders. The V1 commands above still build the real-event track alone.
+
+```bash
+# a local dry run: the laptop's m2r1 episodes and two fixture model runs, labelled DRY RUN everywhere
+TSUNAMISIM_RUNS=<folder holding runs/> .venv/bin/python scripts/hub_dataset.py --config hub/v2/dryrun.json \
+    --out build/hf-dataset --allow-placeholders
+TSUNAMISIM_RUNS=<folder holding runs/> .venv/bin/python scripts/hub_space.py --config hub/v2/dryrun.json \
+    --out build/hf-space --allow-placeholders
+# the release (docs/v2/release-checklist.md): hub/v2/release.json, with every placeholder filled
+```
+
+**The config** (`hub/v2/release.json`, `hub/v2/dryrun.json`; read by `scripts/hub_seasons.py load_config`):
+
+| Key | What |
+|---|---|
+| `release` | true for the release: the builders refuse a DRY RUN season, a model run with a warning (`score-logs`: an old prompt, no events.json hash, a cost that differs on rescore), and a log without the current prompt and presentation (Space) |
+| `dry_run` | true labels every season DRY RUN in every file |
+| `seasons` | the list of seasons, in display order: `name`, `zone`, `role` (`train` or `held-out`), `dir` (default `runs/v2/seasons/<name>`), `episodes` (`all`, `played`, `available`, `models` or a count: the first N in play order), `report` and `sbc` (default `<dir>/report.json`, else `data/v2/seasons/<name>/`), `model_runs` (`[{dir, tag?, label?}]`), `episodes_per_shard` (default 100) |
+| `real_track` | `runs`: the real-event run folders (as for V1); `data_root` (default `data/v1`) |
+| `space` | `simulated_episodes` (default: every published episode with a model log), `real_events` (default: all), `default` (`{event, player}`), `real_track` (default true) |
+| `labels` | display names, as `--label` |
+
+Paths starting with `runs/` resolve under `$TSUNAMISIM_RUNS` when it is set. A config with a placeholder left is
+refused unless `--allow-placeholders` (a draft). `.venv/bin/python scripts/hub_seasons.py check-config <config>`
+prints what each season would publish.
+
+**The private files are never read.** A generated season directory holds `season.json`, `manifest.json` and
+`manifest.d/`, which carry the private season seed. `scripts/hub_seasons.py` reads a season only through an
+allow-list and refuses any path that names a private file; the builders score and replay from a staged public view
+(the files the public gets after `unpack`), and `season_index.json` replaces the manifest. `tests/test_hub_v2.py`
+builds a toy season whose seed is known, runs both builders and scans every output byte, archives opened, for it.
+
+### The V2 dataset (`scripts/hub_dataset_v2.py`)
+
+The layout is in the card (`hub/v2/dataset/README.md`, "What is inside"). Per season: `root/events.json`,
+`zones.json`, `gauges_extra.json` and the event folders in `root/events-NNNNN.tar.gz`; the oracle tables in
+`oracle/oracle-NNNNN.tar`; `files.jsonl.gz` (one row per shard member: path, shard, sha256, bytes, source, licence,
+`nc`); `rows.jsonl` (the references' play rows; the `seasons` config); `season_index.json`, `report.json`,
+`sbc.json`; `tasks/` (the system prompt, tools and each episode's first page as the agent sees them, checked for
+ids and for words that say simulated or exercise); `models/<label>/` (the logs, gzipped, `results.jsonl` and
+`score.json` from `score-logs` on the public view). The real-event track goes under `real/` (the V1 builder's output),
+the pinned `data/v2` inputs under `data/v2/`, and `manifest.json` has one row per file (a shard is one row).
+
+Shards are deterministic: tar members sorted, mtime 0, uid and gid 0, mode 0644, no user names; gzip with mtime 0
+and no file name. Same inputs, same bytes.
+
+**Licences** (`hub/v2/licences.json`): first matching rule wins. Gauge and DART files take the licence, `nc` and
+owner their own records carry (a simulated signal on a real day's CO-OPS, IOC or NDBC record); the truth, the oracle
+tables, the logs and the dataset's own derived files are CC BY-NC 4.0 (derived in part from IOC data); simulated
+metadata (events, solutions) and TsunamiSimEnv parameters are Apache-2.0; public-domain inputs keep their terms. A
+file with no explicit licence, or bundled against its source's terms, gets the source's terms quoted and a removal
+note. A file no rule matches stops the build.
+
+**V2: sizes.** Measured on six m2r1 episodes: about 0.7 MB of gzipped event folder and 0.2 MB of oracle tables per
+episode (catalogue mode), so about 1.8 GB for a 2,000-episode season and about 11 GB for six, in about 40 shard files
+per season. Refined or continuous-mode tables may be larger. The real-event track adds about 110 MB and `data/v2`
+about 20 MB.
+
+### The V2 Space (`scripts/hub_space_v2.py`)
+
+Viewer: `hub/v2/space/` (`index.html`, `style.css`, `app.js`), V1's viewer extended. `data/index.json` lists events
+with `track` (`simulated` or `real`) and `season`; `data/prompts.json` holds each season's system prompt and tools as
+the agent saw them. A simulated replay (`schema: tsunamisim-replay/2`, `simulated: true`) adds to V1's keys:
+
+| Key | What |
+|---|---|
+| `season` | name, zone, role, label (`season` or `DRY RUN`) |
+| `agent_view` | the pages and console results as the agent saw them, rebuilt by playing the log's calls again through a fresh session and `tsunamisim_v2.present`: per page the turn, `t`, the displayed time, the page text, the requests (name, arguments, result cut to 700 characters) and the agent's notes; `fidelity` (calls whose re-run output differs from the log), `matches_log_present` (the rebuilt presentation record against the log's `harness.present`; null for a log played before the layer) |
+| `oracle` | P(Y ≥ 0.3, 1, 3 m) per zone in integer percent at 5-min steps (zones whose largest probability reaches 5%), the Bayes action's level changes, the oracle version and mode |
+| `regret` | R, R(idle), R / R(idle), the policy's and the Bayes action's expected cost, R per zone |
+| `compare` | every reference (R0-R3, the Bayes action) and every model on the episode, with R, C, miss, fa and S |
+| `warnings` | why the log is not current (an old prompt, no presentation record); a release build refuses any |
+
+The viewer shows a SIMULATED banner (and DRY RUN when labelled), the agent's console beside the desk log (the log's
+own words), the posterior chart with the Bayes action's and the player's levels as strips, regret in the score card
+and the comparison table, and the prompt. Real-event replays render as in V1. A simulated replay may be up to 800 KB
+(twice V1's limit); past it, console results are cut, then tool details dropped, then the posterior thinned to
+10-min steps, then every other isochrone.
+
+### Placeholders
+
+Every non-final value in the release files (README, `docs/CONTRACT-v2.md`, the card, the release config) is a
+placeholder, listed once in `hub/v2/placeholders.json` with what it is, how to get it and where it is.
+`scripts/hub_placeholders.py check` compares the list with the files; `suggest --dataset <draft build>` computes the
+values the published files give, each with its source; `fill <values.json> --write` writes them in; `left` lists
+what remains. The builders refuse a release config or card with a placeholder left.
