@@ -412,7 +412,8 @@ So DARTs adopt TE, and gauges keep AR(2).
 - Then the oracle's SBC is re-run, and 0.5 and 0.6 are compared for catalogue convergence on a few dozen catconv2
   episodes, with the cost change.
 - The first M2 season runs with v2-oracle-0.5 (AR(2) at DARTs) and is labelled so. The release season is regenerated
-  with 0.6.
+  with 0.6. **Changed (the lead, 2026-12-21):** there is one M2 season, generated with 0.6 (oracle.md,
+  "v2-oracle-0.6").
 
 The oracle as built, its tests, the spot check and the cost are in [oracle.md](oracle.md), "v2-oracle-0.6".
 
