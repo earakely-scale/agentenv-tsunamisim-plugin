@@ -1,0 +1,322 @@
+"""The V2 publishing path (docs/hub.md, "V2") on the SYNTHETIC toy season: the dataset builder never publishes the
+season seed or a private file, a published season unpacks into one the scorer reads (the scores reproduce), the Space
+builder renders a simulated replay with the agent's view and the oracle, the release refusals, and the placeholder
+list. No network; nothing is uploaded."""
+
+from __future__ import annotations
+
+import gzip
+import json
+import shutil
+
+import pytest
+from fixtures import v2_season_toy as T
+from fixtures.common import STUB_FORECAST
+
+from tsunamisim_core import data as D
+
+N_EP = 2
+SEED = "987654321987"            # the toy season's seed (fixtures/v2_season_toy.season_config)
+
+
+@pytest.fixture(scope="module")
+def mods():
+    rep = T.load_script("v2_season_report")
+    return {"rep": rep, "HSN": T.load_script("hub_seasons"), "HD2": T.load_script("hub_dataset_v2"),
+            "HS2": T.load_script("hub_space_v2"), "HP": T.load_script("hub_placeholders")}
+
+
+class FakeModel:
+    """Every turn: warn the first three zones at the first turn (``warn``), then stand by."""
+
+    def __init__(self, warn: dict | None = None):
+        self.warn = warn or {}
+        self.n = 0
+
+    def call(self, method, path, payload=None, stats=None):
+        self.n += 1
+        first = sum(1 for m in payload["messages"] if m["role"] == "assistant") == 0
+        calls = [("issue_product", {"levels": self.warn, "headline": "test"})] if first and self.warn else []
+        calls.append(("stand_by", {}))
+        msg = {"role": "assistant", "content": None, "tool_calls": [
+            {"id": f"c{self.n}_{i}", "type": "function", "function": {"name": n, "arguments": json.dumps(a)}}
+            for i, (n, a) in enumerate(calls)]}
+        return ({"choices": [{"message": msg, "finish_reason": "tool_calls"}],
+                 "usage": {"prompt_tokens": 1000, "completion_tokens": 20}}, {"x-litellm-response-cost": "0.01"})
+
+
+@pytest.fixture(scope="module")
+def season(tmp_path_factory, mods):
+    rep = mods["rep"]
+    tmp = tmp_path_factory.mktemp("hubv2")
+    store, darts = T.make_store(tmp / "greens.npz")
+    T.make_catalogue(store, tmp / "cat.npz")
+    gen = T.load_script("v2_generate_season")
+    cfg = T.season_config(gen, tmp, tmp / "cat.npz", store)
+    gen.generate(cfg, 0, N_EP, 1, pool=T.ToyPool(darts))
+    man = gen.merge(cfg.dir)
+    rep.play(cfg.dir, ("R0", "R3", "bayes"), 1, {"forecast_module": STUB_FORECAST})
+    (cfg.dir / "report.json").write_text(json.dumps(rep.report(cfg.dir)))
+    run_mod = T.load_script("run_episode")
+    zones = D.load_zones(cfg.dir / "root")
+    runs = tmp / "runs" / "pair"
+    (runs / "episodes").mkdir(parents=True)
+    for tag, client in (("idle", FakeModel()), ("warn", FakeModel({z["zone_id"]: 1 for z in zones[:3]}))):
+        a = run_mod.argparse.Namespace(
+            model=f"fake/{tag}", base_url="http://localhost:9/v1", reasoning_effort="high", temperature=None,
+            max_completion_tokens=None, timeout=5.0, retries=0, no_echo=False, drop_unsupported_params=False,
+            data_root=str(cfg.dir / "root"), forecast_module=STUB_FORECAST, max_turns=3, max_tool_calls=None,
+            policy=None, ssm_param=None, aws_profile=None, aws_region=None, nudges=0, cache_control="auto",
+            world="auto")
+        driver = run_mod.ModelDriver(a, client=client)
+        for m in man["episodes"]:
+            run_mod.run_one(m["episode_id"], a, runs, tag, driver)
+    return {"tmp": tmp, "dir": cfg.dir, "man": man, "runs": runs}
+
+
+def config(mods, season, path, **over):
+    """A build config for the toy season, written to ``path`` and read back with load_config."""
+    cfg = {"dry_run": True,
+           "seasons": [{"name": "toy", "zone": "Kuril-Kamchatka", "role": "train", "dir": str(season["dir"]),
+                        "episodes": "available", "episodes_per_shard": 1,
+                        "model_runs": [{"dir": str(season["runs"]), "tag": "idle", "label": "idle-x"},
+                                       {"dir": str(season["runs"]), "tag": "warn", "label": "warn-x"}]}],
+           "real_track": {"runs": []}, "space": {"real_track": False}}
+    for k, v in over.items():
+        if k in ("episodes", "model_runs"):
+            cfg["seasons"][0][k] = v
+        else:
+            cfg[k] = v
+    path.write_text(json.dumps(cfg))
+    return mods["HSN"].load_config(path)
+
+
+@pytest.fixture(scope="module")
+def dataset(mods, season):
+    out = season["tmp"] / "hf-dataset"
+    cfg = config(mods, season, season["tmp"] / "dryrun.json")
+    res = mods["HD2"].build(cfg, out, allow_placeholders=True, with_data=False, quiet=True)
+    return {"out": out, "res": res}
+
+
+@pytest.fixture(scope="module")
+def space(mods, season):
+    out = season["tmp"] / "hf-space"
+    cfg = config(mods, season, season["tmp"] / "dryrun-space.json")
+    res = mods["HS2"].build(cfg, out, isochrones=False, quiet=True)
+    return {"out": out, "res": res}
+
+
+# ---------------------------------------------------------------- the private season seed
+
+def test_the_seed_needle_is_in_the_private_manifest(season):
+    # the positive control for the scans below: the seed is written in the generator's private files
+    assert SEED in (season["dir"] / "manifest.json").read_text()
+
+
+def test_published_dataset_holds_no_seed_and_no_private_file(mods, season, dataset):
+    HSN = mods["HSN"]
+    out = dataset["out"]
+    assert HSN.scan_text(season["dir"], [SEED]), "the scan must find the seed where it is"
+    assert HSN.scan_text(out, [SEED]) == []
+    assert HSN.file_names_private(out) == []
+    assert not list(out.rglob("manifest.d")) and not list(out.rglob("season.json"))
+    for p in out.rglob("manifest.json"):
+        assert p.parent == out                   # only the dataset's own file list
+    # every shard member is in the season's file list, with a licence
+    sd = out / "seasons" / "toy"
+    members = [json.loads(x) for x in gzip.decompress((sd / "files.jsonl.gz").read_bytes()).decode().splitlines()]
+    assert members and all(m["licence"] and m["sha256"] and m["source"] for m in members)
+    assert {m["shard"] for m in members} == {f"root/events-{k:05d}.tar.gz" for k in range(N_EP)} | {
+        f"oracle/oracle-{k:05d}.tar" for k in range(N_EP)}
+
+
+def test_the_allow_list_refuses_private_paths(mods):
+    HSN = mods["HSN"]
+    for rel in ("manifest.json", "season.json", "manifest.d/00000.json", "x/manifest.d/y"):
+        with pytest.raises((SystemExit, ValueError, AssertionError)):
+            HSN.assert_public(rel)
+    HSN.assert_public("root/events.json")
+
+
+def test_shards_are_deterministic(mods, season, dataset, tmp_path):
+    out2 = tmp_path / "again"
+    cfg = config(mods, season, tmp_path / "c.json")
+    mods["HD2"].build(cfg, out2, allow_placeholders=True, with_data=False, quiet=True)
+    for p in sorted((dataset["out"] / "seasons" / "toy").rglob("*.tar*")):
+        q = out2 / p.relative_to(dataset["out"])
+        assert p.read_bytes() == q.read_bytes(), p.name
+
+
+def test_dataset_tasks_say_nothing_simulated(dataset):
+    sd = dataset["out"] / "seasons" / "toy"
+    common = json.loads((sd / "tasks" / "task_common.json").read_text())
+    pages = [json.loads(x) for x in (sd / "tasks" / "pages.jsonl").read_text().splitlines()]
+    assert len(pages) == N_EP
+    # what the agent sees: the system prompt, the tools and each first page (episode_id is the file's own key)
+    seen = common["system_prompt"] + json.dumps(common["tools"]) + "".join(p["page_message"] for p in pages)
+    for w in ("simulat", "synthetic", "EXERCISE", "v2-toy", "Tier-1"):
+        assert w not in seen
+    assert common["prompt_version"] == "p6-v2t1" and len(common["tools"]) == 11
+
+
+def test_dataset_card_and_leaderboard_are_labelled_dry_run(dataset):
+    out = dataset["out"]
+    card = (out / "README.md").read_text()
+    assert "DRY RUN" in card and "{{" not in card.split("---", 2)[1]       # the YAML header holds no placeholder
+    lb = json.loads((out / "leaderboard.json").read_text())
+    assert lb["seasons"] == [{"name": "toy", "zone": "Kuril-Kamchatka", "role": "train", "label": "DRY RUN"}]
+    names = {r["name"] for r in lb["rows"] if r["track"] == "tier1"}
+    assert {"idle-x", "warn-x"} <= names
+    assert dataset["res"]["seasons"][0]["n"] == N_EP
+
+
+# ---------------------------------------------------------------- the public view is enough to score
+
+def test_unpack_and_score_logs_reproduce_the_published_score(mods, season, dataset, tmp_path):
+    HSN, rep = mods["HSN"], mods["rep"]
+    dest = HSN.unpack(dataset["out"], "toy", tmp_path / "toy")
+    assert not (dest / "manifest.json").exists()
+    man = rep.load_manifest(dest)                      # falls back to season_index.json
+    assert sorted(e["episode_id"] for e in man["episodes"]) == sorted(e["episode_id"] for e in season["man"]["episodes"])
+    assert SEED not in json.dumps(man)
+    for label in ("idle-x", "warn-x"):
+        src = dataset["out"] / "seasons" / "toy" / "models" / label
+        run = tmp_path / "runs" / label
+        (run / "episodes").mkdir(parents=True)
+        for p in (src / "episodes").glob("*.json.gz"):
+            (run / "episodes" / p.name[:-3]).write_bytes(gzip.decompress(p.read_bytes()))
+        shutil.copy2(src / "results.jsonl", run / "results.jsonl")
+        published = json.loads((src / "score.json").read_text())
+        again = json.loads(json.dumps(rep.score_logs(dest, run, published["tag"], label)[0]))
+        assert {k: v for k, v in again.items() if k != "run"} == {k: v for k, v in published.items()
+                                                                  if k not in ("run",)}
+        assert published["warnings"] == []
+
+
+# ---------------------------------------------------------------- the Space
+
+def test_space_renders_simulated_replays_with_the_agents_view(mods, space):
+    out = space["out"]
+    idx = json.loads((out / "data" / "index.json").read_text())
+    sim = [e for e in idx["events"] if e["track"] == "simulated"]
+    assert len(sim) == N_EP and all(e["season"] == "toy" for e in sim)
+    assert len(idx["runs"]) == 2 * N_EP and idx["default"]["event"] in {e["id"] for e in sim}
+    for r in idx["runs"]:
+        rp = json.loads((out / "data" / "replays" / r["file"]).read_text())
+        assert rp["schema"] == "tsunamisim-replay/2" and rp["simulated"] is True and rp["track"] == "simulated"
+        assert rp["season"]["label"] == "DRY RUN"
+        av = rp["agent_view"]
+        assert av["fidelity"]["differ"] == 0 and av["present_record_in_log"] and av["matches_log_present"] is True
+        assert av["pages"] and all(q["name"] != "end_turn" for pg in av["pages"] for q in pg["requests"])
+        assert rp["warnings"] == []
+        assert rp["oracle"]["thresholds_m"] == [0.3, 1.0, 3.0]
+        g = rp["regret"]
+        if r["tag"] == "idle":
+            assert g["R"] == pytest.approx(g["R_idle"])
+        assert g["R"] >= 0.0
+        cmp = {c["tag"]: c for c in rp["compare"]}
+        assert set(cmp) == {"R0", "R3", "bayes", "idle", "warn"}
+        assert cmp["idle"]["name"] == "idle-x" and rp["player"]["name"] in ("idle-x", "warn-x")
+        assert cmp["idle"]["R"] == pytest.approx(cmp["R0"]["R"], abs=1e-3)     # never issuing is the idle policy
+        for c in cmp.values():
+            assert c["miss"] + c["fa"] == pytest.approx(c["C"], abs=1e-3)
+            assert c["S"] is None or str(c["S"]) != "-0.0"
+    prompts = json.loads((out / "data" / "prompts.json").read_text())
+    pr = prompts["toy"]
+    assert pr["prompt_version"] == "p6-v2t1" and len(pr["tools"]) == 11
+    assert "simulat" not in pr["system_prompt"].lower() and "EXERCISE" not in pr["system_prompt"]
+    for f in ("index.html", "style.css", "app.js", "README.md", "data/land.json"):
+        assert (out / f).exists()
+    assert mods["HSN"].scan_text(out, [SEED]) == []
+
+
+def test_log_issues_flag_an_old_prompt_and_a_missing_presentation(mods, season):
+    HS2 = mods["HS2"]
+    lg = json.loads(next((season["runs"] / "episodes").glob("*.idle.json")).read_text())
+    assert HS2.log_issues(lg) == []
+    old = json.loads(json.dumps(lg))
+    old["harness"]["prompt_version"] = "p5-v2t1"
+    old["harness"].pop("present")
+    issues = HS2.log_issues(old)
+    assert any("told the agent the event was simulated" in x for x in issues)
+    assert any("no presentation" in x for x in issues)
+    old["harness"]["world"] = "v1"
+    assert any("world" in x for x in HS2.log_issues(old))
+
+
+# ---------------------------------------------------------------- refusals and selection
+
+def test_config_with_a_placeholder_is_refused_unless_a_draft(mods, season, tmp_path):
+    HSN = mods["HSN"]
+    p = tmp_path / "r.json"
+    config(mods, season, p)
+    cfg = json.loads(p.read_text())
+    cfg["seasons"][0]["name"] = "{{SEASON_KURIL_KAMCHATKA}}"
+    p.write_text(json.dumps(cfg))
+    with pytest.raises(SystemExit, match="unfilled placeholders"):
+        HSN.load_config(p)
+    assert HSN.load_config(p, allow_placeholders=True)["placeholders_left"] == ["{{SEASON_KURIL_KAMCHATKA}}"]
+    # the committed release config is still a template
+    with pytest.raises(SystemExit, match="unfilled placeholders"):
+        HSN.load_config(HSN.ROOT / "hub" / "v2" / "release.json")
+
+
+def test_release_build_refuses_a_dry_run_season(mods, season, tmp_path):
+    cfg = config(mods, season, tmp_path / "c.json", release=True, dry_run=False)
+    with pytest.raises(SystemExit, match="dry run"):
+        mods["HD2"].build(cfg, tmp_path / "out", with_data=False, quiet=True)
+
+
+def test_episode_selection_modes(mods, season, tmp_path):
+    HSN = mods["HSN"]
+    ids = sorted(e["episode_id"] for e in season["man"]["episodes"])
+    one = tmp_path / "one"
+    (one / "episodes").mkdir(parents=True)
+    lg = sorted((season["runs"] / "episodes").glob("*.idle.json"))[0]
+    shutil.copy2(lg, one / "episodes" / lg.name)
+    picked = lg.name.split(".")[0]
+
+    def sel(episodes, runs):
+        cfg = config(mods, season, tmp_path / "s.json", episodes=episodes,
+                     model_runs=[{"dir": str(r), "tag": "idle"} for r in runs])
+        return [r["episode_id"] for r in HSN.Season(cfg["seasons"][0]).select()]
+
+    assert sorted(sel("available", [])) == ids
+    assert sel("models", [one]) == [picked]
+    assert sorted(sel("models", [season["runs"]])) == ids
+    assert len(sel(1, [])) == 1
+    with pytest.raises(SystemExit, match="no episode to publish"):
+        sel("models", [])
+    with pytest.raises(SystemExit, match="episodes must be"):
+        sel("some", [])
+
+
+# ---------------------------------------------------------------- placeholders
+
+def test_placeholder_list_matches_the_release_files(mods):
+    HP = mods["HP"]
+    reg = HP.load_registry()
+    assert HP.check(reg) == []
+    assert set(HP.left(reg)) <= set(reg["placeholders"])
+
+
+def test_fill_writes_values_and_refuses_bad_ones(mods, tmp_path):
+    HP = mods["HP"]
+    (tmp_path / "a.md").write_text("rho {{RHO_A}} and {{RHO_B}}\n")
+    (tmp_path / "c.json").write_text('{"season": "{{RHO_A}}"}\n')
+    reg = {"files": ["a.md", "c.json"], "placeholders": {
+        n: {"stage": "results", "what": "x", "how": "y", "files": ["a.md"]} for n in ("RHO_A", "RHO_B")}}
+    reg["placeholders"]["RHO_A"]["files"] = ["a.md", "c.json"]
+    assert HP.check(reg, tmp_path) == []
+    dry = HP.fill(reg, {"RHO_A": "0.80"}, False, tmp_path)
+    assert dry["changed"] == {"a.md": ["RHO_A"], "c.json": ["RHO_A"]} and "{{RHO_A}}" in (tmp_path / "a.md").read_text()
+    res = HP.fill(reg, {"RHO_A": "0.80"}, True, tmp_path)
+    assert (tmp_path / "a.md").read_text() == "rho 0.80 and {{RHO_B}}\n"
+    assert json.loads((tmp_path / "c.json").read_text()) == {"season": "0.80"}
+    assert res["left"] == {"RHO_B": ["a.md"]}
+    for bad in ({"RHO_C": "1"}, {"RHO_B": ""}, {"RHO_B": "{{RHO_A}}"}):
+        with pytest.raises(SystemExit):
+            HP.fill(reg, bad, True, tmp_path)
+    (tmp_path / "a.md").write_text("{{RHO_A}} {{NEW_ONE}}\n")
+    assert any("NEW_ONE" in p for p in HP.check(reg, tmp_path))
