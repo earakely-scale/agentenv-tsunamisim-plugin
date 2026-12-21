@@ -1,0 +1,42 @@
+{
+ "greens_version": "v2-greens-0.1",
+ "pass": true,
+ "pass_restated": true,
+ "projection": {},
+ "projection_note": "no finite-fault model is pinned for this zone: superposition gate only (M3)",
+ "solver_version": "v2-linear-0.2",
+ "superposition": {
+  "max_rel_err": 5.2993962739705613e-08,
+  "median_rel_err": 2.6062841440569188e-08,
+  "min_peak_m": 0.001,
+  "moved_receivers": {
+   "max_rel_err": 2.066519651270252e-08,
+   "median_rel_err": 1.3835400055525148e-08,
+   "min_peak_m": 0.001,
+   "n_receivers": 3,
+   "n_total": 3,
+   "pass": true,
+   "tol": 0.01,
+   "worst_receiver": "coops:9459881"
+  },
+  "n_receivers": 238,
+  "n_total": 239,
+  "pass": true,
+  "source": {
+   "cols": [
+    94,
+    105
+   ],
+   "n_units": 120,
+   "rows": [
+    0,
+    9
+   ],
+   "seed": 20261219
+  },
+  "tol": 0.01,
+  "worst_receiver": "coops:1617760"
+ },
+ "tag": "peru_chile_r14_pacific_4m_36h",
+ "unit_series_from": "units"
+}

@@ -1,0 +1,64 @@
+{
+ "basis": {
+  "path": "data/v2/faults/tonga_kermadec_r14.json",
+  "sha256": "31a06d955e07d5e457f072d389a880ebbc95a8d983b2d76a9e0f38c413ab26ca"
+ },
+ "config": {
+  "basis": "tonga_kermadec_r14",
+  "coarsen": 1,
+  "coriolis": true,
+  "courant": 0.8,
+  "grid_path": null,
+  "h_wall": 10.0,
+  "hours": 36.0,
+  "margin_deg": 3.0,
+  "out_dt_s": 60.0,
+  "speed_factor": 0.985,
+  "zone": "tonga_kermadec"
+ },
+ "greens_version": "v2-greens-0.1",
+ "grid_sha256": "cfc8cc44a41c04ee2faa3ffe47c2e29c161915dc19f4cb3c3a10c5e8608e1f49",
+ "grid_tag": "pacific_4m",
+ "integrity": {
+  "checks": {
+   "direct_composite": true,
+   "finite": true,
+   "ids": true,
+   "pack_sha256": true,
+   "receivers_hash": true,
+   "receivers_sha256": true,
+   "shapes": true,
+   "t_s": true
+  },
+  "n_receivers": 239,
+  "n_units": 1414,
+  "pass": true
+ },
+ "pack": {
+  "bytes": 2112625025,
+  "n_units": 1414,
+  "path": "raw/v2/greens/tonga_kermadec_r14_pacific_4m_36h/greens.npz",
+  "sha256": "4e67d9c84a2291383f8549161551763bdea473f4f45c6e8fdcc74aea1342fefb",
+  "unit_sha256": "a23ae9c140a101211bbbdb8f0b8032aa7db3bf88036b7c4c2e4dff59ad88a0c8"
+ },
+ "receivers": {
+  "hash": "5b65057744a4637e19820420334dc600a66130890ad46686e25e23ee801c0554",
+  "path": "data/v2/greens/receivers_pacific_4m.json",
+  "sha256": "2aa883d70c91ac9004f4bc916a2c74b23e84c04159f2cd34d8b68204fdecbe2e"
+ },
+ "schema": "tsunamisim-v2-greens-manifest/1",
+ "solver_version": "v2-linear-0.2",
+ "timing": {
+  "batches": [
+   {
+    "block_rows": 8,
+    "box_s_per_unit": 71.34,
+    "threads": 4,
+    "unit_wall_s_median": 997.1,
+    "units": 1414,
+    "wall_s": 100869.7,
+    "workers": 14
+   }
+  ]
+ }
+}
