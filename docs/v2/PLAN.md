@@ -446,10 +446,10 @@ rewritten when M2 starts.
   (`tests/test_v2_present.py`).
 - National-centre traffic (bulletins) is V3.
 - How it is built: the prompt `p6-v2t1` and the presentation layer `src/tsunamisim_v2/present.py` (11 tools, dates
-  moved by whole days into 2027-2028, console words), applied by `scripts/run_episode.py`. The Session, the scorer
-  and the logs stay in internal time. `tools.call_tool` takes an optional map of offered tool names, so `stand_by`
-  runs as `end_turn`. An optional probe (`--awareness-probe`) asks the agent after each episode whether the event was
-  real or a drill. Details: `docs/runner.md`, "V2 seasons".
+  moved by whole days into 2027-2028, origin times off the whole minute, console words), applied by
+  `scripts/run_episode.py`. The Session, the scorer and the logs stay in internal time. `tools.call_tool` takes an
+  optional map of offered tool names, so `stand_by` runs as `end_turn`. An optional probe (`--awareness-probe`) asks
+  the agent after each episode whether the event was real or a drill. Details: `docs/runner.md`, "V2 seasons".
 
 1. **Tier-1 truth.** Truth is the noise-free synthetic wave times a known site term. Agents see noisy observations.
 2. **and 3. The M1 gate is redefined to test the propagation physics, not the USGS seismic sources.**

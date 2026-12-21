@@ -9,6 +9,8 @@
 - The presentation does not change play: the same scripted policy gives the same session calls, products, level
   timeline and V1 cost with it (world v2t1) and without it (world v1).
 - The date shift: whole days, in range, deterministic, the same offset in every output of an episode.
+- Origin times: no origin time the agent sees is a whole minute; the solutions' origin times differ, by the logged
+  jitters; minutes since origin, ETAs in minutes and page messages count from the displayed origin.
 - The awareness probe and score-logs' tally and prompt check. No network."""
 
 from __future__ import annotations
@@ -330,8 +332,7 @@ def console_policy(unknown: bool = False):
             return _reply("Forecast read.", [*calls, (end, {})], ids=f"c{n}")
         if n % 4 == 0:
             return _reply("Checking.", [("get_situation", {}), ("get_gauge", {"gauge_id": "ioc:petr", "minutes": 120}),
-                                        ("get_dart", {"station": "21416", "minutes": 120}), ("forecast", {})],
-                          ids=f"c{n}")
+                                        ("get_earthquake", {}), ("forecast", {})], ids=f"c{n}")
         return _reply("Standing by for new data.", [(end, {})], ids=f"c{n}")
     return pol
 
@@ -397,7 +398,7 @@ def test_dates_are_shifted_by_the_logged_whole_days_everywhere(presented, season
     days = set()
     for p in c.payloads:
         for _, x in seen_strings(p):
-            for m in re.finditer(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", x):
+            for m in re.finditer(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z", x):
                 t = D.iso_to_epoch(m[0])
                 assert origin - 25 * 3600 <= t <= origin + 48 * 3600, m[0]
             days.update(re.findall(r"\d{4}-\d\d-\d\d", x))
@@ -426,6 +427,112 @@ def test_dates_are_shifted_by_the_logged_whole_days_everywhere(presented, season
     page_times = [re.search(r"(?:paged at|Page at) (\S+)", d)[1] for d in digests if re.search(r"(?:paged|Page) at", d)]
     internal = [t["t_utc"] for t in log["turns"]]
     assert page_times == [P.shift_text(t, k) for t in internal][:len(page_times)] and len(page_times) == len(internal)
+
+
+# ---------------------------------------------------------------- origin times
+
+def test_origin_offset_and_solution_jitter_rules():
+    s0 = [P.origin_offset_s(f"v2-test-{i:012d}") for i in range(600)]
+    assert all(isinstance(x, int) and 3 <= x <= 57 for x in s0) and len(set(s0)) == 55
+    assert s0 == [P.origin_offset_s(f"v2-test-{i:012d}") for i in range(600)]
+    for early, (lo, hi) in ((True, (1.0, 10.0)), (False, (0.1, 2.0))):
+        js = [P.solution_jitter_s("v2-test-000000000001", i, early) for i in range(400)]
+        assert all(lo <= abs(j) <= hi for j in js) and min(js) < 0 < max(js)
+        assert max(abs(j) for j in js) > hi - 0.5 and min(abs(j) for j in js) < lo + 0.5
+        assert js == [P.solution_jitter_s("v2-test-000000000001", i, early) for i in range(400)]
+        assert all(round(j, 3) == j for j in js)
+    assert P.is_early(600.0, "reviewed") and P.is_early(7200.0, "automatic") and P.is_early(7200.0, None)
+    assert not P.is_early(7200.0, "reviewed") and not P.is_early(3600.0, "REVIEWED")
+    t = D.iso_to_epoch("2019-03-10T13:29:00Z")
+    assert P.iso_ms(t + 41 - 3.417) == "2019-03-10T13:29:37.583Z" and P.iso_ms(t + 41) == "2019-03-10T13:29:41.000Z"
+    assert P.iso_ms(t + 41 + 9.9996) == "2019-03-10T13:29:51.000Z"
+
+
+def _outputs(payloads):
+    """Every tool output the model saw, once per tool call."""
+    first: dict[str, dict] = {}
+    for p in payloads:
+        for m in p["messages"]:
+            if m["role"] == "tool":
+                first.setdefault(m["tool_call_id"], json.loads(text_of(m)))
+    return list(first.values())
+
+
+def _values(obj, key):
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k == key:
+                yield v
+            yield from _values(v, key)
+    elif isinstance(obj, list):
+        for v in obj:
+            yield from _values(v, key)
+
+
+def test_no_origin_time_the_agent_sees_is_a_whole_minute(presented, season):
+    log, c = presented["log"], presented["client"]
+    pres = log["harness"]["present"]
+    k, s0 = pres["offset_days"], pres["origin_offset_s"]
+    assert s0 == P.origin_offset_s(season["eid"]) and 3 <= s0 <= 57
+    internal = D.iso_to_epoch(season["event"]["origin_utc"])
+    assert internal % 60 == 0                                   # the cue being closed: a whole-minute origin
+    shown = internal + 86400.0 * k + s0                         # the displayed origin, in the agent's dates
+    outs = _outputs(c.payloads)
+    seen = [o for o in outs if "origin_utc" in json.dumps(o)]
+    times = [v for o in seen for v in _values(o, "origin_utc")]
+    first_page = text_of(next(m for m in c.payloads[0]["messages"] if m["role"] == "user"))
+    times.append(re.search(r"has occurred at (\S+)\.", first_page)[1])
+    assert len(times) > 10
+    for x in times:
+        assert D.iso_to_epoch(x) % 60 != 0, x
+    # the event's origin is the displayed one everywhere
+    tops = [o["origin_utc"] for o in outs if "origin_utc" in o] + [times[-1]]
+    assert {D.iso_to_epoch(x) for x in tops} == {shown}
+    # each solution: the displayed origin plus its logged jitter; the solutions disagree
+    jit = pres["solution_jitter_s"]
+    quake = max((o for o in outs if "solutions" in o), key=lambda o: len(o["solutions"]))
+    sols = quake["solutions"]
+    assert len(sols) >= 2 and len(jit) >= len(sols)
+    got = [s["origin_utc"] for s in sols]
+    assert len(set(got)) == len(got)
+    assert got == [P.iso_ms(shown + j["jitter_s"]) for j in jit[:len(sols)]]
+    for s, j in zip(sols, jit, strict=False):
+        assert P.shift_text(j["release_utc"], k) == s["release_utc"]
+        lo, hi = (1.0, 10.0) if j["early"] else (0.1, 2.0)
+        assert lo <= abs(D.iso_to_epoch(s["origin_utc"]) - shown) <= hi + 1e-6
+    # get_situation's latest solution and the forecast's source carry a solution's time
+    every = {s["origin_utc"] for o in outs if "solutions" in o for s in o["solutions"]}
+    latest = [o["latest_solution"]["origin_utc"] for o in outs if (o.get("latest_solution") or {}).get("origin_utc")]
+    sources = [o["source"]["origin_utc"] for o in outs if isinstance(o.get("source"), dict)]
+    assert latest and sources and set(latest) <= every and set(sources) <= every
+    # the log and the session stay on internal time
+    assert all(D.iso_to_epoch(t["t_utc"]) % 1 == 0 for t in log["turns"])
+    assert P.shift_text(season["event"]["origin_utc"], k) not in times
+
+
+def test_minutes_count_from_the_displayed_origin(presented):
+    log, c = presented["log"], presented["client"]
+    pres = log["harness"]["present"]
+    origin = D.iso_to_epoch(next(o for o in _outputs(c.payloads) if "origin_utc" in o)["origin_utc"])
+    n = {"situation": 0, "eta": 0, "page": 0}
+    for o in _outputs(c.payloads):
+        if "minutes_since_origin" in o:
+            assert abs(o["minutes_since_origin"] * 60 - (D.iso_to_epoch(o["now_utc"]) - origin)) <= 3.0, o
+            n["situation"] += 1
+        for z in o.get("zones") or []:
+            if isinstance(z, dict) and z.get("eta_utc"):
+                assert abs(z["eta_min_after_origin"] * 60 - (D.iso_to_epoch(z["eta_utc"]) - origin)) <= 3.0, z
+                n["eta"] += 1
+    for m in c.payloads[-1]["messages"]:
+        hit = re.search(r"(?:paged at|Page at) (\S+) \(origin \+ ([0-9.]+) min\)", text_of(m)) if m["role"] == "user" \
+            else None
+        if hit:
+            assert abs(float(hit[2]) * 60 - (D.iso_to_epoch(hit[1]) - origin)) <= 3.0, hit[0]
+            n["page"] += 1
+    assert n["situation"] > 3 and n["eta"] > 50 and n["page"] == log["n_turns"]
+    # the first page comes 3 min after the internal origin: under 3 min after the displayed one
+    first = text_of(next(m for m in c.payloads[0]["messages"] if m["role"] == "user"))
+    assert f"(origin + {(180 - pres['origin_offset_s']) / 60:.1f} min)" in first
 
 
 def test_presentation_does_not_change_play(season):

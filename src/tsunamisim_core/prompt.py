@@ -214,6 +214,14 @@ def takes(seconds: float) -> str:
     return f"about {sec:g} s" if sec < 60 else f"about {sec / 60:g} min"
 
 
+def _handover_text(s: dict) -> str:
+    """When a v2t1 shift ends, said about the displayed origin (tsunamisim_v2.present shows the origin a few seconds
+    after the internal one, so the internal times are "about")."""
+    if s.get("horizon_mode", "fixed") == "fixed":
+        return f"about {s['max_horizon_s'] / 3600:g} h after the origin"
+    return f"between about {s['min_horizon_s'] / 3600:g} h and {s['max_horizon_s'] / 3600:g} h after the origin"
+
+
 def system_prompt_v2t1(zones: list[dict], settings: dict | None = None, context_note: bool = False) -> str:
     """p6-v2t1, the prompt of a V2 Tier-1 synthetic episode (maintainer decision 2026-12-21: no eval awareness). The
     job, levels, zones, thresholds, cost numbers and data are p5's. It says nothing about whether the event is real,
@@ -251,7 +259,8 @@ duty: decide and act with the tools; there is no one to ask. Data reach the desk
 
 YOUR JOB
 For each forecast zone, keep the right tsunami threat level in effect, minute by minute, from the moment you are paged \
-(origin + {s['page_delay_s'] // 60} min) until you hand over the desk at {_horizon_text(s)}. Levels: 0 none (or cancel), \
+(about {s['page_delay_s'] // 60} min after the origin) until you hand over the desk, {_handover_text(s)}. Levels: 0 none \
+(or cancel), \
 1 advisory (expected waves 0.3-1 m: strong currents, stay out of the water), 2 warning (1-3 m: inundation, evacuate the \
 coast), 3 major warning (more than 3 m). There are {len(zones)} zones: {n_hi} in Hawaii, where PTWC issues advisories and \
 warnings, and {len(zones) - n_hi} international or US-territory coasts, where PTWC issues threat messages (on the same \
@@ -287,7 +296,8 @@ miss costs as much as about {h1} needless advisory hours, {h2} needless warning 
 hours. Zones differ by orders of magnitude, so look at each zone's costs.{zero}
 
 TIME AND PAGES
-The console pages you first at origin + {s['page_delay_s'] // 60} min, and again when new data arrive: a new earthquake \
+The console pages you first about {s['page_delay_s'] // 60} min after the origin, and again when new data arrive: a new \
+earthquake \
 solution, a DART buoy entering event mode, or a tide gauge whose residual first reaches 0.1 m after its ETA - 30 min; \
 at your reminder (set_reminder, {s['reminder_min']}-{s['reminder_max']} min); or otherwise \
 {s['heartbeat_s'] // 60} min after the previous page. Pages closer than {s['merge_s'] // 60} min apart are merged. Each \

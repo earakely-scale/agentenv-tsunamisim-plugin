@@ -1604,6 +1604,11 @@ references on the same episodes.
   - 11 tools: V1's twelve without `get_bulletins`, with `end_turn` called `stand_by`;
   - every date moved by whole days into 2027-2028 (`offset_days` from the episode id, in the log's
     `harness.present`, never shown);
+  - origin times off the whole minute, for display only: the origin shown 3-57 s after the internal one
+    (`origin_offset_s`), and each solution's origin time that plus its own jitter (1-10 s for early or unreviewed
+    solutions, 0.1-2 s for later reviewed ones; `solution_jitter_s`). Minutes since origin count from the displayed
+    origin. ETAs, the forecast and scoring keep internal time. Later seasons could emit origin-time errors from
+    magstream instead;
   - page messages, tool results and runner messages without turn, budget, score, episode or exercise words (console
     messages for the caps);
   - no episode id.
