@@ -111,3 +111,198 @@ def test_seismic_draws_are_seeded():
     assert a["seismic_trigger_utc"] == b["seismic_trigger_utc"]
     m, _ = emulate(5, seismic="mode")
     assert m["cause"] in ("seismic", "tda")
+
+
+# ---------------------------------------------------------------- dartsim-2: the seismic transient and its likelihood
+
+AR = {"p": 2, "phi": [1.2, -0.35], "sigma": 0.002, "mean": 0.0}
+
+
+def test_transient_profile_tapers_and_scales():
+    assert [S.transient_span_min(x) for x in (0.5, 5.0, 30.0)] == [S.TR_SPAN_MIN, 10.0, S.TR_SPAN_MAX]
+    L = S.transient_span_min(10.0) + 0.5
+    tau = np.array([0.0, 5.0, L - 0.01, L, 200.0])
+    s = S.transient_sd(tau, 10.0)
+    assert s[0] == pytest.approx(S.TR_S0_M)
+    assert s[1] == pytest.approx(S.TR_S0_M * 6.0 ** -S.TR_GAMMA * (1 - (5 / L) ** 2) ** 2)
+    assert s[2] > 0 and s[3] == 0 and s[4] == 0
+    assert S.transient_sd(np.zeros(1), 20.0)[0] == pytest.approx(S.TR_S0_M * 2.0 ** -S.TR_BETA)
+    assert S.transient_sd(np.zeros(1), 0.1)[0] == S.transient_sd(np.zeros(1), 1.0)[0]       # dt clipped
+    assert S.transient_sd(np.zeros(1), 10.0, fine=True)[0] == pytest.approx(S.TR_S15_M)
+    t_b = 1.5e9 + 615.0
+    tw, v = S.transient_window(t_b, 1.5e9)
+    assert tw[0] == 1.5e9 + 660.0 and np.all(np.diff(tw) == 60.0)
+    assert tw[-1] < t_b + 30.0 + 60.0 * S.transient_span_min(615.0 / 60.0) <= tw[-1] + 60.0
+    assert v == pytest.approx(S.transient_sd((tw - t_b) / 60.0, 615.0 / 60.0) ** 2)
+
+
+def _toy_dart(origin, t_b, bump=0.03, which=1):
+    from tsunamisim_core.data import Dart
+
+    t1 = np.arange(math.floor(origin / 60.0) * 60.0 - 7200.0, origin + 5 * 3600.0, 60.0)
+    tb = t_b + S.DT15_S * np.arange(S.BURST_N)
+    t = np.concatenate([t1, tb])
+    mode = np.concatenate([np.ones(t1.size), np.full(tb.size, 0.25)])
+    h = np.zeros(t.size)
+    off = np.flatnonzero((mode == 0.25) & (np.abs(np.mod(t, 60.0)) > 1.0))
+    h[off[which]] = bump
+    o = np.argsort(t, kind="stable")
+    return Dart(station="X", lat=0.0, lon=0.0, t=t[o], height=h[o], mode=mode[o], release=t[o] + 60.0,
+                latency_s=60.0, trigger=float(t_b))
+
+
+def test_seismic_bursts_reads_the_record():
+    origin = 1.5e9 + 1200.0
+    t_b = origin + 615.0
+    d = _toy_dart(origin, t_b)
+    assert S.seismic_bursts(d.t, d.height, d.mode, origin) == [t_b]
+    q = _toy_dart(origin, t_b, bump=S.FINE_CAP_M + 0.001)       # fine noise plus rounding: not seismic
+    assert S.seismic_bursts(q.t, q.height, q.mode, origin) == []
+    assert S.seismic_bursts(d.t, d.height, d.mode, t_b + 1.0) == []      # bursts before the origin do not count
+
+
+@pytest.mark.parametrize("phase", [0.0, 15.0, 30.0, 45.0])
+def test_transient_leaves_the_ar_noise_alone_outside_its_minutes(phase):
+    """The whole-minute noise is the AR draw itself except at the transient's minutes, which the oracle leaves out
+    (``oracle.dart_transient``), and off-minute samples outside the transient are as without one."""
+    from tsunamisim_v2 import oracle as O
+    from tsunamisim_v2 import realday as R
+
+    origin = 1.5e9 + 1200.0
+    t_b = math.floor((origin + 600.0) / 60.0) * 60.0 + phase
+    t1 = np.arange(math.floor(origin / 60.0) * 60.0 - 7200.0, origin + 5 * 3600.0, 60.0)
+    t15 = np.arange(t1[0], t1[-1], S.DT15_S)
+    x1 = R.simulate_ar(t1.size, AR, np.random.Generator(np.random.PCG64(1)))
+    n0, w0 = S.seismic_noise(t15, t1, x1, None, origin, np.random.Generator(np.random.PCG64(2)))
+    n1, w1 = S.seismic_noise(t15, t1, x1, t_b, origin, np.random.Generator(np.random.PCG64(2)))
+    tw, v = S.transient_window(t_b, origin)
+    mask = np.isin(t1, tw)
+    assert np.array_equal(w0, x1) and np.array_equal(w1[~mask], x1[~mask]) and np.all(w1[mask] != x1[mask])
+    t_det = t_b + S.BURST_LEAD_S
+    outside = (t15 < t_det - 1e-6) | (t15 >= t_det + 60.0 * S.transient_span_min((t_b - origin) / 60.0))
+    assert np.array_equal(n0[outside], n1[outside])
+    det = np.flatnonzero(np.abs(t15 - t_det) < 1e-6)[0]
+    assert S.TR_DET_M[0] <= abs(n1[det] - n0[det]) <= S.TR_DET_M[1] + 1e-9
+    d = _toy_dart(origin, t_b)
+    tr = O.dart_transient(d, origin, t1)
+    assert tr["t_b"] == t_b and t1[tr["mask"]].tolist() == tw.tolist()
+
+
+def emulate_seismic(seed, dist=1000.0, mw=8.5, signal=True, transient=True):
+    params = json.loads((ROOT / "data" / "v2" / "dartsim" / "seismic.json").read_text())
+    noise = {"p": 2, "phi": [0.4, 0.1], "sigma": 0.001, "n": 1000}
+    g = np.arange(math.ceil((ORIGIN - 3 * 86400) / 900) * 900, ORIGIN + 30 * 3600, 900.0)
+    bg = list(zip(g.tolist(), tide(g).tolist(), strict=True))
+    st = ORIGIN + np.arange(0, 24 * 3600 + 1, 60.0)
+    arrival = ORIGIN + 3 * 3600 + 7 * 60
+    eta = np.where(st >= arrival, 0.08 * np.sin(2 * math.pi * (st - arrival) / 1800.0), 0.0)
+    return S.emulate(ORIGIN, dist, mw, bg, st if signal else None, eta if signal else None, noise, params, seed,
+                     seismic="draw", transient=transient)
+
+
+def _arrays(out):
+    s = out["samples"]
+    return (np.array([D.epoch(r[0]) for r in s]), np.array([np.nan if r[1] is None else r[1] for r in s], float),
+            np.array([r[2] for r in s], float))
+
+
+def _dart(out):
+    from tsunamisim_core.data import Dart
+
+    t, h, mode = _arrays(out)
+    rel = np.array([D.epoch(r[3]) for r in out["samples"]])
+    return Dart(station="X", lat=0.0, lon=0.0, t=t, height=h, mode=mode, release=rel, latency_s=D.LATENCY_S,
+                trigger=None)
+
+
+def test_emulated_seismic_trigger_reads_back_and_detects():
+    n_tr = n_min = 0
+    for seed in range(12):
+        out = emulate_seismic(seed)
+        t, h, mode = _arrays(out)
+        got = S.seismic_bursts(t, h, mode, ORIGIN)
+        if out["transient"] is None:
+            assert got == []
+            continue
+        n_tr += 1
+        t_b = D.epoch(out["transient"])
+        assert got[:1] == [t_b]
+        assert -0.5 <= t_b - D.epoch(out["seismic_trigger_utc"]) < S.DT15_S + 0.5     # the next 15-s sample
+        t_det = t_b + S.BURST_LEAD_S
+        n_min += abs(t_det / 60.0 - round(t_det / 60.0)) < 1e-9
+        # the detecting sample is an exceedance-sized jump against the minute before the burst
+        j = np.flatnonzero((np.abs(t - t_det) < 1e-6) & (mode < 15))[0]
+        before = np.flatnonzero((mode < 15) & (t < t_b - 1e-6) & (np.abs(np.mod(t, 60.0)) < 1e-6))[-1]
+        assert abs(h[j] - h[before]) > S.TR_DET_M[0] - 0.006
+        no = emulate_seismic(seed, transient=False)
+        assert no["transient"] is None and S.seismic_bursts(*_arrays(no), ORIGIN) == []
+    assert n_tr >= 10 and n_min >= 1
+
+
+def test_oracle_reads_only_ar_minutes():
+    """End to end: the oracle's 1-min stream of an emulated seismic DART leaves out exactly the transient's minutes,
+    no innovation it keeps reads one, and with no tsunami its innovations are N(0, 1)."""
+    from tsunamisim_v2 import oracle as O
+
+    noise = {"p": 2, "phi": [0.4, 0.1], "sigma": 0.001, "n": 1000}
+    z, n_tr = [], 0
+    for seed in range(16):
+        out = emulate_seismic(seed, signal=False)
+        sts = O.dart_streams(_dart(out), ORIGIN, ORIGIN + 180.0, ORIGIN + 12 * 3600.0, 0, noise, None)
+        st = [x for x in sts if x.kind == "dart1"][0]
+        if out["transient"] is None:
+            assert "transient" not in st.model
+            continue
+        n_tr += 1
+        t_b = D.epoch(out["transient"])
+        assert st.model["transient"]["t_b"] == t_b
+        tw, _ = S.transient_window(t_b, ORIGIN)
+        masked = np.isin(st.t, tw)
+        assert masked.sum() == st.model["transient"]["n_masked"] == tw.size
+        assert np.all(np.isnan(st.e[masked]))
+        it = O.innovation_terms(st, ORIGIN)
+        for lag in range(it["p"] + 1):
+            assert not masked[it["k"] - lag].any()
+        z += (it["u"] / float(st.model["sigma"])).tolist()
+    z = np.array(z)
+    assert n_tr >= 12
+    assert abs(float(z.mean())) < 0.1 and 0.85 < float(z.var()) < 1.2
+
+
+def test_no_standard_samples_in_event_mode():
+    for seed in range(6):
+        out = emulate_seismic(seed)
+        t, _, mode = _arrays(out)
+        rel = np.array([D.epoch(r[3]) for r in out["samples"]])
+        for e in out["episodes_model"]:
+            trig, start, end = D.epoch(e["trigger"]), D.epoch(e["start"]), D.epoch(e["end"])
+            q = (mode == 15.0) & (t >= trig) & (t <= end + 60.0)
+            assert not q.any()
+            fill = (mode == 15.0) & (t >= start) & (t < trig)
+            assert np.all(rel[fill] <= trig + 1e-6) or not fill.any()
+
+
+def test_off_minute_samples_without_a_transient_stay_on_the_line():
+    for seed in range(4):
+        out = emulate_seismic(seed, transient=False)
+        t, h, mode = _arrays(out)
+        ev = (mode < 15) & (np.abs(np.mod(t, 60.0)) < 1e-6)
+        whole = dict(zip(np.rint(t[ev]).astype(np.int64).tolist(), h[ev].tolist(), strict=True))
+        dev = []
+        for i in np.flatnonzero((mode == 0.25) & (np.abs(np.mod(t, 60.0)) > 1e-6)):
+            a = int(math.floor(t[i] / 60.0) * 60)
+            if a in whole and a + 60 in whole:
+                dev.append(h[i] - (whole[a] + (whole[a + 60] - whole[a]) * (t[i] - a) / 60.0))
+        dev = np.abs(np.array(dev))
+        assert dev.size and dev.max() <= S.FINE_CAP_M + 0.0011
+        assert dev.max() > 0.0              # fine noise: no longer exactly the line
+
+
+def test_every_seismic_trigger_has_its_own_burst():
+    t0 = 3600.0 * 1000
+    eps = S.episodes([t0 + 125.0], [])
+    rows = S.ndbc_rows(np.arange(t0 - 86400.0, t0 + 86400.0, 900.0), lambda x: np.zeros(np.size(x)),
+                       lambda x: np.zeros(np.size(x)), eps, bursts=[t0 + 125.0, t0 + 1805.0])
+    burst = [r[0] for r in rows if r[1] == 3]
+    assert len(burst) == 2 * S.BURST_N
+    assert burst[0] == S.burst_start(t0 + 125.0) and S.burst_start(t0 + 1805.0) in burst

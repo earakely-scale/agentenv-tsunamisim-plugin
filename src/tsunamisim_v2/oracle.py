@@ -673,7 +673,9 @@ def dart_streams(d, origin: float, t_page: float, horizon: float, row: int, nois
                  te: dict | None = None) -> list[Stream]:
     """A DART (``tsunamisim_core.data.Dart``) as two streams: standard 15-min samples and whole-minute event-mode
     samples (the emulator's 15-s values between whole minutes are linear interpolations of the whole-minute noise
-    and signal, so they carry no information about the scenario that the whole-minute samples do not). Residuals
+    and signal plus noise independent of the scenario, dartsim-2's fine 15-s noise, so they carry no information
+    about the scenario that the whole-minute samples do not). A seismic burst's transient minutes are left out
+    (``dart_transient``). Residuals
     against ``dart_tide``. The 15-min AR model is fitted on the 3 days before the origin; the 1-min one on the
     DART emulator's 1-min background (``dartsim.background_level`` of the visible pre-origin 15-min samples plus
     the station's AR noise, written to 1 mm) over the day before the origin.
@@ -730,9 +732,31 @@ def dart_streams(d, origin: float, t_page: float, horizon: float, row: int, nois
                 level = 0.0
                 model["te"] = te_st
             model["level_m"] = level
+            tr = dart_transient(d, origin, grid)
+            if tr is not None:
+                e1[tr["mask"]] = np.nan
+                model["transient"] = {"t_b": tr["t_b"], "n_masked": len(tr["mask"])}
             out.append(Stream(sid=f"dart1:{d.station}", kind="dart1", rkind="dart", row=row, t=grid,
                               e=e1 - level, release=rel, model=model, uplift=True, te=te_st))
     return out
+
+
+def dart_transient(d, origin: float, grid: np.ndarray) -> dict | None:
+    """dartsim-2's seismic transient as the 1-min stream sees it (docs/v2/oracle.md, "The seismic transient"), or None
+    when the DART has no seismic burst: the burst's start t_b, read from the record (``dartsim.seismic_bursts``: an
+    off-minute 15-s sample off the line through its whole-minute neighbours, which only a seismic burst has), and
+    the grid indices of the whole minutes the transient covers (``dartsim.transient_window``: from the detecting
+    sample on, 4 to 15 minutes). The stream leaves those minutes out, so every innovation it keeps reads only
+    minutes where the emulator's noise is the station's AR noise, as without a transient. {t_b, mask}."""
+    from . import dartsim
+
+    tb = dartsim.seismic_bursts(d.t, d.height, d.mode, origin)
+    if not tb:
+        return None
+    tw, _ = dartsim.transient_window(tb[0], origin)
+    k = np.rint((tw - grid[0]) / 60.0).astype(np.int64)
+    k = k[(k >= 0) & (k < grid.size)]
+    return {"t_b": float(tb[0]), "mask": [int(j) for j in k]}
 
 
 def _seed_of(*parts) -> int:
