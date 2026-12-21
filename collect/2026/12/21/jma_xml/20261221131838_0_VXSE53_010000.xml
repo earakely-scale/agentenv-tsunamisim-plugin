@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report xmlns="http://xml.kishou.go.jp/jmaxml1/" xmlns:jmx="http://xml.kishou.go.jp/jmaxml1/">
+<Control>
+<Title>震源・震度に関する情報</Title>
+<DateTime>2026-12-21T13:18:37Z</DateTime>
+<Status>通常</Status>
+<EditorialOffice>気象庁本庁</EditorialOffice>
+<PublishingOffice>気象庁</PublishingOffice>
+</Control>
+<Head xmlns="http://xml.kishou.go.jp/jmaxml1/informationBasis1/">
+<Title>震源・震度情報</Title>
+<ReportDateTime>2026-12-21T22:18:00+09:00</ReportDateTime>
+<TargetDateTime>2026-12-21T22:18:00+09:00</TargetDateTime>
+<EventID>20261221221601</EventID>
+<InfoType>発表</InfoType>
+<Serial>1</Serial>
+<InfoKind>地震情報</InfoKind>
+<InfoKindVersion>1.0_1</InfoKindVersion>
+<Headline>
+<Text>２１日２２時１６分ころ、地震がありました。</Text>
+</Headline>
+</Head>
+<Body xmlns="http://xml.kishou.go.jp/jmaxml1/body/seismology1/" xmlns:jmx_eb="http://xml.kishou.go.jp/jmaxml1/elementBasis1/">
+<Earthquake>
+<OriginTime>2026-12-21T22:15:00+09:00</OriginTime>
+<ArrivalTime>2026-12-21T22:16:00+09:00</ArrivalTime>
+<Hypocenter>
+<Area>
+<Name>宮城県沖</Name>
+<Code type="震央地名">287</Code>
+<jmx_eb:Coordinate description="北緯３８．９度　東経１４１．９度　深さ　５０ｋｍ" >+38.9+141.9-50000/</jmx_eb:Coordinate>
+</Area>
+</Hypocenter>
+<jmx_eb:Magnitude type="Mj" description="Ｍ３．６">3.6</jmx_eb:Magnitude>
+</Earthquake>
+<Intensity>
+<Observation>
+<CodeDefine>
+<Type xpath="Pref/Code">地震情報／都道府県等</Type>
+<Type xpath="Pref/Area/Code">地震情報／細分区域</Type>
+<Type xpath="Pref/Area/City/Code">気象・地震・火山情報／市町村等</Type>
+<Type xpath="Pref/Area/City/IntensityStation/Code">震度観測点</Type>
+</CodeDefine>
+<MaxInt>1</MaxInt>
+<Pref><Name>岩手県</Name><Code>03</Code><MaxInt>1</MaxInt>
+<Area><Name>岩手県沿岸南部</Name><Code>211</Code><MaxInt>1</MaxInt>
+<City><Name>大船渡市</Name><Code>0320300</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>大船渡市大船渡町</Name><Code>0320300</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>大船渡市猪川町</Name><Code>0320301</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>陸前高田市</Name><Code>0321000</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>陸前高田市高田町＊</Name><Code>0321033</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>釜石市</Name><Code>0321100</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>釜石市中妻町＊</Name><Code>0321120</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>大槌町</Name><Code>0346100</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>大槌町上町＊</Name><Code>0346133</Code><Int>1</Int></IntensityStation>
+</City>
+</Area>
+<Area><Name>岩手県内陸南部</Name><Code>213</Code><MaxInt>1</MaxInt>
+<City><Name>一関市</Name><Code>0320900</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>一関市大東町</Name><Code>0320902</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>一関市千厩町＊</Name><Code>0320936</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>一関市室根町＊</Name><Code>0320938</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>一関市藤沢町＊</Name><Code>0320939</Code><Int>1</Int></IntensityStation>
+</City>
+</Area>
+</Pref>
+<Pref><Name>宮城県</Name><Code>04</Code><MaxInt>1</MaxInt>
+<Area><Name>宮城県北部</Name><Code>220</Code><MaxInt>1</MaxInt>
+<City><Name>気仙沼市</Name><Code>0420500</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>気仙沼市赤岩</Name><Code>0420500</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>気仙沼市笹が陣＊</Name><Code>0420520</Code><Int>1</Int></IntensityStation>
+</City>
+</Area>
+</Pref>
+</Observation>
+</Intensity>
+<Comments>
+<ForecastComment codeType="固定付加文">
+<Text>この地震による津波の心配はありません。</Text>
+<Code>0215</Code>
+</ForecastComment>
+<VarComment codeType="固定付加文">
+<Text>＊印は気象庁以外の震度観測点についての情報です。</Text>
+<Code>0262</Code>
+</VarComment>
+</Comments>
+</Body>
+</Report>
