@@ -10,19 +10,78 @@ sampling proposal, certified later by SE ≤ 0.015). Code: `src/tsunamisim_v2/ca
 
 **Built at 8′ on the 7-row store** (dry run), tag `kuril_kamchatka_pacific_4m_c2_36h_n20000_s20261219`. The lead
 adopted the 14-row basis for Tier 1. Its 4′ catalogue, `kuril_kamchatka_r14_pacific_4m_36h_n20000_s20261219`, was
-built at the end of the box run (05:05Z on 2026-12-20, `docs/v2/greens.md`). **Its RU-KAMCHATKA column is invalid
-until the receiver patch:** the column's truth gauge, `ioc:petr`, was read at a cell of Avacha Bay that the 4′ grid cuts
-off from the ocean, so its amplitudes are zero (P(H ≥ 0.3 m) 0.0001, against 0.426 at 8′). The manifest marks the column
-and the store rows of `ioc:petr`, `zone:RU-KAMCHATKA` and `coops:9459881` invalid. The catalogue's outcomes and report
-run again on the patched store. <!-- R14CATPATCH -->
+built at the end of the box run (05:05Z on 2026-12-20, `docs/v2/greens.md`). Its RU-KAMCHATKA column was invalid
+until the receiver patch. The column's truth gauge, `ioc:petr`, was read at a cell of Avacha Bay that the 4′ grid cuts
+off from the ocean, so its amplitudes were zero: P(H ≥ 0.3 m) was 0.0001, against 0.426 at 8′.
 
-| File (under `raw/v2/catalogue/<tag>/`) | Bytes | SHA-256 |
+**On the patched and pruned store (2026-12-21).** The outcomes and report ran again twice:
+
+- on the patched store (240 receivers, 05:42Z, 127 s);
+- on the pruned one (239 receivers, 05:55Z, 131 s).
+
+The scenarios and ETAs do not depend on the store, so they were reused unchanged. No zone reads a DART, and the prune
+leaves the pack's gauge and zone arrays as they were (same size and CRC-32), so it changes no outcome: only the store's
+sha256 in the meta changes.
+
+- **Only RU-KAMCHATKA's column changed.** Every other zone's row of the stability file is identical.
+- **RU-KAMCHATKA** now has P(Y ≥ 0.3, 1, 3 m) = **0.517**, 0.233, 0.070 (± 0.004, 0.003, 0.002). Its median ETA is
+  0.9 h. The 8′ dry run gives 0.426, 0.182, 0.054. The 4′ cell, (1724, 732), is 13.5 km from the gauge in 14.8 m of
+  water, and takes the global site factor (2.24).
+- **The no-data risk**, before and after the patch:
+
+  | Scenarios | 2.5k | 5k | 10k | 15k | 20k |
+  |---|---|---|---|---|---|
+  | Risk (de), zero RU-KAMCHATKA column | 17.18 | 15.64 | 14.69 | 14.76 | 14.79 |
+  | Risk (de), patched | 17.99 | 16.49 | 15.51 | 15.58 | 15.60 |
+
+  From 10k to 20k it changes by 0.62 % (0.64 % before).
+- **Exceedance, 10k against 20k**: max |ΔP| 0.0033, max |ΔP|/SE 1.88, over 84 cells with P ≥ 0.01.
+- **Draws.** The Mw median is 7.814, as before. No zone's window runs past the end of its series.
+- **The manifest** carries the pruned store's sha256 `64a139dd…`, and no `invalid` block.
+
+| File (`<tag>` n20000, 4′) | Bytes | SHA-256 |
+|---|---|---|
+| `scenarios.npz` | 9,042,480 | `00f7ecd2…12ec` |
+| `etas.npz` | 3,234,851 | `4275b206…5422` |
+| `outcomes.npz` | 15,504,460 | `a24a701c…8ac7` |
+
+**Nested to 160k on the patched and pruned store (2026-12-21, box).** The season recipe needs this catalogue
+(`docs/v2/oracle.md`, "Commands", step 1). Steps 20k → 40k → 80k → 160k, each with `--extend-from` n/2, 36 workers,
+from 06:08Z to 06:42Z.
+
+- **The code.** The box checkout was at an older commit (5db1ae1) without `--extend-from`. Its `src/tsunamisim_v2/`
+  and `scripts/v2_*.py` were set to main's 084344c (56 files, sha-checked). Every change on the catalogue's path
+  keeps the default behaviour: kinematic timing off, no depth weight. The meta is unchanged.
+- **Checked first.** Main's code recomputed chunks 0 and 79 of the n20000 catalogue, which the older code had built.
+  All 11 arrays of each chunk came out byte-identical.
+- **Checked after.** Each catalogue's first n/2 rows of `scenarios.npz`, `etas.npz` and `outcomes.npz` are
+  byte-identical to the smaller catalogue's. Each step took the smaller one's ETA rows and all its outcome chunks.
+- **The store.** The manifests carry the pruned store's sha256 `64a139dd…`. The manifest and stability files of
+  each N are committed; the npz files stay on the box, under `raw/v2/catalogue/<tag>/`.
+
+| N | Wall time (box) | ETAs | Outcomes | No-data risk (de) | Change from N/2 | RU-KAMCHATKA P(≥ 0.3 m) | `outcomes.npz` |
+|---|---|---|---|---|---|---|---|
+| 20k | (above) | | | 15.603 | +0.62 % | 0.517 ± 0.004 | `a24a701c…8ac7` |
+| 40k | 242 s | 101 s, 15,381 fields | 136 s, 80 chunks | 15.763 | +1.02 % | 0.513 ± 0.002 | `7efb1f2f…1f03` |
+| 80k | 585 s | 169 s, 25,048 fields | 406 s, 160 chunks | 15.689 | −0.47 % | 0.511 ± 0.002 | `22bed18a…2dc7` |
+| 160k | 1,209 s | 389 s, 36,429 fields | 796 s, 320 chunks | 15.580 | −0.70 % | 0.511 ± 0.001 | `ff9a1519…a099` |
+
+- **The no-data risk** settles near 15.6 de. Its changes per doubling stay within ±1.02 % from 10k on. From 10k it
+  moves 1.63 % to 40k, 1.17 % to 80k and 0.48 % to 160k. It remains the stand-in, not the gate.
+- **The exceedance probabilities** change by at most 0.0049 from 20k to 40k, 0.0035 from 40k to 80k, and 0.0016
+  from 80k to 160k (largest |ΔP| over all zones and thresholds).
+- **Draws at 160k:** Mw median 7.806, 90th percentile 8.485, 99th 9.12, maximum 9.30; 9.6 % reach Mw 8.5. Every
+  zone's P(≥ 0.3 m) is at least 0.0185. No zone's window runs past the end of its series.
+- **Box times.** The steps ran while the catconv2 run used the box too (load average about 60). Outcome chunks took
+  44 s each at 40k and 60–85 s at 80k and 160k. The ETA step scales with the new travel-time fields.
+
+| File (8′ dry run, under `raw/v2/catalogue/<tag>/`) | Bytes | SHA-256 |
 |---|---|---|
 | `scenarios.npz` | 5,014,832 | `f75991ae…73e0` |
 | `etas.npz` | 3,249,513 | `71d0a4c0…b516` |
 | `outcomes.npz` | 15,426,231 | `7061601c5ed1c9dcbcf2ac7993ca2aa12463b26395398deefedb5b458c913d9a` |
 
-Wall times on the laptop: scenarios 1 s; ETAs 1,413 s for 15,651 travel-time fields (while the units ran); outcomes
+Wall times of the 8′ dry run on the laptop: scenarios 1 s; ETAs 1,413 s for 15,651 travel-time fields (while the units ran); outcomes
 427 s with 8 workers.
 
 **Bayes-risk gate: see `docs/v2/oracle.md`, section "Results: catalogue-truth convergence".** The integration
@@ -68,6 +127,11 @@ the n20000 catalogue therefore takes, as a linear upper bound:
 
 Extending in steps (20k → 40k → 80k → 160k) costs the same in total, since each step computes only its new rows.
 These replace the laptop-scaled estimates sent earlier (10, 30 and 70 min).
+
+**Measured (2026-12-21, in steps):** 242 s, 585 s and 1,209 s, so 4.0, 13.8 and 33.9 min from n20000.
+- At 40k this met the bound.
+- At 80k and 160k it was 25–30 % over, because the catconv2 run shared the box. The outcome chunks took 60–85 s
+  instead of 44 s, and the ETA fields went at 95 per second instead of 150.
 
 **Stand-in, for information only: the no-data risk.** The cheapest level per zone-minute under the catalogue (V1 scoring v1c-1, minutes
 0–24 h) changes by **3.86 %** from 10k to 20k. That is above the 2 % bar.

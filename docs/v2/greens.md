@@ -12,7 +12,7 @@ material.
 | Store | Units | Where | State | Superposition (1 %) | Projection as written (every DART within 5 %) | Projection restated (decision 17) |
 |---|---|---|---|---|---|---|
 | `kuril_kamchatka_pacific_4m_c2_36h` (8′, 7 rows, dry run) | 602 | local, 6,790 s with 8 workers | **complete**, packed | **pass**: max error 6.0e-8 over 217 receivers | **fail**: 2006 31/61 (median 0.990, worst 0.64); 2025 36/105 (median 0.907, worst 0.59) | **fail**: 2006 74 % within 10 %; 2025 median 0.907, 51 % within 10 % |
-| `kuril_kamchatka_r14_pacific_4m_36h` (4′, 14 rows, **adopted**) | 1,204 | box, 04:11Z on 2026-12-19 to 04:58Z on 2026-12-20 | **complete**, packed; three receivers invalid until the receiver patch below (<!-- R14PATCH --> running since 06:11Z on 2026-12-20) | **pass**: max error 6.5e-8 over 237 of 240 receivers (below 1 mm: King Cove's cut-off cell, which stays at zero, and the Indian Ocean DARTs 56001 and 56003) | **fail**: 2006 46/86 (median 1.009, worst 1.12); 2025 101/127 (median 0.985, worst 0.77) | **pass**: 2006 median 1.009, 85/86 (98.8 %) within 10 %; 2025 median 0.985, 120/127 (94.5 %) within 10 % |
+| `kuril_kamchatka_r14_pacific_4m_36h` (4′, 14 rows, **adopted**) | 1,204 | box, 04:11Z on 2026-12-19 to 04:58Z on 2026-12-20; receiver patch 06:11Z on 2026-12-20 to 05:39Z on 2026-12-21 | **complete**, packed, **patched** (the three cut-off receivers, option A) and **pruned** to 239 receivers (DART 56001 at the open edge): pack `64a139dd…`, integrity check passes (results below) | **pass**: max error 6.5e-8 over 238 of 239 receivers (below 1 mm: the Indian Ocean DART 56003); the three moved receivers alone 2.4e-8. Before the patch: 237 of 240 | **fail**: 2006 46/86 (median 1.009, worst 1.12); 2025 101/127 (median 0.985, worst 0.77) | **pass**: 2006 median 1.009, 85/86 (98.8 %) within 10 %; 2025 median 0.985, 120/127 (94.5 %) within 10 % |
 
 ### Receivers cut off from the ocean, and the receiver patch (2026-12-20)
 
@@ -89,7 +89,49 @@ back, which biases the zone truth's late quantities (T_end, late maxima) that sc
 `patch-units` and `patch-pack`, the patched pack was array-for-array identical to a pack built from scratch on the new
 receivers. The check unit agreed at 202 of 202 receivers exactly.
 
-<!-- R14PATCHRESULT -->
+**Result at 4′ (box, 2026-12-20 to 21).** The patch and the prune both pass their checks. The three receivers are
+valid again, and the manifest no longer marks any row invalid.
+
+1. **`patch-units`**:
+   - 1,208 jobs: the 1,204 units, the three direct runs and the check unit;
+   - 16 workers × 4 threads, 84,386 s wall from 06:11Z on 2026-12-20 (the whole patch step, with `patch-pack` and
+     the gate, took 84,499 s and ended at 05:39Z on 2026-12-21);
+   - 69.9 s of box time per job; a unit's median wall time was 1,117 s.
+
+   That is no faster per job than the first build's 14 × 4 workers (71.7 s per unit): the box is memory-bound.
+2. **`patch-pack`** took 71.4 s.
+   - **The check passes exactly.** The check unit agrees with the patched pack at all 240 receivers, with a largest
+     difference of 0 at the moved receivers and 0 at the others. The tolerance was 10⁻⁶ of each receiver's peak.
+   - **The moved receivers get a signal.** That unit's peaks there: King Cove 0.53 mm; Petropavlovsk and
+     RU-KAMCHATKA 3.25 mm. All three read zero before.
+   - **The pack:** `06956289…` → `5a658849…` (1,882,227,334 bytes). The old one is kept as
+     `greens_superseded_06956289882b.npz`.
+3. **`gate`** read the unit series from the patched pack.
+   - Superposition: pass, max error 6.5e-8 over 238 of 240 receivers (below 1 mm: 56001 and 56003).
+   - The moved receivers alone: 3 of 3, max error 2.4e-8.
+   - The projection results are unchanged, field for field: 2006 46/86 within 5 % (median 1.009, worst 1.12);
+     2025 101/127 (median 0.985, worst 0.77). So the verdicts stand: fail as written, pass as restated.
+4. **The prior gate and the catalogue** ran on the patched store.
+   - The prior predictive file is byte-identical to the committed one (`docs/v2/prior.md`).
+   - In the catalogue, only RU-KAMCHATKA's column changed (`docs/v2/catalogue.md`).
+
+   The chain ended at 05:44Z.
+5. **`prune verify gate`**, 61 s:
+   - **Prune.** `dart:56001:719:0` was deleted from the pack and from the three direct runs. The pack went
+     `5a658849…` → `64a139dd…` (1,875,071,242 bytes); the old one is kept as `greens_superseded_5a6588491006.npz`.
+   - **Manifest.** It re-records the receivers file: sha256 `2aa883d7…`, hash `5b650577…`.
+   - **`verify` passes every check:** the pack's sha256, the receivers file's sha256 and hash, the ids, the shapes,
+     finite values, the time axis, and the three direct runs.
+   - **Gate on the pruned store:** superposition max error 6.5e-8 over 238 of 239 receivers. The moved receivers
+     still pass. The projection is unchanged.
+
+   The prior gate and the catalogue then ran once more, at 05:52Z and 05:55Z:
+   - the predictive file is byte-identical again;
+   - the catalogue's results are unchanged: no zone reads a DART, and the prune leaves the pack's gauge and zone
+     arrays as they were (same size and CRC-32 in both packs).
+
+On the box, the outputs after the patch and before the prune are kept in `raw/v2/greens/<tag>/post_patch/`. The
+pre-patch outputs are in `pre_patch/`.
 
 ### Grid extent and the open-edge margin (2026-12-20)
 
@@ -137,7 +179,8 @@ in the edge column: cell (719, 0) at 4′ and (359, 0) at 8′. It is now listed
 
   Its unpatched Unalaska row stays marked invalid. The 8′ dry-run catalogues and check (b) were built on the
   unpruned store and are not rebuilt.
-- The 4′ store is pruned after the patch chain (step 5 above).
+- The 4′ store was pruned after the patch chain, on 2026-12-21 (step 5 of the result above): pack `5a658849…` →
+  `64a139dd…`, integrity check passes.
 - **Smoke test, local, 16′ for 0.5 h.** The pruned pack was array-for-array identical to a pack built from scratch on
   the pruned receivers file. The pruned direct run was identical to a fresh direct run.
 
