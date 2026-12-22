@@ -494,7 +494,7 @@ class StationInt:
             self.te = Dz.te_reference(self.seq["lags_k"], self.seq["coef"], self.seq["u"], self.seq["sigma"],
                                       int(t["k_end"]), t["p0"], float(t["q"]))
             nl = int(self.seq["lags_k"].shape[1])
-            ns0 = 2 * Dz.window_size(self.seq["lags_k"]) + (nl if p.residual_on() else 0)
+            ns0 = 2 * Dz.window_size(self.seq["lags_k"]) + (nl * p.xi_dim if p.residual_on() else 0)
             self.pair_scale = (ns0 / (ns0 + Dz.TE_STATIC + nl)) ** 2
         U = store.G[self.st0.rkind][:, self.st0.row, :]          # a view of the store (float32)
         if self.st0.uplift:
@@ -755,7 +755,7 @@ class StationInt:
         cols = np.arange(c0, Cn)
         last_idx = np.searchsorted(m[:n_use], cols, side="right") - 1
         reach = int(sq["lags_k"][:n_use].max()) - (round(self.p.mu_tau) - self.p.tau_cap) + \
-            max(1, Dz.ENV_HALF) + 1
+            max(1, Dz.ENV_HALF) + Dz.base_half(self.p) + 1
         act = rows[self.row_first[rows] <= reach]
         info["n_active"] = int(act.size)
         snap_idx = {int(c): int(last_idx[int(c) - c0]) for c in snap_cols
@@ -1241,7 +1241,8 @@ class ZoneEngine:
                       "refresh_no_snapshot": 0, "mix_reweights": 0, "gibbs_sweeps": 0, "gibbs_mh_accept": 0,
                       "ess0_min": None, "sets_s": 0.0, "truth_s": 0.0, "tables_s": 0.0,
                       "ess_min_cond": None, "p_se_max": 0.0, "tail_rows": 0, "tail_se_max": 0.0}
-        self.look = max(1, Dz.ENV_HALF) if p.residual_on() else 1
+        ZI.check_params(p)
+        self.look = (max(1, Dz.ENV_HALF) if p.residual_on() else 1) + Dz.base_half(p)
         self.tau_min = int(Dz.tau_support(p, float(self.K)).min())
         # the first column each row's signal can be visible at each zone gauge (vectorised over the catalogue)
         self.vis_col: dict[int, np.ndarray] = {}

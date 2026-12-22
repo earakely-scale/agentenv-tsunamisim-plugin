@@ -474,6 +474,13 @@ safeguard the other three stopped and came to the maintainer, who decided:
 - **Readings confirmed:** zone parameters are each zone's fault basis and historical record, with one magnitude law
   for every zone; the historical record counts NCEI cause codes 1 and 3.
 
+**Maintainer decision, 2026-12-22: the station discrepancy.** V2's seasons use v2-disc-3, the late-only smoothing
+at DARTs: the base series keeps the model's whole first wave (β = 1) and smooths after it (late β 0.288), at the
+fit's matched point. The reason is realism: the late wave's minute-scale roughness goes from 6.6 times the real
+records' to 1.2 times, and the first-wave peaks keep the model's size (world ÷ model 1.04). The log score on 1-min
+samples is 0.58 % under v2-disc-2's; on 5-min means it ties. The DART station filter costs 1.4 times as much.
+Gauges keep v2-disc-2's class. Details: `docs/v2/oracle.md`, "v2-disc-3".
+
 1. **Tier-1 truth.** Truth is the noise-free synthetic wave times a known site term. Agents see noisy observations.
 2. **and 3. The M1 gate is redefined to test the propagation physics, not the USGS seismic sources.**
    - **(a) Sources.** For each event, slip is re-inverted on the event's USGS fault geometry with tsunami data,
