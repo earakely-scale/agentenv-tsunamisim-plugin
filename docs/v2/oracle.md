@@ -1199,7 +1199,7 @@ this repository. `data/v2/seasons/m2r1/` holds the report and the SBC result.
 is 0.83 %. The 1,200th row (episode 1020) was lost when the box ran out of memory and was being re-run when the
 season started. Moving the 20k → 40k bound past 2 % would take a per-episode change of about ±28 in that one
 episode; the largest of the other 1,199 is 10.4. The season was started on that basis and was to be regenerated
-if the full result changed N. The full result: <!-- CATCONV2FINAL -->.
+if the full result changed N. The full result (all 1,200 rows, read 2026-12-22) does not change N: 20k → 40k passes (bound 0.69 %), 40k → 80k does not (+1.26 %, SE 1.40 %, bound 3.99 %), N\* = 20k, and the threat-stratum bound at N\* is 0.83 %. m2r1's N stands, and the Kuril-Kamchatka release season uses it.
 
 **Compute.** Four c7i.16xlarge boxes from 11:53Z to 15:43Z, each generating its own index range (an episode is a
 pure function of the seed and its index), then gathered on one box, merged, played and reported. `season.json` is
