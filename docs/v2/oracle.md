@@ -2727,7 +2727,8 @@ is overcharged at those cells, by at most about idle's late regret per episode, 
 carries much less of it than absolute regret does. With the late gap about twice S's at 1,439 min, the overcharge
 bound from S (2.8 per episode) is likely an underestimate for these seasons; it has not been remeasured.
 
-**Status: open, released with it.** The follow-up, a post-release update like Tier 2, takes both together:
+**Status: open, released with it; the fix started on 2026-12-22** as a V2 update (maintainer's order, with V3's
+seismic desk, whose SBC gate waits for it; `docs/v2/PLAN.md`). The follow-up takes both together:
 1. **The slow residual** in the oracle's gauge noise, as the open finding plans (tested first in a mixture world with
    each record's own slow residual added back, under the Gibbs draws), then the late p − hit and the SBC split by
    minute again.

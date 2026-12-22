@@ -514,6 +514,11 @@ SBC gate and late p − hit". The maintainer decided:
   early overconfidence, a cluster-aware SBC gate written down before any new season, the magnitude-stream re-test
   with more events, Tonga-Kermadec's revisit, and model runs on the held-out seasons.
 
+**Maintainer decision, 2026-12-22: order after the release.** The oracle half of the follow-up (the slow residual,
+Kuril-Kamchatka's early overconfidence and the cluster-aware SBC gate) starts now, as a V2 update, in the same
+stretch as V3's seismic desk (`docs/v3/PLAN.md`, "Order of work"). The seismic desk's SBC gate waits for it, since
+both use this oracle. Tier 2 (M4) comes after. The compute boxes are kept for this work and V3.
+
 1. **Tier-1 truth.** Truth is the noise-free synthetic wave times a known site term. Agents see noisy observations.
 2. **and 3. The M1 gate is redefined to test the propagation physics, not the USGS seismic sources.**
    - **(a) Sources.** For each event, slip is re-inverted on the event's USGS fault geometry with tsunami data,
