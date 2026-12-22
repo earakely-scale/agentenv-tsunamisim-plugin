@@ -455,6 +455,56 @@ So DARTs adopt TE, and gauges keep AR(2).
 
 The oracle as built, its tests, the spot check and the cost are in [oracle.md](oracle.md), "v2-oracle-0.6".
 
+### M3 zones: real days per zone (2026-12-22)
+
+The release seasons are Kuril-Kamchatka, Japan Trench, Cascadia, Peru-Chile and the Aleutians (`docs/v2/prior.md`,
+"Maintainer's decisions on M3"). The pool's blocks and its 62 gauges serve every zone unchanged:
+
+- the block exclusion is global (no ComCat M ≥ 7 anywhere in a block's span);
+- the gauges are the 46 V1 forecast zones' gauges plus V1's 16 extra, the same for every source zone.
+
+Only the DARTs are the zone's. `scripts/v2_fetch_realdays.py --zone <zone>` applies Kuril-Kamchatka's rule with the
+zone's own points:
+
+- **Stations.** A Pacific NDBC DART with a yearly file in 2016–2025 and a deployment or current position within
+  9,000 km of the nearest unit-source centre of the zone's basis. Kuril-Kamchatka keeps its six trench points. The
+  output is `data/v2/realdays/stations_<zone>.json`, and the season generator picks it from the store's zone
+  (`--stations` overrides; a stations file of another zone is refused).
+- **Downloads.** `fetch --zone <zone> --darts-only`, the NDBC yearly files the zone's blocks need, with the project
+  User-Agent. On 2026-12-22 this fetched 68 new files (most of them Peru-Chile's South American DARTs). Every file
+  every zone needs is now cached: no file is missing and none answered 404.
+- **Noise gate, DARTs only.** `build --zone <zone> --darts-only`: the 15-min DART whiteness gate above, on the zone's
+  stations and the pool's blocks. It writes `noise_gate_<zone>.json`, `manifest_<zone>.json` (the files and their
+  sha256) and `raw/v2/realdays/blocks_<zone>/`. The gauge gate is the pool's (`noise_gate.json`).
+
+| Zone | DARTs (of 60 candidates) | DART-year files | DART windows tested | Rejected at 5 % | One-step 90 % coverage | Not on the 4′ store (dropped from episodes) | No AR(2) fit of their own (pooled) |
+|---|---|---|---|---|---|---|---|
+| Kuril-Kamchatka | 41 | 334 | 8,160 | 98.8 % | 0.629 | 56001 | 21346–21348, 21402, 46451, 46452 |
+| Japan Trench | 41 | 326 | 7,845 | 98.8 % | 0.624 | 56001 | as Kuril-Kamchatka |
+| Peru-Chile | 29 | 219 | 4,925 | 99.5 % | 0.585 | 32068, 32069, 55042 | 32067–32069, 32403, 32404, 32489, 46451, 46452, 55042 |
+| Aleutians | 46 | 363 | 8,650 | 98.8 % | 0.625 | 32068, 32069 | 21346–21348, 21402, 32067–32069, 32489, 46451, 46452 |
+| Cascadia | 45 | 346 | 8,009 | 98.9 % | 0.620 | 32068, 32069 | as the Aleutians, and 32403 |
+
+- **The DART gate fails in every zone, as it does for Kuril-Kamchatka**, by about the same margin. Decision 12
+  option A applies unchanged: episodes carry the real 15-min record, and the gate is a diagnostic of the oracle's
+  approximate likelihood. Where a station is in two zones' lists, its result is the same in both.
+- **Fifteen DARTs are new to the pool** (56 across the five zones):
+  - off South and Central America: 32067–32069 (INOCAR, Ecuador), 32401 and 32402 (SHOA, Chile), 32403 and 32404
+    (Cooperative Effort DART 4G, Chile), 32489 (DIMAR, Colombia), 32411–32413 and 43413 (NDBC);
+  - elsewhere: 54401 (NDBC, north-east of New Zealand), 55015 and 55042 (Australian Bureau of Meteorology, Tasman
+    Sea).
+
+  Their licences follow V1's wording: NDBC's are public domain; partner stations are "distributed openly by NOAA
+  NDBC; no separate licence stated" (per station in each stations file).
+- **DARTs without a receiver on the 4′ store drop out of every episode** (`dropped.dart_no_receiver`, the oracle's
+  rule): 32068 and 32069 off Ecuador and 55042. In Peru-Chile that is 3 of 29 DARTs, two of them near the zone.
+  Adding them needs receivers and a store patch (`docs/v2/greens.md`), not done for the release.
+- **The DART 1-min and 15-s fallback** (`data/v2/dartsim/noise_ar2.json`, fitted per station on V1's events) has no
+  fit for 6–11 of each zone's DARTs. Those use the pooled AR(2) model, as Kuril-Kamchatka's six do.
+- **The tide-error parameters** (`noise_gate_te.json`, decision 12 option C) are class-level constants fitted on the
+  pool's Kuril-Kamchatka DART windows. The oracle applies them to every zone's DARTs unchanged. For the stations new
+  to the pool (South America, mostly) that is an extrapolation, untested.
+
 ## 2. DART emulator
 
 ### What it does
@@ -1047,7 +1097,7 @@ The continuous-mode dry run with the layer (DRY RUN dry2), and why its oracle ca
 | USGS ComCat event histories (179 M ≥ 7 events) | `data/v2/magstream/events.json` (URL, SHA-256 per file); raw under `raw/v2/magstream/` | Public domain (U.S. Government work) | false |
 | GCMT catalogue, NDK (87 monthly files 2014–2025 and the quick-CMT file for 2026; layer calibration) | `data/v2/magstream/final_error_sources.json` (URL, SHA-256, citation); raw under `raw/v2/final_error/gcmt/` | Global CMT Project: free for research use with citation (Dziewonski et al. 1981; Ekström et al. 2012); no formal licence stated | false |
 | USGS finite-fault models, FSP (135 events; layer calibration) | `data/v2/magstream/final_error_sources.json`; raw under `raw/v2/final_error/ffm/` | Public domain (U.S. Government work) | false |
-| NOAA NDBC DART yearly files (41 stations) | `data/v2/realdays/manifest.json`; raw under `raw/v2/realdays/dart/` | NDBC: public domain. Partner-owned stations (JMA, BoM, FERHRI, PMEL 4G): "distributed openly by NOAA NDBC; no separate licence stated" (V1's wording) | false |
+| NOAA NDBC DART yearly files (41 stations; 56 with the M3 zones') | `data/v2/realdays/manifest.json` and `manifest_<zone>.json`; raw under `raw/v2/realdays/dart/` | NDBC: public domain. Partner-owned stations (JMA, BoM, FERHRI, PMEL 4G; with the M3 zones also INOCAR, SHOA, DIMAR and Cooperative Effort DART 4G): "distributed openly by NOAA NDBC; no separate licence stated" (V1's wording) | false |
 | NOAA CO-OPS water levels and predictions (23 stations) | `data/v2/realdays/manifest.json` | Public domain (U.S. Government work) | false |
 | IOC Sea Level Station Monitoring Facility (39 stations) | `data/v2/realdays/manifest.json` | CC BY-NC 4.0 | **true** |
 | V1 DART records (noise library, seismic model, gate) | `data/v1/events/*/dart/` (already pinned by V1) | as V1 | as V1 |

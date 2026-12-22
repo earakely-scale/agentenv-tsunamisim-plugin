@@ -1,0 +1,2544 @@
+{
+ "candidates": 60,
+ "dart_radius_km": 9000.0,
+ "dart_rule": "a Pacific NDBC DART (WMO block in PACIFIC_WMO_BLOCKS) with a historical yearly file in 2016-2025 and a deployment (or NDBC current) position within 9,000 km of the nearest zone point",
+ "darts": [
+  {
+   "current": {
+    "lat": 0.641,
+    "lon": -81.262,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [],
+   "licence": "Distributed openly by NOAA NDBC; station owned by Instituto Oceanogr\u00e1fico y Ant\u00e1rtico de la Armada (INOCAR); no separate licence stated",
+   "name": "ECUADOR INOCAR",
+   "nc": false,
+   "owner": "Instituto Oceanogr\u00e1fico y Ant\u00e1rtico de la Armada (INOCAR)",
+   "station": "32067",
+   "years": [
+    2016,
+    2017,
+    2018
+   ],
+   "zone_distance_km": 405.4
+  },
+  {
+   "current": {
+    "lat": -0.891,
+    "lon": -81.637,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [],
+   "licence": "Distributed openly by NOAA NDBC; station owned by Instituto Oceanogr\u00e1fico y Ant\u00e1rtico de la Armada (INOCAR); no separate licence stated",
+   "name": "Manta - 58 NM West of Manta, Ecuador",
+   "nc": false,
+   "owner": "Instituto Oceanogr\u00e1fico y Ant\u00e1rtico de la Armada (INOCAR)",
+   "station": "32068",
+   "years": [
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "zone_distance_km": 233.8
+  },
+  {
+   "current": {
+    "lat": 0.278,
+    "lon": -81.185,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [],
+   "licence": "Distributed openly by NOAA NDBC; station owned by Instituto Oceanogr\u00e1fico y Ant\u00e1rtico de la Armada (INOCAR); no separate licence stated",
+   "name": "Esmeraldas - 71 NM West of Pedernales, Ecuador",
+   "nc": false,
+   "owner": "Instituto Oceanogr\u00e1fico y Ant\u00e1rtico de la Armada (INOCAR)",
+   "station": "32069",
+   "years": [
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "zone_distance_km": 366.1
+  },
+  {
+   "current": {
+    "lat": -20.611,
+    "lon": -73.394,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [],
+   "licence": "Distributed openly by NOAA NDBC; station owned by Hydrographic and Oceanographic Service of the Chilean Navy (SHOA); no separate licence stated",
+   "name": "180 NM West of Iquique, Chile",
+   "nc": false,
+   "owner": "Hydrographic and Oceanographic Service of the Chilean Navy (SHOA)",
+   "station": "32401",
+   "years": [
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "zone_distance_km": 222.1
+  },
+  {
+   "current": {
+    "lat": -26.743,
+    "lon": -73.983,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [],
+   "licence": "Distributed openly by NOAA NDBC; station owned by Hydrographic and Oceanographic Service of the Chilean Navy (SHOA); no separate licence stated",
+   "name": "180 NM West of Caldera, Chile",
+   "nc": false,
+   "owner": "Hydrographic and Oceanographic Service of the Chilean Navy (SHOA)",
+   "station": "32402",
+   "years": [
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "zone_distance_km": 225.9
+  },
+  {
+   "current": {
+    "lat": -23.163,
+    "lon": -72.037,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [],
+   "licence": "Distributed openly by NOAA NDBC; station owned by Cooperative Effort DART\u00ae 4G; no separate licence stated",
+   "name": "91NM West of Antofagasta, Chile",
+   "nc": false,
+   "owner": "Cooperative Effort DART\u00ae 4G",
+   "station": "32403",
+   "years": [
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "zone_distance_km": 77.0
+  },
+  {
+   "current": {
+    "lat": -32.13,
+    "lon": -73.797,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [],
+   "licence": "Distributed openly by NOAA NDBC; station owned by Cooperative Effort DART\u00ae 4G; no separate licence stated",
+   "name": "120 NM NW of Valparaiso",
+   "nc": false,
+   "owner": "Cooperative Effort DART\u00ae 4G",
+   "station": "32404",
+   "years": [
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "zone_distance_km": 106.7
+  },
+  {
+   "current": {
+    "lat": 4.979,
+    "lon": -90.793,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [
+    {
+     "end_utc": "2009-05-01T00:00:00Z",
+     "id": "32411_20070327to20090430",
+     "lat": 4.924,
+     "lon": -90.685,
+     "source": "ncei_deployment",
+     "start_utc": "2007-03-27T00:00:00Z"
+    },
+    {
+     "end_utc": "2009-10-24T00:00:00Z",
+     "id": "32411_20090430to20091023",
+     "lat": 4.9242,
+     "lon": -90.6858,
+     "source": "ncei_deployment",
+     "start_utc": "2009-04-30T00:00:00Z"
+    },
+    {
+     "end_utc": "2010-08-31T00:00:00Z",
+     "id": "32411_20091023to20100830",
+     "lat": 4.9242,
+     "lon": -90.6858,
+     "source": "ncei_deployment",
+     "start_utc": "2009-10-23T00:00:00Z"
+    },
+    {
+     "end_utc": "2011-06-15T00:00:00Z",
+     "id": "32411_20100830to20110614",
+     "lat": 4.9473,
+     "lon": -90.6537,
+     "source": "ncei_deployment",
+     "start_utc": "2010-08-30T00:00:00Z"
+    },
+    {
+     "end_utc": "2012-09-14T00:00:00Z",
+     "id": "32411_20110516to20120913",
+     "lat": 5.0053,
+     "lon": -90.8381,
+     "source": "ncei_deployment",
+     "start_utc": "2011-05-16T00:00:00Z"
+    },
+    {
+     "end_utc": "2014-03-25T00:00:00Z",
+     "id": "32411_20120913to20140324",
+     "lat": 5.0053,
+     "lon": -90.838,
+     "source": "ncei_deployment",
+     "start_utc": "2012-09-13T00:00:00Z"
+    },
+    {
+     "end_utc": "2016-03-18T00:00:00Z",
+     "id": "32411_20140324to20160317",
+     "lat": 4.8428,
+     "lon": -90.8442,
+     "source": "ncei_deployment",
+     "start_utc": "2014-03-24T00:00:00Z"
+    },
+    {
+     "end_utc": "2018-02-02T00:00:00Z",
+     "id": "32411_20160317to20180201",
+     "lat": 4.9925,
+     "lon": -90.8436,
+     "source": "ncei_deployment",
+     "start_utc": "2016-03-17T00:00:00Z"
+    },
+    {
+     "end_utc": "2020-06-24T00:00:00Z",
+     "id": "32411_20180207to20200623",
+     "lat": 4.96,
+     "lon": -90.875,
+     "source": "ncei_deployment",
+     "start_utc": "2018-02-07T00:00:00Z"
+    },
+    {
+     "end_utc": "2023-03-17T00:00:00Z",
+     "id": "32411_20200623to20230316",
+     "lat": 4.9542,
+     "lon": -90.8658,
+     "source": "ncei_deployment",
+     "start_utc": "2020-06-23T00:00:00Z"
+    }
+   ],
+   "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+   "name": "WEST PANAMA - 710 NM WSW of Panama City, Panama",
+   "nc": false,
+   "owner": "National Data Buoy Center",
+   "station": "32411",
+   "years": [
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "zone_distance_km": 1349.6
+  },
+  {
+   "current": {
+    "lat": -17.984,
+    "lon": -86.374,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [
+    {
+     "end_utc": "2009-10-13T00:00:00Z",
+     "id": "32412_20071101to20091012",
+     "lat": -17.9719,
+     "lon": -86.3919,
+     "source": "ncei_deployment",
+     "start_utc": "2007-11-01T00:00:00Z"
+    },
+    {
+     "end_utc": "2011-05-04T00:00:00Z",
+     "id": "32412_20091009to20110503",
+     "lat": -17.9886,
+     "lon": -86.3922,
+     "source": "ncei_deployment",
+     "start_utc": "2009-10-09T00:00:00Z"
+    },
+    {
+     "end_utc": "2014-03-07T00:00:00Z",
+     "id": "32412_20110504to20140306",
+     "lat": -17.9806,
+     "lon": -86.3133,
+     "source": "ncei_deployment",
+     "start_utc": "2011-05-04T00:00:00Z"
+    },
+    {
+     "end_utc": "2017-05-31T00:00:00Z",
+     "id": "32412_20140305to20170530",
+     "lat": -17.98,
+     "lon": -86.3456,
+     "source": "ncei_deployment",
+     "start_utc": "2014-03-05T00:00:00Z"
+    },
+    {
+     "end_utc": "2018-05-14T00:00:00Z",
+     "id": "32412_20170530to20180513",
+     "lat": -17.9794,
+     "lon": -86.3919,
+     "source": "ncei_deployment",
+     "start_utc": "2017-05-30T00:00:00Z"
+    }
+   ],
+   "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+   "name": "SOUTHWEST LIMA - 645 NM SW of Lima, Peru",
+   "nc": false,
+   "owner": "National Data Buoy Center",
+   "station": "32412",
+   "years": [
+    2016,
+    2017,
+    2018
+   ],
+   "zone_distance_km": 1025.0
+  },
+  {
+   "current": {
+    "lat": -7.432,
+    "lon": -93.464,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [
+    {
+     "end_utc": "2012-02-18T00:00:00Z",
+     "id": "32413_20100822to20120217",
+     "lat": -7.4003,
+     "lon": -93.4989,
+     "source": "ncei_deployment",
+     "start_utc": "2010-08-22T00:00:00Z"
+    },
+    {
+     "end_utc": "2014-03-27T00:00:00Z",
+     "id": "32413_20120217to20140326",
+     "lat": -7.4003,
+     "lon": -93.4989,
+     "source": "ncei_deployment",
+     "start_utc": "2012-02-17T00:00:00Z"
+    },
+    {
+     "end_utc": "2016-03-18T00:00:00Z",
+     "id": "32413_20140327to20160317",
+     "lat": -7.4056,
+     "lon": -93.5017,
+     "source": "ncei_deployment",
+     "start_utc": "2014-03-27T00:00:00Z"
+    },
+    {
+     "end_utc": "2017-06-25T00:00:00Z",
+     "id": "32413_20160317to20170624",
+     "lat": -7.3867,
+     "lon": -93.48,
+     "source": "ncei_deployment",
+     "start_utc": "2016-03-17T00:00:00Z"
+    },
+    {
+     "end_utc": "2019-06-25T00:00:00Z",
+     "id": "32413_20170624to20190624",
+     "lat": -7.4022,
+     "lon": -93.53,
+     "source": "ncei_deployment",
+     "start_utc": "2017-06-24T00:00:00Z"
+    },
+    {
+     "end_utc": "2020-07-06T00:00:00Z",
+     "id": "32413_20190624to20200705",
+     "lat": -7.4067,
+     "lon": -93.5172,
+     "source": "ncei_deployment",
+     "start_utc": "2019-06-24T00:00:00Z"
+    },
+    {
+     "end_utc": "2021-11-08T00:00:00Z",
+     "id": "32413_20200705to20211107",
+     "lat": -7.4367,
+     "lon": -93.3897,
+     "source": "ncei_deployment",
+     "start_utc": "2020-07-05T00:00:00Z"
+    },
+    {
+     "end_utc": "2023-03-28T00:00:00Z",
+     "id": "32413_20211108to20230327",
+     "lat": -7.3931,
+     "lon": -93.4811,
+     "source": "ncei_deployment",
+     "start_utc": "2021-11-08T00:00:00Z"
+    },
+    {
+     "end_utc": "2025-04-25T00:00:00Z",
+     "id": "32413_20230328to20250424",
+     "lat": -7.4364,
+     "lon": -93.4419,
+     "source": "ncei_deployment",
+     "start_utc": "2023-03-28T00:00:00Z"
+    }
+   ],
+   "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+   "name": "NORTHWEST LIMA - 1000 NM WNW of Lima, Peru",
+   "nc": false,
+   "owner": "National Data Buoy Center",
+   "station": "32413",
+   "years": [
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "zone_distance_km": 1284.2
+  },
+  {
+   "current": {
+    "lat": 2.998,
+    "lon": -79.101,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [],
+   "licence": "Distributed openly by NOAA NDBC; station owned by Direcci\u00f3n General Mar\u00edtima (DIMAR) - Colombia; no separate licence stated",
+   "name": "Colombia 121NM SW of Buenaventura, Colombia",
+   "nc": false,
+   "owner": "Direcci\u00f3n General Mar\u00edtima (DIMAR) - Colombia",
+   "station": "32489",
+   "years": [
+    2016,
+    2017,
+    2018,
+    2019,
+    2024
+   ],
+   "zone_distance_km": 699.8
+  },
+  {
+   "current": {
+    "lat": 16.02,
+    "lon": -107.0,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [
+    {
+     "end_utc": "2009-05-07T00:00:00Z",
+     "id": "43412_20070320to20090506",
+     "lat": 16.031,
+     "lon": -107.0,
+     "source": "ncei_deployment",
+     "start_utc": "2007-03-20T00:00:00Z"
+    },
+    {
+     "end_utc": "2011-12-06T00:00:00Z",
+     "id": "43412_20090506to20111205",
+     "lat": 16.0306,
+     "lon": -107.0014,
+     "source": "ncei_deployment",
+     "start_utc": "2009-05-06T00:00:00Z"
+    },
+    {
+     "end_utc": "2012-09-21T00:00:00Z",
+     "id": "43412_20111205to20120920",
+     "lat": 16.0131,
+     "lon": -107.0008,
+     "source": "ncei_deployment",
+     "start_utc": "2011-12-05T00:00:00Z"
+    },
+    {
+     "end_utc": "2014-03-19T00:00:00Z",
+     "id": "43412_20120920to20140318",
+     "lat": 16.0142,
+     "lon": -106.9942,
+     "source": "ncei_deployment",
+     "start_utc": "2012-09-20T00:00:00Z"
+    },
+    {
+     "end_utc": "2016-03-12T00:00:00Z",
+     "id": "43412_20140318to20160311",
+     "lat": 16.0106,
+     "lon": -106.9944,
+     "source": "ncei_deployment",
+     "start_utc": "2014-03-18T00:00:00Z"
+    },
+    {
+     "end_utc": "2018-02-01T00:00:00Z",
+     "id": "43412_20160311to20180131",
+     "lat": 16.02,
+     "lon": -106.9892,
+     "source": "ncei_deployment",
+     "start_utc": "2016-03-11T00:00:00Z"
+    },
+    {
+     "end_utc": "2021-10-27T00:00:00Z",
+     "id": "43412_20180131to20211026",
+     "lat": 16.0367,
+     "lon": -106.975,
+     "source": "ncei_deployment",
+     "start_utc": "2018-01-31T00:00:00Z"
+    },
+    {
+     "end_utc": "2025-04-10T00:00:00Z",
+     "id": "43412_20211025to20250409",
+     "lat": 16.0014,
+     "lon": -106.9864,
+     "source": "ncei_deployment",
+     "start_utc": "2021-10-25T00:00:00Z"
+    }
+   ],
+   "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+   "name": "SOUTHWEST MANZANILLO - 240 NM SW of Manzanillo, MX",
+   "nc": false,
+   "owner": "National Data Buoy Center",
+   "station": "43412",
+   "years": [
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "zone_distance_km": 3502.9
+  },
+  {
+   "current": {
+    "lat": 10.927,
+    "lon": -100.012,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [
+    {
+     "end_utc": "2009-05-04T00:00:00Z",
+     "id": "43413_20070323to20090503",
+     "lat": 10.846,
+     "lon": -100.0843,
+     "source": "ncei_deployment",
+     "start_utc": "2007-03-23T00:00:00Z"
+    },
+    {
+     "end_utc": "2009-10-21T00:00:00Z",
+     "id": "43413_20090504to20091020",
+     "lat": 10.845,
+     "lon": -100.0847,
+     "source": "ncei_deployment",
+     "start_utc": "2009-05-04T00:00:00Z"
+    },
+    {
+     "end_utc": "2011-05-29T00:00:00Z",
+     "id": "43413_20091020to20110528",
+     "lat": 10.8397,
+     "lon": -100.0847,
+     "source": "ncei_deployment",
+     "start_utc": "2009-10-20T00:00:00Z"
+    },
+    {
+     "end_utc": "2012-09-18T00:00:00Z",
+     "id": "43413_20100903to20120917",
+     "lat": 11.065,
+     "lon": -99.8567,
+     "source": "ncei_deployment",
+     "start_utc": "2010-09-03T00:00:00Z"
+    },
+    {
+     "end_utc": "2014-03-22T00:00:00Z",
+     "id": "43413_20120917to20140321",
+     "lat": 11.0628,
+     "lon": -99.8658,
+     "source": "ncei_deployment",
+     "start_utc": "2012-09-17T00:00:00Z"
+    },
+    {
+     "end_utc": "2016-03-15T00:00:00Z",
+     "id": "43413_20140321to20160314",
+     "lat": 10.8358,
+     "lon": -100.1406,
+     "source": "ncei_deployment",
+     "start_utc": "2014-03-21T00:00:00Z"
+    },
+    {
+     "end_utc": "2018-02-04T00:00:00Z",
+     "id": "43413_20160314to20180203",
+     "lat": 10.8361,
+     "lon": -100.14,
+     "source": "ncei_deployment",
+     "start_utc": "2016-03-14T00:00:00Z"
+    },
+    {
+     "end_utc": "2021-10-30T00:00:00Z",
+     "id": "43413_20180203to20211029",
+     "lat": 11.005,
+     "lon": -100.0967,
+     "source": "ncei_deployment",
+     "start_utc": "2018-02-03T00:00:00Z"
+    },
+    {
+     "end_utc": "2023-03-13T00:00:00Z",
+     "id": "43413_20211029to20230312",
+     "lat": 10.9364,
+     "lon": -100.0161,
+     "source": "ncei_deployment",
+     "start_utc": "2021-10-29T00:00:00Z"
+    },
+    {
+     "end_utc": "2025-04-14T00:00:00Z",
+     "id": "43413_20230312to20250413",
+     "lat": 10.9381,
+     "lon": -100.0106,
+     "source": "ncei_deployment",
+     "start_utc": "2023-03-12T00:00:00Z"
+    }
+   ],
+   "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+   "name": "SOUTH ACAPULCO - 360NM South of Acapulco, MX",
+   "nc": false,
+   "owner": "National Data Buoy Center",
+   "station": "43413",
+   "years": [
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "zone_distance_km": 2561.5
+  },
+  {
+   "current": {
+    "lat": 45.852,
+    "lon": -128.745,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [
+    {
+     "end_utc": "2004-07-19T00:00:00Z",
+     "id": "46404_20020630to20040718",
+     "lat": 42.9111,
+     "lon": -130.8839,
+     "source": "ncei_deployment",
+     "start_utc": "2002-06-30T00:00:00Z"
+    },
+    {
+     "end_utc": "2005-02-15T00:00:00Z",
+     "id": "46404_20050113to20050214",
+     "lat": 45.8611,
+     "lon": -128.7719,
+     "source": "ncei_deployment",
+     "start_utc": "2005-01-13T00:00:00Z"
+    },
+    {
+     "end_utc": "2006-04-10T00:00:00Z",
+     "id": "46404_20050303to20060409",
+     "lat": 45.515,
+     "lon": -128.4614,
+     "source": "ncei_deployment",
+     "start_utc": "2005-03-03T00:00:00Z"
+    },
+    {
+     "end_utc": "2007-12-08T00:00:00Z",
+     "id": "46404_20060324to20071207",
+     "lat": 45.8596,
+     "lon": -128.776,
+     "source": "ncei_deployment",
+     "start_utc": "2006-03-24T00:00:00Z"
+    },
+    {
+     "end_utc": "2009-06-03T00:00:00Z",
+     "id": "46404_20071206to20090602",
+     "lat": 45.8628,
+     "lon": -128.7759,
+     "source": "ncei_deployment",
+     "start_utc": "2007-12-06T00:00:00Z"
+    },
+    {
+     "end_utc": "2010-05-06T00:00:00Z",
+     "id": "46404_20090529to20100505",
+     "lat": 45.8628,
+     "lon": -128.7736,
+     "source": "ncei_deployment",
+     "start_utc": "2009-05-29T00:00:00Z"
+    },
+    {
+     "end_utc": "2012-09-28T00:00:00Z",
+     "id": "46404_20100430to20120927",
+     "lat": 45.858,
+     "lon": -128.7678,
+     "source": "ncei_deployment",
+     "start_utc": "2010-04-30T00:00:00Z"
+    },
+    {
+     "end_utc": "2015-03-09T00:00:00Z",
+     "id": "46404_20121007to20150308",
+     "lat": 45.8525,
+     "lon": -128.78,
+     "source": "ncei_deployment",
+     "start_utc": "2012-10-07T00:00:00Z"
+    },
+    {
+     "end_utc": "2017-06-02T00:00:00Z",
+     "id": "46404_20150308to20170601",
+     "lat": 45.8663,
+     "lon": -128.7445,
+     "source": "ncei_deployment",
+     "start_utc": "2015-03-08T00:00:00Z"
+    },
+    {
+     "end_utc": "2018-05-23T00:00:00Z",
+     "id": "46404_20170601to20180522",
+     "lat": 45.86,
+     "lon": -128.725,
+     "source": "ncei_deployment",
+     "start_utc": "2017-06-01T00:00:00Z"
+    },
+    {
+     "end_utc": "2022-05-06T00:00:00Z",
+     "id": "46404_20180522to20220505",
+     "lat": 45.8483,
+     "lon": -128.775,
+     "source": "ncei_deployment",
+     "start_utc": "2018-05-22T00:00:00Z"
+    },
+    {
+     "end_utc": "2023-05-14T00:00:00Z",
+     "id": "46404_20220505to20230513",
+     "lat": 45.8725,
+     "lon": -128.7572,
+     "source": "ncei_deployment",
+     "start_utc": "2022-05-05T00:00:00Z"
+    },
+    {
+     "end_utc": "2023-05-14T00:00:00Z",
+     "id": "46404_20221031to20230513",
+     "lat": 45.8697,
+     "lon": -128.7522,
+     "source": "ncei_deployment",
+     "start_utc": "2022-10-31T00:00:00Z"
+    },
+    {
+     "end_utc": "2025-05-25T00:00:00Z",
+     "id": "46404_20230513to20250524",
+     "lat": 45.8694,
+     "lon": -128.7572,
+     "source": "ncei_deployment",
+     "start_utc": "2023-05-13T00:00:00Z"
+    },
+    {
+     "end_utc": "2025-10-31T00:00:00Z",
+     "id": "46404_20250524to20251030",
+     "lat": 45.8692,
+     "lon": -128.7522,
+     "source": "ncei_deployment",
+     "start_utc": "2025-05-24T00:00:00Z"
+    }
+   ],
+   "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+   "name": "WEST ASTORIA - 230 NM West of Astoria, OR",
+   "nc": false,
+   "owner": "National Data Buoy Center",
+   "station": "46404",
+   "years": [
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "zone_distance_km": 7137.3
+  },
+  {
+   "current": {
+    "lat": 42.704,
+    "lon": -128.895,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [
+    {
+     "end_utc": "2011-05-30T00:00:00Z",
+     "id": "46407_20090527to20110529",
+     "lat": 42.5428,
+     "lon": -128.9003,
+     "source": "ncei_deployment",
+     "start_utc": "2009-05-27T00:00:00Z"
+    },
+    {
+     "end_utc": "2012-10-06T00:00:00Z",
+     "id": "46407_20110529to20121005",
+     "lat": 42.6017,
+     "lon": -128.8969,
+     "source": "ncei_deployment",
+     "start_utc": "2011-05-29T00:00:00Z"
+    },
+    {
+     "end_utc": "2014-03-08T00:00:00Z",
+     "id": "46407_20121005to20140307",
+     "lat": 42.6639,
+     "lon": -128.8136,
+     "source": "ncei_deployment",
+     "start_utc": "2012-10-05T00:00:00Z"
+    },
+    {
+     "end_utc": "2016-06-21T00:00:00Z",
+     "id": "46407_20140307to20160620",
+     "lat": 42.6655,
+     "lon": -128.8114,
+     "source": "ncei_deployment",
+     "start_utc": "2014-03-07T00:00:00Z"
+    },
+    {
+     "end_utc": "2018-05-22T00:00:00Z",
+     "id": "46407_20160620to20180521",
+     "lat": 42.6783,
+     "lon": -128.83,
+     "source": "ncei_deployment",
+     "start_utc": "2016-06-20T00:00:00Z"
+    },
+    {
+     "end_utc": "2022-05-04T00:00:00Z",
+     "id": "46407_20180521to20220503",
+     "lat": 42.7083,
+     "lon": -128.825,
+     "source": "ncei_deployment",
+     "start_utc": "2018-05-21T00:00:00Z"
+    }
+   ],
+   "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+   "name": "NEWPORT - 210NM West of Coos Bay, OR",
+   "nc": false,
+   "owner": "National Data Buoy Center",
+   "station": "46407",
+   "years": [
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "zone_distance_km": 6939.8
+  },
+  {
+   "current": {
+    "lat": 55.338,
+    "lon": -148.575,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [
+    {
+     "end_utc": "2007-08-25T00:00:00Z",
+     "id": "46409_20050818to20070824",
+     "lat": 55.1357,
+     "lon": -148.191,
+     "source": "ncei_deployment",
+     "start_utc": "2005-08-18T00:00:00Z"
+    },
+    {
+     "end_utc": "2008-05-20T00:00:00Z",
+     "id": "46409_20070824to20080519",
+     "lat": 55.303,
+     "lon": -148.165,
+     "source": "ncei_deployment",
+     "start_utc": "2007-08-24T00:00:00Z"
+    },
+    {
+     "end_utc": "2009-06-06T00:00:00Z",
+     "id": "46409_20080518to20090605",
+     "lat": 55.3119,
+     "lon": -148.495,
+     "source": "ncei_deployment",
+     "start_utc": "2008-05-18T00:00:00Z"
+    },
+    {
+     "end_utc": "2010-05-09T00:00:00Z",
+     "id": "46409_20090606to20100508",
+     "lat": 55.3011,
+     "lon": -148.4947,
+     "source": "ncei_deployment",
+     "start_utc": "2009-06-06T00:00:00Z"
+    },
+    {
+     "end_utc": "2011-06-20T00:00:00Z",
+     "id": "46409_20100508to20110619",
+     "lat": 55.2999,
+     "lon": -148.4923,
+     "source": "ncei_deployment",
+     "start_utc": "2010-05-08T00:00:00Z"
+    },
+    {
+     "end_utc": "2012-06-19T00:00:00Z",
+     "id": "46409_20110619to20120618",
+     "lat": 55.3008,
+     "lon": -149.4986,
+     "source": "ncei_deployment",
+     "start_utc": "2011-06-19T00:00:00Z"
+    },
+    {
+     "end_utc": "2014-10-07T00:00:00Z",
+     "id": "46409_20120623to20141006",
+     "lat": 55.3006,
+     "lon": -148.4994,
+     "source": "ncei_deployment",
+     "start_utc": "2012-06-23T00:00:00Z"
+    },
+    {
+     "end_utc": "2016-07-04T00:00:00Z",
+     "id": "46409_20141007to20160703",
+     "lat": 55.3014,
+     "lon": -148.4992,
+     "source": "ncei_deployment",
+     "start_utc": "2014-10-07T00:00:00Z"
+    },
+    {
+     "end_utc": "2018-06-07T00:00:00Z",
+     "id": "46409_20160703to20180606",
+     "lat": 55.3,
+     "lon": -148.5153,
+     "source": "ncei_deployment",
+     "start_utc": "2016-07-03T00:00:00Z"
+    },
+    {
+     "end_utc": "2019-08-10T00:00:00Z",
+     "id": "46409_20180606to20190809",
+     "lat": 55.2933,
+     "lon": -148.5117,
+     "source": "ncei_deployment",
+     "start_utc": "2018-06-06T00:00:00Z"
+    },
+    {
+     "end_utc": "2020-06-14T00:00:00Z",
+     "id": "46409_20190809to20200613",
+     "lat": 55.3233,
+     "lon": -148.5517,
+     "source": "ncei_deployment",
+     "start_utc": "2019-08-09T00:00:00Z"
+    },
+    {
+     "end_utc": "2021-06-19T00:00:00Z",
+     "id": "46409_20200613to20210618",
+     "lat": 55.3094,
+     "lon": -148.5411,
+     "source": "ncei_deployment",
+     "start_utc": "2020-06-13T00:00:00Z"
+    },
+    {
+     "end_utc": "2023-06-10T00:00:00Z",
+     "id": "46409_20210618to20230609",
+     "lat": 55.3092,
+     "lon": -148.5406,
+     "source": "ncei_deployment",
+     "start_utc": "2021-06-18T00:00:00Z"
+    },
+    {
+     "end_utc": "2024-05-09T00:00:00Z",
+     "id": "46409_20230609to20240508",
+     "lat": 55.3092,
+     "lon": -148.5406,
+     "source": "ncei_deployment",
+     "start_utc": "2023-06-09T00:00:00Z"
+    }
+   ],
+   "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+   "name": "SOUTHEAST KODIAK - 210 NM SE of Kodiak, AK",
+   "nc": false,
+   "owner": "National Data Buoy Center",
+   "station": "46409",
+   "years": [
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "zone_distance_km": 8855.7
+  },
+  {
+   "current": {
+    "lat": 57.641,
+    "lon": -143.771,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [
+    {
+     "end_utc": "2008-05-21T00:00:00Z",
+     "id": "46410_20060727to20080520",
+     "lat": 57.5025,
+     "lon": -143.989,
+     "source": "ncei_deployment",
+     "start_utc": "2006-07-27T00:00:00Z"
+    },
+    {
+     "end_utc": "2008-12-06T00:00:00Z",
+     "id": "46410_20080521to20081205",
+     "lat": 57.5,
+     "lon": -143.9997,
+     "source": "ncei_deployment",
+     "start_utc": "2008-05-21T00:00:00Z"
+    },
+    {
+     "end_utc": "2009-06-06T00:00:00Z",
+     "id": "46410_20081205to20090605",
+     "lat": 57.6311,
+     "lon": -143.8036,
+     "source": "ncei_deployment",
+     "start_utc": "2008-12-05T00:00:00Z"
+    },
+    {
+     "end_utc": "2011-06-15T00:00:00Z",
+     "id": "46410_20090604to20110614",
+     "lat": 57.6317,
+     "lon": -143.8017,
+     "source": "ncei_deployment",
+     "start_utc": "2009-06-04T00:00:00Z"
+    },
+    {
+     "end_utc": "2013-06-21T00:00:00Z",
+     "id": "46410_20110613to20130620",
+     "lat": 57.6353,
+     "lon": -143.7992,
+     "source": "ncei_deployment",
+     "start_utc": "2011-06-13T00:00:00Z"
+    },
+    {
+     "end_utc": "2015-10-08T00:00:00Z",
+     "id": "46410_20130620to20151007",
+     "lat": 57.6336,
+     "lon": -143.6806,
+     "source": "ncei_deployment",
+     "start_utc": "2013-06-20T00:00:00Z"
+    },
+    {
+     "end_utc": "2017-06-09T00:00:00Z",
+     "id": "46410_20151007to20170608",
+     "lat": 57.6494,
+     "lon": -143.8025,
+     "source": "ncei_deployment",
+     "start_utc": "2015-10-07T00:00:00Z"
+    },
+    {
+     "end_utc": "2019-08-03T00:00:00Z",
+     "id": "46410_20170608to20190802",
+     "lat": 57.6533,
+     "lon": -143.775,
+     "source": "ncei_deployment",
+     "start_utc": "2017-06-08T00:00:00Z"
+    },
+    {
+     "end_utc": "2021-06-08T00:00:00Z",
+     "id": "46410_20190802to20210607",
+     "lat": 57.6322,
+     "lon": -143.7497,
+     "source": "ncei_deployment",
+     "start_utc": "2019-08-02T00:00:00Z"
+    },
+    {
+     "end_utc": "2022-05-24T00:00:00Z",
+     "id": "46410_20210607to20220523",
+     "lat": 57.6331,
+     "lon": -143.7442,
+     "source": "ncei_deployment",
+     "start_utc": "2021-06-07T00:00:00Z"
+    },
+    {
+     "end_utc": "2024-05-06T00:00:00Z",
+     "id": "46410_20220523to20240505",
+     "lat": 57.6328,
+     "lon": -143.7492,
+     "source": "ncei_deployment",
+     "start_utc": "2022-05-23T00:00:00Z"
+    }
+   ],
+   "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+   "name": "SOUTH CORDOVA - 188 NM SSE of Cordova, AK",
+   "nc": false,
+   "owner": "National Data Buoy Center",
+   "station": "46410",
+   "years": [
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "zone_distance_km": 8689.4
+  },
+  {
+   "current": {
+    "lat": 39.337,
+    "lon": -127.04,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [
+    {
+     "end_utc": "2007-12-08T00:00:00Z",
+     "id": "46411_20050927to20071207",
+     "lat": 39.4905,
+     "lon": -127.0076,
+     "source": "ncei_deployment",
+     "start_utc": "2005-09-27T00:00:00Z"
+    },
+    {
+     "end_utc": "2009-05-26T00:00:00Z",
+     "id": "46411_20071209to20090525",
+     "lat": 39.3287,
+     "lon": -127.0106,
+     "source": "ncei_deployment",
+     "start_utc": "2007-12-09T00:00:00Z"
+    },
+    {
+     "end_utc": "2010-09-18T00:00:00Z",
+     "id": "46411_20090524to20100917",
+     "lat": 39.3271,
+     "lon": -127.013,
+     "source": "ncei_deployment",
+     "start_utc": "2009-05-24T00:00:00Z"
+    },
+    {
+     "end_utc": "2011-06-01T00:00:00Z",
+     "id": "46411_20100917to20110531",
+     "lat": 39.3286,
+     "lon": -126.9961,
+     "source": "ncei_deployment",
+     "start_utc": "2010-09-17T00:00:00Z"
+    },
+    {
+     "end_utc": "2013-10-26T00:00:00Z",
+     "id": "46411_20110531to20131025",
+     "lat": 39.3425,
+     "lon": -127.0208,
+     "source": "ncei_deployment",
+     "start_utc": "2011-05-31T00:00:00Z"
+    },
+    {
+     "end_utc": "2015-03-13T00:00:00Z",
+     "id": "46411_20131025to20150312",
+     "lat": 39.3487,
+     "lon": -127.0153,
+     "source": "ncei_deployment",
+     "start_utc": "2013-10-25T00:00:00Z"
+    },
+    {
+     "end_utc": "2015-10-18T00:00:00Z",
+     "id": "46411_20150312to20151017",
+     "lat": 39.351,
+     "lon": -127.0737,
+     "source": "ncei_deployment",
+     "start_utc": "2015-03-12T00:00:00Z"
+    },
+    {
+     "end_utc": "2017-05-29T00:00:00Z",
+     "id": "46411_20151017to20170528",
+     "lat": 39.3364,
+     "lon": -127.0754,
+     "source": "ncei_deployment",
+     "start_utc": "2015-10-17T00:00:00Z"
+    },
+    {
+     "end_utc": "2019-07-23T00:00:00Z",
+     "id": "46411_20170528to20190722",
+     "lat": 39.3586,
+     "lon": -127.0603,
+     "source": "ncei_deployment",
+     "start_utc": "2017-05-28T00:00:00Z"
+    },
+    {
+     "end_utc": "2019-11-11T00:00:00Z",
+     "id": "46411_20190723to20191110",
+     "lat": 39.3233,
+     "lon": -127.0617,
+     "source": "ncei_deployment",
+     "start_utc": "2019-07-23T00:00:00Z"
+    },
+    {
+     "end_utc": "2021-12-05T00:00:00Z",
+     "id": "46411_20191110to20211204",
+     "lat": 39.3392,
+     "lon": -127.0725,
+     "source": "ncei_deployment",
+     "start_utc": "2019-11-10T00:00:00Z"
+    },
+    {
+     "end_utc": "2023-05-10T00:00:00Z",
+     "id": "46411_20211204to20230509",
+     "lat": 39.3417,
+     "lon": -127.0744,
+     "source": "ncei_deployment",
+     "start_utc": "2021-12-04T00:00:00Z"
+    },
+    {
+     "end_utc": "2024-06-15T00:00:00Z",
+     "id": "46411_20230509to20240614",
+     "lat": 39.3392,
+     "lon": -127.0728,
+     "source": "ncei_deployment",
+     "start_utc": "2023-05-09T00:00:00Z"
+    }
+   ],
+   "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+   "name": "Mendocino - 150 NM West of Mendocino Bay, CA",
+   "nc": false,
+   "owner": "National Data Buoy Center",
+   "station": "46411",
+   "years": [
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "zone_distance_km": 6608.8
+  },
+  {
+   "current": {
+    "lat": 32.4,
+    "lon": -120.582,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [
+    {
+     "end_utc": "2006-10-27T00:00:00Z",
+     "id": "46412_20050929to20061026",
+     "lat": 32.1445,
+     "lon": -120.4155,
+     "source": "ncei_deployment",
+     "start_utc": "2005-09-29T00:00:00Z"
+    },
+    {
+     "end_utc": "2008-03-02T00:00:00Z",
+     "id": "46412_20061026to20080301",
+     "lat": 32.2486,
+     "lon": -120.698,
+     "source": "ncei_deployment",
+     "start_utc": "2006-10-26T00:00:00Z"
+    },
+    {
+     "end_utc": "2009-05-20T00:00:00Z",
+     "id": "46490_20080301to20090519",
+     "lat": 32.2466,
+     "lon": -120.6985,
+     "source": "ncei_deployment",
+     "start_utc": "2008-03-01T00:00:00Z"
+    },
+    {
+     "end_utc": "2009-12-07T00:00:00Z",
+     "id": "46412_20080701to20091206",
+     "lat": 32.4553,
+     "lon": -120.0,
+     "source": "ncei_deployment",
+     "start_utc": "2008-07-01T00:00:00Z"
+    },
+    {
+     "end_utc": "2011-12-12T00:00:00Z",
+     "id": "46412_20091203to20111211",
+     "lat": 32.4553,
+     "lon": -120.5569,
+     "source": "ncei_deployment",
+     "start_utc": "2009-12-03T00:00:00Z"
+    },
+    {
+     "end_utc": "2013-10-23T00:00:00Z",
+     "id": "46412_20111212to20131022",
+     "lat": 32.4533,
+     "lon": -120.0,
+     "source": "ncei_deployment",
+     "start_utc": "2011-12-12T00:00:00Z"
+    },
+    {
+     "end_utc": "2014-03-13T00:00:00Z",
+     "id": "46412_20131022to20140312",
+     "lat": 32.4572,
+     "lon": -120.5608,
+     "source": "ncei_deployment",
+     "start_utc": "2013-10-22T00:00:00Z"
+    },
+    {
+     "end_utc": "2017-01-15T00:00:00Z",
+     "id": "46412_20140312to20170114",
+     "lat": 32.4628,
+     "lon": -120.5658,
+     "source": "ncei_deployment",
+     "start_utc": "2014-03-12T00:00:00Z"
+    },
+    {
+     "end_utc": "2018-05-17T00:00:00Z",
+     "id": "46412_20170114to20180516",
+     "lat": 32.48,
+     "lon": -120.5567,
+     "source": "ncei_deployment",
+     "start_utc": "2017-01-14T00:00:00Z"
+    },
+    {
+     "end_utc": "2019-07-21T00:00:00Z",
+     "id": "46412_20180516to20190720",
+     "lat": 32.4,
+     "lon": -120.5817,
+     "source": "ncei_deployment",
+     "start_utc": "2018-05-16T00:00:00Z"
+    }
+   ],
+   "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+   "name": "San Diego - 175 NM West of San Diego, CA",
+   "nc": false,
+   "owner": "National Data Buoy Center",
+   "station": "46412",
+   "years": [
+    2016,
+    2017,
+    2018,
+    2019
+   ],
+   "zone_distance_km": 5688.7
+  },
+  {
+   "current": {
+    "lat": 53.029,
+    "lon": -139.889,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [
+    {
+     "end_utc": "2022-05-20T00:00:00Z",
+     "id": "46415_20180919to20220519",
+     "lat": 52.9747,
+     "lon": -139.9403,
+     "source": "ncei_deployment",
+     "start_utc": "2018-09-19T00:00:00Z"
+    },
+    {
+     "end_utc": "2025-06-06T00:00:00Z",
+     "id": "46415_20220518to20250605",
+     "lat": 53.0361,
+     "lon": -139.8903,
+     "source": "ncei_deployment",
+     "start_utc": "2022-05-18T00:00:00Z"
+    }
+   ],
+   "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+   "name": "SOUTHWEST JUNEAU - 370 NM SW of Juneau, AK",
+   "nc": false,
+   "owner": "National Data Buoy Center",
+   "station": "46415",
+   "years": [
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "zone_distance_km": 8241.4
+  },
+  {
+   "current": {
+    "lat": 49.939,
+    "lon": -134.427,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [
+    {
+     "end_utc": "2021-06-11T00:00:00Z",
+     "id": "46416_20190729to20210610",
+     "lat": 49.9,
+     "lon": -134.4072,
+     "source": "ncei_deployment",
+     "start_utc": "2019-07-29T00:00:00Z"
+    },
+    {
+     "end_utc": "2022-05-18T00:00:00Z",
+     "id": "46416_20210531to20220517",
+     "lat": 49.9006,
+     "lon": -134.4056,
+     "source": "ncei_deployment",
+     "start_utc": "2021-05-31T00:00:00Z"
+    },
+    {
+     "end_utc": "2023-05-24T00:00:00Z",
+     "id": "46416_20220517to20230523",
+     "lat": 49.9019,
+     "lon": -134.4042,
+     "source": "ncei_deployment",
+     "start_utc": "2022-05-17T00:00:00Z"
+    },
+    {
+     "end_utc": "2025-06-04T00:00:00Z",
+     "id": "46416_20230525to20250603",
+     "lat": 49.8919,
+     "lon": -134.4261,
+     "source": "ncei_deployment",
+     "start_utc": "2023-05-25T00:00:00Z"
+    }
+   ],
+   "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+   "name": "WEST VANCOUVER - 442NM West of Vancouver, BC, Canada",
+   "nc": false,
+   "owner": "National Data Buoy Center",
+   "station": "46416",
+   "years": [
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "zone_distance_km": 7738.8
+  },
+  {
+   "current": {
+    "lat": 48.812,
+    "lon": -129.621,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [
+    {
+     "end_utc": "2010-05-03T00:00:00Z",
+     "id": "46419_20060723to20100502",
+     "lat": 48.4785,
+     "lon": -129.3593,
+     "source": "ncei_deployment",
+     "start_utc": "2006-07-23T00:00:00Z"
+    },
+    {
+     "end_utc": "2011-06-11T00:00:00Z",
+     "id": "46419_20100503to20110610",
+     "lat": 48.7596,
+     "lon": -129.6104,
+     "source": "ncei_deployment",
+     "start_utc": "2010-05-03T00:00:00Z"
+    },
+    {
+     "end_utc": "2012-06-14T00:00:00Z",
+     "id": "46419_20110610to20120613",
+     "lat": 48.7683,
+     "lon": -129.6269,
+     "source": "ncei_deployment",
+     "start_utc": "2011-06-10T00:00:00Z"
+    },
+    {
+     "end_utc": "2015-03-08T00:00:00Z",
+     "id": "46419_20120613to20150307",
+     "lat": 48.7686,
+     "lon": -129.6268,
+     "source": "ncei_deployment",
+     "start_utc": "2012-06-13T00:00:00Z"
+    },
+    {
+     "end_utc": "2015-10-15T00:00:00Z",
+     "id": "46419_20150307to20151014",
+     "lat": 48.7879,
+     "lon": -129.6174,
+     "source": "ncei_deployment",
+     "start_utc": "2015-03-07T00:00:00Z"
+    },
+    {
+     "end_utc": "2017-06-04T00:00:00Z",
+     "id": "46419_20151014to20170603",
+     "lat": 48.788,
+     "lon": -129.6173,
+     "source": "ncei_deployment",
+     "start_utc": "2015-10-14T00:00:00Z"
+    },
+    {
+     "end_utc": "2019-07-28T00:00:00Z",
+     "id": "46419_20170603to20190727",
+     "lat": 48.7883,
+     "lon": -129.6167,
+     "source": "ncei_deployment",
+     "start_utc": "2017-06-03T00:00:00Z"
+    },
+    {
+     "end_utc": "2021-05-30T00:00:00Z",
+     "id": "46419_20190727to20210529",
+     "lat": 48.805,
+     "lon": -129.6222,
+     "source": "ncei_deployment",
+     "start_utc": "2019-07-27T00:00:00Z"
+    },
+    {
+     "end_utc": "2022-05-16T00:00:00Z",
+     "id": "46419_20210529to20220515",
+     "lat": 48.8036,
+     "lon": -129.6197,
+     "source": "ncei_deployment",
+     "start_utc": "2021-05-29T00:00:00Z"
+    },
+    {
+     "end_utc": "2024-04-30T00:00:00Z",
+     "id": "46419_20220515to20240429",
+     "lat": 48.8128,
+     "lon": -129.6219,
+     "source": "ncei_deployment",
+     "start_utc": "2022-05-15T00:00:00Z"
+    }
+   ],
+   "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+   "name": "NORTHWEST SEATTLE - 300 NM WNW of Seattle, WA",
+   "nc": false,
+   "owner": "National Data Buoy Center",
+   "station": "46419",
+   "years": [
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "zone_distance_km": 7382.0
+  },
+  {
+   "current": {
+    "lat": 44.815,
+    "lon": -125.699,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [],
+   "licence": "Distributed openly by NOAA NDBC; station owned by PMEL (US Research System) DART\u00ae 4G; no separate licence stated",
+   "name": "PMEL 4G Test 1 - 83NM W of Newport, OR",
+   "nc": false,
+   "owner": "PMEL (US Research System) DART\u00ae 4G",
+   "station": "46451",
+   "years": [
+    2016,
+    2017,
+    2018
+   ],
+   "zone_distance_km": 6878.3
+  },
+  {
+   "current": {
+    "lat": 44.807,
+    "lon": -125.759,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [],
+   "licence": "Distributed openly by NOAA NDBC; station owned by PMEL (US Research System) DART\u00ae 4G; no separate licence stated",
+   "name": "PMEL 4G Test 2 - 74NM West of Newport, OR",
+   "nc": false,
+   "owner": "PMEL (US Research System) DART\u00ae 4G",
+   "station": "46452",
+   "years": [
+    2016,
+    2017
+   ],
+   "zone_distance_km": 6881.5
+  },
+  {
+   "current": {
+    "lat": 19.53,
+    "lon": -156.601,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [
+    {
+     "end_utc": "2007-08-08T00:00:00Z",
+     "id": "51407_20050324to20070807",
+     "lat": 19.6269,
+     "lon": -156.5261,
+     "source": "ncei_deployment",
+     "start_utc": "2005-03-24T00:00:00Z"
+    },
+    {
+     "end_utc": "2009-08-05T00:00:00Z",
+     "id": "51407_20070807to20090804",
+     "lat": 19.627,
+     "lon": -156.5262,
+     "source": "ncei_deployment",
+     "start_utc": "2007-08-07T00:00:00Z"
+    },
+    {
+     "end_utc": "2010-05-31T00:00:00Z",
+     "id": "51407_20090804to20100530",
+     "lat": 19.6368,
+     "lon": -156.5192,
+     "source": "ncei_deployment",
+     "start_utc": "2009-08-04T00:00:00Z"
+    },
+    {
+     "end_utc": "2011-09-29T00:00:00Z",
+     "id": "51407_20100611to20110928",
+     "lat": 19.62,
+     "lon": -156.5106,
+     "source": "ncei_deployment",
+     "start_utc": "2010-06-11T00:00:00Z"
+    },
+    {
+     "end_utc": "2013-09-18T00:00:00Z",
+     "id": "51407_20110928to20130917",
+     "lat": 19.5778,
+     "lon": -156.5856,
+     "source": "ncei_deployment",
+     "start_utc": "2011-09-28T00:00:00Z"
+    },
+    {
+     "end_utc": "2014-07-09T00:00:00Z",
+     "id": "51407_20130918to20140708",
+     "lat": 19.5778,
+     "lon": -156.5853,
+     "source": "ncei_deployment",
+     "start_utc": "2013-09-18T00:00:00Z"
+    },
+    {
+     "end_utc": "2017-02-07T00:00:00Z",
+     "id": "51407_20140708to20170206",
+     "lat": 19.5606,
+     "lon": -156.5472,
+     "source": "ncei_deployment",
+     "start_utc": "2014-07-08T00:00:00Z"
+    },
+    {
+     "end_utc": "2019-10-29T00:00:00Z",
+     "id": "51407_20170930to20191028",
+     "lat": 19.5578,
+     "lon": -156.5369,
+     "source": "ncei_deployment",
+     "start_utc": "2017-09-30T00:00:00Z"
+    },
+    {
+     "end_utc": "2020-04-13T00:00:00Z",
+     "id": "51407_20191028to20200412",
+     "lat": 19.5558,
+     "lon": -156.5358,
+     "source": "ncei_deployment",
+     "start_utc": "2019-10-28T00:00:00Z"
+    },
+    {
+     "end_utc": "2022-09-23T00:00:00Z",
+     "id": "51407_20200412to20220922",
+     "lat": 19.5389,
+     "lon": -156.5381,
+     "source": "ncei_deployment",
+     "start_utc": "2020-04-12T00:00:00Z"
+    }
+   ],
+   "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+   "name": "HAWAII - 34NM West of Kailua-Kona, HI",
+   "nc": false,
+   "owner": "National Data Buoy Center",
+   "station": "51407",
+   "years": [
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "zone_distance_km": 8551.4
+  },
+  {
+   "current": {
+    "lat": -23.11,
+    "lon": -168.385,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [
+    {
+     "end_utc": "2010-07-21T00:00:00Z",
+     "id": "51426_20080220to20100720",
+     "lat": -23.0068,
+     "lon": -168.1114,
+     "source": "ncei_deployment",
+     "start_utc": "2008-02-20T00:00:00Z"
+    },
+    {
+     "end_utc": "2011-08-23T00:00:00Z",
+     "id": "51426_20100717to20110822",
+     "lat": -22.9911,
+     "lon": -168.1031,
+     "source": "ncei_deployment",
+     "start_utc": "2010-07-17T00:00:00Z"
+    },
+    {
+     "end_utc": "2013-09-06T00:00:00Z",
+     "id": "51426_20110822to20130905",
+     "lat": -22.9736,
+     "lon": -168.1389,
+     "source": "ncei_deployment",
+     "start_utc": "2011-08-22T00:00:00Z"
+    },
+    {
+     "end_utc": "2015-07-06T00:00:00Z",
+     "id": "51426_20130906to20150705",
+     "lat": -23.2853,
+     "lon": -168.2758,
+     "source": "ncei_deployment",
+     "start_utc": "2013-09-06T00:00:00Z"
+    },
+    {
+     "end_utc": "2016-09-14T00:00:00Z",
+     "id": "51426_20150714to20160913",
+     "lat": -23.1058,
+     "lon": -168.2858,
+     "source": "ncei_deployment",
+     "start_utc": "2015-07-14T00:00:00Z"
+    },
+    {
+     "end_utc": "2019-07-07T00:00:00Z",
+     "id": "51426_20160913to20190706",
+     "lat": -23.0917,
+     "lon": -168.4067,
+     "source": "ncei_deployment",
+     "start_utc": "2016-09-13T00:00:00Z"
+    }
+   ],
+   "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+   "name": "SOUTHEAST TONGA - 400NM SE of Tonga",
+   "nc": false,
+   "owner": "National Data Buoy Center",
+   "station": "51426",
+   "years": [
+    2016,
+    2017,
+    2018,
+    2019,
+    2024
+   ],
+   "zone_distance_km": 8459.3
+  },
+  {
+   "current": {
+    "lat": -33.109,
+    "lon": -173.155,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [
+    {
+     "end_utc": "2009-09-12T00:00:00Z",
+     "id": "54401_20080217to20090911",
+     "lat": -33.0033,
+     "lon": -172.9861,
+     "source": "ncei_deployment",
+     "start_utc": "2008-02-17T00:00:00Z"
+    },
+    {
+     "end_utc": "2013-09-04T00:00:00Z",
+     "id": "54401_20090912to20130903",
+     "lat": -33.0031,
+     "lon": -172.9867,
+     "source": "ncei_deployment",
+     "start_utc": "2009-09-12T00:00:00Z"
+    },
+    {
+     "end_utc": "2015-07-11T00:00:00Z",
+     "id": "54401_20130903to20150710",
+     "lat": -33.0078,
+     "lon": -172.9719,
+     "source": "ncei_deployment",
+     "start_utc": "2013-09-03T00:00:00Z"
+    },
+    {
+     "end_utc": "2016-09-17T00:00:00Z",
+     "id": "54401_20150710to20160916",
+     "lat": -33.0067,
+     "lon": -172.9978,
+     "source": "ncei_deployment",
+     "start_utc": "2015-07-10T00:00:00Z"
+    },
+    {
+     "end_utc": "2017-09-24T00:00:00Z",
+     "id": "54401_20160916to20170923",
+     "lat": -33.0967,
+     "lon": -173.1725,
+     "source": "ncei_deployment",
+     "start_utc": "2016-09-16T00:00:00Z"
+    },
+    {
+     "end_utc": "2017-11-18T00:00:00Z",
+     "id": "54401_20170924to20171117",
+     "lat": -33.0967,
+     "lon": -173.1733,
+     "source": "ncei_deployment",
+     "start_utc": "2017-09-24T00:00:00Z"
+    }
+   ],
+   "licence": "Public domain (U.S. Government work; NOAA NDBC)",
+   "name": "NORTHEAST NEW ZEALAND - 640NM NE of Auckland, NZ",
+   "nc": false,
+   "owner": "National Data Buoy Center",
+   "station": "54401",
+   "years": [
+    2016,
+    2017
+   ],
+   "zone_distance_km": 8070.8
+  },
+  {
+   "current": {
+    "lat": -46.956,
+    "lon": 160.343,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [
+    {
+     "end_utc": "2009-03-07T00:00:00Z",
+     "id": "55015_20070414to20090306",
+     "lat": -46.931,
+     "lon": 160.471,
+     "source": "ncei_deployment",
+     "start_utc": "2007-04-14T00:00:00Z"
+    }
+   ],
+   "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+   "name": "TASMAN SEA 1 - 1110km ESE of Hobart",
+   "nc": false,
+   "owner": "Australian Bureau of Meteorology",
+   "station": "55015",
+   "years": [
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "zone_distance_km": 8526.1
+  },
+  {
+   "current": {
+    "lat": -44.79,
+    "lon": 161.7,
+    "source": "ndbc_station_page"
+   },
+   "deployments": [],
+   "licence": "Distributed openly by NOAA NDBC; station owned by Australian Bureau of Meteorology; no separate licence stated",
+   "name": "Tasman Sea 2 - 1175km ESE of Hobart",
+   "nc": false,
+   "owner": "Australian Bureau of Meteorology",
+   "station": "55042",
+   "years": [
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2024
+   ],
+   "zone_distance_km": 8650.7
+  }
+ ],
+ "gauges": [
+  {
+   "gauge_id": "coops:1617760",
+   "lat": 19.7303,
+   "licence": "Public domain (US Government work), NOAA CO-OPS",
+   "lon": -155.0556,
+   "nc": false,
+   "scored": true,
+   "source": "coops",
+   "zone_id": "HI-HILO"
+  },
+  {
+   "gauge_id": "coops:1617433",
+   "lat": 20.0366,
+   "licence": "Public domain (US Government work), NOAA CO-OPS",
+   "lon": -155.8294,
+   "nc": false,
+   "scored": true,
+   "source": "coops",
+   "zone_id": "HI-KAWAIHAE"
+  },
+  {
+   "gauge_id": "coops:1615680",
+   "lat": 20.8949,
+   "licence": "Public domain (US Government work), NOAA CO-OPS",
+   "lon": -156.469,
+   "nc": false,
+   "scored": true,
+   "source": "coops",
+   "zone_id": "HI-KAHULUI"
+  },
+  {
+   "gauge_id": "coops:1612340",
+   "lat": 21.3033,
+   "licence": "Public domain (US Government work), NOAA CO-OPS",
+   "lon": -157.8645,
+   "nc": false,
+   "scored": true,
+   "source": "coops",
+   "zone_id": "HI-HONOLULU"
+  },
+  {
+   "gauge_id": "coops:1611400",
+   "lat": 21.9544,
+   "licence": "Public domain (US Government work), NOAA CO-OPS",
+   "lon": -159.3561,
+   "nc": false,
+   "scored": true,
+   "source": "coops",
+   "zone_id": "HI-NAWILIWILI"
+  },
+  {
+   "gauge_id": "coops:1770000",
+   "lat": -14.28,
+   "licence": "Public domain (US Government work), NOAA CO-OPS",
+   "lon": -170.69,
+   "nc": false,
+   "scored": true,
+   "source": "coops",
+   "zone_id": "AS-PAGOPAGO"
+  },
+  {
+   "gauge_id": "coops:1630000",
+   "lat": 13.4434,
+   "licence": "Public domain (US Government work), NOAA CO-OPS",
+   "lon": 144.6564,
+   "nc": false,
+   "scored": true,
+   "source": "coops",
+   "zone_id": "GU-APRA"
+  },
+  {
+   "gauge_id": "ioc:hana",
+   "lat": 43.28,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": 145.57,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "JP-HOKKAIDO-E"
+  },
+  {
+   "gauge_id": "ioc:ofun",
+   "lat": 39.02,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": 141.75,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "JP-SANRIKU"
+  },
+  {
+   "gauge_id": "ioc:mera",
+   "lat": 34.92,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": 139.83,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "JP-BOSO"
+  },
+  {
+   "gauge_id": "ioc:kusm",
+   "lat": 33.48,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": 135.77,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "JP-KII"
+  },
+  {
+   "gauge_id": "ioc:petr",
+   "lat": 53.0167,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": 158.65,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "RU-KAMCHATKA"
+  },
+  {
+   "gauge_id": "ioc:kuri",
+   "lat": 45.23,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": 147.88,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "RU-KURILS"
+  },
+  {
+   "gauge_id": "ioc:davo",
+   "lat": 7.1537,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": 125.6629,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "PH-MINDANAO"
+  },
+  {
+   "gauge_id": "ioc:bitu",
+   "lat": 1.4389,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": 125.1904,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "ID-SULAWESI-N"
+  },
+  {
+   "gauge_id": "ioc:lomb",
+   "lat": -2.0421,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": 147.3737,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "PG-MANUS"
+  },
+  {
+   "gauge_id": "ioc:solo",
+   "lat": -9.4289,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": 159.9555,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "SB-HONIARA"
+  },
+  {
+   "gauge_id": "ioc:vanu",
+   "lat": -17.7553,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": 168.3077,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "VU-EFATE"
+  },
+  {
+   "gauge_id": "ioc:lifo",
+   "lat": -20.9185,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": 167.2787,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "NC-LOYALTY"
+  },
+  {
+   "gauge_id": "ioc:viti",
+   "lat": -18.1342,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": 178.4236,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "FJ-SUVA"
+  },
+  {
+   "gauge_id": "ioc:nkfa",
+   "lat": -21.1303,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": -175.1967,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "TO-TONGATAPU"
+  },
+  {
+   "gauge_id": "ioc:upol",
+   "lat": -13.8268,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": -171.7613,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "WS-APIA"
+  },
+  {
+   "gauge_id": "ioc:raro",
+   "lat": -21.2,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": -159.783,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "CK-RAROTONGA"
+  },
+  {
+   "gauge_id": "ioc:pape",
+   "lat": -17.5331,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": -149.5727,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "PF-TAHITI"
+  },
+  {
+   "gauge_id": "ioc:nuku",
+   "lat": -8.9148,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": -140.0847,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "PF-MARQUESAS"
+  },
+  {
+   "gauge_id": "ioc:gist",
+   "lat": -38.6754,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": 178.0229,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "NZ-EAST"
+  },
+  {
+   "gauge_id": "ioc:rbct",
+   "lat": -29.28,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": -177.8944,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "NZ-KERMADEC"
+  },
+  {
+   "gauge_id": "ioc:iqui",
+   "lat": -20.2046,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": -70.1478,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "CL-IQUIQUE"
+  },
+  {
+   "gauge_id": "ioc:anto",
+   "lat": -23.6542,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": -70.4046,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "CL-ANTOFAGASTA"
+  },
+  {
+   "gauge_id": "ioc:coqu",
+   "lat": -29.9501,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": -71.3353,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "CL-COQUIMBO"
+  },
+  {
+   "gauge_id": "ioc:valp",
+   "lat": -33.0277,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": -71.6279,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "CL-VALPARAISO"
+  },
+  {
+   "gauge_id": "ioc:talc",
+   "lat": -36.7009,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": -73.106,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "CL-TALCAHUANO"
+  },
+  {
+   "gauge_id": "ioc:east",
+   "lat": -27.1548,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": -109.4394,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "CL-RAPANUI"
+  },
+  {
+   "gauge_id": "ioc:call",
+   "lat": -12.069,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": -77.1668,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "PE-CALLAO"
+  },
+  {
+   "gauge_id": "ioc:lali",
+   "lat": -2.2177,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": -80.9064,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "EC-LIBERTAD"
+  },
+  {
+   "gauge_id": "ioc:balt",
+   "lat": -0.433,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": -90.283,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "EC-GALAPAGOS"
+  },
+  {
+   "gauge_id": "ioc:tumc2",
+   "lat": 1.82,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": -78.7287,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "CO-TUMACO"
+  },
+  {
+   "gauge_id": "ioc:zihu",
+   "lat": 17.6367,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": -101.5583,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "MX-GUERRERO"
+  },
+  {
+   "gauge_id": "ioc:mnza",
+   "lat": 19.0605,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": -104.3005,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "MX-MANZANILLO"
+  },
+  {
+   "gauge_id": "ioc:acaj",
+   "lat": 13.5738,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": -89.8381,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "SV-ACAJUTLA"
+  },
+  {
+   "gauge_id": "ioc:quepo",
+   "lat": 9.4255,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": -84.1702,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "CR-QUEPOS"
+  },
+  {
+   "gauge_id": "ioc:marsh",
+   "lat": 7.1061,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": 171.3725,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "MH-MAJURO"
+  },
+  {
+   "gauge_id": "ioc:tara",
+   "lat": 1.3625,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": 172.93,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "KI-TARAWA"
+  },
+  {
+   "gauge_id": "ioc:xmas",
+   "lat": 1.984,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": -157.473,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "KI-KIRITIMATI"
+  },
+  {
+   "gauge_id": "ioc:deke",
+   "lat": 6.9806,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": 158.2001,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "FM-POHNPEI"
+  },
+  {
+   "gauge_id": "ioc:mala",
+   "lat": 7.3282,
+   "licence": "CC BY-NC 4.0, IOC Sea Level Station Monitoring Facility, doi:10.14284/482",
+   "lon": 134.4502,
+   "nc": true,
+   "scored": true,
+   "source": "ioc",
+   "zone_id": "PW-MALAKAL"
+  },
+  {
+   "gauge_id": "coops:9419750",
+   "lat": 41.7456,
+   "licence": "Public domain (US Government work), NOAA CO-OPS",
+   "lon": -124.1844,
+   "nc": false,
+   "scored": false,
+   "source": "coops",
+   "zone_id": null
+  },
+  {
+   "gauge_id": "coops:9416841",
+   "lat": 38.9146,
+   "licence": "Public domain (US Government work), NOAA CO-OPS",
+   "lon": -123.7111,
+   "nc": false,
+   "scored": false,
+   "source": "coops",
+   "zone_id": null
+  },
+  {
+   "gauge_id": "coops:9412110",
+   "lat": 35.1689,
+   "licence": "Public domain (US Government work), NOAA CO-OPS",
+   "lon": -120.7542,
+   "nc": false,
+   "scored": false,
+   "source": "coops",
+   "zone_id": null
+  },
+  {
+   "gauge_id": "coops:9443090",
+   "lat": 48.3707,
+   "licence": "Public domain (US Government work), NOAA CO-OPS",
+   "lon": -124.6016,
+   "nc": false,
+   "scored": false,
+   "source": "coops",
+   "zone_id": null
+  },
+  {
+   "gauge_id": "coops:9451600",
+   "lat": 57.0511,
+   "licence": "Public domain (US Government work), NOAA CO-OPS",
+   "lon": -135.3441,
+   "nc": false,
+   "scored": false,
+   "source": "coops",
+   "zone_id": null
+  },
+  {
+   "gauge_id": "coops:9455090",
+   "lat": 60.1193,
+   "licence": "Public domain (US Government work), NOAA CO-OPS",
+   "lon": -149.4281,
+   "nc": false,
+   "scored": false,
+   "source": "coops",
+   "zone_id": null
+  },
+  {
+   "gauge_id": "coops:9457292",
+   "lat": 57.7317,
+   "licence": "Public domain (US Government work), NOAA CO-OPS",
+   "lon": -152.512,
+   "nc": false,
+   "scored": false,
+   "source": "coops",
+   "zone_id": null
+  },
+  {
+   "gauge_id": "coops:9459450",
+   "lat": 55.3317,
+   "licence": "Public domain (US Government work), NOAA CO-OPS",
+   "lon": -160.5043,
+   "nc": false,
+   "scored": false,
+   "source": "coops",
+   "zone_id": null
+  },
+  {
+   "gauge_id": "coops:9459881",
+   "lat": 55.0599,
+   "licence": "Public domain (US Government work), NOAA CO-OPS",
+   "lon": -162.3261,
+   "nc": false,
+   "scored": false,
+   "source": "coops",
+   "zone_id": null
+  },
+  {
+   "gauge_id": "coops:9462620",
+   "lat": 53.8792,
+   "licence": "Public domain (US Government work), NOAA CO-OPS",
+   "lon": -166.5403,
+   "nc": false,
+   "scored": false,
+   "source": "coops",
+   "zone_id": null
+  },
+  {
+   "gauge_id": "coops:9462450",
+   "lat": 52.9406,
+   "licence": "Public domain (US Government work), NOAA CO-OPS",
+   "lon": -168.8713,
+   "nc": false,
+   "scored": false,
+   "source": "coops",
+   "zone_id": null
+  },
+  {
+   "gauge_id": "coops:9461710",
+   "lat": 52.2319,
+   "licence": "Public domain (US Government work), NOAA CO-OPS",
+   "lon": -174.1725,
+   "nc": false,
+   "scored": false,
+   "source": "coops",
+   "zone_id": null
+  },
+  {
+   "gauge_id": "coops:9461380",
+   "lat": 51.8606,
+   "licence": "Public domain (US Government work), NOAA CO-OPS",
+   "lon": -176.6376,
+   "nc": false,
+   "scored": false,
+   "source": "coops",
+   "zone_id": null
+  },
+  {
+   "gauge_id": "coops:1619910",
+   "lat": 28.2117,
+   "licence": "Public domain (US Government work), NOAA CO-OPS",
+   "lon": -177.36,
+   "nc": false,
+   "scored": false,
+   "source": "coops",
+   "zone_id": null
+  },
+  {
+   "gauge_id": "coops:1890000",
+   "lat": 19.2906,
+   "licence": "Public domain (US Government work), NOAA CO-OPS",
+   "lon": 166.6175,
+   "nc": false,
+   "scored": false,
+   "source": "coops",
+   "zone_id": null
+  },
+  {
+   "gauge_id": "coops:1820000",
+   "lat": 8.7317,
+   "licence": "Public domain (US Government work), NOAA CO-OPS",
+   "lon": 167.7361,
+   "nc": false,
+   "scored": false,
+   "source": "coops",
+   "zone_id": null
+  }
+ ],
+ "pacific_wmo_blocks": [
+  "21",
+  "32",
+  "43",
+  "46",
+  "51",
+  "52",
+  "54",
+  "55",
+  "56"
+ ],
+ "zone": "peru_chile",
+ "zone_points_n": 2800,
+ "zone_points_rule": "every unit source's centre of the zone's basis (data/v2/prior/peru_chile.json names it): the distance is to the nearest unit source"
+}
