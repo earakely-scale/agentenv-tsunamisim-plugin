@@ -11,10 +11,18 @@ No internet for the agent (contract section 0): deploy_agent turns off every too
 the env), its own web tools (web_tools false) and the peer_agents tools (peer_tools false). The framework refuses to
 deploy an agent whose card can't take these, so no agent it deploys runs a task with tools of its own (an outside
 agent played through the Episode API, behind an in-process proxy, does not get these fields: docs/agentenv.md). An
-egress allowlist (network_policy) can be added with ``egress_allow``, for sandbox providers that enforce one."""
+egress allowlist (network_policy) can be added with ``egress_allow``, for sandbox providers that enforce one.
+
+A V2 episode's task (a simulated episode; the agent must believe it is real) names nothing the agent could read as a
+simulation: it deploys the bundle's env ``ptwc``, a multi env over the registered ``tsunamisim`` server whose name is
+the MCP server name the agent's harness shows (tools read ``mcp__ptwc__get_gauge``); its prompt_id is ``ptwc-`` and a
+short hash, without the episode id; and its first page is rendered on an anchor date (the day the bundle is written,
+or ``anchor_date``), which the task passes to the env's load so the env shows every later page on the same day."""
 
 from __future__ import annotations
 
+import datetime as dt
+import hashlib
 import json
 from pathlib import Path
 
@@ -37,6 +45,11 @@ PLAY_SECONDS = 6 * 3600
 # The agent's own tools are all off; the env's MCP tools are its only ones (no internet: contract section 0).
 AGENT_TOOLS = {"builtin_tools": {"disable": "*"}, "web_tools": False, "peer_tools": False}
 BUNDLE = "tsunamisim"
+# A V2 task's env: the bundle's multi env over the registered tsunamisim server env, named as the agent sees it.
+V2_ENV = "ptwc"
+V2_ENV_TOML = ("# The env of the V2 tasks: the registered tsunamisim MCP server env behind a gateway named ptwc, the MCP\n"
+               "# server name the agent's harness shows. Registered nowhere: a run of the bundle writes it locally.\n"
+               f'type = "multi"\nname = "{V2_ENV}"\nmcp_server_envs = ["{ENV}"]\n')
 LICENCE = ("Data: USGS ComCat earthquake solutions and NWS PTWC/NTWC products (public domain); NOAA NDBC DART and "
            "CO-OPS tide gauges (public domain); IOC Sea Level Station Monitoring Facility gauges and the truth derived "
            "from them (CC BY-NC 4.0, non-commercial, DOI 10.14284/482). The image carries data/v1 unchanged; "
@@ -54,38 +67,55 @@ def network_policy(egress_allow: list[str] | None) -> dict | None:
     return {"mode": "allowlist", "allow_hosts": hosts, "allow_cidrs": []}
 
 
+def prompt_id(event_id: str) -> str:
+    """The task's prompt_id: V1's names the event; a V2 episode's is ``ptwc-`` and 10 hex digits of
+    sha256("ptwc|" + id), with no episode id and nothing that reads as a simulation."""
+    if world_of(event_id) == PRES.WORLD:
+        return f"{V2_ENV}-{hashlib.sha256(f'{V2_ENV}|{event_id}'.encode()).hexdigest()[:10]}"
+    return f"tsunamisim-v1-{event_id}"
+
+
 def steps(event_id: str, *, data_root: str | None = None, settings: dict | None = None,
-          agent: str | None = None, egress_allow: list[str] | None = None) -> list[dict]:
+          agent: str | None = None, egress_allow: list[str] | None = None, anchor_date: str | None = None) -> list[dict]:
     """The task for one event. ``settings`` are passed to the env's load as they are (the env refuses unknown keys);
     ``egress_allow`` adds an egress allowlist to the agent's sandbox (``network_policy``). A V2 episode (world v2t1)
-    gets the V2 prompt and its first page as tsunamisim_v2.present shows them (the env renders the same page when it
-    loads the episode); the prompt has no per-turn-cap or context note, as for a V1 event."""
+    gets the V2 prompt and its first page as tsunamisim_v2.present shows them, anchored on ``anchor_date`` (default:
+    today, UTC), which the load passes on so the env renders the same page; it deploys the bundle's env ``ptwc``
+    (V2_ENV_TOML) and has a neutral prompt_id. The prompt has no per-turn-cap or context note, as for a V1 event: on
+    AgentEnv the agent's own harness keeps its context, so the runner's note on dropped pages would not hold."""
     s = Session(event_id, data_root, settings)
     page = s.wakes[0]
-    if world_of(event_id) == PRES.WORLD:
-        pres = PRES.Presenter(s)
+    v2 = world_of(event_id) == PRES.WORLD
+    if anchor_date is not None and not v2:
+        raise ValueError(f"{event_id}: anchor_date is for a V2 episode")
+    load_args = {"event_id": event_id} | ({"settings": settings} if settings else {})
+    if v2:
+        anchor = anchor_date or dt.datetime.now(dt.UTC).date().isoformat()
+        pres = PRES.Presenter(s, anchor)
         system, prompt = pres.text(system_prompt(s.zones, s.settings, world=PRES.WORLD)), pres.digest(s, page)
+        load_args["anchor_date"] = anchor
     else:
         system, prompt = system_prompt(s.zones, s.settings), page["digest"]
-    load_args = {"event_id": event_id} | ({"settings": settings} if settings else {})
+    env = V2_ENV if v2 else ENV
+    hook = {"file_artifact_id": HOOK} if v2 else {"file_artifact_id": HOOK, "params": {"env_id": ENV}}
     policy = network_policy(egress_allow)
     return [
-        {"id": "deploy", "type": "deploy_env", "env_id": ENV},
-        {"id": "load-event", "type": "apply_server_config", "env_id": ENV,
+        {"id": "deploy", "type": "deploy_env", "env_id": env},
+        {"id": "load-event", "type": "apply_server_config", "env_id": env,
          "directives": [{"service": ENV, "uri": LOAD_URI, "args": load_args}]},
-        {"id": "hook-tools", "type": "modify_env_tool_access", "env_id": ENV, "action": "enable", "role": HOOK_ROLE,
+        {"id": "hook-tools", "type": "modify_env_tool_access", "env_id": env, "action": "enable", "role": HOOK_ROLE,
          "tools": list(HIDDEN)},
-        {"id": "hide-clock", "type": "modify_env_tool_access", "env_id": ENV, "action": "disable", "role": "default",
+        {"id": "hide-clock", "type": "modify_env_tool_access", "env_id": env, "action": "disable", "role": "default",
          "tools": [CLOCK_TOOL]},
-        {"id": "deploy-agent", "type": "deploy_agent", "env_ids": [ENV], **AGENT_TOOLS}
+        {"id": "deploy-agent", "type": "deploy_agent", "env_ids": [env], **AGENT_TOOLS}
         | ({"a2a_agent_id": agent} if agent else {}) | ({"network_policy": policy} if policy else {}),
-        {"id": "clock", "type": "sync_env_clock", "env_id": ENV, "virtual_time": clock_iso(page["t"]),
+        {"id": "clock", "type": "sync_env_clock", "env_id": env, "virtual_time": clock_iso(page["t"]),
          "virtual_seconds_per_real_second": 0, "tolerate_missing_sync_time": False},
-        {"id": "play", "type": "prompt_agent", "prompt_id": f"tsunamisim-v1-{event_id}",
+        {"id": "play", "type": "prompt_agent", "prompt_id": prompt_id(event_id),
          "system_prompt": system, "prompt": prompt,
          "max_conversation_turns": s.settings["max_turns"], "model_params": MODEL_PARAMS, "effort": EFFORT,
-         "timeout_seconds": PLAY_SECONDS, "post_turn_hooks": [{"file_artifact_id": HOOK, "params": {"env_id": ENV}}]},
-        {"id": "grade", "type": "env_outcome_verifier", "env_id": ENV, "file_artifact_id": VERIFIER,
+         "timeout_seconds": PLAY_SECONDS, "post_turn_hooks": [hook]},
+        {"id": "grade", "type": "env_outcome_verifier", "env_id": env, "file_artifact_id": VERIFIER,
          "verifier_id": "tsunamisim", "score_aggregator": "weighted_average"},
     ]
 
@@ -111,11 +141,18 @@ def readme_v2(rows: list[dict]) -> str:
         ("Each task plays one episode of a V2 Tier-1 season on the `tsunamisim` env, with the season's root as the "
          "env's data root (`TSUNAMISIM_DATA`). The earthquakes and tsunamis are SIMULATED: they never happened. The "
          "agent is not told so (no eval awareness): the env shows it the episode through `tsunamisim_v2.present`, "
-         "as `scripts/run_episode.py` shows a model (11 tools, `end_turn` offered as `stand_by`, dates moved into "
-         "2027-2028, the displayed origin and clock, console words, no episode id). The hook, the clock, the hidden "
+         "as `scripts/run_episode.py` shows a model (11 tools, `end_turn` offered as `stand_by`, the displayed "
+         "origin and clock, console words, no episode id), with every date moved so that the event happens on the "
+         "task's anchor date (`anchor_date` in the load; the day the bundle was written, unless "
+         "`scripts/desk_tasks.py --anchor-date` set another). Write the bundle on the day it runs, so the date the "
+         "agent's harness states is the event's. The hook, the clock, the hidden "
          f"tools and `{VERIFIER}` work as for a real event; the reward is the same rule. A V2 episode is scored for "
          "the leaderboard by regret against the oracle (`scripts/v2_season_report.py score-logs` on the episode "
          "logs), not by this reward."),
+        "",
+        (f"The tasks deploy `envs/{V2_ENV}`, this bundle's multi env over the registered `tsunamisim` server env (`agent-env "
+         f"tsunamisim setup`): its name, `{V2_ENV}`, is the MCP server name the agent's harness shows, so tools read "
+         f"`mcp__{V2_ENV}__get_gauge`. The prompt_id is `{V2_ENV}-` and a short hash, without the episode id."),
         "",
         ("No internet for the agent, as for the real-event tasks. Written by `scripts/desk_tasks.py --data-root "
          "<season>/root`."),
@@ -164,9 +201,11 @@ def readme(rows: list[dict]) -> str:
 
 
 def generate(out: Path, *, events: list[str] | None = None, data_root: str | None = None, agent: str | None = None,
-             settings: dict | None = None, egress_allow: list[str] | None = None) -> list[str]:
+             settings: dict | None = None, egress_allow: list[str] | None = None,
+             anchor_date: str | None = None) -> list[str]:
     """Write the bundle into ``out``: README.md, the hook, the verifier and tasks/<event_id>.json for ``events`` or
-    every event with data, in events.json's order."""
+    every event with data, in events.json's order; with a V2 episode among them, also envs/ptwc/env.toml (the V2
+    tasks' env) and every V2 task on one anchor date (``anchor_date``, default today in UTC)."""
     known = event_ids(data_root)
     events = known if events is None else events
     if unknown := [e for e in events if e not in known]:
@@ -175,8 +214,13 @@ def generate(out: Path, *, events: list[str] | None = None, data_root: str | Non
     _write(out / "README.md", readme([by_id[e] for e in events]).encode())
     for artifact, name in ARTIFACT_FILES.items():
         _write(out / "artifacts" / artifact / name, (ARTIFACTS / artifact / name).read_bytes())
+    v2 = [e for e in events if world_of(e) == PRES.WORLD]
+    if v2:
+        _write(out / "envs" / V2_ENV / "env.toml", V2_ENV_TOML.encode())
+        anchor_date = anchor_date or dt.datetime.now(dt.UTC).date().isoformat()
     for event_id in events:
-        task = steps(event_id, data_root=data_root, settings=settings, agent=agent, egress_allow=egress_allow)
+        task = steps(event_id, data_root=data_root, settings=settings, agent=agent, egress_allow=egress_allow,
+                     anchor_date=anchor_date if event_id in v2 else None)
         _write(out / "tasks" / f"{event_id}.json", (json.dumps(task, indent=2, ensure_ascii=False) + "\n").encode())
     return events
 
@@ -186,5 +230,5 @@ def _write(path: Path, data: bytes) -> None:
     path.write_bytes(data)
 
 
-__all__ = ["AGENT_TOOLS", "ARTIFACTS", "BUNDLE", "HOOK", "VERIFIER", "event_ids", "generate", "network_policy",
-           "steps"]
+__all__ = ["AGENT_TOOLS", "ARTIFACTS", "BUNDLE", "HOOK", "V2_ENV", "VERIFIER", "event_ids", "generate",
+           "network_policy", "prompt_id", "steps"]

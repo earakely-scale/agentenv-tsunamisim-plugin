@@ -13,6 +13,11 @@ messages. Nothing here changes play: the same calls reach the same Session at th
   time of day, so tides, DART batch times and the clock read as before. The offset is a deterministic function of the
   episode id (sha256("present|" + id)); the log records it, the agent never sees it. Only dates before 2027 are
   moved: a date the agent writes itself (a shifted one) is never moved twice.
+  **Anchored** (optional, `Presenter(s, anchor=<date>)`; the AgentEnv server uses the run's UTC date): the whole-day
+  offset instead puts the displayed origin on the anchor date, so the event happens on the day the agent's own
+  harness states. The time of day, the origin offset and the clock jitter are as without it. Then only dates within
+  ANCHOR_WINDOW_DAYS of the internal origin date are moved (the anchor may fall before 2027), and the anchor is in the
+  log's record (`anchor_date`); without an anchor the record and every output are as before.
 - **Words.** Page messages without the turn counter, the tool budget or "Call end_turn"; get_situation without
   "turn" and "max_turns"; operational field names (scored -> zone_gauge, *visible* -> *received*, eta_basis ->
   eta_source, tide_method -> tide_model, the event's origin_utc -> alarm_origin_utc); an issued product's headline
@@ -71,6 +76,10 @@ SHIFT_FIRST = date(2027, 1, 2)
 SHIFT_LAST = date(2028, 12, 29)
 SHIFT_SPAN = (SHIFT_LAST - SHIFT_FIRST).days + 1
 SHIFT_FLOOR_YEAR = 2027                # dates before this year are internal (real-day) dates: moved; later ones are not
+# Anchored: the internal dates an episode shows lie within a day before the origin (24 h of gauge and DART data at the
+# first page) and two days after it (the 24-h watch, plus ETAs up to about a day past it). Dates within this many days
+# of the internal origin date are moved; the displayed ones (around the anchor) must lie outside that window.
+ANCHOR_WINDOW_DAYS = 4
 
 ALIASES = {"stand_by": "end_turn"}     # the presented name -> the Session's tool name
 STAND_BY = "stand_by"
@@ -136,17 +145,30 @@ def offset_days(episode_id: str, origin_utc: str) -> int:
     return (SHIFT_FIRST + timedelta(days=h % SHIFT_SPAN) - origin).days
 
 
-def shift_text(text: str, days: int) -> str:
-    """`text` with every ISO date (YYYY-MM-DD, also inside a date-time) before SHIFT_FLOOR_YEAR moved by `days`."""
+def shift_text(text: str, days: int, window: tuple[date, date] | None = None) -> str:
+    """`text` with every ISO date (YYYY-MM-DD, also inside a date-time) before SHIFT_FLOOR_YEAR moved by `days`; with
+    `window` (first, last), every ISO date within it instead (anchored)."""
     def one(m: re.Match) -> str:
         y, mo, d = int(m[1]), int(m[2]), int(m[3])
-        if y >= SHIFT_FLOOR_YEAR:
+        if window is None and y >= SHIFT_FLOOR_YEAR:
             return m[0]
         try:
-            return (date(y, mo, d) + timedelta(days=days)).isoformat()
+            day = date(y, mo, d)
         except ValueError:
             return m[0]
+        if window is not None and not window[0] <= day <= window[1]:
+            return m[0]
+        return (day + timedelta(days=days)).isoformat()
     return _ISO_DATE.sub(one, text)
+
+
+def anchored_offset_days(displayed_origin_utc: str, anchor: date) -> int:
+    """Whole days that put the displayed origin (internal date) on `anchor`. The displayed dates must stay clear of
+    the internal ones (more than twice ANCHOR_WINDOW_DAYS apart), so no date is moved twice."""
+    days = (anchor - date.fromisoformat(str(displayed_origin_utc)[:10])).days
+    if abs(days) <= 2 * ANCHOR_WINDOW_DAYS:
+        raise ValueError(f"anchor {anchor}: within {2 * ANCHOR_WINDOW_DAYS} days of the episode's internal date")
+    return days
 
 
 # ---------------------------------------------------------------- origin times
@@ -310,9 +332,9 @@ class Presenter:
     cap_error = CAP_ERROR
     after_stand_by = AFTER_STAND_BY
 
-    def __init__(self, s: Session):
+    def __init__(self, s: Session, anchor: date | str | None = None):
+        """``anchor``: a date (or YYYY-MM-DD) to put the displayed origin on; None keeps the default 2027-2028 day."""
         self.event_id = s.event_id
-        self.offset_days = offset_days(s.event_id, s.event["origin_utc"])
         self.costs = dict(s.settings.get("costs_s") or COSTS_S)
         self._ids = sorted({str(x) for x in (s.event_id, s.event.get("comcat_id")) if x}, key=len, reverse=True)
         self.n_scrubbed = 0
@@ -321,6 +343,14 @@ class Presenter:
         self.internal_origin = float(s.origin)
         self.origin = self.internal_origin + self.origin_offset_s          # the displayed origin, epoch
         self.origin_iso = D.epoch_to_iso(self.origin)
+        self.anchor = None if anchor is None else anchor if isinstance(anchor, date) else date.fromisoformat(anchor)
+        self._window = None
+        if self.anchor is None:
+            self.offset_days = offset_days(s.event_id, s.event["origin_utc"])
+        else:
+            self.offset_days = anchored_offset_days(self.origin_iso, self.anchor)
+            day0 = date.fromisoformat(str(s.event["origin_utc"])[:10])
+            self._window = (day0 - timedelta(days=ANCHOR_WINDOW_DAYS), day0 + timedelta(days=ANCHOR_WINDOW_DAYS))
         self._comcat = list(s.comcat)
         self._keys = [json.dumps(Session.solution(v), sort_keys=True, default=str) for v in self._comcat]
         self.jitters = []
@@ -342,7 +372,7 @@ class Presenter:
 
     def text(self, x: str) -> str:
         """An agent-visible string: dates moved, episode ids removed."""
-        out = shift_text(x, self.offset_days)
+        out = shift_text(x, self.offset_days, self._window)
         for i in self._ids:
             if i in out:
                 self.n_scrubbed += out.count(i)
@@ -364,12 +394,15 @@ class Presenter:
         return D.epoch_to_iso(D.iso_to_epoch(iso) - 86400.0 * self.offset_days)
 
     def record(self) -> dict:
-        """The log's record of this presentation (never shown to the agent)."""
-        return {"version": PRESENT_VERSION, "offset_days": self.offset_days, "tool_aliases": dict(ALIASES),
-                "tools": list(TOOL_ORDER), "n_scrubbed": self.n_scrubbed, "origin_offset_s": self.origin_offset_s,
-                "solution_jitter_s": copy.deepcopy(self.jitters), "solution_display": copy.deepcopy(self.display),
-                "clock": {"page_delay_s": list(PAGE_DELAY_S), "step_jitter_s": list(STEP_JITTER_S),
-                          "pages": copy.deepcopy(self.page_offsets)}}
+        """The log's record of this presentation (never shown to the agent); ``anchor_date`` only when anchored."""
+        rec = {"version": PRESENT_VERSION, "offset_days": self.offset_days, "tool_aliases": dict(ALIASES),
+               "tools": list(TOOL_ORDER), "n_scrubbed": self.n_scrubbed, "origin_offset_s": self.origin_offset_s,
+               "solution_jitter_s": copy.deepcopy(self.jitters), "solution_display": copy.deepcopy(self.display),
+               "clock": {"page_delay_s": list(PAGE_DELAY_S), "step_jitter_s": list(STEP_JITTER_S),
+                         "pages": copy.deepcopy(self.page_offsets)}}
+        if self.anchor is not None:
+            rec["anchor_date"] = self.anchor.isoformat()
+        return rec
 
     # ------------------------------------------------------------ the clock
 

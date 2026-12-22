@@ -38,6 +38,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--egress-allow", nargs="+", metavar="HOST",
                     help="hosts the agent's sandbox may reach (deploy_agent network_policy allowlist), e.g. the model "
                          "endpoint's host; the provider adds its own tunnel hosts for the env")
+    ap.add_argument("--anchor-date", metavar="YYYY-MM-DD",
+                    help="V2 episodes: the day each event happens on, as the agent sees it (default: today, UTC; write "
+                         "the bundle on the day it runs)")
     a = ap.parse_args(argv)
     events = a.events
     if a.split:
@@ -46,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.clean and (a.out / "tasks").is_dir():
         shutil.rmtree(a.out / "tasks")
     written = desk_tasks.generate(a.out, events=events, data_root=a.data_root, agent=a.agent, settings=a.settings,
-                                  egress_allow=a.egress_allow)
+                                  egress_allow=a.egress_allow, anchor_date=a.anchor_date)
     print(f"wrote {len(written)} tasks to {a.out}")
     for event_id in written:
         print(f"  tasks/{event_id}.json")

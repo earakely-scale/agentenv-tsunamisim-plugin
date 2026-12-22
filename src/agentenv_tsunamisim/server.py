@@ -20,10 +20,11 @@ image's).
 
 A V2 Tier-1 episode (an id "v2-<season>-<hash>", tsunamisim_core.prompt.world_of: world v2t1, on a V2 season's data
 root) is shown to the agent through tsunamisim_v2.present, as scripts/run_episode.py shows it to a model: the 11 tools
-(no get_bulletins; end_turn offered as stand_by, which closes the turn and answers {"standing_by": true}), shifted
-dates, the displayed origin and clock, console words, the episode ids scrubbed, and the runner's console messages
-(after stand_by, at the 40-call limit, and the note on the next page when a turn ended without stand_by or at the
-limit). The Session, the hook's view (next_wakeup, advance_to's wake), the log and the grade stay in internal time.
+(no get_bulletins; end_turn offered as stand_by, which closes the turn and answers {"standing_by": true}), dates
+moved onto the anchor date (the load's anchor_date, else today in UTC: the event happens on the day the agent's
+harness states), the displayed origin and clock, console words, the episode ids scrubbed, and the runner's console
+messages (after stand_by, at the 40-call limit, and the note on the next page when a turn ended without stand_by or at
+the limit). The Session, the hook's view (next_wakeup, advance_to's wake), the log and the grade stay in internal time.
 Before a load the env lists the tools of its data root's world (V2 when every event of the root is a V2 episode).
 A V1 event (the real-event track) is served exactly as before."""
 
@@ -141,10 +142,13 @@ class TsunamiSimEnv(AgentEnvEnvironment):
 
     @extension(LOAD_URI, description="Load one event's episode: the session paged at origin + 3 min, on the frozen "
                                      "virtual clock. settings are tsunamisim_core session settings; an env plays "
-                                     "one episode.")
-    def load(self, event_id: str, settings: dict | None = None) -> dict:
+                                     "one episode. anchor_date (YYYY-MM-DD, a V2 episode only) is the day its "
+                                     "displayed origin falls on; default: today (UTC).")
+    def load(self, event_id: str, settings: dict | None = None, anchor_date: str | None = None) -> dict:
         if self.loaded:
             raise ValueError("an episode was already loaded in this env: each episode needs a new deploy")
+        if anchor_date is not None and world_of(event_id) != V2_WORLD:
+            raise ValueError("anchor_date is for a V2 episode; a real event keeps its own dates")
         settings = dict(settings or {})
         if unknown := sorted(set(settings) - SETTING_KEYS):
             raise ValueError(f"unknown session settings {unknown}; known: {sorted(SETTING_KEYS)}")
@@ -159,13 +163,21 @@ class TsunamiSimEnv(AgentEnvEnvironment):
                "horizon_utc": clock_iso(s.horizon), "horizon_source": s.horizon_source, "n_zones": len(s.zones),
                "solution_source": s.comcat_source, "turn": s.turn}
         if self.episode_world == V2_WORLD:
-            # the first page is the task's prompt (desk_tasks.steps renders it the same way); rendering it here
-            # starts the presentation's clock on the same page
-            self.pres = PRES.Presenter(s)
+            # the displayed origin falls on the anchor: the task's (desk_tasks writes the day its first page was
+            # rendered for), else today by the run's clock, so the event happens on the day the agent's harness states
+            anchor = anchor_date or datetime.now(UTC).date().isoformat()
+            try:
+                self.pres = PRES.Presenter(s, anchor)
+            except ValueError as e:
+                self.reset()
+                self.loaded = False
+                raise ValueError(f"anchor_date {anchor!r}: {e}") from e
+            # the first page is the task's prompt (desk_tasks.steps renders it the same way, on the same anchor);
+            # rendering it here starts the presentation's clock on the same page
             self.first_page = self.pres.digest(s, s.wakes[-1])
             self._add_stand_by()
             out |= {"world": V2_WORLD, "prompt_version": PROMPT_VERSIONS[V2_WORLD],
-                    "present_version": PRES.PRESENT_VERSION}
+                    "present_version": PRES.PRESENT_VERSION, "anchor_date": anchor}
         return out
 
     @extension(CLOCK_URI, description="Follow the gateway's frozen virtual clock: it must read the session's time, and "
@@ -220,8 +232,11 @@ class TsunamiSimEnv(AgentEnvEnvironment):
                 raise ToolError(f"the gateway clock reads {now}, not {nxt['advance_utc']}: advance it first")
         if reply:
             self.replies.setdefault(s.turn, []).append(reply)
+        closing = s.turn
         call_tool(s, "end_turn", {})
         carry = self._carry()
+        if carry is not None:          # a V2 turn that ended without stand_by: the log says how, as run_episode's does
+            self.end_flags[closing] = "forced_end_turn" if self.closed_by == "cap" else "implicit_end_turn"
         self.turn_closed, self.calls_this_turn, self.closed_by = False, 0, None
         if s.done:
             return dumps({"wake": None, "message": None, "done": True, "end_reason": s.end_reason})
@@ -274,6 +289,7 @@ class TsunamiSimEnv(AgentEnvEnvironment):
         self.pres: PRES.Presenter | None = None     # a V2 episode's presentation
         self.first_page: str | None = None
         self.closed_by: str | None = None            # why the turn closed: "stand_by" (end_turn) or "cap"
+        self.end_flags: dict[int, str] = {}           # V2: turns that ended without stand_by (implicit or at the cap)
         if not hasattr(self, "_registered"):
             self._registered: set[str] = set()
 
@@ -350,7 +366,10 @@ class TsunamiSimEnv(AgentEnvEnvironment):
         return out
 
     def turn_notes(self) -> dict:
-        return {turn: {"text": texts} for turn, texts in self.replies.items()}
+        notes = {turn: {"text": texts} for turn, texts in self.replies.items()}
+        for turn, flag in self.end_flags.items():
+            notes.setdefault(turn, {"text": []})[flag] = True
+        return notes
 
     async def gateway_time(self, url: str | None = None) -> str:
         async with httpx.AsyncClient(transport=self._http_transport) as http:

@@ -2,18 +2,23 @@
 
 One scripted agent plays the same episode of the SYNTHETIC toy season twice: through run_episode's own ModelDriver
 (a fake model client) and through the env's MCP tools with the tsunamisim-hook post-turn hook on a stand-in gateway.
-Every page message, every tool output, the tool list, the prompt and the presentation record must be the same, and
-no cue word, episode id or real-day date reaches the agent. The script covers the console's paths: every tool, a
-name outside the 11 (get_bulletins, end_turn), a call after stand_by, a turn ended by a reply with no stand_by, and a
-turn ended at the 40-call limit. The real-event track (V1) is tests/test_agentenv.py's, unchanged."""
+Both sides use the same anchor date (the server's is the run's date unless the task gives one; run_episode's is
+--anchor-date). Every page message, every tool output, the tool list, the prompt and the presentation record must be
+the same, and no cue word, episode id or date away from the anchor reaches the agent; over a whole 24-h watch no
+displayed date falls after the anchor plus 2 days. The script covers the console's paths: every tool, a name outside
+the 11 (get_bulletins, end_turn), a call after stand_by, a turn ended by a reply with no stand_by, and a turn ended at
+the 40-call limit. The V2 task names nothing the agent could read as a simulation (the env ptwc, a neutral
+prompt_id). The real-event track (V1) is tests/test_agentenv.py's, unchanged."""
 
 from __future__ import annotations
 
 import asyncio
+import datetime as dt
 import importlib.util
 import json
 import re
 import threading
+from pathlib import Path
 
 import pytest
 
@@ -34,10 +39,20 @@ from tsunamisim_v2 import present as PRES
 CLOCK = "urn:agentenv:clock/v1"
 MAX_TURNS = 7
 SETTINGS = {"forecast_module": STUB_FORECAST, "max_turns": MAX_TURNS}
+ANCHOR = "2026-12-28"               # the run's date on both sides (the toy season's real days are in 2020)
 # words that would tell the agent the event is not real (hub_dataset_v2.AGENT_BANNED, plus the env's own name)
 CUES = re.compile(r"simulat|synthetic|\bexercise\b|\bdrill\b|tier[- ]?1|\bseason\b|\breplay|\bv2-|tsunamisim|"
                   r"\bscor(e|ed|ing)\b", re.IGNORECASE)
-REAL_DAY_DATE = re.compile(r"(?<![0-9])(19[0-9]{2}|20[01][0-9]|202[0-6])-[01][0-9]-[0-3][0-9]")
+ISO_DATE = re.compile(r"(?<![0-9])([0-9]{4}-[01][0-9]-[0-3][0-9])(?![0-9])")
+
+
+def dates_in(text: str) -> set[dt.date]:
+    return {dt.date.fromisoformat(d) for d in ISO_DATE.findall(text)}
+
+
+def task_of(season, **kw) -> dict:
+    return {st["id"]: st for st in desk_tasks.steps(season["eid"], data_root=season["root"], settings=SETTINGS,
+                                                     anchor_date=ANCHOR, **kw)}
 
 
 def _hook():
@@ -156,7 +171,8 @@ def runner(season, monkeypatch_module):
         model="fake/agent", base_url="http://localhost:9/v1", reasoning_effort="high", temperature=None,
         max_completion_tokens=None, timeout=5.0, retries=0, no_echo=False, drop_unsupported_params=False,
         data_root=season["root"], forecast_module=STUB_FORECAST, max_turns=MAX_TURNS, max_tool_calls=None,
-        policy=None, ssm_param=None, aws_profile=None, aws_region=None, nudges=0, cache_control="auto", world="auto")
+        policy=None, ssm_param=None, aws_profile=None, aws_region=None, nudges=0, cache_control="auto", world="auto",
+        anchor_date=ANCHOR)
     client = FakeModel(script(season["zones"]))
     s = Session(season["eid"], season["root"], SETTINGS)
     record: dict = {}
@@ -176,8 +192,10 @@ def monkeypatch_module():
 
 
 async def _play_env(season) -> dict:
+    task = task_of(season)
     env = TsunamiSimEnv(data_root=season["root"])
-    loaded = env.load(season["eid"], SETTINGS)
+    loaded = env.load(**task["load-event"]["directives"][0]["args"])          # as the task's apply_server_config
+    hook_params = task["play"]["post_turn_hooks"][0].get("params") or {}
     gateway = Gateway(None, clock_iso(env.session.now))
     steps = script(season["zones"])
     turns = [{"page": env.first_page, "outputs": []}]
@@ -193,7 +211,7 @@ async def _play_env(season) -> dict:
                 turns[-1]["outputs"].append((name, r.content[0].text))
             if st["calls"] and not env.turn_closed and not env.session.done:
                 continue                                   # the agent goes on in the same turn
-            answer = await HOOK.post_turn(Turn(gateway, False, st["text"]), {"env_id": "tsunamisim"})
+            answer = await HOOK.post_turn(Turn(gateway, False, st["text"]), hook_params)
             if answer == {"end": "episode_over"}:
                 break
             turns.append({"page": answer["message"], "outputs": []})
@@ -219,7 +237,7 @@ def test_tool_list_is_the_presentations_eleven(runner, served):
 
 
 def test_prompt_and_first_page_match_the_runner(season, runner, served):
-    task = {st["id"]: st for st in desk_tasks.steps(season["eid"], data_root=season["root"], settings=SETTINGS)}
+    task = task_of(season)
     play = task["play"]
     runner_system = runner["payload"]["messages"][0]["content"]
     # the runner's prompt adds one sentence on how it condenses older pages; an AgentEnv agent keeps its own context
@@ -233,6 +251,21 @@ def test_prompt_and_first_page_match_the_runner(season, runner, served):
     assert task["clock"]["virtual_time"] == clock_iso(s.wakes[0]["t"])     # the gateway clock stays internal
     assert served["loaded"]["world"] == "v2t1" and served["loaded"]["prompt_version"] == PROMPT_VERSIONS["v2t1"]
     assert served["loaded"]["present_version"] == PRES.PRESENT_VERSION
+    assert served["loaded"]["anchor_date"] == ANCHOR == task["load-event"]["directives"][0]["args"]["anchor_date"]
+
+
+def test_the_v2_task_names_nothing_that_reads_as_a_simulation(season):
+    task = task_of(season)
+    pid = task["play"]["prompt_id"]
+    assert re.fullmatch(r"ptwc-[0-9a-f]{10}", pid) and pid == desk_tasks.prompt_id(season["eid"])
+    assert season["eid"] not in pid and season["eid"].split("-")[-1] not in pid
+    # every step addresses the bundle's env ptwc (the MCP server name the agent's harness shows), the load goes to
+    # the tsunamisim server inside it, and the hook finds the one env without being told its id
+    assert {st.get("env_id") for st in task.values() if "env_id" in st} == {"ptwc"}
+    assert task["deploy-agent"]["env_ids"] == ["ptwc"]
+    assert task["load-event"]["directives"][0]["service"] == "tsunamisim"
+    assert task["play"]["post_turn_hooks"] == [{"file_artifact_id": desk_tasks.HOOK}]
+    # (V1's tasks keep the tsunamisim env and prompt_id: tests/test_agentenv.py checks the V1 bundle byte for byte)
 
 
 def test_every_page_and_tool_output_matches_the_runner(runner, served):
@@ -259,6 +292,10 @@ def test_presentation_record_and_log_match_the_runner(season, runner, served):
     assert ep["harness"]["present"] == runner["record"]["present"]
     assert ep["harness"]["world"] == "v2t1" and ep["harness"]["prompt_version"] == "p6-v2t1"
     assert ep["end_reason"] == runner["session"].end_reason == "turn_cap"
+    # the turns that ended without stand_by are marked as run_episode marks them (the Space builder replays by them)
+    flags = {t["turn"]: sorted(k for k in (t.get("agent") or {}) if k.endswith("_end_turn")) for t in ep["turns"]}
+    assert flags[2] == ["implicit_end_turn"] and flags[3] == ["forced_end_turn"]
+    assert not any(v for k, v in flags.items() if k not in (2, 3))
     # the session played the same calls at the same internal times: the logs' calls agree
     s_env, s_run = served["env"].session, runner["session"]
     assert [(c["name"], c["t_utc"], json.dumps(c["output"], sort_keys=True)) for c in s_env.calls] == \
@@ -267,17 +304,58 @@ def test_presentation_record_and_log_match_the_runner(season, runner, served):
         [p["levels_set"] if "levels_set" in p else p.get("levels") for p in s_run.products]
 
 
-def test_the_agent_sees_no_cue_no_id_and_no_real_day_date(season, served):
-    task = {st["id"]: st for st in desk_tasks.steps(season["eid"], data_root=season["root"], settings=SETTINGS)}
+def test_the_agent_sees_no_cue_no_id_and_no_date_away_from_the_anchor(season, served):
+    task = task_of(season)
     seen = [task["play"]["system_prompt"]] + [t.description or "" for t in served["listed"][:11]]
     for t in served["turns"]:
         seen.append(t["page"])
         seen += [o for _n, o in t["outputs"]]
     ev = D.get_event(season["root"], season["eid"])
+    anchor = dt.date.fromisoformat(ANCHOR)
     for text in seen:
         assert not CUES.search(text), CUES.search(text)[0]
         assert season["eid"] not in text and (not ev.get("comcat_id") or ev["comcat_id"] not in text)
-        assert not REAL_DAY_DATE.search(text), REAL_DAY_DATE.search(text)[0]
+        for d in dates_in(text):
+            assert anchor - dt.timedelta(days=1) <= d <= anchor + dt.timedelta(days=2), (d, text[:200])
+    # the displayed origin is on the anchor date, at the time of day the episode has
+    first = served["turns"][0]["page"]
+    origin = re.search(r"origin time (\S+)\.", first)[1]
+    assert origin.startswith(ANCHOR + "T")
+    assert origin[11:19] == D.epoch_to_iso(served["env"].pres.origin)[11:19]
+
+
+def test_no_displayed_date_after_the_anchor_plus_two_days_over_the_whole_watch(season):
+    """The 24-h watch to its end through the server, on the run's anchor: every page and the date-heavy tools (24 h
+    of gauge and DART data, ETAs, the forecast) on the first page and every fourth one."""
+    async def run():
+        env = TsunamiSimEnv(data_root=season["root"])
+        env.load(season["eid"], {"forecast_module": STUB_FORECAST}, anchor_date=ANCHOR)
+        gateway = Gateway(None, clock_iso(env.session.now))
+        texts, pages = [env.first_page], 1
+        heavy = [("get_situation", {}), ("get_earthquake", {}), ("list_zones", {}), ("list_gauges", {}),
+                 ("list_darts", {}), ("forecast", {}),
+                 ("get_gauge", {"gauge_id": T.GAUGES_WITH_DATA[0], "minutes": 1440}),
+                 ("get_dart", {"station": T.DART_STATIONS[1], "minutes": 1440}),
+                 ("set_reminder", {"minutes": 240})]
+        async with Client(env.create_app()) as client:
+            gateway.client = client
+            while True:
+                for name, args in (heavy if pages % 4 == 1 else [("get_situation", {})]) + [("stand_by", {})]:
+                    texts.append((await client.call_tool(name, args, raise_on_error=False)).content[0].text)
+                answer = await HOOK.post_turn(Turn(gateway, False, "Standing by."), {})
+                if answer == {"end": "episode_over"}:
+                    break
+                texts.append(answer["message"])
+                pages += 1
+        return env, texts, pages
+
+    env, texts, pages = asyncio.run(run())
+    s = env.session
+    assert s.done and s.end_reason == "horizon" and s.now - s.origin >= 23 * 3600 and pages > 10
+    anchor = dt.date.fromisoformat(ANCHOR)
+    seen = set().union(*(dates_in(t) for t in texts))
+    assert seen and max(seen) <= anchor + dt.timedelta(days=2) and min(seen) >= anchor - dt.timedelta(days=1)
+    assert anchor in seen and anchor + dt.timedelta(days=1) in seen        # the watch runs past midnight
 
 
 def test_v2_root_lists_v2_tools_before_a_load(season):
@@ -301,10 +379,52 @@ def test_v2_log_scores_with_score_logs(season, served, tmp_path):
     assert out["episodes"][0]["data_check"] == "events.json hash matches"
 
 
-def test_v2_bundle_readme_says_simulated(season, tmp_path):
+def test_v2_bundle_readme_says_simulated_and_holds_the_ptwc_env(season, tmp_path):
     desk_tasks.generate(tmp_path / "bundle", data_root=season["root"], settings=SETTINGS)
     txt = (tmp_path / "bundle" / "README.md").read_text()
-    assert "SIMULATED" in txt and "not told" in txt
+    assert "SIMULATED" in txt and "not told" in txt and "mcp__ptwc__get_gauge" in txt
     task = json.loads((tmp_path / "bundle" / "tasks" / f"{season['eid']}.json").read_text())
     play = next(st for st in task if st["id"] == "play")
     assert "duty scientist on watch" in play["system_prompt"] and "replay of a real earthquake" not in play["system_prompt"]
+    # without --anchor-date the bundle is anchored on the day it is written (UTC)
+    load = next(st for st in task if st["id"] == "load-event")["directives"][0]["args"]
+    assert load["anchor_date"] == dt.datetime.now(dt.UTC).date().isoformat() or \
+        load["anchor_date"] == (dt.datetime.now(dt.UTC).date() - dt.timedelta(days=1)).isoformat()
+    # the env: a multi env named ptwc over the registered tsunamisim server env, as the framework parses a bundle
+    import tomllib
+    cfg = tomllib.loads((tmp_path / "bundle" / "envs" / "ptwc" / "env.toml").read_text())
+    assert cfg == {"type": "multi", "name": "ptwc", "mcp_server_envs": ["tsunamisim"]}
+    parse = pytest.importorskip("agent_env.bundle.parse")
+    bundle = parse.parse_bundle(tmp_path / "bundle")
+    envs = [e for e in bundle.entries if e.kind is parse.BundleKind.ENV]
+    assert [(e.name, e.type, e.config.get("name")) for e in envs] == [("ptwc", "multi", "ptwc")]
+    from agent_env.bundle.plan import check_bundle
+    from agent_env.bundle.resolve import resolve_bundle
+    from agent_env.env.envs.multi_env import MultiEnv
+    assert set(cfg) - {"type"} <= set(MultiEnv.toml_keys)
+    check_bundle(resolve_bundle(bundle))          # the framework's checks that read no store: they pass
+
+
+def test_anchored_logs_replay_in_the_space_builder(season, served):
+    HS2 = T.load_script("hub_space_v2")
+    ep = served["episode"]
+    # the log does not record the forecast module; the toy season plays on the stub, so the replay must too
+    ep = {**ep, "settings": {**ep["settings"], "forecast_module": STUB_FORECAST}}
+    view = HS2.agent_view(Path(season["root"]), ep, D.iso_to_epoch(ep["event"]["origin_utc"]))
+    assert view["matches_log_present"] is True and view["fidelity"]["differ"] == 0
+    assert view["alarm_origin_utc"].startswith(ANCHOR)
+
+
+def test_the_anchor_is_opt_in_and_never_moves_a_date_twice(season):
+    s = Session(season["eid"], season["root"], SETTINGS)
+    plain, anchored = PRES.Presenter(s), PRES.Presenter(s, ANCHOR)
+    assert "anchor_date" not in plain.record() and anchored.record()["anchor_date"] == ANCHOR
+    assert plain.offset_days == PRES.offset_days(season["eid"], s.event["origin_utc"])
+    assert plain.text(D.epoch_to_iso(s.origin))[:4] in ("2027", "2028")
+    assert anchored.text(anchored.origin_iso).startswith(ANCHOR)
+    # a displayed date (the agent's own words) is left alone; an internal one is moved once
+    assert anchored.text("follow-up at 2026-12-28T10:00:00Z") == "follow-up at 2026-12-28T10:00:00Z"
+    internal = s.event["origin_utc"][:10]
+    assert anchored.text(internal) == (dt.date.fromisoformat(internal) + dt.timedelta(days=anchored.offset_days)).isoformat()
+    with pytest.raises(ValueError, match="within"):
+        PRES.Presenter(s, (dt.date.fromisoformat(internal) + dt.timedelta(days=3)).isoformat())

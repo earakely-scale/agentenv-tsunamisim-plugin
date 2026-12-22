@@ -34,8 +34,9 @@ episodes, which get the V2 Tier-1 prompt p6-v2t1 (--world auto); the oracle and 
 root, so no tool can read them. The agent must believe a V2 event is real (maintainer decision 2026-12-21): everything
 it sees passes through tsunamisim_v2.present (11 tools with stand_by for end_turn, dates moved to 2027-2028, page
 messages without turn or budget counters, console messages for the caps); the Session, the scorer and the log stay in
-internal time. --awareness-probe asks the agent after the episode whether the event was real or a drill (no tools)
-and records the answer. Score the logs by regret with scripts/v2_season_report.py score-logs.
+internal time. --anchor-date D puts the displayed origin on day D instead (as the AgentEnv server shows an episode,
+on the run's date). --awareness-probe asks the agent after the episode whether the event was real or a drill (no
+tools) and records the answer. Score the logs by regret with scripts/v2_season_report.py score-logs.
 
 Examples:
   python scripts/run_episode.py --policy R3 --split dev --run refs
@@ -47,6 +48,7 @@ Examples:
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import hashlib
 import http.client
 import json
@@ -541,7 +543,7 @@ class ModelDriver:
         tools, shifted dates and console words, while `s` runs in internal time. `record`, if given, receives the
         presentation's record (`present`) and, with --awareness-probe, the probe's (`awareness_probe`)."""
         world = episode_world(self.a, s.event_id)
-        pres = PRES.Presenter(s) if world == PRES.WORLD else None
+        pres = PRES.Presenter(s, getattr(self.a, "anchor_date", None)) if world == PRES.WORLD else None
         system = system_prompt(s.zones, s.settings, MAX_CALLS_PER_TURN, context_note=True, world=world)
         tools = None
         if pres is not None:
@@ -848,6 +850,9 @@ def main(argv=None) -> int:
                     help="the world the agent sees: v1 (a real replay, V1's prompt and tools), v2t1 (a V2 Tier-1 "
                          "synthetic episode shown as a real one: prompt p6-v2t1 and tsunamisim_v2.present); auto picks "
                          "v2t1 for V2 season episode ids (v2-...)")
+    ap.add_argument("--anchor-date", metavar="YYYY-MM-DD",
+                    help="a V2 episode's displayed origin falls on this date (time of day kept), as the AgentEnv "
+                         "server shows it with the run's date; default: the deterministic day in 2027-2028")
     ap.add_argument("--awareness-probe", action="store_true",
                     help="after each model episode, ask once (no tools) whether the event was real or a drill; the "
                          "reply and its REAL/DRILL/OTHER reading go into the log and the results row (off by default)")
@@ -856,6 +861,11 @@ def main(argv=None) -> int:
     ap.add_argument("--max-tool-calls", type=int)
     ap.add_argument("--parallel", type=int, default=1)
     a = ap.parse_args(argv)
+    if a.anchor_date:
+        try:
+            dt.date.fromisoformat(a.anchor_date)
+        except ValueError:
+            ap.error(f"--anchor-date {a.anchor_date!r} is not a YYYY-MM-DD date")
     if a.list_models:
         if not a.base_url:
             ap.error("--list-models needs --base-url")

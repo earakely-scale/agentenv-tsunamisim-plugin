@@ -70,7 +70,8 @@ def agent_view(root: Path, log: dict, origin: float) -> dict:
 
     eid = log["event"]["event_id"]
     s = Session(eid, root, dict(log.get("settings") or {}))
-    pres = PRES.Presenter(s)
+    # an anchored log (the AgentEnv server's, or run_episode --anchor-date) is replayed on its anchor
+    pres = PRES.Presenter(s, ((log.get("harness") or {}).get("present") or {}).get("anchor_date"))
     pages, n_calls, bad, first_bad = [], 0, 0, None
     for t in log.get("turns", []):
         if s.done:
