@@ -126,21 +126,33 @@ logs: on simulated events, beside the map and the gauges, what the agent saw and
 <!-- RESULTS -->
 ### Simulated seasons (Tier 1)
 
-Model runs: {{MODELS_LIST}}, on {{MODEL_RUN_DATES}}, with `scripts/run_episode.py`, prompt `p6-v2t1`, presentation
-`{{PRESENT_VERSION}}`, reasoning effort high and no internet, {{N_MODEL_EPISODES}} episodes per model and season (the first
-in play order). ρ = ΣR(player) / ΣR(R0 idle) over the same episodes: 0 is the oracle's Bayes action, 1 is doing
-nothing, above 1 is worse than doing nothing. Each model's ρ is over the episodes it played; the references' is over
-every episode of the seasons. The dataset's leaderboard has the per-season tables with standard errors, and each
-model's `score.json` gives the references on that model's own episodes.
+ρ = ΣR(player) / ΣR(R0 idle) over the same episodes: 0 is the oracle's Bayes action, 1 is doing nothing, above 1 is
+worse than doing nothing. The references played every episode of the five release seasons; the dataset's leaderboard
+has the per-season tables with standard errors.
 
 | Player | ρ, train seasons (pooled) | ρ, held-out seasons (pooled) |
 |---|---:|---:|
-| {{RUN_MODEL_1_NAME}} | {{RHO_TRAIN_MODEL_1}} | {{RHO_HELDOUT_MODEL_1}} |
-| {{RUN_MODEL_2_NAME}} | {{RHO_TRAIN_MODEL_2}} | {{RHO_HELDOUT_MODEL_2}} |
 | R3: forecast rule (SIFT-lite) | {{RHO_TRAIN_R3}} | {{HELDOUT_RHO_R3}} |
 | R2: magnitude rule | {{RHO_TRAIN_R2}} | {{RHO_HELDOUT_R2}} |
 | R0: idle | 1 | 1 |
 | Bayes action (the oracle) | 0 | 0 |
+
+**Models: five episodes of one train season.** {{MODELS_LIST}} played on {{MODEL_RUN_DATES}} with
+`scripts/run_episode.py`, prompt `p6-v2t1`, presentation `{{PRESENT_VERSION}}`, reasoning effort high and no
+internet, {{N_MODEL_EPISODES}} episodes each, all from `m2r2` (Kuril-Kamchatka, train): the first two threat
+episodes, the first two advisory episodes and the first null episode in index order (`scripts/v2_season_report.py
+pick --strata`). That is not a random sample of the season, so the references are given on the same five episodes
+(each model's `score.json`). No model played the other four seasons in this release, so there is no model ρ on the
+held-out seasons yet. Five episodes with one run each are a first look, not a ranking.
+
+| Player | ρ, the five `m2r2` episodes |
+|---|---:|
+| {{RUN_MODEL_1_NAME}} | {{RHO_TRAIN_MODEL_1}} |
+| {{RUN_MODEL_2_NAME}} | {{RHO_TRAIN_MODEL_2}} |
+| R3: forecast rule (SIFT-lite) | {{RHO_MODELSET_R3}} |
+| R2: magnitude rule | {{RHO_MODELSET_R2}} |
+| R0: idle | 1 |
+| Bayes action (the oracle) | 0 |
 
 How to read this: {{TIER1_READING}}
 
@@ -426,6 +438,21 @@ makes this mechanical) or ask IOC/VLIZ.
   ([`docs/v2/oracle.md`](docs/v2/oracle.md), "Results: season m2r1"). Release status: {{EC_HONESTY_STATUS}}.
 - **The magnitude stream** was fitted on ComCat histories since 2014; its required re-test on events after
   2026-12-01: {{MAGSTREAM_RETEST}}.
+- **The oracle's calibration check fails on three of five seasons.** The SBC gate (each decile of p with at least
+  200 pairs within ±0.03 of the hit frequency, first 500 episodes, check minutes 5 to 720) passes on Japan Trench and
+  Peru-Chile and fails on Kuril-Kamchatka, Cascadia and the Aleutians. Kuril-Kamchatka's miss is real
+  overconfidence (pooled gap −0.022 ± 0.008 over p in 0.3 to 0.9, growing with the minute); Cascadia's and the
+  Aleutians' are within Monte Carlo and sampling noise. No judged decile is outside ±0.06. Released with the miss
+  disclosed, to be fixed in a follow-up ([`docs/v2/oracle.md`](docs/v2/oracle.md), "The release seasons: the SBC
+  gate and late p − hit").
+- **The oracle is overconfident late in the day in gauge zones.** From about 1,000 min after the origin, in zones
+  whose gauge has data, the oracle's probability of a 0.3 m or 1 m exceedance is above the hit frequency: at
+  1,439 min by +0.15 to +0.33 per episode at 0.3 m (5 % to 8 % of the hits) on every release season. A policy that
+  stands down late in those zones is overcharged some regret; ρ, a ratio to idle's regret, carries much less of it
+  than absolute regret. Open, released with it, to be fixed with the calibration check above (same section).
+- **Models played one train season.** The release's model runs are five episodes of `m2r2` per model (a stratified
+  pick, one run each); no model played the other train seasons or the held-out seasons, so there is no model result
+  on held-out zones yet ([Results](#results)).
 - **No bulletins.** Simulated episodes have no other centre's bulletins, so the tool is not offered.
 - **Whether the agent believed it.** {{AWARENESS_RESULT}}
 - **Cascadia's prior is unchecked.** NCEI lists no tsunami from an M ≥ 7.5 earthquake within 100 km of the zone

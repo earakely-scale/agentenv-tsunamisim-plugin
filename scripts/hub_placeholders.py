@@ -242,6 +242,14 @@ def suggest(dataset: Path, names=None) -> dict:
             best = min(mrows, key=lambda r: r["rho"])
             put(f"{tag}_BEST_MODEL", best["name"], src)
             put(f"{tag}_BEST_RHO", _rho(best["rho"], best["rho_se"]), src)
+    # the references on the models' own episodes (score.json pooled.rho): only if every model played the same ones
+    scores = [json.loads(p.read_text()) for p in sorted(dataset.glob("seasons/*/models/*/score.json"))]
+    sets = {tuple(sorted(e["episode_id"] for e in sc.get("episodes") or [] if e.get("finished"))) for sc in scores}
+    if scores and len(sets) == 1:
+        pooled = scores[0].get("pooled") or {}
+        for ref in ("R3", "R2"):
+            put(f"RHO_MODELSET_{ref}", _rho((pooled.get("rho") or {}).get(ref), (pooled.get("rho_se") or {}).get(ref)),
+                f"seasons/*/models/*/score.json pooled.rho.{ref} (the {pooled.get('n')} episodes every model finished)")
     tallies = []
     for p in sorted(dataset.glob("seasons/*/models/*/score.json")):
         sc = json.loads(p.read_text())

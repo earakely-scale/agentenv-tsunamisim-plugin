@@ -2620,9 +2620,126 @@ release zones, gauge-mix-2 and round 3's generator may differ):
 - **Late p − hit** (`late_p_hit`): positive in gauge zones at 0.3 m and 1 m after about 1,000 min. Over 2,000
   episodes the se at 0.3 m, 1,439 min, is about 0.02 per episode, so a gap the size of S's would be clear.
 
-**Status: open, released with it.** It is the remainder of the second effect, cut by about three quarters from 0.7.
+**Status: open, released with it.** The release seasons' own numbers are in "The release seasons: the SBC
+gate and late p − hit" below. It is the remainder of the second effect, cut by about three quarters from 0.7.
 The follow-up is a post-release update, like Tier 2: model the slow residual in the oracle's gauge noise, tested
 first in a mixture world with each record's own slow residual added back, under the Gibbs draws.
+
+### The release seasons: the SBC gate and late p − hit (measured 2026-12-22)
+
+**In short.** All five release seasons pass the headroom gate by a wide margin, and the Bayes action's regret is 0 on
+each. The SBC gate passes on Japan Trench and Peru-Chile and fails on Kuril-Kamchatka, Cascadia and the Aleutians.
+Kuril-Kamchatka's miss is real; Cascadia's and the Aleutians' are within what Monte Carlo and sampling noise give.
+The late p − hit gap of the open finding above is on every season, and at 1,439 min it is larger than S suggested.
+**V2 is released with both disclosed** (the maintainer's decision, 2026-12-22: release, disclose, fix in the
+follow-up; come back first if any judged decile were outside ±0.06, and none is).
+
+All numbers are at code `v2-oracle-0.8` (gauge-mix-2), generator `v2-season-5`, report `v2-season-report-4`, SBC
+`v2-sbc-2`, 2,000 episodes per season. The SBC reads the first 500 episodes at the 13 check minutes (5–720 min). The
+se beside each gap is the episode-cluster bootstrap se (2,000 resamples of episodes), which `v2-sbc-2` writes to
+`sbc.json` as a statistic beside the gate; the gate itself is unchanged.
+
+| Season | Zone, role | Threat / advisory / null | ρ(R3) ± se | SBC | Judged deciles outside ±0.03: gap (se) | Pooled gap over p in 0.3–0.9 (se) | Bayes action C − EC per episode (z) |
+|---|---|---|---:|---|---|---:|---:|
+| `m2r2` | Kuril-Kamchatka, train | 830 / 674 / 496 | 0.841 ± 0.023 | **fail** | 0.6–0.7: −0.035 (0.020); 0.7–0.8: −0.043 (0.017) | −0.022 (0.008) | +0.87 ± 0.45 (1.95) |
+| `m3jt1` | Japan Trench, train | 877 / 717 / 406 | 0.793 ± 0.015 | pass | none | +0.007 (0.008) | +1.17 ± 0.61 (1.93) |
+| `m3ca1` | Cascadia, train | 269 / 420 / 1,311 | 0.923 ± 0.017 | **fail** | 0.4–0.5: −0.041 (0.028); 0.8–0.9: −0.031 (0.024) | −0.016 (0.013) | +0.97 ± 0.66 (1.48) |
+| `m3al1` | Aleutians, held out | 398 / 623 / 979 | 0.853 ± 0.026 | **fail** | 0.2–0.3: +0.036 (0.014) | −0.005 (0.010) | +0.16 ± 0.14 (1.11) |
+| `m3pc1` | Peru-Chile, held out | 999 / 650 / 351 | 0.657 ± 0.021 | pass | none | −0.009 (0.008) | +0.36 ± 0.15 (2.38) |
+
+The gap is frequency − mean p, so a negative gap is overconfidence (p above the hit frequency). Every decile, gap
+(cluster se):
+
+| Decile of p | `m2r2` | `m3jt1` | `m3ca1` | `m3al1` | `m3pc1` |
+|---|---:|---:|---:|---:|---:|
+| 0–0.1 | +0.001 (0.001) | +0.000 (0.000) | −0.000 (0.000) | +0.000 (0.000) | −0.001 (0.000) |
+| 0.1–0.2 | −0.001 (0.007) | −0.000 (0.007) | +0.005 (0.009) | +0.001 (0.008) | −0.003 (0.007) |
+| 0.2–0.3 | +0.004 (0.010) | +0.006 (0.010) | +0.004 (0.016) | **+0.036 (0.014)** | −0.018 (0.009) |
+| 0.3–0.4 | −0.021 (0.013) | +0.008 (0.013) | −0.022 (0.024) | −0.001 (0.018) | −0.021 (0.012) |
+| 0.4–0.5 | −0.001 (0.018) | +0.002 (0.016) | **−0.041 (0.028)** | +0.016 (0.021) | −0.022 (0.015) |
+| 0.5–0.6 | −0.021 (0.015) | +0.015 (0.016) | +0.010 (0.031) | −0.025 (0.022) | +0.008 (0.018) |
+| 0.6–0.7 | **−0.035 (0.020)** | +0.010 (0.017) | +0.008 (0.027) | −0.022 (0.020) | −0.015 (0.018) |
+| 0.7–0.8 | **−0.043 (0.017)** | +0.011 (0.013) | −0.013 (0.029) | −0.022 (0.021) | −0.005 (0.016) |
+| 0.8–0.9 | −0.023 (0.012) | −0.005 (0.010) | **−0.031 (0.024)** | +0.013 (0.014) | +0.017 (0.011) |
+| 0.9–1 | −0.009 (0.004) | −0.003 (0.002) | −0.016 (0.008) | −0.007 (0.005) | −0.009 (0.003) |
+
+**Reading each miss** (`sbc_diag.py`-style splits of the same pairs, by threshold, check minute, gauge and no-gauge
+zone, and the tercile of the table's own Monte Carlo se `p_se`; pooled over p in 0.3–0.9, gap with its cluster se):
+- **Kuril-Kamchatka (`m2r2`): real overconfidence.** The pooled gap is −0.022 ± 0.008 (2.7 se). It is at 0.3 m
+  (−0.028 ± 0.010) and at 1 m (−0.024 ± 0.013), in gauge zones (−0.020 ± 0.009) and more in zones without gauge data
+  (−0.041 ± 0.020). It is not the tables' Monte Carlo noise: the third of the cells with the noisiest tables (mean
+  `p_se` 0.056) shows no more of it (−0.014 ± 0.013) than the quietest third (`p_se` 0.011; −0.024 ± 0.015). It
+  grows with the check minute, from −0.017 ± 0.009 at 30 min to −0.031 ± 0.008 at 360 min and −0.037 ± 0.010 at
+  720 min.
+- **Cascadia (`m3ca1`): noise.** The pooled gap is −0.016 ± 0.013 (1.2 se), and the two failing deciles are 1.5 and
+  1.3 se from 0. Cascadia's first 500 episodes have the fewest pairs in the middle deciles (1,601 to 3,645 per
+  decile, against 3,688 to 10,606 in the other seasons), because most of its episodes are null (1,311 of 2,000).
+  So its decile se are the largest (0.024 to 0.031), and ±0.03 is little more than one se.
+- **The Aleutians (`m3al1`): one decile.** 0.2–0.3 is underconfident by +0.036 ± 0.014 (2.6 se), the pooled gap is
+  −0.005 ± 0.010, and the neighbouring deciles have either sign. Across the five seasons 50 deciles are judged; at
+  2.6 se or more, chance alone gives about 0.4 of them.
+- **The seasons that pass** have pooled gaps of +0.007 ± 0.008 (Japan Trench) and −0.009 ± 0.008 (Peru-Chile).
+- **Against the forecast above** ("What to expect in the release seasons' own results"): if 0.8 were calibrated at
+  the gate's minutes, a season would pass 74 % of the time and two passes of five would happen 11 % of the time. The
+  resampled pass rates around each season's observed deciles are 0.62 (Japan Trench), 0.32 (Peru-Chile), 0.05
+  (Kuril-Kamchatka, the Aleutians) and 0.03 (Cascadia).
+
+**The minute split ties the gate to the open finding.** Pooled over p in 0.3–0.9, the gap at 720 min, the gate's
+last check minute, is −0.037 ± 0.010 on Kuril-Kamchatka, −0.035 ± 0.013 on the Aleutians, −0.026 ± 0.018 on
+Cascadia, −0.011 ± 0.010 on Peru-Chile and +0.001 ± 0.009 on Japan Trench. On the Aleutians it is near 0 up to
+240 min and turns negative after. That is the late p − hit gap starting before 720 min. Kuril-Kamchatka is the one
+season where it is there from the first minutes.
+
+**Late p − hit on the release seasons** (`report.json` `late_p_hit`, gauge zones, the sum over the zones whose gauge
+has data of p − hit, mean per episode ± episode se; S is the 160-episode estimate above, 0.8 variational):
+
+| Season | Hits per episode at 0.3 m | 0.3 m, 720 min | 0.3 m, 1,080 min | 0.3 m, 1,439 min | 1 m, 720 min | 1 m, 1,080 min | 1 m, 1,439 min | 3 m, 1,439 min |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| S (`m2r1`, Kuril-Kamchatka) | 5.66 | +0.12 ± 0.09 | +0.15 ± 0.07 | +0.16 ± 0.06 | +0.06 ± 0.05 | +0.09 ± 0.04 | +0.08 ± 0.03 | −0.005 ± 0.015 |
+| `m2r2`, Kuril-Kamchatka | 5.50 | +0.101 ± 0.021 | +0.146 ± 0.018 | **+0.330 ± 0.019** | +0.033 ± 0.015 | +0.047 ± 0.013 | +0.120 ± 0.012 | +0.026 ± 0.005 |
+| `m3jt1`, Japan Trench | 6.09 | +0.052 ± 0.021 | +0.134 ± 0.019 | **+0.326 ± 0.020** | +0.021 ± 0.014 | +0.040 ± 0.013 | +0.124 ± 0.013 | +0.010 ± 0.006 |
+| `m3ca1`, Cascadia | 1.92 | +0.092 ± 0.016 | +0.233 ± 0.015 | +0.146 ± 0.011 | +0.029 ± 0.009 | +0.067 ± 0.008 | +0.049 ± 0.006 | +0.010 ± 0.003 |
+| `m3al1`, the Aleutians | 3.79 | +0.099 ± 0.019 | +0.162 ± 0.017 | +0.198 ± 0.014 | +0.028 ± 0.012 | +0.049 ± 0.011 | +0.062 ± 0.009 | +0.017 ± 0.004 |
+| `m3pc1`, Peru-Chile | 6.33 | +0.154 ± 0.024 | +0.184 ± 0.021 | **+0.326 ± 0.020** | +0.059 ± 0.016 | +0.086 ± 0.014 | +0.147 ± 0.013 | +0.024 ± 0.005 |
+
+- **It is on every season**, positive at every minute at 0.3 m and 1 m and clear there, as the forecast above said it
+  would be.
+- **It is larger than S's estimate at 1,439 min.** On Kuril-Kamchatka, the zone S was drawn from, +0.330 ± 0.019
+  against S's +0.16 ± 0.06 (2.7 se apart). At 720 and 1,080 min the release seasons agree with S within its se. S is 160 episodes
+  of `m2r1` (gauge-mix-1, before round 3's generator), so either S's late value was low by chance or something
+  between the two moved it; this release does not separate the two.
+- **At 3 m it is small but no longer 0** at 1,439 min: +0.010 to +0.026 per episode, 1.7 to 5 se, where S had
+  −0.005 ± 0.015.
+- **As a share of the hits** at 0.3 m, 1,439 min: 5.1 % (Peru-Chile) to 7.6 % (Cascadia) of the hits per episode.
+
+**The cost check** (`cost_calibration`, C − EC per episode ± se, no criterion):
+- **Idle:** −2.07 ± 1.54 (Kuril-Kamchatka), −0.99 ± 2.65 (Japan Trench), +0.28 ± 1.83 (Cascadia), +1.70 ± 2.16
+  (the Aleutians), −3.14 ± 1.99 (Peru-Chile). None is beyond 1.6 se. On S it was −5.1 ± 2.3, and the forecast above
+  expected 2–3 se from 0; over a season the heavy tail's episodes set the se, and the late gap does not show in
+  idle's cost at this precision.
+- **The Bayes action:** positive on all five, z 1.1 to 2.4 (the table above). Taken together (a Stouffer sum, a
+  reading made after seeing the five, not a pre-stated test) z ≈ 4.0. The sign is what p above the hit frequency
+  gives where the Bayes action warns: its realised false-alarm cost exceeds the (1 − p) share its expected cost
+  counts.
+
+**What it does to scoring** is as bounded in the open finding above: a policy that stands down late in gauge zones
+is overcharged at those cells, by at most about idle's late regret per episode, and ρ, a ratio to R0's regret,
+carries much less of it than absolute regret does. With the late gap about twice S's at 1,439 min, the overcharge
+bound from S (2.8 per episode) is likely an underestimate for these seasons; it has not been remeasured.
+
+**Status: open, released with it.** The follow-up, a post-release update like Tier 2, takes both together:
+1. **The slow residual** in the oracle's gauge noise, as the open finding plans (tested first in a mixture world with
+   each record's own slow residual added back, under the Gibbs draws), then the late p − hit and the SBC split by
+   minute again.
+2. **Kuril-Kamchatka's early overconfidence** (−0.017 ± 0.009 at 30 min), which the slow residual may not explain:
+   split by event size and by the zone draws' ESS before choosing a fix.
+3. **A cluster-aware SBC gate**, to be written down before any new season is generated: each judged decile and the
+   pooled 0.3–0.9 gap judged against ±0.03 *and* their episode-cluster se, so that a decile with an se near the
+   tolerance (Cascadia's) does not decide a season alone. For example, a season fails if the pooled gap is more than
+   2 se from 0 or a decile is more than 0.03 + 2 se from 0. On these five seasons that rule would fail
+   Kuril-Kamchatka (−0.022 ± 0.008) and pass the other four; it was found after seeing them, so it is an idea, not a
+   result.
+4. **The magnitude-stream re-test** again with more new events (`docs/v2/realworld.md`).
 
 ### Pruning at 50 nats against 150 (the pruning check)
 

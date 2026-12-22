@@ -376,6 +376,8 @@ def test_suggest_reads_the_values_a_draft_build_gives(mods, dataset, monkeypatch
     assert sg["dry_run_seasons"] == ["toy"] and sg["problems"] == []
     assert v["PRESENT_VERSION"] == PRES.PRESENT_VERSION
     assert v["ORACLE_VERSION"] and v["N_MODEL_EPISODES"] == str(N_EP)
+    # the references on the models' own episodes, from score.json (every model played the same ones)
+    assert re.fullmatch(r"-?\d+\.\d\d ± \d+\.\d\d", v["RHO_MODELSET_R3"])
     # the zones and the seasons table come from the leaderboard's seasons and deferred zones
     assert v["ZONES_TRAIN"] == "Kuril-Kamchatka" and v["ZONES_HELDOUT"] == "none"
     assert v["RELEASE_SEASONS"] == "`toy` (Kuril-Kamchatka, train)"

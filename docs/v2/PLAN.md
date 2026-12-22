@@ -359,6 +359,8 @@ weaker evidence than one that passes as written. The original gates and their re
   settings chosen by the lead). Basis `cascadia_north_r18`; `docs/v2/faults.md`, "Cascadia north".
 - One prior family, zone parameters from each zone's catalogue.
 - Leaderboard columns: regret (Tier 1), V1 skill on synthetic truth, and the real track.
+- **Done 2026-12-22** with five of the six zones (Tonga-Kermadec deferred; "Maintainer decisions, 2026-12-22: the
+  M3 release gates", below).
 
 ### M4. Tier 2
 
@@ -490,6 +492,27 @@ fit's matched point. The reason is realism: the late wave's minute-scale roughne
 records' to 1.2 times, and the first-wave peaks keep the model's size (world ÷ model 1.04). The log score on 1-min
 samples is 0.58 % under v2-disc-2's; on 5-min means it ties. The DART station filter costs 1.4 times as much.
 Gauges keep v2-disc-2's class. Details: `docs/v2/oracle.md`, "v2-disc-3".
+
+**Maintainer decisions, 2026-12-22: the M3 release gates.** The five release seasons (`m2r2` Kuril-Kamchatka,
+`m3jt1` Japan Trench, `m3ca1` Cascadia, `m3al1` the Aleutians, `m3pc1` Peru-Chile; 2,000 episodes each, oracle 0.8)
+all pass the headroom gate (ρ(R3) 0.66 to 0.92), and the Bayes action's regret is 0 on each. The SBC gate passes on
+Japan Trench and Peru-Chile and fails on the other three. Details: `docs/v2/oracle.md`, "The release seasons: the
+SBC gate and late p − hit". The maintainer decided:
+- **The late-day calibration gap** (option A): release with it as an open finding, fix it in a follow-up.
+- **The SBC miss:** release, disclose, fix later, together with the late-day gap; each season's decile table is in
+  the docs. A judged decile outside ±0.06 on any season would have come back to the maintainer first; none is.
+- **The magnitude-stream re-test** (decision 12): check the one new M ≥ 7 event since 2026-12-01 (us7000u727, M7.1
+  E of Hokkaido, 2026-12-18), say plainly that one event is not a test, ship, and repeat the re-test in the
+  follow-up (`docs/v2/realworld.md`, "Magnitude-stream re-test on new events").
+- **Model runs:** `m2r2` only, five episodes per model (the first two threat, two advisory and one null in index
+  order), GPT-6.1 Terra and Claude Opus 5.5. The other four seasons ship with no model scores. The first run's spend
+  cap cut off the two threat and two advisory episodes; both models played all four again from scratch under a
+  second cap.
+- **Season seeds** stay private: kept with the merged season archives in the project's private store and with the
+  maintainer, never in the repository or the dataset.
+- **The follow-up** (after the release, beside Tier 2): the slow residual in the gauge noise, Kuril-Kamchatka's
+  early overconfidence, a cluster-aware SBC gate written down before any new season, the magnitude-stream re-test
+  with more events, Tonga-Kermadec's revisit, and model runs on the held-out seasons.
 
 1. **Tier-1 truth.** Truth is the noise-free synthetic wave times a known site term. Agents see noisy observations.
 2. **and 3. The M1 gate is redefined to test the propagation physics, not the USGS seismic sources.**

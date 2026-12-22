@@ -37,9 +37,12 @@ TsunamiSimEnv is a research simulation. It is not a warning service and not for 
 ## Leaderboard
 
 Model runs: {{MODELS_LIST}}, run on {{MODEL_RUN_DATES}} with `scripts/run_episode.py`, prompt `p6-v2t1`,
-presentation `{{PRESENT_VERSION}}`, {{N_MODEL_EPISODES}} episodes per model and season (`scripts/v2_season_report.py pick`:
-the first episodes in play order, a random sample). Every number in the tables below is computed by the builder from
-the files in this dataset.
+presentation `{{PRESENT_VERSION}}`, {{N_MODEL_EPISODES}} episodes per model, all from the train season `m2r2`
+(Kuril-Kamchatka): the first two threat, the first two advisory and the first null episode in index order
+(`scripts/v2_season_report.py pick --strata`). That is not a random sample of the season, so compare a model with the
+references on the same episodes (each model's `score.json`, and the model's own rows below). No model played the
+other seasons in this release. Every number in the tables below is computed by the builder from the files in this
+dataset.
 
 ### Simulated seasons: regret ratio rho
 
@@ -50,9 +53,10 @@ held-out" pool every episode of the seasons of that role.
 
 <!-- leaderboard_tier1 -->
 
-How to read this: on the train seasons the best model is {{TRAIN_BEST_MODEL}} (rho {{TRAIN_BEST_RHO}}); on the
-held-out seasons, which no part of the environment was tuned on, it is {{HELDOUT_BEST_MODEL}} (rho
-{{HELDOUT_BEST_RHO}}). The forecast rule R3 leaves {{HELDOUT_RHO_R3}} of idle's regret on the held-out seasons.
+How to read this: on its five `m2r2` episodes the lower rho is {{TRAIN_BEST_MODEL}}'s ({{TRAIN_BEST_RHO}});
+the forecast rule R3 has {{RHO_MODELSET_R3}} on the same five. Five episodes with one run each are a first look, not a
+ranking, and no model has played the held-out seasons yet. Over every episode of the held-out seasons, which no part
+of the environment was tuned on, R3 leaves {{HELDOUT_RHO_R3}} of idle's regret.
 
 ### The real-event track: skill S
 
@@ -148,6 +152,17 @@ this work or endorses it.
   difference measures how far that model is from the simulated world.
 - **The magnitude stream.** The emulator of earthquake solutions was fitted on ComCat histories since 2014; its
   re-test on events after 2026-12-01: {{MAGSTREAM_RETEST}}.
+- **The oracle's calibration check fails on three of five seasons.** It passes on Japan Trench and Peru-Chile and
+  fails on Kuril-Kamchatka (real overconfidence: pooled gap −0.022 ± 0.008 over p in 0.3 to 0.9), Cascadia and the
+  Aleutians (both within Monte Carlo and sampling noise). No judged decile is outside ±0.06. Released with the miss
+  disclosed, to be fixed in a follow-up; each season's `sbc.json` has every decile with its episode-cluster
+  standard error.
+- **Late overconfidence in gauge zones.** From about 1,000 min after the origin, in zones whose gauge has data, the
+  oracle's probability of a 0.3 m or 1 m exceedance is above the hit frequency (at 1,439 min by +0.15 to +0.33 per
+  episode at 0.3 m, on every season; `report.json` `late_p_hit`). A policy that stands down late there is overcharged
+  some regret; rho carries much less of it than absolute regret. Open, to be fixed with the calibration check.
+- **Models played one train season.** Five episodes of `m2r2` per model, one run each; no model result on the
+  held-out seasons yet.
 - **Cascadia's prior is unchecked.** NCEI lists no tsunami from an M ≥ 7.5 earthquake within 100 km of the zone since
   1952, so its prior could not be gated against history. It uses the same laws as the zones whose priors passed, and
   is a training zone.
