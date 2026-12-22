@@ -60,7 +60,7 @@ from pathlib import Path
 
 import numpy as np
 
-VERSION = "v2-disc-2"                    # the shipped model; v2-disc-3 (DARTs) is the options below, off by default
+VERSION = "v2-disc-3"
 BLOCK_MIN = 15
 RAMP_MIN = 5
 ARRIVAL_FRAC = 0.05

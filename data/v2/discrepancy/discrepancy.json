@@ -1,6 +1,6 @@
 {
- "schema": "tsunamisim-v2-discrepancy/2",
- "version": "v2-disc-2",
+ "schema": "tsunamisim-v2-discrepancy/3",
+ "version": "v2-disc-3",
  "block_min": 15,
  "ramp_min": 5,
  "arrival_frac": 0.05,
@@ -12,16 +12,19 @@
    "r_tau": 0.0066775255579395384,
    "tau_cap": 12,
    "mu_a": 1.0,
-   "c0": 0.1130748874281215,
-   "c1": 1.2344007732519917,
-   "e0": 1.3457395295072207e-11,
-   "e1": 0.9790448405461553,
+   "c0": 0.07375972503340353,
+   "c1": 0.2284989919990133,
+   "e0": 8.778375103502278e-12,
+   "e1": 0.7427194198453286,
    "t1": 35.0,
    "t2": 70.0,
-   "rho": 0.34030434259865244,
-   "kappa0": 0.1236929660716425,
-   "kappa1": 0.9068262172101064,
-   "xi_efold": 2.6480583954087162
+   "rho": 0.010209713463061331,
+   "kappa0": 0.08068598937858815,
+   "kappa1": 0.6673019276816046,
+   "xi_efold": 1.9357659940287506,
+   "mu_a1": 1.0302057625892045,
+   "xi_kind": "carma21",
+   "hf_keep": 0.16517337578876112
   },
   "gauge": {
    "mu_tau": 5.0,
@@ -324,7 +327,386 @@
    "n_stations": 48,
    "sigma_site": 0.38
   },
-  "revision_1": "2026-12-19: the gauge type-II fit run to convergence (it had stopped at 570 evaluations); +11.58 nats over v2-disc-2's gauge optimum. The DART parameters are unchanged. The median-H2 matching (scale_all) is redone on the converged fit. scratch script gauge_refit.py, the fit of scripts/v2_discrepancy.py step 4 with restarts"
+  "revision_1": "2026-12-19: the gauge type-II fit run to convergence (it had stopped at 570 evaluations); +11.58 nats over v2-disc-2's gauge optimum. The DART parameters are unchanged. The median-H2 matching (scale_all) is redone on the converged fit. scratch script gauge_refit.py, the fit of scripts/v2_discrepancy.py step 4 with restarts",
+  "dart_v3": {
+   "method": "fit-dart-v3: ML-II on 5-min means (the residual's e-fold and rho; the late terms mu_a1, c1, e1, kappa1 in round 0), hf_keep by ML-II on 1-min samples; then on the high-SNR stations the incoherent late terms (c1, e1, kappa1) matched on the late coherence with the model and all four late terms on the late rms ratio, and the first-wave terms (c0, e0, kappa0) on the first-wave spread; repeated until the factors are within 2% of 1",
+   "base_version": "v2-disc-2",
+   "v2_disc_2_reconciled": {
+    "recorded_constrained_loglik": 352031.2864429304,
+    "before_rematch": {
+     "W1": 352031.28742505243,
+     "W5": 282019.0131722595
+    },
+    "shipped": {
+     "W1": 352398.4570522121,
+     "W5": 282137.8864119924
+    },
+    "later_terms_refitted": {
+     "names": [
+      "c1",
+      "e1",
+      "rho",
+      "kappa1",
+      "xi_efold"
+     ],
+     "W": 1,
+     "loglik": 352492.8578507065,
+     "n_eval": 815,
+     "converged": true,
+     "restarts": [
+      {
+       "restart": 0,
+       "loglik": 352492.8578507065,
+       "gain": 94.40079849440372,
+       "nfev": 552,
+       "success": true
+      },
+      {
+       "restart": 1,
+       "loglik": 352492.8578507065,
+       "gain": 0.0,
+       "nfev": 262,
+       "success": true
+      }
+     ],
+     "seconds": 182.2,
+     "params": {
+      "c1": 1.1260341566926393,
+      "e1": 5.171260601498659e-07,
+      "rho": 0.3561511290673499,
+      "kappa1": 0.9031091710548841,
+      "xi_efold": 2.755458549987483
+     },
+     "W1": 352492.8578507065,
+     "W5": 282133.1924510685
+    }
+   },
+   "rounds": [
+    {
+     "round": 0,
+     "fit_5min": {
+      "names": [
+       "rho",
+       "xi_efold",
+       "mu_a1",
+       "c1",
+       "e1",
+       "kappa1"
+      ],
+      "W": 5,
+      "loglik": 282313.97753111465,
+      "n_eval": 492,
+      "converged": true,
+      "restarts": [
+       {
+        "restart": 0,
+        "loglik": 282313.9775300351,
+        "gain": 92.54883014096413,
+        "nfev": 344,
+        "success": true
+       },
+       {
+        "restart": 1,
+        "loglik": 282313.97753111465,
+        "gain": 1.07957748696208e-06,
+        "nfev": 147,
+        "success": true
+       }
+      ],
+      "seconds": 109.7,
+      "params": {
+       "rho": -0.014888216372895129,
+       "xi_efold": 2.0452625493735574,
+       "mu_a1": 0.5726146594285405,
+       "c1": 0.45096048854915993,
+       "e1": 1.465814398121478,
+       "kappa1": 1.316972126154465
+      }
+     },
+     "fit_1min": {
+      "names": [
+       "hf_keep"
+      ],
+      "W": 1,
+      "loglik": 352504.47000242665,
+      "n_eval": 57,
+      "converged": true,
+      "restarts": [
+       {
+        "restart": 0,
+        "loglik": 352504.47000242665,
+        "gain": 470.19083041744307,
+        "nfev": 38,
+        "success": true
+       },
+       {
+        "restart": 1,
+        "loglik": 352504.47000242665,
+        "gain": 0.0,
+        "nfev": 18,
+        "success": true
+       }
+      ],
+      "seconds": 20.8,
+      "params": {
+       "hf_keep": 0.17645666006085192
+      }
+     },
+     "factors_late": [
+      [
+       0.2584904551036542,
+       1.836997475210705
+      ],
+      [
+       1.0838547778119945,
+       0.9781983339024846
+      ],
+      [
+       0.9985581068513029,
+       1.0004434467360022
+      ]
+     ],
+     "late": {
+      "rms_ratio_hi": 0.9996658181997972,
+      "rms_ratio_all": 0.9713364390545954,
+      "coherence_hi": 0.7858700906040066,
+      "coherence_all": 0.7409729945544017,
+      "n_hi": 30,
+      "n": 37,
+      "hi_snr": 3.0
+     },
+     "factor_first": 0.656354809426842,
+     "first_wave_sd_hi": 0.1415303783555025,
+     "params": {
+      "mu_tau": 0.0,
+      "s_tau": 0.0,
+      "r_tau": 0.0066775255579395384,
+      "tau_cap": 12,
+      "mu_a": 1.0,
+      "c0": 0.0742172461888463,
+      "c1": 0.22680648274216664,
+      "e0": 8.8328261242788e-12,
+      "e1": 0.7372180411200632,
+      "t1": 35.0,
+      "t2": 70.0,
+      "rho": -0.014888216372895129,
+      "kappa0": 0.08118647317339374,
+      "kappa1": 0.6623591720053886,
+      "xi_efold": 2.0452625493735574,
+      "mu_a1": 1.0294149807550363,
+      "xi_kind": "carma21",
+      "hf_keep": 0.17645666006085192
+     }
+    },
+    {
+     "round": 1,
+     "fit_5min": {
+      "names": [
+       "rho",
+       "xi_efold"
+      ],
+      "W": 5,
+      "loglik": 280827.5563373716,
+      "n_eval": 76,
+      "converged": true,
+      "restarts": [
+       {
+        "restart": 0,
+        "loglik": 280827.5563373716,
+        "gain": 3.340875331661664,
+        "nfev": 39,
+        "success": true
+       },
+       {
+        "restart": 1,
+        "loglik": 280827.5563373716,
+        "gain": 0.0,
+        "nfev": 36,
+        "success": true
+       }
+      ],
+      "seconds": 16.9,
+      "params": {
+       "rho": 0.010209713463061331,
+       "xi_efold": 1.9357659940287506
+      }
+     },
+     "fit_1min": {
+      "names": [
+       "hf_keep"
+      ],
+      "W": 1,
+      "loglik": 348705.03088334785,
+      "n_eval": 39,
+      "converged": true,
+      "restarts": [
+       {
+        "restart": 0,
+        "loglik": 348705.03088334785,
+        "gain": 3.285943216236774,
+        "nfev": 20,
+        "success": true
+       },
+       {
+        "restart": 1,
+        "loglik": 348705.03088334785,
+        "gain": 0.0,
+        "nfev": 18,
+        "success": true
+       }
+      ],
+      "seconds": 13.9,
+      "params": {
+       "hf_keep": 0.16517337578876112
+      }
+     },
+     "factors_late": [
+      [
+       1.0065753564043987,
+       1.001006008693899
+      ],
+      [
+       0.9995567604231198,
+       0.9998812009360044
+      ],
+      [
+       1.0005564127439825,
+       0.9998812009360044
+      ]
+     ],
+     "late": {
+      "rms_ratio_hi": 0.9999711179360693,
+      "rms_ratio_all": 0.972186089540101,
+      "coherence_hi": 0.7858100020080869,
+      "coherence_all": 0.7459771511733613,
+      "n_hi": 30,
+      "n": 37,
+      "hi_snr": 3.0
+     },
+     "factor_first": 0.9938353795251497,
+     "first_wave_sd_hi": 0.14156756185261288,
+     "params": {
+      "mu_tau": 0.0,
+      "s_tau": 0.0,
+      "r_tau": 0.0066775255579395384,
+      "tau_cap": 12,
+      "mu_a": 1.0,
+      "c0": 0.07375972503340353,
+      "c1": 0.2284989919990133,
+      "e0": 8.778375103502278e-12,
+      "e1": 0.7427194198453286,
+      "t1": 35.0,
+      "t2": 70.0,
+      "rho": 0.010209713463061331,
+      "kappa0": 0.08068598937858815,
+      "kappa1": 0.6673019276816046,
+      "xi_efold": 1.9357659940287506,
+      "mu_a1": 1.0302057625892045,
+      "xi_kind": "carma21",
+      "hf_keep": 0.16517337578876112
+     }
+    }
+   ],
+   "checks": {
+    "loglik": {
+     "v2_disc_3": {
+      "W1": 348696.5958026008,
+      "W5": 280813.4597348096
+     },
+     "v2_disc_2": {
+      "W1": 352398.4570522121,
+      "W5": 282137.8864119924
+     }
+    },
+    "first_wave_hi": {
+     "sd_ln": 0.14156756185261288,
+     "median_ratio": 0.9325328151819895,
+     "within_20pct": 0.8299
+    },
+    "first_wave_all": {
+     "sd_ln": 0.26880887956328586,
+     "median_ratio": 0.9705401272451954,
+     "within_20pct": 0.7361486486486486
+    },
+    "late": {
+     "observed": {
+      "rms_ratio_hi": 1.0,
+      "rms_ratio_all": 1.0,
+      "coherence_hi": 0.7859140122057191,
+      "coherence_all": 0.7622232881345097,
+      "n_hi": 30,
+      "n": 37,
+      "hi_snr": 3.0
+     },
+     "v2_disc_3": {
+      "rms_ratio_hi": 0.9999711179360693,
+      "rms_ratio_all": 0.972186089540101,
+      "coherence_hi": 0.7858100020080869,
+      "coherence_all": 0.7459771511733613,
+      "n_hi": 30,
+      "n": 37,
+      "hi_snr": 3.0
+     },
+     "v2_disc_2": {
+      "rms_ratio_hi": 1.8143653855805164,
+      "rms_ratio_all": 1.669154451477641,
+      "coherence_hi": 0.5046490460434332,
+      "coherence_all": 0.4869299549380198,
+      "n_hi": 30,
+      "n": 37,
+      "hi_snr": 3.0
+     }
+    },
+    "late_roughness": {
+     "v2_disc_3": {
+      "n": 37,
+      "observed_mm": 11.914187503369577,
+      "model_mm": 23.49081485038563,
+      "world_mm": 9.13034067381689,
+      "world_over_observed": 1.0566253282107538,
+      "n_pre": 25,
+      "pre_noise_mm": 2.580842122488427,
+      "world_plus_noise_over_observed_pre": 0.8885319684111582,
+      "model_plus_noise_over_observed_pre": 2.2958301770431926
+     },
+     "v2_disc_2": {
+      "n": 37,
+      "observed_mm": 11.914187503369577,
+      "model_mm": 23.49081485038563,
+      "world_mm": 50.995865004792265,
+      "world_over_observed": 6.570666480590456,
+      "n_pre": 25,
+      "pre_noise_mm": 2.580842122488427,
+      "world_plus_noise_over_observed_pre": 4.55517884671885,
+      "model_plus_noise_over_observed_pre": 2.2958301770431926
+     }
+    },
+    "rms_ratio": {
+     "observed": {
+      "pooled": 1.0446144862748796,
+      "median": 0.8467223636730427,
+      "n": 37
+     },
+     "world": {
+      "pooled": 1.0853567182038968,
+      "median": 0.798278803490234,
+      "n": 37
+     }
+    }
+   },
+   "settings": {
+    "w_mean": 5,
+    "late_tp": 70.0,
+    "hf_win": 5,
+    "n_sim": 400,
+    "seed": 20261219,
+    "snr_min": 10.0,
+    "residuals_used": {
+     "path": "dart_m1a.npz",
+     "sha256": "0252b06910471271383eaf3f6f5a36647a6c8d6966c52c76a89fe89dbac7413a"
+    }
+   }
+  }
  },
- "params_revision": 1
+ "params_revision": 0
 }

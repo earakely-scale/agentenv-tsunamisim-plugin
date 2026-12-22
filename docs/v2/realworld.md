@@ -610,6 +610,26 @@ emulated episodes, triggers more than 6 h after the origin per DART-day, by Mw:
 | 8.2–8.6 | 0.258 | 0.982 | 0.245 |
 | ≥ 8.6 | 0.651 | 0.603 | 0.581 |
 
+**Round 3 (v2-disc-3 at DARTs, generator v2-season-8).** The same measure, on episodes 0–60 of the locA test season
+(`seed 12345`). The ≥ 8.6 bin adds the Mw ≥ 8.6 episodes among 60–300. Each column comes from the same
+episodes and real days:
+
+| Mw | DART-days | No discrepancy | v2-disc-3 | Real (V1) |
+|---|---|---|---|---|
+| < 7.8 | 610 | 0.011 | 0.007 | 0.011 |
+| 7.8–8.2 | 497 | 0.093 | 0.105 | 0.064 |
+| 8.2–8.6 | 275 | 0.302 | 0.335 | 0.245 |
+| ≥ 8.6 | 424 | 0.663 | 0.750 | 0.581 |
+
+- v2-disc-3 brings the late triggers back to the emulator's no-discrepancy level below Mw 8.6. In the table above,
+  v2-disc-2 gave 4 to 22 times that level.
+- In the ≥ 8.6 bin, on the 298 DART-days of episodes 60–300, the rates are:
+  - no discrepancy 0.664;
+  - v2-disc-2 0.601: its long event-mode episodes absorb later triggers;
+  - v2-disc-3 0.705.
+- The late wave is now as rough as the real records (`docs/v2/oracle.md`, "v2-disc-3").
+- The fit's log score on M1a is worse. That choice is the lead's (same section).
+
 Without the discrepancy the emulator matches V1. The discrepancy (decision 15, `discrepancy.py`) is shared with
 the oracle, so it is not changed here; the likely mechanism is its linearised timing term e·ẋ, which inflates
 late-wave amplitude when e·ω is not small. Round 2 checked the discrepancy against its calibration evidence
@@ -628,10 +648,10 @@ the minute; V1 78 / 66 / 83 / 80).
 dartsim-2 does not remove that bias. On 40 paired episodes (the same scenarios, generated with the code before and
 after; burst starts at :00 / :15 / :30 / :45 past the minute):
 
-| Trigger delay after the origin | Before | After (dartsim-2) | Round 2 (dartsim-3) | V1 (all triggers) |
-|---|---|---|---|---|
-| Up to 30 min (mostly seismic) | 74 / 72 / 85 / 80 | 74 / 72 / 85 / 80 | 74 / 72 / 85 / 80 | 78 / 66 / 83 / 80 |
-| More than 6 h | 76 / 135 / 280 / 64 | 93 / 141 / 260 / 67 | 110 / 174 / 176 / 116 | |
+| Trigger delay after the origin | Before | After (dartsim-2) | Round 2 (dartsim-3) | Round 3 (v2-disc-3) | V1 (all triggers) |
+|---|---|---|---|---|---|
+| Up to 30 min (mostly seismic) | 74 / 72 / 85 / 80 | 74 / 72 / 85 / 80 | 74 / 72 / 85 / 80 | 75 / 71 / 84 / 81 | 78 / 66 / 83 / 80 |
+| More than 6 h | 76 / 135 / 280 / 64 | 93 / 141 / 260 / 67 | 110 / 174 / 176 / 116 | 52 / 53 / 34 / 44 | |
 
 - Early triggers were already uniform: a seismic trigger time is drawn on a continuous scale.
 - Late detections (burst start + 30 s) fall on whole minutes. The late signal is rough at the minute scale: the rms
@@ -725,6 +745,16 @@ Two ways to randomise the 15-s peaks fail:
 - one sized to the signal would depend on the scenario.
 
 So the rest of the bias goes only with a smoother late discrepancy.
+
+**Round 3 (v2-disc-3, generator v2-season-8).** The smoother late discrepancy removes most of the bias. Same 40
+paired episodes:
+
+- Late triggers (more than 6 h after the origin) fall from 576 to 183, that is 0.58 → 0.18 per DART-day.
+- Their phases are 52 / 53 / 34 / 44. χ² (3 df) is 5.1, against 27 in round 2.
+- Over all triggers, the share of burst starts at whole minutes is 0.26 (uniform 0.25), and χ² over the 60
+  seconds (59 df) is 69, against 92 in round 2 and 234 before.
+- Event-mode hours: median 3.8 (round 2: 4.8), 90th percentile 16.9 (19.2).
+- Flat triggers: 85 of 541 (round 2: 237 of 975).
 
 The cubic stays exact. Setting `CUBIC_CAP_M = 0` turns it off, back to dartsim-2's line.
 
