@@ -1,0 +1,35 @@
+{
+ "chunk_recomputed": {
+  "chunk": 0,
+  "identical": true
+ },
+ "m0": {
+  "max_rel_err": 3.42e-07,
+  "pass": false,
+  "tol": 3e-07
+ },
+ "n": 20000,
+ "redraw": {
+  "indices": [
+   0,
+   1,
+   4999,
+   9999,
+   19999
+  ],
+  "mismatch": [],
+  "pass": true
+ },
+ "scenarios_spanning_join": 1038,
+ "schema": "tsunamisim-v2-catalogue-check/1",
+ "tag": "aleutians_zone_pacific_4m_36h_n20000_s20261219",
+ "units_per_scenario": {
+  "mean": 52.45,
+  "median": 24.0
+ },
+ "zones": {
+  "n": 46,
+  "truth_gauge_receiver": 46,
+  "zone_point_fallback": []
+ }
+}

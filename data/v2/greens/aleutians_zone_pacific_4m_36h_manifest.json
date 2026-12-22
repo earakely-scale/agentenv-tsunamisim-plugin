@@ -1,0 +1,67 @@
+{
+ "basis": {
+  "path": "data/v2/faults/aleutians_zone.json",
+  "sha256": "25455924b36df69624ab56a7fdd52257ce42b5a30548cfbfe8a824a10016e8b2"
+ },
+ "check": {
+  "parts_pack_sha256": true,
+  "read_back_rows_identical": true,
+  "same_receivers_and_t_s": true
+ },
+ "config": {
+  "basis": "aleutians_zone",
+  "coarsen": 1,
+  "coriolis": true,
+  "courant": 0.8,
+  "grid_path": null,
+  "h_wall": 10.0,
+  "hours": 36.0,
+  "margin_deg": 3.0,
+  "out_dt_s": 60.0,
+  "speed_factor": 0.985,
+  "zone": "aleutians"
+ },
+ "greens_version": "v2-greens-0.1",
+ "grid_sha256": "cfc8cc44a41c04ee2faa3ffe47c2e29c161915dc19f4cb3c3a10c5e8608e1f49",
+ "grid_tag": "pacific_4m",
+ "note": "the parts' packs stacked in along-strike order (scripts/v2_m3_zone_store.py); each part passed its own superposition and integrity gates (data/v2/greens/<part>_pacific_4m_36h_gate.json and _manifest.json); no new unit run",
+ "pack": {
+  "bytes": 3030759685,
+  "n_units": 1902,
+  "path": "raw/v2/greens/aleutians_zone_pacific_4m_36h/greens.npz",
+  "sha256": "c904f09e923a7bc081be22e39f10edda7d9eb8b20e38c1198fbfff9812f10d5d"
+ },
+ "parts": [
+  {
+   "grid_sha256": "cfc8cc44a41c04ee2faa3ffe47c2e29c161915dc19f4cb3c3a10c5e8608e1f49",
+   "integrity_pass": true,
+   "n_units": 1092,
+   "pack_bytes": 1750454109,
+   "pack_sha256": "1e081044850dd016e7bcbbc081c99b841a5640a333a4ccc697c12ad7c24a643f",
+   "receivers_sha256": "2aa883d70c91ac9004f4bc916a2c74b23e84c04159f2cd34d8b68204fdecbe2e",
+   "solver_version": "v2-linear-0.2",
+   "tag": "aleutians_r12_pacific_4m_36h",
+   "unit_offset": 0
+  },
+  {
+   "grid_sha256": "cfc8cc44a41c04ee2faa3ffe47c2e29c161915dc19f4cb3c3a10c5e8608e1f49",
+   "integrity_pass": true,
+   "n_units": 810,
+   "pack_bytes": 1280306126,
+   "pack_sha256": "8494fcbe37334779e56f4f121c6524e9adc3d161537d67ed408100404c3b4f0d",
+   "receivers_sha256": "2aa883d70c91ac9004f4bc916a2c74b23e84c04159f2cd34d8b68204fdecbe2e",
+   "solver_version": "v2-linear-0.2",
+   "tag": "aleutians_kodiak_pws_r30_pacific_4m_36h",
+   "unit_offset": 1092
+  }
+ ],
+ "receivers": {
+  "hash": "5b65057744a4637e19820420334dc600a66130890ad46686e25e23ee801c0554",
+  "path": "data/v2/greens/receivers_pacific_4m.json",
+  "sha256": "2aa883d70c91ac9004f4bc916a2c74b23e84c04159f2cd34d8b68204fdecbe2e"
+ },
+ "schema": "tsunamisim-v2-greens-manifest/1",
+ "solver_version": "v2-linear-0.2",
+ "zone": "aleutians",
+ "zone_of_parts": true
+}

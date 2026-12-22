@@ -183,6 +183,27 @@ Per station, on the 1-min lattice (k = minutes after the origin), from the unper
 41 far-field arrivals, with run tag pacific_4m_sf0.985_pub. The fit ran on the EC2 box on the original npz. This is
 post-hoc calibration data, not a gate result.
 
+**Which source zones the calibration covers (M3, 2026-12-22).** Every record comes from four events, all on the
+Kuril-Kamchatka, Japan Trench or Peru-Chile bases (`data/v2/m1/residuals_m1a_summary.json`):
+
+| Event (source zone) | DARTs | Gauges | Arrivals |
+|---|---|---|---|
+| 2011 Tohoku (Japan Trench) | 20 | 18 | 19 |
+| 2025 Kamchatka (Kuril-Kamchatka) | 16 | 20 | 15 |
+| 2010 Maule (Peru-Chile) | 1 | 14 | 5 |
+| 2014 Iquique (Peru-Chile) | 0 | 6 | 2 |
+
+- The parameters are per class (DART, gauge), with nothing per station or per zone, so the file applies to any
+  zone's season as it stands.
+- **Japan Trench and Peru-Chile are inside the calibration**, Kuril-Kamchatka too. Peru-Chile's DART part rests on
+  a single record (Maule at one DART); its gauge part has 20 records.
+- **For the Aleutians and Cascadia the discrepancy is an extrapolation.** No record comes from a source in either
+  zone. Their seasons draw the same class parameters, which assumes that the misfit of a source there is like the
+  misfit of one in the north-west Pacific or off South America.
+- **v2-disc-3** (the generator round's replacement) must keep this disclosure: list the events its fit uses, and
+  say which release zones (Kuril-Kamchatka, Japan Trench, Cascadia, Peru-Chile, Aleutians) it covers and which it
+  extrapolates to.
+
 **Method (v2-disc-2).** The whole model, residual included, is refitted jointly by type-II maximum likelihood
 (ML-II) with the oracle's own filter, each station's white noise at M1's σ. The fit ran on the EC2 box
 (`fit --maxiter 400`, about 70 min).

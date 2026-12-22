@@ -26,8 +26,8 @@ Commands:
 The output is deterministic: the Monte Carlo seed is fixed, and two runs give byte-identical JSON.
 
 Inputs come from three research memos of 2026-12-17: A (cost of an unneeded warning), B (harm of a missed threshold)
-and C (exposure per zone). Their downloaded sources sit outside the repository, under
-`/private/tmp/claude-502/s/110436036710/scratchpad/d2/{topicA,topicB,exposure}/`. Tags used throughout:
+and C (exposure per zone). Their downloaded sources sit outside the repository, in a local working folder (one subfolder
+each for topic A, topic B and exposure). Tags used throughout:
 - **[M]** measured: a value read from a primary source;
 - **[D]** derived: the arithmetic is shown;
 - **[A]** assumed: the reviewer can change it.
