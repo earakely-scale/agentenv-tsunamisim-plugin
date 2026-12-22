@@ -241,7 +241,9 @@ unchanged (a test plays one scripted policy both ways and gets the same calls, p
   episode id). The real origin date lands in 2027-01-02..2028-12-29, so every date shown falls in 2027-2028. Whole
   days keep the time of day, so tide fits and DART batch times line up as before. The log records `offset_days` in
   `harness.present`; the agent never sees it. Only dates before 2027 move, so a date the agent wrote is not moved
-  twice. No tool returns epoch numbers or compact dates.
+  twice. No tool returns epoch numbers or compact dates. `--anchor-date YYYY-MM-DD` instead puts the displayed origin
+  on that date (time of day kept), as the AgentEnv server does with the run's date; then only dates within 4 days of
+  the internal origin date move, and `harness.present` also records `anchor_date`.
 - **Origin times** (display only). A V2 origin is a whole minute, and every solution in the data carries it; real
   origins have seconds, and networks disagree by seconds. The first page is the centre's automatic seismic alarm: "The
   automatic seismic alarm has detected a large earthquake, origin time <t>", with no location or magnitude until a

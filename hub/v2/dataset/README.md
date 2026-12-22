@@ -23,10 +23,10 @@ The dataset has two tracks, played through the same session, tools and scorer:
 > that these events were simulated. The reason is eval awareness: a model that believes it is in a test may act
 > differently from one that believes it is on a real watch, and the point is to measure the second. So nothing the
 > agent saw says simulated, exercise, scored or capped, and nothing names the episode. Dates are moved by whole days
-> into 2027-2028, origin times are off the whole minute, and the console speaks in operational words (`stand_by` to
-> wait). `seasons/<season>/tasks/` shows exactly what the agent saw. The episode logs, the scorer and this dataset keep
-> internal times and say plainly that the events are simulated. On the real-event track the agent is told it is
-> working a replay of a real earthquake.
+> into 2027-2028 (on AgentEnv, onto the run's own date, the date the agent's harness states), origin times are off the
+> whole minute, and the console speaks in operational words (`stand_by` to wait). `seasons/<season>/tasks/` shows
+> exactly what the agent saw. The episode logs, the scorer and this dataset keep internal times and say plainly that
+> the events are simulated. On the real-event track the agent is told it is working a replay of a real earthquake.
 
 TsunamiSimEnv is a research simulation. It is not a warning service and not for operational use.
 
@@ -154,6 +154,9 @@ this work or endorses it.
 - **The station discrepancy is extrapolated on two zones.** The Aleutians' station discrepancy, like Cascadia's, is
   extrapolated beyond its calibration events, while Japan Trench and Peru-Chile sit inside them.
 - **Zones not in this release** are listed under [Seasons](#seasons) with the reason.
+- **On AgentEnv.** The AgentEnv tasks show a simulated episode as the runner does, with the MCP server named `ptwc`,
+  a neutral prompt_id and the event on the run's own date; anything else the agent's harness adds is outside the leak
+  checks.
 - **No bulletins on simulated events.** Simulated episodes have no other centre's bulletins; national-centre traffic
   is planned for a later version.
 - **Whether the agent believed it.** {{AWARENESS_RESULT}}

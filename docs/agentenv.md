@@ -86,34 +86,67 @@ session, the hook's view, the log and the grade stay in internal time and V1's w
 | | real-event track (V1 event) | V2 episode |
 |---|---|---|
 | tools listed | core's twelve | the presentation's eleven (`present.TOOL_ORDER`): no `get_bulletins`; `end_turn` offered as `stand_by`; descriptions say how long a request takes |
-| a tool's answer | core's output, compact JSON | the presented output (`Presenter.call`): shifted dates, the displayed origin and clock, console words, ids scrubbed |
+| a tool's answer | core's output, compact JSON | the presented output (`Presenter.call`): dates moved onto the anchor date, the displayed origin and clock, console words, ids scrubbed |
 | ending the turn | `end_turn` answers `{"ended_turn":true}` | `stand_by` answers `{"standing_by":true}`; a call to `end_turn` or `get_bulletins` gets the console's "no request named ..." error |
 | a call after the turn closed | `{"error":"the turn has ended; this call was not run"}` | after `stand_by` (or once the episode is over) `present.AFTER_STAND_BY`; past the 40-call limit `present.CAP_ERROR` |
 | the next page (`advance_to`'s `message`) | the wake digest | `Presenter.digest`, after `present.NOTE_IMPLICIT_END` when the turn ended with a reply and no `stand_by`, or `present.NOTE_FORCED_END` when it ended at the limit (a blank line between) |
-| the task's prompt | p5, the page digest | p6-v2t1 through `Presenter.text`, and the presented first page; neither has the runner's context note (an AgentEnv agent keeps its own context) |
-| load's answer | as before | adds `world`, `prompt_version`, `present_version` |
-| `episode()` | as before | adds `harness` {`driver: agentenv`, `world`, `prompt_version`, `events_sha256`, `max_calls_per_turn`, `present`: the presentation record}, so `scripts/v2_season_report.py score-logs` scores the log as it scores a runner's |
+| the task's prompt | p5, the page digest | p6-v2t1 through `Presenter.text`, and the presented first page, without the runner's context note (below) |
+| load | `event_id`, `settings` | also `anchor_date` (below); a V1 event refuses it |
+| load's answer | as before | adds `world`, `prompt_version`, `present_version`, `anchor_date` |
+| `episode()` | as before | adds `harness` {`driver: agentenv`, `world`, `prompt_version`, `events_sha256`, `max_calls_per_turn`, `present`: the presentation record, with `anchor_date`}, so `scripts/v2_season_report.py score-logs` scores the log as it scores a runner's; a turn that ended without `stand_by` is marked `implicit_end_turn` or `forced_end_turn`, as in a runner's log |
+| the task (`desk_tasks.steps`) | env `tsunamisim`, prompt_id `tsunamisim-v1-<event id>` | env `ptwc` (the bundle's), prompt_id `ptwc-<hash>`, `anchor_date` in the load; the hook finds the one env without its id |
+
+**What the agent's harness shows.** Three things around the server could tell the agent more than the console does;
+the V2 tasks set each:
+
+- **The MCP server name.** On the gateway provider the agent's harness names the env's MCP server after the
+  gateway's card: a plain MCP server env gets `env` and four random digits, a multi env its declared name. A V2
+  bundle holds `envs/ptwc/env.toml`, a multi env named `ptwc` over the registered `tsunamisim` server env, and its
+  tasks deploy that, so Claude Code shows the tools as `mcp__ptwc__get_gauge`. `ptwc` is the console the system
+  prompt describes; nothing is registered on AgentEnvHub, and a run of the bundle writes the env to the local store.
+  The load still names the server inside it (`service: tsunamisim`), which the agent does not see.
+- **The prompt_id**: `ptwc-` and 10 hex digits of sha256("ptwc|" + episode id), without "tsunamisim", "v1" or the
+  episode id (`desk_tasks.prompt_id`).
+- **The date.** The harness states its own date (Claude Code's system prompt gives the container's), so the event
+  happens on it: the presentation layer's anchor (`Presenter(s, anchor)`, contract v2, section 4) moves every date by
+  the whole days that put the displayed origin on the anchor date, keeping the time of day, the origin offset and the
+  clock jitter; over the 24-h watch the agent's dates run from the anchor minus 1 day (24 h of gauge data) to the
+  anchor plus 2 days (ETAs). A load without `anchor_date` takes the run's date (UTC). The task's prompt holds the
+  first page, which is written with the bundle, so `desk_tasks.steps` renders it on an anchor (the day the bundle is
+  written, or `scripts/desk_tasks.py --anchor-date`) and passes the same day to the load: write a V2 bundle on the day
+  it runs. The log records the anchor (`harness.present.anchor_date`) beside the offset; the session, the gateway
+  clock, the scorer and the log stay in internal time. `scripts/run_episode.py` keeps its deterministic 2027-2028
+  day (no harness date appears there) and takes `--anchor-date` for parity.
+
+What stays visible: the agent's own model date (training cut-off) and anything its harness adds beyond the three
+above (the bundle's folder name and the task's file name, `tasks/<episode id>.json`, are not shown to the agent by
+the harnesses we know, but no test can check that).
+
+**The runner's context note is left out.** `scripts/run_episode.py` tells the model, in one sentence of the system
+prompt, that it condenses older pages. On AgentEnv the agent's own harness manages its context, so that sentence
+would be false there; the V2 task's prompt is the runner's without it, as the V1 task's is.
 
 The env renders the first page when it loads a V2 episode (the task's prompt, which `desk_tasks.steps` renders the
-same way), so the displayed clock starts on the same page in both. Before a load the env lists the tools of its data
+same way, on the same anchor), so the displayed clock starts on the same page in both. Before a load the env lists the tools of its data
 root's world (V2 when every event of the root is a V2 episode), so an agent listing tools early sees the right ones.
 The gateway's virtual clock stays on internal time; it is hidden from the agent (`get_time` disabled for the default
 role).
 
 **Parity** (`tests/test_agentenv_v2.py`): one scripted agent plays the same toy-season episode through run_episode's
-`ModelDriver` (a fake model client) and through the env's tools with the hook. Every page message and every tool
-output is identical (62 outputs over 7 pages, including names outside the 11, a call after `stand_by`, a turn ended
-without `stand_by` and a turn past the 40-call limit), the tool list and the prompt match (the prompt differs from
-the runner's only by its context-note sentence), the presentation record in the env's log equals the runner's, and the
-sessions record the same calls at the same internal times. No cue word (simulated, synthetic, exercise, drill, tier 1,
-season, replay, scoring, the env's name), episode id or real-day date (before 2027) appears in anything the agent
-sees, and the env's log scores with `score-logs` without warnings.
+`ModelDriver` (a fake model client, `--anchor-date`) and through the env's tools with the hook (the task's load, on
+the same anchor). Every page message and every tool output is identical (62 outputs over 7 pages, including names
+outside the 11, a call after `stand_by`, a turn ended without `stand_by` and a turn past the 40-call limit), the tool
+list and the prompt match (the prompt differs from the runner's only by its context-note sentence), the presentation
+record in the env's log equals the runner's, and the sessions record the same calls at the same internal times. No
+cue word (simulated, synthetic, exercise, drill, tier 1, season, replay, scoring, the env's name), episode id or date
+outside the anchor minus 1 to plus 2 days appears in anything the agent sees; the displayed origin is on the anchor
+date at the episode's time of day; over a whole 24-h watch through the env no displayed date falls after the anchor
+plus 2 days. The task deploys `ptwc` with a neutral prompt_id, the bundle's env parses as a multi env named `ptwc`
+(`agent_env.bundle.parse`), the env's log scores with `score-logs` without warnings, and the Space builder replays it
+on its anchor (`matches_log_present`). Without an anchor the presentation's output and record are as before.
 
-**Not covered by the env** (the agent's harness, not this server): the MCP server name and tool prefix the agent's
-harness shows (the env is registered as `tsunamisim`; Claude Code shows tools as `mcp__<server>__<tool>`), the task's
-`prompt_id` (`tsunamisim-v1-<event id>`), and the date the harness itself states (Claude Code's system prompt gives the
-container's date, while the console's dates are in 2027-2028). Each could tell the agent more than the console does;
-none is checked by the parity test.
+Not checked offline: a live run of the `ptwc` multi env on the gateway (the hook, the hidden tools and the clock go
+through the same gateway as for a plain server env, but no run has confirmed it).
 
 `scripts/desk_e2e.py` plays the real-event track only (it compares the env's answers with core's own); it refuses a
 V2 id.
@@ -177,6 +210,10 @@ One task per event, 18 in all (7 dev, 1 showcase, 10 eval), written by `scripts/
    `max_conversation_turns` 120 (the session's `max_turns`), `model_params {max_tokens: 8192}`, `effort` high,
    `timeout_seconds` 21600, and `post_turn_hooks [{file_artifact_id: tsunamisim-hook, params: {env_id: tsunamisim}}]`
 8. `env_outcome_verifier`: `tsunamisim-verifier`, `verifier_id` tsunamisim, `score_aggregator` weighted_average
+
+A V2 episode's task differs in three places ("V2 episodes" above): every step addresses the bundle's env `ptwc` (the
+load still goes to the `tsunamisim` server inside it), the load carries `anchor_date`, the prompt_id is
+`ptwc-<hash>`, and the hook has no params (it finds the one env). Its bundle adds `envs/ptwc/env.toml`.
 
 The task embeds the system prompt and the page digest, so the bundle must be rewritten whenever `prompt.py`, the
 session's digest or data/v1 change (`tests/test_agentenv.py::test_bundle_matches_the_generator` fails until it is).

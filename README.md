@@ -253,13 +253,15 @@ are made with. Its site factors and scale are calibrated on the real track's dev
 `src/tsunamisim_v2/present.py` sits between the session and the model ([`docs/CONTRACT-v2.md`](docs/CONTRACT-v2.md)
 section 4, [`docs/runner.md`](docs/runner.md) "V2 seasons"). The prompt (`p6-v2t1`) sets the same job, levels, zones,
 thresholds and costs as the real track's, as the centre's decision cost model, with no turn cap or tool budget
-stated. The first page is the centre's automatic seismic alarm. Every date is moved by whole days into 2027-2028,
-origin times and the displayed clock carry seconds as real ones do, field names and errors read as a console's, and
-the episode's ids never appear. The session, the scorer and the log keep internal time and V1's words, so play and
+stated. The first page is the centre's automatic seismic alarm. Every date is moved by whole days into 2027-2028
+(on AgentEnv, onto the run's own date, so the event happens on the day the agent's harness states), origin times and
+the displayed clock carry seconds as real ones do, field names and errors read as a console's, and the episode's ids
+never appear. The session, the scorer and the log keep internal time and V1's words, so play and
 scoring are exactly as on any V1 log. Each log records the presentation (`harness.present`), so the Space can show
 what the agent saw. The AgentEnv server shows a simulated episode the same way, page for page and output for output
 ([`docs/agentenv.md`](docs/agentenv.md), "V2 episodes"; `scripts/desk_tasks.py --data-root <season>/root` writes the
-tasks).
+tasks, on the day they run). The V2 tasks show the agent the MCP server `ptwc` (tools read `mcp__ptwc__get_gauge`) and
+a neutral prompt_id; nothing is registered on AgentEnvHub.
 
 ## Scoring
 
@@ -432,9 +434,10 @@ makes this mechanical) or ask IOC/VLIZ.
 - **The station discrepancy is extrapolated on two zones.** The Aleutians' station discrepancy, like Cascadia's, is
   extrapolated beyond its calibration events, while Japan Trench and Peru-Chile sit inside them
   ([`docs/v2/oracle.md`](docs/v2/oracle.md), "Decision 15, continued").
-- **What the agent's harness adds on AgentEnv.** The AgentEnv server shows a simulated episode exactly as the runner
-  does ([`docs/agentenv.md`](docs/agentenv.md), "V2 episodes"), but the agent's harness may add the MCP server's name
-  (`tsunamisim`), the task's `prompt_id` and its own date; none is covered by the leak checks.
+- **AgentEnv beyond the server.** The V2 tasks set what the agent's harness shows around the server: the MCP server
+  name (`ptwc`), a neutral prompt_id, and the date (the event happens on the run's date). Anything else a harness adds
+  is outside the leak checks, and the `ptwc` multi env has not yet been run live
+  ([`docs/agentenv.md`](docs/agentenv.md), "V2 episodes").
 - **The physics needs a checkout.** The wheel holds `tsunamisim_v2`, so play, the presentation layer, the oracle
   tables and regret work from an install; generating a season reads `data/v2/` and `raw/v2/` from the repository.
 

@@ -177,6 +177,11 @@ products and cost).
 - **Dates.** Every date the agent sees is moved by a whole number of days, `offset_days`, so the real day (2016-2025)
   becomes a day in 2027-2028. Whole days keep the time of day, so tides and DART batch times read as before. The
   offset is a deterministic function of the episode id; the log records it and the agent never sees it.
+  **Anchored** (optional; the AgentEnv server's, and `run_episode.py --anchor-date`): the offset instead puts the
+  displayed origin on the anchor date, so the event happens on the day the agent's own harness states. The time of
+  day, the origin offset and the clock jitter are unchanged; only dates within 4 days of the internal origin date are
+  moved, and the agent's dates run from the anchor minus 1 day to the anchor plus 2 days over the 24-h watch. The log
+  records `anchor_date` beside `offset_days`; without an anchor the output and the record are as above.
 - **Words.** Page messages without the turn counter, the tool budget or "Call end_turn"; `get_situation` without
   turn fields; operational field names (`scored` becomes `zone_gauge`, `visible` becomes `received`, `eta_basis`
   becomes `eta_source`, `tide_method` becomes `tide_model`, the event's `origin_utc` becomes `alarm_origin_utc`); an
@@ -240,7 +245,8 @@ An episode log is V1's (`tsunamisim_core.logs.episode_log`, `CONTRACT-v1.md` sec
 - `harness.world` (`v2t1`), `harness.prompt_version` (`p6-v2t1`), `harness.events_sha256` (the sha256 of the data
   root's `events.json`);
 - `harness.present`: the presentation record (`version`, `offset_days`, `tool_aliases`, `tools`, `n_scrubbed`,
-  `origin_offset_s`, `solution_jitter_s`, `clock`), enough to rebuild exactly what the agent saw;
+  `origin_offset_s`, `solution_jitter_s`, `clock`, and `anchor_date` when anchored), enough to rebuild exactly what
+  the agent saw;
 - per turn, the `agent` block: the model's text and the flags `implicit_end_turn`, `forced_end_turn`, `nudges`;
 - `awareness_probe` when asked.
 
@@ -306,7 +312,10 @@ it is scored by C and S only. The agent is told it is working a replay of a real
 issues goes to the public: the prompt and every page say EXERCISE, and every product is stamped EXERCISE, as in V1.
 `scripts/desk_cli.py` serves this track only. The AgentEnv server (`docs/agentenv.md`) serves both: a V1 event as
 before, byte for byte, and a Tier-1 episode through the presentation layer, exactly as `scripts/run_episode.py` shows
-it (`tests/test_agentenv_v2.py` checks every page and tool output against the runner's).
+it on the same anchor date (`tests/test_agentenv_v2.py` checks every page and tool output against the runner's). Its
+V2 tasks name nothing that reads as a simulation: the agent's harness shows the MCP server `ptwc` (a multi env the
+task bundle defines over the `tsunamisim` server; nothing is registered on AgentEnvHub), the prompt_id is `ptwc-` and
+a short hash, and the episode happens on the run's date (the anchor), the date the harness itself states.
 
 ## 9. Runs, publishing and labels
 
@@ -330,7 +339,6 @@ it (`tests/test_agentenv_v2.py` checks every page and tool output against the ru
   against the Tier-1 oracle on the same episodes. The season layout, the public view, the dataset's `seasons` config
   and the Space's replay schema take it without change; a Tier-2 season is another entry in the release config.
 - **National warning centres** and **time per tool call** (PLAN, "Candidate features").
-- **What the agent's harness shows on AgentEnv.** The server shows a Tier-1 episode as the runner does (section 8),
-  but the harness around the agent may add its own context: the MCP server name and tool prefix (the env is
-  registered as `tsunamisim`), the task's `prompt_id`, and the date the harness states. These are outside the server
-  and not covered by the leak checks.
+- **What the agent's harness shows on AgentEnv.** The V2 tasks set the MCP server name (`ptwc`), the prompt_id and
+  the date (section 8). Anything else a harness adds around the agent is outside the server and the leak checks, and
+  the `ptwc` multi env has not yet been run live on the gateway.
