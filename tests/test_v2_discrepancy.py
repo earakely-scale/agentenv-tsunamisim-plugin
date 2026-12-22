@@ -61,9 +61,11 @@ def dense_base(x, T, p):
 
 def dense_loglik(X, T, p, lags, coef, u, sigma, m_, te_cov=None):
     """log sum_tau P(tau) N(u[:m]; V_tau, sigma^2 I + H_tau Lam_tau H_tau^T), relative to N(u[:m]; 0, sigma^2 I)
-    (``te_cov``: plus the tide error's covariance in both). coef [p+1] or per row [n, L]; sigma scalar or [n]."""
+    (``te_cov``: plus the tide error's covariance in both). coef [p+1] or per row [n, L]; sigma scalar, [n] or one sd
+    per used innovation [m]."""
     coef = np.broadcast_to(np.asarray(coef, np.float64), lags.shape)
-    s2 = np.broadcast_to(np.asarray(sigma, np.float64) ** 2, (lags.shape[0],))[:m_]
+    sg = np.asarray(sigma, np.float64)
+    s2 = (sg ** 2 if sg.ndim and sg.size == m_ else np.broadcast_to(sg ** 2, (lags.shape[0],)))[:m_]
     taus = Dz.tau_support(p, float(T.max()))
     lpt = Dz.tau_logpmf(p, T, taus)
     jmin = (lags.min() - Dz.RAMP_MIN) // Dz.BLOCK_MIN - 1
