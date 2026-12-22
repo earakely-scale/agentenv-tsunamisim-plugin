@@ -469,7 +469,7 @@ def test_oracle_version_names_other_zone_draws(gibbs, is_, mode, monkeypatch):
     monkeypatch.setattr(INT, "MIX_GIBBS", gibbs)
     monkeypatch.setattr(INT, "MIX_IS", is_)
     assert INT.zone_draws() == mode
-    want = INT.VERSION if mode == INT.ZONE_DRAWS_0_8 else f"{INT.VERSION}-{mode}"
+    want = INT.VERSION if mode == INT.ZONE_DRAWS_0_8 else f"{INT.VERSION}-{INT.ZONE_DRAWS_TAG[mode]}"
     assert INT.oracle_version(True, True, True) == want
     assert INT.oracle_version(True, True) == INT.VERSION_NO_MIX
 

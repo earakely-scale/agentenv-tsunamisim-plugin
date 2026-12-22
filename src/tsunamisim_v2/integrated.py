@@ -125,7 +125,8 @@ MIX_GIBBS = False             # True: a conditional refresh's draws come from a 
                               # "v2-oracle-0.8")
 MIX_GIBBS_BURN = 3            # its burn-in sweeps per stratum (each later sweep gives one draw)
 ZONE_DRAWS_0_8 = "variational"  # the conditional draws v2-oracle-0.8 is released with (zone_draws()); a run with
-                              # MIX_GIBBS / MIX_IS set otherwise gets the label VERSION + "-" + its mode
+                              # MIX_GIBBS / MIX_IS set otherwise gets the label VERSION + "-" + ZONE_DRAWS_TAG[mode]
+ZONE_DRAWS_TAG = {"variational": "var", "gibbs": "gibbs", "is": "is"}
 
 
 # ============================================================================ eps quadrature
@@ -1974,7 +1975,7 @@ def oracle_version(dart_te: bool, refresh_any: bool, gauge_mix: bool = False) ->
     """The oracle's label: v2-oracle-0.8 (the DART tide error, refreshes at any minute, the gauge noise mixture with
     the conditional draws ZONE_DRAWS_0_8), and its variants each less one more change: 0.8-no-mix (no mixture),
     0.8-marks (refreshes at the marks only), 0.8-no-te (no tide error). With the mixture and other conditional draws
-    than the release's (MIX_GIBBS, MIX_IS), the label gets their mode: v2-oracle-0.8-gibbs, -variational or -is.
+    than the release's (MIX_GIBBS, MIX_IS), the label gets their mode: v2-oracle-0.8-gibbs, -var or -is.
     There is no oracle with the refreshes and without the tide error, or with the mixture and without the refreshes."""
     if refresh_any and not dart_te:
         raise ValueError("refresh_any is the tide-error oracle plus refreshes at any minute: it needs dart_te")
@@ -1983,7 +1984,7 @@ def oracle_version(dart_te: bool, refresh_any: bool, gauge_mix: bool = False) ->
                          "refresh_any")
     if gauge_mix:
         zd = zone_draws()
-        return VERSION if zd == ZONE_DRAWS_0_8 else f"{VERSION}-{zd}"
+        return VERSION if zd == ZONE_DRAWS_0_8 else f"{VERSION}-{ZONE_DRAWS_TAG[zd]}"
     return VERSION_NO_MIX if refresh_any else (VERSION_MARKS if dart_te else VERSION_NO_TE)
 
 
