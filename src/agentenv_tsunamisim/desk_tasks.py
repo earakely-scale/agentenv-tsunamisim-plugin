@@ -16,14 +16,18 @@ egress allowlist (network_policy) can be added with ``egress_allow``, for sandbo
 A V2 episode's task (a simulated episode; the agent must believe it is real) names nothing the agent could read as a
 simulation: it deploys the bundle's env ``ptwc``, a multi env over the registered ``tsunamisim`` server whose name is
 the MCP server name the agent's harness shows (tools read ``mcp__ptwc__get_gauge``); its prompt_id is ``ptwc-`` and a
-short hash, without the episode id; and its first page is rendered on an anchor date (the day the bundle is written,
-or ``anchor_date``), which the task passes to the env's load so the env shows every later page on the same day."""
+short hash, without the episode id; and the event happens on the run's own date. The framework fills a task's
+``<key>`` placeholders, in every step, from the run's seed (``metadata["seed"]``: agent_env ``Task.run`` and
+prompt_agent), so the first page carries ``<ptwc_date>`` (and ``<ptwc_next_date>`` past midnight) where its dates
+are, and the load passes the same values to the env, which shows every later page on the same day (``run_seed`` gives
+a run's seed). With ``anchor_date`` the task is instead rendered on that day, for a run that passes no seed."""
 
 from __future__ import annotations
 
 import datetime as dt
 import hashlib
 import json
+import re
 from pathlib import Path
 
 from tsunamisim_core import data as D
@@ -56,6 +60,31 @@ LICENCE = ("Data: USGS ComCat earthquake solutions and NWS PTWC/NTWC products (p
            "data/LICENSE and data/v1/manifest.d/*.json give every file's source and terms.")
 
 
+# The run's date, from the run's seed: the first page's dates are these placeholders, and the load passes them on.
+SEED_DATE, SEED_NEXT = "ptwc_date", "ptwc_next_date"
+# The first page is rendered on this anchor, then its dates (it and the day after) become the placeholders.
+_SENTINEL = dt.date(2999, 1, 1)
+_DAY = re.compile(r"(?<![0-9])[0-9]{4}-[0-9]{2}-[0-9]{2}(?![0-9])")
+
+
+def run_seed(day: dt.date | str | None = None) -> dict:
+    """A run's seed for the V2 tasks: ``day`` (default: today, UTC) and the day after, as YYYY-MM-DD. Pass it as the
+    run's ``metadata["seed"]`` (``agent-env task run --context-json``, ``task run-batch --seeds`` or the hub's seed
+    values)."""
+    day = dt.date.fromisoformat(day) if isinstance(day, str) else day or dt.datetime.now(dt.UTC).date()
+    return {SEED_DATE: day.isoformat(), SEED_NEXT: (day + dt.timedelta(days=1)).isoformat()}
+
+
+def seeded_text(text: str) -> str:
+    """``text`` rendered on the sentinel anchor, with its dates as the run seed's placeholders (the anchor
+    ``<ptwc_date>``, the day after ``<ptwc_next_date>``); any other date is refused."""
+    subs = {(_SENTINEL + dt.timedelta(days=k)).isoformat(): f"<{key}>" for k, key in enumerate((SEED_DATE, SEED_NEXT))}
+    out = _DAY.sub(lambda m: subs.get(m[0], m[0]), text)
+    if _DAY.search(out) or str(_SENTINEL.year) in out:
+        raise ValueError(f"a date other than the run's date or the day after: {out[:200]!r}")
+    return out
+
+
 def network_policy(egress_allow: list[str] | None) -> dict | None:
     """An egress allowlist for the agent's sandbox: only ``egress_allow`` (the model endpoint's host, typically; each
     provider adds its own tunnel hosts, through which the agent reaches the env). None leaves egress to the provider."""
@@ -79,8 +108,9 @@ def steps(event_id: str, *, data_root: str | None = None, settings: dict | None 
           agent: str | None = None, egress_allow: list[str] | None = None, anchor_date: str | None = None) -> list[dict]:
     """The task for one event. ``settings`` are passed to the env's load as they are (the env refuses unknown keys);
     ``egress_allow`` adds an egress allowlist to the agent's sandbox (``network_policy``). A V2 episode (world v2t1)
-    gets the V2 prompt and its first page as tsunamisim_v2.present shows them, anchored on ``anchor_date`` (default:
-    today, UTC), which the load passes on so the env renders the same page; it deploys the bundle's env ``ptwc``
+    gets the V2 prompt and its first page as tsunamisim_v2.present shows them, on the run's date: its dates are the
+    run seed's placeholders, which the load also passes on, so the env renders the same page on the same day (with
+    ``anchor_date``, rendered on that day instead, and the load passes it); it deploys the bundle's env ``ptwc``
     (V2_ENV_TOML) and has a neutral prompt_id. The prompt has no per-turn-cap or context note, as for a V1 event: on
     AgentEnv the agent's own harness keeps its context, so the runner's note on dropped pages would not hold."""
     s = Session(event_id, data_root, settings)
@@ -89,11 +119,15 @@ def steps(event_id: str, *, data_root: str | None = None, settings: dict | None 
     if anchor_date is not None and not v2:
         raise ValueError(f"{event_id}: anchor_date is for a V2 episode")
     load_args = {"event_id": event_id} | ({"settings": settings} if settings else {})
-    if v2:
-        anchor = anchor_date or dt.datetime.now(dt.UTC).date().isoformat()
-        pres = PRES.Presenter(s, anchor)
+    if v2 and anchor_date is not None:          # rendered on that day, for a run that passes no seed
+        pres = PRES.Presenter(s, anchor_date)
         system, prompt = pres.text(system_prompt(s.zones, s.settings, world=PRES.WORLD)), pres.digest(s, page)
-        load_args["anchor_date"] = anchor
+        load_args["anchor_date"] = anchor_date
+    elif v2:                                    # the run's date, from the run's seed
+        pres = PRES.Presenter(s, _SENTINEL)
+        system = seeded_text(pres.text(system_prompt(s.zones, s.settings, world=PRES.WORLD)))
+        prompt = seeded_text(pres.digest(s, page))
+        load_args |= {"anchor_date": f"<{SEED_DATE}>", "next_date": f"<{SEED_NEXT}>"}
     else:
         system, prompt = system_prompt(s.zones, s.settings), page["digest"]
     env = V2_ENV if v2 else ENV
@@ -143,9 +177,12 @@ def readme_v2(rows: list[dict]) -> str:
          "agent is not told so (no eval awareness): the env shows it the episode through `tsunamisim_v2.present`, "
          "as `scripts/run_episode.py` shows a model (11 tools, `end_turn` offered as `stand_by`, the displayed "
          "origin and clock, console words, no episode id), with every date moved so that the event happens on the "
-         "task's anchor date (`anchor_date` in the load; the day the bundle was written, unless "
-         "`scripts/desk_tasks.py --anchor-date` set another). Write the bundle on the day it runs, so the date the "
-         "agent's harness states is the event's. The hook, the clock, the hidden "
+         "run's own date, the date the agent's harness states. The run passes that date in its seed: "
+         f"`{SEED_DATE}` (YYYY-MM-DD, UTC) and `{SEED_NEXT}` (the day after), which fill the first page and the "
+         "env's load (`agent-env task run --context-json <file>`, `agent-env task run-batch --seeds <csv>` or the "
+         "hub's seed values; `scripts/desk_tasks.py --seed-out <file>` writes either for today). A run with no seed "
+         "stops at the load, before the agent is deployed. `agent-env run` passes no seed: for it, write the bundle "
+         "with `--anchor-date` on the day it runs. The hook, the clock, the hidden "
          f"tools and `{VERIFIER}` work as for a real event; the reward is the same rule. A V2 episode is scored for "
          "the leaderboard by regret against the oracle (`scripts/v2_season_report.py score-logs` on the episode "
          "logs), not by this reward."),
@@ -205,7 +242,7 @@ def generate(out: Path, *, events: list[str] | None = None, data_root: str | Non
              anchor_date: str | None = None) -> list[str]:
     """Write the bundle into ``out``: README.md, the hook, the verifier and tasks/<event_id>.json for ``events`` or
     every event with data, in events.json's order; with a V2 episode among them, also envs/ptwc/env.toml (the V2
-    tasks' env) and every V2 task on one anchor date (``anchor_date``, default today in UTC)."""
+    tasks' env). The V2 tasks take the run's date from its seed, or are rendered on ``anchor_date`` when given."""
     known = event_ids(data_root)
     events = known if events is None else events
     if unknown := [e for e in events if e not in known]:
@@ -217,7 +254,6 @@ def generate(out: Path, *, events: list[str] | None = None, data_root: str | Non
     v2 = [e for e in events if world_of(e) == PRES.WORLD]
     if v2:
         _write(out / "envs" / V2_ENV / "env.toml", V2_ENV_TOML.encode())
-        anchor_date = anchor_date or dt.datetime.now(dt.UTC).date().isoformat()
     for event_id in events:
         task = steps(event_id, data_root=data_root, settings=settings, agent=agent, egress_allow=egress_allow,
                      anchor_date=anchor_date if event_id in v2 else None)
@@ -225,10 +261,21 @@ def generate(out: Path, *, events: list[str] | None = None, data_root: str | Non
     return events
 
 
+def write_seed(path: Path, day: dt.date | str | None = None) -> dict:
+    """Write a run's seed (``run_seed``) to ``path``: a .csv for ``agent-env task run-batch --seeds``, else a context
+    JSON for ``agent-env task run --context-json``."""
+    seed = run_seed(day)
+    if path.suffix == ".csv":
+        _write(path, (",".join(seed) + "\n" + ",".join(seed.values()) + "\n").encode())
+    else:
+        _write(path, (json.dumps({"metadata": {"seed": seed}}, indent=1) + "\n").encode())
+    return seed
+
+
 def _write(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)
 
 
-__all__ = ["AGENT_TOOLS", "ARTIFACTS", "BUNDLE", "HOOK", "V2_ENV", "VERIFIER", "event_ids", "generate",
-           "network_policy", "prompt_id", "steps"]
+__all__ = ["AGENT_TOOLS", "ARTIFACTS", "BUNDLE", "HOOK", "SEED_DATE", "SEED_NEXT", "V2_ENV", "VERIFIER", "event_ids",
+           "generate", "network_policy", "prompt_id", "run_seed", "seeded_text", "steps", "write_seed"]

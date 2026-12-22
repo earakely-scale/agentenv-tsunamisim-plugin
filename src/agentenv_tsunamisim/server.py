@@ -21,8 +21,10 @@ image's).
 A V2 Tier-1 episode (an id "v2-<season>-<hash>", tsunamisim_core.prompt.world_of: world v2t1, on a V2 season's data
 root) is shown to the agent through tsunamisim_v2.present, as scripts/run_episode.py shows it to a model: the 11 tools
 (no get_bulletins; end_turn offered as stand_by, which closes the turn and answers {"standing_by": true}), dates
-moved onto the anchor date (the load's anchor_date, else today in UTC: the event happens on the day the agent's
-harness states), the displayed origin and clock, console words, the episode ids scrubbed, and the runner's console
+moved onto the anchor date (the load's anchor_date: a V2 task passes the run's date from the run's seed, which also
+fills its first page; else today in UTC: the event happens on the day the agent's harness states; an anchor_date
+the run's seed did not fill is refused, so a page with an unfilled date never reaches the agent), the displayed origin
+and clock, console words, the episode ids scrubbed, and the runner's console
 messages (after stand_by, at the 40-call limit, and the note on the next page when a turn ended without stand_by or at
 the limit). The Session, the hook's view (next_wakeup, advance_to's wake), the log and the grade stay in internal time.
 Before a load the env lists the tools of its data root's world (V2 when every event of the root is a V2 episode).
@@ -33,7 +35,8 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from datetime import UTC, datetime
+import re
+from datetime import UTC, date, datetime, timedelta
 
 import httpx
 from agentenv_protocol import AgentEnvEnvironment, DataPart, environment_card, extension, get_data, reset_data, tool
@@ -71,6 +74,29 @@ V2_WORLD = PRES.WORLD
 def dumps(obj) -> str:
     """Compact JSON, as run_episode.py serialises a tool output for the model."""
     return json.dumps(obj, separators=(",", ":"))
+
+
+_DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+
+def check_anchor(anchor_date: str | None, next_date: str | None) -> None:
+    """Refuse a load's anchor_date or next_date that is not a date, typically a placeholder the run's seed did not fill
+    (the task's first page then holds it too, so the run must stop before the agent is prompted), and a next_date
+    that is not the day after anchor_date."""
+    for name, value in (("anchor_date", anchor_date), ("next_date", next_date)):
+        if value is None:
+            continue
+        try:
+            ok = bool(_DAY.fullmatch(str(value))) and date.fromisoformat(str(value)) is not None
+        except ValueError:
+            ok = False
+        if not ok:
+            raise ValueError(f"{name} {value!r} is not a date (YYYY-MM-DD): a V2 task takes the run's date from the "
+                             "run's seed, ptwc_date and ptwc_next_date (the day after), which also fill its first page; "
+                             "pass them (docs/agentenv.md, \"The run's date\")")
+    if next_date is not None and (anchor_date is None or
+                                  date.fromisoformat(next_date) != date.fromisoformat(anchor_date) + timedelta(days=1)):
+        raise ValueError(f"next_date {next_date!r} is not the day after anchor_date {anchor_date!r}")
 
 
 def clock_iso(t: float | None) -> str | None:
@@ -143,12 +169,15 @@ class TsunamiSimEnv(AgentEnvEnvironment):
     @extension(LOAD_URI, description="Load one event's episode: the session paged at origin + 3 min, on the frozen "
                                      "virtual clock. settings are tsunamisim_core session settings; an env plays "
                                      "one episode. anchor_date (YYYY-MM-DD, a V2 episode only) is the day its "
-                                     "displayed origin falls on; default: today (UTC).")
-    def load(self, event_id: str, settings: dict | None = None, anchor_date: str | None = None) -> dict:
+                                     "displayed origin falls on; default: today (UTC). next_date, when given, must "
+                                     "be the day after anchor_date.")
+    def load(self, event_id: str, settings: dict | None = None, anchor_date: str | None = None,
+             next_date: str | None = None) -> dict:
         if self.loaded:
             raise ValueError("an episode was already loaded in this env: each episode needs a new deploy")
-        if anchor_date is not None and world_of(event_id) != V2_WORLD:
+        if (anchor_date is not None or next_date is not None) and world_of(event_id) != V2_WORLD:
             raise ValueError("anchor_date is for a V2 episode; a real event keeps its own dates")
+        check_anchor(anchor_date, next_date)
         settings = dict(settings or {})
         if unknown := sorted(set(settings) - SETTING_KEYS):
             raise ValueError(f"unknown session settings {unknown}; known: {sorted(SETTING_KEYS)}")
@@ -163,8 +192,9 @@ class TsunamiSimEnv(AgentEnvEnvironment):
                "horizon_utc": clock_iso(s.horizon), "horizon_source": s.horizon_source, "n_zones": len(s.zones),
                "solution_source": s.comcat_source, "turn": s.turn}
         if self.episode_world == V2_WORLD:
-            # the displayed origin falls on the anchor: the task's (desk_tasks writes the day its first page was
-            # rendered for), else today by the run's clock, so the event happens on the day the agent's harness states
+            # the displayed origin falls on the anchor: the task's (the run's date from its seed, which also filled the
+            # first page; or the day desk_tasks rendered it for), else today by the run's clock, so the event happens
+            # on the day the agent's harness states
             anchor = anchor_date or datetime.now(UTC).date().isoformat()
             try:
                 self.pres = PRES.Presenter(s, anchor)

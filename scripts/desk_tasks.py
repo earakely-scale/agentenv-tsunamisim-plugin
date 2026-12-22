@@ -7,6 +7,14 @@ the bundle with `agent-env run bundles/tsunamisim --task <event_id>` or scripts/
     .venv/bin/python scripts/desk_tasks.py --events 2021-03-04-kermadec --agent <a2a agent id> --out /tmp/b
     .venv/bin/python scripts/desk_tasks.py --egress-allow <model endpoint host> --out /tmp/b   # + egress allowlist
 
+A V2 season's tasks (--data-root <season>/root) take the run's date from the run's seed (ptwc_date, ptwc_next_date):
+--seed-out writes it, for today or --anchor-date, as a context JSON (agent-env task run --context-json) or a .csv
+(agent-env task run-batch --seeds), and writes no bundle. `agent-env run` passes no seed: for it, write the bundle with
+--anchor-date on the day it runs, which renders the tasks on that day.
+
+    .venv/bin/python scripts/desk_tasks.py --data-root <season>/root --out /tmp/v2     # the V2 tasks
+    .venv/bin/python scripts/desk_tasks.py --seed-out /tmp/run-seed.json                # today's seed
+
 Every task deploys the agent with its own tools off (no shell, files, web search or fetch: the env's tools are its
 only ones). --egress-allow also writes an egress allowlist (deploy_agent network_policy) for sandbox providers that
 enforce one; local Docker does not (it refuses an allowlist with hosts), so the default bundle has none.
@@ -39,9 +47,15 @@ def main(argv: list[str] | None = None) -> int:
                     help="hosts the agent's sandbox may reach (deploy_agent network_policy allowlist), e.g. the model "
                          "endpoint's host; the provider adds its own tunnel hosts for the env")
     ap.add_argument("--anchor-date", metavar="YYYY-MM-DD",
-                    help="V2 episodes: the day each event happens on, as the agent sees it (default: today, UTC; write "
-                         "the bundle on the day it runs)")
+                    help="V2 episodes: render the tasks on this day (for agent-env run, which passes no seed); with "
+                         "--seed-out, the seed's day. Default: the tasks take the run's date from the run's seed")
+    ap.add_argument("--seed-out", type=Path, metavar="FILE",
+                    help="write a run's seed for the V2 tasks (today, UTC, or --anchor-date) to FILE, a context JSON "
+                         "or a .csv, and nothing else")
     a = ap.parse_args(argv)
+    if a.seed_out:
+        print(json.dumps(desk_tasks.write_seed(a.seed_out, a.anchor_date)))
+        return 0
     events = a.events
     if a.split:
         in_split = desk_tasks.event_ids(a.data_root, a.split)

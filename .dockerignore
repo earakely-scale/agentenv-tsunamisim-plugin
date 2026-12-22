@@ -4,6 +4,7 @@
 !data/LICENSE
 !data/v1
 !src/tsunamisim_core
+!src/tsunamisim_v2
 !src/agentenv_tsunamisim
 **/__pycache__
 **/*.pyc

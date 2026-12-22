@@ -2,8 +2,9 @@
 
 One scripted agent plays the same episode of the SYNTHETIC toy season twice: through run_episode's own ModelDriver
 (a fake model client) and through the env's MCP tools with the tsunamisim-hook post-turn hook on a stand-in gateway.
-Both sides use the same anchor date (the server's is the run's date unless the task gives one; run_episode's is
---anchor-date). Every page message, every tool output, the tool list, the prompt and the presentation record must be
+Both sides use the same anchor date: the AgentEnv side's is the run's date, from the run's seed, which fills the task's
+first page and load as the framework does (run_episode's is --anchor-date). Two runs of one task with different
+seeds show their own dates and otherwise the same pages and outputs; a run with no seed stops at the load. Every page message, every tool output, the tool list, the prompt and the presentation record must be
 the same, and no cue word, episode id or date away from the anchor reaches the agent; over a whole 24-h watch no
 displayed date falls after the anchor plus 2 days. The script covers the console's paths: every tool, a name outside
 the 11 (get_bulletins, end_turn), a call after stand_by, a turn ended by a reply with no stand_by, and a turn ended at
@@ -50,9 +51,32 @@ def dates_in(text: str) -> set[dt.date]:
     return {dt.date.fromisoformat(d) for d in ISO_DATE.findall(text)}
 
 
-def task_of(season, **kw) -> dict:
-    return {st["id"]: st for st in desk_tasks.steps(season["eid"], data_root=season["root"], settings=SETTINGS,
-                                                     anchor_date=ANCHOR, **kw)}
+def as_run(steps: list[dict], seed: dict) -> list[dict]:
+    """The task's steps as a run with ``seed`` (its metadata["seed"]) executes them: through the framework's own
+    substitution (agent_env Task.run's), else the same rule (each string leaf's ``<key>``) without the framework. Only
+    the keys the task wrote are kept."""
+    try:
+        from agent_env.task.task import Task, substitute_seed_in_steps
+    except ImportError:
+        def sub(v):
+            if isinstance(v, str):
+                return re.sub("|".join(re.escape(f"<{k}>") for k in seed), lambda m: str(seed[m[0][1:-1]]), v)
+            return [sub(x) for x in v] if isinstance(v, list) else {k: sub(x) for k, x in v.items()} \
+                if isinstance(v, dict) else v
+        return [sub(st) for st in steps]
+    ran = [st.to_dict() for st in substitute_seed_in_steps(Task.from_dict({"id": "t", "steps": steps}).steps, seed)]
+    return [{k: r[k] for k in st} for st, r in zip(steps, ran, strict=True)]
+
+
+def bundle_task(season, **kw) -> dict:
+    """The task as the bundle holds it."""
+    return {st["id"]: st for st in desk_tasks.steps(season["eid"], data_root=season["root"], settings=SETTINGS, **kw)}
+
+
+def task_of(season, anchor: str = ANCHOR, **kw) -> dict:
+    """The task as a run on ``anchor`` executes it (its seed: desk_tasks.run_seed)."""
+    raw = desk_tasks.steps(season["eid"], data_root=season["root"], settings=SETTINGS, **kw)
+    return {st["id"]: st for st in as_run(raw, desk_tasks.run_seed(anchor))}
 
 
 def _hook():
@@ -191,8 +215,8 @@ def monkeypatch_module():
     mp.undo()
 
 
-async def _play_env(season) -> dict:
-    task = task_of(season)
+async def _play_env(season, anchor: str = ANCHOR) -> dict:
+    task = task_of(season, anchor)
     env = TsunamiSimEnv(data_root=season["root"])
     loaded = env.load(**task["load-event"]["directives"][0]["args"])          # as the task's apply_server_config
     hook_params = task["play"]["post_turn_hooks"][0].get("params") or {}
@@ -216,7 +240,8 @@ async def _play_env(season) -> dict:
                 break
             turns.append({"page": answer["message"], "outputs": []})
         episode = json.loads((await client.call_tool("episode", {}, meta={"agentenv.io/role": "hook"})).content[0].text)
-    return {"env": env, "loaded": loaded, "listed": listed, "turns": turns, "episode": episode}
+    return {"env": env, "loaded": loaded, "listed": listed, "turns": turns, "episode": episode, "prompt":
+            task["play"]["prompt"]}
 
 
 @pytest.fixture(scope="module")
@@ -252,6 +277,12 @@ def test_prompt_and_first_page_match_the_runner(season, runner, served):
     assert served["loaded"]["world"] == "v2t1" and served["loaded"]["prompt_version"] == PROMPT_VERSIONS["v2t1"]
     assert served["loaded"]["present_version"] == PRES.PRESENT_VERSION
     assert served["loaded"]["anchor_date"] == ANCHOR == task["load-event"]["directives"][0]["args"]["anchor_date"]
+    # the bundle holds the run seed's placeholders where the first page's dates are, and the load passes the same
+    raw = bundle_task(season)
+    assert raw["play"]["prompt"].count(f"<{desk_tasks.SEED_DATE}>") == play["prompt"].count(ANCHOR) >= 2
+    assert not ISO_DATE.search(raw["play"]["prompt"]) and not ISO_DATE.search(raw["play"]["system_prompt"])
+    assert raw["load-event"]["directives"][0]["args"] == {"event_id": season["eid"], "settings": SETTINGS,
+                                                          "anchor_date": "<ptwc_date>", "next_date": "<ptwc_next_date>"}
 
 
 def test_the_v2_task_names_nothing_that_reads_as_a_simulation(season):
@@ -358,6 +389,65 @@ def test_no_displayed_date_after_the_anchor_plus_two_days_over_the_whole_watch(s
     assert anchor in seen and anchor + dt.timedelta(days=1) in seen        # the watch runs past midnight
 
 
+ANCHOR2 = "2026-12-31"              # a second run of the same task, its watch running into the new year
+
+
+def _by_day(text: str, anchor: str) -> str:
+    """``text`` with each date written as its day from the anchor."""
+    a = dt.date.fromisoformat(anchor)
+    return ISO_DATE.sub(lambda m: f"D{(dt.date.fromisoformat(m[1]) - a).days:+d}", text)
+
+
+def test_two_runs_of_one_task_show_their_own_dates_and_otherwise_the_same(season, served):
+    other = asyncio.run(_play_env(season, ANCHOR2))
+    assert other["loaded"]["anchor_date"] == ANCHOR2 and other["prompt"] == other["env"].first_page
+    for run, anchor in ((served, ANCHOR), (other, ANCHOR2)):
+        a = dt.date.fromisoformat(anchor)
+        texts = [t["page"] for t in run["turns"]] + [o for t in run["turns"] for _n, o in t["outputs"]]
+        seen = set().union(*(dates_in(t) for t in texts))
+        assert a in seen and all(a - dt.timedelta(days=1) <= d <= a + dt.timedelta(days=2) for d in seen)
+        assert run["turns"][0]["page"].count(anchor) >= 2
+    assert len(served["turns"]) == len(other["turns"])
+    for k, (x, y) in enumerate(zip(served["turns"], other["turns"], strict=True), 1):
+        assert _by_day(x["page"], ANCHOR) == _by_day(y["page"], ANCHOR2), f"page {k}"
+        assert [(n, _by_day(o, ANCHOR)) for n, o in x["outputs"]] == \
+            [(n, _by_day(o, ANCHOR2)) for n, o in y["outputs"]], f"page {k}"
+    assert x["page"] != y["page"] or x["outputs"] != y["outputs"]
+    # the logs differ only in the presentation's anchor and offset
+    a, b = served["episode"]["harness"]["present"], other["episode"]["harness"]["present"]
+    assert {k for k in a if a[k] != b[k]} == {"anchor_date", "offset_days"}
+    assert b["offset_days"] - a["offset_days"] == 3
+
+
+def test_a_run_with_no_seed_stops_at_the_load(season):
+    """The framework leaves a placeholder no seed key fills as written: the load refuses it, before the agent is
+    deployed, so a first page with an unfilled date never reaches the agent."""
+    raw = bundle_task(season)
+    args = as_run(list(raw.values()), {"name": "unrelated"})[1]["directives"][0]["args"]
+    assert args["anchor_date"] == "<ptwc_date>"
+    with pytest.raises(ValueError, match=r"anchor_date '<ptwc_date>' is not a date .* ptwc_date and ptwc_next_date"):
+        TsunamiSimEnv(data_root=season["root"]).load(**args)
+    env = TsunamiSimEnv(data_root=season["root"])
+    with pytest.raises(ValueError, match="not the day after"):
+        env.load(season["eid"], SETTINGS, anchor_date=ANCHOR, next_date=ANCHOR)
+    assert not env.loaded
+    with pytest.raises(ValueError, match="is for a V2 episode"):
+        TsunamiSimEnv().load("2021-03-04-kermadec", next_date=ANCHOR)
+    # the seed: the run's date and the day after
+    assert desk_tasks.run_seed("2028-02-28") == {"ptwc_date": "2028-02-28", "ptwc_next_date": "2028-02-29"}
+
+
+def test_the_first_pages_dates_become_the_seeds_placeholders():
+    day0 = desk_tasks._SENTINEL
+    page = (f"Page at {day0}T23:59:30Z. origin time {day0}T23:56:12Z. Next page scheduled at "
+            f"{day0 + dt.timedelta(days=1)}T00:59:30Z")
+    assert desk_tasks.seeded_text(page) == ("Page at <ptwc_date>T23:59:30Z. origin time <ptwc_date>T23:56:12Z. Next page "
+                                            "scheduled at <ptwc_next_date>T00:59:30Z")
+    for bad in (f"at {day0 + dt.timedelta(days=2)}", "at 2027-01-05", f"in {day0.year}"):
+        with pytest.raises(ValueError, match="other than the run's date"):
+            desk_tasks.seeded_text(bad)
+
+
 def test_v2_root_lists_v2_tools_before_a_load(season):
     async def run():
         async with Client(TsunamiSimEnv(data_root=season["root"]).create_app()) as client:
@@ -386,10 +476,20 @@ def test_v2_bundle_readme_says_simulated_and_holds_the_ptwc_env(season, tmp_path
     task = json.loads((tmp_path / "bundle" / "tasks" / f"{season['eid']}.json").read_text())
     play = next(st for st in task if st["id"] == "play")
     assert "duty scientist on watch" in play["system_prompt"] and "replay of a real earthquake" not in play["system_prompt"]
-    # without --anchor-date the bundle is anchored on the day it is written (UTC)
+    # the run's date comes from the run's seed: the bundle holds its placeholders, and the README says how to pass it
     load = next(st for st in task if st["id"] == "load-event")["directives"][0]["args"]
-    assert load["anchor_date"] == dt.datetime.now(dt.UTC).date().isoformat() or \
-        load["anchor_date"] == (dt.datetime.now(dt.UTC).date() - dt.timedelta(days=1)).isoformat()
+    assert (load["anchor_date"], load["next_date"]) == ("<ptwc_date>", "<ptwc_next_date>")
+    assert "<ptwc_date>" in play["prompt"] and "`ptwc_date`" in txt and "--seed-out" in txt
+    # with --anchor-date (for agent-env run, which passes no seed) the tasks are rendered on that day
+    desk_tasks.generate(tmp_path / "dated", data_root=season["root"], settings=SETTINGS, anchor_date=ANCHOR)
+    dated = json.loads((tmp_path / "dated" / "tasks" / f"{season['eid']}.json").read_text())
+    assert next(st for st in dated if st["id"] == "load-event")["directives"][0]["args"]["anchor_date"] == ANCHOR
+    assert next(st for st in dated if st["id"] == "play")["prompt"] == task_of(season)["play"]["prompt"]
+    # the seed files: a context JSON for agent-env task run, a CSV for task run-batch
+    assert desk_tasks.write_seed(tmp_path / "ctx.json", ANCHOR) == desk_tasks.run_seed(ANCHOR)
+    assert json.loads((tmp_path / "ctx.json").read_text()) == {"metadata": {"seed": desk_tasks.run_seed(ANCHOR)}}
+    desk_tasks.write_seed(tmp_path / "seeds.csv", ANCHOR)
+    assert (tmp_path / "seeds.csv").read_text() == "ptwc_date,ptwc_next_date\n2026-12-28,2026-12-29\n"
     # the env: a multi env named ptwc over the registered tsunamisim server env, as the framework parses a bundle
     import tomllib
     cfg = tomllib.loads((tmp_path / "bundle" / "envs" / "ptwc" / "env.toml").read_text())
@@ -428,3 +528,12 @@ def test_the_anchor_is_opt_in_and_never_moves_a_date_twice(season):
     assert anchored.text(internal) == (dt.date.fromisoformat(internal) + dt.timedelta(days=anchored.offset_days)).isoformat()
     with pytest.raises(ValueError, match="within"):
         PRES.Presenter(s, (dt.date.fromisoformat(internal) + dt.timedelta(days=3)).isoformat())
+
+
+def test_the_image_build_context_holds_every_folder_the_dockerfile_copies():
+    """.dockerignore excludes everything but what it lists: a folder the Dockerfile copies must be listed, or
+    `agent-env tsunamisim setup` fails (tsunamisim_v2 was not, until the live check built the image)."""
+    repo = Path(__file__).resolve().parents[1]
+    copied = re.findall(r"^COPY (?:--\S+ )*((?:src|data)/\S+)", (repo / "Dockerfile").read_text(), re.MULTILINE)
+    listed = {line[1:] for line in (repo / ".dockerignore").read_text().splitlines() if line.startswith("!")}
+    assert "src/tsunamisim_v2" in copied and set(copied) <= listed, set(copied) - listed
