@@ -5,7 +5,8 @@ config, validate them, scan them, and push the repository, the dataset and the S
 offline and writes only under `build/`; steps 10 to 12 are the maintainer's, and they are the only network writes.
 
 Conventions: `S` is one release season's name; `RUNS` is the folder that holds `runs/` (the seasons and the model
-runs), set as `TSUNAMISIM_RUNS` so the config's `runs/...` paths resolve there; `SECURE` is a folder outside the
+runs); the builders get `TSUNAMISIM_RUNS=$RUNS/runs`, under which the config's `runs/...` paths resolve (`runs/x` is
+read as `$TSUNAMISIM_RUNS/x`; leave it unset to use the repository's own `runs/`); `SECURE` is a folder outside the
 repository, readable only by you (`umask 077`), for the seed needle files. Commands run from the repository root
 with `.venv/bin/python` (README, "Quick start").
 
@@ -69,7 +70,7 @@ Write the season names and the model tags into a values file outside the reposit
 .venv/bin/python scripts/hub_placeholders.py fill build/values-config.json            # what it would change
 .venv/bin/python scripts/hub_placeholders.py fill build/values-config.json --write
 .venv/bin/python scripts/hub_placeholders.py left --stage config                      # must print {} (exit 0)
-TSUNAMISIM_RUNS=$RUNS .venv/bin/python scripts/hub_seasons.py check-config hub/v2/release.json
+TSUNAMISIM_RUNS=$RUNS/runs .venv/bin/python scripts/hub_seasons.py check-config hub/v2/release.json
 ```
 
 `check-config` must show every season with `dir_exists: true` and its episode count. `"episodes": "all"` publishes
@@ -90,7 +91,7 @@ uv venv --python 3.11 build/wheelcheck && uv pip install --python build/wheelche
 ## 4. Draft builds
 
 ```bash
-TSUNAMISIM_RUNS=$RUNS .venv/bin/python scripts/hub_dataset.py --config hub/v2/release.json --out build/hf-dataset \
+TSUNAMISIM_RUNS=$RUNS/runs .venv/bin/python scripts/hub_dataset.py --config hub/v2/release.json --out build/hf-dataset \
     --allow-placeholders
 ```
 
@@ -127,8 +128,8 @@ Read the filled README.md, `docs/CONTRACT-v2.md` and `hub/v2/dataset/README.md` 
 
 ```bash
 rm -rf build/hf-dataset build/hf-space
-TSUNAMISIM_RUNS=$RUNS .venv/bin/python scripts/hub_dataset.py --config hub/v2/release.json --out build/hf-dataset
-TSUNAMISIM_RUNS=$RUNS .venv/bin/python scripts/hub_space.py --config hub/v2/release.json --out build/hf-space
+TSUNAMISIM_RUNS=$RUNS/runs .venv/bin/python scripts/hub_dataset.py --config hub/v2/release.json --out build/hf-dataset
+TSUNAMISIM_RUNS=$RUNS/runs .venv/bin/python scripts/hub_space.py --config hub/v2/release.json --out build/hf-space
 ```
 
 Neither takes `--allow-placeholders` now; both refuse a config or card with a placeholder left. The dataset build's

@@ -135,9 +135,9 @@ config file instead of run folders. The V1 commands above still build the real-e
 
 ```bash
 # a local dry run: the laptop's m2r1 episodes and two fixture model runs, labelled DRY RUN everywhere
-TSUNAMISIM_RUNS=<folder holding runs/> .venv/bin/python scripts/hub_dataset.py --config hub/v2/dryrun.json \
+TSUNAMISIM_RUNS=<the runs/ folder> .venv/bin/python scripts/hub_dataset.py --config hub/v2/dryrun.json \
     --out build/hf-dataset --allow-placeholders
-TSUNAMISIM_RUNS=<folder holding runs/> .venv/bin/python scripts/hub_space.py --config hub/v2/dryrun.json \
+TSUNAMISIM_RUNS=<the runs/ folder> .venv/bin/python scripts/hub_space.py --config hub/v2/dryrun.json \
     --out build/hf-space --allow-placeholders
 # the release (docs/v2/release-checklist.md): hub/v2/release.json, with every placeholder filled
 ```
@@ -154,7 +154,7 @@ TSUNAMISIM_RUNS=<folder holding runs/> .venv/bin/python scripts/hub_space.py --c
 | `space` | `simulated_episodes` (default: every published episode with a model log), `real_events` (default: all), `default` (`{event, player}`), `real_track` (default true) |
 | `labels` | display names, as `--label` |
 
-Paths starting with `runs/` resolve under `$TSUNAMISIM_RUNS` when it is set. A config with a placeholder left is
+Paths starting with `runs/` resolve under `$TSUNAMISIM_RUNS` when it is set: `runs/x` is read as `$TSUNAMISIM_RUNS/x`. A config with a placeholder left is
 refused unless `--allow-placeholders` (a draft). `.venv/bin/python scripts/hub_seasons.py check-config <config>`
 prints what each season would publish.
 
