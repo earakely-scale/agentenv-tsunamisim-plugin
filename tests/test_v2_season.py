@@ -253,6 +253,8 @@ def test_report_and_sbc_label_dry_runs(toy):
     s = rep.sbc(sd, 500)
     assert s["label"] == "DRY RUN" and s["n_episodes"] == N_EP
     assert s["reliability"]["n_pairs"] == N_EP * 46 * 3 * len(O.SBC_CHECK_MIN)
+    assert s["sbc_version"] == rep.SBC_VERSION and len(s["cluster"]["cluster_se"]) == 10
+    assert s["cluster"]["n_episodes"] == N_EP
     lv = RG.levels_from_log({"products": []}, ["a"], np.array([0.0]))
     assert lv.tolist() == [[0]]
 
@@ -631,3 +633,21 @@ def test_label_adds_the_tables_the_generator_would_have_written(toy, monkeypatch
     (out / "season.json").write_text(json.dumps(sj))
     with pytest.raises(SystemExit, match=r"inputs differ from season.json's: \['catalogue'\]"):
         gen.label(out, 0, N_EP)
+
+
+def test_sbc_cluster_bootstrap():
+    """sbc's episode-cluster bootstrap: identical episodes give se 0 and the pooled band gap is the direct one;
+    episodes that disagree give a positive se; the draws are seeded."""
+    rep = T.load_script("v2_season_report")
+    p = np.array([0.05, 0.35, 0.45, 0.65, 0.75, 0.95])
+    y = np.array([0.0, 1.0, 0.0, 1.0, 0.0, 1.0])
+    c = rep.sbc_cluster([p] * 20, [y] * 20, boot=200)
+    band = (p >= 0.3) & (p < 0.9)
+    assert c["band_gap"] == pytest.approx((y[band] - p[band]).mean(), abs=1e-5)
+    assert c["band_se"] == pytest.approx(0.0, abs=1e-12) and c["band_n"] == 20 * int(band.sum())
+    assert all(v == pytest.approx(0.0, abs=1e-12) for v in c["cluster_se"] if v is not None)
+    assert c["cluster_se"][1] is None                      # an empty decile
+    ys = [y if k % 2 else np.ones_like(y) for k in range(20)]
+    c2 = rep.sbc_cluster([p] * 20, ys, boot=200)
+    assert c2["band_se"] > 0 and c2 == rep.sbc_cluster([p] * 20, ys, boot=200)
+    assert rep.sbc_cluster([], [])["band_gap"] is None

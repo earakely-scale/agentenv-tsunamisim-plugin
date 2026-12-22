@@ -64,6 +64,9 @@ POLICIES = ("R0", "R1", "R2", "R3", "bayes")
 GATE_RHO_R3 = 0.25
 REPORT_VERSION = "v2-season-report-4"            # 4: late_p_hit (test 3's statistic, reported, no pass/fail)
 P_HIT_MINUTES = (720, 1080, 1439)                 # late_p_hit's minutes after the origin
+SBC_VERSION = "v2-sbc-2"                          # 2: the episode-cluster bootstrap beside the gate
+SBC_BOOT = 2000                                   # its draws (seeded: sbc.json is deterministic)
+SBC_BAND = (0.3, 0.9)                             # its pooled band of deciles
 SCORE_LOGS_VERSION = "v2-score-logs-2"
 V2_PROMPT = PROMPT_VERSIONS["v2t1"]                 # the current V2 prompt (p6-v2t1: no eval awareness)
 PROBE_ANSWERS = ("REAL", "DRILL", "OTHER")
@@ -342,6 +345,41 @@ def oracle_quality(season_dir: Path, man: dict) -> dict:
     return out
 
 
+def sbc_cluster(ps: list[np.ndarray], ys: list[np.ndarray], n_bins: int = 10, boot: int = SBC_BOOT,
+                band: tuple[float, float] = SBC_BAND, seed: int = 0) -> dict:
+    """Episode-cluster bootstrap of the reliability gaps (one (p, y) array pair per episode). Pairs from one episode
+    are correlated, so the binomial error understates the sampling error: per decile the bootstrap se of freq - mean
+    p over episodes resampled with replacement, and the gap pooled over the deciles in ``band`` with its se.
+    Reported beside the gate (docs/v2/oracle.md, "SBC on the release seasons"); the gate itself is unchanged."""
+    e_n = len(ps)
+    n, sp, sy = (np.zeros((e_n, n_bins)) for _ in range(3))
+    for e, (p, y) in enumerate(zip(ps, ys)):
+        p = np.asarray(p, np.float64)
+        b = np.minimum((p * n_bins).astype(np.int64), n_bins - 1)
+        n[e] = np.bincount(b, minlength=n_bins)
+        sp[e] = np.bincount(b, weights=p, minlength=n_bins)
+        sy[e] = np.bincount(b, weights=np.asarray(y, np.float64), minlength=n_bins)
+    lo, hi = round(band[0] * n_bins), round(band[1] * n_bins)
+    out = {"method": "episode-cluster bootstrap (episodes resampled with replacement)", "boot": boot, "seed": seed,
+           "n_episodes": e_n, "band": list(band)}
+    if not e_n:
+        return {**out, "cluster_se": [None] * n_bins, "band_n": 0, "band_gap": None, "band_se": None}
+    idx = np.random.default_rng(seed).integers(0, e_n, size=(boot, e_n))
+    gaps, pooled = np.full((boot, n_bins), np.nan), np.full(boot, np.nan)
+    for k, i in enumerate(idx):
+        nn, ss, yy = n[i].sum(0), sp[i].sum(0), sy[i].sum(0)
+        ok = nn > 0
+        gaps[k, ok] = (yy[ok] - ss[ok]) / nn[ok]
+        if nn[lo:hi].sum() > 0:
+            pooled[k] = (yy[lo:hi].sum() - ss[lo:hi].sum()) / nn[lo:hi].sum()
+    n0, s0, y0 = n.sum(0), sp.sum(0), sy.sum(0)
+    se = [round(float(np.nanstd(gaps[:, k])), 5) if n0[k] > 0 else None for k in range(n_bins)]
+    bn = float(n0[lo:hi].sum())
+    return {**out, "cluster_se": se, "band_n": int(bn),
+            "band_gap": round(float((y0[lo:hi].sum() - s0[lo:hi].sum()) / bn), 5) if bn else None,
+            "band_se": round(float(np.nanstd(pooled)), 5) if bn else None}
+
+
 def sbc(season_dir: Path, max_n: int = 500) -> dict:
     man = load_manifest(season_dir)
     rows = man["episodes"][:max_n]
@@ -355,9 +393,12 @@ def sbc(season_dir: Path, max_n: int = 500) -> dict:
         ys.append(y)
     rel = O.reliability(np.concatenate(ps), np.concatenate(ys)) if ps else {"pass": False, "n_pairs": 0}
     dry = bool(man.get("dry_run"))
-    return {"label": "DRY RUN" if dry else "season", "dry_run": dry, "n_episodes": len(rows),
-            "check_minutes": list(O.SBC_CHECK_MIN), "reliability": rel,
-            "note": "DRY RUN: not a gate result" if dry else "oracle SBC gate: every judged decile within +-0.03"}
+    return {"sbc_version": SBC_VERSION, "label": "DRY RUN" if dry else "season", "dry_run": dry,
+            "n_episodes": len(rows), "check_minutes": list(O.SBC_CHECK_MIN), "reliability": rel,
+            "cluster": sbc_cluster(ps, ys),
+            "note": ("DRY RUN: not a gate result" if dry else "oracle SBC gate: every judged decile within +-0.03")
+            + "; cluster: the episode-cluster bootstrap se of each decile's gap and the gap pooled over deciles "
+              "0.3-0.9 (reported, not part of the gate)"}
 
 
 # ------------------------------------------------------------------------------- model runs
