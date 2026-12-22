@@ -1,5 +1,7 @@
-"""The Tier-1 oracle with the zone residual integrated (v2-oracle-0.6: 0.5 plus the DART tide error; docs/v2/oracle.md,
-"Amendment 1" and "v2-oracle-0.6").
+"""The Tier-1 oracle with the zone residual integrated (v2-oracle-0.8: 0.7 with the gauge innovations a Gaussian scale
+mixture; 0.7: 0.6 with the conditional zone draws refreshed at any minute; 0.6: 0.5 plus the DART tide error;
+docs/v2/oracle.md, "Amendment 1", "v2-oracle-0.6", "Realised against expected cost under amendment 1" and
+"v2-oracle-0.8").
 
 The source is a catalogue row (exact enumeration over the first N rows, staged with the 50-nat pruning of
 ``oracle.run_episode_nested``). The zone-level randomness is not carried by the row: every gauge's site term eps ~
@@ -37,7 +39,24 @@ coefficients and the additive residual), the draws' outcomes computed by ``zonei
   shift from its exact posterior given eps, the Gaussian latent from its exact conditional
   (``zoneint.GaugeLatent``); between marks the draws are importance-weighted by the gauge's new data given each draw
   (exact importance sampling on the extended space). A set is redrawn only while its ESS is below ESS_REFRESH of its
-  draws and it is not settled (``DrawSet.settled``).
+  draws and it is not settled (``DrawSet.settled``). In 0.6 that is checked at the marks only; once a zone gauge
+  records the wave, one minute of its data can collapse a set's weights to one draw, and the tables between the marks
+  are then 0 or 1 (the Bayes action's realised cost was 3.3 times its expected cost on m2r1). v2-oracle-0.7
+  (``refresh_any``) checks the same rows at every minute and redraws any set (prior or conditional) whose ESS there
+  has fallen below ESS_REFRESH of its draws, from its conditional given the data visible at that minute.
+
+Gauge noise (``gauge_mix``, v2-oracle-0.8). Up to 0.7 a gauge's innovations are Gaussian with the AR(2) fit's sd. The
+real days after the origin have heavy tails (steps, blocks, a wider core) that the zone engine took for the wave. In
+0.8 each innovation is a Gaussian scale mixture sum_c w_c N(0, (lam_c sigma)^2): sigma is the core sd of a robust
+(EM) AR fit to the 24 h before the origin, and the weights after the origin depend on the gauge, the record's class
+(its fraction of in-sample innovations beyond 5 core sd) and the lead band (``oracle.gauge_mix_params``, fitted by
+``scripts/v2_fit_gauge_mix.py``). The station filter collapses the mixture to a Gaussian after each innovation
+(assumed-density filtering, ``discrepancy.station_loglik``); a draw set's likelihood uses the mixture density of the
+draw's residual. A conditional refresh draws the latent from a Gaussian proposal whose innovation sd is inflated where
+the data's residual is outlying (EM responsibilities at the mode, a variational posterior), with equal weights. The
+exact alternative, importance weights against the mixture (MIX_IS), collapses over a day of innovations. MIX_GIBBS
+draws them instead from a Gibbs chain over the scale indicators, the shift (a Metropolis-Hastings step) and the latent,
+exact given eps in the limit of the chain.
 
 numpy/scipy only.
 """
@@ -53,12 +72,14 @@ from scipy.special import log_ndtr
 from . import discrepancy as Dz
 from . import oracle as O
 
-# v2-oracle-rt1 (a placeholder: the final label is set at merge, so it cannot collide with 0.7 or 0.8): 0.6 with the
-# red team's round 2 (docs/v2/oracle.md, "The seismic transient", "Native quantum at gauges"): a DART's seismic
-# transient enters the likelihood exactly (oracle.transient_rows: only a whole-minute detecting sample is left out),
-# and gauges on a native lattice are dithered by the generator, so the plain filter of the signal holds there
-VERSION = "v2-oracle-rt1"
-VERSION_NO_TE = "v2-oracle-rt1-no-te"   # run_episode with dart_te=False (0.5 plus the same changes)
+# v2-oracle-0.8 (set at the merge of the generator's round 2): 0.7 with the gauge noise mixture, on the likelihood of
+# the red team's round 2 (docs/v2/oracle.md, "The seismic transient", "Native quantum at gauges": a DART's seismic
+# transient enters exactly, gauges on a native lattice are dithered by the generator). Each variant below is the one
+# above it less one change; none of them is 0.5, 0.6 or 0.7, which predate round 2.
+VERSION = "v2-oracle-0.8"
+VERSION_NO_MIX = "v2-oracle-0.8-no-mix"   # run_episode with gauge_mix=False (0.7's model with round 2)
+VERSION_MARKS = "v2-oracle-0.8-marks"     # and refresh_any=False (0.6 with round 2; round 2's v2-oracle-rt1)
+VERSION_NO_TE = "v2-oracle-0.8-no-te"     # and dart_te=False (0.5 with round 2; round 2's v2-oracle-rt1-no-te)
 EPS_TOL = 0.005               # nats: the Chebyshev tail allowed in log L(eps) at any minute of a stage
 EPS_LEVELS = (3, 5, 9, 17, 33, 65, 129)
 NEW_LEVEL = 3                 # a row new to a gauge starts with 3 nodes on the prior interval
@@ -85,6 +106,26 @@ KF_PRUNE = 50.0               # shift pairs this far below their pseudo-row's be
 REGRID_FACTOR = 2.0           # a row's interval is narrowed at a stage's start once it is this many times wider than
                               # EPS_POST_SPAN posterior sd (and it uses 17 or more nodes)
 REFRESH_MIN = 15              # conditional zone draws are refreshed at these marks (minutes on the episode grid)
+REFRESH_ANY = True            # v2-oracle-0.7: and at any other minute at which a set's ESS has fallen below
+                              # ESS_REFRESH of its draws (docs/v2/oracle.md, "Realised against expected cost under
+                              # amendment 1"); False: 0.6, the marks only
+GAUGE_MIX = True              # v2-oracle-0.8: the gauge innovations a Gaussian scale mixture (oracle.gauge_mix_params;
+                              # docs/v2/oracle.md, "v2-oracle-0.8"); False: Gaussian (0.8-no-mix)
+MIX_FLAG = 1e-3               # a conditional refresh's proposal inflates an innovation's sd where the expected
+                              # precision factor of its residual is below 1 - MIX_FLAG
+MIX_EM_ITERS = 2              # EM passes of the proposal's responsibilities (at the shift and scale of the mode)
+MIX_IS = False                # True: a conditional refresh's draws carry importance weights against the mixture (exact,
+                              # but over a day of innovations the weights collapse to one draw: the first 0.8 run on
+                              # m2r1 had sets born with ESS 1 of 256 in every episode, and the optimiser's curse came
+                              # back); False (0.8): equal weights, the draws from the Gaussian conditional with the EM
+                              # sds (docs/v2/oracle.md, "v2-oracle-0.8")
+MIX_GIBBS = False             # True: a conditional refresh's draws come from a Gibbs chain per eps stratum over the
+                              # mixture's scale indicators, the shift (a Metropolis-Hastings step) and the latent (exact
+                              # given eps in the limit; the reference for the variational draws, docs/v2/oracle.md,
+                              # "v2-oracle-0.8")
+MIX_GIBBS_BURN = 3            # its burn-in sweeps per stratum (each later sweep gives one draw)
+ZONE_DRAWS_0_8 = "variational"  # the conditional draws v2-oracle-0.8 is released with (zone_draws()); a run with
+                              # MIX_GIBBS / MIX_IS set otherwise gets the label VERSION + "-" + its mode
 
 
 # ============================================================================ eps quadrature
@@ -541,9 +582,10 @@ class StationInt:
                 rs = Dz.resume_slice(resume, a, b)
                 if rs is None:
                     rs = Dz.resume_subset(resume, np.arange(a, b))
+            mix = (sq["mix_lam"], sq["mix_logw"][:n_use]) if "mix_lam" in sq else None
             inc = Dz.station_loglik(X, T, self.p, sq["lags_k"][:n_use], sq["coef"][:n_use], sq["u"][:n_use],
                                     sq["sigma"][:n_use], self.taus, lpt, prune_nats=KF_PRUNE, snap_at=snaps,
-                                    resume=rs, save=sv, te=self.te)
+                                    resume=rs, save=sv, te=self.te, mix=mix)
             self.calls += 1
             if not sv.get("started"):
                 continue
@@ -844,6 +886,23 @@ class StationInt:
                 dcol[r] = {"c": st["c"], "L": st["L"], "f": nodes[r][:, col - c0].copy(), "taus": self.taus[ok],
                            "tau_tot": arr[ok]}
 
+    def snap_at(self, r: int, col: int) -> dict | None:
+        """(v2-oracle-0.7) Row r's snapshot at column ``col`` of the stage just done, as ``refine`` makes one at a mark
+        but without the shifts' totals: its interval and its log L at the interval's nodes there. None for a row not
+        made exact this stage (as at a mark)."""
+        cx = self.ctx
+        if self.sigma is None or cx is None or int(r) not in cx.get("exact", {}):
+            return None
+        c0 = cx["c0"]
+        if not c0 <= col < cx["Cn"]:
+            return None
+        cache = cx.setdefault("node_cache", {})
+        nd = cache.get(int(r))
+        if nd is None:
+            nd = cache[int(r)] = self._nodes_all([int(r)])[int(r)]
+        st = self.rows[int(r)]
+        return {"c": st["c"], "L": st["L"], "f": nd[:, col - c0].copy()}
+
     def terms(self) -> np.ndarray:
         """The stage's terms so far [len(rows), Cn] (columns c0.., earlier 0): exact for the refined rows (all rows
         of a DART), the smaller of the coarse value and the bound for the rest."""
@@ -925,6 +984,7 @@ REFRESH_MAX_ROWS = 16         # REFRESH_MAX_ROWS) share COND_BUDGET conditional 
 COND_BUDGET = 256
 COND_MIN = 16
 ESS_REFRESH = 0.5             # a conditional set is redrawn at a mark once its ESS falls below this share of its draws
+                              # (0.7: any set, at any minute; a prior set is always redrawn at a mark)
 DYN_MAX_ROWS = 256            # at most this many rows per zone and stage get their own importance-weighted set (by
                               # weight); the visible weight left over (stats "uncovered_max", the largest share of
                               # one oracle's posterior) is corrected by the sampled tail below
@@ -932,6 +992,8 @@ TAIL_DRAWS = 256              # the tail: rows drawn (with replacement, in propo
                               # rows beyond the cap; their importance-weighted sets give an unbiased (Hansen-Hurwitz)
                               # estimate of the tail's correction to the packed draws, its variance added to p_se
 TAU_KEEP_NATS = 30.0          # shifts this far below the row's best at the mark are left out of the draw
+TAU_SCREEN_NATS = 50.0        # off a mark (0.7; no shift totals there): shifts whose exact log-likelihood at the
+                              # posterior median of eps is this far below the best are left out of the draw
 TRUTH_BATCH = 4096            # draws per zone-truth call (memory; truth_batch is row by row; 8192 until v2-catconv-2)
 POST_PAD_MIN = 120            # draws' series run this far past the outcome window; later gauge data are left out of
                               # the weights (their correlation with the window's latent is below e^-4.5)
@@ -1020,22 +1082,51 @@ def zone_summary(zp, horizon_min: float, chunk: int = 2000) -> dict:
     return out
 
 
+def _ess(logw: np.ndarray) -> float:
+    w = np.exp(logw - logw.max())
+    w /= w.sum()
+    return 1.0 / float((w * w).sum())
+
+
+def mix_resp(r: np.ndarray, sigma: np.ndarray, lam: np.ndarray, logw: np.ndarray) -> np.ndarray:
+    """[..., K] the component responsibilities of r under ``mix_loglik``'s mixture."""
+    lam = np.asarray(lam, np.float64)
+    a = logw - np.log(lam) - 0.5 * (r[..., None] / (sigma[..., None] * lam)) ** 2
+    a = a - a.max(axis=-1, keepdims=True)
+    e = np.exp(a)
+    return e / e.sum(axis=-1, keepdims=True)
+
+
+def mix_loglik(r: np.ndarray, sigma: np.ndarray, lam: np.ndarray, logw: np.ndarray) -> np.ndarray:
+    """log sum_c w_c N(r; 0, (lam_c sigma)^2) + log sigma + log sqrt(2 pi) (v2-oracle-0.8; r and sigma broadcast,
+    logw [..., K] broadcast against r[..., None])."""
+    lam = np.asarray(lam, np.float64)
+    a = logw - np.log(lam) - 0.5 * (r[..., None] / (sigma[..., None] * lam)) ** 2
+    mx = a.max(axis=-1)
+    return mx + np.log(np.exp(a - mx[..., None]).sum(axis=-1))
+
+
 class DrawSet:
     """Draws of one (row, zone)'s zone residual: outcomes (fl, tz, te), scaled series S on lattice minutes [ka, hi]
     (for importance weights; innovations reading a minute past hi are left out of the weights, see POST_PAD_MIN) and
     log weights after the first i_done innovations. kind "prior" (the catalogue's packed draws, regenerated, plus
     the top-up) or "cond" (conditional at column ``col``)."""
 
-    __slots__ = ("M", "S", "col", "fl", "hi", "i_done", "k1", "ka", "kind", "logw", "strat", "te", "tz")
+    __slots__ = ("M", "S", "col", "ess0", "fl", "hi", "i_done", "k1", "ka", "kind", "logw", "run_ess", "run_i",
+                 "run_lw", "strat", "te", "tz")
 
-    def __init__(self, kind, col, fl, tz, te, S, ka, i_done, k1, strat=None):
+    def __init__(self, kind, col, fl, tz, te, S, ka, i_done, k1, strat=None, logw=None):
         self.kind, self.col, self.k1, self.strat = kind, col, int(k1), strat
         self.fl, self.tz, self.te = fl, tz, te
         self.S, self.ka = S, ka
         self.hi = ka + S.shape[1] - 1
-        self.logw = np.zeros(S.shape[0])
-        self.i_done = i_done
         self.M = S.shape[0]
+        # (v2-oracle-0.8 with MIX_IS: a conditional set starts with importance weights; ess0, its ESS then, is what
+        # a refresh compares against: M with equal weights)
+        self.logw = np.zeros(self.M) if logw is None else np.asarray(logw, np.float64)
+        self.ess0 = float(self.M) if logw is None else _ess(self.logw)
+        self.i_done = i_done
+        self.run_lw, self.run_i, self.run_ess = None, i_done, None
 
     def loglik(self, seq: dict, i0: int, i1: int) -> np.ndarray:
         """[M, i1 - i0]: each draw's log-likelihood (up to a draw-free constant) of innovations i0..i1-1 (0 for an
@@ -1047,12 +1138,15 @@ class DrawSet:
             return V
         coef = seq["coef"][i0:i1]
         u = seq["u"][i0:i1]
-        s2 = seq["sigma"][i0:i1] ** 2
+        sig = seq["sigma"][i0:i1]
         for lag in range(lags.shape[1]):
             j = lags[:, lag] - self.ka
             ok = use & (j >= 0)
             V[:, ok] += coef[ok, lag][None, :] * self.S[:, j[ok]]
-        out = -0.5 * ((u[None, :] - V) ** 2) / s2[None, :]
+        if "mix_lam" in seq:                     # (v2-oracle-0.8: the scale mixture, up to a draw-free constant)
+            out = mix_loglik(u[None, :] - V, sig[None, :], seq["mix_lam"], seq["mix_logw"][i0:i1][None])
+        else:
+            out = -0.5 * ((u[None, :] - V) ** 2) / (sig * sig)[None, :]
         out[:, ~use] = 0.0
         return out
 
@@ -1075,6 +1169,23 @@ class DrawSet:
         lw -= lw.max(axis=0, keepdims=True)
         w = np.exp(lw)
         return w / w.sum(axis=0, keepdims=True)
+
+    def ess_at(self, seq: dict, li: int) -> float:
+        """The ESS of the weights at a minute whose last visible innovation is li (as ``weights_at``), from a running
+        sum of the log-likelihoods (v2-oracle-0.7 checks it at every minute; ``logw`` and ``i_done``, from which the
+        tables' weights are computed, are left as they are)."""
+        if self.run_lw is None:
+            self.run_lw, self.run_i = self.logw.copy(), self.i_done
+        hi = int(li) + 1
+        if hi > self.run_i:
+            self.run_lw = self.run_lw + self.loglik(seq, self.run_i, hi).sum(axis=1)
+            self.run_i = hi
+            self.run_ess = None
+        if self.run_ess is None:
+            w = np.exp(self.run_lw - self.run_lw.max())
+            w /= w.sum()
+            self.run_ess = 1.0 / float((w * w).sum())
+        return self.run_ess
 
     def settled(self, t_now: float) -> bool:
         """True when no later data can move this set's table entries from minute t_now on: a conditional set, the
@@ -1101,10 +1212,11 @@ class ZoneEngine:
 
     def __init__(self, cat: O.Catalogue, store, zones: list[dict], zprior, zone_streams: dict, p: Dz.ClassParams,
                  fg: np.ndarray, sigma_eps: float, cat_seed: int, origin: float, grid: np.ndarray, horizon: float,
-                 seed: int):
+                 seed: int, refresh_any: bool = REFRESH_ANY):
         from . import zoneint as ZI
 
         self.ZI = ZI
+        self.refresh_any = bool(refresh_any)
         self.cat, self.store, self.zones, self.zp = cat, store, zones, zprior
         self.p, self.fg, self.sigma, self.cat_seed = p, np.asarray(fg, np.float64), sigma_eps, int(cat_seed)
         self.origin, self.grid, self.horizon = origin, grid, horizon
@@ -1125,8 +1237,9 @@ class ZoneEngine:
         self.sets: dict[tuple[int, int], DrawSet] = {}
         self.topup: dict[tuple[int, int], tuple] = {}   # (row, zone) -> static top-up outcomes (fl, tz, te)
         self.stats = {"cond_sets": 0, "prior_sets": 0, "topups": 0, "draws": 0, "truth_calls": 0,
-                      "latent_factors": 0, "refresh_skipped_settled": 0, "refresh_skipped_ess": 0,
-                      "refresh_no_snapshot": 0, "sets_s": 0.0, "truth_s": 0.0, "tables_s": 0.0,
+                      "latent_factors": 0, "refresh_skipped_settled": 0, "refresh_skipped_ess": 0, "refresh_any": 0,
+                      "refresh_no_snapshot": 0, "mix_reweights": 0, "gibbs_sweeps": 0, "gibbs_mh_accept": 0,
+                      "ess0_min": None, "sets_s": 0.0, "truth_s": 0.0, "tables_s": 0.0,
                       "ess_min_cond": None, "p_se_max": 0.0, "tail_rows": 0, "tail_se_max": 0.0}
         ZI.check_params(p)
         self.look = (max(1, Dz.ENV_HALF) if p.residual_on() else 1) + Dz.base_half(p)
@@ -1316,12 +1429,102 @@ class ZoneEngine:
         self.stats["tail_rows"] += len(out)
         return out
 
-    def _cond_series(self, r: int, z: int, col: int, snap: dict, M: int) -> tuple[np.ndarray, int, np.ndarray] | None:
+    def _mix_sigma(self, gls: dict, taus: np.ndarray, lpt: np.ndarray, a: float, sig: np.ndarray, lam: np.ndarray,
+                   lwm: np.ndarray) -> np.ndarray:
+        """v2-oracle-0.8: the proposal's innovation sds for a conditional refresh under the scale-mixture noise. EM
+        at the mode (the best shift at signal scale a, the posterior median's): the residuals at the latent's
+        posterior mean, each one's expected precision factor q = E[1 / lam^2] under the mixture, sd sigma / sqrt(q)
+        where q < 1 - MIX_FLAG (the core sd elsewhere), the latents reweighted, MIX_EM_ITERS passes. The gls are
+        left reweighted to the returned sds."""
+        cur = sig.copy()
+        for _ in range(MIX_EM_ITERS):
+            facs = {t: gls[t].factor(a) for t in gls}
+            self.stats["latent_factors"] += len(facs)
+            ll = np.array([facs[int(t)]["loglik"] for t in taus]) + lpt
+            tb = int(taus[int(np.argmax(ll))])
+            res = gls[tb].residuals(facs[tb], a)
+            q = mix_resp(res, sig, lam, lwm) @ (1.0 / lam ** 2)
+            new = np.where(q < 1.0 - MIX_FLAG, sig / np.sqrt(np.maximum(q, 1e-300)), sig)
+            if np.array_equal(new, cur):
+                break
+            cur = new
+            for gl in gls.values():
+                gl.reweight(cur)
+            self.stats["mix_reweights"] += 1
+        return cur
+
+    def _gibbs_draws(self, gls: dict, taus: np.ndarray, lpt: np.ndarray, a: float, m: int,
+                     rng: np.random.Generator, sig: np.ndarray, lam: np.ndarray, lwm: np.ndarray,
+                     q: np.ndarray | None = None) -> np.ndarray:
+        """v2-oracle-0.8 with MIX_GIBBS: m draws of the latent's series [m, n_out] at signal scale a from a Gibbs
+        chain on (indicators c, shift, latent): given c each innovation is Gaussian with sd lam_c sigma. Each sweep:
+        the shift by an independence Metropolis-Hastings step on its posterior given c (the latent integrated,
+        ``GaugeLatent.factor``), proposed from q over ``taus`` (the caller's shift posterior at this scale under the
+        chain's start; all shifts' factors are then not needed); the latent from its Gaussian conditional given the
+        shift and c; each c_i from its posterior given the draw's residual. Exact in the limit of the chain (each step
+        leaves the posterior invariant). The chain starts from the gls' current sds (the EM's, or the previous
+        stratum's state) and gives one draw per sweep after MIX_GIBBS_BURN sweeps; a latent is reweighted only when
+        its shift is visited (stats "gibbs_mh_accept" counts accepted moves)."""
+        lw_lam = np.log(lam)
+        if q is None:
+            q = np.full(taus.size, 1.0 / taus.size)
+        lq = np.log(np.maximum(q, 1e-300))
+        cur_s = None                              # the chain's sds (None: the gls' own, as handed over)
+        stamp = {int(t): 0 for t in taus}
+        ver = 0
+        facs: dict = {}
+
+        def fac(j):
+            t = int(taus[j])
+            if stamp[t] != ver:
+                gls[t].reweight(cur_s)
+                stamp[t] = ver
+                facs.pop(t, None)
+            if t not in facs:
+                facs[t] = gls[t].factor(a)
+                self.stats["latent_factors"] += 1
+            return facs[t]
+
+        j = int(rng.choice(taus.size, p=q))
+        out = []
+        for sweep in range(MIX_GIBBS_BURN + m):
+            if taus.size > 1:
+                k = int(rng.choice(taus.size, p=q))
+                if k != j:
+                    lr = (fac(k)["loglik"] + lpt[k] - lq[k]) - (fac(j)["loglik"] + lpt[j] - lq[j])
+                    if math.log(max(rng.random(), 1e-300)) < lr:
+                        j = k
+                        self.stats["gibbs_mh_accept"] = self.stats.get("gibbs_mh_accept", 0) + 1
+            xs, res = gls[int(taus[j])].draw(rng, fac(j), 1, a=a)
+            lc = lwm - lw_lam[None, :] - 0.5 * (res[0][:, None] / (sig[:, None] * lam[None, :])) ** 2
+            pc = np.exp(lc - lc.max(axis=1, keepdims=True))
+            pc /= pc.sum(axis=1, keepdims=True)
+            c = (rng.random(pc.shape[0])[:, None] > np.cumsum(pc, axis=1)[:, :-1]).sum(axis=1)
+            cur_s = sig * lam[c]
+            ver += 1
+            self.stats["gibbs_sweeps"] += 1
+            if sweep >= MIX_GIBBS_BURN:
+                out.append(xs[0])
+        for t, v in stamp.items():                # (the next stratum starts from this chain's state)
+            if v != ver:
+                gls[t].reweight(cur_s)
+        return np.array(out).reshape(m, -1)
+
+    def _cond_series(self, r: int, z: int, col: int, snap: dict,
+                     M: int) -> tuple[np.ndarray, int, np.ndarray, np.ndarray | None] | None:
         """Series [M, n] (from lattice minute ka) drawn from (r, z)'s exact conditional given the zone gauge's data
         visible at ``col``, and each draw's eps stratum: eps stratified over its posterior at the mark (the row's
         interpolant; K_st equal-mass strata, one eps per stratum, uniform within it and independent between strata,
         so the estimate is unbiased and the strata independent), the shift from its posterior given eps, the
-        Gaussian latent from its conditional (``zoneint.GaugeLatent``)."""
+        Gaussian latent from its conditional (``zoneint.GaugeLatent``). The shifts: those within TAU_KEEP_NATS of the
+        best total of the snapshot's filter (a mark); a snapshot without totals (v2-oracle-0.7, off a mark) puts
+        every shift of the row's support in, screened by its exact log-likelihood at the posterior median of eps
+        (TAU_SCREEN_NATS). Under the scale-mixture noise (v2-oracle-0.8) the shift and the latent come from the
+        Gaussian conditional with the EM sds (``_mix_sigma``: each innovation's sd inflated by its expected precision
+        factor at the mode, as a variational posterior does), eps as above from the station filter's posterior. The
+        last item: None (equal weights), or with MIX_IS the draws' log importance weights against the mixture:
+        prior(eps) / proposal(eps) (the stratified interpolant's density) times the proposal's normaliser over the
+        shifts given eps times, per innovation, mixture density over proposal density of the draw's residual."""
         ZI = self.ZI
         sq = self.seq[z]
         upto = int(np.searchsorted(self.m[z], col, side="right"))
@@ -1337,14 +1540,41 @@ class ZoneEngine:
         eg, cdf = eps_posterior_grid(snap["f"], snap["c"], snap["L"], self.sigma)
         uu = (np.arange(K_st) + rng.random(K_st)) / K_st
         eps_k = np.interp(uu, cdf, eg)
-        tt = snap["tau_tot"]
-        taus = snap["taus"][tt >= tt.max() - TAU_KEEP_NATS]
         T = int(Dz.arrival_index(x))
-        lpt = Dz.tau_logpmf(self.p, np.array([T]), taus)[0]
-        gls = {int(t): ZI.GaugeLatent(x, self.p, int(t), sq["lags_k"][:upto], sq["coef"][:upto], sq["u"][:upto],
-                                      sq["sigma"][:upto], (ka, hi)) for t in taus}
+
+        def latent(t):
+            return ZI.GaugeLatent(x, self.p, int(t), sq["lags_k"][:upto], sq["coef"][:upto], sq["u"][:upto],
+                                  sq["sigma"][:upto], (ka, hi))
+
+        a_med = float(self.fg[z]) * math.exp(float(np.interp(0.5, cdf, eg)))
+        mix = "mix_lam" in sq
+        if mix:
+            lam, lwm, sig = sq["mix_lam"], sq["mix_logw"][:upto], sq["sigma"][:upto]
+
+        tt = snap.get("tau_tot")
+        if tt is not None:
+            taus = snap["taus"][tt >= tt.max() - TAU_KEEP_NATS]
+            lpt = Dz.tau_logpmf(self.p, np.array([T]), taus)[0]
+            gls = {int(t): latent(t) for t in taus}
+            if mix:
+                sig_p = self._mix_sigma(gls, taus, lpt, a_med, sig, lam, lwm)
+        else:
+            ts = Dz.tau_support(self.p, float(self.K))
+            lp = Dz.tau_logpmf(self.p, np.array([T]), ts)[0]
+            ts, lp = ts[np.isfinite(lp)], lp[np.isfinite(lp)]
+            gall = {int(t): latent(t) for t in ts}
+            if mix:                          # (the shifts screened under the proposal's sds, not the core's)
+                sig_p = self._mix_sigma(gall, ts, lp, a_med, sig, lam, lwm)
+            ll = np.array([gall[int(t)].factor(a_med)["loglik"] for t in ts]) + lp
+            self.stats["latent_factors"] += int(ts.size)
+            keep = ll >= ll.max() - TAU_SCREEN_NATS
+            taus, lpt = ts[keep], lp[keep]
+            gls = {int(t): gall[int(t)] for t in taus}
+        wts = mix and MIX_IS and not MIX_GIBBS
+        if wts:
+            dens = np.diff(cdf) / np.maximum(np.diff(eg), 1e-300)        # the proposal's density of eps per interval
         per = [M // K_st + (1 if k < M % K_st else 0) for k in range(K_st)]
-        S_parts, lab = [], []
+        S_parts, lab, lw_parts = [], [], []
         for kst, (e, m_k) in enumerate(zip(eps_k, per, strict=True)):
             a = float(self.fg[z]) * math.exp(float(e))
             facs = {t: gls[t].factor(a) for t in gls}
@@ -1352,18 +1582,35 @@ class ZoneEngine:
             ll = np.array([facs[int(t)]["loglik"] for t in taus]) + lpt
             pt = np.exp(ll - ll.max())
             pt /= pt.sum()
+            if mix and MIX_GIBBS:
+                if m_k:
+                    S_parts.append(a * self._gibbs_draws(gls, taus, lpt, a, m_k, rng, sig, lam, lwm, pt))
+                    lab.append(np.full(m_k, kst, np.int64))
+                continue
             cnt = rng.multinomial(m_k, pt)
+            if wts:
+                j = int(np.clip(np.searchsorted(eg, e, side="right") - 1, 0, dens.size - 1))
+                le = -0.5 * (float(e) / self.sigma) ** 2 - math.log(max(float(dens[j]), 1e-300)) \
+                    + float(ll.max() + math.log(np.exp(ll - ll.max()).sum()))
             for t, c in zip(taus, cnt, strict=True):
                 if c:
-                    S_parts.append(a * gls[int(t)].draw(rng, facs[int(t)], int(c)))
+                    if wts:
+                        xs, res = gls[int(t)].draw(rng, facs[int(t)], int(c), a=a)
+                        gp = -0.5 * (res / sig_p[None, :]) ** 2 - np.log(sig_p / sig)[None, :]
+                        lw_parts.append(le + (mix_loglik(res, sig[None, :], lam, lwm[None]) - gp).sum(axis=1))
+                    else:
+                        xs = gls[int(t)].draw(rng, facs[int(t)], int(c))
+                    S_parts.append(a * xs)
                     lab.append(np.full(int(c), kst, np.int64))
-        return np.vstack(S_parts), ka, np.concatenate(lab)
+        return np.vstack(S_parts), ka, np.concatenate(lab), (np.concatenate(lw_parts) if wts else None)
 
     # ---------------------------------------------------------------- one stage
-    def stage(self, U: np.ndarray, Ws: list[np.ndarray], c0: int, cb: int, snaps: dict) -> tuple[list[dict], dict]:
+    def stage(self, U: np.ndarray, Ws: list[np.ndarray], c0: int, cb: int, snaps: dict,
+              snapf: dict | None = None) -> tuple[list[dict], dict]:
         """Tables per catalogue size for the columns [c0, cb): Ws[i] [len(U), cb - c0] are the posterior weights of
         oracle i over the rows U (0 for rows outside it); snaps[z][col][row] the zone gauges' snapshots at the
-        marks. Returns ([{key: [Z, 3, C]}] per oracle, info)."""
+        marks; snapf[z](row, col) (v2-oracle-0.7, ``refresh_any``) the snapshot at any column of the stage (no shift
+        totals; None for a row the gauge has not made exact). Returns ([{key: [Z, 3, C]}] per oracle, info)."""
         t_wall = time.perf_counter()
         U = np.asarray(U, np.int64)
         C = cb - c0
@@ -1413,39 +1660,63 @@ class ZoneEngine:
                 if ds is None or (ds.kind == "prior" and (ds.M < M or ds.hi < need_hi)):
                     ds = self._prior_set(r, z, M, need_hi)
                     self.sets[key] = ds
-                segs[(int(q), z)] = [[max(c0, int(vcU[q])), cb, ds]]
+                segs[(int(q), z)] = [[max(c0, int(vcU[q])), cb, ds, None]]
         # 2. refreshes at the marks: per zone, the rows holding REFRESH_MASS of its dynamic weight (at most
         # REFRESH_MAX_ROWS) share COND_BUDGET conditional draws by weight; a set is refreshed when its ESS at the
-        # mark is below ESS_REFRESH of its draws and its draws do not all agree (DrawSet.settled)
-        for c in marks:
+        # mark is below ESS_REFRESH of its draws and its draws do not all agree (DrawSet.settled). With refresh_any
+        # (v2-oracle-0.7) the same rows are checked at every other minute too, and a set (prior or conditional) whose
+        # ESS there is below ESS_REFRESH of its draws is redrawn from its conditional given the data visible then
+        # (the gauge's snapshot from ``snapf``); a segment closed by a refresh keeps its weights, not its series
+        markset = set(marks)
+        cols = range(c0, cb) if (self.refresh_any and snapf) else marks
+        zq: dict[int, tuple[np.ndarray, np.ndarray]] = {}
+        for (q, zz), lst in segs.items():
+            zq.setdefault(zz, ([], []))
+            zq[zz][0].append(q)
+            zq[zz][1].append(lst[0][0])
+        zq = {z: (np.array(v[0], np.int64), np.array(v[1], np.int64)) for z, v in zq.items()}
+        for c in cols:
+            at_mark = c in markset
             new = []
             for z in self.seq:
-                qs = [q for (q, zz), lst in segs.items() if zz == z and lst[0][0] <= c]
-                if not qs:
+                if z not in zq:
                     continue
-                w = np.array([Wmax[q, c - c0] for q in qs])
+                qa, sa = zq[z]
+                qs = qa[sa <= c]
+                if not qs.size:
+                    continue
+                w = Wmax[qs, c - c0]
                 if w.sum() <= 0:
+                    continue
+                li = int(np.searchsorted(self.m[z], c, side="right")) - 1
+                if not at_mark and li < 0:
                     continue
                 order = np.argsort(-w, kind="stable")
                 cum = np.cumsum(w[order]) / w.sum()
-                nsel = min(int(np.searchsorted(cum, REFRESH_MASS) + 1), REFRESH_MAX_ROWS, len(qs))
+                nsel = min(int(np.searchsorted(cum, REFRESH_MASS) + 1), REFRESH_MAX_ROWS, qs.size)
                 sel = order[:nsel]
                 wsel = w[sel] / w[sel].sum()
-                li = int(np.searchsorted(self.m[z], c, side="right")) - 1
                 for k, j in enumerate(sel):
-                    q = qs[j]
+                    q = int(qs[j])
                     r = int(U[q])
                     lst = segs[(q, z)]
                     ds = lst[-1][2]
-                    if ds.settled(float(self.grid_min[c])):
-                        self.stats["refresh_skipped_settled"] += 1
-                        continue
-                    wt = ds.weights_at(self.seq[z], np.array([max(li, ds.i_done - 1)]))[:, 0]
-                    ess = 1.0 / float((wt * wt).sum())
-                    if ds.kind == "cond" and ess >= ESS_REFRESH * ds.M:
-                        self.stats["refresh_skipped_ess"] += 1
-                        continue
-                    snap = snaps.get(z, {}).get(c, {}).get(r)
+                    if at_mark:
+                        if ds.settled(float(self.grid_min[c])):
+                            self.stats["refresh_skipped_settled"] += 1
+                            continue
+                        wt = ds.weights_at(self.seq[z], np.array([max(li, ds.i_done - 1)]))[:, 0]
+                        ess = 1.0 / float((wt * wt).sum())
+                        if ds.kind == "cond" and ess >= ESS_REFRESH * ds.ess0:
+                            self.stats["refresh_skipped_ess"] += 1
+                            continue
+                        snap = snaps.get(z, {}).get(c, {}).get(r)
+                    else:
+                        if ds.ess_at(self.seq[z], max(li, ds.i_done - 1)) >= ESS_REFRESH * ds.ess0:
+                            continue
+                        if ds.settled(float(self.grid_min[c])):
+                            continue
+                        snap = snapf[z](r, c) if z in snapf else None
                     if snap is None:
                         self.stats["refresh_no_snapshot"] += 1
                         continue
@@ -1454,23 +1725,30 @@ class ZoneEngine:
                     if cs is None:
                         continue
                     new.append((q, z, r, c, cs))
+                    if not at_mark:
+                        self.stats["refresh_any"] += 1
             if not new:
                 continue
             items = []
-            for q, z, r, c_, (S, ka, _lab) in new:
+            for q, z, r, c_, (S, ka, _lab, _lw) in new:
                 _, k1, _, eta = self._window(r, z)
                 items.append((S[:, :k1 - ka + 1], eta, ka))
             res = self._truth(items)
-            for (q, z, r, c_, (S, ka, lab)), (fl, tz, te) in zip(new, res, strict=True):
+            for (q, z, r, c_, (S, ka, lab, lw0)), (fl, tz, te) in zip(new, res, strict=True):
                 n = S.shape[0]
                 upto = int(np.searchsorted(self.m[z], c_, side="right"))
-                ds = DrawSet("cond", c_, fl, tz, te, S, ka, upto, self._window(r, z)[1], lab)
+                ds = DrawSet("cond", c_, fl, tz, te, S, ka, upto, self._window(r, z)[1], lab, logw=lw0)
+                if lw0 is not None:
+                    e0 = self.stats["ess0_min"]
+                    self.stats["ess0_min"] = ds.ess0 / n if e0 is None else min(e0, ds.ess0 / n)
                 lst = segs[(q, z)]
                 if lst[-1][0] == c_:
                     lst[-1][2] = ds
                 else:
                     lst[-1][1] = c_
-                    lst.append([c_, cb, ds])
+                    if self.refresh_any:
+                        self._close(z, lst[-1])
+                    lst.append([c_, cb, ds, None])
                 self.sets[(r, z)] = ds
                 self.stats["cond_sets"] += 1
                 self.stats["draws"] += n
@@ -1517,7 +1795,7 @@ class ZoneEngine:
             for q in sorted(corr_rows):
                 r = int(U[q])
                 dyn = np.zeros(C, bool)
-                for ca, cb_, _ds in segs.get((q, z), []):
+                for ca, cb_, _ds, _w in segs.get((q, z), []):
                     dyn[ca - c0:cb_ - c0] = True
                 m256 = (np.full(C, bool(hi_row[q]))) & ~dyn
                 alt = dyn | m256
@@ -1550,10 +1828,13 @@ class ZoneEngine:
                         for k in add:
                             acc[i][k][z] += add[k]
                         acc[i]["var"][z] += np.outer(pa * (1.0 - pa) / nM, wr * wr)
-                for ca, cb_, ds in segs.get((q, z), []):
+                for ca, cb_, ds, wst in segs.get((q, z), []):
                     sl = slice(ca - c0, cb_ - c0)
-                    li = np.searchsorted(self.m[z], np.arange(ca, cb_), side="right") - 1
-                    wt = ds.weights_at(self.seq[z], np.maximum(li, ds.i_done - 1))     # [M, C_seg]
+                    if wst is None:
+                        li = np.searchsorted(self.m[z], np.arange(ca, cb_), side="right") - 1
+                        wt = ds.weights_at(self.seq[z], np.maximum(li, ds.i_done - 1))     # [M, C_seg]
+                    else:
+                        wt = wst
                     ess = 1.0 / np.maximum((wt * wt).sum(axis=0), 1e-300)
                     if Wmax[q, sl].max() >= W_HIGH:
                         ess_min.append(float(ess.min()))
@@ -1638,12 +1919,20 @@ class ZoneEngine:
         for key in [k for k in self.sets if k[0] not in keep]:
             del self.sets[key]
         self.stats["uncovered_max"] = max(self.stats.get("uncovered_max", 0.0), float(uncovered.max()))
-        info = {"marks": len(marks), "dyn_pairs": len(segs), "top_rows": int(top_row.sum()),
+        info = {"marks": len(marks), "dyn_pairs": len(segs), "segments": sum(len(v) for v in segs.values()), "top_rows": int(top_row.sum()),
                 "high_rows": int(hi_row.sum()), "tail_rows": int(sum(len(v) for v in tails.values())),
                 "uncovered_max": round(float(uncovered.max()), 6),
                 "uncovered_last": round(float(uncovered[:, -1].max()), 6),
                 "s": round(time.perf_counter() - t_wall, 3)}
         return out, info
+
+    def _close(self, z: int, seg: list) -> None:
+        """A segment [ca, cb, set, None] closed by a refresh (v2-oracle-0.7): its weights over its columns are kept
+        (the tables' ``weights_at``, computed now), and the set's series dropped (memory: no later minute uses it)."""
+        ca, cb_, ds, _ = seg
+        li = np.searchsorted(self.m[z], np.arange(ca, cb_), side="right") - 1
+        seg[3] = ds.weights_at(self.seq[z], np.maximum(li, ds.i_done - 1))
+        ds.S, ds.run_lw = None, None
 
     def _sr(self, fl: np.ndarray, k: int) -> np.ndarray:
         ZI = self.ZI
@@ -1675,6 +1964,29 @@ def _dbg(msg: str) -> None:
         print(f"[int] {msg} (maxrss {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e9:.1f} GB)", flush=True)
 
 
+def zone_draws() -> str:
+    """The mixture's conditional zone draws as the module is set: "gibbs" (MIX_GIBBS), "is" (MIX_IS) or
+    "variational" (recorded in each result's meta, and in the label when it is not ZONE_DRAWS_0_8)."""
+    return "gibbs" if MIX_GIBBS else ("is" if MIX_IS else "variational")
+
+
+def oracle_version(dart_te: bool, refresh_any: bool, gauge_mix: bool = False) -> str:
+    """The oracle's label: v2-oracle-0.8 (the DART tide error, refreshes at any minute, the gauge noise mixture with
+    the conditional draws ZONE_DRAWS_0_8), and its variants each less one more change: 0.8-no-mix (no mixture),
+    0.8-marks (refreshes at the marks only), 0.8-no-te (no tide error). With the mixture and other conditional draws
+    than the release's (MIX_GIBBS, MIX_IS), the label gets their mode: v2-oracle-0.8-gibbs, -variational or -is.
+    There is no oracle with the refreshes and without the tide error, or with the mixture and without the refreshes."""
+    if refresh_any and not dart_te:
+        raise ValueError("refresh_any is the tide-error oracle plus refreshes at any minute: it needs dart_te")
+    if gauge_mix and not refresh_any:
+        raise ValueError("gauge_mix (v2-oracle-0.8) is the any-minute oracle plus the gauge noise mixture: it needs "
+                         "refresh_any")
+    if gauge_mix:
+        zd = zone_draws()
+        return VERSION if zd == ZONE_DRAWS_0_8 else f"{VERSION}-{zd}"
+    return VERSION_NO_MIX if refresh_any else (VERSION_MARKS if dart_te else VERSION_NO_TE)
+
+
 def zone_streams_of(zones: list[dict], streams: list[O.Stream]) -> dict[int, O.Stream]:
     """zone -> the stream of its truth gauge (zones whose gauge has no data this episode are absent)."""
     by = {st.sid.split(":", 1)[1]: st for st in streams if st.kind == "gauge"}
@@ -1684,12 +1996,17 @@ def zone_streams_of(zones: list[dict], streams: list[O.Stream]) -> dict[int, O.S
 def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, rmap: dict, site_table: dict | None,
                 dart_noise: dict, t_start: float, horizon: float, disc: dict, zprior, zones: list[dict],
                 sizes=None, prune_nats: float = PRUNE_NATS, stages_min=STAGES_MIN, layer: dict | None = None,
-                seed: int = 0, log=None, dart_te: bool | None = None) -> tuple[dict[int, O.OracleResult], list[dict]]:
+                seed: int = 0, log=None, dart_te: bool | None = None,
+                refresh_any: bool | None = None,
+                gauge_mix: bool | None = None) -> tuple[dict[int, O.OracleResult], list[dict]]:
     """The integrated oracles of one episode over the first N rows of a zone-int catalogue (``cat.meta["zone_int"]``)
     for every N in ``sizes``, from one staged pass (``oracle.run_episode_nested``'s pruning: a row leaves an oracle
     at a stage's end once its log posterior is ``prune_nats`` below that oracle's best). ``seed``: the episode's
     seed of the conditional zone draws. ``dart_te``: the DART tide error (v2-oracle-0.6; False: 0.5; None: DART_TE).
-    Returns ({N: OracleResult}, a log per stage)."""
+    ``refresh_any``: conditional zone draws refreshed at any minute a set's ESS has fallen below ESS_REFRESH
+    (v2-oracle-0.7, with the tide error); False: at the marks only (0.6, or 0.5 without the tide error); None:
+    REFRESH_ANY. ``gauge_mix``: the gauge innovations a Gaussian scale mixture (v2-oracle-0.8, with the refreshes;
+    ``oracle.gauge_mix_params``); None: GAUGE_MIX. Returns ({N: OracleResult}, a log per stage)."""
     from . import prior
 
     t_wall = time.perf_counter()
@@ -1705,8 +2022,12 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
     if sizes[0] < 1 or sizes[-1] > cat.n:
         raise ValueError(f"sizes {sizes} outside 1..{cat.n}")
     te_on = DART_TE if dart_te is None else bool(dart_te)
+    any_on = REFRESH_ANY if refresh_any is None else bool(refresh_any)
+    mix_on = GAUGE_MIX if gauge_mix is None else bool(gauge_mix)
+    version = oracle_version(te_on, any_on, mix_on)
     dart_te = O.te_params() if te_on else None
-    streams = O.streams_from_event(ed, origin, t_start, horizon, rmap, site_table, {}, dart_noise, dart_te)
+    gmix = O.gauge_mix_params() if mix_on else None
+    streams = O.streams_from_event(ed, origin, t_start, horizon, rmap, site_table, {}, dart_noise, dart_te, gmix)
     groups: dict[str, list[O.Stream]] = {}
     for st in streams:
         groups.setdefault(O.station_key(st), []).append(st)
@@ -1718,7 +2039,7 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
     zkey = {O.station_key(st): z for z, st in zst.items()}
     fg = np.array([prior.site_factor(site_table, z["gauge"]) if z.get("gauge") else 1.0 for z in zones])
     eng = ZoneEngine(cat, store, zones, zprior, zst, disc["gauge"], fg, sigma, int(zprior.meta["cat_seed"]), origin,
-                     grid, horizon, seed)
+                     grid, horizon, seed, refresh_any=any_on)
     vis = O.visible_rows(rows)
     bounds = sorted({int(np.searchsorted(grid, origin + 60.0 * mn, side="right")) for mn in stages_min} | {T})
     bounds = [b for b in bounds if b > 0]
@@ -1740,6 +2061,7 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
         L = L_cc.copy()
         t_cc = time.perf_counter() - t0
         snaps: dict[int, dict] = {}
+        snapf: dict = {}
         sinfo = []
         t1 = time.perf_counter()
         # once every oracle holds one row, the stations' terms move no weight: only the zone gauges whose zones can
@@ -1834,6 +2156,8 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
             z = zkey.get(key)
             if z is not None:
                 snaps[z] = inf.pop("snaps")
+                if any_on:
+                    snapf[z] = si.snap_at
             else:
                 inf.pop("snaps", None)
             tsec[key] += time.perf_counter() - ts
@@ -1850,7 +2174,7 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
             W[pos] = O.posterior(L[pos])
             Ws.append(W)
         _dbg(f"stations done {time.perf_counter() - t1:.1f} s")
-        tbs, zinfo = eng.stage(U, Ws, c0, cb, snaps)
+        tbs, zinfo = eng.stage(U, Ws, c0, cb, snaps, snapf)
         for i, n in enumerate(sizes):
             for k in acc[n]:
                 acc[n][k][:, :, c0:cb] = tbs[i][k]
@@ -1888,12 +2212,14 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
     for n in sizes:
         tb = {k: acc[n][k].astype(np.float32) for k in (*O.TABLE_KEYS, "p_se")}
         tb["ess"] = ess[n]
-        meta = {"oracle_version": VERSION if te_on else VERSION_NO_TE, "catalogue": cat.tag, "catalogue_n": n, "catalogue_digest": cat.digest(),
+        meta = {"oracle_version": version, "catalogue": cat.tag, "catalogue_n": n, "catalogue_digest": cat.digest(),
                 "n_streams": len(streams), "streams": [s.to_json() for s in streams],
                 "n_comcat_rows": len(rows),
                 "final_error_layer": ({k: float(layer[k]) for k in O.MS.FINAL_KEYS} if O.MS.layer_on(layer)
                                       else None),
                 "discrepancy": disc["version"], "dart_tide_error": dart_te, "zone_int": zi,
+                "refresh_any": any_on, "gauge_mix": gmix["version"] if gmix else None,
+                "gauge_mix_sha256": gmix["sha256"] if gmix else None, "zone_draws": zone_draws() if gmix else None,
                 "tables": "integrated zone residual",
                 "prune_nats": prune_nats, "seed": int(seed), "stages": stage_log,
                 "eps_quadrature": {"tol_nats": EPS_TOL, "levels": list(EPS_LEVELS), "local_k": LOCAL_K,

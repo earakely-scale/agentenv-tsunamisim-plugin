@@ -417,6 +417,31 @@ def test_season_config_pins_the_dart_tide_error():
         assert cfg.to_json() == d
 
 
+def test_season_config_pins_the_refreshes_at_any_minute():
+    """v2-oracle-0.7 is a season's choice too: on, season.json says so; off, the key is left out, so a season begun
+    before 0.7 (no key) resumes only with --no-refresh-any (as 0.6)."""
+    G = T.load_script("v2_generate_season")
+    base = {"season": "s", "seed": 1, "n": 2, "catalogue": "c.npz", "store": "g.npz", "dart_te": True}
+    on, off = G.SeasonConfig(**base, refresh_any=True).to_json(), G.SeasonConfig(**base).to_json()
+    assert on["refresh_any"] is True and "refresh_any" not in off
+    for d in (on, off):
+        cfg = G.SeasonConfig(**{k: v for k, v in d.items() if k != "generator_version"}, out="x")
+        assert cfg.to_json() == d
+
+
+def test_season_config_pins_the_gauge_noise_mixture():
+    """v2-oracle-0.8 likewise: on, season.json says so; off, the key is left out (a season begun before 0.8 resumes
+    only with --no-gauge-mix, as 0.7)."""
+    G = T.load_script("v2_generate_season")
+    base = {"season": "s", "seed": 1, "n": 2, "catalogue": "c.npz", "store": "g.npz", "dart_te": True,
+            "refresh_any": True}
+    on, off = G.SeasonConfig(**base, gauge_mix=True).to_json(), G.SeasonConfig(**base).to_json()
+    assert on["gauge_mix"] is True and "gauge_mix" not in off
+    for d in (on, off):
+        cfg = G.SeasonConfig(**{k: v for k, v in d.items() if k != "generator_version"}, out="x")
+        assert cfg.to_json() == d
+
+
 def test_season_label_catalogue_truth_is_the_design(toy, tmp_path):
     """Decision 15 (approved) made catalogue truth the design: a season generated without --dry-run is "season" in
     either truth mode, with no DEBUG label and a gate note on the season as generated; DRY RUN stays for dry runs."""

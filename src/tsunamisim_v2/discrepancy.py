@@ -767,7 +767,7 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
                    sigma, taus: np.ndarray | None = None, logp_tau: np.ndarray | None = None,
                    prune_nats: float = PRUNE_NATS, pairs_out: dict | None = None,
                    record: list | None = None, snap_at: dict | None = None, resume: dict | None = None,
-                   save: dict | None = None, te: dict | None = None) -> np.ndarray:
+                   save: dict | None = None, te: dict | None = None, mix: tuple | None = None) -> np.ndarray:
     """Per-innovation log-likelihood increments [R, n] of one station, the discrepancy and the shift integrated out,
     relative to the scenario-free term -u^2 / (2 sigma^2) (so a zero signal gives 0, as the oracle's plain terms).
 
@@ -792,7 +792,14 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
 
     ``te`` (``te_reference`` of this station's whole innovation sequence, these innovations a prefix of it): the tide
     error (v2-oracle-0.6, DARTs) as extra states, started from the reference's filter at the first innovation that
-    can see the signal; the increments are then relative to the reference's predictive instead of N(0, sigma^2)."""
+    can see the signal; the increments are then relative to the reference's predictive instead of N(0, sigma^2).
+
+    ``mix`` (lam [K], logw [n, K]; v2-oracle-0.8, gauges): the innovation noise is the Gaussian scale mixture
+    sum_c w_ic N(0, (lam_c sigma_i)^2) instead of N(0, sigma_i^2). Each innovation's increment is then the mixture's
+    one-step predictive density (each component's predictive is Gaussian given the filtered state) relative to the
+    scenario-free mixture density of u_i, and the filtered state is collapsed to the predictive mixture's posterior
+    mean and covariance (assumed-density filtering: exact for one innovation, a Gaussian approximation after it).
+    Not with ``te`` or ``record``."""
     X = base_of(np.asarray(X, np.float64), np.asarray(T, np.float64), p)   # (v2-disc-3; X itself by default)
     R = X.shape[0]
     n = lags_k.shape[0]
@@ -806,6 +813,11 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
     taus = np.asarray(taus, np.int64)
     coef = np.broadcast_to(np.asarray(coef, np.float64), (n, lags_k.shape[1]))
     s2_all = np.broadcast_to(np.asarray(sigma, np.float64) ** 2, (n,))
+    if mix is not None:
+        if te is not None or record is not None:
+            raise ValueError("the scale-mixture noise is not implemented with the tide error or backward sampling")
+        mix_l2 = np.asarray(mix[0], np.float64) ** 2                            # [K]
+        mix_lw = np.broadcast_to(np.asarray(mix[1], np.float64), (n, mix_l2.size))
     nw = window_size(lags_k)
     if pairs_out is not None:
         rr0, ss0 = np.nonzero(np.isfinite(np.asarray(logp_tau, np.float64)))
@@ -989,14 +1001,29 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
         Ph = np.matmul(P, h[:, :, None])[:, :, 0]
         sv = s2 + np.einsum("mi,mi->m", h, Ph)
         v = u[i] - V - np.einsum("mi,mi->m", h, m)
-        if te_on:
-            e0 = u[i] - mu0[i]
-            Lp += 0.5 * (e0 * e0 / v0[i] - v * v / sv) - 0.5 * np.log(sv / v0[i])
+        if mix is not None:
+            hPh = sv - s2
+            svc = hPh[:, None] + s2 * mix_l2[None, :]                          # [M, K]
+            lc = mix_lw[i][None, :] - 0.5 * np.log(svc) - 0.5 * (v * v)[:, None] / svc
+            lmx = lc.max(axis=1)
+            lmix = lmx + np.log(np.exp(lc - lmx[:, None]).sum(axis=1))
+            l0 = mix_lw[i] - 0.5 * np.log(s2 * mix_l2) - 0.5 * u[i] * u[i] / (s2 * mix_l2)
+            l0m = float(l0.max())
+            Lp += lmix - (l0m + math.log(float(np.exp(l0 - l0m).sum())))
+            rho = np.exp(lc - lmix[:, None])
+            kap = (rho / svc).sum(axis=1)
+            gam = kap - v * v * (rho * (1.0 / svc - kap[:, None]) ** 2).sum(axis=1)
+            m += (kap * v)[:, None] * Ph
+            P -= gam[:, None, None] * (Ph[:, :, None] * Ph[:, None, :])
         else:
-            Lp += (u[i] * u[i] - v * v * (s2 / sv)) / (2.0 * s2) - 0.5 * np.log(sv / s2)
-        g = Ph / sv[:, None]
-        m += g * v[:, None]
-        P -= g[:, :, None] * Ph[:, None, :]
+            if te_on:
+                e0 = u[i] - mu0[i]
+                Lp += 0.5 * (e0 * e0 / v0[i] - v * v / sv) - 0.5 * np.log(sv / v0[i])
+            else:
+                Lp += (u[i] * u[i] - v * v * (s2 / sv)) / (2.0 * s2) - 0.5 * np.log(sv / s2)
+            g = Ph / sv[:, None]
+            m += g * v[:, None]
+            P -= g[:, :, None] * Ph[:, None, :]
         tot = Lp + lp
         starts = np.flatnonzero(np.r_[True, rr[1:] != rr[:-1]])
         mx = np.maximum.reduceat(tot, starts)
