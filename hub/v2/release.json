@@ -4,15 +4,15 @@
  "dry_run": false,
  "seasons": [
   {"name": "m2r2", "zone": "Kuril-Kamchatka", "role": "train", "episodes": "all",
-   "model_runs": [{"dir": "runs/m2r2-{{RUN_MODEL_1}}"}, {"dir": "runs/m2r2-{{RUN_MODEL_2}}"}]},
-  {"name": "{{SEASON_JAPAN_TRENCH}}", "zone": "Japan Trench", "role": "train", "episodes": "all"},
-  {"name": "{{SEASON_CASCADIA}}", "zone": "Cascadia", "role": "train", "episodes": "all",
+   "model_runs": [{"dir": "runs/m2r2-gpt-6.1-terra"}, {"dir": "runs/m2r2-claude-opus-5-5"}]},
+  {"name": "m3jt1", "zone": "Japan Trench", "role": "train", "episodes": "all"},
+  {"name": "m3ca1", "zone": "Cascadia", "role": "train", "episodes": "all",
    "note": "Prior unchecked: NCEI lists no tsunami from an M ≥ 7.5 earthquake within 100 km since 1952. Station discrepancy extrapolated beyond its calibration events."},
-  {"include": true, "name": "{{SEASON_ALEUTIANS}}", "zone": "Aleutians", "role": "held-out", "episodes": "all",
+  {"include": true, "name": "m3al1", "zone": "Aleutians", "role": "held-out", "episodes": "all",
    "note": "Station discrepancy extrapolated beyond its calibration events."},
   {"include": false, "zone": "Tonga-Kermadec", "role": "held-out",
    "deferred": "its prior failed the prior gate (73.5 % of observations in band, 90 % needed); a revisit after the release covers a minimum-data rule for site factors and outer-rise sources"},
-  {"name": "{{SEASON_PERU_CHILE}}", "zone": "Peru-Chile", "role": "held-out", "episodes": "all"}
+  {"name": "m3pc1", "zone": "Peru-Chile", "role": "held-out", "episodes": "all"}
  ],
  "real_track": {"runs": ["runs/refs-v1c", "runs/claude-v1c", "runs/claude-v1c-r2", "runs/claude-v1c-r3",
                          "runs/terra-v1c", "runs/terra-v1c-r2", "runs/terra-v1c-r3"]},

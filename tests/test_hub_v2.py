@@ -267,9 +267,8 @@ def test_config_with_a_placeholder_is_refused_unless_a_draft(mods, season, tmp_p
     with pytest.raises(SystemExit, match="unfilled placeholders"):
         HSN.load_config(p)
     assert HSN.load_config(p, allow_placeholders=True)["placeholders_left"] == ["{{SEASON_KURIL_KAMCHATKA}}"]
-    # the committed release config is still a template
-    with pytest.raises(SystemExit, match="unfilled placeholders"):
-        HSN.load_config(HSN.ROOT / "hub" / "v2" / "release.json")
+    # the committed release config has its config placeholders filled (release checklist, step 2)
+    assert HSN.load_config(HSN.ROOT / "hub" / "v2" / "release.json", allow_placeholders=True)["placeholders_left"] == []
 
 
 def test_release_build_refuses_a_dry_run_season(mods, season, tmp_path):
