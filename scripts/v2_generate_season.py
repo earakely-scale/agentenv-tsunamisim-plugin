@@ -779,7 +779,7 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
         (ddir / f"{eid}.json").write_bytes(blob)
         disc_row = {"version": ph.disc["version"], "path": f"disc/{eid}.json", "sha256": sha256_bytes(blob),
                     "tau": {k: v["tau"] for k, v in sorted(draws.items())}}
-    erow = E.event_row(eid, origin_utc, code, E.final_solution(comcat))
+    erow = E.event_row(eid, origin_utc, code, E.final_solution(comcat), zone=realday_zone(ph.zone))
 
     # step 6: oracle tables, from the files exactly as written (V2_SKIP_ORACLE=1: diagnostics only, no tables)
     t0 = time.time()

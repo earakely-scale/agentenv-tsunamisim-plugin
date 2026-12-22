@@ -79,3 +79,17 @@ def test_refine_refuses_zone_of_two_bases():
     assert p.zone_mode
     with pytest.raises(NotImplementedError, match="two bases"):
         RF.Refiner(SimpleNamespace(prior=p, basis=p.basis), None, [], 0.0, 0.0)
+
+
+def test_event_rows_name_the_zone():
+    """events.json's name and place follow the season's zone; Kuril-Kamchatka's are unchanged."""
+    from tsunamisim_v2 import eventdir as E
+
+    kk = E.event_row("e", "2020-01-01T00:00:00Z", "c", None)
+    assert kk["name"] == "Synthetic Kuril-Kamchatka earthquake" == E.EVENT_NAME
+    assert kk["place"] == "Kuril-Kamchatka subduction zone (synthetic Tier-1 event)" == E.EVENT_PLACE
+    assert E.event_row("e", "2020-01-01T00:00:00Z", "c", None, zone=GEN.realday_zone("kuril_kamchatka_r14")) == kk
+    for z, label in (("japan_trench", "Japan Trench"), ("peru_chile", "Peru-Chile"), ("aleutians", "Alaska-Aleutian"),
+                     ("cascadia", "Cascadia")):
+        r = E.event_row("e", "2020-01-01T00:00:00Z", "c", None, zone=GEN.realday_zone(z))
+        assert label in r["name"] and label in r["place"] and "Kuril" not in r["name"] + r["place"]
