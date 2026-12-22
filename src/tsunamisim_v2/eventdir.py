@@ -35,8 +35,22 @@ import numpy as np
 
 from tsunamisim_core import paths
 
-EVENT_NAME = "Synthetic Kuril-Kamchatka earthquake"
-EVENT_PLACE = "Kuril-Kamchatka subduction zone (synthetic Tier-1 event)"
+# events.json's name and place per source zone (the zone of the season's prior parameter file, "zone"). Not shown to the
+# agent: no tool reads them (src/tsunamisim_v2/present.py).
+ZONE_LABELS = {"kuril_kamchatka": "Kuril-Kamchatka", "japan_trench": "Japan Trench", "peru_chile": "Peru-Chile",
+               "aleutians": "Alaska-Aleutian", "cascadia": "Cascadia", "tonga_kermadec": "Tonga-Kermadec"}
+
+
+def event_name(zone: str = "kuril_kamchatka") -> str:
+    return f"Synthetic {ZONE_LABELS[zone]} earthquake"
+
+
+def event_place(zone: str = "kuril_kamchatka") -> str:
+    return f"{ZONE_LABELS[zone]} subduction zone (synthetic Tier-1 event)"
+
+
+EVENT_NAME = event_name()
+EVENT_PLACE = event_place()
 DART_SOURCE = "Synthetic Tier-1 signal added to a real NOAA NDBC DART day (TsunamiSim V2 DART emulator)"
 DART_COLUMNS = ["t_utc", "height_m", "mode_min", "release_utc"]
 DART_UNITS = "height_m: water-column height above the bottom pressure recorder (m)"
@@ -123,13 +137,15 @@ def dart_doc(event_id: str, origin_utc: str, meta: dict, lat: float, lon: float,
             "nc": bool(meta.get("nc", False)), "samples": built["samples"]}
 
 
-def event_row(event_id: str, origin_utc: str, comcat_id: str, final: dict | None) -> dict:
+def event_row(event_id: str, origin_utc: str, comcat_id: str, final: dict | None,
+              zone: str = "kuril_kamchatka") -> dict:
     """events.json row. lat, lon, depth_km and mw_final come from the last solution the magnitude stream releases
-    within 24 h (V1 likewise takes ComCat's final solution), never from the true source."""
+    within 24 h (V1 likewise takes ComCat's final solution), never from the true source. name and place name the
+    source zone (ZONE_LABELS)."""
     f = final or {}
-    return {"event_id": event_id, "name": EVENT_NAME, "comcat_id": comcat_id, "origin_utc": origin_utc,
+    return {"event_id": event_id, "name": event_name(zone), "comcat_id": comcat_id, "origin_utc": origin_utc,
             "lat": f.get("lat"), "lon": f.get("lon"), "depth_km": f.get("depth_km"), "mw_final": f.get("mag"),
-            "split": "eval", "place": EVENT_PLACE}
+            "split": "eval", "place": event_place(zone)}
 
 
 def final_solution(rows: list[dict]) -> dict | None:

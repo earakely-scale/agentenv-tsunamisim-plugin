@@ -1,0 +1,30 @@
+{
+ "basis_version": "v2-faults-0.1",
+ "n_cols": 48,
+ "n_sources": 936,
+ "parts": [
+  {
+   "col_offset": 0,
+   "n_cols": 36,
+   "n_rows": 20,
+   "n_sources": 720,
+   "name": "cascadia_r20",
+   "path": "data/v2/faults/cascadia_r20.json",
+   "sha256": "b6363c914096c63e51eb1a0b71d01e7a9113d87b6e8bd5290ac958710e7a71eb",
+   "unit_offset": 0
+  },
+  {
+   "col_offset": 36,
+   "n_cols": 12,
+   "n_rows": 18,
+   "n_sources": 216,
+   "name": "cascadia_north_r18",
+   "path": "data/v2/faults/cascadia_north_r18.json",
+   "sha256": "28f980242f36b5294dcfc63de51984328d74445779673c279806506ee09e7682",
+   "unit_offset": 720
+  }
+ ],
+ "rule": "unit sources and columns of the parts concatenated in along-strike order; column length = sum of its units' areas / sum of their widths; along_km = running sum of column lengths to the column centre (docs/v2/faults.md, 'For the prior and the catalogue')",
+ "schema": "tsunamisim-v2-zone/1",
+ "zone": "cascadia"
+}

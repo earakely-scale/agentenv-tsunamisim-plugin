@@ -1,0 +1,654 @@
+{
+ "events": [
+  {
+   "cause_code": 1,
+   "darts": [],
+   "darts_v1": [],
+   "date": "1960-03-20",
+   "dist_to_basis_km": 8.4,
+   "eq_depth_km": 20,
+   "hawaii": [],
+   "lat": 39.8,
+   "location": "SANRIKU",
+   "lon": 143.4,
+   "mag": 7.5,
+   "max_water_height_m": 1,
+   "n_runups": 19,
+   "ncei_id": 1898,
+   "non_interface": null,
+   "v1_event": null
+  },
+  {
+   "cause_code": 1,
+   "darts": [],
+   "darts_v1": [],
+   "date": "1968-05-16",
+   "dist_to_basis_km": 12.4,
+   "eq_depth_km": 7,
+   "hawaii": [
+    {
+     "gauge": "coops:1617760",
+     "location": "HILO, HAWAII, HI",
+     "ncei_runup_id": 4916,
+     "obs_m": 0.3,
+     "zone": "HI-HILO"
+    },
+    {
+     "gauge": "coops:1612340",
+     "location": "HONOLULU, OAHU, HI",
+     "ncei_runup_id": 4917,
+     "obs_m": 0.1,
+     "zone": "HI-HONOLULU"
+    },
+    {
+     "gauge": "coops:1615680",
+     "location": "KAHULUI, MAUI, HI",
+     "ncei_runup_id": 4918,
+     "obs_m": 0.5,
+     "zone": "HI-KAHULUI"
+    },
+    {
+     "gauge": "coops:1611400",
+     "location": "NAWILIWILI, KAUAI, HI",
+     "ncei_runup_id": 4921,
+     "obs_m": 0.2,
+     "zone": "HI-NAWILIWILI"
+    }
+   ],
+   "lat": 40.8,
+   "location": "OFF EAST COAST OF HONSHU ISLAND",
+   "lon": 143.2,
+   "mag": 8.2,
+   "max_water_height_m": 6,
+   "n_runups": 330,
+   "ncei_id": 2000,
+   "non_interface": null,
+   "v1_event": null
+  },
+  {
+   "cause_code": 1,
+   "darts": [],
+   "darts_v1": [],
+   "date": "1978-06-12",
+   "dist_to_basis_km": 4.6,
+   "eq_depth_km": 44,
+   "hawaii": [],
+   "lat": 38.19,
+   "location": "SANRIKU",
+   "lon": 142.03,
+   "mag": 7.7,
+   "max_water_height_m": 0.6,
+   "n_runups": 31,
+   "ncei_id": 2105,
+   "non_interface": null,
+   "v1_event": null
+  },
+  {
+   "cause_code": 1,
+   "darts": [],
+   "darts_v1": [],
+   "date": "1994-12-28",
+   "dist_to_basis_km": 10.9,
+   "eq_depth_km": 27,
+   "hawaii": [],
+   "lat": 40.525,
+   "location": "TOHUKU, JAPAN",
+   "lon": 143.419,
+   "mag": 7.8,
+   "max_water_height_m": 0.53,
+   "n_runups": 13,
+   "ncei_id": 2235,
+   "non_interface": null,
+   "v1_event": null
+  },
+  {
+   "cause_code": 1,
+   "darts": [],
+   "darts_v1": [],
+   "date": "1968-05-16",
+   "dist_to_basis_km": 43.2,
+   "eq_depth_km": 33,
+   "hawaii": [],
+   "lat": 41.5,
+   "location": "OFF COAST OF HONSHU ISLAND",
+   "lon": 142.7,
+   "mag": 7.5,
+   "max_water_height_m": 0.58,
+   "n_runups": 10,
+   "ncei_id": 2438,
+   "non_interface": null,
+   "v1_event": null
+  },
+  {
+   "cause_code": 1,
+   "darts": [
+    {
+     "lat": 42.617,
+     "location": "D21401 BPR, 250NM SE OF ITIRUP IS",
+     "lon": 152.583,
+     "ncei_runup_id": 19059,
+     "obs_m": 0.67,
+     "station": "21401"
+    },
+    {
+     "lat": 30.55,
+     "location": "D21413, SE TOKYO, JAPAN",
+     "lon": 152.117,
+     "ncei_runup_id": 19058,
+     "obs_m": 0.74,
+     "station": "21413"
+    },
+    {
+     "lat": 48.942,
+     "location": "D21414 BPR, NORTHWEST PACIFIC OCEAN",
+     "lon": 178.27,
+     "ncei_runup_id": 19218,
+     "obs_m": 0.27,
+     "station": "21414"
+    },
+    {
+     "lat": 50.173,
+     "location": "D21415 BPR, 175 NM S OF ATTU, AK",
+     "lon": 171.837,
+     "ncei_runup_id": 19056,
+     "obs_m": 0.27,
+     "station": "21415"
+    },
+    {
+     "lat": 38.71,
+     "location": "D21418 BPR, NE TOKYO, JAPAN",
+     "lon": 148.67,
+     "ncei_runup_id": 19060,
+     "obs_m": 1.78,
+     "station": "21418"
+    },
+    {
+     "lat": 44.455,
+     "location": "D21419 BPR, 209 NM S OF KURIL IS",
+     "lon": 155.736,
+     "ncei_runup_id": 19057,
+     "obs_m": 0.54,
+     "station": "21419"
+    },
+    {
+     "lat": -19.297,
+     "location": "D32401 BPR, W-SW OF ARICA, CHILE",
+     "lon": -74.746,
+     "ncei_runup_id": 19168,
+     "obs_m": 0.1,
+     "station": "32401"
+    },
+    {
+     "lat": 4.995,
+     "location": "D32411 BPR, 710 NM WSW OF PANAMA",
+     "lon": -90.85,
+     "ncei_runup_id": 19272,
+     "obs_m": 0.11,
+     "station": "32411"
+    },
+    {
+     "lat": -17.975,
+     "location": "D32412 BPR, SW OF LIMA, PERU",
+     "lon": -86.392,
+     "ncei_runup_id": 19169,
+     "obs_m": 0.09,
+     "station": "32412"
+    },
+    {
+     "lat": -7.3994,
+     "location": "D32413 BPR, 1000 NM W-NW OF LIMA",
+     "lon": -93.50388,
+     "ncei_runup_id": 19173,
+     "obs_m": 0.13,
+     "station": "32413"
+    },
+    {
+     "lat": 16.034,
+     "location": "D43412 BPR, 240 NM SW MANZANILLO",
+     "lon": -107.001,
+     "ncei_runup_id": 19267,
+     "obs_m": 0.15,
+     "station": "43412"
+    },
+    {
+     "lat": 10.8372,
+     "location": "D43413 BPR, 360 NM SW ACAPULCO",
+     "lon": -100.0842,
+     "ncei_runup_id": 19270,
+     "obs_m": 0.2,
+     "station": "43413"
+    },
+    {
+     "lat": 51.068,
+     "location": "D46402 BPR, S OF DUTCH HARBOR, AK",
+     "lon": -164.02,
+     "ncei_runup_id": 19239,
+     "obs_m": 0.01,
+     "station": "46402"
+    },
+    {
+     "lat": 52.65,
+     "location": "D46403 BPR, SE OF SHUMAGIN IS, AK",
+     "lon": -156.94,
+     "ncei_runup_id": 19055,
+     "obs_m": 0.1,
+     "station": "46403"
+    },
+    {
+     "lat": 49.626,
+     "location": "D46408 BPR, NORTHWEST PACIFIC OCEAN",
+     "lon": -169.871,
+     "ncei_runup_id": 19210,
+     "obs_m": 0.22,
+     "station": "46408"
+    },
+    {
+     "lat": 39.34,
+     "location": "D46411 BPR, NW OF SAN FRANCISCO, CA",
+     "lon": -127.007,
+     "ncei_runup_id": 19265,
+     "obs_m": 0.19,
+     "station": "46411"
+    },
+    {
+     "lat": 32.246,
+     "location": "D46412 BPR, W-SW OF SAN DIEGO, CA",
+     "lon": -120.698,
+     "ncei_runup_id": 19266,
+     "obs_m": 0.1,
+     "station": "46412"
+    },
+    {
+     "lat": -8.489,
+     "location": "D51406 BPR, SOUTHEAST OF HAWAII",
+     "lon": -125.006,
+     "ncei_runup_id": 19166,
+     "obs_m": 0.18,
+     "station": "51406"
+    },
+    {
+     "lat": 19.634,
+     "location": "D51407 BPR, SE OF HONOLULU, HI",
+     "lon": -156.507,
+     "ncei_runup_id": 19053,
+     "obs_m": 0.31,
+     "station": "51407"
+    },
+    {
+     "lat": -9.5044,
+     "location": "D51425 BPR, 370 NM NW OF APIA",
+     "lon": -176.2297,
+     "ncei_runup_id": 19263,
+     "obs_m": 0.14,
+     "station": "51425"
+    },
+    {
+     "lat": 11.575,
+     "location": "D52402 BPR, 790 NM NW OF KWAJALEIN",
+     "lon": 154.588,
+     "ncei_runup_id": 19054,
+     "obs_m": 0.11,
+     "station": "52402"
+    },
+    {
+     "lat": 4.052,
+     "location": "D52403 BPR, 430 NM SW OF TRUK",
+     "lon": 146.592,
+     "ncei_runup_id": 19237,
+     "obs_m": 0.13,
+     "station": "52403"
+    },
+    {
+     "lat": 12.881,
+     "location": "D52405 BPR, GUAM",
+     "lon": 132.333,
+     "ncei_runup_id": 19233,
+     "obs_m": 0.07,
+     "station": "52405"
+    },
+    {
+     "lat": -5.2936,
+     "location": "D52406 BPR, HONIARA",
+     "lon": 165.0018,
+     "ncei_runup_id": 19250,
+     "obs_m": 0.2,
+     "station": "52406"
+    },
+    {
+     "lat": -15.8,
+     "location": "D55012 BPR, CORAL SEA",
+     "lon": 158.5,
+     "ncei_runup_id": 19262,
+     "obs_m": 0.04,
+     "station": "55012"
+    },
+    {
+     "lat": -14.8001,
+     "location": "D55023 BPR, ETD CORAL SEA",
+     "lon": 153.5797,
+     "ncei_runup_id": 19261,
+     "obs_m": 0.04,
+     "station": "55023"
+    }
+   ],
+   "darts_v1": [],
+   "date": "2011-03-11",
+   "dist_to_basis_km": 3.4,
+   "eq_depth_km": 29,
+   "hawaii": [
+    {
+     "gauge": "coops:1617760",
+     "location": "HILO, HAWAII, HI",
+     "ncei_runup_id": 19035,
+     "obs_m": 1.33,
+     "zone": "HI-HILO"
+    },
+    {
+     "gauge": "coops:1612340",
+     "location": "HONOLULU, OAHU, HI",
+     "ncei_runup_id": 19039,
+     "obs_m": 0.71,
+     "zone": "HI-HONOLULU"
+    },
+    {
+     "gauge": "coops:1615680",
+     "location": "KAHULUI, MAUI, HI",
+     "ncei_runup_id": 19037,
+     "obs_m": 2.0,
+     "zone": "HI-KAHULUI"
+    },
+    {
+     "gauge": "coops:1617433",
+     "location": "KAWAIHAE, HAWAII, HI",
+     "ncei_runup_id": 19036,
+     "obs_m": 1.04,
+     "zone": "HI-KAWAIHAE"
+    },
+    {
+     "gauge": "coops:1611400",
+     "location": "NAWILIWILI, KAUAI, HI",
+     "ncei_runup_id": 19034,
+     "obs_m": 0.88,
+     "zone": "HI-NAWILIWILI"
+    }
+   ],
+   "lat": 38.297,
+   "location": "HONSHU ISLAND",
+   "lon": 142.373,
+   "mag": 9.1,
+   "max_water_height_m": 39.26,
+   "n_runups": 6429,
+   "ncei_id": 5413,
+   "non_interface": null,
+   "v1_event": "2011-03-11-tohoku"
+  },
+  {
+   "cause_code": 1,
+   "darts": [],
+   "darts_v1": [
+    {
+     "coverage": 0.992,
+     "lat": 44.401,
+     "lon": 155.653,
+     "noise_m": 0.0066,
+     "obs_m": 0.0268,
+     "roughness": 0.2,
+     "source": "data/v1/events/2025-12-08-aomori/dart/21419.json (V1 observed record)",
+     "station": "21419",
+     "usable": true,
+     "window_min": [
+      68,
+      198
+     ]
+    }
+   ],
+   "date": "2025-12-08",
+   "dist_to_basis_km": 5.1,
+   "eq_depth_km": 45,
+   "hawaii": [],
+   "lat": 41.003,
+   "location": "OFF NORTHEAST COAST HONSHU",
+   "lon": 142.171,
+   "mag": 7.6,
+   "max_water_height_m": 0.7,
+   "n_runups": 19,
+   "ncei_id": 6078,
+   "non_interface": null,
+   "v1_event": "2025-12-08-aomori"
+  }
+ ],
+ "schema": "tsunamisim-v2-ncei-record/1",
+ "selection": {
+  "cause": "earthquake (causeCode 1) or earthquake and landslide (causeCode 3)",
+  "darts": "typeMeasurementId 3 (deep-ocean gauge), station number from the location name",
+  "hawaii": "typeMeasurementId 2 (tide gauge), area HI, the five V1 Hawaii zone gauges",
+  "max_dist_to_basis_km": 100.0,
+  "min_magnitude": 7.5,
+  "min_year": 1952,
+  "validity": 4
+ },
+ "source": {
+  "api": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis",
+  "licence": "Public domain (U.S. Government work): NOAA National Centers for Environmental Information (NCEI), Global Historical Tsunami Database, doi:10.7289/V5PN93H7",
+  "pins": {
+   "events_0_p1.json": {
+    "bytes": 46992,
+    "sha256": "f76a5b40d0eccea93ca0081c33d30bb6e796b8bb865feec712239a897b534b7d",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/events?minLatitude=32&maxLatitude=45&minLongitude=137&maxLongitude=148&minYear=1952&itemsPerPage=200&page=1"
+   },
+   "runups_1898_p1.json": {
+    "bytes": 9238,
+    "sha256": "c938d97ebf9293c82eff78bec67c6597b30f14f809c87bdffd814544b8e69c22",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=1898&itemsPerPage=200&page=1"
+   },
+   "runups_2000_p1.json": {
+    "bytes": 89377,
+    "sha256": "2b5c44f9ff7319c1c5b77221633cc9444c65c3a281b6e35e480e91352b0d4d7d",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=2000&itemsPerPage=200&page=1"
+   },
+   "runups_2000_p2.json": {
+    "bytes": 58934,
+    "sha256": "cc58282b87799adcd55a01cb39268162aebacad1fd472618a496bb081d763665",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=2000&itemsPerPage=200&page=2"
+   },
+   "runups_2105_p1.json": {
+    "bytes": 13865,
+    "sha256": "a5ef88dffce3124cc897b8b2d1e42aee0b8d7c3584361bb41fba7e80e5df41b7",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=2105&itemsPerPage=200&page=1"
+   },
+   "runups_2235_p1.json": {
+    "bytes": 6231,
+    "sha256": "3300e9db6f861c67a00ccfdeaa5191006d8a4267adb2782433c5f9fb4d48a1ba",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=2235&itemsPerPage=200&page=1"
+   },
+   "runups_2438_p1.json": {
+    "bytes": 4827,
+    "sha256": "7992bca157e7c9706d41901a90cc75d19e92e93e5702a2789f46f0011875e8da",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=2438&itemsPerPage=200&page=1"
+   },
+   "runups_5413_p1.json": {
+    "bytes": 109465,
+    "sha256": "d3c5b3f443cd7d9256189f9de9f0bf96ba5fc7c1dd21000933ab65ab93b8f69c",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=1"
+   },
+   "runups_5413_p10.json": {
+    "bytes": 96654,
+    "sha256": "9643ab857442566f63da469656c4baf83880a1c94630e19dfd7c92a4dc8cbfc7",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=10"
+   },
+   "runups_5413_p11.json": {
+    "bytes": 96706,
+    "sha256": "8e647d96d191e8a7da377e055b4fd98fcb92fc4d1157c55ba5cd68b2f5d78cb2",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=11"
+   },
+   "runups_5413_p12.json": {
+    "bytes": 96734,
+    "sha256": "afb9929c8854322c1dd8f7e6e2def3df6d251322025950fe1345c73d495a3d87",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=12"
+   },
+   "runups_5413_p13.json": {
+    "bytes": 96840,
+    "sha256": "dcb6b4613087d302388b9746f8651e4343b00e4663d0d3631536c23b033c918f",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=13"
+   },
+   "runups_5413_p14.json": {
+    "bytes": 96503,
+    "sha256": "db1e842335220c4ecc55afe36962092a988cbc68abb15149c68f2e2373368f11",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=14"
+   },
+   "runups_5413_p15.json": {
+    "bytes": 96571,
+    "sha256": "ea3ce8e7c141e13d954a5cddb5e9c21e379ad93a68cb2396434899bf7a2a2a00",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=15"
+   },
+   "runups_5413_p16.json": {
+    "bytes": 96643,
+    "sha256": "77a4b572fd0f03eb7ae0749d79816f1eb77809d6da47f47c4f2d7caece017d22",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=16"
+   },
+   "runups_5413_p17.json": {
+    "bytes": 96681,
+    "sha256": "f78c185d38d1b420898d2e81de2d8a0641ae71643924ac789bf1783de648bca4",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=17"
+   },
+   "runups_5413_p18.json": {
+    "bytes": 96673,
+    "sha256": "f0ba4f812696b387009d05a8711b4c5f272f3ebee7210d3cd3578b89309a5d65",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=18"
+   },
+   "runups_5413_p19.json": {
+    "bytes": 96850,
+    "sha256": "15a9a5c405d6312c65f956a39ec16dcb186d21257157e459305909239c4a3595",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=19"
+   },
+   "runups_5413_p2.json": {
+    "bytes": 101869,
+    "sha256": "1006802508c05b5d44acba2b75b74570a43eef06d5f8cf8a5d2aeeb0516adb51",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=2"
+   },
+   "runups_5413_p20.json": {
+    "bytes": 96777,
+    "sha256": "6cb56d2d6c7166ce23cc874c7f942081662e87d6681a41bb9aeb20655af34316",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=20"
+   },
+   "runups_5413_p21.json": {
+    "bytes": 96777,
+    "sha256": "2e090332340182febb77a0f5b9dfdec22ec3ad248b6582620d59d21fd0e70a92",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=21"
+   },
+   "runups_5413_p22.json": {
+    "bytes": 96834,
+    "sha256": "aa3c00a9d7dd0d57422211d5b60934be51d18896ec03ea8dbba0b19526549a6a",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=22"
+   },
+   "runups_5413_p23.json": {
+    "bytes": 96822,
+    "sha256": "7be24aa0917aef3f1883ccd45bc67b17ec82962b832166c78e8b8af2be685ae4",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=23"
+   },
+   "runups_5413_p24.json": {
+    "bytes": 96571,
+    "sha256": "2c8fd39762d92b87c3ae86e36ac78470635820c4b8ec7933d4ff1f75f4b654a2",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=24"
+   },
+   "runups_5413_p25.json": {
+    "bytes": 96561,
+    "sha256": "04f02467d65fa23fdf3ad637bfc475cc588e695b908d3c6e91793ac5d90af96e",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=25"
+   },
+   "runups_5413_p26.json": {
+    "bytes": 96094,
+    "sha256": "eebe78599d6d4c326fea339e6920f595966b232eaf5c2aa8bd59c0fdabd048ed",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=26"
+   },
+   "runups_5413_p27.json": {
+    "bytes": 96772,
+    "sha256": "bb77b18425b1534ee1556313da30ffba5510fc9c59d8cdeb548899aecc3c4ab0",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=27"
+   },
+   "runups_5413_p28.json": {
+    "bytes": 97178,
+    "sha256": "c8297add65e5391e5de10aba3ea681f308c63a1143a1ffee5ba08164a9835cfc",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=28"
+   },
+   "runups_5413_p29.json": {
+    "bytes": 92911,
+    "sha256": "30c36145ac651e0f2d7d68220456cf4e67bfea8da9f02cb0fb7a98c302bc328a",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=29"
+   },
+   "runups_5413_p3.json": {
+    "bytes": 96807,
+    "sha256": "f173b23fc257790e6416d2151df9caffcfc226911cd764b6d4e99e4f0d69736b",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=3"
+   },
+   "runups_5413_p30.json": {
+    "bytes": 92575,
+    "sha256": "2b1b05c940809bfaba49e26b697fe561dd0660b54e55d7eb4ff2c5ee732289a2",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=30"
+   },
+   "runups_5413_p31.json": {
+    "bytes": 97667,
+    "sha256": "4d3ec5a683acb05f912886a5ed5a78665de813404c4ed74aa8d400438f7ac035",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=31"
+   },
+   "runups_5413_p32.json": {
+    "bytes": 103915,
+    "sha256": "33501a91456f14900a1d27a191493dcbee3e7a8e940c14350770dfc903a31ad0",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=32"
+   },
+   "runups_5413_p33.json": {
+    "bytes": 14318,
+    "sha256": "c6aefa14d61582a47d5034ea9139a0a51522351f674ebbea2f26b8920199814b",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=33"
+   },
+   "runups_5413_p4.json": {
+    "bytes": 96823,
+    "sha256": "cc0aa1f1eebd5a6bd641a8f2566bfa22d8f8de0be9fb04165effab612b80b081",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=4"
+   },
+   "runups_5413_p5.json": {
+    "bytes": 96847,
+    "sha256": "0273427ed35020e3792e84e76afd2ce077c08ba1f6d2c070233b3ec0449f4dc4",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=5"
+   },
+   "runups_5413_p6.json": {
+    "bytes": 96646,
+    "sha256": "4f0b257959b035375377282f8f90b78c01a6670e767f74c3c2497295aba19708",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=6"
+   },
+   "runups_5413_p7.json": {
+    "bytes": 96610,
+    "sha256": "201420280841e3790a31758dc33788a7e3ebb8c625d6e8d818f12e12064300fc",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=7"
+   },
+   "runups_5413_p8.json": {
+    "bytes": 96464,
+    "sha256": "74ba4ba814536c84e45fddbedfc13dd8720e5668cce22b7c0c00e4771130b977",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=8"
+   },
+   "runups_5413_p9.json": {
+    "bytes": 96506,
+    "sha256": "2e3a7ef0e949329568af3170c76dfd02dbd69ed0c8a4d1c07ba1f7b114123cc3",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5413&itemsPerPage=200&page=9"
+   },
+   "runups_6078_p1.json": {
+    "bytes": 10321,
+    "sha256": "5a72ff38c427e12d75c03a67b8dec21fd0eecd7eb8e8df1b8f7e46568fc884b0",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=6078&itemsPerPage=200&page=1"
+   }
+  },
+  "query": {
+   "events": [
+    {
+     "maxLatitude": 45,
+     "maxLongitude": 148,
+     "minLatitude": 32,
+     "minLongitude": 137,
+     "minYear": 1952
+    }
+   ],
+   "runups": "tsunamiEventId=<id>"
+  }
+ },
+ "zone": "japan_trench"
+}

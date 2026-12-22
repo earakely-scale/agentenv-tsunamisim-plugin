@@ -1,0 +1,67 @@
+{
+ "basis": {
+  "path": "data/v2/faults/cascadia_zone.json",
+  "sha256": "c46bb85b003842e7dd0d1b4b024ba14db95007534fac85dc0fe1ecc6e859e3a8"
+ },
+ "check": {
+  "parts_pack_sha256": true,
+  "read_back_rows_identical": true,
+  "same_receivers_and_t_s": true
+ },
+ "config": {
+  "basis": "cascadia_zone",
+  "coarsen": 1,
+  "coriolis": true,
+  "courant": 0.8,
+  "grid_path": null,
+  "h_wall": 10.0,
+  "hours": 36.0,
+  "margin_deg": 3.0,
+  "out_dt_s": 60.0,
+  "speed_factor": 0.985,
+  "zone": "cascadia"
+ },
+ "greens_version": "v2-greens-0.1",
+ "grid_sha256": "cfc8cc44a41c04ee2faa3ffe47c2e29c161915dc19f4cb3c3a10c5e8608e1f49",
+ "grid_tag": "pacific_4m",
+ "note": "the parts' packs stacked in along-strike order (scripts/v2_m3_zone_store.py); each part passed its own superposition and integrity gates (data/v2/greens/<part>_pacific_4m_36h_gate.json and _manifest.json); no new unit run",
+ "pack": {
+  "bytes": 1463838045,
+  "n_units": 936,
+  "path": "raw/v2/greens/cascadia_zone_pacific_4m_36h/greens.npz",
+  "sha256": "19c4d319308d1db1a19e5d83ee52cf8aa3339175795522a1e4ecded7f7528fae"
+ },
+ "parts": [
+  {
+   "grid_sha256": "cfc8cc44a41c04ee2faa3ffe47c2e29c161915dc19f4cb3c3a10c5e8608e1f49",
+   "integrity_pass": true,
+   "n_units": 720,
+   "pack_bytes": 1127223001,
+   "pack_sha256": "1b21e6d14ea23323eeeea9c612d58822c0de045910cce98080d84ee171824db5",
+   "receivers_sha256": "2aa883d70c91ac9004f4bc916a2c74b23e84c04159f2cd34d8b68204fdecbe2e",
+   "solver_version": "v2-linear-0.2",
+   "tag": "cascadia_r20_pacific_4m_36h",
+   "unit_offset": 0
+  },
+  {
+   "grid_sha256": "cfc8cc44a41c04ee2faa3ffe47c2e29c161915dc19f4cb3c3a10c5e8608e1f49",
+   "integrity_pass": true,
+   "n_units": 216,
+   "pack_bytes": 336619654,
+   "pack_sha256": "5d675e59f7b6a7652ffaaf812035d417f688807c6ea10257c2f1c25b49196d3f",
+   "receivers_sha256": "2aa883d70c91ac9004f4bc916a2c74b23e84c04159f2cd34d8b68204fdecbe2e",
+   "solver_version": "v2-linear-0.2",
+   "tag": "cascadia_north_r18_pacific_4m_36h",
+   "unit_offset": 720
+  }
+ ],
+ "receivers": {
+  "hash": "5b65057744a4637e19820420334dc600a66130890ad46686e25e23ee801c0554",
+  "path": "data/v2/greens/receivers_pacific_4m.json",
+  "sha256": "2aa883d70c91ac9004f4bc916a2c74b23e84c04159f2cd34d8b68204fdecbe2e"
+ },
+ "schema": "tsunamisim-v2-greens-manifest/1",
+ "solver_version": "v2-linear-0.2",
+ "zone": "cascadia",
+ "zone_of_parts": true
+}

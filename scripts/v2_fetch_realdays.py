@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Real-day pool for the Kuril-Kamchatka slice (docs/v2/realworld.md, section 1), built with V1's fetch code.
+"""Real-day pool for the Kuril-Kamchatka slice (docs/v2/realworld.md, section 1), built with V1's fetch code, and
+the DARTs of the other zones (``--zone``; M3).
 
 Stages (run in order; each is idempotent and caches raw downloads under raw/v2/realdays/, git-ignored):
 
@@ -18,7 +19,15 @@ http_get), tsunamisim_core.dart (parse, clean, merge, event-mode episodes, relea
 scripts/fetch_sealevel.py (URLs, file naming, http_get, raw parsing, sensor choice, gauge_series: the V1 gauge file
 arrays raw and tide_agent for any origin). IOC SLSMF data are CC BY-NC 4.0 (nc: true), as in V1.
 
+Other zones (``--zone japan_trench`` etc.): the blocks (pool.json) and the 62 gauges are the same for every zone;
+only the DARTs depend on the zone. ``stations --zone Z`` takes Z's zone points from its basis (every unit source's
+centre, so the 9,000 km is measured from the nearest unit source) and writes data/v2/realdays/stations_<Z>.json;
+``fetch --zone Z --darts-only`` downloads the DART yearly files it needs (the gauge files are the pool's);
+``build --zone Z --darts-only`` runs the DART part of the block build and the DART noise gate ->
+raw/v2/realdays/blocks_<Z>/, data/v2/realdays/noise_gate_<Z>.json and manifest_<Z>.json (DART files only).
+
 Usage: .venv/bin/python -I scripts/v2_fetch_realdays.py pool|stations|fetch|build [--blocks id,..] [--offline]
+       [--zone Z] [--darts-only]
 """
 from __future__ import annotations
 
@@ -60,6 +69,42 @@ NDBC_LICENCE = "Public domain (U.S. Government work; NOAA NDBC)"
 # Pacific), 52 (W Pacific), 54-56 (SW Pacific). The V2 solver domain is the Pacific (docs/v2/solver.md); the Indian
 # Ocean (23) and Atlantic/Gulf (41, 42, 44) stations within 9,000 km great-circle get no signal from it.
 PACIFIC_WMO_BLOCKS = ("21", "32", "43", "46", "51", "52", "54", "55", "56")
+
+
+KURIL = "kuril_kamchatka"
+
+
+def zone_name(args) -> str:
+    return getattr(args, "zone", None) or KURIL
+
+
+def stations_path(zone: str = KURIL) -> Path:
+    """The zone's stations file: Kuril-Kamchatka's is stations.json, every other zone's stations_<zone>.json."""
+    return OUT / ("stations.json" if zone == KURIL else f"stations_{zone}.json")
+
+
+def out_name(stem: str, zone: str = KURIL) -> Path:
+    return OUT / (f"{stem}.json" if zone == KURIL else f"{stem}_{zone}.json")
+
+
+def blocks_dir(zone: str = KURIL) -> Path:
+    return RAW / ("blocks" if zone == KURIL else f"blocks_{zone}")
+
+
+def zone_points(zone: str) -> list[tuple[float, float]]:
+    """Kuril-Kamchatka: the six points along its trench (realday.ZONE_POINTS). Any other zone: the centre of every
+    unit source of its basis (the basis its prior parameter file names), so a DART's distance is to the nearest unit
+    source."""
+    if zone == KURIL:
+        return [tuple(p) for p in R.ZONE_POINTS]
+    from tsunamisim_v2 import faults, prior
+    b = prior.load_params(zone).get("basis")
+    basis = faults.load_basis(Path(b).stem if b else zone)
+    return [(float(u.lat), float(u.lon)) for u in basis.sources]
+
+
+def zone_distance_km(points: list[tuple[float, float]], lat: float, lon: float) -> float:
+    return min(R.haversine_km(a, b, lat, lon) for a, b in points)
 
 
 def write_json(path: Path, obj) -> None:
@@ -147,6 +192,8 @@ def cmd_stations(args) -> None:
 
     with cf.ThreadPoolExecutor(FD.WORKERS) as ex:
         metas = list(ex.map(meta, cands))
+    zone = zone_name(args)
+    points = zone_points(zone)
     darts = []
     for m in metas:
         pos = [(d["lat"], d["lon"]) for d in m.get("deployments", [])
@@ -156,7 +203,7 @@ def cmd_stations(args) -> None:
             pos.append((m["current"]["lat"], m["current"]["lon"]))
         if not pos:
             continue
-        dmin = min(R.zone_distance_km(a, b) for a, b in pos)
+        dmin = min(zone_distance_km(points, a, b) for a, b in pos)
         if dmin > R.DART_RADIUS_KM:
             continue
         owner = m.get("owner", "unknown")
@@ -166,14 +213,21 @@ def cmd_stations(args) -> None:
                       round(dmin, 1), "years": sorted(y for y in hist[m["station"]] if y in years),
                       "current": m.get("current"), "deployments": m.get("deployments", []), "licence": lic,
                       "nc": False})
-    write_json(OUT / "stations.json", {
-        "zone": R.ZONE_ID, "zone_points": [list(p) for p in R.ZONE_POINTS], "dart_radius_km": R.DART_RADIUS_KM,
-        "dart_rule": "a Pacific NDBC DART (WMO block in PACIFIC_WMO_BLOCKS) with a historical yearly file in "
-                     "2016-2025 and a deployment (or NDBC current) position within 9,000 km of the nearest zone "
-                     "point",
-        "pacific_wmo_blocks": list(PACIFIC_WMO_BLOCKS),
-        "darts": darts, "gauges": _gauges()})
-    print(f"[realdays] {len(darts)} DARTs, {len(_gauges())} gauges")
+    doc = {"zone": R.ZONE_ID if zone == KURIL else zone, "dart_radius_km": R.DART_RADIUS_KM,
+           "dart_rule": "a Pacific NDBC DART (WMO block in PACIFIC_WMO_BLOCKS) with a historical yearly file in "
+                        "2016-2025 and a deployment (or NDBC current) position within 9,000 km of the nearest zone "
+                        "point",
+           "pacific_wmo_blocks": list(PACIFIC_WMO_BLOCKS),
+           "darts": darts, "gauges": _gauges()}
+    if zone == KURIL:
+        doc["zone_points"] = [list(p) for p in R.ZONE_POINTS]
+    else:
+        doc["zone_points_rule"] = ("every unit source's centre of the zone's basis (data/v2/prior/" + zone +
+                                   ".json names it): the distance is to the nearest unit source")
+        doc["zone_points_n"] = len(points)
+        doc["candidates"] = len(cands)
+    write_json(stations_path(zone), doc)
+    print(f"[realdays] {zone}: {len(darts)} DARTs, {len(_gauges())} gauges -> {stations_path(zone)}")
 
 
 # ---------------------------------------------------------------------------------------------------------- fetch
@@ -233,7 +287,7 @@ def dart_files(st: str, years: list[int]) -> list[tuple[str, Path]]:
 
 def cmd_fetch(args) -> None:
     blocks = _selected_blocks(args)
-    st = json.loads((OUT / "stations.json").read_text())
+    st = json.loads(stations_path(zone_name(args)).read_text())
     if not args.gauges_only:
         jobs = []
         for d in st["darts"]:
@@ -406,13 +460,13 @@ def _gate_dart(rows: list, origin: float) -> dict | None:
     return out
 
 
-def build_block(block: dict, st: dict) -> dict:
+def build_block(block: dict, st: dict, darts_only: bool = False, out_dir: Path | None = None) -> dict:
     _install_caches()
     s = block_start(block)
     res = {"block_id": block["block_id"], "gauges": {}, "darts": {}}
     arrays = {}
     # gauges: per anchor day, V1's arrays at origin = day 12:00 UTC; mask = finite raw on that grid
-    for g in st["gauges"]:
+    for g in ([] if darts_only else st["gauges"]):
         gid = g["gauge_id"]
         days = []
         for k, day in enumerate(block["days"]):
@@ -447,16 +501,16 @@ def build_block(block: dict, st: dict) -> dict:
             "retrieved_15s_blocks": [[iso(a), iso(b)] for a, b in blocks15 if b >= t0 and a <= t1],
             "retrieved_1min_blocks": [[iso(a), iso(b)] for a, b in blocks1 if b >= t0 and a <= t1],
             "days": days}
-    p = RAW / "blocks" / f"{block['block_id']}.npz"
+    p = (out_dir or RAW / "blocks") / f"{block['block_id']}.npz"
     p.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(p, **{k: arrays[k] for k in sorted(arrays)})
     res["masks_npz"] = {"path": str(p.relative_to(ROOT)), "sha256": sha256_file(p)}
     return res
 
 
-def _raw_manifest(blocks: list[dict], st: dict) -> list[dict]:
+def _raw_manifest(blocks: list[dict], st: dict, darts_only: bool = False) -> list[dict]:
     rows = []
-    for b in blocks:
+    for b in ([] if darts_only else blocks):
         bdir = FS.RAW / b["block_id"]
         for p in sorted(bdir.glob("*.json.gz")):
             name = p.name
@@ -515,60 +569,78 @@ def summarise_gate(results: list[dict]) -> dict:
     return out
 
 
-def _build_cached(b: dict) -> dict:
-    st = json.loads((OUT / "stations.json").read_text())
-    r = build_block(b, st)
-    (RAW / "blocks" / f"{b['block_id']}.json").write_text(json.dumps(r, sort_keys=True) + "\n")
+def _build_cached(b: dict, zone: str = KURIL, darts_only: bool = False) -> dict:
+    st = json.loads(stations_path(zone).read_text())
+    r = build_block(b, st, darts_only=darts_only, out_dir=blocks_dir(zone))
+    (blocks_dir(zone) / f"{b['block_id']}.json").write_text(json.dumps(r, sort_keys=True) + "\n")
     return r
 
 
 def cmd_build(args) -> None:
     blocks = _selected_blocks(args)
-    st = json.loads((OUT / "stations.json").read_text())
-    todo = [b for b in blocks if args.rebuild or not (RAW / "blocks" / f"{b['block_id']}.json").exists()]
+    zone = zone_name(args)
+    darts_only = bool(args.darts_only)
+    if zone != KURIL and not darts_only:
+        raise SystemExit("build --zone: only --darts-only (the gauges and blocks are the pool's, built with the "
+                         "Kuril-Kamchatka stations)")
+    st = json.loads(stations_path(zone).read_text())
+    bdir = blocks_dir(zone)
+    todo = [b for b in blocks if args.rebuild or not (bdir / f"{b['block_id']}.json").exists()]
     # blocks are independent (each writes its own files), so they are built in parallel processes
+    job = functools.partial(_build_cached, zone=zone, darts_only=darts_only)
     with cf.ProcessPoolExecutor(max_workers=max(1, args.workers)) as ex:
-        for i, r in enumerate(ex.map(_build_cached, todo)):
+        for i, r in enumerate(ex.map(job, todo)):
             print(f"[realdays] built {r['block_id']} ({i + 1}/{len(todo)})", flush=True)
-    results = [json.loads((RAW / "blocks" / f"{b['block_id']}.json").read_text()) for b in blocks]
+    results = [json.loads((bdir / f"{b['block_id']}.json").read_text()) for b in blocks]
     if args.blocks or args.first:
         if args.write_partial:
-            write_outputs(blocks, results, st, partial=True)
+            write_outputs(blocks, results, st, partial=True, zone=zone, darts_only=darts_only)
         else:
             print(json.dumps(summarise_gate(results), indent=1))
         return
-    write_outputs(blocks, results, st)
+    write_outputs(blocks, results, st, zone=zone, darts_only=darts_only)
 
 
-def write_outputs(blocks: list[dict], results: list[dict], st: dict, partial: bool = False) -> None:
-    """noise_gate.json and manifest.json for the given built blocks (the whole pool unless ``partial``)."""
+def write_outputs(blocks: list[dict], results: list[dict], st: dict, partial: bool = False, zone: str = KURIL,
+                  darts_only: bool = False) -> None:
+    """noise_gate.json and manifest.json for the given built blocks (the whole pool unless ``partial``); for another
+    zone (DARTs only), noise_gate_<zone>.json and manifest_<zone>.json."""
     gate = summarise_gate(results)
+    if darts_only:
+        gate.pop("gauge", None)
     head = {"partial": {"n_blocks_built": len(blocks), "n_blocks_pool": len(load_pool()),
                         "note": "interim: the blocks whose downloads had completed; a full build rewrites this"}} \
         if partial else {}
-    write_json(OUT / "noise_gate.json", dict(head, definition=GATE, result=gate,
-                                             blocks={r["block_id"]: r["masks_npz"] for r in results}))
+    extra = {"zone": zone, "gauges": "the pool's (data/v2/realdays/noise_gate.json): the same 62 gauges and blocks "
+                                     "for every zone"} if darts_only else {}
+    write_json(out_name("noise_gate", zone), dict(head, definition=GATE, result=gate, **extra,
+                                                  blocks={r["block_id"]: r["masks_npz"] for r in results}))
     cov = {}
     for r in results:
         for gid, days in r["gauges"].items():
             cov.setdefault(gid, []).extend(d["coverage_day"] if d else 0.0 for d in days)
         for sid, v in r["darts"].items():
             cov.setdefault(f"dart:{sid}", []).append(v["coverage_15min"])
-    rows = _raw_manifest(blocks, st)
+    rows = _raw_manifest(blocks, st, darts_only)
     sources = {}
     for r in rows:
         sources.setdefault(r["source"], {"licence": set(), "nc": r["nc"], "stored": r["stored"]})["licence"].add(
             r["licence"])
     sources = {k: dict(v, licence=sorted(v["licence"])) for k, v in sorted(sources.items())}
-    header = dict(head, note="raw downloads of the real-day pool (git-ignored under raw/v2/realdays/); IOC SLSMF "
-                             "files are CC BY-NC 4.0 (nc: true). Masks: raw/v2/realdays/blocks/<block>.npz (packed "
-                             "bits). DART licences per station: data/v2/realdays/stations.json.",
-                  sources=sources, coverage_mean={k: round(float(np.mean(v)), 3) for k, v in sorted(cov.items())},
+    note = ("raw downloads of the real-day pool (git-ignored under raw/v2/realdays/); IOC SLSMF files are CC BY-NC "
+            "4.0 (nc: true). Masks: raw/v2/realdays/blocks/<block>.npz (packed bits). DART licences per station: "
+            "data/v2/realdays/stations.json.")
+    if darts_only:
+        note = (f"zone {zone}: the NDBC DART yearly files of its stations (git-ignored under "
+                f"raw/v2/realdays/dart/historical/). The gauge files are the pool's, listed in "
+                f"data/v2/realdays/manifest.json. Masks: {blocks_dir(zone).relative_to(ROOT)}/<block>.npz. DART "
+                f"licences per station: {stations_path(zone).relative_to(ROOT)}.")
+    header = dict(head, note=note, sources=sources, coverage_mean={k: round(float(np.mean(v)), 3) for k, v in sorted(cov.items())},
                   columns=["source", "path", "url", "bytes", "sha256"])
     text = json.dumps(header, indent=1, sort_keys=True)[:-2]
     lines = [json.dumps([r["source"], r["path"], r["url"], r["bytes"], r["sha256"]]) for r in rows]
     text += ',\n "files": [\n  ' + ",\n  ".join(lines) + "\n ]\n}\n"
-    (OUT / "manifest.json").write_text(text)
+    out_name("manifest", zone).write_text(text)
     print(json.dumps(gate, indent=1))
 
 
@@ -583,6 +655,8 @@ def main() -> int:
     ap.add_argument("--rebuild", action="store_true")
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--write-partial", action="store_true", help="with --blocks: write the outputs for those blocks")
+    ap.add_argument("--zone", default=KURIL, help="the zone (a prior parameter file's name, e.g. japan_trench) whose "
+                                                  "DARTs to list, fetch or gate")
     args = ap.parse_args()
     {"pool": cmd_pool, "stations": cmd_stations, "fetch": cmd_fetch, "build": cmd_build}[args.cmd](args)
     return 0
