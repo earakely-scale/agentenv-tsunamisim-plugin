@@ -25,11 +25,16 @@ Each item must be true. If one is not, stop.
       Each season directory has `root/`, `oracle/` (or `refined/`), `rows/`, `report.json` and `sbc.json`, and none
       is a dry run (`report.json` `label` is `season`).
 - [ ] **Gates.** For every season: `report.json` `gate.pass` is true (ρ(R3) ≥ 0.25), and `sbc.json`
-      `reliability.pass` is true.
+      `reliability.pass` is true, or the maintainer has decided what the release says about a miss. For V2
+      (2026-12-22): three seasons miss the SBC gate, and they are released with the miss disclosed and fixed in a
+      follow-up (`docs/v2/oracle.md`, "The release seasons: the SBC gate and late p − hit"); a judged decile outside
+      ±0.06 would have gone back to the maintainer first.
 - [ ] **The oracle's cost check** (`report.json` `cost_calibration.bayes`) is understood and the maintainer has
       decided what the release says about it (it is not honest on m2r1; `docs/v2/oracle.md`).
 - [ ] **The magnitude-stream re-test** on M ≥ 7 events after 2026-12-01 is done (PLAN decision 12).
-- [ ] **Model runs** on every season with the current prompt and presentation (`p6-v2t1` and
+- [ ] **Model runs** on the seasons whose entry in `hub/v2/release.json` lists `model_runs` (for V2, `m2r2` only:
+      five episodes per model, `pick --strata` with two threat, two advisory and one null; the maintainer's decision
+      of 2026-12-22), with the current prompt and presentation (`p6-v2t1` and
       `tsunamisim_v2.present.PRESENT_VERSION` as of the release: `score-logs` warns on another prompt, the Space
       builder on another prompt or presentation), each run folder named `runs/<S>-<tag>`, each scored:
       ```bash
