@@ -212,15 +212,16 @@ stand-ins:
 
 ## M3 zones
 
-Only a zone whose prior gate passed gets a catalogue (the safeguard; `docs/v2/prior.md`, "M3 results").
+Only a zone whose prior gate passed gets a catalogue (the safeguard; `docs/v2/prior.md`, "M3 results"), or one the
+maintainer accepted (Cascadia; `prior.md`, "Maintainer's decisions on M3").
 
 | Zone | Prior gate | Catalogue |
 |---|---|---|
 | Japan Trench | pass | **built**: `japan_trench_r18_pacific_4m_36h_n20000_s20261219`, nested to 160k |
 | Peru-Chile | pass | **built**: `peru_chile_r14_pacific_4m_36h_n20000_s20261219`, nested to 160k |
-| Tonga-Kermadec | fail | none |
-| Aleutians | fail | none |
-| Cascadia | not evaluable | none |
+| Aleutians | fail; **pass** in the re-run with zero heights censored (a rule written after the fail was seen) | **built** 2026-12-22: `aleutians_zone_pacific_4m_36h_n20000_s20261219`, nested to 160k (below) |
+| Cascadia | not evaluable; **accepted unchecked** by the maintainer | **built** 2026-12-22: `cascadia_zone_pacific_4m_36h_n20000_s20261219`, nested to 160k (below) |
+| Tonga-Kermadec | fail (also in the re-run) | none: left out of the release, deferred until after it |
 
 **Settings.** The code and settings are Kuril-Kamchatka's, on each zone's 4′ store and parameter file
 (`v2-prior-jt-0.1`, `v2-prior-pc-0.1`): n 20,000, seed 20261219, chunks of 250, the 46 V1 zones and V1's truth
@@ -356,3 +357,121 @@ each step with `--extend-from` n/2, then the `check` step at 160k.
   within its bound (the worst, 3.71 × 10⁻⁷, has a bound of 1.42 × 10⁻⁶). It is a tolerance taken from too small a
   sample, not a draw defect. The step and its tolerance are left as they ran, and the check files are committed as
   written.
+
+### Aleutians and Cascadia (2026-12-22)
+
+Built after the maintainer's decisions on M3. The Aleutians are a held-out zone and Cascadia a training zone.
+
+- **Cascadia's prior is unchecked against its own record.** The NCEI record holds no tsunami from an earthquake of
+  magnitude 7.5 or more within 100 km of the zone since 1952, so no gate could run. The prior is the family's (the
+  laws that pass at Kuril-Kamchatka, Japan Trench, Peru-Chile and the Aleutians), accepted on that evidence alone.
+- **The Aleutians' pass rests on a rule written after their fail was seen**: an NCEI 0.0 m height counts as censored
+  below 0.005 m (`prior.md`, "M3 re-runs"). Treating zero heights as missing would also pass.
+- **The station discrepancy is an extrapolation in both zones.** Its calibration data come from Kuril-Kamchatka,
+  Japan Trench and Peru-Chile events only (`docs/v2/oracle.md`, "Calibration"). These catalogues carry no
+  discrepancy (the physics catalogue never does), but their seasons' worlds and oracles will.
+
+**Settings.** As for Japan Trench and Peru-Chile: Kuril-Kamchatka's code and settings, the zone's store
+(`docs/v2/greens.md`, "M3 zones") and parameter file (`v2-prior-alu-0.1`, `v2-prior-cas-0.1`), n 20,000, seed
+20261219, chunks of 250, the 46 V1 zones and V1's truth conventions. Both zones are made of two bases, so
+`scripts/v2_build_catalogue.py` ran with `--basis aleutians_zone` or `--basis cascadia_zone` (a `ZoneBasis`; the zone
+rule of `prior.md`). They were built on box 3 from a `git archive` of bc5c071 (this code is unchanged since 69f26df),
+side by side with 30 workers each, 00:01Z–00:39Z: 20k, `check`, then 40k → 80k → 160k with `--extend-from` n/2,
+then `check` at 160k.
+
+| | Aleutians | Cascadia |
+|---|---|---|
+| Wall time at 20k | scenarios 3 s; ETAs 157 s (17,226 travel-time fields); outcomes 138 s; report 1 s; check 49 s | 3 s; 126 s (14,410 fields); 120 s; 1 s; 33 s |
+| `scenarios.npz` | 8,322,610 B, `a8dab2f4…6930` | 9,666,003 B, `0a32ec3a…5541` |
+| `etas.npz` | 3,430,990 B, `7ed2dcd2…ac01` | 2,989,511 B, `4f7a683f…4901` |
+| `outcomes.npz` | 15,505,372 B, `741b9e81…3ba0` | 13,354,177 B, `c864c8ab…6815` |
+| Exceedance, 10k against 20k | max \|ΔP\| 0.0048, max \|ΔP\|/SE 2.84, largest relative difference 0.114 over 70 cells with P ≥ 0.01 | 0.0032, 2.19, 0.144 over 45 cells |
+| No-data risk (de) at 2.5k / 5k / 10k / 15k / 20k | 12.35 / 10.34 / 9.72 / 9.74 / 9.99 | 7.67 / 7.41 / 7.70 / 8.16 / 8.09 |
+| Largest risk zones at 20k (de) | PH-MINDANAO 2.05, CL-TALCAHUANO 1.52, HI-KAHULUI 1.20 (48 % of the total) | PH-MINDANAO 5.30, JP-BOSO 0.83, HI-KAHULUI 0.83 (86 %) |
+| Mw | as Japan Trench and Peru-Chile (the magnitude draw does not depend on the basis) | the same |
+| Units per scenario | mean 52.5, median 24 | mean 62.7, median 25 |
+| Scenarios spanning the join of the two bases | 1,038 (5.2 %) | 2,766 (13.8 %) |
+| Windows past the series end | 0 | 0 |
+| Smallest P(≥ 0.3 m) of any zone | 0.005 (KI-KIRITIMATI) | 0.0003 (CR-QUEPOS) |
+
+**Largest exceedance probabilities at 20k**, P(Y ≥ 0.3 m) ± SE, with the median ETA. Every zone reads its truth
+gauge's receiver.
+
+| Aleutians | P(≥ 0.3 m) | P(≥ 1 m) | P(≥ 3 m) | ETA median |
+|---|---|---|---|---|
+| HI-KAHULUI | 0.314 ± 0.003 | 0.083 | 0.020 | 4.6 h |
+| HI-HILO | 0.296 ± 0.003 | 0.077 | 0.019 | 4.8 h |
+| PF-MARQUESAS | 0.246 ± 0.003 | 0.067 | 0.017 | 9.4 h |
+| CL-COQUIMBO | 0.223 ± 0.003 | 0.055 | 0.011 | 18.0 h |
+| CL-TALCAHUANO | 0.169 ± 0.003 | 0.046 | 0.009 | 18.5 h |
+| RU-KAMCHATKA | 0.165 ± 0.003 | 0.041 | 0.007 | 3.1 h |
+
+| Cascadia | P(≥ 0.3 m) | P(≥ 1 m) | P(≥ 3 m) | ETA median |
+|---|---|---|---|---|
+| HI-KAHULUI | 0.251 ± 0.003 | 0.056 | 0.009 | 5.3 h |
+| HI-HILO | 0.184 ± 0.003 | 0.041 | 0.006 | 5.3 h |
+| TO-TONGATAPU | 0.112 ± 0.002 | 0.020 | 0.002 | 11.7 h |
+| PH-MINDANAO | 0.111 ± 0.002 | 0.026 | 0.003 | 14.2 h |
+| PF-MARQUESAS | 0.098 ± 0.002 | 0.019 | 0.001 | 8.6 h |
+| RU-KAMCHATKA | 0.087 ± 0.002 | 0.016 | 0.001 | 7.6 h |
+
+None of V1's 46 forecast zones lies on the coast of Alaska, Canada or the US West Coast. The first zones reached are
+Kamchatka (median ETA 3.0 h) and Hawaii (4.6 h) from the Aleutians, and Hawaii (5.3 h) from Cascadia. The no-data
+risk is small (10.0 and 8.1 de at 20k, against 41.7 for Japan Trench and 22.3 for Peru-Chile). Cascadia's is mostly
+one zone: PH-MINDANAO, whose miss costs (`M_de` in `zones.json`) are among the largest of the 46 and whose waves
+reach 0.3 m in 11 % of scenarios.
+
+**Nested to 160k.** Each step's first n/2 rows of every data array in `scenarios.npz`, `etas.npz` and `outcomes.npz`
+are byte-identical to the smaller catalogue's (both zones, every step; the `meta` entries differ only in n).
+
+| Zone | N | Wall time: scenarios, ETAs, outcomes, report | New travel-time fields | No-data risk (de) | Change from N/2 | Max \|ΔP\| from N/2 | Largest P(≥ 0.3 m) | Windows past the end | `outcomes.npz` |
+|---|---|---|---|---|---|---|---|---|---|
+| Aleutians | 20k | (above) | 17,226 | 9.985 | +2.77 % from 10k | | HI-KAHULUI 0.314 ± 0.003 | 0 | `741b9e81…3ba0` |
+| | 40k | 5, 167, 166, 2 s | 17,215 | 10.149 | +1.64 % | 0.0060 | 0.308 ± 0.002 | 0 | `63481140…d7e0` |
+| | 80k | 9, 299, 318, 3 s | 30,187 | 10.194 | +0.45 % | 0.0015 | 0.309 ± 0.002 | 0 | `14dcd497…7421` |
+| | 160k | 16, 514, 361, 6 s | 48,927 | 10.047 | −1.44 % | 0.0009 | 0.309 ± 0.001 | 0 | `de76e698…a2a3` |
+| Cascadia | 20k | (above) | 14,410 | 8.094 | +5.17 % from 10k | | HI-KAHULUI 0.251 ± 0.003 | 0 | `c864c8ab…6815` |
+| | 40k | 6, 103, 123, 2 s | 14,402 | 8.101 | +0.09 % | 0.0036 | 0.248 ± 0.002 | 0 | `7b8a9c3d…43b4` |
+| | 80k | 7, 201, 232, 3 s | 22,402 | 8.130 | +0.36 % | 0.0021 | 0.248 ± 0.002 | 0 | `41e6ece7…b43a` |
+| | 160k | 18, 325, 466, 6 s | 31,200 | 7.980 | −1.84 % | 0.0016 | 0.249 ± 0.001 | 0 | `822548df…0285` |
+
+- **The no-data risk** (the stand-in) moves by up to 1.8 % per doubling from 40k on in both zones (Kuril-Kamchatka:
+  within ±1.02 % from 10k on). Cascadia's rests on rare PH-MINDANAO exceedances, so its estimate is noisier. The
+  Bayes-risk gate itself waits for the oracle.
+- **The `check` step:**
+  - redraws: identical; chunk 0 recomputed: identical; 46 of 46 zones on their truth gauge's receiver (at 20k and
+    160k);
+  - units per scenario at 160k: mean 51.9 and 61.9, medians 24 and 25;
+  - scenarios spanning the join at 160k: 8,196 (5.1 %) and 21,998 (13.7 %).
+
+  The M0 item records `"pass": false` at both sizes: 3.42 and 4.19 × 10⁻⁷ (Aleutians, 20k and 160k), 3.73 and
+  4.43 × 10⁻⁷ (Cascadia), against the 3 × 10⁻⁷ taken from `prior.md`. The cause is the one above, the slips' rounding
+  to 10⁻⁶ m. At 160k, 13 Aleutian and 3 Cascadia scenarios exceed 3 × 10⁻⁷ (Mw 7.50–7.66), and every scenario is
+  within its bound of 5 × 10⁻⁷ over its area-weighted mean slip (the worst have bounds of 1.80 and 1.44 × 10⁻⁶). The
+  check files are committed as written.
+- **What is committed:** the manifest and stability files of each N, and the 20k and 160k check files. The npz files
+  stay on box 3, under `/opt/tsunamisim/m3z/repo/raw/v2/catalogue/<tag>/`.
+
+### Season readiness of the M3 release zones (2026-12-22)
+
+Japan Trench, Peru-Chile, the Aleutians and Cascadia now have, without the oracle:
+
+- the physics catalogue nested to 160k, with its checks (above);
+- the real-day DART stations, downloads and DART noise gate (`docs/v2/realworld.md`, "M3 zones: real days per zone");
+- the generator's zone support and a 40-episode DRY RUN each, with cue counts (`realworld.md`, "M3 zones: generator
+  dry runs").
+
+What each still needs, in order, after v2-oracle-0.8 and v2-disc-3 are merged (the season recipe in
+`docs/v2/oracle.md`, "Commands", per zone):
+
+1. **The Bayes-risk gate** (2 %, `catalogue.bayes_risk_stability(oracle_risk, outcomes)`) and **the catalogue size
+   N**, from the catalogue-truth convergence run over 20k–160k (or the rule the oracle agent sets for all zones).
+2. **The zone-int oracle catalogue**: `v2_generate_season.py catalogue --catalogue-dir <160k dir> --store <store>
+   --zone-int data/v2/discrepancy/discrepancy.json --max-n N`, built with v2-disc-3, because the packed prior draws
+   use the gauge discrepancy.
+3. **The SBC and the headroom gate** on that catalogue's episodes.
+4. **The season**: `generate --mode catalogue --catalogue <oracle catalogue> --store <store> --dart-te`, 2,000
+   episodes with a private seed, then `merge` and the cue counts. The stations file is picked from the store's zone.
+5. **The disclosures** carried into the season's docs: Cascadia's prior unchecked; the Aleutians' pass after a rule
+   written post hoc; the discrepancy extrapolated to the Aleutians and Cascadia; Peru-Chile's three DARTs without a
+   receiver (32068, 32069 and 55042).

@@ -505,6 +505,59 @@ zone's own points:
   pool's Kuril-Kamchatka DART windows. The oracle applies them to every zone's DARTs unchanged. For the stations new
   to the pool (South America, mostly) that is an extrapolation, untested.
 
+### M3 zones: generator dry runs (2026-12-22)
+
+A DRY RUN of the season generator on each new release zone, to check that the zone support works and that no
+zone-specific cue appears. Generator v2-season-7 at commit 7f90e07 (current main, 88403e9, plus this branch's zone
+support), on boxes 3 and 5:
+
+- **Catalogue:** the first 1,000 rows of the zone's 20k physics catalogue, without zone-int (`catalogue --max-n 1000`).
+- **Run:** 40 episodes in catalogue mode, the local test seed 12345 (not a season seed), `--dry-run`, with
+  `V2_SKIP_ORACLE=1`: no oracle tables, which wait for v2-oracle-0.8 and the zone-int catalogue. The discrepancy is
+  v2-disc-2, and the stations are the zone's (`stations_<zone>.json`).
+- **Counts:** `scripts/v2_cue_counts.py --root <season>/root`.
+
+The magnitude draw does not depend on the basis, and the episode seeds draw the same catalogue rows, so the four
+zones play the same magnitudes (Mw 7.51–9.19, median 7.75) on different faults.
+
+| | Japan Trench | Peru-Chile | Aleutians | Cascadia |
+|---|---|---|---|---|
+| Wall time, 40 episodes (workers) | 126 s (12, beside the catalogue builds) | 47 s (20) | 130 s (12, beside them) | 76 s (12, beside them) |
+| DARTs per episode, median (range) | 24 (19–30) | 15 (9–18) | 27 (21–33) | 25 (17–30) |
+| DARTs dropped per episode: no receiver / no data that day | 1 / 15.5 | 3 / 11.6 | 2 / 17.0 | 2 / 18.2 |
+| Gauges per episode, median | 59 | 59 | 59 | 59 |
+
+Cue counts, set beside the Kuril-Kamchatka round 2 column of the table above (40 episodes, same generator code apart
+from the zone support):
+
+| Cue | Japan Trench (40) | Peru-Chile (40) | Aleutians (40) | Cascadia (40) | Kuril-Kamchatka, round 2 (40) |
+|---|---|---|---|---|---|
+| DART triggers on a flat record / of them in the first 30 min | 150 / 0 of 663 | 80 / 0 of 286 | 174 / 0 of 751 | 133 / 1 of 591 | 237 / 0 of 975 |
+| Triggers > 6 h after the origin, per DART-day | 0.35 | 0.25 | 0.32 | 0.25 | 0.58 |
+| Event-mode hours, median / q90 | 4.0 / 19.1 | 5.3 / 20.3 | 3.9 / 20.1 | 4.0 / 20.8 | 4.8 / 19.2 |
+| Burst starts at :00 / :15 / :30 / :45 (shares) | .25 / .27 / .22 / .26 | .28 / .31 / .22 / .19 | .21 / .29 / .27 / .22 | .22 / .28 / .25 / .25 | .21 / .28 / .29 / .22 |
+| Gauge records all on the 1-cm lattice before the origin | 0 of 2,309 | 0 of 2,309 | 0 of 2,309 | 0 of 2,309 | 0 (option B) |
+| ComCat: negative depths / depths below 5 km (any product) | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| First us release without an origin / no origin product | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| mww origin > 60 s before the first MT (episodes with an MT) | 14 of 36 | 14 of 34 | 21 of 36 | 18 of 38 | 13 of 34 |
+| MT centroid within 10 s of the hypocentre; lag q50 / q90 (s) | 36 of 98; 20 / 50 | 29 of 84; 22 / 51 | 44 of 93; 13 / 57 | 31 of 83; 22 / 79 | 31 of 94; 29 / 68 |
+| FF origin time date-only | 0 of 28 | 0 of 25 | 0 of 33 | 0 of 30 | 0 of 24 |
+| `at` outside Alaska: lat/lon > 1 decimal / depth not whole km | 4 / 0 of 34 | 8 / 0 of 34 | none outside Alaska | 8 / 0 of 37 | 1 / 0 of 35 |
+
+- **No zone-specific cue.** Every count is within what the Kuril-Kamchatka round 2 shows for the same generator, or
+  differs only by the zone's station geometry (fewer DARTs and triggers off South America).
+- **The MT centroid lag** is drawn from the row's magnitude only, the same in every zone. Its share within 10 s
+  (35–47 % here, 33 % in round 2, 17 % in real ComCat) is a generator-wide property, not a zone's.
+- **Aleutian `at` rows** all fall in NTWC's own area (`magstream.alaska`: north of 50° N, 165° E to 129° W), where
+  NTWC reports three decimals, so the outside-Alaska count has nothing to check. **Cascadia** (40–50° N) lies outside
+  that box and gets the fitted outside-Alaska precision (one decimal in 86 % of the training rows). NTWC is also
+  responsible for the US West Coast, and the training rows hold few Cascadia origins, so this precision there is
+  untested.
+- **Found and fixed:** events.json named every episode "Synthetic Kuril-Kamchatka earthquake" (commit 7f90e07). It now
+  names the zone. No tool shows the name or the place to the agent (`src/tsunamisim_v2/present.py`).
+- **DARTs with no data on the day** are real outages and station-years without a file. They are the pool's, and drop
+  out as for Kuril-Kamchatka.
+
 ## 2. DART emulator
 
 ### What it does
