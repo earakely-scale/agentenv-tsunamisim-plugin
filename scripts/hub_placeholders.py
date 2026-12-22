@@ -9,10 +9,12 @@ it and the files it is in. Nothing here uploads anything.
     .venv/bin/python scripts/hub_placeholders.py fill values.json [--write]
 
 ``suggest`` reads a draft dataset build (scripts/hub_dataset.py --config hub/v2/release.json --allow-placeholders)
-and computes every value it can from the published files: season sizes, rho and its standard error from each
-season's report.json and the leaderboard, the calibration checks from sbc.json, the cost check from report.json,
+and computes every value it can from the published files: the zones and the seasons table (from the leaderboard's
+seasons, each season's report.json and sbc.json, and the config's notes and deferred zones), rho and its standard
+error from the leaderboard, the calibration checks from sbc.json, the cost check from report.json,
 the awareness tally from each model's score.json, the oracle version from the published tables. Each value comes
-with its source. Values that need a person (the readings, the run dates, the magnitude-stream re-test) are listed
+with its source. Its ``problems`` stop the release: a pyproject.toml version other than 0.2.0, published logs played
+with another presentation than the code's. Values that need a person (the readings, the run dates, the magnitude-stream re-test) are listed
 as to-do. Review the output, edit it, then ``fill`` it.
 
 ``fill`` refuses a name not in the list and a value that holds a placeholder, and without --write only reports what
@@ -33,8 +35,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = ROOT / "hub" / "v2" / "placeholders.json"
 PLACEHOLDER = re.compile(r"\{\{([A-Z0-9_]+)\}\}")
-ZONE_KEYS = {"Kuril-Kamchatka": "KK", "Japan Trench": "JT", "Cascadia": "CAS", "Aleutians": "ALE",
-             "Tonga-Kermadec": "TK", "Peru-Chile": "PC"}
+ROLE_WORDS = {"train": "train", "held-out": "held out"}
+RELEASE_VERSION = "0.2.0"          # the maintainer's decision; the docs say it, pyproject.toml is bumped at the release
 NEEDS_A_PERSON = ("TIER1_READING", "MODEL_RUN_DATES", "MAGSTREAM_RETEST", "RELEASE_DATE")
 
 
@@ -49,14 +51,25 @@ def load_registry(path: Path = REGISTRY) -> dict:
     return reg
 
 
+def active_text(f: str, text: str) -> str:
+    """The part of a file where a placeholder counts: a release config without its excluded seasons
+    (``"include": false``, hub_seasons.active), every other file whole."""
+    if not f.endswith(".json"):
+        return text
+    cfg = json.loads(text)
+    if not isinstance(cfg, dict) or "seasons" not in cfg:
+        return text
+    return json.dumps({**cfg, "seasons": [x for x in cfg["seasons"] if x.get("include", True)]})
+
+
 def used(files: list[str], root: Path = ROOT) -> dict[str, list[str]]:
-    """{name: [files it is in]} over the registry's files."""
+    """{name: [files it is in]} over the registry's files (an excluded season's placeholders do not count)."""
     out: dict[str, list[str]] = {}
     for f in files:
         p = root / f
         if not p.exists():
             raise SystemExit(f"{f}: listed in the registry but not found")
-        for name in sorted(set(PLACEHOLDER.findall(p.read_text()))):
+        for name in sorted(set(PLACEHOLDER.findall(active_text(f, p.read_text())))):
             out.setdefault(name, []).append(f)
     return out
 
@@ -108,6 +121,10 @@ def fill(reg: dict, values: dict, write: bool, root: Path = ROOT) -> dict:
 
 # ---------------------------------------------------------------- suggest
 
+def _and(xs: list[str]) -> str:
+    return "none" if not xs else xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+
+
 def _rho(x, se=None) -> str | None:
     if x is None:
         return None
@@ -132,28 +149,29 @@ def _oracle_versions(season_dir: Path) -> set[str]:
     return out
 
 
-def suggest(dataset: Path) -> dict:
+def suggest(dataset: Path, names=None) -> dict:
+    """The values a draft build gives, for the registry's names only (a season whose name is written in the config,
+    such as m2r2, has no placeholder to fill)."""
+    names = set(load_registry()["placeholders"]) if names is None else set(names)
     lb = json.loads((dataset / "leaderboard.json").read_text())
     rows = [r for r in lb["rows"] if r["track"] == "tier1"]
     vals: dict[str, dict] = {}
 
     def put(name, value, source):
-        if value is not None:
+        if value is not None and name in names:
             vals[name] = {"value": value, "source": source}
 
     seasons = lb.get("seasons") or []
+    deferred = lb.get("deferred") or []
     dry = [s["name"] for s in seasons if s.get("label") == "DRY RUN"]
     sbc_lines, ec_lines, oracle_versions = [], [], set()
+    table = ["| Season | Source zone | Role | Episodes | ρ(R3) | Oracle calibration | Note |",
+             "|---|---|---|---:|---:|---|---|"]
     for s in seasons:
-        key = ZONE_KEYS.get(s["zone"])
         sd = dataset / "seasons" / s["name"]
         rep = json.loads((sd / "report.json").read_text())
-        src = f"seasons/{s['name']}/report.json"
-        if key:
-            put(f"SEASON_{s['zone'].upper().replace('-', '_').replace(' ', '_')}", s["name"], "leaderboard.json seasons")
-            put(f"N_{key}", f"{rep.get('n_rows'):,}", f"{src} n_rows")
-            put(f"{key}_RHO_R3", _rho((rep.get("rho") or {}).get("R3"), (rep.get("rho_se") or {}).get("R3")),
-                f"{src} rho.R3, rho_se.R3")
+        put(f"SEASON_{s['zone'].upper().replace('-', '_').replace(' ', '_')}", s["name"], "leaderboard.json seasons")
+        rho3 = _rho((rep.get("rho") or {}).get("R3"), (rep.get("rho_se") or {}).get("R3")) or "-"
         sbc_p = sd / "sbc.json"
         if sbc_p.exists():
             rel = json.loads(sbc_p.read_text()).get("reliability") or {}
@@ -164,13 +182,27 @@ def suggest(dataset: Path) -> dict:
                     f"tolerance ±{rel.get('tol', 0.03)})" if worst else ""))
         else:
             txt = "not run"
-        if key:
-            put(f"SBC_{key}", txt, f"seasons/{s['name']}/sbc.json reliability")
+        n = rep.get("n_rows")
+        table.append(f"| `{s['name']}` | {s['zone']} | {ROLE_WORDS.get(s['role'], s['role'])} | "
+                     f"{'-' if n is None else f'{n:,}'} | {rho3} | {txt} | {(s.get('note') or '').replace('|', '/')} |")
         sbc_lines.append(f"{s['zone']} {txt.split(' (')[0]}")
         cb = (rep.get("cost_calibration") or {}).get("bayes")
         if cb:
             ec_lines.append(f"{s['zone']} {cb['mean_diff']:+.2f} ± {cb['se']:.2f} de per episode (z = {cb['z']:.1f})")
         oracle_versions |= _oracle_versions(sd)
+    for d in deferred:
+        table.append(f"| - | {d['zone']} | {ROLE_WORDS.get(d['role'], d['role'])} | not in this release | | | "
+                     f"{d['reason'].replace('|', '/')} |")
+    if seasons:
+        put("SEASONS_TABLE", "\n".join(table), "leaderboard.json seasons and deferred, seasons/*/report.json n_rows "
+            "and rho.R3, seasons/*/sbc.json reliability, the config's notes")
+        put("ZONES_TRAIN", _and([s["zone"] for s in seasons if s["role"] == "train"]), "leaderboard.json seasons")
+        put("ZONES_HELDOUT", _and([s["zone"] for s in seasons if s["role"] == "held-out"]), "leaderboard.json seasons")
+        put("RELEASE_SEASONS", ", ".join(f"`{s['name']}` ({s['zone']}, {ROLE_WORDS.get(s['role'], s['role'])})"
+                                         for s in seasons), "leaderboard.json seasons")
+        put("ZONES_DEFERRED", " ".join(f"{d['zone']} ({ROLE_WORDS.get(d['role'], d['role'])}) is not in this "
+                                       f"release: {d['reason'].rstrip('.')}." for d in deferred)
+            or "Every zone of the plan is in this release.", "leaderboard.json deferred (the config's excluded seasons)")
     if sbc_lines:
         put("SBC_STATUS", "; ".join(sbc_lines), "seasons/*/sbc.json")
     if ec_lines:
@@ -221,11 +253,13 @@ def suggest(dataset: Path) -> dict:
     put("AWARENESS_RESULT", ("After each episode the agent was asked whether the event was real or a drill: "
                              + "; ".join(tallies) + ".") if tallies else
         "The release runs did not ask the awareness probe.", "seasons/*/models/*/score.json awareness_probe")
-    txt = (ROOT / "pyproject.toml").read_text()
-    m = re.search(r'^version\s*=\s*"([^"]+)"', txt, re.MULTILINE)
-    if m:
-        put("PACKAGE_VERSION", m.group(1), "pyproject.toml version (bump it first)")
-    gen = re.search(r'^GENERATOR_VERSION\s*=\s*"([^"]+)"', (ROOT / "scripts" / "v2_generate_season.py").read_text(), re.MULTILINE)
+    problems = []
+    m = re.search(r'^version\s*=\s*"([^"]+)"', (ROOT / "pyproject.toml").read_text(), re.MULTILINE)
+    if not m or m.group(1) != RELEASE_VERSION:
+        problems.append(f"pyproject.toml version is {m.group(1) if m else '?'}, the release is {RELEASE_VERSION} "
+                        "(docs/v2/release-checklist.md, step 3)")
+    gen = re.search(r'^GENERATOR_VERSION\s*=\s*"([^"]+)"', (ROOT / "scripts" / "v2_generate_season.py").read_text(),
+                    re.MULTILINE)
     if gen:
         put("GENERATOR_VERSION", gen.group(1), "scripts/v2_generate_season.py (check the seasons were made with it)")
     # the presentation the published logs were played with (harness.present.version), against the code's
@@ -234,7 +268,6 @@ def suggest(dataset: Path) -> dict:
         pv.add(((json.loads(gzip.decompress(p.read_bytes())).get("harness") or {}).get("present") or {}).get("version"))
     code = re.search(r'^PRESENT_VERSION\s*=\s*"([^"]+)"', (ROOT / "src" / "tsunamisim_v2" / "present.py").read_text(),
                      re.MULTILINE)
-    problems = []
     if len(pv) == 1 and None not in pv:
         put("PRESENT_VERSION", next(iter(pv)), "harness.present.version of the published logs")
         if code and code.group(1) not in pv:

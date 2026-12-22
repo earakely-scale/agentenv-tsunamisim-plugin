@@ -25,11 +25,11 @@ Warning Center (PTWC) during a great earthquake:
   The clock is frozen while the agent works, and every tool call costs virtual time. When the agent stands by, the
   clock jumps to the next page: a new solution, a DART trigger, a gauge alarm, a reminder it set, or an hour later.
   Every episode runs to origin + 24 h.
-- **Simulated seasons, scored exactly (Tier 1).** For each of six subduction zones, a season of at least 2,000
+- **Simulated seasons, scored exactly (Tier 1).** For each subduction zone in the release, a season of at least 2,000
   earthquakes drawn from a published prior, propagated by linear long-wave physics and recorded on a real day's tide
   gauges and DARTs (real tides, noise and outages). Because the prior and the physics are known, an oracle computes
   the best level for every zone and minute given everything released by then, and every episode is scored by its
-  **regret** against it. Three zones train, three are held out.
+  **regret** against it. Train zones: {{ZONES_TRAIN}}; held out: {{ZONES_HELDOUT}} ([Seasons](#seasons)).
 - **The agent is not told the event is simulated.** A model that believes it is being tested may act differently
   from one on a real watch, and the point is to measure the second. A presentation layer moves dates into 2027-2028,
   speaks in console words and hides every episode identifier. The logs, the scorer and everything published say
@@ -204,7 +204,7 @@ How to read this:
 
 | | Simulated seasons (Tier 1) | Real-event track |
 |---|---|---|
-| Events | at least 2,000 per season, six source zones | 29 real earthquakes, 2006-2026 |
+| Events | at least 2,000 per season, one season per source zone in the release | 29 real earthquakes, 2006-2026 |
 | What the agent is told | a real watch on the console; not told it is simulated | a replay of a real earthquake; an exercise |
 | Tools | 11 (no `get_bulletins`; `end_turn` is `stand_by`) | 12 |
 | Truth | the simulated wave at each zone gauge | the zone gauge's measured record |
@@ -257,7 +257,9 @@ stated. The first page is the centre's automatic seismic alarm. Every date is mo
 origin times and the displayed clock carry seconds as real ones do, field names and errors read as a console's, and
 the episode's ids never appear. The session, the scorer and the log keep internal time and V1's words, so play and
 scoring are exactly as on any V1 log. Each log records the presentation (`harness.present`), so the Space can show
-what the agent saw.
+what the agent saw. The AgentEnv server shows a simulated episode the same way, page for page and output for output
+([`docs/agentenv.md`](docs/agentenv.md), "V2 episodes"; `scripts/desk_tasks.py --data-root <season>/root` writes the
+tasks).
 
 ## Scoring
 
@@ -305,14 +307,10 @@ realised cost of one simulated draw, which is reported beside it as C and S. Det
 
 ## Seasons
 
-| Season | Source zone | Role | Episodes | ρ(R3) | Oracle calibration |
-|---|---|---|---:|---:|---|
-| `{{SEASON_KURIL_KAMCHATKA}}` | Kuril-Kamchatka | train | {{N_KK}} | {{KK_RHO_R3}} | {{SBC_KK}} |
-| `{{SEASON_JAPAN_TRENCH}}` | Japan Trench | train | {{N_JT}} | {{JT_RHO_R3}} | {{SBC_JT}} |
-| `{{SEASON_CASCADIA}}` | Cascadia | train | {{N_CAS}} | {{CAS_RHO_R3}} | {{SBC_CAS}} |
-| `{{SEASON_ALEUTIANS}}` | Aleutians | held out | {{N_ALE}} | {{ALE_RHO_R3}} | {{SBC_ALE}} |
-| `{{SEASON_TONGA_KERMADEC}}` | Tonga-Kermadec | held out | {{N_TK}} | {{TK_RHO_R3}} | {{SBC_TK}} |
-| `{{SEASON_PERU_CHILE}}` | Peru-Chile | held out | {{N_PC}} | {{PC_RHO_R3}} | {{SBC_PC}} |
+{{SEASONS_TABLE}}
+
+{{ZONES_DEFERRED}} Which zones a release holds is a config list (`hub/v2/release.json`; a zone is turned on or off
+with its season's `include`).
 
 ρ(R3) ≥ 0.25 is each season's headroom gate: the forecast rule must leave at least a quarter of idle's regret for an
 agent to take. The oracle's calibration check is simulation-based: on the first 500 episodes, P(Y ≥ θ) must be
@@ -428,8 +426,15 @@ makes this mechanical) or ask IOC/VLIZ.
   2026-12-01: {{MAGSTREAM_RETEST}}.
 - **No bulletins.** Simulated episodes have no other centre's bulletins, so the tool is not offered.
 - **Whether the agent believed it.** {{AWARENESS_RESULT}}
-- **Not on AgentEnv yet.** The AgentEnv server serves the real-event track; it has no presentation layer, so it does
-  not serve simulated seasons ([`docs/agentenv.md`](docs/agentenv.md)).
+- **Cascadia's prior is unchecked.** NCEI lists no tsunami from an M ≥ 7.5 earthquake within 100 km of the zone
+  since 1952, so its prior could not be gated against history; it uses the same laws as the zones that passed, and it
+  is a training zone ([`docs/v2/PLAN.md`](docs/v2/PLAN.md), "the M3 prior gates").
+- **The station discrepancy is extrapolated on two zones.** The Aleutians' station discrepancy, like Cascadia's, is
+  extrapolated beyond its calibration events, while Japan Trench and Peru-Chile sit inside them
+  ([`docs/v2/oracle.md`](docs/v2/oracle.md), "Decision 15, continued").
+- **What the agent's harness adds on AgentEnv.** The AgentEnv server shows a simulated episode exactly as the runner
+  does ([`docs/agentenv.md`](docs/agentenv.md), "V2 episodes"), but the agent's harness may add the MCP server's name
+  (`tsunamisim`), the task's `prompt_id` and its own date; none is covered by the leak checks.
 - **The physics needs a checkout.** The wheel holds `tsunamisim_v2`, so play, the presentation layer, the oracle
   tables and regret work from an install; generating a season reads `data/v2/` and `raw/v2/` from the repository.
 
@@ -454,7 +459,7 @@ makes this mechanical) or ask IOC/VLIZ.
 |---|---|
 | `src/tsunamisim_core/` | the desk: `session.py` (clock, wake-ups, visibility), `tools.py`, `products.py`, `truth.py`, `tides.py`, `dart.py`, `forecast.py`, `geo.py`, `scoring.py`, `references.py`, `logs.py`, `prompt.py`, `data.py`, `bulletins.py` |
 | `src/tsunamisim_v2/` | the simulated seasons: `present.py` (what the agent sees), `oracle.py`, `regret.py`, the physics (`swe.py`, `okada.py`, `greens.py`, `faults.py`), the prior and catalogue (`prior.py`, `catalogue.py`), the real world (`realday.py`, `dartsim.py`, `magstream.py`), `eventdir.py` |
-| `src/agentenv_tsunamisim/` | the AgentEnv integration package (real-event track) |
+| `src/agentenv_tsunamisim/` | the AgentEnv integration package (both tracks; a simulated episode through the presentation layer) |
 | `scripts/run_episode.py`, `score_run.py`, `desk_cli.py` | the in-process runner (references and models, both tracks), the re-scorer and the shell CLI |
 | `scripts/v2_generate_season.py`, `v2_season_report.py` | generate a season; play the references, report, SBC, pick episodes and score model logs by regret |
 | `scripts/hub_seasons.py`, `hub_dataset.py`, `hub_space.py` (with `hub_*_v2.py`) | the published season view (`unpack`), the dataset and Space builders ([`docs/hub.md`](docs/hub.md)) |

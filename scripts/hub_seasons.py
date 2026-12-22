@@ -122,6 +122,7 @@ class SeasonSpec:
     sbc: Path | None = None
     model_runs: list[ModelRun] = field(default_factory=list)
     episodes_per_shard: int = EPISODES_PER_SHARD
+    note: str | None = None
 
 
 def _path(x: str | None, base: Path) -> Path | None:
@@ -131,11 +132,30 @@ def _path(x: str | None, base: Path) -> Path | None:
     return p if p.is_absolute() else (base / p)
 
 
+def active(cfg: dict) -> dict:
+    """The config without its excluded seasons (``"include": false``): what is built, and where a placeholder counts."""
+    return {**cfg, "seasons": [s for s in cfg.get("seasons", []) if s.get("include", True)]}
+
+
 def load_config(path: str | Path, allow_placeholders: bool = False) -> dict:
     """The release config (hub/v2/release.json, or a dry run's): seasons, the real-event track, labels and the Space.
     Relative paths are from the repository root (or $TSUNAMISIM_RUNS for paths starting with runs/ when set). A config
-    with a {{PLACEHOLDER}} left is refused unless ``allow_placeholders``."""
-    cfg = read_json(path)
+    with a {{PLACEHOLDER}} left is refused unless ``allow_placeholders``.
+
+    A season with ``"include": false`` is not built: it is listed as deferred with its ``deferred`` reason (the card
+    and the leaderboard say so), and a placeholder in it does not count. Turning a zone on is that one line. A
+    season's ``note`` (for example an unchecked prior) is shown beside it in the card."""
+    raw = read_json(path)
+    deferred = []
+    for s in raw.get("seasons", []):
+        if s.get("include", True) is not True:
+            if s.get("include") is not False:
+                raise SystemExit(f"season {s.get('name') or s.get('zone')}: include must be true or false")
+            if s.get("role") not in ROLES or not s.get("zone") or not isinstance(s.get("deferred"), str) \
+                    or not s["deferred"].strip():
+                raise SystemExit(f"excluded season {s.get('zone')}: needs zone, role and a deferred reason")
+            deferred.append({"zone": s["zone"], "role": s["role"], "reason": s["deferred"]})
+    cfg = active(raw)
     left = sorted(set(placeholders_in(cfg)))
     if left and not allow_placeholders:
         raise SystemExit(f"{path}: unfilled placeholders {', '.join(left)} (fill them, see docs/v2/release-checklist.md)")
@@ -160,7 +180,7 @@ def load_config(path: str | Path, allow_placeholders: bool = False) -> dict:
             name=s["name"], dir=p(s.get("dir") or f"runs/v2/seasons/{s['name']}"), zone=s["zone"], role=s["role"],
             episodes=ep, report=p(s.get("report")), sbc=p(s.get("sbc")),
             model_runs=[ModelRun(p(m["dir"]), m.get("tag"), m.get("label")) for m in s.get("model_runs", [])],
-            episodes_per_shard=int(s.get("episodes_per_shard", EPISODES_PER_SHARD))))
+            episodes_per_shard=int(s.get("episodes_per_shard", EPISODES_PER_SHARD)), note=s.get("note")))
     names = [s.name for s in seasons]
     if len(set(names)) != len(names):
         raise SystemExit(f"duplicate season names: {names}")
@@ -170,6 +190,7 @@ def load_config(path: str | Path, allow_placeholders: bool = False) -> dict:
     out["real_track"] = {**real, "runs": [_path(r, base) if not (runs_base and str(r).startswith("runs/")) else
                                           Path(runs_base) / str(r)[len("runs/"):] for r in real.get("runs", [])]}
     out["labels"] = cfg.get("labels") or {}
+    out["deferred"] = deferred
     out["placeholders_left"] = left
     out["path"] = str(path)
     return out
@@ -571,7 +592,7 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     if a.cmd == "check-config":
         cfg = load_config(a.config, a.allow_placeholders)
-        out = {"seasons": [], "placeholders_left": cfg["placeholders_left"]}
+        out = {"seasons": [], "deferred": cfg["deferred"], "placeholders_left": cfg["placeholders_left"]}
         for s in cfg["seasons"]:
             row = {"name": s.name, "zone": s.zone, "role": s.role, "dir_exists": s.dir.exists()}
             if s.dir.exists() and not PLACEHOLDER.search(s.name):

@@ -8,8 +8,8 @@ Every tool call costs virtual time. A deterministic verifier scores every zone a
 
 The dataset has two tracks, played through the same session, tools and scorer:
 
-- **Simulated seasons (Tier 1)**, in `seasons/`. Six source zones: Kuril-Kamchatka, Japan Trench and Cascadia (train),
-  and the Aleutians, Tonga-Kermadec and Peru-Chile (held out). Each season has at least 2,000 episodes. Each episode's
+- **Simulated seasons (Tier 1)**, in `seasons/`, one per source zone. <!-- zones --> Each season has at least 2,000
+  episodes. Each episode's
   earthquake is drawn from a published prior for its zone. Its tsunami is propagated by linear long-wave physics on
   that zone's fault basis, and its records are a real day's gauge and DART records with the simulated wave added (real
   tides, noise and outages). Because the prior and the physics are known, the best possible level at every minute,
@@ -46,7 +46,7 @@ the files in this dataset.
 rho = sum R(player) / sum R(R0 idle) over the same episodes: 0 is the Bayes action, 1 is doing nothing, above 1 is
 worse than doing nothing. The standard error is the delta-method error of a ratio of sums over independent episodes.
 S is the same cost-based skill as on the real-event track, against the simulated truth. "pooled train" and "pooled
-held-out" pool every episode of the three seasons of that role.
+held-out" pool every episode of the seasons of that role.
 
 <!-- leaderboard_tier1 -->
 
@@ -106,9 +106,7 @@ is the oracle's own policy (regret 0 by construction; a check of the replay).
 <!-- seasons -->
 
 rho(R3) on the full season is the headroom gate: at least 0.25, so the forecast rule leaves at least a quarter of
-idle's regret for an agent to take. On the release seasons: Kuril-Kamchatka {{KK_RHO_R3}}, Japan Trench
-{{JT_RHO_R3}}, Cascadia {{CAS_RHO_R3}}, Aleutians {{ALE_RHO_R3}}, Tonga-Kermadec {{TK_RHO_R3}}, Peru-Chile
-{{PC_RHO_R3}}. The oracle's calibration check (P(Y ≥ θ) reliable within ±0.03 per decile on the first 500
+idle's regret for an agent to take; the table gives it for each season. The oracle's calibration check (P(Y ≥ θ) reliable within ±0.03 per decile on the first 500
 episodes): {{SBC_STATUS}}.
 
 ## What is inside
@@ -150,6 +148,12 @@ this work or endorses it.
   difference measures how far that model is from the simulated world.
 - **The magnitude stream.** The emulator of earthquake solutions was fitted on ComCat histories since 2014; its
   re-test on events after 2026-12-01: {{MAGSTREAM_RETEST}}.
+- **Cascadia's prior is unchecked.** NCEI lists no tsunami from an M ≥ 7.5 earthquake within 100 km of the zone since
+  1952, so its prior could not be gated against history. It uses the same laws as the zones whose priors passed, and
+  is a training zone.
+- **The station discrepancy is extrapolated on two zones.** The Aleutians' station discrepancy, like Cascadia's, is
+  extrapolated beyond its calibration events, while Japan Trench and Peru-Chile sit inside them.
+- **Zones not in this release** are listed under [Seasons](#seasons) with the reason.
 - **No bulletins on simulated events.** Simulated episodes have no other centre's bulletins; national-centre traffic
   is planned for a later version.
 - **Whether the agent believed it.** {{AWARENESS_RESULT}}
@@ -168,7 +172,7 @@ this work or endorses it.
   author = {{TsunamiSimEnv contributors}},
   year   = {2026},
   url    = {https://huggingface.co/datasets/earakely-scale/TsunamiSimEnv-AgentEnv},
-  note   = {Code: \url{https://github.com/earakely-scale/agentenv-tsunamisim-plugin}, release {{PACKAGE_VERSION}} of
+  note   = {Code: \url{https://github.com/earakely-scale/agentenv-tsunamisim-plugin}, release 0.2.0 of
             {{RELEASE_DATE}}}
 }
 ```

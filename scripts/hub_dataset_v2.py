@@ -295,16 +295,34 @@ def real_md(lb: list[dict]) -> str:
     return "\n".join(out)
 
 
-def seasons_md(seasons: list[dict]) -> str:
-    out = ["| Season | Source zone | Role | Episodes published (of the season) | Truth mode | Oracle tables | rho(R3) on the season | Label |",
-           "|---|---|---|---:|---|---|---:|---|"]
+def _and(xs: list[str]) -> str:
+    return "none" if not xs else xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+
+
+def zones_md(seasons: list[dict], deferred: list[dict]) -> str:
+    """The zones the release holds, by role, and the zones deferred with their reasons (from the config)."""
+    train = [s["zone"] for s in seasons if s["role"] == "train"]
+    held = [s["zone"] for s in seasons if s["role"] == "held-out"]
+    out = f"Train: {_and(train)}. Held out: {_and(held)}."
+    for d in deferred:
+        out += f" {d['zone']} ({d['role'].replace('-', ' ')}) is not in this release: {d['reason'].rstrip('.')}."
+    return out
+
+
+def seasons_md(seasons: list[dict], deferred: list[dict] | None = None) -> str:
+    out = ["| Season | Source zone | Role | Episodes published (of the season) | Truth mode | Oracle tables | rho(R3) on the season | Label | Note |",
+           "|---|---|---|---:|---|---|---:|---|---|"]
     for s in seasons:
         rp = s["report"]
         kinds = Counter(e["oracle"]["kind"] for e in s["index"]["episodes"])
         rho3 = (rp.get("rho") or {}).get("R3")
         out.append(f"| `{s['name']}` | {s['zone']} | {s['role']} | {s['index']['n_episodes']} "
                    f"({rp.get('n_episodes_manifest')}) | {rp.get('mode')} | "
-                   + ", ".join(f"{v} {k}" for k, v in sorted(kinds.items())) + f" | {_f(rho3)} | {s['label']} |")
+                   + ", ".join(f"{v} {k}" for k, v in sorted(kinds.items())) + f" | {_f(rho3)} | {s['label']} | "
+                   f"{(s.get('note') or '').replace('|', '/')} |")
+    for d in deferred or []:
+        out.append(f"| - | {d['zone']} | {d['role']} | not in this release | | | | | deferred: "
+                   f"{d['reason'].replace('|', '/')} |")
     return "\n".join(out)
 
 
@@ -367,9 +385,10 @@ def licences_md(manifest: list[dict], members: Counter) -> str:
 
 
 def card(lb, seasons, real, manifest, members, n_members, allow_placeholders: bool, configs: list[str],
-         n_episodes: int) -> str:
+         n_episodes: int, deferred: list[dict] | None = None) -> str:
     body = CARD.read_text()
-    blocks = {"leaderboard_tier1": tier1_md(lb), "leaderboard_real": real_md(lb), "seasons": seasons_md(seasons),
+    blocks = {"leaderboard_tier1": tier1_md(lb), "leaderboard_real": real_md(lb),
+              "seasons": seasons_md(seasons, deferred), "zones": zones_md(seasons, deferred or []),
               "tools": tools_md(), "inside": inside_md(seasons, real, len(manifest), n_members),
               "licences": licences_md(manifest, members)}
     for k, v in blocks.items():
@@ -501,9 +520,15 @@ def build(cfg: dict, out: Path, allow_placeholders: bool = False, with_data: boo
                 bad = [(m["label"], m["score"]["warnings"]) for m in models if m["score"].get("warnings")]
                 if bad:
                     raise SystemExit(f"season {spec.name}: model runs with warnings, not for a release: {bad}")
+                unasked = [m["label"] for m in models
+                           if not (m["score"].get("awareness_probe") or {}).get("asked")
+                           or (m["score"].get("awareness_probe") or {}).get("not_asked")]
+                if unasked:
+                    raise SystemExit(f"season {spec.name}: model runs without the awareness probe (run_episode.py "
+                                     f"--awareness-probe), not for a release: {unasked}")
             n_episodes += len(sel)
             seasons.append({"name": spec.name, "zone": spec.zone, "role": spec.role, "label": label, "report": report,
-                            "index": index, "rows": rows, "models": models})
+                            "index": index, "rows": rows, "models": models, "note": spec.note})
             if not quiet:
                 print(f"season {spec.name}: {len(sel)} episodes, {len(members)} shard members, {len(models)} model "
                       f"run(s) [{label}]", file=sys.stderr)
@@ -540,8 +565,9 @@ def build(cfg: dict, out: Path, allow_placeholders: bool = False, with_data: boo
         "metric": {"tier1": "rho = sum R(player) / sum R(R0 idle) over the same episodes (tsunamisim_v2.regret), "
                             "with V1 skill S = 1 - sum C / sum C(idle) on the simulated truth",
                    "real": "pooled skill S = 1 - sum C / sum C(idle) (tsunamisim_core.scoring.skill)"},
-        "units": "de", "seasons": [{"name": s["name"], "zone": s["zone"], "role": s["role"], "label": s["label"]}
-                                   for s in seasons],
+        "units": "de", "seasons": [{"name": s["name"], "zone": s["zone"], "role": s["role"], "label": s["label"],
+                                    "note": s["note"]} for s in seasons],
+        "deferred": cfg.get("deferred") or [],
         "rows": lb}))
     configs = ["- config_name: leaderboard", "  default: true", "  data_files:", "  - split: all",
                "    path: leaderboard.csv"]
@@ -557,7 +583,7 @@ def build(cfg: dict, out: Path, allow_placeholders: bool = False, with_data: boo
     (out / "README.md").write_text("draft\n")
     man = manifest_rows(out, rules, pub, shard_rows, real_rows)
     (out / "README.md").write_text(card(lb, seasons, real, man, member_lic, n_members, allow_placeholders, configs,
-                                        n_episodes))
+                                        n_episodes, cfg.get("deferred") or []))
     man = manifest_rows(out, rules, pub, shard_rows, real_rows)
     (out / "manifest.json").write_text(HSN.dumps(man))
     return {"seasons": [{k: s[k] for k in ("name", "zone", "role", "label")} | {"n": s["index"]["n_episodes"],

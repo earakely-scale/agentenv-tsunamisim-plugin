@@ -17,6 +17,7 @@ from tsunamisim_core import data as D
 
 N_EP = 2
 SEED = "987654321987"            # the toy season's seed (fixtures/v2_season_toy.season_config)
+DEFERRED = {"include": False, "zone": "Tonga-Kermadec", "role": "held-out", "deferred": "its toy gate failed"}
 
 
 @pytest.fixture(scope="module")
@@ -83,8 +84,10 @@ def config(mods, season, path, **over):
                                        {"dir": str(season["runs"]), "tag": "warn", "label": "warn-x"}]}],
            "real_track": {"runs": []}, "space": {"real_track": False}}
     for k, v in over.items():
-        if k in ("episodes", "model_runs"):
+        if k in ("episodes", "model_runs", "note"):
             cfg["seasons"][0][k] = v
+        elif k == "extra_seasons":
+            cfg["seasons"] += v
         else:
             cfg[k] = v
     path.write_text(json.dumps(cfg))
@@ -94,7 +97,7 @@ def config(mods, season, path, **over):
 @pytest.fixture(scope="module")
 def dataset(mods, season):
     out = season["tmp"] / "hf-dataset"
-    cfg = config(mods, season, season["tmp"] / "dryrun.json")
+    cfg = config(mods, season, season["tmp"] / "dryrun.json", note="a toy note", extra_seasons=[DEFERRED])
     res = mods["HD2"].build(cfg, out, allow_placeholders=True, with_data=False, quiet=True)
     return {"out": out, "res": res}
 
@@ -165,7 +168,14 @@ def test_dataset_card_and_leaderboard_are_labelled_dry_run(dataset):
     card = (out / "README.md").read_text()
     assert "DRY RUN" in card and "{{" not in card.split("---", 2)[1]       # the YAML header holds no placeholder
     lb = json.loads((out / "leaderboard.json").read_text())
-    assert lb["seasons"] == [{"name": "toy", "zone": "Kuril-Kamchatka", "role": "train", "label": "DRY RUN"}]
+    assert lb["seasons"] == [{"name": "toy", "zone": "Kuril-Kamchatka", "role": "train", "label": "DRY RUN",
+                              "note": "a toy note"}]
+    # the excluded zone is listed with its reason, in the card's zones line and seasons table and in the leaderboard
+    assert lb["deferred"] == [{"zone": "Tonga-Kermadec", "role": "held-out", "reason": "its toy gate failed"}]
+    assert ("Train: Kuril-Kamchatka. Held out: none. Tonga-Kermadec (held out) is not in this release: its toy gate "
+            "failed.") in card
+    assert "| - | Tonga-Kermadec | held-out | not in this release |" in card and "a toy note |" in card
+    assert not (out / "seasons" / "Tonga-Kermadec").exists() and len(dataset["res"]["seasons"]) == 1
     names = {r["name"] for r in lb["rows"] if r["track"] == "tier1"}
     assert {"idle-x", "warn-x"} <= names
     assert dataset["res"]["seasons"][0]["n"] == N_EP
@@ -268,6 +278,37 @@ def test_release_build_refuses_a_dry_run_season(mods, season, tmp_path):
         mods["HD2"].build(cfg, tmp_path / "out", with_data=False, quiet=True)
 
 
+def test_release_build_refuses_model_runs_without_the_awareness_probe(mods, season, tmp_path, monkeypatch):
+    HSN = mods["HD2"].HSN
+    real = HSN.labelled_report
+    # the toy season is a dry run by construction; label it a season so the build reaches the model runs
+    monkeypatch.setattr(HSN, "labelled_report", lambda s, c: {**real(s, c), "dry_run": False, "label": "season"})
+    cfg = config(mods, season, tmp_path / "c.json", release=True, dry_run=False)
+    with pytest.raises(SystemExit, match="without the awareness probe"):
+        mods["HD2"].build(cfg, tmp_path / "out", with_data=False, quiet=True)
+
+
+def test_an_excluded_zone_needs_its_reason_and_is_not_built(mods, season, tmp_path):
+    HSN, HP = mods["HSN"], mods["HP"]
+    p = tmp_path / "c.json"
+    with_ph = {**DEFERRED, "name": "{{SEASON_TONGA_KERMADEC}}"}
+    cfg = config(mods, season, p, extra_seasons=[with_ph])
+    assert [s.name for s in cfg["seasons"]] == ["toy"] and cfg["placeholders_left"] == []
+    assert cfg["deferred"] == [{"zone": "Tonga-Kermadec", "role": "held-out", "reason": "its toy gate failed"}]
+    # an excluded season's placeholders do not count in the registry check either
+    assert "SEASON_TONGA_KERMADEC" not in HP.active_text("c.json", p.read_text())
+    assert "SEASON_TONGA_KERMADEC" in HP.active_text("c.md", p.read_text())
+    for bad, msg in (({k: v for k, v in DEFERRED.items() if k != "deferred"}, "deferred reason"),
+                     ({**DEFERRED, "deferred": " "}, "deferred reason"),
+                     ({**DEFERRED, "role": "test"}, "deferred reason"),
+                     ({**DEFERRED, "include": "no"}, "include must be true or false")):
+        with pytest.raises(SystemExit, match=msg):
+            config(mods, season, p, extra_seasons=[bad])
+    assert HSN.load_config(HSN.ROOT / "hub" / "v2" / "release.json", allow_placeholders=True)["deferred"] == [
+        {"zone": "Tonga-Kermadec", "role": "held-out", "reason": json.loads(
+            (HSN.ROOT / "hub" / "v2" / "release.json").read_text())["seasons"][4]["deferred"]}]
+
+
 def test_episode_selection_modes(mods, season, tmp_path):
     HSN = mods["HSN"]
     ids = sorted(e["episode_id"] for e in season["man"]["episodes"])
@@ -322,13 +363,30 @@ def test_fill_writes_values_and_refuses_bad_ones(mods, tmp_path):
     assert any("NEW_ONE" in p for p in HP.check(reg, tmp_path))
 
 
-def test_suggest_reads_the_values_a_draft_build_gives(mods, dataset):
+def test_suggest_reads_the_values_a_draft_build_gives(mods, dataset, monkeypatch):
+    import re
+
     from tsunamisim_v2 import present as PRES
 
-    sg = mods["HP"].suggest(dataset["out"])
+    HP = mods["HP"]
+    version = re.search(r'^version\s*=\s*"([^"]+)"', (HP.ROOT / "pyproject.toml").read_text(), re.MULTILINE).group(1)
+    monkeypatch.setattr(HP, "RELEASE_VERSION", version)
+    sg = HP.suggest(dataset["out"])
     v = sg["values"]
     assert sg["dry_run_seasons"] == ["toy"] and sg["problems"] == []
-    assert v["SEASON_KURIL_KAMCHATKA"] == "toy" and v["PRESENT_VERSION"] == PRES.PRESENT_VERSION
-    assert v["KK_RHO_R3"] and v["ORACLE_VERSION"] and v["N_MODEL_EPISODES"] == str(N_EP)
-    assert set(v) <= set(mods["HP"].load_registry()["placeholders"])
+    assert v["PRESENT_VERSION"] == PRES.PRESENT_VERSION
+    assert v["ORACLE_VERSION"] and v["N_MODEL_EPISODES"] == str(N_EP)
+    # the zones and the seasons table come from the leaderboard's seasons and deferred zones
+    assert v["ZONES_TRAIN"] == "Kuril-Kamchatka" and v["ZONES_HELDOUT"] == "none"
+    assert v["RELEASE_SEASONS"] == "`toy` (Kuril-Kamchatka, train)"
+    assert v["ZONES_DEFERRED"] == "Tonga-Kermadec (held out) is not in this release: its toy gate failed."
+    table = v["SEASONS_TABLE"].splitlines()
+    assert table[2].startswith(f"| `toy` | Kuril-Kamchatka | train | {N_EP} | ") and table[2].endswith("| a toy note |")
+    assert table[3] == "| - | Tonga-Kermadec | held out | not in this release | | | its toy gate failed |"
+    # only the registry's names: the Kuril-Kamchatka season's name is written in the release config (m2r2)
+    assert "SEASON_KURIL_KAMCHATKA" not in v
+    assert set(v) <= set(HP.load_registry()["placeholders"])
     assert all(sg["sources"][k] for k in v)
+    # the release version is a problem until pyproject.toml says it
+    monkeypatch.setattr(HP, "RELEASE_VERSION", "9.9.9")
+    assert any("pyproject.toml version" in p for p in HP.suggest(dataset["out"])["problems"])

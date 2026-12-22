@@ -121,11 +121,12 @@ Load the default view and a few `?event=...&player=...&t=...` views and check th
 ## Publishing (the orchestrator's step)
 
 ```bash
-hf upload earakely-scale/TsunamiSimEnv build/hf-space . --repo-type space
+hf upload earakely-scale/TsunamiSimEnv-AgentEnv build/hf-space . --repo-type space
 hf upload earakely-scale/TsunamiSimEnv-AgentEnv build/hf-dataset . --repo-type dataset
 ```
 
-The links in the Space README, the viewer footer and the card assume these two repo ids.
+The Space and the dataset share the id `earakely-scale/TsunamiSimEnv-AgentEnv`. The links in the Space README, the
+viewer footer and the card assume it.
 
 ## V2
 
@@ -145,9 +146,10 @@ TSUNAMISIM_RUNS=<folder holding runs/> .venv/bin/python scripts/hub_space.py --c
 
 | Key | What |
 |---|---|
-| `release` | true for the release: the builders refuse a DRY RUN season, a model run with a warning (`score-logs`: an old prompt, no events.json hash, a cost that differs on rescore), and a log without the current prompt and presentation (Space) |
+| `release` | true for the release: the builders refuse a DRY RUN season, a model run with a warning (`score-logs`: an old prompt, no events.json hash, a cost that differs on rescore), a model run that did not ask the awareness probe on every episode (`run_episode.py --awareness-probe`), and a log without the current prompt and presentation (Space) |
 | `dry_run` | true labels every season DRY RUN in every file |
-| `seasons` | the list of seasons, in display order: `name`, `zone`, `role` (`train` or `held-out`), `dir` (default `runs/v2/seasons/<name>`), `episodes` (`all`, `played`, `available`, `models` or a count: the first N in play order), `report` and `sbc` (default `<dir>/report.json`, else `data/v2/seasons/<name>/`), `model_runs` (`[{dir, tag?, label?}]`), `episodes_per_shard` (default 100) |
+| `seasons` | the list of seasons, in display order: `name`, `zone`, `role` (`train` or `held-out`), `dir` (default `runs/v2/seasons/<name>`), `episodes` (`all`, `played`, `available`, `models` or a count: the first N in play order), `report` and `sbc` (default `<dir>/report.json`, else `data/v2/seasons/<name>/`), `model_runs` (`[{dir, tag?, label?}]`), `episodes_per_shard` (default 100), `note` (a line for the seasons tables), `include` (default true) |
+| `seasons[].include: false` | the zone is not in this build: the entry needs only `zone`, `role` and `deferred` (the reason, one sentence). It is not built and its placeholders do not count; the card, the README, the contract and `leaderboard.json` (`deferred`) list it as not in the release, with the reason. Turning a zone on or off is this one key |
 | `real_track` | `runs`: the real-event run folders (as for V1); `data_root` (default `data/v1`) |
 | `space` | `simulated_episodes` (default: every published episode with a model log), `real_events` (default: all), `default` (`{event, player}`), `real_track` (default true) |
 | `labels` | display names, as `--label` |
@@ -184,7 +186,7 @@ file with no explicit licence, or bundled against its source's terms, gets the s
 note. A file no rule matches stops the build.
 
 **V2: sizes.** Measured on six m2r1 episodes: about 0.7 MB of gzipped event folder and 0.2 MB of oracle tables per
-episode (catalogue mode), so about 1.8 GB for a 2,000-episode season and about 11 GB for six, in about 40 shard files
+episode (catalogue mode), so about 1.8 GB for a 2,000-episode season and about 9 GB for five, in about 40 shard files
 per season. Refined or continuous-mode tables may be larger. The real-event track adds about 110 MB and `data/v2`
 about 20 MB.
 

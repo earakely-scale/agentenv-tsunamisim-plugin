@@ -18,10 +18,12 @@ reads them from the draft build.
 
 Each item must be true. If one is not, stop.
 
-- [ ] **Six seasons**, generated, merged and played (`docs/v2/oracle.md`, "Commands"), one per source zone:
-      Kuril-Kamchatka, Japan Trench and Cascadia (train), Aleutians, Tonga-Kermadec and Peru-Chile (held out). Each
-      season directory has `root/`, `oracle/` (or `refined/`), `rows/`, `report.json` and `sbc.json`, and none is a
-      dry run (`report.json` `label` is `season`).
+- [ ] **Five seasons**, generated, merged and played (`docs/v2/oracle.md`, "Commands"), one per source zone in the
+      release: Kuril-Kamchatka (`m2r2`), Japan Trench and Cascadia (train), Peru-Chile and Aleutians (held out).
+      Tonga-Kermadec is deferred (its prior gate failed; `docs/v2/PLAN.md`, "the M3 prior gates"); its entry in
+      `hub/v2/release.json` has `"include": false` and the reason, and a zone is turned on or off with that one key.
+      Each season directory has `root/`, `oracle/` (or `refined/`), `rows/`, `report.json` and `sbc.json`, and none
+      is a dry run (`report.json` `label` is `season`).
 - [ ] **Gates.** For every season: `report.json` `gate.pass` is true (ρ(R3) ≥ 0.25), and `sbc.json`
       `reliability.pass` is true.
 - [ ] **The oracle's cost check** (`report.json` `cost_calibration.bayes`) is understood and the maintainer has
@@ -38,7 +40,8 @@ Each item must be true. If one is not, stop.
       .venv/bin/python scripts/v2_season_report.py score-logs --season S --runs runs/S-<tag> --tag <tag>
       .venv/bin/python scripts/v2_season_report.py report --season S
       ```
-      `score-logs` prints no WARNING line for these runs (a release build refuses a run with warnings).
+      `score-logs` prints no WARNING line for these runs (a release build refuses a run with warnings), and every
+      episode asked the awareness probe (`--awareness-probe`; a release build refuses a run without it).
 - [ ] **The tests pass** on the release commit: `.venv/bin/python -m pytest tests -q --ignore=tests/test_collector.py`.
 
 ## 1. Branch
@@ -50,12 +53,11 @@ git switch main && git pull && git switch -c release/v2
 ## 2. Fill the config placeholders
 
 Write the season names and the model tags into a values file outside the repository, for example
-`build/values-config.json`:
+`build/values-config.json` (the Kuril-Kamchatka season, `m2r2`, is already written in the config):
 
 ```json
-{"SEASON_KURIL_KAMCHATKA": "<name>", "SEASON_JAPAN_TRENCH": "<name>", "SEASON_CASCADIA": "<name>",
- "SEASON_ALEUTIANS": "<name>", "SEASON_TONGA_KERMADEC": "<name>", "SEASON_PERU_CHILE": "<name>",
- "RUN_MODEL_1": "<tag>", "RUN_MODEL_2": "<tag>"}
+{"SEASON_JAPAN_TRENCH": "<name>", "SEASON_CASCADIA": "<name>", "SEASON_PERU_CHILE": "<name>",
+ "SEASON_ALEUTIANS": "<name>", "RUN_MODEL_1": "<tag>", "RUN_MODEL_2": "<tag>"}
 ```
 
 ```bash
@@ -71,7 +73,8 @@ the episodes some model run of the season played). The choice is the maintainer'
 
 ## 3. Bump the version
 
-Set `version` in `pyproject.toml` (decision of the maintainer; `0.2.0` recommended), then check the wheel:
+Set `version` in `pyproject.toml` to `0.2.0` (the maintainer's decision; `hub_placeholders.py suggest` lists any
+other value under `problems`), then check the wheel:
 
 ```bash
 uv build --wheel -o build/dist
@@ -234,8 +237,7 @@ viewer, and the file count is under the Hub's advice (about 100,000).
 
 ## 12. Push the Space (maintainer)
 
-Check the Space's repository id first: the README badge and the card link `earakely-scale/TsunamiSimEnv-AgentEnv`,
-while `docs/hub.md`'s V1 command used `earakely-scale/TsunamiSimEnv`. Use the one that exists.
+The Space and the dataset share the id `earakely-scale/TsunamiSimEnv-AgentEnv`.
 
 ```bash
 hf upload earakely-scale/TsunamiSimEnv-AgentEnv build/hf-space . --repo-type space --delete "*" \
@@ -249,4 +251,7 @@ and the browser console is empty.
 
 - Tier 2 (PLAN M4) ships as an update: its seasons are new entries in `hub/v2/release.json` with their own truth
   version; the builders, the dataset's `seasons` config and the Space's replay schema take them without change.
-- The AgentEnv server still serves only the real-event track (`docs/agentenv.md`).
+- The AgentEnv server serves both tracks (`docs/agentenv.md`, "V2 episodes"); a season's tasks are built with
+  `scripts/desk_tasks.py --data-root <season>/root`.
+- Tonga-Kermadec joins in an update once its prior passes the revisit: its season gets a name and
+  `"include": true`.
