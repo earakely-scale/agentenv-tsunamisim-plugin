@@ -185,6 +185,13 @@ class Refiner:
 
     def __init__(self, ph, ed, rows: list[dict], t_start: float, horizon: float, seed: int = 0,
                  n_particles: int = N_PARTICLES, log=print, workers: int = 1):
+        if getattr(ph.prior, "zone_mode", False):
+            # the footprints here are a regular n_cols x n_rows grid with one unit length and width (the
+            # single-basis prior): Japan Trench, Peru-Chile and Tonga-Kermadec. A zone of two bases (Aleutians,
+            # Cascadia) draws its footprints by the zone rule (prior.Prior._sample_zone: columns of their own
+            # lengths, rows clipped per column), whose placement and size pmfs log_prior does not have yet.
+            raise NotImplementedError("the continuous refinement has no prior density for a zone of two bases "
+                                      f"({type(ph.basis).__name__}); catalogue-truth seasons do not use it")
         self.ph = ph
         self.pr = ph.prior
         self.basis = ph.basis

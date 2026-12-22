@@ -102,7 +102,16 @@ DEFAULT_INPUTS = {
     "pool": DATA_V2 / "realdays" / "pool.json",
 }
 ZONE = "kuril_kamchatka"
-ZONES = ("kuril_kamchatka", "kuril_kamchatka_r14")     # the 7-row (602 units, 8') and 14-row (1204 units, 4') bases
+# The prior parameter files a season can run on (data/v2/prior/<name>.json). Each names its basis ("basis"), and the
+# bases differ in unit count, so a store's unit count names its zone (zone_of; a clash is refused).
+ZONES = ("kuril_kamchatka",        # kuril_kamchatka, 7 rows: 602 units (8')
+         "kuril_kamchatka_r14",    # kuril_kamchatka_r14: 1,204 units (4')
+         "japan_trench",           # japan_trench_r18: 468 units (M3)
+         "peru_chile",             # peru_chile_r14: 2,800 units (M3)
+         "tonga_kermadec",         # tonga_kermadec_r14: 1,414 units (M3)
+         "aleutians",              # aleutians_zone, two bases: 1,902 units (M3)
+         "cascadia")               # cascadia_zone, two bases: 936 units (M3)
+REALDAYS = DATA_V2 / "realdays"
 
 
 def store_n_src(path: str | Path) -> int:
@@ -117,17 +126,56 @@ def store_n_src(path: str | Path) -> int:
     return int(shape[0])
 
 
-def zone_of(n_src: int) -> str:
-    """The basis (and prior parameters) of a store with n_src unit sources: the bases differ in size, so a store's
-    unit count names its basis. A dry-run sub-store keeps the full basis's count in its catalogue (n_src). A count
-    no basis has (the tests' toy stores) gets the default, ZONE."""
+def basis_of(zone: str) -> str:
+    """The basis name of a prior parameter file: the stem of its "basis" path (japan_trench -> japan_trench_r18), or
+    the file's own name if it names none."""
+    b = prior.load_params(zone).get("basis")
+    return Path(b).stem if b else zone
+
+
+@functools.lru_cache(maxsize=None)
+def zone_sizes() -> dict[int, str]:
+    """Unit count -> zone (prior parameter file) for every zone of ZONES whose files exist."""
+    out: dict[int, str] = {}
     for z in ZONES:
         try:
-            if len(faults.load_basis(z).sources) == int(n_src):
-                return z
+            n = len(faults.load_basis(basis_of(z)).sources)
         except FileNotFoundError:
             continue
-    return ZONE
+        if n in out:
+            raise RuntimeError(f"zones {out[n]} and {z} both have {n} unit sources: zone_of cannot tell them apart")
+        out[n] = z
+    return out
+
+
+def zone_of(n_src: int) -> str:
+    """The zone (prior parameter file, which names the basis) of a store with n_src unit sources: the bases differ in
+    size, so a store's unit count names its zone. A dry-run sub-store keeps the full basis's count in its catalogue
+    (n_src). A count no basis has (the tests' toy stores) gets the default, ZONE."""
+    return zone_sizes().get(int(n_src), ZONE)
+
+
+def realday_zone(zone: str) -> str:
+    """The real-day pool's zone name of a prior parameter file (its "zone": kuril_kamchatka_r14 -> kuril_kamchatka)."""
+    return str(prior.load_params(zone).get("zone") or zone)
+
+
+def realday_stations(zone: str) -> Path:
+    """The zone's real-day stations file (scripts/v2_fetch_realdays.py stations --zone): Kuril-Kamchatka's is
+    data/v2/realdays/stations.json, every other zone's stations_<zone>.json. The pool's blocks (pool.json) and its
+    gauges are the same for every zone; the DARTs are the zone's."""
+    rz = realday_zone(zone)
+    return REALDAYS / ("stations.json" if rz == ZONE else f"stations_{rz}.json")
+
+
+def check_stations_zone(stations_doc: dict, zone: str, path) -> None:
+    """Refuse a stations file of another zone than the season's (its DARTs would be the other zone's)."""
+    have = str(stations_doc.get("zone") or "").replace("-", "_")
+    known = {realday_zone(z) for z in ZONES if prior.params_path(z).exists()}
+    want = realday_zone(zone)
+    if have in known and have != want:
+        raise SystemExit(f"the stations file {path} is zone {have}'s, the season's zone is {want}: use "
+                         f"{realday_stations(zone)} (scripts/v2_fetch_realdays.py stations --zone {want})")
 SITE_GRID = "pacific_4m_c2"      # site factors of a receivers file without a grid tag (the toy tests' is tagged too)
 GREENS_DATA = DATA_V2 / "greens"
 # dry runs only: the exact discrepancy oracle (oracle.run_episode, every row, shift and station at every minute, no
@@ -226,7 +274,10 @@ class Physics:
         self.zones = C.zone_table(self.store.ids)
         self.v1_zones = D.load_zones(paths.data_root(None))
         self.gauge_cols = {g: k for k, g in enumerate(self.cat.gauge_ids) if g}
-        self.basis = faults.load_basis(self.zone)
+        self.basis = faults.load_basis(basis_of(self.zone))
+        st_path = inp.get("stations") or ""
+        if st_path and Path(st_path).exists():
+            check_stations_zone(json.loads(Path(st_path).read_text()), self.zone, st_path)
         self.zs = None
         self.zi = self.cat.meta.get("zone_int")
         self.zprior = None
@@ -974,7 +1025,7 @@ def build_catalogue(cat_dir: Path, store_path: Path, out: Path, receivers_path: 
     zone = ZONE
     if dry_units is None and Path(store_path).exists():       # a full store's unit count names its basis
         zone = zone_of(store_n_src(store_path))
-    basis = faults.load_basis(zone)
+    basis = faults.load_basis(basis_of(zone))
     params = prior.load_params(zone)
     rdoc = json.loads(receivers_path.read_text())
     receivers = rdoc["receivers"]
@@ -1127,6 +1178,8 @@ def main() -> int:
     g.add_argument("--out", default="")
     g.add_argument("--receivers", default="", help="the store's receivers file (default: its manifest's, "
                                                    "data/v2/greens/<tag>_manifest.json; else the 8' (c2) file)")
+    g.add_argument("--stations", default="", help="the real-day stations file (default: the store's zone's, "
+                                                  "data/v2/realdays/stations[_<zone>].json)")
     g.add_argument("--prior-params", default="",
                    help="a prior params file or name (e.g. kuril_kamchatka_kinematic) instead of the zone's own; its "
                         "kinematic block, if on, times the truth's rupture")
@@ -1149,6 +1202,9 @@ def main() -> int:
         rec = Path(a.receivers) if a.receivers else store_receivers(a.store)
         if rec is not None:
             cfg.inputs["receivers"] = str(rec.resolve())
+        st = Path(a.stations) if a.stations else realday_stations(zone_of(store_n_src(a.store)))
+        if a.stations or st.exists():
+            cfg.inputs["stations"] = str(st.resolve())
         if a.prior_params:
             pp = Path(a.prior_params)
             cfg.inputs["prior_params"] = str((pp if pp.suffix else prior.params_path(a.prior_params)).resolve())
