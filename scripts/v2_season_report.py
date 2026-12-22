@@ -296,7 +296,8 @@ ESS_MINUTES = (5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 360, 720, 1439)
 
 def oracle_quality(season_dir: Path, man: dict) -> dict:
     """ESS over time and, for continuous truth (decision 8), the SE certificate (``regret.se_certificate``). In
-    catalogue mode the collapse of the weights is the exact posterior, so no certificate applies."""
+    catalogue mode no certificate applies: the weights over the catalogue rows are exact given the zone tables, and
+    with a zone-integrated catalogue the zone part is a Monte Carlo estimate (its seed noise is in docs/v2/oracle.md)."""
     ess, cert = [], []
     for r in man["episodes"]:
         res = O.read_result(oracle_path(season_dir, r))
@@ -321,8 +322,10 @@ def oracle_quality(season_dir: Path, man: dict) -> dict:
             "share_minutes_ok": float(np.mean([c["share_minutes_ok"] for c in cert])),
             "first_failing_minute_quantiles": ([float(x) for x in np.quantile(ff, (0.1, 0.5, 0.9))] if ff else None)}
     else:
-        out["se_certificate"] = {"note": "catalogue mode: the posterior over the catalogue rows is exact; no "
-                                         "importance-sampling certificate"}
+        out["se_certificate"] = {"note": "catalogue mode: no importance-sampling certificate; the weights over the "
+                                         "catalogue rows are exact given the zone tables, and with a "
+                                         "zone-integrated catalogue the zone part is a Monte Carlo estimate "
+                                         "(its seed noise: docs/v2/oracle.md)"}
     return out
 
 

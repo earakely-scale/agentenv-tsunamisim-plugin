@@ -20,7 +20,8 @@ Because the prior is published and the physics is ours, the **information-feasib
 the best levels any policy could issue at each minute, given everything released up to that minute. Each episode can
 therefore be scored by **ex-ante regret** against that action, not only by cost against one noisy outcome.
 
-- **Tier 1.** Linear physics on a fine fault basis, an exact oracle, and at least 2,000 episodes per season.
+- **Tier 1.** Linear physics on a fine fault basis, an oracle for the exact posterior (the catalogue weights exact, the
+  zone part a Monte Carlo estimate; docs/v2/oracle.md), and at least 2,000 episodes per season.
 - **Tier 2.** Nonlinear truth with an approximate reference.
 - **Real track.** V1's real-event track continues next to both tiers.
 - **Source zones.** Six in the end. Training: Kuril-Kamchatka, Japan Trench, Cascadia. Held out: Aleutians,
