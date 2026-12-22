@@ -64,9 +64,13 @@ outcomes were computed with. The other 16 are the extra gauges.
 - **b:** P(scored and not ok);
 - **p:** P(scored and Y ≥ θ).
 
-They are stored as float32, with ESS and the importance-sampling standard error of p. The expected cost of level l
-is linear in the tables. A test checks it against the posterior mean of V1's `scoring.zone_minute_cost` to 1e-10,
-for random posteriors and for other weights and β.
+They are stored as float32, with ESS and the importance-sampling standard error of p. Since the zone residuals are
+integrated (v2-oracle-0.4 on, amendment 1), the zone part of each table is a Monte Carlo estimate. The posterior it
+estimates is exact; the tables are not. Two oracle seeds give different tables, and under 0.8 the Bayes action's
+expected cost moves by about 10 % per episode between seeds (the noise-floor regret is about 0.7 per episode; see
+"Monte Carlo noise of the zone tables" in the 0.8 section). The expected cost of level l is linear in the tables. A
+test checks it against the posterior mean of V1's `scoring.zone_minute_cost` to 1e-10, for random posteriors and
+for other weights and β.
 
 **Bayes action.** The Bayes action is the level of least expected cost, with ties going to the lower level.
 
@@ -1205,6 +1209,31 @@ season started. Moving the 20k → 40k bound past 2 % would take a per-episode c
 episode; the largest of the other 1,199 is 10.4. The season was started on that basis and was to be regenerated
 if the full result changed N. The full result (all 1,200 rows, read 2026-12-22) does not change N: 20k → 40k passes (bound 0.69 %), 40k → 80k does not (+1.26 %, SE 1.40 %, bound 3.99 %), N\* = 20k, and the threat-stratum bound at N\* is 0.83 %. m2r1's N stands, and the Kuril-Kamchatka release season uses it.
 
+**catconv2's validate: pruned against unpruned (read 2026-12-22).** catconv2's `validate` step ran two of its
+episodes (indices 0 and 1) at catalogue size 1,000, with the oracle as catconv2 ran it (PRUNE_NATS 50) and the same
+oracle without pruning (`raw/v2/catconv2/validate.json` on catconv2's box):
+
+| Episode | R, unpruned | R, pruned | max \|Δ\| in p, b | Bayes levels | time, unpruned / pruned |
+|---|---|---|---|---|---|
+| 0 | 0.1595 | 0.1595 | 2.6e-4 | equal | 8.7 h / 155 s |
+| 1 | 0.611 | 0.362 | 1.0 | differ | 8.4 h / 180 s |
+
+- **The pruned run's rows by stage:** episode 1 goes 1,000 → 95 (15 min) → 15 (30) → 2 (60) → 1 (120); episode 0
+  goes 1,000 → 68 → 5 → 4 → 1.
+- **Both truths are outside the 1,000-row catalogue** (rows 6,329 and 5,007; catconv2's truths are uniform over the
+  first 10k rows), so this tests pruning when the truth is missing.
+- **The reading: episode 1's disagreement is pruning under misspecification.** With the truth in the catalogue and
+  the oracle's model right, a row 50 nats below the best is the truth with probability about e^-50: the likelihood
+  ratio of the truth to any other row is a martingale under the truth. With the truth missing, every row is wrong,
+  the ratio between two wrong rows has no such bound, and the row that the unpruned posterior ends on can be pruned
+  at 15 min. The same caveat holds wherever the oracle's model departs from the world, and 0.8's station-filter ADF
+  and variational zone draws are such departures. The check for 0.8 with the truth in the catalogue is in
+  "v2-oracle-0.8: the gauge noise mixture", below ("Pruning at 50 nats against 150").
+- **What it does not change:** catconv2's rule compares R at N and 2N with the same pruning, so its N\* is read
+  under the oracle as run. m2r1's truths are rows of the oracle's own catalogue (catalogue mode, each truth
+  uniform over its 20,000 rows), so the missing-truth case does not arise in m2r1's tables; the misspecification
+  case does.
+
 **Compute.** Four c7i.16xlarge boxes from 11:53Z to 15:43Z, each generating its own index range (an episode is a
 pure function of the seed and its index), then gathered on one box, merged, played and reported. `season.json` is
 the same on every box once the store has the same path on each. On the first box the store was a symlink, and
@@ -1603,6 +1632,7 @@ episode's R0 is the baseline, and S = 1 − ΣC / ΣC_idle (`scoring.skill`).
     episodes.
   - **In the oracle:** a gauge noise model that matches the real days after the origin, for example an inflated or
     heavier-tailed innovation or a slow drift term. This changes only the tables.
+  - The oracle fix was taken: "v2-oracle-0.8: the gauge noise mixture" below.
 
 ### What to regenerate
 
@@ -2056,6 +2086,751 @@ v2-disc-2's, with the calibration above.
 The evidence ends at onset + 120 min, while the late triggers fall at 6–24 h; the trigger checks above are the
 generator's own.
 
+## v2-oracle-0.8: the gauge noise mixture (2026-12-21)
+
+### Why
+
+The second effect of "Realised against expected cost under amendment 1" remained under 0.7. In zones whose gauge has
+data, p rises above the hit frequency later in the day (S, 0.3 m, 1,439 min: +0.62 ± 0.08), and idle's expected cost
+exceeds its realised cost (S: 24.2 against 11.0). Test 4 placed the cause in the gauge noise model: in a world whose
+gauge noise is the oracle's own AR(2), both go away. 0.8 changes the oracle's noise model to match the real days, and
+leaves the world unchanged.
+
+### The real-day noise against 0.7's model (a study of the pool, before the model was chosen)
+
+- **Data:** the pool's 73 real-day blocks (no M ≥ 7 earthquake in their span, so their gauge records are noise), at 8
+  origins drawn in each block's 5 anchor days. That gives 33,824 gauge records, read exactly as the generator reads
+  them (V1's builder, the despiker, values to 1 mm).
+- **Method:** each record goes through the oracle's own path: the AR(2) fitted on the 24 h before the origin, and its
+  one-step innovations u over the 24 h after it. These are 41.2 M innovations; z = u / σ, with σ the AR fit's sd.
+- **Before the origin** (in-sample) z is close to Gaussian: f5 = P(|z| > 5) = 0.042 %.
+- **After the origin** the core holds (robust sd 0.99), but the tails are far heavier than Gaussian:
+
+  | | P(\|z\| > 3) | > 5 | > 10 | > 30 | > 100 | > 1,000 |
+  |---|---|---|---|---|---|---|
+  | Observed | 2.0 % | 0.35 % | 0.059 % | 1.7e-4 | 7.4e-5 | 1.8e-5 |
+  | Gaussian | 0.27 % | 5.7e-7 | 1.5e-23 | | | |
+
+- **The core widens over the day:** its robust scale, relative to the fit window's, rises from 1.04 in the first hour
+  to 1.12 in the 24th, and f5 doubles.
+- **Gauges differ a lot:** f10 ranges from 8.4 % (ioc:tumc2) and 3.0 % (ioc:acaj) down to 0.
+- **A record's past predicts its future.** Records with no innovation beyond 5 σ in the fit window (25,135) have a
+  post-origin f5 of 0.32 %. Those with f5 ≥ 1 % in the fit window (1,289) have 10.4 %, and 27 % of them have an
+  innovation beyond 30 σ.
+- **The innovations are not white after the origin:** the autocorrelation of z (clipped at 10) is 0.12–0.16 at lags
+  1–5, and that of |z| is about 0.4. This is a slow residual (surge, seiche), plus clustered outliers.
+
+### The model (v2-oracle-0.8)
+
+- **Innovations:** each gauge innovation is a Gaussian scale mixture, Σ_c w_c N(0, (λ_c σ)²), on 15 fixed scales
+  λ = 1, 1.5, 2.25, 3.4, 5, 7.5, 11, 17, 25, 40, 60, 100, 200, 500 and 2,000.
+- **The AR fit:** the AR(2) is fitted on the 24 h before the origin by EM with the in-sample weights w_pre
+  (`realday.fit_ar_mix`), so outliers stay out of φ and σ. σ is then the core sd, floored at 1 mm as before.
+- **Weights after the origin:** w_post depends on the gauge, on the record's class, and on the lead band (from 0, 6,
+  12 and 18 h).
+  - **The class** is the fit window's fraction f5 of innovations beyond 5 core σ, binned at 0, (0, 0.2 %),
+    [0.2 %, 1 %) and ≥ 1 %.
+  - **Per gauge, class and band,** the weights are a MAP estimate under a Dirichlet prior of 20,000
+    pseudo-innovations at the pooled class × band weights. Gauges the file does not list use the pooled weights.
+- **The station filter** (`discrepancy.station_loglik`, with `mix`): after each innovation the mixture posterior is
+  collapsed to one Gaussian (assumed-density filtering). The log-likelihood increment is the log mixture density of
+  the innovation. With one component this is the Gaussian filter exactly. The tide-error and record paths keep the
+  Gaussian (it raises if they are combined with the mixture).
+- **Zone draws:** a draw set's likelihood, and so its importance weights between refreshes, uses the mixture density
+  of each draw's residual.
+  - **A conditional refresh, variational** (`MIX_GIBBS = False`): the shift and the Gaussian latent from the
+    Gaussian conditional with each innovation's sd inflated by its expected precision factor at the mode: EM
+    responsibilities, σ' = σ / √E[1/λ²], two passes (`ZoneEngine._mix_sigma`, `zoneint.GaugeLatent.reweight`). This
+    is the variational posterior of a scale mixture. The new set has equal weights.
+  - **A conditional refresh, Gibbs** (`MIX_GIBBS = True`; `ZoneEngine._gibbs_draws`): a chain per ε stratum over the
+    scale indicators (given the latent's residuals), the shift (an independence Metropolis–Hastings step on its
+    posterior given the indicators, the latent integrated out, proposed from the stratum's shift posterior) and the
+    latent (its Gaussian conditional). Three burn-in sweeps, then one draw per sweep; the chain carries its state from
+    stratum to stratum. Exact given ε in the limit of the chain. From the third reweighting on,
+    `GaugeLatent.reweight` builds the banded precision from a precomputed linear map of the innovation precisions
+    (`_band_map`; the same sums, equal to 1e-16).
+  - In both, ε is drawn from the station filter's posterior, as in 0.7.
+  - **`MIX_IS`** gives each draw an importance weight against the mixture instead. It is exact in the limit, but
+    over a day of innovations the weights collapse (see the disclosure below).
+- **What else changes:** nothing. The DARTs, ComCat, the ε quadrature, the prior draws and the refresh rule are as
+  in 0.7.
+
+### The fit (`scripts/v2_fit_gauge_mix.py` → `data/v2/realdays/gauge_noise_mix.json`)
+
+The first fit (gauge-mix-1) read the records undithered, as m2r1 was generated. Its numbers are below. The committed
+file is gauge-mix-2, refitted on dithered records (next section).
+
+- **Data:** the same samples as the study. Blocks whose index is 3 mod 4 (18 of 73) are held out: 10.1 M
+  innovations in 8,372 records.
+- **w_pre:** EM on the in-sample innovations of the fit blocks, each record's scaled by its robust sd: 0.938 at λ = 1,
+  and 0.059 at λ = 1.5–3.4. The rest is spread up to 2,000.
+- **w_post:** EM on binned |z|, by class and band, then per gauge (62 gauges).
+- **The class matters:** the post-origin f5 is 0.1–0.6 % in class 0 and 6–7 % in class 3. The core weight after the
+  origin is 0.73–0.86, against 0.94 before it; the wider core is mostly the λ = 1.5–3.4 components, which grow with
+  lead.
+
+**Held-out checks** (the 18 held-out blocks; z under each record's own fit; "gauge weights" is the model as used):
+
+| | Gaussian (core σ) | No classes | Pooled class weights | Gauge weights |
+|---|---|---|---|---|
+| Log score per innovation (nats) | −507.3 | −1.642 | −1.638 | −1.635 |
+
+| | P(\|z\| > 3) | > 5 | > 10 | > 30 | > 100 | > 1,000 |
+|---|---|---|---|---|---|---|
+| Observed | 2.91 % | 0.629 % | 0.181 % | 0.074 % | 0.050 % | 0.018 % |
+| Model (gauge weights) | 2.90 % | 0.666 % | 0.207 % | 0.098 % | 0.060 % | 0.018 % |
+
+- **PIT deciles** of the innovations: 0.096–0.106 (flat within 0.006).
+- **Each record's largest |z|** against its distribution under the model (P(max |z| ≤ m) = Π F_k(m)): the deciles
+  should be flat, and they are not. The bottom decile holds 80 % of the records (no classes: 90 %), and the top
+  decile 1.2 %. By class: 0.81, 0.76, 0.79 and 0.96 in the bottom decile.
+  - The reading: the tails match in aggregate, but the outliers sit in a small minority of records. Most records are
+    cleaner than the model allows, and a few carry far more outliers than it allows. The fit window's class captures
+    part of this, not most of it.
+- **The autocorrelation** of the normal scores is still 0.07–0.14 at lags 1–5. The mixture does not model the slow
+  residual.
+
+### The refit on dithered records (gauge-mix-2)
+
+The generator's round 2 (option B) now dithers each gauge record by its native quantum: U(−q/2, q/2) is added before
+the signal, and the file is written to the mm (`realday.native_quantum`, `realday.dither`). The question was whether
+weights fitted on undithered records still hold.
+
+- **The refit:** the same samples, blocks and EM, each record dithered as the generator dithers it (the dither's
+  seed is a hash of the fit's seed, the block, the origin and the gauge). `--dither` is on by default in the fit
+  script; `--no-dither` gives gauge-mix-1 back. `--compare` scores another weights file on the same held-out records.
+- **The class counts** move little (19,200, 3,327, 2,194 and 731 records).
+
+| Held-out dithered records, log score per innovation | Refit (gauge-mix-2) | gauge-mix-1 |
+|---|---|---|
+| All (8,372 records, 10.1 M innovations) | −1.6287 | −1.6290 |
+| 1 mm quantum (8,119 records, 9.84 M innovations) | −1.6249 | −1.6249 |
+| 1 cm quantum (253 records, 0.30 M innovations) | **−1.7526** | **−1.7610** |
+
+- **Where it matters:** only the 1 cm gauges. On their dithered records gauge-mix-1 puts 0.41 % on |z| > 1,000
+  where 0.002 % is observed, and its largest-|z| PIT has 0.917 of the records in the bottom decile, against 0.798
+  for the refit. On 1 mm records the two are the same to four decimals.
+- **The pooled weights** change by less than 0.01 anywhere; w_pre is 0.9387 at λ = 1.
+- **The decision:** refit, for the 1 cm gauges. gauge-mix-2 is the committed file. A season generated with the
+  dither must use it. m2r1 was generated before the dither, so the S runs here use gauge-mix-1, which was fitted on
+  records read the way m2r1's were.
+
+### Functions touched (for the merges with the generator branches)
+
+- `src/tsunamisim_v2/realday.py`: new `mix_logpdf`, `mix_resp`, `fit_ar_mix`, `simulate_ar_mix`. Nothing existing is
+  changed.
+- `src/tsunamisim_v2/oracle.py`:
+  - new: `MIX_CLASS_Z`, `GAUGE_MIX_PATH`, `gauge_mix_params` (which also returns the file's sha256),
+    `gauge_mix_of`, `gauge_mix_terms`;
+  - changed: `fit_noise` (an optional `mix`), `gauge_stream` (passes `mix`), `streams_from_event` (an optional
+    `gauge_mix`), and `disc_sequence`, by two lines: each part takes `gauge_mix_terms`, and the scales are carried
+    once per station;
+  - `ORACLE_VERSION` is `v2-oracle-0.8-plain` (round 2's placeholder, set at the merge);
+  - unchanged and still Gaussian: `station_loglik_increments` (the non-integrated path), `innovation_terms`, the
+    DART code (`dart_streams`, `transient_rows`, the tide error).
+- `src/tsunamisim_v2/discrepancy.py`: `station_loglik` (an optional `mix`, which the tide-error and record paths
+  refuse; the docstring). Nothing else; the station discrepancy itself (`ClassParams`, the shift and block model) is
+  untouched, so a smoother discrepancy (v2-disc-3) merges beside it.
+- `src/tsunamisim_v2/zoneint.py`: `GaugeLatent.__init__` (keeps `Hd`), new `GaugeLatent.reweight`,
+  `GaugeLatent._band_map` and `GaugeLatent.residuals`; `GaugeLatent.draw` (optional `a`, which also returns the
+  residuals).
+- `src/tsunamisim_v2/integrated.py`:
+  - labels: `VERSION` = `v2-oracle-0.8`, `VERSION_NO_MIX`, `VERSION_MARKS`, `VERSION_NO_TE`, `ZONE_DRAWS_0_8`,
+    `ZONE_DRAWS_TAG`, `zone_draws`, `oracle_version`;
+  - new: `GAUGE_MIX` (on), `MIX_FLAG`, `MIX_EM_ITERS`, `MIX_IS`, `MIX_GIBBS`, `MIX_GIBBS_BURN`, `_ess`, `mix_resp`,
+    `mix_loglik`, `ZoneEngine._mix_sigma`, `ZoneEngine._gibbs_draws`;
+  - changed: `StationInt._filter`, `DrawSet` (`ess0`, `logw`, `loglik`), `ZoneEngine.__init__` (stats),
+    `ZoneEngine._cond_series`, the refresh checks and the stage's set creation, `run_episode` (an optional
+    `gauge_mix`; `zone_draws` and `gauge_mix_sha256` in the result's meta), and the module docstring.
+- `scripts/v2_generate_season.py`: `SeasonConfig.gauge_mix`, `SeasonConfig.to_json`, `oracle_int`, and the CLI
+  (`--gauge-mix`, on by default; it needs `--refresh-any`); the help names the new labels.
+- `scripts/v2_season_report.py` (after the release decision; no table code): `REPORT_VERSION`
+  (`v2-season-report-4`), new `P_HIT_MINUTES`, `p_hit_terms`, `pool_p_hit` and `late_p_hit`, and `report` (its
+  `late_p_hit` key), with tests in `tests/test_v2_season.py`.
+- New files: `scripts/v2_fit_gauge_mix.py`, `data/v2/realdays/gauge_noise_mix.json` (gauge-mix-2) and
+  `tests/test_v2_gauge_mix.py`. Tests were added to `tests/test_v2_integrated.py`, `tests/test_v2_season.py` and
+  `tests/test_v2_discrepancy.py` (`dense_loglik` takes one sd per used innovation).
+
+### The record clustering: how much sharper would a per-record latent outlier rate make the oracle? (an offline proxy)
+
+**The question.** The class does not capture the clustering. Most records are cleaner than the model allows, so the
+oracle could be less sharp on clean records than it should be. The candidate fix is a latent outlier rate per
+record, updated online by the record's own innovations, in place of the fixed pre-origin class.
+
+**How it was measured.** This is an offline study of the real-day noise, not an oracle run (a diagnostic script
+outside the repository).
+- **Records:** every gauge record of the held-out blocks (8,372 records), plus 2 origins per fit block for choosing
+  the settings, each read as `v2_fit_gauge_mix.py` reads it.
+- **Model B, the latent rate:**
+  - The 15 scales are split at λ ≥ 2.25 (the outer group).
+  - Each innovation's outer mass is the posterior mean of a Beta prior. The prior has strength κ, centred at 0.8's
+    outer mass for that gauge, class and band. It is updated after each innovation by the record's own outer
+    responsibility (a quasi-Bayes filter, which a station filter could carry as two numbers per stream).
+  - Within each group the weights keep 0.8's shape.
+- **Settings:** κ, the split, the base weights (0.8's, or pooled without classes) and a discount on the fit window's
+  counts were chosen by the log score on the fit records. The best was κ = 3, split 2.25, 0.8's base, and no
+  pre-origin counts (the fit window's counts make it worse at every κ).
+- **Sharpness:** a wave was added to each held-out noise record: s(τ) = A sin(2π τ / 20 min) exp(−τ / 120 min), from
+  6 h and from 18 h after the origin. Each record's log-likelihood ratio of the true amplitude against an amplitude
+  Δ lower was then computed, summed over its innovations, as each model's filter sees it. A larger ratio is a
+  sharper likelihood.
+
+**Held-out results.**
+
+| | 0.8 (class × band) | B (latent rate) |
+|---|---|---|
+| Log score per innovation | −1.6346 | −1.6168 (+0.018; about +25 nats per record-day) |
+| Largest-\|z\| PIT, bottom decile (flat = 0.10) | 0.80 | 0.62 |
+| Same, class 0 / 1 / 2 / 3 | 0.81 / 0.76 / 0.79 / 0.96 | 0.58 / 0.68 / 0.73 / 0.93 |
+
+| Log-likelihood ratio, true amplitude against Δ lower (mean / median over records) | Δ = 0.01 m | 0.025 m | 0.05 m | 0.15 m | 0.3 m |
+|---|---|---|---|---|---|
+| Wave from 6 h, 0.8 | 7.6 / 2.2 | 40.2 / 13.1 | 119.7 / 48.9 | 465 / 285 | 888 / 638 |
+| Wave from 6 h, B | 7.7 / 2.2 | 40.6 / 13.1 | 117.1 / 49.6 | 426 / 281 | 790 / 597 |
+| Wave from 18 h, 0.8 | 7.1 / 2.0 | 37.0 / 11.8 | 108.9 / 43.8 | 416 / 256 | 787 / 565 |
+| Wave from 18 h, B | 7.7 / 2.2 | 40.7 / 12.7 | 119.6 / 48.2 | 439 / 283 | 807 / 611 |
+| For reference: 0.7's Gaussian, wave from 18 h | −6.2 / 2.5 | 16.9 / 14.8 | 141.5 / 58.5 | 1,718 / 527 | 7,317 / 2,097 |
+
+**The answer.**
+- The latent rate would make the gauge likelihood **at most about 10 % sharper**, and only late in the day. For a
+  wave from 18 h the ratio of B's log-likelihood ratios to 0.8's is 1.03–1.10 in the mean and 1.07–1.12 in the median.
+- For a wave from 6 h it gains nothing: 0.89–1.02 in the mean, 0.94–1.01 in the median.
+- For large waves it is up to 11 % *less* sharp. The rate learns from the wave's own innovations as well as from
+  the noise, so a large wave raises the record's outlier rate and is then partly discounted.
+- It narrows the clustering misfit but does not remove it: the bottom decile goes from 0.80 to 0.62, against a flat
+  0.10.
+- Reading: on these records, the clustering costs 0.8 little sharpness. Most of the information in a wave is in the
+  innovations near the core, where the two models nearly agree. The proxy leaves out the station discrepancy and the
+  zone engine, and it scores a fixed wave shape.
+
+### The zone draws: which approximations they make
+
+"Exact" in this table means that the filter or sampler converges to the posterior as its components, draws or
+sweeps grow. At the sizes run, every table is still a Monte Carlo estimate ("Monte Carlo noise of the zone tables",
+below).
+
+| Where | Under the mixture | Exact in the limit? |
+|---|---|---|
+| Station filter (`discrepancy.station_loglik` with `mix`; every station's row likelihood, and the zone gauges' shift totals) | the mixture posterior collapsed to one Gaussian after each innovation (assumed-density filtering) | no: ADF. Against exact enumeration over 3^6 indicator sequences with the season's gauge discrepancy parameters, the error in the rows' relative log-likelihoods is 0.02–0.09 nat with mixture noise and 0.45 nat with a 12 σ outlier (`test_mixture_filter_against_exact_enumeration`). Not measured over a whole day. |
+| A draw set's weights between refreshes (`DrawSet`) | each draw's residuals under the exact mixture density | yes, given the draws |
+| ε at a conditional refresh | from the station filter's posterior, as in 0.7 | as exact as the filter (ADF above) |
+| Shift and latent at a conditional refresh (default: variational) | the Gaussian conditional with each innovation's sd inflated by its expected precision at the mode (EM, two passes, `_mix_sigma`) | no: a variational approximation (below) |
+| Same, with `MIX_GIBBS` | a blocked Gibbs chain per ε stratum: indicators, shift (exact given the indicators, latent integrated), latent | exact given ε in the limit of the chain |
+| Same, with `MIX_IS` | importance weights against the mixture | exact in the limit, but it collapses (below) |
+
+### Disclosure: the first 0.8 run failed test 1, and the fix was made after seeing it
+
+The first version run gave each new conditional set importance weights against the mixture (`MIX_IS = True`), so
+the set was exact in the limit of many draws. It was run on 55 S episodes (box 4) and failed test 1:
+
+| First run (MIX_IS), 55 S episodes | 0.7 on the same episodes | 0.8, importance weights |
+|---|---|---|
+| Bayes action, C − EC | +0.83 ± 0.78 | **+2.96 ± 1.04 (z 2.9)** |
+| Same, threat stratum (28) | −0.15 ± 0.78 | **+5.63 ± 1.92 (z 2.9)** |
+| Idle, C − EC | −17.86 ± 8.93 | −2.23 ± 3.81 |
+| p − hit at 1,439 min, 0.3 m (sum over gauge zones) | +0.59 ± 0.13 | −0.23 ± 0.21 |
+| Same, 3 m | +0.09 ± 0.05 | −0.07 ± 0.04 |
+
+- **The cause:** every new conditional set was born with an ESS of 1 of its 256 draws (`ess0_min` 0.0039 in every
+  episode). Over a day of gauge data the mixture-to-Gaussian density ratio of each draw's residuals multiplies
+  over about a thousand innovations, so one draw takes all the weight. A set of one effective draw is the optimiser's
+  curse that 0.7 removed: the Bayes action chose levels from a p of 0 or 1, and its excess cost sat in [T_z, T_end]
+  (+2.52 ± 0.91 of the +2.96).
+- **The fix, made after seeing that result:** the new set gets equal weights (`MIX_IS = False`, the default). The
+  draws then come from the variational conditional described above, with no correction toward the exact one. This
+  is a fix of a weight collapse, not a tuning of the model to the test: no parameter was chosen by its effect on test
+  1, and the first run's numbers are given here in full. But it trades exactness for a set that is not degenerate,
+  and that trade was made knowing the test had failed.
+- **What the trade costs** is measured below ("The bias of the variational draws"), against draws that are exact in
+  the limit.
+
+### Results on S: the variational draws (all 160 episodes; m2r1, gauge-mix-1)
+
+These are the rerun with equal weights, on the same 160 S episodes as 0.6 and 0.7 (oracle tables recomputed, then
+played). m2r1 was generated before the dither, so the mixture used is gauge-mix-1, which was fitted on records read
+the same way.
+
+| | 0.6 | 0.7 | 0.8, variational |
+|---|---|---|---|
+| Test 1: Bayes action, C − EC per episode | +2.42 ± 0.53 | +0.18 ± 0.32 | −0.34 ± 0.19 (z −1.8) |
+| Same, threat stratum (74) | +4.18 ± 0.97 | −0.33 ± 0.47 | −0.62 ± 0.40 |
+| Same, advisory (47) / null (39) | +0.24 / +1.72 | +0.06 / +1.31 | −0.15 ± 0.05 / −0.01 ± 0.10 |
+| Idle, C − EC | −12.31 ± 3.54 | −13.19 ± 3.78 | −5.13 ± 2.28 (z −2.25) |
+| Idle's EC (its C is 10.95) | | 24.15 | 16.08 |
+| p − hit at 1,439 min, 0.3 m (sum over gauge zones) | | +0.62 ± 0.08 | +0.16 ± 0.06 (z 2.6) |
+| Same, 1 m | | +0.28 ± 0.05 | +0.08 ± 0.03 |
+| Same, 3 m | | +0.07 ± 0.03 | −0.005 ± 0.015 |
+| S (Bayes) | 0.531 | 0.608 | 0.701 |
+
+- **Test 1 passes.** 0.8 − 0.7, paired: −0.52 ± 0.25.
+- **The second effect is cut by about three quarters, but not removed.** p − hit at 0.3 m, 1,439 min, goes from
+  +0.62 to +0.16, and idle's C − EC from −13.2 to −5.1. Both are still 2.2–2.6 se from 0. By phase, idle's gap is
+  −2.50 ± 1.36 before the arrival and −4.46 ± 1.16 after T_end. What is left is an open finding ("Open finding:
+  the late p − hit gap on S", below).
+- **No-gauge zones** are unchanged, as they should be (0.3 m at 1,439 min: −0.04 ± 0.03 under both).
+- **SBC** deciles at the gate's minutes stay within ±0.04 of 0, as under 0.7. One is outside the gate's ±0.03 (the
+  table in the open finding below).
+
+**Test 4 under 0.8** (47 episodes: the mixture world keeps each real record before the origin, then continues its
+AR with innovations drawn from the class mixture, band by band):
+
+| | Real days | Mixture world | Mixture − real, paired |
+|---|---|---|---|
+| Idle, C − EC | −4.79 ± 3.04 | −3.87 ± 2.86 | +0.92 ± 1.51 |
+| Bayes, C − EC | +0.05 ± 0.28 | +0.04 ± 0.35 | −0.02 ± 0.18 |
+| p − hit at 1,439 min, 0.3 m | +0.23 ± 0.14 | +0.21 ± 0.13 | −0.02 ± 0.12 |
+| Same, 1 m | +0.17 ± 0.06 | +0.13 ± 0.07 | −0.04 ± 0.06 |
+
+- **The mixture reproduces what the real days do to the oracle:** every paired difference is within 1 se of 0.
+- **But 0.8 is not calibrated in its own world either:** in the mixture world, p − hit at 0.3 m is +0.21 ± 0.13
+  and idle's C − EC −3.9 ± 2.9. Under 0.7, the AR world (the oracle's own noise) gave −0.02 ± 0.11 and −2.1 ± 2.5.
+  What is left in that world is therefore the oracle's approximations of its own model, not the noise model. The
+  suspects were the variational conditional draws and the station filter's ADF, tested in the next two sections.
+  They find the mixture world's 0.3 m gap mostly the variational draws', and the real days' gap not theirs ("Open
+  finding: the late p − hit gap on S", below).
+
+### The bias of the variational draws: Gibbs against variational (the bias check)
+
+**The reference.** `MIX_GIBBS`: per ε stratum, a Gibbs chain over the mixture's scale indicators, the shift (an
+independence Metropolis–Hastings step, the latent integrated) and the latent, `MIX_GIBBS_BURN` = 3 burn-in sweeps,
+one draw per later sweep. Each step leaves the posterior given ε invariant, so the draws are exact given ε in the
+limit of the chain. ε still comes from the station filter (ADF; checked separately below).
+
+**Cell by cell.** Six S episodes (221, 902, 1415, 1539, 1685, 1894; two per box, chosen for the check, not at random),
+each run three times on the same code and data: variational with the season's oracle seed (A), variational with the
+seed + 1 (B: Monte Carlo noise alone), and Gibbs with the season's seed. Every table cell (46 zones × 3 thresholds ×
+1,437 minutes = 198,306 per episode) is compared. The Gibbs run shares A's seed, so Gibbs − A is narrowed by common
+random numbers (the same rows' streams, ε strata and, at first, the same refresh times) and cannot be read against
+B − A cell by cell; bias is judged from the paired season aggregates below.
+
+| Episode | mean \|Δp\|, Gibbs − A | same, B − A | max \|Δp\|, Gibbs − A / B − A | Bayes levels differing, Gibbs / B | Bayes EC, A / B / Gibbs | wall, Gibbs / A |
+|---|---|---|---|---|---|---|
+| 221 | 0.0020 | 0.0026 | 0.18 / 0.78 | 0.73 % / 0.79 % | 3.44 / 3.35 / 3.30 | 7,487 / 3,802 s |
+| 902 | 0.0020 | 0.0024 | 0.18 / 0.16 | 0.48 % / 0.66 % | 3.77 / 4.88 / 3.84 | 7,523 / 3,723 s |
+| 1415 | 0.0027 | 0.0031 | 0.16 / 0.89 | 1.00 % / 1.20 % | 16.38 / 15.39 / 16.65 | 9,949 / 4,358 s |
+| 1539 | 0.0012 | 0.0015 | 0.17 / 0.18 | 0.25 % / 0.26 % | 2.09 / 1.73 / 2.00 | 9,185 / 4,128 s |
+| 1685 | 0.0006 | 0.0007 | 0.15 / 0.20 | 0.08 % / 0.08 % | 0.33 / 0.33 / 0.33 | 6,090 / 3,061 s |
+| 1894 | 0.0008 | 0.0011 | 0.14 / 0.18 | 0.14 % / 0.24 % | 1.74 / 1.59 / 1.70 | 5,994 / 2,155 s |
+
+- **Per cell,** Gibbs differs from A by less than B does in every episode, on every measure in the table. That is
+  partly the shared seed, so it is not evidence about bias.
+- **Gibbs costs 2.2 times the variational oracle's wall** on these six (ratio of sums; 2.0–2.8 per episode), almost
+  all of it in the conditional sets. Over the 160 S episodes below it is 2.33 (ratio of means; median 2.47), at
+  whatever load each box had.
+- The two large B − A values (0.78 and 0.89) are mode misses of one variational run ("Monte Carlo noise", below);
+  Gibbs sits with A in both.
+
+**The paired aggregates.** Every S episode, and every mixture-world episode of test 4, was also run with the Gibbs
+draws, on the same seed as its variational run. With a shared seed the mean of the paired difference is still an
+unbiased estimate of the bias (each run's tables have their own method's expectation); the shared seed only narrows
+the spread, and the se below, taken across episodes, includes what Monte Carlo noise remains.
+
+| Gibbs − variational, paired | S (160 episodes) | Mixture world (test 4's 47) |
+|---|---|---|
+| p at 1,439 min, 0.3 m (sum over gauge zones) | −0.012 ± 0.013 | **−0.163 ± 0.058 (z −2.8)** |
+| Same, 1 m | −0.012 ± 0.009 | −0.036 ± 0.024 |
+| Same, 3 m | −0.005 ± 0.005 | −0.055 ± 0.033 |
+| The Bayes action's EC | −0.019 ± 0.028 | −0.001 ± 0.032 |
+| Idle's EC | −0.23 ± 0.17 | −0.03 ± 0.16 |
+
+| Each on its own | S: variational | S: Gibbs | Mixture world: variational | Mixture world: Gibbs |
+|---|---|---|---|---|
+| p − hit at 1,439 min, 0.3 m | +0.16 ± 0.06 (z 2.6) | +0.15 ± 0.06 (z 2.4) | +0.21 ± 0.13 (z 1.6) | +0.04 ± 0.12 (z 0.4) |
+| Same, 1 m | +0.08 ± 0.03 (z 2.3) | +0.07 ± 0.03 (z 2.0) | +0.13 ± 0.07 (z 1.9) | +0.10 ± 0.06 (z 1.7) |
+| Same, 3 m | −0.005 ± 0.015 | −0.010 ± 0.013 | +0.06 ± 0.05 | +0.01 ± 0.04 |
+| Idle, C − EC | −5.13 ± 2.28 | −4.90 ± 2.26 | −3.87 ± 2.86 | −3.84 ± 2.79 |
+| Bayes action, C − EC (test 1) | −0.34 ± 0.19 | −0.29 ± 0.21 | +0.04 ± 0.35 | −0.08 ± 0.35 |
+
+- **On S, no bias of the variational draws is detectable** on any measure. The late p − hit gap on S is the same
+  under both draws (+0.16 against +0.15 at 0.3 m), so the variational conditional is not its cause.
+- **In the mixture world, the variational draws put more late probability on 0.3 m than Gibbs** (−0.16 ± 0.06
+  paired, z −2.8). It is concentrated: 1234 gives −1.96 of the sum over 47 episodes (−7.7), then 188 (−1.16), 1488
+  (−1.04), 1448 (−1.01) and 412 (−0.81). Gibbs takes the 0.3 m gap from +0.21 to +0.04. At 1 m and 3 m the paired
+  differences are within 1.7 se of 0.
+- **It does not reach the scored quantities:** the Bayes action's EC differs by −0.001 ± 0.032 and idle's by −0.03
+  ± 0.16 in the mixture world. Test 1 passes (within 2 se of 0) under both draws, in both worlds.
+- **A 48th mixture-world episode** (it has no AR-world run, so it is not in test 4's set) adds a large idle gap to
+  both draws equally: on all 48, idle's C − EC is −9.3 ± 6.1 under both, and the 0.3 m paired difference is −0.160 ±
+  0.057.
+
+**The decision (the rule was set before the Gibbs runs: make Gibbs the default only if it clearly closes the
+mixture-world gaps where the variational draws do not; if both sit inside the Monte Carlo noise, keep the variational
+draws and record Gibbs as the check that backs them).** Under the variational draws the mixture-world gaps are 1.6
+se (0.3 m) and 1.9 se (1 m) from 0; under Gibbs, 0.4 se and 1.7 se. Neither set of gaps is clearly outside the noise,
+and Gibbs leaves the 1 m gap where it was. **The variational draws stay the default**, and Gibbs is the check that
+backs them. What the check finds against them is recorded above: a bias in late 0.3 m probabilities in the
+heavier-noise world, about 0.16 summed over the gauge zones, which does not move the expected costs. Gibbs would cost
+2.2–2.3 times the label compute (about 330–350 box-hours for five 2,000-episode seasons, against about 150).
+
+### The station filter's assumed-density step against a reference exact in the limit (the ADF check)
+
+**The question.** With the Gibbs draws, ε (the site term) and every row's likelihood still come from the station
+filter, whose mixture step is assumed-density filtering: after each innovation the 15-component posterior is
+collapsed to one Gaussian. How much of what is left in the mixture world is the ADF's?
+
+**The references** (diagnostic code outside the repository; both exact in the limit):
+- **Gaussian-sum filter (GSF-B).** Each (row, shift) pair keeps up to B weighted Gaussian components. At each
+  innovation every component splits into the 15 mixture components, each an exact Kalman update with sd λ_c σ_i and
+  weight w_c times its predictive density. The B − 1 heaviest children are kept, and the light rest is merged into
+  one by moment matching. B = 1 is the ADF exactly (checked to 1e-16); B ≥ 15^n is exact (against enumeration of
+  3^6 indicator sequences: 1e-14).
+- **Rao-Blackwellised particle filter (RBPF-N).** N particles per pair over the indicators, the Gaussian part by
+  Kalman. Each particle draws its indicator from its posterior given the innovation and is weighted by the mixture's
+  predictive density; systematic resampling within a pair when its ESS falls below N / 2. Against enumeration,
+  N = 4,096 is within 0.004–0.018 nat.
+
+**The run.** The oracle with the Gibbs draws, with the station filter's increments replaced by GSF-16's, from the
+origin, in every gauge filter call with at most 5,000 (row, shift) pairs. Where a call resumes a stage, the first
+increment after the resume point carries the difference, so every total from there on is the reference's. Calls
+with more pairs (early in the episode, while many rows are in) keep the ADF and are counted. Every 25th reference
+call also ran GSF-32, RBPF-256 and the ADF on the same data. The episodes: 8 mixture-world episodes, the largest
+contributors to the mixture world's gap under the variational draws (412, 949, 1234, 1271, 1338, 1415, 1488, 1987).
+
+**In-call accuracy** (the spread, over the rows within 20 nats of the best, of each method's row totals minus
+GSF-16's; 134 checked calls, run on two boxes; the medians and 90th percentiles are the range over the two):
+
+| Against GSF-16 | median | 90th pct | max | share > 0.5 nat |
+|---|---|---|---|---|
+| GSF-32 | 0.002–0.004 | 0.02–0.04 | 1.5 | 0.7 % |
+| ADF (the oracle's filter) | 0.008–0.018 | 0.13–0.27 | 7.5 | 2.2 % |
+| RBPF-256 | 0.06–0.08 | 0.26–0.58 | 19.6 | 9 % |
+
+- **GSF-16 is converged** to about 0.003 nat in the median: doubling B moves it far less than the ADF differs
+  from it, except in one call of the 134 (1.5 nats).
+- **The ADF's error is small in the median and heavy in the tail:** about 0.01 nat in the median, 0.13–0.27 at
+  the 90th percentile, and up to 7.5 nats in one call; 3 of the 134 checked calls exceed 0.5 nat.
+- RBPF-256 is noisier than the ADF's error at these sizes, so it serves only as a sanity check.
+- **Coverage:** 3,430 gauge filter calls used the reference, and 2,631 (43 %) kept the ADF, with up to 50,000
+  pairs: the early calls, before the rows thin out. At the 244 resumed calls the largest difference between the
+  reference's totals and the ADF's was 3.8 nats.
+
+**What it does to the tables** (8 episodes, Gibbs draws throughout; paired, reference − ADF):
+
+| Reference − ADF, paired | 8 episodes |
+|---|---|
+| p at 1,439 min, 0.3 m (sum over gauge zones) | −0.013 ± 0.012 |
+| Same, 1 m | +0.001 ± 0.005 |
+| Same, 3 m | +0.002 ± 0.003 |
+| The Bayes action's EC | +0.007 ± 0.009 |
+| Idle's EC | −0.08 ± 0.05 |
+| For scale, on the same episodes: variational − Gibbs, p at 0.3 m | +0.49 ± 0.26 |
+
+- **The ADF is not what is left.** On the episodes that carry most of the mixture world's gap, the filter that is
+  exact in the limit moves late p by about a hundredth, and the expected costs by less than their se. The ADF's
+  tail errors in single calls (above) do not reach the tables. With the reference, late p − hit on these 8 is +0.34 ±
+  0.60 at 0.3 m and +0.51 ± 0.34 at 1 m, as with the ADF.
+- **Not covered:** the early calls that kept the ADF, the real-day episodes, and the mixture world outside these
+  eight. The reference runs took 1.1–1.5 times the wall of the same runs with the ADF.
+- **A correction made while reading it:** the first analysis of two of the eight (949 and 1488) ran on a box whose
+  season directory lacked their truths, so it counted no hits for them. The numbers above use the truths of the
+  boxes that generated them.
+
+### Open finding: the late p − hit gap on S, which the zone draws do not explain
+
+**In short.** In zones whose gauge has data, at 0.3 m and 1 m, from about 1,080 min after the origin, 0.8's p
+exceeds the hit frequency: on S at 1,439 min by +0.16 ± 0.06 (z 2.6) at 0.3 m and +0.08 ± 0.03 (z 2.3) at 1 m,
+summed over the gauge zones per episode. **It fails test 3's pre-stated criterion.** It is not fixed in 0.8, and V2
+is released with it disclosed (the maintainer's option A, 2026-12-22).
+
+**The numbers** (S, 160 episodes; the sum over the zones whose gauge has data of p − hit, mean per episode ± se;
+hits average 5.66 per episode at 0.3 m):
+
+| | 360 min | 720 min | 1,080 min | 1,439 min |
+|---|---|---|---|---|
+| 0.3 m, 0.7 | +0.23 ± 0.11 | +0.26 ± 0.09 | +0.40 ± 0.08 | +0.62 ± 0.08 (z 7.6) |
+| 0.3 m, 0.8 variational | +0.12 ± 0.10 | +0.12 ± 0.09 | +0.15 ± 0.07 (z 2.2) | **+0.16 ± 0.06 (z 2.6)** |
+| 0.3 m, 0.8 Gibbs | +0.13 ± 0.10 | +0.12 ± 0.09 | +0.14 ± 0.07 (z 2.1) | **+0.15 ± 0.06 (z 2.4)** |
+| 1 m, 0.8 variational | +0.02 ± 0.06 | +0.06 ± 0.05 | +0.09 ± 0.04 (z 2.3) | +0.08 ± 0.03 (z 2.3) |
+| 1 m, 0.8 Gibbs | +0.02 ± 0.06 | +0.06 ± 0.05 | +0.09 ± 0.04 (z 2.2) | +0.07 ± 0.03 (z 2.0) |
+| 3 m, 0.8 variational | −0.02 ± 0.02 | −0.01 ± 0.02 | −0.01 ± 0.02 | −0.005 ± 0.015 |
+
+- **M-weighted** at 1,439 min, 0.8 variational: 0.3 m +0.008 ± 0.004 (z 1.9), 1 m +0.69 ± 0.28 (z 2.5), 3 m +1.2 ±
+  1.3.
+- **Zones without gauge data** show none of it (0.3 m at 1,439 min: −0.04 ± 0.03).
+- **Idle's C − EC** (−5.1 ± 2.3, z −2.25) is the same effect seen in cost: idle's expected cost is above its
+  realised cost because p is above the hit frequency late in the day.
+
+**Against the gates as defined.**
+- **Test 3** ("Realised against expected cost under amendment 1") asks for a season mean of 0 within its se. 0.8
+  fails it at 0.3 m and 1 m from about 1,080 min on, under both draws, and also at 2 se; it passes at 3 m. Test 3 is
+  a pre-stated test of the oracle, not one of the release gates. The season report shows it from
+  `v2-season-report-4` on (`report.json`'s `late_p_hit`: by threshold, at 720, 1,080 and 1,439 min, for gauge zones,
+  the other zones and all, unweighted and M-weighted, with the episode-cluster se; no pass/fail).
+- **The SBC gate** (`oracle.reliability`: every decile of p with at least 200 pairs within ±0.03, at the 13 check
+  minutes up to 720 min) sees little of it: at 720 min the gap is +0.12 ± 0.09. On S under 0.8 the deciles (freq −
+  mean p, episode-cluster se) are:
+
+  | Decile of p | 0–0.1 | 0.1–0.2 | 0.2–0.3 | 0.3–0.4 | 0.4–0.5 | 0.5–0.6 | 0.6–0.7 | 0.7–0.8 | 0.8–0.9 | 0.9–1 |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | 0.7 | −0.001 | −0.003 | +0.013 | −0.021 | −0.007 | +0.027 | −0.013 | −0.010 | **−0.039** | −0.024 |
+  | 0.8 variational | −0.000 | −0.002 | +0.021 | −0.024 | +0.017 | **+0.038** | +0.004 | +0.004 | −0.016 | −0.011 |
+  | cluster se (0.8) | 0.001 | 0.012 | 0.019 | 0.024 | 0.027 | 0.030 | 0.030 | 0.029 | 0.020 | 0.006 |
+
+  One decile is outside ±0.03 as a point estimate (+0.038 at 0.5–0.6), within 1.3 se of 0. S is 160 episodes, not
+  the gate's first 500. Gibbs gives the same deciles to 0.005.
+- **The headroom gate** (ρ(R3) ≥ 0.25): ρ(R3) on S is 0.964 ± 0.014 under 0.8 (0.978 under 0.7).
+
+**What it does to scoring.** A policy is scored against the oracle's beliefs: its regret is its expected cost under
+the oracle's tables minus the Bayes action's. Where the tables put too much probability on a late 0.3 m or 1 m
+exceedance in a gauge zone, the Bayes action holds a warning that a better-calibrated policy would drop, and that
+policy is charged regret at those cells.
+- **How much, bounded from S:** after the truth's T_end, idle's expected cost exceeds its realised cost by 4.5 ± 1.2
+  per episode, and idle's regret there is 2.8 per episode, of 12.5 in all. So a policy that stands down late is
+  overcharged by at most about 2.8 per episode, and less as its levels approach the Bayes action's. Under 0.7, with
+  the gap at +0.62, the same two numbers were 10.4 and 8.4.
+- **ρ is robust to it.** A policy that stands down late shares the overcharge with R0, and ρ is a ratio to R0's
+  regret. From 0.7 to 0.8, as idle's late regret fell from 8.4 to 2.8 per episode and its total from 20.0 to 12.5,
+  ρ(R3) moved from 0.978 to 0.964. Absolute regret, and differences in it between policies that act differently late
+  in gauge zones, carry the bias; ρ carries much less of it.
+
+**What it is not.**
+- **Not the zone draws:** on S it is the same under Gibbs. On the real-day versions of test 4's 47 episodes,
+  Gibbs − variational is −0.03 ± 0.04 at 0.3 m, against −0.16 ± 0.06 on the same episodes in the mixture world.
+- **Not the ADF,** as far as the mixture-world check reaches ("The ADF check", above).
+- **Not the mixture's tails in aggregate:** they match the held-out real days to 1,000 σ.
+
+**What it probably is.** The real-day noise has two features the mixture world lacks: the outliers cluster in a
+few records, and a slow residual (surge, seiche) remains, with the normal scores autocorrelated 0.07–0.14 at lags
+1–5. On test 4's 47 episodes, with the Gibbs draws, the real days leave +0.16 ± 0.09 (z 1.8) more late p − hit at
+0.3 m than the mixture world, while with the variational draws the two worlds agree (+0.02 ± 0.12). So the two
+worlds' equal gaps under the variational draws had different causes: in the mixture world, the variational
+approximation, and on the real days something the mixture does not model. The slow residual is the likelier
+culprit. It is autocorrelated noise that an AR(2) with independent mixture innovations reads in part as wave
+signal. Its size grows with lead (the core's scale rises from 1.04 to 1.12 of the fit window's over the day), and
+the gap sits where such a residual would matter: in gauge zones, at 0.3 m and 1 m, late in the day, and not at 3 m.
+This is a reading, not a result. The test that would settle it is a mixture world with each record's own slow
+residual added back (the real record low-passed beyond an hour), run with the Gibbs draws: if the gap returns, the
+residual is the cause, and the fix is a slow term in the oracle's gauge noise.
+
+**What to expect in the release seasons' own results** (from S, Kuril-Kamchatka, m2r1 with gauge-mix-1; the
+release zones, gauge-mix-2 and round 3's generator may differ):
+- **The headroom gate:** a pass, by a wide margin.
+- **The SBC gate:** close to its edge, for a reason other than this finding (its minutes end at 720). Over the
+  first 500 episodes the se of a middle decile is about 0.017, so ±0.03 is about 1.8 se. Resampling S's episodes to
+  500, a season passes 74 % of the time if 0.8 is calibrated at the gate's minutes, and 11 % of the time if S's own
+  deciles are the truth. The same resampling gave 0.6 a 5 % pass, and m2r1's first 500 passed under 0.6, so the
+  first figure is the more credible. Even at 74 % a season, all five release seasons pass with a probability of
+  about 22 %.
+- **The cost check** (`cost_calibration`, C − EC; reported, with no criterion): realised below expected for idle,
+  R2 and R3 (on S −5.1, −3.4 and −4.8 per episode), likely 2–3 se from 0 over 2,000 episodes. The Bayes action's is
+  −0.34 ± 0.19 on S, but S leaves out the heavy tail (W), which sets the season's se (0.46 over 1,500 episodes under
+  0.7), so over a season it is likely within 2 se of 0, of either sign.
+- **Late p − hit** (`late_p_hit`): positive in gauge zones at 0.3 m and 1 m after about 1,000 min. Over 2,000
+  episodes the se at 0.3 m, 1,439 min, is about 0.02 per episode, so a gap the size of S's would be clear.
+
+**Status: open, released with it.** It is the remainder of the second effect, cut by about three quarters from 0.7.
+The follow-up is a post-release update, like Tier 2: model the slow residual in the oracle's gauge noise, tested
+first in a mixture world with each record's own slow residual added back, under the Gibbs draws.
+
+### Pruning at 50 nats against 150 (the pruning check)
+
+catconv2's validate (above, in "Results: season m2r1") found pruning moving the tables when the truth is outside the
+catalogue. The check here has the truth in the catalogue (m2r1's truths are catalogue rows) and the 0.8 oracle as
+released. The same six episodes were run with rows and the station filter's shift pairs pruned at 150 nats
+(`prune_nats`, `KF_PRUNE`) instead of 50, everything else and the seed unchanged.
+
+- **The setting acts:** at 15 min 759 rows are kept against 131 (221), and 4,195 against 1,103 (902). Both settings
+  end on the same single row by 60 min in every episode.
+- **The tables do not move:** max |Δp| is at most 0.0001 in four of the six episodes, 0.0007 in 1415 and 0.002 in
+  1894; no Bayes level changes, and the Bayes EC is the same to 1e-5. Seed noise on the same episodes is up to 0.89.
+- **Cost:** about the same wall (3,177 against 3,802 s, 3,219 / 3,723, 4,249 / 4,358, 4,085 / 4,128, 3,078 / 3,061,
+  2,331 / 2,155; the box load differed between runs), because the rows that 150 keeps and 50 drops leave by 60 min.
+- **So 50 nats holds** for 0.8 with the truth in the catalogue. The misspecified case (truth missing, or the model
+  far from the world) is the one catconv2's validate shows; it does not arise in catalogue-mode seasons.
+
+### Monte Carlo noise of the zone tables (measured 2026-12-22)
+
+**What the tables are.** The zone tables are Monte Carlo estimates of the model's exact posterior. The source part
+is an enumeration over the catalogue rows. The zone part (ε, the shift, the latent and, under 0.8, the mixture's
+scale indicators) comes from importance-weighted prior draws and conditional draw sets (256 conditional draws per
+refreshed zone, shared by at most 16 rows), made with the two approximations whose biases are measured above (the
+station filter's ADF and the variational draws). Each table carries its own importance-sampling standard error
+(`p_se`). Two runs that differ only in the oracle's draw seed therefore give different tables, and the Bayes action
+and its EC differ with them.
+
+**How it was measured.** The six bias-check episodes (above), each run twice with 0.8's variational draws, the
+season's oracle seed (A) and the seed + 1 (B), everything else equal. Zones with no gauge stream have Δp = 0 exactly:
+their prior draws do not depend on the oracle seed, so their fixed prior-draw error is not part of this measure.
+
+**(a) The size of |Δp|** (198,306 cells per episode: 46 zones × 3 thresholds × 1,437 minutes):
+
+| Episode | mean | 99th pct | 99.9th pct | max | cells > 0.1 | cells > 0.05 |
+|---|---|---|---|---|---|---|
+| 221 | 0.0026 | 0.055 | 0.098 | 0.78 | 182 | 2,931 |
+| 902 | 0.0024 | 0.059 | 0.094 | 0.16 | 119 | 2,700 |
+| 1415 | 0.0031 | 0.057 | 0.109 | 0.89 | 280 | 3,210 |
+| 1539 | 0.0015 | 0.042 | 0.086 | 0.18 | 105 | 1,543 |
+| 1685 | 0.0007 | 0.027 | 0.079 | 0.20 | 45 | 761 |
+| 1894 | 0.0011 | 0.035 | 0.086 | 0.18 | 55 | 1,108 |
+| all six | 0.0019 | | | 0.89 | 786 (0.066 %) | 12,253 (1.0 %) |
+
+**(b) Where the large values are.**
+- All 786 cells above 0.1 are in gauge zones: 69 % at 0.3 m, 29 % at 1 m, 2 % at 3 m.
+- Their minutes: median 712, quartiles 377–1,193. None in the first 15 minutes. Only one episode has any before
+  120 minutes (1539, where the reported p_se is about 0.2).
+- p there is often mid-range (median 0.32; 57 % in [0.2, 0.8]); in the rest, one run's set gives 0 and the other's
+  about 0.15.
+- They are low-ESS cells, and the oracle's own p_se mostly covers them: |Δp| / √(se_A² + se_B²) has median 1.0,
+  90th percentile 1.8 and 99th 4.5 there; the median reported se is 0.12. The tables' p_se reaches 0.14–0.24 in
+  every episode.
+- **Mode misses: transition-timing lags.** The two largest values are not covered by p_se. Both are at a
+  transition, where the posterior moves into a region the current draw set does not cover. p stays where it was
+  until the set's ESS falls below the refresh threshold and a refresh brings draws there, and two seeds cross that
+  threshold at different minutes.
+  - In 221 (zone 4, 0.3 m) p goes from about 0.15 to 0.93 at minute 404 in 9 of the 10 runs made across all the
+    settings in (d), and at minute 410 in B: z = 10.9 against the runs' p_se, above 0.5 for 6 minutes.
+  - In 1415 (zone 15, 3 m) the base runs jump at minutes 377–381, both Gibbs runs at 379, and the runs that refresh
+    at an ESS of 0.8 at 374–375: z = 12.8 between A and B at minute 377, for 2 minutes.
+  - The tables agree again within a few minutes in both.
+
+**(c) What it does to what is scored.**
+- **Bayes levels** differ between the seeds on 0.08 %, 0.24 %, 0.26 %, 0.66 %, 0.79 % and 1.2 % of zone-minutes
+  (mean 0.5 %).
+- **The Bayes action's EC** (catconv's R) moves by 0.005, 0.10, 0.15, 0.36, 0.99 and 1.11 per episode: on average
+  0.45, about 10 % of these episodes' mean Bayes EC (4.6).
+- **The noise-floor regret:** one seed's Bayes levels scored under the other seed's tables. It is 0.007–2.53 per
+  episode, mean 0.68 (both directions, six episodes). A policy that plays the posterior's Bayes action perfectly
+  would be charged about this much regret per episode by the tables' noise alone. It is concentrated: the 100
+  largest zone-minutes carry 70–100 % of it. Only 0–80 % of it sits in cells with |Δp| > 0.1; most comes from near-
+  ties between levels held for runs of minutes, mostly after 960 minutes.
+- **Where it sits:** the zone-minutes at risk (the gap between the best two levels' EC below 2 sd of that gap across
+  all the runs in (d)) are 1.4 %, 2.6 % and 5.0 % of the zone-minutes of 902, 221 and 1415, and carry 85 %, 93 % and
+  82 % of their noise-floor regret. So the noise-floor regret is near-ties plus the transition-timing lags above.
+- **Reference policies' regret** moves by 2–13 % per episode (1415: R0 79.6 against 74.7).
+- **The Bayes action's realised cost** moves by up to 1.25 per episode (902: 6.90 against 8.15), because its levels
+  move.
+- **Season ratios barely move:** ρ(R3) (`regret.rho`, ΣR(R3) / ΣR(R0)) on the six episodes is 0.920 under A and
+  0.921 under B. The shift of the
+  Bayes EC is shared by every policy on an episode, so it mostly cancels in regret ratios and in differences between
+  policies. Each policy's EC is linear in the tables, so its noise is zero-mean; the Bayes EC is a minimum over
+  levels, so it is biased low (the optimiser's curse) and absolute regret is inflated slightly on average.
+- **So:** per-episode absolute regret, and the Bayes action's own realised cost, carry seed noise of about 10 % of
+  the Bayes EC. Season-level comparisons between policies are much less affected.
+
+**(d) Does more compute shrink it?** Three episodes (221, 902, 1415), each run at four seeds with 0.8's settings
+(base: six seed pairs per episode) and at two seeds under each of:
+- **m2:** twice the conditional draws (`COND_BUDGET` and `M_HIGH` 512 instead of 256);
+- **e8:** refresh sooner (`ESS_REFRESH` 0.8 instead of 0.5);
+- **Gibbs:** the Gibbs draws (the bias-check run and the seed + 1; 221 and 1415 only).
+
+Noise-floor regret per episode (one seed's Bayes levels under the other's tables, mean of the two directions; for
+base, the mean over its six pairs and their range):
+
+| | 221 | 902 | 1415 | Label wall, against base | Label box-hours, five 2,000-episode seasons |
+|---|---|---|---|---|---|
+| base | 0.53 (0.21–0.78) | 0.60 (0.20–1.05) | 1.96 (1.44–2.43) | 1 | about 150 |
+| m2 | 0.51 | 0.82 | 1.33 | 1.32 | about 197 |
+| e8 | 0.62 | 1.10 | 1.71 | 1.10 | about 165 |
+| Gibbs | 0.48 | | 1.43 | 2.2–2.3 | about 330–350 |
+
+- **The wall ratios** are from runs at the same box load (m2 from 221 and 902).
+- **No setting halves the noise floor.** Half of base is 0.27, 0.30 and 0.98 per episode (221, 902, 1415).
+  - m2 comes closest at 1415 (1.33, about two thirds of base), but it is above base at 902.
+  - e8 is above base at 221 and 902.
+  - Gibbs's own floor is 0.48 at 221 and 1.43 at 1415, 0.90 and 0.73 of base.
+  - Each of these is one seed pair per episode, and base's own six pairs range over a factor of 1.7–5. None is
+    clearly below base, let alone at half.
+- **The mode misses:**
+  - 221's (one base run of four making the transition 6 minutes late) did not recur in the two runs of any other
+    setting. Two runs cannot show it gone.
+  - At 1415, m2 and e8 make the transition at minutes 374–375, earlier than base and Gibbs (377–381), and their own
+    pairs still differ there by up to 0.73. So the lag is partly systematic: with 256 draws refreshed at an ESS of
+    one half, a set reaches a newly supported region a few minutes late. More draws or earlier refreshes move the
+    lag; they do not remove the disagreement between seeds.
+  - Both Gibbs runs make 1415's transition at minute 379, and their noise floor is still 1.43: the transition is
+    not most of it.
+- **Why more draws do little:** most of the noise-floor regret is at near-ties, where any seed noise in the EC gap
+  flips the level, and at transitions, where the lag is set by when the refresh fires, not by the number of draws.
+- **The recommendation** (the rule: prefer a setting that cuts the noise-floor regret by at least half and removes
+  the mode misses, if its label cost stays under about 1.5 times today's; otherwise keep the base and disclose):
+  **keep the base settings and disclose the noise.** The release labels are made at the base settings.
+
+**A cheaper adaptive option (sketched from these runs, not built).**
+- **More draws only where the level is at risk:** the zone-minutes at risk are 1.4–5.0 % of the total, so doubling
+  the draws for refreshes in zones with a near-tie would cost about 5–15 % more. m2 suggests it would not halve the
+  floor, so it is not recommended.
+- **A surprise-triggered refresh** (refresh when the set's predictive likelihood of the newest gauge data falls k
+  nats below the station filter's) aims at the timing lags. It is a documented follow-up ("What 0.8 leaves open").
+
+### Labels and merges (round 2, M3, round 3, the season files)
+
+- **The merge:** main at 3393ed1 (the generator's round 2: magstream-2, dartsim-3, option-B gauges with the dither,
+  v2-present-3) was merged into this branch. The conflicts were in `oracle.disc_sequence` (round 2's per-row AR
+  coefficients beside the mixture terms, now `gauge_mix_terms`), the labels in `integrated.py`,
+  `tests/test_v2_discrepancy.py` (`dense_loglik` takes one coefficient row and one sd per innovation) and this file.
+  The suite on the merge: 854 passed, 15 skipped.
+- **The labels** (`integrated.oracle_version`):
+
+  | Settings | Label |
+  |---|---|
+  | the default: the tide error, `refresh_any`, the gauge mixture | `v2-oracle-0.8` |
+  | `refresh_any` without the mixture | `v2-oracle-0.8-no-mix` |
+  | refresh at the marks (round 2's rt1) | `v2-oracle-0.8-marks` |
+  | the same without the DART tide error | `v2-oracle-0.8-no-te` |
+  | the plain (non-integrated) path, `oracle.ORACLE_VERSION` | `v2-oracle-0.8-plain` |
+
+  `oracle_version` raises on `refresh_any` without the tide error, and on the mixture without `refresh_any`.
+- `v2-oracle-0.8` covers 0.7's refresh at any minute, the gauge mixture and round 2's likelihood changes. The S runs
+  in this section were made before the merge, on m2r1; they test the mixture and the zone draws, not round 2.
+- **The zone draws and the mixture file in each result** (`res.meta`): `zone_draws` is `"variational"`, `"gibbs"` or
+  `"is"` (`integrated.zone_draws()`, from `MIX_GIBBS` and `MIX_IS`), and `gauge_mix_sha256` is the sha256 of the
+  bytes of `data/v2/realdays/gauge_noise_mix.json` as read (`oracle.gauge_mix_params`). Both are `None` without the
+  mixture. The draws are a module setting, not a season key. The label stays `v2-oracle-0.8` for the released draws
+  (`ZONE_DRAWS_0_8 = "variational"`); a run with other draws gets `v2-oracle-0.8-gibbs` or `v2-oracle-0.8-is`
+  (and `-var` if the release default ever changes), so tables made with other draws cannot pass for the release.
+- **The M3 merge** (main at 90b96673): no conflicts; the suite: 867 passed, 15 skipped. Every gauge in every M3
+  zone's stations files is among gauge-mix-2's 62 gauges (the real-day pool and the gauges are the same for every
+  zone), so the mixture needs no refit for the release zones.
+- **The round 3 merge** (main at e89535d9: v2-disc-3, generator v2-season-8, the season `label` step): one conflict,
+  in `discrepancy.station_loglik`, where round 3's `base_of(X, T, p)` (the late-only smoothing at DARTs; X itself at
+  gauges by default) now comes after this branch's docstring with the `mix` paragraph. The mixture acts on the
+  gauge innovations and v2-disc-3 on the DART base series, so the two do not interact. The `label` step records
+  `res.meta["oracle_version"]` in each manifest row's `oracle.labelled`, so a label run with other draws is
+  recorded as such. The merge commit then took v2-season-files (main e89535d9 with this branch's 8993a91f, the code
+  the release seasons' files and labels are made with) with no change to the tree. The suite on that tip: 897
+  passed, 15 skipped. This branch differs from v2-season-files only in one label for other draws (`-var` in
+  place of `-variational`, reached only if the release default changes) and in this file, so the default oracle's
+  tables are the same bytes under both.
+
+### What 0.8 leaves open
+
+- **The tables are Monte Carlo estimates** of the exact posterior, with a noise-floor regret of about 0.7 per episode
+  ("Monte Carlo noise of the zone tables", above).
+- **The variational draws** put about 0.16 more late probability on 0.3 m than Gibbs, summed over the gauge zones,
+  in the heavier-noise mixture world. The expected costs do not move.
+- **What is left in the oracle's own world:** in the mixture world, late p − hit at 1 m is 1.7–1.9 se above 0
+  under both draws. Neither the variational draws nor the ADF explain it.
+- **What is left on the real days: an open finding, released with it.** Late p − hit at 0.3 m and 1 m is 2.3–2.6
+  se above 0 on S, the same under both draws ("Open finding: the late p − hit gap on S", above). The likeliest cause is the slow
+  residual of the real records, which the mixture does not model; the noise model's other known misfit is the
+  clustering of outliers in a few records. The offline proxy puts the value of a per-record outlier rate at most
+  about 10 % in sharpness.
+- **Where it was tested:** every 0.8 result here is on m2r1, generated before the dither and before the generator's
+  rounds 2 and 3, with gauge-mix-1. The release seasons use gauge-mix-2 and round 3's generator; the merges'
+  tests cover the code paths, not these calibration results.
+- **Pruning at 50 nats** is checked with the truth in the catalogue. With the truth missing, or the model far from
+  the world, catconv2's validate shows it can move the tables.
+
+**Follow-ups, documented and not built for 0.8:**
+- **The slow residual (a post-release update, like Tier 2):** a mixture world with each record's own slow residual
+  added back, run with the Gibbs draws; if the late gap returns there, a slow term in the oracle's gauge noise.
+- **A surprise-triggered refresh.** Refresh a zone's set when the set's mean predictive likelihood of the newest
+  gauge data falls k nats below the station filter's predictive. It aims at the transition-timing lags that carry
+  part of the noise-floor regret. It needs an instrumented run to choose k; its cost should be small, since it adds
+  refreshes only around transitions.
+- **A per-record latent outlier rate** in place of the pre-origin class (the offline proxy above): at most about
+  10 % sharper, late in the day only.
+
+### What to regenerate
+
+- **The release seasons:** labels at the default 0.8 (the variational draws, gauge-mix-2), by the season `label`
+  step. 0.8 changes only the oracle tables; the episode files are unchanged. Each row records `oracle_version`,
+  and each result's meta records `zone_draws` and `gauge_mix_sha256`.
+- **m2r1:** its season tables stay 0.6. The 0.8 runs on it here are diagnostic (gauge-mix-1) and are not the
+  season's tables.
+- **If Gibbs is chosen later:** every season's labels again with `MIX_GIBBS = True` (label `v2-oracle-0.8-gibbs`),
+  at 2.2–2.3 times the label compute.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
@@ -2495,7 +3270,7 @@ done
 for T in gpt-6.1-terra claude-opus-5-5; do
   .venv/bin/python -I scripts/v2_season_report.py score-logs --season S --runs runs/S-$T --tag $T
 done
-.venv/bin/python -I scripts/v2_season_report.py report --season S      # report.json: gate, references, models
+.venv/bin/python -I scripts/v2_season_report.py report --season S      # report.json: gate, references, models, late p − hit
 ```
 
 `--resume` re-runs only the episodes without a finished log, so step 2 can be repeated after an interruption; run
