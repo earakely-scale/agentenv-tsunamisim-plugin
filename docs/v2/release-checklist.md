@@ -144,7 +144,9 @@ import json, pathlib
 d = pathlib.Path("build/hf-dataset")
 lb = json.loads((d / "leaderboard.json").read_text())
 assert all(r["label"] != "DRY RUN" for r in lb["rows"]), "a DRY RUN row"
-assert all(not r["warnings"] for r in lb["rows"] if r["track"] == "tier1"), "a row with warnings"
+# models on one train season (2026-12-22 decision): the pooled-train model rows say so; no other warning passes
+OK = ("", "played 1 of the 3 train seasons")
+assert all((r["warnings"] or "") in OK for r in lb["rows"] if r["track"] == "tier1"), "a row with warnings"
 for f in sorted(pathlib.Path("build/hf-space/data/replays").glob("v2-*.json")):
     r = json.loads(f.read_text())
     av = r["agent_view"]
