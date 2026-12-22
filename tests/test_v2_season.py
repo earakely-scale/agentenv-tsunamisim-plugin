@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 
 import numpy as np
@@ -508,3 +509,38 @@ def test_receivers_and_site_factors_follow_the_store(toy, tmp_path):
     c4 = _catalogue_copy(toy, tmp_path / "c4.npz", site_grid="pacific_4m")
     with pytest.raises(SystemExit, match="site factors of grid pacific_4m"):
         gen.Physics(replace(toy["cfg"], catalogue=str(c4)))
+
+
+def test_label_adds_the_tables_the_generator_would_have_written(toy, monkeypatch):
+    """Episodes built with V2_SKIP_ORACLE=1 and labelled later carry the same oracle files as episodes built with
+    the oracle inline; each manifest row differs only by the ``labelled`` record. Episodes not built yet are skipped,
+    labelled ones are left alone, and inputs that differ from season.json's are refused."""
+    gen = toy["gen"]
+    out = toy["tmp"] / "skip_then_label"
+    cfg = T.season_config(gen, toy["tmp"], toy["tmp"] / "cat.npz", toy["store"], out=str(out))
+    monkeypatch.setenv("V2_SKIP_ORACLE", "1")
+    gen.generate(cfg, 0, 2, 1, pool=toy["pool"])
+    rows = {p.name: json.loads(p.read_text()) for p in (out / "manifest.d").glob("*.json")}
+    assert len(rows) == 2 and all(r["oracle"] is None for r in rows.values())
+    assert not (out / "oracle").exists()
+    assert gen.label(out, 0, N_EP) == [gen.episode_id(cfg.season, cfg.seed, i) for i in (0, 1)]   # 2 not built
+    assert os.environ.get("V2_SKIP_ORACLE") == "1"                 # label does not leave the switch changed
+    sd = toy["cfg"].dir
+    for i in (0, 1):
+        eid = gen.episode_id(cfg.season, cfg.seed, i)
+        assert (out / "oracle" / f"{eid}.npz").read_bytes() == (sd / "oracle" / f"{eid}.npz").read_bytes()
+        a = json.loads((out / "manifest.d" / f"{eid}.json").read_text())
+        b = json.loads((sd / "manifest.d" / f"{eid}.json").read_text())
+        lab = a["oracle"].pop("labelled")
+        assert a == b
+        assert lab == {"generator_version": gen.GENERATOR_VERSION,
+                       "oracle_version": O.read_result(out / "oracle" / f"{eid}.npz").meta.get("oracle_version")}
+        assert json.loads((out / "timing" / f"{eid}.json").read_text())["labelled"] is True
+    before = {p.name: p.read_bytes() for p in (out / "manifest.d").glob("*.json")}
+    assert gen.label(out, 0, N_EP) == []                           # nothing left to label
+    assert before == {p.name: p.read_bytes() for p in (out / "manifest.d").glob("*.json")}
+    sj = json.loads((out / "season.json").read_text())
+    sj["input_sha256"]["catalogue"] = "0" * 64
+    (out / "season.json").write_text(json.dumps(sj))
+    with pytest.raises(SystemExit, match=r"inputs differ from season.json's: \['catalogue'\]"):
+        gen.label(out, 0, N_EP)
