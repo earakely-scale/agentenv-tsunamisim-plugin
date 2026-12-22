@@ -12,19 +12,20 @@
    "r_tau": 0.0066775255579395384,
    "tau_cap": 12,
    "mu_a": 1.0,
-   "c0": 0.07375972503340353,
-   "c1": 0.2284989919990133,
-   "e0": 8.778375103502278e-12,
-   "e1": 0.7427194198453286,
+   "c0": 0.11558131957379174,
+   "c1": 0.21503853579744384,
+   "e0": 1.3755693608090665e-11,
+   "e1": 0.6989671821071145,
    "t1": 35.0,
    "t2": 70.0,
-   "rho": 0.010209713463061331,
-   "kappa0": 0.08068598937858815,
-   "kappa1": 0.6673019276816046,
-   "xi_efold": 1.9357659940287506,
-   "mu_a1": 1.0302057625892045,
+   "rho": 0.06827532257187903,
+   "kappa0": 0.1264347598810977,
+   "kappa1": 0.6279923959755745,
+   "xi_efold": 2.1615923987028576,
+   "mu_a1": 0.979581712178939,
    "xi_kind": "carma21",
-   "hf_keep": 0.16517337578876112
+   "hf_keep": 0.28830575524329616,
+   "hf_keep0": 1.0
   },
   "gauge": {
    "mu_tau": 5.0,
@@ -329,7 +330,8 @@
   },
   "revision_1": "2026-12-19: the gauge type-II fit run to convergence (it had stopped at 570 evaluations); +11.58 nats over v2-disc-2's gauge optimum. The DART parameters are unchanged. The median-H2 matching (scale_all) is redone on the converged fit. scratch script gauge_refit.py, the fit of scripts/v2_discrepancy.py step 4 with restarts",
   "dart_v3": {
-   "method": "fit-dart-v3: ML-II on 5-min means (the residual's e-fold and rho; the late terms mu_a1, c1, e1, kappa1 in round 0), hf_keep by ML-II on 1-min samples; then on the high-SNR stations the incoherent late terms (c1, e1, kappa1) matched on the late coherence with the model and all four late terms on the late rms ratio, and the first-wave terms (c0, e0, kappa0) on the first-wave spread; repeated until the factors are within 2% of 1",
+   "method": "fit-dart-v3: ML-II on 5-min means (the residual's e-fold and rho; the late terms mu_a1, c1, e1, kappa1 in round 0), hf_keep (the late share kept, with hf_keep0 through the first wave when set) by ML-II on 1-min samples; then on the high-SNR stations the incoherent late terms (c1, e1, kappa1) matched on the late coherence with the model and all four late terms on the late rms ratio, and the first-wave terms (c0, e0, kappa0) on the first-wave spread; repeated until the factors are within 2% of 1. The result is the last round's matched point",
+   "choice": "maintainer, 2026-12-22: the late-only smoothing (hf_keep0 1, the first wave kept) at the last round's matched point (docs/v2/oracle.md, 'v2-disc-3')",
    "base_version": "v2-disc-2",
    "v2_disc_2_reconciled": {
     "recorded_constrained_loglik": 352031.2864429304,
@@ -369,7 +371,7 @@
        "success": true
       }
      ],
-     "seconds": 182.2,
+     "seconds": 181.2,
      "params": {
       "c1": 1.1260341566926393,
       "e1": 5.171260601498659e-07,
@@ -413,7 +415,7 @@
         "success": true
        }
       ],
-      "seconds": 109.7,
+      "seconds": 107.1,
       "params": {
        "rho": -0.014888216372895129,
        "xi_efold": 2.0452625493735574,
@@ -428,74 +430,75 @@
        "hf_keep"
       ],
       "W": 1,
-      "loglik": 352504.47000242665,
-      "n_eval": 57,
+      "loglik": 352304.42152225773,
+      "n_eval": 63,
       "converged": true,
       "restarts": [
        {
         "restart": 0,
-        "loglik": 352504.47000242665,
-        "gain": 470.19083041744307,
-        "nfev": 38,
+        "loglik": 352304.42152225773,
+        "gain": 270.143330458377,
+        "nfev": 44,
         "success": true
        },
        {
         "restart": 1,
-        "loglik": 352504.47000242665,
+        "loglik": 352304.42152225773,
         "gain": 0.0,
         "nfev": 18,
         "success": true
        }
       ],
-      "seconds": 20.8,
+      "seconds": 21.9,
       "params": {
-       "hf_keep": 0.17645666006085192
+       "hf_keep": 0.15694114846906213
       }
      },
      "factors_late": [
       [
-       0.2584904551036542,
-       1.836997475210705
+       0.2587489702711729,
+       1.8421681211331644
       ],
       [
-       1.0838547778119945,
-       0.9781983339024846
+       1.0827719023935596,
+       0.9804004034119793
       ],
       [
-       0.9985581068513029,
-       1.0004434467360022
+       0.9975604510306854,
+       1.001006008693899
       ]
      ],
      "late": {
-      "rms_ratio_hi": 0.9996658181997972,
-      "rms_ratio_all": 0.9713364390545954,
-      "coherence_hi": 0.7858700906040066,
-      "coherence_all": 0.7409729945544017,
+      "rms_ratio_hi": 1.0002272263127676,
+      "rms_ratio_all": 0.9668645419813777,
+      "coherence_hi": 0.7860352499817427,
+      "coherence_all": 0.742427811080882,
       "n_hi": 30,
       "n": 37,
       "hi_snr": 3.0
      },
-     "factor_first": 0.656354809426842,
-     "first_wave_sd_hi": 0.1415303783555025,
+     "factor_first": 1.0314014422796587,
+     "first_wave_sd_hi": 0.14151976073868766,
      "params": {
       "mu_tau": 0.0,
       "s_tau": 0.0,
       "r_tau": 0.0066775255579395384,
       "tau_cap": 12,
       "mu_a": 1.0,
-      "c0": 0.0742172461888463,
-      "c1": 0.22680648274216664,
-      "e0": 8.8328261242788e-12,
-      "e1": 0.7372180411200632,
+      "c0": 0.11662560197897455,
+      "c1": 0.22785719722329945,
+      "e0": 1.3879976916664968e-11,
+      "e1": 0.7406333124218,
       "t1": 35.0,
       "t2": 70.0,
       "rho": -0.014888216372895129,
-      "kappa0": 0.08118647317339374,
-      "kappa1": 0.6623591720053886,
+      "kappa0": 0.12757710360614097,
+      "kappa1": 0.6654276485556305,
       "xi_efold": 2.0452625493735574,
-      "mu_a1": 1.0294149807550363,
+      "mu_a1": 1.0352181802417295,
       "xi_kind": "carma21",
-      "hf_keep": 0.17645666006085192
+      "hf_keep": 0.15694114846906213,
+      "hf_keep0": 1.0
      }
     },
     {
@@ -506,29 +509,29 @@
        "xi_efold"
       ],
       "W": 5,
-      "loglik": 280827.5563373716,
-      "n_eval": 76,
+      "loglik": 282083.5410022999,
+      "n_eval": 78,
       "converged": true,
       "restarts": [
        {
         "restart": 0,
-        "loglik": 280827.5563373716,
-        "gain": 3.340875331661664,
-        "nfev": 39,
+        "loglik": 282083.5410022999,
+        "gain": 2.995470446127001,
+        "nfev": 42,
         "success": true
        },
        {
         "restart": 1,
-        "loglik": 280827.5563373716,
+        "loglik": 282083.5410022999,
         "gain": 0.0,
-        "nfev": 36,
+        "nfev": 35,
         "success": true
        }
       ],
-      "seconds": 16.9,
+      "seconds": 18.2,
       "params": {
-       "rho": 0.010209713463061331,
-       "xi_efold": 1.9357659940287506
+       "rho": 0.07793851249636798,
+       "xi_efold": 2.158980616285505
       }
      },
      "fit_1min": {
@@ -536,38 +539,38 @@
        "hf_keep"
       ],
       "W": 1,
-      "loglik": 348705.03088334785,
-      "n_eval": 39,
+      "loglik": 350596.55874514155,
+      "n_eval": 43,
       "converged": true,
       "restarts": [
        {
         "restart": 0,
-        "loglik": 348705.03088334785,
-        "gain": 3.285943216236774,
-        "nfev": 20,
+        "loglik": 350596.55874514155,
+        "gain": 42.30242240236839,
+        "nfev": 24,
         "success": true
        },
        {
         "restart": 1,
-        "loglik": 348705.03088334785,
+        "loglik": 350596.55874514155,
         "gain": 0.0,
         "nfev": 18,
         "success": true
        }
       ],
-      "seconds": 13.9,
+      "seconds": 15.6,
       "params": {
-       "hf_keep": 0.16517337578876112
+       "hf_keep": 0.25673622093409715
       }
      },
      "factors_late": [
       [
-       1.0065753564043987,
-       1.001006008693899
+       1.00758202799224,
+       0.9607589056095942
       ],
       [
-       0.9995567604231198,
-       0.9998812009360044
+       0.993579785338149,
+       1.002695593293278
       ],
       [
        1.0005564127439825,
@@ -575,43 +578,146 @@
       ]
      ],
      "late": {
-      "rms_ratio_hi": 0.9999711179360693,
-      "rms_ratio_all": 0.972186089540101,
-      "coherence_hi": 0.7858100020080869,
-      "coherence_all": 0.7459771511733613,
+      "rms_ratio_hi": 1.0002557003129016,
+      "rms_ratio_all": 0.9854079292791327,
+      "coherence_hi": 0.7858536171899249,
+      "coherence_all": 0.7403666044308006,
       "n_hi": 30,
       "n": 37,
       "hi_snr": 3.0
      },
-     "factor_first": 0.9938353795251497,
-     "first_wave_sd_hi": 0.14156756185261288,
+     "factor_first": 0.9904888918626191,
+     "first_wave_sd_hi": 0.14155482529965804,
      "params": {
       "mu_tau": 0.0,
       "s_tau": 0.0,
       "r_tau": 0.0066775255579395384,
       "tau_cap": 12,
       "mu_a": 1.0,
-      "c0": 0.07375972503340353,
-      "c1": 0.2284989919990133,
-      "e0": 8.778375103502278e-12,
-      "e1": 0.7427194198453286,
+      "c0": 0.11551636326696538,
+      "c1": 0.21984643045133834,
+      "e0": 1.3747962955266218e-11,
+      "e1": 0.714594895370871,
       "t1": 35.0,
       "t2": 70.0,
-      "rho": 0.010209713463061331,
-      "kappa0": 0.08068598937858815,
-      "kappa1": 0.6673019276816046,
-      "xi_efold": 1.9357659940287506,
-      "mu_a1": 1.0302057625892045,
+      "rho": 0.07793851249636798,
+      "kappa0": 0.12636370397788912,
+      "kappa1": 0.6420332341541856,
+      "xi_efold": 2.158980616285505,
+      "mu_a1": 0.9971576342909381,
       "xi_kind": "carma21",
-      "hf_keep": 0.16517337578876112
+      "hf_keep": 0.25673622093409715,
+      "hf_keep0": 1.0
+     }
+    },
+    {
+     "round": 2,
+     "fit_5min": {
+      "names": [
+       "rho",
+       "xi_efold"
+      ],
+      "W": 5,
+      "loglik": 282061.82763946167,
+      "n_eval": 39,
+      "converged": true,
+      "restarts": [
+       {
+        "restart": 0,
+        "loglik": 282061.82763946167,
+        "gain": 0.013368463783990592,
+        "nfev": 38,
+        "success": true
+       }
+      ],
+      "seconds": 8.6,
+      "params": {
+       "rho": 0.06827532257187903,
+       "xi_efold": 2.1615923987028576
+      }
+     },
+     "fit_1min": {
+      "names": [
+       "hf_keep"
+      ],
+      "W": 1,
+      "loglik": 350419.54154757416,
+      "n_eval": 37,
+      "converged": true,
+      "restarts": [
+       {
+        "restart": 0,
+        "loglik": 350419.54154757416,
+        "gain": 1.2793115509557538,
+        "nfev": 18,
+        "success": true
+       },
+       {
+        "restart": 1,
+        "loglik": 350419.54154757416,
+        "gain": 0.0,
+        "nfev": 18,
+        "success": true
+       }
+      ],
+      "seconds": 13.0,
+      "params": {
+       "hf_keep": 0.28830575524329616
+      }
+     },
+     "factors_late": [
+      [
+       1.0005564127439825,
+       0.9809516949140283
+      ],
+      [
+       0.994573460112511,
+       1.0015688869874741
+      ],
+      [
+       1.0005564127439825,
+       0.9998812009360044
+      ]
+     ],
+     "late": {
+      "rms_ratio_hi": 1.0000318809003275,
+      "rms_ratio_all": 0.9756159428869479,
+      "coherence_hi": 0.7858462439343568,
+      "coherence_all": 0.7394260989764352,
+      "n_hi": 30,
+      "n": 37,
+      "hi_snr": 3.0
+     },
+     "factor_first": 1.000562312602209,
+     "first_wave_sd_hi": 0.1415028270234289,
+     "params": {
+      "mu_tau": 0.0,
+      "s_tau": 0.0,
+      "r_tau": 0.0066775255579395384,
+      "tau_cap": 12,
+      "mu_a": 1.0,
+      "c0": 0.11558131957379174,
+      "c1": 0.21503853579744384,
+      "e0": 1.3755693608090665e-11,
+      "e1": 0.6989671821071145,
+      "t1": 35.0,
+      "t2": 70.0,
+      "rho": 0.06827532257187903,
+      "kappa0": 0.1264347598810977,
+      "kappa1": 0.6279923959755745,
+      "xi_efold": 2.1615923987028576,
+      "mu_a1": 0.979581712178939,
+      "xi_kind": "carma21",
+      "hf_keep": 0.28830575524329616,
+      "hf_keep0": 1.0
      }
     }
    ],
    "checks": {
     "loglik": {
      "v2_disc_3": {
-      "W1": 348696.5958026008,
-      "W5": 280813.4597348096
+      "W1": 350350.6973747845,
+      "W5": 282051.5560532314
      },
      "v2_disc_2": {
       "W1": 352398.4570522121,
@@ -619,14 +725,14 @@
      }
     },
     "first_wave_hi": {
-     "sd_ln": 0.14156756185261288,
-     "median_ratio": 0.9325328151819895,
-     "within_20pct": 0.8299
+     "sd_ln": 0.1415028270234289,
+     "median_ratio": 1.0364881994890993,
+     "within_20pct": 0.8209
     },
     "first_wave_all": {
-     "sd_ln": 0.26880887956328586,
-     "median_ratio": 0.9705401272451954,
-     "within_20pct": 0.7361486486486486
+     "sd_ln": 0.2432906486053912,
+     "median_ratio": 1.0799179735706654,
+     "within_20pct": 0.7100675675675676
     },
     "late": {
      "observed": {
@@ -639,10 +745,10 @@
       "hi_snr": 3.0
      },
      "v2_disc_3": {
-      "rms_ratio_hi": 0.9999711179360693,
-      "rms_ratio_all": 0.972186089540101,
-      "coherence_hi": 0.7858100020080869,
-      "coherence_all": 0.7459771511733613,
+      "rms_ratio_hi": 1.0000318809003275,
+      "rms_ratio_all": 0.9756159428869479,
+      "coherence_hi": 0.7858462439343568,
+      "coherence_all": 0.7394260989764352,
       "n_hi": 30,
       "n": 37,
       "hi_snr": 3.0
@@ -662,11 +768,11 @@
       "n": 37,
       "observed_mm": 11.914187503369577,
       "model_mm": 23.49081485038563,
-      "world_mm": 9.13034067381689,
-      "world_over_observed": 1.0566253282107538,
+      "world_mm": 9.38631473119635,
+      "world_over_observed": 1.1845553704888776,
       "n_pre": 25,
       "pre_noise_mm": 2.580842122488427,
-      "world_plus_noise_over_observed_pre": 0.8885319684111582,
+      "world_plus_noise_over_observed_pre": 0.8341101204786114,
       "model_plus_noise_over_observed_pre": 2.2958301770431926
      },
      "v2_disc_2": {
@@ -688,8 +794,8 @@
       "n": 37
      },
      "world": {
-      "pooled": 1.0853567182038968,
-      "median": 0.798278803490234,
+      "pooled": 1.038922869082038,
+      "median": 0.8130625011775503,
       "n": 37
      }
     }
@@ -698,9 +804,11 @@
     "w_mean": 5,
     "late_tp": 70.0,
     "hf_win": 5,
+    "hf_keep0": 1.0,
     "n_sim": 400,
     "seed": 20261219,
     "snr_min": 10.0,
+    "refit_after_rematch": false,
     "residuals_used": {
      "path": "dart_m1a.npz",
      "sha256": "0252b06910471271383eaf3f6f5a36647a6c8d6966c52c76a89fe89dbac7413a"

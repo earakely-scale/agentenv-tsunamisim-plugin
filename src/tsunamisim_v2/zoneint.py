@@ -267,7 +267,7 @@ def _zigzag_h2(R: np.ndarray, tk: np.ndarray, th: float) -> tuple[np.ndarray, np
 def check_params(p: Dz.ClassParams) -> None:
     """The zone residual is integrated for the gauge class's model as v2-disc-2 has it (AR(1) xi, x itself, one mean
     amplitude, a residual proportional to env); v2-disc-3's DART-only additions are not implemented here."""
-    if p.xi_kind != "ar1" or p.hf_keep < 1.0 or p.mu_varies:
+    if p.xi_kind != "ar1" or p.base_on or p.mu_varies:
         raise NotImplementedError("zone gauges: carma21, hf_keep < 1 and mu_a1 are DART-only (v2-disc-3)")
 
 

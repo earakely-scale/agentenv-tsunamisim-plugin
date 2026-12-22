@@ -678,7 +678,7 @@ def cmd_fit_dart_v3(a) -> None:
 
     # start: v2-disc-2's first-wave terms; carma21 smooth (xi_rough 0), the late mean free
     p = Dz.params_from_json({**p2.to_json(), "xi_kind": "carma21", "xi_rough": 0.0, "mu_a1": 1.0, "hf_keep": 1.0,
-                             "hf_win": a.hf_win})
+                             "hf_win": a.hf_win, "hf_keep0": a.hf_keep0})
     print("late observed", json.dumps(late_obs), flush=True)
     hist = []
     for rnd in range(V3_ROUNDS):
@@ -698,6 +698,16 @@ def cmd_fit_dart_v3(a) -> None:
         done = all(abs(f - 1.0) < V3_FACTOR_TOL for f in (fls[0][0], fls[0][1], ff))
         if rnd > 0 and done:
             break
+    # the shipped point is the last round's matched point. --refit-after-rematch refits the ML-II terms after the last
+    # re-match (as v2-disc-2's later terms should have been): with the first wave kept it takes hf_keep to 1, where the
+    # 1-min likelihood is nearly flat, and undoes the late roughness (docs/v2/oracle.md, "v2-disc-3"), so it is off
+    final = None
+    if a.refit_after_rematch:
+        p, f5 = fit_w(darts, p, V3_SHAPE, W_MEAN, a.maxiter)
+        p, f1 = fit_w(darts, p, ["hf_keep"], 1, a.maxiter)
+        final = {"fit_5min": f5, "fit_1min": f1, "first_wave_sd_hi": spread(p),
+                 "late": late_stats(darts, p, nsl, SEED + 4), "params": p.to_json()}
+        print("final refit", json.dumps(final), flush=True)
     pg = Dz.params_from_json(base_doc["params"]["gauge"])
     nsr = max(a.n_sim // 20, 10)
     checks = {
@@ -715,12 +725,17 @@ def cmd_fit_dart_v3(a) -> None:
                params={"dart": p.to_json(), "gauge": pg.to_json()}, params_revision=0)
     doc["fit"] = {**base_doc["fit"], "dart_v3": {
         "method": "fit-dart-v3: ML-II on 5-min means (the residual's e-fold and rho; the late terms mu_a1, c1, e1, "
-                  "kappa1 in round 0), hf_keep by ML-II on 1-min samples; then on the high-SNR stations the "
+                  "kappa1 in round 0), hf_keep (the late share kept, with hf_keep0 through the first wave when "
+                  "set) by ML-II on 1-min samples; then on the high-SNR stations the "
                   "incoherent late terms (c1, e1, kappa1) matched on the late coherence with the model and all four "
                   "late terms on the late rms ratio, and the first-wave terms (c0, e0, kappa0) on the first-wave "
-                  "spread; repeated until the factors are within 2% of 1",
-        "base_version": base_doc["version"], "v2_disc_2_reconciled": rec, "rounds": hist, "checks": checks,
-        "settings": {"w_mean": W_MEAN, "late_tp": V3_LATE_TP, "hf_win": a.hf_win, "n_sim": a.n_sim, "seed": SEED,
+                  "spread; repeated until the factors are within 2% of 1. The result is the last round's matched "
+                  "point",
+        "base_version": base_doc["version"], "v2_disc_2_reconciled": rec, "rounds": hist,
+        **({"final_refit": final} if final else {}), "checks": checks,
+        "settings": {"w_mean": W_MEAN, "late_tp": V3_LATE_TP, "hf_win": a.hf_win, "hf_keep0": a.hf_keep0,
+                     "refit_after_rematch": a.refit_after_rematch,
+                     "n_sim": a.n_sim, "seed": SEED,
                      "snr_min": SNR_MIN,
                      "residuals_used": {"path": Path(a.residuals).name, "sha256": sha256_file(Path(a.residuals))}}}}
     out = Path(a.out)
@@ -748,6 +763,10 @@ def main(argv=None) -> None:
     v.add_argument("--n-sim", type=int, default=N_SIM)
     v.add_argument("--maxiter", type=int, default=600)
     v.add_argument("--hf-win", type=int, default=5)
+    v.add_argument("--hf-keep0", type=float, default=None,
+                   help="the share of the short-period content kept through the first wave (default: hf_keep throughout)")
+    v.add_argument("--refit-after-rematch", action="store_true",
+                   help="refit the ML-II terms after the last re-match (not used for the shipped fit)")
     v.add_argument("--skip-reconcile", action="store_true", help="skip refitting v2-disc-2's later terms")
     v.add_argument("--n-dart", type=int, default=0, help="debug: first n DARTs only")
     a = ap.parse_args(argv)

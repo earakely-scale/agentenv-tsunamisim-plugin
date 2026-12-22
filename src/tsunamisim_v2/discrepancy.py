@@ -35,7 +35,9 @@ stays exact. DARTs use them; gauges keep v2-disc-2's class (the zone integration
 - ``hf_keep`` < 1: the series the discrepancy acts on is x~ = hf_keep x + (1 - hf_keep) L x, L the centred
   ``hf_win``-minute running mean on the lattice minutes 0..K-1 (x extended as above). M1a's model has short-period
   content (periods under about 5 min) uncorrelated with the observed records and several times their size; x~ keeps
-  only part of it. Everything below (shift, blocks, envelope) then reads x~ in place of x.
+  only part of it. Everything below (shift, blocks, envelope) then reads x~ in place of x. With ``hf_keep0`` set,
+  the share kept follows the profile hf_keep0 (first wave) to hf_keep (from T2) in t = m - T, m the minute of x and
+  T its arrival (as sig, at the shifted minute k = m + tau): still a fixed linear map of x for each scenario.
 - ``mu_a1``: the mean amplitude follows the profile mu_a (first wave) to mu_a1 (from T2), as sig does, so the late
   wave's share that is coherent with the model is set apart from the incoherent terms (c, e, the residual).
 - ``xi_kind`` = "carma21": xi is a smooth process with an adjustable rough part, xi = (s0 + xi_rough s1 / lam) /
@@ -68,7 +70,7 @@ ENV_HALF = 7                  # the residual's envelope: rms of x over k - ENV_H
 CLASSES = ("dart", "gauge")
 PARAMS_PATH = Path(__file__).resolve().parents[2] / "data" / "v2" / "discrepancy" / "discrepancy.json"
 PARAM_KEYS = ("mu_tau", "s_tau", "r_tau", "tau_cap", "mu_a", "c0", "c1", "e0", "e1", "t1", "t2", "rho", "kappa0",
-              "kappa1", "xi_efold", "mu_a1", "xi_kind", "xi_rough", "hf_keep", "hf_win")
+              "kappa1", "xi_efold", "mu_a1", "xi_kind", "xi_rough", "hf_keep", "hf_win", "hf_keep0")
 V3_KEYS = PARAM_KEYS[15:]     # v2-disc-3's additions: written only when not at their defaults (so a v2-disc-2 class,
 #                               the gauges', has the same parameter dict, and the catalogues keyed on it stay valid)
 XI_KINDS = ("ar1", "carma21")
@@ -96,23 +98,37 @@ class ClassParams:
     xi_rough: float = 0.0     # carma21: weight of the rough part (s1 / lam)
     hf_keep: float = 1.0      # v2-disc-3: share of the series' short-period content kept (1: x itself)
     hf_win: int = 5           # the running mean (min, odd) that defines the short-period content
+    hf_keep0: float | None = None   # the share kept through the first wave (None: hf_keep throughout)
 
     def __post_init__(self):
         if self.xi_kind not in XI_KINDS:
             raise ValueError(f"xi_kind must be one of {XI_KINDS}")
         if self.hf_win < 1 or self.hf_win % 2 == 0:
             raise ValueError("hf_win must be odd and positive")
-        if not 0.0 <= self.hf_keep <= 1.0:
-            raise ValueError("hf_keep must be in [0, 1]")
+        if not 0.0 <= self.hf_keep <= 1.0 or not 0.0 <= self.keep_early <= 1.0:
+            raise ValueError("hf_keep and hf_keep0 must be in [0, 1]")
         if self.xi_rough < 0.0:
             raise ValueError("xi_rough must be >= 0")
 
     def on(self) -> bool:
         return max(self.r_tau, self.s_tau, abs(self.mu_tau), abs(self.mu_a - 1.0), abs(self.mu_late - 1.0), self.c0,
-                   self.c1, self.e0, self.e1, self.kappa0, self.kappa1, 1.0 - self.hf_keep) > 0.0
+                   self.c1, self.e0, self.e1, self.kappa0, self.kappa1, 1.0 - min(self.hf_keep, self.keep_early)) > 0.0
 
     def residual_on(self) -> bool:
         return max(self.kappa0, self.kappa1) > 0.0
+
+    @property
+    def keep_early(self) -> float:
+        return self.hf_keep if self.hf_keep0 is None else float(self.hf_keep0)
+
+    @property
+    def base_on(self) -> bool:
+        """Whether the discrepancy acts on a base series other than x itself (v2-disc-3's hf_keep, hf_keep0)."""
+        return min(self.hf_keep, self.keep_early) < 1.0 and self.hf_win > 1
+
+    @property
+    def base_varies(self) -> bool:
+        return self.keep_early != self.hf_keep
 
     @property
     def mu_late(self) -> float:
@@ -136,7 +152,7 @@ class ClassParams:
                 if k not in V3_KEYS or getattr(self, k) != OFF_V3[k]}
 
 
-OFF_V3 = {"mu_a1": None, "xi_kind": "ar1", "xi_rough": 0.0, "hf_keep": 1.0, "hf_win": 5}
+OFF_V3 = {"mu_a1": None, "xi_kind": "ar1", "xi_rough": 0.0, "hf_keep": 1.0, "hf_win": 5, "hf_keep0": None}
 OFF = ClassParams()
 
 
@@ -161,7 +177,7 @@ def params_from_json(d: dict) -> ClassParams:
             kw[k] = int(v)
         elif k == "xi_kind":
             kw[k] = str(v)
-        elif k == "mu_a1":
+        elif k in ("mu_a1", "hf_keep0"):
             kw[k] = None if v is None else float(v)
         else:
             kw[k] = float(v)
@@ -222,24 +238,47 @@ def mu_profile(p: ClassParams, t_rel: np.ndarray) -> np.ndarray:
     return profile(t_rel, p.mu_a, p.mu_late, p.t1, p.t2)
 
 
-def base_series(X: np.ndarray, hf_keep: float = 1.0, hf_win: int = 5) -> np.ndarray:
-    """The series the discrepancy acts on (v2-disc-3): hf_keep X + (1 - hf_keep) (centred hf_win-minute running mean
-    of X, extended as ``extended``: 0 before minute 0, X[..., K-1] past the end), on the lattice minutes 0..K-1;
-    X itself (not a copy) when hf_keep == 1. A fixed linear map of X, the same in the generator and the oracle."""
+def base_series(X: np.ndarray, hf_keep: float = 1.0, hf_win: int = 5, T=None, hf_keep0: float | None = None,
+                t1: float = 35.0, t2: float = 70.0) -> np.ndarray:
+    """The series the discrepancy acts on (v2-disc-3): b X + (1 - b) (centred hf_win-minute running mean of X,
+    extended as ``extended``: 0 before minute 0, X[..., K-1] past the end), on the lattice minutes 0..K-1, b =
+    hf_keep, or with hf_keep0 set the profile hf_keep0 to hf_keep (t1, t2) in m - T (m the minute, T [...] each
+    row's arrival); X itself (not a copy) when b == 1 throughout. A fixed linear map of X (given T), the same in
+    the generator and the oracle."""
     X = np.asarray(X, np.float64)
-    if hf_keep >= 1.0 or hf_win <= 1:
+    k0 = hf_keep if hf_keep0 is None else float(hf_keep0)
+    if min(hf_keep, k0) >= 1.0 or hf_win <= 1:
         return X
     h = hf_win // 2
     K = X.shape[-1]
     Xe = extended(X, np.arange(-h, K + h))
     cs = np.concatenate([np.zeros(Xe.shape[:-1] + (1,)), np.cumsum(Xe, axis=-1)], axis=-1)
     L = (cs[..., hf_win:] - cs[..., :-hf_win]) / hf_win
-    return hf_keep * X + (1.0 - hf_keep) * L
+    if k0 == hf_keep:
+        b = hf_keep
+    else:
+        b = profile(np.arange(K) - np.asarray(T, np.float64)[..., None], k0, hf_keep, t1, t2)
+    return b * X + (1.0 - b) * L
+
+
+def base_of(X: np.ndarray, T, p: ClassParams) -> np.ndarray:
+    """``base_series`` of X [..., K] with class p's settings, T [...] the rows' arrivals."""
+    return base_series(X, p.hf_keep, p.hf_win, T, p.hf_keep0, p.t1, p.t2)
+
+
+def base_meta(p: ClassParams) -> dict | None:
+    """The base series' settings as a draw carries them ("base"; None for x itself)."""
+    if not p.base_on:
+        return None
+    b = {"hf_keep": p.hf_keep, "hf_win": p.hf_win}
+    if p.base_varies:
+        b.update(hf_keep0=p.keep_early, t1=p.t1, t2=p.t2)
+    return b
 
 
 def base_half(p: ClassParams) -> int:
     """How many minutes earlier than x the base series can be non-zero (the running mean's half-width)."""
-    return p.hf_win // 2 if p.hf_keep < 1.0 else 0
+    return p.hf_win // 2 if p.base_on else 0
 
 
 # ---------------------------------------------------------------- carma21's residual (v2-disc-3)
@@ -367,8 +406,8 @@ def draw(rng: np.random.Generator, x: np.ndarray, p: ClassParams) -> dict:
     d = {"T": T, "tau": tau, "j0": j0, "mu_a": p.mu_a, "c": (sc * zc).tolist(), "e": (se * ze).tolist()}
     if p.mu_varies:
         d["mu_profile"] = {"mu_a1": p.mu_late, "t1": p.t1, "t2": p.t2}
-    if p.hf_keep < 1.0:
-        d["base"] = {"hf_keep": p.hf_keep, "hf_win": p.hf_win}
+    if p.base_on:
+        d["base"] = base_meta(p)
     if p.residual_on():
         d["residual"] = {"kappa0": p.kappa0, "kappa1": p.kappa1, "t1": p.t1, "t2": p.t2, "xi_efold": p.xi_efold,
                          "seed": int(rng.integers(0, 2 ** 62))}
@@ -444,7 +483,9 @@ def apply(x: np.ndarray, d: dict | None) -> np.ndarray:
         return x.copy()
     b = d.get("base")
     if b:
-        x = base_series(x, float(b["hf_keep"]), int(b["hf_win"]))
+        k0 = b.get("hf_keep0")
+        x = base_series(x, float(b["hf_keep"]), int(b["hf_win"]), float(d["T"]), None if k0 is None else float(k0),
+                        float(b.get("t1", 35.0)), float(b.get("t2", 70.0)))
     k = np.arange(x.size)
     tau = int(d["tau"])
     a, xd = shifted(x, k, tau)
@@ -752,7 +793,7 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
     ``te`` (``te_reference`` of this station's whole innovation sequence, these innovations a prefix of it): the tide
     error (v2-oracle-0.6, DARTs) as extra states, started from the reference's filter at the first innovation that
     can see the signal; the increments are then relative to the reference's predictive instead of N(0, sigma^2)."""
-    X = base_series(np.asarray(X, np.float64), p.hf_keep, p.hf_win)       # (v2-disc-3; X itself by default)
+    X = base_of(np.asarray(X, np.float64), np.asarray(T, np.float64), p)   # (v2-disc-3; X itself by default)
     R = X.shape[0]
     n = lags_k.shape[0]
     out = np.zeros((R, n))
@@ -1195,7 +1236,7 @@ def ffbs_draws(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndarray,
     extra = {}
     if p.mu_varies:
         extra["mu_profile"] = {"mu_a1": p.mu_late, "t1": p.t1, "t2": p.t2}
-    if p.hf_keep < 1.0:
-        extra["base"] = {"hf_keep": p.hf_keep, "hf_win": p.hf_win}
+    if p.base_on:
+        extra["base"] = base_meta(p)
     return [{"T": int(T[r]), "tau": int(tau[r]), "j0": j0, "mu_a": p.mu_a, "c": (sc[r] * Z[r]).tolist(),
              "e": (se[r] * Wc[r]).tolist(), **extra} for r in range(R)]
