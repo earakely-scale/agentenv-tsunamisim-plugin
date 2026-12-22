@@ -747,11 +747,115 @@ def write_basis(basis: Basis, path: str | Path | None = None) -> Path:
     return p
 
 
-def load_basis(zone_or_path: str | Path = KURIL_KAMCHATKA.zone) -> Basis:
+def load_basis(zone_or_path: str | Path = KURIL_KAMCHATKA.zone) -> Basis | ZoneBasis:
+    """A basis file, or a zone file (:data:`ZONE_SCHEMA`), which gives the :class:`ZoneBasis` of its parts."""
     p = Path(zone_or_path)
     if not p.suffix:
         p = basis_path(str(zone_or_path))
     d = json.loads(p.read_text())
+    if d.get("schema") == ZONE_SCHEMA:
+        return load_zone(d)
     cfg = BasisConfig.from_json(d["config"])
     srcs =[UnitSource(**{**s, "corners": tuple(tuple(c) for c in s["corners"])}) for s in d["sources"]]
     return Basis(config=cfg, sources=srcs, n_rows=d["n_rows"], n_cols=d["n_cols"], meta=d.get("meta", {}))
+
+
+# ------------------------------------------------------------------ zones of two bases (M3)
+
+# A zone made of bases joined end to end along strike, each continuing the last profile of the one before it
+# (docs/v2/faults.md, "For the prior and the catalogue"): the Aleutians (aleutians_r12, then Kodiak-PWS at 155 W) and
+# Cascadia (cascadia_r20 on Slab2, then cascadia_north_r18 on McCrory et al. 2012 at 48.255 N). Ruptures may span the
+# join. The zone file names the parts in along-strike order with their sha256; the zone's unit sources are the parts'
+# concatenated in that order (global index = the part's unit offset + its own index), and its columns are the parts'
+# columns in that order.
+ZONE_SCHEMA = "tsunamisim-v2-zone/1"
+ZONE_PARTS = {"aleutians": ("aleutians_r12", "aleutians_kodiak_pws_r30"),
+              "cascadia": ("cascadia_r20", "cascadia_north_r18")}
+
+
+def zone_basis_name(zone: str) -> str:
+    """File name of a zone of several bases: ``<zone>_zone`` (``data/v2/faults/<zone>_zone.json``)."""
+    return f"{zone}_zone"
+
+
+@dataclass
+class ZoneBasis:
+    """The unit sources of a zone of several bases (:data:`ZONE_PARTS`).
+
+    - ``sources``: the parts' unit sources in order, each with ``index`` the global index, ``col`` the zone column and
+      ``along_km`` the zone's along-strike position of its column's centre; ``row``, ``downdip_km`` and the geometry
+      are the part's own.
+    - ``columns``: for each zone column, its global unit indices from the top row down. The parts have different row
+      counts (each part cuts its profiles into its own number of rows of equal slab arc length).
+    - ``col_length_km``: each column's along-strike length from its units' own lengths (area-weighted mean length,
+      sum of areas / sum of widths), as docs/v2/faults.md asks for Alaska and Cascadia; ``along_km`` is the running sum
+      of these lengths to the column's centre."""
+    zone: str
+    parts: list
+    sources: list[UnitSource]
+    columns: list[list[int]]
+    col_length_km: np.ndarray
+    meta: dict = field(default_factory=dict)
+
+    @property
+    def n(self) -> int:
+        return len(self.sources)
+
+    @property
+    def n_cols(self) -> int:
+        return len(self.columns)
+
+    def rows_of(self, col: int) -> int:
+        return len(self.columns[col])
+
+
+def zone_doc(zone: str) -> dict:
+    """The zone file of a zone of several bases: its parts in along-strike order, with their sha256 and offsets."""
+    parts, off_u, off_c = [], 0, 0
+    for name in ZONE_PARTS[zone]:
+        p = basis_path(name)
+        b = load_basis(p)
+        parts.append({"name": name, "path": str(p.relative_to(REPO_ROOT)),
+                      "sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "n_sources": b.n, "n_rows": b.n_rows,
+                      "n_cols": b.n_cols, "unit_offset": off_u, "col_offset": off_c})
+        off_u += b.n
+        off_c += b.n_cols
+    return {"schema": ZONE_SCHEMA, "basis_version": BASIS_VERSION, "zone": zone, "parts": parts,
+            "n_sources": off_u, "n_cols": off_c,
+            "rule": "unit sources and columns of the parts concatenated in along-strike order; column length = sum of "
+                    "its units' areas / sum of their widths; along_km = running sum of column lengths to the column "
+                    "centre (docs/v2/faults.md, 'For the prior and the catalogue')"}
+
+
+def load_zone(doc: dict) -> ZoneBasis:
+    """The :class:`ZoneBasis` of a zone file (checks each part's sha256)."""
+    parts, srcs, columns, lengths = [], [], [], []
+    for part in doc["parts"]:
+        p = REPO_ROOT / part["path"]
+        got = hashlib.sha256(p.read_bytes()).hexdigest()
+        if got != part["sha256"]:
+            raise ValueError(f"{p}: sha256 {got} != the zone file's {part['sha256']}")
+        b = load_basis(p)
+        if len(srcs) != part["unit_offset"] or len(columns) != part["col_offset"]:
+            raise ValueError(f"{doc['zone']}: offsets of part {part['name']} do not match its place")
+        parts.append((part["name"], b))
+        for c in range(b.n_cols):
+            us = [b.sources[b.index(r, c)] for r in range(b.n_rows)]
+            area = sum(u.length_km * u.width_km for u in us)
+            lengths.append(area / sum(u.width_km for u in us))
+            columns.append([part["unit_offset"] + u.index for u in us])
+        srcs.extend(b.sources)
+    lengths = np.array(lengths)
+    centre = np.cumsum(lengths) - 0.5 * lengths
+    out, col_of = [], {}
+    for c, units in enumerate(columns):
+        for g in units:
+            col_of[g] = c
+    for g, u in enumerate(srcs):
+        c = col_of[g]
+        out.append(UnitSource(**{**asdict(u), "index": g, "col": c, "along_km": round(float(centre[c]), 4),
+                                 "corners": u.corners}))
+    if len(out) != doc["n_sources"] or len(columns) != doc["n_cols"]:
+        raise ValueError(f"{doc['zone']}: the parts give {len(out)} units and {len(columns)} columns")
+    return ZoneBasis(zone=doc["zone"], parts=parts, sources=out, columns=columns, col_length_km=lengths,
+                     meta={"parts": [p["name"] for p in doc["parts"]], "length_km": round(float(lengths.sum()), 3)})

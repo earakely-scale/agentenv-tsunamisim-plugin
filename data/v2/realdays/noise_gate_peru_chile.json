@@ -1,0 +1,370 @@
+{
+ "blocks": {
+  "rd-20160218": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20160218.npz",
+   "sha256": "a4afa7a595b81eee4c444d71752ccfbde63bf2b8b183529ed591699074262ad8"
+  },
+  "rd-20160406": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20160406.npz",
+   "sha256": "69ada109c239920d0816ecf28dafa27fef6bf89a96fd803c5ef5ae2b87e4be24"
+  },
+  "rd-20160517": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20160517.npz",
+   "sha256": "ab52439f6dffbcf9fbe337f49e3c4361788768f86963781ed060a5cdec58e2f4"
+  },
+  "rd-20160711": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20160711.npz",
+   "sha256": "8dd919d0f355fd531cd482ba7305d582024206b0769cc9349e11e83e0d9370e4"
+  },
+  "rd-20160913": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20160913.npz",
+   "sha256": "4a1bfc22c3f9adfd412f5d8fc185bba34879b177347a1d9c4476acc5ed56fa76"
+  },
+  "rd-20161010": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20161010.npz",
+   "sha256": "15b05d22b538bc1c8579a3427b0bbe360ac7323c05b10d4250f0792891229e70"
+  },
+  "rd-20161126": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20161126.npz",
+   "sha256": "ec84a7b6c006cdf8ed432e2d4b4ad7e524cebdb9b8a035e7d4852943a2bb0593"
+  },
+  "rd-20170307": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20170307.npz",
+   "sha256": "36eef937c9e9665ea7282e9f478044f9c3a51d77c656e03432486df133eccaa9"
+  },
+  "rd-20170330": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20170330.npz",
+   "sha256": "d700e96eb4f033b1c985f4243ebc6ff0c1323285d22ec6d102fe295a6bbdd5dc"
+  },
+  "rd-20170416": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20170416.npz",
+   "sha256": "66d59d7efffd60ee6017cbb39406b88deda65ec4bad157c4744547370e1d796b"
+  },
+  "rd-20170603": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20170603.npz",
+   "sha256": "a158706a959e635f501ceedcc3c95930bea768e0f3dc610e76d3124e89b50f12"
+  },
+  "rd-20170629": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20170629.npz",
+   "sha256": "d40518e12e08818190b6693f145eb075a0d6824b39b777098e5b8af9baffa5de"
+  },
+  "rd-20171002": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20171002.npz",
+   "sha256": "212c9572a62f6a0af7c09e28a380dc7343407c169f33966166d337871d56d680"
+  },
+  "rd-20171104": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20171104.npz",
+   "sha256": "3a9fc73072e7c5d67d4138a7c04795e6525776d9c758d96c9c49e2602e74b04e"
+  },
+  "rd-20180415": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20180415.npz",
+   "sha256": "1f1f08025a9cfd61075d5ff999db11b3e6e104f83084af29535c26df04f5e09e"
+  },
+  "rd-20180517": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20180517.npz",
+   "sha256": "6b7267e427b05fd1835bb5bf7bc006c492d5611271292ff6062706aea36990d0"
+  },
+  "rd-20180610": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20180610.npz",
+   "sha256": "d132f428f47f43ddcb372acba57643387b4bbb864d18434bf77f29d96935e81b"
+  },
+  "rd-20180626": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20180626.npz",
+   "sha256": "fdd4b68e26b559f00e2bbb7a0a84d834aff45596554b409e76a10f31936bd233"
+  },
+  "rd-20180712": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20180712.npz",
+   "sha256": "9b764767c8fa57383802daa7fa9361eb90ef224820eeee7bd46f9e6f995352a6"
+  },
+  "rd-20180803": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20180803.npz",
+   "sha256": "68b97e193efedc2a254768b305b0c30234c0763d14deaab837dcf8f27cfef00b"
+  },
+  "rd-20181102": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20181102.npz",
+   "sha256": "fbcbd6fe58489ca0010f6c13783e2e18750d0819006066c957f8c24241e34924"
+  },
+  "rd-20190205": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20190205.npz",
+   "sha256": "8d94a78a443dc440e22ee3b9f32bcc4e27c0c8ea81d48e8df92666e280c7a88b"
+  },
+  "rd-20190310": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20190310.npz",
+   "sha256": "80f461503fcfa4573d328e5584825f6d04ae46bdb05df098c7407ab80c96a6ae"
+  },
+  "rd-20190429": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20190429.npz",
+   "sha256": "42dbb5b67990786984b503a1ae99ebfefcc12e6174a583aedb871f4dc1761293"
+  },
+  "rd-20190603": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20190603.npz",
+   "sha256": "a42b0e1ec3b75d7d8050abd9cb67fdbcfcf6710cf8c311c040f99aad1cfe39d7"
+  },
+  "rd-20190731": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20190731.npz",
+   "sha256": "c50fdeded47bf2994cb218e6ad9c104435858b1a4678f7e77d57c9430564b249"
+  },
+  "rd-20190913": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20190913.npz",
+   "sha256": "3a8c840acf2f8ad5ac8baef041909717a33f298995ce478114d3270e2b1abc3b"
+  },
+  "rd-20191102": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20191102.npz",
+   "sha256": "1147323ae4ef429f8ba0e1eb6f760f7bfa9164e50caf4db897781787c1a22c3b"
+  },
+  "rd-20191130": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20191130.npz",
+   "sha256": "e5d38a5b7f3b8595dc47de22970592110be46230feaf0983281fb92fe0125b5c"
+  },
+  "rd-20200102": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20200102.npz",
+   "sha256": "eeb17c8331171ce9eb5c6ba423b91e21370d27bc6481af4202ba551588d53e6a"
+  },
+  "rd-20200402": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20200402.npz",
+   "sha256": "bccead3ebf156409f6c9a271f118fe1b54967e194a8d0e6a79a09aa19f4152d4"
+  },
+  "rd-20200423": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20200423.npz",
+   "sha256": "227b9a163bd96f280c051590bb37bd7f813573589091d57ef2f5648b1aa20b2b"
+  },
+  "rd-20200819": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20200819.npz",
+   "sha256": "2e3c2c32dc7c62a13c978f220fd32f89ea144c133ddf3aa5d4af10592f6e298f"
+  },
+  "rd-20200914": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20200914.npz",
+   "sha256": "c990a6c202c8e98e35c80bfbbe3ca40a01266fbc0a2aa975308949ce5aa68b35"
+  },
+  "rd-20201113": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20201113.npz",
+   "sha256": "2da85808661066d75ef1d6113fe4af1ce08e960be930d309a5636d0eff22bf57"
+  },
+  "rd-20201214": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20201214.npz",
+   "sha256": "0e6ca3003752d78c51736db4091db53306b94e51cf833ce00b4f6df7b89d4099"
+  },
+  "rd-20210331": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20210331.npz",
+   "sha256": "117b2295bba74442870e25c3f1d4a574efebb5fb594b9a81191cf38e906ed4ca"
+  },
+  "rd-20210416": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20210416.npz",
+   "sha256": "8b004c474af1fa235d45bd32368fa87528add05a66eab8352e668889336d1612"
+  },
+  "rd-20210507": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20210507.npz",
+   "sha256": "7be17217b1b1bd390eb49b3c2d92c7c2de29826c90f544aca5852be150ba23f5"
+  },
+  "rd-20210604": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20210604.npz",
+   "sha256": "285e674d4db3f6ee6bd70769e62f20c4d809cef5813e1fe3c4b19b7f02b36c43"
+  },
+  "rd-20210717": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20210717.npz",
+   "sha256": "5a9d4e96b38f5cf8eac394d27d329776980850944af9040e80c55a55f57e013f"
+  },
+  "rd-20210920": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20210920.npz",
+   "sha256": "dfe0acfca305ae7dbd5901aa428b66024bb22abb1d076da318b2df2504735725"
+  },
+  "rd-20211118": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20211118.npz",
+   "sha256": "aecf418bdd3598665ebd795ccff79965f414f41902248eeabb07d78e6861f176"
+  },
+  "rd-20220119": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20220119.npz",
+   "sha256": "d192b4e37d0e0abdf1e204d279ab9fd90867fabcda136bdd60e1a9bb58239f6f"
+  },
+  "rd-20220304": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20220304.npz",
+   "sha256": "138699806e392ef728e51b649b42d39f18344b7633ce0507aeb7cd431de29e39"
+  },
+  "rd-20220715": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20220715.npz",
+   "sha256": "976cd542639cfcec6e4ebddb87a4875f699468cdb18894c130c9948d3bacf954"
+  },
+  "rd-20220811": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20220811.npz",
+   "sha256": "540b4e18d3f53751753c0f486b428314863c729e2bd3c01efe5b6425504e8d09"
+  },
+  "rd-20220903": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20220903.npz",
+   "sha256": "b22f333965f39e991b0a070396d23393cf2fed9bd1c215f2beddd3f33f2a680d"
+  },
+  "rd-20221016": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20221016.npz",
+   "sha256": "110b5eb77d0e51c1f987d0b26b79dd1b1fe601253bf5b3204cb37ab5df920f57"
+  },
+  "rd-20221031": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20221031.npz",
+   "sha256": "f005e5c103b9dfe478619e0dbb226190a0bfeeeedd63c7c80b2e995d469a533e"
+  },
+  "rd-20221217": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20221217.npz",
+   "sha256": "e74c32c75942127b961a16d01e4c74db02408bc9bc828390aab77d144dcf0502"
+  },
+  "rd-20230302": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20230302.npz",
+   "sha256": "7ed880dd5b88c68d56240cdfb48aa365b26e4d784d9a714d293471690f296cf0"
+  },
+  "rd-20230702": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20230702.npz",
+   "sha256": "00a5a5266e5b992f36535b4b37e938f0b838eb859bf568364092b84e1a22245b"
+  },
+  "rd-20230728": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20230728.npz",
+   "sha256": "c46e483a415744c66e96cd4eae966a0d86f955a9fd87f6417a6652dbe6d8fc99"
+  },
+  "rd-20230812": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20230812.npz",
+   "sha256": "f0f35d80a1d7add65b2a26f8da6b37495e3c878d4b9dd14982aeef64e061ff67"
+  },
+  "rd-20230916": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20230916.npz",
+   "sha256": "5c1f78528f373f644e539ce878a3ee93c4dad8f1a7786341459d767a664abed5"
+  },
+  "rd-20231116": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20231116.npz",
+   "sha256": "06a02efd56898a4ddcfe960c407ced5ab89eec65164d9ce573b96795c714e2d7"
+  },
+  "rd-20231217": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20231217.npz",
+   "sha256": "9e88954565d679dcd6f3ff9302af77067cf2d18d7db238844e954a054b8fc4f5"
+  },
+  "rd-20240218": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20240218.npz",
+   "sha256": "46f6c1954892e37bec0e80621cc529741734657224f9ebaeb11bdfa312bc843d"
+  },
+  "rd-20240314": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20240314.npz",
+   "sha256": "a4fbb5a8f98ca8bdf28569534a0539f121d7938bb07009be7362c55ef41172ac"
+  },
+  "rd-20240424": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20240424.npz",
+   "sha256": "8192f1df8e752ee34b25499337daa1f090348a0f60e981bfca5f9be2ae389c53"
+  },
+  "rd-20240513": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20240513.npz",
+   "sha256": "1462da00f9f1721647fe26d1fe6d347d559d39cb63fcb10431c1084e67e3fa57"
+  },
+  "rd-20241002": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20241002.npz",
+   "sha256": "b1200d0540cec8b9497f93c6b8be1c080f2dbe58dfa08f301f35cbec265a8767"
+  },
+  "rd-20241103": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20241103.npz",
+   "sha256": "4a2380d0893a055454f80b990160967e8fb56fa6629209a1279f2005c297a5ff"
+  },
+  "rd-20241119": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20241119.npz",
+   "sha256": "fa6b50d13abf9717626f40c9d74db6e1a595e8c5041878291c363d90601fa4c0"
+  },
+  "rd-20250302": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20250302.npz",
+   "sha256": "c5ee2a5d07422b512af2ca32c69f68a24db1dd3e40c9e086203d839b7d2de358"
+  },
+  "rd-20250617": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20250617.npz",
+   "sha256": "706ca7f94d6c4fc52ef9fbabc7690b4c02672201216a8c29d2dac4e492c6ac7c"
+  },
+  "rd-20250708": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20250708.npz",
+   "sha256": "1b5137415cfce2ce6b34894d399dedb1505552d24842236bf6446a8b8f6bb187"
+  },
+  "rd-20250809": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20250809.npz",
+   "sha256": "305b5e519cec6b28763e0de5522160dc008eac897dc5b7bd1546bd49c27ec2a9"
+  },
+  "rd-20250904": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20250904.npz",
+   "sha256": "edb4ddf859236f0559df72b778a537557de5910079a36df030ffa614814d7a69"
+  },
+  "rd-20251101": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20251101.npz",
+   "sha256": "dc2d20a12a5f385203bd4c41101a6fef1dc76d6749b9645905b4403eefb79375"
+  },
+  "rd-20251118": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20251118.npz",
+   "sha256": "ae91b2809e5450b348547ff246576633bfdb9c5b8476aeb4cdf6fd41082ed49c"
+  },
+  "rd-20251226": {
+   "path": "raw/v2/realdays/blocks_peru_chile/rd-20251226.npz",
+   "sha256": "158af478498a2e33168b785d9435bc3a43433f686d77444fea38bb104e83f98b"
+  }
+ },
+ "definition": {
+  "alpha": 0.05,
+  "dart15": {
+   "fit": "pre-origin 3 days of standard 15-min samples, residual height - V1's DART tide fit (tsunamisim_core.dart.tide_fit on the same 3 days)",
+   "held_out": "origin .. origin + 24 h (96 samples)",
+   "lags": 10,
+   "min_coverage": 0.9
+  },
+  "gauge": {
+   "fit": "pre-origin 24 h (origin - 24 h .. origin), residual raw - tide_agent (V1's agent tide)",
+   "held_out": "four 6-h windows origin + 6k h .. origin + 6(k+1) h, k = 0..3",
+   "lags": 20,
+   "min_coverage": 0.9
+  },
+  "origin": "anchor day 12:00 UTC",
+  "pass_if": "rejection rate at alpha <= 0.10 per station type"
+ },
+ "gauges": "the pool's (data/v2/realdays/noise_gate.json): the same 62 gauges and blocks for every zone",
+ "result": {
+  "dart15": {
+   "best_stations": [
+    [
+     0.88,
+     "32412"
+    ],
+    [
+     0.958,
+     "51407"
+    ],
+    [
+     0.971,
+     "32067"
+    ],
+    [
+     0.978,
+     "43412"
+    ],
+    [
+     0.994,
+     "32402"
+    ]
+   ],
+   "info_one_step_90pct_interval_coverage": 0.5847,
+   "median_p": 0.0,
+   "pass": false,
+   "reject_rate": 0.9949,
+   "skipped": 718,
+   "station_days": 5643,
+   "windows": 4925,
+   "worst_stations": [
+    [
+     1.0,
+     "55042"
+    ],
+    [
+     1.0,
+     "55015"
+    ],
+    [
+     1.0,
+     "54401"
+    ],
+    [
+     1.0,
+     "51426"
+    ],
+    [
+     1.0,
+     "46419"
+    ]
+   ]
+  }
+ },
+ "zone": "peru_chile"
+}

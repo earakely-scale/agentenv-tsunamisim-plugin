@@ -1,0 +1,370 @@
+{
+ "blocks": {
+  "rd-20160218": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20160218.npz",
+   "sha256": "d019a1cf0a3e47f3bb4412d68d8fd20f2792fceb9e4ab4754e7e840d4d30ab81"
+  },
+  "rd-20160406": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20160406.npz",
+   "sha256": "cabb178199a96a259154b3933d007bb0365e94f56124dec1cccacf66a602fe5c"
+  },
+  "rd-20160517": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20160517.npz",
+   "sha256": "f8bd2d294f2d40ac8138fdd3476a71451f5b16386416b1f296ad61f6410cd261"
+  },
+  "rd-20160711": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20160711.npz",
+   "sha256": "b4a511e838320f52c44b28415f7fb8ae885931c822579304c4ce02b8b091e0c8"
+  },
+  "rd-20160913": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20160913.npz",
+   "sha256": "c6af453d672037e7e36264b50ebeeb37d68be1724b3f2086a9dd94f0d573b903"
+  },
+  "rd-20161010": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20161010.npz",
+   "sha256": "e254b6d9fa998dda9785cfec70411cafd03e7acd5c47c485a2b3ac890a3f690f"
+  },
+  "rd-20161126": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20161126.npz",
+   "sha256": "80050a7c461796ea666250dcc6b4315ecf0c1cff119b0499d9a3f79a74cabdc3"
+  },
+  "rd-20170307": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20170307.npz",
+   "sha256": "0333bae87a4c1bad8a86d48574ad791f87b8795377b8d8105e1a6133ffb1c65e"
+  },
+  "rd-20170330": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20170330.npz",
+   "sha256": "622ed643b7d03048c8b780043892625e0757a829066e29288cf56ca515bc9b9c"
+  },
+  "rd-20170416": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20170416.npz",
+   "sha256": "79e1fc994e77a6e22505cb7bec0fbdcf398c11cd0974a7aec72f6e02e6f46974"
+  },
+  "rd-20170603": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20170603.npz",
+   "sha256": "39f2e592f7482059a296eca1df7bb6bd3f55f6a0b8ca5f178caf79e9ba1ef3e4"
+  },
+  "rd-20170629": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20170629.npz",
+   "sha256": "d4b4a77da120bcef20244a888accb55561fb402325aa567df754ff561f7309c5"
+  },
+  "rd-20171002": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20171002.npz",
+   "sha256": "71ce7eb223b0f9a620f90e992dbe0edc09117825596e8321a96c90f076c16979"
+  },
+  "rd-20171104": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20171104.npz",
+   "sha256": "86edbc00e073798f5848d7eef7972ca69ad375885afb2395e621baced981f42e"
+  },
+  "rd-20180415": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20180415.npz",
+   "sha256": "86f02fc044530e794a9694de1005d87e1370672a1d71e5e60f06b02a4c829a89"
+  },
+  "rd-20180517": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20180517.npz",
+   "sha256": "9c38343b5d06575d2d6c44196e4429d8bd5d8229bcbf401860d2a9495efeee17"
+  },
+  "rd-20180610": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20180610.npz",
+   "sha256": "7aa1fcf808dc86d52854d54a4a81b84c2e32284ac0dc3faded0be563c5164592"
+  },
+  "rd-20180626": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20180626.npz",
+   "sha256": "3d7587e1cd7fd38314e84cfb2588fd06a10f4707f9f4dca4ee4c56cfb836d0cd"
+  },
+  "rd-20180712": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20180712.npz",
+   "sha256": "3b09e022bc6e68544bd30a6119dbac41c72708965c8fec4cd9dffa77b61a827f"
+  },
+  "rd-20180803": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20180803.npz",
+   "sha256": "3a85eda3d38a3053e84bc90e4cb3d27b958fe9fcc1a39e0af0f4f1584bdeed06"
+  },
+  "rd-20181102": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20181102.npz",
+   "sha256": "637232ed6a94eb0e87abe5a5727cda0d7480f7b24be11bc2e45a0f5c0aa84886"
+  },
+  "rd-20190205": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20190205.npz",
+   "sha256": "cee34a0f98dfcb35f2c4f8f0d1ef0d1f4920c99c6158804dad28162af92b42fb"
+  },
+  "rd-20190310": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20190310.npz",
+   "sha256": "d6c537201e3cefbfb6c2b61d63bebd5281e37aead284fb6cc7993c53d4ed3388"
+  },
+  "rd-20190429": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20190429.npz",
+   "sha256": "9c033e5ca8211aa639356168d989f793758468e33f8e708450a64a93155920da"
+  },
+  "rd-20190603": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20190603.npz",
+   "sha256": "33a41e172846b86b13f58a473956b70894c01218e2358c069b62daeebadcdf94"
+  },
+  "rd-20190731": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20190731.npz",
+   "sha256": "a1cdcd5ff05230559db6c4ee4f67d4167dfa19193d29d1325b823ec5adbc5e9d"
+  },
+  "rd-20190913": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20190913.npz",
+   "sha256": "2582099fe858e41e8fea340a64baffce607760d49b894bbf0084bc092d023712"
+  },
+  "rd-20191102": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20191102.npz",
+   "sha256": "3e2dfa357c5d64a4e1bbada5a4f3d52ede6217eea6e03205b7086fa65a5a22c7"
+  },
+  "rd-20191130": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20191130.npz",
+   "sha256": "a2e76d8e81e9da1fc9fe7f99111319483338aff89e97b3443fad2335edbb253b"
+  },
+  "rd-20200102": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20200102.npz",
+   "sha256": "1b20d8dc0f9fc98f2644dbccc19f3e017b78f4402a32e0604992d809a33eb56f"
+  },
+  "rd-20200402": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20200402.npz",
+   "sha256": "1d17df4e7f3b262c7ba19d2112648626b05f96e96d5a0976e7205f874e21a817"
+  },
+  "rd-20200423": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20200423.npz",
+   "sha256": "758e16f556f9349309b1d45cdcc8c3b73924ab4dad286fdf734dd23086c354dc"
+  },
+  "rd-20200819": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20200819.npz",
+   "sha256": "ba4d7ec96a8f74904709249a6174121f6392dcd44328bee63eb7e6fdf8816909"
+  },
+  "rd-20200914": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20200914.npz",
+   "sha256": "2d22c05b12d60aed4709bacdc89f3ff2b1df18305317bbf409ffec8dfbb6c5be"
+  },
+  "rd-20201113": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20201113.npz",
+   "sha256": "190dd875a21e727d353df7ed5781f63c042cae28b1fd89ccaf73df8f010a665e"
+  },
+  "rd-20201214": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20201214.npz",
+   "sha256": "ded04aa997d9c572625bf9a8669fec80162963e592171317e056722c1b93b137"
+  },
+  "rd-20210331": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20210331.npz",
+   "sha256": "e2d522192086dec3e72a0652dd54e25002c9e5a871cb8e20936b58fa6cc138fe"
+  },
+  "rd-20210416": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20210416.npz",
+   "sha256": "d945ae40f4ece13052635b5e9bc29ed058c5a8833989f18b3493dbab49e12751"
+  },
+  "rd-20210507": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20210507.npz",
+   "sha256": "4523d06687685d083e8455c4ae667f1434a934b100ab106674156154eed3277b"
+  },
+  "rd-20210604": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20210604.npz",
+   "sha256": "8527c074ffa3174e150aaecd01ecc192b15047aa7898f59ba6a6d6090be1bf18"
+  },
+  "rd-20210717": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20210717.npz",
+   "sha256": "e60d761d93366e0254996373240b3d70612022cb53fa6fa433db39af17fa0701"
+  },
+  "rd-20210920": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20210920.npz",
+   "sha256": "099ccad1b8da8f8ead4f90e5df459eb0435d9471b498e771f6f7b485c352edf8"
+  },
+  "rd-20211118": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20211118.npz",
+   "sha256": "63bd276f4800dc9d520ee064cf48297cef785585bf38d1afde8cece02679dfa9"
+  },
+  "rd-20220119": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20220119.npz",
+   "sha256": "f39b018fadb1ca9f7be0c4d32f5bf8c2482a23b4ba75301e47ec13a3c54cc368"
+  },
+  "rd-20220304": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20220304.npz",
+   "sha256": "106d00033b86b82475f6946a5bf80779b80ed98bc1a90e3ab639c006c5644052"
+  },
+  "rd-20220715": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20220715.npz",
+   "sha256": "f12a31780cacc7a8c9c0333eecaff2399488f8480d017127cafb457a48df1957"
+  },
+  "rd-20220811": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20220811.npz",
+   "sha256": "cd2831cccae6c9dc825c9242e7f6d2f030b379c0071585f47a77a35d871ead5d"
+  },
+  "rd-20220903": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20220903.npz",
+   "sha256": "3c471410a15e41a72e697b1c7e178853ef793b6d06e2425dee236cf71c465c48"
+  },
+  "rd-20221016": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20221016.npz",
+   "sha256": "f0dbcc2c5c9533a4e9d9c8e6e6f69bec6fe72bb969f3eb283281c867284fa836"
+  },
+  "rd-20221031": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20221031.npz",
+   "sha256": "98be3bf5f441319ce154a381fde077543a551f87d4d2e6919c7932e572e464d7"
+  },
+  "rd-20221217": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20221217.npz",
+   "sha256": "2bff251acc65b19e2070ae4d2638e3efd54a1edb3b9dc4d4aaea30a157124597"
+  },
+  "rd-20230302": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20230302.npz",
+   "sha256": "83a75cb7dd17ff19e8893fa7b5b3024d5008b5fcb0c7dca773a2f83a081516fe"
+  },
+  "rd-20230702": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20230702.npz",
+   "sha256": "997d4a089f0f00c4f3a9a14157f7c17e216a4ff2121a7eace03d1a2cfd196c9d"
+  },
+  "rd-20230728": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20230728.npz",
+   "sha256": "d447f2d43e274f0535adbe7125c6889f8e0c40341f6c0b7610b1db8eddac6210"
+  },
+  "rd-20230812": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20230812.npz",
+   "sha256": "8231c65b263947d02ee25db48381ea7fe68755d34e1dcc8658215082c632d337"
+  },
+  "rd-20230916": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20230916.npz",
+   "sha256": "2cdf0d0f644226ba130103fa534c9ee320d6129116a16dc52172ca8627366c17"
+  },
+  "rd-20231116": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20231116.npz",
+   "sha256": "30136240e87da62a061860e55c463acbe64084461291b8bc2a5579bd98670d1e"
+  },
+  "rd-20231217": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20231217.npz",
+   "sha256": "18620f6c6c1a69136c2f4d80db77656d3705ab79f6595aeb2cdf607b7f6a3419"
+  },
+  "rd-20240218": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20240218.npz",
+   "sha256": "97a2a6f57eeb966d2decce6bfb3871f0f3a361d559115bccae568fe0fa3598d3"
+  },
+  "rd-20240314": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20240314.npz",
+   "sha256": "fb1791c08449871f8ca657026ec67f231a4857b4a909e3a98b092cfbb4201988"
+  },
+  "rd-20240424": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20240424.npz",
+   "sha256": "2a901f3301156c6e4bb8f6eb0458dc61ec798c4cbf409bffeca04910cda41715"
+  },
+  "rd-20240513": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20240513.npz",
+   "sha256": "e7cfbe2548b8761dbe3419121ce4c1d95836d4998f3cef7913c02f54a0e29ab1"
+  },
+  "rd-20241002": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20241002.npz",
+   "sha256": "6594bc464cbe88d71ae09d6a3324fbf82f4d0b18db458d021cad602e3b406e9b"
+  },
+  "rd-20241103": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20241103.npz",
+   "sha256": "4b7575bc961a3487bce4c2a8b5e0eac0d5bf11678def578952ac2ce0a84a42fc"
+  },
+  "rd-20241119": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20241119.npz",
+   "sha256": "7223c74dc46863b0f28fa249124b08f7c18763e83ccb1921c91ff4d121e5ce6f"
+  },
+  "rd-20250302": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20250302.npz",
+   "sha256": "6438ca77acf2a02d10e6f000f3a4da6385a0622749005a9b5f1a3a61e7d09850"
+  },
+  "rd-20250617": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20250617.npz",
+   "sha256": "e45665ab7a559a7ccd823df7eff84caf83a5829c59d8344901cc682cfcf9469c"
+  },
+  "rd-20250708": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20250708.npz",
+   "sha256": "ab9706eaa1f12e60a7771806582882d4b0bae7a6df13b595e2be9ffe521fe7c6"
+  },
+  "rd-20250809": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20250809.npz",
+   "sha256": "b2aa4b4e636a288be5942fe98471c7251e2f8e19d84c6d4e958aa858c98db8b6"
+  },
+  "rd-20250904": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20250904.npz",
+   "sha256": "adb7cacf5e30d334472503403f21d239f006bf0308942e6f1611db2705adfd7d"
+  },
+  "rd-20251101": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20251101.npz",
+   "sha256": "d1773200aee45aaed83c659a9f40b56b7b3befb2c29dd436f7e4ba0d7a0093c9"
+  },
+  "rd-20251118": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20251118.npz",
+   "sha256": "d02b0f3224c04b5a873f4ec7bee856073401a3204f1e16d5bd90b807894b6dc9"
+  },
+  "rd-20251226": {
+   "path": "raw/v2/realdays/blocks_japan_trench/rd-20251226.npz",
+   "sha256": "c740634d0e467f3faba17d0440d229329f40d5b92d2f8828a4b1e299034a8b0d"
+  }
+ },
+ "definition": {
+  "alpha": 0.05,
+  "dart15": {
+   "fit": "pre-origin 3 days of standard 15-min samples, residual height - V1's DART tide fit (tsunamisim_core.dart.tide_fit on the same 3 days)",
+   "held_out": "origin .. origin + 24 h (96 samples)",
+   "lags": 10,
+   "min_coverage": 0.9
+  },
+  "gauge": {
+   "fit": "pre-origin 24 h (origin - 24 h .. origin), residual raw - tide_agent (V1's agent tide)",
+   "held_out": "four 6-h windows origin + 6k h .. origin + 6(k+1) h, k = 0..3",
+   "lags": 20,
+   "min_coverage": 0.9
+  },
+  "origin": "anchor day 12:00 UTC",
+  "pass_if": "rejection rate at alpha <= 0.10 per station type"
+ },
+ "gauges": "the pool's (data/v2/realdays/noise_gate.json): the same 62 gauges and blocks for every zone",
+ "result": {
+  "dart15": {
+   "best_stations": [
+    [
+     0.935,
+     "52401"
+    ],
+    [
+     0.941,
+     "52402"
+    ],
+    [
+     0.946,
+     "21413"
+    ],
+    [
+     0.954,
+     "52403"
+    ],
+    [
+     0.958,
+     "51407"
+    ]
+   ],
+   "info_one_step_90pct_interval_coverage": 0.6242,
+   "median_p": 0.0,
+   "pass": false,
+   "reject_rate": 0.9879,
+   "skipped": 1298,
+   "station_days": 9143,
+   "windows": 7845,
+   "worst_stations": [
+    [
+     1.0,
+     "56001"
+    ],
+    [
+     1.0,
+     "54401"
+    ],
+    [
+     1.0,
+     "52405"
+    ],
+    [
+     1.0,
+     "52404"
+    ],
+    [
+     1.0,
+     "51426"
+    ]
+   ]
+  }
+ },
+ "zone": "japan_trench"
+}

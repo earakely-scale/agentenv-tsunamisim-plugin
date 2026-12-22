@@ -1,0 +1,370 @@
+{
+ "blocks": {
+  "rd-20160218": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20160218.npz",
+   "sha256": "daba5cfa9ddecdf605c9ff12b142889bdd06e97d94e069bee7f13b60056961fd"
+  },
+  "rd-20160406": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20160406.npz",
+   "sha256": "ad9dc42fc0f40860bd56ad88dd7c7a2b202b721efee693cc83820cbf8ebacfdf"
+  },
+  "rd-20160517": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20160517.npz",
+   "sha256": "0ed505fc49cfcbeb15d62906d5325a938dc9e4cf8782bc13e6f5a3dce5e6098c"
+  },
+  "rd-20160711": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20160711.npz",
+   "sha256": "c644d0951c4646701ec166f2dc0e8f20e07b5eaeb30220743f3dbb721ca87e58"
+  },
+  "rd-20160913": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20160913.npz",
+   "sha256": "cd32449b0838dec8819dae0cd9047f7dee29fc0c5aaba9e2238a26755178f8b9"
+  },
+  "rd-20161010": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20161010.npz",
+   "sha256": "d72f60b7f34514fa5127e2f4123684731511368687d209ede3cab66ce5d43826"
+  },
+  "rd-20161126": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20161126.npz",
+   "sha256": "17fc8538fe98372ba3c9f3b20d57315c3909a9104a41e2cbd7094000e778fdd3"
+  },
+  "rd-20170307": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20170307.npz",
+   "sha256": "d0468e17c4bea3d826384dcf475e5419f614cdb3643c3292775a6414005eba87"
+  },
+  "rd-20170330": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20170330.npz",
+   "sha256": "6fd39f49a1358af7573ded32b536e2f8d010291e10931fc7077bdf57c8fa5284"
+  },
+  "rd-20170416": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20170416.npz",
+   "sha256": "81bec56bac3f7df8ad53c6a36772da7c83fbd682434e2c113546945b1aa5c37c"
+  },
+  "rd-20170603": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20170603.npz",
+   "sha256": "613c2650a32189f9d1807bd85c76b92a5411677c46ede3af6170a6d243036f14"
+  },
+  "rd-20170629": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20170629.npz",
+   "sha256": "365975f9154bbbed09058aa61c19d2b53bb13f18689faf44ae885ec7b2c0fd2e"
+  },
+  "rd-20171002": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20171002.npz",
+   "sha256": "da2ad5e10fe00dfe9be37e12adf9aae0e0227231e382441a737ad0323c40507c"
+  },
+  "rd-20171104": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20171104.npz",
+   "sha256": "dc1ef5920b268a85f5a49c163693647c5b3478509150374862ccb192ac9c5ae4"
+  },
+  "rd-20180415": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20180415.npz",
+   "sha256": "6a1eee05a7b2e8efe2ea71c4fa67cbc352a779fdffeb3d387db3d1ae119fed3f"
+  },
+  "rd-20180517": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20180517.npz",
+   "sha256": "8c84270e94228454b755a4e39a7c03f457e057ee3c0f001e32e41275291adaf8"
+  },
+  "rd-20180610": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20180610.npz",
+   "sha256": "8a853b2360ddaeaab2e24daf40d712edb77f4fce1d9a6927cb01d5ae22437e93"
+  },
+  "rd-20180626": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20180626.npz",
+   "sha256": "abc29639366e39f774edf2ef7d3510fa0f2587269d7edf2282a87ed105d6ebf4"
+  },
+  "rd-20180712": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20180712.npz",
+   "sha256": "549df435f485f0133f6cbaca6a2c665f9f5ff53c329cc7136340866a37797deb"
+  },
+  "rd-20180803": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20180803.npz",
+   "sha256": "bd18220f56dfb3ed517c27e4ef4ed2183e6626b9f96348861ab0750312395747"
+  },
+  "rd-20181102": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20181102.npz",
+   "sha256": "6778a4d1032e255a7dbe6d279c8fd043cd259b683b73873be25332d8c8d76544"
+  },
+  "rd-20190205": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20190205.npz",
+   "sha256": "ee63d1b87e3f464de65892e53b1ee72fdb4bd106204ccc15287e2c2e78ae8246"
+  },
+  "rd-20190310": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20190310.npz",
+   "sha256": "f3c2122db88f60bddc1256cc2298dfc9015bb7a944f78ab51742f458d66e5ecf"
+  },
+  "rd-20190429": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20190429.npz",
+   "sha256": "981db48323559f507922b2c676d02291b50c3461f76635b91421dec4821a161e"
+  },
+  "rd-20190603": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20190603.npz",
+   "sha256": "7510dfa8e08d921ae26ad47afa8ce049d85a3aec002317daf2db6e28c44ae5ed"
+  },
+  "rd-20190731": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20190731.npz",
+   "sha256": "ba8dd3783e972b0d96e4e2e8ccdc434418e1a08e4b756be8ed431fb572932087"
+  },
+  "rd-20190913": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20190913.npz",
+   "sha256": "12ca27e2d63f9cc0195bbeeae50ed5d987b1871ce44f02d98e3d1ee3a179f5b1"
+  },
+  "rd-20191102": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20191102.npz",
+   "sha256": "ed162a4b9192750a961f397a9c2906ebe15aaa745380bee3151f49c14f33638e"
+  },
+  "rd-20191130": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20191130.npz",
+   "sha256": "e89adbde134fcdba1c003c2ec1b4a4cc3d474da252da6817b9dade73226f99bc"
+  },
+  "rd-20200102": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20200102.npz",
+   "sha256": "4e78ab3b15bd54d149c11123ea82cb76b5a7de2cd6c44caa1c102c9d17bb4826"
+  },
+  "rd-20200402": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20200402.npz",
+   "sha256": "d79602d41289425214b1a9f0ecf586373df18fea2a2f3ab294a11aa0a3941dab"
+  },
+  "rd-20200423": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20200423.npz",
+   "sha256": "c8065a20aab98e7c28360e90965437da2cafe49402c8b9eb0f873a2a419846a5"
+  },
+  "rd-20200819": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20200819.npz",
+   "sha256": "4602df90d785c634916d1b4347ff907c1119161444394d701dc8a767f1bc044c"
+  },
+  "rd-20200914": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20200914.npz",
+   "sha256": "5813b773e0fe3f06d7a15f0e70169a058aba6cacbffc1411ef60cf9bc728bd7a"
+  },
+  "rd-20201113": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20201113.npz",
+   "sha256": "841ddb763a6b7fcbced099406048ce59ccef0d6d7fcf913a51512a1460d6fd44"
+  },
+  "rd-20201214": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20201214.npz",
+   "sha256": "37ae146dd613b9897a43dbd93d1afbd90bb115388c37bd925ce0f3a6f868939f"
+  },
+  "rd-20210331": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20210331.npz",
+   "sha256": "7cf7b9d7e201fe578038105459e1ae9d4c72779d4782c0b00be598fbee1b3af3"
+  },
+  "rd-20210416": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20210416.npz",
+   "sha256": "46bc8cbd881b41be585926edcc070f48ff96adb46470d54bed0bd0ca10b35b33"
+  },
+  "rd-20210507": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20210507.npz",
+   "sha256": "6ff4895a1ffd1709b7114bfe6b7182ecce152eb64bd4a928dc13e2ad665f6597"
+  },
+  "rd-20210604": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20210604.npz",
+   "sha256": "0b3d50f8bbf8431a753d17b147f68081f181deb82f1a1f7a247103f51b6fe399"
+  },
+  "rd-20210717": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20210717.npz",
+   "sha256": "064e9c1ed2084407c787734599e01b2fe90f1998b80a0a272630d776303e7a56"
+  },
+  "rd-20210920": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20210920.npz",
+   "sha256": "c6d14152d8fe803a8b6290954f658340170a5197bdb0ca3bc4f7035758b7fe3c"
+  },
+  "rd-20211118": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20211118.npz",
+   "sha256": "9f732a17b82c27a5ee3a965beb157302977280accfe30c3c462f06c4ab4beec7"
+  },
+  "rd-20220119": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20220119.npz",
+   "sha256": "3a24d54fa2b1e2ed3fa5df667d744d105b4d1bdc3e510af078f36598d9c10937"
+  },
+  "rd-20220304": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20220304.npz",
+   "sha256": "c3b4d6b709accdbf0fbb228cc3359346f600b00a604ca2f06499d0377869b936"
+  },
+  "rd-20220715": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20220715.npz",
+   "sha256": "a0cd9233232b84724e11f0cd294950b3648c92b3f755a7c8231aa8330ae88a73"
+  },
+  "rd-20220811": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20220811.npz",
+   "sha256": "1bb4b3f1aa4da8a209209add21d1e9e2d672661818caa2772fb92d959e5d8057"
+  },
+  "rd-20220903": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20220903.npz",
+   "sha256": "40c11413ed2913fc7f323ce0ad3fcefe82bb19a31a9a51011aaa60886257c3fd"
+  },
+  "rd-20221016": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20221016.npz",
+   "sha256": "58e01ab303177728e0553c9161312a2669081e07ef929c2dbf64b6bab35c002b"
+  },
+  "rd-20221031": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20221031.npz",
+   "sha256": "bb2f28d6a8107a195562c0db5340cee72591ecc573b8520ada2533a3103e11e4"
+  },
+  "rd-20221217": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20221217.npz",
+   "sha256": "5a476c46da2c3479c655341f2c4fb2121efffed1301243c140419c659ea4af88"
+  },
+  "rd-20230302": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20230302.npz",
+   "sha256": "7720238653de6ae13dd4dcea62a65d49e3c9ac31eca8001b4f67e1c9006f4a23"
+  },
+  "rd-20230702": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20230702.npz",
+   "sha256": "441db4185630bea8749cb5c0db2d69ada1a2e2f0d40a8c21c751747d6e2132d5"
+  },
+  "rd-20230728": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20230728.npz",
+   "sha256": "f6c4f6dbbfa3c4ca84fe6b65fe14e6a02c8f4339cc4c2c7c34042f2a176dcc2f"
+  },
+  "rd-20230812": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20230812.npz",
+   "sha256": "958fd12b34be8b19cf85c13448a139a64a0841aaae38efdbb0dc22a66c244675"
+  },
+  "rd-20230916": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20230916.npz",
+   "sha256": "faa5d222d6255dde35b773d742a7b42f7d50881fd5f54ed567b27769727e9547"
+  },
+  "rd-20231116": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20231116.npz",
+   "sha256": "9809655d2bae74edd9e07a9d5496fd506ab1b70380446e9607dbcf1bd11f904a"
+  },
+  "rd-20231217": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20231217.npz",
+   "sha256": "7e42e7ac280d925bc858b8e82f628c95271be9d774265629ac0edcde067fc509"
+  },
+  "rd-20240218": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20240218.npz",
+   "sha256": "b1b520f1016eaba138d669e9951f994ef971a0a3257f41cddbd94271da24c8f5"
+  },
+  "rd-20240314": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20240314.npz",
+   "sha256": "84b98d88a695dbf03ba6c2538ef85fc02735b2f6f4091a80560665a5c614020c"
+  },
+  "rd-20240424": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20240424.npz",
+   "sha256": "f0929f58ca8c42c48f7e2ff10f33c84c3b6eb0cb3f83e146dd1d05a74ff98902"
+  },
+  "rd-20240513": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20240513.npz",
+   "sha256": "cfc85e2ca400a60d553a0701ab7bd71366470dbb2f78f688619d0133ae7b5a99"
+  },
+  "rd-20241002": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20241002.npz",
+   "sha256": "1fd69a8db48ae60932a70b6e21866bc262adadf7de43c73450a3c0698139c33c"
+  },
+  "rd-20241103": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20241103.npz",
+   "sha256": "361b2473a7135eadee04133751c5b75cd08530beb12e55333eb338094105991a"
+  },
+  "rd-20241119": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20241119.npz",
+   "sha256": "aa010bd1c42f6d7b8f5d8da93cdaed63b86952d7cba2aa742fb74f6ff3c5fd6d"
+  },
+  "rd-20250302": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20250302.npz",
+   "sha256": "3e79378d72aafe413c4baa6783e5a5fb34565c6e2bf3ad474ea88f594bb4df12"
+  },
+  "rd-20250617": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20250617.npz",
+   "sha256": "2d827700887b639e4cd0496c151e2931401a193c0ee4b62caae6c8529d581527"
+  },
+  "rd-20250708": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20250708.npz",
+   "sha256": "e9bd6942af93c40ea4816af9f383855305410b27a777a5adea08be09c1ac83ac"
+  },
+  "rd-20250809": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20250809.npz",
+   "sha256": "0305be90e443b2956f34de3169d7826ee4a5f42ba8cfa060671aae4592c83230"
+  },
+  "rd-20250904": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20250904.npz",
+   "sha256": "bdd6241dd9f2c08fb6e48e3ba18971729b8b54eafb35a290044c1870d9fc9c21"
+  },
+  "rd-20251101": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20251101.npz",
+   "sha256": "6229e37ad7ace84a22aebd296bbe59558d41acc2aa3aacff1a6025cc8ea079d9"
+  },
+  "rd-20251118": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20251118.npz",
+   "sha256": "08005220216e17377bbaa17bd1e4efd69fbc210310e06c8f8c576e8187384215"
+  },
+  "rd-20251226": {
+   "path": "raw/v2/realdays/blocks_aleutians/rd-20251226.npz",
+   "sha256": "2aba7df2fc85aa39a1e6425d3c6287e569f0c5293ffe2a6385b993430558784c"
+  }
+ },
+ "definition": {
+  "alpha": 0.05,
+  "dart15": {
+   "fit": "pre-origin 3 days of standard 15-min samples, residual height - V1's DART tide fit (tsunamisim_core.dart.tide_fit on the same 3 days)",
+   "held_out": "origin .. origin + 24 h (96 samples)",
+   "lags": 10,
+   "min_coverage": 0.9
+  },
+  "gauge": {
+   "fit": "pre-origin 24 h (origin - 24 h .. origin), residual raw - tide_agent (V1's agent tide)",
+   "held_out": "four 6-h windows origin + 6k h .. origin + 6(k+1) h, k = 0..3",
+   "lags": 20,
+   "min_coverage": 0.9
+  },
+  "origin": "anchor day 12:00 UTC",
+  "pass_if": "rejection rate at alpha <= 0.10 per station type"
+ },
+ "gauges": "the pool's (data/v2/realdays/noise_gate.json): the same 62 gauges and blocks for every zone",
+ "result": {
+  "dart15": {
+   "best_stations": [
+    [
+     0.935,
+     "52401"
+    ],
+    [
+     0.941,
+     "52402"
+    ],
+    [
+     0.946,
+     "21413"
+    ],
+    [
+     0.954,
+     "52403"
+    ],
+    [
+     0.958,
+     "51407"
+    ]
+   ],
+   "info_one_step_90pct_interval_coverage": 0.625,
+   "median_p": 0.0,
+   "pass": false,
+   "reject_rate": 0.9882,
+   "skipped": 1429,
+   "station_days": 10079,
+   "windows": 8650,
+   "worst_stations": [
+    [
+     1.0,
+     "52405"
+    ],
+    [
+     1.0,
+     "52404"
+    ],
+    [
+     1.0,
+     "51426"
+    ],
+    [
+     1.0,
+     "46419"
+    ],
+    [
+     1.0,
+     "46416"
+    ]
+   ]
+  }
+ },
+ "zone": "aleutians"
+}

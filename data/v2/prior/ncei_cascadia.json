@@ -1,0 +1,37 @@
+{
+ "events": [],
+ "schema": "tsunamisim-v2-ncei-record/1",
+ "selection": {
+  "cause": "earthquake (causeCode 1) or earthquake and landslide (causeCode 3)",
+  "darts": "typeMeasurementId 3 (deep-ocean gauge), station number from the location name",
+  "hawaii": "typeMeasurementId 2 (tide gauge), area HI, the five V1 Hawaii zone gauges",
+  "max_dist_to_basis_km": 100.0,
+  "min_magnitude": 7.5,
+  "min_year": 1952,
+  "validity": 4
+ },
+ "source": {
+  "api": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis",
+  "licence": "Public domain (U.S. Government work): NOAA National Centers for Environmental Information (NCEI), Global Historical Tsunami Database, doi:10.7289/V5PN93H7",
+  "pins": {
+   "events_0_p1.json": {
+    "bytes": 7941,
+    "sha256": "3d422f15ce316746577ec1cc57ad5d8620704d900822dfb51c26200b7635d1ae",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/events?minLatitude=37&maxLatitude=54&minLongitude=-132&maxLongitude=-118&minYear=1952&itemsPerPage=200&page=1"
+   }
+  },
+  "query": {
+   "events": [
+    {
+     "maxLatitude": 54,
+     "maxLongitude": -118,
+     "minLatitude": 37,
+     "minLongitude": -132,
+     "minYear": 1952
+    }
+   ],
+   "runups": "tsunamiEventId=<id>"
+  }
+ },
+ "zone": "cascadia"
+}
