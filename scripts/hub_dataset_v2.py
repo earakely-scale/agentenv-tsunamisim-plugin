@@ -474,28 +474,30 @@ def build(cfg: dict, out: Path, allow_placeholders: bool = False, with_data: boo
             (sd / "root").mkdir(parents=True)
             for f in HSN.ROOT_FILES:
                 shutil.copy2(season.path(f"root/{f}"), sd / "root" / f)
-            members = []
+            members, jobs = [], []
             for k, chunk in enumerate(HSN.chunks(sel, spec.episodes_per_shard)):
                 for kind, name, files in (
                         ("events", f"root/events-{k:05d}.tar.gz",
                          [x for r in chunk for x in season.event_files(r["episode_id"])]),
                         ("oracle", f"oracle/oracle-{k:05d}.tar",
                          [(f"oracle/{r['episode_id']}.npz", r["oracle_path"]) for r in chunk])):
-                    info = HSN.write_tar(files, sd / name, gz=name.endswith(".gz"))
-                    lic = Counter()
-                    for rel, p in files:
-                        row = HSN.licence_row(f"seasons/{spec.name}/{rel}", p, rules, pub)
-                        members.append({"path": rel, "shard": name, "sha256": HSN.sha256_file(p),
-                                        "bytes": p.stat().st_size, **row})
-                        lic[(row["licence"], row["nc"])] += 1
-                        member_lic[(row["licence"], row["nc"])] += 1
-                    shard_rows[f"seasons/{spec.name}/{name}"] = {
-                        "source": (f"Shard of season {spec.name}: {info['members']} {kind} files of {len(chunk)} "
-                                   f"episodes; each member's source and terms are in seasons/{spec.name}/files.jsonl.gz"),
-                        "source_url": None,
-                        "licence": ("mixed: " + "; ".join(f"{n} {lc}" for (lc, _nc), n in sorted(lic.items(),
-                                                                                            key=lambda kv: -kv[1]))),
-                        "nc": any(nc for (_lc, nc) in lic), "members": info["members"]}
+                    jobs.append((chunk, kind, name, files))
+            infos = HSN.write_tars([(files, sd / name, name.endswith(".gz")) for _c, _k, name, files in jobs])
+            for (chunk, kind, name, files), info in zip(jobs, infos, strict=True):
+                lic = Counter()
+                for rel, p in files:
+                    row = HSN.licence_row(f"seasons/{spec.name}/{rel}", p, rules, pub)
+                    members.append({"path": rel, "shard": name, "sha256": HSN.sha256_file(p),
+                                    "bytes": p.stat().st_size, **row})
+                    lic[(row["licence"], row["nc"])] += 1
+                    member_lic[(row["licence"], row["nc"])] += 1
+                shard_rows[f"seasons/{spec.name}/{name}"] = {
+                    "source": (f"Shard of season {spec.name}: {info['members']} {kind} files of {len(chunk)} "
+                               f"episodes; each member's source and terms are in seasons/{spec.name}/files.jsonl.gz"),
+                    "source_url": None,
+                    "licence": ("mixed: " + "; ".join(f"{n} {lc}" for (lc, _nc), n in sorted(lic.items(),
+                                                                                        key=lambda kv: -kv[1]))),
+                    "nc": any(nc for (_lc, nc) in lic), "members": info["members"]}
             n_members += len(members)
             (sd / "files.jsonl.gz").write_bytes(gz_bytes("".join(json.dumps(m, ensure_ascii=False) + "\n"
                                                                  for m in members).encode()))

@@ -391,3 +391,22 @@ def test_suggest_reads_the_values_a_draft_build_gives(mods, dataset, monkeypatch
     # the release version is a problem until pyproject.toml says it
     monkeypatch.setattr(HP, "RELEASE_VERSION", "9.9.9")
     assert any("pyproject.toml version" in p for p in HP.suggest(dataset["out"])["problems"])
+
+
+def test_shards_written_in_parallel_are_byte_identical(mods, tmp_path):
+    HSN = mods["HSN"]
+    src = tmp_path / "src"
+    src.mkdir()
+    jobs_for = []
+    for k in range(4):
+        files = []
+        for j in range(3):
+            f = src / f"e{k}_{j}.json"
+            f.write_text(f'{{"k": {k}, "j": {j}, "pad": "{"x" * (100 * j + k)}"}}')
+            files.append((f"root/events/e{k}/{j}.json", f))
+        jobs_for.append(files)
+    one = HSN.write_tars([(fs, tmp_path / "a" / f"s{k}.tar.gz", True) for k, fs in enumerate(jobs_for)], workers=1)
+    two = HSN.write_tars([(fs, tmp_path / "b" / f"s{k}.tar.gz", True) for k, fs in enumerate(jobs_for)], workers=2)
+    assert one == two and len(one) == 4
+    for k in range(4):
+        assert (tmp_path / "a" / f"s{k}.tar.gz").read_bytes() == (tmp_path / "b" / f"s{k}.tar.gz").read_bytes()

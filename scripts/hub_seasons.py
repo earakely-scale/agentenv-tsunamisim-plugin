@@ -383,6 +383,22 @@ def write_tar(members: list[tuple[str, Path]], out: Path, gz: bool) -> dict:
     return {"bytes": len(raw), "sha256": sha256_bytes(raw), "members": len(members)}
 
 
+def _write_tar_job(job: tuple) -> dict:
+    return write_tar(*job)
+
+
+def write_tars(jobs: list[tuple[list[tuple[str, Path]], Path, bool]], workers: int | None = None) -> list[dict]:
+    """write_tar over many shards, in order, in parallel processes: ``workers``, else $HUB_WORKERS, else the CPU count
+    up to 32. Each shard's bytes depend only on its members, never on the number of workers."""
+    n = workers or int(os.environ.get("HUB_WORKERS") or min(32, os.cpu_count() or 1))
+    if n <= 1 or len(jobs) <= 2:
+        return [write_tar(*j) for j in jobs]
+    from concurrent.futures import ProcessPoolExecutor
+
+    with ProcessPoolExecutor(max_workers=min(n, len(jobs))) as ex:
+        return list(ex.map(_write_tar_job, jobs))
+
+
 def chunks(xs: list, n: int) -> list[list]:
     return [xs[i:i + n] for i in range(0, len(xs), n)]
 
