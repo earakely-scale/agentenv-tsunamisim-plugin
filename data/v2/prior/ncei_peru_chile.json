@@ -1,0 +1,1202 @@
+{
+ "events": [
+  {
+   "cause_code": 1,
+   "darts": [],
+   "darts_v1": [],
+   "date": "1960-05-21",
+   "dist_to_basis_km": 6.8,
+   "eq_depth_km": 35,
+   "hawaii": [
+    {
+     "gauge": "coops:1617760",
+     "location": "HILO, HAWAII, HI",
+     "ncei_runup_id": 7854,
+     "obs_m": 0.1,
+     "zone": "HI-HILO"
+    }
+   ],
+   "lat": -37.872,
+   "location": "CENTRAL CHILE",
+   "lon": -73.243,
+   "mag": 8.2,
+   "max_water_height_m": 0.5,
+   "n_runups": 7,
+   "ncei_id": 1901,
+   "non_interface": null,
+   "v1_event": null
+  },
+  {
+   "cause_code": 1,
+   "darts": [],
+   "darts_v1": [],
+   "date": "1960-05-22",
+   "dist_to_basis_km": 5.3,
+   "eq_depth_km": 33,
+   "hawaii": [
+    {
+     "gauge": "coops:1617760",
+     "location": "HILO, HAWAII, HI",
+     "ncei_runup_id": 29737,
+     "obs_m": 1.46,
+     "zone": "HI-HILO"
+    },
+    {
+     "gauge": "coops:1612340",
+     "location": "HONOLULU, OAHU, HI",
+     "ncei_runup_id": 3925,
+     "obs_m": 0.8,
+     "zone": "HI-HONOLULU"
+    },
+    {
+     "gauge": "coops:1615680",
+     "location": "KAHULUI, MAUI, HI",
+     "ncei_runup_id": 3931,
+     "obs_m": 3.4,
+     "zone": "HI-KAHULUI"
+    },
+    {
+     "gauge": "coops:1611400",
+     "location": "NAWILIWILI, KAUAI, HI",
+     "ncei_runup_id": 3953,
+     "obs_m": 1.5,
+     "zone": "HI-NAWILIWILI"
+    }
+   ],
+   "lat": -38.143,
+   "location": "SOUTHERN CHILE",
+   "lon": -73.407,
+   "mag": 9.5,
+   "max_water_height_m": 25,
+   "n_runups": 1279,
+   "ncei_id": 1902,
+   "non_interface": null,
+   "v1_event": null
+  },
+  {
+   "cause_code": 1,
+   "darts": [],
+   "darts_v1": [],
+   "date": "1966-10-17",
+   "dist_to_basis_km": 7.3,
+   "eq_depth_km": 38,
+   "hawaii": [
+    {
+     "gauge": "coops:1617760",
+     "location": "HILO, HAWAII, HI",
+     "ncei_runup_id": 4788,
+     "obs_m": 0.13,
+     "zone": "HI-HILO"
+    },
+    {
+     "gauge": "coops:1612340",
+     "location": "HONOLULU, OAHU, HI",
+     "ncei_runup_id": 4789,
+     "obs_m": 0.05,
+     "zone": "HI-HONOLULU"
+    },
+    {
+     "gauge": "coops:1615680",
+     "location": "KAHULUI, MAUI, HI",
+     "ncei_runup_id": 4790,
+     "obs_m": 0.2,
+     "zone": "HI-KAHULUI"
+    },
+    {
+     "gauge": "coops:1611400",
+     "location": "NAWILIWILI, KAUAI, HI",
+     "ncei_runup_id": 4792,
+     "obs_m": 0.06,
+     "zone": "HI-NAWILIWILI"
+    }
+   ],
+   "lat": -10.748,
+   "location": "CENTRAL PERU",
+   "lon": -78.638,
+   "mag": 8.1,
+   "max_water_height_m": 3,
+   "n_runups": 60,
+   "ncei_id": 1982,
+   "non_interface": null,
+   "v1_event": null
+  },
+  {
+   "cause_code": 1,
+   "darts": [],
+   "darts_v1": [],
+   "date": "1966-12-28",
+   "dist_to_basis_km": 4.3,
+   "eq_depth_km": 47,
+   "hawaii": [
+    {
+     "gauge": "coops:1617760",
+     "location": "HILO, HAWAII, HI",
+     "ncei_runup_id": 4828,
+     "obs_m": 0.15,
+     "zone": "HI-HILO"
+    },
+    {
+     "gauge": "coops:1615680",
+     "location": "KAHULUI, MAUI, HI",
+     "ncei_runup_id": 4829,
+     "obs_m": 0.15,
+     "zone": "HI-KAHULUI"
+    }
+   ],
+   "lat": -25.5,
+   "location": "NORTHERN CHILE",
+   "lon": -70.7,
+   "mag": 7.8,
+   "max_water_height_m": 0.42,
+   "n_runups": 13,
+   "ncei_id": 1984,
+   "non_interface": null,
+   "v1_event": null
+  },
+  {
+   "cause_code": 1,
+   "darts": [],
+   "darts_v1": [],
+   "date": "1970-05-31",
+   "dist_to_basis_km": 5.6,
+   "eq_depth_km": 43,
+   "hawaii": [],
+   "lat": -9.2,
+   "location": "N. PERU",
+   "lon": -78.8,
+   "mag": 7.9,
+   "max_water_height_m": 0.46,
+   "n_runups": 15,
+   "ncei_id": 2021,
+   "non_interface": "1970-05-31 Ancash, Peru, normal faulting within the subducting plate",
+   "v1_event": null
+  },
+  {
+   "cause_code": 1,
+   "darts": [],
+   "darts_v1": [],
+   "date": "1971-07-09",
+   "dist_to_basis_km": 9.3,
+   "eq_depth_km": 58,
+   "hawaii": [],
+   "lat": -32.5,
+   "location": "CENTRAL CHILE",
+   "lon": -71.2,
+   "mag": 7.8,
+   "max_water_height_m": 0.6,
+   "n_runups": 1,
+   "ncei_id": 2033,
+   "non_interface": null,
+   "v1_event": null
+  },
+  {
+   "cause_code": 1,
+   "darts": [],
+   "darts_v1": [],
+   "date": "1974-10-03",
+   "dist_to_basis_km": 5.7,
+   "eq_depth_km": 13,
+   "hawaii": [
+    {
+     "gauge": "coops:1617760",
+     "location": "HILO, HAWAII, HI",
+     "ncei_runup_id": 5411,
+     "obs_m": 0.37,
+     "zone": "HI-HILO"
+    },
+    {
+     "gauge": "coops:1612340",
+     "location": "HONOLULU, OAHU, HI",
+     "ncei_runup_id": 5412,
+     "obs_m": 0.1,
+     "zone": "HI-HONOLULU"
+    },
+    {
+     "gauge": "coops:1615680",
+     "location": "KAHULUI, MAUI, HI",
+     "ncei_runup_id": 5413,
+     "obs_m": 0.37,
+     "zone": "HI-KAHULUI"
+    },
+    {
+     "gauge": "coops:1611400",
+     "location": "NAWILIWILI, KAUAI, HI",
+     "ncei_runup_id": 5415,
+     "obs_m": 0.1,
+     "zone": "HI-NAWILIWILI"
+    }
+   ],
+   "lat": -12.27,
+   "location": "CENTRAL PERU",
+   "lon": -77.79,
+   "mag": 8.1,
+   "max_water_height_m": 0.92,
+   "n_runups": 36,
+   "ncei_id": 2068,
+   "non_interface": null,
+   "v1_event": null
+  },
+  {
+   "cause_code": 1,
+   "darts": [],
+   "darts_v1": [],
+   "date": "1983-10-04",
+   "dist_to_basis_km": 9.8,
+   "eq_depth_km": 15,
+   "hawaii": [],
+   "lat": -26.535,
+   "location": "NORTHERN CHILE",
+   "lon": -70.563,
+   "mag": 7.7,
+   "max_water_height_m": 0.2,
+   "n_runups": 1,
+   "ncei_id": 2149,
+   "non_interface": null,
+   "v1_event": null
+  },
+  {
+   "cause_code": 1,
+   "darts": [],
+   "darts_v1": [],
+   "date": "1985-03-03",
+   "dist_to_basis_km": 12.4,
+   "eq_depth_km": 33,
+   "hawaii": [
+    {
+     "gauge": "coops:1617760",
+     "location": "HILO, HAWAII, HI",
+     "ncei_runup_id": 5833,
+     "obs_m": 0.24,
+     "zone": "HI-HILO"
+    },
+    {
+     "gauge": "coops:1612340",
+     "location": "HONOLULU, OAHU, HI",
+     "ncei_runup_id": 5834,
+     "obs_m": 0.1,
+     "zone": "HI-HONOLULU"
+    },
+    {
+     "gauge": "coops:1615680",
+     "location": "KAHULUI, MAUI, HI",
+     "ncei_runup_id": 5836,
+     "obs_m": 0.19,
+     "zone": "HI-KAHULUI"
+    }
+   ],
+   "lat": -33.132,
+   "location": "CENTRAL CHILE",
+   "lon": -71.708,
+   "mag": 8,
+   "max_water_height_m": 3.5,
+   "n_runups": 64,
+   "ncei_id": 2158,
+   "non_interface": null,
+   "v1_event": null
+  },
+  {
+   "cause_code": 1,
+   "darts": [],
+   "darts_v1": [],
+   "date": "1987-03-05",
+   "dist_to_basis_km": 2.6,
+   "eq_depth_km": 62,
+   "hawaii": [
+    {
+     "gauge": "coops:1617760",
+     "location": "HILO, HAWAII, HI",
+     "ncei_runup_id": 11625,
+     "obs_m": 0.1,
+     "zone": "HI-HILO"
+    }
+   ],
+   "lat": -24.388,
+   "location": "NORTHERN CHILE",
+   "lon": -70.161,
+   "mag": 7.6,
+   "max_water_height_m": 0.2,
+   "n_runups": 6,
+   "ncei_id": 2169,
+   "non_interface": null,
+   "v1_event": null
+  },
+  {
+   "cause_code": 1,
+   "darts": [],
+   "darts_v1": [],
+   "date": "1995-07-30",
+   "dist_to_basis_km": 9.1,
+   "eq_depth_km": 46,
+   "hawaii": [
+    {
+     "gauge": "coops:1617760",
+     "location": "HILO, HAWAII, HI",
+     "ncei_runup_id": 6284,
+     "obs_m": 0.38,
+     "zone": "HI-HILO"
+    },
+    {
+     "gauge": "coops:1612340",
+     "location": "HONOLULU, OAHU, HI",
+     "ncei_runup_id": 10330,
+     "obs_m": 0.08,
+     "zone": "HI-HONOLULU"
+    },
+    {
+     "gauge": "coops:1615680",
+     "location": "KAHULUI, MAUI, HI",
+     "ncei_runup_id": 6290,
+     "obs_m": 0.35,
+     "zone": "HI-KAHULUI"
+    },
+    {
+     "gauge": "coops:1611400",
+     "location": "NAWILIWILI, KAUAI, HI",
+     "ncei_runup_id": 6299,
+     "obs_m": 0.06,
+     "zone": "HI-NAWILIWILI"
+    }
+   ],
+   "lat": -23.34,
+   "location": "NORTHERN CHILE",
+   "lon": -70.294,
+   "mag": 8,
+   "max_water_height_m": 3,
+   "n_runups": 91,
+   "ncei_id": 2249,
+   "non_interface": null,
+   "v1_event": null
+  },
+  {
+   "cause_code": 1,
+   "darts": [],
+   "darts_v1": [],
+   "date": "1996-02-21",
+   "dist_to_basis_km": 4.8,
+   "eq_depth_km": 10,
+   "hawaii": [
+    {
+     "gauge": "coops:1617760",
+     "location": "HILO, HAWAII, HI",
+     "ncei_runup_id": 6460,
+     "obs_m": 0.1,
+     "zone": "HI-HILO"
+    },
+    {
+     "gauge": "coops:1615680",
+     "location": "KAHULUI, MAUI, HI",
+     "ncei_runup_id": 6464,
+     "obs_m": 0.15,
+     "zone": "HI-KAHULUI"
+    }
+   ],
+   "lat": -9.593,
+   "location": "N. PERU",
+   "lon": -79.587,
+   "mag": 7.5,
+   "max_water_height_m": 5.04,
+   "n_runups": 59,
+   "ncei_id": 2261,
+   "non_interface": null,
+   "v1_event": null
+  },
+  {
+   "cause_code": 1,
+   "darts": [],
+   "darts_v1": [],
+   "date": "1996-11-12",
+   "dist_to_basis_km": 2.2,
+   "eq_depth_km": 33,
+   "hawaii": [],
+   "lat": -14.993,
+   "location": "S. PERU",
+   "lon": -75.675,
+   "mag": 7.7,
+   "max_water_height_m": 0.4,
+   "n_runups": 4,
+   "ncei_id": 2269,
+   "non_interface": null,
+   "v1_event": null
+  },
+  {
+   "cause_code": 1,
+   "darts": [],
+   "darts_v1": [],
+   "date": "2001-06-23",
+   "dist_to_basis_km": 6.2,
+   "eq_depth_km": 33,
+   "hawaii": [
+    {
+     "gauge": "coops:1617760",
+     "location": "HILO, HAWAII, HI",
+     "ncei_runup_id": 6640,
+     "obs_m": 0.35,
+     "zone": "HI-HILO"
+    },
+    {
+     "gauge": "coops:1612340",
+     "location": "HONOLULU, OAHU, HI",
+     "ncei_runup_id": 6642,
+     "obs_m": 0.06,
+     "zone": "HI-HONOLULU"
+    },
+    {
+     "gauge": "coops:1615680",
+     "location": "KAHULUI, MAUI, HI",
+     "ncei_runup_id": 6643,
+     "obs_m": 0.31,
+     "zone": "HI-KAHULUI"
+    },
+    {
+     "gauge": "coops:1617433",
+     "location": "KAWAIHAE, HAWAII, HI",
+     "ncei_runup_id": 6644,
+     "obs_m": 0.13,
+     "zone": "HI-KAWAIHAE"
+    },
+    {
+     "gauge": "coops:1611400",
+     "location": "NAWILIWILI, KAUAI, HI",
+     "ncei_runup_id": 6648,
+     "obs_m": 0.11,
+     "zone": "HI-NAWILIWILI"
+    }
+   ],
+   "lat": -16.265,
+   "location": "S. PERU",
+   "lon": -73.641,
+   "mag": 8.4,
+   "max_water_height_m": 8.8,
+   "n_runups": 154,
+   "ncei_id": 2373,
+   "non_interface": null,
+   "v1_event": null
+  },
+  {
+   "cause_code": 1,
+   "darts": [
+    {
+     "lat": -19.547,
+     "location": "D32401 BPR, W-SW OF ARICA, CHILE",
+     "lon": -74.813,
+     "ncei_runup_id": 11076,
+     "obs_m": 0.05,
+     "station": "32401"
+    }
+   ],
+   "darts_v1": [],
+   "date": "2007-08-15",
+   "dist_to_basis_km": 7.1,
+   "eq_depth_km": 39,
+   "hawaii": [
+    {
+     "gauge": "coops:1617760",
+     "location": "HILO, HAWAII, HI",
+     "ncei_runup_id": 11038,
+     "obs_m": 0.37,
+     "zone": "HI-HILO"
+    },
+    {
+     "gauge": "coops:1612340",
+     "location": "HONOLULU, OAHU, HI",
+     "ncei_runup_id": 11044,
+     "obs_m": 0.04,
+     "zone": "HI-HONOLULU"
+    },
+    {
+     "gauge": "coops:1615680",
+     "location": "KAHULUI, MAUI, HI",
+     "ncei_runup_id": 11039,
+     "obs_m": 0.28,
+     "zone": "HI-KAHULUI"
+    },
+    {
+     "gauge": "coops:1617433",
+     "location": "KAWAIHAE, HAWAII, HI",
+     "ncei_runup_id": 11040,
+     "obs_m": 0.11,
+     "zone": "HI-KAWAIHAE"
+    },
+    {
+     "gauge": "coops:1611400",
+     "location": "NAWILIWILI, KAUAI, HI",
+     "ncei_runup_id": 11041,
+     "obs_m": 0.03,
+     "zone": "HI-NAWILIWILI"
+    }
+   ],
+   "lat": -13.386,
+   "location": "S. PERU",
+   "lon": -76.603,
+   "mag": 8,
+   "max_water_height_m": 10.05,
+   "n_runups": 141,
+   "ncei_id": 3168,
+   "non_interface": null,
+   "v1_event": "2007-08-15-pisco"
+  },
+  {
+   "cause_code": 1,
+   "darts": [
+    {
+     "lat": -19.547,
+     "location": "D32401 BPR, W-SW OF ARICA, CHILE",
+     "lon": -74.813,
+     "ncei_runup_id": 11268,
+     "obs_m": 0.02,
+     "station": "32401"
+    },
+    {
+     "lat": -17.975,
+     "location": "D32412 BPR, SW OF LIMA, PERU",
+     "lon": -86.392,
+     "ncei_runup_id": 11270,
+     "obs_m": 0.01,
+     "station": "32412"
+    }
+   ],
+   "darts_v1": [],
+   "date": "2007-11-14",
+   "dist_to_basis_km": 12.7,
+   "eq_depth_km": 40,
+   "hawaii": [],
+   "lat": -22.247,
+   "location": "NORTHERN CHILE",
+   "lon": -69.89,
+   "mag": 7.7,
+   "max_water_height_m": 0.28,
+   "n_runups": 7,
+   "ncei_id": 3293,
+   "non_interface": null,
+   "v1_event": null
+  },
+  {
+   "cause_code": 1,
+   "darts": [
+    {
+     "lat": -17.975,
+     "location": "D32412 BPR, SW OF LIMA, PERU",
+     "lon": -86.392,
+     "ncei_runup_id": 16992,
+     "obs_m": 0.24,
+     "station": "32412"
+    },
+    {
+     "lat": 16.034,
+     "location": "D43412 BPR, 240 NM SW MANZANILLO",
+     "lon": -107.001,
+     "ncei_runup_id": 17015,
+     "obs_m": 0.08,
+     "station": "43412"
+    },
+    {
+     "lat": 10.8372,
+     "location": "D43413 BPR, 360 NM SW ACAPULCO",
+     "lon": -100.0842,
+     "ncei_runup_id": 32439,
+     "obs_m": 0.05,
+     "station": "43413"
+    },
+    {
+     "lat": 32.246,
+     "location": "D46412 BPR, W-SW OF SAN DIEGO, CA",
+     "lon": -120.698,
+     "ncei_runup_id": 17050,
+     "obs_m": 0.07,
+     "station": "46412"
+    },
+    {
+     "lat": -8.489,
+     "location": "D51406 BPR, SOUTHEAST OF HAWAII",
+     "lon": -125.006,
+     "ncei_runup_id": 16996,
+     "obs_m": 0.18,
+     "station": "51406"
+    },
+    {
+     "lat": -22.993,
+     "location": "D51426 BPR, 400 NM SE OF TONGA",
+     "lon": -168.098,
+     "ncei_runup_id": 17010,
+     "obs_m": 0.04,
+     "station": "51426"
+    },
+    {
+     "lat": 19.286,
+     "location": "D52401 BPR, 610 NM NE OF SAIPAN",
+     "lon": 155.766,
+     "ncei_runup_id": 17026,
+     "obs_m": 0.08,
+     "station": "52401"
+    }
+   ],
+   "darts_v1": [],
+   "date": "2010-02-27",
+   "dist_to_basis_km": 4.6,
+   "eq_depth_km": 22,
+   "hawaii": [
+    {
+     "gauge": "coops:1617760",
+     "location": "HILO, HAWAII, HI",
+     "ncei_runup_id": 17080,
+     "obs_m": 0.86,
+     "zone": "HI-HILO"
+    },
+    {
+     "gauge": "coops:1612340",
+     "location": "HONOLULU, OAHU, HI",
+     "ncei_runup_id": 17030,
+     "obs_m": 0.25,
+     "zone": "HI-HONOLULU"
+    },
+    {
+     "gauge": "coops:1615680",
+     "location": "KAHULUI, MAUI, HI",
+     "ncei_runup_id": 17037,
+     "obs_m": 0.98,
+     "zone": "HI-KAHULUI"
+    },
+    {
+     "gauge": "coops:1617433",
+     "location": "KAWAIHAE, HAWAII, HI",
+     "ncei_runup_id": 17035,
+     "obs_m": 0.52,
+     "zone": "HI-KAWAIHAE"
+    },
+    {
+     "gauge": "coops:1611400",
+     "location": "NAWILIWILI, KAUAI, HI",
+     "ncei_runup_id": 17029,
+     "obs_m": 0.37,
+     "zone": "HI-NAWILIWILI"
+    }
+   ],
+   "lat": -36.122,
+   "location": "CENTRAL CHILE",
+   "lon": -72.898,
+   "mag": 8.8,
+   "max_water_height_m": 29,
+   "n_runups": 692,
+   "ncei_id": 4682,
+   "non_interface": null,
+   "v1_event": "2010-02-27-maule"
+  },
+  {
+   "cause_code": 1,
+   "darts": [
+    {
+     "lat": -19.297,
+     "location": "D32401 BPR, W-SW OF ARICA, CHILE",
+     "lon": -74.746,
+     "ncei_runup_id": 29804,
+     "obs_m": 0.17,
+     "station": "32401"
+    },
+    {
+     "lat": -26.74333,
+     "location": "D32402 BPR, W OF CALDERA, CHILE",
+     "lon": -73.983055,
+     "ncei_runup_id": 29797,
+     "obs_m": 0.03,
+     "station": "32402"
+    },
+    {
+     "lat": -17.975,
+     "location": "D32412 BPR, SW OF LIMA, PERU",
+     "lon": -86.392,
+     "ncei_runup_id": 29806,
+     "obs_m": 0.05,
+     "station": "32412"
+    },
+    {
+     "lat": -7.3994,
+     "location": "D32413 BPR, 1000 NM W-NW OF LIMA",
+     "lon": -93.50388,
+     "ncei_runup_id": 29807,
+     "obs_m": 0.03,
+     "station": "32413"
+    },
+    {
+     "lat": 16.034,
+     "location": "D43412 BPR, 240 NM SW MANZANILLO",
+     "lon": -107.001,
+     "ncei_runup_id": 32446,
+     "obs_m": 0.01,
+     "station": "43412"
+    },
+    {
+     "lat": 10.83583,
+     "location": "D43413 BPR, 360 NM SW ACAPULCO",
+     "lon": -100.14056,
+     "ncei_runup_id": 32447,
+     "obs_m": 0.01,
+     "station": "43413"
+    },
+    {
+     "lat": 32.246,
+     "location": "D46412 BPR, W-SW OF SAN DIEGO, CA",
+     "lon": -120.698,
+     "ncei_runup_id": 32445,
+     "obs_m": 0.01,
+     "station": "46412"
+    }
+   ],
+   "darts_v1": [],
+   "date": "2014-04-01",
+   "dist_to_basis_km": 10.4,
+   "eq_depth_km": 25,
+   "hawaii": [
+    {
+     "gauge": "coops:1617760",
+     "location": "HILO, HAWAII, HI",
+     "ncei_runup_id": 29811,
+     "obs_m": 0.57,
+     "zone": "HI-HILO"
+    },
+    {
+     "gauge": "coops:1612340",
+     "location": "HONOLULU, OAHU, HI",
+     "ncei_runup_id": 29854,
+     "obs_m": 0.06,
+     "zone": "HI-HONOLULU"
+    },
+    {
+     "gauge": "coops:1615680",
+     "location": "KAHULUI, MAUI, HI",
+     "ncei_runup_id": 29851,
+     "obs_m": 0.53,
+     "zone": "HI-KAHULUI"
+    },
+    {
+     "gauge": "coops:1617433",
+     "location": "KAWAIHAE, HAWAII, HI",
+     "ncei_runup_id": 29813,
+     "obs_m": 0.22,
+     "zone": "HI-KAWAIHAE"
+    },
+    {
+     "gauge": "coops:1611400",
+     "location": "NAWILIWILI, KAUAI, HI",
+     "ncei_runup_id": 29817,
+     "obs_m": 0.04,
+     "zone": "HI-NAWILIWILI"
+    }
+   ],
+   "lat": -19.61,
+   "location": "NORTHERN CHILE",
+   "lon": -70.769,
+   "mag": 8.2,
+   "max_water_height_m": 4.63,
+   "n_runups": 205,
+   "ncei_id": 5557,
+   "non_interface": null,
+   "v1_event": "2014-04-01-iquique"
+  },
+  {
+   "cause_code": 1,
+   "darts": [],
+   "darts_v1": [],
+   "date": "2014-04-03",
+   "dist_to_basis_km": 5.6,
+   "eq_depth_km": 22,
+   "hawaii": [],
+   "lat": -20.571,
+   "location": "NORTHERN CHILE",
+   "lon": -70.493,
+   "mag": 7.7,
+   "max_water_height_m": 0.74,
+   "n_runups": 5,
+   "ncei_id": 5558,
+   "non_interface": null,
+   "v1_event": "2014-04-03-iquique-aftershock"
+  },
+  {
+   "cause_code": 1,
+   "darts": [
+    {
+     "lat": 48.942,
+     "location": "D21414 BPR, NORTHWEST PACIFIC OCEAN",
+     "lon": 178.27,
+     "ncei_runup_id": 31532,
+     "obs_m": 0.02,
+     "station": "21414"
+    },
+    {
+     "lat": 50.173,
+     "location": "D21415 BPR, 175 NM S OF ATTU, AK",
+     "lon": 171.837,
+     "ncei_runup_id": 31531,
+     "obs_m": 0.02,
+     "station": "21415"
+    },
+    {
+     "lat": -20.473,
+     "location": "D32401 BPR, W-SW OF ARICA, CHILE",
+     "lon": -73.429,
+     "ncei_runup_id": 31530,
+     "obs_m": 0.06,
+     "station": "32401"
+    },
+    {
+     "lat": -26.7433,
+     "location": "D32402 BPR, W OF CALDERA, CHILE",
+     "lon": -73.983,
+     "ncei_runup_id": 31529,
+     "obs_m": 0.1,
+     "station": "32402"
+    },
+    {
+     "lat": 4.995,
+     "location": "D32411 BPR, 710 NM WSW OF PANAMA",
+     "lon": -90.85,
+     "ncei_runup_id": 31528,
+     "obs_m": 0.03,
+     "station": "32411"
+    },
+    {
+     "lat": -17.98,
+     "location": "D32412 BPR, SW OF LIMA, PERU",
+     "lon": -86.33,
+     "ncei_runup_id": 31527,
+     "obs_m": 0.05,
+     "station": "32412"
+    },
+    {
+     "lat": 16.034,
+     "location": "D43412 BPR, 240 NM SW MANZANILLO",
+     "lon": -107.001,
+     "ncei_runup_id": 32438,
+     "obs_m": 0.02,
+     "station": "43412"
+    },
+    {
+     "lat": 10.83583,
+     "location": "D43413 BPR, 360 NM SW ACAPULCO",
+     "lon": -100.14056,
+     "ncei_runup_id": 31526,
+     "obs_m": 0.02,
+     "station": "43413"
+    },
+    {
+     "lat": 45.857,
+     "location": "D46404 BPR, WEST OF ASTORIA, OR",
+     "lon": -128.736,
+     "ncei_runup_id": 31525,
+     "obs_m": 0.01,
+     "station": "46404"
+    },
+    {
+     "lat": 39.333,
+     "location": "D46411 BPR, NW OF SAN FRANCISCO, CA",
+     "lon": -127.082,
+     "ncei_runup_id": 31524,
+     "obs_m": 0.01,
+     "station": "46411"
+    },
+    {
+     "lat": 19.553,
+     "location": "D51407 BPR, SE OF HONOLULU, HI",
+     "lon": -156.546,
+     "ncei_runup_id": 31523,
+     "obs_m": 0.02,
+     "station": "51407"
+    },
+    {
+     "lat": -22.993,
+     "location": "D51426 BPR, 400 NM SE OF TONGA",
+     "lon": -168.098,
+     "ncei_runup_id": 32118,
+     "obs_m": 0.02,
+     "station": "51426"
+    }
+   ],
+   "darts_v1": [],
+   "date": "2015-09-16",
+   "dist_to_basis_km": 11.3,
+   "eq_depth_km": 22,
+   "hawaii": [
+    {
+     "gauge": "coops:1617760",
+     "location": "HILO, HAWAII, HI",
+     "ncei_runup_id": 31518,
+     "obs_m": 0.91,
+     "zone": "HI-HILO"
+    },
+    {
+     "gauge": "coops:1612340",
+     "location": "HONOLULU, OAHU, HI",
+     "ncei_runup_id": 31516,
+     "obs_m": 0.11,
+     "zone": "HI-HONOLULU"
+    },
+    {
+     "gauge": "coops:1615680",
+     "location": "KAHULUI, MAUI, HI",
+     "ncei_runup_id": 31510,
+     "obs_m": 0.65,
+     "zone": "HI-KAHULUI"
+    },
+    {
+     "gauge": "coops:1617433",
+     "location": "KAWAIHAE, HAWAII, HI",
+     "ncei_runup_id": 31508,
+     "obs_m": 0.27,
+     "zone": "HI-KAWAIHAE"
+    },
+    {
+     "gauge": "coops:1611400",
+     "location": "NAWILIWILI, KAUAI, HI",
+     "ncei_runup_id": 31499,
+     "obs_m": 0.14,
+     "zone": "HI-NAWILIWILI"
+    }
+   ],
+   "lat": -31.573,
+   "location": "CENTRAL CHILE",
+   "lon": -71.674,
+   "mag": 8.3,
+   "max_water_height_m": 13.6,
+   "n_runups": 1263,
+   "ncei_id": 5590,
+   "non_interface": null,
+   "v1_event": "2015-09-16-illapel"
+  },
+  {
+   "cause_code": 1,
+   "darts": [],
+   "darts_v1": [],
+   "date": "2016-12-25",
+   "dist_to_basis_km": 4.4,
+   "eq_depth_km": 38,
+   "hawaii": [],
+   "lat": -43.406,
+   "location": "SOUTHERN CHILE",
+   "lon": -73.941,
+   "mag": 7.6,
+   "max_water_height_m": 0.44,
+   "n_runups": 4,
+   "ncei_id": 5637,
+   "non_interface": null,
+   "v1_event": null
+  }
+ ],
+ "schema": "tsunamisim-v2-ncei-record/1",
+ "selection": {
+  "cause": "earthquake (causeCode 1) or earthquake and landslide (causeCode 3)",
+  "darts": "typeMeasurementId 3 (deep-ocean gauge), station number from the location name",
+  "hawaii": "typeMeasurementId 2 (tide gauge), area HI, the five V1 Hawaii zone gauges",
+  "max_dist_to_basis_km": 100.0,
+  "min_magnitude": 7.5,
+  "min_year": 1952,
+  "validity": 4
+ },
+ "source": {
+  "api": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis",
+  "licence": "Public domain (U.S. Government work): NOAA National Centers for Environmental Information (NCEI), Global Historical Tsunami Database, doi:10.7289/V5PN93H7",
+  "pins": {
+   "events_0_p1.json": {
+    "bytes": 31363,
+    "sha256": "0acb0d82dad2b3490a0ded3f51e685a55f2a2ac564606308381ada627f5dd47e",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/events?minLatitude=-47&maxLatitude=1&minLongitude=-86&maxLongitude=-66&minYear=1952&itemsPerPage=200&page=1"
+   },
+   "runups_1901_p1.json": {
+    "bytes": 3281,
+    "sha256": "641b787649ba809bb875a820f23eba475d166c88e8309f1a4354fe953b5e4904",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=1901&itemsPerPage=200&page=1"
+   },
+   "runups_1902_p1.json": {
+    "bytes": 101014,
+    "sha256": "c0ea2e984cb75312184373651f437f2dcc1b240db1e6c103c246ec65c2aa257a",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=1902&itemsPerPage=200&page=1"
+   },
+   "runups_1902_p2.json": {
+    "bytes": 95374,
+    "sha256": "f59451f58e4dddc38c17cc6f17306d6ba8809c1ffb171dccbdc0d0c3cb584ae5",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=1902&itemsPerPage=200&page=2"
+   },
+   "runups_1902_p3.json": {
+    "bytes": 92604,
+    "sha256": "0b0baf108a04847eb2bcd1bbe84f12f08c020ff3aa7a50c796c610d7db20092c",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=1902&itemsPerPage=200&page=3"
+   },
+   "runups_1902_p4.json": {
+    "bytes": 91968,
+    "sha256": "ade0b1ca4dbe7a21c398962ef6d05fd9ef5ec534cf10486233021244eff01ad8",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=1902&itemsPerPage=200&page=4"
+   },
+   "runups_1902_p5.json": {
+    "bytes": 91859,
+    "sha256": "3de6d63b6c3d2aaf184f796174330cc0f9a90cb8d5560ff9e375b7f41a7f667a",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=1902&itemsPerPage=200&page=5"
+   },
+   "runups_1902_p6.json": {
+    "bytes": 94683,
+    "sha256": "856c6780b21425d4cc77fe01ac18b639c05d4f708f42b8b65851231fe109f019",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=1902&itemsPerPage=200&page=6"
+   },
+   "runups_1902_p7.json": {
+    "bytes": 38120,
+    "sha256": "a5831ccb4e04fea1d0594da98677bf62f57e19fa352ba54391ba8b6f408739e2",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=1902&itemsPerPage=200&page=7"
+   },
+   "runups_1982_p1.json": {
+    "bytes": 28462,
+    "sha256": "cf0586bc1130cd22d43241363c6e22961ef88eb0b3fbdded35f986dba431d40e",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=1982&itemsPerPage=200&page=1"
+   },
+   "runups_1984_p1.json": {
+    "bytes": 5872,
+    "sha256": "89fa67e235b8ada0fef43403be4a4169d8e9c3f1e995cbdc6097e99bed5b4afb",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=1984&itemsPerPage=200&page=1"
+   },
+   "runups_2021_p1.json": {
+    "bytes": 6986,
+    "sha256": "22c6d23ade7f8feaef741e19f4a6a0e412eacee6a5dbf4a08c5b52a36340d9f2",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=2021&itemsPerPage=200&page=1"
+   },
+   "runups_2033_p1.json": {
+    "bytes": 510,
+    "sha256": "8e764d0658dbec0142ed9ee06e3aa5cb1edcc1db6c6116a7c4d44c2d68d59ec2",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=2033&itemsPerPage=200&page=1"
+   },
+   "runups_2068_p1.json": {
+    "bytes": 16100,
+    "sha256": "e50571eeabdb696fb301bdee4719eb7cfd16a53fca9018f6a44f1b51ae1ec4d3",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=2068&itemsPerPage=200&page=1"
+   },
+   "runups_2149_p1.json": {
+    "bytes": 523,
+    "sha256": "bf3401907fe0313ac30b5bd77208142c0a22f10a0af5133a286ecc8609e5ca63",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=2149&itemsPerPage=200&page=1"
+   },
+   "runups_2158_p1.json": {
+    "bytes": 30355,
+    "sha256": "9bf6a5b6efda93c8e97315154d3e5a0a9c354ae7c75b2cd4822545c237302ffc",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=2158&itemsPerPage=200&page=1"
+   },
+   "runups_2169_p1.json": {
+    "bytes": 2758,
+    "sha256": "bec3997a3ffc1e99d06c8ce07bda4d85093bea37602f537b365adcfd3205770c",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=2169&itemsPerPage=200&page=1"
+   },
+   "runups_2249_p1.json": {
+    "bytes": 41631,
+    "sha256": "5223b751f7de356327a307bd3c0557890f0bc50a983f87ad510e1f199d666dc3",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=2249&itemsPerPage=200&page=1"
+   },
+   "runups_2261_p1.json": {
+    "bytes": 27710,
+    "sha256": "282f93f02f15c2735f98a7c9ae5c99c6be541a0be3f7960eadcc0fd52c62cf50",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=2261&itemsPerPage=200&page=1"
+   },
+   "runups_2269_p1.json": {
+    "bytes": 1884,
+    "sha256": "b862719addadbb48c5bd1c4849c5b4983d3a1f0b26c217047d871efe9e29efea",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=2269&itemsPerPage=200&page=1"
+   },
+   "runups_2373_p1.json": {
+    "bytes": 71215,
+    "sha256": "72f4af821b4df3aef6c6a0b5befe8f8fa84fc588a2c3bc2e514a795fa415daec",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=2373&itemsPerPage=200&page=1"
+   },
+   "runups_3168_p1.json": {
+    "bytes": 68008,
+    "sha256": "41dde832990519b3cd8af7da15a1cd4cec05146d435a7a0e37c9ee5502d0eb7c",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=3168&itemsPerPage=200&page=1"
+   },
+   "runups_3293_p1.json": {
+    "bytes": 3690,
+    "sha256": "6a94660e6b357f72cbe7ac52b6f8ee790c67f22ee4eababdb1466237cea26c5e",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=3293&itemsPerPage=200&page=1"
+   },
+   "runups_4682_p1.json": {
+    "bytes": 102015,
+    "sha256": "71c50c8fa6401641b9adfd9e17ccd55bb453ed53458cdf9cc09679c16ece7e4e",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=4682&itemsPerPage=200&page=1"
+   },
+   "runups_4682_p2.json": {
+    "bytes": 93541,
+    "sha256": "fd198e8f7b604dff04bdbc3a573aba37aa07635bcf8b14cb97bb802ba150b980",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=4682&itemsPerPage=200&page=2"
+   },
+   "runups_4682_p3.json": {
+    "bytes": 91176,
+    "sha256": "0bba932539c19563d556ed589b7050fc3b0d59f0ddacad63c31fe65a2e7e6418",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=4682&itemsPerPage=200&page=3"
+   },
+   "runups_4682_p4.json": {
+    "bytes": 44660,
+    "sha256": "5551d80a46f7220ca3502c4aecb056c7b25e00866533bf61e92f839e8ee57cca",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=4682&itemsPerPage=200&page=4"
+   },
+   "runups_5557_p1.json": {
+    "bytes": 105828,
+    "sha256": "8a65b6271d0e057517450c517228bfb23c1964b4a8b0c34ff456cf70f8913b29",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5557&itemsPerPage=200&page=1"
+   },
+   "runups_5557_p2.json": {
+    "bytes": 2314,
+    "sha256": "797839699e229bc21503bc04b361fd5d49305fef7de7ddee716de7eb556bb32b",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5557&itemsPerPage=200&page=2"
+   },
+   "runups_5558_p1.json": {
+    "bytes": 2837,
+    "sha256": "16bda401544e06d87fe674678b6dcc9b55e05187b35b1189b94f810214ba2bae",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5558&itemsPerPage=200&page=1"
+   },
+   "runups_5590_p1.json": {
+    "bytes": 108775,
+    "sha256": "0ae718d2b2b37e96ec46dcd791cf9fee82274279fd7ef105c91b016ca7a4af9e",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5590&itemsPerPage=200&page=1"
+   },
+   "runups_5590_p2.json": {
+    "bytes": 92828,
+    "sha256": "201c6403a93a530978e8859bec70ce495988b228084e66fa3de3fc6eb0d2fcaf",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5590&itemsPerPage=200&page=2"
+   },
+   "runups_5590_p3.json": {
+    "bytes": 93574,
+    "sha256": "2ca5cfefbbd1e23e4b3622660f80cb27ec77525a031a86f58e8d3410ac338f13",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5590&itemsPerPage=200&page=3"
+   },
+   "runups_5590_p4.json": {
+    "bytes": 92435,
+    "sha256": "0b9355d9d6300b05690b84f641fb55a67f337559ddcf320e95324e778fbad4fe",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5590&itemsPerPage=200&page=4"
+   },
+   "runups_5590_p5.json": {
+    "bytes": 92381,
+    "sha256": "ab5a03f9ee586a3111e9d5e331440c251eff712b970ad9f79dd7b7265fcd4fc0",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5590&itemsPerPage=200&page=5"
+   },
+   "runups_5590_p6.json": {
+    "bytes": 94266,
+    "sha256": "4c6c0ae8b663e7ebd6fd9cda7397f6b22c1a951a03f2e0f09b24c0b0f1943a71",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5590&itemsPerPage=200&page=6"
+   },
+   "runups_5590_p7.json": {
+    "bytes": 29006,
+    "sha256": "3bb93f61d68eb60ccacf99967a88ec031ef2774b08cec175a0fc372a6d7fd839",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5590&itemsPerPage=200&page=7"
+   },
+   "runups_5637_p1.json": {
+    "bytes": 2276,
+    "sha256": "59f32fc7db8223aa55b07c180b1ffdeaa1ff870b93b19cd3531f4b3ffa38b0d9",
+    "url": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=5637&itemsPerPage=200&page=1"
+   }
+  },
+  "query": {
+   "events": [
+    {
+     "maxLatitude": 1,
+     "maxLongitude": -66,
+     "minLatitude": -47,
+     "minLongitude": -86,
+     "minYear": 1952
+    }
+   ],
+   "runups": "tsunamiEventId=<id>"
+  }
+ },
+ "zone": "peru_chile"
+}

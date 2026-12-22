@@ -429,6 +429,26 @@ pack and receivers checksums, ids, shapes, finite values and the direct run.
 | `tonga_kermadec_r14_pacific_4m_36h` | 07:11Z on 2026-12-20 to 11:13Z on 2026-12-21 (box 1, 28.0 h; 71 s of box time per unit) | **pass**: max error 5.6e-8 over 238 of 239 receivers | pass | `4e67d9c8…` (2,113 MB) |
 | `peru_chile_r14_pacific_4m_36h` | box 4: cols 0–99, 07:11Z on 2026-12-20 to 10:52Z on 2026-12-21 (27.7 h, 71 s per unit); box 5: cols 100–199, to 11:27Z (28.3 h, 73 s per unit); merged on box 4 at 11:29Z | **pass**: max error 5.3e-8 over 238 of 239 receivers | pass | `6888a2d4…` (3,519 MB) |
 
+**Zone stores of two bases (2026-12-21, box 3).** The Aleutians and Cascadia are each made of two bases
+(`docs/v2/prior.md`, "How the stores combine into zones"). `scripts/v2_m3_zone_store.py --zone <zone>` stacks the
+parts' packs into one zone store, in along-strike order. No unit runs again.
+
+- It checks each part's pack against its manifest's sha256, and checks that the parts share the same receiver ids
+  and times.
+- It concatenates the DART, gauge and zone arrays along the unit axis.
+- It reads the result back and compares it with the parts row by row.
+- The zone's manifest, `data/v2/greens/<zone>_zone_pacific_4m_36h_manifest.json`, names the zone basis file and its
+  sha256, each part's tag, unit offset, pack sha256 and integrity result, and the checks.
+- Each part passed its own superposition and integrity gates (above).
+
+`aleutians_r12` was copied from box 2 to box 3 through the bucket for this. The sha256 matched its manifest, and the
+object was deleted.
+
+| Zone store | Parts (unit offset) | Units | Wall time | Checks | Pack sha256 |
+|---|---|---|---|---|---|
+| `aleutians_zone_pacific_4m_36h` | `aleutians_r12` (0), `aleutians_kodiak_pws_r30` (1,092) | 1,902 | 93 s | parts' sha256, receivers and times, read-back: pass | `c904f09e…` (3,031 MB) |
+| `cascadia_zone_pacific_4m_36h` | `cascadia_r20` (0), `cascadia_north_r18` (720) | 936 | 52 s | parts' sha256, receivers and times, read-back: pass | `19c4d319…` (1,464 MB) |
+
 **Box run.**
 
 - Five c7i.16xlarge boxes, each running 14 workers × 4 threads. The direct composite runs beside the units at

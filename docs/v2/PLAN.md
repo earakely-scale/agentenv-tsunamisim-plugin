@@ -459,6 +459,21 @@ rewritten when M2 starts.
 **Maintainer decision, 2026-12-21: release order.** V2 replaces V1 (M5) once M3 is done. Tier 2 (M4) follows as
 an update after the release, as its own track. It does not hold the release back.
 
+**Maintainer review, 2026-12-21: the M3 prior gates.** Each gate ran once at 4′ with Kuril-Kamchatka's rules
+(`docs/v2/prior.md`, "M3 results"). Japan Trench (97.0 % in band) and Peru-Chile (98.7 %) passed. By decision 17's
+safeguard the other three stopped and came to the maintainer, who decided:
+- **Aleutians** (89.8 % in band, 5 hard misses against 3 allowed): all 5 hard misses are 2020 Simeonof DART heights
+  that NCEI lists as 0.0 m. In every zone, an NCEI height of 0.0 m is now treated as censored below 0.005 m (NCEI
+  reports to the centimetre), and every zone's gate re-runs once with that rule. The rule was set after the
+  Aleutians fail was seen; the original results stay in prior.md beside the re-runs.
+- **Tonga-Kermadec** (73.5 % in band) is left out of the release. The revisit after the release covers a
+  minimum-data rule for site factors (Honolulu's factor rests on 2 events) and outer-rise sources (2009 Samoa).
+- **Cascadia** cannot be gated: NCEI has no tsunami from an M ≥ 7.5 earthquake within 100 km of the zone since
+  1952. Its prior is accepted on the evidence of the zones that passed with the same laws, and the docs say it is
+  unchecked. Cascadia is a training zone.
+- **Readings confirmed:** zone parameters are each zone's fault basis and historical record, with one magnitude law
+  for every zone; the historical record counts NCEI cause codes 1 and 3.
+
 1. **Tier-1 truth.** Truth is the noise-free synthetic wave times a known site term. Agents see noisy observations.
 2. **and 3. The M1 gate is redefined to test the propagation physics, not the USGS seismic sources.**
    - **(a) Sources.** For each event, slip is re-inverted on the event's USGS fault geometry with tsunami data,

@@ -10,6 +10,9 @@ Steps (each idempotent and restartable; a finished piece whose settings match is
              over its scenarios (for the no-data oracle's Bayes risk)
   report     exceedance stability (first n_small vs all) and the no-data oracle's Bayes risk at several sizes
              -> data/v2/catalogue/<tag>_stability.json and <tag>_manifest.json (committed)
+  check      the catalogue checks of docs/v2/catalogue.md that need no oracle and are not in the report: every
+             scenario's slip x area x rigidity against its M0, scenarios redrawn alone against their stored rows, one
+             outcome chunk recomputed against its file, every zone's truth receiver -> data/v2/catalogue/<tag>_check.json
 
 <tag> = <greens tag>_n<N>_s<seed>, e.g. kuril_kamchatka_pacific_4m_36h_n20000_s20261219.
 
@@ -391,9 +394,63 @@ def step_report(ctx: Ctx, n_small: int) -> None:
         f"{risk[n_small]['risk_de']:.5f} -> {risk[ctx.cfg.n]['risk_de']:.5f} de ({100 * rel:.2f} %)")
 
 
+def step_check(ctx: Ctx, redraw: tuple[int, ...] = (0, 1, 4999, 9999, 19999), chunk: int = 0) -> None:
+    """Checks of docs/v2/catalogue.md that need no oracle (the ``check`` step)."""
+    meta = ctx.out_meta()
+    if read_meta(ctx.raw / "outcomes.npz") != meta:
+        raise SystemExit("outcomes.npz missing or stale: run the outcomes step first")
+    sc = load_scen(ctx)
+    n = len(sc["mw"])
+    area = np.array([u.length_km * u.width_km * 1e6 for u in ctx.basis.sources])
+    mu = float(ctx.params["slip"]["rigidity_pa"])
+    rel = np.zeros(n)
+    for k in range(n):
+        u, s = C.scenario_slip(sc, k)
+        rel[k] = abs(mu * float(np.sum(area[u] * s)) / float(sc["m0_nm"][k]) - 1.0)
+    bad = []
+    for i in (r for r in redraw if r < n):
+        one = C.draw_scenarios(ctx.prior, ctx.cfg.seed, i, i + 1)
+        u, s = C.scenario_slip(sc, i)
+        same = all(np.array_equal(one[f], sc[f][i:i + 1]) for f in C.SCEN_FIELDS) and \
+            np.array_equal(one["units"], u) and np.array_equal(one["slip_m"], s)
+        if not same:
+            bad.append(i)
+    path = ctx.raw / "chunks" / f"chunk_{chunk:05d}.npz"
+    old = hindcast.read_npz(path)
+    etas = hindcast.read_npz(ctx.raw / "etas.npz")["eta_s"]
+    _W.update(ctx=ctx, scen=sc, etas=etas, meta=meta)
+    tmp_dir = ctx.raw / "check"
+    raw0, ctx.raw = ctx.raw, tmp_dir
+    try:
+        (tmp_dir / "chunks").mkdir(parents=True, exist_ok=True)
+        _job_chunk(chunk)
+        new = hindcast.read_npz(tmp_dir / "chunks" / f"chunk_{chunk:05d}.npz")
+    finally:
+        ctx.raw = raw0
+    same_chunk = all(np.array_equal(old[k], new[k], equal_nan=old[k].dtype.kind == "f") for k in old)
+    zones = ctx.zones
+    span = None
+    if isinstance(ctx.basis, faults.ZoneBasis):
+        j = ctx.basis.parts[0][1].n_cols
+        span = int(np.sum((sc["col0"] < j) & (sc["col0"] + sc["n_col"] > j)))
+    out = {"schema": "tsunamisim-v2-catalogue-check/1", "tag": ctx.tag, "n": n,
+           "m0": {"max_rel_err": float(rel.max()), "tol": 3e-7, "pass": bool(rel.max() <= 3e-7)},
+           "redraw": {"indices": [r for r in redraw if r < n], "mismatch": bad, "pass": not bad},
+           "chunk_recomputed": {"chunk": chunk, "identical": bool(same_chunk)},
+           "zones": {"n": len(zones), "truth_gauge_receiver": sum(z["kind"] == "gauge" for z in zones),
+                     "zone_point_fallback": [z["zone_id"] for z in zones if z["kind"] != "gauge"]},
+           "scenarios_spanning_join": span,
+           "units_per_scenario": {"mean": round(float(np.diff(sc["indptr"]).mean()), 2),
+                                  "median": float(np.median(np.diff(sc["indptr"])))}}
+    write_json(DATA / f"{ctx.tag}_check.json", tojson(out))
+    log(f"check: M0 max rel err {rel.max():.2e}; redraws {'ok' if not bad else bad}; chunk {chunk} "
+        f"{'identical' if same_chunk else 'DIFFERS'}; {out['zones']['truth_gauge_receiver']}/{len(zones)} zones on "
+        f"a gauge receiver")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("steps", nargs="+", choices=["scenarios", "etas", "outcomes", "report"])
+    ap.add_argument("steps", nargs="+", choices=["scenarios", "etas", "outcomes", "report", "check"])
     ap.add_argument("--zone", default="kuril_kamchatka")
     ap.add_argument("--basis", default="", help="basis file name in data/v2/faults/ (default: the zone's)")
     ap.add_argument("--n", type=int, default=20000)
@@ -421,6 +478,8 @@ def main() -> None:
             step_outcomes(ctx, a.workers)
         elif s == "report":
             step_report(ctx, min(a.n_small, a.n))
+        elif s == "check":
+            step_check(ctx)
         timing = ctx.raw / "timing.json"
         rows = json.loads(timing.read_text()) if timing.exists() else []
         rows.append({"step": s, "wall_s": round(time.time() - t0, 1), "workers": a.workers,
