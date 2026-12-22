@@ -1175,11 +1175,80 @@ later.
 The continuous-mode dry run with the layer (DRY RUN dry2), and why its oracle cannot yet be certified, are in
 [oracle.md](oracle.md).
 
+### Magnitude-stream re-test on new events (2026-12-22)
+
+The PLAN (M2, "Magnitude stream") asks for a re-test on M ≥ 7 events after 2026-12-01, because the held-out set has
+been seen three times. By 2026-12-22 ComCat lists one such event. The maintainer decided (2026-12-22) to run the
+checks on that event, record them as descriptive, ship V2, and repeat the re-test in the follow-up update.
+
+**How it is run.** `scripts/v2_fit_magstream.py retest` (add `--offline` to re-read the pinned raw files):
+
+- ComCat search: M ≥ 7, `starttime=2026-12-01`, `endtime=2026-12-22`. Both ends are fixed in the script.
+- Each event's detail with superseded products, through V1's fetcher (`fetch_comcat.http_get`). Raw files go under
+  `raw/v2/magstream/retest/`. `data/v2/magstream/retest_events.json` pins each file's URL, retrieval time (UTC),
+  bytes and SHA-256.
+- The stream is built as for the fitted events (`extract_versions`, then `magstream.event_stream`).
+- `magstream.gate` runs with the fitted `params.json` on the new events only. Each event's own PITs come from the
+  module's functions with the gate's seeds, and are checked against the gate's output.
+- Output: `data/v2/magstream/retest.json`.
+
+**The event.** us7000u727, East of Hokkaido, Japan, 2026-12-18 12:54:45 UTC, depth 79.744 km. Final magnitude at
+retrieval: Mww 7.1. Retrieved 2026-12-22 16:52:43 UTC, 99.97 h after the origin, so the whole 24-h window the model
+covers is observed. The last origin, moment-tensor or finite-fault update in the file is at 2026-12-18 18:56:07 UTC.
+The event is only days old, and ComCat may still revise its products or its final magnitude; the pinned file is the
+snapshot used.
+
+What the stream holds within 24 h:
+
+- `us_ww`: one release at 17.35 min (Mww 7.1, origin and moment tensor).
+- `us_mwc` at 117.4 min and `us_mwb` at 117.45 min (both 7.1).
+- `us_ff`: four releases, the first at 288.67 min.
+- No `us_fast` release.
+- No `at` release. NTWC's origin (Mwp 7.2, automatic) is in ComCat, but its updateTime is less than 60 s after
+  its own event time (0.9 s before the event's origin time). V1's `extract_versions` flags such a row
+  `release_suspect`, since it is not a real publication time, and the stream drops it, as it does for the fitted
+  events. So NEIC's W-phase solution is the first release.
+- A finite-fault row dated 56.82 days before the origin is outside the stream's window (0 < delay ≤ 24 h) and is
+  left out.
+
+**Values for this event** (`retest.json`, `events`):
+
+| Check | Value | Inside the central 90% |
+|---|---|---|
+| First released magnitude (`us_ww`, Mww 7.1) | rPIT 0.2526; lattice interval 6.9–7.5 | yes |
+| First W-phase magnitude (Mww 7.1) | rPIT 0.6666; lattice interval 6.9–7.2 | yes |
+| Delay PIT, first release (17.35 min) | 0.8255 | |
+| Delay PIT, first W-phase (17.35 min) | 0.4325 | |
+| Delay PIT, first `us_mwb` (100.1 min after the W-phase) | 0.6869 | |
+| Delay PIT, first `us_mwc` (100.05 min after the W-phase) | 0.3601 | |
+| Delay PIT, first `us_ff` (271.32 min after the W-phase) | 0.6624 | |
+| Delay PIT, first `at` / `us_fast` | none (no release) | |
+
+The first-release delay PIT compares NEIC's W-phase solution with the model's first release, which includes the
+NTWC channel (its presence for this event is 0.7525 in `gate.presence`). The NTWC origin is missing from the stream
+only because its release time is unknown.
+
+**What this does and does not show.** One event cannot test coverage: at n = 1 the 95% binomial range for a 90%
+interval is [0, 1], the whole range. Nor can it test the delay distributions: a KS test of one PIT says nothing
+about a distribution. The gate's own output for the event is kept under `gate` in `retest.json`, as the function
+returns it. Its coverage values are 1.0 for both magnitudes, which fail the 0.85–0.95 band by construction at
+n = 1, and its KS statistics reduce to D = max(u, 1 − u). Neither is read as a result.
+
+**NTWC delay drift.** The PLAN adds a year trend to the NTWC delay if the re-test still shows the drift. The train
+events' median first `at` delay is 8.72 min in 2017–2020 (n = 21) and 10.16 min in 2021–2026 (n = 35), as
+`retest.json` recomputes it. This event gives no NTWC delay, so the question is not answered. Three fitted events,
+all from 2026, have the same flag on their only NTWC origin: us7000t1bu (2026-07-17), us6000tjl2 (2026-08-10) and
+us6000uee5 (2026-11-30). The follow-up re-test needs NTWC origins with real release times to answer it.
+
+**Decision.** V2 ships on the maintainer's decision, with this check recorded. The re-test on new events is repeated
+in the follow-up update, with a later window, once enough M ≥ 7 events exist; the requirement stays open until then.
+
 ## Data pins and licences
 
 | Data | Where | Licence | nc |
 |---|---|---|---|
 | USGS ComCat event histories (179 M ≥ 7 events) | `data/v2/magstream/events.json` (URL, SHA-256 per file); raw under `raw/v2/magstream/` | Public domain (U.S. Government work) | false |
+| USGS ComCat event histories, re-test (1 M ≥ 7 event, 2026-12-01 to 2026-12-22) | `data/v2/magstream/retest_events.json` (URL, retrieval time, SHA-256 per file); raw under `raw/v2/magstream/retest/` | Public domain (U.S. Government work) | false |
 | GCMT catalogue, NDK (87 monthly files 2014–2025 and the quick-CMT file for 2026; layer calibration) | `data/v2/magstream/final_error_sources.json` (URL, SHA-256, citation); raw under `raw/v2/final_error/gcmt/` | Global CMT Project: free for research use with citation (Dziewonski et al. 1981; Ekström et al. 2012); no formal licence stated | false |
 | USGS finite-fault models, FSP (135 events; layer calibration) | `data/v2/magstream/final_error_sources.json`; raw under `raw/v2/final_error/ffm/` | Public domain (U.S. Government work) | false |
 | NOAA NDBC DART yearly files (41 stations; 56 with the M3 zones') | `data/v2/realdays/manifest.json` and `manifest_<zone>.json`; raw under `raw/v2/realdays/dart/` | NDBC: public domain. Partner-owned stations (JMA, BoM, FERHRI, PMEL 4G; with the M3 zones also INOCAR, SHOA, DIMAR and Cooperative Effort DART 4G): "distributed openly by NOAA NDBC; no separate licence stated" (V1's wording) | false |
