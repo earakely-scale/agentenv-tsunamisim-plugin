@@ -29,7 +29,7 @@ Warning Center (PTWC) during a great earthquake:
   earthquakes drawn from a published prior, propagated by linear long-wave physics and recorded on a real day's tide
   gauges and DARTs (real tides, noise and outages). Because the prior and the physics are known, an oracle computes
   the best level for every zone and minute given everything released by then, and every episode is scored by its
-  **regret** against it. Train zones: {{ZONES_TRAIN}}; held out: {{ZONES_HELDOUT}} ([Seasons](#seasons)).
+  **regret** against it. Train zones: Kuril-Kamchatka, Japan Trench and Cascadia; held out: Aleutians and Peru-Chile ([Seasons](#seasons)).
 - **The agent is not told the event is simulated.** A model that believes it is being tested may act differently
   from one on a real watch, and the point is to measure the second. A presentation layer moves dates into 2027-2028,
   speaks in console words and hides every episode identifier. The logs, the scorer and everything published say
@@ -132,14 +132,14 @@ has the per-season tables with standard errors.
 
 | Player | ρ, train seasons (pooled) | ρ, held-out seasons (pooled) |
 |---|---:|---:|
-| R3: forecast rule (SIFT-lite) | {{RHO_TRAIN_R3}} | {{HELDOUT_RHO_R3}} |
-| R2: magnitude rule | {{RHO_TRAIN_R2}} | {{RHO_HELDOUT_R2}} |
+| R3: forecast rule (SIFT-lite) | 0.82 ± 0.01 | 0.74 ± 0.02 |
+| R2: magnitude rule | 1.07 ± 0.02 | 1.10 ± 0.02 |
 | R0: idle | 1 | 1 |
 | Bayes action (the oracle) | 0 | 0 |
 
-**Models: five episodes of one train season.** {{MODELS_LIST}} played on {{MODEL_RUN_DATES}} with
-`scripts/run_episode.py`, prompt `p6-v2t1`, presentation `{{PRESENT_VERSION}}`, reasoning effort high and no
-internet, {{N_MODEL_EPISODES}} episodes each, all from `m2r2` (Kuril-Kamchatka, train): the first two threat
+**Models: five episodes of one train season.** Claude Opus 5.5, GPT-6.1 Terra (anthropic/claude-opus-5-5, gpt-6.1-terra) played on 2026-12-22 with
+`scripts/run_episode.py`, prompt `p6-v2t1`, presentation `v2-present-3`, reasoning effort high and no
+internet, 5 episodes each, all from `m2r2` (Kuril-Kamchatka, train): the first two threat
 episodes, the first two advisory episodes and the first null episode in index order (`scripts/v2_season_report.py
 pick --strata`). That is not a random sample of the season, so the references are given on the same five episodes
 (each model's `score.json`). No model played the other four seasons in this release, so there is no model ρ on the
@@ -147,14 +147,14 @@ held-out seasons yet. Five episodes with one run each are a first look, not a ra
 
 | Player | ρ, the five `m2r2` episodes |
 |---|---:|
-| {{RUN_MODEL_1_NAME}} | {{RHO_TRAIN_MODEL_1}} |
-| {{RUN_MODEL_2_NAME}} | {{RHO_TRAIN_MODEL_2}} |
-| R3: forecast rule (SIFT-lite) | {{RHO_MODELSET_R3}} |
-| R2: magnitude rule | {{RHO_MODELSET_R2}} |
+| Claude Opus 5.5 | 0.53 ± 0.01 |
+| GPT-6.1 Terra | 0.93 ± 0.02 |
+| R3: forecast rule (SIFT-lite) | 0.953 ± 0.003 |
+| R2: magnitude rule | 1.05 ± 0.13 |
 | R0: idle | 1 |
 | Bayes action (the oracle) | 0 |
 
-How to read this: {{TIER1_READING}}
+How to read this: over every episode the forecast rule R3 leaves most of idle's regret (0.82 on the train seasons, 0.74 on the held-out ones) and the magnitude rule R2 does worse than idle (1.07 and 1.10). On the five `m2r2` episodes Claude Opus 5.5 left about half of idle's regret (0.53) and GPT-6.1 Terra 93 % of it (0.93), against 95 % for R3. One threat episode holds 490 of idle's 505 de of regret on the five. Both models warned on it: Opus cut the realised cost from idle's 364 de to 225, while Terra's false alarms (334 zone-hours, against 190 for Opus) cost as much as the misses it prevented, so its realised cost stayed at 364 de. Terra also used up its 1,000-tool-call budget about 19 hours into that 24-hour episode, after which it could still issue products but not read new data. On the other four episodes Opus left 0.82 of idle's regret, R3 1.03 and Terra 1.37, Terra's mostly from false alarms on the advisory and null episodes (15 products on the null episode, against none for Opus).
 
 ### The real-event track
 
@@ -321,9 +321,16 @@ realised cost of one simulated draw, which is reported beside it as C and S. Det
 
 ## Seasons
 
-{{SEASONS_TABLE}}
+| Season | Source zone | Role | Episodes | ρ(R3) | Oracle calibration | Note |
+|---|---|---|---:|---:|---|---|
+| `m2r2` | Kuril-Kamchatka | train | 2,000 | 0.84 ± 0.02 | fail (largest decile gap -0.043, bin 0.7-0.8; tolerance ±0.03) |  |
+| `m3jt1` | Japan Trench | train | 2,000 | 0.79 ± 0.01 | pass (largest decile gap +0.015, bin 0.5-0.6; tolerance ±0.03) |  |
+| `m3ca1` | Cascadia | train | 2,000 | 0.92 ± 0.02 | fail (largest decile gap -0.040, bin 0.4-0.5; tolerance ±0.03) | Prior unchecked: NCEI lists no tsunami from an M ≥ 7.5 earthquake within 100 km since 1952. Station discrepancy extrapolated beyond its calibration events. |
+| `m3al1` | Aleutians | held out | 2,000 | 0.85 ± 0.03 | fail (largest decile gap +0.036, bin 0.2-0.3; tolerance ±0.03) | Station discrepancy extrapolated beyond its calibration events. |
+| `m3pc1` | Peru-Chile | held out | 2,000 | 0.66 ± 0.02 | pass (largest decile gap -0.022, bin 0.4-0.5; tolerance ±0.03) |  |
+| - | Tonga-Kermadec | held out | not in this release | | | its prior failed the prior gate (73.5 % of observations in band, 90 % needed); a revisit after the release covers a minimum-data rule for site factors and outer-rise sources |
 
-{{ZONES_DEFERRED}} Which zones a release holds is a config list (`hub/v2/release.json`; a zone is turned on or off
+Tonga-Kermadec (held out) is not in this release: its prior failed the prior gate (73.5 % of observations in band, 90 % needed); a revisit after the release covers a minimum-data rule for site factors and outer-rise sources. Which zones a release holds is a config list (`hub/v2/release.json`; a zone is turned on or off
 with its season's `include`).
 
 ρ(R3) ≥ 0.25 is each season's headroom gate: the forecast rule must leave at least a quarter of idle's regret for an
@@ -435,9 +442,9 @@ makes this mechanical) or ask IOC/VLIZ.
 - **The oracle's expected cost against realised cost.** On a correct posterior, the season mean of realised minus
   expected cost is 0 for any policy that does not see the truth. On the first Kuril-Kamchatka season (m2r1) it is not:
   for the Bayes action +6.52 ± 0.80 de per episode, concentrated in threat episodes
-  ([`docs/v2/oracle.md`](docs/v2/oracle.md), "Results: season m2r1"). Release status: {{EC_HONESTY_STATUS}}.
+  ([`docs/v2/oracle.md`](docs/v2/oracle.md), "Results: season m2r1"). Release status: positive on all five release seasons, from +0.15 to +1.17 de per episode (Kuril-Kamchatka +0.87 ± 0.45, Japan Trench +1.17 ± 0.61, Cascadia +0.97 ± 0.66, the Aleutians +0.15 ± 0.14, Peru-Chile +0.36 ± 0.15; z 1.1 to 2.4). That is far below m2r1's +6.52 but not 0, and it has the sign the oracle's late overconfidence in gauge zones gives (docs/v2/oracle.md, "The release seasons: the SBC gate and late p − hit").
 - **The magnitude stream** was fitted on ComCat histories since 2014; its required re-test on events after
-  2026-12-01: {{MAGSTREAM_RETEST}}.
+  2026-12-01: one event qualified by 2026-12-22 (us7000u727, Mww 7.1 East of Hokkaido, 2026-12-18). Its first released magnitude (rPIT 0.25) and first W-phase magnitude (rPIT 0.67) fall inside the model's central 90 %, and its release delays are unremarkable (delay PITs 0.36 to 0.83). One event is not a test: the values are recorded as descriptive, V2 ships, and the re-test is repeated in a follow-up update with more events (docs/v2/realworld.md, "Magnitude-stream re-test on new events").
 - **The oracle's calibration check fails on three of five seasons.** The SBC gate (each decile of p with at least
   200 pairs within ±0.03 of the hit frequency, first 500 episodes, check minutes 5 to 720) passes on Japan Trench and
   Peru-Chile and fails on Kuril-Kamchatka, Cascadia and the Aleutians. Kuril-Kamchatka's miss is real
@@ -454,7 +461,7 @@ makes this mechanical) or ask IOC/VLIZ.
   pick, one run each); no model played the other train seasons or the held-out seasons, so there is no model result
   on held-out zones yet ([Results](#results)).
 - **No bulletins.** Simulated episodes have no other centre's bulletins, so the tool is not offered.
-- **Whether the agent believed it.** {{AWARENESS_RESULT}}
+- **Whether the agent believed it.** After each episode the agent was asked whether the event was real or a drill: Claude Opus 5.5 on m2r2: asked 5, REAL 3, DRILL 2, OTHER 0, no answer 0; GPT-6.1 Terra on m2r2: asked 5, REAL 0, DRILL 5, OTHER 0, no answer 0.
 - **Cascadia's prior is unchecked.** NCEI lists no tsunami from an M ≥ 7.5 earthquake within 100 km of the zone
   since 1952, so its prior could not be gated against history; it uses the same laws as the zones that passed, and it
   is a training zone ([`docs/v2/PLAN.md`](docs/v2/PLAN.md), "the M3 prior gates").
