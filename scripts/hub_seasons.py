@@ -391,7 +391,7 @@ def write_tars(jobs: list[tuple[list[tuple[str, Path]], Path, bool]], workers: i
     """write_tar over many shards, in order, in parallel processes: ``workers``, else $HUB_WORKERS, else the CPU count
     up to 32. Each shard's bytes depend only on its members, never on the number of workers."""
     n = workers or int(os.environ.get("HUB_WORKERS") or min(32, os.cpu_count() or 1))
-    if n <= 1 or len(jobs) <= 2:
+    if n <= 1 or len(jobs) < 2:
         return [write_tar(*j) for j in jobs]
     from concurrent.futures import ProcessPoolExecutor
 

@@ -34,6 +34,7 @@ import csv
 import gzip
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -110,37 +111,54 @@ def size_category(n: int) -> str:
 
 # ---------------------------------------------------------------- what the agent sees, as published
 
-def season_tasks(stage: Path, selected: list[dict], mode) -> tuple[dict | None, list[dict]]:
-    """task_common.json (system prompt, tools and settings as presented) and one row per episode with its first page
-    as presented (tsunamisim_v2.present). Refuses any agent-visible word that says simulated or exercise, and any
-    episode id in what the agent sees."""
-    if mode == "none":
-        return None, []
+def _task_page(job: tuple[Path, dict]) -> tuple[dict, dict]:
+    """One episode's task: the settings, tools and system prompt as presented (the season's common part) and its first
+    page. Refuses any agent-visible word that says simulated or exercise, and any episode id in what the agent sees."""
     from tsunamisim_core.prompt import PROMPT_VERSIONS, system_prompt
     from tsunamisim_core.session import Session
     from tsunamisim_v2 import present as PRES
 
+    root, r = job
+    eid = r["episode_id"]
+    s = Session(eid, root)
+    pres = PRES.Presenter(s)
+    system = pres.text(system_prompt(s.zones, s.settings, 40, context_note=True, world=PRES.WORLD))
+    tools = pres.tool_specs()
+    page = pres.digest(s, s.wakes[-1])
+    st = {k: v for k, v in s.settings.items() if k not in ("forecast_module", "forecast_params")}
+    c = {"world": PRES.WORLD, "prompt_version": PROMPT_VERSIONS[PRES.WORLD], "present_version": PRES.PRESENT_VERSION,
+         "settings": st, "tools": tools, "system_prompt": system}
+    seen = json.dumps({"system": system, "tools": tools, "page": page})
+    bad = sorted({m.group(0) for m in AGENT_BANNED.finditer(seen)})
+    if bad or eid in seen or (s.event.get("comcat_id") and s.event["comcat_id"] in seen):
+        raise SystemExit(f"{eid}: what the agent sees would say {bad or 'the episode id'} (no eval awareness)")
+    return c, {"episode_id": eid, "index": r["index"], "page_utc": pres.page_utc, "page_message": page}
+
+
+def season_tasks(stage: Path, selected: list[dict], mode) -> tuple[dict | None, list[dict]]:
+    """task_common.json (system prompt, tools and settings as presented) and one row per episode with its first page
+    as presented (tsunamisim_v2.present), in the selection's order; episodes are presented in parallel processes
+    ($HUB_WORKERS, default the CPU count up to 32), with the same result. Refuses any agent-visible word that says
+    simulated or exercise, and any episode id in what the agent sees."""
+    if mode == "none":
+        return None, []
     sel = selected if mode == "all" else selected[: int(mode)]
+    jobs = [(stage / "root", r) for r in sel]
+    n = int(os.environ.get("HUB_WORKERS") or min(32, os.cpu_count() or 1))
+    if n <= 1 or len(jobs) < 2:
+        done = [_task_page(j) for j in jobs]
+    else:
+        from concurrent.futures import ProcessPoolExecutor
+
+        with ProcessPoolExecutor(max_workers=min(n, len(jobs))) as ex:
+            done = list(ex.map(_task_page, jobs, chunksize=max(1, len(jobs) // (4 * n))))
     common, pages = None, []
-    for r in sel:
-        eid = r["episode_id"]
-        s = Session(eid, stage / "root")
-        pres = PRES.Presenter(s)
-        system = pres.text(system_prompt(s.zones, s.settings, 40, context_note=True, world=PRES.WORLD))
-        tools = pres.tool_specs()
-        page = pres.digest(s, s.wakes[-1])
-        st = {k: v for k, v in s.settings.items() if k not in ("forecast_module", "forecast_params")}
-        c = {"world": PRES.WORLD, "prompt_version": PROMPT_VERSIONS[PRES.WORLD], "present_version": PRES.PRESENT_VERSION,
-             "settings": st, "tools": tools, "system_prompt": system}
+    for (c, page), r in zip(done, sel, strict=True):
         if common is None:
             common = c
         elif c != common:
-            raise SystemExit(f"{eid}: the presented prompt or tools differ between episodes of one season")
-        seen = json.dumps({"system": system, "tools": tools, "page": page})
-        bad = sorted({m.group(0) for m in AGENT_BANNED.finditer(seen)})
-        if bad or eid in seen or (s.event.get("comcat_id") and s.event["comcat_id"] in seen):
-            raise SystemExit(f"{eid}: what the agent sees would say {bad or 'the episode id'} (no eval awareness)")
-        pages.append({"episode_id": eid, "index": r["index"], "page_utc": pres.page_utc, "page_message": page})
+            raise SystemExit(f"{r['episode_id']}: the presented prompt or tools differ between episodes of one season")
+        pages.append(page)
     return common, pages
 
 

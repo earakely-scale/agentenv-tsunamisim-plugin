@@ -142,11 +142,15 @@ def test_the_allow_list_refuses_private_paths(mods):
     HSN.assert_public("root/events.json")
 
 
-def test_shards_are_deterministic(mods, season, dataset, tmp_path):
+def test_shards_are_deterministic(mods, season, dataset, tmp_path, monkeypatch):
+    # built again in one process: the fixture's build used parallel workers for the shards and the task pages
+    monkeypatch.setenv("HUB_WORKERS", "1")
     out2 = tmp_path / "again"
     cfg = config(mods, season, tmp_path / "c.json")
     mods["HD2"].build(cfg, out2, allow_placeholders=True, with_data=False, quiet=True)
-    for p in sorted((dataset["out"] / "seasons" / "toy").rglob("*.tar*")):
+    sd = dataset["out"] / "seasons" / "toy"
+    for p in [*sorted(sd.rglob("*.tar*")), sd / "files.jsonl.gz", sd / "tasks" / "task_common.json",
+              sd / "tasks" / "pages.jsonl"]:
         q = out2 / p.relative_to(dataset["out"])
         assert p.read_bytes() == q.read_bytes(), p.name
 
