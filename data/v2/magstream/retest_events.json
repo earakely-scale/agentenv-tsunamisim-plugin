@@ -1,0 +1,40 @@
+{
+ "already_in_events_json": [],
+ "events": [
+  {
+   "bytes": 467541,
+   "comcat_id": "us7000u727",
+   "depth_km": 79.744,
+   "lat": 44.0264,
+   "licence": "Public domain (U.S. Government work; USGS ComCat)",
+   "lon": 147.6085,
+   "mag": 7.1,
+   "mag_type": "mww",
+   "nc": false,
+   "origin_ms": 1797598485853,
+   "origin_utc": "2026-12-18T12:54:45Z",
+   "path": "raw/v2/magstream/retest/events/us7000u727.geojson",
+   "place": "East of Hokkaido, Japan",
+   "retrieved_utc": "2026-12-22T16:52:43Z",
+   "search_mag": 7.1,
+   "sha256": "4c0737309ebc9f8996d8f7b097003a33575e30e08433fdd4c24013ba565bdc15",
+   "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=us7000u727&format=geojson&includesuperseded=true"
+  }
+ ],
+ "failures": [],
+ "licence": "Public domain (U.S. Government work; USGS ComCat)",
+ "n_events": 1,
+ "note": "The events were days old when retrieved. ComCat may still add or revise their products and final magnitude; the pinned files (retrieval time, bytes, sha256) are the snapshot this re-test used.",
+ "search": {
+  "bytes": 1164,
+  "path": "raw/v2/magstream/retest/search.geojson",
+  "retrieved_utc": "2026-12-22T16:52:42Z",
+  "sha256": "ee9fc275c2a09e58c61ccd867937f8c06dac46f65a1fdc6fad54fa629110dc98",
+  "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&eventtype=earthquake&orderby=time-asc&minmagnitude=7&starttime=2026-12-01&endtime=2026-12-22"
+ },
+ "window": {
+  "endtime": "2026-12-22",
+  "minmagnitude": 7,
+  "starttime": "2026-12-01"
+ }
+}

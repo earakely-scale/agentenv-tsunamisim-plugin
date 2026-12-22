@@ -334,13 +334,22 @@ weaker evidence than one that passes as written. The original gates and their re
     - **Magnitude stream.** Coverage is judged with binomial tolerance at the held-out n. At n = 58, the 95% range
       is about 0.83–0.97, and W-phase coverage was 0.966. The seven delay KS tests form one family under Holm's
       correction; the smallest p, 0.031, passes. The held-out set has been seen twice, so this is not a clean pass.
-      A re-test on M ≥ 7 events after 2026-12-01 is required before V2 ships. The NTWC delay gets a year trend if
-      that re-test still shows the drift: the median was 8.7 min in 2017–2020 and 10.2 min in 2021–2026.
+      A re-test on M ≥ 7 events after 2026-12-01 is required. It was due before V2 ships; with one such event by
+      2026-12-22, V2 ships with that one-event check and the re-test is required in the follow-up update (last
+      sub-item). The NTWC delay gets a year trend if that re-test still shows the drift: the median was 8.7 min in
+      2017–2020 and 10.2 min in 2021–2026.
       - magstream-2 (2026-12-21, the red team's solution-stream findings) re-ran the gate on the same held-out set,
         now seen three times. The same three checks fail as stated (first-release delay KS p = 0.019, `at` delay
         p = 0.042, W-phase coverage 0.966), and all pass under this restatement: eight KS tests now (us_body split
         into us_mwb and us_mwc), smallest p 0.019 > 0.05 / 8 (`docs/v2/realworld.md`, "magstream-2"). The
         re-test on new events stays required.
+      - Re-test on new events (2026-12-22; `docs/v2/realworld.md`, "Magnitude-stream re-test on new events
+        (2026-12-22)"; `data/v2/magstream/retest.json`). ComCat lists one M ≥ 7 event from 2026-12-01 to
+        2026-12-22: us7000u727, Mww 7.1, east of Hokkaido. Its first released and first W-phase magnitudes fall
+        inside the central 90% (rPIT 0.2526 and 0.6666), and its delay PITs are recorded. With n = 1 this is
+        descriptive, not a test of coverage or of the delay distributions. Its NTWC origin has no usable release
+        time, so the drift question stays open. V2 ships on the maintainer's decision (2026-12-22) with this
+        recorded. The re-test is repeated in the follow-up update once enough events exist; the requirement stays.
 
 ### M3. All six zones, train and held-out seasons
 

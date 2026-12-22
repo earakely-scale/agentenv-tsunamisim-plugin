@@ -1,0 +1,354 @@
+{
+ "events": [
+  {
+   "channel_first_release": {
+    "us_ff": {
+     "anchor": "us_ww",
+     "delay_after_anchor_min": 271.32,
+     "delay_min": 288.67,
+     "mag": 7.103677219012944,
+     "pit": 0.6624,
+     "type": "mw"
+    },
+    "us_mwb": {
+     "anchor": "us_ww",
+     "delay_after_anchor_min": 100.1,
+     "delay_min": 117.45,
+     "mag": 7.1,
+     "pit": 0.6869,
+     "type": "mwb"
+    },
+    "us_mwc": {
+     "anchor": "us_ww",
+     "delay_after_anchor_min": 100.05,
+     "delay_min": 117.4,
+     "mag": 7.1,
+     "pit": 0.3601,
+     "type": "mwc"
+    },
+    "us_ww": {
+     "anchor": null,
+     "delay_min": 17.35,
+     "mag": 7.1,
+     "pit": 0.4325,
+     "type": "mww"
+    }
+   },
+   "comcat_id": "us7000u727",
+   "delay_pit": {
+    "first_delay_at": null,
+    "first_delay_us_fast": null,
+    "first_delay_us_ff": 0.6624,
+    "first_delay_us_mwb": 0.6869,
+    "first_delay_us_mwc": 0.3601,
+    "first_delay_us_ww": 0.4325,
+    "first_release": 0.8255,
+    "first_wphase": 0.4325
+   },
+   "depth_km": 79.744,
+   "first_release": {
+    "channel": "us_ww",
+    "delay_min": 17.35,
+    "inside_central_90": true,
+    "inside_lattice_interval": true,
+    "lattice_interval": [
+     6.9,
+     7.5
+    ],
+    "mag": 7.1,
+    "rpit": 0.2526,
+    "type": "mww"
+   },
+   "first_wphase": {
+    "delay_min": 17.35,
+    "inside_central_90": true,
+    "inside_lattice_interval": true,
+    "lattice_interval": [
+     6.9,
+     7.2
+    ],
+    "mag": 7.1,
+    "rpit": 0.6666,
+    "type": "mww"
+   },
+   "in_era": true,
+   "lat": 44.0264,
+   "lon": 147.6085,
+   "mw": 7.1,
+   "n_draws": 4000,
+   "origin_utc": "2026-12-18T12:54:45Z",
+   "provenance": {
+    "final_mag_at_retrieval": 7.1,
+    "final_mag_type_at_retrieval": "mww",
+    "full_24h_horizon_observed": true,
+    "hours_after_origin_at_retrieval": 99.97,
+    "last_product_update_utc": "2026-12-18T18:56:07Z",
+    "n_product_rows": 11,
+    "place": "East of Hokkaido, Japan",
+    "retrieved_utc": "2026-12-22T16:52:43Z",
+    "rows_not_after_origin": [
+     {
+      "days_before_origin": 56.82,
+      "product": "finite-fault",
+      "release_utc": "2026-10-22T17:15:40Z",
+      "source": "us"
+     },
+     {
+      "days_before_origin": 0.0,
+      "product": "origin",
+      "release_utc": "2026-12-18T12:54:45Z",
+      "source": "at"
+     }
+    ],
+    "sha256": "4c0737309ebc9f8996d8f7b097003a33575e30e08433fdd4c24013ba565bdc15"
+   },
+   "releases_within_24h": {
+    "at": 0,
+    "us_fast": 0,
+    "us_ff": 4,
+    "us_mwb": 1,
+    "us_mwc": 1,
+    "us_ww": 1
+   }
+  }
+ ],
+ "fetch_failures": [],
+ "gate": {
+  "checks": {
+   "first_magnitude_90pct_coverage": {
+    "coverage": 1.0,
+    "n": 1,
+    "pass": false
+   },
+   "ks_first_delay_at": {
+    "D": null,
+    "n": 0,
+    "p": null,
+    "pass": true
+   },
+   "ks_first_delay_us_fast": {
+    "D": null,
+    "n": 0,
+    "p": null,
+    "pass": true
+   },
+   "ks_first_delay_us_ff": {
+    "D": 0.6624,
+    "n": 1,
+    "p": 0.5204,
+    "pass": true
+   },
+   "ks_first_delay_us_mwb": {
+    "D": 0.6869,
+    "n": 1,
+    "p": 0.4732,
+    "pass": true
+   },
+   "ks_first_delay_us_mwc": {
+    "D": 0.6399,
+    "n": 1,
+    "p": 0.5652,
+    "pass": true
+   },
+   "ks_first_delay_us_ww": {
+    "D": 0.5675,
+    "n": 1,
+    "p": 0.7146,
+    "pass": true
+   },
+   "ks_first_release_delay": {
+    "D": 0.8255,
+    "n": 1,
+    "p": 0.2539,
+    "pass": true
+   },
+   "ks_wphase_delay": {
+    "D": 0.5675,
+    "n": 1,
+    "p": 0.7146,
+    "pass": true
+   },
+   "wphase_magnitude_90pct_coverage": {
+    "coverage": 1.0,
+    "n": 1,
+    "pass": false
+   }
+  },
+  "era_start_utc": "2017-01-01T00:00:00Z",
+  "first_release_rows": [
+   {
+    "channel": "us_ww",
+    "comcat_id": "us7000u727",
+    "covered": true,
+    "delay_min": 17.35,
+    "lattice_interval": [
+     6.9,
+     7.5
+    ],
+    "mag": 7.1,
+    "mw": 7.1,
+    "rpit": 0.2526,
+    "type": "mww"
+   }
+  ],
+  "info": {
+   "first_magnitude_lattice_interval_coverage": 1.0,
+   "first_magnitude_rpit_above_0.95": 0,
+   "first_magnitude_rpit_below_0.05": 0,
+   "first_magnitude_rpit_ks": {
+    "D": 0.7474,
+    "p": 0.3666
+   },
+   "wphase_magnitude_lattice_interval_coverage": 1.0,
+   "wphase_magnitude_rpit_above_0.95": 0,
+   "wphase_magnitude_rpit_below_0.05": 0,
+   "wphase_magnitude_rpit_ks": {
+    "D": 0.6666,
+    "p": 0.512
+   }
+  },
+  "n_draws": 4000,
+  "n_held_out": 1,
+  "presence": {
+   "at": {
+    "held_out": 0.0,
+    "model_mean": 0.7525
+   },
+   "us_fast": {
+    "held_out": 0.0,
+    "model_mean": 0.0417
+   },
+   "us_ff": {
+    "held_out": 1.0,
+    "model_mean": 0.379
+   },
+   "us_mwb": {
+    "held_out": 1.0,
+    "model_mean": 0.6356
+   },
+   "us_mwc": {
+    "held_out": 1.0,
+    "model_mean": 0.3699
+   },
+   "us_ww": {
+    "held_out": 1.0,
+    "model_mean": 1.0
+   }
+  },
+  "verdict": {
+   "all": false,
+   "first_magnitude_90pct_coverage": false,
+   "ks_first_delay_at": true,
+   "ks_first_delay_us_fast": true,
+   "ks_first_delay_us_ff": true,
+   "ks_first_delay_us_mwb": true,
+   "ks_first_delay_us_mwc": true,
+   "ks_first_delay_us_ww": true,
+   "ks_first_release_delay": true,
+   "ks_wphase_delay": true,
+   "wphase_magnitude_90pct_coverage": false
+  },
+  "wphase_rows": [
+   {
+    "comcat_id": "us7000u727",
+    "covered": true,
+    "delay_min": 17.35,
+    "lattice_interval": [
+     6.9,
+     7.2
+    ],
+    "mag": 7.1,
+    "mw": 7.1,
+    "rpit": 0.6666
+   }
+  ]
+ },
+ "gate_note": "magstream.gate(params, new events, train streams of split.json, n_draws=4000) as returned, with NaN (a check with no data) written as null. Its per-event rPITs and, at n = 1, its KS D = max(u, 1 - u) were checked against 'events'.",
+ "n_events": 1,
+ "n_in_era": 1,
+ "n_train_streams": 105,
+ "no_stream": [],
+ "note": "The events were days old when retrieved. ComCat may still add or revise their products and final magnitude; the pinned files (retrieval time, bytes, sha256) are the snapshot this re-test used.",
+ "ntwc_delay_drift": {
+  "events": [
+   {
+    "at_delay_pit": null,
+    "at_first_delay_min": null,
+    "at_origin_rows": [
+     {
+      "mag": 7.2,
+      "mag_type": "mwp",
+      "release_after_origin_s": -0.9,
+      "release_suspect": true,
+      "release_utc": "2026-12-18T12:54:45Z",
+      "review_status": "automatic"
+     }
+    ],
+    "comcat_id": "us7000u727",
+    "no_delay_reason": "NTWC's origin is in ComCat, but its updateTime is less than 60 s after its own event time, so V1's extract_versions flags it release_suspect (not a real publication time) and the stream drops it, as for the fitted events: its delay is unknown.",
+    "share_of_train_delays_below": null
+   }
+  ],
+  "fitted_events_with_only_suspect_at_origins": [
+   {
+    "comcat_id": "us7000t1bu",
+    "origin_utc": "2026-07-17T14:48:39Z",
+    "release_after_origin_s": [
+     -2455.9
+    ],
+    "split": "held_out"
+   },
+   {
+    "comcat_id": "us6000tjl2",
+    "origin_utc": "2026-08-10T12:34:28Z",
+    "release_after_origin_s": [
+     -1560.8
+    ],
+    "split": "train"
+   },
+   {
+    "comcat_id": "us6000uee5",
+    "origin_utc": "2026-11-30T03:07:41Z",
+    "release_after_origin_s": [
+     3.5
+    ],
+    "split": "held_out"
+   }
+  ],
+  "question": "PLAN M2, magnitude stream: the train events' median NTWC (`at`) first delay rose from 2017-2020 to 2021-2026; the NTWC delay gets a year trend if the re-test still shows the drift.",
+  "reading": "Recorded, not decided: the new events give too few NTWC delays to show or rule out a trend. The question stays open for the follow-up re-test.",
+  "train_at_first_delay": {
+   "2017-2020": {
+    "median_min": 8.72,
+    "n": 21
+   },
+   "2021-2026": {
+    "median_min": 10.16,
+    "n": 35
+   }
+  }
+ },
+ "params": "data/v2/magstream/params.json",
+ "params_fitted_on_this_events_json": true,
+ "params_sha256": "376eb179262263b9289bb714839aca190affbe3d1e64e6bc2fcce02b032462c3",
+ "pins": "data/v2/magstream/retest_events.json",
+ "pins_sha256": "a054e15f45e588a93e8f7c9554f32f2a86a18165a5d52e88bf02207785202477",
+ "search_retrieved_utc": "2026-12-22T16:52:42Z",
+ "search_url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&eventtype=earthquake&orderby=time-asc&minmagnitude=7&starttime=2026-12-01&endtime=2026-12-22",
+ "verdict": {
+  "binomial_95pct_range_of_90pct_coverage": [
+   0.0,
+   1.0
+  ],
+  "binomial_range_rule": "central 95% of Binomial(n, 0.9) / n (scipy.stats.binom.ppf at 0.025 and 0.975)",
+  "follow_up": "Repeat this re-test in the follow-up update, with a later window, once enough new M >= 7 events exist.",
+  "n_events": 1,
+  "statement": "n = 1: descriptive, not a test. One event cannot test the 90% coverage (at n = 1 the 95% binomial range for a 90% interval is [0, 1], every possible value) or the delay distributions (a KS test of a single PIT). The pass flags under 'gate' are kept as the function returns them and are not read as results: at n = 1 a coverage is 0 or 1, never inside 0.85-0.95, and the KS p-values come from an asymptotic formula."
+ },
+ "version": "magstream-2",
+ "window": {
+  "endtime": "2026-12-22",
+  "minmagnitude": 7,
+  "starttime": "2026-12-01"
+ }
+}
