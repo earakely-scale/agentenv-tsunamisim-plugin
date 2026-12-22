@@ -1,0 +1,20 @@
+{
+ "all": {
+  "n": 0,
+  "pass": null
+ },
+ "draws": 1000,
+ "greens_tag": "cascadia_zone_pacific_4m_36h",
+ "grid": "pacific_4m",
+ "n_record_events": 0,
+ "note": "no selected NCEI event has a Hawaii tide-gauge or matched DART observation, so the prior predictive cannot be compared with the record; by the rule fixed before the M3 gates this is not a pass, and the zone goes to the maintainer before any catalogue",
+ "pit_rule": {
+  "revision": "2026-12-21, the maintainer's decision on the M3 Aleutians fail (option A), written after that fail was seen",
+  "zero_heights": "an NCEI 0.0 m height is censored below 0.005 m; PIT = F(0.005) / 2"
+ },
+ "prior_version": "v2-prior-cas-0.1",
+ "schema": "tsunamisim-v2-prior-predictive/1",
+ "unmatched_darts": [],
+ "verdict": "not evaluable",
+ "zone": "cascadia"
+}

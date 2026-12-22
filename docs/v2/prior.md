@@ -27,6 +27,12 @@ The lead adopted the 14-row basis for Tier 1. The 8′ 7-row products are dry-ru
 the Aleutians fail. Cascadia is not evaluable: its record holds no event of magnitude 7.5 or more. By the safeguard,
 the last three get no catalogue, and they go to the maintainer.
 
+**M3 decisions and re-runs (2026-12-21; "M3 re-runs" and "Maintainer's decisions on M3" below).** An NCEI 0.0 m height
+is now censored below 0.005 m in every zone, a rule written after the Aleutians fail was seen. With it every gate ran
+once more: Kuril-Kamchatka, Japan Trench and Peru-Chile are unchanged (identical outputs), the Aleutians pass (96.6 %
+in band, 0 outside the hard band), and Tonga-Kermadec still fails and is deferred until after the release. Cascadia's
+prior is accepted unchecked.
+
 ### Official run: 4′, 14-row basis
 
 `data/v2/prior/kuril_kamchatka_r14_pacific_4m_36h_predictive.json`: 1,000 conditional draws for each of 20 events,
@@ -626,6 +632,66 @@ any result. The original M3 files and the table in "M3 results" stay as they are
   have 0.0 m heights. In Kuril-Kamchatka, Japan Trench and Peru-Chile no row can change, and the draws are seeded per
   event and draw, so their re-runs must reproduce their PITs exactly. Cascadia has no observation.
 
-**The re-runs.** Every zone's gate runs once more with the rule: Kuril-Kamchatka (on `kuril_kamchatka_r14_pacific_4m_36h`,
-the season store), Japan Trench, Peru-Chile, the Aleutians, and Tonga-Kermadec for the record. If a passing zone's
-verdict changed, that would stop the work and go to the maintainer. The results follow below.
+**The re-runs.** Every zone's gate ran once more with the rule, on 2026-12-21 between 23:52Z and 23:59Z, from a
+`git archive` of the rule's commit (bc5c071), 36 workers:
+
+- box 3: the Aleutians, Japan Trench, Cascadia, then Kuril-Kamchatka on `kuril_kamchatka_r14_pacific_4m_36h`, the
+  committed (patched and pruned) store, copied read-only from the M2 box and checked against its manifest's sha256;
+- box 5: Peru-Chile and Tonga-Kermadec.
+
+Kuril-Kamchatka ran as its M2 official run did (`--zone kuril_kamchatka` on the r14 store, labelled
+`v2-prior-kk-0.1`). Outputs are `data/v2/prior/<store>_predictive_zc.json`, beside the original files.
+
+| Zone | n | Censored rows | PITs in [0.025, 0.975]: original → re-run | Outside [0.005, 0.995] (limit): original → re-run | Verdict: original → re-run |
+|---|---|---|---|---|---|
+| Kuril-Kamchatka | 98 | 0 | 92.9 % → 92.9 % | 4 → 4 (4) | pass → **pass** (at the limit, as before) |
+| Japan Trench | 33 | 0 | 97.0 % → 97.0 % | 1 → 1 (2) | pass → **pass** |
+| Peru-Chile | 76 | 0 | 98.7 % → 98.7 % | 0 → 0 (3) | pass → **pass** |
+| Aleutians | 59 | 5 | 89.8 % → **96.6 %** | 5 → **0** (3) | fail → **pass** |
+| Tonga-Kermadec | 34 | 1 | 73.5 % → 73.5 % | 3 → 3 (2) | fail → **fail** (left out of the release; below) |
+| Cascadia | 0 | 0 | none | none | not evaluable → not evaluable (accepted unchecked; below) |
+
+- **No passing zone's verdict changed.** In Kuril-Kamchatka, Japan Trench and Peru-Chile every field of the output is
+  identical to the original file. The only additions are the rule's description, the count of censored rows (0) and,
+  for Kuril-Kamchatka, a `verdict` key. So the re-runs also reproduce the original runs exactly from another commit,
+  and Kuril-Kamchatka's on another box.
+- **The Aleutians pass with the rule.** The five Simeonof DART rows move from PIT 0 to:
+
+  | DART | Model 5 / 50 / 95 % (m) | Share of draws below 0.005 m | PIT |
+  |---|---|---|---|
+  | 21414 | 0.0024 / 0.0046 / 0.0085 | 0.601 | 0.300 |
+  | 46413 | 0.0031 / 0.0061 / 0.0116 | 0.324 | 0.162 |
+  | 46408 | 0.0042 / 0.0094 / 0.0195 | 0.113 | 0.057 |
+  | 46415 | 0.0046 / 0.0140 / 0.0312 | 0.072 | 0.036 |
+  | 46409 | 0.0053 / 0.0142 / 0.0314 | 0.040 | **0.020** (below the band, inside the hard band) |
+
+  Two observations are below the band: DART 46409 above, and 2014 Rat Islands at Kahului (PIT 0.013, unchanged; a
+  non-interface event). None is outside the hard band. Every reported subset now passes too: Hawaii 38, 97.4 %, 0 (2);
+  DARTs 21, 95.2 %, 0 (2); interface events only 38, 97.4 %, 0 (2); cause code 1 only 55, 96.4 %, 0 (3). The
+  unconditional counts are unchanged (9.12 / 4.74 / 1.31 expected events at 0.1 / 0.3 / 1 m, against 11 / 5 / 2).
+- **How much the pass rests on the rule.** Option B (zero heights as missing) would also have passed: 54
+  observations, 98.1 % in band, 0 outside (the diagnostic in "Aleutians: fail"). Under the earlier rule it fails.
+  The pass rests on not scoring a 0.0 m height as an exact zero; the two treatments of that agree.
+- **Tonga-Kermadec still fails.** DART 46407 (2009 Samoa) moves from PIT 0 to 0.0045: 0.9 % of its draws are below
+  0.005 m, so it stays outside the hard band. DART 32401's zero height has no receiver within 50 km and was never
+  scored. Nothing else moves.
+
+## Maintainer's decisions on M3 (2026-12-21)
+
+- **Aleutians: option A**, above. The zone passes with the rule, so it gets its catalogue and the nesting to 160k, like
+  Japan Trench and Peru-Chile (`docs/v2/catalogue.md`, "M3 zones"). It is a held-out zone.
+- **Tonga-Kermadec: left out of the release.** No catalogue and no season. It is **deferred until after the release**.
+  The revisit covers:
+  - a minimum-data rule for site factors (Honolulu's f_g = 0.66 comes from 2 hindcast pairs; options A and B in
+    "Decisions for the maintainer" above);
+  - outer-rise sources, which need new Green's functions: 2009 Samoa, two of the three observations outside the hard
+    band, is outer-rise normal faulting and the zone's bases are interface only.
+- **Cascadia: option A.** Its prior is accepted on the family's evidence: the same laws pass at Kuril-Kamchatka,
+  Japan Trench, Peru-Chile and (with the rule) the Aleutians. **Cascadia's prior is unchecked against its own
+  record**: the NCEI record has no tsunami from an earthquake of magnitude 7.5 or more within 100 km of the zone since
+  1952, so no gate could run. It gets its catalogue and the nesting to 160k, and is a training zone.
+- **Both readings confirmed:**
+  - the zone parameters are each zone's fault basis and historical record, with one magnitude law for every zone (no
+    per-zone fit of β or the corner magnitude);
+  - the record's earthquake cause is NCEI cause codes 1 and 3.
+- **Release seasons:** Kuril-Kamchatka, Japan Trench, Cascadia and Peru-Chile, plus the Aleutians.
