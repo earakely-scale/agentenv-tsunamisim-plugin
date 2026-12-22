@@ -70,7 +70,10 @@ from tsunamisim_v2 import zonedisc as ZD
 from tsunamisim_v2 import zoneint as ZI
 
 SEASONS = ROOT / "runs" / "v2" / "seasons"
-GENERATOR_VERSION = "v2-season-7"
+GENERATOR_VERSION = "v2-season-8"
+# v2-season-8 (red team round 3): discrepancy v2-disc-3 at DARTs (the base series smoothed after the first wave, a
+# late mean amplitude and a smooth Matern-3/2 residual; the maintainer's choice, 2026-12-22, docs/v2/oracle.md,
+# "v2-disc-3"); gauges keep v2-disc-2's class
 # v2-season-7 (red team round 2): a quantised gauge record is dithered by its own quantum and the signal added
 # unrounded (option B), in place of v2-season-6's signal rounded to the quantum; dartsim-3 (the seismic transient
 # in the likelihood, only the detecting sample masked)
@@ -223,8 +226,13 @@ class SeasonConfig:
     #                                     design; on a zone-int catalogue the zone residual is drawn per episode)
     truth_rows: int = 0                 # catalogue mode: the truth is drawn from the first truth_rows rows (0: all)
     dry_run: bool = False
-    dart_te: bool = False               # the zone-int oracle with the DART tide error (v2-oracle-0.6; off: 0.5). Off
-    #                                     is left out of season.json, so a season begun before 0.6 resumes as 0.5
+    dart_te: bool = False               # the zone-int oracle with the DART tide error (off: v2-oracle-0.8-no-te). Off
+    #                                     is left out of season.json, so a season begun without it resumes without it
+    refresh_any: bool = False           # and its conditional zone draws refreshed at any minute (off: the marks only,
+    #                                     0.8-marks). Off is left out, so a season begun without it resumes without it
+    gauge_mix: bool = False             # and the gauge innovations a Gaussian scale mixture (v2-oracle-0.8; off:
+    #                                     Gaussian, 0.8-no-mix). Off is left out, so a season begun without it resumes
+    #                                     without it
     out: str = ""                       # season dir (default runs/v2/seasons/<season>)
     inputs: dict = field(default_factory=lambda: {k: str(v) for k, v in DEFAULT_INPUTS.items()})
 
@@ -238,6 +246,10 @@ class SeasonConfig:
         d.pop("out")
         if not d["dart_te"]:
             d.pop("dart_te")
+        if not d["refresh_any"]:
+            d.pop("refresh_any")
+        if not d["gauge_mix"]:
+            d.pop("gauge_mix")
         d["generator_version"] = GENERATOR_VERSION
         return d
 
@@ -354,8 +366,9 @@ def check_oracle_inputs(cfg: SeasonConfig, store_sha256: str) -> None:
 
     - The catalogue must have been built on the season's store (its meta's store_sha256).
     - With the discrepancy model on (the default; ``inputs["discrepancy"]``), the catalogue must carry the zone_int
-      meta (``catalogue --zone-int``): the oracle is then ``integrated.run_episode`` (v2-oracle-0.6, or 0.5 with --no-dart-te), staged with
-      50-nat pruning of rows and of discrepancy shifts. Any other catalogue sends the oracle to
+      meta (``catalogue --zone-int``): the oracle is then ``integrated.run_episode`` (v2-oracle-0.8; 0.8-no-mix with
+      --no-gauge-mix; 0.8-marks with --no-refresh-any too; 0.8-no-te with --no-dart-te as well), staged with 50-nat pruning of rows and of
+      discrepancy shifts. Any other catalogue sends the oracle to
       ``oracle.run_episode`` with no pruning: the exact discrepancy Kalman filter for every row, shift and station at
       every minute, hours per episode on a real catalogue; on a plain catalogue its tables are also only diagnostics
       (the zone gauges' discrepancy is not in the rows). Dry runs on at most EXACT_ORACLE_MAX_ROWS rows may still use
@@ -373,7 +386,7 @@ def check_oracle_inputs(cfg: SeasonConfig, store_sha256: str) -> None:
         "a plain catalogue"
     raise SystemExit(
         f"the catalogue {cfg.catalogue} ({cat.n} rows) has no zone_int meta: it is {kind}. With the discrepancy model "
-        f"on, the season's oracle is the zone-integrated one (v2-oracle-0.6), which needs a catalogue built with "
+        f"on, the season's oracle is the zone-integrated one (v2-oracle-0.8), which needs a catalogue built with "
         f"`v2_generate_season.py catalogue --zone-int data/v2/discrepancy/discrepancy.json ...` (docs/v2/oracle.md, "
         f"'Commands'). On this catalogue the oracle would run the exact discrepancy filter over every row, shift and "
         f"station at every minute: hours per episode (a DRY RUN on the 8' 20,000-row catalogue did not finish one "
@@ -786,7 +799,17 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
     if os.environ.get("V2_SKIP_ORACLE") == "1":
         return _finish(cfg, eid, index, sc, delta, block, origin_utc, erow, dropped, disc_row, gauges, darts, comcat,
                        files, None, None, timing, t_wall, despiked, spike_steps)
-    ed = load_event(root, erow)
+    res, opath = oracle_tables(cfg, ph, load_event(root, erow), eid, index, origin, disc_on)
+    timing["oracle_s"] = time.time() - t0
+    return _finish(cfg, eid, index, sc, delta, block, origin_utc, erow, dropped, disc_row, gauges, darts, comcat,
+                   files, res, opath, timing, t_wall, despiked, spike_steps)
+
+
+def oracle_tables(cfg: SeasonConfig, ph: Physics, ed, eid: str, index: int, origin: float, disc_on: bool):
+    """Step 6: the episode's oracle tables from its files exactly as written -> (result, path of oracle/<eid>.npz).
+    The generator calls it as each episode is built; ``label`` calls it later on an episode built with
+    V2_SKIP_ORACLE=1. The zone-int oracle's conditional draws are seeded by the episode, so both give the same
+    tables."""
     if ph.zi:
         res = oracle_int(ph, ed, [ph.cat.n], index, cfg)[ph.cat.n]
     else:
@@ -794,21 +817,26 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
                             ph.dart_noise, origin + 180.0, origin + 86400.0, layer=ph.layer,
                             disc=ph.disc if disc_on else None, zs=ph.zs)
     res.meta.update({"episode_id": eid, "mode": cfg.mode})
-    opath = O.write_result(cfg.dir / "oracle" / f"{eid}.npz", res)
-    timing["oracle_s"] = time.time() - t0
-    return _finish(cfg, eid, index, sc, delta, block, origin_utc, erow, dropped, disc_row, gauges, darts, comcat,
-                   files, res, opath, timing, t_wall, despiked, spike_steps)
+    return res, O.write_result(cfg.dir / "oracle" / f"{eid}.npz", res)
+
+
+def oracle_row(eid: str, res, opath) -> dict:
+    """The manifest row's ``oracle`` entry."""
+    return {"path": f"oracle/{eid}.npz", "sha256": hindcast.sha256_file(opath), "n_streams": res.meta["n_streams"],
+            "ess_min": float(np.min(res.tables["ess"]))}
 
 
 def oracle_int(ph: Physics, ed, sizes, index: int, cfg: SeasonConfig, prune_nats: float = INT.PRUNE_NATS,
                log=None):
-    """The integrated oracles (v2-oracle-0.6 with the season's ``dart_te``, else 0.5) of an episode of a zone-int
-    catalogue, for each N in ``sizes``; the conditional zone draws are seeded by the episode."""
+    """The integrated oracles (v2-oracle-0.8 with the season's ``dart_te``, ``refresh_any`` and ``gauge_mix``,
+    0.8-no-mix without ``gauge_mix``, 0.8-marks with ``dart_te`` alone, else 0.8-no-te) of an episode of a zone-int catalogue, for each N in
+    ``sizes``; the conditional zone draws are seeded by the episode."""
     origin = float(ed.origin)
     res, _ = INT.run_episode(ph.cat, ph.store, ed, ed.comcat, ph.ms, ph.rmap, ph.site_table, ph.dart_noise,
                              origin + 180.0, origin + 86400.0, ph.disc, ph.zprior, ph.zones, sizes=list(sizes),
                              prune_nats=prune_nats, layer=ph.layer, seed=seed_of("oracle-int", cfg.season, cfg.seed,
-                                                                                 index), log=log, dart_te=cfg.dart_te)
+                                                                                 index), log=log, dart_te=cfg.dart_te,
+                             refresh_any=cfg.refresh_any, gauge_mix=cfg.gauge_mix)
     return res
 
 
@@ -820,9 +848,7 @@ def _finish(cfg, eid, index, sc, delta, block, origin_utc, erow, dropped, disc_r
     srow.update({"n_units": int(sc["units"].size), "eps_sha256": sha256_bytes(np.asarray(sc["eps"]).tobytes()),
                  "slip_sha256": sha256_bytes(np.asarray(sc["slip"]).tobytes()),
                  "final_error_delta": {k: round(v, 6) for k, v in delta.items()}})
-    orow = None if res is None else {"path": f"oracle/{eid}.npz", "sha256": hindcast.sha256_file(opath),
-                                     "n_streams": res.meta["n_streams"],
-                                     "ess_min": float(np.min(res.tables["ess"]))}
+    orow = None if res is None else oracle_row(eid, res, opath)
     row = {"episode_id": eid, "index": index, "season": cfg.season, "season_seed": cfg.seed, "mode": cfg.mode,
            "dry_run": cfg.dry_run, "generator_version": GENERATOR_VERSION, "scenario": srow,
            "real_day": {"block_id": block["block_id"], "origin_utc": origin_utc}, "event_row": erow,
@@ -850,6 +876,34 @@ def load_event(root: Path, erow: dict) -> D.EventData:
                        gauges=gauges, darts=darts, travel_times=D.load_travel_times(edir))
 
 
+def label_episode(cfg: SeasonConfig, ph: Physics, index: int) -> dict:
+    """The oracle tables of an episode built with V2_SKIP_ORACLE=1 (step 6, run later): ``oracle_tables`` on the
+    episode's files as written, then the manifest row gains its ``oracle`` entry (the row is rewritten last and
+    whole). An episode whose row already has one is left alone. The origin is the one in the episode's files, which
+    is the generator's (a whole minute of the real day)."""
+    eid = episode_id(cfg.season, cfg.seed, index)
+    mpath = cfg.dir / "manifest.d" / f"{eid}.json"
+    row = json.loads(mpath.read_text())
+    if row.get("oracle") is not None:
+        return row
+    t0 = time.time()
+    ed = load_event(cfg.dir / "root", row["event_row"])
+    res, opath = oracle_tables(cfg, ph, ed, eid, index, float(ed.origin), Dz.params_on(ph.disc))
+    row["oracle"] = {**oracle_row(eid, res, opath),
+                     "labelled": {"generator_version": GENERATOR_VERSION,
+                                  "oracle_version": res.meta.get("oracle_version")}}
+    tmp = mpath.with_name(f".{eid}.json.tmp")
+    tmp.write_bytes(E.dumps(row, indent=1))
+    os.replace(tmp, mpath)
+    tpath = cfg.dir / "timing" / f"{eid}.json"
+    timing = json.loads(tpath.read_text()) if tpath.exists() else {"episode_id": eid, "index": index}
+    timing["oracle_s"] = time.time() - t0
+    timing["labelled"] = True
+    tpath.parent.mkdir(parents=True, exist_ok=True)
+    tpath.write_text(json.dumps(timing) + "\n")
+    return row
+
+
 # ============================================================================================ season
 
 _W: dict = {}
@@ -867,6 +921,10 @@ def _init(cfg_json: dict, out: str) -> None:
 def _job(index: int) -> tuple[int, str]:
     row = build_episode(_W["cfg"], _W["ph"], _W["pool"], index)
     return index, row["episode_id"]
+
+
+def _label_job(index: int) -> tuple[int, str]:
+    return index, label_episode(_W["cfg"], _W["ph"], index)["episode_id"]
 
 
 def _context():
@@ -894,17 +952,18 @@ def _cap(path: str | None, workers: int) -> int:
 
 
 def _pool_pass(cfg: SeasonConfig, ctx, workers: int, todo: list[int], out: list[str], failed: dict,
-               t0: float, cap_file: str | None = None) -> tuple[set[int], bool]:
+               t0: float, cap_file: str | None = None, job=None) -> tuple[set[int], bool]:
     """One pool over the episodes ``todo``, one submitted per free worker (at most ``_cap`` in flight, re-read before
     each submission and at least once a minute). Returns (indices done, whether the pool broke: a worker died, e.g.
     out of memory, and the episodes in flight were lost)."""
+    job = job or _job                    # looked up at call time (the tests replace _job)
     done: set[int] = set()
     nxt = 0
     with _executor(ctx, workers, cfg) as ex:
         futs: dict = {}
         while True:
             while len(futs) < _cap(cap_file, workers) and nxt < len(todo):
-                futs[ex.submit(_job, todo[nxt])] = todo[nxt]
+                futs[ex.submit(job, todo[nxt])] = todo[nxt]
                 nxt += 1
             if not futs:
                 return done, False
@@ -918,7 +977,8 @@ def _pool_pass(cfg: SeasonConfig, ctx, workers: int, todo: list[int], out: list[
                     return done, True
                 except Exception as e:  # noqa: BLE001  (one episode's error is logged; the others go on)
                     failed[i] = f"{type(e).__name__}: {e}"
-                    log(f"episode {i}: FAILED, no manifest row\n" + "".join(traceback.format_exception(e)))
+                    log(f"episode {i}: FAILED" + (", no oracle tables" if job is _label_job else ", no manifest row") + "\n"
+                        + "".join(traceback.format_exception(e)))
                     continue
                 done.add(i)
                 out.append(eid)
@@ -979,6 +1039,74 @@ def generate(cfg: SeasonConfig, start: int, stop: int, workers: int = 1, pool: R
     missing = sorted(set(failed) | set(todo))
     if missing:
         raise SystemExit(f"{len(missing)} episodes without a manifest row: {missing}"
+                         + (f"; failed: {failed}" if failed else ""))
+    return out
+
+
+def season_config(season_dir: Path) -> SeasonConfig:
+    """The season's SeasonConfig from its season.json (written where it was generated: the inputs are its paths)."""
+    sj = json.loads((season_dir / "season.json").read_text())
+    return SeasonConfig(**{k: v for k, v in sj.items() if k not in ("generator_version", "input_sha256")},
+                        out=str(season_dir))
+
+
+def label(season_dir: Path, start: int = 0, stop: int | None = None, workers: int = 1,
+          cap_file: str | None = None, restarts: int = 4) -> list[str]:
+    """The oracle tables of the episodes [start, stop) built with V2_SKIP_ORACLE=1 (``label_episode``); episodes
+    without a manifest row are not built yet and are skipped, those with tables are left alone. The season's inputs
+    must hash to its season.json's (the catalogue and the store included), and the catalogue must pass the oracle's
+    check (``check_oracle_inputs``, without the skip). The episode files keep the generator version that wrote them;
+    each labelled row records the code that labelled it. Exits non-zero listing the episodes that failed."""
+    cfg = season_config(season_dir)
+    sj = json.loads((season_dir / "season.json").read_text())
+    now = season_json(cfg)["input_sha256"]
+    bad = sorted(k for k in set(now) | set(sj["input_sha256"]) if now.get(k) != sj["input_sha256"].get(k))
+    if bad:
+        raise SystemExit(f"{season_dir}: inputs differ from season.json's: {bad}")
+    skip = os.environ.pop("V2_SKIP_ORACLE", None)
+    try:
+        check_oracle_inputs(cfg, now["store"])
+    finally:
+        if skip is not None:
+            os.environ["V2_SKIP_ORACLE"] = skip
+    mdir = season_dir / "manifest.d"
+    stop = cfg.n if stop is None else min(stop, cfg.n)
+    todo = []
+    for i in range(start, stop):
+        mp_ = mdir / f"{episode_id(cfg.season, cfg.seed, i)}.json"
+        if mp_.exists() and json.loads(mp_.read_text()).get("oracle") is None:
+            todo.append(i)
+    log(f"label [{start}, {stop}): {len(todo)} episodes without oracle tables")
+    t0 = time.time()
+    out: list[str] = []
+    failed: dict[int, str] = {}
+    if workers <= 1:
+        ph = Physics(cfg)
+        for k, i in enumerate(todo, 1):
+            try:
+                out.append(label_episode(cfg, ph, i)["episode_id"])
+            except Exception as e:  # noqa: BLE001  (one episode's error is logged; the others go on)
+                failed[i] = f"{type(e).__name__}: {e}"
+                log(f"episode {i}: FAILED, no oracle tables\n" + "".join(traceback.format_exception(e)))
+                continue
+            log(f"episode {i}: {out[-1]} labelled ({k}/{len(todo)}, {time.time() - t0:.0f} s)")
+        todo = []
+    else:
+        ctx = _context()
+        if ctx.get_start_method() == "fork":
+            _W.update(cfg=cfg, ph=Physics(cfg))
+        w = workers
+        for attempt in range(restarts + 1):
+            done, broken = _pool_pass(cfg, ctx, w, todo, out, failed, t0, cap_file, job=_label_job)
+            todo = [i for i in todo if i not in done and i not in failed]
+            if not broken or not todo:
+                break
+            if attempt < restarts:
+                w = max(1, w * 3 // 4)
+                log(f"starting the pool again with {w} workers for the {len(todo)} episodes not labelled")
+    missing = sorted(set(failed) | set(todo))
+    if missing:
+        raise SystemExit(f"{len(missing)} episodes without oracle tables: {missing}"
                          + (f"; failed: {failed}" if failed else ""))
     return out
 
@@ -1173,8 +1301,16 @@ def main() -> int:
                                                     "it runs (a shared machine)")
     g.add_argument("--dry-run", action="store_true")
     g.add_argument("--dart-te", action=argparse.BooleanOptionalAction, default=True,
-                   help="zone-int oracle: the DART tide error (v2-oracle-0.6, the default); --no-dart-te: v2-oracle-0.5 "
-                        "(a season begun before 0.6 resumes only with it)")
+                   help="zone-int oracle: the DART tide error (the default); --no-dart-te: v2-oracle-0.8-no-te "
+                        "(a season begun without it resumes only with it)")
+    g.add_argument("--refresh-any", action=argparse.BooleanOptionalAction, default=True,
+                   help="zone-int oracle: conditional zone draws refreshed at any minute a set's ESS falls below "
+                        "half its draws (the default; needs --dart-te); --no-refresh-any: at the "
+                        "15-min marks only (0.8-marks; a season begun without it resumes only with it)")
+    g.add_argument("--gauge-mix", action=argparse.BooleanOptionalAction, default=True,
+                   help="zone-int oracle: the gauge innovations a Gaussian scale mixture fitted on the real-day pool "
+                        "(v2-oracle-0.8, the default; needs --refresh-any); --no-gauge-mix: Gaussian (0.8-no-mix; a "
+                        "season begun without it resumes only with it)")
     g.add_argument("--out", default="")
     g.add_argument("--receivers", default="", help="the store's receivers file (default: its manifest's, "
                                                    "data/v2/greens/<tag>_manifest.json; else the 8' (c2) file)")
@@ -1183,6 +1319,13 @@ def main() -> int:
     g.add_argument("--prior-params", default="",
                    help="a prior params file or name (e.g. kuril_kamchatka_kinematic) instead of the zone's own; its "
                         "kinematic block, if on, times the truth's rupture")
+    lb = sub.add_parser("label", help="the oracle tables of episodes built with V2_SKIP_ORACLE=1")
+    lb.add_argument("--season", required=True)
+    lb.add_argument("--out", default="")
+    lb.add_argument("--start", type=int, default=0)
+    lb.add_argument("--stop", type=int, default=None)
+    lb.add_argument("--workers", type=int, default=1)
+    lb.add_argument("--cap-file", default=None)
     m = sub.add_parser("merge")
     m.add_argument("--season", required=True)
     m.add_argument("--out", default="")
@@ -1196,9 +1339,16 @@ def main() -> int:
         log(json.dumps(info))
         return 0
     if a.cmd == "generate":
+        if a.refresh_any and not a.dart_te:
+            ap.error("--refresh-any is the tide-error oracle plus refreshes at any minute: with --no-dart-te pass "
+                     "--no-refresh-any too (v2-oracle-0.8-no-te)")
+        if a.gauge_mix and not a.refresh_any:
+            ap.error("--gauge-mix (v2-oracle-0.8) is the any-minute oracle plus the gauge noise mixture: with "
+                     "--no-refresh-any pass --no-gauge-mix too")
         cfg = SeasonConfig(season=a.season, seed=a.seed, n=a.n, catalogue=str(Path(a.catalogue).resolve()),
                            store=str(Path(a.store).resolve()), mode=a.mode, dry_run=a.dry_run, out=a.out,
-                           truth_rows=a.truth_rows, dart_te=a.dart_te)
+                           truth_rows=a.truth_rows, dart_te=a.dart_te, refresh_any=a.refresh_any,
+                           gauge_mix=a.gauge_mix)
         rec = Path(a.receivers) if a.receivers else store_receivers(a.store)
         if rec is not None:
             cfg.inputs["receivers"] = str(rec.resolve())
@@ -1212,6 +1362,9 @@ def main() -> int:
         generate(cfg, a.start, stop, a.workers, cap_file=a.cap_file)
         return 0
     sd = Path(a.out) if a.out else SEASONS / a.season
+    if a.cmd == "label":
+        label(sd, a.start, a.stop, a.workers, a.cap_file)
+        return 0
     man = merge(sd)
     log(f"merged {man['n_episodes']} episodes -> {sd / 'manifest.json'}")
     return 0

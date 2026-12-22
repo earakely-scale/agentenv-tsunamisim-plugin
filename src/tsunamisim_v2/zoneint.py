@@ -264,6 +264,13 @@ def _zigzag_h2(R: np.ndarray, tk: np.ndarray, th: float) -> tuple[np.ndarray, np
 
 # ============================================================================ prior draws of the zone residual
 
+def check_params(p: Dz.ClassParams) -> None:
+    """The zone residual is integrated for the gauge class's model as v2-disc-2 has it (AR(1) xi, x itself, one mean
+    amplitude, a residual proportional to env); v2-disc-3's DART-only additions are not implemented here."""
+    if p.xi_kind != "ar1" or p.base_on or p.mu_varies:
+        raise NotImplementedError("zone gauges: carma21, hf_keep < 1 and mu_a1 are DART-only (v2-disc-3)")
+
+
 def prior_series(rng, x: np.ndarray, p: Dz.ClassParams, M: int, scale: float, sigma_eps: float,
                  k_range: tuple[int, int] | None = None) -> tuple[np.ndarray, dict]:
     """M draws of scale exp(eps) x' for one zone gauge (x [K] its unperturbed series on the store lattice, scale its
@@ -276,6 +283,7 @@ def prior_series(rng, x: np.ndarray, p: Dz.ClassParams, M: int, scale: float, si
     are prefix-consistent in ``hi``: the same seed with a larger ``hi`` gives the same values on the common minutes
     (the shift and eps, each chain and the residual come from their own child streams, their normals laid out minute
     by minute), so a draw can be extended past the minutes it was first made on."""
+    check_params(p)
     x = np.asarray(x, np.float64)
     K = x.size
     ka, kb = (0, K - 1) if k_range is None else (int(k_range[0]), int(k_range[1]))
@@ -333,6 +341,7 @@ def prior_start(x: np.ndarray, p: Dz.ClassParams, k0: int) -> int:
     """The first lattice minute a zone's prior draws are made on: the window's start k0, or earlier if the series can
     reach the gauge's data before it (the earliest shift, the derivative's neighbour and the residual's envelope),
     so that the same draws serve the outcome and the importance weights of the data."""
+    check_params(p)
     nz = np.flatnonzero(np.asarray(x) != 0.0)
     if nz.size == 0 or not p.on():
         return k0
@@ -478,7 +487,7 @@ def _prior_chunk(args):
         _STORE_CACHE.clear()
         _STORE_CACHE[store_path] = store
     zk = [z for z in pj["zones"]]
-    p = Dz.ClassParams(**pj["params"])
+    p = Dz.params_from_json(pj["params"])
     n = len(rows)
     Z = len(zk)
     fl = np.zeros((n, Z, M), np.uint8)
@@ -585,6 +594,7 @@ class GaugeLatent:
                  u: np.ndarray, sigma, k_out: tuple[int, int]):
         import scipy.sparse as sp
 
+        check_params(p)
         x = np.asarray(x, np.float64)
         self.p, self.tau = p, int(tau)
         T = int(Dz.arrival_index(x))
@@ -669,6 +679,7 @@ class GaugeLatent:
         Hd = (Cl @ G).tocsr()
         V = Cl @ self.m
         self.n_in = n_in
+        self.Hd = Hd
         Wd = sp.diags(1.0 / s2)
         self.Dm = (Hd.T @ Wd @ Hd).tocsr()                # data precision for a = 1
         self.hu = Hd.T @ (u / s2)
@@ -711,6 +722,69 @@ class GaugeLatent:
             ab[d, :dg.size] = dg
         return ab
 
+    def reweight(self, sigma) -> None:
+        """The same latent with new innovation sds (v2-oracle-0.8: the scale-mixture proposal, ``integrated``): the
+        data precision and the data terms are rebuilt from the stored data map; everything else is kept. From the
+        third call on (a Gibbs chain's sweeps; the EM proposal stops at two) the banded data precision comes from a
+        linear map of the precisions 1 / sigma^2 built once (``_band_map``), the same sums in another order."""
+        import scipy.sparse as sp
+
+        s2 = np.broadcast_to(np.asarray(sigma, np.float64) ** 2, (self.n_in,)).copy()
+        self._s2 = s2
+        if self._empty:
+            return
+        self._n_rw = getattr(self, "_n_rw", 0) + 1
+        if self._n_rw >= 3:
+            if getattr(self, "_Q", None) is None:
+                self._Q = self._band_map()
+            self._abD = (self._Q @ (1.0 / s2)).reshape(self.bw + 1, self.nv)
+            self.Dm = None                                # (only the banded form is used after construction)
+        else:
+            Wd = sp.diags(1.0 / s2)
+            self.Dm = (self.Hd.T @ Wd @ self.Hd).tocsr()
+            self._abD = self._banded(self.Dm)
+        self.hu = self.Hd.T @ (self._uu / s2)
+        self.hV = self.Hd.T @ (self._V / s2)
+
+    def _band_map(self):
+        """Q [(bw + 1) nv, n_in] with the lower banded data precision ab[d, j] = sum_i w_i h_ij h_i(j+d) equal to
+        (Q @ w).reshape(bw + 1, nv) for innovation precisions w: each data row's pairs of variables."""
+        import scipy.sparse as sp
+
+        H = self.Hd.tocsr()
+        H.sum_duplicates()
+        H.sort_indices()
+        cnt = np.diff(H.indptr)
+        kmax = int(cnt.max()) if cnt.size else 0
+        cols = np.full((self.n_in, kmax), -1, np.int64)
+        vals = np.zeros((self.n_in, kmax))
+        pos = np.arange(H.indices.size) - np.repeat(H.indptr[:-1], cnt)
+        rows = np.repeat(np.arange(self.n_in), cnt)
+        cols[rows, pos] = H.indices
+        vals[rows, pos] = H.data
+        qr, qc, qv = [], [], []
+        for a in range(kmax):
+            for b in range(a, kmax):
+                ca, cb = cols[:, a], cols[:, b]
+                ok = (ca >= 0) & (cb >= 0)
+                lo, hi = np.minimum(ca[ok], cb[ok]), np.maximum(ca[ok], cb[ok])
+                d = hi - lo
+                if d.size and int(d.max()) > self.bw:
+                    raise RuntimeError("data precision outside the band")
+                qr.append(d * self.nv + lo)
+                qc.append(np.flatnonzero(ok))
+                qv.append(vals[ok, a] * vals[ok, b])
+        if not qr:
+            return sp.csr_matrix(((self.bw + 1) * self.nv, self.n_in))
+        return sp.csr_matrix((np.concatenate(qv), (np.concatenate(qr), np.concatenate(qc))),
+                             shape=((self.bw + 1) * self.nv, self.n_in))
+
+    def residuals(self, fac: dict, a: float) -> np.ndarray:
+        """[n_in] the data's residuals u - a (V + h^T mu) at the posterior mean of ``fac``."""
+        if self._empty:
+            return np.asarray(self._u, np.float64).copy()
+        return self._uu - a * (self._V + self.Hd @ fac["mu"])
+
     def factor(self, a: float) -> dict:
         """The posterior of theta for signal scale a: banded Cholesky factor, mean, and the log marginal likelihood
         of the data relative to the scenario-free term (sum -u^2 / 2 sigma^2), as ``station_loglik``'s increments
@@ -727,12 +801,16 @@ class GaugeLatent:
             - 0.5 * (logdet - self.logdet0)
         return {"empty": False, "L": L, "mu": mu, "loglik": ll}
 
-    def draw(self, rng: np.random.Generator, fac: dict, M: int) -> np.ndarray:
-        """M draws of x' [M, n_out] on the minutes k_out from the posterior ``fac`` (``factor``)."""
+    def draw(self, rng: np.random.Generator, fac: dict, M: int, a: float | None = None):
+        """M draws of x' [M, n_out] on the minutes k_out from the posterior ``fac`` (``factor``). With ``a`` (the
+        signal scale of ``fac``), also each draw's data residuals u - a (V + h^T theta) [M, n_in] (v2-oracle-0.8's
+        importance weights)."""
         lo, hi = self.k_out
         out = np.zeros((M, hi - lo + 1))
         if M == 0 or self._empty:
-            return out
+            if a is None:
+                return out
+            return out, np.broadcast_to(np.asarray(self._u, np.float64), (M, self.n_in)).copy()
         from scipy.linalg import lapack
 
         z = rng.standard_normal((self.nv, M))
@@ -745,4 +823,6 @@ class GaugeLatent:
             Gs = self.G[a0 - self.k_first:a1 - self.k_first + 1]
             xs = (Gs @ th).T + self.m[a0 - self.k_first:a1 - self.k_first + 1][None, :]
             out[:, a0 - lo:a1 - lo + 1] = xs
-        return out
+        if a is None:
+            return out
+        return out, self._uu[None, :] - a * (self._V[None, :] + (self.Hd @ th).T)

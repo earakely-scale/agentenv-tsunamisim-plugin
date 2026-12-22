@@ -56,7 +56,7 @@ from . import discrepancy as Dz
 from . import magstream as MS
 from . import realday as R
 
-ORACLE_VERSION = "v2-oracle-rt1-plain"   # the plain oracle (0.3) with round 2's DART transient rows; a placeholder
+ORACLE_VERSION = "v2-oracle-0.8-plain"   # the plain oracle (0.3) with round 2's DART transient rows (Gaussian gauges)
 TABLE_KEYS = ("a1", "a2", "a3", "apost", "b", "p")
 THETA = scoring.THETA
 LEAD_BINS_MIN = ((1, 15), (16, 30), (31, 60))
@@ -73,6 +73,44 @@ CHUNK = 2048                   # scenarios per block in the station likelihood
 # v2-oracle-0.6: the DART tide error (docs/v2/realworld.md, "Decision 12, option C": results), the class's fitted
 # parameters in the relative form (multiples of the window's in-sample residual rms; kappa per band amplitude)
 TE_PARAMS_PATH = Path(__file__).resolve().parents[2] / "data" / "v2" / "realdays" / "noise_gate_te.json"
+
+
+# v2-oracle-0.8: the gauge innovations' Gaussian scale mixture (docs/v2/oracle.md, "v2-oracle-0.8"), fitted on the
+# real-day pool by scripts/v2_fit_gauge_mix.py: the scales lam (multiples of the record's core sd), the in-sample
+# weights the AR fit uses, and per gauge the post-origin weights per record class (the fit window's fraction of
+# innovations beyond MIX_CLASS_Z core sds, binned at classes_f5) and lead band
+MIX_CLASS_Z = 5.0
+GAUGE_MIX_PATH = Path(__file__).resolve().parents[2] / "data" / "v2" / "realdays" / "gauge_noise_mix.json"
+
+
+def gauge_mix_params(path: str | Path | None = None) -> dict:
+    """The gauge noise mixture (``scripts/v2_fit_gauge_mix.py``'s output): lam [K], w_pre [K], bands_min [B],
+    classes_f5 [C], and per gauge (``gauges``, else ``pooled``) w_post [C, B, K]; the file's version and sha256."""
+    raw = Path(path or GAUGE_MIX_PATH).read_bytes()
+    d = json.loads(raw)
+    return {"version": d["version"], "sha256": hashlib.sha256(raw).hexdigest(), "lam": d["lam"], "w_pre": d["w_pre"], "bands_min": d["bands_min"],
+            "classes_f5": d["classes_f5"], "pooled": d["pooled"], "gauges": d["gauges"]}
+
+
+def gauge_mix_of(gm: dict | None, gauge_id: str) -> dict | None:
+    """One gauge's mixture (its own post-origin weights, else the pooled ones) from ``gauge_mix_params``."""
+    if gm is None:
+        return None
+    g = gm["gauges"].get(gauge_id) or gm["pooled"]
+    return {"lam": gm["lam"], "w_pre": gm["w_pre"], "bands_min": gm["bands_min"], "classes_f5": gm["classes_f5"],
+            "w_post": g["w_post"]}
+
+
+def gauge_mix_terms(mx: dict | None, lags_k: np.ndarray) -> dict:
+    """A gauge stream's mixture terms per innovation for ``disc_sequence`` (v2-oracle-0.8; ``fit_noise``'s
+    ``model["mix"]``): the log weights of each innovation's lead band, by its newest sample's minute (lags_k[:, 0]),
+    and the scales. {} without the mixture."""
+    if mx is None:
+        return {}
+    wp = np.log(np.maximum(np.asarray(mx["w_post"], np.float64), 1e-300))
+    band = np.clip(np.searchsorted(np.asarray(mx["bands_min"], np.float64), lags_k[:, 0], side="right") - 1, 0,
+                   wp.shape[0] - 1)
+    return {"mix_logw": wp[band], "mix_lam": np.asarray(mx["lam"], np.float64)}
 
 
 def te_params(path: str | Path | None = None) -> dict:
@@ -563,15 +601,24 @@ def disc_sequence(sts: list[Stream], origin: float) -> dict | None:
         lk = np.rint((lt - origin) / 60.0).astype(np.int64)
         if np.any(np.abs(lt - origin - 60.0 * lk) > 1e-6):
             raise ValueError(f"{st.sid}: samples off the 60-s lattice")
-        parts.append({"lags_k": lk, "coef": it["coef"], "sigma": it["sigma"], "u": it["u"], "avail": it["avail"]})
+        part = {"lags_k": lk, "coef": it["coef"], "sigma": it["sigma"], "u": it["u"], "avail": it["avail"]}
+        part.update(gauge_mix_terms(st.model.get("mix"), lk))
+        parts.append(part)
     if not parts:
         return None
+    if len({"mix_lam" in q for q in parts}) != 1:
+        raise ValueError("streams of one station with and without the noise mixture")
+    lam = parts[0].pop("mix_lam", None)
+    for q in parts[1:]:
+        q.pop("mix_lam", None)
     lags_k, coef = pad_rows([q["lags_k"] for q in parts], [q["coef"] for q in parts])
-    seq = {key: np.concatenate([q[key] for q in parts]) for key in ("sigma", "u", "avail")}
+    seq = {key: np.concatenate([q[key] for q in parts]) for key in parts[0] if key not in ("lags_k", "coef")}
     seq["lags_k"], seq["coef"] = lags_k, coef
     order = np.argsort(seq["lags_k"][:, 0], kind="stable")
     seq = {key: v[order] for key, v in seq.items()}
     seq["avail"] = np.maximum.accumulate(seq["avail"])
+    if lam is not None:
+        seq["mix_lam"] = lam
     te = [s.te for s in sts if s.te is not None]
     if te:                       # (v2-oracle-0.6: a DART's streams share its tide error)
         seq["te"] = dict(te[0], k_end=round((float(te[0]["t_end"]) - origin) / 60.0))
@@ -612,8 +659,10 @@ def station_loglik_disc(cat: Catalogue, store, streams: list[Stream], origin: fl
         if st0.uplift:
             U = U - U[:, :1]
         # a row whose series is still 0 at every minute these innovations can touch (shifts, the derivative's
-        # neighbours, the residual's envelope) has V = 0 and h = 0 in all of them: its increments are exactly 0
-        reach = int(seq["lags_k"][:n_use].max()) - (round(p.mu_tau) - p.tau_cap) + max(1, Dz.ENV_HALF) + 1
+        # neighbours, the residual's envelope, v2-disc-3's base series) has V = 0 and h = 0 in all of them: its
+        # increments are exactly 0
+        reach = int(seq["lags_k"][:n_use].max()) - (round(p.mu_tau) - p.tau_cap) + max(1, Dz.ENV_HALF) + \
+            Dz.base_half(p) + 1
         act = np.flatnonzero(row_first(cat, unit_first(U)) <= reach)
         info[-1]["n_rows_active"] = int(act.size)
         for a in range(0, act.size, chunk):
@@ -699,25 +748,41 @@ def zone_gauge_loglik(cat: Catalogue, zs, rows: np.ndarray, streams: list[Stream
 
 # ======================================================================== streams from an event directory
 
-def fit_noise(x: np.ndarray, kind: str) -> dict:
+def fit_noise(x: np.ndarray, kind: str, mix: dict | None = None) -> dict:
     """AR(p) by ``realday.fit_ar``; the innovation sd is floored at SIGMA_FLOOR_M[kind] (``sigma_fit`` keeps the
-    fitted value)."""
-    m = R.fit_ar(np.asarray(x, np.float64), AR_ORDER)
+    fitted value). ``mix`` (v2-oracle-0.8, gauges: ``gauge_mix_of``): the AR fitted with scale-mixture innovations
+    (``realday.fit_ar_mix`` with the in-sample weights), sigma the core sd; the record's class from the fraction f5 of
+    its in-sample innovations beyond MIX_CLASS_Z sigma (``classes_f5``: each class's lower edge), and that class's
+    post-origin weights per lead band kept in the model."""
+    if mix is None:
+        m = R.fit_ar(np.asarray(x, np.float64), AR_ORDER)
+    else:
+        m = R.fit_ar_mix(np.asarray(x, np.float64), AR_ORDER, mix["lam"], mix["w_pre"])
     sig = float(m["sigma"])
     m["sigma_fit"] = sig if math.isfinite(sig) else None
     m["sigma"] = max(sig, SIGMA_FLOOR_M[kind]) if math.isfinite(sig) else SIGMA_FLOOR_M[kind]
+    if mix is not None:
+        r = R.innovations(np.asarray(x, np.float64), m)
+        r = r[np.isfinite(r)]
+        f5 = float(np.mean(np.abs(r) > MIX_CLASS_Z * m["sigma"])) if r.size else 0.0
+        c = int(np.clip(np.searchsorted(np.asarray(mix["classes_f5"], np.float64), f5, side="right") - 1, 0,
+                        len(mix["classes_f5"]) - 1))
+        m["mix"] = {"lam": list(mix["lam"]), "w_post": [list(w) for w in mix["w_post"][c]],
+                    "bands_min": list(mix["bands_min"]), "class": c, "f5": f5}
     return m
 
 
-def gauge_stream(g, origin: float, horizon: float, row: int, scale_col: int | None, f_g: float) -> Stream | None:
+def gauge_stream(g, origin: float, horizon: float, row: int, scale_col: int | None, f_g: float,
+                 mix: dict | None = None) -> Stream | None:
     """A gauge (``tsunamisim_core.data.Gauge``) as a stream: residual raw - tide_agent; AR fitted on the 24 h before
-    the origin; samples from origin - p steps to the horizon; a sample is visible from t + latency."""
+    the origin; samples from origin - p steps to the horizon; a sample is visible from t + latency. ``mix``: the
+    gauge's noise mixture (v2-oracle-0.8; ``fit_noise``)."""
     t = g.t
     e = g.raw - g.tide
     fit = (t >= origin - GAUGE_FIT_S) & (t < origin)
     if np.isfinite(e[fit]).sum() < 5 * AR_ORDER + 5:
         return None
-    model = fit_noise(e[fit], "gauge")
+    model = fit_noise(e[fit], "gauge", mix)
     use = (t >= origin - AR_ORDER * g.dt - 1e-6) & (t <= horizon)
     return Stream(sid=f"gauge:{g.gauge_id}", kind="gauge", rkind="gauge", row=row, t=t[use], e=e[use],
                   release=(t + g.latency_s)[use], model=model, scale_col=scale_col, f_g=float(f_g))
@@ -919,10 +984,12 @@ def visible_rows(rows: list[dict], withheld=("pt",)) -> list[dict]:
 
 
 def streams_from_event(ed, origin: float, t_page: float, horizon: float, rmap: dict, site_table: dict | None,
-                       gauge_cols: dict[str, int], dart_noise: dict, dart_te: dict | None = None) -> list[Stream]:
+                       gauge_cols: dict[str, int], dart_noise: dict, dart_te: dict | None = None,
+                       gauge_mix: dict | None = None) -> list[Stream]:
     """Every station stream of an event directory (``tsunamisim_core.data.EventData``): only agent-visible data and
     published models enter. Stations without a receiver, or without a usable pre-origin noise window, are left out
-    (``streams_report`` lists them). ``dart_te``: the DART tide-error parameters (v2-oracle-0.6; ``dart_streams``)."""
+    (``streams_report`` lists them). ``dart_te``: the DART tide-error parameters (v2-oracle-0.6; ``dart_streams``).
+    ``gauge_mix``: the gauge noise mixture (v2-oracle-0.8; ``gauge_mix_params``)."""
     from . import prior
 
     out = []
@@ -931,7 +998,7 @@ def streams_from_event(ed, origin: float, t_page: float, horizon: float, rmap: d
         if row is None:
             continue
         st = gauge_stream(ed.gauges[gid], origin, horizon, row, gauge_cols.get(gid),
-                          prior.site_factor(site_table, gid))
+                          prior.site_factor(site_table, gid), gauge_mix_of(gauge_mix, gid))
         if st is not None:
             out.append(st)
     for name in sorted(ed.darts):

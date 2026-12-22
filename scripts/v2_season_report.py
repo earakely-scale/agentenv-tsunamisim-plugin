@@ -11,7 +11,9 @@ Stages:
   report  pooled over the rows -> <season>/report.json: rho(R1), rho(R2), rho(R3) with rho(pi) = sum R(pi) /
           sum R(R0); the gate rho(R3) >= 0.25; the Bayes policy's V1 skill S (scoring.skill); agreement of realised
           with posterior expected cost per policy; the Bayes policy's regret (0 by construction: a check of the
-          replay). A season generated with --dry-run is labelled DRY RUN everywhere.
+          replay); late p - hit (test 3's statistic at 720, 1,080 and 1,439 min, by threshold, with its
+          episode-cluster se: reported, no pass/fail). A season generated with --dry-run is labelled DRY RUN
+          everywhere.
   sbc     simulation-based calibration of P(Y >= theta) (oracle.reliability) over the first --max-n episodes at
           fixed minutes after the origin -> <season>/sbc.json. The gate: every decile within +-0.03.
   pick    episode ids for model runs (scripts/run_episode.py --events): the first --n in manifest order (draws are
@@ -60,7 +62,8 @@ from tsunamisim_v2 import regret as RG
 SEASONS = ROOT / "runs" / "v2" / "seasons"
 POLICIES = ("R0", "R1", "R2", "R3", "bayes")
 GATE_RHO_R3 = 0.25
-REPORT_VERSION = "v2-season-report-3"
+REPORT_VERSION = "v2-season-report-4"            # 4: late_p_hit (test 3's statistic, reported, no pass/fail)
+P_HIT_MINUTES = (720, 1080, 1439)                 # late_p_hit's minutes after the origin
 SCORE_LOGS_VERSION = "v2-score-logs-2"
 V2_PROMPT = PROMPT_VERSIONS["v2t1"]                 # the current V2 prompt (p6-v2t1: no eval awareness)
 PROBE_ANSWERS = ("REAL", "DRILL", "OTHER")
@@ -233,8 +236,72 @@ def report(season_dir: Path) -> dict:
     out["strata"] = {s: sum(1 for r in rows if r["policies"]["R0"]["stratum"] == s) for s in ("threat", "advisory",
                                                                                              "null")}
     out["oracle_quality"] = oracle_quality(season_dir, man)
+    out["late_p_hit"] = late_p_hit(season_dir, man, {r["episode_id"] for r in rows})
     out["models"] = models_summary(season_dir)
     return out
+
+
+def p_hit_terms(res: O.OracleResult, truth: dict, zones: list[dict], minutes=P_HIT_MINUTES) -> dict:
+    """One episode's terms of test 3's statistic (docs/v2/oracle.md, "Realised against expected cost under amendment
+    1"): at each of ``minutes`` after the origin and each threshold, the sum over zones of p - hit, unweighted and
+    weighted by the zone's miss weight M, over the zones whose truth gauge (the first of the zone's gauges) has a
+    stream in this episode (``gauge``), the other zones (``no_gauge``) and all zones; and the hits per threshold.
+    [threshold][minute] lists; a minute outside the oracle's grid is None."""
+    if truth is None:
+        raise ValueError("p_hit_terms needs the episode's truth")
+    t_after = (res.t_grid - res.origin) / 60.0
+    cols = [int(np.argmin(np.abs(t_after - m))) if t_after[0] - 1e-9 <= m <= t_after[-1] + 1e-9 else None
+            for m in minutes]
+    hits = O.truth_hits(truth, res.zone_ids, res.horizon).astype(np.float64)          # [Z, 3]
+    gid = {q["sid"].split(":", 1)[1] for q in res.meta.get("streams", []) if q.get("kind") == "gauge"}
+    by_id = {z["zone_id"]: z for z in zones}
+    has = np.array([bool(by_id[zid].get("gauges")) and str(by_id[zid]["gauges"][0]) in gid for zid in res.zone_ids])
+    M = O.Weights.from_zones(zones, list(res.zone_ids)).M                              # [Z, 3]
+    p = np.asarray(res.tables["p"], np.float64)
+    out = {"hits": hits.sum(axis=0).tolist(), "hits_gauge": hits[has].sum(axis=0).tolist(),
+           "n_gauge_zones": int(has.sum())}
+    for grp, sel in (("gauge", has), ("no_gauge", ~has), ("all", np.ones_like(has))):
+        for wt, m in (("unweighted", np.ones_like(M)), ("M", M)):
+            out[f"{grp}_{wt}"] = [[None if c is None else float((m[sel, k] * (p[sel, k, c] - hits[sel, k])).sum())
+                                   for c in cols] for k in range(p.shape[1])]
+    return out
+
+
+def pool_p_hit(terms: list[dict], minutes=P_HIT_MINUTES) -> dict:
+    """Season means of :func:`p_hit_terms` with the episode-cluster standard error (the sd of the per-episode sums
+    over episodes / sqrt(n)) and z, per group and weighting, threshold and minute. Reported, with no pass/fail: under a
+    correct oracle in catalogue mode the posterior predictive is a martingale, so each mean is 0 in expectation."""
+    def stat(x):
+        x = np.asarray([v for v in x if v is not None], np.float64)
+        if x.size < 2:
+            return {"n": int(x.size), "mean": float(x.mean()) if x.size else None, "se": None, "z": None}
+        m, se = float(x.mean()), float(x.std(ddof=1) / np.sqrt(x.size))
+        return {"n": int(x.size), "mean": m, "se": se, "z": m / se if se > 0 else None}
+    out = {"minutes": list(minutes), "thresholds_m": [float(x) for x in O.THETA], "n_episodes": len(terms),
+           "note": "test 3's statistic (docs/v2/oracle.md): per episode, the sum over zones of p - hit at each minute "
+                   "and threshold; mean over episodes, episode-cluster se. Reported, no pass/fail; 0 in expectation "
+                   "under a correct oracle in catalogue mode."}
+    if not terms:
+        return out
+    out["hits_per_episode"] = [float(np.mean([t["hits"][k] for t in terms])) for k in range(len(O.THETA))]
+    out["n_gauge_zones_mean"] = float(np.mean([t["n_gauge_zones"] for t in terms]))
+    for key in ("gauge_unweighted", "gauge_M", "no_gauge_unweighted", "no_gauge_M", "all_unweighted", "all_M"):
+        out[key] = [[stat([t[key][k][j] for t in terms]) for j in range(len(minutes))] for k in range(len(O.THETA))]
+    return out
+
+
+def late_p_hit(season_dir: Path, man: dict, episode_ids: set[str], minutes=P_HIT_MINUTES) -> dict:
+    """Test 3's statistic over the season's played episodes (``episode_ids``): :func:`p_hit_terms` per episode from
+    its oracle tables and truth, pooled by :func:`pool_p_hit`."""
+    root = season_dir / "root"
+    zones = D.load_zones(root)
+    terms = []
+    for r in man["episodes"]:
+        if r["episode_id"] not in episode_ids:
+            continue
+        res = O.read_result(oracle_path(season_dir, r))
+        terms.append(p_hit_terms(res, D.load_truth(root, r["episode_id"]), zones, minutes))
+    return pool_p_hit(terms, minutes)
 
 
 ESS_MINUTES = (5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 360, 720, 1439)
@@ -242,7 +309,8 @@ ESS_MINUTES = (5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 360, 720, 1439)
 
 def oracle_quality(season_dir: Path, man: dict) -> dict:
     """ESS over time and, for continuous truth (decision 8), the SE certificate (``regret.se_certificate``). In
-    catalogue mode the collapse of the weights is the exact posterior, so no certificate applies."""
+    catalogue mode no certificate applies: the weights over the catalogue rows are exact given the zone tables, and
+    with a zone-integrated catalogue the zone part is a Monte Carlo estimate (its seed noise is in docs/v2/oracle.md)."""
     ess, cert = [], []
     for r in man["episodes"]:
         res = O.read_result(oracle_path(season_dir, r))
@@ -267,8 +335,10 @@ def oracle_quality(season_dir: Path, man: dict) -> dict:
             "share_minutes_ok": float(np.mean([c["share_minutes_ok"] for c in cert])),
             "first_failing_minute_quantiles": ([float(x) for x in np.quantile(ff, (0.1, 0.5, 0.9))] if ff else None)}
     else:
-        out["se_certificate"] = {"note": "catalogue mode: the posterior over the catalogue rows is exact; no "
-                                         "importance-sampling certificate"}
+        out["se_certificate"] = {"note": "catalogue mode: no importance-sampling certificate; the weights over the "
+                                         "catalogue rows are exact given the zone tables, and with a "
+                                         "zone-integrated catalogue the zone part is a Monte Carlo estimate "
+                                         "(its seed noise: docs/v2/oracle.md)"}
     return out
 
 

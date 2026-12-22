@@ -146,8 +146,7 @@ class ZoneSeries:
 
 
 def params_from_meta(zd: dict) -> Dz.ClassParams:
-    g = zd["gauge_params"]
-    return Dz.ClassParams(**{k: (int(v) if k == "tau_cap" else float(v)) for k, v in g.items()})
+    return Dz.params_from_json(zd["gauge_params"])
 
 
 # ------------------------------------------------------------------ the catalogue build, in worker processes
@@ -160,7 +159,7 @@ def _init(store_path: str, zones: list[dict], table: dict | None, p_json: dict, 
     from . import greens
 
     _W.update(store=greens.GreensStore(store_path, kinds=("gauge", "zone")), zones=zones, table=table,
-              p=Dz.ClassParams(**{k: (int(v) if k == "tau_cap" else float(v)) for k, v in p_json.items()}),
+              p=Dz.params_from_json(p_json),
               cat_seed=cat_seed, series=np.load(series_path, mmap_mode="r+"), series_min=series_min)
 
 

@@ -269,24 +269,28 @@ def _outcomes(S: np.ndarray, ka: int, eta: float, T0: int) -> np.ndarray:
                      np.isfinite(r["T_end"][:, 0]) & (r["T_end"][:, 0] <= 60.0 * (T0 + 90))], axis=1).astype(float)
 
 
-def _engine(x, eta, fg, lags, u, sig_n, seed):
-    """A ZoneEngine reduced to one row and one zone whose gauge reports every minute with white noise sig_n."""
+def _engine(x, eta, fg, lags, u, sig_n, seed, mix=None):
+    """A ZoneEngine reduced to one row and one zone whose gauge reports every minute with white noise sig_n (``mix``
+    (lam, w): the v2-oracle-0.8 scale mixture)."""
     K = x.size
     grid = 60.0 * np.arange(K)
     eng = object.__new__(INT.ZoneEngine)
     eng.ZI, eng.p, eng.sigma, eng.fg, eng.K, eng.seed = ZI, P, SIG_EPS, np.array([fg]), K, seed
     eng.seq = {0: {"lags_k": lags, "coef": np.ones(lags.shape), "u": u, "sigma": np.full(lags.shape[0], sig_n),
                    "avail": grid[lags[:, 0]]}}
+    if mix is not None:
+        eng.seq[0]["mix_lam"] = np.asarray(mix[0], np.float64)
+        eng.seq[0]["mix_logw"] = np.tile(np.log(np.asarray(mix[1], np.float64)), (lags.shape[0], 1))
     eng.m = {0: lags[:, 0].copy()}
     eng.grid = grid
     eng._x = {(0, 0): x}
     eng.zp = types.SimpleNamespace(etas=np.array([[eta]]), M=32)
     eng.cat = types.SimpleNamespace(index=np.array([0]))
-    eng.stats = {"latent_factors": 0}
+    eng.stats = {"latent_factors": 0, "mix_reweights": 0, "gibbs_sweeps": 0}
     return eng
 
 
-def _snapshot(x, fg, lags, u, sig_n):
+def _snapshot(x, fg, lags, u, sig_n, mix=None):
     """The gauge's snapshot as StationInt makes it: log L at 33 Lobatto nodes of the prior interval, and the shifts'
     best totals."""
     xn = INT.cheb_level(33)[0]
@@ -295,20 +299,22 @@ def _snapshot(x, fg, lags, u, sig_n):
     T = Dz.arrival_index(X)
     taus = Dz.tau_support(P, float(x.size))
     po: dict = {}
+    mx = None if mix is None else (np.asarray(mix[0]), np.tile(np.log(np.asarray(mix[1])), (lags.shape[0], 1)))
     inc = Dz.station_loglik(X, T, P, lags, np.ones(1), u, sig_n, taus, Dz.tau_logpmf(P, T, taus),
-                            prune_nats=INT.KF_PRUNE, pairs_out=po)
+                            prune_nats=INT.KF_PRUNE, pairs_out=po, mix=mx)
     tt = np.full(taus.size, -np.inf)
     np.maximum.at(tt, po["ss"], po["tot"])
     ok = np.isfinite(tt)
     return {"c": c, "L": L, "f": inc.sum(axis=1), "taus": taus[ok], "tau_tot": tt[ok]}
 
 
-@pytest.mark.parametrize("case", [0, 1])
-def test_zone_predictive_against_brute_force(case):
+@pytest.mark.parametrize("case,totals", [(0, True), (1, True), (0, False), (1, False)])
+def test_zone_predictive_against_brute_force(case, totals):
     """Amendment 1's pre-registered test, reduced in size (the 10^5-draw run is in docs/v2/oracle.md): P(H2 >= 0.3 m),
     P(Z >= 1 m), P(Z >= 3 m) and P(T_end within 90 min) of the zone outcome, from the world's own draw / apply (the
     brute force, importance-weighted by the gauge data), against the oracle's prior draws (no data) and its
-    conditional draws (data to a few minutes after the arrival)."""
+    conditional draws (data to a few minutes after the arrival). ``totals`` False: the snapshot carries no shift
+    totals (v2-oracle-0.7 off a mark), so every shift of the support is screened by its exact likelihood."""
     K, (T0, AMP, PER), fg = 1000, ((60, 0.45, 18.0), (80, 1.1, 25.0))[case], 1.2
     x = wave(K, T0, AMP, PER)
     eta = 60.0 * T0
@@ -340,16 +346,85 @@ def test_zone_predictive_against_brute_force(case):
     pb = (w[:, None] * ow).sum(0)
     seb = np.sqrt(((w[:, None] ** 2) * (ow - pb[None, :]) ** 2).sum(0))
     snap = _snapshot(x, fg, lags, u, sig_n)
+    if not totals:
+        snap = {k: v for k, v in snap.items() if k in ("c", "L", "f")}
     reps = []
     for rep in range(24):
         eng = _engine(x, eta, fg, lags, u, sig_n, 100 * case + rep)
-        Sc, ka, lab = eng._cond_series(0, 0, int(t_obs), snap, 256)
-        assert Sc.shape[0] == 256 and lab.size == 256
+        Sc, ka, lab, lw = eng._cond_series(0, 0, int(t_obs), snap, 256)
+        assert Sc.shape[0] == 256 and lab.size == 256 and lw is None
         reps.append(_outcomes(Sc[:, :k1 - ka + 1], ka, eta, T0).mean(0))
     reps = np.array(reps)
     pc = reps.mean(0)
     sec = reps.std(0, ddof=1) / math.sqrt(len(reps))
     assert np.all(np.abs(pc - pb) <= 4.0 * np.sqrt(seb ** 2 + sec ** 2) + 1e-3)
+
+
+MIX = ([1.0, 4.0, 30.0], [0.9, 0.08, 0.02])
+
+
+@pytest.mark.parametrize("case,totals,mode", [(0, True, "is"), (1, False, "is"), (0, True, "var"), (1, False, "var"),
+                                              (0, True, "gibbs"), (1, False, "gibbs")])
+def test_zone_predictive_with_the_noise_mixture_against_brute_force(case, totals, mode, monkeypatch):
+    """v2-oracle-0.8: as the test above with the gauge noise a Gaussian scale mixture (MIX) and two outliers in the
+    data (one before the signal, one in the wave): the brute force weights the world's draws by the mixture
+    likelihood; the oracle's conditional draws come from the Gaussian conditional with the EM sds
+    (``ZoneEngine._cond_series``), its snapshot from the assumed-density filter. "is": they carry importance
+    weights against the mixture (MIX_IS, exact); "var" (0.8): equal weights, the variational approximation, held here
+    to the same tolerance; "gibbs" (MIX_GIBBS): a Gibbs chain per eps stratum over the scale indicators, the shift and
+    the latent (exact given eps in the limit)."""
+    monkeypatch.setattr(INT, "MIX_IS", mode == "is")
+    monkeypatch.setattr(INT, "MIX_GIBBS", mode == "gibbs")
+    lam, wm = np.asarray(MIX[0]), np.asarray(MIX[1])
+    K, (T0, AMP, PER), fg = 1000, ((60, 0.45, 18.0), (80, 1.1, 25.0))[case], 1.2
+    x = wave(K, T0, AMP, PER)
+    eta = 60.0 * T0
+    _, k1 = ZI.zone_window(eta)
+    rng = np.random.default_rng(31 + case)
+    N = 40_000
+    Y = np.empty((N, K))
+    for i in range(N):
+        Y[i] = fg * math.exp(SIG_EPS * rng.standard_normal()) * Dz.apply(x, Dz.draw(rng, x, P))
+    ow = _outcomes(Y[:, :k1 + 1], 0, eta, T0)
+    sig_n = (0.15, 0.25)[case]
+    obs = fg * math.exp(SIG_EPS * rng.standard_normal()) * Dz.apply(x, Dz.draw(rng, x, P)) + \
+        sig_n * rng.standard_normal(K)
+    t_obs = T0 + 4
+    obs[T0 - 10] += 12.0 * sig_n                              # an outlier before the signal
+    obs[T0 + 2] -= 9.0 * sig_n                                # and one in the wave
+    ks = np.arange(0, t_obs + 1)
+    lags = ks[:, None]
+    u = obs[ks]
+    r = u[None, :] - Y[:, ks]
+    lw = INT.mix_loglik(r, np.full(r.shape, sig_n), lam, np.log(wm)).sum(axis=1)
+    w = np.exp(lw - lw.max())
+    w /= w.sum()
+    assert 1.0 / float((w * w).sum()) > 1500
+    pb = (w[:, None] * ow).sum(0)
+    seb = np.sqrt(((w[:, None] ** 2) * (ow - pb[None, :]) ** 2).sum(0))
+    snap = _snapshot(x, fg, lags, u, sig_n, MIX)
+    if not totals:
+        snap = {k: v for k, v in snap.items() if k in ("c", "L", "f")}
+    reps, ess = [], []
+    for rep in range(24):
+        eng = _engine(x, eta, fg, lags, u, sig_n, 300 * case + rep, MIX)
+        Sc, ka, lab, lwc = eng._cond_series(0, 0, int(t_obs), snap, 256)
+        assert Sc.shape[0] == 256 and lab.size == 256
+        if mode != "is":
+            assert lwc is None
+            lwc = np.zeros(256)
+        assert lwc.shape == (256,)
+        wc = np.exp(lwc - lwc.max())
+        wc /= wc.sum()
+        ess.append(1.0 / float((wc * wc).sum()))
+        reps.append((wc[:, None] * _outcomes(Sc[:, :k1 - ka + 1], ka, eta, T0)).sum(0))
+    assert eng.stats["mix_reweights"] >= 1                     # the outliers were flagged
+    assert (eng.stats["gibbs_sweeps"] > 0) == (mode == "gibbs")
+    assert np.median(ess) > 64                                 # the proposal is not degenerate
+    reps = np.array(reps)
+    pc = reps.mean(0)
+    sec = reps.std(0, ddof=1) / math.sqrt(len(reps))
+    assert np.all(np.abs(pc - pb) <= 4.0 * np.sqrt(seb ** 2 + sec ** 2) + 2e-3)
 
 
 # ------------------------------------------------------------------ draw sets settle only when nothing can move
@@ -369,6 +444,78 @@ def test_draw_sets_settle_only_after_the_window_for_conditional_draws():
     mixed = fl.copy()
     mixed[0] = 3
     assert not INT.DrawSet("cond", 50, mixed, tz, te, S, 0, 3, 500).settled(600.0)
+
+
+# ------------------------------------------------------------------ v2-oracle-0.7: refreshes at any minute
+
+def test_oracle_version_labels():
+    assert INT.oracle_version(True, True, True) == INT.VERSION == "v2-oracle-0.8"
+    with pytest.raises(ValueError):
+        INT.oracle_version(True, False, True)
+    assert INT.oracle_version(True, True) == INT.VERSION_NO_MIX == "v2-oracle-0.8-no-mix"
+    assert INT.oracle_version(True, False) == INT.VERSION_MARKS == "v2-oracle-0.8-marks"
+    assert INT.oracle_version(False, False) == INT.VERSION_NO_TE == "v2-oracle-0.8-no-te"
+    with pytest.raises(ValueError):
+        INT.oracle_version(False, True)
+    # the default run is 0.8
+    assert INT.oracle_version(INT.DART_TE, INT.REFRESH_ANY, INT.GAUGE_MIX) == INT.VERSION
+    assert INT.zone_draws() == INT.ZONE_DRAWS_0_8
+
+
+@pytest.mark.parametrize("gibbs,is_,mode", [(True, False, "gibbs"), (False, True, "is"), (False, False, "variational")])
+def test_oracle_version_names_other_zone_draws(gibbs, is_, mode, monkeypatch):
+    """A run whose conditional draws are not the release's carries their mode in the label (and only with the
+    mixture: the Gaussian variants have no such draws)."""
+    monkeypatch.setattr(INT, "MIX_GIBBS", gibbs)
+    monkeypatch.setattr(INT, "MIX_IS", is_)
+    assert INT.zone_draws() == mode
+    want = INT.VERSION if mode == INT.ZONE_DRAWS_0_8 else f"{INT.VERSION}-{INT.ZONE_DRAWS_TAG[mode]}"
+    assert INT.oracle_version(True, True, True) == want
+    assert INT.oracle_version(True, True) == INT.VERSION_NO_MIX
+
+
+def _gauge_seq(rng, n_in: int, K: int, sig: float = 0.05):
+    k = np.sort(rng.choice(np.arange(5, K), size=n_in, replace=False))
+    lags = np.stack([k, k - 1], axis=1)
+    return {"lags_k": lags, "coef": np.tile([1.0, -0.4], (n_in, 1)), "u": rng.normal(0, 0.2, n_in),
+            "sigma": np.full(n_in, sig)}
+
+
+def test_running_ess_equals_the_tables_weights():
+    """DrawSet.ess_at (the 0.7 check at every minute, a running sum) is the ESS of weights_at (the tables' weights)
+    at every minute, for a prior set (from innovation 0) and a conditional one (from its own), and leaves the
+    tables' state alone."""
+    rng = np.random.default_rng(7)
+    K, M = 400, 64
+    seq = _gauge_seq(rng, 300, K)
+    fl = np.zeros(M, np.uint8)
+    tz = np.zeros(M, np.int64)
+    te = np.zeros((M, 3), np.int64)
+    for kind, i0, ka in (("prior", 0, 0), ("cond", 120, 30)):
+        S = rng.normal(0, 0.2, (M, K - ka - 50))                  # innovations past hi are left out of both
+        ds = INT.DrawSet(kind, -1 if kind == "prior" else 100, fl, tz, te, S, ka, i0, 200)
+        for li in (i0 - 1, i0, i0 + 3, i0 + 3, i0 + 40, 299):
+            w = ds.weights_at(seq, np.array([max(li, i0 - 1)]))[:, 0]
+            assert abs(ds.ess_at(seq, max(li, i0 - 1)) - 1.0 / float((w * w).sum())) < 1e-9 * M
+        assert ds.i_done == i0 and np.all(ds.logw == 0.0)
+
+
+def test_closed_segment_keeps_its_weights_and_drops_its_series():
+    rng = np.random.default_rng(8)
+    K, M = 300, 32
+    seq = _gauge_seq(rng, 200, K)
+    eng = object.__new__(INT.ZoneEngine)
+    eng.seq = {0: seq}
+    eng.m = {0: np.sort(rng.choice(np.arange(10, 280), size=200))}   # the column each innovation becomes visible
+    S = rng.normal(0, 0.2, (M, K))
+    ds = INT.DrawSet("prior", -1, np.zeros(M, np.uint8), np.zeros(M, np.int64), np.zeros((M, 3), np.int64), S, 0, 0,
+                     200)
+    li = np.searchsorted(eng.m[0], np.arange(40, 90), side="right") - 1
+    want = ds.weights_at(seq, np.maximum(li, -1))
+    seg = [40, 90, ds, None]
+    eng._close(0, seg)
+    assert np.array_equal(seg[3], want) and seg[3].shape == (M, 50)
+    assert ds.S is None
 
 
 # ------------------------------------------------------------------ the generator's despiker

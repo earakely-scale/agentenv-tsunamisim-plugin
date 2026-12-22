@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 
 import numpy as np
@@ -416,6 +417,31 @@ def test_season_config_pins_the_dart_tide_error():
         assert cfg.to_json() == d
 
 
+def test_season_config_pins_the_refreshes_at_any_minute():
+    """v2-oracle-0.7 is a season's choice too: on, season.json says so; off, the key is left out, so a season begun
+    before 0.7 (no key) resumes only with --no-refresh-any (as 0.6)."""
+    G = T.load_script("v2_generate_season")
+    base = {"season": "s", "seed": 1, "n": 2, "catalogue": "c.npz", "store": "g.npz", "dart_te": True}
+    on, off = G.SeasonConfig(**base, refresh_any=True).to_json(), G.SeasonConfig(**base).to_json()
+    assert on["refresh_any"] is True and "refresh_any" not in off
+    for d in (on, off):
+        cfg = G.SeasonConfig(**{k: v for k, v in d.items() if k != "generator_version"}, out="x")
+        assert cfg.to_json() == d
+
+
+def test_season_config_pins_the_gauge_noise_mixture():
+    """v2-oracle-0.8 likewise: on, season.json says so; off, the key is left out (a season begun before 0.8 resumes
+    only with --no-gauge-mix, as 0.7)."""
+    G = T.load_script("v2_generate_season")
+    base = {"season": "s", "seed": 1, "n": 2, "catalogue": "c.npz", "store": "g.npz", "dart_te": True,
+            "refresh_any": True}
+    on, off = G.SeasonConfig(**base, gauge_mix=True).to_json(), G.SeasonConfig(**base).to_json()
+    assert on["gauge_mix"] is True and "gauge_mix" not in off
+    for d in (on, off):
+        cfg = G.SeasonConfig(**{k: v for k, v in d.items() if k != "generator_version"}, out="x")
+        assert cfg.to_json() == d
+
+
 def test_season_label_catalogue_truth_is_the_design(toy, tmp_path):
     """Decision 15 (approved) made catalogue truth the design: a season generated without --dry-run is "season" in
     either truth mode, with no DEBUG label and a gate note on the season as generated; DRY RUN stays for dry runs."""
@@ -437,6 +463,68 @@ def test_season_label_catalogue_truth_is_the_design(toy, tmp_path):
     assert out["gate"]["note"] == "on the season as generated"
     assert "DEBUG" not in json.dumps(out)
     assert "catalogue mode" in out["oracle_quality"]["se_certificate"]["note"]
+
+
+def test_report_late_p_hit_is_test_3s_statistic(toy, tmp_path):
+    """report's late_p_hit (v2-season-report-4): per episode, the sum over zones of p - hit at 720, 1,080 and
+    1,439 min by threshold, split by whether the zone's truth gauge has a stream this episode; the season mean with
+    the episode-cluster se; reported with no pass/fail."""
+    import shutil
+
+    rep = T.load_script("v2_season_report")
+    sd = tmp_path / "s"
+    shutil.copytree(toy["cfg"].dir, sd)
+    rep.play(sd, ("R0", "bayes"), 1, {"forecast_module": STUB_FORECAST})
+    out = rep.report(sd)
+    lp = out["late_p_hit"]
+    assert out["report_version"] == "v2-season-report-4"
+    assert lp["minutes"] == [720, 1080, 1439] and lp["thresholds_m"] == [0.3, 1.0, 3.0]
+    assert lp["n_episodes"] == N_EP
+
+    def keys(o):
+        return set(o) | set().union(*(keys(v) for v in o.values())) if isinstance(o, dict) else \
+            set().union(*(keys(v) for v in o)) if isinstance(o, list) else set()
+    assert "pass" not in keys(lp)                                 # a reported statistic: no pass/fail
+    root = sd / "root"
+    zones = D.load_zones(root)
+    direct = []
+    for r in toy["man"]["episodes"]:
+        res = O.read_result(sd / r["oracle"]["path"])
+        truth = D.load_truth(root, r["episode_id"])
+        hits = O.truth_hits(truth, res.zone_ids, res.horizon).astype(float)
+        t = np.rint((res.t_grid - res.origin) / 60.0)
+        gid = {q["sid"].split(":", 1)[1] for q in res.meta["streams"] if q["kind"] == "gauge"}
+        has = np.array([bool(z["gauges"]) and str(z["gauges"][0]) in gid for z in zones])
+        p = np.asarray(res.tables["p"], np.float64)
+        d = [[float((p[has, k, int(np.argmin(np.abs(t - m)))] - hits[has, k]).sum()) for m in (720, 1080, 1439)]
+             for k in range(3)]
+        tt = rep.p_hit_terms(res, truth, zones)
+        assert np.allclose(tt["gauge_unweighted"], d)
+        assert np.allclose(np.add(tt["gauge_unweighted"], tt["no_gauge_unweighted"]), tt["all_unweighted"])
+        assert tt["hits"] == hits.sum(axis=0).tolist()
+        direct.append(d)
+    a = np.array(direct)                                          # [episode, threshold, minute]
+    for k in range(3):
+        for j in range(3):
+            st = lp["gauge_unweighted"][k][j]
+            assert st["n"] == N_EP and st["mean"] == pytest.approx(a[:, k, j].mean())
+            assert st["se"] == pytest.approx(a[:, k, j].std(ddof=1) / math.sqrt(N_EP))
+    with pytest.raises(ValueError, match="truth"):
+        rep.p_hit_terms(res, None, zones)
+
+
+def test_pool_p_hit_cluster_se_and_minutes_off_the_grid():
+    rep = T.load_script("v2_season_report")
+    keys = ("gauge_unweighted", "gauge_M", "no_gauge_unweighted", "no_gauge_M", "all_unweighted", "all_M")
+    terms = [{"hits": [h, 0, 0], "hits_gauge": [h, 0, 0], "n_gauge_zones": 2,
+              **{k: [[x, None, None], [0.0, None, None], [0.0, None, None]] for k in keys}}
+             for x, h in ((1.0, 1), (3.0, 2))]
+    out = rep.pool_p_hit(terms)
+    s = out["gauge_unweighted"][0][0]
+    assert s["n"] == 2 and s["mean"] == 2.0 and s["se"] == pytest.approx(1.0) and s["z"] == pytest.approx(2.0)
+    assert out["gauge_unweighted"][0][1] == {"n": 0, "mean": None, "se": None, "z": None}
+    assert out["hits_per_episode"] == [1.5, 0.0, 0.0] and out["n_gauge_zones_mean"] == 2.0
+    assert rep.pool_p_hit([])["n_episodes"] == 0
 
 
 def _catalogue_copy(toy, path: Path, **meta) -> Path:
@@ -508,3 +596,38 @@ def test_receivers_and_site_factors_follow_the_store(toy, tmp_path):
     c4 = _catalogue_copy(toy, tmp_path / "c4.npz", site_grid="pacific_4m")
     with pytest.raises(SystemExit, match="site factors of grid pacific_4m"):
         gen.Physics(replace(toy["cfg"], catalogue=str(c4)))
+
+
+def test_label_adds_the_tables_the_generator_would_have_written(toy, monkeypatch):
+    """Episodes built with V2_SKIP_ORACLE=1 and labelled later carry the same oracle files as episodes built with
+    the oracle inline; each manifest row differs only by the ``labelled`` record. Episodes not built yet are skipped,
+    labelled ones are left alone, and inputs that differ from season.json's are refused."""
+    gen = toy["gen"]
+    out = toy["tmp"] / "skip_then_label"
+    cfg = T.season_config(gen, toy["tmp"], toy["tmp"] / "cat.npz", toy["store"], out=str(out))
+    monkeypatch.setenv("V2_SKIP_ORACLE", "1")
+    gen.generate(cfg, 0, 2, 1, pool=toy["pool"])
+    rows = {p.name: json.loads(p.read_text()) for p in (out / "manifest.d").glob("*.json")}
+    assert len(rows) == 2 and all(r["oracle"] is None for r in rows.values())
+    assert not (out / "oracle").exists()
+    assert gen.label(out, 0, N_EP) == [gen.episode_id(cfg.season, cfg.seed, i) for i in (0, 1)]   # 2 not built
+    assert os.environ.get("V2_SKIP_ORACLE") == "1"                 # label does not leave the switch changed
+    sd = toy["cfg"].dir
+    for i in (0, 1):
+        eid = gen.episode_id(cfg.season, cfg.seed, i)
+        assert (out / "oracle" / f"{eid}.npz").read_bytes() == (sd / "oracle" / f"{eid}.npz").read_bytes()
+        a = json.loads((out / "manifest.d" / f"{eid}.json").read_text())
+        b = json.loads((sd / "manifest.d" / f"{eid}.json").read_text())
+        lab = a["oracle"].pop("labelled")
+        assert a == b
+        assert lab == {"generator_version": gen.GENERATOR_VERSION,
+                       "oracle_version": O.read_result(out / "oracle" / f"{eid}.npz").meta.get("oracle_version")}
+        assert json.loads((out / "timing" / f"{eid}.json").read_text())["labelled"] is True
+    before = {p.name: p.read_bytes() for p in (out / "manifest.d").glob("*.json")}
+    assert gen.label(out, 0, N_EP) == []                           # nothing left to label
+    assert before == {p.name: p.read_bytes() for p in (out / "manifest.d").glob("*.json")}
+    sj = json.loads((out / "season.json").read_text())
+    sj["input_sha256"]["catalogue"] = "0" * 64
+    (out / "season.json").write_text(json.dumps(sj))
+    with pytest.raises(SystemExit, match=r"inputs differ from season.json's: \['catalogue'\]"):
+        gen.label(out, 0, N_EP)
