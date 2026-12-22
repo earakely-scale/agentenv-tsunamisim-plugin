@@ -54,7 +54,9 @@ real days after the origin have heavy tails (steps, blocks, a wider core) that t
 (assumed-density filtering, ``discrepancy.station_loglik``); a draw set's likelihood uses the mixture density of the
 draw's residual. A conditional refresh draws the latent from a Gaussian proposal whose innovation sd is inflated where
 the data's residual is outlying (EM responsibilities at the mode, a variational posterior), with equal weights. The
-exact alternative, importance weights against the mixture (MIX_IS), collapses over a day of innovations.
+exact alternative, importance weights against the mixture (MIX_IS), collapses over a day of innovations. MIX_GIBBS
+draws them instead from a Gibbs chain over the scale indicators, the shift (a Metropolis-Hastings step) and the latent,
+exact given eps in the limit of the chain.
 
 numpy/scipy only.
 """
@@ -118,8 +120,9 @@ MIX_IS = False                # True: a conditional refresh's draws carry import
                               # back); False (0.8): equal weights, the draws from the Gaussian conditional with the EM
                               # sds (docs/v2/oracle.md, "v2-oracle-0.8")
 MIX_GIBBS = False             # True: a conditional refresh's draws come from a Gibbs chain per eps stratum over the
-                              # mixture's scale indicators, the shift and the latent (exact given eps in the limit; the
-                              # reference for the variational draws, docs/v2/oracle.md, "v2-oracle-0.8")
+                              # mixture's scale indicators, the shift (a Metropolis-Hastings step) and the latent (exact
+                              # given eps in the limit; the reference for the variational draws, docs/v2/oracle.md,
+                              # "v2-oracle-0.8")
 MIX_GIBBS_BURN = 3            # its burn-in sweeps per stratum (each later sweep gives one draw)
 
 
@@ -1233,7 +1236,8 @@ class ZoneEngine:
         self.topup: dict[tuple[int, int], tuple] = {}   # (row, zone) -> static top-up outcomes (fl, tz, te)
         self.stats = {"cond_sets": 0, "prior_sets": 0, "topups": 0, "draws": 0, "truth_calls": 0,
                       "latent_factors": 0, "refresh_skipped_settled": 0, "refresh_skipped_ess": 0, "refresh_any": 0,
-                      "refresh_no_snapshot": 0, "mix_reweights": 0, "gibbs_sweeps": 0, "ess0_min": None, "sets_s": 0.0, "truth_s": 0.0, "tables_s": 0.0,
+                      "refresh_no_snapshot": 0, "mix_reweights": 0, "gibbs_sweeps": 0, "gibbs_mh_accept": 0,
+                      "ess0_min": None, "sets_s": 0.0, "truth_s": 0.0, "tables_s": 0.0,
                       "ess_min_cond": None, "p_se_max": 0.0, "tail_rows": 0, "tail_se_max": 0.0}
         self.look = max(1, Dz.ENV_HALF) if p.residual_on() else 1
         self.tau_min = int(Dz.tau_support(p, float(self.K)).min())
@@ -1447,32 +1451,60 @@ class ZoneEngine:
         return cur
 
     def _gibbs_draws(self, gls: dict, taus: np.ndarray, lpt: np.ndarray, a: float, m: int,
-                     rng: np.random.Generator, sig: np.ndarray, lam: np.ndarray, lwm: np.ndarray) -> np.ndarray:
-        """v2-oracle-0.8 with MIX_GIBBS: m draws of the latent's series [m, n_out] at signal scale a from a blocked
-        Gibbs chain on (indicators c, shift, latent): given c each innovation is Gaussian with sd lam_c sigma, the
-        shift is drawn from its exact posterior given c (the latent integrated, ``GaugeLatent.factor``) and the
-        latent from its Gaussian conditional; then each c_i from its posterior given the draw's residual. The chain
-        starts from the gls' current sds (the EM's, or the previous stratum's state) and gives one draw per sweep
-        after MIX_GIBBS_BURN sweeps."""
+                     rng: np.random.Generator, sig: np.ndarray, lam: np.ndarray, lwm: np.ndarray,
+                     q: np.ndarray | None = None) -> np.ndarray:
+        """v2-oracle-0.8 with MIX_GIBBS: m draws of the latent's series [m, n_out] at signal scale a from a Gibbs
+        chain on (indicators c, shift, latent): given c each innovation is Gaussian with sd lam_c sigma. Each sweep:
+        the shift by an independence Metropolis-Hastings step on its posterior given c (the latent integrated,
+        ``GaugeLatent.factor``), proposed from q over ``taus`` (the caller's shift posterior at this scale under the
+        chain's start; all shifts' factors are then not needed); the latent from its Gaussian conditional given the
+        shift and c; each c_i from its posterior given the draw's residual. Exact in the limit of the chain (each step
+        leaves the posterior invariant). The chain starts from the gls' current sds (the EM's, or the previous
+        stratum's state) and gives one draw per sweep after MIX_GIBBS_BURN sweeps; a latent is reweighted only when
+        its shift is visited (stats "gibbs_mh_accept" counts accepted moves)."""
         lw_lam = np.log(lam)
+        if q is None:
+            q = np.full(taus.size, 1.0 / taus.size)
+        lq = np.log(np.maximum(q, 1e-300))
+        cur_s = None                              # the chain's sds (None: the gls' own, as handed over)
+        stamp = {int(t): 0 for t in taus}
+        ver = 0
+        facs: dict = {}
+
+        def fac(j):
+            t = int(taus[j])
+            if stamp[t] != ver:
+                gls[t].reweight(cur_s)
+                stamp[t] = ver
+                facs.pop(t, None)
+            if t not in facs:
+                facs[t] = gls[t].factor(a)
+                self.stats["latent_factors"] += 1
+            return facs[t]
+
+        j = int(rng.choice(taus.size, p=q))
         out = []
         for sweep in range(MIX_GIBBS_BURN + m):
-            facs = {int(t): gls[int(t)].factor(a) for t in taus}
-            self.stats["latent_factors"] += len(facs)
-            ll = np.array([facs[int(t)]["loglik"] for t in taus]) + lpt
-            pt = np.exp(ll - ll.max())
-            pt /= pt.sum()
-            t = int(taus[int(rng.choice(taus.size, p=pt))])
-            xs, res = gls[t].draw(rng, facs[t], 1, a=a)
+            if taus.size > 1:
+                k = int(rng.choice(taus.size, p=q))
+                if k != j:
+                    lr = (fac(k)["loglik"] + lpt[k] - lq[k]) - (fac(j)["loglik"] + lpt[j] - lq[j])
+                    if math.log(max(rng.random(), 1e-300)) < lr:
+                        j = k
+                        self.stats["gibbs_mh_accept"] = self.stats.get("gibbs_mh_accept", 0) + 1
+            xs, res = gls[int(taus[j])].draw(rng, fac(j), 1, a=a)
             lc = lwm - lw_lam[None, :] - 0.5 * (res[0][:, None] / (sig[:, None] * lam[None, :])) ** 2
             pc = np.exp(lc - lc.max(axis=1, keepdims=True))
             pc /= pc.sum(axis=1, keepdims=True)
             c = (rng.random(pc.shape[0])[:, None] > np.cumsum(pc, axis=1)[:, :-1]).sum(axis=1)
-            for gl in gls.values():
-                gl.reweight(sig * lam[c])
+            cur_s = sig * lam[c]
+            ver += 1
             self.stats["gibbs_sweeps"] += 1
             if sweep >= MIX_GIBBS_BURN:
                 out.append(xs[0])
+        for t, v in stamp.items():                # (the next stratum starts from this chain's state)
+            if v != ver:
+                gls[t].reweight(cur_s)
         return np.array(out).reshape(m, -1)
 
     def _cond_series(self, r: int, z: int, col: int, snap: dict,
@@ -1549,7 +1581,7 @@ class ZoneEngine:
             pt /= pt.sum()
             if mix and MIX_GIBBS:
                 if m_k:
-                    S_parts.append(a * self._gibbs_draws(gls, taus, lpt, a, m_k, rng, sig, lam, lwm))
+                    S_parts.append(a * self._gibbs_draws(gls, taus, lpt, a, m_k, rng, sig, lam, lwm, pt))
                     lab.append(np.full(m_k, kst, np.int64))
                 continue
             cnt = rng.multinomial(m_k, pt)
