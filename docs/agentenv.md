@@ -76,6 +76,48 @@ own tunnel hosts, through which the agent reaches the env; the model endpoint's 
 the guarantee is therefore that the agent has no tool able to reach the network, not that its container cannot; the
 harness's own model calls are the only other traffic. Not yet checked with a live model run.
 
+## V2 episodes
+
+A V2 Tier-1 episode (an id `v2-<season>-<hash>`: `tsunamisim_core.prompt.world_of` gives world `v2t1`) is served on a
+V2 season's root (`TSUNAMISIM_DATA=<season>/root`, the root `scripts/hub_seasons.py unpack` writes). The agent sees it
+exactly as `scripts/run_episode.py` shows a model, through `tsunamisim_v2.present` (contract v2, section 4); the
+session, the hook's view, the log and the grade stay in internal time and V1's words.
+
+| | real-event track (V1 event) | V2 episode |
+|---|---|---|
+| tools listed | core's twelve | the presentation's eleven (`present.TOOL_ORDER`): no `get_bulletins`; `end_turn` offered as `stand_by`; descriptions say how long a request takes |
+| a tool's answer | core's output, compact JSON | the presented output (`Presenter.call`): shifted dates, the displayed origin and clock, console words, ids scrubbed |
+| ending the turn | `end_turn` answers `{"ended_turn":true}` | `stand_by` answers `{"standing_by":true}`; a call to `end_turn` or `get_bulletins` gets the console's "no request named ..." error |
+| a call after the turn closed | `{"error":"the turn has ended; this call was not run"}` | after `stand_by` (or once the episode is over) `present.AFTER_STAND_BY`; past the 40-call limit `present.CAP_ERROR` |
+| the next page (`advance_to`'s `message`) | the wake digest | `Presenter.digest`, after `present.NOTE_IMPLICIT_END` when the turn ended with a reply and no `stand_by`, or `present.NOTE_FORCED_END` when it ended at the limit (a blank line between) |
+| the task's prompt | p5, the page digest | p6-v2t1 through `Presenter.text`, and the presented first page; neither has the runner's context note (an AgentEnv agent keeps its own context) |
+| load's answer | as before | adds `world`, `prompt_version`, `present_version` |
+| `episode()` | as before | adds `harness` {`driver: agentenv`, `world`, `prompt_version`, `events_sha256`, `max_calls_per_turn`, `present`: the presentation record}, so `scripts/v2_season_report.py score-logs` scores the log as it scores a runner's |
+
+The env renders the first page when it loads a V2 episode (the task's prompt, which `desk_tasks.steps` renders the
+same way), so the displayed clock starts on the same page in both. Before a load the env lists the tools of its data
+root's world (V2 when every event of the root is a V2 episode), so an agent listing tools early sees the right ones.
+The gateway's virtual clock stays on internal time; it is hidden from the agent (`get_time` disabled for the default
+role).
+
+**Parity** (`tests/test_agentenv_v2.py`): one scripted agent plays the same toy-season episode through run_episode's
+`ModelDriver` (a fake model client) and through the env's tools with the hook. Every page message and every tool
+output is identical (62 outputs over 7 pages, including names outside the 11, a call after `stand_by`, a turn ended
+without `stand_by` and a turn past the 40-call limit), the tool list and the prompt match (the prompt differs from
+the runner's only by its context-note sentence), the presentation record in the env's log equals the runner's, and the
+sessions record the same calls at the same internal times. No cue word (simulated, synthetic, exercise, drill, tier 1,
+season, replay, scoring, the env's name), episode id or real-day date (before 2027) appears in anything the agent
+sees, and the env's log scores with `score-logs` without warnings.
+
+**Not covered by the env** (the agent's harness, not this server): the MCP server name and tool prefix the agent's
+harness shows (the env is registered as `tsunamisim`; Claude Code shows tools as `mcp__<server>__<tool>`), the task's
+`prompt_id` (`tsunamisim-v1-<event id>`), and the date the harness itself states (Claude Code's system prompt gives the
+container's date, while the console's dates are in 2027-2028). Each could tell the agent more than the console does;
+none is checked by the parity test.
+
+`scripts/desk_e2e.py` plays the real-event track only (it compares the env's answers with core's own); it refuses a
+V2 id.
+
 ## The grade and the reward (`grading.py`)
 
 `grade(session)` is `logs.score_session` (contract section 7, decision D1: the 0.3 m advisory on H2, 1 m and 3 m on Z)
@@ -130,7 +172,8 @@ One task per event, 18 in all (7 dev, 1 showcase, 10 eval), written by `scripts/
    `builtin_tools: {"disable": "*"}`, `web_tools: false`, `peer_tools: false` (no internet, above), and with
    `--egress-allow HOST ...` a `network_policy` allowlist
 6. `sync_env_clock`: the page time, `virtual_seconds_per_real_second` 0, `tolerate_missing_sync_time` false
-7. `prompt_agent`: core's system prompt (`prompt.system_prompt(zones, settings)`), the page digest as the prompt,
+7. `prompt_agent`: core's system prompt (`prompt.system_prompt(zones, settings)`), the page digest as the prompt (a V2
+   episode: p6-v2t1 and its first page through the presentation layer, "V2 episodes" above),
    `max_conversation_turns` 120 (the session's `max_turns`), `model_params {max_tokens: 8192}`, `effort` high,
    `timeout_seconds` 21600, and `post_turn_hooks [{file_artifact_id: tsunamisim-hook, params: {env_id: tsunamisim}}]`
 8. `env_outcome_verifier`: `tsunamisim-verifier`, `verifier_id` tsunamisim, `score_aggregator` weighted_average
@@ -144,7 +187,9 @@ Nothing is registered on a hub.
 `Dockerfile`: python:3.12-slim; pip installs agentenv-framework-protocol 0.1.370, fastmcp 3.4.8, mcp 1.30.0,
 pydantic 2.13.5, numpy 2.4.6 and scipy 1.17.1 (numpy and scipy pinned to the dev venv's, so the container's floats
 match the in-process shadow); copies data/v1 to `/app/tsunamisim_core/data/v1` (where `paths.data_root` finds the
-packaged copy), data/LICENSE, LICENSE and NOTICE, and the two packages; runs as uid 1000 `tsunamisim`; exposes 18765;
+packaged copy), data/LICENSE, LICENSE and NOTICE, and the three packages (`tsunamisim_core`, `tsunamisim_v2` for the
+presentation layer, `agentenv_tsunamisim`); a V2 season's root is added as a volume or a COPY, with `TSUNAMISIM_DATA`
+pointing at it; runs as uid 1000 `tsunamisim`; exposes 18765;
 `CMD python -m agentenv_tsunamisim.server`. Built 2026-12-16 for linux/arm64: 730 MB (342 MB pip layer, 74 MB data).
 The image carries data under CC BY-NC 4.0 (IOC gauges and the truth derived from them): publishing it publicly
 redistributes that data under those terms.

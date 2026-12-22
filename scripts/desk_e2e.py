@@ -146,6 +146,9 @@ def main() -> None:
     parser.add_argument("--policy", choices=PLAYABLE, default="R3", help="the scripted reference policy")
     parser.add_argument("--out", type=Path, help="write the report here")
     args = parser.parse_args()
+    if args.event.startswith("v2-"):
+        sys.exit("desk_e2e plays the real-event track against core's outputs; a V2 episode's outputs go through the "
+                 "presentation layer (parity with run_episode: tests/test_agentenv_v2.py)")
     with tempfile.TemporaryDirectory() as tmp:
         desk_tasks.generate(Path(tmp), events=[args.event])
         report = asyncio.run(run(Path(tmp), args.event, args.policy))

@@ -20,8 +20,9 @@ from pathlib import Path
 
 from tsunamisim_core import data as D
 from tsunamisim_core import paths
-from tsunamisim_core.prompt import system_prompt
+from tsunamisim_core.prompt import system_prompt, world_of
 from tsunamisim_core.session import Session
+from tsunamisim_v2 import present as PRES
 
 from .server import ENV, HIDDEN, HOOK_ROLE, LOAD_URI, clock_iso
 
@@ -56,9 +57,16 @@ def network_policy(egress_allow: list[str] | None) -> dict | None:
 def steps(event_id: str, *, data_root: str | None = None, settings: dict | None = None,
           agent: str | None = None, egress_allow: list[str] | None = None) -> list[dict]:
     """The task for one event. ``settings`` are passed to the env's load as they are (the env refuses unknown keys);
-    ``egress_allow`` adds an egress allowlist to the agent's sandbox (``network_policy``)."""
+    ``egress_allow`` adds an egress allowlist to the agent's sandbox (``network_policy``). A V2 episode (world v2t1)
+    gets the V2 prompt and its first page as tsunamisim_v2.present shows them (the env renders the same page when it
+    loads the episode); the prompt has no per-turn-cap or context note, as for a V1 event."""
     s = Session(event_id, data_root, settings)
     page = s.wakes[0]
+    if world_of(event_id) == PRES.WORLD:
+        pres = PRES.Presenter(s)
+        system, prompt = pres.text(system_prompt(s.zones, s.settings, world=PRES.WORLD)), pres.digest(s, page)
+    else:
+        system, prompt = system_prompt(s.zones, s.settings), page["digest"]
     load_args = {"event_id": event_id} | ({"settings": settings} if settings else {})
     policy = network_policy(egress_allow)
     return [
@@ -74,7 +82,7 @@ def steps(event_id: str, *, data_root: str | None = None, settings: dict | None 
         {"id": "clock", "type": "sync_env_clock", "env_id": ENV, "virtual_time": clock_iso(page["t"]),
          "virtual_seconds_per_real_second": 0, "tolerate_missing_sync_time": False},
         {"id": "play", "type": "prompt_agent", "prompt_id": f"tsunamisim-v1-{event_id}",
-         "system_prompt": system_prompt(s.zones, s.settings), "prompt": page["digest"],
+         "system_prompt": system, "prompt": prompt,
          "max_conversation_turns": s.settings["max_turns"], "model_params": MODEL_PARAMS, "effort": EFFORT,
          "timeout_seconds": PLAY_SECONDS, "post_turn_hooks": [{"file_artifact_id": HOOK, "params": {"env_id": ENV}}]},
         {"id": "grade", "type": "env_outcome_verifier", "env_id": ENV, "file_artifact_id": VERIFIER,
@@ -89,7 +97,39 @@ def event_ids(data_root: str | None = None, splits: list[str] | None = None) -> 
             and paths.event_dir(root, e["event_id"]).exists()]
 
 
+V2_LICENCE = ("Data: the season's files keep their terms, listed per file in the dataset's files.jsonl.gz: simulated "
+              "events and solutions Apache-2.0; the simulated truth, the oracle tables and the derived files CC BY-NC "
+              "4.0 (derived in part from IOC data, DOI 10.14284/482); each gauge and DART record under its own "
+              "record's terms (real-day CO-OPS, IOC and NDBC records with a simulated signal added).")
+
+
+def readme_v2(rows: list[dict]) -> str:
+    """The README of a bundle of V2 Tier-1 episodes (simulated; the agent is not told)."""
+    lines = [
+        "# TsunamiSimEnv V2 tasks (simulated episodes)",
+        "",
+        ("Each task plays one episode of a V2 Tier-1 season on the `tsunamisim` env, with the season's root as the "
+         "env's data root (`TSUNAMISIM_DATA`). The earthquakes and tsunamis are SIMULATED: they never happened. The "
+         "agent is not told so (no eval awareness): the env shows it the episode through `tsunamisim_v2.present`, "
+         "as `scripts/run_episode.py` shows a model (11 tools, `end_turn` offered as `stand_by`, dates moved into "
+         "2027-2028, the displayed origin and clock, console words, no episode id). The hook, the clock, the hidden "
+         f"tools and `{VERIFIER}` work as for a real event; the reward is the same rule. A V2 episode is scored for "
+         "the leaderboard by regret against the oracle (`scripts/v2_season_report.py score-logs` on the episode "
+         "logs), not by this reward."),
+        "",
+        ("No internet for the agent, as for the real-event tasks. Written by `scripts/desk_tasks.py --data-root "
+         "<season>/root`."),
+        "",
+        "| task | event | split |",
+        "|---|---|---|",
+    ]
+    lines += [f"| `{r['event_id']}` | {r.get('name') or r.get('place') or ''} | {r['split']} |" for r in rows]
+    return "\n".join(lines + ["", V2_LICENCE, ""])
+
+
 def readme(rows: list[dict]) -> str:
+    if rows and all(world_of(r["event_id"]) == PRES.WORLD for r in rows):
+        return readme_v2(rows)
     lines = [
         "# TsunamiSimEnv V1 tasks",
         "",
