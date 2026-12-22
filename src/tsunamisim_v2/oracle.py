@@ -85,9 +85,10 @@ GAUGE_MIX_PATH = Path(__file__).resolve().parents[2] / "data" / "v2" / "realdays
 
 def gauge_mix_params(path: str | Path | None = None) -> dict:
     """The gauge noise mixture (``scripts/v2_fit_gauge_mix.py``'s output): lam [K], w_pre [K], bands_min [B],
-    classes_f5 [C], and per gauge (``gauges``, else ``pooled``) w_post [C, B, K]."""
-    d = json.loads(Path(path or GAUGE_MIX_PATH).read_text())
-    return {"version": d["version"], "lam": d["lam"], "w_pre": d["w_pre"], "bands_min": d["bands_min"],
+    classes_f5 [C], and per gauge (``gauges``, else ``pooled``) w_post [C, B, K]; the file's version and sha256."""
+    raw = Path(path or GAUGE_MIX_PATH).read_bytes()
+    d = json.loads(raw)
+    return {"version": d["version"], "sha256": hashlib.sha256(raw).hexdigest(), "lam": d["lam"], "w_pre": d["w_pre"], "bands_min": d["bands_min"],
             "classes_f5": d["classes_f5"], "pooled": d["pooled"], "gauges": d["gauges"]}
 
 

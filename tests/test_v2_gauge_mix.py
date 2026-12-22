@@ -242,3 +242,14 @@ def test_fit_noise_with_the_mixture_keeps_it():
     clean = R.simulate_ar_mix(1440, {"p": 2, "phi": [1.1, -0.2], "sigma": 0.004, "lam": [1.0], "w": [1.0]}, rng)
     assert O.fit_noise(clean, "gauge", mix)["mix"]["class"] == 0
     assert "mix" not in O.fit_noise(x, "gauge")
+
+
+def test_committed_mixture_file_is_versioned_and_hashed():
+    """The committed weights (gauge-mix-2, fitted on dithered records) carry their version, and the loader returns the
+    file's sha256 (recorded in each result's meta, so a labelling step can check it)."""
+    import hashlib
+
+    gm = O.gauge_mix_params()
+    assert gm["version"] == "gauge-mix-2"
+    assert gm["sha256"] == hashlib.sha256(O.GAUGE_MIX_PATH.read_bytes()).hexdigest()
+    assert len(gm["lam"]) == 15 and len(gm["gauges"]) == 62

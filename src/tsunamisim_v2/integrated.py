@@ -124,6 +124,8 @@ MIX_GIBBS = False             # True: a conditional refresh's draws come from a 
                               # given eps in the limit; the reference for the variational draws, docs/v2/oracle.md,
                               # "v2-oracle-0.8")
 MIX_GIBBS_BURN = 3            # its burn-in sweeps per stratum (each later sweep gives one draw)
+ZONE_DRAWS_0_8 = "variational"  # the conditional draws v2-oracle-0.8 is released with (zone_draws()); a run with
+                              # MIX_GIBBS / MIX_IS set otherwise gets the label VERSION + "-" + its mode
 
 
 # ============================================================================ eps quadrature
@@ -1961,18 +1963,26 @@ def _dbg(msg: str) -> None:
         print(f"[int] {msg} (maxrss {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e9:.1f} GB)", flush=True)
 
 
+def zone_draws() -> str:
+    """The mixture's conditional zone draws as the module is set: "gibbs" (MIX_GIBBS), "is" (MIX_IS) or
+    "variational" (recorded in each result's meta, and in the label when it is not ZONE_DRAWS_0_8)."""
+    return "gibbs" if MIX_GIBBS else ("is" if MIX_IS else "variational")
+
+
 def oracle_version(dart_te: bool, refresh_any: bool, gauge_mix: bool = False) -> str:
-    """The oracle's label: v2-oracle-0.8 (the DART tide error, refreshes at any minute, the gauge noise mixture), and
-    its variants each less one more change: 0.8-no-mix (no mixture), 0.8-marks (refreshes at the marks only),
-    0.8-no-te (no tide error). There is no oracle with the refreshes and without the tide error, or with the mixture
-    and without the refreshes."""
+    """The oracle's label: v2-oracle-0.8 (the DART tide error, refreshes at any minute, the gauge noise mixture with
+    the conditional draws ZONE_DRAWS_0_8), and its variants each less one more change: 0.8-no-mix (no mixture),
+    0.8-marks (refreshes at the marks only), 0.8-no-te (no tide error). With the mixture and other conditional draws
+    than the release's (MIX_GIBBS, MIX_IS), the label gets their mode: v2-oracle-0.8-gibbs, -variational or -is.
+    There is no oracle with the refreshes and without the tide error, or with the mixture and without the refreshes."""
     if refresh_any and not dart_te:
         raise ValueError("refresh_any is the tide-error oracle plus refreshes at any minute: it needs dart_te")
     if gauge_mix and not refresh_any:
         raise ValueError("gauge_mix (v2-oracle-0.8) is the any-minute oracle plus the gauge noise mixture: it needs "
                          "refresh_any")
     if gauge_mix:
-        return VERSION
+        zd = zone_draws()
+        return VERSION if zd == ZONE_DRAWS_0_8 else f"{VERSION}-{zd}"
     return VERSION_NO_MIX if refresh_any else (VERSION_MARKS if dart_te else VERSION_NO_TE)
 
 
@@ -2208,6 +2218,7 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
                                       else None),
                 "discrepancy": disc["version"], "dart_tide_error": dart_te, "zone_int": zi,
                 "refresh_any": any_on, "gauge_mix": gmix["version"] if gmix else None,
+                "gauge_mix_sha256": gmix["sha256"] if gmix else None, "zone_draws": zone_draws() if gmix else None,
                 "tables": "integrated zone residual",
                 "prune_nats": prune_nats, "seed": int(seed), "stages": stage_log,
                 "eps_quadrature": {"tol_nats": EPS_TOL, "levels": list(EPS_LEVELS), "local_k": LOCAL_K,

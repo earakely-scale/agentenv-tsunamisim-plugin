@@ -459,6 +459,19 @@ def test_oracle_version_labels():
         INT.oracle_version(False, True)
     # the default run is 0.8
     assert INT.oracle_version(INT.DART_TE, INT.REFRESH_ANY, INT.GAUGE_MIX) == INT.VERSION
+    assert INT.zone_draws() == INT.ZONE_DRAWS_0_8
+
+
+@pytest.mark.parametrize("gibbs,is_,mode", [(True, False, "gibbs"), (False, True, "is"), (False, False, "variational")])
+def test_oracle_version_names_other_zone_draws(gibbs, is_, mode, monkeypatch):
+    """A run whose conditional draws are not the release's carries their mode in the label (and only with the
+    mixture: the Gaussian variants have no such draws)."""
+    monkeypatch.setattr(INT, "MIX_GIBBS", gibbs)
+    monkeypatch.setattr(INT, "MIX_IS", is_)
+    assert INT.zone_draws() == mode
+    want = INT.VERSION if mode == INT.ZONE_DRAWS_0_8 else f"{INT.VERSION}-{mode}"
+    assert INT.oracle_version(True, True, True) == want
+    assert INT.oracle_version(True, True) == INT.VERSION_NO_MIX
 
 
 def _gauge_seq(rng, n_in: int, K: int, sig: float = 0.05):
