@@ -2634,7 +2634,7 @@ The late p − hit gap of the open finding above is on every season, and at 1,43
 **V2 is released with both disclosed** (the maintainer's decision, 2026-12-22: release, disclose, fix in the
 follow-up; come back first if any judged decile were outside ±0.06, and none is).
 
-All numbers are at code `v2-oracle-0.8` (gauge-mix-2), generator `v2-season-5`, report `v2-season-report-4`, SBC
+All numbers are at code `v2-oracle-0.8` (gauge-mix-2), generator `v2-season-8`, report `v2-season-report-4`, SBC
 `v2-sbc-2`, 2,000 episodes per season. The SBC reads the first 500 episodes at the 13 check minutes (5–720 min). The
 se beside each gap is the episode-cluster bootstrap se (2,000 resamples of episodes), which `v2-sbc-2` writes to
 `sbc.json` as a statistic beside the gate; the gate itself is unchanged.
@@ -2644,7 +2644,7 @@ se beside each gap is the episode-cluster bootstrap se (2,000 resamples of episo
 | `m2r2` | Kuril-Kamchatka, train | 830 / 674 / 496 | 0.841 ± 0.023 | **fail** | 0.6–0.7: −0.035 (0.020); 0.7–0.8: −0.043 (0.017) | −0.022 (0.008) | +0.87 ± 0.45 (1.95) |
 | `m3jt1` | Japan Trench, train | 877 / 717 / 406 | 0.793 ± 0.015 | pass | none | +0.007 (0.008) | +1.17 ± 0.61 (1.93) |
 | `m3ca1` | Cascadia, train | 269 / 420 / 1,311 | 0.923 ± 0.017 | **fail** | 0.4–0.5: −0.041 (0.028); 0.8–0.9: −0.031 (0.024) | −0.016 (0.013) | +0.97 ± 0.66 (1.48) |
-| `m3al1` | Aleutians, held out | 398 / 623 / 979 | 0.853 ± 0.026 | **fail** | 0.2–0.3: +0.036 (0.014) | −0.005 (0.010) | +0.16 ± 0.14 (1.11) |
+| `m3al1` | Aleutians, held out | 398 / 623 / 979 | 0.853 ± 0.026 | **fail** | 0.2–0.3: +0.036 (0.014) | −0.005 (0.010) | +0.15 ± 0.14 (1.11) |
 | `m3pc1` | Peru-Chile, held out | 999 / 650 / 351 | 0.657 ± 0.021 | pass | none | −0.009 (0.008) | +0.36 ± 0.15 (2.38) |
 
 The gap is frequency − mean p, so a negative gap is overconfidence (p above the hit frequency). Every decile, gap

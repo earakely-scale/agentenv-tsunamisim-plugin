@@ -128,7 +128,9 @@ def _and(xs: list[str]) -> str:
 def _rho(x, se=None) -> str | None:
     if x is None:
         return None
-    return f"{x:.2f}" if se is None else f"{x:.2f} ± {se:.2f}"
+    if se is None:
+        return f"{x:.2f}"
+    return f"{x:.3f} ± {se:.3f}" if se < 0.005 else f"{x:.2f} ± {se:.2f}"   # a tiny se would print as 0.00
 
 
 def _oracle_versions(season_dir: Path) -> set[str]:
