@@ -91,10 +91,10 @@ session, the hook's view, the log and the grade stay in internal time and V1's w
 | a call after the turn closed | `{"error":"the turn has ended; this call was not run"}` | after `stand_by` (or once the episode is over) `present.AFTER_STAND_BY`; past the 40-call limit `present.CAP_ERROR` |
 | the next page (`advance_to`'s `message`) | the wake digest | `Presenter.digest`, after `present.NOTE_IMPLICIT_END` when the turn ended with a reply and no `stand_by`, or `present.NOTE_FORCED_END` when it ended at the limit (a blank line between) |
 | the task's prompt | p5, the page digest | p6-v2t1 through `Presenter.text`, and the presented first page, without the runner's context note (below) |
-| load | `event_id`, `settings` | also `anchor_date` (below); a V1 event refuses it |
+| load | `event_id`, `settings` | also `anchor_date` and `next_date`, the run's date and the day after ("The run's date" below); a V1 event refuses them, and a value that is not a date (a placeholder the run's seed did not fill) is refused |
 | load's answer | as before | adds `world`, `prompt_version`, `present_version`, `anchor_date` |
 | `episode()` | as before | adds `harness` {`driver: agentenv`, `world`, `prompt_version`, `events_sha256`, `max_calls_per_turn`, `present`: the presentation record, with `anchor_date`}, so `scripts/v2_season_report.py score-logs` scores the log as it scores a runner's; a turn that ended without `stand_by` is marked `implicit_end_turn` or `forced_end_turn`, as in a runner's log |
-| the task (`desk_tasks.steps`) | env `tsunamisim`, prompt_id `tsunamisim-v1-<event id>` | env `ptwc` (the bundle's), prompt_id `ptwc-<hash>`, `anchor_date` in the load; the hook finds the one env without its id |
+| the task (`desk_tasks.steps`) | env `tsunamisim`, prompt_id `tsunamisim-v1-<event id>` | env `ptwc` (the bundle's), prompt_id `ptwc-<hash>`, the run seed's `<ptwc_date>` and `<ptwc_next_date>` in the first page and the load; the hook finds the one env without its id |
 
 **What the agent's harness shows.** Three things around the server could tell the agent more than the console does;
 the V2 tasks set each:
@@ -107,20 +107,36 @@ the V2 tasks set each:
   The load still names the server inside it (`service: tsunamisim`), which the agent does not see.
 - **The prompt_id**: `ptwc-` and 10 hex digits of sha256("ptwc|" + episode id), without "tsunamisim", "v1" or the
   episode id (`desk_tasks.prompt_id`).
-- **The date.** The harness states its own date (Claude Code's system prompt gives the container's), so the event
-  happens on it: the presentation layer's anchor (`Presenter(s, anchor)`, contract v2, section 4) moves every date by
-  the whole days that put the displayed origin on the anchor date, keeping the time of day, the origin offset and the
-  clock jitter; over the 24-h watch the agent's dates run from the anchor minus 1 day (24 h of gauge data) to the
-  anchor plus 2 days (ETAs). A load without `anchor_date` takes the run's date (UTC). The task's prompt holds the
-  first page, which is written with the bundle, so `desk_tasks.steps` renders it on an anchor (the day the bundle is
-  written, or `scripts/desk_tasks.py --anchor-date`) and passes the same day to the load: write a V2 bundle on the day
-  it runs. The log records the anchor (`harness.present.anchor_date`) beside the offset; the session, the gateway
-  clock, the scorer and the log stay in internal time. `scripts/run_episode.py` keeps its deterministic 2027-2028
-  day (no harness date appears there) and takes `--anchor-date` for parity.
+- **The run's date.** The harness states its own date (Claude Code's system prompt gives the container's), so the
+  event happens on it: the presentation layer's anchor (`Presenter(s, anchor)`, contract v2, section 4) moves every
+  date by the whole days that put the displayed origin on the anchor date, keeping the time of day, the origin offset
+  and the clock jitter; over the 24-h watch the agent's dates run from the anchor minus 1 day (24 h of gauge data) to
+  the anchor plus 2 days (ETAs). The log records the anchor (`harness.present.anchor_date`) beside the offset; the
+  session, the gateway clock, the scorer and the log stay in internal time. `scripts/run_episode.py` keeps its
+  deterministic 2027-2028 day (no harness date appears there) and takes `--anchor-date` for parity.
+
+  The run passes its date in its seed. The framework fills each `<key>` placeholder, in every step of a task, from
+  the run's `metadata["seed"]` (agent_env `Task.run`, and `prompt_agent` again for its prompt), so a V2 task's first
+  page holds `<ptwc_date>` where its dates are (`<ptwc_next_date>` for a time past midnight; `desk_tasks.seeded_text`
+  refuses any other date), and its load passes `anchor_date: "<ptwc_date>"` and `next_date: "<ptwc_next_date>"`: the
+  env renders every later page on the same day, and refuses a `next_date` that is not the day after. A run passes the
+  seed with `agent-env task run --context-json <file>`, `agent-env task run-batch --seeds <csv>` or the hub's seed
+  values; `scripts/desk_tasks.py --seed-out <file>` writes the file for today (UTC) or `--anchor-date`
+  (`desk_tasks.run_seed`). Two runs of one task with different seeds show their own dates and otherwise the same
+  pages and outputs.
+
+  **No default date.** The framework has no default seed value, no step that sets one, and `agent-env run` passes no
+  seed (`agent_env.bundle.run` builds each run's metadata without one), so a run with no seed would leave
+  `<ptwc_date>` in the first page as written, and the agent would read it. The env therefore refuses a load whose
+  `anchor_date` is not a date: such a run stops at the load, the second step, before the agent is deployed, and nothing
+  reaches the agent. The run's UTC date is the default only for a load that gives no `anchor_date` (the env used
+  directly). For `agent-env run`, write the bundle with `scripts/desk_tasks.py --anchor-date <day>` on the day it
+  runs: its tasks are then rendered on that day and its load passes it, as before.
 
 What stays visible: the agent's own model date (training cut-off) and anything its harness adds beyond the three
-above (the bundle's folder name and the task's file name, `tasks/<episode id>.json`, are not shown to the agent by
-the harnesses we know, but no test can check that).
+above. The bundle's folder name and the task's file name (`tasks/<episode id>.json`, registered as
+`<prefix>-<episode id>`) keep the episode id and "tsunamisim": accepted as they are, since the agent does not see
+them (in the live check below the agent's recorded trajectory holds neither).
 
 **The runner's context note is left out.** `scripts/run_episode.py` tells the model, in one sentence of the system
 prompt, that it condenses older pages. On AgentEnv the agent's own harness manages its context, so that sentence
@@ -143,10 +159,36 @@ outside the anchor minus 1 to plus 2 days appears in anything the agent sees; th
 date at the episode's time of day; over a whole 24-h watch through the env no displayed date falls after the anchor
 plus 2 days. The task deploys `ptwc` with a neutral prompt_id, the bundle's env parses as a multi env named `ptwc`
 (`agent_env.bundle.parse`), the env's log scores with `score-logs` without warnings, and the Space builder replays it
-on its anchor (`matches_log_present`). Without an anchor the presentation's output and record are as before.
+on its anchor (`matches_log_present`). Without an anchor the presentation's output and record are as before. The
+tasks are played as a run executes them: the bundle's task through the framework's seed substitution
+(`substitute_seed_in_steps`) on the run's seed. A second run of the same task on another seed (a watch running into
+the new year) shows its own dates and the same pages and outputs day for day, its log differing only in the anchor
+and the offset; a run with no seed stops at the load.
 
-Not checked offline: a live run of the `ptwc` multi env on the gateway (the hook, the hidden tools and the clock go
-through the same gateway as for a plain server env, but no run has confirmed it).
+**Live check (2026-12-22, local only).** The framework's local stack runs a V2 bundle end to end: local stores, the
+local gateway and agent sandboxes on Docker, nothing on AgentEnvHub. The smoke bundle was the V2 bundle of one m2r1
+episode (Kuril-Kamchatka) written by `desk_tasks.generate`, plus `envs/tsunamisim/env.toml` pointing the server env at
+a local image with the season root (`TSUNAMISIM_DATA`), so the registered `tsunamisim` env was left as it is; it was
+capped (session `max_turns` 2, `max_tool_calls` 10; the agent's `max_turns` 6, effort low).
+
+- Scripted, through the Episode API with the run's seed, no model ($0), twice (seeds 2026-12-22 and 2027-03-15):
+  every page and all 10 tool outputs byte-identical to an in-process env, the first page on the seed's date, the
+  agent offered the 11 tools, the four hidden tools and `get_time` refused to it, the hook's two wake-ups and its
+  `episode_over` end (turn cap) with the gateway clock advanced, the verifier's grade, the log's `anchor_date` the
+  seed's, and the gateway card named `ptwc`.
+- No seed (`agent-env task run`, after `agent-env bundle register` into the local store): the run stopped at the load
+  (step 2 of 8) with the "not a date" refusal; no agent was deployed.
+- A model agent (`agent-env task run --context-json <seed file>`, the framework's default agent Claude Code on
+  `anthropic/claude-haiku-5-5` through the LiteLLM proxy): all eight steps ran. The agent's tools were the 11
+  `mcp__ptwc__*` (its MCP server `ptwc`, no hidden tool, no `get_time`); the first page and every date it saw were on
+  the seed's date (2026-12-22, the run's UTC date; the trajectory does not record the CLI's own date line); the hook
+  woke it once and ended the episode at the turn cap; the verifier graded it (0.5, idle: it issued no product before
+  the cap). Its recorded trajectory holds no episode id, no "tsunamisim" and no cue word. 10 tool calls, 84k input
+  tokens (70k cache reads), 1.3k output: $0.11 at Opus list prices (LiteLLM priced it at $0.003). The key was passed
+  by reference (`--litellm-api-key env:...`) and is in no output, log, trajectory or local store file.
+
+The check also found that `.dockerignore` left `src/tsunamisim_v2` out of the build context, so `agent-env tsunamisim
+setup` failed since the V2 port; it is fixed, and a test checks every folder the Dockerfile copies is listed.
 
 `scripts/desk_e2e.py` plays the real-event track only (it compares the env's answers with core's own); it refuses a
 V2 id.
@@ -211,9 +253,10 @@ One task per event, 18 in all (7 dev, 1 showcase, 10 eval), written by `scripts/
    `timeout_seconds` 21600, and `post_turn_hooks [{file_artifact_id: tsunamisim-hook, params: {env_id: tsunamisim}}]`
 8. `env_outcome_verifier`: `tsunamisim-verifier`, `verifier_id` tsunamisim, `score_aggregator` weighted_average
 
-A V2 episode's task differs in three places ("V2 episodes" above): every step addresses the bundle's env `ptwc` (the
-load still goes to the `tsunamisim` server inside it), the load carries `anchor_date`, the prompt_id is
-`ptwc-<hash>`, and the hook has no params (it finds the one env). Its bundle adds `envs/ptwc/env.toml`.
+A V2 episode's task differs in a few places ("V2 episodes" above): every step addresses the bundle's env `ptwc` (the
+load still goes to the `tsunamisim` server inside it), the first page and the load carry the run seed's `<ptwc_date>`
+and `<ptwc_next_date>` (the load as `anchor_date` and `next_date`), the prompt_id is `ptwc-<hash>`, and the hook has
+no params (it finds the one env). Its bundle adds `envs/ptwc/env.toml`.
 
 The task embeds the system prompt and the page digest, so the bundle must be rewritten whenever `prompt.py`, the
 session's digest or data/v1 change (`tests/test_agentenv.py::test_bundle_matches_the_generator` fails until it is).
@@ -240,6 +283,11 @@ agent-env tsunamisim setup                                         # Docker: bui
 .venv/bin/python scripts/desk_e2e.py --event 2021-03-04-kermadec --policy R3
 .venv/bin/python scripts/desk_tasks.py                             # rewrite bundles/tsunamisim
 agent-env run bundles/tsunamisim --task 2021-03-04-kermadec        # a model agent: needs a model endpoint
+# V2: an image with the season root (TSUNAMISIM_DATA), the season's tasks, and a run with the run's seed
+.venv/bin/python scripts/desk_tasks.py --data-root <season>/root --out <bundle>
+agent-env bundle register <bundle>                                 # local stores
+.venv/bin/python scripts/desk_tasks.py --seed-out seed.json         # today's date (UTC)
+agent-env task run --id <bundle>-<episode id> --context-json seed.json
 ```
 
 `agent-env run ... --dry-run` on the bundle (env registered locally) passes every check but the last: the tasks'

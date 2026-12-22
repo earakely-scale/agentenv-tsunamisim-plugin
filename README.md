@@ -260,8 +260,8 @@ never appear. The session, the scorer and the log keep internal time and V1's wo
 scoring are exactly as on any V1 log. Each log records the presentation (`harness.present`), so the Space can show
 what the agent saw. The AgentEnv server shows a simulated episode the same way, page for page and output for output
 ([`docs/agentenv.md`](docs/agentenv.md), "V2 episodes"; `scripts/desk_tasks.py --data-root <season>/root` writes the
-tasks, on the day they run). The V2 tasks show the agent the MCP server `ptwc` (tools read `mcp__ptwc__get_gauge`) and
-a neutral prompt_id; nothing is registered on AgentEnvHub.
+tasks, and a run passes its date in its seed). The V2 tasks show the agent the MCP server `ptwc` (tools read
+`mcp__ptwc__get_gauge`) and a neutral prompt_id; nothing is registered on AgentEnvHub.
 
 ## Scoring
 
@@ -435,9 +435,10 @@ makes this mechanical) or ask IOC/VLIZ.
   extrapolated beyond its calibration events, while Japan Trench and Peru-Chile sit inside them
   ([`docs/v2/oracle.md`](docs/v2/oracle.md), "Decision 15, continued").
 - **AgentEnv beyond the server.** The V2 tasks set what the agent's harness shows around the server: the MCP server
-  name (`ptwc`), a neutral prompt_id, and the date (the event happens on the run's date). Anything else a harness adds
-  is outside the leak checks, and the `ptwc` multi env has not yet been run live
-  ([`docs/agentenv.md`](docs/agentenv.md), "V2 episodes").
+  name (`ptwc`), a neutral prompt_id, and the date (the event happens on the run's date, which the run passes in its
+  seed). Anything else a harness adds is outside the leak checks. The bundle has run end to end only on the local
+  stack (Docker, Claude Code through the LiteLLM proxy), not on AgentEnvHub's hosted runner
+  ([`docs/agentenv.md`](docs/agentenv.md), "Live check").
 - **The physics needs a checkout.** The wheel holds `tsunamisim_v2`, so play, the presentation layer, the oracle
   tables and regret work from an install; generating a season reads `data/v2/` and `raw/v2/` from the repository.
 

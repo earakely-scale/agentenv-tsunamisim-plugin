@@ -315,7 +315,9 @@ before, byte for byte, and a Tier-1 episode through the presentation layer, exac
 it on the same anchor date (`tests/test_agentenv_v2.py` checks every page and tool output against the runner's). Its
 V2 tasks name nothing that reads as a simulation: the agent's harness shows the MCP server `ptwc` (a multi env the
 task bundle defines over the `tsunamisim` server; nothing is registered on AgentEnvHub), the prompt_id is `ptwc-` and
-a short hash, and the episode happens on the run's date (the anchor), the date the harness itself states.
+a short hash, and the episode happens on the run's date (the anchor), the date the harness itself states. The run
+passes that date in its seed (`ptwc_date`, `ptwc_next_date`), which fills the task's first page and load; a run with
+no seed stops at the load, before the agent is deployed, since the framework has no default seed.
 
 ## 9. Runs, publishing and labels
 
@@ -340,5 +342,7 @@ a short hash, and the episode happens on the run's date (the anchor), the date t
   and the Space's replay schema take it without change; a Tier-2 season is another entry in the release config.
 - **National warning centres** and **time per tool call** (PLAN, "Candidate features").
 - **What the agent's harness shows on AgentEnv.** The V2 tasks set the MCP server name (`ptwc`), the prompt_id and
-  the date (section 8). Anything else a harness adds around the agent is outside the server and the leak checks, and
-  the `ptwc` multi env has not yet been run live on the gateway.
+  the date (section 8). Anything else a harness adds around the agent is outside the server and the leak checks. A
+  local live run (local stores and Docker, Claude Code on the LiteLLM proxy) confirmed the `ptwc` name, the hidden
+  tools, the hook and the clock through the multi env (`docs/agentenv.md`, "Live check"); no run on AgentEnvHub's
+  hosted runner has been made.
