@@ -1207,7 +1207,9 @@ this repository. `data/v2/seasons/m2r1/` holds the report and the SBC result.
 is 0.83 %. The 1,200th row (episode 1020) was lost when the box ran out of memory and was being re-run when the
 season started. Moving the 20k → 40k bound past 2 % would take a per-episode change of about ±28 in that one
 episode; the largest of the other 1,199 is 10.4. The season was started on that basis and was to be regenerated
-if the full result changed N. The full result (all 1,200 rows, read 2026-12-22) does not change N: 20k → 40k passes (bound 0.69 %), 40k → 80k does not (+1.26 %, SE 1.40 %, bound 3.99 %), N\* = 20k, and the threat-stratum bound at N\* is 0.83 %. m2r1's N stands, and the Kuril-Kamchatka release season uses it.
+if the full result changed N. The full result (all 1,200 rows, read 2026-12-22) does not change N: 20k → 40k passes (bound 0.69 %), 40k → 80k does not (+1.26 %, SE 1.40 %, bound 3.99 %), N\* = 20k, and the threat-stratum bound at N\* is 0.83 %. m2r1's N stands, and the Kuril-Kamchatka release season uses it. The four other release zones were checked
+with 0.8 on their own stores ("The per-zone N check", in "v2-oracle-0.8: the gauge noise mixture", below):
+catconv's rule passes at 20k in each, and the 20k → 40k shift is below the seed noise on the same episodes.
 
 **catconv2's validate: pruned against unpruned (read 2026-12-22).** catconv2's `validate` step ran two of its
 episodes (indices 0 and 1) at catalogue size 1,000, with the oracle as catconv2 ran it (PRUNE_NATS 50) and the same
@@ -2752,6 +2754,68 @@ base, the mean over its six pairs and their range):
 - **A surprise-triggered refresh** (refresh when the set's predictive likelihood of the newest gauge data falls k
   nats below the station filter's) aims at the timing lags. It is a documented follow-up ("What 0.8 leaves open").
 
+### The per-zone N check: catconv per release zone with 0.8 (read 2026-12-22)
+
+catconv2 chose N = 20k on the 8′ store with v2-oracle-0.5 ("Results: season m2r1", above). The four release zones
+below have their own 4′ stores and catalogues, and 0.8 changes the gauges. So catconv's statistic was read again
+per zone with 0.8, at 20k and 40k, next to the seed noise on the same episodes.
+
+- **The runs:** `scripts/v2_catalogue_convergence.py` (`v2-catconv-2`) at d1b45a1b, once per zone. The default
+  oracle there is the release's: v2-oracle-0.8, variational draws, gauge-mix-2, PRUNE_NATS 50.
+  - Season catconv-<zone>, with catconv2's public seed and generator v2-season-8.
+  - The zone's 40k zone-int catalogue, the zone's 4′ store and its real-day stations.
+  - Truths uniform over the first 10k rows.
+  - Sizes 20k and 40k, computed in one process per episode.
+  - In all four zones the 40k catalogue's first 20k rows are the 20k catalogue, array by array.
+- **The seed-noise floor:** the same episodes (indices 0–49) at 20k with the oracle's draw seed + 1. The
+  per-episode difference from the main run's 20k is what seed noise alone does to R. Every common episode has the
+  same truth in both runs.
+- **The statistic:** catconv's R (the Bayes action's EC, `R_bayes`), paired by episode.
+  - The bound is catconv's rule, |mean Δ| / mean R(40k) + 1.96 se, which passes below 2 %.
+  - The seed-noise floor for a mean is the se of one seed's mean over the same episodes: sd(seed + 1 − seed) / √2
+    / √n.
+
+| Zone | Episodes, 20k and 40k | Mean R, 40k | 20k → 40k, mean ± se | Relative | Bound: all; threat stratum | Episodes with seed + 1 | 20k → 40k on those | Seed-noise floor of a mean on those |
+|---|---|---|---|---|---|---|---|---|
+| Aleutians | 73 | 2.68 | +0.0000 ± 0.0000 (largest \|Δ\| 0.001) | 0.00 % | 0.00 %; 0.00 % (18) | 50 | 0.0000 | 0.052 (2.3 % of R) |
+| Cascadia | 52 | 1.86 | +0.0000 ± 0.0000 (largest \|Δ\| 0.0006) | 0.00 % | 0.00 %; 0.00 % (5) | 47 | 0.0000 | 0.0082 (0.41 %) |
+| Japan Trench | 61 | 8.05 | +0.026 ± 0.014 | +0.32 % | 0.65 %; 0.49 % (30) | 49 | +0.022 ± 0.015 (+0.25 %) | 0.049 (0.54 %) |
+| Peru–Chile | 61 | 3.54 | +0.003 ± 0.006 | +0.08 % | 0.40 %; 0.26 % (34) | 50 | +0.007 ± 0.007 (+0.17 %) | 0.024 (0.58 %) |
+
+- **catconv's rule passes in every zone at N\* = 20k:** bounds of 0.65 % or less, and 0.49 % or less in the threat
+  stratum.
+- **The result: no detectable effect at this power.** On the same episodes, every zone's 20k → 40k shift is
+  smaller than the seed-noise floor of a mean: 0.46 of it in the Japan Trench, 0.28 in Peru–Chile and 0 in the
+  other two.
+  - At this power, 20k and 40k cannot be told apart.
+  - A shift below about half a percent of R would not show here.
+  - This is not a demonstration that 20k is enough.
+- **Seed noise per episode** is 2.8–4.1 % of R in three zones and 16 % in the Aleutians (one seed: sd(seed + 1 −
+  seed) / √2). The seed shift's mean is within 1 se of 0 in every zone.
+- **The Japan Trench** is the one zone where every episode moves: +0.32 % of R, z 1.9 over 61 episodes, about the
+  same in each stratum. That is half the seed noise of the season's own mean.
+- **Why the shift is so small here: catalogue mode.**
+  - Each truth is a row of both catalogues, and the posterior lands on it. The ESS of the row weights falls below
+    1.01 at a median of minutes 25–60, and by minutes 60–240 in nine episodes of ten. This holds in every zone and
+    every episode.
+  - The rows past 20k change the tables only before that.
+  - Even then, they move R only where they move p at a threshold the Bayes level does not already cover, weighted
+    by M. In Cascadia they move p by up to 0.14 at 0.3 m, where M is about 0.01, and R by at most 0.0006.
+  - The release seasons are catalogue mode too, so this is their regime. It says nothing about continuous mode.
+- **ρ(R3)** (catconv's three reference policies, pooled per zone) is the same at 20k and 40k to 0.001 in every
+  zone.
+- **Where the runs stopped** (read at 09:51Z, before the boxes' 13:00Z stop):
+  - Peru–Chile at 61 episodes. At 07:01Z the kernel killed a worker for memory, which broke the pool. Episodes 0–51
+    were all done.
+  - Cascadia was stopped by hand at 08:47Z, when its box was down to 1–3 GB available. Episodes 0, 2 and 26 of 0–49
+    were lost, so 47 are paired with seed + 1.
+  - The Japan Trench and the Aleutians ran until the read.
+  - One seed + 1 episode (Japan Trench 41) was still running at the read.
+- **Memory:** the worker killed was a 40k catconv worker (both sizes in one process) at 8.2 GB anonymous RSS. The
+  example in "Setting W on a shared box" (below) assumes a 3.5 GB peak. A catconv run at 40k needs its W set from a
+  peak of about 8 GB.
+- **Decision unchanged:** the release seasons use N = 20k.
+
 ### Labels and merges (round 2, M3, round 3, the season files)
 
 - **The merge:** main at 3393ed1 (the generator's round 2: magstream-2, dartsim-3, option-B gauges with the dither,
@@ -2805,7 +2869,7 @@ base, the mean over its six pairs and their range):
   residual of the real records, which the mixture does not model; the noise model's other known misfit is the
   clustering of outliers in a few records. The offline proxy puts the value of a per-record outlier rate at most
   about 10 % in sharpness.
-- **Where it was tested:** every 0.8 result here is on m2r1, generated before the dither and before the generator's
+- **Where it was tested:** every 0.8 result here except the per-zone N check is on m2r1, generated before the dither and before the generator's
   rounds 2 and 3, with gauge-mix-1. The release seasons use gauge-mix-2 and round 3's generator; the merges'
   tests cover the code paths, not these calibration results.
 - **Pruning at 50 nats** is checked with the truth in the catalogue. With the truth missing, or the model far from
