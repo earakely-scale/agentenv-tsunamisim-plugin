@@ -612,8 +612,10 @@ def station_loglik_disc(cat: Catalogue, store, streams: list[Stream], origin: fl
         if st0.uplift:
             U = U - U[:, :1]
         # a row whose series is still 0 at every minute these innovations can touch (shifts, the derivative's
-        # neighbours, the residual's envelope) has V = 0 and h = 0 in all of them: its increments are exactly 0
-        reach = int(seq["lags_k"][:n_use].max()) - (round(p.mu_tau) - p.tau_cap) + max(1, Dz.ENV_HALF) + 1
+        # neighbours, the residual's envelope, v2-disc-3's base series) has V = 0 and h = 0 in all of them: its
+        # increments are exactly 0
+        reach = int(seq["lags_k"][:n_use].max()) - (round(p.mu_tau) - p.tau_cap) + max(1, Dz.ENV_HALF) + \
+            Dz.base_half(p) + 1
         act = np.flatnonzero(row_first(cat, unit_first(U)) <= reach)
         info[-1]["n_rows_active"] = int(act.size)
         for a in range(0, act.size, chunk):
