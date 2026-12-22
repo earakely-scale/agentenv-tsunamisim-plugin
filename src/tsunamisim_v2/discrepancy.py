@@ -29,6 +29,23 @@ x(k) = 0 before the origin and x(K-1) past the end):
   shape, with a correlation time of a few minutes, so a station carries a few independent pieces of information
   per wave.
 
+v2-disc-3 (docs/v2/oracle.md, "v2-disc-3") adds three options, all deterministic or linear-Gaussian, so the oracle
+stays exact. DARTs use them; gauges keep v2-disc-2's class (the zone integration, zoneint.py, is built for it):
+
+- ``hf_keep`` < 1: the series the discrepancy acts on is x~ = hf_keep x + (1 - hf_keep) L x, L the centred
+  ``hf_win``-minute running mean on the lattice minutes 0..K-1 (x extended as above). M1a's model has short-period
+  content (periods under about 5 min) uncorrelated with the observed records and several times their size; x~ keeps
+  only part of it. Everything below (shift, blocks, envelope) then reads x~ in place of x. With ``hf_keep0`` set,
+  the share kept follows the profile hf_keep0 (first wave) to hf_keep (from T2) in t = m - T, m the minute of x and
+  T its arrival (as sig, at the shifted minute k = m + tau): still a fixed linear map of x for each scenario.
+- ``mu_a1``: the mean amplitude follows the profile mu_a (first wave) to mu_a1 (from T2), as sig does, so the late
+  wave's share that is coherent with the model is set apart from the incoherent terms (c, e, the residual).
+- ``xi_kind`` = "carma21": xi is a smooth process with an adjustable rough part, xi = (s0 + xi_rough s1 / lam) /
+  sqrt(1 + xi_rough^2), (s0, s1) the state of a unit Matern-3/2 process (critically damped, length 1 / lam =
+  xi_efold minutes; s1 its derivative). With xi_rough = 0 it is the Matern-3/2 process, whose 1-min second
+  differences are small; xi_rough adds rough (OU-like) short-period content. The filter holds the 2-d state at the
+  minutes the innovations need.
+
 The discrepancy is linear-Gaussian in (c, e, xi) given tau, so the oracle integrates it exactly: a Kalman filter over
 the station's whitened innovations, with the coefficients of the open blocks and xi at the minutes the coming
 innovations need as the state, for every (scenario, tau), then a sum over tau (``station_loglik``). Gauges add the
@@ -45,7 +62,7 @@ from pathlib import Path
 
 import numpy as np
 
-VERSION = "v2-disc-2"
+VERSION = "v2-disc-3"
 BLOCK_MIN = 15
 RAMP_MIN = 5
 ARRIVAL_FRAC = 0.05
@@ -53,7 +70,10 @@ ENV_HALF = 7                  # the residual's envelope: rms of x over k - ENV_H
 CLASSES = ("dart", "gauge")
 PARAMS_PATH = Path(__file__).resolve().parents[2] / "data" / "v2" / "discrepancy" / "discrepancy.json"
 PARAM_KEYS = ("mu_tau", "s_tau", "r_tau", "tau_cap", "mu_a", "c0", "c1", "e0", "e1", "t1", "t2", "rho", "kappa0",
-              "kappa1", "xi_efold")
+              "kappa1", "xi_efold", "mu_a1", "xi_kind", "xi_rough", "hf_keep", "hf_win", "hf_keep0")
+V3_KEYS = PARAM_KEYS[15:]     # v2-disc-3's additions: written only when not at their defaults (so a v2-disc-2 class,
+#                               the gauges', has the same parameter dict, and the catalogues keyed on it stay valid)
+XI_KINDS = ("ar1", "carma21")
 
 
 @dataclass(frozen=True)
@@ -72,23 +92,67 @@ class ClassParams:
     rho: float = 0.0          # block-to-block correlation
     kappa0: float = 0.0       # additive residual: sd relative to the local rms on the first wave
     kappa1: float = 0.0       # ... from t2 after the arrival
-    xi_efold: float = 2.0     # the residual's correlation time (min)
+    xi_efold: float = 2.0     # the residual's correlation time (min): AR(1) e-fold, or the Matern length (carma21)
+    mu_a1: float | None = None   # v2-disc-3: mean amplitude from t2 after the arrival (None: mu_a throughout)
+    xi_kind: str = "ar1"      # v2-disc-3: "ar1" or "carma21" (module docstring)
+    xi_rough: float = 0.0     # carma21: weight of the rough part (s1 / lam)
+    hf_keep: float = 1.0      # v2-disc-3: share of the series' short-period content kept (1: x itself)
+    hf_win: int = 5           # the running mean (min, odd) that defines the short-period content
+    hf_keep0: float | None = None   # the share kept through the first wave (None: hf_keep throughout)
+
+    def __post_init__(self):
+        if self.xi_kind not in XI_KINDS:
+            raise ValueError(f"xi_kind must be one of {XI_KINDS}")
+        if self.hf_win < 1 or self.hf_win % 2 == 0:
+            raise ValueError("hf_win must be odd and positive")
+        if not 0.0 <= self.hf_keep <= 1.0 or not 0.0 <= self.keep_early <= 1.0:
+            raise ValueError("hf_keep and hf_keep0 must be in [0, 1]")
+        if self.xi_rough < 0.0:
+            raise ValueError("xi_rough must be >= 0")
 
     def on(self) -> bool:
-        return max(self.r_tau, self.s_tau, abs(self.mu_tau), abs(self.mu_a - 1.0), self.c0, self.c1, self.e0,
-                   self.e1, self.kappa0, self.kappa1) > 0.0
+        return max(self.r_tau, self.s_tau, abs(self.mu_tau), abs(self.mu_a - 1.0), abs(self.mu_late - 1.0), self.c0,
+                   self.c1, self.e0, self.e1, self.kappa0, self.kappa1, 1.0 - min(self.hf_keep, self.keep_early)) > 0.0
 
     def residual_on(self) -> bool:
         return max(self.kappa0, self.kappa1) > 0.0
 
     @property
+    def keep_early(self) -> float:
+        return self.hf_keep if self.hf_keep0 is None else float(self.hf_keep0)
+
+    @property
+    def base_on(self) -> bool:
+        """Whether the discrepancy acts on a base series other than x itself (v2-disc-3's hf_keep, hf_keep0)."""
+        return min(self.hf_keep, self.keep_early) < 1.0 and self.hf_win > 1
+
+    @property
+    def base_varies(self) -> bool:
+        return self.keep_early != self.hf_keep
+
+    @property
+    def mu_late(self) -> float:
+        return self.mu_a if self.mu_a1 is None else float(self.mu_a1)
+
+    @property
+    def mu_varies(self) -> bool:
+        return self.mu_a1 is not None and float(self.mu_a1) != self.mu_a
+
+    @property
     def xi_phi(self) -> float:
         return math.exp(-1.0 / self.xi_efold) if self.xi_efold > 0.0 else 0.0
 
+    @property
+    def xi_dim(self) -> int:
+        """Filter components per held residual minute: 1 (AR(1)) or 2 (carma21's state)."""
+        return 2 if self.xi_kind == "carma21" else 1
+
     def to_json(self) -> dict:
-        return {k: getattr(self, k) for k in PARAM_KEYS}
+        return {k: getattr(self, k) for k in PARAM_KEYS
+                if k not in V3_KEYS or getattr(self, k) != OFF_V3[k]}
 
 
+OFF_V3 = {"mu_a1": None, "xi_kind": "ar1", "xi_rough": 0.0, "hf_keep": 1.0, "hf_win": 5, "hf_keep0": None}
 OFF = ClassParams()
 
 
@@ -101,8 +165,23 @@ def load_params(path: str | Path | None = None) -> dict:
         raise ValueError("discrepancy file was made for another residual envelope")
     out = {"version": doc["version"], "doc": doc}
     for c in CLASSES:
-        out[c] = ClassParams(**{k: (int(v) if k == "tau_cap" else float(v)) for k, v in doc["params"][c].items()})
+        out[c] = params_from_json(doc["params"][c])
     return out
+
+
+def params_from_json(d: dict) -> ClassParams:
+    """ClassParams from a parameter dict (as ``to_json`` writes it; keys a file lacks take their defaults)."""
+    kw = {}
+    for k, v in d.items():
+        if k in ("tau_cap", "hf_win"):
+            kw[k] = int(v)
+        elif k == "xi_kind":
+            kw[k] = str(v)
+        elif k in ("mu_a1", "hf_keep0"):
+            kw[k] = None if v is None else float(v)
+        else:
+            kw[k] = float(v)
+    return ClassParams(**kw)
 
 
 def off_params() -> dict:
@@ -152,6 +231,119 @@ def tau_logpmf(p: ClassParams, T: np.ndarray, taus: np.ndarray) -> np.ndarray:
 def profile(t_rel: np.ndarray, a0: float, a1: float, t1: float, t2: float) -> np.ndarray:
     f = np.clip((np.asarray(t_rel, np.float64) - t1) / max(t2 - t1, 1e-9), 0.0, 1.0)
     return a0 + (a1 - a0) * f
+
+
+def mu_profile(p: ClassParams, t_rel: np.ndarray) -> np.ndarray:
+    """The mean amplitude at times t_rel after the shifted arrival (v2-disc-3: mu_a to mu_a1, as sig)."""
+    return profile(t_rel, p.mu_a, p.mu_late, p.t1, p.t2)
+
+
+def base_series(X: np.ndarray, hf_keep: float = 1.0, hf_win: int = 5, T=None, hf_keep0: float | None = None,
+                t1: float = 35.0, t2: float = 70.0) -> np.ndarray:
+    """The series the discrepancy acts on (v2-disc-3): b X + (1 - b) (centred hf_win-minute running mean of X,
+    extended as ``extended``: 0 before minute 0, X[..., K-1] past the end), on the lattice minutes 0..K-1, b =
+    hf_keep, or with hf_keep0 set the profile hf_keep0 to hf_keep (t1, t2) in m - T (m the minute, T [...] each
+    row's arrival); X itself (not a copy) when b == 1 throughout. A fixed linear map of X (given T), the same in
+    the generator and the oracle."""
+    X = np.asarray(X, np.float64)
+    k0 = hf_keep if hf_keep0 is None else float(hf_keep0)
+    if min(hf_keep, k0) >= 1.0 or hf_win <= 1:
+        return X
+    h = hf_win // 2
+    K = X.shape[-1]
+    Xe = extended(X, np.arange(-h, K + h))
+    cs = np.concatenate([np.zeros(Xe.shape[:-1] + (1,)), np.cumsum(Xe, axis=-1)], axis=-1)
+    L = (cs[..., hf_win:] - cs[..., :-hf_win]) / hf_win
+    if k0 == hf_keep:
+        b = hf_keep
+    else:
+        b = profile(np.arange(K) - np.asarray(T, np.float64)[..., None], k0, hf_keep, t1, t2)
+    return b * X + (1.0 - b) * L
+
+
+def base_of(X: np.ndarray, T, p: ClassParams) -> np.ndarray:
+    """``base_series`` of X [..., K] with class p's settings, T [...] the rows' arrivals."""
+    return base_series(X, p.hf_keep, p.hf_win, T, p.hf_keep0, p.t1, p.t2)
+
+
+def base_meta(p: ClassParams) -> dict | None:
+    """The base series' settings as a draw carries them ("base"; None for x itself)."""
+    if not p.base_on:
+        return None
+    b = {"hf_keep": p.hf_keep, "hf_win": p.hf_win}
+    if p.base_varies:
+        b.update(hf_keep0=p.keep_early, t1=p.t1, t2=p.t2)
+    return b
+
+
+def base_half(p: ClassParams) -> int:
+    """How many minutes earlier than x the base series can be non-zero (the running mean's half-width)."""
+    return p.hf_win // 2 if p.base_on else 0
+
+
+# ---------------------------------------------------------------- carma21's residual (v2-disc-3)
+#
+# (s0, s1): a unit-variance Matern-3/2 process and its derivative, ds = F s dt + dW-noise, F = [[0, 1], [-lam^2,
+# -2 lam]], stationary covariance Sig = diag(1, lam^2), transition over d minutes Phi(d) = exp(F d) =
+# exp(-lam d) [[1 + lam d, d], [-lam^2 d, 1 - lam d]], Cov(s(t + d), s(t)) = Phi(d) Sig (d >= 0). xi = w . s with
+# w = (1, rough / lam) / sqrt(1 + rough^2), so Var xi = 1.
+
+def carma_lam(p: ClassParams) -> float:
+    return 1.0 / max(float(p.xi_efold), 1e-9)
+
+
+def carma_w(p: ClassParams) -> np.ndarray:
+    lam = carma_lam(p)
+    g = float(p.xi_rough)
+    return np.array([1.0, g / lam]) / math.sqrt(1.0 + g * g)
+
+
+def _m32_phi(lam: float, d: float) -> np.ndarray:
+    e = math.exp(-lam * d)
+    return e * np.array([[1.0 + lam * d, d], [-lam * lam * d, 1.0 - lam * d]])
+
+
+def _m32_sig(lam: float) -> np.ndarray:
+    return np.diag([1.0, lam * lam])
+
+
+def _m32_cov(lam: float, d: float) -> np.ndarray:
+    """Cov(s(t + d), s(t)) for any real d."""
+    if d >= 0:
+        return _m32_phi(lam, d) @ _m32_sig(lam)
+    return (_m32_phi(lam, -d) @ _m32_sig(lam)).T
+
+
+def xi_corr(p: ClassParams, lags) -> np.ndarray:
+    """Corr(xi(k + lag), xi(k)) at integer lags (minutes), for either kind."""
+    lags = np.asarray(lags, np.float64)
+    if p.xi_kind == "ar1":
+        return p.xi_phi ** np.abs(lags)
+    lam, w = carma_lam(p), carma_w(p)
+    flat = [float(w @ _m32_cov(lam, float(d)) @ w) for d in lags.ravel()]
+    return np.asarray(flat).reshape(lags.shape)
+
+
+def _carma_cond(held: list, k: int, lam: float) -> tuple[np.ndarray, list, np.ndarray]:
+    """s(k)'s conditional on the states at the nearest held minutes on either side (Markov, so they screen off the
+    rest): (A [2, 2 n], those minutes (n of them, the left one first), covariance [2, 2]); the state at minute h is
+    (s0(h), s1(h)), in that order."""
+    a = b = None
+    for h in held:
+        if h < k:
+            if a is None or h > a:
+                a = h
+        elif h > k and (b is None or h < b):
+            b = h
+    Sg = _m32_sig(lam)
+    nb = [h for h in (a, b) if h is not None]
+    if not nb:
+        return np.zeros((2, 0)), [], Sg
+    cross = np.hstack([_m32_cov(lam, float(k - h)) for h in nb])               # Cov(s_k, s_nb)
+    Cy = np.block([[_m32_cov(lam, float(h1 - h2)) for h2 in nb] for h1 in nb])  # Cov(s_nb)
+    A = np.linalg.solve(Cy, cross.T).T
+    V = Sg - A @ cross.T
+    return A, nb, 0.5 * (V + V.T)
 
 
 def block_sigmas(p: ClassParams, T: np.ndarray, tau: np.ndarray, blocks: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -212,9 +404,15 @@ def draw(rng: np.random.Generator, x: np.ndarray, p: ClassParams) -> dict:
     ze = ar1_chain(rng, nb, p.rho)
     sc, se = block_sigmas(p, np.array(T), np.array(tau), blocks)
     d = {"T": T, "tau": tau, "j0": j0, "mu_a": p.mu_a, "c": (sc * zc).tolist(), "e": (se * ze).tolist()}
+    if p.mu_varies:
+        d["mu_profile"] = {"mu_a1": p.mu_late, "t1": p.t1, "t2": p.t2}
+    if p.base_on:
+        d["base"] = base_meta(p)
     if p.residual_on():
         d["residual"] = {"kappa0": p.kappa0, "kappa1": p.kappa1, "t1": p.t1, "t2": p.t2, "xi_efold": p.xi_efold,
                          "seed": int(rng.integers(0, 2 ** 62))}
+        if p.xi_kind != "ar1":
+            d["residual"].update(xi_kind=p.xi_kind, xi_rough=p.xi_rough)
     return d
 
 
@@ -241,8 +439,27 @@ def xi_series(seed: int, n: int, phi: float) -> np.ndarray:
     return lfilter([1.0], [1.0, -phi], e)
 
 
+def xi_series_carma(seed: int, n: int, efold: float, rough: float) -> np.ndarray:
+    """carma21's xi (unit variance) on n consecutive minutes from its seed: the Matern-3/2 state stepped exactly."""
+    p = ClassParams(xi_kind="carma21", xi_efold=efold, xi_rough=rough)
+    lam = carma_lam(p)
+    g = np.random.Generator(np.random.PCG64(seed))
+    e = g.standard_normal((n, 2))
+    if n == 0:
+        return np.zeros(0)
+    Sg = _m32_sig(lam)
+    Ph = _m32_phi(lam, 1.0)
+    Lq = np.linalg.cholesky(Sg - Ph @ Sg @ Ph.T + 1e-300 * np.eye(2))
+    s = np.empty((n, 2))
+    s[0] = np.linalg.cholesky(Sg) @ e[0]
+    for i in range(1, n):
+        s[i] = Ph @ s[i - 1] + Lq @ e[i]
+    return s @ carma_w(p)
+
+
 def residual_series(x: np.ndarray, d: dict) -> np.ndarray:
-    """a(k) = kappa(k - T - tau) env(k - tau) xi(k) on the lattice minutes 0..K-1 (zeros without a residual)."""
+    """a(k) = kappa(k - T - tau) env(k - tau) xi(k) on the lattice minutes 0..K-1 (zeros without a residual); x the
+    series the discrepancy acts on (``base_series``)."""
     x = np.asarray(x, np.float64)
     r = d.get("residual") if d else None
     if not r:
@@ -250,24 +467,38 @@ def residual_series(x: np.ndarray, d: dict) -> np.ndarray:
     k = np.arange(x.size)
     tau = int(d["tau"])
     kap = profile(k - (float(d["T"]) + tau), r["kappa0"], r["kappa1"], r["t1"], r["t2"])
-    phi = math.exp(-1.0 / r["xi_efold"]) if r["xi_efold"] > 0 else 0.0
-    return kap * envelope_at(x, k - tau) * xi_series(int(r["seed"]), x.size, phi)
+    if r.get("xi_kind", "ar1") == "carma21":
+        xi = xi_series_carma(int(r["seed"]), x.size, float(r["xi_efold"]), float(r.get("xi_rough", 0.0)))
+    else:
+        phi = math.exp(-1.0 / r["xi_efold"]) if r["xi_efold"] > 0 else 0.0
+        xi = xi_series(int(r["seed"]), x.size, phi)
+    return kap * envelope_at(x, k - tau) * xi
 
 
 def apply(x: np.ndarray, d: dict | None) -> np.ndarray:
-    """x' = x_tau + c x_tau + e xd_tau on the lattice minutes 0..K-1 (x itself when d is None)."""
+    """x' = mu x~_tau + c x~_tau + e xd~_tau (+ the residual) on the lattice minutes 0..K-1, x~ the base series
+    (``base_series``; x itself unless the draw has v2-disc-3's "base"); x itself when d is None."""
     x = np.asarray(x, np.float64)
     if d is None:
         return x.copy()
+    b = d.get("base")
+    if b:
+        k0 = b.get("hf_keep0")
+        x = base_series(x, float(b["hf_keep"]), int(b["hf_win"]), float(d["T"]), None if k0 is None else float(k0),
+                        float(b.get("t1", 35.0)), float(b.get("t2", 70.0)))
     k = np.arange(x.size)
-    a, xd = shifted(x, k, int(d["tau"]))
+    tau = int(d["tau"])
+    a, xd = shifted(x, k, tau)
     j, w = block_of(k)
     c = np.asarray(d["c"], np.float64)
     e = np.asarray(d["e"], np.float64)
     i1 = j - int(d["j0"])
     cc = w * c[i1] + (1.0 - w) * c[i1 - 1]
     ee = w * e[i1] + (1.0 - w) * e[i1 - 1]
-    return p_mu(d) * a + cc * a + ee * xd + residual_series(x, d)
+    mp = d.get("mu_profile")
+    mu = p_mu(d) if not mp else profile(k - (float(d["T"]) + tau), p_mu(d), float(mp["mu_a1"]), float(mp["t1"]),
+                                        float(mp["t2"]))
+    return mu * a + cc * a + ee * xd + residual_series(x, d)
 
 
 def p_mu(d: dict) -> float:
@@ -346,6 +577,30 @@ def _xi_cond(held: list, k: int, phi: float) -> tuple[np.ndarray, list, float]:
     if b is not None:
         return np.array([phi ** (b - k)]), [b], 1.0 - phi ** (2 * (b - k))
     return np.zeros(0), [], 1.0
+
+
+def _append_block(m, P, idx: list, A: np.ndarray, V: np.ndarray):
+    """The state with d more components x = A state[idx] + N(0, V) (independent noise) appended last; A [d, |idx|],
+    V [d, d]."""
+    M, ns = m.shape
+    d = V.shape[0]
+    m2 = np.empty((M, ns + d))
+    m2[:, :ns] = m
+    P2 = np.empty((M, ns + d, ns + d))
+    P2[:, :ns, :ns] = P
+    if idx:
+        ix = np.asarray(idx, np.int64)
+        m2[:, ns:] = m[:, ix] @ A.T
+        rows = np.einsum("dj,mjs->mds", A, P[:, ix, :])                 # Cov(new, state) [M, d, ns]
+        P2[:, ns:, :ns] = rows
+        P2[:, :ns, ns:] = np.swapaxes(rows, 1, 2)
+        P2[:, ns:, ns:] = np.einsum("mdj,ej->mde", rows[:, :, ix], A) + V
+    else:
+        m2[:, ns:] = 0.0
+        P2[:, ns:, :ns] = 0.0
+        P2[:, :ns, ns:] = 0.0
+        P2[:, ns:, ns:] = V
+    return m2, P2
 
 
 def _append(m, P, idx: list, A: np.ndarray, v: float):
@@ -538,7 +793,7 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
     ``te`` (``te_reference`` of this station's whole innovation sequence, these innovations a prefix of it): the tide
     error (v2-oracle-0.6, DARTs) as extra states, started from the reference's filter at the first innovation that
     can see the signal; the increments are then relative to the reference's predictive instead of N(0, sigma^2)."""
-    X = np.asarray(X, np.float64)
+    X = base_of(np.asarray(X, np.float64), np.asarray(T, np.float64), p)   # (v2-disc-3; X itself by default)
     R = X.shape[0]
     n = lags_k.shape[0]
     out = np.zeros((R, n))
@@ -599,6 +854,9 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
         thr = np.minimum.accumulate(mins[::-1])[::-1]
         thr_next = np.r_[thr[1:], big]
         phi = p.xi_phi
+        carma = p.xi_kind == "carma21"
+        if carma:
+            lam_c, w_c = carma_lam(p), carma_w(p)
         held: list[int] = []
         max_dropped = -big
     te_on = te is not None
@@ -670,10 +928,16 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
                 if int(kq) not in held:
                     if int(kq) <= max_dropped:
                         raise RuntimeError("residual state needed after it was dropped")
-                    A_x, nb_x, var_x = _xi_cond(held, int(kq), phi)
-                    m, P = _append(m, P, [off + slots.index(("x", hh)) for hh in nb_x], A_x, var_x)
+                    if carma:
+                        A_x, nb_x, V_x = _carma_cond(held, int(kq), lam_c)
+                        ix = [off + slots.index((t_, hh)) for hh in nb_x for t_ in ("x", "v")]
+                        m, P = _append_block(m, P, ix, A_x, V_x)
+                        slots += [("x", int(kq)), ("v", int(kq))]
+                    else:
+                        A_x, nb_x, var_x = _xi_cond(held, int(kq), phi)
+                        m, P = _append(m, P, [off + slots.index(("x", hh)) for hh in nb_x], A_x, var_x)
+                        slots.append(("x", int(kq)))
                     held.append(int(kq))
-                    slots.append(("x", int(kq)))
         if te_on:
             ks_l, cs_l = need_l[i]
             for kq in ks_l.tolist():
@@ -696,7 +960,10 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
             base = int(lags_k[i, l]) - taus[ss] - kmin
             a = Xp[rr, base]
             d = 0.5 * (Xp[rr, base + 1] - Xp[rr, base - 1])
-            V += (c * p.mu_a) * a
+            if p.mu_varies:
+                V += c * mu_profile(p, int(lags_k[i, l]) - (Tf[rr] + tau_f[ss])) * a
+            else:
+                V += (c * p.mu_a) * a
             pos = int(jb[i, l]) - (J - nw + 1)
             w = float(wb[i, l])
             if w > 0.0:
@@ -708,7 +975,12 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
             if res_on and int(lags_k[i, l]) >= 0:
                 kl = int(lags_k[i, l])
                 kap = profile(kl - (Tf[rr] + tau_f[ss]), p.kappa0, p.kappa1, p.t1, p.t2)
-                h[:, off + slots.index(("x", kl))] += c * kap * Ep[rr, base]
+                if carma:
+                    hx = c * kap * Ep[rr, base]
+                    h[:, off + slots.index(("x", kl))] += w_c[0] * hx
+                    h[:, off + slots.index(("v", kl))] += w_c[1] * hx
+                else:
+                    h[:, off + slots.index(("x", kl))] += c * kap * Ep[rr, base]
         if te_on:
             j0 = off + slots.index(("s", 0))
             h[:, j0:j0 + TE_STATIC] += H5[i]
@@ -743,7 +1015,7 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
                     keep_k = max(below) if tn not in held else None
                     drop = [hk for hk in below if hk != keep_k]
                     if drop:
-                        gone += [("x", hk) for hk in drop]
+                        gone += [("x", hk) for hk in drop] + ([("v", hk) for hk in drop] if carma else [])
                         max_dropped = max(max_dropped, max(drop))
                         held = [hk for hk in held if hk not in drop]
             if te_on:
@@ -961,5 +1233,10 @@ def ffbs_draws(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndarray,
                 A[r, jj] = p.rho * A[r, jj - 1] + s1 * rng.standard_normal()
     blocks = np.arange(j0, j0 + nb)
     sc, se = block_sigmas(p, T, tau, blocks)
+    extra = {}
+    if p.mu_varies:
+        extra["mu_profile"] = {"mu_a1": p.mu_late, "t1": p.t1, "t2": p.t2}
+    if p.base_on:
+        extra["base"] = base_meta(p)
     return [{"T": int(T[r]), "tau": int(tau[r]), "j0": j0, "mu_a": p.mu_a, "c": (sc[r] * Z[r]).tolist(),
-             "e": (se[r] * Wc[r]).tolist()} for r in range(R)]
+             "e": (se[r] * Wc[r]).tolist(), **extra} for r in range(R)]

@@ -264,6 +264,13 @@ def _zigzag_h2(R: np.ndarray, tk: np.ndarray, th: float) -> tuple[np.ndarray, np
 
 # ============================================================================ prior draws of the zone residual
 
+def check_params(p: Dz.ClassParams) -> None:
+    """The zone residual is integrated for the gauge class's model as v2-disc-2 has it (AR(1) xi, x itself, one mean
+    amplitude, a residual proportional to env); v2-disc-3's DART-only additions are not implemented here."""
+    if p.xi_kind != "ar1" or p.base_on or p.mu_varies:
+        raise NotImplementedError("zone gauges: carma21, hf_keep < 1 and mu_a1 are DART-only (v2-disc-3)")
+
+
 def prior_series(rng, x: np.ndarray, p: Dz.ClassParams, M: int, scale: float, sigma_eps: float,
                  k_range: tuple[int, int] | None = None) -> tuple[np.ndarray, dict]:
     """M draws of scale exp(eps) x' for one zone gauge (x [K] its unperturbed series on the store lattice, scale its
@@ -276,6 +283,7 @@ def prior_series(rng, x: np.ndarray, p: Dz.ClassParams, M: int, scale: float, si
     are prefix-consistent in ``hi``: the same seed with a larger ``hi`` gives the same values on the common minutes
     (the shift and eps, each chain and the residual come from their own child streams, their normals laid out minute
     by minute), so a draw can be extended past the minutes it was first made on."""
+    check_params(p)
     x = np.asarray(x, np.float64)
     K = x.size
     ka, kb = (0, K - 1) if k_range is None else (int(k_range[0]), int(k_range[1]))
@@ -333,6 +341,7 @@ def prior_start(x: np.ndarray, p: Dz.ClassParams, k0: int) -> int:
     """The first lattice minute a zone's prior draws are made on: the window's start k0, or earlier if the series can
     reach the gauge's data before it (the earliest shift, the derivative's neighbour and the residual's envelope),
     so that the same draws serve the outcome and the importance weights of the data."""
+    check_params(p)
     nz = np.flatnonzero(np.asarray(x) != 0.0)
     if nz.size == 0 or not p.on():
         return k0
@@ -478,7 +487,7 @@ def _prior_chunk(args):
         _STORE_CACHE.clear()
         _STORE_CACHE[store_path] = store
     zk = [z for z in pj["zones"]]
-    p = Dz.ClassParams(**pj["params"])
+    p = Dz.params_from_json(pj["params"])
     n = len(rows)
     Z = len(zk)
     fl = np.zeros((n, Z, M), np.uint8)
@@ -585,6 +594,7 @@ class GaugeLatent:
                  u: np.ndarray, sigma, k_out: tuple[int, int]):
         import scipy.sparse as sp
 
+        check_params(p)
         x = np.asarray(x, np.float64)
         self.p, self.tau = p, int(tau)
         T = int(Dz.arrival_index(x))

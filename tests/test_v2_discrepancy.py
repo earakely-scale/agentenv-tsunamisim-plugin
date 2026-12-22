@@ -45,6 +45,20 @@ def dense_te_cov(lags, coef, k_end, p0, q, m_):
     return H5 @ np.diag(p0[1:]) @ H5.T + Hl @ Sl @ Hl.T
 
 
+def dense_base(x, T, p):
+    """v2-disc-3's base series written out minute by minute: b x(m) + (1 - b) (mean of x over m - h .. m + h, 0 before
+    minute 0, x[K-1] past the end), b the profile hf_keep0 to hf_keep in m - T (x itself by default)."""
+    if not p.base_on:
+        return x
+    h = p.hf_win // 2
+    out = np.empty(x.size)
+    for m in range(x.size):
+        win = [x[i] if 0 <= i < x.size else (0.0 if i < 0 else x[-1]) for i in range(m - h, m + h + 1)]
+        b = float(Dz.profile(m - T, p.keep_early, p.hf_keep, p.t1, p.t2))
+        out[m] = b * x[m] + (1.0 - b) * float(np.mean(win))
+    return out
+
+
 def dense_loglik(X, T, p, lags, coef, u, sigma, m_, te_cov=None):
     """log sum_tau P(tau) N(u[:m]; V_tau, sigma^2 I + H_tau Lam_tau H_tau^T), relative to N(u[:m]; 0, sigma^2 I)
     (``te_cov``: plus the tide error's covariance in both). coef [p+1] or per row [n, L]; sigma scalar or [n]."""
@@ -59,6 +73,7 @@ def dense_loglik(X, T, p, lags, coef, u, sigma, m_, te_cov=None):
     Rm = p.rho ** np.abs(np.subtract.outer(np.arange(nb), np.arange(nb)))
     out = []
     for r in range(X.shape[0]):
+        xb = dense_base(X[r], float(T[r]), p)               # v2-disc-3's base series (X[r] itself by default)
         ll = []
         for tau in taus:
             sc, se = Dz.block_sigmas(p, np.array(float(T[r])), np.array(float(tau)), blocks)
@@ -69,9 +84,9 @@ def dense_loglik(X, T, p, lags, coef, u, sigma, m_, te_cov=None):
             H = np.zeros((m_, 2 * nb))
             for lag in range(lags.shape[1]):
                 k = lags[:m_, lag]
-                a, d = Dz.shifted(X[r], k, int(tau))
+                a, d = Dz.shifted(xb, k, int(tau))
                 j, w = Dz.block_of(k)
-                V += coef[:m_, lag] * p.mu_a * a
+                V += coef[:m_, lag] * Dz.mu_profile(p, k - (T[r] + tau)) * a
                 for i in range(m_):
                     b = j[i] - jmin
                     H[i, b] += coef[i, lag] * w[i] * a[i]
@@ -80,13 +95,13 @@ def dense_loglik(X, T, p, lags, coef, u, sigma, m_, te_cov=None):
                     H[i, nb + b - 1] += coef[i, lag] * (1 - w[i]) * d[i]
             C = np.diag(s2) + H @ Lam @ H.T
             if p.residual_on():
-                # the additive residual: xi over every sample minute >= 0, stationary AR(1)
+                # the additive residual: xi over every sample minute >= 0, stationary (AR(1) or carma21)
                 ks = np.unique(lags[:m_][lags[:m_] >= 0])
-                Sx = p.xi_phi ** np.abs(np.subtract.outer(ks, ks)).astype(float)
+                Sx = Dz.xi_corr(p, np.subtract.outer(ks, ks))
                 Hx = np.zeros((m_, ks.size))
                 for lag in range(lags.shape[1]):
                     k = lags[:m_, lag]
-                    env = Dz.envelope_at(X[r], k - int(tau))
+                    env = Dz.envelope_at(xb, k - int(tau))
                     kap = Dz.profile(k - (T[r] + tau), p.kappa0, p.kappa1, p.t1, p.t2)
                     for i in range(m_):
                         if k[i] >= 0:
@@ -167,6 +182,140 @@ def test_filter_with_the_residual_on_interleaved_streams():
     assert np.allclose(inc.sum(axis=1), ref, atol=1e-8, rtol=1e-10)
 
 
+# v2-disc-3: the base series (part of x's minute-to-minute content replaced by its 5-min running mean), a late mean
+# amplitude, and the carma21 residual (Matern-3/2 plus an OU-like part, rough; or the smooth Matern-3/2 alone)
+P3 = Dz.ClassParams(**{**PR.to_json(), "mu_a1": 0.55, "xi_kind": "carma21", "xi_rough": 0.6, "xi_efold": 3.0,
+                       "hf_keep": 0.3, "hf_win": 5})
+P3S = Dz.ClassParams(**{**P3.to_json(), "xi_rough": 0.0, "hf_keep": 0.0, "hf_win": 3})
+P3V = Dz.ClassParams(**{**P3S.to_json(), "hf_keep": 0.2, "hf_win": 5, "hf_keep0": 1.0})    # the first wave kept
+P3_ALL = {"rough": P3, "smooth": P3S, "first-wave-kept": P3V}
+
+
+@pytest.mark.parametrize("step,coef,n_s,k0", [(1, [1.0, -0.5, 0.2], 200, -5), (1, [1.0], 160, 0),
+                                              (5, [1.0, -0.3, 0.1], 45, -10), (15, [1.0, -0.4, 0.1], 15, -30)])
+@pytest.mark.parametrize("params", list(P3_ALL))
+def test_v2_disc_3_filter_equals_the_dense_marginal_likelihood(step, coef, n_s, k0, params):
+    """v2-disc-3 in the filter: the base series (its share kept fixed, or on the first-wave-to-late profile), the
+    late mean amplitude, and carma21's two states per held minute (added from their Matern-3/2 conditionals, dropped
+    together), against the dense Gaussian marginal."""
+    pp = P3_ALL[params]
+    rng = np.random.default_rng(40 + step)
+    X = series()
+    T = Dz.arrival_index(X)
+    ks = k0 + step * np.arange(n_s)
+    p_ = len(coef) - 1
+    lags = np.stack([ks[p_:] - step * lag for lag in range(p_ + 1)], axis=1)
+    u = rng.normal(0, 0.01, lags.shape[0])
+    inc = Dz.station_loglik(X, T, pp, lags, np.asarray(coef), u, 0.004, prune_nats=np.inf)
+    for m_ in (lags.shape[0] // 3, lags.shape[0]):
+        ref = dense_loglik(X, T, pp, lags, np.asarray(coef), u, 0.004, m_)
+        assert np.allclose(inc[:, :m_].sum(axis=1), ref, atol=1e-8, rtol=1e-10)
+
+
+@pytest.mark.parametrize("params", list(P3_ALL))
+def test_v2_disc_3_filter_on_interleaved_streams(params):
+    """carma21's bridge: residual minutes added between held ones condition on both neighbours' two states."""
+    pp = P3_ALL[params]
+    rng = np.random.default_rng(22)
+    X = series(R=3)
+    T = Dz.arrival_index(X)
+    a = np.arange(30, 120)
+    la = np.stack([a[2:] - lag for lag in range(3)], axis=1)
+    b = np.arange(0, 240, 6)
+    lb = np.stack([b[2:] - 6 * lag for lag in range(3)], axis=1)
+    lags = np.concatenate([la, lb])
+    lags = lags[np.argsort(lags[:, 0], kind="stable")]
+    coef = np.array([1.0, -0.3, 0.1])
+    u = rng.normal(0, 0.01, lags.shape[0])
+    inc = Dz.station_loglik(X, T, pp, lags, coef, u, 0.004, prune_nats=np.inf)
+    ref = dense_loglik(X, T, pp, lags, coef, u, 0.004, lags.shape[0])
+    assert np.allclose(inc.sum(axis=1), ref, atol=1e-8, rtol=1e-10)
+
+
+def test_v2_disc_3_filter_resumes_and_merges():
+    """v2-disc-3 with the tide error: chunks filtered over a prefix, merged and resumed, give the one-pass increments
+    (carma21's ("x", k) and ("v", k) slots carried through ``merge_states``)."""
+    rng = np.random.default_rng(8)
+    X = series(R=6)
+    T = Dz.arrival_index(X)
+    ks = -30 + np.arange(180)
+    coef = np.array([1.0, -0.5, 0.2])
+    lags = np.stack([ks[2:] - lag for lag in range(3)], axis=1)
+    u = rng.normal(0, 0.01, lags.shape[0])
+    te = Dz.te_reference(lags, coef, u, 0.004, -12, TE_P0, TE_Q)
+    full = Dz.station_loglik(X, T, P3, lags, coef, u, 0.004, prune_nats=np.inf, te=te)
+    h = 120
+    s1, s2 = {}, {}
+    a1 = Dz.station_loglik(X[:3], T[:3], P3, lags[:h], coef, u[:h], 0.004, prune_nats=np.inf, save=s1, te=te)
+    a2 = Dz.station_loglik(X[3:], T[3:], P3, lags[:h], coef, u[:h], 0.004, prune_nats=np.inf, save=s2, te=te)
+    assert any(t == "v" for t, _ in s1["slots"])
+    mg = Dz.merge_states([s1, s2], [3, 3])
+    b = Dz.station_loglik(X, T, P3, lags, coef, u, 0.004, prune_nats=np.inf, resume=mg, te=te)
+    got = np.concatenate([a1, a2])[:, :h].sum(axis=1) + b.sum(axis=1)
+    assert np.allclose(got, full.sum(axis=1), atol=1e-9, rtol=1e-10)
+
+
+def test_v2_disc_3_draws_follow_the_model():
+    """apply under v2-disc-3: the mean is the late-profiled mu times the shifted base series; the residual has sd
+    kappa env(base series) and carma21's lag correlations (Monte Carlo over seeds)."""
+    X = series()[0]
+    p = Dz.ClassParams(kappa0=0.5, kappa1=0.5, xi_efold=3.0, xi_kind="carma21", xi_rough=0.6, mu_a=0.9, mu_a1=0.6,
+                       t1=20, t2=60, hf_keep=0.3, hf_win=5)
+    d0 = Dz.draw(np.random.default_rng(0), X, p)
+    xb = Dz.base_series(X, 0.3, 5)
+    k = np.arange(X.size)
+    a, _ = Dz.shifted(xb, k, d0["tau"])
+    mu = Dz.mu_profile(p, k - (d0["T"] + d0["tau"]))
+    ys = np.array([Dz.apply(X, Dz.draw(np.random.default_rng(s), X, p)) - mu * a for s in range(3000)])
+    env = Dz.envelope_at(xb, k)
+    assert np.allclose(ys.mean(axis=0), 0.0, atol=4 * 0.5 * env.max() / math.sqrt(3000))
+    sd = ys.std(axis=0)
+    big = env > 0.3 * env.max()
+    assert np.allclose(sd[big], 0.5 * env[big], rtol=0.08)
+    for lag in (1, 2, 5):
+        r = np.mean(ys[:, 100:150] * ys[:, 100 + lag:150 + lag]) / np.mean(ys[:, 100:150] ** 2)
+        assert abs(r - float(Dz.xi_corr(p, lag))) < 0.05
+    # the smooth part: carma21's xi has far smaller second differences than an AR(1) of the same e-fold
+    xc = np.concatenate([Dz.xi_series_carma(s, 400, 3.0, 0.0) for s in range(50)])
+    xa = np.concatenate([Dz.xi_series(s, 400, math.exp(-1 / 3.0)) for s in range(50)])
+    assert np.std(np.diff(xc, 2)) < 0.35 * np.std(np.diff(xa, 2))
+
+
+def test_v2_disc_3_first_wave_kept_in_apply():
+    """apply with the base share on its profile: with no block terms and no residual, the perturbed series is the
+    profiled mu times the shifted base series, the base kept whole (x itself) through the first wave."""
+    X = series()[1]
+    p = Dz.ClassParams(mu_tau=0.3, s_tau=1.5, tau_cap=3, mu_a=0.9, mu_a1=0.6, t1=20, t2=60, hf_keep=0.1, hf_win=5,
+                       hf_keep0=1.0)
+    k = np.arange(X.size)
+    for s in range(6):
+        d = Dz.draw(np.random.default_rng(s), X, p)
+        assert d["base"]["hf_keep0"] == 1.0
+        xb = dense_base(X, float(d["T"]), p)
+        assert np.allclose(xb[: d["T"] + 20], X[: d["T"] + 20]) and not np.allclose(xb, X)
+        a, _ = Dz.shifted(xb, k, d["tau"])
+        want = Dz.mu_profile(p, k - (d["T"] + d["tau"])) * a
+        assert np.allclose(Dz.apply(X, json.loads(json.dumps(d))), want, atol=1e-14)
+
+
+def test_v2_disc_3_parameters_round_trip_and_validate():
+    d = json.loads(json.dumps(P3.to_json()))
+    assert Dz.params_from_json(d) == P3
+    assert Dz.params_from_json(json.loads(json.dumps(P3V.to_json()))) == P3V
+    assert P3V.base_on and P3V.base_varies and not P3.base_varies and Dz.base_half(P3V) == 2
+    assert Dz.ClassParams(hf_keep0=0.5).base_on and Dz.ClassParams(hf_keep0=0.5).on()
+    assert P3.xi_dim == 2 and PR.xi_dim == 1 and P3.mu_varies and not PR.mu_varies
+    assert Dz.base_half(P3) == 2 and Dz.base_half(PR) == 0
+    assert Dz.base_series(series(), 1.0, 5) is not None
+    with pytest.raises(ValueError):
+        Dz.ClassParams(xi_kind="nope")
+    with pytest.raises(ValueError):
+        Dz.ClassParams(hf_keep=1.5)
+    with pytest.raises(ValueError):
+        Dz.ClassParams(hf_keep0=-0.1)
+    assert Dz.ClassParams().to_json() == {k: getattr(Dz.OFF, k) for k in Dz.PARAM_KEYS[:15]}
+
+
 TE_P0 = np.array([0.02, 0.03, 0.006, 0.005, 0.007, 0.004]) ** 2      # (level, d, a_D, b_D, a_S, b_S) variances
 TE_Q = 0.004                                                          # the level's random-walk variance per hour
 
@@ -174,12 +323,12 @@ TE_Q = 0.004                                                          # the leve
 @pytest.mark.parametrize("step,coef,n_s,k0,k_end", [(1, [1.0, -0.5, 0.2], 200, -40, -25), (1, [1.0], 160, -10, 0),
                                                     (15, [1.0, -0.4, 0.1], 30, -300, -200),
                                                     (15, [1.0, -0.4, 0.1, 0.05, -0.02], 30, -300, -120)])
-@pytest.mark.parametrize("params", ["plain", "residual"])
+@pytest.mark.parametrize("params", ["plain", "residual", "disc3"])
 def test_filter_with_the_tide_error_equals_the_dense_marginal_likelihood(step, coef, n_s, k0, k_end, params):
     """v2-oracle-0.6: the tide error (static five and the random-walk level, from k_end) in the filter, started from
     the reference's state where the signal begins, against the dense Gaussian marginal; increments are relative to
     the tide error alone, whose own log-likelihood is the dense one too."""
-    pp = P if params == "plain" else PR
+    pp = {"plain": P, "residual": PR, "disc3": P3}[params]
     rng = np.random.default_rng(100 + step + len(coef))
     X = series()
     T = Dz.arrival_index(X)
@@ -202,14 +351,14 @@ def test_filter_with_the_tide_error_equals_the_dense_marginal_likelihood(step, c
 
 
 @pytest.mark.parametrize("te_on", [False, True])
-@pytest.mark.parametrize("params", ["plain", "residual"])
+@pytest.mark.parametrize("params", ["plain", "residual", "disc3"])
 def test_filter_with_transient_rows_equals_the_dense_marginal_likelihood(params, te_on):
     """dartsim-3: a 1-min stream whose seismic-transient window carries the exact rows of ``oracle.transient_rows``
     (wide rows with their own coefficients and sd, the detecting minute left out), between plain rows, through the
     station filter (discrepancy, residual, tide error) against the dense Gaussian marginal."""
     from tsunamisim_v2 import oracle as O
 
-    pp = P if params == "plain" else PR
+    pp = {"plain": P, "residual": PR, "disc3": P3}[params]
     rng = np.random.default_rng(31)
     X = series()
     T = Dz.arrival_index(X)

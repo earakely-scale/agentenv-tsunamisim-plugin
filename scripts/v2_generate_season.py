@@ -70,7 +70,10 @@ from tsunamisim_v2 import zonedisc as ZD
 from tsunamisim_v2 import zoneint as ZI
 
 SEASONS = ROOT / "runs" / "v2" / "seasons"
-GENERATOR_VERSION = "v2-season-7"
+GENERATOR_VERSION = "v2-season-8"
+# v2-season-8 (red team round 3): discrepancy v2-disc-3 at DARTs (the base series smoothed after the first wave, a
+# late mean amplitude and a smooth Matern-3/2 residual; the maintainer's choice, 2026-12-22, docs/v2/oracle.md,
+# "v2-disc-3"); gauges keep v2-disc-2's class
 # v2-season-7 (red team round 2): a quantised gauge record is dithered by its own quantum and the signal added
 # unrounded (option B), in place of v2-season-6's signal rounded to the quantum; dartsim-3 (the seismic transient
 # in the likelihood, only the detecting sample masked)

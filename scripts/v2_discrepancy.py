@@ -26,6 +26,11 @@ writes data/v2/discrepancy/discrepancy.json. Steps (docs/v2/oracle.md, "Station 
 5. Checks: the world's residual rms over observed rms on M1's windows beside M1a's (0.85 at DARTs, 1.26 at gauges
    in M1's summary), recomputed here on the same records.
 
+    v2_discrepancy.py fit-dart-v3 --residuals ... --summary ... [--base <the v2-disc-2 file>]
+
+refits the DART class for v2-disc-3 (``cmd_fit_dart_v3``: the base series, the late mean and carma21's smooth
+residual), keeping the base file's gauge class and shift.
+
 All M1a spreads include the published sources' own error, so they bound propagation error from above. The fit uses
 them as they are (docs/v2/oracle.md says why); the file records the within/between-event split as a gauge of the
 source part.
@@ -62,6 +67,8 @@ SNR_MIN = 10.0
 GAUGE_XCORR_MIN = 0.7
 RESTART_GAIN = 0.1             # nats: Nelder-Mead restarts stop when one gains less (and terminates successfully)
 MAX_RESTARTS = 8
+V2_VERSION = "v2-disc-2"       # what ``fit`` makes (AR(1) residual, both classes)
+V3_VERSION = "v2-disc-3"       # what ``fit-dart-v3`` makes from it (the DART class refitted)
 
 
 def sha256_file(p: Path) -> str:
@@ -289,7 +296,7 @@ def rms_ratio_world(sts: list[dict], p: Dz.ClassParams, n_sim: int, seed: int, s
 
 
 def scaled(p: Dz.ClassParams, f: float, keys=("c0", "e0")) -> Dz.ClassParams:
-    kw = p.to_json()
+    kw = {k: getattr(p, k) for k in Dz.PARAM_KEYS}
     for k in keys:
         kw[k] = kw[k] * f
     return Dz.ClassParams(**kw)
@@ -415,7 +422,7 @@ def cmd_fit(a) -> None:
                                   "factor": fgauge, "rms_ratio": grms}), flush=True)
 
     doc = {
-        "schema": "tsunamisim-v2-discrepancy/2", "version": Dz.VERSION, "block_min": Dz.BLOCK_MIN,
+        "schema": "tsunamisim-v2-discrepancy/2", "version": V2_VERSION, "block_min": Dz.BLOCK_MIN,
         "ramp_min": Dz.RAMP_MIN, "arrival_frac": Dz.ARRIVAL_FRAC, "env_half": Dz.ENV_HALF,
         "params": {"dart": pd.to_json(), "gauge": pg.to_json()},
         "sources": {"residuals": {"path": "runs/v2/m1/residuals_m1a.npz", "sha256": sha256_file(Path(a.residuals))},
@@ -449,6 +456,294 @@ def cmd_fit(a) -> None:
     print("wrote", _rel(out))
 
 
+# ---------------------------------------------------------------- v2-disc-3: the DART refit (fit-dart-v3)
+#
+# The DART class only; the gauge class, the arrival shift and the first-wave constraint's target are v2-disc-2's
+# (read from --base). Two likelihoods, each for what it can see:
+# - 5-min means (rows of W = 5 coefficients 1/W, sd sigma / sqrt(W)): the residual's shape and the later terms. The M1a
+#   model's minute-scale content does not reach them, so they do not reward it.
+# - 1-min samples (the oracle's own rows, as step 2): hf_keep, the share of that content the world keeps (it is
+#   uncorrelated with the observed: late regression slope 0.008 on the < 5-min band, against 0.71 above 5 min).
+# Then matchings on the lead's metrics, on the high-SNR stations: the first-wave terms on the first-wave spread (as
+# step 3), and the late terms on the late wave's rms (world with each station's noise over observed: median 1) and its
+# coherence with the model (correlation of the 5-min running means of the world, with noise, and of the model x:
+# median as observed). The incoherent late terms (c1, e1, kappa1) are scaled together for the coherence and all four
+# late terms for the rms. Under ML-II the incoherent terms take far too much of the late wave (world coherence 0.37
+# against 0.79 observed at the 5-min fit): the residual is a ratio to the local model rms, so the low-signal stations,
+# where the observed late wave is mostly not in the model, set kappa1 for all.
+
+W_MEAN = 5
+V3_LATE_KEYS = ("mu_a1", "c1", "e1", "kappa1")
+V3_INCOHERENT = ("c1", "e1", "kappa1")
+V3_FIRST_KEYS = ("c0", "e0", "kappa0")
+V3_SHAPE = ["rho", "xi_efold"]
+V3_LATE_ITER = 3
+V3_LATE_TP = 70.0              # the late window: t' >= T2 after the model arrival
+V3_ROUNDS = 4
+V3_FACTOR_TOL = 0.02
+
+
+def rows_w(st: dict, W: int) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """A DART's fit rows (window [k.min, k.max - DART_TAU_CAP]): 1-min samples (W = 1), or non-overlapping W-min means
+    of complete runs of samples (the newest minute first, coefficients 1/W, sd sigma / sqrt(W))."""
+    L = st["_lat"]
+    k, ok = L["k"], L["ok"]
+    lo, hi = int(k.min()), int(k.max()) - DART_TAU_CAP
+    sel = ok & (k >= lo) & (k <= hi)
+    kk, u = k[sel], st["obs"][sel]
+    sig = max(float(st["noise_sigma_m"]), 1e-3)
+    if W == 1:
+        return kk[:, None], np.ones((kk.size, 1)), u, np.full(kk.size, sig)
+    have = dict(zip(kk.tolist(), u.tolist(), strict=True))
+    lg, uu = [], []
+    for b0 in range(lo, hi - W + 2, W):
+        ks = list(range(b0 + W - 1, b0 - 1, -1))
+        if all(q in have for q in ks):
+            lg.append(ks)
+            uu.append(float(np.mean([have[q] for q in ks])))
+    lg = np.asarray(lg, np.int64).reshape(-1, W)
+    return lg, np.full(lg.shape, 1.0 / W), np.asarray(uu), np.full(len(uu), sig / math.sqrt(W))
+
+
+def loglik_w(darts: list[dict], p: Dz.ClassParams, W: int) -> float:
+    s = 0.0
+    for st in darts:
+        lg, cf, u, sg = st["_rows"][W]
+        X = st["_lat"]["X"][None, :]
+        s += float(Dz.station_loglik(X, Dz.arrival_index(X), p, lg, cf, u, sg).sum())
+    return s
+
+
+def _fwd(n: str, v: float) -> float:
+    if n == "rho":
+        return float(0.98 * np.tanh(v))
+    if n == "hf_keep":
+        return float(1.0 / (1.0 + np.exp(-v)))
+    return float(np.exp(v))
+
+
+def _inv(n: str, v: float) -> float:
+    if n == "rho":
+        return float(np.arctanh(min(max(v / 0.98, -0.95), 0.95)))
+    if n == "hf_keep":
+        v = min(max(v, 1e-4), 1.0 - 1e-4)
+        return float(np.log(v / (1.0 - v)))
+    return float(np.log(max(v, 1e-4)))
+
+
+def fit_w(darts: list[dict], p: Dz.ClassParams, names: list[str], W: int, maxiter: int) -> tuple[Dz.ClassParams, dict]:
+    """ML-II of ``names`` (the rest of p fixed) on the W-min rows; Nelder-Mead restarted as ``fit_ml2``."""
+    base = {k: getattr(p, k) for k in Dz.PARAM_KEYS}
+
+    def par(th):
+        kw = dict(base)
+        for n, v in zip(names, th, strict=True):
+            kw[n] = _fwd(n, v)
+        return Dz.params_from_json(kw)
+
+    def nll(th):
+        return -loglik_w(darts, par(th), W)
+    t0 = time.time()
+    x = np.array([_inv(n, float(base[n])) for n in names])
+    f_prev = nll(x)
+    nfev, restarts = 1, []
+    for r in range(MAX_RESTARTS):
+        sim = np.vstack([x] + [x + 0.15 * np.eye(x.size)[j] for j in range(x.size)])
+        res = optimize.minimize(nll, x, method="Nelder-Mead",
+                                options={"maxiter": maxiter, "xatol": 1e-3, "fatol": 0.05, "initial_simplex": sim})
+        gain = f_prev - float(res.fun)
+        nfev += int(res.nfev)
+        restarts.append({"restart": r, "loglik": -float(res.fun), "gain": gain, "nfev": int(res.nfev),
+                         "success": bool(res.success)})
+        x, f_prev = res.x, float(res.fun)
+        if res.success and gain < RESTART_GAIN:
+            break
+    q = par(x)
+    return q, {"names": names, "W": W, "loglik": -f_prev, "n_eval": nfev,
+               "converged": bool(restarts[-1]["success"] and restarts[-1]["gain"] < RESTART_GAIN),
+               "restarts": restarts, "seconds": round(time.time() - t0, 1),
+               "params": {n: getattr(q, n) for n in names}}
+
+
+def _late_minutes(st: dict) -> tuple[np.ndarray, int]:
+    L = st["_lat"]
+    k = L["k"][L["ok"]]
+    T = int(Dz.arrival_index(L["X"][None, :])[0])
+    return k[k >= T + V3_LATE_TP], T
+
+
+def _lowpass(x: np.ndarray) -> np.ndarray:
+    return Dz.base_series(x, 0.0, W_MEAN)
+
+
+def late_stats(darts: list[dict], p: Dz.ClassParams | None, n_sim: int, seed: int, hi_snr: float = 3.0) -> dict:
+    """The late wave (t' >= T2) per station: rms over the observed's rms, and coherence with the model (correlation of
+    the 5-min running means with the model's), for the world with the station's noise sd (white; median over draws)
+    or, with p None, the observed. Medians over the stations whose model late rms is above hi_snr sigma, and over
+    all."""
+    rng = np.random.default_rng(seed)
+    rat, coh, hi = [], [], []
+    for st in darts:
+        kl, _ = _late_minutes(st)
+        if kl.size < 20:
+            continue
+        L = st["_lat"]
+        X = L["X"]
+        sig = float(st["noise_sigma_m"])
+        obs = np.zeros(L["K"])
+        obs[L["k"][L["ok"]]] = st["obs"][L["ok"]]
+        ro = math.sqrt(float(np.mean(obs[kl] ** 2)))
+        xl = _lowpass(X)[kl]
+        if p is None:
+            ys = [obs]
+        else:
+            ys = [world_series(rng, X, p) + rng.normal(0.0, sig, L["K"]) for _ in range(n_sim)]
+        rat.append(float(np.median([math.sqrt(float(np.mean(y[kl] ** 2))) for y in ys])) / ro)
+        coh.append(float(np.median([np.corrcoef(_lowpass(y)[kl], xl)[0, 1] for y in ys])))
+        hi.append(math.sqrt(float(np.mean(X[kl] ** 2))) > hi_snr * sig)
+    rat, coh, hi = np.asarray(rat), np.asarray(coh), np.asarray(hi)
+    return {"rms_ratio_hi": float(np.median(rat[hi])), "rms_ratio_all": float(np.median(rat)),
+            "coherence_hi": float(np.median(coh[hi])), "coherence_all": float(np.median(coh)), "n_hi": int(hi.sum()),
+            "n": int(rat.size), "hi_snr": hi_snr}
+
+
+def _d2rms(x: np.ndarray) -> float:
+    d = x[2:] - 2.0 * x[1:-1] + x[:-2]
+    d = d[np.isfinite(d)]
+    return float(np.sqrt(np.mean(d * d))) if d.size >= 5 else float("nan")
+
+
+def late_roughness(darts: list[dict], p: Dz.ClassParams, n_sim: int, seed: int) -> dict:
+    """Late minute-to-minute roughness (rms second difference, t' >= T2): observed, model and world (median over
+    draws), per station; the world with the station's own pre-onset roughness added (stations with a pre-onset
+    window). Medians over stations (mm) and of the per-station ratios."""
+    rng = np.random.default_rng(seed)
+    rows = []
+    for st in darts:
+        L = st["_lat"]
+        k, X = L["k"], L["X"]
+        T = int(Dz.arrival_index(X[None, :])[0])
+        obs = np.full(L["K"], np.nan)
+        obs[k[L["ok"]]] = st["obs"][L["ok"]]
+        a0 = int(k.min())
+        late = np.zeros(L["K"], bool)
+        late[T + int(V3_LATE_TP):] = True
+        late[:a0] = False
+        if int(late[k].sum()) < 20:
+            continue
+        pre = np.zeros(L["K"], bool)
+        pre[a0:max(a0, min(a0 + 10, T))] = True
+        seg = lambda x, m: np.where(m, x, np.nan)
+        w = float(np.median([_d2rms(seg(world_series(rng, X, p), late)) for _ in range(n_sim)]))
+        rows.append((_d2rms(seg(obs, late)), _d2rms(seg(X, late)), w, _d2rms(seg(obs, pre))))
+    o, m, w, n = (np.asarray(c) for c in zip(*rows, strict=True))
+    hp = np.isfinite(n)
+    wn = np.sqrt(w ** 2 + np.where(hp, n, 0.0) ** 2)
+    return {"n": int(o.size), "observed_mm": 1e3 * float(np.median(o)), "model_mm": 1e3 * float(np.median(m)),
+            "world_mm": 1e3 * float(np.median(w)), "world_over_observed": float(np.median(w / o)),
+            "n_pre": int(hp.sum()), "pre_noise_mm": 1e3 * float(np.median(n[hp])),
+            "world_plus_noise_over_observed_pre": float(np.median((wn / o)[hp])),
+            "model_plus_noise_over_observed_pre": float(np.median((np.sqrt(m ** 2 + n ** 2) / o)[hp]))}
+
+
+def cmd_fit_dart_v3(a) -> None:
+    base_doc = json.loads(Path(a.base).read_text())
+    m1 = load_m1(Path(a.residuals), Path(a.summary))
+    darts = [d for d in m1["darts"] if d.get("role", "held-out") == "held-out"]
+    if a.n_dart > 0:
+        darts = darts[:a.n_dart]
+    for st in darts:
+        st["_lat"] = lattice(st)
+        st["_rows"] = {W: rows_w(st, W) for W in (1, W_MEAN)}
+    p2 = Dz.params_from_json(base_doc["params"]["dart"])
+    hi = [d for d in darts if float(d["snr_first_wave"]) >= SNR_MIN]
+    obs_hi = fw_observed(hi)
+    spread = lambda q: fw_spread(hi, q, a.n_sim, SEED)["sd_ln"]
+    nsl = max(a.n_sim // 10, 20)
+    late_obs = late_stats(darts, None, 1, 0)
+    late_rms = lambda q: math.log(late_stats(darts, q, nsl, SEED + 4)["rms_ratio_hi"])
+    late_inc = lambda q: -late_stats(darts, q, nsl, SEED + 4)["coherence_hi"]
+    ll = lambda q: {"W1": loglik_w(darts, q, 1), f"W{W_MEAN}": loglik_w(darts, q, W_MEAN)}
+
+    # v2-disc-2's own fit, reconciled: the recorded constrained log-likelihood is the point before the first-wave
+    # re-match (its later terms were fitted there and not refitted after it)
+    f2 = float(base_doc["fit"]["dart_first_wave"]["first_wave_constraint"]["factor_rematch"])
+    pre = scaled(p2, 1.0 / f2, V3_FIRST_KEYS)
+    rec = {"recorded_constrained_loglik": base_doc["fit"]["dart_constrained"]["loglik"],
+           "before_rematch": ll(pre), "shipped": ll(p2)}
+    if not a.skip_reconcile:
+        p2r, info = fit_w(darts, p2, ["c1", "e1", "rho", "kappa1", "xi_efold"], 1, a.maxiter)
+        rec["later_terms_refitted"] = {**info, **ll(p2r)}
+    print("v2-disc-2 reconciled", json.dumps(rec), flush=True)
+
+    # start: v2-disc-2's first-wave terms; carma21 smooth (xi_rough 0), the late mean free
+    p = Dz.params_from_json({**p2.to_json(), "xi_kind": "carma21", "xi_rough": 0.0, "mu_a1": 1.0, "hf_keep": 1.0,
+                             "hf_win": a.hf_win, "hf_keep0": a.hf_keep0})
+    print("late observed", json.dumps(late_obs), flush=True)
+    hist = []
+    for rnd in range(V3_ROUNDS):
+        names = V3_SHAPE + (list(V3_LATE_KEYS) if rnd == 0 else [])
+        p, i5 = fit_w(darts, p, names, W_MEAN, a.maxiter)
+        p, i1 = fit_w(darts, p, ["hf_keep"], 1, a.maxiter)
+        fls = []
+        for _ in range(V3_LATE_ITER):
+            fi, p, _ = match(late_inc, p, -late_obs["coherence_hi"], V3_INCOHERENT, lo=0.05, hi=3.0)
+            fl, p, _ = match(late_rms, p, 0.0, V3_LATE_KEYS, lo=0.3, hi=3.0)
+            fls.append((fi, fl))
+        ff, p, sf = match(spread, p, obs_hi["sd_ln"], V3_FIRST_KEYS, lo=0.1, hi=10.0)
+        ls = late_stats(darts, p, nsl, SEED + 4)
+        hist.append({"round": rnd, "fit_5min": i5, "fit_1min": i1, "factors_late": fls, "late": ls,
+                     "factor_first": ff, "first_wave_sd_hi": sf, "params": p.to_json()})
+        print("round", rnd, json.dumps(hist[-1]), flush=True)
+        done = all(abs(f - 1.0) < V3_FACTOR_TOL for f in (fls[0][0], fls[0][1], ff))
+        if rnd > 0 and done:
+            break
+    # the shipped point is the last round's matched point. --refit-after-rematch refits the ML-II terms after the last
+    # re-match (as v2-disc-2's later terms should have been): with the first wave kept it takes hf_keep to 1, where the
+    # 1-min likelihood is nearly flat, and undoes the late roughness (docs/v2/oracle.md, "v2-disc-3"), so it is off
+    final = None
+    if a.refit_after_rematch:
+        p, f5 = fit_w(darts, p, V3_SHAPE, W_MEAN, a.maxiter)
+        p, f1 = fit_w(darts, p, ["hf_keep"], 1, a.maxiter)
+        final = {"fit_5min": f5, "fit_1min": f1, "first_wave_sd_hi": spread(p),
+                 "late": late_stats(darts, p, nsl, SEED + 4), "params": p.to_json()}
+        print("final refit", json.dumps(final), flush=True)
+    pg = Dz.params_from_json(base_doc["params"]["gauge"])
+    nsr = max(a.n_sim // 20, 10)
+    checks = {
+        "loglik": {"v2_disc_3": ll(p), "v2_disc_2": rec["shipped"]},
+        "first_wave_hi": fw_spread(hi, p, a.n_sim, SEED), "first_wave_all": fw_spread(darts, p, a.n_sim, SEED),
+        "late": {"observed": late_obs, "v2_disc_3": late_stats(darts, p, nsl, SEED + 4),
+                 "v2_disc_2": late_stats(darts, p2, nsl, SEED + 4)},
+        "late_roughness": {"v2_disc_3": late_roughness(darts, p, nsr * 2, SEED + 5),
+                           "v2_disc_2": late_roughness(darts, p2, nsr * 2, SEED + 5)},
+        "rms_ratio": {"observed": rms_ratio_observed(darts), "world": rms_ratio_world(darts, p, nsr, SEED + 2)},
+    }
+    print("checks", json.dumps(checks), flush=True)
+    doc = dict(base_doc)
+    doc.update(schema="tsunamisim-v2-discrepancy/3", version=V3_VERSION,
+               params={"dart": p.to_json(), "gauge": pg.to_json()}, params_revision=0)
+    doc["fit"] = {**base_doc["fit"], "dart_v3": {
+        "method": "fit-dart-v3: ML-II on 5-min means (the residual's e-fold and rho; the late terms mu_a1, c1, e1, "
+                  "kappa1 in round 0), hf_keep (the late share kept, with hf_keep0 through the first wave when "
+                  "set) by ML-II on 1-min samples; then on the high-SNR stations the "
+                  "incoherent late terms (c1, e1, kappa1) matched on the late coherence with the model and all four "
+                  "late terms on the late rms ratio, and the first-wave terms (c0, e0, kappa0) on the first-wave "
+                  "spread; repeated until the factors are within 2% of 1. The result is the last round's matched "
+                  "point",
+        "base_version": base_doc["version"], "v2_disc_2_reconciled": rec, "rounds": hist,
+        **({"final_refit": final} if final else {}), "checks": checks,
+        "settings": {"w_mean": W_MEAN, "late_tp": V3_LATE_TP, "hf_win": a.hf_win, "hf_keep0": a.hf_keep0,
+                     "refit_after_rematch": a.refit_after_rematch,
+                     "n_sim": a.n_sim, "seed": SEED,
+                     "snr_min": SNR_MIN,
+                     "residuals_used": {"path": Path(a.residuals).name, "sha256": sha256_file(Path(a.residuals))}}}}
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(doc, indent=1, sort_keys=False) + "\n")
+    print("wrote", _rel(out))
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -460,8 +755,22 @@ def main(argv=None) -> None:
     f.add_argument("--maxiter", type=int, default=400)
     f.add_argument("--n-dart", type=int, default=0, help="debug: first n DARTs only")
     f.add_argument("--n-gauge", type=int, default=0, help="debug: first n gauges only")
+    v = sub.add_parser("fit-dart-v3", help="v2-disc-3: refit the DART class on v2-disc-2's file (--base)")
+    v.add_argument("--residuals", required=True)
+    v.add_argument("--summary", required=True)
+    v.add_argument("--base", default=str(OUT), help="the v2-disc-2 file (gauge class, shift, first-wave target)")
+    v.add_argument("--out", default=str(OUT))
+    v.add_argument("--n-sim", type=int, default=N_SIM)
+    v.add_argument("--maxiter", type=int, default=600)
+    v.add_argument("--hf-win", type=int, default=5)
+    v.add_argument("--hf-keep0", type=float, default=None,
+                   help="the share of the short-period content kept through the first wave (default: hf_keep throughout)")
+    v.add_argument("--refit-after-rematch", action="store_true",
+                   help="refit the ML-II terms after the last re-match (not used for the shipped fit)")
+    v.add_argument("--skip-reconcile", action="store_true", help="skip refitting v2-disc-2's later terms")
+    v.add_argument("--n-dart", type=int, default=0, help="debug: first n DARTs only")
     a = ap.parse_args(argv)
-    {"fit": cmd_fit}[a.cmd](a)
+    {"fit": cmd_fit, "fit-dart-v3": cmd_fit_dart_v3}[a.cmd](a)
 
 
 if __name__ == "__main__":

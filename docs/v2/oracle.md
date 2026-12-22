@@ -131,6 +131,10 @@ cell with q between 0.13 and 0.87 fails. The season report gives the certificate
 
 ### The model (`src/tsunamisim_v2/discrepancy.py`, v2-disc-2)
 
+Since round 3, DARTs use v2-disc-3 (the maintainer's choice, 2026-12-22), which adds a base series smoothed after
+the first wave, a late mean and a smooth residual. See "v2-disc-3: a smooth late discrepancy at DARTs" below.
+Gauges keep the class described here.
+
 Per station, on the 1-min lattice (k = minutes after the origin), from the unperturbed series x:
 
 - T is the arrival: the first k with |x| ≥ 5% of max|x|.
@@ -200,9 +204,9 @@ Kuril-Kamchatka, Japan Trench or Peru-Chile bases (`data/v2/m1/residuals_m1a_sum
 - **For the Aleutians and Cascadia the discrepancy is an extrapolation.** No record comes from a source in either
   zone. Their seasons draw the same class parameters, which assumes that the misfit of a source there is like the
   misfit of one in the north-west Pacific or off South America.
-- **v2-disc-3** (the generator round's replacement) must keep this disclosure: list the events its fit uses, and
-  say which release zones (Kuril-Kamchatka, Japan Trench, Cascadia, Peru-Chile, Aleutians) it covers and which it
-  extrapolates to.
+- **v2-disc-3** (shipped at DARTs, the maintainer's choice of 2026-12-22) keeps this disclosure: its DART fit uses
+  the 37 held-out DARTs above (Tohoku 20, Kamchatka 16, Maule 1), covers Kuril-Kamchatka, Japan Trench and
+  Peru-Chile, and extrapolates to the Aleutians and Cascadia ("v2-disc-3" below). Gauges keep v2-disc-2's class.
 
 **Method (v2-disc-2).** The whole model, residual included, is refitted jointly by type-II maximum likelihood
 (ML-II) with the oracle's own filter, each station's white noise at M1's σ. The fit ran on the EC2 box
@@ -1531,6 +1535,157 @@ In the generated world (leak (c), 786 DART-episodes), the discrepancy roughly do
 dartsim-3's capped cubic (`docs/v2/realworld.md`, "dartsim-3") cuts the whole-minute phase bias that this roughness
 causes: χ² (3 df) over the late triggers' phases falls from 156 to 27. It cannot remove that bias, nor the excess
 late triggers; both go only with a smoother late discrepancy.
+
+### v2-disc-3: a smooth late discrepancy at DARTs (round 3)
+
+**Maintainer decision, 2026-12-22.** V2's seasons use the late-only smoothing below: the first wave keeps the
+model's content and only the late wave is smoothed, at the fit's matched point. Of the three candidates (table
+below), it is the one whose late wave is as rough as the real records and whose first-wave peaks keep the model's
+size. v2-disc-3 changes the DART class only. Gauges keep v2-disc-2's class: their residual is slow (26 min), and the
+zone integration (`zoneint.py`) is built for it, so `zoneint.check_params` refuses the new options.
+
+**The model** (`discrepancy.py`; four options, each off by default):
+
+- **Base series.** The discrepancy acts on x̃ = β·x + (1 − β)·L₅x, where L₅ is the centred 5-min running mean
+  (`hf_win` 5). M1a's model has short-period content that the observed records do not share: late regression slope
+  0.008 on the band below 5 min, against 0.71 above it.
+- **Late-only smoothing.** β follows the same profile as σ_c: `hf_keep0` (1, the first wave whole) to `hf_keep`
+  (0.288) between T1 and T2, in t = m − T (m the minute of x, T its arrival).
+- **Late mean.** The mean amplitude follows the profile μ_a → μ_a1, as σ_c does (`mu_a1`).
+- **Smooth residual.** ξ is a unit Matérn-3/2 process (`xi_kind` "carma21", length `xi_efold`): critically damped,
+  so its 1-min second differences are small. An optional rough part (`xi_rough` γ, OU-like) is not used.
+
+**In the oracle.** β depends only on the unshifted minute and the row's arrival, and β(m − T) at m = k − τ is the
+profile at t′ = k − T − τ, as for the other late terms. So x̃ is a fixed linear map of x for each row, and μ(t′) is
+deterministic for each (row, shift): neither changes the filter's state. ξ's state is two-dimensional (value and
+derivative). It is held at the minutes the innovations need:
+
+- A minute enters from its Matérn-3/2 conditional given the nearest held minutes on each side (`_carma_cond`).
+  This is exact, because the process is Markov in its 2-d state.
+- Both components drop together.
+
+The tests check the filter against the dense Gaussian marginal to 1e-8 on all paths: plain, interleaved streams
+(the bridge), tide error, transient rows, and resume and merge, with β fixed and with the first wave kept (the
+dense reference builds x̃ minute by minute). They also check the draws' variance and lag correlations, and that
+`apply` with the profiled β is μ times the shifted x̃. Reaches add the running mean's half-width (`base_half`), and
+`integrated.StationInt.pair_scale` counts two states per held minute.
+
+- **Compute.** On a 1-min DART stream (64 rows, 25 shifts, 480 innovations), the station filter takes
+  0.56 → 0.78 s with the tide error (1.4×) and 0.20 → 0.32 s without it (1.6×).
+- **Parameter files.** `to_json` writes the new keys only when they are not at their defaults. So the gauge
+  class's dict is byte-identical to v2-disc-2's, and the zone catalogues keyed on it stay valid.
+
+**The +94 nats of round 2, reconciled.** They are not a re-implementation difference. `fit-dart-v3` reproduces the
+recorded constrained log-likelihood to 0.001 nat (352,031.29) at the point before the first-wave re-match, that is,
+the shipped c0, e0 and κ0 divided by 1.089. Two steps explain the rest:
+
+- The shipped file records that log-likelihood beside the parameters after the re-match. The shipped parameters
+  score 352,398.46.
+- The later terms were fitted before the re-match and never refitted after it. Refitting them now gives 352,492.86
+  (+94.4): c1 1.13, e1 → 0, ρ 0.36, κ1 0.90, e-fold 2.76 min. The first-wave spread stays at the observed
+  (0.1415), so no second re-match is needed. This is "v2-disc-2 corrected" below; it was offered as params
+  revision 2 and not adopted.
+
+On 5-min means the difference is −5 nats.
+
+**Fit** (`v2_discrepancy.py fit-dart-v3 --hf-keep0 1`, on the 37 held-out DARTs' M1a arrays; about 25 min
+locally). Two likelihoods, each for what it can see:
+
+- **5-min means** (rows of five coefficients 1/5, sd σ/√5). The model's minute-scale content does not reach them.
+  They fit the residual's e-fold time and ρ, and in round 0 also μ_a1, c1, e1 and κ1.
+- **1-min samples.** They fit the late β.
+- **Then matchings on the high-SNR stations:**
+  - the late coherence with the model (the correlation of 5-min running means), by scaling (c1, e1, κ1) together;
+  - the late rms over the observed, by scaling (μ_a1, c1, e1, κ1) together;
+  - the first-wave spread, by scaling (c0, e0, κ0), as in step 3.
+- This repeats until every factor is within 2% of 1: three rounds. The result is round 2's matched point.
+
+| | μ_a → μ_a1 | c0 → c1 | e0 → e1 (min) | ρ | κ0 → κ1 | ξ | β (first wave → late) |
+|---|---|---|---|---|---|---|---|
+| v2-disc-2 (params revision 1) | 1 | 0.113 → 1.23 | 0 → 0.98 | 0.34 | 0.124 → 0.91 | AR(1), 2.65 min | 1 |
+| v2-disc-2 corrected | 1 | 0.113 → 1.13 | 0 → 0 | 0.36 | 0.124 → 0.90 | AR(1), 2.76 min | 1 |
+| Both-waves fit | 1 → 1.03 | 0.074 → 0.23 | 0 → 0.74 | 0.01 | 0.081 → 0.67 | Matérn, 1.94 min | 0.17 → 0.17 |
+| **v2-disc-3, shipped (late-only)** | 1 → 0.98 | 0.116 → 0.215 | 0 → 0.70 | 0.07 | 0.126 → 0.628 | Matérn, 2.16 min | 1 → 0.288 |
+
+In round 0 the matching scales the incoherent late terms by 0.26 and all late terms by 1.84. Under ML-II they take
+most of the late wave: the world's late coherence with the model is 0.37, against 0.79 observed.
+
+**The three candidates** (M1a, the same records; high-SNR: model late rms above 3σ, n = 30; late window
+t′ ≥ 70 min; late triggers per DART-day more than 6 h after the origin, emulated on episodes 0–60 of the locA test
+season, by Mw bin, `docs/v2/realworld.md`, finding 10):
+
+| Check | Observed | v2-disc-2 corrected | Both-waves fit | **Shipped (late-only)** |
+|---|---|---|---|---|
+| Log-likelihood, 1-min samples (v2-disc-2: 352,398) | | 352,493 (+94) | 348,697 (−1.05 %) | 350,351 (−0.58 %) |
+| Log-likelihood, 5-min means (v2-disc-2: 282,138) | | 282,133 (−5) | 280,813 (−0.47 %) | 282,052 (−0.03 %) |
+| First-wave peak ratio, world ÷ model, SNR ≥ 10 (median) | 1.13 | 1.04 | 0.93 | 1.04 |
+| First-wave sd_ln, SNR ≥ 10 (n = 25) | 0.142 | 0.141 | 0.142 (matched) | 0.142 (matched) |
+| First-wave sd_ln, all 37 | 0.213 (noise alone 0.211) | 0.243 | 0.269 | 0.243 |
+| Late rms / observed, high-SNR median | 1 | 1.75 | 1.00 (matched) | 1.00 (matched) |
+| Late coherence with the model, high-SNR median | 0.79 | 0.53 | 0.79 (matched) | 0.79 (matched) |
+| Late Δ² rms, world / observed (station median, n = 37) | | 5.8 (v2-disc-2: 6.6) | 1.06 | 1.18 |
+| The same, world + pre-onset noise (n = 25) | | 4.1 (v2-disc-2: 4.6) | 0.89 | 0.83 |
+| Late triggers, Mw < 7.8 / 7.8–8.2 / 8.2–8.6 / ≥ 8.6 (no discrepancy: 0.011 / 0.093 / 0.302 / 0.659) | | not run (v2-disc-2: 4 to 22 times the no-discrepancy level below 8.6) | 0.007 / 0.105 / 0.335 / 0.857 | 0.007 / 0.101 / 0.309 / 0.794 |
+| Late triggers, Mw ≥ 8.6, episodes 60–300, 298 DART-days (no discrepancy: 0.664) | | v2-disc-2: 0.601 | 0.705 | 0.728 |
+| DART filter cost, with the tide error | | 1 | 1.4× | 1.4× |
+
+- **The shipped fit misses the 0.2 % tie on 1-min samples.** It is 2,048 nats (0.58 %) under v2-disc-2 there, and
+  2,142 under the corrected v2-disc-2. On 5-min means it ties (−86 nats, 0.03 %).
+- **That cost is the late matching's, not β's.** Before the matching, the same fit scores 352,304 on 1-min samples.
+  The matching brings the late coherence and rms to the observed, and with them the late triggers.
+- **Keeping the first wave** removes the both-waves fit's 7 % first-wave peak deficit and recovers 1,654 of its
+  3,702 nats on 1-min samples and 1,238 of its 1,324 on 5-min means.
+
+**The late β is a disclosed choice, not an ML optimum.** With the first wave kept, the 1-min likelihood barely
+constrains the late β, while the roughness depends on it strongly. At the shipped terms:
+
+| Late β | 0.165 | **0.288 (shipped)** | 0.5 | 0.75 | 1.0 |
+|---|---|---|---|---|---|
+| Log-likelihood, 1-min samples | 350,297 | 350,351 | 350,379 | 350,440 | 350,475 |
+| Log-likelihood, 5-min means | 282,028 | 282,052 | 282,089 | 282,117 | 282,131 |
+| Late Δ² rms, world / observed (with noise) | 0.96 (0.77) | 1.18 (0.83) | 1.69 (1.27) | 2.07 (2.00) | 2.78 (2.63) |
+| Late rms / observed, high-SNR | 0.96 | 1.00 | 1.11 | 1.21 | 1.30 |
+
+From 0.165 to 1.0 the 1-min score gains 177 nats (0.05 %). The fit's round 2 put β at 0.288 by ML-II on 1-min
+samples; refitting it after the last first-wave re-match (as the corrected v2-disc-2 refits its later terms) takes
+it to the boundary, 1.0: +105 nats on 1-min samples, and the late wave is again 2.8 times as rough as observed, with
+the late rms at 1.30 and the coherence at 0.74. So the shipped β is set by matching the real records' late
+roughness, at round 2's point, and that refit is not used (`fit-dart-v3` makes it only with
+`--refit-after-rematch`). In the both-waves fit, β (0.17) was probably set mostly by the first wave.
+
+**Calibration events and zones.** The DART fit uses the 37 held-out DARTs of M1a: 2011 Tohoku (Japan Trench, 20),
+2025 Kamchatka (Kuril-Kamchatka, 16) and 2010 Maule (Peru-Chile, 1). The parameters are per class, with nothing per
+station or zone. Kuril-Kamchatka, Japan Trench and Peru-Chile are inside the calibration, Peru-Chile's DART part on
+a single record. **For the Aleutians and Cascadia, v2-disc-3 is an extrapolation**, as v2-disc-2 is: no record
+comes from a source in either zone, and their seasons draw the same class parameters. The gauge class is
+v2-disc-2's, with the calibration above.
+
+**What else was tried** (all on the same evidence):
+
+- **The both-waves fit** (β 0.17 throughout; table above), committed first in round 3 and never used for a season.
+- **1-min ML-II of every term** (β, γ, ξ, μ_a1, c1, e1, ρ, κ1), β throughout: +906 nats over v2-disc-2 on 1-min
+  samples. It makes ξ short (1.25 min) and large (κ1 1.46), and the world is 2.2 times as rough as observed late
+  (station median, with noise).
+- **The rough part free** (γ 0.63, β 0.14): +467 nats on 1-min samples and −152 on 5-min means; 2.4 times as rough.
+- **Round 0 without matching** (β throughout): the log score holds (+106 and −44), and the roughness is in range
+  (1.35). But the late triggers are 0.011 / 0.185 / 0.625 / 0.730 per DART-day by Mw bin, about 2 to 3 times the
+  no-discrepancy rate in 7.8–8.6.
+- **Sensitivity of the late triggers** (the same 60 episodes; no discrepancy 0.011 / 0.093 / 0.302 / 0.659):
+
+  | Variant | Triggers per DART-day |
+  |---|---|
+  | Round 0 with the late terms × 0.8 | 0.010 / 0.135 / 0.484 / 0.873 |
+  | Round 0 with κ1 × 0.5 | 0.008 / 0.089 / 0.302 / 0.897 |
+  | Round 0 with ξ's length at 6 min | 0.007 / 0.117 / 0.415 / 0.873 |
+
+  The incoherent late amplitude, mostly κ1, drives them.
+- **A residual that grows as env^q.** Across stations, the late low-passed residual grows about as env^0.43
+  (relative to the local model rms: about 1 at 1 cm, 0.35 at 10 cm). On 5-min means, ML-II puts q at 1, so it was
+  dropped. κ is a ratio to the local model rms, so the low-signal stations set it for all; a residual that is
+  partly additive might let ML-II and the matching agree.
+
+The evidence ends at onset + 120 min, while the late triggers fall at 6–24 h; the trigger checks above are the
+generator's own.
 
 ## Choices made where the plan left room
 
