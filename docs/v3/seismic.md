@@ -24,10 +24,10 @@ oracle conditions on every released waveform, so regret stays exact (`PLAN.md`, 
   differ in both the method and the model.
 - **Layout: a depth × distance table, shared by every zone.** In a 1-D Earth a Green's function depends only on the
   source depth and the distance. Pyrocko's `elastic10` scheme keeps 10 traces per node and rotates them for any
-  moment tensor and azimuth. Proposed grid: depths 0–80 km every 1 km, distances 5–90° every 0.1°, 1 sample/s,
-  0–7,200 s after the origin. That is 81 × 851 × 10 traces, about 20 GB as float32.
-- **QSSP runs once per source depth** and synthesises every distance in that run, on one core. The store is 81
-  independent runs.
+  moment tensor and azimuth. Proposed grid: depths 4–80 km every 1 km (decision S6), distances 5–90° every 0.1°, 1 sample/s,
+  0–7,200 s after the origin. That is 77 × 851 × 10 traces, about 18 GB as float32.
+- **QSSP runs once per source depth** and synthesises every distance in that run, on one core. The store is 77
+  independent runs (decision S6).
 - **Per patch and station:** a fault patch's seismogram at a station is interpolated from the table at the patch's
   depth and distance, and rotated, in this repository's own code. The oracle and the generator use the same table and
   the same code, so the oracle's likelihood is exact over the catalogue. V2's unit sources give 468 (Japan Trench) to
@@ -151,21 +151,33 @@ One depth (20 km), the full grid (851 distances, 10 traces each, 1 sample/s, 0�
 | The stored traces | 234 MB | |
 | Scratch while it runs (step 1's spectra, deleted at the end) | 11 GB | 11 GB |
 
-- **The table:** 234 MB per depth, so 81 depths make about 19 GB, as estimated.
-- **The cost of 81 depths:** the depths are independent. Step 1 is one core for about 31 min per depth (about 42
-  core-hours for all 81). Step 2's core time per depth is being measured on the twin; if its 17 blocks each kept a core
+- **The table:** 234 MB per depth, so 77 depths make about 18 GB, as estimated.
+- **The cost of 77 depths:** the depths are independent. Step 1 is one core for about 31 min per depth (about 40
+  core-hours for all 77). Step 2's core time per depth is being measured on the twin; if its 17 blocks each kept a core
   busy for the whole 28 minutes it is at most about 8 core-hours a depth, so at most about 650 core-hours for the
   store, or about 10–20 box-hours on boxes like the pilot's: a few hours of wall time spread over the kept boxes.
 - **Scratch limits the parallelism:** each running depth needs 11 GB of scratch, so a box with about 140 GB free runs
   at most a dozen depths at once.
-- **A fault found: the pilot's horizontal traces are wrong.** The vertical traces have Rayleigh waves at the right
-  times, and they agree between the two pilots. The horizontal traces (QSSP's north and east outputs, elastic10 traces
-  0–4 and 8) are 20–70 times smaller than the verticals and grow steadily to the end of the record, with no surface
-  waves. In the gravity-off pilot they are near zero. Real radial and transverse motion is comparable to the
-  vertical. Under investigation: QSSP2017 itself, our configuration, or Pyrocko's reading of QSSP2017's output. The
-  production store is not built until this is resolved. A vertical-only desk would not depend on it (the W-phase
-  tool's default is vertical-only, and so are the P picks and Mwp), but the released records should have three
-  components.
+- **A fault found and traced: the pilot's receivers were in the ocean.** Its horizontal traces were 20–70 times too
+  small (gravity on) or near zero (gravity off), while the verticals were right. `ak135-f-average` starts with 3 km
+  of water, and the default `receiver_depth: 0` puts every receiver at the sea surface, inside it. Water carries no
+  transverse motion and, at a free surface, almost no horizontal motion, so QSSP's north and east outputs come out
+  near zero (gravity off) or wrong (gravity on, through another variable). Pyrocko's reading of them is right. On a
+  test store (2026-12-23; notes in the session's scratch), compared with Mineos at 25° and 35° in 2–10 mHz (rms
+  ratio QSSP / Mineos):
+
+  | Store | Z | R | T |
+  |---|---|---|---|
+  | as the pilot: ocean, receivers at 0 km, gravity on | 1.01, 1.22 | 0.075, 0.092 | 0.004, 0.003 |
+  | ocean, receivers at 3 km (the seafloor), gravity and dispersion on | 1.03, 1.25 | 0.91, 1.10 | 0.92, 0.86 |
+  | PREM without ocean, receivers at 0 km (the same model as Mineos) | 0.92, 0.93 | 0.84, 0.89 | 0.99, 1.09 |
+
+  The last row checks QSSP itself against Mineos on one model: within about 15 %. Two more limits on the grid:
+  - **Sources in or at the bottom of the water are wrong:** a source at 2 km comes out at about 10⁻⁸ of Mineos, and
+    one at 3 km (the seafloor) is also off. Sources at 4 and 6 km are right. With the ocean layer the grid starts at
+    4 km (77 depths, 4–80 km). V2's faults start 5 km below sea level (Slab2 depths), so every patch is below it.
+  - **Physical dispersion:** with it off, Rayleigh waves arrive 12–17 s early against Mineos; with it on, 3–5 s.
+  - The choice between keeping the ocean and dropping it is decision S6.
 
 ## Decisions for the maintainer
 
@@ -188,3 +200,13 @@ listed.*
 S5. **QSSP's licence.** Pyrocko's packaging is GPL-3, and the author's own FTP copy states none that could be read.
 (A) use Pyrocko's GPL-3 packaging, as a separate program; (B) also ask the author before the store is released.
 *Recommend A*; the store is the program's output.
+
+S6. **The ocean layer in the generator's Earth model.** The ocean matters at the source (shallow subduction events:
+about 0.05–0.07 in Mww in the probe) but real stations are on land, and a 1-D model must put the same water over
+both. (A) The W-phase store (1 sample/s) keeps `ak135-f-average`'s ocean, with receivers at the seafloor (3 km) and
+sources from 4 km; the 5 samples/s P-window store uses the model without the ocean, with receivers on land, since a
+seafloor receiver under 3 km of water rings at about 4 s, which land stations never show. (B) No ocean anywhere,
+receivers on land, all depths from 0 km; simpler, but the source loses the ocean's effect while the agent's PREM
+database (S2) has it. (C) The ocean everywhere, receivers at the seafloor; the P window would carry the water
+ringing. *Recommend A*: the right water above each source for W-phase, and land-like P waves for picks and Mwp.
+
