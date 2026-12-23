@@ -154,8 +154,8 @@ One depth (20 km), the full grid (851 distances, 10 traces each, 1 sample/s, 0�
 - **The table:** 234 MB per depth, so 77 depths make about 18 GB, as estimated.
 - **What self-gravitation changes:** a Mw 8 thrust at 20 km, vertical displacement band-passed to 1–10 mHz,
   relative rms difference between the two pilots over the W window (P to P + 15 s/°): 0.11–0.13 at 20–60°, 0.22 at
-  75–89°, 1.1 at 10° (a 150 s window, mostly the long-period near field). So gravity changes the W phase by 10–20 %,
-  more than the W-phase magnitude's tolerance; the store keeps it, and AxiSEM (no gravity) stays out (S1). The
+  75–89°, 1.1 at 10° (a 150 s window, mostly the long-period near field). So gravity changes the W phase by 10–20 %
+  (were it all amplitude, 0.03–0.05 in Mww); the store keeps it, and AxiSEM (no gravity) stays out (S1). The
   horizontals are not compared, being wrong in both pilots (below).
 - **The cost of 77 depths:** the depths are independent. With gravity a depth costs 8.2 core-hours (step 1 0.5,
   step 2 7.7); without it about 6.4. The store is about 630 core-hours, roughly 10–13 box-hours on boxes like the
