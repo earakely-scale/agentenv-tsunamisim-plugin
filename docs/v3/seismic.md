@@ -183,6 +183,29 @@ One depth (20 km), the full grid (851 distances, 10 traces each, 1 sample/s, 0�
   - **Physical dispersion:** with it off, Rayleigh waves arrive 12–17 s early against Mineos; with it on, 3–5 s.
   - The choice between keeping the ocean and dropping it is decision S6.
 
+## The W-phase store, v1 (built 2026-12-23)
+
+Built as decided (S1, S5, S6): QSSP2017 through fomosto, `ak135-f-average` with its ocean, receivers at the seafloor,
+physical dispersion and self-gravitation on, 77 depths (4–80 km), 851 distances (5–90°), 0–7,199 s at 1 sample/s.
+One float32 file per depth, [851, 10, 7200] in fomosto's elastic10 order, metres per N·m for a step moment at t = 0,
+with an index of the grid, model, code versions, configs and checksums (18 GB; kept on a compute box and in the
+private transfer bucket, not in the repository). Ten boxes, 17:22–20:30 UTC, about 31.5 box-hours: twice the estimate
+above, since each box has 32 physical cores and hyperthreads added nothing.
+
+Checks:
+1. **Against Mineos** (depths 10, 30, 60 km; 25°, 50°, 80°; Z, R, T; 2–10 mHz): rms ratio 0.83–0.98 over 0–3,600 s
+   and 0.81–1.13 over the W window, cross-correlation ≥ 0.96 and ≥ 0.98. Passes.
+2. **Smoothness: fails for shallow sources near the source.** From about 26 km down, neighbouring distances correlate
+   ≥ 0.97 and neighbouring depths ≥ 0.998. Above it, at 5–20°, the traces carry numerical noise, mostly in the
+   near-field static offset, which alternates by about ±20 % between neighbouring 0.1° distances: on the vertical up
+   to 0.14–0.37 of a station's largest component at 4–17 km, 0.06 at 25 km; more on the horizontals. Raising QSSP's
+   minimum harmonic degree cut-off (its notes ask for ≥ 2,000 when the static near field matters) did not remove it.
+   Cause not yet found; the shallow store is not used until it is.
+3. **The files equal Pyrocko's store** at every node checked (3,000 random nodes after the merge, every node per box).
+
+Smaller: at 5° the record drifts late (energy after 3,600 s up to 8 times the early part), and two moment groups'
+components match Mineos less well on their own (correlation 0.81–0.95) though the combined synthetics pass.
+
 ## Decisions for the maintainer
 
 **Decided 2026-12-23 (maintainer): S1–S6 all as recommended.** QSSP2017 with self-gravitation (S1); ga-wphase run
