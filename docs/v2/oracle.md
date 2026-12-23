@@ -2808,6 +2808,42 @@ simulated from the fitted model. A correct noise model gives the same rate; the 
 with the mixture, a higher-order AR, both) are compared on it before any is adopted. **Decided 2026-12-23 (maintainer):** this measurement comes next, with its protocol fixed
 before its first run.
 
+### The gauge false-signal test: protocol (fixed 2026-12-23, before its first run)
+
+**The idea.** With no wave at a gauge, the Bayes factor of "some scenario of the catalogue" against "no signal",
+BF = (1/R) Σ_r exp(L_r), has expectation exactly 1 if the noise model is right (E_null[p(data | alt) / p(data |
+null)] = 1), so P(BF > 10^c) ≤ 10^−c. Real noise that the model mistakes for signal gives larger Bayes factors than
+noise drawn from the model itself. This tests the noise model where the oracle uses it, with the oracle's own
+scenarios, without building worlds by hand.
+
+**Data.** The superseded Kuril-Kamchatka season m2r1, its first 200 episodes, every zone gauge whose 24 h fit window
+is usable: the episode's real-day record with **no wave added**. m2r1 is used to choose the model so that the release
+seasons (m2r2 and the four M3 seasons) stay clean for the check after the fix. The two seasons draw from the same
+real-day pool, so some noise days may recur; that overlap is reported.
+
+**Statistic.** For each record and minute m ∈ {360, 720, 1,080, 1,439}: L_r(m), row r's summed station increments
+up to m (``station_loglik`` as the season's oracle calls it: its discrepancy, shifts and gauge mixture; the record's
+noise model fitted on the 24 h before the origin); R = 2,000 rows drawn from the episode's catalogue prior;
+log10 BF(m). Rows that never reach the gauge contribute exp(0) = 1, as in the oracle.
+
+**Reference.** The same record with its post-origin noise replaced by one draw from its fitted model, continued from
+the real state (the mixture world's construction, test 4), seeded per record. Two draws per record.
+
+**Measures.** Over records, at each minute: the tail rates f(c) = P(log10 BF > c) for c = 1 and 2, real and
+simulated, with episode-cluster bootstrap se; and the mean of min(BF, 10³).
+
+**Baseline first (v2-oracle-0.8).** The test sees the problem if, at 1,080 or 1,439 min, real f(1) exceeds the
+simulated f(1) by more than 2 se. If it does not, the test is not the right instrument and this goes back to the
+maintainer before any candidate is built.
+
+**Candidates**, each scored the same way with its own simulated reference: (a) the gauge tide error (decision 12C's
+state) with the mixture, filtered by the assumed-density step; (b) AR(p) by BIC with the mixture; (c) both. A
+candidate qualifies if, at every minute, real f(1) and f(2) are within 2 se of its simulated ones (or below), and
+its mean log10 BF on the same records **with the episode's true wave added** loses no more than 10 % against 0.8
+(so the fix does not buy calibration by going deaf). The qualifier with the best held-out one-step log score on
+decision 12's test windows is adopted; then the release seasons are relabelled, and the SBC and the late p − hit are
+checked on them as the gate.
+
 ### Pruning at 50 nats against 150 (the pruning check)
 
 catconv2's validate (above, in "Results: season m2r1") found pruning moving the tables when the truth is outside the
