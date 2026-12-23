@@ -2742,6 +2742,71 @@ seismic desk, whose SBC gate waits for it; `docs/v2/PLAN.md`). The follow-up tak
    result.
 4. **The magnitude-stream re-test** again with more new events (`docs/v2/realworld.md`).
 
+### The follow-up's first diagnostics (2026-12-23)
+
+All on Kuril-Kamchatka's release season (m2r2), the first 500 episodes, the SBC stage's pairs at the gate's check
+minutes, p in [0.3, 0.9); gap = hit frequency − mean p (negative: overconfident), ± its episode-cluster bootstrap se.
+The scripts are diagnostics, not committed (`sbc_split`, `drop_oracle`, `sbc_pair`, the slow-world builder).
+
+**1. A split on what the oracle knew.** A split on the true Mw or the stratum is biased by construction (the truth
+picks the episodes), so the split is on the magnitude released by each check minute (the latest non-withheld ComCat
+version) and on the minute: early ≤ 60, mid 90–240, late > 240 min.
+
+| Released Mw | Early | Mid | Late |
+|---|---|---|---|
+| none yet | −0.027 ± 0.029 | | |
+| 7.5–8.0 | −0.064 ± 0.026 | −0.066 ± 0.021 | −0.101 ± 0.021 |
+| 8.0–8.5 | −0.021 ± 0.020 | −0.026 ± 0.014 | −0.038 ± 0.013 |
+| ≥ 8.5 | −0.000 ± 0.012 | −0.007 ± 0.011 | −0.010 ± 0.012 |
+| all | −0.020 ± 0.011 | −0.022 ± 0.008 | −0.033 ± 0.009 |
+
+The overconfidence sits at the smaller released magnitudes, where the true wave is small. The other four release
+seasons show the same sign at Mw 7.5–8.0, more noisily (Japan Trench early −0.048 ± 0.019, the Aleutians late
+−0.078 ± 0.035). By threshold, the highest threshold is *under*confident (+0.038 to +0.047 ± about 0.025).
+
+**2. Which stream carries it: the oracle rerun with streams removed.** The same 500 episodes, relabelled with the
+gauges removed (magnitude + DARTs) and with gauges and DARTs removed (magnitude only). The harness reproduces the
+season's tables exactly when nothing is removed (3 episodes, largest |Δp| = 0). Paired differences (the same
+episodes, bootstrap over episodes):
+
+| | Early | Mid | Late | Late, released Mw 7.5–8.0 |
+|---|---|---|---|---|
+| full | −0.020 | −0.022 | −0.033 | −0.101 |
+| magnitude + DARTs | −0.017 | −0.018 | −0.018 | −0.052 |
+| magnitude only | −0.018 | −0.017 | −0.014 | −0.048 |
+| **the gauges' effect** (full − mag + DARTs) | −0.003 ± 0.005 | −0.005 ± 0.003 | **−0.016 ± 0.005** | **−0.049 ± 0.018** |
+| the DARTs' effect (mag + DARTs − mag) | +0.002 ± 0.010 | −0.001 ± 0.008 | −0.004 ± 0.007 | −0.004 ± 0.013 |
+
+So the late overconfidence that grows after the first hours is the gauges', and it is largest where the released
+magnitude, and so the true wave, is small: a misfit of the gauge noise model that reads noise as signal. The DARTs add
+nothing. The rest, about −0.015 overall and −0.04 to −0.05 at released Mw 7.5–8.0 from the first minutes, is there
+with the magnitude stream alone, so it belongs to the magnitude stream or the prior; so does the highest threshold's
+underconfidence (+0.043 to +0.054 with magnitude alone). Kuril-Kamchatka's early overconfidence (item 2 above) is
+this part.
+
+**3. Test 5: the slow-residual world (inconclusive).** Pre-registered reading: build a world whose post-origin gauge
+noise is each record's own slow part (a zero-phase 4th-order Butterworth low-pass at 1 h of the real residual) plus
+the AR continued from the fast part's state with the fast part's own fit and the record's class mixture; if slow −
+mix ≈ real − mix, the slow residual is the cause. The same 48 episodes of S as test 4, both draws:
+
+| p − hit, gauge zones, 0.3 m | real − mix | slow − mix |
+|---|---|---|
+| Gibbs, 1,080 min | +0.103 ± 0.036 | +0.395 ± 0.089 |
+| Gibbs, 1,439 min | +0.153 ± 0.085 | +0.880 ± 0.115 |
+| variational, 1,439 min | +0.022 ± 0.119 | +0.951 ± 0.118 |
+
+The slow world overshoots the real one by three to six times, under both draws, spread over most episodes. On one box's 16 episodes (929
+gauge records) its post-origin noise level matches the real record's (median ratio 1.02; 10th–90th percentiles
+0.98–1.48), and the fast part's AR puts back little power at periods beyond an hour (median 1 % of the slow part's variance), so neither
+explains it. The construction does not reproduce the real record in some way not yet found, so the test says nothing
+either way about the slow residual. Test 4's real − mix under the Gibbs draws (+0.10 to +0.15 late) is reproduced.
+
+**What follows.** The cause is the gauge noise model on real records (item 2), but which misfit is not yet named.
+Rather than another world built by hand, the next step measures it directly: on held-out real gauge days with no
+signal, the rate at which the oracle's gauge likelihood finds a tsunami-shaped signal, against the same rate on noise
+simulated from the fitted model. A correct noise model gives the same rate; the candidate fixes (the gauge tide error
+with the mixture, a higher-order AR, both) are compared on it before any is adopted.
+
 ### Pruning at 50 nats against 150 (the pruning check)
 
 catconv2's validate (above, in "Results: season m2r1") found pruning moving the tables when the truth is outside the
