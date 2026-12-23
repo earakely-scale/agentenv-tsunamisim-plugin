@@ -2805,7 +2805,8 @@ either way about the slow residual. Test 4's real − mix under the Gibbs draws 
 Rather than another world built by hand, the next step measures it directly: on held-out real gauge days with no
 signal, the rate at which the oracle's gauge likelihood finds a tsunami-shaped signal, against the same rate on noise
 simulated from the fitted model. A correct noise model gives the same rate; the candidate fixes (the gauge tide error
-with the mixture, a higher-order AR, both) are compared on it before any is adopted.
+with the mixture, a higher-order AR, both) are compared on it before any is adopted. **Decided 2026-12-23 (maintainer):** this measurement comes next, with its protocol fixed
+before its first run.
 
 ### Pruning at 50 nats against 150 (the pruning check)
 

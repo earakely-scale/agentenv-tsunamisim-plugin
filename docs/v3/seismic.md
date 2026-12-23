@@ -1,6 +1,6 @@
 # The seismic desk (V3 M8): design and tooling (draft, 2026-12-23)
 
-Status: design draft. Settled: the seismic desk is V3's headline feature (maintainer, 2026-12-21, option A), and its
+Status: design draft; decisions S1–S6 made 2026-12-23 (below). Settled: the seismic desk is V3's headline feature (maintainer, 2026-12-21, option A), and its
 fairness rules are in `PLAN.md`, "The seismic desk". It starts first, beside V2's oracle calibration fix; its SBC
 gate waits for that fix (`PLAN.md`, "Order of work"). This file covers the tooling, the data and their licences, and
 the open decisions S1 to S5 at the end. Nothing here is built yet except a timing pilot of the generator.
@@ -184,6 +184,12 @@ One depth (20 km), the full grid (851 distances, 10 traces each, 1 sample/s, 0�
   - The choice between keeping the ocean and dropping it is decision S6.
 
 ## Decisions for the maintainer
+
+**Decided 2026-12-23 (maintainer): S1–S6 all as recommended.** QSSP2017 with self-gravitation (S1); ga-wphase run
+separately on our Mineos database of PREM with its ocean layer (S2); the W-phase records at 1 sample/s plus a
+vertical P window at 5 samples/s (S3); the networks as listed, NIED, JP, CX and PS out until their terms are verified
+(S4); Pyrocko's GPL-3 packaging of QSSP2017, run separately (S5); the ocean in the W-phase store with seafloor
+receivers and sources from 4 km, no ocean in the P-window store with receivers on land (S6).
 
 S1. **The generator.** (A) QSSP2017 as above; (B) Mineos for the long periods plus ray-theory body waves; (C)
 AxiSEM (no self-gravitation, so not for W-phase). *Recommend A*: one code covers both bands, with gravity.
