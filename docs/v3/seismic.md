@@ -1,0 +1,182 @@
+# The seismic desk (V3 M8): design and tooling (draft, 2026-12-23)
+
+Status: design draft. Settled: the seismic desk is V3's headline feature (maintainer, 2026-12-21, option A), and its
+fairness rules are in `PLAN.md`, "The seismic desk". It starts first, beside V2's oracle calibration fix; its SBC
+gate waits for that fix (`PLAN.md`, "Order of work"). This file covers the tooling, the data and their licences, and
+the open decisions S1 to S5 at the end. Nothing here is built yet except a timing pilot of the generator.
+
+Sources were read on 2026-12-22. "Unverified" marks what could not be confirmed from a primary source.
+
+## What the desk adds
+
+The agent, as PTWC's duty scientist, gets broadband seismograms from real global stations and three tools: arrival
+picks, an early magnitude (Mwp) and a W-phase moment-tensor inversion on stations and a time window it chooses. The
+oracle conditions on every released waveform, so regret stays exact (`PLAN.md`, rules 1 to 5).
+
+## The pieces
+
+### 1. The seismic store (the generator)
+
+- **Code: QSSP2017** (R. Wang; Wang et al. 2017, GJI 210:1739), run as a separate program through Pyrocko's
+  `fomosto` builder, never imported. It models a spherical, self-gravitating Earth with attenuation, from DC to about
+  2 Hz. Self-gravitation matters in the W-phase band (about 1–10 mHz).
+- **Earth model:** `ak135-f-average` (with its ocean layer). The agent's tools use PREM (section 3), so the two sides
+  differ in both the method and the model.
+- **Layout: a depth × distance table, shared by every zone.** In a 1-D Earth a Green's function depends only on the
+  source depth and the distance. Pyrocko's `elastic10` scheme keeps 10 traces per node and rotates them for any
+  moment tensor and azimuth. Proposed grid: depths 0–80 km every 1 km, distances 5–90° every 0.1°, 1 sample/s,
+  0–7,200 s after the origin. That is 81 × 851 × 10 traces, about 20 GB as float32.
+- **QSSP runs once per source depth** and synthesises every distance in that run, on one core. The store is 81
+  independent runs.
+- **Per patch and station:** a fault patch's seismogram at a station is interpolated from the table at the patch's
+  depth and distance, and rotated, in this repository's own code. The oracle and the generator use the same table and
+  the same code, so the oracle's likelihood is exact over the catalogue. V2's unit sources give 468 (Japan Trench) to
+  2,800 (Peru-Chile) patches per zone, about 7,700 over the six zones.
+- **Physical dispersion on.** `ak135-f` is referenced at 1 Hz, and at W-phase periods attenuation slows the waves
+  by about 1–2 %: hundreds of kilometres of travel make that tens of seconds of phase. The fomosto default for QSSP
+  is `include_physical_dispersion: false`. The production store sets it to `true`; the pilot left it at the default,
+  which does not change the cost.
+- **Pilot** (2026-12-23, one depth, 20 km, the grid above, self-gravitation below 0.05 Hz up to degree 300), and a
+  twin with self-gravitation off, to measure what it changes in the W-phase band and what it costs: see "Pilot
+  timing" below.
+
+### 2. A higher band for picks and Mwp
+
+W-phase needs only 1 sample/s. Arrival picks and Mwp need the P wave up to about 0.5–1 Hz. Decision S3 sets the
+scope; the proposal is a second, smaller table: vertical component only, P − 60 s to P + 600 s, 5 samples/s, from the
+same QSSP runs.
+
+### 3. The agent's tools
+
+- **Predicted arrivals:** TauP (ObsPy, LGPL-3) on iasp91.
+- **Picks:** an STA/LTA picker on the released vertical traces, a fixed function of the traces, written here.
+- **Mwp:** written here (Apache-2.0) from the published formula (Tsuboi et al. 1995).
+- **W-phase:** decision S2. Proposed: `ga-wphase` (Geoscience Australia; licence below) run as a separate program
+  on a Green's-function database built here with Mineos (CIG; GPL-2 or later) on PREM. A probe on a compute box
+  (2026-12-23, ga-wphase at commit 82d01638, version 0.3.14) found:
+  - **It runs offline.** Its command-line tool imports SeisComP at load, so the tool calls its Python entry point,
+    `runwphase(eqinfo, waveforms, inventory, greens_functions_dir, ...)`, in a separate process, on local miniSEED and
+    StationXML. With the box's network cut (`PrivateNetwork=yes`) it ran.
+  - **The database it reads:** one HDF5 file, `H{depth}/{RR,PP,TT,TP,RT,RP}/GF.{tenths}.SY.LH{Z,L,T}.SAC`, every 0.1°
+    from 0 to 90° (ga-wphase requires the full 0.1° grid; the reference W-phase code's own default build is every 0.2°
+    at odd tenths), each trace from the origin time. Built from Mineos's `green` with stations due north, integrated
+    twice in time: one depth (900 distances, 4,000 s at 1 sample/s) takes 72 s on one core and 148 MB; 49 depths took
+    under 5 minutes on 30 cores and 6.8 GiB. The PREM mode catalogue to 20 mHz (2,793 spheroidal, 1,662 toroidal and
+    24 radial modes, with gravity) takes 13 s.
+  - **It reproduces Geoscience Australia's published solutions** for the 12 events bundled with it (their waveforms
+    and inventories), offline in 93 s for all 12: Mww within −0.08 to +0.004, the same centroids, tensor correlation
+    ≥ 0.99. The two large shallow thrusts (Tohoku, Loyalty) come out 0.08 low on PREM without its ocean layer and
+    0.01–0.03 low with it, so the agent's database keeps the ocean layer (decision S2).
+  - **Vertical components only**, its default. Its synthesis of the horizontals did not match Mineos at oblique
+    azimuths in the probe, so the tool does not offer them.
+  - **To do:** a synthetic round trip (records from the store, with a known source, through the tool) to measure the
+    tool's own error before the model-error term (section 5) is fitted.
+- Every tool is a fixed function of the waveforms visible at the call: the same call on the same data gives the same
+  answer.
+
+### 4. Real noise and outages
+
+Noise comes from the same real days as V2's DART and gauge records (the real-day pool's blocks), at real stations.
+Outages are the records' own gaps. EarthScope's availability service was retired in July 2026, so the gaps are read
+from the downloaded data (MUSTANG metrics and the GEOFON and RESIF availability services are cross-checks).
+
+| Network | Licence or terms | Use |
+|---|---|---|
+| G (GEOSCOPE) | CC BY 4.0 (DataCite 10.18715/GEOSCOPE.G) | yes |
+| GE (GEOFON) | CC BY 4.0; data of the GEOFON-BMKG stations stay restricted | yes, without the restricted stations |
+| AU | CC BY 4.0 (DataCite 10.26186/144675) | yes |
+| CN | CC BY 4.0 (DataCite 10.7914/SN/CN) | yes |
+| NZ (GeoNet) | CC BY 3.0 New Zealand | yes, credited under 3.0 NZ |
+| IU, II, US, AK, AT, C1 | no licence declared; EarthScope distributes undeclared data under CC BY 4.0; USGS-produced data are US public domain | yes |
+| CX (IPOC), C (Chile), JP (JMA), PS | rights unknown or unverified | no, until verified |
+| NIED (F-net, Hi-net) | "the re-distribution (secondary distribution), selling or alteration of data files is prohibited" | no |
+
+Derived noise segments may be redistributed under CC BY with attribution, which the dataset's NOTICE will carry.
+
+### 5. The model-error term
+
+Synthetic records carry a per-station amplitude error (log-normal) and a timing error, so that the tools' errors on
+synthetic episodes match their errors on real events (the error-calibration gate). Calibration targets:
+
+- **ComCat product history** (2012 onward; times are ComCat's ingestion times): for example Iquique 2014 (PTWC Mi 8.0
+  at 8.6 min, Mww 8.2 at 53 min, final 8.2), Illapel 2015 (Mwp 7.9 at 18 min, Mww 8.3 at 27 min), Chignik 2021
+  (Mww 8.2 at 17 min) and Kamchatka 2025 (PTWC Mi 8.0 at 9.3 min, Mww 8.7 at 58 min, 8.8 at 128 min).
+- **ITIC event lists** (PTWC's magnitude in each message) for the earlier events: Kuril 2006 and 2007, Samoa 2009,
+  Maule 2010 and Mentawai 2010 (a tsunami earthquake: 7.5 early against GCMT 7.8).
+- **Duputel et al. 2012, GJI 189:1125, Table 3:** the preliminary W-phase Mw has σ = 0.15 against GCMT; the first
+  full solution (about 22 min) 0.05; the second 0.04.
+
+### 6. The oracle's seismic likelihood
+
+Seismograms are linear in slip, so for a catalogue row the predicted waveform is a sum over its patches. With
+Gaussian noise the log-likelihood needs, per row, the cross-products of the patch responses with the data and with
+each other, over the released windows. Rupture timing shifts each patch's response, which the cross-products must
+carry. The design and its cost are the next step after the store.
+
+A first estimate, to be replaced by a measurement: forming every row's predicted waveform directly costs about
+rows × patches per row × stations × components × samples multiply-adds. The W-phase band is below 10 mHz, so for the
+likelihood the store can be low-passed and kept at one sample per 10 s (720 samples over 2 h). Rupture-time shifts
+are then whole samples of that lattice, and the generator must use the same lattice so that the oracle stays exact.
+At 20,000 rows, 200 patches, 100 stations and 3 components that is about 9 × 10^11 per episode; the P window
+(vertical, 5 samples/s, 660 s) adds about 1.3 × 10^12. At an assumed 5 × 10^9 per core-second (memory traffic, not
+arithmetic, sets it) that is about 7 core-minutes per episode, under 10 box-hours per 2,000-episode season, against
+about 30 for V2's labelling.
+This needs checking against the real catalogue's patch counts.
+
+## Licences
+
+| Tool or data | Licence | How it is used |
+|---|---|---|
+| QSSP2017 (Pyrocko packaging, `pyrocko/fomosto-qssp2017`) | GPL-3 (the upstream GFZ copy: unverified) | separate program; its output is data |
+| Pyrocko / fomosto | GPL-3 | separate program, to build the table |
+| Mineos | GPL-2 or later (`COPYING`, source headers) | separate program, to build the agent's database |
+| ga-wphase | GPL-2 or later (`LICENSE` is the GPL-2 text; README: "either version 2 of the License, or (at your option) any later version"; `pyproject.toml` says MIT, a conflict to raise with the authors; its bundled libtau notes LGPL) | separate program, called by the tool |
+| ObsPy (TauP) | LGPL-3 | library |
+| Instaseis | non-commercial clause | excluded |
+| IRIS Syngine, Pyrocko's public GF stores | no terms found; no self-gravitation | not used |
+
+The GPL FAQ: "The output of a program is not, in general, covered by the copyright on the code of the program", so
+running GPL programs separately and keeping their output fits the repository's Apache-2.0 code.
+
+## Pilot timing
+
+One depth (20 km), the full grid (851 distances, 10 traces each, 1 sample/s, 0–7,200 s), on a 64-vCPU box
+(2026-12-23):
+
+| | Self-gravitation on (< 0.05 Hz, degree ≤ 300) | Off |
+|---|---|---|
+| Step 1, the Green's functions (one QSSP run, one core) | 30.8 min | 21.7 min |
+| Step 2, the synthesis (17 blocks) | 27.9 min wall, the 17 blocks in parallel | (running with 4 workers, to measure its core time) |
+| Whole build, wall | 58.7 min | |
+| The stored traces | 234 MB | |
+| Scratch while it runs (step 1's spectra, deleted at the end) | 11 GB | 11 GB |
+
+- **The table:** 234 MB per depth, so 81 depths make about 19 GB, as estimated.
+- **The cost of 81 depths:** the depths are independent. Step 1 is one core for about 31 min per depth (about 42
+  core-hours for all 81). Step 2's core time per depth is being measured on the twin; if its 17 blocks each kept a core
+  busy for the whole 28 minutes it is at most about 8 core-hours a depth, so at most about 650 core-hours for the
+  store, or about 10–20 box-hours on boxes like the pilot's: a few hours of wall time spread over the kept boxes.
+- **Scratch limits the parallelism:** each running depth needs 11 GB of scratch, so a box with about 140 GB free runs
+  at most a dozen depths at once.
+
+## Decisions for the maintainer
+
+S1. **The generator.** (A) QSSP2017 as above; (B) Mineos for the long periods plus ray-theory body waves; (C)
+AxiSEM (no self-gravitation, so not for W-phase). *Recommend A*: one code covers both bands, with gravity.
+
+S2. **The W-phase tool.** (A) ga-wphase as a separate program on our Mineos/PREM database, PREM with its ocean
+layer; (B) a W-phase inversion written here on the same database; (C) both, B as the tool and A as a check.
+*Recommend A*: an operational code (Geoscience Australia's) is the most realistic, the probe ran it offline and
+reproduced its published solutions, about 8 s per event, and running it separately keeps the repository Apache-2.0.
+The licence metadata conflict (GPL text, MIT in `pyproject.toml`) is noted in the licence file either way.
+
+S3. **The band.** (A) the W-phase band only (1 sample/s; picks from it are poor); (B) plus a vertical P window at 5
+samples/s for picks and Mwp; (C) full broadband, three components at 20 samples/s over the whole record (over 100 times B's samples per
+station). *Recommend B.*
+
+S4. **The networks:** the table above, with NIED, JP, CX and PS out until their terms are verified. *Recommend as
+listed.*
+
+S5. **QSSP's licence.** Pyrocko's packaging is GPL-3, and the author's own FTP copy states none that could be read.
+(A) use Pyrocko's GPL-3 packaging, as a separate program; (B) also ask the author before the store is released.
+*Recommend A*; the store is the program's output.
