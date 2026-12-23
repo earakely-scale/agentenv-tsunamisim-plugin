@@ -146,16 +146,20 @@ One depth (20 km), the full grid (851 distances, 10 traces each, 1 sample/s, 0�
 | | Self-gravitation on (< 0.05 Hz, degree ≤ 300) | Off |
 |---|---|---|
 | Step 1, the Green's functions (one QSSP run, one core) | 30.8 min | 21.7 min |
-| Step 2, the synthesis (17 blocks) | 27.9 min wall, the 17 blocks in parallel | (running with 4 workers, to measure its core time) |
+| Step 2, the synthesis (17 blocks) | 27.9 min wall, the 17 blocks in parallel; 7.7 core-hours | about 6 core-hours (16 of 17 blocks: 5.7) |
 | Whole build, wall | 58.7 min | |
 | The stored traces | 234 MB | |
 | Scratch while it runs (step 1's spectra, deleted at the end) | 11 GB | 11 GB |
 
 - **The table:** 234 MB per depth, so 77 depths make about 18 GB, as estimated.
-- **The cost of 77 depths:** the depths are independent. Step 1 is one core for about 31 min per depth (about 40
-  core-hours for all 77). Step 2's core time per depth is being measured on the twin; if its 17 blocks each kept a core
-  busy for the whole 28 minutes it is at most about 8 core-hours a depth, so at most about 650 core-hours for the
-  store, or about 10–20 box-hours on boxes like the pilot's: a few hours of wall time spread over the kept boxes.
+- **What self-gravitation changes:** a Mw 8 thrust at 20 km, vertical displacement band-passed to 1–10 mHz,
+  relative rms difference between the two pilots over the W window (P to P + 15 s/°): 0.11–0.13 at 20–60°, 0.22 at
+  75–89°, 1.1 at 10° (a 150 s window, mostly the long-period near field). So gravity changes the W phase by 10–20 %,
+  more than the W-phase magnitude's tolerance; the store keeps it, and AxiSEM (no gravity) stays out (S1). The
+  horizontals are not compared, being wrong in both pilots (below).
+- **The cost of 77 depths:** the depths are independent. With gravity a depth costs 8.2 core-hours (step 1 0.5,
+  step 2 7.7); without it about 6.4. The store is about 630 core-hours, roughly 10–13 box-hours on boxes like the
+  pilot's (64 vCPUs): about an hour and a half of wall time on ten of the kept boxes.
 - **Scratch limits the parallelism:** each running depth needs 11 GB of scratch, so a box with about 140 GB free runs
   at most a dozen depths at once.
 - **A fault found and traced: the pilot's receivers were in the ocean.** Its horizontal traces were 20–70 times too
