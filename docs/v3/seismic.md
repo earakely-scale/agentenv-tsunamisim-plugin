@@ -158,6 +158,14 @@ One depth (20 km), the full grid (851 distances, 10 traces each, 1 sample/s, 0�
   store, or about 10–20 box-hours on boxes like the pilot's: a few hours of wall time spread over the kept boxes.
 - **Scratch limits the parallelism:** each running depth needs 11 GB of scratch, so a box with about 140 GB free runs
   at most a dozen depths at once.
+- **A fault found: the pilot's horizontal traces are wrong.** The vertical traces have Rayleigh waves at the right
+  times, and they agree between the two pilots. The horizontal traces (QSSP's north and east outputs, elastic10 traces
+  0–4 and 8) are 20–70 times smaller than the verticals and grow steadily to the end of the record, with no surface
+  waves. In the gravity-off pilot they are near zero. Real radial and transverse motion is comparable to the
+  vertical. Under investigation: QSSP2017 itself, our configuration, or Pyrocko's reading of QSSP2017's output. The
+  production store is not built until this is resolved. A vertical-only desk would not depend on it (the W-phase
+  tool's default is vertical-only, and so are the P picks and Mwp), but the released records should have three
+  components.
 
 ## Decisions for the maintainer
 
