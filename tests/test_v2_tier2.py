@@ -1,0 +1,122 @@
+"""Tier 2 (docs/v2/tier2.md): the GeoClaw source is the Tier-1 uplift, the file writers, gauge placement on the fine
+patches, gauge resampling, the pairing metrics and the cost projection. No Clawpack needed."""
+
+import numpy as np
+import pytest
+
+from tsunamisim_v2 import faults, greens, tier2
+from tsunamisim_v2.swe import Grid
+
+
+@pytest.fixture(scope="module")
+def basis():
+    return faults.load_basis("kuril_kamchatka")
+
+
+def test_dtopo_is_the_tier1_uplift(basis):
+    """The instantaneous dtopo's last frame, on nodes that are also Tier-1 cell centres, is the Tier-1 uplift."""
+    cfg = tier2.RunConfig()
+    d = cfg.dtopo_arcmin / 60.0
+    k = basis.index(2, 45)
+    u = basis.sources[k]
+    lon0, lat0 = d * np.floor((u.lon - 4.0) / d), d * np.floor((u.lat - 4.0) / d)
+    n = round(8.0 / d)
+    grid = Grid(z=np.full((n, n), -4000.0), lon0=lon0, lat0=lat0, d=d)
+    js, is_, f = greens.unit_uplift(u, grid, 1.0, slip=3.0)
+    dt = tier2.slip_dtopo([u], [3.0], cfg)
+    assert dt["t"].tolist() == [0.0, 1.0]
+    assert np.all(dt["dz"][0] == 0.0)
+    glat = grid.lat0 + grid.d * np.arange(grid.ny)[js]
+    glon = grid.lon0 + grid.d * np.arange(grid.nx)[is_]
+    jj = np.round((glat - dt["lat"][0]) / d).astype(int)
+    ii = np.round((glon - dt["lon"][0]) / d).astype(int)
+    assert np.allclose(dt["lat"][jj], glat, atol=1e-9) and np.allclose(dt["lon"][ii], glon, atol=1e-9)
+    near = (np.abs(glat - u.lat)[:, None] < 1.0) & (np.abs(glon - u.lon)[None, :] < 1.0)
+    got = dt["dz"][1][np.ix_(jj, ii)]
+    assert np.abs(f).max() > 0.1
+    np.testing.assert_allclose(got[near], f[near], rtol=1e-5, atol=1e-5)
+
+
+def test_timed_dtopo_ramps_to_the_instantaneous_field(basis):
+    cfg = tier2.RunConfig()
+    us = [basis.sources[basis.index(1, 44)], basis.sources[basis.index(1, 46)]]
+    inst = tier2.slip_dtopo(us, [2.0, 4.0], cfg)
+    timed = tier2.slip_dtopo(us, [2.0, 4.0], cfg, onsets_s=[0.0, 60.0], rise_s=20.0)
+    assert timed["t"][1] - timed["t"][0] == cfg.frame_dt_s and timed["t"][-1] >= 80.0
+    np.testing.assert_allclose(timed["dz"][-1], inst["dz"][-1], atol=1e-6)
+    only_first = tier2.slip_dtopo(us[:1], [2.0], cfg)
+    j0 = np.searchsorted(timed["lat"], only_first["lat"][0] - 1e-9)
+    i0 = np.searchsorted(timed["lon"], only_first["lon"][0] - 1e-9)
+    ny, nx = only_first["lat"].size, only_first["lon"].size
+    at50 = timed["dz"][int(np.argmin(np.abs(timed["t"] - 50.0)))]       # first source done, second not started
+    np.testing.assert_allclose(at50[j0:j0 + ny, i0:i0 + nx], only_first["dz"][-1], atol=1e-6)
+    assert np.all(timed["dz"][0] == 0.0)
+
+
+def test_tt3_writers(tmp_path):
+    lon = 150.0 + 0.5 * np.arange(4)
+    lat = 40.0 + 0.5 * np.arange(3)
+    z = np.arange(12, dtype=float).reshape(3, 4) - 6.0
+    p = tmp_path / "t.tt3"
+    tier2.write_topo_tt3(p, lon, lat, z)
+    lines = p.read_text().splitlines()
+    assert lines[0].split()[0] == "4" and lines[1].split()[0] == "3" and lines[2].split()[1] == "xlower"
+    body = np.loadtxt(lines[6:])
+    np.testing.assert_allclose(body, z[::-1])                        # north row first
+    with pytest.raises(ValueError):
+        tier2.write_topo_tt3(p, lon, 40.0 + 0.25 * np.arange(3), z)
+    dt = {"lon": lon, "lat": lat, "t": np.array([0.0, 1.0]), "dz": np.stack([0 * z, z]).astype(np.float32)}
+    q = tmp_path / "d.tt3"
+    tier2.write_dtopo_tt3(q, dt)
+    lines = q.read_text().splitlines()
+    assert [ln.split()[1] for ln in lines[:9]] == ["mx", "my", "mt", "xlower", "ylower", "t0", "dx", "dy", "dt"]
+    frames = np.loadtxt(lines[9:]).reshape(2, 3, 4)
+    np.testing.assert_allclose(frames[1], z[::-1], rtol=1e-5)
+
+
+def test_place_fine_skips_lakes_and_shallows():
+    """A deep lake next to the gauge is not ocean-connected; the nearest connected node 5 m deep is chosen."""
+    d = 0.01
+    lon = 200.0 + d * np.arange(30)
+    lat = 20.0 + d * np.arange(20)
+    z = np.full((20, 30), 10.0)
+    z[:, :10] = -100.0                                                # ocean to the west
+    z[:, 10] = -3.0                                                   # a shallow strip
+    z[9:12, 14:17] = -50.0                                            # a lake
+    out = tier2.place_fine(lon, lat, z, glat=lat[10], glon=lon[15] - 360.0, min_depth_m=5.0)
+    assert out["ok"] and out["lon"] == pytest.approx(lon[9]) and out["lat"] == pytest.approx(lat[10])
+    assert out["depth_m"] == 100.0 and out["own_node_z_m"] == -50.0
+    assert out["offset_km"] == pytest.approx(6 * d * tier2.KM_PER_DEG * np.cos(np.radians(lat[10])), rel=1e-3)
+    assert tier2.place_fine(lon, lat, np.full((20, 30), 5.0), 20.1, 200.1, 5.0) == {"ok": False}
+
+
+def test_resample_keeps_the_last_of_repeated_times():
+    t = np.array([0.0, 10.0, 10.0, 20.0])
+    x = np.array([0.0, 1.0, 3.0, 5.0])
+    y = tier2.resample(t, x, np.array([-5.0, 5.0, 10.0, 15.0, 25.0, 55.0]))
+    assert np.isnan(y[0]) and np.isnan(y[-1])
+    np.testing.assert_allclose(y[1:5], [1.5, 3.0, 4.0, 5.0])
+
+
+def test_pair_metrics_ratio_and_shift():
+    t = np.arange(600.0)
+    lin = np.where(t >= 100, np.sin((t - 100) / 8.0) * np.exp(-(t - 100) / 200.0), 0.0)
+    nl = 1.25 * np.r_[np.zeros(3), lin[:-3]]
+    m = tier2.pair_metrics(lin, nl, dt_s=60.0, horizon_s=599 * 60.0)
+    assert m["ratio"] == pytest.approx(1.25, rel=1e-3)
+    assert m["arrival_shift_min"] == 3.0
+    assert m["first_wave_ratio"] == pytest.approx(1.25, rel=0.05)
+    small = tier2.pair_metrics(1e-3 * lin, nl, dt_s=60.0)
+    assert small["ratio"] is None and small["arrival_shift_min"] is None
+    s = tier2.summarise_ratios([{"ratio": 1.0}, {"ratio": 1.5}, {"ratio": None}, {"ratio": 0.9}])
+    assert s["n"] == 3 and s["median"] == 1.0 and s["within_20pct"] == pytest.approx(2 / 3)
+
+
+def test_project_cost():
+    flat = tier2.project_cost([(7.5, 1.0), (9.0, 1.0)], np.array([7.6, 8.0, 9.5]), n_episodes=320)
+    assert flat["core_h_per_episode_mean"] == pytest.approx(1.0)
+    assert flat["box_hours"] == pytest.approx(10.0) and flat["usd"] == pytest.approx(28.6)
+    grow = tier2.project_cost([(8.0, 1.0), (9.0, 100.0)], np.array([7.0, 8.5, 10.0]))
+    np.testing.assert_allclose(grow["core_h_per_episode_mean"], (1.0 + 10.0 + 100.0) / 3)
+    rec = tier2.CostRecord(case="x", mw=8.0, threads=8, wall_s=1800.0, cpu_s=7200.0, max_rss_mb=1.0, sim_hours=36)
+    assert rec.core_h() == 4.0 and rec.cpu_h() == 2.0 and rec.to_json()["core_h"] == 4.0
