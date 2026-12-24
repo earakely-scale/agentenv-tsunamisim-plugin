@@ -39,6 +39,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures as cf
 import hashlib
+import http.client as http_client
 import io
 import json
 import sys
@@ -75,23 +76,32 @@ DC_LIMIT = 2                   # requests at a time per data centre
 DC_LOCKS = {k: threading.Semaphore(DC_LIMIT) for k in DC}      # at most two requests at a time per data centre
 
 
+HTTP_TRIES = 6
+
+
 def http(url: str, body: bytes | None = None, timeout: float = 600.0) -> tuple[int, bytes, float]:
+    """(status, body, seconds). A 5xx, a 429 (EarthScope's rate limit; its Retry-After is honoured), a dropped
+    connection or a body cut short (IncompleteRead) is retried with a growing pause; -1 when the network failed."""
     req = urllib.request.Request(url, data=body, headers={"User-Agent": UA})
     t0 = time.time()
-    for attempt in range(4):
+    st = -1
+    for attempt in range(HTTP_TRIES):
+        wait = 15.0 * (attempt + 1)
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.status, r.read(), time.time() - t0
         except urllib.error.HTTPError as e:
-            if e.code in (204, 404):
+            st = e.code
+            if e.code < 500 and e.code != 429:
                 return e.code, b"", time.time() - t0
-            if attempt == 3 or e.code < 500:
-                return e.code, b"", time.time() - t0
-        except (urllib.error.URLError, TimeoutError, ConnectionError):
-            if attempt == 3:
-                return -1, b"", time.time() - t0
-        time.sleep(10 * (attempt + 1))
-    return -1, b"", time.time() - t0
+            ra = e.headers.get("Retry-After") if e.headers else None
+            if ra and ra.strip().isdigit():
+                wait = max(wait, min(float(ra), 600.0))
+        except (OSError, http_client.HTTPException):
+            st = -1
+        if attempt < HTTP_TRIES - 1:
+            time.sleep(wait)
+    return st, b"", time.time() - t0
 
 
 def sha(b: bytes) -> str:
@@ -283,13 +293,16 @@ def cmd_fetch(args):
 
 # ---------------------------------------------------------------- extract
 
-def lattice(traces, t0: float, n: int, fs: float) -> tuple[np.ndarray, float]:
+def lattice(traces, t0: float, n: int, fs: float) -> tuple[np.ndarray, float, float]:
     """Place traces on the lattice t0 + k / fs, each trace snapped to the nearest sample (noise is stationary on that
-    scale; the largest snap, in samples, is returned and recorded); NaN where no sample."""
+    scale; the largest snap, in samples, is returned and recorded); NaN where no sample. A trace whose stated rate is
+    within realnoise.RATE_TOL of fs is laid at fs from its own start time; the largest timing slip this makes at a
+    trace's end (seconds) is returned and recorded too. Traces at another nominal rate are left out."""
     y = np.full(n, np.nan)
-    snap = 0.0
+    snap = drift = 0.0
     for tr in traces:
-        if abs(tr.stats.sampling_rate - fs) > 1e-6 * fs:
+        fs_tr = tr.stats.sampling_rate
+        if RN.nominal_rate(fs_tr) != fs:
             continue
         k0 = (tr.stats.starttime.timestamp - t0) * fs
         k = round(float(k0))
@@ -298,7 +311,8 @@ def lattice(traces, t0: float, n: int, fs: float) -> tuple[np.ndarray, float]:
         if hi > lo:
             y[lo:hi] = x[lo - k:hi - k]
             snap = max(snap, abs(k0 - k))
-    return y, snap
+            drift = max(drift, x.size * abs(1.0 / fs - 1.0 / fs_tr))
+    return y, snap, drift
 
 
 def has_data(path: Path, a: float, b: float) -> set[str]:
@@ -379,13 +393,39 @@ def day_picks(raw: Path, day: str) -> tuple[dict, list[str]]:
     return picks, files
 
 
-def extract_file(path: str, picks: dict, a: float, b: float) -> dict:
-    """One downloaded file -> {(band, station id): (loc, cha, fs_in, snap, series)} on each band's lattice over
-    [a, b), for the picked channels it holds."""
-    from obspy import read
+def read_mseed(path: str):
+    """(stream, bad records). A file with a corrupt record (GeoNet served one whose data decode short) is read record by
+    record, each record's own length, and the records that fail to decode are left out: their samples are gaps."""
+    from obspy import Stream, read
+    from obspy.io.mseed import InternalMSEEDError
+    from obspy.io.mseed.util import get_record_information
 
-    st = read(path, format="MSEED")
-    out = {}
+    try:
+        return read(path, format="MSEED"), 0
+    except InternalMSEEDError:
+        pass
+    data = Path(path).read_bytes()
+    st, bad, off = Stream(), 0, 0
+    with open(path, "rb") as fh:
+        while off < len(data):
+            try:
+                reclen = get_record_information(fh, offset=off)["record_length"]
+            except Exception:  # noqa: BLE001  (no record header here: the rest of the file is unreadable)
+                bad += 1
+                break
+            try:
+                st += read(io.BytesIO(data[off:off + reclen]), format="MSEED")
+            except InternalMSEEDError:
+                bad += 1
+            off += reclen
+    return st, bad
+
+
+def extract_file(path: str, picks: dict, a: float, b: float) -> dict:
+    """One downloaded file -> {(band, station id): (loc, cha, fs_in, snap, drift, series)} on each band's lattice over
+    [a, b), for the picked channels it holds."""
+    st, bad = read_mseed(path)
+    out = {("bad", path): bad} if bad else {}
     for sid in sorted({f"{tr.stats.network}.{tr.stats.station}" for tr in st}):
         c = picks.get(sid)
         if not c:
@@ -400,11 +440,13 @@ def extract_file(path: str, picks: dict, a: float, b: float) -> dict:
                 continue
             fs_out = RN.W_FS if band == "w" else RN.P_FS
             n_out = round(float((b - a) * fs_out))
-            fs_in = sel[0].stats.sampling_rate
-            x, snap = lattice(sel, a, round(float((b - a) * fs_in)), fs_in)
+            fs_in = RN.nominal_rate(sel[0].stats.sampling_rate)
+            if fs_in is None:
+                continue
+            x, snap, drift = lattice(sel, a, round(float((b - a) * fs_in)), fs_in)
             y = RN.decimate(x, fs_in, fs_out, a)[0] if abs(fs_in - fs_out) > 1e-9 else x
             y = y[:n_out] if y.size >= n_out else np.concatenate([y, np.full(n_out - y.size, np.nan)])
-            out[(band, sid)] = (loc, cha, fs_in, round(snap, 3), y)
+            out[(band, sid)] = (loc, cha, fs_in, round(snap, 3), round(drift, 4), y)
     return out
 
 
@@ -420,12 +462,15 @@ def cmd_extract(args):
         a, b = RN.day_span(epoch(day + "T00:00:00"))
         picks, jobs = day_picks(raw, day)
         t0 = time.time()
-        got = {"w": {}, "p": {}}
+        got = {"w": {}, "p": {}, "bad": {}}
         with cf.ProcessPoolExecutor(args.procs) as ex:
             for res in ex.map(extract_file, jobs, [picks] * len(jobs), [a] * len(jobs), [b] * len(jobs)):
                 for (band, sid), v in res.items():
                     got[band][sid] = v
-        summary = {"day": day, "span": [a, b], "stations": {}}
+        bad = {str(Path(f).relative_to(raw)): n for f, n in sorted(got["bad"].items())}
+        if bad:
+            print(day, "corrupt records left out:", bad, flush=True)
+        summary = {"day": day, "span": [a, b], "corrupt_records": bad, "stations": {}}
         for band, fs in (("w", RN.W_FS), ("p", RN.P_FS)):
             n_out = round(float((b - a) * fs))
             ids, arrs = [], []
@@ -433,14 +478,15 @@ def cmd_extract(args):
                 if not picks[sid][band]:
                     continue
                 loc, cha = picks[sid][band]
-                loc, cha, fs_in, snap, y = got[band].get(sid, (loc, cha, None, None, np.full(n_out, np.nan)))
+                loc, cha, fs_in, snap, drift, y = got[band].get(sid, (loc, cha, None, None, None,
+                                                                      np.full(n_out, np.nan)))
                 ids.append(sid)
                 arrs.append(np.where(np.isfinite(y), np.clip(np.rint(np.nan_to_num(y)), INT_GAP + 1,
                                                              np.iinfo(np.int32).max), INT_GAP).astype(np.int32))
                 av = RN.availability(y, fs)
                 rms = RN.band_rms(y, fs, RN.W_BAND_HZ if band == "w" else RN.P_BAND_HZ)
                 summary["stations"].setdefault(sid, {})[band] = {
-                    "loc": loc, "cha": cha, "fs_in": fs_in, "snap_samples": snap, "share": av["share"],
+                    "loc": loc, "cha": cha, "fs_in": fs_in, "snap_samples": snap, "drift_s": drift, "share": av["share"],
                     "n_gaps": av["n_gaps"], "gaps_s": av["gaps_s"][:50], "rms_counts": rms}
             path = raw / "noise" / f"{day}_{band}.npz"
             path.parent.mkdir(parents=True, exist_ok=True)

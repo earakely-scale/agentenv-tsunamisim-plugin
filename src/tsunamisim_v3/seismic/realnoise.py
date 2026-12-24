@@ -120,6 +120,19 @@ def finite_runs(x: np.ndarray) -> list[tuple[int, int]]:
     return list(zip(np.flatnonzero(d == 1).tolist(), np.flatnonzero(d == -1).tolist(), strict=True))
 
 
+RATE_TOL = 1e-4   # a record's stated rate within 100 ppm of a nominal rate is that rate (some AK dataloggers state
+                  # their measured rate, up to 9 ppm off, in the record header)
+
+
+def nominal_rate(fs: float) -> float | None:
+    """The nominal rate (a whole number of samples per second, or one sample per whole number of seconds) within
+    RATE_TOL of a record's stated rate; None if there is none."""
+    if not fs > 0:
+        return None
+    nom = float(round(fs)) if fs >= 1.0 - RATE_TOL else 1.0 / round(1.0 / fs)
+    return nom if nom > 0 and abs(fs / nom - 1.0) <= RATE_TOL else None
+
+
 def decimation_stages(fs_in: float, fs_out: float) -> list[int]:
     """Integer factors (each <= 10, largest first) whose product is fs_in / fs_out."""
     r = fs_in / fs_out

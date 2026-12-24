@@ -339,3 +339,37 @@ def test_latency_data_covers_every_open_network():
             assert all(span > 0 and delay > 0 for span, delay in b["pairs"])
             d = RN.draw_stream_latency(b["pairs"], 0.999999, 0.5)
             assert [d.span_s, d.delay_s] == b["pairs"][-1] and d.phase_s == 0.5 * d.span_s
+
+
+def test_nominal_rate():
+    assert RN.nominal_rate(49.999893) == 50.0 and RN.nominal_rate(50.000462) == 50.0
+    assert RN.nominal_rate(0.999998) == 1.0 and RN.nominal_rate(100.000046) == 100.0
+    assert RN.nominal_rate(0.1) == 0.1 and RN.nominal_rate(40.0) == 40.0
+    assert RN.nominal_rate(49.99) is None and RN.nominal_rate(0.0) is None
+
+
+def test_read_mseed_leaves_out_a_corrupt_record(tmp_path):
+    obspy = pytest.importorskip("obspy")
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "fetch_seisnoise", Path(__file__).resolve().parents[1] / "scripts" / "v3_fetch_seisnoise.py")
+    fs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(fs)
+    rng = np.random.default_rng(1)
+    tr = obspy.Trace(rng.integers(-5000, 5000, 4000).astype(np.int32),
+                     {"network": "NZ", "station": "TEST", "location": "10", "channel": "LHZ", "sampling_rate": 1.0,
+                      "starttime": obspy.UTCDateTime(2020, 1, 1)})
+    path = tmp_path / "x.mseed"
+    tr.write(str(path), format="MSEED", reclen=512, encoding="STEIM2")
+    good, bad = fs.read_mseed(str(path))
+    assert bad == 0 and good[0].stats.npts == 4000
+    raw = bytearray(path.read_bytes())
+    raw[3 * 512 + 64:3 * 512 + 512] = bytes(448)          # zero the data frames of the fourth record
+    path.write_bytes(bytes(raw))
+    with pytest.raises(Exception):  # noqa: B017  (obspy's InternalMSEEDError)
+        obspy.read(str(path), format="MSEED")
+    st, bad = fs.read_mseed(str(path))
+    assert bad == 1 and 0 < 4000 - sum(t.stats.npts for t in st) < 1000
+    kept = np.concatenate([t.data for t in st])
+    assert np.isin(kept, tr.data).all()
