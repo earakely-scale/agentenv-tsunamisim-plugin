@@ -236,6 +236,19 @@ def test_choose_channels_preference_and_exclusions():
     }
 
 
+def test_candidates_order_and_first_is_choice():
+    eps = [_ep("II", "ASCN", "00", "LHZ"), _ep("II", "ASCN", "00", "BHZ", fs=20.0), _ep("II", "ASCN", "10", "LHZ"),
+           _ep("II", "ASCN", "10", "BHZ", fs=40.0), _ep("GE", "PUL", "", "LHZ"), _ep("GE", "PUL", "", "HHZ", fs=100.0),
+           _ep("GE", "PUL", "", "BHZ", fs=20.0)]
+    cand = RN.candidates(eps, 100.0)
+    assert cand["II.ASCN"] == {"w": [["00", "LHZ"], ["00", "BHZ"], ["10", "LHZ"], ["10", "BHZ"]],
+                               "p": [["00", "BHZ"], ["10", "BHZ"]]}
+    assert cand["GE.PUL"] == {"w": [["", "LHZ"], ["", "BHZ"], ["", "HHZ"]], "p": [["", "BHZ"], ["", "HHZ"]]}
+    ch = RN.choose_channels(eps, 100.0)
+    for sid, c in ch.items():
+        assert cand[sid]["w"][0] == [c["loc"], c["w"]] and cand[sid]["p"][0] == [c["loc"], c["p"]]
+
+
 def test_decimation_stages():
     assert RN.decimation_stages(40.0, 1.0) == [10, 4]
     assert RN.decimation_stages(100.0, 5.0) == [10, 2]
@@ -299,3 +312,15 @@ def test_wphase_response_misfit():
     a0b = 1.0 / abs(jwb * jwb / ((jwb - pb[0]) * (jwb - pb[1])))
     assert RN.wphase_response_misfit(pb, zeros, a0b, "B") == pytest.approx(
         RN.wphase_response_misfit(pb, zeros, a0b, "A", ta=200.0 * 2 * np.pi, tb=1000.0 * 2 * np.pi), rel=1e-9)
+
+
+def test_stream_latency_packets():
+    lat = RN.StreamLatency(span_s=200.0, delay_s=20.0, phase_s=50.0)
+    ts = np.linspace(1000.0, 3000.0, 2001)
+    r = np.array([lat.released_until(t) for t in ts])
+    assert np.all(np.diff(r) >= 0)                                    # never un-releases
+    assert np.all(r <= ts - 20.0 + 1e-9) and np.all(r > ts - 20.0 - 200.0)
+    assert np.all(np.isclose((r - 50.0) % 200.0, 0.0) | np.isclose((r - 50.0) % 200.0, 200.0))
+    assert lat.released_until(1069.999) == 850.0 and lat.released_until(1070.0) == 1050.0
+    d = RN.draw_stream_latency([[200.0, 20.0], [10.0, 2.0]], 0.75, 0.5)
+    assert d == RN.StreamLatency(10.0, 2.0, 5.0)

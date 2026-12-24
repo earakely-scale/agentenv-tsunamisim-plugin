@@ -8,11 +8,14 @@ Stages (each idempotent; raw downloads go under RAW, default raw/v3/seisnoise/, 
            centres: vertical broadband channel epochs (LHZ, BHZ, HHZ) open in 2016-2025, with responses
            (StationXML, level=response; GEOFON without restricted stations) -> RAW/stationxml/<NET>.xml,
            RAW/book.json (every channel epoch: coordinates, rate, sensor, sensitivity, ga-wphase's response misfit)
-  fetch    for each requested day D: per network, FDSN dataselect (POST, 40 channels per request, GeoNet 15) of the
-           channels realnoise.choose_channels picks at D 12:00 UTC (W band: LHZ else BHZ else HHZ; P band: BHZ else
-           HHZ; a channel serving both bands is fetched once), over [D - 1 h, D + 1 d + 2 h]
+  fetch    for each requested day D: per network, FDSN dataselect (POST, 40 channels per request, GeoNet 15; two
+           requests at a time per data centre, the centres in parallel) of the channels realnoise.choose_channels
+           picks at D 12:00 UTC (W band: LHZ else BHZ else HHZ; P band: BHZ else HHZ; a channel serving both bands
+           is fetched once), over [D - 1 h, D + 1 d + 2 h]
            -> RAW/mseed/<D>/<NET>_<k>.mseed, RAW/manifest_<D>.json (URL, POST body sha256, bytes, sha256, HTTP
            status, seconds)
+  fallback per day: where a chosen channel holds no data, the station's other candidate channels for that band
+           (realnoise.candidates) -> RAW/mseed/<D>/fb_<NET>_<k>.mseed, RAW/manifest_<D>_fallback.json (alt choices)
   extract  per day: every station's W-band series at 1 sample/s and P-band series at 5 samples/s (counts, the
            channel's own response; realnoise.decimate), availability (the records' own gaps) and band rms ->
            RAW/noise/<D>_{w,p}.npz (ids, t0, fs, int32 counts with INT32_MIN for gaps), RAW/noise/<D>.json
@@ -24,7 +27,8 @@ Every request carries the User-Agent below. Pilot days: realnoise.pilot_days on 
 
 usage:
   v3_fetch_seisnoise.py book [--raw RAW]
-  v3_fetch_seisnoise.py fetch DAY[,DAY...]|pilot [--raw RAW] [--threads 6]
+  v3_fetch_seisnoise.py fetch DAY[,DAY...]|pilot [--raw RAW]
+  v3_fetch_seisnoise.py fallback DAY[,DAY...]|pilot [--raw RAW]
   v3_fetch_seisnoise.py extract DAY[,DAY...]|pilot [--raw RAW] [--procs 16]
   v3_fetch_seisnoise.py latency SERVER NETWORKS SECONDS [--raw RAW]
   v3_fetch_seisnoise.py latency-summary [--raw RAW]
@@ -67,7 +71,8 @@ CHUNK = 40                     # channels per POST request
 CHUNK_DC = {"GeoNet": 15}      # GeoNet counts channel-day files per request (a 27 h span touches 3 days; limit 60)
 INT_GAP = np.iinfo(np.int32).min
 LAT_SKIP_S = 120.0             # a SeedLink stream's first two minutes may come from the server's buffer
-DC_LOCKS = {k: threading.Semaphore(2) for k in DC}      # at most two requests at a time per data centre
+DC_LIMIT = 2                   # requests at a time per data centre
+DC_LOCKS = {k: threading.Semaphore(DC_LIMIT) for k in DC}      # at most two requests at a time per data centre
 
 
 def http(url: str, body: bytes | None = None, timeout: float = 600.0) -> tuple[int, bytes, float]:
@@ -185,11 +190,11 @@ def day_choice(book: dict, day: str) -> dict:
     return RN.choose_channels(book["epochs"], t)
 
 
-def fetch_one(net: str, k: int, lines: list[str], day: str, raw: Path) -> dict:
+def fetch_one(net: str, k: int, lines: list[str], day: str, raw: Path, prefix: str = "") -> dict:
     dc = NET_DC[net]
     url = f"{DC[dc]}/dataselect/1/query"
     body = ("\n".join(lines) + "\n").encode()
-    path = raw / "mseed" / day / f"{net}_{k:02d}.mseed"
+    path = raw / "mseed" / day / f"{prefix}{net}_{k:02d}.mseed"
     if path.exists():
         data = path.read_bytes()
         return {"network": net, "chunk": k, "url": url, "post_sha256": sha(body), "lines": len(lines),
@@ -205,6 +210,24 @@ def fetch_one(net: str, k: int, lines: list[str], day: str, raw: Path) -> dict:
             "sha256": sha(data) if data else None, "status": st, "seconds": round(secs, 1)}
 
 
+def run_jobs(jobs: list[tuple], day: str, raw: Path, prefix: str = "") -> list[dict]:
+    """Run (net, k, lines) requests: one pool per data centre, as many workers as its limit (DC_LOCKS), all data
+    centres at once, so a slow centre never holds up the others' requests. Results in the order of jobs."""
+    by_dc: dict[str, list[int]] = {}
+    for i, (net, _k, _lines) in enumerate(jobs):
+        by_dc.setdefault(NET_DC[net], []).append(i)
+    res: list = [None] * len(jobs)
+    pools = {dc: cf.ThreadPoolExecutor(DC_LIMIT) for dc in by_dc}
+    try:
+        futs = {pools[dc].submit(fetch_one, *jobs[i], day, raw, prefix): i for dc, idx in by_dc.items() for i in idx}
+        for fu in cf.as_completed(futs):
+            res[futs[fu]] = fu.result()
+    finally:
+        for pool in pools.values():
+            pool.shutdown()
+    return res
+
+
 def day_lines(choice: dict, net: str, a: float, b: float) -> list[str]:
     """The network's POST lines for one day: each chosen channel once (a station whose W and P bands use the same
     channel, e.g. BHZ where there is no LHZ, is fetched once)."""
@@ -218,12 +241,26 @@ def day_lines(choice: dict, net: str, a: float, b: float) -> list[str]:
     return out
 
 
+OK_STATUS = (200, 204, 404)    # 204 (or 404): the data centre holds nothing for that request
+
+
+def day_complete(raw: Path, day: str, fallback: bool = False) -> bool:
+    """Every request of the day's manifest (and of its fallback manifest) answered 200 or 204. A day with a failed
+    request (a 5xx after retries, a time-out) is fetched again: files already on disk are kept, the rest re-asked."""
+    names = [f"manifest_{day}.json"] + ([f"manifest_{day}_fallback.json"] if fallback else [])
+    for name in names:
+        path = raw / name
+        if not path.exists() or any(r["status"] not in OK_STATUS for r in json.loads(path.read_text())["requests"]):
+            return False
+    return True
+
+
 def cmd_fetch(args):
     raw = Path(args.raw)
     book = load_book(raw)
     for day in parse_days(args.days):
         man = raw / f"manifest_{day}.json"
-        if man.exists():
+        if man.exists() and day_complete(raw, day):
             print(day, "done", flush=True)
             continue
         d0 = epoch(day + "T00:00:00")
@@ -236,8 +273,7 @@ def cmd_fetch(args):
             for k in range(0, len(lines), n):
                 jobs.append((net, k // n, lines[k:k + n]))
         t0 = time.time()
-        with cf.ThreadPoolExecutor(args.threads) as ex:
-            res = list(ex.map(fetch_one, *zip(*jobs, strict=True), [day] * len(jobs), [raw] * len(jobs)))
+        res = run_jobs(jobs, day, raw)
         write_json(man, {"day": day, "span_utc": [ts(a), ts(b)], "user_agent": UA, "choice": choice,
                          "requests": res, "seconds": round(time.time() - t0, 1),
                          "bytes": sum(r["bytes"] for r in res)})
@@ -265,22 +301,101 @@ def lattice(traces, t0: float, n: int, fs: float) -> tuple[np.ndarray, float]:
     return y, snap
 
 
-def extract_file(path: str, choice: dict, a: float, b: float) -> dict:
-    """One downloaded file (one network, up to CHUNK channels) -> {(band, station id): (cha, fs_in, snap, series)} on
-    each band's lattice over [a, b)."""
+def has_data(path: Path, a: float, b: float) -> set[str]:
+    """The channel ids in a miniSEED file with at least one sample inside [a, b) (record headers only)."""
+    from obspy import read
+
+    return {tr.id for tr in read(str(path), format="MSEED", headonly=True)
+            if tr.stats.npts and tr.stats.endtime.timestamp >= a and tr.stats.starttime.timestamp < b}
+
+
+def cmd_fallback(args):
+    """Where a chosen channel holds no data on the day, fetch the station's other candidate channels for that band
+    (realnoise.candidates) and use the first that has data: a station is out only when all its sensors are."""
+    raw = Path(args.raw)
+    book = load_book(raw)
+    for day in parse_days(args.days):
+        out_path = raw / f"manifest_{day}_fallback.json"
+        if not day_complete(raw, day):
+            print(day, "fallback skipped: the day's fetch is incomplete", flush=True)
+            continue
+        if out_path.exists() and day_complete(raw, day, fallback=True):
+            print(day, "fallback done", flush=True)
+            continue
+        man = json.loads((raw / f"manifest_{day}.json").read_text())
+        a, b = RN.day_span(epoch(day + "T00:00:00"))
+        present = set()
+        for r in man["requests"]:
+            if r["path"]:
+                present |= has_data(raw / r["path"], a, b)
+        cand = RN.candidates(book["epochs"], epoch(day + "T12:00:00"))
+        want: dict[str, list] = {}
+        for sid, c in sorted(man["choice"].items()):
+            for band in ("w", "p"):
+                if c[band] and f"{sid}.{c['loc']}.{c[band]}" not in present:
+                    rest = [lc for lc in cand[sid][band] if lc != [c["loc"], c[band]]]
+                    if rest:
+                        want.setdefault(sid, [])
+                        want[sid] += [lc for lc in rest if lc not in want[sid]]
+        jobs = []
+        for net in RN.NETWORKS:
+            lines = [f"{sid.split('.')[0]} {sid.split('.')[1]} {loc or '--'} {cha} {ts(a)} {ts(b)}"
+                     for sid in sorted(want) if sid.split(".")[0] == net for loc, cha in want[sid]]
+            n = CHUNK_DC.get(NET_DC[net], CHUNK)
+            for k in range(0, len(lines), n):
+                jobs.append((net, k // n, lines[k:k + n]))
+        t0 = time.time()
+        res = run_jobs(jobs, day, raw, prefix="fb_") if jobs else []
+        got = set()
+        for r in res:
+            if r["path"]:
+                got |= has_data(raw / r["path"], a, b)
+        alt = {}
+        for sid, c in sorted(man["choice"].items()):
+            for band in ("w", "p"):
+                if c[band] and f"{sid}.{c['loc']}.{c[band]}" not in present:
+                    for loc, cha in cand[sid][band]:
+                        if [loc, cha] != [c["loc"], c[band]] and f"{sid}.{loc}.{cha}" in got:
+                            alt.setdefault(sid, {})[band] = [loc, cha]
+                            break
+        write_json(out_path, {"day": day, "requests": res, "asked": want, "alt": alt,
+                              "seconds": round(time.time() - t0, 1), "bytes": sum(r["bytes"] for r in res)})
+        print(day, "fallback: stations asked", len(want), "found", len(alt), "requests", len(res),
+              round(sum(r["bytes"] for r in res) / 1e6, 1), "MB", round(time.time() - t0), "s", flush=True)
+
+
+def day_picks(raw: Path, day: str) -> tuple[dict, list[str]]:
+    """{sid: {band: [loc, cha] | None}} after fallbacks, and the downloaded files."""
+    man = json.loads((raw / f"manifest_{day}.json").read_text())
+    picks = {sid: {band: ([c["loc"], c[band]] if c[band] else None) for band in ("w", "p")}
+             for sid, c in man["choice"].items()}
+    files = [str(raw / r["path"]) for r in man["requests"] if r["path"]]
+    fb = raw / f"manifest_{day}_fallback.json"
+    if fb.exists():
+        f = json.loads(fb.read_text())
+        for sid, bands in f["alt"].items():
+            picks[sid].update(bands)
+        files += [str(raw / r["path"]) for r in f["requests"] if r["path"]]
+    return picks, files
+
+
+def extract_file(path: str, picks: dict, a: float, b: float) -> dict:
+    """One downloaded file -> {(band, station id): (loc, cha, fs_in, snap, series)} on each band's lattice over
+    [a, b), for the picked channels it holds."""
     from obspy import read
 
     st = read(path, format="MSEED")
     out = {}
     for sid in sorted({f"{tr.stats.network}.{tr.stats.station}" for tr in st}):
-        c = choice.get(sid)
+        c = picks.get(sid)
         if not c:
             continue
         net, sta = sid.split(".")
         for band in ("w", "p"):
             if not c[band]:
                 continue
-            sel = st.select(network=net, station=sta, location=c["loc"], channel=c[band])
+            loc, cha = c[band]
+            sel = st.select(network=net, station=sta, location=loc, channel=cha)
             if not len(sel):
                 continue
             fs_out = RN.W_FS if band == "w" else RN.P_FS
@@ -289,40 +404,44 @@ def extract_file(path: str, choice: dict, a: float, b: float) -> dict:
             x, snap = lattice(sel, a, round(float((b - a) * fs_in)), fs_in)
             y = RN.decimate(x, fs_in, fs_out, a)[0] if abs(fs_in - fs_out) > 1e-9 else x
             y = y[:n_out] if y.size >= n_out else np.concatenate([y, np.full(n_out - y.size, np.nan)])
-            out[(band, sid)] = (c[band], fs_in, round(snap, 3), y)
+            out[(band, sid)] = (loc, cha, fs_in, round(snap, 3), y)
     return out
 
 
 def cmd_extract(args):
     raw = Path(args.raw)
     for day in parse_days(args.days):
-        man = json.loads((raw / f"manifest_{day}.json").read_text())
+        if not day_complete(raw, day, fallback=True):
+            print(day, "extract skipped: the day's fetch or fallback is incomplete", flush=True)
+            continue
+        if (raw / "noise" / f"{day}.json").exists() and not args.again:
+            print(day, "extract done", flush=True)
+            continue
         a, b = RN.day_span(epoch(day + "T00:00:00"))
-        choice = man["choice"]
-        jobs = [str(raw / r["path"]) for r in man["requests"] if r["path"]]
+        picks, jobs = day_picks(raw, day)
         t0 = time.time()
         got = {"w": {}, "p": {}}
         with cf.ProcessPoolExecutor(args.procs) as ex:
-            for res in ex.map(extract_file, jobs, [choice] * len(jobs), [a] * len(jobs), [b] * len(jobs)):
+            for res in ex.map(extract_file, jobs, [picks] * len(jobs), [a] * len(jobs), [b] * len(jobs)):
                 for (band, sid), v in res.items():
                     got[band][sid] = v
         summary = {"day": day, "span": [a, b], "stations": {}}
         for band, fs in (("w", RN.W_FS), ("p", RN.P_FS)):
             n_out = round(float((b - a) * fs))
             ids, arrs = [], []
-            for sid in sorted(choice):
-                c = choice[sid]
-                if not c[band]:
+            for sid in sorted(picks):
+                if not picks[sid][band]:
                     continue
-                cha, fs_in, snap, y = got[band].get(sid, (c[band], None, None, np.full(n_out, np.nan)))
+                loc, cha = picks[sid][band]
+                loc, cha, fs_in, snap, y = got[band].get(sid, (loc, cha, None, None, np.full(n_out, np.nan)))
                 ids.append(sid)
                 arrs.append(np.where(np.isfinite(y), np.clip(np.rint(np.nan_to_num(y)), INT_GAP + 1,
                                                              np.iinfo(np.int32).max), INT_GAP).astype(np.int32))
                 av = RN.availability(y, fs)
                 rms = RN.band_rms(y, fs, RN.W_BAND_HZ if band == "w" else RN.P_BAND_HZ)
-                s = summary["stations"].setdefault(sid, {"loc": c["loc"]})
-                s[band] = {"cha": cha, "fs_in": fs_in, "snap_samples": snap, "share": av["share"], "n_gaps": av["n_gaps"],
-                           "gaps_s": av["gaps_s"][:50], "rms_counts": rms}
+                summary["stations"].setdefault(sid, {})[band] = {
+                    "loc": loc, "cha": cha, "fs_in": fs_in, "snap_samples": snap, "share": av["share"],
+                    "n_gaps": av["n_gaps"], "gaps_s": av["gaps_s"][:50], "rms_counts": rms}
             path = raw / "noise" / f"{day}_{band}.npz"
             path.parent.mkdir(parents=True, exist_ok=True)
             np.savez_compressed(path, ids=np.array(ids), t0=a, fs=fs,
@@ -330,7 +449,7 @@ def cmd_extract(args):
             summary[f"{band}_npz_bytes"] = path.stat().st_size
         summary["seconds"] = round(time.time() - t0, 1)
         write_json(raw / "noise" / f"{day}.json", summary)
-        print(day, len(choice), "stations", summary["w_npz_bytes"] / 1e6, summary["p_npz_bytes"] / 1e6, "MB",
+        print(day, len(picks), "stations", summary["w_npz_bytes"] / 1e6, summary["p_npz_bytes"] / 1e6, "MB",
               summary["seconds"], "s", flush=True)
 
 
@@ -404,7 +523,11 @@ def cmd_latency_summary(args):
                 rows.append(r)
     t_cap = min(r["arrival"] for r in rows)
     choice = RN.choose_channels(book["epochs"], t_cap)
-    want = {f"{sid}.{c['loc']}.{c[b]}": b for sid, c in choice.items() for b in ("w", "p") if c[b]}
+    want: dict[str, set] = {}                  # stream id -> the bands it serves (BHZ may serve both)
+    for sid, c in choice.items():
+        for b in ("w", "p"):
+            if c[b]:
+                want.setdefault(f"{sid}.{c['loc']}.{c[b]}", set()).add(b)
     first: dict[str, float] = {}
     per: dict[str, list] = {}
     for r in sorted(rows, key=lambda r: r["arrival"]):
@@ -420,7 +543,7 @@ def cmd_latency_summary(args):
            "networks": {}, "streams": {}}
     for sid in sorted(per):
         a = np.array([x[:3] for x in per[sid]])
-        out["streams"][sid] = {"band": want[sid], "server": per[sid][0][3], "packets": len(a),
+        out["streams"][sid] = {"bands": sorted(want[sid]), "server": per[sid][0][3], "packets": len(a),
                                "delay_median_s": float(np.median(a[:, 0])), "span_median_s": float(np.median(a[:, 1]))}
     for net in RN.NETWORKS:
         ids = [k for k in per if k.split(".")[0] == net]
@@ -429,13 +552,19 @@ def cmd_latency_summary(args):
             continue
         rec = {"streams_chosen": len(chosen), "streams_heard": len(ids)}
         for band in ("w", "p"):
-            bid = [k for k in ids if want[k] == band]
+            rec[f"{band}_chosen"] = sum(1 for k in chosen if band in want[k])
+            bid = [k for k in ids if band in want[k]]
             if not bid:
                 continue
             a = np.concatenate([np.array([x[:3] for x in per[k]]) for k in bid])
             med = np.array([out["streams"][k]["delay_median_s"] for k in bid])
             span = np.array([out["streams"][k]["span_median_s"] for k in bid])
+            within = [float(np.quantile(np.array([x[0] for x in per[k]]), 0.95) - out["streams"][k]["delay_median_s"])
+                      for k in bid]
             rec[band] = {"streams": len(bid), "packets": len(a),
+                         "within_stream_delay_p95_minus_median_s": [float(np.quantile(within, x)) for x in q],
+                         "pairs": [[out["streams"][k]["span_median_s"], out["streams"][k]["delay_median_s"]]
+                                   for k in sorted(bid)],
                          "delay_s": [float(np.quantile(a[:, 0], x)) for x in q],
                          "oldest_s": [float(np.quantile(a[:, 2], x)) for x in q],
                          "station_delay_median_s": [float(np.quantile(med, x)) for x in q],
@@ -443,7 +572,7 @@ def cmd_latency_summary(args):
         out["networks"][net] = rec
     write_json(raw / "latency" / "summary.json", out)
     for net, rec in out["networks"].items():
-        print(net, rec["streams_chosen"], rec["streams_heard"],
+        print(net, rec["w_chosen"], rec["p_chosen"], rec["streams_chosen"], rec["streams_heard"],
               {b: (rec[b]["streams"], [round(v, 1) for v in rec[b]["station_delay_median_s"]],
                    [round(v, 1) for v in rec[b]["station_span_median_s"]]) for b in ("w", "p") if b in rec})
 
@@ -455,17 +584,19 @@ def main():
     sub.add_parser("book")
     f = sub.add_parser("fetch")
     f.add_argument("days")
-    f.add_argument("--threads", type=int, default=6)
+    fb = sub.add_parser("fallback")
+    fb.add_argument("days")
     e = sub.add_parser("extract")
     e.add_argument("days")
     e.add_argument("--procs", type=int, default=16)
+    e.add_argument("--again", action="store_true", help="extract days already extracted")
     lt = sub.add_parser("latency")
     lt.add_argument("server")
     lt.add_argument("networks")
     lt.add_argument("seconds")
     sub.add_parser("latency-summary")
     args = ap.parse_args()
-    {"book": cmd_book, "fetch": cmd_fetch, "extract": cmd_extract, "latency": cmd_latency,
+    {"book": cmd_book, "fetch": cmd_fetch, "fallback": cmd_fallback, "extract": cmd_extract, "latency": cmd_latency,
      "latency-summary": cmd_latency_summary}[args.cmd](args)
 
 

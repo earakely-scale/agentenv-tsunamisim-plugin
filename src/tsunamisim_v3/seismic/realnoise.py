@@ -3,7 +3,7 @@
 Synthetic seismograms are recorded on real days: the same real-day pool as V2's DART and gauge records
 (``tsunamisim_v2.realday``, data/v2/realdays/pool.json), at real broadband stations of the open networks of decision
 S4. This module holds the pure parts: the pilot's choice of days, the station book's channel choice, decimation to the
-two bands, availability (the records' own gaps), noise statistics, ga-wphase's response test, and the per-network
+two bands, availability (the records' own gaps), noise statistics, ga-wphase's response test, and the release
 latency model. The downloads are made by ``scripts/v3_fetch_seisnoise.py``.
 
 numpy and scipy only; every function is deterministic.
@@ -92,6 +92,23 @@ def choose_channels(epochs: list[dict], t: float) -> dict:
             if w:
                 out[sid] = {"loc": loc, "w": w, "p": p}
                 break
+    return out
+
+
+def candidates(epochs: list[dict], t: float) -> dict:
+    """Per usable station, every channel open at time t that could serve each band, in order of preference: location
+    (00, '', 10, ...) first, then channel (W: LHZ, BHZ, HHZ; P: BHZ, HHZ), so a sensor's other streams come before
+    another sensor. The first entries are choose_channels' choice; the rest are the fallbacks used where the chosen
+    channel holds no data on the day. Returns {"NET.STA": {"w": [[loc, cha], ...], "p": [[loc, cha], ...]}}."""
+    open_ = [e for e in epochs if usable(e) and e["start"] <= t and (e["end"] is None or e["end"] > t)]
+    by_sta: dict[str, dict[str, set]] = {}
+    for e in open_:
+        by_sta.setdefault(f"{e['net']}.{e['sta']}", {}).setdefault(e["loc"], set()).add(e["cha"])
+    out = {}
+    for sid in sorted(by_sta):
+        locs = sorted(by_sta[sid], key=lambda c: (loc_rank(c), c))
+        out[sid] = {band: [[loc, c] for loc in locs for c in order if c in by_sta[sid][loc]]
+                    for band, order in (("w", ("LHZ", "BHZ", "HHZ")), ("p", ("BHZ", "HHZ")))}
     return out
 
 
@@ -217,18 +234,22 @@ def wphase_response_misfit(poles, zeros, a0: float, transfer: str = "A", ta: flo
 # ---------------------------------------------------------------- data-release latency
 
 @dataclass(frozen=True)
-class LatencyModel:
-    """Per network: a station's release latency (s after a sample's time until it is visible), drawn once per
-    station-episode from the network's measured distribution (empirical quantiles, linear in between)."""
-    network: str
-    quantiles: tuple[float, ...]     # probabilities, increasing from 0 to 1
-    values_s: tuple[float, ...]      # latency at those probabilities
-    source: str
+class StreamLatency:
+    """One station-band's release, as SeedLink delivers it (docs/v3/seismic_tools.md, 5.5): samples arrive in packets
+    holding span_s seconds of data, each visible delay_s after its last sample; packet boundaries fall at
+    phase_s + k span_s (absolute time, s)."""
+    span_s: float
+    delay_s: float
+    phase_s: float
 
-    def draw(self, u: float) -> float:
-        return float(np.interp(u, self.quantiles, self.values_s))
+    def released_until(self, t_now: float) -> float:
+        """The end of the last packet visible at time t_now: samples before it are released, none after."""
+        return self.phase_s + math.floor((t_now - self.delay_s - self.phase_s) / self.span_s) * self.span_s
 
 
-def released_until(t_now: float, latency_s: float) -> float:
-    """The last sample time visible at virtual time t_now for a station whose latency is latency_s."""
-    return t_now - latency_s
+def draw_stream_latency(pairs: list[list[float]], u_pick: float, u_phase: float) -> StreamLatency:
+    """A station-band's latency drawn from its network's measured streams: pairs is the network-band's list of
+    per-stream [span_s, delay_s] medians from the capture (latency summary, sorted by stream id); u_pick in [0, 1)
+    picks one stream, u_phase in [0, 1) the packet phase."""
+    span, delay = pairs[min(int(u_pick * len(pairs)), len(pairs) - 1)]
+    return StreamLatency(float(span), float(delay), float(u_phase) * float(span))
