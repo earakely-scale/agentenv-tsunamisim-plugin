@@ -1,0 +1,154 @@
+# V3 held-out protocol HO-2 (fixed 2026-12-23, before the model's first run on the test data)
+
+HO-2 tests behaviour model v3b-1 (M1's products and municipal orders, M2's queue and covariates; `docs/v3/behaviour.md`)
+once, on a resident survey it was not fitted to and that nobody on this track has read. It follows HO-1's form (PLAN,
+"Held-out protocol HO-1"). HO-1 run 0 failed on S2 and stays on record (decision 4, A).
+
+**Status: committed, not run.** The run waits for the maintainer's go. `python -m tsunamisim_v3.ho2` refuses to run
+without `--go <reference to the go>` and writes the reference into the output.
+
+## Test data
+
+Cabinet Office (防災担当), 青森県東方沖を震源とする地震に関する住民調査 (the 2025-12-08 off-Aomori Mw 7.5 event: tsunami
+warning 23:23 JST for Hokkaido's central Pacific coast, Aomori's Pacific coast and Iwate). e-Stat statistics code
+00100308. Web panel, fieldwork 2026-02-06 to 02-12, n = 3,500 residents of Hokkaido, Aomori and Iwate; the evacuation
+questions are asked of the 332 respondents who were at home in their municipality at 23:23 and inside the hazard-map
+inundation zone (screening SC1 to SC3, codes 3 to 5). The tables pool the three prefectures.
+
+| File | Role | SHA-256 |
+|---|---|---|
+| `data/v3/heldout/ho2/estat_000040419213_tables.xlsx` (e-Stat statInfId 000040419213) | single tabulation tables: the only file the run reads | `853759bc816c5e0eaf1a84773f13d779b61e6eb51bd913ab19082e47e5869af2` |
+| `data/v3/heldout/ho2/estat_000040419212_report.pdf` (statInfId 000040419212) | the survey report, pinned for the record; not read by code | `a7a21aeb65c7b5dd42e16045b4fb3c3e24c2de6b08e077d65cf9697171fe80e8` |
+| `data/v3/sources/ho2/cao_r8chosahyou.pdf` | the questionnaire (design only: item wording and routing) | `7a0260bf…` (manifest) |
+| `data/v3/sources/ho2/jma_202512tokushuu_1_1.pdf` | JMA monthly report: product times (scenario) | `90d35402…` (manifest) |
+| `data/v3/scenarios/ho2_aomori2025.json` | the scenario: products, order lag, strata, covariates | `700ca2f225b718ade2fd8903bd0e8d5c53013497a934b4c9e977c9503451720d` (frozen) |
+
+Licence: e-Stat terms (Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; numeric data outside
+copyright). Calibration code never reads any of these: `calibrate.read_json` refuses every path containing "heldout",
+"kamchatka2025" or "ho2", and `tests/test_v3_ho2.py` records every file a v3b-1 calibration opens.
+
+## Gate statistics and bars
+
+| | Statistic (question) | Base | Bar |
+|---|---|---|---|
+| S1 | evacuated (問3, 「避難した」; includes moving to an upper floor or a nearby tall building) | the 332 in-zone respondents | +/- 7 points |
+| S2 | car, of evacuees (附問3-3, main means, single answer: 「自動車」) | evacuees | +/- 10 points |
+| S3 | 10 minutes or less to the place they went, of evacuees who recalled (附問3-4, first bin 「0～10分」; 「時間は覚えてない」 excluded) | evacuees who recalled | +/- 10 points |
+| S4 | congestion, of evacuees (附問3-5, 「渋滞が発生していた」; asked of every evacuee) | evacuees | +/- 10 points |
+
+The observed values are not known to the author of this protocol (see "Blind design").
+
+**Why these bars.** The same as HO-1's (decision D3): the test is of transfer error, and a model's errors in
+participation, mode, speed and congestion matter at these sizes (7 points of participation keep the evacuation cost
+within about 30%; 10 points separate a car-dominated from a walking evacuation and a gridlocked from a free one). This
+survey's bases are small, so the bars are only 2 to 3 sampling SEs wide (table below): a model that is right in
+expectation fails at least one statistic by sampling noise alone about 17% of the time (16.7%, treating the four as independent).
+That is a decision for the maintainer (below, H1); the protocol keeps HO-1's bars.
+
+Design numbers (`python -m tsunamisim_v3.ho2 --design`, parameters below, 50,000 simulated residents, seed 20251208;
+model only, no survey number read). The bases are expected ones: S1's is the 332, the others are 332 x the model's
+evacuated share, and S3's is further scaled by HO-1's recall share (784 / 1,012); the SE is binomial at that base.
+
+| | Model prediction | Expected base | Sampling SE | Bar | Bar in SEs | Chance a right model lands outside |
+|---|---|---|---|---|---|---|
+| S1 evacuated | 26.6% | 332 | 2.42 pts | 7 | 2.89 | 0.4% |
+| S2 car, of evacuees | 71.0% | 88 | 4.83 pts | 10 | 2.07 | 3.8% |
+| S3 within 10 minutes | 65.1% | 68 | 5.76 pts | 10 | 1.73 | 8.3% |
+| S4 congestion, of evacuees | 37.2% | 88 | 5.15 pts | 10 | 1.94 | 5.2% |
+
+The model predictions are recorded here as the protocol's pre-registered predictions; run 0 recomputes them with the
+same inputs and seed, so it gets the same numbers.
+
+**Pass.** All four within their bars, for the primary run. No partial credit.
+
+## Primary run
+
+`python -m tsunamisim_v3.ho2 --run-label run0 --go <ref>` at a commit that contains this protocol. The run checks the
+frozen parameters and scenario hashes (`ho2.PARAMS_SHA256`, `ho2.SCENARIO_SHA256`) before it opens the tables, and
+never overwrites a recorded run:
+
+- parameters: `data/v3/behaviour_params_v3b1.json`, SHA-256
+  `b277ab78aa189072268a35140c2eb3a6e101a96485d052b96d9db37d1f251b65` (v3b-1, primary fit, CTM queue, M2 covariates);
+  the run refuses any other file;
+- scenario `data/v3/scenarios/ho2_aomori2025.json`: one pooled zone of 332 (the tables are not broken down by
+  prefecture); JMA products: advisory 23:17 (1.85 min after origin), warning 23:23 (7.85), downgraded to advisory 02:45
+  (209.85), cleared 06:20 (424.85); municipal orders by the municipal-1 rule after a 10-minute issue lag [A];
+  standard-zone share w_std = 0.318 (JP-SANRIKU's E2 / E3, as sanriku2026); felt shaking; M2 covariates at the
+  reference values (car shift 0, distance shift 0, road load factor 1: the same three prefectures and the same
+  screening as sanriku2026, the reference region);
+- 50,000 simulated residents; seed 20251208; heaping measurement (as calibration); non-car congestion visibility 0.5
+  (decision 9, A).
+
+**Model-to-survey mapping.** S1: share of the simulated in-zone population that departs (the model has no separate
+vertical evacuation; going upstairs or into a nearby tall building counts as departing). S2: mean car probability of
+evacuees. S3: share of evacuees whose reported travel time is at most 10 minutes: under heaping to 5 minutes, a true
+time under 12.5 minutes; non-recall is missing at random. S4: share of evacuees reporting congestion (car users above
+the delay threshold; others on a congested link with probability 0.5).
+
+**Reported with it, not gated.**
+- Monte Carlo spread over 5 seeds (20251208 to 20251212).
+- No-refit variants: non-car congestion visibility 0 and 1; point queue instead of CTM; order lag 0 and 30 minutes;
+  everyone in the standard zone (w_std = 1); advisory response off; road load x0.5 and x2 (the zone's
+  `t_clear_factor`).
+- v3b-0 (HO-1's model) on the same scenario, for comparison.
+- The tuning fits next to the test numbers.
+
+What HO-2 does and does not test: it tests v3b-1's transfer to another event (night, winter, strong shaking, a
+warning that was downgraded after 3.4 hours) in the region it was calibrated on. It does not test the covariates: the
+survey's frame is the reference region, so they are 0, 0 and 1 here. They are tested only through the refit they
+cause (Shingu's covariates move the fitted parameters).
+
+**One clean run.** Run 0 is recorded verbatim (`data/v3/heldout/ho2/run0.json` and a results section added to this
+file) with its commit, the go reference and input hashes. Any change after run 0 makes a new model version, and its
+runs on this survey are labelled post-look and cannot pass HO-2.
+
+## Blind design
+
+- The survey candidates were found by a subagent instructed to report designs only (who was asked what, bases, item
+  wording, licence), never results, and to list the files and pages that print results.
+- The tables' layout was read from a masked dump: every number in the workbook replaced by `#` before anyone looked
+  (`xlsx_mask.py` in the build notes). The extraction code (`ho2.extract_observed`) was written against that dump
+  and tested on a synthetic workbook of the same layout (`tests/test_v3_ho2.py`); it checks that the 問3 base is 332
+  and that each follow-up question's base equals the evacuees, and fails on any other layout.
+- The design numbers above use the model only (`python -m tsunamisim_v3.ho2 --design`). The parameters changed
+  three times between the first design run and this commit (each survey's car share from its own scenario; the
+  CTM's cumulative-curve times; the facts file refreshed after the US road-load reference changed, same values).
+  Each change came from tuning-side checks (`docs/v3/behaviour.md`); no survey number was read at any point.
+- **Disclosure.** While looking for product times in a Cabinet Office council document of 2026-03-02 about the
+  off-Aomori response (not pinned), the author saw advisory-week preparedness shares from this survey (items of the
+  問10 type about the 後発地震注意情報, n = 3,500). They are not gate items and not used. No gate statistic was seen.
+- Decisions made with the model only and fixed here: the bars (HO-1's), S3's edge at 10 minutes (the first published
+  bin), S4 over all evacuees (the question's base), the pooled zone, the covariates at the reference.
+
+## Candidates considered
+
+From the blind search (designs only), best first:
+
+1. **Cabinet Office, off-Aomori 2025** (chosen): same template and region as sanriku2026, fresh, redistributable,
+   the four HO-1 statistics all present. Weakness: pooled tables and n = 332, so no regional gate (decision 3's B is
+   not possible with it) and wide sampling error.
+2. Ishinomaki and Watari 2016 (random household samples; congestion and time bins only for car evacuees; the host's
+   terms forbid reuse).
+3. Banda Aceh 2012 (Goto et al. 2013; usable with caveats, © JSCE).
+4. Kaikoura 2016 (Tilley 2020).
+5. Tonga 2022 in Japan (University of Tokyo III).
+6. Tomakomai 2025.
+7. Port Alberni 2018.
+8. Iquique 2014.
+9. JMA Noto 2024.
+10. Petone.
+11. Watari advisories.
+12. Toyama and Shima.
+
+The Hawaii Department of Transportation's study of the 2025 Kamchatka evacuation has no public report yet; Hawaii
+Department of Health CASPER surveys (east Hawaii 2025; Kauai 2025 and 2026; west Hawaii 2026) were found but not
+assessed. A US test would need one of these.
+
+## Decisions for the maintainer
+
+- **H1. Bars at n = 332.** (A) Keep HO-1's bars (recommended: the bars measure what matters for the cost, and
+  widening them after seeing the base would make a pass cheaper on a small survey); (B) widen each bar to the larger
+  of HO-1's bar and 1.96 SE, combined in quadrature; (C) require three of four.
+- **H2. The test survey.** (A) Cabinet Office off-Aomori 2025 (recommended); (B) wait for a US survey (HDOT) so the
+  US grammar and shadow traffic are tested too.
+- **H3. The go.** The run needs the maintainer's explicit go, given after reading this protocol.

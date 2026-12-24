@@ -1,0 +1,59 @@
+{
+ "id": "ho2_aomori2025",
+ "role": "HELD-OUT TEST SCENARIO (protocol HO-2, docs/v3/ho2.md). Event facts and design only; calibration code must never read this file (path guard: 'ho2').",
+ "origin_utc": "2025-12-08T14:15:09Z",
+ "origin_local": "2025-12-08 23:15:09 JST",
+ "time_unit": "minutes after origin",
+ "level_codes": {
+  "0": "none or cleared",
+  "1": "advisory",
+  "2": "warning",
+  "3": "major warning"
+ },
+ "sources": [
+  "data/v1/events.json 2025-12-08-aomori (origin, us6000rtdt)",
+  "JMA, 令和7年12月 地震・火山月報（防災編）特集 1-1 (https://www.data.jma.go.jp/eqev/data/gaikyo/monthly/202512/202512tokushuu_1_1.pdf, pinned as data/v3/sources/ho2/jma_202512tokushuu_1_1.pdf): 津波注意報 23:17 for 北海道太平洋沿岸中部, 青森県太平洋沿岸 and 岩手県; 津波警報 23:23; 津波注意報に切り替え 9日 02:45; 解除 9日 06:20; 震度6強 at Hachinohe",
+  "questionnaire r8chosahyou.pdf (screening SC1-SC3: Hokkaido, Aomori and Iwate residents in their home municipality at 23:23 and inside the hazard-map inundation zone)"
+ ],
+ "assumptions": {
+  "order_lag_min": "10 [A], as sanriku2026 (municipal-1 issue lag)",
+  "w_std": "JP-SANRIKU E2 / E3 [A], as sanriku2026 (same three prefectures, same screening)",
+  "weight": "332 in-zone respondents (design base of 問3; SC3 codes 3-5), one pooled zone: the tables are not broken down by prefecture",
+  "prior_false_alarms": "0 [A]; gamma_fa = 0 in v3b-0 and v3b-1, so it has no effect",
+  "eta_min": "not used by the four statistics",
+  "covariates": "car_shift 0, dist_shift 0, t_clear_factor 1: the sanriku2026 reference region's values (data/v3/exposure_v3e1.json settings.scenario_region), as the survey screens residents of the same three prefectures inside the hazard-map zone [A]"
+ },
+ "zones": [
+  {
+   "name": "Hokkaido-Aomori-Iwate in zone (off-Aomori 2025)",
+   "weight": 332,
+   "products": [
+    [
+     1.85,
+     1
+    ],
+    [
+     7.85,
+     2
+    ],
+    [
+     209.85,
+     1
+    ],
+    [
+     424.85,
+     0
+    ]
+   ],
+   "order_lag_min": 10.0,
+   "eta_min": 40.0,
+   "shaking": true,
+   "region": "JP",
+   "prior_false_alarms": 0,
+   "w_std": 0.318486,
+   "car_shift": 0.0,
+   "dist_shift": 0.0,
+   "t_clear_factor": 1.0
+  }
+ ]
+}

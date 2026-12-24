@@ -345,6 +345,47 @@
    "retrieved": "2026-12-23"
   },
   {
+   "path": "data/v3/heldout/ho2/estat_000040419213_tables.xlsx",
+   "sha256": "853759bc816c5e0eaf1a84773f13d779b61e6eb51bd913ab19082e47e5869af2",
+   "bytes": 26922,
+   "description": "HELD-OUT TEST DATA (protocol HO-2, docs/v3/ho2.md): Cabinet Office off-Aomori 2025 resident survey, single tabulation tables. Calibration must never read it.",
+   "source_url": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040419213&fileKind=0",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報…は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0. Attribution: 内閣府（防災担当）「青森県東方沖を震源とする地震に関する住民調査」(e-Stat 00100308).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/heldout/ho2/estat_000040419212_report.pdf",
+   "sha256": "a7a21aeb65c7b5dd42e16045b4fb3c3e24c2de6b08e077d65cf9697171fe80e8",
+   "bytes": 1071942,
+   "description": "HELD-OUT TEST DATA (protocol HO-2): the survey report (single tabulation, 37 pages). Calibration must never read it.",
+   "source_url": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040419212&fileKind=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報…は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0. Attribution: 内閣府（防災担当）「青森県東方沖を震源とする地震に関する住民調査」(e-Stat 00100308).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/ho2/cao_r8chosahyou.pdf",
+   "sha256": "7a0260bfcec91c3b394d7c3f0f8bdfd16b53047083ac24eda2adbb8efddf03a7",
+   "bytes": 647417,
+   "description": "questionnaire of the off-Aomori 2025 survey (design only; HO-2 item definitions)",
+   "source_url": "https://www.bousai.go.jp/jishin/tsunami/hinan/pdf/r8chosahyou.pdf",
+   "licence": "www.bousai.go.jp (now the National Disaster Management Agency site): the site notice (https://www.bousai.go.jp/notice.html) covers links ('リンク設定は、自由です') and disclaimers and states no reuse licence. redistribution not permitted by the source's terms; included at the maintainer's decision of 2026-12-20. Removed on request of the rights holder.",
+   "redistributable": false,
+   "retrieved": "2026-12-23",
+   "removal_on_request": true
+  },
+  {
+   "path": "data/v3/sources/ho2/jma_202512tokushuu_1_1.pdf",
+   "sha256": "90d35402b098e6b7b696934dca47f54936a66a96f24d959dffb1e756857bfc75",
+   "bytes": 1091680,
+   "description": "JMA 地震・火山月報（防災編）2025年12月 特集1-1: product times of the 2025-12-08 off-Aomori event (HO-2 scenario)",
+   "source_url": "https://www.data.jma.go.jp/eqev/data/gaikyo/monthly/202512/202512tokushuu_1_1.pdf",
+   "licence": "JMA site terms (https://www.jma.go.jp/jma/kishou/info/coment.html): 公共データ利用規約（第1.0版）(PDL1.0), compatible with CC BY 4.0; attribution: 出典：気象庁ホームページ.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
    "path": "data/v3/sources/m2/terms/estat_terms.html",
    "sha256": "7e80beda49e6aa42f2c06aa0c85f460ece3bb34b3f6e7af08808527b6995f3cd",
    "bytes": 132062,
@@ -2091,6 +2132,16 @@
    "description": "v3b-1 calibration scenario facts: municipal orders, strata, and the M2 covariates of sanriku2026 (reference) and shingu2025",
    "source_url": "see file",
    "licence": "our own file",
+   "redistributable": true,
+   "retrieved": "2026-12-24"
+  },
+  {
+   "path": "data/v3/scenarios/ho2_aomori2025.json",
+   "sha256": "700ca2f225b718ade2fd8903bd0e8d5c53013497a934b4c9e977c9503451720d",
+   "bytes": 2259,
+   "description": "HO-2 scenario inputs (JMA product times of 2025-12-08, order lag, strata, covariates at the reference); no test statistics",
+   "source_url": "see file",
+   "licence": "our own file; JMA product times are facts",
    "redistributable": true,
    "retrieved": "2026-12-24"
   },
