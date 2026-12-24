@@ -1,0 +1,26 @@
+GeoClaw 5.14.0 (Clawpack 5.14.0, BSD-3-Clause): topo0save marks the topo files that the moving seafloor (dtopo)
+updates. 5.14.0 moved the increment of mtopofiles by num_dtopo after the topo ranking, but this loop still indexes
+the dtopo's own topo entries as mtopofiles - num_dtopo + 1 .. mtopofiles, which are now the last original topo
+files. Each file is then marked by whether it meets the last topo file, not the dtopo. The fix loops over the
+topo_for_dtopo entries (mtopofiles + 1 .. mtopofiles + num_dtopo) and ORs over them (topo0save is zeroed before).
+Apply in the Clawpack tree's root: patch -p1 < geoclaw-5.14.0-topo0save.patch
+topo_module.f90 sha256 before 09e953173c8f4c846a04506b854502106005bc3b1b39231f7eeef066bba16847,
+after 926a6f22001b321486f45555f74fa6c57de60c1973dd14e97a5b8b2757e1e5a1.
+
+--- a/geoclaw/src/2d/shallow/topo_module.f90
++++ b/geoclaw/src/2d/shallow/topo_module.f90
+@@ -217,12 +217,12 @@
+                     ! dtopo file.  This approach to setting topo0save is changed from 
+                     ! v5.4.1, where it only checked if some dtopo point lies within the
+                     ! topo grid, which might not happen for small scale topo
+-                    do j=mtopofiles - num_dtopo + 1, mtopofiles
++                    do j=mtopofiles + 1, mtopofiles + num_dtopo   ! t2 fix: the topo_for_dtopo entries
+                         if ((xhitopo(i)<xlowtopo(j)) .or. &
+                             (xlowtopo(i)>xhitopo(j)) .or. &
+                             (yhitopo(i)<ylowtopo(j)) .or. &
+                             (ylowtopo(i)>yhitopo(j))) then
+-                              topo0save(i) = 0
++                              continue   ! t2 fix: OR over the dtopo files
+                           else
+                               topo0save(i) = 1
+                           endif

@@ -1,0 +1,1689 @@
+{
+ "base_topo": {
+  "file": "base_pacific_4m.tt3",
+  "grid_sha256": "cfc8cc44a41c04ee2faa3ffe47c2e29c161915dc19f4cb3c3a10c5e8608e1f49",
+  "sha256": "a50cdf05ce76f365710867df9d19ac4a18884372870fa1ee58945ef245d67541"
+ },
+ "gauges": [
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(20.956250):1:(22.952083)%5D%5B(-160.439583):1:(-158.272917)%5D"
+   ],
+   "fine": {
+    "depth_m": 5.040740013122559,
+    "lat": 21.952083333333334,
+    "lon": 200.64375,
+    "offset_km": 0.258065668435437,
+    "ok": true,
+    "own_node_z_m": 6.722334384918213
+   },
+   "id": "coops:1611400",
+   "lat": 21.9544,
+   "lon": -159.3561,
+   "nc_sha256": {
+    "coops_1611400_0.nc": "9066a8fb62a5a209e671eb957b52bc98ac6377b3e7cb1da8784cbfddb4d17533"
+   },
+   "patch": "etopo15_coops_1611400.tt3",
+   "patch_sha256": "e42b0a61c1e042f74f2971b6893889ba9b71b34df7236520cf5cd212708c989c",
+   "patch_shape": [
+    480,
+    521
+   ],
+   "tier1_cell_depth_m": 415.762,
+   "tier1_offset_km": 5.944
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(20.306250):1:(22.302083)%5D%5B(-158.943750):1:(-156.785417)%5D"
+   ],
+   "fine": {
+    "depth_m": 9.264640808105469,
+    "lat": 21.302083333333332,
+    "lon": 202.13125,
+    "offset_km": 0.4606051728251307,
+    "ok": true,
+    "own_node_z_m": -2.6161608695983887
+   },
+   "id": "coops:1612340",
+   "lat": 21.3033,
+   "lon": -157.8645,
+   "nc_sha256": {
+    "coops_1612340_0.nc": "09e48752b5b49cccfdb8dd665301234bd92a299d0f7e101ddbb12e0b6f65990c"
+   },
+   "patch": "etopo15_coops_1612340.tt3",
+   "patch_sha256": "18bc24b0c72dbb7b77024448c3c923ede5b95a4e83fccd04682933896dbeb106",
+   "patch_shape": [
+    480,
+    519
+   ],
+   "tier1_cell_depth_m": 20.125,
+   "tier1_offset_km": 3.696
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(19.897917):1:(21.893750)%5D%5B(-157.543750):1:(-155.393750)%5D"
+   ],
+   "fine": {
+    "depth_m": 6.114868640899658,
+    "lat": 20.897916666666667,
+    "lon": 203.53125,
+    "offset_km": 0.33644186523578645,
+    "ok": true,
+    "own_node_z_m": -2.064634323120117
+   },
+   "id": "coops:1615680",
+   "lat": 20.8949,
+   "lon": -156.469,
+   "nc_sha256": {
+    "coops_1615680_0.nc": "36cb0142437604a3ac19d59cdcc4d010576d1380b70845d971353c672f22ef89"
+   },
+   "patch": "etopo15_coops_1615680.tt3",
+   "patch_sha256": "0aacd81edb9e9d1356648048eb2ecc6117fbc3c8f875ee0adabea8b9ad8b6a80",
+   "patch_shape": [
+    480,
+    517
+   ],
+   "tier1_cell_depth_m": 61.817,
+   "tier1_offset_km": 8.6051
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(19.039583):1:(21.035417)%5D%5B(-156.897917):1:(-154.760417)%5D"
+   ],
+   "fine": {
+    "depth_m": 10.939473152160645,
+    "lat": 20.035416666666666,
+    "lon": 204.16875,
+    "offset_km": 0.23380138657449312,
+    "ok": true,
+    "own_node_z_m": -10.939473152160645
+   },
+   "id": "coops:1617433",
+   "lat": 20.0366,
+   "lon": -155.8294,
+   "nc_sha256": {
+    "coops_1617433_0.nc": "90657270656819c8ecd7af53eea122ee51f7c2626d8477aac1f8bb396d3ef8da"
+   },
+   "patch": "etopo15_coops_1617433.tt3",
+   "patch_sha256": "2defe0493bb29907d44cd70456dd51a9ed88e3f2974c11fb41c67f3503b7fce6",
+   "patch_shape": [
+    480,
+    514
+   ],
+   "tier1_cell_depth_m": 341.591,
+   "tier1_offset_km": 7.3842
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(18.731250):1:(20.727083)%5D%5B(-156.122917):1:(-153.989583)%5D"
+   ],
+   "fine": {
+    "depth_m": 7.7247314453125,
+    "lat": 19.73125,
+    "lon": 204.94375,
+    "offset_km": 0.12564760186791127,
+    "ok": true,
+    "own_node_z_m": -7.7247314453125
+   },
+   "id": "coops:1617760",
+   "lat": 19.7303,
+   "lon": -155.0556,
+   "nc_sha256": {
+    "coops_1617760_0.nc": "d17ba48f04994f82de0080e565195e7b1020080a050477e67ac630aae5f17f0a"
+   },
+   "patch": "etopo15_coops_1617760.tt3",
+   "patch_sha256": "93f895ecc57e4f06190e29bc32aa9183c878a3e15193044cc9e901c3fe6c879d",
+   "patch_shape": [
+    480,
+    513
+   ],
+   "tier1_cell_depth_m": 123.327,
+   "tier1_offset_km": 4.6672
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(27.214583):1:(29.210417)%5D%5B(-178.502083):1:(-176.214583)%5D"
+   ],
+   "fine": {
+    "depth_m": 5.534739017486572,
+    "lat": 28.210416666666667,
+    "lon": 182.63958333333332,
+    "offset_km": 0.14842584157285424,
+    "ok": true,
+    "own_node_z_m": -5.534739017486572
+   },
+   "id": "coops:1619910",
+   "lat": 28.2117,
+   "lon": -177.36,
+   "nc_sha256": {
+    "coops_1619910_0.nc": "99a921d6fb2ee0ad0cb4b29a5e5842f53252fa29214ba6a99a88cfb5dbfc51af"
+   },
+   "patch": "etopo15_coops_1619910.tt3",
+   "patch_sha256": "be2f5cede7ba5504d0c4f09009d63b35380f3930c7b5157886b44982f62a2365",
+   "patch_shape": [
+    480,
+    550
+   ],
+   "tier1_cell_depth_m": 459.433,
+   "tier1_offset_km": 5.0499
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(12.443750):1:(14.439583)%5D%5B(143.627083):1:(145.685417)%5D"
+   ],
+   "fine": {
+    "depth_m": 11.735028266906738,
+    "lat": 13.44375,
+    "lon": 144.65625,
+    "offset_km": 0.04216382937101212,
+    "ok": true,
+    "own_node_z_m": -11.735028266906738
+   },
+   "id": "coops:1630000",
+   "lat": 13.4434,
+   "lon": 144.6564,
+   "nc_sha256": {
+    "coops_1630000_0.nc": "3334831875cb1aaab0ff461b7c5fa68e0c4e9cb40c1606f58ad56b89d9aa7daa"
+   },
+   "patch": "etopo15_coops_1630000.tt3",
+   "patch_sha256": "888aaf8a6d862ddaaa8fe27672606196d6e3724d4124c54f4adbeb5ea0b8eeaf",
+   "patch_shape": [
+    480,
+    495
+   ],
+   "tier1_cell_depth_m": 137.075,
+   "tier1_offset_km": 2.7343
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(-15.277083):1:(-13.281250)%5D%5B(-171.722917):1:(-169.656250)%5D"
+   ],
+   "fine": {
+    "depth_m": 6.888484954833984,
+    "lat": -14.277083333333334,
+    "lon": 189.31041666666667,
+    "offset_km": 0.32741185000232126,
+    "ok": true,
+    "own_node_z_m": 76.32333374023438
+   },
+   "id": "coops:1770000",
+   "lat": -14.28,
+   "lon": -170.69,
+   "nc_sha256": {
+    "coops_1770000_0.nc": "a6cc89dc1651135872eb6d92a6a90eb7d95153e798896145813d067f0204aae7"
+   },
+   "patch": "etopo15_coops_1770000.tt3",
+   "patch_sha256": "0e41dfe910775a5ba314496c9b8de3c1afe26165b73f191a84d2f0f26aa0c995",
+   "patch_shape": [
+    480,
+    497
+   ],
+   "tier1_cell_depth_m": 160.574,
+   "tier1_offset_km": 5.2998
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(7.735417):1:(9.731250)%5D%5B(166.722917):1:(168.747917)%5D"
+   ],
+   "fine": {
+    "depth_m": 125.0,
+    "lat": 8.735416666666666,
+    "lon": 167.73541666666668,
+    "offset_km": 0.4200430117070366,
+    "ok": true,
+    "own_node_z_m": 3.0
+   },
+   "id": "coops:1820000",
+   "lat": 8.7317,
+   "lon": 167.7361,
+   "nc_sha256": {
+    "coops_1820000_0.nc": "63ffec1320914d45bdc145433e6388e688c3fbad6c38ade7ac3df088c81cbbbb"
+   },
+   "patch": "etopo15_coops_1820000.tt3",
+   "patch_sha256": "137d1044673a1a83b2627585362146958ba57b5fba0c42fcfe4330548e1be942",
+   "patch_shape": [
+    480,
+    487
+   ],
+   "tier1_cell_depth_m": 1868.162,
+   "tier1_offset_km": 4.8695
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(18.293750):1:(20.289583)%5D%5B(165.552083):1:(167.681250)%5D"
+   ],
+   "fine": {
+    "depth_m": 93.19332122802734,
+    "lat": 19.285416666666666,
+    "lon": 166.61458333333334,
+    "offset_km": 0.6526081567494331,
+    "ok": true,
+    "own_node_z_m": 3.866241216659546
+   },
+   "id": "coops:1890000",
+   "lat": 19.2906,
+   "lon": 166.6175,
+   "nc_sha256": {
+    "coops_1890000_0.nc": "14b3c78792a6eb9bf6fa3e95d28ed81a919460fe3ac4f2b65ec62029d954b525"
+   },
+   "patch": "etopo15_coops_1890000.tt3",
+   "patch_sha256": "6a0a46cb791d5ab402b9692e7e00337e80aa5b2cca0cfd853161bdd3c888c35d",
+   "patch_shape": [
+    480,
+    512
+   ],
+   "tier1_cell_depth_m": 89.244,
+   "tier1_offset_km": 1.9631
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(34.172917):1:(36.168750)%5D%5B(-121.989583):1:(-119.518750)%5D"
+   ],
+   "fine": {
+    "depth_m": 7.029084205627441,
+    "lat": 35.16875,
+    "lon": 239.24791666666667,
+    "offset_km": 0.19312074952487057,
+    "ok": true,
+    "own_node_z_m": 8.396368026733398
+   },
+   "id": "coops:9412110",
+   "lat": 35.1689,
+   "lon": -120.7542,
+   "nc_sha256": {
+    "coops_9412110_0.nc": "3634c75cffb72fe0e0e12933946c1aeeb9c52f46b26cd8c512dd703d0db5488c"
+   },
+   "patch": "etopo15_coops_9412110.tt3",
+   "patch_sha256": "2b46fd00275f5d33e4a57c5adcdb4525bb41a6f7be9671a874935b15731cd4c9",
+   "patch_shape": [
+    480,
+    594
+   ],
+   "tier1_cell_depth_m": 35.252,
+   "tier1_offset_km": 7.1974
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(37.918750):1:(39.914583)%5D%5B(-125.014583):1:(-122.410417)%5D"
+   ],
+   "fine": {
+    "depth_m": 7.241008281707764,
+    "lat": 38.91041666666666,
+    "lon": 236.28541666666666,
+    "offset_km": 0.5542658385511212,
+    "ok": true,
+    "own_node_z_m": 20.806676864624023
+   },
+   "id": "coops:9416841",
+   "lat": 38.9146,
+   "lon": -123.7111,
+   "nc_sha256": {
+    "coops_9416841_0.nc": "ed57032b4daf14be712973483a7ac110d813b480ac9d1f0c737e8a5c6fe9dfd8"
+   },
+   "patch": "etopo15_coops_9416841.tt3",
+   "patch_sha256": "8200be8bbaf845e5a039efd9720b12a54c4d88d0474cdcd22ea02290b258686e",
+   "patch_shape": [
+    480,
+    626
+   ],
+   "tier1_cell_depth_m": 77.03,
+   "tier1_offset_km": 5.0747
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(40.747917):1:(42.743750)%5D%5B(-125.543750):1:(-122.822917)%5D"
+   ],
+   "fine": {
+    "depth_m": 5.251528263092041,
+    "lat": 41.74375,
+    "lon": 235.81041666666667,
+    "offset_km": 0.4767029780915045,
+    "ok": true,
+    "own_node_z_m": -3.6933600902557373
+   },
+   "id": "coops:9419750",
+   "lat": 41.7456,
+   "lon": -124.1844,
+   "nc_sha256": {
+    "coops_9419750_0.nc": "768a6ed2cb71c8e00f923b47abe05a4442ff5452d6d829a1cb33b035c401f05e"
+   },
+   "patch": "etopo15_coops_9419750.tt3",
+   "patch_sha256": "b5639fff557344dbe4e6b082ba1d380358decdc3d75f078d7860105fa67df919",
+   "patch_shape": [
+    480,
+    654
+   ],
+   "tier1_cell_depth_m": 12.756,
+   "tier1_offset_km": 5.2798
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(47.372917):1:(49.368750)%5D%5B(-126.135417):1:(-123.068750)%5D"
+   ],
+   "fine": {
+    "depth_m": 6.549417018890381,
+    "lat": 48.37291666666667,
+    "lon": 235.39791666666667,
+    "offset_km": 0.24905431053459318,
+    "ok": true,
+    "own_node_z_m": 1.9871954917907715
+   },
+   "id": "coops:9443090",
+   "lat": 48.3707,
+   "lon": -124.6016,
+   "nc_sha256": {
+    "coops_9443090_0.nc": "294cb6c192ec63c7734f6f3f6ffa0bc5f9a7da0a5cba32e15cca2ce935eef1e5"
+   },
+   "patch": "etopo15_coops_9443090.tt3",
+   "patch_sha256": "c99f2258c738b30bf0efff4b96beb276773f6d416462d9548d74070395a50f48",
+   "patch_shape": [
+    480,
+    737
+   ],
+   "tier1_cell_depth_m": 11.65,
+   "tier1_offset_km": 2.6192
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(56.052083):1:(58.047917)%5D%5B(-137.231250):1:(-133.456250)%5D"
+   ],
+   "fine": {
+    "depth_m": 5.8538618087768555,
+    "lat": 57.047916666666666,
+    "lon": 224.66041666666666,
+    "offset_km": 0.4471209028171575,
+    "ok": true,
+    "own_node_z_m": -0.37914130091667175
+   },
+   "id": "coops:9451600",
+   "lat": 57.0511,
+   "lon": -135.3441,
+   "nc_sha256": {
+    "coops_9451600_0.nc": "6d2d91c4efdbfc2f1389c9bb26e737de63cbc56b19491a5938b2954fdd456cf3"
+   },
+   "patch": "etopo15_coops_9451600.tt3",
+   "patch_sha256": "7831c31ec5ec8bfeb2579b44c1a76f74853259524f33c9c1c53c144665fef728",
+   "patch_shape": [
+    480,
+    907
+   ],
+   "tier1_cell_depth_m": 62.097,
+   "tier1_offset_km": 2.4013
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(59.122917):1:(61.118750)%5D%5B(-151.497917):1:(-147.360417)%5D"
+   ],
+   "fine": {
+    "depth_m": 5.523411273956299,
+    "lat": 60.11875,
+    "lon": 210.57291666666666,
+    "offset_km": 0.08313971739470848,
+    "ok": true,
+    "own_node_z_m": -5.523411273956299
+   },
+   "id": "coops:9455090",
+   "lat": 60.1193,
+   "lon": -149.4281,
+   "nc_sha256": {
+    "coops_9455090_0.nc": "3cd5c91836d7960e105b5a9e96015d55418ec83307193b1a4f888c54d525743e"
+   },
+   "patch": "etopo15_coops_9455090.tt3",
+   "patch_sha256": "30425cc9cdd53b1cad35d4d61c99ec424ce0fb4bd5faee1208c813e0a8ea3a7e",
+   "patch_shape": [
+    480,
+    994
+   ],
+   "tier1_cell_depth_m": 260.78,
+   "tier1_offset_km": 10.1483
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(56.735417):1:(58.731250)%5D%5B(-154.435417):1:(-150.585417)%5D"
+   ],
+   "fine": {
+    "depth_m": 8.157715797424316,
+    "lat": 57.73125,
+    "lon": 207.48541666666665,
+    "offset_km": 0.1613178029187193,
+    "ok": true,
+    "own_node_z_m": 7.846742153167725
+   },
+   "id": "coops:9457292",
+   "lat": 57.7317,
+   "lon": -152.512,
+   "nc_sha256": {
+    "coops_9457292_0.nc": "357e9b8f3ffac28cfa5d35c11f7100d2e73707aa06029313055df844bc024ac6"
+   },
+   "patch": "etopo15_coops_9457292.tt3",
+   "patch_sha256": "1e740dbb7888fe848084fdc3640291219115514fadebb2af519692b5254176d1",
+   "patch_shape": [
+    480,
+    925
+   ],
+   "tier1_cell_depth_m": 18.079,
+   "tier1_offset_km": 5.8526
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(54.335417):1:(56.331250)%5D%5B(-162.306250):1:(-158.702083)%5D"
+   ],
+   "fine": {
+    "depth_m": 10.947713851928711,
+    "lat": 55.33125,
+    "lon": 199.49375,
+    "offset_km": 0.13310251759296704,
+    "ok": true,
+    "own_node_z_m": -10.947713851928711
+   },
+   "id": "coops:9459450",
+   "lat": 55.3317,
+   "lon": -160.5043,
+   "nc_sha256": {
+    "coops_9459450_0.nc": "044075a835b09684562a449266b97dae66d73f7e0d1f8dfcc620bfea84d075c7"
+   },
+   "patch": "etopo15_coops_9459450.tt3",
+   "patch_sha256": "8478a31fa1d1fdd0dbe50d01953e8b904c93fe23caa00dece7b8291c5374809b",
+   "patch_shape": [
+    480,
+    866
+   ],
+   "tier1_cell_depth_m": 18.232,
+   "tier1_offset_km": 3.8976
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(54.060417):1:(56.056250)%5D%5B(-164.114583):1:(-160.535417)%5D"
+   ],
+   "fine": {
+    "depth_m": 10.790385246276855,
+    "lat": 55.05625,
+    "lon": 197.67708333333334,
+    "offset_km": 0.4536794918555039,
+    "ok": true,
+    "own_node_z_m": 2.2727999687194824
+   },
+   "id": "coops:9459881",
+   "lat": 55.0599,
+   "lon": -162.3261,
+   "nc_sha256": {
+    "coops_9459881_0.nc": "ac6274d4f31a724818e236a0b58a56e3076cd337695263b73e391e48a2d108af"
+   },
+   "patch": "etopo15_coops_9459881.tt3",
+   "patch_sha256": "bd71bd9a8a8f2fa6ae21aac99d04ca67b54450bd4911da90fa0eacc256647179",
+   "patch_shape": [
+    480,
+    860
+   ],
+   "tier1_cell_depth_m": 54.589,
+   "tier1_offset_km": 10.5775
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(50.864583):1:(52.860417)%5D%5B(-178.293750):1:(-174.985417)%5D"
+   ],
+   "fine": {
+    "depth_m": 11.020896911621094,
+    "lat": 51.860416666666666,
+    "lon": 183.36041666666668,
+    "offset_km": 0.1377157672484114,
+    "ok": true,
+    "own_node_z_m": -11.020896911621094
+   },
+   "id": "coops:9461380",
+   "lat": 51.8606,
+   "lon": -176.6376,
+   "nc_sha256": {
+    "coops_9461380_0.nc": "7f6cf7b380db6e77fe869b011f8b0b669b888705de1934a955f6cb867a123e05"
+   },
+   "patch": "etopo15_coops_9461380.tt3",
+   "patch_sha256": "23e4c1af1bebb4caeb50f455fd20f1c750d21c573d20eac46bdd1f888b39d74a",
+   "patch_shape": [
+    480,
+    795
+   ],
+   "tier1_cell_depth_m": 42.94,
+   "tier1_offset_km": 6.5499
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(51.235417):1:(53.231250)%5D%5B(-175.839583):1:(-172.502083)%5D"
+   ],
+   "fine": {
+    "depth_m": 9.068513870239258,
+    "lat": 52.23125,
+    "lon": 185.82708333333332,
+    "offset_km": 0.07764760403796919,
+    "ok": true,
+    "own_node_z_m": -9.068513870239258
+   },
+   "id": "coops:9461710",
+   "lat": 52.2319,
+   "lon": -174.1725,
+   "nc_sha256": {
+    "coops_9461710_0.nc": "7d835afa417b6f780a83a76dd313bdb6522b9c7c2cda03515a25d29a96a45549"
+   },
+   "patch": "etopo15_coops_9461710.tt3",
+   "patch_sha256": "4c35511bb13431e61d5b2c847e18a0e36011465a82b7ea1224ec9a8f0dd5036c",
+   "patch_shape": [
+    480,
+    802
+   ],
+   "tier1_cell_depth_m": 47.979,
+   "tier1_offset_km": 8.6845
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(51.943750):1:(53.939583)%5D%5B(-170.568750):1:(-167.172917)%5D"
+   ],
+   "fine": {
+    "depth_m": 8.856790542602539,
+    "lat": 52.94375,
+    "lon": 191.12291666666667,
+    "offset_km": 0.52236550597168,
+    "ok": true,
+    "own_node_z_m": 15.44813346862793
+   },
+   "id": "coops:9462450",
+   "lat": 52.9406,
+   "lon": -168.8713,
+   "nc_sha256": {
+    "coops_9462450_0.nc": "3345eca2ec74ceaf8389c58221918322773930f6c48e36ef0358659e0a1f7771"
+   },
+   "patch": "etopo15_coops_9462450.tt3",
+   "patch_sha256": "4c9ca6c10caff1e9ee7512a0c3beb1198d069defeff2bf51d2846f3ee6a8a961",
+   "patch_shape": [
+    480,
+    816
+   ],
+   "tier1_cell_depth_m": 37.366,
+   "tier1_offset_km": 3.4782
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(52.881250):1:(54.877083)%5D%5B(-168.277083):1:(-164.802083)%5D"
+   ],
+   "fine": {
+    "depth_m": 6.25755500793457,
+    "lat": 53.88125,
+    "lon": 193.45625,
+    "offset_km": 0.3210895285980509,
+    "ok": true,
+    "own_node_z_m": 18.965492248535156
+   },
+   "id": "coops:9462620",
+   "lat": 53.8792,
+   "lon": -166.5403,
+   "nc_sha256": {
+    "coops_9462620_0.nc": "27728071f9d94c064d9578ec1603352966aa0c18782173a69f6c08323b35da34"
+   },
+   "patch": "etopo15_coops_9462620.tt3",
+   "patch_sha256": "a1f8195b8d15ebb8c4e4ac4a63d5d5f9c70d417d891c1cf46251e9c87c01330e",
+   "patch_shape": [
+    480,
+    835
+   ],
+   "tier1_cell_depth_m": 41.886,
+   "tier1_offset_km": 2.887
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(12.577083):1:(14.572917)%5D%5B(-90.868750):1:(-88.806250)%5D"
+   ],
+   "fine": {
+    "depth_m": 9.0,
+    "lat": 13.572916666666666,
+    "lon": 270.16041666666666,
+    "offset_km": 0.18802682145256835,
+    "ok": true,
+    "own_node_z_m": -9.0
+   },
+   "id": "ioc:acaj",
+   "lat": 13.5738,
+   "lon": -89.8381,
+   "nc_sha256": {
+    "ioc_acaj_0.nc": "6285b6809d685763210ae9dabace7284de9a253630f654d0b2d958e6b688a12b"
+   },
+   "patch": "etopo15_ioc_acaj.tt3",
+   "patch_sha256": "dd8aa521612e2598f2dee1e07f5dc82dd1ab66238930b29820a16021300631fc",
+   "patch_shape": [
+    480,
+    496
+   ],
+   "tier1_cell_depth_m": 27.25,
+   "tier1_offset_km": 6.7377
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(-24.652083):1:(-22.656250)%5D%5B(-71.502083):1:(-69.306250)%5D"
+   ],
+   "fine": {
+    "depth_m": 16.0,
+    "lat": -23.65625,
+    "lon": 289.58958333333334,
+    "offset_km": 0.6347792318157821,
+    "ok": true,
+    "own_node_z_m": 3.0
+   },
+   "id": "ioc:anto",
+   "lat": -23.6542,
+   "lon": -70.4046,
+   "nc_sha256": {
+    "ioc_anto_0.nc": "2f1e219472d6ff431a64dfc5126b5ada4a4bed3c7323e5715546adc051570826"
+   },
+   "patch": "etopo15_ioc_anto.tt3",
+   "patch_sha256": "4a0b31acd3a1ccf6be9e396af6b4590dd25a2ab02b11f6421c745154d9a1054d",
+   "patch_shape": [
+    480,
+    528
+   ],
+   "tier1_cell_depth_m": 83.0,
+   "tier1_offset_km": 3.7349
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(-1.431250):1:(0.564583)%5D%5B(-91.281250):1:(-89.285417)%5D"
+   ],
+   "fine": {
+    "depth_m": 7.990543842315674,
+    "lat": -0.4395833333333332,
+    "lon": 269.71458333333334,
+    "offset_km": 0.7797945447013881,
+    "ok": true,
+    "own_node_z_m": 21.190311431884766
+   },
+   "id": "ioc:balt",
+   "lat": -0.433,
+   "lon": -90.283,
+   "nc_sha256": {
+    "ioc_balt_0.nc": "91895f9fe5aeb629501edd1cb5c135f935fd41e04d7913624109300c2fcfd023"
+   },
+   "patch": "etopo15_ioc_balt.tt3",
+   "patch_sha256": "7866265c3f0e28461e5d15220277dd25ccca75f8050496e4659c0e0cad6f758c",
+   "patch_shape": [
+    480,
+    480
+   ],
+   "tier1_cell_depth_m": 20.871,
+   "tier1_offset_km": 1.8906
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(0.439583):1:(2.435417)%5D%5B(124.189583):1:(126.189583)%5D"
+   ],
+   "fine": {
+    "depth_m": 16.0,
+    "lat": 1.4354166666666666,
+    "lon": 125.18541666666667,
+    "offset_km": 0.6759298143347299,
+    "ok": true,
+    "own_node_z_m": 0.3878124952316284
+   },
+   "id": "ioc:bitu",
+   "lat": 1.4389,
+   "lon": 125.1904,
+   "nc_sha256": {
+    "ioc_bitu_0.nc": "6e879b79588af832b9496d86730bf75ec164ec9fc5c90fd56e97860ae237e298"
+   },
+   "patch": "etopo15_ioc_bitu.tt3",
+   "patch_sha256": "3fd0408dad7e8a34827fed465af647889a8c0179f97a2bb37b3c14d7e6872771",
+   "patch_shape": [
+    480,
+    481
+   ],
+   "tier1_cell_depth_m": 124.25,
+   "tier1_offset_km": 8.4542
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(-13.068750):1:(-11.072917)%5D%5B(-78.189583):1:(-76.143750)%5D"
+   ],
+   "fine": {
+    "depth_m": 9.0,
+    "lat": -12.064583333333333,
+    "lon": 282.83125,
+    "offset_km": 0.5349304099455451,
+    "ok": true,
+    "own_node_z_m": 6.0
+   },
+   "id": "ioc:call",
+   "lat": -12.069,
+   "lon": -77.1668,
+   "nc_sha256": {
+    "ioc_call_0.nc": "98232c422a418c8c4e6d0421fb32f4037532569b67613bb45e02ff2ac7a24ac4"
+   },
+   "patch": "etopo15_ioc_call.tt3",
+   "patch_sha256": "5fe8bb66aaebdd3ffcda34e014e55db4c184352092df16b02e04df5a8b443256",
+   "patch_shape": [
+    480,
+    492
+   ],
+   "tier1_cell_depth_m": 17.0,
+   "tier1_offset_km": 3.966
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(-30.947917):1:(-28.952083)%5D%5B(-72.497917):1:(-70.172917)%5D"
+   ],
+   "fine": {
+    "depth_m": 5.0,
+    "lat": -29.952083333333334,
+    "lon": 288.66875,
+    "offset_km": 0.44820805543137276,
+    "ok": true,
+    "own_node_z_m": -4.0
+   },
+   "id": "ioc:coqu",
+   "lat": -29.9501,
+   "lon": -71.3353,
+   "nc_sha256": {
+    "ioc_coqu_0.nc": "4c098743b320a12a221a5cce12cc894908d006da7f8068b067dffd7ca2e60e60"
+   },
+   "patch": "etopo15_ioc_coqu.tt3",
+   "patch_sha256": "a33fa212d4b35b49848670fe59527c190a03593d7bf297f871939385f5cd6341",
+   "patch_shape": [
+    480,
+    559
+   ],
+   "tier1_cell_depth_m": 105.75,
+   "tier1_offset_km": 6.3381
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(6.156250):1:(8.152083)%5D%5B(124.656250):1:(126.672917)%5D"
+   ],
+   "fine": {
+    "depth_m": 6.0,
+    "lat": 7.15625,
+    "lon": 125.66458333333333,
+    "offset_km": 0.33895583675402685,
+    "ok": true,
+    "own_node_z_m": -1.0
+   },
+   "id": "ioc:davo",
+   "lat": 7.1537,
+   "lon": 125.6629,
+   "nc_sha256": {
+    "ioc_davo_0.nc": "ee8d4770bc0d94135c0dcce9468a7f7b32d6b5faddb1c2d57603b777420a8902"
+   },
+   "patch": "etopo15_ioc_davo.tt3",
+   "patch_sha256": "cd5f3e9789a57e0bc2566f25ad3067fa31dc6694a42a56d1d97eeddb3e84ff37",
+   "patch_shape": [
+    480,
+    485
+   ],
+   "tier1_cell_depth_m": 148.75,
+   "tier1_offset_km": 9.755
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(5.981250):1:(7.977083)%5D%5B(157.193750):1:(159.206250)%5D"
+   ],
+   "fine": {
+    "depth_m": 29.0,
+    "lat": 6.989583333333333,
+    "lon": 158.19791666666666,
+    "offset_km": 1.0275561775747617,
+    "ok": true,
+    "own_node_z_m": 1.5041807889938354
+   },
+   "id": "ioc:deke",
+   "lat": 6.9806,
+   "lon": 158.2001,
+   "nc_sha256": {
+    "ioc_deke_0.nc": "f278108d17245d129e75245193203243adbfe625f39f41dcef1e5abb6485606a"
+   },
+   "patch": "etopo15_ioc_deke.tt3",
+   "patch_sha256": "adce925c322390e2b8dca1ba2d7ce1f1a4cfd726aff52e818d83a4051c2f67ce",
+   "patch_shape": [
+    480,
+    484
+   ],
+   "tier1_cell_depth_m": 246.25,
+   "tier1_offset_km": 6.9163
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(-28.152083):1:(-26.156250)%5D%5B(-110.572917):1:(-108.306250)%5D"
+   ],
+   "fine": {
+    "depth_m": 32.016597747802734,
+    "lat": -27.15625,
+    "lon": 250.55625,
+    "offset_km": 0.45959026741241926,
+    "ok": true,
+    "own_node_z_m": 14.626193046569824
+   },
+   "id": "ioc:east",
+   "lat": -27.1548,
+   "lon": -109.4394,
+   "nc_sha256": {
+    "ioc_east_0.nc": "e3419ced29a1da0d59f8fc86e2e5a781b3c4c60460d165bbf74ed7d2a96e1773"
+   },
+   "patch": "etopo15_ioc_east.tt3",
+   "patch_sha256": "562649b08126e18df79bb76319217c9f795988fba88a10eb394172f51aa80b45",
+   "patch_shape": [
+    480,
+    545
+   ],
+   "tier1_cell_depth_m": 531.252,
+   "tier1_offset_km": 6.123
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(-39.672917):1:(-37.677083)%5D%5B(176.727083):1:(179.318750)%5D"
+   ],
+   "fine": {
+    "depth_m": 7.0,
+    "lat": -38.68125,
+    "lon": 178.01875,
+    "offset_km": 0.7435822973033754,
+    "ok": true,
+    "own_node_z_m": 4.0
+   },
+   "id": "ioc:gist",
+   "lat": -38.6754,
+   "lon": 178.0229,
+   "nc_sha256": {
+    "ioc_gist_0.nc": "aaffbdc9a6f2eabf16622512f231b52fa011c2b04b398a8b5a56e4b05df450c5"
+   },
+   "patch": "etopo15_ioc_gist.tt3",
+   "patch_sha256": "825bd3b713f146b5c023f0ca6fb2a8c1191feee7f23e7d84db7da2a8ccc13533",
+   "patch_shape": [
+    480,
+    623
+   ],
+   "tier1_cell_depth_m": 20.0,
+   "tier1_offset_km": 7.2294
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(42.281250):1:(44.277083)%5D%5B(144.177083):1:(146.964583)%5D"
+   ],
+   "fine": {
+    "depth_m": 10.0,
+    "lat": 43.27708333333334,
+    "lon": 145.57291666666666,
+    "offset_km": 0.4011634186618157,
+    "ok": true,
+    "own_node_z_m": 14.0
+   },
+   "id": "ioc:hana",
+   "lat": 43.28,
+   "lon": 145.57,
+   "nc_sha256": {
+    "ioc_hana_0.nc": "8fa7941f4eb205614dc332f207b7d3ab951c38185fc4bb18e29cb48c05d9e184"
+   },
+   "patch": "etopo15_ioc_hana.tt3",
+   "patch_sha256": "fde841f6683f96db86421c54020d66e52390a366388f014a0475884f111c00f6",
+   "patch_shape": [
+    480,
+    670
+   ],
+   "tier1_cell_depth_m": 11.483,
+   "tier1_offset_km": 5.5877
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(-21.202083):1:(-19.206250)%5D%5B(-71.218750):1:(-69.077083)%5D"
+   ],
+   "fine": {
+    "depth_m": 17.0,
+    "lat": -20.202083333333334,
+    "lon": 289.8520833333333,
+    "offset_km": 0.2801052696674935,
+    "ok": true,
+    "own_node_z_m": 4.096065521240234
+   },
+   "id": "ioc:iqui",
+   "lat": -20.2046,
+   "lon": -70.1478,
+   "nc_sha256": {
+    "ioc_iqui_0.nc": "f90084070e64f7df9581c8b5c680f4962a238f933a616b927f775300e289fb35"
+   },
+   "patch": "etopo15_ioc_iqui.tt3",
+   "patch_sha256": "51127af16eddaad66ee6e95066f65551624caad85c55f6c084e51326cc299ad1",
+   "patch_shape": [
+    480,
+    515
+   ],
+   "tier1_cell_depth_m": 35.498,
+   "tier1_offset_km": 3.7528
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(44.231250):1:(46.227083)%5D%5B(146.435417):1:(149.322917)%5D"
+   ],
+   "fine": {
+    "depth_m": 31.0,
+    "lat": 45.235416666666666,
+    "lon": 147.85625,
+    "offset_km": 1.954883327386914,
+    "ok": true,
+    "own_node_z_m": 85.95755767822266
+   },
+   "id": "ioc:kuri",
+   "lat": 45.23,
+   "lon": 147.88,
+   "nc_sha256": {
+    "ioc_kuri_0.nc": "6117d70324b34d1d81ca12a3f4cb23431d88bd3746a15a6febe54ab17f55a419"
+   },
+   "patch": "etopo15_ioc_kuri.tt3",
+   "patch_sha256": "2b5545e8adfb4eea1ff231856f5329e3ff0e9000979d32dc2723414267ef30f4",
+   "patch_shape": [
+    480,
+    694
+   ],
+   "tier1_cell_depth_m": 26.25,
+   "tier1_offset_km": 3.6731
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(32.481250):1:(34.477083)%5D%5B(134.560417):1:(136.981250)%5D"
+   ],
+   "fine": {
+    "depth_m": 12.0,
+    "lat": 33.47291666666666,
+    "lon": 135.75625,
+    "offset_km": 1.4989169184776203,
+    "ok": true,
+    "own_node_z_m": 10.494973182678223
+   },
+   "id": "ioc:kusm",
+   "lat": 33.48,
+   "lon": 135.77,
+   "nc_sha256": {
+    "ioc_kusm_0.nc": "ccafe57c36d05c51710566b42e90b30379b879c73d3943653bede72b6924e47e"
+   },
+   "patch": "etopo15_ioc_kusm.tt3",
+   "patch_sha256": "0abbaccac702372012ce9d2f5e03f259854dd5530e14f6adb27414d0b12ff8e0",
+   "patch_shape": [
+    480,
+    582
+   ],
+   "tier1_cell_depth_m": 55.225,
+   "tier1_offset_km": 5.1983
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(-3.214583):1:(-1.218750)%5D%5B(-81.906250):1:(-79.906250)%5D"
+   ],
+   "fine": {
+    "depth_m": 5.0,
+    "lat": -2.210416666666667,
+    "lon": 279.09791666666666,
+    "offset_km": 0.9412421955369781,
+    "ok": true,
+    "own_node_z_m": 12.0
+   },
+   "id": "ioc:lali",
+   "lat": -2.2177,
+   "lon": -80.9064,
+   "nc_sha256": {
+    "ioc_lali_0.nc": "47a92efc35e4c8c7327a9b6c1f0ab0f7518f4b01e4e216367954c0fbbf124fb4"
+   },
+   "patch": "etopo15_ioc_lali.tt3",
+   "patch_sha256": "45b7c0380eb36c729a26eeb7c98587d8db5d0d3655152347d6b4ce1af9c4d88a",
+   "patch_shape": [
+    480,
+    481
+   ],
+   "tier1_cell_depth_m": 14.5,
+   "tier1_offset_km": 5.719
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(-21.914583):1:(-19.918750)%5D%5B(166.202083):1:(168.356250)%5D"
+   ],
+   "fine": {
+    "depth_m": 55.0,
+    "lat": -20.910416666666666,
+    "lon": 167.27708333333334,
+    "offset_km": 0.9143768871721725,
+    "ok": true,
+    "own_node_z_m": 8.0
+   },
+   "id": "ioc:lifo",
+   "lat": -20.9185,
+   "lon": 167.2787,
+   "nc_sha256": {
+    "ioc_lifo_0.nc": "f939537e1a2093647251ead4e59f5cff0a4cd64ec923eddbe3ea253f97686744"
+   },
+   "patch": "etopo15_ioc_lifo.tt3",
+   "patch_sha256": "7fcba1f323e80feeb95bf666452f51e8b4b8412fc8ee751ae5661f8ca12186d7",
+   "patch_shape": [
+    480,
+    518
+   ],
+   "tier1_cell_depth_m": 180.25,
+   "tier1_offset_km": 3.0211
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(-3.039583):1:(-1.043750)%5D%5B(146.372917):1:(148.372917)%5D"
+   ],
+   "fine": {
+    "depth_m": 26.0,
+    "lat": -2.043750000000001,
+    "lon": 147.37291666666667,
+    "offset_km": 0.20307406607695278,
+    "ok": true,
+    "own_node_z_m": -26.0
+   },
+   "id": "ioc:lomb",
+   "lat": -2.0421,
+   "lon": 147.3737,
+   "nc_sha256": {
+    "ioc_lomb_0.nc": "0a96b9fd6fa00a17890a3bc54d28695c7462ec57143e3e37865ff922b02f8f5c"
+   },
+   "patch": "etopo15_ioc_lomb.tt3",
+   "patch_sha256": "13fe693b88576962322a52f75873dd1e12b21566d4d313a6db6a42a8630077c4",
+   "patch_shape": [
+    480,
+    481
+   ],
+   "tier1_cell_depth_m": 205.713,
+   "tier1_offset_km": 6.4855
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(6.331250):1:(8.327083)%5D%5B(133.439583):1:(135.460417)%5D"
+   ],
+   "fine": {
+    "depth_m": 140.0,
+    "lat": 7.327083333333333,
+    "lon": 134.45208333333332,
+    "offset_km": 0.24199117299683195,
+    "ok": true,
+    "own_node_z_m": -140.0
+   },
+   "id": "ioc:mala",
+   "lat": 7.3282,
+   "lon": 134.4502,
+   "nc_sha256": {
+    "ioc_mala_0.nc": "a1c3205007f8cbb636a5bc1ea75a6b5ba12de4c66220e3bc8652c7f76c8f045a"
+   },
+   "patch": "etopo15_ioc_mala.tt3",
+   "patch_sha256": "f24c6eae956f095108cd0b84326bc2e8ba65d9c7f2c8237a9f5fac2bc11d433d",
+   "patch_shape": [
+    480,
+    486
+   ],
+   "tier1_cell_depth_m": 101.947,
+   "tier1_offset_km": 3.646
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(6.106250):1:(8.102083)%5D%5B(170.364583):1:(172.381250)%5D"
+   ],
+   "fine": {
+    "depth_m": 16.0,
+    "lat": 7.10625,
+    "lon": 171.36875,
+    "offset_km": 0.41411401244139784,
+    "ok": true,
+    "own_node_z_m": -1.0
+   },
+   "id": "ioc:marsh",
+   "lat": 7.1061,
+   "lon": 171.3725,
+   "nc_sha256": {
+    "ioc_marsh_0.nc": "f415c62687ae9cf03490d85b48e67e27a13408d3a8cc919ce6b40a1e0679c4a7"
+   },
+   "patch": "etopo15_ioc_marsh.tt3",
+   "patch_sha256": "645f5748a94e8195b31ecbd5cd60e1f30f48845de2d96484ed4d78a769a3d930",
+   "patch_shape": [
+    480,
+    485
+   ],
+   "tier1_cell_depth_m": 203.0,
+   "tier1_offset_km": 0.9351
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(33.922917):1:(35.918750)%5D%5B(138.597917):1:(141.064583)%5D"
+   ],
+   "fine": {
+    "depth_m": 6.0,
+    "lat": 34.91875,
+    "lon": 139.81875,
+    "offset_km": 1.0350956539306042,
+    "ok": true,
+    "own_node_z_m": 68.24195861816406
+   },
+   "id": "ioc:mera",
+   "lat": 34.92,
+   "lon": 139.83,
+   "nc_sha256": {
+    "ioc_mera_0.nc": "1ca77b14cdacc29d840e032297a19c20dba66f60cc6ee34aa795510bd991d763"
+   },
+   "patch": "etopo15_ioc_mera.tt3",
+   "patch_sha256": "a2fa944e7133c6e3e924b3787328b0fca72740b3d7d73d10205c45cd4adb78a1",
+   "patch_shape": [
+    480,
+    593
+   ],
+   "tier1_cell_depth_m": 157.0,
+   "tier1_offset_km": 6.1885
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(18.064583):1:(20.060417)%5D%5B(-105.364583):1:(-103.239583)%5D"
+   ],
+   "fine": {
+    "depth_m": 18.0,
+    "lat": 19.06041666666667,
+    "lon": 255.69375,
+    "offset_km": 0.6043880471148584,
+    "ok": true,
+    "own_node_z_m": 5.0
+   },
+   "id": "ioc:mnza",
+   "lat": 19.0605,
+   "lon": -104.3005,
+   "nc_sha256": {
+    "ioc_mnza_0.nc": "a00dc4add74c9921c339cf3554b3ce826995852fdbf11dc173b6eb96452cfc56"
+   },
+   "patch": "etopo15_ioc_mnza.tt3",
+   "patch_sha256": "619d4708ccf44de862e4823082e17059bec8ec8bc6b892ef4c9c0a49f2954c92",
+   "patch_shape": [
+    480,
+    511
+   ],
+   "tier1_cell_depth_m": 90.58,
+   "tier1_offset_km": 7.5823
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(-22.127083):1:(-20.131250)%5D%5B(-176.272917):1:(-174.118750)%5D"
+   ],
+   "fine": {
+    "depth_m": 15.0,
+    "lat": -21.13125,
+    "lon": 184.80625,
+    "offset_km": 0.3236905952950576,
+    "ok": true,
+    "own_node_z_m": 2.474921941757202
+   },
+   "id": "ioc:nkfa",
+   "lat": -21.1303,
+   "lon": -175.1967,
+   "nc_sha256": {
+    "ioc_nkfa_0.nc": "eaae914eb4704117c8351942a9bb55b26affb0377435eed0a34f1df971b8ca80"
+   },
+   "patch": "etopo15_ioc_nkfa.tt3",
+   "patch_sha256": "92689295f8ffeba450d12b3bfafb7cb7056fc018be69c8839ff8f245ddbfe94f",
+   "patch_shape": [
+    480,
+    518
+   ],
+   "tier1_cell_depth_m": 14.083,
+   "tier1_offset_km": 4.5888
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(-9.914583):1:(-7.918750)%5D%5B(-141.097917):1:(-139.072917)%5D"
+   ],
+   "fine": {
+    "depth_m": 15.941217422485352,
+    "lat": -8.91875,
+    "lon": 219.90208333333334,
+    "offset_km": 1.516847584059017,
+    "ok": true,
+    "own_node_z_m": 256.1826171875
+   },
+   "id": "ioc:nuku",
+   "lat": -8.9148,
+   "lon": -140.0847,
+   "nc_sha256": {
+    "ioc_nuku_0.nc": "ccfea61ae25f5a1041ad63fd5d998d283c5a6a5819e531e4a6a9a54aeb331d7b"
+   },
+   "patch": "etopo15_ioc_nuku.tt3",
+   "patch_sha256": "5d0e80d5af62c9d21d7426194eee1f8e1af15642300585304bd36f19b60a4f5f",
+   "patch_shape": [
+    480,
+    487
+   ],
+   "tier1_cell_depth_m": 232.522,
+   "tier1_offset_km": 6.0072
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(38.022917):1:(40.018750)%5D%5B(140.447917):1:(143.052083)%5D"
+   ],
+   "fine": {
+    "depth_m": 20.0,
+    "lat": 39.01875,
+    "lon": 141.74791666666667,
+    "offset_km": 0.22740383093477606,
+    "ok": true,
+    "own_node_z_m": -20.0
+   },
+   "id": "ioc:ofun",
+   "lat": 39.02,
+   "lon": 141.75,
+   "nc_sha256": {
+    "ioc_ofun_0.nc": "f73db59f094c7ee4ce605c6bfbaf345ef367c479755a00b0a36b90d2cb43dd99"
+   },
+   "patch": "etopo15_ioc_ofun.tt3",
+   "patch_sha256": "0142918511d3840a6ece674815b98b080dde877f3106e9f453a3fe221274915d",
+   "patch_shape": [
+    480,
+    626
+   ],
+   "tier1_cell_depth_m": 78.5,
+   "tier1_offset_km": 6.1028
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(-18.531250):1:(-16.535417)%5D%5B(-150.627083):1:(-148.518750)%5D"
+   ],
+   "fine": {
+    "depth_m": 19.555166244506836,
+    "lat": -17.535416666666666,
+    "lon": 210.42708333333334,
+    "offset_km": 0.2586239069619682,
+    "ok": true,
+    "own_node_z_m": 4.027179718017578
+   },
+   "id": "ioc:pape",
+   "lat": -17.5331,
+   "lon": -149.5727,
+   "nc_sha256": {
+    "ioc_pape_0.nc": "95f397acf84235a15b74b9efc1cf04625d13cb4c8d3e4c90c92fe252805d4349"
+   },
+   "patch": "etopo15_ioc_pape.tt3",
+   "patch_sha256": "dfd3fb673f1b6ff65995b1cf72baa2b816a772bddcaa52ce62529a3880f31169",
+   "patch_shape": [
+    480,
+    507
+   ],
+   "tier1_cell_depth_m": 847.746,
+   "tier1_offset_km": 3.7357
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(52.018750):1:(54.014583)%5D%5B(156.952083):1:(160.347917)%5D"
+   ],
+   "fine": {
+    "depth_m": 19.0,
+    "lat": 53.01875,
+    "lon": 158.63958333333332,
+    "offset_km": 0.7331231198818993,
+    "ok": true,
+    "own_node_z_m": 18.230533599853516
+   },
+   "id": "ioc:petr",
+   "lat": 53.0167,
+   "lon": 158.65,
+   "nc_sha256": {
+    "ioc_petr_0.nc": "d9137689b31b0f7220b4d8e6466eb01b7d0857bed6fce7ccba6d1cbf1bcd23fc"
+   },
+   "patch": "etopo15_ioc_petr.tt3",
+   "patch_sha256": "40d0a77e2dd1bec1e4feb7dbbbec4127afe3f80106e9f43b62f04098ee7014a7",
+   "patch_shape": [
+    480,
+    816
+   ],
+   "tier1_cell_depth_m": 14.771,
+   "tier1_offset_km": 13.4731
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(8.427083):1:(10.422917)%5D%5B(-85.185417):1:(-83.156250)%5D"
+   ],
+   "fine": {
+    "depth_m": 7.0,
+    "lat": 9.427083333333334,
+    "lon": 275.82708333333335,
+    "offset_km": 0.34612281438522086,
+    "ok": true,
+    "own_node_z_m": 12.0
+   },
+   "id": "ioc:quepo",
+   "lat": 9.4255,
+   "lon": -84.1702,
+   "nc_sha256": {
+    "ioc_quepo_0.nc": "ccd952df28a25701eaadfa250073847daa11bcb1ab2d54c3a125e1da219cce94"
+   },
+   "patch": "etopo15_ioc_quepo.tt3",
+   "patch_sha256": "d24c9b26186c2e1f7eab9e459c7e2671e0829ade417b6ccae721cd3325c1642d",
+   "patch_shape": [
+    480,
+    488
+   ],
+   "tier1_cell_depth_m": 26.25,
+   "tier1_offset_km": 6.5534
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(-22.197917):1:(-20.202083)%5D%5B(-160.860417):1:(-158.706250)%5D"
+   ],
+   "fine": {
+    "depth_m": 82.11323547363281,
+    "lat": -21.197916666666664,
+    "lon": 200.21875,
+    "offset_km": 0.2942429774083593,
+    "ok": true,
+    "own_node_z_m": -4.596819877624512
+   },
+   "id": "ioc:raro",
+   "lat": -21.2,
+   "lon": -159.783,
+   "nc_sha256": {
+    "ioc_raro_0.nc": "bd2fbfe403d364831356465635fde37e3a7669b28fa3b808663c473d0010791c"
+   },
+   "patch": "etopo15_ioc_raro.tt3",
+   "patch_sha256": "be9413fa7da84d2187bcf1def3ae324b6d4dbd2b7c181b5d948f83245f96cbcd",
+   "patch_shape": [
+    480,
+    518
+   ],
+   "tier1_cell_depth_m": 1284.762,
+   "tier1_offset_km": 4.075
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(-30.277083):1:(-28.281250)%5D%5B(-179.052083):1:(-176.739583)%5D"
+   ],
+   "fine": {
+    "depth_m": 47.0,
+    "lat": -29.285416666666666,
+    "lon": 182.10625,
+    "offset_km": 0.6055959900594738,
+    "ok": true,
+    "own_node_z_m": 60.811580657958984
+   },
+   "id": "ioc:rbct",
+   "lat": -29.28,
+   "lon": -177.8944,
+   "nc_sha256": {
+    "ioc_rbct_0.nc": "93beacd058dc0f2c16eae5ebb5e65a00a7b2970ab8dd4fa1cbd5c3cf0d485517"
+   },
+   "patch": "etopo15_ioc_rbct.tt3",
+   "patch_sha256": "0c49d37200055413e7dcaf2220e0a33929f296f3cf26559794162577a8595dd9",
+   "patch_shape": [
+    480,
+    556
+   ],
+   "tier1_cell_depth_m": 213.25,
+   "tier1_offset_km": 2.2892
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(-10.427083):1:(-8.431250)%5D%5B(158.939583):1:(160.968750)%5D"
+   ],
+   "fine": {
+    "depth_m": 22.0,
+    "lat": -9.427083333333332,
+    "lon": 159.95625,
+    "offset_km": 0.21811457251271774,
+    "ok": true,
+    "own_node_z_m": -22.0
+   },
+   "id": "ioc:solo",
+   "lat": -9.4289,
+   "lon": 159.9555,
+   "nc_sha256": {
+    "ioc_solo_0.nc": "70b77a2ad1fd02c2ebcdbc46a2532da81cff7891231dc8ba0d6ac474f4d01b1c"
+   },
+   "patch": "etopo15_ioc_solo.tt3",
+   "patch_sha256": "9eb15021d813b61b4dce3199bcf5459fec9150ed9b101a3c9f78cd6fc9438667",
+   "patch_shape": [
+    480,
+    488
+   ],
+   "tier1_cell_depth_m": 33.108,
+   "tier1_offset_km": 1.3204
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(-37.697917):1:(-35.702083)%5D%5B(-74.368750):1:(-71.843750)%5D"
+   ],
+   "fine": {
+    "depth_m": 6.0,
+    "lat": -36.702083333333334,
+    "lon": 286.89375,
+    "offset_km": 0.13345494375852804,
+    "ok": true,
+    "own_node_z_m": -6.0
+   },
+   "id": "ioc:talc",
+   "lat": -36.7009,
+   "lon": -73.106,
+   "nc_sha256": {
+    "ioc_talc_0.nc": "552882a7146fbe411517815a1098516e83f16d26cdc2d7599426e9b89d32efaa"
+   },
+   "patch": "etopo15_ioc_talc.tt3",
+   "patch_sha256": "3331273c73d0bb1ce06f622493b48951dd74da9ec7423b5b75f7943e594b04a5",
+   "patch_shape": [
+    480,
+    607
+   ],
+   "tier1_cell_depth_m": 21.548,
+   "tier1_offset_km": 5.4095
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(0.364583):1:(2.360417)%5D%5B(171.931250):1:(173.927083)%5D"
+   ],
+   "fine": {
+    "depth_m": 5.126075744628906,
+    "lat": 1.3729166666666666,
+    "lon": 172.93125,
+    "offset_km": 1.1665855795736209,
+    "ok": true,
+    "own_node_z_m": -2.3240268230438232
+   },
+   "id": "ioc:tara",
+   "lat": 1.3625,
+   "lon": 172.93,
+   "nc_sha256": {
+    "ioc_tara_0.nc": "fc337036440a61b124b807b111427408f8fa61345eee993c32ab85908046de42"
+   },
+   "patch": "etopo15_ioc_tara.tt3",
+   "patch_sha256": "066b5dc1b19ca4b5e465a9a9b744ada0c52cab64701c0fe1088c90066d328e34",
+   "patch_shape": [
+    480,
+    480
+   ],
+   "tier1_cell_depth_m": 364.728,
+   "tier1_offset_km": 3.3669
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(0.822917):1:(2.818750)%5D%5B(-79.727083):1:(-77.731250)%5D"
+   ],
+   "fine": {
+    "depth_m": 6.0,
+    "lat": 1.8187499999999999,
+    "lon": 281.2729166666667,
+    "offset_km": 0.2271611015154823,
+    "ok": true,
+    "own_node_z_m": -6.0
+   },
+   "id": "ioc:tumc2",
+   "lat": 1.82,
+   "lon": -78.7287,
+   "nc_sha256": {
+    "ioc_tumc2_0.nc": "144cd99b1fdb1eba5bcbd01ee177e2fe68b7710bed6a0fa6bff7d17d1e9ff869"
+   },
+   "patch": "etopo15_ioc_tumc2.tt3",
+   "patch_sha256": "a93b4055d495025422d7c30a21fd475bd29ddc9d24a6c3da6085bdb7afdb9695",
+   "patch_shape": [
+    480,
+    480
+   ],
+   "tier1_cell_depth_m": 27.25,
+   "tier1_offset_km": 9.8456
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(-14.822917):1:(-12.827083)%5D%5B(-172.793750):1:(-170.727083)%5D"
+   ],
+   "fine": {
+    "depth_m": 12.0,
+    "lat": -13.827083333333334,
+    "lon": 188.23541666666665,
+    "offset_km": 0.35590761080566474,
+    "ok": true,
+    "own_node_z_m": 1.8384404182434082
+   },
+   "id": "ioc:upol",
+   "lat": -13.8268,
+   "lon": -171.7613,
+   "nc_sha256": {
+    "ioc_upol_0.nc": "c79c21bb55dfa19ef30e60ea3145b8f367b5d74116e75d6d8ccceef49e4828bb"
+   },
+   "patch": "etopo15_ioc_upol.tt3",
+   "patch_sha256": "b2dd7a5af4f1b64f1cab2074fdcc5506bc981f16dc149e269f51bc0989f1e28b",
+   "patch_shape": [
+    480,
+    497
+   ],
+   "tier1_cell_depth_m": 133.0,
+   "tier1_offset_km": 6.6584
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(-34.027083):1:(-32.031250)%5D%5B(-72.831250):1:(-70.422917)%5D"
+   ],
+   "fine": {
+    "depth_m": 45.0,
+    "lat": -33.02708333333334,
+    "lon": 288.3729166666667,
+    "offset_km": 0.10246200867494339,
+    "ok": true,
+    "own_node_z_m": -45.0
+   },
+   "id": "ioc:valp",
+   "lat": -33.0277,
+   "lon": -71.6279,
+   "nc_sha256": {
+    "ioc_valp_0.nc": "5a47f3aff9f3bef9e6a76c98187170fad0ab4dde8781aa134ccc32ef1ef78d9f"
+   },
+   "patch": "etopo15_ioc_valp.tt3",
+   "patch_sha256": "573c88c833d160acfbfbb4dd1a6935cf37a84131d74186a96ed1754205e184f1",
+   "patch_shape": [
+    480,
+    579
+   ],
+   "tier1_cell_depth_m": 121.725,
+   "tier1_offset_km": 6.7505
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(-18.752083):1:(-16.756250)%5D%5B(167.252083):1:(169.360417)%5D"
+   ],
+   "fine": {
+    "depth_m": 13.0,
+    "lat": -17.74791666666667,
+    "lon": 168.30208333333334,
+    "offset_km": 1.0138148122185742,
+    "ok": true,
+    "own_node_z_m": 49.2041015625
+   },
+   "id": "ioc:vanu",
+   "lat": -17.7553,
+   "lon": 168.3077,
+   "nc_sha256": {
+    "ioc_vanu_0.nc": "e30c15740c772936e5e6497264f8319cd7d68df060d2f7904f9608a704325307"
+   },
+   "patch": "etopo15_ioc_vanu.tt3",
+   "patch_sha256": "8e1eae0e2a4e677fd0c52925799300bdb1cb77d742a16a3ea4a7b77c63727a7f",
+   "patch_shape": [
+    480,
+    507
+   ],
+   "tier1_cell_depth_m": 302.0,
+   "tier1_offset_km": 7.9758
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(-19.131250):1:(-17.135417)%5D%5B(177.368750):1:(179.481250)%5D"
+   ],
+   "fine": {
+    "depth_m": 7.0,
+    "lat": -18.13125,
+    "lon": 178.42291666666665,
+    "offset_km": 0.3358789485591575,
+    "ok": true,
+    "own_node_z_m": 2.4058749675750732
+   },
+   "id": "ioc:viti",
+   "lat": -18.1342,
+   "lon": 178.4236,
+   "nc_sha256": {
+    "ioc_viti_0.nc": "9a0ac1a0638ea5eb38563870b5b62ea1443178db34600f4ded717970c5a34a1c"
+   },
+   "patch": "etopo15_ioc_viti.tt3",
+   "patch_sha256": "122841cf866f36fc68bcb6133bbee20f54929c71817b670a8f72ff64dd3efd29",
+   "patch_shape": [
+    480,
+    508
+   ],
+   "tier1_cell_depth_m": 65.589,
+   "tier1_offset_km": 3.7538
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(0.985417):1:(2.981250)%5D%5B(-158.472917):1:(-156.472917)%5D"
+   ],
+   "fine": {
+    "depth_m": 28.0,
+    "lat": 1.9854166666666666,
+    "lon": 202.53125,
+    "offset_km": 0.49787247174947297,
+    "ok": true,
+    "own_node_z_m": 3.585414409637451
+   },
+   "id": "ioc:xmas",
+   "lat": 1.984,
+   "lon": -157.473,
+   "nc_sha256": {
+    "ioc_xmas_0.nc": "caee5cf51a1e123219c332ac6a1bfefc06bfd2309796c252e0fa14bf0002e081"
+   },
+   "patch": "etopo15_ioc_xmas.tt3",
+   "patch_sha256": "6786aa3f088b14c112b60e9dc059d5892cfefb306c0b681094f220100a6a29af",
+   "patch_shape": [
+    480,
+    481
+   ],
+   "tier1_cell_depth_m": 594.0,
+   "tier1_offset_km": 3.5662
+  },
+  {
+   "erddap": [
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.nc?z%5B(16.639583):1:(18.635417)%5D%5B(-102.610417):1:(-100.506250)%5D"
+   ],
+   "fine": {
+    "depth_m": 20.0,
+    "lat": 17.610416666666666,
+    "lon": 258.45208333333335,
+    "offset_km": 3.1228645624899762,
+    "ok": true,
+    "own_node_z_m": 11.0
+   },
+   "id": "ioc:zihu",
+   "lat": 17.6367,
+   "lon": -101.5583,
+   "nc_sha256": {
+    "ioc_zihu_0.nc": "cd768dc70d93068948b05af256fcd787fd92e9a455760da1053677c108ceef4a"
+   },
+   "patch": "etopo15_ioc_zihu.tt3",
+   "patch_sha256": "0b13f6d0b58e2b42c5e60defc28fcfd5ae7acc154bbff27cfd8062d51afb6874",
+   "patch_shape": [
+    480,
+    506
+   ],
+   "tier1_cell_depth_m": 61.75,
+   "tier1_offset_km": 7.8377
+  }
+ ],
+ "licence": "Public domain (U.S. Government work, NOAA NCEI); doi:10.25921/fd45-gt74",
+ "patch_half_deg": 1.0,
+ "rule": "nearest node of the 15\" ETOPO 2022 patch that is ocean-connected within the patch and at least 5.0 m deep",
+ "schema": "tsunamisim-v2-tier2-gauges/1",
+ "source": "NOAA NCEI ETOPO 2022 v1 15 arc-second (surface), via NOAA CoastWatch ERDDAP ETOPO_2022_v1_15s",
+ "version": "v2-tier2-pilot-1"
+}
