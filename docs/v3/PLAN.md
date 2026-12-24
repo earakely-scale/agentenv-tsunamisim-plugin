@@ -318,6 +318,20 @@ emulated feed in V2, with no analysis by the agent.
   pilot's measured cost fits.
 - **The decisions these streams would wait on** go to the maintainer together, now, rather than one at a time.
 
+**Decided 2026-12-23 (maintainer), for the parallel streams:**
+
+- **The P-window pilot's cap** is 10 box-hours. The pilot used 3.8.
+- **Lethality on land** comes from a published function for people still in the water, using depth and flow speed.
+  It must not already include how many people evacuated.
+- **Tier 2's gate** requires both:
+  - policies rank the same on Tier 2 as on Tier 1, with Kendall τ ≥ 0.7 over at least 8 policies;
+  - the approximate reference passes the same calibration checks as V2's release gate (SBC and late p − hit).
+- **M2's queue** is checked against the congestion shares reported in the tuning surveys. The SUMO check follows in
+  V3.1.
+
+The streams' results (2026-12-24) are in `behaviour.md` and `ho2.md`, `seismic_tools.md`, `seismic_likelihood.md`,
+`pstore.md`, `docs/v2/tier2.md` and `flowdepth.md`.
+
 ## Held-out protocol HO-1 (fixed 2026-12-18, before the model's first run on the test scenario)
 
 **Test data.** Cabinet Office, カムチャツカ半島付近の地震に伴う津波に関する住民調査, 単純集計結果 (e-Stat

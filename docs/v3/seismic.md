@@ -206,6 +206,88 @@ Checks:
 Smaller: at 5° the record drifts late (energy after 3,600 s up to 8 times the early part), and two moment groups'
 components match Mineos less well on their own (correlation 0.81–0.95) though the combined synthetics pass.
 
+## The W-phase store, v1.1 (rebuilt 2026-12-24)
+
+**Cause of v1's shallow noise.** At 10 km depth, the settings were changed one at a time.
+
+- **Where the error sits.** It is in the high spherical-harmonic degrees at 0.1–0.5 Hz for shallow sources. It is
+  present from t = 0. QSSP's sum from velocity to displacement turns it into the alternating static offsets and the
+  drifts seen in the W band.
+- **Ruled out:** the ocean, self-gravitation, receiver depth, the anti-aliasing setting, and the order-2 differential
+  transform. Turning the transform off makes it worse.
+- **Raising the slowness cut-off** from 0.4 to 0.7 or 1.0 s/km also makes it worse: more degrees bring more error.
+- **The fix.** Spreading the source over a 10 km radius (QSSP's `source_patch_radius`) removes it: Z/T noise at
+  10 km falls from 0.308/0.918 to 0.014/0.025. A 5 km radius cuts it only about threefold.
+- **What the radius costs the signal.** The W band keeps ≥ 99.6 % of its amplitude. Surface waves are scaled by 0.94
+  at 0.05 Hz, 0.76 at 0.1 Hz and 0.29 at 0.2 Hz; P by 0.87 at 0.2 Hz. So this store is for the W band only. The P
+  window uses a radius of 0 (`pstore.md`).
+
+**Did v1's noise matter?** Yes, in the W band at 5–12° for sources down to about 17 km. Against a clean reference
+with the same settings:
+
+| Depth | Failing W-window traces at 5–8° |
+|---|---|
+| 4–6 km | 28–35 % |
+| 7–11 km | 11–17 % |
+| From 18 km | ≤ 1 % |
+
+A failing trace has an amplitude ratio outside 0.75–1.3 or a correlation below 0.95. There were no failures at
+12–20°. In a moment-tensor test with 8 stations at 5–12°, |ΔMw| p95 was 0.33–0.56 at 4–6 km.
+
+**The rebuild.** Depths 4–30 km (27 depths) were rebuilt with the 10 km radius on 3 boxes, using 10.1 box-hours (14.6
+with the diagnosis). Depths 31–80 km are unchanged. The bucket prefix `v3seis/wstore_v1_1/` holds the 77 files and
+`index.json`, which records the change and every file's SHA-256.
+
+**Checks on v1.1:**
+
+- **Mineos at 25/50/80°:** unchanged from v1. The W ratio is 0.81–1.13 and the correlation ≥ 0.977.
+- **Noise at 4–30 km:** Z 0.008–0.018 and T 0.005–0.045, against up to 0.37 and 1.56 in v1.
+- **W band against the clean reference:** no failing traces from 5 km down, and 0.1 % at 4 km.
+- **Thrust moment-tensor test:** |ΔMw| p95 is 0.25 at 4 km, 0.15 at 5 km, 0.09 at 6 km and ≤ 0.06 from 7 km. The
+  reference store is itself rough at 4–5 km.
+- **The 30/31 km seam:** band-passed correlation ≥ 0.998 and rms ratio 0.965–1.055, as between other neighbouring
+  depths.
+- **The files:** on 2,000 random nodes the files equal Pyrocko's `Store.get`. Synthesis from them matches Pyrocko's
+  engine to within 3.1 × 10⁻⁷.
+
+**Known issues** (also in `index.json`):
+
+- **A late drift at 5–16°** after about 3,600 s, at every depth, 31–41× Mineos at 5°. It comes from the transform
+  combined with QSSP's undamping of complex frequencies. The W window is unaffected.
+- **G6**, the vertical from Mxz (0.3–2.6 % of the largest component), still decorrelates at 4–10 km.
+- **The 5–8° difference from Mineos** is a difference between the two methods, not noise. It appears in clean test
+  stores too, PREM without ocean included.
+- **Strike-slip at 4–5 km** is poorly constrained in the inversion test (Kagan p95 77–88°).
+- **The Moho seam.** The P-window pilot found that a source between 17 and 18 km interpolated across the Moho is off
+  by about 20 % in the P band, because QSSP puts an 18 km source in the mantle. Whether the W store's 1 km grid has
+  the same seam is not yet checked.
+
+## Status of the parts (2026-12-24)
+
+Each part has its own document on `v3-start`. A summary of each:
+
+- **The agent's tools and real noise (`seismic_tools.md`).**
+  - Built: arrivals (TauP on iasp91), an STA/LTA picker, Mwp, and W-phase through ga-wphase on our Mineos PREM-ocean
+    database. The database is byte-identical when rebuilt.
+  - Against Geoscience Australia's 12 events: Mww within 0.01 for 10 of them.
+  - Round trip through Pyrocko's engine at 30–80 km: Mww error −0.013 (sd 0.038). At 4–25 km on v1.1: +0.008
+    (sd 0.067).
+  - Noise pilot: 20 real days, 614–843 stations a day.
+  - Latency: one hour of live capture per server.
+  - Mwp on real P waves waits for the P-window store.
+- **The oracle's seismic likelihood (`seismic_likelihood.md`).**
+  - Generator synthesis and an exact likelihood, with no data reduction.
+  - The post-origin noise comes from an AR model fitted on the visible hour before the origin. The oracle fits the
+    same model, so it cannot miss a residual the generator put in (V2's failure mode).
+  - Matches brute force to 4.4 × 10⁻¹¹ nats.
+  - Cost: 1.4 box-hours per 2,000-episode season with early stages, against a target under 10.
+  - **The seismic data identify the true catalogue row by minute 2–4 in every episode run.** This is decision L9.
+- **The P-window store pilot (`pstore.md`).**
+  - One depth costs 11.2–11.8 core-hours at 1.25 Hz.
+  - The anti-aliasing factor must be 0.001, not fomosto's 0.1: at 0.1, surface waves wrap into the P window.
+  - Against ray theory: onsets within 0.15 s, correlation 0.96–0.99, 51 of 51 polarities agree.
+  - Proposed full store (design B): 23–32 box-hours.
+
 ## Decisions for the maintainer
 
 **Decided 2026-12-23 (maintainer): S1–S6 all as recommended.** QSSP2017 with self-gravitation (S1); ga-wphase run

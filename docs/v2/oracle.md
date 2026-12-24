@@ -2844,6 +2844,59 @@ its mean log10 BF on the same records **with the episode's true wave added** los
 decision 12's test windows is adopted; then the release seasons are relabelled, and the SBC and the late p − hit are
 checked on them as the gate.
 
+### The gauge false-signal test: baseline result (v2-oracle-0.8, measured 2026-12-24)
+
+**The test sees the problem, by a wide margin.** All 600 jobs ran without errors: 200 m2r1 episodes, each scored on
+the real record and on two model-simulated draws. Each minute covers 8,451 gauge records. Real is compared with the
+two simulations pooled. ± is the episode-cluster bootstrap se (B = 2,000).
+
+| Minute | Real f(1) | Sim f(1) | Real f(2) | Sim f(2) | Real mean min(BF, 10³) | Sim mean min(BF, 10³) |
+|---|---|---|---|---|---|---|
+| 360 | 0.0427 ± 0.0021 | 0.0005 ± 0.0002 | 0.0366 ± 0.0020 | 0.0003 ± 0.0002 | 35.6 ± 1.9 | 1.19 ± 0.18 |
+| 720 | 0.1255 ± 0.0035 | 0.0070 ± 0.0007 | 0.1059 ± 0.0034 | 0.0045 ± 0.0006 | 97.3 ± 3.2 | 4.48 ± 0.51 |
+| 1,080 | 0.2363 ± 0.0054 | 0.0119 ± 0.0009 | 0.2102 ± 0.0050 | 0.0093 ± 0.0008 | 198.4 ± 4.8 | 9.21 ± 0.78 |
+| 1,439 | 0.3537 ± 0.0065 | 0.0147 ± 0.0010 | 0.3155 ± 0.0062 | 0.0115 ± 0.0009 | 300.0 ± 6.0 | 10.93 ± 0.85 |
+
+**The baseline rule.** Real f(1) exceeds simulated f(1) by 0.224 at 1,080 min (paired se 0.0054, 41 se) and by
+0.339 at 1,439 min (paired se 0.0066, 52 se). Clustering by real-day block instead of episode raises the se about
+1.3×, and the margins are still 31 and 39 se. The 200 episodes draw on only 71 real-day blocks, and all 200 real days
+also appear in m2r2.
+
+On real records at 1,439 min:
+
+| | Median log10 BF | 90th percentile | 99th percentile |
+|---|---|---|---|
+| Real records | −0.70 | 32 | 260 |
+| Simulated | −1.38 | −0.20 | 3.2 |
+
+**The harness against the oracle.** The harness was checked against the oracle's own per-station term (StationInt)
+on 4 episodes:
+
+- the largest difference is 0.0012 nats on tight-tier terms and 0.0048 nats on loose-tier terms;
+- at the quadrature's own nodes the values agree exactly in 2 episodes, and to within 5 × 10⁻¹⁰ in a third;
+- in the fourth, one node (ioc:mera, 1,080 min) differs by 0.08 nats, cause not found;
+- episodes rebuilt from the real-day pool with the season's generator code are byte-identical where the season's own
+  files exist.
+
+**Deviations from the protocol.**
+
+- **The site term.** It is integrated by Monte Carlo (one stratified prior draw of ε per row) instead of quadrature.
+  This is unbiased for the Bayes factor and about 10× cheaper. It agreed with quadrature within 1–2 se on 12 records.
+- **Two speed settings.** Results were bitwise-identical across them.
+
+**What the run showed besides the verdict.**
+
+1. **The simulated reference breaks the bound too.** Its mean capped BF is about 11 at 1,439 min, where a model
+   scored on its own draws gives at most 1. A few gauges whose fitted AR is near a unit root (ioc:tumc2, ioc:acaj,
+   also ioc:bitu) drift to metres in the simulator, and the oracle returns log10 BF up to 344 on them. The simulator
+   and the oracle disagree there. The candidates' qualification waits until this is resolved.
+2. **The false signal is broad.** It is above 10 % on 41 of 46 gauges, and above 50 % on 12. It is worst in the
+   cleanest noise class (37 % at 1,439 min, against 25 % for the heavy-tailed class). That points to a slow residual
+   rather than outliers (an inference).
+
+**Next, per the protocol:** resolve point 1 and the ioc:mera node, then build and qualify candidates (a), (b) and
+(c), adopt one, relabel the release seasons and gate. Cost so far: 12.8 box-hours.
+
 ### Pruning at 50 nats against 150 (the pruning check)
 
 catconv2's validate (above, in "Results: season m2r1") found pruning moving the tables when the truth is outside the
