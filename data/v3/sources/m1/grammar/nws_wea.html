@@ -1,0 +1,578 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+    <head>
+        <link rel="schema.DC" href="http://purl.org/dc/elements/1.1/" />
+<title>Weather warnings on the go!</title>
+<meta name="DC.title" content="Weather warnings on the go!" />
+<meta name="DC.description" content="Weather warnings on the go!" />
+<meta name="DC.creator" content="US Department of Commerce, NOAA, National Weather Service" />
+<meta name="DC.date.created" scheme="ISO8601" content="January 27th 2022 4:14 PM" />
+<meta name="DC.language" scheme="DCTERMS.RFC1766" content="EN-US" />
+<meta name="DC.keywords" content="Weather warnings on the go!" />
+<meta name="DC.publisher" content="NOAA's National Weather Service" />
+<meta name="DC.contributor" content="National Weather Service" />
+<meta name="DC.rights" content="/disclaimer.php" />
+<meta name="rating" content="General" />
+<meta name="robots" content="index,follow" />
+
+
+        <link href="/css/weatherstyle.css" rel="stylesheet" type="text/css" />
+        <link href="/css/template.css" rel="stylesheet" type="text/css" />
+        <link href="/css/myfcst.css" rel="stylesheet" type="text/css" />
+        <link href="/css/ForecastSearch.css" rel="stylesheet" type="text/css" />
+        <link href="/css/pointforecast.css" rel="stylesheet" type="text/css" />
+        <link href="/css/jqueryui10_3_1custom/jquery-ui-1.10.3.custom.min.css" rel="stylesheet" type="text/css" />
+
+<script type="text/javascript" src="/js/jquery-1.12.4.min.js"></script>
+        <script type="text/javascript" src="/js/jquery-migrate-1.4.1.js"></script>        <script type="text/javascript" src="/js/jquery-ui-1.10.3.custom.min.js"></script>        <script type="text/javascript" src="/js/jquery.hoverIntent.minified.js"></script>        <script type="text/javascript" src="/js/ForecastSearch.js"></script>        <script type="text/javascript" id="_fed_an_ua_tag" src="https://dap.digitalgov.gov/Universal-Federated-Analytics-Min.js?agency=DOC&sub-agency=NOAA&yt=true&pga4=G-736JJ6NL0V"></script>        <script type="text/javascript" src="/js/topNavMenu.js"></script>        <script type="text/javascript" src="/js/NidsESRI.js"></script>        <script type="text/javascript" src="/js/nwsexit.js"></script>
+
+
+        <link href="/css/widgets.css" rel="stylesheet" type="text/css" />
+        <link href="/css/colorbox/colorbox.css" rel="stylesheet" type="text/css" />
+
+        <script type="text/javascript" src="/js/jquery-1.12.4.min.js"></script>
+        <script type="text/javascript" src="/js/jquery-migrate-1.4.1.js"></script>
+        <script type="text/javascript" src="/js/jquery-ui-1.10.3.custom.min.js"></script>
+        <script type="text/javascript" src="/js/jquery.hoverIntent.minified.js"></script>
+        <script type="text/javascript" src="/js/ForecastSearch.js"></script>
+        <script type="text/javascript" id="_fed_an_ua_tag" src="https://dap.digitalgov.gov/Universal-Federated-Analytics-Min.js?agency=DOC&subagency=NOAA&pua=G-736JJ6NL0V"></script>	
+        <script type="text/javascript" src="/js/topNavMenu.js"></script>
+        <script type="text/javascript" src="/js/NidsESRI.js"></script>
+        <script type="text/javascript" src="/js/widgets.js"></script>
+        <script type="text/javascript" src="/js/jquery.cycle2.min.js"></script>
+        <script type="text/javascript" src="/js/jquery.colorbox-min.js"></script>
+        <script type="text/javascript" src="/js/nwsexit.js"></script>
+
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-736JJ6NL0V"></script>
+<script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+            gtag('config', 'G-736JJ6NL0V');
+            gtag('config', 'UA-40768555-2');
+    </script>
+
+    </head>
+
+    <body>
+        <div class="header">
+    <div class="header-content">
+        <a href="https://www.weather.gov" class="header-nws"><img src="/bundles/templating/images/header/header.png" alt="National Weather Service"/></a>
+        <a href="http://www.commerce.gov" class="header-doc"><img src="/bundles/templating/images/header/header_doc.png" alt="United States Department of Commerce"/></a>
+        <a href="http://www.noaa.gov" class="header-noaa" title="National Oceanic and Atmospheric Administration"></a>
+    </div>
+    <div style="clear:both"></div>
+</div>
+<div class="header-shadow">
+    <div class="header-shadow-content"></div>
+</div>
+<script>
+    var domains = {
+        weather: "https://www.weather.gov",
+        forecast: "https://forecast.weather.gov",
+        airquality: "https://airquality.weather.gov",
+        aviation: "https://aviationweather.gov",
+        water: "https://water.weather.gov",
+        graphical: "https://graphical.weather.gov",
+        api: "https://api.weather.gov",
+        radar: "https://radar.weather.gov",
+        esriGeocode: "https://geocode.arcgis.com"
+    }
+</script>
+
+
+        <div class="center">
+
+            
+
+            <div class="center-content">
+
+                
+                
+
+                <div class="full-width-border">
+                    <div class="partial-width-borderbottom">
+
+                        <!-- area for the myforecast widget and wwamap data -->
+
+                        <div class="div-full">    
+                        <div class="div-full breadcrumb">
+    <div class="sitename">
+        <p class="sitename-name">Weather-Ready Nation</p>
+        <p class="sitename-class">National Program</p>
+    </div>
+    <div class="location">
+        <h1 class='location-pagetitle'>Weather warnings on the go!</h1>
+        <div class='location-breadcrumb'>
+            <a href="https://www.weather.gov">Weather.gov</a>
+                                                &gt; <a href="https://www.weather.gov/wrn">Weather-Ready Nation</a>
+                                &gt; Weather warnings on the go!
+                    </div>
+    </div>
+</div>
+
+                        <div class="div-full">
+    <div class="subMenuNav">
+        <ul id="subMenuNav">
+                            <li>
+                    <div class="subMenuNavList section-link">
+                        <a href="https://www.weather.gov/safety/">Weather Hazards</a>
+                    </div>
+                                            <div class="sub">
+                            <ul>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/safety/airquality"> Air Quality</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/safety/beachhazards"> Beach Hazards</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/safety/cold"> Cold</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/safety/coldwater"> Cold Water</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/safety/drought"> Drought</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/safety/flood"> Floods</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/safety/fog"> Fog</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/safety/heat"> Heat</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/safety/hurricane"> Hurricanes</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/safety/lightning"> Lightning </a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/safety/ripcurrent"> Rip Currents</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/safety/safeboating"> Safe Boating</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/safety/space"> Space Weather</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/safety/heat-uv"> Sun (Ultraviolet Radiation)</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/safety/thunderstorm"> Thunderstorms</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/safety/tornado"> Tornado</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/safety/tsunami"> Tsunami</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/safety/wildfire"> Wildfire</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/safety/wind"> Wind</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/safety/winter"> Winter</a>
+                                    </li>
+                                                            </ul>
+                        </div>
+                                    </li>
+                            <li>
+                    <div class="subMenuNavList section-link">
+                        <a href="https://www.weather.gov/safety/"> Weather Safety </a>
+                    </div>
+                                            <div class="sub">
+                            <ul>
+                                                                    <li>
+                                        <a href="https://www.noaa.gov/safeplaceselfie"> #SafePlaceSelfie</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/wrn/dhh-safety"> Deaf &amp; Hard of Hearing</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/wrn/intellectualdisabilities"> Intellectual Disabilities</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/wrn/spanish"> Spanish-language Content</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.noaa.gov/explainers/great-outdoors-weather-safety"> The Great Outdoors</a>
+                                    </li>
+                                                            </ul>
+                        </div>
+                                    </li>
+                            <li>
+                    <div class="subMenuNavList section-link">
+                        <a href="https://www.weather.gov/wrn/ambassadors">Ambassador</a>
+                    </div>
+                                            <div class="sub">
+                            <ul>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/wrn/ambassadors"> About WRN Ambassadors</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/wrn/amb-tou"> Become an Ambassador</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/wrn/ambassador_recognition"> Ambassadors of Excellence</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/people/"> People of WRN</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/wrn/amb-faqs"> FAQS</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://docs.google.com/forms/d/e/1FAIpQLScPHee5WAyC5K1LZ3pWLa2zjaM1HZSKN4_AxGUc6RaCy_gxLA/viewform"> Tell Your Success Story</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/wrn/success-stories"> Success Stories</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/wrn/school-ambassador"> Schools</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="http://www.weather.gov/media/wrn/WRN_Ambassador_Trifold.pdf"> Tri-fold</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/wrn/aviation"> Aviation</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/wrn/wrna-marine"> Marine</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="http://www.weather.gov/wrn/current-ambassadors"> Current Ambassadors</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="http://www.weather.gov/media/wrn/WRN_Ambassador_Flyer.pdf"> Brochure</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/wrn/en-espanol"> En Español</a>
+                                    </li>
+                                                            </ul>
+                        </div>
+                                    </li>
+                            <li>
+                    <div class="subMenuNavList section-link">
+                        <a href="http://www.weather.gov/owlie/">Education</a>
+                    </div>
+                                            <div class="sub">
+                            <ul>
+                                                                    <li>
+                                        <a href="http://www.weather.gov/owlie/"> NWS Education Home</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/wrn/wea"> Wireless Emergency Alerts</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/nwr/"> NOAA Weather Radio</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="http://www.weather.gov/owlie/publication_brochures"> Brochures</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/wrn/hourly-weather-graph"> Hourly Weather Forecast</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="http://www.weather.gov/media/wrn/citizen_science_page.pdf"> Citizen Science</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/wrn/intellectualdisabilities"> Intellectual Disabilities</a>
+                                    </li>
+                                                            </ul>
+                        </div>
+                                    </li>
+                            <li>
+                    <div class="subMenuNavList section-link">
+                        <a href="https://www.weather.gov/wrn/collaborate">Collaboration</a>
+                    </div>
+                                            <div class="sub">
+                            <ul>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/wrn/get-involved"> Get Involved </a>
+                                    </li>
+                                                                    <li>
+                                        <a href="http://www.weather.gov/socialmedia"> Social Media</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/wrn/ambassadors"> WRN Ambassador™</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/enterprise/"> Enterprise Resources</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="http://www.weather.gov/stormready/"> StormReady</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/tsunamiready/"> TsunamiReady</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/SKYWARN"> SKYWARN</a>
+                                    </li>
+                                                            </ul>
+                        </div>
+                                    </li>
+                            <li>
+                    <div class="subMenuNavList section-link">
+                        <a href="http://www.weather.gov/news/">News &amp; Events</a>
+                    </div>
+                                            <div class="sub">
+                            <ul>
+                                                                    <li>
+                                        <a href="http://www.weather.gov/news/"> Latest News</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/wrn/calendar"> Calendar</a>
+                                    </li>
+                                                            </ul>
+                        </div>
+                                    </li>
+                            <li>
+                    <div class="subMenuNavList section-link">
+                        <a href="https://www.weather.gov/wrn/wrns">International</a>
+                    </div>
+                                    </li>
+                            <li>
+                    <div class="subMenuNavList section-link">
+                        <a href="https://www.weather.gov/wrn/about">About</a>
+                    </div>
+                                            <div class="sub">
+                            <ul>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/wrn/contact"> Contact Us</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/wrn/about"> What is WRN?</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/wrn/faqs"> WRN FAQ</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="http://www.weather.gov/media/wrn/WRN_Ambassador_Flyer.pdf"> WRN Brochure</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/hazardsimplification/"> Hazard Simplification</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/media/wrn/2018-IDSS2-Pager.pdf"> IDSS Brochure</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="https://www.weather.gov/wrn/international"> WRN International</a>
+                                    </li>
+                                                            </ul>
+                        </div>
+                                    </li>
+                    </ul>
+    </div>
+</div>
+
+                        
+                        
+                        <div class="div-full">
+<div class="cms-content"><table border="0" width="100%">
+	<tbody>
+		<tr>
+			<td width="77%"><img alt="Wireless Emergency Alerts (WEA)" src="/images/wrn/172906WEA_logo_sml.png" style="border-width: 0px; border-style: solid; margin-right: 20px; margin-left: 20px; width: 370px;" /><br />
+			&nbsp;
+			<p><br />
+			Imagine this: You&rsquo;re driving down the highway, humming along to your favorite tunes, when the cell phone stowed in your bag suddenly makes a strange noise. To investigate, you take the next exit and safely pull over to check the screen. Good thing you did: Your phone just alerted you to a tornado a few miles away in same county you&rsquo;re driving through.<br />
+			<br />
+			Sound plausible? It is. America&rsquo;s wireless industry is helping to build a Weather-Ready Nation through a nationwide text emergency alert system, called Wireless Emergency Alerts (WEA), which will warn you when weather threatens.</p>
+
+			<p>And check out&nbsp;<a href="https://www.weather.gov/news/130313-wea-stories">real stories</a>&nbsp;of how WEA has saved lives across America.</p>
+			<a href="http://www.nws.noaa.gov/com/weatherreadynation/img/WEA_logo.png"> </a></td>
+			<td width="23%">
+			<table align="right" border="1" bordercolor="#CCCCCC">
+				<tbody>
+					<tr>
+						<td align="center" bgcolor="#EAEAEA" width="200">
+						<p><span class="byline"><a href="https://www.youtube.com/watch?v=PySsJG_7z3U&amp;feature=c4-overview&amp;list=UU9hQvMjzSxurMirYDgOMezw" target="_blank"><img alt="Wireless Emergency Alerts (WEA)" src="/images/wrn/wea_vid_sml.png" style="border-width: 0px; border-style: solid; margin-top: 2px; margin-bottom: 2px; width: 160px; height: 87px;" /><br />
+						<span style="font-size:12px;">Wireless Emergency Alerts - English</span></a><br />
+						<span style="font-size:12px;">With a unique sound and vibration, Wireless Emergency Alerts keep you in the know, wherever you are.</span> </span></p>
+
+						<p><span class="byline"><a href="https://www.youtube.com/watch?v=sE2EO4_y084&amp;list=UU9hQvMjzSxurMirYDgOMezw" target="_blank"><img alt="Wireless Emergency Alerts (WEA)" src="/images/wrn/wea_vid_sml.png" style="border-width: 0px; border-style: solid; width: 160px; height: 87px;" /></a><br />
+						<span style="font-size:12px;"><a href="http://www.youtube.com/watch?v=sE2EO4_y084&amp;list=UU9hQvMjzSxurMirYDgOMezw" target="_blank">Wireless Emergency Alerts - Espa&ntilde;ol</a><br />
+						Con una alerta de sonido y vibraci&oacute;n Alertas Inal&aacute;mbricas de Emergencia te mantienen al tanto donde est&eacute;s.</span></span></p>
+						</td>
+					</tr>
+				</tbody>
+			</table>
+			</td>
+		</tr>
+	</tbody>
+</table>
+
+<h2><strong>Frequently Asked Questions</strong>&nbsp;</h2>
+
+<ol>
+	<li><strong>What are WEA messages?</strong><!--<a href="/images/wrn/2019_WEA_Messages_Originated_by_NWS.png"><img alt="Wireless Emergency Alerts (WEA) are emergency messages" src="/images/wrn/2019_WEA_Messages_Originated_by_NWS.png" style="width: 400px; float: right; margin-left: 5px; margin-right: 5px;" /></a>--><br />
+	Wireless Emergency Alerts (WEA) are emergency messages sent by authorized government alerting authorities through your mobile carrier. Government partners include local and state public safety agencies, FEMA, the FCC, the Department of Homeland Security, and the National Weather Service. No signup is required! Alerts are sent automatically to WEA-capable phones during an emergency.<br />
+	&nbsp;</li>
+	<li><strong>Why is this important to me?</strong><br />
+	Alerts received at the right time can help keep you safe during an emergency. With WEA, alerts can be sent to your mobile device when you may be in harm&#39;s way, without need to download an app or subscribe to a service.<br />
+	&nbsp;</li>
+	<li><strong>What types of alerts will I receive?</strong>
+	<ul>
+		<li>Extreme Weather and Hydrologic Warnings</li>
+		<li>Local emergencies requiring evacuation or immediate action</li>
+		<li>AMBER Alerts</li>
+		<li>Blue Alerts</li>
+		<li>Presidential Alerts during a national emergency</li>
+	</ul>
+	</li>
+	<li><strong>What does a WEA message look like?</strong><br />
+	WEA will look like a text message. The WEA message will typically show the type and time of the alert, any action you should take, and the agency issuing the alert. The length and language of the message received on a particular device will be dependent on the wireless network and the language setting of the device. Messages will be up to 360 characters on 4G LTE networks and beyond. WEA message length will be a maximum of 90 characters on 3G and earlier networks. Please see the current <a href="https://www.weather.gov/wrn/wea360">NWS WEA messages in English and Spanish.</a><br />
+	<br />
+	<!--<a href="/images/wrn/wea_alert.png"><img alt="WEA message look like" src="/images/wrn/wea_alert.png" style="width: 292px; height: 128px;" /></a><br />--> &nbsp;
+	<table align="right" border="0" cellpadding="5" width="146">
+		<tbody>
+			<tr>
+				<td><a href="/images/wrn/WEA-examples-2020.png"><img alt="Examples of Wireless Emergency Alerts in English and Spanish." src="/images/wrn/WEA-examples-2020.png" style="width: 200px;" /></a><br />
+				<span style="color:#808080;"><span class="byline">Examples of Wireless Emergency Alerts in English and Spanish.</span></span></td>
+			</tr>
+		</tbody>
+	</table>
+	</li>
+	<li><strong>How will I know the difference between WEA and a regular text message?</strong><br />
+	WEA messages include a special tone and vibration, both repeated twice.<br />
+	&nbsp;</li>
+	<li><strong>What types of WEA messages will the National Weather Service send?</strong><br />
+	Warnings for Tsunamis <a href="/media/wrn/WEATsunamiFactSheet.pdf">(see Fact Sheet)</a>, Tornado, Severe Thunderstorm (only when the damage threat is <a href="https://www.weather.gov/news/072221-svr-wea">destructive</a>), Flash Flood (only when the damage threat is <a href="https://www.noaa.gov/media-release/flash-flood-warnings-now-issued-in-easy-to-read-format">considerable or catastrophic</a>), Hurricane, Typhoon, Storm Surge, Extreme Wind, Dust Storm and <a href="https://youtu.be/QrapQv8DPvY">Snow Squall</a>.<br />
+	&nbsp;</li>
+	<li><strong>What should I do when I receive a WEA message?</strong><br />
+	Follow any action advised by the emergency message. Seek more details from your favorite TV or radio station, NOAA Weather Radio, news website, desktop application, mobile application, or other trusted source of information.<br />
+	&nbsp;</li>
+	<li><strong>Will I receive a WEA message if I&#39;m visiting an area where I don&#39;t live, or outside the area where my phone is registered?</strong><br />
+	Yes, if you have a WEA-capable phone and your wireless carrier participates in the program. For information about which mobile devices are WEA-capable and carrier participation, please visit:&nbsp;<a href="http://www.ctia.org/consumer-resources/wireless-emergency-alerts">http://www.ctia.org/consumer-resources/wireless-emergency-alerts</a>&nbsp;or contact your wireless carrier.<br />
+	&nbsp;</li>
+	<li><strong>What if I travel into a threat area after a WEA message is already sent?</strong><br />
+	If you travel into a threat area after an alert is first sent, your WEA-capable device will receive the message when you enter the area.<br />
+	&nbsp;</li>
+	<li><strong>Does my cell phone have all WEA capabilities?</strong><br />
+	Many wireless devices available since 2012 support the ability to receive and present a Wireless Emergency Alert (WEA). As WEA has been enhanced with new features, wireless devices can support WEA 1.0, 2.0 or 3.0. Some of the features supported for each WEA version include:
+	<ul>
+		<li>WEA 1.0 supports alerts up to 90 characters in length and only in English.</li>
+		<li>WEA 2.0 supports alerts up to 360 characters in length and Spanish alerts, so long as the alerting authority transmits in Spanish. Device settings may determine whether English or Spanish alerts are displayed.</li>
+		<li>WEA 3.0 can support geographical targeting accuracy of 0.1 mile (1/10 mile). WEA 1.0 and 2.0 devices, and in some cases 3.0 devices, cannot support this enhanced geographic targeting. In cases where WEA 3.0 is not supported, the alert may be presented, but may not be within 0.1 mile accuracy.</li>
+	</ul>
+	For more information about WEA, please visit the <a href="https://www.fema.gov/frequently-asked-questions-wireless-emergency-alerts">Federal Emergency Management Agency</a> (FEMA), <a href="https://www.fcc.gov/consumers/guides/wireless-emergency-alerts-wea">Federal Communications Commission</a> or <a href="https://www.ctia.org/consumer-resources/wireless-emergency-alerts">CTIA</a>. For more information about your wireless device and WEA, please visit the website of the device manufacturer or your wireless provider.<br />
+	&nbsp;</li>
+	<li><strong>Is this the same service public safety agencies have asked the public to register for?</strong><br />
+	No, but they are complementary. Local agencies may have asked you to sign up to receive telephone calls, text messages, or emails. Those messages often include specific details about a critical event. WEA are very short messages designed to get your attention in an emergency situation. They may not give all the details you receive from other notification services.<br />
+	&nbsp;</li>
+	<li><strong>Will I be charged for receiving WEA messages?</strong><br />
+	No. This service is offered for free by wireless carriers. WEA messages will not count towards texting limits on your wireless plan.<br />
+	&nbsp;</li>
+	<li><strong>Does WEA know where I am? Is it tracking me?</strong><br />
+	No. WEA uses radio technology to broadcast the alert from cell towers to mobile devices in the area of the threat. Therefore, WEA doesn&rsquo;t know exactly who is tuned in.<br />
+	&nbsp;</li>
+	<li><strong>Will a WEA message interrupt my phone conversations?</strong><br />
+	No, the alert will not interrupt your call.<br />
+	&nbsp;</li>
+	<li><strong>How often will I receive WEA messages?</strong><br />
+	You may receive frequent WEA messages during an emergency. Message frequency depends on the number of imminent threats to life or property in your area.<br />
+	&nbsp;</li>
+	<li><strong>If, during an emergency, I can&#39;t make or receive calls or text messages due to network congestion, will I still be able to receive a WEA message?</strong><br />
+	Yes, WEA messages are not affected by network congestion.<br />
+	&nbsp;</li>
+	<li><strong>What if I don&#39;t want to receive WEA messages?</strong><br />
+	You can opt-out of receiving WEA messages for imminent threats and AMBER alerts, but not for Presidential messages. To opt out, please refer to instructions from your wireless carrier or visit <a href="http://www.ctia.org/consumer-resources/wireless-emergency-alerts">http://www.ctia.org/consumer-resources/wireless-emergency-alerts</a> for more information.<br />
+	&nbsp;</li>
+	<li>
+	<p><strong>Why did I receive an alert when there was no warning in effect for my location?</strong><br />
+	WEA messages are broadcast using radio-like technology from cell towers in, and sometimes around, the actual warning area. If your device is not capable of WEA 3.0 (see item #10 above), an alert can reach cell phones outside of the actual warning area depending on the broadcast range of the cell towers which broadcast the alert.</p>
+	</li>
+	<li>
+	<p><strong>How will I receive alerts if I don&#39;t have a WEA-capable device?</strong><br />
+	WEA is one of many ways you can receive emergency notifications. Other sources include <a href="https://www.weather.gov/nwr/">NOAA Weather Radio</a>, news media coverage, the <a href="https://www.fcc.gov/emergency-alert-system">Emergency Alert System</a> on radio and TV broadcasts, desktop applications, mobile applications, and other alerting methods offered by local and state public safety agencies.</p>
+	</li>
+	<li>
+	<p><strong>How does the NWS activate a Wireless Emergency Alert on my cell phone? </strong><br />
+	The NWS pushes our suite of warnings, advisories, and watches to a national collection point called the <a href="http://www.fema.gov/integrated-public-alert-warning-system">Integrated Public Alert and Warning System (IPAWS)</a>. The NWS specially marks our most critical NWS alerts for WEA distribution, so that when they reach IPAWS, they are pushed to commercial wireless carriers who broadcast the alert from cell towers in the threat area to your cell phone. IPAWS also serves as collection point for non-weather alerts, such as civil and child abduction emergency messages which are issued by other emergency authorities. Once an alert is in IPAWS, the alert may be made available through a variety of channels for further distribution, such as broadcast over television/radio stations, sirens, display on highway signs, desktop and mobile alert software application, and the Wireless Emergency Alert system.<br />
+	<br />
+	<br />
+	<a href="/media/wrn/WEA-factsheet-2021-final.pdf">WEA Factsheet (PDF)</a> - Download a factsheet on Wireless Emergency Alerts.</p>
+	</li>
+</ol>
+
+</div>
+</div>
+<div style="clear:both"></div>
+                        </div>
+  
+                    </div><!-- end of <div class="partial-width-borderbottom"> -->
+                </div><!-- <div class="full-width-border"> -->
+
+                <div class="partial-width-borderbottom feature-block">
+                    <!-- area for features, frontpage thumbs, and custom page -->
+                    
+                    
+                </div><!-- end of <div class="partial-width-borderbottom feature-block"> -->
+
+                <div class="full-width-first">
+                    
+                </div>
+
+
+                <div style="clear:both;"></div>
+
+            </div><!-- <div class="center-content"> -->
+
+        </div><!-- end of <div class="center"> -->
+
+        <!-- sitemap area -->
+        <div class="footer">
+            
+        </div><!-- end of <div class="footer"> -->
+
+        <!-- legal footer area -->
+        <div class="footer-legal">
+            <div class="footer-legal">
+    <div class="footer-legal-content">
+
+        <div class="one-sixth-first" id="footer_legal_gov">
+            <a href="http://www.usa.gov"><img src="/bundles/templating/images/footer/usa_gov.png" alt="usa.gov" width="110" height="30" /></a>
+        </div>
+
+        <div class="one-half-first" id="footer_legal_info">
+            <p>
+                <a href="http://www.commerce.gov">US Dept of Commerce</a><br />
+                <a href="http://www.noaa.gov">National Oceanic and Atmospheric Administration</a><br />
+                <a href="https://www.weather.gov">National Weather Service</a><br />
+                Weather-Ready Nation<br />                1325 East West Highway<br />
+                                Silver Spring, MD 20910
+                <br /><br />
+                <br /><a href="https://www.weather.gov/wrn/contact">Comments? Questions? Please Contact Us.</a>
+            </p>
+        </div>
+
+        <div class="one-third-last" id="footer_required_links">
+            <div class="div-half">
+                <a href="https://www.weather.gov/disclaimer">Disclaimer</a><br />
+                <a href="http://www.cio.noaa.gov/services_programs/info_quality.html">Information Quality</a><br />
+                <a href="https://www.weather.gov/help">Help</a><br />
+                <a href="/glossary">Glossary</a>
+            </div>
+
+            <div class="div-half">
+                <a href="https://www.weather.gov/privacy">Privacy Policy</a><br />
+                <a href="https://www.noaa.gov/foia-freedom-of-information-act">Freedom of Information Act (FOIA)</a><br />
+                <a href="https://www.weather.gov/about">About Us</a><br />
+                <a href="https://www.weather.gov/careers">Career Opportunities</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+        </div><!-- end of <div class="footer-legal"> -->
+
+        <script type="text/javascript" src="//www.weather.gov/js/govshutdown.js"></script>
+    </body>
+</html>

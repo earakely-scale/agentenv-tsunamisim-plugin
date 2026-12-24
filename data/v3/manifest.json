@@ -119,6 +119,230 @@
    "source_url": "generated",
    "licence": "our own file (python -m tsunamisim_v3.heldout --run-label run0)",
    "redistributable": true
+  },
+  {
+   "path": "data/v3/sources/m1/fdma/fdma_kamchatka2025_report02.pdf",
+   "sha256": "9179059595456ffa87891b0da9e8e97a71e0f73eaee0d9d034371f65d9b60b11",
+   "bytes": 81699,
+   "description": "FDMA situation report 第2報 on the 2025-07-30 Kamchatka tsunami (people and municipalities under 避難指示)",
+   "source_url": "https://www.fdma.go.jp/disaster/info/items/20250730kamutyatukatunami1.pdf",
+   "licence": "FDMA site, 著作権について (https://www.fdma.go.jp/about/others/post3.html): 'コンテンツ…の著作権は、特記されていない限り消防庁に帰属し、権利表記の記載がない限り「公共データ利用規約（第1.0版）」（PDL1.0）が適用されています。' PDL1.0, compatible with CC BY 4.0; attribution: 消防庁「カムチャツカ半島付近の地震に伴う津波による被害及び消防機関等の対応状況」.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/fdma/fdma_kamchatka2025_report03.pdf",
+   "sha256": "59588200993d8bd44de8584d4e155b5b4f1072f9e375546bc92299c86468f62b",
+   "bytes": 94423,
+   "description": "FDMA situation report 第3報 on the 2025-07-30 Kamchatka tsunami (people and municipalities under 避難指示)",
+   "source_url": "https://www.fdma.go.jp/disaster/info/items/20250730kamutyatukatunami3.pdf",
+   "licence": "FDMA site, 著作権について (https://www.fdma.go.jp/about/others/post3.html): 'コンテンツ…の著作権は、特記されていない限り消防庁に帰属し、権利表記の記載がない限り「公共データ利用規約（第1.0版）」（PDL1.0）が適用されています。' PDL1.0, compatible with CC BY 4.0; attribution: 消防庁「カムチャツカ半島付近の地震に伴う津波による被害及び消防機関等の対応状況」.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/fdma/fdma_kamchatka2025_report04.pdf",
+   "sha256": "0d0a9c9e8c5b83e85443a011eb82200213f8350ace39e7383e2e30cb45664e56",
+   "bytes": 100615,
+   "description": "FDMA situation report 第4報 on the 2025-07-30 Kamchatka tsunami (people and municipalities under 避難指示)",
+   "source_url": "https://www.fdma.go.jp/disaster/info/items/20250730kamutyatukatunami4.pdf",
+   "licence": "FDMA site, 著作権について (https://www.fdma.go.jp/about/others/post3.html): 'コンテンツ…の著作権は、特記されていない限り消防庁に帰属し、権利表記の記載がない限り「公共データ利用規約（第1.0版）」（PDL1.0）が適用されています。' PDL1.0, compatible with CC BY 4.0; attribution: 消防庁「カムチャツカ半島付近の地震に伴う津波による被害及び消防機関等の対応状況」.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/fdma/fdma_kamchatka2025_report05.pdf",
+   "sha256": "3d5ef7026e8e12a37965be8d8c0edd7a8a6cfce012931a080d2ba12424fa1a3d",
+   "bytes": 101981,
+   "description": "FDMA situation report 第5報 on the 2025-07-30 Kamchatka tsunami (people and municipalities under 避難指示)",
+   "source_url": "https://www.fdma.go.jp/disaster/info/items/20250730kamutyatukatunami5.pdf",
+   "licence": "FDMA site, 著作権について (https://www.fdma.go.jp/about/others/post3.html): 'コンテンツ…の著作権は、特記されていない限り消防庁に帰属し、権利表記の記載がない限り「公共データ利用規約（第1.0版）」（PDL1.0）が適用されています。' PDL1.0, compatible with CC BY 4.0; attribution: 消防庁「カムチャツカ半島付近の地震に伴う津波による被害及び消防機関等の対応状況」.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/fdma/fdma_kamchatka2025_report06.pdf",
+   "sha256": "6f9b3dc03f2c0bf3b0a26c8d17b01c3408053679db364d68eff808fceea18c48",
+   "bytes": 190072,
+   "description": "FDMA situation report 第6報 on the 2025-07-30 Kamchatka tsunami (people and municipalities under 避難指示)",
+   "source_url": "https://www.fdma.go.jp/disaster/info/items/20250730kamutyatukatunami6.pdf",
+   "licence": "FDMA site, 著作権について (https://www.fdma.go.jp/about/others/post3.html): 'コンテンツ…の著作権は、特記されていない限り消防庁に帰属し、権利表記の記載がない限り「公共データ利用規約（第1.0版）」（PDL1.0）が適用されています。' PDL1.0, compatible with CC BY 4.0; attribution: 消防庁「カムチャツカ半島付近の地震に伴う津波による被害及び消防機関等の対応状況」.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/fdma/fdma_kamchatka2025_report07.pdf",
+   "sha256": "7c2441888b5fbbcab7f2cc537a8acce5220fe6f0d2babf4716f96d1e7006408c",
+   "bytes": 103590,
+   "description": "FDMA situation report 第7報 on the 2025-07-30 Kamchatka tsunami (people and municipalities under 避難指示)",
+   "source_url": "https://www.fdma.go.jp/disaster/info/items/20250730kamutyatukatunami7.pdf",
+   "licence": "FDMA site, 著作権について (https://www.fdma.go.jp/about/others/post3.html): 'コンテンツ…の著作権は、特記されていない限り消防庁に帰属し、権利表記の記載がない限り「公共データ利用規約（第1.0版）」（PDL1.0）が適用されています。' PDL1.0, compatible with CC BY 4.0; attribution: 消防庁「カムチャツカ半島付近の地震に伴う津波による被害及び消防機関等の対応状況」.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/fdma/fdma_kamchatka2025_report08.pdf",
+   "sha256": "13f7a73b60c69800e3f10b0941ed738fed90ad1c4246bb98df8bcfe4275ded20",
+   "bytes": 123730,
+   "description": "FDMA situation report 第8報 on the 2025-07-30 Kamchatka tsunami (people and municipalities under 避難指示)",
+   "source_url": "https://www.fdma.go.jp/disaster/info/items/20250730kamutyatukatunami8.pdf",
+   "licence": "FDMA site, 著作権について (https://www.fdma.go.jp/about/others/post3.html): 'コンテンツ…の著作権は、特記されていない限り消防庁に帰属し、権利表記の記載がない限り「公共データ利用規約（第1.0版）」（PDL1.0）が適用されています。' PDL1.0, compatible with CC BY 4.0; attribution: 消防庁「カムチャツカ半島付近の地震に伴う津波による被害及び消防機関等の対応状況」.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/fdma/fdma_kamchatka2025_report09.pdf",
+   "sha256": "2642fc3359b7d5de396f1d1cacc48728464e9da418168fda4403b74abc5e2f4c",
+   "bytes": 217477,
+   "description": "FDMA situation report 第9報 on the 2025-07-30 Kamchatka tsunami (people and municipalities under 避難指示)",
+   "source_url": "https://www.fdma.go.jp/disaster/info/items/20250730kamutyatukatunami9.pdf",
+   "licence": "FDMA site, 著作権について (https://www.fdma.go.jp/about/others/post3.html): 'コンテンツ…の著作権は、特記されていない限り消防庁に帰属し、権利表記の記載がない限り「公共データ利用規約（第1.0版）」（PDL1.0）が適用されています。' PDL1.0, compatible with CC BY 4.0; attribution: 消防庁「カムチャツカ半島付近の地震に伴う津波による被害及び消防機関等の対応状況」.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/fdma/fdma_kamchatka2025_report10.pdf",
+   "sha256": "a8c8c26a4c84052c3a8451d64ebff050be2c20d451c1531af53ee3dea6a9b543",
+   "bytes": 211087,
+   "description": "FDMA situation report 第10報 on the 2025-07-30 Kamchatka tsunami (people and municipalities under 避難指示)",
+   "source_url": "https://www.fdma.go.jp/disaster/info/items/20250730kamutyatukatunami10.pdf",
+   "licence": "FDMA site, 著作権について (https://www.fdma.go.jp/about/others/post3.html): 'コンテンツ…の著作権は、特記されていない限り消防庁に帰属し、権利表記の記載がない限り「公共データ利用規約（第1.0版）」（PDL1.0）が適用されています。' PDL1.0, compatible with CC BY 4.0; attribution: 消防庁「カムチャツカ半島付近の地震に伴う津波による被害及び消防機関等の対応状況」.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/fdma/fdma_kamchatka2025_report11.pdf",
+   "sha256": "2b5dde79afd59071e7a4d6b48735f738f2757c253534abff49b3e14c0d3f0d1e",
+   "bytes": 208489,
+   "description": "FDMA situation report 第11報 on the 2025-07-30 Kamchatka tsunami (people and municipalities under 避難指示)",
+   "source_url": "https://www.fdma.go.jp/disaster/info/items/20250730kamutyatukatunami11.pdf",
+   "licence": "FDMA site, 著作権について (https://www.fdma.go.jp/about/others/post3.html): 'コンテンツ…の著作権は、特記されていない限り消防庁に帰属し、権利表記の記載がない限り「公共データ利用規約（第1.0版）」（PDL1.0）が適用されています。' PDL1.0, compatible with CC BY 4.0; attribution: 消防庁「カムチャツカ半島付近の地震に伴う津波による被害及び消防機関等の対応状況」.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/fdma/fdma_kamchatka2025_report12.pdf",
+   "sha256": "9c396680d80fb3935596af8f3ddcf86b5aed466b827cac0c55416e0b15f20af9",
+   "bytes": 196880,
+   "description": "FDMA situation report 第12報 on the 2025-07-30 Kamchatka tsunami (people and municipalities under 避難指示)",
+   "source_url": "https://www.fdma.go.jp/disaster/info/items/20250730kamutyatukatunami12.pdf",
+   "licence": "FDMA site, 著作権について (https://www.fdma.go.jp/about/others/post3.html): 'コンテンツ…の著作権は、特記されていない限り消防庁に帰属し、権利表記の記載がない限り「公共データ利用規約（第1.0版）」（PDL1.0）が適用されています。' PDL1.0, compatible with CC BY 4.0; attribution: 消防庁「カムチャツカ半島付近の地震に伴う津波による被害及び消防機関等の対応状況」.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/cao/cao_dai2kai_shiryo2.pdf",
+   "sha256": "338c1744c7099ee798e33c0af58015d6dbb0084a18cb5ddb0362fb08d9103131",
+   "bytes": 1046950,
+   "description": "Cabinet Office council material on evacuation information after the 2025 Kamchatka warning: municipal questionnaire (248 municipalities), order areas by level, L-Alert issue and lifting lags (municipal.py)",
+   "source_url": "https://www.bousai.go.jp/jishin/syuto/saigai_kitaku/pdf/dai2kai/shiryo2.pdf",
+   "licence": "www.bousai.go.jp (now the National Disaster Management Agency site): the site notice (https://www.bousai.go.jp/notice.html) covers links ('リンク設定は、自由です') and disclaimers and states no reuse licence. redistribution not permitted by the source's terms; included at the maintainer's decision of 2026-12-20. Removed on request of the rights holder.",
+   "redistributable": false,
+   "retrieved": "2026-12-23",
+   "removal_on_request": true
+  },
+  {
+   "path": "data/v3/sources/m1/cao/cao_r7_2shiryo3.pdf",
+   "sha256": "c3bab8e8a746b3c0915f0b6eb49fe9b8da03b822fcb03b8b4a59a880a8f661cb",
+   "bytes": 2732771,
+   "description": "Cabinet Office, 大規模地震防災対策推進検討会 第2回 公表資料3 (2025-10-30): JMA product times by prefecture (shingu2025 scenario)",
+   "source_url": "https://www.bousai.go.jp/jishin/pdf/r7_2shiryo3.pdf",
+   "licence": "www.bousai.go.jp (now the National Disaster Management Agency site): the site notice (https://www.bousai.go.jp/notice.html) covers links ('リンク設定は、自由です') and disclaimers and states no reuse licence. redistribution not permitted by the source's terms; included at the maintainer's decision of 2026-12-20. Removed on request of the rights holder.",
+   "redistributable": false,
+   "retrieved": "2026-12-23",
+   "removal_on_request": true
+  },
+  {
+   "path": "data/v3/sources/m1/grammar/jma_tsunamiinfo.html",
+   "sha256": "6c67a3a8805316ca98ed3799987182e7cdbe6c60b39d38506eb739b07f4d60c8",
+   "bytes": 25298,
+   "description": "JMA: 津波警報・注意報、津波情報、津波予報について (bands, word forms)",
+   "source_url": "https://www.jma.go.jp/jma/kishou/know/jishin/joho/tsunamiinfo.html",
+   "licence": "JMA site terms (https://www.jma.go.jp/jma/kishou/info/coment.html): 公共データ利用規約（第1.0版）(PDL1.0), compatible with CC BY 4.0; attribution: 出典：気象庁ホームページ.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/grammar/jma_press_20211012kinsoku.html",
+   "sha256": "82dbd14c2a89f1b6e096c251b1568150ae892deaec5b8999fe67f1631c8dca1b",
+   "bytes": 15259,
+   "description": "JMA press release 2021-10-12: cell broadcast of 津波警報等 (大津波警報、津波警報)",
+   "source_url": "https://www.jma.go.jp/jma/press/2110/12a/20211012kinsoku.html",
+   "licence": "JMA site terms (https://www.jma.go.jp/jma/kishou/info/coment.html): 公共データ利用規約（第1.0版）(PDL1.0), compatible with CC BY 4.0; attribution: 出典：気象庁ホームページ.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/grammar/jma_terms_coment.html",
+   "sha256": "ff2b45042e6207053d8f6aa617656aa6a144e462db138f0b8138de6eefbeff48",
+   "bytes": 23377,
+   "description": "JMA site terms (PDL1.0)",
+   "source_url": "https://www.jma.go.jp/jma/kishou/info/coment.html",
+   "licence": "JMA site terms (https://www.jma.go.jp/jma/kishou/info/coment.html): 公共データ利用規約（第1.0版）(PDL1.0), compatible with CC BY 4.0; attribution: 出典：気象庁ホームページ.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/grammar/nws_wea.html",
+   "sha256": "4275fda9541127603bdd7a3d554db694a89f887408240c9c187d094e4a3c7b2b",
+   "bytes": 39682,
+   "description": "NWS: Wireless Emergency Alerts (tsunami warnings only)",
+   "source_url": "https://www.weather.gov/wrn/wea",
+   "licence": "US federal government work (NOAA National Weather Service), not subject to copyright in the US (17 U.S.C. 105); weather.gov disclaimer: information on government servers is in the public domain unless annotated otherwise.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/grammar/nws_tsunami_alerts.html",
+   "sha256": "11529165ffa041ba1ddf6b9929fa90f6e9ca5a2d7658d448b38a69a6bb188ff1",
+   "bytes": 27893,
+   "description": "NWS: tsunami alert levels (warning, advisory, watch, statement)",
+   "source_url": "https://www.weather.gov/safety/tsunami-alerts",
+   "licence": "US federal government work (NOAA National Weather Service), not subject to copyright in the US (17 U.S.C. 105); weather.gov disclaimer: information on government servers is in the public domain unless annotated otherwise.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/grammar/tsunamigov_message_definitions.html",
+   "sha256": "bd0356ef6a289f71f76a6d0fc0a070d0db1909f715e321a14fe400bfed256b70",
+   "bytes": 28947,
+   "description": "tsunami.gov: message definitions",
+   "source_url": "https://www.tsunami.gov/?page=message_definitions",
+   "licence": "US federal government work (NOAA National Weather Service), not subject to copyright in the US (17 U.S.C. 105); weather.gov disclaimer: information on government servers is in the public domain unless annotated otherwise.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/grammar/au_tsunami_keiho.html",
+   "sha256": "4d23b06954bf1a0932bbdac34decb9162b83e4d8d5e44965ae965d30e91f8c79",
+   "bytes": 123618,
+   "description": "au (KDDI): 緊急速報メール 津波警報: no cell broadcast for advisories, updates or cancellations",
+   "source_url": "https://www.au.com/mobile/anti-disaster/kinkyu-sokuho/tsunami-keiho/",
+   "licence": "KDDI site policy (https://www.kddi.com/terms/sitepolicy/), 著作権・商標: '当社ウェブサイトに掲載されている文章…その他のすべての情報は、当社または第三者が著作権を有しております。個人的な利用など著作権法によって認められる場合を除き、著作権者の事前の許可なく、これらの情報を利用（複製、改変、配布、公衆送信などを含みます。）することはできません。' redistribution not permitted by the source's terms; included at the maintainer's decision of 2026-12-20. Removed on request of the rights holder.",
+   "redistributable": false,
+   "retrieved": "2026-12-23",
+   "removal_on_request": true
+  },
+  {
+   "path": "data/v3/sources/m1/grammar/kddi_sitepolicy.html",
+   "sha256": "fa14ee6888f5242eca143d92fc869267f7c6a0b21f4e5ec7f7b60a51e4d11700",
+   "bytes": 12147,
+   "description": "KDDI site policy (the terms quoted for the au page)",
+   "source_url": "https://www.kddi.com/terms/sitepolicy/",
+   "licence": "KDDI site policy (https://www.kddi.com/terms/sitepolicy/), 著作権・商標: '当社ウェブサイトに掲載されている文章…その他のすべての情報は、当社または第三者が著作権を有しております。個人的な利用など著作権法によって認められる場合を除き、著作権者の事前の許可なく、これらの情報を利用（複製、改変、配布、公衆送信などを含みます。）することはできません。' redistribution not permitted by the source's terms; included at the maintainer's decision of 2026-12-20. Removed on request of the rights holder.",
+   "redistributable": false,
+   "retrieved": "2026-12-23",
+   "removal_on_request": true
+  },
+  {
+   "path": "data/v3/sources/m1/fdma/fdma_terms_post3.html",
+   "sha256": "6850429bb4c657dbd668eb9874ec63a6a2c7663fe7e65425c0152fc1c931f49d",
+   "bytes": 31964,
+   "description": "FDMA site terms (PDL1.0)",
+   "source_url": "https://www.fdma.go.jp/about/others/post3.html",
+   "licence": "FDMA site, 著作権について (https://www.fdma.go.jp/about/others/post3.html): 'コンテンツ…の著作権は、特記されていない限り消防庁に帰属し、権利表記の記載がない限り「公共データ利用規約（第1.0版）」（PDL1.0）が適用されています。' PDL1.0, compatible with CC BY 4.0; attribution: 消防庁「カムチャツカ半島付近の地震に伴う津波による被害及び消防機関等の対応状況」.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
   }
  ],
  "raw_sources": [

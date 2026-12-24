@@ -1,0 +1,25 @@
+{
+ "id": "v3b1_facts",
+ "role": "facts of the two calibration scenarios used by the v3b-1 model (municipal-1 order rule, M2 covariates); read by calibrate.py --model v3b-1",
+ "scenarios": {
+  "sanriku2026": {
+   "w_std": 0.318486,
+   "w_std_source": "data/v1/zones.json JP-SANRIKU E2 / E3 (decision D2: standard zone 110,000 of the maximum-class zone's 345,384 residents) [A]: the survey's in-zone respondents (inside the hazard-map inundation zone of Hokkaido, Aomori and Iwate) are taken to mix the two strata as JP-SANRIKU's residents do",
+   "order_times": null,
+   "order_times_note": "not in the survey; the zone's issue lag (10 min [A], scenario file) applies"
+  },
+  "shingu2025": {
+   "w_std": 0.322581,
+   "w_std_source": "data/v1/zones.json JP-KII E2 / E3 (110,000 of 341,000) [A]: the survey's 'inside' respondents are inside the Nankai Trough hazard map (maximum class)",
+   "order_times": [
+    [
+     146.133,
+     2
+    ]
+   ],
+   "order_times_source": "Shingu City's evacuation order at 10:51 JST (Hasegawa and Takabatake 2026, section 2.1; data/v3/tuning/shingu2025.json event.products), origin 08:24:52 JST: 146.133 min, at warning level (warning 09:40 JST)"
+  }
+ },
+ "chile2010_w_std": 0.318486,
+ "chile2010_w_std_note": "level 3 orders cover both strata (municipal.AREA_STD[3] = AREA_EXT[3] = 1), so g_3 = cover_3 whatever this share is"
+}
