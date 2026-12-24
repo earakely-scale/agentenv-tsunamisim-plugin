@@ -486,14 +486,16 @@ class StationInt:
         self.st0 = sts[0]
         self.key = O.station_key(sts[0])
         self.seq = O.disc_sequence(sts, origin)
-        # the tide error alone through the station's innovations (v2-oracle-0.6, DARTs), and the pair budgets scaled
+        # the tide error alone through the station's innovations (v2-oracle-0.6, DARTs; a noise-fix candidate's
+        # gauges, with their mixture), and the pair budgets scaled
         # by the state's size (the filter's memory goes as pairs x states^2): the blocks and residual minutes, plus
         # the static five and the level minutes
         self.te, self.pair_scale = None, 1.0
         if self.seq is not None and "te" in self.seq:
             t = self.seq["te"]
+            mx = (self.seq["mix_lam"], self.seq["mix_logw"]) if "mix_lam" in self.seq else None
             self.te = Dz.te_reference(self.seq["lags_k"], self.seq["coef"], self.seq["u"], self.seq["sigma"],
-                                      int(t["k_end"]), t["p0"], float(t["q"]))
+                                      int(t["k_end"]), t["p0"], float(t["q"]), mix=mx)
             nl = int(self.seq["lags_k"].shape[1])
             ns0 = 2 * Dz.window_size(self.seq["lags_k"]) + (nl * p.xi_dim if p.residual_on() else 0)
             self.pair_scale = (ns0 / (ns0 + Dz.TE_STATIC + nl)) ** 2

@@ -85,20 +85,42 @@ GAUGE_MIX_PATH = Path(__file__).resolve().parents[2] / "data" / "v2" / "realdays
 
 def gauge_mix_params(path: str | Path | None = None) -> dict:
     """The gauge noise mixture (``scripts/v2_fit_gauge_mix.py``'s output): lam [K], w_pre [K], bands_min [B],
-    classes_f5 [C], and per gauge (``gauges``, else ``pooled``) w_post [C, B, K]; the file's version and sha256."""
+    classes_f5 [C], and per gauge (``gauges``, else ``pooled``) w_post [C, B, K]; the file's version and sha256.
+    A noise-fix candidate's file (docs/v2/oracle.md, "The gauge noise fix") also carries ``ar`` (the AR order rule,
+    ``gauge_ar_order``) and ``te`` (the gauge tide-error parameters, ``gauge_tide_error``); 0.8's has neither."""
     raw = Path(path or GAUGE_MIX_PATH).read_bytes()
     d = json.loads(raw)
-    return {"version": d["version"], "sha256": hashlib.sha256(raw).hexdigest(), "lam": d["lam"], "w_pre": d["w_pre"], "bands_min": d["bands_min"],
-            "classes_f5": d["classes_f5"], "pooled": d["pooled"], "gauges": d["gauges"]}
+    out = {"version": d["version"], "sha256": hashlib.sha256(raw).hexdigest(), "lam": d["lam"], "w_pre": d["w_pre"],
+           "bands_min": d["bands_min"], "classes_f5": d["classes_f5"], "pooled": d["pooled"], "gauges": d["gauges"]}
+    for k in ("ar", "te"):
+        if d.get(k):
+            out[k] = d[k]
+    return out
 
 
 def gauge_mix_of(gm: dict | None, gauge_id: str) -> dict | None:
-    """One gauge's mixture (its own post-origin weights, else the pooled ones) from ``gauge_mix_params``."""
+    """One gauge's mixture (its own post-origin weights, else the pooled ones) from ``gauge_mix_params``, with the
+    file's AR order rule and tide-error parameters where it has them."""
     if gm is None:
         return None
     g = gm["gauges"].get(gauge_id) or gm["pooled"]
-    return {"lam": gm["lam"], "w_pre": gm["w_pre"], "bands_min": gm["bands_min"], "classes_f5": gm["classes_f5"],
-            "w_post": g["w_post"]}
+    out = {"lam": gm["lam"], "w_pre": gm["w_pre"], "bands_min": gm["bands_min"], "classes_f5": gm["classes_f5"],
+           "w_post": g["w_post"]}
+    for k in ("ar", "te"):
+        if gm.get(k):
+            out[k] = gm[k]
+    return out
+
+
+def gauge_ar_order(x: np.ndarray, ar: dict | None) -> int:
+    """The gauge AR order: AR_ORDER (v2-oracle-0.8) without a rule; ``{"order": "bic", "p_max": P}``: the order
+    ``realday.fit_ar_bic`` picks on the fit window (BIC on the exact Gaussian likelihood with gaps, orders 1 .. P;
+    decision 12's AR(p) test); ``{"order": p}``: p."""
+    if not ar:
+        return AR_ORDER
+    if ar.get("order") == "bic":
+        return int(R.fit_ar_bic(np.asarray(x, np.float64), int(ar.get("p_max", R.P_MAX_BIC)))["p"])
+    return int(ar["order"])
 
 
 def gauge_mix_terms(mx: dict | None, lags_k: np.ndarray) -> dict:
@@ -377,7 +399,8 @@ class Stream:
     scale_col: int | None = None # eps column of the gauge's site term (None: scale 1)
     f_g: float = 1.0             # the gauge's fixed site factor
     uplift: bool = False         # subtract the coseismic uplift G(0) (a bottom-pressure sensor rides the seafloor)
-    te: dict | None = None       # the tide error (v2-oracle-0.6, DARTs): {t_end, p0 [6], q, rrms, A_D, A_S}
+    te: dict | None = None       # the tide error (v2-oracle-0.6, DARTs; a noise-fix candidate's gauges):
+                                 # {t_end, p0 [6], q, rrms, A_D, A_S}
 
     def to_json(self) -> dict:
         return {"sid": self.sid, "kind": self.kind, "rkind": self.rkind, "row": self.row, "n": int(self.t.size),
@@ -753,11 +776,12 @@ def fit_noise(x: np.ndarray, kind: str, mix: dict | None = None) -> dict:
     fitted value). ``mix`` (v2-oracle-0.8, gauges: ``gauge_mix_of``): the AR fitted with scale-mixture innovations
     (``realday.fit_ar_mix`` with the in-sample weights), sigma the core sd; the record's class from the fraction f5 of
     its in-sample innovations beyond MIX_CLASS_Z sigma (``classes_f5``: each class's lower edge), and that class's
-    post-origin weights per lead band kept in the model."""
+    post-origin weights per lead band kept in the model. The mixture's ``ar`` rule sets the order
+    (``gauge_ar_order``; AR_ORDER without one)."""
     if mix is None:
         m = R.fit_ar(np.asarray(x, np.float64), AR_ORDER)
     else:
-        m = R.fit_ar_mix(np.asarray(x, np.float64), AR_ORDER, mix["lam"], mix["w_pre"])
+        m = R.fit_ar_mix(np.asarray(x, np.float64), gauge_ar_order(x, mix.get("ar")), mix["lam"], mix["w_pre"])
     sig = float(m["sigma"])
     m["sigma_fit"] = sig if math.isfinite(sig) else None
     m["sigma"] = max(sig, SIGMA_FLOOR_M[kind]) if math.isfinite(sig) else SIGMA_FLOOR_M[kind]
@@ -776,16 +800,40 @@ def gauge_stream(g, origin: float, horizon: float, row: int, scale_col: int | No
                  mix: dict | None = None) -> Stream | None:
     """A gauge (``tsunamisim_core.data.Gauge``) as a stream: residual raw - tide_agent; AR fitted on the 24 h before
     the origin; samples from origin - p steps to the horizon; a sample is visible from t + latency. ``mix``: the
-    gauge's noise mixture (v2-oracle-0.8; ``fit_noise``)."""
+    gauge's noise mixture (v2-oracle-0.8; ``fit_noise``), with a candidate's AR order rule and tide error
+    (``gauge_tide_error``) where its file has them."""
     t = g.t
     e = g.raw - g.tide
     fit = (t >= origin - GAUGE_FIT_S) & (t < origin)
     if np.isfinite(e[fit]).sum() < 5 * AR_ORDER + 5:
         return None
     model = fit_noise(e[fit], "gauge", mix)
-    use = (t >= origin - AR_ORDER * g.dt - 1e-6) & (t <= horizon)
+    use = (t >= origin - int(model["p"]) * g.dt - 1e-6) & (t <= horizon)
+    te = None
+    if mix is not None and mix.get("te"):
+        te = gauge_tide_error(t[fit], e[fit], np.asarray(g.tide, np.float64)[fit], origin, mix["te"])
     return Stream(sid=f"gauge:{g.gauge_id}", kind="gauge", rkind="gauge", row=row, t=t[use], e=e[use],
-                  release=(t + g.latency_s)[use], model=model, scale_col=scale_col, f_g=float(f_g))
+                  release=(t + g.latency_s)[use], model=model, scale_col=scale_col, f_g=float(f_g), te=te)
+
+
+def gauge_tide_error(t: np.ndarray, e: np.ndarray, tide: np.ndarray, origin: float, params: dict) -> dict | None:
+    """A gauge's tide error (decision 12C's state, docs/v2/realworld.md; the noise-fix candidates a and c) from its
+    fit window (t, residual e, the agent's tide): it starts at t_end = the origin, the end of the data the tide and
+    the AR are fitted on, as in decision 12C's gauge windows; rrms is the window's finite residual's rms about its
+    mean, A_D and A_S the tide's band amplitudes over the window (``realday.tide_band_amplitudes``); p0 and q by
+    ``realday.te_prior`` with the class parameters ``params``."""
+    ok = np.isfinite(e)
+    if not ok.any():
+        return None
+    f = e[ok]
+    rrms = float(np.sqrt(np.mean((f - f.mean()) ** 2)))
+    tk = np.isfinite(tide)
+    if tk.sum() < 6:
+        return None
+    A_D, A_S = R.tide_band_amplitudes((t[tk] - origin) / 3600.0, tide[tk])
+    p0, q = R.te_prior(params, A_D, A_S, rrms)
+    return {"t_end": float(origin), "p0": [float(v) for v in p0[0]], "q": float(q[0]), "rrms": rrms,
+            "A_D": float(A_D), "A_S": float(A_S)}
 
 
 def dart_tide(d, origin: float, known_at: float):
