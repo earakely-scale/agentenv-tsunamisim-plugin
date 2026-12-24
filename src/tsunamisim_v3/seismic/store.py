@@ -1,0 +1,286 @@
+"""The seismic Green's-function stores: node lookup, the elastic10 weights and the rotation to Z, N, E
+(docs/v3/seismic.md, "The W-phase store, v1"; docs/v3/seismic_likelihood.md, "The synthesis").
+
+A store is a depth x distance table of Pyrocko ``elastic10`` traces for a step moment at t = 0, in metres per N*m.
+The W-phase store v1 (``index.json`` of ``wstore_v1``) keeps one float32 file per source depth,
+``gf_dDDDkm.npy`` of shape [n_dist, 10, n_t]: distances ``dist0 + i * ddist`` degrees (5-90 every 0.1), n_t samples
+every ``dt`` seconds from the origin (7,200 at 1 s), depths 4-80 km every 1 km. A store whose traces start at a
+node-dependent sample (the vertical P-window store at 5 samples/s, P - 60 s to P + 600 s) gives ``i0`` per node:
+node (iz, ix)'s trace holds samples ``i0[iz, ix] ...`` of the store's lattice ``t0 + k * dt``.
+
+Synthesis for a moment tensor m6 = (mnn, mee, mdd, mne, mnd, med) [N*m] (NED, Pyrocko's order) at a receiver at
+azimuth a (source to receiver, degrees clockwise from north at the source) and back azimuth b (receiver to source)
+is index.json's formula (Pyrocko ``DiscretizedMTSource.make_weights``, elastic10):
+
+    f0 = mnn cos^2 a + mee sin^2 a + mne sin 2a      f3 = (mee - mnn) sin 2a / 2 + mne cos 2a
+    f1 = mnd cos a + med sin a                       f4 = med cos a - mnd sin a
+    f2 = mdd                                         f5 = mnn sin^2 a + mee cos^2 a - mne sin 2a
+    u_r = f0 G0 + f1 G1 + f2 G2 + f5 G8;  u_t = f3 G3 + f4 G4;  u_down = f0 G5 + f1 G6 + f2 G7 + f5 G9
+    g = b + 180:  u_n = cos g u_r - sin g u_t;  u_e = sin g u_r + cos g u_t;  u_z (up) = -u_down
+
+``tests/test_v3_seismic.py`` checks the weights against this formula; ``scripts/v3_seis_engine_check.py`` checks
+the synthesis against Pyrocko's LocalEngine on a box that has the fomosto store.
+
+**Node lookup** (``nodes``): "nearest" takes the nearest depth node and the nearest distance node (a tie goes to the
+larger index); "bilinear" weights the two bracketing nodes on each axis linearly. The generator and the oracle use
+the same lookup, so the choice does not touch the oracle's exactness; "nearest" is the default (at the W store's
+0.1 degree and 1 km spacing it moves a patch by at most 5.6 km and 0.5 km, small against a 25 km patch, and it does
+not smear phases the way a linear blend of two traces 0.6-3 s apart does at 1 s periods).
+
+**The P window** (``PWindow``): QSSP's traces carry numerical noise before the P wave (docs/v3/seismic.md, the
+shallow-store defect; wfix notes: offsets and a near-Nyquist oscillation from t = 0). Before use, every node trace
+has its mean over [tP - pre - base, tP - pre) removed and is multiplied by a window that is 0 before tP - pre and
+rises as a raised cosine to 1 at tP - pre + taper; tP is the node's first P arrival in the store's own model. Nothing
+physical arrives before P at 5-90 degrees, so this removes only the numerical part; it also makes every trace exactly
+0 before its window, which the synthesis and the likelihood use to skip work. The generator and the oracle apply the
+same window (``WINDOW_VERSION``).
+
+numpy only."""
+
+from __future__ import annotations
+
+import json
+import math
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+N_G = 10                                  # elastic10 components
+WINDOW_VERSION = "seis-pwindow-1"
+EARTH_RADIUS_KM = 6371.0
+KM_PER_DEG = math.pi * EARTH_RADIUS_KM / 180.0
+
+
+# ============================================================================ elastic10
+
+
+def mt_weights(m6: np.ndarray, az_deg) -> np.ndarray:
+    """f0..f5 [6, ...] of index.json's synthesis for moment tensors m6 [..., 6] (NED: mnn, mee, mdd, mne, mnd,
+    med) at azimuths az_deg (broadcast)."""
+    m6 = np.asarray(m6, np.float64)
+    a = np.radians(np.asarray(az_deg, np.float64))
+    mnn, mee, mdd, mne, mnd, med = (m6[..., i] for i in range(6))
+    ca, sa, c2, s2 = np.cos(a), np.sin(a), np.cos(2 * a), np.sin(2 * a)
+    return np.stack([mnn * ca * ca + mee * sa * sa + mne * s2,
+                     mnd * ca + med * sa,
+                     mdd * np.ones_like(ca),
+                     0.5 * (mee - mnn) * s2 + mne * c2,
+                     med * ca - mnd * sa,
+                     mnn * sa * sa + mee * ca * ca - mne * s2])
+
+
+def g10_to_rtd(f: np.ndarray) -> np.ndarray:
+    """The [3, 10] matrix taking G0..G9 to (radial, transverse, down) for weights f = f0..f5 [6]."""
+    W = np.zeros((3, N_G))
+    W[0, [0, 1, 2, 8]] = f[0], f[1], f[2], f[5]
+    W[1, [3, 4]] = f[3], f[4]
+    W[2, [5, 6, 7, 9]] = f[0], f[1], f[2], f[5]
+    return W
+
+
+def rtd_to_zne(baz_deg: float) -> np.ndarray:
+    """The [3, 3] matrix taking (radial, transverse, down) to (up, north, east) at back azimuth baz_deg."""
+    g = math.radians(float(baz_deg) + 180.0)
+    return np.array([[0.0, 0.0, -1.0],
+                     [math.cos(g), -math.sin(g), 0.0],
+                     [math.sin(g), math.cos(g), 0.0]])
+
+
+def g10_to_zne(m6: np.ndarray, az_deg: float, baz_deg: float) -> np.ndarray:
+    """The [3, 10] matrix taking a node's G0..G9 to (Z up, N, E) displacement for moment tensor m6 [6]."""
+    return rtd_to_zne(baz_deg) @ g10_to_rtd(mt_weights(np.asarray(m6, np.float64), float(az_deg)))
+
+
+def fault_m6(strike: float, dip: float, rake: float, m0: float = 1.0) -> np.ndarray:
+    """Moment tensor (mnn, mee, mdd, mne, mnd, med) of a double couple (Aki & Richards 1980, box 4.4; x north,
+    y east, z down), scalar moment m0 [N*m]."""
+    f, d, r = (math.radians(x) for x in (strike, dip, rake))
+    sd, cd, s2d, c2d = math.sin(d), math.cos(d), math.sin(2 * d), math.cos(2 * d)
+    sr, cr = math.sin(r), math.cos(r)
+    sf, cf, s2f, c2f = math.sin(f), math.cos(f), math.sin(2 * f), math.cos(2 * f)
+    mnn = -(sd * cr * s2f + s2d * sr * sf * sf)
+    mee = sd * cr * s2f - s2d * sr * cf * cf
+    mdd = s2d * sr
+    mne = sd * cr * c2f + 0.5 * s2d * sr * s2f
+    mnd = -(cd * cr * cf + c2d * sr * sf)
+    med = -(cd * cr * sf - c2d * sr * cf)
+    return float(m0) * np.array([mnn, mee, mdd, mne, mnd, med])
+
+
+# ============================================================================ geometry
+
+
+def geometry(lat1, lon1, lat2, lon2) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Great-circle distance (degrees), azimuth 1 -> 2 at point 1 and back azimuth 2 -> 1 at point 2 (degrees
+    clockwise from north) on a sphere, geographic coordinates taken as spherical (broadcast). The generator's
+    definition: the stores are spherical (QSSP's Earth of radius 6371 km)."""
+    p1, p2 = np.radians(lat1), np.radians(lat2)
+    dl = np.radians(np.asarray(lon2, np.float64) - np.asarray(lon1, np.float64))
+    a = np.sin((p2 - p1) / 2) ** 2 + np.cos(p1) * np.cos(p2) * np.sin(dl / 2) ** 2
+    dist = np.degrees(2 * np.arcsin(np.minimum(1.0, np.sqrt(a))))
+    az = np.degrees(np.arctan2(np.sin(dl) * np.cos(p2), np.cos(p1) * np.sin(p2) - np.sin(p1) * np.cos(p2) * np.cos(dl)))
+    baz = np.degrees(np.arctan2(-np.sin(dl) * np.cos(p1), np.cos(p2) * np.sin(p1) - np.sin(p2) * np.cos(p1) * np.cos(dl)))
+    return dist, az % 360.0, baz % 360.0
+
+
+# ============================================================================ the store
+
+
+@dataclass
+class PWindow:
+    """The pre-P window (module docstring): tp_s [n_depth, n_dist] the store model's first P arrival at each node
+    (s after the origin)."""
+    tp_s: np.ndarray
+    pre_s: float = 60.0
+    taper_s: float = 20.0
+    base_s: float = 20.0
+    version: str = WINDOW_VERSION
+
+    def apply(self, iz: int, ix: int, g: np.ndarray, i0: int, dt: float, t0: float = 0.0) -> tuple[int, np.ndarray]:
+        """Window node (iz, ix)'s trace g [10, n] (first sample i0 on the lattice t0 + k dt). Returns (first
+        non-zero sample, the trace from there on) as float64."""
+        ts = float(self.tp_s[iz, ix]) - self.pre_s
+        t = t0 + dt * (i0 + np.arange(g.shape[-1]))
+        g = np.asarray(g, np.float64)
+        b = (t >= ts - self.base_s) & (t < ts)
+        base = g[:, b].mean(axis=1, keepdims=True) if b.any() else g[:, :1]
+        x = np.clip((t - ts) / self.taper_s, 0.0, 1.0) if self.taper_s > 0 else (t >= ts).astype(np.float64)
+        w = 0.5 - 0.5 * np.cos(np.pi * x)
+        on = np.flatnonzero(w > 0.0)
+        if on.size == 0:
+            return i0 + g.shape[-1], np.zeros((g.shape[0], 0))
+        k = int(on[0])
+        return i0 + k, ((g - base) * w)[:, k:]
+
+    def to_json(self) -> dict:
+        return {"version": self.version, "pre_s": self.pre_s, "taper_s": self.taper_s, "base_s": self.base_s,
+                "tp_sha": _sha(np.ascontiguousarray(self.tp_s, np.float64))}
+
+
+def _sha(a: np.ndarray) -> str:
+    import hashlib
+    return hashlib.sha256(a.tobytes()).hexdigest()
+
+
+@dataclass
+class GFStore:
+    """A depth x distance table of elastic10 traces. ``tables(iz)`` gives depth iz's array [n_dist, 10, n] (a
+    memory map for a store on disk); ``i0`` [n_depth, n_dist] the first lattice sample of each node's trace (None:
+    0 everywhere, every trace n_t long)."""
+    name: str
+    depths_km: np.ndarray
+    dist0_deg: float
+    ddist_deg: float
+    n_dist: int
+    dt: float
+    n_t: int                                   # lattice length: samples 0 .. n_t - 1 at t0 + k dt
+    tables: object                             # callable iz -> [n_dist, 10, n] array
+    t0: float = 0.0
+    i0: np.ndarray | None = None
+    window: PWindow | None = None
+    meta: dict = field(default_factory=dict)
+
+    # ---------------------------------------------------------------- constructors
+
+    @classmethod
+    def from_dir(cls, root: str | Path, name: str | None = None, window: PWindow | None = None) -> GFStore:
+        """The W-phase store v1 layout: ``root/index.json`` and ``root/gf_dDDDkm.npy`` (memory-mapped)."""
+        root = Path(root)
+        idx = json.loads((root / "index.json").read_text())
+        g, lay = idx["grid"], idx["layout"]
+        depths = np.asarray(g["source_depths_km"], np.float64)
+        dists = np.asarray(g["distances_deg"], np.float64)
+        cache: dict[int, np.ndarray] = {}
+
+        def tables(iz: int) -> np.ndarray:
+            a = cache.get(iz)
+            if a is None:
+                a = cache[iz] = np.load(root / f"gf_d{round(float(depths[iz])):03d}km.npy", mmap_mode="r")
+            return a
+
+        shape = lay["shape"]
+        return cls(name=name or idx.get("version", root.name), depths_km=depths, dist0_deg=float(dists[0]),
+                   ddist_deg=round(float(dists[1] - dists[0]), 9), n_dist=int(shape[0]),
+                   dt=float(lay["time"]["deltat_s"]), n_t=int(lay["time"]["nsamples"]), tables=tables,
+                   t0=float(lay["time"].get("t0_s", 0.0)), window=window,
+                   meta={"root": str(root), "version": idx.get("version"),
+                         "files": {f["file"]: f["sha256"] for f in idx.get("files", [])}})
+
+    @classmethod
+    def from_arrays(cls, name: str, depths_km, dist0_deg: float, ddist_deg: float, dt: float,
+                    arrays: list[np.ndarray], t0: float = 0.0, i0: np.ndarray | None = None,
+                    window: PWindow | None = None, n_t: int | None = None) -> GFStore:
+        """An in-memory store (tests, small cases): arrays[iz] is depth iz's [n_dist, 10, n]."""
+        arrs = [np.asarray(a) for a in arrays]
+        return cls(name=name, depths_km=np.asarray(depths_km, np.float64), dist0_deg=float(dist0_deg),
+                   ddist_deg=float(ddist_deg), n_dist=int(arrs[0].shape[0]), dt=float(dt),
+                   n_t=int(n_t if n_t is not None else arrs[0].shape[-1]), tables=lambda iz: arrs[iz], t0=float(t0),
+                   i0=i0, window=window)
+
+    # ---------------------------------------------------------------- nodes
+
+    @property
+    def n_depth(self) -> int:
+        return int(self.depths_km.size)
+
+    def in_range(self, depth_km, dist_deg) -> np.ndarray:
+        d = np.asarray(dist_deg, np.float64)
+        z = np.asarray(depth_km, np.float64)
+        top = self.dist0_deg + self.ddist_deg * (self.n_dist - 1)
+        eps = 1e-9
+        return ((d >= self.dist0_deg - eps) & (d <= top + eps) & (z >= self.depths_km[0] - eps)
+                & (z <= self.depths_km[-1] + eps))
+
+    @staticmethod
+    def _axis(x: float, x0: float, dx: float, n: int, method: str) -> list[tuple[int, float]]:
+        u = (float(x) - x0) / dx
+        if u < -1e-9 or u > n - 1 + 1e-9:
+            raise ValueError(f"{x} outside the store's axis [{x0}, {x0 + dx * (n - 1)}]")
+        u = min(max(u, 0.0), n - 1.0)
+        if method == "nearest":
+            return [(min(n - 1, math.floor(u + 0.5)), 1.0)]
+        if method == "bilinear":
+            i = min(n - 2, math.floor(u)) if n > 1 else 0
+            f = u - i
+            out = [(i, 1.0 - f), (i + 1, f)] if n > 1 else [(0, 1.0)]
+            return [(k, w) for k, w in out if w > 0.0]
+        raise ValueError(f"unknown node method {method!r}")
+
+    def depth_axis(self) -> tuple[float, float]:
+        d = np.diff(self.depths_km)
+        if d.size and np.max(np.abs(d - d[0])) > 1e-9:
+            raise ValueError("the store's depths are not regular")
+        return float(self.depths_km[0]), float(d[0]) if d.size else 1.0
+
+    def nodes(self, depth_km: float, dist_deg: float, method: str = "nearest") -> list[tuple[int, int, float]]:
+        """[(iz, ix, weight)] of a point (weights sum to 1)."""
+        z0, dz = self.depth_axis()
+        zs = self._axis(depth_km, z0, dz, self.n_depth, method)
+        xs = self._axis(dist_deg, self.dist0_deg, self.ddist_deg, self.n_dist, method)
+        return [(iz, ix, wz * wx) for iz, wz in zs for ix, wx in xs]
+
+    def node_trace(self, iz: int, ix: int) -> tuple[int, np.ndarray]:
+        """Node (iz, ix)'s windowed trace: (first lattice sample, [10, n] float64)."""
+        g = np.asarray(self.tables(iz)[ix], np.float64)
+        i0 = 0 if self.i0 is None else int(self.i0[iz, ix])
+        if self.window is not None:
+            return self.window.apply(iz, ix, g, i0, self.dt, self.t0)
+        return i0, g
+
+    def g10(self, depth_km: float, dist_deg: float, method: str = "nearest") -> tuple[int, np.ndarray]:
+        """The elastic10 traces at a point: (first lattice sample, [10, n] float64), the nodes' traces weighted
+        (``nodes``), each on its own samples, zero outside them."""
+        parts = [(w, *self.node_trace(iz, ix)) for iz, ix, w in self.nodes(depth_km, dist_deg, method)]
+        lo = min(p[1] for p in parts)
+        hi = max(p[1] + p[2].shape[-1] for p in parts)
+        out = np.zeros((N_G, max(0, hi - lo)))
+        for w, a, g in parts:
+            out[:, a - lo:a - lo + g.shape[-1]] += w * g
+        return lo, out
+
+    def describe(self) -> dict:
+        return {"name": self.name, "depths_km": [float(self.depths_km[0]), float(self.depths_km[-1]), self.n_depth],
+                "dist_deg": [self.dist0_deg, self.ddist_deg, self.n_dist], "dt": self.dt, "n_t": self.n_t,
+                "t0": self.t0, "window": None if self.window is None else self.window.to_json(),
+                "meta": self.meta}

@@ -1,0 +1,494 @@
+"""V3 seismic desk: the store, the generator's synthesis, the noise model and the oracle's seismic likelihood
+(docs/v3/seismic_likelihood.md). Small synthetic stores and catalogues; the likelihood is checked against a dense
+brute force that shares no code with it (dense Gaussian conditionals, numerical amplitude integral)."""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+import numpy as np
+import pytest
+from scipy import integrate, linalg, signal, stats
+
+from tsunamisim_v3.seismic import lik as LK
+from tsunamisim_v3.seismic import noise as N
+from tsunamisim_v3.seismic import store as S
+from tsunamisim_v3.seismic import synth as Y
+
+# ============================================================================ fixtures
+
+
+@dataclass
+class Src:
+    lat: float
+    lon: float
+    depth_km: float
+    strike: float
+    dip: float
+    rake: float
+    length_km: float = 25.0
+    width_km: float = 25.0
+
+
+@dataclass
+class Basis:
+    sources: list
+
+    @property
+    def n(self) -> int:
+        return len(self.sources)
+
+
+@dataclass
+class Cat:
+    indptr: np.ndarray
+    units: np.ndarray
+    slip: np.ndarray
+
+
+def smooth(rng, n, width):
+    k = np.hanning(width)
+    return np.convolve(rng.standard_normal(n), k / k.sum(), mode="same")
+
+
+def make_store(name, dt, n_t, seed, window=True):
+    """Depths 10/20/30 km, distances 10..14 deg; traces smooth noise with an onset at the node's 'P' time."""
+    rng = np.random.default_rng(seed)
+    depths, n_dist = [10.0, 20.0, 30.0], 5
+    tp = np.array([[40.0 + 4 * ix + 0.5 * iz for ix in range(n_dist)] for iz in range(3)])
+    arrs = []
+    t = np.arange(n_t) * dt
+    for iz in range(3):
+        a = np.zeros((n_dist, 10, n_t), np.float32)
+        for ix in range(n_dist):
+            env = np.clip((t - tp[iz, ix] + 5) / 10, 0, 1) * np.exp(-np.maximum(t - tp[iz, ix], 0) / 400)
+            for g in range(10):
+                a[ix, g] = (1e-16 * (env * smooth(rng, n_t, max(3, round(8 / dt))) + 2e-19 * rng.standard_normal(n_t))
+                            ).astype(np.float32)
+        arrs.append(a)
+    win = S.PWindow(tp_s=tp, pre_s=15.0, taper_s=5.0, base_s=5.0) if window else None
+    return S.GFStore.from_arrays(name, depths, 10.0, 1.0, dt, arrs, window=win)
+
+
+BASIS = Basis([Src(0.0, 0.0, 12.0 + 3 * j, 30.0 + 10 * j, 15.0 + 2 * j, 90.0 - 5 * j) for j in range(6)])
+STATIONS = [Y.Station("XX.A", 0.0, 0.0), Y.Station("XX.B", 0.0, 0.0), Y.Station("XX.C", 0.0, 0.0)]
+
+
+def geom(unit, st):
+    s = [x.sid for x in STATIONS].index(st.sid)
+    return 10.3 + 0.55 * unit + 0.4 * s, 20.0 + 37.0 * s + 3.0 * unit, 200.0 - 41.0 * s + 2.0 * unit
+
+
+@pytest.fixture(scope="module")
+def stores():
+    lh = make_store("lh", 1.0, 420, 1)
+    pw = make_store("pw", 0.2, 2000, 2)
+    R_lh = Y.build_responses(lh, BASIS, STATIONS, 4e10, geom=geom)
+    R_pw = Y.build_responses(pw, BASIS, STATIONS, 4e10, geom=geom, comps=("Z",))
+    return lh, pw, R_lh, R_pw
+
+
+def catalogue():
+    rows = [([0, 1], [1.0, 2.0], [0, 3], 0.0),
+            ([1, 2, 3], [0.5, 1.5, 1.0], [0, 2, 7], 2.5),
+            ([2, 3, 4, 5], [2.0, 1.0, 0.7, 0.3], [0, 4, 9, 13], 4.0),
+            ([0, 5], [0.8, 0.8], [0, 6], 1.3),
+            ([3, 4], [1.2, 2.2], [0, 1], 0.0),
+            ([2, 3, 4], [1.9, 1.1, 0.8], [0, 4, 8], 3.7)]
+    indptr = np.r_[0, np.cumsum([len(r[0]) for r in rows])]
+    cat = Cat(indptr, np.concatenate([r[0] for r in rows]), np.concatenate([r[1] for r in rows]).astype(float))
+    timing = Y.RowTiming(onset_s=np.concatenate([r[2] for r in rows]).astype(float),
+                         rise_s=np.array([r[3] for r in rows]))
+    return cat, timing, rows
+
+
+# ============================================================================ store and geometry
+
+
+def test_weights_match_index_formula():
+    rng = np.random.default_rng(0)
+    for _ in range(20):
+        m6 = rng.standard_normal(6)
+        az, baz = rng.uniform(0, 360, 2)
+        mnn, mee, mdd, mne, mnd, med = m6
+        a = math.radians(az)
+        f0 = mnn * math.cos(a) ** 2 + mee * math.sin(a) ** 2 + mne * math.sin(2 * a)
+        f1 = mnd * math.cos(a) + med * math.sin(a)
+        f2 = mdd
+        f3 = 0.5 * (mee - mnn) * math.sin(2 * a) + mne * math.cos(2 * a)
+        f4 = med * math.cos(a) - mnd * math.sin(a)
+        f5 = mnn * math.sin(a) ** 2 + mee * math.cos(a) ** 2 - mne * math.sin(2 * a)
+        G = rng.standard_normal((10, 7))
+        ur = f0 * G[0] + f1 * G[1] + f2 * G[2] + f5 * G[8]
+        ut = f3 * G[3] + f4 * G[4]
+        ud = f0 * G[5] + f1 * G[6] + f2 * G[7] + f5 * G[9]
+        g = math.radians(baz + 180)
+        want = np.stack([-ud, math.cos(g) * ur - math.sin(g) * ut, math.sin(g) * ur + math.cos(g) * ut])
+        np.testing.assert_allclose(S.g10_to_zne(m6, az, baz) @ G, want, rtol=1e-12, atol=1e-12)
+
+
+def test_fault_m6_double_couple():
+    m = S.fault_m6(0.0, 90.0, 0.0, 2.0)                      # vertical strike-slip on a N-S plane: mne = m0
+    np.testing.assert_allclose(m, [0, 0, 0, 2.0, 0, 0], atol=1e-12)
+    m = S.fault_m6(0.0, 45.0, 90.0, 1.0)                     # 45-degree thrust striking north
+    np.testing.assert_allclose(m, [0.0, -1.0, 1.0, 0.0, 0.0, 0.0], atol=1e-12)
+    rng = np.random.default_rng(1)
+    for _ in range(10):
+        st, dp, rk = rng.uniform(0, 360), rng.uniform(5, 85), rng.uniform(-180, 180)
+        m6 = S.fault_m6(st, dp, rk, 3.0)
+        M = np.array([[m6[0], m6[3], m6[4]], [m6[3], m6[1], m6[5]], [m6[4], m6[5], m6[2]]])
+        ev = np.linalg.eigvalsh(M)
+        np.testing.assert_allclose(ev, [-3.0, 0.0, 3.0], atol=1e-9)
+
+
+def test_geometry_sphere():
+    d, az, baz = S.geometry(0.0, 0.0, 0.0, 30.0)
+    assert d == pytest.approx(30.0) and az == pytest.approx(90.0) and baz == pytest.approx(270.0)
+    d, az, baz = S.geometry(0.0, 0.0, 40.0, 0.0)
+    assert d == pytest.approx(40.0) and az == pytest.approx(0.0) and baz == pytest.approx(180.0)
+
+
+def test_store_nodes_and_window(stores):
+    lh, _, _, _ = stores
+    assert lh.nodes(19.0, 12.4) == [(1, 2, 1.0)]
+    w = lh.nodes(15.0, 12.25, "bilinear")
+    assert sum(x[2] for x in w) == pytest.approx(1.0) and len(w) == 4
+    a, g = lh.g10(20.0, 12.0)
+    ts = lh.window.tp_s[1, 2] - lh.window.pre_s
+    assert a == math.floor(ts) + 1 and np.all(np.isfinite(g)) and np.abs(g[:, 0]).max() < np.abs(g).max() * 1e-2
+
+
+# ============================================================================ synthesis
+
+
+def test_patch_response_matches_store(stores):
+    lh, _, R, _ = stores
+    for s, st in enumerate(STATIONS):
+        for j in range(BASIS.n):
+            dist, az, baz = geom(j, st)
+            a, g = lh.g10(BASIS.sources[j].depth_km, dist)
+            m6 = Y.patch_m6(BASIS, 4e10, [j])[0]
+            want = np.zeros((3, R.hi))
+            want[:, a:] = (S.g10_to_zne(m6, az, baz) @ g)[:, :R.hi - a]
+            got = Y.patch_synthetic(R, s, j, 0.0, (0, R.hi))
+            np.testing.assert_allclose(got, want, rtol=2e-7, atol=1e-7 * np.abs(want).max())
+
+
+def test_onsets_are_exact_shifts(stores):
+    _, _, R, Rp = stores
+    for RR, q in ((R, 1), (Rp, 5)):
+        assert np.array_equal(Y.onset_lags(np.array([0.0, 1.0, 3.0, 2.4, 2.6]), RR.dt), np.array([0, 1, 3, 2, 3]) * q)
+        base = Y.patch_synthetic(RR, 1, 2, 0.0, (0, RR.hi))
+        sh = Y.patch_synthetic(RR, 1, 2, 3.0, (0, RR.hi))
+        assert np.array_equal(sh, Y.shift_samples(base, 3 * q))
+
+
+def test_rise_kernel():
+    for rise in (0.0, 0.4, 1.0, 2.5, 7.3):
+        for dt in (1.0, 0.2):
+            k = Y.rise_kernel(rise, dt)
+            assert k.sum() == pytest.approx(1.0) and np.all(k >= 0)
+
+
+def test_superposition(stores):
+    """A row's synthesis equals the sum of its patches' syntheses (shifted by their onsets), convolved with the
+    row's rise kernel."""
+    _, _, R, Rp = stores
+    _, _, rows = catalogue()
+    for RR in (R, Rp):
+        for units, slip, on, rise in rows:
+            row = Y.row_synthetic(RR, units, slip, on, rise)
+            for s in range(len(STATIONS)):
+                tot = sum(w * Y.patch_synthetic(RR, s, u, o, (0, RR.hi)) for u, w, o in zip(units, slip, on))
+                ker = Y.rise_kernel(rise, RR.dt)
+                want = np.stack([np.convolve(tot[c], ker)[:RR.hi] for c in range(tot.shape[0])])
+                np.testing.assert_allclose(row[s], want, rtol=1e-12, atol=1e-12 * np.abs(want).max())
+
+
+def test_batched_rows_equal_single_rows(stores):
+    _, _, R, _ = stores
+    _, _, rows = catalogue()
+    pr, pu, pl, ps = Y.pairs_of([np.array(r[0]) for r in rows], [np.array(r[1]) for r in rows],
+                                [np.array(r[2], float) for r in rows], R)
+    ker = Y.kernels_of(np.array([r[3] for r in rows]), R.dt)
+    for s in range(3):
+        for c in range(3):
+            X = Y.rows_channel(R, s, c, pr, pu, pl, ps, len(rows), (30, 300), ker)
+            for i, r in enumerate(rows):
+                one = Y.row_synthetic(R, r[0], r[1], r[2], r[3], (30, 300))[s, c]
+                np.testing.assert_allclose(X[i], one, rtol=1e-13, atol=1e-13 * np.abs(one).max())
+
+
+# ============================================================================ noise
+
+
+def ar_series(rng, phi, sigma, n, burn=2000):
+    e = sigma * rng.standard_normal(n + burn)
+    return signal.lfilter([1.0], np.r_[1.0, -np.asarray(phi)], e)[burn:]
+
+
+def test_fit_ar_recovers_and_is_deterministic():
+    rng = np.random.default_rng(3)
+    x = ar_series(rng, [1.2, -0.5], 2.0, 20000) + 5.0
+    m1, m2 = N.fit_ar(x, 12), N.fit_ar(x.copy(), 12)
+    assert m1 == m2
+    assert m1["p"] >= 2 and m1["phi"][0] == pytest.approx(1.2, abs=0.05) and m1["phi"][1] == pytest.approx(-0.5, abs=0.05)
+    assert m1["sigma"] == pytest.approx(2.0, rel=0.03) and m1["mean"] == pytest.approx(5.0, abs=0.2)
+
+
+def stationary_cov_ma(phi, sigma, m):
+    """Independent of noise.py: the AR's autocovariance from its MA(infinity) weights."""
+    imp = np.zeros(20000)
+    imp[0] = 1.0
+    psi = signal.lfilter([1.0], np.r_[1.0, -np.asarray(phi)], imp)
+    g = np.array([sigma ** 2 * np.dot(psi[:psi.size - h], psi[h:]) for h in range(m)])
+    return g[np.abs(np.arange(m)[:, None] - np.arange(m)[None, :])]
+
+
+def dense_conditional(model, y_pre, present):
+    """(mean [n], cov [n, n]) of the noise after the origin given the record before it, under the generator's
+    model (runs independent; the run across the origin continues the AR), on present samples (others NaN/0)."""
+    phi = np.asarray(model["phi"])
+    p, sig, mu = phi.size, model["sigma"], model["mean"]
+    n = present.size
+    mean, cov = np.full(n, np.nan), np.zeros((n, n))
+    full = np.r_[np.isfinite(y_pre), present]
+    k0 = y_pre.size
+    for a, b, cont in N.post_runs(full, k0, p):
+        A, Bk = a - k0, b - k0
+        m = Bk - A
+        if cont:
+            M = np.eye(m)
+            for lag in range(1, p + 1):
+                M -= phi[lag - 1] * np.eye(m, k=-lag)
+            h = np.zeros(m)
+            xp = y_pre - mu
+            for i in range(min(p, m)):
+                h[i] = sum(phi[lag - 1] * xp[k0 + i - lag] for lag in range(i + 1, p + 1))
+            Mi = np.linalg.inv(M)
+            mean[A:Bk] = Mi @ h
+            cov[A:Bk, A:Bk] = sig ** 2 * Mi @ Mi.T
+        else:
+            mean[A:Bk] = 0.0
+            cov[A:Bk, A:Bk] = stationary_cov_ma(phi, sig, m)
+    return mean + mu, cov
+
+
+@pytest.mark.parametrize("case", ["continue", "fresh", "gaps"])
+def test_innovations_equal_dense_gaussian(case):
+    rng = np.random.default_rng({"continue": 4, "fresh": 5, "gaps": 6}[case])
+    model = {"phi": [0.9, -0.35, 0.1], "sigma": 1.3, "mean": 0.7}
+    y_pre = ar_series(rng, model["phi"], model["sigma"], 50) + 0.7
+    present = np.ones(60, bool)
+    if case == "fresh":
+        present[:2] = False
+    if case == "gaps":
+        y_pre[-2] = np.nan
+        present[10:13] = False
+        present[30] = False
+        present[40:42] = False
+    y_post = np.where(present, rng.standard_normal(60) * 2 + 0.7, np.nan)
+    y = np.r_[y_pre, y_post]
+    inn = N.innovations(y, model, y_pre.size)
+    got = N.loglik_dense_terms(inn, np.zeros(y.size))
+    mean, cov = dense_conditional(model, y_pre, present)
+    idx = np.flatnonzero(present)
+    want = stats.multivariate_normal(mean[idx], cov[np.ix_(idx, idx)]).logpdf(y_post[idx])
+    assert got == pytest.approx(want, abs=1e-8)
+
+
+def test_simulate_draws_from_the_model():
+    rng = np.random.default_rng(7)
+    model = {"phi": [1.1, -0.45], "sigma": 0.8, "mean": -2.0, "p": 2}
+    y_pre = ar_series(rng, model["phi"], model["sigma"], 400) - 2.0
+    present = np.ones(40000, bool)
+    present[5000:5010] = False
+    present[20000:20500] = False
+    post = N.simulate(model, y_pre, present, rng)
+    assert np.all(np.isnan(post[~present])) and np.all(np.isfinite(post[present]))
+    inn = N.innovations(np.r_[y_pre, post], model, y_pre.size)
+    z = (inn["u"] / inn["sigma"])
+    assert abs(z.mean()) < 4 / math.sqrt(z.size) and z.var() == pytest.approx(1.0, abs=0.03)
+    assert abs(np.corrcoef(z[1:], z[:-1])[0, 1]) < 0.03
+
+
+# ============================================================================ the likelihood: brute force
+
+
+def amp_integral_numeric(al, be, s):
+    """log int_0^inf TN(A; 1, s^2) exp(al A - be A^2 / 2) dA by adaptive quadrature over the integrand's support."""
+    if s == 0.0:
+        return al - 0.5 * be
+    P = be + 1.0 / s ** 2
+    mode, sd = max(0.0, (al + 1.0 / s ** 2) / P), 1.0 / math.sqrt(P)
+
+    def g(A):
+        return -0.5 * ((A - 1.0) / s) ** 2 + al * A - 0.5 * be * A * A
+    ref = g(mode)
+    val, _ = integrate.quad(lambda A: math.exp(g(A) - ref), max(0.0, mode - 40 * sd), mode + 40 * sd,
+                            epsabs=0.0, epsrel=1e-12, limit=500)
+    return ref + math.log(val) - 0.5 * math.log(2 * math.pi * s * s) - float(stats.norm.logcdf(1.0 / s))
+
+
+def test_amp_integral_closed_form():
+    rng = np.random.default_rng(8)
+    for _ in range(30):
+        c = float(rng.uniform(0.01, 400))
+        b = float(rng.normal(c, 3 * math.sqrt(c) + 1))
+        for s in (0.05, 0.3, 1.0):
+            got = float(LK.log_amp_integral(np.array([b]), np.array([c]), s)[0])
+            assert got == pytest.approx(amp_integral_numeric(b, c, s), abs=1e-7)
+    assert float(LK.log_amp_integral(np.array([3.0]), np.array([2.0]), 1e-9)[0]) == pytest.approx(2.0, abs=1e-6)
+    assert float(LK.log_amp_integral(np.array([0.0]), np.array([0.0]), 0.4)[0]) == pytest.approx(0.0, abs=1e-12)
+
+
+def make_episode(stores, truth=2, merr=None, seed=11, latency=(7.0, 4.0, 12.0), noise=0.02):
+    """Channels of three stations (XX.A: LH Z/N/E; XX.B: LH Z + P-window Z; XX.C: LH Z/E with gaps), written by
+    the generator for catalogue row ``truth``."""
+    _, _, R, Rp = stores
+    cat, timing, rows = catalogue()
+    merr = merr or LK.ModelError(sigma_a=0.3, sigma_tau_s=1.5, tau_max_s=3)
+    rng = np.random.default_rng(seed)
+    units, slip, on, rise = rows[truth]
+    xs = {"lh": Y.row_synthetic(R, units, slip, on, rise), "pw": Y.row_synthetic(Rp, units, slip, on, rise)}
+    layout = [("XX.A", 0, [("lh", "Z"), ("lh", "N"), ("lh", "E")]),
+              ("XX.B", 1, [("lh", "Z"), ("pw", "Z")]),
+              ("XX.C", 2, [("lh", "Z"), ("lh", "E")])]
+    phis = {"Z": [0.9, -0.3], "N": [1.3, -0.6, 0.15], "E": [0.5]}
+    channels, truth_ae = [], {}
+    for (sid, s, chans), lat in zip(layout, latency):
+        A, tau = merr.draw(rng)
+        truth_ae[sid] = (A, tau)
+        for key, comp in chans:
+            RR = {"lh": R, "pw": Rp}[key]
+            dt = RR.dt
+            npre, npost = round(600 / dt), round(380 / dt)
+            scale = noise * np.abs(xs[key][s]).max()
+            y_pre = ar_series(rng, phis[comp], scale, npre) + 0.1 * scale
+            rel_pre = (np.arange(-npre, 0) * dt) + lat
+            if sid == "XX.C":
+                y_pre[100:120] = np.nan
+            model = N.fit_at_origin(y_pre, rel_pre, npre, dt, p_max=6)
+            present = np.ones(npost, bool)
+            if sid == "XX.C":
+                present[round(90 / dt):round(97 / dt)] = False
+                present[round(200 / dt)] = False
+            if sid == "XX.B" and key == "pw":
+                present[:round(2 / dt)] = False
+            y = LK.record(xs[key][s, RR.comps.index(comp)], A, round(tau / dt), model, y_pre, present, rng)
+            release = np.r_[rel_pre, np.arange(npost) * dt + lat]
+            channels.append(LK.Channel(sid=sid, comp=comp, store=key, s=s, c=RR.comps.index(comp), t0=-npre * dt,
+                                       dt=dt, y=y, release=release, model=model))
+    return cat, timing, rows, channels, merr, truth_ae
+
+
+def brute_loglik(stores, rows, channels, merr, times):
+    """[n_rows, T]: for every row and time, sum over stations of log sum_tau P(tau) int p(A) prod_channels
+    N(released post-origin samples | pre-origin samples, A, tau) dA, with dense Gaussian conditionals."""
+    _, _, R, Rp = stores
+    Rs = {"lh": R, "pw": Rp}
+    taus, lpt = merr.taus()
+    out = np.zeros((len(rows), len(times)))
+    by_sid = {}
+    for ch in channels:
+        by_sid.setdefault(ch.sid, []).append(ch)
+    fac = {}
+    for ch in channels:
+        k0 = ch.k0
+        y_post = ch.y[k0:]
+        present = np.isfinite(y_post)
+        mean, cov = dense_conditional(ch.model, ch.y[:k0], present)
+        for j, t in enumerate(times):
+            idx = np.flatnonzero(present & (ch.release[k0:] <= t))
+            if idx.size:
+                Lc = np.linalg.cholesky(cov[np.ix_(idx, idx)])
+                fac[id(ch), j] = (idx, Lc, linalg.solve_triangular(Lc, y_post[idx] - mean[idx], lower=True))
+    for i, (units, slip, on, rise) in enumerate(rows):
+        xs = {k: Y.row_synthetic(RR, units, slip, on, rise) for k, RR in Rs.items()}
+        for j in range(len(times)):
+            tot = 0.0
+            for chs in by_sid.values():
+                terms = []
+                for tau, lp in zip(taus, lpt):
+                    al = be = 0.0
+                    for ch in chs:
+                        if (id(ch), j) not in fac:
+                            continue
+                        idx, Lc, a = fac[id(ch), j]
+                        x = xs[ch.store][ch.s, ch.c]
+                        q = round(tau / ch.dt)
+                        k = np.arange(ch.y.size - ch.k0) - q
+                        ok = (k >= 0) & (k < x.size)
+                        sg = np.zeros(k.size)
+                        sg[ok] = x[k[ok]]
+                        d = linalg.solve_triangular(Lc, sg[idx], lower=True)
+                        al += float(a @ d)
+                        be += float(d @ d)
+                    terms.append(lp + amp_integral_numeric(al, be, merr.sigma_a))
+                tot += float(np.logaddexp.reduce(terms))
+            out[i, j] = tot
+    return out
+
+
+TIMES = np.array([0.0, 45.0, 60.0, 75.0, 100.0, 140.0, 210.0, 300.0, 400.0])
+
+
+@pytest.mark.parametrize("merr,noise", [(LK.ModelError(), 0.02), (LK.ModelError(0.3, 1.5, 3), 0.02),
+                                         (LK.ModelError(0.15, 0.0, 0), 0.02), (LK.ModelError(0.3, 1.5, 3), 0.5)])
+def test_seismic_term_equals_dense_brute_force(stores, merr, noise):
+    """Full data vs the oracle's form: the dense Gaussian of every released sample (A integrated numerically,
+    tau summed) against SeismicTerm's innovations, whitened responses and closed-form amplitude integral."""
+    _, _, R, Rp = stores
+    cat, timing, rows, channels, merr, _ = make_episode(stores, merr=merr, noise=noise)
+    term = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr)
+    got = term.loglik(np.arange(len(rows)), TIMES)
+    want = brute_loglik(stores, rows, channels, merr, TIMES)
+    assert np.abs(want[:, -1] - want[2, -1]).max() > 5.0                        # the data discriminate
+    np.testing.assert_allclose(got - got[2], want - want[2], atol=2e-6)
+    post_got = got - np.logaddexp.reduce(got, axis=0)
+    post_want = want - np.logaddexp.reduce(want, axis=0)
+    np.testing.assert_allclose(post_got, post_want, atol=2e-6)
+
+
+def test_seismic_term_stages_and_chunks(stores, monkeypatch):
+    """Calling for a later stage (c0 > 0) or a subset of rows, or in small chunks, gives the same numbers."""
+    _, _, R, Rp = stores
+    cat, timing, rows, channels, merr, _ = make_episode(stores)
+    term = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr)
+    full = term.loglik(np.arange(len(rows)), TIMES)
+    np.testing.assert_allclose(term.loglik(np.arange(len(rows)), TIMES, c0=4), full[:, 4:], rtol=1e-12, atol=1e-9)
+    np.testing.assert_allclose(term.loglik(np.array([4, 1]), TIMES), full[[4, 1]], rtol=1e-12, atol=1e-9)
+    monkeypatch.setattr(LK, "CHUNK_BYTES", 3000)
+    np.testing.assert_allclose(term.loglik(np.arange(len(rows)), TIMES), full, rtol=1e-12, atol=1e-9)
+
+
+def test_information_feasibility(stores):
+    """L(t) depends on no sample released after t, and on the samples released by t."""
+    _, _, R, Rp = stores
+    cat, timing, rows, channels, merr, _ = make_episode(stores)
+    Rs = {"lh": R, "pw": Rp}
+    base = LK.SeismicTerm(cat, timing, Rs, channels, merr).loglik(np.arange(len(rows)), TIMES)
+    rng = np.random.default_rng(12)
+    for j in (2, 4, 6):
+        t = TIMES[j]
+        pert = []
+        for ch in channels:
+            y = ch.y.copy()
+            late = np.isfinite(y) & (ch.release > t)
+            y[late] += rng.standard_normal(int(late.sum())) * 1e3 * np.nanstd(ch.y)
+            pert.append(LK.Channel(**{**ch.__dict__, "y": y}))
+        L = LK.SeismicTerm(cat, timing, Rs, pert, merr).loglik(np.arange(len(rows)), TIMES)
+        np.testing.assert_array_equal(L[:, :j + 1], base[:, :j + 1])
+        assert np.abs(L[:, j + 1:] - base[:, j + 1:]).max() > 1.0
+    with pytest.raises(ValueError):
+        bad = [LK.Channel(**{**channels[0].__dict__, "release": channels[0].release[::-1].copy()})]
+        LK.SeismicTerm(cat, timing, Rs, bad, merr)
+
+
+def test_truth_row_is_favoured(stores):
+    _, _, R, Rp = stores
+    for truth in (0, 2, 5):
+        cat, timing, rows, channels, merr, _ = make_episode(stores, truth=truth, seed=20 + truth)
+        L = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr).loglik(np.arange(len(rows)), TIMES)
+        assert int(np.argmax(L[:, -1])) == truth
