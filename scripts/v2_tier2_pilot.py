@@ -188,15 +188,19 @@ def _gauge_list(cfg: tier2.RunConfig) -> tuple[list[list], list[dict]]:
     """GeoClaw gauges: every receiver of the Tier-1 store (DARTs and zone points at their positions; tide gauges at
     their fine read positions), numbered 1.. in the receivers file's order."""
     fine = {g["id"]: g for g in json.loads(GAUGES_FINE.read_text())["gauges"]}
+    grid = load_grid(GRID) if cfg.zone_read == "cell" else None
     gauges, recs = [], []
     for n, r in enumerate(receivers(), start=1):
         lat, lon = float(r["lat"]), float(r["lon"]) % 360.0
-        moved = None
+        moved, read_at = None, "position"
         if r["kind"] == "gauge" and fine.get(r["id"], {}).get("fine", {}).get("ok"):
             f = fine[r["id"]]["fine"]
-            lat, lon, moved = f["lat"], f["lon"] % 360.0, f
+            lat, lon, moved, read_at = f["lat"], f["lon"] % 360.0, f, "fine node"
+        elif r["kind"] == "zone" and grid is not None:      # the store's own 4' cell (ocean-connected, wet)
+            lat, lon, read_at = grid.lat0 + grid.d * int(r["j"]), (grid.lon0 + grid.d * int(r["i"])) % 360.0, "tier1 cell"
         gauges.append([n, lon, lat, 0.0, 1e10])
-        recs.append({"gauge": n, "id": r["id"], "kind": r["kind"], "lat": lat, "lon": lon, "fine": moved})
+        recs.append({"gauge": n, "id": r["id"], "kind": r["kind"], "lat": lat, "lon": lon, "fine": moved,
+                     "read_at": read_at})
     return gauges, recs
 
 
@@ -330,7 +334,8 @@ def write_rundata(out: Path, cfg: tier2.RunConfig, dtopo: Path, src_box: tuple, 
 
 def cmd_case(a) -> None:
     cfg = tier2.RunConfig(bouss=a.bouss, hours=a.hours, max_levels=a.max_levels, wave_tol_m=a.wave_tol,
-                          domain_minlevel=a.domain_minlevel)
+                          domain_minlevel=a.domain_minlevel, zone_read=a.zone_read,
+                          **({"ratios": tuple(int(x) for x in a.ratios.split(","))} if a.ratios else {}))
     d = PILOT / a.name
     d.mkdir(parents=True, exist_ok=True)
     case = {"name": a.name, "version": tier2.TIER2_VERSION, "geoclaw": tier2.GEOCLAW, "config": cfg.to_json()}
@@ -549,7 +554,7 @@ def cmd_compare(a) -> None:
         res["per_receiver"].append(row)
     res["record_end_h_min"] = min(ends) / 3600.0 if ends else 0.0
     res["partial"] = res["record_end_h_min"] < full_h
-    for kind in ("dart", "gauge"):
+    for kind in sorted({r["kind"] for r in recs}):
         rows = [r["nl_vs_lin_inst"] for r in res["per_receiver"] if r["kind"] == kind and r["within_record"]]
         res[f"{kind}_n_beyond_record"] = sum(1 for r in res["per_receiver"]
                                              if r["kind"] == kind and not r["within_record"])
@@ -633,6 +638,8 @@ def main() -> None:
     p.add_argument("--max-levels", type=int, default=4)
     p.add_argument("--wave-tol", type=float, default=0.001)
     p.add_argument("--domain-minlevel", type=int, default=1)
+    p.add_argument("--zone-read", choices=("cell", "point"), default="cell")
+    p.add_argument("--ratios", default="", help="refinement ratios, e.g. 10 for a 2' level 2 (default 5,4,4)")
     p = sub.add_parser("run")
     p.add_argument("--name", required=True)
     p.add_argument("--threads", type=int, default=8)

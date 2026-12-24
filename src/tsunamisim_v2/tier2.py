@@ -83,6 +83,8 @@ class RunConfig:
     frame_dt_s: float = 10.0                  # dtopo frame spacing for a timed rupture
     max_levels: int = 4
     domain_minlevel: int = 1                  # 2: level 2 (Tier 1's 4') forced over the whole ocean, all the time
+    zone_read: str = "cell"                   # zone points: "cell" = the Tier-1 store's 4' cell (as the store reads
+                                              # them); "point" = the zone's own position (often land at 4')
 
     def level_arcsec(self) -> list[float]:
         out = [self.level1_arcmin * 60.0]
