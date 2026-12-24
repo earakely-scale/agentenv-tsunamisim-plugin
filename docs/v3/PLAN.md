@@ -1,6 +1,6 @@
 # TsunamiSimEnv V3 ("Living Pacific"): build plan
 
-Status: draft, 2026-12-18; order of work set 2026-12-22 (below, before HO-1). Groundwork (M0) only: this plan, the pinned data under `data/v3/`, and a behaviour-model
+Status: draft, 2026-12-18; order of work set 2026-12-22 and revised 2026-12-23 (below, before HO-1). Groundwork (M0) only: this plan, the pinned data under `data/v3/`, and a behaviour-model
 prototype with its calibration and held-out harness (`src/tsunamisim_v3/`). Nothing here needs V2 M4. The held-out
 protocol HO-1 below was committed before the model was first run on the held-out scenario; its one clean run is
 recorded in `docs/v3/heldout.md`. Run 0 fails on S2: the model's car share is 68.4% against the survey's 55.3%. S1,
@@ -304,6 +304,19 @@ emulated feed in V2, with no analysis by the agent.
    miss would otherwise be ambiguous.
 3. **Then V2's Tier 2 (M4)**, which M4 and M5 here wait for.
 4. **The behaviour track stays secondary** (decision 4, A): M2's covariates and one test on a fresh survey.
+
+**Revised 2026-12-23 (maintainer): ship V3 sooner.**
+
+- **Parallel streams.** Every piece that waits on nothing starts now, each with its own boxes and its own branch:
+  V2's Tier 2 (M4 in V2's plan, then M4 here), the behaviour track (M1 to M3), and the seismic desk split into the
+  agent's tools with real noise, the oracle's seismic likelihood and a capped pilot of the P-window store. V2's oracle
+  fix carries on as before, and M8's SBC gate still waits for it.
+- **V3.1.** M5 (SUMO and pedestrians in the showcase towns) and M6 (the near-field desk, the second seat) move to a
+  V3.1. Decisions 6, 7 and 11 go with them. V3 ships the seismic desk, the behaviour track as a secondary score on
+  B's queue model, and flow depth on land.
+- **The P-window store** (decision S3, B) gets a pilot with a spending cap first; the full store is built only if the
+  pilot's measured cost fits.
+- **The decisions these streams would wait on** go to the maintainer together, now, rather than one at a time.
 
 ## Held-out protocol HO-1 (fixed 2026-12-18, before the model's first run on the test scenario)
 
