@@ -110,7 +110,7 @@ def apply_facts(scen: dict, facts: dict) -> dict:
             kw["w_std"] = float(f["w_std"])
         if f.get("order_times") is not None:
             kw["order_times"] = tuple((float(t), int(lv)) for t, lv in f["order_times"])
-        for name in ("car_shift", "dist_mu", "dist_sigma", "t_clear_min"):
+        for name in ("car_shift", "dist_shift", "dist_sigma", "t_clear_factor"):
             if f.get(name) is not None:
                 kw[name] = float(f[name])
         out[k] = [replace(z, **kw) for z in zones]
@@ -282,7 +282,8 @@ def fit_mode_queue(t: dict, scen: dict, base: Params, measurement: str,
     car_counts = s["travel_time_car"]["n"] * car_sh / car_sh.sum()
     cars = car_share_sources(t, car_sources)
     congs = congestion_sources(t, road_sources)
-    need = sorted({"sanriku2026"} | {c[0] for c in congs})
+    # Each source's car share comes from its own scenario (its covariates), when it has one; else sanriku2026's.
+    need = sorted({"sanriku2026"} | {c[0] for c in congs} | {c[0] for c in cars if c[0] in scen})
 
     def run(p: Params) -> dict:
         out = {}
@@ -299,7 +300,10 @@ def fit_mode_queue(t: dict, scen: dict, base: Params, measurement: str,
         prw = dict(pr, below_walk=[pr["below_walk"][i] for i in idx_w])
         prc = dict(pr, below_car=[pr["below_car"][i] for i in idx_c])
         out = {"walk_bins": _bin_probs(prw, walk_edges, car=False), "car_bins": _bin_probs(prc, car_edges, car=True),
-               "car_share": float((pr["w"] * pr["p_car"]).sum() / pr["w"].sum()), "cong": {}}
+               "car_share": float((pr["w"] * pr["p_car"]).sum() / pr["w"].sum()), "car": {}, "cong": {}}
+        for k, _, _ in cars:
+            q = person_report_probs(sims[k], p, []) if k in sims else pr
+            out["car"][k] = float((q["w"] * q["p_car"]).sum() / q["w"].sum())
         for k, _, _ in congs:
             q = person_report_probs(sims[k], p, [])
             out["cong"][k] = float((q["w"] * q["p_car"] * q["p_cong_car"]).sum() / (q["w"] * q["p_car"]).sum())
@@ -310,8 +314,8 @@ def fit_mode_queue(t: dict, scen: dict, base: Params, measurement: str,
         st = stats(p, run(p))
         ll = (walk_counts * np.log(np.maximum(st["walk_bins"], 1e-12))).sum()
         ll += (car_counts * np.log(np.maximum(st["car_bins"], 1e-12))).sum()
-        pc = min(max(st["car_share"], 1e-9), 1 - 1e-9)
-        for _, k_, n_ in cars:
+        for name, k_, n_ in cars:
+            pc = min(max(st["car"][name], 1e-9), 1 - 1e-9)
             ll += k_ * math.log(pc) + (n_ - k_) * math.log(1 - pc)
         for name, k_, n_ in congs:
             c = min(max(st["cong"][name], 1e-9), 1 - 1e-9)
@@ -330,7 +334,8 @@ def fit_mode_queue(t: dict, scen: dict, base: Params, measurement: str,
             "car_bins": {"target": (car_sh / car_sh.sum()).round(4).tolist(), "model": st["car_bins"].round(4).tolist(),
                          "n": s["travel_time_car"]["n"]},
             "car_share": {"model": round(st["car_share"], 4),
-                          "targets": {k: {"share": round(k_ / n_, 4), "n": n_} for k, k_, n_ in cars}},
+                          "targets": {k: {"share": round(k_ / n_, 4), "n": n_, "model": round(st["car"][k], 4)}
+                                      for k, k_, n_ in cars}},
             "congestion_car": {k: {"model": round(st["cong"][k], 4), "target": round(k_ / n_, 4), "n": n_}
                                for k, k_, n_ in congs}}
     return p, diag
@@ -410,8 +415,9 @@ def sampling_gate(report: dict) -> dict:
         rows[f"participation_{k}"] = {"model": d["model"], "target": d["target"], "n": d["n"],
                                       "p": _binom_p(d["count"], d["n"], d["model"])}
     for k, d in mq["car_share"]["targets"].items():
-        rows[f"car_share_{k}"] = {"model": mq["car_share"]["model"], "target": d["share"], "n": d["n"],
-                                  "p": _binom_p(d["share"] * d["n"], d["n"], mq["car_share"]["model"])}
+        model = d.get("model", mq["car_share"]["model"])  # v3b-0's files: one model share for every source
+        rows[f"car_share_{k}"] = {"model": model, "target": d["share"], "n": d["n"],
+                                  "p": _binom_p(d["share"] * d["n"], d["n"], model)}
     for k, d in mq["congestion_car"].items():
         rows[f"congestion_car_{k}"] = {"model": d["model"], "target": d["target"], "n": d["n"],
                                        "p": _binom_p(d["target"] * d["n"], d["n"], d["model"])}
@@ -485,6 +491,7 @@ def main(argv=None) -> None:
     ap.add_argument("--maxiter", type=int, default=1500)
     ap.add_argument("--model", default="v3b-0", choices=MODELS)
     ap.add_argument("--queue", default=None, choices=("point", "ctm"))
+    ap.add_argument("--facts", type=Path, default=FACTS_V3B1, help="v3b-1 scenario facts (orders, strata, covariates)")
     a = ap.parse_args(argv)
     queue = a.queue or ("ctm" if a.model == "v3b-1" else "point")
     out_path = a.out or str(PARAMS_PATH if a.model == "v3b-0" else PARAMS_V3B1_PATH)
@@ -492,18 +499,18 @@ def main(argv=None) -> None:
     if a.model == "v3b-1":
         # Start the mode and queue search from v3b-0's optimum (its other parameters are refitted anyway).
         start = Params.from_json(read_json(PARAMS_PATH)["params"])
-    p, rep = calibrate(maxiter=a.maxiter, model=a.model, queue=queue, start=start)
+    p, rep = calibrate(maxiter=a.maxiter, model=a.model, queue=queue, start=start, facts_path=a.facts)
     print(f"{a.model}: nll {rep['mode_queue']['nll']:.3f}, sampling gate pass={rep['sampling_gate']['pass']}")
     inputs = {f"data/v3/tuning/{k}.json": sha256(TUNING_DIR / f"{k}.json") for k in TUNING_FILES}
     inputs |= {f"data/v3/scenarios/{k}.json": sha256(SCENARIO_DIR / f"{k}.json") for k in CAL_SCENARIOS}
     if a.model == "v3b-1":
-        inputs[f"data/v3/scenarios/{FACTS_V3B1.name}"] = sha256(FACTS_V3B1)
+        inputs[f"data/v3/scenarios/{a.facts.name}"] = sha256(a.facts)
     version = BEHAVIOUR_VERSION if a.model == "v3b-0" else "v3b-1"
     out = {"behaviour_version": version, "params": p.to_json(), "calibration": rep, "inputs": inputs,
            "variants": {}}
     if not a.no_variants:
         for name, kw in VARIANTS.items():
-            pv, rv = calibrate(maxiter=a.maxiter, start=p, model=a.model, queue=queue, **kw)
+            pv, rv = calibrate(maxiter=a.maxiter, start=p, model=a.model, queue=queue, facts_path=a.facts, **kw)
             out["variants"][name] = {"settings": kw, "params": pv.to_json(), "calibration": rv}
             print(f"variant {name}: nll {rv['mode_queue']['nll']:.3f}")
     Path(out_path).write_text(json.dumps(_jsonable(out), indent=1, ensure_ascii=False) + "\n")

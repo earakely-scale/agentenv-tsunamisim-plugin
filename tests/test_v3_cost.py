@@ -75,8 +75,9 @@ def test_track_b_runs_and_reports_diagnostics(zones, events, params_b):
 
 
 US_GRIDLOCK = pytest.mark.xfail(strict=True, reason=(
-    "M3 monotonicity gate failure on record (docs/v3/behaviour.md): with the uncalibrated US road load (x12.5, "
-    "decision 8) a level-3 product adds evacuees to hours-long queues, and a few more people are en route at arrival"))
+    "M3 monotonicity gate failure on record (docs/v3/behaviour.md, decision B2), in US zones only: under the "
+    "uncalibrated US road load (x12.5, decision 8) a higher product adds the extreme zone's cars to hours-long queues, "
+    "and before a far-field arrival evacuees who left early go home when their dwell runs out"))
 
 
 @pytest.mark.parametrize("eid,zone", [("2025-07-29-kamchatka", "JP-SANRIKU"), ("2011-03-11-tohoku", "JP-SANRIKU"),

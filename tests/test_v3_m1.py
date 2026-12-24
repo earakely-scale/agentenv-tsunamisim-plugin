@@ -194,6 +194,19 @@ def test_ctm_with_one_cell_and_ample_storage_is_close_to_the_point_queue():
     assert db.mean() == pytest.approx(da.mean(), rel=0.1, abs=0.5)
 
 
+def test_ctm_under_heavy_load_is_bounded_by_its_exit():
+    """With the exit binding (US shadow load), the CTM's delays stay those of a 1-unit-per-minute exit: close to the
+    point queue, and no evacuee leaves after the link has cleared (the cumulative-curve times cannot run away)."""
+    p0 = replace(B.load_params(B.PARAMS_PATH), order_rule="v3b-0")
+    z = B.Zone(name="X", weight=1.0, products=((3.0, 2),), region="US", w_std=1.0, t_clear_factor=2.3)
+    a = B.simulate([z], p0, 20000, 0)
+    b = B.simulate([z], replace(p0, queue="ctm"), 20000, 0)
+    ok = a.evac & a.car
+    da, db = a.link_delay_min[ok], b.link_delay_min[ok]
+    assert db.mean() == pytest.approx(da.mean(), rel=0.05)
+    assert db.max() <= 1.05 * da.max()
+
+
 def test_ctm_tighter_storage_never_shortens_mean_delay():
     p0 = replace(B.load_params(B.PARAMS_PATH), queue="ctm")
     zs = B.load_scenario(B.SCENARIO_DIR / "sanriku2026.json")
@@ -208,7 +221,10 @@ def test_zone_covariates_apply_under_every_rule():
     p0 = B.load_params(B.PARAMS_PATH)
     base = B.simulate([_zone()], p0, 20000, 3)
     shifted = B.simulate([_zone(car_shift=1.0)], p0, 20000, 3)
-    far = B.simulate([_zone(dist_mu=p0.dist_mu + 0.5)], p0, 20000, 3)
+    far = B.simulate([_zone(dist_shift=0.5)], p0, 20000, 3)
+    slow = B.simulate([_zone(t_clear_factor=3.0)], p0, 20000, 3)
     assert shifted.p_car.mean() > base.p_car.mean()
     assert np.array_equal(shifted.evac, base.evac)
     assert np.median(far.walk_min) > np.median(base.walk_min)
+    car = base.evac & base.car
+    assert np.nanmean(slow.link_delay_min[car]) > np.nanmean(base.link_delay_min[car])

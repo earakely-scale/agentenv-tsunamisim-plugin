@@ -39,7 +39,7 @@ from scipy.stats import norm
 
 from . import municipal as M
 
-BEHAVIOUR_VERSION = "v3b-0"
+BEHAVIOUR_VERSION = "v3b-0"  # HO-1's model; v3b-1 adds M1 (municipal-1 orders) and M2 (CTM queue, covariates)
 DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "v3"
 PARAMS_PATH = DATA_DIR / "behaviour_params.json"  # v3b-0, the model of HO-1 run 0
 PARAMS_V3B1_PATH = DATA_DIR / "behaviour_params_v3b1.json"  # v3b-1 (M1 + M2), the model of HO-2
@@ -56,8 +56,9 @@ class Zone:
     v3b-1 fields (ignored by the v3b-0 order rule unless stated): `w_std`, the share of the in-zone population in the
     standard zone (the rest is the extended, maximum-class zone; municipal.py); `order_times`, known municipal order
     times [(minute, level)] that replace the issue-lag rule (calibration scenarios); and the M2 covariates, which
-    apply under every rule: `car_shift` (added to the car logit), `dist_mu` / `dist_sigma` (the zone's distance to
-    safety, ln km) and `t_clear_min` (the zone's road clearance time), each None for the calibrated default."""
+    apply under every rule, relative to the calibration reference (exposure.py): `car_shift` (added to the car logit),
+    `dist_shift` (added to the ln-km mean distance to safety), `dist_sigma` (None for the calibrated spread) and
+    `t_clear_factor` (multiplies the road clearance time)."""
 
     name: str
     weight: float
@@ -70,9 +71,9 @@ class Zone:
     w_std: float = 1.0
     order_times: tuple[tuple[float, int], ...] | None = None
     car_shift: float = 0.0
-    dist_mu: float | None = None
+    dist_shift: float = 0.0
     dist_sigma: float | None = None
-    t_clear_min: float | None = None
+    t_clear_factor: float = 1.0
 
     def __post_init__(self):
         ts = [t for t, _ in self.products]
@@ -82,6 +83,8 @@ class Zone:
             raise ValueError(f"zone {self.name}: levels must be 0..3")
         if not 0.0 <= self.w_std <= 1.0:
             raise ValueError(f"zone {self.name}: w_std must be in [0, 1]")
+        if not self.t_clear_factor > 0.0:
+            raise ValueError(f"zone {self.name}: t_clear_factor must be > 0")
 
 
 def zones_from_json(obj: dict) -> list[Zone]:
@@ -95,9 +98,9 @@ def zones_from_json(obj: dict) -> list[Zone]:
                         prior_false_alarms=int(z.get("prior_false_alarms", 0)), w_std=float(z.get("w_std", 1.0)),
                         order_times=None if ot is None else tuple((float(t), int(lv)) for t, lv in ot),
                         car_shift=float(z.get("car_shift", 0.0)),
-                        dist_mu=None if z.get("dist_mu") is None else float(z["dist_mu"]),
+                        dist_shift=float(z.get("dist_shift", 0.0)),
                         dist_sigma=None if z.get("dist_sigma") is None else float(z["dist_sigma"]),
-                        t_clear_min=None if z.get("t_clear_min") is None else float(z["t_clear_min"])))
+                        t_clear_factor=float(z.get("t_clear_factor", 1.0))))
     return out
 
 
@@ -199,6 +202,11 @@ class SimResult:
     order_held: np.ndarray | None = None  # bool: held an order at some time
 
 
+def model_version(p: Params) -> str:
+    """The model version a parameter set belongs to: v3b-1 when it uses M1's order rule or M2's queue."""
+    return "v3b-1" if p.order_rule == "municipal-1" or p.queue == "ctm" else BEHAVIOUR_VERSION
+
+
 def _link_factors(sigma: float, n_links: int) -> np.ndarray:
     """Deterministic lognormal quantiles with mean 1 (relative clearance time of each link)."""
     z = norm.ppf((np.arange(n_links) + 0.5) / n_links)
@@ -278,15 +286,34 @@ def _point_queue(link_e: np.ndarray, b_rel: np.ndarray, load: np.ndarray, work: 
     return W_mid[link_e, b_rel]
 
 
+def _first_reach(cum: np.ndarray, pos: np.ndarray) -> np.ndarray:
+    """First (fractional) time at which a non-decreasing cumulative curve on the minute grid reaches each position,
+    linear within a minute; past the curve's end, at 1 unit per minute (the exit's rate) after it."""
+    tol = 1e-9
+    i = np.searchsorted(cum, pos - tol, side="left")
+    out = np.empty(pos.size)
+    beyond = i >= cum.size
+    out[beyond] = (cum.size - 1) + (pos[beyond] - cum[-1])
+    j = np.nonzero(~beyond)[0]
+    k = i[j]
+    lo = np.maximum(k - 1, 0)
+    step = cum[k] - cum[lo]
+    frac = np.where(step > tol, (pos[j] - cum[lo]) / np.where(step > tol, step, 1.0), 1.0)
+    out[j] = np.where(k == 0, 0.0, lo + np.clip(frac, 0.0, 1.0))
+    return out
+
+
 def _ctm_queue(link_e: np.ndarray, b_rel: np.ndarray, cell_e: np.ndarray, w_e: np.ndarray, work: np.ndarray,
-               n_cells: int, storage: float, demand_all: np.ndarray, max_extra: int = 2000) -> np.ndarray:
+               n_cells: int, storage: float, demand_all: np.ndarray, max_extra: int = 20000) -> np.ndarray:
     """Cell transmission model (Daganzo 1994) per link, in work units (the link's exit serves 1 unit per minute, as
     in the point queue). Cells are one free-flow minute long; cell 0 is next to safety. An evacuee enters through an
     entry buffer at the cell of its distance (`cell_e`), with weight w_e (car probability x work per car). Every cell
     passes at most 1 unit per minute and holds at most storage x demand_all / n_cells units (demand_all: the link's
-    work if everyone drove); merges of through flow and entries share the free space in proportion to demand. The
-    returned delay is buffer wait plus traversal time in excess of free flow (cell travel time by Little's law,
-    at least one minute)."""
+    work if everyone drove). Merge: a cell's free space is shared between the through flow and its entry buffer in
+    proportion to their sending flows, each at most 1 unit per minute. Times come from the cumulative curves (FIFO in
+    each buffer and each cell): an evacuee enters its cell when the buffer's cumulative entries reach its position,
+    leaves each cell when the cell's cumulative outflow reaches its position in the cell's cumulative inflow, and its
+    delay is the exit time from cell 0 minus departure minus the free-flow time (c + 1 minutes), at least 0."""
     n_links = work.size
     nb = int(b_rel.max()) + 1 if b_rel.size else 1
     T = nb + max_extra
@@ -295,69 +322,52 @@ def _ctm_queue(link_e: np.ndarray, b_rel: np.ndarray, cell_e: np.ndarray, w_e: n
     np.add.at(dem, (link_e, cell_e, b_rel), w_e)
     occ = np.zeros((n_links, n_cells))
     buf = np.zeros((n_links, n_cells))
-    cum_in = np.zeros((n_links, n_cells, T + 1))  # cumulative arrivals into entry buffers
+    cum_buf_in = np.zeros((n_links, n_cells, T + 1))  # cumulative arrivals into entry buffers
     cum_ent = np.zeros((n_links, n_cells, T + 1))  # cumulative entries from buffers into cells
-    occ_hist = np.zeros((n_links, n_cells, T))
-    out_hist = np.zeros((n_links, n_cells, T))
+    cum_cell_in = np.zeros((n_links, n_cells, T + 1))  # cumulative inflow of each cell (through + entries)
+    cum_cell_out = np.zeros((n_links, n_cells, T + 1))  # cumulative outflow of each cell
     t_end = T
     for t in range(T):
         if t < nb:
             buf += dem[:, :, t]
-            cum_in[:, :, t + 1] = cum_in[:, :, t] + dem[:, :, t]
+            cum_buf_in[:, :, t + 1] = cum_buf_in[:, :, t] + dem[:, :, t]
         else:
-            cum_in[:, :, t + 1] = cum_in[:, :, t]
+            cum_buf_in[:, :, t + 1] = cum_buf_in[:, :, t]
         send = np.minimum(occ, 1.0)  # each cell passes at most 1 unit/min (cell 0: the exit)
-        recv = np.maximum(cap_cell - occ, 0.0)
-        recv = np.minimum(recv, 1.0)
-        up = np.zeros_like(occ)  # through flow into cell c from cell c + 1
+        recv = np.minimum(np.maximum(cap_cell - occ, 0.0), 1.0)
+        up = np.zeros_like(occ)  # through flow offered to cell c by cell c + 1
         up[:, :-1] = send[:, 1:]
-        tot = up + buf
+        ent = np.minimum(buf, 1.0)  # an entry buffer's sending flow
+        tot = up + ent
         scale = np.where(tot > recv, recv / np.maximum(tot, 1e-15), 1.0)
         f_up = up * scale
-        f_ent = buf * scale
+        f_ent = ent * scale
         out = np.zeros_like(occ)
         out[:, 0] = send[:, 0]
         out[:, 1:] = f_up[:, :-1]
-        occ_hist[:, :, t] = occ
-        out_hist[:, :, t] = out
         occ = occ - out + f_up + f_ent
         buf = buf - f_ent
         cum_ent[:, :, t + 1] = cum_ent[:, :, t] + f_ent
+        cum_cell_in[:, :, t + 1] = cum_cell_in[:, :, t] + f_up + f_ent
+        cum_cell_out[:, :, t + 1] = cum_cell_out[:, :, t] + out
         if t >= nb and occ.sum() + buf.sum() < 1e-9:
             t_end = t + 1
             break
-    occ_hist = occ_hist[:, :, :t_end]
-    out_hist = out_hist[:, :, :t_end]
-    # Cell travel time (Little's law), >= 1 free-flow minute; then exit time from cell c entered at t:
-    # X_c(t) = X_{c-1}(t + tau_c(t)), X_{-1}(t) = t, on the minute grid with linear interpolation.
-    with np.errstate(divide="ignore", invalid="ignore"):
-        tau = np.where(out_hist > 1e-12, np.maximum(occ_hist / out_hist, 1.0), 1.0)
-    grid = np.arange(t_end, dtype=float)
-    X = np.empty((n_links, n_cells, t_end))
-    for li in range(n_links):
-        prev = grid
-        for c in range(n_cells):
-            nxt = grid + tau[li, c]
-            X[li, c] = np.interp(nxt, grid, prev, right=np.nan)
-            last = prev[-1] if np.isfinite(prev[-1]) else grid[-1]
-            X[li, c] = np.where(np.isfinite(X[li, c]), X[li, c], last + (nxt - grid[-1]))
-            prev = X[li, c]
-    # Buffer FIFO: an evacuee departing in bin b at cell c is at cumulative position cum_in[b] + w/2 (mid-bin);
-    # it enters the cell when cum_ent reaches that position.
+    grid = np.arange(t_end + 1, dtype=float)
     delay = np.zeros(link_e.size)
     for li in range(n_links):
         for c in range(n_cells):
             sel = np.nonzero((link_e == li) & (cell_e == c))[0]
             if sel.size == 0:
                 continue
-            ci = cum_in[li, c, : t_end + 1]
-            ce = cum_ent[li, c, : t_end + 1]
             b = b_rel[sel]
-            pos = ci[b] + 0.5 * (ci[b + 1] - ci[b])
-            t_enter = np.interp(pos, ce, np.arange(t_end + 1, dtype=float))
-            t_enter = np.maximum(t_enter, b + 0.5)
-            t_exit = np.interp(t_enter, grid, X[li, c])
-            delay[sel] = np.maximum(0.0, (t_exit - (b + 0.5)) - (c + 1))
+            ci = cum_buf_in[li, c, : t_end + 1]
+            pos = ci[b] + 0.5 * (ci[b + 1] - ci[b])  # mid-bin position in the buffer's FIFO
+            t_in = np.maximum(_first_reach(cum_ent[li, c, : t_end + 1], pos), b + 0.5)
+            for cc in range(c, -1, -1):  # through cells c, c - 1, ..., 0
+                pos_c = np.interp(t_in, grid, cum_cell_in[li, cc, : t_end + 1])
+                t_in = np.maximum(_first_reach(cum_cell_out[li, cc, : t_end + 1], pos_c), t_in + 1.0)
+            delay[sel] = np.maximum(0.0, (t_in - (b + 0.5)) - (c + 1))
     return delay
 
 
@@ -370,7 +380,7 @@ def _simulate_zone(z: Zone, p: Params, n: int, rng: np.random.Generator) -> dict
     u_area, u_std, u_lift = rng.random((3, n))
     delta = -p.tau_rx_min * np.log1p(-ud)
     dep_delay = p.dep_scale_min * np.expm1(-np.log1p(-udep) / p.dep_k) ** (1.0 / p.dep_c)
-    mu = p.dist_mu if z.dist_mu is None else z.dist_mu
+    mu = p.dist_mu + z.dist_shift
     sd = p.dist_sigma if z.dist_sigma is None else z.dist_sigma
     lnd = mu + sd * Zn[0]
     dwell = p.dwell_median_min * np.exp(p.dwell_sigma * Zn[1])
@@ -455,7 +465,7 @@ def _simulate_zone(z: Zone, p: Params, n: int, rng: np.random.Generator) -> dict
     qvh = 0.0
     if evac.any():
         h = _link_factors(p.sigma_link, p.n_links)
-        t_clear = p.t_clear_min if z.t_clear_min is None else z.t_clear_min
+        t_clear = p.t_clear_min * z.t_clear_factor
         work = t_clear * h * p.load_mult.get(z.region, 1.0) * p.n_links / n
         b = np.floor(t_depart[evac]).astype(np.int64)
         b0 = int(b.min())

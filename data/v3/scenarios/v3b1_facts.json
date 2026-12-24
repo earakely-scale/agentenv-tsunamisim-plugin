@@ -6,7 +6,11 @@
    "w_std": 0.318486,
    "w_std_source": "data/v1/zones.json JP-SANRIKU E2 / E3 (decision D2: standard zone 110,000 of the maximum-class zone's 345,384 residents) [A]: the survey's in-zone respondents (inside the hazard-map inundation zone of Hokkaido, Aomori and Iwate) are taken to mix the two strata as JP-SANRIKU's residents do",
    "order_times": null,
-   "order_times_note": "not in the survey; the zone's issue lag (10 min [A], scenario file) applies"
+   "order_times_note": "not in the survey; the zone's issue lag (10 min [A], scenario file) applies",
+   "car_shift": 0.0,
+   "dist_shift": 0.0,
+   "t_clear_factor": 1.0,
+   "covariates_source": "data/v3/exposure_v3e1.json (v3e-1, SHA-256 d948571f00e8892a…) covariates of region 'sanriku2026'; reference region sanriku2026"
   },
   "shingu2025": {
    "w_std": 0.322581,
@@ -17,7 +21,11 @@
      2
     ]
    ],
-   "order_times_source": "Shingu City's evacuation order at 10:51 JST (Hasegawa and Takabatake 2026, section 2.1; data/v3/tuning/shingu2025.json event.products), origin 08:24:52 JST: 146.133 min, at warning level (warning 09:40 JST)"
+   "order_times_source": "Shingu City's evacuation order at 10:51 JST (Hasegawa and Takabatake 2026, section 2.1; data/v3/tuning/shingu2025.json event.products), origin 08:24:52 JST: 146.133 min, at warning level (warning 09:40 JST)",
+   "car_shift": -0.166,
+   "dist_shift": -0.6248,
+   "t_clear_factor": 1.0226,
+   "covariates_source": "data/v3/exposure_v3e1.json (v3e-1, SHA-256 d948571f00e8892a…) covariates of region 'shingu2025'; reference region sanriku2026"
   }
  },
  "chile2010_w_std": 0.318486,

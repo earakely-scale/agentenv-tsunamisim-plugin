@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import itertools
 import json
 import math
@@ -161,7 +162,23 @@ def monotonicity(root: Path = ROOT, params: B.Params | None = None, n: int = 200
                    "max_drop_de": max((r["max_drop"] for r in rows), default=0.0)}
     return {"summary": summ, "pass": all(s["violations"] == 0 for s in summ.values()), "rows": out,
             "n_per_zone": st.n_per_zone, "seed": st.seed, "miss_norm": st.miss_norm,
-            "behaviour_version": B.BEHAVIOUR_VERSION}
+            "behaviour_version": B.model_version(p)}
+
+
+def run_inputs(params_path: Path, covariates: bool) -> dict:
+    """The run's inputs for the output file: paths relative to the repository, with their SHA-256."""
+    def rel(q: Path) -> str:
+        q = q.resolve()
+        return str(q.relative_to(ROOT)) if q.is_relative_to(ROOT) else q.name
+
+    def sha(q: Path) -> str:
+        return hashlib.sha256(q.read_bytes()).hexdigest()
+
+    out = {"params": rel(params_path), "params_sha256": sha(params_path), "covariates": covariates}
+    if covariates:
+        out["exposure"] = rel(K.EXPOSURE_PATH)
+        out["exposure_sha256"] = sha(K.EXPOSURE_PATH)
+    return out
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -170,19 +187,20 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--params", default=str(B.PARAMS_V3B1_PATH))
     ap.add_argument("--miss-norm", default="attainable", choices=K.MISS_NORMS)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--no-covariates", action="store_true", help="zones at the calibration reference (no M2)")
     a = ap.parse_args(argv)
     t = time.time()
     ex = exactness()
     print(f"exactness: {ex['episodes']} episodes, {ex['differ']} differ ({time.time() - t:.1f} s)")
     t = time.time()
     p = B.load_params(a.params)
-    mo = monotonicity(params=p, n=a.n, settings=K.TrackSettings(n_per_zone=a.n, miss_norm=a.miss_norm))
+    mo = monotonicity(params=p, n=a.n, settings=K.TrackSettings(n_per_zone=a.n, miss_norm=a.miss_norm,
+                                                                covariates=not a.no_covariates))
     for k, s in mo["summary"].items():
         print(f"monotonicity {k}: {s}")
     print(f"monotonicity pass={mo['pass']} ({time.time() - t:.1f} s)")
     if a.out:
-        res = {"exactness": ex, "monotonicity": mo, "params": a.params,
-               "params_sha256": D.sha256_file(Path(a.params)) if hasattr(D, "sha256_file") else None}
+        res = {"exactness": ex, "monotonicity": mo, **run_inputs(Path(a.params), not a.no_covariates)}
         Path(a.out).write_text(json.dumps(res, indent=1, default=lambda x: None if isinstance(x, float)
                                           and not math.isfinite(x) else x) + "\n")
 

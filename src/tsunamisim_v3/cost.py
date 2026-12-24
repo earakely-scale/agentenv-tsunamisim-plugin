@@ -37,6 +37,8 @@ already evacuee-hours).
 
 from __future__ import annotations
 
+import functools
+import json
 import math
 from collections.abc import Callable
 from dataclasses import dataclass, replace
@@ -61,6 +63,7 @@ from . import behaviour as B
 from .products import behaviour_products, level_changes, public_timeline, region_of
 
 COST_VERSION = "v3c-1"
+EXPOSURE_PATH = Path(__file__).resolve().parents[2] / "data" / "v3" / "exposure_v3e1.json"
 EVAC_DE_PER_HOUR = 2.77e-6  # decision D2, docs/weights-d2.md section 4.1
 SHADOW_RATIO = {"JP": 1.0, "US": 11.5}
 MISS_NORMS = ("attainable", "plan")
@@ -79,6 +82,7 @@ class TrackSettings:
     shadow_ratio: tuple[tuple[str, float], ...] = tuple(SHADOW_RATIO.items())
     evac_de_per_hour: float = EVAC_DE_PER_HOUR
     occupancy: float = 1.5  # [A] persons per evacuating car (queue vehicle-hours, reported only)
+    covariates: bool = True  # M2 zone covariates from data/v3/exposure_v3e1.json (False: the calibration reference)
 
     def __post_init__(self):
         if self.behaviour not in BEHAVIOURS:
@@ -174,14 +178,23 @@ def _norm(x, x_none, x_best, how: str):
     return np.clip(r, 0.0, 1.0)
 
 
-def behaviour_zone(zone: dict, changes: list[tuple[float, int]]) -> B.Zone:
-    """The behaviour model's Zone for a zones.json row and its level change points (minutes after origin)."""
+@functools.lru_cache(maxsize=4)
+def _zone_covariates(path: str) -> dict:
+    p = Path(path)
+    return json.loads(p.read_text())["covariates"] if p.exists() else {}
+
+
+def behaviour_zone(zone: dict, changes: list[tuple[float, int]], covariates: bool = True) -> B.Zone:
+    """The behaviour model's Zone for a zones.json row and its level change points (minutes after origin), with the
+    zone's M2 covariates (car use, distance to safety, road load) when `covariates` and the zone is covered."""
     region = region_of(zone)
     e2, e3 = float(zone.get("E2", 0)), float(zone.get("E3", 0))
     w_std = e2 / e3 if e3 > 0 else 1.0
     pub = public_timeline(changes, region)
+    cov = _zone_covariates(str(EXPOSURE_PATH)).get(zone["zone_id"], {}) if covariates else {}
     return B.Zone(name=zone["zone_id"], weight=1.0, products=behaviour_products(pub), region=region,
-                  w_std=min(max(w_std, 0.0), 1.0))
+                  w_std=min(max(w_std, 0.0), 1.0), car_shift=float(cov.get("car_shift", 0.0)),
+                  dist_shift=float(cov.get("dist_shift", 0.0)), t_clear_factor=float(cov.get("t_clear_factor", 1.0)))
 
 
 def behaviour_track(zones: list[dict], truth: dict | None, products: list[dict], t_start: float, horizon: float,
@@ -220,7 +233,7 @@ def behaviour_track(zones: list[dict], truth: dict | None, products: list[dict],
             if region not in ("JP", "US") or not ta["observed"][i] or float(z.get("E3", 0)) <= 0:
                 continue
             ch = level_changes(products, z["zone_id"], origin, t_from=t_start, t_until=horizon)
-            bz = behaviour_zone(z, ch)
+            bz = behaviour_zone(z, ch, s.covariates)
             tz = ta["tz"][i]
             tz_min = (tz - origin) / 60.0 if np.isfinite(tz) else math.inf
             times = np.append(t_min, tz_min if np.isfinite(tz_min) else 0.0)
@@ -281,7 +294,7 @@ def behaviour_track(zones: list[dict], truth: dict | None, products: list[dict],
             "C": _r(C), "miss": _r(life), "fa": _r(fa.sum()), "life_safety": _r(life),
             "cell_deaths": _r(deaths.sum()) if cells is not None else None,
             "n_minutes": int(grid.size), "per_zone": per_zone, "per_threshold": per_threshold, "zones_B": diag,
-            "behaviour_version": B.BEHAVIOUR_VERSION if s.behaviour == "B" else None, "seed": s.seed,
+            "behaviour_version": B.model_version(p) if s.behaviour == "B" else None, "seed": s.seed,
             "n_per_zone": s.n_per_zone}
 
 
