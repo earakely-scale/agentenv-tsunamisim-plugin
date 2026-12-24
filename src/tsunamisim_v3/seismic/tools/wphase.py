@@ -1,0 +1,214 @@
+"""The W-phase tool: Geoscience Australia's ga-wphase run as a separate program (docs/v3/seismic_tools.md, 4).
+
+ga-wphase (GPL-2-or-later by its LICENSE and README; its pyproject.toml says MIT, a conflict noted in
+docs/v3/seismic.md) is never imported here. This module writes the released records (miniSEED) and their station
+metadata (StationXML) to a job directory with ObsPy, then starts ``wphase_runner.py`` with the interpreter of a
+separate ga-wphase installation (``python -I``), which calls ga-wphase's ``runwphase`` offline (no FDSN client: the
+waveforms and inventory are files) on a Green's-function database built with Mineos on PREM with its ocean layer.
+The runner writes ga-wphase's own JSON result, which ``summarise`` reads.
+
+A fixed function of the released data: records are cut at ``t_release`` (no sample after it is written), stations are
+the caller's choice, and every parameter is in ``job.json``. Outages (NaN) split a record into separate miniSEED
+traces; ga-wphase merges them (gaps filled by interpolation, its own rule). Floating-point records are written as
+FLOAT64 miniSEED, integer records as Steim-2.
+
+Pinned: ga-wphase commit 82d01638 (version 0.3.14), ObsPy 1.5.2, numpy 1.26.4 in the runner's environment.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+WPHASE_TOOL_VERSION = "v3wp-1"
+GA_WPHASE_COMMIT = "82d01638e197336fbfab8b4182ffbd015a419c85"
+RUNNER = Path(__file__).with_name("wphase_runner.py")
+
+# ga-wphase's own defaults, kept (runwphase / settings_schema.py at the pinned commit)
+DEFAULTS = {
+    "processing_level": 3,
+    "wp_tw_factor": 15.0,      # W window: P to P + 15 s per degree
+    "dist_range": [5.0, 90.0],
+    "use_only_z_components": True,
+}
+
+
+@dataclass
+class Response:
+    """A seismometer response in StationXML terms: velocity input (M/S) to counts."""
+    poles: list[complex]
+    zeros: list[complex]
+    normalization: float            # A0 at normalization_freq
+    normalization_freq: float
+    sensitivity: float              # counts per m/s at sensitivity_freq
+    sensitivity_freq: float
+    transfer: str = "LAPLACE (RADIANS/SECOND)"
+
+
+@dataclass
+class Record:
+    """One released channel: samples at t0 + k dt (epoch seconds, UTC), NaN marks an outage."""
+    net: str
+    sta: str
+    loc: str
+    cha: str
+    lat: float
+    lon: float
+    elevation: float
+    t0: float
+    dt: float
+    data: np.ndarray
+    response: Response
+    dip: float = -90.0
+    azimuth: float = 0.0
+    extra: dict = field(default_factory=dict)
+
+    @property
+    def id(self) -> str:
+        return f"{self.net}.{self.sta}.{self.loc}.{self.cha}"
+
+
+def cut_released(rec: Record, t_release: float) -> np.ndarray:
+    """The samples at or before t_release."""
+    n = int(np.floor((t_release - rec.t0) / rec.dt + 1e-9)) + 1
+    return np.asarray(rec.data)[: max(0, min(n, len(rec.data)))]
+
+
+def _runs(x: np.ndarray) -> list[tuple[int, int]]:
+    ok = np.isfinite(x) if x.dtype.kind == "f" else np.ones(x.size, bool)
+    d = np.diff(np.concatenate([[0], ok.astype(np.int8), [0]]))
+    return list(zip(np.flatnonzero(d == 1).tolist(), np.flatnonzero(d == -1).tolist(), strict=True))
+
+
+def write_inputs(records: list[Record], t_release: float, job_dir: Path) -> dict:
+    """miniSEED and StationXML of the released records -> job_dir; returns the counts written."""
+    from obspy import Stream, Trace, UTCDateTime
+    from obspy.core.inventory import Channel, Inventory, Network, PolesZerosResponseStage, Site, Station
+    from obspy.core.inventory.response import InstrumentSensitivity
+    from obspy.core.inventory.response import Response as OResponse
+
+    job_dir.mkdir(parents=True, exist_ok=True)
+    st = Stream()
+    nets: dict[str, dict[str, list]] = {}
+    n_samples = 0
+    for rec in sorted(records, key=lambda r: r.id):
+        x = cut_released(rec, t_release)
+        for a, b in _runs(x):
+            seg = x[a:b]
+            if seg.dtype.kind == "f":
+                seg = seg.astype(np.float64)
+            else:
+                seg = seg.astype(np.int32)
+            tr = Trace(data=np.ascontiguousarray(seg))
+            tr.stats.network, tr.stats.station, tr.stats.location, tr.stats.channel = rec.net, rec.sta, rec.loc, rec.cha
+            tr.stats.starttime = UTCDateTime(rec.t0 + a * rec.dt)
+            tr.stats.delta = rec.dt
+            st.append(tr)
+            n_samples += b - a
+        r = rec.response
+        pz = PolesZerosResponseStage(
+            stage_sequence_number=1, stage_gain=r.sensitivity, stage_gain_frequency=r.sensitivity_freq,
+            input_units="M/S", output_units="COUNTS", pz_transfer_function_type=r.transfer,
+            normalization_frequency=r.normalization_freq, zeros=list(r.zeros), poles=list(r.poles),
+            normalization_factor=r.normalization)
+        resp = OResponse(instrument_sensitivity=InstrumentSensitivity(
+            value=r.sensitivity, frequency=r.sensitivity_freq, input_units="M/S", output_units="COUNTS"),
+            response_stages=[pz])
+        ch = Channel(code=rec.cha, location_code=rec.loc, latitude=rec.lat, longitude=rec.lon,
+                     elevation=rec.elevation, depth=0.0, azimuth=rec.azimuth, dip=rec.dip,
+                     sample_rate=1.0 / rec.dt, response=resp)
+        nets.setdefault(rec.net, {}).setdefault(rec.sta, []).append((rec, ch))
+    inv = Inventory(networks=[], source="TsunamiSimEnv")
+    for net in sorted(nets):
+        stations = []
+        for sta in sorted(nets[net]):
+            rec0 = nets[net][sta][0][0]
+            stations.append(Station(code=sta, latitude=rec0.lat, longitude=rec0.lon, elevation=rec0.elevation,
+                                    site=Site(name=sta), channels=[c for _, c in nets[net][sta]]))
+        inv.networks.append(Network(code=net, stations=stations))
+    for tr in st:
+        enc = "FLOAT64" if tr.data.dtype == np.float64 else "STEIM2"
+        tr.stats.mseed = {"encoding": enc}
+    st.write(str(job_dir / "waveforms.mseed"), format="MSEED", reclen=4096)
+    inv.write(str(job_dir / "inventory.xml"), format="STATIONXML")
+    return {"n_records": len(records), "n_traces": len(st), "n_samples": n_samples}
+
+
+def make_job(records: list[Record], hypocentre: dict, t_release: float, job_dir, gf_h5: str, *,
+             n_workers: int = 8, **overrides) -> Path:
+    """Write a job: the released records, their metadata and job.json. hypocentre: {latitude, longitude, depth (km),
+    time (epoch s)} (the caller's location, for instance the agent's own). Returns job.json's path."""
+    job_dir = Path(job_dir)
+    counts = write_inputs(records, t_release, job_dir)
+    params = dict(DEFAULTS)
+    for k, v in overrides.items():
+        if k not in DEFAULTS:
+            raise KeyError(f"unknown ga-wphase parameter {k}")
+        params[k] = v
+    job = {"tool": WPHASE_TOOL_VERSION, "ga_wphase_commit": GA_WPHASE_COMMIT,
+           "event": {"id": hypocentre.get("id", "event"), "latitude": float(hypocentre["latitude"]),
+                     "longitude": float(hypocentre["longitude"]), "depth": float(hypocentre["depth"]),
+                     "time": float(hypocentre["time"])},
+           "t_release": float(t_release), "waveforms": "waveforms.mseed", "inventory": "inventory.xml",
+           "greens_functions": str(gf_h5), "n_workers": int(n_workers), "params": params, "inputs": counts}
+    p = job_dir / "job.json"
+    p.write_text(json.dumps(job, indent=1, sort_keys=True) + "\n")
+    return p
+
+
+def run_job(job_json, python: str, timeout_s: float = 900.0) -> dict:
+    """Run ga-wphase on a job in a separate process (``python -I wphase_runner.py job.json``); returns summarise()."""
+    job_json = Path(job_json).resolve()
+    env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(job_json.parent),
+           "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "MPLBACKEND": "Agg"}
+    cp = subprocess.run([python, "-I", str(RUNNER), str(job_json)], cwd=job_json.parent, env=env,
+                        capture_output=True, text=True, timeout=timeout_s, check=False)
+    (job_json.parent / "runner.log").write_text(cp.stdout + "\n--- stderr ---\n" + cp.stderr)
+    res = job_json.parent / "result.json"
+    if cp.returncode != 0 or not res.exists():
+        return {"ok": False, "error": f"runner exit {cp.returncode}", "stderr_tail": cp.stderr[-2000:]}
+    return summarise(json.loads(res.read_text()))
+
+
+def mw_from_tensor(m: list[float]) -> float:
+    """Mw from a moment tensor [Mrr, Mtt, Mpp, Mrt, Mrp, Mtp] (N m): M0 = sqrt(sum M_ij^2 / 2)."""
+    rr, tt, pp, rt, rp, tp = m
+    m0 = np.sqrt(0.5 * (rr * rr + tt * tt + pp * pp + 2 * (rt * rt + rp * rp + tp * tp)))
+    return float((np.log10(m0) - 9.1) / 1.5)
+
+
+def summarise(result: dict) -> dict:
+    """The agent-facing summary of ga-wphase's JSON result."""
+    out: dict = {"ok": result.get("Error") is None and result.get("MomentTensor") is not None,
+                 "error": result.get("Error"), "warnings": list(result.get("Warnings") or [])}
+    ol1 = result.get("OL1")
+    if ol1:
+        out["preliminary_mw"] = ol1.get("magnitude")
+        out["preliminary_nstations"] = ol1.get("nstations")
+    for lev in ("OL2", "OL3"):
+        o = result.get(lev)
+        if o:
+            out[lev.lower()] = {"moment_tensor": [o[k] for k in ("Mrr", "Mtt", "Mpp", "Mrt", "Mrp", "Mtp")],
+                                "m0": o.get("m0"), "mw": o.get("magnitude"), "misfit": o.get("misfit"),
+                                "depth": o.get("depth"), "time_delay": o.get("time_delay"),
+                                "n_channels": len(o.get("used_traces") or []),
+                                "used_traces": list(o.get("used_traces") or [])}
+            if lev == "OL3":
+                out["ol3"]["centroid"] = list(o.get("centroid"))
+    mt = result.get("MomentTensor")
+    if mt:
+        out["mww"] = mt.get("drmag")
+        out["magnitude_type"] = mt.get("drmagt")
+        out["centroid"] = {"latitude": mt.get("drlat"), "longitude": mt.get("drlon"), "depth": mt.get("drdepth")}
+        out["nodal_planes"] = [[mt.get("str1"), mt.get("dip1"), mt.get("rake1")],
+                               [mt.get("str2"), mt.get("dip2"), mt.get("rake2")]]
+        out["double_couple"] = mt.get("dc")
+    q = result.get("QualityParams")
+    if q:
+        out["quality"] = dict(q)
+    return out
