@@ -514,8 +514,15 @@ def cmd_compare(a) -> None:
     t = ser["t_s"]
     n = min(t.size, L["t_s"].size)
     nl = ser["eta"][:, :n]
-    res = {"name": a.name, "mw": case["mw"], "per_receiver": []}
+    dt = float(t[1] - t[0])
+    full_h = 24.0
+    res = {"name": a.name, "mw": case["mw"], "per_receiver": [], "horizon_h": full_h}
+    ends = []
     for i, r in enumerate(recs):
+        fin = np.nonzero(np.isfinite(nl[i]))[0]
+        end_s = float(t[fin[-1]]) if fin.size else 0.0
+        ends.append(end_s)
+        hz = min(full_h * 3600.0, end_s)
         x_nl = nl[i].copy()
         x_li = L["inst"][i, :n].copy()
         x_lk = None if L["kin"] is None else L["kin"][i, :n].copy()
@@ -524,14 +531,24 @@ def cmd_compare(a) -> None:
             x_nl = x_nl - dz
             if case["kind"] == "ffm":
                 x_li = x_li - x_li[0]
+        # a run still going (or stopped early): a receiver counts only if the linear series' 24-h peak falls
+        # within the nonlinear record, and both are compared up to the record's end
+        k24 = round(full_h * 3600.0 / dt) + 1
+        k_pk = int(np.argmax(np.abs(np.nan_to_num(x_li[:k24]))))
+        within = bool(t[min(k_pk, n - 1)] <= hz)
         row = {"id": r["id"], "kind": r["kind"], "fine": r.get("fine"), "dz_final_m": float(dz[-1]),
-               "nl_vs_lin_inst": tier2.pair_metrics(x_li, x_nl)}
+               "record_end_h": end_s / 3600.0, "within_record": within,
+               "nl_vs_lin_inst": tier2.pair_metrics(x_li, x_nl, dt_s=dt, horizon_s=hz)}
         if x_lk is not None:
-            row["nl_vs_lin_kin"] = tier2.pair_metrics(x_lk, x_nl)
-            row["lin_kin_vs_lin_inst"] = tier2.pair_metrics(x_li, x_lk)
+            row["nl_vs_lin_kin"] = tier2.pair_metrics(x_lk, x_nl, dt_s=dt, horizon_s=hz)
+            row["lin_kin_vs_lin_inst"] = tier2.pair_metrics(x_li, x_lk, dt_s=dt, horizon_s=hz)
         res["per_receiver"].append(row)
+    res["record_end_h_min"] = min(ends) / 3600.0 if ends else 0.0
+    res["partial"] = res["record_end_h_min"] < full_h
     for kind in ("dart", "gauge"):
-        rows = [r["nl_vs_lin_inst"] for r in res["per_receiver"] if r["kind"] == kind]
+        rows = [r["nl_vs_lin_inst"] for r in res["per_receiver"] if r["kind"] == kind and r["within_record"]]
+        res[f"{kind}_n_beyond_record"] = sum(1 for r in res["per_receiver"]
+                                             if r["kind"] == kind and not r["within_record"])
         res[f"{kind}_peak_ratio"] = tier2.summarise_ratios(rows, "ratio")
         res[f"{kind}_first_wave_ratio"] = tier2.summarise_ratios(rows, "first_wave_ratio")
         sh = [r["arrival_shift_min"] for r in rows if r.get("arrival_shift_min") is not None]
@@ -539,7 +556,7 @@ def cmd_compare(a) -> None:
                                            "p10": float(np.percentile(sh, 10)) if sh else None,
                                            "p90": float(np.percentile(sh, 90)) if sh else None}
         if L["kin"] is not None:
-            rk = [r["nl_vs_lin_kin"] for r in res["per_receiver"] if r["kind"] == kind]
+            rk = [r["nl_vs_lin_kin"] for r in res["per_receiver"] if r["kind"] == kind and r["within_record"]]
             res[f"{kind}_peak_ratio_vs_kin"] = tier2.summarise_ratios(rk, "ratio")
     tier2.dump(d / "compare.json", res)
     print(a.name, json.dumps({k: v for k, v in res.items() if k.endswith(("ratio", "_min"))}))

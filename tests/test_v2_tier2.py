@@ -136,3 +136,10 @@ All levels:
     assert [x["level"] for x in t["levels"]] == [1, 2] and t["levels"][1]["cell_updates"] == 0.574e8
     assert t["total"]["cpu_s"] == 176.223
     assert tier2.parse_timing("nothing") == {"levels": []}
+
+
+def test_read_gauge_txt_drops_a_partial_line(tmp_path):
+    p = tmp_path / "gauge00001.txt"
+    p.write_text("# header\n# more\n 01  0.0E+00  4.0E+03  0.0E+00\n 02  1.0E+01  4.0E+03  1.0E-03\n 02  2.0E+01  4.0E\n")
+    lv, t, _h, e = tier2.read_gauge_txt(p)
+    assert lv.tolist() == [1, 2] and t.tolist() == [0.0, 10.0] and e[-1] == 1e-3

@@ -225,12 +225,26 @@ def place_fine(lon: np.ndarray, lat: np.ndarray, z: np.ndarray, glat: float, glo
 # ------------------------------------------------------------------ gauges out
 
 def read_gauge_txt(path: str | Path) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """GeoClaw ascii gauge file written with q_out_fields [0]: (level, t, h, eta), eta = h + B."""
-    a = np.loadtxt(path, comments="#", ndmin=2)
+    """GeoClaw ascii gauge file written with q_out_fields [0]: (level, t, h, eta), eta = h + B. Rows with another
+    field count (a line still being written by a running solver) are dropped."""
+    rows = [ln.split() for ln in Path(path).read_text(errors="replace").splitlines() if ln and not ln.startswith("#")]
+    rows = [r for r in rows if len(r) == 4]
+    try:
+        a = np.array(rows, dtype=np.float64).reshape(-1, 4)
+    except ValueError:
+        a = np.array([r for r in rows if all(_is_float(x) for x in r)], dtype=np.float64).reshape(-1, 4)
     if a.size == 0:
         z = np.zeros(0)
         return np.zeros(0, int), z, z, z
     return a[:, 0].astype(int), a[:, 1], a[:, 2], a[:, -1]
+
+
+def _is_float(x: str) -> bool:
+    try:
+        float(x)
+    except ValueError:
+        return False
+    return True
 
 
 def resample(t: np.ndarray, x: np.ndarray, t_out: np.ndarray, hold_s: float = 30.0) -> np.ndarray:
