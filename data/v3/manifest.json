@@ -128,6 +128,15 @@
    "source_url": "measured (scripts/v3_fetch_seisnoise.py latency, latency-summary) on rtserve.earthscope.org, geofon.gfz.de, rtserve.resif.fr, link.geonet.org.nz and seis-pub.ga.gov.au SeedLink servers",
    "licence": "our own file (packet timing measurements); station codes are factual metadata of the networks credited in docs/v3/seismic_tools.md 5.6",
    "redistributable": true
+  },
+  {
+   "path": "data/v3/seismic/noise_pilot.json",
+   "sha256": "0ce47b7e6d0893d5a7228548521875a45f55315921f983cabe27dabfaf60d8e7",
+   "bytes": 17920,
+   "description": "pins of the seismic desk's real-noise pilot, latency capture and W-phase round trip kept in the project's bucket: key, bytes, SHA-256 (docs/v3/seismic_tools.md 4.1, 5)",
+   "source_url": "generated (upload logs of scripts/v3_fetch_seisnoise.py outputs and the round trip)",
+   "licence": "our own file (a list of keys and hashes); the files it lists keep the networks' terms (docs/v3/seismic_tools.md 5.6)",
+   "redistributable": true
   }
  ],
  "raw_sources": [
