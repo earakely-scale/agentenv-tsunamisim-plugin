@@ -37,9 +37,12 @@ import numpy as np
 from scipy.special import expit, logit
 from scipy.stats import norm
 
-BEHAVIOUR_VERSION = "v3b-0"
+from . import municipal as M
+
+BEHAVIOUR_VERSION = "v3b-0"  # HO-1's model; v3b-1 adds M1 (municipal-1 orders) and M2 (CTM queue, covariates)
 DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "v3"
-PARAMS_PATH = DATA_DIR / "behaviour_params.json"
+PARAMS_PATH = DATA_DIR / "behaviour_params.json"  # v3b-0, the model of HO-1 run 0
+PARAMS_V3B1_PATH = DATA_DIR / "behaviour_params_v3b1.json"  # v3b-1 (M1 + M2), the model of HO-2
 SCENARIO_DIR = DATA_DIR / "scenarios"
 HELDOUT_SCENARIO = SCENARIO_DIR / "kamchatka2025.json"
 MEASUREMENTS = ("heaping", "face")
@@ -48,7 +51,14 @@ MEASUREMENTS = ("heaping", "face")
 @dataclass(frozen=True)
 class Zone:
     """One in-zone population and the product timeline it saw. `products` is a sorted tuple of (minute, level) with
-    level 0 none or cleared, 1 advisory, 2 warning, 3 major warning."""
+    level 0 none or cleared, 1 advisory, 2 warning, 3 major warning.
+
+    v3b-1 fields (ignored by the v3b-0 order rule unless stated): `w_std`, the share of the in-zone population in the
+    standard zone (the rest is the extended, maximum-class zone; municipal.py); `order_times`, known municipal order
+    times [(minute, level)] that replace the issue-lag rule (calibration scenarios); and the M2 covariates, which
+    apply under every rule, relative to the calibration reference (exposure.py): `car_shift` (added to the car logit),
+    `dist_shift` (added to the ln-km mean distance to safety), `dist_sigma` (None for the calibrated spread) and
+    `t_clear_factor` (multiplies the road clearance time)."""
 
     name: str
     weight: float
@@ -58,6 +68,12 @@ class Zone:
     shaking: bool = False
     region: str = "JP"
     prior_false_alarms: int = 0
+    w_std: float = 1.0
+    order_times: tuple[tuple[float, int], ...] | None = None
+    car_shift: float = 0.0
+    dist_shift: float = 0.0
+    dist_sigma: float | None = None
+    t_clear_factor: float = 1.0
 
     def __post_init__(self):
         ts = [t for t, _ in self.products]
@@ -65,16 +81,26 @@ class Zone:
             raise ValueError(f"zone {self.name}: products must be sorted by time")
         if any(lv not in (0, 1, 2, 3) for _, lv in self.products):
             raise ValueError(f"zone {self.name}: levels must be 0..3")
+        if not 0.0 <= self.w_std <= 1.0:
+            raise ValueError(f"zone {self.name}: w_std must be in [0, 1]")
+        if not self.t_clear_factor > 0.0:
+            raise ValueError(f"zone {self.name}: t_clear_factor must be > 0")
 
 
 def zones_from_json(obj: dict) -> list[Zone]:
     out = []
     for z in obj["zones"]:
+        ot = z.get("order_times")
         out.append(Zone(name=z["name"], weight=float(z["weight"]),
                         products=tuple((float(t), int(lv)) for t, lv in z["products"]),
                         order_lag_min=float(z.get("order_lag_min", 10.0)), eta_min=float(z.get("eta_min", math.inf)),
                         shaking=bool(z.get("shaking", False)), region=z.get("region", "JP"),
-                        prior_false_alarms=int(z.get("prior_false_alarms", 0))))
+                        prior_false_alarms=int(z.get("prior_false_alarms", 0)), w_std=float(z.get("w_std", 1.0)),
+                        order_times=None if ot is None else tuple((float(t), int(lv)) for t, lv in ot),
+                        car_shift=float(z.get("car_shift", 0.0)),
+                        dist_shift=float(z.get("dist_shift", 0.0)),
+                        dist_sigma=None if z.get("dist_sigma") is None else float(z["dist_sigma"]),
+                        t_clear_factor=float(z.get("t_clear_factor", 1.0))))
     return out
 
 
@@ -116,6 +142,15 @@ class Params:
     dwell_median_min: float = 240.0  # [A] read from shingu2025 Fig. 7
     dwell_sigma: float = 0.6  # [A]
     tau_return_min: float = 30.0  # [A]
+    # v3b-1 (municipal.py): "v3b-0" keeps the prototype's rule (orders follow upgrades to >= 2, reach v < cover[L],
+    # lifted at once by the next product below 2); "municipal-1" uses the FDMA/CAO rules: orders at every upgrade incl.
+    # advisories, cover by stratum and level, receipt g = order_receipt[L], lifting after measured lags.
+    order_rule: str = "v3b-0"
+    order_receipt: tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)  # [C] g_L, municipal-1 only
+    n_lift_q: int = 8  # quantile points of each lifting-lag distribution
+    queue: str = "point"  # "point" (v3b-0, Vickrey) or "ctm" (cell transmission, M2)
+    ctm_storage: float = 0.25  # [A] CTM: a link's jam storage / its demand if everyone drove
+    ctm_cells: int = 6  # [A] CTM cells per link (entry by distance to safety)
 
     def to_json(self) -> dict:
         d = asdict(self)
@@ -163,6 +198,13 @@ class SimResult:
     t_return: np.ndarray
     stood_down: np.ndarray  # bool: decided, then stood down before departure
     queue_vehicle_hours: np.ndarray  # per zone, expected vehicle-hours of queueing
+    std: np.ndarray | None = None  # bool: in the standard zone (else the extended, maximum-class zone)
+    order_held: np.ndarray | None = None  # bool: held an order at some time
+
+
+def model_version(p: Params) -> str:
+    """The model version a parameter set belongs to: v3b-1 when it uses M1's order rule or M2's queue."""
+    return "v3b-1" if p.order_rule == "municipal-1" or p.queue == "ctm" else BEHAVIOUR_VERSION
 
 
 def _link_factors(sigma: float, n_links: int) -> np.ndarray:
@@ -174,7 +216,7 @@ def _link_factors(sigma: float, n_links: int) -> np.ndarray:
 
 def _events(z: Zone) -> list[tuple[float, str, int]]:
     """Global event list (base time, kind, level), sorted; every person sees it shifted by its own latency. Orders
-    that would be issued after the level has dropped below 2 are dropped."""
+    that would be issued after the level has dropped below 2 are dropped (rule v3b-0)."""
     ev: list[tuple[float, str, int]] = []
     prev = 0
     prods = list(z.products)
@@ -190,6 +232,40 @@ def _events(z: Zone) -> list[tuple[float, str, int]]:
     return ev
 
 
+_RANK = {"product": 0, "lift": 1, "order": 2}
+
+
+def _events_municipal(z: Zone, n_q: int) -> list[tuple[float, str, int, tuple]]:
+    """Events under rule municipal-1: products; an order after every issue or upgrade (advisories included) after the
+    zone's issue lag, unless the level falls below it first, or the zone's known `order_times`; and, after every
+    downgrade or cancellation, `n_q` lift events at the quantile points of the measured lifting-lag distribution
+    (payload: quantile index, downgrade time, level before). Sorted by time, then product < lift < order."""
+    ev: list[tuple[float, str, int, tuple]] = []
+    prods = list(z.products)
+    prev = 0
+    for k, (t, lv) in enumerate(prods):
+        ev.append((t, "product", lv, ()))
+        if z.order_times is None and lv >= 1 and lv > prev:
+            t_order = t + z.order_lag_min
+            if not any(t2 <= t_order and lv2 < lv for t2, lv2 in prods[k + 1:]):
+                ev.append((t_order, "order", lv, ()))
+        if lv < prev:
+            if prev >= 2 and lv <= 1:
+                dist = M.LIFT_WARNING_END
+            elif prev == 3 and lv == 2:
+                dist = M.NARROW_AT_DOWNGRADE
+            else:
+                dist = M.LIFT_ADVISORY_END
+            lags = M.lag_quantile((np.arange(n_q) + 0.5) / n_q, dist)
+            for j in range(n_q):
+                ev.append((t + float(lags[j]), "lift", lv, (j, t, prev)))
+        prev = lv
+    for t, lv in z.order_times or ():
+        ev.append((float(t), "order", int(lv), ()))
+    ev.sort(key=lambda e: (e[0], _RANK[e[1]]))
+    return ev
+
+
 def _adjust(q: np.ndarray, shift: float) -> np.ndarray:
     if shift == 0.0:
         return q
@@ -197,17 +273,120 @@ def _adjust(q: np.ndarray, shift: float) -> np.ndarray:
         return np.where(q > 0, expit(logit(np.clip(q, 1e-12, 1 - 1e-12)) + shift), 0.0)
 
 
+def _point_queue(link_e: np.ndarray, b_rel: np.ndarray, load: np.ndarray, work: np.ndarray) -> np.ndarray:
+    """Fluid point queue per link on a 1-minute grid (v3b-0): delay at mid-minute of each evacuee's departure bin."""
+    n_links, nb = load.shape
+    arrivals = load * work[:, None]
+    W = np.zeros(n_links)
+    W_mid = np.zeros((n_links, nb))
+    for t in range(nb):
+        a = arrivals[:, t]
+        W_mid[:, t] = np.maximum(0.0, W + 0.5 * (a - 1.0))
+        W = np.maximum(0.0, W + a - 1.0)
+    return W_mid[link_e, b_rel]
+
+
+def _first_reach(cum: np.ndarray, pos: np.ndarray) -> np.ndarray:
+    """First (fractional) time at which a non-decreasing cumulative curve on the minute grid reaches each position,
+    linear within a minute; past the curve's end, at 1 unit per minute (the exit's rate) after it."""
+    tol = 1e-9
+    i = np.searchsorted(cum, pos - tol, side="left")
+    out = np.empty(pos.size)
+    beyond = i >= cum.size
+    out[beyond] = (cum.size - 1) + (pos[beyond] - cum[-1])
+    j = np.nonzero(~beyond)[0]
+    k = i[j]
+    lo = np.maximum(k - 1, 0)
+    step = cum[k] - cum[lo]
+    frac = np.where(step > tol, (pos[j] - cum[lo]) / np.where(step > tol, step, 1.0), 1.0)
+    out[j] = np.where(k == 0, 0.0, lo + np.clip(frac, 0.0, 1.0))
+    return out
+
+
+def _ctm_queue(link_e: np.ndarray, b_rel: np.ndarray, cell_e: np.ndarray, w_e: np.ndarray, work: np.ndarray,
+               n_cells: int, storage: float, demand_all: np.ndarray, max_extra: int = 20000) -> np.ndarray:
+    """Cell transmission model (Daganzo 1994) per link, in work units (the link's exit serves 1 unit per minute, as
+    in the point queue). Cells are one free-flow minute long; cell 0 is next to safety. An evacuee enters through an
+    entry buffer at the cell of its distance (`cell_e`), with weight w_e (car probability x work per car). Every cell
+    passes at most 1 unit per minute and holds at most storage x demand_all / n_cells units (demand_all: the link's
+    work if everyone drove). Merge: a cell's free space is shared between the through flow and its entry buffer in
+    proportion to their sending flows, each at most 1 unit per minute. Times come from the cumulative curves (FIFO in
+    each buffer and each cell): an evacuee enters its cell when the buffer's cumulative entries reach its position,
+    leaves each cell when the cell's cumulative outflow reaches its position in the cell's cumulative inflow, and its
+    delay is the exit time from cell 0 minus departure minus the free-flow time (c + 1 minutes), at least 0."""
+    n_links = work.size
+    nb = int(b_rel.max()) + 1 if b_rel.size else 1
+    T = nb + max_extra
+    cap_cell = np.maximum(storage * demand_all / n_cells, 1e-9)[:, None]  # [L,1]
+    dem = np.zeros((n_links, n_cells, nb))
+    np.add.at(dem, (link_e, cell_e, b_rel), w_e)
+    occ = np.zeros((n_links, n_cells))
+    buf = np.zeros((n_links, n_cells))
+    cum_buf_in = np.zeros((n_links, n_cells, T + 1))  # cumulative arrivals into entry buffers
+    cum_ent = np.zeros((n_links, n_cells, T + 1))  # cumulative entries from buffers into cells
+    cum_cell_in = np.zeros((n_links, n_cells, T + 1))  # cumulative inflow of each cell (through + entries)
+    cum_cell_out = np.zeros((n_links, n_cells, T + 1))  # cumulative outflow of each cell
+    t_end = T
+    for t in range(T):
+        if t < nb:
+            buf += dem[:, :, t]
+            cum_buf_in[:, :, t + 1] = cum_buf_in[:, :, t] + dem[:, :, t]
+        else:
+            cum_buf_in[:, :, t + 1] = cum_buf_in[:, :, t]
+        send = np.minimum(occ, 1.0)  # each cell passes at most 1 unit/min (cell 0: the exit)
+        recv = np.minimum(np.maximum(cap_cell - occ, 0.0), 1.0)
+        up = np.zeros_like(occ)  # through flow offered to cell c by cell c + 1
+        up[:, :-1] = send[:, 1:]
+        ent = np.minimum(buf, 1.0)  # an entry buffer's sending flow
+        tot = up + ent
+        scale = np.where(tot > recv, recv / np.maximum(tot, 1e-15), 1.0)
+        f_up = up * scale
+        f_ent = ent * scale
+        out = np.zeros_like(occ)
+        out[:, 0] = send[:, 0]
+        out[:, 1:] = f_up[:, :-1]
+        occ = occ - out + f_up + f_ent
+        buf = buf - f_ent
+        cum_ent[:, :, t + 1] = cum_ent[:, :, t] + f_ent
+        cum_cell_in[:, :, t + 1] = cum_cell_in[:, :, t] + f_up + f_ent
+        cum_cell_out[:, :, t + 1] = cum_cell_out[:, :, t] + out
+        if t >= nb and occ.sum() + buf.sum() < 1e-9:
+            t_end = t + 1
+            break
+    grid = np.arange(t_end + 1, dtype=float)
+    delay = np.zeros(link_e.size)
+    for li in range(n_links):
+        for c in range(n_cells):
+            sel = np.nonzero((link_e == li) & (cell_e == c))[0]
+            if sel.size == 0:
+                continue
+            b = b_rel[sel]
+            ci = cum_buf_in[li, c, : t_end + 1]
+            pos = ci[b] + 0.5 * (ci[b + 1] - ci[b])  # mid-bin position in the buffer's FIFO
+            t_in = np.maximum(_first_reach(cum_ent[li, c, : t_end + 1], pos), b + 0.5)
+            for cc in range(c, -1, -1):  # through cells c, c - 1, ..., 0
+                pos_c = np.interp(t_in, grid, cum_cell_in[li, cc, : t_end + 1])
+                t_in = np.maximum(_first_reach(cum_cell_out[li, cc, : t_end + 1], pos_c), t_in + 1.0)
+            delay[sel] = np.maximum(0.0, (t_in - (b + 0.5)) - (c + 1))
+    return delay
+
+
 def _simulate_zone(z: Zone, p: Params, n: int, rng: np.random.Generator) -> dict:
-    # Common random numbers: the draws do not depend on the parameters (transforms are applied afterwards).
+    # Common random numbers: the draws do not depend on the parameters (transforms are applied afterwards). Draws
+    # added in v3b-1 come after v3b-0's, so v3b-0's arrays are unchanged.
     U = rng.random((9, n))
     Zn = rng.standard_normal((2, n))
     v, u, ud, udep, um, ulink, _, _, uret = U
+    u_area, u_std, u_lift = rng.random((3, n))
     delta = -p.tau_rx_min * np.log1p(-ud)
     dep_delay = p.dep_scale_min * np.expm1(-np.log1p(-udep) / p.dep_k) ** (1.0 / p.dep_c)
-    lnd = p.dist_mu + p.dist_sigma * Zn[0]
+    mu = p.dist_mu + z.dist_shift
+    sd = p.dist_sigma if z.dist_sigma is None else z.dist_sigma
+    lnd = mu + sd * Zn[0]
     dwell = p.dwell_median_min * np.exp(p.dwell_sigma * Zn[1])
     ret_lag = -p.tau_return_min * np.log1p(-uret)
     link = np.minimum((ulink * p.n_links).astype(np.int64), p.n_links - 1)
+    std = u_std < z.w_std
 
     reach = np.array(p.reach, dtype=float)
     if z.region == "US":
@@ -216,22 +395,46 @@ def _simulate_zone(z: Zone, p: Params, n: int, rng: np.random.Generator) -> dict
     shift = p.gamma_fa * z.prior_false_alarms
     q_shake = p.q_shake if z.shaking else 0.0
 
-    ev = _events(z)
+    municipal = p.order_rule == "municipal-1"
+    if p.order_rule not in ("v3b-0", "municipal-1"):
+        raise ValueError(f"unknown order_rule {p.order_rule!r}")
+    if municipal:
+        rules = M.RULES.get(z.region, M.RULES["INTL"])
+        ev4 = _events_municipal(z, p.n_lift_q)
+        ev = [(t, kind, lv) for t, kind, lv, _ in ev4]
+        # Order receipt implies information: g is capped at the level's reach (US advisories: no WEA, reach 0.5).
+        g = np.minimum(np.array(p.order_receipt, dtype=float), reach)
+        lift_q = np.minimum((u_lift * p.n_lift_q).astype(np.int64), p.n_lift_q - 1)
+    else:
+        ev = _events(z)
     E = len(ev)
     T = np.array([e[0] for e in ev], dtype=float)
     q_after = np.zeros((E, n))
     level = np.zeros(n, dtype=np.int64)
     informed = np.zeros(n, dtype=bool)
     order_on = np.zeros(n, dtype=bool)
-    for e, (_, kind, lv) in enumerate(ev):
+    order_held = np.zeros(n, dtype=bool)
+    order_t = np.full(n, -np.inf)
+    for e, (t_e, kind, lv) in enumerate(ev):
         if kind == "product":
             got = informed | (v < reach[max(lv, 1)]) if lv >= 1 else informed.copy()
             level = np.where(got, lv, level)
             informed |= got & (lv >= 1)
-            if lv < 2:
+            if lv < 2 and not municipal:
                 order_on &= ~got
-        else:
-            order_on |= v < p.cover[lv]
+        elif kind == "order":
+            if municipal:
+                new = (v < g[lv]) & (u_area < rules.area(std, lv))
+                order_on |= new
+                order_held |= new
+                order_t = np.where(new, t_e, order_t)
+            else:
+                order_on |= v < p.cover[lv]
+                order_held |= v < p.cover[lv]
+        else:  # lift (municipal-1): this quantile's municipalities lift orders issued before the downgrade
+            j, t_down, _ = ev4[e][3]
+            keep = u_area < rules.area(std, lv)
+            order_on &= ~((lift_q == j) & (order_t <= t_down) & ~keep)
         q = np.maximum(q_info[level], np.where(order_on, p.q_order, 0.0))
         q_after[e] = np.maximum(_adjust(q, shift), q_shake)
 
@@ -251,33 +454,34 @@ def _simulate_zone(z: Zone, p: Params, n: int, rng: np.random.Generator) -> dict
     stood_down = decided & ~evac
     t_depart = np.where(evac, t_dep_try, np.nan)
 
-    p_car = expit(p.mode_a + p.mode_b * lnd)
+    p_car = expit(p.mode_a + z.car_shift + p.mode_b * lnd)
     car = um < p_car
     d_km = np.exp(lnd)
     walk_min = 60.0 * d_km / p.v_walk_kmh
     car_free_min = 60.0 * d_km / p.v_car_kmh
 
-    # Fluid point queues, one per link, on a 1-minute grid. Work per vehicle: T_j * J / n minutes.
+    # Queues, one per link, on a 1-minute grid. Work per vehicle: T_j * J / n minutes.
     link_delay = np.full(n, np.nan)
     qvh = 0.0
     if evac.any():
         h = _link_factors(p.sigma_link, p.n_links)
-        work = p.t_clear_min * h * p.load_mult.get(z.region, 1.0) * p.n_links / n
+        t_clear = p.t_clear_min * z.t_clear_factor
+        work = t_clear * h * p.load_mult.get(z.region, 1.0) * p.n_links / n
         b = np.floor(t_depart[evac]).astype(np.int64)
         b0 = int(b.min())
-        nb = int(b.max()) - b0 + 1
-        load = np.zeros((p.n_links, nb))
-        np.add.at(load, (link[evac], b - b0), p_car[evac])
-        arrivals = load * work[:, None]
-        W = np.zeros(p.n_links)
-        W_mid = np.zeros((p.n_links, nb))
-        for t in range(nb):
-            a = arrivals[:, t]
-            W_mid[:, t] = np.maximum(0.0, W + 0.5 * (a - 1.0))
-            W = np.maximum(0.0, W + a - 1.0)
-        link_delay[evac] = W_mid[link[evac], b - b0]
-        # Expected vehicle-hours in queue: (people per simulated person / occupancy) is left to the caller; here per
-        # simulated person, so multiply by the zone's persons-per-sample.
+        if p.queue == "point":
+            nb = int(b.max()) - b0 + 1
+            load = np.zeros((p.n_links, nb))
+            np.add.at(load, (link[evac], b - b0), p_car[evac])
+            link_delay[evac] = _point_queue(link[evac], b - b0, load, work)
+        elif p.queue == "ctm":
+            cell = np.minimum(np.floor(car_free_min[evac]).astype(np.int64), p.ctm_cells - 1)
+            demand_all = t_clear * h * p.load_mult.get(z.region, 1.0)
+            link_delay[evac] = _ctm_queue(link[evac], b - b0, cell, p_car[evac] * work[link[evac]], work,
+                                          p.ctm_cells, p.ctm_storage, demand_all)
+        else:
+            raise ValueError(f"unknown queue {p.queue!r}")
+        # Expected vehicle-hours in queue per simulated person; the caller scales by persons per sample / occupancy.
         qvh = float((p_car[evac] * link_delay[evac]).sum() / 60.0)
 
     travel = np.where(car, car_free_min + np.nan_to_num(link_delay), walk_min)
@@ -294,14 +498,17 @@ def _simulate_zone(z: Zone, p: Params, n: int, rng: np.random.Generator) -> dict
 
     return {"evac": evac, "t_decide": t_decide, "t_depart": t_depart, "p_car": p_car, "car": car & evac,
             "walk_min": walk_min, "car_free_min": car_free_min, "link_delay_min": link_delay, "t_arrive": t_arrive,
-            "t_return": t_return, "stood_down": stood_down, "qvh": qvh}
+            "t_return": t_return, "stood_down": stood_down, "qvh": qvh, "std": std, "order_held": order_held}
 
 
-def simulate(zones: list[Zone], params: Params, n_per_zone: int = 20000, seed: int = 0) -> SimResult:
-    """Simulate every zone with its own child seed (SeedSequence([seed, zone index]))."""
+def simulate(zones: list[Zone], params: Params, n_per_zone: int = 20000, seed: int = 0,
+             zone_seeds: list[int] | None = None) -> SimResult:
+    """Simulate every zone with its own child seed (SeedSequence([seed, zone index]), or [seed, zone_seeds[i]] so a
+    zone keeps its stream whatever other zones are simulated with it)."""
     parts = []
     for i, z in enumerate(zones):
-        rng = np.random.Generator(np.random.PCG64(np.random.SeedSequence([int(seed), i])))
+        key = i if zone_seeds is None else int(zone_seeds[i])
+        rng = np.random.Generator(np.random.PCG64(np.random.SeedSequence([int(seed), key])))
         parts.append(_simulate_zone(z, params, n_per_zone, rng))
     cat = {k: np.concatenate([d[k] for d in parts]) for k in parts[0] if k != "qvh"}
     w = np.array([z.weight for z in zones], dtype=float)
@@ -310,7 +517,8 @@ def simulate(zones: list[Zone], params: Params, n_per_zone: int = 20000, seed: i
                      evac=cat["evac"], t_decide=cat["t_decide"], t_depart=cat["t_depart"], p_car=cat["p_car"],
                      car=cat["car"], walk_min=cat["walk_min"], car_free_min=cat["car_free_min"],
                      link_delay_min=cat["link_delay_min"], t_arrive=cat["t_arrive"], t_return=cat["t_return"],
-                     stood_down=cat["stood_down"], queue_vehicle_hours=np.array([d["qvh"] for d in parts]))
+                     stood_down=cat["stood_down"], queue_vehicle_hours=np.array([d["qvh"] for d in parts]),
+                     std=cat["std"], order_held=cat["order_held"])
 
 
 # ---------------------------------------------------------------- measurement model and survey statistics

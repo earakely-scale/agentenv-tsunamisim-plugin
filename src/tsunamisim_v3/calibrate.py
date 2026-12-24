@@ -5,6 +5,7 @@ never reads the held-out survey (data/v3/heldout/) or the held-out scenario: `re
 tests/test_v3_behaviour.py checks every file opened during a fit.
 
     python -m tsunamisim_v3.calibrate          # primary fit and refit variants -> data/v3/behaviour_params.json
+    python -m tsunamisim_v3.calibrate --model v3b-1   # M1 + M2 model -> data/v3/behaviour_params_v3b1.json
 
 Steps (each fixed in PLAN before any held-out run):
 1. Departure delay: Burr XII fitted to miyagi2025 Q6 under the measurement model (multinomial likelihood; three
@@ -15,6 +16,12 @@ Steps (each fixed in PLAN before any held-out run):
 3. Distance, mode and road load: one joint likelihood over car share (in-zone: sanriku2026 85/121, shingu2025 11/20),
    sanriku2026 walking and car travel-time bins, and car congestion in both calibration scenarios (sanriku2026
    51% of 85, shingu2025 1 of 31), each statistic simulated in its own scenario.
+
+v3b-1 (docs/v3/behaviour.md) keeps the three steps and changes the model they fit: municipal orders by stratum and
+level (rule municipal-1, municipal.py) with the order receipt g_L set so the in-zone order receipt equals the fitted
+cover (receipt_given_cover with the survey zone's standard share), the facts of the calibration scenarios
+(data/v3/scenarios/v3b1_facts.json: standard shares, Shingu's order time, M2 covariates), and the queue named by
+`--queue`. `sampling_gate` is M1's gate: each fitted statistic within its tuning sampling error.
 """
 
 from __future__ import annotations
@@ -29,11 +36,14 @@ from pathlib import Path
 import numpy as np
 from scipy.optimize import minimize
 from scipy.special import expit, logit
+from scipy.stats import binomtest
 
+from . import municipal as MUN
 from .behaviour import (
     BEHAVIOUR_VERSION,
     DATA_DIR,
     PARAMS_PATH,
+    PARAMS_V3B1_PATH,
     SCENARIO_DIR,
     Params,
     person_report_probs,
@@ -45,7 +55,13 @@ from .behaviour import (
 TUNING_DIR = DATA_DIR / "tuning"
 TUNING_FILES = ("miyagi2025", "sanriku2026", "shingu2025", "chile2010", "tohoku2011", "honolulu2025")
 CAL_SCENARIOS = ("sanriku2026", "shingu2025")
-FORBIDDEN = ("heldout", "kamchatka2025")
+FORBIDDEN = ("heldout", "kamchatka2025", "ho2")  # HO-1 and HO-2 test material
+FACTS_V3B1 = SCENARIO_DIR / "v3b1_facts.json"
+MODELS = ("v3b-0", "v3b-1")
+G1_EQUALS_G2 = True  # [A] advisory-level order receipt (within the order area) equals the warning's
+GATE_ALPHA = 0.05
+GATE_DRAWS = 20000
+GATE_SEED = 20261223
 K_ADV = 0.5  # [A] advisory-only cue strength relative to the warning
 FIT_SEED = 7
 FIT_N = 30000
@@ -78,6 +94,35 @@ def load_tuning(tuning_dir: Path = TUNING_DIR) -> dict[str, dict]:
 
 def load_cal_scenarios(scen_dir: Path = SCENARIO_DIR) -> dict:
     return {k: zones_from_json(read_json(Path(scen_dir) / f"{k}.json")) for k in CAL_SCENARIOS}
+
+
+def load_facts(path: Path = FACTS_V3B1) -> dict:
+    return read_json(path)
+
+
+def apply_facts(scen: dict, facts: dict) -> dict:
+    """Calibration scenarios with v3b-1's zone facts: standard share, known order times and M2 covariates."""
+    out = {}
+    for k, zones in scen.items():
+        f = facts.get("scenarios", {}).get(k, {})
+        kw = {}
+        if "w_std" in f:
+            kw["w_std"] = float(f["w_std"])
+        if f.get("order_times") is not None:
+            kw["order_times"] = tuple((float(t), int(lv)) for t, lv in f["order_times"])
+        for name in ("car_shift", "dist_shift", "dist_sigma", "t_clear_factor"):
+            if f.get(name) is not None:
+                kw[name] = float(f[name])
+        out[k] = [replace(z, **kw) for z in zones]
+    return out
+
+
+def order_receipt_for(part: dict, w_std_l2: float, w_std_l3: float) -> tuple[float, float, float, float]:
+    """g_L under municipal-1 such that in-zone order receipt equals the fitted cover: level 2 from sanriku2026's
+    zone mix, level 3 from chile2010's, level 1 equal to level 2 [A]."""
+    g2 = MUN.receipt_given_cover(part["cover"][2], w_std_l2, 2)
+    g3 = MUN.receipt_given_cover(part["cover"][3], w_std_l3, 3)
+    return (0.0, g2 if G1_EQUALS_G2 else 0.0, g2, g3)
 
 
 def binned(bins: list[dict], measurement: str) -> tuple[list[float], np.ndarray]:
@@ -237,7 +282,8 @@ def fit_mode_queue(t: dict, scen: dict, base: Params, measurement: str,
     car_counts = s["travel_time_car"]["n"] * car_sh / car_sh.sum()
     cars = car_share_sources(t, car_sources)
     congs = congestion_sources(t, road_sources)
-    need = sorted({"sanriku2026"} | {c[0] for c in congs})
+    # Each source's car share comes from its own scenario (its covariates), when it has one; else sanriku2026's.
+    need = sorted({"sanriku2026"} | {c[0] for c in congs} | {c[0] for c in cars if c[0] in scen})
 
     def run(p: Params) -> dict:
         out = {}
@@ -254,7 +300,10 @@ def fit_mode_queue(t: dict, scen: dict, base: Params, measurement: str,
         prw = dict(pr, below_walk=[pr["below_walk"][i] for i in idx_w])
         prc = dict(pr, below_car=[pr["below_car"][i] for i in idx_c])
         out = {"walk_bins": _bin_probs(prw, walk_edges, car=False), "car_bins": _bin_probs(prc, car_edges, car=True),
-               "car_share": float((pr["w"] * pr["p_car"]).sum() / pr["w"].sum()), "cong": {}}
+               "car_share": float((pr["w"] * pr["p_car"]).sum() / pr["w"].sum()), "car": {}, "cong": {}}
+        for k, _, _ in cars:
+            q = person_report_probs(sims[k], p, []) if k in sims else pr
+            out["car"][k] = float((q["w"] * q["p_car"]).sum() / q["w"].sum())
         for k, _, _ in congs:
             q = person_report_probs(sims[k], p, [])
             out["cong"][k] = float((q["w"] * q["p_car"] * q["p_cong_car"]).sum() / (q["w"] * q["p_car"]).sum())
@@ -265,8 +314,8 @@ def fit_mode_queue(t: dict, scen: dict, base: Params, measurement: str,
         st = stats(p, run(p))
         ll = (walk_counts * np.log(np.maximum(st["walk_bins"], 1e-12))).sum()
         ll += (car_counts * np.log(np.maximum(st["car_bins"], 1e-12))).sum()
-        pc = min(max(st["car_share"], 1e-9), 1 - 1e-9)
-        for _, k_, n_ in cars:
+        for name, k_, n_ in cars:
+            pc = min(max(st["car"][name], 1e-9), 1 - 1e-9)
             ll += k_ * math.log(pc) + (n_ - k_) * math.log(1 - pc)
         for name, k_, n_ in congs:
             c = min(max(st["cong"][name], 1e-9), 1 - 1e-9)
@@ -285,7 +334,8 @@ def fit_mode_queue(t: dict, scen: dict, base: Params, measurement: str,
             "car_bins": {"target": (car_sh / car_sh.sum()).round(4).tolist(), "model": st["car_bins"].round(4).tolist(),
                          "n": s["travel_time_car"]["n"]},
             "car_share": {"model": round(st["car_share"], 4),
-                          "targets": {k: {"share": round(k_ / n_, 4), "n": n_} for k, k_, n_ in cars}},
+                          "targets": {k: {"share": round(k_ / n_, 4), "n": n_, "model": round(st["car"][k], 4)}
+                                      for k, k_, n_ in cars}},
             "congestion_car": {k: {"model": round(st["cong"][k], 4), "target": round(k_ / n_, 4), "n": n_}
                                for k, k_, n_ in congs}}
     return p, diag
@@ -317,27 +367,108 @@ def checks(t: dict, scen: dict, p: Params, measurement: str) -> dict:
     return out
 
 
+# ---------------------------------------------------------------- M1 gate: within the tuning sampling error
+
+
+def _binom_p(k: float, n: float, p: float) -> float:
+    return float(binomtest(round(k), round(n), min(max(p, 1e-12), 1 - 1e-12)).pvalue)
+
+
+def _multinomial_p(target_shares: list[float], n: int, model: list[float], draws: int = GATE_DRAWS,
+                   seed: int = GATE_SEED) -> float:
+    """Monte Carlo p-value of the G statistic of the observed bin counts under the model's bin probabilities."""
+    pm = np.maximum(np.array(model, dtype=float), 0.0)
+    pm = pm / pm.sum()
+    t = np.array(target_shares, dtype=float)
+    obs = np.round(n * t / t.sum()).astype(int)
+    keep = pm > 0
+    if np.any(obs[~keep] > 0):
+        return 0.0
+    pm, obs = pm[keep], obs[keep]
+    n_obs = int(obs.sum())
+
+    def g(c):
+        e = n_obs * pm
+        with np.errstate(divide="ignore", invalid="ignore"):
+            return 2.0 * np.sum(np.where(c > 0, c * np.log(c / e), 0.0), axis=-1)
+
+    sims = np.random.default_rng(seed).multinomial(n_obs, pm, size=draws)
+    return float(np.mean(g(sims) >= g(obs) - 1e-9))
+
+
+def participation_stats(t: dict, scen: dict, p: Params, n: int = FIT_N, seed: int = FIT_SEED) -> dict:
+    """Simulated in-zone participation in each calibration scenario against its survey count."""
+    out = {}
+    for k, (cnt, nn) in zip(("sanriku2026", "shingu2025"), participation_sources(t, ("sanriku2026", "shingu2025")),
+                            strict=True):
+        res = simulate(scen[k], p, n_per_zone=n, seed=seed)
+        out[k] = {"model": round(float(res.evac.mean()), 4), "target": round(cnt / nn, 4), "count": cnt, "n": nn}
+    return out
+
+
+def sampling_gate(report: dict) -> dict:
+    """M1's gate: every fitted statistic is within its tuning sampling error (two-sided p >= GATE_ALPHA; binomial
+    for shares, Monte Carlo G test for duration bins)."""
+    mq = report["mode_queue"]
+    rows = {}
+    for k, d in report.get("participation_sim", {}).items():
+        rows[f"participation_{k}"] = {"model": d["model"], "target": d["target"], "n": d["n"],
+                                      "p": _binom_p(d["count"], d["n"], d["model"])}
+    for k, d in mq["car_share"]["targets"].items():
+        model = d.get("model", mq["car_share"]["model"])  # v3b-0's files: one model share for every source
+        rows[f"car_share_{k}"] = {"model": model, "target": d["share"], "n": d["n"],
+                                  "p": _binom_p(d["share"] * d["n"], d["n"], model)}
+    for k, d in mq["congestion_car"].items():
+        rows[f"congestion_car_{k}"] = {"model": d["model"], "target": d["target"], "n": d["n"],
+                                       "p": _binom_p(d["target"] * d["n"], d["n"], d["model"])}
+    for name in ("walk_bins", "car_bins"):
+        d = mq[name]
+        rows[f"sanriku2026_{name}"] = {"model": d["model"], "target": d["target"], "n": d["n"],
+                                       "p": _multinomial_p(d["target"], int(d["n"]), d["model"])}
+    dep = report["departure"]["fit"]
+    rows["miyagi2025_departure_bins"] = {"model": dep["model"], "target": dep["target"], "n": dep["n"],
+                                         "p": _multinomial_p(dep["target"], round(dep["n"]), dep["model"])}
+    for r in rows.values():
+        r["p"] = round(r["p"], 4)
+        r["within"] = r["p"] >= GATE_ALPHA
+    return {"alpha": GATE_ALPHA, "rows": rows, "pass": all(r["within"] for r in rows.values())}
+
+
 # ---------------------------------------------------------------- driver
 
 
 def calibrate(measurement: str = "heaping", participation=("sanriku2026", "shingu2025"),
               car_sources=("sanriku2026", "shingu2025"), road_sources=("sanriku2026", "shingu2025"),
               w0_min: float = 5.0, n: int = FIT_N, maxiter: int = 1500, tuning_dir: Path = TUNING_DIR,
-              scen_dir: Path = SCENARIO_DIR, start: Params | None = None) -> tuple[Params, dict]:
+              scen_dir: Path = SCENARIO_DIR, start: Params | None = None, model: str = "v3b-0",
+              queue: str = "point", facts_path: Path = FACTS_V3B1) -> tuple[Params, dict]:
+    if model not in MODELS:
+        raise ValueError(f"model must be one of {MODELS}")
     t = load_tuning(tuning_dir)
     scen = load_cal_scenarios(scen_dir)
+    facts = None
+    if model == "v3b-1":
+        facts = load_facts(facts_path)
+        scen = apply_facts(scen, facts)
     dep = fit_departure(t["miyagi2025"], measurement)
     part = fit_participation(t, tuple(participation))
     base = start or Params()
     base = replace(base, dep_c=dep["dep_c"], dep_k=dep["dep_k"], dep_scale_min=dep["dep_scale_min"],
                    reach=part["reach"],
                    cover=part["cover"], q_order=part["q_order"], q_info=part["q_info"], w0_min=w0_min)
+    if model == "v3b-1":
+        w2 = facts["scenarios"]["sanriku2026"]["w_std"]
+        w3 = facts.get("chile2010_w_std", w2)
+        base = replace(base, order_rule="municipal-1", queue=queue,
+                       order_receipt=order_receipt_for(part, w2, w3))
     p, diag = fit_mode_queue(t, scen, base, measurement, car_sources=tuple(car_sources),
                              road_sources=tuple(road_sources), n=n, maxiter=maxiter)
     report = {"departure": dep, "participation": part, "mode_queue": diag, "checks": checks(t, scen, p, measurement),
+              "participation_sim": participation_stats(t, scen, p, n=n),
               "settings": {"measurement": measurement, "participation": list(participation),
                            "car_sources": list(car_sources), "road_sources": list(road_sources), "w0_min": w0_min,
-                           "n_per_zone": n, "seed": FIT_SEED}}
+                           "n_per_zone": n, "seed": FIT_SEED, "model": model, "queue": queue}}
+    report["sampling_gate"] = sampling_gate(report)
     return p, report
 
 
@@ -355,22 +486,35 @@ def _jsonable(x):
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--out", default=str(PARAMS_PATH))
+    ap.add_argument("--out", default=None)
     ap.add_argument("--no-variants", action="store_true")
     ap.add_argument("--maxiter", type=int, default=1500)
+    ap.add_argument("--model", default="v3b-0", choices=MODELS)
+    ap.add_argument("--queue", default=None, choices=("point", "ctm"))
+    ap.add_argument("--facts", type=Path, default=FACTS_V3B1, help="v3b-1 scenario facts (orders, strata, covariates)")
     a = ap.parse_args(argv)
-    p, rep = calibrate(maxiter=a.maxiter)
-    out = {"behaviour_version": BEHAVIOUR_VERSION, "params": p.to_json(), "calibration": rep,
-           "inputs": {f"data/v3/tuning/{k}.json": sha256(TUNING_DIR / f"{k}.json") for k in TUNING_FILES}
-           | {f"data/v3/scenarios/{k}.json": sha256(SCENARIO_DIR / f"{k}.json") for k in CAL_SCENARIOS},
+    queue = a.queue or ("ctm" if a.model == "v3b-1" else "point")
+    out_path = a.out or str(PARAMS_PATH if a.model == "v3b-0" else PARAMS_V3B1_PATH)
+    start = None
+    if a.model == "v3b-1":
+        # Start the mode and queue search from v3b-0's optimum (its other parameters are refitted anyway).
+        start = Params.from_json(read_json(PARAMS_PATH)["params"])
+    p, rep = calibrate(maxiter=a.maxiter, model=a.model, queue=queue, start=start, facts_path=a.facts)
+    print(f"{a.model}: nll {rep['mode_queue']['nll']:.3f}, sampling gate pass={rep['sampling_gate']['pass']}")
+    inputs = {f"data/v3/tuning/{k}.json": sha256(TUNING_DIR / f"{k}.json") for k in TUNING_FILES}
+    inputs |= {f"data/v3/scenarios/{k}.json": sha256(SCENARIO_DIR / f"{k}.json") for k in CAL_SCENARIOS}
+    if a.model == "v3b-1":
+        inputs[f"data/v3/scenarios/{a.facts.name}"] = sha256(a.facts)
+    version = BEHAVIOUR_VERSION if a.model == "v3b-0" else "v3b-1"
+    out = {"behaviour_version": version, "params": p.to_json(), "calibration": rep, "inputs": inputs,
            "variants": {}}
     if not a.no_variants:
         for name, kw in VARIANTS.items():
-            pv, rv = calibrate(maxiter=a.maxiter, start=p, **kw)
+            pv, rv = calibrate(maxiter=a.maxiter, start=p, model=a.model, queue=queue, facts_path=a.facts, **kw)
             out["variants"][name] = {"settings": kw, "params": pv.to_json(), "calibration": rv}
             print(f"variant {name}: nll {rv['mode_queue']['nll']:.3f}")
-    Path(a.out).write_text(json.dumps(_jsonable(out), indent=1, ensure_ascii=False) + "\n")
-    print(f"wrote {a.out}")
+    Path(out_path).write_text(json.dumps(_jsonable(out), indent=1, ensure_ascii=False) + "\n")
+    print(f"wrote {out_path}")
 
 
 if __name__ == "__main__":

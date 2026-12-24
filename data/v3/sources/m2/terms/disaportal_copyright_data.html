@@ -1,0 +1,639 @@
+﻿<!DOCTYPE HTML>
+<html lang="ja">
+<head>
+    
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1,user-scalable=no" />
+    <meta name="keywords" content="ハザードマップ,ハザードマップポータル,災害リスク" />
+    <meta name="description" content="国土交通省が運営する、「ハザードマップポータルサイト」です。身の回りでどんな災害が起こりえるのか、調べることができます。" />
+    <link href="../bootstrap-3.3.5/css/bootstrap.css" rel="stylesheet" />
+    <script src="../jquery/jquery-3.7.1.min.js"></script>
+    <script src="../bootstrap-3.3.5/js/bootstrap.js"></script>
+    <link href="css/main.css" rel="stylesheet" />
+    <link href="../common/css/header.css" rel="stylesheet" />
+    <script src="../common/header.js"></script>
+    <script src="../js/counter.js"></script>
+    <script src="copyright.js"></script>
+    <title> ハザードマップポータルサイト</title>
+    <link href="https://use.fontawesome.com/releases/v5.15.1/css/all.css" rel="stylesheet">
+</head>
+
+<!-- 20231128 内水表示へ変更 -->
+<body>
+	<div id="header"></div>
+	<div class="container">
+		<div id="BODY" class="h1_titleBox">
+            <h1 class="h1_normal" style="margin-top:150px; padding-top:10px; padding-bottom:10px; text-align:center; background-color:black;font-weight:bold; font-size:x-large;color:white;">
+                <span>各種データの出典と掲載数</span>
+            </h1>
+        </div>
+
+        <h3 class="h3_normal" style="padding-top:15px;">目次</h3>
+        <button type="button" name="button-kouzui"><a href="#haikei">背景地図</a></button>
+        <button type="button" name="button-kouzui"><a href="#kouzui">洪水</a></button>
+        <button type="button" name="button-naisui"><a href="#naisui">内水</a></button>
+        <button type="button" name="button-tameike"><a href="#tameike">ため池</a></button>
+        <button type="button" name="button-takashio"><a href="#takashio">高潮</a></button>
+        <button type="button" name="button-tsunami"><a href="#tsunami">津波</a></button>
+        <button type="button" name="button-dosha"><a href="#dosha">土砂災害</a></button>
+        <button type="button" name="button-ekijouka"><a href="#ekijouka">液状化</a></button>
+        <button type="button" name="button-douro"><a href="#douro">道路防災情報</a></button>
+        <button type="button" name="button-hinan"><a href="#hinan">指定緊急避難場所・指定避難所</a></button>
+        <button type="button" name="button-sonota"><a href="#sonota">その他の情報</a></button>
+        <br>
+        <br>
+        <h3 class="h3_normal">データの利用について</h3>
+        <p class="subname">データをご利用の際は、<a href="./copyright.html" target="_blank">利用規約</a>に従うとともに、下記一覧の「オープンデータ」列をご確認ください。</p>
+        <br>
+        <div class="rowtable">
+           <h4>「オープンデータ」列の説明</h4>
+           <table class="table table-bordered">
+           <tr style="background-color:#EEE;">
+               <th width="200"><div style="text-align:center;">記号</div></th>
+               <th width="1200"><div style="text-align:center;">説明</div></th>
+           </tr>
+           <tr>
+               <td style="text-align:center;">〇</td>
+               <td>どなたでも<a href="./copyright.html" target="_blank">利用規約</a>に従って、複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。
+           </tr>
+           <tr>
+               <td style="text-align:center;">地理院タイル</td>
+               <td><a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">「地理院タイル」の規約</a>に従い利用可能です（データによっては、測量法により利用に制約がある場合があります）。
+           </tr>
+           <tr>
+               <td style="text-align:center;">-</td>
+               <td>地理院タイル以外で、第三者が権利を有しているコンテンツや個別法令による利用の制約があるコンテンツ、または、利用規約が適用されないコンテンツ等です。詳細は、<a href="./copyright.html" target="_blank">利用規約</a>をご確認ください。</td>
+           </tr>
+           </table>
+        </div>
+         
+        <br>
+         <h3 class="h3_normal">一覧</h3>
+
+        <div class="rowtable">
+            <table class="table table-bordered">
+            <tr style="background-color:#EEE;">
+                <th width="300"><div style="text-align:center;">データの種類</div></th>
+                <th width="200"><div style="text-align:center;">データの出典</div></th>
+                <th width="200"><div style="text-align:center;">データの掲載数</div></th>
+                <th width="200"><div style="text-align:center;">問合せ先</div></th>
+                <th width="200"><div style="text-align:center;">参考リンク</div></th>
+                <th width="200"><div style="text-align:center;">オープンデータ</div></th>
+                <th width="200"><div style="text-align:center;">備考</div></th>
+            </tr>
+            <!--------------------------------------------------------------------------->
+            <tr id="haikei">
+                <td>背景地図（標準地図）</td>
+                <td><a href="http://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地理院地図</a>／国土地理院</td>
+                <td>-</td>
+                <td>国土地理院</td>
+                <td>-</td>
+                <td style="text-align:center;">地理院タイル</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>背景地図（淡色地図）</td>
+                <td><a href="http://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地理院地図</a>／国土地理院</td>
+                <td>-</td>
+                <td>国土地理院</td>
+                <td>-</td>
+                <td style="text-align:center;">地理院タイル</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>背景地図（白地図）</td>
+                <td><a href="http://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地理院地図</a>／国土地理院</td>
+                <td>-</td>
+                <td>国土地理院</td>
+                <td>-</td>
+                <td style="text-align:center;">地理院タイル</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>背景地図（English）</td>
+                <td><a href="http://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地理院地図</a>／国土地理院</td>
+                <td>-</td>
+                <td>国土地理院</td>
+                <td>-</td>
+                <td style="text-align:center;">地理院タイル</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>背景地図（写真）</td>
+                <td><a href="http://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地理院地図</a>／国土地理院</td>
+                <td>-</td>
+                <td>国土地理院</td>
+                <td>-</td>
+                <td style="text-align:center;">地理院タイル</td>
+                <td>-</td>
+            </tr>
+            <!--------------------------------------------------------------------------->
+            <tr>
+                <td>洪水浸水想定区域（想定最大規模）</td>
+                <td colspan="6">洪水浸水想定区域（想定最大規模）_国管理河川、洪水浸水想定区域（想定最大規模）_都道府県管理河川及び洪水浸水想定区域（想定最大規模）_その他河川を統合したデータです。
+                利用の際は、それぞれのデータの説明をご確認ください。
+                </td>
+            </tr>
+            <tr>
+                <td id="kouzui">洪水浸水想定区域（想定最大規模）_国管理河川</td>
+                <td>国土交通省各地方整備局</td>
+                <td>国管理の洪水予報河川・水位周知河川（<a href="kasen_kuni_sinsuiL2.html" target="_blank" rel="noopener noreferrer">448河川</a>）を掲載</td>
+                <td>国土交通省各地方整備局</td>
+                <td><a href="https://www.mlit.go.jp/river/riyou/kubun/index.html" target="_blank" rel="noopener noreferrer">国土交通省HP「河川の管理区分について」</a></td>
+                <td style="text-align:center;">〇</td>
+                <td>浸水深の凡例については”<a href="../../legend.pdf" target="_blank" rel="noopener noreferrer">こちら(PDF形式：357KB)</a>”をご覧ください</td>
+            </tr>
+            <tr>
+                <td>洪水浸水想定区域（想定最大規模）_都道府県管理河川</td>
+                <td>都道府県等</td>
+                <td>都道府県管理の洪水予報河川・水位周知河川（<a href="kasen_pref_sinsuiL2.html" target="_blank" rel="noopener noreferrer">1718河川</a>）を掲載</td>
+                <td>都道府県等</td>
+                <td>-</td>
+                <td style="text-align:center;">〇</td>
+                <td>浸水深の凡例については”<a href="../../legend.pdf" target="_blank" rel="noopener noreferrer">こちら(PDF形式：357KB)</a>”をご覧ください</td>
+            </tr>
+            <tr>
+                <td>洪水浸水想定区域（想定最大規模）_その他河川</td>
+                <td>都道府県・市町村</td>
+                <td>洪水予報河川・水位周知河川以外の河川（<a href="kasen_sonota_sinsuiL2.html" target="_blank" rel="noopener noreferrer">8860河川</a>）を掲載</td>
+                <td>都道府県・市町村</td>
+                <td>-</td>
+                <td style="text-align:center;">〇</td>
+                <td>浸水深の凡例については”<a href="../../legend.pdf" target="_blank" rel="noopener noreferrer">こちら(PDF形式：357KB)</a>”をご覧ください</td>
+            </tr>
+            
+            <tr>
+                <td>洪水浸水想定区域（計画規模（現在の凡例））</td>
+                <td colspan="6">洪水浸水想定区域（計画規模（現在の凡例））_国管理河川、洪水浸水想定区域（計画規模（現在の凡例））_都道府県管理河川及び洪水浸水想定区域（計画規模（現在の凡例））_その他河川を統合したデータです。
+                利用の際は、それぞれのデータの説明をご確認ください。
+                </td>
+            </tr>
+            <tr>
+                <td>洪水浸水想定区域（計画規模（現在の凡例））_国管理河川</td>
+                <td>国土交通省各地方整備局</td>
+                <td>国管理の洪水予報河川・水位周知河川（<a href="kasen_kuni_newL1.html" target="_blank" rel="noopener noreferrer">446河川</a>）を掲載</td>
+                <td>国土交通省各地方整備局</td>
+                <td><a href="https://www.mlit.go.jp/river/riyou/kubun/index.html" target="_blank" rel="noopener noreferrer">国土交通省HP「河川の管理区分について」</a></td>
+                <td style="text-align:center;">〇</td>
+                <td>浸水深の凡例については”<a href="../../legend.pdf" target="_blank" rel="noopener noreferrer">こちら(PDF形式：357KB)</a>”をご覧ください</td>
+            </tr>
+            <tr>
+                <td>洪水浸水想定区域（計画規模（現在の凡例））_都道府県管理河川</td>
+                <td>都道府県等</td>
+                <td>都道府県管理の洪水予報河川・水位周知河川（<a href="kasen_pref_newL1.html" target="_blank" rel="noopener noreferrer">1631河川</a>）を掲載</td>
+                <td>都道府県等</td>
+                <td>-</td>
+                <td style="text-align:center;">〇</td>
+                <td>浸水深の凡例については”<a href="../../legend.pdf" target="_blank" rel="noopener noreferrer">こちら(PDF形式：357KB)</a>”をご覧ください</td>
+            </tr>
+            <tr>
+                <td>洪水浸水想定区域（計画規模（現在の凡例））_その他河川</td>
+                <td>都道府県</td>
+                <td>洪水予報河川・水位周知河川以外の河川（<a href="kasen_sonota_newL1.html" target="_blank" rel="noopener noreferrer">4385河川</a>）を掲載</td>
+                <td>都道府県</td>
+                <td>-</td>
+                <td style="text-align:center;">〇</td>
+                <td>浸水深の凡例については”<a href="../../legend.pdf" target="_blank" rel="noopener noreferrer">こちら(PDF形式：357KB)</a>”をご覧ください</td>
+            </tr>
+            
+            <tr>
+                <td>洪水浸水想定区域（計画規模（旧凡例））</td>
+                <td><a href="https://nlftp.mlit.go.jp/ksj/other/agreement.html" target="_blank" rel="noopener noreferrer">国土数値情報</a>　浸水想定区域データ／国土交通省政策統括官付地理空間情報課、都道府県</td>
+                <td>国及び都道府県管理の洪水予報河川・水位周知河川（<a href="kasen_sinsuiL1.html" target="_blank" rel="noopener noreferrer">288河川</a>）を掲載<br><br>※「洪水浸水想定区域（計画規模（現在の凡例））」で掲載していない河川のみ掲載しています</td0>
+                <td>国土交通省各地方整備局・都道府県・市町村</td>
+                <td><a href="https://www.mlit.go.jp/river/riyou/kubun/index.html" target="_blank" rel="noopener noreferrer">国土交通省HP「河川の管理区分について」</a></td>
+                <td style="text-align:center;">〇</td>
+                <td>浸水深の凡例については”<a href="../../legend.pdf" target="_blank" rel="noopener noreferrer">こちら(PDF形式：357KB)</a>”をご覧ください</td>
+            </tr>
+            
+            <tr>
+                <td>浸水継続時間（想定最大規模）</td>
+                <td colspan="6">浸水継続時間（想定最大規模）_国管理河川、浸水継続時間（想定最大規模）_都道府県管理河川及び浸水継続時間（想定最大規模）_その他河川を統合したデータです。
+                利用の際は、それぞれのデータの説明をご確認ください。
+                </td>
+            </tr>
+            <tr>
+                <td>浸水継続時間（想定最大規模）_国管理河川</td>
+                <td>国土交通省各地方整備局</td>
+                <td>国管理の洪水予報河川・水位周知河川（<a href="kasen_kuni_keizoku.html" target="_blank" rel="noopener noreferrer">445河川</a>）を掲載</td>
+                <td>国土交通省各地方整備局</td>
+                <td>-</td>
+                <td style="text-align:center;">〇</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>浸水継続時間（想定最大規模）_都道府県管理河川</td>
+                <td>都道府県等</td>
+                <td>都道府県管理の洪水予報河川・水位周知河川（<a href="kasen_pref_keizoku.html" target="_blank" rel="noopener noreferrer">1618河川</a>）を掲載</td>
+                <td>都道府県等</td>
+                <td>-</td>
+                <td style="text-align:center;">〇</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>浸水継続時間（想定最大規模）_その他河川</td>
+                <td>都道府県・市町村</td>
+                <td>洪水予報河川・水位周知河川以外の河川（<a href="kasen_sonota_keizoku.html" target="_blank" rel="noopener noreferrer">4052河川</a>）を掲載</td>
+                <td>都道府県・市町村</td>
+                <td>-</td>
+                <td style="text-align:center;">〇</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>家屋倒壊等氾濫想定区域（氾濫流）</td>
+                <td colspan="6">家屋倒壊等氾濫想定区域（氾濫流）_国管理河川、家屋倒壊等氾濫想定区域（氾濫流）_都道府県管理河川及び家屋倒壊等氾濫想定区域（氾濫流）_その他河川を統合したデータです。
+                利用の際は、それぞれのデータの説明をご確認ください。
+                </td>
+            </tr>
+            <tr>
+                <td>家屋倒壊等氾濫想定区域（氾濫流）_国管理河川</td>
+                <td>国土交通省各地方整備局</td>
+                <td>国管理の洪水予報河川・水位周知河川（<a href="kasen_kuni_hanranryu.html" target="_blank" rel="noopener noreferrer">447河川</a>）を掲載</td>
+                <td>国土交通省各地方整備局</td>
+                <td>-</td>
+                <td style="text-align:center;">〇</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>家屋倒壊等氾濫想定区域（氾濫流）_都道府県管理河川</td>
+                <td>都道府県等</td>
+                <td>都道府県管理の洪水予報河川・水位周知河川（<a href="kasen_pref_hanranryu.html" target="_blank" rel="noopener noreferrer">1686河川</a>）を掲載</td>
+                <td>都道府県等</td>
+                <td>-</td>
+                <td style="text-align:center;">〇</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>家屋倒壊等氾濫想定区域（氾濫流）_その他河川</td>
+                <td>都道府県・市町村</td>
+                <td>洪水予報河川・水位周知河川以外の河川（<a href="kasen_sonota_hanranryu.html" target="_blank" rel="noopener noreferrer">3740河川</a>）を掲載</td>
+                <td>都道府県・市町村</td>
+                <td>-</td>
+                <td style="text-align:center;">〇</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>家屋倒壊等氾濫想定区域（河岸侵食）</td>
+                <td colspan="6">家屋倒壊等氾濫想定区域（河岸侵食）_国管理河川、家屋倒壊等氾濫想定区域（河岸侵食）_都道府県管理河川及び家屋倒壊等氾濫想定区域（河岸侵食）_その他河川を統合したデータです。
+                利用の際は、それぞれのデータの説明をご確認ください。
+                </td>
+            </tr>
+            <tr>
+                <td>家屋倒壊等氾濫想定区域（河岸侵食）_国管理河川</td>
+                <td>国土交通省各地方整備局</td>
+                <td>国管理の洪水予報河川・水位周知河川（<a href="kasen_kuni_kagan.html" target="_blank" rel="noopener noreferrer">445河川</a>）を掲載</td>
+                <td>国土交通省各地方整備局</td>
+                <td>-</td>
+                <td style="text-align:center;">〇</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>家屋倒壊等氾濫想定区域（河岸侵食）_都道府県管理河川</td>
+                <td>都道府県等</td>
+                <td>都道府県管理の洪水予報河川・水位周知河川（<a href="kasen_pref_kagan.html" target="_blank" rel="noopener noreferrer">1690河川</a>）を掲載</td>
+                <td>都道府県等</td>
+                <td>-</td>
+                <td style="text-align:center;">〇</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>家屋倒壊等氾濫想定区域（河岸侵食）_その他河川</td>
+                <td>都道府県・市町村</td>
+                <td>洪水予報河川・水位周知河川以外の河川（<a href="kasen_sonota_kagan.html" target="_blank" rel="noopener noreferrer">3728河川</a>）を掲載</td>
+                <td>都道府県・市町村</td>
+                <td>-</td>
+                <td style="text-align:center;">〇</td>
+                <td>-</td>
+            </tr>
+            <!--------------------------------------------------------------------------->
+            <tr>
+                <td id="naisui">内水（雨水出水）浸水想定区域</td>
+                <td>市町村（流域下水道、一部事務組合を含む）</td>
+                <td><a href="naisui.html" target="_blank">65市町村</a>を掲載</td>
+                <td>国土交通省水管理・国土保全局下水道部</td>
+                <td><a href="https://www.mlit.go.jp/mizukokudo/sewerage/mizukokudo_sewerage_tk_000698.html" target="_blank" rel="noopener noreferrer">国土交通省HP 「下水道による内水浸水対策について」</a></td>
+                <td style="text-align:center;">〇</td>
+                <td>-</td>
+            </tr>
+            <!--------------------------------------------------------------------------->
+            <tr>
+                <td id="tameike">ため池決壊による浸水想定区域</td>
+                <td>都道府県等</td>
+                <td><a href="tameike.html" target="_blank" rel="noopener noreferrer">ため池1364箇所</a>を掲載</td>
+                <td>農林水産省農村振興局防災課</td>
+                <td>-</td>
+                <td style="text-align:center;">-</td>
+                <td>-</td>
+             </tr>
+            <!--------------------------------------------------------------------------->
+            <tr>
+                <td id="takashio">高潮浸水想定区域</td>
+                <td>都道府県</td>
+                <td><a href="takashio_sinsui.html" target="_blank" rel="noopener noreferrer">18都道府県（26沿岸）</a>を掲載<br></td>
+                <td>都道府県</td>
+                <td><a href="https://www.mlit.go.jp/river/kaigan/pdf/takashio_new.pdf" target="_blank" rel="noopener noreferrer">国土交通省HP 「水防法に基づく高潮浸水想定区域の指定、高潮特別警戒水位の設定」</a></td>
+                <td style="text-align:center;">〇</td>
+                <td>-</td>
+             </tr>
+            <!--------------------------------------------------------------------------->
+            <tr>
+                <td id="tsunami">津波浸水想定</td>
+                <td>都道府県</td>
+                <td><a href="tsunami_sinsui.html" target="_blank" rel="noopener noreferrer">40都道府県</a>を掲載</td>
+                <td>都道府県</td>
+                <td><a href="https://www.mlit.go.jp/sogoseisaku/point/tsunamibousai.html" target="_blank" rel="noopener noreferrer">国土交通省HP 「津波防災地域づくりに関する法律について」</a></td>
+                <td style="text-align:center;">〇</td>
+                <td>浸水深の凡例については”<a href="../../legend.pdf" target="_blank" rel="noopener noreferrer">こちら(PDF形式：357KB)</a>”をご覧ください</td>
+            </tr>
+            <!--------------------------------------------------------------------------->
+            <tr>
+                <td id="dosha">土砂災害警戒区域（急傾斜地の崩壊）</td>
+                <td><a href="https://nlftp.mlit.go.jp/ksj/other/agreement.html" target="_blank" rel="noopener noreferrer">国土数値情報</a>　土砂災害警戒区域データ／国土交通省政策統括官付地理空間情報課、都道府県</td>
+                <td><a href="dosya_keikai_kyukeisixya.html" target="_blank" rel="noopener noreferrer">掲載状況</a></td>
+                <td rowspan="3" valign="top">国土交通省砂防部砂防計画課</td>
+                <td rowspan="3" valign="top"><a href="https://www.mlit.go.jp/mizukokudo/sabo/linksinpou.html" target="_blank" rel="noopener noreferrer">国土交通省HP 「土砂災害警戒区域等の指定状況」</a></td>
+                <td rowspan="3" style="text-align:center;">〇</td>
+                <td rowspan="3" valign="top">-</td>
+            </tr>
+            <tr>
+                <td>土砂災害警戒区域（土石流）</td>
+                <td><a href="https://nlftp.mlit.go.jp/ksj/other/agreement.html" target="_blank" rel="noopener noreferrer">国土数値情報</a>　土砂災害警戒区域データ／国土交通省政策統括官付地理空間情報課、都道府県</td>
+                <td><a href="dosya_keikai_dosekiryu.html" target="_blank" rel="noopener noreferrer">掲載状況</a></td>
+            </tr>
+            <tr>
+                <td>土砂災害警戒区域（地すべり）</td>
+                <td><a href="https://nlftp.mlit.go.jp/ksj/other/agreement.html" target="_blank" rel="noopener noreferrer">国土数値情報</a>　土砂災害警戒区域データ／国土交通省政策統括官付地理空間情報課、都道府県</td>
+                <td><a href="dosya_keikai_jisuberi.html" target="_blank" rel="noopener noreferrer">掲載状況</a></td>
+            </tr>                        
+            <tr>
+                <td>雪崩危険箇所</td>
+                <td><a href="https://nlftp.mlit.go.jp/ksj/other/agreement.html" target="_blank" rel="noopener noreferrer">国土数値情報</a>　土砂災害危険箇所データ／国土交通省政策統括官付地理空間情報課、都道府県</td>
+                <td>-</td>
+                <td>-</td>
+                <td>-</td>
+                <td style="text-align:center;">〇</td>
+                <td>-</td>
+            </tr>
+            <!--------------------------------------------------------------------------->
+            <tr>
+                <td id="ekijouka">都道府県液状化危険度分布図</td>
+                <td>都道府県</a></td>
+                <td><a href="https://www.mlit.go.jp/toshi/content/001728141.pdf" target="_blank" rel="noopener noreferrer">掲載状況（PDF形式：124KB）</a><br>※都道府県の地震被害想定調査結果のうち、液状化危険度分布図を掲載</td>
+                <td>国土交通省都市局都市安全課</td>
+                <td><a href="https://www.mlit.go.jp/toshi/toshi_tobou_tk_000038.html" target="_blank" rel="noopener noreferrer">国土交通省HP 「地形区分に基づく液状化の発生傾向図等」</a></td>
+                <td style="text-align:center;">-</td>
+                <td>-</td>
+             </tr>
+             <tr>
+                <td>地形区分に基づく液状化の発生傾向図</td>
+                <td>国土交通省都市局都市安全課</td>
+                <td>-</td>
+                <td>国土交通省都市局都市安全課</td>
+                <td><a href="https://www.mlit.go.jp/toshi/toshi_tobou_tk_000038.html" target="_blank" rel="noopener noreferrer">国土交通省HP 「地形区分に基づく液状化の発生傾向図等」</a></td>
+                <td style="text-align:center;">-</td>
+                <td>-</td>
+            </tr>
+            <!--------------------------------------------------------------------------->
+            <tr>
+                <td id="douro">道路冠水想定箇所</td>
+                <td>国土交通省各地方整備局</td>
+                <td><a href="kansuisouteikasyo.html" target="_blank" rel="noopener noreferrer">掲載状況</a></td>
+                <td rowspan="3" valign="top">国土交通省各地方整備局</td>
+                <td rowspan="4" valign="top"><a href="https://www.mlit.go.jp/road/bosai/doro_bosaijoho_webmap/" target="_blank" rel="noopener noreferrer">国土交通省HP 「道路防災情報WEBマップ（道路に関するハザードマップ）」</a></td>
+                <td rowspan="4" style="text-align:center;">-</td>
+                <td rowspan="4" valign="top">-</td>
+            </tr>
+            <tr>
+                <td>事前通行規制区間</td>
+                <td>国土交通省各地方整備局</td>
+                <td><a href="jizentuukoukiseikukan.html" target="_blank" rel="noopener noreferrer">掲載状況</a></td>
+            </tr>
+            <tr>
+                <td>予防的通行規制区間</td>
+                <td>国土交通省各地方整備局</td>
+                <td><a href="yoboutekituukoukiseikukan.html" target="_blank" rel="noopener noreferrer">掲載状況</a></td>
+            </tr>
+            <tr>
+                <td>緊急輸送道路</td>
+                <td><a href="https://nlftp.mlit.go.jp/ksj/other/agreement.html" target="_blank" rel="noopener noreferrer">国土数値情報</a>　緊急輸送道路データ／国土交通省政策統括官付地理空間情報課</td>
+                <td><a href="kinkyuuyusoudouro.html" target="_blank" rel="noopener noreferrer">掲載状況</a></td>
+                <td>国土交通省政策統括官付地理空間情報課</td>
+            </tr>
+            <tr>
+                <td>緊急輸送道路上（国管理）の電柱の有無</td>
+                <td>国土交通省各地方整備局</td>
+                <td>47都道府県を掲載</td>
+                <td>国土交通省道路局環境安全・防災課</td>
+                <td>-</td>
+                <td>-</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>緊急輸送道路上の橋梁の耐震補強状況</td>
+                <td>国土交通省各地方整備局</td>
+                <td>47都道府県を掲載</td>
+                <td>国土交通省道路局環境安全・防災課</td>
+                <td>-</td>
+                <td>-</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>避難路沿道建築物の耐震化状況</td>
+                <td>都府県・市町村</td>
+                <td>23都府県を掲載</td>
+                <td>国土交通省住宅局建築指導課　建築物事故調査・防災対策室</td>
+                <td>-</td>
+                <td>-</td>
+                <td>-</td>
+            </tr>
+            <!--------------------------------------------------------------------------->
+            <tr>
+                <td id="hinan">指定緊急避難場所・指定避難所</td>
+                <td><a href="http://www.gsi.go.jp/bousaichiri/hinanbasho-menseki.html" target="_blank" rel="noopener noreferrer">国土地理院</a></td>
+                <td><a href="https://hinanmap.gsi.go.jp/index.html"  target="_blank" rel="noopener noreferrer">市町村別公開日・更新日一覧</a></td>
+                <td>国土地理院</td>
+                <td><a href="http://www.gsi.go.jp/bousaichiri/hinanbasho.html"  target="_blank" rel="noopener noreferrer">国土交通省HP 「指定緊急避難場所・指定避難所データ」</a></td>
+                <td style="text-align:center;">地理院タイル</td>
+                <td><a href="http://www.gsi.go.jp/bousaichiri/hinanbasho-menseki.html" target="_blank" rel="noopener noreferrer">免責事項・ご利用上の注意</a><br>
+                ○指定緊急避難場所は、災害の危険から命を守るために緊急的に避難する場所です。災害発生時は、その災害に対応している指定緊急避難場所へ避難してください。<br>
+                ○指定避難所は、災害の危険がなくなるまでの一時的な避難施設です。災害発生時には、指定避難所ではなく、指定緊急避難場所へ避難してください。</td>   
+            </tr>
+            <!--------------------------------------------------------------------------->
+            <tr>
+                <td id="sonota">空中写真</td>
+                <td><a href="http://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地理院地図（電子国土基本図（オルソ画像））</a>／国土地理院</td>
+                <td>-</td>
+                <td>国土地理院</td>
+                <td>-</td>
+                <td style="text-align:center;">地理院タイル</td>
+                <td>-</td>
+             </tr>
+            <tr>
+                <td>色別標高図</td>
+                <td><a href="http://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">国土地理院</a></td>
+                <td>-</td>
+                <td>国土地理院</td>
+                <td>-</td>
+                <td style="text-align:center;">地理院タイル</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>自分で作る色別標高図</td>
+                <td><a href="http://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">国土地理院</a></td>
+                <td>-</td>
+                <td>国土地理院</td>
+                <td>-</td>
+                <td style="text-align:center;">地理院タイル</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>陰影起伏図</td>
+                <td><a href="http://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">国土地理院</a></td>
+                <td>-</td>
+                <td>国土地理院</td>
+                <td>-</td>
+                <td style="text-align:center;">地理院タイル</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>傾斜量図</td>
+                <td><a href="http://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">国土地理院</a></td>
+                <td>-</td>
+                <td>国土地理院</td>
+                <td>-</td>
+                <td style="text-align:center;">地理院タイル</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>地形分類</td>
+                <td><a href="http://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">国土地理院</a></td>
+                <td>-</td>
+                <td>国土地理院</td>
+                <td>-</td>
+                <td style="text-align:center;">地理院タイル</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>土地条件図</td>
+                <td><a href="http://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">国土地理院</a></td>
+                <td>-</td>
+                <td>国土地理院</td>
+                <td>-</td>
+                <td style="text-align:center;">地理院タイル</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>沿岸海域土地条件図</td>
+                <td><a href="http://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">国土地理院</a></td>
+                <td>-</td>
+                <td>国土地理院</td>
+                <td>-</td>
+                <td style="text-align:center;">地理院タイル</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>治水地形分類図</td>
+                <td><a href="http://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">国土地理院</a></td>
+                <td>-</td>
+                <td>国土地理院</td>
+                <td>-</td>
+                <td style="text-align:center;">地理院タイル</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>地形分類基本調査（地形分類図）</td>
+                <td><a href="https://nlftp.mlit.go.jp/ksj/other/agreement.html#agree-04" target="_blank" rel="noopener noreferrer">5万分の1土地分類基本調査（都道府県調査）地形分類図</a>／国土交通省 政策統括官付地理空間情報課、都道府県</td>
+                <td>-</td>
+                <td>国土交通省政策統括官付地理空間情報課</td>
+                <td>-</td>
+                <td style="text-align:center;">-</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>明治期の低湿地</td>
+                <td><a href="http://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">国土地理院</a></td>
+                <td>-</td>
+                <td>国土地理院</td>
+                <td>-</td>
+                <td style="text-align:center;">地理院タイル</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>活断層図</td>
+                <td><a href="http://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">国土地理院</a></td>
+                <td>-</td>
+                <td>国土地理院</td>
+                <td>-</td>
+                <td style="text-align:center;">地理院タイル</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>火山基本図</td>
+                <td><a href="http://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">国土地理院</a></td>
+                <td>-</td>
+                <td>国土地理院</td>
+                <td>-</td>
+                <td style="text-align:center;">地理院タイル</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>火山土地条件図</td>
+                <td><a href="http://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">国土地理院</a></td>
+                <td>-</td>
+                <td>国土地理院</td>
+                <td>-</td>
+                <td style="text-align:center;">地理院タイル</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>大規模盛土造成地</td>
+                <td>都道府県・市町村</td>
+                <td><a href="daikibomorido.html" target="_blank" rel="noopener noreferrer">掲載状況</a></td>
+                <td>国土交通省都市局都市安全課</td>
+                <td><a href="https://www.mlit.go.jp/toshi/toshi_tobou_fr_000022.html"  target="_blank" rel="noopener noreferrer">国土交通省HP 「大規模盛土造成地マップについて」</a></td>
+                <td style="text-align:center;">-</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>国土強靱化の効果発揮事例等</td>
+                <td><a href="https://www.cas.go.jp/jp/seisaku/kokudo_kyoujinka/kouhou/koukahakkijirei.html" target="_blank" rel="noopener noreferrer">内閣官房国土強靱化推進室</a></td>
+                <td>令和６年のデータの一部を掲載（令和７年度以降、随時データ追加予定）</td>
+                <td>内閣官房国土強靱化推進室</td>
+                <td><a href="https://www.cas.go.jp/jp/seisaku/kokudo_kyoujinka/kouhou/koukahakkijirei.html"  target="_blank" rel="noopener noreferrer">国土強靱化推進室HP 「防災・減災、国土強靱化の効果発揮事例、整備事例等」</a></td>
+                <td style="text-align:center;">〇</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                 <td>自然災害伝承碑</td>
+                 <td><a href="https://www.gsi.go.jp/bousaichiri/denshouhi.html" target="_blank" rel="noopener noreferrer">国土地理院</a></td>
+                 <td><a href="https://www.gsi.go.jp/bousaichiri/denshouhi_citylist.html" target="_blank" rel="noopener noreferrer">掲載状況</a></td>
+                 <td>国土地理院</td>
+                <td><a href="https://www.gsi.go.jp/bousaichiri/denshouhi.html"  target="_blank" rel="noopener noreferrer">国土交通省HP 「自然災害伝承碑」</a></td>
+                <td style="text-align:center;">地理院タイル</td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>過去の代表的な災害事例</td>
+                <td><a href="http://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">国土地理院</a></td>
+                <td>-</td>
+                <td>国土地理院</td>
+                <td>-</td>
+                <td style="text-align:center;">地理院タイル<br>（※一部地理院タイルに含まれないものがありますので、個別の説明等をご確認ください。）</td>
+                <td>-</td>
+            </tr>
+            </table>
+        </div>
+<br>
+		<div class="copyright">
+            <dl>
+                <dt><em class="reader">〔お問い合わせ窓口〕</em></dt>
+                <dd>
+			<div>国土交通省 国土地理院 応用地理部 地理情報処理課</div>
+			<div>お問い合わせは<a href="../faq/faq.html">「よくある質問」</a>のお問い合わせフォームよりお願いします。<br/><br/></div>
+                </dd>
+			</dl>
+		</div>
+	</div>
+</body>
+</html>

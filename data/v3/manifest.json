@@ -121,6 +121,2051 @@
    "redistributable": true
   },
   {
+   "path": "data/v3/sources/m1/fdma/fdma_kamchatka2025_report02.pdf",
+   "sha256": "9179059595456ffa87891b0da9e8e97a71e0f73eaee0d9d034371f65d9b60b11",
+   "bytes": 81699,
+   "description": "FDMA situation report 第2報 on the 2025-07-30 Kamchatka tsunami (people and municipalities under 避難指示)",
+   "source_url": "https://www.fdma.go.jp/disaster/info/items/20250730kamutyatukatunami1.pdf",
+   "licence": "FDMA site, 著作権について (https://www.fdma.go.jp/about/others/post3.html): 'コンテンツ…の著作権は、特記されていない限り消防庁に帰属し、権利表記の記載がない限り「公共データ利用規約（第1.0版）」（PDL1.0）が適用されています。' PDL1.0, compatible with CC BY 4.0; attribution: 消防庁「カムチャツカ半島付近の地震に伴う津波による被害及び消防機関等の対応状況」.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/fdma/fdma_kamchatka2025_report03.pdf",
+   "sha256": "59588200993d8bd44de8584d4e155b5b4f1072f9e375546bc92299c86468f62b",
+   "bytes": 94423,
+   "description": "FDMA situation report 第3報 on the 2025-07-30 Kamchatka tsunami (people and municipalities under 避難指示)",
+   "source_url": "https://www.fdma.go.jp/disaster/info/items/20250730kamutyatukatunami3.pdf",
+   "licence": "FDMA site, 著作権について (https://www.fdma.go.jp/about/others/post3.html): 'コンテンツ…の著作権は、特記されていない限り消防庁に帰属し、権利表記の記載がない限り「公共データ利用規約（第1.0版）」（PDL1.0）が適用されています。' PDL1.0, compatible with CC BY 4.0; attribution: 消防庁「カムチャツカ半島付近の地震に伴う津波による被害及び消防機関等の対応状況」.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/fdma/fdma_kamchatka2025_report04.pdf",
+   "sha256": "0d0a9c9e8c5b83e85443a011eb82200213f8350ace39e7383e2e30cb45664e56",
+   "bytes": 100615,
+   "description": "FDMA situation report 第4報 on the 2025-07-30 Kamchatka tsunami (people and municipalities under 避難指示)",
+   "source_url": "https://www.fdma.go.jp/disaster/info/items/20250730kamutyatukatunami4.pdf",
+   "licence": "FDMA site, 著作権について (https://www.fdma.go.jp/about/others/post3.html): 'コンテンツ…の著作権は、特記されていない限り消防庁に帰属し、権利表記の記載がない限り「公共データ利用規約（第1.0版）」（PDL1.0）が適用されています。' PDL1.0, compatible with CC BY 4.0; attribution: 消防庁「カムチャツカ半島付近の地震に伴う津波による被害及び消防機関等の対応状況」.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/fdma/fdma_kamchatka2025_report05.pdf",
+   "sha256": "3d5ef7026e8e12a37965be8d8c0edd7a8a6cfce012931a080d2ba12424fa1a3d",
+   "bytes": 101981,
+   "description": "FDMA situation report 第5報 on the 2025-07-30 Kamchatka tsunami (people and municipalities under 避難指示)",
+   "source_url": "https://www.fdma.go.jp/disaster/info/items/20250730kamutyatukatunami5.pdf",
+   "licence": "FDMA site, 著作権について (https://www.fdma.go.jp/about/others/post3.html): 'コンテンツ…の著作権は、特記されていない限り消防庁に帰属し、権利表記の記載がない限り「公共データ利用規約（第1.0版）」（PDL1.0）が適用されています。' PDL1.0, compatible with CC BY 4.0; attribution: 消防庁「カムチャツカ半島付近の地震に伴う津波による被害及び消防機関等の対応状況」.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/fdma/fdma_kamchatka2025_report06.pdf",
+   "sha256": "6f9b3dc03f2c0bf3b0a26c8d17b01c3408053679db364d68eff808fceea18c48",
+   "bytes": 190072,
+   "description": "FDMA situation report 第6報 on the 2025-07-30 Kamchatka tsunami (people and municipalities under 避難指示)",
+   "source_url": "https://www.fdma.go.jp/disaster/info/items/20250730kamutyatukatunami6.pdf",
+   "licence": "FDMA site, 著作権について (https://www.fdma.go.jp/about/others/post3.html): 'コンテンツ…の著作権は、特記されていない限り消防庁に帰属し、権利表記の記載がない限り「公共データ利用規約（第1.0版）」（PDL1.0）が適用されています。' PDL1.0, compatible with CC BY 4.0; attribution: 消防庁「カムチャツカ半島付近の地震に伴う津波による被害及び消防機関等の対応状況」.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/fdma/fdma_kamchatka2025_report07.pdf",
+   "sha256": "7c2441888b5fbbcab7f2cc537a8acce5220fe6f0d2babf4716f96d1e7006408c",
+   "bytes": 103590,
+   "description": "FDMA situation report 第7報 on the 2025-07-30 Kamchatka tsunami (people and municipalities under 避難指示)",
+   "source_url": "https://www.fdma.go.jp/disaster/info/items/20250730kamutyatukatunami7.pdf",
+   "licence": "FDMA site, 著作権について (https://www.fdma.go.jp/about/others/post3.html): 'コンテンツ…の著作権は、特記されていない限り消防庁に帰属し、権利表記の記載がない限り「公共データ利用規約（第1.0版）」（PDL1.0）が適用されています。' PDL1.0, compatible with CC BY 4.0; attribution: 消防庁「カムチャツカ半島付近の地震に伴う津波による被害及び消防機関等の対応状況」.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/fdma/fdma_kamchatka2025_report08.pdf",
+   "sha256": "13f7a73b60c69800e3f10b0941ed738fed90ad1c4246bb98df8bcfe4275ded20",
+   "bytes": 123730,
+   "description": "FDMA situation report 第8報 on the 2025-07-30 Kamchatka tsunami (people and municipalities under 避難指示)",
+   "source_url": "https://www.fdma.go.jp/disaster/info/items/20250730kamutyatukatunami8.pdf",
+   "licence": "FDMA site, 著作権について (https://www.fdma.go.jp/about/others/post3.html): 'コンテンツ…の著作権は、特記されていない限り消防庁に帰属し、権利表記の記載がない限り「公共データ利用規約（第1.0版）」（PDL1.0）が適用されています。' PDL1.0, compatible with CC BY 4.0; attribution: 消防庁「カムチャツカ半島付近の地震に伴う津波による被害及び消防機関等の対応状況」.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/fdma/fdma_kamchatka2025_report09.pdf",
+   "sha256": "2642fc3359b7d5de396f1d1cacc48728464e9da418168fda4403b74abc5e2f4c",
+   "bytes": 217477,
+   "description": "FDMA situation report 第9報 on the 2025-07-30 Kamchatka tsunami (people and municipalities under 避難指示)",
+   "source_url": "https://www.fdma.go.jp/disaster/info/items/20250730kamutyatukatunami9.pdf",
+   "licence": "FDMA site, 著作権について (https://www.fdma.go.jp/about/others/post3.html): 'コンテンツ…の著作権は、特記されていない限り消防庁に帰属し、権利表記の記載がない限り「公共データ利用規約（第1.0版）」（PDL1.0）が適用されています。' PDL1.0, compatible with CC BY 4.0; attribution: 消防庁「カムチャツカ半島付近の地震に伴う津波による被害及び消防機関等の対応状況」.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/fdma/fdma_kamchatka2025_report10.pdf",
+   "sha256": "a8c8c26a4c84052c3a8451d64ebff050be2c20d451c1531af53ee3dea6a9b543",
+   "bytes": 211087,
+   "description": "FDMA situation report 第10報 on the 2025-07-30 Kamchatka tsunami (people and municipalities under 避難指示)",
+   "source_url": "https://www.fdma.go.jp/disaster/info/items/20250730kamutyatukatunami10.pdf",
+   "licence": "FDMA site, 著作権について (https://www.fdma.go.jp/about/others/post3.html): 'コンテンツ…の著作権は、特記されていない限り消防庁に帰属し、権利表記の記載がない限り「公共データ利用規約（第1.0版）」（PDL1.0）が適用されています。' PDL1.0, compatible with CC BY 4.0; attribution: 消防庁「カムチャツカ半島付近の地震に伴う津波による被害及び消防機関等の対応状況」.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/fdma/fdma_kamchatka2025_report11.pdf",
+   "sha256": "2b5dde79afd59071e7a4d6b48735f738f2757c253534abff49b3e14c0d3f0d1e",
+   "bytes": 208489,
+   "description": "FDMA situation report 第11報 on the 2025-07-30 Kamchatka tsunami (people and municipalities under 避難指示)",
+   "source_url": "https://www.fdma.go.jp/disaster/info/items/20250730kamutyatukatunami11.pdf",
+   "licence": "FDMA site, 著作権について (https://www.fdma.go.jp/about/others/post3.html): 'コンテンツ…の著作権は、特記されていない限り消防庁に帰属し、権利表記の記載がない限り「公共データ利用規約（第1.0版）」（PDL1.0）が適用されています。' PDL1.0, compatible with CC BY 4.0; attribution: 消防庁「カムチャツカ半島付近の地震に伴う津波による被害及び消防機関等の対応状況」.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/fdma/fdma_kamchatka2025_report12.pdf",
+   "sha256": "9c396680d80fb3935596af8f3ddcf86b5aed466b827cac0c55416e0b15f20af9",
+   "bytes": 196880,
+   "description": "FDMA situation report 第12報 on the 2025-07-30 Kamchatka tsunami (people and municipalities under 避難指示)",
+   "source_url": "https://www.fdma.go.jp/disaster/info/items/20250730kamutyatukatunami12.pdf",
+   "licence": "FDMA site, 著作権について (https://www.fdma.go.jp/about/others/post3.html): 'コンテンツ…の著作権は、特記されていない限り消防庁に帰属し、権利表記の記載がない限り「公共データ利用規約（第1.0版）」（PDL1.0）が適用されています。' PDL1.0, compatible with CC BY 4.0; attribution: 消防庁「カムチャツカ半島付近の地震に伴う津波による被害及び消防機関等の対応状況」.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/cao/cao_dai2kai_shiryo2.pdf",
+   "sha256": "338c1744c7099ee798e33c0af58015d6dbb0084a18cb5ddb0362fb08d9103131",
+   "bytes": 1046950,
+   "description": "Cabinet Office council material on evacuation information after the 2025 Kamchatka warning: municipal questionnaire (248 municipalities), order areas by level, L-Alert issue and lifting lags (municipal.py)",
+   "source_url": "https://www.bousai.go.jp/jishin/syuto/saigai_kitaku/pdf/dai2kai/shiryo2.pdf",
+   "licence": "www.bousai.go.jp (now the National Disaster Management Agency site): the site notice (https://www.bousai.go.jp/notice.html) covers links ('リンク設定は、自由です') and disclaimers and states no reuse licence. redistribution not permitted by the source's terms; included at the maintainer's decision of 2026-12-20. Removed on request of the rights holder.",
+   "redistributable": false,
+   "retrieved": "2026-12-23",
+   "removal_on_request": true
+  },
+  {
+   "path": "data/v3/sources/m1/cao/cao_r7_2shiryo3.pdf",
+   "sha256": "c3bab8e8a746b3c0915f0b6eb49fe9b8da03b822fcb03b8b4a59a880a8f661cb",
+   "bytes": 2732771,
+   "description": "Cabinet Office, 大規模地震防災対策推進検討会 第2回 公表資料3 (2025-10-30): JMA product times by prefecture (shingu2025 scenario)",
+   "source_url": "https://www.bousai.go.jp/jishin/pdf/r7_2shiryo3.pdf",
+   "licence": "www.bousai.go.jp (now the National Disaster Management Agency site): the site notice (https://www.bousai.go.jp/notice.html) covers links ('リンク設定は、自由です') and disclaimers and states no reuse licence. redistribution not permitted by the source's terms; included at the maintainer's decision of 2026-12-20. Removed on request of the rights holder.",
+   "redistributable": false,
+   "retrieved": "2026-12-23",
+   "removal_on_request": true
+  },
+  {
+   "path": "data/v3/sources/m1/grammar/jma_tsunamiinfo.html",
+   "sha256": "6c67a3a8805316ca98ed3799987182e7cdbe6c60b39d38506eb739b07f4d60c8",
+   "bytes": 25298,
+   "description": "JMA: 津波警報・注意報、津波情報、津波予報について (bands, word forms)",
+   "source_url": "https://www.jma.go.jp/jma/kishou/know/jishin/joho/tsunamiinfo.html",
+   "licence": "JMA site terms (https://www.jma.go.jp/jma/kishou/info/coment.html): 公共データ利用規約（第1.0版）(PDL1.0), compatible with CC BY 4.0; attribution: 出典：気象庁ホームページ.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/grammar/jma_press_20211012kinsoku.html",
+   "sha256": "82dbd14c2a89f1b6e096c251b1568150ae892deaec5b8999fe67f1631c8dca1b",
+   "bytes": 15259,
+   "description": "JMA press release 2021-10-12: cell broadcast of 津波警報等 (大津波警報、津波警報)",
+   "source_url": "https://www.jma.go.jp/jma/press/2110/12a/20211012kinsoku.html",
+   "licence": "JMA site terms (https://www.jma.go.jp/jma/kishou/info/coment.html): 公共データ利用規約（第1.0版）(PDL1.0), compatible with CC BY 4.0; attribution: 出典：気象庁ホームページ.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/grammar/jma_terms_coment.html",
+   "sha256": "ff2b45042e6207053d8f6aa617656aa6a144e462db138f0b8138de6eefbeff48",
+   "bytes": 23377,
+   "description": "JMA site terms (PDL1.0)",
+   "source_url": "https://www.jma.go.jp/jma/kishou/info/coment.html",
+   "licence": "JMA site terms (https://www.jma.go.jp/jma/kishou/info/coment.html): 公共データ利用規約（第1.0版）(PDL1.0), compatible with CC BY 4.0; attribution: 出典：気象庁ホームページ.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/grammar/nws_wea.html",
+   "sha256": "4275fda9541127603bdd7a3d554db694a89f887408240c9c187d094e4a3c7b2b",
+   "bytes": 39682,
+   "description": "NWS: Wireless Emergency Alerts (tsunami warnings only)",
+   "source_url": "https://www.weather.gov/wrn/wea",
+   "licence": "US federal government work (NOAA National Weather Service), not subject to copyright in the US (17 U.S.C. 105); weather.gov disclaimer: information on government servers is in the public domain unless annotated otherwise.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/grammar/nws_tsunami_alerts.html",
+   "sha256": "11529165ffa041ba1ddf6b9929fa90f6e9ca5a2d7658d448b38a69a6bb188ff1",
+   "bytes": 27893,
+   "description": "NWS: tsunami alert levels (warning, advisory, watch, statement)",
+   "source_url": "https://www.weather.gov/safety/tsunami-alerts",
+   "licence": "US federal government work (NOAA National Weather Service), not subject to copyright in the US (17 U.S.C. 105); weather.gov disclaimer: information on government servers is in the public domain unless annotated otherwise.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/grammar/tsunamigov_message_definitions.html",
+   "sha256": "bd0356ef6a289f71f76a6d0fc0a070d0db1909f715e321a14fe400bfed256b70",
+   "bytes": 28947,
+   "description": "tsunami.gov: message definitions",
+   "source_url": "https://www.tsunami.gov/?page=message_definitions",
+   "licence": "US federal government work (NOAA National Weather Service), not subject to copyright in the US (17 U.S.C. 105); weather.gov disclaimer: information on government servers is in the public domain unless annotated otherwise.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m1/grammar/au_tsunami_keiho.html",
+   "sha256": "4d23b06954bf1a0932bbdac34decb9162b83e4d8d5e44965ae965d30e91f8c79",
+   "bytes": 123618,
+   "description": "au (KDDI): 緊急速報メール 津波警報: no cell broadcast for advisories, updates or cancellations",
+   "source_url": "https://www.au.com/mobile/anti-disaster/kinkyu-sokuho/tsunami-keiho/",
+   "licence": "KDDI site policy (https://www.kddi.com/terms/sitepolicy/), 著作権・商標: '当社ウェブサイトに掲載されている文章…その他のすべての情報は、当社または第三者が著作権を有しております。個人的な利用など著作権法によって認められる場合を除き、著作権者の事前の許可なく、これらの情報を利用（複製、改変、配布、公衆送信などを含みます。）することはできません。' redistribution not permitted by the source's terms; included at the maintainer's decision of 2026-12-20. Removed on request of the rights holder.",
+   "redistributable": false,
+   "retrieved": "2026-12-23",
+   "removal_on_request": true
+  },
+  {
+   "path": "data/v3/sources/m1/grammar/kddi_sitepolicy.html",
+   "sha256": "fa14ee6888f5242eca143d92fc869267f7c6a0b21f4e5ec7f7b60a51e4d11700",
+   "bytes": 12147,
+   "description": "KDDI site policy (the terms quoted for the au page)",
+   "source_url": "https://www.kddi.com/terms/sitepolicy/",
+   "licence": "KDDI site policy (https://www.kddi.com/terms/sitepolicy/), 著作権・商標: '当社ウェブサイトに掲載されている文章…その他のすべての情報は、当社または第三者が著作権を有しております。個人的な利用など著作権法によって認められる場合を除き、著作権者の事前の許可なく、これらの情報を利用（複製、改変、配布、公衆送信などを含みます。）することはできません。' redistribution not permitted by the source's terms; included at the maintainer's decision of 2026-12-20. Removed on request of the rights holder.",
+   "redistributable": false,
+   "retrieved": "2026-12-23",
+   "removal_on_request": true
+  },
+  {
+   "path": "data/v3/sources/m1/fdma/fdma_terms_post3.html",
+   "sha256": "6850429bb4c657dbd668eb9874ec63a6a2c7663fe7e65425c0152fc1c931f49d",
+   "bytes": 31964,
+   "description": "FDMA site terms (PDL1.0)",
+   "source_url": "https://www.fdma.go.jp/about/others/post3.html",
+   "licence": "FDMA site, 著作権について (https://www.fdma.go.jp/about/others/post3.html): 'コンテンツ…の著作権は、特記されていない限り消防庁に帰属し、権利表記の記載がない限り「公共データ利用規約（第1.0版）」（PDL1.0）が適用されています。' PDL1.0, compatible with CC BY 4.0; attribution: 消防庁「カムチャツカ半島付近の地震に伴う津波による被害及び消防機関等の対応状況」.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/heldout/ho2/estat_000040419213_tables.xlsx",
+   "sha256": "853759bc816c5e0eaf1a84773f13d779b61e6eb51bd913ab19082e47e5869af2",
+   "bytes": 26922,
+   "description": "HELD-OUT TEST DATA (protocol HO-2, docs/v3/ho2.md): Cabinet Office off-Aomori 2025 resident survey, single tabulation tables. Calibration must never read it.",
+   "source_url": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040419213&fileKind=0",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報…は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0. Attribution: 内閣府（防災担当）「青森県東方沖を震源とする地震に関する住民調査」(e-Stat 00100308).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/heldout/ho2/estat_000040419212_report.pdf",
+   "sha256": "a7a21aeb65c7b5dd42e16045b4fb3c3e24c2de6b08e077d65cf9697171fe80e8",
+   "bytes": 1071942,
+   "description": "HELD-OUT TEST DATA (protocol HO-2): the survey report (single tabulation, 37 pages). Calibration must never read it.",
+   "source_url": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040419212&fileKind=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報…は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0. Attribution: 内閣府（防災担当）「青森県東方沖を震源とする地震に関する住民調査」(e-Stat 00100308).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/ho2/cao_r8chosahyou.pdf",
+   "sha256": "7a0260bfcec91c3b394d7c3f0f8bdfd16b53047083ac24eda2adbb8efddf03a7",
+   "bytes": 647417,
+   "description": "questionnaire of the off-Aomori 2025 survey (design only; HO-2 item definitions)",
+   "source_url": "https://www.bousai.go.jp/jishin/tsunami/hinan/pdf/r8chosahyou.pdf",
+   "licence": "www.bousai.go.jp (now the National Disaster Management Agency site): the site notice (https://www.bousai.go.jp/notice.html) covers links ('リンク設定は、自由です') and disclaimers and states no reuse licence. redistribution not permitted by the source's terms; included at the maintainer's decision of 2026-12-20. Removed on request of the rights holder.",
+   "redistributable": false,
+   "retrieved": "2026-12-23",
+   "removal_on_request": true
+  },
+  {
+   "path": "data/v3/sources/ho2/jma_202512tokushuu_1_1.pdf",
+   "sha256": "90d35402b098e6b7b696934dca47f54936a66a96f24d959dffb1e756857bfc75",
+   "bytes": 1091680,
+   "description": "JMA 地震・火山月報（防災編）2025年12月 特集1-1: product times of the 2025-12-08 off-Aomori event (HO-2 scenario)",
+   "source_url": "https://www.data.jma.go.jp/eqev/data/gaikyo/monthly/202512/202512tokushuu_1_1.pdf",
+   "licence": "JMA site terms (https://www.jma.go.jp/jma/kishou/info/coment.html): 公共データ利用規約（第1.0版）(PDL1.0), compatible with CC BY 4.0; attribution: 出典：気象庁ホームページ.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/terms/estat_terms.html",
+   "sha256": "7e80beda49e6aa42f2c06aa0c85f460ece3bb34b3f6e7af08808527b6995f3cd",
+   "bytes": 132062,
+   "description": "terms page: https://www.e-stat.go.jp/terms-of-use",
+   "source_url": "https://www.e-stat.go.jp/terms-of-use",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/terms/estat_gis_terms.html",
+   "sha256": "cd6765bdbadb36ba9e49aed1e36d56fef861d2b9c8bf4283e9039c55eadc9526",
+   "bytes": 130835,
+   "description": "terms page: https://www.e-stat.go.jp/gis-terms",
+   "source_url": "https://www.e-stat.go.jp/gis-terms",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/terms/stat_terms.html",
+   "sha256": "f1adaee2fb9b87a7535669a85dca5753d0dcbec41d06a38d3796b3407af1e52a",
+   "bytes": 21964,
+   "description": "terms page: https://www.stat.go.jp/info/riyou.html",
+   "source_url": "https://www.stat.go.jp/info/riyou.html",
+   "licence": "Statistics Bureau site terms (https://www.stat.go.jp/info/riyou.html): 'PDL1.0に準拠した利用条件の下で、利用することができます。…どなたでも…自由に利用できます。商用利用も可能です。' PDL1.0, compatible with CC BY 4.0. Attribution: 出典：総務省統計局ホームページ (市区町村別メッシュ・コード一覧).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/terms/stat_m_itiran.html",
+   "sha256": "b35b945ecf98850bd1752d2ec5e1fac371bb4a317480f58f3cccd1d7b911a78a",
+   "bytes": 16581,
+   "description": "terms page: https://www.stat.go.jp/data/mesh/m_itiran.html",
+   "source_url": "https://www.stat.go.jp/data/mesh/m_itiran.html",
+   "licence": "Statistics Bureau site terms (https://www.stat.go.jp/info/riyou.html): 'PDL1.0に準拠した利用条件の下で、利用することができます。…どなたでも…自由に利用できます。商用利用も可能です。' PDL1.0, compatible with CC BY 4.0. Attribution: 出典：総務省統計局ホームページ (市区町村別メッシュ・コード一覧).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/terms/disaportal_copyright.html",
+   "sha256": "172130342f1743a5cda8ce9bf7849b7de9d885d56c2f4a50a5f8f62d8f5383fa",
+   "bytes": 17067,
+   "description": "terms page: https://disaportal.gsi.go.jp/hazardmap/copyright/copyright.html",
+   "source_url": "https://disaportal.gsi.go.jp/hazardmap/copyright/copyright.html",
+   "licence": "Hazard map portal terms (https://disaportal.gsi.go.jp/hazardmap/copyright/copyright.html, 令和6年12月9日): '本サイトのコンテンツには特段の記載が無い限り公共データ利用規約（第 1.0 版）（PDL1.0）が適用されています。' Its data list (copyright_data.html) marks 津波浸水想定 (source: prefectures, 40 prefectures) as open data '〇: どなたでも利用規約に従って、複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。' Attribution: 出典：「ハザードマップポータルサイト」 (retrieved 2026-12-23). Note: the KSJ A40 polygons of the same data carry stricter per-prefecture terms for Chiba, Wakayama and Mie; they are not used.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/terms/disaportal_copyright_data.html",
+   "sha256": "86034d6e4838dd443be1fc8644424a041eba905f06ff36206d7b7c6b2055c876",
+   "bytes": 42200,
+   "description": "terms page: https://disaportal.gsi.go.jp/hazardmap/copyright/copyright_data.html",
+   "source_url": "https://disaportal.gsi.go.jp/hazardmap/copyright/copyright_data.html",
+   "licence": "Hazard map portal terms (https://disaportal.gsi.go.jp/hazardmap/copyright/copyright.html, 令和6年12月9日): '本サイトのコンテンツには特段の記載が無い限り公共データ利用規約（第 1.0 版）（PDL1.0）が適用されています。' Its data list (copyright_data.html) marks 津波浸水想定 (source: prefectures, 40 prefectures) as open data '〇: どなたでも利用規約に従って、複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。' Attribution: 出典：「ハザードマップポータルサイト」 (retrieved 2026-12-23). Note: the KSJ A40 polygons of the same data carry stricter per-prefecture terms for Chiba, Wakayama and Mie; they are not used.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/terms/disaportal_opendata.html",
+   "sha256": "a2e5178019c1998f9f665c968b158f81ea450151693470489e8f05d611de5d06",
+   "bytes": 134198,
+   "description": "terms page: https://disaportal.gsi.go.jp/hazardmap/copyright/opendata.html",
+   "source_url": "https://disaportal.gsi.go.jp/hazardmap/copyright/opendata.html",
+   "licence": "Hazard map portal terms (https://disaportal.gsi.go.jp/hazardmap/copyright/copyright.html, 令和6年12月9日): '本サイトのコンテンツには特段の記載が無い限り公共データ利用規約（第 1.0 版）（PDL1.0）が適用されています。' Its data list (copyright_data.html) marks 津波浸水想定 (source: prefectures, 40 prefectures) as open data '〇: どなたでも利用規約に従って、複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。' Attribution: 出典：「ハザードマップポータルサイト」 (retrieved 2026-12-23). Note: the KSJ A40 polygons of the same data carry stricter per-prefecture terms for Chiba, Wakayama and Mie; they are not used.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/terms/gsi_terms.html",
+   "sha256": "5388d2854a05f3e7b41cb980ecfb2de75b315de68e0d9c94b9334c11e580739e",
+   "bytes": 23271,
+   "description": "terms page: https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html",
+   "source_url": "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html",
+   "licence": "GSI content terms (https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html, 令和7年11月20日改正): '本サイトのコンテンツには特段の記載が無い限り公共データ利用規約（第1.0 版）（PDL1.0）が適用されています。' Attribution: 出典：国土地理院 (地理院タイル dem_png). Pinned as a derived land mask (packed bits of 'elevation valid'), with each source tile's SHA-256 inside the zip: the 1,411 source tiles are 110 MB.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/terms/usagov_copyright.html",
+   "sha256": "43d19fbcbe8f53308e4fcca65f0f4be8c78d090362c8c7448d6ef95cb27e56a0",
+   "bytes": 42242,
+   "description": "terms page: https://www.usa.gov/government-copyright",
+   "source_url": "https://www.usa.gov/government-copyright",
+   "licence": "US federal government work (Census Bureau), not subject to copyright in the US (17 U.S.C. 105). TIGER/Line metadata: 'The TIGER/Line Shapefile products are not copyrighted however TIGER/Line and Census TIGER are registered trademarks of the U.S. Census Bureau. These products are free to use in a product or publication, however acknowledgement must be given to the U.S. Census Bureau as the source.'",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/terms/hawaii_gis_download.html",
+   "sha256": "7f90f3c614908a46c1bae2e8bc7ec828d895e1507c18ff933b2b1be1387ade9b",
+   "bytes": 214737,
+   "description": "terms page: https://planning.hawaii.gov/gis/download-gis-data-expanded/",
+   "source_url": "https://planning.hawaii.gov/gis/download-gis-data-expanded/",
+   "licence": "Hawaii Statewide GIS Program (https://planning.hawaii.gov/gis/download-gis-data-expanded/): 'The contents of this web page are public domain and to the extent indicated otherwise in the Terms of Use, are exempt from Terms of Use policy restrictions.' Layer credits: City and County of Honolulu; County of Hawaii; County of Kauai; County of Maui; Hawaii Statewide GIS Program.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/terms/osm_copyright.html",
+   "sha256": "e78eed7c8ff2e7341a87c3f865abbce97a6a7e32c7c6b35f3256aca16736e149",
+   "bytes": 21375,
+   "description": "terms page: https://www.openstreetmap.org/copyright",
+   "source_url": "https://www.openstreetmap.org/copyright",
+   "licence": "OpenStreetMap data, Open Database License 1.0 (https://www.openstreetmap.org/copyright): 'You are free to copy, distribute, transmit and adapt our data, as long as you credit OpenStreetMap and its contributors. If you alter or build upon our data, you may distribute the result only under the same license.' © OpenStreetMap contributors. This file is a derived database (the roads that leave each zone) and is licensed under ODbL 1.0.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/stat_meshlist.zip",
+   "sha256": "85edbfac1c045e8158de09bf99c8096510f917195c2982afd741bd62b3590066",
+   "bytes": 1289340,
+   "description": "Statistics Bureau 市区町村別メッシュ・コード一覧: 1 km grid squares of every municipality, 47 prefecture CSVs (CP932), zipped unchanged",
+   "source_url": "https://www.stat.go.jp/data/mesh/csv/{01..47}.csv",
+   "licence": "Statistics Bureau site terms (https://www.stat.go.jp/info/riyou.html): 'PDL1.0に準拠した利用条件の下で、利用することができます。…どなたでも…自由に利用できます。商用利用も可能です。' PDL1.0, compatible with CC BY 4.0. Attribution: 出典：総務省統計局ホームページ (市区町村別メッシュ・コード一覧).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/census2020_t1-1.xlsx",
+   "sha256": "91ba30c83013cf2f6efb9fcec8c3496be99b77ab0b800f97441648e9108215ab",
+   "bytes": 794110,
+   "description": "2020 census 人口等基本集計 table 1-1: population by prefecture and municipality (population gate)",
+   "source_url": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000032142402&fileKind=0",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/census2020_t1-2.xlsx",
+   "sha256": "e253bb747ab23c21c1438fb9569a434c54495592aaadef3724b92adbb01d99f1",
+   "bytes": 1016297,
+   "description": "2020 census table 1-2: population in densely inhabited districts (DID) by municipality (urbanity)",
+   "source_url": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000032142403&fileKind=0",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/census2020_t18.xlsx",
+   "sha256": "d31f37e8924ec3aafa5ca4080e4228c5a2a9ebc6d74ce5833577f8784fcbf2ad",
+   "bytes": 2582079,
+   "description": "2020 census 従業地・通学地 table 18: commuters by means of transport (自家用車) and municipality of residence (car use)",
+   "source_url": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000032214691&fileKind=0",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/gsi_tsunami_z12.zip",
+   "sha256": "e1f659a665cda6c0c47ff4cbacdab7bcdb79dfbab63cb14c77e8332a8c28d445",
+   "bytes": 2588462,
+   "description": "hazard map portal 津波浸水想定 (maximum-class tsunami inundation, prefectures' data, national composite) zoom-12 tiles: 871 tiles with inundation of 3,110 requested (status.tsv lists every request; 404 = none), unchanged PNGs",
+   "source_url": "https://disaportaldata.gsi.go.jp/raster/04_tsunami_newlegend_data/{z}/{x}/{y}.png",
+   "licence": "Hazard map portal terms (https://disaportal.gsi.go.jp/hazardmap/copyright/copyright.html, 令和6年12月9日): '本サイトのコンテンツには特段の記載が無い限り公共データ利用規約（第 1.0 版）（PDL1.0）が適用されています。' Its data list (copyright_data.html) marks 津波浸水想定 (source: prefectures, 40 prefectures) as open data '〇: どなたでも利用規約に従って、複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。' Attribution: 出典：「ハザードマップポータルサイト」 (retrieved 2026-12-23). Note: the KSJ A40 polygons of the same data carry stricter per-prefecture terms for Chiba, Wakayama and Mie; they are not used.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/gsi_landmask_z12.zip",
+   "sha256": "7329d2386c30a1332509eafd3d8dd09e504983c3bbef5ec3d7821477284ca0d2",
+   "bytes": 500681,
+   "description": "land mask from GSI dem_png zoom-12 tiles around every inundated tile (1,411 tiles of 2,132 requested): packed bits per tile, with source_sha256.tsv (each source PNG's SHA-256 and size)",
+   "source_url": "https://cyberjapandata.gsi.go.jp/xyz/dem_png/{z}/{x}/{y}.png",
+   "licence": "GSI content terms (https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html, 令和7年11月20日改正): '本サイトのコンテンツには特段の記載が無い限り公共データ利用規約（第1.0 版）（PDL1.0）が適用されています。' Attribution: 出典：国土地理院 (地理院タイル dem_png). Pinned as a derived land mask (packed bits of 'elevation valid'), with each source tile's SHA-256 inside the zip: the 1,411 source tiles are 110 MB.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/tiger2020_hi_tabblock20.dbf",
+   "sha256": "df432b089c857e8d787c00b6d5a6995f6f8cc45b2547a4c2bc21f5d2ce342959",
+   "bytes": 2018862,
+   "description": "2020 TIGER/Line blocks, Hawaii: attribute table (GEOID20, POP20, HOUSING20, UR20, INTPTLAT20, INTPTLON20); the zip's SHA-256 is c29683118cd7eada4bd4672e30de6bdd5638a752c1d0f7f795b4dd580c02259e (24,070,539 bytes)",
+   "source_url": "https://www2.census.gov/geo/tiger/TIGER2020/TABBLOCK20/tl_2020_15_tabblock20.zip (member .dbf)",
+   "licence": "US federal government work (Census Bureau), not subject to copyright in the US (17 U.S.C. 105). TIGER/Line metadata: 'The TIGER/Line Shapefile products are not copyrighted however TIGER/Line and Census TIGER are registered trademarks of the U.S. Census Bureau. These products are free to use in a product or publication, however acknowledgement must be given to the U.S. Census Bureau as the source.'",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/hi_tsunami_evacuation_zones.geojson",
+   "sha256": "15f79a9df6e5962f3c203174391c0addb78f1d1462411a8c46dffda3912751ac",
+   "bytes": 4901626,
+   "description": "Hawaii tsunami evacuation zones (layer 2, 30 features, all islands)",
+   "source_url": "https://geodata.hawaii.gov/arcgis/rest/services/Hazards/MapServer/2/query?where=1%3D1&outFields=*&outSR=4326&f=geojson",
+   "licence": "Hawaii Statewide GIS Program (https://planning.hawaii.gov/gis/download-gis-data-expanded/): 'The contents of this web page are public domain and to the extent indicated otherwise in the Terms of Use, are exempt from Terms of Use policy restrictions.' Layer credits: City and County of Honolulu; County of Hawaii; County of Kauai; County of Maui; Hawaii Statewide GIS Program.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/hi_extreme_tsunami_evacuation_zones.geojson",
+   "sha256": "d0a7f8ad1ce9f9e2f6896e5fce23193ac757b4783705d19ed0f30b559ad1f788",
+   "bytes": 2041593,
+   "description": "Hawaii extreme tsunami evacuation zones (layer 12, 70 features)",
+   "source_url": "https://geodata.hawaii.gov/arcgis/rest/services/Hazards/MapServer/12/query?where=1%3D1&outFields=*&outSR=4326&f=geojson",
+   "licence": "Hawaii Statewide GIS Program (https://planning.hawaii.gov/gis/download-gis-data-expanded/): 'The contents of this web page are public domain and to the extent indicated otherwise in the Terms of Use, are exempt from Terms of Use policy restrictions.' Layer credits: City and County of Honolulu; County of Hawaii; County of Kauai; County of Maui; Hawaii Statewide GIS Program.",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/acs2024_5y_b08301_hi.dat",
+   "sha256": "37a7491501ac00a317142e058c314ce9d65c236ecfb71ab01cf27b6556ca4600",
+   "bytes": 222871,
+   "description": "ACS 2024 5-year table B08301 (means of transportation to work), the Hawaii rows (state, counties, tracts, block groups) of the national file, header kept; national file SHA-256 552b24c135b6e7c566910914a861cda6fc798ba0cd47801b1eb64295a128c2ee, 88,492,616 bytes",
+   "source_url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b08301.dat",
+   "licence": "US federal government work (Census Bureau), not subject to copyright in the US (17 U.S.C. 105). TIGER/Line metadata: 'The TIGER/Line Shapefile products are not copyrighted however TIGER/Line and Census TIGER are registered trademarks of the U.S. Census Bureau. These products are free to use in a product or publication, however acknowledgement must be given to the U.S. Census Bureau as the source.'",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_3622.zip",
+   "sha256": "2f0963e270a6388c1ea7574faca21fabc09dcb9106eb10676d70031bf895ef17",
+   "bytes": 1205,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 3622",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=3622&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_3623.zip",
+   "sha256": "da94e834eda8d9dbd52da26b8b3a2c7d6a9dbf00e24a73eb710521b1096d0088",
+   "bytes": 3505,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 3623",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=3623&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_3624.zip",
+   "sha256": "dd700ceab31dcc73c09e70a997b240c3b15525f7c0f53dc5685323547002b31f",
+   "bytes": 10958,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 3624",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=3624&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_3653.zip",
+   "sha256": "4b2c35d79649f05baadb65bf87aba7449725f0b612ae52d2b747a6b8c8f9532e",
+   "bytes": 671,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 3653",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=3653&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_3724.zip",
+   "sha256": "cb4afb1d55d34544aa279f90d0e020ed33888407e8f1c9857d39d1f142f01670",
+   "bytes": 1040,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 3724",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=3724&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_3725.zip",
+   "sha256": "972214539d1d187c22d46c653e2b433011e0a704b7ebae3071478fd9faf4c672",
+   "bytes": 16724,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 3725",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=3725&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_3741.zip",
+   "sha256": "0d1aed0095a8fa547e6805878475416b06f538e7920d6164bb84ee5bf58b895e",
+   "bytes": 693,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 3741",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=3741&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_3831.zip",
+   "sha256": "7df0096748ec94e10a1f2f14c24156e89a9f8bbea191cd49bbe650a6b0b63eac",
+   "bytes": 3036,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 3831",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=3831&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_3926.zip",
+   "sha256": "3e0596be286f85d39f877dafd4b0704f53e6b7903ba99f2249ee452e901a55bc",
+   "bytes": 4286,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 3926",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=3926&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_3927.zip",
+   "sha256": "639f10a1efbf6b3479177b75937edb7f6549f8c9e2a0060d4e26179f2abeda98",
+   "bytes": 106842,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 3927",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=3927&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_3928.zip",
+   "sha256": "f35d2b2786598830c7f70f0943253b5867c695b05d8f1dd764918c7251d5e604",
+   "bytes": 8402,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 3928",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=3928&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_3942.zip",
+   "sha256": "f3d0ecfc9714fa65d84415389d355690071c9d2a2e4a88552952f8996919c0f3",
+   "bytes": 866,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 3942",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=3942&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4027.zip",
+   "sha256": "094a7a1d7009dfebca969aecb6aecd896ad41eeebfa00e8a018882cf61062e72",
+   "bytes": 10003,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4027",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4027&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4028.zip",
+   "sha256": "8a719b8dbb5f2937cdf8408f94e211daf0be1f15015fc8eb781d75676163e857",
+   "bytes": 9204,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4028",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4028&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4042.zip",
+   "sha256": "26de0015b42d906e9e9b3f6f9fdc74800ee2f5431909d6976c1bde4a5b21b5a8",
+   "bytes": 1501,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4042",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4042&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4128.zip",
+   "sha256": "cac3abf51959231e93b0b3d8115d74c5b041cf1a029977310e3c3f3a06a496fb",
+   "bytes": 16788,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4128",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4128&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4129.zip",
+   "sha256": "dcfa5e072d442dfa96fb06094e9702d74d89fdd018a1c9eba16bfb08be3a5e4b",
+   "bytes": 3072,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4129",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4129&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4229.zip",
+   "sha256": "02cd88c12d04c84fa6ca7a0fb438489c3daaf6f2861b442164bc838f490b1227",
+   "bytes": 23890,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4229",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4229&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4230.zip",
+   "sha256": "db0d797e22291b7e9cde0e806eb978d8ce63e76286cb2c43721e8896bf2bc404",
+   "bytes": 1483,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4230",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4230&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4329.zip",
+   "sha256": "253c4fc71417b8a083aa0ade2124dc914476796b9bb7954040e182735679d0f1",
+   "bytes": 860,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4329",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4329&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4429.zip",
+   "sha256": "7eefef870fc6584baddf62f2b06d39718b57743728d7f23fecd8ddd01f89752c",
+   "bytes": 1448,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4429",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4429&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4530.zip",
+   "sha256": "da25a6bdc4246dd4b3d1ccaf58c11de7246afe227901203b02a977bb598c1574",
+   "bytes": 20857,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4530",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4530&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4531.zip",
+   "sha256": "211935e8a325151e6271c6408560b18e1a01366edfd4a6fd1d663650038c9b7d",
+   "bytes": 2133,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4531",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4531&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4629.zip",
+   "sha256": "dfa86ddcc91abc7b8a5cbaa077cc49acbd394df2de2df9934907bfdfae3e63c6",
+   "bytes": 874,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4629",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4629&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4630.zip",
+   "sha256": "4e2a9981334bfac86589c515a78b9a83d0cbcbb982dbcd640fe09f9590c1ea0e",
+   "bytes": 51649,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4630",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4630&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4631.zip",
+   "sha256": "b6777d6c289bb08ae0f904d1950e2f4a81617f9e96956d6d0ed6a36c955f4c5a",
+   "bytes": 8723,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4631",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4631&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4729.zip",
+   "sha256": "c3a9f0e1ed406d2f1fc6742851e15f8a06d0ab8f60779a1ba1072f869086e5b4",
+   "bytes": 3621,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4729",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4729&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4730.zip",
+   "sha256": "fe7d62fda3816065eef4c1dcb840f6beb7d40f85fd9fb102015bd6d12c94a6c0",
+   "bytes": 307714,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4730",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4730&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4731.zip",
+   "sha256": "7586abdbdb43dd144c325ccdb22553891596a0066159bea329a6fa05e682c4d0",
+   "bytes": 172298,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4731",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4731&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4828.zip",
+   "sha256": "ca5ac68926b6652e3751d333d379e569e54da0f7d10e067df8070d40a547e5f5",
+   "bytes": 6149,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4828",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4828&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4829.zip",
+   "sha256": "6660853e44dd0aef408309a05155bbf8fe7d863bdf6b3eefbd84d168c7610906",
+   "bytes": 7220,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4829",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4829&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4830.zip",
+   "sha256": "d013d0c83c7aac96dfe2b5858481c8978412939eddcd5d4ee9450f232408e92b",
+   "bytes": 260210,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4830",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4830&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4831.zip",
+   "sha256": "c025755655b694576fc44862879ad603f52dc86a4345a5151e4221714b3f9b72",
+   "bytes": 127620,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4831",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4831&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4839.zip",
+   "sha256": "0798ede906abdd2c5654505b647f97aeee8759257e60d5536e4a30d6075399a6",
+   "bytes": 855,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4839",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4839&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4928.zip",
+   "sha256": "d8afd7e346b0357689fb976e93477469b6ba9dd3e8edf5c75f4ae1f888c9ba56",
+   "bytes": 14794,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4928",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4928&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4929.zip",
+   "sha256": "d8a8c1fe3fe1d896199ce14a614ec4ea44139443a44641a50a0c0076060429c6",
+   "bytes": 212382,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4929",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4929&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4930.zip",
+   "sha256": "0b8adfd596336a107dad87d97e6beb7862eb072d2d5a6de30be4388c8212f246",
+   "bytes": 1056220,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4930",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4930&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4931.zip",
+   "sha256": "b9aa2268d9004e83502fbe4d4ff4d69847039d4100deb22a991f85d8e9c15adc",
+   "bytes": 258817,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4931",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4931&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4932.zip",
+   "sha256": "3b7c3810204adb78041523e22f8552b83f1efb0e6017dd1c4eb481eb2599b452",
+   "bytes": 95562,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4932",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4932&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4933.zip",
+   "sha256": "d2ecf73c88dd4f64fbc9dbc1125f0d96840360e360e246c2942b7d7c8527491c",
+   "bytes": 20695,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4933",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4933&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4934.zip",
+   "sha256": "306d2585eb75cd0efdd39361841c1868042351090d4935a902f8ac997923eaa2",
+   "bytes": 4504,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4934",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4934&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_4939.zip",
+   "sha256": "442053a25fd26fd08cb8e59e90457713b961fdd305c801df9f12be5609cd9df5",
+   "bytes": 4601,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 4939",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=4939&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5029.zip",
+   "sha256": "822684ab6ade4d66fb9cc3b963b50d56092978a73ff63e1c69d0c0356eb36a40",
+   "bytes": 68310,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5029",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5029&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5030.zip",
+   "sha256": "f6ebd9ca65fdc610964e6984864abacce7020eccaa6558cd9786276f74c3b4fa",
+   "bytes": 485221,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5030",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5030&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5031.zip",
+   "sha256": "a378c13422ccae05324f862e1ea821b1b95c3745be632d34a59cdeee9614efb2",
+   "bytes": 172786,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5031",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5031&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5032.zip",
+   "sha256": "1f401c55169c7ff42dcb81577c59c082b5fd7575be1516753cf413babbc1124c",
+   "bytes": 189194,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5032",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5032&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5033.zip",
+   "sha256": "27a48a18a500487baa30c45b236d144e813e95f4fc4462f4d60e91fc88a3b785",
+   "bytes": 216306,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5033",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5033&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5034.zip",
+   "sha256": "2ae9b4f7a9f63801b760eeee6f7cebfc47974b4ce04bf3d081f0d4164fcc7bf7",
+   "bytes": 76452,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5034",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5034&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5035.zip",
+   "sha256": "e16de138f204ca8c32dec1766b5594b407c71fb580c5b2944463596e66aa2dd4",
+   "bytes": 103823,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5035",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5035&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5036.zip",
+   "sha256": "89e52abd271f93ea67af2f5ebc497afcf75b547fc5953f0ef9a79591039304be",
+   "bytes": 14755,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5036",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5036&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5039.zip",
+   "sha256": "a1f72133342a7e95f59f554280630c1f0a07228635c4cbbe9f9b790de760a009",
+   "bytes": 840,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5039",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5039&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5129.zip",
+   "sha256": "89d2ed79335669b21024ac60f31222724a5231baad2244e9af0d8a95364fe642",
+   "bytes": 17760,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5129",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5129&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5130.zip",
+   "sha256": "d3cf0d0858353913a55c750e1f776b0fd67b5083bfff341c9f28dea903f93e61",
+   "bytes": 29552,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5130",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5130&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5131.zip",
+   "sha256": "e2b29369e91b1b73089347ee1bc14f61f53e81a09df49688a98a1a17607bac55",
+   "bytes": 231845,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5131",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5131&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5132.zip",
+   "sha256": "4987d0eeb68ecf9f662bdde1204e834a96cba4d35fc1baa3dc89561f0ec747de",
+   "bytes": 332425,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5132",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5132&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5133.zip",
+   "sha256": "03edde1a0b2f837622173956b10b1a0647e9fb02590f8cea1b81f3c8328b877d",
+   "bytes": 441775,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5133",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5133&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5134.zip",
+   "sha256": "06d8335c640a136658f9f098b1bf827fd34f48ff11a9e8e25413ea364c446483",
+   "bytes": 280523,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5134",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5134&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5135.zip",
+   "sha256": "e4b0dbb2544600e3d22f594c9d98d05a54df7c03883c02ef1270dc93cbcb4bd0",
+   "bytes": 477073,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5135",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5135&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5136.zip",
+   "sha256": "d422b2421b735c175c2e4a1791a7e57cd7d317102c730322a7940066efcf9ff4",
+   "bytes": 168684,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5136",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5136&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5137.zip",
+   "sha256": "bb838dd9851acc1b286a22de59bceca4aa5226629d5d847c1228bf732ffd0dd5",
+   "bytes": 18267,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5137",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5137&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5138.zip",
+   "sha256": "a3324ad591e975f7c522f2e9193212d84582540c2a3865faf4eab9b298ff612b",
+   "bytes": 16998,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5138",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5138&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5139.zip",
+   "sha256": "a1b3901cdfdbf53d88d7de1afd4215cc2a7218d2f343099bb6feb4720a0ffe07",
+   "bytes": 4783,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5139",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5139&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5229.zip",
+   "sha256": "f971afcd5a07b3065bfa62d7ab8a759c732bf1faa5d0783936b3f5191928386b",
+   "bytes": 1589,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5229",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5229&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5231.zip",
+   "sha256": "dc658201c87702de7b777d2d7b817ab528e5054e896b8fc3adaef235277e9f94",
+   "bytes": 17214,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5231",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5231&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5232.zip",
+   "sha256": "3cabfc95eb9397429ed82f44eb50dd305ee938da07c4b53c83a299176d008898",
+   "bytes": 192175,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5232",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5232&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5233.zip",
+   "sha256": "e51b77b9bbbbc979de39900a2afa795e88ca7b28a93e47dd332ce78ff194c682",
+   "bytes": 264789,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5233",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5233&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5234.zip",
+   "sha256": "568519207c81a7b13bfd490c8df5db51304fca803cb52d04b3e0e2dae819a6cb",
+   "bytes": 397642,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5234",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5234&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5235.zip",
+   "sha256": "5c0ff66524563532ddf125a767415b0488a68fb644cf8d399c8dba87a918f6f3",
+   "bytes": 671567,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5235",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5235&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5236.zip",
+   "sha256": "9979e4b470ce21c0fe1c9ca3540a0f78bb33fe966726211ecab748d2ce5bb05c",
+   "bytes": 652111,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5236",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5236&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5237.zip",
+   "sha256": "08f5199900b3ddbb850ff95de00f4c1179381f02b3565d7d15e49f6cd3bed25b",
+   "bytes": 561749,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5237",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5237&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5238.zip",
+   "sha256": "098ca4b1c99428817d9455c713c49a5713a16b201972f79e31f966956daef6af",
+   "bytes": 328749,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5238",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5238&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5239.zip",
+   "sha256": "8be61399a862c7a7080b29e01945c3b905722f6fa79e6e2f2aeea446cc77ebe2",
+   "bytes": 196034,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5239",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5239&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5240.zip",
+   "sha256": "f2efd787ceee18c9d330ddb81ccedc0536d11be7e79073d1ae3466982969b673",
+   "bytes": 63458,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5240",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5240&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5332.zip",
+   "sha256": "cc7ff5d075f72ceac69eaffc3fa11436df18045e70a0dfe260c397895aca7618",
+   "bytes": 54385,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5332",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5332&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5333.zip",
+   "sha256": "2b677ce682b5d98cb3d58012435c8ab6a0c4617d87147750a2ac2ab151e00559",
+   "bytes": 134513,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5333",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5333&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5334.zip",
+   "sha256": "d9cdddc926811f2491cef4fdae178a988db67d6d337a9102583ed2d8613df622",
+   "bytes": 116969,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5334",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5334&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5335.zip",
+   "sha256": "7b4ef49950a1c846a4bda00e246980b62e9fffba614a5dcc93ad17652d8a1d4f",
+   "bytes": 105416,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5335",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5335&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5336.zip",
+   "sha256": "3fcbd83c5bf5756b866bca1092ac3517814b140c03cb71442b32bd386d0687d5",
+   "bytes": 665078,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5336",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5336&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5337.zip",
+   "sha256": "7d9585ac7e0125a459792e61ca7698d5eb6e2290683934b5dd554e6fa1e6d817",
+   "bytes": 270983,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5337",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5337&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5338.zip",
+   "sha256": "2aada3993cc13f993e695f9360ad9287b1932b606e98c23b8e358924a50a8330",
+   "bytes": 223354,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5338",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5338&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5339.zip",
+   "sha256": "2bf43fd6f46a7404102260def543c9df6ba2b6ffb07020f77465b8a0a0ee3af1",
+   "bytes": 1175366,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5339",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5339&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5340.zip",
+   "sha256": "49b3b032b38ca065bf4643529a50038e24e8150f2ec1ce5b5631fc40cf40d7c6",
+   "bytes": 1168567,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5340",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5340&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5432.zip",
+   "sha256": "e66a03c882c47c2b478af1760a0b78b02bcacd7558375f96e95eb9b917eb8a13",
+   "bytes": 1315,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5432",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5432&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5433.zip",
+   "sha256": "91c791f8c0ac1026c4c5e1a946c47800ad2e7ac84d403e5f06be7cb9004d844a",
+   "bytes": 12560,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5433",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5433&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5435.zip",
+   "sha256": "8b397978f41bf4c1867bc34443f29f0f896b3b5e66a898f57f2c973ed3d15f69",
+   "bytes": 878,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5435",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5435&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5436.zip",
+   "sha256": "7efb05c0bfe2a1319d6dc0bd2e54aae5289f1d2e47f31d9e19a1a111f6fa9b32",
+   "bytes": 245823,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5436",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5436&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5437.zip",
+   "sha256": "36dc471ef18930e2cedf85b9ebef285dd99285730941d12fdec736d152d61837",
+   "bytes": 194976,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5437",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5437&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5438.zip",
+   "sha256": "15f4f2aae9d0af98a391020f0164bfb54b8983c4ca081d30d5bf2c1b144d8ae6",
+   "bytes": 353847,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5438",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5438&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5439.zip",
+   "sha256": "7eb308c7dff0ce0d9daf045bb3aae88c1fb1a916272dc45240792faefba76ced",
+   "bytes": 897729,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5439",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5439&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5440.zip",
+   "sha256": "71982553f73fb5e726c49251812340c86246905e7b74ecb49d73e847111b1493",
+   "bytes": 487211,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5440",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5440&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5536.zip",
+   "sha256": "9c21a140a118236258e9c714548f48953175ac83936265f0db02064cee2c57bb",
+   "bytes": 111169,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5536",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5536&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5537.zip",
+   "sha256": "56ff60063ce9074325142aaac7582617b70ca74f3415f5606b3513d104e40176",
+   "bytes": 151728,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5537",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5537&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5538.zip",
+   "sha256": "d640a9503158f23bbdd0efd7571b213813a1ba8133dc9a92c060ef162ad6c7ff",
+   "bytes": 229912,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5538",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5538&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5539.zip",
+   "sha256": "a316adcc093f43dd91e33e5a5ef851ceb1111ab892e6893f3d9877b8b386b5f3",
+   "bytes": 122560,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5539",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5539&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5540.zip",
+   "sha256": "74ef65a2cbdabf26ea8945909bc06728609a07a9c5f0a3ef4657b28bc69e4c86",
+   "bytes": 358980,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5540",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5540&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5541.zip",
+   "sha256": "f015984752bcd5437072864b4cc57f7bb5a87a5b176986e633b4e0d03f5392b1",
+   "bytes": 3161,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5541",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5541&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5636.zip",
+   "sha256": "c4765f43f9230677011303d2fa74a3b47ba455218ae565611af9e12e802e109d",
+   "bytes": 7681,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5636",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5636&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5637.zip",
+   "sha256": "06a95475107fe4c11ecda29a6a551ab395296058b80a08243ba72d61b18c4766",
+   "bytes": 19891,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5637",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5637&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5638.zip",
+   "sha256": "02f13619d08dd40c65690e9c4f1b0091158329ccca303c0c98008d53adc78fc0",
+   "bytes": 161767,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5638",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5638&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5639.zip",
+   "sha256": "d49b33439e1ac7c83ea1b04e97d54f6f06f9c477847cbae9fb638059fcec4b29",
+   "bytes": 231472,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5639",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5639&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5640.zip",
+   "sha256": "5d2470d1b7f565314c40bfe8a50c0ee91d5b14d3c27f64074cd3f5f670790adf",
+   "bytes": 350878,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5640",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5640&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5641.zip",
+   "sha256": "0b36f1e09a43b4de1394909de129be694e7a6ee74f51c4c174eea29f42a4df9f",
+   "bytes": 5075,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5641",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5641&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5738.zip",
+   "sha256": "7d16cb49e75741a33202c4443641dea49cd623242ea9e706db59a04a9c6b930b",
+   "bytes": 19590,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5738",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5738&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5739.zip",
+   "sha256": "8974800b7144f9c00d64b9ec9be2256d331417b9ed05aa46b5a664fc9686da11",
+   "bytes": 59177,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5739",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5739&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5740.zip",
+   "sha256": "d08f7f913165b3c4b4d6f11c872b06f0a6bb33907dcfc93bd5f591af8b1ef174",
+   "bytes": 370779,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5740",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5740&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5741.zip",
+   "sha256": "d0962eeed978621e2e90935ab40909f614c5f7b88eed41efed839ab627882a16",
+   "bytes": 120637,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5741",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5741&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5839.zip",
+   "sha256": "4c485ae32d35a9ad91ee0ef1c0ff6c8ad7c111954b7fe35b98aa75524775f2f2",
+   "bytes": 80217,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5839",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5839&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5840.zip",
+   "sha256": "792597ee9dc755f6fc4f71918211d0f37b0fd85b82bf4bb12d586eebed4262bd",
+   "bytes": 153360,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5840",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5840&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5841.zip",
+   "sha256": "fe2fe818588c0348e2aba7b3d05560eeba77255335e0fb89cdb037b4e75bdf3a",
+   "bytes": 296760,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5841",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5841&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5939.zip",
+   "sha256": "72b504cec12d9dc497090f2efb3d3f240019c5b23201d4e1f2e7e1ea5a83f37d",
+   "bytes": 14417,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5939",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5939&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5940.zip",
+   "sha256": "154fcf56ad3b8b137ff1dd2422b5bb5208f4ee7940686dcf59ae5c3282b2921b",
+   "bytes": 182929,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5940",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5940&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5941.zip",
+   "sha256": "106951ae0190e4b0e5e8b5088e9a25dbaa1538794a8af974d1ed00ed0466bbb7",
+   "bytes": 207258,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5941",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5941&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_5942.zip",
+   "sha256": "237a7381686882e3350b2eee15b206d009c3a9a30f815d30fdfe6b4e07da788a",
+   "bytes": 2512,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 5942",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=5942&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6039.zip",
+   "sha256": "0155a7dfaac49d24a114735aff7c787fd58922817f7601421e5447ce2df4978a",
+   "bytes": 7512,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6039",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6039&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6040.zip",
+   "sha256": "24e6755361ed659e66e37bb20923a6fba671c5d5c2f20216acd9581ff2488111",
+   "bytes": 140642,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6040",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6040&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6041.zip",
+   "sha256": "44ab7c39be6a367f7b545715b245fc7f18ab7364798f43a82b4fd541f73a8712",
+   "bytes": 181890,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6041",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6041&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6139.zip",
+   "sha256": "3659441f1a49dfd93dd8b19022cf692483dc3073d793ff1fc3b46935ec9c7661",
+   "bytes": 1329,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6139",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6139&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6140.zip",
+   "sha256": "d7e963172686da56686fdf9791cbfa8f49317f0d762faa241464979d2c80b110",
+   "bytes": 109320,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6140",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6140&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6141.zip",
+   "sha256": "889267b63a481670b546733f189f2d395e5eb64f9d2e9e69e6d2d417c64861d1",
+   "bytes": 56864,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6141",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6141&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6239.zip",
+   "sha256": "a9c6d4603b8b11443e75695d191b2b5dc1d238c368470854d10c1d1543511d70",
+   "bytes": 1304,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6239",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6239&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6240.zip",
+   "sha256": "94f90bf4b8aed9480f3865dd12e6be4c3a7b46a28ae5b5685fd84ab8b0a6003a",
+   "bytes": 70920,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6240",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6240&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6241.zip",
+   "sha256": "037d3cc03d8a64b8abd54812e82bab74feb00b91df43850ab862b1d33d88e1ac",
+   "bytes": 9953,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6241",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6241&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6243.zip",
+   "sha256": "5c1d3bf768901bf3cdf71869a1b42c08d4e75beb20931dfff3b6d21c46e190b2",
+   "bytes": 1907,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6243",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6243&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6339.zip",
+   "sha256": "6517223beb6dd81f5871e4a9c4371844e345a9e56fe149d81e9c1496c347e4b0",
+   "bytes": 12185,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6339",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6339&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6340.zip",
+   "sha256": "dc243948aaa8e1a391251ca09845590948417e5e1ab04bdb12b4702d30554902",
+   "bytes": 52609,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6340",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6340&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6341.zip",
+   "sha256": "82d20bf814fe5503160b360231f4c6106fcc666dc58b398e5db9f7b8374c1faf",
+   "bytes": 42807,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6341",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6341&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6342.zip",
+   "sha256": "3d938cff3b1194c8680821312d7fb1e1ae09427764a0c7188a674f28917fcc72",
+   "bytes": 42115,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6342",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6342&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6343.zip",
+   "sha256": "b0de9827035722b4700acd298e182434ed4c61c303f7570c6daf45b485edfc76",
+   "bytes": 18451,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6343",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6343&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6439.zip",
+   "sha256": "bea04c35d4250f6a16361be803cb8bc8552bda161a80e0d2fc32d7d50c20afde",
+   "bytes": 1034,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6439",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6439&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6440.zip",
+   "sha256": "731aefeb775c2042be0ef0b703ef77d8ea13f1e86918863dcac1b9ebbbce3d15",
+   "bytes": 60803,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6440",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6440&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6441.zip",
+   "sha256": "2e66443d864b4fc82133d006809a55a9af37f3ada18d45979aa9384a30ff2617",
+   "bytes": 260721,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6441",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6441&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6442.zip",
+   "sha256": "659c5336be7a7fc121ba6c4fa362b4e06ef41f0038db8b0d0b3e4263f3312231",
+   "bytes": 36690,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6442",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6442&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6443.zip",
+   "sha256": "24baa31a0f02eb0dbfdaf5e5bfa5f2bcd4d25256e2c31f77f5d5cfddfe6e6f96",
+   "bytes": 102620,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6443",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6443&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6444.zip",
+   "sha256": "cf5d69029fba20d5c11a4e4438970cf3b91296123feea17d46bd3d7b453808de",
+   "bytes": 46833,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6444",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6444&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6445.zip",
+   "sha256": "f4cd37acbd60c8cd0a3763a7bc1d65ccc2a9b79b17e107bddfb2c033b344f5e3",
+   "bytes": 14731,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6445",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6445&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6540.zip",
+   "sha256": "1eb4196e42c39b9cc4a8aa8118ff72b54ddb5143b55894f54f44b3aa29026fd5",
+   "bytes": 1321,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6540",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6540&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6541.zip",
+   "sha256": "1dcdf9db6c36f892988006add2695d031918b4483455d1b5c8d891ab1580a1b1",
+   "bytes": 57245,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6541",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6541&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6542.zip",
+   "sha256": "0d19f6eccc4253bb8f27b8f0196b3263a5b10f0516828890bd50044bd4038f58",
+   "bytes": 119806,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6542",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6542&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6543.zip",
+   "sha256": "46f69825970cb9aed64d3504484b4c7f9a495b6ab6521d6b809cbed9718eddd8",
+   "bytes": 43912,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6543",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6543&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6544.zip",
+   "sha256": "2baa25906d211dbb8c9ada5c63fb91413d9407f798d42926ea8e5a6a49f8e19b",
+   "bytes": 67296,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6544",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6544&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6545.zip",
+   "sha256": "2d1046eae9b08cd74befba430ecde9376e7833a744982356f1045714a55a0bc8",
+   "bytes": 18461,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6545",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6545&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6641.zip",
+   "sha256": "7e690c8a4916c31ac07b9d1e340475db90b66e9d88cd92bc137fac16082e3d6f",
+   "bytes": 10729,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6641",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6641&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6642.zip",
+   "sha256": "bc3f4f83aafcb105cdb4b8f9c90f397d3eab28ebe17ea715fd9d81b1d086ecaa",
+   "bytes": 39979,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6642",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6642&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6643.zip",
+   "sha256": "d775f32390067ce24fad6955ca71244347c285ca83f1c35adcb40e91aaf8d307",
+   "bytes": 31340,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6643",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6643&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6644.zip",
+   "sha256": "aac9069beb886489edefad858fba0e8fe88893457d354bda159d8fea047edafb",
+   "bytes": 9498,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6644",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6644&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6645.zip",
+   "sha256": "1317dde8410d02cec768c957eaa1483d8615afa4b84c540c9f32bf184bbd68cd",
+   "bytes": 3065,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6645",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6645&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6741.zip",
+   "sha256": "0048418741403e949a686641cab0ac4d78b13662714603cdb15aa7c699085578",
+   "bytes": 16543,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6741",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6741&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6742.zip",
+   "sha256": "0c8eb7b75abbd0207d72b7a45358fdc4cfc7f3833117726b76bb56dca277c6a1",
+   "bytes": 14390,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6742",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6742&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6840.zip",
+   "sha256": "82fbdbc5bfade99bc7df60541c2cab3cf86a2be564135b00452d89c6f8b9d782",
+   "bytes": 1121,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6840",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6840&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6841.zip",
+   "sha256": "8911a38934b5e01374b3b0775ed662747883dea4d1c2f701a71d5237000a3d93",
+   "bytes": 9639,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6841",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6841&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/estat_mesh500/T001141_6842.zip",
+   "sha256": "a6c25fd1cd0ac28f2fd633fc1faa800590aa7f8ff12fc0e7f9f65ea75d6fed72",
+   "bytes": 1609,
+   "description": "2020 census 500 m grid population and households (T001141, JGD2011), first-level square 6842",
+   "source_url": "https://www.e-stat.go.jp/gis/statmap-search/data?statsId=T001141&code=6842&downloadType=2",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): '当サイトで公開している情報（以下「コンテンツ」といいます。）は、どなたでも…複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。また、数値データ、簡単な表・グラフ等は著作権の対象ではありませんので、これらについては本利用ルールの適用はなく、自由に利用できます。' Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; the GIS download terms (https://www.e-stat.go.jp/gis-terms, 第６条) apply the same rules. Attribution: 総務省統計局 令和2年国勢調査 (e-Stat).",
+   "redistributable": true,
+   "retrieved": "2026-12-23"
+  },
+  {
+   "path": "data/v3/sources/m2/osm_crossings.json",
+   "sha256": "42a515e03ac1afc3bf6dc86d388e1d684aedb162be088768c6026280fee36c9a",
+   "bytes": 8583166,
+   "description": "OSM roads leaving the zones (v3e-1): 1,032 zoom-12 tile extracts (query_template in the file; OSM base 2026-12-24T01:49Z to 02:32Z) reduced to the segments that join an in-zone node to an out-of-zone node (python -m tsunamisim_v3.roads --extract)",
+   "source_url": "Overpass API: https://overpass.openstreetmap.fr/api/interpreter and https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+   "licence": "OpenStreetMap data, Open Database License 1.0 (https://www.openstreetmap.org/copyright): 'You are free to copy, distribute, transmit and adapt our data, as long as you credit OpenStreetMap and its contributors. If you alter or build upon our data, you may distribute the result only under the same license.' © OpenStreetMap contributors. This file is a derived database (the roads that leave each zone) and is licensed under ODbL 1.0.",
+   "redistributable": true,
+   "retrieved": "2026-12-24"
+  },
+  {
+   "path": "data/v3/exposure_v3e1.json",
+   "sha256": "d948571f00e8892a86a13adba894f9a6335a0045abca45fab794c498bfb772d6",
+   "bytes": 24762,
+   "description": "M2 exposure and covariates v3e-1 (python -m tsunamisim_v3.exposure --build): in-zone population, distance to safety, car commuting share, urbanity, exit capacity per zone and calibration region, the covariates, the population gate, and the SHA-256 of every source read. Derived from e-Stat, Statistics Bureau, hazard map portal, GSI, US Census, Hawaii GIS and OpenStreetMap data (their entries above); the capacities derive from ODbL data",
+   "source_url": "generated",
+   "licence": "our own file (numbers derived from the sources above; the exit capacities from OpenStreetMap, ODbL 1.0, © OpenStreetMap contributors)",
+   "redistributable": true,
+   "retrieved": "2026-12-24"
+  },
+  {
+   "path": "data/v3/scenarios/v3b1_facts.json",
+   "sha256": "e33b7dca34b3bdea6f321832304428b3b2fe1ef3ce20aefdc071f727746bd306",
+   "bytes": 1820,
+   "description": "v3b-1 calibration scenario facts: municipal orders, strata, and the M2 covariates of sanriku2026 (reference) and shingu2025",
+   "source_url": "see file",
+   "licence": "our own file",
+   "redistributable": true,
+   "retrieved": "2026-12-24"
+  },
+  {
+   "path": "data/v3/scenarios/ho2_aomori2025.json",
+   "sha256": "700ca2f225b718ade2fd8903bd0e8d5c53013497a934b4c9e977c9503451720d",
+   "bytes": 2259,
+   "description": "HO-2 scenario inputs (JMA product times of 2025-12-08, order lag, strata, covariates at the reference); no test statistics",
+   "source_url": "see file",
+   "licence": "our own file; JMA product times are facts",
+   "redistributable": true,
+   "retrieved": "2026-12-24"
+  },
+  {
+   "path": "data/v3/behaviour_params_v3b1.json",
+   "sha256": "b277ab78aa189072268a35140c2eb3a6e101a96485d052b96d9db37d1f251b65",
+   "bytes": 55440,
+   "description": "v3b-1 calibrated parameters (tuning data only; python -m tsunamisim_v3.calibrate --model v3b-1 --queue ctm), with fit diagnostics and variants",
+   "source_url": "generated",
+   "licence": "our own file (python -m tsunamisim_v3.calibrate)",
+   "redistributable": true,
+   "retrieved": "2026-12-24"
+  },
+  {
+   "path": "data/v3/m3_gates.json",
+   "sha256": "7dc0ab96e2a482f21b2b057b6fe04922015980168c7ad780b90144a404a0d462",
+   "bytes": 401265,
+   "description": "M3 gates (python -m tsunamisim_v3.gates): exactness of v1fixed against v1c-1, and monotonicity chains under v3b-1",
+   "source_url": "generated",
+   "licence": "our own file (python -m tsunamisim_v3.gates)",
+   "redistributable": true,
+   "retrieved": "2026-12-24"
+  },
+  {
    "path": "data/v3/seismic/latency.json",
    "sha256": "86e57aa26444fa3a6ef7478a2c328bf35f1c0c4a965261e7e233ec23a64ce3d1",
    "bytes": 92597,
