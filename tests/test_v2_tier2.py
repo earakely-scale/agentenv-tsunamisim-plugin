@@ -120,3 +120,19 @@ def test_project_cost():
     np.testing.assert_allclose(grow["core_h_per_episode_mean"], (1.0 + 10.0 + 100.0) / 3)
     rec = tier2.CostRecord(case="x", mw=8.0, threads=8, wall_s=1800.0, cpu_s=7200.0, max_rss_mb=1.0, sim_hours=36)
     assert rec.core_h() == 4.0 and rec.cpu_h() == 2.0 and rec.to_json()["core_h"] == 4.0
+
+
+def test_parse_timing():
+    log = """
+Integration Time (stepgrid + BC + overhead)
+Level           Wall Time (seconds)    CPU Time (seconds)   Total Cell Updates
+  1                     2.524                 20.125            0.264E+08
+  2                     5.156                 41.163            0.574E+08
+total                  22.023                176.223            0.234E+09
+
+All levels:
+"""
+    t = tier2.parse_timing(log)
+    assert [x["level"] for x in t["levels"]] == [1, 2] and t["levels"][1]["cell_updates"] == 0.574e8
+    assert t["total"]["cpu_s"] == 176.223
+    assert tier2.parse_timing("nothing") == {"levels": []}

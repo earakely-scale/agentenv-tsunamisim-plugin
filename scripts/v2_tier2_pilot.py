@@ -209,7 +209,7 @@ def write_rundata(out: Path, cfg: tier2.RunConfig, dtopo: Path, src_box: tuple, 
     cd.lower[0], cd.upper[0], cd.lower[1], cd.upper[1] = cfg.lon_w, cfg.lon_e, cfg.lat_s, cfg.lat_n
     cd.num_cells[0] = round((cfg.lon_e - cfg.lon_w) * 60 / cfg.level1_arcmin)
     cd.num_cells[1] = round((cfg.lat_n - cfg.lat_s) * 60 / cfg.level1_arcmin)
-    cd.num_eqn, cd.num_aux, cd.capa_index = 3, 3, 2
+    cd.num_eqn, cd.num_aux, cd.capa_index = (5 if cfg.bouss else 3), 3, 2      # SGN carries two more fields
     cd.t0 = 0.0
     cd.output_style = 1
     cd.num_output_times = 1
@@ -416,7 +416,8 @@ def cmd_run(a) -> None:
                            wall_s=wall, cpu_s=ru.ru_utime + ru.ru_stime, max_rss_mb=ru.ru_maxrss / 1024.0,
                            sim_hours=case["config"]["hours"],
                            notes={"returncode": p.returncode, "bouss": bouss, "omp_threads": a.threads,
-                                  "mpi": a.mpi if bouss else 0, "host_cpus": os.cpu_count()})
+                                  "mpi": a.mpi if bouss else 0, "host_cpus": os.cpu_count(),
+                                  "timing": tier2.parse_timing((d / "run.log").read_text(errors="replace"))})
     tier2.dump(d / "cost.json", rec.to_json())
     print(json.dumps(rec.to_json()))
     if p.returncode != 0:
@@ -573,10 +574,14 @@ def cmd_report(a) -> None:
         c = json.loads((d / "cost.json").read_text())
         cmp_ = json.loads((d / "compare.json").read_text()) if (d / "compare.json").exists() else {}
         case = json.loads((d / "case.json").read_text())
+        if "timing" not in c.get("notes", {}) and (d / "run.log").exists():
+            c.setdefault("notes", {})["timing"] = tier2.parse_timing((d / "run.log").read_text(errors="replace"))
         rows.append({"case": d.name, "kind": case["kind"], "mw": case["mw"], "bouss": case["config"]["bouss"],
-                     "cost": c, **{k: v for k, v in cmp_.items() if k != "per_receiver"}})
+                     "kinematic": bool(case.get("kinematics")), "cost": c,
+                     **{k: v for k, v in cmp_.items() if k != "per_receiver"}})
     out = {"version": tier2.TIER2_VERSION, "cases": rows}
-    eps = [(r["mw"], r["cost"]["core_h"]) for r in rows if r["kind"] == "episode" and not r["bouss"]]
+    eps = [(r["mw"], r["cost"]["core_h"]) for r in rows
+           if r["kind"] == "episode" and not r["bouss"] and not r["kinematic"] and r["case"].endswith("_swe")]
     if a.episodes and len(eps) >= 2:
         mws = np.array([float(e["mw"]) for e in json.loads(Path(a.episodes).read_text())["episodes"]])
         out["projection_swe"] = tier2.project_cost(eps, mws, n_episodes=mws.size)

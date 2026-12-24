@@ -290,6 +290,26 @@ def summarise_ratios(rows: list[dict], key: str = "ratio") -> dict:
             "p90": float(np.percentile(v, 90)), "within_20pct": float(np.mean(np.abs(v - 1.0) <= 0.2))}
 
 
+def parse_timing(log_text: str) -> dict:
+    """GeoClaw's end-of-run "Timing Data" table: per level wall and CPU seconds and cell updates, and the total."""
+    out: dict = {"levels": []}
+    lines = log_text.splitlines()
+    try:
+        k = max(i for i, ln in enumerate(lines) if ln.strip().startswith("Level") and "Cell Updates" in ln)
+    except ValueError:
+        return out
+    for ln in lines[k + 1:]:
+        f = ln.split()
+        if len(f) != 4:
+            break
+        rec = {"wall_s": float(f[1]), "cpu_s": float(f[2]), "cell_updates": float(f[3].replace("D", "E"))}
+        if f[0] == "total":
+            out["total"] = rec
+            break
+        out["levels"].append({"level": int(f[0]), **rec})
+    return out
+
+
 @dataclass
 class CostRecord:
     case: str
