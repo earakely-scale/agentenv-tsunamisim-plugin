@@ -8,9 +8,9 @@ and nonlinear runs). Decision 9 moved the nested gauge grids here from M1. V3's 
 | Item | State (2026-12-24) |
 |---|---|
 | Code | `src/tsunamisim_v2/tier2.py` (numpy only: source as dtopo, topo writers, gauge placement, gauge reading, pairing metrics, cost projection); `scripts/v2_tier2_pilot.py` (the pilot's stages); `tests/test_v2_tier2.py` |
-| Solver | GeoClaw 5.14.0 (Clawpack, BSD-3-Clause), SWE and SGN Boussinesq (`bouss`, with PETSc 3.24.6, BSD-2-Clause) |
+| Solver | GeoClaw 5.14.0 (Clawpack, BSD-3-Clause) with a two-line fix to its moving-seafloor code (below, "GeoClaw fix"), SWE and SGN Boussinesq (`bouss`, with PETSc 3.24.6, BSD-2-Clause) |
 | Pilot | see "Pilot" (protocol fixed before the first measurement) and "Pilot results" |
-| Bank, model-error term, gate | not started: they wait for the pilot's cost check |
+| Bank, model-error term, gate | not started: the pilot's cost is over the stop rule ("Pilot results"); they wait for the maintainer's decision T2-1 |
 
 ## What a Tier-2 episode is
 
@@ -72,6 +72,28 @@ Protocol, fixed before any nonlinear run:
 - **Stop rule (from the brief).** Stop before the bank and report if the projection exceeds twice the plan:
   more than 2 core-hours per episode or more than about $600 per season.
 
+## GeoClaw fix
+
+GeoClaw 5.14.0 marks the topography files that the moving seafloor updates (`topo0save` in
+`topo_module.f90`) by testing each file against the dtopo's own topography entries. 5.14.0 moved the line that
+counts those entries after the new topography ranking but left this loop's bounds as they were, so each file is
+tested against the *last original topography file* instead. With one topography file the uplift is applied in
+full; with Tier 2's 62 gauge patches it is not. Measured on m2r2 episode 4 (36-s runs, frame 0 written, change of
+the cell bathymetry B between t = 0 and 36 s against the dtopo's uplift at the 4′ cell centres):
+
+| Build, topography | Σ\|ΔB\| over Σ\|dz\| | median ΔB/dz where \|dz\| > 5 cm | corr(ΔB, dz) | the sea surface |
+|---|---|---|---|---|
+| stock 5.14.0, base + 62 patches | 112.1 / 278.1 | 0.000 | 0.335 | best matched by Tier 1's η0 moved 7 cells west and 4 south, scaled 0.365 |
+| stock 5.14.0, base only | 277.5 / 277.7 | 1.000 | 1.000 | as η0 (corr 0.996, no shift) |
+| fixed, base + 62 patches | 277.9 / 278.1 | 1.000 | 1.000 | as η0 (max ΔB 1.712 m at η0's maximum cell, 1.746 m) |
+
+The fix (`data/v2/tier2/geoclaw-5.14.0-topo0save.patch`) loops over the dtopo's entries and ORs over them;
+`topo_module.f90` SHA-256 `09e95317…` before, `926a6f22…` after. The pilot's `run` stage hashes the file in
+the Clawpack tree the executable was built from (`T2_TREE`, `T2_TREE_BOUSS`) and refuses the unpatched one; each
+run's cost.json records both hashes and the executable's. How the wrong marking displaces the uplift was not traced
+further. Every run made before the fix (kept on the boxes as `bug_*`) has wrong amplitudes; their timings are kept
+as measurements of that build. The fix should go upstream (Clawpack issue not yet filed).
+
 ## Pilot results
 
 (Filled from `runs/v2/tier2/pilot/report.json` when the runs finish.)
@@ -119,7 +141,8 @@ Both reported, neither loosened:
 | Item | Licence | Pin |
 |---|---|---|
 | Clawpack 5.14.0 (GeoClaw, AMRClaw, Riemann, ClawUtil) | BSD-3-Clause | release tarball SHA-256 `ecf9297c…` (`tier2.GEOCLAW`) |
-| PETSc 3.24.6 (with MPICH, downloaded by its configure) | BSD-2-Clause; MPICH permissive | release tarball SHA-256 in `tier2.PETSC` once recorded |
+| Our fix to GeoClaw's `topo_module.f90` | BSD-3-Clause (as GeoClaw) | `data/v2/tier2/geoclaw-5.14.0-topo0save.patch`; file hashes before and after in `tier2.GEOCLAW_PATCH` |
+| PETSc 3.24.6 (with MPICH 4.3.2, downloaded by its configure) | BSD-2-Clause; MPICH permissive | release tarball SHA-256 `d6ad1465…` (`tier2.PETSC`) |
 | ETOPO 2022 15″ patches | public domain (NOAA NCEI, doi:10.25921/fd45-gt74) | per patch in `data/v2/tier2/gauges_fine.json` |
 | USGS finite-fault models | public domain | existing pins (`data/v2/m1/prospective/ffm_sources.json`) |
 

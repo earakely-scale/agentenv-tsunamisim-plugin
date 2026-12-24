@@ -33,6 +33,16 @@ TIER2_VERSION = "v2-tier2-pilot-1"
 GEOCLAW = {"name": "Clawpack (GeoClaw)", "version": "5.14.0",
            "url": "https://github.com/clawpack/clawpack/releases/download/v5.14.0/clawpack-v5.14.0.tar.gz",
            "sha256": "ecf9297ca3e483c466fd8ade93192d3c08dec4c30dc1069f501f62c6c4eecb8e", "licence": "BSD-3-Clause"}
+# GeoClaw 5.14.0's topo_module.f90 marks which topo files the moving seafloor updates (topo0save) by comparing each
+# file with the last *original* topo file instead of the dtopo's own topo entries (the loop's bounds were not moved
+# when 5.14.0 changed the order of the topo ranking). With a single topo file the uplift is applied in full; with our
+# 62 gauge patches the cell bathymetry moved by 40% of the uplift, displaced ~0.5 deg (measured: 36-s run of m2r2
+# episode 4). Tier 2 builds GeoClaw from a tree with this two-line fix (data/v2/tier2/geoclaw-5.14.0-topo0save.patch);
+# ``check_geoclaw_tree`` refuses a tree without it.
+GEOCLAW_PATCH = {"file": "geoclaw/src/2d/shallow/topo_module.f90",
+                 "sha256_upstream": "09e953173c8f4c846a04506b854502106005bc3b1b39231f7eeef066bba16847",
+                 "sha256_patched": "926a6f22001b321486f45555f74fa6c57de60c1973dd14e97a5b8b2757e1e5a1",
+                 "patch": "data/v2/tier2/geoclaw-5.14.0-topo0save.patch", "licence": "BSD-3-Clause (as GeoClaw)"}
 PETSC = {"name": "PETSc", "version": "3.24.6",
          "url": "https://web.cels.anl.gov/projects/petsc/download/release-snapshots/petsc-3.24.6.tar.gz",
          "sha256": "d6ad14652996b0e0d3da51068eec902118057f275de867e8cf258ffd64d90a7d", "licence": "BSD-2-Clause",
@@ -71,6 +81,7 @@ class RunConfig:
     dtopo_margin_deg: float = 3.0             # Tier 1 computes the uplift within 3 deg of the source
     frame_dt_s: float = 10.0                  # dtopo frame spacing for a timed rupture
     max_levels: int = 4
+    domain_minlevel: int = 1                  # 2: level 2 (Tier 1's 4') forced over the whole ocean, all the time
 
     def level_arcsec(self) -> list[float]:
         out = [self.level1_arcmin * 60.0]
@@ -365,3 +376,17 @@ def project_cost(core_h_by_mw: list[tuple[float, float]], mw_sample: np.ndarray,
 
 def dump(path: str | Path, obj) -> None:
     Path(path).write_text(json.dumps(obj, indent=1, sort_keys=True, default=float) + "\n")
+
+
+def check_geoclaw_tree(tree: str | Path) -> str:
+    """The SHA-256 of the Clawpack tree's ``topo_module.f90``; raises unless it is the patched file (GEOCLAW_PATCH)."""
+    import hashlib
+
+    p = Path(tree) / GEOCLAW_PATCH["file"]
+    h = hashlib.sha256(p.read_bytes()).hexdigest()
+    if h == GEOCLAW_PATCH["sha256_upstream"]:
+        raise RuntimeError(f"{p} is GeoClaw 5.14.0's unpatched topo_module.f90 (the moving seafloor is misapplied with "
+                           f"several topo files); apply {GEOCLAW_PATCH['patch']} and rebuild")
+    if h != GEOCLAW_PATCH["sha256_patched"]:
+        raise RuntimeError(f"{p} has sha256 {h}, not the pinned patched file")
+    return h

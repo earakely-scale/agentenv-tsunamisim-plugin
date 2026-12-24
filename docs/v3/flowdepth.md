@@ -24,6 +24,10 @@ model leaves there. This page is the design. Nothing here is built; it waits for
 - **Which episodes.** The town levels cost only where they run. A pre-screen on the Tier-1 linear prediction at the
   town's gauge (already in the store) decides; proposed: run the town nest when the linear peak at the gauge
   exceeds 0.3 m (the advisory threshold), recorded per episode so the rule is checkable.
+- **GeoClaw build.** Town DEMs are more topography files, and for a near-field episode they lie under the moving
+  seafloor (Japan's coast subsides or rises with the rupture), so the runs need the fixed build of
+  `docs/v2/tier2.md` ("GeoClaw fix"); stock 5.14.0 misapplies the uplift as soon as there is more than one
+  topography file.
 - **Sea level.** Static, at the DEM's datum (the NCEI town DEMs are referenced to mean high water), no tide.
 
 ## Elevation data

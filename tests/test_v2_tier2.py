@@ -143,3 +143,19 @@ def test_read_gauge_txt_drops_a_partial_line(tmp_path):
     p.write_text("# header\n# more\n 01  0.0E+00  4.0E+03  0.0E+00\n 02  1.0E+01  4.0E+03  1.0E-03\n 02  2.0E+01  4.0E\n")
     lv, t, _h, e = tier2.read_gauge_txt(p)
     assert lv.tolist() == [1, 2] and t.tolist() == [0.0, 10.0] and e[-1] == 1e-3
+
+
+def test_check_geoclaw_tree(tmp_path, monkeypatch):
+    import hashlib
+
+    f = tmp_path / tier2.GEOCLAW_PATCH["file"]
+    f.parent.mkdir(parents=True)
+    f.write_text("patched\n")
+    h = hashlib.sha256(b"patched\n").hexdigest()
+    with pytest.raises(RuntimeError, match="not the pinned"):
+        tier2.check_geoclaw_tree(tmp_path)
+    monkeypatch.setitem(tier2.GEOCLAW_PATCH, "sha256_patched", h)
+    assert tier2.check_geoclaw_tree(tmp_path) == h
+    monkeypatch.setitem(tier2.GEOCLAW_PATCH, "sha256_upstream", h)
+    with pytest.raises(RuntimeError, match="unpatched"):
+        tier2.check_geoclaw_tree(tmp_path)

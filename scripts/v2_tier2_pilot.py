@@ -285,7 +285,7 @@ def write_rundata(out: Path, cfg: tier2.RunConfig, dtopo: Path, src_box: tuple, 
         r.spatial_region = list(box)
         fr.append(r)
 
-    region("domain", 1, min(2, cfg.max_levels), 0.0, 1e10, (cfg.lon_w, cfg.lon_e, cfg.lat_s, cfg.lat_n))
+    region("domain", cfg.domain_minlevel, min(2, cfg.max_levels), 0.0, 1e10, (cfg.lon_w, cfg.lon_e, cfg.lat_s, cfg.lat_n))
     region("source", 2, 2, 0.0, t_src_end + 600.0, src_box)
     for g in fine:
         f = g["fine"]
@@ -329,7 +329,8 @@ def write_rundata(out: Path, cfg: tier2.RunConfig, dtopo: Path, src_box: tuple, 
 
 
 def cmd_case(a) -> None:
-    cfg = tier2.RunConfig(bouss=a.bouss, hours=a.hours, max_levels=a.max_levels, wave_tol_m=a.wave_tol)
+    cfg = tier2.RunConfig(bouss=a.bouss, hours=a.hours, max_levels=a.max_levels, wave_tol_m=a.wave_tol,
+                          domain_minlevel=a.domain_minlevel)
     d = PILOT / a.name
     d.mkdir(parents=True, exist_ok=True)
     case = {"name": a.name, "version": tier2.TIER2_VERSION, "geoclaw": tier2.GEOCLAW, "config": cfg.to_json()}
@@ -402,6 +403,8 @@ def cmd_run(a) -> None:
     case = json.loads((d / "case.json").read_text())
     bouss = case["config"]["bouss"]
     exe = Path(os.environ["T2_EXE_BOUSS" if bouss else "T2_EXE"])
+    tree = os.environ["T2_TREE_BOUSS" if bouss else "T2_TREE"]           # the Clawpack tree the exe was built from
+    topo_sha = tier2.check_geoclaw_tree(tree)
     env = dict(os.environ, OMP_NUM_THREADS=str(a.threads), OMP_STACKSIZE="64M")
     cmd = [str(exe)]
     if bouss:
@@ -416,6 +419,7 @@ def cmd_run(a) -> None:
                            wall_s=wall, cpu_s=ru.ru_utime + ru.ru_stime, max_rss_mb=ru.ru_maxrss / 1024.0,
                            sim_hours=case["config"]["hours"],
                            notes={"returncode": p.returncode, "bouss": bouss, "omp_threads": a.threads,
+                                  "exe_sha256": sha256(exe), "topo_module_sha256": topo_sha,
                                   "mpi": a.mpi if bouss else 0, "host_cpus": os.cpu_count(),
                                   "timing": tier2.parse_timing((d / "run.log").read_text(errors="replace"))})
     tier2.dump(d / "cost.json", rec.to_json())
@@ -593,15 +597,19 @@ def cmd_report(a) -> None:
         case = json.loads((d / "case.json").read_text())
         if "timing" not in c.get("notes", {}) and (d / "run.log").exists():
             c.setdefault("notes", {})["timing"] = tier2.parse_timing((d / "run.log").read_text(errors="replace"))
+        patched = c.get("notes", {}).get("topo_module_sha256") == tier2.GEOCLAW_PATCH["sha256_patched"]
         rows.append({"case": d.name, "kind": case["kind"], "mw": case["mw"], "bouss": case["config"]["bouss"],
                      "kinematic": bool(case.get("kinematics")), "cost": c,
+                     "geoclaw_build": "5.14.0+topo0save" if patched else "5.14.0 stock (uplift misapplied)",
                      **{k: v for k, v in cmp_.items() if k != "per_receiver"}})
     out = {"version": tier2.TIER2_VERSION, "cases": rows}
-    eps = [(r["mw"], r["cost"]["core_h"]) for r in rows
-           if r["kind"] == "episode" and not r["bouss"] and not r["kinematic"] and r["case"].endswith("_swe")]
-    if a.episodes and len(eps) >= 2:
-        mws = np.array([float(e["mw"]) for e in json.loads(Path(a.episodes).read_text())["episodes"]])
-        out["projection_swe"] = tier2.project_cost(eps, mws, n_episodes=mws.size)
+    for key, want in (("projection_swe", "5.14.0+topo0save"), ("projection_swe_stock_build", "5.14.0 stock")):
+        eps = [(r["mw"], r["cost"]["core_h"]) for r in rows
+               if r["kind"] == "episode" and not r["bouss"] and not r["kinematic"] and r["case"].endswith("_swe")
+               and r["geoclaw_build"].startswith(want) and r["cost"].get("notes", {}).get("returncode") == 0]
+        if a.episodes and len(eps) >= 2:
+            mws = np.array([float(e["mw"]) for e in json.loads(Path(a.episodes).read_text())["episodes"]])
+            out[key] = {**tier2.project_cost(eps, mws, n_episodes=mws.size), "from": sorted(eps)}
     tier2.dump(PILOT / "report.json", out)
     print(json.dumps(out.get("projection_swe"), indent=1))
 
@@ -624,6 +632,7 @@ def main() -> None:
     p.add_argument("--hours", type=float, default=36.0)
     p.add_argument("--max-levels", type=int, default=4)
     p.add_argument("--wave-tol", type=float, default=0.001)
+    p.add_argument("--domain-minlevel", type=int, default=1)
     p = sub.add_parser("run")
     p.add_argument("--name", required=True)
     p.add_argument("--threads", type=int, default=8)
