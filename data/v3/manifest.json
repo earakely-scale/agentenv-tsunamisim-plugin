@@ -119,6 +119,15 @@
    "source_url": "generated",
    "licence": "our own file (python -m tsunamisim_v3.heldout --run-label run0)",
    "redistributable": true
+  },
+  {
+   "path": "data/v3/seismic/latency.json",
+   "sha256": "86e57aa26444fa3a6ef7478a2c328bf35f1c0c4a965261e7e233ec23a64ce3d1",
+   "bytes": 92597,
+   "description": "seismic data-release latency model: per network and band, each live stream's median packet span and delay from a one-hour SeedLink capture on 2026-12-24 (docs/v3/seismic_tools.md 5.5)",
+   "source_url": "measured (scripts/v3_fetch_seisnoise.py latency, latency-summary) on rtserve.earthscope.org, geofon.gfz.de, rtserve.resif.fr, link.geonet.org.nz and seis-pub.ga.gov.au SeedLink servers",
+   "licence": "our own file (packet timing measurements); station codes are factual metadata of the networks credited in docs/v3/seismic_tools.md 5.6",
+   "redistributable": true
   }
  ],
  "raw_sources": [

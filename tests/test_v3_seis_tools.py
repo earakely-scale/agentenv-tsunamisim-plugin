@@ -324,3 +324,18 @@ def test_stream_latency_packets():
     assert lat.released_until(1069.999) == 850.0 and lat.released_until(1070.0) == 1050.0
     d = RN.draw_stream_latency([[200.0, 20.0], [10.0, 2.0]], 0.75, 0.5)
     assert d == RN.StreamLatency(10.0, 2.0, 5.0)
+
+
+def test_latency_data_covers_every_open_network():
+    lat = json.loads((Path(__file__).resolve().parents[1] / "data" / "v3" / "seismic" / "latency.json").read_text())
+    nets = set(RN.NETWORKS) - set(RN.HELD_NETWORKS)
+    assert set(lat["networks"]) == nets
+    for net, rec in lat["networks"].items():
+        assert rec["streams_heard"] <= rec["streams_chosen"]
+        for band in ("w", "p"):
+            b = rec[band]
+            assert len(b["pairs"]) == len(b["stream_ids"]) == b["streams"] >= 1
+            assert all(sid.split(".")[0] == net for sid in b["stream_ids"])
+            assert all(span > 0 and delay > 0 for span, delay in b["pairs"])
+            d = RN.draw_stream_latency(b["pairs"], 0.999999, 0.5)
+            assert [d.span_s, d.delay_s] == b["pairs"][-1] and d.phase_s == 0.5 * d.span_s
