@@ -11,7 +11,7 @@ Prints and writes the time per stage and per episode.
 
 usage: python scripts/v3_seis_lik_bench.py --store DIR --ptimes JSON --stations FILE --cache DIR --out JSON
        [--zone kuril_kamchatka_r14] [--kin data/v2/prior/kuril_kamchatka_kinematic.json] [--rows 20000] [--seed 1]
-       [--mw 8.3,8.8] [--noise 1e-6] [--stages 2,3,4,5,6,8,10,12,15,30,60,120] [--workers 32] [--pwindow]"""
+       [--mw 8.3,8.8 | --random K --truth-seed S] [--noise 1e-6] [--stages 2,3,4,5,6,8,10,12,15,30,60,120] [--workers 32] [--pwindow]"""
 
 from __future__ import annotations
 
@@ -196,6 +196,8 @@ def main():
     ap.add_argument("--rows", type=int, default=20000)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--mw", default="8.3,8.8")
+    ap.add_argument("--random", type=int, default=0, help="instead of --mw: this many truths drawn uniformly")
+    ap.add_argument("--truth-seed", type=int, default=0)
     ap.add_argument("--noise", type=float, default=1e-6)
     ap.add_argument("--stages", default="2,3,4,5,6,8,10,12,15,30,60,120")
     ap.add_argument("--prune", type=float, default=50.0)
@@ -251,9 +253,12 @@ def main():
            "catalogue_s": round(t_cat, 1), "responses": {k: R.meta for k, R in Rs.items()},
            "merr": merr.to_json(), "noise_sd": a.noise, "stages_min": stages, "prune": a.prune,
            "threads": os.environ.get("OMP_NUM_THREADS"), "episodes": []}
-    rng = np.random.default_rng(a.seed + 1000)
-    for target in (float(x) for x in a.mw.split(",")):
-        truth = int(np.argmin(np.abs(mw - target)))
+    rng = np.random.default_rng(a.seed + 1000 + a.truth_seed)
+    if a.random:
+        truths = [int(t) for t in np.random.default_rng(a.truth_seed).integers(a.rows, size=a.random)]
+    else:
+        truths = [int(np.argmin(np.abs(mw - float(x)))) for x in a.mw.split(",")]
+    for truth in truths:
         t0 = time.perf_counter()
         channels, t_syn = episode(cat, timing, mw, truth, Rs, stations, merr, a.noise, rng, pw_windows)
         t_gen = time.perf_counter() - t0

@@ -204,15 +204,20 @@ def patch_synthetic(R: Responses, s: int, unit: int, onset_s: float, k_range: tu
 
 class Shifter:
     """Responses U [n_patch, L] (lattice samples lo .. lo + L - 1, zero outside) padded once for windows of K samples
-    starting anywhere up to kmax - K, so that any (patch, delay) window is a view."""
+    starting at ka - lag for lags in [lag_min, lag_max] (whole windows anywhere when not given), so that any
+    (patch, delay) window is a view. ``transform``: applied to U's float64 copy first (the oracle's whitening)."""
 
-    def __init__(self, U: np.ndarray, lo: int, K: int, kmax: int):
+    def __init__(self, U: np.ndarray, lo: int, K: int, kmax: int, ka: int | None = None, lag_min: int = 0,
+                 lag_max: int | None = None, transform=None):
         L = max(0, min(U.shape[-1], kmax - lo))
-        self.lo, self.K, self.L = int(lo), int(K), L
-        self.Up = np.zeros((U.shape[0], L + 2 * K))
+        left = K if ka is None or lag_max is None else min(K, max(0, lo + int(lag_max) - ka))
+        right = K if ka is None else min(K, max(0, ka - int(lag_min) - lo + K - L))
+        self.lo, self.K, self.L, self.left = int(lo), int(K), L, left
+        self.Up = np.zeros((U.shape[0], left + L + right))
         if L:
-            self.Up[:, K:K + L] = U[:, :L]
-        self.win = np.lib.stride_tricks.sliding_window_view(self.Up, K, axis=1)
+            a = np.asarray(U[:, :L], np.float64)
+            self.Up[:, left:left + L] = a if transform is None else transform(a)
+        self.win = np.lib.stride_tricks.sliding_window_view(self.Up, K, axis=1) if self.Up.shape[1] >= K else None
 
     def gather(self, jj: np.ndarray, lags: np.ndarray, ka: int) -> tuple[np.ndarray, np.ndarray]:
         """G [n, K]: U[jj[i]] delayed by lags[i] on samples ka .. ka + K - 1; and the indices kept (any overlap)."""
@@ -220,7 +225,10 @@ class Shifter:
         kp = np.flatnonzero((off < self.L) & (off + self.K > 0))
         if kp.size == 0:
             return np.zeros((0, self.K)), kp
-        return np.ascontiguousarray(self.win[np.asarray(jj, np.int64)[kp], off[kp] + self.K]), kp
+        q = off[kp] + self.left
+        if q.min() < 0 or q.max() + self.K > self.Up.shape[1]:
+            raise ValueError("Shifter: a window outside the padding it was built for")
+        return np.ascontiguousarray(self.win[np.asarray(jj, np.int64)[kp], q]), kp
 
 
 def rows_shifted(sh: Shifter, pair_row: np.ndarray, pair_pos: np.ndarray, pair_lag: np.ndarray,
@@ -260,7 +268,9 @@ def rows_from(U: np.ndarray, lo: int, pair_row: np.ndarray, pair_unit_pos: np.nd
     ka, kb = k_range
     nb = kernels.shape[1]
     used, pos = np.unique(np.asarray(pair_unit_pos, np.int64), return_inverse=True)
-    sh = Shifter(np.asarray(U)[used], lo, kb - ka + nb - 1, kb)
+    pl = np.asarray(pair_lag, np.int64)
+    sh = Shifter(np.asarray(U)[used], lo, kb - ka + nb - 1, kb, ka - (nb - 1), int(pl.min(initial=0)),
+                 int(pl.max(initial=0)))
     return rows_shifted(sh, pair_row, pos, pair_lag, pair_slip, n_rows, ka, kernels)
 
 
