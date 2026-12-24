@@ -1,0 +1,375 @@
+"""V3 seismic desk tools: picker, Mwp on analytic pulses, arrivals, the W-phase job writer, and the real-noise
+helpers (docs/v3/seismic_tools.md)."""
+
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from tsunamisim_v3.seismic import realnoise as RN
+from tsunamisim_v3.seismic.tools import mwp as MWP
+from tsunamisim_v3.seismic.tools import picker as PK
+from tsunamisim_v3.seismic.tools import wphase as WP
+
+# ---------------------------------------------------------------- analytic far-field P pulses
+
+
+def far_field_velocity(mw, dist_deg, p_time, half, n, dt, fp=1.0):
+    """Vertical velocity of the whole-space far-field P displacement u = F^P M0'(t - T_P) / (4 pi rho alpha^3 r),
+    with the tool's own rho, alpha and r (the case the formula inverts exactly). The moment rate is a sin^2 pulse of
+    duration 2 half (unit area), so the velocity is analytic and smooth: m0 / (4 pi rho alpha^3 r) times
+    (pi / T^2) sin(2 pi (t - T_P) / T) on [T_P, T_P + T]."""
+    m0 = 10 ** (1.5 * mw + 9.1)
+    t = dt * np.arange(n)
+    big_t = 2.0 * half
+    x = t - p_time
+    v = np.where((x >= 0) & (x <= big_t), (2 * np.pi / big_t ** 2) * np.sin(2 * np.pi * x / big_t), 0.0)
+    return t, fp * m0 * v / MWP.moment_factor(dist_deg), m0
+
+
+@pytest.mark.parametrize("mw,half", [(6.5, 4.0), (7.5, 12.0), (8.0, 25.0)])
+def test_mwp_recovers_moment_of_analytic_pulse(mw, half):
+    dt, p, dist = 0.2, 900.0, 40.0
+    _t, v, m0 = far_field_velocity(mw, dist, p, half, int(1500 / dt), dt)
+    rng = np.random.default_rng(1)
+    v = v + 1e-9 * rng.standard_normal(v.size) + 3e-7          # tiny noise and a constant offset (the baseline)
+    s = MWP.station_mwp(v, 0.0, dt, p, p + 400.0, dist)
+    assert s.ok, s.reason
+    assert s.m0 == pytest.approx(m0, rel=2e-3)
+    assert s.mwp == pytest.approx(mw + MWP.RADIATION_OFFSET, abs=2e-3)
+    assert s.window == pytest.approx((p, p + MWP.WINDOW_MAX_S))
+    net = MWP.network_mwp([s, s])
+    assert net["mwp_mean"] == pytest.approx(s.mwp)
+    assert net["mwp"] == pytest.approx((s.mwp - 1.03) / 0.843)
+
+
+def test_mwp_radiation_offset_is_the_rms_pattern():
+    # the average pattern sqrt(4/15) = 0.52 lowers Mw by 0.19; the +0.2 offset restores it to within 0.01
+    dt, p, dist = 0.2, 900.0, 60.0
+    _t, v, _m0 = far_field_velocity(7.0, dist, p, 6.0, int(1300 / dt), dt, fp=math.sqrt(4 / 15))
+    s = MWP.station_mwp(v + 1e-10 * np.random.default_rng(2).standard_normal(v.size), 0.0, dt, p, None, dist)
+    assert abs(s.mwp - 7.0) < 0.01
+
+
+def test_mwp_window_ends_at_s_and_saturates():
+    # a 200 s source: the window to S (P + 60 s) sees only part of the moment, so Mwp is low by construction
+    dt, p, dist, mw = 0.2, 700.0, 20.0, 8.5
+    _t, v, _m0 = far_field_velocity(mw, dist, p, 100.0, int(1300 / dt), dt)
+    v = v + 1e-9 * np.random.default_rng(3).standard_normal(v.size)
+    s = MWP.station_mwp(v, 0.0, dt, p, p + 60.0, dist)
+    assert s.ok and s.window[1] == pytest.approx(p + 60.0)
+    share = 60.0 / 200.0 - math.sin(2 * math.pi * 60.0 / 200.0) / (2 * math.pi)   # sin^2 area up to 60 s of 200
+    assert s.m0 == pytest.approx(10 ** (1.5 * mw + 9.1) * share, rel=2e-3)
+    assert s.mwp == pytest.approx(mw + math.log10(share) / 1.5 + MWP.RADIATION_OFFSET, abs=2e-3)
+
+
+def test_mwp_uses_nothing_after_release():
+    dt, p, dist = 0.2, 900.0, 40.0
+    t, v, _ = far_field_velocity(7.5, dist, p, 12.0, int(1500 / dt), dt)
+    v = v + 1e-9 * np.random.default_rng(4).standard_normal(v.size)
+    rel = p + 70.0
+    a = MWP.station_mwp(v, 0.0, dt, p, None, dist, t_release=rel)
+    w = v.copy()
+    w[t > rel] = 1e3          # garbage after the release time
+    b = MWP.station_mwp(w, 0.0, dt, p, None, dist, t_release=rel)
+    c = MWP.station_mwp(v[t <= rel], 0.0, dt, p, None, dist)
+    assert a == b == c
+    assert a.window[1] == pytest.approx(rel)
+
+
+def test_mwp_rejects_noise_and_outages():
+    dt, p, dist = 0.2, 900.0, 40.0
+    rng = np.random.default_rng(5)
+    noise = 1e-7 * rng.standard_normal(int(1300 / dt))
+    assert not MWP.station_mwp(noise, 0.0, dt, p, None, dist).ok
+    t, v, _ = far_field_velocity(7.5, dist, p, 12.0, int(1300 / dt), dt)
+    v = v + 1e-9 * rng.standard_normal(v.size)
+    g = v.copy()
+    g[(t > p - 200) & (t < p - 150)] = np.nan      # outage inside the baseline
+    s = MWP.station_mwp(g, 0.0, dt, p, None, dist)
+    assert not s.ok and "baseline" in s.reason
+
+
+# ---------------------------------------------------------------- picker
+
+
+def onset_trace(dt=0.2, n=6000, t_on=800.0, amp=20.0, seed=0):
+    rng = np.random.default_rng(seed)
+    t = dt * np.arange(n)
+    x = rng.standard_normal(n)
+    s = np.where(t >= t_on, amp * np.exp(-(t - t_on) / 20.0) * np.sin(2 * np.pi * 1.0 * (t - t_on)), 0.0)
+    return t, x + s
+
+
+def test_pick_finds_onset():
+    _t, x = onset_trace()
+    pk = PK.pick_p(x, 0.0, 0.2, (700.0, 900.0))
+    assert pk is not None
+    assert abs(pk.time - 800.0) <= 0.6
+    assert pk.trigger_time >= pk.time and pk.snr > 5
+
+
+def test_pick_none_on_noise_and_deterministic():
+    _t, x = onset_trace(amp=0.0, seed=7)
+    assert PK.pick_p(x, 0.0, 0.2, (100.0, 1100.0)) is None
+    _t, x = onset_trace(seed=8)
+    assert PK.pick_p(x, 0.0, 0.2, (700.0, 900.0)) == PK.pick_p(x.copy(), 0.0, 0.2, (700.0, 900.0))
+
+
+def test_pick_causal_and_release_invariant():
+    t, x = onset_trace(seed=9)
+    a = PK.pick_p(x, 0.0, 0.2, (700.0, 900.0), t_release=850.0)
+    y = x.copy()
+    y[t > 850.0] = 1e6
+    assert a == PK.pick_p(y, 0.0, 0.2, (700.0, 900.0), t_release=850.0)
+    # more data released later does not move an earlier pick (causal filter, trailing windows)
+    assert a == PK.pick_p(x, 0.0, 0.2, (700.0, 900.0), t_release=1100.0)
+
+
+def test_pick_skips_outage():
+    t, x = onset_trace(seed=10)
+    y = x.copy()
+    y[(t > 780.0) & (t < 790.0)] = np.nan     # outage just before the onset: the LTA restarts after it
+    pk = PK.pick_p(y, 0.0, 0.2, (700.0, 900.0))
+    assert pk is None or pk.time >= 790.0 + PK.LTA_S - 1.0
+
+
+def test_sta_lta_matches_direct_means():
+    rng = np.random.default_rng(11)
+    cf = rng.random(500)
+    r = PK.sta_lta(cf, 5, 50)
+    k = 321
+    assert r[k] == pytest.approx(cf[k - 4:k + 1].mean() / cf[k - 49:k + 1].mean())
+    assert np.all(np.isnan(r[:49]))
+
+
+# ---------------------------------------------------------------- arrivals (ObsPy)
+
+
+def test_arrivals_iasp91():
+    pytest.importorskip("obspy")
+    from tsunamisim_v3.seismic.tools import arrivals as AR
+
+    tt = AR.travel_times(30.0, 0.0)
+    assert 360.0 < tt["P"] < 380.0 and tt["S"] > tt["P"]
+    deep = AR.travel_times(30.0, 50.0)
+    assert deep["pP"] > deep["P"]
+    out = AR.predicted_arrivals(0.0, 0.0, 10.0, {"B.X": (30.0, 0.0), "A.Y": (0.0, 60.0)})
+    assert list(out) == ["A.Y", "B.X"]
+    assert out["B.X"]["distance_deg"] == pytest.approx(30.0)
+    assert out["A.Y"]["azimuth"] == pytest.approx(90.0, abs=1e-6)
+    assert out == AR.predicted_arrivals(0.0, 0.0, 10.0, {"B.X": (30.0, 0.0), "A.Y": (0.0, 60.0)})
+
+
+# ---------------------------------------------------------------- W-phase job files (no ga-wphase run here)
+
+
+def sts1_like():
+    # a second-order velocity seismometer, 360 s, damping 0.707: what ga-wphase's response fit reproduces exactly
+    w0 = 2 * np.pi / 360.0
+    p = w0 * complex(-0.707, 0.707)
+    return WP.Response(poles=[p, p.conjugate()], zeros=[0j, 0j], normalization=1.0, normalization_freq=0.02,
+                       sensitivity=2.0e9, sensitivity_freq=0.02)
+
+
+def test_wphase_job_files(tmp_path):
+    obspy = pytest.importorskip("obspy")
+    data = np.arange(100.0)
+    data[40:45] = np.nan
+    rec = WP.Record("XX", "AAA", "00", "LHZ", 10.0, 20.0, 5.0, 1.0e9, 1.0, data, sts1_like())
+    job = WP.make_job([rec], {"latitude": 1.0, "longitude": 2.0, "depth": 30.0, "time": 1.0e9 - 600},
+                      t_release=1.0e9 + 80.0, job_dir=tmp_path, gf_h5="/x/db.h5", n_workers=2)
+    st = obspy.read(str(tmp_path / "waveforms.mseed"))
+    assert len(st) == 2
+    assert [len(tr) for tr in st] == [40, 36]                   # cut at the release time (samples 0..80)
+    assert st[1].stats.starttime.timestamp == pytest.approx(1.0e9 + 45.0)
+    assert np.array_equal(st[1].data, data[45:81])
+    inv = obspy.read_inventory(str(tmp_path / "inventory.xml"))
+    cha = inv[0][0][0]
+    assert cha.response.instrument_sensitivity.value == pytest.approx(2.0e9)
+    assert cha.response.get_paz().poles[0] == pytest.approx(sts1_like().poles[0])
+    j = json.loads(job.read_text())
+    assert j["params"]["wp_tw_factor"] == 15.0 and j["inputs"]["n_traces"] == 2
+    with pytest.raises(KeyError):
+        WP.make_job([rec], {"latitude": 1.0, "longitude": 2.0, "depth": 30.0, "time": 0.0}, 1.0e9, tmp_path,
+                    "/x", bogus=1)
+
+
+def test_wphase_summarise_and_tensor_mw():
+    m = [1.0e20, -0.5e20, -0.5e20, 0.3e20, 0.0, 0.1e20]
+    res = {"Error": None, "Warnings": [], "OL1": {"magnitude": 7.4, "nstations": 30},
+           "OL3": {"Mrr": m[0], "Mtt": m[1], "Mpp": m[2], "Mrt": m[3], "Mrp": m[4], "Mtp": m[5], "m0": 1e20,
+                   "magnitude": 7.27, "misfit": 30.0, "depth": 30.5, "time_delay": 20.0, "used_traces": ["a", "b"],
+                   "centroid": [1.0, 2.0, 30.5]},
+           "MomentTensor": {"drmag": 7.27, "drmagt": "Mww", "drlat": 1.0, "drlon": 2.0, "drdepth": 30.5,
+                            "str1": 1, "dip1": 2, "rake1": 3, "str2": 4, "dip2": 5, "rake2": 6, "dc": 0.9}}
+    s = WP.summarise(res)
+    assert s["ok"] and s["mww"] == 7.27 and s["ol3"]["n_channels"] == 2 and s["centroid"]["depth"] == 30.5
+    m0 = math.sqrt(0.5 * (1 + 0.25 + 0.25 + 2 * (0.09 + 0.01))) * 1e20
+    assert WP.mw_from_tensor(m) == pytest.approx((math.log10(m0) - 9.1) / 1.5)
+
+
+# ---------------------------------------------------------------- real noise: channel choice, decimation, response test
+
+def _ep(net, sta, loc, cha, start=0.0, end=None, fs=1.0):
+    return {"net": net, "sta": sta, "loc": loc, "cha": cha, "start": start, "end": end, "sample_rate": fs}
+
+
+def test_choose_channels_preference_and_exclusions():
+    eps = [
+        _ep("IU", "ANMO", "10", "LHZ"), _ep("IU", "ANMO", "00", "LHZ"), _ep("IU", "ANMO", "00", "BHZ", fs=20.0),
+        _ep("IU", "ANMO", "00", "HHZ", fs=100.0),
+        _ep("AU", "XMI", "", "HHZ", fs=100.0), _ep("AU", "XMI", "", "BHZ", fs=40.0),
+        _ep("NZ", "BKZ", "10", "HHZ", fs=100.0), _ep("NZ", "BKZ", "10", "LHZ"),
+        _ep("II", "OLD", "00", "LHZ", end=50.0),                       # closed before t
+        _ep("CN", "FRB", "", "BHZ", fs=40.0),                          # held back
+        _ep("GE", "TNTI", "", "LHZ"), _ep("GE", "WLF", "", "LHZ"),     # TNTI restricted
+    ]
+    ch = RN.choose_channels(eps, 100.0)
+    assert ch == {
+        "AU.XMI": {"loc": "", "w": "BHZ", "p": "BHZ"},
+        "GE.WLF": {"loc": "", "w": "LHZ", "p": None},
+        "IU.ANMO": {"loc": "00", "w": "LHZ", "p": "BHZ"},
+        "NZ.BKZ": {"loc": "10", "w": "LHZ", "p": "HHZ"},
+    }
+
+
+def test_candidates_order_and_first_is_choice():
+    eps = [_ep("II", "ASCN", "00", "LHZ"), _ep("II", "ASCN", "00", "BHZ", fs=20.0), _ep("II", "ASCN", "10", "LHZ"),
+           _ep("II", "ASCN", "10", "BHZ", fs=40.0), _ep("GE", "PUL", "", "LHZ"), _ep("GE", "PUL", "", "HHZ", fs=100.0),
+           _ep("GE", "PUL", "", "BHZ", fs=20.0)]
+    cand = RN.candidates(eps, 100.0)
+    assert cand["II.ASCN"] == {"w": [["00", "LHZ"], ["00", "BHZ"], ["10", "LHZ"], ["10", "BHZ"]],
+                               "p": [["00", "BHZ"], ["10", "BHZ"]]}
+    assert cand["GE.PUL"] == {"w": [["", "LHZ"], ["", "BHZ"], ["", "HHZ"]], "p": [["", "BHZ"], ["", "HHZ"]]}
+    ch = RN.choose_channels(eps, 100.0)
+    for sid, c in ch.items():
+        assert cand[sid]["w"][0] == [c["loc"], c["w"]] and cand[sid]["p"][0] == [c["loc"], c["p"]]
+
+
+def test_decimation_stages():
+    assert RN.decimation_stages(40.0, 1.0) == [10, 4]
+    assert RN.decimation_stages(100.0, 5.0) == [10, 2]
+    assert RN.decimation_stages(1.0, 1.0) == []
+    with pytest.raises(ValueError):
+        RN.decimation_stages(40.0, 3.0)
+
+
+def test_decimate_passes_band_rejects_alias_and_keeps_gaps():
+    fs_in, fs_out, n = 40.0, 1.0, 40 * 4000
+    t = np.arange(n) / fs_in
+    low = np.sin(2 * np.pi * t / 200.0)                   # W band: passes
+    high = np.sin(2 * np.pi * 0.95 * t)                   # aliases to 0.05 Hz unless rejected
+    x = 1000.0 + low + high
+    x[40 * 2000:40 * 2100] = np.nan                       # a 100 s outage
+    y, t0 = RN.decimate(x, fs_in, fs_out, 7.0)
+    assert t0 == 7.0 and y.size == 4000
+    tt = np.arange(4000.0)
+    ok = np.isfinite(y)
+    assert not ok[1981:2120].any()                        # the outage and 20 s each side stay gaps
+    assert ok[21:1979].all() and ok[2121:3979].all()
+    err = y[ok] - (1000.0 + np.sin(2 * np.pi * tt[ok] / 200.0))
+    assert np.abs(err).max() < 1e-5
+
+
+def test_availability_and_band_rms():
+    x = np.ones(1000)
+    x[100:150] = np.nan
+    x[990:] = np.nan
+    av = RN.availability(x, 2.0)
+    assert av["share"] == pytest.approx(0.94)
+    assert av["n_gaps"] == 2 and av["gaps_s"] == [[50.0, 75.0], [495.0, 500.0]]
+    t = np.arange(20000.0)
+    s = 3.0 * np.sin(2 * np.pi * t / 300.0) + 5.0
+    assert RN.band_rms(s, 1.0, RN.W_BAND_HZ) == pytest.approx(3.0 / math.sqrt(2.0), rel=0.02)
+    assert RN.band_rms(s[:200], 1.0, RN.W_BAND_HZ) is None
+
+
+def test_pilot_days_from_pool():
+    pool = json.loads((Path(__file__).resolve().parents[1] / "data" / "v2" / "realdays" / "pool.json").read_text())
+    days = RN.pilot_days(pool["blocks"], 20)
+    starts = sorted(pool["blocks"], key=lambda b: b["start_utc"])
+    assert len(days) == 20 and days == sorted(days)
+    assert days[0] == starts[0]["days"][0] and days[-1] == starts[-1]["days"][0]
+
+
+def test_wphase_response_misfit():
+    w0, h = 2 * np.pi / 360.0, 0.707                     # an STS-1-like velocity seismometer (zeros 0, 0)
+    poles = [complex(-h * w0, w0 * math.sqrt(1 - h * h)), complex(-h * w0, -w0 * math.sqrt(1 - h * h))]
+    zeros = [0j, 0j]
+    jw = 2j * np.pi * 0.02
+    a0 = 1.0 / abs((jw - zeros[0]) * (jw - zeros[1]) / ((jw - poles[0]) * (jw - poles[1])))
+    assert RN.wphase_response_misfit(poles, zeros, a0, "A") < 0.01     # percent
+    extra = [*poles, complex(-2 * np.pi / 600.0, 0.0)]    # a third pole inside the W band: not a 2nd-order sensor
+    jw3 = abs(jw - extra[2])
+    m = RN.wphase_response_misfit(extra, zeros, a0 * jw3, "A")
+    assert m is None or m > 5.0                            # ga-wphase drops the channel either way
+    # the same sensor written in Hz (Laplace 'B'): ga-wphase evaluates it at f / 2 pi, as the replica does
+    pb = [p / (2 * np.pi) for p in poles]
+    jwb = 2j * np.pi * (0.02 / (2 * np.pi))
+    a0b = 1.0 / abs(jwb * jwb / ((jwb - pb[0]) * (jwb - pb[1])))
+    assert RN.wphase_response_misfit(pb, zeros, a0b, "B") == pytest.approx(
+        RN.wphase_response_misfit(pb, zeros, a0b, "A", ta=200.0 * 2 * np.pi, tb=1000.0 * 2 * np.pi), rel=1e-9)
+
+
+def test_stream_latency_packets():
+    lat = RN.StreamLatency(span_s=200.0, delay_s=20.0, phase_s=50.0)
+    ts = np.linspace(1000.0, 3000.0, 2001)
+    r = np.array([lat.released_until(t) for t in ts])
+    assert np.all(np.diff(r) >= 0)                                    # never un-releases
+    assert np.all(r <= ts - 20.0 + 1e-9) and np.all(r > ts - 20.0 - 200.0)
+    assert np.all(np.isclose((r - 50.0) % 200.0, 0.0) | np.isclose((r - 50.0) % 200.0, 200.0))
+    assert lat.released_until(1069.999) == 850.0 and lat.released_until(1070.0) == 1050.0
+    d = RN.draw_stream_latency([[200.0, 20.0], [10.0, 2.0]], 0.75, 0.5)
+    assert d == RN.StreamLatency(10.0, 2.0, 5.0)
+
+
+def test_latency_data_covers_every_open_network():
+    lat = json.loads((Path(__file__).resolve().parents[1] / "data" / "v3" / "seismic" / "latency.json").read_text())
+    nets = set(RN.NETWORKS) - set(RN.HELD_NETWORKS)
+    assert set(lat["networks"]) == nets
+    for net, rec in lat["networks"].items():
+        assert rec["streams_heard"] <= rec["streams_chosen"]
+        for band in ("w", "p"):
+            b = rec[band]
+            assert len(b["pairs"]) == len(b["stream_ids"]) == b["streams"] >= 1
+            assert all(sid.split(".")[0] == net for sid in b["stream_ids"])
+            assert all(span > 0 and delay > 0 for span, delay in b["pairs"])
+            d = RN.draw_stream_latency(b["pairs"], 0.999999, 0.5)
+            assert [d.span_s, d.delay_s] == b["pairs"][-1] and d.phase_s == 0.5 * d.span_s
+
+
+def test_nominal_rate():
+    assert RN.nominal_rate(49.999893) == 50.0 and RN.nominal_rate(50.000462) == 50.0
+    assert RN.nominal_rate(0.999998) == 1.0 and RN.nominal_rate(100.000046) == 100.0
+    assert RN.nominal_rate(0.1) == 0.1 and RN.nominal_rate(40.0) == 40.0
+    assert RN.nominal_rate(49.99) is None and RN.nominal_rate(0.0) is None
+
+
+def test_read_mseed_leaves_out_a_corrupt_record(tmp_path):
+    obspy = pytest.importorskip("obspy")
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "fetch_seisnoise", Path(__file__).resolve().parents[1] / "scripts" / "v3_fetch_seisnoise.py")
+    fs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(fs)
+    rng = np.random.default_rng(1)
+    tr = obspy.Trace(rng.integers(-5000, 5000, 4000).astype(np.int32),
+                     {"network": "NZ", "station": "TEST", "location": "10", "channel": "LHZ", "sampling_rate": 1.0,
+                      "starttime": obspy.UTCDateTime(2020, 1, 1)})
+    path = tmp_path / "x.mseed"
+    tr.write(str(path), format="MSEED", reclen=512, encoding="STEIM2")
+    good, bad = fs.read_mseed(str(path))
+    assert bad == 0 and good[0].stats.npts == 4000
+    raw = bytearray(path.read_bytes())
+    raw[3 * 512 + 64:3 * 512 + 512] = bytes(448)          # zero the data frames of the fourth record
+    path.write_bytes(bytes(raw))
+    with pytest.raises(Exception):  # noqa: B017  (obspy's InternalMSEEDError)
+        obspy.read(str(path), format="MSEED")
+    st, bad = fs.read_mseed(str(path))
+    assert bad == 1 and 0 < 4000 - sum(t.stats.npts for t in st) < 1000
+    kept = np.concatenate([t.data for t in st])
+    assert np.isin(kept, tr.data).all()
