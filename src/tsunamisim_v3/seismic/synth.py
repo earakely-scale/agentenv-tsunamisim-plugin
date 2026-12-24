@@ -202,25 +202,52 @@ def patch_synthetic(R: Responses, s: int, unit: int, onset_s: float, k_range: tu
     return out
 
 
-def _gather(U: np.ndarray, lo: int, jj: np.ndarray, lags: np.ndarray, ka: int, kb: int
-            ) -> tuple[np.ndarray, np.ndarray]:
-    """G [n_pairs, kb - ka] float64: pair p's response U[jj[p]] (U [n_patch, L] on lattice samples lo .. lo + L - 1,
-    zero outside) delayed by lags[p], on samples ka .. kb - 1; and the pairs kept (those with any overlap)."""
-    K = kb - ka
-    L = U.shape[-1]
-    off = ka - np.asarray(lags, np.int64) - lo              # U sample at output column 0
-    keep = (off < L) & (off + K > 0)
-    kp = np.flatnonzero(keep)
-    if kp.size == 0:
-        return np.zeros((0, K)), kp
-    jk = np.asarray(jj, np.int64)[kp]
-    o = off[kp]
-    used, inv = np.unique(jk, return_inverse=True)
-    u_lo, u_hi = max(0, int(o.min())), min(L, int(o.max()) + K)
-    Up = np.zeros((used.size, (u_hi - u_lo) + 2 * K))
-    Up[:, K:K + u_hi - u_lo] = U[used, u_lo:u_hi]
-    win = np.lib.stride_tricks.sliding_window_view(Up, K, axis=1)
-    return np.ascontiguousarray(win[inv, o - u_lo + K]), kp
+class Shifter:
+    """Responses U [n_patch, L] (lattice samples lo .. lo + L - 1, zero outside) padded once for windows of K samples
+    starting anywhere up to kmax - K, so that any (patch, delay) window is a view."""
+
+    def __init__(self, U: np.ndarray, lo: int, K: int, kmax: int):
+        L = max(0, min(U.shape[-1], kmax - lo))
+        self.lo, self.K, self.L = int(lo), int(K), L
+        self.Up = np.zeros((U.shape[0], L + 2 * K))
+        if L:
+            self.Up[:, K:K + L] = U[:, :L]
+        self.win = np.lib.stride_tricks.sliding_window_view(self.Up, K, axis=1)
+
+    def gather(self, jj: np.ndarray, lags: np.ndarray, ka: int) -> tuple[np.ndarray, np.ndarray]:
+        """G [n, K]: U[jj[i]] delayed by lags[i] on samples ka .. ka + K - 1; and the indices kept (any overlap)."""
+        off = ka - np.asarray(lags, np.int64) - self.lo         # U sample at output column 0
+        kp = np.flatnonzero((off < self.L) & (off + self.K > 0))
+        if kp.size == 0:
+            return np.zeros((0, self.K)), kp
+        return np.ascontiguousarray(self.win[np.asarray(jj, np.int64)[kp], off[kp] + self.K]), kp
+
+
+def rows_shifted(sh: Shifter, pair_row: np.ndarray, pair_pos: np.ndarray, pair_lag: np.ndarray,
+                 pair_slip: np.ndarray, n_rows: int, ka: int, kernels: np.ndarray) -> np.ndarray:
+    """X [n_rows, sh.K - nb + 1] float64 on samples ka .. ka + sh.K - nb (``rows_from`` on a ``Shifter`` built for
+    windows of sh.K samples). Rows that share a (patch, lag) share its window: G holds each distinct one once."""
+    nb = kernels.shape[1]
+    ka2 = ka - (nb - 1)
+    pair_pos = np.asarray(pair_pos, np.int64)
+    pair_lag = np.asarray(pair_lag, np.int64)
+    key = pair_pos * (int(pair_lag.max(initial=0)) + 1) + pair_lag
+    uk, inv = np.unique(key, return_inverse=True)
+    G, kp = sh.gather(uk // (int(pair_lag.max(initial=0)) + 1), uk % (int(pair_lag.max(initial=0)) + 1), ka2)
+    col = np.full(uk.size, -1, np.int64)
+    col[kp] = np.arange(kp.size)
+    pc = col[inv]
+    ok = pc >= 0
+    A = sp.csr_matrix((np.asarray(pair_slip, np.float64)[ok], (np.asarray(pair_row)[ok], pc[ok])),
+                      shape=(n_rows, kp.size))
+    Y = np.asarray(A @ G, np.float64)                       # [n_rows, sh.K]
+    K = sh.K - (nb - 1)
+    if nb == 1:
+        return Y * kernels[:, :1]
+    out = kernels[:, nb - 1:nb] * Y[:, 0:K]
+    for n in range(nb - 1):
+        out += kernels[:, n:n + 1] * Y[:, nb - 1 - n:nb - 1 - n + K]
+    return out
 
 
 def rows_from(U: np.ndarray, lo: int, pair_row: np.ndarray, pair_unit_pos: np.ndarray, pair_lag: np.ndarray,
@@ -228,22 +255,13 @@ def rows_from(U: np.ndarray, lo: int, pair_row: np.ndarray, pair_unit_pos: np.nd
     """X [n_rows, K] float64: sum over pairs of slip * U[unit] delayed by the pair's lag, convolved with the row's
     rise kernel, on lattice samples k_range = (ka, kb). U [n_patch, L]: responses (or any linear filter of them) on
     lattice samples lo .. lo + L - 1, zero before. Pairs (one per row and patch, rows in increasing order): row, the
-    patch's position in U, its onset lag (samples), its slip. ``kernels`` [n_rows, nb]: each row's rise kernel
+    patch's position in U, its onset lag (samples, >= 0), its slip. ``kernels`` [n_rows, nb]: each row's rise kernel
     (zero-padded); it needs nb - 1 samples before ka, which are synthesised and dropped. All in float64."""
     ka, kb = k_range
     nb = kernels.shape[1]
-    ka2 = ka - (nb - 1)
-    G, kp = _gather(U, lo, pair_unit_pos, pair_lag, ka2, kb)
-    A = sp.csr_matrix((np.asarray(pair_slip, np.float64)[kp], (np.asarray(pair_row)[kp], np.arange(kp.size))),
-                      shape=(n_rows, kp.size))
-    Y = np.asarray(A @ G, np.float64)                       # [n_rows, kb - ka2]
-    if Y.shape[1] == 0 or nb == 1:
-        return Y * kernels[:, :1] if nb == 1 else Y
-    K = kb - ka
-    out = kernels[:, nb - 1:nb] * Y[:, 0:K]
-    for n in range(nb - 1):
-        out += kernels[:, n:n + 1] * Y[:, nb - 1 - n:nb - 1 - n + K]
-    return out
+    used, pos = np.unique(np.asarray(pair_unit_pos, np.int64), return_inverse=True)
+    sh = Shifter(np.asarray(U)[used], lo, kb - ka + nb - 1, kb)
+    return rows_shifted(sh, pair_row, pos, pair_lag, pair_slip, n_rows, ka, kernels)
 
 
 def rows_channel(R: Responses, s: int, c: int, pair_row: np.ndarray, pair_unit_pos: np.ndarray,

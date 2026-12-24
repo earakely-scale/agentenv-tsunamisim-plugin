@@ -278,13 +278,18 @@ class SeismicTerm:
                 raise ValueError(f"{ch.sid}.{ch.comp}: samples up to {kb} past the responses' end {R.hi}")
             t1 = time.perf_counter()
             used = np.unique(pu)
+            pu_c = np.searchsorted(used, pu)
             by_row = n < used.size                     # few rows: whiten their synthetics, not the responses
-            if not by_row:
-                cols = min(U.shape[1], kb - lo_s)
-                FU = np.zeros((used.size, max(cols, 0)))
+            p = cp.p
+            if by_row:
+                sh = Y.Shifter(U[used], lo_s, kb - ka + p + nb - 1, kb)
+            else:
+                cols = max(0, min(U.shape[1], kb - lo_s))
+                FU = np.zeros((used.size, cols))
                 if cols > 0:
                     FU[:] = lfilter(cp.c, [1.0], U[used, :cols].astype(np.float64), axis=1)
-                pu_c = np.searchsorted(used, pu)
+                sh = Y.Shifter(FU, lo_s, kb - ka + nb - 1, kb)
+                del FU
             tm["filter"] += time.perf_counter() - t1
             gi = np.searchsorted(groups, m_reg[use])
             order = np.argsort(gi, kind="stable")
@@ -296,15 +301,12 @@ class SeismicTerm:
                 a, b = starts[r0], starts[r1]
                 t1 = time.perf_counter()
                 if by_row:
-                    p = cp.p
-                    X = Y.rows_from(U, lo_s, pr[a:b] - r0, pu[a:b], pl[a:b], ps[a:b], r1 - r0, (ka - p, kb),
-                                    ker[r0:r1])
+                    X = Y.rows_shifted(sh, pr[a:b] - r0, pu_c[a:b], pl[a:b], ps[a:b], r1 - r0, ka - p, ker[r0:r1])
                     FR = cp.c[0] * X[:, p:]
                     for lag in range(1, p + 1):
                         FR += cp.c[lag] * X[:, p - lag:X.shape[1] - lag]
                 else:
-                    FR = Y.rows_from(FU, lo_s, pr[a:b] - r0, pu_c[a:b], pl[a:b], ps[a:b], r1 - r0, (ka, kb),
-                                     ker[r0:r1])
+                    FR = Y.rows_shifted(sh, pr[a:b] - r0, pu_c[a:b], pl[a:b], ps[a:b], r1 - r0, ka, ker[r0:r1])
                 t2 = time.perf_counter()
                 for t, tau in enumerate(tq):
                     V = FR[:, ks - tau - ka]
@@ -324,10 +326,13 @@ class SeismicTerm:
             ka, kb = int(lg.min()) - tmax, int(lg.max()) + tmax + 1
             if kb > R.hi:
                 raise ValueError(f"{ch.sid}.{ch.comp}: samples up to {kb} past the responses' end {R.hi}")
+            used = np.unique(pu)
+            pu_c = np.searchsorted(used, pu)
+            sh = Y.Shifter(U[used], lo_s, kb - ka + nb - 1, kb)
             for r0, r1 in _row_chunks(starts, kb - ka + nb, (kb - ka) + 3 * lg.size):
                 a, b = starts[r0], starts[r1]
                 t1 = time.perf_counter()
-                X = Y.rows_from(U, lo_s, pr[a:b] - r0, pu[a:b], pl[a:b], ps[a:b], r1 - r0, (ka, kb), ker[r0:r1])
+                X = Y.rows_shifted(sh, pr[a:b] - r0, pu_c[a:b], pl[a:b], ps[a:b], r1 - r0, ka, ker[r0:r1])
                 tm["synth"] += time.perf_counter() - t1
                 for t, tau in enumerate(tq):
                     V = np.einsum("nil,il->ni", X[:, lg - tau - ka], cf)
