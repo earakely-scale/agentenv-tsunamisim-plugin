@@ -92,7 +92,9 @@ The fix (`data/v2/tier2/geoclaw-5.14.0-topo0save.patch`) loops over the dtopo's 
 the Clawpack tree the executable was built from (`T2_TREE`, `T2_TREE_BOUSS`) and refuses the unpatched one; each
 run's cost.json records both hashes and the executable's. How the wrong marking displaces the uplift was not traced
 further. Every run made before the fix (kept on the boxes as `bug_*`) has wrong amplitudes; their timings are kept
-as measurements of that build. The fix should go upstream (Clawpack issue not yet filed).
+as measurements of that build. Upstream fixed the same lines the same way in GeoClaw pull request #742 (merged 2026-10-08), which is in
+Clawpack 5.15.0 (released 2026-12-13; its GeoClaw commit `8d69d2fa` has the fixed loop). The pilot stays on
+5.14.0 with the patch, as installed and measured; moving to 5.15.0 is decision T2-6.
 
 ## Pilot results
 

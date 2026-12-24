@@ -38,7 +38,8 @@ GEOCLAW = {"name": "Clawpack (GeoClaw)", "version": "5.14.0",
 # when 5.14.0 changed the order of the topo ranking). With a single topo file the uplift is applied in full; with our
 # 62 gauge patches the cell bathymetry moved by 40% of the uplift, displaced ~0.5 deg (measured: 36-s run of m2r2
 # episode 4). Tier 2 builds GeoClaw from a tree with this two-line fix (data/v2/tier2/geoclaw-5.14.0-topo0save.patch);
-# ``check_geoclaw_tree`` refuses a tree without it.
+# ``check_geoclaw_tree`` refuses a tree without it. Upstream made the same fix in GeoClaw PR #742, released in
+# Clawpack 5.15.0 (2026-12-13).
 GEOCLAW_PATCH = {"file": "geoclaw/src/2d/shallow/topo_module.f90",
                  "sha256_upstream": "09e953173c8f4c846a04506b854502106005bc3b1b39231f7eeef066bba16847",
                  "sha256_patched": "926a6f22001b321486f45555f74fa6c57de60c1973dd14e97a5b8b2757e1e5a1",
