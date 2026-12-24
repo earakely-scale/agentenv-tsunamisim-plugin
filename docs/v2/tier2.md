@@ -9,7 +9,7 @@ and nonlinear runs). Decision 9 moved the nested gauge grids here from M1. V3's 
 |---|---|
 | Code | `src/tsunamisim_v2/tier2.py` (numpy only: source as dtopo, topo writers, gauge placement, gauge reading, pairing metrics, cost projection); `scripts/v2_tier2_pilot.py` (the pilot's stages); `tests/test_v2_tier2.py` |
 | Solver | GeoClaw 5.14.0 (Clawpack, BSD-3-Clause) with a two-line fix to its moving-seafloor code (below, "GeoClaw fix"), SWE and SGN Boussinesq (`bouss`, with PETSc 3.24.6, BSD-2-Clause) |
-| Pilot | see "Pilot" (protocol fixed before the first measurement) and "Pilot results" |
+| Pilot | done 2026-12-24: cost over the stop rule; the 4′ configuration under-resolves the far field ("Pilot results") |
 | Bank, model-error term, gate | not started: the pilot's cost is over the stop rule ("Pilot results"); they wait for the maintainer's decision T2-1 |
 
 ## What a Tier-2 episode is
@@ -98,7 +98,99 @@ Clawpack 5.15.0 (released 2026-12-13; its GeoClaw commit `8d69d2fa` has the fixe
 
 ## Pilot results
 
-(Filled from `runs/v2/tier2/pilot/report.json` when the runs finish.)
+Measured 2026-12-24 on two c7i.16xlarge (`tsunamisim-v2-compute`, `tsunamisim-v2-season-12`), the fixed GeoClaw
+build unless marked. Episodes are m2r2 Kuril-Kamchatka indices 0–5, with an instantaneous source unless marked
+kinematic. "4′" is the protocol's configuration (20′, 4′, 1′, 15″). "2′" puts level 2 at 2′ (20′, 2′, 1′, 15″;
+`--ratios 10,2,4`). Run directories, `report.json` and `compare.json` files are on the boxes under
+`/opt/tsunamisim/t2/repo/runs/v2/tier2/pilot/`. Two checks were added after the protocol: the resolution test,
+and reading zone points at the store's cell. Both are described below.
+
+**Cost of the complete 36-h runs**
+
+| Case | Mw | Config | Threads | Wall h | Core-h | CPU share L2 / L3 / L4 % |
+|---|---|---|---|---|---|---|
+| e3 | 7.66 | 4′ | 5 | 0.87 | 4.34 | 32 / 23 / 43 |
+| e2 | 8.00 | 4′ | 5 | 2.82 | 14.08 | 36 / 24 / 39 |
+| e4 | 8.05 | 4′ | 5 | 3.18 | 15.89 | 36 / 24 / 39 |
+| e0 | 8.28 | 4′ | 5 | 4.62 | 23.10 | 39 / 23 / 37 |
+| e5 | 8.94 | 4′ | 5 | 5.05 | 25.25 | 40 / 24 / 36 |
+| e1 | 9.05 | 4′ | 5 | 5.10 | 25.51 | 40 / 25 / 35 |
+| e0, kinematic | 8.28 | 4′ | 5 | 4.55 | 22.77 | 40 / 23 / 37 |
+| e1, kinematic | 9.05 | 4′ | 5 | 5.06 | 25.30 | 40 / 25 / 35 |
+| Kuril 2007-01-13 FFM (outer rise) | 8.10 | 4′ | 5 | 2.82 | 14.11 | 36 / 24 / 39 |
+| e3 | 7.66 | 2′ | 8 | 3.01 | 24.07 | 80 / 7 / 13 |
+
+These runs were stopped before the end. Each figure is the cost of the part that ran, not of an episode:
+
+- e4 at 2′ reached 17.2 of 36 simulated hours in 3.03 h on 8 threads (24.2 core-h). That is already more than
+  e4's complete 4′ run.
+- The SGN runs (4 OpenMP threads × 2 MPI ranks, 4′) were stopped at 2.07 h wall, 16.6 core-h each. By then
+  Kuril 2007 had reached 7.6 simulated hours and e0 had reached 7.9.
+- The stock build's runs cost 4.31 (e3) and 4.35 (e4) core-h. They are smaller because the misapplied uplift
+  made smaller waves, which need less refinement.
+
+Peak memory was at most 2.2 GB per run.
+
+**Projection and the stop rule.** The six complete 4′ SWE episodes were projected over m2r2's 2,000 magnitudes
+(`tier2.project_cost`). The mean is 11.0 core-hours per episode (median 7.2), which is 687 box-hours or $1,965 per
+season at $2.86 per box-hour. The stop rule's limits are 2 core-hours per episode and about $600 per season, so
+it fires. The 4′ figure is also a lower bound, because 4′ is not resolved enough (next table). The only complete
+2′ episode, e3, cost 5.5 times its 4′ run. If that factor held at every magnitude, the mean would be about 60
+core-hours per episode, or about $10,800 per season. That figure is an assumption, not a measurement.
+
+**Resolution: the far-field deficit is numerical** (e3, peak |η| at DARTs, GeoClaw over Tier-1 linear)
+
+| Run | Record | DART peak NL/L median [p10, p90] (n) | Core-h |
+|---|---|---|---|
+| 4′, adaptive (the protocol), levels 1–2 | 6 h | 0.85 [0.65, 0.94] (44) | 0.21 |
+| 4′ forced everywhere, levels 1–2 | 6 h | 0.85 [0.62, 0.94] (44) | 2.48 |
+| 2′, adaptive, levels 1–2 | 6 h | 1.02 [0.96, 1.11] (44) | 1.62 |
+| 4′, levels 1–4 | 36 h | 0.77 [0.59, 0.93] (64) | 4.34 |
+| 2′, levels 1–4 | 36 h | 0.99 [0.82, 1.11] (64) | 24.07 |
+
+Forcing 4′ everywhere changes nothing, so the adaptive refinement's lag is not the cause. Halving the cell
+removes the deficit. Tier 1 is a leapfrog scheme on a C grid, which does not dissipate. GeoClaw is a
+second-order Godunov scheme with the MC limiter, which damps short waves on the same 4′ grid. In deep water the
+two equations agree, so the difference is GeoClaw's error at 4′.
+
+**Comparison at the stations, 36 h** (peak |η| over 24 h, GeoClaw over Tier-1 linear, median [p10, p90])
+
+| Case | DART peak | DART first wave | Tide-gauge peak | Tide-gauge first wave | DART / gauge arrival shift (min, median) |
+|---|---|---|---|---|---|
+| e3 4′ | 0.77 [0.59, 0.93] | 0.77 | 0.69 [0.13, 1.96] | 1.29 | 0 / +1 |
+| e2 4′ | 0.80 [0.43, 0.98] | 0.95 | 0.80 [0.20, 2.12] | 1.38 | 0 / +2 |
+| e4 4′ | 0.83 [0.41, 1.00] | 0.97 | 0.71 [0.24, 2.00] | 1.14 | 0 / +2 |
+| e0 4′ | 0.89 [0.63, 0.99] | 0.96 | 0.86 [0.27, 2.00] | 1.22 | 0 / +2.5 |
+| e5 4′ | 0.67 [0.38, 0.94] | 0.93 | 0.90 [0.43, 1.54] | 1.15 | −1 / +2.5 |
+| e1 4′ | 0.65 [0.36, 0.85] | 0.90 | 0.73 [0.34, 1.71] | 1.13 | −1 / +2 |
+| Kuril 2007 4′ (outer rise) | 0.42 [0.23, 0.88] | 0.79 | 0.59 [0.16, 1.50] | 1.05 | −5 / 0 |
+| e3 2′ | 0.99 [0.82, 1.11] | 1.00 | 1.03 [0.14, 2.32] | 1.89 | +1 / +3 |
+| e4 2′ (first 11 h only) | 0.99 [0.58, 1.05] | 1.01 | 1.12 [0.36, 2.56] (25) | 1.43 | 0 / +3 |
+
+- **Tide gauges.** Tier 2 reads them at a 15″ node near the gauge. Tier 1 reads a 4′ cell 5.4 km away at the
+  median, 78 m deep. The gauge ratios therefore mix the physics with the change of place, and their spread is
+  wide (sd of ln ratio 1.1–3.5 over the complete runs).
+- **Kinematic timing**, nonlinear over linear, both kinematic: DART 0.94 [0.66, 0.99] for e0 and 0.68
+  [0.45, 0.93] for e1. Instantaneous over instantaneous was 0.89 and 0.65.
+- **SGN dispersion**, SGN peak over SWE peak, same 4′ configuration, within the SGN run's 7.6–7.9 h record:
+  - Kuril 2007: DART 0.94 [0.82, 1.00] (31), tide gauges 1.14 (4).
+  - e0: DART 0.995 [0.90, 1.08] (44), tide gauges 0.91 (7).
+- **Zone points** (outcomes for zones whose gauge is not in the store) — open problem:
+  - The 36-h 4′ runs read them at the zone's own position, which at 4′ is often land or a few metres deep. The store
+    reads the nearest ocean-connected cell, 5.7 km away at the median. Their zone ratios (medians 0.13–0.45) are
+    not a valid comparison.
+  - Since `zone_read = "cell"` they are read at the store's cell. The 2′ runs then give 0.56 [0.21, 1.02] (45)
+    for e3 and 0.72 [0.29, 1.04] (20; first 11 h) for e4.
+
+**What the pilot settles and what it does not**
+
+- *Settles:* the cost exceeds the stop rule by measurement; the 4′ mean alone is 5.5 times the 2 core-hour
+  limit. The protocol's 4′ open ocean is too coarse for a truth tier. GeoClaw at 4′ under-reads far-field DART
+  peaks by 11–35 % at the median (58 % for the outer-rise source), against an answer it converges to at 2′.
+- *Does not settle:* the full cost at 2′ across magnitudes (one complete run); the SGN cost per episode (the
+  runs were stopped); how zone-point outcomes should be defined on Tier 2.
+
+The bank, the model-error term and the gate were not started.
 
 ## The approximate oracle (design; not built)
 
@@ -152,4 +244,23 @@ Clawpack and PETSc run as separate programs; nothing of them is vendored.
 
 ## Decisions (open)
 
-See the report of this stream; each listed with options and a recommendation.
+- **T2-1. Cost and configuration.** A: accept 2′ at its measured cost (one episode, 24 core-h) and size the bank
+  to the gate's needs. B: keep 2′ in the open ocean and cut elsewhere (15″ only at the gauges a zone scores,
+  1′ boxes smaller, spot capacity). C: a much smaller bank (only the gate's episodes, one season per zone).
+  Recommendation: C first, with B's cuts that do not touch scored stations, then grow it.
+- **T2-2. Site term on Tier 2.** The 15″ gauges move the read point. A: keep σ = 0.38 unchanged. B: refit the
+  site term as what remains after the resolved coastal response, from the paired runs. C: drop it for gauges
+  read at 15″. Recommendation: B.
+- **T2-3. Outer-rise sources.** Not in the Tier-1 prior. A: interface sources only on both tiers (outer rise as
+  a dispersion check). B: add outer-rise units to both catalogues. C: a separate out-of-prior stress set on
+  Tier 2. Recommendation: A for the gate, C as a report.
+- **T2-4. Regret tolerance.** A: within one cluster se of the exact oracle's Tier-1 regret. B: within 10 %
+  relative. C: a fixed absolute value. Recommendation: A.
+- **T2-5. SGN scope.** A: every episode. B: near-field and outer-rise episodes only (roadmap). C: none, with
+  dispersion inside the model-error term. Recommendation: B, after measuring a complete SGN episode at 2′.
+- **T2-6. GeoClaw version.** A: 5.14.0 with our patch (what was measured). B: Clawpack 5.15.0, which has the same
+  fix upstream; re-run the 36-s uplift check and one episode. Recommendation: B before any bank.
+- **T2-7. Zone points.** A: read at the store's 4′ cell (the current default), accepting that 2′ and the
+  nonlinear coast change what that cell sees. B: place and refine them like tide gauges (15″). C: define zone
+  outcomes on Tier 2 from the gauge where one exists, and from B otherwise. Recommendation: B (realism; adds
+  cost).
