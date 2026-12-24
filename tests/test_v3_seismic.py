@@ -459,6 +459,7 @@ def test_seismic_term_stages_and_chunks(stores, monkeypatch):
     full = term.loglik(np.arange(len(rows)), TIMES)
     np.testing.assert_allclose(term.loglik(np.arange(len(rows)), TIMES, c0=4), full[:, 4:], rtol=1e-12, atol=1e-9)
     np.testing.assert_allclose(term.loglik(np.array([4, 1]), TIMES), full[[4, 1]], rtol=1e-12, atol=1e-9)
+    np.testing.assert_allclose(term.loglik(np.array([2]), TIMES), full[[2]], rtol=1e-12, atol=1e-9)
     monkeypatch.setattr(LK, "CHUNK_BYTES", 3000)
     np.testing.assert_allclose(term.loglik(np.arange(len(rows)), TIMES), full, rtol=1e-12, atol=1e-9)
 
