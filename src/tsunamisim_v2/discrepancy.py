@@ -802,7 +802,11 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
 
     A scenario's increments summed over the first i innovations are log sum_tau P(tau) p(first i | scenario, tau)
     up to a scenario-free constant. Shifts whose running log-likelihood falls ``prune_nats`` below their scenario's
-    best are dropped (checked every PRUNE_EVERY innovations; ``prune_nats`` = inf keeps all).
+    best are dropped (checked after every PRUNE_EVERY-th innovation of the station's sequence, by its own index, and
+    for a scenario only from the first innovation that can see its signal, so a row's checkpoints do not depend on
+    the other rows of the call (v2-oracle-0.8.1; up to 0.8 they were counted from the first innovation any row of the
+    call could see, and a row whose signal came later could be pruned on its prior alone); ``prune_nats`` = inf
+    keeps all).
 
     ``pairs_out`` (a dict, filled in): the (row, shift) pairs and each pair's total log P(tau) + log-likelihood, for
     sampling the shift. ``record`` (a list, appended to): the filtered window (block J, pair rows, mean, covariance)
@@ -865,6 +869,11 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
     # the earliest non-zero shifted sample has V = 0 and h = 0 for every scenario and shift: its increment is 0
     look = max(1, ENV_HALF) if res_on else 1
     first = int(np.searchsorted(lags_k[:, 0] + look, k_nz + int(taus.min()), side="left"))
+    # each row's own first such innovation: its pairs are checked against the bound only from there, at the station's
+    # own checkpoints (v2-oracle-0.8.1), so that a row's pruned value does not depend on the other rows of the call
+    nz_any = np.any(X != 0.0, axis=1)
+    k_nz_r = np.where(nz_any, np.argmax(X != 0.0, axis=1), np.iinfo(np.int64).max // 4)
+    row_first = np.searchsorted(lags_k[:, 0] + look, k_nz_r + int(taus.min()), side="left")
     if resume is not None and not resume.get("started"):
         resume = None
     if first >= n:
@@ -1092,8 +1101,8 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
                 m = m[:, kc]
                 P = P[:, kc[:, None], kc[None, :]]
                 slots = [g_ for g_ in slots if g_ not in gone]
-        if np.isfinite(prune_nats) and (i - first) % PRUNE_EVERY == PRUNE_EVERY - 1:
-            keep = tot >= np.repeat(mx, np.diff(np.r_[starts, M])) - prune_nats
+        if np.isfinite(prune_nats) and i % PRUNE_EVERY == PRUNE_EVERY - 1:
+            keep = (tot >= np.repeat(mx, np.diff(np.r_[starts, M])) - prune_nats) | (row_first[rr] > i)
             if not keep.all():
                 rr, ss, lp, Lp, m, P = rr[keep], ss[keep], lp[keep], Lp[keep], m[keep], P[keep]
                 M = rr.size

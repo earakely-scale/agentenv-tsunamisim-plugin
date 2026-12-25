@@ -40,6 +40,7 @@ Any M, A, beta and any F with the same knots re-score from them without a new ru
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import math
@@ -797,17 +798,21 @@ def fit_noise(x: np.ndarray, kind: str, mix: dict | None = None) -> dict:
 
 
 def gauge_stream(g, origin: float, horizon: float, row: int, scale_col: int | None, f_g: float,
-                 mix: dict | None = None) -> Stream | None:
+                 mix: dict | None = None, model: dict | None = None) -> Stream | None:
     """A gauge (``tsunamisim_core.data.Gauge``) as a stream: residual raw - tide_agent; AR fitted on the 24 h before
     the origin; samples from origin - p steps to the horizon; a sample is visible from t + latency. ``mix``: the
     gauge's noise mixture (v2-oracle-0.8; ``fit_noise``), with a candidate's AR order rule and tide error
-    (``gauge_tide_error``) where its file has them."""
+    (``gauge_tide_error``) where its file has them. ``model``: the fit stored with the episode's hidden data
+    (v2-oracle-0.8.1, ``gaugenoise``: the generator's own call of ``fit_noise`` on this file), used in place of the
+    refit so that the oracle and the generator use the same floats on every machine."""
     t = g.t
     e = g.raw - g.tide
     fit = (t >= origin - GAUGE_FIT_S) & (t < origin)
     if np.isfinite(e[fit]).sum() < 5 * AR_ORDER + 5:
+        if model is not None:
+            raise ValueError(f"{g.gauge_id}: a stored noise model for a record without a usable fit window")
         return None
-    model = fit_noise(e[fit], "gauge", mix)
+    model = fit_noise(e[fit], "gauge", mix) if model is None else copy.deepcopy(model)
     use = (t >= origin - int(model["p"]) * g.dt - 1e-6) & (t <= horizon)
     te = None
     if mix is not None and mix.get("te"):
@@ -1031,22 +1036,75 @@ def visible_rows(rows: list[dict], withheld=("pt",)) -> list[dict]:
             and r.get("source") not in set(withheld)]
 
 
+def stored_gauge_fits(path: str | Path) -> dict:
+    """The gauge noise models of an episode's hidden noise file (``gaugenoise``; the generator's
+    ``<season>/noise/<episode_id>.json``): {version, gauge_mix_sha256, models: {gauge_id: model}} for the gauges whose
+    post-origin noise is the model's."""
+    d = json.loads(Path(path).read_text())
+    gm = d.get("gauge_mix") or {}
+    return {"version": d["version"], "gauge_mix_sha256": gm.get("sha256"),
+            "models": {g: r["model"] for g, r in sorted(d["gauges"].items()) if r.get("status") == "model"}}
+
+
+def check_gauge_fits(gauge_fits: dict | None, gauge_mix: dict | None) -> dict:
+    """The stored models of ``gauge_fits`` ({} without), after checking they were fitted with the oracle's own noise
+    mixture file (its sha256; None for the Gaussian AR)."""
+    if not gauge_fits:
+        return {}
+    want = gauge_mix["sha256"] if gauge_mix else None
+    if gauge_fits.get("gauge_mix_sha256") != want:
+        raise ValueError("the stored gauge noise models were fitted with another noise mixture than the oracle's")
+    return dict(gauge_fits["models"])
+
+
+def gauge_fit_deviation(ed, origin: float, rmap: dict, gauge_mix: dict | None, gauge_fits: dict | None) -> dict | None:
+    """A diagnostic of the stored models (v2-oracle-0.8.1): each refitted on the file as ``gauge_stream`` would, and
+    the largest |delta phi|, relative |delta sigma| and |delta mean| (m), and the records whose mixture class
+    differs. None without stored models."""
+    models = check_gauge_fits(gauge_fits, gauge_mix)
+    if not models:
+        return None
+    dphi = dsig = dmean = 0.0
+    n = n_class = 0
+    for gid, m in sorted(models.items()):
+        if gid not in ed.gauges or rmap["gauge"].get(gid) is None:
+            continue
+        g = ed.gauges[gid]
+        e = g.raw - g.tide
+        fit = (g.t >= origin - GAUGE_FIT_S) & (g.t < origin)
+        r = fit_noise(e[fit], "gauge", gauge_mix_of(gauge_mix, gid))
+        n += 1
+        if len(r["phi"]) != len(m["phi"]):
+            dphi = math.inf
+        else:
+            dphi = max(dphi, float(np.max(np.abs(np.asarray(r["phi"]) - np.asarray(m["phi"])))))
+        dsig = max(dsig, abs(float(r["sigma"]) - float(m["sigma"])) / float(m["sigma"]))
+        dmean = max(dmean, abs(float(r["mean"]) - float(m["mean"])))
+        if (r.get("mix") or {}).get("class") != (m.get("mix") or {}).get("class"):
+            n_class += 1
+    return {"version": gauge_fits.get("version"), "n_stored": len(models), "n_refit": n, "max_dphi": dphi,
+            "max_dsigma_rel": dsig, "max_dmean_m": dmean, "n_class_differs": n_class}
+
+
 def streams_from_event(ed, origin: float, t_page: float, horizon: float, rmap: dict, site_table: dict | None,
                        gauge_cols: dict[str, int], dart_noise: dict, dart_te: dict | None = None,
-                       gauge_mix: dict | None = None) -> list[Stream]:
+                       gauge_mix: dict | None = None, gauge_fits: dict | None = None) -> list[Stream]:
     """Every station stream of an event directory (``tsunamisim_core.data.EventData``): only agent-visible data and
     published models enter. Stations without a receiver, or without a usable pre-origin noise window, are left out
     (``streams_report`` lists them). ``dart_te``: the DART tide-error parameters (v2-oracle-0.6; ``dart_streams``).
-    ``gauge_mix``: the gauge noise mixture (v2-oracle-0.8; ``gauge_mix_params``)."""
+    ``gauge_mix``: the gauge noise mixture (v2-oracle-0.8; ``gauge_mix_params``). ``gauge_fits``: the gauge noise
+    models stored with the episode's hidden data (``stored_gauge_fits``; v2-oracle-0.8.1): a gauge with one uses it
+    in place of the refit, the others are fitted as before."""
     from . import prior
 
+    models = check_gauge_fits(gauge_fits, gauge_mix)
     out = []
     for gid in sorted(ed.gauges):
         row = rmap["gauge"].get(gid)
         if row is None:
             continue
         st = gauge_stream(ed.gauges[gid], origin, horizon, row, gauge_cols.get(gid),
-                          prior.site_factor(site_table, gid), gauge_mix_of(gauge_mix, gid))
+                          prior.site_factor(site_table, gid), gauge_mix_of(gauge_mix, gid), models.get(gid))
         if st is not None:
             out.append(st)
     for name in sorted(ed.darts):
@@ -1185,9 +1243,11 @@ def run_episode_nested(cat: Catalogue, store, ed, rows: list[dict], ms_params: d
                        site_table: dict | None, gauge_cols: dict[str, int], dart_noise: dict, t_start: float,
                        horizon: float, sizes=None, prune_nats: float = math.inf, stages_min=STAGES_MIN,
                        chunk: int = CHUNK, layer: dict | None = None, disc: dict | None = None,
-                       zs=None, zone_rows: bool = True) -> tuple[dict[int, OracleResult], list[dict]]:
+                       zs=None, zone_rows: bool = True,
+                       gauge_fits: dict | None = None) -> tuple[dict[int, OracleResult], list[dict]]:
     """The oracles of one episode over the first N rows of the catalogue for every N in ``sizes`` (all rows when
-    None), from one pass: a row's likelihood does not depend on N.
+    None), from one pass: a row's likelihood does not depend on N. ``gauge_fits``: the gauge noise models stored
+    with the episode (``streams_from_event``).
 
     With ``prune_nats`` = inf (the default) this is exact enumeration over every row at every minute. With a finite
     value it is staged: the likelihood is computed from the origin to the end of each stage (``stages_min``, then the
@@ -1204,7 +1264,9 @@ def run_episode_nested(cat: Catalogue, store, ed, rows: list[dict], ms_params: d
     sizes = sorted({int(n) for n in (sizes or [cat.n])})
     if sizes[0] < 1 or sizes[-1] > cat.n:
         raise ValueError(f"sizes {sizes} outside 1..{cat.n}")
-    streams = streams_from_event(ed, origin, t_start, horizon, rmap, site_table, gauge_cols, dart_noise)
+    streams = streams_from_event(ed, origin, t_start, horizon, rmap, site_table, gauge_cols, dart_noise,
+                                 gauge_fits=gauge_fits)
+    fit_dev = gauge_fit_deviation(ed, origin, rmap, None, gauge_fits)
     zone_st, other = split_streams(cat, streams, zone_rows)
     disc_on = Dz.params_on(disc)
     vis = visible_rows(rows)
@@ -1260,6 +1322,8 @@ def run_episode_nested(cat: Catalogue, store, ed, rows: list[dict], ms_params: d
                            else "diagnostic: zone gauges integrated"),
                 "prune_nats": prune_nats if math.isfinite(prune_nats) else None,
                 "stages": log if math.isfinite(prune_nats) else None}
+        if fit_dev is not None:
+            meta["gauge_fits"] = fit_dev
         if n < cat.n:
             meta["catalogue_rows"] = f"first {n} of {cat.n}"
         out[n] = OracleResult(tables=tb, t_grid=grid, origin=origin, horizon=horizon, zone_ids=list(cat.zone_ids),
@@ -1270,7 +1334,7 @@ def run_episode_nested(cat: Catalogue, store, ed, rows: list[dict], ms_params: d
 def run_episode(cat: Catalogue, store, ed, rows: list[dict], ms_params: dict, rmap: dict, site_table: dict | None,
                 gauge_cols: dict[str, int], dart_noise: dict, t_start: float, horizon: float,
                 chunk: int = CHUNK, layer: dict | None = None, disc: dict | None = None, zs=None,
-                prune_nats: float = math.inf) -> OracleResult:
+                prune_nats: float = math.inf, gauge_fits: dict | None = None) -> OracleResult:
     """The oracle of one episode from its event directory (``ed``: V1 ``EventData``) and the visible ComCat rows.
     ``layer``: the final-solution error layer the episode's stream was drawn with (decision 15), or None. ``disc``:
     the station discrepancy (``discrepancy.load_params``) the episode was drawn with, or None. With it, the station
@@ -1278,10 +1342,10 @@ def run_episode(cat: Catalogue, store, ed, rows: list[dict], ms_params: dict, rm
     (``zonedisc``; ``zs`` its zone series), the zone gauges are read with each row's own series and the tables are
     exact; otherwise the tables use outcomes with no zone discrepancy and are diagnostics (meta "tables":
     "catalogue-outcomes"), and ``refine.run_episode`` makes the oracle's tables. ``prune_nats``: see
-    ``run_episode_nested``."""
+    ``run_episode_nested``. ``gauge_fits``: the gauge noise models stored with the episode (``streams_from_event``)."""
     res, _ = run_episode_nested(cat, store, ed, rows, ms_params, rmap, site_table, gauge_cols, dart_noise, t_start,
                                 horizon, sizes=[cat.n], prune_nats=prune_nats, chunk=chunk, layer=layer, disc=disc,
-                                zs=zs)
+                                zs=zs, gauge_fits=gauge_fits)
     return res[cat.n]
 
 

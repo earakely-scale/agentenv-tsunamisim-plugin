@@ -7,7 +7,9 @@ Versions of a record (all scored by the same oracle and noise model):
   real        the episode's real-day record with NO wave: the zone gauge files the baseline harness (fsig.py, run
               on the boxes, not in the repository) exported with m2r1's own generator, gauge_signal set to 0, one
               directory per episode (<nowave>/<index>/: gauges/, meta.json, event_row.json) -- the same records the
-              baseline scored;
+              baseline scored. Option A's pilot (docs/v2/oracle.md, "Option A"): the no-wave twins that
+              ``v2_generate_season.py nowave`` writes in the same layout, with noise.json (the noise models the
+              twins' post-origin draws come from, which the oracle then reads in place of its refit);
   sim0, sim1  the real record's post-origin residual replaced by one draw of the model the oracle fits to it,
               continued from the real pre-origin samples, gaps kept (v2_gauge_fsig_sim.py; no file round trip, so the oracle's
               innovations of the draw are the drawn innovations exactly);
@@ -94,8 +96,12 @@ def record_stream(index: int, gid: str, version: str):
     g = D.load_gauge_file(_gauge_file(index, gid, version))
     ed = D.EventData(event=erow, path=Path("."), gauges={g.gauge_id: g}, darts={})
     origin = float(ed.origin)
+    # option A's twins (v2_generate_season.py nowave on a gauge_noise "model" season) carry the noise models their
+    # draws were made from: the oracle reads them, as the season's oracle reads the season's own
+    npath = _W["nowave"] / str(index) / "noise.json"
+    fits = O.stored_gauge_fits(npath) if npath.exists() else None
     sts = O.streams_from_event(ed, origin, origin + 180.0, origin + 86400.0, ph.rmap, ph.site_table, {},
-                               ph.dart_noise, _W["te"], _W["gmix"])
+                               ph.dart_noise, _W["te"], _W["gmix"], fits)
     sts = [s for s in sts if s.kind == "gauge"]
     return (sts or None), origin
 

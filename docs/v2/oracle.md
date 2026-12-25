@@ -3550,6 +3550,13 @@ is the same alone or with others. With `prune_nats` = ∞ (exact enumeration) no
 read when pruning is on. Tests check both. The size of the change on pruned tables is measured on released episodes
 and reported below. The change alters pruned tables, so the label moves to 0.8.1.
 
+*Amendment (2026-12-25, found by the pruning test while building, before any box run).* The fixed schedule alone
+was not enough. A row whose visible signal starts later than another row's was still pruned at the earlier
+checkpoints, on its prior alone, and only when that earlier row shared the call. The test showed it: 0.029 nat at a
+2-nat bound. So each row's pairs are now also checked only from that row's own first visible innovation. Before
+then the row keeps all its pairs. With both parts, a row's pruned value and its surviving pairs are the same alone
+and in any call. Exact enumeration is still unchanged.
+
 ### New seasons, fresh seeds
 
 | Released (kept as is) | Rebuilt |
@@ -3588,8 +3595,8 @@ and reported below. The change alters pruned tables, so the label moves to 0.8.1
   - DART files, ComCat versions and events.json are byte-identical;
   - gauge files are identical before the origin and in every key but raw;
   - the audit passes.
-- **The pruning.** A row's pruned increments are the same alone and in a call whose other rows start earlier. With
-  `prune_nats` = ∞ the increments match the previous code's.
+- **The pruning.** A row's pruned increments and surviving pairs are the same alone and in a call whose other
+  rows start earlier. With `prune_nats` = ∞ the increments match the previous code's.
 - **The toy season end to end:** generate, label and merge in the model mode, deterministic re-runs included.
 
 ### Realism: what the agent loses (measured on real-day records, reported as measured)

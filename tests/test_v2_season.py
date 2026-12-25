@@ -651,3 +651,138 @@ def test_sbc_cluster_bootstrap():
     c2 = rep.sbc_cluster([p] * 20, ys, boot=200)
     assert c2["band_se"] > 0 and c2 == rep.sbc_cluster([p] * 20, ys, boot=200)
     assert rep.sbc_cluster([], [])["band_gap"] is None
+
+
+# ------------------------------------------------------------------ option A: gauge noise drawn from the oracle's model
+
+@pytest.fixture(scope="module")
+def toy_model(toy):
+    """The toy season again, same name and seed, with gauge_noise "model" (docs/v2/oracle.md, "Option A")."""
+    gen = toy["gen"]
+    cfg = T.season_config(gen, toy["tmp"], toy["tmp"] / "cat.npz", toy["store"], out=str(toy["tmp"] / "model"),
+                          gauge_noise="model")
+    gen.generate(cfg, 0, N_EP, 1, pool=toy["pool"])
+    man = gen.merge(cfg.dir)
+    return {"cfg": cfg, "man": man}
+
+
+def test_season_config_pins_the_gauge_noise_mode():
+    G = T.load_script("v2_generate_season")
+    base = {"season": "s", "seed": 1, "n": 2, "catalogue": "c.npz", "store": "g.npz"}
+    on, off = G.SeasonConfig(**base, gauge_noise="model").to_json(), G.SeasonConfig(**base).to_json()
+    assert on["gauge_noise"] == "model" and "gauge_noise" not in off
+    assert on["generator_version"] == G.GENERATOR_VERSION == "v2-season-9"
+
+
+def test_model_noise_changes_only_the_gauge_records_after_the_origin(toy, toy_model):
+    real, model = toy["cfg"].dir / "root", toy_model["cfg"].dir / "root"
+    assert (real / "events.json").read_bytes() == (model / "events.json").read_bytes()
+    assert E.audit(model, [str(toy["cfg"].seed), toy["cat"].tag]) == []
+    n_cmp = 0
+    for row in toy_model["man"]["episodes"]:
+        ed_dir = model / "events" / row["episode_id"]
+        rd_dir = real / "events" / row["episode_id"]
+        files = sorted(p.relative_to(ed_dir).as_posix() for p in ed_dir.rglob("*") if p.is_file())
+        assert files == sorted(p.relative_to(rd_dir).as_posix() for p in rd_dir.rglob("*") if p.is_file())
+        for rel in files:
+            a, b = (rd_dir / rel).read_bytes(), (ed_dir / rel).read_bytes()
+            if not rel.startswith("gauges/"):
+                assert a == b, rel                     # DARTs, ComCat, bulletins, truth: byte-identical
+                continue
+            ga, gb = json.loads(a), json.loads(b)
+            assert {k: v for k, v in ga.items() if k != "raw"} == {k: v for k, v in gb.items() if k != "raw"}
+            origin = D.iso_to_epoch(row["real_day"]["origin_utc"])
+            t = D.iso_to_epoch(ga["t0_utc"]) + ga["dt_s"] * np.arange(len(ga["raw"]))
+            pre = t < origin
+            assert [ga["raw"][k] for k in np.flatnonzero(pre)] == [gb["raw"][k] for k in np.flatnonzero(pre)]
+            post = np.flatnonzero(~pre)
+            obs_real = np.array([ga["raw"][k] is not None and ga["tide_agent"][k] is not None for k in post])
+            obs_model = np.array([gb["raw"][k] is not None for k in post])
+            assert np.array_equal(obs_real, obs_model)
+            assert any(ga["raw"][k] != gb["raw"][k] for k in post if ga["raw"][k] is not None)
+            n_cmp += 1
+    assert n_cmp >= N_EP * len(T.GAUGES_WITH_DATA)
+
+
+def test_model_noise_fits_are_hidden_and_read_by_the_oracle(toy_model):
+    sd = toy_model["cfg"].dir
+    for row in toy_model["man"]["episodes"]:
+        gn = row["gauge_noise"]
+        blob = (sd / gn["path"]).read_bytes()
+        assert hashlib.sha256(blob).hexdigest() == gn["sha256"]
+        assert not (sd / gn["path"]).resolve().is_relative_to((sd / "root").resolve())
+        d = json.loads(blob)
+        assert d["version"] == "v2-gnoise-1" and d["gauge_mix"] is None        # the toy's oracle is the plain one
+        assert sorted(d["gauges"]) == sorted(T.GAUGES_WITH_DATA)
+        assert all(r["status"] == "model" for r in d["gauges"].values()) and gn["n_model"] == len(d["gauges"])
+        res = O.read_result(sd / row["oracle"]["path"])
+        fd = res.meta["gauge_fits"]
+        assert fd["n_stored"] == fd["n_refit"] == len(d["gauges"])
+        assert fd["max_dphi"] == 0.0 and fd["max_dsigma_rel"] == 0.0 and fd["n_class_differs"] == 0
+        by = {s["sid"].split(":", 1)[1]: s for s in res.meta["streams"] if s["kind"] == "gauge"}
+        for gid, r in d["gauges"].items():
+            assert by[gid]["model"] == r["model"]
+
+
+def test_model_noise_innovations_have_the_models_law(toy, toy_model):
+    """At the true wave, the oracle's innovations of the written records are draws of its own model (here the
+    plain oracle's Gaussian AR): their robust sd is the model's, per gauge."""
+    gen, cfg = toy["gen"], toy_model["cfg"]
+    ph = gen.Physics(cfg)
+    for row in toy_model["man"]["episodes"]:
+        origin = D.iso_to_epoch(row["real_day"]["origin_utc"])
+        sc = gen.scenario_of(cfg, ph, row["index"], row["scenario"]["row"])
+        draws = json.loads((cfg.dir / row["discrepancy"]["path"]).read_bytes())["draws"]
+        ed = D.load_event_data(cfg.dir / "root", row["episode_id"])
+        fits = O.stored_gauge_fits(cfg.dir / row["gauge_noise"]["path"])
+        sts = O.streams_from_event(ed, origin, origin + 180.0, origin + 86400.0, ph.rmap, ph.site_table,
+                                   ph.gauge_cols, ph.dart_noise, gauge_fits=fits)
+        for st in (s for s in sts if s.kind == "gauge"):
+            gid = st.sid.split(":", 1)[1]
+            sig = gen.gauge_signal(ph, sc, gid, st.t, origin, draws.get(gid))
+            it = O.innovation_terms(st, origin)
+            r = it["u"] - np.sum(it["coef"] * sig[it["lags"]], axis=1)
+            if r.size < 200:
+                continue
+            mad = 1.4826 * np.median(np.abs(r - np.median(r)))
+            assert abs(mad / st.model["sigma"] - 1.0) < 5 * 1.17 / math.sqrt(r.size), gid    # 5 se of the MAD
+
+
+def test_nowave_twins_match_the_season_until_the_wave(toy, toy_model, tmp_path):
+    gen, cfg = toy["gen"], toy_model["cfg"]
+    n = gen.nowave_export(cfg.dir, [0, 1], tmp_path / "nw", zone_only=False, pool=toy["pool"])
+    assert n == 2 * len(T.GAUGES_WITH_DATA)
+    ph = gen.Physics(cfg)
+    for row in toy_model["man"]["episodes"][:2]:
+        i = row["index"]
+        meta = json.loads((tmp_path / "nw" / str(i) / "meta.json").read_text())
+        assert meta["gauge_noise"] == "model" and sorted(meta["files"]) == sorted(T.GAUGES_WITH_DATA)
+        tw_fits = O.stored_gauge_fits(tmp_path / "nw" / str(i) / "noise.json")
+        se_fits = O.stored_gauge_fits(cfg.dir / row["gauge_noise"]["path"])
+        assert tw_fits == se_fits
+        origin = D.iso_to_epoch(row["real_day"]["origin_utc"])
+        sc = gen.scenario_of(cfg, ph, i, row["scenario"]["row"])
+        draws = json.loads((cfg.dir / row["discrepancy"]["path"]).read_bytes())["draws"]
+        for gid, name in meta["files"].items():
+            tw = D.load_gauge_file(tmp_path / "nw" / str(i) / "gauges" / name)
+            se = D.load_gauge_file(cfg.dir / "root" / "events" / row["episode_id"] / "gauges" / name)
+            sig = gen.gauge_signal(ph, sc, gid, se.t, origin, draws.get(gid))
+            k1 = int(np.flatnonzero(sig != 0.0)[0])
+            assert np.array_equal(tw.raw[:k1], se.raw[:k1], equal_nan=True)
+            assert not np.array_equal(tw.raw, se.raw, equal_nan=True)
+
+
+def test_rebuild_draws_a_fresh_seed_and_keeps_the_inputs(toy, tmp_path):
+    gen, cfg = toy["gen"], toy["cfg"]
+    new = gen.rebuild_config(cfg.dir, "toyb", out=str(tmp_path / "toyb"))
+    assert new.seed != cfg.seed and new.gauge_noise == "model" and new.season == "toyb"
+    keep = ("n", "catalogue", "store", "mode", "truth_rows", "dry_run", "dart_te", "refresh_any", "gauge_mix",
+            "inputs")
+    assert all(getattr(new, k) == getattr(cfg, k) for k in keep)
+    gen.generate(new, 0, 1, 1, pool=toy["pool"])
+    again = gen.rebuild_config(cfg.dir, "toyb", out=str(tmp_path / "toyb"))
+    assert again.seed == new.seed                     # a resumed run reads the seed it drew
+    with pytest.raises(SystemExit, match="belongs to another season"):
+        gen.rebuild_config(cfg.dir, "toyc", out=str(tmp_path / "toyb"))
+    with pytest.raises(SystemExit, match="never the released one"):
+        gen.rebuild_config(cfg.dir, "toy", out=str(cfg.dir))
