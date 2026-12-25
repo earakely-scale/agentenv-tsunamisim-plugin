@@ -152,6 +152,17 @@ def test_geometry_sphere():
     assert float(S.geocentric_lat(45.0)) == pytest.approx(45.0 - 0.19242, abs=1e-4)
 
 
+def test_depth_nodes_not_across_interfaces():
+    arrs = [np.zeros((3, 10, 4)) for _ in range(5)]
+    g = S.GFStore.from_arrays("t", [8.0, 9.0, 10.0, 11.0, 12.0], 5.0, 1.0, 1.0, arrs, interfaces_km=(10.0,))
+    near = lambda z: [iz for iz, _, _ in g.nodes(z, 6.0)]
+    assert near(9.4) == [1] and near(9.7) == [1] and near(10.0) == [2] and near(10.3) == [2] and near(10.6) == [3]
+    assert [(iz, round(w, 6)) for iz, _, w in g.nodes(9.7, 6.0, "bilinear")] == [(1, 1.0)]
+    assert [(iz, round(w, 6)) for iz, _, w in g.nodes(10.25, 6.0, "bilinear")] == [(2, 0.75), (3, 0.25)]
+    plain = S.GFStore.from_arrays("t", [8.0, 9.0, 10.0, 11.0, 12.0], 5.0, 1.0, 1.0, arrs)
+    assert [iz for iz, _, _ in plain.nodes(9.7, 6.0)] == [2]
+
+
 def test_store_nodes_and_window(stores):
     lh, _, _, _ = stores
     assert lh.nodes(19.0, 12.4) == [(1, 2, 1.0)]

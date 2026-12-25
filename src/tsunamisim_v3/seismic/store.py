@@ -47,6 +47,10 @@ from pathlib import Path
 import numpy as np
 
 N_G = 10                                  # elastic10 components
+# The layer interfaces (km below the sea surface) of the W store's Earth model, ak135-f-average with its 3 km ocean
+# (the stores' config earthmodel_1d): QSSP puts a source at an interface depth in the layer below it, so a point just
+# above an interface must not take that node (``GFStore.nodes``; docs/v3/seismic_likelihood.md, "Store v1.1").
+AK135F_AVERAGE_INTERFACES_KM = (3.0, 3.3, 10.0, 18.0, 80.0)
 WINDOW_VERSION = "seis-pwindow-1"
 EARTH_RADIUS_KM = 6371.0
 KM_PER_DEG = math.pi * EARTH_RADIUS_KM / 180.0
@@ -190,6 +194,7 @@ class GFStore:
     i0: np.ndarray | None = None
     window: PWindow | None = None
     meta: dict = field(default_factory=dict)
+    interfaces_km: tuple = ()                  # the model's layer interfaces: nodes are not taken across them
 
     # ---------------------------------------------------------------- constructors
 
@@ -210,23 +215,26 @@ class GFStore:
             return a
 
         shape = lay["shape"]
+        model = str(idx.get("model", {}).get("name", ""))
+        ifs = tuple(idx.get("model", {}).get("interfaces_km", AK135F_AVERAGE_INTERFACES_KM
+                                             if model.startswith("ak135-f-average") else ()))
         return cls(name=name or idx.get("version", root.name), depths_km=depths, dist0_deg=float(dists[0]),
                    ddist_deg=round(float(dists[1] - dists[0]), 9), n_dist=int(shape[0]),
                    dt=float(lay["time"]["deltat_s"]), n_t=int(lay["time"]["nsamples"]), tables=tables,
-                   t0=float(lay["time"].get("t0_s", 0.0)), window=window,
+                   t0=float(lay["time"].get("t0_s", 0.0)), window=window, interfaces_km=ifs,
                    meta={"root": str(root), "version": idx.get("version"),
                          "files": {f["file"]: f["sha256"] for f in idx.get("files", [])}})
 
     @classmethod
     def from_arrays(cls, name: str, depths_km, dist0_deg: float, ddist_deg: float, dt: float,
                     arrays: list[np.ndarray], t0: float = 0.0, i0: np.ndarray | None = None,
-                    window: PWindow | None = None, n_t: int | None = None) -> GFStore:
+                    window: PWindow | None = None, n_t: int | None = None, interfaces_km=()) -> GFStore:
         """An in-memory store (tests, small cases): arrays[iz] is depth iz's [n_dist, 10, n]."""
         arrs = [np.asarray(a) for a in arrays]
         return cls(name=name, depths_km=np.asarray(depths_km, np.float64), dist0_deg=float(dist0_deg),
                    ddist_deg=float(ddist_deg), n_dist=int(arrs[0].shape[0]), dt=float(dt),
                    n_t=int(n_t if n_t is not None else arrs[0].shape[-1]), tables=lambda iz: arrs[iz], t0=float(t0),
-                   i0=i0, window=window)
+                   i0=i0, window=window, interfaces_km=tuple(interfaces_km))
 
     # ---------------------------------------------------------------- nodes
 
@@ -263,10 +271,34 @@ class GFStore:
             raise ValueError("the store's depths are not regular")
         return float(self.depths_km[0]), float(d[0]) if d.size else 1.0
 
-    def nodes(self, depth_km: float, dist_deg: float, method: str = "nearest") -> list[tuple[int, int, float]]:
-        """[(iz, ix, weight)] of a point (weights sum to 1)."""
+    def _depth_nodes(self, depth_km: float, method: str) -> list[tuple[int, float]]:
+        """Depth nodes and weights, never across a layer interface: a node at depth zn > z whose interval (z, zn]
+        holds an interface is in another layer than the point (QSSP puts a source at an interface in the layer
+        below), so the nearest node falls back to the one above, and an interpolation keeps only the point's side."""
         z0, dz = self.depth_axis()
         zs = self._axis(depth_km, z0, dz, self.n_depth, method)
+        if not self.interfaces_km:
+            return zs
+        z = float(depth_km)
+
+        def across(iz: int) -> bool:
+            zn = float(self.depths_km[iz])
+            return any(z < zi <= zn or zn < zi <= z for zi in self.interfaces_km)
+
+        if method == "nearest":
+            iz = zs[0][0]
+            if across(iz) and iz > 0 and not across(iz - 1):
+                return [(iz - 1, 1.0)]
+            return zs
+        keep = [(iz, w) for iz, w in zs if not across(iz)]
+        if not keep:
+            return zs
+        tot = sum(w for _, w in keep)
+        return [(iz, w / tot) for iz, w in keep]
+
+    def nodes(self, depth_km: float, dist_deg: float, method: str = "nearest") -> list[tuple[int, int, float]]:
+        """[(iz, ix, weight)] of a point (weights sum to 1); depth nodes never across a layer interface."""
+        zs = self._depth_nodes(depth_km, method)
         xs = self._axis(dist_deg, self.dist0_deg, self.ddist_deg, self.n_dist, method)
         return [(iz, ix, wz * wx) for iz, wz in zs for ix, wx in xs]
 
@@ -293,4 +325,4 @@ class GFStore:
         return {"name": self.name, "depths_km": [float(self.depths_km[0]), float(self.depths_km[-1]), self.n_depth],
                 "dist_deg": [self.dist0_deg, self.ddist_deg, self.n_dist], "dt": self.dt, "n_t": self.n_t,
                 "t0": self.t0, "window": None if self.window is None else self.window.to_json(),
-                "meta": self.meta}
+                "interfaces_km": list(self.interfaces_km), "meta": self.meta}
