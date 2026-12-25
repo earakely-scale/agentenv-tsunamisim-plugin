@@ -412,7 +412,7 @@ def synth_event(args):
     if (e / "synth.npz").exists() or not (e / "data.npz").exists():
         return ev["id"], "skip"
     pt = json.loads(Path(ptimes).read_text())
-    gf = S.GFStore.from_dir(store_dir, window=S.PWindow(tp_s=np.asarray(pt["tp_s"])))
+    gf = S.GFStore.from_dir(store_dir, window=S.PWindow(tp_s=np.asarray(pt["tp_s"]), pre_s=60.0, taper_s=20.0))  # as calibrated
     assert gf.dt == 1.0 and gf.t0 == 0.0, "the store's lattice must be 1 s from the origin"
     sel = json.loads((e / "stations.json").read_text())
     sf = read_ffm(e / "src" / "ffm.param")
@@ -768,7 +768,7 @@ def stage_precursor(raw: Path, store_dir: str, ptimes: str):
     from tsunamisim_v3.seismic import store as S
     pt = json.loads(Path(ptimes).read_text())
     tp_tab = np.asarray(pt["tp_s"])
-    gf = S.GFStore.from_dir(store_dir, window=S.PWindow(tp_s=tp_tab))
+    gf = S.GFStore.from_dir(store_dir, window=S.PWindow(tp_s=tp_tab, pre_s=60.0, taper_s=20.0))  # 60 s lead
     m6 = S.fault_m6(0.0, 20.0, 90.0)
     for dep in (10.0, 20.0, 35.0):
         for dist in (5.1, 7.5, 10.0, 15.0, 20.0, 30.0, 60.0):

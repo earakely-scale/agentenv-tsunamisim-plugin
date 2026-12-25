@@ -33,7 +33,10 @@ has its mean over [tP - pre - base, tP - pre) removed and is multiplied by a win
 rises as a raised cosine to 1 at tP - pre + taper; tP is the node's first P arrival in the store's own model. Nothing
 physical arrives before P at 5-90 degrees, so this removes only the numerical part; it also makes every trace exactly
 0 before its window, which the synthesis and the likelihood use to skip work. The generator and the oracle apply the
-same window (``WINDOW_VERSION``).
+same window (``WINDOW_VERSION``). The lead is 10 s with a 5 s taper (decision C2 C): store v1.1 carries a ramp
+before its model's first P (0.56-0.74 of the P minute's rms over [tP - 10, tP - 2) at 5-10 degrees) that real
+records lack, and a shorter lead keeps less of it; the window still starts 60 s after the origin at the nearest
+distance, room for the timing errors (``lik.W_BAND_ERROR``, ``lik.EVENT_ERROR_C5``).
 
 numpy only."""
 
@@ -51,7 +54,7 @@ N_G = 10                                  # elastic10 components
 # (the stores' config earthmodel_1d): QSSP puts a source at an interface depth in the layer below it, so a point just
 # above an interface must not take that node (``GFStore.nodes``; docs/v3/seismic_likelihood.md, "Store v1.1").
 AK135F_AVERAGE_INTERFACES_KM = (3.0, 3.3, 10.0, 18.0, 80.0)
-WINDOW_VERSION = "seis-pwindow-1"
+WINDOW_VERSION = "seis-pwindow-2"          # 2: lead 10 s, taper 5 s (C2 C; 1: 60 s, 20 s)
 EARTH_RADIUS_KM = 6371.0
 KM_PER_DEG = math.pi * EARTH_RADIUS_KM / 180.0
 
@@ -146,8 +149,8 @@ class PWindow:
     """The pre-P window (module docstring): tp_s [n_depth, n_dist] the store model's first P arrival at each node
     (s after the origin)."""
     tp_s: np.ndarray
-    pre_s: float = 60.0
-    taper_s: float = 20.0
+    pre_s: float = 10.0
+    taper_s: float = 5.0
     base_s: float = 20.0
     version: str = WINDOW_VERSION
 
