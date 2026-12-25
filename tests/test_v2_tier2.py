@@ -154,8 +154,84 @@ def test_check_geoclaw_tree(tmp_path, monkeypatch):
     h = hashlib.sha256(b"patched\n").hexdigest()
     with pytest.raises(RuntimeError, match="not the pinned"):
         tier2.check_geoclaw_tree(tmp_path)
-    monkeypatch.setitem(tier2.GEOCLAW_PATCH, "sha256_patched", h)
+    monkeypatch.setitem(tier2.GEOCLAW_BUILDS, h, "5.15.0")
     assert tier2.check_geoclaw_tree(tmp_path) == h
+    assert tier2.geoclaw_build(h) == "5.15.0"
+    assert tier2.geoclaw_build(tier2.GEOCLAW_PATCH["sha256_patched"]) == "5.14.0+topo0save"
+    assert tier2.geoclaw_build(None).startswith("5.14.0 stock")
     monkeypatch.setitem(tier2.GEOCLAW_PATCH, "sha256_upstream", h)
     with pytest.raises(RuntimeError, match="unpatched"):
         tier2.check_geoclaw_tree(tmp_path)
+
+
+def test_tt3_roundtrip_and_coarsen(tmp_path):
+    d = 1.0 / 240.0
+    lon = 140.0 + d / 2 + d * np.arange(16)          # 15" nodes as the ERDDAP patches lie (cell centres)
+    lat = 35.0 + d / 2 + d * np.arange(8)
+    z = np.add.outer(np.arange(8.0), 10.0 * np.arange(16.0)) - 50.0
+    p = tmp_path / "p.tt3"
+    tier2.write_topo_tt3(p, lon, lat, z, fmt="%.3f")
+    lo, la, zz = tier2.read_topo_tt3(p)
+    assert np.allclose(lo, lon) and np.allclose(la, lat) and np.allclose(zz, z)
+    clo, cla, cz = tier2.coarsen_cells(lon, lat, z, 1.0 / 60.0, 110.0, -62.0)
+    assert clo.shape == (4,) and cla.shape == (2,)
+    assert np.allclose(clo, 140.0 + (np.arange(4) + 0.5) / 60.0)
+    assert np.allclose(cla, 35.0 + (np.arange(2) + 0.5) / 60.0)
+    assert np.isclose(cz[0, 0], z[:4, :4].mean()) and np.isclose(cz[1, 3], z[4:8, 12:16].mean())
+
+
+def _pilot_script():
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "scripts" / "v2_tier2_pilot.py"
+    spec = importlib.util.spec_from_file_location("v2_tier2_pilot_t", str(path))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_project_bank_zone_factor_and_sgn(tmp_path):
+    """The bank projection: the reference zone's curve, another zone scaled by its runs over the curve, SGN priced by
+    the SGN / SWE ratio of the same episode."""
+    import argparse
+    import json
+
+    P = _pilot_script()
+    ok = {"notes": {"returncode": 0, "complete": True}}
+
+    def row(case, season, index, mw, core_h, bouss=False):
+        return {"case": case, "kind": "episode", "mw": mw, "bouss": bouss, "season": season, "index": index,
+                "hours": 33.0, "kinematic": False, "geoclaw_build": "5.15.0", "cost": {**ok, "core_h": core_h}}
+
+    rep = {"cases": [row("b_1", "ref", 1, 7.6, 10.0), row("b_2", "ref", 2, 8.6, 40.0),
+                     row("b_3", "oth", 3, 7.6, 20.0), row("b_4", "oth", 4, 8.6, 80.0),
+                     row("b_1_sgn", "ref", 1, 7.6, 30.0, bouss=True),
+                     {**row("b_5", "ref", 5, 8.0, 99.0), "geoclaw_build": "5.14.0+topo0save"}]}
+    (tmp_path / "r.json").write_text(json.dumps(rep))
+    for s in ("ref", "oth"):
+        eps = [{"index": i, "mw": 7.6 if i % 2 else 8.6} for i in range(10)]
+        (tmp_path / f"{s}.json").write_text(json.dumps({"season": s, "episodes": eps}))
+    a = argparse.Namespace(reports=[str(tmp_path / "r.json")], bank_episodes=[str(tmp_path / f"{s}.json")
+                           for s in ("ref", "oth")], ref_season="ref", per_zone=[4], sgn_share=[0.0, 0.5],
+                           out=str(tmp_path / "p.json"))
+    P.cmd_project(a)
+    out = json.loads((tmp_path / "p.json").read_text())
+    assert out["zone_factor"] == pytest.approx({"ref": 1.0, "oth": 2.0})
+    assert out["sgn_over_swe"] == pytest.approx(3.0)
+    o = out["options"]["n4_sgn0"]
+    assert o["zones"]["ref"]["core_h"] == pytest.approx(2 * 10.0 + 2 * 40.0)
+    assert o["zones"]["oth"]["core_h"] == pytest.approx(2 * (2 * 10.0 + 2 * 40.0))
+    assert out["options"]["n4_sgn0.5"]["core_h"] == pytest.approx(o["core_h"] * 2.0)
+
+
+def test_run_complete_needs_the_end_time():
+    """AMRClaw stops with status 0 on 'free list full': only reaching the end time counts as complete."""
+    log = (" AMRCLAW: level  1  CFL = .750E+00  dt = 0.5888E+02  final t = 0.497647E+05\n"
+           " AMRCLAW: level  1  CFL = .750E+00  dt = 0.5888E+02  final t = 0.498825E+05\n  free list full with  5000 items\n")
+    assert tier2.last_sim_time(log) == pytest.approx(49882.5)
+    assert not tier2.run_complete(log, 34.3, 0)
+    done = log + " AMRCLAW: level  1  CFL = .750E+00  dt = 0.4E+02  final t = 0.123480E+06\n"
+    assert tier2.run_complete(done, 34.3, 0)
+    assert not tier2.run_complete(done, 34.3, 1)
+    assert tier2.last_sim_time("no steps") is None

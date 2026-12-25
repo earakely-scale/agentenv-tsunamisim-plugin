@@ -2,7 +2,7 @@
 """Tier-2 pilot (docs/v2/tier2.md, "Pilot"): Tier-1 episodes re-run nonlinearly with GeoClaw, their cost measured and
 their gauges compared with the linear truth.
 
-Stages (each idempotent; run on a box with Clawpack 5.14.0 at $CLAW and, for SGN, PETSc):
+Stages (each idempotent; run on a box with Clawpack 5.15.0 at $CLAW and, for SGN, PETSc):
 
   topo      raw/v2/tier2/topo/: the 4' Tier-1 grid as GeoClaw nodes (base_pacific_4m.tt3) and a 15" ETOPO 2022 patch
             around every tide gauge (ERDDAP, the build User-Agent); each gauge's read position on its patch ->
@@ -15,8 +15,13 @@ Stages (each idempotent; run on a box with Clawpack 5.14.0 at $CLAW and, for SGN
   collect   the gauge files -> series.npz (eta on the 1-min lattice 0..hours for every receiver; DARTs also 15 s).
   compare   the linear Tier-1 series of the same source (the zone's packed store; an FFM case runs the 4' linear
             solver) against the nonlinear series -> compare.json.
+  topo1m    each unscored gauge's 1' read node (the bank reads them at 1') -> data/v2/tier2/gauges_1m.json.
   report    every case's cost and comparison -> runs/v2/tier2/pilot/report.json, with the cost projection.
-  episodes  (local) a season manifest -> the seed-free episode list the other stages read.
+  project   the boxes' report.json files -> the gate bank's cost per zone, episodes per zone and SGN share.
+  episodes  a season manifest -> the seed-free episode list the other stages read.
+
+  --bank (case) applies the bank configuration BANK_2M (docs/v2/tier2.md, "The 2' bank") and the episode's run
+  length.
 
 Usage (box):
   python -I scripts/v2_tier2_pilot.py topo
@@ -25,11 +30,13 @@ Usage (box):
   python -I scripts/v2_tier2_pilot.py collect --name m2r2_e0003
   python -I scripts/v2_tier2_pilot.py compare --name m2r2_e0003 --store greens.npz
   python -I scripts/v2_tier2_pilot.py report
+  python -I scripts/v2_tier2_pilot.py project --reports r1.json r2.json --bank-episodes m2r2.json ... --out p.json
 """
 
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import hashlib
 import json
 import math
@@ -55,9 +62,17 @@ ERDDAP = "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s"
 TOPO = ROOT / "raw" / "v2" / "tier2" / "topo"
 PILOT = ROOT / "runs" / "v2" / "tier2" / "pilot"
 GAUGES_FINE = ROOT / "data" / "v2" / "tier2" / "gauges_fine.json"
+GAUGES_1M = ROOT / "data" / "v2" / "tier2" / "gauges_1m.json"
+ZONES_V1 = ROOT / "data" / "v1" / "zones.json"
 RECEIVERS = ROOT / "data" / "v2" / "greens" / "receivers_pacific_4m.json"
 GRID = ROOT / "raw" / "v2" / "grids" / "pacific_4m.npz"
 PILOT_SEED = 20261224              # the pilot's kinematic draws (published; not a season seed)
+HORIZON_H = 24.0                   # the session's fixed horizon (tsunamisim_core.session: origin + 24 h)
+RUN_PAD_H = 0.25
+# The bank's configuration (decisions T2-1, T2-7 B; docs/v2/tier2.md): level 2 at 2' (20' -> 2' -> 1' -> 15"), zone
+# points read like tide gauges, gauges no zone scores stopped at 1' in a +-0.25 deg box, and each episode run only
+# as long as its horizon and truth windows need (``episode_hours``).
+BANK_2M = {"ratios": (10, 2, 4), "zone_read": "fine", "unscored_max_level": 3, "unscored_l3_half_deg": 0.25}
 PATCH_HALF_DEG = 1.0
 N15 = 240
 
@@ -72,6 +87,18 @@ def sha256(p: Path) -> str:
 
 def receivers() -> list[dict]:
     return json.loads(RECEIVERS.read_text())["receivers"]
+
+
+def scored_gauges() -> set[str]:
+    """The tide gauges a zone scores: each zone's first gauge when the store has it (``catalogue.zone_table``). In
+    every V2 season all 46 zones score a gauge, so no zone point is ever a truth station."""
+    gids = {r["id"] for r in receivers() if r["kind"] == "gauge"}
+    out = set()
+    for z in json.loads(ZONES_V1.read_text()):
+        g = str(z["gauges"][0]) if z.get("gauges") else None
+        if g is not None and g in gids:
+            out.add(g)
+    return out
 
 
 # ------------------------------------------------------------------ topo
@@ -160,6 +187,31 @@ def cmd_topo(a) -> None:
     print("wrote", GAUGES_FINE)
 
 
+def cmd_topo1m(a) -> None:
+    """Where each tide gauge is read when its grid stops at 1' (level 3 of the 2' configuration; the bank's saving at
+    gauges no zone scores): the nearest 1' cell, as GeoClaw averages the 15" patch over it, that is ocean-connected
+    within the patch and at least --min-depth deep -> data/v2/tier2/gauges_1m.json."""
+    fine = json.loads(GAUGES_FINE.read_text())
+    scored = scored_gauges()
+    cfg = tier2.RunConfig()
+    rows = []
+    for g in fine["gauges"]:
+        tt3 = TOPO / g["patch"]
+        if sha256(tt3) != g["patch_sha256"]:
+            raise SystemExit(f"{tt3}: sha256 differs from gauges_fine.json")
+        lon, lat, z = tier2.read_topo_tt3(tt3)
+        lo, la, zc = tier2.coarsen_cells(lon, lat, z, 1.0 / 60.0, cfg.lon_w, cfg.lat_s)
+        pl = tier2.place_fine(lo, la, zc, g["lat"], g["lon"], a.min_depth)
+        rows.append({"id": g["id"], "scored": g["id"] in scored, "node_1m": pl})
+        print(g["id"], "scored" if g["id"] in scored else "observed only", json.dumps(pl), flush=True)
+    out = {"schema": "tsunamisim-v2-tier2-gauges-1m/1", "version": tier2.TIER2_VERSION,
+           "rule": f"nearest 1' cell (lattice from {cfg.lon_w} E, {cfg.lat_s} N; the mean of the 15\" patch nodes "
+                   f"inside it) that is ocean-connected within the patch and at least {a.min_depth} m deep",
+           "patches": "data/v2/tier2/gauges_fine.json", "gauges": rows}
+    tier2.dump(GAUGES_1M, out)
+    print("wrote", GAUGES_1M)
+
+
 # ------------------------------------------------------------------ case
 
 def cmd_episodes(a) -> None:
@@ -184,18 +236,58 @@ def _episode_row(episodes: Path, index: int) -> dict:
     raise KeyError(index)
 
 
+def _coarse_gauges(cfg: tier2.RunConfig) -> dict[str, dict]:
+    """Tide gauges that stop at 1' in this configuration (unscored_max_level 3): id -> their 1' read node."""
+    if cfg.unscored_max_level >= 4 or cfg.max_levels < 4:
+        return {}
+    scored = scored_gauges()
+    out = {}
+    for g in json.loads(GAUGES_1M.read_text())["gauges"]:
+        if g["id"] in scored:
+            continue
+        if not g["node_1m"].get("ok"):
+            raise SystemExit(f"{g['id']}: no 1' ocean cell in its patch; refine it like a scored gauge")
+        out[g["id"]] = g["node_1m"]
+    return out
+
+
+def _zone_gauge(r: dict, fine: dict) -> str:
+    """The tide gauge a zone point coincides with (every V1 zone point is its first gauge's position)."""
+    best, gid = 1e9, None
+    for k, g in fine.items():
+        d = float(faults.gc_km(float(r["lat"]), float(r["lon"]) % 360.0, float(g["lat"]), float(g["lon"]) % 360.0))
+        if d < best:
+            best, gid = d, k
+    if best > 0.1:
+        raise SystemExit(f"{r['id']}: no tide gauge at its position (nearest {gid}, {best:.2f} km); "
+                         f"zone_read 'fine' needs one")
+    return gid
+
+
 def _gauge_list(cfg: tier2.RunConfig) -> tuple[list[list], list[dict]]:
-    """GeoClaw gauges: every receiver of the Tier-1 store (DARTs and zone points at their positions; tide gauges at
-    their fine read positions), numbered 1.. in the receivers file's order."""
+    """GeoClaw gauges: every receiver of the Tier-1 store (DARTs at their positions; tide gauges at their fine read
+    positions, or their 1' node where the configuration stops them at 1'; zone points per ``cfg.zone_read``),
+    numbered 1.. in the receivers file's order."""
     fine = {g["id"]: g for g in json.loads(GAUGES_FINE.read_text())["gauges"]}
+    coarse = _coarse_gauges(cfg)
     grid = load_grid(GRID) if cfg.zone_read == "cell" else None
     gauges, recs = [], []
     for n, r in enumerate(receivers(), start=1):
         lat, lon = float(r["lat"]), float(r["lon"]) % 360.0
         moved, read_at = None, "position"
-        if r["kind"] == "gauge" and fine.get(r["id"], {}).get("fine", {}).get("ok"):
+        if r["kind"] == "gauge" and r["id"] in coarse:
+            f = coarse[r["id"]]
+            lat, lon, moved, read_at = f["lat"], f["lon"] % 360.0, f, "1' node (observed only)"
+        elif r["kind"] == "gauge" and fine.get(r["id"], {}).get("fine", {}).get("ok"):
             f = fine[r["id"]]["fine"]
             lat, lon, moved, read_at = f["lat"], f["lon"] % 360.0, f, "fine node"
+        elif r["kind"] == "zone" and cfg.zone_read == "fine":    # like a tide gauge: its gauge's 15" node
+            gid = _zone_gauge(r, fine)
+            f = coarse.get(gid) or fine[gid]["fine"]
+            if not f.get("ok"):
+                raise SystemExit(f"{r['id']}: its gauge {gid} has no fine node")
+            lat, lon, moved = f["lat"], f["lon"] % 360.0, f
+            read_at = ("1' node of " if gid in coarse else "fine node of ") + gid
         elif r["kind"] == "zone" and grid is not None:      # the store's own 4' cell (ocean-connected, wet)
             lat, lon, read_at = grid.lat0 + grid.d * int(r["j"]), (grid.lon0 + grid.d * int(r["i"])) % 360.0, "tier1 cell"
         gauges.append([n, lon, lat, 0.0, 1e10])
@@ -291,7 +383,15 @@ def write_rundata(out: Path, cfg: tier2.RunConfig, dtopo: Path, src_box: tuple, 
 
     region("domain", cfg.domain_minlevel, min(2, cfg.max_levels), 0.0, 1e10, (cfg.lon_w, cfg.lon_e, cfg.lat_s, cfg.lat_n))
     region("source", 2, 2, 0.0, t_src_end + 600.0, src_box)
+    coarse = _coarse_gauges(cfg)
     for g in fine:
+        if g["id"] in coarse:          # observed only: 1' at most, in a smaller box around its 1' node
+            f = coarse[g["id"]]
+            lo, la = f["lon"] % 360.0, f["lat"]
+            c = max(0.2, math.cos(math.radians(la)))
+            h = cfg.unscored_l3_half_deg
+            region(f"l3_{g['id']}", 1, 3, 0.0, 1e10, (lo - h / c, lo + h / c, la - h, la + h))
+            continue
         f = g["fine"]
         if not f.get("ok"):
             continue
@@ -332,10 +432,28 @@ def write_rundata(out: Path, cfg: tier2.RunConfig, dtopo: Path, src_box: tuple, 
     return recs
 
 
+def episode_hours(hypo: list, mw: float, cfg: tier2.RunConfig) -> tuple[float, dict]:
+    """How long an episode's run must be: to the session's horizon (origin + 24 h) and to the end of every zone's truth
+    window (``catalogue.truth_record``: ETA - 30 min + 12 h, plus the despiker's 7 samples), with RUN_PAD_H after,
+    rounded up to 0.1 h; never longer than the store (cfg.hours)."""
+    from tsunamisim_v2 import catalogue as C
+
+    zones = C.zone_table(C.receiver_ids(receivers()))
+    etas = C.zone_etas(float(hypo[0]), float(hypo[1]), float(mw), zones)
+    need = max(HORIZON_H, (float(etas.max()) - 1800.0 + 12 * 3600.0 + 7 * 60.0) / 3600.0) + RUN_PAD_H
+    h = min(cfg.hours, math.ceil(need * 10.0 - 1e-9) / 10.0)
+    return h, {"eta_max_h": round(float(etas.max()) / 3600.0, 3), "need_h": round(need, 3), "hours": h,
+               "rule": "max(horizon 24 h, max zone ETA - 0.5 h + 12 h + 7 min) + 0.25 h, rounded up, <= the store"}
+
+
 def cmd_case(a) -> None:
-    cfg = tier2.RunConfig(bouss=a.bouss, hours=a.hours, max_levels=a.max_levels, wave_tol_m=a.wave_tol,
-                          domain_minlevel=a.domain_minlevel, zone_read=a.zone_read,
-                          **({"ratios": tuple(int(x) for x in a.ratios.split(","))} if a.ratios else {}))
+    kw = {"bouss": a.bouss, "hours": a.hours, "max_levels": a.max_levels, "wave_tol_m": a.wave_tol,
+          "domain_minlevel": a.domain_minlevel, "zone_read": a.zone_read}
+    if a.ratios:
+        kw["ratios"] = tuple(int(x) for x in a.ratios.split(","))
+    if a.bank:
+        kw.update(BANK_2M)
+    cfg = tier2.RunConfig(**kw)
     d = PILOT / a.name
     d.mkdir(parents=True, exist_ok=True)
     case = {"name": a.name, "version": tier2.TIER2_VERSION, "geoclaw": tier2.GEOCLAW, "config": cfg.to_json()}
@@ -376,6 +494,10 @@ def cmd_case(a) -> None:
                     "hypo_depth_km": hypo[2]}
             onsets = kinematic.unit_onsets_s(basis, scen, kin)
             rise = kin.rise_s
+        if a.bank:
+            hrs, why = episode_hours(hypo, ep["mw"], cfg)
+            cfg = dataclasses.replace(cfg, hours=hrs)
+            case.update({"config": cfg.to_json(), "run_length": why})
         case.update({"kind": "episode", **ep, "catalogue": Path(a.catalogue).name, "basis": a.basis,
                      "n_units": len(units), "hypo_unit": hu, "units": [int(u) for u in units],
                      "slip_m": [float(s) for s in slip],
@@ -420,17 +542,21 @@ def cmd_run(a) -> None:
         p = subprocess.run(cmd, check=False, cwd=out, env=env, stdout=log, stderr=subprocess.STDOUT)
     wall = time.time() - t0
     ru = resource.getrusage(resource.RUSAGE_CHILDREN)
+    log_text = (d / "run.log").read_text(errors="replace")
     rec = tier2.CostRecord(case=a.name, mw=float(case["mw"]), threads=a.threads * (a.mpi if bouss else 1),
                            wall_s=wall, cpu_s=ru.ru_utime + ru.ru_stime, max_rss_mb=ru.ru_maxrss / 1024.0,
                            sim_hours=case["config"]["hours"],
                            notes={"returncode": p.returncode, "bouss": bouss, "omp_threads": a.threads,
                                   "exe_sha256": sha256(exe), "topo_module_sha256": topo_sha,
                                   "mpi": a.mpi if bouss else 0, "host_cpus": os.cpu_count(),
-                                  "timing": tier2.parse_timing((d / "run.log").read_text(errors="replace"))})
+                                  "timing": tier2.parse_timing(log_text),
+                                  "final_t_s": tier2.last_sim_time(log_text),
+                                  "complete": tier2.run_complete(log_text, case["config"]["hours"], p.returncode)})
     tier2.dump(d / "cost.json", rec.to_json())
     print(json.dumps(rec.to_json()))
-    if p.returncode != 0:
-        raise SystemExit(f"xgeoclaw returned {p.returncode}; see {d / 'run.log'}")
+    if p.returncode != 0 or not rec.notes["complete"]:
+        raise SystemExit(f"xgeoclaw returned {p.returncode}, last t {rec.notes['final_t_s']} of "
+                         f"{case['config']['hours'] * 3600:.0f} s; see {d / 'run.log'}")
 
 
 # ------------------------------------------------------------------ collect
@@ -600,12 +726,18 @@ def cmd_report(a) -> None:
         c = json.loads((d / "cost.json").read_text())
         cmp_ = json.loads((d / "compare.json").read_text()) if (d / "compare.json").exists() else {}
         case = json.loads((d / "case.json").read_text())
-        if "timing" not in c.get("notes", {}) and (d / "run.log").exists():
-            c.setdefault("notes", {})["timing"] = tier2.parse_timing((d / "run.log").read_text(errors="replace"))
-        patched = c.get("notes", {}).get("topo_module_sha256") == tier2.GEOCLAW_PATCH["sha256_patched"]
+        if (d / "run.log").exists():
+            log_text = (d / "run.log").read_text(errors="replace")
+            nt = c.setdefault("notes", {})
+            if "timing" not in nt:
+                nt["timing"] = tier2.parse_timing(log_text)
+            if "complete" not in nt:      # runs made before the check
+                nt["final_t_s"] = tier2.last_sim_time(log_text)
+                nt["complete"] = tier2.run_complete(log_text, case["config"]["hours"], nt.get("returncode", 1))
         rows.append({"case": d.name, "kind": case["kind"], "mw": case["mw"], "bouss": case["config"]["bouss"],
+                     "season": case.get("season"), "index": case.get("index"), "hours": case["config"]["hours"],
                      "kinematic": bool(case.get("kinematics")), "cost": c,
-                     "geoclaw_build": "5.14.0+topo0save" if patched else "5.14.0 stock (uplift misapplied)",
+                     "geoclaw_build": tier2.geoclaw_build(c.get("notes", {}).get("topo_module_sha256")),
                      **{k: v for k, v in cmp_.items() if k != "per_receiver"}})
     out = {"version": tier2.TIER2_VERSION, "cases": rows}
     for key, want in (("projection_swe", "5.14.0+topo0save"), ("projection_swe_stock_build", "5.14.0 stock")):
@@ -615,14 +747,103 @@ def cmd_report(a) -> None:
         if a.episodes and len(eps) >= 2:
             mws = np.array([float(e["mw"]) for e in json.loads(Path(a.episodes).read_text())["episodes"]])
             out[key] = {**tier2.project_cost(eps, mws, n_episodes=mws.size), "from": sorted(eps)}
+    # the 2' bank configuration (BANK_2M; cases named b_*): SWE episodes' core-hours against Mw, projected over each
+    # season's magnitudes (--bank-episodes, seed-free episode lists) for --per-zone episodes of each
+    bank = [(r["mw"], r["cost"]["core_h"]) for r in rows
+            if r["case"].startswith("b_") and r["kind"] == "episode" and not r["bouss"] and not r["kinematic"]
+            and r["geoclaw_build"] == "5.15.0" and r["cost"].get("notes", {}).get("returncode") == 0
+            and r["cost"]["notes"].get("complete")]
+    if a.bank_episodes and len(bank) >= 2:
+        per_zone = {}
+        for f in a.bank_episodes:
+            d = json.loads(Path(f).read_text())
+            mws = np.array([float(e["mw"]) for e in d["episodes"]])
+            per_zone[d["season"]] = tier2.project_cost(bank, mws, n_episodes=a.per_zone)
+        tot = sum(v["box_hours"] for v in per_zone.values())
+        out["projection_bank"] = {"from": sorted(bank), "per_zone_episodes": a.per_zone, "zones": per_zone,
+                                  "box_hours": tot, "usd": tot * 2.86,
+                                  "note": "Kuril-Kamchatka episodes' cost against Mw applied to every zone's magnitudes"}
     tier2.dump(PILOT / "report.json", out)
     print(json.dumps(out.get("projection_swe"), indent=1))
+    print(json.dumps(out.get("projection_bank"), indent=1))
+
+
+def _bank_rows(reports: list[str]) -> list[dict]:
+    """The bank configuration's complete runs (cases b_*, Clawpack 5.15.0, return code 0) from several boxes'
+    report.json files."""
+    out = []
+    for f in reports:
+        for r in json.loads(Path(f).read_text())["cases"]:
+            if (r["case"].startswith("b_") and r["kind"] == "episode" and not r["kinematic"]
+                    and r["geoclaw_build"] == "5.15.0" and r["cost"].get("notes", {}).get("returncode") == 0
+                    and r["cost"]["notes"].get("complete")):
+                out.append(r)
+    return out
+
+
+def cmd_project(a) -> None:
+    """The gate bank's cost from the measured bank runs of every box (decision T2-1 C): core-hours against Mw from the
+    reference zone's SWE runs (log-linear, constant beyond them); each other zone scaled by the geometric mean of its
+    own runs over that curve at their magnitudes; SGN episodes priced at the measured SGN / SWE ratio of the same
+    episode. Per zone, the first --per-zone episodes' magnitudes of its season (seed-free lists)."""
+    rows = _bank_rows(a.reports)
+    swe = [r for r in rows if not r["bouss"]]
+    ref = sorted((r["mw"], r["cost"]["core_h"]) for r in swe if r["season"] == a.ref_season)
+    if len(ref) < 2:
+        raise SystemExit(f"need at least two SWE bank runs of {a.ref_season}")
+    m, lc = np.array([x[0] for x in ref]), np.log([x[1] for x in ref])
+
+    def curve(mw):
+        return np.exp(np.interp(np.asarray(mw, dtype=np.float64), m, lc))
+
+    zone_factor, zone_runs = {}, {}
+    for r in swe:
+        zone_runs.setdefault(r["season"], []).append(
+            {"case": r["case"], "mw": r["mw"], "hours": r["hours"], "core_h": r["cost"]["core_h"],
+             "over_ref_curve": r["cost"]["core_h"] / float(curve(r["mw"]))})
+    for z, rs in zone_runs.items():
+        zone_factor[z] = 1.0 if z == a.ref_season else float(np.exp(np.mean([np.log(x["over_ref_curve"]) for x in rs])))
+    sgn = {}
+    for r in rows:
+        if r["bouss"]:
+            twin = next((x for x in swe if x["season"] == r["season"] and x.get("index") == r.get("index")), None)
+            sgn[r["case"]] = {"mw": r["mw"], "core_h": r["cost"]["core_h"],
+                              "swe_twin": twin["case"] if twin else None,
+                              "ratio": r["cost"]["core_h"] / twin["cost"]["core_h"] if twin else None}
+    ratios = [v["ratio"] for v in sgn.values() if v["ratio"]]
+    sgn_ratio = float(np.mean(ratios)) if ratios else None
+    out = {"version": tier2.TIER2_VERSION, "ref_season": a.ref_season, "ref_curve": ref, "zone_runs": zone_runs,
+           "zone_factor": zone_factor, "sgn": sgn, "sgn_over_swe": sgn_ratio, "box_cores": 32, "box_usd_h": 2.86,
+           "options": {}}
+    lists = {json.loads(Path(f).read_text())["season"]: json.loads(Path(f).read_text()) for f in a.bank_episodes}
+    for n in a.per_zone:
+        for share in a.sgn_share:
+            if share > 0 and sgn_ratio is None:
+                continue
+            zs, tot = {}, 0.0
+            for z, d in lists.items():
+                eps = sorted(d["episodes"], key=lambda e: e["index"])[:n]
+                f = zone_factor.get(z)
+                if f is None:
+                    raise SystemExit(f"no bank run of {z}: its zone factor is unmeasured")
+                ch = curve([e["mw"] for e in eps]) * f
+                core_h = float(ch.sum()) * (1.0 + share * ((sgn_ratio or 1.0) - 1.0))
+                zs[z] = {"episodes": len(eps), "core_h": core_h, "core_h_per_episode": core_h / len(eps)}
+                tot += core_h
+            out["options"][f"n{n}_sgn{share:g}"] = {"per_zone": n, "sgn_share": share, "zones": zs, "core_h": tot,
+                                                    "box_hours": tot / 32, "usd": tot / 32 * 2.86}
+    tier2.dump(Path(a.out), out)
+    print("zone factors", {z: round(v, 3) for z, v in zone_factor.items()}, "SGN/SWE", sgn_ratio)
+    for k, v in out["options"].items():
+        print(f"{k}: {v['core_h']:.0f} core-h, {v['box_hours']:.0f} box-h, ${v['usd']:.0f}")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("topo")
+    p.add_argument("--min-depth", type=float, default=tier2.RunConfig.min_gauge_depth_m)
+    p = sub.add_parser("topo1m")
     p.add_argument("--min-depth", type=float, default=tier2.RunConfig.min_gauge_depth_m)
     p = sub.add_parser("case")
     p.add_argument("--name", required=True)
@@ -638,8 +859,9 @@ def main() -> None:
     p.add_argument("--max-levels", type=int, default=4)
     p.add_argument("--wave-tol", type=float, default=0.001)
     p.add_argument("--domain-minlevel", type=int, default=1)
-    p.add_argument("--zone-read", choices=("cell", "point"), default="cell")
+    p.add_argument("--zone-read", choices=("fine", "cell", "point"), default="fine")
     p.add_argument("--ratios", default="", help="refinement ratios, e.g. 10 for a 2' level 2 (default 5,4,4)")
+    p.add_argument("--bank", action="store_true", help="the bank's configuration (BANK_2M) and run length")
     p = sub.add_parser("run")
     p.add_argument("--name", required=True)
     p.add_argument("--threads", type=int, default=8)
@@ -655,13 +877,22 @@ def main() -> None:
     p.add_argument("--threads", type=int, default=8)
     p = sub.add_parser("report")
     p.add_argument("--episodes")
+    p.add_argument("--bank-episodes", nargs="*", default=[], help="seed-free episode lists, one per zone's season")
+    p.add_argument("--per-zone", type=int, default=100, help="the gate bank's episodes per zone")
+    p = sub.add_parser("project")
+    p.add_argument("--reports", nargs="+", required=True, help="report.json of each box")
+    p.add_argument("--bank-episodes", nargs="+", required=True, help="seed-free episode lists, one per zone's season")
+    p.add_argument("--ref-season", default="m2r2")
+    p.add_argument("--per-zone", type=int, nargs="+", default=[75, 160, 200])
+    p.add_argument("--sgn-share", type=float, nargs="+", default=[0.0])
+    p.add_argument("--out", required=True)
     p = sub.add_parser("episodes")
     p.add_argument("--manifest", required=True)
     p.add_argument("--season", required=True)
     p.add_argument("--out", required=True)
     a = ap.parse_args()
-    {"topo": cmd_topo, "case": cmd_case, "run": cmd_run, "collect": cmd_collect, "compare": cmd_compare,
-     "linear": cmd_linear, "report": cmd_report, "episodes": cmd_episodes}[a.cmd](a)
+    {"topo": cmd_topo, "topo1m": cmd_topo1m, "case": cmd_case, "run": cmd_run, "collect": cmd_collect, "compare": cmd_compare,
+     "linear": cmd_linear, "report": cmd_report, "project": cmd_project, "episodes": cmd_episodes}[a.cmd](a)
 
 
 if __name__ == "__main__":
