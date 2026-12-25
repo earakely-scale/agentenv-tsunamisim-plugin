@@ -4,7 +4,9 @@ Status: built on branch `v3-behaviour`, 2026-12-23 and 24. The behaviour track s
 reported next to V1's scorer (v1c-1), never instead of it. HO-1 run 0 failed on S2 and stays on record. On 2026-12-24
 the maintainer decided the open decisions (listed at the end): the model was changed for the monotonicity failure
 (B2: evacuees stay away while their warning is in force; US zones keep V1's inputs), refitted on the tuning data
-only, and every gate rerun; then HO-2 (`docs/v3/ho2.md`) was re-frozen, committed and pushed, and run once.
+only, and every gate rerun; then HO-2 (`docs/v3/ho2.md`) was re-frozen, committed and pushed, and run once:
+**HO-2 run 0 failed** (S1 evacuated 26.6% against 34.3%, S3 within 10 minutes 65.1% against 54.9%; S2 and S4 within
+their bars). It stays on record; nothing was refitted afterwards.
 
 | Piece | Module | Version | Gate | Result |
 |---|---|---|---|---|
@@ -13,8 +15,8 @@ only, and every gate rerun; then HO-2 (`docs/v3/ho2.md`) was re-frozen, committe
 | M2 exposure and covariates | `exposure.py`, `geo.py` | v3e-1 | population totals against the census | **FAIL** on (2): Saitama +1.14%, Nara -1.04%; (1) and (3) pass exactly. Accepted by the maintainer with its cause recorded (B3 A, 2026-12-24) |
 | M2 roads | `roads.py` | v3e-1 | queue against tuning congestion (no SUMO until V3.1; B4 A) | pass (sanriku2026 50.4% vs 51%, Shingu 7.2% vs 3.2%) |
 | M2 CTM queue | `behaviour.py` | v3b-1 | (with the queue gate) | built |
-| M3 cost | `cost.py`, `gates.py` | v3c-1 | v1fixed reproduces v1c-1 exactly; monotonicity | after the B2 fix: exactness **pass** (203 episodes, 0 differ); monotonicity **pass** (0 of 1,782 chains). Before it: monotonicity **FAIL** (10 of 1,782 chains, US zones only), kept on record |
-| HO-2 | `ho2.py` | protocol | committed before any run | re-frozen 2026-12-24 on the refit, committed and pushed; run once (result in `docs/v3/ho2.md`) |
+| M3 cost | `cost.py`, `gates.py` | v3c-1 | v1fixed reproduces v1c-1 exactly; monotonicity | after the B2 fix: exactness **pass** (203 episodes, 0 differ); monotonicity **pass** (0 of 1,782 chains violate; JP under model B, US on V1's inputs). Before it: monotonicity **FAIL** (10 of 1,782 chains, US zones only), kept on record |
+| HO-2 | `ho2.py` | protocol | all four statistics within their bars, run once | run 0 (2026-12-24, re-frozen protocol at `ac0cada6`): **FAIL** on S1 (-7.75 pts, bar 7) and S3 (+10.15 pts, bar 10); S2 (-7.03) and S4 (-1.34) pass |
 
 Model versions: v3b-0 is HO-1's model (unchanged; its outputs are pinned by a digest test). v3b-1 adds M1 (public
 products per national grammar, municipal orders by level with receipt, issue and lifting lags, two strata), M2 (a
@@ -234,6 +236,15 @@ zone.
    The gate was reported as failed and not loosened; the maintainer chose to change the model (B2: B). The fix
    addresses (2) in the model and (1) by keeping US zones on V1's inputs until HDOT's data calibrates the load.
 
+   **US sensitivity (not the gate):** the same chains with US zones under model B too (`--b-regions JP,US
+   --skip-exactness`, refit parameters; `data/v3/m3_gates_us_sensitivity.json`): earlier 0 of 594 and no premature
+   cancellation 0 of 594, but higher 5 of 594 (largest step 0.174 de), all at minute 30 in Hilo, Kahului and Pago
+   Pago under Tohoku 2011 and Kamchatka 2025: a major warning, which also evacuates the extreme zone, leaves more of
+   the standard zone exposed than a warning. The warning-hold rule removed mechanism (2); this is mechanism (1): with
+   the US load at JP's (x1), the Kahului (Kamchatka) and Hilo (Tohoku) chains are monotone (0.0004, 0.2845, 4.08,
+   4.24 de and 0.0001, 0.0421, 0.71, 0.73 de; `mono_us_check.py` in the build notes). US zones can return to model B
+   only once the load is calibrated and this sensitivity passes.
+
 **The track next to V1** (all 29 events of data/v1 under the operator's products; final v3b-1 after the B2 fix, parameters `39616c298bfa`, the version frozen for HO-2; attainable normalisation, covariates on, JP zones under model B and US zones on V1's inputs; events where either cost is at least 1 de):
 
 | Event | V1 C (de) | V1 idle | Track C | Track miss | Track burden | Track idle | Queue vehicle-hours |
@@ -257,6 +268,23 @@ zone.
 All 29 events: V1 539.3 de, track 439.9 de (before the B2 fix: 446.9 de). The track's "burden" column is its false-alarm term: model B's evacuation burden in JP zones and V1's false-alarm cost elsewhere.
 
 The track is below V1 on the two largest events (Tohoku 2011: 116.6 against 204.1; Kamchatka 2025: 140.4 against 156.6). What the B2 fix changed, by rerunning four events with each part switched separately (`track_decomp.py` in the build notes): with US zones on V1's inputs the US burden falls (Tohoku 22.4 to 8.6 de, Kamchatka 22.5 to 7.1, Haida Gwaii 24.4 to 6.7, Maule 25.4 to 15.2), since V1 charges a US false alarm without the x11.5 shadow ratio; with the warning-hold rule JP evacuees stay away while a needless JP warning is in force, so the JP burden rises where JP warnings were long and needless (Kamchatka 16.2 to 71.9 de, Maule 3.0 to 11.6, Tohoku 0.3 to 1.8). The JP misses barely move (Tohoku 80.90 to 80.93). These are descriptive: the track is secondary and has no gate of its own against V1.
+
+## HO-2 run 0
+
+Run once on 2026-12-24 with the maintainer's go, on the refit v3b-1 (`39616c298bfa`), at the commit that re-froze the
+protocol (`ac0cada6`); the full record is in `docs/v3/ho2.md` ("Run 0") and `data/v3/heldout/ho2/run0.json`.
+
+| | Model | Observed | Model - observed | Bar | Result |
+|---|---|---|---|---|---|
+| S1 evacuated | 26.59% | 34.34% (114 / 332) | -7.75 | 7 | **FAIL** |
+| S2 car, of evacuees | 71.04% | 78.07% (89 / 114) | -7.03 | 10 | pass |
+| S3 within 10 minutes, of evacuees who recalled | 65.09% | 54.95% (50 / 91) | +10.15 | 10 | **FAIL** |
+| S4 congestion, of evacuees | 37.25% | 38.60% (44 / 114) | -1.34 | 10 | pass |
+
+HO-2 fails. S1's miss is 3.0 sampling SEs and S3's 1.9. Every seed of the spread and every no-refit variant also
+fails; v3b-0 misses the same two statistics. The queue's congestion share (S4) transfers within 1.3 points. As with
+HO-1 (decision 4, A), the result stays on record and the track stays secondary; any change to the model now makes a
+new version, whose runs on this survey are post-look and cannot pass HO-2.
 
 ## Decisions
 

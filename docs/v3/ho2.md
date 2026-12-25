@@ -4,10 +4,10 @@ HO-2 tests behaviour model v3b-1 (M1's products and municipal orders, M2's queue
 once, on a resident survey it was not fitted to and that nobody on this track has read. It follows HO-1's form (PLAN,
 "Held-out protocol HO-1"). HO-1 run 0 failed on S2 and stays on record (decision 4, A).
 
-**Status: re-frozen 2026-12-24, not run.** The maintainer gave the go on 2026-12-24 (H1 A, H2 A; run once, after
-the B2 model fix, on the refit version; `docs/v3/PLAN.md`, "Decided 2026-12-24"). The re-freeze below is committed
-and pushed before the run. `python -m tsunamisim_v3.ho2` refuses to run without `--go <reference to the go>` and writes
-the reference into the output.
+**Status: run once on 2026-12-24 (run 0, at commit `ac0cada6`): FAIL.** S1 and S3 fall outside their bars; S2
+and S4 are within theirs. The result is recorded below as it came out; nothing was refitted or adjusted afterwards.
+The maintainer gave the go on 2026-12-24 (H1 A, H2 A; run once, after the B2 model fix, on the refit version;
+`docs/v3/PLAN.md`, "Decided 2026-12-24"), and the re-freeze was committed and pushed before the run.
 
 ## Test data
 
@@ -106,6 +106,45 @@ cause (Shingu's covariates move the fitted parameters).
 **One clean run.** Run 0 is recorded verbatim (`data/v3/heldout/ho2/run0.json` and a results section added to this
 file) with its commit, the go reference and input hashes. Any change after run 0 makes a new model version, and its
 runs on this survey are labelled post-look and cannot pass HO-2.
+
+## Run 0 (2026-12-24): FAIL
+
+`python -m tsunamisim_v3.ho2 --run-label run0 --go "..."` at commit `ac0cada6`, once. Output `data/v3/heldout/ho2/run0.json` (pinned in the manifest). Go reference, verbatim: "maintainer's go of 2026-12-24: docs/v3/PLAN.md 'Decided 2026-12-24' (HO-2 runs once after the monotonicity fix, on the refit version; H1 A, H2 A), relayed by the coordinator; protocol re-frozen in commit ac0cada6". Inputs: parameters `39616c298bfa`, scenario `700ca2f225b7`, tables `853759bc816c`, each as frozen.
+
+| | Model | Observed (count / base) | Model - observed | Bar | Result |
+|---|---|---|---|---|---|
+| S1 evacuated | 26.59% | 34.34% (114 / 332) | -7.75 pts | +/- 7 | **FAIL** |
+| S2 car, of evacuees | 71.04% | 78.07% (89 / 114) | -7.03 pts | +/- 10 | pass |
+| S3 within 10 minutes | 65.09% | 54.95% (50 / 91) | +10.15 pts | +/- 10 | **FAIL** |
+| S4 congestion, of evacuees | 37.25% | 38.60% (44 / 114) | -1.34 pts | +/- 10 | pass |
+
+**HO-2 primary: FAIL** (all four within their bars was required; no partial credit). The model's predictions are the pre-registered ones to two decimals.
+
+Size of the misses against sampling error (binomial SE at the observed share and base): S1's -7.75 points is 3.0 SEs (SE 2.61 points at 332); S3's +10.15 points is 1.9 SEs (SE 5.22 points at the 91 evacuees who recalled a time). The observed bases differ from the design's expected ones (evacuees 114 against 88; recall base 91 against 68), since the model's S1 was low.
+
+**Reported with it, not gated** (same output file):
+
+- Monte Carlo spread over the 5 seeds (20251208 to 20251212): S1 26.33 to 26.84, S2 71.04 to 71.36, S3 65.09 to 66.43, S4 36.42 to 37.67 (%). Every seed is outside the S1 and S3 bars.
+- No-refit variants (model - observed, points; a variant is not a pass):
+
+  | Variant | S1 | S2 | S3 | S4 | All four within |
+  |---|---|---|---|---|---|
+  | visibility_0 | -7.75 (out) | -7.03 | +10.15 (out) | -4.56 | no |
+  | visibility_1 | -7.75 (out) | -7.03 | +10.15 (out) | +1.88 | no |
+  | point_queue | -7.75 (out) | -7.03 | +5.92 | +7.38 | no |
+  | order_lag_0 | -7.74 (out) | -7.03 | +6.69 | +3.38 | no |
+  | order_lag_30 | -7.78 (out) | -7.03 | +22.86 (out) | -18.27 (out) | no |
+  | all_standard_zone | -0.51 | -7.03 | +0.58 | +10.00 (out) | no |
+  | advisory_response_off | -7.79 (out) | -7.04 | +8.49 | +1.03 | no |
+  | road_load_x0.5 | -7.75 (out) | -7.03 | +32.60 (out) | -34.83 (out) | no |
+  | road_load_x2 | -7.75 (out) | -7.03 | -13.45 (out) | +23.47 (out) | no |
+  | v3b-0 (HO-1's model) | -7.88 (out) | -9.95 | +10.88 (out) | +0.82 | no |
+
+  all_standard_zone's S4 difference is +10.004 points, just outside its bar.
+- The tuning fits next to the test (sanriku2026: the same template, region and screening): evacuated 26.7% model against 26.1% survey; car, of evacuees, 70.7% against 70.2%. The test survey's 34.3% evacuated and 78.1% by car are both higher than the tuning survey's.
+- Secondary tables read by the run: travel-time bins of the 114 evacuees 0-10 / 11-20 / 21-30 / 31-60 / over 60 minutes = 50 / 18 / 12 / 5 / 6, not recalled 23; main means: car 89, on foot 23, motorcycle or bicycle 1, other 1; congestion 44 of 114.
+
+What the numbers show, without a refit: the model under-predicts participation (26.6% against 34.3%) under every variant except "everyone in the standard zone" (33.8%), and over-predicts short trips (65.1% within 10 minutes against 54.9%); the point queue and a zero order lag bring S3 inside its bar but leave S1 outside. v3b-0 misses the same two statistics. The scenario records felt shaking, but the model's shaking response is 0 (`q_shake`, not identifiable from the tuning data). Per this protocol, any change made now is a new model version, and its runs on this survey are post-look and cannot pass HO-2.
 
 ## Blind design
 
