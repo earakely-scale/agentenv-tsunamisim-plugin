@@ -373,3 +373,110 @@ def test_read_mseed_leaves_out_a_corrupt_record(tmp_path):
     assert bad == 1 and 0 < 4000 - sum(t.stats.npts for t in st) < 1000
     kept = np.concatenate([t.data for t in st])
     assert np.isin(kept, tr.data).all()
+
+
+def test_status_reports_days_whose_requests_failed(tmp_path, capsys):
+    import importlib.util
+    import types
+
+    spec = importlib.util.spec_from_file_location(
+        "fetch_seisnoise", Path(__file__).resolve().parents[1] / "scripts" / "v3_fetch_seisnoise.py")
+    fs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(fs)
+
+    def man(name, statuses):
+        (tmp_path / name).write_text(json.dumps({"requests": [{"status": s} for s in statuses]}))
+
+    man("manifest_2020-01-01.json", [200, 204, 404])
+    man("manifest_2020-01-01_fallback.json", [200])
+    man("manifest_2020-01-02.json", [200, 504])            # a 5xx after its retries: fetched again
+    man("manifest_2020-01-02_fallback.json", [200])
+    man("manifest_2020-01-03.json", [200])                 # no fallback manifest yet
+    args = types.SimpleNamespace(raw=str(tmp_path), days="2020-01-01")
+    with pytest.raises(SystemExit) as ok:
+        fs.cmd_status(args)
+    assert ok.value.code == 0
+    args.days = "2020-01-01,2020-01-02,2020-01-03"
+    with pytest.raises(SystemExit) as bad:
+        fs.cmd_status(args)
+    assert bad.value.code == 1
+    out = capsys.readouterr().out.split("\n")
+    assert "2020-01-02 incomplete" in out and "2020-01-03 incomplete" in out and out.count("2020-01-01 complete") == 2
+
+
+def _script(name):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().parents[1] / "scripts" / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_tool_error_classes_and_cell_fit():
+    te = _script("v3_seis_tool_error")
+    assert [te.mech_class(r) for r in (90, 45, 135, -90, -45, -135, 0, 180, -180, 30, 150, 270)] == [
+        "thrust", "thrust", "thrust", "normal", "normal", "normal", "strikeslip", "strikeslip", "strikeslip",
+        "strikeslip", "strikeslip", "normal"]
+    assert te.depth_class(25.0) == "le25" and te.depth_class(25.5) == "gt25"
+    rows = []
+    for k in range(40):
+        for mech, bias in (("thrust", -0.03), ("normal", 0.05), ("strikeslip", 0.0)):
+            for depth in (10.0, 50.0):
+                e = (k - 19.5) / 100.0
+                rows.append({"id": f"{mech}-{depth}-{k}", "ok": True, "mech": mech, "depth_km": depth, "mw": 8.0,
+                             "release_s": 1200.0 if k % 2 else 7200.0, "d_mww": bias + e})
+    rows.append({"id": "failed", "ok": False})
+    res = te.fit(rows)
+    assert res["n_jobs"] == 241 and res["n_ok"] == 240 and res["failed"] == ["failed"]
+    for dc in ("le25", "gt25"):
+        for mech, bias in (("thrust", -0.03), ("normal", 0.05), ("strikeslip", 0.0)):
+            c = res["cells"][f"{dc}/{mech}"]
+            assert c["n"] == 40 and abs(c["mean"] - bias) < 1e-12
+            assert set(c["by_release_s"]) == {"1200", "7200"} and c["by_mw"]["8.0"]["n"] == 40
+    sd = float(np.std([(k - 19.5) / 100.0 for k in range(40)], ddof=1))
+    assert abs(res["pooled_within_cell_sd"] - sd * math.sqrt(39 * 6 / (240 - 6))) < 1e-12
+    assert res["all"]["sd"] > res["pooled_within_cell_sd"]
+
+
+def test_station_rule_geometry_and_greedy_coverage():
+    st = _script("v3_seis_stations")
+    d, az = st.dist_az(0.0, 0.0, 0.0, 90.0)
+    assert abs(d - 90.0) < 1e-9 and abs(az - 90.0) < 1e-9
+    d, az = st.dist_az(0.0, 0.0, 10.0, 0.0)
+    assert abs(d - 10.0) < 1e-9 and abs(az) < 1e-9
+    assert st.cell_of(4.9, 10.0) is None and st.cell_of(95.0, 10.0) is None
+    assert st.cell_of(5.0, 10.0) == 0 and st.cell_of(30.0, 359.0) == 12 + 11 and st.cell_of(90.0, 0.0) == 24
+    # two stations in one cell, one alone in another: with cover_k 2 all three are taken, the LHZ ones first
+    pos = {"XX.A": (0.0, 20.0), "XX.B": (0.0, 21.0), "XX.C": (20.0, 0.0), "XX.D": (0.0, 22.0)}
+    avail = {"XX.A": 0.9, "XX.B": 0.95, "XX.C": 1.0, "XX.D": 0.99}
+    lhz = {"XX.A": True, "XX.B": True, "XX.C": False, "XX.D": True}
+    sel = st.select(sorted(pos), avail, lhz, pos, [("z", 0.0, 0.0)])
+    assert sel["chosen"][:2] == ["XX.D", "XX.B"] and sel["stage"]["XX.C"] == "coverage-other"
+    assert "XX.A" in sel["chosen"] and sel["stage"]["XX.A"] == "spread"
+
+
+def test_fetch_splits_a_request_answered_413(tmp_path, monkeypatch):
+    fs = _script("v3_fetch_seisnoise")
+    asked = []
+
+    def fake_http(url, body=None, timeout=600.0):
+        lines = body.decode().strip().split("\n")
+        asked.append(len(lines))
+        return (413, b"", 0.1) if len(lines) > 2 else (200, ("|".join(lines)).encode(), 0.2)
+
+    monkeypatch.setattr(fs, "http", fake_http)
+    lines = [f"NZ S{i} 10 LHZ 2020-01-01T00:00:00 2020-01-02T00:00:00" for i in range(5)]
+    r = fs.fetch_one("NZ", 3, lines, "2020-01-01", tmp_path)
+    assert r["status"] == 413 and r["path"] is None and [p["chunk"] for p in r["split"]] == ["03a", "03b"]
+    parts = fs.flat([r])
+    assert [p["chunk"] for p in parts] == ["03a", "03ba", "03bb"] and all(p["status"] == 200 for p in parts)
+    assert asked == [5, 2, 3, 1, 2]
+    got = b"|".join((tmp_path / p["path"]).read_bytes() for p in parts).decode().split("|")
+    assert got == lines and r["bytes"] == sum(p["bytes"] for p in parts)
+    (tmp_path / "manifest_2020-01-01.json").write_text(json.dumps({"requests": [r]}))
+    (tmp_path / "manifest_2020-01-01_fallback.json").write_text(json.dumps({"requests": []}))
+    assert fs.day_complete(tmp_path, "2020-01-01", fallback=True)
+    asked.clear()
+    again = fs.fetch_one("NZ", 3, lines, "2020-01-01", tmp_path)       # asked again: the parts on disk are kept
+    assert asked == [5, 3] and all(p.get("cached") for p in fs.flat([again]))

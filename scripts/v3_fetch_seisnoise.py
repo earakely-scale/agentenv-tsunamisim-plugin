@@ -16,6 +16,8 @@ Stages (each idempotent; raw downloads go under RAW, default raw/v3/seisnoise/, 
            status, seconds)
   fallback per day: where a chosen channel holds no data, the station's other candidate channels for that band
            (realnoise.candidates) -> RAW/mseed/<D>/fb_<NET>_<k>.mseed, RAW/manifest_<D>_fallback.json (alt choices)
+  status   per day: complete (every request of the fetch and the fallback answered 200, 204 or 404) or incomplete;
+           exit status 1 if any day is incomplete
   extract  per day: every station's W-band series at 1 sample/s and P-band series at 5 samples/s (counts, the
            channel's own response; realnoise.decimate), availability (the records' own gaps) and band rms ->
            RAW/noise/<D>_{w,p}.npz (ids, t0, fs, int32 counts with INT32_MIN for gaps), RAW/noise/<D>.json
@@ -29,7 +31,8 @@ usage:
   v3_fetch_seisnoise.py book [--raw RAW]
   v3_fetch_seisnoise.py fetch DAY[,DAY...]|pilot [--raw RAW]
   v3_fetch_seisnoise.py fallback DAY[,DAY...]|pilot [--raw RAW]
-  v3_fetch_seisnoise.py extract DAY[,DAY...]|pilot [--raw RAW] [--procs 16]
+  v3_fetch_seisnoise.py status DAY[,DAY...]|pilot [--raw RAW]
+  v3_fetch_seisnoise.py extract DAY[,DAY...]|pilot [--raw RAW] [--procs 16] [--again]
   v3_fetch_seisnoise.py latency SERVER NETWORKS SECONDS [--raw RAW]
   v3_fetch_seisnoise.py latency-summary [--raw RAW]
 """
@@ -200,11 +203,22 @@ def day_choice(book: dict, day: str) -> dict:
     return RN.choose_channels(book["epochs"], t)
 
 
-def fetch_one(net: str, k: int, lines: list[str], day: str, raw: Path, prefix: str = "") -> dict:
+def flat(requests: list[dict]) -> list[dict]:
+    """A manifest's requests with every split request (fetch_one, HTTP 413) replaced by its parts."""
+    out = []
+    for r in requests:
+        out += flat(r["split"]) if r.get("split") else [r]
+    return out
+
+
+def fetch_one(net: str, k: int | str, lines: list[str], day: str, raw: Path, prefix: str = "") -> dict:
+    """One POST request -> RAW/mseed/<D>/<prefix><NET>_<k>.mseed. A 413 (GeoNet: more channel-day files than it serves
+    at once) is asked again in two halves, chunk k becoming ka and kb, recursively; the record keeps the parts."""
     dc = NET_DC[net]
     url = f"{DC[dc]}/dataselect/1/query"
     body = ("\n".join(lines) + "\n").encode()
-    path = raw / "mseed" / day / f"{prefix}{net}_{k:02d}.mseed"
+    name = f"{k:02d}" if isinstance(k, int) else k
+    path = raw / "mseed" / day / f"{prefix}{net}_{name}.mseed"
     if path.exists():
         data = path.read_bytes()
         return {"network": net, "chunk": k, "url": url, "post_sha256": sha(body), "lines": len(lines),
@@ -212,6 +226,12 @@ def fetch_one(net: str, k: int, lines: list[str], day: str, raw: Path, prefix: s
                 "seconds": None, "cached": True}
     with DC_LOCKS[dc]:
         st, data, secs = http(url, body)
+    if st == 413 and len(lines) > 1:
+        h = len(lines) // 2
+        parts = [fetch_one(net, name + tag, part, day, raw, prefix) for tag, part in (("a", lines[:h]), ("b", lines[h:]))]
+        return {"network": net, "chunk": k, "url": url, "post_sha256": sha(body), "lines": len(lines), "path": None,
+                "bytes": sum(r["bytes"] for r in flat(parts)), "sha256": None, "status": 413,
+                "seconds": round(secs, 1), "split": parts}
     if st == 200 and data:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
@@ -260,9 +280,20 @@ def day_complete(raw: Path, day: str, fallback: bool = False) -> bool:
     names = [f"manifest_{day}.json"] + ([f"manifest_{day}_fallback.json"] if fallback else [])
     for name in names:
         path = raw / name
-        if not path.exists() or any(r["status"] not in OK_STATUS for r in json.loads(path.read_text())["requests"]):
+        if not path.exists() or any(r["status"] not in OK_STATUS for r in flat(json.loads(path.read_text())["requests"])):
             return False
     return True
+
+
+def cmd_status(args):
+    """One line per day, complete or incomplete (day_complete with its fallback); exit status 1 if any is incomplete.
+    The build's driver asks this after each day's fetch and fallback, and fetches an incomplete day again."""
+    raw = Path(args.raw)
+    days = parse_days(args.days)
+    bad = [d for d in days if not day_complete(raw, d, fallback=True)]
+    for d in days:
+        print(d, "incomplete" if d in bad else "complete", flush=True)
+    sys.exit(1 if bad else 0)
 
 
 def cmd_fetch(args):
@@ -288,7 +319,8 @@ def cmd_fetch(args):
                          "requests": res, "seconds": round(time.time() - t0, 1),
                          "bytes": sum(r["bytes"] for r in res)})
         print(day, len(choice), "stations", len(res), "requests", sum(r["bytes"] for r in res) / 1e6, "MB",
-              round(time.time() - t0), "s", [r["status"] for r in res if r["status"] != 200], flush=True)
+              round(time.time() - t0), "s", [r["status"] for r in flat(res) if r["status"] != 200],
+              "split" if any(r.get("split") for r in res) else "", flush=True)
 
 
 # ---------------------------------------------------------------- extract
@@ -339,7 +371,7 @@ def cmd_fallback(args):
         man = json.loads((raw / f"manifest_{day}.json").read_text())
         a, b = RN.day_span(epoch(day + "T00:00:00"))
         present = set()
-        for r in man["requests"]:
+        for r in flat(man["requests"]):
             if r["path"]:
                 present |= has_data(raw / r["path"], a, b)
         cand = RN.candidates(book["epochs"], epoch(day + "T12:00:00"))
@@ -361,7 +393,7 @@ def cmd_fallback(args):
         t0 = time.time()
         res = run_jobs(jobs, day, raw, prefix="fb_") if jobs else []
         got = set()
-        for r in res:
+        for r in flat(res):
             if r["path"]:
                 got |= has_data(raw / r["path"], a, b)
         alt = {}
@@ -383,13 +415,13 @@ def day_picks(raw: Path, day: str) -> tuple[dict, list[str]]:
     man = json.loads((raw / f"manifest_{day}.json").read_text())
     picks = {sid: {band: ([c["loc"], c[band]] if c[band] else None) for band in ("w", "p")}
              for sid, c in man["choice"].items()}
-    files = [str(raw / r["path"]) for r in man["requests"] if r["path"]]
+    files = [str(raw / r["path"]) for r in flat(man["requests"]) if r["path"]]
     fb = raw / f"manifest_{day}_fallback.json"
     if fb.exists():
         f = json.loads(fb.read_text())
         for sid, bands in f["alt"].items():
             picks[sid].update(bands)
-        files += [str(raw / r["path"]) for r in f["requests"] if r["path"]]
+        files += [str(raw / r["path"]) for r in flat(f["requests"]) if r["path"]]
     return picks, files
 
 
@@ -632,6 +664,8 @@ def main():
     f.add_argument("days")
     fb = sub.add_parser("fallback")
     fb.add_argument("days")
+    stt = sub.add_parser("status")
+    stt.add_argument("days")
     e = sub.add_parser("extract")
     e.add_argument("days")
     e.add_argument("--procs", type=int, default=16)
@@ -642,7 +676,8 @@ def main():
     lt.add_argument("seconds")
     sub.add_parser("latency-summary")
     args = ap.parse_args()
-    {"book": cmd_book, "fetch": cmd_fetch, "fallback": cmd_fallback, "extract": cmd_extract, "latency": cmd_latency,
+    {"book": cmd_book, "fetch": cmd_fetch, "fallback": cmd_fallback, "status": cmd_status, "extract": cmd_extract,
+     "latency": cmd_latency,
      "latency-summary": cmd_latency_summary}[args.cmd](args)
 
 
