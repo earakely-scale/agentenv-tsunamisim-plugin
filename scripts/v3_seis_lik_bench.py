@@ -165,7 +165,10 @@ def episode(cat, timing, mw, truth, Rs, stations, merr, noise_sd, rng, pw_window
     return channels, t_syn
 
 
-def staged(term, n, stages_min, prune):
+def staged(term, n, stages_min, prune, mw=None, truth=None):
+    """The oracle's staged loop. At each stage's end also the posterior over the rows still alive (equal prior
+    weights; a pruned row is more than ``prune`` nats down): its effective number of rows 1 / sum p^2, the mean
+    and sd of Mw and the truth's probability."""
     alive = np.arange(n)
     log = []
     c0 = 0
@@ -177,7 +180,15 @@ def staged(term, n, stages_min, prune):
         dt_s = time.perf_counter() - t0
         last = L[:, -1]
         keep = last >= last.max() - prune
-        log.append({"t_end_min": m, "rows": int(alive.size), "kept": int(keep.sum()), "s": round(dt_s, 3),
+        post = {}
+        if mw is not None:
+            w = np.exp(last - last.max())
+            p = w / w.sum()
+            mu = float(p @ mw[alive])
+            post = {"ess": round(float(1.0 / (p @ p)), 2), "mw_mean": round(mu, 4),
+                    "mw_sd": round(float(np.sqrt(max(0.0, p @ (mw[alive] - mu) ** 2))), 4),
+                    "p_truth": float(p[alive == truth].sum()) if truth is not None else None}
+        log.append({"t_end_min": m, "rows": int(alive.size), "kept": int(keep.sum()), "s": round(dt_s, 3), **post,
                     **{k: term.stats[k] for k in ("stations_with_signal", "filter", "synth", "bc", "logz")}})
         alive = alive[keep]
         c0 = cb
@@ -199,7 +210,7 @@ def main():
     ap.add_argument("--random", type=int, default=0, help="instead of --mw: this many truths drawn uniformly")
     ap.add_argument("--truth-seed", type=int, default=0)
     ap.add_argument("--noise", type=float, default=1e-6)
-    ap.add_argument("--stages", default="2,3,4,5,6,8,10,12,15,30,60,120")
+    ap.add_argument("--stages", default="2,3,4,5,6,8,10,12,15,20,30,60,120")
     ap.add_argument("--prune", type=float, default=50.0)
     ap.add_argument("--workers", type=int, default=32)
     ap.add_argument("--merr", default="0.2,1.5,4")
@@ -265,7 +276,7 @@ def main():
         t0 = time.perf_counter()
         term = LK.SeismicTerm(cat, timing, Rs, channels, merr)
         t_prep = time.perf_counter() - t0
-        log, alive = staged(term, a.rows, stages, a.prune)
+        log, alive = staged(term, a.rows, stages, a.prune, mw, truth)
         ep = {"truth": truth, "mw": round(float(mw[truth]), 3),
               "patches": int(cat.indptr[truth + 1] - cat.indptr[truth]), "generator_s": round(t_gen, 1),
               "generator_synth_s": round(t_syn, 2), "prep_s": round(t_prep, 1), "channels": len(channels),

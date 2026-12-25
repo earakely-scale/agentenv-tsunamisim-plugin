@@ -42,8 +42,13 @@ lattice t = k dt from the origin):
   both lattices; nothing is interpolated.
 - **b_r**, the rise time as a discrete kernel, `kinematic.lag_weights(0, rise, dt)` (V2's: the linear interpolant
   convolved with a unit boxcar), applied once to the row's sum since it is the same at every patch.
-- **Geometry**: spherical distance and azimuths on geographic coordinates (`store.geometry`), as the store is
-  spherical (decision L6).
+- **Geometry**: spherical distance and azimuths with geographic (WGS84) latitudes turned into geocentric ones first,
+  tan ψ = (1 − f)² tan φ (`store.geometry`; decision L6 B, implemented 2026-12-25), as the store is spherical.
+- **Depth nodes never across a layer interface** (`GFStore._depth_nodes`, added 2026-12-25): QSSP puts a source at
+  an interface depth into the layer below, so a store's node at 10 km or 18 km belongs to the deeper layer. A point
+  whose nearest depth node lies across one of the model's interfaces (ak135-f average: 3.0, 3.3, 10.0, 18.0, 80.0 km)
+  takes the node above instead; an interpolation keeps only the point's side. Generator and oracle use the same rule,
+  so exactness is untouched; it removes the seams measured below ("Store v1.1").
 - **Stations**: a station is used for a zone only if every unit source of the zone is within the store's 5–90°, so the
   station set never depends on the row. With EarthScope's LHZ stations of the networks in `seismic.md` (S4; AU and CN
   did not come back from the federator and are not in the counts): Kuril–Kamchatka 410, Japan Trench 409,
@@ -79,7 +84,8 @@ of real noise that might be wrong. Three ways to get there (decision L1):
 
 For row r, station s's channels carry y = mean + A x_r(t − τ) + noise. A > 0 is the station's amplitude error,
 N(1, σ_A²) truncated to A > 0; τ its timing error on the whole-second lattice, P(τ) ∝ exp(−τ²/2σ_τ²) for |τ| ≤ τ_max.
-Both are drawn once per station and episode and shared by its channels (decisions L3, L4). Under (A), the density of
+Both are drawn once per station, band and episode and shared by the band's channels (decisions L3, L4 B: the W
+band and the P window of one station have independent errors, each with its own law). Under (A), the density of
 the samples after the origin given those before is a product of innovation terms (`noise.innovations`):
 
 - in the run across the origin, sample k's innovation reads samples k, k−1, …, k−p with coefficients 1, −φ and sd σ;
@@ -156,6 +162,46 @@ Small synthetic stores (3 depths × 5 distances, a 1 s and a 0.2 s store with P 
 
 The engine checks give our code the engine's distance so that both use the same node; the last row shows the
 geometry choice matters for which node is used (decision L6).
+
+## Store v1.1 (2026-12-25): G2 again, the first-P table and the depth seams
+
+The W band now uses store v1.1 (`v3seis/wstore_v1_1/`: depths 4–30 km rebuilt with QSSP's source patch radius
+10 km, valid for the W band only; 31–80 km unchanged from v1). On m3-2, 77 files, every sha256 as in `index.json`.
+
+**G2 on v1.1** (`v3_seis_engine_check.py`, Pyrocko 2026.11.20, a Pyrocko store rebuilt from the same npy files, 0
+nodes differing):
+
+| Check | Result |
+|---|---|
+| `fault_m6` vs Pyrocko, 200 random | max abs diff 3.3e-16 |
+| one patch vs `LocalEngine` `DCSource` | 1.8e-7 relative (float32) |
+| three patches with onsets vs the engine's sum | 1.7e-7 relative |
+| rise time: `lag_weights` vs `BoxcarSTF` | rms difference up to 6.4 % (largest relative 0.115 at rise 3.62 s; discretisations differ, as on v1) |
+| distance, WGS84 (engine) minus our geocentric sphere, 2,000 pairs | mean 0.0036°, max 0.144°; a different 0.1° node for 32.9 % of pairs (geographic latitudes on the sphere: 0.33° and 65 %) |
+
+**First-P table**: recomputed on v1.1's build (`data/v3/seismic/wstore_v1_1_ptimes.json`, receiver depth 3 km); the
+same earth model, identical to v1's table (largest difference 0.0 s).
+
+**Depth seams** (`scripts/v3_seis_seam.py`): `pstore.md` found that the P store's traces jump at the Moho (18 km),
+so a source at 17.5 km read from 17 and 18 km is off by 18–21 % in the P band. The same check on the W store: for
+neighbouring depth nodes, W band (1–10 mHz, zero-phase 4-pole) traces of a thrust (strike 0, dip 15, rake 90) and a
+strike-slip source at azimuths 0–135° and distances 5–90°, Z/R/T, window [t_P, t_P + 15 s/° × Δ]; correlation and
+rms ratio per pair:
+
+| depth pair | CC median | CC 5 % | CC min | rms ratio 5 % | median | 95 % |
+|---|---|---|---|---|---|---|
+| 17 / 18 km (Moho, 6.8 → 8.04 km/s) | 0.9986 | 0.994 | 0.850 | 0.652 | 1.001 | 1.074 |
+| 9 / 10 km (5.8 → 6.8 km/s) | 0.9997 | 0.998 | 0.873 | 0.698 | 0.961 | 1.001 |
+| the other 74 pairs, 4–80 km | ≥ 0.9998 | ≥ 0.9992 | ≥ 0.954 | ≥ 0.984 | 1.000–1.013 | 1.01–1.31 |
+
+(The other pairs' lowest CC minimum, 0.954, and highest 95 % ratio, 1.31, are at 4/5 km and fall steadily with depth
+down to 10 km: v1.1's shallow nodes are rougher between neighbours, not stepped. From 10 km down the other pairs
+have CC ≥ 0.996 and ratios within 0.986–1.089.)
+
+So both model interfaces inside the crust make seams in the W band: a minority of traces change by up to 30–35 %
+across them. With nearest nodes, patches at 9.5–10 km and 17.5–18 km took the node across the interface. Fixed by
+the interface-aware depth nodes (above), in both generator and oracle (`SYNTH_VERSION` seis-synth-3; test
+`test_depth_nodes_not_across_interfaces`).
 
 ## Cost (m3-2, c7i.16xlarge, one process per core, `OMP_NUM_THREADS=1`)
 
@@ -237,7 +283,7 @@ started box should hold off the daily apt jobs or be restartable per episode.
   Kuril–Kamchatka rows (the 10 with the most patches, 936–1,148, and 10 at random, 9–350), 50 random stations,
   Z/N/E over 0–7,200 s, the oracle's batched synthesis against a direct sum by slicing and `np.convolve`: largest
   difference 8.0e-16 of the trace's peak.
-- **G2 Engine agreement**: done above; rerun on the store v1.1 depths when announced.
+- **G2 Engine agreement**: done above, on v1 and on v1.1.
 - **G3 Exactness**: the dense brute force (done), plus on the real store a 50-row, 3-station, 10-minute case against
   the same brute force.
 - **G4 Information feasibility**: unit test (done); in the integrated oracle, the same perturbation test on a full
@@ -360,6 +406,17 @@ or got wrong:
   `sourcetime-duration`, centred on its `derived-eventtime` (the centroid time). Three products give no duration
   (2014-04-01, 2014-04-03, 2015-09-16): there the GCMT scaling, half duration 1.05 × 10⁻⁸ M0^(1/3) s (M0 in dyne·cm).
 - (f) A best shift at the edge of its range is kept and flagged; the edge share is reported per band.
+
+**Amendment 2** (2026-12-25, after the first event's misfits, 2001-06-23, were computed to test the code). The moment
+tensor's best shift sat at the +30 s edge of the W band's range at 98 % of stations, and at 62–68 s in the 1–2 mHz
+band. Cause: for the ten events of 2001–2011 the product is the W-phase reanalysis of Duputel et al. (codes
+`duputel…`), whose `derived-eventtime` is the hypocentral time (within 3.5 s), not a centroid time; two later products
+(2018-01-23, 2020-03-25) also give the origin. The W-phase inversion's convention is a centroid half a duration
+after the origin (Kanamori and Rivera 2008). Rule: where `derived-eventtime` is within 5 s of the origin, the
+triangle is centred half its duration after the origin. A reading of the product's fields, fixed by metadata; the
+finite-fault synthetic and every statistic are unchanged. (Also from that test: the data centres trim records to
+the requested span, so a record can start a fraction of a sample late; the analysis lattice runs from origin
+− 7,190 s instead of − 7,200 s, which no window uses.)
 
 ## Open problems
 

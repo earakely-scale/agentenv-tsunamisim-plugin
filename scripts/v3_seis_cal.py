@@ -53,6 +53,8 @@ EXCLUDED = {"usp000hvpa": "a larger earthquake (Tohoku M9.1) 29 min before",
             "usp000hvpg": "a larger earthquake (Tohoku M9.1) 39 min before"}
 PRE_S, POST_S = 7200.0, 7200.0  # the data window: [origin - PRE_S, origin + POST_S + TAIL_S] (amendment 1)
 TAIL_S = 600.0
+EDGE_S = 10.0                   # the analysis lattice starts and ends this far inside the fetched span (the data
+                                # centres trim to the request, so a record may start up to one sample late)
 NOISE_WIN = (-3600.0, -120.0)   # the noise window (s from the origin)
 CUT_TAPER_S = 600.0             # both records cut at the analysis end with this cosine taper (amendment 1)
 NETS = ("IU", "II", "US", "AK", "AT", "C1", "AU", "NZ", "G", "GE")      # S4 without CN (held back)
@@ -303,58 +305,66 @@ def stage_fetch(raw: Path, ids=None):
             (d / "done.json").write_text(json.dumps({"stations": len(sel), "requests": res}))
 
 
-def stage_prep(raw: Path, ids=None):
-    """Response removal, rotation and the 1 s lattice (obspy)."""
+def stage_prep(raw: Path, ids=None, procs=8):
+    """Response removal, rotation and the 1 s lattice (obspy), events in parallel."""
+    import multiprocessing as mp
+    with mp.get_context("fork").Pool(procs) as pool:
+        for r in pool.imap_unordered(prep_event, [(ev, raw) for ev in load_events(raw, ids)]):
+            if r:
+                print(r, flush=True)
+
+
+def prep_event(args):
     from obspy import Stream, UTCDateTime, read, read_inventory
-    for ev in load_events(raw, ids):
-        e = raw / ev["id"]
-        if (e / "data.npz").exists() or not (e / "mseed" / "done.json").exists():
-            continue
-        sel = json.loads((e / "stations.json").read_text())
-        st = Stream()
-        for f in sorted((e / "mseed").glob("*.mseed")):
-            if f.stat().st_size:
-                st += read(str(f))
-        inv = None
-        for f in sorted((e / "stationxml").glob("*.xml")):
-            if f.stat().st_size:
-                inv = read_inventory(str(f)) if inv is None else inv + read_inventory(str(f))
-        t0 = UTCDateTime(ev["t"] - PRE_S)
-        n = round(PRE_S + POST_S + TAIL_S)
-        Y = np.full((len(sel), 3, n), np.nan, np.float32)
-        flags = []
-        for i, x in enumerate(sel):
-            sub = st.select(network=x["net"], station=x["sta"], location=x["loc"])
-            why = ""
-            try:
-                sub = sub.copy()
-                sub.merge(method=1, fill_value=None)
-                if len(sub) != 3 or any(np.ma.is_masked(tr.data) for tr in sub):
-                    raise ValueError(f"{len(sub)} traces or gaps")
-                for tr in sub:
-                    raw_i = np.abs(np.asarray(tr.data, np.float64))
-                    m = raw_i.max()
-                    if m == 0 or (m > 2.0 ** 22 and int((raw_i >= 0.999 * m).sum()) >= 3):
-                        raise ValueError(f"{tr.id} flat or clipped")
-                    if tr.stats.starttime > t0 or tr.stats.endtime < t0 + n - 1:
-                        raise ValueError(f"{tr.id} short")
-                sub.detrend("demean")
-                sub.detrend("linear")
-                sub.taper(0.02)
-                sub.remove_response(inventory=inv, output="DISP", pre_filt=(0.0005, 0.001, 0.2, 0.4),
-                                    water_level=None)
-                sub.rotate("->ZNE", inventory=inv)
-                for tr in sub:
-                    tr.interpolate(sampling_rate=1.0, method="lanczos", a=12, starttime=t0, npts=n)
-                for c, comp in enumerate("ZNE"):
-                    Y[i, c] = sub.select(component=comp)[0].data[:n]
-            except Exception as err:                # noqa: BLE001  (a station that fails any check is left out)
-                why = str(err)[:160]
-            flags.append(why)
-        ok = np.array([f == "" and np.isfinite(Y[i]).all() for i, f in enumerate(flags)])
-        np.savez_compressed(e / "data.npz", y=Y, ok=ok, t0_rel=-PRE_S,
-                            sid=np.array([f"{x['net']}.{x['sta']}.{x['loc']}" for x in sel]), flags=np.array(flags))
-        print(ev["id"], f"{int(ok.sum())} of {len(sel)} stations ok", flush=True)
+    ev, raw = args
+    e = raw / ev["id"]
+    if (e / "data.npz").exists() or not (e / "mseed" / "done.json").exists():
+        return None
+    sel = json.loads((e / "stations.json").read_text())
+    st = Stream()
+    for f in sorted((e / "mseed").glob("*.mseed")):
+        if f.stat().st_size:
+            st += read(str(f))
+    inv = None
+    for f in sorted((e / "stationxml").glob("*.xml")):
+        if f.stat().st_size:
+            inv = read_inventory(str(f)) if inv is None else inv + read_inventory(str(f))
+    t0 = UTCDateTime(ev["t"] - PRE_S + EDGE_S)
+    n = round(PRE_S + POST_S + TAIL_S - 2 * EDGE_S)
+    Y = np.full((len(sel), 3, n), np.nan, np.float32)
+    flags = []
+    for i, x in enumerate(sel):
+        sub = st.select(network=x["net"], station=x["sta"], location=x["loc"])
+        why = ""
+        try:
+            sub = sub.copy()
+            sub.merge(method=1, fill_value=None)
+            if len(sub) != 3 or any(np.ma.is_masked(tr.data) for tr in sub):
+                raise ValueError(f"{len(sub)} traces or gaps")
+            for tr in sub:
+                raw_i = np.abs(np.asarray(tr.data, np.float64))
+                m = raw_i.max()
+                if m == 0 or (m > 2.0 ** 22 and int((raw_i >= 0.999 * m).sum()) >= 3):
+                    raise ValueError(f"{tr.id} flat or clipped")
+                if tr.stats.starttime > t0 or tr.stats.endtime < t0 + n - 1:
+                    raise ValueError(f"{tr.id} short")
+            sub.detrend("demean")
+            sub.detrend("linear")
+            sub.taper(0.02)
+            sub.remove_response(inventory=inv, output="DISP", pre_filt=(0.0005, 0.001, 0.2, 0.4),
+                                water_level=None)
+            sub.rotate("->ZNE", inventory=inv)
+            for tr in sub:
+                tr.interpolate(sampling_rate=1.0, method="lanczos", a=12, starttime=t0, npts=n)
+            for c, comp in enumerate("ZNE"):
+                Y[i, c] = sub.select(component=comp)[0].data[:n]
+        except Exception as err:                # noqa: BLE001  (a station that fails any check is left out)
+            why = str(err)[:160]
+        flags.append(why)
+    ok = np.array([f == "" and np.isfinite(Y[i]).all() for i, f in enumerate(flags)])
+    np.savez_compressed(e / "data.npz", y=Y, ok=ok, t0_rel=-PRE_S + EDGE_S,
+                        sid=np.array([f"{x['net']}.{x['sta']}.{x['loc']}" for x in sel]), flags=np.array(flags))
+    return f"{ev['id']} {int(ok.sum())} of {len(sel)} stations ok"
 
 
 # ============================================================================ synthetics
@@ -406,6 +416,8 @@ def synth_event(args):
         tc = datetime.fromisoformat(str(ctime)).timestamp() - ev["t"]
     else:
         tc = 0.0
+    if abs(tc) < 5.0:       # amendment 2: an event time at the origin is not a centroid time; W phase's convention
+        tc = 0.5 * cdur     # puts the centroid half a duration after the origin (Kanamori and Rivera 2008)
     n = round(POST_S)
     lo_d, hi_d = float(gf.depths_km[0]), float(gf.depths_km[-1])
     stf_keys = {}
@@ -470,11 +482,12 @@ def misfit_event(args):
     pt = json.loads(Path(ptimes).read_text())
     tp_tab = np.asarray(pt["tp_s"])
     t_end = analysis_end_s(ev)
-    n_pre = round(PRE_S)
-    n_tot = round(PRE_S + t_end)
-    t = np.arange(n_tot) - PRE_S                                       # s from the origin
+    t0_rel = float(D["t0_rel"])
+    n_pre = round(-t0_rel)
+    n_tot = round(-t0_rel + t_end)
+    t = np.arange(n_tot) + t0_rel                                      # s from the origin
     w_end = np.clip((t_end - t) / CUT_TAPER_S, 0.0, 1.0)
-    w_beg = np.clip((t + PRE_S) / CUT_TAPER_S, 0.0, 1.0)
+    w_beg = np.clip((t - t0_rel) / CUT_TAPER_S, 0.0, 1.0)
     taper = (0.5 - 0.5 * np.cos(np.pi * w_end)) * (0.5 - 0.5 * np.cos(np.pi * w_beg))
     nz = (t >= NOISE_WIN[0]) & (t < NOISE_WIN[1])
     rows = []
@@ -545,6 +558,138 @@ def stage_misfit(raw: Path, ids=None, ptimes=None, procs=8):
                 print(rows[0]["event"], len(rows), "rows", flush=True)
 
 
+# ============================================================================ laws
+
+def split_of(raw: Path) -> dict[str, str]:
+    """The protocol's split: per zone, events in time order (exclusions removed) alternate F, H, F, ..."""
+    out = {}
+    evs = load_events(raw)
+    for z in sorted({e["zone"] for e in evs}):
+        for k, e in enumerate(sorted((e for e in evs if e["zone"] == z), key=lambda e: e["t"])):
+            out[e["id"]] = "F" if k % 2 == 0 else "H"
+    return out
+
+
+def tn_sigma(a: np.ndarray) -> float:
+    """Maximum-likelihood sigma of N(1, sigma^2) truncated to A > 0 for amplitudes a (> 0)."""
+    from scipy.optimize import minimize_scalar
+    from scipy.special import log_ndtr
+
+    def nll(ls):
+        sg = np.exp(ls)
+        return float(np.sum(0.5 * ((a - 1.0) / sg) ** 2 + np.log(sg) + log_ndtr(1.0 / sg)))
+    return float(np.exp(minimize_scalar(nll, bounds=(np.log(0.01), np.log(20.0)), method="bounded").x))
+
+
+def tn_cdf(a, sg):
+    from scipy.special import ndtr
+    z0 = ndtr(-1.0 / sg)
+    return (ndtr((np.asarray(a) - 1.0) / sg) - z0) / (1.0 - z0)
+
+
+def tau_mid_cdf(t, sigma_tau, tau_max):
+    me_t = np.arange(-tau_max, tau_max + 1)
+    w = np.exp(-0.5 * (me_t / sigma_tau) ** 2)
+    w /= w.sum()
+    t = np.clip(np.asarray(t), -tau_max - 1, tau_max + 1)
+    return np.array([w[me_t < x].sum() + 0.5 * w[me_t == x].sum() for x in np.atleast_1d(t)])
+
+
+def stage_laws(raw: Path, out_path: Path | None = None, n_boot: int = 2000):
+    """Event terms, station residuals, the laws from the fitting events and their held-out coverage."""
+    rows = [json.loads(x) for x in (raw / "misfit.jsonl").read_text().splitlines() if x.strip()]
+    split = split_of(raw)
+    res: dict = {"split": split, "groups": {}}
+    keys = sorted({(r["band"], r["window"], r["src"]) for r in rows if r["src"]})
+    rng = np.random.default_rng(0)
+    for band, win, src in keys:
+        g = [r for r in rows if r["band"] == band and r["window"] == win and r["src"] == src]
+        n_all = sum(1 for r in rows if r["band"] == band and r["window"] == win and r["src"] in (src, None))
+        ok = [r for r in g if r["A"] is not None and np.isfinite(r["A"]) and r["A"] > 0]
+        ev_terms = {}
+        for ev in sorted({r["event"] for r in ok}):
+            rr = [r for r in ok if r["event"] == ev]
+            ev_terms[ev] = {"n": len(rr), "logA": float(np.median([np.log(r["A"]) for r in rr])),
+                            "tau": float(np.median([r["tau"] for r in rr])), "split": split.get(ev),
+                            "cc_med": float(np.median([r["cc"] for r in rr])),
+                            "E_med": float(np.median([r["E"] for r in rr if r["E"] is not None]))}
+        for r in ok:
+            et = ev_terms[r["event"]]
+            r["a_res"] = float(np.exp(np.log(r["A"]) - et["logA"]))
+            r["t_res"] = float(r["tau"] - et["tau"])
+        F = [r for r in ok if split.get(r["event"]) == "F"]
+        H = [r for r in ok if split.get(r["event"]) == "H"]
+        if len(F) < 10:
+            continue
+        aF = np.array([r["a_res"] for r in F])
+        tF = np.array([r["t_res"] for r in F])
+        sa = tn_sigma(aF)
+        st = float(1.4826 * np.median(np.abs(tF - np.median(tF))))
+        tmax = int(np.ceil(3 * st))
+        law = {"sigma_a": round(sa, 4), "sigma_tau_s": round(st, 3), "tau_max_s": tmax,
+               "sd_logA": round(float(np.std(np.log(aF))), 4), "n_fit": len(F), "n_fit_events":
+               len({r["event"] for r in F})}
+        by_d = {}
+        for lo, hi in ((5, 30), (30, 60), (60, 90)):
+            sub = [r for r in F if lo <= r["dist"] < hi]
+            if len(sub) >= 10:
+                a_ = np.array([r["a_res"] for r in sub])
+                t_ = np.array([r["t_res"] for r in sub])
+                by_d[f"{lo}-{hi}"] = {"n": len(sub), "sigma_a": round(tn_sigma(a_), 4),
+                                      "sigma_tau_s": round(float(1.4826 * np.median(np.abs(t_ - np.median(t_)))), 3)}
+        # station terms (fitting events, stations with >= 3 events)
+        sta: dict = {}
+        for r in F:
+            sta.setdefault(r["sid"], []).append(r)
+        st_terms = {k: (float(np.mean([np.log(r["a_res"]) for r in v])), float(np.mean([r["t_res"] for r in v])))
+                    for k, v in sta.items() if len({r["event"] for r in v}) >= 3}
+        if st_terms:
+            rl = [np.log(r["a_res"]) - st_terms[r["sid"]][0] for r in F if r["sid"] in st_terms]
+            rt = [r["t_res"] - st_terms[r["sid"]][1] for r in F if r["sid"] in st_terms]
+            law["station_terms"] = {"n_stations": len(st_terms), "var_logA_station": round(float(np.var(
+                [v[0] for v in st_terms.values()])), 5), "var_logA_within": round(float(np.var(rl)), 5),
+                "var_tau_station": round(float(np.var([v[1] for v in st_terms.values()])), 3),
+                "var_tau_within": round(float(np.var(rt)), 3)}
+        # held-out coverage
+        cov = {}
+        if H and st > 0:
+            evH = sorted({r["event"] for r in H})
+            aH = np.array([r["a_res"] for r in H])
+            tH = np.array([r["t_res"] for r in H])
+            fa = tn_cdf(aH, sa)
+            ft = tau_mid_cdf(tH, st, tmax)
+            eid = np.array([evH.index(r["event"]) for r in H])
+            for nm, f in (("A", fa), ("tau", ft)):
+                for p in (0.5, 0.9):
+                    inside = np.abs(f - 0.5) <= p / 2
+                    bs = []
+                    for _ in range(n_boot):
+                        pick = rng.integers(len(evH), size=len(evH))
+                        m = np.concatenate([np.flatnonzero(eid == k) for k in pick])
+                        bs.append(inside[m].mean())
+                    se = float(np.std(bs))
+                    share = float(inside.mean())
+                    cov[f"{nm}_{int(p * 100)}"] = {"share": round(share, 4), "se": round(se, 4),
+                                                   "pass": abs(share - p) <= max(0.05, 2 * se)}
+            cov["n"] = len(H)
+            cov["n_events"] = len(evH)
+        Es = [r["E"] for r in F if r["E"] is not None]
+        res["groups"][f"{band}|{win}|{src}"] = {
+            "rows_with_signal": len(g), "rows_all": n_all, "rows_A_pos": len(ok),
+            "edge_share": round(float(np.mean([r["edge"] for r in g])), 4) if g else None,
+            "cc_median_F": round(float(np.median([r["cc"] for r in F])), 4),
+            "E_median_F": round(float(np.median(Es)), 3) if Es else None,
+            "E_q_F": [round(float(q), 3) for q in np.quantile(Es, [0.1, 0.25, 0.75, 0.9])] if Es else None,
+            "law": law, "by_distance": by_d, "heldout": cov, "event_terms": ev_terms}
+    out_path = out_path or raw / "laws.json"
+    out_path.write_text(json.dumps(res, indent=1))
+    for k, v in res["groups"].items():
+        lw = v["law"]
+        print(f"{k:22s} n={lw['n_fit']:4d} sA={lw['sigma_a']:.3f} sdlogA={lw['sd_logA']:.3f} "
+              f"st={lw['sigma_tau_s']:.2f} tmax={lw['tau_max_s']:3d} cc={v['cc_median_F']:.3f} E={v['E_median_F']} "
+              f"edge={v['edge_share']} cov={ {kk: vv['share'] for kk, vv in v['heldout'].items() if isinstance(vv, dict)} }")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("stage")
@@ -557,12 +702,16 @@ def main():
     raw = Path(a.raw)
     if a.stage == "events":
         stage_events(raw)
-    elif a.stage in ("src", "stations", "fetch", "prep"):
-        {"src": stage_src, "stations": stage_stations, "fetch": stage_fetch, "prep": stage_prep}[a.stage](raw, a.events)
+    elif a.stage in ("src", "stations", "fetch"):
+        {"src": stage_src, "stations": stage_stations, "fetch": stage_fetch}[a.stage](raw, a.events)
+    elif a.stage == "prep":
+        stage_prep(raw, a.events, a.procs)
     elif a.stage == "synth":
         stage_synth(raw, a.events, a.store, a.ptimes, a.procs)
     elif a.stage == "misfit":
         stage_misfit(raw, a.events, a.ptimes, a.procs)
+    elif a.stage == "laws":
+        stage_laws(raw)
     else:
         raise SystemExit(f"unknown stage {a.stage}")
 
