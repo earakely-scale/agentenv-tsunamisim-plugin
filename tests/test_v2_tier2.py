@@ -198,7 +198,7 @@ def test_project_bank_zone_factor_and_sgn(tmp_path):
     import json
 
     P = _pilot_script()
-    ok = {"notes": {"returncode": 0}}
+    ok = {"notes": {"returncode": 0, "complete": True}}
 
     def row(case, season, index, mw, core_h, bouss=False):
         return {"case": case, "kind": "episode", "mw": mw, "bouss": bouss, "season": season, "index": index,
@@ -223,3 +223,15 @@ def test_project_bank_zone_factor_and_sgn(tmp_path):
     assert o["zones"]["ref"]["core_h"] == pytest.approx(2 * 10.0 + 2 * 40.0)
     assert o["zones"]["oth"]["core_h"] == pytest.approx(2 * (2 * 10.0 + 2 * 40.0))
     assert out["options"]["n4_sgn0.5"]["core_h"] == pytest.approx(o["core_h"] * 2.0)
+
+
+def test_run_complete_needs_the_end_time():
+    """AMRClaw stops with status 0 on 'free list full': only reaching the end time counts as complete."""
+    log = (" AMRCLAW: level  1  CFL = .750E+00  dt = 0.5888E+02  final t = 0.497647E+05\n"
+           " AMRCLAW: level  1  CFL = .750E+00  dt = 0.5888E+02  final t = 0.498825E+05\n  free list full with  5000 items\n")
+    assert tier2.last_sim_time(log) == pytest.approx(49882.5)
+    assert not tier2.run_complete(log, 34.3, 0)
+    done = log + " AMRCLAW: level  1  CFL = .750E+00  dt = 0.4E+02  final t = 0.123480E+06\n"
+    assert tier2.run_complete(done, 34.3, 0)
+    assert not tier2.run_complete(done, 34.3, 1)
+    assert tier2.last_sim_time("no steps") is None

@@ -2,17 +2,18 @@
 
 PLAN M4: the truth comes from a nonlinear, GeoClaw-class solver on nested grids down to the scored gauges, and the
 reference is an approximate oracle (the Tier-1 linear posterior with a model-error term calibrated on paired linear
-and nonlinear runs). Decision 9 moved the nested gauge grids here from M1. V3's flow depth on land
-(`docs/v3/flowdepth.md`) reuses the same runs, with town grids added.
+and nonlinear runs). Decision 9 moved the nested gauge grids here from M1. Flow depth on land
+(`docs/v3/flowdepth.md`), which was to reuse these runs with town grids added, moved to V3.1 (2026-12-24), and
+the behaviour track it fed is dropped from V3; in V3 the runs serve only this gate.
 
 | Item | State (2026-12-25) |
 |---|---|
 | Code | `src/tsunamisim_v2/tier2.py` (numpy only: source as dtopo, topo readers and writers, gauge placement, gauge reading, pairing metrics, cost projection); `scripts/v2_tier2_pilot.py` (the runs' stages); `scripts/v2_tier2_gate.py` (the gate's policies, their Tier-1 rows, the power analysis); `tests/test_v2_tier2.py` |
 | Solver | Clawpack 5.15.0 (GeoClaw, BSD-3-Clause), which has the moving-seafloor fix upstream (decision T2-6 B; "GeoClaw fix"), SWE and SGN Boussinesq (`bouss`, with PETSc 3.24.6, BSD-2-Clause). The pilot ran 5.14.0 with our patch |
 | Pilot | done 2026-12-24: cost over the stop rule; the 4′ configuration under-resolves the far field ("Pilot results") |
-| The 2′ bank | configuration fixed (decisions of 2026-12-24); its cost measured on complete runs ("The 2′ bank") |
+| The 2′ bank | configuration fixed (decisions of 2026-12-24); cost measured on 16 runs, 10 complete; the 200-per-zone bank projects above the $1,000 limit, so it was not built ("The 2′ bank", decision T2-8) |
 | Gate | fixed before any gate run, with its size from a power analysis ("The gate"); not run: it needs V2's oracle fix (branch `v2-noisefix`) |
-| Model-error term | not built ("The 2′ bank", projection and decision T2-8) |
+| Model-error term | not built: it is fitted on the bank (decision T2-8) |
 
 ## What a Tier-2 episode is
 
@@ -351,10 +352,138 @@ Only the gate's episodes, one season per zone, at 2′, with the savings that do
 - the 16 unscored gauges at 1′ in ±0.25° boxes instead of 15″ in ±0.75° and ±0.15° boxes;
 - each episode's own run length (24–36 h) instead of 36 h;
 - zone points read at their gauge's node, at no cost (T2-7 B);
-- SWE for interface episodes, SGN where T2-5 B applies.
+- SWE for interface episodes, SGN where T2-5 B applies (its scope at 2′: decision T2-10).
 
-Per episode the bank keeps the dtopo, case.json, the series at every receiver (series.npz, about 3 MB) and the
+Per episode the bank keeps the dtopo, case.json, the series at every receiver (series.npz, 2–9 MB) and the
 cost, no frames.
+
+### Measured cost (2026-12-25)
+
+Sixteen bank runs (`case --bank`, Clawpack 5.15.0, SWE, 4 OpenMP threads each, eight at a time on one
+c7i.16xlarge: Kuril-Kamchatka on `tsunamisim-v2-season-12`, the other zones on `tsunamisim-v2-season-13`). They
+span the gate's magnitudes: eight `m2r2` episodes from Mw 7.51 to 9.26, and in each other zone's season one episode
+at Mw 7.80 and one at 8.39–8.42. Core-hours are wall time × 4 threads of the run's last attempt. Run directories are
+on the boxes under `/opt/tsunamisim/t2/repo/runs/v2/tier2/pilot/b_*` (series, case, cost, run log); the m2r2 runs'
+`compare.json` against the Tier-1 store too (the store of the other zones was not on season-13).
+
+| Run | Season, index | Mw | Run length h | Result | Wall h | Core-h |
+|---|---|---|---|---|---|---|
+| b_i22 | m2r2 22 | 7.51 | 33.6 | complete | 1.95 | 7.80 |
+| b_i3 | m2r2 3 | 7.66 | 33.2 | complete | 4.89 | 19.56 |
+| b_i30 | m2r2 30 | 7.78 | 32.8 | complete | 9.25 | 37.00 |
+| b_ca140 | m3ca1 140 | 7.80 | 27.8 | complete | 2.81 | 11.26 |
+| b_al192 | m3al1 192 | 7.80 | 31.4 | complete | 5.35 | 21.41 |
+| b_pc5 | m3pc1 5 | 7.80 | 35.0 | complete | 6.44 | 25.76 |
+| b_jt115 | m3jt1 115 | 7.80 | 34.2 | complete | 7.17 | 28.67 |
+| b_pc188 | m3pc1 188 | 8.41 | 36.0 | complete | 17.79 | 71.14 |
+| b_i5 | m2r2 5 | 8.94 | 32.8 | complete | 16.98 | 67.92 |
+| b_i65 | m2r2 65 | 9.26 | 32.2 | complete | 16.71 | 66.82 |
+| b_i2 | m2r2 2 | 8.00 | 34.1 | stopped at 20.4 h (free list) | 6.23 | 24.90 to the stop |
+| b_i0 | m2r2 0 | 8.28 | 32.9 | stopped at 12.7 h (free list) | 2.58 | 10.30 to the stop |
+| b_i69 | m2r2 69 | 8.41 | 32.7 | stopped at 17.1 h (free list) | 4.77 | 19.07 to the stop |
+| b_al18 | m3al1 18 | 8.39 | 31.1 | stopped at 13.8 h (free list) | 3.64 | 14.55 to the stop |
+| b_ca37 | m3ca1 37 | 8.40 | 27.3 | stopped at 15.5 h (free list) | 4.03 | 16.13 to the stop |
+| b_jt122 | m3jt1 122 | 8.42 | 34.3 | stopped at 13.9 h (free list) | 3.44 | 13.78 to the stop |
+
+- **Level 2 (2′) is 82–90 % of the CPU.** Cost grows late in a run, as the area above 1 mm spreads: b_pc188
+  reached 40 % of its simulated time in about 15 % of its wall time and half of it in about a quarter.
+- **Same magnitude, different cost.** The four Mw 7.80 episodes of four zones cost 11.3–28.7 core-hours, and
+  Kuril-Kamchatka's 7.66 and 7.78 cost 19.6 and 37.0: the source's place and the ocean area it lights decide as
+  much as Mw.
+- **Load.** Eight runs of 4 threads fill the 32 cores. Runs that went on after the others ended (b_i30 after its
+  restart, b_pc188's last hours, b_i5 and b_i65) ran on a lighter box, so their figures are likely low by an
+  amount not measured.
+- **The AMRClaw free list (open; fix before the bank).** Six of the nine runs at Mw ≥ 8.0 stopped with "free list
+  full with 5000 items": AMRClaw's free-list size `lfdim` in `amr_module.f90` is a compile-time constant, and the
+  stop exits with status 0. The `run` stage now compares the run log's last simulated time with the run length
+  (`tier2.run_complete`) and fails the run otherwise; `report` and `project` use only complete runs. The fix is a
+  build with a larger `lfdim` (an array size; the numerics are unchanged), pinned as a patch with its hashes like
+  the 5.14.0 fix. Not built yet.
+- **Restarts (open; fix before the bank).** Ubuntu's unattended upgrades with `needrestart` restarted the runs'
+  systemd units, and every run restarted from zero: season-13 at 02:41 (all eight runs, 0.9 h each lost),
+  season-12 at 06:12 (four runs, 5.1 h each) and compute at 06:42 (the SGN run, 4.5 h). The table counts only the
+  last attempt. A bank box needs the upgrade timers off (or the units excluded from `needrestart`) while it runs.
+
+**The savings leave the scored stations unchanged** (b_i3 against the pilot's e3 at 2′, the same episode with all
+62 gauges at 15″ and 36 h): DART peaks 1.000 [0.999, 1.000] (101), scored gauges 1.001 [0.985, 1.009] (45); CPU
+19.4 against 23.5 hours (−17 %, both savings together). The 16 unscored gauges, read at their 1′ node, keep 0.60
+[0.28, 0.97] (11) of their 15″ peak (decision T2-12).
+
+**2′ against 4′** (peak |η| over 24 h at the DARTs, and the first wave's peak (arrival to arrival + 40 min),
+GeoClaw over Tier-1 linear, median; stopped runs within their record):
+
+| m2r2 episode | Mw | Pilot 4′: peak | first wave | Bank 2′: peak (DARTs) | first wave |
+|---|---|---|---|---|---|
+| 22 | 7.51 | — | — | 0.90 (18) | 0.90 |
+| 3 | 7.66 | 0.77 | 0.77 | 0.99 (64) | 1.00 |
+| 30 | 7.78 | — | — | 1.02 (39) | 1.02 |
+| 2 | 8.00 | 0.80 | 0.95 | 0.95 (77; first 20 h) | 1.02 |
+| 0 | 8.28 | 0.89 | 0.96 | 1.01 (72; first 13 h) | 1.01 |
+| 69 | 8.41 | — | — | 0.96 (98; first 17 h) | 0.99 |
+| 5 | 8.94 | 0.67 | 0.93 | 0.75 (130) | 0.98 |
+| 65 | 9.26 | — | — | 0.95 (130) | 0.99 |
+
+- At 2′ the first wave matches Tier 1 at every magnitude (0.98–1.02 from Mw 7.66 up): the 4′ pilot's far-field
+  deficit is gone.
+- The 24-h peak still falls short where it comes after the first wave. Splitting the DARTs by whether the 24-h
+  peak ratio equals the first-wave ratio: b_i5 (Mw 8.94) 0.97 at the 38 DARTs whose peak is the first wave and
+  0.61 at the other 92 (their first wave 0.98); b_i65 0.98 (80) and 0.83 (50). This is the late energy that
+  Tier 1 keeps and GeoClaw does not, seen at the coast in "Zone points", here in the open ocean for the largest
+  sources. Which of the two is closer to the real ocean was not tested; the model-error term carries it either way
+  (T2-11).
+- At the scored tide gauges the complete 2′ runs give 0.82–0.98 at the median (sd of ln ratio 1.3–2.5), and the
+  zone points, now read at their gauge's 15″ node (T2-7 B), 0.96–1.13 (they gave 0.56 read at the store's cell).
+
+**SGN at 2′** (b_i3 with SGN, `b_i3_sgn2`, 8 OpenMP threads × 4 MPI ranks, which fills the box: every rank runs 8
+threads, the server ranks for PETSc's solves; stopped, not complete). In 15.25 h on 32 cores (488 core-hours) it
+simulated 37.0 of 119.5 ks (10.3 of 33.2 h), and its rate was falling: 1.13–1.18 simulated ks per wall hour at
+the end. A complete episode would cost at least 1,580 core-hours (its average rate so far) and about 2,800 (its
+last rate): 80–140 times the SWE run's 19.6. Within the 10.3 h, SGN over SWE: DART peak 0.91 [0.70, 1.03] (76),
+first wave 0.905; scored gauges 0.975 [0.76, 1.03] (19), first wave 0.93; no scored gauge changed warning band
+(19; SWE peaks 5 cm at the median). An earlier attempt with 1 thread × 16 ranks ran GeoClaw's hyperbolic part on
+one core and was stopped.
+
+### Projection of the gate bank
+
+`v2_tier2_pilot.py project` on the complete runs: core-hours against Mw from the m2r2 runs (log-linear, constant
+outside 7.51–9.26), each other zone scaled by the geometric mean of its own runs over that curve, summed over the
+first n episodes of each zone's season. Cross-check by magnitude bin: of the gate's 1,000 episodes 56 % are below
+Mw 7.9 (mean of the seven complete runs there: 21.6 core-hours), 38 % are 7.9–8.7 (one complete run, 71.1) and
+6 % are 8.7 and above (two, 67.4 on average). Dollars at $2.86 per box-hour on demand (32 cores); spot prices of
+c7i.16xlarge in us-west-2 over 2026-12-18 to 25 were $0.97–1.58 per hour (zone means $1.01 in 2b to $1.55 in 2d).
+
+| Method (200 per zone, 1,000 episodes) | Core-h per episode | Box-hours | On demand | Spot |
+|---|---|---|---|---|
+| `project`: m2r2's curve, other zones scaled (m3jt1 0.77, m3ca1 0.30, m3al1 0.57, m3pc1 0.98) | 25.0 | 780 | $2,230 | $790–1,210 |
+| one log-linear fit over the ten complete runs (ln core-h = −4.96 + 1.03 Mw; residual sd 0.48) | 30.6 | 957 | $2,740 | $970–1,480 |
+| magnitude bins (56 % at 21.6, 38 % at 71.1, 6 % at 67.4 core-hours) | 43.1 | 1,347 | $3,850 | $1,360–2,090 |
+
+- The three differ in the Mw 7.9–8.7 bin, 38 % of the episodes, with one complete run (b_pc188, 71.1). The curve
+  interpolates m2r2's 37 core-hours at Mw 7.78 to 68 at 8.94; the bins use b_pc188. The six stopped runs at Mw
+  8.0–8.4, scaled up by b_pc188's cost against simulated time, come to roughly 50–95 core-hours each, which
+  supports the bins. All three are likely low by the load effect above.
+- Smaller banks, `project` method (the other two are 1.23 and 1.73 times as much): 50 per zone $545, 75 $828,
+  100 $1,094, 160 $1,766 on demand.
+- On the ten boxes this task may use, the 200-per-zone bank takes 80–135 hours of wall time (3.3–5.6 days).
+
+**The bank was not built.** The projection for 200 per zone is 2.2 to 3.9 times the $1,000 limit, and $1,000 buys
+about 50–90 episodes per zone on demand. Decision T2-8.
+
+### What survives V2's gauge-noise change
+
+V2's gauge noise after the origin will be drawn from the oracle's own model, and the five release seasons rebuilt
+as new versions. Tier 2 has two kinds of pieces:
+
+- *Unchanged (noise-free physics).* The GeoClaw runs and their series: a run depends on the catalogue row (the
+  source), the topography and the receivers, not on the season's noise. The Clawpack 5.15.0 pin and checks, the
+  bank configuration, the gauge placement (`gauges_fine.json`, `gauges_1m.json`), the cost measurements and the
+  projection method, the zone-point and resolution findings, the gate's design (policies, checks, τ rule), and the
+  model-error term's design (it is fitted on noise-free pairs and combined with the oracle as a versioned input).
+- *To redo on the new seasons.* The Tier-1 gate rows (`play-t1`: the policies and the oracle read noisy gauge
+  records), the power analysis's inputs (episode-cluster se of the calibration checks, the regret sd), and the
+  episode lists: if the rebuilt seasons draw the same catalogue rows, the lists and every bank run carry over; if
+  not, the bank's episodes are the new seasons' first n. Tier-2 observation files (the nonlinear signal plus the
+  world model and noise) were never built, so nothing built from noisy gauge files is lost.
 
 ## Licences and pins
 
@@ -391,13 +520,37 @@ own venv, through Clawpack's writer.
 
 **Open**
 
+- **T2-8. The gate bank's size and cost.** The 200-per-zone bank projects to $2,230–3,850 on demand, above the
+  $1,000 limit (T2-1 C), so it was not built. Whatever the choice, two fixes come first: the AMRClaw free list and
+  the upgrade timers ("Measured cost"). A: build the 200 per zone as pre-registered, on spot capacity provided by
+  the maintainer ($790–2,090 at last week's spot prices; GeoClaw's checkpoints bound what an interruption loses)
+  or on demand. B: build what $1,000 buys on demand (about 50–90 per zone) and judge calibration with the
+  cluster-aware SBC rule; at that size it has 80 % power only against a miss of the full tolerance (0.03), and V2's
+  present rule would pass a calibrated oracle with probability 0.23–0.55. C: first cut the cost per episode by refining
+  level 2 at a tolerance above 1 mm away from the scored stations, accepted only if paired runs against `BANK_2M`
+  leave DART and scored-gauge peaks within 1 %; about 20 box-hours to test, savings unknown. Recommendation: A on
+  spot. It keeps the pre-registered gate and its power; spot changes only the price.
 - **T2-9. The gate's calibration criteria.** V2 gives late p − hit no pass/fail rule, and its SBC rule may change
   with the oracle fix. A: take V2's rules as the fix sets them, and for late p − hit the rule the fix adopts.
   B: fix them here now: the cluster-aware SBC rule ("The gate") and late p − hit within 2 se of 0 at 0.3 m and 1 m,
   1,439 min. C: as B, but late p − hit judged against the exact oracle's on Tier 1 for the same episodes (Tier 2
   adds no gap). Recommendation: A, with C if V2's fix leaves a late gap on Tier 1.
+- **T2-10. SGN's scope.** T2-5 B puts SGN on near-field and outer-rise episodes. Every gate episode is near-field
+  for its own zone's gauges, and at 2′ SGN costs 80–140 times SWE (1,600–2,800 core-hours an episode), so T2-5 B
+  over the gate bank would cost $140,000–250,000. A: SWE everywhere in V2's Tier 2, and state the measured effect
+  (one Mw 7.66 episode: DART peaks −9 %, scored gauges −2.5 %, no band change) as a limitation. B: SWE for the gate
+  bank; SGN on a small paired sample (four near-field episodes and four outer-rise sources, the first 12 h,
+  an estimated 600–1,000 core-hours each: $430–720 on demand), which fits dispersion as a factor of the model-error term
+  and is the outer-rise stress set (T2-3 C). C: SGN on every near-field episode as T2-5 B says (not affordable).
+  Recommendation: B.
 - **T2-11. The model-error term's time dependence.** The nonlinear-over-linear ratio at the coast falls from about
-  1.4 in the first 40 min to about 0.6 later ("Zone points"). A: an amplitude factor per station class and time
+  1.4 in the first 40 min to about 0.6 later ("Zone points"), and at the DARTs of the largest sources the
+  24-h peak after the first wave is 0.61–0.83 of Tier 1's ("Measured cost"). A: an amplitude factor per station class and time
   since arrival (early, late), fitted as T2-2 B. B: per class only (the design as written). C: a factor that
   is a smooth function of time since arrival. Recommendation: A (the smallest form that carries the measured
   difference).
+- **T2-12. The unscored gauges at 1′.** Agents observe these 16 gauges; at their 1′ node they keep 0.60 of the
+  15″ peak. A: keep 1′ as decided (their Tier-2 observations then carry a resolution error the scored gauges do
+  not). B: return them to 15″ in ±0.75° and ±0.15° boxes (less than the 17 % both savings save together).
+  C: keep 1′ and scale their series by a per-gauge factor fitted on paired runs. Recommendation: B (what agents
+  observe stays as realistic as what is scored, for a few per cent).

@@ -542,17 +542,21 @@ def cmd_run(a) -> None:
         p = subprocess.run(cmd, check=False, cwd=out, env=env, stdout=log, stderr=subprocess.STDOUT)
     wall = time.time() - t0
     ru = resource.getrusage(resource.RUSAGE_CHILDREN)
+    log_text = (d / "run.log").read_text(errors="replace")
     rec = tier2.CostRecord(case=a.name, mw=float(case["mw"]), threads=a.threads * (a.mpi if bouss else 1),
                            wall_s=wall, cpu_s=ru.ru_utime + ru.ru_stime, max_rss_mb=ru.ru_maxrss / 1024.0,
                            sim_hours=case["config"]["hours"],
                            notes={"returncode": p.returncode, "bouss": bouss, "omp_threads": a.threads,
                                   "exe_sha256": sha256(exe), "topo_module_sha256": topo_sha,
                                   "mpi": a.mpi if bouss else 0, "host_cpus": os.cpu_count(),
-                                  "timing": tier2.parse_timing((d / "run.log").read_text(errors="replace"))})
+                                  "timing": tier2.parse_timing(log_text),
+                                  "final_t_s": tier2.last_sim_time(log_text),
+                                  "complete": tier2.run_complete(log_text, case["config"]["hours"], p.returncode)})
     tier2.dump(d / "cost.json", rec.to_json())
     print(json.dumps(rec.to_json()))
-    if p.returncode != 0:
-        raise SystemExit(f"xgeoclaw returned {p.returncode}; see {d / 'run.log'}")
+    if p.returncode != 0 or not rec.notes["complete"]:
+        raise SystemExit(f"xgeoclaw returned {p.returncode}, last t {rec.notes['final_t_s']} of "
+                         f"{case['config']['hours'] * 3600:.0f} s; see {d / 'run.log'}")
 
 
 # ------------------------------------------------------------------ collect
@@ -722,8 +726,14 @@ def cmd_report(a) -> None:
         c = json.loads((d / "cost.json").read_text())
         cmp_ = json.loads((d / "compare.json").read_text()) if (d / "compare.json").exists() else {}
         case = json.loads((d / "case.json").read_text())
-        if "timing" not in c.get("notes", {}) and (d / "run.log").exists():
-            c.setdefault("notes", {})["timing"] = tier2.parse_timing((d / "run.log").read_text(errors="replace"))
+        if (d / "run.log").exists():
+            log_text = (d / "run.log").read_text(errors="replace")
+            nt = c.setdefault("notes", {})
+            if "timing" not in nt:
+                nt["timing"] = tier2.parse_timing(log_text)
+            if "complete" not in nt:      # runs made before the check
+                nt["final_t_s"] = tier2.last_sim_time(log_text)
+                nt["complete"] = tier2.run_complete(log_text, case["config"]["hours"], nt.get("returncode", 1))
         rows.append({"case": d.name, "kind": case["kind"], "mw": case["mw"], "bouss": case["config"]["bouss"],
                      "season": case.get("season"), "index": case.get("index"), "hours": case["config"]["hours"],
                      "kinematic": bool(case.get("kinematics")), "cost": c,
@@ -741,7 +751,8 @@ def cmd_report(a) -> None:
     # season's magnitudes (--bank-episodes, seed-free episode lists) for --per-zone episodes of each
     bank = [(r["mw"], r["cost"]["core_h"]) for r in rows
             if r["case"].startswith("b_") and r["kind"] == "episode" and not r["bouss"] and not r["kinematic"]
-            and r["geoclaw_build"] == "5.15.0" and r["cost"].get("notes", {}).get("returncode") == 0]
+            and r["geoclaw_build"] == "5.15.0" and r["cost"].get("notes", {}).get("returncode") == 0
+            and r["cost"]["notes"].get("complete")]
     if a.bank_episodes and len(bank) >= 2:
         per_zone = {}
         for f in a.bank_episodes:
@@ -764,7 +775,8 @@ def _bank_rows(reports: list[str]) -> list[dict]:
     for f in reports:
         for r in json.loads(Path(f).read_text())["cases"]:
             if (r["case"].startswith("b_") and r["kind"] == "episode" and not r["kinematic"]
-                    and r["geoclaw_build"] == "5.15.0" and r["cost"].get("notes", {}).get("returncode") == 0):
+                    and r["geoclaw_build"] == "5.15.0" and r["cost"].get("notes", {}).get("returncode") == 0
+                    and r["cost"]["notes"].get("complete")):
                 out.append(r)
     return out
 

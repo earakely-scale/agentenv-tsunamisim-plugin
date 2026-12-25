@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -372,6 +373,18 @@ def summarise_ratios(rows: list[dict], key: str = "ratio") -> dict:
     return {"n": int(v.size), "median": float(np.median(v)), "mean_ln": float(lv.mean()),
             "sd_ln": float(lv.std(ddof=1)) if v.size > 1 else 0.0, "p10": float(np.percentile(v, 10)),
             "p90": float(np.percentile(v, 90)), "within_20pct": float(np.mean(np.abs(v - 1.0) <= 0.2))}
+
+
+def last_sim_time(run_log: str) -> float | None:
+    """The simulated time of the last level-1 step GeoClaw printed ("final t = ..."), or None. A run is complete
+    only if this reaches its end time: AMRClaw stops with exit status 0 on some fatal errors ("free list full")."""
+    m = re.findall(r"final t =\s*([0-9.Ee+-]+)", run_log)
+    return float(m[-1]) if m else None
+
+
+def run_complete(run_log: str, hours: float, returncode: int) -> bool:
+    t = last_sim_time(run_log)
+    return returncode == 0 and t is not None and t >= hours * 3600.0 * (1.0 - 1e-5)
 
 
 def parse_timing(log_text: str) -> dict:
