@@ -26,6 +26,10 @@ Stages (each idempotent; files under RAW, default raw/v3/seiscal/, git-ignored):
   precursor  the signal before P: in the store's node traces (--store) and, at 5-20 deg, in the finite-fault
            synthetics against the real records (rms over windows before P relative to the first minute of P)
 
+The P band (amendment 3; the P-window store v1, --pstore): pstations (BHZ, else HHZ), pfetch ([origin - 4,500 s,
+origin + 1,800 s]), pprep (displacement at 5 samples/s), psynth, pmisfit (-> RAW/pmisfit.jsonl), plaws
+(-> RAW/plaws.json, with the C1 B amplitude mixture) and pnoise (-> RAW/pnoise_pool.npz).
+
 Requests carry a generic User-Agent. numpy, scipy; obspy for miniSEED and StationXML (prep, stations); the store.
 
 usage: v3_seis_cal.py STAGE [--raw RAW] [--events ID,ID] ...
@@ -607,17 +611,19 @@ def tn_cdf(a, sg):
     return (ndtr((np.asarray(a) - 1.0) / sg) - z0) / (1.0 - z0)
 
 
-def tau_mid_cdf(t, sigma_tau, tau_max):
-    me_t = np.arange(-tau_max, tau_max + 1)
+def tau_mid_cdf(t, sigma_tau, tau_max, step=1.0):
+    me_t = np.arange(-round(tau_max / step), round(tau_max / step) + 1) * step
     w = np.exp(-0.5 * (me_t / sigma_tau) ** 2)
     w /= w.sum()
-    t = np.clip(np.asarray(t), -tau_max - 1, tau_max + 1)
-    return np.array([w[me_t < x].sum() + 0.5 * w[me_t == x].sum() for x in np.atleast_1d(t)])
+    t = np.clip(np.asarray(t), -tau_max - step, tau_max + step)
+    return np.array([w[me_t < x - 1e-9].sum() + 0.5 * w[np.abs(me_t - x) <= 1e-9].sum() for x in np.atleast_1d(t)])
 
 
-def stage_laws(raw: Path, out_path: Path | None = None, n_boot: int = 2000):
-    """Event terms, station residuals, the laws from the fitting events and their held-out coverage."""
-    rows = [json.loads(x) for x in (raw / "misfit.jsonl").read_text().splitlines() if x.strip()]
+def stage_laws(raw: Path, out_path: Path | None = None, n_boot: int = 2000, misfit: Path | None = None,
+               tau_step: float = 1.0):
+    """Event terms, station residuals, the laws from the fitting events and their held-out coverage (tau on a
+    lattice of ``tau_step`` s: 1 for the W band, 0.2 for the P band)."""
+    rows = [json.loads(x) for x in (misfit or raw / "misfit.jsonl").read_text().splitlines() if x.strip()]
     split = split_of(raw)
     res: dict = {"split": split, "groups": {}}
     keys = sorted({(r["band"], r["window"], r["src"]) for r in rows if r["src"]})
@@ -645,7 +651,7 @@ def stage_laws(raw: Path, out_path: Path | None = None, n_boot: int = 2000):
         tF = np.array([r["t_res"] for r in F])
         sa = tn_sigma(aF)
         st = float(1.4826 * np.median(np.abs(tF - np.median(tF))))
-        tmax = int(np.ceil(3 * st))
+        tmax = int(np.ceil(3 * st)) if tau_step == 1.0 else round(float(np.ceil(3 * st / tau_step - 1e-9)) * tau_step, 6)
         law = {"sigma_a": round(sa, 4), "sigma_tau_s": round(st, 3), "tau_max_s": tmax,
                "sd_logA": round(float(np.std(np.log(aF))), 4), "n_fit": len(F), "n_fit_events":
                len({r["event"] for r in F})}
@@ -677,7 +683,7 @@ def stage_laws(raw: Path, out_path: Path | None = None, n_boot: int = 2000):
             aH = np.array([r["a_res"] for r in H])
             tH = np.array([r["t_res"] for r in H])
             fa = tn_cdf(aH, sa)
-            ft = tau_mid_cdf(tH, st, tmax)
+            ft = tau_mid_cdf(tH, st, tmax, tau_step)
             eid = np.array([evH.index(r["event"]) for r in H])
             for nm, f in (("A", fa), ("tau", ft)):
                 for p in (0.5, 0.9):
@@ -718,7 +724,7 @@ def stage_laws(raw: Path, out_path: Path | None = None, n_boot: int = 2000):
     for k, v in res["groups"].items():
         lw = v["law"]
         print(f"{k:22s} n={lw['n_fit']:4d} sA={lw['sigma_a']:.3f} sdlogA={lw['sd_logA']:.3f} "
-              f"st={lw['sigma_tau_s']:.2f} tmax={lw['tau_max_s']:3d} cc={v['cc_median_F']:.3f} E={v['E_median_F']} "
+              f"st={lw['sigma_tau_s']:.2f} tmax={lw['tau_max_s']:5g} cc={v['cc_median_F']:.3f} E={v['E_median_F']} "
               f"edge={v['edge_share']} cov={ {kk: vv['share'] for kk, vv in v['heldout'].items() if isinstance(vv, dict)} }")
 
 
@@ -817,6 +823,415 @@ def stage_precursor(raw: Path, store_dir: str, ptimes: str):
         print(f"{lo}-{hi} deg, {m.sum()} records: real {md[1]:.3f} / {md[2]:.3f}; synthetic {md[3]:.3f} / {md[4]:.3f}")
 
 
+# ============================================================================ the P band (amendment 3)
+
+PPRE_S, PPOST_S = 4500.0, 1800.0    # the P band's data window [origin - PPRE_S, origin + PPOST_S] (amendment 3)
+P_DT = 0.2                          # the P store's lattice (5 samples/s)
+P_PRE_FILT = (0.004, 0.008, 1.6, 2.0)   # Hz: response removal's taper (zero above 2 Hz, under 5 sps's Nyquist)
+P_CUT_TAPER_S = 300.0               # both records cut at the analysis end with this cosine taper
+P_NOISE_WIN = (-2400.0, -120.0)     # the noise window for the SNR (s from the origin)
+P_BANDS_HZ = {"P": (0.01, 1.0), "p10_50": (0.01, 0.05), "p50_200": (0.05, 0.2), "p200_500": (0.2, 0.5),
+              "p500_1000": (0.5, 1.0)}
+P_WINDOWS = {"P": (-10.0, 60.0), "all": (-10.0, 240.0)}     # s from t_P (the desk's channel: last P + 240 s)
+P_TAU_MAX_S = 15.0                  # the best shift's range, |tau| <= 15 s on the 0.2 s lattice (amendment 3)
+P_CHANS = ("BHZ", "HHZ")            # one vertical per station: BHZ, else HHZ
+
+
+def stage_pstations(raw: Path, ids=None):
+    for ev in load_events(raw, ids):
+        d = raw / ev["id"] / "pxml"
+        d.mkdir(parents=True, exist_ok=True)
+        for net in NETS:
+            f = d / f"{net}.xml"
+            if f.exists():
+                continue
+            q = {"network": net, "channel": ",".join(P_CHANS), "level": "response", "starttime": iso(ev["t"] - PPRE_S),
+                 "endtime": iso(ev["t"] + PPOST_S), "format": "xml"}
+            st, body = http(f"{DC[NET_DC[net]]}/station/1/query?" + urllib.parse.urlencode(q))
+            if st not in (200, 204, 404):
+                print(ev["id"], net, "HTTP", st, "- retry later", flush=True)
+                continue
+            f.write_bytes(body if st == 200 else b"")
+            print(ev["id"], net, st, len(body), flush=True)
+
+
+def pchoose(ev: dict, raw: Path) -> list[dict]:
+    """Per station: one location with BHZ (else HHZ) open over the window, every subfault at 5-90 deg."""
+    from obspy import UTCDateTime, read_inventory
+
+    from tsunamisim_v3.seismic import realnoise as RN
+    from tsunamisim_v3.seismic import store as S
+    sf = read_ffm(raw / ev["id"] / "src" / "ffm.param")
+    t0, t1 = UTCDateTime(ev["t"] - PPRE_S), UTCDateTime(ev["t"] + PPOST_S)
+    out = []
+    for net in NETS:
+        f = raw / ev["id"] / "pxml" / f"{net}.xml"
+        if not f.exists() or f.stat().st_size == 0:
+            continue
+        for nw in read_inventory(str(f)):
+            for sta in nw:
+                if sta.code in RN.RESTRICTED_STATIONS.get(nw.code, ()):
+                    continue
+                locs: dict[str, dict] = {}
+                for ch in sta:
+                    if ch.start_date > t0 or (ch.end_date is not None and ch.end_date < t1):
+                        continue
+                    locs.setdefault(ch.location_code, {})[ch.code] = ch
+                best = None
+                for code in P_CHANS:
+                    for loc in sorted(locs, key=lambda c: (RN.loc_rank(c), c)):
+                        if code in locs[loc]:
+                            best = (loc, code, locs[loc][code])
+                            break
+                    if best:
+                        break
+                if best is None:
+                    continue
+                loc, code, ch = best
+                dd = S.geometry(sf[:, 0], sf[:, 1], ch.latitude, ch.longitude)[0]
+                if dd.min() >= 5.0 + 1e-6 and dd.max() <= 90.0 - 1e-6:
+                    out.append({"net": nw.code, "sta": sta.code, "loc": loc, "chan": code, "lat": ch.latitude,
+                                "lon": ch.longitude, "dc": NET_DC[nw.code]})
+    return out
+
+
+def stage_pfetch(raw: Path, ids=None):
+    import concurrent.futures as cf
+    for ev in load_events(raw, ids):
+        d = raw / ev["id"] / "pmseed"
+        d.mkdir(parents=True, exist_ok=True)
+        if (d / "done.json").exists():
+            continue
+        sel = pchoose(ev, raw)
+        (raw / ev["id"] / "pstations.json").write_text(json.dumps(sel, indent=0))
+        s0, s1 = iso(ev["t"] - PPRE_S), iso(ev["t"] + PPOST_S)
+        jobs = {}
+        for dc in sorted({x["dc"] for x in sel}):
+            lines = [f"{x['net']} {x['sta']} {x['loc'] or '--'} {x['chan']} {s0} {s1}" for x in sel if x["dc"] == dc]
+            k = LINES_PER_POST.get(dc, 120)
+            jobs[dc] = [lines[i:i + k] for i in range(0, len(lines), k)]
+
+        def run(dc, jobs=jobs, d=d):
+            res = []
+            for k, chunk in enumerate(jobs[dc]):
+                f = d / f"{dc}_{k:02d}.mseed"
+                if f.exists():
+                    res.append((dc, k, "kept"))
+                    continue
+                st, body = http(f"{DC[dc]}/dataselect/1/query", ("\n".join(chunk) + "\n").encode())
+                if st in (200, 204):
+                    f.write_bytes(body)
+                res.append((dc, k, st, len(body)))
+            return res
+
+        with cf.ThreadPoolExecutor(max(1, len(jobs))) as ex:
+            res = [r for rr in ex.map(run, list(jobs)) for r in rr]
+        bad = [r for r in res if r[2] not in (200, 204, "kept")]
+        print(ev["id"], len(sel), "stations;", res if bad else f"{len(res)} requests ok", flush=True)
+        if not bad:
+            (d / "done.json").write_text(json.dumps({"stations": len(sel), "requests": res}))
+
+
+def pprep_event(args):
+    from obspy import Stream, UTCDateTime, read, read_inventory
+    ev, raw = args
+    e = raw / ev["id"]
+    if (e / "pdata.npz").exists() or not (e / "pmseed" / "done.json").exists():
+        return None
+    sel = json.loads((e / "pstations.json").read_text())
+    st = Stream()
+    for f in sorted((e / "pmseed").glob("*.mseed")):
+        if f.stat().st_size:
+            st += read(str(f))
+    inv = None
+    for f in sorted((e / "pxml").glob("*.xml")):
+        if f.stat().st_size:
+            inv = read_inventory(str(f)) if inv is None else inv + read_inventory(str(f))
+    t0 = UTCDateTime(ev["t"] - PPRE_S + EDGE_S)
+    n = round((PPRE_S + PPOST_S - 2 * EDGE_S) / P_DT)
+    Y = np.full((len(sel), n), np.nan, np.float32)
+    flags = []
+    for i, x in enumerate(sel):
+        sub = st.select(network=x["net"], station=x["sta"], location=x["loc"], channel=x["chan"])
+        why = ""
+        try:
+            sub = sub.copy()
+            sub.merge(method=1, fill_value=None)
+            if len(sub) != 1 or np.ma.is_masked(sub[0].data):
+                raise ValueError(f"{len(sub)} traces or gaps")
+            tr = sub[0]
+            raw_i = np.abs(np.asarray(tr.data, np.float64))
+            m = raw_i.max()
+            if m == 0 or (m > 2.0 ** 22 and int((raw_i >= 0.999 * m).sum()) >= 3):
+                raise ValueError(f"{tr.id} flat or clipped")
+            if tr.stats.starttime > t0 or tr.stats.endtime < t0 + (n - 1) * P_DT:
+                raise ValueError(f"{tr.id} short")
+            sub.detrend("demean")
+            sub.detrend("linear")
+            sub.taper(0.02)
+            sub.remove_response(inventory=inv, output="DISP", pre_filt=P_PRE_FILT, water_level=None)
+            tr = sub[0]
+            if tr.stats.channel[-1] != "Z":
+                raise ValueError(f"{tr.id} not vertical")
+            tr.interpolate(sampling_rate=1.0 / P_DT, method="lanczos", a=12, starttime=t0, npts=n)
+            Y[i] = tr.data[:n]
+        except Exception as err:                # noqa: BLE001  (a station that fails any check is left out)
+            why = str(err)[:160]
+        flags.append(why)
+    ok = np.array([f == "" and np.isfinite(Y[i]).all() for i, f in enumerate(flags)])
+    np.savez_compressed(e / "pdata.npz", y=Y, ok=ok, t0_rel=-PPRE_S + EDGE_S, dt=P_DT,
+                        sid=np.array([f"{x['net']}.{x['sta']}.{x['loc']}" for x in sel]), flags=np.array(flags))
+    return f"{ev['id']} {int(ok.sum())} of {len(sel)} stations ok (P band)"
+
+
+def stage_pprep(raw: Path, ids=None, procs=8):
+    import multiprocessing as mp
+    with mp.get_context("fork").Pool(procs) as pool:
+        for r in pool.imap_unordered(pprep_event, [(ev, raw) for ev in load_events(raw, ids)]):
+            if r:
+                print(r, flush=True)
+
+
+def psynth_event(args):
+    """The P band's synthetics: the P-window store v1 as the desk uses it (``config.p_store``: the window 10 s before
+    the store's first P, 5 s taper, no low-pass), nearest nodes within a layer, Z only, 5 samples/s from the
+    origin; every subfault's double couple times its moment, shifted by its rupture time (0.2 s lattice), convolved
+    with its source time function; the moment tensor likewise."""
+    ev, raw, pstore = args
+    from tsunamisim_v3.seismic import config
+    from tsunamisim_v3.seismic import store as S
+    e = raw / ev["id"]
+    if (e / "psynth.npz").exists() or not (e / "pdata.npz").exists():
+        return ev["id"], "skip"
+    gp = config.p_store(pstore)
+    sel = json.loads((e / "pstations.json").read_text())
+    sf = read_ffm(e / "src" / "ffm.param")
+    mtj = json.loads((e / "src" / "mt.json").read_text())
+    m6c, clat, clon, cdep, ctime, cdur = mt_m6(mtj["properties"])
+    if ctime:
+        from datetime import datetime
+        tc = datetime.fromisoformat(str(ctime)).timestamp() - ev["t"]
+    else:
+        tc = 0.0
+    if abs(tc) < 5.0:                       # amendment 2
+        tc = 0.5 * cdur
+    n = round(PPOST_S / P_DT)
+    pad = round(600 / P_DT)
+    lo_d, hi_d = float(gp.depths_km[0]), float(gp.depths_km[-1])
+    stf = {}
+    for r in sf:
+        stf.setdefault((r[8], r[9]), asym_cosine(r[8], r[9], P_DT))
+    tri = triangle(cdur, P_DT)
+    out = {"ffm": np.zeros((len(sel), n), np.float32), "mt": np.zeros((len(sel), n), np.float32)}
+    m6s = np.stack([S.fault_m6(r[5], r[6], r[4], r[10] * 1e-7) for r in sf])
+    for i, x in enumerate(sel):
+        dist, az, baz = S.geometry(sf[:, 0], sf[:, 1], x["lat"], x["lon"])
+        acc = {k: np.zeros(n + pad) for k in stf}
+        for j, r in enumerate(sf):
+            a, g = gp.g10(min(max(r[2], lo_d), hi_d), float(dist[j]))
+            u = (S.g10_to_zne(m6s[j], float(az[j]), float(baz[j])) @ g)[0]
+            k0 = a + round(r[7] / P_DT)
+            m = min(u.size, n + pad - k0)
+            if m > 0:
+                acc[(r[8], r[9])][k0:k0 + m] += u[:m]
+        out["ffm"][i] = sum(np.convolve(v, stf[k])[:n] for k, v in acc.items())
+        d1, az1, baz1 = S.geometry(clat, clon, x["lat"], x["lon"])
+        a, g = gp.g10(min(max(cdep, lo_d), hi_d), float(d1))
+        u = (S.g10_to_zne(m6c, float(az1), float(baz1)) @ g)[0]
+        full = np.zeros(n + 2 * pad)
+        k0 = a + round(tc / P_DT) - tri.size // 2 + pad
+        mlen = min(u.size, full.size - k0)
+        full[k0:k0 + mlen] = u[:mlen]
+        out["mt"][i] = np.convolve(full, tri)[pad:pad + n]
+    np.savez_compressed(e / "psynth.npz", **out, n_subfaults=len(sf), n_above_store=int((sf[:, 2] < lo_d).sum()),
+                        n_below_store=int((sf[:, 2] > hi_d).sum()), centroid_shift_s=tc, mt_duration_s=cdur)
+    return ev["id"], f"{len(sel)} stations, {len(sf)} subfaults (P band)"
+
+
+def stage_psynth(raw: Path, ids=None, pstore=None, procs=8):
+    import multiprocessing as mp
+    with mp.get_context("fork").Pool(procs) as pool:
+        for r in pool.imap_unordered(psynth_event, [(ev, raw, pstore) for ev in load_events(raw, ids)]):
+            print(*r, flush=True)
+
+
+def pmisfit_event(args):
+    """As ``misfit_event`` for the P band (amendment 3): Z only, t_P the P store's first P at the ComCat hypocentre
+    (nearest node within a layer), |tau| <= 15 s on the 0.2 s lattice."""
+    ev, raw, pstore = args
+    from numpy.lib.stride_tricks import sliding_window_view
+    from scipy.signal import butter, sosfiltfilt
+
+    from tsunamisim_v3.seismic import config
+    from tsunamisim_v3.seismic import store as S
+    e = raw / ev["id"]
+    if not (e / "psynth.npz").exists():
+        return []
+    D = np.load(e / "pdata.npz")
+    Z = np.load(e / "psynth.npz")
+    sel = json.loads((e / "pstations.json").read_text())
+    gp = config.p_store(pstore)
+    t_end = min(PPOST_S - EDGE_S, analysis_end_s(ev))
+    t0_rel = float(D["t0_rel"])
+    n_pre = round(-t0_rel / P_DT)
+    n_tot = round((-t0_rel + t_end) / P_DT)
+    t = np.arange(n_tot) * P_DT + t0_rel
+    w_end = np.clip((t_end - t) / P_CUT_TAPER_S, 0.0, 1.0)
+    w_beg = np.clip((t - t0_rel) / P_CUT_TAPER_S, 0.0, 1.0)
+    taper = (0.5 - 0.5 * np.cos(np.pi * w_end)) * (0.5 - 0.5 * np.cos(np.pi * w_beg))
+    nz = (t >= P_NOISE_WIN[0]) & (t < P_NOISE_WIN[1])
+    dep = min(max(ev["depth_km"], float(gp.depths_km[0])), float(gp.depths_km[-1]))
+    q = round(P_TAU_MAX_S / P_DT)
+    lags = np.arange(-q, q + 1)
+    rows = []
+    for i, x in enumerate(sel):
+        if not D["ok"][i]:
+            continue
+        dist = float(S.geometry(ev["lat"], ev["lon"], x["lat"], x["lon"])[0])
+        iz, ix, _ = gp.nodes(dep, dist)[0]
+        tp = float(gp.window.tp_s[iz, ix])
+        d = np.asarray(D["y"][i, :n_tot], np.float64) * taper
+        syn = {}
+        for src in ("ffm", "mt"):
+            s_ = np.zeros(n_tot)
+            s_[n_pre:] = np.asarray(Z[src][i, : n_tot - n_pre], np.float64)
+            syn[src] = s_ * taper
+        for band, (f1, f2) in P_BANDS_HZ.items():
+            sos = butter(4, [f1, f2], btype="bandpass", fs=1.0 / P_DT, output="sos")
+            df = sosfiltfilt(sos, d)
+            noise_var = float(df[nz].var())
+            sf_ = {src: sosfiltfilt(sos, v) for src, v in syn.items()}
+            for wname, (a0, a1) in P_WINDOWS.items():
+                wa, wb = tp + a0, min(tp + a1, t_end - P_CUT_TAPER_S)
+                if wb - wa < 30.0:
+                    continue
+                win = (t >= wa) & (t < wb)
+                nw = int(win.sum())
+                ia = int(np.flatnonzero(win)[0])
+                dw = df[win]
+                snr = float(np.sqrt(dw.var() / max(noise_var, 1e-300)))
+                rec = {"event": ev["id"], "zone": ev["zone"], "sid": str(D["sid"][i]), "chan": x["chan"],
+                       "dist": round(dist, 2), "band": band, "window": wname, "n": nw, "snr": [round(snr, 2)]}
+                if snr < SNR_MIN or ia - q < 0 or ia + q + nw > n_tot:
+                    rows.append({**rec, "src": None})
+                    continue
+                for src, sv in sf_.items():
+                    sw_all = sliding_window_view(sv, nw)[ia - lags]          # row j: the synthetic delayed by lags[j]
+                    num = sw_all @ dw
+                    ss_all = np.einsum("ij,ij->i", sw_all, sw_all)
+                    den = np.sqrt(float(dw @ dw) * ss_all)
+                    cc_all = np.where(den > 0, num / np.where(den > 0, den, 1.0), 0.0)
+                    j = int(np.argmax(cc_all))
+                    sw, ss = sw_all[j], float(ss_all[j])
+                    A = float(num[j]) / ss if ss > 0 else float("nan")
+                    res = float(((dw - A * sw) ** 2).sum())
+                    ne = noise_var * nw
+                    rows.append({**rec, "src": src, "comps": "Z", "tau": round(float(lags[j]) * P_DT, 1),
+                                 "edge": abs(int(lags[j])) == q, "cc": round(float(cc_all[j]), 5), "A": A,
+                                 "E": (res - ne) / ne if ne > 0 else None, "res_frac": res / float(dw @ dw),
+                                 "noise_frac": ne / float(dw @ dw)})
+    return rows
+
+
+def stage_pmisfit(raw: Path, ids=None, pstore=None, procs=8):
+    import multiprocessing as mp
+    evs = load_events(raw, ids)
+    out = raw / "pmisfit.jsonl"
+    with mp.get_context("fork").Pool(procs) as pool, out.open("w") as fh:
+        for rows in pool.imap_unordered(pmisfit_event, [(ev, raw, pstore) for ev in evs]):
+            for r in rows:
+                fh.write(json.dumps(r) + "\n")
+            if rows:
+                print(rows[0]["event"], len(rows), "rows", flush=True)
+
+
+def stage_pnoise(raw: Path):
+    """The P band's pool of real pre-origin noise for ``v3_seis_lik_bench.py --pnoise-pool``: [origin - 4,320 s,
+    origin - 120 s] of every good vertical at 5 samples/s (station id NET.STA)."""
+    segs, sids = [], []
+    for ev in load_events(raw):
+        f = raw / ev["id"] / "pdata.npz"
+        if not f.exists():
+            continue
+        D = np.load(f)
+        t0 = float(D["t0_rel"])
+        a, b = round((-4320 - t0) / P_DT), round((-120 - t0) / P_DT)
+        for i in np.flatnonzero(D["ok"]):
+            seg = np.asarray(D["y"][i, a:b], np.float32)
+            if np.all(np.isfinite(seg)) and seg.std() > 0:
+                segs.append(seg)
+                sids.append(".".join(str(D["sid"][i]).split(".")[:2]))
+    np.savez(raw / "pnoise_pool.npz", noise=np.stack(segs), sid=np.array(sids))
+    print(f"pnoise_pool.npz: {len(segs)} segments, {len(set(sids))} stations")
+
+
+def fit_scale_mix(a: np.ndarray, M: int = 3):
+    """The amplitude law of decision C1 B: sum_j w_j TN(1, sigma_j^2) (each truncated to A > 0), by maximum
+    likelihood (Nelder-Mead from two starts). Returns (weights, sigmas, negative log likelihood)."""
+    from scipy.optimize import minimize
+    from scipy.special import log_ndtr
+
+    def logpdf(x):
+        s = np.exp(x[:M])
+        w = np.exp(np.r_[0.0, x[M:]])
+        w /= w.sum()
+        comp = np.stack([-0.5 * ((a - 1.0) / sj) ** 2 - np.log(sj) - 0.5 * np.log(2 * np.pi) - log_ndtr(1.0 / sj)
+                         for sj in s])
+        return np.logaddexp.reduce(np.log(w)[:, None] + comp, axis=0), w, s
+
+    best = None
+    for init in ([np.log(0.3), np.log(1.0), np.log(5.0)][:M], [np.log(0.2), np.log(0.6), np.log(3.0)][:M]):
+        r = minimize(lambda x: -logpdf(x)[0].sum(), np.r_[init, [-1.5] * (M - 1)], method="Nelder-Mead",
+                     options={"maxiter": 20000, "xatol": 1e-6, "fatol": 1e-8})
+        if best is None or r.fun < best.fun:
+            best = r
+    _, w, s = logpdf(best.x)
+    return w, s, float(best.fun)
+
+
+def mix_cdf(a, w, s):
+    return sum(wi * tn_cdf(a, si) for wi, si in zip(w, s, strict=True))
+
+
+def stage_plaws(raw: Path, n_boot: int = 2000):
+    """The P band's laws (amendment 3): as ``stage_laws`` on pmisfit.jsonl with tau on the 0.2 s lattice, plus the
+    C1 B amplitude mixture (three components) from the fitting events and its held-out coverage."""
+    stage_laws(raw, raw / "plaws.json", n_boot, misfit=raw / "pmisfit.jsonl", tau_step=P_DT)
+    res = json.loads((raw / "plaws.json").read_text())
+    rows = [json.loads(x) for x in (raw / "pmisfit.jsonl").read_text().splitlines() if x.strip()]
+    split = split_of(raw)
+    rng = np.random.default_rng(1)
+    for key, grp in res["groups"].items():
+        band, win, src = key.split("|")
+        ok = [r for r in rows if r["band"] == band and r["window"] == win and r["src"] == src and r["A"] is not None
+              and np.isfinite(r["A"]) and r["A"] > 0]
+        et = {ev: v["logA"] for ev, v in grp["event_terms"].items()}
+        aF = np.array([np.exp(np.log(r["A"]) - et[r["event"]]) for r in ok if split.get(r["event"]) == "F"])
+        H = [r for r in ok if split.get(r["event"]) == "H"]
+        if aF.size < 30:
+            continue
+        w, s, nll = fit_scale_mix(aF, 3)
+        mix = {"weights": [round(float(v), 6) for v in w], "sigmas": [round(float(v), 6) for v in s],
+               "nll_per_n_F": round(nll / aF.size, 5)}
+        if H:
+            aH = np.array([np.exp(np.log(r["A"]) - et[r["event"]]) for r in H])
+            evH = sorted({r["event"] for r in H})
+            eid = np.array([evH.index(r["event"]) for r in H])
+            f = mix_cdf(aH, w, s)
+            for p in (0.5, 0.9):
+                inside = np.abs(f - 0.5) <= p / 2
+                bs = [inside[np.concatenate([np.flatnonzero(eid == k) for k in rng.integers(len(evH), size=len(evH))])]
+                      .mean() for _ in range(n_boot)]
+                se = float(np.std(bs))
+                mix[f"A_{int(p * 100)}"] = {"share": round(float(inside.mean()), 4), "se": round(se, 4),
+                                            "pass": abs(float(inside.mean()) - p) <= max(0.05, 2 * se)}
+        grp["amp_mix"] = mix
+    (raw / "plaws.json").write_text(json.dumps(res, indent=1))
+    for k, v in res["groups"].items():
+        if "amp_mix" in v:
+            print(k, "amp_mix", v["amp_mix"])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("stage")
@@ -825,6 +1240,7 @@ def main():
     ap.add_argument("--store", default="/opt/seis/wstore_v1_1")
     ap.add_argument("--ptimes", default=str(ROOT / "data/v3/seismic/wstore_v1_1_ptimes.json"))
     ap.add_argument("--procs", type=int, default=8)
+    ap.add_argument("--pstore", default="/opt/seis/pstore_v1")
     a = ap.parse_args()
     raw = Path(a.raw)
     if a.stage == "events":
@@ -843,6 +1259,18 @@ def main():
         stage_noise(raw)
     elif a.stage == "precursor":
         stage_precursor(raw, a.store, a.ptimes)
+    elif a.stage in ("pstations", "pfetch"):
+        {"pstations": stage_pstations, "pfetch": stage_pfetch}[a.stage](raw, a.events)
+    elif a.stage == "pprep":
+        stage_pprep(raw, a.events, a.procs)
+    elif a.stage == "psynth":
+        stage_psynth(raw, a.events, a.pstore, a.procs)
+    elif a.stage == "pmisfit":
+        stage_pmisfit(raw, a.events, a.pstore, a.procs)
+    elif a.stage == "plaws":
+        stage_plaws(raw)
+    elif a.stage == "pnoise":
+        stage_pnoise(raw)
     else:
         raise SystemExit(f"unknown stage {a.stage}")
 

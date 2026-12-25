@@ -16,14 +16,17 @@ which the generator draws once per episode and the oracle enumerates. ``--save-m
 their log likelihood at those stage ends (npz per episode in ``--out-dir``). ``--check`` scores every row at the
 minutes of ``--save-min`` with no pruning and writes, per episode, the log likelihood summed over the event grid
 (M), its maximum over the grid (P, the profile) and the grid's argmax, and the whole grid for the truth and the
-rows nearest it (the C5 B check).
+rows nearest it (the C5 B check). Phase 4 (V3's configuration, ``seismic.config``): the event error is on by default
+(C7 B; ``--event none`` turns it off), ``--lowpass-zp 0.01`` is the W band's zero-phase low-pass (C6 C), ``--pstore``
+puts the real P-window store v1 in the P band (each station's channel from 60 s before the first P of any patch to
+``PW_AFTER_S`` after the last), ``--plaw`` sets its law and ``--pnoise-pool`` its real pre-origin noise (5 sps).
 
 usage: python scripts/v3_seis_lik_bench.py --store DIR --ptimes JSON --stations FILE --cache DIR --out JSON
        [--zone kuril_kamchatka_r14] [--kin data/v2/prior/kuril_kamchatka_kinematic.json] [--rows 20000] [--seed 1]
        [--mw 8.3,8.8 | --random K --truth-seed S] [--noise 1e-6] [--stages 2,3,4,5,6,8,10,12,15,20,30,60,120] [--workers 32] [--pwindow]
        [--merr sigma_a,sigma_tau,tau_max | --law w_band] [--event c5] [--shape sigma_g,lag_s,...] [--pre-s 10]
        [--taper-s 5] [--lowpass HZ] [--noise-pool NPZ] [--noise-fit burg|yw] [--save-min 3,4,5,10,20 --out-dir DIR]
-       [--check]"""
+       [--check] [--lowpass-zp 0.01] [--pstore DIR --plaw p_band --pnoise-pool NPZ] [--event c5|none]"""
 
 from __future__ import annotations
 
@@ -39,6 +42,7 @@ import numpy as np
 from scipy.signal import lfilter
 
 from tsunamisim_v2 import faults, kinematic, prior
+from tsunamisim_v3.seismic import config
 from tsunamisim_v3.seismic import lik as LK
 from tsunamisim_v3.seismic import noise as N
 from tsunamisim_v3.seismic import store as S
@@ -124,27 +128,6 @@ def build_cached(key, gf, basis, stations, hi, comps, cache, workers, lowpass=0.
     return R
 
 
-class ZeroPhaseTables:
-    """An experiment for decision C6 (C): the store's node traces low-passed with zero phase (4-pole Butterworth
-    forward and back, so no delay) before the window, which then cuts the filter's precursor at its start."""
-
-    def __init__(self, tables, dt: float, f_hz: float, pad: int = 600):
-        from scipy.signal import butter
-        self.tables, self.pad = tables, pad
-        self.sos = butter(4, f_hz, fs=1.0 / dt, output="sos")
-
-    def __call__(self, iz):
-        from scipy.signal import sosfiltfilt
-        t = self.tables(iz)
-
-        class _T:
-            def __getitem__(_, ix):
-                g = np.asarray(t[ix], np.float64)
-                x = np.concatenate([np.zeros(g.shape[:-1] + (self.pad,)), g], axis=-1)
-                return sosfiltfilt(self.sos, x, axis=-1, padtype=None)[..., self.pad:]
-        return _T()
-
-
 class Upsampled:
     """A cost stand-in for the 5 sps P-window store: the W-phase store's traces repeated 5 times (dt 0.2 s)."""
 
@@ -164,7 +147,7 @@ class Upsampled:
 # ---------------------------------------------------------------- one episode
 
 def episode(cat, timing, mw, truth, Rs, stations, merr, noise_sd, rng, pw_windows=None, pool=None, event=None,
-            noise_fit="burg", erng=None):
+            noise_fit="burg", erng=None, ppool=None):
     ea, et = event.draw(erng if erng is not None else rng) if event is not None and event.on else (0.0, 0)
     # the records stop before the largest shift C5 B's grid can draw, with or without the event error, so runs with
     # and without it share the noise draws
@@ -178,22 +161,29 @@ def episode(cat, timing, mw, truth, Rs, stations, merr, noise_sd, rng, pw_window
     t_syn = time.perf_counter() - t0
     channels = []
     lat_net: dict[str, float] = {}
-    tmax = merr.tau_max_s if merr.sigma_tau_s > 0 else 0
+    law = {k: (merr[k] if isinstance(merr, dict) else merr) for k in Rs}
     for s, st in enumerate(stations):
         net = st.sid.split(".")[0]
         lat = lat_net.setdefault(net, float(rng.uniform(5.0, 30.0)))
         if pool is not None:                # real noise before the origin: the station's own if the pool has it
             same = pool["by_sid"].get(st.sid)
             seg = int(rng.choice(same)) if same else int(rng.integers(len(pool["sid"])))
+        if ppool is not None:
+            same = ppool["by_sid"].get(st.sid)
+            pseg = int(rng.choice(same)) if same else int(rng.integers(len(ppool["sid"])))
         for key, R in Rs.items():
-            A, tau = merr.draw(rng)                         # per station and band (decision L4 B)
-            shape = merr.draw_shape(rng)                    # the L9 C prototype (no draw when off)
+            me = law[key]
+            A, tau = me.draw(rng)                           # per station and band (decision L4 B)
+            shape = me.draw_shape(rng)                      # the L9 C prototype (no draw when off)
+            tmax = me.tau_max_s if me.sigma_tau_s > 0 else 0
             dt = R.dt
             npre = round((N.FIT_S + 600) / dt)
             npost = R.hi - round((tmax + emax) / dt) - 1
             for c, comp in enumerate(R.comps):
                 if pool is not None and key == "lh":
                     pre = np.asarray(pool["noise"][seg, c, -npre:], np.float64)
+                elif ppool is not None and key == "pw":
+                    pre = np.asarray(ppool["noise"][pseg, -npre:], np.float64)
                 else:
                     e = rng.standard_normal(npre + 2000)
                     pre = lfilter([1.0], [1.0, -1.6, 0.9], e)[2000:]           # a resonant 'microseism' plus white
@@ -271,17 +261,26 @@ def main():
     ap.add_argument("--pre-s", type=float, default=10.0, help="the responses' window starts this long before first P")
     ap.add_argument("--taper-s", type=float, default=5.0, help="the window's raised-cosine taper (<= --pre-s)")
     ap.add_argument("--law", default="", help="w_band: the calibrated station law lik.W_BAND_ERROR (over --merr)")
-    ap.add_argument("--event", default="", help="c5 (lik.EVENT_ERROR_C5) or sigma_loga,step,max_loga,sigma_tau,max_tau")
+    ap.add_argument("--plaw", default="", help="the P band's law: p_band (config.P_BAND_ERROR) or "
+                                               "sigma_a,sigma_tau,tau_max,tau_step (default: the W band's)")
+    ap.add_argument("--event", default="c5", help="c5 (lik.EVENT_ERROR_C5, on in V3: C7 B), none, or "
+                                                  "sigma_loga,step,max_loga,sigma_tau,max_tau")
+    ap.add_argument("--pstore", default="", help="the P-window store v1 (docs/v3/pstore.md) for the P band, in place "
+                                                 "of --pwindow's emulation")
+    ap.add_argument("--pnoise-pool", default="", help="npz of real pre-origin vertical noise at 5 sps (noise [n, n_t], "
+                                                      "sid NET.STA) for the P band")
     ap.add_argument("--noise-fit", default="burg", choices=("burg", "yw"))
     ap.add_argument("--save-min", default="", help="stage ends (min) at which to save the rows alive and L")
     ap.add_argument("--out-dir", default="")
     ap.add_argument("--check", action="store_true", help="every row at --save-min's minutes, no pruning (C5 B check)")
     ap.add_argument("--only", type=int, default=-1, help="run only this episode (index into the truths)")
+    ap.add_argument("--part", default="", help="i/n: run only the episodes with index % n == i (parallel parts)")
     ap.add_argument("--near", type=int, default=50, help="--check: the whole grid also for this many best rows")
     ap.add_argument("--lowpass", type=float, default=0.0,
                     help="Hz: low-pass the W-band responses (causal 4-pole Butterworth) in the generator and the oracle")
     ap.add_argument("--lowpass-zp", type=float, default=0.0,
-                    help="Hz: instead of --lowpass, the experiment ZeroPhaseTables (zero-phase, before the window)")
+                    help="Hz: instead of --lowpass, the node traces low-passed with zero phase before the window "
+                         "(C6 C, store.GFStore.lowpass_hz)")
     ap.add_argument("--noise-pool", default="",
                     help="npz of real pre-origin noise (noise [n, 3, n_t] at 1 sps, sid NET.STA): the W band's hour "
                          "before the origin is real (the station's own if present) and the AR model fitted on it "
@@ -309,13 +308,28 @@ def main():
         if a.lowpass:
             raise SystemExit("--lowpass-zp replaces --lowpass")
         lp_key = f"_zp{round(a.lowpass_zp * 1e4)}"
-        gf_lh = dataclasses.replace(gf, tables=ZeroPhaseTables(gf.tables, gf.dt, a.lowpass_zp))
+        gf_lh = dataclasses.replace(gf, lowpass_hz=a.lowpass_zp)
     Rs = {"lh": build_cached(f"{a.zone}_lh{lp_key}", gf_lh, basis, stations, HORIZON_S, Y.COMPS, a.cache, a.workers,
                              a.lowpass)}
     print(f"responses lh: {Rs['lh'].meta['built_s']} s, {sum(d.nbytes for d in Rs['lh'].data) / 1e9:.1f} GB",
           flush=True)
     pw_windows = None
-    if a.pwindow:
+    if a.pstore:
+        gp = config.p_store(a.pstore)
+        tp = gp.window.tp_s
+        pdep = np.array([u.depth_km for u in basis.sources])
+        plat = np.array([u.lat for u in basis.sources])
+        plon = np.array([u.lon for u in basis.sources])
+        pw_windows = []
+        for st in stations:
+            d = S.geometry(plat, plon, st.lat, st.lon)[0]
+            t = np.array([tp[iz, ix] for z, dd in zip(pdep, d) for iz, ix, _ in [gp.nodes(z, dd)[0]]])
+            pw_windows.append((float(t.min() - 60.0), float(t.max() + PW_AFTER_S)))
+        n_t = round(min(HORIZON_S, max(b for _, b in pw_windows) + 10) / gp.dt)
+        Rs["pw"] = build_cached(f"{a.zone}_pz1", gp, basis, stations, n_t, ("Z",), a.cache, a.workers)
+        print(f"responses pw (P store v1): {Rs['pw'].meta['built_s']} s, "
+              f"{sum(d.nbytes for d in Rs['pw'].data) / 1e9:.1f} GB", flush=True)
+    elif a.pwindow:
         plat = np.array([u.lat for u in basis.sources])
         plon = np.array([u.lon for u in basis.sources])
         pdep = np.array([u.depth_km for u in basis.sources])
@@ -344,10 +358,19 @@ def main():
         if sh:
             raise SystemExit("--law w_band with --shape: not built together")
         merr = LK.W_BAND_ERROR
+    if a.plaw:
+        if a.plaw == "p_band":
+            if config.P_BAND_ERROR is None:
+                raise SystemExit("config.P_BAND_ERROR is not set (the P band is not calibrated)")
+            pl = config.P_BAND_ERROR
+        else:
+            q = [float(x) for x in a.plaw.split(",")]
+            pl = LK.ModelError(q[0], q[1], q[2], tau_step_s=q[3])
+        merr = {"lh": merr, "pw": pl}
     event = None
     if a.event == "c5":
         event = LK.EVENT_ERROR_C5
-    elif a.event:
+    elif a.event and a.event != "none":
         e = [float(x) for x in a.event.split(",")]
         event = LK.EventError.regular(e[0], e[1], e[2], e[3], int(e[4]))
     save_min = [int(x) for x in a.save_min.split(",")] if a.save_min else []
@@ -363,7 +386,8 @@ def main():
            "noise_fit": a.noise_fit,
            "event": event.to_json() if event is not None else None, "check": a.check,
            "catalogue_s": round(t_cat, 1), "responses": {k: R.meta for k, R in Rs.items()},
-           "merr": merr.to_json(), "noise_sd": a.noise, "stages_min": stages, "prune": a.prune,
+           "merr": {k: v.to_json() for k, v in merr.items()} if isinstance(merr, dict) else merr.to_json(),
+           "pstore": a.pstore or None, "noise_sd": a.noise, "stages_min": stages, "prune": a.prune,
            "threads": os.environ.get("OMP_NUM_THREADS"), "episodes": []}
     pool = None
     if a.noise_pool:
@@ -374,6 +398,16 @@ def main():
         own = sum(st.sid in pool["by_sid"] for st in stations)
         print(f"noise pool: {len(pool['sid'])} segments; {own} of {len(stations)} stations have their own", flush=True)
         out["noise_pool"] = {"segments": len(pool["sid"]), "own_station": own}
+    ppool = None
+    if a.pnoise_pool:
+        z = np.load(a.pnoise_pool)
+        ppool = {"noise": z["noise"], "sid": z["sid"], "by_sid": {}}
+        for k, sid in enumerate(z["sid"]):
+            ppool["by_sid"].setdefault(str(sid), []).append(k)
+        own = sum(st.sid in ppool["by_sid"] for st in stations)
+        print(f"P noise pool: {len(ppool['sid'])} segments; {own} of {len(stations)} stations have their own",
+              flush=True)
+        out["pnoise_pool"] = {"segments": len(ppool["sid"]), "own_station": own}
     if a.random:
         truths = [int(t) for t in np.random.default_rng(a.truth_seed).integers(a.rows, size=a.random)]
     else:
@@ -381,13 +415,15 @@ def main():
     for ie, truth in enumerate(truths):
         if a.only >= 0 and ie != a.only:
             continue
+        if a.part and ie % int(a.part.split("/")[1]) != int(a.part.split("/")[0]):
+            continue
         # each episode's draws are its own (so --only gives the same episode), and the event error has its own
         # stream: runs with and without it share the station errors and the noise
         rng = np.random.default_rng([a.seed + 1000 + a.truth_seed, ie])
         erng = np.random.default_rng([a.seed + 1000 + a.truth_seed, ie, 1])
         t0 = time.perf_counter()
         channels, t_syn, (ea, et) = episode(cat, timing, mw, truth, Rs, stations, merr, a.noise, rng, pw_windows,
-                                            pool, event, a.noise_fit, erng)
+                                            pool, event, a.noise_fit, erng, ppool)
         t_gen = time.perf_counter() - t0
         t0 = time.perf_counter()
         term = LK.SeismicTerm(cat, timing, Rs, channels, merr, event=event)

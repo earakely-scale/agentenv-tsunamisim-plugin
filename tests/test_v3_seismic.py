@@ -475,7 +475,7 @@ def test_seismic_term_equals_dense_brute_force(stores, merr, noise):
     tau summed) against SeismicTerm's innovations, whitened responses and closed-form amplitude integral."""
     _, _, R, Rp = stores
     cat, timing, rows, channels, merr, _ = make_episode(stores, merr=merr, noise=noise)
-    term = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr)
+    term = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr, event=None)
     got = term.loglik(np.arange(len(rows)), TIMES)
     want = brute_loglik(stores, rows, channels, merr, TIMES)
     assert np.abs(want[:, -1] - want[2, -1]).max() > 5.0                        # the data discriminate
@@ -555,7 +555,7 @@ def test_shape_term_equals_dense_brute_force(stores, merr):
     delayed copies' outer products, and the generator's record carries them."""
     _, _, R, Rp = stores
     cat, timing, rows, channels, merr, _ = make_episode(stores, merr=merr)
-    term = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr)
+    term = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr, event=None)
     got = term.loglik(np.arange(len(rows)), SHAPE_TIMES)
     want = brute_loglik_shape(stores, rows, channels, merr, SHAPE_TIMES)
     assert np.abs(want[:, -1] - want[2, -1]).max() > 5.0
@@ -568,7 +568,7 @@ def test_shape_term_blocks_and_stages(stores, monkeypatch):
     _, _, R, Rp = stores
     me = LK.ModelError(0.3, 1.5, 3, shape_sigma=0.3, shape_lags_s=(4, 9))
     cat, timing, rows, channels, merr, _ = make_episode(stores, merr=me)
-    term = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr)
+    term = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr, event=None)
     full = term.loglik(np.arange(len(rows)), TIMES)
     np.testing.assert_allclose(term.loglik(np.arange(len(rows)), TIMES, c0=4), full[:, 4:], rtol=1e-12, atol=1e-9)
     np.testing.assert_allclose(term.loglik(np.array([4, 1]), TIMES), full[[4, 1]], rtol=1e-12, atol=1e-9)
@@ -604,7 +604,7 @@ def test_seismic_term_stages_and_chunks(stores, monkeypatch):
     """Calling for a later stage (c0 > 0) or a subset of rows, or in small chunks, gives the same numbers."""
     _, _, R, Rp = stores
     cat, timing, rows, channels, merr, _ = make_episode(stores)
-    term = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr)
+    term = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr, event=None)
     full = term.loglik(np.arange(len(rows)), TIMES)
     np.testing.assert_allclose(term.loglik(np.arange(len(rows)), TIMES, c0=4), full[:, 4:], rtol=1e-12, atol=1e-9)
     np.testing.assert_allclose(term.loglik(np.array([4, 1]), TIMES), full[[4, 1]], rtol=1e-12, atol=1e-9)
@@ -618,7 +618,7 @@ def test_information_feasibility(stores):
     _, _, R, Rp = stores
     cat, timing, rows, channels, merr, _ = make_episode(stores)
     Rs = {"lh": R, "pw": Rp}
-    base = LK.SeismicTerm(cat, timing, Rs, channels, merr).loglik(np.arange(len(rows)), TIMES)
+    base = LK.SeismicTerm(cat, timing, Rs, channels, merr, event=None).loglik(np.arange(len(rows)), TIMES)
     rng = np.random.default_rng(12)
     for j in (2, 4, 6):
         t = TIMES[j]
@@ -628,19 +628,20 @@ def test_information_feasibility(stores):
             late = np.isfinite(y) & (ch.release > t)
             y[late] += rng.standard_normal(int(late.sum())) * 1e3 * np.nanstd(ch.y)
             pert.append(LK.Channel(**{**ch.__dict__, "y": y}))
-        L = LK.SeismicTerm(cat, timing, Rs, pert, merr).loglik(np.arange(len(rows)), TIMES)
+        L = LK.SeismicTerm(cat, timing, Rs, pert, merr, event=None).loglik(np.arange(len(rows)), TIMES)
         np.testing.assert_array_equal(L[:, :j + 1], base[:, :j + 1])
         assert np.abs(L[:, j + 1:] - base[:, j + 1:]).max() > 1.0
     with pytest.raises(ValueError):
         bad = [LK.Channel(**{**channels[0].__dict__, "release": channels[0].release[::-1].copy()})]
-        LK.SeismicTerm(cat, timing, Rs, bad, merr)
+        LK.SeismicTerm(cat, timing, Rs, bad, merr, event=None)
 
 
 def test_truth_row_is_favoured(stores):
     _, _, R, Rp = stores
     for truth in (0, 2, 5):
         cat, timing, rows, channels, merr, _ = make_episode(stores, truth=truth, seed=20 + truth)
-        L = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr).loglik(np.arange(len(rows)), TIMES)
+        L = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr, event=None).loglik(np.arange(len(rows)),
+                                                                                                TIMES)
         assert int(np.argmax(L[:, -1])) == truth
 
 
@@ -716,7 +717,7 @@ def test_event_error_paths_agree(stores, monkeypatch):
     cat, timing, rows, channels, merr, _ = make_episode(stores, event=EV, seed=19)
     term = LK.SeismicTerm(cat, timing, Rs, channels, merr, event=EV)
     full, g = term.loglik(np.arange(len(rows)), TIMES, grid=True)
-    plain = LK.SeismicTerm(cat, timing, Rs, channels, merr).loglik(np.arange(len(rows)), TIMES)
+    plain = LK.SeismicTerm(cat, timing, Rs, channels, merr, event=None).loglik(np.arange(len(rows)), TIMES)
     np.testing.assert_allclose(g[:, :, 1, 1], plain, atol=1e-9)
     np.testing.assert_allclose(term.loglik(np.arange(len(rows)), TIMES, c0=4), full[:, 4:], atol=1e-9)
     np.testing.assert_allclose(term.loglik(np.array([4, 1]), TIMES), full[[4, 1]], atol=1e-9)
@@ -800,3 +801,150 @@ def test_burg_follows_a_steep_spectrum():
     assert np.max(np.abs(np.log(ry))) > np.log(4.0), ry
     assert np.all(np.abs(np.roots(np.r_[1.0, -np.asarray(mb["phi"])])) < 1.0)
     assert mb["method"] == "burg" and N.fit_ar(pre) == N.fit_ar(pre.copy())
+
+
+# ============================================================================ phase 4: C6 C, C7 B, the P store
+
+
+def window_by_hand(g, tp, pre, taper, base, i0, dt):
+    """The P window written out (no code shared with store.PWindow): mean over [tp - pre - base, tp - pre) removed,
+    then 0 before tp - pre and a raised cosine to 1 at tp - pre + taper; (first non-zero sample, trace from there)."""
+    t = dt * (i0 + np.arange(g.shape[-1]))
+    ts = tp - pre
+    m = (t >= ts - base) & (t < ts)
+    g = g - g[:, m].mean(axis=1, keepdims=True)
+    w = np.where(t < ts, 0.0, np.where(t >= ts + taper, 1.0, 0.5 - 0.5 * np.cos(np.pi * (t - ts) / taper)))
+    k = int(np.flatnonzero(w > 0)[0])
+    return i0 + k, (g * w)[:, k:]
+
+
+def test_zero_phase_lowpass_before_the_window(stores):
+    """C6 C: each node trace is low-passed forward and back (zero phase) before the window, so the response is
+    exactly 0 before tP - pre; the filter does not delay (a symmetric pulse keeps its centre, the causal filter
+    moves it)."""
+    lh = stores[0]
+    lp = S.GFStore.from_arrays("lp", lh.depths_km, lh.dist0_deg, lh.ddist_deg, lh.dt,
+                               [lh.tables(iz) for iz in range(lh.n_depth)], window=lh.window, lowpass_hz=0.05)
+    sos = signal.butter(4, 0.05, fs=1.0, output="sos")
+    for iz, ix in ((0, 0), (1, 3), (2, 4)):
+        raw = np.asarray(lh.tables(iz)[ix], np.float64)
+        filt = signal.sosfiltfilt(sos, np.concatenate([np.zeros((10, 600)), raw], axis=1), axis=1,
+                                  padtype=None)[:, 600:]
+        w = lh.window
+        a_want, g_want = window_by_hand(filt, float(w.tp_s[iz, ix]), w.pre_s, w.taper_s, w.base_s, 0, 1.0)
+        a_got, g_got = lp.node_trace(iz, ix)
+        assert a_got == a_want and a_got * lp.dt >= w.tp_s[iz, ix] - w.pre_s
+        np.testing.assert_allclose(g_got, g_want, rtol=0, atol=1e-12 * np.abs(g_want).max())
+    x = np.exp(-0.5 * ((np.arange(800) - 400.0) / 30.0) ** 2)[None, :]
+    zp = S.zero_phase_lowpass(x, 1.0, 0.01)[0]
+    causal = Y.lowpass(x, 1.0, 0.01)[0]
+    assert int(np.argmax(zp)) == 400 and np.abs(zp[400 - 50] - zp[400 + 50]) < 1e-3 * zp.max()
+    assert int(np.argmax(causal)) > 430
+    assert lp.describe()["lowpass"] == {"version": S.LOWPASS_VERSION, "f_hz": 0.05, "pad": S.ZERO_PHASE_PAD}
+
+
+@pytest.fixture(scope="module")
+def stores_lp(stores):
+    """The fixture's stores with the W band low-passed with zero phase (C6 C) and the P band timing on 0.2 s."""
+    lh, pw, _, Rp = stores
+    lp = S.GFStore.from_arrays("lp", lh.depths_km, lh.dist0_deg, lh.ddist_deg, lh.dt,
+                               [lh.tables(iz) for iz in range(lh.n_depth)], window=lh.window, lowpass_hz=0.08)
+    return lp, pw, Y.build_responses(lp, BASIS, STATIONS, 4e10, geom=geom), Rp
+
+
+P_STEP = {"lh": LK.ModelError(0.3, 1.5, 3), "pw": LK.ModelError(0.2, 0.6, 1.4, tau_step_s=0.2)}
+
+
+def test_lowpassed_store_and_p_lattice_equal_dense_brute_force(stores_lp):
+    """The oracle on the C6 C store with the P band's timing on a 0.2 s lattice and the event error on (C7 B), against
+    the dense brute force at every grid point."""
+    _, _, R, Rp = stores_lp
+    cat, timing, rows, channels, merr, _ = make_episode(stores_lp, merr=P_STEP, event=EV, seed=23)
+    term = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr, event=EV)
+    got, got_g = term.loglik(np.arange(len(rows)), SHAPE_TIMES, grid=True)
+    want, want_g = brute_event(stores_lp, rows, channels, merr, SHAPE_TIMES, EV)
+    assert np.abs(want[:, -1] - want[2, -1]).max() > 5.0
+    np.testing.assert_allclose(got_g, want_g, atol=2e-6)
+    np.testing.assert_allclose(got, want, atol=2e-6)
+
+
+def test_p_timing_lattice_and_default_event():
+    me = LK.ModelError(0.2, 0.6, 1.4, tau_step_s=0.2)
+    t, lp = me.taus()
+    assert t.dtype == np.float64 and t.size == 15 and t[0] == pytest.approx(-1.4) and t[7] == 0.0
+    assert float(np.exp(lp).sum()) == pytest.approx(1.0)
+    rng = np.random.default_rng(4)
+    d = np.array([me.draw(rng)[1] for _ in range(20000)])
+    assert set(np.round(d / 0.2, 9)) <= set(np.arange(-7, 8).astype(float))
+    assert np.std(d) == pytest.approx(0.6, rel=0.05)
+    assert LK.ModelError(0.3, 1.5, 3).taus()[0].dtype == np.int64
+    with pytest.raises(ValueError):
+        LK.ModelError(0.2, 0.6, 1.3, tau_step_s=0.2 * 1.5)
+    assert me.to_json()["tau_step_s"] == 0.2
+    import dataclasses
+    assert {f.name: f.default for f in dataclasses.fields(LK.SeismicTerm)}["event"] == LK.EVENT_ERROR_C5
+
+
+def write_pstore(root, depths, segs, n, dt, seed):
+    """A small store in the P store v1 layout (docs/v3/pstore.md): index.json (grid with distance segments, the
+    0.2 s time layout, per-node start times) and pz_d{depth_m:05d}m.npy [n_dist, 4, n]."""
+    import json
+    rng = np.random.default_rng(seed)
+    dists = np.concatenate(segs)
+    t0s = np.round((50.0 + 8.0 * (dists[None, :] - dists[0]) + 0.3 * np.arange(len(depths))[:, None]) / dt) * dt
+    files = []
+    for z in depths:
+        f = f"pz_d{round(z * 1000):05d}m.npy"
+        np.save(root / f, (1e-16 * rng.standard_normal((dists.size, 4, n))).astype(np.float32))
+        files.append({"file": f, "sha256": "x"})
+    idx = {"version": "pstore_test", "grid": {"source_depths_km": list(depths),
+                                              "segments": [{"distances_deg": [float(v) for v in sg]} for sg in segs]},
+           "layout": {"shape": [int(dists.size), 4, n], "time": {"deltat_s": dt, "nsamples": n}},
+           "t0_s": t0s.tolist(), "files": files}
+    (root / "index.json").write_text(json.dumps(idx))
+    return dists, t0s
+
+
+def test_pstore_reader_axes_and_slots(tmp_path):
+    """The P store reader: the joined irregular distance axis, the irregular depth axis read within a layer (9.99
+    and 17.99 km), each node's start on the 0.2 s lattice, the four vertical traces in their elastic10 slots (Z
+    only), and the window from the node's start."""
+    depths = [4.0, 5.0, 9.0, 9.99, 10.0, 11.0, 17.0, 17.99, 18.0, 19.0]
+    segs = [np.round(np.arange(5.0, 5.35, 0.1), 6), np.round(np.arange(5.5, 6.0, 0.2), 6)]
+    dists, t0s = write_pstore(tmp_path, depths, segs, 300, 0.2, 3)
+    gp = S.GFStore.from_pstore(tmp_path, lead_s=60.0)
+    assert gp.n_dist == dists.size and gp.interfaces_km == S.AK135F_NO_OCEAN_INTERFACES_KM
+    near = lambda z, d: gp.nodes(z, d)[0][:2]
+    assert near(9.5, 5.0) == (3, 0) and near(9.996, 5.0) == (3, 0) and near(10.4, 5.0) == (4, 0)
+    assert near(17.995, 5.0) == (7, 0) and near(18.2, 5.0) == (8, 0)
+    assert near(6.0, 5.24) == (1, 2) and near(6.0, 5.36) == (1, 3) and near(6.0, 5.42) == (1, 4)
+    assert [(ix, round(w, 6)) for _, ix, w in gp.nodes(5.0, 5.4, "bilinear")] == [(3, 0.5), (4, 0.5)]
+    assert [(iz, round(w, 6)) for iz, _, w in gp.nodes(9.995, 5.0, "bilinear")] == [(3, 1.0)]
+    with pytest.raises(ValueError):
+        gp.nodes(6.0, 5.95)
+    iz, ix = 2, 5
+    raw = np.load(tmp_path / "pz_d09000m.npy")[ix]
+    a, g = S.GFStore(**{**gp.__dict__, "window": None}).node_trace(iz, ix)
+    assert a == round(t0s[iz, ix] / 0.2) and np.array_equal(g[[5, 6, 7, 9]], raw.astype(np.float64))
+    assert not g[[0, 1, 2, 3, 4, 8]].any()
+    m6 = S.fault_m6(20.0, 15.0, 90.0)
+    u = S.g10_to_zne(m6, 40.0, 200.0) @ g
+    f = S.mt_weights(m6, 40.0)
+    np.testing.assert_allclose(u[0], -(f[0] * raw[0] + f[1] * raw[1] + f[2] * raw[2] + f[5] * raw[3]), rtol=1e-12)
+    assert not u[1:].any()
+    a_w, _ = gp.node_trace(iz, ix)
+    assert abs(a_w * 0.2 - (t0s[iz, ix] + 60.0 - gp.window.pre_s)) <= 0.2 + 1e-9
+
+
+def test_v3_config(tmp_path):
+    """seismic.config: the P store's window from each node's start plus 60 s, the W band's zero-phase low-pass,
+    the event error on, the P band's law only once calibrated."""
+    from tsunamisim_v3.seismic import config as CF
+    _, t0s = write_pstore(tmp_path, [4.0, 5.0, 6.0], [np.round(np.arange(5.0, 5.35, 0.1), 6)], 300, 0.2, 5)
+    gp = CF.p_store(tmp_path)
+    np.testing.assert_allclose(gp.window.tp_s, t0s + 60.0, atol=1e-9)
+    assert (gp.window.pre_s, gp.window.taper_s, gp.window.base_s) == (10.0, 5.0, 20.0)
+    assert CF.W_LOWPASS_HZ == 0.01 and CF.EVENT_ERROR is LK.EVENT_ERROR_C5
+    me = CF.model_error()
+    assert me["lh"] is LK.W_BAND_ERROR and (("pw" in me) == (CF.P_BAND_ERROR is not None))
+    assert CF.describe()["version"] == CF.CONFIG_VERSION

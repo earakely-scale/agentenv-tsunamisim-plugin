@@ -38,7 +38,21 @@ before its model's first P (0.56-0.74 of the P minute's rms over [tP - 10, tP - 
 records lack, and a shorter lead keeps less of it; the window still starts 60 s after the origin at the nearest
 distance, room for the timing errors (``lik.W_BAND_ERROR``, ``lik.EVENT_ERROR_C5``).
 
-numpy only."""
+**The W band's low-pass** (decision C6 C, ``GFStore.lowpass_hz``): every node trace is low-passed with zero phase (a
+4-pole Butterworth run forward and back, ``ZERO_PHASE_PAD`` zeros before the trace's first sample, nothing after it)
+before the P window, so the window also cuts the filter's precursor: the synthetic stays exactly 0 before
+tP - pre. No delay (the causal form of phase 3 delayed the W band by about 42 s). The generator and the oracle read
+the same filtered traces, so the oracle stays exact; ``LOWPASS_VERSION`` names the filter.
+
+**The vertical P-window store v1** (``GFStore.from_pstore``, docs/v3/pstore.md): ``pz_d{depth_m:05d}m.npy`` per
+depth, float32 [551, 4, 3300]: distances 5-30 degrees every 0.1 and 30.2-90 every 0.2 (an explicit, irregular
+axis), the four vertical elastic10 traces (G5, G6, G7, G9, positive down), 3,300 samples at 0.2 s from each node's
+own start ``t0_s`` (its first P in the store's model minus 60 s, on the 0.2 s lattice); 79 depths, 4-80 km every
+1 km plus 9.99 and 17.99 km (an irregular axis, read within a layer only: 4-9.99, 10-17.99, 18-80 km). The reader
+puts the four traces in their elastic10 slots (the other six are zero), so the synthesis is the W store's and only
+Z is non-zero.
+
+numpy only (scipy for the low-pass)."""
 
 from __future__ import annotations
 
@@ -54,7 +68,12 @@ N_G = 10                                  # elastic10 components
 # (the stores' config earthmodel_1d): QSSP puts a source at an interface depth in the layer below it, so a point just
 # above an interface must not take that node (``GFStore.nodes``; docs/v3/seismic_likelihood.md, "Store v1.1").
 AK135F_AVERAGE_INTERFACES_KM = (3.0, 3.3, 10.0, 18.0, 80.0)
+# The P store's Earth model, ak135-f-average without its ocean (pstore.md): layers 0-10, 10-18, 18-80 km and below.
+AK135F_NO_OCEAN_INTERFACES_KM = (10.0, 18.0, 80.0)
+PSTORE_SLOTS = (5, 6, 7, 9)               # the P store's four vertical traces in the elastic10 scheme
 WINDOW_VERSION = "seis-pwindow-2"          # 2: lead 10 s, taper 5 s (C2 C; 1: 60 s, 20 s)
+LOWPASS_VERSION = "seis-lp-zp-1"           # zero-phase 4-pole Butterworth of the node traces before the window (C6 C)
+ZERO_PHASE_PAD = 600                       # zeros before a node trace when it is low-passed
 EARTH_RADIUS_KM = 6371.0
 KM_PER_DEG = math.pi * EARTH_RADIUS_KM / 180.0
 
@@ -198,12 +217,17 @@ class GFStore:
     window: PWindow | None = None
     meta: dict = field(default_factory=dict)
     interfaces_km: tuple = ()                  # the model's layer interfaces: nodes are not taken across them
+    dist_deg: np.ndarray | None = None         # an explicit distance axis (irregular; None: dist0 + i * ddist)
+    lowpass_hz: float = 0.0                    # > 0: node traces low-passed with zero phase before the window (C6 C)
+    slots: tuple | None = None                 # the file's traces' elastic10 slots (None: all ten, in order)
 
     # ---------------------------------------------------------------- constructors
 
     @classmethod
-    def from_dir(cls, root: str | Path, name: str | None = None, window: PWindow | None = None) -> GFStore:
-        """The W-phase store v1 layout: ``root/index.json`` and ``root/gf_dDDDkm.npy`` (memory-mapped)."""
+    def from_dir(cls, root: str | Path, name: str | None = None, window: PWindow | None = None,
+                 lowpass_hz: float = 0.0) -> GFStore:
+        """The W-phase store v1 layout: ``root/index.json`` and ``root/gf_dDDDkm.npy`` (memory-mapped);
+        ``lowpass_hz`` > 0: the node traces low-passed with zero phase before the window (C6 C)."""
         root = Path(root)
         idx = json.loads((root / "index.json").read_text())
         g, lay = idx["grid"], idx["layout"]
@@ -225,19 +249,55 @@ class GFStore:
                    ddist_deg=round(float(dists[1] - dists[0]), 9), n_dist=int(shape[0]),
                    dt=float(lay["time"]["deltat_s"]), n_t=int(lay["time"]["nsamples"]), tables=tables,
                    t0=float(lay["time"].get("t0_s", 0.0)), window=window, interfaces_km=ifs,
+                   lowpass_hz=float(lowpass_hz),
                    meta={"root": str(root), "version": idx.get("version"),
                          "files": {f["file"]: f["sha256"] for f in idx.get("files", [])}})
 
     @classmethod
+    def from_pstore(cls, root: str | Path, name: str | None = None, window: PWindow | None = None,
+                    lead_s: float | None = None) -> GFStore:
+        """The vertical P-window store v1 layout (module docstring): ``root/index.json`` and
+        ``root/pz_d{depth_m:05d}m.npy`` (memory-mapped). ``window``: a P window; or ``lead_s`` to build one with
+        tP = the node's start + ``lead_s`` (the store's own P minus 60 s, so 60 s; ``tp_from_index``)."""
+        root = Path(root)
+        idx = json.loads((root / "index.json").read_text())
+        depths, dists, dt, n, t0s = pstore_axes(idx)
+        files = {round(float(z) * 1000): root / f"pz_d{round(float(z) * 1000):05d}m.npy" for z in depths}
+        cache: dict[int, np.ndarray] = {}
+
+        def tables(iz: int) -> np.ndarray:
+            a = cache.get(iz)
+            if a is None:
+                a = cache[iz] = np.load(files[round(float(depths[iz]) * 1000)], mmap_mode="r")
+            return a
+
+        i0 = np.rint(t0s / dt).astype(np.int64)
+        if np.max(np.abs(i0 * dt - t0s)) > 1e-6:
+            raise ValueError("the P store's node start times are not on its lattice")
+        if window is None and lead_s is not None:
+            window = PWindow(tp_s=t0s + float(lead_s))
+        ifs = tuple(idx.get("model", {}).get("interfaces_km", AK135F_NO_OCEAN_INTERFACES_KM))
+        return cls(name=name or str(idx.get("version", root.name)), depths_km=depths, dist0_deg=float(dists[0]),
+                   ddist_deg=float(dists[1] - dists[0]), n_dist=int(dists.size), dt=dt,
+                   n_t=int(i0.max()) + n, tables=tables, t0=0.0, i0=i0, window=window, interfaces_km=ifs,
+                   dist_deg=dists, slots=PSTORE_SLOTS,
+                   meta={"root": str(root), "version": idx.get("version"),
+                         "files": {f.get("file"): f.get("sha256") for f in idx.get("files", [])}})
+
+    @classmethod
     def from_arrays(cls, name: str, depths_km, dist0_deg: float, ddist_deg: float, dt: float,
                     arrays: list[np.ndarray], t0: float = 0.0, i0: np.ndarray | None = None,
-                    window: PWindow | None = None, n_t: int | None = None, interfaces_km=()) -> GFStore:
-        """An in-memory store (tests, small cases): arrays[iz] is depth iz's [n_dist, 10, n]."""
+                    window: PWindow | None = None, n_t: int | None = None, interfaces_km=(),
+                    dist_deg=None, lowpass_hz: float = 0.0, slots: tuple | None = None) -> GFStore:
+        """An in-memory store (tests, small cases): arrays[iz] is depth iz's [n_dist, 10, n] (or [n_dist, len(slots),
+        n] with ``slots``); ``dist_deg`` an explicit distance axis in place of dist0 + i * ddist."""
         arrs = [np.asarray(a) for a in arrays]
+        dd = None if dist_deg is None else np.asarray(dist_deg, np.float64)
         return cls(name=name, depths_km=np.asarray(depths_km, np.float64), dist0_deg=float(dist0_deg),
                    ddist_deg=float(ddist_deg), n_dist=int(arrs[0].shape[0]), dt=float(dt),
                    n_t=int(n_t if n_t is not None else arrs[0].shape[-1]), tables=lambda iz: arrs[iz], t0=float(t0),
-                   i0=i0, window=window, interfaces_km=tuple(interfaces_km))
+                   i0=i0, window=window, interfaces_km=tuple(interfaces_km), dist_deg=dd, lowpass_hz=float(lowpass_hz),
+                   slots=None if slots is None else tuple(slots))
 
     # ---------------------------------------------------------------- nodes
 
@@ -248,10 +308,29 @@ class GFStore:
     def in_range(self, depth_km, dist_deg) -> np.ndarray:
         d = np.asarray(dist_deg, np.float64)
         z = np.asarray(depth_km, np.float64)
-        top = self.dist0_deg + self.ddist_deg * (self.n_dist - 1)
+        top = self.dist0_deg + self.ddist_deg * (self.n_dist - 1) if self.dist_deg is None else float(self.dist_deg[-1])
         eps = 1e-9
         return ((d >= self.dist0_deg - eps) & (d <= top + eps) & (z >= self.depths_km[0] - eps)
                 & (z <= self.depths_km[-1] + eps))
+
+    @staticmethod
+    def _axis_grid(x: float, grid: np.ndarray, method: str) -> list[tuple[int, float]]:
+        """``_axis`` on an explicit increasing axis: the bracketing nodes i, i + 1 with fraction f; "nearest" takes
+        i + 1 from f >= 0.5 (a tie to the larger index, as ``_axis``)."""
+        n = grid.size
+        x = float(x)
+        if x < grid[0] - 1e-9 or x > grid[-1] + 1e-9:
+            raise ValueError(f"{x} outside the store's axis [{grid[0]}, {grid[-1]}]")
+        if n == 1:
+            return [(0, 1.0)]
+        x = min(max(x, float(grid[0])), float(grid[-1]))
+        i = min(n - 2, int(np.searchsorted(grid, x, side="right")) - 1)
+        f = (x - float(grid[i])) / float(grid[i + 1] - grid[i])
+        if method == "nearest":
+            return [(i + 1 if f >= 0.5 - 1e-12 else i, 1.0)]
+        if method == "bilinear":
+            return [(k, w) for k, w in ((i, 1.0 - f), (i + 1, f)) if w > 0.0]
+        raise ValueError(f"unknown node method {method!r}")
 
     @staticmethod
     def _axis(x: float, x0: float, dx: float, n: int, method: str) -> list[tuple[int, float]]:
@@ -277,9 +356,14 @@ class GFStore:
     def _depth_nodes(self, depth_km: float, method: str) -> list[tuple[int, float]]:
         """Depth nodes and weights, never across a layer interface: a node at depth zn > z whose interval (z, zn]
         holds an interface is in another layer than the point (QSSP puts a source at an interface in the layer
-        below), so the nearest node falls back to the one above, and an interpolation keeps only the point's side."""
-        z0, dz = self.depth_axis()
-        zs = self._axis(depth_km, z0, dz, self.n_depth, method)
+        below), so the nearest node falls back to the one above, and an interpolation keeps only the point's side.
+        An irregular depth axis (the P store's 9.99 and 17.99 km) is read as an explicit grid."""
+        d = np.diff(self.depths_km)
+        if d.size and np.max(np.abs(d - d[0])) > 1e-9:
+            zs = self._axis_grid(depth_km, self.depths_km, method)
+        else:
+            z0, dz = self.depth_axis()
+            zs = self._axis(depth_km, z0, dz, self.n_depth, method)
         if not self.interfaces_km:
             return zs
         z = float(depth_km)
@@ -302,12 +386,26 @@ class GFStore:
     def nodes(self, depth_km: float, dist_deg: float, method: str = "nearest") -> list[tuple[int, int, float]]:
         """[(iz, ix, weight)] of a point (weights sum to 1); depth nodes never across a layer interface."""
         zs = self._depth_nodes(depth_km, method)
-        xs = self._axis(dist_deg, self.dist0_deg, self.ddist_deg, self.n_dist, method)
+        if self.dist_deg is None:
+            xs = self._axis(dist_deg, self.dist0_deg, self.ddist_deg, self.n_dist, method)
+        else:
+            xs = self._axis_grid(dist_deg, self.dist_deg, method)
         return [(iz, ix, wz * wx) for iz, wz in zs for ix, wx in xs]
+
+    def raw_trace(self, iz: int, ix: int) -> np.ndarray:
+        """Node (iz, ix)'s stored traces in their elastic10 slots, [10, n] float64, low-passed if ``lowpass_hz``."""
+        g = np.asarray(self.tables(iz)[ix], np.float64)
+        if self.slots is not None:
+            full = np.zeros((N_G, g.shape[-1]))
+            full[list(self.slots)] = g
+            g = full
+        if self.lowpass_hz > 0.0:
+            g = zero_phase_lowpass(g, self.dt, self.lowpass_hz)
+        return g
 
     def node_trace(self, iz: int, ix: int) -> tuple[int, np.ndarray]:
         """Node (iz, ix)'s windowed trace: (first lattice sample, [10, n] float64)."""
-        g = np.asarray(self.tables(iz)[ix], np.float64)
+        g = self.raw_trace(iz, ix)
         i0 = 0 if self.i0 is None else int(self.i0[iz, ix])
         if self.window is not None:
             return self.window.apply(iz, ix, g, i0, self.dt, self.t0)
@@ -325,7 +423,44 @@ class GFStore:
         return lo, out
 
     def describe(self) -> dict:
-        return {"name": self.name, "depths_km": [float(self.depths_km[0]), float(self.depths_km[-1]), self.n_depth],
-                "dist_deg": [self.dist0_deg, self.ddist_deg, self.n_dist], "dt": self.dt, "n_t": self.n_t,
-                "t0": self.t0, "window": None if self.window is None else self.window.to_json(),
-                "interfaces_km": list(self.interfaces_km), "meta": self.meta}
+        out = {"name": self.name, "depths_km": [float(self.depths_km[0]), float(self.depths_km[-1]), self.n_depth],
+               "dist_deg": [self.dist0_deg, self.ddist_deg, self.n_dist], "dt": self.dt, "n_t": self.n_t,
+               "t0": self.t0, "window": None if self.window is None else self.window.to_json(),
+               "interfaces_km": list(self.interfaces_km), "meta": self.meta}
+        if self.dist_deg is not None:
+            out["dist_deg_sha"] = _sha(np.ascontiguousarray(self.dist_deg, np.float64))
+        if self.lowpass_hz > 0.0:
+            out["lowpass"] = {"version": LOWPASS_VERSION, "f_hz": self.lowpass_hz, "pad": ZERO_PHASE_PAD}
+        if self.slots is not None:
+            out["slots"] = list(self.slots)
+        return out
+
+
+def zero_phase_lowpass(g: np.ndarray, dt: float, f_hz: float) -> np.ndarray:
+    """Decision C6 C: a 4-pole Butterworth low-pass at f_hz run forward and back along the last axis (zero phase, no
+    delay), with ``ZERO_PHASE_PAD`` zeros before the first sample (the trace is zero before it) and none after."""
+    from scipy.signal import butter, sosfiltfilt
+    g = np.asarray(g, np.float64)
+    x = np.concatenate([np.zeros(g.shape[:-1] + (ZERO_PHASE_PAD,)), g], axis=-1)
+    return sosfiltfilt(butter(4, f_hz, fs=1.0 / dt, output="sos"), x, axis=-1, padtype=None)[..., ZERO_PHASE_PAD:]
+
+
+def pstore_axes(idx: dict) -> tuple[np.ndarray, np.ndarray, float, int, np.ndarray]:
+    """(depths km [nz], distances deg [nx], dt s, samples per trace, node start times s [nz, nx]) from the P store's
+    ``index.json`` (docs/v3/pstore.md, "Reading it"), with its distance segments joined."""
+    g, lay = idx["grid"], idx["layout"]
+    depths = np.asarray(g["source_depths_km"], np.float64)
+    if "distances_deg" in g:
+        dists = np.asarray(g["distances_deg"], np.float64)
+    else:
+        dists = np.concatenate([np.asarray(s["distances_deg"], np.float64) for s in g["segments"]])
+    t = lay["time"]
+    dt = float(t["deltat_s"])
+    n = int(t["nsamples"])
+    t0s = np.asarray(idx["t0_s"] if "t0_s" in idx else lay["t0_s"], np.float64)
+    if t0s.shape != (depths.size, dists.size):
+        raise ValueError(f"the P store's t0_s is {t0s.shape}, not {(depths.size, dists.size)}")
+    order = np.argsort(depths)
+    if np.any(order != np.arange(depths.size)) or np.any(np.diff(dists) <= 0):
+        raise ValueError("the P store's axes must increase")
+    return depths, dists, dt, n, t0s

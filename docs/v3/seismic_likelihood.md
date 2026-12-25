@@ -4,7 +4,10 @@ Status: built and tested on branch `v3-seis-lik` (not merged); cost measured on 
 on 2026-12-24 (L4 B and L6 B built; L9: calibrate on real earthquakes first) and C1–C5 on 2026-12-25 (C1 B, C2 C and
 C3 B built; C4 built as a low-pass of the synthetic only; C5 B checked, and built exact but off by default). The
 calibration (W band), the decisiveness measured again and phase 3 (what was built, a defect in the noise fit, the
-C5 B check, and what the remaining uncertainty means for the score) are below; decisions C6–C8 at the end are open.
+C5 B check, and what the remaining uncertainty means for the score) are below. Decisions C6–C8 were taken on
+2026-12-25 (C6 C; C7 B, by the maintainer: accept the decisive desk, the event error on, stated in the docs; C8 to
+V3.1); phase 4 (the desk finished for V3: the zero-phase low-pass in the store, the event error on, the P band
+calibrated and added, G6 and G7) is its own section below.
 This file is the design and the results for the synthesis and the likelihood that `seismic.md`, section 6, left as
 the next step. It does not change `seismic.md` or `oracle.md`.
 
@@ -327,10 +330,11 @@ started box should hold off the daily apt jobs or be restartable per episode.
   rows' BF against the truth (E = 1 again). Per channel, the whitened innovations' variance ratio, excess kurtosis
   and autocorrelation, by network. Under (A) this is a realism gate (how far real noise is from what the generator
   injects); under (B) or (C) it is the correctness gate.
-- **G6 SBC** (prepared, not a gate until the V2 oracle fix lands, as ordered): V2's protocol, 500 episodes, check
-  minutes 5–720, with the seismic term on.
+- **G6 SBC**: V2's protocol, 500 episodes, check minutes 5–720, with the seismic term on. Phase 4 runs the
+  seismic-only form on V3's configuration (criteria fixed before the run: "Phase 4", below); the combined gate with
+  the gauges waits for V2's noise rebuild.
 - **G7 Pruning**: V2's 50 against 150 nats check, rerun with the seismic term (it prunes far earlier than V2's
-  terms).
+  terms); phase 4, criteria below.
 - **G8 Cost**: under 10 box-hours per 2,000-episode season, measured on the release zones.
 
 ## Model-error calibration on real earthquakes: the protocol (fixed 2026-12-25, before any misfit was computed)
@@ -447,6 +451,40 @@ triangle is centred half its duration after the origin. A reading of the product
 finite-fault synthetic and every statistic are unchanged. (Also from that test: the data centres trim records to
 the requested span, so a record can start a fraction of a sample late; the analysis lattice runs from origin
 − 7,190 s instead of − 7,200 s, which no window uses.)
+
+**Amendment 3** (2026-12-25, phase 4: the P band, written and committed before any P-band waveform was fetched or
+compared with a synthetic). The protocol above applied to the P band, with what its store and its frequencies
+require:
+- (a) **Store and synthetics.** The vertical P-window store v1 (`docs/v3/pstore.md`) as the desk uses it
+  (`seismic.config.p_store`): each node's first P is its trace's start plus 60 s, the window starts 10 s before it
+  with a 5 s raised-cosine taper (C2 C), no low-pass; the nearest node within a layer (the store's interfaces at
+  10, 18 and 80 km; subfaults shallower than 4 km at 4 km). Z (up) displacement at 5 samples/s from the origin;
+  rupture times rounded to 0.2 s; the source time functions on the 0.2 s lattice. The store's known issues
+  (near-nodal pre-P ringing; early energy at 5° and 10–14° from 18–29 km thrusts; its P 1.5–3 s earlier than
+  iasp91/ak135; long-period P leading by 1–1.8 s) are not corrected: they are part of the model error the law
+  measures.
+- (b) **Data.** One vertical per station: BHZ, else HHZ (one location, `realnoise.LOC_PREF`), the same networks and
+  centres, every subfault at 5–90°. Fetched [origin − 4,500 s, origin + 1,800 s] (the noise pool needs the hour and
+  12 minutes before the origin; the P store's traces end 600 s after their P, 780 s at 90°). Response removed to
+  displacement with a pre-filter of 4–8 mHz and 1.6–2.0 Hz (zero above 2 Hz, under the 2.5 Hz Nyquist of 5
+  samples/s), then the 5 samples/s lattice (Lanczos, a = 12). The data checks are those of the W band.
+- (c) **Bands and windows.** Data and synthetic through the same zero-phase 4-pole band-pass over the whole record,
+  both cut at the analysis end (origin + 1,790 s, or the next M ≥ 7's origin) with a 300 s cosine taper. Bands: the
+  main P band 10 mHz–1 Hz (the store's content reaches 1.25 Hz; below 10 mHz its 660 s traces cannot carry it) and,
+  for the frequency dependence, 10–50 mHz, 50–200 mHz, 0.2–0.5 Hz and 0.5–1 Hz. Windows from the store's first P at
+  the ComCat hypocentre: **P**, [t_P − 10 s, t_P + 60 s] (the onset), and **all**, [t_P − 10 s, t_P + 240 s] (the
+  desk's P channel runs to 240 s after the last P). SNR against [origin − 2,400 s, origin − 120 s].
+- (d) **Shift range.** |τ| ≤ 15 s on the 0.2 s lattice in every P band. The W band's rule (0.3 / f_high) would give
+  0.3 s at 1 Hz, less than the store's known P bias (1.5–3 s) and the travel-time anomalies of real 3-D structure
+  (several seconds), so it would measure cycle skips, not the error; 15 s covers those plus the source model's
+  origin-time error. Edge shares are reported per band (amendment 1 f).
+- (e) **The law.** As the W band's, on the main P band, window "all", finite fault (the record the desk scores), with
+  τ on the 0.2 s lattice (σ_τ = 1.4826 × MAD, τ_max = ⌈3 σ_τ / 0.2⌉ × 0.2 s) and the amplitude as decision C1 B
+  made it for the W band: a three-component scale mixture of truncated normals, fitted by maximum likelihood on the
+  fitting events (event terms removed) and checked on the held-out ones with the protocol's coverage rule. The event
+  error stays the one shared by both bands (C5 B); the P band's event terms are reported beside it.
+- (f) **Noise pool.** [origin − 4,320 s, origin − 120 s] of every good vertical at 5 samples/s, for the generator's
+  pre-origin hour and the AR fit in the decisiveness runs.
 
 ## Model-error calibration: results (W band; 2026-12-25)
 
@@ -885,6 +923,61 @@ very long periods. No full rebuild was started. The window's lead (C2 C, 10 s) r
 workaround; the cause (the mode sum's degree cut-off, the slowness window, the receiver in the ocean layer) is
 untested.
 
+## Phase 4 (2026-12-25): the desk finished for V3
+
+Decisions: C6 C, C7 B (the maintainer), C8 to V3.1. Built on the laptop first, then measured on m3-2 and m3-3.
+
+### Built (versions `seis-lik-5`, `seis-lp-zp-1`, `seis-config-1`)
+
+- **C6 C in the store.** `GFStore.lowpass_hz`: each node trace (all ten elastic10 traces) through a 4-pole
+  Butterworth forward and back (`store.zero_phase_lowpass`: `sosfiltfilt` with 600 zeros prepended and no padding,
+  so a trace that starts at rest stays causal on its own lattice) before the window, which then cuts the filter's
+  precursor at the store's first P minus 10 s; `describe()` records it (`seis-lp-zp-1`, the corner, the pad).
+  Tests: the node trace against an independent `sosfiltfilt` and a window written out by hand; a symmetric pulse
+  keeps its centre (the causal filter moves it); the oracle on the low-passed store against the dense brute force.
+- **C7 B: the event error on.** `SeismicTerm(event=...)` defaults to `lik.EVENT_ERROR_C5`, and the bench's generator
+  draws it by default (`--event none` turns it off). A test checks the default; the tests of the plain term now pass
+  `event=None`.
+- **The P band's timing lattice.** `ModelError.tau_step_s` (0.2 s for the P band; τ_max a whole number of steps;
+  the draws on the lattice); the oracle's τ lattices and the event error's extended lattice take non-integer
+  shifts. Test: the brute force with a P-band law on 0.2 s and the event error on.
+- **The P store reader.** `GFStore.from_pstore`: the P-window store v1's layout (`pz_d{depth_m:05d}m.npy`, four
+  vertical traces in elastic10 slots 5, 6, 7, 9, each node starting on the 0.2 s lattice at its own time), an
+  explicit irregular distance axis (0.1° to 30°, 0.2° beyond) and an irregular depth axis (4–80 km plus 9.99 and
+  17.99), nodes never taken across the model's interfaces (10, 18, 80 km): within a layer only, as the store's
+  notes require. Test: a small store in that layout (axes, nodes and bilinear weights, slots, starts, window).
+- **`seismic.config`**: V3's values in one place for the generator and the oracle (the W band's window and
+  low-pass, the laws, the event error, the noise fit) and the two stores as the desk uses them.
+
+### C6 C's precursor: how early the W band becomes detectable
+
+The zero-phase filter spreads each node trace's energy to before its first P; the window keeps 10 s of it (C2 C).
+A signal before the event's first arrival is physically impossible. `scripts/v3_seis_precursor.py` measures, on
+the bench's truths, per station: the oracle's information in [t_on − 10, t_on − 5), [t_on − 5, t_on) and after
+t_on (the whitened synthetic's energy in nats, the expected log likelihood ratio an exact oracle gains), the
+first time the network's summed information reaches 1, 5 and 20 nats, and the precursor's amplitude over the real
+noise in the W band (what an agent could see), for no low-pass, the causal form and the zero-phase form.
+
+### G6 and G7: criteria (fixed 2026-12-25, before either was run)
+
+- **Configuration:** V3's (`seismic.config`): the W band with the zero-phase 10 mHz low-pass, the P band from the P
+  store v1 with its calibrated law, the event error on; Kuril–Kamchatka, the bench's 20,000-row catalogue and
+  station set, real pre-origin noise in both bands; the staged oracle on the seismic term alone, stage ends 2, 3, 4,
+  5, 6, 8, 10, 12, 15, 20, 30, 60, 120 minutes; after 120 minutes (the end of the bench's records) the posterior is
+  the 120-minute one.
+- **G6 (seismic-only SBC).** 500 episodes, each truth uniform over the catalogue's rows (truth seed 6, not a season
+  seed). For each episode, zone z of V1's zones and threshold k (θ = 0.3 m on H2, 1 m and 3 m on Z): p = Σ_r w_r
+  Φ(ln(Y_rzk / θ_k) / 0.38), the posterior over the rows alive times each row's chance of reaching θ under V2's site
+  term (0 where Y_rzk = 0); the truth's outcome Y_truth,zk × exp(ε_z), ε_z ~ N(0, 0.38²) drawn per episode and zone
+  (seeded), against θ_k, over the zones the truth row observes. **Pass: V2's rule**: every decile of p with at least
+  200 pairs has |observed frequency − mean p| ≤ 0.03 at the check minutes 5, 10, 15, 20, 30, 45, 60, 90, 120, 180,
+  240, 360, 720 pooled; the episode-cluster bootstrap reported beside it. Reported, not gated: the same at 2, 3 and 4
+  minutes (where the seismic posterior is still spread), the PIT of the truth's Mw there, and the episodes in which
+  the truth row was pruned.
+- **G7 (pruning).** The same 500 episodes' oracle with rows pruned at 150 nats instead of 50, everything else and
+  the seeds unchanged. **Pass**: max |Δp| ≤ 0.01 over every episode, zone, threshold and check minute (2 to 720), and
+  no change in any zone's most probable level (0–3, from the table's p); the truth row kept under both.
+
 ## Open problems
 
 1. **Real noise in the gates.** G5 waits for the tools stream's S4 noise windows. The cost runs used simulated noise
@@ -926,8 +1019,8 @@ untested.
     Real SeedLink backfills gaps late; that needs L2 (B).
 11. **Disk.** The responses take 35–46 GB per zone; all five zones do not fit the box's free disk at once.
     Episodes should be grouped by zone, building a zone's responses on the box and deleting them after.
-12. **G7 (pruning) not rerun** with the seismic term. The truth row survived every stage in every timed episode,
-    and the C5 B check without pruning gave the staged oracle's results (phase 3).
+12. **G7 (pruning)** with the seismic term: phase 4 (below the phase-4 section's criteria). The truth row survived
+    every stage in every timed episode, and the C5 B check without pruning gave the staged oracle's results.
 13. **The rise time** is V2's discrete boxcar (`lag_weights`), 0.001–5 % rms from Pyrocko's `BoxcarSTF`. The
     generator and the oracle share it, so it is exact; it is a realism note only.
 14. **Correlated station errors.** Neighbouring stations of one event share much of their error (phase 3: log A
@@ -938,9 +1031,11 @@ untested.
 **Taken on 2026-12-24** (`PLAN.md`): L1–L8 as recommended, except L4 (B), one model error per station and band, and
 L6 (B), geocentric latitudes, both now built; L9: calibrate the model error on real earthquakes first, then measure
 the decisiveness again (the three sections above). **Taken on 2026-12-25:** C1 B, C2 C, C3 B, C4 B, C5 B (phase 3).
-Phase 3's decisions C6–C8 are open and come first; the record of C1–C5 and of L1–L9 as they were put follows them.
+**Taken on 2026-12-25 (phase 4):** C6 C (as
+recommended), C7 B (by the maintainer: accept the decisive desk, keep the event error on for realism, and state it
+in the docs), C8 to V3.1. The record of C6–C8, C1–C5 and L1–L9 as they were put follows.
 
-### Phase 3 decisions (open; 2026-12-25)
+### Phase 3 decisions (taken 2026-12-25: C6 C, C7 B, C8 to V3.1; as they were put)
 
 **C6. The form of C4's low-pass.** C4 B as written (fit the noise model on the low-passed hour) is unsound (the
 AR continuation jumps by orders of magnitude above 10 mHz); built instead is a causal low-pass of the synthetic

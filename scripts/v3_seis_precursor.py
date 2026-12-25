@@ -1,0 +1,165 @@
+"""How early the W band's signal becomes detectable under each low-pass form (decision C6; docs/v3/
+seismic_likelihood.md, "Phase 4"). The zero-phase low-pass (C6 C) spreads each node trace's energy to before its
+first P; the window keeps it from the store's first P minus 10 s (C2 C). A signal before the event's first
+arrival at a station is physically impossible; this measures how much of it an agent and the oracle can see.
+
+Per truth row (drawn as the decisiveness bench draws them) and station, the row's Z synthetic in the W band three
+ways (no low-pass; the causal 4-pole Butterworth at 10 mHz of the responses, as C4 was first built; the zero-phase
+one of the node traces before the window, C6 C), with A = 1 and no shift (a station's timing error moves its
+synthetic and its first arrival together). t_on is the row's first arrival at the station: the earliest, over
+its patches, of the patch's onset plus the store's first P at the patch's node. The noise model is the station's
+own (or a random) real hour before an origin from the noise pool, fitted by Burg as the generator and the oracle
+fit it.
+
+- The oracle: the whitened synthetic's energy (1/2) sum v^2 / sigma^2, in nats (the expected log likelihood
+  ratio of the signal against none, which is what an exact oracle gains), over [t_on - 10, t_on - 5),
+  [t_on - 5, t_on), [t_on, t_on + 10) and [t_on, t_on + 60); and, over the network, the first time the summed
+  energy of everything up to it reaches 1, 5 and 20 nats, from the row's first arrival anywhere (no latency).
+- An agent: the synthetic's largest |x| in [t_on - 10, t_on) over the rms of the real noise in the W band (1-10 mHz,
+  zero phase, the hour before the origin), and the same for [t_on, t_on + 10).
+
+usage: python scripts/v3_seis_precursor.py --store DIR --ptimes JSON --stations FILE --noise-pool NPZ --out JSON
+       [--zone kuril_kamchatka_r14] [--kin ...] [--rows 20000] [--seed 1] [--random 62 --truth-seed 0] [--procs 32]"""
+
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import json
+import multiprocessing as mp
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+from scipy.signal import butter, lfilter, sosfiltfilt
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import v3_seis_lik_bench as BN
+
+from tsunamisim_v2 import faults, prior
+from tsunamisim_v3.seismic import config
+from tsunamisim_v3.seismic import noise as N
+from tsunamisim_v3.seismic import store as S
+from tsunamisim_v3.seismic import synth as Y
+
+VARIANTS = ("none", "causal", "zero_phase")
+NATS = (1.0, 5.0, 20.0)
+_G: dict = {}
+
+
+def one_row(args):
+    ie, truth = args
+    g = _G
+    cat, timing, basis, stations = g["cat"], g["timing"], g["basis"], g["stations"]
+    units = cat.units[cat.indptr[truth]:cat.indptr[truth + 1]]
+    slip = cat.slip[cat.indptr[truth]:cat.indptr[truth + 1]]
+    on = timing.onset_s[cat.indptr[truth]:cat.indptr[truth + 1]]
+    rise = float(timing.rise_s[truth])
+    gf, gz = g["gf"], g["gz"]
+    xs = {}
+    for name, store, lp in (("none", gf, 0.0), ("causal", gf, config.W_LOWPASS_HZ), ("zero_phase", gz, 0.0)):
+        R = Y.build_responses(store, basis, stations, BN.MU, units=units, hi=BN.HORIZON_S, comps=("Z",),
+                              lowpass_hz=lp)
+        xs[name] = Y.row_synthetic(R, units, slip, on, rise)[:, 0]
+    src = basis.sources
+    out = []
+    t = np.arange(BN.HORIZON_S, dtype=np.float64)
+    cum = {v: np.zeros(BN.HORIZON_S) for v in VARIANTS}
+    t_first = np.inf
+    rng = np.random.default_rng([g["seed"], ie])
+    for s, st in enumerate(stations):
+        tps = []
+        for k, u in enumerate(units):
+            d = float(S.geometry(src[u].lat, src[u].lon, st.lat, st.lon)[0])
+            iz, ix, _ = gf.nodes(src[u].depth_km, d)[0]
+            tps.append(float(gf.window.tp_s[iz, ix]) + float(on[k]))
+        t_on = min(tps)
+        t_first = min(t_first, t_on)
+        pool = g["pool"]
+        same = pool["by_sid"].get(st.sid)
+        seg = int(rng.choice(same)) if same else int(rng.integers(len(pool["sid"])))
+        pre = np.asarray(pool["noise"][seg, 0], np.float64)
+        npre = pre.size
+        model = N.fit_ar(pre[-round(N.FIT_S):], method=config.NOISE_FIT)
+        a_poly = np.r_[1.0, -np.asarray(model["phi"])]
+        nrms = float(np.sqrt(np.mean(sosfiltfilt(g["sos_w"], pre - pre.mean())[600:npre - 600] ** 2)))
+        rec = {"sid": st.sid, "t_on": round(t_on, 1)}
+        for v in VARIANTS:
+            x = np.asarray(xs[v][s], np.float64)
+            e = 0.5 * (lfilter(a_poly, [1.0], x) / model["sigma"]) ** 2
+            cum[v] += np.cumsum(e)
+
+            def nats(a0, a1, e=e, t_on=t_on):
+                m = (t >= t_on + a0) & (t < t_on + a1)
+                return round(float(e[m].sum()), 4)
+            pre_m = (t >= t_on - 10) & (t < t_on)
+            post_m = (t >= t_on) & (t < t_on + 10)
+            rec[v] = {"nats_m10_m5": nats(-10, -5), "nats_m5_0": nats(-5, 0), "nats_0_10": nats(0, 10),
+                      "nats_0_60": nats(0, 60),
+                      "amp_snr_pre": round(float(np.abs(x[pre_m]).max(initial=0.0)) / nrms, 4),
+                      "amp_snr_post10": round(float(np.abs(x[post_m]).max(initial=0.0)) / nrms, 4)}
+        out.append(rec)
+    net = {}
+    for v in VARIANTS:
+        net[v] = {}
+        for q in NATS:
+            k = np.flatnonzero(cum[v] >= q)
+            net[v][f"{q:g}"] = round(float(t[k[0]] - t_first), 1) if k.size else None
+    return {"episode": ie, "truth": int(truth), "t_first": round(t_first, 1), "network": net, "stations": out}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    for k in ("--store", "--ptimes", "--stations", "--noise-pool", "--out"):
+        ap.add_argument(k, required=True)
+    ap.add_argument("--zone", default="kuril_kamchatka_r14")
+    ap.add_argument("--kin", default="data/v2/prior/kuril_kamchatka_kinematic.json")
+    ap.add_argument("--rows", type=int, default=20000)
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--random", type=int, default=62)
+    ap.add_argument("--truth-seed", type=int, default=0)
+    ap.add_argument("--procs", type=int, default=32)
+    a = ap.parse_args()
+    t0 = time.perf_counter()
+    pt = json.loads(Path(a.ptimes).read_text())
+    gf = S.GFStore.from_dir(a.store, window=config.window(np.asarray(pt["tp_s"])))
+    p = prior.load_params(a.zone)
+    basis = faults.load_basis(p["basis"])
+    cat, timing, _ = BN.draw_catalogue(prior.Prior(p, basis), basis, json.loads(Path(a.kin).read_text()), a.rows,
+                                       a.seed)
+    z = np.load(a.noise_pool)
+    pool = {"noise": z["noise"], "sid": z["sid"], "by_sid": {}}
+    for k, sid in enumerate(z["sid"]):
+        pool["by_sid"].setdefault(str(sid), []).append(k)
+    _G.update(cat=cat, timing=timing, basis=basis, stations=BN.zone_stations(basis, BN.load_stations(a.stations)),
+              gf=gf, gz=dataclasses.replace(gf, lowpass_hz=config.W_LOWPASS_HZ), pool=pool, seed=a.seed + 77,
+              sos_w=butter(4, [1e-3, 1e-2], btype="bandpass", fs=1.0, output="sos"))
+    truths = [int(t) for t in np.random.default_rng(a.truth_seed).integers(a.rows, size=a.random)]
+    with mp.get_context("fork").Pool(a.procs) as pool_:
+        res = pool_.map(one_row, list(enumerate(truths)), chunksize=1)
+    summ = {}
+    for v in VARIANTS:
+        st = [r[v] for e in res for r in e["stations"]]
+        q = {}
+        for key in ("nats_m10_m5", "nats_m5_0", "nats_0_10", "nats_0_60", "amp_snr_pre", "amp_snr_post10"):
+            arr = np.array([x[key] for x in st])
+            q[key] = {"median": round(float(np.median(arr)), 4), "q90": round(float(np.quantile(arr, 0.9)), 4),
+                      "max": round(float(arr.max()), 4)}
+        q["share_amp_snr_pre_ge3"] = round(float(np.mean([x["amp_snr_pre"] >= 3 for x in st])), 4)
+        q["share_nats_pre_ge3"] = round(float(np.mean([x["nats_m10_m5"] + x["nats_m5_0"] >= 3 for x in st])), 4)
+        q["network_s"] = {f"{n:g}": [e["network"][v][f"{n:g}"] for e in res] for n in NATS}
+        summ[v] = q
+    out = {"zone": a.zone, "rows": a.rows, "truths": truths, "stations": len(_G["stations"]),
+           "config": config.describe(), "summary": summ, "episodes": res, "s": round(time.perf_counter() - t0, 1)}
+    Path(a.out).write_text(json.dumps(out, indent=1))
+    print(json.dumps({v: {k: x for k, x in q.items() if k != "network_s"} for v, q in summ.items()}, indent=1))
+    for v in VARIANTS:
+        for n in NATS:
+            arr = np.array([x for x in summ[v]["network_s"][f"{n:g}"] if x is not None])
+            print(f"{v:10s} network reaches {n:4g} nats at (s after the first arrival) median "
+                  f"{np.median(arr):.1f} min {arr.min():.1f} max {arr.max():.1f} (n {arr.size})")
+
+
+if __name__ == "__main__":
+    main()

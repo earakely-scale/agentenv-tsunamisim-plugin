@@ -94,8 +94,10 @@ class Responses:
 
 
 def lowpass(x: np.ndarray, dt: float, f_hz: float) -> np.ndarray:
-    """The W band's low-pass (decision C4): a causal 4-pole Butterworth at f_hz along the last axis, from a zero
-    state (a trace that is zero before its first sample stays zero there), in float64."""
+    """The W band's low-pass as C4 was first built: a causal 4-pole Butterworth at f_hz along the last axis, from a
+    zero state (a trace that is zero before its first sample stays zero there), in float64. It delays the W band by
+    about 42 s at 10 mHz; V3 uses the zero-phase form on the node traces instead (decision C6 C,
+    ``store.GFStore.lowpass_hz``, ``config.W_LOWPASS_HZ``). Kept for the comparison runs."""
     from scipy.signal import butter, sosfilt
     return sosfilt(butter(4, f_hz, fs=1.0 / dt, output="sos"), np.asarray(x, np.float64), axis=-1)
 

@@ -64,7 +64,7 @@ from scipy.special import log_ndtr
 from . import noise as N
 from . import synth as Y
 
-LIK_VERSION = "seis-lik-4"           # 2: (station, band) groups (L4 B); 3: shape term; 4: C1 B mixture, C5 B event error
+LIK_VERSION = "seis-lik-5"  # 2: (station, band) groups (L4 B); 3: shape; 4: C1 B, C5 B; 5: tau_step_s, event on (C7 B)
 SHAPE_ROW_BLOCK = 2000            # rows per block when the shape term is on (its products are (K+1)(K+4)/2 per tau)
 CHUNK_BYTES = 64 << 20            # rows per chunk so that one [rows, samples] float64 block stays under this
 EVENT_EXACT_BELOW = 1e-250        # event error: below this the sum over tau is redone by log-sum-exp
@@ -78,16 +78,23 @@ class ModelError:
     """The model-error term the generator draws per station and band (decision L4 B): amplitude
     A ~ N(1, sigma_a^2) truncated to A > 0 (sigma_a = 0: A = 1), or with ``amp_mix`` ((w_j, sigma_j), ...) the scale
     mixture sum_j w_j TN(1, sigma_j^2) of truncated normals (decision C1 B; each component truncated to A > 0 and
-    normalised on its own), and timing tau in whole seconds with P(tau) ~ exp(-tau^2 / (2 sigma_tau_s^2)),
-    |tau| <= tau_max_s (sigma_tau_s = 0 or tau_max_s = 0: tau = 0)."""
+    normalised on its own), and timing tau on a lattice of ``tau_step_s`` (whole seconds by default; 0.2 s for the
+    P band) with P(tau) ~ exp(-tau^2 / (2 sigma_tau_s^2)), |tau| <= tau_max_s (sigma_tau_s = 0 or tau_max_s = 0:
+    tau = 0)."""
     sigma_a: float = 0.0
     sigma_tau_s: float = 0.0
-    tau_max_s: int = 0
+    tau_max_s: float = 0
     shape_sigma: float = 0.0          # g: the shape filter's taps' sd (decision L9 C prototype; 0: off)
     shape_lags_s: tuple = ()          # the taps' delays, whole seconds > 0
     amp_mix: tuple = ()               # ((w_j, sigma_j), ...): the amplitude law as a mixture (C1 B); sigma_a then 0
+    tau_step_s: float = 1.0           # the timing lattice's step (s); tau_max_s a whole number of steps
 
     def __post_init__(self):
+        if self.tau_step_s <= 0.0:
+            raise ValueError("ModelError: tau_step_s must be > 0")
+        m = float(self.tau_max_s) / float(self.tau_step_s)
+        if abs(m - round(m)) > 1e-9:
+            raise ValueError("ModelError: tau_max_s must be a whole number of tau_step_s")
         if self.amp_mix:
             w = np.array([float(a) for a, _ in self.amp_mix])
             sg = np.array([float(b) for _, b in self.amp_mix])
@@ -136,22 +143,26 @@ class ModelError:
         return [(float(a), int(lag)) for a, lag in zip(g, self.shape_lags_s)]
 
     def taus(self) -> tuple[np.ndarray, np.ndarray]:
-        """(tau in seconds [n], log P(tau) [n])."""
+        """(tau in seconds [n] (int64 on the 1 s lattice, else float64), log P(tau) [n])."""
         if self.sigma_tau_s <= 0.0 or self.tau_max_s <= 0:
             return np.zeros(1, np.int64), np.zeros(1)
-        t = np.arange(-int(self.tau_max_s), int(self.tau_max_s) + 1)
-        lw = -0.5 * (t / self.sigma_tau_s) ** 2
-        return t.astype(np.int64), lw - np.logaddexp.reduce(lw)
+        m = round(float(self.tau_max_s) / float(self.tau_step_s))
+        k = np.arange(-m, m + 1)
+        t = k.astype(np.int64) if self.tau_step_s == 1.0 else np.round(k * float(self.tau_step_s), 9)
+        lw = -0.5 * (np.asarray(t, np.float64) / self.sigma_tau_s) ** 2
+        return t, lw - np.logaddexp.reduce(lw)
 
-    def draw(self, rng: np.random.Generator) -> tuple[float, int]:
-        """(A, tau in seconds) for one station and band."""
+    def draw(self, rng: np.random.Generator) -> tuple[float, float]:
+        """(A, tau in seconds) for one station and band (tau an int on the 1 s lattice)."""
         a = self.draw_amp(rng)
         t, lp = self.taus()
-        tau = int(t[int(rng.choice(t.size, p=np.exp(lp)))]) if t.size > 1 else 0
-        return a, tau
+        tau = t[int(rng.choice(t.size, p=np.exp(lp)))] if t.size > 1 else t[0]
+        return a, (int(tau) if t.dtype == np.int64 else float(tau))
 
     def to_json(self) -> dict:
         out = {"sigma_a": self.sigma_a, "sigma_tau_s": self.sigma_tau_s, "tau_max_s": self.tau_max_s}
+        if self.tau_step_s != 1.0:
+            out["tau_step_s"] = self.tau_step_s
         if self.amp_mix:
             out["amp_mix"] = [[float(a), float(b)] for a, b in self.amp_mix]
         if self.shape_on:
@@ -375,7 +386,7 @@ class SeismicTerm:
     channels: list
     merr: object = field(default_factory=ModelError)      # a ModelError, or {store key: ModelError} (one law per band)
     stats: dict = field(default_factory=dict)
-    event: EventError | None = None                       # the error shared by every station and band (C5 B)
+    event: EventError | None = EVENT_ERROR_C5             # shared by every station and band (C5 B; on in V3, C7 B)
 
     def __post_init__(self):
         for key, R in self.responses.items():
