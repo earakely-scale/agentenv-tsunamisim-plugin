@@ -156,6 +156,8 @@ def test_arrivals_iasp91():
     assert 360.0 < tt["P"] < 380.0 and tt["S"] > tt["P"]
     deep = AR.travel_times(30.0, 50.0)
     assert deep["pP"] > deep["P"]
+    near = AR.travel_times(5.0, 60.0)          # iasp91 names the first arrival p here, and has no P
+    assert "P" not in near and 70.0 < near["p"] < 75.0 and "S" in near
     out = AR.predicted_arrivals(0.0, 0.0, 10.0, {"B.X": (30.0, 0.0), "A.Y": (0.0, 60.0)})
     assert list(out) == ["A.Y", "B.X"]
     assert out["B.X"]["distance_deg"] == pytest.approx(30.0)
@@ -523,3 +525,27 @@ def test_http_honours_retry_after_and_logs_each_retry(monkeypatch, capsys):
     monkeypatch.setattr(fs.urllib.request, "urlopen", lambda req, timeout=None: (_ for _ in ()).throw(
         urllib.error.HTTPError(req.full_url, 404, "Not Found", email.message.Message(), None)))
     assert fs.http("https://service.example.org/x")[0] == 404
+
+
+def test_pcheck_source_and_record():
+    from tsunamisim_v3.seismic import store as S
+
+    pc = _script("v3_seis_pcheck")
+    for h in (0.0, 4.4, 24.5, 77.0):
+        r = pc.triangle_rate(h, 0.2)
+        assert abs(r.sum() - 1.0) < 1e-12 and np.all(r >= 0)
+    assert abs(pc.half_duration(pc.m0_of(8.0)) - 24.5) < 0.2
+    rng = np.random.default_rng(3)
+    g = rng.normal(size=(10, 50))
+    m6 = S.fault_m6(30.0, 20.0, 90.0, 1.0)
+    for az, baz in ((0.0, 180.0), (123.0, 17.0)):
+        assert np.allclose(pc.vertical_step(g, m6, az), (S.g10_to_zne(m6, az, baz) @ g)[0])
+    # a step at lattice sample 600 + 10: the record starts PRE_S before P with zeros, and its velocity integrates to
+    # M0 once the moment rate is over
+    dt, tp = 0.2, 120.0
+    gstep = np.zeros(4000)
+    gstep[10:] = 1.0
+    ts, v = pc.record(gstep, 600, dt, 0.0, tp, 2.0e20, 5.0)
+    assert abs(ts - (tp - pc.PRE_S)) < 1e-9
+    k = round((0.0 + 610 * dt - ts) / dt)
+    assert np.all(v[:k] == 0.0) and abs(v.sum() * dt - 2.0e20) < 1e8

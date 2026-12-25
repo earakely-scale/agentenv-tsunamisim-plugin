@@ -2191,6 +2191,15 @@
    "source_url": "generated (scripts/v3_seis_tool_error.py on the round trip's results in the bucket's v3seis/tools_rt/)",
    "licence": "our own file (Apache-2.0)",
    "redistributable": true
+  },
+  {
+   "path": "data/v3/seismic/mwp_picker_check.json",
+   "sha256": "a0aadddbe437609f1ddcfb71fa79b83be07ca6f3949ff920f0134ed38b7765cf",
+   "bytes": 68806,
+   "description": "Mwp and the P picker on the P-window store v1: point sources (3 mechanisms, depths 5-60 km, Mw 6.5-9.0) at 5-90 degrees, with and without real P-band noise (docs/v3/seismic_tools.md, 3.1; scripts/v3_seis_pcheck.py)",
+   "source_url": "scripts/v3_seis_pcheck.py on the bucket's v3seis/pstore_v1/ and the pilot noise day 2016-02-18",
+   "licence": "our own file (Apache-2.0)",
+   "redistributable": true
   }
  ],
  "raw_sources": [
