@@ -3414,6 +3414,249 @@ in a known amount of work, and it matches what V3 already does for seismic noise
 noise model is a second choice. 0.8's model leaves the oracle unchanged and costs least. (c)'s model gives the most
 realistic noise (+0.19 nats per sample held out), at about 18 times the oracle cost per record.
 
+## Option A: post-origin gauge noise drawn from the oracle's own model (design and pass criteria, 2026-12-25)
+
+**The decision (maintainer, 2026-12-25): A, with 0.8's model.** The generator keeps each gauge's real record before
+the origin. From the origin on, it continues the record with noise drawn from the model the oracle fits to that
+record. The oracle's gauge model stays 0.8's: AR(2) with the scale mixture of gauge-mix-2, fitted on the 24 h before
+the origin. The five release seasons are rebuilt as new seasons, labelled, and put through the gate below.
+
+This section was written before any episode of the design was generated. It fixes the design, the tests and the
+pass criteria. The results are added below it, and so is any deviation, marked as one.
+
+### What changes and what does not
+
+- **The gauge files after the origin.** In the new mode (`SeasonConfig.gauge_noise = "model"`), each gauge sample
+  at t ≥ origin is a draw of the oracle's model plus the wave. Before the origin the file is the same as in the
+  real mode: the real record, dithered by its native quantum, to the mm.
+- **The DART files do not change** (the 15-min background after the origin stays real; the 1-min and 15-s values
+  stay the emulator's). See "DARTs" below.
+- **The oracle's model does not change.** The oracle changes in two ways, and its label becomes `v2-oracle-0.8.1`:
+  - it reads each gauge's fitted model from the episode's hidden data instead of refitting it;
+  - the 50-nat pruning of the station filter is anchored to the station's own innovation index ("The pruning",
+    below).
+- **Versions:** generator `v2-season-9`, gauge noise `v2-gnoise-1`, oracle `v2-oracle-0.8.1`. With
+  `gauge_noise = "real"`, the default, which season.json leaves out, the generator writes the same files as
+  `v2-season-8` did.
+
+### The continuation (`src/tsunamisim_v2/gaugenoise.py`)
+
+**The model it draws from is the oracle's, fitted on the file.** The generator first computes the pre-origin
+residual exactly as the oracle will read it: e = R3(raw) − R3(tide_agent), where R3 is the file's rounding to the
+mm (`eventdir._r3`) and raw is the dithered real record. It then calls the oracle's own fit (`oracle.fit_noise`
+with `oracle.gauge_mix_of`) on the 24 h before the origin. The result is φ, σ (floored at 1 mm), the mean, and the
+mixture: the record's class from f5, and that class's post-origin weights per lead band. The generator stores this
+model (see "Hidden storage") and draws from it.
+
+**Which gauges.** Every gauge written to the episode whose fit window has at least 15 finite residuals, the oracle's
+own condition (`oracle.gauge_stream`). A gauge with fewer keeps its real post-origin record, as in the real mode.
+The oracle leaves such a gauge out, so its record enters no table. These gauges are counted per episode.
+
+**The state at the origin.** The recursion starts from the file's own last p residuals before the origin. The
+level, the slope and any slow drift of the residual at the origin carry over through the AR. The process then
+reverts to the fit's mean at the AR's own rate. 0.8 has no gauge tide-error term, so there is no tide-error state to
+continue: the only state is the residual's last p values. The mixture's state is the record's class and the lead
+band of each sample, which is all 0.8's model carries. A missing residual among the last p before the origin
+is filled with the last finite pre-origin residual, else the mean. The oracle drops every innovation that reads a
+missing sample, so this fill never enters a scored innovation.
+
+**The draw at an observed sample, with the 1 mm rounding exact.** Let Δ = 1 mm and s_k the wave at sample k.
+
+1. The conditional mean is μ_k = s_k + mean + Σ_j φ_j (e_{k−j} − s_{k−j} − mean), on the residuals e as the file
+   will hold them.
+2. The file's residual R3(tide + y) − R3(tide) lies on the mm lattice. The generator draws its lattice value jΔ
+   from the pmf P(j) ∝ f(jΔ − μ_k). Here f is the oracle's innovation density: Σ_c w_c N(0, (λ_c σ)²), with w the
+   weights of the record's class in sample k's lead band.
+3. The sampler first picks the component c with probability ∝ w_c Z_c, where
+   Z_c = Σ_j φ((j − μ_k/Δ)/s_c)/s_c = 1 + 2 cos(2π μ_k/Δ) exp(−2π² s_c²) and s_c = λ_c σ/Δ ≥ 1 (Poisson summation;
+   the next term is about 10⁻³⁴).
+4. It then draws j from the discretised N(μ_k/Δ, s_c²) by rejection: propose y ~ N(μ_k/Δ, s_c²) and take
+   j = round(y). Accept with probability (φ(d/s_c)/s_c)/(M q(j)), where d = j − μ_k/Δ, q(j) is the proposal's cell
+   probability (from erfc, so it stays accurate in the tails) and M = (φ(0)/s_c)/(2Φ(0.5/s_c) − 1). This M bounds
+   the ratio for every j, so the draw is exact. The acceptance rate is at least 96 %.
+5. The file gets raw = R3(R3(tide) + jΔ). The recursion goes on with the residual the oracle will compute from the
+   file, the float R3(raw) − R3(tide).
+
+So the generator's probability of the file's residual is f(e − μ_k) Δ / Z, where Z = Σ_c w_c Z_c. The oracle
+scores f(e − μ_k). The two differ by the factor Z, and |log Z| ≤ 2 exp(−2π²) ≈ 5.4·10⁻⁹ per innovation, since
+s_c ≥ 1. The rounding is not assumed away. It is drawn, and what is left of it is bounded at that level. The tests
+measure it.
+
+**Gaps are the real record's.** A post-origin sample is observed where the real record has a sample and the agent's
+tide is finite. At any other sample, the generator draws a latent value from the continuous model, which feeds the
+recursion. The file gets null there. The oracle drops the innovations that read a missing sample, as it does on real
+records. The innovations it keeps are then, given the scenario, independent draws of f (up to the lattice factor
+above). So their product is the exact likelihood of the statistic they form, and the posterior given that statistic
+is calibrated. A sample where the real record has a value and the tide does not was written as real raw in the real
+mode. In this mode it is null. These samples are counted.
+
+**To the end of the file.** Every sample from the origin to the file's end (origin + 36 h) is drawn, including
+those after the oracle's horizon (24 h). The record has one boundary, at the origin.
+
+**Seeds.** Each gauge's draws come from their own stream, `seed_of("gnoise", season, seed, index, gauge_id)`. They
+depend on the scenario only through μ_k, that is, through the wave added to the mean.
+
+**Near-unit-root fits are reported, not clipped.** Where the fitted AR is close to a unit root, a 36-h
+continuation can wander far from the pre-origin range. The mixture's wide components (λ up to 2,000 core sd; in
+the pooled class 3, 2 % of innovations at λ = 200) then act as level steps that persist, not as the spikes of the real records.
+Clipping or dropping such records would break exactness, so neither is done. The pilot reports:
+- the number of records with φ₁ + φ₂ > 0.99, and with a root modulus below 1.001;
+- the distribution of each draw's largest post-origin excursion, relative to the pre-origin residual's range and
+  rms, and in metres;
+- examples of the worst draws.
+
+### DARTs
+
+The DART files do not change in this rebuild, so the oracle's DART likelihood stays inexact on the real 15-min
+background after the origin. Why:
+- The DART noise model passed decision 12C's real-data gate.
+- The DARTs' event-mode values after the origin are already synthetic (the emulator's 1-min and 15-s values with
+  its own AR noise). Only their 15-min background is real.
+- An exact DART continuation would need the posterior of the tide error over the real samples between t_end and
+  the origin, and a re-plumbed emulator.
+
+The DART treatment goes to the maintainer as a decision, with a DART false-signal measurement as the natural first
+step.
+
+### Hidden storage, and what the agent sees
+
+- **The fit is stored with the episode's hidden data.** It goes in `<season>/noise/<episode_id>.json`, which is
+  outside `root/` like `disc/`. Per gauge, the file holds the model exactly as `fit_noise` returned it (p, φ, σ,
+  σ_fit, mean, n, and the mixture: λ, w_post, bands_min, class, f5) and whether the record was continued, or kept
+  real and why. It also holds the version (`v2-gnoise-1`) and the mixture file's version and sha256. The manifest
+  row gets a `gauge_noise` entry: version, path, sha256, and the counts.
+- **The oracle reads it.** `integrated.run_episode` (and the plain `oracle.run_episode`) take the stored fits.
+  `streams_from_event` uses a gauge's stored model in place of `fit_noise`, so the oracle and the generator use the
+  same floats on every machine. The oracle refuses fits made with another mixture file (its sha256 must match). It
+  also refits each gauge and records the largest difference from the stored model in the result's meta, as a
+  diagnostic only. A gauge without a stored model is fitted as before.
+- **Nothing visible changes but the post-origin values.** The gauge files keep their keys, lengths and metadata,
+  `tide_agent` included. The DART files, ComCat versions and events.json are byte-identical to the real mode's
+  for the same season and seed. The visible-file audit (`eventdir`) must pass on every episode. `noise/` is not
+  under `root/`, and the public builders (`hub_seasons.py`) never open it.
+- **Where the real noise ends is the origin, which the agent already has.** events.json gives it to the second, and
+  the boundary is at no other sample. Every gauge with a usable fit window is continued, so the presence of model
+  noise says nothing more about the record. The oracle's published tables carry each gauge's model in their meta,
+  as they did before. That model is a function of the visible pre-origin record, which is why the oracle could
+  always refit it.
+
+### The pruning (`discrepancy.station_loglik`)
+
+The station filter checks its shift pairs against the 50-nat bound every 8 innovations. Up to 0.8 the count started
+at `first`, the first innovation any row of the call could see. So a row's checkpoints depended on which other rows
+shared its call (the ioc:mera node above: 299.8598 alone, 299.7802 in StationInt's call). The count now uses the
+innovation's own index in the station's sequence. That index does not depend on the call, so a row's pruned value
+is the same alone or with others. With `prune_nats` = ∞ (exact enumeration) nothing changes: the schedule is only
+read when pruning is on. Tests check both. The size of the change on pruned tables is measured on released episodes
+and reported below. The change alters pruned tables, so the label moves to 0.8.1.
+
+### New seasons, fresh seeds
+
+| Released (kept as is) | Rebuilt |
+|---|---|
+| `m2r2` (Kuril-Kamchatka, train) | `m2r3` |
+| `m3jt1` (Japan Trench, train) | `m3jt2` |
+| `m3ca1` (Cascadia, train) | `m3ca2` |
+| `m3al1` (Aleutians, held out) | `m3al2` |
+| `m3pc1` (Peru-Chile, held out) | `m3pc2` |
+
+- **The same inputs.** `rebuild` copies the released season's inputs: catalogue, store, stations, prior, the
+  oracle settings and the episode count.
+- **A fresh seed.** The released seasons publish their truths. A season's seed fixes each episode's real day,
+  origin and scenario, and events.json shows the origin. A rebuild under the same seed would therefore have its
+  truths already public. So each rebuilt season gets a fresh seed. The generator draws it from the operating system
+  (`secrets`), writes it only to season.json, and never prints it. A resumed run reads it from there.
+- **The released seasons and the bucket's objects are not touched.** The new seasons go to new directories.
+
+### Tests (laptop, before any box run)
+
+- **Lattice pmf against brute force.** The component weights Z_c and the sampler are checked against the pmf
+  summed explicitly over a wide window, for s_c from 1 to 2,000 and offsets across a cell. A χ² test of 10⁵ draws
+  against the explicit pmf is included.
+- **The oracle's innovations are the drawn ones.** On toy records with gaps, write the file, read it back through
+  `streams_from_event`, and compare with what the generator drew:
+  - every innovation the oracle keeps has u_k equal to the generator's drawn lattice residual minus its
+    conditional mean;
+  - the oracle's log density plus log Δ minus the generator's log pmf equals log Z, at most 5.4·10⁻⁹ per
+    innovation;
+  - the same holds with a wave added, at the true scenario.
+- **Gaps.** No observed post-origin sample is missing, and the null samples are exactly the real gaps plus the
+  null-tide samples. Innovations that read a latent value are dropped by the oracle.
+- **The stored fit is the oracle's fit.** Refitting on the written file gives the same model as the stored one
+  (same machine).
+- **No visible change beyond the post-origin values.** The same season built in the real and in the model mode:
+  - DART files, ComCat versions and events.json are byte-identical;
+  - gauge files are identical before the origin and in every key but raw;
+  - the audit passes.
+- **The pruning.** A row's pruned increments are the same alone and in a call whose other rows start earlier. With
+  `prune_nats` = ∞ the increments match the previous code's.
+- **The toy season end to end:** generate, label and merge in the model mode, deterministic re-runs included.
+
+### Realism: what the agent loses (measured on real-day records, reported as measured)
+
+On the pilot's 100 no-wave twins, every continued gauge's drawn post-origin residual is compared with the same
+record's real post-origin residual (the twin exported in the real mode: same real day, same pre-origin samples, no
+wave):
+- power spectra over periods of 2 min to 12 h;
+- rms growth of the residual with time since the origin (0–36 h), as an envelope;
+- the share of samples beyond 5 and 10 core sd;
+- the near-unit-root census above.
+
+The doc will state the differences plainly. The agent sees modelled noise after the origin and real noise before
+it. Earlier model scores on the released seasons are not directly comparable with scores on the rebuilt ones.
+
+### The pilot (first box step)
+
+The first 500 episodes of `m2r3`, generated, labelled and merged as a partial season, plus no-wave twins of its
+first 100 episodes. A twin is the same gauge records with the wave set to 0: same fits, same noise streams, fresh
+lattice draws, since μ_k changes. The pilot's episodes are kept as part of `m2r3` if it passes.
+
+**Pass criteria (all must hold):**
+- **P1, false signal.** The no-wave twins are scored by the false-signal harness. It uses the season's oracle and
+  the stored fits, with the two simulated references drawn from the same model. At every minute (360, 720, 1,080,
+  1,439):
+  - the generated records' f(1) and f(2) are at most the simulated ones plus 2 paired episode-cluster se
+    (B = 2,000);
+  - their mean min(BF, 10³) is at most 1 + 2 se.
+- **P2, calibration.** `sbc.json` reliability passes on the 500 episodes (`v2-sbc-2`: judged deciles within ±0.03
+  at the 13 check minutes). The pooled gap over p in 0.3–0.9, with its cluster se, and late p − hit are reported
+  beside it.
+- **P3, exactness in the season itself.** For every continued gauge of every pilot episode, the oracle's kept
+  innovations of the written file equal the generator's to 10⁻⁹ m. The oracle used the stored fit, and the refit
+  deviation is recorded.
+- **P4, visibility.** The audit passes on every pilot episode, and `noise/` is outside `root/`.
+
+If a calibrated oracle is assumed, P2 alone fails about 26 % of the time (the forecast above: a calibrated season
+passes 74 % of the time). A P2 failure still stops the work and goes to the coordinator, with the pooled gap and the
+resampled pass rate to judge it by.
+
+### The full gate (per rebuilt season, after all five are labelled)
+
+- **G1, headroom.** `report.json` gate.pass: ρ(R3) ≥ 0.25.
+- **G2, calibration.** `sbc.json` reliability.pass (`v2-sbc-2` on the first 500 episodes), the release's gate.
+- **G3, late p − hit at 0.3 m, 1,439 min** (`report.json` `late_p_hit`, summed over the gauge zones): below +0.25
+  on each season. The released seasons show about +0.33 there. In the mixture world, where the noise is the
+  model's, 0.8's variational draws gave +0.21 ± 0.13, and Gibbs minus variational was −0.163 ± 0.058. So with the
+  noise now the model's, what remains should be mostly the variational draws' known bias. The 1 m and 3 m values
+  and the other minutes are reported beside it.
+
+Any failure stops the work and goes to the coordinator, with these numbers:
+- every decile's gap with its cluster se;
+- the pooled gap;
+- the resampled pass rate;
+- the comparison with the released season.
+
+If the oracle is calibrated, all five seasons pass G2 together only about 22 % of the time (0.74⁵). So a G2
+failure is expected, and judging it falls to the coordinator.
+
+### Cost
+
+The cap for this work is 150 box-hours, counted from the first box start of this stage. The pilot comes first.
+After it, the projected total is computed from the pilot's measured rates (generation, labels, the false-signal
+jobs, play). The rebuild goes on only while the running total stays below the cap, and the work is reported before
+the cap would be crossed. From the release's figures, labels alone are about 15 box-hours per 1,000 episodes,
+which already puts the full rebuild near the cap.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
