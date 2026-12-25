@@ -395,11 +395,15 @@ emulated feed in V2, with no analysis by the agent.
 - The surveys found after the fits (B17) may be used for tuning in V3.1, within their hosts' terms.
 
 **Seismic desk, C5 B's check (2026-12-25):** an event error shared by all stations doesn't move the decisiveness
-(`seismic_likelihood.md`, "Phase 3"). C7, whether V3 accepts a decisive desk, is open. C6 is taken as recommended:
+(`seismic_likelihood.md`, "Phase 3"). **C7 decided 2026-12-25 (maintainer): B.** V3 accepts the decisive desk and says
+so in its docs, including that a real centre stays uncertain for longer; the shared event error stays on for realism.
+C8 (regional errors) goes to V3.1. C6 is taken as recommended:
 the 10 mHz low-pass is zero-phase, because the causal one delays the W phase by about 42 s.
 
-**V2 gauge noise (2026-12-25):** none of the three candidates qualifies (`docs/v2/oracle.md`). v2-oracle-0.8 stays,
-and the next step is open.
+**V2 gauge noise (2026-12-25):** none of the three candidates qualifies (`docs/v2/oracle.md`). **Decided 2026-12-25
+(maintainer):** the generator keeps the real record before the origin and continues it with noise drawn from the
+oracle's own model (0.8's), as the seismic desk does. The five release seasons are rebuilt, relabelled and put through
+the gate. The docs state the loss of realism, and that earlier model scores aren't directly comparable.
 
 The streams' results (2026-12-24) are in `behaviour.md` and `ho2.md`, `seismic_tools.md`, `seismic_likelihood.md`,
 `pstore.md`, `docs/v2/tier2.md` and `flowdepth.md`.
