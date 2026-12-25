@@ -64,9 +64,10 @@ from scipy.special import log_ndtr
 from . import noise as N
 from . import synth as Y
 
-LIK_VERSION = "seis-lik-3"           # 2: the model-error group is (station, band) (decision L4 B); 3: shape term
+LIK_VERSION = "seis-lik-4"           # 2: (station, band) groups (L4 B); 3: shape term; 4: C1 B mixture, C5 B event error
 SHAPE_ROW_BLOCK = 2000            # rows per block when the shape term is on (its products are (K+1)(K+4)/2 per tau)
 CHUNK_BYTES = 64 << 20            # rows per chunk so that one [rows, samples] float64 block stays under this
+EVENT_EXACT_BELOW = 1e-250        # event error: below this the sum over tau is redone by log-sum-exp
 
 
 # ============================================================================ model error
@@ -75,17 +76,57 @@ CHUNK_BYTES = 64 << 20            # rows per chunk so that one [rows, samples] f
 @dataclass(frozen=True)
 class ModelError:
     """The model-error term the generator draws per station and band (decision L4 B): amplitude
-    A ~ N(1, sigma_a^2) truncated to A > 0 (sigma_a = 0: A = 1) and timing tau in whole seconds with
-    P(tau) ~ exp(-tau^2 / (2 sigma_tau_s^2)), |tau| <= tau_max_s (sigma_tau_s = 0 or tau_max_s = 0: tau = 0)."""
+    A ~ N(1, sigma_a^2) truncated to A > 0 (sigma_a = 0: A = 1), or with ``amp_mix`` ((w_j, sigma_j), ...) the scale
+    mixture sum_j w_j TN(1, sigma_j^2) of truncated normals (decision C1 B; each component truncated to A > 0 and
+    normalised on its own), and timing tau in whole seconds with P(tau) ~ exp(-tau^2 / (2 sigma_tau_s^2)),
+    |tau| <= tau_max_s (sigma_tau_s = 0 or tau_max_s = 0: tau = 0)."""
     sigma_a: float = 0.0
     sigma_tau_s: float = 0.0
     tau_max_s: int = 0
     shape_sigma: float = 0.0          # g: the shape filter's taps' sd (decision L9 C prototype; 0: off)
     shape_lags_s: tuple = ()          # the taps' delays, whole seconds > 0
+    amp_mix: tuple = ()               # ((w_j, sigma_j), ...): the amplitude law as a mixture (C1 B); sigma_a then 0
+
+    def __post_init__(self):
+        if self.amp_mix:
+            w = np.array([float(a) for a, _ in self.amp_mix])
+            sg = np.array([float(b) for _, b in self.amp_mix])
+            if self.sigma_a != 0.0:
+                raise ValueError("ModelError: give sigma_a or amp_mix, not both")
+            if np.any(w <= 0.0) or abs(float(w.sum()) - 1.0) > 1e-9 or np.any(sg <= 0.0):
+                raise ValueError("ModelError: amp_mix weights must be > 0 and sum to 1, sigmas > 0")
 
     @property
     def shape_on(self) -> bool:
         return self.shape_sigma > 0.0 and len(self.shape_lags_s) > 0
+
+    def amp_components(self) -> list[tuple[float, float]]:
+        """[(log w_j, sigma_j)]: the amplitude law's components (one, of weight 1, without a mixture)."""
+        if self.amp_mix:
+            return [(math.log(float(a)), float(b)) for a, b in self.amp_mix]
+        return [(0.0, float(self.sigma_a))]
+
+    def amp_integral(self, b: np.ndarray, c: np.ndarray) -> np.ndarray:
+        """log int p(A) exp(A b - A^2 c / 2) dA under this law (``log_amp_integral`` per component, then their
+        weighted log-sum-exp)."""
+        comps = self.amp_components()
+        if len(comps) == 1:
+            return log_amp_integral(b, c, comps[0][1])
+        z = np.stack([lw + log_amp_integral(b, c, sg) for lw, sg in comps])
+        return np.logaddexp.reduce(z, axis=0)
+
+    def draw_amp(self, rng: np.random.Generator) -> float:
+        """A for one station and band: a component (mixture), then A ~ N(1, sigma^2) given A > 0 by rejection."""
+        comps = self.amp_components()
+        sg = comps[0][1]
+        if len(comps) > 1:
+            sg = comps[int(rng.choice(len(comps), p=np.exp([lw for lw, _ in comps])))][1]
+        if sg <= 0.0:
+            return 1.0
+        while True:
+            a = 1.0 + sg * float(rng.standard_normal())
+            if a > 0.0:
+                return a
 
     def draw_shape(self, rng: np.random.Generator) -> list[tuple[float, int]]:
         """[(g_k, delay_k in seconds)] for one station and band ([] when the shape term is off; no draw then)."""
@@ -104,21 +145,92 @@ class ModelError:
 
     def draw(self, rng: np.random.Generator) -> tuple[float, int]:
         """(A, tau in seconds) for one station and band."""
-        a = 1.0
-        if self.sigma_a > 0.0:
-            while True:
-                a = 1.0 + self.sigma_a * float(rng.standard_normal())
-                if a > 0.0:
-                    break
+        a = self.draw_amp(rng)
         t, lp = self.taus()
         tau = int(t[int(rng.choice(t.size, p=np.exp(lp)))]) if t.size > 1 else 0
         return a, tau
 
     def to_json(self) -> dict:
         out = {"sigma_a": self.sigma_a, "sigma_tau_s": self.sigma_tau_s, "tau_max_s": self.tau_max_s}
+        if self.amp_mix:
+            out["amp_mix"] = [[float(a), float(b)] for a, b in self.amp_mix]
         if self.shape_on:
             out.update(shape_sigma=self.shape_sigma, shape_lags_s=list(self.shape_lags_s))
         return out
+
+
+# The W band's calibrated law (docs/v3/seismic_likelihood.md, decisions C1 B and C2 C): the three-component scale
+# mixture fitted on the whole two-hour window (22 events, 4,291 records), sigma_tau 8.9 s on |tau| <= 27 s (the
+# 10 s pre-P lead keeps the signal zero for 60 s after the origin at the nearest store distance).
+W_BAND_ERROR = ModelError(sigma_tau_s=8.9, tau_max_s=27,
+                          amp_mix=((0.664779, 0.120257), (0.334592, 0.828017), (0.000629, 506.118)))
+
+
+@dataclass(frozen=True)
+class EventError:
+    """The error all stations and bands of an episode share (decision C5 B): one amplitude factor exp(a) and one time
+    shift tau_e (whole seconds), drawn once per episode by the generator from discrete normals on fixed grids,
+
+        P(a_i) ~ exp(-a_i^2 / (2 sigma_log_a^2)) on ``log_a`` (a grid of log amplitudes),
+        P(tau_e) ~ exp(-tau_e^2 / (2 sigma_tau_s^2)) on ``taus_s``,
+
+    independent of each other and of the station errors; the generator's signal is then exp(a) A x[k - tau_e - tau]
+    at every station. The oracle enumerates both grids exactly (``SeismicTerm.loglik``)."""
+    log_a: tuple = (0.0,)
+    sigma_log_a: float = 0.0
+    taus_s: tuple = (0,)
+    sigma_tau_s: float = 0.0
+
+    def __post_init__(self):
+        if any(float(t) != int(t) for t in self.taus_s):
+            raise ValueError("EventError: time shifts must be whole seconds")
+        if len(set(self.log_a)) != len(self.log_a) or len(set(self.taus_s)) != len(self.taus_s):
+            raise ValueError("EventError: grid points must be distinct")
+
+    @property
+    def on(self) -> bool:
+        return len(self.log_a) > 1 or len(self.taus_s) > 1 or self.log_a[0] != 0.0 or self.taus_s[0] != 0
+
+    @staticmethod
+    def _logw(x: np.ndarray, sd: float) -> np.ndarray:
+        if x.size == 1:
+            return np.zeros(1)
+        if sd <= 0.0:
+            raise ValueError("EventError: a grid of several points needs a positive sd")
+        lw = -0.5 * (x / sd) ** 2
+        return lw - np.logaddexp.reduce(lw)
+
+    def grids(self) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        """(log a [nA], log P(a) [nA], tau_e in seconds [nT] (int), log P(tau_e) [nT])."""
+        a = np.asarray(self.log_a, np.float64)
+        t = np.asarray(self.taus_s, np.int64)
+        return a, self._logw(a, self.sigma_log_a), t, self._logw(t.astype(np.float64), self.sigma_tau_s)
+
+    def draw(self, rng: np.random.Generator) -> tuple[float, int]:
+        """(log a, tau_e in seconds) for one episode."""
+        a, la, t, lt = self.grids()
+        i = int(rng.choice(a.size, p=np.exp(la))) if a.size > 1 else 0
+        j = int(rng.choice(t.size, p=np.exp(lt))) if t.size > 1 else 0
+        return float(a[i]), int(t[j])
+
+    def max_shift_s(self) -> int:
+        return int(np.max(np.abs(np.asarray(self.taus_s, np.int64))))
+
+    def to_json(self) -> dict:
+        return {"log_a": [float(x) for x in self.log_a], "sigma_log_a": self.sigma_log_a,
+                "taus_s": [int(x) for x in self.taus_s], "sigma_tau_s": self.sigma_tau_s}
+
+    @classmethod
+    def regular(cls, sigma_log_a: float, a_step: float, a_max: float, sigma_tau_s: float, tau_max_s: int) -> EventError:
+        """Grids -a_max..a_max every a_step and -tau_max..tau_max every second."""
+        na = round(a_max / a_step) if a_step > 0 else 0
+        return cls(log_a=tuple(round(i * a_step, 12) for i in range(-na, na + 1)), sigma_log_a=sigma_log_a,
+                   taus_s=tuple(range(-int(tau_max_s), int(tau_max_s) + 1)), sigma_tau_s=sigma_tau_s)
+
+
+# The C5 B proposal (docs/v3/seismic_likelihood.md, "C5 B: the shared error"): the finite-fault event terms of the
+# 22 calibration events, log A sd 0.19 (W window) and tau sd 4.1 s (whole window), on +-0.5 every 0.05 and +-12 s.
+EVENT_ERROR_C5 = EventError.regular(0.19, 0.05, 0.5, 4.1, 12)
 
 
 def log_amp_integral(b: np.ndarray, c: np.ndarray, sigma_a: float) -> np.ndarray:
@@ -136,10 +248,11 @@ def log_amp_integral(b: np.ndarray, c: np.ndarray, sigma_a: float) -> np.ndarray
             - float(log_ndtr(1.0 / sigma_a)))
 
 
-def _shape_integral(Bv: np.ndarray, Cv: np.ndarray, sigma_a: float, sigma_g: float) -> np.ndarray:
+def _shape_integral(Bv: np.ndarray, Cv: np.ndarray, amp, sigma_g: float) -> np.ndarray:
     """The station's log term with the shape filter (module docstring): Bv [m, K+1] the products with the data
-    (main copy first), Cv [m, (K+1)(K+2)/2] the Gram matrix's upper triangle by rows. Woodbury through the
-    Cholesky factor of M = I / g^2 + G_bb, so that c' is the Schur complement."""
+    (main copy first), Cv [m, (K+1)(K+2)/2] the Gram matrix's upper triangle by rows, ``amp(b, c)`` the amplitude
+    integral (``ModelError.amp_integral``). Woodbury through the Cholesky factor of M = I / g^2 + G_bb, so that c'
+    is the Schur complement."""
     m, K1 = Bv.shape
     K = K1 - 1
     G = np.empty((m, K1, K1))
@@ -156,7 +269,7 @@ def _shape_integral(Bv: np.ndarray, Cv: np.ndarray, sigma_a: float, sigma_g: flo
     b1 = Bv[:, 0] - np.einsum("mk,mk->m", wx, wy)
     c1 = G[:, 0, 0] - np.einsum("mk,mk->m", wx, wx)
     logdet = 2.0 * np.log(np.diagonal(Lc, axis1=1, axis2=2)).sum(axis=1) + 2.0 * K * math.log(sigma_g)
-    return log_amp_integral(b1, c1, sigma_a) + 0.5 * np.einsum("mk,mk->m", wy, wy) - 0.5 * logdet
+    return amp(b1, c1) + 0.5 * np.einsum("mk,mk->m", wy, wy) - 0.5 * logdet
 
 
 # ============================================================================ channels
@@ -262,6 +375,7 @@ class SeismicTerm:
     channels: list
     merr: object = field(default_factory=ModelError)      # a ModelError, or {store key: ModelError} (one law per band)
     stats: dict = field(default_factory=dict)
+    event: EventError | None = None                       # the error shared by every station and band (C5 B)
 
     def __post_init__(self):
         for key, R in self.responses.items():
@@ -284,6 +398,13 @@ class SeismicTerm:
                     raise ValueError("shape delays must be positive whole samples of every channel's lattice")
                 ls += [int(v) for v in np.rint(q)]
             self._lags[k] = np.asarray(ls, np.int64)
+        if self.event is not None and self.event.on:
+            if any(me.shape_on for me in self._merr.values()):
+                raise ValueError("the event error and the shape term are not built together (decision C3 B)")
+            for k, R in self.responses.items():
+                q = np.asarray(self.event.taus_s, np.float64) / R.dt
+                if np.any(np.abs(q - np.rint(q)) > 1e-9):
+                    raise ValueError("event time shifts must be whole samples of every channel's lattice")
 
     @staticmethod
     def _prepare(ch: Channel, R: Y.Responses) -> _ChanPrep:
@@ -333,14 +454,16 @@ class SeismicTerm:
         return np.rint(tq).astype(np.int64)
 
     def _channel_bc(self, cp: _ChanPrep, R: Y.Responses, pairs: tuple, n: int, times: np.ndarray, c0: int,
-                    groups: np.ndarray, B: np.ndarray, C: np.ndarray, tm: dict) -> bool:
+                    groups: np.ndarray, B: np.ndarray, C: np.ndarray, tm: dict, tq: np.ndarray | None = None) -> bool:
         """Add one channel's products by time group (``groups``: the station's sorted time indices, the first
         holding everything counted before c0) into B [n, n_tau, n_groups, K+1] (b of the main copy and of each
         shape delay) and C [n, n_tau, n_groups, (K+1)(K+2)/2] (their Gram matrix, upper triangle by rows; K = 0
-        without the shape term: b and c). False if nothing added."""
+        without the shape term: b and c), tau over ``tq`` (samples; default the station law's lattice). False if
+        nothing added."""
         T = times.size
         ch = cp.ch
-        tq = self._taus(ch.store, ch.dt)
+        if tq is None:
+            tq = self._taus(ch.store, ch.dt)
         tmax = int(np.abs(tq).max())
         L0 = self._lags[ch.store]
         lmax = int(L0.max())
@@ -382,6 +505,20 @@ class SeismicTerm:
             st = np.flatnonzero(np.r_[True, gs[1:] != gs[:-1]])
             ks = k_r[order]
             w_o, v_o = cp.reg_w[use][order], cp.reg_v[use][order]
+            segs = []
+            if L0.size == 1:
+                # b and c of each time group as matrix products: b[:, t] = FR[:, cols] @ Mw[:, t], Mw holding the
+                # group's weights u_i / sigma_i^2 at column k_i - tau_t (c: FR^2 and 1 / sigma_i^2)
+                bounds = np.r_[st, ks.size]
+                tid = np.arange(tq.size)[None, :]
+                for q in range(st.size):
+                    cols = ks[bounds[q]:bounds[q + 1], None] - tq[None, :] - ka
+                    c_lo, c_hi = int(cols.min()), int(cols.max()) + 1
+                    Mw = np.zeros((c_hi - c_lo, tq.size))
+                    Mv = np.zeros((c_hi - c_lo, tq.size))
+                    np.add.at(Mw, (cols - c_lo, tid), w_o[bounds[q]:bounds[q + 1], None])
+                    np.add.at(Mv, (cols - c_lo, tid), v_o[bounds[q]:bounds[q + 1], None])
+                    segs.append((c_lo, c_hi, Mw, Mv, int(gs[st[q]])))
             for r0, r1 in _row_chunks(starts, kb - ka + nb, kb - ka + 3 * ks.size):
                 a, b = starts[r0], starts[r1]
                 t1 = time.perf_counter()
@@ -393,12 +530,17 @@ class SeismicTerm:
                 else:
                     FR = Y.rows_shifted(sh, pr[a:b] - r0, pu_c[a:b], pl[a:b], ps[a:b], r1 - r0, ka, ker[r0:r1])
                 t2 = time.perf_counter()
-                for t, tau in enumerate(tq):
-                    Vs = [FR[:, ks - tau - lag - ka] for lag in L0]
-                    for j, V in enumerate(Vs):
-                        B[r0:r1, t, gs[st], j] += np.add.reduceat(V * w_o, st, axis=1)
-                    for q, (j, k) in enumerate(prs):
-                        C[r0:r1, t, gs[st], q] += np.add.reduceat(Vs[j] * Vs[k] * v_o, st, axis=1)
+                for c_lo, c_hi, Mw, Mv, g in segs:
+                    F = FR[:, c_lo:c_hi]
+                    B[r0:r1, :, g, 0] += F @ Mw
+                    C[r0:r1, :, g, 0] += (F * F) @ Mv
+                if not segs:
+                    for t, tau in enumerate(tq):
+                        Vs = [FR[:, ks - tau - lag - ka] for lag in L0]
+                        for j, V in enumerate(Vs):
+                            B[r0:r1, t, gs[st], j] += np.add.reduceat(V * w_o, st, axis=1)
+                        for q, (j, k) in enumerate(prs):
+                            C[r0:r1, t, gs[st], q] += np.add.reduceat(Vs[j] * Vs[k] * v_o, st, axis=1)
                 tm["synth"] += t2 - t1
                 tm["bc"] += time.perf_counter() - t2
             added = True
@@ -433,10 +575,16 @@ class SeismicTerm:
 
     # ---------------------------------------------------------------- rows x times
 
-    def loglik(self, rows, times, c0: int = 0) -> np.ndarray:
+    def loglik(self, rows, times, c0: int = 0, grid: bool = False):
         """L [len(rows), len(times) - c0]: each row's seismic log likelihood (up to a row-free constant) of every
         sample released by times[c0], ..., times[-1] (s from the origin; increasing). ``rows``: positions in the
-        catalogue."""
+        catalogue. With the event error on (``event``): the log likelihood summed over its grids with their prior
+        weights, exactly; ``grid=True`` then also returns Lg [rows, times, n_a, n_tau_e], the log likelihood at
+        every grid point (unweighted)."""
+        if self.event is not None and self.event.on:
+            return self._loglik_event(rows, times, c0, grid)
+        if grid:
+            raise ValueError("loglik(grid=True) needs the event error")
         t_start = time.perf_counter()
         rows = np.asarray(rows, np.int64)
         times = np.asarray(times, np.float64)
@@ -488,9 +636,9 @@ class SeismicTerm:
             on = C[..., 0] > 0.0
             me = self._merr[grp[1]]
             if K1 == 1:
-                Z[on] = log_amp_integral(B[..., 0][on], C[..., 0][on], me.sigma_a)
+                Z[on] = me.amp_integral(B[..., 0][on], C[..., 0][on])
             else:
-                Z[on] = _shape_integral(B[on], C[on], me.sigma_a, me.shape_sigma)
+                Z[on] = _shape_integral(B[on], C[on], me.amp_integral, me.shape_sigma)
             Ls = np.logaddexp.reduce(Z + lp[None, :, None], axis=1) if lp.size > 1 else Z[:, 0, :]
             gi = np.searchsorted(groups, np.arange(c0, T), side="right") - 1    # last group at or before each time
             has = gi >= 0
@@ -500,9 +648,93 @@ class SeismicTerm:
                       "s": round(time.perf_counter() - t_start, 3), **{k: round(v, 3) for k, v in tm.items()}}
         return out
 
+    def _loglik_event(self, rows, times, c0: int, grid: bool):
+        """``loglik`` with the event error (C5 B). For one station group, b and c are computed once over the lattice
+        of the sums tau + tau_e (samples); for each grid amplitude exp(a) the station's integral is that of
+        (exp(a) b, exp(2a) c), and for each tau_e the station's term is log sum_tau P(tau) Z(tau + tau_e): exp of Z
+        less its maximum over the lattice times the matrix W[k, j] = P(tau = lattice_k - tau_e_j), its log plus the
+        maximum, and where that sum falls below EVENT_EXACT_BELOW (underflow) the same sum by log-sum-exp. The
+        station terms add per grid point; the grid sums last."""
+        t_start = time.perf_counter()
+        rows = np.asarray(rows, np.int64)
+        times = np.asarray(times, np.float64)
+        T = times.size
+        n = rows.size
+        ae, lae, te, lte = self.event.grids()
+        Lg = np.zeros((n, T - c0, ae.size, te.size))
+        tm = {"filter": 0.0, "synth": 0.0, "bc": 0.0, "logz": 0.0}
+        nst = 0
+        if n:
+            pairs = {key: self._pairs(rows, R) for key, R in self.responses.items()}
+            lat = {}
+            for key, R in self.responses.items():
+                ts = self._taus(key, R.dt)
+                tes = np.rint(te / R.dt).astype(np.int64)
+                ext = np.unique((ts[:, None] + tes[None, :]).ravel())
+                W = np.zeros((ext.size, tes.size))
+                lp = self._tau[key][1]
+                for j, e in enumerate(tes):
+                    W[np.searchsorted(ext, ts + e), j] = np.exp(lp)
+                with np.errstate(divide="ignore"):
+                    lat[key] = (ext, W, np.log(W))
+            for grp in sorted(self._stations):
+                cps = [self._prep[i] for i in self._stations[grp]]
+                ms = []
+                for cp in cps:
+                    for av in (cp.reg_avail, cp.sp_avail):
+                        m = np.searchsorted(times, av, side="left")
+                        ms.append(np.maximum(m[m < T], c0 - 1))
+                ms = np.concatenate(ms)
+                if ms.size == 0:
+                    continue
+                groups = np.unique(ms)
+                ext, W, lW = lat[grp[1]]
+                B = np.zeros((n, ext.size, groups.size, 1))
+                C = np.zeros((n, ext.size, groups.size, 1))
+                any_sig = False
+                for cp in cps:
+                    R = self.responses[cp.ch.store]
+                    any_sig |= self._channel_bc(cp, R, pairs[cp.ch.store], n, times, c0, groups, B, C, tm, tq=ext)
+                if not any_sig:
+                    continue
+                nst += 1
+                t1 = time.perf_counter()
+                b = np.cumsum(B[..., 0], axis=2)
+                c = np.cumsum(C[..., 0], axis=2)
+                del B, C
+                on = c > 0.0
+                bo, co = b[on], c[on]
+                me = self._merr[grp[1]]
+                gi = np.searchsorted(groups, np.arange(c0, T), side="right") - 1
+                has = gi >= 0
+                G = groups.size
+                for ia, a in enumerate(ae):
+                    Z = np.zeros(b.shape)
+                    Z[on] = me.amp_integral(math.exp(a) * bo, math.exp(2.0 * a) * co)
+                    mx = Z.max(axis=1)                                           # [n, G]
+                    P = np.exp(Z - mx[:, None, :]).transpose(0, 2, 1).reshape(n * G, ext.size)
+                    S = (P @ W).reshape(n, G, te.size)
+                    with np.errstate(divide="ignore"):
+                        Ls = np.log(S)
+                    bad = ~(S >= EVENT_EXACT_BELOW)
+                    if bad.any():
+                        nn, gg, jj = np.nonzero(bad)
+                        Ls[nn, gg, jj] = np.logaddexp.reduce(Z[nn, :, gg] - mx[nn, gg][:, None] + lW[:, jj].T,
+                                                             axis=1)
+                    Ls += mx[:, :, None]
+                    Lg[:, has, ia, :] += Ls[:, gi[has], :]
+                tm["logz"] += time.perf_counter() - t1
+        L = np.logaddexp.reduce((Lg + lae[None, None, :, None] + lte[None, None, None, :]).reshape(n, T - c0, -1),
+                                axis=2) if n else np.zeros((0, T - c0))
+        self.stats = {"rows": int(n), "times": int(T - c0), "stations_with_signal": nst,
+                      "s": round(time.perf_counter() - t_start, 3), **{k: round(v, 3) for k, v in tm.items()}}
+        return (L, Lg) if grid else L
+
 
 def version_info(term: SeismicTerm) -> dict:
-    return {"lik": LIK_VERSION, "synth": Y.SYNTH_VERSION, "noise": N.NOISE_VERSION, "model_error": {k: me.to_json() for k, me in term._merr.items()},
+    return {"lik": LIK_VERSION, "synth": Y.SYNTH_VERSION, "noise": N.NOISE_VERSION,
+            "model_error": {k: me.to_json() for k, me in term._merr.items()},
+            "event_error": term.event.to_json() if term.event is not None and term.event.on else None,
             "n_channels": len(term.channels), "n_stations": len({c.sid for c in term.channels}),
             "n_groups": len({(c.sid, c.store) for c in term.channels}),
             "stores": {k: {"dt": R.dt, "hi": R.hi, "n_patch": int(R.patches.size)} for k, R in term.responses.items()}}

@@ -1,10 +1,12 @@
 # The seismic desk: the generator's synthesis and the oracle's seismic likelihood (draft, 2026-12-24)
 
 Status: built and tested on branch `v3-seis-lik` (not merged); cost measured on one box. Decisions L1–L9 were taken
-on 2026-12-24 (L4 B and L6 B built; L9: calibrate on real earthquakes first). The calibration (W band) and the
-decisiveness measured again are below; its decisions C1–C5 at the end are open. This file is the design and the
-results for the synthesis and the likelihood that `seismic.md`, section 6, left as the next step. It does not change
-`seismic.md` or `oracle.md`.
+on 2026-12-24 (L4 B and L6 B built; L9: calibrate on real earthquakes first) and C1–C5 on 2026-12-25 (C1 B, C2 C and
+C3 B built; C4 built as a low-pass of the synthetic only; C5 B checked, and built exact but off by default). The
+calibration (W band), the decisiveness measured again and phase 3 (what was built, a defect in the noise fit, the
+C5 B check, and what the remaining uncertainty means for the score) are below; decisions C6–C8 at the end are open.
+This file is the design and the results for the synthesis and the likelihood that `seismic.md`, section 6, left as
+the next step. It does not change `seismic.md` or `oracle.md`.
 
 Code: `src/tsunamisim_v3/seismic/` (`store.py`, `synth.py`, `noise.py`, `lik.py`; numpy and scipy only),
 `tests/test_v3_seismic.py`, and six scripts: `v3_seis_ptimes.py` (the first-P table, pinned as
@@ -33,8 +35,9 @@ lattice t = k dt from the origin):
 - **U_jsc**, patch j's response to 1 m of slip: the store's elastic10 traces at the patch centre's depth and distance
   (nearest node), weighted for the patch's double couple (strike, dip, rake; moment mu L W with mu = 4e10 Pa, the
   prior's rigidity) and rotated to Z (up), N, E with `index.json`'s formula (`store.g10_to_zne`). Each node's trace
-  is cut to a pre-P window: zero before t_P − 60 s, a 20 s raised-cosine taper, its mean over the 20 s before the
-  window removed (`store.PWindow`; t_P is the store's own first arrival, `begin` = p, P, diffracted P, tabulated by
+  is cut to a pre-P window: zero before t_P − 10 s, a 5 s raised-cosine taper, its mean over the 20 s before the
+  window removed (`store.PWindow`, `seis-pwindow-2`, decision C2 C; it was t_P − 60 s with a 20 s taper until
+  2026-12-25, and the calibration script keeps that setting; t_P is the store's own first arrival, `begin` = p, P, diffracted P, tabulated by
   fomosto on the store's earth model and receiver depth for every node: 70.5–71.9 s at 5°, 769.5–778.9 s at 90°).
   The window removes QSSP's pre-P numerical noise and makes every response exactly zero before its window, which
   the likelihood uses to skip work. Responses are kept in float32 (that is their definition: the generator's signal is
@@ -67,7 +70,7 @@ of real noise that might be wrong. Three ways to get there (decision L1):
 
 - **(A) Recommended: the generator draws the noise after the origin from a model fitted to the real record before
   it.** Per channel and episode, an AR(p) model (`noise.fit_ar`: Yule–Walker on the longest gap-free run, order by
-  BIC up to 32, mean and innovation sd) is fitted on the samples of the hour before the origin that are released by
+  BIC up to 32, mean and innovation sd; Burg's method since 2026-12-25, Yule–Walker before: see "Phase 3") is fitted on the samples of the hour before the origin that are released by
   the origin time (`noise.fit_at_origin`), which the agent sees. After the origin the generator draws from that model
   (`noise.simulate`): the run of samples that continues across the origin continues the AR recursion from the last p
   real samples; every run after a gap starts from the AR's stationary distribution. Gaps are the real record's own
@@ -85,7 +88,8 @@ of real noise that might be wrong. Three ways to get there (decision L1):
 ## The likelihood (oracle)
 
 For row r, station s's channels carry y = mean + A x_r(t − τ) + noise. A > 0 is the station's amplitude error,
-N(1, σ_A²) truncated to A > 0; τ its timing error on the whole-second lattice, P(τ) ∝ exp(−τ²/2σ_τ²) for |τ| ≤ τ_max.
+N(1, σ_A²) truncated to A > 0 (or, since 2026-12-25, a scale mixture of such laws, decision C1 B: the W band's
+`lik.W_BAND_ERROR`); τ its timing error on the whole-second lattice, P(τ) ∝ exp(−τ²/2σ_τ²) for |τ| ≤ τ_max.
 Both are drawn once per station, band and episode and shared by the band's channels (decisions L3, L4 B: the W
 band and the P window of one station have independent errors, each with its own law). Under (A), the density of
 the samples after the origin given those before is a product of innovation terms (`noise.innovations`):
@@ -143,7 +147,7 @@ line after V2's ComCat term: `L_cc += seis.loglik(U, grid[:cb] - origin, c0)` (`
 onsets or the hypocentre). Once every oracle holds one row, the term moves no weight and can be skipped, as V2 skips
 the stations.
 
-## Tests (`tests/test_v3_seismic.py`, 29, 4.1 s)
+## Tests (`tests/test_v3_seismic.py`, 40, 9 s)
 
 Small synthetic stores (3 depths × 5 distances, a 1 s and a 0.2 s store with P windows), 6 patches, 3 stations
 (Z/N/E; Z plus a 0.2 s P channel; Z/E with gaps), 6 rows with onsets and rise times:
@@ -167,6 +171,14 @@ Small synthetic stores (3 depths × 5 distances, a 1 s and a 0.2 s store with P 
   covariance (noise blocks plus g² Σ b_k b_k′, no Woodbury), two settings (2 and 3 delays, one with a plain P band):
   log Bayes factors equal to 2e-6 absolute, not only their differences; that brute force reduces to the first one
   without the term (1e-7); row blocks, stages and chunks give the same numbers; `record` adds the delayed copies.
+- added in phase 3 (2026-12-25): the amplitude mixture (C1 B) against quadrature, its validation and its draws
+  against the law, and in the dense brute force; **the event error (C5 B)** against a dense brute force over the
+  grid (each point a scaled and shifted copy of the plain brute force), two settings; its paths (the underflow
+  fallback forced, stages, row subsets, the grid's (0, 0) point equal to the plain term, the term without an event
+  error unchanged, the shape term refused with it); its draws and grids; the window's room for τ_max plus the
+  event shift (C2 C, on the pinned first-P table); the low-passed responses (C4) equal to the low-passed synthetic;
+  Burg against Yule–Walker on a steep spectrum (AR(2) plus a slow drift: Burg's continuation within a factor 2,
+  Yule–Walker's off by more than 4, roots inside the unit circle).
 
 ## Checks against Pyrocko (season-10, `wstore_v1_k12`, Pyrocko 2026.11.20)
 
@@ -579,7 +591,8 @@ probability 1. The truth row was kept in all 744 episodes.
   an event: the event terms removed before fitting them. For the finite faults they are log A sd 0.15 (window all;
   0.19 in the W window, A 0.74–1.35) and τ sd 4.1 s (3.0 s; −5 to +11 s); for the moment tensors log A sd 0.18 and
   τ sd 11.5 s (−30 to +19 s). A shared amplitude error of sd 0.15–0.19 in log A is an Mw error of sd 0.04–0.055:
-  the kind of uncertainty a real W-phase inversion keeps. Not built or measured (decision C5).
+  the kind of uncertainty a real W-phase inversion keeps. Not built or measured here (decision C5; built and
+  measured in phase 3).
 
 **Cost of the shape term** (K = 4, the same runs): the oracle's mean time per episode rises from 34.4 to 114.3 s
 with τ_max 10 s (×3.3; b and c 8.0 to 66.3 s, the integrals 0.7 to 4.3 s) and from 60.5 to 302.0 s with τ_max 27 s
@@ -589,6 +602,289 @@ without it and 2.20 with it at τ_max 10 s; 1.25 and 5.46 at τ_max 27 s; 1.40 a
 configuration. The P band adds its own cost (phase 1: 78.6 s per episode with both bands against 36 s for the W band
 alone, with the smaller model error).
 
+## Phase 3 (2026-12-25): the decisions built, a defect in the noise fit, and the C5 B check
+
+Decisions taken on 2026-12-25 (`PLAN.md`): C1 B, C2 C, C3 B, C4 B, C5 B. C5 B was to be checked cheaply before it
+was built. This section is what was built, what was found on the way, and the check.
+
+### Built (versions `seis-lik-4`, `seis-pwindow-2`, `seis-synth-4`, `seis-noise-ar-2`)
+
+- **C1 B, the amplitude law.** `ModelError.amp_mix` holds a scale mixture of truncated normals centred at 1;
+  `lik.W_BAND_ERROR` is the W band's, refitted exactly from the calibration records (weights 0.664779, 0.334592,
+  0.000629; σ 0.120257, 0.828017, 506.118; window all), with σ_τ 8.9 s and τ_max 27 s. The integral is the
+  weighted log-sum-exp of the three closed forms; the generator draws a component, then A > 0 by rejection. Tests:
+  the closed form against quadrature, the draws against the law, and the mixture in the dense brute force.
+- **C2 C, the window.** `PWindow` now starts 10 s before the store's first P with a 5 s taper. A test reads the
+  pinned first-P table and checks that the earliest window start (t_P − 10 s, over the table) leaves room for
+  τ_max (27 s) plus the largest event shift (12 s) plus 10 s. The calibration script keeps the 60 s / 20 s window it
+  was run with.
+- **C3 B.** The shape term is off; its code and tests stay. It cannot be combined with the event error (refused).
+- **C4, built as a low-pass of the synthetic only** (`synth.build_responses(lowpass_hz=0.01)`: each response
+  through a causal 4-pole Butterworth; the real noise is not filtered). Why not the whole channel, and what this
+  form does to the W band's timing: below. The bench also has a zero-phase form as an experiment (`--lowpass-zp`,
+  decision C6 C).
+- **C5 B, the event error, exact** (`lik.EventError`, `SeismicTerm(event=...)`). One amplitude factor e^a and one time
+  shift τ_e per episode, shared by every station and band, each on a regular grid: `lik.EVENT_ERROR_C5` has log a
+  from −0.5 to 0.5 in steps of 0.05 (21 points, discrete normal, σ 0.19: the finite faults' W-window event term)
+  and τ_e from −12 to 12 s in 1 s steps (25 points, σ 4.1 s: their window-all event term). For each station group,
+  b and c are computed once over the lattice of the sums τ + τ_e; for each grid amplitude the station's integral is
+  that of (e^a b, e^{2a} c), and for each τ_e the sum over the station's own τ is a matrix product with the
+  shifted τ prior, after subtracting the maximum, with an exact log-sum-exp where that product underflows
+  (below 1e-250). Station terms add per grid point; the grid is summed last. Tests: a dense brute force over the
+  grid (each grid point a scaled, shifted copy of the plain brute force) equal to the term; the underflow path
+  forced; stages, row subsets and the grid's (0, 0) point equal to the plain term; draws and grids. It is off
+  unless an `EventError` is passed. b and c for the plain term (shape off) now come from one matrix product per
+  time group instead of one gather per τ (the same numbers, tested).
+
+40 tests (was 29), 9 s.
+
+### The noise model's fit: Yule–Walker was wrong for real records (fixed: Burg)
+
+On 80 real hours of the noise pool (the calibration records' hour before the origin), the AR model fitted by
+Yule–Walker (Levinson on the sample autocovariance, order by BIC up to 32) does not continue the hour: the
+continuation's rms in the W band (1–10 mHz) is 0.54–0.71 of the hour's and at 10–50 mHz 17–42 times it (medians
+over the components). Burg's method on the same hours gives 0.97–1.25 and 1.0–1.4. The cause is the records'
+range: real displacement-like records are very red (the spectrum of the differenced record spans 121–133 dB), and
+Yule–Walker's biased autocovariance cannot represent that range; it is not a trend (detrended, Yule–Walker still
+fails). A synthetic case reproduces it (AR(2) plus a slow drift 1,000 times larger: Yule–Walker picks order 1 and
+is 14–28 times too loud above the drift; Burg within 1.0–1.6) and is now a test. The noise model is fitted by Burg
+(`noise.fit_ar(method="burg")`, version `seis-noise-ar-2`; `method="yw"` keeps the old fit). Exactness was never at
+stake (the generator and the oracle fit the same model), but every phase-2 run with real noise (the "real noise"
+and "candidate" rows above) had post-origin noise unlike the hour before it: too quiet in the W band and far too
+loud above it. Those rows are superseded by the runs below.
+
+### C4: what can and cannot be low-passed
+
+- **Low-passing the whole channel (signal and noise) changes nothing the oracle can use.** A causal filter applied to
+  the whole record is invertible from the record itself, so an exact oracle loses no information; only noise that
+  does not pass through the filter (rounding, say) removes any.
+- **Fitting the noise model on a low-passed hour, as C4 B was written, is unsound.** On the 80 hours low-passed at
+  10 mHz, the AR continuation's rms at 10–50 mHz is 40–600 times the hour's (Yule–Walker, medians) and at
+  50–300 mHz up to 10⁴–10⁵; Burg up to order 32 has a good median but a 90th percentile up to 4 × 10⁵ on one
+  component, and Burg up to order 64 diverges (10⁹–10²¹). An AR model of order ≤ 64 cannot represent a stopband
+  that deep: the generator's noise after the origin would jump by orders of magnitude above 10 mHz at the origin.
+- **So C4 is built as a low-pass of the synthetic only.** The responses are filtered, the real noise is not; exact
+  with the noise code as it is. The released channel then carries raw noise at all frequencies and the signal only
+  below 10 mHz: the store's unrealistic band above 10 mHz gives the oracle nothing.
+- **This form delays the W band.** A causal 4-pole Butterworth at 10 mHz has a group delay of 41.6 s at low
+  frequency (42.3 s at 2 mHz, 47.4 s at 5 mHz, 60 s at 8 mHz; gain 0.998 at 5 mHz). The synthetic's W band arrives
+  some 42 s late against the noise, the P band and the real world, and no response metadata says so: a W-phase
+  inversion would read it as a centroid delay. The oracle is unaffected (it uses the same responses). The
+  decisiveness runs with the low-pass (phase 2's and the check below) include this delay, which makes the first
+  minutes after P less informative than an undelayed low-pass would.
+- **Measured: the delay costs the minute, not the band.** Run A's 62 episodes (below) three ways: with no low-pass,
+  one row is left at 2 / 3 / 4 minutes in 6 / 36 / 20 episodes (all by 4); with the causal low-pass of the
+  synthetic, in 1 / 20 / 27 episodes and 14 at 5; with a zero-phase low-pass at 10 mHz of the store's node traces
+  before the window (an experiment: `ZeroPhaseTables` in the bench, `--lowpass-zp`; the filter forward and back,
+  no delay, its precursor cut by the window at t_P − 10 s), in 6 / 35 / 21, as with none. So the synthetic above
+  10 mHz gives the oracle nothing it needs, and the minute that the causal form costs is its delay. Oracle per
+  episode 67.9 s with no low-pass, 67.0 s zero-phase, 96.7 s causal; a season (stage ends to 20 minutes, loaded
+  box) 2.24, 1.95 and 2.58 box-hours. For the score (measured as in "What the remaining uncertainty means
+  for the score" below): at 3 minutes 20 episodes have rows left both with no low-pass and zero-phase, and in each
+  of them the desk still knows next to nothing (ESS 870–900 of the 1,000 draws: the P wave has not reached enough
+  stations); the plan's regret on the truth sums to 81.0 and 83.8 de, against 101 de with the causal low-pass; from
+  4 minutes nothing is left in either.
+- **Options** (decision C6 at the end): (a) no low-pass (C4 A); (b) the synthetic low-passed causally (built), the
+  delay disclosed or corrected in what the tools are told; (c) the synthetic low-passed with zero phase, applied to
+  the node traces before the window, which cuts the filter's precursor at t_P − 10 s (exact; no delay; measured
+  above); (d) (b) or (c) plus a presentation filter on the whole channel so that
+  it looks low-passed: an all-pole low-pass 1/D, whose inverse D is a finite filter, with the noise model fitted by
+  Burg on the raw hour and the released channel's AR polynomial A·D (exact, the information unchanged; about half a
+  day).
+- **What agents must be told, if a low-pass ships.** `seismic_tools.md` 5.1 (the "Bands" item: the W band's
+  content and its filters) and 4 (the W-phase tool: the band the inversion sees, and, if the whole channel is
+  filtered, the low-pass as a stage of the StationXML that `make_job` writes, so that ga-wphase removes it with the
+  instrument); the module docstrings of `seismic/tools/__init__.py` and `tools/wphase.py`; and, in files the
+  plan's owner keeps, `seismic.md` (the paragraph "W-phase needs only 1 sample/s" and S3, the band) and `PLAN.md`'s
+  seismic-desk text.
+
+### The C5 B check
+
+**What was run.** The bench on Kuril–Kamchatka r14 as in the decisiveness section, in the candidate configuration
+as asked (lead 10 s with a 5 s taper, τ_max 27 s, the real noise pool continued by its fitted AR model, now Burg,
+the synthetic low-passed at 10 mHz), with C1 B's station law (`W_BAND_ERROR`; it was decided, so the check uses
+it) and the event error drawn by the generator from `EVENT_ERROR_C5`'s grid. The same 62 truths (truth seeds 1–31,
+two each; one process per episode). At minutes 3, 4, 5, 10 and 20 every one of the 20,000 rows was scored, with no
+pruning, at every one of the grid's 525 points (21 amplitudes × 25 shifts): Lg[row, minute, a, τ_e]. From it:
+
+- **M**, the exact marginal over the grid (what the C5 B oracle computes; the prior weights of the grid points
+  included);
+- **P**, the profile: each row's best grid point, without its prior weight (the check as it was asked for: a
+  shared amplitude and shift profiled out over the grid);
+- **L0**, the grid's point (0, 0): the current oracle (no event error) on the same data, which carry an event
+  error it does not model (see below).
+
+Profiling is not the posterior: it lets every row pick its own best amplitude and shift and ignores how much of the
+grid fits. It bounds the marginal on both sides, P_r + log w(ĝ_r) ≤ M_r ≤ P_r, with ĝ_r the row's best point and
+log w its prior weight, so the truth's lead under the marginal is at least its lead under the profile plus the log
+weight of the truth's best point. Here M is computed exactly as well, so the bound is only a cross-check.
+
+The data also differ from the decisiveness runs' in the noise fit (Burg), the low-pass and the event error.
+
+**Results** (62 episodes; the event draws: |log a| median 0.10, largest 0.45; |τ_e| median 3 s, largest 10 s). The
+truth's lead is its log likelihood minus that of the best other row; a row is "left" if it is within 50 nats of the
+best.
+
+| minute | episodes with one row left: M / P / L0 | truth's lead under P, nats (min; 10th percentile; median) | lower bound on M's lead from P (min) | best other row under M: \|ΔMw\|, distance (km), slip overlap (medians) |
+|---|---|---|---|---|
+| 3 | 18 / 18 / 18 | −4.5; −1.1; 0.0 | −14 | 0.27, 71, 0.17 |
+| 4 | 48 / 48 / 48 | −1.8; 5.6; 2,579 | −8.9 | 0.24, 37, 0.41 |
+| 5 | 62 / 62 / 62 | 291; 664; 6.7 × 10⁴ | 285 | 0.20, 39, 0.44 |
+| 10 | 62 / 62 / 62 | 2.4 × 10⁵; 1.4 × 10⁶; 2.3 × 10⁷ | 2.4 × 10⁵ | 0.17, 29, 0.43 |
+| 20 | 62 / 62 / 62 | 1.7 × 10⁷; 7.8 × 10⁷; 8.6 × 10⁸ | 1.7 × 10⁷ | 0.16, 27, 0.47 |
+
+- **Profiling out a shared amplitude and shift changes nothing.** With every row scored, the same episodes have
+  one row left under the profile, the exact marginal and the plain term, at every minute (44, 14, 0, 0, 0 episodes
+  with more than one at 3, 4, 5, 10, 20 minutes, under all three), and as the staged oracle with C5 B below found
+  with pruning (1 + 17 episodes by 3 minutes, 30 more by 4). Of the 14 at 4 minutes, 10 already have the posterior
+  on one row (ESS < 1.05). The truth was never more than 50 nats behind under M.
+- **What the profile bounds.** For any prior over this grid, a flat one included, the marginal's lead is at least
+  the profile's lead minus log 525 = 6.3 nats; at 5 minutes the profile's smallest lead is 291 nats. So no prior
+  over amplitudes within ±0.5 in log A (2.6 times the measured sd) and shifts within ±12 s keeps a second row past
+  5 minutes. It does not bound a larger grid, an error shared by part of the stations (regional, C8), a
+  frequency-dependent shape error (C3), or the P band (not in these runs).
+- **Who the competitors are.** The rows that compete are not the truth at another size. The best other row at
+  4 minutes differs in Mw by 0.24 and lies 37 km away (medians), sharing 41 % of the truth's slip; it is never in
+  the truth's rectangle. 18 of the 62 truths have other rows on the same rectangle (1–4 each); their slip patterns
+  differ (the cosine of the slip vectors is at most 0.75–0.97, median 0.90), and so do their Mw (the closest 0.02–
+  0.34 away, median 0.13). The best of them is 16 nats or more behind at 4 minutes (median 7,283) and 1,423 or more
+  at 5. No truth has a row that is itself rescaled (the same rectangle, slip cosine ≥ 0.99 and |ΔMw| ≤ 0.145, the
+  grid's amplitude range), so the shared amplitude has nothing to absorb: it blurs Mw within one rectangle and slip
+  pattern, and every other row differs in place or slip pattern, which no shared factor imitates.
+- **How densely the catalogue samples each place.** Per truth, the rows within 25 km of its centroid and 0.1 of
+  its Mw: 30 (median; 2–62); within 50 km and 0.2: 188 (34–425); within 100 km and 0.2: 557 (71–1,150). At
+  4 minutes the best of the 50 km, 0.2 twins is within 50 nats of the best row in 12 episodes (ahead of the truth in
+  1); at 5 minutes it is 361 nats or more behind in all.
+- **The event error is learned more slowly than the source.** The truth's best grid point is the drawn one in 0,
+  1, 2, 42 and 54 of the 62 episodes at 3, 4, 5, 10 and 20 minutes.
+- **The plain term on data with an event error is not exact.** In one episode (log a −0.05, τ_e +5 s) it puts the
+  truth 70 nats behind the best row at 4 minutes and 42,328 at 5: stations whose own shift plus τ_e passes its
+  τ_max of 27 s. The C5 B term kept the truth first. If the generator draws the event error, the oracle must
+  enumerate it (it does); L0 is not the result of the design without C5 B, which Run A below is.
+- **Cost of the check.** 20,877 s per episode (mean; synthesis 8,104 s, the integrals 12,549 s; 32 processes per
+  box on two boxes), twice what the 2,000-row smoke predicted (10,540 s; the box was shared); a one-off, not a
+  cost of the oracle.
+
+**The staged oracle with C5 B** (the exact enumeration in the oracle's staged loop, prune 50 nats on the marginal;
+the generator draws the event error; otherwise as above, stage ends 2–20 min), against the same oracle without it
+on the same episodes without the event draw (Run A: the generator's station errors and noise are the same draws,
+only the event error differs):
+
+| run | one row left at 2 / 3 / 4 / 5 min | 3 min: ESS (median; 90th percentile) | oracle per episode, mean (max) | season, box-hours |
+|---|---|---|---|---|
+| Run A: C1 B mixture, no event error | 1 / 20 / 27 / 14 | 87; 10,468 | 96.7 s (325.5) | 2.58 |
+| Run A with the single truncated normal (σ_A 0.19) | 1 / 18 / 34 / 9 | 130; 10,301 | 92.3 s (180.4) | 2.56 |
+| C5 B: event error drawn and enumerated | 1 / 17 / 30 / 14 | 195; 10,628 | 244.3 s (633.6) | 4.86 |
+
+The truth was kept in all 186 episodes, and from 5 minutes one row is left in every one. C5 B moves three
+episodes from 3 to 4 minutes and costs 2.5 times the oracle (the 3- and 4-minute stages, where all rows meet the
+first stations: 79 and 103 s against 30 and 34 s). Season: 2,000 episodes on 32 processes, generator, preparation
+and oracle, per-episode means measured on a loaded box (the check ran beside them), stage ends to 20 minutes (the
+30–120-minute stages add a few seconds with one row).
+
+### What the remaining uncertainty means for the score
+
+Rows left are not the measure; what they imply for the warnings is. For every bench row, its coastal outcome at
+V1's 46 zones was computed with V2's code and Green's functions (Kuril–Kamchatka r14, `pacific_4m`, site factors on,
+the zone residuals ε = 0, instantaneous rupture), and V1's scoring gives each row's cost [zone, level, minute] for
+24 hours (`scoring.zone_minute_cost`). At each minute, over the posterior's rows (weights from the oracle's
+likelihood; above 1,000 rows, 1,000 draws by weight):
+
+- the zones whose warning level (0.3, 1, 3 m) is not settled, i.e. no level has 95 % posterior probability;
+- the Bayes plan from that minute on (each zone-minute's level of least expected cost under the posterior, made at
+  that minute and not revised later), its expected cost (which equals the expected value of knowing the row, since
+  each row's own best plan costs 0) and its regret on the truth;
+- for scale, the regret of the plan a desk with no seismic information would make (the uniform prior over the
+  20,000 rows);
+- for context, the same for the truth row alone under 200 draws of V2's site terms ε (σ 0.38 in log amplitude,
+  independent per zone): what remains when the source is known, which no seismic desk can learn.
+
+The design as built, without C5 B (Run A: C1 B's mixture, lead 10 s, τ_max 27 s, real noise with Burg, the 10 mHz
+low-pass of the synthetic; the generator draws no event error), 62 episodes:
+
+| minute | episodes with more than one row (ESS > 1.05) | zones not settled to 95 % (sum; median) | plan's expected cost, de (sum; median) | plan's regret on the truth, de (sum; episodes > 0.01) |
+|---|---|---|---|---|
+| 3 | 34 | 1,100; 16 | 284; 2.34 | 101; 32 |
+| 4 | 4 | 55; 0 | 1.72; 0 | 0.16; 2 |
+| 5, 10, 20 | 0 | 0 | 0 | 0 |
+
+With no seismic information the plan's regret on these truths sums to 162 de (median 0.99, the largest 44). With
+the source known and the site terms not, the plan's expected cost sums to 81.6 de (median 0.068, 90th percentile
+1.84, the largest 38.9; 5 zones not settled to 95 % in the median episode, 27 in the 90th percentile).
+
+- **At 3 minutes the desk's uncertainty matters**: in half the episodes several rows remain and they imply
+  different warnings for 16 zones (median); the plan's regret on the truth is 101 de in all, against 162 de for a
+  plan with no seismic information (medians 0.18 and 0.99).
+- **From 4 minutes it does not**: the 4 episodes with rows left disagree on a few zones at an expected cost of
+  1.7 de in all, and no episode's plan differs from the truth's best by more than 0.14 de. A few rows left imply
+  the same warnings; one row left settles the source part of the decision completely.
+- **What decides the score after that is not seismic**: the site terms alone leave decisions worth 81.6 de over the
+  62 episodes, half of what knowing nothing about the source costs. The gauges and buoys, not the seismometers,
+  resolve them, and later.
+
+The same with the single truncated normal (σ_A 0.19) instead of the mixture: at 3 minutes 37 episodes with rows
+left, 289 de expected and 101 de regret; at 4 minutes 0.19 de and 0.
+
+With C5 B's event error drawn and enumerated (the check's marginal over all 20,000 rows and the staged oracle's
+pruned rows give the same numbers to the digits shown): at 3 minutes 34 episodes with rows left, 298 de expected and
+97.8 de regret; at 4 minutes 5 episodes, 4.71 de and 0.24 de; from 5 minutes nothing. The plain term on the same
+data (L0) gives 277 and 96 de at 3 minutes and 3.6 and 0.24 de at 4, and at 5 minutes a regret of 3.16 de in the
+episode where it lost the truth. Without the low-pass, and with the zero-phase one: the C4 subsection above.
+
+### Station errors are not independent: they correlate with distance between stations
+
+The station laws treat each station's amplitude and timing errors as independent once the event term is removed.
+The calibration records say otherwise. Per event (22 events, W band, finite-fault synthetics), with the event's
+mean log A and mean τ removed, the residuals of two stations of one event correlate by their separation (two
+sensors of one station left out; Spearman rank correlation, Pearson on residuals clipped at 3 robust sd close to it):
+
+| separation | pairs (window all) | log A, window all | τ, window all | log A, W window | τ, W window |
+|---|---|---|---|---|---|
+| 0–2° | 5,911 | 0.76 | 0.61 | 0.51 | 0.40 |
+| 2–5° | 17,383 | 0.62 | 0.48 | 0.36 | 0.22 |
+| 5–10° | 21,921 | 0.36 | 0.29 | 0.13 | 0.10 |
+| 10–20° | 19,072 | 0.50 | 0.27 | 0.19 | 0.12 |
+| 20–40° | 44,947 | −0.17 | 0.01 | −0.11 | −0.06 |
+| 40–180° | 177,763 | −0.04 | −0.12 | −0.05 | −0.06 |
+
+(The moment-tensor synthetics give the same picture.) Neighbouring stations share a large part of their error, and
+distant ones anticorrelate a little, as an error that varies smoothly with azimuth would (a source's radiation or
+directivity misfit, or 3-D structure along similar paths). The oracle and the generator both treat the stations as
+independent, so this is a realism gap, not an exactness one: the generator's world gives the oracle more
+independent looks at the source than the real one would. An exact model of it is a regional term: stations
+grouped into fixed regions (by azimuth and distance from the zone, fixed per zone, not per row), each region's
+stations sharing an amplitude factor and a time shift on a grid, as the event error does for all stations. Its
+cost per station is the event error's (one grid per station group), its size is measured by these pairs.
+
+### The W store's ramp before P: not the antialiasing factor
+
+`pstore.md` removed a wrap-around ramp from the P store with QSSP's antialiasing factor 0.001 (fomosto's default
+is 0.1, which store v1.1 used). Four one-depth test stores with store v1.1's own configuration (15 km with its
+10 km source radius, 40 km with radius 0; 5–20° every 1°; the full 7,200 s at 1 sample/s), each at 0.1 and at
+0.001 (52 minutes each on one core), measured as before (a 20° thrust, eight azimuths, the largest of Z, N, E, raw
+samples; rms before P over the rms of the first minute of P):
+
+| depth, distance | [t_P − 30, t_P − 10) at 0.1 / 0.001 | [t_P − 10, t_P − 2) at 0.1 / 0.001 | store v1.1's node, [t_P − 10, t_P − 2) |
+|---|---|---|---|
+| 15 km, 5° | 0.528 / 0.528 | 0.652 / 0.669 | 0.651 |
+| 15 km, 10° | 0.813 / 0.788 | 0.906 / 0.883 | 0.891 |
+| 15 km, 15° | 0.608 / 0.702 | 0.654 / 0.761 | 0.495 |
+| 15 km, 20° | 0.422 / 0.408 | 0.446 / 0.434 | 0.240 |
+| 40 km, 5° | 0.542 / 0.526 | 0.683 / 0.667 | 0.680 |
+| 40 km, 10° | 0.830 / 0.814 | 0.925 / 0.913 | 0.897 |
+| 40 km, 15° | 0.524 / 0.525 | 0.634 / 0.609 | 0.586 |
+| 40 km, 20° | 0.358 / 0.326 | 0.397 / 0.367 | 0.260 |
+
+The tighter setting changes the ramp by a few hundredths (at most 0.11, at 15 km and 15°); it is not wrap-around (the W store's period is 7,200 s,
+where the P store's was 1,638 s). The test stores at 0.1 match store v1.1's nodes at 5–10° to 0.03 and are
+larger beyond (0.65 against 0.50 at 15 km, 15°), which these runs do not explain (pyrocko's engine and target
+geometry against `store.py`'s, or the coarser distance set). A causal high-pass of store v1.1's traces (it cannot
+move energy before P) leaves the ratio at 0.4–1.3 at 5–7° (2 mHz; 0.15–0.47 at 5 mHz) and lowers it to 0.08–0.26
+at 10° and 0.03–0.21 at 15–20° (except 40 km, 15°, over [t_P − 10, t_P − 2): 0.64): the ramp is not only the
+very long periods. No full rebuild was started. The window's lead (C2 C, 10 s) remains the
+workaround; the cause (the mode sum's degree cut-off, the slowness window, the receiver in the ocean layer) is
+untested.
+
 ## Open problems
 
 1. **Real noise in the gates.** G5 waits for the tools stream's S4 noise windows. The cost runs used simulated noise
@@ -596,22 +892,27 @@ alone, with the smaller model error).
    is 1.1e-7 m against a median 4.9e-6 m on Z (10–90 %: 0.9e-6 to 5.2e-5 m) and 7.7e-5 to 8.1e-5 m on N and E in
    the hour before the 22 calibration events (4,291 stations). Under L1 (A) the generator continues the real hour
    with its fitted AR model, so labelling runs will have real noise levels; the decisiveness runs with real noise
-   below show what that changes.
-2. **The P band.** Its store is being built (design B). Its calibration (the same protocol, its own laws: the P
-   band's error does not share the W band's, L4 B) and its decisiveness wait for it. Its cost was emulated (store v1
+   below show what that changes. The AR model is fitted by Burg's method since phase 3: Yule–Walker did not
+   continue real hours, so phase 2's runs with real noise had the wrong noise after the origin.
+2. **The P band.** Its store (design B) is another task's and may now be finished. Its calibration (the same
+   protocol, its own records and laws: the P band's error does not share the W band's, L4 B) is the next task, and
+   its decisiveness waits for it. Its cost was emulated (store v1
    resampled to 5 samples/s, vertical only, a window per station from the zone's first-P range).
 3. **The W store's signal before P and its late drift.** Store v1.1 carries a ramp before its model's first P,
    0.46–0.74 of the P minute's rms in the 30 s before P at 5–10° (the decisiveness section), and energy after
    3,600 s up to 8 times the early part at 5° (`seismic.md`). Both are in the responses that the generator and the
    oracle share, so they are realism problems only. `pstore.md` found the same kind of ramp in QSSP's stock setting and removed it with a
-   tighter one for the P store; whether a W store rebuilt that way loses it is not checked. A shorter lead (C2) and
-   cutting the horizon at 3,600 s for the nearest stations work around them.
-4. **The desk stays decisive** after the calibration (W band; the decisiveness section): what drives it, and what
-   the options are, is decision C5.
-5. **The amplitude law's tails.** The truncated normal does not fit the real tails; a scale mixture does (C1). Near
-   stations (5–30°) in the 2-hour window are not determined by these 22 events (aftershocks, probably clipping).
+   tighter one for the P store; four W test stores built with that setting keep it (phase 3), so its cause is
+   something else and untested. The 10 s lead (C2 C) and cutting the horizon at 3,600 s for the nearest stations
+   work around them.
+4. **The desk stays decisive** after the calibration and with the event error (W band; the decisiveness section
+   and phase 3): one row settles the source part of every warning by 4 minutes. Decisions C7 and C8.
+5. **The amplitude law's tails.** The truncated normal does not fit the real tails; the scale mixture does (C1 B,
+   built). Near stations (5–30°) in the 2-hour window are not determined by these 22 events (aftershocks, probably
+   clipping).
 6. **Above 10 mHz** the 1-D store does not reproduce real records (correlation 0.05–0.6, shifts at their range's
-   edge). The released W channels carry that band; the generator's records there are exact but unrealistic (C4).
+   edge). C4 is built as a causal low-pass of the synthetic only, which delays the synthetic W band by about 42 s
+   against the noise, the P band and the real world, with nothing in the record or its metadata to say so (C6).
 7. **The shape term explains a quarter to a third** of the real shape misfit with four delays; the rest is
    frequency-dependent phase and amplitude error spread over the band, which a short filter of this form does not
    represent (C3).
@@ -619,24 +920,81 @@ alone, with the smaller model error).
    it goes in at the switch-over. The V3 catalogue must carry the rupture onsets per (row, unit) and the rise per
    row (L8). The fine early stages (L5) are V2's `STAGES_MIN` for every term. SBC (G6) waits for the V2 fix.
 9. **The noise model across machines.** The generator and the oracle each fit the AR model from the same samples
-   (float64 Levinson). To rule out last-bit differences between machines, the generator should store each channel's
+   (float64 Burg recursion). To rule out last-bit differences between machines, the generator should store each channel's
    fitted model (order, coefficients, sd, mean) in the episode's hidden data and the oracle should read it.
 10. **The latency model** (tools stream) must release each channel in time order and must not depend on the truth.
     Real SeedLink backfills gaps late; that needs L2 (B).
 11. **Disk.** The responses take 35–46 GB per zone; all five zones do not fit the box's free disk at once.
     Episodes should be grouped by zone, building a zone's responses on the box and deleting them after.
-12. **G7 (pruning) not rerun** with the seismic term. The truth row survived every stage in every timed episode.
+12. **G7 (pruning) not rerun** with the seismic term. The truth row survived every stage in every timed episode,
+    and the C5 B check without pruning gave the staged oracle's results (phase 3).
 13. **The rise time** is V2's discrete boxcar (`lag_weights`), 0.001–5 % rms from Pyrocko's `BoxcarSTF`. The
     generator and the oracle share it, so it is exact; it is a realism note only.
+14. **Correlated station errors.** Neighbouring stations of one event share much of their error (phase 3: log A
+    rank correlation 0.76 at 0–2°, 0.36 at 5–10°), which the station laws and the generator leave out (C8).
 
 ## Decisions for the maintainer
 
 **Taken on 2026-12-24** (`PLAN.md`): L1–L8 as recommended, except L4 (B), one model error per station and band, and
 L6 (B), geocentric latitudes, both now built; L9: calibrate the model error on real earthquakes first, then measure
-the decisiveness again (the three sections above). The calibration's decisions C1–C5 are open; the record of
-L1–L9 as they were put follows them.
+the decisiveness again (the three sections above). **Taken on 2026-12-25:** C1 B, C2 C, C3 B, C4 B, C5 B (phase 3).
+Phase 3's decisions C6–C8 are open and come first; the record of C1–C5 and of L1–L9 as they were put follows them.
 
-### Calibration decisions (open; W band, 2026-12-25)
+### Phase 3 decisions (open; 2026-12-25)
+
+**C6. The form of C4's low-pass.** C4 B as written (fit the noise model on the low-passed hour) is unsound (the
+AR continuation jumps by orders of magnitude above 10 mHz); built instead is a causal low-pass of the synthetic
+only, which delays the W band by 42–47 s at 1–5 mHz with nothing in the record or its metadata to say so (a W-phase
+inversion reads it as a late centroid). (A) No low-pass (C4 A): the store's band above 10 mHz, which does not match
+real records, stays in the synthetic. (B) The causal low-pass of the synthetic (built), its delay disclosed to the
+agents. (C) A zero-phase low-pass of the synthetic (the 4-pole Butterworth forward and back), applied to the store's node
+traces before the window, which cuts the filter's precursor at t_P − 10 s: exact, no delay; measured (phase 3, as
+an experiment in the bench): decisiveness as with no low-pass (one row at 2 / 3 / 4 minutes in 6 / 35 / 21
+episodes against 6 / 36 / 20; the causal form 1 / 20 / 27 / 14), the oracle as cheap (67.0 s per episode). Moving
+it from the bench into `store.GFStore` (a node-trace filter before the window, its version in `describe`) and a
+test: about an hour. (D) B or C plus an all-pole presentation filter on the whole channel so that it looks
+low-passed (noise model fitted by Burg on the raw hour, the released channel's AR polynomial A·D): exact, the
+information unchanged, about half a day more; the W-phase tool then needs the filter as a response stage.
+**Recommend C**: it removes the band the store gets wrong without the delay, and it costs the oracle nothing in
+time or decisiveness. A if the maintainer would rather not filter the synthetic at all (the oracle's
+decisiveness does not depend on that band); B only with its delay disclosed, which would mislead any agent that inverts the W phase
+for a centroid time.
+
+**C7. Accept the decisive desk, and whether C5 B's event error goes on.** The check: profiling a shared
+amplitude and shift over the grid, with every row scored, leaves one row in exactly the same episodes as without
+it at every minute (48 of 62 at 4 minutes, all at 5), and for any prior over the grid the second row is at least
+285 nats behind at 5 minutes; the rows that compete differ from the truth in place or slip pattern, and no row in
+the catalogue is the truth rescaled. The staged oracle with the event error moves 3 episodes from minute 3 to 4 and
+costs 2.5 times the oracle. Under the rule it was taken with (build it only if the check shows that it can move
+the decisiveness) it would not have been built; it was, because the check needed the same exact enumeration over
+the grid, and it is tested and off by default (`event=None`). From 4 minutes the rows left do not change the warnings
+(4.7 de of expected cost over 62 episodes, regret on the truth 0.24 de), and what the score turns on afterwards is
+the site terms, which no seismic desk can learn (81.6 de, half of what knowing nothing about the source costs).
+(A) Accept the decisive desk; the event error off: under catalogue truth the oracle is the Bayes-optimal agent
+among 20,000 known scenarios, and the task card says it is decisive from about 4 minutes. (B) Accept it; the event
+error on: the generator's world then has the error that real events share (measured, and removed before the
+station laws were fitted, so without it the generator's records match the store better than real ones do);
+decisiveness and score as in (A); a season's W band 4.9 box-hours against 2.6 (stage ends to 20 minutes, causal
+low-pass; measured on a loaded box). (C) Do not accept it yet: the regional term (C8 B) is the one form of shared
+error the 22 events support that could plausibly change it; or release less (later, fewer or farther stations),
+which phase 1's levers did not move by more than a minute. **Recommend B** (realism for 2.3 box-hours a season,
+the oracle stays exact); A is as good for the score. C8 B as a V3.1 step if the maintainer wants a less decisive
+desk.
+
+**C8. Correlated station errors.** The calibration records show that stations of one event share much of their
+error with their neighbours (log A rank correlation 0.76, 0.62 and 0.36 at 0–2°, 2–5° and 5–10° in the window the
+laws were fitted in; τ 0.61, 0.48, 0.29), which the station laws and the generator leave out: the generator's
+world is more informative than the real one. (A) Leave it (disclose). (B) A regional term: stations grouped into
+fixed regions per zone, each region sharing an amplitude factor and a time shift on a grid, sized from these
+pairs; exact (the event error's machinery per region instead of per event), its cost per station that of the event
+error; about a day to build and measure, its effect on decisiveness unknown. With the event error on as well,
+each region's grid is summed inside each event grid point, so the cost per station grows with the product of the
+two grids, unless the regional term takes the event error's place. (C) A smooth field over azimuth and
+distance per event: closer to the data, but a grid over its coefficients is too large to enumerate exactly.
+**Recommend B as a V3.1 step** if the desk should be less decisive; it is the one form of shared error the data
+support that could plausibly change it.
+
+### Calibration decisions (taken 2026-12-25: C1 B, C2 C, C3 B, C4 B, C5 B; as they were put)
 
 **C1. The amplitude law.** (A) One truncated normal N(1, σ_A²), A > 0, with σ_A = 0.19 (window all, matched to the
 central 50 %; built, and used in every run above): it passes the held-out check in the window the oracle scores,

@@ -3,9 +3,15 @@
 
 **The model.** A channel's noise is an AR(p) process with mean ``mean``, coefficients ``phi`` and innovation sd
 ``sigma``, fitted by ``fit_ar`` on the record before the origin: the channel's real samples in [origin - FIT_S,
-origin), which the agent sees. The fit is Yule-Walker (Levinson-Durbin, biased autocovariance, which is always
-stationary) on the window's longest run of finite samples, with the order chosen by BIC up to ``p_max``. It is a
-fixed function of those samples, so the generator and the oracle compute the same model from the same visible data.
+origin), which the agent sees. The fit is Burg's (reflection coefficients from the forward and backward prediction
+errors, each of modulus below 1, so the model is always stationary) on the window's longest run of finite samples,
+with the order chosen by BIC up to ``p_max``. It is a fixed function of those samples, so the generator and the
+oracle compute the same model from the same visible data.
+
+Why Burg and not Yule-Walker (``method="yw"``, version seis-noise-ar-1): real broadband noise spans some 60-100 dB
+between 1 mHz and the microseisms, and the biased autocovariance of Yule-Walker leaks across that range. On 80 real
+hours before the calibration events (Z and N), a continuation drawn from the Yule-Walker model had 0.54-0.65 times
+the hour's own rms at 1-10 mHz and 17-42 times it at 10-50 mHz (medians); from Burg's model 0.97-1.25 and 1.0-1.4.
 
 **The generator's noise** (``simulate``) after the origin is a draw from that model, in runs: the samples the
 channel has after the origin (its real outage mask) split into runs of consecutive samples. The run that continues
@@ -30,7 +36,7 @@ import math
 import numpy as np
 from scipy.signal import lfilter, lfiltic
 
-NOISE_VERSION = "seis-noise-ar-1"
+NOISE_VERSION = "seis-noise-ar-2"           # 2: Burg (1: Yule-Walker)
 FIT_S = 3600.0                      # the fit window before the origin (s)
 P_MAX = 32                          # the largest AR order BIC may choose
 SIGMA_FLOOR = 1e-30
@@ -76,25 +82,53 @@ def levinson(r: np.ndarray, p: int) -> list[tuple[np.ndarray, float]]:
     return out
 
 
-def fit_ar(x: np.ndarray, p_max: int = P_MAX, sigma_floor: float = SIGMA_FLOOR) -> dict:
-    """The AR noise model of a channel from its samples before the origin (NaN = missing): Yule-Walker on the
-    longest finite run, order by BIC (n log v_k + k log n) for k = 0..p_max."""
+def burg(x: np.ndarray, p: int) -> list[tuple[np.ndarray, float]]:
+    """Burg's recursion on a finite series (mean removed): [(phi of order k, innovation variance)] for k = 0..p.
+    Each reflection coefficient is -2 sum f b / sum (f^2 + b^2), of modulus at most 1 (Cauchy-Schwarz)."""
+    x = np.asarray(x, np.float64) - float(np.mean(x))
+    n = x.size
+    f, b = x.copy(), x.copy()
+    a = np.ones(1)
+    v = float(x @ x) / n
+    out = [(np.zeros(0), v)]
+    for m in range(1, p + 1):
+        ff, bb = f[m:], b[m - 1:n - 1]
+        den = float(ff @ ff) + float(bb @ bb)
+        if den <= 0.0 or v <= 0.0:
+            break
+        k = -2.0 * float(ff @ bb) / den
+        a = np.r_[a, 0.0]
+        a = a + k * a[::-1]
+        f[m:], b[m:] = ff + k * bb, bb + k * ff
+        v *= 1.0 - k * k
+        out.append((-a[1:].copy(), v))
+    return out
+
+
+def fit_ar(x: np.ndarray, p_max: int = P_MAX, sigma_floor: float = SIGMA_FLOOR, method: str = "burg") -> dict:
+    """The AR noise model of a channel from its samples before the origin (NaN = missing): Burg's (or, with
+    ``method="yw"``, Yule-Walker's) on the longest finite run, order by BIC (n log v_k + k log n), k = 0..p_max."""
     a, b = longest_run(x)
     seg = np.asarray(x, np.float64)[a:b]
     n = seg.size
     if n < 4 * max(1, p_max) + 8:
         raise ValueError(f"fit_ar: {n} finite samples in a row are too few for p_max {p_max}")
-    r = autocov(seg, p_max)
-    fits = levinson(r, p_max)
+    if method == "burg":
+        fits = burg(seg, p_max)
+    elif method == "yw":
+        fits = levinson(autocov(seg, p_max), p_max)
+    else:
+        raise ValueError(f"fit_ar: unknown method {method}")
     bic = [n * math.log(max(v, 1e-300)) + k * math.log(n) for k, (_, v) in enumerate(fits)]
     k = int(np.argmin(bic))
     phi, v = fits[k]
-    return {"version": NOISE_VERSION, "p": int(k), "phi": [float(q) for q in phi],
-            "sigma": max(float(math.sqrt(max(v, 0.0))), sigma_floor), "mean": float(np.mean(seg)),
-            "n_fit": int(n), "p_max": int(p_max)}
+    return {"version": NOISE_VERSION if method == "burg" else "seis-noise-ar-1", "p": int(k),
+            "phi": [float(q) for q in phi], "sigma": max(float(math.sqrt(max(v, 0.0))), sigma_floor),
+            "mean": float(np.mean(seg)), "n_fit": int(n), "p_max": int(p_max), "method": method}
 
 
-def fit_at_origin(y: np.ndarray, release: np.ndarray, k0: int, dt: float, p_max: int = P_MAX) -> dict:
+def fit_at_origin(y: np.ndarray, release: np.ndarray, k0: int, dt: float, p_max: int = P_MAX,
+                  method: str = "burg") -> dict:
     """The channel's noise model as both the generator and the oracle compute it: ``fit_ar`` on the samples in
     [origin - FIT_S, origin) released by the origin time (release <= 0; a sample released later is taken as missing,
     so the model is a function of what the agent sees at the origin and the oracle's likelihood at every later time
@@ -102,7 +136,7 @@ def fit_at_origin(y: np.ndarray, release: np.ndarray, k0: int, dt: float, p_max:
     n = round(FIT_S / dt)
     seg = np.asarray(y[max(0, k0 - n):k0], np.float64).copy()
     seg[~(np.asarray(release[max(0, k0 - n):k0], np.float64) <= 0.0)] = np.nan
-    return fit_ar(seg, p_max)
+    return fit_ar(seg, p_max, method=method)
 
 
 # ============================================================================ stationary covariance

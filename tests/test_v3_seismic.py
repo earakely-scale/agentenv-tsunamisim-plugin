@@ -357,13 +357,14 @@ def test_amp_integral_closed_form():
     assert float(LK.log_amp_integral(np.array([0.0]), np.array([0.0]), 0.4)[0]) == pytest.approx(0.0, abs=1e-12)
 
 
-def make_episode(stores, truth=2, merr=None, seed=11, latency=(7.0, 4.0, 12.0), noise=0.02):
+def make_episode(stores, truth=2, merr=None, seed=11, latency=(7.0, 4.0, 12.0), noise=0.02, event=None):
     """Channels of three stations (XX.A: LH Z/N/E; XX.B: LH Z + P-window Z; XX.C: LH Z/E with gaps), written by
-    the generator for catalogue row ``truth``."""
+    the generator for catalogue row ``truth`` (with ``event``, an ``EventError``, one shared amplitude and shift)."""
     _, _, R, Rp = stores
     cat, timing, rows = catalogue()
     merr = merr or LK.ModelError(sigma_a=0.3, sigma_tau_s=1.5, tau_max_s=3)
     rng = np.random.default_rng(seed)
+    ea, et = event.draw(rng) if event is not None else (0.0, 0)
     units, slip, on, rise = rows[truth]
     xs = {"lh": Y.row_synthetic(R, units, slip, on, rise), "pw": Y.row_synthetic(Rp, units, slip, on, rise)}
     layout = [("XX.A", 0, [("lh", "Z"), ("lh", "N"), ("lh", "E")]),
@@ -394,16 +395,26 @@ def make_episode(stores, truth=2, merr=None, seed=11, latency=(7.0, 4.0, 12.0), 
                 present[round(200 / dt)] = False
             if sid == "XX.B" and key == "pw":
                 present[:round(2 / dt)] = False
-            y = LK.record(xs[key][s, RR.comps.index(comp)], A, round(tau / dt), model, y_pre, present, rng, shape)
+            y = LK.record(xs[key][s, RR.comps.index(comp)], A * math.exp(ea), round((tau + et) / dt), model, y_pre,
+                          present, rng, shape)
             release = np.r_[rel_pre, np.arange(npost) * dt + lat]
             channels.append(LK.Channel(sid=sid, comp=comp, store=key, s=s, c=RR.comps.index(comp), t0=-npre * dt,
                                        dt=dt, y=y, release=release, model=model))
     return cat, timing, rows, channels, merr, truth_ae
 
 
-def brute_loglik(stores, rows, channels, merr, times):
+def amp_numeric(me, al, be):
+    """The amplitude integral under ModelError ``me``'s law by quadrature (a mixture: the weighted sum of the
+    components' integrals)."""
+    if me.amp_mix:
+        return float(np.logaddexp.reduce([math.log(w) + amp_integral_numeric(al, be, sg) for w, sg in me.amp_mix]))
+    return amp_integral_numeric(al, be, me.sigma_a)
+
+
+def brute_loglik(stores, rows, channels, merr, times, scale=1.0, shift_s=0):
     """[n_rows, T]: for every row and time, sum over stations of log sum_tau P(tau) int p(A) prod_channels
-    N(released post-origin samples | pre-origin samples, A, tau) dA, with dense Gaussian conditionals."""
+    N(released post-origin samples | pre-origin samples, A, tau) dA, with dense Gaussian conditionals; the signal
+    times ``scale`` and delayed by a further ``shift_s`` (an event-error grid point)."""
     _, _, R, Rp = stores
     Rs = {"lh": R, "pw": Rp}
     out = np.zeros((len(rows), len(times)))
@@ -434,8 +445,8 @@ def brute_loglik(stores, rows, channels, merr, times):
                         if (id(ch), j) not in fac:
                             continue
                         idx, Lc, a = fac[id(ch), j]
-                        x = xs[ch.store][ch.s, ch.c]
-                        q = round(tau / ch.dt)
+                        x = scale * xs[ch.store][ch.s, ch.c]
+                        q = round((tau + shift_s) / ch.dt)
                         k = np.arange(ch.y.size - ch.k0) - q
                         ok = (k >= 0) & (k < x.size)
                         sg = np.zeros(k.size)
@@ -443,7 +454,7 @@ def brute_loglik(stores, rows, channels, merr, times):
                         d = linalg.solve_triangular(Lc, sg[idx], lower=True)
                         al += float(a @ d)
                         be += float(d @ d)
-                    terms.append(lp + amp_integral_numeric(al, be, me.sigma_a))
+                    terms.append(lp + amp_numeric(me, al, be))
                 tot += float(np.logaddexp.reduce(terms))
             out[i, j] = tot
     return out
@@ -452,9 +463,13 @@ def brute_loglik(stores, rows, channels, merr, times):
 TIMES = np.array([0.0, 45.0, 60.0, 75.0, 100.0, 140.0, 210.0, 300.0, 400.0])
 
 
+MIX = LK.ModelError(sigma_tau_s=1.5, tau_max_s=3, amp_mix=((0.6, 0.12), (0.39, 0.83), (0.01, 50.0)))
+
+
 @pytest.mark.parametrize("merr,noise", [(LK.ModelError(), 0.02), (LK.ModelError(0.3, 1.5, 3), 0.02),
                                          ({"lh": LK.ModelError(0.3, 1.5, 3), "pw": LK.ModelError(0.1, 1.0, 2)}, 0.02),
-                                         (LK.ModelError(0.15, 0.0, 0), 0.02), (LK.ModelError(0.3, 1.5, 3), 0.5)])
+                                         (LK.ModelError(0.15, 0.0, 0), 0.02), (LK.ModelError(0.3, 1.5, 3), 0.5),
+                                         (MIX, 0.02), ({"lh": MIX, "pw": LK.ModelError(0.1, 1.0, 2)}, 0.5)])
 def test_seismic_term_equals_dense_brute_force(stores, merr, noise):
     """Full data vs the oracle's form: the dense Gaussian of every released sample (A integrated numerically,
     tau summed) against SeismicTerm's innovations, whitened responses and closed-form amplitude integral."""
@@ -523,7 +538,7 @@ def brute_loglik_shape(stores, rows, channels, merr, times):
                     zr = linalg.solve_triangular(Lf, r, lower=True)
                     zs = linalg.solve_triangular(Lf, s0, lower=True)
                     lg = -0.5 * zr @ zr - np.log(np.diag(Lf)).sum() - base
-                    terms.append(lp + lg + amp_integral_numeric(float(zr @ zs), float(zs @ zs), me.sigma_a))
+                    terms.append(lp + lg + amp_numeric(me, float(zr @ zs), float(zs @ zs)))
                 tot += float(np.logaddexp.reduce(terms))
             out[i, j] = tot
     return out
@@ -627,3 +642,161 @@ def test_truth_row_is_favoured(stores):
         cat, timing, rows, channels, merr, _ = make_episode(stores, truth=truth, seed=20 + truth)
         L = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr).loglik(np.arange(len(rows)), TIMES)
         assert int(np.argmax(L[:, -1])) == truth
+
+
+# ============================================================================ C1 B: the amplitude mixture
+
+
+def test_amp_mixture_closed_form_and_checks():
+    me = LK.ModelError(amp_mix=((0.664779, 0.120257), (0.334592, 0.828017), (0.000629, 506.118)))
+    rng = np.random.default_rng(31)
+    for _ in range(25):
+        c = float(rng.uniform(0.01, 300))
+        b = float(rng.normal(c, 3 * math.sqrt(c) + 1))
+        assert float(me.amp_integral(np.array([b]), np.array([c]))[0]) == pytest.approx(amp_numeric(me, b, c),
+                                                                                         abs=1e-7)
+    assert float(me.amp_integral(np.array([0.0]), np.array([0.0]))[0]) == pytest.approx(0.0, abs=1e-12)
+    one = LK.ModelError(sigma_a=0.3)
+    np.testing.assert_array_equal(one.amp_integral(np.array([2.0]), np.array([3.0])),
+                                  LK.log_amp_integral(np.array([2.0]), np.array([3.0]), 0.3))
+    with pytest.raises(ValueError):
+        LK.ModelError(sigma_a=0.2, amp_mix=((1.0, 0.1),))
+    with pytest.raises(ValueError):
+        LK.ModelError(amp_mix=((0.5, 0.1), (0.4, 0.2)))
+    assert LK.W_BAND_ERROR.to_json()["amp_mix"][2] == [0.000629, 506.118]
+
+
+def test_amp_mixture_draws_follow_the_law():
+    me = LK.ModelError(amp_mix=((0.6, 0.12), (0.39, 0.83), (0.01, 5.0)))
+    rng = np.random.default_rng(5)
+    a = np.array([me.draw_amp(rng) for _ in range(60000)])
+    assert a.min() > 0.0
+
+    def cdf(x):
+        return sum(w * (stats.norm.cdf((x - 1.0) / sg) - stats.norm.cdf(-1.0 / sg)) / stats.norm.cdf(1.0 / sg)
+                   for w, sg in me.amp_mix)
+    for x in (0.3, 0.8, 0.95, 1.0, 1.1, 1.5, 3.0):
+        assert (a <= x).mean() == pytest.approx(cdf(x), abs=0.006)
+
+
+# ============================================================================ C5 B: the event error
+
+
+EV = LK.EventError(log_a=(-0.2, 0.0, 0.25), sigma_log_a=0.2, taus_s=(-2, 0, 1, 3), sigma_tau_s=2.0)
+
+
+def brute_event(stores, rows, channels, merr, times, ev):
+    """(marginal [n, T], per grid point [n, T, nA, nT]) by the brute force at every grid point."""
+    a, la, t, lt = ev.grids()
+    g = np.stack([np.stack([brute_loglik(stores, rows, channels, merr, times, math.exp(x), int(y)) for y in t],
+                           axis=-1) for x in a], axis=-2)
+    return np.logaddexp.reduce((g + la[:, None] + lt[None, :]).reshape(*g.shape[:2], -1), axis=-1), g
+
+
+@pytest.mark.parametrize("merr", [LK.ModelError(0.3, 1.5, 3), {"lh": MIX, "pw": LK.ModelError(0.1, 1.0, 2)}])
+def test_event_error_equals_dense_brute_force(stores, merr):
+    """C5 B: the oracle's enumeration of the shared amplitude and shift (one lattice of tau + tau_e, the matrix
+    reduction) against the dense brute force at every grid point, then the weighted sum."""
+    _, _, R, Rp = stores
+    cat, timing, rows, channels, merr, _ = make_episode(stores, merr=merr, event=EV, seed=17)
+    term = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr, event=EV)
+    got, got_g = term.loglik(np.arange(len(rows)), SHAPE_TIMES, grid=True)
+    want, want_g = brute_event(stores, rows, channels, merr, SHAPE_TIMES, EV)
+    assert np.abs(want[:, -1] - want[2, -1]).max() > 5.0
+    np.testing.assert_allclose(got_g, want_g, atol=2e-6)
+    np.testing.assert_allclose(got, want, atol=2e-6)
+    np.testing.assert_allclose(term.loglik(np.arange(len(rows)), SHAPE_TIMES), got, rtol=0, atol=0)
+
+
+def test_event_error_paths_agree(stores, monkeypatch):
+    """The exact log-sum-exp path equals the matrix one; stages and row subsets agree; the grid point (0, 0) is the
+    term without the event error; an event error of one point at 0 is no event error."""
+    _, _, R, Rp = stores
+    Rs = {"lh": R, "pw": Rp}
+    cat, timing, rows, channels, merr, _ = make_episode(stores, event=EV, seed=19)
+    term = LK.SeismicTerm(cat, timing, Rs, channels, merr, event=EV)
+    full, g = term.loglik(np.arange(len(rows)), TIMES, grid=True)
+    plain = LK.SeismicTerm(cat, timing, Rs, channels, merr).loglik(np.arange(len(rows)), TIMES)
+    np.testing.assert_allclose(g[:, :, 1, 1], plain, atol=1e-9)
+    np.testing.assert_allclose(term.loglik(np.arange(len(rows)), TIMES, c0=4), full[:, 4:], atol=1e-9)
+    np.testing.assert_allclose(term.loglik(np.array([4, 1]), TIMES), full[[4, 1]], atol=1e-9)
+    monkeypatch.setattr(LK, "EVENT_EXACT_BELOW", 2.0)                   # every sum by log-sum-exp
+    np.testing.assert_allclose(term.loglik(np.arange(len(rows)), TIMES), full, atol=1e-9)
+    off = LK.SeismicTerm(cat, timing, Rs, channels, merr, event=LK.EventError())
+    np.testing.assert_array_equal(off.loglik(np.arange(len(rows)), TIMES), plain)
+    with pytest.raises(ValueError):
+        LK.SeismicTerm(cat, timing, Rs, channels, LK.ModelError(0.3, 1.5, 3, shape_sigma=0.2, shape_lags_s=(4,)),
+                       event=EV)
+
+
+def test_event_error_draws_and_grids():
+    ev = LK.EventError.regular(0.19, 0.05, 0.5, 4.1, 12)
+    a, la, t, lt = ev.grids()
+    assert a.size == 21 and t.size == 25 and a[10] == 0.0 and t[12] == 0
+    assert float(np.exp(la).sum()) == pytest.approx(1.0) and float(np.exp(lt).sum()) == pytest.approx(1.0)
+    rng = np.random.default_rng(2)
+    d = np.array([ev.draw(rng) for _ in range(40000)])
+    assert np.mean(d[:, 0] == 0.0) == pytest.approx(float(np.exp(la[10])), abs=0.006)
+    assert np.mean(d[:, 1] == 0) == pytest.approx(float(np.exp(lt[12])), abs=0.006)
+    assert np.std(d[:, 0]) == pytest.approx(0.19, rel=0.03) and np.std(d[:, 1]) == pytest.approx(4.1, rel=0.03)
+    assert LK.EVENT_ERROR_C5 == ev and ev.on and not LK.EventError().on
+    with pytest.raises(ValueError):
+        LK.EventError(taus_s=(0.5,))
+
+
+# ============================================================================ C2 C, C4, the noise fit
+
+
+def test_window_leaves_room_for_the_timing_errors():
+    """C2 C: lead 10 s, taper 5 s; on store v1.1's first-P table the window starts late enough after the origin
+    for the station and event shifts together (the signal must be zero for that long after the origin)."""
+    import json
+    from pathlib import Path
+    w = S.PWindow(tp_s=np.zeros((1, 1)))
+    assert (w.pre_s, w.taper_s) == (10.0, 5.0)
+    pt = json.loads((Path(__file__).resolve().parents[1] / "data/v3/seismic/wstore_v1_1_ptimes.json").read_text())
+    start = float(np.min(pt["tp_s"])) - w.pre_s
+    assert start >= LK.W_BAND_ERROR.tau_max_s + LK.EVENT_ERROR_C5.max_shift_s() + 10
+
+
+def test_lowpass_responses_give_the_lowpassed_synthetic(stores):
+    """C4: responses low-passed once give every row's synthetic low-passed (linear, time-invariant), zero before
+    the first sample."""
+    lh = stores[0]
+    R0 = Y.build_responses(lh, BASIS, STATIONS, 4e10, geom=geom)
+    R1 = Y.build_responses(lh, BASIS, STATIONS, 4e10, geom=geom, lowpass_hz=0.05)
+    assert R1.meta["lowpass_hz"] == 0.05 and np.array_equal(R0.lo, R1.lo)
+    for units, slip, on, rise in catalogue()[2]:
+        x0 = Y.row_synthetic(R0, units, slip, on, rise)
+        x1 = Y.row_synthetic(R1, units, slip, on, rise)
+        want = Y.lowpass(x0, lh.dt, 0.05)
+        assert np.abs(x1 - want).max() <= 1e-5 * np.abs(want).max()
+        assert np.all(x1[..., :int(R1.lo.min())] == 0.0)
+
+
+def test_burg_follows_a_steep_spectrum():
+    """The noise fit (Burg): on a series like a real displacement record (a resonance under a drift 1,000 times
+    larger, a double pole near 1) the continuation keeps the hour's level in every band; Yule-Walker's collapses to
+    a low order and is many times too loud above 20 mHz (the reason for Burg)."""
+    rng = np.random.default_rng(9)
+    res = signal.lfilter([1.0], [1.0, -1.6, 0.9], rng.standard_normal(30000))
+    drift = signal.lfilter([1.0], [1.0, -1.998, 0.998001], rng.standard_normal(30000))
+    x = (res + 1e3 * drift / drift.std())[-4000:]
+    pre = x[-3600:]
+    bands = [signal.butter(4, v, btype="band", fs=1.0, output="sos") for v in ((0.002, 0.02), (0.02, 0.05),
+                                                                                (0.05, 0.2))]
+
+    def ratio(method):
+        m = N.fit_ar(pre, method=method)
+        out = []
+        for k in range(8):
+            post = N.simulate(m, pre, np.ones(3600, bool), np.random.default_rng(k))
+            out.append([np.std(signal.sosfilt(b, post)[600:]) / np.std(signal.sosfilt(b, pre)[600:])
+                        for b in bands])
+        return np.median(out, axis=0), m
+    rb, mb = ratio("burg")
+    ry, _ = ratio("yw")
+    assert np.all(np.abs(np.log(rb)) < np.log(2.0)), rb
+    assert np.max(np.abs(np.log(ry))) > np.log(4.0), ry
+    assert np.all(np.abs(np.roots(np.r_[1.0, -np.asarray(mb["phi"])])) < 1.0)
+    assert mb["method"] == "burg" and N.fit_ar(pre) == N.fit_ar(pre.copy())

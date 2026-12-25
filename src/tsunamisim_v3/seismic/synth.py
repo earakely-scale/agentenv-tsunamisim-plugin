@@ -41,7 +41,8 @@ from tsunamisim_v2 import kinematic
 
 from . import store as S
 
-SYNTH_VERSION = "seis-synth-3"         # 2: geocentric latitudes (L6 B); 3: no depth node across a layer interface
+SYNTH_VERSION = "seis-synth-4"         # 2: geocentric latitudes (L6 B); 3: no depth node across a layer interface;
+                                  # 4: optional low-pass of the responses (C4)
 ONSET_DT_S = 1.0                  # rupture onsets are rounded to whole seconds
 COMPS = ("Z", "N", "E")
 
@@ -92,11 +93,20 @@ class Responses:
         return int(sum(a.nbytes for a in self.data))
 
 
+def lowpass(x: np.ndarray, dt: float, f_hz: float) -> np.ndarray:
+    """The W band's low-pass (decision C4): a causal 4-pole Butterworth at f_hz along the last axis, from a zero
+    state (a trace that is zero before its first sample stays zero there), in float64."""
+    from scipy.signal import butter, sosfilt
+    return sosfilt(butter(4, f_hz, fs=1.0 / dt, output="sos"), np.asarray(x, np.float64), axis=-1)
+
+
 def build_responses(gf: S.GFStore, basis, stations: list[Station], mu_pa: float, units=None, hi: int | None = None,
-                    method: str = "nearest", comps=COMPS, geom=None) -> Responses:
+                    method: str = "nearest", comps=COMPS, geom=None, lowpass_hz: float = 0.0) -> Responses:
     """Every patch's unit-slip response at every station (``Responses``), cut at lattice sample ``hi`` (None: the
     store's length). ``geom`` (tests): a function (unit, station) -> (dist_deg, az, baz) in place of
-    ``store.geometry``. A station with a patch outside the store's distance range is refused."""
+    ``store.geometry``. A station with a patch outside the store's distance range is refused. ``lowpass_hz`` > 0:
+    every response low-passed (``lowpass``; the synthesis is linear and time-invariant, so every row's synthetic is
+    then the low-passed one, in the generator and the oracle alike)."""
     units = np.arange(basis.n) if units is None else np.asarray(units, np.int64)
     hi = gf.n_t if hi is None else int(min(hi, gf.n_t))
     m6 = patch_m6(basis, mu_pa, units)
@@ -127,11 +137,14 @@ def build_responses(gf: S.GFStore, basis, stations: list[Station], mu_pa: float,
             if n:
                 arr[j, :, a - lo_s:a - lo_s + n] = x[:, :n]
             first[j, s] = a
+        if lowpass_hz > 0.0 and arr.shape[-1]:
+            arr = lowpass(arr, gf.dt, lowpass_hz).astype(np.float32)
         lo.append(lo_s)
         data.append(arr)
     return Responses(store=gf.name, dt=gf.dt, t0=gf.t0, comps=tuple(comps), stations=list(stations), patches=units,
                      lo=np.asarray(lo, np.int64), hi=hi, first=first, data=data,
-                     meta={"synth": SYNTH_VERSION, "method": method, "mu_pa": float(mu_pa), "store": gf.describe()})
+                     meta={"synth": SYNTH_VERSION, "method": method, "mu_pa": float(mu_pa), "store": gf.describe(),
+                           "lowpass_hz": float(lowpass_hz)})
 
 
 # ============================================================================ rupture timing
