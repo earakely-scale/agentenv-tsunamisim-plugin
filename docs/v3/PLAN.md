@@ -358,6 +358,18 @@ emulated feed in V2, with no analysis by the agent.
   The agent's travel-time tool stays on iasp91. The world's Earth model differs from it by 1.5–3 s, a realistic
   model error, whereas giving the agent the generator's own model would be an inverse crime.
 
+**Decided 2026-12-24 (maintainer), after HO-2 run 0 failed (S1 and S3; `ho2.md`):**
+
+- **Keep working on the behaviour model.** The maintainer chose to continue with other approaches. HO-1's and HO-2's
+  failures stay on record. Both surveys have now been seen, so they may be used only as tuning data, labelled as such;
+  neither can count as a clean test again. A new version gets one run on a fresh survey, under a protocol (HO-3)
+  frozen before that run, and the run needs the maintainer's go.
+- **Keep the warning-hold return rule, and disclose its cost in realism.** Shingu's median return in the model is
+  676.6 minutes after the quake, against 359.1 in the survey (400.7 before the rule). A better return model goes to
+  V3.1.
+- This work is off V3's critical path: the track is secondary and doesn't enter the main score. How the track ships if
+  no version has passed by V3's release is still open.
+
 The streams' results (2026-12-24) are in `behaviour.md` and `ho2.md`, `seismic_tools.md`, `seismic_likelihood.md`,
 `pstore.md`, `docs/v2/tier2.md` and `flowdepth.md`.
 
