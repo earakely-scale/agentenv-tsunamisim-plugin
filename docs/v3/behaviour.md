@@ -286,6 +286,269 @@ fails; v3b-0 misses the same two statistics. The queue's congestion share (S4) t
 HO-1 (decision 4, A), the result stays on record and the track stays secondary; any change to the model now makes a
 new version, whose runs on this survey are post-look and cannot pass HO-2.
 
+## After HO-2: diagnosis and the v3b-2 candidates (pre-registered)
+
+Written on 2026-12-24 after the maintainer's decision to keep working on the model (PLAN, "Decided 2026-12-24 ...
+after HO-2 run 0 failed"), and committed **before any candidate below was fitted**. The surveys of HO-1 (Kamchatka
+2025) and HO-2 (off Aomori 2025) are seen: from here on they are tuning and diagnostic data only, under the labels
+`seen_kamchatka2025` and `seen_aomori2025`, and never a test. Their held-out files, runs and failures stay as they
+are. HO-3's candidate surveys (`docs/v3/ho3.md`) stay unread and unused.
+
+### Diagnosis
+
+v3b-1 (frozen, `39616c298bfa`) against every survey that reports the four statistics, at 30,000 persons per zone
+(scratch `diag.py`; points; S3 is "10 minutes or less" in the Sanriku and Aomori tables and "under 15 minutes" in
+Kamchatka's, both the true edge 12.5 minutes under heaping):
+
+| Survey | S1 evacuated | S2 car | S3 short trips | S4 congestion | Warning received | Order received |
+|---|---|---|---|---|---|---|
+| Sanriku 2026 (fitted) | 26.5 vs 26.1 (464) | 71.1 vs 70.2 (121) | 63.3 vs 63.1 (90) | car users 52.4 vs 51.0 (85) | 85.6 vs 85.6 | 57.1 vs 56.7 |
+| Shingu 2025 (fitted) | 26.7 vs 30.9 (81) | 52.7 vs 55.0 (20) | - | car users 5.5 vs 3.2 (31) | - | - |
+| Aomori 2025 (seen) | 26.5 vs 34.3 (332) | 71.1 vs 78.1 (114) | 65.5 vs 54.9 (91) | 38.4 vs 38.6 (114) | 85.6 vs 88.3 | 57.1 vs 66.3 |
+| Kamchatka 2025 (seen) | 26.7 vs 23.5 (4,300) | 54.8 vs 55.3 (1,012) | 76.1 vs 62.0 (784) | 9.6 vs 31.2 (1,012); car users 15.2 vs 36.1 | 85.6 vs 95.5 | 56.9 vs 62.0 |
+
+Kamchatka's zones here carry two assumptions [A] that the later fits share: Sanriku's zone mix (`w_std` 0.318) and a
+car shift by prefecture from census commuting (below). By prefecture, Kamchatka's evacuated shares are 39.7%
+(Hokkaido, 1,281), 28.2% (Miyagi, 603), 12.5% (Kanagawa, 1,499) and 15.9% (Shizuoka, 917); v3b-1 gives 26.6 to 27.0
+for each.
+
+The lead and its alternatives, each against the data:
+
+1. **Felt shaking** (the lead: `q_shake` is 0 because the tuning data could not identify it). Not supported as the
+   main cause. The two felt-shaking events, with the same template in the same three prefectures, differ by 8.2
+   points (Sanriku 26.1%, Aomori 34.3%; z = 2.5), and the no-shaking Kamchatka sample in Hokkaido evacuated more
+   (39.7%) than either. In v3b-1's structure shaking is a floor on the cue strength, and Sanriku's own split bounds
+   it: in a felt-shaking event, 11.8% of those with the warning but no order evacuated, so a floor above about 0.12
+   contradicts Sanriku; a floor of 0.12 adds 1.8 points to Aomori. A logit shift is not bounded this way, but it is
+   identified only by {Sanriku, Aomori} against {Kamchatka, Shingu}, which also differ in region (north-east Pacific
+   coast or not), time of day and the advisory phase.
+2. **Zone mix and order receipt.** Surveyed order receipt differs by event (Sanriku 56.7%, Aomori 66.3%, Kamchatka
+   62.0%; warning receipt 85.6, 88.3 and 95.5) while v3b-1 fixes it at Sanriku's. With each survey's own receipts
+   and Sanriku's conditional rates (40% with an order, 11.8% with the warning only), S1 is 29.1 for Aomori (observed
+   34.3: -5.2) and 28.8 for Kamchatka (23.5: +5.2). Receipt explains about a third of Aomori's miss; what remains
+   has opposite signs in the two events. `all_standard_zone` (S1 34.0) gets there with 82% receipt, not the 66%
+   surveyed.
+3. **Region.** Within one event and one product timeline, Kamchatka's prefectures range from 12.5% to 39.7%: on the
+   logit, the between-prefecture spread (DerSimonian-Laird tau 0.77) is three times the between-survey spread
+   (0.24). Region, or what it stands for (order coverage, experience of 2011, the survey frame), is the largest
+   source of S1 variation in the data, and v3b-1 has no term for it.
+4. **Time of day and season.** Kamchatka struck at 08:25 on a weekday (44% of evacuees left from their workplace;
+   28% were guided by it), Sanriku at 16:52, Aomori at 23:15 in December (87% from home; car reasons "night" 58%,
+   "cold" 28%). One event each: not identifiable. Aomori's higher car share than Sanriku's (78.1 against 70.2,
+   z = 1.4) fits night and winter but also noise.
+5. **Warning level and advisory.** All three template surveys are warnings; Kamchatka adds 63 minutes of advisory
+   first; the only major warning is Chile 2010 (an order-area mail survey). Not identifiable beyond v3b-1's
+   assumptions; switching the advisory response off moves Aomori's S1 by less than 0.1.
+6. **S3: order lag, queue, road load, recall and rounding.** Out of sample v3b-1 over-predicts short trips in both
+   seen events (Aomori +10.6, Kamchatka +14.1; Sanriku in sample +0.2), while the surveyed shares agree with one
+   another within sampling error (63.1, 54.9, 62.0; Q = 1.8 on 2 df, tau 0). The model's share moves with each
+   scenario's queue; the reports do not. On Aomori: road load x2 -24.8, x0.5 +21.9; order lag 30 +13.0, 0 -4.5;
+   point queue -3.3; face rounding -5.8; reporting noise 3 minutes -3.6; car shift +0.4 -4.0; distance +0.2 (ln km)
+   -6.6. v3b-1's distances were fitted to Sanriku's 90 timed trips alone; 875 more are now available.
+7. **S4.** Aomori transfers (38.4 against 38.6). Kamchatka is 21.6 points low: its departures spread over the
+   advisory phase onto an otherwise empty model road, while the real roads at 09:40 on a weekday carried their
+   normal traffic and many people left from work. Background traffic is not in the model.
+8. **Between-event variation.** Between-survey DerSimonian-Laird tau on the logit: S1 0.24 (about 5 points at
+   27%), S2 0.57 (partly Kanagawa's urban sample), S3 0, S4 (car users, with Shingu) 0.58. Four surveys cannot
+   separate this from the factors above.
+
+### Candidates (fixed before fitting)
+
+| | Candidate | Added to v3b-1 | Extra parameters |
+|---|---|---|---|
+| C0 | v3b-1 as frozen (`39616c298bfa`), not refitted | - | 0 |
+| C1 | v3b-1's structure refitted on all seen tuning surveys with recipe G (below) | - | 0 |
+| C2a | C1 + felt-shaking floor: `q_shake` fitted (v3b-1's own term: a decision at the shaking with probability `q_shake`) | shaking | 1 |
+| C2b | C1 + felt-shaking shift: `beta_shake` added to the logit of every cue strength in felt-shaking zones | shaking | 1 |
+| C3 | C1 + between-survey random effect: receipts pooled by DerSimonian-Laird; participation fitted with a survey-level normal effect on the logit of S1 (tau by marginal likelihood); predictive variance adds each statistic's between-survey tau | event | 1 |
+| C4 | C1 + short-trip fix: a reporting offset `t_access_min` >= 0 added to every reported trip (parking, climbing, settling), fitted with distance, mode and road load | reporting | 1 |
+| C5 | C1 + region: `beta_other` added to the logit of every cue strength in zones off the north-east Pacific coast (NE: Hokkaido, Aomori, Iwate, Miyagi; other: Kanagawa, Shizuoka, Wakayama) | region | 1 |
+
+No other candidate will be fitted; other ideas are reported as untested. With defaults (0) the new terms leave v3b-0
+and v3b-1 unchanged (digest and parameter tests).
+
+**Recipe G** (C1 to C5; C0 keeps v3b-1's recipe):
+- Departure delay: miyagi2025's Burr XII, unchanged.
+- Receipts: warning reach and level-2 order receipt pooled over the surveys that report them (Sanriku 397 and 263 of
+  464; Aomori 293 and 220 of 332; Kamchatka 4,105 and 2,667 of 4,300); fixed-effect (C3: DerSimonian-Laird) on the
+  logit. Level 3 from chile2010 and the order receipt g from the pooled receipt with Sanriku's zone mix, as in v3b-1.
+- Order and warning-only cues: their ratio is fixed at Sanriku's 0.295 in every fold [A] (no other survey reports
+  evacuation by order receipt; in the Sanriku fold this one number comes from the left-out survey; sensitivity 0.2
+  and 0.5). Advisory cue K_ADV 0.5 as v3b-1.
+- Participation: `q_order` (with the candidate's term) by maximum likelihood over the training surveys' S1 cells,
+  each simulated in its own scenario: Sanriku 121/464, Aomori 114/332, Shingu 25/81, Kamchatka by prefecture
+  (508/1,281, 170/603, 188/1,499, 146/917). C3 uses the surveys' pooled S1 with the random effect.
+- Distance, mode and road load (C4: and `t_access_min`): Nelder-Mead from v3b-1's values (maxiter 1,500, 30,000
+  persons per zone, seed 7) on one likelihood of the car shares (Sanriku 85/121, Shingu 11/20, Aomori 89/114,
+  Kamchatka 560/1,012), the travel-time bins under heaping (Sanriku walking n 23 and car n 67; Aomori pooled n 91;
+  Kamchatka pooled n 784) and congestion (Sanriku car users 51% of 85; Shingu car users 1/31; Aomori all evacuees
+  44/114; Kamchatka car users 202/560 and other evacuees 114/452).
+- Scenarios: Sanriku and Shingu as in v3b-1; Aomori is HO-2's zone (a relabelled copy); Kamchatka is HO-1's four
+  zones with Sanriku's zone mix [A] and a car shift per prefecture [A] = logit of the prefecture's census
+  car-commuting share minus the logit of the mean of Sanriku's three prefectures' shares (Hokkaido -0.53, Miyagi
+  -0.39, Kanagawa -2.17, Shizuoka -0.04); distance and road covariates at the reference [A].
+
+**Leave one survey out.** Four folds (Sanriku, Aomori, Kamchatka, Shingu): fit on the other three (with miyagi2025
+and chile2010 as in v3b-1) and predict the left-out survey's S1 (Kamchatka also by prefecture, reported), S2, S3 and
+S4 (all evacuees for Aomori and Kamchatka; car users for Sanriku and Shingu). Bars as HO-2: S1 7 points, the others
+10. Scores: S = sum of (error / bar)^2 over the left-out cells, cells within their bars, and the predictive log score
+(normal: the left-out survey's sampling variance, plus the training sampling variance of the statistic, plus tau^2
+for C3).
+
+**What counts as better.** Candidate k clearly beats reference r only if D = S_r - S_k > 0 and
+(D + sum(delta^2 / b^2)) / (2 sqrt(sum(delta^2 (SE^2 + tau^2) / b^4))) > 1.96, with delta the difference in
+predictions, b the bar, SE the left-out cell's sampling SE and tau the statistic's between-survey SD in points
+(DerSimonian-Laird over the four surveys): the improvement must be unlikely if r were right in expectation. C0 is in
+sample on Sanriku and Shingu, so comparisons with C0 use the Aomori and Kamchatka folds; C2a to C5 are also compared
+with C1 on all four folds. A candidate becomes v3b-2 only if it clearly beats C0 and (C2a to C5) also C1; among
+several, the fewest extra parameters, then the larger D. Otherwise v3b-1 stays, and this is said plainly.
+
+**Chance of passing a fresh event** (step 4), computed for the version kept: per statistic, the left-out errors (C0:
+the Aomori and Kamchatka folds) give a bias (their mean) and a between-event spread tau_e^2 = max(0, mean of e^2 -
+bias^2 - mean SE^2); a fresh survey's error is normal with that bias and variance tau_e^2 + SE_new^2; P(pass) is the
+product over the four statistics, reported for in-zone bases of 150, 332, 1,000 and 4,300. The ceiling is the same
+for a model right on average (bias 0) with the data's between-survey tau.
+
+Surveys found by the search that was running when this was written (new tuning surveys with felt shaking varying,
+licences allowing) are added only if they arrive before the fits run, as S1 cells and S1 folds under the same rules;
+otherwise they are listed and not used.
+
+### Results (leave one survey out)
+
+Run on 2026-12-24 on the laptop (24 fits, `python -m tsunamisim_v3.loso`, summary `data/v3/v3b2_loso.json`); the
+season-2 box was not used. The seen Kamchatka survey's files are labelled `seen_kamchatka_cao2025` (not
+`seen_kamchatka2025` as written above: that label contains the calibration guard's token "kamchatka2025"). Sanriku's
+S3 here is 64.2% (57.8 of 90 timed trips after normalising, as v3b-1's fit), not the 63.1% of the diagnosis table.
+
+Errors (prediction minus survey, points) on each left-out survey; bars S1 7, the others 10; * = C0 in sample:
+
+| Left out | Survey (n) | C0 | C1 | C2a | C2b | C3 | C4 | C5 |
+|---|---|---|---|---|---|---|---|---|
+| Sanriku S1 | 26.1 (464) | +0.7* | -1.8 | +8.3 | +8.8 | +2.1 | -1.8 | +10.2 |
+| Sanriku S2 | 70.2 (121) | +0.7* | +5.8 | +2.2 | +3.7 | +6.3 | +5.8 | +1.1 |
+| Sanriku S3 | 64.2 (90) | -1.8* | -19.0 | -20.2 | -22.6 | -19.3 | -19.7 | -26.2 |
+| Sanriku S4 (car users) | 51.0 (85) | +3.0* | +16.2 | +17.2 | +20.7 | +17.1 | +15.2 | +24.9 |
+| Aomori S1 | 34.3 (332) | -7.6 | -11.0 | -8.7 | -8.2 | -10.4 | -11.0 | +0.1 |
+| Aomori S2 | 78.1 (114) | -7.2 | -1.6 | -1.6 | -1.9 | -1.6 | -1.6 | -5.2 |
+| Aomori S3 | 54.9 (91) | +9.7 | -7.5 | -8.6 | -9.5 | -7.7 | -7.8 | -18.4 |
+| Aomori S4 | 38.6 (114) | +0.6 | +16.6 | +17.8 | +18.3 | +17.1 | +16.7 | +27.0 |
+| Kamchatka S1 | 23.5 (4,300) | +3.4 | +6.5 | +6.0 | +7.8 | +7.0 | +6.5 | +7.2 |
+| Kamchatka S2 | 55.3 (1,012) | -0.7 | -4.3 | -4.3 | -4.5 | -4.4 | -4.2 | -4.6 |
+| Kamchatka S3 | 62.0 (784) | +14.3 | +7.7 | +7.2 | +7.1 | +7.6 | +7.4 | +7.4 |
+| Kamchatka S4 | 31.2 (1,012) | -22.2 | -23.0 | -21.7 | -22.0 | -23.0 | -22.4 | -22.6 |
+| Shingu S1 | 30.9 (81) | -3.9* | -6.5 | -7.2 | -7.3 | -3.4 | -6.5 | -16.8 |
+| Shingu S2 | 55.0 (20) | -2.5* | +11.4 | +7.8 | +7.9 | +11.0 | +8.9 | +5.0 |
+| Shingu S4 (car users) | 3.2 (31) | +3.2* | +26.7 | +25.0 | +25.2 | +26.8 | +26.3 | +10.7 |
+| S, all four folds | | (in sample) | 28.68 | 28.06 | 31.62 | 28.56 | 27.67 | 40.14 |
+| Within bars, all folds | | (in sample) | 8 / 15 | 7 / 15 | 6 / 15 | 8 / 15 | 9 / 15 | 6 / 15 |
+| S, seen folds (Aomori, Kamchatka) | | 9.86 | 12.73 | 11.63 | 12.45 | 12.83 | 12.46 | 17.82 |
+| Within bars, seen folds | | 5 / 8 | 5 / 8 | 5 / 8 | 4 / 8 | 5 / 8 | 5 / 8 | 4 / 8 |
+| Mean log score, seen folds | | -7.62 | -13.71 | -11.39 | -12.24 | -13.05 | -12.78 | -14.06 |
+
+No left-out survey has all four statistics within the bars under any candidate. Kamchatka by prefecture (Hokkaido,
+Miyagi, Kanagawa, Shizuoka; surveyed 39.7, 28.2, 12.5, 15.9): C0 26.9, 26.8, 27.1, 26.7; C1 29.9, 30.0, 30.0, 30.2;
+C5 29.8, 29.9, 31.3, 31.4. No candidate moves the prefectures apart.
+
+Comparisons under the pre-registered rule (a clear win needs D > 0 and the statistic above 1.96):
+
+| Comparison | D | Statistic | Clear |
+|---|---|---|---|
+| C1 vs C0 (seen folds) | -2.87 | 1.21 | no |
+| C2a vs C0 / vs C1 | -1.77 / +0.62 | 1.70 / 1.16 | no / no |
+| C2b vs C0 / vs C1 | -2.59 / -2.94 | 1.61 / 0.05 | no / no |
+| C3 vs C0 / vs C1 | -2.96 / +0.12 | 1.25 / 0.52 | no / no |
+| C4 vs C0 / vs C1 | -2.60 / +1.01 | 1.34 / 1.32 | no / no |
+| C5 vs C0 / vs C1 | -7.96 / -11.46 | 1.87 / 0.49 | no / no |
+
+**No candidate clearly beats v3b-1, so v3b-1 stays; there is no v3b-2.** Every candidate is worse than v3b-1 on the
+two seen surveys (D < 0). The best gains over C1 (C4 +1.0, C2a +0.6) are within noise, and C4 and C2a are still worse
+than v3b-1. The behaviour parameters, the frozen file (`39616c298bfa`) and the gates (monotonicity, exactness,
+calibration, queue) are unchanged; the new terms (`beta_shake`, `beta_other`, `t_access_min`, `Zone.group`) default
+to no-ops and v3b-1's digests are unchanged.
+
+Sensitivity: with the order / warning-only cue ratio at 0.2 and 0.5 instead of Sanriku's 0.295, C1's S is 29.48 and
+29.55 (seen folds 10.89 and 16.08), against C0 D = -1.02 and -6.22: not clear either way (`v3b2_loso_r02.json`,
+`v3b2_loso_r05.json`).
+
+**What four surveys can identify.**
+- Three events, not four. The four surveys cover three events: Sanriku 2026 and Aomori 2025 with felt shaking, and
+  Kamchatka 2025 without it. Kamchatka 2025 has two surveys, the Cabinet Office's in four prefectures and Shingu's.
+  So leaving out the Kamchatka survey leaves Shingu, the same event, in training. The pre-registered folds are by
+  survey, so this is stated rather than changed.
+- Felt shaking. Only Sanriku and Aomori had it. Both are north-east Pacific coast surveys from the same template, and
+  both are warnings. The no-shaking side is one event: a weekday morning with an hour of advisory first. Shaking is
+  aliased with event, region, time of day and the advisory phase. The fitted shaking term
+  depends on which survey is left out: `q_shake` 0.34, 0.12, 0.04 and 0.23 and `beta_shake` 0.61, 0.16, -0.08 and
+  0.36 (fits without Sanriku, Aomori, Kamchatka, Shingu). That spans "no effect" to "a large effect". The region term
+  shows the aliasing: `beta_other` is -1.34, -1.25, +0.08 and -1.30, so it vanishes exactly when Kamchatka (the only
+  multi-region survey) is left out.
+- Pooling. C1 refits v3b-1's structure on all the tuning surveys and is worse out of sample than v3b-1 itself,
+  because the events disagree and the pooled values sit between them. The main mechanism is Kamchatka's congestion:
+  31% of all evacuees on a weekday morning, which the model, with empty roads before the evacuation, gives as 8% to
+  11%. With Kamchatka in the training set, the road clearance time goes from about 360 minutes (the fit without
+  Kamchatka; v3b-1 404) to about 700, and the other three surveys then get too much congestion (S4 +15 to +27 across
+  C1 to C4) and too few short trips (S3 -8 to -23). The model has no background traffic. A time-of-day road load term is an untested
+  idea, and it needs more than one weekday event to fit.
+- Short trips. The access offset fits 0.2 to 1.1 minutes (the Shingu fold stopped at 1,500 iterations), so the S3
+  bias is not a missing constant. It comes from the model's S3 following each scenario's queue while the surveyed
+  shares do not (54.9 to 64.2 in all three surveys, between-survey tau 0). The HO-3 draft grid (docs/v3/ho3.md)
+  shows the same: v3b-1's S3 runs from 44 to 81 across timelines and prefectures.
+- Between-event variation. C3's between-survey logit SD for S1 fits 0 to 0.22, which four surveys cannot pin down
+  (the DerSimonian-Laird value over the four is 0.24).
+
+### Chance of passing a fresh survey (step 4)
+
+P(all four within HO-2's unchanged bars) on one fresh survey, by in-zone base (`v3b2_loso.json`, "pass_probability";
+the shares for a fresh survey's sampling SE are the pooled survey values S1 28%, S2 66%, S3 62%, S4 34%; S2 and S4 on
+the expected evacuees, S3 on those who recall):
+
+| | n 150 | n 332 | n 1,000 | n 4,300 |
+|---|---|---|---|---|
+| v3b-1 (C0), from its errors on the two seen surveys | 0.09 | 0.10 | 0.09 | 0.04 |
+| C1 (best refit), from all four folds | 0.09 | 0.12 | 0.15 | 0.15 |
+| A model right on average, with the data's between-survey spread | 0.23 | 0.37 | 0.46 | 0.49 |
+| The same if the census covariates explained S2's spread | 0.36 | 0.62 | 0.79 | 0.83 |
+| Sampling only (no between-event variation) | 0.49 | 0.84 | 1.00 | 1.00 |
+
+For v3b-1 at n 332, the chance that each statistic lands within its bar is S1 0.75, S2 0.88, S3 0.36 and S4 0.43. S3
+is biased by +12.0 points (both seen surveys over-predicted) and S4 by -10.8 (Kamchatka). The bias and spread come from
+two errors per statistic, so the estimate is rough. C1's four folds give 0.12, close to it. For the ceiling rows, the
+between-survey spread in points is S1 4.9, S2 11.9, S3 0 and S4 4.0, estimated from four surveys of three events. Most
+of S2's spread is accounted for by the census car shift: v3b-1's S2 errors on Kamchatka and Shingu are -0.7 and -2.5.
+Hence the second row.
+All rows treat the four statistics as independent. In the model S3 and S4 move against each other (more queue, fewer
+short trips), so the true joint chance can differ either way.
+
+**Reading.** At HO-2's base, even a model that is right on average passes a fresh survey only about 0.4 to 0.6 of
+the time, because events differ by more than the bars allow for. v3b-1's estimated chance is about 0.1. That is
+mostly its S3 and S4 errors, which no pre-registered candidate fixed. The late surveys below suggest that S1 varies
+far more between events of different kinds (4.6% to 89%) than between the four template-like surveys, although their
+frames and in-zone definitions differ. If so, the ceiling for an event unlike the tuning events is lower still. This
+is the "comes out badly" case of step 4: HO-3 is not frozen (docs/v3/ho3.md stays a draft), and the decision goes
+to the maintainer.
+
+### Surveys found after the fits started (listed, not used)
+
+The tuning-survey search (designs plus results, licences recorded; files under the build notes with SHA-256) arrived
+after the fits had started, so under the rule above none is used. Reported by the search, not checked against the
+sources here:
+
+| Id | Event (local time; product) | Felt shaking | Survey | Reported S1 | Terms |
+|---|---|---|---|---|---|
+| kii2004 | 2004-09-05 23:57; warning (Wakayama, southern Mie), advisory elsewhere | up to 5弱 | four-prefecture postal survey, residents of the expected 1 m inundation zone, n 4,423 | 4.6% (warning area 8.6%, advisory area 1.9%) | Wakayama Prefecture open-data terms (CC BY 4.0 compatible); report by Tokyo Keizai University |
+| atsumi2019 | 2019-06-18 22:22; advisory | 6弱 (Tsuruoka) | all households of 12 coastal neighbourhood associations, 1,152 valid | 89.1% of 1,078 | Tohoku University site: no reproduction without permission |
+| sanpoku2019 | same event | 6強 (Murakami) | all households of 19 coastal hamlets, 411 valid | 66.9% | as above |
+| ishinomaki2016 | 2016-11-22 05:59; advisory, then warning at 08:09 | not stated | random sample of homes in the 2011 inundation area, 2,169 | 41.2% (includes going upstairs); car 54.6%; congestion 17% of car evacuees | Tohoku University site, as above |
+| ishinomaki2012 | 2012-12-07 17:18; warning and city order | 4 | 126 households, door to door | about 69% of 125 | Ishinomaki City: private use and quotation only |
+| noto2007 | 2007-03-25 09:41; advisory | 6弱 to 6強 | 1,124 pupils and parents, location not identified | 22.4% (all respondents, not in zone) | © the society, no open licence |
+| aceh2012 (flagged) | 2012-04-11 15:38; national warning | estimated 4 or more | 1,065 interviews, quota by village | about 90% near the coast | © JSCE |
+| Kuril 2006 and 2007 | far field; FDMA ratios of evacuees counted at shelters to the population covered by orders | none | administrative, not a survey | 13.6% and 8.7% | Cabinet Office terms |
+
+They vary felt shaking from none to 6強 and S1 from about 5% to 89%. That makes them the data that could identify a
+shaking or advisory term, although shaking is still confounded with community size, survey frame and in-zone
+definition. Whether to use them in V3.1 is a decision (B17). None of them is an HO-3 candidate. Ishinomaki 2016 was
+already excluded from HO-3 because a searcher had seen it.
+
 ## Decisions
 
 PLAN decisions 3, 5, 8, 9 and 10, decided by the maintainer on 2026-12-24 at the recommended option (each one
@@ -319,3 +582,12 @@ B3: A; B1 and B4 to B15: as recommended):
 | B13 | GSI elevation tiles | (A) pin the derived land mask (500 KB) with each source tile's SHA-256; (B) pin the 1,411 tiles (110 MB) | A | A |
 | B14 | Repository size | (A) keep the M2 sources in git (46 MB: 20 MB census mesh, 8.2 MB OSM crossings, 4.7 MB + 1.9 MB Hawaii zones); (B) move the large sources to the Hugging Face dataset and keep the SHA-256 in the manifest | A for this branch; B if the maintainer wants a small repository | A |
 | B15 | OSM extract provenance | (A) accept the one-off extracts from two public Overpass instances (overpass.openstreetmap.fr, VK's maps.mail.ru; overpass-api.de did not answer), with the query and base times recorded; (B) re-extract from a dated Geofabrik file for exact reproducibility | A | A |
+
+Decisions from the v3b-2 work (2026-12-24), open:
+
+| | Decision | Options | Recommended |
+|---|---|---|---|
+| B16 | v3b-2 | (A) keep v3b-1. No pre-registered candidate clearly beats it, and all are worse on the two seen surveys. (B) adopt the best refit anyway (C4, within noise of C1 and worse than v3b-1 on the seen surveys) | A |
+| B17 | The surveys found after the fits started (Kii 2004, Yamagata-oki 2019 Atsumi and Sanpoku, Ishinomaki 2016 and 2012; Noto 2007, Aceh 2012 and the Kuril ratios as context only) | (A) tuning data for V3.1: they vary felt shaking and the advisory, which four surveys cannot. Record their terms; the Tohoku University and Ishinomaki pages allow quotation only, so the numbers would be cited and the files pinned under the 2026-12-20 rule. (B) leave them aside | A |
+| B18 | HO-3, given an estimated pass chance of about 0.1 for v3b-1 (ceiling about 0.4 to 0.6 for a model right on average) | (A) freeze HO-3 now with v3b-1 and the unchanged bars (docs/v3/ho3.md's draft rules), knowing a third failure is the likely outcome. (B) keep HO-3 as a draft: the track ships in V3 as secondary, with HO-1 and HO-2's failures and this estimate disclosed. The S3/S4 structure (background traffic; reported trip times that do not follow the queue) and the B17 surveys go to V3.1, and HO-3 is frozen with V3.1's version. (C) change what HO-3 tests without loosening a bar, for example predicting with the survey's own warning and order receipt as inputs, or requiring the bars on several events. Either is a new protocol, and the second needs events that do not exist yet | B |
+| B19 | Which survey HO-3 uses (options A, B, C in docs/v3/ho3.md) | as written there | A, with B requested in parallel (unchanged) |

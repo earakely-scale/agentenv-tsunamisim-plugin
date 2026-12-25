@@ -55,7 +55,7 @@ from .behaviour import (
 TUNING_DIR = DATA_DIR / "tuning"
 TUNING_FILES = ("miyagi2025", "sanriku2026", "shingu2025", "chile2010", "tohoku2011", "honolulu2025")
 CAL_SCENARIOS = ("sanriku2026", "shingu2025")
-FORBIDDEN = ("heldout", "kamchatka2025", "ho2")  # HO-1 and HO-2 test material
+FORBIDDEN = ("heldout", "kamchatka2025", "ho2", "ho3")  # HO-1 and HO-2 frozen material; HO-3 test material
 FACTS_V3B1 = SCENARIO_DIR / "v3b1_facts.json"
 MODELS = ("v3b-0", "v3b-1")
 G1_EQUALS_G2 = True  # [A] advisory-level order receipt (within the order area) equals the warning's

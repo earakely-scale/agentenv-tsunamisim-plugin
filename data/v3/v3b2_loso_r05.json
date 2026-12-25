@@ -1,0 +1,1245 @@
+{
+ "tau_points": {
+  "S1": 4.9,
+  "S2": 11.94,
+  "S3": 0.0,
+  "S4": 4.0
+ },
+ "candidates": {
+  "C0": {
+   "cells": [
+    {
+     "survey": "sanriku2026",
+     "stat": "S1",
+     "pred": 26.826667,
+     "obs": 26.077586,
+     "n": 464,
+     "se": 2.038275,
+     "bar": 7.0,
+     "err": 0.74908,
+     "within": true,
+     "pred_sd": 2.798647,
+     "log_score": -1.983895
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S2",
+     "pred": 70.921197,
+     "obs": 70.247934,
+     "n": 121.0,
+     "se": 4.156068,
+     "bar": 10.0,
+     "err": 0.673263,
+     "within": true,
+     "pred_sd": 5.627619,
+     "log_score": -2.653781
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S3",
+     "pred": 62.390934,
+     "obs": 64.193637,
+     "n": 90.0,
+     "se": 5.053646,
+     "bar": 10.0,
+     "err": -1.802703,
+     "within": true,
+     "pred_sd": 7.221057,
+     "log_score": -2.927101
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S4",
+     "pred": 54.028153,
+     "obs": 51.0,
+     "n": 85.0,
+     "se": 5.422177,
+     "bar": 10.0,
+     "err": 3.028153,
+     "within": true,
+     "pred_sd": 7.115667,
+     "log_score": -2.971789
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S1",
+     "pred": 26.763333,
+     "obs": 34.337349,
+     "n": 332.0,
+     "se": 2.605995,
+     "bar": 7.0,
+     "err": -7.574016,
+     "within": false,
+     "pred_sd": 3.082243,
+     "log_score": -5.063774
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S2",
+     "pred": 70.907001,
+     "obs": 78.070175,
+     "n": 114.0,
+     "se": 3.875321,
+     "bar": 10.0,
+     "err": -7.163175,
+     "within": true,
+     "pred_sd": 5.72067,
+     "log_score": -3.446973
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S3",
+     "pred": 64.662281,
+     "obs": 54.945055,
+     "n": 91.0,
+     "se": 5.215727,
+     "bar": 10.0,
+     "err": 9.717226,
+     "within": true,
+     "pred_sd": 7.106277,
+     "log_score": -3.814828
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S4",
+     "pred": 39.1754,
+     "obs": 38.596491,
+     "n": 114.0,
+     "se": 4.559509,
+     "bar": 10.0,
+     "err": 0.578909,
+     "within": true,
+     "pred_sd": 6.437672,
+     "log_score": -2.785149
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S1",
+     "pred": 26.91111,
+     "obs": 23.534884,
+     "n": 4300.0,
+     "se": 0.646924,
+     "bar": 7.0,
+     "err": 3.376226,
+     "within": true,
+     "pred_sd": 2.016536,
+     "log_score": -3.021911
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S2",
+     "pred": 54.642092,
+     "obs": 55.335968,
+     "n": 1012.0,
+     "se": 1.562761,
+     "bar": 10.0,
+     "err": -0.693876,
+     "within": true,
+     "pred_sd": 4.475123,
+     "log_score": -2.429493
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S3",
+     "pred": 76.324033,
+     "obs": 61.989796,
+     "n": 784.0,
+     "se": 1.733613,
+     "bar": 10.0,
+     "err": 14.334237,
+     "within": false,
+     "pred_sd": 4.731087,
+     "log_score": -7.062931
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S4",
+     "pred": 9.000363,
+     "obs": 31.225296,
+     "n": 1012.0,
+     "se": 1.456724,
+     "bar": 10.0,
+     "err": -22.224933,
+     "within": false,
+     "pred_sd": 2.805338,
+     "log_score": -33.332464
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S1",
+     "pred": 26.953333,
+     "obs": 30.864198,
+     "n": 81.0,
+     "se": 5.132589,
+     "bar": 7.0,
+     "err": -3.910864,
+     "within": true,
+     "pred_sd": 5.283879,
+     "log_score": -2.85751
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S2",
+     "pred": 52.485837,
+     "obs": 55.0,
+     "n": 20.0,
+     "se": 11.124298,
+     "bar": 10.0,
+     "err": -2.514163,
+     "within": true,
+     "pred_sd": 11.932213,
+     "log_score": -3.420378
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S4",
+     "pred": 6.438693,
+     "obs": 3.225806,
+     "n": 31.0,
+     "se": 3.173351,
+     "bar": 10.0,
+     "err": 3.212886,
+     "within": true,
+     "pred_sd": 4.962446,
+     "log_score": -2.730427
+    }
+   ],
+   "score_seen": {
+    "S": 9.863061,
+    "within": 5,
+    "cells": 8
+   },
+   "log_score_seen": -7.61969,
+   "kamchatka_s1_by_prefecture": [
+    26.93,
+    26.79,
+    27.06,
+    26.71
+   ],
+   "aomori_departure_cdf": [
+    0.009092,
+    0.093536,
+    0.294184,
+    0.543779,
+    0.999626
+   ]
+  },
+  "C1": {
+   "cells": [
+    {
+     "survey": "sanriku2026",
+     "stat": "S1",
+     "pred": 24.8867,
+     "obs": 26.077586,
+     "n": 464,
+     "se": 2.038275,
+     "bar": 7.0,
+     "err": -1.190886,
+     "within": true,
+     "pred_sd": 2.10365,
+     "log_score": -1.82285
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S2",
+     "pred": 75.9325,
+     "obs": 70.247934,
+     "n": 121.0,
+     "se": 4.156068,
+     "bar": 10.0,
+     "err": 5.684566,
+     "within": true,
+     "pred_sd": 4.086323,
+     "log_score": -3.294192
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S3",
+     "pred": 43.8834,
+     "obs": 64.193637,
+     "n": 90.0,
+     "se": 5.053646,
+     "bar": 10.0,
+     "err": -20.310237,
+     "within": false,
+     "pred_sd": 5.493311,
+     "log_score": -9.457361
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S4",
+     "pred": 68.7952,
+     "obs": 51.0,
+     "n": 85.0,
+     "se": 5.422177,
+     "bar": 10.0,
+     "err": 17.7952,
+     "within": false,
+     "pred_sd": 5.206842,
+     "log_score": -8.409101
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S1",
+     "pred": 23.4133,
+     "obs": 34.337349,
+     "n": 332.0,
+     "se": 2.605995,
+     "bar": 7.0,
+     "err": -10.924049,
+     "within": false,
+     "pred_sd": 2.402322,
+     "log_score": -12.134291
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S2",
+     "pred": 76.4668,
+     "obs": 78.070175,
+     "n": 114.0,
+     "se": 3.875321,
+     "bar": 10.0,
+     "err": -1.603375,
+     "within": true,
+     "pred_sd": 4.164839,
+     "log_score": -2.41972
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S3",
+     "pred": 43.1106,
+     "obs": 54.945055,
+     "n": 91.0,
+     "se": 5.215727,
+     "bar": 10.0,
+     "err": -11.834455,
+     "within": false,
+     "pred_sd": 5.455003,
+     "log_score": -4.968768
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S4",
+     "pred": 60.2608,
+     "obs": 38.596491,
+     "n": 114.0,
+     "se": 4.559509,
+     "bar": 10.0,
+     "err": 21.664309,
+     "within": false,
+     "pred_sd": 4.809288,
+     "log_score": -12.635562
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S1",
+     "pred": 29.9358,
+     "obs": 23.534884,
+     "n": 4300.0,
+     "se": 0.646924,
+     "bar": 7.0,
+     "err": 6.400916,
+     "within": true,
+     "pred_sd": 1.69687,
+     "log_score": -8.562433
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S2",
+     "pred": 51.6856,
+     "obs": 55.335968,
+     "n": 1012.0,
+     "se": 1.562761,
+     "bar": 10.0,
+     "err": -3.650368,
+     "within": true,
+     "pred_sd": 3.501475,
+     "log_score": -2.71555
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S3",
+     "pred": 70.758,
+     "obs": 61.989796,
+     "n": 784.0,
+     "se": 1.733613,
+     "bar": 10.0,
+     "err": 8.768204,
+     "within": true,
+     "pred_sd": 3.751091,
+     "log_score": -4.972956
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S4",
+     "pred": 7.1709,
+     "obs": 31.225296,
+     "n": 1012.0,
+     "se": 1.456724,
+     "bar": 10.0,
+     "err": -24.054396,
+     "within": false,
+     "pred_sd": 1.884671,
+     "log_score": -83.00209
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S1",
+     "pred": 24.86,
+     "obs": 30.864198,
+     "n": 81.0,
+     "se": 5.132589,
+     "bar": 7.0,
+     "err": -6.004198,
+     "within": true,
+     "pred_sd": 4.840253,
+     "log_score": -3.265291
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S2",
+     "pred": 65.0798,
+     "obs": 55.0,
+     "n": 20.0,
+     "se": 11.124298,
+     "bar": 10.0,
+     "err": 10.0798,
+     "within": false,
+     "pred_sd": 10.744879,
+     "log_score": -3.733386
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S4",
+     "pred": 23.4164,
+     "obs": 3.225806,
+     "n": 31.0,
+     "se": 3.173351,
+     "bar": 10.0,
+     "err": 20.190594,
+     "within": false,
+     "pred_sd": 7.702573,
+     "log_score": -6.396045
+    }
+   ],
+   "score_all": {
+    "S": 29.551624,
+    "within": 7,
+    "cells": 15
+   },
+   "score_seen": {
+    "S": 16.079443,
+    "within": 4,
+    "cells": 8
+   },
+   "log_score_all": -11.185973,
+   "log_score_seen": -16.426421,
+   "kamchatka_s1_by_prefecture": [
+    29.88,
+    30.03,
+    30.1,
+    29.69
+   ],
+   "aomori_departure_cdf": [
+    0.014664,
+    0.134254,
+    0.357346,
+    0.592397,
+    0.999573
+   ],
+   "fits": {
+    "sanriku2026": {
+     "participation": {
+      "q_order": 0.316411,
+      "nll": 2616.143004,
+      "s1_fit": {
+       "seen_aomori2025": [
+        0.2473
+       ],
+       "seen_kamchatka_cao2025": [
+        0.2488,
+        0.2438,
+        0.2444,
+        0.2475
+       ],
+       "shingu2025": [
+        0.249
+       ]
+      }
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.947159,
+       "tau2": 0.0
+      },
+      "order": {
+       "p": 0.623197,
+       "tau2": 0.0
+      }
+     },
+     "mode_queue": {
+      "nll": 2487.967503,
+      "nfev": 610,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.04154,
+       "dist_sigma": 0.99123,
+       "mode_a": 1.218448,
+       "mode_b": 0.632641,
+       "t_clear_min": 720.803093,
+       "sigma_link": 0.584542
+      }
+     },
+     "wall_s": 192.4
+    },
+    "seen_aomori2025": {
+     "participation": {
+      "q_order": 0.300655,
+      "nll": 2661.856747,
+      "s1_fit": {
+       "sanriku2026": [
+        0.233
+       ],
+       "seen_kamchatka_cao2025": [
+        0.2338,
+        0.2294,
+        0.2299,
+        0.2331
+       ],
+       "shingu2025": [
+        0.234
+       ]
+      }
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.939828,
+       "tau2": 0.0
+      },
+      "order": {
+       "p": 0.614939,
+       "tau2": 0.0
+      }
+     },
+     "mode_queue": {
+      "nll": 2464.903573,
+      "nfev": 1571,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.049246,
+       "dist_sigma": 0.987751,
+       "mode_a": 1.237781,
+       "mode_b": 0.605062,
+       "t_clear_min": 736.739869,
+       "sigma_link": 0.49979
+      }
+     },
+     "wall_s": 452.6
+    },
+    "seen_kamchatka_cao2025": {
+     "participation": {
+      "q_order": 0.406798,
+      "nll": 533.114477,
+      "s1_fit": {
+       "sanriku2026": [
+        0.2968
+       ],
+       "seen_aomori2025": [
+        0.2962
+       ],
+       "shingu2025": [
+        0.2982
+       ]
+      }
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.866261,
+       "tau2": 0.0
+      },
+      "order": {
+       "p": 0.605662,
+       "tau2": 0.0
+      }
+     },
+     "mode_queue": {
+      "nll": 530.957135,
+      "nfev": 1196,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.054466,
+       "dist_sigma": 0.990827,
+       "mode_a": 1.01044,
+       "mode_b": 0.551028,
+       "t_clear_min": 378.620739,
+       "sigma_link": 0.371332
+      }
+     },
+     "wall_s": 170.8
+    },
+    "shingu2025": {
+     "participation": {
+      "q_order": 0.319046,
+      "nll": 2832.126355,
+      "s1_fit": {
+       "sanriku2026": [
+        0.247
+       ],
+       "seen_aomori2025": [
+        0.2464
+       ],
+       "seen_kamchatka_cao2025": [
+        0.2479,
+        0.2437,
+        0.244,
+        0.2465
+       ]
+      }
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.934493,
+       "tau2": 0.0
+      },
+      "order": {
+       "p": 0.617963,
+       "tau2": 0.0
+      }
+     },
+     "mode_queue": {
+      "nll": 2719.470628,
+      "nfev": 1067,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.052034,
+       "dist_sigma": 0.990546,
+       "mode_a": 1.195931,
+       "mode_b": 0.617909,
+       "t_clear_min": 732.160222,
+       "sigma_link": 0.767792
+      }
+     },
+     "wall_s": 315.7
+    }
+   }
+  }
+ },
+ "comparisons": {
+  "C1 vs C0 (Aomori, Kamchatka folds)": {
+   "D": -6.216382,
+   "z": 1.038195,
+   "clear": false
+  }
+ },
+ "note": "C0 is in sample on sanriku2026 and shingu2025 (v3b-1 was fitted to them)",
+ "winners": [],
+ "kept": "C0",
+ "pass_probability": {
+  "shares_for_new_se": {
+   "S1": 0.28,
+   "S2": 0.6581,
+   "S3": 0.6151,
+   "S4": 0.337
+  },
+  "C0": {
+   "150": {
+    "rows": {
+     "S1": {
+      "bias": -2.1,
+      "tau": 5.14,
+      "se_new": 3.67,
+      "p_within": 0.707
+     },
+     "S2": {
+      "bias": -3.93,
+      "tau": 1.32,
+      "se_new": 7.32,
+      "p_within": 0.762
+     },
+     "S3": {
+      "bias": 12.03,
+      "tau": 0.0,
+      "se_new": 8.53,
+      "p_within": 0.401
+     },
+     "S4": {
+      "bias": -10.82,
+      "tau": 10.89,
+      "se_new": 7.29,
+      "p_within": 0.419
+     }
+    },
+    "p_all": 0.091
+   },
+   "332": {
+    "rows": {
+     "S1": {
+      "bias": -2.1,
+      "tau": 5.14,
+      "se_new": 2.46,
+      "p_within": 0.75
+     },
+     "S2": {
+      "bias": -3.93,
+      "tau": 1.32,
+      "se_new": 4.92,
+      "p_within": 0.88
+     },
+     "S3": {
+      "bias": 12.03,
+      "tau": 0.0,
+      "se_new": 5.73,
+      "p_within": 0.362
+     },
+     "S4": {
+      "bias": -10.82,
+      "tau": 10.89,
+      "se_new": 4.9,
+      "p_within": 0.432
+     }
+    },
+    "p_all": 0.103
+   },
+   "1000": {
+    "rows": {
+     "S1": {
+      "bias": -2.1,
+      "tau": 5.14,
+      "se_new": 1.42,
+      "p_within": 0.777
+     },
+     "S2": {
+      "bias": -3.93,
+      "tau": 1.32,
+      "se_new": 2.83,
+      "p_within": 0.974
+     },
+     "S3": {
+      "bias": 12.03,
+      "tau": 0.0,
+      "se_new": 3.3,
+      "p_within": 0.27
+     },
+     "S4": {
+      "bias": -10.82,
+      "tau": 10.89,
+      "se_new": 2.82,
+      "p_within": 0.439
+     }
+    },
+    "p_all": 0.09
+   },
+   "4300": {
+    "rows": {
+     "S1": {
+      "bias": -2.1,
+      "tau": 5.14,
+      "se_new": 0.68,
+      "p_within": 0.788
+     },
+     "S2": {
+      "bias": -3.93,
+      "tau": 1.32,
+      "se_new": 1.37,
+      "p_within": 0.999
+     },
+     "S3": {
+      "bias": 12.03,
+      "tau": 0.0,
+      "se_new": 1.59,
+      "p_within": 0.102
+     },
+     "S4": {
+      "bias": -10.82,
+      "tau": 10.89,
+      "se_new": 1.36,
+      "p_within": 0.441
+     }
+    },
+    "p_all": 0.035
+   },
+   "folds_all_within": {
+    "seen_aomori2025": false,
+    "seen_kamchatka_cao2025": false
+   }
+  },
+  "C1": {
+   "150": {
+    "rows": {
+     "S1": {
+      "bias": -2.93,
+      "tau": 5.61,
+      "se_new": 3.67,
+      "p_within": 0.659
+     },
+     "S2": {
+      "bias": 2.63,
+      "tau": 0.0,
+      "se_new": 7.32,
+      "p_within": 0.801
+     },
+     "S3": {
+      "bias": -7.79,
+      "tau": 11.42,
+      "se_new": 8.53,
+      "p_within": 0.456
+     },
+     "S4": {
+      "bias": 8.9,
+      "tau": 18.66,
+      "se_new": 7.29,
+      "p_within": 0.349
+     }
+    },
+    "p_all": 0.084
+   },
+   "332": {
+    "rows": {
+     "S1": {
+      "bias": -2.93,
+      "tau": 5.61,
+      "se_new": 2.46,
+      "p_within": 0.694
+     },
+     "S2": {
+      "bias": 2.63,
+      "tau": 0.0,
+      "se_new": 4.92,
+      "p_within": 0.928
+     },
+     "S3": {
+      "bias": -7.79,
+      "tau": 11.42,
+      "se_new": 5.73,
+      "p_within": 0.487
+     },
+     "S4": {
+      "bias": 8.9,
+      "tau": 18.66,
+      "se_new": 4.9,
+      "p_within": 0.359
+     }
+    },
+    "p_all": 0.113
+   },
+   "1000": {
+    "rows": {
+     "S1": {
+      "bias": -2.93,
+      "tau": 5.61,
+      "se_new": 1.42,
+      "p_within": 0.716
+     },
+     "S2": {
+      "bias": 2.63,
+      "tau": 0.0,
+      "se_new": 2.83,
+      "p_within": 0.995
+     },
+     "S3": {
+      "bias": -7.79,
+      "tau": 11.42,
+      "se_new": 3.3,
+      "p_within": 0.506
+     },
+     "S4": {
+      "bias": 8.9,
+      "tau": 18.66,
+      "se_new": 2.82,
+      "p_within": 0.365
+     }
+    },
+    "p_all": 0.132
+   },
+   "4300": {
+    "rows": {
+     "S1": {
+      "bias": -2.93,
+      "tau": 5.61,
+      "se_new": 0.68,
+      "p_within": 0.725
+     },
+     "S2": {
+      "bias": 2.63,
+      "tau": 0.0,
+      "se_new": 1.37,
+      "p_within": 1.0
+     },
+     "S3": {
+      "bias": -7.79,
+      "tau": 11.42,
+      "se_new": 1.59,
+      "p_within": 0.514
+     },
+     "S4": {
+      "bias": 8.9,
+      "tau": 18.66,
+      "se_new": 1.36,
+      "p_within": 0.367
+     }
+    },
+    "p_all": 0.137
+   },
+   "folds_all_within": {
+    "sanriku2026": false,
+    "seen_aomori2025": false,
+    "seen_kamchatka_cao2025": false,
+    "shingu2025": false
+   }
+  },
+  "ceiling_right_on_average": {
+   "150": {
+    "rows": {
+     "S1": {
+      "bias": 0.0,
+      "tau": 4.9,
+      "se_new": 3.67,
+      "p_within": 0.748
+     },
+     "S2": {
+      "bias": 0.0,
+      "tau": 11.94,
+      "se_new": 7.32,
+      "p_within": 0.525
+     },
+     "S3": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 8.53,
+      "p_within": 0.759
+     },
+     "S4": {
+      "bias": 0.0,
+      "tau": 4.0,
+      "se_new": 7.29,
+      "p_within": 0.771
+     }
+    },
+    "p_all": 0.229
+   },
+   "332": {
+    "rows": {
+     "S1": {
+      "bias": 0.0,
+      "tau": 4.9,
+      "se_new": 2.46,
+      "p_within": 0.798
+     },
+     "S2": {
+      "bias": 0.0,
+      "tau": 11.94,
+      "se_new": 4.92,
+      "p_within": 0.561
+     },
+     "S3": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 5.73,
+      "p_within": 0.919
+     },
+     "S4": {
+      "bias": 0.0,
+      "tau": 4.0,
+      "se_new": 4.9,
+      "p_within": 0.886
+     }
+    },
+    "p_all": 0.365
+   },
+   "1000": {
+    "rows": {
+     "S1": {
+      "bias": 0.0,
+      "tau": 4.9,
+      "se_new": 1.42,
+      "p_within": 0.83
+     },
+     "S2": {
+      "bias": 0.0,
+      "tau": 11.94,
+      "se_new": 2.83,
+      "p_within": 0.585
+     },
+     "S3": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 3.3,
+      "p_within": 0.998
+     },
+     "S4": {
+      "bias": 0.0,
+      "tau": 4.0,
+      "se_new": 2.82,
+      "p_within": 0.959
+     }
+    },
+    "p_all": 0.464
+   },
+   "4300": {
+    "rows": {
+     "S1": {
+      "bias": 0.0,
+      "tau": 4.9,
+      "se_new": 0.68,
+      "p_within": 0.843
+     },
+     "S2": {
+      "bias": 0.0,
+      "tau": 11.94,
+      "se_new": 1.37,
+      "p_within": 0.594
+     },
+     "S3": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 1.59,
+      "p_within": 1.0
+     },
+     "S4": {
+      "bias": 0.0,
+      "tau": 4.0,
+      "se_new": 1.36,
+      "p_within": 0.982
+     }
+    },
+    "p_all": 0.492
+   }
+  },
+  "ceiling_if_covariates_explain_S2": {
+   "150": {
+    "rows": {
+     "S1": {
+      "bias": 0.0,
+      "tau": 4.9,
+      "se_new": 3.67,
+      "p_within": 0.748
+     },
+     "S2": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 7.32,
+      "p_within": 0.828
+     },
+     "S3": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 8.53,
+      "p_within": 0.759
+     },
+     "S4": {
+      "bias": 0.0,
+      "tau": 4.0,
+      "se_new": 7.29,
+      "p_within": 0.771
+     }
+    },
+    "p_all": 0.362
+   },
+   "332": {
+    "rows": {
+     "S1": {
+      "bias": 0.0,
+      "tau": 4.9,
+      "se_new": 2.46,
+      "p_within": 0.798
+     },
+     "S2": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 4.92,
+      "p_within": 0.958
+     },
+     "S3": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 5.73,
+      "p_within": 0.919
+     },
+     "S4": {
+      "bias": 0.0,
+      "tau": 4.0,
+      "se_new": 4.9,
+      "p_within": 0.886
+     }
+    },
+    "p_all": 0.623
+   },
+   "1000": {
+    "rows": {
+     "S1": {
+      "bias": 0.0,
+      "tau": 4.9,
+      "se_new": 1.42,
+      "p_within": 0.83
+     },
+     "S2": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 2.83,
+      "p_within": 1.0
+     },
+     "S3": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 3.3,
+      "p_within": 0.998
+     },
+     "S4": {
+      "bias": 0.0,
+      "tau": 4.0,
+      "se_new": 2.82,
+      "p_within": 0.959
+     }
+    },
+    "p_all": 0.794
+   },
+   "4300": {
+    "rows": {
+     "S1": {
+      "bias": 0.0,
+      "tau": 4.9,
+      "se_new": 0.68,
+      "p_within": 0.843
+     },
+     "S2": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 1.37,
+      "p_within": 1.0
+     },
+     "S3": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 1.59,
+      "p_within": 1.0
+     },
+     "S4": {
+      "bias": 0.0,
+      "tau": 4.0,
+      "se_new": 1.36,
+      "p_within": 0.982
+     }
+    },
+    "p_all": 0.828
+   }
+  },
+  "sampling_only": {
+   "150": {
+    "rows": {
+     "S1": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 3.67,
+      "p_within": 0.944
+     },
+     "S2": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 7.32,
+      "p_within": 0.828
+     },
+     "S3": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 8.53,
+      "p_within": 0.759
+     },
+     "S4": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 7.29,
+      "p_within": 0.83
+     }
+    },
+    "p_all": 0.492
+   },
+   "332": {
+    "rows": {
+     "S1": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 2.46,
+      "p_within": 0.995
+     },
+     "S2": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 4.92,
+      "p_within": 0.958
+     },
+     "S3": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 5.73,
+      "p_within": 0.919
+     },
+     "S4": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 4.9,
+      "p_within": 0.959
+     }
+    },
+    "p_all": 0.84
+   },
+   "1000": {
+    "rows": {
+     "S1": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 1.42,
+      "p_within": 1.0
+     },
+     "S2": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 2.83,
+      "p_within": 1.0
+     },
+     "S3": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 3.3,
+      "p_within": 0.998
+     },
+     "S4": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 2.82,
+      "p_within": 1.0
+     }
+    },
+    "p_all": 0.997
+   },
+   "4300": {
+    "rows": {
+     "S1": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 0.68,
+      "p_within": 1.0
+     },
+     "S2": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 1.37,
+      "p_within": 1.0
+     },
+     "S3": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 1.59,
+      "p_within": 1.0
+     },
+     "S4": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 1.36,
+      "p_within": 1.0
+     }
+    },
+    "p_all": 1.0
+   }
+  }
+ }
+}

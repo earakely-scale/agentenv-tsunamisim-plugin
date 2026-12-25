@@ -1,0 +1,3281 @@
+{
+ "tau_points": {
+  "S1": 4.9,
+  "S2": 11.94,
+  "S3": 0.0,
+  "S4": 4.0
+ },
+ "candidates": {
+  "C0": {
+   "cells": [
+    {
+     "survey": "sanriku2026",
+     "stat": "S1",
+     "pred": 26.826667,
+     "obs": 26.077586,
+     "n": 464,
+     "se": 2.038275,
+     "bar": 7.0,
+     "err": 0.74908,
+     "within": true,
+     "pred_sd": 2.798647,
+     "log_score": -1.983895
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S2",
+     "pred": 70.921197,
+     "obs": 70.247934,
+     "n": 121.0,
+     "se": 4.156068,
+     "bar": 10.0,
+     "err": 0.673263,
+     "within": true,
+     "pred_sd": 5.627619,
+     "log_score": -2.653781
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S3",
+     "pred": 62.390934,
+     "obs": 64.193637,
+     "n": 90.0,
+     "se": 5.053646,
+     "bar": 10.0,
+     "err": -1.802703,
+     "within": true,
+     "pred_sd": 7.221057,
+     "log_score": -2.927101
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S4",
+     "pred": 54.028153,
+     "obs": 51.0,
+     "n": 85.0,
+     "se": 5.422177,
+     "bar": 10.0,
+     "err": 3.028153,
+     "within": true,
+     "pred_sd": 7.115667,
+     "log_score": -2.971789
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S1",
+     "pred": 26.763333,
+     "obs": 34.337349,
+     "n": 332.0,
+     "se": 2.605995,
+     "bar": 7.0,
+     "err": -7.574016,
+     "within": false,
+     "pred_sd": 3.082243,
+     "log_score": -5.063774
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S2",
+     "pred": 70.907001,
+     "obs": 78.070175,
+     "n": 114.0,
+     "se": 3.875321,
+     "bar": 10.0,
+     "err": -7.163175,
+     "within": true,
+     "pred_sd": 5.72067,
+     "log_score": -3.446973
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S3",
+     "pred": 64.662281,
+     "obs": 54.945055,
+     "n": 91.0,
+     "se": 5.215727,
+     "bar": 10.0,
+     "err": 9.717226,
+     "within": true,
+     "pred_sd": 7.106277,
+     "log_score": -3.814828
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S4",
+     "pred": 39.1754,
+     "obs": 38.596491,
+     "n": 114.0,
+     "se": 4.559509,
+     "bar": 10.0,
+     "err": 0.578909,
+     "within": true,
+     "pred_sd": 6.437672,
+     "log_score": -2.785149
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S1",
+     "pred": 26.91111,
+     "obs": 23.534884,
+     "n": 4300.0,
+     "se": 0.646924,
+     "bar": 7.0,
+     "err": 3.376226,
+     "within": true,
+     "pred_sd": 2.016536,
+     "log_score": -3.021911
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S2",
+     "pred": 54.642092,
+     "obs": 55.335968,
+     "n": 1012.0,
+     "se": 1.562761,
+     "bar": 10.0,
+     "err": -0.693876,
+     "within": true,
+     "pred_sd": 4.475123,
+     "log_score": -2.429493
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S3",
+     "pred": 76.324033,
+     "obs": 61.989796,
+     "n": 784.0,
+     "se": 1.733613,
+     "bar": 10.0,
+     "err": 14.334237,
+     "within": false,
+     "pred_sd": 4.731087,
+     "log_score": -7.062931
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S4",
+     "pred": 9.000363,
+     "obs": 31.225296,
+     "n": 1012.0,
+     "se": 1.456724,
+     "bar": 10.0,
+     "err": -22.224933,
+     "within": false,
+     "pred_sd": 2.805338,
+     "log_score": -33.332464
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S1",
+     "pred": 26.953333,
+     "obs": 30.864198,
+     "n": 81.0,
+     "se": 5.132589,
+     "bar": 7.0,
+     "err": -3.910864,
+     "within": true,
+     "pred_sd": 5.283879,
+     "log_score": -2.85751
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S2",
+     "pred": 52.485837,
+     "obs": 55.0,
+     "n": 20.0,
+     "se": 11.124298,
+     "bar": 10.0,
+     "err": -2.514163,
+     "within": true,
+     "pred_sd": 11.932213,
+     "log_score": -3.420378
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S4",
+     "pred": 6.438693,
+     "obs": 3.225806,
+     "n": 31.0,
+     "se": 3.173351,
+     "bar": 10.0,
+     "err": 3.212886,
+     "within": true,
+     "pred_sd": 4.962446,
+     "log_score": -2.730427
+    }
+   ],
+   "score_seen": {
+    "S": 9.863061,
+    "within": 5,
+    "cells": 8
+   },
+   "log_score_seen": -7.61969,
+   "kamchatka_s1_by_prefecture": [
+    26.93,
+    26.79,
+    27.06,
+    26.71
+   ],
+   "aomori_departure_cdf": [
+    0.009092,
+    0.093536,
+    0.294184,
+    0.543779,
+    0.999626
+   ]
+  },
+  "C1": {
+   "cells": [
+    {
+     "survey": "sanriku2026",
+     "stat": "S1",
+     "pred": 24.3267,
+     "obs": 26.077586,
+     "n": 464,
+     "se": 2.038275,
+     "bar": 7.0,
+     "err": -1.750886,
+     "within": true,
+     "pred_sd": 2.087586,
+     "log_score": -2.006667
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S2",
+     "pred": 76.0699,
+     "obs": 70.247934,
+     "n": 121.0,
+     "se": 4.156068,
+     "bar": 10.0,
+     "err": 5.821966,
+     "within": true,
+     "pred_sd": 4.078327,
+     "log_score": -3.343558
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S3",
+     "pred": 45.2048,
+     "obs": 64.193637,
+     "n": 90.0,
+     "se": 5.053646,
+     "bar": 10.0,
+     "err": -18.988837,
+     "within": false,
+     "pred_sd": 5.50937,
+     "log_score": -8.565067
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S4",
+     "pred": 67.2489,
+     "obs": 51.0,
+     "n": 85.0,
+     "se": 5.422177,
+     "bar": 10.0,
+     "err": 16.2489,
+     "within": false,
+     "pred_sd": 5.274001,
+     "log_score": -7.327835
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S1",
+     "pred": 23.3667,
+     "obs": 34.337349,
+     "n": 332.0,
+     "se": 2.605995,
+     "bar": 7.0,
+     "err": -10.970649,
+     "within": false,
+     "pred_sd": 2.40066,
+     "log_score": -12.236436
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S2",
+     "pred": 76.4933,
+     "obs": 78.070175,
+     "n": 114.0,
+     "se": 3.875321,
+     "bar": 10.0,
+     "err": -1.576875,
+     "within": true,
+     "pred_sd": 4.163214,
+     "log_score": -2.416957
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S3",
+     "pred": 47.4251,
+     "obs": 54.945055,
+     "n": 91.0,
+     "se": 5.215727,
+     "bar": 10.0,
+     "err": -7.519955,
+     "within": true,
+     "pred_sd": 5.500227,
+     "log_score": -3.558357
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S4",
+     "pred": 55.1969,
+     "obs": 38.596491,
+     "n": 114.0,
+     "se": 4.559509,
+     "bar": 10.0,
+     "err": 16.600409,
+     "within": false,
+     "pred_sd": 4.887257,
+     "log_score": -8.274259
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S1",
+     "pred": 30.0335,
+     "obs": 23.534884,
+     "n": 4300.0,
+     "se": 0.646924,
+     "bar": 7.0,
+     "err": 6.498616,
+     "within": true,
+     "pred_sd": 1.698451,
+     "log_score": -8.768563
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S2",
+     "pred": 51.0055,
+     "obs": 55.335968,
+     "n": 1012.0,
+     "se": 1.562761,
+     "bar": 10.0,
+     "err": -4.330468,
+     "within": true,
+     "pred_sd": 3.502758,
+     "log_score": -2.936711
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S3",
+     "pred": 69.7072,
+     "obs": 61.989796,
+     "n": 784.0,
+     "se": 1.733613,
+     "bar": 10.0,
+     "err": 7.717404,
+     "within": true,
+     "pred_sd": 3.789439,
+     "log_score": -4.324937
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S4",
+     "pred": 8.237,
+     "obs": 31.225296,
+     "n": 1012.0,
+     "se": 1.456724,
+     "bar": 10.0,
+     "err": -22.988296,
+     "within": false,
+     "pred_sd": 2.008283,
+     "log_score": -67.130151
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S1",
+     "pred": 24.3333,
+     "obs": 30.864198,
+     "n": 81.0,
+     "se": 5.132589,
+     "bar": 7.0,
+     "err": -6.530898,
+     "within": true,
+     "pred_sd": 4.805458,
+     "log_score": -3.412211
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S2",
+     "pred": 66.4312,
+     "obs": 55.0,
+     "n": 20.0,
+     "se": 11.124298,
+     "bar": 10.0,
+     "err": 11.4312,
+     "within": false,
+     "pred_sd": 10.643735,
+     "log_score": -3.860631
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S4",
+     "pred": 29.9191,
+     "obs": 3.225806,
+     "n": 31.0,
+     "se": 3.173351,
+     "bar": 10.0,
+     "err": 26.693294,
+     "within": false,
+     "pred_sd": 8.328791,
+     "log_score": -8.174484
+    }
+   ],
+   "score_all": {
+    "S": 28.681981,
+    "within": 8,
+    "cells": 15
+   },
+   "score_seen": {
+    "S": 12.731934,
+    "within": 5,
+    "cells": 8
+   },
+   "log_score_all": -9.755788,
+   "log_score_seen": -13.705796,
+   "kamchatka_s1_by_prefecture": [
+    29.94,
+    30.02,
+    30.03,
+    30.18
+   ],
+   "aomori_departure_cdf": [
+    0.010128,
+    0.094864,
+    0.286733,
+    0.538231,
+    0.999715
+   ],
+   "fits": {
+    "sanriku2026": {
+     "participation": {
+      "q_order": 0.337376,
+      "nll": 2616.340246,
+      "s1_fit": {
+       "seen_aomori2025": [
+        0.2425
+       ],
+       "seen_kamchatka_cao2025": [
+        0.2438,
+        0.2388,
+        0.2401,
+        0.2417
+       ],
+       "shingu2025": [
+        0.2442
+       ]
+      }
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.947159,
+       "tau2": 0.0
+      },
+      "order": {
+       "p": 0.623197,
+       "tau2": 0.0
+      }
+     },
+     "mode_queue": {
+      "nll": 2489.087793,
+      "nfev": 1594,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.039765,
+       "dist_sigma": 0.987363,
+       "mode_a": 1.225335,
+       "mode_b": 0.618016,
+       "t_clear_min": 698.773448,
+       "sigma_link": 0.571233
+      }
+     },
+     "wall_s": 478.9
+    },
+    "seen_aomori2025": {
+     "participation": {
+      "q_order": 0.327746,
+      "nll": 2661.920472,
+      "s1_fit": {
+       "sanriku2026": [
+        0.2329
+       ],
+       "seen_kamchatka_cao2025": [
+        0.2337,
+        0.2299,
+        0.2306,
+        0.2316
+       ],
+       "shingu2025": [
+        0.234
+       ]
+      }
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.939828,
+       "tau2": 0.0
+      },
+      "order": {
+       "p": 0.614939,
+       "tau2": 0.0
+      }
+     },
+     "mode_queue": {
+      "nll": 2463.355913,
+      "nfev": 1086,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.040294,
+       "dist_sigma": 0.988064,
+       "mode_a": 1.247056,
+       "mode_b": 0.608446,
+       "t_clear_min": 702.644012,
+       "sigma_link": 0.556629
+      }
+     },
+     "wall_s": 333.9
+    },
+    "seen_kamchatka_cao2025": {
+     "participation": {
+      "q_order": 0.441377,
+      "nll": 533.110337,
+      "s1_fit": {
+       "sanriku2026": [
+        0.2965
+       ],
+       "seen_aomori2025": [
+        0.2959
+       ],
+       "shingu2025": [
+        0.2982
+       ]
+      }
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.866261,
+       "tau2": 0.0
+      },
+      "order": {
+       "p": 0.605662,
+       "tau2": 0.0
+      }
+     },
+     "mode_queue": {
+      "nll": 532.51181,
+      "nfev": 683,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.055652,
+       "dist_sigma": 0.992399,
+       "mode_a": 0.974143,
+       "mode_b": 0.491797,
+       "t_clear_min": 357.8681,
+       "sigma_link": 0.278678
+      }
+     },
+     "wall_s": 100.1
+    },
+    "shingu2025": {
+     "participation": {
+      "q_order": 0.339439,
+      "nll": 2832.651427,
+      "s1_fit": {
+       "sanriku2026": [
+        0.242
+       ],
+       "seen_aomori2025": [
+        0.2414
+       ],
+       "seen_kamchatka_cao2025": [
+        0.2428,
+        0.2383,
+        0.2395,
+        0.2407
+       ]
+      }
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.934493,
+       "tau2": 0.0
+      },
+      "order": {
+       "p": 0.617963,
+       "tau2": 0.0
+      }
+     },
+     "mode_queue": {
+      "nll": 2715.622604,
+      "nfev": 966,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.03338,
+       "dist_sigma": 0.987454,
+       "mode_a": 1.236472,
+       "mode_b": 0.568702,
+       "t_clear_min": 686.993253,
+       "sigma_link": 0.63345
+      }
+     },
+     "wall_s": 294.7
+    }
+   }
+  },
+  "C2a": {
+   "cells": [
+    {
+     "survey": "sanriku2026",
+     "stat": "S1",
+     "pred": 34.3633,
+     "obs": 26.077586,
+     "n": 464,
+     "se": 2.038275,
+     "bar": 7.0,
+     "err": 8.285714,
+     "within": false,
+     "pred_sd": 2.310746,
+     "log_score": -8.185244
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S2",
+     "pred": 72.4774,
+     "obs": 70.247934,
+     "n": 121.0,
+     "se": 4.156068,
+     "bar": 10.0,
+     "err": 2.229466,
+     "within": true,
+     "pred_sd": 4.269228,
+     "log_score": -2.506727
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S3",
+     "pred": 43.9798,
+     "obs": 64.193637,
+     "n": 90.0,
+     "se": 5.053646,
+     "bar": 10.0,
+     "err": -20.213837,
+     "within": false,
+     "pred_sd": 5.494616,
+     "log_score": -9.389656
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S4",
+     "pred": 68.1765,
+     "obs": 51.0,
+     "n": 85.0,
+     "se": 5.422177,
+     "bar": 10.0,
+     "err": 17.1765,
+     "within": false,
+     "pred_sd": 5.234509,
+     "log_score": -7.957993
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S1",
+     "pred": 25.6133,
+     "obs": 34.337349,
+     "n": 332.0,
+     "se": 2.605995,
+     "bar": 7.0,
+     "err": -8.724049,
+     "within": false,
+     "pred_sd": 2.476302,
+     "log_score": -8.031524
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S2",
+     "pred": 76.5159,
+     "obs": 78.070175,
+     "n": 114.0,
+     "se": 3.875321,
+     "bar": 10.0,
+     "err": -1.554275,
+     "within": true,
+     "pred_sd": 4.161827,
+     "log_score": -2.414629
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S3",
+     "pred": 46.339,
+     "obs": 54.945055,
+     "n": 91.0,
+     "se": 5.215727,
+     "bar": 10.0,
+     "err": -8.606055,
+     "within": true,
+     "pred_sd": 5.492752,
+     "log_score": -3.849802
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S4",
+     "pred": 56.3659,
+     "obs": 38.596491,
+     "n": 114.0,
+     "se": 4.559509,
+     "bar": 10.0,
+     "err": 17.769409,
+     "within": false,
+     "pred_sd": 4.873883,
+     "log_score": -9.148914
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S1",
+     "pred": 29.5658,
+     "obs": 23.534884,
+     "n": 4300.0,
+     "se": 0.646924,
+     "bar": 7.0,
+     "err": 6.030916,
+     "within": true,
+     "pred_sd": 1.690798,
+     "log_score": -7.805547
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S2",
+     "pred": 51.0725,
+     "obs": 55.335968,
+     "n": 1012.0,
+     "se": 1.562761,
+     "bar": 10.0,
+     "err": -4.263468,
+     "within": true,
+     "pred_sd": 3.50266,
+     "log_score": -2.91326
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S3",
+     "pred": 69.2051,
+     "obs": 61.989796,
+     "n": 784.0,
+     "se": 1.733613,
+     "bar": 10.0,
+     "err": 7.215304,
+     "within": true,
+     "pred_sd": 3.806929,
+     "log_score": -4.051858
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S4",
+     "pred": 9.5273,
+     "obs": 31.225296,
+     "n": 1012.0,
+     "se": 1.456724,
+     "bar": 10.0,
+     "err": -21.697996,
+     "within": false,
+     "pred_sd": 2.14462,
+     "log_score": -52.862885
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S1",
+     "pred": 23.6267,
+     "obs": 30.864198,
+     "n": 81.0,
+     "se": 5.132589,
+     "bar": 7.0,
+     "err": -7.237498,
+     "within": false,
+     "pred_sd": 4.75723,
+     "log_score": -3.635884
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S2",
+     "pred": 62.8301,
+     "obs": 55.0,
+     "n": 20.0,
+     "se": 11.124298,
+     "bar": 10.0,
+     "err": 7.8301,
+     "within": true,
+     "pred_sd": 10.892302,
+     "log_score": -3.565379
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S4",
+     "pred": 28.2593,
+     "obs": 3.225806,
+     "n": 31.0,
+     "se": 3.173351,
+     "bar": 10.0,
+     "err": 25.033494,
+     "within": false,
+     "pred_sd": 8.189764,
+     "log_score": -7.693472
+    }
+   ],
+   "score_all": {
+    "S": 28.064229,
+    "within": 7,
+    "cells": 15
+   },
+   "score_seen": {
+    "S": 11.628257,
+    "within": 5,
+    "cells": 8
+   },
+   "log_score_all": -8.934185,
+   "log_score_seen": -11.384802,
+   "kamchatka_s1_by_prefecture": [
+    29.52,
+    29.5,
+    29.6,
+    29.62
+   ],
+   "aomori_departure_cdf": [
+    0.13899,
+    0.315851,
+    0.470979,
+    0.648621,
+    0.998699
+   ],
+   "fits": {
+    "sanriku2026": {
+     "participation": {
+      "q_order": 0.329138,
+      "nll": 2607.034837,
+      "q_shake": 0.340572,
+      "beta_shake": 0.0,
+      "beta_other": 0.0,
+      "s1_fit": {
+       "seen_aomori2025": [
+        0.3434
+       ],
+       "seen_kamchatka_cao2025": [
+        0.2376,
+        0.2332,
+        0.2335,
+        0.2351
+       ],
+       "shingu2025": [
+        0.2379
+       ]
+      }
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.947159,
+       "tau2": 0.0
+      },
+      "order": {
+       "p": 0.623197,
+       "tau2": 0.0
+      }
+     },
+     "mode_queue": {
+      "nll": 2520.886295,
+      "nfev": 1219,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.07541,
+       "dist_sigma": 0.989248,
+       "mode_a": 1.049991,
+       "mode_b": 0.855772,
+       "t_clear_min": 1072.42168,
+       "sigma_link": 1.297836
+      }
+     },
+     "wall_s": 866.2
+    },
+    "seen_aomori2025": {
+     "participation": {
+      "q_order": 0.336818,
+      "nll": 2661.131238,
+      "q_shake": 0.122356,
+      "beta_shake": 0.0,
+      "beta_other": 0.0,
+      "s1_fit": {
+       "sanriku2026": [
+        0.2553
+       ],
+       "seen_kamchatka_cao2025": [
+        0.2403,
+        0.2363,
+        0.2375,
+        0.2385
+       ],
+       "shingu2025": [
+        0.2407
+       ]
+      }
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.939828,
+       "tau2": 0.0
+      },
+      "order": {
+       "p": 0.614939,
+       "tau2": 0.0
+      }
+     },
+     "mode_queue": {
+      "nll": 2465.161478,
+      "nfev": 618,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.039641,
+       "dist_sigma": 0.987453,
+       "mode_a": 1.259829,
+       "mode_b": 0.651141,
+       "t_clear_min": 682.759243,
+       "sigma_link": 0.52948
+      }
+     },
+     "wall_s": 265.4
+    },
+    "seen_kamchatka_cao2025": {
+     "participation": {
+      "q_order": 0.433904,
+      "nll": 533.118326,
+      "q_shake": 0.038061,
+      "beta_shake": 0.0,
+      "beta_other": 0.0,
+      "s1_fit": {
+       "sanriku2026": [
+        0.2969
+       ],
+       "seen_aomori2025": [
+        0.2965
+       ],
+       "shingu2025": [
+        0.2943
+       ]
+      }
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.866261,
+       "tau2": 0.0
+      },
+      "order": {
+       "p": 0.605662,
+       "tau2": 0.0
+      }
+     },
+     "mode_queue": {
+      "nll": 532.598777,
+      "nfev": 1198,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.056629,
+       "dist_sigma": 0.990706,
+       "mode_a": 0.976365,
+       "mode_b": 0.529269,
+       "t_clear_min": 381.520592,
+       "sigma_link": 0.277231
+      }
+     },
+     "wall_s": 200.5
+    },
+    "shingu2025": {
+     "participation": {
+      "q_order": 0.329139,
+      "nll": 2825.58155,
+      "q_shake": 0.228987,
+      "beta_shake": 0.0,
+      "beta_other": 0.0,
+      "s1_fit": {
+       "sanriku2026": [
+        0.2924
+       ],
+       "seen_aomori2025": [
+        0.2923
+       ],
+       "seen_kamchatka_cao2025": [
+        0.2351,
+        0.2315,
+        0.2314,
+        0.2325
+       ]
+      }
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.934493,
+       "tau2": 0.0
+      },
+      "order": {
+       "p": 0.617963,
+       "tau2": 0.0
+      }
+     },
+     "mode_queue": {
+      "nll": 2743.505753,
+      "nfev": 1067,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.032257,
+       "dist_sigma": 0.98379,
+       "mode_a": 1.149124,
+       "mode_b": 0.681053,
+       "t_clear_min": 848.000424,
+       "sigma_link": 1.037865
+      }
+     },
+     "wall_s": 406.4
+    }
+   }
+  },
+  "C2b": {
+   "cells": [
+    {
+     "survey": "sanriku2026",
+     "stat": "S1",
+     "pred": 34.8633,
+     "obs": 26.077586,
+     "n": 464,
+     "se": 2.038275,
+     "bar": 7.0,
+     "err": 8.785714,
+     "within": false,
+     "pred_sd": 2.318614,
+     "log_score": -8.938961
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S2",
+     "pred": 73.9388,
+     "obs": 70.247934,
+     "n": 121.0,
+     "se": 4.156068,
+     "bar": 10.0,
+     "err": 3.690866,
+     "within": true,
+     "pred_sd": 4.196012,
+     "log_score": -2.739932
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S3",
+     "pred": 41.59,
+     "obs": 64.193637,
+     "n": 90.0,
+     "se": 5.053646,
+     "bar": 10.0,
+     "err": -22.603637,
+     "within": false,
+     "pred_sd": 5.456026,
+     "log_score": -11.197368
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S4",
+     "pred": 71.6826,
+     "obs": 51.0,
+     "n": 85.0,
+     "se": 5.422177,
+     "bar": 10.0,
+     "err": 20.6826,
+     "within": false,
+     "pred_sd": 5.06312,
+     "log_score": -10.884336
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S1",
+     "pred": 26.1033,
+     "obs": 34.337349,
+     "n": 332.0,
+     "se": 2.605995,
+     "bar": 7.0,
+     "err": -8.234049,
+     "within": false,
+     "pred_sd": 2.491629,
+     "log_score": -7.292347
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S2",
+     "pred": 76.1537,
+     "obs": 78.070175,
+     "n": 114.0,
+     "se": 3.875321,
+     "bar": 10.0,
+     "err": -1.916475,
+     "within": true,
+     "pred_sd": 4.183861,
+     "log_score": -2.455084
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S3",
+     "pred": 45.4663,
+     "obs": 54.945055,
+     "n": 91.0,
+     "se": 5.215727,
+     "bar": 10.0,
+     "err": -9.478755,
+     "within": true,
+     "pred_sd": 5.484847,
+     "log_score": -4.114216
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S4",
+     "pred": 56.9368,
+     "obs": 38.596491,
+     "n": 114.0,
+     "se": 4.559509,
+     "bar": 10.0,
+     "err": 18.340309,
+     "within": false,
+     "pred_sd": 4.866352,
+     "log_score": -9.603212
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S1",
+     "pred": 31.3163,
+     "obs": 23.534884,
+     "n": 4300.0,
+     "se": 0.646924,
+     "bar": 7.0,
+     "err": 7.781416,
+     "within": false,
+     "pred_sd": 1.718372,
+     "log_score": -11.713365
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S2",
+     "pred": 50.8554,
+     "obs": 55.335968,
+     "n": 1012.0,
+     "se": 1.562761,
+     "bar": 10.0,
+     "err": -4.480568,
+     "within": true,
+     "pred_sd": 3.502954,
+     "log_score": -2.990572
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S3",
+     "pred": 69.0475,
+     "obs": 61.989796,
+     "n": 784.0,
+     "se": 1.733613,
+     "bar": 10.0,
+     "err": 7.057704,
+     "within": true,
+     "pred_sd": 3.81231,
+     "log_score": -3.970817
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S4",
+     "pred": 9.2329,
+     "obs": 31.225296,
+     "n": 1012.0,
+     "se": 1.456724,
+     "bar": 10.0,
+     "err": -21.992396,
+     "within": false,
+     "pred_sd": 2.114657,
+     "log_score": -55.747656
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S1",
+     "pred": 23.53,
+     "obs": 30.864198,
+     "n": 81.0,
+     "se": 5.132589,
+     "bar": 7.0,
+     "err": -7.334198,
+     "within": false,
+     "pred_sd": 4.75049,
+     "log_score": -3.668973
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S2",
+     "pred": 62.8657,
+     "obs": 55.0,
+     "n": 20.0,
+     "se": 11.124298,
+     "bar": 10.0,
+     "err": 7.8657,
+     "within": true,
+     "pred_sd": 10.890168,
+     "log_score": -3.56764
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S4",
+     "pred": 28.4288,
+     "obs": 3.225806,
+     "n": 31.0,
+     "se": 3.173351,
+     "bar": 10.0,
+     "err": 25.202994,
+     "within": false,
+     "pred_sd": 8.204579,
+     "log_score": -7.741672
+    }
+   ],
+   "score_all": {
+    "S": 31.620591,
+    "within": 6,
+    "cells": 15
+   },
+   "score_seen": {
+    "S": 12.453776,
+    "within": 4,
+    "cells": 8
+   },
+   "log_score_all": -9.775077,
+   "log_score_seen": -12.235909,
+   "kamchatka_s1_by_prefecture": [
+    31.31,
+    31.22,
+    31.31,
+    31.4
+   ],
+   "aomori_departure_cdf": [
+    0.010088,
+    0.098327,
+    0.294854,
+    0.544503,
+    0.999617
+   ],
+   "fits": {
+    "sanriku2026": {
+     "participation": {
+      "q_order": 0.329138,
+      "nll": 2607.034837,
+      "q_shake": 0.0,
+      "beta_shake": 0.607051,
+      "beta_other": 0.0,
+      "s1_fit": {
+       "seen_aomori2025": [
+        0.3434
+       ],
+       "seen_kamchatka_cao2025": [
+        0.2376,
+        0.2332,
+        0.2335,
+        0.2351
+       ],
+       "shingu2025": [
+        0.2379
+       ]
+      }
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.947159,
+       "tau2": 0.0
+      },
+      "order": {
+       "p": 0.623197,
+       "tau2": 0.0
+      }
+     },
+     "mode_queue": {
+      "nll": 2508.540721,
+      "nfev": 705,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.026185,
+       "dist_sigma": 0.992261,
+       "mode_a": 1.141457,
+       "mode_b": 0.736595,
+       "t_clear_min": 826.364226,
+       "sigma_link": 0.870142
+      }
+     },
+     "wall_s": 265.1
+    },
+    "seen_aomori2025": {
+     "participation": {
+      "q_order": 0.327754,
+      "nll": 2660.934168,
+      "q_shake": 0.0,
+      "beta_shake": 0.162353,
+      "beta_other": 0.0,
+      "s1_fit": {
+       "sanriku2026": [
+        0.2608
+       ],
+       "seen_kamchatka_cao2025": [
+        0.2337,
+        0.23,
+        0.2306,
+        0.2316
+       ],
+       "shingu2025": [
+        0.234
+       ]
+      }
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.939828,
+       "tau2": 0.0
+      },
+      "order": {
+       "p": 0.614939,
+       "tau2": 0.0
+      }
+     },
+     "mode_queue": {
+      "nll": 2470.760363,
+      "nfev": 708,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.036818,
+       "dist_sigma": 0.988391,
+       "mode_a": 1.230443,
+       "mode_b": 0.614292,
+       "t_clear_min": 711.729523,
+       "sigma_link": 0.632438
+      }
+     },
+     "wall_s": 267.1
+    },
+    "seen_kamchatka_cao2025": {
+     "participation": {
+      "q_order": 0.459755,
+      "nll": 533.087407,
+      "q_shake": 0.0,
+      "beta_shake": -0.075429,
+      "beta_other": 0.0,
+      "s1_fit": {
+       "sanriku2026": [
+        0.2955
+       ],
+       "seen_aomori2025": [
+        0.2949
+       ],
+       "shingu2025": [
+        0.3086
+       ]
+      }
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.866261,
+       "tau2": 0.0
+      },
+      "order": {
+       "p": 0.605662,
+       "tau2": 0.0
+      }
+     },
+     "mode_queue": {
+      "nll": 532.886139,
+      "nfev": 532,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.053996,
+       "dist_sigma": 0.99133,
+       "mode_a": 0.967649,
+       "mode_b": 0.489668,
+       "t_clear_min": 357.950513,
+       "sigma_link": 0.278204
+      }
+     },
+     "wall_s": 96.1
+    },
+    "shingu2025": {
+     "participation": {
+      "q_order": 0.327756,
+      "nll": 2825.606617,
+      "q_shake": 0.0,
+      "beta_shake": 0.35855,
+      "beta_other": 0.0,
+      "s1_fit": {
+       "sanriku2026": [
+        0.2947
+       ],
+       "seen_aomori2025": [
+        0.2941
+       ],
+       "seen_kamchatka_cao2025": [
+        0.2342,
+        0.2301,
+        0.2304,
+        0.2314
+       ]
+      }
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.934493,
+       "tau2": 0.0
+      },
+      "order": {
+       "p": 0.617963,
+       "tau2": 0.0
+      }
+     },
+     "mode_queue": {
+      "nll": 2736.125934,
+      "nfev": 981,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.038969,
+       "dist_sigma": 0.980171,
+       "mode_a": 1.158825,
+       "mode_b": 0.699067,
+       "t_clear_min": 830.713097,
+       "sigma_link": 0.965273
+      }
+     },
+     "wall_s": 356.5
+    }
+   }
+  },
+  "C3": {
+   "cells": [
+    {
+     "survey": "sanriku2026",
+     "stat": "S1",
+     "pred": 28.2133,
+     "obs": 26.077586,
+     "n": 464,
+     "se": 2.038275,
+     "bar": 7.0,
+     "err": 2.135714,
+     "within": true,
+     "pred_sd": 4.978878,
+     "log_score": -2.616144
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S2",
+     "pred": 76.561,
+     "obs": 70.247934,
+     "n": 121.0,
+     "se": 4.156068,
+     "bar": 10.0,
+     "err": 6.313066,
+     "within": true,
+     "pred_sd": 15.1481,
+     "log_score": -3.723657
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S3",
+     "pred": 44.9256,
+     "obs": 64.193637,
+     "n": 90.0,
+     "se": 5.053646,
+     "bar": 10.0,
+     "err": -19.268037,
+     "within": false,
+     "pred_sd": 6.347148,
+     "log_score": -7.374682
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S4",
+     "pred": 68.0904,
+     "obs": 51.0,
+     "n": 85.0,
+     "se": 5.422177,
+     "bar": 10.0,
+     "err": 17.0904,
+     "within": false,
+     "pred_sd": 6.592812,
+     "log_score": -6.16487
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S1",
+     "pred": 23.9267,
+     "obs": 34.337349,
+     "n": 332.0,
+     "se": 2.605995,
+     "bar": 7.0,
+     "err": -10.410649,
+     "within": false,
+     "pred_sd": 2.420364,
+     "log_score": -11.053337
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S2",
+     "pred": 76.4771,
+     "obs": 78.070175,
+     "n": 114.0,
+     "se": 3.875321,
+     "bar": 10.0,
+     "err": -1.593075,
+     "within": true,
+     "pred_sd": 9.779013,
+     "log_score": -3.212447
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S3",
+     "pred": 47.2197,
+     "obs": 54.945055,
+     "n": 91.0,
+     "se": 5.215727,
+     "bar": 10.0,
+     "err": -7.725355,
+     "within": true,
+     "pred_sd": 5.499013,
+     "log_score": -3.610326
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S4",
+     "pred": 55.7373,
+     "obs": 38.596491,
+     "n": 114.0,
+     "se": 4.559509,
+     "bar": 10.0,
+     "err": 17.140809,
+     "within": false,
+     "pred_sd": 4.881415,
+     "log_score": -8.669488
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S1",
+     "pred": 30.5302,
+     "obs": 23.534884,
+     "n": 4300.0,
+     "se": 0.646924,
+     "bar": 7.0,
+     "err": 6.995316,
+     "within": true,
+     "pred_sd": 3.474067,
+     "log_score": -4.191519
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S2",
+     "pred": 50.9648,
+     "obs": 55.335968,
+     "n": 1012.0,
+     "se": 1.562761,
+     "bar": 10.0,
+     "err": -4.371168,
+     "within": true,
+     "pred_sd": 7.515779,
+     "log_score": -3.105072
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S3",
+     "pred": 69.6386,
+     "obs": 61.989796,
+     "n": 784.0,
+     "se": 1.733613,
+     "bar": 10.0,
+     "err": 7.648804,
+     "within": true,
+     "pred_sd": 5.527749,
+     "log_score": -3.586047
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S4",
+     "pred": 8.2478,
+     "obs": 31.225296,
+     "n": 1012.0,
+     "se": 1.456724,
+     "bar": 10.0,
+     "err": -22.977496,
+     "within": false,
+     "pred_sd": 2.009481,
+     "log_score": -66.991192
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S1",
+     "pred": 27.4467,
+     "obs": 30.864198,
+     "n": 81.0,
+     "se": 5.132589,
+     "bar": 7.0,
+     "err": -3.417498,
+     "within": true,
+     "pred_sd": 6.407724,
+     "log_score": -2.918669
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S2",
+     "pred": 65.983,
+     "obs": 55.0,
+     "n": 20.0,
+     "se": 11.124298,
+     "bar": 10.0,
+     "err": 10.983,
+     "within": false,
+     "pred_sd": 16.333779,
+     "log_score": -3.938242
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S4",
+     "pred": 29.9938,
+     "obs": 3.225806,
+     "n": 31.0,
+     "se": 3.173351,
+     "bar": 10.0,
+     "err": 26.767994,
+     "within": false,
+     "pred_sd": 9.246269,
+     "log_score": -7.333685
+    }
+   ],
+   "score_all": {
+    "S": 28.561458,
+    "within": 8,
+    "cells": 15
+   },
+   "score_seen": {
+    "S": 12.826562,
+    "within": 5,
+    "cells": 8
+   },
+   "log_score_all": -9.232625,
+   "log_score_seen": -13.052428,
+   "kamchatka_s1_by_prefecture": [
+    30.52,
+    30.45,
+    30.5,
+    30.65
+   ],
+   "aomori_departure_cdf": [
+    0.009752,
+    0.094873,
+    0.289217,
+    0.53859,
+    0.999721
+   ],
+   "fits": {
+    "sanriku2026": {
+     "participation": {
+      "q_order": 0.391466,
+      "tau_logit": 0.220779,
+      "nll": 0.050652
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.927121,
+       "tau2": 0.513598
+      },
+      "order": {
+       "p": 0.633906,
+       "tau2": 0.009807
+      }
+     },
+     "mode_queue": {
+      "nll": 2489.640558,
+      "nfev": 1070,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.045432,
+       "dist_sigma": 0.989286,
+       "mode_a": 1.250516,
+       "mode_b": 0.613099,
+       "t_clear_min": 588.57245,
+       "sigma_link": 0.548296
+      }
+     },
+     "wall_s": 410.1
+    },
+    "seen_aomori2025": {
+     "participation": {
+      "q_order": 0.34631,
+      "tau_logit": 0.0,
+      "nll": -2.505407
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.918179,
+       "tau2": 0.792146
+      },
+      "order": {
+       "p": 0.59803,
+       "tau2": 0.01969
+      }
+     },
+     "mode_queue": {
+      "nll": 2464.263314,
+      "nfev": 906,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.051092,
+       "dist_sigma": 0.992841,
+       "mode_a": 1.2458,
+       "mode_b": 0.627263,
+       "t_clear_min": 683.792253,
+       "sigma_link": 0.548535
+      }
+     },
+     "wall_s": 484.9
+    },
+    "seen_kamchatka_cao2025": {
+     "participation": {
+      "q_order": 0.447956,
+      "tau_logit": 0.14268,
+      "nll": -0.730067
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.86686,
+       "tau2": 0.004922
+      },
+      "order": {
+       "p": 0.614486,
+       "tau2": 0.071406
+      }
+     },
+     "mode_queue": {
+      "nll": 532.534959,
+      "nfev": 560,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.055545,
+       "dist_sigma": 0.9905,
+       "mode_a": 0.972149,
+       "mode_b": 0.485759,
+       "t_clear_min": 352.447988,
+       "sigma_link": 0.274169
+      }
+     },
+     "wall_s": 108.0
+    },
+    "shingu2025": {
+     "participation": {
+      "q_order": 0.389233,
+      "tau_logit": 0.201393,
+      "nll": -0.238225
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.907834,
+       "tau2": 0.616941
+      },
+      "order": {
+       "p": 0.615559,
+       "tau2": 0.018154
+      }
+     },
+     "mode_queue": {
+      "nll": 2716.539512,
+      "nfev": 900,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.036902,
+       "dist_sigma": 0.988164,
+       "mode_a": 1.23731,
+       "mode_b": 0.601671,
+       "t_clear_min": 619.370827,
+       "sigma_link": 0.636903
+      }
+     },
+     "wall_s": 342.5
+    }
+   }
+  },
+  "C4": {
+   "cells": [
+    {
+     "survey": "sanriku2026",
+     "stat": "S1",
+     "pred": 24.3267,
+     "obs": 26.077586,
+     "n": 464,
+     "se": 2.038275,
+     "bar": 7.0,
+     "err": -1.750886,
+     "within": true,
+     "pred_sd": 2.087586,
+     "log_score": -2.006667
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S2",
+     "pred": 76.0353,
+     "obs": 70.247934,
+     "n": 121.0,
+     "se": 4.156068,
+     "bar": 10.0,
+     "err": 5.787366,
+     "within": true,
+     "pred_sd": 4.080346,
+     "log_score": -3.330981
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S3",
+     "pred": 44.4533,
+     "obs": 64.193637,
+     "n": 90.0,
+     "se": 5.053646,
+     "bar": 10.0,
+     "err": -19.740337,
+     "within": false,
+     "pred_sd": 5.50072,
+     "log_score": -9.063139
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S4",
+     "pred": 66.2457,
+     "obs": 51.0,
+     "n": 85.0,
+     "se": 5.422177,
+     "bar": 10.0,
+     "err": 15.2457,
+     "within": false,
+     "pred_sd": 5.31408,
+     "log_score": -6.704666
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S1",
+     "pred": 23.3667,
+     "obs": 34.337349,
+     "n": 332.0,
+     "se": 2.605995,
+     "bar": 7.0,
+     "err": -10.970649,
+     "within": false,
+     "pred_sd": 2.40066,
+     "log_score": -12.236436
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S2",
+     "pred": 76.4512,
+     "obs": 78.070175,
+     "n": 114.0,
+     "se": 3.875321,
+     "bar": 10.0,
+     "err": -1.618975,
+     "within": true,
+     "pred_sd": 4.165794,
+     "log_score": -2.421364
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S3",
+     "pred": 47.1576,
+     "obs": 54.945055,
+     "n": 91.0,
+     "se": 5.215727,
+     "bar": 10.0,
+     "err": -7.787455,
+     "within": true,
+     "pred_sd": 5.498628,
+     "log_score": -3.626325
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S4",
+     "pred": 55.2926,
+     "obs": 38.596491,
+     "n": 114.0,
+     "se": 4.559509,
+     "bar": 10.0,
+     "err": 16.696109,
+     "within": false,
+     "pred_sd": 4.886265,
+     "log_score": -8.34313
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S1",
+     "pred": 30.0335,
+     "obs": 23.534884,
+     "n": 4300.0,
+     "se": 0.646924,
+     "bar": 7.0,
+     "err": 6.498616,
+     "within": true,
+     "pred_sd": 1.698451,
+     "log_score": -8.768563
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S2",
+     "pred": 51.1357,
+     "obs": 55.335968,
+     "n": 1012.0,
+     "se": 1.562761,
+     "bar": 10.0,
+     "err": -4.200268,
+     "within": true,
+     "pred_sd": 3.502563,
+     "log_score": -2.891472
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S3",
+     "pred": 69.3419,
+     "obs": 61.989796,
+     "n": 784.0,
+     "se": 1.733613,
+     "bar": 10.0,
+     "err": 7.352104,
+     "within": true,
+     "pred_sd": 3.802216,
+     "log_score": -4.123998
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S4",
+     "pred": 8.8458,
+     "obs": 31.225296,
+     "n": 1012.0,
+     "se": 1.456724,
+     "bar": 10.0,
+     "err": -22.379496,
+     "within": false,
+     "pred_sd": 2.074262,
+     "log_score": -59.851304
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S1",
+     "pred": 24.3333,
+     "obs": 30.864198,
+     "n": 81.0,
+     "se": 5.132589,
+     "bar": 7.0,
+     "err": -6.530898,
+     "within": true,
+     "pred_sd": 4.805458,
+     "log_score": -3.412211
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S2",
+     "pred": 63.9423,
+     "obs": 55.0,
+     "n": 20.0,
+     "se": 11.124298,
+     "bar": 10.0,
+     "err": 8.9423,
+     "within": true,
+     "pred_sd": 10.82264,
+     "log_score": -3.64193
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S4",
+     "pred": 29.5322,
+     "obs": 3.225806,
+     "n": 31.0,
+     "se": 3.173351,
+     "bar": 10.0,
+     "err": 26.306394,
+     "within": false,
+     "pred_sd": 8.297574,
+     "log_score": -8.06053
+    }
+   ],
+   "score_all": {
+    "S": 27.672731,
+    "within": 9,
+    "cells": 15
+   },
+   "score_seen": {
+    "S": 12.463737,
+    "within": 5,
+    "cells": 8
+   },
+   "log_score_all": -9.232181,
+   "log_score_seen": -12.782824,
+   "kamchatka_s1_by_prefecture": [
+    29.94,
+    30.02,
+    30.03,
+    30.18
+   ],
+   "aomori_departure_cdf": [
+    0.010128,
+    0.094864,
+    0.286733,
+    0.538231,
+    0.999715
+   ],
+   "fits": {
+    "sanriku2026": {
+     "participation": {
+      "q_order": 0.337376,
+      "nll": 2616.340246,
+      "s1_fit": {
+       "seen_aomori2025": [
+        0.2425
+       ],
+       "seen_kamchatka_cao2025": [
+        0.2438,
+        0.2388,
+        0.2401,
+        0.2417
+       ],
+       "shingu2025": [
+        0.2442
+       ]
+      }
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.947159,
+       "tau2": 0.0
+      },
+      "order": {
+       "p": 0.623197,
+       "tau2": 0.0
+      }
+     },
+     "mode_queue": {
+      "nll": 2488.73184,
+      "nfev": 2351,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.055489,
+       "dist_sigma": 0.989814,
+       "mode_a": 1.24338,
+       "mode_b": 0.736009,
+       "t_clear_min": 691.630337,
+       "sigma_link": 0.58325,
+       "t_access_min": 0.94605
+      }
+     },
+     "wall_s": 714.8
+    },
+    "seen_aomori2025": {
+     "participation": {
+      "q_order": 0.327746,
+      "nll": 2661.920472,
+      "s1_fit": {
+       "sanriku2026": [
+        0.2329
+       ],
+       "seen_kamchatka_cao2025": [
+        0.2337,
+        0.2299,
+        0.2306,
+        0.2316
+       ],
+       "shingu2025": [
+        0.234
+       ]
+      }
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.939828,
+       "tau2": 0.0
+      },
+      "order": {
+       "p": 0.614939,
+       "tau2": 0.0
+      }
+     },
+     "mode_queue": {
+      "nll": 2461.824067,
+      "nfev": 1068,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.025991,
+       "dist_sigma": 0.965505,
+       "mode_a": 1.253068,
+       "mode_b": 0.623318,
+       "t_clear_min": 704.680563,
+       "sigma_link": 0.55836,
+       "t_access_min": 0.209912
+      }
+     },
+     "wall_s": 327.2
+    },
+    "seen_kamchatka_cao2025": {
+     "participation": {
+      "q_order": 0.441377,
+      "nll": 533.110337,
+      "s1_fit": {
+       "sanriku2026": [
+        0.2965
+       ],
+       "seen_aomori2025": [
+        0.2959
+       ],
+       "shingu2025": [
+        0.2982
+       ]
+      }
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.866261,
+       "tau2": 0.0
+      },
+      "order": {
+       "p": 0.605662,
+       "tau2": 0.0
+      }
+     },
+     "mode_queue": {
+      "nll": 532.779483,
+      "nfev": 1604,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.038343,
+       "dist_sigma": 0.986544,
+       "mode_a": 0.988396,
+       "mode_b": 0.545193,
+       "t_clear_min": 364.15396,
+       "sigma_link": 0.309243,
+       "t_access_min": 0.317061
+      }
+     },
+     "wall_s": 223.9
+    },
+    "shingu2025": {
+     "participation": {
+      "q_order": 0.339439,
+      "nll": 2832.651427,
+      "s1_fit": {
+       "sanriku2026": [
+        0.242
+       ],
+       "seen_aomori2025": [
+        0.2414
+       ],
+       "seen_kamchatka_cao2025": [
+        0.2428,
+        0.2383,
+        0.2395,
+        0.2407
+       ]
+      }
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.934493,
+       "tau2": 0.0
+      },
+      "order": {
+       "p": 0.617963,
+       "tau2": 0.0
+      }
+     },
+     "mode_queue": {
+      "nll": 2714.730287,
+      "nfev": 2451,
+      "converged": false,
+      "theta": {
+       "dist_mu": 0.031351,
+       "dist_sigma": 0.986097,
+       "mode_a": 1.236439,
+       "mode_b": 0.723285,
+       "t_clear_min": 736.704499,
+       "sigma_link": 0.750088,
+       "t_access_min": 1.052928
+      }
+     },
+     "wall_s": 744.1
+    }
+   }
+  },
+  "C5": {
+   "cells": [
+    {
+     "survey": "sanriku2026",
+     "stat": "S1",
+     "pred": 36.2567,
+     "obs": 26.077586,
+     "n": 464,
+     "se": 2.038275,
+     "bar": 7.0,
+     "err": 10.179114,
+     "within": false,
+     "pred_sd": 2.339068,
+     "log_score": -11.237697
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S2",
+     "pred": 71.3529,
+     "obs": 70.247934,
+     "n": 121.0,
+     "se": 4.156068,
+     "bar": 10.0,
+     "err": 1.104966,
+     "within": true,
+     "pred_sd": 4.321649,
+     "log_score": -2.415262
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S3",
+     "pred": 37.9958,
+     "obs": 64.193637,
+     "n": 90.0,
+     "se": 5.053646,
+     "bar": 10.0,
+     "err": -26.197837,
+     "within": false,
+     "pred_sd": 5.372999,
+     "log_score": -14.487192
+    },
+    {
+     "survey": "sanriku2026",
+     "stat": "S4",
+     "pred": 75.8818,
+     "obs": 51.0,
+     "n": 85.0,
+     "se": 5.422177,
+     "bar": 10.0,
+     "err": 24.8818,
+     "within": false,
+     "pred_sd": 4.807573,
+     "log_score": -15.882251
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S1",
+     "pred": 34.48,
+     "obs": 34.337349,
+     "n": 332.0,
+     "se": 2.605995,
+     "bar": 7.0,
+     "err": 0.142651,
+     "within": true,
+     "pred_sd": 2.696458,
+     "log_score": -1.912277
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S2",
+     "pred": 72.8744,
+     "obs": 78.070175,
+     "n": 114.0,
+     "se": 3.875321,
+     "bar": 10.0,
+     "err": -5.195775,
+     "within": true,
+     "pred_sd": 4.365142,
+     "log_score": -3.100982
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S3",
+     "pred": 36.563,
+     "obs": 54.945055,
+     "n": 91.0,
+     "se": 5.215727,
+     "bar": 10.0,
+     "err": -18.382055,
+     "within": false,
+     "pred_sd": 5.304928,
+     "log_score": -8.591001
+    },
+    {
+     "survey": "seen_aomori2025",
+     "stat": "S4",
+     "pred": 65.5478,
+     "obs": 38.596491,
+     "n": 114.0,
+     "se": 4.559509,
+     "bar": 10.0,
+     "err": 26.951309,
+     "within": false,
+     "pred_sd": 4.670263,
+     "log_score": -19.11141
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S1",
+     "pred": 30.6856,
+     "obs": 23.534884,
+     "n": 4300.0,
+     "se": 0.646924,
+     "bar": 7.0,
+     "err": 7.150716,
+     "within": false,
+     "pred_sd": 1.708772,
+     "log_score": -10.210616
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S2",
+     "pred": 50.7591,
+     "obs": 55.335968,
+     "n": 1012.0,
+     "se": 1.562761,
+     "bar": 10.0,
+     "err": -4.576868,
+     "within": true,
+     "pred_sd": 3.503063,
+     "log_score": -3.026091
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S3",
+     "pred": 69.3905,
+     "obs": 61.989796,
+     "n": 784.0,
+     "se": 1.733613,
+     "bar": 10.0,
+     "err": 7.400704,
+     "within": true,
+     "pred_sd": 3.800533,
+     "log_score": -4.150031
+    },
+    {
+     "survey": "seen_kamchatka_cao2025",
+     "stat": "S4",
+     "pred": 8.6238,
+     "obs": 31.225296,
+     "n": 1012.0,
+     "se": 1.456724,
+     "bar": 10.0,
+     "err": -22.601496,
+     "within": false,
+     "pred_sd": 2.05056,
+     "log_score": -62.380491
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S1",
+     "pred": 14.1,
+     "obs": 30.864198,
+     "n": 81.0,
+     "se": 5.132589,
+     "bar": 7.0,
+     "err": -16.764198,
+     "within": false,
+     "pred_sd": 3.897517,
+     "log_score": -11.529657
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S2",
+     "pred": 59.9992,
+     "obs": 55.0,
+     "n": 20.0,
+     "se": 11.124298,
+     "bar": 10.0,
+     "err": 4.9992,
+     "within": true,
+     "pred_sd": 11.041985,
+     "log_score": -3.423132
+    },
+    {
+     "survey": "shingu2025",
+     "stat": "S4",
+     "pred": 13.9554,
+     "obs": 3.225806,
+     "n": 31.0,
+     "se": 3.173351,
+     "bar": 10.0,
+     "err": 10.729594,
+     "within": false,
+     "pred_sd": 6.302906,
+     "log_score": -4.208904
+    }
+   ],
+   "score_all": {
+    "S": 40.139822,
+    "within": 6,
+    "cells": 15
+   },
+   "score_seen": {
+    "S": 17.822089,
+    "within": 4,
+    "cells": 8
+   },
+   "log_score_all": -11.711133,
+   "log_score_seen": -14.060362,
+   "kamchatka_s1_by_prefecture": [
+    29.83,
+    29.87,
+    31.32,
+    31.38
+   ],
+   "aomori_departure_cdf": [
+    0.009571,
+    0.092131,
+    0.29157,
+    0.541473,
+    0.99971
+   ],
+   "fits": {
+    "sanriku2026": {
+     "participation": {
+      "q_order": 0.504858,
+      "nll": 2471.510797,
+      "q_shake": 0.0,
+      "beta_shake": 0.0,
+      "beta_other": -1.340297,
+      "s1_fit": {
+       "seen_aomori2025": [
+        0.3579
+       ],
+       "seen_kamchatka_cao2025": [
+        0.3601,
+        0.3571,
+        0.1414,
+        0.1434
+       ],
+       "shingu2025": [
+        0.1456
+       ]
+      }
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.947159,
+       "tau2": 0.0
+      },
+      "order": {
+       "p": 0.623197,
+       "tau2": 0.0
+      }
+     },
+     "mode_queue": {
+      "nll": 2498.910726,
+      "nfev": 960,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.049997,
+       "dist_sigma": 0.987617,
+       "mode_a": 0.927474,
+       "mode_b": 0.435078,
+       "t_clear_min": 572.128118,
+       "sigma_link": 0.458217
+      }
+     },
+     "wall_s": 355.9
+    },
+    "seen_aomori2025": {
+     "participation": {
+      "q_order": 0.486743,
+      "nll": 2532.931681,
+      "q_shake": 0.0,
+      "beta_shake": 0.0,
+      "beta_other": -1.252848,
+      "s1_fit": {
+       "sanriku2026": [
+        0.3412
+       ],
+       "seen_kamchatka_cao2025": [
+        0.3425,
+        0.3417,
+        0.1431,
+        0.144
+       ],
+       "shingu2025": [
+        0.1467
+       ]
+      }
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.939828,
+       "tau2": 0.0
+      },
+      "order": {
+       "p": 0.614939,
+       "tau2": 0.0
+      }
+     },
+     "mode_queue": {
+      "nll": 2473.039715,
+      "nfev": 921,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.046634,
+       "dist_sigma": 0.985026,
+       "mode_a": 0.986254,
+       "mode_b": 0.163103,
+       "t_clear_min": 495.018302,
+       "sigma_link": 0.009008
+      }
+     },
+     "wall_s": 348.8
+    },
+    "seen_kamchatka_cao2025": {
+     "participation": {
+      "q_order": 0.439432,
+      "nll": 533.087407,
+      "q_shake": 0.0,
+      "beta_shake": 0.0,
+      "beta_other": 0.076184,
+      "s1_fit": {
+       "sanriku2026": [
+        0.2955
+       ],
+       "seen_aomori2025": [
+        0.2949
+       ],
+       "shingu2025": [
+        0.3087
+       ]
+      }
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.866261,
+       "tau2": 0.0
+      },
+      "order": {
+       "p": 0.605662,
+       "tau2": 0.0
+      }
+     },
+     "mode_queue": {
+      "nll": 532.641537,
+      "nfev": 744,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.056572,
+       "dist_sigma": 0.99122,
+       "mode_a": 0.972847,
+       "mode_b": 0.512123,
+       "t_clear_min": 360.611494,
+       "sigma_link": 0.282467
+      }
+     },
+     "wall_s": 140.5
+    },
+    "shingu2025": {
+     "participation": {
+      "q_order": 0.486751,
+      "nll": 2689.145494,
+      "q_shake": 0.0,
+      "beta_shake": 0.0,
+      "beta_other": -1.302926,
+      "s1_fit": {
+       "sanriku2026": [
+        0.3415
+       ],
+       "seen_aomori2025": [
+        0.3408
+       ],
+       "seen_kamchatka_cao2025": [
+        0.3429,
+        0.3419,
+        0.1366,
+        0.1388
+       ]
+      }
+     },
+     "receipts": {
+      "warning": {
+       "p": 0.934493,
+       "tau2": 0.0
+      },
+      "order": {
+       "p": 0.617963,
+       "tau2": 0.0
+      }
+     },
+     "mode_queue": {
+      "nll": 2740.309493,
+      "nfev": 1315,
+      "converged": true,
+      "theta": {
+       "dist_mu": 0.055659,
+       "dist_sigma": 0.987345,
+       "mode_a": 0.917634,
+       "mode_b": 0.559091,
+       "t_clear_min": 660.831571,
+       "sigma_link": 0.843334
+      }
+     },
+     "wall_s": 462.6
+    }
+   }
+  }
+ },
+ "comparisons": {
+  "C1 vs C0 (Aomori, Kamchatka folds)": {
+   "D": -2.868873,
+   "z": 1.21498,
+   "clear": false
+  },
+  "C2a vs C0 (Aomori, Kamchatka folds)": {
+   "D": -1.765196,
+   "z": 1.698265,
+   "clear": false
+  },
+  "C2a vs C1 (all folds)": {
+   "D": 0.617753,
+   "z": 1.160886,
+   "clear": false
+  },
+  "C2b vs C0 (Aomori, Kamchatka folds)": {
+   "D": -2.590715,
+   "z": 1.610671,
+   "clear": false
+  },
+  "C2b vs C1 (all folds)": {
+   "D": -2.938609,
+   "z": 0.047106,
+   "clear": false
+  },
+  "C3 vs C0 (Aomori, Kamchatka folds)": {
+   "D": -2.963501,
+   "z": 1.246405,
+   "clear": false
+  },
+  "C3 vs C1 (all folds)": {
+   "D": 0.120524,
+   "z": 0.516554,
+   "clear": false
+  },
+  "C4 vs C0 (Aomori, Kamchatka folds)": {
+   "D": -2.600675,
+   "z": 1.339412,
+   "clear": false
+  },
+  "C4 vs C1 (all folds)": {
+   "D": 1.00925,
+   "z": 1.316916,
+   "clear": false
+  },
+  "C5 vs C0 (Aomori, Kamchatka folds)": {
+   "D": -7.959028,
+   "z": 1.865202,
+   "clear": false
+  },
+  "C5 vs C1 (all folds)": {
+   "D": -11.45784,
+   "z": 0.492253,
+   "clear": false
+  }
+ },
+ "note": "C0 is in sample on sanriku2026 and shingu2025 (v3b-1 was fitted to them)",
+ "winners": [],
+ "kept": "C0",
+ "pass_probability": {
+  "shares_for_new_se": {
+   "S1": 0.28,
+   "S2": 0.6581,
+   "S3": 0.6151,
+   "S4": 0.337
+  },
+  "C0": {
+   "150": {
+    "rows": {
+     "S1": {
+      "bias": -2.1,
+      "tau": 5.14,
+      "se_new": 3.67,
+      "p_within": 0.707
+     },
+     "S2": {
+      "bias": -3.93,
+      "tau": 1.32,
+      "se_new": 7.32,
+      "p_within": 0.762
+     },
+     "S3": {
+      "bias": 12.03,
+      "tau": 0.0,
+      "se_new": 8.53,
+      "p_within": 0.401
+     },
+     "S4": {
+      "bias": -10.82,
+      "tau": 10.89,
+      "se_new": 7.29,
+      "p_within": 0.419
+     }
+    },
+    "p_all": 0.091
+   },
+   "332": {
+    "rows": {
+     "S1": {
+      "bias": -2.1,
+      "tau": 5.14,
+      "se_new": 2.46,
+      "p_within": 0.75
+     },
+     "S2": {
+      "bias": -3.93,
+      "tau": 1.32,
+      "se_new": 4.92,
+      "p_within": 0.88
+     },
+     "S3": {
+      "bias": 12.03,
+      "tau": 0.0,
+      "se_new": 5.73,
+      "p_within": 0.362
+     },
+     "S4": {
+      "bias": -10.82,
+      "tau": 10.89,
+      "se_new": 4.9,
+      "p_within": 0.432
+     }
+    },
+    "p_all": 0.103
+   },
+   "1000": {
+    "rows": {
+     "S1": {
+      "bias": -2.1,
+      "tau": 5.14,
+      "se_new": 1.42,
+      "p_within": 0.777
+     },
+     "S2": {
+      "bias": -3.93,
+      "tau": 1.32,
+      "se_new": 2.83,
+      "p_within": 0.974
+     },
+     "S3": {
+      "bias": 12.03,
+      "tau": 0.0,
+      "se_new": 3.3,
+      "p_within": 0.27
+     },
+     "S4": {
+      "bias": -10.82,
+      "tau": 10.89,
+      "se_new": 2.82,
+      "p_within": 0.439
+     }
+    },
+    "p_all": 0.09
+   },
+   "4300": {
+    "rows": {
+     "S1": {
+      "bias": -2.1,
+      "tau": 5.14,
+      "se_new": 0.68,
+      "p_within": 0.788
+     },
+     "S2": {
+      "bias": -3.93,
+      "tau": 1.32,
+      "se_new": 1.37,
+      "p_within": 0.999
+     },
+     "S3": {
+      "bias": 12.03,
+      "tau": 0.0,
+      "se_new": 1.59,
+      "p_within": 0.102
+     },
+     "S4": {
+      "bias": -10.82,
+      "tau": 10.89,
+      "se_new": 1.36,
+      "p_within": 0.441
+     }
+    },
+    "p_all": 0.035
+   },
+   "folds_all_within": {
+    "seen_aomori2025": false,
+    "seen_kamchatka_cao2025": false
+   }
+  },
+  "C1": {
+   "150": {
+    "rows": {
+     "S1": {
+      "bias": -3.19,
+      "tau": 5.7,
+      "se_new": 3.67,
+      "p_within": 0.647
+     },
+     "S2": {
+      "bias": 2.84,
+      "tau": 0.0,
+      "se_new": 7.32,
+      "p_within": 0.796
+     },
+     "S3": {
+      "bias": -6.26,
+      "tau": 10.05,
+      "se_new": 8.53,
+      "p_within": 0.503
+     },
+     "S4": {
+      "bias": 9.14,
+      "tau": 18.6,
+      "se_new": 7.29,
+      "p_within": 0.348
+     }
+    },
+    "p_all": 0.09
+   },
+   "332": {
+    "rows": {
+     "S1": {
+      "bias": -3.19,
+      "tau": 5.7,
+      "se_new": 2.46,
+      "p_within": 0.68
+     },
+     "S2": {
+      "bias": 2.84,
+      "tau": 0.0,
+      "se_new": 4.92,
+      "p_within": 0.923
+     },
+     "S3": {
+      "bias": -6.26,
+      "tau": 10.05,
+      "se_new": 5.73,
+      "p_within": 0.547
+     },
+     "S4": {
+      "bias": 9.14,
+      "tau": 18.6,
+      "se_new": 4.9,
+      "p_within": 0.358
+     }
+    },
+    "p_all": 0.123
+   },
+   "1000": {
+    "rows": {
+     "S1": {
+      "bias": -3.19,
+      "tau": 5.7,
+      "se_new": 1.42,
+      "p_within": 0.7
+     },
+     "S2": {
+      "bias": 2.84,
+      "tau": 0.0,
+      "se_new": 2.83,
+      "p_within": 0.994
+     },
+     "S3": {
+      "bias": -6.26,
+      "tau": 10.05,
+      "se_new": 3.3,
+      "p_within": 0.576
+     },
+     "S4": {
+      "bias": 9.14,
+      "tau": 18.6,
+      "se_new": 2.82,
+      "p_within": 0.364
+     }
+    },
+    "p_all": 0.146
+   },
+   "4300": {
+    "rows": {
+     "S1": {
+      "bias": -3.19,
+      "tau": 5.7,
+      "se_new": 0.68,
+      "p_within": 0.709
+     },
+     "S2": {
+      "bias": 2.84,
+      "tau": 0.0,
+      "se_new": 1.37,
+      "p_within": 1.0
+     },
+     "S3": {
+      "bias": -6.26,
+      "tau": 10.05,
+      "se_new": 1.59,
+      "p_within": 0.588
+     },
+     "S4": {
+      "bias": 9.14,
+      "tau": 18.6,
+      "se_new": 1.36,
+      "p_within": 0.366
+     }
+    },
+    "p_all": 0.153
+   },
+   "folds_all_within": {
+    "sanriku2026": false,
+    "seen_aomori2025": false,
+    "seen_kamchatka_cao2025": false,
+    "shingu2025": false
+   }
+  },
+  "ceiling_right_on_average": {
+   "150": {
+    "rows": {
+     "S1": {
+      "bias": 0.0,
+      "tau": 4.9,
+      "se_new": 3.67,
+      "p_within": 0.748
+     },
+     "S2": {
+      "bias": 0.0,
+      "tau": 11.94,
+      "se_new": 7.32,
+      "p_within": 0.525
+     },
+     "S3": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 8.53,
+      "p_within": 0.759
+     },
+     "S4": {
+      "bias": 0.0,
+      "tau": 4.0,
+      "se_new": 7.29,
+      "p_within": 0.771
+     }
+    },
+    "p_all": 0.229
+   },
+   "332": {
+    "rows": {
+     "S1": {
+      "bias": 0.0,
+      "tau": 4.9,
+      "se_new": 2.46,
+      "p_within": 0.798
+     },
+     "S2": {
+      "bias": 0.0,
+      "tau": 11.94,
+      "se_new": 4.92,
+      "p_within": 0.561
+     },
+     "S3": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 5.73,
+      "p_within": 0.919
+     },
+     "S4": {
+      "bias": 0.0,
+      "tau": 4.0,
+      "se_new": 4.9,
+      "p_within": 0.886
+     }
+    },
+    "p_all": 0.365
+   },
+   "1000": {
+    "rows": {
+     "S1": {
+      "bias": 0.0,
+      "tau": 4.9,
+      "se_new": 1.42,
+      "p_within": 0.83
+     },
+     "S2": {
+      "bias": 0.0,
+      "tau": 11.94,
+      "se_new": 2.83,
+      "p_within": 0.585
+     },
+     "S3": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 3.3,
+      "p_within": 0.998
+     },
+     "S4": {
+      "bias": 0.0,
+      "tau": 4.0,
+      "se_new": 2.82,
+      "p_within": 0.959
+     }
+    },
+    "p_all": 0.464
+   },
+   "4300": {
+    "rows": {
+     "S1": {
+      "bias": 0.0,
+      "tau": 4.9,
+      "se_new": 0.68,
+      "p_within": 0.843
+     },
+     "S2": {
+      "bias": 0.0,
+      "tau": 11.94,
+      "se_new": 1.37,
+      "p_within": 0.594
+     },
+     "S3": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 1.59,
+      "p_within": 1.0
+     },
+     "S4": {
+      "bias": 0.0,
+      "tau": 4.0,
+      "se_new": 1.36,
+      "p_within": 0.982
+     }
+    },
+    "p_all": 0.492
+   }
+  },
+  "ceiling_if_covariates_explain_S2": {
+   "150": {
+    "rows": {
+     "S1": {
+      "bias": 0.0,
+      "tau": 4.9,
+      "se_new": 3.67,
+      "p_within": 0.748
+     },
+     "S2": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 7.32,
+      "p_within": 0.828
+     },
+     "S3": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 8.53,
+      "p_within": 0.759
+     },
+     "S4": {
+      "bias": 0.0,
+      "tau": 4.0,
+      "se_new": 7.29,
+      "p_within": 0.771
+     }
+    },
+    "p_all": 0.362
+   },
+   "332": {
+    "rows": {
+     "S1": {
+      "bias": 0.0,
+      "tau": 4.9,
+      "se_new": 2.46,
+      "p_within": 0.798
+     },
+     "S2": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 4.92,
+      "p_within": 0.958
+     },
+     "S3": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 5.73,
+      "p_within": 0.919
+     },
+     "S4": {
+      "bias": 0.0,
+      "tau": 4.0,
+      "se_new": 4.9,
+      "p_within": 0.886
+     }
+    },
+    "p_all": 0.623
+   },
+   "1000": {
+    "rows": {
+     "S1": {
+      "bias": 0.0,
+      "tau": 4.9,
+      "se_new": 1.42,
+      "p_within": 0.83
+     },
+     "S2": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 2.83,
+      "p_within": 1.0
+     },
+     "S3": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 3.3,
+      "p_within": 0.998
+     },
+     "S4": {
+      "bias": 0.0,
+      "tau": 4.0,
+      "se_new": 2.82,
+      "p_within": 0.959
+     }
+    },
+    "p_all": 0.794
+   },
+   "4300": {
+    "rows": {
+     "S1": {
+      "bias": 0.0,
+      "tau": 4.9,
+      "se_new": 0.68,
+      "p_within": 0.843
+     },
+     "S2": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 1.37,
+      "p_within": 1.0
+     },
+     "S3": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 1.59,
+      "p_within": 1.0
+     },
+     "S4": {
+      "bias": 0.0,
+      "tau": 4.0,
+      "se_new": 1.36,
+      "p_within": 0.982
+     }
+    },
+    "p_all": 0.828
+   }
+  },
+  "sampling_only": {
+   "150": {
+    "rows": {
+     "S1": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 3.67,
+      "p_within": 0.944
+     },
+     "S2": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 7.32,
+      "p_within": 0.828
+     },
+     "S3": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 8.53,
+      "p_within": 0.759
+     },
+     "S4": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 7.29,
+      "p_within": 0.83
+     }
+    },
+    "p_all": 0.492
+   },
+   "332": {
+    "rows": {
+     "S1": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 2.46,
+      "p_within": 0.995
+     },
+     "S2": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 4.92,
+      "p_within": 0.958
+     },
+     "S3": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 5.73,
+      "p_within": 0.919
+     },
+     "S4": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 4.9,
+      "p_within": 0.959
+     }
+    },
+    "p_all": 0.84
+   },
+   "1000": {
+    "rows": {
+     "S1": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 1.42,
+      "p_within": 1.0
+     },
+     "S2": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 2.83,
+      "p_within": 1.0
+     },
+     "S3": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 3.3,
+      "p_within": 0.998
+     },
+     "S4": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 2.82,
+      "p_within": 1.0
+     }
+    },
+    "p_all": 0.997
+   },
+   "4300": {
+    "rows": {
+     "S1": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 0.68,
+      "p_within": 1.0
+     },
+     "S2": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 1.37,
+      "p_within": 1.0
+     },
+     "S3": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 1.59,
+      "p_within": 1.0
+     },
+     "S4": {
+      "bias": 0.0,
+      "tau": 0.0,
+      "se_new": 1.36,
+      "p_within": 1.0
+     }
+    },
+    "p_all": 1.0
+   }
+  }
+ }
+}

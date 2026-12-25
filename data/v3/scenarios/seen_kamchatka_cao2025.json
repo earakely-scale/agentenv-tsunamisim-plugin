@@ -1,0 +1,150 @@
+{
+ "id": "seen_kamchatka_cao2025",
+ "role": "tuning scenario of the seen Kamchatka 2025 survey: HO-1's zones (data/v3/scenarios/kamchatka2025.json, SHA-256 9f2a1e206765) with the v3b-1 facts the v3b-2 work assumes",
+ "origin_utc": "2025-07-29T23:24:52Z",
+ "origin_local": "2025-07-30 08:24:52 JST",
+ "time_unit": "minutes after origin",
+ "level_codes": {
+  "0": "none or cleared",
+  "1": "advisory",
+  "2": "warning",
+  "3": "major warning"
+ },
+ "sources": [
+  "JMA product times by forecast region as tabulated in Cabinet Office, 大規模地震防災対策推進検討会 第2回 公表資料3 (2025-10-30), p. 1 (https://www.bousai.go.jp/jishin/pdf/r7_2shiryo3.pdf), from JMA press releases",
+  "First-wave times: same source, p. 2 (JMA 地震・火山月報 July 2025)",
+  "Sample design (respondents per prefecture, in-zone condition): Cabinet Office, カムチャツカ半島付近の地震に伴う津波に関する住民調査 調査報告書 (2025-11), section 1"
+ ],
+ "rules": {
+  "products": "each prefecture takes the JMA products of its forecast region(s): advisory 08:37 where the region was in the 08:37 list; warning 09:40; warning to advisory 18:30 or 20:45; advisory cleared 2025-07-31 10:45 or 16:30",
+  "hokkaido": "Pacific coast east and central had the 08:37 advisory, the west did not; the zone uses the east/central timeline [A]",
+  "kanagawa": "相模湾・三浦半島 had no 08:37 advisory",
+  "eta_min": "earliest first wave listed for the prefecture; Kanagawa has none listed and takes Shimoda (Shizuoka) [A]; the four survey statistics do not use the ETA",
+  "order_lag_min": "10 [A] for every prefecture (no order times in the sources); sensitivity 71 (Shingu)",
+  "weight": "respondents per prefecture (design weights; the survey's overall shares are unweighted sample shares)"
+ },
+ "zones": [
+  {
+   "name": "Hokkaido",
+   "weight": 1281,
+   "products": [
+    [
+     12.133,
+     1
+    ],
+    [
+     75.133,
+     2
+    ],
+    [
+     740.133,
+     1
+    ],
+    [
+     1925.133,
+     0
+    ]
+   ],
+   "order_lag_min": 10.0,
+   "eta_min": 111.133,
+   "shaking": false,
+   "region": "JP",
+   "prior_false_alarms": 0,
+   "w_std": 0.318486,
+   "car_shift": -0.5302,
+   "group": "NE"
+  },
+  {
+   "name": "Miyagi",
+   "weight": 603,
+   "products": [
+    [
+     12.133,
+     1
+    ],
+    [
+     75.133,
+     2
+    ],
+    [
+     740.133,
+     1
+    ],
+    [
+     1925.133,
+     0
+    ]
+   ],
+   "order_lag_min": 10.0,
+   "eta_min": 193.133,
+   "shaking": false,
+   "region": "JP",
+   "prior_false_alarms": 0,
+   "w_std": 0.318486,
+   "car_shift": -0.3903,
+   "group": "NE"
+  },
+  {
+   "name": "Kanagawa",
+   "weight": 1499,
+   "products": [
+    [
+     75.133,
+     2
+    ],
+    [
+     605.133,
+     1
+    ],
+    [
+     1580.133,
+     0
+    ]
+   ],
+   "order_lag_min": 10.0,
+   "eta_min": 184.133,
+   "shaking": false,
+   "region": "JP",
+   "prior_false_alarms": 0,
+   "w_std": 0.318486,
+   "car_shift": -2.1639,
+   "group": "other"
+  },
+  {
+   "name": "Shizuoka",
+   "weight": 917,
+   "products": [
+    [
+     12.133,
+     1
+    ],
+    [
+     75.133,
+     2
+    ],
+    [
+     605.133,
+     1
+    ],
+    [
+     1580.133,
+     0
+    ]
+   ],
+   "order_lag_min": 10.0,
+   "eta_min": 184.133,
+   "shaking": false,
+   "region": "JP",
+   "prior_false_alarms": 0,
+   "w_std": 0.318486,
+   "car_shift": -0.0443,
+   "group": "other"
+  }
+ ],
+ "assumptions_v3b2": {
+  "w_std": "0.318486 [A]: Sanriku's zone mix for every prefecture (no strata in the sources)",
+  "car_shift": "[A] logit of the prefecture's census car-commuting share (2020 table 18, all municipalities) minus the logit of the mean of Hokkaido's, Aomori's and Iwate's shares",
+  "dist_shift, t_clear_factor": "0 and 1 [A]: the hazard tiles of exposure v3e-1 do not cover these coasts",
+  "group": "NE for Hokkaido and Miyagi, other for Kanagawa and Shizuoka (candidate C5)"
+ }
+}

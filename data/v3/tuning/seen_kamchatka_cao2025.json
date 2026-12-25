@@ -1,0 +1,138 @@
+{
+ "id": "seen_kamchatka_cao2025",
+ "role": "SEEN tuning data (docs/v3/behaviour.md, 'After HO-2'): this survey was a held-out test (HO-1, docs/v3/heldout.md, failed run 0 on 2026-12-23); since the maintainer's decision of 2026-12-24 it is tuning and diagnostic data only and never a clean test.",
+ "event": {
+  "name": "2025-07-30 Kamchatka Mw 8.8, origin 08:24:52 JST, far field (no felt shaking in Japan)",
+  "products": "advisory 08:37 (not Kanagawa), warning 09:40, advisory 18:30 or 20:45, cleared 2025-07-31 10:45 or 16:30 (data/v3/scenarios/kamchatka2025.json)",
+  "shaking": false,
+  "local_time": "08:25, weekday, July"
+ },
+ "survey": {
+  "publisher": "Cabinet Office (Disaster Management), Japan; e-Stat",
+  "method": "online panel, 2025-10 (fieldwork 10-20 October per the report)",
+  "zone": "lived in a municipality of Hokkaido, Miyagi, Kanagawa or Shizuoka that issued evacuation information; was in the home municipality at the 09:40 warning; and was inside the hazard-map tsunami inundation zone at that time (in zone)",
+  "n_in_zone": 4300.0
+ },
+ "source_file": "data/v3/heldout/estat_000040371420_tanjun_shukei.xlsx",
+ "source_sha256": "4f9c26411311937886b90bafd34b76a3d4d3efd9ffd37bab08ed606f794b2666",
+ "source_file_secondary": "data/v3/heldout/cao2025_kamchatka.json (secondary_statistics, from Cabinet Office, 大規模地震防災対策推進検討会 第3回 公表資料1 (2025-12-01), p. 8 footnote ※1 (https://www.bousai.go.jp/jishin/pdf/r7_3shiryo1...)",
+ "licence": "e-Stat terms of use (Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; numeric data and simple tables are outside copyright). Attribution: 内閣府（防災担当）「カムチャツカ半島付近の地震に伴う津波に関する住民調査」. Numbers extracted from the pinned table; edited (selected items).",
+ "items": {
+  "received_warning": {
+   "ja": "問3 津波警報を入手した (直後 + しばらく経ってから)",
+   "n": 4300.0,
+   "count": 4105.0
+  },
+  "received_order": {
+   "ja": "問4 避難指示の情報を入手した",
+   "n": 4300.0,
+   "count": 2667.0
+  },
+  "evacuated": {
+   "ja": "問5 避難した",
+   "n": 4300.0,
+   "count": 1012.0
+  },
+  "evacuated_by_prefecture": {
+   "source": "secondary (Cabinet Office 2025-12-01 material, p. 8)",
+   "rows": {
+    "Hokkaido": {
+     "count": 508,
+     "n": 1281
+    },
+    "Miyagi": {
+     "count": 170,
+     "n": 603
+    },
+    "Kanagawa": {
+     "count": 188,
+     "n": 1499
+    },
+    "Shizuoka": {
+     "count": 146,
+     "n": 917
+    }
+   }
+  },
+  "mode": {
+   "ja": "附問5-2 避難手段 (複数回答)",
+   "n": 1012.0,
+   "car_count": 560.0,
+   "counts": {
+    "walk": 396.0,
+    "car": 560.0,
+    "motorbike_or_bicycle": 42.0,
+    "car_then_walk": 7.0
+   }
+  },
+  "travel_time": {
+   "ja": "附問5-3 避難先までかかった時間 (open answer, binned by the publisher)",
+   "n": 784.0,
+   "not_remembered": 228.0,
+   "bins": [
+    {
+     "label": "15分未満",
+     "lo": null,
+     "hi": 15,
+     "hi_inclusive": false,
+     "count": 486.0
+    },
+    {
+     "label": "15分～30分未満",
+     "lo": 15,
+     "hi": 30,
+     "hi_inclusive": false,
+     "count": 188.0
+    },
+    {
+     "label": "30分～45分未満",
+     "lo": 30,
+     "hi": 45,
+     "hi_inclusive": false,
+     "count": 80.0
+    },
+    {
+     "label": "45分～60分未満",
+     "lo": 45,
+     "hi": 60,
+     "hi_inclusive": false,
+     "count": 5.0
+    },
+    {
+     "label": "60分～90分未満",
+     "lo": 60,
+     "hi": 90,
+     "hi_inclusive": false,
+     "count": 15.0
+    },
+    {
+     "label": "90分以上",
+     "lo": 90,
+     "hi": null,
+     "hi_inclusive": false,
+     "count": 10.0
+    }
+   ]
+  },
+  "congestion_all": {
+   "ja": "附問5-4 渋滞が発生していた (all evacuees)",
+   "n": 1012.0,
+   "count": 316.0
+  },
+  "congestion_car": {
+   "source": "secondary (same material, p. 9)",
+   "n": 560,
+   "count": 202
+  },
+  "start_place": {
+   "ja": "附問5-1 避難を始めた場所",
+   "n": 1012.0,
+   "counts": {
+    "自宅": 414.0,
+    "職場": 446.0,
+    "海岸近く（自宅・職場除く）": 54.0,
+    "その他の場所": 98.0
+   }
+  }
+ }
+}

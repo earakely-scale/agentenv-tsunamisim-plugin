@@ -1,0 +1,155 @@
+{
+ "id": "seen_aomori2025",
+ "role": "SEEN tuning data (docs/v3/behaviour.md, 'After HO-2'): this survey was a held-out test (HO-2, docs/v3/ho2.md, failed run 0 on 2026-12-24); since the maintainer's decision of 2026-12-24 it is tuning and diagnostic data only and never a clean test.",
+ "event": {
+  "name": "2025-12-08 off Aomori Mw 7.6 (us6000rtdt), origin 23:15 JST, near field",
+  "products": "advisory 23:17, warning 23:23 (Hokkaido Pacific central, Aomori Pacific, Iwate); advisory 02:45; cleared 06:20 (JMA 202512 tokushuu 1-1)",
+  "shaking": true,
+  "shaking_note": "JMA intensity 6+ at Hachinohe",
+  "local_time": "23:15, December"
+ },
+ "survey": {
+  "publisher": "Cabinet Office (Disaster Management), Japan; e-Stat 00100308",
+  "method": "web panel, fieldwork 2026-02-06 to 02-12, n = 3,500 residents of Hokkaido, Aomori and Iwate",
+  "zone": "in zone: in the home municipality at the 23:23 warning and at home, work or a visited place inside the hazard-map inundation zone (base 332 of 1,386)",
+  "n_in_zone": 332.0
+ },
+ "source_file": "data/v3/heldout/ho2/estat_000040419213_tables.xlsx",
+ "source_sha256": "853759bc816c5e0eaf1a84773f13d779b61e6eb51bd913ab19082e47e5869af2",
+ "licence": "e-Stat terms of use (Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; numeric data and simple tables are outside copyright). Attribution: 内閣府（防災担当）「青森県東方沖を震源とする地震に関する住民調査」(e-Stat 00100308). Numbers extracted from the pinned table; edited (selected items).",
+ "items": {
+  "received_warning": {
+   "ja": "問1 津波警報の情報を入手した (any time)",
+   "n": 332.0,
+   "count": 293.0
+  },
+  "received_order": {
+   "ja": "問2 避難指示の情報を入手した",
+   "n": 332.0,
+   "count": 220.0
+  },
+  "evacuated": {
+   "ja": "問3 避難した",
+   "n": 332.0,
+   "count": 114.0
+  },
+  "mode": {
+   "ja": "問3-3 避難手段",
+   "n": 114.0,
+   "counts": {
+    "walk": 23.0,
+    "car": 89.0,
+    "motorbike_or_bicycle": 1.0,
+    "other": 1.0
+   },
+   "car_count": 89.0
+  },
+  "travel_time": {
+   "ja": "問3-4 避難先にたどり着くまでの時間 (「時間は覚えてない」を除く)",
+   "n": 91.0,
+   "not_remembered": 23.0,
+   "bins": [
+    {
+     "label": "0~10分",
+     "lo": 0,
+     "hi": 10,
+     "hi_inclusive": true,
+     "count": 50.0
+    },
+    {
+     "label": "11~20分",
+     "lo": 11,
+     "hi": 20,
+     "hi_inclusive": true,
+     "count": 18.0
+    },
+    {
+     "label": "21~30分",
+     "lo": 21,
+     "hi": 30,
+     "hi_inclusive": true,
+     "count": 12.0
+    },
+    {
+     "label": "31~40分",
+     "lo": 31,
+     "hi": 40,
+     "hi_inclusive": true,
+     "count": 1.0
+    },
+    {
+     "label": "41~50分",
+     "lo": 41,
+     "hi": 50,
+     "hi_inclusive": true,
+     "count": 3.0
+    },
+    {
+     "label": "51~60分",
+     "lo": 51,
+     "hi": 60,
+     "hi_inclusive": true,
+     "count": 1.0
+    },
+    {
+     "label": "61~120分",
+     "lo": 61,
+     "hi": 120,
+     "hi_inclusive": true,
+     "count": 3.0
+    },
+    {
+     "label": "121~180分",
+     "lo": 121,
+     "hi": 180,
+     "hi_inclusive": true,
+     "count": 1.0
+    },
+    {
+     "label": "181~240分",
+     "lo": 181,
+     "hi": 240,
+     "hi_inclusive": true,
+     "count": 1.0
+    },
+    {
+     "label": "241分以上",
+     "lo": 241,
+     "hi": null,
+     "hi_inclusive": false,
+     "count": 1.0
+    }
+   ]
+  },
+  "congestion_all": {
+   "ja": "問3-5 渋滞が発生していた (all evacuees)",
+   "n": 114.0,
+   "count": 44.0
+  },
+  "departure_clock": {
+   "ja": "問3-1 避難開始時刻",
+   "n": 114.0,
+   "counts": {
+    "8日23時20分~29分": 11.0,
+    "8日23時30分~39分": 14.0,
+    "8日23時40分~49分": 19.0,
+    "8日23時50分~59分": 22.0,
+    "9日0時~5時59分": 8.0,
+    "9日6時~11時59分": 0.0,
+    "9日12時~17時59分": 1.0,
+    "9日18時~23時59分": 1.0,
+    "時間は覚えてない": 38.0
+   }
+  },
+  "start_place": {
+   "ja": "問3-2 避難を始めた場所",
+   "n": 114.0,
+   "counts": {
+    "自宅": 99.0,
+    "職場": 10.0,
+    "海岸近く（自宅・職場除く）": 2.0,
+    "その他の場所": 3.0
+   }
+  }
+ }
+}
