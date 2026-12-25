@@ -47,7 +47,7 @@ from scipy.special import log_ndtr
 from . import noise as N
 from . import synth as Y
 
-LIK_VERSION = "seis-lik-1"
+LIK_VERSION = "seis-lik-2"           # 2: the model-error group is (station, band) (decision L4 B)
 CHUNK_BYTES = 64 << 20            # rows per chunk so that one [rows, samples] float64 block stays under this
 
 
@@ -56,7 +56,7 @@ CHUNK_BYTES = 64 << 20            # rows per chunk so that one [rows, samples] f
 
 @dataclass(frozen=True)
 class ModelError:
-    """The per-station model-error term the generator draws (docs/v3/seismic.md, section 5): amplitude
+    """The model-error term the generator draws per station and band (decision L4 B): amplitude
     A ~ N(1, sigma_a^2) truncated to A > 0 (sigma_a = 0: A = 1) and timing tau in whole seconds with
     P(tau) ~ exp(-tau^2 / (2 sigma_tau_s^2)), |tau| <= tau_max_s (sigma_tau_s = 0 or tau_max_s = 0: tau = 0)."""
     sigma_a: float = 0.0
@@ -72,7 +72,7 @@ class ModelError:
         return t.astype(np.int64), lw - np.logaddexp.reduce(lw)
 
     def draw(self, rng: np.random.Generator) -> tuple[float, int]:
-        """(A, tau in seconds) for one station."""
+        """(A, tau in seconds) for one station and band."""
         a = 1.0
         if self.sigma_a > 0.0:
             while True:
@@ -112,8 +112,9 @@ class Channel:
     Sample i is at t0 + i dt seconds from the origin (t0 <= 0 a whole number of samples: the record starts before
     the origin); ``y`` NaN where the channel has no sample; ``release`` the time (s from the origin) sample i is
     released to the agent (inf: never); ``model`` the AR noise model (``noise.fit_ar`` on the samples before the
-    origin). ``sid`` is the model-error group (the station: its channels share A and tau); ``store`` the key of its
-    ``synth.Responses`` in the term, ``s`` and ``c`` the station's and component's index there."""
+    origin). ``sid`` is the station; its channels on one ``store`` (one band) share A and tau, the model-error group
+    (decision L4 B); ``store`` the key of its ``synth.Responses`` in the term, ``s`` and ``c`` the station's and
+    component's index there."""
     sid: str
     comp: str
     store: str
@@ -192,7 +193,7 @@ class SeismicTerm:
     timing: Y.RowTiming
     responses: dict
     channels: list
-    merr: ModelError = field(default_factory=ModelError)
+    merr: object = field(default_factory=ModelError)      # a ModelError, or {store key: ModelError} (one law per band)
     stats: dict = field(default_factory=dict)
 
     def __post_init__(self):
@@ -200,10 +201,12 @@ class SeismicTerm:
             if abs(R.t0) > 1e-9 or not Y.lattice_step_ok(R.dt):
                 raise ValueError(f"store {key}: the lattice must start at the origin with a step dividing 1 s")
         self._prep = [self._prepare(ch, self.responses[ch.store]) for ch in self.channels]
-        self._stations: dict[str, list[int]] = {}
+        self._stations: dict[tuple[str, str], list[int]] = {}      # model-error groups: (station, band)
         for i, ch in enumerate(self.channels):
-            self._stations.setdefault(ch.sid, []).append(i)
-        self.taus_s, self.log_ptau = self.merr.taus()
+            self._stations.setdefault((ch.sid, ch.store), []).append(i)
+        m = self.merr
+        self._merr = {k: (m[k] if isinstance(m, dict) else m) for k in self.responses}
+        self._tau = {k: me.taus() for k, me in self._merr.items()}
 
     @staticmethod
     def _prepare(ch: Channel, R: Y.Responses) -> _ChanPrep:
@@ -246,8 +249,8 @@ class SeismicTerm:
 
     # ---------------------------------------------------------------- one channel
 
-    def _taus(self, dt: float) -> np.ndarray:
-        tq = self.taus_s.astype(np.float64) / dt
+    def _taus(self, store: str, dt: float) -> np.ndarray:
+        tq = self._tau[store][0].astype(np.float64) / dt
         if np.any(np.abs(tq - np.rint(tq)) > 1e-9):
             raise ValueError("timing errors must be whole samples of every channel's lattice")
         return np.rint(tq).astype(np.int64)
@@ -258,7 +261,7 @@ class SeismicTerm:
         station's sorted time indices, the first holding everything counted before c0). False if nothing added."""
         T = times.size
         ch = cp.ch
-        tq = self._taus(ch.dt)
+        tq = self._taus(ch.store, ch.dt)
         tmax = int(np.abs(tq).max())
         lo_s = int(R.lo[ch.s])
         if lo_s < tmax:
@@ -359,10 +362,10 @@ class SeismicTerm:
             self.stats = {"rows": 0, "times": int(T - c0), "stations_with_signal": 0, "s": 0.0, **tm}
             return out
         pairs = {key: self._pairs(rows, R) for key, R in self.responses.items()}
-        lp = self.log_ptau
         nst = 0
-        for sid in sorted(self._stations):
-            cps = [self._prep[i] for i in self._stations[sid]]
+        for grp in sorted(self._stations):
+            cps = [self._prep[i] for i in self._stations[grp]]
+            taus_s, lp = self._tau[grp[1]]
             ms = []
             for cp in cps:
                 for av in (cp.reg_avail, cp.sp_avail):
@@ -372,7 +375,7 @@ class SeismicTerm:
             if ms.size == 0:
                 continue
             groups = np.unique(ms)
-            B = np.zeros((n, self.taus_s.size, groups.size))
+            B = np.zeros((n, taus_s.size, groups.size))
             C = np.zeros_like(B)
             any_sig = False
             for cp in cps:
@@ -386,7 +389,7 @@ class SeismicTerm:
             np.cumsum(C, axis=2, out=C)
             Z = np.zeros_like(B)
             on = C > 0.0
-            Z[on] = log_amp_integral(B[on], C[on], self.merr.sigma_a)
+            Z[on] = log_amp_integral(B[on], C[on], self._merr[grp[1]].sigma_a)
             Ls = np.logaddexp.reduce(Z + lp[None, :, None], axis=1) if lp.size > 1 else Z[:, 0, :]
             gi = np.searchsorted(groups, np.arange(c0, T), side="right") - 1    # last group at or before each time
             has = gi >= 0
@@ -398,6 +401,7 @@ class SeismicTerm:
 
 
 def version_info(term: SeismicTerm) -> dict:
-    return {"lik": LIK_VERSION, "synth": Y.SYNTH_VERSION, "noise": N.NOISE_VERSION, "model_error": term.merr.to_json(),
+    return {"lik": LIK_VERSION, "synth": Y.SYNTH_VERSION, "noise": N.NOISE_VERSION, "model_error": {k: me.to_json() for k, me in term._merr.items()},
             "n_channels": len(term.channels), "n_stations": len({c.sid for c in term.channels}),
+            "n_groups": len({(c.sid, c.store) for c in term.channels}),
             "stores": {k: {"dt": R.dt, "hi": R.hi, "n_patch": int(R.patches.size)} for k, R in term.responses.items()}}

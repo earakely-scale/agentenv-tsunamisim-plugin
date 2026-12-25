@@ -111,11 +111,21 @@ def fault_m6(strike: float, dip: float, rake: float, m0: float = 1.0) -> np.ndar
 # ============================================================================ geometry
 
 
+WGS84_F = 1.0 / 298.257223563
+
+
+def geocentric_lat(lat):
+    """Geocentric latitude (degrees) of a geographic (WGS84) latitude: tan psi = (1 - f)^2 tan phi."""
+    p = np.radians(np.asarray(lat, np.float64))
+    return np.degrees(np.arctan2((1.0 - WGS84_F) ** 2 * np.sin(p), np.cos(p)))
+
+
 def geometry(lat1, lon1, lat2, lon2) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Great-circle distance (degrees), azimuth 1 -> 2 at point 1 and back azimuth 2 -> 1 at point 2 (degrees
-    clockwise from north) on a sphere, geographic coordinates taken as spherical (broadcast). The generator's
+    clockwise from north) on a sphere, with geographic (WGS84) latitudes turned into geocentric ones first
+    (decision L6 B: the usual way to place points on a spherical Earth model; broadcast). The generator's
     definition: the stores are spherical (QSSP's Earth of radius 6371 km)."""
-    p1, p2 = np.radians(lat1), np.radians(lat2)
+    p1, p2 = np.radians(geocentric_lat(lat1)), np.radians(geocentric_lat(lat2))
     dl = np.radians(np.asarray(lon2, np.float64) - np.asarray(lon1, np.float64))
     a = np.sin((p2 - p1) / 2) ** 2 + np.cos(p1) * np.cos(p2) * np.sin(dl / 2) ** 2
     dist = np.degrees(2 * np.arcsin(np.minimum(1.0, np.sqrt(a))))

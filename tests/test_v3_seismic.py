@@ -145,8 +145,11 @@ def test_fault_m6_double_couple():
 def test_geometry_sphere():
     d, az, baz = S.geometry(0.0, 0.0, 0.0, 30.0)
     assert d == pytest.approx(30.0) and az == pytest.approx(90.0) and baz == pytest.approx(270.0)
+    # geocentric latitudes (decision L6 B): 40 deg geographic is 39.8106 deg geocentric; poles and equator unchanged
     d, az, baz = S.geometry(0.0, 0.0, 40.0, 0.0)
-    assert d == pytest.approx(40.0) and az == pytest.approx(0.0) and baz == pytest.approx(180.0)
+    assert d == pytest.approx(39.81061, abs=1e-5) and az == pytest.approx(0.0) and baz == pytest.approx(180.0)
+    assert S.geocentric_lat(90.0) == pytest.approx(90.0) and S.geocentric_lat(-90.0) == pytest.approx(-90.0)
+    assert float(S.geocentric_lat(45.0)) == pytest.approx(45.0 - 0.19242, abs=1e-4)
 
 
 def test_store_nodes_and_window(stores):
@@ -358,9 +361,10 @@ def make_episode(stores, truth=2, merr=None, seed=11, latency=(7.0, 4.0, 12.0), 
     phis = {"Z": [0.9, -0.3], "N": [1.3, -0.6, 0.15], "E": [0.5]}
     channels, truth_ae = [], {}
     for (sid, s, chans), lat in zip(layout, latency):
-        A, tau = merr.draw(rng)
-        truth_ae[sid] = (A, tau)
+        for key in dict.fromkeys(k for k, _ in chans):            # one (A, tau) per station and band (decision L4 B)
+            truth_ae[sid, key] = (merr[key] if isinstance(merr, dict) else merr).draw(rng)
         for key, comp in chans:
+            A, tau = truth_ae[sid, key]
             RR = {"lh": R, "pw": Rp}[key]
             dt = RR.dt
             npre, npost = round(600 / dt), round(380 / dt)
@@ -388,11 +392,10 @@ def brute_loglik(stores, rows, channels, merr, times):
     N(released post-origin samples | pre-origin samples, A, tau) dA, with dense Gaussian conditionals."""
     _, _, R, Rp = stores
     Rs = {"lh": R, "pw": Rp}
-    taus, lpt = merr.taus()
     out = np.zeros((len(rows), len(times)))
     by_sid = {}
     for ch in channels:
-        by_sid.setdefault(ch.sid, []).append(ch)
+        by_sid.setdefault((ch.sid, ch.store), []).append(ch)
     fac = {}
     for ch in channels:
         k0 = ch.k0
@@ -408,9 +411,10 @@ def brute_loglik(stores, rows, channels, merr, times):
         xs = {k: Y.row_synthetic(RR, units, slip, on, rise) for k, RR in Rs.items()}
         for j in range(len(times)):
             tot = 0.0
-            for chs in by_sid.values():
+            for (_, band), chs in by_sid.items():
+                me = merr[band] if isinstance(merr, dict) else merr
                 terms = []
-                for tau, lp in zip(taus, lpt):
+                for tau, lp in zip(*me.taus()):
                     al = be = 0.0
                     for ch in chs:
                         if (id(ch), j) not in fac:
@@ -425,7 +429,7 @@ def brute_loglik(stores, rows, channels, merr, times):
                         d = linalg.solve_triangular(Lc, sg[idx], lower=True)
                         al += float(a @ d)
                         be += float(d @ d)
-                    terms.append(lp + amp_integral_numeric(al, be, merr.sigma_a))
+                    terms.append(lp + amp_integral_numeric(al, be, me.sigma_a))
                 tot += float(np.logaddexp.reduce(terms))
             out[i, j] = tot
     return out
@@ -435,6 +439,7 @@ TIMES = np.array([0.0, 45.0, 60.0, 75.0, 100.0, 140.0, 210.0, 300.0, 400.0])
 
 
 @pytest.mark.parametrize("merr,noise", [(LK.ModelError(), 0.02), (LK.ModelError(0.3, 1.5, 3), 0.02),
+                                         ({"lh": LK.ModelError(0.3, 1.5, 3), "pw": LK.ModelError(0.1, 1.0, 2)}, 0.02),
                                          (LK.ModelError(0.15, 0.0, 0), 0.02), (LK.ModelError(0.3, 1.5, 3), 0.5)])
 def test_seismic_term_equals_dense_brute_force(stores, merr, noise):
     """Full data vs the oracle's form: the dense Gaussian of every released sample (A integrated numerically,

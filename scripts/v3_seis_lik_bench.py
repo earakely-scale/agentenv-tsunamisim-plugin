@@ -142,8 +142,8 @@ def episode(cat, timing, mw, truth, Rs, stations, merr, noise_sd, rng, pw_window
     for s, st in enumerate(stations):
         net = st.sid.split(".")[0]
         lat = lat_net.setdefault(net, float(rng.uniform(5.0, 30.0)))
-        A, tau = merr.draw(rng)
         for key, R in Rs.items():
+            A, tau = merr.draw(rng)                         # per station and band (decision L4 B)
             dt = R.dt
             npre = round((N.FIT_S + 600) / dt)
             npost = R.hi - round(tmax / dt) - 1
