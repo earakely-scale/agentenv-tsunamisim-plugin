@@ -30,24 +30,44 @@ import numpy as np
 from . import faults, ffm
 
 TIER2_VERSION = "v2-tier2-pilot-1"
-GEOCLAW = {"name": "Clawpack (GeoClaw)", "version": "5.14.0",
-           "url": "https://github.com/clawpack/clawpack/releases/download/v5.14.0/clawpack-v5.14.0.tar.gz",
-           "sha256": "ecf9297ca3e483c466fd8ade93192d3c08dec4c30dc1069f501f62c6c4eecb8e", "licence": "BSD-3-Clause"}
-# GeoClaw 5.14.0's topo_module.f90 marks which topo files the moving seafloor updates (topo0save) by comparing each
-# file with the last *original* topo file instead of the dtopo's own topo entries (the loop's bounds were not moved
-# when 5.14.0 changed the order of the topo ranking). With a single topo file the uplift is applied in full; with our
-# 62 gauge patches the cell bathymetry moved by 40% of the uplift, displaced ~0.5 deg (measured: 36-s run of m2r2
-# episode 4). Tier 2 builds GeoClaw from a tree with this two-line fix (data/v2/tier2/geoclaw-5.14.0-topo0save.patch);
-# ``check_geoclaw_tree`` refuses a tree without it. Upstream made the same fix in GeoClaw PR #742, released in
-# Clawpack 5.15.0 (2026-12-13).
+GEOCLAW = {"name": "Clawpack (GeoClaw)", "version": "5.15.0",
+           "url": "https://github.com/clawpack/clawpack/releases/download/v5.15.0/clawpack-v5.15.0.tar.gz",
+           "sha256": "2e5badab02406921c08b669ee66c3e2a8ee4ccbc41c556c9cea4b0d5e3ce1ba0", "size": 10675290,
+           "licence": "BSD-3-Clause"}
+# The pilot (2026-12-24) ran 5.14.0 with our two-line fix. GeoClaw 5.14.0's topo_module.f90 marks which topo files the
+# moving seafloor updates (topo0save) by comparing each file with the last *original* topo file instead of the dtopo's
+# own topo entries (the loop's bounds were not moved when 5.14.0 changed the order of the topo ranking). With a single
+# topo file the uplift is applied in full; with our 62 gauge patches the cell bathymetry moved by 40% of the uplift,
+# displaced ~0.5 deg (measured: 36-s run of m2r2 episode 4). Upstream made the same fix in GeoClaw PR #742, released
+# in Clawpack 5.15.0 (2026-12-13), which Tier 2 now uses (decision T2-6 B, 2026-12-24).
+GEOCLAW_514 = {"name": "Clawpack (GeoClaw)", "version": "5.14.0",
+               "url": "https://github.com/clawpack/clawpack/releases/download/v5.14.0/clawpack-v5.14.0.tar.gz",
+               "sha256": "ecf9297ca3e483c466fd8ade93192d3c08dec4c30dc1069f501f62c6c4eecb8e", "licence": "BSD-3-Clause"}
 GEOCLAW_PATCH = {"file": "geoclaw/src/2d/shallow/topo_module.f90",
                  "sha256_upstream": "09e953173c8f4c846a04506b854502106005bc3b1b39231f7eeef066bba16847",
                  "sha256_patched": "926a6f22001b321486f45555f74fa6c57de60c1973dd14e97a5b8b2757e1e5a1",
                  "patch": "data/v2/tier2/geoclaw-5.14.0-topo0save.patch", "licence": "BSD-3-Clause (as GeoClaw)"}
+# topo_module.f90 of the builds a run may use, by SHA-256: 5.15.0 as released (the fix upstream), and the pilot's
+# patched 5.14.0 (kept so its runs stay reproducible).
+GEOCLAW_BUILDS = {"d2e679771c86eba19b3204aa3ea2ea3049b1f25ede7d278444044c2381b7114f": "5.15.0",
+                  GEOCLAW_PATCH["sha256_patched"]: "5.14.0+topo0save"}
 PETSC = {"name": "PETSc", "version": "3.24.6",
          "url": "https://web.cels.anl.gov/projects/petsc/download/release-snapshots/petsc-3.24.6.tar.gz",
          "sha256": "d6ad14652996b0e0d3da51068eec902118057f275de867e8cf258ffd64d90a7d", "licence": "BSD-2-Clause",
          "use": "linear solves of GeoClaw's SGN Boussinesq solver (separate library)"}
+# Clawpack 5.15.0's Python data writer (geoclaw/data.py, the topography list) imports xarray, and xarray pandas: the
+# box venv's added packages (PyPI wheels as installed 2026-12-25; numpy, netCDF4 and scipy were already there).
+GEOCLAW_PY_DEPS = (
+    {"name": "xarray", "version": "2026.12.0", "wheel": "xarray-2026.12.0-py3-none-any.whl",
+     "sha256": "3fd23e27b7eb5d61d49db8fd6aa533338b97432984969ca39df2c2af9f18e78d", "licence": "Apache-2.0"},
+    {"name": "pandas", "version": "3.1.2",
+     "wheel": "pandas-3.1.2-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+     "sha256": "fd9db4e343bdea7949c1daa8c532839ebf3ab00176b435b51cd8528af1e3d045", "licence": "BSD-3-Clause"},
+    {"name": "python-dateutil", "version": "4.0.0", "wheel": "python_dateutil-4.0.0-py3-none-any.whl",
+     "sha256": "a5e246f79eb80475e691bf93862cead98decd8a498cf53ba0516fcdc0f50dc1c", "licence": "BSD-3-Clause"},
+    {"name": "tzdata", "version": "2026.6", "wheel": "tzdata-2026.6-py2.py3-none-any.whl",
+     "sha256": "0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec", "licence": "Apache-2.0"},
+)
 KM_PER_DEG = math.pi * 6371.0 / 180.0
 
 
@@ -83,8 +103,13 @@ class RunConfig:
     frame_dt_s: float = 10.0                  # dtopo frame spacing for a timed rupture
     max_levels: int = 4
     domain_minlevel: int = 1                  # 2: level 2 (Tier 1's 4') forced over the whole ocean, all the time
-    zone_read: str = "cell"                   # zone points: "cell" = the Tier-1 store's 4' cell (as the store reads
-                                              # them); "point" = the zone's own position (often land at 4')
+    zone_read: str = "fine"                   # zone points: "fine" = like a tide gauge (decision T2-7 B): every zone
+                                              # point is its zone's first tide gauge's position, so it reads at that
+                                              # gauge's 15" node; "cell" = the Tier-1 store's 4' cell; "point" = the
+                                              # zone's own position (often land at 4')
+    unscored_max_level: int = 4               # tide gauges no zone scores (observed only): 4 = refined like the
+                                              # scored ones; 3 = 1' at most, read at their 1' node (a bank saving)
+    unscored_l3_half_deg: float = 0.75        # their 1' box half-width when unscored_max_level is 3
 
     def level_arcsec(self) -> list[float]:
         out = [self.level1_arcmin * 60.0]
@@ -236,6 +261,37 @@ def place_fine(lon: np.ndarray, lat: np.ndarray, z: np.ndarray, glat: float, glo
                                                                   int(np.argmin(np.abs(lon - glon)))])}
 
 
+def read_topo_tt3(path: str | Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """A topo type 3 file as written by ``write_topo_tt3``: (lon, lat, z) with z[j, i] at (lat[j], lon[i]), lat
+    ascending."""
+    with open(path) as f:
+        head = [f.readline().split()[0] for _ in range(6)]
+        z = np.loadtxt(f, dtype=np.float64)
+    nx, ny, x0, y0, d = int(head[0]), int(head[1]), float(head[2]), float(head[3]), float(head[4])
+    z = np.asarray(z, np.float64).reshape(ny, nx)[::-1, :]
+    return x0 + d * np.arange(nx), y0 + d * np.arange(ny), z
+
+
+def coarsen_cells(lon: np.ndarray, lat: np.ndarray, z: np.ndarray, cell_deg: float, lon0: float,
+                  lat0: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Mean of the nodes inside each cell of the lattice lon0 + k cell_deg (and lat0 + m cell_deg) that the nodes
+    cover completely: what a cell of that size sees of the patch (GeoClaw averages the topography over each cell).
+    Returns the cell centres and the means."""
+    d = float(lon[1] - lon[0])
+    r = round(cell_deg / d)
+    if abs(r * d - cell_deg) > 1e-6 * cell_deg:
+        raise ValueError("the cell size is not a whole number of node spacings")
+    k0 = math.ceil((lon[0] - d / 2 - lon0) / cell_deg - 1e-9)
+    m0 = math.ceil((lat[0] - d / 2 - lat0) / cell_deg - 1e-9)
+    i0 = int(np.rint((lon0 + k0 * cell_deg + d / 2 - lon[0]) / d))
+    j0 = int(np.rint((lat0 + m0 * cell_deg + d / 2 - lat[0]) / d))
+    nx, ny = (lon.size - i0) // r, (lat.size - j0) // r
+    zz = z[j0: j0 + ny * r, i0: i0 + nx * r].reshape(ny, r, nx, r).mean(axis=(1, 3))
+    lo = lon0 + (k0 + 0.5 + np.arange(nx)) * cell_deg
+    la = lat0 + (m0 + 0.5 + np.arange(ny)) * cell_deg
+    return lo, la, zz
+
+
 # ------------------------------------------------------------------ gauges out
 
 def read_gauge_txt(path: str | Path) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
@@ -382,14 +438,23 @@ def dump(path: str | Path, obj) -> None:
 
 
 def check_geoclaw_tree(tree: str | Path) -> str:
-    """The SHA-256 of the Clawpack tree's ``topo_module.f90``; raises unless it is the patched file (GEOCLAW_PATCH)."""
+    """The SHA-256 of the Clawpack tree's ``topo_module.f90``; raises unless it is a build Tier 2 accepts
+    (GEOCLAW_BUILDS: 5.15.0, or 5.14.0 with GEOCLAW_PATCH). ``geoclaw_build`` names it."""
     import hashlib
 
     p = Path(tree) / GEOCLAW_PATCH["file"]
     h = hashlib.sha256(p.read_bytes()).hexdigest()
     if h == GEOCLAW_PATCH["sha256_upstream"]:
         raise RuntimeError(f"{p} is GeoClaw 5.14.0's unpatched topo_module.f90 (the moving seafloor is misapplied with "
-                           f"several topo files); apply {GEOCLAW_PATCH['patch']} and rebuild")
-    if h != GEOCLAW_PATCH["sha256_patched"]:
-        raise RuntimeError(f"{p} has sha256 {h}, not the pinned patched file")
+                           f"several topo files); use Clawpack {GEOCLAW['version']}")
+    if h not in GEOCLAW_BUILDS:
+        raise RuntimeError(f"{p} has sha256 {h}, not the pinned file of an accepted build")
     return h
+
+
+def geoclaw_build(topo_module_sha256: str | None) -> str:
+    """The build label of a run's recorded topo_module.f90 hash (GEOCLAW_BUILDS), or the stock 5.14.0 the pilot's
+    first runs used (the uplift misapplied)."""
+    if topo_module_sha256 in GEOCLAW_BUILDS:
+        return GEOCLAW_BUILDS[topo_module_sha256]
+    return "5.14.0 stock (uplift misapplied)"

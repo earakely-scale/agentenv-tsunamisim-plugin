@@ -84,6 +84,7 @@ def magnitude_tier(mw: float) -> int:
 
 class MagnitudeRule(Policy):
     name = "R2"
+    mw_shift = 0.0     # a variant reads the tiers at Mw + mw_shift (V2 Tier 2's gate policies); R2 itself is 0
 
     def __init__(self):
         self.mag = None
@@ -101,7 +102,7 @@ class MagnitudeRule(Policy):
             return
         zones = listed["zones"]
         origin = s.origin
-        tier = magnitude_tier(self.mag)
+        tier = magnitude_tier(self.mag + self.mw_shift)
         desired, cancel_times = {}, []
         for z in zones:
             eta = D.iso_to_epoch(z["eta_utc"])
@@ -157,9 +158,10 @@ class ForecastRule(Policy):
     the ETA. R3 evaluates it for the minute its product takes effect (after the forecast and the product's own clock
     cost) and sets a reminder for just before the next minute at which any zone's level changes."""
     name = "R3"
+    use_dart = True    # a variant forecasts without DART data (V2 Tier 2's gate policies); R3 itself uses them
 
     def act(self, s, wake):
-        fc = call_tool(s, "forecast", {"use_dart": True})
+        fc = call_tool(s, "forecast", {"use_dart": self.use_dart})
         if "error" in fc:
             return
         costs = {**COSTS_S, **(s.settings.get("costs_s") or {})}

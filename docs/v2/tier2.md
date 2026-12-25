@@ -5,12 +5,14 @@ reference is an approximate oracle (the Tier-1 linear posterior with a model-err
 and nonlinear runs). Decision 9 moved the nested gauge grids here from M1. V3's flow depth on land
 (`docs/v3/flowdepth.md`) reuses the same runs, with town grids added.
 
-| Item | State (2026-12-24) |
+| Item | State (2026-12-25) |
 |---|---|
-| Code | `src/tsunamisim_v2/tier2.py` (numpy only: source as dtopo, topo writers, gauge placement, gauge reading, pairing metrics, cost projection); `scripts/v2_tier2_pilot.py` (the pilot's stages); `tests/test_v2_tier2.py` |
-| Solver | GeoClaw 5.14.0 (Clawpack, BSD-3-Clause) with a two-line fix to its moving-seafloor code (below, "GeoClaw fix"), SWE and SGN Boussinesq (`bouss`, with PETSc 3.24.6, BSD-2-Clause) |
+| Code | `src/tsunamisim_v2/tier2.py` (numpy only: source as dtopo, topo readers and writers, gauge placement, gauge reading, pairing metrics, cost projection); `scripts/v2_tier2_pilot.py` (the runs' stages); `scripts/v2_tier2_gate.py` (the gate's policies, their Tier-1 rows, the power analysis); `tests/test_v2_tier2.py` |
+| Solver | Clawpack 5.15.0 (GeoClaw, BSD-3-Clause), which has the moving-seafloor fix upstream (decision T2-6 B; "GeoClaw fix"), SWE and SGN Boussinesq (`bouss`, with PETSc 3.24.6, BSD-2-Clause). The pilot ran 5.14.0 with our patch |
 | Pilot | done 2026-12-24: cost over the stop rule; the 4′ configuration under-resolves the far field ("Pilot results") |
-| Bank, model-error term, gate | not started: the pilot's cost is over the stop rule ("Pilot results"); they wait for the maintainer's decision T2-1 |
+| The 2′ bank | configuration fixed (decisions of 2026-12-24); its cost measured on complete runs ("The 2′ bank") |
+| Gate | fixed before any gate run, with its size from a power analysis ("The gate"); not run: it needs V2's oracle fix (branch `v2-noisefix`) |
+| Model-error term | not built ("The 2′ bank", projection and decision T2-8) |
 
 ## What a Tier-2 episode is
 
@@ -30,19 +32,28 @@ Same episode as Tier 1, different physics between the source and the stations:
   (110–295°E, 62°S–65°N).
 - **Dispersion.** SGN Boussinesq (GeoClaw `bouss`, Bonneton et al. 2011 form, α = 1.153) for outer-rise and
   near-field sources (roadmap), on levels 1–2 where deeper than 10 m.
-- **Refinement.** Level 1 20′; level 2 4′ (Tier 1's grid) wherever |η| > 1 mm, and forced over the rupture
-  (±1°) until rupture end + 10 min; level 3 1′ within ±0.75° of each tide gauge; level 4 15″ within ±0.15°. Ratios
-  5, 4, 4 in space and variable in time. Topography: Tier 1's 4′ grid (ETOPO 2022 means, as GeoClaw nodes, padded
-  by one edge-replicated row/column) under 15″ ETOPO 2022 patches of ±1° around every tide gauge (NOAA CoastWatch
-  ERDDAP `ETOPO_2022_v1_15s`, public domain; each patch's request URL and SHA-256 in
+- **Refinement (the bank, `BANK_2M`; decided 2026-12-24).** Level 1 20′; level 2 2′ wherever |η| > 1 mm, and
+  forced over the rupture (±1°) until rupture end + 10 min; level 3 1′ within ±0.75° of each scored tide gauge;
+  level 4 15″ within ±0.15° of it. Ratios 10, 2, 4 in space and variable in time. The 16 gauges no zone scores
+  (observation only; mostly US gauges in Hawaii, on the west coast and in Alaska) stop at level 3, within ±0.25° of
+  their 1′ node. The pilot used level 2 at 4′ (ratios 5, 4, 4) and refined all 62 gauges alike; at 4′ GeoClaw
+  under-reads the far field ("Pilot results"). Topography: Tier 1's 4′ grid (ETOPO 2022 means, as GeoClaw nodes,
+  padded by one edge-replicated row/column) under 15″ ETOPO 2022 patches of ±1° around every tide gauge (NOAA
+  CoastWatch ERDDAP `ETOPO_2022_v1_15s`, public domain; each patch's request URL and SHA-256 in
   `data/v2/tier2/gauges_fine.json`).
+- **Run length.** Long enough for every zone's truth window and the session: the longer of 24 h (the session's
+  fixed horizon) and the latest zone's ETA − 30 min + 12 h + 7 min (`catalogue.truth_record`'s window and the
+  despiker's samples), plus 15 min, rounded up to 0.1 h, at most 36 h (the store's length).
 - **Stations.** All 239 receivers of the Tier-1 store are GeoClaw gauges (every 10 s, then resampled on the
-  minute lattice; DARTs also at 15 s). DARTs and zone points stay at their positions. Each tide gauge is read at
-  the nearest 15″ node that is ocean-connected within its patch and at least 5 m deep (Tier 1 reads the nearest
+  minute lattice; DARTs also at 15 s). DARTs stay at their positions. Each scored tide gauge is read at the nearest
+  15″ node that is ocean-connected within its patch and at least 5 m deep (Tier 1 reads the nearest
   ocean-connected 4′ cell, often kilometres offshore). All 62 gauges place; the largest offset is 3.1 km
   (ioc:zihu); five reef or lagoon gauges sit at 55–140 m (Kwajalein, Malakal, Rarotonga, Lifou, Wake: 15″ ETOPO
-  does not resolve their harbours). A coarse cell that is dry at a gauge (before its region refines) reads as sea
-  level 0, not land.
+  does not resolve their harbours). The 16 unscored gauges are read at their 1′ node: the nearest 1′ cell (the
+  mean of the 15″ patch nodes inside it) that is ocean-connected and at least 5 m deep
+  (`data/v2/tier2/gauges_1m.json`, stage `topo1m`). Each zone point is its zone's first tide gauge (same place,
+  "Zone points") and is read at that gauge's 15″ node (decision T2-7 B). A coarse cell that is dry at a gauge
+  (before its region refines) reads as sea level 0, not land.
 - **What stays from Tier 1.** The world model on top of the noise-free series (per-episode site term, fixed site
   factors, station discrepancy, real-day noise) is unchanged until the maintainer decides how much of the site term
   the resolved coastal response replaces ("Decisions", T2-2). Truth outcomes per zone are computed from the zone's
@@ -86,15 +97,26 @@ the cell bathymetry B between t = 0 and 36 s against the dtopo's uplift at the 4
 | stock 5.14.0, base + 62 patches | 112.1 / 278.1 | 0.000 | 0.335 | best matched by Tier 1's η0 moved 7 cells west and 4 south, scaled 0.365 |
 | stock 5.14.0, base only | 277.5 / 277.7 | 1.000 | 1.000 | as η0 (corr 0.996, no shift) |
 | fixed, base + 62 patches | 277.9 / 278.1 | 1.000 | 1.000 | as η0 (max ΔB 1.712 m at η0's maximum cell, 1.746 m) |
+| Clawpack 5.15.0, base + 62 patches (2026-12-25) | 277.9 / 278.1 | 1.000 | 1.000 | as the fixed build (max ΔB 1.712 m; Σ\|Δη\| 277.1 against 277.3) |
 
 The fix (`data/v2/tier2/geoclaw-5.14.0-topo0save.patch`) loops over the dtopo's entries and ORs over them;
 `topo_module.f90` SHA-256 `09e95317…` before, `926a6f22…` after. The pilot's `run` stage hashes the file in
 the Clawpack tree the executable was built from (`T2_TREE`, `T2_TREE_BOUSS`) and refuses the unpatched one; each
 run's cost.json records both hashes and the executable's. How the wrong marking displaces the uplift was not traced
 further. Every run made before the fix (kept on the boxes as `bug_*`) has wrong amplitudes; their timings are kept
-as measurements of that build. Upstream fixed the same lines the same way in GeoClaw pull request #742 (merged 2026-10-08), which is in
-Clawpack 5.15.0 (released 2026-12-13; its GeoClaw commit `8d69d2fa` has the fixed loop). The pilot stays on
-5.14.0 with the patch, as installed and measured; moving to 5.15.0 is decision T2-6.
+as measurements of that build. Upstream fixed the same lines the same way in GeoClaw pull request #742 (merged
+2026-10-08), which is in Clawpack 5.15.0 (released 2026-12-13; its GeoClaw commit `8d69d2fa` has the fixed loop).
+
+**Clawpack 5.15.0 (decision T2-6 B, 2026-12-24).** The bank runs 5.15.0 as released: its `topo_module.f90`
+(SHA-256 `d2e67977…`) loops over the dtopo's own entries with the same OR as our patch. The `run` stage accepts
+only the two builds in `tier2.GEOCLAW_BUILDS` (5.15.0, and 5.14.0 with the patch, which the pilot's figures used)
+and refuses stock 5.14.0 by name. 5.15.0's Python data writer imports xarray (and with it pandas) when it reads
+the topography list, so the box venv has them (see "Licences and pins"). Rerun of the 36-s uplift check (m2r2
+episode 4, level 2 forced everywhere as for the fixed build's row): identical to the patched 5.14.0 to the digits
+shown (table above). Rerun of one complete episode (e3, the pilot's 4′ configuration, 36 h, 5 threads, same case
+files): the series are bit-identical to the patched 5.14.0 run at all 75 DARTs and 55 tide gauges with a signal
+over 5 mm (largest difference 0.0 m). Its cost was 4.06 core-hours (wall 2,925 s, CPU 14,599 s) against 4.34
+(3,122 s, 15,587 s), under different loads on the box, so 5.15.0 is not slower on the same arithmetic.
 
 ## Pilot results
 
@@ -192,6 +214,43 @@ two equations agree, so the difference is GeoClaw's error at 4′.
 
 The bank, the model-error term and the gate were not started.
 
+## Zone points (decision T2-7 B)
+
+**Every zone point is its zone's first tide gauge.** In the store's receiver list each of the 46 zone points has
+the coordinates of its zone's first tide gauge (0 km apart; the same 4′ cell). All 46 zones score that gauge in
+all five release seasons (each season's `zones.json`), so no zone point is a truth station in any release season.
+T2-7 B (place and refine zone points like tide gauges) is therefore met by reading each zone point at its gauge's
+15″ node (`zone_read = "fine"`, the default): no patch, refinement region or cost is added, and the zone point's
+series is the gauge's.
+
+**Why zone points came out at 0.56–0.72 of the linear peak** (the pilot's 2′ runs, zone points then read at the
+store's 4′ cell). Measured on e3 at 2′, 45 zone points with a signal over 1 cm:
+
+| Measure (zone point, 24 h) | Tier 1 (linear 4′) | Tier 2 (GeoClaw 2′) |
+|---|---|---|
+| Peak, hours after arrival: median [p10, p90] | 3.5 [0.7, 13.1] | 0.8 |
+| rms, 2–12 h after arrival over the first 40 min | 1.45 | 0.53 |
+
+- GeoClaw over Tier 1: the first 40 min after arrival agree (rms ratio 0.91); 2–12 h after arrival GeoClaw keeps
+  0.30 of Tier 1's rms.
+- The peak ratio is 0.92 where Tier 1's peak falls within 1 h of arrival and 0.50 where it falls later (36 of 45).
+- It is not the place or the grid: the ratio's correlation with the 15″ to 4′ depth ratio is 0.14, and GeoClaw
+  recorded these points on level 4 (15″) for 71 % of the samples after arrival.
+- So the difference is late coastal energy. Tier 1 has no friction, does not dissipate, and reflects at a 10 m
+  wall, so energy trapped on the shelf rings for hours and its largest wave often comes late. GeoClaw with
+  Manning friction, wetting and drying and a resolved coast lets it decay.
+- The 45 scored gauges with a signal in the same run (GeoClaw at the 15″ node against Tier 1 at its 4′ cell) show
+  both effects at once. The shallower read point raises the first 40 min (rms ratio 1.41 [0.48, 3.48]); 2–12 h
+  after arrival GeoClaw keeps 0.63 [0.23, 1.70] of Tier 1's rms; late over early rms is 1.45 in Tier 1 and 0.61
+  in GeoClaw. GeoClaw's peak comes 1.5 h after arrival at the median, Tier 1's 3.5 h. The peak ratio (1.05
+  overall) is near 1 because the two effects cancel: 1.61 where Tier 1's peak is within 1 h of arrival (9
+  gauges), 0.99 where it is later (36).
+
+**Consequence for the model-error term (T2-2 B).** The nonlinear-over-linear difference at the coast depends on the
+time since arrival: at the gauges about 1.4 in rms in the first 40 min and about 0.6 later. A term that only scales amplitudes per
+station class would put Tier 1's late peaks into the approximate oracle, and the gate's late p − hit check would
+see it. The fit therefore needs a component that depends on time since arrival (decision T2-11).
+
 ## The approximate oracle (design; not built)
 
 The Tier-1 oracle is exact for the Tier-1 world: it enumerates the catalogue rows, whose linear series are the
@@ -213,54 +272,132 @@ nonlinear, so every row's prediction carries a model error. The term is built so
   (0.8 to 0.9: the gauge noise model), the model error does not need refitting unless the discrepancy classes
   change; the combination is recomputed and the gate re-run.
 
-## Bank (design; waits for the cost check)
+## The gate (fixed 2026-12-25, before any Tier-2 gate data)
 
-Roadmap size 5,000 scenarios; per zone, the season's episodes first (so the gate's episodes exist on both tiers).
-Per episode: the dtopo, case.json, the gauge series at every receiver (series.npz, ~3 MB), the cost, no
-frames. Six runs per box at 5 threads; the nine season boxes plus the compute box.
+The maintainer's gate (2026-12-23 and 2026-12-24) needs both a ranking check and a calibration check, and reports
+the regret tolerance beside them. `scripts/v2_tier2_gate.py` (`GATE_VERSION = "v2-tier2-gate-0"`) holds the
+policies, plays them on Tier 1 (`play-t1`) and runs the power analysis (`power`). It is not run on Tier 2 yet: it
+must use V2's fixed oracle (branch `v2-noisefix`), and its Tier-2 half needs the bank.
 
-## The gate (design)
+**Episodes.** The first n episodes in index order of each zone's release season: `m2r2` (Kuril-Kamchatka),
+`m3jt1` (Japan Trench), `m3ca1` (Cascadia), `m3al1` (the Aleutians), `m3pc1` (Peru-Chile). The same episodes on both
+tiers. Every release-season episode is an interface source from the zone's catalogue (kind `catalogue`), so the
+gate is interface-only as T2-3 A asks; the outer-rise stress set (T2-3 C) is reported apart. Seasons are drawn
+independently of episode index, so the first n are a random sample.
 
-Both reported, neither loosened:
+**Policies (9; at least 8 needed).** V2's references R0 (idle), R1 (always the highest level), R2 (magnitude
+rule), R3 (forecast rule); the oracle's Bayes action (`bayes`: the exact oracle on Tier 1, the approximate oracle on
+Tier 2); and four variants that spread the field: R2lo and R2hi (R2 with its magnitude tiers read at Mw + 0.3 and
+Mw − 0.3), R3nd (R3 forecasting from the seismic source alone, `use_dart = false`), and `bayes15` (the Bayes action
+with every level change 15 min late). Replaying R0–R3 and `bayes` on 20 `m2r2` episodes reproduces the release
+rows exactly (100 of 100 policy-episodes), and the replayed ρ(R3) is the release value on `m2r2` (0.841) and
+`m3jt1` (0.793).
 
-1. **Ranking.** Kendall τ between Tier-1 and Tier-2 leaderboards over at least 8 policies, same episodes; the
-   roadmap's exit criterion is τ ≥ 0.7.
-2. **The approximate oracle's calibration on Tier 2**, as V2's release gate: SBC deciles within ±0.03 (cluster
-   se) and the late p − hit gap, against Tier-2 truth.
-3. **Regret tolerance.** The approximate oracle's regret on Tier 2 within the stated tolerance of the exact
-   oracle's on Tier 1 (tolerance: maintainer decision T2-4).
+**Check 1, ranking.** ρ(π) = Σ R(π) / Σ R(R0) over all the gate's episodes (five zones together), R the regret
+against the oracle's Bayes action as in V2's leaderboard. Pass if Kendall τ-b between the Tier-1 and Tier-2 ρ of
+the nine policies is at least 0.7.
+
+**Check 2, calibration.** V2's release-gate calibration checks of the approximate oracle against Tier-2 truth, the
+five zones' pairs judged together: the SBC (V2's 13 check minutes; the rule V2 has once its oracle fix lands,
+today every judged decile within ±0.03) and late p − hit (0.3 m, 1 m and 3 m at 720, 1,080 and 1,439 min). V2
+gives late p − hit no pass/fail criterion, so the gate needs one (decision T2-9).
+
+**Reported beside them (T2-4 A).** The approximate oracle's Bayes action's mean realised cost per episode on Tier 2,
+against the exact oracle's on Tier 1 on the same episodes, with one episode-cluster se as the tolerance.
+
+**Power analysis** (`v2_tier2_gate.py power`; Tier-1 rows of the nine policies on `m2r2` and `m3jt1` (2,000
+episodes each) and `m3ca1` (1,701 of 2,000). The play stopped there when the box's disk filled: R3's forecast tool
+caches one travel-time field per epicentre (about 21 MB) under `raw/ttt_cache/`, 56 GB by then; a later play must
+point `TSUNAMISIM_CACHE_DIR` at a directory it clears per season. Three zones are enough to size the gate):
+
+- *Ranking.* Sampling noise alone almost never fails τ ≥ 0.7. Drawing two disjoint samples of k episodes per zone
+  from the three zones and ranking each: P(τ ≥ 0.7) is 0.84 at k = 5, 0.93 at 10, 0.98 at 15 and 0.997 at 25
+  (5th percentile of τ 0.61, 0.67, 0.72, 0.78); against all episodes instead of a second sample, 0.97 at k = 5.
+  The full-season ρ are R0 1, R1 12.9, R2 1.07, R2lo 1.31, R2hi 0.96, R3 0.82, R3nd 0.89, `bayes` 0,
+  `bayes15` 0.063; R2, R2hi and R0, and R3 and R3nd, are the close pairs.
+- *Calibration.* The episode-cluster se of the release seasons (`docs/v2/oracle.md`, "The release seasons") scaled
+  as 1/√episodes, the five zones pooled by inverse variance (`n_needed`):
+
+| Target | Episodes per zone |
+|---|---:|
+| SBC, V2's rule (every decile within ±0.03): a calibrated oracle passes with probability 0.80 | 146 |
+| the same with probability 0.90 | 192 |
+| SBC with a cluster-aware rule (pooled 0.3–0.9 gap within 2 se, each decile within 0.03 + 2 se): 80 % power to fail a pooled miss of 0.03 (the tolerance) | 72 |
+| the same for a miss of 0.02 (Kuril-Kamchatka's real miss on Tier 1 was −0.022) | 161 |
+| late p − hit at 0.3 m, 1,439 min: 80 % power to see a gap of 0.10 per episode at 2 se | 77 |
+| the same for 0.15 | 34 |
+
+  Under V2's rule a calibrated oracle passes with probability 0.23 at 50 per zone, 0.44 at 75, 0.61 at 100, 0.81
+  at 150, 0.91 at 200 and 0.98 at 300. A cluster-aware rule passes a calibrated oracle with probability about 0.95
+  at any size. Judged per zone instead of pooled, 72 and 161 become 288–759 and 646–1,706.
+- *Regret tolerance.* The exact oracle's Bayes action's realised cost on Tier 1 is 6.3 per episode with sd 30.7
+  over the three zones (`m2r2` 5.0 and 25.0, `m3jt1` 9.9 and 32.3, `m3ca1` 3.7 and 34.3). With n per zone the
+  tolerance is about 30.7 / √(5n): 1.6 at n = 75, 1.1 at 160, 0.97 at 200.
+
+**What the gate needs: 200 episodes per zone (1,000).** The calibration check sets the size; the ranking check
+needs a tenth of it. 200 per zone is the smallest size that works under either SBC rule: under V2's present rule
+a calibrated approximate oracle passes with probability 0.91, and under a cluster-aware rule the check has 88 %
+power to fail a Kuril-size miss (0.02). It also sees a late p − hit gap of 0.10 per episode with 99 % power. With
+fewer episodes the gate can still run, but with a weaker check: 160 per zone needs the cluster-aware rule (0.84
+under V2's rule), and 75 per zone sees only misses of the full tolerance (0.03). The cost of each is in "The 2′
+bank".
+
+## The 2′ bank (decision T2-1 C, 2026-12-24)
+
+Only the gate's episodes, one season per zone, at 2′, with the savings that do not touch the scored gauges
+(`BANK_2M`, `case --bank`; "What a Tier-2 episode is"):
+
+- level 2 at 2′ (the resolution at which GeoClaw reproduces the 4′ leapfrog at the DARTs, "Pilot results");
+- the 16 unscored gauges at 1′ in ±0.25° boxes instead of 15″ in ±0.75° and ±0.15° boxes;
+- each episode's own run length (24–36 h) instead of 36 h;
+- zone points read at their gauge's node, at no cost (T2-7 B);
+- SWE for interface episodes, SGN where T2-5 B applies.
+
+Per episode the bank keeps the dtopo, case.json, the series at every receiver (series.npz, about 3 MB) and the
+cost, no frames.
 
 ## Licences and pins
 
 | Item | Licence | Pin |
 |---|---|---|
-| Clawpack 5.14.0 (GeoClaw, AMRClaw, Riemann, ClawUtil) | BSD-3-Clause | release tarball SHA-256 `ecf9297c…` (`tier2.GEOCLAW`) |
+| Clawpack 5.15.0 (GeoClaw, AMRClaw, Riemann, ClawUtil): the bank's solver | BSD-3-Clause | release tarball SHA-256 `2e5badab…`, 10,675,290 bytes (`tier2.GEOCLAW`); `topo_module.f90` `d2e67977…` (`tier2.GEOCLAW_BUILDS`) |
+| Clawpack 5.14.0: the pilot's solver | BSD-3-Clause | release tarball SHA-256 `ecf9297c…` (`tier2.GEOCLAW_514`) |
+| xarray 2026.12.0, pandas 3.1.2, python-dateutil 4.0.0, tzdata 2026.6 (Python packages 5.15.0's data writer imports; box venv only) | Apache-2.0; BSD-3-Clause; BSD-3-Clause; Apache-2.0 | PyPI wheel names and SHA-256 in `tier2.GEOCLAW_PY_DEPS` |
 | Our fix to GeoClaw's `topo_module.f90` | BSD-3-Clause (as GeoClaw) | `data/v2/tier2/geoclaw-5.14.0-topo0save.patch`; file hashes before and after in `tier2.GEOCLAW_PATCH` |
 | PETSc 3.24.6 (with MPICH 4.3.2, downloaded by its configure) | BSD-2-Clause; MPICH permissive | release tarball SHA-256 `d6ad1465…` (`tier2.PETSC`) |
 | ETOPO 2022 15″ patches | public domain (NOAA NCEI, doi:10.25921/fd45-gt74) | per patch in `data/v2/tier2/gauges_fine.json` |
 | USGS finite-fault models | public domain | existing pins (`data/v2/m1/prospective/ffm_sources.json`) |
 
-Clawpack and PETSc run as separate programs; nothing of them is vendored.
+Clawpack and PETSc run as separate programs; nothing of them is vendored. The Python packages run only in the box's
+own venv, through Clawpack's writer.
 
-## Decisions (open)
+## Decisions
 
-- **T2-1. Cost and configuration.** A: accept 2′ at its measured cost (one episode, 24 core-h) and size the bank
-  to the gate's needs. B: keep 2′ in the open ocean and cut elsewhere (15″ only at the gauges a zone scores,
-  1′ boxes smaller, spot capacity). C: a much smaller bank (only the gate's episodes, one season per zone).
-  Recommendation: C first, with B's cuts that do not touch scored stations, then grow it.
-- **T2-2. Site term on Tier 2.** The 15″ gauges move the read point. A: keep σ = 0.38 unchanged. B: refit the
-  site term as what remains after the resolved coastal response, from the paired runs. C: drop it for gauges
-  read at 15″. Recommendation: B.
-- **T2-3. Outer-rise sources.** Not in the Tier-1 prior. A: interface sources only on both tiers (outer rise as
-  a dispersion check). B: add outer-rise units to both catalogues. C: a separate out-of-prior stress set on
-  Tier 2. Recommendation: A for the gate, C as a report.
-- **T2-4. Regret tolerance.** A: within one cluster se of the exact oracle's Tier-1 regret. B: within 10 %
-  relative. C: a fixed absolute value. Recommendation: A.
-- **T2-5. SGN scope.** A: every episode. B: near-field and outer-rise episodes only (roadmap). C: none, with
-  dispersion inside the model-error term. Recommendation: B, after measuring a complete SGN episode at 2′.
-- **T2-6. GeoClaw version.** A: 5.14.0 with our patch (what was measured). B: Clawpack 5.15.0, which has the same
-  fix upstream; re-run the 36-s uplift check and one episode. Recommendation: B before any bank.
-- **T2-7. Zone points.** A: read at the store's 4′ cell (the current default), accepting that 2′ and the
-  nonlinear coast change what that cell sees. B: place and refine them like tide gauges (15″). C: define zone
-  outcomes on Tier 2 from the gauge where one exists, and from B otherwise. Recommendation: B (realism; adds
-  cost).
+**Decided 2026-12-24** (the maintainer, on the pilot's results; `docs/v3/PLAN.md`, "Decided 2026-12-24"):
+
+- **T2-1 C.** Only the gate's episodes, one season per zone, at 2′, with the savings that do not touch scored
+  gauges; measure the cost before the bank grows; build it if the projection is at most $1,000 (about 350
+  box-hours), else report.
+- **T2-2 B.** Refit the site term from the paired runs, as what remains after the resolved coastal response.
+- **T2-3 A for the gate, C as a report.** Interface sources only in the gate; an outer-rise stress set on Tier 2
+  reported apart.
+- **T2-4 A.** Regret tolerance: one episode-cluster se of the exact oracle's Tier-1 regret, reported beside the gate.
+- **T2-5 B.** SGN for near-field and outer-rise episodes only.
+- **T2-6 B.** Clawpack 5.15.0 (done: "GeoClaw fix").
+- **T2-7 B.** Zone points placed and refined like tide gauges (done: "Zone points").
+- The gate needs both Kendall τ ≥ 0.7 over at least 8 policies and the approximate oracle passing V2's
+  release-gate calibration checks; it runs only on V2's fixed oracle (branch `v2-noisefix`).
+- Flow depth on land moves to V3.1 (`docs/v3/flowdepth.md`); no flow-depth work in V3.
+
+**Open**
+
+- **T2-9. The gate's calibration criteria.** V2 gives late p − hit no pass/fail rule, and its SBC rule may change
+  with the oracle fix. A: take V2's rules as the fix sets them, and for late p − hit the rule the fix adopts.
+  B: fix them here now: the cluster-aware SBC rule ("The gate") and late p − hit within 2 se of 0 at 0.3 m and 1 m,
+  1,439 min. C: as B, but late p − hit judged against the exact oracle's on Tier 1 for the same episodes (Tier 2
+  adds no gap). Recommendation: A, with C if V2's fix leaves a late gap on Tier 1.
+- **T2-11. The model-error term's time dependence.** The nonlinear-over-linear ratio at the coast falls from about
+  1.4 in the first 40 min to about 0.6 later ("Zone points"). A: an amplitude factor per station class and time
+  since arrival (early, late), fitted as T2-2 B. B: per class only (the design as written). C: a factor that
+  is a smooth function of time since arrival. Recommendation: A (the smallest form that carries the measured
+  difference).

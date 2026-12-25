@@ -1,0 +1,752 @@
+{
+ "gauges": [
+  {
+   "id": "coops:1611400",
+   "node_1m": {
+    "depth_m": 18.25625,
+    "lat": 21.941666666666663,
+    "lon": 200.65833333333333,
+    "offset_km": 2.05441856173935,
+    "ok": true,
+    "own_node_z_m": 17.00625
+   },
+   "scored": true
+  },
+  {
+   "id": "coops:1612340",
+   "node_1m": {
+    "depth_m": 14.675,
+    "lat": 21.29166666666667,
+    "lon": 202.125,
+    "offset_km": 1.6901631540745778,
+    "ok": true,
+    "own_node_z_m": 7.08125
+   },
+   "scored": true
+  },
+  {
+   "id": "coops:1615680",
+   "node_1m": {
+    "depth_m": 13.38125,
+    "lat": 20.90833333333333,
+    "lon": 203.525,
+    "offset_km": 1.618535015037264,
+    "ok": true,
+    "own_node_z_m": 3.475
+   },
+   "scored": true
+  },
+  {
+   "id": "coops:1617433",
+   "node_1m": {
+    "depth_m": 42.75,
+    "lat": 20.04166666666667,
+    "lon": 204.15833333333333,
+    "offset_km": 1.399794994722818,
+    "ok": true,
+    "own_node_z_m": 75.6625
+   },
+   "scored": true
+  },
+  {
+   "id": "coops:1617760",
+   "node_1m": {
+    "depth_m": 9.9875,
+    "lat": 19.74166666666666,
+    "lon": 204.94166666666666,
+    "offset_km": 1.2958874261505464,
+    "ok": true,
+    "own_node_z_m": 2.9000000000000004
+   },
+   "scored": true
+  },
+  {
+   "id": "coops:1619910",
+   "node_1m": {
+    "depth_m": 6.8125,
+    "lat": 28.20833333333333,
+    "lon": 182.64166666666665,
+    "offset_km": 0.40842803504922665,
+    "ok": true,
+    "own_node_z_m": -6.8125
+   },
+   "scored": false
+  },
+  {
+   "id": "coops:1630000",
+   "node_1m": {
+    "depth_m": 7.968749999999999,
+    "lat": 13.441666666666663,
+    "lon": 144.65833333333333,
+    "offset_km": 0.28436837037563095,
+    "ok": true,
+    "own_node_z_m": -7.968749999999999
+   },
+   "scored": true
+  },
+  {
+   "id": "coops:1770000",
+   "node_1m": {
+    "depth_m": 19.06875,
+    "lat": -14.274999999999999,
+    "lon": 189.325,
+    "offset_km": 1.7093497737425043,
+    "ok": true,
+    "own_node_z_m": 58.5
+   },
+   "scored": true
+  },
+  {
+   "id": "coops:1820000",
+   "node_1m": {
+    "depth_m": 285.7625,
+    "lat": 8.724999999999994,
+    "lon": 167.74166666666667,
+    "offset_km": 0.9640298107740648,
+    "ok": true,
+    "own_node_z_m": -285.7625
+   },
+   "scored": false
+  },
+  {
+   "id": "coops:1890000",
+   "node_1m": {
+    "depth_m": 167.21875,
+    "lat": 19.29166666666667,
+    "lon": 166.60833333333335,
+    "offset_km": 0.9693397687778748,
+    "ok": true,
+    "own_node_z_m": 0.42499999999999993
+   },
+   "scored": false
+  },
+  {
+   "id": "coops:9412110",
+   "node_1m": {
+    "depth_m": 15.799999999999997,
+    "lat": 35.15833333333333,
+    "lon": 239.25833333333333,
+    "offset_km": 1.6366356891564127,
+    "ok": true,
+    "own_node_z_m": 87.26875
+   },
+   "scored": false
+  },
+  {
+   "id": "coops:9416841",
+   "node_1m": {
+    "depth_m": 25.8625,
+    "lat": 38.90833333333333,
+    "lon": 236.27499999999998,
+    "offset_km": 1.3899514688980255,
+    "ok": true,
+    "own_node_z_m": 20.75
+   },
+   "scored": false
+  },
+  {
+   "id": "coops:9419750",
+   "node_1m": {
+    "depth_m": 7.7437499999999995,
+    "lat": 41.74166666666666,
+    "lon": 235.79166666666669,
+    "offset_km": 2.0332509157708425,
+    "ok": true,
+    "own_node_z_m": -4.9750000000000005
+   },
+   "scored": false
+  },
+  {
+   "id": "coops:9443090",
+   "node_1m": {
+    "depth_m": 6.34375,
+    "lat": 48.375,
+    "lon": 235.39166666666665,
+    "offset_km": 0.6899117528504836,
+    "ok": true,
+    "own_node_z_m": -6.34375
+   },
+   "scored": false
+  },
+  {
+   "id": "coops:9451600",
+   "node_1m": {
+    "depth_m": 11.406249999999998,
+    "lat": 57.04166666666667,
+    "lon": 224.65833333333333,
+    "offset_km": 1.0592143511628342,
+    "ok": true,
+    "own_node_z_m": 20.5875
+   },
+   "scored": false
+  },
+  {
+   "id": "coops:9455090",
+   "node_1m": {
+    "depth_m": 60.60624999999999,
+    "lat": 60.108333333333334,
+    "lon": 210.575,
+    "offset_km": 1.2314744714618644,
+    "ok": true,
+    "own_node_z_m": 3.8187500000000005
+   },
+   "scored": false
+  },
+  {
+   "id": "coops:9457292",
+   "node_1m": {
+    "depth_m": 5.3812500000000005,
+    "lat": 57.74166666666666,
+    "lon": 207.525,
+    "offset_km": 2.4599896645396395,
+    "ok": true,
+    "own_node_z_m": 0.07500000000000018
+   },
+   "scored": false
+  },
+  {
+   "id": "coops:9459450",
+   "node_1m": {
+    "depth_m": 6.91875,
+    "lat": 55.34166666666667,
+    "lon": 199.49166666666667,
+    "offset_km": 1.1372188720835925,
+    "ok": true,
+    "own_node_z_m": 28.9125
+   },
+   "scored": false
+  },
+  {
+   "id": "coops:9459881",
+   "node_1m": {
+    "depth_m": 19.71875,
+    "lat": 55.04166666666667,
+    "lon": 197.675,
+    "offset_km": 2.0286645563662913,
+    "ok": true,
+    "own_node_z_m": 7.775
+   },
+   "scored": false
+  },
+  {
+   "id": "coops:9461380",
+   "node_1m": {
+    "depth_m": 5.85,
+    "lat": 51.858333333333334,
+    "lon": 183.35833333333335,
+    "offset_km": 0.37618779850099104,
+    "ok": true,
+    "own_node_z_m": -5.85
+   },
+   "scored": false
+  },
+  {
+   "id": "coops:9461710",
+   "node_1m": {
+    "depth_m": 27.525000000000002,
+    "lat": 52.224999999999994,
+    "lon": 185.825,
+    "offset_km": 0.7859116969429898,
+    "ok": true,
+    "own_node_z_m": -27.525000000000002
+   },
+   "scored": false
+  },
+  {
+   "id": "coops:9462450",
+   "node_1m": {
+    "depth_m": 17.86875,
+    "lat": 52.94166666666666,
+    "lon": 191.10833333333335,
+    "offset_km": 1.3699141697258503,
+    "ok": true,
+    "own_node_z_m": 0.9812499999999993
+   },
+   "scored": false
+  },
+  {
+   "id": "coops:9462620",
+   "node_1m": {
+    "depth_m": 27.887500000000003,
+    "lat": 53.891666666666666,
+    "lon": 193.44166666666666,
+    "offset_km": 1.8216662374947103,
+    "ok": true,
+    "own_node_z_m": 21.8
+   },
+   "scored": false
+  },
+  {
+   "id": "ioc:acaj",
+   "node_1m": {
+    "depth_m": 9.8125,
+    "lat": 13.575000000000003,
+    "lon": 270.1583333333333,
+    "offset_km": 0.40795558665142323,
+    "ok": true,
+    "own_node_z_m": -9.8125
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:anto",
+   "node_1m": {
+    "depth_m": 8.3375,
+    "lat": -23.65833333333333,
+    "lon": 289.5916666666667,
+    "offset_km": 0.5965090396106806,
+    "ok": true,
+    "own_node_z_m": -8.3375
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:balt",
+   "node_1m": {
+    "depth_m": 8.83125,
+    "lat": -0.42500000000000426,
+    "lon": 269.725,
+    "offset_km": 1.2580093544131157,
+    "ok": true,
+    "own_node_z_m": -8.83125
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:bitu",
+   "node_1m": {
+    "depth_m": 37.8125,
+    "lat": 1.4249999999999972,
+    "lon": 125.175,
+    "offset_km": 2.306381936129566,
+    "ok": true,
+    "own_node_z_m": 6.78125
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:call",
+   "node_1m": {
+    "depth_m": 5.28125,
+    "lat": -12.075000000000003,
+    "lon": 282.8416666666667,
+    "offset_km": 1.1369591732870337,
+    "ok": true,
+    "own_node_z_m": -3.4125
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:coqu",
+   "node_1m": {
+    "depth_m": 18.1875,
+    "lat": -29.94166666666667,
+    "lon": 288.675,
+    "offset_km": 1.3653693013100305,
+    "ok": true,
+    "own_node_z_m": 40.1
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:davo",
+   "node_1m": {
+    "depth_m": 17.3125,
+    "lat": 7.158333333333331,
+    "lon": 125.675,
+    "offset_km": 1.4309442428460724,
+    "ok": true,
+    "own_node_z_m": 2.0625
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:deke",
+   "node_1m": {
+    "depth_m": 18.5,
+    "lat": 6.99166666666666,
+    "lon": 158.19166666666666,
+    "offset_km": 1.5429276022475271,
+    "ok": true,
+    "own_node_z_m": 11.856250000000001
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:east",
+   "node_1m": {
+    "depth_m": 7.01875,
+    "lat": -27.15833333333333,
+    "lon": 250.55833333333334,
+    "offset_km": 0.4523858369297573,
+    "ok": true,
+    "own_node_z_m": -7.01875
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:gist",
+   "node_1m": {
+    "depth_m": 10.4375,
+    "lat": -38.69166666666666,
+    "lon": 178.025,
+    "offset_km": 1.8179322695536868,
+    "ok": true,
+    "own_node_z_m": 16.66875
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:hana",
+   "node_1m": {
+    "depth_m": 9.100000000000001,
+    "lat": 43.27499999999999,
+    "lon": 145.59166666666667,
+    "offset_km": 1.8400215991798556,
+    "ok": true,
+    "own_node_z_m": -1.625
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:iqui",
+   "node_1m": {
+    "depth_m": 31.3125,
+    "lat": -20.19166666666667,
+    "lon": 289.8416666666667,
+    "offset_km": 1.8101078131978092,
+    "ok": true,
+    "own_node_z_m": 13.893749999999999
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:kuri",
+   "node_1m": {
+    "depth_m": 22.125,
+    "lat": 45.24166666666666,
+    "lon": 147.85833333333335,
+    "offset_km": 2.135698482416919,
+    "ok": true,
+    "own_node_z_m": 33.29375
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:kusm",
+   "node_1m": {
+    "depth_m": 39.375,
+    "lat": 33.45833333333333,
+    "lon": 135.74166666666667,
+    "offset_km": 3.565295047906825,
+    "ok": true,
+    "own_node_z_m": 16.925
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:lali",
+   "node_1m": {
+    "depth_m": 11.875,
+    "lat": -2.2083333333333357,
+    "lon": 279.075,
+    "offset_km": 2.3142936294798973,
+    "ok": true,
+    "own_node_z_m": 18.025
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:lifo",
+   "node_1m": {
+    "depth_m": 47.94375,
+    "lat": -20.90833333333333,
+    "lon": 167.275,
+    "offset_km": 1.1940220626470985,
+    "ok": true,
+    "own_node_z_m": 30.093750000000004
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:lomb",
+   "node_1m": {
+    "depth_m": 18.6875,
+    "lat": -2.0416666666666643,
+    "lon": 147.375,
+    "offset_km": 0.15228559581786846,
+    "ok": true,
+    "own_node_z_m": -18.6875
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:mala",
+   "node_1m": {
+    "depth_m": 68.825,
+    "lat": 7.325000000000003,
+    "lon": 134.45833333333334,
+    "offset_km": 0.9649984863448372,
+    "ok": true,
+    "own_node_z_m": -68.825
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:marsh",
+   "node_1m": {
+    "depth_m": 93.25,
+    "lat": 7.108333333333334,
+    "lon": 171.375,
+    "offset_km": 0.37116628815363273,
+    "ok": true,
+    "own_node_z_m": -93.25
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:mera",
+   "node_1m": {
+    "depth_m": 12.25,
+    "lat": 34.925,
+    "lon": 139.80833333333334,
+    "offset_km": 2.0521364721723065,
+    "ok": true,
+    "own_node_z_m": 9.06875
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:mnza",
+   "node_1m": {
+    "depth_m": 10.675,
+    "lat": 19.075000000000003,
+    "lon": 255.69166666666666,
+    "offset_km": 1.8103354500585713,
+    "ok": true,
+    "own_node_z_m": 2.5875000000000012
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:nkfa",
+   "node_1m": {
+    "depth_m": 17.43125,
+    "lat": -21.125,
+    "lon": 184.80833333333334,
+    "offset_km": 0.787311450285985,
+    "ok": true,
+    "own_node_z_m": -17.43125
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:nuku",
+   "node_1m": {
+    "depth_m": 37.28125,
+    "lat": -8.94166666666667,
+    "lon": 219.90833333333333,
+    "offset_km": 3.083897047745509,
+    "ok": true,
+    "own_node_z_m": 148.4375
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:ofun",
+   "node_1m": {
+    "depth_m": 14.5,
+    "lat": 39.008333333333326,
+    "lon": 141.74166666666667,
+    "offset_km": 1.4836740881193071,
+    "ok": true,
+    "own_node_z_m": 33.900000000000006
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:pape",
+   "node_1m": {
+    "depth_m": 178.2125,
+    "lat": -17.525,
+    "lon": 210.425,
+    "offset_km": 0.9331110786616669,
+    "ok": true,
+    "own_node_z_m": -178.2125
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:petr",
+   "node_1m": {
+    "depth_m": 12.5625,
+    "lat": 53.02499999999999,
+    "lon": 158.625,
+    "offset_km": 1.9099479582359822,
+    "ok": true,
+    "own_node_z_m": 149.95625
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:quepo",
+   "node_1m": {
+    "depth_m": 8.91875,
+    "lat": 9.424999999999997,
+    "lon": 275.825,
+    "offset_km": 0.529457455189407,
+    "ok": true,
+    "own_node_z_m": -8.91875
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:raro",
+   "node_1m": {
+    "depth_m": 430.23749999999995,
+    "lat": -21.19166666666667,
+    "lon": 200.225,
+    "offset_km": 1.243585652669038,
+    "ok": true,
+    "own_node_z_m": -430.23749999999995
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:rbct",
+   "node_1m": {
+    "depth_m": 230.0,
+    "lat": -29.291666666666664,
+    "lon": 182.10833333333335,
+    "offset_km": 1.3240813573593095,
+    "ok": true,
+    "own_node_z_m": 102.48125
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:solo",
+   "node_1m": {
+    "depth_m": 46.668749999999996,
+    "lat": -9.425000000000004,
+    "lon": 159.95833333333334,
+    "offset_km": 0.5335319286056458,
+    "ok": true,
+    "own_node_z_m": -46.668749999999996
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:talc",
+   "node_1m": {
+    "depth_m": 9.375,
+    "lat": -36.70833333333333,
+    "lon": 286.9083333333333,
+    "offset_km": 1.5218168109283767,
+    "ok": true,
+    "own_node_z_m": 9.50625
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:tara",
+   "node_1m": {
+    "depth_m": 5.418749999999999,
+    "lat": 1.375,
+    "lon": 172.94166666666666,
+    "offset_km": 1.9010217395683633,
+    "ok": true,
+    "own_node_z_m": 8.662500000000001
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:tumc2",
+   "node_1m": {
+    "depth_m": 7.25,
+    "lat": 1.80833333333333,
+    "lon": 281.30833333333334,
+    "offset_km": 4.315458297482317,
+    "ok": true,
+    "own_node_z_m": -0.7687500000000002
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:upol",
+   "node_1m": {
+    "depth_m": 18.29375,
+    "lat": -13.825000000000003,
+    "lon": 188.24166666666667,
+    "offset_km": 0.3777109958210108,
+    "ok": true,
+    "own_node_z_m": -18.29375
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:valp",
+   "node_1m": {
+    "depth_m": 54.125,
+    "lat": -33.025000000000006,
+    "lon": 288.375,
+    "offset_km": 0.4040186757322223,
+    "ok": true,
+    "own_node_z_m": -54.125
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:vanu",
+   "node_1m": {
+    "depth_m": 17.55625,
+    "lat": -17.741666666666667,
+    "lon": 168.29166666666666,
+    "offset_km": 2.276231172143279,
+    "ok": true,
+    "own_node_z_m": 34.975
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:viti",
+   "node_1m": {
+    "depth_m": 8.20625,
+    "lat": -18.125,
+    "lon": 178.425,
+    "offset_km": 1.0336357810626742,
+    "ok": true,
+    "own_node_z_m": 6.949999999999999
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:xmas",
+   "node_1m": {
+    "depth_m": 21.90625,
+    "lat": 1.9916666666666671,
+    "lon": 202.525,
+    "offset_km": 0.8809906387753831,
+    "ok": true,
+    "own_node_z_m": -21.90625
+   },
+   "scored": true
+  },
+  {
+   "id": "ioc:zihu",
+   "node_1m": {
+    "depth_m": 38.08125,
+    "lat": 17.608333333333334,
+    "lon": 258.45833333333337,
+    "offset_km": 3.6133694055995074,
+    "ok": true,
+    "own_node_z_m": 25.71875
+   },
+   "scored": true
+  }
+ ],
+ "patches": "data/v2/tier2/gauges_fine.json",
+ "rule": "nearest 1' cell (lattice from 110.0 E, -62.0 N; the mean of the 15\" patch nodes inside it) that is ocean-connected within the patch and at least 5.0 m deep",
+ "schema": "tsunamisim-v2-tier2-gauges-1m/1",
+ "version": "v2-tier2-pilot-1"
+}
