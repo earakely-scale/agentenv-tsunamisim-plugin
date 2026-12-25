@@ -480,3 +480,46 @@ def test_fetch_splits_a_request_answered_413(tmp_path, monkeypatch):
     asked.clear()
     again = fs.fetch_one("NZ", 3, lines, "2020-01-01", tmp_path)       # asked again: the parts on disk are kept
     assert asked == [5, 3] and all(p.get("cached") for p in fs.flat([again]))
+
+
+def test_http_honours_retry_after_and_logs_each_retry(monkeypatch, capsys):
+    import email.message
+    import urllib.error
+
+    fs = _script("v3_fetch_seisnoise")
+    calls, slept = [], []
+
+    class Resp:
+        status = 200
+
+        def read(self):
+            return b"data"
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def fake_urlopen(req, timeout=None):
+        calls.append(req.full_url)
+        if len(calls) <= 2:
+            h = email.message.Message()
+            h["Retry-After"] = "120"
+            raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", h, None)
+        if len(calls) == 3:
+            raise ConnectionResetError("reset")
+        return Resp()
+
+    monkeypatch.setattr(fs.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(fs.time, "sleep", slept.append)
+    st, body, _ = fs.http("https://service.example.org/fdsnws/dataselect/1/query", b"x")
+    assert (st, body) == (200, b"data") and slept == [120.0, 120.0, 45.0]
+    err = capsys.readouterr().err.strip().split("\n")
+    assert err == ["retry 2/6 service.example.org: HTTP 429, Retry-After 120; waiting 120 s",
+                   "retry 3/6 service.example.org: HTTP 429, Retry-After 120; waiting 120 s",
+                   "retry 4/6 service.example.org: ConnectionResetError; waiting 45 s"]
+    calls.clear()
+    monkeypatch.setattr(fs.urllib.request, "urlopen", lambda req, timeout=None: (_ for _ in ()).throw(
+        urllib.error.HTTPError(req.full_url, 404, "Not Found", email.message.Message(), None)))
+    assert fs.http("https://service.example.org/x")[0] == 404

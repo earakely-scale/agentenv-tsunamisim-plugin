@@ -100,9 +100,13 @@ def http(url: str, body: bytes | None = None, timeout: float = 600.0) -> tuple[i
             ra = e.headers.get("Retry-After") if e.headers else None
             if ra and ra.strip().isdigit():
                 wait = max(wait, min(float(ra), 600.0))
-        except (OSError, http_client.HTTPException):
+            why = f"HTTP {e.code}" + (f", Retry-After {ra.strip()}" if ra else "")
+        except (OSError, http_client.HTTPException) as e:
             st = -1
+            why = type(e).__name__
         if attempt < HTTP_TRIES - 1:
+            print(f"retry {attempt + 2}/{HTTP_TRIES} {url.split('/')[2]}: {why}; waiting {wait:.0f} s",
+                  file=sys.stderr, flush=True)
             time.sleep(wait)
     return st, b"", time.time() - t0
 
