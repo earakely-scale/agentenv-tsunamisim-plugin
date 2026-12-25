@@ -704,12 +704,19 @@ def _drop_thresholds(mins: np.ndarray) -> np.ndarray:
     return np.r_[thr[1:], big].astype(np.int64) if len(mins) else np.zeros(0, np.int64)
 
 
-def te_reference(lags_k: np.ndarray, coef: np.ndarray, u: np.ndarray, sigma, k_end: int, p0, q: float) -> dict:
+def te_reference(lags_k: np.ndarray, coef: np.ndarray, u: np.ndarray, sigma, k_end: int, p0, q: float,
+                 mix: tuple | None = None) -> dict:
     """The tide error alone through one station's innovations (no signal, no discrepancy): an exact Kalman filter on
     (the five static coefficients, the level at the held minutes). Returns, per innovation i, the predictive mean and
     variance of u_i given u_0..u_(i-1) (mu0, v0) and the filter before it (snaps[i]: mean, covariance, held level
     minutes, the latest minute dropped), plus the static rows and level needs the station filter uses. Innovations in
-    time order, as ``station_loglik`` takes them."""
+    time order, as ``station_loglik`` takes them.
+
+    ``mix`` (lam [K], logw [n, K]; the gauge noise mixture, noise-fix candidates a and c): the innovation noise is the
+    scale mixture, and the filter is ``station_loglik``'s assumed-density step (each innovation's predictive is the
+    mixture of the components' Gaussian predictives; the state is then collapsed to its posterior mean and
+    covariance). ``lref0[i]`` is the predictive's log density without the -log(2 pi) / 2 term (what ``station_loglik``
+    takes its increments against); v0 is then the core component's predictive variance."""
     lags_k = np.asarray(lags_k, np.int64)
     n = lags_k.shape[0]
     coef = np.broadcast_to(np.asarray(coef, np.float64), lags_k.shape)
@@ -723,7 +730,10 @@ def te_reference(lags_k: np.ndarray, coef: np.ndarray, u: np.ndarray, sigma, k_e
     P = np.diag(p0[1:])[None].copy()
     held: list[int] = []
     max_dropped = -big
-    mu0, v0 = np.zeros(n), np.zeros(n)
+    mu0, v0, lref0 = np.zeros(n), np.zeros(n), np.zeros(n)
+    if mix is not None:
+        mix_l2 = np.asarray(mix[0], np.float64) ** 2
+        mix_lw = np.broadcast_to(np.asarray(mix[1], np.float64), (n, mix_l2.size))
     snaps = []
     for i in range(n):
         snaps.append((m[0].copy(), P[0].copy(), list(held), max_dropped))
@@ -740,11 +750,26 @@ def te_reference(lags_k: np.ndarray, coef: np.ndarray, u: np.ndarray, sigma, k_e
         for k, c in zip(ks.tolist(), cs.tolist(), strict=True):
             h[TE_STATIC + held.index(k)] += c
         Ph = P[0] @ h
-        v0[i] = s2[i] + h @ Ph
+        hPh = float(h @ Ph)
+        v0[i] = s2[i] + hPh
         mu0[i] = h @ m[0]
-        g = Ph / v0[i]
-        m = m + g[None] * (u[i] - mu0[i])
-        P = P - (g[:, None] * Ph[None, :])[None]
+        e_i = float(u[i] - mu0[i])
+        if mix is None:
+            lref0[i] = -0.5 * (math.log(v0[i]) + e_i * e_i / v0[i])
+            g = Ph / v0[i]
+            m = m + g[None] * e_i
+            P = P - (g[:, None] * Ph[None, :])[None]
+        else:
+            svc = hPh + s2[i] * mix_l2
+            lc = mix_lw[i] - 0.5 * np.log(svc) - 0.5 * e_i * e_i / svc
+            lmx = float(lc.max())
+            lmix = lmx + math.log(float(np.exp(lc - lmx).sum()))
+            lref0[i] = lmix
+            rho = np.exp(lc - lmix)
+            kap = float((rho / svc).sum())
+            gam = kap - e_i * e_i * float((rho * (1.0 / svc - kap) ** 2).sum())
+            m = m + (kap * e_i) * Ph[None]
+            P = P - (gam * (Ph[:, None] * Ph[None, :]))[None]
         tn = int(thr_next[i])
         below = [hk for hk in held if hk < tn]
         drop = [hk for hk in below if hk != max(below)] if (below and tn not in held) else below
@@ -753,10 +778,9 @@ def te_reference(lags_k: np.ndarray, coef: np.ndarray, u: np.ndarray, sigma, k_e
             m, P = m[:, kc], P[:, kc[:, None], kc[None, :]]
             max_dropped = max(max_dropped, max(drop))
             held = [hk for hk in held if hk not in drop]
-    e = np.asarray(u, np.float64)[:n] - mu0
     return {"k_end": int(k_end), "var0": float(p0[0]), "q": float(q), "H5": H5, "need": need, "mu0": mu0, "v0": v0,
-            "snaps": snaps,
-            "loglik": float(np.sum(-0.5 * (np.log(2.0 * math.pi * v0) + e * e / v0))) if n else 0.0}
+            "lref0": lref0, "mix": mix is not None, "snaps": snaps,
+            "loglik": float(np.sum(lref0) - 0.5 * n * math.log(2.0 * math.pi)) if n else 0.0}
 
 
 PRUNE_NATS = float("inf")   # no pruning by default (exact); a finite value drops pairs this far below their scenario
@@ -799,7 +823,8 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
     one-step predictive density (each component's predictive is Gaussian given the filtered state) relative to the
     scenario-free mixture density of u_i, and the filtered state is collapsed to the predictive mixture's posterior
     mean and covariance (assumed-density filtering: exact for one innovation, a Gaussian approximation after it).
-    Not with ``te`` or ``record``."""
+    With ``te`` (its reference computed with the same mixture) the increments are against the reference's predictive
+    (``te_reference``'s lref0). Not with ``record``."""
     X = base_of(np.asarray(X, np.float64), np.asarray(T, np.float64), p)   # (v2-disc-3; X itself by default)
     R = X.shape[0]
     n = lags_k.shape[0]
@@ -813,9 +838,11 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
     taus = np.asarray(taus, np.int64)
     coef = np.broadcast_to(np.asarray(coef, np.float64), (n, lags_k.shape[1]))
     s2_all = np.broadcast_to(np.asarray(sigma, np.float64) ** 2, (n,))
+    if te is not None and bool(te.get("mix")) != (mix is not None):
+        raise ValueError("the tide-error reference and the station filter disagree on the noise mixture")
     if mix is not None:
-        if te is not None or record is not None:
-            raise ValueError("the scale-mixture noise is not implemented with the tide error or backward sampling")
+        if record is not None:
+            raise ValueError("the scale-mixture noise is not implemented with backward sampling")
         mix_l2 = np.asarray(mix[0], np.float64) ** 2                            # [K]
         mix_lw = np.broadcast_to(np.asarray(mix[1], np.float64), (n, mix_l2.size))
     nw = window_size(lags_k)
@@ -1007,9 +1034,12 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
             lc = mix_lw[i][None, :] - 0.5 * np.log(svc) - 0.5 * (v * v)[:, None] / svc
             lmx = lc.max(axis=1)
             lmix = lmx + np.log(np.exp(lc - lmx[:, None]).sum(axis=1))
-            l0 = mix_lw[i] - 0.5 * np.log(s2 * mix_l2) - 0.5 * u[i] * u[i] / (s2 * mix_l2)
-            l0m = float(l0.max())
-            Lp += lmix - (l0m + math.log(float(np.exp(l0 - l0m).sum())))
+            if te_on:                                                           # (the reference's predictive)
+                Lp += lmix - float(te["lref0"][i])
+            else:
+                l0 = mix_lw[i] - 0.5 * np.log(s2 * mix_l2) - 0.5 * u[i] * u[i] / (s2 * mix_l2)
+                l0m = float(l0.max())
+                Lp += lmix - (l0m + math.log(float(np.exp(l0 - l0m).sum())))
             rho = np.exp(lc - lmix[:, None])
             kap = (rho / svc).sum(axis=1)
             gam = kap - v * v * (rho * (1.0 / svc - kap[:, None]) ** 2).sum(axis=1)

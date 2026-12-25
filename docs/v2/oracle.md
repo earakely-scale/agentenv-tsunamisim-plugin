@@ -3168,6 +3168,252 @@ per zone with 0.8, at 20k and 40k, next to the seed noise on the same episodes.
 - **If Gibbs is chosen later:** every season's labels again with `MIX_GIBBS = True` (label `v2-oracle-0.8-gibbs`),
   at 2.2–2.3 times the label compute.
 
+## The gauge noise fix: candidates (a), (b), (c) against the false-signal test (2026-12-24/25)
+
+This continues the gauge false-signal test. Its protocol (fixed 2026-12-23, before its first run) and its baseline
+result (0.8 fails it by 41 se at 1,080 min and 52 se at 1,439 min) are in this document on branch v3-start
+("The gauge false-signal test: protocol" and "baseline result", commits ff14e516 and a2d314d8). The protocol is
+followed here, with one deviation on cost, written down before any candidate was scored (below).
+
+**Outcome: no candidate qualifies.** Each of (a), (b) and (c) fails the futility rule at the interim look
+(10 episodes): its real f(1) at 1,439 min exceeds its own simulated rate by 6.6, 8.8 and 7.9 paired se (the bar for
+going on is 5; the qualify bar is 2). Each removes part of 0.8's false signal (on the same records, real f(1) at
+1,439 min is 0.178, 0.211 and 0.157 against 0.8's 0.333), none enough. Per the protocol's step 6, nothing is
+adopted, no season is relabelled and the gate is not run: 0.8 stays the oracle, and the release is unchanged. The
+choice of what to do next is open (the last subsection).
+
+### The baseline run's open points
+
+**1. The simulated reference broke E[BF] ≤ 1: a harness bug, now fixed.** The baseline's simulator fitted its
+own AR model to the real-day pool's record (raw and tide unrounded). The oracle fits the file the generator writes
+(raw and tide_agent to 1 mm). Near a unit root the two fits differ grossly, so the "model draws" were not draws of
+the model the oracle scores. On the 12 records of the simulated tail (measured on m3-1):
+
+- ioc:vanu (episode 86): the file's residual is exactly 0 before the origin, so the oracle's AR is φ = (0, 0) with
+  the 1 mm floor; the simulator saw 10⁻¹⁵ noise and fitted a random walk (φ = (1.00001, −10⁻⁵)). Its draw's
+  innovations, as the oracle reads them, were 150σ and 22σ rms off the drawn ones; log10 BF 3,973 and 2,467.
+- ioc:tumc2 (episode 23): oracle φ = (0.980, 3·10⁻⁵) (the least-squares fit just past 1, shrunk), simulator
+  φ = (0.997, −4·10⁻⁵); the draw drifted to 24 m; log10 BF 325. Likewise tumc2 in episode 124 (346), acaj (226),
+  coqu (248), deke (816; another noise class), marsh (876), bitu (24.7), petr (360).
+- Two controls agree to within the fit's noise (bitu in episode 0: Δφ 0.007, log10 BF −4.27 against −3.46;
+  coops:1611400: −1.015 against −0.992).
+
+**The fix:** the reference is drawn at the stream level from the oracle's own fitted model (its φ, σ, mean, and its
+class's lead-band mixture weights; candidates add their order and tide error), continued from the stream's real
+pre-origin samples, real gaps kept, no file round trip. The oracle's innovations of a drawn stream are then the drawn
+ones: max |u − ε| / σ ≤ 1.2·10⁻¹² on the 12 records, and with a tide error ε + the AR filter of the drawn tide error,
+to 1.2·10⁻¹⁴ σ (6 streams, p = 3–16). Redrawn this way, the 12 records' log10 BF are −44.9, −42.3 (vanu), −1.21,
+−0.94 (tumc2), −1.48 (acaj), −1.14 (coqu), −3.28 (deke), −2.74 (marsh), −4.35 (bitu), −41.3 (petr).
+
+**2. The ioc:mera node (episode 172, 1,080 min, 0.08 nats): the oracle's own pruning, not the harness.** The node
+filtered alone gives 299.8598; in one call with the other captured row (as StationInt filters it) 299.7802, which is
+StationInt's value. With KF_PRUNE = ∞, all 1,806 node values of both paths agree exactly. The cause:
+`station_loglik` prunes shift pairs every PRUNE_EVERY innovations counted from `first`, the first innovation any
+pseudo-row of the call can see (19 for the other row, 25 for this one). The checkpoints move with the call's
+composition, and a pair pruned at one schedule recovers near 1,080 min. This is the 50-nat pruning's path
+dependence ("Pruning at 50 nats against 150"), on a node 300 nats above 0.
+
+**3. The false signal is broad** (the baseline's point 2): confirmed below on the corrected reference.
+
+**0.8 against the corrected reference** (episodes 0, 10, …, 190: 20 episodes, 853 records; 0 errors). The
+simulated mean of min(BF, 10³) is now at or below 1 at every minute (0.90, 0.52, 0.40, 0.23), as it must be; the
+baseline's 1.19–10.9 came from the harness bug. The real side is the baseline's, and the gap is as wide as before:
+
+| minute | real f(1) (se) | sim f(1) | real f(2) | sim f(2) | real mean min(BF, 10³) | sim |
+|---|---|---|---|---|---|---|
+| 360 | 0.040 (0.006) | 0.0006 | 0.031 | 0 | 31.6 | 0.90 |
+| 720 | 0.125 (0.013) | 0.0006 | 0.104 | 0 | 94.6 | 0.52 |
+| 1,080 | 0.226 (0.019) | 0.0012 | 0.199 | 0 | 185.9 | 0.40 |
+| 1,439 | 0.324 (0.023) | 0.0012 | 0.294 | 0 | 282.9 | 0.23 |
+
+The paired se of real − sim f(1) at 1,439 min is 0.023, so 0.8 misses by 14 se on these 20 episodes alone. The
+false signal is broad: 40 of the 46 gauges have real f(1) above 10% at 1,439 min, and every noise class shows it
+(class 0: 0.33 on 626 records, 1: 0.32 on 111, 2: 0.34 on 90, 3: 0.19 on 26). That a slow residual, not outliers,
+drives it stays an inference; the candidates test it, (a) with a slow tide error, (b) with a longer AR.
+
+### The candidates as built
+
+**Switchable, 0.8 unchanged.** A gauge mixture file may now carry two keys; 0.8's files (gauge-mix-1, gauge-mix-2)
+carry neither, and with them nothing changes (the harness reproduces 0.8's baseline terms exactly, max |ΔL| = 0,
+before and after the change):
+
+- `"ar": {"order": "bic", "p_max": 16}`: the record's AR order is the one `realday.fit_ar_bic` picks on its fit
+  window (decision 12's AR(p) test: BIC on the exact Gaussian likelihood with gaps), and the AR is then refitted at
+  that order with the mixture's in-sample weights (`oracle.gauge_ar_order`, `fit_noise`). The stream starts p
+  samples before the origin.
+- `"te": {form, sigma_l, sqrt_q, sigma_d, kappa_D, kappa_S}`: the gauge tide error, decision 12C's state
+  (`oracle.gauge_tide_error`). t_end is the origin, the end of the data the tide and the AR are fitted on, as in
+  decision 12C's gauge windows; rrms is the fit window's residual rms, A_D and A_S the agent tide's band
+  amplitudes over it. In the filter it is the DARTs' machinery of 0.6 (the static five as states, the level held
+  at the minutes the innovations need), now with the scale mixture: `discrepancy.te_reference` runs the tide
+  error alone through the station's innovations by the assumed-density step, and `station_loglik` takes each
+  increment against that reference's predictive, so a scenario-free row still gets exactly 0 (tests:
+  `tests/test_v2_noisefix.py`; the one-component mixture equals the Gaussian tide-error filter to 10⁻⁸, the first
+  innovation is exact).
+
+**The fits** (for m2r1, which was generated before the dither, so on undithered records as gauge-mix-1):
+
+| | AR | Mixture weights | Tide error |
+|---|---|---|---|
+| (a) | 2 | gauge-mix-1 (0.8's) | refitted under this noise |
+| (b) | by BIC | refitted with the BIC order (`v2_fit_gauge_mix.py --ar bic --no-dither`) | none |
+| (c) | by BIC | (b)'s | refitted under this noise |
+
+- **(b)'s weights:** the same samples, blocks and EM as gauge-mix-1 (33,817 records; held-out blocks 3 mod 4).
+  Core weight before the origin 0.940. Held-out log score per innovation −1.5975 (gauge-mix-1's weights on the same
+  innovations: −1.5960). The normal scores' autocorrelation at lags 1–5 falls to 0.037–0.044 (AR(2): 0.07–0.14).
+- **The tide-error fits** (`scripts/v2_noisefix_fit.py te-fit`): decision 12C's method on decision 12C's gauge
+  training sample (even pool blocks, 1,000 station-days, seed 20261221), but through the oracle's own path (the
+  generator's reader, the mixture, the assumed-density filter). The relative form won both times; no parameter
+  at a bound (decision 12C's Gaussian fit had driven √q to its bound).
+
+| | σ_ℓ | √q (per √h) | σ_d (per day) | κ_D | κ_S | Training log-lik gain over no tide error |
+|---|---|---|---|---|---|---|
+| (a) | 0.819 | 0.00055 | 2.74 | 0.103 | 0.064 | +38,116 nats (1,033,764 samples) |
+| (c) | 0.689 | 0.00146 | 2.10 | 0.058 | 0.054 | +17,514 nats |
+
+  σ_ℓ, √q and σ_d are multiples of the window's rrms. The AR orders BIC picked on the 1,000 windows run from 1
+  to 16, 181 of them at 16.
+
+
+### Cost, and the staged run (a deviation, fixed before any candidate was scored)
+
+The candidates are dearer than 0.8 per record: the larger AR order and the tide error enlarge the filter's state
+(more block slots and held minutes for AR(p), and the tide error's static states). On one episode's two records: 0.8 16 / 40 s, (b) 26 / 119 s, (a) 43 / 111 s, (c) 71 / 442 s (the last under load). The
+baseline cost 4.3 box-hours per version over the 200 episodes, so the protocol's full run (real, two simulations
+and the wave version for three candidates) looked like some 200–250 box-hours from these timings (the interim later
+put (c) alone near 260). So the qualify test ran in nested
+stages, with a futility rule written down before any candidate's false-signal number was seen:
+
+- **The rule:** a candidate whose real f(1) or f(2) exceeds its own simulated rate by more than 5 paired se
+  (episode-cluster bootstrap over the episodes in hand) at any minute fails, and is not run further. The qualify
+  rule itself (within 2 se at every minute, and the wave check) is applied only on the full 200.
+- **The stages:** episodes 0, 20, …, 180 (10; an interim look added at 00:37 UTC, when the jobs ran slower than
+  timed, still before any candidate's number was seen), then 0, 10, …, 190 (20), then 0, 5, …, 195 (40), then all
+  200. Each set contains the one before it, and every record is seeded by its episode and gauge, so stopping early
+  changes no number.
+- A futility stop can only drop a candidate; it cannot qualify one. It is still a deviation from "the same 200
+  episodes" for the candidates it drops.
+
+### Results
+
+**The interim look:** episodes 0, 20, …, 180, so 10 episodes and 426 gauge records per minute. Each model's real
+records are compared with its own two simulations pooled. "Margin" is (real − sim) over the paired episode-cluster
+bootstrap se (B = 2,000). All jobs ran without errors. The simulated mean of min(BF, 10³) is at or below 1 at every
+minute for every model, and each candidate's draws are its own model's to rounding (AR draws: max |u − ε|/σ
+1.7·10⁻¹² for (b); with the tide error, the check above).
+
+**0.8 on the same 10 episodes** (the reference, with the corrected simulator):
+
+| minute | real f(1) | sim f(1) | margin | real f(2) | sim f(2) | margin | real mean min(BF, 10³) | sim |
+|---|---|---|---|---|---|---|---|---|
+| 360 | 0.042 | 0 | 5.8 se | 0.031 | 0 | 3.2 se | 31.7 | 0.89 |
+| 720 | 0.124 | 0 | 8.7 se | 0.106 | 0 | 8.2 se | 97.0 | 0.51 |
+| 1,080 | 0.230 | 0.001 | 9.7 se | 0.211 | 0 | 9.3 se | 199.3 | 0.41 |
+| 1,439 | 0.333 | 0.002 | 9.7 se | 0.310 | 0 | 9.1 se | 297.5 | 0.26 |
+
+**(a), the tide error under AR(2) and 0.8's weights: fails the futility rule.**
+
+| minute | real f(1) | sim f(1) | margin | real f(2) | sim f(2) | margin | real mean min(BF, 10³) | sim |
+|---|---|---|---|---|---|---|---|---|
+| 360 | 0.012 | 0 | 3.1 se | 0.005 | 0 | 1.6 se | 5.8 | 0.89 |
+| 720 | 0.068 | 0 | 4.9 se | 0.052 | 0 | 4.5 se | 45.7 | 0.51 |
+| 1,080 | 0.129 | 0.001 | 5.6 se | 0.113 | 0 | 5.9 se | 101.9 | 0.41 |
+| 1,439 | 0.178 | 0.001 | 6.6 se | 0.157 | 0 | 6.2 se | 144.7 | 0.31 |
+
+**(b), AR(p) by BIC with refitted weights: fails the futility rule.** The 426 real records' orders run from 1 to 16
+(64 at 16).
+
+| minute | real f(1) | sim f(1) | margin | real f(2) | sim f(2) | margin | real mean min(BF, 10³) | sim |
+|---|---|---|---|---|---|---|---|---|
+| 360 | 0.019 | 0.001 | 2.4 se | 0.007 | 0 | 1.5 se | 8.3 | 0.90 |
+| 720 | 0.082 | 0.001 | 5.3 se | 0.068 | 0 | 6.7 se | 52.8 | 0.50 |
+| 1,080 | 0.131 | 0.002 | 6.7 se | 0.103 | 0 | 7.3 se | 97.6 | 0.36 |
+| 1,439 | 0.211 | 0 | 8.8 se | 0.176 | 0 | 7.5 se | 160.6 | 0.18 |
+
+**(c), both: fails the futility rule.**
+
+| minute | real f(1) | sim f(1) | margin | real f(2) | sim f(2) | margin | real mean min(BF, 10³) | sim |
+|---|---|---|---|---|---|---|---|---|
+| 360 | 0.005 | 0.001 | 1.5 se | 0 | 0 | – | 1.07 | 0.90 |
+| 720 | 0.066 | 0 | 4.2 se | 0.054 | 0 | 5.3 se | 38.2 | 0.48 |
+| 1,080 | 0.106 | 0.002 | 6.5 se | 0.085 | 0 | 5.5 se | 78.3 | 0.37 |
+| 1,439 | 0.157 | 0 | 7.9 se | 0.136 | 0 | 7.0 se | 126.0 | 0.18 |
+
+**Side by side** (the same 10 episodes; held-out score from "The fits" above; seconds per record are the harness's,
+R = 2,000 rows, 60 workers on a 64-core box):
+
+| | real f(1) at 1,439 min | largest margin, f(1) / f(2) | gauges with real f(1) > 10 % at 1,439 min | mean s per record | held-out one-step log score (nats per sample) |
+|---|---|---|---|---|---|
+| 0.8 | 0.333 | 9.7 / 9.3 se | 35 of 46 | 94 | 3.773 |
+| (a) | 0.178 | 6.6 / 6.2 se | 25 of 46 | 281 | 3.817 |
+| (b) | 0.211 | 8.8 / 7.5 se | 28 of 46 | 437 | 3.946 |
+| (c) | 0.157 | 7.9 / 7.0 se | 23 of 46 | 1,739 | 3.964 |
+
+The held-out score is decision 12's test windows in blocks 3 mod 4 (18 blocks, 4,054 station-days, 4.19 M samples;
+block-bootstrap se of the gain over 0.8: (a) 0.003, (b) 0.008, (c) 0.008). It would have ranked the candidates
+(c) > (b) > (a); with none qualifying, it decides nothing.
+
+**What the numbers say.** Measured: under every model the false signal grows through the day. Under (c) it is within
+its simulated rate at 6 h (f(1) 0.005, 1.5 se) and reaches 0.157 by 24 h. The tide error and the longer AR each take
+out part of it (on the same records, f(1) at 1,439 min falls 47 % with (a), 37 % with (b), 53 % with (c)), and the two
+overlap: (c) is little below (a). What is left is still broad: 23 of 46 gauges above 10 % under (c), in every noise
+class with more than 17 records (class 0: 0.17 of 315, 1: 0.14 of 51, 2: 0.16 of 43; class 3: 0 of 17). The flagged
+gauges change between models (0.8's worst, ioc:raro, flagged in 10 of 10 episodes; under (c) the worst is ioc:gist,
+6 of 10). Inference, not tested: the slow part of the real residual varies between records more than one pooled set
+of slow-term parameters allows (the tide-error scales are multiples of each window's rrms, fitted once by maximum
+likelihood over 1,000 station-days), so the records with large slow excursions still read as signal late in the day.
+
+### What was run, and the cost
+
+- **Boxes:** m3-1, m3-4, m3-5 and season-1, from 22:35, 23:15, 23:15 and 23:30 UTC on 2026-12-24 to 05:11 UTC on
+  2026-12-25: 24.2 box-hours. The false-signal test has used 37.0 box-hours in all (the baseline's 12.8 with this).
+  All four boxes are stopped.
+- **On m3-1:** decision 12's gauge windows through the generator's reader (16,499 station-days), (b)'s mixture
+  refit, the two tide-error fits, the held-out scores, and the problem 1 and 3 diagnostics.
+- **The qualify jobs** (record-seconds summed): 0.8's corrected reference on episodes 0, 10, …, 190: 65.7 core-hours;
+  the interim's (a) 99.8, (b) 155.1 and (c) 617.3 core-hours. (c)'s remaining episodes were moved across the four
+  boxes when (a) and (b) finished. Records are seeded by episode and gauge, so where a record runs changes nothing.
+  Part of each candidate's stage-1 set had run before the interim look was added; those records are kept on the
+  boxes and were not used.
+- **Two boxes** (m3-5, season-1) read a copy of m2r1's season config without its seed. The harness reads the seed
+  only to redact it from error messages, and its output there was checked bitwise against m3-1's.
+- **Extrapolated, not run:** the protocol's full run for (c) alone (200 episodes; real, two simulations and the wave
+  version) is about 20 × 4/3 times its interim, some 16,000 core-hours or 260 box-hours.
+- **Code:** the candidates as switchable options (`oracle.gauge_ar_order`, `oracle.gauge_tide_error`,
+  `discrepancy.te_reference` with the mixture), `scripts/v2_fit_gauge_mix.py --ar bic`,
+  `scripts/v2_noisefix_fit.py` (windows, te-fit, score), and the corrected harness: `scripts/v2_gauge_fsig.py`
+  (per record), `scripts/v2_gauge_fsig_sim.py` (the stream-level draws) and `scripts/v2_gauge_fsig_analyze.py`
+  (the measures). The candidates' fit files (a_nd, b_nd, c_nd and the scores) are on m3-1's disk, under
+  diag/noisefix/mixes, and are rebuilt by the scripts.
+- **Not run, because no candidate reached it:** the wave check, the dithered refits for the release seasons
+  (gauge-mix-2's analogue), relabelling, and the gate (SBC and late p − hit).
+
+### The decision this leaves
+
+The protocol stops here. The three ways on:
+
+- **A. Make the post-origin gauge noise the model's own (the V3 seismic desk's design).** The generator replaces each
+  gauge record's post-origin residual with one draw of the noise model the oracle fits to that record's
+  pre-origin day, continued from the real pre-origin state, with the real gaps and the true wave added. The oracle
+  is then exact by construction. This run measured exactly that case: 0.8 scored on such draws has f(1) ≤ 0.002 and
+  mean min(BF, 10³) ≤ 0.90 at every minute. It costs realism after the origin: the agent sees modelled noise there,
+  real noise before it. It means regenerating the five release seasons' gauge files, relabelling, and the gate.
+  It was not a protocol candidate, so it needs the maintainer's choice.
+- **B. Keep searching for a noise model that passes on real noise.** For example, a slow term whose scale varies by
+  record (a scale mixture on the tide error), or slow non-tidal components. It needs a new candidate written down
+  before it runs, then the same test. Models of (c)'s size cost some 260 box-hours for the full protocol, and
+  nothing here shows that one would pass.
+- **C. Keep 0.8 as released and disclose.** The labels stay as they are. The docs and the dataset card state that on
+  real gauge noise the oracle's gauge evidence is overconfident late in the day (real f(1) about 0.33 at 24 h against
+  at most 0.002 expected). This is the cheapest. The verifier stays inexact where gauges dominate.
+
+Recommended: **A**. Three models built on decision 12's diagnostics fail by 6.6–8.8 se on 10 episodes. The best
+removes about half the problem at 18 times 0.8's cost per record. A is the only option that makes the verifier exact
+in a known amount of work, and it matches what V3 already does for seismic noise. If A is chosen, the post-origin
+noise model is a second choice. 0.8's model leaves the oracle unchanged and costs least. (c)'s model gives the most
+realistic noise (+0.19 nats per sample held out), at about 18 times the oracle cost per record.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).

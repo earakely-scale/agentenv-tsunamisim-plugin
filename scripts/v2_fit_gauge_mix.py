@@ -21,7 +21,9 @@ Each record is first de-quantised as the generator does since round 2 (gauge-mix
 ``realday.native_quantum`` and ``realday.dither``: U(-q/2, q/2) over the whole record, seeded here by the fit's
 block, origin and gauge), then stored to 1 mm; ``--no-dither`` reads the records as they are (gauge-mix-1, which
 v2-oracle-0.8 was first tested with on m2r1, a season generated before the dither). ``--compare`` scores the held-out records under another mixture file's
-weights as well.
+weights as well. ``--ar bic`` (the noise-fix candidates b and c, docs/v2/oracle.md, "The gauge noise fix"): every
+record's AR order by BIC (``oracle.gauge_ar_order``) instead of 2, in both steps; the file then carries the rule
+(``"ar"``), which the oracle reads.
 
 3. Checks on the held-out blocks: the log score per innovation (mixture against N(0, 1)); tail fractions observed
    against the mixture's; the PIT deciles; each record's largest |z| against its distribution under the mixture
@@ -30,6 +32,7 @@ weights as well.
 
 usage: .venv/bin/python -I scripts/v2_fit_gauge_mix.py [--per-block 8] [--workers 16] [--out PATH]
        [--stations data/v2/realdays/stations.json] [--pool data/v2/realdays/pool.json] [--no-dither] [--compare PATH]
+       [--ar bic]
 """
 from __future__ import annotations
 
@@ -66,10 +69,13 @@ TAILS = (3, 5, 10, 30, 100, 1000)
 _W: dict = {}
 
 
-def _init(stations: str, pool: str, dither: bool = False) -> None:
+AR_BIC = {"order": "bic", "p_max": R.P_MAX_BIC}
+
+
+def _init(stations: str, pool: str, dither: bool = False, ar: dict | None = None) -> None:
     import v2_generate_season as G
 
-    _W.update(G=G, pool=G.RealDays(stations, pool), dither=bool(dither),
+    _W.update(G=G, pool=G.RealDays(stations, pool), dither=bool(dither), ar=ar,
               gauges=[g["gauge_id"] for g in json.loads(Path(stations).read_text())["gauges"]])
 
 
@@ -114,7 +120,8 @@ def _job_pre(b: int, minutes: list[int]) -> np.ndarray:
         fit = (t >= origin - O.GAUGE_FIT_S) & (t < origin)
         if np.isfinite(e[fit]).sum() < 5 * O.AR_ORDER + 5:
             continue
-        m = O.fit_noise(e[fit], "gauge")
+        m = O.fit_noise(e[fit], "gauge") if not _W.get("ar") else \
+            R.fit_ar(e[fit], O.gauge_ar_order(e[fit], _W["ar"]))
         r = R.innovations(e[fit], m)
         r = r[np.isfinite(r)]
         if r.size < 50:
@@ -128,6 +135,8 @@ def _job_pre(b: int, minutes: list[int]) -> np.ndarray:
 def _job_post(b: int, minutes: list[int], w_pre: list[float]) -> dict:
     mix = {"lam": LAM, "w_pre": w_pre, "bands_min": BANDS_MIN, "classes_f5": CLASSES_F5,
            "w_post": [[w_pre] * len(BANDS_MIN)] * len(CLASSES_F5)}
+    if _W.get("ar"):
+        mix["ar"] = _W["ar"]
     zs, leads, gi, rid, cl, qc = [], [], [], [], [], []
     n = 0
     for gid, origin, t, e, dt, q in _records(b, minutes):
@@ -260,11 +269,13 @@ def main() -> int:
                     help="de-quantise each record as the generator does since round 2 (gauge-mix-2, the default); "
                          "--no-dither: the records as they are (gauge-mix-1)")
     ap.add_argument("--compare", default="", help="also score the held-out records under this mixture file's weights")
+    ap.add_argument("--ar", default="2", choices=["2", "bic"],
+                    help="the records' AR order: 2 (v2-oracle-0.8) or by BIC (the noise-fix candidates b and c)")
     a = ap.parse_args()
     import multiprocessing as mp
 
     t0 = time.time()
-    _init(a.stations, a.pool, a.dither)
+    _init(a.stations, a.pool, a.dither, AR_BIC if a.ar == "bic" else None)
     nb = len(_W["pool"].blocks)
     gauges = _W["gauges"]
     rng = np.random.default_rng(FIT_SEED)
@@ -358,13 +369,16 @@ def main() -> int:
             c = checks(z[s], Wg[s], rid[s], lead[s])
             chk["per_gauge"][gid] = {key: c[key] for key in ("n", "n_records", "logscore_mix", "logscore_gauss",
                                                               "tails_obs", "tails_mix", "max_pit_deciles")}
-    doc = {"version": VERSION_DITHER if a.dither else VERSION, "lam": LAM, "bands_min": BANDS_MIN, "classes_f5": CLASSES_F5,
+    doc = {"version": (VERSION_DITHER if a.dither else VERSION) + ("-arbic" if a.ar == "bic" else ""), "lam": LAM,
+           "bands_min": BANDS_MIN, "classes_f5": CLASSES_F5,
            "class_z": O.MIX_CLASS_Z, "w_pre": [float(v) for v in w_pre],
            "pooled": {"w_post": pooled.tolist()}, "gauges": per_g,
            "fit": {"seed": FIT_SEED, "per_block": a.per_block, "blocks": nb, "held_out": f"block index % {HOLD_MOD} "
                    f"== {HOLD_REM}", "alpha": ALPHA, "n_pre": int(zp.size), "n_post": n_post, "n_held": n_held,
                    "records": off, "dither": bool(a.dither), "script": "scripts/v2_fit_gauge_mix.py"},
            "check": chk}
+    if a.ar == "bic":
+        doc["ar"] = AR_BIC
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(doc, indent=1) + "\n")
     print(json.dumps({"stage": "maxpit", "no_class": chk["no_class_pooled"]["max_pit_deciles"],
