@@ -329,6 +329,35 @@ emulated feed in V2, with no analysis by the agent.
 - **M2's queue** is checked against the congestion shares reported in the tuning surveys. The SUMO check follows in
   V3.1.
 
+**Decided 2026-12-24 (maintainer), on the streams' results:**
+
+- **The seismic desk is too decisive.** The oracle identifies the true catalogue row by minute 2–4 in every episode
+  run. Next, the seismic model-error term is calibrated on real seismograms of past large earthquakes against our
+  synthetics; this is M8's planned error-calibration gate. A waveform-shape error is added if the real misfits need
+  it, and then the desk's decisiveness is measured again.
+- **The P-window store:** build the full store as design B (0.1° to 30°, 0.2° beyond), about 23–32 box-hours.
+- **V2 Tier 2:** first the episodes the gate needs, one season per zone, on the 2′ grid, with savings that don't touch
+  scored gauges, after upgrading to Clawpack 5.15.0. Measure the cost on the first runs before growing the bank.
+- **Flow depth on land moves to V3.1**, with M5. V3 ships the seismic desk and the behaviour track (secondary).
+  FD-1 to FD-3 and the lethality function go with it. No published tsunami function met all three conditions set on
+  2026-12-23. The closest is Jonkman (2008), for river and coastal floods: it uses depth, speed and rise rate, with no
+  evacuation built in.
+- **The behaviour track's monotonicity gate failed** in US zones (10 of 1,782 chains). Fix the model: evacuees stay
+  away while their warning is in force, and US zones keep V1's inputs until Hawaii DOT's data can calibrate the shadow
+  load. Then refit and check again.
+- **The population gate's part (2) failed narrowly** (Saitama +1.14 %, Nara −1.04 %, against 1 %). Accepted, with
+  its cause recorded: the check's own even split of shared squares.
+- **HO-2** runs once after the monotonicity fix, on the refit version. The protocol is frozen again first; no survey
+  number has been read.
+- **Every other decision the streams raised** is taken as recommended, under the maintainer's standing instruction:
+  - seismic likelihood L1–L8 (L4 B, L6 B, the rest A);
+  - seismic tools T1–T9 (T3 B, the rest A, so all 365 real days of noise);
+  - Tier 2 T2-2 B, T2-3 A for the gate with C as a report, T2-4 A, T2-5 B, T2-6 B, T2-7 B;
+  - behaviour B4–B15 A, and HO-2 H1 A and H2 A.
+
+  The agent's travel-time tool stays on iasp91. The world's Earth model differs from it by 1.5–3 s, a realistic
+  model error, whereas giving the agent the generator's own model would be an inverse crime.
+
 The streams' results (2026-12-24) are in `behaviour.md` and `ho2.md`, `seismic_tools.md`, `seismic_likelihood.md`,
 `pstore.md`, `docs/v2/tier2.md` and `flowdepth.md`.
 
