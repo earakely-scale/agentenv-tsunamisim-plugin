@@ -1,13 +1,21 @@
-# The P-window store: a capped pilot (2026-12-24)
+# The P-window store: pilot (2026-12-24) and v1 (2026-12-25)
 
-Status: pilot done within its cap (3.8 of the 10 box-hours allowed, on one box). The full store is not built. This
-file measures what the store would cost and whether it is right, for decision S3 (B) in `seismic.md`: a second table,
-vertical only, P − 60 s to P + 600 s at 5 samples/s, on the Earth model without the ocean and with receivers on land
-(S6, A). Everything was measured on `tsunamisim-v2-season-7` (c7i.16xlarge, 32 physical cores) with Pyrocko 2026.11.20
-and fomosto-qssp2017. "P" is the first arrival in the store's own model (fomosto's `{stored:begin}`).
+Status: **v1 built** (design B, approved 2026-12-24): 79 depths in the bucket under `v3seis/pstore_v1/`, verified,
+28.9 of the 40 box-hours allowed, the seven boxes stopped; section "The full store, v1" below. The pilot before it
+(3.8 of its 10 box-hours, on one box) measured what the store would cost and whether it is right, for decision S3 (B)
+in `seismic.md`: a second table, vertical only, P − 60 s to P + 600 s at 5 samples/s, on the Earth model without the
+ocean and with receivers on land (S6, A). Everything was measured on `tsunamisim-v2-season-7` (c7i.16xlarge, 32
+physical cores) with Pyrocko 2026.11.20 and fomosto-qssp2017. "P" is the first arrival in the store's own model
+(fomosto's `{stored:begin}`).
 
 ## Summary
 
+- **v1, built.** Design B: 79 depths (4–80 km every 1 km, plus 9.99 and 17.99 km), 5–30° every 0.1° and 30–90° every
+  0.2°, one float32 file per depth (2.3 GB in all) and `index.json`. Every node equals Pyrocko's `Store.get`, the
+  engine agrees to 2.5 × 10⁻⁷, and ray theory at 30–90° gives the pilot's result at every depth from 10 km down. The
+  extra depths at 9.99 and 17.99 km work (about 3 % instead of 18–21 % across the interfaces, median). The long-period
+  lead is explained: crustal reverberations the ray sum lacks. 942 vCPU-hours, 1.5 times the pilot's estimate per
+  depth; 28.9 box-hours, within it. Pilot results follow.
 - **Cost.** At the settings the P band needs, one depth of the full table (851 distances, 5–90° every 0.1°) takes
   11.2–11.8 core-hours, 96 % of it in QSSP's synthesis step. It grows as the square of the frequency cut-off and in
   proportion to the period, the slowness cut-off and the number of distances; depth, self-gravitation and the
@@ -23,10 +31,10 @@ and fomosto-qssp2017. "P" is the first arrival in the store's own model (fomosto
   crust) puts P 1.5 s (teleseismic) to 3 s (regional) earlier than iasp91 and ak135, so the desk's travel times must
   come from the same model.
 - **Grid.** The W store's 1-km depth grid gives 1.5–3.6 % in the P window (5, 15 and 40 km), except across the model's
-  Moho (18 km), where interpolation is off by 20 % unless a node sits just above it (likewise, untested, at 10 km).
-  The W store's shallow near-field noise does not appear, from 5 km either. A 0.1° distance step gives 1–4 % at
-  regional distances, 0.2° gives 0.4–2 % at teleseismic ones. No practical grid interpolates the regional later phases
-  over the whole window (0.6 at 0.1°).
+  Moho (18 km), where interpolation is off by 20 % unless a node sits just above it (likewise at 10 km, which v1
+  tested). The W store's shallow near-field noise does not appear, from 5 km either. A 0.1° distance step gives 1–4 %
+  at regional distances, 0.2° gives 0.4–2 % at teleseismic ones. No practical grid interpolates the regional later
+  phases over the whole window (0.6 at 0.1°).
 - **The full store.** Recommended, B: the stock layout, 0.1° to 30° and 0.2° beyond, 79 depths: about 630 core-hours,
   23–32 box-hours, 2.3–3.2 hours on ten boxes. A (0.1° throughout) costs 910 core-hours; C (B with a start time per
   receiver) 380, but its long periods late in the window are off by up to 46 %.
@@ -198,8 +206,8 @@ triplications (15–30°) and the crustal phases Pn, Pg and PmP (5–15°) put s
 QSSP has and one ray does not; there the onsets still agree to 0.2 s. On `p1`'s 0.1° nodes at 5–15° (15 km, thrust),
 QSSP's onset minus cake's first-P time has a median of −0.02 s (5–95 %: −0.14 … +0.11 s). In lf the group correlates
 at 0.91–0.98, with QSSP 1.3–1.5 s ahead of the ray sum (median); a P-only test at 40 km put it 0.7–0.9 s ahead of the
-dispersive ray pulse. This pilot did not explain that lead; it is 1–10 % of the periods in that band and does not
-reach the hf onsets.
+dispersive ray pulse. This pilot did not explain that lead (v1 did: the crust's reverberations, below); it is 1–10 %
+of the periods in that band and does not reach the hf onsets.
 
 At 40 km (`nC5`, antialiasing 0.001) the teleseismic numbers are the same: onsets 0.06–0.15 s ahead of the ray, P
 amplitude 0.87–1.03 at 35–85° except 50° (1.08–1.16; 1.25–1.37 at 30°), correlation 0.97–0.99, P + pP + sP 0.90–0.97,
@@ -283,10 +291,10 @@ would be 6–9 % at 15–40 km.
 Except across a discontinuity of the model. A source's radiation depends on the rock around it, so the records jump
 where the source depth crosses the Moho (18 km; 6.8 to 8.04 km/s), and QSSP puts a source at exactly 18 km below it. A
 source at 17.5 km built from 17 and 18 km is off by 18–21 % (median) in hf and 12–20 % in lf; at 18.5 km, from 18 and
-19, by 1.5 %. The model has a second jump at 10 km (5.8 to 6.8 km/s), not tested. The store therefore needs a depth
-just above each discontinuity in its source range (9.99 and 17.99 km, say: two more depths, 3 % more cost) and a
-reader that never interpolates across one. The W store's 1-km grid crosses the same two depths; this pilot did not
-check it.
+19, by 1.5 %. The model has a second jump at 10 km (5.8 to 6.8 km/s), not tested here (v1 tested it: the same, below).
+The store therefore needs a depth just above each discontinuity in its source range (9.99 and 17.99 km, say: two more
+depths, 3 % more cost) and a reader that never interpolates across one. The W store's 1-km grid crosses the same two
+depths; this pilot did not check it.
 
 ## The full store: three designs
 
@@ -329,10 +337,206 @@ surface waves from the records; a 2-km depth grid halves any design but raises t
 times across 5–90° (stores split into distance segments whose P times differ by less than 160 s would reach C's 4,096
 samples, and presumably C's long-period error; not tested).
 
+## The full store, v1 (built 2026-12-25)
+
+Design B as the maintainer approved it on 2026-12-24, with the settings this pilot validated: 79 source depths
+(4–80 km every 1 km, plus 9.99 and 17.99 km), 5–30° every 0.1° and 30–90° every 0.2°, P − 60 s … P + 600 s at 5
+samples/s, vertical only; 1.25 Hz, slowness cut-off 0.4 s/km, toroidal modes and self-gravitation off, source patch
+radius 0, antialiasing 0.001, `ak135-f-average-no-ocean`, receivers at 0 km. Built on seven boxes
+(`tsunamisim-v2-season-3`, 4, 5, 6, 7, 10 and 11, c7i.16xlarge) from 00:54 to 05:36 UTC: 28.9 box-hours of the 40
+allowed, verification included. In the bucket: `v3seis/pstore_v1/`.
+
+### What is in the bucket
+
+- **`v3seis/pstore_v1/`**: `pz_d{depth_m:05d}m.npy`, one per depth (`pz_d04000m.npy` … `pz_d80000m.npy`, with
+  `pz_d09990m.npy` and `pz_d17990m.npy`), float32 `[551, 4, 3300]` = distance × component × time, 29 MB each, 2.3 GB
+  in all; and `index.json` (the W store's layout: grid, component mapping, signs, synthesis formula, settings,
+  versions, per-file SHA-256, per-node start times, the verification below and the known issues).
+- **`v3seis/pstore_v1_build/`**: per depth, the sidecar `pz_d…m.json` (distances, start times, P times, every check),
+  `rays_d…m.json` (the ray-theory rows), `meta_d…m.tgz` (both stores' config, `extra/qssp` and logs) and the
+  post-processing log; `tests/` holds the discontinuity and lead tests below.
+
+### Reading it
+
+- **Distances:** indices 0–250 are 5.0–30.0° every 0.1° (store segment a), 251–550 are 30.2–90.0° every 0.2° (segment
+  b). Angles on QSSP's sphere (6,371 km).
+- **Time:** sample n of node i is at `t0_s[i] + 0.2 n` s after the origin. `t0_s` (in `index.json`) is the node's
+  first P in the store's own model minus 60 s, on the nearest 0.2 s sample (within 0.1 s). Nodes start at different
+  times, so interpolating between nodes means putting them on one time base first.
+- **Components and signs:** the four vertical traces of Pyrocko's `elastic10` scheme (its 5, 6, 7 and 9), positive
+  **down**, in metres per N·m for a step moment at t = 0. For a moment tensor (NED) and azimuth a: f0 = mnn cos²a +
+  mee sin²a + mne sin 2a, f1 = mnd cos a + med sin a, f2 = mdd, f5 = mnn sin²a + mee cos²a − mne sin 2a; u_down = f0
+  G0 + f1 G1 + f2 G2 + f5 G3 and u_up = −u_down.
+- **Depth:** interpolate only within a layer: 4–9.99, 10–17.99 and 18–80 km. QSSP puts a source that sits exactly on
+  an interface in the layer below, so 10 and 18 km are lower-crust and mantle sources.
+
+### The 10 km discontinuity, tested first
+
+The pilot had tested only the Moho. Before the full run, three test stores on season-7 (5–90° every 5°, the v1
+settings): `nF5` (9–11 km every 0.5 km), `nG5` (9.99 and 17.99 km) and the pilot's `nD5` (17–19 km every 0.5 km).
+Plain linear interpolation in depth against the store at the target depth, the three mechanisms, relative rms, median
+(90th percentile), at 5–30° / 30–90°:
+
+| Target, from | hf, P − 5 … P + 25 s | lf, the whole window |
+|---|---|---|
+| 9.5 km from 9 and 9.99 (the design) | 0.031 (0.060) / 0.029 (0.042) | 0.006 / 0.002 |
+| 9.5 km from 9 and 10 (across the interface) | 0.187 (0.201) / 0.185 (0.205) | 0.193 / 0.142 |
+| 10.5 km from 10 and 11 | 0.021 (0.037) / 0.022 (0.028) | 0.004 / 0.002 |
+| 9.99 km taken as 10 (the jump itself) | 0.36 / 0.36 | 0.37 / 0.28 |
+| 9.5 km taken as 9.99 (nearest node, for scale) | 0.17 / 0.13 | 0.04 / 0.04 |
+| 17.5 km from 17 and 17.99 (the design) | 0.022 (0.039) / 0.021 (0.026) | 0.005 / 0.001 |
+| 17.5 km from 17 and 18 (across the Moho) | 0.178 (0.271) / 0.207 (0.238) | 0.195 / 0.150 |
+| 18.5 km from 18 and 19 | 0.015 (0.025) / 0.016 (0.019) | 0.002 / 0.002 |
+
+The 10 km interface matters as much as the Moho: across it interpolation is off by 19 % (median; the Moho 18–21 %),
+and the records jump by 36 % between 9.99 and 10 km. With the node just above it, 9.5 km comes out within about 3 %
+(median), as close as inside a layer. So the design's two extra depths work, and a reader must keep to a layer.
+
+### Verification
+
+Every depth was checked on the box that built it, right after its two stores finished (`pv1post.py`), and all files
+again on season-7 after download from the bucket (`pv1final.py`).
+
+**Against Pyrocko.** Every node of every file equals `Store.get` on its store (exact). Pyrocko's engine (an `MTSource`
+with a random moment tensor, a `Target` at the node's distance and a random azimuth, vertical up, nearest neighbour),
+at 12 nodes per depth, equals the synthesis formula above on the exported file to 2.5 × 10⁻⁷ (relative maximum
+difference; float32 rounding), which also fixes the sign.
+
+**Integrity.** No missing, padded or non-finite trace; every node has exactly 3,300 stored samples. The SHA-256 that
+season-7 recomputed after download matches the building box's for all 79 files, and every upload returned HTTP 200.
+
+**The seam at 30°.** Segment a's last node against segment b's first (the same distance from two stores): at most
+0.19 % (hf P window), 0.32 % (hf and unfiltered, whole window) and 0.09 % (lf), any depth and mechanism.
+
+**Against ray theory** (the pilot's check, every 1° at 5–89°, the three mechanisms, 6,715 nodes of which 8 have no
+usable ray), at 30–90°, 5–95 % range (median), number of node × mechanism pairs in brackets in the first column:
+
+| Depths, distances | Onset, QSSP − ray (s) | Correlation, P (hf) | Correlation, P + pP + sP (hf) | P peak, QSSP / ray | Same polarity, all (P radiation over 0.2) | lf lag, P + pP + sP (s) |
+|---|---|---|---|---|---|---|
+| 4–7 km, 30–60° (270) | −0.16 … −0.03 (−0.10) | 0.65 … 0.83 (0.72) | 0.91 … 0.99 (0.97) | −1.59 … 1.77 (1.09) | 0.689 (0.533) | −1.58 … 0.11 (−1.00) |
+| 4–7 km, 60–90° (270) | −0.18 … −0.04 (−0.14) | 0.62 … 0.89 (0.76) | 0.89 … 0.99 (0.97) | −1.20 … 1.72 (1.14) | 0.904 (0.856) | −1.43 … −0.74 (−1.01) |
+| 7–10 km, 30–60° (360) | −0.16 … −0.09 (−0.14) | 0.76 … 0.95 (0.91) | 0.92 … 0.99 (0.97) | −1.20 … 1.37 (1.06) | 0.753 (0.996) | −1.87 … −0.00 (−1.34) |
+| 7–10 km, 60–90° (360) | −0.18 … −0.12 (−0.15) | 0.75 … 0.96 (0.93) | 0.91 … 0.98 (0.97) | −1.26 … 1.29 (1.07) | 0.758 (1.000) | −1.90 … −0.81 (−1.34) |
+| 10–18 km, 30–60° (810) | −0.17 … −0.09 (−0.14) | 0.94 … 0.98 (0.97) | 0.91 … 0.98 (0.96) | 0.68 … 1.30 (1.04) | 1.000 (1.000) | −1.85 … −0.14 (−1.44) |
+| 10–18 km, 60–90° (810) | −0.18 … −0.12 (−0.16) | 0.95 … 0.99 (0.97) | 0.93 … 0.98 (0.96) | 0.70 … 1.24 (1.04) | 1.000 (1.000) | −1.82 … −1.03 (−1.42) |
+| 18–41 km, 30–60° (2067) | −0.17 … −0.10 (−0.14) | 0.96 … 0.99 (0.98) | 0.90 … 0.97 (0.94) | 0.87 … 1.23 (1.00) | 1.000 (1.000) | −2.26 … −0.58 (−1.71) |
+| 18–41 km, 60–90° (2070) | −0.18 … −0.14 (−0.16) | 0.97 … 0.99 (0.98) | 0.92 … 0.97 (0.95) | 0.80 … 1.16 (0.99) | 1.000 (1.000) | −2.09 … −1.01 (−1.73) |
+| 41–80 km, 30–60° (3600) | −0.17 … −0.10 (−0.14) | 0.98 … 1.00 (0.99) | 0.91 … 0.97 (0.94) | 0.90 … 1.24 (0.97) | 1.000 (1.000) | −2.46 … −0.38 (−1.82) |
+| 41–80 km, 60–90° (3591) | −0.18 … −0.14 (−0.16) | 0.99 … 1.00 (0.99) | 0.92 … 0.97 (0.95) | 0.82 … 1.08 (0.96) | 1.000 (1.000) | −2.18 … −1.23 (−1.77) |
+
+From 10 km down this is the pilot's result at every depth: onsets 0.09–0.18 s ahead of the ray, P correlated at
+0.94–1.00, P peak 0.68–1.30 times the ray's, every polarity the same. Above 10 km, pP and sP fall inside the 5.5 s hf
+window, so P alone is not a fair comparison (the window's peak is often a depth phase, hence the polarity column); the
+group P + pP + sP correlates at 0.89–0.99 there, as everywhere. Regionally (5–30°), where one ray is not a fair
+reference, onsets agree within −0.16 … +0.20 s (5–95 %) down to 18 km. From 18–80 km at 5–15°, the 5th percentile of
+QSSP − ray is −3.8 s (18–41 km) and −7.1 s (41–80 km). Of the 264 regional pairs (all depths) more than 0.5 s early,
+241 are the normal fault where its P is near-nodal (radiation under 0.2), where the 10 % picker triggers on the pre-P
+ringing (as the pilot saw at 40 km); 22 are the thrust at 5° and 10–14° from 18–29 km, 0.5–2.65 s early with its P
+radiation at 0.43–0.58 (magnitude), which this build did not investigate; one is the normal fault at 18 km and 5°
+(3.25 s early, radiation 0.29).
+
+**Smoothness in distance** (neighbouring nodes, P-aligned, P − 5 … P + 60 s). Median correlation 0.983 in segment a
+and 0.998 in segment b in hf, 0.9996 and 0.9999 in lf (medians over depths and mechanisms). The lowest values sit in
+two places. At 5.0–5.3° they fall with source depth: the thrust's is 0.6–0.8 from 4–19 km, about 0.2 from 28–42 km and
+0.1 or less below 47 km (−0.12 at 64–65 km), changing smoothly from depth to depth, so presumably physical (probably
+where the first P leaves the source close to horizontally: at 65 km and 7.0° its take-off rounds past horizontal). At
+30.2–31°, the end of the upper-mantle triplication just inside the 0.2° segment, the strike-slip's falls to 0.28
+(59–62 km). The late level (the last 100 s, unfiltered) has a second difference between neighbours of 0.0006 of the
+record's peak (median; 0.031 at most, at 20–39°): the W store's alternating near-field noise does not appear.
+
+**Smoothness in depth.** Each depth against the mean of its two neighbours in the same layer: the second difference
+over 1 km, which is the error of a 2-km grid at its midpoint (a 1-km grid's own midpoint error is about a quarter of
+it; the pilot measured ×3.9 from 1 to 2 km). Median over distances (every 1°) and mechanisms:
+
+| Depths | hf, P − 5 … P + 25 s | hf, the whole window | lf, the whole window |
+|---|---|---|---|
+| 5–9 km | 0.116–0.135 | 0.050–0.065 | 0.008 |
+| 11–17 km | 0.082–0.086 | 0.033–0.047 | 0.006–0.007 |
+| 19–68 km | 0.059–0.066 | 0.026–0.032 | 0.002–0.006 |
+| 69–79 km | 0.032–0.057 | 0.030–0.031 | 0.002–0.007 |
+
+No depth stands out from its layer, and the 80 km interface of the model (where Q drops) leaves no step (79 km:
+0.032). A quarter of these is 3 %, 2 % and 1.5 % for the 1-km grid, the pilot's 3.6 % (5 km), 2.3 % (15 km) and 1.6 %
+(40 km). The layers' end nodes (4, 9.99, 10, 17.99, 18 and 80 km), linearly extrapolated from the two nodes inside,
+are off by 0.06–0.29 (hf P window): an extrapolation, not a defect.
+
+### The long-period lead, explained
+
+The pilot found QSSP's P group 1.3–1.5 s ahead of the ray sum (P + pP + sP) in lf and left it open. Two tests on
+season-7, 15 km, 30–85° every 5°, the three mechanisms (`plead.py`; medians, range in brackets):
+
+- **It is not the dispersion.** A store with QSSP's physical dispersion off (`r_nodisp`) against the same store with
+  it on (`r_aa001`): dispersion delays lf by 0.78 s (0.66–0.96) and hf by 0.32 s (0.23–0.41). The Kanamori–Anderson
+  operator at a 1 Hz reference, applied to the ray sum, delays it by 0.80 s (0.68–0.96) and 0.30 s (0.25–0.40): QSSP's
+  dispersion is that operator (`qpqmodel.f`: velocities are 1 Hz velocities). With dispersion off, QSSP is still
+  1.43 s (−1.73 … +0.36) ahead of the non-dispersive ray sum in lf (correlation 0.935) and 0.11 s in hf (0.976).
+- **It is the crust.** The ray sum has no reverberations in the model's two crustal layers (0–10 km at 5.8 km/s,
+  10–18 km at 6.8). At periods of 10–200 s the wavelength is 60–1,600 km, far longer than the layers, and the
+  reverberations merge with P: the crust then delays P less than its ray travel time h/v, towards the layers' mass
+  over the mantle's impedance (Σ ρh / ρ_m v_m) at zero frequency; at the receiver that is 1.69 s instead of 2.90 s. A
+  one-dimensional check (normal incidence, the acoustic analogue of P, the exact layered response against a ray sum
+  built the same way, the same filters and lag measure; `lead1d.py`) gives −1.21 s in lf (correlation 0.93) and
+  −0.03 s in hf from 15 km, source and receiver sides together (−0.74 s receiver, −0.64 s source), against QSSP's
+  −1.43 s (0.935) and −0.11 s. The rest is within what normal incidence without P–SV conversion (no sP) leaves out.
+
+So the lead is physics the ray sum lacks, not an error of the store: long-period P in this model arrives about 1–1.8 s
+before the ray time, short-period P within 0.2 s of it. A desk tool that aligns long-period records on ray-theory P
+times from this model should expect that offset; hf picks are unaffected.
+
+### What went wrong during the build, and the fixes
+
+- **Holes in the first-P table.** fomosto's `{stored:begin}` (cake's first P) is undefined at isolated distances for
+  some depths, and fomosto then refuses to build ("determination of time window failed"); `fomosto tttlsd`, its own
+  filler, fails on a one-depth store. `pv1fill.py` fills such a hole by linear interpolation in distance between the
+  nearest defined nodes before the build; every fill is listed in the sidecar and in `index.json`
+  (`begin_holes_filled`): two depths, 8 km (49.6° and 49.8°) and 73 km (55.2° and 55.4°).
+- **A ray-theory row that crashed.** At 65 km the first P at one distance leaves the source horizontally (sin i rounds
+  to just over 1) and the post-processing stopped; such a node is now recorded as having no ray, and the depth was
+  post-processed again (its export had already passed).
+- **Unattended upgrades.** At 01:09 Ubuntu's daily upgrade on season-11 re-executed systemd and restarted every
+  service, the ten running builds among them; they were relaunched clean at 01:19. The `apt-daily` and
+  `apt-daily-upgrade` timers were then stopped (not disabled) on all seven boxes; they come back at the next boot.
+- **Two script errors of this build's own.** The build wrapper (`pv1build.py`) first lacked a main guard, so QSSP's
+  worker processes re-imported it and the build aborted at once (season-11's ten stores and one on season-7,
+  relaunched within minutes). And `pv1run.sh` was updated while its first copies ran; bash reads a script as it goes,
+  so those copies stopped with a syntax error after the build had finished (exit status 0 in the build log) and never
+  marked the store done. A watcher (`pv1fin.sh`) marked such a store done once its unit had stopped and its build log
+  ended with exit status 0: 51 stores.
+- **The disk.** The boxes' gp3 volumes give 125 MB/s. Each running store keeps 13.4 GB of spectra, which every one of
+  its 4 × 5–6 step-2 runs reads in full; with 11–12 stores on a box (150 GB and more) they no longer fit in the page
+  cache, and step 2 reads at the volume's limit (season-11: 125 MB/s, 9 % I/O wait). The 200 GB disk also caps a box
+  at 10–12 stores at once. The volumes were not changed. On season-7 the three test stores starved the builds of I/O,
+  and its builds were paused for the 19 minutes the tests needed.
+
+### Cost
+
+942 vCPU-hours for the 158 stores (a store: median 5.7 for segment a, 6.6 for b; 11.9 per depth) and 28.9 box-hours on
+seven boxes (3.85–4.70 each; all started at 00:54 UTC, stopped from 04:45 to 05:36 as their depths were uploaded), so
+about 33 of a box's 64 vCPUs busy on average. A store took 1.6 h from launch to done (median; 0.9–2.0 h), 22–45 min of
+it in step 1, which is a single QSSP process. The disk capped a box at 10–12 stores, and while most of a box's stores
+were in step 1 its CPUs idled. Against the pilot's estimate (8.0 core-hours per depth, 23–32 box-hours): per depth 1.5
+times the CPU time, presumably because with 10–12 stores most physical cores ran two QSSP processes (the pilot
+measured with about 28 of the 32 cores busy, one process each); the box-hours fell within the estimate. The
+verification on season-7 (download, `pv1final.py`) took about 6 minutes.
+
 ## Box-hours and where things are
 
-- **Box-hours:** 3.8 on `tsunamisim-v2-season-7` alone (started 01:02 UTC, stopped 04:50 UTC), of the 10 allowed;
-  season-10 and season-11 were not started. The W store under `/opt/seis/wbuild/` is untouched.
+- **v1 box-hours:** 28.86 of the 40 allowed, verification included, on seven boxes, all started at 00:54 UTC on
+  2026-12-25: season-4, 5 and 10 3.85 each (stopped 04:45), season-6 4.04 (04:56), season-11 4.14 (05:02), season-3
+  4.42 (05:19) and season-7 4.70 (05:36). All seven are stopped. The W store under `/opt/seis/wbuild/` is untouched.
+  The `apt-daily` and `apt-daily-upgrade` timers are stopped on all seven, not disabled: they come back at the next
+  boot.
+- **v1 on each box, `/opt/seis/pstore/v1/`:** the box's stores `pv1_z{depth_m:05d}_{a|b}` (built, scratch removed)
+  with their `.log`, `.build.log` and `.ttt.log`; `out/`, the exported files, sidecars, ray rows, metadata tarballs
+  and post-processing logs (all uploaded to `v3seis/pstore_v1_build/`); `queue.txt`, `params` and `fin.log` (the
+  scheduler's queue and overrides, the watcher's log). The scripts are in `/opt/seis/pstore/` (`pv1run.sh`,
+  `pv1sched.sh`, `pv1build.py`, `pv1fill.py`, `pv1post.sh`, `pv1post.py`, `pv1fin.sh`, `pv1final.py` and the rest),
+  and all 24 of this build's scripts are in `v3seis/pstore_v1_build/scripts_v1.tgz`.
+- **v1 on season-7 also:** `/opt/seis/pstore/t/`, the test stores (`nF5`, `nG5`, `r_nodisp`), and
+  `/opt/seis/pstore/an/`, their results; `/opt/seis/pstore/v1/all/`, the 79 files as downloaded from the bucket, and
+  `pv1final.py`'s result.
+- **Pilot box-hours:** 3.8 on `tsunamisim-v2-season-7` alone (started 01:02 UTC, stopped 04:50 UTC), of the 10
+  allowed; season-10 and season-11 were not started. The W store under `/opt/seis/wbuild/` is untouched.
 - **On that box, `/opt/seis/pstore/`:**
   - `pcfg.py` (a store's config from arguments), `prun.sh` (init, configure, travel-time tables and build one store,
     timed with `/usr/bin/time -v`), `prun_red.sh` and `pbuild_red.py` (the same with a start time per receiver),
@@ -343,5 +547,5 @@ samples, and presumably C's long-period error; not tested).
     tables, in the ObsPy venv `tvenv/`), `pexport.py` (the vertical export with a start time per node), `wraptab.py`
     and `summ_*.py` (summaries);
   - `t/`: every store (built, scratch removed) with `NAME.log` and `NAME.build.log`; `an/`: every result as JSON.
-- **This file:** branch `v3-seis-pstore`. `seismic.md` is unchanged; its S3 (B) and S6 (A) rows can cite this file
-  when the maintainer decides.
+- **This file:** branch `v3-seis-pstore`. `seismic.md` and `PLAN.md` are unchanged here: `PLAN.md` records the
+  decision for design B (2026-12-24), and `seismic.md`'s pilot lines can now point to v1 above.
