@@ -381,6 +381,26 @@ emulated feed in V2, with no analysis by the agent.
   comes first, because this error may blur the magnitude without making the oracle keep more rows. If it doesn't
   move the decisiveness, whether V3 accepts a decisive desk goes to the maintainer.
 
+**Decided 2026-12-25 (maintainer), on the behaviour track. This replaces the earlier lines that have V3 ship it:**
+
+- **V3 doesn't ship an experimental behaviour track: it works, or it is dropped.** On the evidence it can't be shown
+  to work before V3's release, so **V3 ships without it**, and V3's cost stays V1/V2's. Six candidate models were
+  compared by leaving one survey out. None beat v3b-1, which has about a 10 % estimated chance of passing HO-2's bars
+  on a fresh survey (`behaviour.md`), and no adequate fresh survey is available (`ho3.md`).
+- HO-1's and HO-2's failures stay on record. The code and data stay in the repository, outside V3's score, tools and
+  headline results. No bar was loosened.
+- **HO-3, for a later version:** the government survey after the next Japanese tsunami warning, or the raw Noto 2024
+  data if it arrives first. Requests went to Niigata City and Toyama Prefecture on 2026-12-25. HO-3 isn't frozen
+  until a version is worth testing.
+- The surveys found after the fits (B17) may be used for tuning in V3.1, within their hosts' terms.
+
+**Seismic desk, C5 B's check (2026-12-25):** an event error shared by all stations doesn't move the decisiveness
+(`seismic_likelihood.md`, "Phase 3"). C7, whether V3 accepts a decisive desk, is open. C6 is taken as recommended:
+the 10 mHz low-pass is zero-phase, because the causal one delays the W phase by about 42 s.
+
+**V2 gauge noise (2026-12-25):** none of the three candidates qualifies (`docs/v2/oracle.md`). v2-oracle-0.8 stays,
+and the next step is open.
+
 The streams' results (2026-12-24) are in `behaviour.md` and `ho2.md`, `seismic_tools.md`, `seismic_likelihood.md`,
 `pstore.md`, `docs/v2/tier2.md` and `flowdepth.md`.
 
