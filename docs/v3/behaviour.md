@@ -1,25 +1,29 @@
 # V3 behaviour track: M1 to M3 (design and results)
 
 Status: built on branch `v3-behaviour`, 2026-12-23 and 24. The behaviour track stays secondary (decision 4, A): it is
-reported next to V1's scorer (v1c-1), never instead of it. HO-1 run 0 failed on S2 and stays on record; the new model
-version v3b-1 is tested once on a fresh survey under protocol HO-2 (`docs/v3/ho2.md`), which waits for the
-maintainer's go. Pending decisions 3, 5, 8, 9 and 10 are applied at the PLAN's recommended option, each a single
-switch (listed at the end).
+reported next to V1's scorer (v1c-1), never instead of it. HO-1 run 0 failed on S2 and stays on record. On 2026-12-24
+the maintainer decided the open decisions (listed at the end): the model was changed for the monotonicity failure
+(B2: evacuees stay away while their warning is in force; US zones keep V1's inputs), refitted on the tuning data
+only, and every gate rerun; then HO-2 (`docs/v3/ho2.md`) was re-frozen, committed and pushed, and run once:
+**HO-2 run 0 failed** (S1 evacuated 26.6% against 34.3%, S3 within 10 minutes 65.1% against 54.9%; S2 and S4 within
+their bars). It stays on record; nothing was refitted afterwards.
 
 | Piece | Module | Version | Gate | Result |
 |---|---|---|---|---|
 | M1 products | `products.py` | v3p-1 | (with M1) | built |
 | M1 municipal orders | `municipal.py` | v3m-1 | calibration diagnostics within tuning sampling error | pass: 9 of 9 statistics within sampling error (final v3b-1 fit with M2) |
-| M2 exposure and covariates | `exposure.py`, `geo.py` | v3e-1 | population totals against the census | **FAIL** on (2): Saitama +1.14%, Nara -1.04%; (1) and (3) pass exactly |
-| M2 roads | `roads.py` | v3e-1 | queue against tuning congestion (provisional; no SUMO) | provisional pass (sanriku2026 50.4% vs 51%, Shingu 7.2% vs 3.2%); needs a decision (B4) |
+| M2 exposure and covariates | `exposure.py`, `geo.py` | v3e-1 | population totals against the census | **FAIL** on (2): Saitama +1.14%, Nara -1.04%; (1) and (3) pass exactly. Accepted by the maintainer with its cause recorded (B3 A, 2026-12-24) |
+| M2 roads | `roads.py` | v3e-1 | queue against tuning congestion (no SUMO until V3.1; B4 A) | pass (sanriku2026 50.4% vs 51%, Shingu 7.2% vs 3.2%) |
 | M2 CTM queue | `behaviour.py` | v3b-1 | (with the queue gate) | built |
-| M3 cost | `cost.py`, `gates.py` | v3c-1 | v1fixed reproduces v1c-1 exactly; monotonicity | exactness **pass** (203 episodes, 0 differ); monotonicity **FAIL** (10 of 1,782 chains, US zones only, largest step 0.004 de) |
-| HO-2 | `ho2.py` | protocol | committed before any run | committed, not run |
+| M3 cost | `cost.py`, `gates.py` | v3c-1 | v1fixed reproduces v1c-1 exactly; monotonicity | after the B2 fix: exactness **pass** (203 episodes, 0 differ); monotonicity **pass** (0 of 1,782 chains violate; JP under model B, US on V1's inputs). Before it: monotonicity **FAIL** (10 of 1,782 chains, US zones only), kept on record |
+| HO-2 | `ho2.py` | protocol | all four statistics within their bars, run once | run 0 (2026-12-24, re-frozen protocol at `ac0cada6`): **FAIL** on S1 (-7.75 pts, bar 7) and S3 (+10.15 pts, bar 10); S2 (-7.03) and S4 (-1.34) pass |
 
 Model versions: v3b-0 is HO-1's model (unchanged; its outputs are pinned by a digest test). v3b-1 adds M1 (public
-products per national grammar, municipal orders by level with receipt, issue and lifting lags, two strata) and M2 (a
-cell transmission queue and the zone covariates), refitted on the same tuning data
-(`data/v3/behaviour_params_v3b1.json`).
+products per national grammar, municipal orders by level with receipt, issue and lifting lags, two strata), M2 (a
+cell transmission queue and the zone covariates) and, since 2026-12-24, decision B2's return rule (evacuees stay away
+while their warning is in force), refitted on the same tuning data (`data/v3/behaviour_params_v3b1.json`). The
+v3b-1 parameters of 2026-12-23 (SHA-256 `b277ab78aa18`, dwell returns) are superseded; no held-out run was made with
+them.
 
 ## M1: products and municipal orders
 
@@ -62,7 +66,7 @@ distributions. Final v3b-1 fit (M1 + M2: CTM queue, covariates):
 | driving time bins, sanriku2026 | 60 / 17 / 9 / 6 / 3 / 3 / 3 / 0 % | 59 / 15 / 15 / 4 / 1 / 1 / 4 / 0 % | 67 | 0.70 | yes |
 | departure time bins, miyagi2025 | 40 / 36 / 16 / 8 % | 40 / 36 / 16 / 8 % | 1067 | 1.00 | yes |
 
-Fit: nll 254.100 (1076 evaluations, converged); parameters `data/v3/behaviour_params_v3b1.json`, SHA-256 `b277ab78aa189072268a35140c2eb3a6e101a96485d052b96d9db37d1f251b65`. The departure bins are fitted exactly (four bins, three free shares, three parameters), so their p = 1 is not a test. Checks outside the fit (not gated): Miyagi's mixed-zone car share 52.2% against 66.4%; Shingu's median return 400.7 minutes after origin against 359.1 read from its Fig. 7; Shingu's in-zone share travelling over 60 minutes 0.04% against 8%.
+Fit (refit of 2026-12-24 with the warning-hold return rule, decision B2): nll 254.100 (1076 evaluations, converged); parameters `data/v3/behaviour_params_v3b1.json`, SHA-256 `39616c298bfabb8a60d44e2cef63d31c3f8221ef6179847212e3fcf27425e5e7`. Every fitted value, the nll and the nine rows above are identical to the 2026-12-23 fit (SHA-256 `b277ab78aa18`): no fitted statistic depends on when evacuees return, so the parameters file differs only in `return_rule`. The departure bins are fitted exactly (four bins, three free shares, three parameters), so their p = 1 is not a test. Checks outside the fit (not gated): Miyagi's mixed-zone car share 52.2% against 66.4%; Shingu's in-zone share travelling over 60 minutes 0.04% against 8%; **Shingu's median return 676.6 minutes after origin against 359.1** read from its Fig. 7 (400.7 under the dwell rule). Shingu's warning was downgraded at 18:30 JST (605 minutes), and the survey's median return, 14:24 JST, falls inside it: half of Shingu's evacuees went home while the warning was in force, which the warning-hold rule does not allow. The rule is decision B2's normative choice (a cost should not charge an earlier or higher warning more); the dwell rule stays available as a sensitivity (`Params.return_rule = "dwell"`).
 
 An earlier fit without covariates and with the first CTM (see Queue) also passed all nine (nll 256.326).
 
@@ -106,7 +110,7 @@ total of Japan exactly; (2) each prefecture in a zone extent or calibration regi
 1 km municipality lists (a cell shared by several municipalities split equally), within 1% of its census total;
 (3) Hawaii's blocks sum to the state's and each county's census totals exactly. 
 
-Result: **(1) pass** (126,146,099 = 126,146,099, 151 files, no suppressed totals); **(3) pass** (1,455,271 and every county exactly); **(2) fail**: of the 16 prefectures in scope, Saitama (11) is +1.14% and Nara (29) -1.04%; the others are within 1% (Hokkaido 0.00%, Aomori 0.00%, Iwate -0.04%, Wakayama -0.98%, Tokyo -0.76%, Kanagawa +0.45%). The misses come from the check's own approximation (a 1 km square listed under several municipalities is split equally between them, so population moves across prefecture lines along inland borders); the zone extents and calibration regions are built from 500 m cells and do not use that split, except that the prefecture and municipality of a cell come from the same lists. Per the rules the tolerance and the method were not changed after measuring: this is a hard-gate failure, reported with a decision (B3 below). Everything downstream was built anyway and is labelled provisional on that decision.
+Result: **(1) pass** (126,146,099 = 126,146,099, 151 files, no suppressed totals); **(3) pass** (1,455,271 and every county exactly); **(2) fail**: of the 16 prefectures in scope, Saitama (11) is +1.14% and Nara (29) -1.04%; the others are within 1% (Hokkaido 0.00%, Aomori 0.00%, Iwate -0.04%, Wakayama -0.98%, Tokyo -0.76%, Kanagawa +0.45%). The misses come from the check's own approximation (a 1 km square listed under several municipalities is split equally between them, so population moves across prefecture lines along inland borders); the zone extents and calibration regions are built from 500 m cells and do not use that split, except that the prefecture and municipality of a cell come from the same lists. Per the rules the tolerance and the method were not changed after measuring: this is a hard-gate failure, reported with a decision (B3 below). The maintainer accepted it on 2026-12-24 (B3 A) with this cause recorded; the gate's result stays FAIL on record, and nothing downstream is provisional on it any more.
 
 **Roads** (`roads.py`). A road leaves the zone where a segment joins a node inside the zone (an inundated pixel; inside
 Hawaii's zones) to one outside. Each OSM way counts once per region, with its outbound lanes (oneway roads only when
@@ -172,13 +176,15 @@ car share for a far-field urban case and a near-field rural one. Result: nll 254
 
 A correction made during this work: the fit compared both surveys' car shares with sanriku2026's simulated share, so Shingu's car covariate could not enter it. Each source's car share now comes from its own scenario (`calibrate.fit_mode_queue`; v3b-0's pinned file keeps its single share and is unchanged).
 
-**Queue gate (provisional; needs a decision).** The PLAN's gate compares the queue with M5's SUMO runs in the showcase
-towns; M5 moved to V3.1. Meanwhile: the model's car congestion share against the tuning data, within sampling error
-(two-sided binomial p >= 0.05): sanriku2026 50.4% against 51% of 85 (p = 1.0) and shingu2025 7.2% against 1 of 31 (p = 0.72): **provisional pass**. Both are fitted statistics, so this checks that one clearance time and the covariates can carry both scenarios, not the queue's physics. Tohoku 2011 (34% of car evacuees in congestion) is not simulated (catastrophic near field). Mean car queue delays under the 2025 Kamchatka warning (operator's products): JP-SANRIKU 3.0 minutes, JP-KII 8.8, JP-BOSO 1.2, JP-HOKKAIDO-E 5.4; Hawaii 143 (Kawaihae) to 406 (Honolulu), from decision 8's x12.5. Whether to keep this gate until M5's SUMO runs is decision B4.
+**Queue gate (survey congestion; B4 A, 2026-12-24).** The PLAN's gate compares the queue with M5's SUMO runs in the showcase
+towns; M5 moved to V3.1. In V3 the check is the model's car congestion share against the tuning data, within sampling error
+(two-sided binomial p >= 0.05): sanriku2026 50.4% against 51% of 85 (p = 1.0) and shingu2025 7.2% against 1 of 31 (p = 0.72): **pass** (unchanged by the B2 refit). Both are fitted statistics, so this checks that one clearance time and the covariates can carry both scenarios, not the queue's physics. Tohoku 2011 (34% of car evacuees in congestion) is not simulated (catastrophic near field). Mean car queue delays under the 2025 Kamchatka warning (operator's products): JP-SANRIKU 3.0 minutes, JP-KII 8.8, JP-BOSO 1.2, JP-HOKKAIDO-E 5.4; Hawaii 143 (Kawaihae) to 406 (Honolulu), from decision 8's x12.5 (the US zones keep V1's inputs in the cost, decision B2, so these delays are not charged). SUMO checks the queue in V3.1.
 
 ## M3: the behaviour-driven cost
 
-`cost.py` (v3c-1) is V1's scorer with two inputs replaced, for JP and US zones at thresholds k = 2 and 3:
+`cost.py` (v3c-1) is V1's scorer with two inputs replaced, for JP zones at thresholds k = 2 and 3 (US zones keep
+V1's inputs until Hawaii DOT's data can calibrate the US shadow load, decision B2; `TrackSettings(b_regions=("JP",
+"US"))` runs them under model B as a sensitivity):
 
 - **Exposure** replaces 1(l < k): the share of the zone's people still exposed (at home or en route, queued cars
   included), from the behaviour model under the agent's products. Before arrival it is the share at the arrival time
@@ -187,10 +193,14 @@ towns; M5 moved to V3.1. Meanwhile: the model's car congestion share against the
   attainable range, (x - x_best) / (x_none - x_best) clipped to [0, 1], with x_none the exposure without products
   and x_best under a major warning from the page on (decision B1; the PLAN's x / x_none is the option "plan").
 - **Evacuation burden** replaces (A_zk / 60) 1(l >= k): evacuees away from home times D2's 2.77e-6 de per
-  evacuee-hour times (1 + shadow ratio), on the minutes V1 counts as needless (JP shadow 1.0, D2's S = 2; US 11.5).
-- **Lethality (M4) is pluggable**: given a zone's flooded cells (population, stratum, first-flooding time, depth,
-  speed) and a lethality function L(D, U), the k = 2 and 3 life-safety terms become sum P x_stratum(T) L(D, U).
-- k = 1 and INTL zones keep V1's inputs; `behaviour="v1fixed"` keeps them everywhere.
+  evacuee-hour times (1 + shadow ratio), on the minutes V1 counts as needless (JP shadow 1.0, D2's S = 2; US 11.5,
+  used only in the US sensitivity). Under the warning-hold rule evacuees stay away until their warning ends, so the
+  burden of a needless warning grows with its length, as V1's false-alarm charge does.
+- **Lethality is pluggable**: given a zone's flooded cells (population, stratum, first-flooding time, depth,
+  speed) and a lethality function L(D, U), the k = 2 and 3 life-safety terms become sum P x_stratum(T) L(D, U). Flow
+  depth on land moved to V3.1 (PLAN, "Decided 2026-12-24"), so V3's track ships without a lethality per cell and uses
+  the M-based life-safety term; the input stays for V3.1.
+- k = 1, US and INTL zones keep V1's inputs; `behaviour="v1fixed"` keeps them everywhere.
 - Queue vehicle-hours are reported, not charged again (decision 10, A).
 
 `TrackSettings(covariates=True)` applies M2's zone covariates (`exposure_v3e1.json`). Runtime on a laptop:
@@ -200,77 +210,103 @@ zone.
 **M3 gates** (`python -m tsunamisim_v3.gates --out data/v3/m3_gates.json`):
 
 1. **Exactness**: with `v1fixed` the track reproduces v1c-1 to the last digit. **Pass**: 203 episodes (the 29 events of data/v1 under the operator's products, no products and a major warning everywhere from the page, plus random product lists), 0 differ.
-2. **Monotonicity**: under model B each JP and US zone's life-safety cost must not rise when a product comes
+2. **Monotonicity**: under the track each JP and US zone's life-safety cost must not rise when a product comes
    earlier (issue at 3, 15, 30, 60 or 120 minutes, or never), when it is higher (none, advisory, warning, major, at
    3 and 30 minutes) or when its cancellation comes later (30 minutes before arrival to 6 hours after, or never),
-   on every event of data/v1 that floods the zone. **FAIL** (final parameters, covariates on, 20,000 people per zone, seed 20261223;
-   `data/v3/m3_gates.json`):
+   on every event of data/v1 that floods the zone. **Pass** after the B2 fix (refit parameters `39616c298bfa`,
+   covariates on, 20,000 people per zone, seed 20261223; `data/v3/m3_gates.json`):
 
    | Chain | Chains | Violating | Steps down | Largest step (de) |
    |---|---|---|---|---|
-   | earlier | 594 | 5 | 9 | 0.0040 |
-   | higher | 594 | 5 | 5 | 0.0011 |
+   | earlier | 594 | 0 | 0 | 0 |
+   | higher | 594 | 0 | 0 | 0 |
    | no premature cancellation | 594 | 0 | 0 | 0 |
 
-   Every violation is in a US zone (Hilo, Kahului, Pago Pago) under the far-field Tohoku 2011 and Kamchatka 2025
-   events; the 202 JP zone-event pairs of each kind (606 chains) are all monotone. Two mechanisms, found by rerunning
-   eight of the ten chains with each switched off (`mono_diag2.py` in the build notes): (1) under the US shadow load
-   (x12.5, uncalibrated, decision 8) a level-3 product also evacuates the extreme zone, whose cars join the standard
-   zone's hours-long queues, so a few more of the standard zone are still en route at arrival (with the US load at
-   JP's, every level-3 and "higher" chain is monotone); (2) evacuees go home when their dwell runs out (median 4 hours),
-   so before an arrival 7 to 10 hours away an earlier warning leaves slightly more people at home at arrival (with
-   returns off, the level-2 chain is monotone). With both off, all eight are monotone (the other two are the same zones and events). The steps are small (at most
-   0.004 de, against event costs of 1 to 200 de), but the gate is hard: it is reported as failed and not loosened
-   (decision B2). An earlier run on the M1-only fit with the first CTM and no covariates also failed (3 chains, 0.011
-   de, mechanism 2).
+   The JP chains (202 zone-event pairs of each kind, 606 chains) run model B; the US chains (Hawaii 284, Guam 58,
+   American Samoa 50 of each kind) run V1's inputs, whose miss cannot rise under any of the three changes.
 
-**The track next to V1** (all 29 events of data/v1 under the operator's products; v3b-1, attainable normalisation, covariates on; events where either cost is at least 1 de):
+   **On record: the failure before the fix** (parameters `b277ab78aa18`, dwell returns, US zones under model B): earlier
+   5 of 594 chains (9 steps down, largest 0.0040 de), higher 5 of 594 (5, 0.0011 de), no premature cancellation 0 of
+   594. Every violation was in a US zone (Hilo, Kahului, Pago Pago) under the far-field Tohoku 2011 and Kamchatka 2025
+   events; the 606 JP chains were all monotone. Two mechanisms, found by rerunning eight of the ten chains with each
+   switched off (`mono_diag2.py` in the build notes): (1) under the US shadow load (x12.5, uncalibrated, decision 8) a
+   level-3 product also evacuates the extreme zone, whose cars join the standard zone's hours-long queues, so a few
+   more of the standard zone are still en route at arrival; (2) evacuees went home when their dwell ran out (median 4
+   hours), so before an arrival 7 to 10 hours away an earlier warning left slightly more people at home at arrival.
+   The gate was reported as failed and not loosened; the maintainer chose to change the model (B2: B). The fix
+   addresses (2) in the model and (1) by keeping US zones on V1's inputs until HDOT's data calibrates the load.
+
+   **US sensitivity (not the gate):** the same chains with US zones under model B too (`--b-regions JP,US
+   --skip-exactness`, refit parameters; `data/v3/m3_gates_us_sensitivity.json`): earlier 0 of 594 and no premature
+   cancellation 0 of 594, but higher 5 of 594 (largest step 0.174 de), all at minute 30 in Hilo, Kahului and Pago
+   Pago under Tohoku 2011 and Kamchatka 2025: a major warning, which also evacuates the extreme zone, leaves more of
+   the standard zone exposed than a warning. The warning-hold rule removed mechanism (2); this is mechanism (1): with
+   the US load at JP's (x1), the Kahului (Kamchatka) and Hilo (Tohoku) chains are monotone (0.0004, 0.2845, 4.08,
+   4.24 de and 0.0001, 0.0421, 0.71, 0.73 de; `mono_us_check.py` in the build notes). US zones can return to model B
+   only once the load is calibrated and this sensitivity passes.
+
+**The track next to V1** (all 29 events of data/v1 under the operator's products; final v3b-1 after the B2 fix, parameters `39616c298bfa`, the version frozen for HO-2; attainable normalisation, covariates on, JP zones under model B and US zones on V1's inputs; events where either cost is at least 1 de):
 
 | Event | V1 C (de) | V1 idle | Track C | Track miss | Track burden | Track idle | Queue vehicle-hours |
 |---|---|---|---|---|---|---|---|
-| 2006-11-15-kuril | 0.08 | 0.02 | 2.68 | 0.02 | 2.66 | 0.02 | 13,366 |
-| 2007-08-15-pisco | 0.04 | 0.00 | 2.16 | 0.00 | 2.16 | 0.00 | 10,473 |
-| 2009-09-29-samoa | 3.44 | 0.51 | 6.56 | 0.27 | 6.29 | 0.51 | 20,056 |
-| 2010-02-27-maule | 64.18 | 7.55 | 62.95 | 0.97 | 61.98 | 7.55 | 196,099 |
-| 2011-03-11-tohoku | 204.09 | 198.75 | 128.93 | 80.92 | 48.01 | 190.12 | 274,177 |
-| 2012-10-28-haida-gwaii | 6.72 | 0.02 | 24.45 | 0.00 | 24.45 | 0.02 | 256,946 |
-| 2013-02-06-santa-cruz | 1.88 | 0.01 | 2.26 | 0.00 | 2.26 | 0.01 | 2,758 |
-| 2014-04-01-iquique | 7.10 | 1.21 | 11.21 | 0.57 | 10.64 | 1.21 | 10,660 |
-| 2015-09-16-illapel | 54.58 | 45.61 | 63.68 | 13.24 | 50.44 | 45.61 | 11,072 |
+| 2009-09-29-samoa | 3.44 | 0.51 | 3.44 | 0.14 | 3.31 | 0.51 | 0 |
+| 2010-02-27-maule | 64.18 | 7.55 | 61.35 | 0.97 | 60.38 | 7.55 | 2,710 |
+| 2011-03-11-tohoku | 204.09 | 198.75 | 116.65 | 80.96 | 35.69 | 190.12 | 2,738 |
+| 2012-10-28-haida-gwaii | 6.72 | 0.02 | 6.72 | 0.00 | 6.72 | 0.02 | 0 |
+| 2013-02-06-santa-cruz | 1.88 | 0.01 | 1.91 | 0.00 | 1.90 | 0.01 | 0 |
+| 2014-04-01-iquique | 7.10 | 1.21 | 7.10 | 0.57 | 6.53 | 1.21 | 0 |
+| 2015-09-16-illapel | 54.58 | 45.61 | 59.40 | 13.24 | 46.16 | 45.61 | 106 |
 | 2021-03-04-kermadec | 3.75 | 0.00 | 3.75 | 0.00 | 3.75 | 0.00 | 0 |
 | 2022-09-19-michoacan | 1.57 | 0.02 | 1.57 | 0.00 | 1.56 | 0.02 | 0 |
 | 2023-12-02-mindanao | 5.56 | 0.00 | 5.56 | 0.00 | 5.56 | 0.00 | 0 |
-| 2025-07-29-kamchatka | 156.59 | 13.71 | 99.37 | 0.88 | 98.49 | 13.71 | 266,893 |
+| 2025-07-29-kamchatka | 156.59 | 13.71 | 140.42 | 1.70 | 138.72 | 13.71 | 9,177 |
 | 2025-10-10-davao | 5.18 | 0.00 | 5.18 | 0.00 | 5.18 | 0.00 | 0 |
-| 2025-12-08-aomori | 2.87 | 0.00 | 5.30 | 0.00 | 5.30 | 0.00 | 8,393 |
-| 2026-04-20-sanriku | 5.13 | 0.00 | 4.76 | 0.00 | 4.76 | 0.00 | 9,184 |
-| 2026-06-07-sarangani | 14.81 | 0.15 | 14.87 | 0.02 | 14.85 | 0.15 | 303 |
+| 2025-12-08-aomori | 2.87 | 0.00 | 5.38 | 0.00 | 5.38 | 0.00 | 8,393 |
+| 2026-04-20-sanriku | 5.13 | 0.00 | 4.85 | 0.00 | 4.85 | 0.00 | 9,184 |
+| 2026-06-07-sarangani | 14.81 | 0.15 | 14.81 | 0.02 | 14.79 | 0.15 | 0 |
 
-All 29 events: V1 539.3 de, track 446.9 de. Parameters SHA-256 b277ab78aa18.
+All 29 events: V1 539.3 de, track 439.9 de (before the B2 fix: 446.9 de). The track's "burden" column is its false-alarm term: model B's evacuation burden in JP zones and V1's false-alarm cost elsewhere.
 
-The track is below V1 on the two largest events (Tohoku 2011: 128.9 against 204.1; Kamchatka 2025: 99.4 against
-156.6) and above it on US false alarms, where the evacuation burden carries the x11.5 shadow ratio (Haida Gwaii 2012:
-24.4 against 6.7). These are descriptive: the track is secondary and has no gate of its own against V1.
+The track is below V1 on the two largest events (Tohoku 2011: 116.6 against 204.1; Kamchatka 2025: 140.4 against 156.6). What the B2 fix changed, by rerunning four events with each part switched separately (`track_decomp.py` in the build notes): with US zones on V1's inputs the US burden falls (Tohoku 22.4 to 8.6 de, Kamchatka 22.5 to 7.1, Haida Gwaii 24.4 to 6.7, Maule 25.4 to 15.2), since V1 charges a US false alarm without the x11.5 shadow ratio; with the warning-hold rule JP evacuees stay away while a needless JP warning is in force, so the JP burden rises where JP warnings were long and needless (Kamchatka 16.2 to 71.9 de, Maule 3.0 to 11.6, Tohoku 0.3 to 1.8). The JP misses barely move (Tohoku 80.90 to 80.93). These are descriptive: the track is secondary and has no gate of its own against V1.
+
+## HO-2 run 0
+
+Run once on 2026-12-24 with the maintainer's go, on the refit v3b-1 (`39616c298bfa`), at the commit that re-froze the
+protocol (`ac0cada6`); the full record is in `docs/v3/ho2.md` ("Run 0") and `data/v3/heldout/ho2/run0.json`.
+
+| | Model | Observed | Model - observed | Bar | Result |
+|---|---|---|---|---|---|
+| S1 evacuated | 26.59% | 34.34% (114 / 332) | -7.75 | 7 | **FAIL** |
+| S2 car, of evacuees | 71.04% | 78.07% (89 / 114) | -7.03 | 10 | pass |
+| S3 within 10 minutes, of evacuees who recalled | 65.09% | 54.95% (50 / 91) | +10.15 | 10 | **FAIL** |
+| S4 congestion, of evacuees | 37.25% | 38.60% (44 / 114) | -1.34 | 10 | pass |
+
+HO-2 fails. S1's miss is 3.0 sampling SEs and S3's 1.9. Every seed of the spread and every no-refit variant also
+fails; v3b-0 misses the same two statistics. The queue's congestion share (S4) transfers within 1.3 points. As with
+HO-1 (decision 4, A), the result stays on record and the track stays secondary; any change to the model now makes a
+new version, whose runs on this survey are post-look and cannot pass HO-2.
 
 ## Decisions
 
-Pending PLAN decisions, applied provisionally at the recommended option (each one switch):
+PLAN decisions 3, 5, 8, 9 and 10, decided by the maintainer on 2026-12-24 at the recommended option (each one
+switch):
 
-| Decision | Applied | Switch |
+| Decision | Decided | Switch |
 |---|---|---|
 | 3 regional gate | A: prefecture breakdown descriptive now (HO-2's tables are pooled, so B is not possible on it) | `ho2.py` |
 | 5 Miyagi and Shingu | A: keep both | `calibrate.py` sources |
-| 8 US shadow | A: x12.5, marked uncalibrated | `Params.load_mult["US"]`, `cost.SHADOW_RATIO` |
+| 8 US shadow | A: x12.5, marked uncalibrated (US zones keep V1's inputs in the cost until HDOT's data calibrates it, B2) | `Params.load_mult["US"]`, `cost.SHADOW_RATIO`, `TrackSettings.b_regions` |
 | 9 non-car congestion visibility | A: 0.5 | `Params.v_seen_walk` |
 | 10 queue cost | A: per person-hour in a queue (no extra charge) | `cost.py` |
 
-New decisions from this work are listed with options and recommendations in the hand-back report and repeated here:
+Decisions from this work, with their options and recommendations; the maintainer decided them on 2026-12-24 (B2: B;
+B3: A; B1 and B4 to B15: as recommended):
 
-| | Decision | Options | Recommended | Applied now |
+| | Decision | Options | Recommended | Decided |
 |---|---|---|---|---|
 | B1 | Miss normalisation of model B | (A) attainable range, (x - x_best) / (x_none - x_best): a major warning from the page scores 0; (B) the PLAN's x / x_none: even a perfect warning keeps about three quarters of the zone at home, so the miss barely moves with the products (Tohoku, provisional parameters: 212.4 against V1's 204.1); (C) report both | A | A |
-| B2 | M3 monotonicity failure ("earlier" and "higher"; 10 of 1,782 chains, all in Hawaii and American Samoa, largest step 0.004 de; JP 0 of 606) | (A) restate the gate for the calibrated part: JP zones (all 606 chains monotone), and record the US chains; (B) change the model: evacuees stay away while their level is a warning or higher (the dwell clock starts at the downgrade), US zones keep V1's inputs until the HDOT study calibrates the shadow load (decision 8), then refit and rerun the gate; (C) keep the gate and the track fails M3 until the model changes | B: a cost that charges an earlier or higher warning more teaches an agent to delay or lower far-field warnings; the fatigue returns can stay as a reported sensitivity | none (gate reported as failed) |
-| B3 | Population gate (2) failure (Saitama +1.14%, Nara -1.04%) | (A) accept: the misses come from the check's equal split of shared 1 km squares, the zone extents use 500 m cells, and the calibration prefectures are within 0.04%; (B) redefine (2) with an area-weighted split from municipal boundaries, a new source, and rerun; (C) drop the M2 covariates and use the M1-only v3b-1 fit (nll 256.3, sampling gate passes) | A | A (everything downstream is provisional on it) |
+| B2 | M3 monotonicity failure ("earlier" and "higher"; 10 of 1,782 chains, all in Hawaii and American Samoa, largest step 0.004 de; JP 0 of 606) | (A) restate the gate for the calibrated part: JP zones (all 606 chains monotone), and record the US chains; (B) change the model: evacuees stay away while their level is a warning or higher (the dwell clock starts at the downgrade), US zones keep V1's inputs until the HDOT study calibrates the shadow load (decision 8), then refit and rerun the gate; (C) keep the gate and the track fails M3 until the model changes | B: a cost that charges an earlier or higher warning more teaches an agent to delay or lower far-field warnings; the fatigue returns can stay as a reported sensitivity | B (applied: warning-hold returns, US zones on V1's inputs, refit, gates rerun) |
+| B3 | Population gate (2) failure (Saitama +1.14%, Nara -1.04%) | (A) accept: the misses come from the check's equal split of shared 1 km squares, the zone extents use 500 m cells, and the calibration prefectures are within 0.04%; (B) redefine (2) with an area-weighted split from municipal boundaries, a new source, and rerun; (C) drop the M2 covariates and use the M1-only v3b-1 fit (nll 256.3, sampling gate passes) | A | A (accepted; cause recorded above) |
 | B4 | Queue gate without SUMO (M5 moved to V3.1) | (A) provisional gate: the CTM's car congestion shares within the tuning sampling error (passes: sanriku2026 50.4% vs 51%, p = 1.0; Shingu 7.2% vs 3.2%, p = 0.72), with SUMO in V3.1; (B) hold the queue as unvalidated and report the point queue next to it; (C) wait for M5 | A | A |
 | B5 | INTL zones and k = 1 keep V1's inputs | (A) keep (the model is calibrated on Japanese residents only); (B) apply the JP model to INTL zones uncalibrated | A | A |
 | B6 | Road load reference in the US | (A) within the US (all Hawaii zones), so the level stays decision 8's x12.5 and the covariate only ranks Hawaii's zones; (B) sanriku2026 for both countries (Hawaii 1.2 to 4.8 on top of x12.5: Honolulu's mean car queue delay 1,700 minutes under the 2025 Kamchatka warning); (C) no road covariate in the US | A | A |
@@ -279,7 +315,7 @@ New decisions from this work are listed with options and recommendations in the 
 | B9 | Within-country references for car use and distance | (A) within each country (the census definitions and distance methods differ); (B) one reference with a method correction | A | A |
 | B10 | Municipal issue lag | (A) 10 minutes [A] (no source gives issue times; FDMA bounds it from above; Hamamatsu 0, Shingu 71); (B) 0; (C) 30 (both reported as HO-2 no-refit variants) | A | A |
 | B11 | Advisory "other" areas and g1 = g2 | (A) "other", "seaward" and "not set" cover no residents at advisory; receipt at advisory equals warning's; (B) count "other" as the hazard-map zone | A | A |
-| B12 | Exposure in the cost: D2's E values or M2's populations | (A) keep D2's E values (the track stays comparable with v1c-1; M2's populations feed only the covariates); (B) switch to M2's (Japan's in-zone populations are lower: JP-BOSO 0.35 million against D2's 1.2 million), a new cost version | A now, B with V3's cost release | A |
+| B12 | Exposure in the cost: D2's E values or M2's populations | (A) keep D2's E values (the track stays comparable with v1c-1; M2's populations feed only the covariates); (B) switch to M2's (Japan's in-zone populations are lower: JP-BOSO 0.35 million against D2's 1.2 million), a new cost version | A now, B with V3's cost release | A now, B with V3's cost release |
 | B13 | GSI elevation tiles | (A) pin the derived land mask (500 KB) with each source tile's SHA-256; (B) pin the 1,411 tiles (110 MB) | A | A |
 | B14 | Repository size | (A) keep the M2 sources in git (46 MB: 20 MB census mesh, 8.2 MB OSM crossings, 4.7 MB + 1.9 MB Hawaii zones); (B) move the large sources to the Hugging Face dataset and keep the SHA-256 in the manifest | A for this branch; B if the maintainer wants a small repository | A |
 | B15 | OSM extract provenance | (A) accept the one-off extracts from two public Overpass instances (overpass.openstreetmap.fr, VK's maps.mail.ru; overpass-api.de did not answer), with the query and base times recorded; (B) re-extract from a dated Geofabrik file for exact reproducibility | A | A |

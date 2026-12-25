@@ -2147,9 +2147,9 @@
   },
   {
    "path": "data/v3/behaviour_params_v3b1.json",
-   "sha256": "b277ab78aa189072268a35140c2eb3a6e101a96485d052b96d9db37d1f251b65",
-   "bytes": 55440,
-   "description": "v3b-1 calibrated parameters (tuning data only; python -m tsunamisim_v3.calibrate --model v3b-1 --queue ctm), with fit diagnostics and variants",
+   "sha256": "39616c298bfabb8a60d44e2cef63d31c3f8221ef6179847212e3fcf27425e5e7",
+   "bytes": 55718,
+   "description": "v3b-1 calibrated parameters (tuning data only; python -m tsunamisim_v3.calibrate --model v3b-1 --queue ctm; refit 2026-12-24 with the warning-hold return rule of decision B2), with fit diagnostics and variants",
    "source_url": "generated",
    "licence": "our own file (python -m tsunamisim_v3.calibrate)",
    "redistributable": true,
@@ -2157,9 +2157,9 @@
   },
   {
    "path": "data/v3/m3_gates.json",
-   "sha256": "7dc0ab96e2a482f21b2b057b6fe04922015980168c7ad780b90144a404a0d462",
-   "bytes": 401265,
-   "description": "M3 gates (python -m tsunamisim_v3.gates): exactness of v1fixed against v1c-1, and monotonicity chains under v3b-1",
+   "sha256": "8e392e80a9afc43ed5b7ea75117172142b306d128b5bd340407182348ef4d3a5",
+   "bytes": 400895,
+   "description": "M3 gates (python -m tsunamisim_v3.gates): exactness of v1fixed against v1c-1, and monotonicity chains under the track (JP zones under v3b-1 with the warning-hold returns of decision B2, US zones on V1's inputs)",
    "source_url": "generated",
    "licence": "our own file (python -m tsunamisim_v3.gates)",
    "redistributable": true,
@@ -2182,6 +2182,26 @@
    "source_url": "generated (upload logs of scripts/v3_fetch_seisnoise.py outputs and the round trip)",
    "licence": "our own file (a list of keys and hashes); the files it lists keep the networks' terms (docs/v3/seismic_tools.md 5.6)",
    "redistributable": true
+  },
+  {
+   "path": "data/v3/heldout/ho2/run0.json",
+   "sha256": "dd3ba6ad535bc584d91bf89f68f6bbb3f45c21d21d56bed802cf6d2ad719ddcd",
+   "bytes": 10085,
+   "description": "protocol HO-2, run 0 output (docs/v3/ho2.md, 'Run 0'): v3b-1 refit 39616c298bfa against the off-Aomori 2025 survey, once, 2026-12-24; primary FAIL (S1, S3)",
+   "source_url": "generated",
+   "licence": "our own file (python -m tsunamisim_v3.ho2 --run-label run0); the observed counts it holds are e-Stat data under the Government of Japan Standard Terms of Use 2.0 (compatible with CC BY 4.0; numeric data outside copyright). Attribution: 内閣府（防災担当）「青森県東方沖を震源とする地震に関する住民調査」(e-Stat 00100308)",
+   "redistributable": true,
+   "retrieved": "2026-12-24"
+  },
+  {
+   "path": "data/v3/m3_gates_us_sensitivity.json",
+   "sha256": "743598a2ad5b0ec74ab92cb456b0913d42b638bd9bc213cac84f7a709d27459d",
+   "bytes": 401226,
+   "description": "M3 monotonicity chains with US zones under model B as well (python -m tsunamisim_v3.gates --b-regions JP,US --skip-exactness): a sensitivity, not the gate (decision B2)",
+   "source_url": "generated",
+   "licence": "our own file (python -m tsunamisim_v3.gates)",
+   "redistributable": true,
+   "retrieved": "2026-12-24"
   }
  ],
  "raw_sources": [

@@ -459,7 +459,7 @@ def calibrate(measurement: str = "heaping", participation=("sanriku2026", "shing
     if model == "v3b-1":
         w2 = facts["scenarios"]["sanriku2026"]["w_std"]
         w3 = facts.get("chile2010_w_std", w2)
-        base = replace(base, order_rule="municipal-1", queue=queue,
+        base = replace(base, order_rule="municipal-1", queue=queue, return_rule="warning-hold",
                        order_receipt=order_receipt_for(part, w2, w3))
     p, diag = fit_mode_queue(t, scen, base, measurement, car_sources=tuple(car_sources),
                              road_sources=tuple(road_sources), n=n, maxiter=maxiter)

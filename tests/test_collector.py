@@ -6,7 +6,7 @@ import gzip
 import json
 import re
 import urllib.error
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -160,6 +160,12 @@ def test_ioc_latency_csv():
 
 
 # ---- fast cycle end to end ----------------------------------------------------------------------------------------
+# The bosai quake list keeps entries up to 7 days old (sources.src_jma_bosai), so the "recent" entry is dated relative
+# to the test run; a fixed date makes the test fail a week after it was written.
+_JST = timezone(timedelta(hours=9))
+_RECENT_QUAKE_JST = (datetime.now(UTC) - timedelta(hours=1)).astimezone(_JST).replace(microsecond=0)
+
+
 def _fast_routes(feed_version="01", fail_usgs=False):
     jma_doc = b'<?xml version="1.0"?><Report><Head><Title>x</Title></Head></Report>'
     tsunami_atom = (
@@ -172,8 +178,8 @@ def _fast_routes(feed_version="01", fail_usgs=False):
     quake_list = json.dumps(
         [
             {
-                "ctt": "20261217000100",
-                "rdt": "2026-12-17T09:01:00+09:00",
+                "ctt": _RECENT_QUAKE_JST.strftime("%Y%m%d%H%M%S"),
+                "rdt": _RECENT_QUAKE_JST.isoformat(),
                 "json": "20261217000100_20261217000000_VXSE5k_1.json",
                 "mag": "7.0",
             },

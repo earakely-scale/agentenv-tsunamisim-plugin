@@ -1,7 +1,8 @@
 """V3 M3: the behaviour track (cost.py) and its gates (gates.py).
 
-Gate 1: with behaviour fixed to V1's curve, the track reproduces v1c-1 exactly. Gate 2: under model B, a zone's
-life-safety cost does not rise when a product comes earlier, is higher, or is not cancelled prematurely."""
+Gate 1: with behaviour fixed to V1's curve, the track reproduces v1c-1 exactly. Gate 2: under the track (model B
+in JP zones, V1's inputs in US zones), a zone's life-safety cost does not rise when a product comes earlier, is
+higher, or is not cancelled prematurely."""
 
 import itertools
 from dataclasses import replace
@@ -54,13 +55,13 @@ def test_v1fixed_idle_and_skill_match_v1(zones, events):
     assert r["behaviour_track"]["C_idle"] == idle["C"]
 
 
-def _miss(zones, ev, prods_by_zone, params, n=4000):
+def _miss(zones, ev, prods_by_zone, params, n=4000, b_regions=("JP",)):
     prods, j = [], 0
     for zid, seq in prods_by_zone.items():
         for m, lv in seq:
             prods.append({"seq": j, "t": ev["origin"] + 60.0 * m, "levels": {zid: lv}})
             j += 1
-    st = K.TrackSettings(n_per_zone=n)
+    st = K.TrackSettings(n_per_zone=n, b_regions=b_regions)
     r = K.behaviour_track(zones, ev["truth"], prods, ev["t0"], ev["horizon"], ev["origin"], params, st)
     return r
 
@@ -74,15 +75,26 @@ def test_track_b_runs_and_reports_diagnostics(zones, events, params_b):
     assert r["life_safety"] == r["miss"] and r["C"] == pytest.approx(r["miss"] + r["fa"], abs=2e-9)
 
 
-US_GRIDLOCK = pytest.mark.xfail(strict=True, reason=(
-    "M3 monotonicity gate failure on record (docs/v3/behaviour.md, decision B2), in US zones only: under the "
-    "uncalibrated US road load (x12.5, decision 8) a higher product adds the extreme zone's cars to hours-long queues, "
-    "and before a far-field arrival evacuees who left early go home when their dwell runs out"))
+def test_us_zones_keep_v1_inputs_unless_asked(zones, events, params_b):
+    """Decision B2 (2026-12-24): US zones keep V1's inputs until Hawaii DOT's data can calibrate the shadow load;
+    b_regions=("JP", "US") runs them under model B as a sensitivity."""
+    ev = events["2025-07-29-kamchatka"]
+    prods = {"JP-SANRIKU": [(10.0, 2)], "HI-HONOLULU": [(60.0, 2), (900.0, 0)]}
+    r = _miss(zones, ev, prods, params_b)
+    assert r["per_zone"]["HI-HONOLULU"]["behaviour"] == "v1fixed" and "HI-HONOLULU" not in r["zones_B"]
+    assert r["b_regions"] == ["JP"]
+    v1 = K.behaviour_track(zones, ev["truth"], [{"seq": 0, "t": ev["origin"] + 3600.0, "levels": {"HI-HONOLULU": 2}},
+                                                {"seq": 1, "t": ev["origin"] + 54000.0, "levels": {"HI-HONOLULU": 0}}],
+                           ev["t0"], ev["horizon"], ev["origin"], settings=K.TrackSettings(behaviour="v1fixed"))
+    assert r["per_zone"]["HI-HONOLULU"] == v1["per_zone"]["HI-HONOLULU"]
+    rb = _miss(zones, ev, prods, params_b, b_regions=("JP", "US"))
+    assert rb["per_zone"]["HI-HONOLULU"]["behaviour"] == "B" and rb["zones_B"]["HI-HONOLULU"]["evacuee_hours"] > 0
+    with pytest.raises(ValueError):
+        K.TrackSettings(b_regions=("JP", "INTL"))
 
 
 @pytest.mark.parametrize("eid,zone", [("2025-07-29-kamchatka", "JP-SANRIKU"), ("2011-03-11-tohoku", "JP-SANRIKU"),
-                                      ("2025-07-29-kamchatka", "JP-KII"),
-                                      pytest.param("2025-07-29-kamchatka", "HI-HILO", marks=US_GRIDLOCK)])
+                                      ("2025-07-29-kamchatka", "JP-KII"), ("2025-07-29-kamchatka", "HI-HILO")])
 def test_monotonicity_small(zones, events, params_b, eid, zone):
     ev = events[eid]
     earlier = [_miss(zones, ev, {zone: [(m, 2)]}, params_b)["per_zone"][zone]["miss"] for m in (3.0, 30.0, 120.0)]

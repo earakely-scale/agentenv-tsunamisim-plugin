@@ -19,7 +19,10 @@ Per person i of zone z (times in minutes after origin):
 5. Travel: walking 60 d / v_walk; car 60 d / v_car plus the delay of a point queue on i's road link. The queue is
    fluid: each departer adds its car probability (not a sampled car) of work, so the queue is smooth in parameters.
 6. Return at the earlier of arrival + dwell (lognormal) and the first receipt after arrival with q <= u_i, plus an
-   Exp(tau_return) lag.
+   Exp(tau_return) lag (`return_rule="dwell"`, v3b-0). Under `return_rule="warning-hold"` (v3b-1, decision B2 of
+   2026-12-24) evacuees stay away while the warning they hold is in force: the dwell clock starts at the later of
+   arrival and the receipt of the product that ends i's last stretch at level >= 2, and a stand-down counts only
+   from that receipt on. If the timeline ends with i still holding level >= 2, i does not return within it.
 
 Survey statistics (`survey_stats`) average over each person's mode probability and apply a measurement model:
 reported durations are the true value plus logistic noise, heaped to the nearest 5 minutes ("heaping", primary) or
@@ -142,6 +145,7 @@ class Params:
     dwell_median_min: float = 240.0  # [A] read from shingu2025 Fig. 7
     dwell_sigma: float = 0.6  # [A]
     tau_return_min: float = 30.0  # [A]
+    return_rule: str = "dwell"  # "dwell" (v3b-0) or "warning-hold" (v3b-1, decision B2): see item 6 above
     # v3b-1 (municipal.py): "v3b-0" keeps the prototype's rule (orders follow upgrades to >= 2, reach v < cover[L],
     # lifted at once by the next product below 2); "municipal-1" uses the FDMA/CAO rules: orders at every upgrade incl.
     # advisories, cover by stratum and level, receipt g = order_receipt[L], lifting after measured lags.
@@ -411,6 +415,7 @@ def _simulate_zone(z: Zone, p: Params, n: int, rng: np.random.Generator) -> dict
     T = np.array([e[0] for e in ev], dtype=float)
     q_after = np.zeros((E, n))
     level = np.zeros(n, dtype=np.int64)
+    level_after = np.zeros((E, n), dtype=np.int64)
     informed = np.zeros(n, dtype=bool)
     order_on = np.zeros(n, dtype=bool)
     order_held = np.zeros(n, dtype=bool)
@@ -437,6 +442,7 @@ def _simulate_zone(z: Zone, p: Params, n: int, rng: np.random.Generator) -> dict
             order_on &= ~((lift_q == j) & (order_t <= t_down) & ~keep)
         q = np.maximum(q_info[level], np.where(order_on, p.q_order, 0.0))
         q_after[e] = np.maximum(_adjust(q, shift), q_shake)
+        level_after[e] = level
 
     # Decision: shaking at t = 0, then the first receipt with q > u.
     decided_shake = u < q_shake
@@ -487,10 +493,23 @@ def _simulate_zone(z: Zone, p: Params, n: int, rng: np.random.Generator) -> dict
     travel = np.where(car, car_free_min + np.nan_to_num(link_delay), walk_min)
     t_arrive = np.where(evac, t_depart + travel, np.nan)
 
-    # Return: earlier of dwell and (first receipt after arrival with q <= u) + lag.
-    t_ret_dwell = t_arrive + dwell
+    # Return: earlier of dwell and (first receipt after arrival with q <= u) + lag. Under "warning-hold" both clocks
+    # start only at the receipt that ends the person's last stretch at level >= 2 (event index e_end; E: still held).
+    if p.return_rule not in ("dwell", "warning-hold"):
+        raise ValueError(f"unknown return_rule {p.return_rule!r}")
     recv = T[:, None] + delta[None, :]
-    stand = (recv > t_arrive[None, :]) & (q_after <= u[None, :])
+    if p.return_rule == "warning-hold" and E:
+        hold = level_after >= 2
+        held = hold.any(axis=0)
+        e_end = np.where(held, E - np.argmax(hold[::-1], axis=0), 0)
+        t_hold_end = np.where(e_end < E, recv[np.minimum(e_end, E - 1), np.arange(n)], np.inf)
+        t_hold_end = np.where(held, t_hold_end, -np.inf)
+        t_ret_dwell = np.maximum(t_arrive, t_hold_end) + dwell
+        after_hold = np.arange(E)[:, None] >= e_end[None, :]
+    else:
+        t_ret_dwell = t_arrive + dwell
+        after_hold = True
+    stand = (recv > t_arrive[None, :]) & (q_after <= u[None, :]) & after_hold
     has_stand = stand.any(axis=0)
     t_stand = (np.where(has_stand, recv[np.argmax(stand, axis=0), np.arange(n)] + ret_lag, np.inf) if E
                else np.full(n, np.inf))

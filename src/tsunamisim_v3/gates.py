@@ -3,11 +3,12 @@
 1. **Exactness.** With behaviour fixed to V1's curve (`v1fixed`) the track reproduces v1c-1 to the last digit: the
    same C, miss, fa and per-zone costs as `scoring.score_products`, on every event of data/v1 under the operator's
    products (R5), no products (R0) and a major warning everywhere from the page on (R1), and on random product lists.
-2. **Monotonicity.** Under model B, each JP and US zone's life-safety cost (the miss) does not rise when a product
-   comes earlier, when it is higher, or when a cancellation comes later (no premature cancellation). Products are
-   given per zone; each zone's cost depends only on its own products.
+2. **Monotonicity.** Under the track as configured, each JP and US zone's life-safety cost (the miss) does not rise
+   when a product comes earlier, when it is higher, or when a cancellation comes later (no premature cancellation).
+   Products are given per zone; each zone's cost depends only on its own products. By default JP zones run model B
+   and US zones V1's inputs (decision B2); `--b-regions JP,US` runs the US zones under model B as well.
 
-    python -m tsunamisim_v3.gates [--n 20000] [--out data/v3/m3_gates.json]
+    python -m tsunamisim_v3.gates [--n 20000] [--b-regions JP] [--out data/v3/m3_gates.json]
 """
 
 from __future__ import annotations
@@ -162,7 +163,7 @@ def monotonicity(root: Path = ROOT, params: B.Params | None = None, n: int = 200
                    "max_drop_de": max((r["max_drop"] for r in rows), default=0.0)}
     return {"summary": summ, "pass": all(s["violations"] == 0 for s in summ.values()), "rows": out,
             "n_per_zone": st.n_per_zone, "seed": st.seed, "miss_norm": st.miss_norm,
-            "behaviour_version": B.model_version(p)}
+            "b_regions": list(st.b_regions), "behaviour_version": B.model_version(p)}
 
 
 def run_inputs(params_path: Path, covariates: bool) -> dict:
@@ -188,14 +189,19 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--miss-norm", default="attainable", choices=K.MISS_NORMS)
     ap.add_argument("--out", default=None)
     ap.add_argument("--no-covariates", action="store_true", help="zones at the calibration reference (no M2)")
+    ap.add_argument("--b-regions", default="JP", help="regions under model B, comma-separated (default JP)")
+    ap.add_argument("--skip-exactness", action="store_true", help="monotonicity only (a sensitivity run)")
     a = ap.parse_args(argv)
     t = time.time()
-    ex = exactness()
-    print(f"exactness: {ex['episodes']} episodes, {ex['differ']} differ ({time.time() - t:.1f} s)")
+    ex = None
+    if not a.skip_exactness:
+        ex = exactness()
+        print(f"exactness: {ex['episodes']} episodes, {ex['differ']} differ ({time.time() - t:.1f} s)")
     t = time.time()
     p = B.load_params(a.params)
+    regions = tuple(r.strip() for r in a.b_regions.split(",") if r.strip())
     mo = monotonicity(params=p, n=a.n, settings=K.TrackSettings(n_per_zone=a.n, miss_norm=a.miss_norm,
-                                                                covariates=not a.no_covariates))
+                                                                covariates=not a.no_covariates, b_regions=regions))
     for k, s in mo["summary"].items():
         print(f"monotonicity {k}: {s}")
     print(f"monotonicity pass={mo['pass']} ({time.time() - t:.1f} s)")
