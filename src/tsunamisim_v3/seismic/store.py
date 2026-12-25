@@ -258,10 +258,11 @@ class GFStore:
                     lead_s: float | None = None) -> GFStore:
         """The vertical P-window store v1 layout (module docstring): ``root/index.json`` and
         ``root/pz_d{depth_m:05d}m.npy`` (memory-mapped). ``window``: a P window; or ``lead_s`` to build one with
-        tP = the node's start + ``lead_s`` (the store's own P minus 60 s, so 60 s; ``tp_from_index``)."""
+        tP = the node's start + ``lead_s``. The store model's first P per node (``p_begin_s``) is in
+        ``meta["tp_s"]``."""
         root = Path(root)
         idx = json.loads((root / "index.json").read_text())
-        depths, dists, dt, n, t0s = pstore_axes(idx)
+        depths, dists, dt, n, t0s, tp = pstore_axes(idx)
         files = {round(float(z) * 1000): root / f"pz_d{round(float(z) * 1000):05d}m.npy" for z in depths}
         cache: dict[int, np.ndarray] = {}
 
@@ -281,7 +282,7 @@ class GFStore:
                    ddist_deg=float(dists[1] - dists[0]), n_dist=int(dists.size), dt=dt,
                    n_t=int(i0.max()) + n, tables=tables, t0=0.0, i0=i0, window=window, interfaces_km=ifs,
                    dist_deg=dists, slots=PSTORE_SLOTS,
-                   meta={"root": str(root), "version": idx.get("version"),
+                   meta={"root": str(root), "version": idx.get("version"), "tp_s": tp,
                          "files": {f.get("file"): f.get("sha256") for f in idx.get("files", [])}})
 
     @classmethod
@@ -445,9 +446,10 @@ def zero_phase_lowpass(g: np.ndarray, dt: float, f_hz: float) -> np.ndarray:
     return sosfiltfilt(butter(4, f_hz, fs=1.0 / dt, output="sos"), x, axis=-1, padtype=None)[..., ZERO_PHASE_PAD:]
 
 
-def pstore_axes(idx: dict) -> tuple[np.ndarray, np.ndarray, float, int, np.ndarray]:
-    """(depths km [nz], distances deg [nx], dt s, samples per trace, node start times s [nz, nx]) from the P store's
-    ``index.json`` (docs/v3/pstore.md, "Reading it"), with its distance segments joined."""
+def pstore_axes(idx: dict) -> tuple[np.ndarray, np.ndarray, float, int, np.ndarray, np.ndarray | None]:
+    """(depths km [nz], distances deg [nx], dt s, samples per trace, node start times s [nz, nx], the store model's
+    first P s [nz, nx] or None) from the P store's ``index.json`` (docs/v3/pstore.md, "Reading it": per file
+    ``t0_s`` and ``p_begin_s``), with its distance segments joined."""
     g, lay = idx["grid"], idx["layout"]
     depths = np.asarray(g["source_depths_km"], np.float64)
     if "distances_deg" in g:
@@ -457,10 +459,13 @@ def pstore_axes(idx: dict) -> tuple[np.ndarray, np.ndarray, float, int, np.ndarr
     t = lay["time"]
     dt = float(t["deltat_s"])
     n = int(t["nsamples"])
-    t0s = np.asarray(idx["t0_s"] if "t0_s" in idx else lay["t0_s"], np.float64)
-    if t0s.shape != (depths.size, dists.size):
+    by_depth = {round(float(f["depth_km"]) * 1000): f for f in idx["files"]}
+    files = [by_depth[round(float(z) * 1000)] for z in depths]
+    t0s = np.asarray([f["t0_s"] for f in files], np.float64)
+    tp = np.asarray([f["p_begin_s"] for f in files], np.float64) if all("p_begin_s" in f for f in files) else None
+    if t0s.shape != (depths.size, dists.size) or (tp is not None and tp.shape != t0s.shape):
         raise ValueError(f"the P store's t0_s is {t0s.shape}, not {(depths.size, dists.size)}")
     order = np.argsort(depths)
     if np.any(order != np.arange(depths.size)) or np.any(np.diff(dists) <= 0):
         raise ValueError("the P store's axes must increase")
-    return depths, dists, dt, n, t0s
+    return depths, dists, dt, n, t0s, tp

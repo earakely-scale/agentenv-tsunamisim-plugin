@@ -1154,13 +1154,14 @@ def stage_pnoise(raw: Path):
         if not f.exists():
             continue
         D = np.load(f)
+        Y, OK, SID = D["y"], D["ok"], D["sid"]             # read each array once (an npz member is read per access)
         t0 = float(D["t0_rel"])
         a, b = round((-4320 - t0) / P_DT), round((-120 - t0) / P_DT)
-        for i in np.flatnonzero(D["ok"]):
-            seg = np.asarray(D["y"][i, a:b], np.float32)
+        for i in np.flatnonzero(OK):
+            seg = np.asarray(Y[i, a:b], np.float32)
             if np.all(np.isfinite(seg)) and seg.std() > 0:
                 segs.append(seg)
-                sids.append(".".join(str(D["sid"][i]).split(".")[:2]))
+                sids.append(".".join(str(SID[i]).split(".")[:2]))
     np.savez(raw / "pnoise_pool.npz", noise=np.stack(segs), sid=np.array(sids))
     print(f"pnoise_pool.npz: {len(segs)} segments, {len(set(sids))} stations")
 

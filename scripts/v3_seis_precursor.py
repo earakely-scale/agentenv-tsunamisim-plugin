@@ -5,7 +5,8 @@ arrival at a station is physically impossible; this measures how much of it an a
 
 Per truth row (drawn as the decisiveness bench draws them) and station, the row's Z synthetic in the W band three
 ways (no low-pass; the causal 4-pole Butterworth at 10 mHz of the responses, as C4 was first built; the zero-phase
-one of the node traces before the window, C6 C), with A = 1 and no shift (a station's timing error moves its
+one of the node traces before the window, C6 C; and, for comparison, no low-pass and the zero-phase one with the
+window 2 s before the store's first P and a 2 s taper), with A = 1 and no shift (a station's timing error moves its
 synthetic and its first arrival together). t_on is the row's first arrival at the station: the earliest, over
 its patches, of the patch's onset plus the store's first P at the patch's node. The noise model is the station's
 own (or a random) real hour before an origin from the noise pool, fitted by Burg as the generator and the oracle
@@ -43,7 +44,7 @@ from tsunamisim_v3.seismic import noise as N
 from tsunamisim_v3.seismic import store as S
 from tsunamisim_v3.seismic import synth as Y
 
-VARIANTS = ("none", "causal", "zero_phase")
+VARIANTS = ("none", "causal", "zero_phase", "none_lead2", "zero_phase_lead2")
 NATS = (1.0, 5.0, 20.0)
 _G: dict = {}
 
@@ -57,11 +58,14 @@ def one_row(args):
     on = timing.onset_s[cat.indptr[truth]:cat.indptr[truth + 1]]
     rise = float(timing.rise_s[truth])
     gf, gz = g["gf"], g["gz"]
-    xs = {}
-    for name, store, lp in (("none", gf, 0.0), ("causal", gf, config.W_LOWPASS_HZ), ("zero_phase", gz, 0.0)):
-        R = Y.build_responses(store, basis, stations, BN.MU, units=units, hi=BN.HORIZON_S, comps=("Z",),
-                              lowpass_hz=lp)
-        xs[name] = Y.row_synthetic(R, units, slip, on, rise)[:, 0]
+    xs = {v: [] for v in VARIANTS}
+    for c0 in range(0, len(stations), 8):                  # 8 stations at a time (memory)
+        sub = stations[c0:c0 + 8]
+        for name, store, lp in (("none", gf, 0.0), ("causal", gf, config.W_LOWPASS_HZ), ("zero_phase", gz, 0.0),
+                                ("none_lead2", g["gf2"], 0.0), ("zero_phase_lead2", g["gz2"], 0.0)):
+            R = Y.build_responses(store, basis, sub, BN.MU, units=np.unique(units), hi=BN.HORIZON_S, comps=("Z",),
+                                  lowpass_hz=lp)
+            xs[name].extend(Y.row_synthetic(R, units, slip, on, rise)[:, 0])
     src = basis.sources
     out = []
     t = np.arange(BN.HORIZON_S, dtype=np.float64)
@@ -128,12 +132,15 @@ def main():
     basis = faults.load_basis(p["basis"])
     cat, timing, _ = BN.draw_catalogue(prior.Prior(p, basis), basis, json.loads(Path(a.kin).read_text()), a.rows,
                                        a.seed)
+    w2 = S.PWindow(tp_s=np.asarray(pt["tp_s"]), pre_s=2.0, taper_s=2.0)     # a shorter lead, for comparison
     z = np.load(a.noise_pool)
     pool = {"noise": z["noise"], "sid": z["sid"], "by_sid": {}}
     for k, sid in enumerate(z["sid"]):
         pool["by_sid"].setdefault(str(sid), []).append(k)
     _G.update(cat=cat, timing=timing, basis=basis, stations=BN.zone_stations(basis, BN.load_stations(a.stations)),
               gf=gf, gz=dataclasses.replace(gf, lowpass_hz=config.W_LOWPASS_HZ), pool=pool, seed=a.seed + 77,
+              gf2=dataclasses.replace(gf, window=w2), gz2=dataclasses.replace(gf, window=w2,
+                                                                               lowpass_hz=config.W_LOWPASS_HZ),
               sos_w=butter(4, [1e-3, 1e-2], btype="bandpass", fs=1.0, output="sos"))
     truths = [int(t) for t in np.random.default_rng(a.truth_seed).integers(a.rows, size=a.random)]
     with mp.get_context("fork").Pool(a.procs) as pool_:

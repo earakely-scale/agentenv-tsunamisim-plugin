@@ -175,6 +175,13 @@ class ModelError:
 # 10 s pre-P lead keeps the signal zero for 60 s after the origin at the nearest store distance).
 W_BAND_ERROR = ModelError(sigma_tau_s=8.9, tau_max_s=27,
                           amp_mix=((0.664779, 0.120257), (0.334592, 0.828017), (0.000629, 506.118)))
+# The P band's (amendment 3, 2026-12-25): the main P band (10 mHz-1 Hz), window all (t_P - 10 s to t_P + 240 s), finite
+# fault, the 12 fitting events with event terms removed; timing on the 0.2 s lattice (sigma_tau 2.372 s = 1.4826 MAD,
+# tau_max 7.2 s = ceil(3 sigma / 0.2) x 0.2), the amplitude as C1 B's three-component mixture. Held out (10 events):
+# A inside 50 % / 90 %: 0.635 (se 0.068) / 0.952 (se 0.014: misses the 0.05 bar by 0.002); tau: 0.709 (se 0.061: fails,
+# the held-out events' shifts are tighter than the fitting events') / 0.918. The last weight rounded up by 1e-6 to sum to 1.
+P_BAND_ERROR = ModelError(sigma_tau_s=2.372, tau_max_s=7.2, tau_step_s=0.2,
+                          amp_mix=((0.204161, 0.194769), (0.764141, 0.474443), (0.031698, 4.078648)))
 
 
 @dataclass(frozen=True)

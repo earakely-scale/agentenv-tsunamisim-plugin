@@ -893,14 +893,15 @@ def write_pstore(root, depths, segs, n, dt, seed):
     dists = np.concatenate(segs)
     t0s = np.round((50.0 + 8.0 * (dists[None, :] - dists[0]) + 0.3 * np.arange(len(depths))[:, None]) / dt) * dt
     files = []
-    for z in depths:
+    for k, z in enumerate(depths):
         f = f"pz_d{round(z * 1000):05d}m.npy"
         np.save(root / f, (1e-16 * rng.standard_normal((dists.size, 4, n))).astype(np.float32))
-        files.append({"file": f, "sha256": "x"})
+        files.append({"file": f, "depth_km": z, "sha256": "x", "t0_s": t0s[k].tolist(),
+                      "p_begin_s": (t0s[k] + 60.0 + 0.07).tolist()})
     idx = {"version": "pstore_test", "grid": {"source_depths_km": list(depths),
                                               "segments": [{"distances_deg": [float(v) for v in sg]} for sg in segs]},
            "layout": {"shape": [int(dists.size), 4, n], "time": {"deltat_s": dt, "nsamples": n}},
-           "t0_s": t0s.tolist(), "files": files}
+           "files": files[::-1]}
     (root / "index.json").write_text(json.dumps(idx))
     return dists, t0s
 
@@ -942,7 +943,7 @@ def test_v3_config(tmp_path):
     from tsunamisim_v3.seismic import config as CF
     _, t0s = write_pstore(tmp_path, [4.0, 5.0, 6.0], [np.round(np.arange(5.0, 5.35, 0.1), 6)], 300, 0.2, 5)
     gp = CF.p_store(tmp_path)
-    np.testing.assert_allclose(gp.window.tp_s, t0s + 60.0, atol=1e-9)
+    np.testing.assert_allclose(gp.window.tp_s, t0s + 60.07, atol=1e-9)
     assert (gp.window.pre_s, gp.window.taper_s, gp.window.base_s) == (10.0, 5.0, 20.0)
     assert CF.W_LOWPASS_HZ == 0.01 and CF.EVENT_ERROR is LK.EVENT_ERROR_C5
     me = CF.model_error()
