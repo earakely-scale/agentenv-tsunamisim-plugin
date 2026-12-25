@@ -80,16 +80,45 @@ DC_LOCKS = {k: threading.Semaphore(DC_LIMIT) for k in DC}      # at most two req
 
 
 HTTP_TRIES = 6
+MAX_WAIT_S = 600.0             # the longest pause between tries
+# A 429 whose Retry-After is longer than MAX_WAIT_S (EarthScope's daily volume limit answers with the seconds until
+# 00:00 UTC) ends every request to that host until then, in this run and in later runs on the same RAW
+# (RAW/blocked_hosts.json): nothing is sent to it before the time it gave.
+BLOCK_FILE: Path | None = None
+_BLOCKED: dict[str, float] = {}
+
+
+def _blocked_until(host: str) -> float:
+    if BLOCK_FILE is not None and BLOCK_FILE.exists():
+        try:
+            _BLOCKED.update({h: max(t, _BLOCKED.get(h, 0.0)) for h, t in json.loads(BLOCK_FILE.read_text()).items()})
+        except (OSError, ValueError):
+            pass
+    return _BLOCKED.get(host, 0.0)
+
+
+def _block(host: str, until: float) -> None:
+    _BLOCKED[host] = max(until, _BLOCKED.get(host, 0.0))
+    if BLOCK_FILE is not None:
+        BLOCK_FILE.parent.mkdir(parents=True, exist_ok=True)
+        tmp = BLOCK_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(_BLOCKED, indent=1, sort_keys=True) + "\n")
+        tmp.replace(BLOCK_FILE)
 
 
 def http(url: str, body: bytes | None = None, timeout: float = 600.0) -> tuple[int, bytes, float]:
     """(status, body, seconds). A 5xx, a 429 (EarthScope's rate limit; its Retry-After is honoured), a dropped
-    connection or a body cut short (IncompleteRead) is retried with a growing pause; -1 when the network failed."""
+    connection or a body cut short (IncompleteRead) is retried with a growing pause; -1 when the network failed.
+    A 429 asking for more than MAX_WAIT_S blocks the host until the time it gave (BLOCK_FILE): the request and every
+    later one to that host return 429 without being sent."""
     req = urllib.request.Request(url, data=body, headers={"User-Agent": UA})
+    host = url.split("/")[2]
     t0 = time.time()
     st = -1
     for attempt in range(HTTP_TRIES):
         wait = 15.0 * (attempt + 1)
+        if time.time() < _blocked_until(host):
+            return 429, b"", time.time() - t0
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.status, r.read(), time.time() - t0
@@ -99,7 +128,12 @@ def http(url: str, body: bytes | None = None, timeout: float = 600.0) -> tuple[i
                 return e.code, b"", time.time() - t0
             ra = e.headers.get("Retry-After") if e.headers else None
             if ra and ra.strip().isdigit():
-                wait = max(wait, min(float(ra), 600.0))
+                if e.code == 429 and float(ra) > MAX_WAIT_S:
+                    _block(host, time.time() + float(ra))
+                    print(f"{host}: HTTP 429, Retry-After {ra.strip()}: no request to it before "
+                          f"{ts(_BLOCKED[host])} UTC", file=sys.stderr, flush=True)
+                    return 429, b"", time.time() - t0
+                wait = max(wait, float(ra))
             why = f"HTTP {e.code}" + (f", Retry-After {ra.strip()}" if ra else "")
         except (OSError, http_client.HTTPException) as e:
             st = -1
@@ -680,6 +714,8 @@ def main():
     lt.add_argument("seconds")
     sub.add_parser("latency-summary")
     args = ap.parse_args()
+    global BLOCK_FILE
+    BLOCK_FILE = Path(args.raw) / "blocked_hosts.json"
     {"book": cmd_book, "fetch": cmd_fetch, "fallback": cmd_fallback, "status": cmd_status, "extract": cmd_extract,
      "latency": cmd_latency,
      "latency-summary": cmd_latency_summary}[args.cmd](args)

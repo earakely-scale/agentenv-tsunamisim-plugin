@@ -549,3 +549,44 @@ def test_pcheck_source_and_record():
     assert abs(ts - (tp - pc.PRE_S)) < 1e-9
     k = round((0.0 + 610 * dt - ts) / dt)
     assert np.all(v[:k] == 0.0) and abs(v.sum() * dt - 2.0e20) < 1e8
+
+
+def test_http_stops_asking_a_host_after_a_long_retry_after(tmp_path, monkeypatch, capsys):
+    import email.message
+    import urllib.error
+
+    fs = _script("v3_fetch_seisnoise")
+    calls, slept = [], []
+
+    class Resp:
+        status = 200
+
+        def read(self):
+            return b"ok"
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def fake_urlopen(req, timeout=None):
+        calls.append(req.full_url)
+        if "a.example" in req.full_url:
+            h = email.message.Message()
+            h["Retry-After"] = "66987"          # EarthScope's daily limit: the seconds until 00:00 UTC
+            raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", h, None)
+        return Resp()
+
+    monkeypatch.setattr(fs.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(fs.time, "sleep", slept.append)
+    monkeypatch.setattr(fs, "BLOCK_FILE", tmp_path / "blocked_hosts.json")
+    monkeypatch.setattr(fs, "_BLOCKED", {})
+    assert fs.http("https://a.example/fdsnws/x")[0] == 429
+    assert fs.http("https://a.example/fdsnws/y")[0] == 429          # not sent
+    assert fs.http("https://b.example/fdsnws/z")[:2] == (200, b"ok")
+    assert calls == ["https://a.example/fdsnws/x", "https://b.example/fdsnws/z"] and slept == []
+    assert "no request to it before" in capsys.readouterr().err
+    # a later run on the same RAW reads the block and sends nothing to the host either
+    monkeypatch.setattr(fs, "_BLOCKED", {})
+    assert fs.http("https://a.example/fdsnws/w")[0] == 429 and len(calls) == 2
