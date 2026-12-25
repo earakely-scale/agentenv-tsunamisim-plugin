@@ -1,0 +1,14 @@
+{
+    "@context": {
+        "@version": "1.1",
+        "@vocab": "https://api.weather.gov/ontology#"
+    },
+    "@id": "https://api.weather.gov/products/a6bf24d7-7e29-460d-9b12-c0235e955a0f",
+    "id": "a6bf24d7-7e29-460d-9b12-c0235e955a0f",
+    "wmoCollectiveId": "WEAK63",
+    "issuingOffice": "PAAQ",
+    "issuanceTime": "2026-12-25T15:58:00+00:00",
+    "productCode": "TIB",
+    "productName": "Tsunami Bulletin",
+    "productText": "\n000\nWEAK63 PAAQ 251558\nTIBSPN\n\nBoletin Informativo de Tsunami Numero 1\nNWS Centro Nacional de Alerta de Tsunami Palmer AK\n658 AM AKST Fri Dec 25 2026\n\n...ESTE ES UN MENSAJE INFORMATIVO DE TSUNAMI...\n\nEVALUACION\n----------\n * Ha ocurrido un terremoto; no hay peligro de tsunami.\n\n\nPARAMETROS PRELIMINARES DEL TERREMOTO\n-------------------------------------\n\n * LOS SIGUIENTES PARAMETROS ESTAN BASADOS EN UNA EVALUACION\n   PRELIMINAR RAPIDA Y PUEDEN VARIAR.\n\n * Magnitud          4.1\n * Tiempo de Origen  0648 AKST Dec 25 2026\n                     0748  PST Dec 25 2026\n                     1548  UTC Dec 25 2026\n * Coordenadas       59.6 Norte 139.1 Oeste\n * Profundidad       5 millas\n * Localizacion      20 millas E de Yakutat, Alaska\n                     190 millas NW de Juneau, Alaska\n\n\nINFORMACION ADICIONAL Y PROXIMA ACTUALIZACION\n---------------------------------------------\n * Los parametros del terremoto estan basados en informacion\n   preliminar.\n\n * Informacion adicional sera emitida por el Servicio Geologico\n   de Los Estados Unidos (earthquake.usgs.gov) o la\n   correspondiente red sismica regional.\n\n * Este sera el unico mensaje proveniente del Centro Nacional de\n   Alerta de Tsunami de Los Estados Unidos para este evento\n   a menos que se disponga de informacion adicional.\n\n$$\n\n"
+}
