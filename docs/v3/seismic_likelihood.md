@@ -257,6 +257,94 @@ started box should hold off the daily apt jobs or be restartable per episode.
   terms).
 - **G8 Cost**: under 10 box-hours per 2,000-episode season, measured on the release zones.
 
+## Model-error calibration on real earthquakes: the protocol (fixed 2026-12-25, before any misfit was computed)
+
+The maintainer's decision of 2026-12-24 (L9): calibrate the model-error term on real seismograms of past large
+earthquakes against our synthetics, add a waveform-shape error if the misfits need it, then measure the desk's
+decisiveness again. This protocol was written and committed before any real waveform was compared with a synthetic.
+Only catalogue metadata (the event list below and its products) had been read. A change after this point is recorded
+as a numbered amendment with its reason.
+
+**What is calibrated.** In the benchmark the generator's source is the truth, so its model error stands for the
+Earth: the difference between the real Earth's response and the 1-D store's. On real events our synthetics also
+carry the published source model's error. The analysis removes what it can attribute to the source (event terms,
+below), reports both, and says where the two cannot be separated.
+
+**Events** (`scripts/v3_seis_cal.py events`, ComCat): every event from 2000-01-01 to 2026-12-01 with M ≥ 7.5 and depth
+≤ 70 km whose epicentre is within 100 km of a unit source of a V3 zone (Kuril–Kamchatka r14, Japan Trench, Cascadia,
+Aleutians, Peru–Chile). Excluded: an event with a larger earthquake in the 3 hours before it (its record is that
+earthquake's coda: the two Tohoku aftershocks of 2011-03-11 06:15 and 06:25). An event's analysis ends at the origin of
+any M ≥ 7 in the 2 hours after it (Tokachi-oki 2003 at 4,674 s, Maule 2010 at 5,232 s, Tohoku 2011 at 1,756 s,
+Illapel 2015 at 1,449 s). Cascadia has none. 22 events:
+
+| zone | events (UTC date, M, ComCat id; F = fitting, H = held out) |
+|---|---|
+| Kuril–Kamchatka | 2003-09-25 8.2 official20030925195006360_27 F; 2006-11-15 8.3 usp000exfn H; 2007-01-13 8.1 usp000f2ab F (outer rise, normal); 2020-03-25 7.5 us70008fi4 H (58 km); 2025-07-29 8.8 us6000qw60 F; 2025-09-18 7.8 us7000qx2g H |
+| Japan Trench | 2011-03-11 9.1 official20110311054624120_30 F; 2025-12-08 7.6 us6000rtdt H |
+| Aleutians | 2003-11-17 7.8 usp000cd1n F; 2018-01-23 7.9 us2000cmy3 H (strike-slip, Gulf of Alaska); 2020-07-22 7.8 us7000asvb F; 2020-10-19 7.6 us6000c9hg H (strike-slip in the slab); 2021-07-29 8.2 ak0219neiszm F |
+| Peru–Chile | 2001-06-23 8.4 official20010623203314130_33 F; 2001-07-07 7.6 usp000aj40 H; 2007-08-15 8.0 usp000fjta F; 2007-11-14 7.7 usp000fshy H; 2010-02-27 8.8 official20100227063411530_30 F; 2014-04-01 8.2 usc000nzvd H; 2014-04-03 7.7 usc000p27i F; 2015-09-16 8.3 us20003k7a H; 2016-12-25 7.6 us10007mn3 F |
+
+**The split** (fixed by rule, not by data): within each zone, events in time order alternate fitting, held out,
+fitting, … starting with fitting. 12 fitting events, 10 held out.
+
+**Source models** (USGS, public domain; ComCat products): the preferred `finite-fault` product's
+`basic_inversion.param` (subfaults: position, depth, slip, rake, strike, dip, rupture time, rise and fall times of the
+asymmetric-cosine source time function, moment) as the primary source; the preferred USGS `moment-tensor` product
+(Mww, W phase) at its centroid with a triangle of its duration as the second. GCMT and SRCMOD are not used (no
+licence work needed).
+
+**Stations and data.** The open networks of decision S4 (IU, II, US, AK, AT, C1, AU, NZ, G, GE; CN held back, GEOFON's
+restricted stations out), LH channels (Z and both horizontals) open at the event, one location per station
+(`realnoise.LOC_PREF`), every subfault at 5–90° (geocentric). FDSN station (level=response) and dataselect at each
+network's primary data centre, one request at a time per centre, a generic User-Agent, Retry-After honoured (another
+agent downloads noise from the same centres). Data: [origin − 1 h, origin + 2 h]; licences as in `seismic.md` S4;
+waveforms are not redistributed, only statistics. Data checks that do not look at the synthetic: no gap in the
+window, no clipped or flat stretch, a response that evaluates; the response removed to displacement (m; pre-filter
+0.5–1–200–400 mHz), the horizontals rotated to N and E by their metadata.
+
+**Synthetics.** Store v1.1, geocentric geometry, interface-aware depth nodes, nearest 0.1° distance node: every
+subfault's double couple times its moment, shifted by its rupture time (whole seconds), convolved with its source time
+function; the moment tensor likewise. Z (up), N, E displacement at 1 sample/s from the origin.
+
+**Bands and windows.** Data and synthetic through the same filter (4-pole Butterworth band-pass, zero phase, over
+the whole record). The W band 1–10 mHz (`realnoise.W_BAND_HZ`), and to see the frequency dependence 1–2, 2–5, 5–10,
+10–20 and 20–50 mHz. Two windows per station: **W**, [t_P, t_P + 15 s/° × Δ] (Kanamori and Rivera's W-phase window;
+t_P from the store's first-P table), and **all**, [t_P − 60 s, origin + 2 h or the analysis end], the record the oracle
+scores.
+
+**Statistics** per (event, station, band, window), over the station's components with SNR ≥ 5 in that band and window
+(SNR: rms in the window over rms in [origin − 3,600 s, origin − 120 s]), jointly, because the model-error group is the
+station and band (L4 B):
+- τ̂, the shift of the synthetic (whole seconds, |τ| ≤ 0.3 / f_high, so at most 30 s in the W band) that maximises
+  the summed correlation, and that correlation (CC);
+- Â, the least-squares amplitude at τ̂ (Σ⟨d, s_τ̂⟩ / Σ⟨s_τ̂, s_τ̂⟩);
+- the shape residual: the energy left after Â and τ̂, minus the noise's expected energy in the window, in units of
+  that noise energy (E). E ≈ 0 means amplitude and shift explain the record to the noise; E ≫ 1 means they do not.
+
+**Source against Earth.** log Â and τ̂ are split into an event term (the event's median over stations: the source
+model's moment and timing error) and the rest (station and path: the Earth, plus whatever source error varies between
+stations). A station term is estimated where a station has ≥ 3 events; its variance against the residual's says how much
+is site. The finite-fault and moment-tensor synthetics are compared: if the station-level spread is the same for
+both, the source details do not drive it. What remains is an upper bound on the Earth's part.
+
+**The laws** (per band; the W band now, the P band when its store exists), from the fitting events, event terms
+removed: σ_A by maximum likelihood of N(1, σ_A²) truncated to A > 0 on the stations' Â; σ_τ = 1.4826 × MAD of τ̂;
+τ_max = ⌈3 σ_τ⌉ (whole seconds), unless the store windows bound it (the signal must be zero for τ_max after the
+origin). Reported also by distance (5–30°, 30–60°, 60–90°).
+
+**Held-out check.** On the 10 held-out events (their own event terms removed): the share of stations inside the laws'
+central 50 % and 90 % intervals, for A and τ. Pass if each is within max(0.05, 2 se) of nominal, se by bootstrap over
+events.
+
+**The shape error is material** if the fitting events' median E in the W band, window "all", exceeds 1: real records
+then differ from amplitude-and-shift-corrected synthetics by more than the noise, which the generator's records do not.
+Then the waveform-shape term (L9 C) is prototyped with an exact likelihood, its parameters set from the same fitting
+statistics, and its cost measured.
+
+**Decisiveness, measured again** with the calibrated laws, with and without the shape term: Kuril–Kamchatka, W band
+(the P band waits for its store), 20,000 rows, the same truths as before: the minute at which one row is left, and at
+5, 10, 20 and 60 min the posterior's spread (effective number of rows, the sd of Mw, the truth's posterior probability).
+
 ## Open problems
 
 1. **No real noise yet.** G5 waits for the tools stream's S4 noise windows; the costs above use simulated noise.
