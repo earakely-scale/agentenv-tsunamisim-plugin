@@ -20,6 +20,11 @@ Stages (each idempotent; files under RAW, default raw/v3/seiscal/, git-ignored):
            pre-P window) of the finite fault and of the moment tensor at the same stations -> RAW/<id>/synth.npz
   misfit   per event, station, band, window and source model: SNR, best shift, correlation, amplitude, shape
            residual -> RAW/misfit.jsonl
+  laws     the error laws from the fitting events and their held-out check -> RAW/laws.json
+  noise    the real noise before the origin: its W-band rms per component, and a pool of [origin - 4,320 s,
+           origin - 120 s] per station for the decisiveness bench's --noise-pool -> RAW/noise_pool.npz
+  precursor  the signal before P: in the store's node traces (--store) and, at 5-20 deg, in the finite-fault
+           synthetics against the real records (rms over windows before P relative to the first minute of P)
 
 Requests carry a generic User-Agent. numpy, scipy; obspy for miniSEED and StationXML (prep, stations); the store.
 
@@ -62,10 +67,11 @@ DC = {"EarthScope": "https://service.earthscope.org/fdsnws", "GEOFON": "https://
       "EPOSFR": "https://ws.resif.fr/fdsnws", "GeoNet": "https://service.geonet.org.nz/fdsnws"}
 NET_DC = {"IU": "EarthScope", "II": "EarthScope", "US": "EarthScope", "AK": "EarthScope", "AT": "EarthScope",
           "C1": "EarthScope", "AU": "EarthScope", "GE": "GEOFON", "G": "EPOSFR", "NZ": "GeoNet"}
-LINES_PER_POST = 120
+LINES_PER_POST = {"GeoNet": 15}     # GeoNet answers 413 to long POSTs; 120 elsewhere
 BANDS_MHZ = {"W": (1.0, 10.0), "b1_2": (1.0, 2.0), "b2_5": (2.0, 5.0), "b5_10": (5.0, 10.0), "b10_20": (10.0, 20.0),
              "b20_50": (20.0, 50.0)}
 SNR_MIN = 5.0
+SHAPE_LAGS = (1, 2, 3, 4)       # the shape prototype's delays, in units of L = 0.25 / f_high
 
 
 def http(url: str, body: bytes | None = None, timeout: float = 300.0, tries: int = 6) -> tuple[int, bytes]:
@@ -282,7 +288,8 @@ def stage_fetch(raw: Path, ids=None):
         for dc in sorted({x["dc"] for x in sel}):
             lines = [f"{x['net']} {x['sta']} {x['loc'] or '--'} {c} {s0} {s1}" for x in sel if x["dc"] == dc
                      for c in x["chans"]]
-            jobs[dc] = [lines[i:i + LINES_PER_POST] for i in range(0, len(lines), LINES_PER_POST)]
+            k = LINES_PER_POST.get(dc, 120)
+            jobs[dc] = [lines[i:i + k] for i in range(0, len(lines), k)]
 
         def run(dc, jobs=jobs, d=d):
             res = []
@@ -539,10 +546,23 @@ def misfit_event(args):
                     A = float((dw * sw).sum()) / ss if ss > 0 else float("nan")
                     res = float(((dw - A * sw) ** 2).sum())
                     ne = float(noise_var[comps].sum() * nw)
+                    # the shape prototype (L9 C): the synthetic plus delayed copies of itself (a random causal
+                    # filter), lags SHAPE_LAGS x L with L = 0.25 / f_high, fitted jointly by least squares
+                    L = max(1, round(0.25 / (f2 * 1e-3)))
+                    X = [sw.ravel()] + [sv[comps][:, ia - tau - q * L: ia - tau - q * L + nw].ravel()
+                                        for q in SHAPE_LAGS]
+                    shp = {}
+                    for K in (2, 4):
+                        M = np.stack(X[:K + 1], axis=1)
+                        coef, *_ = np.linalg.lstsq(M, dw.ravel(), rcond=None)
+                        rk = float(((dw.ravel() - M @ coef) ** 2).sum())
+                        shp[f"E{K}"] = (rk - ne) / ne if ne > 0 else None
+                        shp[f"g{K}"] = [float(v) for v in coef[1:]]
+                        shp[f"A{K}"] = float(coef[0])
                     rows.append({**rec, "src": src, "comps": "".join("ZNE"[c] for c in comps), "tau": tau,
                                  "edge": abs(tau) == tmax, "cc": round(cc, 5), "A": A,
                                  "E": (res - ne) / ne if ne > 0 else None, "res_frac": res / float((dw * dw).sum()),
-                                 "noise_frac": ne / float((dw * dw).sum())})
+                                 "noise_frac": ne / float((dw * dw).sum()), "shape_L": L, **shp})
     return rows
 
 
@@ -674,13 +694,25 @@ def stage_laws(raw: Path, out_path: Path | None = None, n_boot: int = 2000):
             cov["n"] = len(H)
             cov["n_events"] = len(evH)
         Es = [r["E"] for r in F if r["E"] is not None]
+        shape = {}
+        for K in (2, 4):                     # the shape prototype's taps over the event's amplitude (fitting events)
+            gs_ = [np.asarray(r[f"g{K}"]) / np.exp(ev_terms[r["event"]]["logA"]) for r in F if f"g{K}" in r]
+            ek = [r[f"E{K}"] for r in F if r.get(f"E{K}") is not None]
+            if gs_:
+                G_ = np.stack(gs_)
+                shape[f"K{K}"] = {"sigma_g": round(float(np.sqrt(np.mean(G_ ** 2))), 4),
+                                  "sigma_g_per_tap": [round(float(v), 4) for v in np.sqrt(np.mean(G_ ** 2, axis=0))],
+                                  "mean_g_per_tap": [round(float(v), 4) for v in G_.mean(axis=0)],
+                                  "E_median": round(float(np.median(ek)), 3) if ek else None}
+        if F and "shape_L" in F[0]:
+            shape["L_s"] = F[0]["shape_L"]
         res["groups"][f"{band}|{win}|{src}"] = {
             "rows_with_signal": len(g), "rows_all": n_all, "rows_A_pos": len(ok),
             "edge_share": round(float(np.mean([r["edge"] for r in g])), 4) if g else None,
             "cc_median_F": round(float(np.median([r["cc"] for r in F])), 4),
             "E_median_F": round(float(np.median(Es)), 3) if Es else None,
             "E_q_F": [round(float(q), 3) for q in np.quantile(Es, [0.1, 0.25, 0.75, 0.9])] if Es else None,
-            "law": law, "by_distance": by_d, "heldout": cov, "event_terms": ev_terms}
+            "law": law, "by_distance": by_d, "heldout": cov, "shape": shape, "event_terms": ev_terms}
     out_path = out_path or raw / "laws.json"
     out_path.write_text(json.dumps(res, indent=1))
     for k, v in res["groups"].items():
@@ -688,6 +720,101 @@ def stage_laws(raw: Path, out_path: Path | None = None, n_boot: int = 2000):
         print(f"{k:22s} n={lw['n_fit']:4d} sA={lw['sigma_a']:.3f} sdlogA={lw['sd_logA']:.3f} "
               f"st={lw['sigma_tau_s']:.2f} tmax={lw['tau_max_s']:3d} cc={v['cc_median_F']:.3f} E={v['E_median_F']} "
               f"edge={v['edge_share']} cov={ {kk: vv['share'] for kk, vv in v['heldout'].items() if isinstance(vv, dict)} }")
+
+
+# ============================================================================ noise and precursor (decisiveness)
+
+def stage_noise(raw: Path):
+    """W-band (1-10 mHz) rms of the real noise in [origin - 3,600 s, origin - 900 s] per component, and the pool of
+    real pre-origin noise for ``v3_seis_lik_bench.py --noise-pool`` (station id NET.STA)."""
+    from scipy.signal import butter, sosfiltfilt
+    sos = butter(4, [1e-3, 1e-2], btype="bandpass", fs=1.0, output="sos")
+    rms: list[list[float]] = [[], [], []]
+    segs, sids = [], []
+    for ev in load_events(raw):
+        f = raw / ev["id"] / "data.npz"
+        if not f.exists():
+            continue
+        D = np.load(f)
+        Y, OK, SID = D["y"], D["ok"], D["sid"]
+        t0 = float(D["t0_rel"])
+        n0 = round(-t0)
+        t = np.arange(n0) + t0
+        w = np.clip((t - t0) / CUT_TAPER_S, 0, 1) * np.clip(-t / CUT_TAPER_S, 0, 1)
+        tap = 0.5 - 0.5 * np.cos(np.pi * w)
+        sel = (t >= -3600) & (t < -900)
+        a, b = round(-4320 - t0), round(-120 - t0)
+        for i in np.flatnonzero(OK):
+            x = np.asarray(Y[i, :, :n0], np.float64)
+            xf = sosfiltfilt(sos, x * tap, axis=-1)
+            for c in range(3):
+                rms[c].append(float(np.sqrt(np.mean(xf[c, sel] ** 2))))
+            seg = np.asarray(Y[i, :, a:b], np.float32)
+            if np.all(np.isfinite(seg)) and np.all(seg.std(axis=1) > 0):
+                segs.append(seg)
+                sids.append(".".join(str(SID[i]).split(".")[:2]))
+    for c, name in enumerate("ZNE"):
+        q = np.quantile(rms[c], [0.1, 0.25, 0.5, 0.75, 0.9])
+        print(f"{name}: {len(rms[c])} records; W-band rms (m) 10/25/50/75/90 %: " + " ".join(f"{v:.2e}" for v in q))
+    np.savez(raw / "noise_pool.npz", noise=np.stack(segs), sid=np.array(sids))
+    print(f"noise_pool.npz: {len(segs)} segments, {len(set(sids))} stations")
+
+
+def stage_precursor(raw: Path, store_dir: str, ptimes: str):
+    """The signal before P. (1) Store node traces (pre-P window as the generator's, 60 s lead): rms over
+    [tP-60, tP-30), [tP-30, tP-10), [tP-10, tP-2) over the rms of [tP, tP+60), raw 1 s samples, the largest of Z/N/E
+    and eight azimuths of a 20 deg thrust. (2) At 5-20 deg: the same over [tP-30, tP-2) and [tP-10, tP-2), Z, each
+    window's mean removed, in the finite-fault synthetics and the real records (medians)."""
+    from tsunamisim_v3.seismic import store as S
+    pt = json.loads(Path(ptimes).read_text())
+    tp_tab = np.asarray(pt["tp_s"])
+    gf = S.GFStore.from_dir(store_dir, window=S.PWindow(tp_s=tp_tab))
+    m6 = S.fault_m6(0.0, 20.0, 90.0)
+    for dep in (10.0, 20.0, 35.0):
+        for dist in (5.1, 7.5, 10.0, 15.0, 20.0, 30.0, 60.0):
+            iz, ix, _ = gf.nodes(dep, dist)[0]
+            a, g = gf.g10(dep, dist)
+            t = gf.t0 + gf.dt * (a + np.arange(g.shape[-1]))
+            tp = float(tp_tab[iz, ix])
+            r: list[list[float]] = [[], [], []]
+            for az in range(0, 360, 45):
+                x = S.g10_to_zne(m6, float(az), float((az + 180) % 360)) @ g
+                ref = np.sqrt((x[:, (t >= tp) & (t < tp + 60)] ** 2).mean(axis=1)).max()
+                for o, (a0, a1) in zip(r, ((60, 30), (30, 10), (10, 2)), strict=True):
+                    o.append(np.sqrt((x[:, (t >= tp - a0) & (t < tp - a1)] ** 2).mean(axis=1)).max() / ref)
+            print(f"store {dep:4.0f} km {dist:5.1f} deg: " + " ".join(f"{max(o):.3f}" for o in r))
+
+    def ratio(v, k0, a0, a1):
+        q = v[k0 - a0:k0 - a1]
+        p = v[k0:k0 + 60]
+        return float(np.std(q) / np.std(p))
+
+    rows = []
+    for ev in load_events(raw):
+        e = raw / ev["id"]
+        if not (e / "synth.npz").exists():
+            continue
+        D, Z = np.load(e / "data.npz"), np.load(e / "synth.npz")
+        Y, OK, SY = D["y"], D["ok"], Z["ffm"]
+        sel = json.loads((e / "stations.json").read_text())
+        n_pre = round(-float(D["t0_rel"]))
+        iz = int(np.argmin(np.abs(np.asarray(pt["source_depths_km"]) - min(max(ev["depth_km"], 4), 80))))
+        for i, x in enumerate(sel):
+            if not OK[i]:
+                continue
+            dist = float(S.geometry(ev["lat"], ev["lon"], x["lat"], x["lon"])[0])
+            if not 5 <= dist < 20:
+                continue
+            tp = round(float(tp_tab[iz, int(np.clip(round((dist - 5.0) / 0.1), 0, tp_tab.shape[1] - 1))]))
+            y = np.asarray(Y[i, 0], np.float64)
+            s_ = np.asarray(SY[i, 0], np.float64)
+            rows.append((dist, ratio(y, n_pre + tp, 30, 2), ratio(y, n_pre + tp, 10, 2), ratio(s_, tp, 30, 2),
+                         ratio(s_, tp, 10, 2)))
+    arr = np.array(rows)
+    for lo, hi in ((5, 10), (10, 15), (15, 20)):
+        m = (arr[:, 0] >= lo) & (arr[:, 0] < hi)
+        md = np.median(arr[m], axis=0)
+        print(f"{lo}-{hi} deg, {m.sum()} records: real {md[1]:.3f} / {md[2]:.3f}; synthetic {md[3]:.3f} / {md[4]:.3f}")
 
 
 def main():
@@ -712,6 +839,10 @@ def main():
         stage_misfit(raw, a.events, a.ptimes, a.procs)
     elif a.stage == "laws":
         stage_laws(raw)
+    elif a.stage == "noise":
+        stage_noise(raw)
+    elif a.stage == "precursor":
+        stage_precursor(raw, a.store, a.ptimes)
     else:
         raise SystemExit(f"unknown stage {a.stage}")
 

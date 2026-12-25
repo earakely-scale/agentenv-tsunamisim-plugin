@@ -33,10 +33,27 @@ patch and channel, not per row. The start-up rows of runs that start fresh after
 ``SeismicTerm.loglik`` returns the log likelihood at the oracle's minutes, ready to add to V2's ComCat and station
 terms (``integrated.run_episode``'s ``L_cc``).
 
+**Waveform-shape error (decision L9 C, prototype).** With ``ModelError.shape_sigma`` g > 0 and delays l_1..l_K
+(``shape_lags_s``, whole seconds > 0), the generator adds a random causal filter to the signal:
+
+    y = mean + A x[k - tau] + sum_k g_k x[k - tau - l_k] + noise,   g_k ~ N(0, g^2) per station and band.
+
+Marginally over g the station's samples are Gaussian with covariance C_n + g^2 B B' (B: the delayed copies), so the
+term stays closed: with the whitened products of the main copy and the delays, b_k = sum_i u_i V_i(tau + l_k) /
+sigma_i^2 and G_jk = sum_i V_i(tau + l_j) V_i(tau + l_k) / sigma_i^2 (index 0 the main copy), and M = I / g^2 +
+G_bb (K x K), Woodbury gives
+
+    b' = b_0 - G_0b M^-1 b_b,   c' = G_00 - G_0b M^-1 G_b0,
+    log term = log int p(A) exp(A b' - A^2 c' / 2) dA + b_b' M^-1 b_b / 2 - log det(I + g^2 G_bb) / 2,
+
+the log Bayes factor against no signal again (zero signal: every product 0, the term 0). One K x K solve per row,
+station, tau and time group. Delays only, so the signal stays zero before the origin as long as tau does.
+
 numpy and scipy only; deterministic."""
 
 from __future__ import annotations
 
+import math
 import time
 from dataclasses import dataclass, field
 
@@ -47,7 +64,8 @@ from scipy.special import log_ndtr
 from . import noise as N
 from . import synth as Y
 
-LIK_VERSION = "seis-lik-2"           # 2: the model-error group is (station, band) (decision L4 B)
+LIK_VERSION = "seis-lik-3"           # 2: the model-error group is (station, band) (decision L4 B); 3: shape term
+SHAPE_ROW_BLOCK = 2000            # rows per block when the shape term is on (its products are (K+1)(K+4)/2 per tau)
 CHUNK_BYTES = 64 << 20            # rows per chunk so that one [rows, samples] float64 block stays under this
 
 
@@ -62,6 +80,19 @@ class ModelError:
     sigma_a: float = 0.0
     sigma_tau_s: float = 0.0
     tau_max_s: int = 0
+    shape_sigma: float = 0.0          # g: the shape filter's taps' sd (decision L9 C prototype; 0: off)
+    shape_lags_s: tuple = ()          # the taps' delays, whole seconds > 0
+
+    @property
+    def shape_on(self) -> bool:
+        return self.shape_sigma > 0.0 and len(self.shape_lags_s) > 0
+
+    def draw_shape(self, rng: np.random.Generator) -> list[tuple[float, int]]:
+        """[(g_k, delay_k in seconds)] for one station and band ([] when the shape term is off; no draw then)."""
+        if not self.shape_on:
+            return []
+        g = self.shape_sigma * rng.standard_normal(len(self.shape_lags_s))
+        return [(float(a), int(lag)) for a, lag in zip(g, self.shape_lags_s)]
 
     def taus(self) -> tuple[np.ndarray, np.ndarray]:
         """(tau in seconds [n], log P(tau) [n])."""
@@ -84,7 +115,10 @@ class ModelError:
         return a, tau
 
     def to_json(self) -> dict:
-        return {"sigma_a": self.sigma_a, "sigma_tau_s": self.sigma_tau_s, "tau_max_s": self.tau_max_s}
+        out = {"sigma_a": self.sigma_a, "sigma_tau_s": self.sigma_tau_s, "tau_max_s": self.tau_max_s}
+        if self.shape_on:
+            out.update(shape_sigma=self.shape_sigma, shape_lags_s=list(self.shape_lags_s))
+        return out
 
 
 def log_amp_integral(b: np.ndarray, c: np.ndarray, sigma_a: float) -> np.ndarray:
@@ -100,6 +134,29 @@ def log_amp_integral(b: np.ndarray, c: np.ndarray, sigma_a: float) -> np.ndarray
     # q^2 / (2P) - u / 2 written without cancellation: (b^2 + u (2b - c)) / (2P)
     return (0.5 * (b * b + u * (2.0 * b - c)) / P - 0.5 * np.log1p(c * s2) + log_ndtr(q / np.sqrt(P))
             - float(log_ndtr(1.0 / sigma_a)))
+
+
+def _shape_integral(Bv: np.ndarray, Cv: np.ndarray, sigma_a: float, sigma_g: float) -> np.ndarray:
+    """The station's log term with the shape filter (module docstring): Bv [m, K+1] the products with the data
+    (main copy first), Cv [m, (K+1)(K+2)/2] the Gram matrix's upper triangle by rows. Woodbury through the
+    Cholesky factor of M = I / g^2 + G_bb, so that c' is the Schur complement."""
+    m, K1 = Bv.shape
+    K = K1 - 1
+    G = np.empty((m, K1, K1))
+    q = 0
+    for j in range(K1):
+        for k in range(j, K1):
+            G[:, j, k] = Cv[:, q]
+            G[:, k, j] = Cv[:, q]
+            q += 1
+    M = G[:, 1:, 1:] + np.eye(K)[None] / (sigma_g * sigma_g)
+    Lc = np.linalg.cholesky(M)
+    wx = np.linalg.solve(Lc, G[:, 1:, 0][..., None])[..., 0]          # L^-1 G_b0
+    wy = np.linalg.solve(Lc, Bv[:, 1:][..., None])[..., 0]           # L^-1 b_b
+    b1 = Bv[:, 0] - np.einsum("mk,mk->m", wx, wy)
+    c1 = G[:, 0, 0] - np.einsum("mk,mk->m", wx, wx)
+    logdet = 2.0 * np.log(np.diagonal(Lc, axis1=1, axis2=2)).sum(axis=1) + 2.0 * K * math.log(sigma_g)
+    return log_amp_integral(b1, c1, sigma_a) + 0.5 * np.einsum("mk,mk->m", wy, wy) - 0.5 * logdet
 
 
 # ============================================================================ channels
@@ -133,19 +190,29 @@ class Channel:
 
 
 def record(x: np.ndarray, A: float, tau_samples: int, model: dict, y_pre: np.ndarray, present: np.ndarray,
-           rng: np.random.Generator) -> np.ndarray:
+           rng: np.random.Generator, shape: list | tuple = ()) -> np.ndarray:
     """The generator's record of one channel: the real samples before the origin (``y_pre``) as they are, then for
     sample k >= 0 after it noise (``noise.simulate``; NaN where ``present`` is False) plus A x[k - tau], x the
-    row's synthetic on the store's lattice from the origin (x[k] at k dt; zero before 0)."""
+    row's synthetic on the store's lattice from the origin (x[k] at k dt; zero before 0), plus the shape filter's
+    sum_k g_k x[k - tau - l_k] (``shape``: [(g_k, l_k in samples)], ``ModelError.draw_shape``)."""
     present = np.asarray(present, bool)
     n = present.size
-    sig = np.zeros(n)
-    k = np.arange(n) - int(tau_samples)
-    ok = (k >= 0) & (k < x.size)
-    if np.any(k[present] >= x.size):
+    if np.any((np.arange(n) - int(tau_samples))[present] >= x.size):
         raise ValueError("record: samples past the synthetic's end")
-    sig[ok] = x[k[ok]]
-    post = N.simulate(model, y_pre, present, rng) + A * sig
+
+    def delayed(q: int) -> np.ndarray:
+        out = np.zeros(n)
+        k = np.arange(n) - int(q)
+        ok = (k >= 0) & (k < x.size)
+        out[ok] = x[k[ok]]
+        return out
+
+    sig = A * delayed(tau_samples)
+    for g, lag in shape:
+        if int(lag) <= 0:
+            raise ValueError("record: shape delays must be positive")
+        sig += g * delayed(int(tau_samples) + int(lag))
+    post = N.simulate(model, y_pre, present, rng) + sig
     return np.concatenate([np.asarray(y_pre, np.float64), post])
 
 
@@ -207,6 +274,16 @@ class SeismicTerm:
         m = self.merr
         self._merr = {k: (m[k] if isinstance(m, dict) else m) for k in self.responses}
         self._tau = {k: me.taus() for k, me in self._merr.items()}
+        self._lags = {}                                       # per store: [0, l_1, ..., l_K] in samples
+        for k, me in self._merr.items():
+            ls = [0]
+            if me.shape_on:
+                dt = self.responses[k].dt
+                q = np.asarray(me.shape_lags_s, np.float64) / dt
+                if np.any(np.abs(q - np.rint(q)) > 1e-9) or np.any(np.rint(q) <= 0):
+                    raise ValueError("shape delays must be positive whole samples of every channel's lattice")
+                ls += [int(v) for v in np.rint(q)]
+            self._lags[k] = np.asarray(ls, np.int64)
 
     @staticmethod
     def _prepare(ch: Channel, R: Y.Responses) -> _ChanPrep:
@@ -257,12 +334,17 @@ class SeismicTerm:
 
     def _channel_bc(self, cp: _ChanPrep, R: Y.Responses, pairs: tuple, n: int, times: np.ndarray, c0: int,
                     groups: np.ndarray, B: np.ndarray, C: np.ndarray, tm: dict) -> bool:
-        """Add one channel's b and c increments [n, n_tau, n_groups] into B and C by time group (``groups``: the
-        station's sorted time indices, the first holding everything counted before c0). False if nothing added."""
+        """Add one channel's products by time group (``groups``: the station's sorted time indices, the first
+        holding everything counted before c0) into B [n, n_tau, n_groups, K+1] (b of the main copy and of each
+        shape delay) and C [n, n_tau, n_groups, (K+1)(K+2)/2] (their Gram matrix, upper triangle by rows; K = 0
+        without the shape term: b and c). False if nothing added."""
         T = times.size
         ch = cp.ch
         tq = self._taus(ch.store, ch.dt)
         tmax = int(np.abs(tq).max())
+        L0 = self._lags[ch.store]
+        lmax = int(L0.max())
+        prs = [(j, k) for j in range(L0.size) for k in range(j, L0.size)]
         lo_s = int(R.lo[ch.s])
         if lo_s < tmax:
             raise ValueError(f"{ch.sid}.{ch.comp}: signal within tau_max of the origin")
@@ -276,7 +358,7 @@ class SeismicTerm:
         use = (m_reg < T) & (cp.reg_k + tmax >= lo_s)
         if use.any():
             k_r = cp.reg_k[use]
-            ka, kb = int(k_r.min()) - tmax, int(k_r.max()) + tmax + 1
+            ka, kb = int(k_r.min()) - tmax - lmax, int(k_r.max()) + tmax + 1
             if kb > R.hi:
                 raise ValueError(f"{ch.sid}.{ch.comp}: samples up to {kb} past the responses' end {R.hi}")
             t1 = time.perf_counter()
@@ -312,9 +394,11 @@ class SeismicTerm:
                     FR = Y.rows_shifted(sh, pr[a:b] - r0, pu_c[a:b], pl[a:b], ps[a:b], r1 - r0, ka, ker[r0:r1])
                 t2 = time.perf_counter()
                 for t, tau in enumerate(tq):
-                    V = FR[:, ks - tau - ka]
-                    B[r0:r1, t, gs[st]] += np.add.reduceat(V * w_o, st, axis=1)
-                    C[r0:r1, t, gs[st]] += np.add.reduceat(V * V * v_o, st, axis=1)
+                    Vs = [FR[:, ks - tau - lag - ka] for lag in L0]
+                    for j, V in enumerate(Vs):
+                        B[r0:r1, t, gs[st], j] += np.add.reduceat(V * w_o, st, axis=1)
+                    for q, (j, k) in enumerate(prs):
+                        C[r0:r1, t, gs[st], q] += np.add.reduceat(Vs[j] * Vs[k] * v_o, st, axis=1)
                 tm["synth"] += t2 - t1
                 tm["bc"] += time.perf_counter() - t2
             added = True
@@ -326,7 +410,7 @@ class SeismicTerm:
             lg, cf = cp.sp_lags[use], cp.sp_coef[use]
             w_s, v_s = cp.sp_w[use], cp.sp_v[use]
             gi = np.searchsorted(groups, m_sp[use])
-            ka, kb = int(lg.min()) - tmax, int(lg.max()) + tmax + 1
+            ka, kb = int(lg.min()) - tmax - lmax, int(lg.max()) + tmax + 1
             if kb > R.hi:
                 raise ValueError(f"{ch.sid}.{ch.comp}: samples up to {kb} past the responses' end {R.hi}")
             used = np.unique(pu)
@@ -339,9 +423,11 @@ class SeismicTerm:
                 X = Y.rows_shifted(sh, pr[a:b] - r0, pu_c[a:b], pl[a:b], ps[a:b], r1 - r0, ka, ker[r0:r1])
                 tm["synth"] += time.perf_counter() - t1
                 for t, tau in enumerate(tq):
-                    V = np.einsum("nil,il->ni", X[:, lg - tau - ka], cf)
-                    np.add.at(B[r0:r1, t, :].T, gi, (V * w_s).T)
-                    np.add.at(C[r0:r1, t, :].T, gi, (V * V * v_s).T)
+                    Vs = [np.einsum("nil,il->ni", X[:, lg - tau - lag - ka], cf) for lag in L0]
+                    for j, V in enumerate(Vs):
+                        np.add.at(B[r0:r1, t, :, j].T, gi, (V * w_s).T)
+                    for q, (j, k) in enumerate(prs):
+                        np.add.at(C[r0:r1, t, :, q].T, gi, (Vs[j] * Vs[k] * v_s).T)
             added = True
         return added
 
@@ -356,6 +442,16 @@ class SeismicTerm:
         times = np.asarray(times, np.float64)
         T = times.size
         n = rows.size
+        if n > SHAPE_ROW_BLOCK and any(me.shape_on for me in self._merr.values()):
+            parts, st_all = [], []
+            for i in range(0, n, SHAPE_ROW_BLOCK):            # rows are independent: bound the products' memory
+                parts.append(self.loglik(rows[i:i + SHAPE_ROW_BLOCK], times, c0))
+                st_all.append(self.stats)
+            self.stats = {"rows": int(n), "times": int(T - c0),
+                          "stations_with_signal": max(x["stations_with_signal"] for x in st_all),
+                          "s": round(time.perf_counter() - t_start, 3),
+                          **{k: round(sum(x[k] for x in st_all), 3) for k in ("filter", "synth", "bc", "logz")}}
+            return np.concatenate(parts)
         out = np.zeros((n, T - c0))
         tm = {"filter": 0.0, "synth": 0.0, "bc": 0.0, "logz": 0.0}
         if n == 0:
@@ -375,8 +471,9 @@ class SeismicTerm:
             if ms.size == 0:
                 continue
             groups = np.unique(ms)
-            B = np.zeros((n, taus_s.size, groups.size))
-            C = np.zeros_like(B)
+            K1 = int(self._lags[grp[1]].size)
+            B = np.zeros((n, taus_s.size, groups.size, K1))
+            C = np.zeros((n, taus_s.size, groups.size, K1 * (K1 + 1) // 2))
             any_sig = False
             for cp in cps:
                 R = self.responses[cp.ch.store]
@@ -387,9 +484,13 @@ class SeismicTerm:
             t1 = time.perf_counter()
             np.cumsum(B, axis=2, out=B)
             np.cumsum(C, axis=2, out=C)
-            Z = np.zeros_like(B)
-            on = C > 0.0
-            Z[on] = log_amp_integral(B[on], C[on], self._merr[grp[1]].sigma_a)
+            Z = np.zeros(B.shape[:3])
+            on = C[..., 0] > 0.0
+            me = self._merr[grp[1]]
+            if K1 == 1:
+                Z[on] = log_amp_integral(B[..., 0][on], C[..., 0][on], me.sigma_a)
+            else:
+                Z[on] = _shape_integral(B[on], C[on], me.sigma_a, me.shape_sigma)
             Ls = np.logaddexp.reduce(Z + lp[None, :, None], axis=1) if lp.size > 1 else Z[:, 0, :]
             gi = np.searchsorted(groups, np.arange(c0, T), side="right") - 1    # last group at or before each time
             has = gi >= 0
