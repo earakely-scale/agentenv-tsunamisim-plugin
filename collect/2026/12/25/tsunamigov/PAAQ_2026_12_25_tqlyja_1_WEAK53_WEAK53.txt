@@ -1,0 +1,45 @@
+
+WEAK53 PAAQ 251558
+TIBAK1
+
+Tsunami Information Statement Number 1
+NWS National Tsunami Warning Center Palmer AK
+658 AM AKST Fri Dec 25 2026
+
+...THIS IS A TSUNAMI INFORMATION STATEMENT...
+
+EVALUATION
+----------
+ * There is NO tsunami danger from this earthquake.
+
+
+PRELIMINARY EARTHQUAKE PARAMETERS
+---------------------------------
+
+ * The following parameters are based on a rapid preliminary
+   assessment of the earthquake and changes may occur.
+
+ * Magnitude      4.1
+ * Origin Time    0648 AKST Dec 25 2026
+                  0748  PST Dec 25 2026
+                  1548  UTC Dec 25 2026
+ * Coordinates    59.6 North 139.1 West
+ * Depth          5 miles
+ * Location       20 miles E of Yakutat, Alaska
+                  190 miles NW of Juneau, Alaska
+
+
+ADDITIONAL INFORMATION AND NEXT UPDATE
+--------------------------------------
+ * Further information will be issued by the United States
+   Geological Survey (earthquake.usgs.gov) or the appropriate
+   regional seismic network.
+
+ * This will be the only U.S. National Tsunami Warning Center
+   message issued for this event unless additional information
+   becomes available.
+
+$$
+
+
+
