@@ -345,6 +345,22 @@ statistics, and its cost measured.
 (the P band waits for its store), 20,000 rows, the same truths as before: the minute at which one row is left, and at
 5, 10, 20 and 60 min the posterior's spread (effective number of rows, the sd of Mw, the truth's posterior probability).
 
+**Amendment 1** (2026-12-25, while writing the code, before any waveform was fetched). Details the protocol left open
+or got wrong:
+- (a) Data are fetched from origin − 2 h, not − 1 h: the zero-phase 1 mHz filter rings for several hundred seconds
+  at the record's start, which would otherwise fall in the noise window [origin − 3,600 s, origin − 120 s].
+- (b) Data and synthetic are both cut at the analysis end (origin + 7,200 s, or the next M ≥ 7's origin) with the
+  same 600 s cosine taper before filtering, so a following earthquake and the end of the store's traces (7,199 s) are
+  treated alike in both.
+- (c) Window "all" ends 600 s before that cut (outside the taper).
+- (d) t_P for the windows is the store's first P at the ComCat hypocentre (depth clamped to the store's 4–80 km,
+  nearest node). Subfaults outside the store's depths (shallower than 4 km) are placed at its edge; their number and
+  moment are reported per event.
+- (e) The moment tensor's source time function is an isosceles triangle whose base is the product's
+  `sourcetime-duration`, centred on its `derived-eventtime` (the centroid time). Three products give no duration
+  (2014-04-01, 2014-04-03, 2015-09-16): there the GCMT scaling, half duration 1.05 × 10⁻⁸ M0^(1/3) s (M0 in dyne·cm).
+- (f) A best shift at the edge of its range is kept and flagged; the edge share is reported per band.
+
 ## Open problems
 
 1. **No real noise yet.** G5 waits for the tools stream's S4 noise windows; the costs above use simulated noise.
