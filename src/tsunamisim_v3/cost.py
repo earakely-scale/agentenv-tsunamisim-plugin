@@ -25,14 +25,17 @@ function (`lethality`, L(D, U) in [0, 1]; its form is a pending M4 decision), th
 terms are replaced by PLAN's sum over cells of P_cell x_stratum(T_cell) L(D_cell, U_cell), in deaths (= de), with x
 the absolute exposed share (home or en route, queued cars included). The evacuation burden is unchanged.
 
-Threshold k = 1 (beach and harbour users, D2's E1) and every zone outside the JP and US grammars keep V1's inputs:
-the behaviour model is calibrated on residents of Japanese hazard zones only. With `behaviour="v1fixed"` every zone
-keeps V1's inputs, and the track reproduces v1c-1 exactly (same arrays, same arithmetic; tests/test_v3_cost.py).
+Model B applies to the zones whose region is in `TrackSettings.b_regions`, by default JP only. Threshold k = 1
+(beach and harbour users, D2's E1) and every other zone keep V1's inputs: the behaviour model is calibrated on
+residents of Japanese hazard zones only, and US zones keep V1's inputs until Hawaii DOT's data can calibrate the US
+shadow load (decision B2 of 2026-12-24; `b_regions=("JP", "US")` runs them under model B as a sensitivity). With
+`behaviour="v1fixed"` every zone keeps V1's inputs, and the track reproduces v1c-1 exactly (same arrays, same
+arithmetic; tests/test_v3_cost.py).
 
 Shadow ratio [A]: JP 1.0 (decision D2's S = 2: as many people again outside the zone move or lose time); US 11.5 (the
 Honolulu AAR's quote of HDOT's initial finding, 92% of vehicle trips unnecessary; uncalibrated until the HDOT study,
-decision 8). Queue vehicle-hours are reported, not charged separately (decision 10, A: the person-hours in a queue are
-already evacuee-hours).
+decision 8; used only when US zones run under model B). Queue vehicle-hours are reported, not charged separately
+(decision 10, A: the person-hours in a queue are already evacuee-hours).
 """
 
 from __future__ import annotations
@@ -83,12 +86,15 @@ class TrackSettings:
     evac_de_per_hour: float = EVAC_DE_PER_HOUR
     occupancy: float = 1.5  # [A] persons per evacuating car (queue vehicle-hours, reported only)
     covariates: bool = True  # M2 zone covariates from data/v3/exposure_v3e1.json (False: the calibration reference)
+    b_regions: tuple[str, ...] = ("JP",)  # regions under model B; US keeps V1's inputs (decision B2, 2026-12-24)
 
     def __post_init__(self):
         if self.behaviour not in BEHAVIOURS:
             raise ValueError(f"behaviour must be one of {BEHAVIOURS}")
         if self.miss_norm not in MISS_NORMS:
             raise ValueError(f"miss_norm must be one of {MISS_NORMS}")
+        if not set(self.b_regions) <= {"JP", "US"}:
+            raise ValueError("b_regions must be drawn from ('JP', 'US'): the model has no grammar for other regions")
 
 
 @dataclass(frozen=True)
@@ -230,7 +236,7 @@ def behaviour_track(zones: list[dict], truth: dict | None, products: list[dict],
         t_page = (t_start - origin) / 60.0
         for i, z in enumerate(zones):
             region = region_of(z)
-            if region not in ("JP", "US") or not ta["observed"][i] or float(z.get("E3", 0)) <= 0:
+            if region not in s.b_regions or not ta["observed"][i] or float(z.get("E3", 0)) <= 0:
                 continue
             ch = level_changes(products, z["zone_id"], origin, t_from=t_start, t_until=horizon)
             bz = behaviour_zone(z, ch, s.covariates)
@@ -267,7 +273,10 @@ def behaviour_track(zones: list[dict], truth: dict | None, products: list[dict],
 
                 deaths[i] = cell_deaths(zc, lethality, _exposed)
                 e[i, 1:, :] = 0.0
-            evac_h = float(np.nansum(np.where(np.isfinite(ag.t_return), ag.t_return - ag.t_depart, 0.0)) / 60.0)
+            # Evacuee-hours within the episode: a return after its end (or none, under a warning still in force at
+            # the end) counts up to the end.
+            away_min = np.minimum(ag.t_return, float(t_min[-1])) - ag.t_depart
+            evac_h = float(np.where(ag.evac, np.maximum(away_min, 0.0), 0.0).sum() / 60.0)
             n, e3 = int(ag.evac.size), float(z["E3"])
             diag[z["zone_id"]] = {
                 "region": region, "w_std": round(bz.w_std, 6), "products": [list(c) for c in ch],
@@ -294,7 +303,8 @@ def behaviour_track(zones: list[dict], truth: dict | None, products: list[dict],
             "C": _r(C), "miss": _r(life), "fa": _r(fa.sum()), "life_safety": _r(life),
             "cell_deaths": _r(deaths.sum()) if cells is not None else None,
             "n_minutes": int(grid.size), "per_zone": per_zone, "per_threshold": per_threshold, "zones_B": diag,
-            "behaviour_version": B.model_version(p) if s.behaviour == "B" else None, "seed": s.seed,
+            "behaviour_version": B.model_version(p) if s.behaviour == "B" else None,
+            "b_regions": list(s.b_regions) if s.behaviour == "B" else [], "seed": s.seed,
             "n_per_zone": s.n_per_zone}
 
 

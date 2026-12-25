@@ -44,8 +44,9 @@ REPORT = HO2_DIR / "estat_000040419212_report.pdf"
 SCENARIO = SCENARIO_DIR / "ho2_aomori2025.json"
 TABLES_SHA256 = "853759bc816c5e0eaf1a84773f13d779b61e6eb51bd913ab19082e47e5869af2"
 REPORT_SHA256 = "a7a21aeb65c7b5dd42e16045b4fb3c3e24c2de6b08e077d65cf9697171fe80e8"
-# Frozen with the protocol (docs/v3/ho2.md): the run refuses any other parameters or scenario file.
-PARAMS_SHA256 = "b277ab78aa189072268a35140c2eb3a6e101a96485d052b96d9db37d1f251b65"
+# Frozen with the protocol (docs/v3/ho2.md; re-frozen 2026-12-24 on the refit after decision B2): the run refuses any
+# other parameters or scenario file.
+PARAMS_SHA256 = "39616c298bfabb8a60d44e2cef63d31c3f8221ef6179847212e3fcf27425e5e7"
 SCENARIO_SHA256 = "700ca2f225b718ade2fd8903bd0e8d5c53013497a934b4c9e977c9503451720d"
 GATE = ("S1_evacuated", "S2_car_share_of_evacuees", "S3_within_10_min", "S4_congestion_of_evacuees")
 BARS_PTS = {"S1_evacuated": 7.0, "S2_car_share_of_evacuees": 10.0, "S3_within_10_min": 10.0,

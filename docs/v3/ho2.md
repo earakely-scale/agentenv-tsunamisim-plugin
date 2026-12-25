@@ -1,11 +1,13 @@
-# V3 held-out protocol HO-2 (fixed 2026-12-23, before the model's first run on the test data)
+# V3 held-out protocol HO-2 (fixed 2026-12-23, re-frozen 2026-12-24 on the refit model, before its first run on the test data)
 
 HO-2 tests behaviour model v3b-1 (M1's products and municipal orders, M2's queue and covariates; `docs/v3/behaviour.md`)
 once, on a resident survey it was not fitted to and that nobody on this track has read. It follows HO-1's form (PLAN,
 "Held-out protocol HO-1"). HO-1 run 0 failed on S2 and stays on record (decision 4, A).
 
-**Status: committed, not run.** The run waits for the maintainer's go. `python -m tsunamisim_v3.ho2` refuses to run
-without `--go <reference to the go>` and writes the reference into the output.
+**Status: re-frozen 2026-12-24, not run.** The maintainer gave the go on 2026-12-24 (H1 A, H2 A; run once, after
+the B2 model fix, on the refit version; `docs/v3/PLAN.md`, "Decided 2026-12-24"). The re-freeze below is committed
+and pushed before the run. `python -m tsunamisim_v3.ho2` refuses to run without `--go <reference to the go>` and writes
+the reference into the output.
 
 ## Test data
 
@@ -43,7 +45,7 @@ participation, mode, speed and congestion matter at these sizes (7 points of par
 within about 30%; 10 points separate a car-dominated from a walking evacuation and a gridlocked from a free one). This
 survey's bases are small, so the bars are only 2 to 3 sampling SEs wide (table below): a model that is right in
 expectation fails at least one statistic by sampling noise alone about 17% of the time (16.7%, treating the four as independent).
-That is a decision for the maintainer (below, H1); the protocol keeps HO-1's bars.
+The maintainer kept HO-1's bars knowing this (H1 A, 2026-12-24).
 
 Design numbers (`python -m tsunamisim_v3.ho2 --design`, parameters below, 50,000 simulated residents, seed 20251208;
 model only, no survey number read). The bases are expected ones: S1's is the 332, the others are 332 x the model's
@@ -57,7 +59,10 @@ evacuated share, and S3's is further scaled by HO-1's recall share (784 / 1,012)
 | S4 congestion, of evacuees | 37.2% | 88 | 5.15 pts | 10 | 1.94 | 5.2% |
 
 The model predictions are recorded here as the protocol's pre-registered predictions; run 0 recomputes them with the
-same inputs and seed, so it gets the same numbers.
+same inputs and seed, so it gets the same numbers. Re-frozen 2026-12-24 on the refit parameters (below): recomputed
+with `--design`, they are the same to two decimals as on 2026-12-23 (S1 26.59, S2 71.04, S3 65.09, S4 37.25; P(fail
+if right) 0.1671), because the B2 change acts only on when evacuees return, which no gate statistic uses, and the
+refit left every fitted value unchanged.
 
 **Pass.** All four within their bars, for the primary run. No partial credit.
 
@@ -68,8 +73,8 @@ frozen parameters and scenario hashes (`ho2.PARAMS_SHA256`, `ho2.SCENARIO_SHA256
 never overwrites a recorded run:
 
 - parameters: `data/v3/behaviour_params_v3b1.json`, SHA-256
-  `b277ab78aa189072268a35140c2eb3a6e101a96485d052b96d9db37d1f251b65` (v3b-1, primary fit, CTM queue, M2 covariates);
-  the run refuses any other file;
+  `39616c298bfabb8a60d44e2cef63d31c3f8221ef6179847212e3fcf27425e5e7` (v3b-1 refit of 2026-12-24 with the warning-hold
+  return rule of decision B2; primary fit, CTM queue, M2 covariates); the run refuses any other file;
 - scenario `data/v3/scenarios/ho2_aomori2025.json`: one pooled zone of 332 (the tables are not broken down by
   prefecture); JMA products: advisory 23:17 (1.85 min after origin), warning 23:23 (7.85), downgraded to advisory 02:45
   (209.85), cleared 06:20 (424.85); municipal orders by the municipal-1 rule after a 10-minute issue lag [A];
@@ -119,6 +124,16 @@ runs on this survey are labelled post-look and cannot pass HO-2.
   問10 type about the 後発地震注意情報, n = 3,500). They are not gate items and not used. No gate statistic was seen.
 - Decisions made with the model only and fixed here: the bars (HO-1's), S3's edge at 10 minutes (the first published
   bin), S4 over all evacuees (the question's base), the pooled zone, the covariates at the reference.
+- **Re-freeze of 2026-12-24.** After the maintainer's decision B2 (evacuees stay away while their warning is in force;
+  US zones keep V1's inputs in the cost), the model was changed and refitted on the tuning data only, and the protocol
+  re-frozen before any run. What changed: the parameters file, whose only difference is the new field
+  `return_rule = "warning-hold"` (every fitted value and the fit's nll, 254.100, are identical; SHA-256 `b277ab78aa18`
+  to `39616c298bfa`), and with it `ho2.PARAMS_SHA256`. The pre-registered predictions were recomputed and are unchanged.
+  Unchanged: the scenario (SHA-256 `700ca2f225b7`), the four statistics, the bars, the pass rule, the population, the
+  seeds, the measurement model and the reported-with-it list. The US change does not reach HO-2 (a Japanese scenario,
+  and the US switch is in the cost track, not the behaviour model). No survey number has been read at any point: the
+  tables have been seen only as the masked dump, and `extract_observed` has run only on the synthetic workbook of the
+  tests.
 
 ## Candidates considered
 
@@ -144,11 +159,11 @@ The Hawaii Department of Transportation's study of the 2025 Kamchatka evacuation
 Department of Health CASPER surveys (east Hawaii 2025; Kauai 2025 and 2026; west Hawaii 2026) were found but not
 assessed. A US test would need one of these.
 
-## Decisions for the maintainer
+## Decisions (decided by the maintainer on 2026-12-24)
 
-- **H1. Bars at n = 332.** (A) Keep HO-1's bars (recommended: the bars measure what matters for the cost, and
+- **H1. Bars at n = 332.** Options: (A) keep HO-1's bars (recommended: the bars measure what matters for the cost, and
   widening them after seeing the base would make a pass cheaper on a small survey); (B) widen each bar to the larger
-  of HO-1's bar and 1.96 SE, combined in quadrature; (C) require three of four.
-- **H2. The test survey.** (A) Cabinet Office off-Aomori 2025 (recommended); (B) wait for a US survey (HDOT) so the
-  US grammar and shadow traffic are tested too.
-- **H3. The go.** The run needs the maintainer's explicit go, given after reading this protocol.
+  of HO-1's bar and 1.96 SE, combined in quadrature; (C) require three of four. **Decided: A.**
+- **H2. The test survey.** Options: (A) Cabinet Office off-Aomori 2025 (recommended); (B) wait for a US survey (HDOT)
+  so the US grammar and shadow traffic are tested too. **Decided: A.**
+- **H3. The go.** **Given 2026-12-24:** run HO-2 once, after the B2 fix, on the refit version.

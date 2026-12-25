@@ -228,3 +228,22 @@ def test_zone_covariates_apply_under_every_rule():
     assert np.median(far.walk_min) > np.median(base.walk_min)
     car = base.evac & base.car
     assert np.nanmean(slow.link_delay_min[car]) > np.nanmean(base.link_delay_min[car])
+
+
+def test_warning_hold_keeps_evacuees_away_while_their_warning_is_in_force():
+    """Decision B2: under "warning-hold" nobody who holds a warning returns before receiving the downgrade that ends
+    it, and with no downgrade nobody returns; departures and arrivals are those of the dwell rule."""
+    p0 = replace(B.load_params(B.PARAMS_PATH), order_rule="municipal-1", order_receipt=(0.0, 0.3, 0.3, 0.5))
+    ph = replace(p0, return_rule="warning-hold")
+    z = _zone(products=((10.0, 2), (300.0, 1), (900.0, 0)), w_std=1.0)
+    a = B.simulate([z], p0, 20000, 11)
+    h = B.simulate([z], ph, 20000, 11)
+    ev = h.evac
+    assert np.array_equal(a.evac, h.evac) and np.array_equal(a.t_arrive, h.t_arrive, equal_nan=True)
+    assert (a.t_return[ev] < 300.0).mean() > 0.1  # the dwell rule sends people home during the warning
+    assert (h.t_return[ev] > 300.0).all()  # everyone informed held the warning from minute 10
+    assert (h.t_return[ev] >= a.t_return[ev] - 1e-9).all()
+    held = B.simulate([_zone(products=((10.0, 2),), w_std=1.0)], ph, 20000, 11)
+    assert held.evac.any() and np.isinf(held.t_return[held.evac]).all()
+    with pytest.raises(ValueError):
+        B.simulate([z], replace(p0, return_rule="fatigue"), 100, 0)

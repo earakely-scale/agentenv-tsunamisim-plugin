@@ -47,6 +47,7 @@
   "dwell_median_min": 240.0,
   "dwell_sigma": 0.6,
   "tau_return_min": 30.0,
+  "return_rule": "warning-hold",
   "order_rule": "municipal-1",
   "order_receipt": [
    0.0,
@@ -226,7 +227,7 @@
    },
    "shingu2025_inside_median_return_min_after_origin": {
     "target": 359.1,
-    "model": 400.7,
+    "model": 676.6,
     "note": "target read from Fig. 7 (14:24 JST)"
    },
    "tohoku2011_car_congestion": {
@@ -442,6 +443,7 @@
     "dwell_median_min": 240.0,
     "dwell_sigma": 0.6,
     "tau_return_min": 30.0,
+    "return_rule": "warning-hold",
     "order_rule": "municipal-1",
     "order_receipt": [
      0.0,
@@ -621,7 +623,7 @@
      },
      "shingu2025_inside_median_return_min_after_origin": {
       "target": 359.1,
-      "model": 398.3,
+      "model": 676.6,
       "note": "target read from Fig. 7 (14:24 JST)"
      },
      "tohoku2011_car_congestion": {
@@ -828,6 +830,7 @@
     "dwell_median_min": 240.0,
     "dwell_sigma": 0.6,
     "tau_return_min": 30.0,
+    "return_rule": "warning-hold",
     "order_rule": "municipal-1",
     "order_receipt": [
      0.0,
@@ -1002,7 +1005,7 @@
      },
      "shingu2025_inside_median_return_min_after_origin": {
       "target": 359.1,
-      "model": 400.8,
+      "model": 676.6,
       "note": "target read from Fig. 7 (14:24 JST)"
      },
      "tohoku2011_car_congestion": {
@@ -1201,6 +1204,7 @@
     "dwell_median_min": 240.0,
     "dwell_sigma": 0.6,
     "tau_return_min": 30.0,
+    "return_rule": "warning-hold",
     "order_rule": "municipal-1",
     "order_receipt": [
      0.0,
@@ -1375,7 +1379,7 @@
      },
      "shingu2025_inside_median_return_min_after_origin": {
       "target": 359.1,
-      "model": 400.5,
+      "model": 676.8,
       "note": "target read from Fig. 7 (14:24 JST)"
      },
      "tohoku2011_car_congestion": {
@@ -1581,6 +1585,7 @@
     "dwell_median_min": 240.0,
     "dwell_sigma": 0.6,
     "tau_return_min": 30.0,
+    "return_rule": "warning-hold",
     "order_rule": "municipal-1",
     "order_receipt": [
      0.0,
@@ -1755,7 +1760,7 @@
      },
      "shingu2025_inside_median_return_min_after_origin": {
       "target": 359.1,
-      "model": 399.9,
+      "model": 677.1,
       "note": "target read from Fig. 7 (14:24 JST)"
      },
      "tohoku2011_car_congestion": {
@@ -1963,6 +1968,7 @@
     "dwell_median_min": 240.0,
     "dwell_sigma": 0.6,
     "tau_return_min": 30.0,
+    "return_rule": "warning-hold",
     "order_rule": "municipal-1",
     "order_receipt": [
      0.0,
@@ -2147,7 +2153,7 @@
      },
      "shingu2025_inside_median_return_min_after_origin": {
       "target": 359.1,
-      "model": 400.7,
+      "model": 676.6,
       "note": "target read from Fig. 7 (14:24 JST)"
      },
      "tohoku2011_car_congestion": {
@@ -2360,6 +2366,7 @@
     "dwell_median_min": 240.0,
     "dwell_sigma": 0.6,
     "tau_return_min": 30.0,
+    "return_rule": "warning-hold",
     "order_rule": "municipal-1",
     "order_receipt": [
      0.0,
@@ -2539,7 +2546,7 @@
      },
      "shingu2025_inside_median_return_min_after_origin": {
       "target": 359.1,
-      "model": 400.7,
+      "model": 676.6,
       "note": "target read from Fig. 7 (14:24 JST)"
      },
      "tohoku2011_car_congestion": {
@@ -2744,6 +2751,7 @@
     "dwell_median_min": 240.0,
     "dwell_sigma": 0.6,
     "tau_return_min": 30.0,
+    "return_rule": "warning-hold",
     "order_rule": "municipal-1",
     "order_receipt": [
      0.0,
@@ -2923,7 +2931,7 @@
      },
      "shingu2025_inside_median_return_min_after_origin": {
       "target": 359.1,
-      "model": 400.9,
+      "model": 676.6,
       "note": "target read from Fig. 7 (14:24 JST)"
      },
      "tohoku2011_car_congestion": {
