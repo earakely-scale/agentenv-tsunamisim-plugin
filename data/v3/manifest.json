@@ -2182,6 +2182,15 @@
    "source_url": "generated (upload logs of scripts/v3_fetch_seisnoise.py outputs and the round trip)",
    "licence": "our own file (a list of keys and hashes); the files it lists keep the networks' terms (docs/v3/seismic_tools.md 5.6)",
    "redistributable": true
+  },
+  {
+   "path": "data/v3/seismic/tool_error.json",
+   "sha256": "bfdb105ba36dfb98c6cc4f809e8f353c8c482e7dc8f92944b6d7ff2d2b73cd0d",
+   "bytes": 20144,
+   "description": "the W-phase tool's own Mww error from the synthetic round trip (5,940 jobs), fitted with depth class and mechanism class as covariates (decision T9 A), with release-time and Mw splits (docs/v3/seismic_tools.md 4.2)",
+   "source_url": "generated (scripts/v3_seis_tool_error.py on the round trip's results in the bucket's v3seis/tools_rt/)",
+   "licence": "our own file (Apache-2.0)",
+   "redistributable": true
   }
  ],
  "raw_sources": [

@@ -1,4 +1,4 @@
-# The seismic desk's tools and real noise (V3 M8): design and results (draft, 2026-12-24)
+# The seismic desk's tools and real noise (V3 M8): design and results (draft, 2026-12-25)
 
 This is the agent's side of the seismic desk ("The seismic desk" in PLAN.md; the design and decisions S1–S6 are in
 seismic.md): the analysis tools the agent calls on released waveforms, the W-phase tool's own error measured on
@@ -19,11 +19,14 @@ Code (Apache-2.0):
 | `scripts/v3_seis_rt_pyrocko.py` | round-trip records: Pyrocko's engine on the fomosto W-phase store (separate program) |
 | `scripts/v3_seis_npy2store.py` | a fomosto store rebuilt from the store build's exported arrays (separate program) |
 | `scripts/v3_seis_roundtrip.py` | round trip: cases, the W-phase jobs, the report |
-| `scripts/v3_fetch_seisnoise.py` | station book, downloads of real days, fallbacks, noise extraction, SeedLink latency |
-| `tests/test_v3_seis_tools.py` | 26 tests (3 skip without ObsPy) |
+| `scripts/v3_seis_tool_error.py` | the tool's Mww error by depth and mechanism class (decision T9 A) |
+| `scripts/v3_fetch_seisnoise.py` | station book, downloads of real days, fallbacks, status, noise extraction, SeedLink latency |
+| `scripts/v3_seis_stations.py` | the fixed station set by its rule (decision T3 B) |
+| `tests/test_v3_seis_tools.py` | 30 tests (3 skip without ObsPy) |
 
-Data: `data/v3/seismic/latency.json` (the latency model, section 5.5) and `data/v3/seismic/noise_pilot.json` (pins of
-the pilot and round-trip files in the bucket, section 5.6), both listed in `data/v3/manifest.json`.
+Data, all listed in `data/v3/manifest.json`: `data/v3/seismic/latency.json` (the latency model, section 5.5),
+`noise_pilot.json` (pins of the pilot and round-trip files in the bucket, section 5.6) and `tool_error.json` (the
+tool's error by depth and mechanism, section 4.2).
 
 Every tool is a fixed function of the waveforms released at the call: it never reads a sample after the release time,
 and the same call on the same data gives the same answer (checked byte for byte for the W-phase tool, section 4).
@@ -146,45 +149,72 @@ The two runs agree where their depths are 1 km apart (30/31, 40/41, 50/51, 60/61
 - **Tensor:** correlation with the true tensor median 0.986, 5th percentile 0.865.
 - **Time delay** minus the true half-duration: median −2.7 s (5–95 %: −5.7 … +0.8 s).
 **Shallow sources (4–25 km), on the v1.1 store.** The v1 store is not used above 26 km (seismic.md); its v1.1
-rebuild (QSSP's `rr0` 10 km) landed in the bucket's `v3seis/wstore_v1_1/` during this work. Its fomosto stores sit on
-the rebuild boxes, so `scripts/v3_seis_npy2store.py` put the exported arrays of store `wstore_v1_1_k04` (depths 4–28
-km every 3 km; each array's SHA-256 checked against its export record) back into a fomosto store with the build's
-own config, and read every node back exactly. The same rebuild of v1 store `wstore_v1_k11` from its arrays equals the
-box's original build at all 59,570 nodes, and Pyrocko's engine gives bit-identical records from the two for three
-cases (thrust 31 km Mw 8, normal 51 km Mw 9, strike-slip 71 km Mw 7). Same cases, stations, records and releases as
-above, at 4, 7, 10, 13 km (season-9) and 16, 19, 22, 25 km (season-8): 720 cases, 1,440 jobs (synthesis 97 and 99 s,
-inversion 1,266 and 1,288 s); every job finished.
+rebuild (QSSP's `rr0` 10 km) is in the bucket's `v3seis/wstore_v1_1/`. Its fomosto stores sit on the rebuild boxes,
+so `scripts/v3_seis_npy2store.py` put the exported arrays of the three shallow stores (`wstore_v1_1_k04`, `_k05` and
+`_k06`: depths 4–28, 5–29 and 6–30 km every 3 km; each array's SHA-256 checked against its export record) back into
+fomosto stores with each build's own config, and read every node back exactly. The same rebuild of v1 store
+`wstore_v1_k11` from its arrays equals the box's original build at all 59,570 nodes, and Pyrocko's engine gives
+bit-identical records from the two for three cases (thrust 31 km Mw 8, normal 51 km Mw 9, strike-slip 71 km Mw 7).
+Same cases, stations, records and releases as above, at every kilometre from 4 to 25 km: on k04 at 4, 7, 10, 13 km
+(season-9) and 16, 19, 22, 25 km (season-8) on 2026-12-24 (synthesis 97 and 99 s, inversion 1,266 and 1,288 s); on
+k05 at 5, 8, …, 23 km (season-9) and k06 at 6, 9, …, 24 km (season-8) on 2026-12-25 (630 cases and 1,260 jobs each,
+inversion 2,391 and 2,198 s). 1,980 cases, 3,960 jobs; every job finished. The k05 run was killed once by the box's
+unattended upgrade (section 5.7) and run again: the 135 jobs it had finished came out identical, field for field.
 
 | Group | n | Mww error mean | sd | 5–95 % | horizontal km p50 / p95 | depth error mean, abs p95 (km) | Kagan angle p50 / p95 |
 |---|---|---|---|---|---|---|---|
-| all | 1440 | +0.008 | 0.067 | −0.108 … +0.124 | 30 / 110 | +5.0, 17.5 | 19.4° / 40.6° |
-| release 1,200 s | 720 | −0.009 | 0.066 | −0.124 … +0.114 | 31 / 112 | +6.2, 22.5 | 12.4° / 32.7° |
-| release 7,200 s | 720 | +0.024 | 0.064 | −0.074 … +0.128 | 29 / 92 | +3.7, 12.5 | 24.2° / 44.5° |
-| thrust | 480 | −0.035 | 0.067 | −0.138 … +0.077 | 30 / 110 | +2.6, 11.5 | 16.5° / 45.5° |
-| strike-slip | 480 | +0.001 | 0.024 | −0.034 … +0.042 | 29 / 69 | +10.1, 25.5 | 14.5° / 30.3° |
-| normal | 480 | +0.057 | 0.064 | −0.030 … +0.174 | 41 / 117 | +2.2, 10.5 | 24.5° / 42.8° |
-| Mw 7.0 | 288 | −0.025 | 0.053 | −0.136 … +0.041 | 30 / 68 | +4.9, 10.5 | 16.4° / 30.6° |
-| Mw 8.0 | 864 | +0.015 | 0.070 | −0.102 … +0.136 | 30 / 113 | +5.4, 19.3 | 20.3° / 43.7° |
-| Mw 9.0 | 288 | +0.018 | 0.061 | −0.092 … +0.127 | 30 / 111 | +3.8, 22.1 | 21.1° / 35.8° |
-| depth 4 km | 180 | −0.000 | 0.084 | −0.137 … +0.161 | 30 / 112 | +9.1, 18.5 | 23.4° / 51.6° |
-| depth 10 km | 180 | +0.010 | 0.069 | −0.117 … +0.137 | 30 / 112 | +5.6, 18.5 | 21.3° / 42.3° |
-| depth 16 km | 180 | +0.008 | 0.056 | −0.085 … +0.109 | 30 / 105 | +4.4, 16.5 | 18.2° / 36.4° |
-| depth 25 km | 180 | +0.006 | 0.058 | −0.102 … +0.091 | 30 / 91 | +2.6, 18.5 | 15.4° / 33.7° |
+| all | 3960 | +0.009 | 0.067 | −0.107 … +0.123 | 30 / 110 | +5.0, 17.5 | 19.3° / 40.5° |
+| release 1,200 s | 1980 | −0.007 | 0.066 | −0.120 … +0.115 | 31 / 112 | +6.2, 22.5 | 12.5° / 32.9° |
+| release 7,200 s | 1980 | +0.025 | 0.065 | −0.072 … +0.132 | 29 / 105 | +3.7, 12.5 | 24.4° / 44.5° |
+| thrust | 1320 | −0.032 | 0.067 | −0.136 … +0.082 | 30 / 110 | +2.7, 11.5 | 16.6° / 43.5° |
+| strike-slip | 1320 | +0.001 | 0.024 | −0.034 … +0.042 | 29 / 69 | +10.0, 25.5 | 14.7° / 30.5° |
+| normal | 1320 | +0.058 | 0.065 | −0.029 … +0.175 | 41 / 117 | +2.2, 10.5 | 24.5° / 43.1° |
+| Mw 7.0 | 792 | −0.023 | 0.052 | −0.134 … +0.045 | 30 / 68 | +5.0, 11.5 | 16.3° / 30.3° |
+| Mw 8.0 | 2376 | +0.016 | 0.070 | −0.101 … +0.140 | 30 / 113 | +5.3, 19.5 | 20.2° / 43.5° |
+| Mw 9.0 | 792 | +0.019 | 0.062 | −0.094 … +0.128 | 30 / 112 | +3.9, 21.5 | 20.8° / 36.0° |
+| depth 4–9 km | 1080 | +0.011 | 0.076 | −0.113 … +0.157 | 30 / 112 | +7.7, 17.5 | 21.7° / 45.6° |
+| depth 10–19 km | 1800 | +0.009 | 0.064 | −0.108 … +0.119 | 30 / 110 | +4.7, 16.5 | 19.3° / 40.0° |
+| depth 20–25 km | 1080 | +0.006 | 0.062 | −0.101 … +0.116 | 30 / 91 | +2.8, 18.5 | 16.7° / 37.0° |
 
-- **Mww** errs about twice as widely as at 30–80 km (sd 0.067 against 0.038; 14 % of jobs off by more than 0.1,
-  against 3.0 %). Thrusts stay 0.035 low; normal faults come out high, by +0.04 at 1,200 s and +0.07 at 7,200 s, up
-  to +0.32 (Mw 8 normal faults at Tonga–Kermadec and Peru–Chile at 7,200 s, with 56–75 channels); strike-slip is
-  as good as at depth (sd 0.024). The spread shrinks with depth (sd 0.084 at 4 km, 0.058 at 25 km).
+The three stores agree: on its own, each gives a mean of +0.008 to +0.010 and an sd of 0.067 to 0.068.
+
+- **Mww** errs about twice as widely as at 30–80 km (sd 0.067 against 0.038; 14.5 % of jobs off by more than 0.1,
+  against 3.0 %). Thrusts stay 0.03 low; normal faults come out high, by +0.04 at 1,200 s and +0.08 at 7,200 s, up
+  to +0.36 (a Mw 8 normal fault at 5 km off Cascadia, at 7,200 s); strike-slip is as good as at depth (sd 0.024). The
+  spread shrinks with depth: sd 0.083–0.084 at 4–5 km, 0.078 at 6, 0.065–0.072 at 7–13, 0.056–0.068 at 14–25.
 - **The mechanism** is resolved worse than at depth: Kagan angle median 19° (7.5° at 30–80 km), tensor correlation
-  median 0.916 and 5th percentile 0.51 (0.986 and 0.865), worst for normal faults (median 0.80), as expected from
+  median 0.916 and 5th percentile 0.51 (0.986 and 0.865), worst for normal faults (median 0.79), as expected from
   the weak excitation of the Mrθ and Mrφ components by sources near the free surface.
 - **OL1** at 1,200 s: 0.50, 0.35 and 0.17 low for Mw 7, 8 and 9; at 7,200 s −0.28, +0.02 and +0.23.
 - **Channels used:** median 48 at 1,200 s (73 at 30–80 km) and 118 at 7,200 s.
-- **Centroid and depth:** the same 30 km horizontal floor; the depth search lands 5 km deep on average (9 km at
-  4 km). Time delay minus the true half-duration: median −3.4 s (5–95 %: −6.4 … +0.6 s).
-- Shallow and deep together (3,420 jobs) are the round trip's answer for the model-error term (seismic.md, 5): the
-  tool's own error depends on depth and mechanism, so the term should be fitted with those as covariates or the
-  shallow spread used throughout (decision T9).
+- **Centroid and depth:** the same 30 km horizontal floor; the depth search lands 5 km deep on average (7.7 km at
+  4–9 km). Time delay minus the true half-duration: median −3.4 s.
+
+### 4.2 The tool's error by depth and mechanism (decision T9 A)
+
+`scripts/v3_seis_tool_error.py` fits the tool's Mww error over all 5,940 round-trip jobs (1,980 at 30–80 km, 3,960
+at 4–25 km) with depth class (≤ 25 km, > 25 km) and mechanism class (thrust 45° ≤ rake ≤ 135°, normal −135° ≤ rake ≤
+−45°, strike-slip otherwise) as covariates: a cell-means model, each cell its own mean and spread. Result in
+`data/v3/seismic/tool_error.json` (with each cell's quantiles and its split by release time and by Mw):
+
+| Depth | Mechanism | Jobs | Mean | sd | Robust sd | 5–95 % | Largest | 1,200 s mean (sd) | 7,200 s mean (sd) |
+|---|---|---|---|---|---|---|---|---|---|
+| ≤ 25 km | thrust | 1,320 | −0.032 | 0.067 | 0.067 | −0.136 … +0.082 | 0.20 | −0.049 (0.071) | −0.016 (0.060) |
+| ≤ 25 km | strike-slip | 1,320 | +0.001 | 0.024 | 0.026 | −0.034 … +0.042 | 0.11 | −0.012 (0.018) | +0.015 (0.021) |
+| ≤ 25 km | normal | 1,320 | +0.058 | 0.065 | 0.056 | −0.029 … +0.175 | 0.36 | +0.040 (0.061) | +0.076 (0.064) |
+| > 25 km | thrust | 660 | −0.035 | 0.043 | 0.038 | −0.101 … +0.034 | 0.15 | −0.044 (0.039) | −0.025 (0.045) |
+| > 25 km | strike-slip | 660 | −0.005 | 0.017 | 0.012 | −0.032 … +0.023 | 0.06 | −0.010 (0.017) | −0.001 (0.015) |
+| > 25 km | normal | 660 | +0.001 | 0.038 | 0.023 | −0.040 … +0.057 | 0.26 | −0.007 (0.031) | +0.009 (0.043) |
+
+(Robust sd: 1.4826 × the median absolute deviation.) All jobs together: mean +0.002, sd 0.060; the two covariates
+bring the spread within a cell to 0.050 (pooled). What the cells still hold:
+
+- **Release time** moves every shallow cell by +0.03 to +0.04 from 1,200 s to 7,200 s (more stations and longer
+  records), the deep cells by +0.02 or less.
+- **Mw** moves the means too: shallow thrusts −0.067 at Mw 7 against −0.024 at Mw 8 and −0.023 at Mw 9; shallow normal
+  faults +0.012 at Mw 7 against +0.07 at Mw 8 and 9. (Mw 7 and 9 sources are on the middle epicentre only.)
+- The jobs are not independent draws: each cell shares 18 epicentres, one station set and one pair of Earth models,
+  so the cells' means and spreads describe this tool on these structures, not sampling errors around a true value.
 
 ## 5. Real noise and outages
 
