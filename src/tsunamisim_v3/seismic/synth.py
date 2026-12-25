@@ -41,7 +41,7 @@ from tsunamisim_v2 import kinematic
 
 from . import store as S
 
-SYNTH_VERSION = "seis-synth-1"
+SYNTH_VERSION = "seis-synth-3"         # 2: geocentric latitudes (L6 B); 3: no depth node across a layer interface
 ONSET_DT_S = 1.0                  # rupture onsets are rounded to whole seconds
 COMPS = ("Z", "N", "E")
 

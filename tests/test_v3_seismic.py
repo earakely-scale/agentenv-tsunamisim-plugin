@@ -145,8 +145,22 @@ def test_fault_m6_double_couple():
 def test_geometry_sphere():
     d, az, baz = S.geometry(0.0, 0.0, 0.0, 30.0)
     assert d == pytest.approx(30.0) and az == pytest.approx(90.0) and baz == pytest.approx(270.0)
+    # geocentric latitudes (decision L6 B): 40 deg geographic is 39.8106 deg geocentric; poles and equator unchanged
     d, az, baz = S.geometry(0.0, 0.0, 40.0, 0.0)
-    assert d == pytest.approx(40.0) and az == pytest.approx(0.0) and baz == pytest.approx(180.0)
+    assert d == pytest.approx(39.81061, abs=1e-5) and az == pytest.approx(0.0) and baz == pytest.approx(180.0)
+    assert S.geocentric_lat(90.0) == pytest.approx(90.0) and S.geocentric_lat(-90.0) == pytest.approx(-90.0)
+    assert float(S.geocentric_lat(45.0)) == pytest.approx(45.0 - 0.19242, abs=1e-4)
+
+
+def test_depth_nodes_not_across_interfaces():
+    arrs = [np.zeros((3, 10, 4)) for _ in range(5)]
+    g = S.GFStore.from_arrays("t", [8.0, 9.0, 10.0, 11.0, 12.0], 5.0, 1.0, 1.0, arrs, interfaces_km=(10.0,))
+    near = lambda z: [iz for iz, _, _ in g.nodes(z, 6.0)]
+    assert near(9.4) == [1] and near(9.7) == [1] and near(10.0) == [2] and near(10.3) == [2] and near(10.6) == [3]
+    assert [(iz, round(w, 6)) for iz, _, w in g.nodes(9.7, 6.0, "bilinear")] == [(1, 1.0)]
+    assert [(iz, round(w, 6)) for iz, _, w in g.nodes(10.25, 6.0, "bilinear")] == [(2, 0.75), (3, 0.25)]
+    plain = S.GFStore.from_arrays("t", [8.0, 9.0, 10.0, 11.0, 12.0], 5.0, 1.0, 1.0, arrs)
+    assert [iz for iz, _, _ in plain.nodes(9.7, 6.0)] == [2]
 
 
 def test_store_nodes_and_window(stores):
@@ -356,13 +370,17 @@ def make_episode(stores, truth=2, merr=None, seed=11, latency=(7.0, 4.0, 12.0), 
               ("XX.B", 1, [("lh", "Z"), ("pw", "Z")]),
               ("XX.C", 2, [("lh", "Z"), ("lh", "E")])]
     phis = {"Z": [0.9, -0.3], "N": [1.3, -0.6, 0.15], "E": [0.5]}
-    channels, truth_ae = [], {}
+    channels, truth_ae, truth_g = [], {}, {}
     for (sid, s, chans), lat in zip(layout, latency):
-        A, tau = merr.draw(rng)
-        truth_ae[sid] = (A, tau)
+        for key in dict.fromkeys(k for k, _ in chans):            # one (A, tau) per station and band (decision L4 B)
+            me = merr[key] if isinstance(merr, dict) else merr
+            truth_ae[sid, key] = me.draw(rng)
+            truth_g[sid, key] = me.draw_shape(rng)                # no draw when the shape term is off
         for key, comp in chans:
+            A, tau = truth_ae[sid, key]
             RR = {"lh": R, "pw": Rp}[key]
             dt = RR.dt
+            shape = [(g, round(lag / dt)) for g, lag in truth_g[sid, key]]
             npre, npost = round(600 / dt), round(380 / dt)
             scale = noise * np.abs(xs[key][s]).max()
             y_pre = ar_series(rng, phis[comp], scale, npre) + 0.1 * scale
@@ -376,7 +394,7 @@ def make_episode(stores, truth=2, merr=None, seed=11, latency=(7.0, 4.0, 12.0), 
                 present[round(200 / dt)] = False
             if sid == "XX.B" and key == "pw":
                 present[:round(2 / dt)] = False
-            y = LK.record(xs[key][s, RR.comps.index(comp)], A, round(tau / dt), model, y_pre, present, rng)
+            y = LK.record(xs[key][s, RR.comps.index(comp)], A, round(tau / dt), model, y_pre, present, rng, shape)
             release = np.r_[rel_pre, np.arange(npost) * dt + lat]
             channels.append(LK.Channel(sid=sid, comp=comp, store=key, s=s, c=RR.comps.index(comp), t0=-npre * dt,
                                        dt=dt, y=y, release=release, model=model))
@@ -388,11 +406,10 @@ def brute_loglik(stores, rows, channels, merr, times):
     N(released post-origin samples | pre-origin samples, A, tau) dA, with dense Gaussian conditionals."""
     _, _, R, Rp = stores
     Rs = {"lh": R, "pw": Rp}
-    taus, lpt = merr.taus()
     out = np.zeros((len(rows), len(times)))
     by_sid = {}
     for ch in channels:
-        by_sid.setdefault(ch.sid, []).append(ch)
+        by_sid.setdefault((ch.sid, ch.store), []).append(ch)
     fac = {}
     for ch in channels:
         k0 = ch.k0
@@ -408,9 +425,10 @@ def brute_loglik(stores, rows, channels, merr, times):
         xs = {k: Y.row_synthetic(RR, units, slip, on, rise) for k, RR in Rs.items()}
         for j in range(len(times)):
             tot = 0.0
-            for chs in by_sid.values():
+            for (_, band), chs in by_sid.items():
+                me = merr[band] if isinstance(merr, dict) else merr
                 terms = []
-                for tau, lp in zip(taus, lpt):
+                for tau, lp in zip(*me.taus()):
                     al = be = 0.0
                     for ch in chs:
                         if (id(ch), j) not in fac:
@@ -425,7 +443,7 @@ def brute_loglik(stores, rows, channels, merr, times):
                         d = linalg.solve_triangular(Lc, sg[idx], lower=True)
                         al += float(a @ d)
                         be += float(d @ d)
-                    terms.append(lp + amp_integral_numeric(al, be, merr.sigma_a))
+                    terms.append(lp + amp_integral_numeric(al, be, me.sigma_a))
                 tot += float(np.logaddexp.reduce(terms))
             out[i, j] = tot
     return out
@@ -435,6 +453,7 @@ TIMES = np.array([0.0, 45.0, 60.0, 75.0, 100.0, 140.0, 210.0, 300.0, 400.0])
 
 
 @pytest.mark.parametrize("merr,noise", [(LK.ModelError(), 0.02), (LK.ModelError(0.3, 1.5, 3), 0.02),
+                                         ({"lh": LK.ModelError(0.3, 1.5, 3), "pw": LK.ModelError(0.1, 1.0, 2)}, 0.02),
                                          (LK.ModelError(0.15, 0.0, 0), 0.02), (LK.ModelError(0.3, 1.5, 3), 0.5)])
 def test_seismic_term_equals_dense_brute_force(stores, merr, noise):
     """Full data vs the oracle's form: the dense Gaussian of every released sample (A integrated numerically,
@@ -449,6 +468,121 @@ def test_seismic_term_equals_dense_brute_force(stores, merr, noise):
     post_got = got - np.logaddexp.reduce(got, axis=0)
     post_want = want - np.logaddexp.reduce(want, axis=0)
     np.testing.assert_allclose(post_got, post_want, atol=2e-6)
+
+
+def brute_loglik_shape(stores, rows, channels, merr, times):
+    """As brute_loglik, with the shape filter: per (station, band) the dense covariance of all its channels'
+    released samples, blockdiag(noise) + g^2 sum_k b_k b_k' (b_k the main synthetic delayed by tau + l_k, stacked
+    over the channels), factored whole (no Woodbury); A by quadrature, tau summed; the Bayes factor against the
+    noise alone."""
+    _, _, R, Rp = stores
+    Rs = {"lh": R, "pw": Rp}
+    out = np.zeros((len(rows), len(times)))
+    by_sid = {}
+    for ch in channels:
+        by_sid.setdefault((ch.sid, ch.store), []).append(ch)
+    dens = {id(ch): dense_conditional(ch.model, ch.y[:ch.k0], np.isfinite(ch.y[ch.k0:])) for ch in channels}
+
+    def shifted(x, ch, q):
+        k = np.arange(ch.y.size - ch.k0) - q
+        ok = (k >= 0) & (k < x.size)
+        sg = np.zeros(k.size)
+        sg[ok] = x[k[ok]]
+        return sg
+
+    for i, (units, slip, on, rise) in enumerate(rows):
+        xs = {k: Y.row_synthetic(RR, units, slip, on, rise) for k, RR in Rs.items()}
+        for j, t in enumerate(times):
+            tot = 0.0
+            for (_, band), chs in by_sid.items():
+                me = merr[band] if isinstance(merr, dict) else merr
+                parts = []
+                for ch in chs:
+                    present = np.isfinite(ch.y[ch.k0:])
+                    idx = np.flatnonzero(present & (ch.release[ch.k0:] <= t))
+                    if idx.size:
+                        parts.append((ch, idx))
+                if not parts:
+                    continue
+                r = np.concatenate([ch.y[ch.k0:][idx] - dens[id(ch)][0][idx] for ch, idx in parts])
+                Cn = linalg.block_diag(*[dens[id(ch)][1][np.ix_(idx, idx)] for ch, idx in parts])
+                Ln = np.linalg.cholesky(Cn)
+                zn = linalg.solve_triangular(Ln, r, lower=True)
+                base = -0.5 * zn @ zn - np.log(np.diag(Ln)).sum()
+                terms = []
+                for tau, lp in zip(*me.taus()):
+                    def stack(q, parts=parts, xs=xs):
+                        return np.concatenate([shifted(xs[ch.store][ch.s, ch.c], ch, q)[idx] for ch, idx in parts])
+                    dtq = parts[0][0].dt
+                    s0 = stack(round(tau / dtq))
+                    Cf = Cn.copy()
+                    for lag in (me.shape_lags_s if me.shape_on else ()):
+                        bk = stack(round((tau + lag) / dtq))
+                        Cf += me.shape_sigma ** 2 * np.outer(bk, bk)
+                    Lf = np.linalg.cholesky(Cf)
+                    zr = linalg.solve_triangular(Lf, r, lower=True)
+                    zs = linalg.solve_triangular(Lf, s0, lower=True)
+                    lg = -0.5 * zr @ zr - np.log(np.diag(Lf)).sum() - base
+                    terms.append(lp + lg + amp_integral_numeric(float(zr @ zs), float(zs @ zs), me.sigma_a))
+                tot += float(np.logaddexp.reduce(terms))
+            out[i, j] = tot
+    return out
+
+
+SHAPE_TIMES = np.array([0.0, 60.0, 140.0, 300.0])
+
+
+@pytest.mark.parametrize("merr", [LK.ModelError(0.3, 1.5, 3, shape_sigma=0.3, shape_lags_s=(4, 9)),
+                                  {"lh": LK.ModelError(0.2, 1.0, 2, shape_sigma=0.15, shape_lags_s=(3, 6, 12)),
+                                   "pw": LK.ModelError(0.1, 1.0, 2)}])
+def test_shape_term_equals_dense_brute_force(stores, merr):
+    """The shape filter (L9 C prototype): SeismicTerm's Woodbury form against the whole dense covariance with the
+    delayed copies' outer products, and the generator's record carries them."""
+    _, _, R, Rp = stores
+    cat, timing, rows, channels, merr, _ = make_episode(stores, merr=merr)
+    term = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr)
+    got = term.loglik(np.arange(len(rows)), SHAPE_TIMES)
+    want = brute_loglik_shape(stores, rows, channels, merr, SHAPE_TIMES)
+    assert np.abs(want[:, -1] - want[2, -1]).max() > 5.0
+    np.testing.assert_allclose(got - got[2], want - want[2], atol=2e-6)
+    np.testing.assert_allclose(got[2], want[2], atol=2e-6)              # the Bayes factor itself, not only ratios
+
+
+def test_shape_term_blocks_and_stages(stores, monkeypatch):
+    """With the shape term, row blocks, row subsets, stages (c0 > 0) and chunks give the same numbers."""
+    _, _, R, Rp = stores
+    me = LK.ModelError(0.3, 1.5, 3, shape_sigma=0.3, shape_lags_s=(4, 9))
+    cat, timing, rows, channels, merr, _ = make_episode(stores, merr=me)
+    term = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr)
+    full = term.loglik(np.arange(len(rows)), TIMES)
+    np.testing.assert_allclose(term.loglik(np.arange(len(rows)), TIMES, c0=4), full[:, 4:], rtol=1e-12, atol=1e-9)
+    np.testing.assert_allclose(term.loglik(np.array([4, 1]), TIMES), full[[4, 1]], rtol=1e-12, atol=1e-9)
+    monkeypatch.setattr(LK, "SHAPE_ROW_BLOCK", 2)
+    monkeypatch.setattr(LK, "CHUNK_BYTES", 3000)
+    np.testing.assert_allclose(term.loglik(np.arange(len(rows)), TIMES), full, rtol=1e-12, atol=1e-9)
+    assert int(np.argmax(full[:, -1])) == 2
+
+
+def test_shape_brute_force_reduces_to_plain(stores):
+    """Without the shape term the whole-covariance brute force agrees with the per-channel one (checks the check)."""
+    _, _, rows, channels, merr, _ = make_episode(stores)
+    a = brute_loglik(stores, rows, channels, merr, SHAPE_TIMES)
+    b = brute_loglik_shape(stores, rows, channels, merr, SHAPE_TIMES)
+    np.testing.assert_allclose(a, b, atol=1e-7)
+
+
+def test_record_adds_the_shape_copies():
+    rng = np.random.default_rng(3)
+    x = rng.standard_normal(200)
+    model = {"phi": [0.5], "sigma": 1e-12, "mean": 0.0, "p": 1}
+    y_pre = np.zeros(20)
+    present = np.ones(150, bool)
+    y = LK.record(x, 1.3, 2, model, y_pre, present, np.random.default_rng(0), [(0.4, 5), (-0.2, 11)])[20:]
+    k = np.arange(150)
+    want = sum(c * np.where(k - q >= 0, x[np.maximum(k - q, 0)], 0.0) for c, q in ((1.3, 2), (0.4, 7), (-0.2, 13)))
+    np.testing.assert_allclose(y, want, atol=1e-9)
+    with pytest.raises(ValueError):
+        LK.record(x, 1.0, 0, model, y_pre, present, rng, [(0.1, 0)])
 
 
 def test_seismic_term_stages_and_chunks(stores, monkeypatch):

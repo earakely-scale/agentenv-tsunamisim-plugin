@@ -370,6 +370,17 @@ emulated feed in V2, with no analysis by the agent.
 - This work is off V3's critical path: the track is secondary and doesn't enter the main score. How the track ships if
   no version has passed by V3's release is still open.
 
+**Seismic calibration C1–C5 (2026-12-24), taken as recommended under the maintainer's standing instruction**
+(`seismic_likelihood.md`; W band only so far):
+
+- **Result: the desk is still too decisive.** With laws calibrated on 22 real earthquakes, real noise and the shape
+  term, the oracle still leaves one catalogue row by minute 4–5 in every episode.
+- C1 B, amplitude error as a mix of three truncated normals. C2 C, a 10 s lead before P with shifts up to 27 s. C3 B,
+  the shape term stays off in V3. C4 B, W channels low-passed at 10 mHz.
+- C5 B, one amplitude factor and one time shift per event, shared by all stations. A cheap check on the existing runs
+  comes first, because this error may blur the magnitude without making the oracle keep more rows. If it doesn't
+  move the decisiveness, whether V3 accepts a decisive desk goes to the maintainer.
+
 The streams' results (2026-12-24) are in `behaviour.md` and `ho2.md`, `seismic_tools.md`, `seismic_likelihood.md`,
 `pstore.md`, `docs/v2/tier2.md` and `flowdepth.md`.
 
