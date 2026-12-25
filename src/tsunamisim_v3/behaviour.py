@@ -77,6 +77,7 @@ class Zone:
     dist_shift: float = 0.0
     dist_sigma: float | None = None
     t_clear_factor: float = 1.0
+    group: str = ""  # v3b-2 candidate C5: "NE" (north-east Pacific coast) or "other"; "" has no effect
 
     def __post_init__(self):
         ts = [t for t, _ in self.products]
@@ -103,7 +104,7 @@ def zones_from_json(obj: dict) -> list[Zone]:
                         car_shift=float(z.get("car_shift", 0.0)),
                         dist_shift=float(z.get("dist_shift", 0.0)),
                         dist_sigma=None if z.get("dist_sigma") is None else float(z["dist_sigma"]),
-                        t_clear_factor=float(z.get("t_clear_factor", 1.0))))
+                        t_clear_factor=float(z.get("t_clear_factor", 1.0)), group=str(z.get("group", ""))))
     return out
 
 
@@ -155,6 +156,10 @@ class Params:
     queue: str = "point"  # "point" (v3b-0, Vickrey) or "ctm" (cell transmission, M2)
     ctm_storage: float = 0.25  # [A] CTM: a link's jam storage / its demand if everyone drove
     ctm_cells: int = 6  # [A] CTM cells per link (entry by distance to safety)
+    # v3b-2 candidates (docs/v3/behaviour.md, "After HO-2"); 0 leaves v3b-0 and v3b-1 unchanged.
+    beta_shake: float = 0.0  # C2b: logit shift of every cue strength in zones that felt the shaking
+    beta_other: float = 0.0  # C5: logit shift of every cue strength in zones of group "other"
+    t_access_min: float = 0.0  # C4: minutes added to every reported trip (parking, climbing, settling)
 
     def to_json(self) -> dict:
         d = asdict(self)
@@ -397,6 +402,10 @@ def _simulate_zone(z: Zone, p: Params, n: int, rng: np.random.Generator) -> dict
         reach[1] = p.reach_adv_us
     q_info = np.array(p.q_info, dtype=float)
     shift = p.gamma_fa * z.prior_false_alarms
+    if z.shaking:
+        shift += p.beta_shake
+    if z.group == "other":
+        shift += p.beta_other
     q_shake = p.q_shake if z.shaking else 0.0
 
     municipal = p.order_rule == "municipal-1"
@@ -571,9 +580,10 @@ def person_report_probs(res: SimResult, params: Params, edges: list[float]) -> d
     p_cong_link = expit((W - params.w0_min) / params.s_w_min) if params.s_w_min > 0 else (W > params.w0_min) * 1.0
     p_cong = pc * p_cong_link + (1 - pc) * params.v_seen_walk * p_cong_link
     below = []
+    a = params.t_access_min
     for e in edges:
-        pw = p_report_below(res.walk_min[m], e, params.s_report_min)
-        pk = p_report_below(res.car_free_min[m] + W, e, params.s_report_min)
+        pw = p_report_below(res.walk_min[m] + a, e, params.s_report_min)
+        pk = p_report_below(res.car_free_min[m] + W + a, e, params.s_report_min)
         below.append(pc * pk + (1 - pc) * pw)
     return {"w": res.weight[m], "p_car": pc, "p_cong": p_cong, "p_cong_car": p_cong_link, "below": below,
             "zone": res.zone[m]}

@@ -1,6 +1,11 @@
-# V3 held-out protocol HO-3: survey search (draft, 2026-12-24)
+# V3 held-out protocol HO-3 (DRAFT, not frozen, 2026-12-24)
 
-**Status: no survey chosen; a decision is needed before any modelling.** HO-1 and HO-2 failed and stay on record;
+**Status: DRAFT. No survey is chosen (options A, B, C below), and HO-3 is not frozen.** The v3b-2 work found no
+candidate that clearly beats v3b-1. Its estimate of v3b-1's chance of passing a fresh survey under HO-2's bars is about
+0.1 (behaviour.md, "Chance of passing a fresh survey"), so freezing waits for the maintainer (behaviour.md decisions
+B18 and B19). The rules and predictions below are drafts. Nothing here has been run against any survey.
+
+HO-1 and HO-2 failed and stay on record;
 both surveys have been seen and may be used only as labelled tuning data (PLAN, "Decided 2026-12-24", after HO-2).
 The next model version (v3b-2) gets one run on a fresh survey, under this protocol, frozen before that run and run only
 with the maintainer's go. This file records the blind search for that survey. It holds survey designs only: no result
@@ -66,6 +71,81 @@ Recommended: A, with B requested in parallel (if the data arrive before the next
 survey result exists yet, so modelling cannot contaminate it; under B and C the candidates above are set aside
 unread from now on.
 
+## Draft pre-registration (not frozen)
+
+Written so that HO-3 can be a future event of unknown type (option A): the predictions are a function of the
+scenario, and the extraction and pass rule are fixed before any survey is read. The text marked [survey choice] depends
+on B19.
+
+**Version under test.** v3b-1 (`data/v3/behaviour_params_v3b1.json`, SHA-256 `39616c298bfa...`), if decision B16 is A
+and B18 is A. Under B18 B, the version is V3.1's and the grid is regenerated before freezing.
+
+**Which survey counts** [survey choice].
+- A: the first resident survey published by the Cabinet Office (disaster management) or its successor agency in the
+  e-Stat series with in-zone tables (the HO-1/HO-2 template), of a Japanese tsunami warning or major warning issued
+  after the freeze. "First" means the earliest such event among surveys whose tables are first released after the
+  freeze. An advisory-only event, or a survey by a municipality or a university, does not count. It is recorded with
+  the predictions as a descriptive check.
+- B: Niigata City 2024 (S1 to S3 in zone, from the raw data) together with Toyama Prefecture 2024 (S4; S1 in zone if
+  the raw data allow), as one test, once the data holders agree.
+- C: Watari 2022 (S1 and S2 in zone; S3 and S4 for car evacuees).
+
+**Extraction** (as HO-2's, item by item):
+- In zone: respondents who were in the hazard-map inundation zone at the time. If the survey asks only where they
+  live, those who live in it. "Don't know" is excluded and its count reported.
+- S1: evacuated, including moving to an upper floor or a nearby tall building (the model has no separate vertical
+  evacuation). Base: in-zone respondents.
+- S2: main means car, driver or passenger. Base: evacuees who answered.
+- S3: reported trip time in the survey's first bin. Base: evacuees who recall the trip time. A first bin ending at 10
+  minutes inclusive, or "under 15 minutes", is read in the model at the true edge 12.5 minutes (heaping to 5 minutes).
+  Any other first bin is read at its own true edge under the same rule (`behaviour.true_edge`). Open minutes are
+  counted as 10 or less.
+- S4: congestion reported, of all evacuees. If only car users were asked, of car users, with the model read for car
+  users.
+
+**Scenario rules** (`ho3.zone_from_spec`, primary rule; HO-1, HO-2 and the seen tuning scenarios use the same):
+- One zone per prefecture with in-zone respondents. Its weight is the in-zone respondents in that prefecture where
+  the survey prints them (a design fact); otherwise the prefecture's in-zone population from M2's census mesh.
+- Products: JMA's bulletins for the forecast regions covering the surveyed municipalities, in minutes after origin.
+  Orders follow the municipal-1 rule after a 10-minute lag; if the municipalities' order times are published, those
+  are used instead.
+- Felt shaking: JMA intensity 4 or more in the surveyed municipalities. Time of day is recorded. v3b-1 has no term
+  for either.
+- Zone mix: Sanriku's (`w_std` 0.318). Car shift: the prefecture's census car-commuting share on the logit, against
+  the mean of Sanriku's three prefectures. Distance and road load: at the reference.
+- 50,000 simulated persons per zone, seed 20270101, heaping, non-car congestion visibility 0.5.
+
+**Pass.** Every available statistic within HO-2's bars (S1 7 points; S2, S3, S4 10 points). One run, after the
+maintainer's go; no partial credit. The run recomputes the predictions from the frozen inputs before it opens the
+survey.
+
+**Missing items, small bases.**
+- The survey counts as a test only if it has S1 and at least two of S2 to S4 in zone. Missing statistics are listed
+  as untested, and the pass rule covers those present.
+- It needs at least 300 in-zone respondents and at least 60 evacuees. At 300 in zone, a model right on average and
+  without between-event variation passes about 0.8 of the time.
+- A survey that fails either rule is recorded with its predictions and is not a test. Under A, the next qualifying
+  survey is used.
+
+**Predictions** (v3b-1; `python -m tsunamisim_v3.ho3 --design`, `data/v3/ho3_design.json`, 30,000 per zone; one row
+per timeline and prefecture for 14 coastal prefectures). Ranges across the prefectures, in percent:
+
+| Timeline (JMA products, minutes after origin) | S1 | S2 | S3 (12.5 min) | S4 (all evacuees) |
+|---|---|---|---|---|
+| near-field warning (warning 3; advisory 180; cleared 600) | 26.4 | 34.4 to 79.7 | 58.2 to 68.5 | 2.8 to 49.0 |
+| near-field advisory then warning (advisory 2; warning 8; advisory 210; cleared 425) | 26.4 | 34.4 to 79.7 | 60.3 to 70.3 | 2.5 to 46.8 |
+| far-field advisory, warning after an hour (advisory 12; warning 75; advisory 740; cleared 1,925) | 26.6 | 34.4 to 79.7 | 69.3 to 81.2 | 0.7 to 21.8 |
+| near-field major warning (major 3; warning 120; advisory 360; cleared 900) | 36.2 | 34.4 to 79.7 | 43.9 to 64.7 | 10.5 to 61.7 |
+
+S1 depends only on the warning level and S2 only on the prefecture (Kanagawa 34.4 lowest, Toyama 79.7 highest). Felt
+shaking and time of day change nothing; the design code checks this on every row. S3 and S4 follow each scenario's
+queue: more queue means fewer short trips and more congestion. A real event is run from its own products with the same
+code, not read from this grid.
+
+Sensitivity, not used: with the V1 zones' exposure covariates (distance and road load from v3e-1) instead of the
+reference, S3 is 74.5 to 93.2. That is far above every surveyed S3 (54.9 to 64.2), which is why the primary rule keeps
+HO-1 and HO-2's reference covariates.
+
 ## Exposure (what was seen; no numbers)
 
 - The author: two narratives relayed in the searchers' reports, about the Niigata 2024 survey (that many people
@@ -75,3 +155,7 @@ unread from now on.
   (S2-type), Aoshima 2024 (S2), Port Alberni (S1), Kaikōura (S1-like), Petone (S1); narratives for Watari 2016, Miyagi
   2016, Yamagata 2019, Toyooka, Miyazaki FY2024 free text, and several non-S1-to-S4 items. The full list is in the
   build notes.
+- Since then (v3b-2 work, 2026-12-24): the author has read the results of the tuning-survey search (Kii 2004,
+  Yamagata-oki 2019 Atsumi and Sanpoku, Ishinomaki 2016 and 2012, Noto 2007, Aceh 2012, the Kuril 2006/07 ratios;
+  listed in behaviour.md). None is an HO-3 candidate. No HO-3 candidate's results were read, none was used for
+  tuning, and no data holder was contacted.

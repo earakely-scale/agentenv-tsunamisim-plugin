@@ -2202,6 +2202,86 @@
    "licence": "our own file (python -m tsunamisim_v3.gates)",
    "redistributable": true,
    "retrieved": "2026-12-24"
+  },
+  {
+   "path": "data/v3/tuning/seen_aomori2025.json",
+   "sha256": "ebc432fd2bafe98e3516fab8c48335d3d78c11a5b14ad176c72d8564329e7d47",
+   "bytes": 4178,
+   "description": "SEEN tuning data (was HO-2's held-out test; failed run 0 on 2026-12-24): the off-Aomori 2025 Cabinet Office survey's statistics, extracted from the pinned table by python -m tsunamisim_v3.seen --build. Tuning and diagnostics only, never a clean test.",
+   "source_url": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040419213&fileKind=0",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; numeric data and simple tables are outside copyright. Attribution: 内閣府（防災担当）「青森県東方沖を震源とする地震に関する住民調査」(e-Stat 00100308). Edited (selected items extracted by src/tsunamisim_v3/seen.py).",
+   "redistributable": true,
+   "retrieved": "2026-12-24"
+  },
+  {
+   "path": "data/v3/tuning/seen_kamchatka_cao2025.json",
+   "sha256": "021319826cbc78a67bd41fa0b0f5245faed9526887bcc4d558d8f582ca8f2c1e",
+   "bytes": 4179,
+   "description": "SEEN tuning data (was HO-1's held-out test; failed run 0 on 2026-12-23): the Kamchatka 2025 Cabinet Office survey's statistics, extracted from the pinned table and HO-1's file by python -m tsunamisim_v3.seen --build. Tuning and diagnostics only, never a clean test.",
+   "source_url": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040371420&fileKind=0",
+   "licence": "e-Stat terms of use (https://www.e-stat.go.jp/terms-of-use): Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0; numeric data and simple tables are outside copyright. Attribution: 内閣府（防災担当）「カムチャツカ半島付近の地震に伴う津波に関する住民調査」. Edited (selected items extracted by src/tsunamisim_v3/seen.py).",
+   "redistributable": true,
+   "retrieved": "2026-12-24"
+  },
+  {
+   "path": "data/v3/scenarios/seen_aomori2025.json",
+   "sha256": "a990501985f35db4ef7563b3b58fee7be137e5496efaf03cbbc94b8f201260b6",
+   "bytes": 2315,
+   "description": "tuning scenario of the seen off-Aomori 2025 survey: a relabelled copy of HO-2's scenario with the zone group of candidate C5",
+   "source_url": "see file",
+   "licence": "our own file; JMA product times are facts",
+   "redistributable": true,
+   "retrieved": "2026-12-24"
+  },
+  {
+   "path": "data/v3/scenarios/seen_kamchatka_cao2025.json",
+   "sha256": "d5cff9d5e1f5d88789e891204093a7c3299edc66a84f29b932eb2f8c3c95f2bc",
+   "bytes": 3857,
+   "description": "tuning scenario of the seen Kamchatka 2025 survey: HO-1's zones with Sanriku's zone mix and a census car shift per prefecture [A], and the zone groups of candidate C5",
+   "source_url": "see file",
+   "licence": "our own file; JMA product times are facts; census shares from data/v3/sources/m2/census2020_t18.xlsx",
+   "redistributable": true,
+   "retrieved": "2026-12-24"
+  },
+  {
+   "path": "data/v3/v3b2_loso.json",
+   "sha256": "e443231369cf385f0c636bdea957ad5aecea3ebbf15068fb02d0a1038d0d49e6",
+   "bytes": 61992,
+   "description": "v3b-2 candidates: leave-one-survey-out predictions, scores, comparisons and pass probabilities (python -m tsunamisim_v3.loso --summarise; docs/v3/behaviour.md, 'After HO-2')",
+   "source_url": "generated",
+   "licence": "our own file",
+   "redistributable": true,
+   "retrieved": "2026-12-24"
+  },
+  {
+   "path": "data/v3/v3b2_loso_r02.json",
+   "sha256": "3dea2fe7ff52823aa62a25ffcb0356ee80b99dd6e12d66d2a8ee270e9e292be6",
+   "bytes": 22344,
+   "description": "v3b-2 sensitivity: C1 with the order / warning-only cue ratio fixed at 0.2 (python -m tsunamisim_v3.loso --summarise --tag r02)",
+   "source_url": "generated",
+   "licence": "our own file",
+   "redistributable": true,
+   "retrieved": "2026-12-24"
+  },
+  {
+   "path": "data/v3/v3b2_loso_r05.json",
+   "sha256": "f93a148b5f9ddd65b75dd5d8f2364c1493fb33aced122f4d8f3328b7617c1a08",
+   "bytes": 22335,
+   "description": "v3b-2 sensitivity: C1 with the order / warning-only cue ratio fixed at 0.5 (python -m tsunamisim_v3.loso --summarise --tag r05)",
+   "source_url": "generated",
+   "licence": "our own file",
+   "redistributable": true,
+   "retrieved": "2026-12-24"
+  },
+  {
+   "path": "data/v3/ho3_design.json",
+   "sha256": "e3d808c88cfc546faad86b4df6fbe3fb48fab9dc831f1dd522622a47512786f7",
+   "bytes": 27092,
+   "description": "HO-3 DRAFT (not frozen): v3b-1's S1 to S4 by timeline and prefecture under the draft zone rule, with V1-zone covariates as a sensitivity (python -m tsunamisim_v3.ho3 --design; docs/v3/ho3.md)",
+   "source_url": "generated",
+   "licence": "our own file",
+   "redistributable": true,
+   "retrieved": "2026-12-24"
   }
  ],
  "raw_sources": [
