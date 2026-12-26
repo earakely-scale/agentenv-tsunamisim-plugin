@@ -11,11 +11,16 @@ data; noise counts and a P-band pulse):
 - the station list: every station in the file's order, a band without a record as no data;
 - the texts the agent sees (tool descriptions, prompt paragraph, outputs and errors) hold none of the words that say
   how the data were made; dates are moved and the agent's times moved back;
+- the shown clock (v3-desk-2, v3-present-2): every seismic time is the files' plus the episode's origin offset,
+  traces cropped to whole 10 minutes of the shown clock; the seismograms, the alarm's origin and the solutions
+  agree; no shown sample or release comes after the shown now; nothing shown sits on the files' grid; replays are
+  exact;
 - V1's call_tool and Session.charge are unchanged for every existing tool. No network, no ObsPy needed."""
 
 from __future__ import annotations
 
 import json
+import math
 import re
 
 import numpy as np
@@ -26,6 +31,7 @@ from fixtures.common import session
 from tsunamisim_core import data as D
 from tsunamisim_core.prompt import DESK_COSTS_S, PROMPT_VERSIONS, system_prompt
 from tsunamisim_core.tools import call_tool
+from tsunamisim_v2 import present as P2
 from tsunamisim_v3 import present as P3
 from tsunamisim_v3.seismic import desk as DK
 from tsunamisim_v3.seismic import realnoise as RN
@@ -85,9 +91,10 @@ def world(tmp_path):
     d = tmp_path / "seismic"
     make_folder(d, s.origin)
     fake = FakeWphase()
-    desk = DK.SeismicDesk(d, s.origin, RELEASE, KEY, wphase_run=fake)
+    desk = DK.SeismicDesk(d, s.origin, RELEASE, KEY, wphase_run=FakeWphase())          # the files' clock
+    shown = DK.SeismicDesk(d, s.origin, RELEASE, KEY, shift_s=P2.origin_offset_s(s.event_id), wphase_run=fake)
     # the fixture event is dated 2099: the anchored presentation puts it on a 2027 day
-    return s, desk, P3.Presenter(s, desk, anchor="2027-06-15"), fake, d
+    return s, desk, P3.Presenter(s, shown, anchor="2027-06-15"), fake, d
 
 
 def test_reader_matches_the_hub_format(world):
@@ -162,11 +169,12 @@ def test_tools_refuse_without_the_callers_hypocentre_and_charge_nothing(world, n
         out, internal = p.call(s, name, args)
         assert internal == name and "error" in out and "hypocentre" in out["error"] or "lat" in out["error"]
         assert name in out["error"] or "must be" in out["error"]
-    assert s.now == t0 and not fake.calls and desk.n_wphase == 0
+    assert s.now == t0 and not fake.calls and p.desk.n_wphase == 0 and desk.n_wphase == 0
 
 
 def test_wphase_charges_the_runs_own_time_under_the_key(world):
-    s, desk, p, fake, _d = world
+    s, _desk, p, fake, _d = world
+    desk = p.desk
     s.now = s.origin + 900.0
     args = {"lat": 40.0, "lon": 150.0, "depth_km": 20.0, "origin_utc": p.text(D.epoch_to_iso(s.origin))}
     times = []
@@ -203,14 +211,15 @@ def test_fixed_costs_and_the_record(world):
 
 
 def test_dates_are_moved_and_the_agents_times_moved_back(world):
-    s, desk, p, _f, _d = world
+    s, _desk, p, _f, _d = world
     s.now = s.origin + 400.0
     shown_from = p.text(D.epoch_to_iso(s.origin + 200.0))
     assert shown_from.startswith(("2027", "2028"))
     out, _ = p.call(s, "pick_p", {"station": "IU.AAA", "search_from_utc": shown_from,
                                   "search_to_utc": p.text(D.epoch_to_iso(s.origin + 400.0))})
-    want = desk.pick_p(s.now, {"station": "IU.AAA", "search_from_utc": D.epoch_to_iso(s.origin + 200.0),
-                               "search_to_utc": D.epoch_to_iso(s.origin + 400.0)})
+    want = p.desk.pick_p(s.now + p.origin_offset_s, {"station": "IU.AAA",
+                                                     "search_from_utc": D.epoch_to_iso(s.origin + 200.0),
+                                                     "search_to_utc": D.epoch_to_iso(s.origin + 400.0)})
     assert out["pick"]["onset_utc"] == p.text(want["pick"]["onset_utc"])
     assert out["pick"]["onset_utc"].startswith(("2027", "2028"))
 
@@ -283,12 +292,165 @@ def test_open_desk_reads_only_the_release_and_keys_per_episode(tmp_path):
     make_folder(d, s.origin)
     f = tmp_path / "fields.json"
     f.write_text(json.dumps({"episode_id": s.event_id, "release": RELEASE, "switch_s": 1234, "day": "2020-01-01"}))
-    desk = DK.open_desk(d, f, s.origin, b"s" * 16, s.event_id, wphase_run=FakeWphase())
+    off = P2.origin_offset_s(s.event_id)
+    desk = DK.open_desk(d, f, s.origin, b"s" * 16, s.event_id, shift_s=off, wphase_run=FakeWphase())
     assert desk._key == DK.session_key(b"s" * 16, s.event_id) != DK.session_key(b"s" * 16, "other")
     with pytest.raises(ValueError, match="another episode"):
-        DK.open_desk(d, f, s.origin, b"s" * 16, "other")
+        DK.open_desk(d, f, s.origin, b"s" * 16, "other", shift_s=off)
+    with pytest.raises(ValueError, match="origin offset"):
+        P3.Presenter(s, DK.open_desk(d, f, s.origin, b"s" * 16, s.event_id, shift_s=(off + 1) % 60),
+                     anchor="2027-06-15")
     with pytest.raises(ValueError, match="at least 16 bytes"):
         DK.session_key(b"short", s.event_id)
     p = P3.Presenter(s, desk, anchor="2027-06-15")
     names = [t["function"]["name"] for t in p.tool_specs()]
     assert names == list(P3.TOOL_ORDER) and names[-7:-1] == list(DK.TOOLS)
+
+
+# ---------------------------------------------------------------- the shown clock (v3-desk-2, v3-present-2)
+
+def _mod(t: float, m: float) -> float:
+    r = math.fmod(t, m)
+    return min(r, m - r)
+
+
+@pytest.mark.parametrize("off", [0, 1, 19, 59])
+def test_shown_clock_is_the_files_plus_the_offset_on_whole_ten_minutes(tmp_path, off):
+    s = session()
+    d = tmp_path / "seismic"
+    make_folder(d, s.origin)
+    base = DK.SeismicDesk(d, s.origin, RELEASE, KEY)
+    desk = DK.SeismicDesk(d, s.origin, RELEASE, KEY, shift_s=off)
+    assert set(desk.traces) == set(base.traces)
+    for key, tr in desk.traces.items():
+        b = base.traces[key]
+        assert _mod(tr.t0, 600.0) < 1e-6 and _mod(tr.t0 + tr.dt * tr.x.size, 600.0) < 1e-6
+        assert _mod(tr.t0, tr.dt) < 1e-6                     # whole seconds (0.2 s): the samples' grid is kept
+        k0 = round((tr.t0 - off - b.t0) / b.dt)              # shown sample i is the files' sample at shown time - off
+        np.testing.assert_array_equal(tr.x, b.x[k0:k0 + tr.x.size])
+        np.testing.assert_allclose(tr.rel, b.rel[k0:k0 + tr.x.size] + off, rtol=0, atol=1e-6)
+        assert (b.x.size - tr.x.size) * b.dt == pytest.approx(600.0 if off else 0.0)
+    with pytest.raises(ValueError, match="whole seconds"):
+        DK.SeismicDesk(d, s.origin, RELEASE, KEY, shift_s=1.5)
+
+
+def test_every_output_moves_by_the_offset(tmp_path):
+    s = session()
+    d = tmp_path / "seismic"
+    make_folder(d, s.origin)
+    base = DK.SeismicDesk(d, s.origin, RELEASE, KEY, wphase_run=FakeWphase())
+    fake = FakeWphase()
+    desk = DK.SeismicDesk(d, s.origin, RELEASE, KEY, shift_s=37, wphase_run=fake)
+    t = s.origin + 400.0                                              # the session's (internal) time
+    win = (s.origin + 200.0, s.origin + 400.0)
+
+    def iso(x):
+        return D.epoch_to_iso(x)
+
+    a, _ = base.call("pick_p", t, {"station": "IU.AAA", "search_from_utc": iso(win[0]), "search_to_utc": iso(win[1])})
+    b, _ = desk.call("pick_p", t, {"station": "IU.AAA", "search_from_utc": iso(win[0] + 37),
+                                   "search_to_utc": iso(win[1] + 37)})
+    assert a["now_utc"] == b["now_utc"] == DK.iso_ms(t)             # the session's time, for the presenter's clock
+    for k in ("onset_utc", "trigger_utc"):
+        assert D.iso_to_epoch(b["pick"][k]) - D.iso_to_epoch(a["pick"][k]) == pytest.approx(37.0, abs=0.21)
+    ga, _ = base.call("get_seismogram", t, {"station": "II.BBB", "band": "p", "minutes": 2})
+    gb, _ = desk.call("get_seismogram", t, {"station": "II.BBB", "band": "p", "minutes": 2})
+    for k in ("start_utc", "last_sample_utc"):
+        assert D.iso_to_epoch(gb[k]) - D.iso_to_epoch(ga[k]) == pytest.approx(37.0, abs=1e-3)
+    la, _ = base.call("list_seismic_stations", t, {})
+    lb, _ = desk.call("list_seismic_stations", t, {})
+    for ra, rb in zip(la["stations"], lb["stations"], strict=True):
+        for band in DK.BANDS:
+            if ra["bands"][band].get("data"):
+                assert (D.iso_to_epoch(rb["bands"][band]["last_sample_utc"])
+                        - D.iso_to_epoch(ra["bands"][band]["last_sample_utc"])) == pytest.approx(37.0, abs=1e-3)
+    desk.call("wphase", t + 500.0, {"lat": 40.0, "lon": 150.0, "depth_km": 20.0, "origin_utc": iso(s.origin + 37)})
+    recs, hyp, t_rel = fake.calls[0]
+    assert t_rel == pytest.approx(t + 537.0) and hyp["time"] == pytest.approx(s.origin + 37)
+    assert all(_mod(r.t0, 600.0) < 1e-6 for r in recs)
+
+
+def _shown_epoch(p, iso: str) -> float:
+    """A shown time back on the internal date (whole days), still on the shown clock."""
+    return D.iso_to_epoch(iso) - 86400.0 * p.offset_days
+
+
+def test_seismograms_alarm_and_clock_agree_and_nothing_comes_after_the_shown_now(world):
+    s, _desk, p, _f, _d = world
+    off = p.origin_offset_s
+    assert off == P2.origin_offset_s(s.event_id) and p.desk.shift_s == off
+    sit, _ = p.call(s, "get_situation", {})
+    alarm = _shown_epoch(p, sit["alarm_origin_utc"])
+    assert alarm == s.origin + off == p.origin
+    # the pulse leaves the internal origin 300 s before it reaches IU.AAA: shown, 300 s after the alarm's origin
+    s.now = s.origin + 600.0
+    out, _ = p.call(s, "pick_p", {"station": "IU.AAA", "search_from_utc": p.text(D.epoch_to_iso(alarm + 200.0)),
+                                  "search_to_utc": p.text(D.epoch_to_iso(alarm + 400.0))})
+    assert _shown_epoch(p, out["pick"]["onset_utc"]) - alarm == pytest.approx(300.0, abs=5.0)
+    # solutions keep their V2 rules on the same displayed origin
+    for row in p.display:
+        if row["rule"] == "jitter":
+            assert abs(row["origin_epoch"] - p.origin) <= P2.JITTER_EARLY_S[1] + 1e-6
+    # no shown sample or release after the shown now, at many times
+    for dt_s in (-200.0, 30.0, 95.0, 301.0, 1000.0, 3000.0):
+        s.now = s.origin + dt_s
+        lst, _ = p.call(s, "list_seismic_stations", {})
+        now = _shown_epoch(p, lst["now_utc"])
+        assert now >= s.now + off
+        for r in lst["stations"]:
+            for band in DK.BANDS:
+                last = r["bands"][band].get("last_sample_utc")
+                if last:
+                    assert _shown_epoch(p, last) <= now
+        for sid in ("IU.AAA", "II.BBB"):
+            g, _ = p.call(s, "get_seismogram", {"station": sid, "band": "p", "minutes": 60})
+            if g.get("last_sample_utc"):
+                assert _shown_epoch(p, g["last_sample_utc"]) <= _shown_epoch(p, g["now_utc"])
+
+
+def test_no_shown_time_sits_on_the_files_grid(world):
+    s, _desk, p, _f, _d = world
+    off = p.origin_offset_s
+    assert off % 600 != 0                                    # the fixture's offset is not 0: the test can see a leak
+    starts, ends = [], []
+    for sid in ("IU.AAA", "II.BBB"):
+        for band in DK.BANDS:
+            s.now = s.origin + 60.0                          # the traces' shown start, a few hundred samples ago
+            g, _ = p.call(s, "get_seismogram", {"station": sid, "band": band, "minutes": 60})
+            assert "samples" in g and 0 < len(g["samples"]) <= DK.MAX_POINTS           # raw: start_utc is the first
+            starts.append(_shown_epoch(p, g["start_utc"]))
+    s.now = s.origin + 86400.0                               # every sample released: the traces' shown end
+    lst, _ = p.call(s, "list_seismic_stations", {})
+    for r in lst["stations"]:
+        for band, dt in DK.BANDS.items():
+            if r["bands"][band].get("data"):
+                ends.append(_shown_epoch(p, r["bands"][band]["last_sample_utc"]) + dt)
+    assert len(starts) == len(ends) == 4
+    for t in starts + ends:
+        assert _mod(t, 600.0) < 1e-3                         # whole 10 minutes of the shown clock
+        assert _mod(t - off, 600.0) > 1.0                    # not the files' grid moved by the offset
+
+
+def test_replays_are_exact(tmp_path):
+    def play(root):
+        s = session()
+        d = root / "seismic"
+        make_folder(d, s.origin)
+        desk = DK.SeismicDesk(d, s.origin, RELEASE, KEY, shift_s=P2.origin_offset_s(s.event_id),
+                              wphase_run=FakeWphase())
+        p = P3.Presenter(s, desk, anchor="2027-06-15")
+        outs = []
+        for t, name, args in ((60.0, "list_seismic_stations", {}),
+                              (120.0, "get_seismogram", {"station": "IU.AAA", "band": "p", "minutes": 5}),
+                              (600.0, "pick_p", {"station": "IU.AAA",
+                                                 "search_from_utc": p.text(D.epoch_to_iso(p.origin + 200.0)),
+                                                 "search_to_utc": p.text(D.epoch_to_iso(p.origin + 400.0))}),
+                              (900.0, "get_situation", {})):
+            s.now = max(s.now, s.origin + t)
+            outs.append(p.call(s, name, args)[0])
+        return outs, p.record()
+
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    a, b = play(tmp_path / "a"), play(tmp_path / "b")
+    assert json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)

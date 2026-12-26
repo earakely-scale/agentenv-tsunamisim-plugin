@@ -59,7 +59,7 @@ The versions that define an episode, as recorded in the logs and season files:
 | Session, tools, products, cost | `tsunamisim_core.scoring.SCORING_VERSION` | `v1c-1` |
 | Real-event truth | `tsunamisim_core.truth.TRUTH_VERSION` | `v1b-2` |
 | Prompts | `tsunamisim_core.prompt.PROMPT_VERSIONS` | `{"v1": "p5", "v2t1": "p6-v2t1"}` |
-| Presentation | `tsunamisim_v2.present.PRESENT_VERSION` | `v2-present-3` |
+| Presentation | `tsunamisim_v2.present.PRESENT_VERSION` | `v2-present-4` |
 | Season generator | `scripts/v2_generate_season.py` `GENERATOR_VERSION` | `v2-season-8` |
 | Tier-1 truth | `tsunamisim_v2.oracle.TRUTH_VERSION` (in each `truth.json`) | `v2-tier1-1` |
 | Oracle | the tables' `meta.oracle_version` | `v2-oracle-0.8` |
@@ -190,8 +190,8 @@ products and cost).
 - **Ids.** The episode id and its ComCat-style id never reach the agent; the log counts any removal (`n_scrubbed`,
   0 unless a data file leaks one).
 - **The first page** is the centre's automatic seismic alarm: an origin time and no location.
-- **Origin time.** The agent sees the alarm's origin `origin_offset_s` (3-57 s) after the internal whole-minute
-  origin. Each solution carries that origin plus its own jitter (`solution_jitter_s`: 1-10 s for early or unreviewed
+- **Origin time.** The agent sees the alarm's origin `origin_offset_s` (0-59 whole seconds; 3-57 before
+  v2-present-4) after the internal whole-minute origin. Each solution carries that origin plus its own jitter (`solution_jitter_s`: 1-10 s for early or unreviewed
   solutions, 0.1-2 s for later reviewed ones). Every ETA moves with the origin, so travel times are the engine's.
 - **Clock.** Each page shows 3-40 s after the internal wake-up, and each time shown during a page adds 0-8 s, so
   requests do not take exact 30, 60 or 120 s. Displayed times never go back and never come before the internal time.

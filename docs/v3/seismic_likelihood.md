@@ -1265,9 +1265,11 @@ here; if C11 B is, the P band's sentence becomes "to about 0.2 Hz".)
 > with the same Green's functions, noise model and model-error laws the generator used, including an earthquake-wide
 > amplitude and timing error shared by all stations (calibrated on 22 real earthquakes). Because the synthetic
 > seismograms come from one 1-D Earth model and the scenarios are a finite catalogue, the reference typically
-> identifies the scenario 3 to 4 minutes after the origin: by 2 minutes in about one episode in ten, by 3 minutes
-> in about four in five, and by 4 minutes in every episode, after which its warning decisions are settled (measured
-> on 500 Kuril–Kamchatka episodes drawn over the catalogue, both bands). Real duty scientists cannot be this
+> identifies the scenario 3 to 4 minutes after the origin, after which its warning decisions are settled. Off
+> Kuril–Kamchatka it had done so by 2 minutes in about one episode in twenty, by 3 minutes in about seven in ten and
+> by 4 minutes in all but one of 500; the zones differ (Cascadia: by 2 minutes in about two in three; Peru–Chile,
+> with the fewest stations: by 4 minutes in about three in five, by 6 in all; measured on both bands, 500
+> Kuril–Kamchatka episodes and 62 in each other zone). Real duty scientists cannot be this
 > certain, partly because the real Earth differs from any model; regional correlated errors (planned for V3.1)
 > would make the desk less decisive. The W band's synthetic is low-passed at 10 mHz (zero phase), where the 1-D
 > model is reliable; the P band's is not low-passed, and above about 0.2 Hz its waveforms match real records
@@ -1386,6 +1388,220 @@ What these rates show:
   five season tables fails a correct oracle about 3 % of the time, as this desk's tables do, the seven tables fail
   one about 18 % of the time together. The V2 stream is measuring its own rates, and also puts forward one table
   pooling its five seasons.
+
+## Phase 5 results and the integration (2026-12-26)
+
+### Phase 5: G6, G7, G8 and the other four zones (m3-3, the rule and seeds fixed above)
+
+- **G6 passes under the rule, both tables** (500 truths, truth seed 12, site-term seed 1212, 144-station set, the
+  73 real days, C9 B). Minutes 2–3 pooled: every judged decile within its bar; the largest gap +0.120 in decile
+  0.4–0.5 against a bar of 0.224 (3 se_c). Minutes 4–720 pooled: every judged decile
+  within; the largest gap +0.044 in decile 0.3–0.4 against 0.060. The truth was never pruned. For the record only:
+  V2's old rule (every decile within ±0.03) would fail at deciles 0.3–0.4 (+0.044) and 0.8–0.9 (+0.030).
+- **The rule's null on these posteriors** (2,000 replicates; it reads the posteriors, never the outcomes): design C
+  fails a correct oracle 5.7 % of the time (minutes 2–3: 3.2 %, 4+: 2.9 %); amp10 1.00; w² at 2–3 0.050; MAP at 2–3
+  1.00; design A 6.6 %.
+- **G7 passes:** max |p₅₀ − p₁₅₀| = 2.2e-16 over 500 episodes × 46 zones × 3 thresholds × 16 minutes; 0 level
+  changes in 368,000 zone-minutes; the truth kept in all 500 at both pruning levels.
+- **Spread** (rows within 50 nats): more than one row at 2 / 3 / 4 minutes in 464 / 135 / 1 of 500 (phase 4: 452 /
+  110 / 0).
+- **G8, cost** (G6's runs, 56 processes on a 64-vCPU box, both bands, every stage to 720 minutes, prune 50): mean
+  269 s per episode (median 230, 90 % 535, max 672).
+
+**The other four zones** (62 truths each, truth seed 21, both bands, prune 50; more than one row within 50 nats):
+
+| zone | stations | 2 min | 3 min | 4 min | 5 min | 6 min | oracle s, mean (median, 90 %, max) |
+|---|---|---|---|---|---|---|---|
+| Kuril–Kamchatka (G6, 500) | 85 | 92.8 % | 27.0 % | 0.2 % | 0 | 0 | 269 (230, 535, 672) |
+| Japan Trench | 91 | 85.5 % | 1.6 % | 0 | 0 | 0 | 154 |
+| Peru–Chile | 34 | 100 % | 63 % | 39 % | 14.5 % | 0 | 281 (q90 575) |
+| Aleutians | 70 | 95.2 % | 35.5 % | 0 | 0 | 0 | 350 (332, 513, 573) |
+| Cascadia | 78 | 35.5 % | 0 | 0 | 0 | 0 | 215 (167, 380, 411) |
+
+The truth was kept in every episode of every zone. Peru–Chile, with the fewest stations at 5–90° (34), stays
+undecided longest; Cascadia settles soonest.
+
+### World 3: the hidden switch and the continuous P band (decided 2026-12-26: 2a B, 2b A)
+
+Two leaks the release review found (the origin from the noise and from the P band's window) are closed in
+`seismic.world` (`v3seis-world-3`, config `seis-config-3`, P window store `seis-pwindow-4`, generator `v3-season-2`):
+
+- **The switch.** Each station's record is its real record until a switch D before the origin, D uniform over the
+  whole seconds of [600, 3600] (10–60 minutes), one D per episode for every channel, kept in the hidden fields only.
+  From the switch on the noise is the AR model fitted (Burg) on the real record's last `FIT_S` = 3,600 s before the
+  switch, continued from those samples. The likelihood conditions from the same switch with the same fit (`lik`'s
+  `k_switch`), so the generator and the oracle use one law.
+- **The P band is continuous** from the record's start to its end, as the W band is. The synthetic's window ends
+  with a 60 s taper (`config.P_END_TAPER_S`), and the P responses run 0–2,000 s after their first sample
+  (`P_RESP_S`) with a 120 s cosine taper and 20 s of zeros at the end (`RESP_TAPER_S`, `RESP_ZERO_S`); the
+  likelihood guards the zero tail (`_zero_tail`).
+- **The shown record.** Both bands start at the last whole 10 minutes of the data clock at or before
+  origin − D − 3,600 s (so the noise fit's whole window is shown, and the start places the origin only within D's
+  50 minutes) and end at the last whole 10 minutes within origin + 7,200 s. The rule is the same for every band,
+  station and zone; the end places the origin within 10 minutes, which the alarm's origin time already gives more
+  sharply. The origin itself stays on V2's whole minute (item 8: not changed here).
+- **The release schedule** (each stream's packet span, delay and phase, measured from the origin) moved to the
+  hidden fields (`release`; world 2). The published `seismic/` folder holds the records, the station list and each
+  channel's response only.
+
+### World 4: the P responses were 620.8 s late in world 3 (found and fixed 2026-12-26)
+
+**What happened.** `build_responses` caps a response's window at its Green's functions' length (the P store's
+`n_t` = 6,896 samples of 0.2 s); `responses_cached` then took the *last* samples of the requested window
+(lo = 10,000 − shape), so every P response began 3,104 samples = 620.8 s after its true first sample. The W store's
+Green's functions are long enough (≥ 7,200 samples), so the W band was not affected. The generator and the oracle
+read the same responses, so the joined oracle stayed exact for the world it simulated, but that world was wrong: in
+world 3's pilot (200 episodes) the P band had no station with signal at minutes 2–5, and more than one row was left
+at 4 minutes in 150 of 200 episodes.
+
+**The fix** (`v3seis-world-4`, P responses cached as `pz3`, generator `v3-season-3`): a response shorter than the
+window is padded with zeros to the window's end; `responses_cached` refuses a negative start. A test
+(`test_cached_responses_past_the_store_end_are_padded_not_shifted`) fails on the old code. On world 4's episodes the
+P band's first response sample equals the W band's at every station (249 station-episodes, difference 0.0 s; world
+3: +620.8 s), and 3 stations carry P signal at 2 minutes, 6 at 3 minutes.
+
+### World 4 pilot: decisiveness, cost and the short G6-style check (m2r3p episodes 1700–1899, fresh)
+
+Built with the generator as a final season would be (`v3_season.py rebuild --seismic`, world 4, 200 episodes in
+145 s at 32 processes); the posterior is the episode's own `SeismicTerm` alone (`scripts/v3_seis_g6_world.py`: no
+ComCat, no gauges), staged at G6's minutes with pruning at 50 nats. The outcomes are the catalogue rows'
+source-only coastal outcomes computed as the bench's were (`catalogue.outcomes`, site factors on, no site term);
+V2's zone-integrated catalogue stores none in its rows.
+
+- **Decisiveness** (more than one row within 50 nats; ESS > 1.05 in brackets): 190 (190) of 200 at 2 minutes,
+  62 (61) at 3, 0 from 4. The truth was never pruned. Phase 5's bench (500 episodes): 464 / 135 / 1.
+- **Cost**, seismic term alone, every stage to 720 minutes, one core per episode at 32 processes: mean 145 s
+  (median 103, 90 % 269, max 434); building the term 6.0 s; the stages at 2, 3 and 4 minutes 19, 68 and 52 s on
+  average. The joined oracle adds the V2 oracle's own cost and skips the seismic term once one row is left.
+- **The short G6-style check passes** under G6's rule, design C, site-term seed 1212 (358,800 pairs): minutes 2–3
+  pooled, every judged decile within its bar (deciles 0.4–0.5 and 0.6–0.9 hold fewer than 200 pairs and are not
+  judged); minutes 4–720 pooled, every decile within its bar (largest |gap| 0.020). The truth row alone passes too.
+- **The rule's null on these posteriors** (2,000 replicates): design C fails a correct oracle 6.65 % of the time
+  (minutes 2–3: 2.2 %, 4+: 4.65 %), against 5.7 % on phase 5's 500 episodes; amp10 0.985, w² at 2–3 0.066, MAP at
+  2–3 1.00. At 200 episodes the later table's deciles are thinner, so its false-failure rate is higher.
+- **The joined label** (the V2 oracle with the seismic term, `v3_season.py label`, 20 episodes at 20 processes):
+  {LABEL}
+- **The brute-force check on a world-4 episode** (`v3_seis_join_check.py`, episode 1700, 200 rows, the dense check
+  on 4 rows): {JOIN}
+
+### The session wrapper: world `v3s1`
+
+- **`seismic/desk.py`** (`v3-desk-2`; the shown clock below): the six desk tools over an episode's `seismic/` folder (`list_seismic_stations`,
+  `get_seismogram`, `predicted_arrivals`, `pick_p`, `mwp`, `wphase`). A sample is served, picked, integrated or
+  inverted only once its stream's release schedule (`world.stream_release`, read from the hidden fields' `release`)
+  says it has arrived. `predicted_arrivals`, `mwp` and `wphase` use only the hypocentre (and for `wphase` the origin
+  time) the player gives; a call without them is refused. Fixed request times (`COSTS_S`: 0, 30, 10, 10 and 30 s);
+  a `wphase` run takes `tools.wphase.processing_time_s(key, n)` of desk time, under a per-session key
+  (`session_key`: HMAC-SHA256 of an operator secret and the episode id). `open_desk` reads only `release` from the
+  hidden fields and checks the episode id.
+- **`present.py`** (`v3-present-2`; the shown clock below): V2's presenter plus the desk; the desk's tools come before `stand_by`, their
+  texts are `seismic.tools.TOOL_DESCRIPTIONS`; dates the player sees and gives are moved as V2 moves dates, to the
+  millisecond. `tools.call_tool` takes extra tools and charges the time a tool reports (`_cost_s`), so a desk call
+  goes through V1's session like every other request.
+- **Prompt `p7-v3s1`**: p6-v2t1 with one paragraph on the desk, before the forecast's (the text is in
+  `prompt.system_prompt_v3s1`; `DESK_COSTS_S` must equal `desk.COSTS_S`, which a test checks).
+- **`stations.json`** band entries now publish the channel's response (poles, zeros, transfer, sensitivity
+  frequency, polarity), which `mwp` and `wphase` need: a format change for the hub's builders (`docs/hub.md`).
+- **`run_episode.py --world v3s1`** needs `--seismic-fields DIR` and `--desk-secret-file`; `wphase` also needs a
+  Green's function database (`--wphase-gf`) and a ga-wphase install (`--wphase-python`).
+- Tests: `tests/test_v3_seis_desk.py` (23).
+
+### The shown clock: every seismic time moved by the origin offset (B2, 2026-12-26)
+
+V2 shows the seismic alarm's origin `origin_offset_s` after the internal whole-minute origin, and moves every
+solution and ETA with it. Until `v3-desk-2` the seismograms kept internal times, so the alarm's origin rounded down to
+the minute was the seismograms' own origin, to the second. Now every seismic time the player sees is on the **shown
+clock**: the files' times plus `origin_offset_s`, with dates moved by `offset_days` as every displayed date is.
+
+- **The offset** is drawn over the whole minute, 0–59 whole seconds (`v2-present-4`, was 3–57), so the shown origin
+  falls on a whole minute as often as a real one. Nothing in the V2 path used the 3–57 range: the first page comes
+  180 s after the internal origin, so it follows the alarm's origin for any offset below 180 s. No extra error is
+  added to the alarm: its origin is the true origin on the shown clock, as V2's alarm was by design.
+- **The desk** (`v3-desk-2`, `SeismicDesk(shift_s=...)`, whole seconds): trace start and end times, each sample's
+  release time, picks, predicted arrivals, `now_utc`, the station list's first and last samples, and `wphase`'s
+  origin, hypocentre time and windows are all on the shown clock; the times a player passes in are read on the same
+  clock. `open_desk` takes `shift_s`; `run_episode.py` passes `present.origin_offset_s(episode id)`, and the presenter
+  refuses a desk whose `shift_s` differs from its own offset.
+- **No boundary on the files' grid.** The files start and end on whole 10 minutes of the internal clock; moved by the
+  offset, they would sit at `origin_offset_s` past a whole 10 minutes of the shown clock and give the offset away.
+  Each trace is therefore cut after the shift to whole 10 minutes of the shown clock: from the first at or after its
+  moved start to the last at or before its moved end. The cut removes at most 10 minutes at the start (real noise,
+  before the switch; at least 50 minutes of the pre-switch record remain, against the oracle's 60-minute fit) and at
+  most 59 s at the end (more than 109 minutes after the origin, past every response). The release schedule is
+  measured from the origin, so on the shown clock it is measured from the shown origin. The offset is whole seconds,
+  so every sample stays on a whole multiple of its interval (1 s, 0.2 s) on both clocks: the samples' sub-second
+  phase is the same as the files' and says nothing.
+- **The displayed clock moves too** (`v3-present-2`): V2's displayed clock plus `origin_offset_s`. A sample is shown
+  once the session's internal time passes its release; on this clock that is the shown now, so the player reads
+  exactly the seismic data the oracle conditions on, and never a sample stamped after the shown now. Keeping V2's
+  clock and holding each sample until the shown now passed its shown time would have kept up to 59 s of released data
+  from the player that the oracle has.
+- **What the player can still infer.** The alarm's origin minus its whole minute is the offset; that was already so
+  in V2. The offset no longer converts into anything on the seismograms, whose clock has no internal-time anchor. The
+  tsunami data keep internal times (below), so on them the rounded alarm is still the wave's start, as in V2.
+- **Tests** (`tests/test_v3_seis_desk.py`): the shown starts and ends are on whole 10 minutes and never at the
+  offset past one, for offsets 0, 1, 19 and 59; every output moves by the offset (picks within 0.21 s, seismograms,
+  the station list, `wphase`); the alarm, the clock and the seismograms agree (a noise-free P pulse picked within
+  5 s of its travel time after the shown origin; no shown sample after the shown now); replays are exact.
+  `tests/test_v2_present.py` checks the 0–59 range (all 60 values drawn) and the whole-minute rule.
+
+### Disclosures and facts for the release
+
+- **The noise's day/night level.** A station's noise comes from its real record at the drawn second of a real day,
+  whatever the episode's local time of day, so the P band's cultural (day/night) noise level need not match the
+  local time the episode shows.
+- **Whole counts.** The records are int32 counts, as real data are; the likelihood treats them as continuous.
+  Measured on world 4's 200 episodes (noise sd = the AR model's innovation sd, in counts): W band 16,311
+  channel-episodes, 41 below 1 count and 73 below 3 (0.45 %), 1 % quantile 10.6, median 130; P band 16,309, 41 below
+  1 and 203 below 3 (1.24 %), 1 % quantile 2.8, median 48. The unmodelled rounding adds 1/12 count² to the
+  innovation variance: under 0.9 % of it for every channel above 3 counts. Three kinds lie below: records that are
+  flat before the switch (one distinct value; GE.SUMG in 2 of 40 episodes checked; the fit's sd is the floor,
+  1e-30), records that are nearly flat (4–21 distinct values, sd 0.33–0.49 counts; IU.CHTO, IU.KIP, II.XPFO,
+  IU.DAV), and real noisy records whose high-order AR leaves innovations of 2–3 counts (US.BMO's P band, IU.TIXI).
+  In the runs so far the low channels' signal arrived after one row was left, and the truth was never pruned; no
+  guarantee holds for a zone where the posterior stays spread longer. Options are with the coordinator.
+- **Clocks.** The published `seismic/` folders, every other file of a season and the public dataset are in internal
+  time (the generator's and the oracle's: the real date, the whole-minute origin). The player never opens them: the
+  desk's tools show the seismograms on the shown clock (above), and no tool returns a seismic time in internal time.
+  The log keeps `harness.present.origin_offset_s` and `offset_days`, which convert between the two.
+- **The tsunami data stay on whole minutes of the internal clock.** On the shown clock a gauge's or DART's record is
+  `origin_offset_s` older than the seismograms', so the wave can start up to 59 s before the shown origin and reach
+  a gauge up to 59 s before its shown ETA (as in V2, whose ETAs already moved with the origin).
+- **Reproducibility.** The same rows give identical log likelihoods; adding rows to a batch changes 1–7 of 120
+  entries by 1 ulp (≤ 8.4e-9 nats on 1e8) on one CPU type. Across OpenBLAS kernels (`OPENBLAS_CORETYPE` SkylakeX,
+  Haswell, Prescott) 28–96 of 120 entries differ by ≤ 1.1e-7 nats (≤ 4e-15 relative). The joined labels are
+  bit-reproducible on one CPU type only; a mixed spot fleet should pin `OPENBLAS_CORETYPE`.
+- **The calibration rule for the joined gate** is the pooled rule in `docs/v2/oracle.md`, "The gate at 500 episodes
+  per season" (commit 6387a6a1 on `v2-noisefix`), on episodes 500–999. Its tables are the two agreed in phase 5
+  (minutes 2–3 pooled, minutes 4–720 pooled); `v2_season_report.py sbc` (`v2-sbc-3`) tables V2's check minutes
+  5–720 only today, so the joined gate needs the two tables added there before it runs.
+- **Sizes.** World 4's published `seismic/` folder: median 14.6 MB per episode (12.4–17.3; `p.npz` about 12.3 MB, `w.npz`
+  2.9 MB, `stations.json` 0.27 MB with the responses), against 5.6–6.2 MB in world 1, because the P band is now
+  continuous over the whole record (up to 4 h 10 min at 5 samples/s). A whole event folder is about 18.9 MB; the
+  hidden seismic fields 239 KB per episode. At 2,000 episodes a season that is about 29 GB of seismograms, about
+  150 GB for five seasons (the earlier estimate, 60 GB, was world 1's).
+
+### Lines to change in files others keep (phase 5 and the integration)
+
+Line numbers in `origin/v3-start` at `9521c270` (`PLAN.md` and `docs/v2/oracle.md` moved since `205a4969`; the others did not).
+
+- `docs/v3/PLAN.md`, the decisions of 2026-12-26 (lines 420–459; the shown clock is already recorded there): G6 passed the fixed rule on fresh seeds and G7
+  passed (phase 5); the hidden switch and the continuous P band are built (world 3), with the P responses' shift
+  fixed (world 4); the seismic desk is served in sessions (`v3s1`); the published seismograms are about 150 GB for
+  five seasons, not 60.
+- `docs/v3/seismic.md`, section 2 (the bands): the P band is continuous over the record; both bands start on a
+  whole 10 minutes at or before origin − D − 3,600 s and end on the last whole 10 minutes within origin + 2 h; the
+  release schedule is in the hidden fields; `stations.json` carries each channel's response.
+- `docs/v3/seismic_tools.md`, section 10 (lines 1092–1104): the copy of `TOOL_DESCRIPTIONS` predates the session
+  wrapper. Today: `pick_p(station, search_from_utc, search_to_utc, threshold=6)`; `mwp(picks, lat, lon, depth_km)`,
+  with "Distances and the S time come from your hypocentre."; `wphase(lat, lon, depth_km, origin_utc, stations)`,
+  "from your hypocentre and origin time".
+- `docs/v2/oracle.md` and `scripts/v2_season_report.py` (V2 stream): the joined gate's two tables (above); the
+  public statement on the desk (phase 4's draft, updated below).
+- `docs/hub.md`: done here (a band entry lists its response; the clocks).
+- `docs/v2/oracle.md` lines 4529–4533 (`v2-present-3`'s list): "the alarm's origin 3-57 s after the
+  internal one" is 0–59 whole seconds since `v2-present-4`; the seismic desk shows its times on the same displayed
+  origin (`v3-desk-2`). `docs/runner.md` and `docs/CONTRACT-v2.md`: done here.
 
 ## Open problems
 

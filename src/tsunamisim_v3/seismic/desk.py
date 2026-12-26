@@ -19,8 +19,18 @@ Rules (each has a test in tests/test_v3_seis_desk.py):
 - **Station list.** Every station of the desk's fixed set is listed in the file's order whatever the source; a band
   with no record is listed as having no data.
 
-Times the caller sees and gives are UTC ISO strings on the data clock (the samples' own times). The session's
-presenter moves dates as it does for every other tool.
+- **The shown clock** (``shift_s``; v3-desk-2). Every time the desk shows or reads is on the shown clock: the
+  files' (internal) times plus the episode's origin offset (``tsunamisim_v2.present.origin_offset_s``, whole seconds,
+  the alarm's offset after the internal origin), so samples, releases, picks and W-phase times agree with the
+  alarm's origin as the presenter shows it. The shift is whole seconds, so the samples stay on whole seconds (0.2 s
+  in the P band) of the shown clock. Each trace is then cropped to whole 10 minutes of the shown clock (its first
+  whole 10 minutes at or after its first sample, its last at or before its end), so neither end sits on the files'
+  10-minute grid, which would show the offset. With ``shift_s`` 0 and records on whole 10 minutes (the generator's)
+  nothing is cropped. ``call`` takes the session's internal time; it reports it as ``now_utc`` for the presenter
+  to put on its displayed clock, and passes the shown time to the tools. The tool methods themselves take the shown
+  time.
+
+The presenter moves dates by whole days as it does for every other tool; whole days keep the 10-minute grid.
 """
 
 from __future__ import annotations
@@ -43,7 +53,7 @@ from .tools import mwp as MWP
 from .tools import picker as PK
 from .tools import wphase as WP
 
-DESK_VERSION = "v3-desk-1"
+DESK_VERSION = "v3-desk-2"                   # 2: the shown clock (shift_s) and the crop; 1: first
 FORMAT = "tsunamisim-seismic/1"
 BANDS = {"w": 1.0, "p": 0.2}                 # sampling interval (s) per band
 GAP = np.int32(-2_147_483_648)
@@ -53,6 +63,7 @@ TOOLS = ("list_seismic_stations", "get_seismogram", "predicted_arrivals", "pick_
 MAX_POINTS = 600                             # get_seismogram: samples shown as they are up to this many, else bins
 MAX_MINUTES = 60
 DEFAULT_MINUTES = 10
+SHOW_ALIGN_S = 600.0                         # shown traces start and end on whole 10 minutes of the shown clock
 WPHASE_TIMEOUT_S = 1800.0
 
 
@@ -162,15 +173,28 @@ def wp_response(entry: dict) -> WP.Response:
                        transfer=str(r.get("transfer", "LAPLACE (RADIANS/SECOND)")))
 
 
+def crop_to_grid(t0: float, dt: float, n: int, align: float = SHOW_ALIGN_S) -> tuple[int, int, float]:
+    """[i0, i1) and the new first time: the samples t0 + i dt (n of them, the record ending at t0 + n dt) from the
+    first whole ``align`` at or after t0 to the last at or before the end; (0, 0, t0) if none."""
+    eps = 1e-6
+    a = math.ceil(t0 / align - eps) * align
+    b = math.floor((t0 + n * dt) / align + eps) * align
+    i0, i1 = round((a - t0) / dt), round((b - t0) / dt)
+    if i1 <= i0:
+        return 0, 0, t0
+    return i0, min(i1, n), t0 + i0 * dt
+
+
 class SeismicDesk:
     """One episode's seismic desk. ``origin``: the internal origin (epoch), which the release schedule is measured
     from; ``release``: {station: {band: [span_s, delay_s, phase_s]}}; ``session_key``: the private key of the W-phase
-    run times (16 bytes or more). ``wphase_run``: (records, hypocentre, t_release) -> ga-wphase's summary; None runs
+    run times (16 bytes or more); ``shift_s``: the shown clock's offset (whole seconds, 0-599; the presenter's
+    origin offset). ``wphase_run``: (records, hypocentre, t_release) -> ga-wphase's summary; None runs
     ``tools.wphase`` (job files under ``work_dir``, the Green's functions ``gf_h5``, ``python`` the runner's
     interpreter)."""
 
-    def __init__(self, seismic_dir, origin: float, release: dict, session_key: bytes | str, *, wphase_run=None,
-                 gf_h5: str | None = None, python: str | None = None, work_dir: str | None = None):
+    def __init__(self, seismic_dir, origin: float, release: dict, session_key: bytes | str, *, shift_s: int = 0,
+                 wphase_run=None, gf_h5: str | None = None, python: str | None = None, work_dir: str | None = None):
         d = Path(seismic_dir)
         meta = json.loads((d / "stations.json").read_text())
         if meta.get("format") != FORMAT:
@@ -179,6 +203,9 @@ class SeismicDesk:
         if len(key) < 16:
             raise ValueError("session_key must be at least 16 bytes")
         self._key = key
+        if isinstance(shift_s, bool) or not isinstance(shift_s, int) or not 0 <= shift_s < SHOW_ALIGN_S:
+            raise ValueError("shift_s must be whole seconds in [0, 600)")
+        self.shift_s = int(shift_s)
         self.origin = float(origin)
         self.stations = list(meta["stations"])
         self.coords = {s["id"]: (float(s["lat"]), float(s["lon"])) for s in self.stations}
@@ -194,7 +221,11 @@ class SeismicDesk:
                 rel = self.origin + stream_release(span, delay, phase, t)
                 if np.any(np.diff(rel) < 0):
                     raise ValueError(f"{cid}: samples must be released in time order")
-                self.traces[(sid, band)] = Trace(sid, band, cid, float(t0), dt, x, rel, st["bands"][band])
+                i0, i1, t0s = crop_to_grid(float(t0) + self.shift_s, dt, x.size)       # on the shown clock
+                if i1 <= i0:
+                    continue
+                self.traces[(sid, band)] = Trace(sid, band, cid, t0s, dt, x[i0:i1], rel[i0:i1] + self.shift_s,
+                                                 st["bands"][band])
         self.n_wphase = 0
         self._wphase_run = wphase_run
         self._gf, self._python, self._work = gf_h5, python, work_dir
@@ -220,18 +251,22 @@ class SeismicDesk:
     # ------------------------------------------------------------ the tools
 
     def call(self, name: str, now: float, args: dict) -> tuple[dict, float]:
-        """Run one tool at desk time ``now`` (epoch): (its output, the desk time it takes in s). ValueError for a
-        refused call (nothing is charged for it by the session)."""
+        """Run one tool at the session's internal time ``now`` (epoch; the tool sees now + shift_s): (its output,
+        the desk time it takes in s). ValueError for a refused call (nothing is charged for it by the session)."""
         if name not in TOOLS:
             raise ValueError(f"no request named {name!r}")
         if not isinstance(args, dict):
             raise ValueError("arguments must be a JSON object")  # noqa: TRY004 (the session reports ValueError)
+        shown = float(now) + self.shift_s
         if name == WPHASE:
-            out = self.wphase(now, args)
+            out = self.wphase(shown, args)
             cost = WP.processing_time_s(self._key, self.n_wphase)
             self.n_wphase += 1
-            return out, cost
-        return getattr(self, name)(now, args), float(COSTS_S[name])
+        else:
+            out, cost = getattr(self, name)(shown, args), float(COSTS_S[name])
+        if "now_utc" in out:
+            out["now_utc"] = iso_ms(now)                 # the session's time: the presenter shows it on its clock
+        return out, cost
 
     def list_seismic_stations(self, now: float, args: dict) -> dict:
         rows = []
@@ -391,14 +426,17 @@ def session_key(secret: bytes, episode_id: str) -> bytes:
     return hmac.new(secret, f"{DESK_VERSION}|wphase|{episode_id}".encode(), hashlib.sha256).digest()
 
 
-def open_desk(seismic_dir, fields_path, origin: float, secret: bytes, episode_id: str, **wphase) -> SeismicDesk:
+def open_desk(seismic_dir, fields_path, origin: float, secret: bytes, episode_id: str, *, shift_s: int,
+              **wphase) -> SeismicDesk:
     """An episode's desk from its event folder's ``seismic/``, its hidden fields (``<season>/seismic/<id>.json``,
-    of which only the release schedule is read) and the operator's secret. ``wphase``: SeismicDesk's W-phase
-    options (gf_h5, python, work_dir or wphase_run)."""
+    of which only the release schedule is read), the operator's secret and the shown clock's offset (``shift_s``:
+    the presenter's ``origin_offset_s`` for the episode). ``wphase``: SeismicDesk's W-phase options (gf_h5, python,
+    work_dir or wphase_run)."""
     fields = json.loads(Path(fields_path).read_text())
     if fields.get("episode_id") != episode_id:
         raise ValueError(f"{fields_path}: another episode's fields")
-    return SeismicDesk(seismic_dir, origin, fields["release"], session_key(secret, episode_id), **wphase)
+    return SeismicDesk(seismic_dir, origin, fields["release"], session_key(secret, episode_id), shift_s=shift_s,
+                       **wphase)
 
 
 def tool_specs(costs: dict | None = None) -> list[dict]:

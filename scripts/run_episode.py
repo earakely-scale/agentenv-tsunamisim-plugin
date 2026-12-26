@@ -675,15 +675,18 @@ class ModelDriver:
 
 def seismic_desk(a, s: Session):
     """A V3 episode's seismic desk (world v3s1): the event folder's seismic/, the release schedule from the season's
-    hidden fields (--seismic-fields DIR: <season>/seismic) and the W-phase run times' key from the operator's secret
-    (--desk-secret-file, 16 bytes or more, never published); ga-wphase with --wphase-gf and --wphase-python."""
+    hidden fields (--seismic-fields DIR: <season>/seismic), the W-phase run times' key from the operator's secret
+    (--desk-secret-file, 16 bytes or more, never published) and the shown clock (the presenter's origin offset);
+    ga-wphase with --wphase-gf and --wphase-python."""
+    from tsunamisim_v2 import present as P2
     from tsunamisim_v3.seismic import desk as DK
     if not (getattr(a, "seismic_fields", None) and getattr(a, "desk_secret_file", None)):
         raise SystemExit("world v3s1 needs --seismic-fields and --desk-secret-file")
     edir = paths.event_dir(Path(a.data_root), s.event_id) / "seismic"
     secret = Path(a.desk_secret_file).read_bytes().strip()
     return DK.open_desk(edir, Path(a.seismic_fields) / f"{s.event_id}.json", s.origin, secret, s.event_id,
-                        gf_h5=getattr(a, "wphase_gf", None), python=getattr(a, "wphase_python", None))
+                        shift_s=P2.origin_offset_s(s.event_id), gf_h5=getattr(a, "wphase_gf", None),
+                        python=getattr(a, "wphase_python", None))
 
 
 def episode_world(a, event_id: str) -> str:

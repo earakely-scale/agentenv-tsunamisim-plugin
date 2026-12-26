@@ -256,6 +256,14 @@ them back; a gap is NaN. Every key and array is on an allow-list, so a private d
 published by accident. The archives are `seasons/<season>/seismic/seismic-NNNNN.tar`, apart from the event archives,
 so everything else can be downloaded without them. `hub_seasons.py unpack` puts them back if they are there.
 
+**Clocks.** The files are in internal time, as every other file of a season is: the times the generator and the
+oracle use, with the episode's real date and its whole-minute origin. A player never opens them: during play the
+desk serves them through its tools on the shown clock (`tsunamisim_v3.seismic.desk`, `shift_s`), the files' times
+plus the episode's origin offset (`tsunamisim_v2.present.origin_offset_s`, 0-59 whole seconds) with dates moved as
+every displayed date is, each trace cropped to whole 10 minutes of that clock. The public dataset publishes the
+files as they are (internal time); a replay that shows them next to a log's displayed times must add the log's
+`harness.present.origin_offset_s` and `offset_days`.
+
 The terms of an episode's files come from its networks (`hub/v3/networks.json`); a network without an entry stops the
 build.
 

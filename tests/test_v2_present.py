@@ -463,7 +463,7 @@ def test_dates_are_shifted_by_the_logged_whole_days_everywhere(presented, season
 
 def test_origin_offset_and_solution_jitter_rules():
     s0 = [P.origin_offset_s(f"v2-test-{i:012d}") for i in range(600)]
-    assert all(isinstance(x, int) and 3 <= x <= 57 for x in s0) and len(set(s0)) == 55
+    assert all(isinstance(x, int) and 0 <= x <= 59 for x in s0) and len(set(s0)) == 60      # v2-present-4
     assert s0 == [P.origin_offset_s(f"v2-test-{i:012d}") for i in range(600)]
     for early, (lo, hi) in ((True, (1.0, 10.0)), (False, (0.1, 2.0))):
         js = [P.solution_jitter_s("v2-test-000000000001", i, early) for i in range(400)]
@@ -503,7 +503,7 @@ def test_no_origin_time_the_agent_sees_is_a_whole_minute(presented, season):
     log, c = presented["log"], presented["client"]
     pres = log["harness"]["present"]
     k, s0 = pres["offset_days"], pres["origin_offset_s"]
-    assert s0 == P.origin_offset_s(season["eid"]) and 3 <= s0 <= 57
+    assert s0 == P.origin_offset_s(season["eid"]) and 0 <= s0 <= 59
     internal = D.iso_to_epoch(season["event"]["origin_utc"])
     assert internal % 60 == 0                                   # the cue being closed: a whole-minute origin
     shown = internal + 86400.0 * k + s0                         # the displayed origin, in the agent's dates
@@ -517,11 +517,12 @@ def test_no_origin_time_the_agent_sees_is_a_whole_minute(presented, season):
     times += tops
     assert len(times) > 10 and not any("origin_utc" in o for o in outs)
     # v2-present-3: a moment tensor shows the generator's time (the origin plus a whole-second lag) moved by
-    # origin_offset_s, so it falls on a whole minute only as often as a real one; every other time never does
+    # origin_offset_s, so it falls on a whole minute only as often as a real one; so does the alarm's origin
+    # (v2-present-4: an offset of 0 s, 1 in 60); every other time never does
     disp = pres["solution_display"]
     mt_times = {P.shift_text(P.iso_ms(d["origin_epoch"]), k) for d in disp if d["rule"] == "generator"}
     for x in times:
-        assert x in mt_times or D.iso_to_epoch(x) % 60 != 0, x
+        assert x in mt_times or D.iso_to_epoch(x) % 60 != 0 or (s0 == 0 and x in tops), x
     # the event's origin is the seismic alarm's, the displayed one, everywhere
     assert {D.iso_to_epoch(x) for x in tops} == {shown}
     # each solution by its rule: an origin the displayed origin plus its logged jitter, a moment tensor the
