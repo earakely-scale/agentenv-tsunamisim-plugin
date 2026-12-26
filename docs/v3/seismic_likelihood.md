@@ -1484,9 +1484,14 @@ V2's zone-integrated catalogue stores none in its rows.
   (minutes 2–3: 2.2 %, 4+: 4.65 %), against 5.7 % on phase 5's 500 episodes; amp10 0.985, w² at 2–3 0.066, MAP at
   2–3 1.00. At 200 episodes the later table's deciles are thinner, so its false-failure rate is higher.
 - **The joined label** (the V2 oracle with the seismic term, `v3_season.py label`, 20 episodes at 20 processes):
-  {LABEL}
+  19 of the 20 had finished at hand-back (the 20th was still running after 3,600 s), on a box shared with two
+  brute-force checks. Wall time per episode: mean 1,354 s (median 1,199, max 2,518), of which the seismic term mean
+  151 s (median 105, max 290; 13 %). One row was left from 2 minutes in 2 episodes, from 3 minutes in 10 and from 4
+  minutes in 7. V2's label alone took a median 860 s per episode on an earlier 10-episode pilot.
 - **The brute-force check on a world-4 episode** (`v3_seis_join_check.py`, episode 1700, 200 rows, the dense check
-  on 4 rows): {JOIN}
+  on 4 rows): running at hand-back. Its first step, the seismic term of all 200 rows at every minute in one call,
+  took 3,573 s (world 2: 400 rows in 1,118 s, when the P band was a window around P); the brute force came next. The
+  box stops itself when it ends.
 
 ### The session wrapper: world `v3s1`
 
