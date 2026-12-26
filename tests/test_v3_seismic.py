@@ -1,6 +1,7 @@
 """V3 seismic desk: the store, the generator's synthesis, the noise model and the oracle's seismic likelihood
 (docs/v3/seismic_likelihood.md). Small synthetic stores and catalogues; the likelihood is checked against a dense
-brute force that shares no code with it (dense Gaussian conditionals, numerical amplitude integral)."""
+brute force that shares no code with it (dense Gaussian conditionals, numerical amplitude integral). The instrument
+responses (phase 5) are checked against their analog definition and in the time domain."""
 
 from __future__ import annotations
 
@@ -11,6 +12,7 @@ import numpy as np
 import pytest
 from scipy import integrate, linalg, signal, stats
 
+from tsunamisim_v3.seismic import instrument as I
 from tsunamisim_v3.seismic import lik as LK
 from tsunamisim_v3.seismic import noise as N
 from tsunamisim_v3.seismic import store as S
@@ -777,12 +779,12 @@ def test_event_error_draws_and_grids():
 
 
 def test_window_leaves_room_for_the_timing_errors():
-    """C2 C: lead 10 s, taper 5 s; on store v1.1's first-P table the window starts late enough after the origin
+    """C9 B: lead 2 s, taper 2 s; on store v1.1's first-P table the window starts late enough after the origin
     for the station and event shifts together (the signal must be zero for that long after the origin)."""
     import json
     from pathlib import Path
     w = S.PWindow(tp_s=np.zeros((1, 1)))
-    assert (w.pre_s, w.taper_s) == (10.0, 5.0)
+    assert (w.pre_s, w.taper_s) == (2.0, 2.0)
     pt = json.loads((Path(__file__).resolve().parents[1] / "data/v3/seismic/wstore_v1_1_ptimes.json").read_text())
     start = float(np.min(pt["tp_s"])) - w.pre_s
     assert start >= LK.W_BAND_ERROR.tau_max_s + LK.EVENT_ERROR_C5.max_shift_s() + 10
@@ -972,8 +974,151 @@ def test_v3_config(tmp_path):
     _, t0s = write_pstore(tmp_path, [4.0, 5.0, 6.0], [np.round(np.arange(5.0, 5.35, 0.1), 6)], 300, 0.2, 5)
     gp = CF.p_store(tmp_path)
     np.testing.assert_allclose(gp.window.tp_s, t0s + 60.07, atol=1e-9)
-    assert (gp.window.pre_s, gp.window.taper_s, gp.window.base_s) == (10.0, 5.0, 20.0)
+    assert (gp.window.pre_s, gp.window.taper_s, gp.window.base_s) == (2.0, 2.0, 20.0)
     assert CF.W_LOWPASS_HZ == 0.01 and CF.EVENT_ERROR is LK.EVENT_ERROR_C5
     me = CF.model_error()
     assert me["lh"] is LK.W_BAND_ERROR and (("pw" in me) == (CF.P_BAND_ERROR is not None))
     assert CF.describe()["version"] == CF.CONFIG_VERSION
+
+
+# ============================================================================ phase 5: instrument responses
+
+# An STS-2-like first stage (velocity input, rad/s), as a book epoch states it.
+STS2 = {"poles": [[-0.037004, 0.037016], [-0.037004, -0.037016], [-251.33, 0.0], [-131.04, -467.29],
+                  [-131.04, 467.29]], "zeros": [[0.0, 0.0], [0.0, 0.0]], "sensitivity": 6.0e9, "sensitivity_freq": 0.02,
+        "input_units": "M/S", "transfer": "LAPLACE (RADIANS/SECOND)", "dip": -90.0}
+
+
+def _resp(**kw):
+    return I.Response.from_epoch({**STS2, **kw})
+
+
+def test_instrument_gain_units_and_polarity():
+    """The analog response is counts per m of displacement: its modulus over (2 pi f)^n at the sensitivity frequency
+    is the sensitivity (n = 1 for velocity input, 2 for acceleration); dip +90 flips the sign."""
+    r = _resp()
+    f = STS2["sensitivity_freq"]
+    h = I.analog_response(r, 1.0, [f])[0]
+    assert abs(abs(h) / (2 * math.pi * f) - 6.0e9) <= 1e-6
+    acc = _resp(input_units="m/s**2", zeros=[[0.0, 0.0]], sensitivity=1.2e6, sensitivity_freq=1.0)
+    ha = I.analog_response(acc, 5.0, [1.0])[0]
+    assert abs(abs(ha) / (2 * math.pi) ** 2 - 1.2e6) <= 1e-6
+    hd = I.analog_response(_resp(dip=90.0), 1.0, [0.01, 0.05])
+    np.testing.assert_allclose(hd, -I.analog_response(r, 1.0, [0.01, 0.05]), rtol=1e-14)
+    with pytest.raises(ValueError):
+        _resp(input_units="COUNTS")
+    with pytest.raises(ValueError):
+        _resp(dip=0.0)
+
+
+def test_instrument_hertz_roots_equal_radian_roots():
+    """The same response stated in Hz (LAPLACE (HERTZ)) gives the same analog and digital filter."""
+    hz = _resp(transfer="LAPLACE (HERTZ)", poles=[[a / (2 * math.pi), b / (2 * math.pi)] for a, b in STS2["poles"]])
+    z0, p0, k0 = I.analog_zpk(_resp(), 1.0)
+    z1, p1, k1 = I.analog_zpk(hz, 1.0)
+    np.testing.assert_allclose(p1, p0, rtol=1e-12)
+    np.testing.assert_allclose(z1, z0, atol=0)
+    assert abs(k1 / k0 - 1.0) <= 1e-12
+    np.testing.assert_allclose(I.digital_sos(hz, 5.0), I.digital_sos(_resp(), 5.0), rtol=1e-9, atol=1e-12)
+
+
+def test_instrument_digital_is_the_warped_analog():
+    """The digital filter's response at f is the analog response at (fs / pi) tan(pi f / fs) (the bilinear
+    transform), so it equals the analog to 1e-3 at 10 mHz and 1 sample/s (near the corner); flat-velocity sensors read 15.6 % strong
+    at 1 Hz and 5 samples/s (the warp of the displacement-to-velocity factor)."""
+    r = _resp()
+    for fs, f in ((1.0, np.array([0.001, 0.003, 0.01, 0.05])), (5.0, np.array([0.01, 0.1, 0.5, 1.0]))):
+        sos = I.digital_sos(r, fs)
+        fa = fs / math.pi * np.tan(math.pi * f / fs)
+        np.testing.assert_allclose(I.digital_response(sos, fs, f), I.analog_response(r, fs, fa), rtol=1e-8)
+    sos1 = I.digital_sos(r, 1.0)
+    assert np.max(np.abs(I.digital_response(sos1, 1.0, [0.01]) / I.analog_response(r, 1.0, [0.01]) - 1)) < 1e-3
+    g = abs(I.digital_response(I.digital_sos(r, 5.0), 5.0, [1.0])[0] / I.analog_response(r, 5.0, [1.0])[0])
+    assert abs(g - 1.156) < 0.01
+
+
+def test_instrument_filter_in_the_time_domain():
+    """Brute force: a long sinusoid through the filter comes out, once the start-up has died away, with the
+    digital response's amplitude and phase (least squares on the last 2,000 samples)."""
+    r = _resp()
+    for fs, f in ((1.0, 0.004), (5.0, 0.7)):
+        sos = I.digital_sos(r, fs)
+        t = np.arange(40000) / fs
+        y = I.apply(sos, np.sin(2 * math.pi * f * t))
+        tt = t[-2000:]
+        X = np.stack([np.sin(2 * math.pi * f * tt), np.cos(2 * math.pi * f * tt)], axis=1)
+        a, b = np.linalg.lstsq(X, y[-2000:], rcond=None)[0]
+        h = I.digital_response(sos, fs, [f])[0]
+        assert abs(complex(a, b) / h - 1.0) < 1e-6
+
+
+def test_instrument_causal_shift_invariant_and_linear():
+    """Zero before the first non-zero input stays exactly zero; a shift of the input shifts the output bit for bit;
+    the filter is linear."""
+    sos = I.digital_sos(_resp(), 1.0)
+    rng = np.random.default_rng(3)
+    x = np.zeros(3000)
+    x[700:] = rng.standard_normal(2300)
+    y = I.apply(sos, x)
+    assert np.all(y[:700] == 0.0) and np.any(y[700:] != 0.0)
+    ys = I.apply(sos, Y.shift_samples(x, 37))
+    assert np.array_equal(ys, Y.shift_samples(y, 37))
+    x2 = rng.standard_normal(3000)
+    np.testing.assert_allclose(I.apply(sos, 2.5 * x - 0.5 * x2), 2.5 * y - 0.5 * I.apply(sos, x2), rtol=1e-9,
+                               atol=1e-9 * np.abs(y).max())
+    X = np.stack([x, x2])
+    np.testing.assert_array_equal(I.apply(sos, X, axis=-1)[0], y)
+
+
+def test_instrument_improper_first_stage():
+    """A first stage with more zeros than poles (after the displacement zero) gets poles far above the band: the
+    filter exists and its response in the band is the stated one (modulus to 1e-4, phase to 0.02 rad)."""
+    zs = [[0.0, 0.0], [0.0, 0.0], [-400.0, 0.0], [-600.0, 0.0], [-800.0, 0.0]]
+    pl = [STS2["poles"][i] for i in (0, 1, 3, 4)]
+    r = _resp(zeros=zs, poles=pl)
+    z, p, _ = I.analog_zpk(r, 5.0)
+    assert z.size == p.size == 6 and np.allclose(p[4:], -2 * math.pi * I.AUX_POLE_X * 5.0)
+    sos = I.digital_sos(r, 5.0)
+    assert np.all(np.isfinite(sos))
+    f = np.array([0.02, 0.1, 0.3])
+    s = 1j * 2 * math.pi * f[:, None]
+    zz = np.array([complex(a, b) for a, b in zs] + [0j])
+    pp = np.array([complex(a, b) for a, b in pl])
+    stated = np.prod(s - zz, axis=1) / np.prod(s - pp, axis=1)
+    ratio = I.analog_response(r, 5.0, f) / stated
+    assert np.max(np.abs(np.abs(ratio / ratio[0]) - 1.0)) < 1e-4       # modulus
+    assert np.max(np.abs(ratio / ratio[0] - 1.0)) < 2e-2                # and phase (11 mrad, 6 ms, at 0.3 Hz)
+
+
+def test_instrument_key_and_epochs():
+    """The key is a fixed function of the response and the rate (not of the epoch's other fields or key order);
+    the epoch lookup takes the epoch open at the time."""
+    k = I.key(_resp(), 1.0)
+    assert I.key(I.Response.from_epoch(dict(reversed(list({**STS2, "sta": "X"}.items())))), 1.0) == k
+    assert I.key(_resp(), 5.0) != k and I.key(_resp(sensitivity=6.0e9 + 1.0), 1.0) != k
+    assert I.key(_resp(input_units="m/s"), 1.0) == k and I.key(_resp(dip=90.0), 1.0) != k
+    assert I.Response.from_json({"fs": 1.0, **_resp().to_json()}) == _resp()
+    eps = [{**STS2, "net": "IU", "sta": "ABC", "loc": "00", "cha": "LHZ", "start": 0.0, "end": 100.0},
+           {**STS2, "net": "IU", "sta": "ABC", "loc": "00", "cha": "LHZ", "start": 100.0, "end": None,
+            "sensitivity": 7.0e9}]
+    idx = I.book_index(eps)
+    assert I.channel_epoch(idx, "IU.ABC", "00", "LHZ", 50.0)["sensitivity"] == 6.0e9
+    assert I.channel_epoch(idx, "IU.ABC", "00", "LHZ", 100.0)["sensitivity"] == 7.0e9
+    with pytest.raises(KeyError):
+        I.channel_epoch(idx, "IU.ABC", "10", "LHZ", 50.0)
+
+
+def test_instrument_filtered_responses_give_the_filtered_synthetic(stores):
+    """Each unit source's response filtered once gives every row's synthetic filtered (the synthesis's shifts, sums
+    and rise-time filter commute with the instrument), zero before the first sample."""
+    import dataclasses
+    lh = stores[0]
+    R0 = Y.build_responses(lh, BASIS, STATIONS, 4e10, geom=geom)
+    sos = I.digital_sos(_resp(), 1.0 / lh.dt)
+    R1 = dataclasses.replace(R0, data=[I.apply(sos, d).astype(np.float32) for d in R0.data])
+    for units, slip, on, rise in catalogue()[2]:
+        x0 = Y.row_synthetic(R0, units, slip, on, rise)
+        x1 = Y.row_synthetic(R1, units, slip, on, rise)
+        want = I.apply(sos, x0)
+        assert np.abs(x1 - want).max() <= 1e-5 * np.abs(want).max()
+        assert np.all(x1[..., :int(R1.lo.min())] == 0.0)
