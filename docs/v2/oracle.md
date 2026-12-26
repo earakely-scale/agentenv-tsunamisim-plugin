@@ -3849,6 +3849,101 @@ and oracle share it through the stored fit, as before.
 - **What is lost.** The drawn noise has no spikes at all after the origin, while real records have some. The share
   of real innovations beyond 5 and 10 core sd was 0.77 % and 0.20 % in the pilot's twins.
 
+### The gate at 500 episodes per season (written 2026-12-26, before any final season is built)
+
+**The plan.** All five final seasons are built in full (2,000 episodes each). Only episodes 0–499 of each are
+labelled with the gauge-only oracle (v2-oracle-0.8.2), and the gate below is run on those. The full labelling comes
+later, with the oracle joined to the seismic step (V3).
+
+**Freshness (decided).** No episode is used by two gates:
+- the gauge-only gate reads episodes 0–499 of each final season;
+- the joined-oracle gate reads episodes 500–999 only, with the same rules;
+- Tier 2's wave runs use episodes 0–74, which lie inside the gauge-only gate's range.
+
+This was agreed with the seismic integration work before any final season was built or scored.
+
+**What the gate can detect at 500 episodes (measured by simulation).**
+- *Method.* The 500 labelled episodes of the v08 pilot (`m2r3p` built as `m2r3`; Kuril, 46 zones) give the oracle's
+  p at the 13 SBC minutes and at 1,439 min. True hits are drawn from those p:
+  - one latent uniform per episode and zone, U = Φ(√ρ F + √(1 − ρ) G), shared by the three thresholds and every
+    minute;
+  - the hit at (zone, threshold, minute) is 1[U < q], where q is the true probability (q = p for a correct oracle).
+  So each minute's pairs are calibrated exactly, hits nest across thresholds (one latent amplitude per zone), and ρ
+  sets the dependence across zones within an episode. ρ was chosen so that the simulated episode-cluster se of each
+  decile matches the pilot's real one: the mean log ratio over deciles 0.1–0.9 is −0.07 at ρ = 0 and +0.09 at
+  ρ = 0.1. Results are given for ρ = 0, 0.05 and 0.2.
+- *The rule.* The cluster se is the rule's own bootstrap: 2,000 episode resamples, seeded, as in `sbc_cluster`.
+  Each "season" reuses the pilot's 500 episodes with fresh draws.
+- *Limits of the method.* The other four regions have other zones and other p distributions. The rule's se is
+  computed from each season's own data, so it adapts to that, but the numbers below are for Kuril-like seasons.
+- *Alternatives.* A miss of δ in a decile means the true q is p + δ for every pair whose p is in that decile. A
+  10 % amplitude error means q = Φ(Φ⁻¹(p) ± ln 1.1 / s), with s the item's probit slope in ln θ taken from its
+  adjacent thresholds (the median slope where there is none).
+- *Replicates.* Under a correct oracle: 1,000 sets of five seasons per ρ, so the Monte Carlo se is about ±0.4 %
+  at a 1 % rate. Under the alternatives: 200 sets, ρ = 0.05.
+
+**G2, the current rule (set by the maintainer): every judged decile within max(0.03, 3 × its cluster se), per
+season.**
+- A correct oracle fails one season 1.7 %, 2.3 % and 3.7 % of the time (ρ = 0, 0.05, 0.2). It fails at least one
+  of the five 10.5 %, 11.1 % and 12.7 % of the time.
+- For comparison, V2's release rule (every judged decile within ±0.03) fails a correct oracle in one season 37–58 %
+  of the time, and in at least one of five 92–98 %.
+- Power, as the chance that at least one season fails, with the miss in all five seasons:
+  - a miss of 0.03 in one decile: 35–99 %, by decile (lowest in deciles 0.4–0.7);
+  - a miss of 0.05 in one decile: 74–100 %;
+  - a 10 % amplitude error: about 100 %.
+- Power with the miss in one season only, as the chance that season fails:
+  - a miss of 0.05 in one decile: 24–100 %;
+  - a miss of 0.03 across deciles 0.1–0.9: 78–83 %;
+  - a 10 % amplitude error: 94 %.
+
+**G2, a proposed rule (NOT DECIDED: proposed to the maintainer on 2026-12-26).** Above 5 % across five seasons, the
+current rule's false-failure rate is higher than the target. The proposal pools the five seasons:
+- (a) the pooled table of the five seasons' episodes 0–499 (2,500 episodes; its own cluster bootstrap) has every
+  judged decile within max(0.03, 3 × cluster se); and
+- (b) each season's table has every judged decile within max(0.03, 4 × cluster se).
+
+Its measured rates:
+- **False failure:** 0.6 %, 1.1 % and 1.8 % for a correct oracle (ρ = 0, 0.05, 0.2). Part (a) alone gives
+  0.2–1.1 %; part (b) alone gives 0.4–0.9 % across five seasons.
+- **Power, with the miss in all five seasons:**
+  - a miss of 0.05 in one decile: 98.5–100 %;
+  - a miss of 0.03 in one decile: 46–98 %. The 0.03 floor equals the miss, so about half of these cases sit on the
+    bar;
+  - a 10 % amplitude error: 100 %.
+- **Power, with the miss in one season only:**
+  - a miss of 0.05 in one decile: 7–100 %, by decile. The mid deciles 0.4–0.8 give only 7–17 %, because part (a)
+    dilutes the miss five times and part (b)'s bar is 4 se;
+  - a miss of 0.03 across deciles 0.1–0.9: 55–62 %; a miss of 0.05 across them: 100 %;
+  - a 10 % amplitude error: 64–73 %.
+
+The trade, then: the current rule is more sensitive to an error in one season, at a false-failure rate of about
+11 % for a correct oracle. The proposal holds false failures near 1 % and is more sensitive to an error shared by
+the seasons. Until the maintainer decides, the current rule stands. No final season is built or scored before the
+answer.
+
+**G3: late p − hit at 0.3 m, 1,439 min, gauge zones, below +0.25 per season (unchanged).**
+- At 500 episodes its se is 0.025–0.029 in the simulation (the v08 pilot: 0.026). A correct oracle essentially
+  never fails it: 0 failures in 15,000 simulated seasons.
+- **It catches only gross late overconfidence.** Suppose the oracle's 1,439-min probabilities in the gauge zones
+  are those of amplitudes 1 + c times the true ones. Then a season fails with these rates:
+  - c = 15 %: 0 %;
+  - c = 20 %: 1 %;
+  - c = 25 %: 25 %;
+  - c = 30 %: 75 %.
+
+  A 10 % amplitude overstatement at every minute moves the mean by about +0.095, and G3 never fails it.
+- The v08 pilot measured +0.083 ± 0.026: positive, and above what a correct oracle gives (about 3 se). It is
+  consistent with the known bias of the variational draws. A bar of 0.10 would catch c = 15 % in 94 % of seasons.
+  But if that +0.08 is real in every season, five seasons would all pass a 0.10 bar only about 23 % of the time.
+  The bar stays at +0.25.
+
+**G1: ρ(R3) ≥ 0.25 (unchanged).** At 500 episodes its se is about 0.08 (the v08 pilot: 0.756 ± 0.080). So it
+fails only if R3's headroom collapses to a quarter of what the pilot shows.
+
+These rules are fixed before any final season is labelled. They are not changed after a final season's results
+are seen.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
