@@ -267,6 +267,9 @@ def main():
                                                   "sigma_loga,step,max_loga,sigma_tau,max_tau")
     ap.add_argument("--pstore", default="", help="the P-window store v1 (docs/v3/pstore.md) for the P band, in place "
                                                  "of --pwindow's emulation")
+    ap.add_argument("--plowpass-zp", type=float, default=0.0,
+                    help="Hz: an experiment, not V3's configuration: the P store's node traces low-passed with zero "
+                         "phase before the window (store.GFStore.lowpass_hz), as C6 C does for the W band")
     ap.add_argument("--pnoise-pool", default="", help="npz of real pre-origin vertical noise at 5 sps (noise [n, n_t], "
                                                       "sid NET.STA) for the P band")
     ap.add_argument("--noise-fit", default="burg", choices=("burg", "yw"))
@@ -275,6 +278,8 @@ def main():
     ap.add_argument("--check", action="store_true", help="every row at --save-min's minutes, no pruning (C5 B check)")
     ap.add_argument("--only", type=int, default=-1, help="run only this episode (index into the truths)")
     ap.add_argument("--part", default="", help="i/n: run only the episodes with index % n == i (parallel parts)")
+    ap.add_argument("--skip-done", action="store_true",
+                    help="resume: skip an episode whose npz is already in --out-dir (each is written atomically)")
     ap.add_argument("--near", type=int, default=50, help="--check: the whole grid also for this many best rows")
     ap.add_argument("--lowpass", type=float, default=0.0,
                     help="Hz: low-pass the W-band responses (causal 4-pole Butterworth) in the generator and the oracle")
@@ -316,6 +321,10 @@ def main():
     pw_windows = None
     if a.pstore:
         gp = config.p_store(a.pstore)
+        pkey = f"{a.zone}_pz1"
+        if a.plowpass_zp:
+            gp = dataclasses.replace(gp, lowpass_hz=a.plowpass_zp)
+            pkey += f"_zp{round(a.plowpass_zp * 1e4)}"
         tp = gp.window.tp_s
         pdep = np.array([u.depth_km for u in basis.sources])
         plat = np.array([u.lat for u in basis.sources])
@@ -326,7 +335,7 @@ def main():
             t = np.array([tp[iz, ix] for z, dd in zip(pdep, d) for iz, ix, _ in [gp.nodes(z, dd)[0]]])
             pw_windows.append((float(t.min() - 60.0), float(t.max() + PW_AFTER_S)))
         n_t = round(min(HORIZON_S, max(b for _, b in pw_windows) + 10) / gp.dt)
-        Rs["pw"] = build_cached(f"{a.zone}_pz1", gp, basis, stations, n_t, ("Z",), a.cache, a.workers)
+        Rs["pw"] = build_cached(pkey, gp, basis, stations, n_t, ("Z",), a.cache, a.workers)
         print(f"responses pw (P store v1): {Rs['pw'].meta['built_s']} s, "
               f"{sum(d.nbytes for d in Rs['pw'].data) / 1e9:.1f} GB", flush=True)
     elif a.pwindow:
@@ -417,6 +426,8 @@ def main():
             continue
         if a.part and ie % int(a.part.split("/")[1]) != int(a.part.split("/")[0]):
             continue
+        if a.skip_done and a.out_dir and (Path(a.out_dir) / f"t{a.truth_seed}_{ie}.npz").exists():
+            continue
         # each episode's draws are its own (so --only gives the same episode), and the event error has its own
         # stream: runs with and without it share the station errors and the noise
         rng = np.random.default_rng([a.seed + 1000 + a.truth_seed, ie])
@@ -465,8 +476,9 @@ def main():
             ep.update({"stages": log, "oracle_s": round(sum(x["s"] for x in log), 1),
                        "truth_kept": bool(truth in alive), "final_rows": int(alive.size)})
             if save_min:
-                np.savez_compressed(Path(a.out_dir) / f"{tag}.npz", truth=truth, event_draw=np.array([ea, et]),
-                                    **saved)
+                tmp = Path(a.out_dir) / f"{tag}.{os.getpid()}.tmp.npz"      # two runners may meet on one episode
+                np.savez_compressed(tmp, truth=truth, event_draw=np.array([ea, et]), **saved)
+                os.replace(tmp, Path(a.out_dir) / f"{tag}.npz")
         out["episodes"].append(ep)
         print(json.dumps(ep), flush=True)
     out["total_s"] = round(time.perf_counter() - t_all, 1)

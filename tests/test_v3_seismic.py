@@ -327,6 +327,34 @@ def test_simulate_draws_from_the_model():
     assert abs(np.corrcoef(z[1:], z[:-1])[0, 1]) < 0.03
 
 
+def test_startup_rows_near_the_unit_circle():
+    """Fresh runs' start-up by Levinson on the reflection coefficients (seis-noise-ar-3): a model whose first
+    reflection coefficient is 1 - 2e-5 (as real 5 sps P-band hours give; there the covariance's Cholesky failed)."""
+    k = np.array([0.99998, -0.62, 0.35, -0.2, 0.11, -0.05, 0.03, -0.01])
+    want_a, want_v = [np.zeros(0)], [1.0]
+    for kj in k:                                   # Levinson forward, independently of noise.py (gamma_0 = 1)
+        a = want_a[-1]
+        want_a.append(np.concatenate([a - kj * a[::-1], [kj]]))
+        want_v.append(want_v[-1] * (1.0 - kj * kj))
+    sigma = 2.0e-9
+    model = {"phi": list(want_a[-1]), "sigma": sigma, "mean": 0.0}
+    assert np.allclose(N.reflection(model["phi"]), k, rtol=0, atol=1e-9)
+    preds, sds = N.startup_rows(model, k.size)
+    scale = sigma ** 2 / want_v[-1]                 # gamma_0
+    for i in range(k.size):
+        assert np.allclose(preds[i], want_a[i], rtol=0, atol=1e-9)
+        assert sds[i] ** 2 == pytest.approx(scale * want_v[i], rel=1e-9)
+    rng = np.random.default_rng(11)
+    present = np.tile(np.r_[np.ones(k.size, bool), np.zeros(3, bool)], 4000)
+    post = N.simulate(model, np.full(50, np.nan), present, rng)
+    inn = N.innovations(np.r_[np.full(50, np.nan), post], model, 50)
+    assert np.all(~inn["regular"])                 # every sample is a start-up row
+    z = inn["u"] / inn["sigma"]
+    assert abs(z.mean()) < 4 / math.sqrt(z.size) and z.var() == pytest.approx(1.0, abs=0.03)
+    with pytest.raises(ValueError):
+        N.reflection([1.2, 0.1])
+
+
 # ============================================================================ the likelihood: brute force
 
 

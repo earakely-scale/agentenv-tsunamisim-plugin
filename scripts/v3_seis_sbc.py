@@ -72,7 +72,7 @@ def tables(z, oc: dict, minutes, saved: list[int]):
 
 def run_tables(d: Path, oc: dict, minutes):
     res = {}
-    for f in sorted(d.glob("*.npz")):
+    for f in sorted(p for p in d.glob("*.npz") if not p.name.endswith(".tmp.npz")):
         z = np.load(f)
         saved = sorted(int(k.split("_")[1]) for k in z.files if k.startswith("rows_"))
         ie = int(f.stem.split("_")[-1])

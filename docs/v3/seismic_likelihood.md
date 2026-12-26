@@ -150,7 +150,7 @@ line after V2's ComCat term: `L_cc += seis.loglik(U, grid[:cb] - origin, c0)` (`
 onsets or the hypocentre). Once every oracle holds one row, the term moves no weight and can be skipped, as V2 skips
 the stations.
 
-## Tests (`tests/test_v3_seismic.py`, 40, 9 s)
+## Tests (`tests/test_v3_seismic.py`, 46, 11 s)
 
 Small synthetic stores (3 depths × 5 distances, a 1 s and a 0.2 s store with P windows), 6 patches, 3 stations
 (Z/N/E; Z plus a 0.2 s P channel; Z/E with gaps), 6 rows with onsets and rise times:
@@ -182,6 +182,11 @@ Small synthetic stores (3 depths × 5 distances, a 1 s and a 0.2 s store with P 
   event shift (C2 C, on the pinned first-P table); the low-passed responses (C4) equal to the low-passed synthetic;
   Burg against Yule–Walker on a steep spectrum (AR(2) plus a slow drift: Burg's continuation within a factor 2,
   Yule–Walker's off by more than 4, roots inside the unit circle).
+- added in phase 4 (2026-12-25): the zero-phase low-pass before the window (C6 C) against `sosfiltfilt` and a
+  window written out by hand; the oracle on a low-passed store and with the P band's 0.2 s timing lattice and the
+  event error on against the dense brute force; the event error on by default (C7 B); the P store's reader (axes,
+  layer-bounded nodes, slots, start times, the window from `p_begin_s`); `seismic.config`; the noise's start-up rows
+  by Levinson (`seis-noise-ar-3`) on a model with a reflection coefficient of 1 − 2e-5.
 
 ## Checks against Pyrocko (season-10, `wstore_v1_k12`, Pyrocko 2026.11.20)
 
@@ -928,7 +933,7 @@ untested.
 
 Decisions: C6 C, C7 B (the maintainer), C8 to V3.1. Built on the laptop first, then measured on m3-2 and m3-3.
 
-### Built (versions `seis-lik-5`, `seis-lp-zp-1`, `seis-config-1`)
+### Built (versions `seis-lik-5`, `seis-lp-zp-1`, `seis-config-1`, `seis-noise-ar-3`)
 
 - **C6 C in the store.** `GFStore.lowpass_hz`: each node trace (all ten elastic10 traces) through a 4-pole
   Butterworth forward and back (`store.zero_phase_lowpass`: `sosfiltfilt` with 600 zeros prepended and no padding,
@@ -949,46 +954,74 @@ Decisions: C6 C, C7 B (the maintainer), C8 to V3.1. Built on the laptop first, t
   notes require. Test: a small store in that layout (axes, nodes and bilinear weights, slots, starts, window).
 - **`seismic.config`**: V3's values in one place for the generator and the oracle (the W band's window and
   low-pass, the laws, the event error, the noise fit) and the two stores as the desk uses them.
+- **The noise's start-up, made stable (`seis-noise-ar-3`; found on the box).** A P-band channel is released as a
+  window after the origin, so every one starts a fresh run from its AR model's stationary distribution, whose first
+  p samples need the Cholesky factor of the model's covariance Γ_p. On real 5 sps hours that factorisation failed:
+  2 of the 5,055 P-band noise models (order 32, first reflection coefficient 0.99998 and 0.99996) gave a Γ that is
+  not positive definite in floating point. It stopped 3 of the first both-band run's 62 episodes and 6 of the first
+  G6 run's 44 parts in the generator (the oracle would have failed alike); both runs were discarded and rerun from
+  the start with the fix. `noise.startup_rows` now takes the factor from Levinson's recursion on the model's
+  reflection coefficients (the step-down recursion from φ): sample i's best prediction from the i before it and its
+  error variance, v_0 = σ² / Π(1 − k_j²), which is the same factor (1e-16 to 1e-14 relative on test models) without
+  forming Γ; the generator's draw and the oracle's innovations both use it, so exactness is unchanged. Test: a model
+  with k_1 = 1 − 2e-5 against an independent Levinson recursion, and the generator's fresh runs whitened by the
+  oracle's rows. On the box, none of the 5,055 models fails. The W band is not affected (its runs continue the real
+  hour across the origin).
 
-### C6 C's precursor: how early the W band becomes detectable
+### The precursor: how early each band becomes detectable (C6 C and the 10 s lead)
 
 The zero-phase filter spreads each node trace's energy to before its first P; the window keeps 10 s of it (C2 C).
 A signal before the event's first arrival is physically impossible. `scripts/v3_seis_precursor.py` measures, on
 the bench's truths, per station: the oracle's information in [t_on − 10, t_on − 5), [t_on − 5, t_on) and after
-t_on (the whitened synthetic's energy in nats, the expected log likelihood ratio an exact oracle gains), the
-first time the network's summed information reaches 1, 5 and 20 nats, and the precursor's amplitude over the real
-noise in the W band (what an agent could see), for no low-pass, the causal form and the zero-phase form.
+t_on (the whitened synthetic's energy in nats, the expected log likelihood ratio an exact oracle gains), the first
+time it reaches 1 nat at the station and the first time the network's summed information reaches 1, 5 and 20 nats;
+and what an agent could see: the first time the synthetic's |x| reaches 3 times the real noise's rms (the W band's
+1–10 mHz; the P band's 0.01–1 Hz), and the share of station records in which that happens before t_on. t_on is the
+row's first arrival at the station (the earliest patch onset plus the store's first P at that patch's node). W band:
+no low-pass, the causal form, the zero-phase form (C6 C), each with the 10 s lead or a 2 s lead and 2 s taper. P band
+(no low-pass): the P store v1 as the desk windows it, with the 10 s lead or the 2 s one.
 
-**Measured** (m3-2; 62 truths drawn as the bench draws them, 408 stations, real noise models): the oracle's
-information per station (nats, median / 90th percentile) and the time at which the network's information first
-reaches 1 / 5 / 20 nats (seconds from the row's first arrival anywhere, median; range):
+**Measured** (m3-2; 62 truths drawn as the bench draws them, 408 stations, about 25,000 station records per row of
+the table, real noise models in both bands): the oracle's information per station (nats, median / 90th percentile),
+its first nat at a station (median, s from t_on), the network's first 1 / 5 / 20 nats (s from the row's first
+arrival anywhere, median; range of the 1 nat time), and the agent's first sight:
 
-| W band | [t_on − 10, t_on − 5) | [t_on − 5, t_on) | [t_on, t_on + 10) | network 1 / 5 / 20 nats | precursor ≥ 3 × W-band noise |
-|---|---|---|---|---|---|
-| no low-pass, lead 10 s | 7,872 / 3.6e5 | 7.4e6 / 3.3e8 | 5.7e9 | −8.9 / −8.8 / −8.3 (−9.8 to −2.8) | 17 % of station records |
-| causal, lead 10 s | 0 / 0 | 0 / 0 | 0.34 | +7.4 / +10.2 / +15.8 (−0.4 to +36) | 0 |
-| **zero-phase (C6 C), lead 10 s** | 2.6 / 82 | 56 / 2,159 | 1,113 | −8.6 / −7.2 / −6.5 (−9.5 to +5.3) | 4.2 % |
-| no low-pass, lead 2 s | 0 | 42,742 / 2.1e6 | 2.5e9 | −1.3 / −1.1 / −1.0 | 16 % |
-| zero-phase, lead 2 s | 0 | 1.5 / 54 | 9,869 | −1.0 / −0.8 / −0.7 (−1.9 to +11) | 0.02 % |
+| | [t_on − 10, t_on − 5) | [t_on − 5, t_on) | [t_on, t_on + 10) | oracle's first nat, station | network 1 / 5 / 20 nats | agent: seen before t_on (more than 1 s before) |
+|---|---|---|---|---|---|---|
+| W, no low-pass, lead 10 s | 7,872 / 3.6e5 | 7.4e6 / 3.3e8 | 5.7e9 | −8.2 | −9.0 / −8.8 / −8.3 (−9.8 to −7.1) | 17 % (1.4 %) |
+| W, causal, lead 10 s | 0 / 0 | 0 / 0 | 0.34 | +12.0 | +7.4 / +10.2 / +15.8 (−0.4 to +29) | 0 |
+| **W, zero-phase (C6 C), lead 10 s** | 2.6 / 82 | 56 / 2,159 | 1,113 | −6.4 | −8.6 / −7.2 / −6.4 (−9.5 to −2.2) | 4.4 % (3.4 %) |
+| W, no low-pass, lead 2 s | 0 | 42,742 / 2.1e6 | 2.5e9 | −1.2 | −1.3 / −1.1 / −1.0 | 17 % (0.2 %) |
+| W, zero-phase, lead 2 s | 0 | 1.5 / 54 | 9,869 | −0.5 | −1.0 / −0.8 / −0.7 (−1.8 to +4.5) | 0.02 % (0) |
+| **P, lead 10 s (V3)** | 364 / 56,263 | 59,989 / 4.4e6 | 1.6e6 | −8.5 | −9.5 / −9.4 / −9.2 (−9.9 to −9.0) | 87 % (5.1 %) |
+| P, lead 2 s | 0 | 33,648 / 1.2e6 | 2.5e8 | −1.6 | −1.8 / −1.8 / −1.7 (−1.9 to −1.5) | 86 % (0.55 %) |
 
-- **Yes, the W band carries a physically impossible early signal, and C6 C is not its source.** With the 10 s lead
-  (C2 C), the oracle has information from about 9 s before the event's first arrival at any station, with or
-  without the low-pass: the window admits the W store's own ramp before P (the section above: 40–90 % of the
-  first minute of P's rms in [t_P − 10, t_P − 2) at 5–20°). The zero-phase filter adds its precursor but removes the
-  ramp's high frequencies, so it gives the oracle far less before the arrival (median 56 nats in the last 5 s at a
-  station against 7.4 million) and reaches the network's thresholds slightly later.
-- **An agent** can see it at about 4 % of station records with C6 C (the precursor's peak above 3 times the real
-  noise's rms in the W band, within 10 s before the arrival), against 17 % with no low-pass (there measured against
-  the W band's noise, which flatters it: the unfiltered precursor is broadband). The P band, from which the tools
-  pick arrivals, is not low-passed; its own store has the known early energy of `pstore.md`.
-- **What it is worth.** The precursor gives the network 1 nat about 9 s early, against thousands of nats in the
-  first 10 s after the arrival; the oracle's first stage ends at 2 minutes and the first arrival is at 70–75 s at
-  the nearest distance, plus 5–30 s of latency. It cannot move the minute at which a row is left by much, and
+The agent's first sight relative to t_on (median; 10th and 90th percentiles): W zero-phase +53 s (+4.5, +658): the
+W band's signal clears the noise long after P at most stations; P band −0.36 s (−0.58, +0.12) with the 10 s lead and
+−0.34 s (−0.54, +0.13) with the 2 s lead.
+
+- **Yes, both bands carry a physically impossible early signal, and C6 C is not its source.** With the 10 s lead
+  (C2 C), the oracle has information from about 9 s before the event's first arrival in either band: the window
+  admits what each store holds before its own model's first P, the W store's ramp (the section above: 40–90 % of
+  the first minute of P's rms in [t_P − 10, t_P − 2) at 5–20°) and the P store's ringing and early energy
+  (`pstore.md`). In the W band the zero-phase filter adds its precursor but removes the ramp's high frequencies, so
+  it gives the oracle far less before the arrival than no filter (median 56 nats in the last 5 s at a station
+  against 7.4 million) and reaches the network's thresholds slightly later.
+- **An agent** sees the W band's precursor above 3 times the noise in 4.4 % of station records with C6 C (17 % with
+  no low-pass). In the P band, which the tools pick arrivals from, the store's onset rises above 3 times the noise
+  a median 0.36 s before the arrival in 87 % of records: QSSP's ringing just before P (`pstore.md`: 1.2–1.8 s before
+  P at 2–5 % of the P peak, which for these earthquakes is far above the noise). More than 1 s early: 5.1 % of
+  records with the 10 s lead, 0.55 % with the 2 s lead. An onset picker on the P band would read about 0.3–0.5 s
+  early, inside the station timing law (σ_τ 2.4 s) and the event error (4.1 s).
+- **What it is worth.** The precursor gives the network its first nats about 9 s early, against thousands of nats
+  in the first 10 s after the arrival; the oracle's first stage ends at 2 minutes and the first arrival is at 70–75 s
+  at the nearest distance, plus 5–30 s of latency. It cannot move the minute at which a row is left by much, and
   decisiveness with C6 C equals that with no low-pass (phase 3; and below with the event error on).
 - **The causal form** has none (it is causal), but delays the W band by about 42 s.
-- **A shorter lead** (2 s, with a 2 s taper) cuts the early information to about 1 s before the arrival. It is a
-  change to C2 C (the window is the generator's and the oracle's alike, so exact either way); the decisiveness,
-  G6 and G7 below were run with the 10 s lead. Decision C9 at the end.
+- **A shorter lead** (2 s, with a 2 s taper) cuts the oracle's early information to about 1 s (W) and 1.7 s (P)
+  before the arrival and the agent's W-band sightings to 0.02 %; the P band's onset stays about 0.35 s early (the
+  ringing is within the last 2 s). It is a change to C2 C (the window is the generator's and the oracle's alike, so
+  exact either way); the decisiveness, G6 and G7 below were run with the 10 s lead. Decision C9 at the end.
 
 ### G6 and G7: criteria (fixed 2026-12-25, before either was run)
 
@@ -1044,6 +1077,30 @@ misfit rows over 5 bands × 2 windows × 2 source models.
   draw log a −0.05, τ_e +5 s), where the plain term had the truth 42,328 nats behind at 5 minutes, the term with
   the event error keeps it, alone from 4 minutes. Oracle 291 s per episode (stage ends to 120 minutes; 67 s to 20
   minutes without the event error in phase 3).
+- **Both bands, the event error on: V3's configuration** (m3-2; the same 62 truths; the P band from the P store v1
+  with `lik.P_BAND_ERROR` and real vertical noise; the noise start-up of `seis-noise-ar-3`; a first run with the old
+  start-up lost 3 episodes and was discarded): one row left at 2 / 3 / 4 minutes in **7 / 45 / 10** episodes; the
+  truth kept in all 62 (t9_1 alone from 3 minutes). At 3 minutes 10 of 62 episodes still hold more than one row
+  (W band alone: 21); from 4 minutes none. Oracle 419 s per episode on a box loaded beyond its cores (generator
+  17 s, preparation 20 s); the 3-minute stage is the costliest (133 s on average: every row scored with the first
+  minute of P at the nearest stations).
+
+**What it means for the score** (`item2.py`, phase 3's measure: per episode and minute, the posterior over the rows
+alive, each row's source-only coastal outcomes, the Bayes level plan from that minute on; EVPI over the rows and the
+plan's regret on the truth, in de; "site terms alone" is the floor no seismic desk can remove):
+
+| minute 3, 62 episodes | episodes with ESS > 1.05 | Bayes plan's EVPI, sum (q90) | regret on the truth, sum (episodes > 0.01) | zones < 95 % settled, sum |
+|---|---|---|---|---|
+| W band alone, event error on | 20 | 181 de (10.5) | 40.2 de (19) | 678 |
+| **both bands (V3)** | **8** | **83.9 de (8.1)** | **13.3 de (8)** | **315** |
+| site terms alone (truth row) | | 81 de | | 557 |
+
+From minute 4 every measure is 0 in both. **Minute 3 still carries real uncertainty, about half of what the W band
+alone leaves:** in 8 of 62 episodes (13 %) the posterior still spans rows whose warnings differ (a median 39 zones
+unsettled in those 8), and the Bayes plan's expected loss from not knowing the row (84 de over the 62) is as large
+as the site terms' floor (81 de). Before 3 minutes the desk knows almost nothing (at 2 minutes the posterior keeps
+all 20,000 rows in 55 episodes). The P band does not settle decisions before minute 3; it settles 11 more episodes
+at minute 3 than the W band alone does.
 
 ### The hook in `integrated.run_episode` (prepared, not merged)
 
@@ -1085,14 +1142,17 @@ season generator must write the seismic channels with the same `seismic.config`.
 
 **For the agent** (the desk and its data only; for `seismic_tools.md` 5.1 "Bands" and the tools' docstrings):
 
-> The W band (1 sample/s) carries the earthquake's signal below about 10 mHz only: above that it is the station's
-> recorded noise. The P band (5 samples/s, vertical) carries the P wave to about 1 Hz. Both bands are ground
-> displacement through each channel's response. Real stations differ from any Earth model in amplitude and arrival
-> time, and stations near each other differ alike; so expect a source's location, depth and slip pattern to remain
-> uncertain for longer than a fit to one model suggests, and weigh early estimates accordingly.
+> The W band (1 sample/s) carries the earthquake's signal below about 10 mHz only: the synthetic part is low-passed
+> there with a zero-phase filter, so it is not delayed, and above 10 mHz the channel is the station's recorded noise.
+> The P band (5 samples/s, vertical) carries the P wave to about 1 Hz. Both bands are ground displacement through
+> each channel's response. Each station's records differ from any one Earth model's prediction in amplitude (by tens
+> of percent, at some stations by a factor of two or more) and in arrival time (by seconds), and part of that
+> difference is shared by every station recording the same earthquake. Expect a source's centre, depth and slip
+> pattern to stay uncertain for longer than a fit to one model suggests, and weigh early estimates accordingly.
 
-(The low-pass is zero-phase: no delay to disclose. Nothing in this text describes the oracle, the catalogue or the
-benchmark's reference.)
+(Nothing in this text describes the oracle, the catalogue or the benchmark's reference. It says nothing about
+neighbouring stations sharing errors: V3's records do not have that (C8, V3.1). If C9 B is taken, nothing changes
+here; if C11 B is, the P band's sentence becomes "to about 0.2 Hz".)
 
 **For the public docs** (task card / `oracle.md`; not in the agent's prompt):
 
@@ -1100,10 +1160,12 @@ benchmark's reference.)
 > with the same Green's functions, noise model and model-error laws the generator used, including an earthquake-wide
 > amplitude and timing error shared by all stations (calibrated on 22 real earthquakes). Because the synthetic
 > seismograms come from one 1-D Earth model and the scenarios are a finite catalogue, the reference typically
-> identifies the scenario within 3–5 minutes of the origin; at 3 minutes its warning decisions are still uncertain,
-> from 4 minutes they are essentially settled. Real duty scientists cannot be this certain, partly because the real
+> identifies the scenario 3 to 4 minutes after the origin: at 2 minutes it knows almost nothing, at 3 minutes its
+> warning decisions are still uncertain in about one episode in eight, and from 4 minutes they are settled (measured
+> on 62 Kuril–Kamchatka episodes, both bands). Real duty scientists cannot be this certain, partly because the real
 > Earth differs from any model; regional correlated errors (planned for V3.1) would make the desk less decisive. The
-> W band's synthetic is low-passed at 10 mHz (zero phase), where the 1-D model is reliable.
+> W band's synthetic is low-passed at 10 mHz (zero phase), where the 1-D model is reliable; the P band's is not
+> low-passed, and above about 0.2 Hz its waveforms match real records poorly.
 
 ### Lines to change in files the plan's owner keeps
 
@@ -1172,7 +1234,63 @@ L6 (B), geocentric latitudes, both now built; L9: calibrate the model error on r
 the decisiveness again (the three sections above). **Taken on 2026-12-25:** C1 B, C2 C, C3 B, C4 B, C5 B (phase 3).
 **Taken on 2026-12-25 (phase 4):** C6 C (as
 recommended), C7 B (by the maintainer: accept the decisive desk, keep the event error on for realism, and state it
-in the docs), C8 to V3.1. The record of C6–C8, C1–C5 and L1–L9 as they were put follows.
+in the docs), C8 to V3.1. **Open (phase 4):** C9–C11 below. The record of C6–C8, C1–C5 and L1–L9 as they were put
+follows them.
+
+### Phase 4 decisions (open)
+
+**C9. The window's lead: physically impossible early signal in both bands.** With C2 C's 10 s lead the window
+admits what each store holds before its own model's first P: the W store's ramp (with or without C6 C's low-pass,
+which is not its source) and the P store's ringing and early energy (`pstore.md`). Measured on 62 truths (the
+precursor section): the oracle's first information comes about 9 s before the event's first arrival in both bands;
+an agent sees the W band's precursor above 3 times the noise in 4.4 % of station records (3.4 % more than 1 s
+early), and the P band's onset rises above 3 times the noise a median 0.36 s before the arrival (more than 1 s
+early in 5.1 %). (A) Keep the 10 s lead (built; every phase-4 run).
+(B) A 2 s lead with a 2 s taper, both bands: the oracle's first information about 1 s (W) and 1.7 s (P) before the
+arrival; an agent sees the W band's precursor in 0.02 % of records and the P band's onset more than 1 s early
+in 0.55 %. τ_max still fits (the first P at 5° is at 70.5 s). Cost: the W responses rebuilt per zone (2.5 min
+on 32 processes), the decisiveness and G6/G7 rerun (about 6 box-hours), the store tests' window constants. (C) No
+lead, cut at the store's first P: nothing before it by construction, but a step wherever the trace is not at rest
+there (the ringing, the ramp), and it cuts the store's own early onsets (thrusts at 18–29 km, 0.5–2.65 s early;
+regional onsets from 18–80 km up to 7 s ahead of the ray), which `pstore.md` has not explained. **Recommend B**:
+it removes nearly all of the early information at small cost and keeps each store's onset shape; what remains in
+the P band is the store's emergent onset within about a second of the arrival, well inside the station timing
+error (σ_τ 2.4 s) and the event error (4.1 s). The decisiveness is not expected to move (the early seconds carry
+a few nats against thousands after the arrival), but B is a change to the window, so G6 and G7 would be rerun on
+it.
+
+**C10. The P band's law fails its held-out check on two of four.** Amplitude inside the central 90 %: 0.952 against
+0.90 ± 0.05; timing inside the central 50 %: 0.709 against 0.50 ± 0.122 (the other two pass). Both misses say the
+law is wider than the 10 held-out events need. (A) Keep `lik.P_BAND_ERROR` as fitted on the 12 fitting events
+(built; every phase-4 run used it), the miss disclosed: a wider law makes the generator's P records less
+informative, so the measured decisiveness is if anything less than with a law that passed. (B) Refit on all 22
+events: the law narrows, the desk gets more decisive, and the protocol's split is left without a test. (C) Leave
+the P band out of V3 (the W band alone: at 3 minutes 20 of 62 episodes uncertain instead of 8). **Recommend A**: the
+miss is small and in the conservative direction, and the P band is the band the agents pick arrivals from.
+
+**C11. The P band above 0.2 Hz.** The P store's waveforms do not match real records above about 0.2 Hz (correlation
+0.22–0.26, σ_τ 9–10 s with cycle skips, against 0.45–0.86 and 2.7–2.8 s below), but in the generator's world they
+match the oracle's exactly, so the oracle reads detail no real analyst can use; the W band was low-passed at 10 mHz
+for the same reason (C6 C). Measured on the same 62 truths (an experiment, `--plowpass-zp 0.2`, with the main band's
+law):
+
+| | one row left at 2 / 3 / 4 min | uncertain at 3 min | minute 3: EVPI sum, regret sum |
+|---|---|---|---|
+| W band alone | 6 / 35 / 21 | 21 | 181 de, 40.2 de |
+| W + P low-passed at 0.2 Hz (zero phase) | 5 / 42 / 15 | 15 | 92.8 de, 21.7 de |
+| **W + P to 1 Hz (V3 as built)** | 7 / 45 / 10 | 10 | 83.9 de, 13.3 de |
+
+(the truth kept in all 62 in each; "uncertain" counts episodes with more than one row alive.) (A) Keep the P band
+to 1 Hz (built). (B) Low-pass the P band's synthetic at 0.2 Hz with zero phase, as C6 C does for the W band
+(`GFStore.lowpass_hz` on the P store; exact): about half of the P band's gain in rows settled at 3 minutes goes,
+but little of its gain in what the score sees (EVPI 93 against 84 de, against 181 for the W band alone). It
+needs the P law refitted on 10–200 mHz (an amendment committed before the misfits are recomputed from the stored
+records; no new downloads), the P responses rebuilt per zone (minutes), and the agent text changed ("to about
+0.2 Hz"). Its cost falls on the agents: real P onsets are sharp at 1 Hz and real pickers use that; a 0.2 Hz
+synthetic onset rises over seconds under broadband real noise, so the agents' picks would be less precise than
+real ones. **Recommend A**: minute 3 still carries real uncertainty with the P band to 1 Hz, and B buys the oracle's
+realism with the agents' (their onsets); a better fix, a random waveform error above 0.2 Hz that the oracle
+integrates out, is not a V3 task.
 
 ### Phase 3 decisions (taken 2026-12-25: C6 C, C7 B, C8 to V3.1; as they were put)
 
