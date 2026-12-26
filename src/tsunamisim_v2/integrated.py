@@ -79,10 +79,13 @@ from . import oracle as O
 # v2-oracle-0.8.1 (docs/v2/oracle.md, "Option A"): 0.8's model; the station filter's 50-nat pruning anchored to the
 # station's own innovation index (discrepancy.station_loglik), and the gauge noise models read from the episode's
 # hidden data where the generator stored them (gauge_fits). The variants carry the same two changes.
-VERSION = "v2-oracle-0.8.1"
-VERSION_NO_MIX = "v2-oracle-0.8.1-no-mix"   # run_episode with gauge_mix=False (0.7's model with round 2)
-VERSION_MARKS = "v2-oracle-0.8.1-marks"     # and refresh_any=False (0.6 with round 2; round 2's v2-oracle-rt1)
-VERSION_NO_TE = "v2-oracle-0.8.1-no-te"     # and dart_te=False (0.5 with round 2; round 2's v2-oracle-rt1-no-te)
+# v2-oracle-0.8.2 (docs/v2/oracle.md, "The Gaussian law"): a stored model may carry the Gaussian law (no mixture
+# after the origin) and the start state its draw began from ("lags", read at the p samples before the origin in
+# place of the file's values, oracle.gauge_stream). A model without them is read as by 0.8.1.
+VERSION = "v2-oracle-0.8.2"
+VERSION_NO_MIX = "v2-oracle-0.8.2-no-mix"   # run_episode with gauge_mix=False (0.7's model with round 2)
+VERSION_MARKS = "v2-oracle-0.8.2-marks"     # and refresh_any=False (0.6 with round 2; round 2's v2-oracle-rt1)
+VERSION_NO_TE = "v2-oracle-0.8.2-no-te"     # and dart_te=False (0.5 with round 2; round 2's v2-oracle-rt1-no-te)
 EPS_TOL = 0.005               # nats: the Chebyshev tail allowed in log L(eps) at any minute of a stage
 EPS_LEVELS = (3, 5, 9, 17, 33, 65, 129)
 NEW_LEVEL = 3                 # a row new to a gauge starts with 3 nodes on the prior interval
