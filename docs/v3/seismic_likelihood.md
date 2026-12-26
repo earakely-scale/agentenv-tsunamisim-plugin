@@ -340,7 +340,8 @@ started box should hold off the daily apt jobs or be restartable per episode.
 - **G6 SBC**: V2's protocol, 500 episodes, check minutes 5–720, with the seismic term on. Phase 4 runs the
   seismic-only form on V3's configuration (criteria fixed before the run: "Phase 4", below): failed on one decile,
   by a rule a correct oracle fails 78 % of the time on this desk (C12); the combined gate with the gauges waits for
-  V2's noise rebuild.
+  V2's noise rebuild. Phase 5 reruns it on fresh seeds under the rule fixed before the run ("Phase 5": every judged
+  decile within max(0.03, 3 × its episode-cluster se), minutes 2–3 pooled and minutes 4–720 pooled).
 - **G7 Pruning**: V2's 50 against 150 nats check, rerun with the seismic term (it prunes far earlier than V2's
   terms); phase 4, criteria below: passed (max |Δp| = 0, no level changes, the truth kept in all 500).
 - **G8 Cost**: under 10 box-hours per 2,000-episode season, measured on the release zones. Phase 4: 4.7 for
@@ -1293,6 +1294,97 @@ Line numbers in `origin/v3-start` at `114bacf2`.
   (line 308): built as B (the P-window store v1), calibrated (amendment 3).
 - `docs/v2/oracle.md`: no seismic text today; V3's oracle section needs the public statement above and the
   seismic term's place in the staged loop (the hook).
+
+## Phase 5 (2026-12-26): the final configuration
+
+Decided 2026-12-26 (PLAN.md): the calibration rule is fixed before the final runs, and G6's failure under the old
+rule stays on record (C12 C); C9 B (a 2 s lead and a 2 s taper before P, both bands), C10 A, C11 A; V3 ships on the
+73 real days held (T10 B) and the 144-station set (`stations_v1`).
+
+### G6's rule, fixed before the final runs (2026-12-26, before any phase-5 run)
+
+The wording is shared with the V2 gauge stream (`docs/v2/oracle.md`), so V2's gauge-only gate and this desk's gate
+use one rule.
+
+**The rule.**
+- **Pairs** are as in phase 4: an (episode, zone, threshold) item with p = Σ_r w_r Φ(ln(Y_rzk / θ_k) / 0.38), scored
+  against the truth's outcome Y_truth,zk × exp(ε_z), over the zones the truth row observes.
+- **Deciles:** ten equal-width bins of p over a table's pairs, the table's check minutes pooled. A decile is
+  **judged** when it holds at least 200 pairs.
+- **gap** = observed frequency − mean p. **se_c** is its episode-cluster bootstrap se, computed exactly as
+  `v2_season_report.sbc_cluster` computes it: 2,000 draws of the episodes with replacement, seed 0, the sd of the
+  draws' gaps.
+- **Pass:** every judged decile of every table has |gap| ≤ max(0.03, 3 se_c).
+- **Reported beside it, not gated:** the binomial se, and the gap pooled over [0.3, 0.9] with its se.
+- **Code:** `v3_seis_g6_rule.rule` is the gate's code; `v3_seis_sbc.py` applies it, as `G6_phase5`.
+
+**This desk's tables (design C).** The gate passes when both pass:
+1. minutes 2 and 3 pooled, where the posterior is still spread;
+2. minutes 4, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360 and 720 pooled.
+
+Once one row is left, a table tests only the site term: in phase 4 that was every episode from minute 4. So the
+first table carries the test of the seismic posterior, and the second its later consistency.
+
+**Why two tables, not three (minutes 2, 3 and 4+ separately).** The rate at which a correct oracle fails was
+measured with `scripts/v3_seis_g6_rule.py` on phase 4's G6 posteriors (500 episodes). In each null replicate:
+- each episode and minute gets a pseudo-truth drawn from that minute's posterior. Given the data, the truth is
+  distributed as the posterior, so each minute's p is calibrated for these outcomes;
+- the site terms are drawn per episode and zone, shared by the episode's minutes;
+- the pairs are scored with the rule.
+
+Pseudo-truths drawn independently per minute understate how alike minutes 2 and 3 are, so the joint rates below
+lean high. The alternatives:
+- "amp10": every row's Y stated 10 % too high at every minute;
+- "w^2": the posterior too confident at minutes 2–3 (w² renormalised);
+- "MAP": all weight on the best row at minutes 2–3.
+
+2,000 replicates (Monte Carlo se of a rate near 0.05: 0.005); P(the gate fails), per table in brackets:
+
+| Design | Tables | correct oracle | amp10 | w^2 at 2–3 | MAP at 2–3 |
+|---|---|---|---|---|---|
+| A | min 2 / min 3 / min 4+ | 0.067 (0.013 / 0.035 / 0.027) | 1.00 | 0.071 | 1.00 |
+| **C** | **min 2–3 / min 4+** | **0.051 (0.031 / 0.027)** | **1.00 (0.96 / 1.00)** | **0.055** | **1.00** |
+
+What these rates show:
+- The failures come from well-filled deciles: 86–500 effective episodes, where 3 se_c is above the 0.03 floor.
+  Requiring a decile's pairs to come from at least 20 episodes, or from at least 30 or 50 effective episodes,
+  changes no rate, so that condition is not part of the rule.
+- Design C fails a correct oracle 5.1 % of the time (Monte Carlo se 0.5 %), the bar's "about 5 %". Design A fails
+  one 6.7 % of the time, for no gain in power.
+- It catches a 10 % amplitude error and a MAP-only posterior every time. A posterior that is w²-overconfident at
+  minutes 2–3 is not detectable at this size (0.055 against 0.051).
+- The same null, run on the final runs' own posteriors (it reads only the posteriors, never the outcomes), is
+  reported beside the result. The rule and the tables do not change with it.
+
+**Runs and seeds, fixed now.**
+- **Configuration:** the final one. The window has a 2 s lead and a 2 s taper (C9 B). The station set is
+  `stations_v1` (144 stations; the zone's at 5–90°). The W band is vertical only, zero-phase 10 mHz. The P band is
+  the P store v1 with its law (C10 A, C11 A). The event error is on.
+- **Real days:** per episode one of the 73 days held, uniform, and an origin uniform over the integer seconds in
+  [600, 86,400) after the day's start. Each station uses its real hour before the origin in counts, its real gaps
+  after it, and its channel's own instrument response (`instrument.py`). Each stream's latency is drawn from its
+  network's captured streams (`realnoise.draw_stream_latency`).
+- **Catalogue:** seed 1, 20,000 rows; the stage ends are phase 4's, with 45 and 90 minutes.
+- **G6:** 500 truths, truth seed 12 (phase 4 used 6), site-term seed 1212 (phase 4: 606), judged by the rule above.
+- **G7:** the same episodes pruned at 150 nats; phase 4's criteria.
+- **G8:** cost, from G6's runs.
+- **Decisiveness and speed:** from G6's runs. A 20-episode smoke run first, truth seed 99, used for no gate.
+- **The other four zones** (Aleutians, Cascadia, Japan Trench, Peru–Chile): per zone 62 truths, truth seed 21, the
+  decisiveness check and the cost. None of them has a kinematic block of its own, so the Kuril–Kamchatka file's
+  block (rupture speeds and rise time, not zone-specific) is used for all.
+- **A failure under this rule stops the work** and goes to the coordinator.
+
+**The combined gate (agreed with the V2 gauge stream, 2026-12-26).**
+- **Rule:** the same.
+- **Episodes:** the joined-oracle gate reads episodes 500–999 of each final season only. The gauge-only gate reads
+  0–499, and Tier 2's bank 0–74 (inside 0–499), so no joined-gate episode has been looked at.
+- **Tables:** minutes 2–3 pooled and the later minutes pooled, as above. The joined posterior is one row from
+  minute 4 on, so V2's check minutes alone (5–720) would test only the site term.
+- **When:** written down before any final season is scored.
+- **The 5 % bar:** whether it applies per gate or to the combined gate is the coordinator's call. If each of V2's
+  five season tables fails a correct oracle about 3 % of the time, as this desk's tables do, the seven tables fail
+  one about 18 % of the time together. The V2 stream is measuring its own rates, and also puts forward one table
+  pooling its five seasons.
 
 ## Open problems
 

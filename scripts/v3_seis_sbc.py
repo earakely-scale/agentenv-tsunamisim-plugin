@@ -16,7 +16,11 @@ G7 (with ``--runs150``): the same tables from the run pruned at 150 nats; max |p
 probable level (0-3, exact under the site term: per row the level is the number of thresholds that exp(eps) Y
 passes) changes, at every check minute.
 
-usage: v3_seis_sbc.py --cat benchcat.npz --outc benchout.npz --runs DIR [--runs150 DIR] --out JSON"""
+Phase 5 (fixed before the final runs, docs/v3/seismic_likelihood.md, "Phase 5"): ``G6_phase5`` is the gate, the
+rule of ``v3_seis_g6_rule.rule`` on two tables, minutes 2-3 pooled and minutes 4-720 pooled; ``--eps-seed`` sets the
+site terms' seed (1212 for phase 5's G6; 606 was phase 4's).
+
+usage: v3_seis_sbc.py --cat benchcat.npz --outc benchout.npz --runs DIR [--runs150 DIR] [--eps-seed 1212] --out JSON"""
 
 from __future__ import annotations
 
@@ -30,13 +34,51 @@ from scipy.special import ndtr
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from v2_season_report import sbc_cluster
+from v3_seis_g6_rule import BOOT, NB, TABLES, rule
 
 from tsunamisim_v2.oracle import SBC_CHECK_MIN, reliability
 
 THETA = np.array([0.3, 1.0, 3.0])
 SITE_SD = 0.38
 DIAG_MIN = (2, 3, 4)
-EPS_SEED = 606
+EPS_SEED = 606                       # phase 4; phase 5's G6 uses --eps-seed 1212
+P5_TABLES = {"min2-3": (2, 3), "min4+": TABLES["min4+"]}     # phase 5's rule, design C (fixed before the runs)
+
+
+def p5_gate(per_ep: dict) -> dict:
+    """Phase 5's rule on the tables of ``P5_TABLES``: per table and episode the decile counts, sums of p and of the
+    outcomes, judged by ``v3_seis_g6_rule.rule`` (the code the null rates were measured with)."""
+    ies = sorted(per_ep)
+    E = len(ies)
+    idx = np.random.default_rng(0).integers(0, E, size=(BOOT, E))
+    C = np.stack([np.bincount(i, minlength=E) for i in idx]).astype(np.float64)
+    out, ok = {}, True
+    for tab, mins in P5_TABLES.items():
+        n, sp, sy = (np.zeros((E, NB)) for _ in range(3))
+        for e, ie in enumerate(ies):
+            for m in mins:
+                p, y = per_ep[ie][m]
+                b = np.minimum((p * NB).astype(np.int64), NB - 1)
+                n[e] += np.bincount(b, minlength=NB)
+                sp[e] += np.bincount(b, weights=p, minlength=NB)
+                sy[e] += np.bincount(b, weights=y, minlength=NB)
+        fail, det = rule(n, sp, sy, C, 1)
+        N = n.sum(0)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            pbar = np.where(N > 0, sp.sum(0) / N, np.nan)
+            binom = np.where(N > 0, np.sqrt(np.clip(pbar * (1 - pbar), 0, None) / N), np.nan)
+        lo, hi = 3, 9
+        nb = N[lo:hi].sum()
+        out[tab] = {"minutes": list(mins), "pass": not fail,
+                    "deciles": [{"bin": [k / NB, (k + 1) / NB], "pairs": d[0], "episodes": d[1], "eff_episodes": d[2],
+                                 "gap": d[3], "cluster_se": d[4], "binomial_se": round(float(binom[k]), 5),
+                                 "limit": round(max(0.03, 3.0 * d[4]), 5) if np.isfinite(d[4]) else None,
+                                 "judged": d[5], "failed": d[6]} for k, d in enumerate(det)],
+                    "band_0.3_0.9_gap": round(float((sy.sum(0)[lo:hi].sum() - sp.sum(0)[lo:hi].sum()) / nb), 5)
+                    if nb else None}
+        ok &= not fail
+    return {"rule": "every judged decile (>= 200 pairs) of every table: |freq - mean p| <= max(0.03, 3 x episode-"
+                    "cluster bootstrap se), 2,000 draws, seed 0", "tables": out, "pass": bool(ok)}
 
 
 def outcome_y(oc: dict, rows: np.ndarray) -> np.ndarray:
@@ -85,6 +127,7 @@ def main():
     for k in ("--cat", "--outc", "--runs", "--out"):
         ap.add_argument(k, required=True)
     ap.add_argument("--runs150", default="")
+    ap.add_argument("--eps-seed", type=int, default=EPS_SEED, help="the site terms' seed (phase 5: 1212)")
     a = ap.parse_args()
     oc = dict(np.load(a.outc))
     mw = np.load(a.cat)["mw"]
@@ -96,18 +139,21 @@ def main():
     pts, single = [], [0, 0]                 # the truth row alone (the same pairs): the site term's own sampling
     pit = {m: [] for m in DIAG_MIN}
     pruned = {m: 0 for m in minutes}
+    per_ep: dict = {}
     for ie, (truth, tab) in sorted(R.items()):
-        rng = np.random.default_rng([EPS_SEED, ie])
+        rng = np.random.default_rng([a.eps_seed, ie])
         eps = rng.normal(0.0, SITE_SD, size=oc["Z"].shape[1])
         yt = outcome_y(oc, np.array([truth]))[0] * np.exp(eps)[:, None]
         hit = (yt >= THETA).astype(np.float64)
         mask = np.broadcast_to(oc["observed"][truth][:, None], hit.shape)
         pe, ye, pt = [], [], []
         p_truth = reach_p(outcome_y(oc, np.array([truth])))[0]
+        per_ep[ie] = {}
         for m in minutes:
             rows, w = tab[m]
             pruned[m] += int(truth not in set(rows.tolist()))
             p = np.einsum("r,rzk->zk", w, reach_p(outcome_y(oc, rows)))
+            per_ep[ie][m] = (p[mask], hit[mask])
             if m in SBC_CHECK_MIN:
                 pe.append(p[mask])
                 ye.append(hit[mask])
@@ -133,7 +179,7 @@ def main():
            # construction (the outcome is drawn from the site term it states), so its gaps are the test's own sampling
            "truth_only": {"reliability": reliability(np.concatenate(pts), np.concatenate(ys)),
                           "cluster": sbc_cluster(pts, ys)},
-           "episode_minutes_single_truth_row": single}
+           "episode_minutes_single_truth_row": single, "eps_seed": a.eps_seed, "G6_phase5": p5_gate(per_ep)}
     for m in DIAG_MIN:
         h = np.histogram(pit[m], bins=10, range=(0, 1))[0] / max(1, len(pit[m]))
         out["diagnostics"][str(m)] = {"reliability": reliability(np.concatenate(diag_p[m]), np.concatenate(diag_y[m])),
@@ -184,6 +230,10 @@ def main():
               "truth row alone", [round(b["gap"], 4) for b in d["truth_only"]["bins"]])
     if "G7" in out:
         print("G7", {k: v for k, v in out["G7"].items()})
+    g5 = out["G6_phase5"]
+    print("G6 phase-5 rule pass", g5["pass"])
+    for tab, t in g5["tables"].items():
+        print(tab, "pass", t["pass"], [(d["gap"], d["limit"], d["judged"]) for d in t["deciles"]])
 
 
 if __name__ == "__main__":

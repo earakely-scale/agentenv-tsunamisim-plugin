@@ -172,7 +172,7 @@ class ModelError:
 
 # The W band's calibrated law (docs/v3/seismic_likelihood.md, decisions C1 B and C2 C): the three-component scale
 # mixture fitted on the whole two-hour window (22 events, 4,291 records), sigma_tau 8.9 s on |tau| <= 27 s (the
-# 10 s pre-P lead keeps the signal zero for 60 s after the origin at the nearest store distance).
+# pre-P lead, 2 s since C9 B, keeps the signal zero for over 60 s after the origin at the nearest store distance).
 W_BAND_ERROR = ModelError(sigma_tau_s=8.9, tau_max_s=27,
                           amp_mix=((0.664779, 0.120257), (0.334592, 0.828017), (0.000629, 506.118)))
 # The P band's (amendment 3, 2026-12-25): the main P band (10 mHz-1 Hz), window all (t_P - 10 s to t_P + 240 s), finite

@@ -1,9 +1,10 @@
 """The seismic desk's V3 configuration: the decisions in one place, for the generator and the oracle alike
 (docs/v3/seismic_likelihood.md; the generator and the oracle must read the same values or the oracle is not exact).
 
-- The W band (``"lh"``, 1 sample/s, Z/N/E): the W-phase store v1.1, the pre-P window 10 s before the store's first P
-  with a 5 s raised-cosine taper (C2 C), the node traces low-passed at 10 mHz with zero phase before the window
-  (C6 C, ``store.GFStore.lowpass_hz``), the calibrated station law ``lik.W_BAND_ERROR`` (C1 B).
+- The W band (``"lh"``, 1 sample/s, Z/N/E): the W-phase store v1.1, the pre-P window 2 s before the store's first P
+  with a 2 s raised-cosine taper (C9 B; C2 C's 10 s and 5 s before it), the node traces low-passed at 10 mHz with
+  zero phase before the window (C6 C, ``store.GFStore.lowpass_hz``), the calibrated station law
+  ``lik.W_BAND_ERROR`` (C1 B).
 - The P band (``"pw"``, 5 samples/s, Z): the vertical P-window store v1 (docs/v3/pstore.md), the same window, no
   low-pass, its own calibrated station law (``lik.P_BAND_ERROR``, amendment 3).
 - The event error shared by every station and band, on (C5 B, C7 B): ``lik.EVENT_ERROR_C5``.
@@ -18,10 +19,10 @@ import numpy as np
 from . import lik as LK
 from . import store as S
 
-CONFIG_VERSION = "seis-config-1"
+CONFIG_VERSION = "seis-config-2"           # 2: the window lead 2 s, taper 2 s (C9 B; 1: 10 s, 5 s)
 W_LOWPASS_HZ = 0.01               # C6 C: zero-phase, 4 poles, on the node traces before the window
-WINDOW_PRE_S = 10.0               # C2 C: the window starts this long before the store's first P
-WINDOW_TAPER_S = 5.0              # its raised-cosine taper
+WINDOW_PRE_S = 2.0                # C9 B: the window starts this long before the store's first P
+WINDOW_TAPER_S = 2.0              # its raised-cosine taper (C9 B)
 WINDOW_BASE_S = 20.0              # the trace's mean over this long before the window is removed
 P_STORE_LEAD_S = 60.0             # the P store's traces start this long before its own first P (docs/v3/pstore.md)
 NOISE_FIT = "burg"
