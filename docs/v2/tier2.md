@@ -11,8 +11,8 @@ the behaviour track it fed is dropped from V3; in V3 the runs serve only this ga
 | Code | `src/tsunamisim_v2/tier2.py` (numpy only: source as dtopo, topo readers and writers, gauge placement, gauge reading, pairing metrics, cost projection); `scripts/v2_tier2_pilot.py` (the runs' stages); `scripts/v2_tier2_gate.py` (the gate's policies, their Tier-1 rows, the power analysis); `tests/test_v2_tier2.py` |
 | Solver | Clawpack 5.15.0 (GeoClaw, BSD-3-Clause), which has the moving-seafloor fix upstream (decision T2-6 B; "GeoClaw fix"), SWE and SGN Boussinesq (`bouss`, with PETSc 3.24.6, BSD-2-Clause). The pilot ran 5.14.0 with our patch |
 | Pilot | done 2026-12-24: cost over the stop rule; the 4′ configuration under-resolves the far field ("Pilot results") |
-| The 2′ bank | configuration fixed (decisions of 2026-12-24 and T2-12 B); cost measured on 16 runs, 10 complete; capped at $500 all-in (T2-8, 2026-12-25); the free-list fix built and under test; not started: its episodes come from the rebuilt seasons, which do not exist yet (T2-13), and the boxes cannot write to the bucket on their own (T2-14) |
-| Gate | fixed 2026-12-25 and amended 2026-12-26 before any gate result (up to 75 per zone, blocks, stop by money; "The gate"); not run: it needs V2's oracle fix (branch `v2-noisefix`) |
+| The 2′ bank | configuration fixed (decisions of 2026-12-24 and T2-12 B); capped at $500 all-in (T2-8); the free-list fix works ("Fixes and tests on one box"); runs on spot boxes from a queue in the bucket, tested end to end ("The spot bank"); episodes from the five final seasons (T2-13 A) |
+| Gate | fixed 2026-12-25 and amended twice on 2026-12-26 before any gate result (up to 75 per zone, blocks, stop by money; V2's calibration rule; "The gate"); not run: it needs the final seasons labelled by V2's fixed oracle |
 | Model-error term | not built: it is fitted on the bank (decision T2-8) |
 
 ## What a Tier-2 episode is
@@ -386,6 +386,41 @@ It is fixed before any Tier-2 gate data exist.
   (V2's strict rule, every decile within ±0.03, would pass a calibrated oracle with probability 0.15–0.44 at
   these sizes; it is not the gate's rule. τ: at 25 per zone the split-sample probability was already 0.997.)
 
+### Amendment 2, 2026-12-26, before any Tier-2 gate result
+
+Written before the bank's first episode ran; no Tier-2 gate data exist.
+
+- **Calibration rule: V2's, as V2 fixes it before its final runs** (`docs/v3/PLAN.md`, "Decided 2026-12-26"):
+  every judged decile's gap within max(0.03, 3 × its episode-cluster se), the five zones judged together, a decile
+  judged when it has at least 200 pairs (as on V2's seismic desk). It replaces the first amendment's cluster-aware
+  rule, so that Tier 2 is judged as V2 is. The pooled gap over p 0.3–0.9 with its cluster se is reported beside it,
+  not gated. Late p − hit, τ and the regret tolerance are as above.
+- **What the rule can detect** (`v2_tier2_gate.py`'s `v2rule_power`, the released seasons' cluster se scaled as
+  1/√episodes, deciles treated as independent; to be recomputed on the final seasons at the size reached):
+
+| Episodes per zone | 40 | 50 | 60 | 75 |
+|---|---:|---:|---:|---:|
+| A calibrated oracle passes | 0.98 | 0.98 | 0.98 | 0.98 |
+| Tolerance in the deciles 0.4–0.7 | 0.087–0.093 | 0.078–0.083 | 0.071–0.076 | 0.063–0.068 |
+| Power to fail a miss of 0.03 in every decile of p 0.3–0.9 | 0.20 | 0.26 | 0.33 | 0.42 |
+| Power to fail a miss of 0.05 there | 0.65 | 0.78 | 0.87 | 0.95 |
+| Smallest such miss failed with 80 % power | 0.057 | 0.051 | 0.047 | 0.042 |
+
+  At these sizes the rule is weaker than the first amendment's pooled test (80 % power at a miss of 0.029–0.040),
+  because each decile is judged on its own; hence the pooled gap is reported with its se.
+- **Labels.** The gate uses the first 75 episodes of each final season as the gauge-only oracle labels them (V2
+  labels 500 per season that way first); the labels with the seismic term come later and are not this gate's.
+- **The final seasons' episode lists** are pinned by file name and SHA-256 (in the bucket and the private notes, not
+  here: they are the unreleased seasons' hidden truths). The runner refuses any other list.
+- **Blocks are opened by money only.** A box starts a task only up to the highest open block. A block is opened
+  when the projected cost of every open block (from the runs finished so far; before any, from the scheduling
+  estimate `est_core_h`) fits under $480 together with what is spent and committed; never on any result. Every box
+  has a fixed maximum life, and spent plus every live box to its maximum life at the $1.60 maximum price stays at
+  or below $500 whatever happens to the controller.
+- **An interrupted run starts again from zero** (a restart from a checkpoint changes the time steps: "Fixes and
+  tests on one box"), so no result depends on interruptions.
+- At most 25 boxes at once (maintainer), and more than 10 only after the first block has finished cleanly.
+
 ## The 2′ bank (decision T2-1 C, 2026-12-24)
 
 Only the gate's episodes, one season per zone, at 2′, with the savings that do not touch the scored gauges
@@ -491,6 +526,89 @@ first wave 0.905; scored gauges 0.975 [0.76, 1.03] (19), first wave 0.93; no sco
 (19; SWE peaks 5 cm at the median). An earlier attempt with 1 thread × 16 ranks ran GeoClaw's hyperbolic part on
 one core and was stopped.
 
+### Fixes and tests on one box (2026-12-26)
+
+One c7i.16xlarge on demand (season-12), 01:45–15:29 UTC, 13.7 box-hours, $39.26; the upgrade timers stopped, and no
+run restarted. A driver ran everything without the laptop and stopped the box.
+
+**The free list.** With `lfdim` 200,000 the two runs that had stopped with "free list full" complete: m2r2
+episode 2 (Mw 8.00; stopped at 20.4 h before) to 34.1 h in 54.6 core-hours, and episode 0 (Mw 8.28; stopped at
+12.7 h) to 32.9 h in 72.5 core-hours, 8 threads each with the box full. On two runs far from the limit the new
+build is bit-identical to the stock build: episodes 22 and 3 again (the cost runs' configuration, 4 threads), every
+one of the 239 receivers over the whole record (largest difference 0 m). On episodes 2 and 0 the series equal the
+stopped runs' exactly up to 16.3 h and 9.6 h, then differ by at most 2.5 mm and 7.9 mm (125 and 162 of the 239
+receivers stay identical throughout). Why they differ is being tested (the stock build again on episode 0, to 10.5 h, 8 threads).
+
+**Thread packing with the box full** (identical copies started together; box-minutes per copy = the round's wall
+time over the number of copies):
+
+| Window | 32 × 1 thread | 16 × 2 | 8 × 4 | 4 × 8 |
+|---|---:|---:|---:|---:|
+| m2r2 episode 65 (Mw 9.26), 0–2.5 h | 0.99 | 0.95 | 0.98 | 1.02 |
+| m2r2 episode 2 (Mw 8.00), 20–20.5 h, restarted from a checkpoint | – | 2.62 | 2.62 | 2.68 |
+
+Throughput hardly depends on the split (within 4 %), so the bank runs 4 threads per episode, and 8 for those it
+expects to cost 40 core-hours or more (shorter wall time for the same cost). Every copy's gauge output was
+bit-identical across 1, 2, 4 and 8 threads in both windows: the solver's results do not depend on the thread count.
+
+**Restarts.** The restarted copies' values equal the continuous run's wherever their output times coincide, but
+after a restart the time steps differ (the step sequence restarts from the checkpoint's state), so 71 of 239
+gauges have no common output time in the half hour. A restart is therefore not bit-identical to an uninterrupted
+run; the bank restarts an interrupted episode from zero.
+
+**Savings that keep the scored stations** (each against a reference run of the same episode under the same load;
+the criteria were fixed before any candidate ran: receivers whose reference peak is at least 1 cm; P1 the peak ratio
+within 1 % at the 95th percentile and 3 % everywhere; P2 rms(difference) / rms(reference) at most 3 % at the median
+and 10 % at the 95th percentile; P3 no scored gauge changes band (0.3 / 1 / 3 m); both episodes must pass):
+
+| Candidate | Episode | P1: p95, max of \|ratio − 1\| | P2: median, p95 | P3 | CPU |
+|---|---|---|---|---|---:|
+| CFL 0.9 (from 0.75) | 22 | 10.9 %, 13.6 % | 10.3 %, 23.9 % | 0 changes | × 0.89 |
+| | 3 | 4.9 %, 18.8 % | 6.3 %, 15.2 % | 0 changes | × 0.87 |
+| max1d 120 (from 60) | 22 | 2.6 %, 4.3 % | 5.2 %, 14.1 % | 0 changes | × 0.94 |
+| | 3 | 0.3 %, 5.0 % | 2.6 %, 7.1 % | 0 changes | × 0.91 |
+| refine level 2 above 2 mm (from 1 mm) | 22 | 100 %, 100 % | 51.7 %, 100 % | 0 changes | × 0.26 |
+| | 3 | 43.3 %, 66.4 % | 35.0 %, 85.5 % | 0 changes | × 0.35 |
+
+None passes, so none is used. (max1d only changes how grids are split into patches; that it moves the series by
+several per cent was not traced further.)
+
+### The spot bank (2026-12-26)
+
+`scripts/v2_tier2_bank.py` (standard library only, so a fresh box runs it with the system Python) keeps a work queue
+in the transfer bucket under the bank's prefix, which the spot boxes' own instance profile may read, write and list
+(decision T2-14 B). Nothing in it is deleted. A box claims attempt k of an episode by creating `claim/<task>.a<k>`
+only if it is absent (S3's conditional write), so exactly one box wins; it rewrites a heartbeat every 2 minutes; it
+gives the attempt back (`rel/…`) on a spot interruption notice, at the end of its life, or when the run fails (twice
+and the episode is given up); an attempt whose heartbeat is 15 minutes old is free again (a box that vanished without
+notice). Results (`case.json`, `cost.json`, `series.npz` and the logs) are stored with Content-MD5, so S3 refuses a
+damaged upload, and only then is `done/<task>` created, with every file's SHA-256. An interrupted episode starts
+again from zero.
+
+Each box: one-time spot request, maximum price $1.60/h, the compute AMI, shutdown behaviour terminate, its 200 GB
+volume deleted on termination, IMDSv2, tags `tsunamisim-t2-spot-N`. Its user data schedules `shutdown -h +LIFE`
+first (the maximum life, whatever else happens), fetches the runtime the queue pins (the solver and its Clawpack
+tree, the venv, the topography, the five catalogues, the code at a commit; every archive and the executable checked
+against their SHA-256), and starts the worker as a unit whose exit shuts the box down. The worker claims episodes in
+the queue's order while cores are free, the episode's block is open, and its expected wall time (from
+`est_core_h`, with a margin) fits the box's remaining life; it exits when nothing it may take is left. A control
+object can close all claims (the money stop), open the next block, or extend a box's life within the $500 bound. The
+logs name tasks, attempts, timings and states only.
+
+**End-to-end test** (four boxes, 22 box-minutes, $0.44; five released-season episodes, one per zone, the first 2 h
+of each):
+
+- Box 1 had a 40-minute life: no episode fitted it with the margin, so it shut itself down at once.
+- Box 2 fetched and checked the runtime in 11 s and claimed all five. Three finished and were stored. The
+  Kuril-Kamchatka episode failed twice within seconds and was given up: its catalogue was a symbolic link in the
+  runtime archive (fixed: the five catalogues now ship as files, SHA-256 pinned). A simulated spot notice (a
+  control object, handled exactly as IMDS's notice) made the box give back the running Aleutians episode and shut
+  down; the instance terminated and its volume was deleted.
+- Box 3 claimed the given-back episode as attempt 2, finished and stored it, found nothing left and terminated.
+- Box 4 (with the fixed catalogues) ran the Kuril-Kamchatka episode: its series are identical, array for array, to
+  the same case run on season-12.
+- Every stored file matched the SHA-256 in its done record; no box, volume or spot request was left.
+
 ### Projection of the gate bank
 
 `v2_tier2_pilot.py project` on the complete runs: core-hours against Mw from the m2r2 runs (log-linear, constant
@@ -542,6 +660,7 @@ as new versions. Tier 2 has two kinds of pieces:
 | xarray 2026.12.0, pandas 3.1.2, python-dateutil 4.0.0, tzdata 2026.6 (Python packages 5.15.0's data writer imports; box venv only) | Apache-2.0; BSD-3-Clause; BSD-3-Clause; Apache-2.0 | PyPI wheel names and SHA-256 in `tier2.GEOCLAW_PY_DEPS` |
 | Our fix to GeoClaw's `topo_module.f90` | BSD-3-Clause (as GeoClaw) | `data/v2/tier2/geoclaw-5.14.0-topo0save.patch`; file hashes before and after in `tier2.GEOCLAW_PATCH` |
 | Our change to AMRClaw 5.15.0's `amr_module.f90` (free list `lfdim` 5,000 to 200,000) | BSD-3-Clause (as AMRClaw) | `data/v2/tier2/amrclaw-5.15.0-lfdim.patch`; file hashes before and after in `tier2.AMR_LFDIM_PATCH` |
+| libgfortran5 and libgomp1 14.2.0-4ubuntu2~24.04.2 (Ubuntu packages; the solver links them at run time; copied into the spot boxes' runtime archive, which stays in the private bucket) | GPL-3.0 with the GCC Runtime Library Exception | the archive's SHA-256 in the queue's `tasks.json` |
 | PETSc 3.24.6 (with MPICH 4.3.2, downloaded by its configure) | BSD-2-Clause; MPICH permissive | release tarball SHA-256 `d6ad1465…` (`tier2.PETSC`) |
 | ETOPO 2022 15″ patches | public domain (NOAA NCEI, doi:10.25921/fd45-gt74) | per patch in `data/v2/tier2/gauges_fine.json` |
 | USGS finite-fault models | public domain | existing pins (`data/v2/m1/prospective/ffm_sources.json`) |
@@ -614,7 +733,15 @@ The options as they were put (2026-12-25):
   C: keep 1′ and scale their series by a per-gauge factor fitted on paired runs. Recommendation: B (what agents
   observe stays as realistic as what is scored, for a few per cent).
 
-**Open**
+**Decided 2026-12-26** (the maintainer):
+
+- **T2-13 A.** The bank runs the first 75 episodes of each of the five final seasons, from seed-free lists V2's work
+  wrote to the bucket, each pinned by name and SHA-256 (not in this repository: they are hidden truths).
+- **T2-14 B.** A separate instance profile, `tsunamisim-t2-spot`, for the spot boxes only: get and put on the bank's
+  prefix of the transfer bucket, list on that prefix, and the SSM core policy. To be deleted when the bank is done.
+- Up to 25 spot boxes at once; the money limits unchanged ($480 to stop launching, $500 at most).
+
+The options as they were put (2026-12-26):
 
 - **T2-13. Which earthquakes the bank runs.** The rebuilt seasons have fresh seeds, so their episodes are new
   earthquakes, known only once each season is generated. A: wait for the five rebuilt seasons and run their first

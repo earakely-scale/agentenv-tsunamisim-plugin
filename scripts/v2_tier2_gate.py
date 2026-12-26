@@ -311,6 +311,38 @@ def _pooled_deciles(n: int) -> dict:
             "cluster_p_pass_calibrated": (2 * _phi(Z2) - 1) * dec_ok}
 
 
+Z3 = 3.0                # V2's rule fixed 2026-12-26 (docs/v3/PLAN.md): each decile within max(0.03, 3 x its cluster se)
+
+
+def v2rule_power(ns: list[int], misses=(0.02, 0.03, 0.05)) -> dict:
+    """V2's calibration rule as fixed on 2026-12-26 (each judged decile's gap within max(0.03, 3 x its episode-cluster
+    se)), which the Tier-2 gate adopts: for the five zones judged together, n episodes each, the probability that a
+    calibrated oracle passes, the power to fail a miss of d in every decile of p 0.3-0.9 (normal approximation, deciles
+    independent), and the smallest such miss failed with 80 % power."""
+    def dec(n: int):
+        f = math.sqrt(SBC_N0 / n)
+        return [1.0 / math.sqrt(sum(1.0 / (max(v[k], 1e-4) * f) ** 2 for v in SBC_DECILE_SE.values()))
+                for k in range(10)]
+
+    def p_pass(se, d):
+        out = 1.0
+        for k, sk in enumerate(se):
+            t = max(SBC_TOL, Z3 * sk)
+            dk = d if 3 <= k <= 8 else 0.0
+            out *= _phi((t - dk) / sk) - _phi((-t - dk) / sk)
+        return out
+
+    res = {}
+    for n in ns:
+        se = dec(n)
+        d80 = next(d / 1000 for d in range(1, 300) if 1 - p_pass(se, d / 1000) >= 0.80)
+        res[str(n)] = {"decile_se": se, "tolerance": [max(SBC_TOL, Z3 * x) for x in se],
+                       "p_pass_calibrated": p_pass(se, 0.0),
+                       "power_uniform_miss": {f"{d:.2f}": 1 - p_pass(se, d) for d in misses},
+                       "miss_failed_with_80pct_power": d80}
+    return res
+
+
 def n_needed() -> dict:
     """The smallest n per zone (five zones pooled) meeting each target."""
     def first(ok) -> int:
@@ -351,6 +383,7 @@ def cmd_power(a) -> None:
                                "mean_C_bayes": float(cb.mean()), "sd_per_episode": sd,
                                "se_by_n": {str(n): sd / math.sqrt(n) for n in ns}}
     out["calibration"] = sbc_power(ns)
+    out["calibration_v2_rule_2026_12_26"] = v2rule_power(ns)
     out["n_needed_per_zone"] = n_needed()
     tier2.dump(Path(a.out), out)
     print(json.dumps({k: out[k] for k in ("n_rows", "policies", "rho_full")}, indent=1))
