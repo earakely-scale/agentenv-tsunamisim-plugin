@@ -564,6 +564,40 @@ def bootstrap(s3, queue: str) -> None:
         raise SystemExit("solver executable does not match its pin")
 
 
+# ---------------------------------------------------------------------------------------------------- the queue
+
+def est_core_h(mw: float) -> float:
+    """Expected core-hours of one bank episode, for scheduling and the cost ledger only (never for results): the cost
+    runs of 2026-12-25/26 (7.8-72 core-h, flat above Mw 8.3), plus 20 % for T2-12 B's refinement, kept on the high
+    side."""
+    return round(1.2 * min(80.0, max(8.0, 10.0 + 100.0 * (float(mw) - 7.5))), 1)
+
+
+def threads_for(core_h: float) -> int:
+    return 8 if core_h >= 40.0 else 4
+
+
+def make_tasks(lists: dict[str, dict], per_block: int = 5, n_blocks: int = 15, extra: list | None = None) -> list:
+    """The bank's claim order, fixed in docs/v2/tier2.md before any gate result: block b holds episodes
+    per_block*(b-1) .. per_block*b - 1 of every season (index order); inside a block the largest earthquakes first,
+    so that the longest runs start first. ``lists``: season -> its episode list (already checked against its pin)."""
+    tasks = []
+    for b in range(1, n_blocks + 1):
+        blk = []
+        for season in sorted(lists):
+            eps = {int(e["index"]): e for e in lists[season]["episodes"]}
+            for i in range(per_block * (b - 1), per_block * b):
+                e = eps[i]
+                c = est_core_h(e["mw"])
+                blk.append({"id": f"b{b:02d}-{season}-{i:03d}", "season": season, "index": i, "block": b,
+                            "threads": threads_for(c), "est_core_h": c, "extra": list(extra or []), "_mw": e["mw"]})
+        blk.sort(key=lambda t: (-t["_mw"], t["season"], t["index"]))
+        for t in blk:
+            t.pop("_mw")
+        tasks.extend(blk)
+    return tasks
+
+
 def iid_now() -> str:
     return imds("/latest/meta-data/instance-id").strip()
 

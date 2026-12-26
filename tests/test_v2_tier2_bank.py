@@ -117,3 +117,20 @@ def test_put_sends_content_md5():
     Rec().put("tier2/bank1/x", b"abc")
     import base64
     assert sent["content-md5"] == base64.b64encode(hashlib.md5(b"abc").digest()).decode()
+
+
+def test_blocks_are_balanced_in_index_order_largest_first():
+    lists = {s: {"episodes": [{"index": i, "mw": 7.5 + ((i * 7 + k) % 10) / 10} for i in range(12)]}
+             for k, s in enumerate(["sa", "sb", "sc", "sd", "se"])}
+    tasks = bank.make_tasks(lists, per_block=5, n_blocks=2)
+    assert len(tasks) == 50
+    for b in (1, 2):
+        blk = [t for t in tasks if t["block"] == b]
+        assert len(blk) == 25
+        assert {(t["season"]) for t in blk} == set(lists)
+        assert all(sum(1 for t in blk if t["season"] == s) == 5 for s in lists)
+        assert sorted(t["index"] for t in blk if t["season"] == "sa") == list(range(5 * (b - 1), 5 * b))
+        mws = [lists[t["season"]]["episodes"][t["index"]]["mw"] for t in blk]
+        assert mws == sorted(mws, reverse=True)
+    assert [t["block"] for t in tasks] == sorted(t["block"] for t in tasks)
+    assert bank.threads_for(bank.est_core_h(7.5)) == 4 and bank.threads_for(bank.est_core_h(8.5)) == 8
