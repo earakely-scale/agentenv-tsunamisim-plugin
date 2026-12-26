@@ -218,3 +218,67 @@ placeholder, listed once in `hub/v2/placeholders.json` with what it is, how to g
 `scripts/hub_placeholders.py check` compares the list with the files; `suggest --dataset <draft build>` computes the
 values the published files give, each with its source; `fill <values.json> --write` writes them in; `left` lists
 what remains. The builders refuse a release config or card with a placeholder left.
+
+## Release 0.3.0: a release folder and a seismic desk
+
+The builders and the config are those of "V2" above, with these additions. The release's files are in `hub/v3/`.
+
+```bash
+# a dry run on STAND-IN data (made-up tides, waves and seismograms, and a scripted player), labelled as such everywhere
+.venv/bin/python scripts/hub_standin.py                     # writes build/standin
+.venv/bin/python scripts/hub_dataset.py --config hub/v3/dryrun.json --out build/dry-dataset --allow-placeholders --no-data
+.venv/bin/python scripts/hub_space.py --config hub/v3/dryrun.json --out build/dry-space --allow-placeholders
+# the release (docs/v3/release-checklist.md): hub/v3/release.json, with every placeholder filled
+```
+
+| Config key | What |
+|---|---|
+| `hub` | the release folder: `dataset/README.md` (the card), `licences.json`, `space/` (the viewer and its README), `placeholders.json`. Without it, `hub/v2` |
+| `seasons[].seismic` | whose seismograms are published: `all`, `models` (the episodes some model played), `none`, or a count (the first N in play order). Left out, a season with seismograms stops the build |
+| `seasons[].seismic_per_shard` | episodes per seismogram archive (default 50) |
+
+A release build stops while any placeholder is left in **any** file of the folder's list, the README, the contract and
+the known gaps included, and it refuses seismograms marked `stand_in`. `docs/v3/known-gaps.md` is copied into the card.
+
+### Seismograms
+
+An event folder's `seismic/` holds three files, format `tsunamisim-seismic/1` (`scripts/hub_seismic.py`):
+
+| File | What |
+|---|---|
+| `stations.json` | the noise day, the networks and, per station, its id, position, release delay and, per band, its channel, units and sensitivity |
+| `w.npz` | the long-period band, 1 sample/s |
+| `p.npz` | the P band, 5 samples/s, vertical |
+
+Each `.npz` has `ids`, `t0` (epoch seconds of each trace's first sample), `ptr` (trace k is samples `ptr[k]` to
+`ptr[k+1]`) and `z`: whole counts, stored losslessly as the byte planes of their first differences. `read_band` gives
+them back; a gap is NaN. Every key and array is on an allow-list, so a private draw, the true row or a seed cannot be
+published by accident. The archives are `seasons/<season>/seismic/seismic-NNNNN.tar`, apart from the event archives,
+so everything else can be downloaded without them. `hub_seasons.py unpack` puts them back if they are there.
+
+The terms of an episode's files come from its networks (`hub/v3/networks.json`); a network without an entry stops the
+build.
+
+### Seismograms: sizes
+
+`scripts/hub_seismic.py sizes`: 137 stations with data in an average episode, 1.3 to 1.7 bytes per sample (real noise
+from the pool measured about 1.5), 10,000 episodes. Everything else in the dataset is about 9 GB.
+
+| Option | MB per episode | Total |
+|---|---:|---:|
+| A. every episode, both bands | 6.2 to 8.1 | 62 to 81 GB |
+| B. every episode, the P band only for 15 minutes around the first P | 2.7 to 3.6 | 27 to 36 GB |
+| C. both bands for a tenth of the episodes | 6.2 to 8.1 | 6 to 8 GB |
+| D. none | 0 | 0 |
+
+These are estimates. `hub_seismic.py sizes --measured <season>` gives a generated season's real size. An episode
+without its seismograms can be scored and replayed from its log but not played on the full desk, and they cannot be
+made again without the private draws. Under C the dataset's seasons are playable in full only for that tenth.
+
+### Seismograms: what the replay reads
+
+`data/seismic/<event>.json` holds the traces once per event: up to twelve stations by distance (those the players
+picked first), as minimum and maximum per bin (10 s for the W band, 2 s for the P band). A replay's `seismic` block has
+`waves` (that file's path), `stand_in`, and what the player did, read from its log: `picks`, predicted arrivals (`predicted_p`) and
+`magnitudes` (Mwp, W-phase and the released solutions) at the time each was available. The viewer draws a trace only as
+far as its samples had reached the desk. `?band=w` and `?span=hour` open those views.
