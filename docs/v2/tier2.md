@@ -12,7 +12,7 @@ the behaviour track it fed is dropped from V3; in V3 the runs serve only this ga
 | Solver | Clawpack 5.15.0 (GeoClaw, BSD-3-Clause), which has the moving-seafloor fix upstream (decision T2-6 B; "GeoClaw fix"), SWE and SGN Boussinesq (`bouss`, with PETSc 3.24.6, BSD-2-Clause). The pilot ran 5.14.0 with our patch |
 | Pilot | done 2026-12-24: cost over the stop rule; the 4′ configuration under-resolves the far field ("Pilot results") |
 | The 2′ bank | configuration fixed (decisions of 2026-12-24 and T2-12 B); capped at $500 all-in (T2-8); the free-list fix works ("Fixes and tests on one box"); runs on spot boxes from a queue in the bucket, tested end to end ("The spot bank"); episodes from the five final seasons (T2-13 A); running since 19:44 UTC on 2026-12-26 (375 episodes queued in 15 blocks, blocks opened by money) |
-| Gate | fixed 2026-12-25 and amended twice on 2026-12-26 before any gate result (up to 75 per zone, blocks, stop by money; V2's calibration rule; "The gate"); not run: it needs the final seasons labelled by V2's fixed oracle |
+| Gate | fixed 2026-12-25 and amended three times on 2026-12-26 before any gate result (up to 75 per zone, blocks, stop by money; V2's calibration rule G2, per zone, as V2 finally fixes it; "The gate"); not run: it needs the final seasons labelled by V2's fixed oracle |
 | Model-error term | not built: it is fitted on the bank (decision T2-8) |
 
 ## What a Tier-2 episode is
@@ -425,6 +425,35 @@ Written before the bank's first episode ran; no Tier-2 gate data exist.
   the start), which caps how many episodes run at once. The window is widened only to keep the boxes busy and never
   past the highest block the money opens; no result is read to set it. Packing (threads per box) does not change a
   result.
+
+### Amendment 3, 2026-12-26 evening, before any Tier-2 gate result
+
+Written with the bank running and no episode finished. V2's rule is now written down (`docs/v2/oracle.md`, G2, on
+the branch of V2's noise fix): every judged decile within max(0.03, 3 × its cluster se) **per season**, the se from
+2,000 seeded episode resamples (as `sbc_cluster`), a decile judged when it has at least 200 pairs. Amendment 2 had its
+form and its se but judged the five zones as one table, which V2 does not. So that Tier 2 is judged as V2 is:
+
+- **Tier 2's calibration check is V2's G2 as the maintainer fixes it before V2's final seasons are built**, each
+  zone's Tier-2 episodes standing for that zone's season. Today that is: in every zone, every judged decile within
+  max(0.03, 3 × cluster se). If V2's pending proposal is adopted instead, it is: the five zones' table within
+  max(0.03, 3 × cluster se), and every zone's within max(0.03, 4 × cluster se). Either way the five zones' table
+  and the pooled 0.3–0.9 gap with its se are reported. This replaces amendment 2's calibration rule; nothing else
+  changes.
+- **What each reading can detect** (`v2_tier2_gate.py`'s `v2rule_modes_power`: Monte Carlo, normal decile gaps,
+  the released seasons' cluster se scaled as 1/√episodes, deciles independent; per zone / pooled / proposal; to be
+  recomputed at the size reached):
+
+| Episodes per zone | 40 | 50 | 60 | 75 |
+|---|---|---|---|---|
+| A calibrated oracle passes | 0.89 / 0.98 / 0.98 | 0.89 / 0.98 / 0.98 | 0.89 / 0.98 / 0.98 | 0.89 / 0.98 / 0.98 |
+| Fails a miss of 0.03 in every decile of p 0.3–0.9, all zones | 0.22 / 0.20 / 0.21 | 0.25 / 0.26 / 0.27 | 0.28 / 0.33 / 0.33 | 0.33 / 0.42 / 0.43 |
+| Fails a miss of 0.05 there, all zones | 0.45 / 0.65 / 0.65 | 0.53 / 0.78 / 0.78 | 0.61 / 0.87 / 0.88 | 0.72 / 0.95 / 0.95 |
+| Fails a miss of 0.05 there, one zone only | 0.19 / 0.04 / 0.04 | 0.22 / 0.04 / 0.05 | 0.24 / 0.05 / 0.06 | 0.29 / 0.05 / 0.07 |
+| Fails a miss of 0.10 there, one zone only | 0.55 / 0.11 / 0.19 | 0.65 / 0.14 / 0.26 | 0.73 / 0.17 / 0.34 | 0.80 / 0.22 / 0.45 |
+
+  Per zone, at these sizes, a calibrated oracle fails about 11 % of the time (V2's five seasons: 10.5–12.7 %), and
+  the tolerance in the deciles 0.4–0.7 is 0.10–0.33 by zone. The pooled readings fail it about 2 % of the time and
+  see a miss shared by the zones better, but a miss in one zone much worse: the trade V2's proposal describes.
 
 ## The 2′ bank (decision T2-1 C, 2026-12-24)
 
