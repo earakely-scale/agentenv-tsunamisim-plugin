@@ -405,6 +405,14 @@ the 10 mHz low-pass is zero-phase, because the causal one delays the W phase by 
 oracle's own model (0.8's), as the seismic desk does. The five release seasons are rebuilt, relabelled and put through
 the gate. The docs state the loss of realism, and that earlier model scores aren't directly comparable.
 
+**V2 Tier 2 bank (2026-12-25, maintainer): at most $500, everything included**, from this decision on (T2-8; the
+200-per-zone plan was projected at $2,230–3,850 on demand). It runs on spot capacity, in blocks balanced over the
+five zones, up to 75 episodes per zone. The size and the calibration rule are fixed again before any gate result is
+seen. Ranking needs about 20 per zone. At 75 per zone the calibration check has 80 % power against a miss of the full
+tolerance (0.03), and less with fewer; the docs state the size reached and what it can't detect. Taken as
+recommended or cheapest: T2-9 A, T2-11 A, T2-12 B, and T2-10 A (no dispersion runs; the partial run's effect is
+stated as a limitation).
+
 The streams' results (2026-12-24) are in `behaviour.md` and `ho2.md`, `seismic_tools.md`, `seismic_likelihood.md`,
 `pstore.md`, `docs/v2/tier2.md` and `flowdepth.md`.
 
