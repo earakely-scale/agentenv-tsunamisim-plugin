@@ -1,0 +1,116 @@
+{
+ "version": "v3-networks-1",
+ "retrieved": "2026-12-26",
+ "note": "The seismic networks whose records are the background noise of the simulated seasons' seismograms: citation, DOI (DataCite record), terms as stated, and the stations used from each (data/v3/seismic/stations_v1.json). A removal note marks a network whose terms rest on the archive's default licence: its data are withdrawn if the network asks. Networks looked at and not used, because their terms conflict or restrict redistribution: CN, CX, C, JP, PS, NIED's networks and GEOFON's restricted partner stations.",
+ "archive_acknowledgement": "Data were accessed from the NSF NGF data archive operated by EarthScope Consortium (NSF award 2435260).",
+ "archive_terms_url": "https://www.earthscope.org/how-to-cite",
+ "networks": [
+  {
+   "code": "IU",
+   "name": "Global Seismograph Network (GSN - IRIS/USGS)",
+   "stations": 47,
+   "citation": "Albuquerque Seismological Laboratory/USGS (1988). Global Seismograph Network (GSN - IRIS/USGS) [Data set]. International Federation of Digital Seismograph Networks.",
+   "doi": "10.7914/SN/IU",
+   "licence": "CC BY 4.0, by EarthScope's default for data whose owner declares no licence",
+   "terms_quote": "When no license has been declared by the owner, the facility distributes the data with a license of CC-BY-4.0",
+   "accessed_through": "EarthScope (FDSN web services)",
+   "removal_note": true
+  },
+  {
+   "code": "II",
+   "name": "Global Seismograph Network - II",
+   "stations": 30,
+   "citation": "EarthScope Consortium (1986). Global Seismograph Network - II [Data set]. International Federation of Digital Seismograph Networks.",
+   "doi": "10.7914/SN/II",
+   "licence": "CC BY 4.0, by EarthScope's default for data whose owner declares no licence",
+   "terms_quote": "When no license has been declared by the owner, the facility distributes the data with a license of CC-BY-4.0",
+   "accessed_through": "EarthScope (FDSN web services)",
+   "removal_note": true
+  },
+  {
+   "code": "US",
+   "name": "United States National Seismic Network",
+   "stations": 11,
+   "citation": "Albuquerque Seismological Laboratory (ASL)/USGS (1990). United States National Seismic Network [Data set]. International Federation of Digital Seismograph Networks.",
+   "doi": "10.7914/SN/US",
+   "licence": "CC BY 4.0, by EarthScope's default for data whose owner declares no licence",
+   "terms_quote": "When no license has been declared by the owner, the facility distributes the data with a license of CC-BY-4.0",
+   "accessed_through": "EarthScope (FDSN web services)",
+   "removal_note": true
+  },
+  {
+   "code": "AK",
+   "name": "Alaska Geophysical Network",
+   "stations": 9,
+   "citation": "Alaska Earthquake Center, University of Alaska Fairbanks (1987). Alaska Geophysical Network [Data set]. International Federation of Digital Seismograph Networks.",
+   "doi": "10.7914/SN/AK",
+   "licence": "CC BY 4.0, by EarthScope's default for data whose owner declares no licence",
+   "terms_quote": "When no license has been declared by the owner, the facility distributes the data with a license of CC-BY-4.0",
+   "accessed_through": "EarthScope (FDSN web services)",
+   "removal_note": true
+  },
+  {
+   "code": "AT",
+   "name": "National Tsunami Warning Center Alaska Seismic Network",
+   "stations": 1,
+   "citation": "NOAA National Oceanic and Atmospheric Administration (USA) (1967). National Tsunami Warning Center Alaska Seismic Network [Data set]. International Federation of Digital Seismograph Networks.",
+   "doi": "10.7914/SN/AT",
+   "licence": "CC BY 4.0, by EarthScope's default for data whose owner declares no licence",
+   "terms_quote": "When no license has been declared by the owner, the facility distributes the data with a license of CC-BY-4.0",
+   "accessed_through": "EarthScope (FDSN web services)",
+   "removal_note": true
+  },
+  {
+   "code": "C1",
+   "name": "Red Sismologica Nacional (Chile)",
+   "stations": 7,
+   "citation": "Universidad de Chile (2012). Red Sismologica Nacional [Data set]. International Federation of Digital Seismograph Networks.",
+   "doi": "10.7914/SN/C1",
+   "licence": "CC BY 4.0, by EarthScope's default for data whose owner declares no licence",
+   "terms_quote": "When no license has been declared by the owner, the facility distributes the data with a license of CC-BY-4.0",
+   "accessed_through": "EarthScope (FDSN web services)",
+   "removal_note": true
+  },
+  {
+   "code": "AU",
+   "name": "Australian National Seismograph Network",
+   "stations": 8,
+   "citation": "Geoscience Australia (2021). Australian National Seismograph Network Data Collection [Data set]. Commonwealth of Australia (Geoscience Australia).",
+   "doi": "10.26186/144675",
+   "licence": "CC BY 4.0",
+   "terms_quote": "Creative Commons Attribution 4.0 International",
+   "accessed_through": "EarthScope (FDSN web services)"
+  },
+  {
+   "code": "NZ",
+   "name": "GeoNet Aotearoa New Zealand Seismic Digital Waveform Dataset",
+   "stations": 7,
+   "citation": "GNS Science (2021). GeoNet Aotearoa New Zealand Seismic Digital Waveform Dataset [Data set]. GNS Science, GeoNet.",
+   "doi": "10.21420/G19Y-9D40",
+   "licence": "CC BY 3.0 NZ",
+   "terms_quote": "GeoNet content is copyright Earth Sciences New Zealand and is licensed under a Creative Commons Attribution 3.0 New Zealand License",
+   "accessed_through": "GeoNet (link.geonet.org.nz, FDSN web services)",
+   "acknowledgement": "We acknowledge the New Zealand GeoNet programme and its sponsors NHC, Earth Sciences NZ, LINZ, NEMA and MBIE for providing data/images used in this study."
+  },
+  {
+   "code": "G",
+   "name": "GEOSCOPE, French Global Network of broad band seismic stations",
+   "stations": 19,
+   "citation": "Institut de physique du globe de Paris (IPGP) and Ecole et Observatoire des Sciences de la Terre de Strasbourg (EOST) (1982). GEOSCOPE, French Global Network of broad band seismic stations. Institut de physique du globe de Paris (IPGP), Universite Paris Cite.",
+   "doi": "10.18715/GEOSCOPE.G",
+   "licence": "CC BY 4.0",
+   "terms_quote": "Creative Commons Attribution 4.0 International",
+   "accessed_through": "RESIF/EPOS-France"
+  },
+  {
+   "code": "GE",
+   "name": "GEOFON Seismic Network",
+   "stations": 5,
+   "citation": "GEOFON Data Centre (1993). GEOFON Seismic Network. GFZ Data Services. Other/Seismic Network.",
+   "doi": "10.14470/TR560404",
+   "licence": "CC BY 4.0",
+   "terms_quote": "Creative Commons Attribution 4.0 International",
+   "accessed_through": "GEOFON, GFZ"
+  }
+ ]
+}

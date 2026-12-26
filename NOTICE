@@ -29,7 +29,49 @@ Data sources (see data/LICENSE for terms and citations):
   --source etopo1` still builds it.)
 - Coastlines in the viewer (hub/space/data/land.json): Natural Earth (public domain).
 
-Forward collector (collector/; data stored on the separate "collect" branch, not used by any V1 task):
+- Seismic networks: the background noise of the simulated events' seismograms (data derived from the networks' records;
+  no seismogram is a network's record of a real earthquake). Data were accessed from the NSF NGF data archive operated
+  by EarthScope Consortium (NSF award 2435260).
+  - IU (47 stations): Albuquerque Seismological Laboratory/USGS (1988). Global Seismograph Network (GSN - IRIS/USGS)
+    [Data set]. International Federation of Digital Seismograph Networks. doi:10.7914/SN/IU. CC BY 4.0, by
+    EarthScope's default for data whose owner declares no licence.
+  - II (30 stations): EarthScope Consortium (1986). Global Seismograph Network - II [Data set]. International
+    Federation of Digital Seismograph Networks. doi:10.7914/SN/II. CC BY 4.0, by EarthScope's default for data whose
+    owner declares no licence.
+  - US (11 stations): Albuquerque Seismological Laboratory (ASL)/USGS (1990). United States National Seismic Network
+    [Data set]. International Federation of Digital Seismograph Networks. doi:10.7914/SN/US. CC BY 4.0, by
+    EarthScope's default for data whose owner declares no licence.
+  - AK (9 stations): Alaska Earthquake Center, University of Alaska Fairbanks (1987). Alaska Geophysical Network [Data
+    set]. International Federation of Digital Seismograph Networks. doi:10.7914/SN/AK. CC BY 4.0, by EarthScope's
+    default for data whose owner declares no licence.
+  - AT (1 station): NOAA National Oceanic and Atmospheric Administration (USA) (1967). National Tsunami Warning
+    Center Alaska Seismic Network [Data set]. International Federation of Digital Seismograph Networks.
+    doi:10.7914/SN/AT. CC BY 4.0, by EarthScope's default for data whose owner declares no licence.
+  - C1 (7 stations): Universidad de Chile (2012). Red Sismologica Nacional [Data set]. International Federation of
+    Digital Seismograph Networks. doi:10.7914/SN/C1. CC BY 4.0, by EarthScope's default for data whose owner declares
+    no licence.
+  - AU (8 stations): Geoscience Australia (2021). Australian National Seismograph Network Data Collection [Data set].
+    Commonwealth of Australia (Geoscience Australia). doi:10.26186/144675. CC BY 4.0.
+  - NZ (7 stations): GNS Science (2021). GeoNet Aotearoa New Zealand Seismic Digital Waveform Dataset [Data set]. GNS
+    Science, GeoNet. doi:10.21420/G19Y-9D40. CC BY 3.0 NZ.
+  - G (19 stations): Institut de physique du globe de Paris (IPGP) and Ecole et Observatoire des Sciences de la Terre
+    de Strasbourg (EOST) (1982). GEOSCOPE, French Global Network of broad band seismic stations. Institut de physique
+    du globe de Paris (IPGP), Universite Paris Cite. doi:10.18715/GEOSCOPE.G. CC BY 4.0.
+  - GE (5 stations): GEOFON Data Centre (1993). GEOFON Seismic Network. GFZ Data Services. Other/Seismic Network.
+    doi:10.14470/TR560404. CC BY 4.0.
+  The networks marked "by EarthScope's default" state no licence of their own; a network's data are withdrawn if it asks.
+
+Software run to make the data, as separate programs, and not redistributed here (texts in LICENSES/):
+- ga-wphase 0.3.14 (Geoscience Australia), GPL-2.0-or-later: the W-phase inversion.
+- Mineos (Masters, Woodhouse and Gilbert; Computational Infrastructure for Geodynamics), GPL-2.0-or-later: normal-mode
+  Green's functions for ga-wphase.
+- Pyrocko 2026.11.20 and its QSSP 2017 backend (R. Wang), GPL-3.0: the seismograms' Green's functions.
+- ObsPy 1.5.2, LGPL-3.0 (an optional dependency): travel times and seismic file formats.
+- Clawpack 5.15.0 with GeoClaw and AMRClaw, BSD-3-Clause, Copyright (c) 1994-2018, Clawpack Developers: the nonlinear
+  check. data/v2/tier2/ holds two patches to it, under the same licence. It is run with PETSc 3.24.6 (BSD-2-Clause) and
+  MPICH where the dispersive solver is used.
+
+Forward collector (collector/; data stored on the separate "collect" branch, not used by any task):
 - Japan Meteorological Agency XML and bosai JSON: Government of Japan Standard Terms of Use 2.0; "Source: Japan
   Meteorological Agency".
 - BMKG (Badan Meteorologi, Klimatologi, dan Geofisika, Indonesia) open data: BMKG asks to be credited as the source;

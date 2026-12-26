@@ -1,0 +1,15 @@
+{
+ "note": "Dry run of the builders on STAND-IN data, never published: a toy season of made-up tides, waves and seismograms with a scripted player (scripts/hub_standin.py writes it under build/standin). Nothing built from this config is a result: everything carries the label DRY RUN and the seismograms the label STAND-IN.",
+ "release": false,
+ "dry_run": true,
+ "hub": "hub/v3",
+ "seasons": [
+  {"name": "toy", "zone": "Kuril-Kamchatka", "role": "train", "dir": "build/standin/season", "episodes": "available",
+   "seismic": "all", "episodes_per_shard": 1, "seismic_per_shard": 1,
+   "note": "STAND-IN: made-up data for testing the builders",
+   "model_runs": [{"dir": "build/standin/runs/standin", "tag": "standin", "label": "Scripted stand-in (not a model)"}]}
+ ],
+ "real_track": {"runs": []},
+ "space": {"real_track": false},
+ "labels": {}
+}

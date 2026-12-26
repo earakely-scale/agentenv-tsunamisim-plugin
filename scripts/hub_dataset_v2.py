@@ -22,7 +22,7 @@ Writes, under --out (docs/hub.md, "V2"):
 - manifest.json: one row per file in the dataset (shards as one row each, their members in files.jsonl.gz):
   dataset_path, repo_path, sha256, bytes, source, source_url, licence, nc, and terms_text / removal_note where they
   apply.
-- NOTICE and LICENSE-data: the repository's attributions and data terms.
+- NOTICE, LICENSE-data and LICENSES/: the repository's attributions, data terms and licence texts.
 
 A season is read only through scripts/hub_seasons.py (its manifest.json, season.json and manifest.d/ are never
 opened). Model runs are scored by v2_season_report.score_logs on the season's public view, so every published regret
@@ -52,7 +52,7 @@ import hub_seasons as HSN
 from tsunamisim_core import scoring
 
 CARD = ROOT / "hub" / "v2" / "dataset" / "README.md"
-LICENCES = ROOT / "hub" / "v2" / "licences.json"
+KNOWN_GAPS = ROOT / "docs" / "v3" / "known-gaps.md"
 REPO = "https://github.com/earakely-scale/agentenv-tsunamisim-plugin"
 DATASET_ID = "earakely-scale/TsunamiSimEnv-AgentEnv"
 SPACE = "https://huggingface.co/spaces/earakely-scale/TsunamiSimEnv-AgentEnv"
@@ -371,11 +371,13 @@ def inside_md(seasons: list[dict], real: dict | None, n_manifest: int, n_members
              "| `seasons/<season>/tasks/` | `task_common.json` (system prompt, tools, settings, as the agent sees them) and `pages.jsonl` (each episode's first page, as the agent sees it) |",
              "| `seasons/<season>/models/<label>/` | `results.jsonl`, the episode logs (`episodes/*.json.gz`) and `score.json` (regret per episode and pooled, from `scripts/v2_season_report.py score-logs`) |",
              "| `seasons/<season>/report.json`, `sbc.json` | the season report (rho of the references, the headroom gate, cost calibration) and the oracle's calibration check |"]
+    if any(s.get("seismic") for s in seasons):
+        lines += ["| `seasons/<season>/seismic/seismic-NNNNN.tar` | the seismograms per episode (`stations.json`, `w.npz`, `p.npz`; `scripts/hub_seismic.py` reads them). Large: download them only if you need them |"]
     if real:
         lines += ["| `real/` | the real-event track: `tasks/`, `results/<split>.jsonl`, `runs/<run>/`, `leaderboard.csv`, and `data/` (the events, zones, gauges, DARTs, truth and the forecast engine's grid, with `data/manifest.json`) |"]
     lines += ["| `data/v2/` | the pinned inputs of the simulated track: fault bases, prior, emulator and noise parameters, Green's-function and catalogue manifests, the published finite-fault sources |",
               f"| `manifest.json` | {n_manifest} rows, one per file of the dataset (a shard is one row; its members are in the season's `files.jsonl.gz`): sha256, bytes, source, source URL, licence, `nc`, and the terms text and removal note where they apply |",
-              "| `NOTICE`, `LICENSE-data` | the attributions and the data terms per source |"]
+              "| `NOTICE`, `LICENSE-data`, `LICENSES/` | the attributions, the data terms per source and the licence texts |"]
     lines += ["", "```bash", f"git clone {REPO} && cd agentenv-tsunamisim-plugin",
               "uv venv --python 3.11 .venv && uv pip install -e '.[dev]'",
               "# a season back as a playable folder (event folders, oracle tables, play rows):",
@@ -384,6 +386,30 @@ def inside_md(seasons: list[dict], real: dict | None, n_manifest: int, n_members
               ".venv/bin/python scripts/v2_season_report.py score-logs --season <season> --out seasons/<season> --runs runs/<run>",
               "```"]
     return "\n".join(lines)
+
+
+def networks_md() -> str:
+    """The seismic networks behind the background noise: citation, DOI and terms (hub/v3/networks.json)."""
+    import hub_seismic as SEIS
+
+    d = json.loads(SEIS.NETWORKS.read_text())
+    out = ["| Network | Stations | Citation | Terms |", "|---|---:|---|---|"]
+    for n in d["networks"]:
+        out.append(f"| {n['code']} | {n['stations']} | {n['citation']} "
+                   f"[doi:{n['doi']}](https://doi.org/{n['doi']}) | {n['licence']} |")
+    out += ["", d["archive_acknowledgement"]]
+    out += [n["acknowledgement"] for n in d["networks"] if n.get("acknowledgement")]
+    return "\n".join(out)
+
+
+def seismograms_md(seasons: list[dict]) -> str:
+    """How many episodes have their seismograms here, per season, and their size (from the build)."""
+    out = ["| Season | Episodes with seismograms | Shards | Size (GB) |", "|---|---:|---:|---:|"]
+    for s in seasons:
+        q = s.get("seismic") or {"episodes": 0, "shards": 0, "bytes": 0}
+        out.append(f"| `{s['name']}` | {q['episodes']:,} of {s['index']['n_episodes']:,} | {q['shards']} | "
+                   f"{q['bytes'] / 1e9:.2f}{' (STAND-IN data)' if q.get('stand_in') else ''} |")
+    return "\n".join(out)
 
 
 def licences_md(manifest: list[dict], members: Counter) -> str:
@@ -402,9 +428,17 @@ def licences_md(manifest: list[dict], members: Counter) -> str:
     return "\n".join(out)
 
 
+def known_gaps_md(path: Path = KNOWN_GAPS) -> str:
+    """docs/v3/known-gaps.md without its title: the card carries the same text as the repository."""
+    title, _, text = path.read_text().partition("\n")
+    if title.strip() != "# Known gaps" or not text.strip():
+        raise SystemExit(f"{path}: expected the title '# Known gaps' and a text under it")
+    return text.strip()
+
+
 def card(lb, seasons, real, manifest, members, n_members, allow_placeholders: bool, configs: list[str],
-         n_episodes: int, deferred: list[dict] | None = None) -> str:
-    body = CARD.read_text()
+         n_episodes: int, deferred: list[dict] | None = None, template: Path = CARD) -> str:
+    body = template.read_text()
     blocks = {"leaderboard_tier1": tier1_md(lb), "leaderboard_real": real_md(lb),
               "seasons": seasons_md(seasons, deferred), "zones": zones_md(seasons, deferred or []),
               "tools": tools_md(), "inside": inside_md(seasons, real, len(manifest), n_members),
@@ -414,11 +448,31 @@ def card(lb, seasons, real, manifest, members, n_members, allow_placeholders: bo
         if marker not in body:
             raise SystemExit(f"card template has no {marker}")
         body = body.replace(marker, v)
+    for k, f in (("networks", networks_md), ("seismograms", lambda: seismograms_md(seasons))):
+        if f"<!-- {k} -->" in body:                      # only a card with a seismic desk has these
+            body = body.replace(f"<!-- {k} -->", f())
+    if "<!-- known_gaps -->" in body:
+        body = body.replace("<!-- known_gaps -->", known_gaps_md())
     left = sorted(set(HSN.PLACEHOLDER.findall(body)))
     if left and not allow_placeholders:
         raise SystemExit(f"the card has unfilled placeholders: {', '.join(left)} (scripts/hub_placeholders.py fill, "
                          "or --allow-placeholders for a draft)")
     return YAML.format(size=size_category(n_episodes), configs="\n".join(configs)) + body
+
+
+# ---------------------------------------------------------------- the seismograms
+
+def check_seismic(dirs: list[Path]) -> list[dict]:
+    """hub_seismic.check_event on every published event, in parallel processes ($HUB_WORKERS, as the shards)."""
+    import hub_seismic as SEIS
+
+    n = int(os.environ.get("HUB_WORKERS") or min(32, os.cpu_count() or 1))
+    if n <= 1 or len(dirs) < 2:
+        return [SEIS.check_event(d) for d in dirs]
+    from concurrent.futures import ProcessPoolExecutor
+
+    with ProcessPoolExecutor(max_workers=min(n, len(dirs))) as ex:
+        return list(ex.map(SEIS.check_event, dirs, chunksize=max(1, len(dirs) // (8 * n))))
 
 
 # ---------------------------------------------------------------- data/v2 and the manifest
@@ -450,8 +504,11 @@ def manifest_rows(out: Path, rules: dict, pub: dict, shard_rows: dict[str, dict]
             r = real_rows[rel[len("real/"):]]
             row = {**base, "repo_path": r.get("path"), "source": r.get("source"), "source_url": r.get("source_url"),
                    "licence": r.get("licence"), "nc": bool(r.get("nc"))}
-        elif rel.startswith("data/v2/"):
+        elif rel.startswith(("data/v2/", "data/v3/", "hub/v3/")):
             row = {**base, "repo_path": rel, **HSN.licence_row(rel, p, rules, pub)}
+        elif rel.startswith("LICENSES/"):
+            row = {**base, "source": "the licences' own texts, unchanged", "source_url": REPO,
+                   "licence": "the licence texts themselves, copied verbatim as their publishers allow", "nc": False}
         elif (rel in ("NOTICE", "LICENSE-data", "real/data/LICENSE", "real/NOTICE", "real/data/manifest.json")
               or rel.startswith("real/data/manifest.d/")):
             row = {**base, "source": "TsunamiSimEnv: the attributions, the data terms per source and the real-event "
@@ -470,7 +527,10 @@ def build(cfg: dict, out: Path, allow_placeholders: bool = False, with_data: boo
     import hub_dataset as HD
     import v2_season_report as rep
 
-    rules = HSN.load_licence_rules(LICENCES)
+    if not allow_placeholders:
+        HSN.require_filled(cfg)
+    hub = Path(cfg.get("hub") or HSN.HUB)
+    rules = HSN.load_licence_rules(hub / "licences.json")
     pub = HSN.published_sources()
     if out.exists():
         shutil.rmtree(out)
@@ -500,6 +560,14 @@ def build(cfg: dict, out: Path, allow_placeholders: bool = False, with_data: boo
                         ("oracle", f"oracle/oracle-{k:05d}.tar",
                          [(f"oracle/{r['episode_id']}.npz", r["oracle_path"]) for r in chunk])):
                     jobs.append((chunk, kind, name, files))
+            seis_ids = season.seismic_ids(sel)
+            checks = check_seismic([season.path(f"root/events/{e}/seismic") for e in seis_ids])
+            stand_in = any(c["stand_in"] for c in checks)
+            if release and stand_in:
+                raise SystemExit(f"season {spec.name}: stand-in seismograms, not for a release build")
+            for k, ids in enumerate(HSN.chunks(seis_ids, spec.seismic_per_shard)):
+                jobs.append(([{"episode_id": e} for e in ids], "seismogram", f"seismic/seismic-{k:05d}.tar",
+                             [x for e in ids for x in season.seismic_files(e)]))
             infos = HSN.write_tars([(files, sd / name, name.endswith(".gz")) for _c, _k, name, files in jobs])
             for (chunk, kind, name, files), info in zip(jobs, infos, strict=True):
                 lic = Counter()
@@ -516,6 +584,11 @@ def build(cfg: dict, out: Path, allow_placeholders: bool = False, with_data: boo
                     "licence": ("mixed: " + "; ".join(f"{n} {lc}" for (lc, _nc), n in sorted(lic.items(),
                                                                                         key=lambda kv: -kv[1]))),
                     "nc": any(nc for (_lc, nc) in lic), "members": info["members"]}
+            seis = None
+            if spec.seismic is not None:
+                shards = [i for (_c, kind, _n, _f), i in zip(jobs, infos, strict=True) if kind == "seismogram"]
+                seis = {"episodes": len(seis_ids), "shards": len(shards), "bytes": sum(i["bytes"] for i in shards),
+                        "stand_in": stand_in}
             n_members += len(members)
             (sd / "files.jsonl.gz").write_bytes(gz_bytes("".join(json.dumps(m, ensure_ascii=False) + "\n"
                                                                  for m in members).encode()))
@@ -548,7 +621,7 @@ def build(cfg: dict, out: Path, allow_placeholders: bool = False, with_data: boo
                                      f"--awareness-probe), not for a release: {unasked}")
             n_episodes += len(sel)
             seasons.append({"name": spec.name, "zone": spec.zone, "role": spec.role, "label": label, "report": report,
-                            "index": index, "rows": rows, "models": models, "note": spec.note})
+                            "index": index, "rows": rows, "models": models, "note": spec.note, "seismic": seis})
             if not quiet:
                 print(f"season {spec.name}: {len(sel)} episodes, {len(members)} shard members, {len(models)} model "
                       f"run(s) [{label}]", file=sys.stderr)
@@ -568,13 +641,15 @@ def build(cfg: dict, out: Path, allow_placeholders: bool = False, with_data: boo
                     real_rows[r["dataset_path"]] = r
         n_episodes += real["rows"]
     if with_data:
-        for rel in tracked("data/v2"):
+        extra = tracked("data/v3/seismic") + ["hub/v3/networks.json"] if any(s["seismic"] for s in seasons) else []
+        for rel in tracked("data/v2") + extra:
             dst = out / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / rel, dst)
     for src, dst in ((ROOT / "NOTICE", out / "NOTICE"), (ROOT / "data" / "LICENSE", out / "LICENSE-data")):
         if src.exists():
             shutil.copy2(src, dst)
+    shutil.copytree(ROOT / "LICENSES", out / "LICENSES")
     lb = leaderboard(seasons, real_lb, rep)
     with (out / "leaderboard.csv").open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=LB_COLUMNS)
@@ -586,7 +661,8 @@ def build(cfg: dict, out: Path, allow_placeholders: bool = False, with_data: boo
                             "with V1 skill S = 1 - sum C / sum C(idle) on the simulated truth",
                    "real": "pooled skill S = 1 - sum C / sum C(idle) (tsunamisim_core.scoring.skill)"},
         "units": "de", "seasons": [{"name": s["name"], "zone": s["zone"], "role": s["role"], "label": s["label"],
-                                    "note": s["note"]} for s in seasons],
+                                    "note": s["note"], **({"seismograms": s["seismic"]} if s["seismic"] else {})}
+                                   for s in seasons],
         "deferred": cfg.get("deferred") or [],
         "rows": lb}))
     configs = ["- config_name: leaderboard", "  default: true", "  data_files:", "  - split: all",
@@ -603,7 +679,7 @@ def build(cfg: dict, out: Path, allow_placeholders: bool = False, with_data: boo
     (out / "README.md").write_text("draft\n")
     man = manifest_rows(out, rules, pub, shard_rows, real_rows)
     (out / "README.md").write_text(card(lb, seasons, real, man, member_lic, n_members, allow_placeholders, configs,
-                                        n_episodes, cfg.get("deferred") or []))
+                                        n_episodes, cfg.get("deferred") or [], hub / "dataset" / "README.md"))
     man = manifest_rows(out, rules, pub, shard_rows, real_rows)
     (out / "manifest.json").write_text(HSN.dumps(man))
     return {"seasons": [{k: s[k] for k in ("name", "zone", "role", "label")} | {"n": s["index"]["n_episodes"],

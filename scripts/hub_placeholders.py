@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""The V2 release's placeholders: every non-final value in the release files is written as a placeholder (two
-braces around an upper-case NAME), and hub/v2/placeholders.json lists each one once, with what it is, how to get
-it and the files it is in. Nothing here uploads anything.
+"""A release's placeholders: every non-final value in the release files is written as a placeholder (two braces
+around an upper-case NAME), and the release's placeholders.json lists each one once, with what it is, how to get it
+and the files it is in. Nothing here uploads anything. The list is hub/v2/placeholders.json, or the one
+``--registry`` names (before the command: ``hub_placeholders.py --registry hub/v3/placeholders.json check``).
 
     .venv/bin/python scripts/hub_placeholders.py check            # the list and the files agree (exit 1 if not)
     .venv/bin/python scripts/hub_placeholders.py left [--stage S]  # placeholders still in the files (exit 1 if any)
@@ -13,7 +14,7 @@ and computes every value it can from the published files: the zones and the seas
 seasons, each season's report.json and sbc.json, and the config's notes and deferred zones), rho and its standard
 error from the leaderboard, the calibration checks from sbc.json, the cost check from report.json,
 the awareness tally from each model's score.json, the oracle version from the published tables. Each value comes
-with its source. Its ``problems`` stop the release: a pyproject.toml version other than 0.2.0, published logs played
+with its source. Its ``problems`` stop the release: a pyproject.toml version other than the list's ``release_version`` (V2: 0.2.0), published logs played
 with another presentation than the code's. Values that need a person (the readings, the run dates, the magnitude-stream re-test) are listed
 as to-do. Review the output, edit it, then ``fill`` it.
 
@@ -151,10 +152,11 @@ def _oracle_versions(season_dir: Path) -> set[str]:
     return out
 
 
-def suggest(dataset: Path, names=None) -> dict:
+def suggest(dataset: Path, names=None, release_version: str | None = None) -> dict:
     """The values a draft build gives, for the registry's names only (a season whose name is written in the config,
     such as m2r2, has no placeholder to fill)."""
     names = set(load_registry()["placeholders"]) if names is None else set(names)
+    release_version = release_version or RELEASE_VERSION
     lb = json.loads((dataset / "leaderboard.json").read_text())
     rows = [r for r in lb["rows"] if r["track"] == "tier1"]
     vals: dict[str, dict] = {}
@@ -205,6 +207,17 @@ def suggest(dataset: Path, names=None) -> dict:
         put("ZONES_DEFERRED", " ".join(f"{d['zone']} ({ROLE_WORDS.get(d['role'], d['role'])}) is not in this "
                                        f"release: {d['reason'].rstrip('.')}." for d in deferred)
             or "Every zone of the plan is in this release.", "leaderboard.json deferred (the config's excluded seasons)")
+    seis = [s["seismograms"] for s in seasons if s.get("seismograms")]
+    if seis:
+        if any(q["stand_in"] for q in seis):
+            dry = sorted({*dry, "stand-in seismograms"})
+        put("SEISMOGRAM_EPISODES", f"{sum(q['episodes'] for q in seis):,}", "leaderboard.json seasons seismograms")
+        put("SEISMOGRAM_GB", f"{sum(q['bytes'] for q in seis) / 1e9:.1f}", "leaderboard.json seasons seismograms")
+        put("DATASET_GB", f"{sum(p.stat().st_size for p in dataset.rglob('*') if p.is_file()) / 1e9:.1f}",
+            "the files of the build")
+    if seasons:
+        put("N_EPISODES_TOTAL", f"{sum(json.loads((dataset / 'seasons' / s['name'] / 'season_index.json').read_text())['n_episodes'] for s in seasons):,}",
+            "seasons/*/season_index.json n_episodes")
     if sbc_lines:
         put("SBC_STATUS", "; ".join(sbc_lines), "seasons/*/sbc.json")
     if ec_lines:
@@ -265,9 +278,9 @@ def suggest(dataset: Path, names=None) -> dict:
         "The release runs did not ask the awareness probe.", "seasons/*/models/*/score.json awareness_probe")
     problems = []
     m = re.search(r'^version\s*=\s*"([^"]+)"', (ROOT / "pyproject.toml").read_text(), re.MULTILINE)
-    if not m or m.group(1) != RELEASE_VERSION:
-        problems.append(f"pyproject.toml version is {m.group(1) if m else '?'}, the release is {RELEASE_VERSION} "
-                        "(docs/v2/release-checklist.md, step 3)")
+    if not m or m.group(1) != release_version:
+        problems.append(f"pyproject.toml version is {m.group(1) if m else '?'}, the release is {release_version} "
+                        "(the release checklist, step 3)")
     gen = re.search(r'^GENERATOR_VERSION\s*=\s*"([^"]+)"', (ROOT / "scripts" / "v2_generate_season.py").read_text(),
                     re.MULTILINE)
     if gen:
@@ -296,6 +309,7 @@ def suggest(dataset: Path, names=None) -> dict:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--registry", default=str(REGISTRY), help="the release's placeholders.json (default: V2's)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("check")
     p = sub.add_parser("left")
@@ -307,7 +321,7 @@ def main(argv=None) -> int:
     p.add_argument("values")
     p.add_argument("--write", action="store_true")
     a = ap.parse_args(argv)
-    reg = load_registry()
+    reg = load_registry(Path(a.registry))
     if a.cmd == "check":
         problems = check(reg)
         lf = left(reg)
@@ -318,10 +332,10 @@ def main(argv=None) -> int:
         print(json.dumps(lf, indent=1))
         return 1 if lf else 0
     if a.cmd == "suggest":
-        out = suggest(Path(a.dataset))
+        out = suggest(Path(a.dataset), reg["placeholders"], reg.get("release_version"))
         # still in the files and not computed: the maintainer's to write (readings, dates, the re-test)
         out["to_do"] = sorted(n for n in left(reg) if n not in out["values"])
-        out["needs_a_person"] = [n for n in NEEDS_A_PERSON]
+        out["needs_a_person"] = list(reg.get("needs_a_person") or NEEDS_A_PERSON)
         txt = json.dumps(out, indent=1, ensure_ascii=False) + "\n"
         if a.out:
             Path(a.out).write_text(txt)
