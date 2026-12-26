@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report xmlns="http://xml.kishou.go.jp/jmaxml1/" xmlns:jmx="http://xml.kishou.go.jp/jmaxml1/">
+<Control>
+<Title>震源・震度に関する情報</Title>
+<DateTime>2026-12-26T01:56:53Z</DateTime>
+<Status>通常</Status>
+<EditorialOffice>大阪管区気象台</EditorialOffice>
+<PublishingOffice>気象庁</PublishingOffice>
+</Control>
+<Head xmlns="http://xml.kishou.go.jp/jmaxml1/informationBasis1/">
+<Title>震源・震度情報</Title>
+<ReportDateTime>2026-12-26T10:56:00+09:00</ReportDateTime>
+<TargetDateTime>2026-12-26T10:56:00+09:00</TargetDateTime>
+<EventID>20261226105400</EventID>
+<InfoType>発表</InfoType>
+<Serial>1</Serial>
+<InfoKind>地震情報</InfoKind>
+<InfoKindVersion>1.0_1</InfoKindVersion>
+<Headline>
+<Text>２６日１０時５４分ころ、地震がありました。</Text>
+</Headline>
+</Head>
+<Body xmlns="http://xml.kishou.go.jp/jmaxml1/body/seismology1/" xmlns:jmx_eb="http://xml.kishou.go.jp/jmaxml1/elementBasis1/">
+<Earthquake>
+<OriginTime>2026-12-26T10:53:00+09:00</OriginTime>
+<ArrivalTime>2026-12-26T10:54:00+09:00</ArrivalTime>
+<Hypocenter>
+<Area>
+<Name>大隅半島東方沖</Name>
+<Code type="震央地名">820</Code>
+<jmx_eb:Coordinate description="北緯３１．３度　東経１３１．６度　深さ　２０ｋｍ" >+31.3+131.6-20000/</jmx_eb:Coordinate>
+</Area>
+</Hypocenter>
+<jmx_eb:Magnitude type="Mj" description="Ｍ４．２">4.2</jmx_eb:Magnitude>
+</Earthquake>
+<Intensity>
+<Observation>
+<CodeDefine>
+<Type xpath="Pref/Code">地震情報／都道府県等</Type>
+<Type xpath="Pref/Area/Code">地震情報／細分区域</Type>
+<Type xpath="Pref/Area/City/Code">気象・地震・火山情報／市町村等</Type>
+<Type xpath="Pref/Area/City/IntensityStation/Code">震度観測点</Type>
+</CodeDefine>
+<MaxInt>2</MaxInt>
+<Pref><Name>宮崎県</Name><Code>45</Code><MaxInt>2</MaxInt>
+<Area><Name>宮崎県南部平野部</Name><Code>762</Code><MaxInt>2</MaxInt>
+<City><Name>日南市</Name><Code>4520400</Code><MaxInt>2</MaxInt>
+<IntensityStation><Name>日南市南郷町南町＊</Name><Code>4520438</Code><Int>2</Int></IntensityStation>
+<IntensityStation><Name>日南市油津</Name><Code>4520400</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>日南市吾田東＊</Name><Code>4520420</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>日南市中央通＊</Name><Code>4520436</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>日南市北郷町郷之原＊</Name><Code>4520437</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>宮崎市</Name><Code>4520100</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>宮崎市霧島</Name><Code>4520101</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>宮崎市田野町体育館＊</Name><Code>4520121</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>串間市</Name><Code>4520700</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>串間市都井＊</Name><Code>4520720</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>串間市役所＊</Name><Code>4520730</Code><Int>1</Int></IntensityStation>
+</City>
+</Area>
+<Area><Name>宮崎県南部山沿い</Name><Code>763</Code><MaxInt>1</MaxInt>
+<City><Name>都城市</Name><Code>4520200</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>都城市菖蒲原</Name><Code>4520200</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>都城市姫城町＊</Name><Code>4520220</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>小林市</Name><Code>4520500</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>小林市真方</Name><Code>4520501</Code><Int>1</Int></IntensityStation>
+</City>
+</Area>
+</Pref>
+<Pref><Name>鹿児島県</Name><Code>46</Code><MaxInt>2</MaxInt>
+<Area><Name>鹿児島県大隅</Name><Code>771</Code><MaxInt>2</MaxInt>
+<City><Name>大崎町</Name><Code>4646800</Code><MaxInt>2</MaxInt>
+<IntensityStation><Name>大崎町仮宿＊</Name><Code>4646820</Code><Int>2</Int></IntensityStation>
+</City>
+<City><Name>鹿屋市</Name><Code>4620300</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>鹿屋市新栄町</Name><Code>4620300</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>鹿屋市札元＊</Name><Code>4620320</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>曽於市</Name><Code>4621700</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>曽於市大隅町中之内＊</Name><Code>4621720</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>志布志市</Name><Code>4622100</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>志布志市志布志町志布志</Name><Code>4622100</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>錦江町</Name><Code>4649000</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>錦江町田代支所＊</Name><Code>4649020</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>南大隅町</Name><Code>4649100</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>南大隅町佐多伊座敷＊</Name><Code>4649120</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>肝付町</Name><Code>4649200</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>肝付町北方＊</Name><Code>4649220</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>肝付町新富＊</Name><Code>4649231</Code><Int>1</Int></IntensityStation>
+</City>
+</Area>
+<Area><Name>鹿児島県薩摩</Name><Code>770</Code><MaxInt>1</MaxInt>
+<City><Name>鹿児島市</Name><Code>4620100</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>鹿児島市喜入町＊</Name><Code>4620121</Code><Int>1</Int></IntensityStation>
+</City>
+<City><Name>霧島市</Name><Code>4621800</Code><MaxInt>1</MaxInt>
+<IntensityStation><Name>霧島市国分中央＊</Name><Code>4621821</Code><Int>1</Int></IntensityStation>
+<IntensityStation><Name>霧島市福山町牧之原＊</Name><Code>4621837</Code><Int>1</Int></IntensityStation>
+</City>
+</Area>
+</Pref>
+</Observation>
+</Intensity>
+<Comments>
+<ForecastComment codeType="固定付加文">
+<Text>この地震による津波の心配はありません。</Text>
+<Code>0215</Code>
+</ForecastComment>
+<VarComment codeType="固定付加文">
+<Text>＊印は気象庁以外の震度観測点についての情報です。</Text>
+<Code>0262</Code>
+</VarComment>
+</Comments>
+</Body>
+</Report>
