@@ -540,11 +540,22 @@ def dart_position(meta: dict, t: float) -> tuple[float, float] | None:
 
 # ============================================================================================ one episode
 
+def _truth_row(cfg: SeasonConfig, rng: np.random.Generator, n_cat: int) -> int:
+    """The first draw of an episode's STREAM_DRAW generator: its catalogue row (catalogue mode)."""
+    return int(rng.integers(min(cfg.truth_rows, n_cat) if cfg.truth_rows else n_cat))
+
+
+def quake_row(cfg: SeasonConfig, index: int, n_cat: int) -> int:
+    """Episode ``index``'s catalogue row, as ``draw`` draws it, without the real-day pool: the row is the stream's
+    first draw, so it depends only on the season seed, the index, ``truth_rows`` and the catalogue's size."""
+    return _truth_row(cfg, rng_of(cfg.seed, index, STREAM_DRAW), n_cat)
+
+
 def draw(cfg: SeasonConfig, index: int, n_cat: int, n_blocks: int) -> dict:
     """Step 1: the scenario (a catalogue row, or the index of a fresh prior draw) and the real day: a block and an
     origin minute in its 5 anchor days."""
     rng = rng_of(cfg.seed, index, STREAM_DRAW)
-    row = int(rng.integers(min(cfg.truth_rows, n_cat) if cfg.truth_rows else n_cat))
+    row = _truth_row(cfg, rng, n_cat)
     block = int(rng.integers(n_blocks))
     minute = int(rng.integers(5 * 1440))
     return {"row": row, "block": block, "minute": minute}
@@ -1116,29 +1127,116 @@ def generate(cfg: SeasonConfig, start: int, stop: int, workers: int = 1, pool: R
     return out
 
 
-def rebuild_config(src_dir: Path, season: str, out: str = "", gauge_noise: str = "model") -> SeasonConfig:
+def new_seed_file(path: Path, season: str, adopt: Path | None = None) -> None:
+    """A rebuilt season's private seed, drawn once (docs/v2/oracle.md, "Seeds are drawn once"): {"season", "seed"}
+    written to ``path`` (mode 0600), which must not exist. ``adopt``: a season directory of the same season whose
+    season.json seed is taken instead of a new draw (m2r3's v08-law pilot). Every later build of the season reads the
+    file (``rebuild --seed-file``); nothing else draws a rebuilt season's seed. Never printed."""
+    p = Path(path)
+    if p.exists():
+        raise SystemExit(f"{p} exists: a season's seed is drawn once")
+    if adopt is not None:
+        sj = json.loads((Path(adopt) / "season.json").read_text())
+        if sj.get("season") != season:
+            raise SystemExit(f"{adopt} is another season's directory")
+        seed = int(sj["seed"])
+        del sj
+    else:
+        seed = secrets.randbits(62)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump({"season": season, "seed": seed}, f)
+    del seed
+
+
+def read_seed_file(path: Path, season: str) -> int:
+    """The seed in a season's seed file (``new_seed_file``), which must be this season's."""
+    d = json.loads(Path(path).read_text())
+    if d.get("season") != season or set(d) != {"season", "seed"}:
+        raise SystemExit(f"{path} is not season {season}'s seed file")
+    return int(d["seed"])
+
+
+def rebuild_config(src_dir: Path, season: str, seed_file: Path, out: str = "",
+                   gauge_noise: str = "model") -> SeasonConfig:
     """A new season with a released season's inputs (catalogue, store, stations, prior, oracle settings, episode
-    count; its season.json) under a new name, with ``gauge_noise`` and a fresh seed (docs/v2/oracle.md, "Option A":
-    the released seasons publish their truths, and a season's seed fixes each episode's real day, origin and
-    scenario). The seed is drawn from the operating system at the first run and written only to the new season.json;
-    a resumed run reads it there. It is never printed."""
+    count; its season.json) under a new name, with ``gauge_noise`` and the season's seed from its seed file
+    (docs/v2/oracle.md, "Option A": the released seasons publish their truths, and a season's seed fixes each
+    episode's real day, origin and scenario). The seed is never drawn here: it was drawn once into the seed file
+    (``new_seed_file``), so a build under a later generator version keeps every episode's earthquake. A season.json
+    already in the new directory must hold the same season and seed. Nothing is printed."""
     sj = json.loads((Path(src_dir) / "season.json").read_text())
     dst = Path(out) if out else SEASONS / season
     if dst.resolve() == Path(src_dir).resolve():
         raise SystemExit("rebuild writes a new season directory, never the released one")
+    seed = read_seed_file(seed_file, season)
     p = dst / "season.json"
     if p.exists():
         cur = json.loads(p.read_text())
         if cur.get("season") != season:
             raise SystemExit(f"{p} belongs to another season")
-        seed = int(cur["seed"])
+        if int(cur["seed"]) != seed:
+            raise SystemExit(f"{p} holds another seed than {seed_file}")
         del cur
-    else:
-        seed = secrets.randbits(62)
+    return _rebuilt(sj, season, seed, str(dst), gauge_noise)
+
+
+def _rebuilt(sj: dict, season: str, seed: int, out: str, gauge_noise: str) -> SeasonConfig:
+    """A released season's season.json as a new season's config: its inputs and settings, a new name and seed."""
     keep = {k: v for k, v in sj.items()
             if k not in ("generator_version", "input_sha256", "season", "seed", "gauge_noise", "out")}
+    return SeasonConfig(season=season, seed=seed, out=out, gauge_noise=gauge_noise, **keep)
+
+
+EQLIST_VERSION = "v2-eqlist-1"
+
+
+def quake_list(src_dir: Path, season: str, seed_file: Path, n: int, catalogue: str = "") -> dict:
+    """The earthquakes of a rebuilt season's first ``n`` episodes, without the seed (Tier 2's wave runs need nothing
+    else): per episode its index, catalogue row, the physics catalogue's index, Mw and hypocentre (lat, lon, depth
+    km). ``catalogue``: where the released season's catalogue is on this machine (default: its season.json path); it
+    must hash to the season.json's. The list is a hidden truth of an unreleased season: never in git or a log."""
+    sj = json.loads((Path(src_dir) / "season.json").read_text())
+    cfg = _rebuilt(sj, season, read_seed_file(seed_file, season), "", "model")
+    if cfg.mode != "catalogue":
+        raise SystemExit(f"{src_dir}: a {cfg.mode}-mode season; the list is for catalogue mode")
+    want, source = sj["input_sha256"]["catalogue"], sj["season"]
     del sj
-    return SeasonConfig(season=season, seed=seed, out=str(dst), gauge_noise=gauge_noise, **keep)
+    path = catalogue or cfg.catalogue
+    if hindcast.sha256_file(path) != want:
+        raise SystemExit(f"{path} is not the season's catalogue (sha256 differs from its season.json's)")
+    cat = O.read_catalogue(path)
+    eps = []
+    for i in range(min(n, cfg.n)):
+        row = quake_row(cfg, i, cat.n)
+        eps.append({"index": i, "row": row, "catalogue_index": int(cat.index[row]), "mw": float(cat.mw[row]),
+                    "hypo": [float(x) for x in cat.hypo[row]]})
+    return {"version": EQLIST_VERSION, "season": season, "source_season": source,
+            "catalogue": Path(cfg.catalogue).name, "catalogue_sha256": want, "truth_rows": cfg.truth_rows,
+            "n_catalogue": int(cat.n), "episodes": eps}
+
+
+def check_quake_list(lst: dict, season_dir: Path) -> dict:
+    """A built season against its earthquake list: each listed episode's manifest row must hold the same row,
+    catalogue index, Mw and hypocentre. Returns counts (and the indices that differ or have no row yet)."""
+    cfg = season_config(Path(season_dir))
+    if cfg.season != lst["season"]:
+        raise SystemExit(f"{season_dir} is season {cfg.season}, the list is {lst['season']}'s")
+    same, differ, missing = 0, [], []
+    for e in lst["episodes"]:
+        p = Path(season_dir) / "manifest.d" / f"{episode_id(cfg.season, cfg.seed, e['index'])}.json"
+        if not p.exists():
+            missing.append(e["index"])
+            continue
+        sc = json.loads(p.read_text())["scenario"]
+        ok = (sc["row"] == e["row"] and sc["catalogue_index"] == e["catalogue_index"] and sc["mw"] == e["mw"]
+              and [float(x) for x in sc["hypo"]] == e["hypo"])
+        if ok:
+            same += 1
+        else:
+            differ.append(e["index"])
+    return {"same": same, "differ": differ, "missing": missing}
 
 
 def nowave_export(season_dir: Path, indices: list[int], dest: Path, gauge_noise: str | None = None,
@@ -1472,10 +1570,26 @@ def main() -> int:
     lb.add_argument("--stop", type=int, default=None)
     lb.add_argument("--workers", type=int, default=1)
     lb.add_argument("--cap-file", default=None)
-    rb = sub.add_parser("rebuild", help="a new season with a released season's inputs and a fresh private seed "
-                                        "(docs/v2/oracle.md, \"Option A\")")
+    sd_ = sub.add_parser("seed", help="draw a rebuilt season's private seed once, into its seed file")
+    sd_.add_argument("--season", required=True)
+    sd_.add_argument("--seed-file", required=True)
+    sd_.add_argument("--adopt", default=None, help="a directory of the same season whose seed is taken instead")
+    ql = sub.add_parser("eqlist", help="the earthquakes of a rebuilt season's first episodes, without the seed")
+    ql.add_argument("--from", dest="src", required=True, help="the released season's directory")
+    ql.add_argument("--season", required=True)
+    ql.add_argument("--seed-file", required=True)
+    ql.add_argument("--n", type=int, default=75)
+    ql.add_argument("--catalogue", default="", help="the released catalogue's path here (default: season.json's)")
+    ql.add_argument("--dest", required=True, help="the list file (a hidden truth: never in git or a log)")
+    qc = sub.add_parser("eqcheck", help="a built season against its earthquake list (counts only)")
+    qc.add_argument("--season", required=True)
+    qc.add_argument("--out", default="")
+    qc.add_argument("--list", required=True)
+    rb = sub.add_parser("rebuild", help="a new season with a released season's inputs and the season's private seed "
+                                        "from its seed file (docs/v2/oracle.md, \"Option A\")")
     rb.add_argument("--from", dest="src", required=True, help="the released season's directory")
     rb.add_argument("--season", required=True)
+    rb.add_argument("--seed-file", required=True, help="the season's seed file (``seed``); a seed is never drawn here")
     rb.add_argument("--out", default="")
     rb.add_argument("--gauge-noise", default="model", choices=["real", "model"])
     rb.add_argument("--start", type=int, default=0)
@@ -1494,8 +1608,17 @@ def main() -> int:
     m.add_argument("--season", required=True)
     m.add_argument("--out", default="")
     a = ap.parse_args()
+    if a.cmd == "seed":
+        new_seed_file(Path(a.seed_file), a.season, Path(a.adopt) if a.adopt else None)
+        log(f"wrote season {a.season}'s seed file")
+        return 0
+    if a.cmd == "eqlist":
+        lst = quake_list(Path(a.src), a.season, Path(a.seed_file), a.n, a.catalogue)
+        E._write(Path(a.dest), E.dumps(lst, indent=1))
+        log(f"wrote the list of {len(lst['episodes'])} episodes of {a.season}")
+        return 0
     if a.cmd == "rebuild":
-        cfg = rebuild_config(Path(a.src), a.season, a.out, a.gauge_noise)
+        cfg = rebuild_config(Path(a.src), a.season, Path(a.seed_file), a.out, a.gauge_noise)
         stop = cfg.n if a.stop is None else min(a.stop, cfg.n)
         generate(cfg, a.start, stop, a.workers, cap_file=a.cap_file)
         return 0
@@ -1543,6 +1666,10 @@ def main() -> int:
     if a.cmd == "label":
         label(sd, a.start, a.stop, a.workers, a.cap_file)
         return 0
+    if a.cmd == "eqcheck":
+        r = check_quake_list(json.loads(Path(a.list).read_text()), sd)
+        log(f"{a.season}: {r['same']} episodes as listed, {len(r['differ'])} differ, {len(r['missing'])} not built")
+        return 1 if r["differ"] else 0
     man = merge(sd)
     log(f"merged {man['n_episodes']} episodes -> {sd / 'manifest.json'}")
     return 0

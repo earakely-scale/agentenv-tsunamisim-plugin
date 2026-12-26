@@ -7,6 +7,7 @@ import hashlib
 import json
 import math
 import os
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -772,17 +773,97 @@ def test_nowave_twins_match_the_season_until_the_wave(toy, toy_model, tmp_path):
             assert not np.array_equal(tw.raw, se.raw, equal_nan=True)
 
 
-def test_rebuild_draws_a_fresh_seed_and_keeps_the_inputs(toy, tmp_path):
+def test_rebuild_reads_the_seed_file_and_keeps_the_inputs(toy, tmp_path, monkeypatch):
     gen, cfg = toy["gen"], toy["cfg"]
-    new = gen.rebuild_config(cfg.dir, "toyb", out=str(tmp_path / "toyb"))
-    assert new.seed != cfg.seed and new.gauge_noise == "model" and new.season == "toyb"
+    sf = tmp_path / "seeds" / "toyb.json"
+    gen.new_seed_file(sf, "toyb")
+    assert (sf.stat().st_mode & 0o777) == 0o600
+    seed = json.loads(sf.read_text())["seed"]
+
+    def no_draw(*a, **k):
+        raise AssertionError("a rebuilt season's seed is drawn only by new_seed_file")
+
+    monkeypatch.setattr(gen.secrets, "randbits", no_draw)
+    new = gen.rebuild_config(cfg.dir, "toyb", sf, out=str(tmp_path / "toyb"))
+    assert new.seed == seed != cfg.seed and new.gauge_noise == "model" and new.season == "toyb"
     keep = ("n", "catalogue", "store", "mode", "truth_rows", "dry_run", "dart_te", "refresh_any", "gauge_mix",
             "inputs")
     assert all(getattr(new, k) == getattr(cfg, k) for k in keep)
     gen.generate(new, 0, 1, 1, pool=toy["pool"])
-    again = gen.rebuild_config(cfg.dir, "toyb", out=str(tmp_path / "toyb"))
-    assert again.seed == new.seed                     # a resumed run reads the seed it drew
+    again = gen.rebuild_config(cfg.dir, "toyb", sf, out=str(tmp_path / "toyb"))
+    assert again.seed == seed
+    # a later build in a fresh directory (e.g. under another generator version) reads the same seed
+    assert gen.rebuild_config(cfg.dir, "toyb", sf, out=str(tmp_path / "toyb-later")).seed == seed
+    other = tmp_path / "seeds" / "toyb-other.json"
+    other.write_text(json.dumps({"season": "toyb", "seed": seed + 1}))
+    with pytest.raises(SystemExit, match="holds another seed"):
+        gen.rebuild_config(cfg.dir, "toyb", other, out=str(tmp_path / "toyb"))
+    with pytest.raises(SystemExit, match="not season toyc's seed file"):
+        gen.rebuild_config(cfg.dir, "toyc", sf, out=str(tmp_path / "toyc"))
+    c2 = tmp_path / "seeds" / "toyc.json"
+    c2.write_text(json.dumps({"season": "toyc", "seed": 5}))
     with pytest.raises(SystemExit, match="belongs to another season"):
-        gen.rebuild_config(cfg.dir, "toyc", out=str(tmp_path / "toyb"))
+        gen.rebuild_config(cfg.dir, "toyc", c2, out=str(tmp_path / "toyb"))
     with pytest.raises(SystemExit, match="never the released one"):
-        gen.rebuild_config(cfg.dir, "toy", out=str(cfg.dir))
+        gen.rebuild_config(cfg.dir, "toy", sf, out=str(cfg.dir))
+
+
+def test_a_seed_file_is_written_once_and_can_adopt_a_season_seed(toy, tmp_path):
+    gen, cfg = toy["gen"], toy["cfg"]
+    sf = tmp_path / "s.json"
+    gen.new_seed_file(sf, "toyd")
+    before = sf.read_bytes()
+    with pytest.raises(SystemExit, match="drawn once"):
+        gen.new_seed_file(sf, "toyd")
+    assert sf.read_bytes() == before
+    ad = tmp_path / "adopt.json"
+    gen.new_seed_file(ad, "toy", adopt=cfg.dir)
+    assert json.loads(ad.read_text()) == {"season": "toy", "seed": cfg.seed}
+    with pytest.raises(SystemExit, match="another season's directory"):
+        gen.new_seed_file(tmp_path / "x.json", "toye", adopt=cfg.dir)
+    assert not (tmp_path / "x.json").exists()
+
+
+def test_the_cli_rebuild_needs_a_seed_file(toy, tmp_path, monkeypatch, capsys):
+    gen, cfg = toy["gen"], toy["cfg"]
+    monkeypatch.setattr("sys.argv", ["v2_generate_season.py", "rebuild", "--from", str(cfg.dir), "--season", "toyf",
+                                     "--out", str(tmp_path / "toyf")])
+    with pytest.raises(SystemExit):
+        gen.main()
+    assert "--seed-file" in capsys.readouterr().err
+    assert not (tmp_path / "toyf").exists()
+
+
+@pytest.mark.parametrize("truth_rows", [0, 4])
+def test_quake_row_is_the_draws_row(toy, truth_rows):
+    gen, cfg = toy["gen"], toy["cfg"]
+    c = replace(cfg, truth_rows=truth_rows)
+    for n_blocks in (1, 7, 1000):
+        for i in range(200):
+            assert gen.quake_row(c, i, 10) == gen.draw(c, i, 10, n_blocks)["row"]
+
+
+def test_the_quake_list_matches_the_built_season_and_holds_no_seed(toy, tmp_path):
+    gen, cfg = toy["gen"], toy["cfg"]
+    sf = tmp_path / "toyg.json"
+    gen.new_seed_file(sf, "toyg")
+    seed = json.loads(sf.read_text())["seed"]
+    new = gen.rebuild_config(cfg.dir, "toyg", sf, out=str(tmp_path / "toyg"), gauge_noise="real")
+    gen.generate(new, 0, 2, 1, pool=toy["pool"])
+    lst = gen.quake_list(cfg.dir, "toyg", sf, 3)
+    assert [e["index"] for e in lst["episodes"]] == [0, 1, 2] and lst["source_season"] == "toy"
+    text = gen.E.dumps(lst).decode()
+    assert str(seed) not in text and "seed" not in text
+    for i in (0, 1):
+        sc = json.loads((new.dir / "manifest.d" / f"{gen.episode_id('toyg', seed, i)}.json").read_text())["scenario"]
+        e = lst["episodes"][i]
+        assert (sc["row"], sc["catalogue_index"], sc["mw"]) == (e["row"], e["catalogue_index"], e["mw"])
+    r = gen.check_quake_list(lst, new.dir)
+    assert r == {"same": 2, "differ": [], "missing": [2]}
+    bad = json.loads(json.dumps(lst))
+    bad["episodes"][1]["mw"] += 0.1
+    assert gen.check_quake_list(bad, new.dir)["differ"] == [1]
+    with pytest.raises(SystemExit, match="not the season's catalogue"):
+        gen.quake_list(cfg.dir, "toyg", sf, 3, catalogue=str(toy["store"]))
+
+

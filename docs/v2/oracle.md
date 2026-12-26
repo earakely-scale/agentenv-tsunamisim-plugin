@@ -3575,6 +3575,23 @@ and in any call. Exact enumeration is still unchanged.
   (`secrets`), writes it only to season.json, and never prints it. A resumed run reads it from there.
 - **The released seasons and the bucket's objects are not touched.** The new seasons go to new directories.
 
+**Amendment (2026-12-26): seeds are drawn once.** The maintainer chose a new post-origin noise law after the
+pilot, so the seasons are built again under a later generator version. Their earthquakes must stay the same,
+because Tier 2's wave runs use them. So the seed is no longer drawn by `rebuild`:
+- `seed --season S --seed-file F` draws it once from the operating system into a seed file `{"season", "seed"}`
+  (mode 0600). It refuses if the file exists. `m2r3` adopts the seed of its v08-law pilot (`--adopt`), so the
+  pilot's episodes 0–499 have the same earthquakes, days and origins in the final season.
+- `rebuild` needs `--seed-file`. It never draws, and a season.json already in its directory must hold the same seed.
+- `eqlist` writes, without the seed, each listed episode's index, catalogue row, the physics catalogue's index,
+  Mw and hypocentre. The catalogue must hash to the released season.json's. `eqcheck` compares a built season's
+  manifest rows with the list.
+- An episode's catalogue row is the first draw of its stream (`quake_row`, tested equal to `draw`'s row). So it
+  depends only on the seed, the index, `truth_rows` and the catalogue's size. The noise law, the oracle and the
+  labels do not move it.
+
+The seed files and the lists are hidden truths of unreleased seasons. They are kept under a private prefix of the
+transfer bucket and on the boxes, never in the repository or a log.
+
 ### Tests (laptop, before any box run)
 
 - **Lattice pmf against brute force.** The component weights Z_c and the sampler are checked against the pmf
