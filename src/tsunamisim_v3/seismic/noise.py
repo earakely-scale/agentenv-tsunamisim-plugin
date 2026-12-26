@@ -24,7 +24,10 @@ innovation densities of ``innovations``: a continuing run's samples have the AR 
 samples k, k-1, ..., k-p with coefficients 1, -phi_1, ..., -phi_p and sd sigma), and a run that starts fresh has, for
 its first m = min(p, run length) samples, the exact innovations of the stationary Gaussian N(0, Gamma_m) (Gamma the
 AR's autocovariance; Cholesky Gamma_m = L L': row i reads samples a..a+i with coefficients L_ii (L^-1)_i and sd
-L_ii), then the AR rows. ``tests/test_v3_seismic.py`` checks the sum of innovation log densities against the dense
+L_ii), then the AR rows. L is not computed from Gamma: ``startup_rows`` gets its rows from Levinson's recursion on
+the model's reflection coefficients (sample i's best prediction from the i before it and that prediction's error
+variance), which is the same factor without forming Gamma, and stays exact when the AR's roots are close to the unit
+circle (version 3: on real 5 sps records the Cholesky of Gamma failed for 2 of 5,055 fitted models). ``tests/test_v3_seismic.py`` checks the sum of innovation log densities against the dense
 multivariate normal on small cases, with gaps.
 
 numpy and scipy only; deterministic."""
@@ -36,7 +39,7 @@ import math
 import numpy as np
 from scipy.signal import lfilter, lfiltic
 
-NOISE_VERSION = "seis-noise-ar-2"           # 2: Burg (1: Yule-Walker)
+NOISE_VERSION = "seis-noise-ar-3"           # 3: start-up rows by Levinson (2: Burg; 1: Yule-Walker)
 FIT_S = 3600.0                      # the fit window before the origin (s)
 P_MAX = 32                          # the largest AR order BIC may choose
 SIGMA_FLOOR = 1e-30
@@ -165,11 +168,55 @@ def stationary_autocov(phi: np.ndarray, sigma: float, n: int) -> np.ndarray:
     return np.asarray(g[:n], np.float64)
 
 
+def reflection(phi: np.ndarray) -> np.ndarray:
+    """The reflection coefficients k_1..k_p of AR coefficients phi (the step-down recursion, Levinson's run
+    backwards: k_j = phi_j's last, phi_{j-1} = (phi_j[:-1] + k_j phi_j[:-1] reversed) / (1 - k_j^2)). The AR is
+    stationary if and only if every |k_j| < 1; ValueError otherwise."""
+    a = np.asarray(phi, np.float64).copy()
+    k = np.zeros(a.size)
+    for j in range(a.size, 0, -1):
+        kj = float(a[-1])
+        if not abs(kj) < 1.0:
+            raise ValueError(f"reflection: |k_{j}| = {abs(kj)} >= 1, the AR is not stationary")
+        k[j - 1] = kj
+        a = (a[:-1] + kj * a[:-1][::-1]) / (1.0 - kj * kj)
+    return k
+
+
+def startup_rows(model: dict, m: int) -> tuple[list[np.ndarray], np.ndarray]:
+    """The exact innovations of the first m (<= p) samples of a run that starts from the AR's stationary
+    distribution: ([phi_0, ..., phi_{m-1}], sd [m]), sample i's best linear prediction from samples i-1, ..., 0
+    (phi_i, newest first; phi_0 empty) and the sd of its error, sqrt(v_i): Levinson's recursion on the reflection
+    coefficients, v_0 = gamma_0 = sigma^2 / prod_j (1 - k_j^2), v_i = v_{i-1} (1 - k_i^2), phi_i = (phi_{i-1} -
+    k_i phi_{i-1} reversed, k_i). This is the Cholesky factor of Gamma_m (L_ii = sqrt(v_i), row i of L^-1 =
+    (-phi_i reversed, 1) / sqrt(v_i)) without forming Gamma_m."""
+    phi = np.asarray(model["phi"], np.float64)
+    p = phi.size
+    if m > p:
+        raise ValueError(f"startup_rows: m {m} > p {p}")
+    k = reflection(phi)
+    sig = float(model["sigma"])
+    v = sig * sig / float(np.prod(1.0 - k * k))
+    preds, sds = [], []
+    a = np.zeros(0)
+    for i in range(m):
+        if i:
+            a = np.concatenate([a - k[i - 1] * a[::-1], [k[i - 1]]])
+            v *= 1.0 - k[i - 1] * k[i - 1]
+        preds.append(a.copy())
+        sds.append(math.sqrt(v))
+    return preds, np.asarray(sds, np.float64)
+
+
 def startup_factor(model: dict, m: int) -> np.ndarray:
-    """L [m, m]: the Cholesky factor of the stationary covariance of m consecutive samples."""
-    g = stationary_autocov(np.asarray(model["phi"]), float(model["sigma"]), m)
-    G = g[np.abs(np.arange(m)[:, None] - np.arange(m)[None, :])]
-    return np.linalg.cholesky(G)
+    """L [m, m]: the Cholesky factor of the stationary covariance of m consecutive samples, from ``startup_rows``."""
+    preds, sds = startup_rows(model, m)
+    Li = np.zeros((m, m))
+    for i, a in enumerate(preds):
+        Li[i, i] = 1.0
+        Li[i, :i] = -a[::-1]
+        Li[i] /= sds[i]
+    return np.linalg.inv(Li)
 
 
 # ============================================================================ runs and innovations
@@ -215,20 +262,20 @@ def innovations(y: np.ndarray, model: dict, k0: int, release: np.ndarray | None 
         if not cont:                                            # fresh stationary run: exact start-up rows
             m = min(p, b - a)
             if m > 0:
-                Lc = startup_factor(model, m)
-                Li = np.linalg.solve(Lc, np.eye(m))
+                preds, sdm = startup_rows(model, m)
                 for i in range(m):
                     row_l = np.full(L, a, np.int64)
                     row_c = np.zeros(L)
                     pos = a + np.arange(i + 1)[::-1]             # newest first
                     row_l[:i + 1] = pos
-                    row_c[:i + 1] = Lc[i, i] * Li[i, :i + 1][::-1]
+                    row_c[0] = 1.0
+                    row_c[1:i + 1] = -preds[i]
                     if i + 1 < L:
                         row_l[i + 1:] = pos[-1]
                     ks.append(a + i)
                     lags.append(row_l)
                     coefs.append(row_c)
-                    sds.append(float(Lc[i, i]))
+                    sds.append(float(sdm[i]))
                     reg.append(False)
             if p == 0 and b > a:
                 start_reg = a
@@ -285,7 +332,10 @@ def simulate(model: dict, y_pre: np.ndarray, present: np.ndarray, rng: np.random
         else:
             m = min(p, b - a)
             if m:
-                x[a:a + m] = startup_factor(model, m) @ rng.standard_normal(m)
+                preds, sdm = startup_rows(model, m)
+                z = rng.standard_normal(m)
+                for i in range(m):
+                    x[a + i] = float(np.dot(preds[i], x[a:a + i][::-1])) + sdm[i] * z[i]
             i0 = a + m
         if b <= i0:
             continue
