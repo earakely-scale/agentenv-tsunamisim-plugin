@@ -457,6 +457,12 @@ makes this mechanical) or ask IOC/VLIZ.
   1,439 min by +0.15 to +0.33 per episode at 0.3 m (5 % to 8 % of the hits) on every release season. A policy that
   stands down late in those zones is overcharged some regret; ρ, a ratio to idle's regret, carries much less of it
   than absolute regret. Open, released with it, to be fixed with the calibration check above (same section).
+  **Cause found 2026-12-26:** it is the oracle's model of gauge noise. Fed real gauge records with no tsunami in
+  them, the oracle's evidence favours a tsunami by more than 10 to 1 on about a third of records by 1,439 min after
+  the origin. If the noise matched the model, that would happen on fewer than 1 in 100. Until it is fixed, read the
+  regret of late decisions in gauge zones with care. The next release is planned to fix it by rebuilding the simulated seasons so
+  that the noise after the origin matches the oracle's model, so scores on these seasons and the rebuilt ones will
+  not be directly comparable.
 - **Models played one train season.** The release's model runs are five episodes of `m2r2` per model (a stratified
   pick, one run each); no model played the other train seasons or the held-out seasons, so there is no model result
   on held-out zones yet ([Results](#results)).
