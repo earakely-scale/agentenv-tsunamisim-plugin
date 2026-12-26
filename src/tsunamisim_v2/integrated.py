@@ -76,10 +76,13 @@ from . import oracle as O
 # the red team's round 2 (docs/v2/oracle.md, "The seismic transient", "Native quantum at gauges": a DART's seismic
 # transient enters exactly, gauges on a native lattice are dithered by the generator). Each variant below is the one
 # above it less one change; none of them is 0.5, 0.6 or 0.7, which predate round 2.
-VERSION = "v2-oracle-0.8"
-VERSION_NO_MIX = "v2-oracle-0.8-no-mix"   # run_episode with gauge_mix=False (0.7's model with round 2)
-VERSION_MARKS = "v2-oracle-0.8-marks"     # and refresh_any=False (0.6 with round 2; round 2's v2-oracle-rt1)
-VERSION_NO_TE = "v2-oracle-0.8-no-te"     # and dart_te=False (0.5 with round 2; round 2's v2-oracle-rt1-no-te)
+# v2-oracle-0.8.1 (docs/v2/oracle.md, "Option A"): 0.8's model; the station filter's 50-nat pruning anchored to the
+# station's own innovation index (discrepancy.station_loglik), and the gauge noise models read from the episode's
+# hidden data where the generator stored them (gauge_fits). The variants carry the same two changes.
+VERSION = "v2-oracle-0.8.1"
+VERSION_NO_MIX = "v2-oracle-0.8.1-no-mix"   # run_episode with gauge_mix=False (0.7's model with round 2)
+VERSION_MARKS = "v2-oracle-0.8.1-marks"     # and refresh_any=False (0.6 with round 2; round 2's v2-oracle-rt1)
+VERSION_NO_TE = "v2-oracle-0.8.1-no-te"     # and dart_te=False (0.5 with round 2; round 2's v2-oracle-rt1-no-te)
 EPS_TOL = 0.005               # nats: the Chebyshev tail allowed in log L(eps) at any minute of a stage
 EPS_LEVELS = (3, 5, 9, 17, 33, 65, 129)
 NEW_LEVEL = 3                 # a row new to a gauge starts with 3 nodes on the prior interval
@@ -2001,7 +2004,8 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
                 sizes=None, prune_nats: float = PRUNE_NATS, stages_min=STAGES_MIN, layer: dict | None = None,
                 seed: int = 0, log=None, dart_te: bool | None = None,
                 refresh_any: bool | None = None,
-                gauge_mix: bool | None = None) -> tuple[dict[int, O.OracleResult], list[dict]]:
+                gauge_mix: bool | None = None,
+                gauge_fits: dict | None = None) -> tuple[dict[int, O.OracleResult], list[dict]]:
     """The integrated oracles of one episode over the first N rows of a zone-int catalogue (``cat.meta["zone_int"]``)
     for every N in ``sizes``, from one staged pass (``oracle.run_episode_nested``'s pruning: a row leaves an oracle
     at a stage's end once its log posterior is ``prune_nats`` below that oracle's best). ``seed``: the episode's
@@ -2009,7 +2013,9 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
     ``refresh_any``: conditional zone draws refreshed at any minute a set's ESS has fallen below ESS_REFRESH
     (v2-oracle-0.7, with the tide error); False: at the marks only (0.6, or 0.5 without the tide error); None:
     REFRESH_ANY. ``gauge_mix``: the gauge innovations a Gaussian scale mixture (v2-oracle-0.8, with the refreshes;
-    ``oracle.gauge_mix_params``); None: GAUGE_MIX. Returns ({N: OracleResult}, a log per stage)."""
+    ``oracle.gauge_mix_params``); None: GAUGE_MIX. ``gauge_fits``: the gauge noise models stored with the episode
+    (``oracle.stored_gauge_fits``; v2-oracle-0.8.1): used in place of the refits, which are recorded beside them as a
+    diagnostic (meta ``gauge_fits``). Returns ({N: OracleResult}, a log per stage)."""
     from . import prior
 
     t_wall = time.perf_counter()
@@ -2030,7 +2036,9 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
     version = oracle_version(te_on, any_on, mix_on)
     dart_te = O.te_params() if te_on else None
     gmix = O.gauge_mix_params() if mix_on else None
-    streams = O.streams_from_event(ed, origin, t_start, horizon, rmap, site_table, {}, dart_noise, dart_te, gmix)
+    streams = O.streams_from_event(ed, origin, t_start, horizon, rmap, site_table, {}, dart_noise, dart_te, gmix,
+                                   gauge_fits)
+    fit_dev = O.gauge_fit_deviation(ed, origin, rmap, gmix, gauge_fits)
     groups: dict[str, list[O.Stream]] = {}
     for st in streams:
         groups.setdefault(O.station_key(st), []).append(st)
@@ -2223,6 +2231,7 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
                 "discrepancy": disc["version"], "dart_tide_error": dart_te, "zone_int": zi,
                 "refresh_any": any_on, "gauge_mix": gmix["version"] if gmix else None,
                 "gauge_mix_sha256": gmix["sha256"] if gmix else None, "zone_draws": zone_draws() if gmix else None,
+                "gauge_fits": fit_dev,
                 "tables": "integrated zone residual",
                 "prune_nats": prune_nats, "seed": int(seed), "stages": stage_log,
                 "eps_quadrature": {"tol_nats": EPS_TOL, "levels": list(EPS_LEVELS), "local_k": LOCAL_K,
