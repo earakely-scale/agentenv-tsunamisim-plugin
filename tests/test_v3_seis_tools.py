@@ -156,6 +156,8 @@ def test_arrivals_iasp91():
     assert 360.0 < tt["P"] < 380.0 and tt["S"] > tt["P"]
     deep = AR.travel_times(30.0, 50.0)
     assert deep["pP"] > deep["P"]
+    near = AR.travel_times(5.0, 60.0)          # iasp91 names the first arrival p here, and has no P
+    assert "P" not in near and 70.0 < near["p"] < 75.0 and "S" in near
     out = AR.predicted_arrivals(0.0, 0.0, 10.0, {"B.X": (30.0, 0.0), "A.Y": (0.0, 60.0)})
     assert list(out) == ["A.Y", "B.X"]
     assert out["B.X"]["distance_deg"] == pytest.approx(30.0)
@@ -373,3 +375,218 @@ def test_read_mseed_leaves_out_a_corrupt_record(tmp_path):
     assert bad == 1 and 0 < 4000 - sum(t.stats.npts for t in st) < 1000
     kept = np.concatenate([t.data for t in st])
     assert np.isin(kept, tr.data).all()
+
+
+def test_status_reports_days_whose_requests_failed(tmp_path, capsys):
+    import importlib.util
+    import types
+
+    spec = importlib.util.spec_from_file_location(
+        "fetch_seisnoise", Path(__file__).resolve().parents[1] / "scripts" / "v3_fetch_seisnoise.py")
+    fs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(fs)
+
+    def man(name, statuses):
+        (tmp_path / name).write_text(json.dumps({"requests": [{"status": s} for s in statuses]}))
+
+    man("manifest_2020-01-01.json", [200, 204, 404])
+    man("manifest_2020-01-01_fallback.json", [200])
+    man("manifest_2020-01-02.json", [200, 504])            # a 5xx after its retries: fetched again
+    man("manifest_2020-01-02_fallback.json", [200])
+    man("manifest_2020-01-03.json", [200])                 # no fallback manifest yet
+    args = types.SimpleNamespace(raw=str(tmp_path), days="2020-01-01")
+    with pytest.raises(SystemExit) as ok:
+        fs.cmd_status(args)
+    assert ok.value.code == 0
+    args.days = "2020-01-01,2020-01-02,2020-01-03"
+    with pytest.raises(SystemExit) as bad:
+        fs.cmd_status(args)
+    assert bad.value.code == 1
+    out = capsys.readouterr().out.split("\n")
+    assert "2020-01-02 incomplete" in out and "2020-01-03 incomplete" in out and out.count("2020-01-01 complete") == 2
+
+
+def _script(name):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().parents[1] / "scripts" / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_tool_error_classes_and_cell_fit():
+    te = _script("v3_seis_tool_error")
+    assert [te.mech_class(r) for r in (90, 45, 135, -90, -45, -135, 0, 180, -180, 30, 150, 270)] == [
+        "thrust", "thrust", "thrust", "normal", "normal", "normal", "strikeslip", "strikeslip", "strikeslip",
+        "strikeslip", "strikeslip", "normal"]
+    assert te.depth_class(25.0) == "le25" and te.depth_class(25.5) == "gt25"
+    rows = []
+    for k in range(40):
+        for mech, bias in (("thrust", -0.03), ("normal", 0.05), ("strikeslip", 0.0)):
+            for depth in (10.0, 50.0):
+                e = (k - 19.5) / 100.0
+                rows.append({"id": f"{mech}-{depth}-{k}", "ok": True, "mech": mech, "depth_km": depth, "mw": 8.0,
+                             "release_s": 1200.0 if k % 2 else 7200.0, "d_mww": bias + e})
+    rows.append({"id": "failed", "ok": False})
+    res = te.fit(rows)
+    assert res["n_jobs"] == 241 and res["n_ok"] == 240 and res["failed"] == ["failed"]
+    for dc in ("le25", "gt25"):
+        for mech, bias in (("thrust", -0.03), ("normal", 0.05), ("strikeslip", 0.0)):
+            c = res["cells"][f"{dc}/{mech}"]
+            assert c["n"] == 40 and abs(c["mean"] - bias) < 1e-12
+            assert set(c["by_release_s"]) == {"1200", "7200"} and c["by_mw"]["8.0"]["n"] == 40
+    sd = float(np.std([(k - 19.5) / 100.0 for k in range(40)], ddof=1))
+    assert abs(res["pooled_within_cell_sd"] - sd * math.sqrt(39 * 6 / (240 - 6))) < 1e-12
+    assert res["all"]["sd"] > res["pooled_within_cell_sd"]
+
+
+def test_station_rule_geometry_and_greedy_coverage():
+    st = _script("v3_seis_stations")
+    d, az = st.dist_az(0.0, 0.0, 0.0, 90.0)
+    assert abs(d - 90.0) < 1e-9 and abs(az - 90.0) < 1e-9
+    d, az = st.dist_az(0.0, 0.0, 10.0, 0.0)
+    assert abs(d - 10.0) < 1e-9 and abs(az) < 1e-9
+    assert st.cell_of(4.9, 10.0) is None and st.cell_of(95.0, 10.0) is None
+    assert st.cell_of(5.0, 10.0) == 0 and st.cell_of(30.0, 359.0) == 12 + 11 and st.cell_of(90.0, 0.0) == 24
+    # two stations in one cell, one alone in another: with cover_k 2 all three are taken, the LHZ ones first
+    pos = {"XX.A": (0.0, 20.0), "XX.B": (0.0, 21.0), "XX.C": (20.0, 0.0), "XX.D": (0.0, 22.0)}
+    avail = {"XX.A": 0.9, "XX.B": 0.95, "XX.C": 1.0, "XX.D": 0.99}
+    lhz = {"XX.A": True, "XX.B": True, "XX.C": False, "XX.D": True}
+    sel = st.select(sorted(pos), avail, lhz, pos, [("z", 0.0, 0.0)])
+    assert sel["chosen"][:2] == ["XX.D", "XX.B"] and sel["stage"]["XX.C"] == "coverage-other"
+    assert "XX.A" in sel["chosen"] and sel["stage"]["XX.A"] == "spread"
+
+
+def test_fetch_splits_a_request_answered_413(tmp_path, monkeypatch):
+    fs = _script("v3_fetch_seisnoise")
+    asked = []
+
+    def fake_http(url, body=None, timeout=600.0):
+        lines = body.decode().strip().split("\n")
+        asked.append(len(lines))
+        return (413, b"", 0.1) if len(lines) > 2 else (200, ("|".join(lines)).encode(), 0.2)
+
+    monkeypatch.setattr(fs, "http", fake_http)
+    lines = [f"NZ S{i} 10 LHZ 2020-01-01T00:00:00 2020-01-02T00:00:00" for i in range(5)]
+    r = fs.fetch_one("NZ", 3, lines, "2020-01-01", tmp_path)
+    assert r["status"] == 413 and r["path"] is None and [p["chunk"] for p in r["split"]] == ["03a", "03b"]
+    parts = fs.flat([r])
+    assert [p["chunk"] for p in parts] == ["03a", "03ba", "03bb"] and all(p["status"] == 200 for p in parts)
+    assert asked == [5, 2, 3, 1, 2]
+    got = b"|".join((tmp_path / p["path"]).read_bytes() for p in parts).decode().split("|")
+    assert got == lines and r["bytes"] == sum(p["bytes"] for p in parts)
+    (tmp_path / "manifest_2020-01-01.json").write_text(json.dumps({"requests": [r]}))
+    (tmp_path / "manifest_2020-01-01_fallback.json").write_text(json.dumps({"requests": []}))
+    assert fs.day_complete(tmp_path, "2020-01-01", fallback=True)
+    asked.clear()
+    again = fs.fetch_one("NZ", 3, lines, "2020-01-01", tmp_path)       # asked again: the parts on disk are kept
+    assert asked == [5, 3] and all(p.get("cached") for p in fs.flat([again]))
+
+
+def test_http_honours_retry_after_and_logs_each_retry(monkeypatch, capsys):
+    import email.message
+    import urllib.error
+
+    fs = _script("v3_fetch_seisnoise")
+    calls, slept = [], []
+
+    class Resp:
+        status = 200
+
+        def read(self):
+            return b"data"
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def fake_urlopen(req, timeout=None):
+        calls.append(req.full_url)
+        if len(calls) <= 2:
+            h = email.message.Message()
+            h["Retry-After"] = "120"
+            raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", h, None)
+        if len(calls) == 3:
+            raise ConnectionResetError("reset")
+        return Resp()
+
+    monkeypatch.setattr(fs.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(fs.time, "sleep", slept.append)
+    st, body, _ = fs.http("https://service.example.org/fdsnws/dataselect/1/query", b"x")
+    assert (st, body) == (200, b"data") and slept == [120.0, 120.0, 45.0]
+    err = capsys.readouterr().err.strip().split("\n")
+    assert err == ["retry 2/6 service.example.org: HTTP 429, Retry-After 120; waiting 120 s",
+                   "retry 3/6 service.example.org: HTTP 429, Retry-After 120; waiting 120 s",
+                   "retry 4/6 service.example.org: ConnectionResetError; waiting 45 s"]
+    calls.clear()
+    monkeypatch.setattr(fs.urllib.request, "urlopen", lambda req, timeout=None: (_ for _ in ()).throw(
+        urllib.error.HTTPError(req.full_url, 404, "Not Found", email.message.Message(), None)))
+    assert fs.http("https://service.example.org/x")[0] == 404
+
+
+def test_pcheck_source_and_record():
+    from tsunamisim_v3.seismic import store as S
+
+    pc = _script("v3_seis_pcheck")
+    for h in (0.0, 4.4, 24.5, 77.0):
+        r = pc.triangle_rate(h, 0.2)
+        assert abs(r.sum() - 1.0) < 1e-12 and np.all(r >= 0)
+    assert abs(pc.half_duration(pc.m0_of(8.0)) - 24.5) < 0.2
+    rng = np.random.default_rng(3)
+    g = rng.normal(size=(10, 50))
+    m6 = S.fault_m6(30.0, 20.0, 90.0, 1.0)
+    for az, baz in ((0.0, 180.0), (123.0, 17.0)):
+        assert np.allclose(pc.vertical_step(g, m6, az), (S.g10_to_zne(m6, az, baz) @ g)[0])
+    # a step at lattice sample 600 + 10: the record starts PRE_S before P with zeros, and its velocity integrates to
+    # M0 once the moment rate is over
+    dt, tp = 0.2, 120.0
+    gstep = np.zeros(4000)
+    gstep[10:] = 1.0
+    ts, v = pc.record(gstep, 600, dt, 0.0, tp, 2.0e20, 5.0)
+    assert abs(ts - (tp - pc.PRE_S)) < 1e-9
+    k = round((0.0 + 610 * dt - ts) / dt)
+    assert np.all(v[:k] == 0.0) and abs(v.sum() * dt - 2.0e20) < 1e8
+
+
+def test_http_stops_asking_a_host_after_a_long_retry_after(tmp_path, monkeypatch, capsys):
+    import email.message
+    import urllib.error
+
+    fs = _script("v3_fetch_seisnoise")
+    calls, slept = [], []
+
+    class Resp:
+        status = 200
+
+        def read(self):
+            return b"ok"
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def fake_urlopen(req, timeout=None):
+        calls.append(req.full_url)
+        if "a.example" in req.full_url:
+            h = email.message.Message()
+            h["Retry-After"] = "66987"          # EarthScope's daily limit: the seconds until 00:00 UTC
+            raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", h, None)
+        return Resp()
+
+    monkeypatch.setattr(fs.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(fs.time, "sleep", slept.append)
+    monkeypatch.setattr(fs, "BLOCK_FILE", tmp_path / "blocked_hosts.json")
+    monkeypatch.setattr(fs, "_BLOCKED", {})
+    assert fs.http("https://a.example/fdsnws/x")[0] == 429
+    assert fs.http("https://a.example/fdsnws/y")[0] == 429          # not sent
+    assert fs.http("https://b.example/fdsnws/z")[:2] == (200, b"ok")
+    assert calls == ["https://a.example/fdsnws/x", "https://b.example/fdsnws/z"] and slept == []
+    assert "no request to it before" in capsys.readouterr().err
+    # a later run on the same RAW reads the block and sends nothing to the host either
+    monkeypatch.setattr(fs, "_BLOCKED", {})
+    assert fs.http("https://a.example/fdsnws/w")[0] == 429 and len(calls) == 2

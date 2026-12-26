@@ -9,9 +9,10 @@ from __future__ import annotations
 
 import functools
 
-ARRIVALS_VERSION = "v3arr-1"
+ARRIVALS_VERSION = "v3arr-2"
 MODEL = "iasp91"
-DEFAULT_PHASES = ("P", "pP", "sP", "PcP", "PP", "S", "ScS", "SS")
+# p and s: the upgoing first arrivals, which iasp91 names so near a deep source (5 degrees from 60 km: p, no P)
+DEFAULT_PHASES = ("P", "p", "pP", "sP", "PcP", "PP", "S", "s", "ScS", "SS")
 
 
 @functools.lru_cache(maxsize=2)

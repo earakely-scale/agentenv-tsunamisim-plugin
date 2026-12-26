@@ -1,0 +1,1742 @@
+{
+ "description": "The seismic desk's fixed station set (decision T3 B), by the rule in scripts/v3_seis_stations.py (docs/v3/seismic_tools.md, 5.8).",
+ "rule": {
+  "min_share": 0.9,
+  "max_wphase_misfit_percent": 5.0,
+  "min_availability": 0.8,
+  "distance_bands_deg": [
+   [
+    5.0,
+    30.0
+   ],
+   [
+    30.0,
+    60.0
+   ],
+   [
+    60.0,
+    90.0
+   ]
+  ],
+  "azimuth_sector_deg": 30.0,
+  "cover_k": 2,
+  "n_target": 120
+ },
+ "inputs": {
+  "book_sha256": "73130665059703dac27f201cc7364df709731f7e4cda50c0752344ef81b68dac",
+  "real_days": 73,
+  "first_day": "2016-02-18",
+  "last_day": "2025-12-26",
+  "stations_seen": 898,
+  "candidates": 442
+ },
+ "stations": [
+  {
+   "id": "IU.RAR",
+   "lat": -21.2125,
+   "lon": -159.7733,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.PFO",
+   "lat": 33.6107,
+   "lon": -116.4544,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "G.PPTF",
+   "lat": -17.5896,
+   "lon": -149.56525,
+   "availability": 0.9726,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.XPFO",
+   "lat": 33.6107,
+   "lon": -116.4555,
+   "availability": 0.9041,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.POHA",
+   "lat": 19.7573,
+   "lon": -155.5326,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.KIP",
+   "lat": 21.42,
+   "lon": -158.0112,
+   "availability": 0.9315,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.INCN",
+   "lat": 37.47768,
+   "lon": 126.62436,
+   "availability": 0.9863,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.HNR",
+   "lat": -9.4387,
+   "lon": 159.9475,
+   "availability": 0.9452,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.MSVF",
+   "lat": -17.7448,
+   "lon": 178.0528,
+   "availability": 0.9452,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.GUMO",
+   "lat": 13.5893,
+   "lon": 144.8684,
+   "availability": 0.9178,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.YSS",
+   "lat": 46.9587,
+   "lon": 142.7604,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "G.IVI",
+   "lat": 61.205808,
+   "lon": -48.171178,
+   "availability": 0.9863,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "AK.BRLK",
+   "lat": 59.7511,
+   "lon": -150.9063,
+   "availability": 0.9863,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.PET",
+   "lat": 53.0233,
+   "lon": 158.6499,
+   "availability": 0.9726,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "AK.HDA",
+   "lat": 64.4091,
+   "lon": -146.9482,
+   "availability": 0.9589,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.TARA",
+   "lat": 1.3549,
+   "lon": 172.9229,
+   "availability": 0.8082,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.MIDW",
+   "lat": 28.2153,
+   "lon": -177.3697,
+   "availability": 0.9863,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.BORG",
+   "lat": 64.7474,
+   "lon": -21.3268,
+   "availability": 0.9863,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "US.LONY",
+   "lat": 44.6197,
+   "lon": -74.5829,
+   "availability": 0.9726,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.TATO",
+   "lat": 24.9735,
+   "lon": 121.4971,
+   "availability": 0.9726,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.DAV",
+   "lat": 7.0697,
+   "lon": 125.5791,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.KURK",
+   "lat": 50.7154,
+   "lon": 78.6202,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.ESK",
+   "lat": 55.3167,
+   "lon": -3.205,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.OBN",
+   "lat": 55.1146,
+   "lon": 36.5674,
+   "availability": 0.9863,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.ALE",
+   "lat": 82.5033,
+   "lon": -62.35,
+   "availability": 0.9863,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "GE.TIRR",
+   "lat": 44.4581,
+   "lon": 28.4128,
+   "availability": 0.9863,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.TIXI",
+   "lat": 71.6341,
+   "lon": 128.8667,
+   "availability": 0.9726,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.MAKZ",
+   "lat": 46.808,
+   "lon": 81.977,
+   "availability": 0.9726,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.PAYG",
+   "lat": -0.6742,
+   "lon": -90.2861,
+   "availability": 0.8904,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "US.TZTN",
+   "lat": 36.543472,
+   "lon": -83.549944,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.MA2",
+   "lat": 59.5756,
+   "lon": 150.77,
+   "availability": 0.9863,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.KAPI",
+   "lat": -5.0142,
+   "lon": 119.7517,
+   "availability": 0.9863,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.CTAO",
+   "lat": -20.08765,
+   "lon": 146.24998,
+   "availability": 0.9315,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "AK.RDOG",
+   "lat": 68.0541,
+   "lon": -162.908,
+   "availability": 0.9315,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "NZ.WCZ",
+   "lat": -35.938642,
+   "lon": 174.345043,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.TEIG",
+   "lat": 20.22624,
+   "lon": -88.27633,
+   "availability": 0.863,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.YAK",
+   "lat": 62.031,
+   "lon": 129.6805,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.COCO",
+   "lat": -12.1901,
+   "lon": 96.8349,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.CHTO",
+   "lat": 18.81401,
+   "lon": 98.94447,
+   "availability": 0.9863,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.RPN",
+   "lat": -27.1267,
+   "lon": -109.3344,
+   "availability": 0.9315,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "C1.VA02",
+   "lat": -27.16026,
+   "lon": -109.43474,
+   "availability": 0.8082,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.CMLA",
+   "lat": 37.7637,
+   "lon": -25.5243,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "GE.KBS",
+   "lat": 78.9154,
+   "lon": 11.9385,
+   "availability": 0.9589,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.MBWA",
+   "lat": -21.159,
+   "lon": 119.7313,
+   "availability": 0.9452,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.WRAB",
+   "lat": -19.9335,
+   "lon": 134.3594,
+   "availability": 0.9315,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "C1.VA04",
+   "lat": -33.6427,
+   "lon": -78.8299,
+   "availability": 0.9178,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "AK.UNV",
+   "lat": 53.8452,
+   "lon": -166.5045,
+   "availability": 0.8904,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "US.PKME",
+   "lat": 45.2644,
+   "lon": -69.2917,
+   "availability": 0.8219,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "US.NEW",
+   "lat": 48.2642,
+   "lon": -117.1227,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "NZ.CTZ",
+   "lat": -43.73549,
+   "lon": -176.61719,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.ULN",
+   "lat": 47.8651,
+   "lon": 107.0532,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.LCO",
+   "lat": -29.011,
+   "lon": -70.7005,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "G.UNM",
+   "lat": 19.329662,
+   "lon": -99.178065,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "G.MPG",
+   "lat": 5.11011,
+   "lon": -52.644483,
+   "availability": 0.9589,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.SDV",
+   "lat": 8.8839,
+   "lon": -70.634,
+   "availability": 0.9315,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.FUNA",
+   "lat": -8.5259,
+   "lon": 179.1966,
+   "availability": 0.8904,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.ADK",
+   "lat": 51.8823,
+   "lon": -176.6842,
+   "availability": 0.8219,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.SBA",
+   "lat": -77.8492,
+   "lon": 166.7572,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.PMSA",
+   "lat": -64.7744,
+   "lon": -64.0489,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.UOSS",
+   "lat": 24.9453,
+   "lon": 56.2042,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.QSPA",
+   "lat": -89.9289,
+   "lon": 144.4382,
+   "availability": 0.9863,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "US.MSO",
+   "lat": 46.8292,
+   "lon": -113.9406,
+   "availability": 0.9726,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.MAJO",
+   "lat": 36.54567,
+   "lon": 138.20406,
+   "availability": 0.9726,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "GE.SNAA",
+   "lat": -71.6707,
+   "lon": -2.8379,
+   "availability": 0.9726,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.SACV",
+   "lat": 14.9702,
+   "lon": -23.6085,
+   "availability": 0.9178,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.PALK",
+   "lat": 7.2728,
+   "lon": 80.7022,
+   "availability": 0.9041,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.COLA",
+   "lat": 64.873566,
+   "lon": -147.861772,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.AAK",
+   "lat": 42.6375,
+   "lon": 74.4942,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.LVZ",
+   "lat": 67.8979,
+   "lon": 34.6514,
+   "availability": 0.9863,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "GE.MALK",
+   "lat": 8.39682,
+   "lon": 80.54254,
+   "availability": 0.8904,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.PMG",
+   "lat": -9.4047,
+   "lon": 147.1597,
+   "availability": 0.863,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.RAYN",
+   "lat": 23.5225,
+   "lon": 45.5032,
+   "availability": 0.8356,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "NZ.WVZ",
+   "lat": -43.074350291,
+   "lon": 170.73675416,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.COR",
+   "lat": 44.5855,
+   "lon": -123.3046,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.EFI",
+   "lat": -51.6753,
+   "lon": -58.0637,
+   "availability": 0.9863,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.SFJD",
+   "lat": 66.9961,
+   "lon": -50.62076,
+   "availability": 0.9726,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.SJG",
+   "lat": 18.1091,
+   "lon": -66.15,
+   "availability": 0.9589,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.PAB",
+   "lat": 39.5446,
+   "lon": -4.3499,
+   "availability": 0.9589,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "US.EYMN",
+   "lat": 47.9462,
+   "lon": -91.4953,
+   "availability": 0.9452,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "US.ELK",
+   "lat": 40.7448,
+   "lon": -115.2388,
+   "availability": 0.9452,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "AK.ANM",
+   "lat": 64.5646,
+   "lon": -165.3732,
+   "availability": 0.9452,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.FFC",
+   "lat": 54.725,
+   "lon": -101.9783,
+   "availability": 0.8767,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.NWAO",
+   "lat": -32.9277,
+   "lon": 117.239,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.CASY",
+   "lat": -66.2792,
+   "lon": 110.5354,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.ANMO",
+   "lat": 34.94591,
+   "lon": -106.4572,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.TAU",
+   "lat": -42.9082,
+   "lon": 147.321,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.SHEL",
+   "lat": -15.9594,
+   "lon": -5.7455,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "G.PAF",
+   "lat": -49.351,
+   "lon": 70.210708,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "NZ.DCZ",
+   "lat": -45.464713192,
+   "lon": 167.153533463,
+   "availability": 0.9863,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.NNA",
+   "lat": -11.9875,
+   "lon": -76.8422,
+   "availability": 0.9863,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "G.NOUC",
+   "lat": -22.09863,
+   "lon": 166.30665,
+   "availability": 0.9863,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.ASCN",
+   "lat": -7.9327,
+   "lon": -14.3601,
+   "availability": 0.9726,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.ERM",
+   "lat": 42.015,
+   "lon": 143.1572,
+   "availability": 0.9589,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "C1.AP01",
+   "lat": -18.37084,
+   "lon": -70.34197,
+   "availability": 0.9589,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.RCBR",
+   "lat": -5.8274,
+   "lon": -35.9014,
+   "availability": 0.9041,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "G.SPB",
+   "lat": -23.592691,
+   "lon": -47.426979,
+   "availability": 0.8356,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "G.WUS",
+   "lat": 41.200716,
+   "lon": 79.216498,
+   "availability": 0.8082,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "US.OGNE",
+   "lat": 40.9451,
+   "lon": -102.033,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.SUR",
+   "lat": -32.3797,
+   "lon": 20.8117,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "G.CRZF",
+   "lat": -46.43096,
+   "lon": 51.855308,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "AK.HOM",
+   "lat": 59.6572,
+   "lon": -151.6515,
+   "availability": 0.9726,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "G.COYC",
+   "lat": -45.57299,
+   "lon": -72.08139,
+   "availability": 0.9452,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "G.TAM",
+   "lat": 22.79149,
+   "lon": 5.52838,
+   "availability": 0.9315,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.TSUM",
+   "lat": -19.20227,
+   "lon": 17.58376,
+   "availability": 0.863,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.TRQA",
+   "lat": -38.0568,
+   "lon": -61.9787,
+   "availability": 0.8493,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "AK.GAMB",
+   "lat": 63.7758,
+   "lon": -171.7036,
+   "availability": 0.8493,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.OTAV",
+   "lat": 0.2376,
+   "lon": -78.45076,
+   "availability": 0.8082,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "US.KSU1",
+   "lat": 39.1009,
+   "lon": -96.6094,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "US.EGMT",
+   "lat": 48.024,
+   "lon": -109.7547,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "NZ.OPZ",
+   "lat": -45.884355667,
+   "lon": 170.597766739,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "NZ.MWZ",
+   "lat": -38.334001396,
+   "lon": 177.527779304,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.KIV",
+   "lat": 43.9553,
+   "lon": 42.6863,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "G.HDC",
+   "lat": 10.00207,
+   "lon": -84.11139,
+   "availability": 1.0,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "US.BMO",
+   "lat": 44.8525,
+   "lon": -117.306,
+   "availability": 0.9863,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.BBSR",
+   "lat": 32.371299,
+   "lon": -64.696299,
+   "availability": 0.9863,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.HOPE",
+   "lat": -54.2836,
+   "lon": -36.4879,
+   "availability": 0.9863,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "G.CAN",
+   "lat": -35.318715,
+   "lon": 148.996325,
+   "availability": 0.9863,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "NZ.OUZ",
+   "lat": -35.219688708,
+   "lon": 173.596133449,
+   "availability": 0.9726,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "IU.KEV",
+   "lat": 69.7565,
+   "lon": 27.0035,
+   "availability": 0.9589,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "II.JTS",
+   "lat": 10.2908,
+   "lon": -84.9525,
+   "availability": 0.9589,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "G.INU",
+   "lat": 35.35,
+   "lon": 137.029,
+   "availability": 0.9589,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "AK.GCSA",
+   "lat": 64.7461,
+   "lon": -156.8792,
+   "availability": 0.9589,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "C1.TA01",
+   "lat": -20.5656,
+   "lon": -70.1807,
+   "availability": 0.9452,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "C1.LL07",
+   "lat": -42.83235,
+   "lon": -73.47785,
+   "availability": 0.9315,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "G.KIP",
+   "lat": 21.42,
+   "lon": -158.0112,
+   "availability": 0.9178,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "AK.BESE",
+   "lat": 58.5792,
+   "lon": -134.8559,
+   "availability": 0.8493,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "C1.MG04",
+   "lat": -52.8572,
+   "lon": -71.57,
+   "availability": 0.8356,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "C1.LL06",
+   "lat": -42.215136,
+   "lon": -73.628348,
+   "availability": 0.8356,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "G.FUTU",
+   "lat": -14.307673,
+   "lon": -178.12107,
+   "availability": 0.8082,
+   "w_lhz_every_up_day": true,
+   "stage": "coverage-lhz"
+  },
+  {
+   "id": "G.TAOE",
+   "lat": -8.85493,
+   "lon": -140.14819,
+   "availability": 0.9041,
+   "w_lhz_every_up_day": false,
+   "stage": "coverage-other"
+  },
+  {
+   "id": "AU.XMI",
+   "lat": -10.4501,
+   "lon": 105.6884,
+   "availability": 0.8493,
+   "w_lhz_every_up_day": false,
+   "stage": "coverage-other"
+  },
+  {
+   "id": "IU.BILL",
+   "lat": 68.0653,
+   "lon": 166.4531,
+   "availability": 0.9589,
+   "w_lhz_every_up_day": false,
+   "stage": "coverage-other"
+  },
+  {
+   "id": "AU.MAW",
+   "lat": -67.603996,
+   "lon": 62.870998,
+   "availability": 0.9178,
+   "w_lhz_every_up_day": false,
+   "stage": "coverage-other"
+  },
+  {
+   "id": "AU.RABL",
+   "lat": -4.1912,
+   "lon": 152.163696,
+   "availability": 0.9041,
+   "w_lhz_every_up_day": false,
+   "stage": "coverage-other"
+  },
+  {
+   "id": "G.DZM",
+   "lat": -22.07164,
+   "lon": 166.44378,
+   "availability": 0.8219,
+   "w_lhz_every_up_day": false,
+   "stage": "coverage-other"
+  },
+  {
+   "id": "AU.NFK",
+   "lat": -29.043301,
+   "lon": 167.938904,
+   "availability": 0.9726,
+   "w_lhz_every_up_day": false,
+   "stage": "coverage-other"
+  },
+  {
+   "id": "AU.MTN",
+   "lat": -12.8436,
+   "lon": 131.132706,
+   "availability": 0.9726,
+   "w_lhz_every_up_day": false,
+   "stage": "coverage-other"
+  },
+  {
+   "id": "AU.KDU",
+   "lat": -12.6869,
+   "lon": 132.472702,
+   "availability": 0.9589,
+   "w_lhz_every_up_day": false,
+   "stage": "coverage-other"
+  },
+  {
+   "id": "AU.LHI",
+   "lat": -31.52,
+   "lon": 159.061295,
+   "availability": 0.9452,
+   "w_lhz_every_up_day": false,
+   "stage": "coverage-other"
+  },
+  {
+   "id": "AT.SIT",
+   "lat": 57.0569,
+   "lon": -135.324402,
+   "availability": 1.0,
+   "w_lhz_every_up_day": false,
+   "stage": "coverage-other"
+  },
+  {
+   "id": "GE.SUMG",
+   "lat": 72.5742,
+   "lon": -38.4626,
+   "availability": 0.9589,
+   "w_lhz_every_up_day": false,
+   "stage": "coverage-other"
+  },
+  {
+   "id": "AU.MOO",
+   "lat": -42.4417,
+   "lon": 147.190308,
+   "availability": 0.9589,
+   "w_lhz_every_up_day": false,
+   "stage": "coverage-other"
+  },
+  {
+   "id": "IU.MACI",
+   "lat": 28.2502,
+   "lon": -16.508199,
+   "availability": 0.9178,
+   "w_lhz_every_up_day": false,
+   "stage": "coverage-other"
+  },
+  {
+   "id": "G.AIS",
+   "lat": -37.796592,
+   "lon": 77.569222,
+   "availability": 0.8356,
+   "w_lhz_every_up_day": false,
+   "stage": "coverage-other"
+  }
+ ],
+ "per_epicentre": [
+  {
+   "zone": "aleutians",
+   "lat": 51.5766,
+   "lon": -176.704,
+   "cells_reachable_by_any_station": 32,
+   "cells_covered": 30,
+   "cells_covered_twice": 21,
+   "stations_5_90_deg": 92,
+   "stations_30_90_deg": 75
+  },
+  {
+   "zone": "aleutians",
+   "lat": 55.0024,
+   "lon": -159.1879,
+   "cells_reachable_by_any_station": 31,
+   "cells_covered": 30,
+   "cells_covered_twice": 24,
+   "stations_5_90_deg": 90,
+   "stations_30_90_deg": 71
+  },
+  {
+   "zone": "aleutians",
+   "lat": 58.9259,
+   "lon": -149.0508,
+   "cells_reachable_by_any_station": 31,
+   "cells_covered": 29,
+   "cells_covered_twice": 25,
+   "stations_5_90_deg": 86,
+   "stations_30_90_deg": 66
+  },
+  {
+   "zone": "cascadia",
+   "lat": 42.0627,
+   "lon": -123.484,
+   "cells_reachable_by_any_station": 29,
+   "cells_covered": 28,
+   "cells_covered_twice": 22,
+   "stations_5_90_deg": 86,
+   "stations_30_90_deg": 67
+  },
+  {
+   "zone": "cascadia",
+   "lat": 45.6068,
+   "lon": -123.6317,
+   "cells_reachable_by_any_station": 29,
+   "cells_covered": 29,
+   "cells_covered_twice": 23,
+   "stations_5_90_deg": 87,
+   "stations_30_90_deg": 67
+  },
+  {
+   "zone": "cascadia",
+   "lat": 48.762,
+   "lon": -125.6046,
+   "cells_reachable_by_any_station": 31,
+   "cells_covered": 31,
+   "cells_covered_twice": 23,
+   "stations_5_90_deg": 88,
+   "stations_30_90_deg": 65
+  },
+  {
+   "zone": "japan_trench",
+   "lat": 36.3906,
+   "lon": 140.4998,
+   "cells_reachable_by_any_station": 31,
+   "cells_covered": 30,
+   "cells_covered_twice": 19,
+   "stations_5_90_deg": 95,
+   "stations_30_90_deg": 86
+  },
+  {
+   "zone": "japan_trench",
+   "lat": 38.1759,
+   "lon": 141.9081,
+   "cells_reachable_by_any_station": 32,
+   "cells_covered": 30,
+   "cells_covered_twice": 22,
+   "stations_5_90_deg": 93,
+   "stations_30_90_deg": 85
+  },
+  {
+   "zone": "japan_trench",
+   "lat": 40.0627,
+   "lon": 143.889,
+   "cells_reachable_by_any_station": 32,
+   "cells_covered": 29,
+   "cells_covered_twice": 24,
+   "stations_5_90_deg": 97,
+   "stations_30_90_deg": 86
+  },
+  {
+   "zone": "kuril_kamchatka",
+   "lat": 43.1061,
+   "lon": 145.6212,
+   "cells_reachable_by_any_station": 32,
+   "cells_covered": 29,
+   "cells_covered_twice": 24,
+   "stations_5_90_deg": 95,
+   "stations_30_90_deg": 83
+  },
+  {
+   "zone": "kuril_kamchatka",
+   "lat": 47.2849,
+   "lon": 154.5494,
+   "cells_reachable_by_any_station": 34,
+   "cells_covered": 32,
+   "cells_covered_twice": 25,
+   "stations_5_90_deg": 96,
+   "stations_30_90_deg": 80
+  },
+  {
+   "zone": "kuril_kamchatka",
+   "lat": 52.1334,
+   "lon": 161.1891,
+   "cells_reachable_by_any_station": 31,
+   "cells_covered": 30,
+   "cells_covered_twice": 23,
+   "stations_5_90_deg": 96,
+   "stations_30_90_deg": 76
+  },
+  {
+   "zone": "peru_chile",
+   "lat": -36.601,
+   "lon": -72.9268,
+   "cells_reachable_by_any_station": 30,
+   "cells_covered": 27,
+   "cells_covered_twice": 16,
+   "stations_5_90_deg": 61,
+   "stations_30_90_deg": 48
+  },
+  {
+   "zone": "peru_chile",
+   "lat": -21.9013,
+   "lon": -70.7173,
+   "cells_reachable_by_any_station": 28,
+   "cells_covered": 24,
+   "cells_covered_twice": 17,
+   "stations_5_90_deg": 59,
+   "stations_30_90_deg": 49
+  },
+  {
+   "zone": "peru_chile",
+   "lat": -10.1611,
+   "lon": -79.1121,
+   "cells_reachable_by_any_station": 28,
+   "cells_covered": 23,
+   "cells_covered_twice": 19,
+   "stations_5_90_deg": 67,
+   "stations_30_90_deg": 58
+  },
+  {
+   "zone": "tonga_kermadec",
+   "lat": -33.7143,
+   "lon": -179.1763,
+   "cells_reachable_by_any_station": 29,
+   "cells_covered": 28,
+   "cells_covered_twice": 22,
+   "stations_5_90_deg": 71,
+   "stations_30_90_deg": 53
+  },
+  {
+   "zone": "tonga_kermadec",
+   "lat": -26.4396,
+   "lon": -176.3437,
+   "cells_reachable_by_any_station": 30,
+   "cells_covered": 27,
+   "cells_covered_twice": 25,
+   "stations_5_90_deg": 74,
+   "stations_30_90_deg": 56
+  },
+  {
+   "zone": "tonga_kermadec",
+   "lat": -19.2436,
+   "lon": -173.4894,
+   "cells_reachable_by_any_station": 28,
+   "cells_covered": 26,
+   "cells_covered_twice": 21,
+   "stations_5_90_deg": 86,
+   "stations_30_90_deg": 69
+  }
+ ],
+ "per_day_summary": {
+  "stations_up_min": 127,
+  "stations_up_p05": 130.0,
+  "stations_up_median": 137.0,
+  "stations_up_max": 143
+ },
+ "per_day": [
+  {
+   "day": "2016-02-18",
+   "stations_up": 136,
+   "cells_with_a_station_up": 505
+  },
+  {
+   "day": "2016-04-06",
+   "stations_up": 137,
+   "cells_with_a_station_up": 504
+  },
+  {
+   "day": "2016-05-17",
+   "stations_up": 136,
+   "cells_with_a_station_up": 507
+  },
+  {
+   "day": "2016-07-11",
+   "stations_up": 130,
+   "cells_with_a_station_up": 503
+  },
+  {
+   "day": "2016-09-13",
+   "stations_up": 139,
+   "cells_with_a_station_up": 508
+  },
+  {
+   "day": "2016-10-10",
+   "stations_up": 140,
+   "cells_with_a_station_up": 509
+  },
+  {
+   "day": "2016-11-26",
+   "stations_up": 133,
+   "cells_with_a_station_up": 502
+  },
+  {
+   "day": "2017-03-07",
+   "stations_up": 142,
+   "cells_with_a_station_up": 512
+  },
+  {
+   "day": "2017-03-30",
+   "stations_up": 143,
+   "cells_with_a_station_up": 512
+  },
+  {
+   "day": "2017-04-16",
+   "stations_up": 142,
+   "cells_with_a_station_up": 511
+  },
+  {
+   "day": "2017-06-03",
+   "stations_up": 141,
+   "cells_with_a_station_up": 512
+  },
+  {
+   "day": "2017-06-29",
+   "stations_up": 141,
+   "cells_with_a_station_up": 512
+  },
+  {
+   "day": "2017-10-02",
+   "stations_up": 138,
+   "cells_with_a_station_up": 507
+  },
+  {
+   "day": "2017-11-04",
+   "stations_up": 138,
+   "cells_with_a_station_up": 505
+  },
+  {
+   "day": "2018-04-15",
+   "stations_up": 136,
+   "cells_with_a_station_up": 503
+  },
+  {
+   "day": "2018-05-17",
+   "stations_up": 135,
+   "cells_with_a_station_up": 499
+  },
+  {
+   "day": "2018-06-10",
+   "stations_up": 139,
+   "cells_with_a_station_up": 502
+  },
+  {
+   "day": "2018-06-26",
+   "stations_up": 137,
+   "cells_with_a_station_up": 498
+  },
+  {
+   "day": "2018-07-12",
+   "stations_up": 139,
+   "cells_with_a_station_up": 502
+  },
+  {
+   "day": "2018-08-03",
+   "stations_up": 142,
+   "cells_with_a_station_up": 511
+  },
+  {
+   "day": "2018-11-02",
+   "stations_up": 140,
+   "cells_with_a_station_up": 506
+  },
+  {
+   "day": "2019-02-05",
+   "stations_up": 135,
+   "cells_with_a_station_up": 505
+  },
+  {
+   "day": "2019-03-10",
+   "stations_up": 142,
+   "cells_with_a_station_up": 510
+  },
+  {
+   "day": "2019-04-29",
+   "stations_up": 139,
+   "cells_with_a_station_up": 501
+  },
+  {
+   "day": "2019-06-03",
+   "stations_up": 143,
+   "cells_with_a_station_up": 512
+  },
+  {
+   "day": "2019-07-31",
+   "stations_up": 141,
+   "cells_with_a_station_up": 508
+  },
+  {
+   "day": "2019-09-13",
+   "stations_up": 141,
+   "cells_with_a_station_up": 511
+  },
+  {
+   "day": "2019-11-02",
+   "stations_up": 138,
+   "cells_with_a_station_up": 510
+  },
+  {
+   "day": "2019-11-30",
+   "stations_up": 135,
+   "cells_with_a_station_up": 495
+  },
+  {
+   "day": "2020-01-02",
+   "stations_up": 134,
+   "cells_with_a_station_up": 489
+  },
+  {
+   "day": "2020-04-02",
+   "stations_up": 139,
+   "cells_with_a_station_up": 508
+  },
+  {
+   "day": "2020-04-23",
+   "stations_up": 139,
+   "cells_with_a_station_up": 507
+  },
+  {
+   "day": "2020-08-19",
+   "stations_up": 136,
+   "cells_with_a_station_up": 505
+  },
+  {
+   "day": "2020-09-14",
+   "stations_up": 136,
+   "cells_with_a_station_up": 505
+  },
+  {
+   "day": "2020-11-13",
+   "stations_up": 138,
+   "cells_with_a_station_up": 506
+  },
+  {
+   "day": "2020-12-14",
+   "stations_up": 135,
+   "cells_with_a_station_up": 510
+  },
+  {
+   "day": "2021-03-31",
+   "stations_up": 140,
+   "cells_with_a_station_up": 509
+  },
+  {
+   "day": "2021-04-16",
+   "stations_up": 137,
+   "cells_with_a_station_up": 511
+  },
+  {
+   "day": "2021-05-07",
+   "stations_up": 136,
+   "cells_with_a_station_up": 510
+  },
+  {
+   "day": "2021-06-04",
+   "stations_up": 141,
+   "cells_with_a_station_up": 512
+  },
+  {
+   "day": "2021-07-17",
+   "stations_up": 138,
+   "cells_with_a_station_up": 498
+  },
+  {
+   "day": "2021-09-20",
+   "stations_up": 138,
+   "cells_with_a_station_up": 493
+  },
+  {
+   "day": "2021-11-18",
+   "stations_up": 140,
+   "cells_with_a_station_up": 512
+  },
+  {
+   "day": "2022-01-19",
+   "stations_up": 137,
+   "cells_with_a_station_up": 511
+  },
+  {
+   "day": "2022-03-04",
+   "stations_up": 139,
+   "cells_with_a_station_up": 509
+  },
+  {
+   "day": "2022-07-15",
+   "stations_up": 135,
+   "cells_with_a_station_up": 503
+  },
+  {
+   "day": "2022-08-11",
+   "stations_up": 133,
+   "cells_with_a_station_up": 505
+  },
+  {
+   "day": "2022-09-03",
+   "stations_up": 137,
+   "cells_with_a_station_up": 507
+  },
+  {
+   "day": "2022-10-16",
+   "stations_up": 141,
+   "cells_with_a_station_up": 512
+  },
+  {
+   "day": "2022-10-31",
+   "stations_up": 139,
+   "cells_with_a_station_up": 508
+  },
+  {
+   "day": "2022-12-17",
+   "stations_up": 135,
+   "cells_with_a_station_up": 498
+  },
+  {
+   "day": "2023-03-02",
+   "stations_up": 137,
+   "cells_with_a_station_up": 499
+  },
+  {
+   "day": "2023-07-02",
+   "stations_up": 135,
+   "cells_with_a_station_up": 496
+  },
+  {
+   "day": "2023-07-28",
+   "stations_up": 135,
+   "cells_with_a_station_up": 495
+  },
+  {
+   "day": "2023-08-12",
+   "stations_up": 136,
+   "cells_with_a_station_up": 505
+  },
+  {
+   "day": "2023-09-16",
+   "stations_up": 136,
+   "cells_with_a_station_up": 504
+  },
+  {
+   "day": "2023-11-16",
+   "stations_up": 127,
+   "cells_with_a_station_up": 498
+  },
+  {
+   "day": "2023-12-17",
+   "stations_up": 140,
+   "cells_with_a_station_up": 507
+  },
+  {
+   "day": "2024-02-18",
+   "stations_up": 138,
+   "cells_with_a_station_up": 506
+  },
+  {
+   "day": "2024-03-14",
+   "stations_up": 139,
+   "cells_with_a_station_up": 508
+  },
+  {
+   "day": "2024-04-24",
+   "stations_up": 141,
+   "cells_with_a_station_up": 511
+  },
+  {
+   "day": "2024-05-13",
+   "stations_up": 135,
+   "cells_with_a_station_up": 509
+  },
+  {
+   "day": "2024-10-02",
+   "stations_up": 133,
+   "cells_with_a_station_up": 498
+  },
+  {
+   "day": "2024-11-03",
+   "stations_up": 135,
+   "cells_with_a_station_up": 505
+  },
+  {
+   "day": "2024-11-19",
+   "stations_up": 130,
+   "cells_with_a_station_up": 504
+  },
+  {
+   "day": "2025-03-02",
+   "stations_up": 129,
+   "cells_with_a_station_up": 501
+  },
+  {
+   "day": "2025-06-17",
+   "stations_up": 134,
+   "cells_with_a_station_up": 503
+  },
+  {
+   "day": "2025-07-08",
+   "stations_up": 132,
+   "cells_with_a_station_up": 507
+  },
+  {
+   "day": "2025-08-09",
+   "stations_up": 130,
+   "cells_with_a_station_up": 504
+  },
+  {
+   "day": "2025-09-04",
+   "stations_up": 131,
+   "cells_with_a_station_up": 502
+  },
+  {
+   "day": "2025-11-01",
+   "stations_up": 132,
+   "cells_with_a_station_up": 502
+  },
+  {
+   "day": "2025-11-18",
+   "stations_up": 127,
+   "cells_with_a_station_up": 498
+  },
+  {
+   "day": "2025-12-26",
+   "stations_up": 132,
+   "cells_with_a_station_up": 507
+  }
+ ]
+}
