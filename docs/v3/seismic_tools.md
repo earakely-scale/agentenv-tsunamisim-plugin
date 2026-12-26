@@ -896,7 +896,8 @@ Decided on 2026-12-24 (PLAN.md, "Decided 2026-12-24"): T1–T9 as recommended (T
 (section 5.7). T8 A could not be done from public services (section 5.9), so its fallback B applies through the
 station rule. Decided on 2026-12-26 (PLAN.md at e9f78d7a): T10 B (V3 ships on the 73 days held; the other 292 go to
 V3.1, so no more downloads), T12 A (`v3pick-2`), T13 A (section 3.2), T14 B. T11 is settled by the likelihood's C9 B
-(a 2 s lead before P with a 2 s taper in both bands, `seis-pwindow-3`), not by its options below. T15 is open.
+(a 2 s lead before P with a 2 s taper in both bands, `seis-pwindow-3`), not by its options below. T15 A (maintainer, 2026-12-26):
+the five files stay Apache-2.0, with a note in each and in `NOTICE`.
 
 T1. **CN (Canadian National Seismograph Network).** Its DOI record says CC BY 4.0; NRCan's own distribution policy and
 End-User Agreement forbid redistribution without written consent. (A) Leave CN out until Earthquakes Canada confirms

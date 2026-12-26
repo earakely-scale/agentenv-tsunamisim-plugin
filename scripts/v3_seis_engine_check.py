@@ -18,7 +18,12 @@ The engine picks nodes by its own (ellipsoidal) distance; checks 2-4 give the ge
 engine's azimuths) so that they compare the same nodes. The tables come from the fomosto store itself (``Store.get``
 at the nodes), wrapped as a ``store.GFStore``.
 
-usage: python scripts/v3_seis_engine_check.py STORE_BUILD_DIR OUT_JSON [N_CASES=12]"""
+usage: python scripts/v3_seis_engine_check.py STORE_BUILD_DIR OUT_JSON [N_CASES=12]
+
+Licence: this file is Apache-2.0, like the rest of this repository. It imports Pyrocko (GPL-3.0-or-later), which is not
+included here: install it separately, under its own licence. The program the two form
+together is under GPL-3.0. See NOTICE.
+"""
 
 from __future__ import annotations
 

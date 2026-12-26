@@ -6,7 +6,12 @@ Copies the build's config (same earth model, receiver depth and phase definition
 (4..80 km every 1 km) and only the ``begin`` phase (the store's first arrival: p, P, diffracted P), lets fomosto
 tabulate it (``fomosto ttt``) and writes the time at every node [depth, distance] in seconds.
 
-usage: python scripts/v3_seis_ptimes.py STORE_BUILD_DIR WORK_DIR OUT_JSON"""
+usage: python scripts/v3_seis_ptimes.py STORE_BUILD_DIR WORK_DIR OUT_JSON
+
+Licence: this file is Apache-2.0, like the rest of this repository. It imports Pyrocko (GPL-3.0-or-later), which is not
+included here: install it separately, under its own licence. The program the two form
+together is under GPL-3.0. See NOTICE.
+"""
 
 from __future__ import annotations
 
