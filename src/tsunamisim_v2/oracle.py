@@ -817,7 +817,17 @@ def gauge_stream(g, origin: float, horizon: float, row: int, scale_col: int | No
     te = None
     if mix is not None and mix.get("te"):
         te = gauge_tide_error(t[fit], e[fit], np.asarray(g.tide, np.float64)[fit], origin, mix["te"])
-    return Stream(sid=f"gauge:{g.gauge_id}", kind="gauge", rkind="gauge", row=row, t=t[use], e=e[use],
+    tu, eu = t[use], np.array(e[use], np.float64)
+    lg = model.get("lags")
+    if lg is not None:
+        # the Gaussian law's start state (v2-oracle-0.8.2, gaugenoise.gauss_model): the generator continued the record
+        # from these values at the p samples before the origin (spikes removed), so the first innovations read them
+        p = int(model["p"])
+        if (len(lg["e"]) != p or int(np.searchsorted(tu, origin)) != p or tu.size <= p
+                or np.any(np.abs(np.diff(tu[:p + 1]) - g.dt) > 1e-6)):
+            raise ValueError(f"{g.gauge_id}: the stored start state does not fit the record's grid")
+        eu[:p] = np.asarray(lg["e"], np.float64)
+    return Stream(sid=f"gauge:{g.gauge_id}", kind="gauge", rkind="gauge", row=row, t=tu, e=eu,
                   release=(t + g.latency_s)[use], model=model, scale_col=scale_col, f_g=float(f_g), te=te)
 
 
@@ -1064,7 +1074,9 @@ def gauge_fit_deviation(ed, origin: float, rmap: dict, gauge_mix: dict | None, g
     models = check_gauge_fits(gauge_fits, gauge_mix)
     if not models:
         return None
-    dphi = dsig = dmean = 0.0
+    from . import gaugenoise as GN
+
+    dphi = dsig = dmean = dlag = 0.0
     n = n_class = 0
     for gid, m in sorted(models.items()):
         if gid not in ed.gauges or rmap["gauge"].get(gid) is None:
@@ -1080,10 +1092,13 @@ def gauge_fit_deviation(ed, origin: float, rmap: dict, gauge_mix: dict | None, g
             dphi = max(dphi, float(np.max(np.abs(np.asarray(r["phi"]) - np.asarray(m["phi"])))))
         dsig = max(dsig, abs(float(r["sigma"]) - float(m["sigma"])) / float(m["sigma"]))
         dmean = max(dmean, abs(float(r["mean"]) - float(m["mean"])))
-        if (r.get("mix") or {}).get("class") != (m.get("mix") or {}).get("class"):
+        if (r.get("mix") or {}).get("class") != (m.get("mix") or m.get("pre_mix") or {}).get("class"):
             n_class += 1
+        if m.get("lags") is not None:
+            rl = GN.gauss_model(r, g.t, e, origin, m["lags"].get("rule", "lag-clean-1"))["lags"]["e"]
+            dlag = max(dlag, float(np.max(np.abs(np.asarray(rl) - np.asarray(m["lags"]["e"])))))
     return {"version": gauge_fits.get("version"), "n_stored": len(models), "n_refit": n, "max_dphi": dphi,
-            "max_dsigma_rel": dsig, "max_dmean_m": dmean, "n_class_differs": n_class}
+            "max_dsigma_rel": dsig, "max_dmean_m": dmean, "n_class_differs": n_class, "max_dlag_m": dlag}
 
 
 def streams_from_event(ed, origin: float, t_page: float, horizon: float, rmap: dict, site_table: dict | None,

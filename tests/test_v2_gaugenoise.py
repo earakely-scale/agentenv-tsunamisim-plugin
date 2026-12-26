@@ -115,12 +115,16 @@ def wave(t, origin):
     return s
 
 
-def continued(tmp_path, gmix, seed=1, with_wave=True, gaps=True):
+def continued(tmp_path, gmix, seed=1, with_wave=True, gaps=True, law="model", spike=None):
     rec, origin = toy_record(seed, gaps)
     t = rec["_grid"]
+    if spike is not None:                             # {sample index before the origin (1 = the last): metres}
+        k0 = int(np.searchsorted(t, origin))
+        for back, size in spike.items():
+            rec["raw"][k0 - back] += size
     tide3 = np.asarray(E._r3(rec["tide_agent"]), np.float64)
     e = np.asarray(E._r3(rec["raw"]), np.float64) - tide3
-    model = GN.fit_model(t, e, origin, GID, gmix)
+    model = GN.fit_model(t, e, origin, GID, gmix, law)
     sig = wave(t, origin) if with_wave else np.zeros(t.size)
     post = t >= origin
     observed = post & np.isfinite(rec["raw"]) & np.isfinite(tide3)
@@ -328,3 +332,138 @@ def test_a_rows_pruned_value_does_not_depend_on_its_call(prune):
     # with pruning off the schedule is never read: the exact values are the call-independent ones
     ex_full = Dz.station_loglik(X[rows], T[rows], P, lags, coef, u, 0.002, taus, lpt[rows], prune_nats=np.inf)
     assert np.max(np.abs(np.cumsum(ex_full[2]) - np.cumsum(exact[0]))) <= 1e-9
+
+
+# ------------------------------------------------------------------------------------- the Gaussian law (v2-gnoise-2/3)
+
+def _ar_series(n, phi, sd, seed):
+    rng = np.random.default_rng(seed)
+    y = np.zeros(n)
+    for k in range(2, n):
+        y[k] = phi[0] * y[k - 1] + phi[1] * y[k - 2] + rng.normal(0, sd)
+    return y
+
+
+@pytest.mark.parametrize("rule", GN.LAG_RULES)
+def test_start_state_removes_spikes_and_keeps_level_changes(rule):
+    phi, sd = [1.3, -0.4], 0.004
+    y = _ar_series(600, phi, sd, 11)
+    med = float(np.median(y))
+    quiet, n = GN.start_state(y, phi, sd, med, rule)
+    assert n == 0 and np.array_equal(quiet, y)
+    for backs in ([1], [4], [2, 1], [7, 3]):          # isolated one- and two-sample spikes
+        z = y.copy()
+        for b in backs:
+            z[-b] += 0.5
+        c, n = GN.start_state(z, phi, sd, med, rule)
+        assert n == len(backs)
+        for b in backs:                               # each spike becomes its one-step prediction
+            k = z.size - b
+            assert c[k] == pytest.approx(phi[0] * c[k - 1] + phi[1] * c[k - 2], abs=1e-15)
+            assert abs(c[k] - y[k]) < 6 * sd
+        assert np.array_equal(c[:-GN.LAG_CLEAN_W], z[:-GN.LAG_CLEAN_W])
+    z = y.copy()
+    z[-6:] += 0.5                                     # a level change 6 samples before the origin: kept
+    c, n = GN.start_state(z, phi, sd, med, rule)
+    assert n == 0 and np.array_equal(c, z)
+    z = y.copy()
+    z[-20] += 0.5                                     # outside the examined samples: kept
+    assert GN.start_state(z, phi, sd, med, rule)[1] == 0
+
+
+def test_lag_clean_2_never_moves_the_start_away_from_the_median():
+    """ioc:tumc2's pattern (the Gaussian pilot, 2026-12-26): a two-level record whose last samples are a run of 3 at
+    the upper level and one back at the usual level. lag-clean-1 keeps the run (a level change) and replaces the
+    return as a spike, so the draw would start 1.75 m from the median; lag-clean-2 keeps the record as it is."""
+    phi, sd = [1.3, -0.4], 0.004
+    y = _ar_series(600, phi, sd, 12)                  # deviations from the fit's mean: the usual level near 0
+    med = float(np.median(y))
+    z = y.copy()
+    z[-4:-1] += 1.75                                  # 3 samples 1.75 m up (+1.4 m), the last back (-0.35 m)
+    c1, n1 = GN.start_state(z, phi, sd, med, "lag-clean-1")
+    c2, n2 = GN.start_state(z, phi, sd, med, "lag-clean-2")
+    assert n1 == 1 and abs(c1[-1] - med) > 1.5      # the return replaced: the start moved away from the median
+    assert n2 == 0 and np.array_equal(c2, z)
+    rng = np.random.default_rng(5)                    # spikes and level changes at random: every replacement under
+    for _ in range(300):                              # lag-clean-2 moves its sample toward the median
+        z = _ar_series(200, phi, sd, int(rng.integers(1 << 30)))
+        m = float(np.median(z))
+        for k in rng.choice(np.arange(185, 200), size=int(rng.integers(1, 6)), replace=False):
+            z[k] += rng.choice([-1.0, 1.0]) * rng.uniform(0.05, 2.0)
+        if rng.uniform() < 0.3:
+            z[-int(rng.integers(3, 9)):] += rng.uniform(-1.0, 1.0)
+        c, _ = GN.start_state(z, phi, sd, m, "lag-clean-2")
+        moved = c != z
+        assert np.all(np.abs(c[moved] - m) < np.abs(z[moved] - m))
+    with pytest.raises(ValueError, match="median"):
+        GN.start_state(z, phi, sd, None, "lag-clean-2")
+    with pytest.raises(ValueError, match="rule"):
+        GN.start_state(z, phi, sd, m, "lag-clean-9")
+
+
+def test_gauss_model_is_the_fit_with_gaussian_innovations(gmix):
+    rec, origin = toy_record(2)
+    t = rec["_grid"]
+    tide3 = np.asarray(E._r3(rec["tide_agent"]), np.float64)
+    e = np.asarray(E._r3(rec["raw"]), np.float64) - tide3
+    m = GN.fit_model(t, e, origin, GID, gmix)
+    g = GN.fit_model(t, e, origin, GID, gmix, "gauss")
+    assert "mix" in m and "mix" not in g and g["law"] == GN.GAUSS_LAW
+    for k in ("p", "phi", "sigma", "sigma_fit", "mean"):
+        assert g[k] == m[k]                           # sigma: the mixture fit's core sd, floored
+    assert g["pre_mix"] == {"class": m["mix"]["class"], "f5": m["mix"]["f5"]}
+    assert len(g["lags"]["e"]) == g["p"] and g["lags"]["rule"] == GN.LAG_RULE == "lag-clean-2"
+    g1 = GN.gauss_model(m, t, e, origin, "lag-clean-1")          # the earlier rule, for auditing v2-gnoise-2 seasons
+    assert g1["lags"]["rule"] == "lag-clean-1" and len(g1["lags"]["e"]) == g["p"]
+    with pytest.raises(ValueError, match="unknown post-origin law"):
+        GN.fit_model(t, e, origin, GID, gmix, "cap25")
+
+
+@pytest.mark.parametrize("spike", [None, {1: 0.8}, {3: -0.6}])
+def test_gauss_the_oracle_reads_back_the_drawn_innovations(tmp_path, gmix, spike):
+    c = continued(tmp_path, gmix, seed=8, law="gauss", spike=spike)
+    g, origin, t = c["g"], c["origin"], c["t"]
+    st = O.gauge_stream(g, origin, origin + 86400.0, 0, None, 1.0, O.gauge_mix_of(gmix, GID), c["stored"])
+    assert st.model == c["stored"] and "mix" not in st.model
+    k0 = int(np.searchsorted(st.t, origin))
+    assert np.array_equal(st.e[:k0], np.asarray(c["stored"]["lags"]["e"]))    # the stored start state
+    if spike is not None:          # {3: ...}: the toy's sample 2 before the origin is missing and takes the spike's
+        assert c["stored"]["lags"]["n_cleaned"] == (1 if 1 in spike else 2)     # value, so both are cleaned
+    it = O.innovation_terms(st, origin)
+    gi = np.searchsorted(t, st.t)
+    r_oracle = it["u"] - np.sum(it["coef"] * c["sig"][gi][it["lags"]], axis=1)
+    k_rec = gi[it["k"]]
+    r_gen = c["res"]["e"][k_rec] - c["res"]["mu"][k_rec]
+    assert np.max(np.abs(r_oracle - r_gen)) <= 1e-12
+    assert it["k"][0] == k0                           # the first innovation is the origin's, from the start state
+    lz = c["res"]["log_z"][k_rec]
+    assert np.max(np.abs(lz)) <= LZ_MAX
+    sd = float(st.model["sigma"])
+    for i in np.linspace(0, k_rec.size - 1, 25).astype(int):   # the lattice pmf, one Gaussian component
+        k = k_rec[i]
+        mu_u, s_u, j0 = c["res"]["mu"][k] / GN.DELTA_M, sd / GN.DELTA_M, int(c["res"]["j"][k])
+        jj = np.arange(int(mu_u) - 60 * int(s_u) - 5, int(mu_u) + 60 * int(s_u) + 6)
+        pm = norm.pdf((jj - mu_u) / s_u) / s_u
+        logp = math.log(pm[jj == j0][0]) - math.log(GN.lattice_z(mu_u, s_u))
+        assert abs(logp - (norm.logpdf(r_oracle[i], scale=sd) + math.log(GN.DELTA_M) - lz[i])) <= 1e-9
+    # Gaussian draws: the core sd, and nothing near the old mixture's wide components
+    assert abs(np.std(r_oracle) / sd - 1.0) < 0.05 and np.max(np.abs(r_oracle)) < 6.5 * sd
+
+
+def test_gauss_start_state_ignores_a_spike_the_model_law_carries(tmp_path, gmix):
+    """A spike on the last pre-origin sample: the v08 law continues from it, the Gaussian law from its prediction."""
+    base = continued(tmp_path, gmix, seed=9, law="gauss", with_wave=False)
+    sp = continued(tmp_path, gmix, seed=9, law="gauss", with_wave=False, spike={1: 1.5})
+    v08 = continued(tmp_path, gmix, seed=9, law="model", with_wave=False, spike={1: 1.5})
+    post = base["t"] >= base["origin"]
+    first = np.flatnonzero(post & base["observed"])[:30]
+    assert np.max(np.abs(sp["res"]["e"][first] - base["res"]["e"][first])) < 0.05
+    assert np.min(np.abs(v08["res"]["e"][first[:5]] - base["res"]["e"][first[:5]])) > 1.0
+
+
+def test_a_stored_start_state_must_fit_the_grid(tmp_path, gmix):
+    c = continued(tmp_path, gmix, seed=10, law="gauss")
+    bad = json.loads(json.dumps(c["stored"]))
+    bad["lags"]["e"] = bad["lags"]["e"][:1]
+    with pytest.raises(ValueError, match="start state"):
+        O.gauge_stream(c["g"], c["origin"], c["origin"] + 86400.0, 0, None, 1.0, O.gauge_mix_of(gmix, GID), bad)

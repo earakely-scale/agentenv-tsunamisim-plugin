@@ -14,8 +14,13 @@ Stages:
           replay); late p - hit (test 3's statistic at 720, 1,080 and 1,439 min, by threshold, with its
           episode-cluster se: reported, no pass/fail). A season generated with --dry-run is labelled DRY RUN
           everywhere.
-  sbc     simulation-based calibration of P(Y >= theta) (oracle.reliability) over the first --max-n episodes at
-          fixed minutes after the origin -> <season>/sbc.json. The gate: every decile within +-0.03.
+  sbc     simulation-based calibration of P(Y >= theta) (oracle.reliability) over --max-n episodes from --start at
+          fixed minutes after the origin -> <season>/<name>.json and the per-episode decile sums <name>_bins.npz
+          (--name, default sbc). The season's part of the gate (v2-sbc-3, approved 2026-12-26): every judged decile
+          within max(0.03, 4 x its episode-cluster se).
+  sbc-pool  the pooled part of the gate over several seasons' sbc runs (--dirs, one --name): the pooled table of
+          their episodes (their decile sums concatenated in the order given, with its own cluster bootstrap) has
+          every judged decile within max(0.03, 3 x cluster se), and each season passes its own part -> --to FILE.
   pick    episode ids for model runs (scripts/run_episode.py --events): the first --n in manifest order (draws are
           independent, so that is a random sample), optionally only those of some strata (needs play's rows).
   score-logs  the episode logs of a model run (scripts/run_episode.py --data-root <season>/root) scored by regret
@@ -29,7 +34,8 @@ Stages:
 Usage:
   .venv/bin/python -I scripts/v2_season_report.py play --season S [--workers k] [--policies R0,R1,R2,R3,bayes]
   .venv/bin/python -I scripts/v2_season_report.py report --season S
-  .venv/bin/python -I scripts/v2_season_report.py sbc --season S [--max-n 500]
+  .venv/bin/python -I scripts/v2_season_report.py sbc --season S [--max-n 500] [--start 0] [--name sbc]
+  .venv/bin/python -I scripts/v2_season_report.py sbc-pool --dirs D1,D2,... [--name sbc] --to FILE
   .venv/bin/python -I scripts/v2_season_report.py pick --season S --n 50 [--strata threat,advisory]
   .venv/bin/python -I scripts/v2_season_report.py score-logs --season S --runs runs/<run> [--tag T] [--label L]
 """
@@ -38,6 +44,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import multiprocessing as mp
 import os
 import sys
@@ -64,7 +71,10 @@ POLICIES = ("R0", "R1", "R2", "R3", "bayes")
 GATE_RHO_R3 = 0.25
 REPORT_VERSION = "v2-season-report-4"            # 4: late_p_hit (test 3's statistic, reported, no pass/fail)
 P_HIT_MINUTES = (720, 1080, 1439)                 # late_p_hit's minutes after the origin
-SBC_VERSION = "v2-sbc-2"                          # 2: the episode-cluster bootstrap beside the gate
+SBC_VERSION = "v2-sbc-3"                          # 3: the gate approved 2026-12-26 (season part + sbc-pool)
+SBC_FLOOR = 0.03                                  # the gate's floor on |gap|
+SBC_Z_SEASON = 4.0                                # each season: every judged decile within max(floor, 4 cluster se)
+SBC_Z_POOLED = 3.0                                # the pooled seasons: within max(floor, 3 cluster se)
 SBC_BOOT = 2000                                   # its draws (seeded: sbc.json is deterministic)
 SBC_BAND = (0.3, 0.9)                             # its pooled band of deciles
 SCORE_LOGS_VERSION = "v2-score-logs-2"
@@ -345,12 +355,8 @@ def oracle_quality(season_dir: Path, man: dict) -> dict:
     return out
 
 
-def sbc_cluster(ps: list[np.ndarray], ys: list[np.ndarray], n_bins: int = 10, boot: int = SBC_BOOT,
-                band: tuple[float, float] = SBC_BAND, seed: int = 0) -> dict:
-    """Episode-cluster bootstrap of the reliability gaps (one (p, y) array pair per episode). Pairs from one episode
-    are correlated, so the binomial error understates the sampling error: per decile the bootstrap se of freq - mean
-    p over episodes resampled with replacement, and the gap pooled over the deciles in ``band`` with its se.
-    Reported beside the gate (docs/v2/oracle.md, "SBC on the release seasons"); the gate itself is unchanged."""
+def episode_bins(ps: list[np.ndarray], ys: list[np.ndarray], n_bins: int = 10) -> tuple[np.ndarray, ...]:
+    """Per episode and decile of p: the number of pairs, the sum of p and the sum of y (episodes x n_bins each)."""
     e_n = len(ps)
     n, sp, sy = (np.zeros((e_n, n_bins)) for _ in range(3))
     for e, (p, y) in enumerate(zip(ps, ys)):
@@ -359,6 +365,13 @@ def sbc_cluster(ps: list[np.ndarray], ys: list[np.ndarray], n_bins: int = 10, bo
         n[e] = np.bincount(b, minlength=n_bins)
         sp[e] = np.bincount(b, weights=p, minlength=n_bins)
         sy[e] = np.bincount(b, weights=np.asarray(y, np.float64), minlength=n_bins)
+    return n, sp, sy
+
+
+def cluster_from_bins(n: np.ndarray, sp: np.ndarray, sy: np.ndarray, boot: int = SBC_BOOT,
+                      band: tuple[float, float] = SBC_BAND, seed: int = 0) -> dict:
+    """``sbc_cluster`` from per-episode decile sums (``episode_bins``): the same bootstrap, the same numbers."""
+    e_n, n_bins = n.shape
     lo, hi = round(band[0] * n_bins), round(band[1] * n_bins)
     out = {"method": "episode-cluster bootstrap (episodes resampled with replacement)", "boot": boot, "seed": seed,
            "n_episodes": e_n, "band": list(band)}
@@ -380,9 +393,43 @@ def sbc_cluster(ps: list[np.ndarray], ys: list[np.ndarray], n_bins: int = 10, bo
             "band_se": round(float(np.nanstd(pooled)), 5) if bn else None}
 
 
-def sbc(season_dir: Path, max_n: int = 500) -> dict:
+def sbc_cluster(ps: list[np.ndarray], ys: list[np.ndarray], n_bins: int = 10, boot: int = SBC_BOOT,
+                band: tuple[float, float] = SBC_BAND, seed: int = 0) -> dict:
+    """Episode-cluster bootstrap of the reliability gaps (one (p, y) array pair per episode). Pairs from one episode
+    are correlated, so the binomial error understates the sampling error: per decile the bootstrap se of freq - mean
+    p over episodes resampled with replacement, and the gap pooled over the deciles in ``band`` with its se (reported).
+    The gate (``sbc_rule``) reads the per-decile se."""
+    return cluster_from_bins(*episode_bins(ps, ys, n_bins), boot=boot, band=band, seed=seed)
+
+
+def table_from_bins(n: np.ndarray, sp: np.ndarray, sy: np.ndarray, tol: float = O.SBC_TOL,
+                    min_n: int = O.SBC_MIN_N) -> dict:
+    """``oracle.reliability``'s table from per-episode decile sums (the pooled table of several seasons)."""
+    n0, s0, y0 = n.sum(0), sp.sum(0), sy.sum(0)
+    k_n = n0.size
+    rows = []
+    for k in range(k_n):
+        nk = int(np.rint(n0[k]))
+        if nk == 0:
+            rows.append({"bin": [k / k_n, (k + 1) / k_n], "n": 0})
+            continue
+        mp, fy = float(s0[k] / n0[k]), float(y0[k] / n0[k])
+        rows.append({"bin": [k / k_n, (k + 1) / k_n], "n": nk, "mean_p": round(mp, 5), "freq": round(fy, 5),
+                     "gap": round(fy - mp, 5), "binomial_se": round(math.sqrt(max(mp * (1 - mp), 1e-12) / nk), 5),
+                     "judged": nk >= min_n, "within_tol": abs(fy - mp) <= tol})
+    return {"tol": tol, "min_n": min_n, "n_pairs": int(np.rint(n0.sum())), "bins": rows}
+
+
+def sbc_rule(bins: list[dict], cluster_se: list, z: float, floor: float = SBC_FLOOR) -> dict:
+    """The gate's test of one table: every judged decile has |gap| <= max(floor, z x its cluster se)."""
+    bad = [b["bin"] for b, se in zip(bins, cluster_se)
+           if b.get("judged") and (se is None or abs(b["gap"]) > max(floor, z * se))]
+    return {"z": z, "floor": floor, "pass": not bad, "failing_deciles": bad}
+
+
+def sbc(season_dir: Path, max_n: int = 500, start: int = 0, bins_out: Path | None = None) -> dict:
     man = load_manifest(season_dir)
-    rows = man["episodes"][:max_n]
+    rows = man["episodes"][start:start + max_n]
     root = season_dir / "root"
     ps, ys = [], []
     for r in rows:
@@ -391,14 +438,53 @@ def sbc(season_dir: Path, max_n: int = 500) -> dict:
         p, y = O.sbc_pairs(res, O.truth_hits(truth, res.zone_ids, res.horizon))
         ps.append(p)
         ys.append(y)
-    rel = O.reliability(np.concatenate(ps), np.concatenate(ys)) if ps else {"pass": False, "n_pairs": 0}
+    rel = O.reliability(np.concatenate(ps), np.concatenate(ys)) if ps else {"pass": False, "n_pairs": 0, "bins": []}
+    n, sp, sy = episode_bins(ps, ys)
+    cl = cluster_from_bins(n, sp, sy)
+    if bins_out is not None:
+        np.savez_compressed(bins_out, n=n, sum_p=sp, sum_y=sy, index=np.array([r["index"] for r in rows], np.int64),
+                            episode_id=np.array([r["episode_id"] for r in rows]))
     dry = bool(man.get("dry_run"))
+    part = sbc_rule(rel.get("bins") or [], cl["cluster_se"], SBC_Z_SEASON) if ps else \
+        {"z": SBC_Z_SEASON, "floor": SBC_FLOOR, "pass": False, "failing_deciles": []}
     return {"sbc_version": SBC_VERSION, "label": "DRY RUN" if dry else "season", "dry_run": dry,
-            "n_episodes": len(rows), "check_minutes": list(O.SBC_CHECK_MIN), "reliability": rel,
-            "cluster": sbc_cluster(ps, ys),
-            "note": ("DRY RUN: not a gate result" if dry else "oracle SBC gate: every judged decile within +-0.03")
-            + "; cluster: the episode-cluster bootstrap se of each decile's gap and the gap pooled over deciles "
-              "0.3-0.9 (reported, not part of the gate)"}
+            "season": man["season"]["season"], "start": start, "n_episodes": len(rows), "check_minutes": list(O.SBC_CHECK_MIN), "reliability": rel,
+            "cluster": cl,
+            "gate": {"rule": "v2-sbc-3: each season every judged decile within max(0.03, 4 se); the pooled seasons "
+                             "within max(0.03, 3 se) (sbc-pool)", "season_part": part},
+            "note": ("DRY RUN: not a gate result. " if dry else "")
+            + "gate.season_part is this season's part of the gate (approved 2026-12-26); the pooled part is "
+              "sbc-pool's. reliability.pass is V2's release rule (every judged decile within +-0.03), reported "
+              "only. cluster: the episode-cluster bootstrap se of each decile's gap, and the gap pooled over "
+              "deciles 0.3-0.9 (reported)"}
+
+
+def sbc_pool(dirs: list[Path], name: str = "sbc") -> dict:
+    """The pooled part of the gate over the seasons' ``sbc`` runs called ``name``, and each season's own part."""
+    seasons, bins = [], []
+    for d in dirs:
+        s = json.loads((d / f"{name}.json").read_text())
+        if s.get("sbc_version") != SBC_VERSION:
+            raise SystemExit(f"{d}: {name}.json is {s.get('sbc_version')}, not {SBC_VERSION}")
+        with np.load(d / f"{name}_bins.npz") as z:
+            b = (z["n"], z["sum_p"], z["sum_y"])
+        if b[0].shape[0] != s["n_episodes"]:
+            raise SystemExit(f"{d}: {name}_bins.npz does not match {name}.json")
+        part = sbc_rule(s["reliability"]["bins"], s["cluster"]["cluster_se"], SBC_Z_SEASON)
+        seasons.append({"dir": str(d), "season": s["season"], "start": s["start"],
+                        "n_episodes": s["n_episodes"], "label": s["label"], "season_part": part})
+        bins.append(b)
+    n, sp, sy = (np.concatenate([b[k] for b in bins]) for k in range(3))
+    table = table_from_bins(n, sp, sy)
+    cl = cluster_from_bins(n, sp, sy)
+    pooled = sbc_rule(table["bins"], cl["cluster_se"], SBC_Z_POOLED)
+    dry = any(s["label"] != "season" for s in seasons)
+    return {"sbc_version": SBC_VERSION, "label": "DRY RUN" if dry else "pooled", "n_seasons": len(seasons),
+            "n_episodes": int(n.shape[0]), "pooled": {"table": table, "cluster": cl, "part": pooled},
+            "seasons": seasons, "pass": bool(pooled["pass"] and all(s["season_part"]["pass"] for s in seasons)),
+            "rule": "v2-sbc-3 (approved 2026-12-26): (a) the pooled table has every judged decile within max(0.03, "
+                    "3 se), se its own episode-cluster bootstrap over the seasons' episodes concatenated in order; (b) "
+                    "each season's table has every judged decile within max(0.03, 4 se)"}
 
 
 # ------------------------------------------------------------------------------- model runs
@@ -671,6 +757,10 @@ def main() -> int:
             p.add_argument("--runs", required=True, help="a run directory of scripts/run_episode.py")
             p.add_argument("--tag", default=None)
             p.add_argument("--label", default=None)
+    p = sub.add_parser("sbc-pool")
+    p.add_argument("--dirs", required=True, help="the seasons' directories, comma-separated, in order")
+    p.add_argument("--name", default="sbc", help="the sbc run's name in each directory")
+    p.add_argument("--to", required=True, help="the pooled result's JSON file")
     for name in ("play", "report", "sbc"):
         p = sub.add_parser(name)
         p.add_argument("--season", required=True)
@@ -684,7 +774,16 @@ def main() -> int:
             p.add_argument("--logs", action="store_true")
         if name == "sbc":
             p.add_argument("--max-n", type=int, default=500)
+            p.add_argument("--start", type=int, default=0)
+            p.add_argument("--name", default="sbc", help="writes <season>/<name>.json and <name>_bins.npz")
     a = ap.parse_args()
+    if a.cmd == "sbc-pool":
+        out = sbc_pool([Path(d) for d in a.dirs.split(",") if d], a.name)
+        Path(a.to).write_bytes(E.dumps(out, indent=1))
+        log(json.dumps({"label": out["label"], "n_episodes": out["n_episodes"], "pass": out["pass"],
+                        "pooled_failing": out["pooled"]["part"]["failing_deciles"],
+                        "seasons_failing": [s["season"] for s in out["seasons"] if not s["season_part"]["pass"]]}))
+        return 0
     sd = Path(a.out) if a.out else SEASONS / a.season
     if a.cmd == "play":
         settings = {"forecast_module": a.forecast_module} if a.forecast_module else {}
@@ -706,9 +805,10 @@ def main() -> int:
             log(f"model {name} [{m['label']}]: {m['n_finished']} of {m['n_logs']} finished; rho "
                 + json.dumps({k: (None if v is None else round(v, 4)) for k, v in (m["rho"] or {}).items()}))
         return 0
-    out = sbc(sd, a.max_n)
-    (sd / "sbc.json").write_bytes(E.dumps(out, indent=1))
-    log(json.dumps({"label": out["label"], "n_episodes": out["n_episodes"], "pass": out["reliability"]["pass"]}))
+    out = sbc(sd, a.max_n, a.start, sd / f"{a.name}_bins.npz")
+    (sd / f"{a.name}.json").write_bytes(E.dumps(out, indent=1))
+    log(json.dumps({"label": out["label"], "start": a.start, "n_episodes": out["n_episodes"],
+                    "season_part": out["gate"]["season_part"]["pass"], "release_rule": out["reliability"]["pass"]}))
     return 0
 
 

@@ -452,6 +452,13 @@ stated as a limitation).
   record, not cut to a window around P, which gave away the source region.
 - **Licences (T15 A).** The five files that import Pyrocko or ga-wphase stay Apache-2.0, with a note in each and in
   `NOTICE`.
+- **The final seasons are built although the pilot failed its written ±0.03 rule.** On `m2r3p` (200 episodes,
+  v2-season-10) decile 0.8–0.9 missed by +0.0363 (1.8 se). Every other check passed, and so does the new per-season
+  rule. A correct oracle fails ±0.03 in one season 37–58 % of the time. The failure stays on record, and every final
+  gate table reports that decile.
+- Lead's choice: every seismic time shown to the agent carries the same origin offset as the alarm and the solutions.
+  The internal origin is a whole minute, so without this the alarm rounded down gave it away. The tsunami data stay on
+  whole minutes, up to 60 s before the shown origin (disclosed).
 - Lead's choice, as a minor fix: the gauge noise's start-state rule becomes `lag-clean-2`. The first rule could start
   one two-level gauge (`ioc:tumc2`) at the wrong level, about 1.5 m off for hours.
 

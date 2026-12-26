@@ -3575,6 +3575,30 @@ and in any call. Exact enumeration is still unchanged.
   (`secrets`), writes it only to season.json, and never prints it. A resumed run reads it from there.
 - **The released seasons and the bucket's objects are not touched.** The new seasons go to new directories.
 
+**Amendment (2026-12-26): seeds are drawn once.** The maintainer chose a new post-origin noise law after the
+pilot, so the seasons are built again under a later generator version. Their earthquakes must stay the same,
+because Tier 2's wave runs use them. So the seed is no longer drawn by `rebuild`:
+- `seed --season S --seed-file F` draws it once from the operating system into a seed file `{"season", "seed"}`
+  (mode 0600). It refuses if the file exists. All five final seasons, `m2r3` included, have fresh seeds.
+- **The pilot is its own season, `m2r3p`.** The v08-law pilot was built under the name `m2r3`, before this
+  amendment. Its seed and files are kept under the pilot name `m2r3p` (`seed --adopt <its directory>
+  --adopt-season m2r3`). The Gaussian-law pilot is built as `m2r3p` too: the same seed gives the same earthquakes,
+  real days, origins and site terms, so the two laws are compared on paired episodes. The final `m2r3` has a fresh
+  seed, so its episodes are new cases.
+- **No final-season episode is built or scored in any pilot, rule-setting or tuning step.** Pilots use `m2r3p`
+  only. Rules (the calibration rule, G3's bar) are set from simulations and pilot seasons before any final season
+  is labelled, and they are not changed after a final season's results are seen.
+- `rebuild` needs `--seed-file`. It never draws, and a season.json already in its directory must hold the same seed.
+- `eqlist` writes, without the seed, each listed episode's index, catalogue row, the physics catalogue's index,
+  Mw and hypocentre. The catalogue must hash to the released season.json's. `eqcheck` compares a built season's
+  manifest rows with the list.
+- An episode's catalogue row is the first draw of its stream (`quake_row`, tested equal to `draw`'s row). So it
+  depends only on the seed, the index, `truth_rows` and the catalogue's size. The noise law, the oracle and the
+  labels do not move it.
+
+The seed files and the lists are hidden truths of unreleased seasons. They are kept under a private prefix of the
+transfer bucket and on the boxes, never in the repository or a log.
+
 ### Tests (laptop, before any box run)
 
 - **Lattice pmf against brute force.** The component weights Z_c and the sampler are checked against the pmf
@@ -3641,6 +3665,7 @@ resampled pass rate to judge it by.
 
 - **G1, headroom.** `report.json` gate.pass: ρ(R3) ≥ 0.25.
 - **G2, calibration.** `sbc.json` reliability.pass (`v2-sbc-2` on the first 500 episodes), the release's gate.
+  (Superseded on 2026-12-26 by the pooled rule, `v2-sbc-3`: see "The gate at 500 episodes per season" below.)
 - **G3, late p − hit at 0.3 m, 1,439 min** (`report.json` `late_p_hit`, summed over the gauge zones): below +0.25
   on each season. The released seasons show about +0.33 there. In the mixture world, where the noise is the
   model's, 0.8's variational draws gave +0.21 ± 0.13, and Gibbs minus variational was −0.163 ± 0.058. So with the
@@ -3664,12 +3689,30 @@ jobs, play). The rebuild goes on only while the running total stays below the ca
 the cap would be crossed. From the release's figures, labels alone are about 15 box-hours per 1,000 episodes,
 which already puts the full rebuild near the cap.
 
-### Pilot results (2026-12-25/26, measured)
+### Pilot results: the v08 law (2026-12-25/26, measured)
 
-**Setup.** `m2r3` episodes 0–499 were rebuilt from `m2r2`'s inputs with a fresh seed (`rebuild`,
-`V2_SKIP_ORACLE=1`: 257 s on 48 workers) and labelled on four boxes (125 episodes each, 44 workers). P1 (the
-false-signal harness on the twins) and P2 (merge, SBC, play, report) were still running when this was written; their
-results are added below when they are in.
+**Setup.** The pilot season was built under the name `m2r3`. It is now the pilot season `m2r3p` (see "Seeds are
+drawn once"); the final `m2r3` has another seed. Episodes 0–499 were rebuilt from `m2r2`'s inputs with a fresh seed
+(`rebuild`, `V2_SKIP_ORACLE=1`: 257 s on 48 workers) and labelled on four boxes (125 episodes each, 44 workers).
+
+**Summary: the v08 law passes P1–P4.**
+
+| Check | Result |
+|---|---|
+| P1, false signal (twins of episodes 0–99, 4,199 zone records, draws sim0 and sim1) | passes at every minute |
+| f(1), model twin / simulated, at 360, 720, 1,080, 1,439 min | 0.0005 / 0.0002, 0.0014 / 0.0017, 0.0010 / 0.0002, 0.0010 / 0.0014 |
+| f(2) | at most 0.0002 at every minute |
+| mean min(BF, 1e3) at 1,439 min | 0.213, simulated 0.230 |
+| P2, SBC v2-sbc-2 (500 episodes, 897,000 pairs) | passes: every decile within 0.03 (largest gap −0.021, decile 0.4–0.5) |
+| G1, ρ(R3) | 0.756 ± 0.080 |
+| G3, late p − hit, gauge zones, 0.3 m, 1,439 min | +0.083 ± 0.026 (+0.050 at 720 min, +0.061 at 1,080 min) |
+| P3, exactness | passes (below) |
+| P4, audit | passes: 0 problems in 42,855 agent-visible files, nothing visible under noise/, every stored fit equal to a refit |
+
+The false-signal rate fell from about 33 % of real records at 24 h (stage 1) to 0.1 %, the simulated level. That is
+what drawing the noise from the oracle's own model buys. G3's late p − hit at 0.3 m is positive at every late minute,
+about 3 se at 1,439 min. Labels took 469 core-hours (mean 3,376 s per episode, longest 9,429 s). The pilot used about
+17 box-hours.
 No-wave twins of episodes 0–99 were exported three ways: model noise on the zone gauges (the harness's records),
 model noise on all gauges, and real noise on all gauges (the realism reference). The zone-gauge twins are byte-identical
 to the same gauges in the all-gauge model export (4,225 of 4,225 files).
@@ -3769,6 +3812,341 @@ each) were labelled twice: once by the release code (`470f34f6`) and once by 0.8
 - Wall time is unchanged (2,731–7,114 s per episode, within ±3 % between the two codes).
 
 So the change removes the call dependence at no measurable cost to the released numbers.
+
+**Spikes at the continuation's start (measured on the same twins).** 26 of the 5,777 continued records start from
+a pre-origin sample whose innovation is beyond 5 core sd: 13 beyond 10 sd, 6 beyond 100 sd. Most are `ioc:tumc2`,
+whose record carries spikes of about 1.6 m. The v08 draw continues from the spike. Over the first 6 h such records
+held a median level offset of 0.20 m beyond 5 sd and 0.46 m beyond 100 sd. The real twins held 0.02 m, as quiet
+records do in both.
+
+### The Gaussian law (v2-gnoise-2, generator v2-season-10, oracle v2-oracle-0.8.2; chosen 2026-12-26)
+
+The maintainer chose Gaussian post-origin noise with the core sd after the pilot's realism comparison. Generator
+and oracle share it through the stored fit, as before.
+
+- **The fit is unchanged.** The model is still `oracle.fit_noise` on the 24 h before the origin, with the gauge's
+  scale mixture (gauge-mix-2): AR order, φ, the mean and σ. σ is the **core sd**: the sd of the mixture's unit
+  component in the EM fit (`realday.fit_ar_mix`), floored at 1 mm. The pre-origin spikes are taken by the wide
+  components, so they do not inflate σ.
+- **After the origin the innovations are N(0, σ²).** The stored model has no `mix`, so the oracle's innovation
+  density is the Gaussian with that σ (`gauge_mix_terms` returns nothing). The record's pre-origin mixture class is
+  kept as `pre_mix` for diagnostics only. The lattice draw is exact as before, since σ ≥ 1 mm.
+- **Spikes in the visible pre-origin record.** The file keeps every recorded sample, spikes included: they are real
+  data. The fit is robust to them. Only the continuation's start state is cleaned (rule lag-clean-1,
+  `gaugenoise.start_state`; replaced for the final seasons by lag-clean-2, see "The start state: lag-clean-2"
+  below):
+  - the last 10 samples before the origin are taken in time order, with missing samples filled as before (the last
+    finite value);
+  - a sample whose innovation, computed from the cleaned samples before it, is beyond 5 core sd is a spike, and is
+    replaced by its one-step prediction;
+  - a run of 3 or more consecutive spikes is a level change and keeps its recorded values.
+
+  The cleaned values at the p samples before the origin are stored as the model's `lags`. The oracle reads them in
+  place of the file's values there (`oracle.gauge_stream`), so its first innovations are the generator's draws
+  exactly. Elsewhere the oracle reads the file.
+- **Exactness, tested.** The oracle's innovations equal the generator's drawn residuals within 1e-12 m. The lattice
+  pmf equals the Gaussian density times 1 mm up to Z, also with a spike on the last or third-last pre-origin sample.
+  The draws have sd σ and nothing beyond 6.5 σ. A toy season under the law stores no mixture and the oracle reads
+  the start state back with no difference. A stored start state that does not fit the record's grid is refused.
+- **What is lost (disclosed).** Measured on the Gaussian pilot (season-10, below), model twin against real twin:
+  - **No spikes.** The drawn noise has no spikes at all after the origin, while real records have some. Innovations
+    beyond 5 and 10 core sd: 0.77 % and 0.19 % of the real ones, 2·10⁻⁶ and 1·10⁻⁶ of the drawn ones.
+  - **Too strong at periods of 60–180 min.** The band power there is 4.1 times the real one (median of per-record
+    ratios; 6.3 times for the less persistent fits, φ₁ + φ₂ ≤ 0.99). The 2–10 min band, where a tsunami's first
+    waves sit, matches (1.03).
+  - **Too quiet after about 24 h.** The rms of the departure from the pre-origin level grows more slowly than in
+    the real records: the ratio, model over real, is 0.73 at 12–24 h and 0.63 at 24–36 h.
+
+### Pilot results: the Gaussian law, season-10 (2026-12-26, measured)
+
+**Setup.** Episodes 0–199 of the pilot season `m2r3p` were rebuilt under the Gaussian law (generator
+v2-season-10, gaugenoise v2-gnoise-2 with start-state rule lag-clean-1, the pilot's own seed; 789 MB) and labelled
+by v2-oracle-0.8.2 on three boxes (about 67 episodes each, 44 workers). **Every result in this section is for
+season-10.** The final seasons are built under v2-season-11, which changes only the start state (lag-clean-2, next
+section); the re-check of that change on these episodes is there.
+
+The pilot is smaller than the v08 pilot's 500 episodes: P1 needs only the twins, and 200 episodes give 358,800 SBC
+pairs, which the calibration simulation shows is enough to see a gap of 0.03. No final season was built or scored.
+
+**Summary.**
+
+| Check | Rule | Result |
+|---|---|---|
+| P1, false signal | f(1), f(2) ≤ simulated + 2 paired se; mean min(BF, 10³) ≤ 1 + 2 se | passes at every minute |
+| P2, calibration, the pilot's written rule | every judged decile within ±0.03 (`v2-sbc-2`) | **fails at one decile**: 0.8–0.9, gap +0.036, cluster se 0.021 |
+| G2 (b), the approved per-season part | every judged decile within max(0.03, 4 × cluster se) | passes (also passes the earlier 3-se rule) |
+| G1, headroom | ρ(R3) ≥ 0.25 | 0.832 ± 0.039: passes |
+| G3, late p − hit, 0.3 m, 1,439 min, gauge zones | below +0.25 | +0.033 ± 0.036: passes |
+| P3, exactness in the season itself | oracle innovations = generator draws to 10⁻⁹ m | passes on episodes 0–49: largest difference 1.1·10⁻¹⁵ m |
+| P4, visibility | audit passes; `noise/` outside `root/` | passes on all 200 episodes |
+
+**P1, false signal: passes.** The no-wave twins of episodes 0–39 (1,688 zone records) were scored by the
+false-signal harness against two references simulated from the stored models (`sim0`, `sim1`; the simulated draws
+reproduce the model's innovations to 6.1·10⁻¹⁴ σ). Episode-cluster bootstrap, B = 2,000.
+
+| Minute | f(1), twins | f(1), simulated | mean min(BF, 10³), twins | same, simulated |
+|---|---|---|---|---|
+| 360 | 0.0000 | 0.0003 | 0.877 | 0.888 |
+| 720 | 0.0018 | 0.0006 | 0.506 | 0.472 |
+| 1,080 | 0.0000 | 0.0012 | 0.321 | 0.345 |
+| 1,439 | 0.0000 | 0.0009 | 0.148 | 0.172 |
+
+- f(1) is within 2 paired se of the simulated value at every minute. The largest excess is at 720 min: 0.0012 ±
+  0.0012.
+- f(2) is 0 at every minute, for the twins and the references.
+- The mean capped Bayes factor is below 1 at every minute.
+- No gauge has a real f(1) above 10 % at 1,439 min (0 of 46).
+
+**P2 and G2, calibration.** 358,800 pairs (200 episodes, 13 minutes, three thresholds). V2's release rule, which
+the pilot's written P2 uses, fails at one decile; the approved per-season part of G2 passes at every decile.
+
+| Decile of p | Gap (mean hit − mean p) | Cluster se | Within ±0.03 | Within max(0.03, 4 se) |
+|---|---|---|---|---|
+| 0.0–0.1 | −0.0001 | 0.0010 | yes | yes |
+| 0.1–0.2 | +0.0032 | 0.0125 | yes | yes |
+| 0.2–0.3 | +0.0152 | 0.0188 | yes | yes |
+| 0.3–0.4 | +0.0052 | 0.0247 | yes | yes |
+| 0.4–0.5 | +0.0124 | 0.0321 | yes | yes |
+| 0.5–0.6 | +0.0031 | 0.0316 | yes | yes |
+| 0.6–0.7 | +0.0203 | 0.0377 | yes | yes |
+| 0.7–0.8 | +0.0019 | 0.0283 | yes | yes |
+| 0.8–0.9 | +0.0363 | 0.0206 | **no** | yes |
+| 0.9–1.0 | −0.0162 | 0.0148 | yes | yes |
+
+The failing decile is 1.8 se from zero. The pooled gap over p in 0.3–0.9 is +0.012 ± 0.017. The calibration
+simulation (in "The gate at 500 episodes per season" below) puts the chance that a correct oracle fails the ±0.03
+rule in one season at 37–58 %, so this failure says little about the oracle. It is reported because the pilot's
+written P2 uses that rule.
+
+**G1: ρ(R3) = 0.832 ± 0.039, passes.** Strata: 81 threat, 69 advisory and 50 null episodes.
+
+**G3: late p − hit at 0.3 m, 1,439 min, gauge zones = +0.033 ± 0.036, passes** (the v08 pilot: +0.083 ± 0.026). At
+0.3 m the earlier minutes give −0.020 ± 0.062 (720 min) and −0.021 ± 0.051 (1,080 min). At 1 m: +0.001, −0.038 and
++0.001 at 720, 1,080 and 1,439 min. At 3 m it is about 0 everywhere.
+
+**P4, visibility: passes.** The audit found 0 problems over 17,152 visible files; no visible file is under
+`noise/`, and the stored fits equal a refit (deviation 0).
+
+**P3, exactness in the season itself: passes.** Episodes 0–49 were rebuilt into a scratch directory with the
+season's own configuration:
+- the event files, the noise file and the manifest row are byte-identical to the season's (50 of 50);
+- 2,897 continued gauges and 3.53 million kept innovations: the oracle's innovation, read from the season's file
+  with the stored model and the stored start state, equals the generator's drawn residual to at most 1.1·10⁻¹⁵ m;
+- no kept innovation reads an unwritten sample;
+- the stored fit equals a refit (|Δφ| = |Δσ| = 0), no stored model carries a mixture, and the stored start state
+  equals lag-clean-1 recomputed on the box (largest difference 0). 28 of the 2,897 records had a cleaned start.
+
+**Realism: the drawn noise matches the real noise at short periods, is too strong at 60–180 min and too quiet
+after about 24 h.** Measured as for the v08 law, on the no-wave twins of episodes 0–99 (5,777 continued records,
+all gauges), model twin against real twin. Medians of per-record ratios, model over real, quartiles in brackets.
+
+| Measure | Gaussian / real | v08 / real (for comparison) |
+|---|---|---|
+| rms of the residual's departure from its pre-origin-hour level, 0–1 h | 1.24 | 1.42 |
+| same, 1–3 h | 1.05 | 1.23 |
+| same, 3–6 h / 6–12 h / 12–24 h | 0.85 / 0.81 / 0.73 | 1.00 / 1.00 / 0.96 |
+| same, 24–36 h | 0.63 | 0.84 |
+| band power, periods 2–10 min (1-min records, 0–24 h, n = 4,459) | 1.03 [0.67, 1.60] | 1.81 [1.16, 3.31] |
+| band power, 10–60 min | 1.23 [0.69, 2.42] | 2.32 [1.19, 5.41] |
+| band power, 60–180 min | 4.11 [1.20, 13.9] | 8.91 [2.36, 31.3] |
+| band power, 180–720 min | 0.87 [0.36, 2.36] | 1.68 [0.67, 5.00] |
+
+- **Near-unit-root records do not wander.** Split by persistence, the band ratios (2–10, 10–60, 60–180, 180–720 min)
+  are 1.01, 0.88, 1.20 and 0.63 for the 1,171 records with φ₁ + φ₂ > 0.99, and 1.04, 1.37, 6.31 and 0.96 for the
+  3,288 others. So the excess at 1–3 h comes from the less persistent fits, whose AR(2) spectrum is too flat there;
+  the most persistent fits are, if anything, quieter than the real records at long periods. The census is as before
+  (φ₁ + φ₂ > 0.99 in 1,346 records; smallest root within 0.001 of the unit circle in 110).
+- **Excursions** (all 5,777 records, 0–36 h, from the model's mean):
+
+  | Excursion | Records, Gaussian | Records, real |
+  |---|---|---|
+  | > 0.5 m | 36 | 183 |
+  | > 1 m | 12 | 110 |
+  | > 5 m | 0 | 28 |
+  | largest | 4.35 m (`ioc:tumc2`, episode 97; real 5.2 m there) | 261 m |
+  | > 10 × the pre-origin range | 0 | 34 |
+
+  The drawn noise now makes fewer large excursions than the real records do, where the v08 law made several times
+  more.
+- **The missing spikes.** Innovations beyond 5 and 10 core sd, computed on the twin records with the stored fit:
+  2.2·10⁻⁶ and 1.2·10⁻⁶ of them in the Gaussian twins, against 0.77 % and 0.19 % in the real twins. An agent
+  that sees no spike after the origin learns nothing about spikes from these records, and an agent tuned on them
+  may over-react to a real spike. This is the cost of the law the maintainer chose.
+
+**The start state (lag-clean-1), measured.** Of the 5,777 records, 59 had a cleaned start (a pre-origin sample in
+the last 10 beyond 5 core sd, not part of a run of 3 or more). By the size of the start sample's innovation, the
+median level offset over 0–6 h (model / real) was:
+
+| Start innovation | Records | Cleaned | Offset, Gaussian | Offset, real |
+|---|---|---|---|---|
+| quiet (≤ 5 sd) | 5,751 | 34 (an earlier sample of the 10) | 0.018 m | 0.020 m |
+| > 5 sd | 26 | 25 | 0.028 m | 0.023 m |
+| > 10 sd | 13 | 13 | 0.089 m | 0.024 m |
+| > 25 sd | 10 | 10 | 0.115 m | 0.052 m |
+| > 100 sd | 6 | 6 | 0.377 m | 0.021 m |
+
+Most of the large ones are one gauge, `ioc:tumc2`, a two-level record (about −0.35 m and +1.4 m). In episodes 0, 44,
+61 and 71 its last pre-origin samples are a run of 3 at +1.4 m followed by one sample back at the lower level.
+lag-clean-1 keeps the run as a level change and replaces the return as a spike, so the draw continues at +1.4 m and
+holds an offset of 1.2–1.4 m for hours. Over all 5,777 records, cleaning moved the start more than 0.1 m away from
+the record's 24-hour median in 5 records (all `ioc:tumc2`) and toward it in 7. lag-clean-2 (next section) removes
+this.
+
+### The start state: lag-clean-2 (v2-gnoise-3, generator v2-season-11; decided 2026-12-26)
+
+**Why.** On the Gaussian pilot, lag-clean-1 sometimes moved the start away from the record's usual level. The
+clearest case is `ioc:tumc2`, a two-level record. When its last pre-origin samples are a run of 3 at the upper level
+followed by one sample back at the lower level, lag-clean-1 keeps the run as a level change and replaces the return
+as a spike. The draw then continues at the upper level and holds an offset of 1.2–1.4 m for hours. The rule was
+changed before the final build.
+
+**The rule.** As lag-clean-1, except that a spike candidate is replaced by its one-step prediction only if the
+prediction lies nearer the record's 24-hour median before the origin than the recorded value does. Otherwise the
+sample keeps its recorded value. So cleaning never moves a start sample away from the median.
+- The median is that of the fit window's finite residuals, taken as a deviation from the model's mean
+  (`gaugenoise.gauss_model`).
+- The rule's name is stored with the start state (`lags.rule`). The refit check (`oracle.gauge_fit_deviation`)
+  recomputes the start state with the stored rule, so seasons built under lag-clean-1 still check exactly.
+- The oracle is unchanged (v2-oracle-0.8.2). It reads the stored start state, whichever rule made it.
+- Versions: gaugenoise v2-gnoise-3, generator v2-season-11. The final seasons are built under v2-season-11.
+
+**Tests.** The spike and level-change tests run under both rules. A new test builds the `tumc2` pattern (a run of 3
+at +1.75 m, then a return): lag-clean-1 replaces the return, lag-clean-2 keeps it. A property test over 300 random
+records checks that no lag-clean-2 sample ends farther from the median than its recorded value. The rule refuses an
+unknown name, and lag-clean-2 refuses a missing median. Full suite: 1,146 passed, 18 skipped.
+
+**Re-check on the pilot (2026-12-26).** Episodes 0–199 of `m2r3p` were rebuilt under v2-season-11 beside the
+season-10 build (same seed, oracle skipped; 105 s on one box) and compared record by record:
+- **No cleaned start moves away from the median.** Over 11,601 continued records, lag-clean-1 left a start sample
+  farther from the 24-hour median than its recorded value in 27 records (by more than 0.1 m in 12, up to 1.70 m).
+  lag-clean-2 did so in none.
+- Records with a cleaned start: 127 under lag-clean-1, 83 under lag-clean-2.
+- **The change touches 27 of the 200 episodes.** The stored start state differs in 29 records of 27 episodes; 11 of
+  those records are `ioc:tumc2`, the rest are spread over 14 gauges. The event files differ in 26 of those
+  episodes. In the 27th the written samples are the same; only the stored start state differs. The other 173
+  episodes have byte-identical event files and the same stored start states.
+- **P3 under v2-season-11 passes** on episodes 0–49 of the new build. The rebuilt event and noise files are
+  byte-identical to the build's (50 of 50). Over 2,897 continued gauges and 3.53 million kept innovations, the
+  oracle's innovations equal the generator's draws to at most 1.1·10⁻¹⁵ m. No innovation reads an unwritten sample,
+  no stored model carries a mixture, and the stored fit and start state equal a refit with lag-clean-2 (largest
+  difference 0). 19 of the 2,897 records had a cleaned start (28 under lag-clean-1).
+- **Relabelling.** The pilot's results above stand as season-10 results, and no pilot episode was relabelled. The
+  173 untouched episodes would get the same labels under season-11: the oracle would read the same event files and
+  the same stored start states. The 27 touched ones would not, so they would need relabelling only if the pilot
+  were to stand for season-11. It does not need to: the pilot is not a final season, and the final seasons are built
+  and labelled under v2-season-11.
+
+### The gate at 500 episodes per season (written 2026-12-26, before any final season is built)
+
+**The plan.** All five final seasons are built in full (2,000 episodes each) under generator v2-season-11
+(lag-clean-2). Only episodes 0–499 of each are labelled with the gauge-only oracle (v2-oracle-0.8.2), and the gate
+below is run on those. The full labelling comes later, with the oracle joined to the seismic step (V3).
+
+**Freshness (decided).** No episode is used by two gates:
+- the gauge-only gate reads episodes 0–499 of each final season;
+- the joined-oracle gate reads episodes 500–999 only, with the same rules;
+- Tier 2's wave runs use episodes 0–74, which lie inside the gauge-only gate's range.
+
+This was agreed with the seismic integration work before any final season was built or scored.
+
+**What the gate can detect at 500 episodes (measured by simulation).**
+- *Method.* The 500 labelled episodes of the v08 pilot (`m2r3p` built as `m2r3`; Kuril, 46 zones) give the oracle's
+  p at the 13 SBC minutes and at 1,439 min. True hits are drawn from those p:
+  - one latent uniform per episode and zone, U = Φ(√ρ F + √(1 − ρ) G), shared by the three thresholds and every
+    minute;
+  - the hit at (zone, threshold, minute) is 1[U < q], where q is the true probability (q = p for a correct oracle).
+  So each minute's pairs are calibrated exactly, hits nest across thresholds (one latent amplitude per zone), and ρ
+  sets the dependence across zones within an episode. ρ was chosen so that the simulated episode-cluster se of each
+  decile matches the pilot's real one: the mean log ratio over deciles 0.1–0.9 is −0.07 at ρ = 0 and +0.09 at
+  ρ = 0.1. Results are given for ρ = 0, 0.05 and 0.2.
+- *The rule.* The cluster se is the rule's own bootstrap: 2,000 episode resamples, seeded, as in `sbc_cluster`.
+  Each "season" reuses the pilot's 500 episodes with fresh draws.
+- *Limits of the method.* The other four regions have other zones and other p distributions. The rule's se is
+  computed from each season's own data, so it adapts to that, but the numbers below are for Kuril-like seasons.
+- *Alternatives.* A miss of δ in a decile means the true q is p + δ for every pair whose p is in that decile. A
+  10 % amplitude error means q = Φ(Φ⁻¹(p) ± ln 1.1 / s), with s the item's probit slope in ln θ taken from its
+  adjacent thresholds (the median slope where there is none).
+- *Replicates.* Under a correct oracle: 1,000 sets of five seasons per ρ, so the Monte Carlo se is about ±0.4 %
+  at a 1 % rate. Under the alternatives: 200 sets, ρ = 0.05.
+
+**G2 as first set by the maintainer (superseded on 2026-12-26, before any final season was built): every judged
+decile within max(0.03, 3 × its cluster se), per season.**
+- A correct oracle fails one season 1.7 %, 2.3 % and 3.7 % of the time (ρ = 0, 0.05, 0.2). It fails at least one
+  of the five 10.5 %, 11.1 % and 12.7 % of the time.
+- For comparison, V2's release rule (every judged decile within ±0.03) fails a correct oracle in one season 37–58 %
+  of the time, and in at least one of five 92–98 %.
+- Power, as the chance that at least one season fails, with the miss in all five seasons:
+  - a miss of 0.03 in one decile: 35–99 %, by decile (lowest in deciles 0.4–0.7);
+  - a miss of 0.05 in one decile: 74–100 %;
+  - a 10 % amplitude error: about 100 %.
+- Power with the miss in one season only, as the chance that season fails:
+  - a miss of 0.05 in one decile: 24–100 %;
+  - a miss of 0.03 across deciles 0.1–0.9: 78–83 %;
+  - a 10 % amplitude error: 94 %.
+
+**G2, the rule in force (approved by the maintainer on 2026-12-26, before any final season was built or scored;
+`v2-sbc-3`).** The first rule's false-failure rate across five seasons, about 11 %, was above the 5 % target. The
+approved rule pools the five seasons. Both parts must hold:
+- (a) the pooled table of the five seasons' episodes 0–499 (2,500 episodes; its own cluster bootstrap) has every
+  judged decile within max(0.03, 3 × cluster se); and
+- (b) each season's table has every judged decile within max(0.03, 4 × cluster se).
+
+The joined-oracle gate on episodes 500–999 uses the same rule on those episodes.
+
+Its measured rates:
+- **False failure:** 0.6 %, 1.1 % and 1.8 % for a correct oracle (ρ = 0, 0.05, 0.2). Part (a) alone gives
+  0.2–1.1 %; part (b) alone gives 0.4–0.9 % across five seasons.
+- **Power, with the miss in all five seasons:**
+  - a miss of 0.05 in one decile: 98.5–100 %;
+  - a miss of 0.03 in one decile: 46–98 %. The 0.03 floor equals the miss, so about half of these cases sit on the
+    bar;
+  - a 10 % amplitude error: 100 %.
+- **Power, with the miss in one season only:**
+  - a miss of 0.05 in one decile: 7–100 %, by decile;
+  - **the weak spot: one mid decile of one season.** Part (a) dilutes such a miss five times and part (b)'s bar is
+    4 se, so in deciles 0.4–0.8 a miss of 0.05 is usually not caught. An excess (q = p + 0.05) is caught 11.5 %,
+    10 %, 15.5 % and 17 % of the time in deciles 0.4–0.5, 0.5–0.6, 0.6–0.7 and 0.7–0.8; a shortfall (q = p − 0.05)
+    11.5 %, 13.5 %, 7 % and 10.5 %. In decile 0.3–0.4 the rates are 27 % (excess) and 34.5 % (shortfall); in
+    decile 0.9–1.0, 53.5 % and 15 %;
+  - a miss of 0.03 across deciles 0.1–0.9: 55–62 %; a miss of 0.05 across them: 100 %;
+  - a 10 % amplitude error: 64 % (understated) and 72.5 % (overstated).
+
+The trade: the first rule was more sensitive to an error in one season, at a false-failure rate of about 11 % for a
+correct oracle. The approved rule holds false failures near 1 % and is more sensitive to an error shared by the
+seasons; an error confined to one mid decile of one season will usually pass it.
+
+**Implementation (`scripts/v2_season_report.py`, `v2-sbc-3`).**
+- `sbc SEASON [--start S] [--name NAME]` writes `NAME.json` (default `sbc.json`) for episodes S to S + 499. Part
+  (b)'s verdict is in `gate.season_part`: bar max(0.03, 4 × cluster se), and a judged decile without a se fails. It
+  also writes `NAME_bins.npz`, each episode's count, sum of p and sum of hits per decile. The old ±0.03 verdict
+  stays in `reliability.pass`, reported only.
+- `sbc-pool --dirs D1,D2,D3,D4,D5 [--name NAME] --to FILE` joins the five seasons' episodes in order. It bootstraps
+  the pooled table (2,000 episode resamples, seeded) for part (a) at 3 se, recomputes each season's part (b) at
+  4 se, and writes the overall verdict. It refuses tables that are not `v2-sbc-3`.
+- The gauge-only gate runs both with the defaults (episodes 0–499). The joined gate runs `sbc --start 500 --name
+  NAME` and `sbc-pool --name NAME`.
+
+**G3: late p − hit at 0.3 m, 1,439 min, gauge zones, below +0.25 per season (unchanged).**
+- At 500 episodes its se is 0.025–0.029 in the simulation (the v08 pilot: 0.026). A correct oracle essentially
+  never fails it: 0 failures in 15,000 simulated seasons.
+- **It catches only gross late overconfidence.** Suppose the oracle's 1,439-min probabilities in the gauge zones
+  are those of amplitudes 1 + c times the true ones. Then a season fails with these rates:
+  - c = 15 %: 0 %;
+  - c = 20 %: 1 %;
+  - c = 25 %: 25 %;
+  - c = 30 %: 75 %.
+
+  A 10 % amplitude overstatement at every minute moves the mean by about +0.095, and G3 never fails it.
+- The v08 pilot measured +0.083 ± 0.026: positive, and above what a correct oracle gives (about 3 se). It is
+  consistent with the known bias of the variational draws. A bar of 0.10 would catch c = 15 % in 94 % of seasons.
+  But if that +0.08 is real in every season, five seasons would all pass a 0.10 bar only about 23 % of the time.
+  The bar stays at +0.25.
+
+**G1: ρ(R3) ≥ 0.25 (unchanged).** At 500 episodes its se is about 0.08 (the v08 pilot: 0.756 ± 0.080). So it
+fails only if R3's headroom collapses to a quarter of what the pilot shows.
+
+These rules are fixed before any final season is labelled. They are not changed after a final season's results
+are seen.
 
 ## Choices made where the plan left room
 

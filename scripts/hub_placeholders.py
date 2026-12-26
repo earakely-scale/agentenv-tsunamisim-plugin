@@ -178,12 +178,17 @@ def suggest(dataset: Path, names=None, release_version: str | None = None) -> di
         rho3 = _rho((rep.get("rho") or {}).get("R3"), (rep.get("rho_se") or {}).get("R3")) or "-"
         sbc_p = sd / "sbc.json"
         if sbc_p.exists():
-            rel = json.loads(sbc_p.read_text()).get("reliability") or {}
+            sbc_d = json.loads(sbc_p.read_text())
+            rel = sbc_d.get("reliability") or {}
+            part = (sbc_d.get("gate") or {}).get("season_part")      # v2-sbc-3: the season's part of the gate
             judged = [b for b in rel.get("bins") or [] if b.get("judged")]
             worst = max(judged, key=lambda b: abs(b["gap"]), default=None)
-            txt = (("pass" if rel.get("pass") else "fail") +
+            bar = (f"bar max({part['floor']:g}, {part['z']:g} × cluster se)" if part is not None
+                   else f"tolerance ±{rel.get('tol', 0.03)}")
+            ok = part["pass"] if part is not None else rel.get("pass")
+            txt = (("pass" if ok else "fail") +
                    (f" (largest decile gap {worst['gap']:+.3f}, bin {worst['bin'][0]:.1f}-{worst['bin'][1]:.1f}; "
-                    f"tolerance ±{rel.get('tol', 0.03)})" if worst else ""))
+                    f"{bar})" if worst else ""))
         else:
             txt = "not run"
         n = rep.get("n_rows")
