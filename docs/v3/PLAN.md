@@ -439,6 +439,22 @@ stated as a limitation).
 3. Up to 25 spot boxes at once per job. The $400 (rebuild) and $500 (Tier 2) limits stay.
 4. The release work (docs, dataset builder, replay Space) starts now, with results filled in at the end.
 
+**Decided 2026-12-26 (maintainer), before any final season is built or scored:**
+
+- **The calibration rule is pooled.** The per-season rule above fails a correct oracle in 10.5–12.7 % of draws over five
+  seasons (simulated on the v08 pilot's labels). The new rule: (a) the five seasons pooled have every judged decile
+  within max(0.03, 3 se), and (b) each season has every judged decile within max(0.03, 4 se). It fails a correct oracle
+  0.6–1.8 % of the time. It catches a 0.05 miss shared by all seasons at least 99 % of the time, but a 0.05 miss in
+  one middle decile of one season only 10–17 %. G1 and G3 don't change. The gauge-only gate uses episodes 0–499 and
+  the joined gate 500–999.
+- **The seismic noise switches at a hidden time, not at the origin.** Real noise runs until 10–60 minutes before the
+  origin (one draw per episode, the same for all channels), then the model's noise. The P band is continuous over the
+  record, not cut to a window around P, which gave away the source region.
+- **Licences (T15 A).** The five files that import Pyrocko or ga-wphase stay Apache-2.0, with a note in each and in
+  `NOTICE`.
+- Lead's choice, as a minor fix: the gauge noise's start-state rule becomes `lag-clean-2`. The first rule could start
+  one two-level gauge (`ioc:tumc2`) at the wrong level, about 1.5 m off for hours.
+
 The streams' results (2026-12-24) are in `behaviour.md` and `ho2.md`, `seismic_tools.md`, `seismic_likelihood.md`,
 `pstore.md`, `docs/v2/tier2.md` and `flowdepth.md`.
 

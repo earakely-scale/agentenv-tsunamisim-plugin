@@ -23,13 +23,16 @@ Code (Apache-2.0):
 | `scripts/v3_fetch_seisnoise.py` | station book, downloads of real days, fallbacks, status, noise extraction, SeedLink latency |
 | `scripts/v3_seis_stations.py` | the fixed station set by its rule (decision T3 B) |
 | `scripts/v3_seis_pcheck.py` | Mwp and the picker on the P-window store's records (section 3.1) |
-| `tests/test_v3_seis_tools.py` | 33 tests (3 skip without ObsPy) |
+| `scripts/v3_seis_tools_world.py` | the tools on the world's own records (decision T13 A, section 3.2) |
+| `scripts/v3_seis_mwp_real.py` | Mwp and the picker on real earthquakes (section 3.3) |
+| `tests/test_v3_seis_tools.py` | 43 tests (4 skip without ObsPy) |
 
 Data, all listed in `data/v3/manifest.json`, in `data/v3/seismic/`: `latency.json` (the latency model, section 5.5),
 `noise_pilot.json` (pins of the pilot and round-trip files in the bucket, section 5.6), `noise_full.json` (pins of the
 full build's files and the index of every real day held, section 5.7), `stations_v1.json` (the fixed station set,
-section 5.8), `tool_error.json` (the tool's error by depth and mechanism, section 4.2) and `mwp_picker_check.json`
-(Mwp and the picker on the P-window store, section 3.1).
+section 5.8), `tool_error.json` (the tool's error by depth and mechanism, section 4.2), `mwp_picker_check.json`
+(Mwp and the picker on the P-window store, section 3.1), `tools_world_t13.json` (the tools on the world's own
+records, section 3.2) and `mwp_real.json` (Mwp on real earthquakes, section 3.3).
 
 Every tool is a fixed function of the waveforms released at the call: it never reads a sample after the release time,
 and the same call on the same data gives the same answer (checked byte for byte for the W-phase tool, section 4).
@@ -47,7 +50,8 @@ the P-window store's P is 1–2.6 s earlier); the mismatch is deliberate (decide
 
 `pick_p(trace, t0, dt, search, t_release)`: a causal band-pass (0.5–2 Hz, Butterworth order 4, restarted at each
 gap-free run), the STA/LTA ratio of the squared trace with trailing windows (2 s / 60 s), a trigger at the first sample
-in the search window with ratio ≥ 4, and the onset refined by the Akaike information criterion of the raw trace in
+in the search window with ratio ≥ 6 (`v3pick-2`, decision T12 A, 2026-12-26; `v3pick-1` used 4, which fires on
+noise alone in a third of the search windows: section 3.1), and the onset refined by the Akaike information criterion of the raw trace in
 [trigger − 10 s, trigger + 1 s] (Maeda 1985); the pick carries its SNR (filtered rms 10 s after / before). Because the
 filter and windows are causal, a pick made at one release time does not change when more data is released (tested).
 Tests: an analytic onset in noise is picked within 0.6 s; pure noise gives no pick; an outage inside the LTA window
@@ -126,7 +130,7 @@ Mw (5 depths × 3 mechanisms), with the range:
   synthetic before P − 1 s brings that to 18 %, the rate at which the noise alone fires in the same windows. At
   15–29° the share falls from 29 % to 17 %, beyond 30° from 20 % to 18–19 %. Real records hold nothing before P; these
   give large regional events a precursor up to 40 s early. The defect is the world's, not the picker's (decision T11).
-- **False triggers on real noise.** At the tool's threshold (STA/LTA ≥ 4) the noise alone fires in 30–33 % of the
+- **False triggers on real noise.** At `v3pick-1`'s threshold (STA/LTA ≥ 4) the noise alone fires in 30–33 % of the
   60 s search windows (15–18 % before P − 2 s); at 6, in 3–5 %; at 10, in 1 % or fewer. With the pre-P content cut,
   threshold 6 picks within 1 s of the store's P on 87 % of the records at 5–14° (75 % at threshold 4), 72 % at
   15–29° (63 %), 52 % at 30–59° (49 %) and 41 % at 60–90° (39 %), but picks fewer small distant events (Mw ≤ 7 at
@@ -135,8 +139,124 @@ Mw (5 depths × 3 mechanisms), with the range:
   0.4–0.8 s before it at 5–29° (the last second before P, which the cut keeps, holds the same numerical content).
 
 **Not tested here:** the world's own sources (finite faults with rupture propagation and rise time, synth.py), whose
-longer and rougher moment rates should saturate Mwp more than these point sources (decision T13); more than one noise
+longer and rougher moment rates should saturate Mwp more than these point sources (decision T13; done in section 3.2,
+which also finds that the "0.2–0.3 high" above came from taking the store's first P as the onset); more than one noise
 day; records with the outages and latency of section 5.
+
+### 3.2 The tools on the world's own records (decision T13 A, 2026-12-26)
+
+`scripts/v3_seis_tools_world.py` writes the desk's records as the generator does, with the generator's code of
+`origin/v3-seis-lik` at a5d74d9b (C9 B: the P window's 2 s lead and 2 s taper in both bands, `seis-pwindow-3` and
+`seis-config-2`; the book's responses as causal bilinear filters, `seis-instr-1`), and runs the picker, Mwp and the
+W-phase tool on them. One run (`f1`, on season-8):
+
+- 48 rows of zone `kuril_kamchatka_r14` (1,204 unit sources), 8 in each 0.3-wide Mw bin from 7.5 to 9.29: the world's
+  finite faults (rupture propagation and rise time, `synth.row_synthetic`).
+- The 85 stations of the fixed set (section 5.8) within 5–90° of every unit of the zone.
+- Real noise of the 12 real days held on the box (one per row in turn: 2016-05-17, 2017-03-07, 2017-11-04,
+  2018-07-12, 2019-06-03, 2020-01-02, 2020-12-14, 2021-07-17, 2022-08-11, 2023-03-02, 2023-11-16, 2024-10-02; every
+  file checked against `noise_full.json`), a uniform origin in the day, the noise model fitted on what is released by
+  the origin and continued after it, the real record's own gaps kept. 166 of the 4,080 station-rows have no data
+  before the origin on their day (real outages) and give no record.
+- Counts through each channel's response from the book at that day (velocity-input epochs only), the station laws
+  and the shared event error as the likelihood draws them, the W band low-passed at 10 mHz (zero phase).
+- The P band from the origin to the end of its window (`--p-span origin`), as section 10 asks of the generator.
+- The picker at `v3pick-2` (threshold 6), searching iasp91's first P ± 30 s; Mwp per station with the pick as the onset
+  and, for comparison, with the record's own onset (the earliest patch onset plus the P store's first P at that
+  patch's node, shifted by the station's and the event's τ); the W-phase tool on the W band's verticals with the
+  catalogue hypocentre at 1,200 s and 7,200 s after the origin.
+- Two variants: **world** (all of the above) and **clean** (the same records with A = 1, no shift, no event error, no
+  noise). Two more runs change one thing each: `f2_window` releases the P band only inside its window, as
+  `v3_seis_lik_bench.py` builds it; `f0_lead10` uses the old 10 s lead and 5 s taper (no W-phase in either).
+
+Results in `data/v3/seismic/tools_world_t13.json`.
+
+**Early picks are gone.** On the world records 3,874 of 3,902 traces are picked; of the picks, 58 (1.5 %) are more
+than 2 s before the onset, 161 (4.2 %) more than 2 s after and 2,985 (77 %) within 1 s; the median pick is 0.60 s before the onset (5 %:
+1.36 s before; 95 %: 0.83 s after). At 5–15° none is early (median 1.1 s before the onset), at 15–30° 4 of 516, at
+30–90° 54 of 3,280 (1.6 %). With the old 10 s lead
+(`f0_lead10`) 1,697 (44 %) are early and the median pick moves to 0.98 s before. The precursor of section 3.1 was the
+long lead; C9 B removes it. The clean variant's picks are not a test of the picker: with no noise the first non-zero
+sample is the start of the taper, 1.7 s before the onset, and the picker takes it on every trace.
+
+**Mwp reads low, not high.** Network Mwp at 15–90° minus the row's Mw:
+
+| Mw | pick as onset, Whitmore | uncorrected | record's onset, Whitmore | real desk, pick, Whitmore (3.3) |
+|---|---|---|---|---|
+| 7.5–7.8 | −0.07 (sd 0.06) | −0.23 | +0.27 (0.14) | +0.02 (22 events) |
+| 7.8–8.1 | −0.22 (0.11) | −0.40 | +0.01 | −0.05 (9) |
+| 8.1–8.4 | −0.37 (0.25) | −0.57 | −0.29 | −0.16 (5) |
+| 8.4–8.7 | −0.54 (0.16) | −0.77 | −0.48 | −0.42 (1) |
+| 8.7–9.0 | −0.67 (0.18) | −0.93 | −0.65 | −0.57 (3, Mw 8.7–9.4) |
+| 9.0–9.4 | −0.66 (0.19) | −0.96 | −0.63 | |
+
+About 78 stations enter each network value. The clean variant gives the same values within 0.05, and removing the
+station amplitude draws changes them by at most 0.04: the noise and the laws do not move Mwp; the sources do. The
+world's finite faults saturate Mwp much more than the point sources of section 3.1 (−0.96 uncorrected at Mw 9.0–9.4
+against −0.17 there), as decision T13 expected; the Whitmore correction then leaves them low.
+
+The record's onset reads 0.2–0.35 higher than the pick below Mw 8.1. Its cause, measured on single traces: the
+store's P arrives emergent, with displacement already 3–10 % of its peak at the stated
+first P, on the raw store as well, so it is not the window. Integrating from that time cuts off the first part of
+the pulse, and the later lobes of opposite sign then make |∫∫u| larger. Starting 1.7 s or 5 s before the pick gives
+the pick's value. A desk integrates from its pick, so the pick column is what the agent's Mwp will read. Section 3.1's
+"0.2–0.3 high" used the store's first P as the onset and is the same artefact.
+
+With the P band only inside its window (`f2_window`) Mwp fails at every station: the 300 s baseline before P − 60 s
+and the SNR window from P − 120 s lie before the window, where the band is blank ("outage or no data around P",
+"... in the baseline"). The generator must release the P band continuously, as section 10 says.
+
+**Is this what a real desk would see?** Section 3.3 runs the same formula on real earthquakes. Below Mw 8.4 the
+world reads 0.1–0.2 lower than the real desk; at Mw 8.4 and above both read 0.4–0.7 low, the world by about 0.1
+more (on 4 real events). So the agent's Mwp underestimates great earthquakes about as a real desk's does, and reads
+0.1–0.2 too low at Mw 7.5–8.4. Disclosed, not tuned: the correction is PTWC's published one (decision T4) and stays.
+
+**W-phase Mww** (minus the row's Mw; 48 runs per line, all succeeded):
+
+| | 1,200 s | 7,200 s |
+|---|---|---|
+| clean | −0.16 (sd 0.16) | −0.14 (0.16) |
+| world | −0.21 (0.16) | −0.17 (0.16) |
+| world, by Mw 7.5–7.8 / 7.8–8.1 / 8.1–8.4 / 8.4–8.7 / 8.7–9.0 / 9.0–9.4 | −0.15 / −0.19 / −0.19 / −0.14 / −0.30 / −0.33 | −0.05 / −0.09 / −0.15 / −0.11 / −0.31 / −0.28 |
+
+- The low-pass is not the cause. On 6 rows (one per bin, clean, 1,200 s / 7,200 s): −0.20 / −0.19 as released,
+  −0.18 / −0.15 without the low-pass, −0.24 / −0.15 on the store's records with neither window nor low-pass.
+- About half is the dip–moment trade-off of shallow thrusts. The rows' summed moment tensors dip 17° (median);
+  ga-wphase finds them 3–6° steeper (median; mean 6–9°), and the long periods constrain M0 sin 2δ. Holding M0 sin 2δ
+  fixed at the true dip brings the 7,200 s error against the summed tensor's Mw from −0.13 to −0.06 (median −0.02)
+  on the clean records and from −0.16 to −0.09 (median −0.05) on the world's. The trade-off belongs to the method,
+  so a real desk's Mww has it too; not measured here on real events.
+- The rest comes from the largest ruptures (Mw ≥ 8.7: −0.2 to −0.33 even at 7,200 s); the summed tensor's Mw is only
+  0.01 below the row's, so it is not the tensor sum. Not resolved; a candidate is the point-source inversion of a
+  rupture several hundred km long at these periods.
+- OL1 (ga-wphase's preliminary magnitude from P-wave amplitudes) reads 0.37–0.42 low at 1,200 s.
+- Channels used: median 42 (world) and 60 (clean) at 1,200 s, 65 and 76 at 7,200 s, of 85 stations.
+
+Phase 1's shallow thrust (point sources, −0.05 / −0.02) did not show the large-rupture part.
+
+### 3.3 Mwp on real earthquakes (2026-12-26)
+
+`scripts/v3_seis_mwp_real.py` asks the USGS catalogue for every earthquake of M ≥ 7.5 at depth ≤ 70 km in 2016–2025
+(35) and of M ≥ 8.0 in 2010–2015 (7), fetches from FDSN the P-band channel of each station of the set at 5–90°
+(`realnoise.choose_channels` at the origin; 600 s before to 1,800 s after it), decimates to 5 samples/s, divides by
+the stated sensitivity, and runs the desk's picker (iasp91 P ± 30 s) and Mwp, with the pick and with iasp91's P as the
+onset. Two events with another listed event in the 3 hours before are left out (us6000f53e, South Sandwich Islands,
+M 8.1; usp000jhjb, the Wharton Basin M 8.2 aftershock). Results in `data/v3/seismic/mwp_real.json`.
+
+Network Mwp at 15–90° minus the USGS magnitude (mostly Mww):
+
+| Mw | events | Whitmore, iasp91 onset | Whitmore, pick | uncorrected (iasp91) | stations (median) |
+|---|---|---|---|---|---|
+| 7.5–7.8 | 22 | +0.00 (sd 0.09) | +0.02 (0.08) | −0.16 | 58 |
+| 7.8–8.1 | 9 | −0.08 (0.14) | −0.05 (0.13) | −0.27 | 62 |
+| 8.1–8.4 | 5 | −0.17 (0.12) | −0.16 (0.13) | −0.40 | 57 |
+| 8.4–8.7 | 1 | −0.42 | −0.42 | −0.67 | 30 |
+| 8.7–9.4 | 3 (Maule 2010, Tohoku 2011, Kamchatka 2025) | −0.60 (0.06) | −0.57 (0.06) | −0.87 | 19 |
+
+- The Whitmore correction holds up to Mw 8 and leaves great earthquakes 0.4–0.6 low.
+- Real picks are a median 1.5 s after iasp91's P (5 %: 2.7 s before; 95 %: 11 s after; 2,626 picks).
+- The events before 2016 have few stations (Maule 6, Tohoku 19): the book holds only channels open in 2016–2025.
+- On the world records the onset is a median 2.4 s after iasp91's P (5 %: 6.2 s before; 95 %: 12 s after).
 
 ## 4. The W-phase tool
 
@@ -637,14 +757,79 @@ up on at least 85 % of the days.
 
 | Program | Pin | Licence (file, SHA-256) | Use |
 |---|---|---|---|
-| ga-wphase | commit 82d01638e197336fbfab8b4182ffbd015a419c85 (0.3.14) | GPL-2 text in `LICENSE` (`d8c320ff…0388`); `pyproject.toml` says MIT (`2757f8fb…0a21`); bundled libtau notes LGPL (`wphase/psi/libtau.txt`, `bca61df0…c542`) | separate program (`wphase_runner.py`, run with `python -I`) |
+| ga-wphase | commit 82d01638e197336fbfab8b4182ffbd015a419c85 (0.3.14) | **GPL-2.0-or-later** (below): the grant in `README.md` (`c8767319…6d3a`) with the GPL-2 text in `LICENSE` (`d8c320ff…0388`); `pyproject.toml` (`2757f8fb…0a21`) labels it MIT; bundled libtau notes LGPL (`wphase/psi/libtau.txt`, `bca61df0…c542`) | separate program (`wphase_runner.py`, run with `python -I`) |
 | Mineos | commit 26f842db | GPL-2 or later (`COPYING`, `32b1062f…1670`); model `prem_ocean.txt` `1717c914…03bb` | separate program, builds the database |
 | ga-wphase's test events | `ga-wphase` test datasets tarball `985d454f…2bf3` | as ga-wphase | the 12-event check only |
-| Pyrocko | 2026.11.20 | GPL-3 | separate program (`v3_seis_rt_pyrocko.py`), round-trip records only |
+| Pyrocko | 2026.11.20 | GPL-3.0-or-later (README's notice; `LICENSE.md` is the GPL-3 text, `982b4aa1…` on master, 2026-12-26) | separate programs (below) |
+| QSSP (fomosto-qssp) | as built into the stores | GPL-3.0 (`LICENSE`, `8ceb4b9e…` on master, 2026-12-26; the README states no licence) | run by Pyrocko's `fomosto` to build the stores, not by this repository's code |
 | ObsPy | 1.5.2 | LGPL-3 | library (TauP, miniSEED, StationXML, SeedLink) |
 
-`wphase_runner.py` and `v3_seis_rt_pyrocko.py` are Apache-2.0 files that import GPL programs and are run only as
-separate programs; nothing else in the repository imports them (decision T5).
+**Files of this repository that import a GPL program** (2026-12-26, for decision T15; nothing relicensed). All are
+Apache-2.0 like the rest of the code, by the repository's `LICENSE` and `pyproject.toml` (`license = "Apache-2.0"`);
+none carries its own licence line.
+
+| File | Imports (licence) | How it runs | Shipped in the wheel |
+|---|---|---|---|
+| `src/tsunamisim_v3/seismic/tools/wphase_runner.py` | ga-wphase: `wphase.runwphase`, `wphase.psi.model.Event` (GPL-2.0-or-later); ObsPy (LGPL-3.0) | a separate process: `wphase.run_job` starts `python -I wphase_runner.py job.json` with the interpreter of ga-wphase's own installation; input and output are files (miniSEED, StationXML, JSON) | yes (`src/tsunamisim_v3` is in the wheel since 1a258faa) |
+| `scripts/v3_seis_rt_pyrocko.py` | Pyrocko `gf`, `moment_tensor` (GPL-3.0-or-later) | by hand, with the Python of a Pyrocko installation; round-trip records only | no |
+| `scripts/v3_seis_npy2store.py` | Pyrocko `gf`, `fomosto.qssp`, `guts` (GPL-3.0-or-later) | by hand, as above; rebuilds a store from exported arrays | no |
+| `scripts/v3_seis_engine_check.py` (the likelihood's) | Pyrocko `gf`, `orthodrome`, `moment_tensor` | by hand, as above; checks the generator against Pyrocko | no |
+| `scripts/v3_seis_ptimes.py` (the likelihood's) | Pyrocko `gf`; starts `fomosto ttt` as a process | by hand, as above; the store's first-P table | no |
+
+No other file imports them, and the package itself (`wphase.py` and the rest) talks to ga-wphase only through the
+runner's process and files. Mineos and QSSP are run only as programs, by hand or by `fomosto`, to build data.
+
+What the GNU project says (its GPL FAQ, a copy read 2026-12-22, and its licence list, read 2026-12-26):
+
+- #IfLibraryIsGPL: "If a library is released under the GPL (not the LGPL), does that mean that any software which
+  uses it has to be under the GPL or a GPL-compatible license? Yes, because the program actually links to the
+  library. As such, the terms of the GPL apply to the entire combination. The software modules that link with the
+  library may be under various GPL compatible licenses, but the work as a whole must be licensed under the GPL."
+- #MereAggregation: "If modules are designed to run linked together in a shared address space, that almost surely
+  means combining them into one program. By contrast, pipes, sockets and command-line arguments are communication
+  mechanisms normally used between two separate programs."
+- Licence list, Apache 2.0: "This is a free software license, compatible with version 3 of the GNU GPL. Please note
+  that this license is not compatible with GPL version 2".
+- FAQ, compatibility: "if code is released under GPL “version 2 or later,” that is compatible with GPLv3 because
+  GPLv3 is one of the options it permits."
+
+Our reading (not legal advice): the runner and the four scripts each form one program with the GPL code they import,
+at run time. Each such program may be distributed only under the GPL; its own Apache-2.0 part is allowed in it
+because Apache-2.0 is compatible with GPL-3, and ga-wphase (2-or-later) and Pyrocko (3-or-later) both allow GPL-3.
+GPL-2-only code would not allow it; none is imported. The rest of the package is a separate program from ga-wphase
+(process and files). This repository distributes none of the GPL programs. Options and a recommendation are in
+decision T15.
+
+**ObsPy is declared** as the package's `seismic` extra (`pyproject.toml`: `obspy>=1.5.2,<1.6`, 2026-12-26): the
+arrivals tool, the W-phase job writer and the noise downloader import it when called, and say which extra to install
+when it is missing (`tools.require_obspy`). ga-wphase, Mineos and Pyrocko are not dependencies: they are separate
+programs in their own installations. The wheel includes `tsunamisim_v3` (since 1a258faa), so ObsPy is needed there
+only for these tools.
+
+**ga-wphase's licence (2026-12-26).** The pinned commit carries three statements:
+
+- `README.md`, section "License" (present since the public history's first commit, 13a5abf, 2020-12-18):
+  "Copyright (C) 2021 Geoscience Australia. This program is free software; you can redistribute it and/or modify it
+  under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2
+  of the License, or (at your option) any later version."
+- `LICENSE`: the verbatim text of the GNU General Public License, Version 2, June 1991 (no appendix, no program
+  name).
+- `pyproject.toml`, line 26: `license = {text = "MIT"}`, added in a5a78e7 (2024-12-06, "Modernize metadata + build
+  system"), which replaced `setup.py`; that file had no licence field. No MIT licence text or MIT permission notice
+  exists anywhere in the repository.
+
+Also: `wphase/psi/libtau.txt`, "The code in libtau.f was previously included in obspy, licensed under the LGPL";
+and the README's to-do list, "Look into replacing the libtau fortran code with obspy's travel time model ... I think
+this would allows us to relicense under the more permissive Apache license (GA's preference)."
+
+**Which governs: GPL-2.0-or-later.** The README's notice is the only licence grant (a copyright holder, the terms, the
+version), and `LICENSE` is the text it refers to. The MIT field is a package-metadata label: it carries no MIT text or
+notice, so MIT's own condition (keep the copyright and permission notice) could not even be met. It came with a
+build-system change, not a relicensing. The authors' to-do list says the code could be relicensed only after libtau
+is replaced, which has not happened. Where two statements disagree, the more restrictive is the safe reading anyway.
+The desk's use satisfies either: ga-wphase runs unmodified, as a separate program in its own installation, and this
+repository does not distribute it. This is our reading, not legal advice; the mismatch is for Geoscience Australia to
+fix in its metadata.
 
 ## 7. Box-hours
 
@@ -662,7 +847,10 @@ Phase 2, 2026-12-25 and 26:
 | season-8 | 12-25 00:51–05:53; 12-26 02:38–03:42 | 5.03 + 1.07 | 22 + 4 real days of the full build, the k06 round trip, the P-window store check (section 3.1) |
 | season-9 | 12-25 00:51–05:53; 12-26 02:38–03:42 | 5.03 + 1.07 | 23 + 4 real days of the full build, the k05 round trip (run twice) |
 
-Phase 1 took 9.2 box-hours and phase 2 took 12.2 (cap 110), 21.4 in all. The station rule and the tool-error fit ran
+Phase 3, 2026-12-26 (cap 10): season-8 19:19–20:17 (0.95 h): the T13 runs `f1`, `f2_window` and `f0_lead10`, their
+diagnostics (section 3.2) and the real-earthquake Mwp (section 3.3). season-9 was not started.
+
+Phase 1 took 9.2 box-hours, phase 2 12.2 (cap 110) and phase 3 0.95 (cap 10), 22.4 in all. The station rule and the tool-error fit ran
 on the workstation. Uploads went to the bucket as presigned PUTs from the boxes and copies from the workstation;
 nothing was deleted there. Both boxes were stopped at the end of each session (confirmed stopped).
 
@@ -670,26 +858,26 @@ nothing was deleted there. Both boxes were stopped at the end of each session (c
 
 1. **EarthScope limits the download to about 55 GB per box per day** (section 5.7): 429 with a Retry-After to
    00:00 UTC, after shorter 429s each hour from the second hour on. The 292 anchor days not held need about
-   715–730 GB from EarthScope (decision T10). The limit looks like one per address, so the likelihood stream's
+   715–730 GB from EarthScope (decision T10 B: not fetched for V3). The limit looks like one per address, so the likelihood stream's
    event downloads from the same boxes share it. EarthScope's SeedLink server also refused connections from season-9
    after its first large stream negotiation (TCP time-outs for at least 20 minutes, 2026-12-24); a repeat survey
    should ask fewer streams per connection or agree it with EarthScope.
 2. **Archive availability is not real-time availability:** the archive holds data backfilled after outages, so the
    gaps understate what a desk saw live (decision T7 B is the only measure of it here).
 3. **ga-wphase's licence metadata** (GPL-2 text, MIT in `pyproject.toml`) is unchanged; to raise with its authors.
-4. **ObsPy is not a declared dependency** of the package; the tools that need it (arrivals, the W-phase job writer,
-   the downloader) import it lazily and their tests skip without it. An optional dependency group is a one-line
-   change to `pyproject.toml`, left to whoever owns it.
+   Which governs is settled in section 6 (GPL-2.0-or-later).
+4. **ObsPy** is now the package's `seismic` extra (section 6); closed.
 5. **AU's archive at EarthScope is incomplete, and Geoscience Australia offers no public archive service**
    (section 5.9). AU has no data at EarthScope on 24 % of its station-days over the 73 days (26–36 % a year to 2022,
    9–13 % in 2023–2025). Some stations (BN2S, GLAD, CORO) reach GA's live feed but not EarthScope's archive. The
    station rule keeps such stations out of the fixed set (decision T8 B), but an AU station in the set still loses
    the days EarthScope lacks. Dead epochs elsewhere (C1.AY01, AK.BAGL: data in 2016, none from 2018, epochs still
    open) stay as they are, because a desk reading the same metadata would find them silent too.
-6. **The P-window store's pre-P numerical content** (section 3.1): store.py's window keeps it from P − 40 s to P, and
-   on large regional records it makes picks up to 40 s early (decision T11).
-7. **The picker's threshold of 4 fires on real noise** in 30–33 % of 60 s windows (decision T12).
-8. **Mwp reads 0.2–0.3 high after the Whitmore correction** on the store's point sources (decision T13).
+6. **The P-window store's pre-P numerical content** (section 3.1): closed by C9 B (a 2 s lead and 2 s taper); early
+   picks on the world's records are 1.5 % (section 3.2).
+7. **The picker's threshold of 4 fires on real noise** in 30–33 % of 60 s windows: closed by `v3pick-2` (threshold 6).
+8. **Mwp on the world's records reads 0.1–0.2 lower than a real desk's at Mw 7.5–8.4** and about 0.1 lower at
+   Mw ≥ 8.4 (sections 3.2, 3.3). Disclosed, not tuned.
 9. **The boxes' unattended upgrades restart running services** (needrestart), which kills transient systemd units;
    the apt timers were stopped at run time only, so they come back at the next boot. Disabling the automatic restart
    in the box image is for whoever owns the boxes.
@@ -697,12 +885,19 @@ nothing was deleted there. Both boxes were stopped at the end of each session (c
     tolerance tighter than 100 ppm would resample such channels at their record rate instead.
 11. **The station set rests on the 73 days held** (section 5.8); adding days may change it (a new version of the set,
     not an edit).
+12. **W-phase Mww reads low on the largest ruptures** (−0.2 to −0.33 at Mw ≥ 8.7, section 3.2); about half of the
+    overall −0.15 is the dip–moment trade-off. The rest is not explained.
+13. **The generator must release the P band continuously** from the origin (or earlier): Mwp needs the 360 s before
+    P, and with the band blank outside its window Mwp fails at every station (section 3.2, `f2_window`).
 
 ## 9. Decisions for the maintainer
 
 Decided on 2026-12-24 (PLAN.md, "Decided 2026-12-24"): T1–T9 as recommended (T3 B, the others A). T2 A ended at T2 B
 (section 5.7). T8 A could not be done from public services (section 5.9), so its fallback B applies through the
-station rule. T10–T14 below are open.
+station rule. Decided on 2026-12-26 (PLAN.md at e9f78d7a): T10 B (V3 ships on the 73 days held; the other 292 go to
+V3.1, so no more downloads), T12 A (`v3pick-2`), T13 A (section 3.2), T14 B. T11 is settled by the likelihood's C9 B
+(a 2 s lead before P with a 2 s taper in both bands, `seis-pwindow-3`), not by its options below. T15 A (maintainer, 2026-12-26):
+the five files stay Apache-2.0, with a note in each and in `NOTICE`.
 
 T1. **CN (Canadian National Seismograph Network).** Its DOI record says CC BY 4.0; NRCan's own distribution policy and
 End-User Agreement forbid redistribution without written consent. (A) Leave CN out until Earthquakes Canada confirms
@@ -733,7 +928,8 @@ T5. **Apache-2.0 files that import GPL programs** (`wphase_runner.py` imports ga
 `v3_seis_rt_pyrocko.py` imports Pyrocko, GPL-3). (A) Keep them Apache-2.0 in the repository, run only as separate
 programs, with a note in the licence file that the combination at run time is GPL-3 (Apache-2.0 is GPL-3-compatible);
 (B) license these two files GPL-3-or-later and mark them so; (C) move them to a separate tools repository.
-*Recommend A*.
+*Recommend A*. Decided A on 2026-12-24; raised again as T15, now that the runner ships in the wheel and three more
+scripts import Pyrocko.
 
 T6. **ga-wphase's centroid grid never contains the hypocentre** (section 4.1: a 26–31 km floor on the centroid error).
 (A) Keep ga-wphase as Geoscience Australia runs it, and report the asymmetry to its authors; (B) patch the grid in the
@@ -791,3 +987,118 @@ saturate, which the world's longer ruptures should change.
 T14. **AU from Geoscience Australia** (section 5.9). (A) Ask GA (the maintainer, not an agent) for access to its
 archive, or for when its public FDSN service opens; (B) keep the station rule's availability floor, which leaves out
 AU stations EarthScope misses on too many days (current); (C) drop AU. *Recommend B now and A in parallel*.
+
+T15. **Apache-2.0 files that import GPL programs** (section 6: the facts, the files and what the GNU project says).
+The release review found `wphase_runner.py` (imports ga-wphase, GPL-2.0-or-later; shipped in the wheel) and
+`v3_seis_rt_pyrocko.py` (imports Pyrocko, GPL-3.0-or-later) marked Apache-2.0; three more scripts import Pyrocko
+(`v3_seis_npy2store.py`, and the likelihood's `v3_seis_engine_check.py` and `v3_seis_ptimes.py`). (A) Keep all five
+Apache-2.0 and say so in each file and in `NOTICE`: "imports X (licence); run only with X's own installation; the
+program it forms with X is under GPL-3.0" (Apache-2.0 is GPL-3-compatible and both GPL programs allow GPL-3), and
+correct `NOTICE`'s "Pyrocko ... GPL-3.0" to GPL-3.0-or-later; (B) license the five files GPL-3.0-or-later with SPDX
+lines, making the wheel "Apache-2.0 AND GPL-3.0-or-later" because the runner is in it; (C) as B, but move the runner
+out of the wheel (to `scripts/`, given to `run_job` by path), so the wheel stays Apache-2.0 only; (D) move the five
+files to a separate GPL repository. *Recommend A*: by the GNU project's own compatibility rules nothing in it
+conflicts, the wheel keeps one licence, and the notes tell a reader exactly what runs with what. If the maintainer
+prefers no Apache-2.0 file that imports GPL code at all, C is the smallest change that does it.
+
+## 10. The tools as the agent sees them (audit, 2026-12-26)
+
+Checked: the tool modules' docstrings and messages (`seismic/tools/`), what each tool returns, and how the records
+they read are made (`v3_seis_lik_bench.py`, the generator as built; the season generator does not exist yet). Asked:
+do they mention the W band's 10 mHz low-pass, describe the data as the desk would see it, avoid wording about
+simulations, benchmarks or oracles, and leak nothing of the truth through errors, station choice or timing?
+
+**Fixed in the tools:**
+
+1. No docstring described the bands or the W band's 10 mHz low-pass. Now `tools/__init__.py`, `wphase.py`,
+   `picker.py` and `mwp.py` say what each band carries, and `wphase.py` that ga-wphase's own passband reaches the
+   low-pass's roll-off only below about Mw 7 (4–10 mHz at Mw 6.5).
+2. "Virtual time" (`tools/__init__.py`, `picker.py`) is now "the time of the call", and "real P-band noise"
+   (`picker.py`) is now "background noise".
+3. The W-phase job's StationXML named the environment ("TsunamiSimEnv"); it now names the tool.
+4. A failed W-phase run returned the runner's stderr with the job's directory and the Green's-function path, which
+   would show whatever the environment names them after (a season, an episode). `run_job` now replaces both with
+   placeholders in everything it returns (test `test_wphase_errors_hide_local_paths`).
+5. A missing ObsPy now says which extra to install (without naming the package).
+
+**Fixed after the release review (2026-12-26):**
+
+6. **Design notes, decisions and "simulation" wording.** The tool modules cited this document and the decisions
+   (T12, S3) in their docstrings; all such references are gone from every file under `seismic/tools/`. The bands'
+   text follows the release checklist: "the long-period channel; use it below 10 mHz only" (no longer "the
+   earthquake's signal ... above 10 mHz the station's recorded noise", which says the signal was added) and
+   "Amplitudes and times at single stations are often off by tens of percent and some seconds". `wphase.py` no longer
+   says "agent"; the missing-ObsPy message no longer names the package. "Virtual time" had already gone (item 2).
+   `tools.TOOL_DESCRIPTIONS` holds the text to show for each tool (below). Test
+   `test_tool_texts_name_no_design_notes_simulation_or_test` reads every tool module's whole source and the
+   descriptions and fails on any of: docs/, .md, seismic_tools, design note, decision, virtual, simulat, synthetic,
+   oracle, benchmark, episode, season, generator, store, gate, scor, truth, hidden, stand-in, made-up, world, agent,
+   exercise, likelihood, tsunamisim (outside import lines), and the whole words test, row and reference.
+7. **W-phase processing time.** `wphase.processing_time_s(session_key, call_index)` gives the desk time the n-th
+   W-phase run of a session takes: a draw from the measured run time of this runner, as quantiles
+   (`RUN_TIME_QUANTILES_S`, 5.4–16.4 s, median 11.5 s; 192 runs of `f1`, section 3.2, 4 ga-wphase workers each, 8 at a
+   time on 64 cores, from the runner's first imports to its result; writing the job's files is not included), by
+   HMAC-SHA256 of the call index under the session's key, in 0.1 s steps. It depends on nothing else: not the data,
+   the stations, the release time or the source. The measured times do depend on the data (correlation 0.93 with
+   the number of channels used; median 9.8 s with data to 1,200 s, 13.2 s to 7,200 s), so a version that scaled with
+   the channel count, which the result reports anyway, would be closer to a real program; it was left out so that the
+   time carries nothing at all. The basis is this box's measurement; how long an operational centre's W-phase run
+   takes was not measured or sourced, so the range is an assumption for any other machine. The key must be private
+   to the session (16 bytes or more, never published, e.g. derived from the season's private seed): with a guessable
+   key an agent could match the times against candidate episodes. Test
+   `test_wphase_processing_time_varies_deterministically_and_only_with_key_and_call`. The session (the integration
+   stream) must charge this time instead of a constant.
+8. **`predicted_arrivals` refuses without the caller's hypocentre** (`arrivals.py`, `v3arr-3`). `predicted_arrivals`
+   has no defaults and checks lat, lon and depth_km (each given, a finite number, in range) before anything else;
+   `arrivals.call(args, station_coords)` is the tool as called with the agent's JSON (`lat`, `lon`, `depth_km`,
+   `stations`) and refuses a missing, null, non-numeric or out-of-range value, an empty station list or a station not
+   on the list. There is no other source for the hypocentre in the module. Tests
+   `test_predicted_arrivals_refuses_without_the_callers_hypocentre` and
+   `test_predicted_arrivals_call_uses_the_given_hypocentre`. The stand-in replay's call with stations only
+   (`tests/fixtures/v3_seismic_toy.py`) is a typed-in log entry, not a call of this function; the integration stream
+   fixes it and checks the same rule at the session level.
+
+**Found outside the tools (for the generator's and the environment's owners):**
+
+- **The P band shows the origin time to the sample** (as the bench builds it). Each P-band channel releases the
+  real hour before the origin, then nothing until its window opens (the zone's earliest first P at that station
+  minus 60 s), so every station's P band stops at the same instant: the origin. Fix in the generator: release the
+  P band continuously from the origin, with the noise model's run filling the time before the window. Those samples
+  carry no signal, so the likelihood does not change.
+- **The noise character changes at the origin.** After the origin both bands' noise is the AR model's Gaussian draw
+  (decision L1 A), so the real record's transients stop on every station at once. A detector of non-Gaussian
+  features might place the origin time before the first arrival; not measured.
+- **The released station set names the zone before the first arrival.** A station is used for a zone only if every
+  unit source of the zone is within 5–90°, and the hour before the origin is released for those stations, so the
+  set of stations with data identifies the zone at the start. Harmless only if the episode states its zone anyway.
+- **The tools' docstrings pointed at the design notes**; fixed (item 6). The module docstrings now carry no such
+  reference, but the session should still show `TOOL_DESCRIPTIONS`, not the docstrings.
+- **Units:** the tools are documented for the desk's data, counts with each channel's response; the bench writes
+  ground displacement in metres. The season generator should release counts (the T13 check, section 3.2, does).
+- **Latency** in the bench is uniform 5–30 s per network, not the measured model (`realnoise.draw_stream_latency`):
+  a realism gap, not a leak.
+- No row dependence was found in the station set (fixed by the rule of section 5.8, then the zone's range), in the
+  P band's windows (zone and station only) or in the tools' outputs (functions of the released data and the caller's
+  hypocentre). The W-phase tool's run time is now a function of the session's key and the call index only (item 7).
+
+**Text for the agent (tool descriptions)**, as in `tools.TOOL_DESCRIPTIONS` (the source of truth; this copy is for
+reading):
+
+> **predicted_arrivals(lat, lon, depth_km, stations)**: first-arrival times (seconds after the origin) of P, p, pP,
+> sP, PcP, PP, S, s, ScS and SS from your hypocentre to each station, with distance and azimuths, on the iasp91 Earth
+> model. lat, lon and depth_km are required. Amplitudes and times at single stations are often off by tens of percent
+> and some seconds.
+>
+> **pick_p(trace, search, threshold=6)**: the first P onset in a search window on a P-band vertical (5 samples/s): an
+> STA/LTA trigger (2 s / 60 s, 0.5-2 Hz) refined by an AIC onset, with its SNR. It reads only released samples, so a
+> pick does not change as more data arrive. Lower thresholds pick weaker arrivals and trigger on noise more often (at
+> 4, in about a third of 60 s windows of background noise).
+>
+> **mwp(stations, picks)**: Mwp (Tsuboi et al. 1995) as PTWC computes it: the P-band velocity (counts divided by the
+> channel's sensitivity), double-integrated from the P onset to S or P + 120 s, per station with SNR above 5, the
+> network mean and the Whitmore et al. (2002) correction.
+>
+> **wphase(stations, hypocentre)**: Geoscience Australia's W-phase inversion (ga-wphase) on the W band's verticals (1
+> sample/s): Mww, the moment tensor, the centroid and the channels used. Use the long-period channel below 10 mHz
+> only. ga-wphase chooses its passband from a preliminary magnitude (1-5 mHz at Mw 8 and above). A run takes some
+> seconds of desk time.

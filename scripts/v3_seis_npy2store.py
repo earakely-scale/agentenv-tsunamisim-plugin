@@ -13,6 +13,10 @@ A separate program, run with the Python of a Pyrocko installation (GPL-3), like 
 usage: python v3_seis_npy2store.py META_DIR NPY_DIR STORE_DIR
   META_DIR  the build's store directory without traces (config, extra/qssp, phases/)
   NPY_DIR   gf_dDDDkm.npy and gf_dDDDkm.json for every depth of the config
+
+Licence: this file is Apache-2.0, like the rest of this repository. It imports Pyrocko (GPL-3.0-or-later), which is not
+included here: install it separately, under its own licence. The program the two form
+together is under GPL-3.0. See NOTICE.
 """
 
 import hashlib

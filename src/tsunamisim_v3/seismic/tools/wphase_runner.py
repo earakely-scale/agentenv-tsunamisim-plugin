@@ -4,6 +4,10 @@ A separate program, started by ``wphase.run_job`` with the interpreter of a ga-w
 82d01638); it is the only file here that imports ga-wphase. Reads job.json (written by ``wphase.make_job``),
 calls ``wphase.runwphase`` with local miniSEED and StationXML (no FDSN client, no network), and writes ga-wphase's
 own JSON result (less its wall-clock CreationTime) to JOB/result.json. Plots and maps are off.
+
+Licence: this file is Apache-2.0, like the rest of this repository. It imports ga-wphase (GPL-2.0-or-later), which is not
+included here: install it separately, under its own licence. The program the two form
+together is under GPL-3.0. See NOTICE.
 """
 
 import json

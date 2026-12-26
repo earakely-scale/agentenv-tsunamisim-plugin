@@ -17,6 +17,10 @@ dependencies = [
 [project.optional-dependencies]
 agentenv = ["agentenv-framework>=0.9.1706", "agentenv-framework-protocol>=0.1.359", "fastmcp==3.4.8", "pydantic>=2.13,<2.14"]
 dev = ["pytest>=8", "ruff>=0.6", "openai>=2.0", "hypothesis>=6.100"]
+# The seismic desk's tools that read or write seismological formats (TauP arrivals on iasp91, miniSEED and
+# StationXML for the W-phase tool, the noise downloader). ObsPy is LGPL-3, used as a library; ga-wphase and Mineos
+# (GPL) are separate programs in their own installations, not dependencies (docs/v3/seismic_tools.md, 6).
+seismic = ["obspy>=1.5.2,<1.6"]
 
 [project.urls]
 Source = "https://github.com/earakely-scale/agentenv-tsunamisim-plugin"

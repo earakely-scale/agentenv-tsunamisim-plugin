@@ -1,7 +1,7 @@
-"""The W-phase tool: Geoscience Australia's ga-wphase run as a separate program (docs/v3/seismic_tools.md, 4).
+"""The W-phase tool: Geoscience Australia's ga-wphase run as a separate program.
 
-ga-wphase (GPL-2-or-later by its LICENSE and README; its pyproject.toml says MIT, a conflict noted in
-docs/v3/seismic.md) is never imported here. This module writes the released records (miniSEED) and their station
+ga-wphase (GPL-2.0-or-later: its README's licence notice and LICENSE text govern; the "MIT" in its pyproject.toml
+is a metadata label without an MIT text or notice) is never imported here. This module writes the released records (miniSEED) and their station
 metadata (StationXML) to a job directory with ObsPy, then starts ``wphase_runner.py`` with the interpreter of a
 separate ga-wphase installation (``python -I``), which calls ga-wphase's ``runwphase`` offline (no FDSN client: the
 waveforms and inventory are files) on a Green's-function database built with Mineos on PREM with its ocean layer.
@@ -11,6 +11,10 @@ A fixed function of the released data: records are cut at ``t_release`` (no samp
 the caller's choice, and every parameter is in ``job.json``. Outages (NaN) split a record into separate miniSEED
 traces; ga-wphase merges them (gaps filled by interpolation, its own rule). Floating-point records are written as
 FLOAT64 miniSEED, integer records as Steim-2.
+
+The input is the desk's W band (1 sample/s, counts with each channel's response), the long-period channel: use it
+below 10 mHz only. ga-wphase picks its own passband from its preliminary magnitude: 1-5 mHz (200-1,000 s) at Mw 8
+and above, up to 4-10 mHz (100-250 s) at Mw 6.5, whose upper corner reaches 10 mHz.
 
 Pinned: ga-wphase commit 82d01638 (version 0.3.14), ObsPy 1.5.2, numpy 1.26.4 in the runner's environment.
 """
@@ -24,6 +28,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+
+from . import require_obspy
 
 WPHASE_TOOL_VERSION = "v3wp-1"
 GA_WPHASE_COMMIT = "82d01638e197336fbfab8b4182ffbd015a419c85"
@@ -87,6 +93,7 @@ def _runs(x: np.ndarray) -> list[tuple[int, int]]:
 
 def write_inputs(records: list[Record], t_release: float, job_dir: Path) -> dict:
     """miniSEED and StationXML of the released records -> job_dir; returns the counts written."""
+    require_obspy()
     from obspy import Stream, Trace, UTCDateTime
     from obspy.core.inventory import Channel, Inventory, Network, PolesZerosResponseStage, Site, Station
     from obspy.core.inventory.response import InstrumentSensitivity
@@ -123,7 +130,7 @@ def write_inputs(records: list[Record], t_release: float, job_dir: Path) -> dict
                      elevation=rec.elevation, depth=0.0, azimuth=rec.azimuth, dip=rec.dip,
                      sample_rate=1.0 / rec.dt, response=resp)
         nets.setdefault(rec.net, {}).setdefault(rec.sta, []).append((rec, ch))
-    inv = Inventory(networks=[], source="TsunamiSimEnv")
+    inv = Inventory(networks=[], source="seismic desk W-phase tool")
     for net in sorted(nets):
         stations = []
         for sta in sorted(nets[net]):
@@ -142,7 +149,7 @@ def write_inputs(records: list[Record], t_release: float, job_dir: Path) -> dict
 def make_job(records: list[Record], hypocentre: dict, t_release: float, job_dir, gf_h5: str, *,
              n_workers: int = 8, **overrides) -> Path:
     """Write a job: the released records, their metadata and job.json. hypocentre: {latitude, longitude, depth (km),
-    time (epoch s)} (the caller's location, for instance the agent's own). Returns job.json's path."""
+    time (epoch s)}, the caller's own location. Returns job.json's path."""
     job_dir = Path(job_dir)
     counts = write_inputs(records, t_release, job_dir)
     params = dict(DEFAULTS)
@@ -161,9 +168,27 @@ def make_job(records: list[Record], hypocentre: dict, t_release: float, job_dir,
     return p
 
 
+def _scrub(obj, paths: dict[str, str]):
+    """Every string in obj with the job's local paths replaced by placeholders, so that an error or warning shows
+    nothing of where the job ran."""
+    if isinstance(obj, str):
+        for k, v in paths.items():
+            obj = obj.replace(k, v)
+        return obj
+    if isinstance(obj, list):
+        return [_scrub(x, paths) for x in obj]
+    if isinstance(obj, dict):
+        return {k: _scrub(v, paths) for k, v in obj.items()}
+    return obj
+
+
 def run_job(job_json, python: str, timeout_s: float = 900.0) -> dict:
-    """Run ga-wphase on a job in a separate process (``python -I wphase_runner.py job.json``); returns summarise()."""
+    """Run ga-wphase on a job in a separate process (``python -I wphase_runner.py job.json``); returns summarise().
+    The job's directory and Green's-function path appear as ``<job>`` and ``<greens-functions>`` in what it
+    returns (errors, warnings, the runner's stderr)."""
     job_json = Path(job_json).resolve()
+    gf = json.loads(job_json.read_text()).get("greens_functions", "")
+    paths = {k: v for k, v in ((str(gf), "<greens-functions>"), (str(job_json.parent), "<job>")) if k}
     env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(job_json.parent),
            "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "MPLBACKEND": "Agg"}
     cp = subprocess.run([python, "-I", str(RUNNER), str(job_json)], cwd=job_json.parent, env=env,
@@ -171,8 +196,42 @@ def run_job(job_json, python: str, timeout_s: float = 900.0) -> dict:
     (job_json.parent / "runner.log").write_text(cp.stdout + "\n--- stderr ---\n" + cp.stderr)
     res = job_json.parent / "result.json"
     if cp.returncode != 0 or not res.exists():
-        return {"ok": False, "error": f"runner exit {cp.returncode}", "stderr_tail": cp.stderr[-2000:]}
-    return summarise(json.loads(res.read_text()))
+        return _scrub({"ok": False, "error": f"runner exit {cp.returncode}", "stderr_tail": cp.stderr[-2000:]}, paths)
+    return _scrub(summarise(json.loads(res.read_text())), paths)
+
+
+# How long one run takes, as quantiles (0, 5, ..., 100 %) of ga-wphase's own run time, from the runner's first imports
+# to its result, measured on 192 runs of this runner (4 ga-wphase workers each, 8 runs at a time on 64 cores; 85
+# stations given, 15-81 channels used; data to 1,200 s or 7,200 s after the origin). Writing the job's files is not
+# included.
+RUN_TIME_QUANTILES_S = (5.42, 7.61, 8.29, 8.88, 9.22, 9.74, 10.13, 10.6, 10.9, 11.11, 11.47, 11.77, 12.21, 12.58,
+                        12.86, 13.19, 13.52, 13.84, 14.15, 14.54, 16.36)
+RUN_TIME_VERSION = "v3wp-time-1"
+
+
+def processing_time_s(session_key: bytes | str, call_index: int) -> float:
+    """Seconds of desk time that the ``call_index``-th W-phase run of a session takes: a draw from
+    RUN_TIME_QUANTILES_S (linear between quantiles, 0.1 s steps) by HMAC-SHA256 of the call index under
+    ``session_key``.
+
+    A fixed function of the key and the index only: the same session and call give the same time on every replay,
+    and nothing about the data, the stations or the source enters it. The key must be private to the session (at
+    least 16 bytes, never published): with a key that could be guessed from published data, the times of a session
+    could be matched against candidate keys."""
+    import hashlib
+    import hmac
+
+    key = session_key.encode() if isinstance(session_key, str) else bytes(session_key)
+    if len(key) < 16:
+        raise ValueError("session_key must be at least 16 bytes")
+    if isinstance(call_index, bool) or not isinstance(call_index, int) or call_index < 0:
+        raise ValueError("call_index must be a non-negative integer")
+    msg = f"{RUN_TIME_VERSION}|wphase|{call_index}".encode()
+    u = int.from_bytes(hmac.new(key, msg, hashlib.sha256).digest()[:8], "big") / 2.0 ** 64
+    q = RUN_TIME_QUANTILES_S
+    x = u * (len(q) - 1)
+    i = min(int(x), len(q) - 2)
+    return round(q[i] + (q[i + 1] - q[i]) * (x - i), 1)
 
 
 def mw_from_tensor(m: list[float]) -> float:
@@ -183,7 +242,7 @@ def mw_from_tensor(m: list[float]) -> float:
 
 
 def summarise(result: dict) -> dict:
-    """The agent-facing summary of ga-wphase's JSON result."""
+    """The summary of ga-wphase's JSON result returned to the caller."""
     out: dict = {"ok": result.get("Error") is None and result.get("MomentTensor") is not None,
                  "error": result.get("Error"), "warnings": list(result.get("Warnings") or [])}
     ol1 = result.get("OL1")
