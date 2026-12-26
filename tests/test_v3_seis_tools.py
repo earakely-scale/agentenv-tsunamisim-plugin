@@ -648,3 +648,16 @@ def test_tools_world_counts_through_a_response():
     c = tw.to_counts(x, dt, ep)
     mid = slice(8000, 16000)
     assert abs(np.sqrt(2) * c[mid].std() / (2.0e9 * 2 * np.pi * f * amp) - 1.0) < 0.02
+
+
+def test_tools_world_tensor_helpers():
+    """The world-records report's tensor helpers: NED to ga-wphase's (r, t, p) order keeps the scalar moment, and the
+    best double couple's dips come back for thrust, normal, strike-slip and oblique sources."""
+    from tsunamisim_v3.seismic import store as S
+
+    tw = _script("v3_seis_tools_world")
+    for strike, dip, rake, want in ((30, 12, 90, (12.0, 78.0)), (45, 45, -90, (45.0, 45.0)), (10, 90, 0, (90.0, 90.0)),
+                                    (200, 20, 90, (20.0, 70.0))):
+        mt = tw._use(S.fault_m6(strike, dip, rake, 1e20))
+        assert abs(tw.WP.mw_from_tensor(mt) - (20.0 - 9.1) / 1.5) < 1e-9
+        assert np.allclose(tw._dips(mt), want, atol=1e-6)
