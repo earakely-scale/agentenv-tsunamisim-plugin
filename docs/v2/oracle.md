@@ -3664,6 +3664,112 @@ jobs, play). The rebuild goes on only while the running total stays below the ca
 the cap would be crossed. From the release's figures, labels alone are about 15 box-hours per 1,000 episodes,
 which already puts the full rebuild near the cap.
 
+### Pilot results (2026-12-25/26, measured)
+
+**Setup.** `m2r3` episodes 0–499 were rebuilt from `m2r2`'s inputs with a fresh seed (`rebuild`,
+`V2_SKIP_ORACLE=1`: 257 s on 48 workers) and labelled on four boxes (125 episodes each, 44 workers). P1 (the
+false-signal harness on the twins) and P2 (merge, SBC, play, report) were still running when this was written; their
+results are added below when they are in.
+No-wave twins of episodes 0–99 were exported three ways: model noise on the zone gauges (the harness's records),
+model noise on all gauges, and real noise on all gauges (the realism reference). The zone-gauge twins are byte-identical
+to the same gauges in the all-gauge model export (4,225 of 4,225 files).
+
+**P3, exactness in the season itself: passes.** Each of episodes 0–99 was rebuilt into a scratch directory with
+the season's own configuration, and each continued gauge's draw was captured:
+- the event files, the noise file and the manifest row are byte-identical to the season's (100 of 100);
+- 5,777 continued gauges and 7,014,470 kept innovations: the oracle's innovation, read from the season's file with
+  the stored model, equals the generator's drawn residual to at most 2.8·10⁻¹⁴ m;
+- no kept innovation reads an unwritten sample. A first count flagged 146 reads on two gauges (episode 34
+  `ioc:marsh`, episode 69 `ioc:lifo`). Both fits have φ = (0, 0), so those lags have coefficient 0 and are not read.
+  The check now counts only lags with a nonzero coefficient, and both episodes, re-run, show none;
+- the stored fit equals a refit on the box: |Δφ| = 0, relative |Δσ| = 0, |Δmean| = 0, no mixture class changed.
+
+**Realism: the drawn noise is visibly unlike the real noise.** Measured on the 100 twins, 5,777 continued records
+(all gauges), model twin against real twin. Numbers are medians of per-record ratios, model over real, with the
+quartiles in brackets.
+
+| Measure | Model / real |
+|---|---|
+| rms of the residual's departure from its pre-origin-hour level, 0–1 h | 1.42 |
+| same, 1–3 h | 1.23 |
+| same, 3–6 h / 6–12 h / 12–24 h | 1.00 / 1.00 / 0.96 |
+| same, 24–36 h | 0.84 |
+| band power, periods 2–10 min (1-min records, 0–24 h, n = 4,459) | 1.81 [1.16, 3.31] |
+| band power, 10–60 min | 2.32 [1.19, 5.41] |
+| band power, 60–180 min | 8.91 [2.36, 31.3] |
+| band power, 180–720 min | 1.68 [0.67, 5.00] |
+
+- **Outliers.** The share of innovations beyond 5 and 10 core sd is close: 0.68 % and 0.19 % drawn against 0.77 %
+  and 0.20 % real. Their effect is not. In the real records most outliers are isolated spikes that return to the
+  level. The mixture's wide components (λ = 200, 500, 2,000) are innovations, so a drawn one moves the AR(2) level,
+  and near the unit root the move persists, amplified up to 1/(1 − φ₁ − φ₂).
+- **Excursions on the zone gauges in the first 24 h** (4,193 records), from the model's mean:
+
+  | Excursion | Records, model | Records, real | Episodes with any, model | Episodes with any, real |
+  |---|---|---|---|---|
+  | > 0.5 m | 622 | 135 | 100 of 100 | 74 of 100 |
+  | > 1 m | 432 | 87 | 99 | 63 |
+  | > 5 m | 166 | 21 | 81 | 20 |
+
+  The records beyond 1 m had a median largest drawn innovation of 340 σ and a median φ₁ + φ₂ of 0.96. By mixture
+  class (records, model beyond 1 m, real beyond 1 m): class 0 3,075 / 117 / 22; class 1 586 / 54 / 7; class 2
+  392 / 125 / 18; class 3 140 / 136 / 40. Over all gauges and 0–36 h, the largest excursions were 103 m
+  (`ioc:bitu`; real 1.8 m), 78 m (`ioc:acaj`, three episodes) and 59 m (`ioc:xmas`, φ₁ + φ₂ = 0.54, σ = 1.6 cm;
+  real 0.15 m).
+- **Without the wide draws the spectrum is still off.** On the 3,785 one-minute records with no drawn innovation
+  beyond 25 σ, the band-power ratios are 1.64, 2.04, 7.16 and 1.39 for the four bands above, and the 0–24 h rms
+  ratio is 0.74. So AR(2) noise is about 1.6–2 times louder than the real noise in the tsunami band (2–60 min), about
+  7 times at 1–3 h, and quieter at periods beyond 12 h.
+
+**Near-unit-root fits (census of the 5,777 records).** φ₁ + φ₂ > 0.99 in 1,348 records, and the smallest AR root
+is within 0.001 of the unit circle in 111. The 0.1 % quantile of the smallest root is 1.00005, and the largest
+φ₁ + φ₂ is 0.99998. Two records fit φ = (0, 0). Nothing is clipped or dropped. Every record is drawn from its fit,
+which is what keeps the oracle exact. What the draws look like is in the excursion table above.
+
+**Other post-origin laws, measured the same way (for the maintainer's choice, not part of any gate).** On the same
+twins, each continued gauge was redrawn from variants of its stored model. Any of these, used by both the generator
+and the oracle, keeps the oracle exact.
+- `v08`: the stored model, redrawn. It reproduces the season's twins.
+- `cap25`: only the mixture components with λ ≤ 25, weights renormalised.
+- `gauss`: Gaussian innovations with the fit's core σ.
+
+Excursions are counted on the zone gauges over 0–24 h (4,193 records). Band ratios are the range of four 25-episode
+medians (4,459 one-minute records).
+
+| Law | > 0.5 m | > 1 m | > 5 m | Largest | 2–10 min | 10–60 min | 60–180 min | 180–720 min |
+|---|---|---|---|---|---|---|---|---|
+| real | 135 | 87 | 21 | | 1 | 1 | 1 | 1 |
+| `v08` | 602 | 416 | 174 | 116 m | 1.77–1.87 | 2.23–2.47 | 8.6–9.4 | 1.63–1.78 |
+| `cap25` | 174 | 44 | 2 | 7.6 m | 1.63–1.77 | 2.01–2.14 | 6.7–7.5 | 1.42–1.62 |
+| `gauss` | 27 | 10 | 0 | 4.3 m | 1.00–1.06 | 1.16–1.35 | 3.6–4.4 | 0.79–0.95 |
+
+The Gaussian law with the core σ matches the real noise in the tsunami band best, and it removes the absurd
+excursions. It also has no spikes at all, where the real records have some. Capping the mixture removes the
+excursions but keeps the tsunami band about twice too loud.
+
+**Seeds and the earthquakes Tier 2 needs.** The coordinator confirmed fresh seeds for the rebuilt seasons
+(2026-12-26). Tier 2's wave runs need only each episode's earthquake. So once the pilot passes and the generator
+version is frozen, the five season directories and their seeds are created first. Then a seed-free list of each
+season's first 75 episodes (index, catalogue row, Mw, hypocentre) is written before any labelling. The lists are
+hidden truths of unreleased seasons: they stay on the box and under a private prefix of the transfer bucket, never
+in the repository or a log. The earthquake of an episode depends only on four things:
+- the season seed;
+- the catalogue (its size and row order);
+- `truth_rows`;
+- `draw()` with its stream constant.
+
+A change to the noise law, the oracle or the labelling does not move it. The final seasons are checked against the
+lists.
+
+**The pruning change, measured on released episodes.** Episodes 0–5 of the released `m2r2` (198,306 table cells
+each) were labelled twice: once by the release code (`470f34f6`) and once by 0.8.1.
+- The release code reproduces the released tables bit for bit (largest |Δp| = 0 on all six).
+- 0.8.1's tables equal them exactly in five episodes. In episode 1 the largest |Δp| is 5.9·10⁻³⁹ (a subnormal), with
+  no cell beyond 0.01, no Bayes level changed, and a largest change in Bayes expected cost of 2.3·10⁻³⁹.
+- Wall time is unchanged (2,731–7,114 s per episode, within ±3 % between the two codes).
+
+So the change removes the call dependence at no measurable cost to the released numbers.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
