@@ -3918,6 +3918,16 @@ simulation (in "The gate at 500 episodes per season" below) puts the chance that
 rule in one season at 37–58 %, so this failure says little about the oracle. It is reported because the pilot's
 written P2 uses that rule.
 
+**The P2 failure stays on record, and the build went ahead (the maintainer's decision, 2026-12-26).** The pilot
+failed its written P2 rule (every judged decile within ±0.03) at decile 0.8–0.9: gap +0.0363, cluster se 0.0206,
+1.8 se. The maintainer chose to build the five final seasons anyway, for two reasons:
+- the approved per-season rule, every judged decile within max(0.03, 4 × cluster se), passes at every decile;
+- a correct oracle fails the old rule in one season 37–58 % of the time, so the failure is weak evidence of a real
+  miscalibration, though it does not rule one out.
+
+No pilot episode was relabelled. Every final gate table reports decile 0.8–0.9 explicitly, per season and pooled,
+whatever it shows.
+
 **G1: ρ(R3) = 0.832 ± 0.039, passes.** Strata: 81 threat, 69 advisory and 50 null episodes.
 
 **G3: late p − hit at 0.3 m, 1,439 min, gauge zones = +0.033 ± 0.036, passes** (the v08 pilot: +0.083 ± 0.026). At
@@ -4146,7 +4156,8 @@ seasons; an error confined to one mid decile of one season will usually pass it.
 fails only if R3's headroom collapses to a quarter of what the pilot shows.
 
 These rules are fixed before any final season is labelled. They are not changed after a final season's results
-are seen.
+are seen. Because the pilot failed its written ±0.03 rule at decile 0.8–0.9 (above), every final gate table
+reports that decile explicitly, per season and pooled, whatever it shows.
 
 ## Choices made where the plan left room
 
