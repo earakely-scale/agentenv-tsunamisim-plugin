@@ -40,11 +40,11 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import hub_seasons as HSN
+import hub_seismic as SEIS
 import hub_space as HS
 
 from tsunamisim_core import data as D
 
-VIEWER = ROOT / "hub" / "v2" / "space"
 VIEWER_FILES = ("index.html", "style.css", "app.js")
 POST_STEP_S = 300
 POST_MIN = 0.05
@@ -72,7 +72,7 @@ def agent_view(root: Path, log: dict, origin: float) -> dict:
     s = Session(eid, root, dict(log.get("settings") or {}))
     # an anchored log (the AgentEnv server's, or run_episode --anchor-date) is replayed on its anchor
     pres = PRES.Presenter(s, ((log.get("harness") or {}).get("present") or {}).get("anchor_date"))
-    pages, n_calls, bad, first_bad = [], 0, 0, None
+    pages, n_calls, bad, first_bad, logged_only = [], 0, 0, None, 0
     for t in log.get("turns", []):
         if s.done:
             break
@@ -98,6 +98,13 @@ def agent_view(root: Path, log: dict, origin: float) -> dict:
             # a logged end_turn that ran is the agent's stand_by; one with an error is the agent writing the V1 name
             ran_ok = not (isinstance(c.get("output"), dict) and "error" in c["output"])
             shown = PRES.STAND_BY if c["name"] == "end_turn" and ran_ok else c["name"]
+            if c["name"] in SEIS.TOOLS and c["name"] not in PRES.NAMES:
+                # the session of this checkout has no seismic tools: show the log's own output (internal times)
+                logged_only += 1
+                res = json.dumps(c.get("output"), separators=(",", ":"), ensure_ascii=False)
+                page["requests"].append({"name": shown, "args": c.get("args"), "logged_only": True,
+                                         "result": res if len(res) <= RESULT_CHARS else res[:RESULT_CHARS] + " …"})
+                continue
             before = len(s.calls)
             out, _ran = pres.call(s, shown, c.get("args") or {})
             n_calls += 1
@@ -116,7 +123,7 @@ def agent_view(root: Path, log: dict, origin: float) -> dict:
             "present_record_in_log": logged is not None,
             "matches_log_present": None if logged is None else logged == rec,
             "offset_days": rec["offset_days"], "alarm_origin_utc": pres.text(pres.origin_iso),
-            "fidelity": {"calls": n_calls, "differ": bad, "first": first_bad},
+            "fidelity": {"calls": n_calls, "differ": bad, "first": first_bad, "logged_only": logged_only},
             "note": (None if logged is not None else
                      "This log was played before the presentation layer existed: the pages below are what the current "
                      "layer shows for the same calls, not necessarily what the model saw."),
@@ -346,7 +353,8 @@ published under CC BY-NC 4.0 (non-commercial). The viewer code is Apache-2.0 in 
 """
 
 
-def readme(index: dict, n_zones: int) -> str:
+def readme(index: dict, n_zones: int, template: Path | None = None) -> str:
+    """The Space's README: ``template`` when the release's viewer folder has one, else the text above."""
     players = {}
     for r in index["runs"]:
         players.setdefault(r["tag"], r)
@@ -361,7 +369,8 @@ def readme(index: dict, n_zones: int) -> str:
     lab = next((e["label"] for e in index["events"] if e["id"] == d.get("event")), d.get("event"))
     pl = next((r["name"] for r in index["runs"] if r["tag"] == d.get("player") and r["event"] == d.get("event")),
               d.get("player"))
-    return README.format(n_zones=n_zones, players="\n".join(lines) or "-", n_replays=len(index["runs"]),
+    text = template.read_text() if template is not None and template.exists() else README
+    return text.format(n_zones=n_zones, players="\n".join(lines) or "-", n_replays=len(index["runs"]),
                          n_events=len(index["events"]), events=evs, default=f"{lab}, played by {pl}", repo=HS.REPO,
                          dataset=HS.DATASET)
 
@@ -382,14 +391,33 @@ def _filtered_runs(run_dirs: list[Path], events: list[str] | None, tmp: Path) ->
     return out
 
 
-def build(cfg: dict, out: Path, isochrones: bool = True, quiet: bool = False) -> dict:
+def seismic_blocks(ev_dir: Path, ev: dict, origin: float, logs: list[dict], out: Path) -> dict[str, dict]:
+    """{tag: the replay's ``seismic`` block}; the seismograms, the same for every player, go once to
+    data/seismic/<event>.json."""
+    sols = [{"t": HS.rel(origin, v["release_utc"]), "mw": v["mag"], "kind": v.get("mag_type") or "M",
+             "by": v.get("source") or "network"}
+            for v in HSN.read_json(ev_dir / "comcat_versions.json") if v.get("mag") is not None]
+    blocks = {lg["tag"]: SEIS.calls_block(lg, origin, sols, ev.get("mw_final")) for lg in logs}
+    used = [p["id"] for b in blocks.values() for p in b["picks"]]
+    waves = SEIS.waves_block(ev_dir / "seismic", ev["lat"], ev["lon"], origin, used)
+    rel = f"data/seismic/{ev['event_id']}.json"
+    (out / "data" / "seismic").mkdir(exist_ok=True)
+    (out / rel).write_text(json.dumps(waves, separators=(",", ":")) + "\n")
+    return {t: {"waves": rel, "stand_in": waves["stand_in"], **b} for t, b in blocks.items()}
+
+
+def build(cfg: dict, out: Path, isochrones: bool = True, quiet: bool = False,
+          allow_placeholders: bool = False) -> dict:
+    if not allow_placeholders:
+        HSN.require_filled(cfg)
+    viewer = Path(cfg.get("hub") or HSN.HUB) / "space"
     space = cfg.get("space") or {}
     labels = cfg.get("labels") or {}
     if out.exists():
         shutil.rmtree(out)
     (out / "data" / "replays").mkdir(parents=True)
     for f in VIEWER_FILES:
-        shutil.copy2(VIEWER / f, out / f)
+        shutil.copy2(viewer / f, out / f)
     shutil.copy2(ROOT / "hub" / "space" / "data" / "land.json", out / "data" / "land.json")
     events, runs, sizes, prompts = [], [], {}, {}
     n_zones = None
@@ -428,6 +456,11 @@ def build(cfg: dict, out: Path, isochrones: bool = True, quiet: bool = False) ->
                 t_end = max((HS.rel(origin, lg.get("horizon_utc")) or 86400) for lg in logs)
                 ctx = sim_context(stage / "root", eid, t_end, isochrones)
                 blk, idle, regs = oracle_block(stage, eid, origin, logs)
+                seis = {}
+                if spec.seismic is not None:
+                    seis = seismic_blocks(stage / "root" / "events" / eid, ev, origin, logs, out)
+                    if cfg.get("release") and any(b["stand_in"] for b in seis.values()):
+                        raise SystemExit(f"{eid}: stand-in seismograms, not for a release build")
                 cmp_rows = sim_compare(rows.get(eid), logs, regs, labels_s)
                 for lg in logs:
                     rep = HS.replay(lg, ctx, cmp_rows, labels_s)
@@ -443,6 +476,11 @@ def build(cfg: dict, out: Path, isochrones: bool = True, quiet: bool = False) ->
                                      "EC": rnd(rg["EC"], 4), "EC_bayes": rnd(rg["EC_bayes"], 4),
                                      "per_zone": {z: rnd(v, 4) for z, v in rg["per_zone"].items() if v > 1e-9}}
                     rep["agent_view"] = agent_view(stage / "root", lg, origin)
+                    if lg["tag"] in seis:
+                        rep["seismic"] = seis[lg["tag"]]
+                    if rep["agent_view"]["fidelity"]["logged_only"] and cfg.get("release"):
+                        raise SystemExit(f"{eid} {lg['tag']}: seismic calls this checkout's session cannot replay, so "
+                                         "the agent's view is not checked: not for a release")
                     rep["warnings"] = log_issues(lg)
                     txt, steps = fit_size(rep)
                     fname = f"{eid}__{lg['tag']}.json"
@@ -485,7 +523,7 @@ def build(cfg: dict, out: Path, isochrones: bool = True, quiet: bool = False) ->
              "simulated_note": "Simulated events never happened. The agent was not told they were simulated."}
     (out / "data" / "index.json").write_text(json.dumps(index, indent=1, ensure_ascii=False) + "\n")
     (out / "data" / "prompts.json").write_text(json.dumps(prompts, indent=1, ensure_ascii=False) + "\n")
-    (out / "README.md").write_text(readme(index, n_zones or 46))
+    (out / "README.md").write_text(readme(index, n_zones or 46, viewer / "README.md"))
     return {"index": index, "sizes": sizes}
 
 

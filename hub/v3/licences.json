@@ -1,0 +1,17 @@
+{
+ "version": "v3-licences-1",
+ "note": "Per-file terms for the dataset. The rules here are tried first, then those of the file named by then (the event folders, oracle tables and pinned inputs keep their rules). A season's seismograms take their terms from the networks they hold (from_networks: hub/v3/networks.json).",
+ "then": "hub/v2/licences.json",
+ "rules": [
+  {"match": "seasons/*/root/events/*/seismic/*", "from_networks": true},
+  {"match": "hub/v3/networks.json",
+   "source": "TsunamiSimEnv: citations, DOIs and terms of the seismic networks, as stated by them", "source_url": "https://github.com/earakely-scale/agentenv-tsunamisim-plugin",
+   "licence": "Apache-2.0 (the list; each network's own terms are quoted as stated)", "nc": false},
+  {"match": "data/v3/seismic/noise_*.json",
+   "source": "TsunamiSimEnv seismic noise pool: the days, stations and noise statistics (no waveform); networks and citations in hub/v3/networks.json",
+   "source_url": null, "licence": "Apache-2.0 (derived statistics and lists)", "nc": false},
+  {"match": "data/v3/seismic/*",
+   "source": "TsunamiSimEnv seismic desk inputs: the station set, latency measurements, tool checks and travel-time tables (docs/v3/)",
+   "source_url": "https://github.com/earakely-scale/agentenv-tsunamisim-plugin", "licence": "Apache-2.0", "nc": false}
+ ]
+}

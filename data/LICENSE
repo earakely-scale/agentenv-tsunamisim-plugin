@@ -18,6 +18,47 @@ keeps its source's terms. `data/v1/manifest.d/*.json` (one file per build pipeli
 | NOAA NCEI ETOPO 2022 (15 arc-second), via NOAA CoastWatch ERDDAP (dataset `ETOPO_2022_v1_15s`) | U.S. Government work, public domain; cite NOAA NCEI (2022), doi:10.25921/fd45-gt74 | `bathy/global_0p25.npz` |
 | TsunamiSimEnv (zone definitions; engine output and parameters). The station codes, names and positions in `zones.json` and `gauges_extra.json` are factual metadata from the NOAA CO-OPS station list (public domain) and the IOC SLSMF station list (DOI 10.14284/482), credited to them | Apache-2.0 | `zones.json`, `gauges_extra.json`, `events/*/travel_times.json`, `forecast_params.json` |
 
+## Seismic background noise (data/v3/seismic/ and the dataset's seismograms)
+
+The simulated events' seismograms are computed ground motion added to background noise recorded by the networks below
+(73 real days, 144 stations). None is a network's record of a real earthquake. `hub/v3/networks.json` has the same
+list for programs.
+
+| Network | Stations | Citation | DOI | Licence |
+|---|---:|---|---|---|
+| IU | 47 | Albuquerque Seismological Laboratory/USGS (1988). Global Seismograph Network (GSN - IRIS/USGS) [Data set]. International Federation of Digital Seismograph Networks. | [10.7914/SN/IU](https://doi.org/10.7914/SN/IU) | CC BY 4.0, by EarthScope's default for data whose owner declares no licence |
+| II | 30 | EarthScope Consortium (1986). Global Seismograph Network - II [Data set]. International Federation of Digital Seismograph Networks. | [10.7914/SN/II](https://doi.org/10.7914/SN/II) | CC BY 4.0, by EarthScope's default for data whose owner declares no licence |
+| US | 11 | Albuquerque Seismological Laboratory (ASL)/USGS (1990). United States National Seismic Network [Data set]. International Federation of Digital Seismograph Networks. | [10.7914/SN/US](https://doi.org/10.7914/SN/US) | CC BY 4.0, by EarthScope's default for data whose owner declares no licence |
+| AK | 9 | Alaska Earthquake Center, University of Alaska Fairbanks (1987). Alaska Geophysical Network [Data set]. International Federation of Digital Seismograph Networks. | [10.7914/SN/AK](https://doi.org/10.7914/SN/AK) | CC BY 4.0, by EarthScope's default for data whose owner declares no licence |
+| AT | 1 | NOAA National Oceanic and Atmospheric Administration (USA) (1967). National Tsunami Warning Center Alaska Seismic Network [Data set]. International Federation of Digital Seismograph Networks. | [10.7914/SN/AT](https://doi.org/10.7914/SN/AT) | CC BY 4.0, by EarthScope's default for data whose owner declares no licence |
+| C1 | 7 | Universidad de Chile (2012). Red Sismologica Nacional [Data set]. International Federation of Digital Seismograph Networks. | [10.7914/SN/C1](https://doi.org/10.7914/SN/C1) | CC BY 4.0, by EarthScope's default for data whose owner declares no licence |
+| AU | 8 | Geoscience Australia (2021). Australian National Seismograph Network Data Collection [Data set]. Commonwealth of Australia (Geoscience Australia). | [10.26186/144675](https://doi.org/10.26186/144675) | CC BY 4.0 |
+| NZ | 7 | GNS Science (2021). GeoNet Aotearoa New Zealand Seismic Digital Waveform Dataset [Data set]. GNS Science, GeoNet. | [10.21420/G19Y-9D40](https://doi.org/10.21420/G19Y-9D40) | CC BY 3.0 NZ |
+| G | 19 | Institut de physique du globe de Paris (IPGP) and Ecole et Observatoire des Sciences de la Terre de Strasbourg (EOST) (1982). GEOSCOPE, French Global Network of broad band seismic stations. Institut de physique du globe de Paris (IPGP), Universite Paris Cite. | [10.18715/GEOSCOPE.G](https://doi.org/10.18715/GEOSCOPE.G) | CC BY 4.0 |
+| GE | 5 | GEOFON Data Centre (1993). GEOFON Seismic Network. GFZ Data Services. Other/Seismic Network. | [10.14470/TR560404](https://doi.org/10.14470/TR560404) | CC BY 4.0 |
+
+The terms as each source states them:
+
+- IU, II, US, AK, AT, C1: "When no license has been declared by the owner, the facility distributes the data with a license of CC-BY-4.0"
+- AU, G, GE: the DOI record gives the rights as "Creative Commons Attribution 4.0 International"
+- NZ: "GeoNet content is copyright Earth Sciences New Zealand and is licensed under a Creative Commons Attribution 3.0 New Zealand License"
+
+Data were accessed from the NSF NGF data archive operated by EarthScope Consortium (NSF award 2435260).
+CC BY 3.0 NZ and CC BY 4.0 ask for credit and for changes to be stated: the records were
+cut to windows, resampled, rounded to whole counts and added to computed signals; after the simulated origin they
+are replaced by noise modelled on them.
+
+**Removal on request.** Where a network's owner states no licence, the data rest on the archive's default. If any
+network or its operator asks, its stations are withdrawn from the dataset; the citation, the source and the checksums
+stay. Open an issue on the repository to ask.
+
+Station codes and positions are factual metadata from the FDSN station services. The tables under
+`data/v3/seismic/` were made by this project and are Apache-2.0.
+
+## Licence texts
+
+`LICENSES/` holds the texts of the licences named here.
+
 ## Non-commercial files
 
 Anyone may use and redistribute the files flagged `nc: true` for non-commercial purposes with attribution. A

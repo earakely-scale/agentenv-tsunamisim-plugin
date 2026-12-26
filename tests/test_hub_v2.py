@@ -374,7 +374,10 @@ def test_suggest_reads_the_values_a_draft_build_gives(mods, dataset, monkeypatch
     HP = mods["HP"]
     version = re.search(r'^version\s*=\s*"([^"]+)"', (HP.ROOT / "pyproject.toml").read_text(), re.MULTILINE).group(1)
     monkeypatch.setattr(HP, "RELEASE_VERSION", version)
-    sg = HP.suggest(dataset["out"])
+    # README.md's own values moved to the current release's list (hub/v3)
+    names = set(HP.load_registry()["placeholders"]) | set(
+        HP.load_registry(HP.ROOT / "hub" / "v3" / "placeholders.json")["placeholders"])
+    sg = HP.suggest(dataset["out"], names)
     v = sg["values"]
     assert sg["dry_run_seasons"] == ["toy"] and sg["problems"] == []
     assert v["PRESENT_VERSION"] == PRES.PRESENT_VERSION
@@ -390,7 +393,7 @@ def test_suggest_reads_the_values_a_draft_build_gives(mods, dataset, monkeypatch
     assert table[3] == "| - | Tonga-Kermadec | held out | not in this release | | | its toy gate failed |"
     # only the registry's names: the Kuril-Kamchatka season's name is written in the release config (m2r2)
     assert "SEASON_KURIL_KAMCHATKA" not in v
-    assert set(v) <= set(HP.load_registry()["placeholders"])
+    assert set(v) <= names
     assert all(sg["sources"][k] for k in v)
     # the release version is a problem until pyproject.toml says it
     monkeypatch.setattr(HP, "RELEASE_VERSION", "9.9.9")

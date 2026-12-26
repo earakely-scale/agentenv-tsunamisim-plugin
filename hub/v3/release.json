@@ -1,0 +1,22 @@
+{
+ "note": "The 0.3.0 release: five simulated seasons, one per source zone, each with a seismic desk, and the real-event track. hub names this folder: its card, terms, viewer and placeholder list. seismic says whose seismograms are published: all, models (the episodes some model played), none, or the first N in play order; the choice is the maintainer's (docs/hub.md, 'Seismograms: sizes') and is a placeholder until it is made. A season with \"include\": false is not built and is listed with its reason. Fill every placeholder first (docs/v3/release-checklist.md); the builders refuse a release while one is left anywhere in the list's files. Paths starting with runs/ are read from $TSUNAMISIM_RUNS when it is set.",
+ "release": true,
+ "dry_run": false,
+ "hub": "hub/v3",
+ "seasons": [
+  {"name": "m2r3", "zone": "Kuril-Kamchatka", "role": "train", "episodes": "all", "seismic": "{{SEISMOGRAMS_PUBLISHED}}",
+   "model_runs": [{"dir": "runs/m2r3-{{RUN_MODEL_1}}"}, {"dir": "runs/m2r3-{{RUN_MODEL_2}}"}]},
+  {"name": "m3jt2", "zone": "Japan Trench", "role": "train", "episodes": "all", "seismic": "{{SEISMOGRAMS_PUBLISHED}}"},
+  {"name": "m3ca2", "zone": "Cascadia", "role": "train", "episodes": "all", "seismic": "{{SEISMOGRAMS_PUBLISHED}}",
+   "note": "Prior unchecked: NCEI lists no tsunami from an M ≥ 7.5 earthquake within 100 km since 1952. Station discrepancy extrapolated beyond its calibration events."},
+  {"name": "m3al2", "zone": "Aleutians", "role": "held-out", "episodes": "all", "seismic": "{{SEISMOGRAMS_PUBLISHED}}",
+   "note": "Station discrepancy extrapolated beyond its calibration events."},
+  {"include": false, "zone": "Tonga-Kermadec", "role": "held-out",
+   "deferred": "its prior failed the prior gate (73.5 % of observations in band, 90 % needed)"},
+  {"name": "m3pc2", "zone": "Peru-Chile", "role": "held-out", "episodes": "all", "seismic": "{{SEISMOGRAMS_PUBLISHED}}"}
+ ],
+ "real_track": {"runs": ["runs/refs-v1c", "runs/claude-v1c", "runs/claude-v1c-r2", "runs/claude-v1c-r3",
+                         "runs/terra-v1c", "runs/terra-v1c-r2", "runs/terra-v1c-r3"]},
+ "space": {"simulated_episodes": null, "real_events": null},
+ "labels": {}
+}
