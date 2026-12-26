@@ -1,7 +1,7 @@
-"""The W-phase tool: Geoscience Australia's ga-wphase run as a separate program (docs/v3/seismic_tools.md, 4).
+"""The W-phase tool: Geoscience Australia's ga-wphase run as a separate program.
 
 ga-wphase (GPL-2.0-or-later: its README's licence notice and LICENSE text govern; the "MIT" in its pyproject.toml
-is a metadata label without an MIT text or notice, docs/v3/seismic_tools.md, 6) is never imported here. This module writes the released records (miniSEED) and their station
+is a metadata label without an MIT text or notice) is never imported here. This module writes the released records (miniSEED) and their station
 metadata (StationXML) to a job directory with ObsPy, then starts ``wphase_runner.py`` with the interpreter of a
 separate ga-wphase installation (``python -I``), which calls ga-wphase's ``runwphase`` offline (no FDSN client: the
 waveforms and inventory are files) on a Green's-function database built with Mineos on PREM with its ocean layer.
@@ -12,10 +12,9 @@ the caller's choice, and every parameter is in ``job.json``. Outages (NaN) split
 traces; ga-wphase merges them (gaps filled by interpolation, its own rule). Floating-point records are written as
 FLOAT64 miniSEED, integer records as Steim-2.
 
-The input is the desk's W band (1 sample/s, counts with each channel's response). It carries the earthquake's
-signal below about 10 mHz only (low-passed there with zero phase; above 10 mHz it is the station's noise). ga-wphase
-picks its own passband from its preliminary magnitude: 1-5 mHz (200-1,000 s) at Mw 8 and above, up to 4-10 mHz
-(100-250 s) at Mw 6.5, whose upper corner falls on the low-pass's roll-off.
+The input is the desk's W band (1 sample/s, counts with each channel's response), the long-period channel: use it
+below 10 mHz only. ga-wphase picks its own passband from its preliminary magnitude: 1-5 mHz (200-1,000 s) at Mw 8
+and above, up to 4-10 mHz (100-250 s) at Mw 6.5, whose upper corner reaches 10 mHz.
 
 Pinned: ga-wphase commit 82d01638 (version 0.3.14), ObsPy 1.5.2, numpy 1.26.4 in the runner's environment.
 """
@@ -150,7 +149,7 @@ def write_inputs(records: list[Record], t_release: float, job_dir: Path) -> dict
 def make_job(records: list[Record], hypocentre: dict, t_release: float, job_dir, gf_h5: str, *,
              n_workers: int = 8, **overrides) -> Path:
     """Write a job: the released records, their metadata and job.json. hypocentre: {latitude, longitude, depth (km),
-    time (epoch s)} (the caller's location, for instance the agent's own). Returns job.json's path."""
+    time (epoch s)}, the caller's own location. Returns job.json's path."""
     job_dir = Path(job_dir)
     counts = write_inputs(records, t_release, job_dir)
     params = dict(DEFAULTS)
@@ -201,6 +200,40 @@ def run_job(job_json, python: str, timeout_s: float = 900.0) -> dict:
     return _scrub(summarise(json.loads(res.read_text())), paths)
 
 
+# How long one run takes, as quantiles (0, 5, ..., 100 %) of ga-wphase's own run time, from the runner's first imports
+# to its result, measured on 192 runs of this runner (4 ga-wphase workers each, 8 runs at a time on 64 cores; 85
+# stations given, 15-81 channels used; data to 1,200 s or 7,200 s after the origin). Writing the job's files is not
+# included.
+RUN_TIME_QUANTILES_S = (5.42, 7.61, 8.29, 8.88, 9.22, 9.74, 10.13, 10.6, 10.9, 11.11, 11.47, 11.77, 12.21, 12.58,
+                        12.86, 13.19, 13.52, 13.84, 14.15, 14.54, 16.36)
+RUN_TIME_VERSION = "v3wp-time-1"
+
+
+def processing_time_s(session_key: bytes | str, call_index: int) -> float:
+    """Seconds of desk time that the ``call_index``-th W-phase run of a session takes: a draw from
+    RUN_TIME_QUANTILES_S (linear between quantiles, 0.1 s steps) by HMAC-SHA256 of the call index under
+    ``session_key``.
+
+    A fixed function of the key and the index only: the same session and call give the same time on every replay,
+    and nothing about the data, the stations or the source enters it. The key must be private to the session (at
+    least 16 bytes, never published): with a key that could be guessed from published data, the times of a session
+    could be matched against candidate keys."""
+    import hashlib
+    import hmac
+
+    key = session_key.encode() if isinstance(session_key, str) else bytes(session_key)
+    if len(key) < 16:
+        raise ValueError("session_key must be at least 16 bytes")
+    if isinstance(call_index, bool) or not isinstance(call_index, int) or call_index < 0:
+        raise ValueError("call_index must be a non-negative integer")
+    msg = f"{RUN_TIME_VERSION}|wphase|{call_index}".encode()
+    u = int.from_bytes(hmac.new(key, msg, hashlib.sha256).digest()[:8], "big") / 2.0 ** 64
+    q = RUN_TIME_QUANTILES_S
+    x = u * (len(q) - 1)
+    i = min(int(x), len(q) - 2)
+    return round(q[i] + (q[i + 1] - q[i]) * (x - i), 1)
+
+
 def mw_from_tensor(m: list[float]) -> float:
     """Mw from a moment tensor [Mrr, Mtt, Mpp, Mrt, Mrp, Mtp] (N m): M0 = sqrt(sum M_ij^2 / 2)."""
     rr, tt, pp, rt, rp, tp = m
@@ -209,7 +242,7 @@ def mw_from_tensor(m: list[float]) -> float:
 
 
 def summarise(result: dict) -> dict:
-    """The agent-facing summary of ga-wphase's JSON result."""
+    """The summary of ga-wphase's JSON result returned to the caller."""
     out: dict = {"ok": result.get("Error") is None and result.get("MomentTensor") is not None,
                  "error": result.get("Error"), "warnings": list(result.get("Warnings") or [])}
     ol1 = result.get("OL1")
