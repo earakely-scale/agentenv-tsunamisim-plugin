@@ -1,0 +1,616 @@
+"""The seismic desk inside a season's episodes: V3 M8 joined to V2's generator and oracle (docs/v3/
+seismic_likelihood.md, "Integration").
+
+The season generator (scripts/v2_generate_season.py, a season with ``seismic`` inputs) calls ``draw_episode`` once
+per episode, after the gauges and DARTs and on its own random streams, and writes:
+
+- the agent's records, ``root/events/<id>/seismic/``, in the published format (``scripts/hub_seismic.py``,
+  ``tsunamisim-seismic/1``): every station of the fixed set (``data/v3/seismic/stations_v1.json``) whatever the
+  zone, each band's channel the real day has, int32 counts; the real record before the origin, the AR model's
+  continuation after it, and the row's synthetic at the stations the stores model for the zone (5-90 degrees from
+  every unit source; elsewhere the record is noise only);
+- the session's release times, ``root/events/<id>/seismic_release.json`` (span, delay, packet phase per station
+  and band: ``stream_release``);
+- the hidden fields, ``<season>/seismic/<id>.json``: the real day and the origin's second in it, the event error,
+  each channel's noise model, A, tau and shape, the channels left out, and the truth row's rupture onsets.
+
+The oracle reads the records as written, the release file and the stored noise models (``read_channels``) and
+builds ``SeismicTerm`` over the catalogue's rows with the catalogue's rupture timing (``catalogue_timing``), the
+day's instrument-filtered responses and ``config``'s laws: the same numbers as the generator, so the joined oracle
+stays exact.
+
+The synthesis per channel is the likelihood bench's real-days episode (scripts/v3_seis_lik_bench.py
+``episode_real``, the configuration G6-G8 ran): ``draw_channels`` makes the same draws in the same order."""
+
+from __future__ import annotations
+
+import dataclasses
+import hashlib
+import json
+import multiprocessing as mp
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+from . import config
+from . import instrument as I
+from . import lik as LK
+from . import noise as N
+from . import realnoise as RN
+from . import store as S
+from . import synth as Y
+
+WORLD_VERSION = "v3seis-world-2"
+FORMAT = "tsunamisim-seismic/1"            # scripts/hub_seismic.py
+BAND_OF = {"lh": "w", "pw": "p"}           # store key -> band in the files
+KEY_OF = {v: k for k, v in BAND_OF.items()}
+BAND_DT = {"w": 1.0, "p": 0.2}
+MU = 4e10
+HORIZON_S = 7200
+PW_AFTER_S = 240.0                         # the P band's window: [first P of the zone - 60 s, last P + PW_AFTER_S]
+PW_BEFORE_S = 60.0
+NPRE_S = N.FIT_S + 600.0                   # the generator's record before the origin (the bench's)
+SHOW_PRE_S = 3600.0                        # written to the files: at least the hour before the origin
+SHOW_ALIGN_S = 600.0                       # ... from and to a whole 10 minutes of the data clock (shown_window)
+ZONE_DEG = (5.05, 89.95)
+GAP = np.iinfo(np.int32).min
+INT_MAX = np.iinfo(np.int32).max
+FIELDS_DIR = "seismic"                     # <season>/seismic/<id>.json
+
+
+# ============================================================================ stations
+
+
+def load_station_set(path) -> list[Y.Station]:
+    """The fixed station set (data/v3/seismic/stations_v1.json), sorted by id."""
+    st = json.loads(Path(path).read_text())["stations"]
+    return [Y.Station(x["id"], float(x["lat"]), float(x["lon"])) for x in sorted(st, key=lambda x: x["id"])]
+
+
+def zone_stations(basis, stations: list[Y.Station], lo: float = ZONE_DEG[0], hi: float = ZONE_DEG[1]) -> list[int]:
+    """Indices of the stations within [lo, hi] degrees of every unit source of the zone: the stations the stores
+    model for it."""
+    plat = np.array([u.lat for u in basis.sources])
+    plon = np.array([u.lon for u in basis.sources])
+    keep = []
+    for i, st in enumerate(stations):
+        d = S.geometry(plat, plon, st.lat, st.lon)[0]
+        if d.min() >= lo and d.max() <= hi:
+            keep.append(i)
+    return keep
+
+
+# ============================================================================ real days
+
+
+class RealDays:
+    """The real days cut to the station set (scripts/v3_seis_realdays.py): per day and band a memory-mapped int32
+    array [station, sample] from t0 = D - 1 h, the day's channel per station and band with its response key."""
+
+    def __init__(self, root):
+        self.root = Path(root)
+        self.index_sha256 = hashlib.sha256((self.root / "index.json").read_bytes()).hexdigest()
+        ix = json.loads((self.root / "index.json").read_text())
+        self.ids, self.days, self.t0, self.fs = ix["stations"], ix["days"], ix["t0"], ix["fs"]
+        self.chan = ix["channels"]
+        self.row = {sid: k for k, sid in enumerate(self.ids)}
+        self.resp = json.loads((self.root / "responses.json").read_text())
+        self._mm: dict = {}
+
+    def array(self, day: str, band: str) -> np.ndarray:
+        if (day, band) not in self._mm:
+            self._mm[(day, band)] = np.load(self.root / f"{day}_{band}.npy", mmap_mode="r")
+        return self._mm[(day, band)]
+
+    def channel(self, day: str, sid: str, band: str) -> list | None:
+        """[loc, cha, response key] of the station's channel in the band that day, or None."""
+        return self.chan[day].get(sid, {}).get(band)
+
+    def rid(self, day: str, sid: str, band: str) -> str | None:
+        c = self.channel(day, sid, band)
+        return c[2] if c else None
+
+
+# ============================================================================ responses (cached, built once)
+
+_G: dict = {}
+
+
+def _build_one(args):
+    key, s, path = args
+    gf, basis, stations, hi, comps = _G[key]
+    if not os.path.exists(path):
+        R1 = Y.build_responses(gf, basis, [stations[s]], MU, hi=hi, comps=comps)
+        np.save(path + ".tmp.npy", R1.data[0])
+        os.replace(path + ".tmp.npy", path)
+    return path
+
+
+def responses_cached(key: str, gf: S.GFStore, basis, stations: list[Y.Station], hi: int, comps: tuple, cache,
+                     workers: int = 1, build: bool = False) -> Y.Responses:
+    """The unit responses of every unit source at ``stations`` on ``gf``'s lattice up to ``hi``, one memory-mapped
+    file per station (cache/{key}_{sid}.npy, the bench's layout). Missing files are built only with ``build``: a
+    generator or oracle worker never builds (``seisprep`` does, once)."""
+    paths = [str(Path(cache) / f"{key}_{st.sid}.npy") for st in stations]
+    missing = [i for i, p in enumerate(paths) if not os.path.exists(p)]
+    if missing:
+        if not build:
+            raise SystemExit(f"seismic responses missing in {cache} ({len(missing)} of {key}): run the generator's "
+                             "seisprep first")
+        _G[key] = (gf, basis, stations, hi, comps)
+        with mp.get_context("fork").Pool(max(1, workers)) as pool:
+            pool.map(_build_one, [(key, s, paths[s]) for s in missing], chunksize=1)
+    data = [np.load(p, mmap_mode="r") for p in paths]
+    lo = np.array([hi - d.shape[-1] for d in data], np.int64)
+    return Y.Responses(store=key, dt=gf.dt, t0=gf.t0, comps=tuple(comps), stations=list(stations),
+                       patches=np.arange(basis.n), lo=lo, hi=hi, first=np.zeros((basis.n, len(stations)), np.int64),
+                       data=data, meta={"key": key})
+
+
+def _instr_one(args):
+    src, dst, resp, fs = args
+    if not os.path.exists(dst):
+        sos = I.digital_sos(I.Response.from_json(resp), fs)
+        out = I.apply(sos, np.load(src, mmap_mode="r"), axis=-1).astype(np.float32)
+        np.save(dst + ".tmp.npy", out)
+        os.replace(dst + ".tmp.npy", dst)
+    return dst
+
+
+def instrument_cached(key: str, R: Y.Responses, rd: RealDays, cache, workers: int = 1,
+                      build: bool = False) -> dict:
+    """Every (station, response) the stations of R use over the real days: R's unit responses filtered by the
+    channel's response (``instrument``), cached as {R.store}_{sid}_{rid}.npy. Returns {(s, rid): array}."""
+    band = BAND_OF[key]
+    need = sorted({(s, r) for d in rd.days for s, st in enumerate(R.stations) if (r := rd.rid(d, st.sid, band))})
+    jobs = []
+    for s, r in need:
+        if abs(rd.resp[r]["fs"] * R.dt - 1.0) > 1e-9:
+            raise SystemExit(f"{r}: response rate {rd.resp[r]['fs']} is not the band's 1/{R.dt}")
+        jobs.append((str(Path(cache) / f"{R.store}_{R.stations[s].sid}.npy"),
+                     str(Path(cache) / f"{R.store}_{R.stations[s].sid}_{r}.npy"), rd.resp[r], 1.0 / R.dt))
+    missing = [j for j in jobs if not os.path.exists(j[1])]
+    if missing:
+        if not build:
+            raise SystemExit(f"instrument responses missing in {cache} ({len(missing)} of {key}): run seisprep")
+        with mp.get_context("fork").Pool(max(1, workers)) as pool:
+            pool.map(_instr_one, missing, chunksize=1)
+    return {sr: np.load(j[1], mmap_mode="r") for sr, j in zip(need, jobs, strict=True)}
+
+
+def day_responses(Rs: dict, F: dict, rd: RealDays, day: str) -> tuple[dict, dict]:
+    """The episode's responses: per band, the modelled stations with a channel that day, each with its response's
+    filtered unit responses. Returns ({key: Responses}, {key: [index into the modelled stations]})."""
+    out, sidx = {}, {}
+    for key, R in Rs.items():
+        sel = [(s, rd.rid(day, st.sid, BAND_OF[key])) for s, st in enumerate(R.stations)]
+        sel = [(s, r) for s, r in sel if r is not None]
+        ii = [s for s, _ in sel]
+        out[key] = dataclasses.replace(R, stations=[R.stations[s] for s in ii], lo=np.asarray(R.lo)[ii],
+                                       first=np.asarray(R.first)[:, ii], data=[F[key][sr] for sr in sel],
+                                       meta={**R.meta, "day": day})
+        sidx[key] = ii
+    return out, sidx
+
+
+def p_windows(gp: S.GFStore, basis, stations: list[Y.Station]) -> list[tuple[float, float]]:
+    """Per station the P band's window [first P of any unit source - 60 s, last P + PW_AFTER_S] (s after the origin),
+    from the P store's first-P table (the bench's)."""
+    tp = gp.window.tp_s
+    pdep = np.array([u.depth_km for u in basis.sources])
+    plat = np.array([u.lat for u in basis.sources])
+    plon = np.array([u.lon for u in basis.sources])
+    out = []
+    for st in stations:
+        d = S.geometry(plat, plon, st.lat, st.lon)[0]
+        t = np.array([tp[iz, ix] for z, dd in zip(pdep, d, strict=True) for iz, ix, _ in [gp.nodes(z, dd)[0]]])
+        out.append((float(t.min() - PW_BEFORE_S), float(t.max() + PW_AFTER_S)))
+    return out
+
+
+# ============================================================================ the setup
+
+
+def sha256_file(path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+INPUT_KEYS = ("wstore", "ptimes", "pstore", "stations", "latency", "realdays", "cache", "timing")
+HASHED = ("ptimes", "stations", "latency", "timing")         # small files: hashed into the season's inputs
+
+
+@dataclass
+class Setup:
+    """Everything the generator and the oracle share about the seismic desk, loaded once per process."""
+    zone: str
+    stations: list                  # the fixed set (every zone's), sorted by id
+    modelled: list                  # indices into stations: the zone's (5-90 degrees from every unit source)
+    Rs: dict                        # key -> Responses at the modelled stations (raw unit responses)
+    F: dict                         # key -> {(modelled index, response key): filtered responses}
+    rd: RealDays
+    latency: dict                   # networks -> band -> {"pairs": ...}
+    merr: dict
+    event: LK.EventError
+    pw_windows: list                # per modelled station
+    timing: Y.RowTiming | None
+    inputs: dict
+    meta: dict = field(default_factory=dict)
+
+    def describe(self) -> dict:
+        return {"version": WORLD_VERSION, "config": config.describe(), "stations": len(self.stations),
+                "modelled": len(self.modelled), "realdays_index_sha256": self.rd.index_sha256,
+                "instrument": I.INSTRUMENT_VERSION, "noise": N.NOISE_VERSION, "synth": Y.SYNTH_VERSION}
+
+
+def keys_of(zone: str) -> dict:
+    """The response caches' keys (the bench's: the W band low-passed at 10 mHz, Z only; the P store's Z)."""
+    return {"lh": f"{zone}_lh_zp{round(config.W_LOWPASS_HZ * 1e4)}_Z", "pw": f"{zone}_pz1"}
+
+
+def load_setup(inp: dict, zone: str, basis, workers: int = 1, build: bool = False, timing: bool = True) -> Setup:
+    """The seismic desk for one zone from a season's ``seismic`` inputs (``INPUT_KEYS``)."""
+    missing = [k for k in INPUT_KEYS if k not in inp and not (k == "timing" and not timing)]
+    if missing:
+        raise SystemExit(f"seismic inputs missing: {missing}")
+    pt = json.loads(Path(inp["ptimes"]).read_text())
+    gf = config.w_store(inp["wstore"], np.asarray(pt["tp_s"]))
+    gp = config.p_store(inp["pstore"])
+    stations = load_station_set(inp["stations"])
+    mod = zone_stations(basis, stations)
+    zst = [stations[i] for i in mod]
+    Path(inp["cache"]).mkdir(parents=True, exist_ok=True)
+    keys = keys_of(zone)
+    Rs = {"lh": responses_cached(keys["lh"], gf, basis, zst, HORIZON_S, ("Z",), inp["cache"], workers, build)}
+    pw = p_windows(gp, basis, zst)
+    n_t = round(min(HORIZON_S, max(b for _, b in pw) + 10) / gp.dt)
+    Rs["pw"] = responses_cached(keys["pw"], gp, basis, zst, n_t, ("Z",), inp["cache"], workers, build)
+    rd = RealDays(inp["realdays"])
+    F = {key: instrument_cached(key, R, rd, inp["cache"], workers, build) for key, R in Rs.items()}
+    lat = json.loads(Path(inp["latency"]).read_text())["networks"]
+    tm = read_timing(inp["timing"]) if timing and inp.get("timing") else None
+    return Setup(zone=zone, stations=stations, modelled=mod, Rs=Rs, F=F, rd=rd, latency=lat,
+                 merr=config.model_error(), event=config.EVENT_ERROR, pw_windows=pw, timing=tm, inputs=dict(inp))
+
+
+# ============================================================================ the catalogue's rupture timing
+
+TIMING_VERSION = "v3seis-timing-1"
+
+
+def catalogue_timing(cat, params: dict, basis, kin_params: dict, cat_seed: int, n_check: int | None = None) -> dict:
+    """The rupture timing of every row of a V2 catalogue (``oracle.Catalogue``): each row's prior scenario redrawn
+    from the catalogue's seed and index (``prior.Prior.scenario``; its units and slip must equal the row's), its
+    kinematics drawn as the kinematic prior draws them (``kinematic.draw``, stream PCG64([seed, index, 2]), from
+    ``kin_params``' kinematic block) and its unit onsets (``kinematic.unit_onsets_s``) on the onset lattice, in the
+    row's CSR order. Returns the arrays of the timing file (``write_timing``)."""
+    from tsunamisim_v2 import kinematic, prior
+
+    pr = prior.Prior(params, basis)
+    ip = np.asarray(cat.indptr, np.int64)
+    on = np.zeros(int(ip[-1]))
+    rise = np.zeros(cat.n)
+    v_r = np.zeros(cat.n)
+    v_sh = np.zeros(cat.n)
+    for i in range(cat.n if n_check is None else min(cat.n, n_check)):
+        sc = pr.scenario(int(cat_seed), int(cat.index[i]))
+        u, s = cat.scenario_slip(i)
+        su = np.asarray(sc.units, np.int64)
+        ss = np.asarray(sc.slip_m, np.float64)
+        oa, ob = np.argsort(su, kind="stable"), np.argsort(u, kind="stable")
+        if not (np.array_equal(su[oa], np.asarray(u)[ob]) and np.allclose(ss[oa], np.asarray(s)[ob], rtol=0,
+                                                                           atol=1e-9)):
+            raise SystemExit(f"catalogue row {i}: the prior's redraw differs from the row (another prior or seed)")
+        kin = kinematic.draw(kin_params, int(cat_seed), int(cat.index[i]), sc.m0_nm)
+        if kin is None:
+            raise SystemExit("the kinematic parameters do not enable kinematics")
+        o = kinematic.unit_onsets_s(basis, sc, kin)                 # in the scenario's unit order
+        pos = {int(x): k for k, x in enumerate(sc.units)}
+        on[ip[i]:ip[i + 1]] = np.floor(o[[pos[int(x)] for x in u]] / Y.ONSET_DT_S + 0.5) * Y.ONSET_DT_S
+        rise[i], v_r[i], v_sh[i] = kin.rise_s, kin.v_r_km_s, kin.v_shallow_km_s
+    return {"onset_s": on, "rise_s": rise, "v_r_km_s": v_r, "v_shallow_km_s": v_sh}
+
+
+def write_timing(path, arrays: dict, meta: dict) -> str:
+    """The timing file: the arrays and a JSON meta (catalogue digest, kinematic block's sha256, versions)."""
+    path = Path(path)
+    tmp = path.with_name(path.name + ".tmp.npz")
+    np.savez(tmp, **arrays, meta=np.frombuffer(json.dumps({"version": TIMING_VERSION, **meta}).encode(), np.uint8))
+    os.replace(tmp, path)
+    return sha256_file(path)
+
+
+def read_timing(path) -> Y.RowTiming:
+    with np.load(path, allow_pickle=False) as z:
+        meta = json.loads(z["meta"].tobytes().decode())
+        return Y.RowTiming(onset_s=np.asarray(z["onset_s"], np.float64), rise_s=np.asarray(z["rise_s"], np.float64),
+                           meta=meta)
+
+
+def row_timing_of(timing: Y.RowTiming, cat, row: int) -> tuple[np.ndarray, float]:
+    """(onsets per unit in the row's CSR order, rise time) of catalogue row ``row``."""
+    a, b = int(cat.indptr[row]), int(cat.indptr[row + 1])
+    return np.asarray(timing.onset_s[a:b], np.float64), float(timing.rise_s[row])
+
+
+# ============================================================================ the generator
+
+
+def stream_release(lat: RN.StreamLatency, t: np.ndarray) -> np.ndarray:
+    """When each sample (time t, s from the origin) is released: the end of its packet plus the delay (the packet
+    phase taken from the origin)."""
+    return lat.delay_s + lat.phase_s + (np.floor((t - lat.phase_s) / lat.span_s) + 1.0) * lat.span_s
+
+
+@dataclass
+class Drawn:
+    """One channel as the generator drew it."""
+    sid: str
+    key: str                        # store key (lh, pw)
+    s: int                          # index in the day's Responses (modelled), or -1
+    first: int                      # sample index of y[0] (from the origin, negative)
+    y: np.ndarray                   # float64, NaN = no sample
+    lat: RN.StreamLatency
+    model: dict
+    A: float = 1.0
+    tau_s: float = 0.0
+    shape: list = field(default_factory=list)
+
+    @property
+    def dt(self) -> float:
+        return BAND_DT[BAND_OF[self.key]]
+
+
+def event_max_shift(setup: Setup) -> int:
+    return max(setup.event.max_shift_s() if setup.event is not None and setup.event.on else 0,
+               LK.EVENT_ERROR_C5.max_shift_s())
+
+
+def npost_of(R: Y.Responses, me: LK.ModelError, emax: int) -> int:
+    """The record's samples after the origin: the responses' end less the largest timing errors."""
+    tmax = me.tau_max_s if me.sigma_tau_s > 0 else 0
+    return R.hi - round((tmax + emax) / R.dt) - 1
+
+
+def draw_channels(setup: Setup, Rs_ep: dict, sidx: dict, units, slip, onsets, rise: float, day: str, u: int,
+                  rng: np.random.Generator, ev: tuple[float, int]) -> tuple[list[Drawn], list[str]]:
+    """The modelled stations' channels of one episode (the bench's ``episode_real``, same draws in the same order):
+    per band and station with a channel that day, the real record before the origin (u s after the day's start), the
+    stream latency, A, tau and shape, the AR model fitted on what is released by the origin, its continuation over
+    the real record's own gaps (the P band inside its window) plus exp(a) A x[k - tau - tau_e]. A channel whose
+    released pre-origin samples are too few for a model is left out. Returns (channels, ids left out)."""
+    ea, et = ev
+    emax = event_max_shift(setup)
+    xs = {k: Y.row_synthetic(R, units, slip, onsets, rise) for k, R in Rs_ep.items()}
+    out, dropped = [], []
+    for key, R in Rs_ep.items():
+        band, me, dt = BAND_OF[key], setup.merr[key], R.dt
+        arr = setup.rd.array(day, band)
+        k_o = round((3600 + u) / dt)
+        npre = round(NPRE_S / dt)
+        npost = npost_of(R, me, emax)
+        t = np.arange(-npre, npost) * dt
+        for j, st in enumerate(R.stations):
+            raw = np.asarray(arr[setup.rd.row[st.sid], k_o - npre:k_o + npost])
+            y_all = np.where(raw == GAP, np.nan, raw.astype(np.float64))
+            lat = RN.draw_stream_latency(setup.latency[st.sid.split(".")[0]][band]["pairs"], rng.random(),
+                                         rng.random())
+            rel = stream_release(lat, t)
+            A, tau = me.draw(rng)
+            shape = me.draw_shape(rng)
+            pre = y_all[:npre]
+            try:
+                model = N.fit_at_origin(pre, rel[:npre], npre, dt, method=config.NOISE_FIT)
+            except ValueError:
+                dropped.append(f"{st.sid}.{band}")
+                continue
+            present = np.isfinite(y_all[npre:])
+            if key == "pw":
+                a, b = setup.pw_windows[sidx[key][j]]
+                k = np.arange(npost) * dt
+                present &= (k >= a) & (k < b)
+            y = LK.record(xs[key][j, 0], A * np.exp(ea), round((tau + et) / dt), model, pre, present, rng,
+                          [(g, round(lag / dt)) for g, lag in shape])
+            out.append(Drawn(sid=st.sid, key=key, s=j, first=-npre, y=y, lat=lat, model=model, A=float(A),
+                             tau_s=float(tau), shape=[[float(g), float(lag)] for g, lag in shape]))
+    return out, dropped
+
+
+def draw_far(setup: Setup, day: str, u: int, rng: np.random.Generator, ends: dict) -> tuple[list[Drawn], list[str]]:
+    """The stations the stores do not model for the zone: the same kind of record, noise only (on their own stream,
+    so the modelled stations' draws stay the bench's). ``ends``: per band the record's samples after the origin (the
+    modelled stations')."""
+    out, dropped = [], []
+    mod = set(setup.modelled)
+    for key in ("lh", "pw"):
+        band = BAND_OF[key]
+        dt = BAND_DT[band]
+        arr = setup.rd.array(day, band)
+        k_o = round((3600 + u) / dt)
+        npre = round(NPRE_S / dt)
+        npost = ends[key]
+        t = np.arange(-npre, npost) * dt
+        for i, st in enumerate(setup.stations):
+            if i in mod or setup.rd.channel(day, st.sid, band) is None:
+                continue
+            raw = np.asarray(arr[setup.rd.row[st.sid], k_o - npre:k_o + npost])
+            y_all = np.where(raw == GAP, np.nan, raw.astype(np.float64))
+            lat = RN.draw_stream_latency(setup.latency[st.sid.split(".")[0]][band]["pairs"], rng.random(),
+                                         rng.random())
+            rel = stream_release(lat, t)
+            pre = y_all[:npre]
+            try:
+                model = N.fit_at_origin(pre, rel[:npre], npre, dt, method=config.NOISE_FIT)
+            except ValueError:
+                dropped.append(f"{st.sid}.{band}")
+                continue
+            present = np.isfinite(y_all[npre:])
+            y = np.concatenate([pre, N.simulate(model, pre, present, rng)])
+            out.append(Drawn(sid=st.sid, key=key, s=-1, first=-npre, y=y, lat=lat, model=model))
+    return out, dropped
+
+
+def draw_episode(setup: Setup, units, slip, onsets, rise: float, day: str, rng: np.random.Generator,
+                 erng: np.random.Generator, frng: np.random.Generator) -> dict:
+    """One episode's seismic records: the origin's second in the real day (u, from ``rng``), the event error (from
+    ``erng``), the modelled stations (``draw_channels``) and the others (``draw_far``, from ``frng``)."""
+    if day not in setup.rd.days:
+        raise SystemExit(f"seismic: no real noise for the day {day}")
+    u = int(rng.integers(600, 86400))
+    ev = setup.event.draw(erng) if setup.event is not None and setup.event.on else (0.0, 0)
+    Rs_ep, sidx = day_responses(setup.Rs, setup.F, setup.rd, day)
+    chans, dropped = draw_channels(setup, Rs_ep, sidx, units, slip, onsets, rise, day, u, rng, ev)
+    emax = event_max_shift(setup)
+    ends = {k: npost_of(setup.Rs[k], setup.merr[k], emax) for k in ("lh", "pw")}
+    far, dropped_far = draw_far(setup, day, u, frng, ends)
+    return {"day": day, "u": u, "event": ev, "channels": chans + far, "dropped": dropped + dropped_far}
+
+
+# ============================================================================ files
+
+
+def to_counts(y: np.ndarray) -> np.ndarray:
+    """int32 counts as the published format stores them (``GAP`` where there is no sample). Raises if a sample is
+    outside int32 (the record would be clipped, which the oracle does not model)."""
+    y = np.asarray(y, np.float64)
+    fin = np.isfinite(y)
+    r = np.rint(y[fin])
+    if r.size and (r.max() > INT_MAX or r.min() <= GAP):
+        raise ValueError(f"a record exceeds int32 counts ({r.min():.3g} .. {r.max():.3g})")
+    out = np.full(y.size, GAP, np.int32)
+    out[fin] = r.astype(np.int32)
+    return out
+
+
+def _band_entry(cha: str, resp: dict, band: str) -> dict:
+    """The published band entry of a channel: its code, units (the response's input) and overall sensitivity."""
+    e = {"channel": cha, "units": str(resp.get("input_units", "m/s")).lower(),
+         "sensitivity": float(resp["sensitivity"])}
+    if band == "w":
+        e["lowpass_hz"] = config.W_LOWPASS_HZ
+    return e
+
+
+def shown_window(origin: float, first: int, n: int, dt: float) -> tuple[int, int]:
+    """[i0, i1): the samples of a drawn record (y[0] at ``first`` dt from the origin, ``n`` samples) written to the
+    files. The record starts at the last whole SHOW_ALIGN_S of the data clock at or before origin - SHOW_PRE_S and
+    ends at the last whole SHOW_ALIGN_S within the drawn record, the same for every station and band, so neither end
+    is tied to the origin to the sample (the start says only that the origin is within SHOW_ALIGN_S after
+    start + SHOW_PRE_S, which the alarm's origin time already says more sharply). The generator draws NPRE_S >=
+    SHOW_PRE_S + SHOW_ALIGN_S before the origin, so the start is always inside the drawn record."""
+    start = np.floor((float(origin) - SHOW_PRE_S) / SHOW_ALIGN_S) * SHOW_ALIGN_S
+    end = np.floor((float(origin) + (first + n) * dt) / SHOW_ALIGN_S) * SHOW_ALIGN_S
+    i0 = round((start - float(origin)) / dt) - first
+    i1 = round((end - float(origin)) / dt) - first
+    if i0 < 0 or i1 <= i0 or i1 > n:
+        raise ValueError(f"shown_window: [{i0}, {i1}) outside the drawn record of {n} samples")
+    return i0, i1
+
+
+def release_of(ep: dict) -> dict:
+    """{station: {band: [span_s, delay_s, phase_s]}}: when the episode's samples are released (``stream_release``;
+    the packet phase is measured from the origin). Session-only: it goes in the hidden fields, never in the
+    published event folder, so neither the drawn phases nor the origin they are measured from are published."""
+    out: dict = {}
+    for c in ep["channels"]:
+        out.setdefault(c.sid, {})[BAND_OF[c.key]] = [c.lat.span_s, c.lat.delay_s, c.lat.phase_s]
+    return out
+
+
+def write_files(edir: Path, origin: float, ep: dict, setup: Setup, write_event) -> dict[str, str]:
+    """The episode's agent records (``write_event``: scripts/hub_seismic.py's, the published format), the only
+    seismic files in the event folder. Every station of the set is listed, in the same order for every zone; a
+    station's band appears where the episode has a record for it. Returns {path relative to the data root:
+    sha256}."""
+    edir = Path(edir)
+    day = ep["day"]
+    by = {(c.sid, BAND_OF[c.key]): c for c in ep["channels"]}
+    stations, traces = [], {"w": [], "p": []}
+    release = release_of(ep)
+    for st in setup.stations:
+        bands = {}
+        for band in ("w", "p"):
+            c = by.get((st.sid, band))
+            if c is None:
+                continue
+            _loc, cha, rid = setup.rd.channel(day, st.sid, band)
+            bands[band] = _band_entry(cha, setup.rd.resp[rid], band)
+            i0, i1 = shown_window(origin, c.first, c.y.size, c.dt)
+            traces[band].append((f"{st.sid}.{cha}", float(origin) + (c.first + i0) * c.dt, to_counts(c.y[i0:i1])))
+        entry = {"id": st.sid, "lat": st.lat, "lon": st.lon, "bands": bands}
+        if st.sid in release:
+            entry["latency_s"] = round(min(v[1] for v in release[st.sid].values()), 1)
+        stations.append(entry)
+    meta = {"noise_day": None, "stations": stations,
+            "networks": sorted({s.sid.split(".")[0] for s in setup.stations})}
+    sdir = edir / "seismic"
+    write_event(sdir, meta, traces)
+    root = edir.parent.parent
+    return {p.relative_to(root).as_posix(): sha256_file(p) for p in sorted(sdir.iterdir())}
+
+
+def hidden_fields(ep: dict, eid: str, units, onsets, rise: float, timing_sha256: str | None) -> dict:
+    """The episode's hidden seismic fields (``<season>/seismic/<id>.json``): what the oracle and the session read (the
+    noise models; the release schedule, ``release_of``) and the world's draws, which the agent never sees."""
+    return {"episode_id": eid, "version": WORLD_VERSION, "config": config.CONFIG_VERSION, "day": ep["day"],
+            "origin_s_in_day": ep["u"], "event": {"log_a": ep["event"][0], "tau_s": ep["event"][1]},
+            "release": release_of(ep),
+            "channels": [{"id": c.sid, "band": BAND_OF[c.key], "modelled": c.s >= 0, "model": c.model, "A": c.A,
+                          "tau_s": c.tau_s, "shape": c.shape} for c in ep["channels"]],
+            "dropped": ep["dropped"],
+            "rupture": {"units": [int(x) for x in units], "onset_s": [float(x) for x in onsets],
+                        "rise_s": float(rise), "timing_sha256": timing_sha256}}
+
+
+def read_channels(edir: Path, origin: float, fields: dict, setup: Setup, read_band) -> tuple[list[LK.Channel], dict]:
+    """The oracle's channels from the records as written (``read_band``: scripts/hub_seismic.py's), the release
+    schedule and the stored noise models (both in the hidden ``fields``): the modelled stations only (the others
+    carry no signal in any row). Returns (channels, the day's responses {key: Responses})."""
+    day = fields["day"]
+    Rs_ep, _ = day_responses(setup.Rs, setup.F, setup.rd, day)
+    pos = {key: {st.sid: j for j, st in enumerate(R.stations)} for key, R in Rs_ep.items()}
+    models = {(c["id"], c["band"]): c["model"] for c in fields["channels"] if c["modelled"]}
+    release = fields["release"]
+    out = []
+    for band in ("w", "p"):
+        key = KEY_OF[band]
+        R = Rs_ep[key]
+        tr = read_band(Path(edir) / "seismic", band)
+        for cid in sorted(tr):
+            t0, x = tr[cid]
+            sid = cid.rsplit(".", 1)[0]
+            if (sid, band) not in models:
+                continue
+            q = (t0 - origin) / R.dt
+            first = round(q)
+            if abs(q - first) > 1e-6:
+                raise ValueError(f"{cid}: first sample off the band's lattice")
+            span, delay, phase = release[sid][band]
+            rel = stream_release(RN.StreamLatency(span, delay, phase), np.arange(first, first + x.size) * R.dt)
+            out.append(LK.Channel(sid=sid, comp="Z", store=key, s=pos[key][sid], c=0, t0=first * R.dt, dt=R.dt,
+                                  y=np.asarray(x, np.float64), release=rel, model=models[(sid, band)]))
+    return out, Rs_ep
+
+
+class _Rows:
+    """CSR rows as SeismicTerm reads them."""
+
+    def __init__(self, indptr, units, slip):
+        self.indptr, self.units, self.slip = indptr, units, slip
+
+
+def term(setup: Setup, cat, channels: list[LK.Channel], Rs_ep: dict) -> LK.SeismicTerm:
+    """The episode's SeismicTerm over the catalogue's rows (positions in ``cat``) with the catalogue's timing."""
+    if setup.timing is None:
+        raise SystemExit("seismic: the catalogue's timing file is not loaded")
+    if setup.timing.rise_s.size != cat.n or setup.timing.onset_s.size != int(cat.indptr[-1]):
+        raise SystemExit("seismic: the timing file does not fit the catalogue")
+    rows = _Rows(np.asarray(cat.indptr, np.int64), np.asarray(cat.units, np.int64), np.asarray(cat.slip, np.float64))
+    t = LK.SeismicTerm(rows, setup.timing, Rs_ep, channels, setup.merr, event=setup.event)
+    t.version = f"{WORLD_VERSION}+{config.CONFIG_VERSION}"
+    return t

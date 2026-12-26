@@ -1,0 +1,302 @@
+#!/usr/bin/env python3
+"""The joined oracle (V2's integrated oracle with the V3 seismic desk's term) against a brute force, on the first N
+rows of a season's zone-int catalogue (a nested catalogue: its first N rows are a catalogue of their own).
+
+For one episode of a season built with the seismic desk:
+
+  A  the joined oracle as ``label`` runs it (``v2_generate_season.oracle_int`` with ``seismic_term``: staged, rows
+     pruned 50 nats below the best at each stage's end), once per ``--screen-min`` value of
+     integrated.SCREEN_MIN_ROWS (the default's, then 100, so the screening of a stage's rows is exercised too);
+  B  the brute force: no row ever pruned or screened, and the seismic term of all N rows at every minute of the grid
+     from one unstaged call of a fresh SeismicTerm, added at every stage as a fixed matrix;
+  C  (``--dense k``) the seismic term itself at full scale for k rows (the best at minute 3 under B, then rows at
+     random) at a few minutes against a dense Gaussian computation independent of lik.py's innovations: the noise
+     after the origin given the record before it as one dense mean and covariance per channel (the AR continued
+     across the origin, stationary after a gap), every released sample's likelihood by Cholesky factors, tau and
+     the event error's grid enumerated, the amplitude integral in closed form (``ModelError.amp_integral``, which
+     the unit tests check against quadrature).
+
+Prints and writes (--out) the largest differences of every table and of the per-row weights, and how spread the
+posterior is (rows above 1e-6 and the ESS at the first minutes), so a check on a posterior that is one row
+throughout is visible as such.
+
+usage: v3_seis_join_check.py --season-dir DIR --index I --n N [--screen-min 2000,100] [--dense 4] --out OUT.json
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+from scipy import linalg, signal
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import v2_generate_season as G
+
+from tsunamisim_v2 import integrated as INT
+from tsunamisim_v2 import oracle as O
+from tsunamisim_v3.seismic import noise as N
+from tsunamisim_v3.seismic import synth as Y
+from tsunamisim_v3.seismic import world as SW
+
+
+def log(msg: str) -> None:
+    print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
+class Fixed:
+    """A seismic term that returns a precomputed matrix [catalogue rows, grid minutes] (the brute force's)."""
+
+    def __init__(self, M: np.ndarray, like):
+        self.M, self.version, self.channels, self.stats = M, like.version, like.channels, {}
+
+    def loglik(self, rows, times, c0: int = 0):
+        return self.M[np.asarray(rows, np.int64), c0:len(times)].copy()
+
+
+def capture(store: list):
+    """Patch ZoneEngine.stage to keep every stage's rows and weights."""
+    orig = INT.ZoneEngine.stage
+
+    def stage(self, U, Ws, c0, cb, snaps, snapf):
+        store.append((np.array(U), np.array(Ws[0]), int(c0), int(cb)))
+        return orig(self, U, Ws, c0, cb, snaps, snapf)
+
+    INT.ZoneEngine.stage = stage
+    return orig
+
+
+def weights(stages: list, n: int, T: int) -> np.ndarray:
+    W = np.zeros((n, T))
+    for U, w, c0, cb in stages:
+        W[U, c0:cb] = w
+    return W
+
+
+def run(ph, ed, cfg, index, n, fits, seis, prune, screen_min):
+    st: list = []
+    orig = capture(st)
+    old = INT.SCREEN_MIN_ROWS
+    INT.SCREEN_MIN_ROWS = screen_min
+    try:
+        t0 = time.time()
+        res = G.oracle_int(ph, ed, [n], index, cfg, prune_nats=prune, gauge_fits=fits, seis=seis)[n]
+        return res, st, time.time() - t0
+    finally:
+        INT.ZoneEngine.stage = orig
+        INT.SCREEN_MIN_ROWS = old
+
+
+# ------------------------------------------------------------------ C: the dense Gaussian (independent of lik.py)
+
+def stationary_cov(phi, sigma, m):
+    imp = np.zeros(20000)
+    imp[0] = 1.0
+    psi = signal.lfilter([1.0], np.r_[1.0, -np.asarray(phi)], imp)
+    g = np.array([sigma ** 2 * np.dot(psi[:psi.size - h], psi[h:]) for h in range(m)])
+    return g[np.abs(np.arange(m)[:, None] - np.arange(m)[None, :])]
+
+
+def dense_conditional(model, y_pre, present):
+    phi = np.asarray(model["phi"])
+    p, sig, mu = phi.size, model["sigma"], model["mean"]
+    n = present.size
+    mean, cov = np.full(n, np.nan), np.zeros((n, n))
+    full = np.r_[np.isfinite(y_pre), present]
+    k0 = y_pre.size
+    for a, b, cont in N.post_runs(full, k0, p):
+        A, Bk = a - k0, b - k0
+        m = Bk - A
+        if cont:
+            M = np.eye(m)
+            for lag in range(1, p + 1):
+                M -= phi[lag - 1] * np.eye(m, k=-lag)
+            h = np.zeros(m)
+            xp = y_pre - mu
+            for i in range(min(p, m)):
+                h[i] = sum(phi[lag - 1] * xp[k0 + i - lag] for lag in range(i + 1, p + 1))
+            Mi = linalg.solve_triangular(M, np.eye(m), lower=True)
+            mean[A:Bk] = Mi @ h
+            cov[A:Bk, A:Bk] = sig ** 2 * Mi @ Mi.T
+        else:
+            mean[A:Bk] = 0.0
+            cov[A:Bk, A:Bk] = stationary_cov(phi, sig, m)
+    return mean + mu, cov
+
+
+def dense_check(term, channels, Rs, cat, timing, rows, times_s, setup):
+    """[len(rows), len(times_s)] by the dense Gaussian; the event error's grid and tau enumerated."""
+    ev = setup.event
+    a, la, te, lte = ev.grids()
+    tmax = float(max(times_s))
+    fac = {}
+    t0 = time.time()
+    for ch in channels:
+        me = setup.merr[ch.store]
+        if me.shape_on:
+            raise SystemExit("dense check: the shape term is not covered")
+        k0 = ch.k0
+        rel = ch.release[k0:]
+        ok = np.flatnonzero(rel <= tmax)
+        if not ok.size:
+            continue
+        m = int(ok.max()) + 1
+        y_post = ch.y[k0:k0 + m]
+        present = np.isfinite(y_post)
+        mean, cov = dense_conditional(ch.model, ch.y[:k0], present)
+        for j, t in enumerate(times_s):
+            idx = np.flatnonzero(present & (rel[:m] <= t))
+            if idx.size:
+                Lc = np.linalg.cholesky(cov[np.ix_(idx, idx)])
+                fac[id(ch), j] = (idx, Lc, linalg.solve_triangular(Lc, y_post[idx] - mean[idx], lower=True))
+    log(f"dense: {len(fac)} channel-minute factors in {time.time() - t0:.0f} s")
+    groups: dict = {}
+    for ch in channels:
+        groups.setdefault((ch.sid, ch.store), []).append(ch)
+    out = np.zeros((len(rows), len(times_s)))
+    for i, r in enumerate(rows):
+        a0, b0 = int(cat.indptr[r]), int(cat.indptr[r + 1])
+        units, slip = np.asarray(cat.units[a0:b0]), np.asarray(cat.slip[a0:b0])
+        on, rise = SW.row_timing_of(timing, cat, int(r))
+        xs = {k: Y.row_synthetic(R, units, slip, on, rise) for k, R in Rs.items()}
+        tot = np.zeros((len(times_s), a.size, te.size))
+        for (_sid, band), chs in groups.items():
+            me = setup.merr[band]
+            taus, lp = me.taus()
+            shifts = sorted({int(x) + int(y) for x in taus for y in te})
+            sidx = {s: k for k, s in enumerate(shifts)}
+            for j in range(len(times_s)):
+                al = np.zeros(len(shifts))
+                be = np.zeros(len(shifts))
+                hit = False
+                for ch in chs:
+                    f = fac.get((id(ch), j))
+                    if f is None:
+                        continue
+                    hit = True
+                    idx, Lc, z = f
+                    x = xs[band][ch.s, ch.c]
+                    S = np.zeros((idx.size, len(shifts)))
+                    for k, s in enumerate(shifts):
+                        q = round(s / ch.dt)
+                        kk = idx - q
+                        okk = (kk >= 0) & (kk < x.size)
+                        S[okk, k] = x[kk[okk]]
+                    D = linalg.solve_triangular(Lc, S, lower=True)
+                    al += z @ D
+                    be += (D * D).sum(axis=0)
+                if not hit:
+                    continue
+                for ia, xa in enumerate(a):
+                    sc = math.exp(xa)
+                    for it, xt in enumerate(te):
+                        q = [sidx[int(tt) + int(xt)] for tt in taus]
+                        v = lp + me.amp_integral(sc * al[q], sc * sc * be[q])
+                        tot[j, ia, it] += float(np.logaddexp.reduce(v))
+        w = la[:, None] + lte[None, :]
+        out[i] = [float(np.logaddexp.reduce((tot[j] + w).ravel())) for j in range(len(times_s))]
+        log(f"dense: row {r} done ({time.time() - t0:.0f} s)")
+    return out
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--season-dir", required=True)
+    ap.add_argument("--index", type=int, required=True)
+    ap.add_argument("--n", type=int, default=500)
+    ap.add_argument("--screen-min", default=f"{INT.SCREEN_MIN_ROWS},100")
+    ap.add_argument("--dense", type=int, default=0)
+    ap.add_argument("--dense-min", default="2,3,4,6")
+    ap.add_argument("--skip-tables", action="store_true")
+    ap.add_argument("--out", required=True)
+    a = ap.parse_args()
+    sd = Path(a.season_dir)
+    cfg = G.season_config(sd)
+    if not cfg.seismic:
+        raise SystemExit(f"{sd} has no seismic desk")
+    ph = G.Physics(cfg)
+    eid = G.episode_id(cfg.season, cfg.seed, a.index)
+    row = json.loads((sd / "manifest.d" / f"{eid}.json").read_text())
+    ed = G.load_event(sd / "root", row["event_row"])
+    origin = float(ed.origin)
+    fits = O.stored_gauge_fits(sd / "noise" / f"{eid}.json") if cfg.gauge_noise in G.GN.LAWS else None
+    setup = G.seismic_setup(cfg, ph)
+    import hub_seismic as HS
+
+    fields = json.loads((sd / SW.FIELDS_DIR / f"{eid}.json").read_text())
+    n = a.n
+    rep = {"episode_id": eid, "n": n}
+    grid = O.episode_grid(origin, origin + INT.SEIS_T_START_S, origin + 86400.0)
+    T = grid.size
+
+    def fresh():
+        ch, Rs = SW.read_channels(Path(ed.path), origin, fields, setup, HS.read_band)
+        return SW.term(setup, ph.cat, ch, Rs), ch, Rs
+
+    tB, chB, RsB = fresh()
+    t0 = time.time()
+    M = tB.loglik(np.arange(n), grid - origin, 0)
+    rep["seis_one_call_s"] = round(time.time() - t0, 1)
+    log(f"{eid}: seismic term of {n} rows x {T} minutes in one call, {rep['seis_one_call_s']} s; "
+        f"{len(chB)} channels")
+    if not a.skip_tables:
+        resB, stB, sB = run(ph, ed, cfg, a.index, n, fits, Fixed(M, tB), math.inf, 10 ** 9)
+        log(f"B (brute force): {sB:.0f} s")
+        WB = weights(stB, n, T)
+        rep["A"] = {}
+        for smin in [int(x) for x in a.screen_min.split(",")]:
+            tA, _, _ = fresh()
+            resA, stA, sA = run(ph, ed, cfg, a.index, n, fits, tA, INT.PRUNE_NATS, smin)
+            log(f"A (joined, pruned{', screened' if smin < n else ''}): {sA:.0f} s")
+            WA = weights(stA, n, T)
+            diff = {}
+            for k in resA.tables:
+                x, y = np.asarray(resA.tables[k], np.float64), np.asarray(resB.tables[k], np.float64)
+                fin = np.isfinite(x) & np.isfinite(y)
+                diff[k] = {"max_abs": float(np.abs(x - y)[fin].max()) if fin.any() else 0.0,
+                           "identical": bool(np.array_equal(resA.tables[k], resB.tables[k], equal_nan=True)),
+                           "nan_mismatch": int((np.isnan(x) != np.isnan(y)).sum())}
+            rep["A"][str(smin)] = {
+                "screened": smin < n, "tables": diff, "weights_max_abs": float(np.abs(WA - WB).max()),
+                "weights_max_abs_first10min": float(np.abs(WA[:, :9] - WB[:, :9]).max()),
+                "kept": [r["kept"][str(n)] for r in resA.meta["stages"]],
+                "screened_rows": [r["screened"] for r in resA.meta["stages"]],
+                "stage_minutes": [r["t_end_min"] for r in resA.meta["stages"]], "time_s": round(sA, 1)}
+            log(json.dumps(rep["A"][str(smin)])[:3000])
+        rep["time_B_s"] = round(sB, 1)
+        spread = {}
+        for c in range(min(T, 12)):
+            w = WB[:, c]
+            spread[f"{(grid[c] - origin) / 60:.0f}"] = {"rows_above_1e-6": int((w > 1e-6).sum()),
+                                                       "ess": float(1.0 / (w * w).sum()), "max_w": float(w.max())}
+        rep["spread_B"] = spread
+        log(json.dumps(spread))
+        best3 = WB[:, 1].argsort()[::-1]
+    else:
+        best3 = M[:, 1].argsort()[::-1]
+    if a.dense:
+        mins = [int(x) for x in a.dense_min.split(",")]
+        cols = [int(np.searchsorted(grid - origin, 60.0 * m)) for m in mins]
+        rng = np.random.default_rng(0)
+        pick = list(dict.fromkeys([int(r) for r in best3[:max(1, a.dense // 2)]]
+                                  + [int(r) for r in rng.permutation(n)]))[:a.dense]
+        Dn = dense_check(tB, chB, RsB, ph.cat, setup.timing, pick, [60.0 * m for m in mins], setup)
+        got = M[np.ix_(pick, cols)]
+        rep["dense"] = {"rows": pick, "minutes": mins, "max_abs": float(np.abs(got - Dn).max()),
+                        "rel_max_abs": float(np.abs((got - got[0]) - (Dn - Dn[0])).max()),
+                        "values_term": got.round(6).tolist(), "values_dense": Dn.round(6).tolist()}
+        log(f"dense: max |term - dense| {rep['dense']['max_abs']:.3g} nats")
+    Path(a.out).write_text(json.dumps(rep, indent=1) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
