@@ -128,6 +128,19 @@ def test_pick_causal_and_release_invariant():
     assert a == PK.pick_p(x, 0.0, 0.2, (700.0, 900.0), t_release=1100.0)
 
 
+def test_pick_threshold_is_six_in_v3pick2():
+    """Decision T12 A: v3pick-2 triggers at STA/LTA >= 6 (v3pick-1: 4); a weak onset that peaks between the two is
+    picked only when the caller asks for 4, and every pick records its threshold and version."""
+    assert PK.THRESHOLD == 6.0 and PK.PICKER_VERSION == "v3pick-2"
+    _t, x = onset_trace(amp=2.0, seed=100)
+    weak = PK.pick_p(x, 0.0, 0.2, (700.0, 900.0), threshold=4.0)
+    assert weak is not None and 4.0 <= weak.peak_ratio < 6.0 and weak.threshold == 4.0
+    assert PK.pick_p(x, 0.0, 0.2, (700.0, 900.0)) is None
+    _t, x = onset_trace(seed=0)
+    pk = PK.pick_p(x, 0.0, 0.2, (700.0, 900.0))
+    assert pk.threshold == 6.0 and pk.version == "v3pick-2" and pk.to_dict()["threshold"] == 6.0
+
+
 def test_pick_skips_outage():
     t, x = onset_trace(seed=10)
     y = x.copy()
@@ -146,6 +159,21 @@ def test_sta_lta_matches_direct_means():
 
 
 # ---------------------------------------------------------------- arrivals (ObsPy)
+
+
+def test_obspy_is_the_seismic_extra():
+    """ObsPy is declared as the package's ``seismic`` extra, and a tool that needs it says so when it is missing."""
+    import tomllib
+
+    pp = tomllib.loads((Path(__file__).resolve().parents[1] / "pyproject.toml").read_text())
+    assert any(d.startswith("obspy") for d in pp["project"]["optional-dependencies"]["seismic"])
+    try:
+        import obspy  # noqa: F401
+    except ImportError:
+        from tsunamisim_v3.seismic.tools import arrivals as AR
+
+        with pytest.raises(ImportError, match=r"\[seismic\]"):
+            AR.travel_times(30.0, 0.0)
 
 
 def test_arrivals_iasp91():
@@ -197,6 +225,21 @@ def test_wphase_job_files(tmp_path):
     with pytest.raises(KeyError):
         WP.make_job([rec], {"latitude": 1.0, "longitude": 2.0, "depth": 30.0, "time": 0.0}, 1.0e9, tmp_path,
                     "/x", bogus=1)
+
+
+def test_wphase_errors_hide_local_paths(tmp_path):
+    """A failed run returns its error with the job's directory and Green's-function path replaced."""
+    job = tmp_path / "season-x" / "ep-17"
+    job.mkdir(parents=True)
+    gf = str(tmp_path / "gf" / "prem.hdf5")
+    (job / "job.json").write_text(json.dumps({"greens_functions": gf}))
+    fake = tmp_path / "fake_python.sh"
+    fake.write_text(f"#!/bin/sh\necho \"Traceback: cannot open {gf} in $(pwd)\" >&2\nexit 3\n")
+    fake.chmod(0o755)
+    out = WP.run_job(job / "job.json", str(fake))
+    assert not out["ok"] and out["error"] == "runner exit 3"
+    assert "<greens-functions>" in out["stderr_tail"] and "<job>" in out["stderr_tail"]
+    assert "season-x" not in out["stderr_tail"] and str(tmp_path) not in out["stderr_tail"]
 
 
 def test_wphase_summarise_and_tensor_mw():
@@ -590,3 +633,18 @@ def test_http_stops_asking_a_host_after_a_long_retry_after(tmp_path, monkeypatch
     # a later run on the same RAW reads the block and sends nothing to the host either
     monkeypatch.setattr(fs, "_BLOCKED", {})
     assert fs.http("https://a.example/fdsnws/w")[0] == 429 and len(calls) == 2
+
+
+def test_tools_world_counts_through_a_response():
+    """The world-records check's response: a displacement sine in a broadband sensor's flat band comes out as the
+    stated sensitivity times its velocity, and the station's own normalisation frequency gives |H| = sensitivity."""
+    tw = _script("v3_seis_tools_world")
+    ep = {"poles": [[-0.0123, 0.0123], [-0.0123, -0.0123], [-39.18, 49.12], [-39.18, -49.12]], "zeros": [[0, 0], [0, 0]],
+          "a0": 1.0, "sensitivity": 2.0e9, "sensitivity_freq": 0.05, "transfer": "LAPLACE (RADIANS/SECOND)"}
+    assert abs(abs(tw.response_function(ep, np.array([0.05]))[0]) - 2.0e9) < 1.0
+    dt, f, amp = 0.2, 0.5, 1e-6
+    t = dt * np.arange(20000)
+    x = amp * np.sin(2 * np.pi * f * t) * np.clip(t / 200.0, 0, 1)          # a ramped-in sine, zero at the start
+    c = tw.to_counts(x, dt, ep)
+    mid = slice(8000, 16000)
+    assert abs(np.sqrt(2) * c[mid].std() / (2.0e9 * 2 * np.pi * f * amp) - 1.0) < 0.02

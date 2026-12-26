@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import functools
 
+from . import require_obspy
+
 ARRIVALS_VERSION = "v3arr-2"
 MODEL = "iasp91"
 # p and s: the upgoing first arrivals, which iasp91 names so near a deep source (5 degrees from 60 km: p, no P)
@@ -17,6 +19,7 @@ DEFAULT_PHASES = ("P", "p", "pP", "sP", "PcP", "PP", "S", "s", "ScS", "SS")
 
 @functools.lru_cache(maxsize=2)
 def _model(name: str = MODEL):
+    require_obspy()
     from obspy.taup import TauPyModel
 
     return TauPyModel(model=name)
@@ -24,6 +27,7 @@ def _model(name: str = MODEL):
 
 def distance_azimuth(src_lat: float, src_lon: float, sta_lat: float, sta_lon: float) -> tuple[float, float, float]:
     """(distance in degrees on the sphere, azimuth source -> station, back azimuth), degrees."""
+    require_obspy()
     from obspy.geodetics import gps2dist_azimuth, locations2degrees
 
     d = float(locations2degrees(src_lat, src_lon, sta_lat, sta_lon))

@@ -23,7 +23,8 @@ Code (Apache-2.0):
 | `scripts/v3_fetch_seisnoise.py` | station book, downloads of real days, fallbacks, status, noise extraction, SeedLink latency |
 | `scripts/v3_seis_stations.py` | the fixed station set by its rule (decision T3 B) |
 | `scripts/v3_seis_pcheck.py` | Mwp and the picker on the P-window store's records (section 3.1) |
-| `tests/test_v3_seis_tools.py` | 33 tests (3 skip without ObsPy) |
+| `scripts/v3_seis_tools_world.py` | the tools on the world's own records (decision T13 A, section 3.2) |
+| `tests/test_v3_seis_tools.py` | 37 tests (3 skip without ObsPy) |
 
 Data, all listed in `data/v3/manifest.json`, in `data/v3/seismic/`: `latency.json` (the latency model, section 5.5),
 `noise_pilot.json` (pins of the pilot and round-trip files in the bucket, section 5.6), `noise_full.json` (pins of the
@@ -47,7 +48,8 @@ the P-window store's P is 1–2.6 s earlier); the mismatch is deliberate (decide
 
 `pick_p(trace, t0, dt, search, t_release)`: a causal band-pass (0.5–2 Hz, Butterworth order 4, restarted at each
 gap-free run), the STA/LTA ratio of the squared trace with trailing windows (2 s / 60 s), a trigger at the first sample
-in the search window with ratio ≥ 4, and the onset refined by the Akaike information criterion of the raw trace in
+in the search window with ratio ≥ 6 (`v3pick-2`, decision T12 A, 2026-12-26; `v3pick-1` used 4, which fires on
+noise alone in a third of the search windows: section 3.1), and the onset refined by the Akaike information criterion of the raw trace in
 [trigger − 10 s, trigger + 1 s] (Maeda 1985); the pick carries its SNR (filtered rms 10 s after / before). Because the
 filter and windows are causal, a pick made at one release time does not change when more data is released (tested).
 Tests: an analytic onset in noise is picked within 0.6 s; pure noise gives no pick; an outage inside the LTA window
@@ -126,7 +128,7 @@ Mw (5 depths × 3 mechanisms), with the range:
   synthetic before P − 1 s brings that to 18 %, the rate at which the noise alone fires in the same windows. At
   15–29° the share falls from 29 % to 17 %, beyond 30° from 20 % to 18–19 %. Real records hold nothing before P; these
   give large regional events a precursor up to 40 s early. The defect is the world's, not the picker's (decision T11).
-- **False triggers on real noise.** At the tool's threshold (STA/LTA ≥ 4) the noise alone fires in 30–33 % of the
+- **False triggers on real noise.** At `v3pick-1`'s threshold (STA/LTA ≥ 4) the noise alone fires in 30–33 % of the
   60 s search windows (15–18 % before P − 2 s); at 6, in 3–5 %; at 10, in 1 % or fewer. With the pre-P content cut,
   threshold 6 picks within 1 s of the store's P on 87 % of the records at 5–14° (75 % at threshold 4), 72 % at
   15–29° (63 %), 52 % at 30–59° (49 %) and 41 % at 60–90° (39 %), but picks fewer small distant events (Mw ≤ 7 at
@@ -637,7 +639,7 @@ up on at least 85 % of the days.
 
 | Program | Pin | Licence (file, SHA-256) | Use |
 |---|---|---|---|
-| ga-wphase | commit 82d01638e197336fbfab8b4182ffbd015a419c85 (0.3.14) | GPL-2 text in `LICENSE` (`d8c320ff…0388`); `pyproject.toml` says MIT (`2757f8fb…0a21`); bundled libtau notes LGPL (`wphase/psi/libtau.txt`, `bca61df0…c542`) | separate program (`wphase_runner.py`, run with `python -I`) |
+| ga-wphase | commit 82d01638e197336fbfab8b4182ffbd015a419c85 (0.3.14) | **GPL-2.0-or-later** (below): the grant in `README.md` (`c8767319…6d3a`) with the GPL-2 text in `LICENSE` (`d8c320ff…0388`); `pyproject.toml` (`2757f8fb…0a21`) labels it MIT; bundled libtau notes LGPL (`wphase/psi/libtau.txt`, `bca61df0…c542`) | separate program (`wphase_runner.py`, run with `python -I`) |
 | Mineos | commit 26f842db | GPL-2 or later (`COPYING`, `32b1062f…1670`); model `prem_ocean.txt` `1717c914…03bb` | separate program, builds the database |
 | ga-wphase's test events | `ga-wphase` test datasets tarball `985d454f…2bf3` | as ga-wphase | the 12-event check only |
 | Pyrocko | 2026.11.20 | GPL-3 | separate program (`v3_seis_rt_pyrocko.py`), round-trip records only |
@@ -645,6 +647,37 @@ up on at least 85 % of the days.
 
 `wphase_runner.py` and `v3_seis_rt_pyrocko.py` are Apache-2.0 files that import GPL programs and are run only as
 separate programs; nothing else in the repository imports them (decision T5).
+
+**ObsPy is declared** as the package's `seismic` extra (`pyproject.toml`: `obspy>=1.5.2,<1.6`, 2026-12-26): the
+arrivals tool, the W-phase job writer and the noise downloader import it when called, and say which extra to install
+when it is missing (`tools.require_obspy`). ga-wphase, Mineos and Pyrocko are not dependencies: they are separate
+programs in their own installations. (The wheel's package list does not include `tsunamisim_v3` yet; that belongs to
+V3's packaging.)
+
+**ga-wphase's licence (2026-12-26).** The pinned commit carries three statements:
+
+- `README.md`, section "License" (present since the public history's first commit, 13a5abf, 2020-12-18):
+  "Copyright (C) 2021 Geoscience Australia. This program is free software; you can redistribute it and/or modify it
+  under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2
+  of the License, or (at your option) any later version."
+- `LICENSE`: the verbatim text of the GNU General Public License, Version 2, June 1991 (no appendix, no program
+  name).
+- `pyproject.toml`, line 26: `license = {text = "MIT"}`, added in a5a78e7 (2024-12-06, "Modernize metadata + build
+  system"), which replaced `setup.py`; that file had no licence field. No MIT licence text or MIT permission notice
+  exists anywhere in the repository.
+
+Also: `wphase/psi/libtau.txt`, "The code in libtau.f was previously included in obspy, licensed under the LGPL";
+and the README's to-do list, "Look into replacing the libtau fortran code with obspy's travel time model ... I think
+this would allows us to relicense under the more permissive Apache license (GA's preference)."
+
+**Which governs: GPL-2.0-or-later.** The README's notice is the only licence grant (a copyright holder, the terms, the
+version), and `LICENSE` is the text it refers to. The MIT field is a package-metadata label: it carries no MIT text or
+notice, so MIT's own condition (keep the copyright and permission notice) could not even be met. It came with a
+build-system change, not a relicensing. The authors' to-do list says the code could be relicensed only after libtau
+is replaced, which has not happened. Where two statements disagree, the more restrictive is the safe reading anyway.
+The desk's use satisfies either: ga-wphase runs unmodified, as a separate program in its own installation, and this
+repository does not distribute it. This is our reading, not legal advice; the mismatch is for Geoscience Australia to
+fix in its metadata.
 
 ## 7. Box-hours
 
@@ -791,3 +824,67 @@ saturate, which the world's longer ruptures should change.
 T14. **AU from Geoscience Australia** (section 5.9). (A) Ask GA (the maintainer, not an agent) for access to its
 archive, or for when its public FDSN service opens; (B) keep the station rule's availability floor, which leaves out
 AU stations EarthScope misses on too many days (current); (C) drop AU. *Recommend B now and A in parallel*.
+
+## 10. The tools as the agent sees them (audit, 2026-12-26)
+
+Checked: the tool modules' docstrings and messages (`seismic/tools/`), what each tool returns, and how the records
+they read are made (`v3_seis_lik_bench.py`, the generator as built; the season generator does not exist yet). Asked:
+do they mention the W band's 10 mHz low-pass, describe the data as the desk would see it, avoid wording about
+simulations, benchmarks or oracles, and leak nothing of the truth through errors, station choice or timing?
+
+**Fixed in the tools:**
+
+1. No docstring described the bands or the W band's 10 mHz low-pass. Now `tools/__init__.py`, `wphase.py`,
+   `picker.py` and `mwp.py` say what each band carries, and `wphase.py` that ga-wphase's own passband reaches the
+   low-pass's roll-off only below about Mw 7 (4–10 mHz at Mw 6.5).
+2. "Virtual time" (`tools/__init__.py`, `picker.py`) is now "the time of the call", and "real P-band noise"
+   (`picker.py`) is now "background noise".
+3. The W-phase job's StationXML named the environment ("TsunamiSimEnv"); it now names the tool.
+4. A failed W-phase run returned the runner's stderr with the job's directory and the Green's-function path, which
+   would show whatever the environment names them after (a season, an episode). `run_job` now replaces both with
+   placeholders in everything it returns (test `test_wphase_errors_hide_local_paths`).
+5. A missing ObsPy now says which extra to install.
+
+**Found outside the tools (for the generator's and the environment's owners):**
+
+- **The P band shows the origin time to the sample** (as the bench builds it). Each P-band channel releases the
+  real hour before the origin, then nothing until its window opens (the zone's earliest first P at that station
+  minus 60 s), so every station's P band stops at the same instant: the origin. Fix in the generator: release the
+  P band continuously from the origin, with the noise model's run filling the time before the window. Those samples
+  carry no signal, so the likelihood does not change.
+- **The noise character changes at the origin.** After the origin both bands' noise is the AR model's Gaussian draw
+  (decision L1 A), so the real record's transients stop on every station at once. A detector of non-Gaussian
+  features might place the origin time before the first arrival; not measured.
+- **The released station set names the zone before the first arrival.** A station is used for a zone only if every
+  unit source of the zone is within 5–90°, and the hour before the origin is released for those stations, so the
+  set of stations with data identifies the zone at the start. Harmless only if the episode states its zone anyway.
+- **The tools' docstrings point at the design notes** (`docs/v3/seismic_tools.md`, public with the repository),
+  which describe the synthetic records, the generator and the reference. Tool descriptions shown to the agent
+  should be the text below, not the module docstrings.
+- **Units:** the tools are documented for the desk's data, counts with each channel's response; the bench writes
+  ground displacement in metres. The season generator should release counts (the T13 check, section 3.2, does).
+- **Latency** in the bench is uniform 5–30 s per network, not the measured model (`realnoise.draw_stream_latency`):
+  a realism gap, not a leak.
+- No row dependence was found in the station set (fixed by the rule of section 5.8, then the zone's range), in the
+  P band's windows (zone and station only), in the tools' outputs (functions of the released data and the caller's
+  hypocentre) or in their run time (a function of the data).
+
+**Text for the agent (tool descriptions):**
+
+> **predicted_arrivals(lat, lon, depth_km, stations)**: first-arrival times (seconds after the origin) of P, p, pP,
+> sP, PcP, PP, S, s, ScS and SS from your hypocentre to each station, with distance and azimuths, on the iasp91 Earth
+> model. Observed arrivals differ from any one model by a few seconds in the P band.
+>
+> **pick_p(trace, search, threshold=6)**: the first P onset in a search window on a P-band vertical (5 samples/s):
+> an STA/LTA trigger (2 s / 60 s, 0.5–2 Hz) refined by an AIC onset, with its SNR. It reads only released samples,
+> so a pick does not change as more data arrive. Lower thresholds pick weaker arrivals and trigger on noise more
+> often (at 4, in about a third of 60 s windows of background noise).
+>
+> **mwp(stations, picks)**: Mwp (Tsuboi et al. 1995) as PTWC computes it: the P-band velocity (counts divided by the
+> channel's sensitivity), double-integrated from the P onset to S or P + 120 s, per station with SNR above 5, the
+> network mean and the Whitmore et al. (2002) correction.
+>
+> **wphase(stations, hypocentre)**: Geoscience Australia's W-phase inversion (ga-wphase) on the W band's verticals
+> (1 sample/s): Mww, the moment tensor, the centroid and the channels used. The W band carries the earthquake's
+> signal below about 10 mHz only (zero-phase, not delayed); above that it is station noise. ga-wphase chooses its
+> passband from a preliminary magnitude (1–5 mHz at Mw 8 and above).
