@@ -11,8 +11,8 @@ For one episode of a season built with the seismic desk:
      from one unstaged call of a fresh SeismicTerm, added at every stage as a fixed matrix;
   C  (``--dense k``) the seismic term itself at full scale for k rows (the best at minute 3 under B, then rows at
      random) at a few minutes against a dense Gaussian computation independent of lik.py's innovations: the noise
-     after the origin given the record before it as one dense mean and covariance per channel (the AR continued
-     across the origin, stationary after a gap), every released sample's likelihood by Cholesky factors, tau and
+     from the switch given the real record before it as one dense mean and covariance per channel (the AR continued
+     across the switch, stationary after a gap), every released sample's likelihood by Cholesky factors, tau and
      the event error's grid enumerated, the amplitude integral in closed form (``ModelError.amp_integral``, which
      the unit tests check against quadrature).
 
@@ -147,6 +147,21 @@ def dense_conditional(model, y_pre, present):
     return mean + mu, cov
 
 
+def cond_start(ch, lead_s: float = 120.0) -> int:
+    """Where the dense reference starts conditioning: the switch (world-3), or, after it, the latest sample at least
+    ``lead_s`` before the origin inside a run that started at least p samples earlier. There the AR is Markov of
+    order p (a continuing run, or a fresh run past its start-up samples), so the samples after it given everything
+    before are the samples after it given the record before it, which keeps the dense matrices small when the
+    switch is up to an hour before the origin (the samples in between carry no signal)."""
+    kn, k0 = ch.k_noise, ch.k0
+    p = len(ch.model["phi"])
+    fin = np.isfinite(ch.y)
+    for k in range(k0 - round(lead_s / ch.dt), kn, -1):
+        if fin[k - p - 1:k + 1].all() if k - p - 1 >= kn else False:
+            return k
+    return kn
+
+
 def dense_check(term, channels, Rs, cat, timing, rows, times_s, setup):
     """[len(rows), len(times_s)] by the dense Gaussian; the event error's grid and tau enumerated."""
     ev = setup.event
@@ -158,15 +173,15 @@ def dense_check(term, channels, Rs, cat, timing, rows, times_s, setup):
         me = setup.merr[ch.store]
         if me.shape_on:
             raise SystemExit("dense check: the shape term is not covered")
-        k0 = ch.k0
-        rel = ch.release[k0:]
+        kn = cond_start(ch)                                # at or after the switch (world-3); the origin before
+        rel = ch.release[kn:]
         ok = np.flatnonzero(rel <= tmax)
         if not ok.size:
             continue
         m = int(ok.max()) + 1
-        y_post = ch.y[k0:k0 + m]
+        y_post = ch.y[kn:kn + m]
         present = np.isfinite(y_post)
-        mean, cov = dense_conditional(ch.model, ch.y[:k0], present)
+        mean, cov = dense_conditional(ch.model, ch.y[:kn], present)
         for j, t in enumerate(times_s):
             idx = np.flatnonzero(present & (rel[:m] <= t))
             if idx.size:
@@ -181,7 +196,8 @@ def dense_check(term, channels, Rs, cat, timing, rows, times_s, setup):
         a0, b0 = int(cat.indptr[r]), int(cat.indptr[r + 1])
         units, slip = np.asarray(cat.units[a0:b0]), np.asarray(cat.slip[a0:b0])
         on, rise = SW.row_timing_of(timing, cat, int(r))
-        xs = {k: Y.row_synthetic(R, units, slip, on, rise) for k, R in Rs.items()}
+        xs = {k: Y.row_synthetic(R, units, slip, on, rise, k_range=(0, max(R.hi, SW.synth_end(R, on, rise))))
+              for k, R in Rs.items()}
         tot = np.zeros((len(times_s), a.size, te.size))
         for (_sid, band), chs in groups.items():
             me = setup.merr[band]
@@ -204,7 +220,7 @@ def dense_check(term, channels, Rs, cat, timing, rows, times_s, setup):
                     x = xs[band][ch.s, ch.c]
                     S = np.zeros((idx.size, len(shifts)))
                     for k, q in enumerate(shifts):
-                        kk = idx - int(q)
+                        kk = idx - (ch.k0 - cond_start(ch)) - int(q)         # lattice sample from the origin
                         okk = (kk >= 0) & (kk < x.size)
                         S[okk, k] = x[kk[okk]]
                     D = linalg.solve_triangular(Lc, S, lower=True)

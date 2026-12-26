@@ -453,17 +453,19 @@ def brute_loglik(stores, rows, channels, merr, times, scale=1.0, shift_s=0):
         by_sid.setdefault((ch.sid, ch.store), []).append(ch)
     fac = {}
     for ch in channels:
-        k0 = ch.k0
-        y_post = ch.y[k0:]
+        kn = ch.k_noise                       # the switch (2a B): the model's samples given the real ones before it
+        y_post = ch.y[kn:]
         present = np.isfinite(y_post)
-        mean, cov = dense_conditional(ch.model, ch.y[:k0], present)
+        mean, cov = dense_conditional(ch.model, ch.y[:kn], present)
         for j, t in enumerate(times):
-            idx = np.flatnonzero(present & (ch.release[k0:] <= t))
+            idx = np.flatnonzero(present & (ch.release[kn:] <= t))
             if idx.size:
                 Lc = np.linalg.cholesky(cov[np.ix_(idx, idx)])
                 fac[id(ch), j] = (idx, Lc, linalg.solve_triangular(Lc, y_post[idx] - mean[idx], lower=True))
     for i, (units, slip, on, rise) in enumerate(rows):
-        xs = {k: Y.row_synthetic(RR, units, slip, on, rise) for k, RR in Rs.items()}
+        # each row's synthetic to where it is exactly zero (its units' responses, zero after R.hi, delayed by their
+        # onsets), so records past the responses (2b A) read it as the oracle and the generator do
+        xs = {k: Y.row_synthetic(RR, units, slip, on, rise, k_range=(0, RR.hi + 200)) for k, RR in Rs.items()}
         for j in range(len(times)):
             tot = 0.0
             for (_, band), chs in by_sid.items():
@@ -477,7 +479,7 @@ def brute_loglik(stores, rows, channels, merr, times, scale=1.0, shift_s=0):
                         idx, Lc, a = fac[id(ch), j]
                         x = scale * xs[ch.store][ch.s, ch.c]
                         q = round((tau + shift_s) / ch.dt)
-                        k = np.arange(ch.y.size - ch.k0) - q
+                        k = np.arange(ch.y.size - ch.k_noise) - (ch.k0 - ch.k_noise) - q
                         ok = (k >= 0) & (k < x.size)
                         sg = np.zeros(k.size)
                         sg[ok] = x[k[ok]]
@@ -1122,3 +1124,155 @@ def test_instrument_filtered_responses_give_the_filtered_synthetic(stores):
         want = I.apply(sos, x0)
         assert np.abs(x1 - want).max() <= 1e-5 * np.abs(want).max()
         assert np.all(x1[..., :int(R1.lo.min())] == 0.0)
+
+
+# ============================================================================ the switch and the continuous P band
+
+
+def tapered_stores(stores):
+    """The test stores' responses with their last samples tapered to exactly zero (world.end_taper, 2b A)."""
+    import dataclasses
+
+    from tsunamisim_v3.seismic import world as SW
+
+    lh, pw, R, Rp = stores
+
+    def tapered(RR, n_taper, n_zero):
+        w = SW.end_taper(n_taper, n_zero)
+        data = []
+        for d in RR.data:
+            d = np.array(d, np.float64)
+            d[..., d.shape[-1] - w.size:] *= w
+            data.append(d)
+        return dataclasses.replace(RR, data=data)
+    return lh, pw, tapered(R, 40, 8), tapered(Rp, 200, 40)
+
+
+def make_episode_switch(stores, sw_s=37.0, post_s=470.0, truth=2, merr=None, seed=23, event=None):
+    """Channels as world-3 writes them: the real record before a switch ``sw_s`` before the origin, the noise
+    model's continuation from the switch, the signal from the origin, records ``post_s`` long after the origin
+    (past both stores' responses: lh 420 s, pw 400 s), the synthetic computed to where it is exactly zero; XX.C
+    with gaps before the switch, across the origin and after it."""
+    from tsunamisim_v3.seismic import world as SW
+
+    _, _, R, Rp = stores
+    cat, timing, rows = catalogue()
+    merr = merr or LK.ModelError(sigma_a=0.3, sigma_tau_s=1.5, tau_max_s=3)
+    rng = np.random.default_rng(seed)
+    ea, et = event.draw(rng) if event is not None else (0.0, 0)
+    units, slip, on, rise = rows[truth]
+    Rs = {"lh": R, "pw": Rp}
+    xs = {k: Y.row_synthetic(RR, units, slip, on, rise, k_range=(0, SW.synth_end(RR, on, rise)))
+          for k, RR in Rs.items()}
+    layout = [("XX.A", 0, [("lh", "Z"), ("lh", "N")]), ("XX.B", 1, [("lh", "Z"), ("pw", "Z")]),
+              ("XX.C", 2, [("lh", "Z"), ("pw", "Z")])]
+    phis = {"Z": [0.9, -0.3], "N": [1.3, -0.6, 0.15]}
+    channels = []
+    for (sid, s, chans), lat in zip(layout, (7.0, 4.0, 12.0)):
+        ae = {key: (merr[key] if isinstance(merr, dict) else merr).draw(rng) for key in dict.fromkeys(k for k, _ in chans)}
+        for key, comp in chans:
+            A, tau = ae[key]
+            RR = Rs[key]
+            dt = RR.dt
+            npre, k_sh, npost = round(600 / dt), round(sw_s / dt), round(post_s / dt)
+            scale = 0.02 * np.abs(xs[key][s]).max()
+            y_pre = ar_series(rng, phis[comp], scale, npre) + 0.1 * scale
+            rel_pre = np.arange(-npre - k_sh, -k_sh) * dt + lat
+            present = np.ones(k_sh + npost, bool)
+            if sid == "XX.C":
+                y_pre[100:120] = np.nan
+                present[k_sh - round(5 / dt):k_sh + round(3 / dt)] = False       # a gap across the origin
+                present[k_sh + round(90 / dt):k_sh + round(97 / dt)] = False
+            model = N.fit_at_origin(y_pre, rel_pre, npre, dt, p_max=6)
+            y = LK.record(xs[key][s, RR.comps.index(comp)], A * math.exp(ea), round((tau + et) / dt), model, y_pre,
+                          present, rng, k_shift=k_sh, zero_after=True)
+            assert np.array_equal(y[:npre], y_pre, equal_nan=True)               # real before the switch
+            release = np.r_[rel_pre, np.arange(-k_sh, npost) * dt + lat]
+            channels.append(LK.Channel(sid=sid, comp=comp, store=key, s=s, c=RR.comps.index(comp),
+                                       t0=-(npre + k_sh) * dt, dt=dt, y=y, release=release, model=model,
+                                       k_switch=npre))
+    return cat, timing, rows, channels, merr
+
+
+LONG_TIMES = np.array([0.0, 60.0, 100.0, 210.0, 400.0, 470.0])
+
+
+@pytest.mark.parametrize("merr", [LK.ModelError(0.3, 1.5, 3), {"lh": MIX, "pw": LK.ModelError(0.1, 1.0, 2)}])
+def test_switch_and_records_past_the_responses_equal_dense_brute_force(stores, merr):
+    """2a B and 2b A: the noise model drawn from a switch before the origin (the oracle conditions on the real record
+    before it, and on the model's samples between it and the origin), and records running past the responses,
+    whose last samples are zero: SeismicTerm equals the dense Gaussian brute force, which reads the synthetic as zero
+    past where every unit's delayed response ends."""
+    st = tapered_stores(stores)
+    _, _, R, Rp = st
+    cat, timing, rows, channels, merr = make_episode_switch(st, merr=merr)
+    term = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr, event=None)
+    got = term.loglik(np.arange(len(rows)), LONG_TIMES)
+    want = brute_loglik(st, rows, channels, merr, LONG_TIMES)
+    assert np.abs(want[:, -1] - want[2, -1]).max() > 5.0
+    np.testing.assert_allclose(got - got[2], want - want[2], atol=2e-6)
+
+
+def test_switch_with_the_event_error_equals_dense_brute_force(stores):
+    st = tapered_stores(stores)
+    _, _, R, Rp = st
+    merr = LK.ModelError(0.3, 1.5, 3)
+    cat, timing, rows, channels, merr = make_episode_switch(st, merr=merr, event=EV, seed=29)
+    term = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr, event=EV)
+    got = term.loglik(np.arange(len(rows)), SHAPE_TIMES)
+    want, _ = brute_event(st, rows, channels, merr, SHAPE_TIMES, EV)
+    np.testing.assert_allclose(got, want, atol=2e-6)
+
+
+def test_records_past_responses_without_a_zero_tail_are_refused(stores):
+    """Past the responses the synthetic is taken as zero only if their last samples are: otherwise an error."""
+    _, _, R, Rp = stores
+    cat, timing, rows, channels, merr = make_episode_switch(tapered_stores(stores))
+    term = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr, event=None)
+    with pytest.raises(ValueError, match="past the responses"):
+        term.loglik(np.arange(len(rows)), LONG_TIMES)
+
+
+def test_record_keeps_the_real_samples_and_shifts_the_signal_by_the_switch():
+    """record(k_shift): the real samples before the switch unchanged; the noise from the switch is simulate's draw;
+    the signal starts at the origin, k_shift samples after the switch."""
+    rng = np.random.default_rng(4)
+    model = {"phi": [0.6], "sigma": 1.0, "mean": 3.0}
+    y_pre = rng.normal(3.0, 1.2, 50)
+    x = np.r_[np.zeros(5), np.arange(1.0, 11.0)]
+    present = np.ones(40, bool)
+    y = LK.record(x, 2.0, 1, model, y_pre, present, np.random.default_rng(9), k_shift=12, zero_after=True)
+    noise = N.simulate(model, y_pre, present, np.random.default_rng(9))
+    sig = np.zeros(40)
+    k = np.arange(40) - 12 - 1
+    ok = (k >= 0) & (k < x.size)
+    sig[ok] = 2.0 * x[k[ok]]
+    np.testing.assert_array_equal(y[:50], y_pre)
+    np.testing.assert_allclose(y[50:], noise + sig, rtol=0, atol=1e-12)
+    with pytest.raises(ValueError):
+        LK.record(x, 2.0, 1, model, y_pre, present, rng, k_shift=12)              # past x's end, not zero_after
+
+
+def test_p_window_end_taper():
+    """The P store's end taper: the trace falls to exactly zero at its last sample, unchanged before the taper."""
+    tp = np.array([[20.0]])
+    g = np.ones((10, 400))
+    w0 = S.PWindow(tp_s=tp, pre_s=2.0, taper_s=2.0, base_s=0.0)
+    w1 = S.PWindow(tp_s=tp, pre_s=2.0, taper_s=2.0, base_s=0.0, end_taper_s=10.0)
+    k0, a = w0.apply(0, 0, g, 0, 0.2)
+    k1, b = w1.apply(0, 0, g, 0, 0.2)
+    assert k0 == k1 and b[:, -1].max() == 0.0
+    np.testing.assert_array_equal(a[:, :-50], b[:, :-50])
+    assert np.all(np.diff(b[0, -51:]) <= 0)
+
+
+def test_records_past_the_responses_whiten_rows_or_responses_alike(stores):
+    """Past the responses' end the two whitening paths (the responses whitened once, for many rows; each row's
+    synthetic whitened, for few) give the same numbers, because the responses' last samples are zero."""
+    st = tapered_stores(stores)
+    _, _, R, Rp = st
+    cat, timing, rows, channels, merr = make_episode_switch(st)
+    term = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr, event=None)
+    full = term.loglik(np.arange(len(rows)), LONG_TIMES)                       # 6 rows: the responses whitened
+    for r in range(len(rows)):                                                  # 1 row: its synthetic whitened
+        np.testing.assert_allclose(term.loglik(np.array([r]), LONG_TIMES), full[[r]], rtol=1e-12, atol=1e-8)
