@@ -2200,6 +2200,24 @@
    "source_url": "scripts/v3_seis_pcheck.py on the bucket's v3seis/pstore_v1/ and the pilot noise day 2016-02-18",
    "licence": "our own file (Apache-2.0)",
    "redistributable": true
+  },
+  {
+   "path": "data/v3/seismic/noise_full.json",
+   "sha256": "85cfb5a3fce6bb6f3e288a8181da1625c49be45f9cd67f35c34eadb874ca1cf8",
+   "bytes": 60517,
+   "description": "Pins of the full real-noise build in the bucket (53 anchor days, one per block not in the pilot: decision T2, B after EarthScope's daily limit) and the index of all 73 days held (docs/v3/seismic_tools.md, 5.7)",
+   "source_url": "scripts/v3_fetch_seisnoise.py (FDSN dataselect at EarthScope, GeoNet, RESIF, GEOFON)",
+   "licence": "the networks' terms (docs/v3/seismic_tools.md, 5.6); this index is our own (Apache-2.0)",
+   "redistributable": true
+  },
+  {
+   "path": "data/v3/seismic/stations_v1.json",
+   "sha256": "edaf8e26aa614a89d30573cc708e2f2e60b6de5cf7f7810902a3569f52815a97",
+   "bytes": 33533,
+   "description": "The seismic desk's fixed station set, 144 stations, by the rule in scripts/v3_seis_stations.py over the 73 real days (decision T3 B; docs/v3/seismic_tools.md, 5.8)",
+   "source_url": "scripts/v3_seis_stations.py on the station book and the 73 days' summaries",
+   "licence": "our own file (Apache-2.0); station metadata from the networks (docs/v3/seismic_tools.md, 5.6)",
+   "redistributable": true
   }
  ],
  "raw_sources": [

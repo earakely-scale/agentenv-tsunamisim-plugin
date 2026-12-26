@@ -1,4 +1,4 @@
-# The seismic desk's tools and real noise (V3 M8): design and results (draft, 2026-12-25)
+# The seismic desk's tools and real noise (V3 M8): design and results (draft, 2026-12-26)
 
 This is the agent's side of the seismic desk ("The seismic desk" in PLAN.md; the design and decisions S1–S6 are in
 seismic.md): the analysis tools the agent calls on released waveforms, the W-phase tool's own error measured on
@@ -22,11 +22,14 @@ Code (Apache-2.0):
 | `scripts/v3_seis_tool_error.py` | the tool's Mww error by depth and mechanism class (decision T9 A) |
 | `scripts/v3_fetch_seisnoise.py` | station book, downloads of real days, fallbacks, status, noise extraction, SeedLink latency |
 | `scripts/v3_seis_stations.py` | the fixed station set by its rule (decision T3 B) |
-| `tests/test_v3_seis_tools.py` | 30 tests (3 skip without ObsPy) |
+| `scripts/v3_seis_pcheck.py` | Mwp and the picker on the P-window store's records (section 3.1) |
+| `tests/test_v3_seis_tools.py` | 33 tests (3 skip without ObsPy) |
 
-Data, all listed in `data/v3/manifest.json`: `data/v3/seismic/latency.json` (the latency model, section 5.5),
-`noise_pilot.json` (pins of the pilot and round-trip files in the bucket, section 5.6) and `tool_error.json` (the
-tool's error by depth and mechanism, section 4.2).
+Data, all listed in `data/v3/manifest.json`, in `data/v3/seismic/`: `latency.json` (the latency model, section 5.5),
+`noise_pilot.json` (pins of the pilot and round-trip files in the bucket, section 5.6), `noise_full.json` (pins of the
+full build's files and the index of every real day held, section 5.7), `stations_v1.json` (the fixed station set,
+section 5.8), `tool_error.json` (the tool's error by depth and mechanism, section 4.2) and `mwp_picker_check.json`
+(Mwp and the picker on the P-window store, section 3.1).
 
 Every tool is a fixed function of the waveforms released at the call: it never reads a sample after the release time,
 and the same call on the same data gives the same answer (checked byte for byte for the W-phase tool, section 4).
@@ -34,8 +37,11 @@ and the same call on the same data gives the same answer (checked byte for byte 
 ## 1. Predicted arrivals
 
 `predicted_arrivals(lat, lon, depth_km, stations)`: TauP (ObsPy 1.5.2, LGPL-3, used as a library) on iasp91, phases
-P, pP, sP, PcP, PP, S, ScS, SS, with the great-circle distance and azimuth (spherical, ObsPy's `locations2degrees`).
-The hypocentre the agent passes is its own; the tool knows nothing else.
+P, p, pP, sP, PcP, PP, S, s, ScS, SS, with the great-circle distance and azimuth (spherical, ObsPy's
+`locations2degrees`). The upgoing p and s were added on 2026-12-25 (`v3arr-2`): near a deep source iasp91 names the
+first arrival p and has no P (5° from 60 km; section 3.1). The hypocentre the agent passes is its own; the tool knows
+nothing else. The world's stores use their own Earth models, so the tool's P differs from the records' (section 3.1:
+the P-window store's P is 1–2.6 s earlier); the mismatch is deliberate (decided 2026-12-24).
 
 ## 2. Picks
 
@@ -62,9 +68,75 @@ recovered within 0.2 % for Mw 6.5, 7.5 and 8.0 (half-durations 4, 12, 25 s); wit
 restores Mw within 0.01; a window cut at S saturates exactly as the analytic share says; no sample after the release
 time is read; a station whose baseline or window holds an outage, or whose SNR is below 5, is rejected.
 
-Mwp's real test waits for the 5 samples/s P-window store (piloted by another stream): its saturation above Mw ~7.5 and
-the Whitmore correction are properties of real P waves, not of these pulses. The Whitmore coefficient is 0.843 in
-Hirshorn et al. 2019 and 0.83 in Kanjo et al. 2006 (decision T4).
+Its test on the P-window store's records is section 3.1. The Whitmore coefficient is 0.843 in Hirshorn et al. 2019
+and 0.83 in Kanjo et al. 2006 (decision T4, A).
+
+### 3.1 Mwp and the picker on the P-window store (2026-12-25)
+
+**What was run** (`scripts/v3_seis_pcheck.py`; the summary is `data/v3/seismic/mwp_picker_check.json`, every record's
+result is in the bucket under `v3seis/tools_pcheck/`). The P-window store v1 (`v3seis/pstore_v1/`, built by the
+P-store stream: per source depth a float32 array of 551 distances × the 4 vertical elastic10 traces × 3,300 samples at
+5 samples/s, each node's trace starting at P − 60 s, its start time and P in the build's sidecar; every file read here
+was checked against the sidecar's SHA-256), read at its own nodes (no interpolation): depths 5, 15, 25, 40 and 60 km;
+distances 5–90° every 5°; eight azimuths 22.5–337.5° every 45° (none on a nodal plane); a 20° thrust (rake 90), a
+vertical strike-slip and a 45° normal fault; Mw 6.5, 7.0, 7.5, 8.0, 8.5 and 9.0, each a point source with a triangular
+moment rate of the GCMT half-duration (4.4 s at Mw 6.5, 24.5 s at 8.0, 77 s at 9.0), as the W-phase round trip uses:
+12,960 records. A record is the node's vertical step response with store.py's P window applied (as the world's
+synthesis applies it), times M0, convolved with the moment rate and differenced to ground velocity, from P − 420 s
+(zeros before the store's window) to P + 600 s. With noise, a real P-band record of 2016-02-18 (614 stations; counts
+divided by the channel's sensitivity; each record its own 17-minute segment, none reused) is added. The picker
+searches iasp91's first P ± 30 s (what the agent would predict); Mwp takes the store's P as the onset (and, again,
+the pick), its window ending at iasp91's S or P + 120 s. About 40 s per run on one box.
+
+**The store's P against iasp91's:** earlier by 2.6 s (median) at 5–14°, 1.4 s at 15–29° and 1.05 s at 30–90° (the
+store's ak135 without its ocean, an 18 km crust).
+
+**Mwp.** The network value (mean of the station Mwp at 15–90°) minus the true Mw, median over the 15 sources of each
+Mw (5 depths × 3 mechanisms), with the range:
+
+| Mw | No noise, all 128 stations | Whitmore | Real noise (SNR > 5): stations kept | Mean | Whitmore |
+|---|---|---|---|---|---|
+| 6.5 | +0.16 [+0.04, +0.25] | +0.17 | 4–31 | +0.32 [+0.21, +0.53] | +0.37 |
+| 7.0 | +0.12 [−0.03, +0.17] | +0.22 | 12–53 | +0.21 [+0.07, +0.37] | +0.33 |
+| 7.5 | +0.03 [−0.09, +0.16] | +0.22 | 14–72 | +0.11 [−0.04, +0.27] | +0.31 |
+| 8.0 | −0.01 [−0.14, +0.14] | +0.26 | 28–85 | +0.04 [−0.12, +0.24] | +0.31 |
+| 8.5 | −0.04 [−0.19, +0.10] | +0.31 | 37–100 | −0.02 [−0.15, +0.21] | +0.34 |
+| 9.0 | −0.17 [−0.30, 0.00] | +0.26 | 34–88 | −0.14 [−0.24, +0.11] | +0.29 |
+
+- The uncorrected Mwp saturates as it should, but less than on real quakes: these point sources lose 0.3 magnitude
+  units from Mw 6.5 to 9.0, where the Whitmore relation (fitted to real quakes) assumes about 0.4 (Mwp 6.51 at Mw 6.5,
+  8.62 at 9.0). So the Whitmore correction removes a saturation these records barely have and leaves Mwp 0.2–0.3 high
+  at every magnitude.
+- By mechanism (no noise): thrusts read lowest (−0.29 at Mw 9, −0.13 at 8.0), strike-slips highest (+0.16 at
+  6.5–7.5); depth moves the value by at most 0.06.
+- With noise, the SNR test keeps the stations near the radiation maxima, so small events read higher (+0.32 at
+  Mw 6.5). Taking the pick as the onset instead of the store's P changes the network values by at most 0.02.
+- Station values (no noise, Mw 7.0): +0.31 (median) at 5–14°, +0.26 at 15–29°, +0.17 at 30–59°, +0.05 at 60–90°: the
+  formula's plain r leaves a distance trend, as in operational use.
+
+**The picker.**
+
+- **The store's pre-P numerical content makes the picker fire before P on large regional records.** The store's
+  traces carry signal before P: the fourth vertical trace (G9) a slow drift of 4–20 % of its post-P peak
+  (displacement), the other three a near-Nyquist alternation (its first difference up to 35 % of the post-P one at 5°,
+  1–2 % beyond 30°). store.py's P window removes it before P − 60 s and tapers it in to P − 40 s, so the records keep
+  it from P − 40 s to P: without noise, its peak velocity is a median 19 % (up to 90 %) of the first 20 s of P at 5–9°
+  for Mw 9 and 7.7 % for Mw 8, against under 0.1 % beyond 15° for Mw ≤ 7. With real noise, at 5–14° the picker fires
+  more than 2 s before P on 58 % of the records (66 % for Mw ≥ 8, whose median pick is 10 s early); zeroing each
+  synthetic before P − 1 s brings that to 18 %, the rate at which the noise alone fires in the same windows. At
+  15–29° the share falls from 29 % to 17 %, beyond 30° from 20 % to 18–19 %. Real records hold nothing before P; these
+  give large regional events a precursor up to 40 s early. The defect is the world's, not the picker's (decision T11).
+- **False triggers on real noise.** At the tool's threshold (STA/LTA ≥ 4) the noise alone fires in 30–33 % of the
+  60 s search windows (15–18 % before P − 2 s); at 6, in 3–5 %; at 10, in 1 % or fewer. With the pre-P content cut,
+  threshold 6 picks within 1 s of the store's P on 87 % of the records at 5–14° (75 % at threshold 4), 72 % at
+  15–29° (63 %), 52 % at 30–59° (49 %) and 41 % at 60–90° (39 %), but picks fewer small distant events (Mw ≤ 7 at
+  60–90°: 40 % picked against 65 %) (decision T12).
+- **Onsets.** Where the picker takes P, the AIC onset is a median 0.2–0.3 s before the store's P at 30–90° and
+  0.4–0.8 s before it at 5–29° (the last second before P, which the cut keeps, holds the same numerical content).
+
+**Not tested here:** the world's own sources (finite faults with rupture propagation and rise time, synth.py), whose
+longer and rougher moment rates should saturate Mwp more than these point sources (decision T13); more than one noise
+day; records with the outages and latency of section 5.
 
 ## 4. The W-phase tool
 
@@ -240,7 +312,8 @@ bring the spread within a cell to 0.050 (pooled). What the cells still hold:
   channel; up to 9 ppm off, AK only, on 14 of the 20 pilot days). A record rate within 100 ppm of a nominal rate is
   taken as that rate (`realnoise.nominal_rate`): each gap-free trace is laid at the nominal rate from its own start
   time, and the largest timing slip this makes at a trace's end is recorded per channel (`drift_s`; at most 0.21 s,
-  about one P-band sample, over a 27 h trace).
+  about one P-band sample, over a 27 h trace on the pilot days; up to 2.97 s on four AK channels over the 73 days,
+  section 5.7).
 - **Excluded:** CN, held back (section 5.6); GEOFON's 21 GEOFON-BMKG stations in Indonesia, whose data are not
   available outside GFZ (GEOFON's station service lists them even with `includerestricted=false`, so the code
   excludes them by name).
@@ -270,7 +343,10 @@ and the downloader waited), the fallback 11–63 s, the extraction 131–316 s o
 shared season-8 with the round trip): about 15 minutes per day per box.
 
 GeoNet's dataselect refuses a POST touching more than 60 channel-day files (HTTP 413); the 27 h span touches 3 days,
-so NZ requests carry 15 channels each.
+so NZ requests carry 15 channels each (and are halved again when GeoNet still answers 413, section 5.7).
+
+The full build's 53 days (section 5.7) match: 3.74 GB of tarred miniSEED and manifests a day (2.89–4.90 GB) and
+0.66 GB kept; over all 73 days 0.56–0.78 GB is kept a day, 48.4 GB in all.
 
 ### 5.4 The pilot: 20 real days
 
@@ -409,9 +485,153 @@ channel choice; the station book pins each StationXML file the same way. Everyth
 project's bucket under `v3seis/noise_pilot/` (89 files, 89.1 GB: the book and its StationXML, one tar per real day of
 the downloaded miniSEED with its manifests, the extracted noise and its per-day summary, the latency capture) and the
 round trip under `v3seis/tools_rt/`; `data/v3/seismic/noise_pilot.json` lists every key with its size and SHA-256 as
-uploaded. The networks' citations go with any release of these files: the network DOIs above, AEC's citation and
+uploaded. The full build's files are under `v3seis/noise/`, pinned the same way in `noise_full.json`
+(section 5.7). The networks' citations go with any release of these files: the network DOIs above, AEC's citation and
 acknowledgement for AK, GeoNet's acknowledgement for NZ, GEOFON's citation for GE, and for EarthScope-distributed data
 both the network owners and the NSF NGF operated by EarthScope.
+
+### 5.7 The full build: one anchor day per block (decision T2 A, ended at T2 B)
+
+**The plan** (T2 A) was the 345 anchor days the pilot did not take: first the first anchor day of the 53 other
+blocks (T2 B's set), then the other four days of every block, alternating between the boxes. Same downloader,
+settings and User-Agent as the pilot (at most two requests at a time per data centre per box; 429s and 5xx asked
+again with back-off).
+
+- **Per box, one day at a time:** fetch and fallback; then, in the background while the next day downloads, extract,
+  pack the day's miniSEED and manifests into one tar (split into 2.4 GB parts above 4.6 GB, under S3's 5 GB single
+  upload), record each file's size, SHA-256 and MD5, and delete the miniSEED. A day whose requests are not all
+  answered (200, 204, 404) is fetched again, up to three times, keeping what is on disk, then left for a second pass.
+- **Uploads:** the boxes cannot write to the bucket, so a controller on the workstation sent presigned PUT URLs every
+  10 minutes for the files ready; the box uploaded them and counted a file only when S3 answered 200 with an ETag
+  equal to its MD5, then deleted it locally (the day summaries stay on the box).
+- **A watchdog** on each box stopped the box if the controller fell silent for two hours (the SSO session ending),
+  so no box ran unattended.
+- **GeoNet answered 413 to a 15-channel request** on 2016-07-11 (more channel-day files than it serves at once): the
+  downloader now asks such a request again in halves, recursively, the manifest keeping the parts.
+- **The boxes' unattended upgrades** restarted every running service at 01:09 on season-9 (needrestart), killing the
+  k05 round trip; the apt timers were stopped for the rest of the run on both boxes (at run time only: a reboot
+  restores them) and the round trip run again.
+
+**EarthScope's daily limit ended T2 A.** The first session ran on both boxes from 2026-12-25 00:51 to 05:53 UTC
+(22 days on season-8, 23 on season-9). From about 01:40 EarthScope's dataselect answered 429 with a Retry-After of
+320–1,520 s, which paused each box 25–38 minutes an hour; at 05:20–05:50 it answered 429 with a Retry-After of
+66,987 s (season-8) and 65,508 s (season-9), that is until about 00:00 UTC. By then each box had fetched 54.2 and
+55.9 GB from EarthScope in about 4.4 hours of downloading (and 18.4 / 19.4 GB from GeoNet, 2.7 / 2.8 GB from RESIF,
+3.8 / 3.8 GB from GEOFON): about 2.45 GB of EarthScope data per real day. Each box reached the limit after its own
+55 GB, which looks like a limit per address; that was not tested further. The downloader capped its waits at 600 s,
+so during the limit it asked again every 10 minutes; the pipelines were stopped at 05:51, and the downloader now
+records a host whose Retry-After exceeds 600 s and sends it nothing before that time (`blocked_hosts.json`), the box
+pipeline stopping with it. At about 55 GB per box per day, the 300 days still missing (about 2.45 GB from EarthScope
+each) would have taken about seven days on two boxes, more than the three days allowed, so the build went to T2 B as
+the task directed: the 8 first anchor days still missing were fetched after EarthScope's reset, in a second session
+on 2026-12-26 02:38–03:42 UTC (117–715 s per day; one 504, no 429; 11.7 and 11.6 GB from EarthScope).
+
+**What is held:** 73 real days, the first anchor day of every block (the 20 pilot days and 53 from this build),
+2016-02-18 to 2025-12-26. The pool's 292 other anchor days are not held (`missing_days` in `noise_full.json`); until
+they are, an episode takes its seismic noise from its block's first anchor day, up to four days from the day of its
+DART and gauge records (decision T10). The 53 days are in the bucket under `v3seis/noise/`: 220 files, 233.6 GB
+(the raw tars 198.4 GB, 3.74 GB a day, 2.89–4.90 GB, six days split into parts; the extracted noise 35.2 GB; the day
+summaries 22.4 MB). Every file's ETag matched its MD5, and `data/v3/seismic/noise_full.json` pins each key with its
+size and SHA-256 as uploaded and indexes all 73 days (the pilot's keys are pinned in `noise_pilot.json`). Every one of
+the 73 day summaries on the workstation matches its pin. Times per day and box (both boxes at once): first fetch
+117–1,843 s (median 462 s over the 22 days whose times the controller logged; the slow ones waited out EarthScope's
+short 429s), extraction 131–316 s (median 164 s over the 73 days).
+
+**Over the 73 days:** 614–843 stations a day (median 763); 0.56–0.78 GB kept a day (48.4 GB in all); the share of
+stations with a full day of W-band samples 0.69–0.88 (mean 0.82); stations with no data 8.8–18.2 % a day (mean
+12.7 %). By network (the P band's shares are within 0.008 of these):
+
+| Network | Station-days | W samples present | Full day (≥ 99 %) | No data | No data by year, 2016 → 2025 |
+|---|---|---|---|---|---|
+| IU | 5,566 | 0.918 | 0.897 | 7.2 % | 3–5 % to 2019, 7–13 % from 2020 |
+| II | 3,201 | 0.941 | 0.931 | 5.4 % | 3–6 %, 12 % in 2025 |
+| US | 4,310 | 0.927 | 0.917 | 6.6 % | 1–2 % in 2016–18, rising to 10–12 % in 2022–25 |
+| AK | 11,879 | 0.809 | 0.757 | 15.3 % | 7–21 % |
+| AT | 1,082 | 0.722 | 0.693 | 25.3 % | 2–5 % in 2016–17, rising to 57 % in 2025 |
+| C1 | 5,150 | 0.792 | 0.757 | 18.9 % | 15–25 % |
+| AU | 9,293 | 0.740 | 0.665 | 24.1 % | 26–36 % to 2022, 9–13 % in 2023–25 |
+| NZ | 5,795 | 0.982 | 0.975 | 1.5 % | 0–4 % |
+| G | 2,425 | 0.928 | 0.889 | 6.4 % | 3–8 % |
+| GE | 4,327 | 0.901 | 0.870 | 8.5 % | 6–13 % |
+
+Other findings over the 73 days:
+
+- **Corrupt records:** 16 records on 9 days whose data decode short (NZ 15, GE 1), each left out (its samples are
+  gaps) and listed in its day's summary.
+- **Larger timing slips than the pilot's:** four AK BHZ channels (KAI, FALS, HDA, SWD, on four days from 2016-07 to
+  2017-04) slip 2.97 s at the end of their 27 h trace when laid at the nominal 50 Hz (about 31 ppm, inside the
+  100 ppm tolerance of section 5.1), and AK.CCB 0.54 s (2021-03-31); every other channel slips 0.21 s or less. For
+  noise the slip changes nothing that matters (it stretches the time base by 31 ppm); a real event inside such a
+  record would sit up to 3 s off.
+
+### 5.8 The fixed station set (decision T3 B)
+
+Every episode uses one fixed set of stations, for the agent's tools and the oracle's likelihood alike. The set comes
+from a stated rule (`scripts/v3_seis_stations.py`; every number below is a constant there), applied to the station
+book and the day summaries of the 73 real days held (section 5.7):
+
+1. **Up on a day:** a usable station (open network, not restricted) is up on a real day when both its bands hold at
+   least 90 % of the day's samples and its W channel's epoch passes ga-wphase's response test (misfit ≤ 5 %). Its
+   **availability** is its share of the real days it is up.
+2. **Candidates:** availability ≥ 0.8.
+3. **Cells:** for each of the 18 zone epicentres (V2's three unit-source bases in each of the six zones), epicentral
+   distance 5–30°, 30–60° and 60–90° × twelve 30° azimuth sectors (W-phase reads 5–90°, the P window 30–90°).
+4. **Coverage, LHZ first:** add, one at a time, the candidate that brings the most cells closer to two stations (a
+   cell counts up to two), first among stations whose W channel is LHZ on every day they are up, then among the
+   rest for cells the LHZ stations cannot reach. Ties go to the higher availability, then the station id.
+5. **Spread:** while the set has fewer than 120 stations, add the candidate farthest from the set.
+
+**The set** (`data/v3/seismic/stations_v1.json`): of 898 stations seen in the 73 day summaries, 442 are candidates.
+The coverage stage alone chose **144 stations** (129 LHZ stations, then 15 others), more than the spread stage's 120,
+so the spread stage added none. By network: IU 47, II 30, G 19, US 11, AK 9, AU 8, NZ 7, C1 7, GE 5, AT 1. The 15
+without LHZ on every up day are AU's 8 (AU has no LHZ), G.AIS, G.DZM, G.TAOE, IU.BILL, IU.MACI, AT.SIT and GE.SUMG.
+Their availability is 0.808 at the lowest (10th percentile 0.849, median 0.973). On each real day 127–143 of the 144
+are up (5th percentile 130, median 137), and 489–512 of the 512 cells the set covers have a station up (median 506).
+The same rule on the 20 pilot days alone also gave 144 stations, 128 of them the same.
+
+Per epicentre (the three of each zone; cells: 36 per epicentre):
+
+| Zone | Cells reachable by any station | Covered | Covered twice | Stations at 5–90° | at 30–90° |
+|---|---|---|---|---|---|
+| Aleutians | 32, 31, 31 | 30, 30, 29 | 21, 24, 25 | 92, 90, 86 | 75, 71, 66 |
+| Cascadia | 29, 29, 31 | 28, 29, 31 | 22, 23, 23 | 86, 87, 88 | 67, 67, 65 |
+| Japan Trench | 31, 32, 32 | 30, 30, 29 | 19, 22, 24 | 95, 93, 97 | 86, 85, 86 |
+| Kuril–Kamchatka | 32, 34, 31 | 29, 32, 30 | 24, 25, 23 | 95, 96, 96 | 83, 80, 76 |
+| Peru–Chile | 30, 28, 28 | 27, 24, 23 | 16, 17, 19 | 61, 59, 67 | 48, 49, 58 |
+| Tonga–Kermadec | 29, 30, 28 | 28, 27, 26 | 22, 25, 21 | 71, 74, 86 | 53, 56, 69 |
+
+"Reachable" counts cells holding any station that is up on at least one of the 73 days (548 of the 648); the set
+covers every cell a candidate reaches (512) and 395 of them twice. The other 36 reachable cells hold only stations
+below the availability floor. Peru–Chile and Tonga have the thinnest coverage, with 59–86 stations at 5–90° against
+86–97 for the northern zones. The set rests on the days held: when more days are added, availabilities change and
+the rule may choose differently, so the set is versioned (`stations_v1`).
+
+### 5.9 AU and Geoscience Australia's own archive (decision T8 A)
+
+Geoscience Australia does not offer its archive through any public service that could be found (2026-12-25):
+
+- The FDSN data-centre registry (fdsn.org/ws/datacenters) lists no Geoscience Australia centre; the FDSN page of
+  network AU names only EarthScope (through its federator).
+- GA's catalogue record of the AU data collection (eCat 144675, DOI 10.26186/144675, CC BY 4.0) describes the data
+  ("MiniSEED files representing 24 hr period time slices ... A supplementary server application is used to link
+  metadata to MiniSEED files") but links no download or web service.
+- `earthquakes.ga.gov.au/fdsnws/...` returns GA's earthquake web page for any path (a single-page site, not a
+  service); no other GA host tried answered an FDSN request.
+- AusPass (ANU), which once mirrored AU, answers 204 (no data) for AU station metadata and waveforms.
+- GA's SeedLink server (`seis-pub.ga.gov.au:18000`, section 5.5) is a live feed: its ring buffer held 24–36
+  hours (AU.BN2S, CORO and GLAD 00.BHZ from 2026-12-23 13:44 to 2026-12-24 01:18 UTC, asked at 2026-12-25 01:18).
+
+A paper at the Australian Earthquake Engineering Society's national conference ("Preserving Australia's historical
+seismological record: from analogue seismograms to digital archives") says GA is preparing a public SeisComP FDSN web
+service for its digital archive. It was read only through a search engine's summary, because the PDF refused the
+download. No such service answered on 2026-12-25.
+
+So T8 A cannot be done from public services, and the AU station-days EarthScope does not hold stay silent. Until
+GA's service exists, or GA grants access on request (decision T14), T8's fallback B applies through the station rule
+(section 5.8): an AU station whose archive at EarthScope is missing on too many real days falls below the
+availability floor and is not in the fixed set, so its silence is not counted as an outage of a station the desk
+uses. BN2S, GLAD and CORO are up on 32–37 % of the 73 days and are not candidates. The 8 AU stations in the set are
+up on at least 85 % of the days.
 
 ## 6. Licences of the tools
 
@@ -428,42 +648,61 @@ separate programs; nothing else in the repository imports them (decision T5).
 
 ## 7. Box-hours
 
-Two c7i.16xlarge boxes (32 cores each), started and stopped on 2026-12-24 (UTC):
+Two c7i.16xlarge boxes (32 cores each), started and stopped by this work (UTC). Phase 1, 2026-12-24:
 
 | Box | Up | Hours | Work |
 |---|---|---|---|
 | season-8 | 00:58–05:46 | 4.8 | ga-wphase and Mineos build, the Mineos database, the 12-event check, the round trip at 30–80 km, the station book, the EarthScope latency capture, pilot days 2021–2025, the shallow round trip at 16–25 km |
 | season-9 | 01:14–05:40 | 4.4 | the database rebuilt (same SHA-256), the round trip at 31–71 km, the station book, the four other latency captures, pilot days 2016–2020, the store-rebuild check, the shallow round trip at 4–13 km |
 
-9.2 box-hours in all. Uploads went to the bucket as presigned PUTs from the boxes and copies from the workstation;
-nothing was deleted there.
+Phase 2, 2026-12-25 and 26:
+
+| Box | Up | Hours | Work |
+|---|---|---|---|
+| season-8 | 12-25 00:51–05:53; 12-26 02:38–03:42 | 5.03 + 1.07 | 22 + 4 real days of the full build, the k06 round trip, the P-window store check (section 3.1) |
+| season-9 | 12-25 00:51–05:53; 12-26 02:38–03:42 | 5.03 + 1.07 | 23 + 4 real days of the full build, the k05 round trip (run twice) |
+
+Phase 1 took 9.2 box-hours and phase 2 took 12.2 (cap 110), 21.4 in all. The station rule and the tool-error fit ran
+on the workstation. Uploads went to the bucket as presigned PUTs from the boxes and copies from the workstation;
+nothing was deleted there. Both boxes were stopped at the end of each session (confirmed stopped).
 
 ## 8. Open problems
 
-1. **Shallow sources were round-tripped on a rebuilt store**, not on the v1.1 build's own fomosto stores (which sit on
-   the rebuild boxes); the rebuild is exact (section 4.1) but the depths 5, 6, 8, 9, … (stores k05 and k06) were not
-   run.
-2. **Mwp on real P waves** waits for the 5 samples/s P-window store (another stream's pilot).
-3. **EarthScope's SeedLink server** refused connections from season-9 after its first large stream negotiation (TCP
-   time-outs for at least 20 minutes); the capture ran from season-8, which connected at once. A repeat survey
-   should ask fewer streams per connection or agree it with EarthScope. EarthScope's dataselect also answered HTTP 429
-   (rate limit) to 7–8 fallback requests a day on season-8 and cut one response short; the downloader now retries
-   both (section 5.4).
-4. **Archive availability is not real-time availability:** the archive holds data backfilled after outages, so the
-   pilot's gaps understate what a desk saw live (decision T7 B is the only measure of it here).
-5. **ga-wphase's licence metadata** (GPL-2 text, MIT in `pyproject.toml`) is unchanged; to raise with its authors.
-6. **ObsPy is not a declared dependency** of the package; the tools that need it (arrivals, the W-phase job writer,
+1. **EarthScope limits the download to about 55 GB per box per day** (section 5.7): 429 with a Retry-After to
+   00:00 UTC, after shorter 429s each hour from the second hour on. The 292 anchor days not held need about
+   715–730 GB from EarthScope (decision T10). The limit looks like one per address, so the likelihood stream's
+   event downloads from the same boxes share it. EarthScope's SeedLink server also refused connections from season-9
+   after its first large stream negotiation (TCP time-outs for at least 20 minutes, 2026-12-24); a repeat survey
+   should ask fewer streams per connection or agree it with EarthScope.
+2. **Archive availability is not real-time availability:** the archive holds data backfilled after outages, so the
+   gaps understate what a desk saw live (decision T7 B is the only measure of it here).
+3. **ga-wphase's licence metadata** (GPL-2 text, MIT in `pyproject.toml`) is unchanged; to raise with its authors.
+4. **ObsPy is not a declared dependency** of the package; the tools that need it (arrivals, the W-phase job writer,
    the downloader) import it lazily and their tests skip without it. An optional dependency group is a one-line
    change to `pyproject.toml`, left to whoever owns it.
-7. **AU's archive at EarthScope is incomplete, and some open station epochs are dead.** AU has no data at EarthScope
-   on 24 % of its station-days in the pilot (31 % in 2016–2020, 18 % in 2021–2025). Three of those stations (BN2S,
-   GLAD, CORO) have no EarthScope data on their chosen channel (00.HHZ) on any of six dates from 2016 to 2025 (their
-   only candidate on 2020-11-13), yet all three were heard live on GA's SeedLink server (on 00.BHZ, in 2026): their
-   data reach Geoscience Australia but not EarthScope's archive, so these "outages" are a data-centre gap. Others
-   (C1.AY01, AK.BAGL) have data in 2016 and none from 2018 on while their metadata epochs stay open: dead stations
-   that a desk reading the same metadata would also find silent. Neither was fixed here (decision T8).
+5. **AU's archive at EarthScope is incomplete, and Geoscience Australia offers no public archive service**
+   (section 5.9). AU has no data at EarthScope on 24 % of its station-days over the 73 days (26–36 % a year to 2022,
+   9–13 % in 2023–2025). Some stations (BN2S, GLAD, CORO) reach GA's live feed but not EarthScope's archive. The
+   station rule keeps such stations out of the fixed set (decision T8 B), but an AU station in the set still loses
+   the days EarthScope lacks. Dead epochs elsewhere (C1.AY01, AK.BAGL: data in 2016, none from 2018, epochs still
+   open) stay as they are, because a desk reading the same metadata would find them silent too.
+6. **The P-window store's pre-P numerical content** (section 3.1): store.py's window keeps it from P − 40 s to P, and
+   on large regional records it makes picks up to 40 s early (decision T11).
+7. **The picker's threshold of 4 fires on real noise** in 30–33 % of 60 s windows (decision T12).
+8. **Mwp reads 0.2–0.3 high after the Whitmore correction** on the store's point sources (decision T13).
+9. **The boxes' unattended upgrades restart running services** (needrestart), which kills transient systemd units;
+   the apt timers were stopped at run time only, so they come back at the next boot. Disabling the automatic restart
+   in the box image is for whoever owns the boxes.
+10. **Timing slips of up to 2.97 s** on four AK BHZ channels on four days (section 5.7): harmless for noise. A
+    tolerance tighter than 100 ppm would resample such channels at their record rate instead.
+11. **The station set rests on the 73 days held** (section 5.8); adding days may change it (a new version of the set,
+    not an edit).
 
 ## 9. Decisions for the maintainer
+
+Decided on 2026-12-24 (PLAN.md, "Decided 2026-12-24"): T1–T9 as recommended (T3 B, the others A). T2 A ended at T2 B
+(section 5.7). T8 A could not be done from public services (section 5.9), so its fallback B applies through the
+station rule. T10–T14 below are open.
 
 T1. **CN (Canadian National Seismograph Network).** Its DOI record says CC BY 4.0; NRCan's own distribution policy and
 End-User Agreement forbid redistribution without written consent. (A) Leave CN out until Earthquakes Canada confirms
@@ -507,7 +746,7 @@ streams, AT 15 of 17 and AK 82 of 205), drawn per network at the measured rate; 
 their own time). *Recommend A*; B mixes 2026's real-time coverage into 2016–2025 days, and C hands the agent W-phase
 data minutes before any desk had them.
 
-T8. **AU's missing archive** (open problem 7). (A) Fetch AU from Geoscience Australia's own archive where EarthScope
+T8. **AU's missing archive** (open problem 5). (A) Fetch AU from Geoscience Australia's own archive where EarthScope
 has nothing (to be found and its terms checked; CC BY 4.0 per the DOI), then re-extract; (B) drop from the book the AU
 stations EarthScope never holds, so they are neither used nor counted as outages; (C) keep them as outages. *Recommend
 A*, with B until it is done: C keeps 24 % of AU's station-days silent, at least some of them for a reason no desk had. Dead
@@ -518,3 +757,37 @@ T9. **The tool's error in the model-error term** (section 4.1; seismic.md, 5). (
 jobs; (C) the shallow spread (sd 0.067) everywhere. *Recommend A*: the bias runs from −0.035 (thrusts) to +0.057
 (shallow normal faults) and the spread from 0.017 to 0.084, so one number misstates both; the oracle's posterior holds
 depth and mechanism, so it can use them.
+
+T10. **The rest of the 365 days.** EarthScope answers 429 with a Retry-After that runs to 00:00 UTC once a box has
+fetched about 55 GB in a day (section 5.7); the 292 days left need about 715–730 GB from EarthScope. (A) Build them
+at that limit in the background: each box runs until EarthScope says stop (about 5 hours, 22–23 days), then stops
+until 00:00 UTC; about seven days on two boxes and 65–70 box-hours, and nothing else waits for it (until a day is in,
+an episode on it takes its block's first anchor day); (B) stop at one anchor day per block (done: 73 days), so a
+seismic episode's noise comes from its block's first anchor day, up to four days from the day of its DART and gauge
+records; (C) ask EarthScope for a larger allowance or a bulk transfer first, then A faster. *Recommend A*, with B as
+the interim it already is: it puts an episode's records on one real day at no cost to the schedule. Whether the
+limit is per address (each box hit it after its own 55 GB) matters for the likelihood stream's own downloads; it was
+not tested further.
+
+T11. **The P-window store's pre-P numerical content** (section 3.1). store.py's P window keeps the store's numerical
+signal from P − 40 s to P, and on large regional records it makes picks up to 40 s early. (A) For the P-window store,
+start the window at P − 1 s (zero before, a 1 s taper), in the generator and the oracle alike (store.py's
+`WINDOW_VERSION`), and rerun section 3.1; (B) remove the drift and the alternation from the store's traces (a fitted
+baseline and a low-pass) and keep the window; (C) keep it and state it. *Recommend A*: nothing physical arrives before
+the store's own first arrival, and cutting there brought early picks to the rate the noise alone gives. It belongs to
+the P-store stream and the oracle's likelihood, which share store.py.
+
+T12. **The picker's threshold** (section 3.1). (A) STA/LTA ≥ 6 (false triggers in 3–5 % of 60 s windows on real noise;
+P within 1 s on 41–87 % of records by distance); (B) keep 4 (30–33 % false triggers; more picks of small distant
+events); (C) 10 (1 % or fewer; fewer picks again). *Recommend A* (a new picker version, `v3pick-2`); the agent can
+still pass its own threshold.
+
+T13. **Mwp reads 0.2–0.3 high after the Whitmore correction on the store's point sources** (section 3.1), where
+PTWC's corrected Mwp is unbiased on real quakes on average. (A) Measure it again on the world's own rows (finite
+faults, synth.py) once the generator synthesises on the P-window store, and decide then; (B) refit the Whitmore
+constants to these point sources now; (C) nothing. *Recommend A*: the bias comes from how little these simple sources
+saturate, which the world's longer ruptures should change.
+
+T14. **AU from Geoscience Australia** (section 5.9). (A) Ask GA (the maintainer, not an agent) for access to its
+archive, or for when its public FDSN service opens; (B) keep the station rule's availability floor, which leaves out
+AU stations EarthScope misses on too many days (current); (C) drop AU. *Recommend B now and A in parallel*.

@@ -1,0 +1,2074 @@
+{
+ "description": "The seismic desk's real noise: anchor days of V2's real-day pool (73 blocks x 5 days), kept in the project's bucket (name not recorded here). 'files' pins the 53 days built in the full build (SHA-256 and size as uploaded; S3's ETag matched each file's MD5); the 20 pilot days are pinned in noise_pilot.json. 'days' indexes every day held (73); 'missing_days' lists the pool's days not held. docs/v3/seismic_tools.md, 5.7.",
+ "layout": {
+  "v3seis/noise/raw/raw_<day>.tar": "a real day's downloaded miniSEED (mseed/<day>/) with its manifests (manifest_<day>.json, manifest_<day>_fallback.json: every request's URL, POST body SHA-256, status, bytes and file SHA-256); a tar over 4.6 GB is split in 2.4 GB parts raw_<day>.tar.00, .01, ... (cat them in order)",
+  "v3seis/noise/noise/<day>_{w,p}.npz": "extracted noise: ids, t0, fs, data int32 counts [stations, samples], INT32_MIN where no sample; W 1 sample/s, P 5 samples/s",
+  "v3seis/noise/noise/<day>.json": "per station and band: channel, rates, snap, drift, share of samples, gaps, rms; corrupt records left out"
+ },
+ "licences": "the networks' terms, docs/v3/seismic_tools.md 5.6 (CC BY 4.0 for EarthScope-distributed, AU, G and GE data; CC BY 3.0 NZ for NZ; credit each network); the round-trip files are our own (Apache-2.0)",
+ "user_agent": "TsunamiSimEnv-build/0.1 (+https://github.com/earakely-scale/agentenv-tsunamisim-plugin)",
+ "n_days": 73,
+ "missing_days": [
+  "2016-02-19",
+  "2016-02-20",
+  "2016-02-21",
+  "2016-02-22",
+  "2016-04-07",
+  "2016-04-08",
+  "2016-04-09",
+  "2016-04-10",
+  "2016-05-18",
+  "2016-05-19",
+  "2016-05-20",
+  "2016-05-21",
+  "2016-07-12",
+  "2016-07-13",
+  "2016-07-14",
+  "2016-07-15",
+  "2016-09-14",
+  "2016-09-15",
+  "2016-09-16",
+  "2016-09-17",
+  "2016-10-11",
+  "2016-10-12",
+  "2016-10-13",
+  "2016-10-14",
+  "2016-11-27",
+  "2016-11-28",
+  "2016-11-29",
+  "2016-11-30",
+  "2017-03-08",
+  "2017-03-09",
+  "2017-03-10",
+  "2017-03-11",
+  "2017-03-31",
+  "2017-04-01",
+  "2017-04-02",
+  "2017-04-03",
+  "2017-04-17",
+  "2017-04-18",
+  "2017-04-19",
+  "2017-04-20",
+  "2017-06-04",
+  "2017-06-05",
+  "2017-06-06",
+  "2017-06-07",
+  "2017-06-30",
+  "2017-07-01",
+  "2017-07-02",
+  "2017-07-03",
+  "2017-10-03",
+  "2017-10-04",
+  "2017-10-05",
+  "2017-10-06",
+  "2017-11-05",
+  "2017-11-06",
+  "2017-11-07",
+  "2017-11-08",
+  "2018-04-16",
+  "2018-04-17",
+  "2018-04-18",
+  "2018-04-19",
+  "2018-05-18",
+  "2018-05-19",
+  "2018-05-20",
+  "2018-05-21",
+  "2018-06-11",
+  "2018-06-12",
+  "2018-06-13",
+  "2018-06-14",
+  "2018-06-27",
+  "2018-06-28",
+  "2018-06-29",
+  "2018-06-30",
+  "2018-07-13",
+  "2018-07-14",
+  "2018-07-15",
+  "2018-07-16",
+  "2018-08-04",
+  "2018-08-05",
+  "2018-08-06",
+  "2018-08-07",
+  "2018-11-03",
+  "2018-11-04",
+  "2018-11-05",
+  "2018-11-06",
+  "2019-02-06",
+  "2019-02-07",
+  "2019-02-08",
+  "2019-02-09",
+  "2019-03-11",
+  "2019-03-12",
+  "2019-03-13",
+  "2019-03-14",
+  "2019-04-30",
+  "2019-05-01",
+  "2019-05-02",
+  "2019-05-03",
+  "2019-06-04",
+  "2019-06-05",
+  "2019-06-06",
+  "2019-06-07",
+  "2019-08-01",
+  "2019-08-02",
+  "2019-08-03",
+  "2019-08-04",
+  "2019-09-14",
+  "2019-09-15",
+  "2019-09-16",
+  "2019-09-17",
+  "2019-11-03",
+  "2019-11-04",
+  "2019-11-05",
+  "2019-11-06",
+  "2019-12-01",
+  "2019-12-02",
+  "2019-12-03",
+  "2019-12-04",
+  "2020-01-03",
+  "2020-01-04",
+  "2020-01-05",
+  "2020-01-06",
+  "2020-04-03",
+  "2020-04-04",
+  "2020-04-05",
+  "2020-04-06",
+  "2020-04-24",
+  "2020-04-25",
+  "2020-04-26",
+  "2020-04-27",
+  "2020-08-20",
+  "2020-08-21",
+  "2020-08-22",
+  "2020-08-23",
+  "2020-09-15",
+  "2020-09-16",
+  "2020-09-17",
+  "2020-09-18",
+  "2020-11-14",
+  "2020-11-15",
+  "2020-11-16",
+  "2020-11-17",
+  "2020-12-15",
+  "2020-12-16",
+  "2020-12-17",
+  "2020-12-18",
+  "2021-04-01",
+  "2021-04-02",
+  "2021-04-03",
+  "2021-04-04",
+  "2021-04-17",
+  "2021-04-18",
+  "2021-04-19",
+  "2021-04-20",
+  "2021-05-08",
+  "2021-05-09",
+  "2021-05-10",
+  "2021-05-11",
+  "2021-06-05",
+  "2021-06-06",
+  "2021-06-07",
+  "2021-06-08",
+  "2021-07-18",
+  "2021-07-19",
+  "2021-07-20",
+  "2021-07-21",
+  "2021-09-21",
+  "2021-09-22",
+  "2021-09-23",
+  "2021-09-24",
+  "2021-11-19",
+  "2021-11-20",
+  "2021-11-21",
+  "2021-11-22",
+  "2022-01-20",
+  "2022-01-21",
+  "2022-01-22",
+  "2022-01-23",
+  "2022-03-05",
+  "2022-03-06",
+  "2022-03-07",
+  "2022-03-08",
+  "2022-07-16",
+  "2022-07-17",
+  "2022-07-18",
+  "2022-07-19",
+  "2022-08-12",
+  "2022-08-13",
+  "2022-08-14",
+  "2022-08-15",
+  "2022-09-04",
+  "2022-09-05",
+  "2022-09-06",
+  "2022-09-07",
+  "2022-10-17",
+  "2022-10-18",
+  "2022-10-19",
+  "2022-10-20",
+  "2022-11-01",
+  "2022-11-02",
+  "2022-11-03",
+  "2022-11-04",
+  "2022-12-18",
+  "2022-12-19",
+  "2022-12-20",
+  "2022-12-21",
+  "2023-03-03",
+  "2023-03-04",
+  "2023-03-05",
+  "2023-03-06",
+  "2023-07-03",
+  "2023-07-04",
+  "2023-07-05",
+  "2023-07-06",
+  "2023-07-29",
+  "2023-07-30",
+  "2023-07-31",
+  "2023-08-01",
+  "2023-08-13",
+  "2023-08-14",
+  "2023-08-15",
+  "2023-08-16",
+  "2023-09-17",
+  "2023-09-18",
+  "2023-09-19",
+  "2023-09-20",
+  "2023-11-17",
+  "2023-11-18",
+  "2023-11-19",
+  "2023-11-20",
+  "2023-12-18",
+  "2023-12-19",
+  "2023-12-20",
+  "2023-12-21",
+  "2024-02-19",
+  "2024-02-20",
+  "2024-02-21",
+  "2024-02-22",
+  "2024-03-15",
+  "2024-03-16",
+  "2024-03-17",
+  "2024-03-18",
+  "2024-04-25",
+  "2024-04-26",
+  "2024-04-27",
+  "2024-04-28",
+  "2024-05-14",
+  "2024-05-15",
+  "2024-05-16",
+  "2024-05-17",
+  "2024-10-03",
+  "2024-10-04",
+  "2024-10-05",
+  "2024-10-06",
+  "2024-11-04",
+  "2024-11-05",
+  "2024-11-06",
+  "2024-11-07",
+  "2024-11-20",
+  "2024-11-21",
+  "2024-11-22",
+  "2024-11-23",
+  "2025-03-03",
+  "2025-03-04",
+  "2025-03-05",
+  "2025-03-06",
+  "2025-06-18",
+  "2025-06-19",
+  "2025-06-20",
+  "2025-06-21",
+  "2025-07-09",
+  "2025-07-10",
+  "2025-07-11",
+  "2025-07-12",
+  "2025-08-10",
+  "2025-08-11",
+  "2025-08-12",
+  "2025-08-13",
+  "2025-09-05",
+  "2025-09-06",
+  "2025-09-07",
+  "2025-09-08",
+  "2025-11-02",
+  "2025-11-03",
+  "2025-11-04",
+  "2025-11-05",
+  "2025-11-19",
+  "2025-11-20",
+  "2025-11-21",
+  "2025-11-22",
+  "2025-12-27",
+  "2025-12-28",
+  "2025-12-29",
+  "2025-12-30"
+ ],
+ "days": {
+  "2016-02-18": {
+   "source": "pilot",
+   "raw": [
+    "v3seis/noise_pilot/raw/raw_2016-02-18.tar"
+   ],
+   "summary": "v3seis/noise_pilot/noise/2016-02-18.json",
+   "p": "v3seis/noise_pilot/noise/2016-02-18_p.npz",
+   "w": "v3seis/noise_pilot/noise/2016-02-18_w.npz"
+  },
+  "2016-04-06": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2016-04-06.tar"
+   ],
+   "w": "v3seis/noise/noise/2016-04-06_w.npz",
+   "p": "v3seis/noise/noise/2016-04-06_p.npz",
+   "summary": "v3seis/noise/noise/2016-04-06.json"
+  },
+  "2016-05-17": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2016-05-17.tar"
+   ],
+   "w": "v3seis/noise/noise/2016-05-17_w.npz",
+   "p": "v3seis/noise/noise/2016-05-17_p.npz",
+   "summary": "v3seis/noise/noise/2016-05-17.json"
+  },
+  "2016-07-11": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2016-07-11.tar"
+   ],
+   "w": "v3seis/noise/noise/2016-07-11_w.npz",
+   "p": "v3seis/noise/noise/2016-07-11_p.npz",
+   "summary": "v3seis/noise/noise/2016-07-11.json"
+  },
+  "2016-09-13": {
+   "source": "pilot",
+   "raw": [
+    "v3seis/noise_pilot/raw/raw_2016-09-13.tar"
+   ],
+   "summary": "v3seis/noise_pilot/noise/2016-09-13.json",
+   "p": "v3seis/noise_pilot/noise/2016-09-13_p.npz",
+   "w": "v3seis/noise_pilot/noise/2016-09-13_w.npz"
+  },
+  "2016-10-10": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2016-10-10.tar"
+   ],
+   "w": "v3seis/noise/noise/2016-10-10_w.npz",
+   "p": "v3seis/noise/noise/2016-10-10_p.npz",
+   "summary": "v3seis/noise/noise/2016-10-10.json"
+  },
+  "2016-11-26": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2016-11-26.tar"
+   ],
+   "w": "v3seis/noise/noise/2016-11-26_w.npz",
+   "p": "v3seis/noise/noise/2016-11-26_p.npz",
+   "summary": "v3seis/noise/noise/2016-11-26.json"
+  },
+  "2017-03-07": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2017-03-07.tar"
+   ],
+   "w": "v3seis/noise/noise/2017-03-07_w.npz",
+   "p": "v3seis/noise/noise/2017-03-07_p.npz",
+   "summary": "v3seis/noise/noise/2017-03-07.json"
+  },
+  "2017-03-30": {
+   "source": "pilot",
+   "raw": [
+    "v3seis/noise_pilot/raw/raw_2017-03-30.tar"
+   ],
+   "summary": "v3seis/noise_pilot/noise/2017-03-30.json",
+   "p": "v3seis/noise_pilot/noise/2017-03-30_p.npz",
+   "w": "v3seis/noise_pilot/noise/2017-03-30_w.npz"
+  },
+  "2017-04-16": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2017-04-16.tar"
+   ],
+   "w": "v3seis/noise/noise/2017-04-16_w.npz",
+   "p": "v3seis/noise/noise/2017-04-16_p.npz",
+   "summary": "v3seis/noise/noise/2017-04-16.json"
+  },
+  "2017-06-03": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2017-06-03.tar"
+   ],
+   "w": "v3seis/noise/noise/2017-06-03_w.npz",
+   "p": "v3seis/noise/noise/2017-06-03_p.npz",
+   "summary": "v3seis/noise/noise/2017-06-03.json"
+  },
+  "2017-06-29": {
+   "source": "pilot",
+   "raw": [
+    "v3seis/noise_pilot/raw/raw_2017-06-29.tar"
+   ],
+   "summary": "v3seis/noise_pilot/noise/2017-06-29.json",
+   "p": "v3seis/noise_pilot/noise/2017-06-29_p.npz",
+   "w": "v3seis/noise_pilot/noise/2017-06-29_w.npz"
+  },
+  "2017-10-02": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2017-10-02.tar"
+   ],
+   "w": "v3seis/noise/noise/2017-10-02_w.npz",
+   "p": "v3seis/noise/noise/2017-10-02_p.npz",
+   "summary": "v3seis/noise/noise/2017-10-02.json"
+  },
+  "2017-11-04": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2017-11-04.tar"
+   ],
+   "w": "v3seis/noise/noise/2017-11-04_w.npz",
+   "p": "v3seis/noise/noise/2017-11-04_p.npz",
+   "summary": "v3seis/noise/noise/2017-11-04.json"
+  },
+  "2018-04-15": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2018-04-15.tar"
+   ],
+   "w": "v3seis/noise/noise/2018-04-15_w.npz",
+   "p": "v3seis/noise/noise/2018-04-15_p.npz",
+   "summary": "v3seis/noise/noise/2018-04-15.json"
+  },
+  "2018-05-17": {
+   "source": "pilot",
+   "raw": [
+    "v3seis/noise_pilot/raw/raw_2018-05-17.tar"
+   ],
+   "summary": "v3seis/noise_pilot/noise/2018-05-17.json",
+   "p": "v3seis/noise_pilot/noise/2018-05-17_p.npz",
+   "w": "v3seis/noise_pilot/noise/2018-05-17_w.npz"
+  },
+  "2018-06-10": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2018-06-10.tar"
+   ],
+   "w": "v3seis/noise/noise/2018-06-10_w.npz",
+   "p": "v3seis/noise/noise/2018-06-10_p.npz",
+   "summary": "v3seis/noise/noise/2018-06-10.json"
+  },
+  "2018-06-26": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2018-06-26.tar"
+   ],
+   "w": "v3seis/noise/noise/2018-06-26_w.npz",
+   "p": "v3seis/noise/noise/2018-06-26_p.npz",
+   "summary": "v3seis/noise/noise/2018-06-26.json"
+  },
+  "2018-07-12": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2018-07-12.tar"
+   ],
+   "w": "v3seis/noise/noise/2018-07-12_w.npz",
+   "p": "v3seis/noise/noise/2018-07-12_p.npz",
+   "summary": "v3seis/noise/noise/2018-07-12.json"
+  },
+  "2018-08-03": {
+   "source": "pilot",
+   "raw": [
+    "v3seis/noise_pilot/raw/raw_2018-08-03.tar"
+   ],
+   "summary": "v3seis/noise_pilot/noise/2018-08-03.json",
+   "p": "v3seis/noise_pilot/noise/2018-08-03_p.npz",
+   "w": "v3seis/noise_pilot/noise/2018-08-03_w.npz"
+  },
+  "2018-11-02": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2018-11-02.tar"
+   ],
+   "w": "v3seis/noise/noise/2018-11-02_w.npz",
+   "p": "v3seis/noise/noise/2018-11-02_p.npz",
+   "summary": "v3seis/noise/noise/2018-11-02.json"
+  },
+  "2019-02-05": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2019-02-05.tar"
+   ],
+   "w": "v3seis/noise/noise/2019-02-05_w.npz",
+   "p": "v3seis/noise/noise/2019-02-05_p.npz",
+   "summary": "v3seis/noise/noise/2019-02-05.json"
+  },
+  "2019-03-10": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2019-03-10.tar"
+   ],
+   "w": "v3seis/noise/noise/2019-03-10_w.npz",
+   "p": "v3seis/noise/noise/2019-03-10_p.npz",
+   "summary": "v3seis/noise/noise/2019-03-10.json"
+  },
+  "2019-04-29": {
+   "source": "pilot",
+   "raw": [
+    "v3seis/noise_pilot/raw/raw_2019-04-29.tar"
+   ],
+   "summary": "v3seis/noise_pilot/noise/2019-04-29.json",
+   "p": "v3seis/noise_pilot/noise/2019-04-29_p.npz",
+   "w": "v3seis/noise_pilot/noise/2019-04-29_w.npz"
+  },
+  "2019-06-03": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2019-06-03.tar"
+   ],
+   "w": "v3seis/noise/noise/2019-06-03_w.npz",
+   "p": "v3seis/noise/noise/2019-06-03_p.npz",
+   "summary": "v3seis/noise/noise/2019-06-03.json"
+  },
+  "2019-07-31": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2019-07-31.tar"
+   ],
+   "w": "v3seis/noise/noise/2019-07-31_w.npz",
+   "p": "v3seis/noise/noise/2019-07-31_p.npz",
+   "summary": "v3seis/noise/noise/2019-07-31.json"
+  },
+  "2019-09-13": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2019-09-13.tar"
+   ],
+   "w": "v3seis/noise/noise/2019-09-13_w.npz",
+   "p": "v3seis/noise/noise/2019-09-13_p.npz",
+   "summary": "v3seis/noise/noise/2019-09-13.json"
+  },
+  "2019-11-02": {
+   "source": "pilot",
+   "raw": [
+    "v3seis/noise_pilot/raw/raw_2019-11-02.tar"
+   ],
+   "summary": "v3seis/noise_pilot/noise/2019-11-02.json",
+   "p": "v3seis/noise_pilot/noise/2019-11-02_p.npz",
+   "w": "v3seis/noise_pilot/noise/2019-11-02_w.npz"
+  },
+  "2019-11-30": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2019-11-30.tar"
+   ],
+   "w": "v3seis/noise/noise/2019-11-30_w.npz",
+   "p": "v3seis/noise/noise/2019-11-30_p.npz",
+   "summary": "v3seis/noise/noise/2019-11-30.json"
+  },
+  "2020-01-02": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2020-01-02.tar"
+   ],
+   "w": "v3seis/noise/noise/2020-01-02_w.npz",
+   "p": "v3seis/noise/noise/2020-01-02_p.npz",
+   "summary": "v3seis/noise/noise/2020-01-02.json"
+  },
+  "2020-04-02": {
+   "source": "pilot",
+   "raw": [
+    "v3seis/noise_pilot/raw/raw_2020-04-02.tar"
+   ],
+   "summary": "v3seis/noise_pilot/noise/2020-04-02.json",
+   "p": "v3seis/noise_pilot/noise/2020-04-02_p.npz",
+   "w": "v3seis/noise_pilot/noise/2020-04-02_w.npz"
+  },
+  "2020-04-23": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2020-04-23.tar"
+   ],
+   "w": "v3seis/noise/noise/2020-04-23_w.npz",
+   "p": "v3seis/noise/noise/2020-04-23_p.npz",
+   "summary": "v3seis/noise/noise/2020-04-23.json"
+  },
+  "2020-08-19": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2020-08-19.tar"
+   ],
+   "w": "v3seis/noise/noise/2020-08-19_w.npz",
+   "p": "v3seis/noise/noise/2020-08-19_p.npz",
+   "summary": "v3seis/noise/noise/2020-08-19.json"
+  },
+  "2020-09-14": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2020-09-14.tar"
+   ],
+   "w": "v3seis/noise/noise/2020-09-14_w.npz",
+   "p": "v3seis/noise/noise/2020-09-14_p.npz",
+   "summary": "v3seis/noise/noise/2020-09-14.json"
+  },
+  "2020-11-13": {
+   "source": "pilot",
+   "raw": [
+    "v3seis/noise_pilot/raw/raw_2020-11-13.tar"
+   ],
+   "summary": "v3seis/noise_pilot/noise/2020-11-13.json",
+   "p": "v3seis/noise_pilot/noise/2020-11-13_p.npz",
+   "w": "v3seis/noise_pilot/noise/2020-11-13_w.npz"
+  },
+  "2020-12-14": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2020-12-14.tar"
+   ],
+   "w": "v3seis/noise/noise/2020-12-14_w.npz",
+   "p": "v3seis/noise/noise/2020-12-14_p.npz",
+   "summary": "v3seis/noise/noise/2020-12-14.json"
+  },
+  "2021-03-31": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2021-03-31.tar"
+   ],
+   "w": "v3seis/noise/noise/2021-03-31_w.npz",
+   "p": "v3seis/noise/noise/2021-03-31_p.npz",
+   "summary": "v3seis/noise/noise/2021-03-31.json"
+  },
+  "2021-04-16": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2021-04-16.tar"
+   ],
+   "w": "v3seis/noise/noise/2021-04-16_w.npz",
+   "p": "v3seis/noise/noise/2021-04-16_p.npz",
+   "summary": "v3seis/noise/noise/2021-04-16.json"
+  },
+  "2021-05-07": {
+   "source": "pilot",
+   "raw": [
+    "v3seis/noise_pilot/raw/raw_2021-05-07.tar"
+   ],
+   "summary": "v3seis/noise_pilot/noise/2021-05-07.json",
+   "p": "v3seis/noise_pilot/noise/2021-05-07_p.npz",
+   "w": "v3seis/noise_pilot/noise/2021-05-07_w.npz"
+  },
+  "2021-06-04": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2021-06-04.tar"
+   ],
+   "w": "v3seis/noise/noise/2021-06-04_w.npz",
+   "p": "v3seis/noise/noise/2021-06-04_p.npz",
+   "summary": "v3seis/noise/noise/2021-06-04.json"
+  },
+  "2021-07-17": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2021-07-17.tar"
+   ],
+   "w": "v3seis/noise/noise/2021-07-17_w.npz",
+   "p": "v3seis/noise/noise/2021-07-17_p.npz",
+   "summary": "v3seis/noise/noise/2021-07-17.json"
+  },
+  "2021-09-20": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2021-09-20.tar"
+   ],
+   "w": "v3seis/noise/noise/2021-09-20_w.npz",
+   "p": "v3seis/noise/noise/2021-09-20_p.npz",
+   "summary": "v3seis/noise/noise/2021-09-20.json"
+  },
+  "2021-11-18": {
+   "source": "pilot",
+   "raw": [
+    "v3seis/noise_pilot/raw/raw_2021-11-18.tar"
+   ],
+   "summary": "v3seis/noise_pilot/noise/2021-11-18.json",
+   "p": "v3seis/noise_pilot/noise/2021-11-18_p.npz",
+   "w": "v3seis/noise_pilot/noise/2021-11-18_w.npz"
+  },
+  "2022-01-19": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2022-01-19.tar"
+   ],
+   "w": "v3seis/noise/noise/2022-01-19_w.npz",
+   "p": "v3seis/noise/noise/2022-01-19_p.npz",
+   "summary": "v3seis/noise/noise/2022-01-19.json"
+  },
+  "2022-03-04": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2022-03-04.tar"
+   ],
+   "w": "v3seis/noise/noise/2022-03-04_w.npz",
+   "p": "v3seis/noise/noise/2022-03-04_p.npz",
+   "summary": "v3seis/noise/noise/2022-03-04.json"
+  },
+  "2022-07-15": {
+   "source": "pilot",
+   "raw": [
+    "v3seis/noise_pilot/raw/raw_2022-07-15.tar"
+   ],
+   "summary": "v3seis/noise_pilot/noise/2022-07-15.json",
+   "p": "v3seis/noise_pilot/noise/2022-07-15_p.npz",
+   "w": "v3seis/noise_pilot/noise/2022-07-15_w.npz"
+  },
+  "2022-08-11": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2022-08-11.tar"
+   ],
+   "w": "v3seis/noise/noise/2022-08-11_w.npz",
+   "p": "v3seis/noise/noise/2022-08-11_p.npz",
+   "summary": "v3seis/noise/noise/2022-08-11.json"
+  },
+  "2022-09-03": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2022-09-03.tar"
+   ],
+   "w": "v3seis/noise/noise/2022-09-03_w.npz",
+   "p": "v3seis/noise/noise/2022-09-03_p.npz",
+   "summary": "v3seis/noise/noise/2022-09-03.json"
+  },
+  "2022-10-16": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2022-10-16.tar"
+   ],
+   "w": "v3seis/noise/noise/2022-10-16_w.npz",
+   "p": "v3seis/noise/noise/2022-10-16_p.npz",
+   "summary": "v3seis/noise/noise/2022-10-16.json"
+  },
+  "2022-10-31": {
+   "source": "pilot",
+   "raw": [
+    "v3seis/noise_pilot/raw/raw_2022-10-31.tar"
+   ],
+   "summary": "v3seis/noise_pilot/noise/2022-10-31.json",
+   "p": "v3seis/noise_pilot/noise/2022-10-31_p.npz",
+   "w": "v3seis/noise_pilot/noise/2022-10-31_w.npz"
+  },
+  "2022-12-17": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2022-12-17.tar"
+   ],
+   "w": "v3seis/noise/noise/2022-12-17_w.npz",
+   "p": "v3seis/noise/noise/2022-12-17_p.npz",
+   "summary": "v3seis/noise/noise/2022-12-17.json"
+  },
+  "2023-03-02": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2023-03-02.tar"
+   ],
+   "w": "v3seis/noise/noise/2023-03-02_w.npz",
+   "p": "v3seis/noise/noise/2023-03-02_p.npz",
+   "summary": "v3seis/noise/noise/2023-03-02.json"
+  },
+  "2023-07-02": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2023-07-02.tar"
+   ],
+   "w": "v3seis/noise/noise/2023-07-02_w.npz",
+   "p": "v3seis/noise/noise/2023-07-02_p.npz",
+   "summary": "v3seis/noise/noise/2023-07-02.json"
+  },
+  "2023-07-28": {
+   "source": "pilot",
+   "raw": [
+    "v3seis/noise_pilot/raw/raw_2023-07-28.tar"
+   ],
+   "summary": "v3seis/noise_pilot/noise/2023-07-28.json",
+   "p": "v3seis/noise_pilot/noise/2023-07-28_p.npz",
+   "w": "v3seis/noise_pilot/noise/2023-07-28_w.npz"
+  },
+  "2023-08-12": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2023-08-12.tar"
+   ],
+   "w": "v3seis/noise/noise/2023-08-12_w.npz",
+   "p": "v3seis/noise/noise/2023-08-12_p.npz",
+   "summary": "v3seis/noise/noise/2023-08-12.json"
+  },
+  "2023-09-16": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2023-09-16.tar"
+   ],
+   "w": "v3seis/noise/noise/2023-09-16_w.npz",
+   "p": "v3seis/noise/noise/2023-09-16_p.npz",
+   "summary": "v3seis/noise/noise/2023-09-16.json"
+  },
+  "2023-11-16": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2023-11-16.tar"
+   ],
+   "w": "v3seis/noise/noise/2023-11-16_w.npz",
+   "p": "v3seis/noise/noise/2023-11-16_p.npz",
+   "summary": "v3seis/noise/noise/2023-11-16.json"
+  },
+  "2023-12-17": {
+   "source": "pilot",
+   "raw": [
+    "v3seis/noise_pilot/raw/raw_2023-12-17.tar"
+   ],
+   "summary": "v3seis/noise_pilot/noise/2023-12-17.json",
+   "p": "v3seis/noise_pilot/noise/2023-12-17_p.npz",
+   "w": "v3seis/noise_pilot/noise/2023-12-17_w.npz"
+  },
+  "2024-02-18": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2024-02-18.tar"
+   ],
+   "w": "v3seis/noise/noise/2024-02-18_w.npz",
+   "p": "v3seis/noise/noise/2024-02-18_p.npz",
+   "summary": "v3seis/noise/noise/2024-02-18.json"
+  },
+  "2024-03-14": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2024-03-14.tar"
+   ],
+   "w": "v3seis/noise/noise/2024-03-14_w.npz",
+   "p": "v3seis/noise/noise/2024-03-14_p.npz",
+   "summary": "v3seis/noise/noise/2024-03-14.json"
+  },
+  "2024-04-24": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2024-04-24.tar"
+   ],
+   "w": "v3seis/noise/noise/2024-04-24_w.npz",
+   "p": "v3seis/noise/noise/2024-04-24_p.npz",
+   "summary": "v3seis/noise/noise/2024-04-24.json"
+  },
+  "2024-05-13": {
+   "source": "pilot",
+   "raw": [
+    "v3seis/noise_pilot/raw/raw_2024-05-13.tar"
+   ],
+   "summary": "v3seis/noise_pilot/noise/2024-05-13.json",
+   "p": "v3seis/noise_pilot/noise/2024-05-13_p.npz",
+   "w": "v3seis/noise_pilot/noise/2024-05-13_w.npz"
+  },
+  "2024-10-02": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2024-10-02.tar.00",
+    "v3seis/noise/raw/raw_2024-10-02.tar.01"
+   ],
+   "w": "v3seis/noise/noise/2024-10-02_w.npz",
+   "p": "v3seis/noise/noise/2024-10-02_p.npz",
+   "summary": "v3seis/noise/noise/2024-10-02.json"
+  },
+  "2024-11-03": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2024-11-03.tar"
+   ],
+   "w": "v3seis/noise/noise/2024-11-03_w.npz",
+   "p": "v3seis/noise/noise/2024-11-03_p.npz",
+   "summary": "v3seis/noise/noise/2024-11-03.json"
+  },
+  "2024-11-19": {
+   "source": "pilot",
+   "raw": [
+    "v3seis/noise_pilot/raw/raw_2024-11-19.tar"
+   ],
+   "summary": "v3seis/noise_pilot/noise/2024-11-19.json",
+   "p": "v3seis/noise_pilot/noise/2024-11-19_p.npz",
+   "w": "v3seis/noise_pilot/noise/2024-11-19_w.npz"
+  },
+  "2025-03-02": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2025-03-02.tar"
+   ],
+   "w": "v3seis/noise/noise/2025-03-02_w.npz",
+   "p": "v3seis/noise/noise/2025-03-02_p.npz",
+   "summary": "v3seis/noise/noise/2025-03-02.json"
+  },
+  "2025-06-17": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2025-06-17.tar.00",
+    "v3seis/noise/raw/raw_2025-06-17.tar.01"
+   ],
+   "w": "v3seis/noise/noise/2025-06-17_w.npz",
+   "p": "v3seis/noise/noise/2025-06-17_p.npz",
+   "summary": "v3seis/noise/noise/2025-06-17.json"
+  },
+  "2025-07-08": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2025-07-08.tar.00",
+    "v3seis/noise/raw/raw_2025-07-08.tar.01"
+   ],
+   "w": "v3seis/noise/noise/2025-07-08_w.npz",
+   "p": "v3seis/noise/noise/2025-07-08_p.npz",
+   "summary": "v3seis/noise/noise/2025-07-08.json"
+  },
+  "2025-08-09": {
+   "source": "pilot",
+   "raw": [
+    "v3seis/noise_pilot/raw/raw_2025-08-09.tar"
+   ],
+   "summary": "v3seis/noise_pilot/noise/2025-08-09.json",
+   "p": "v3seis/noise_pilot/noise/2025-08-09_p.npz",
+   "w": "v3seis/noise_pilot/noise/2025-08-09_w.npz"
+  },
+  "2025-09-04": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2025-09-04.tar.00",
+    "v3seis/noise/raw/raw_2025-09-04.tar.01",
+    "v3seis/noise/raw/raw_2025-09-04.tar.02"
+   ],
+   "w": "v3seis/noise/noise/2025-09-04_w.npz",
+   "p": "v3seis/noise/noise/2025-09-04_p.npz",
+   "summary": "v3seis/noise/noise/2025-09-04.json"
+  },
+  "2025-11-01": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2025-11-01.tar.00",
+    "v3seis/noise/raw/raw_2025-11-01.tar.01",
+    "v3seis/noise/raw/raw_2025-11-01.tar.02"
+   ],
+   "w": "v3seis/noise/noise/2025-11-01_w.npz",
+   "p": "v3seis/noise/noise/2025-11-01_p.npz",
+   "summary": "v3seis/noise/noise/2025-11-01.json"
+  },
+  "2025-11-18": {
+   "source": "full",
+   "raw": [
+    "v3seis/noise/raw/raw_2025-11-18.tar.00",
+    "v3seis/noise/raw/raw_2025-11-18.tar.01"
+   ],
+   "w": "v3seis/noise/noise/2025-11-18_w.npz",
+   "p": "v3seis/noise/noise/2025-11-18_p.npz",
+   "summary": "v3seis/noise/noise/2025-11-18.json"
+  },
+  "2025-12-26": {
+   "source": "pilot",
+   "raw": [
+    "v3seis/noise_pilot/raw/raw_2025-12-26.tar"
+   ],
+   "summary": "v3seis/noise_pilot/noise/2025-12-26.json",
+   "p": "v3seis/noise_pilot/noise/2025-12-26_p.npz",
+   "w": "v3seis/noise_pilot/noise/2025-12-26_w.npz"
+  }
+ },
+ "files": [
+  {
+   "key": "v3seis/noise/noise/2016-04-06.json",
+   "bytes": 369365,
+   "sha256": "eb4763218c2e7af0e72c3900a489e3969df8cee5b96e8d9d9e9d71918dd61828"
+  },
+  {
+   "key": "v3seis/noise/noise/2016-04-06_p.npz",
+   "bytes": 492828694,
+   "sha256": "cc909302156a23e56092cff94e58082b03c9e32013d10f88db396b33f1d39999"
+  },
+  {
+   "key": "v3seis/noise/noise/2016-04-06_w.npz",
+   "bytes": 101947241,
+   "sha256": "3629f39fb1092cde1a86ae8585156d0baf6eccb1b4813e888eb0fb0d57722ca9"
+  },
+  {
+   "key": "v3seis/noise/noise/2016-05-17.json",
+   "bytes": 338138,
+   "sha256": "3e616469ccad1b0ff0919f37097468484d1901d242b618ddff4cc56405468cd0"
+  },
+  {
+   "key": "v3seis/noise/noise/2016-05-17_p.npz",
+   "bytes": 475099959,
+   "sha256": "513b39d5999abebae1619aff76b49e4bb75dbeaf8b4e4fdfb0626171f90f5b2b"
+  },
+  {
+   "key": "v3seis/noise/noise/2016-05-17_w.npz",
+   "bytes": 97488137,
+   "sha256": "5704d549508225532d32498eeffc89448e8be08614a5dedbe20a0c5a44b436e5"
+  },
+  {
+   "key": "v3seis/noise/noise/2016-07-11.json",
+   "bytes": 473860,
+   "sha256": "3f5670aacb737ae16e99ef97dde07c216e7ee99953328c541210e27b81ddbe59"
+  },
+  {
+   "key": "v3seis/noise/noise/2016-07-11_p.npz",
+   "bytes": 464823522,
+   "sha256": "44ef126030328c7d49dc09a307e7d86f550b6c6be14c5a40f259b7b8d77292cb"
+  },
+  {
+   "key": "v3seis/noise/noise/2016-07-11_w.npz",
+   "bytes": 95501430,
+   "sha256": "57fc21eee27284cbe80e014d218f1975eee8922e455daa40a2070f5016fe037f"
+  },
+  {
+   "key": "v3seis/noise/noise/2016-10-10.json",
+   "bytes": 350341,
+   "sha256": "255b0da7a244fa866e4a21801046c364245ffa4870aa13718dd6357e70657de4"
+  },
+  {
+   "key": "v3seis/noise/noise/2016-10-10_p.npz",
+   "bytes": 518812310,
+   "sha256": "db751534e9cc3a84f6c7b3ac8c50e9c678502407b09f22591f2524c7a5987151"
+  },
+  {
+   "key": "v3seis/noise/noise/2016-10-10_w.npz",
+   "bytes": 106399095,
+   "sha256": "eb5ac82a1c66da5c2f4c1008e18aaeda89a53d83323be248696c19fbbda5cdfc"
+  },
+  {
+   "key": "v3seis/noise/noise/2016-11-26.json",
+   "bytes": 355184,
+   "sha256": "ac0f77419eb35a67489736e454f5e61c5ce27510384f6196c32bb88ee21d20ca"
+  },
+  {
+   "key": "v3seis/noise/noise/2016-11-26_p.npz",
+   "bytes": 492189780,
+   "sha256": "46c72c8de7b641c1b865f3f5c5b0cf35614804d3d3bb8963bd926a81c682b7a6"
+  },
+  {
+   "key": "v3seis/noise/noise/2016-11-26_w.npz",
+   "bytes": 100841087,
+   "sha256": "bc31a4e5645697fd19894a4bb4b330e6666be7b1f6f41a06738adb1b6b809965"
+  },
+  {
+   "key": "v3seis/noise/noise/2017-03-07.json",
+   "bytes": 354693,
+   "sha256": "429e76ea48ae45e9a90dca7564abfd3c627002ebb759ee99f512825c46917853"
+  },
+  {
+   "key": "v3seis/noise/noise/2017-03-07_p.npz",
+   "bytes": 496888317,
+   "sha256": "8ef53830a15776404ffa25e0a891242878ecc95c7807ec88118925167a70eeb7"
+  },
+  {
+   "key": "v3seis/noise/noise/2017-03-07_w.npz",
+   "bytes": 101861260,
+   "sha256": "0dfa69af2151edcb799fb7ddd3b818428b718b09ce3d5826a92c5d363d9d8b46"
+  },
+  {
+   "key": "v3seis/noise/noise/2017-04-16.json",
+   "bytes": 350812,
+   "sha256": "7122b4312b3abf92055c4b652c35bebb2661481ed4eec6456501b46785f8801a"
+  },
+  {
+   "key": "v3seis/noise/noise/2017-04-16_p.npz",
+   "bytes": 487666974,
+   "sha256": "aee8ce858f81c0c82355bea58af2354e0c9729aef1cbf3f75950b17b62d1e427"
+  },
+  {
+   "key": "v3seis/noise/noise/2017-04-16_w.npz",
+   "bytes": 100479169,
+   "sha256": "3a2bdc75ef79631a2af3b1ecc2f4e5d355203ec474574d9047b273e55e945078"
+  },
+  {
+   "key": "v3seis/noise/noise/2017-06-03.json",
+   "bytes": 350189,
+   "sha256": "255b7b21e0f1a2a4c4c66d5df4c840e0d9ce6c77fd9266e42923dbbe36bc67f3"
+  },
+  {
+   "key": "v3seis/noise/noise/2017-06-03_p.npz",
+   "bytes": 499180290,
+   "sha256": "644709909639cd0e12cbfc67853485efedb6739c56b6c921cd630abb14196a64"
+  },
+  {
+   "key": "v3seis/noise/noise/2017-06-03_w.npz",
+   "bytes": 103535120,
+   "sha256": "37a5cc38978806f8d2c145b1ce4ad523415e50652a055e42020419067ed8704b"
+  },
+  {
+   "key": "v3seis/noise/noise/2017-10-02.json",
+   "bytes": 353019,
+   "sha256": "7ed8aa814f3da546806c5d8294aca88376cafa8404c58e93aa901dccaaedee23"
+  },
+  {
+   "key": "v3seis/noise/noise/2017-10-02_p.npz",
+   "bytes": 521648824,
+   "sha256": "d89dd0c7a4733e715e1675caeae5503c98b73ad6ec8615f354087b7297a4936c"
+  },
+  {
+   "key": "v3seis/noise/noise/2017-10-02_w.npz",
+   "bytes": 106959271,
+   "sha256": "5aadab8482f4230c2f9555541e1427016bad189c7e530d58242bc8998092f2fb"
+  },
+  {
+   "key": "v3seis/noise/noise/2017-11-04.json",
+   "bytes": 346339,
+   "sha256": "cc8508be07dd70d3312e5ae79ddce93040b3c0fc9992853c90900e7b830d04d2"
+  },
+  {
+   "key": "v3seis/noise/noise/2017-11-04_p.npz",
+   "bytes": 513732347,
+   "sha256": "f47b4c29e64ecf90f663edf9933877b87971a4ff0b236747b994240e60b2dc0e"
+  },
+  {
+   "key": "v3seis/noise/noise/2017-11-04_w.npz",
+   "bytes": 106288458,
+   "sha256": "c36a7f0700e63416e8a04bb2999ffebd9f447ad5de426d00fb516bfdd80a390b"
+  },
+  {
+   "key": "v3seis/noise/noise/2018-04-15.json",
+   "bytes": 355740,
+   "sha256": "28341aa46160311ed3a2dc1c75ed9610b88fecf323d11d4021b1a22a1d84f153"
+  },
+  {
+   "key": "v3seis/noise/noise/2018-04-15_p.npz",
+   "bytes": 525185305,
+   "sha256": "f96b66cad88238f9a27f3f7ba350cb62e4b64070cc81c0e17b44fe8f7b69e94b"
+  },
+  {
+   "key": "v3seis/noise/noise/2018-04-15_w.npz",
+   "bytes": 108024870,
+   "sha256": "0b0139fd72256666c6f7d02a1cab2853ec0bc767e5101fff0104b2a5283fdb51"
+  },
+  {
+   "key": "v3seis/noise/noise/2018-06-10.json",
+   "bytes": 358416,
+   "sha256": "a42fe4dbce804bbb764a4c82aaa7328536801480561ef5166a457d62c0b131e0"
+  },
+  {
+   "key": "v3seis/noise/noise/2018-06-10_p.npz",
+   "bytes": 493548477,
+   "sha256": "1823cd234daa07c26ec3925ee65eb40699c1c2d315cbacfbec624f3968f73fc6"
+  },
+  {
+   "key": "v3seis/noise/noise/2018-06-10_w.npz",
+   "bytes": 101572906,
+   "sha256": "9a4c3be93ab702c30bc3fb346033337b80eca167617d31220d24f605aa59c9dc"
+  },
+  {
+   "key": "v3seis/noise/noise/2018-06-26.json",
+   "bytes": 361529,
+   "sha256": "c303dbfefbd73fea930bf52d16ce2f27017c7f7a0bccc8edf78f3ed6ea85567a"
+  },
+  {
+   "key": "v3seis/noise/noise/2018-06-26_p.npz",
+   "bytes": 492877691,
+   "sha256": "6c4ff7797dc10271a970d879299b0586d5a6e5db5c787344e1f51d344e70464f"
+  },
+  {
+   "key": "v3seis/noise/noise/2018-06-26_w.npz",
+   "bytes": 101274919,
+   "sha256": "322fb3e97125f6193761bc3d4102d413ee833661228e70fb299e54f8769d420e"
+  },
+  {
+   "key": "v3seis/noise/noise/2018-07-12.json",
+   "bytes": 359621,
+   "sha256": "f15af23f27441385a1b5a0132e9e8419158838fd68d92907fad6bfac32f7d8ff"
+  },
+  {
+   "key": "v3seis/noise/noise/2018-07-12_p.npz",
+   "bytes": 497575921,
+   "sha256": "ac9b96bf2bff132c986e35a168f0d53aa8d51d1329216016b64b73f3c0e70239"
+  },
+  {
+   "key": "v3seis/noise/noise/2018-07-12_w.npz",
+   "bytes": 102452732,
+   "sha256": "abb39982fe2c9df8a32cfbe36b05e19aed7da9e4dfd3bc8da9f71784ac1d54e0"
+  },
+  {
+   "key": "v3seis/noise/noise/2018-11-02.json",
+   "bytes": 478304,
+   "sha256": "50b46e0e76280e18630158a2c0ae5cb87ee0011a876d4b53631fb6b8145f9366"
+  },
+  {
+   "key": "v3seis/noise/noise/2018-11-02_p.npz",
+   "bytes": 520898610,
+   "sha256": "b1297eb4a9f20de03b4bcc23affed6998cd0217402f4e793fae0865f2a99eec6"
+  },
+  {
+   "key": "v3seis/noise/noise/2018-11-02_w.npz",
+   "bytes": 106568096,
+   "sha256": "8b920560d4fab2388682a9d44775578bb44d077cf483213d0bc1a0dd787d32d6"
+  },
+  {
+   "key": "v3seis/noise/noise/2019-02-05.json",
+   "bytes": 372914,
+   "sha256": "01d96681a91946cb30c7c6c61464137c3678ebf705e3f22fe35c5111ebc613a1"
+  },
+  {
+   "key": "v3seis/noise/noise/2019-02-05_p.npz",
+   "bytes": 490195778,
+   "sha256": "884dbd7d27c076a9e5e20fe0213ca8218a920d987de65ee3fa8f58415c702727"
+  },
+  {
+   "key": "v3seis/noise/noise/2019-02-05_w.npz",
+   "bytes": 100230556,
+   "sha256": "9866c7b8f3c4322560f2febed678c968072b8d367eea2e9cf07c93e3abfaaaf3"
+  },
+  {
+   "key": "v3seis/noise/noise/2019-03-10.json",
+   "bytes": 351051,
+   "sha256": "771e68f6211260013159907843e1ecfb3c1802482fc86a97cc63cb9043b6a16d"
+  },
+  {
+   "key": "v3seis/noise/noise/2019-03-10_p.npz",
+   "bytes": 517197954,
+   "sha256": "2106c0f00c5aa106f30d7140b55d5fefcf73bd3bbe07b8be1e5bfc797fd628c7"
+  },
+  {
+   "key": "v3seis/noise/noise/2019-03-10_w.npz",
+   "bytes": 106640137,
+   "sha256": "43c67fa703666f162d5f2ee9e070f63d4605191af5eadce0db73f903a0d25ebd"
+  },
+  {
+   "key": "v3seis/noise/noise/2019-06-03.json",
+   "bytes": 371477,
+   "sha256": "eec7a9c20934fed102e824ff05564e5bd39d5a0bea7529641adc648605a8b625"
+  },
+  {
+   "key": "v3seis/noise/noise/2019-06-03_p.npz",
+   "bytes": 499476078,
+   "sha256": "10780575f20ffb871f210175070805088794afca849bfb710a446f23a46f8d93"
+  },
+  {
+   "key": "v3seis/noise/noise/2019-06-03_w.npz",
+   "bytes": 103364814,
+   "sha256": "b88c0e8d165741447660ed25812884785d0505d52d916d94a0abedc10037a7da"
+  },
+  {
+   "key": "v3seis/noise/noise/2019-07-31.json",
+   "bytes": 401381,
+   "sha256": "145e40ef44640d7eeadbc5686dfd0e63cbf3c6a515c6ee11c02bd1a2321440db"
+  },
+  {
+   "key": "v3seis/noise/noise/2019-07-31_p.npz",
+   "bytes": 492586898,
+   "sha256": "6fef0bd10f3b66df0a153d3af61aa263479abc792aedd92771085b8624a60b2c"
+  },
+  {
+   "key": "v3seis/noise/noise/2019-07-31_w.npz",
+   "bytes": 102189183,
+   "sha256": "ccf4dd89bacaac6dba1aa7408ce76837a0deb7ff1ace3b6f4af9dee3d741b2c7"
+  },
+  {
+   "key": "v3seis/noise/noise/2019-09-13.json",
+   "bytes": 359388,
+   "sha256": "af2dfdd0597004e2e53e85666bb460e4453a582d846eeedd075af7f72574e0bb"
+  },
+  {
+   "key": "v3seis/noise/noise/2019-09-13_p.npz",
+   "bytes": 515906727,
+   "sha256": "6406123fa802804f284de61bb3b9845a10774a8ad9a43472aed0a752e4c0c69e"
+  },
+  {
+   "key": "v3seis/noise/noise/2019-09-13_w.npz",
+   "bytes": 106208246,
+   "sha256": "9a1598dbeaa8b552bf920816f1c082d9d1f7efb0675945146128e3d6cd97765e"
+  },
+  {
+   "key": "v3seis/noise/noise/2019-11-30.json",
+   "bytes": 408604,
+   "sha256": "d9a99b5f1bf0ca226b1487a629e57cefc01c9f23e2a0027c427a8e85a6ee19bd"
+  },
+  {
+   "key": "v3seis/noise/noise/2019-11-30_p.npz",
+   "bytes": 523209617,
+   "sha256": "e65898d20fe2fdc804514985711fc82f0eb5cad506b4c3a730507f6405e504e8"
+  },
+  {
+   "key": "v3seis/noise/noise/2019-11-30_w.npz",
+   "bytes": 107473647,
+   "sha256": "8d94f922e54090fd6970a7138a3ba809e780f602c93899ea0318ea0fe3ea0304"
+  },
+  {
+   "key": "v3seis/noise/noise/2020-01-02.json",
+   "bytes": 393177,
+   "sha256": "05ccbf1747d3acedb032b3da33daf1a2b625da97b4ac048c589df49208cba30f"
+  },
+  {
+   "key": "v3seis/noise/noise/2020-01-02_p.npz",
+   "bytes": 509692384,
+   "sha256": "903f54902024fbbcf08f853ca9c13ea98861c2f1bb250d251b6e65a294186134"
+  },
+  {
+   "key": "v3seis/noise/noise/2020-01-02_w.npz",
+   "bytes": 104995587,
+   "sha256": "25ef44f5702ab6c5d3503b4705aa278e821d8adf3b20940c3d735aaf6cc247e7"
+  },
+  {
+   "key": "v3seis/noise/noise/2020-04-23.json",
+   "bytes": 485730,
+   "sha256": "596f373febb8feb638b5353a0613928086fc70ddb54295ae4b67f6a4c0c6a422"
+  },
+  {
+   "key": "v3seis/noise/noise/2020-04-23_p.npz",
+   "bytes": 495348566,
+   "sha256": "ab2c74cf0be8e52bb3a3ceb4044f829f5d48031ce7353109c6391ad475df9966"
+  },
+  {
+   "key": "v3seis/noise/noise/2020-04-23_w.npz",
+   "bytes": 100618092,
+   "sha256": "46fe69511e16c972a5868d1afbf8d0db1214f4a65830ccc882cea28cf916f8c3"
+  },
+  {
+   "key": "v3seis/noise/noise/2020-08-19.json",
+   "bytes": 403222,
+   "sha256": "54161e06f78e611ac04069e29b8c9957a9a28a972a43369f8248e3b9ae7e115a"
+  },
+  {
+   "key": "v3seis/noise/noise/2020-08-19_p.npz",
+   "bytes": 517624614,
+   "sha256": "f1ee31ab925f1ab860e7a3019bdb0a4b3149ac365880b9ff518c4ac092b607e6"
+  },
+  {
+   "key": "v3seis/noise/noise/2020-08-19_w.npz",
+   "bytes": 107863931,
+   "sha256": "21ec4df3a20cf20991dbac935c960849ec616a54f6cd6982264bb32a31b5d85a"
+  },
+  {
+   "key": "v3seis/noise/noise/2020-09-14.json",
+   "bytes": 399882,
+   "sha256": "a17590b351969232636c73ca2204c05b5baa513a762ac0b5dc6d240a5654ec12"
+  },
+  {
+   "key": "v3seis/noise/noise/2020-09-14_p.npz",
+   "bytes": 518907883,
+   "sha256": "54f15832848550c2e76839c139ffe074f9f3523ebc0edddd5cee64e686832825"
+  },
+  {
+   "key": "v3seis/noise/noise/2020-09-14_w.npz",
+   "bytes": 107386701,
+   "sha256": "c1e3b851cb4244d44864518cc0f29c0b9f5dcc010aa3a6577b059c5a6de99ece"
+  },
+  {
+   "key": "v3seis/noise/noise/2020-12-14.json",
+   "bytes": 430396,
+   "sha256": "8389e3899cbb78e1c7fc0602d67e5c62cfc59e6d1b2ead7b64106fcabc07d770"
+  },
+  {
+   "key": "v3seis/noise/noise/2020-12-14_p.npz",
+   "bytes": 592900263,
+   "sha256": "fe8b5aefb50bacb64b4b822edebe9b65b433d3fa240dc36486fb509314f31f16"
+  },
+  {
+   "key": "v3seis/noise/noise/2020-12-14_w.npz",
+   "bytes": 122290009,
+   "sha256": "10191aafac50516312b0e5276d00921656e8f240303a6f38f4094ffa3f144716"
+  },
+  {
+   "key": "v3seis/noise/noise/2021-03-31.json",
+   "bytes": 431676,
+   "sha256": "bc845ae475fd09c81f386b4d2fc37f4a406420889cdde6b6d087090826dd8355"
+  },
+  {
+   "key": "v3seis/noise/noise/2021-03-31_p.npz",
+   "bytes": 578031287,
+   "sha256": "33c588feeb9a3ddb285a07844fb560c9b245a3fc28c84958bbc2c288abfca5ec"
+  },
+  {
+   "key": "v3seis/noise/noise/2021-03-31_w.npz",
+   "bytes": 119132963,
+   "sha256": "b256d6d6f2a5bb6483c21b35e72cd1e823fc35979f598528805ad9b5589cd70a"
+  },
+  {
+   "key": "v3seis/noise/noise/2021-04-16.json",
+   "bytes": 441278,
+   "sha256": "feb79cf2c848ae163e7b4fc21108a32496bbccead50701b6727b3cf5ad7f89d9"
+  },
+  {
+   "key": "v3seis/noise/noise/2021-04-16_p.npz",
+   "bytes": 550516377,
+   "sha256": "f7dac9c2847869ada0ed2ae423e7ac9491e4b66a303c2f4933ad3683bc234715"
+  },
+  {
+   "key": "v3seis/noise/noise/2021-04-16_w.npz",
+   "bytes": 114200697,
+   "sha256": "7e030cd49fe6a93d990bfc2ed8660dbf9dcfb3c453b3b505ea1df86e5c9b9574"
+  },
+  {
+   "key": "v3seis/noise/noise/2021-06-04.json",
+   "bytes": 435042,
+   "sha256": "572c76bf1cad4d8a49508689043635bb8c673511c48457d4766279a6a4a47a53"
+  },
+  {
+   "key": "v3seis/noise/noise/2021-06-04_p.npz",
+   "bytes": 537994750,
+   "sha256": "66700d969e3238da176fc9164c61709e91a7684be92d125e0d72da2e6338eaef"
+  },
+  {
+   "key": "v3seis/noise/noise/2021-06-04_w.npz",
+   "bytes": 111994515,
+   "sha256": "cd18af48088e0e43ce8a3271cd63963b3d4f51a7903e9e59cf109e5c3d259a5c"
+  },
+  {
+   "key": "v3seis/noise/noise/2021-07-17.json",
+   "bytes": 423590,
+   "sha256": "c01c553e5f8f921ac1110567635d2c9c379c1f14c74b8b13a2979e6be4158807"
+  },
+  {
+   "key": "v3seis/noise/noise/2021-07-17_p.npz",
+   "bytes": 551737151,
+   "sha256": "a88e2045efa1918996384e30692536c992a79675ef79e6a8b35f5f68e5b41307"
+  },
+  {
+   "key": "v3seis/noise/noise/2021-07-17_w.npz",
+   "bytes": 114617854,
+   "sha256": "4465405d11603a6fa2e71bdaa0903f262ed23a370a524ad1699781888ad4cb16"
+  },
+  {
+   "key": "v3seis/noise/noise/2021-09-20.json",
+   "bytes": 436695,
+   "sha256": "b27f0b90da6bd8dfdcd52f87b468460ab45eab52faf68032e7260f475418c658"
+  },
+  {
+   "key": "v3seis/noise/noise/2021-09-20_p.npz",
+   "bytes": 570018198,
+   "sha256": "52c2a816e77d17c7dc02fdb11f8116a063c193d17ddad3004becd2359b40c5fa"
+  },
+  {
+   "key": "v3seis/noise/noise/2021-09-20_w.npz",
+   "bytes": 117536147,
+   "sha256": "0317070bc646d34ba563091ddad413338471af3487a78971e3b76569c4f74dcc"
+  },
+  {
+   "key": "v3seis/noise/noise/2022-01-19.json",
+   "bytes": 441701,
+   "sha256": "4103dc81bbef3d12b1e653c704d006cab782ccd364cb90827ae86398b351c4b0"
+  },
+  {
+   "key": "v3seis/noise/noise/2022-01-19_p.npz",
+   "bytes": 561269254,
+   "sha256": "99fc5563041b0780245c4e7d43e58a206fee5683000187f8c9c4e2435e242669"
+  },
+  {
+   "key": "v3seis/noise/noise/2022-01-19_w.npz",
+   "bytes": 115664122,
+   "sha256": "230d7a439912322e07d060b5fa7ae9c2f62cd6ab9bd548e8fe82ba1e0ddd854d"
+  },
+  {
+   "key": "v3seis/noise/noise/2022-03-04.json",
+   "bytes": 439024,
+   "sha256": "50fd64e7caec299f25ae0497d5e968361fc2f7a2ac426c903f51e1fd12947154"
+  },
+  {
+   "key": "v3seis/noise/noise/2022-03-04_p.npz",
+   "bytes": 579189163,
+   "sha256": "c6b934001185b4669db9f6a1a6142da9e4ec99af6f07d8a80106c2dd66a453cc"
+  },
+  {
+   "key": "v3seis/noise/noise/2022-03-04_w.npz",
+   "bytes": 119666184,
+   "sha256": "6d6ba477a6264b6eb3db16c9bb39376e3be26171e1a10a54db28f6b198773507"
+  },
+  {
+   "key": "v3seis/noise/noise/2022-08-11.json",
+   "bytes": 435290,
+   "sha256": "e485d1c1a9ac682dcb78bd4a146eeb96ffdec503bc0d531f5e841d47b4a76cd2"
+  },
+  {
+   "key": "v3seis/noise/noise/2022-08-11_p.npz",
+   "bytes": 554869836,
+   "sha256": "19051ae12f3c9a7aea9fd2cfbb9ec60a5795ba45fa3e45e1b8443c94a9acd1f0"
+  },
+  {
+   "key": "v3seis/noise/noise/2022-08-11_w.npz",
+   "bytes": 114488935,
+   "sha256": "c3972910bbab4ed46f262e1585df3dde7586645e5c6ee1ef330efc0cf33d1fd8"
+  },
+  {
+   "key": "v3seis/noise/noise/2022-09-03.json",
+   "bytes": 446376,
+   "sha256": "cf81fae74bf0a37d305025e3cf25ed06bf0905cd27b51b19716766923beeaa3a"
+  },
+  {
+   "key": "v3seis/noise/noise/2022-09-03_p.npz",
+   "bytes": 574261308,
+   "sha256": "c59f631fab998fa2a1494d0ba74fbc97daba9d6fc6985dea9bca156d0687183a"
+  },
+  {
+   "key": "v3seis/noise/noise/2022-09-03_w.npz",
+   "bytes": 118343687,
+   "sha256": "0f7e3ed78209afc43503fe8c5cfa7f46433d3836f650dea87fbca5e4e702639a"
+  },
+  {
+   "key": "v3seis/noise/noise/2022-10-16.json",
+   "bytes": 443045,
+   "sha256": "f8ead65faa0fa364c71e82819fc83249cf884e6690b1842c141314ad85460aeb"
+  },
+  {
+   "key": "v3seis/noise/noise/2022-10-16_p.npz",
+   "bytes": 603555102,
+   "sha256": "85567888624ddc431780a2430f49eb8fc3464c55816d80441166d890472a6cd8"
+  },
+  {
+   "key": "v3seis/noise/noise/2022-10-16_w.npz",
+   "bytes": 125056387,
+   "sha256": "197a2ca557dd6a2f8d9b913d8ebbbcd3d62c41e09335e8a6f48ddf96f0245565"
+  },
+  {
+   "key": "v3seis/noise/noise/2022-12-17.json",
+   "bytes": 450589,
+   "sha256": "c2d54f65e400d3f799bbb4ce05c5e41d8f7c02a1a8880390941a909067aacc1c"
+  },
+  {
+   "key": "v3seis/noise/noise/2022-12-17_p.npz",
+   "bytes": 585113409,
+   "sha256": "648e376c700a35299f96a68233c42babc6fe0df436c4e411f15cd549bbdcb700"
+  },
+  {
+   "key": "v3seis/noise/noise/2022-12-17_w.npz",
+   "bytes": 120913082,
+   "sha256": "245274c0ab48a63c8f8d8a1d2e31514f6040224a8c775954cf86dfa68a959909"
+  },
+  {
+   "key": "v3seis/noise/noise/2023-03-02.json",
+   "bytes": 485332,
+   "sha256": "19627482f7c03cbb78b73889c245353f786b0dbe63fa153aab97ac29183b2146"
+  },
+  {
+   "key": "v3seis/noise/noise/2023-03-02_p.npz",
+   "bytes": 619378470,
+   "sha256": "40b2d7a9926c77af7f034cb5de8af300868e641326e8382fd13b625facfd846d"
+  },
+  {
+   "key": "v3seis/noise/noise/2023-03-02_w.npz",
+   "bytes": 128446876,
+   "sha256": "d43ba8ab597a885fc123fc19f90b9d9733a18959a1504d6135380ab4c971cea4"
+  },
+  {
+   "key": "v3seis/noise/noise/2023-07-02.json",
+   "bytes": 462755,
+   "sha256": "7b8cfd3f50ac5a659f466819d3b86f2d8539dc25f1090fe690176c1f3516ee62"
+  },
+  {
+   "key": "v3seis/noise/noise/2023-07-02_p.npz",
+   "bytes": 576415483,
+   "sha256": "0f2aadfaa3242ddab8d267aa67ba6a7cafdb48cb0c2ee5c40537d01bf0b6ec4d"
+  },
+  {
+   "key": "v3seis/noise/noise/2023-07-02_w.npz",
+   "bytes": 120138877,
+   "sha256": "44b1bbaa1457e126b70ed2a687d2a258472be2ec9fc24dbac14f20f4e0ea40a0"
+  },
+  {
+   "key": "v3seis/noise/noise/2023-08-12.json",
+   "bytes": 467642,
+   "sha256": "91fce7a42af523ade8f3404425ca5dbd10ec1dae064f6efed38246cbe9a24dec"
+  },
+  {
+   "key": "v3seis/noise/noise/2023-08-12_p.npz",
+   "bytes": 585201655,
+   "sha256": "ef7015f1625fa8c9ba4e3630620e65ecd4f5728e03d5805c675e0b8cd9e2c42b"
+  },
+  {
+   "key": "v3seis/noise/noise/2023-08-12_w.npz",
+   "bytes": 121084269,
+   "sha256": "db00d566fa1afeffee60f7c07694c25e43d2ba2facec4bed9ff7a4c3795dfeb6"
+  },
+  {
+   "key": "v3seis/noise/noise/2023-09-16.json",
+   "bytes": 488067,
+   "sha256": "116c7808ac05c75179b12c32470a6a81b6d1e64ce38615318ed1c4a7c12e76bc"
+  },
+  {
+   "key": "v3seis/noise/noise/2023-09-16_p.npz",
+   "bytes": 621419107,
+   "sha256": "58352d243e8afd7ddf1d096a938d10cf078f81098694ff31705dc4aa0f7ee056"
+  },
+  {
+   "key": "v3seis/noise/noise/2023-09-16_w.npz",
+   "bytes": 128015596,
+   "sha256": "912aeb8569e65c274bc3acb9f508f3bd2ff04794365e84835b6484ce5b7687be"
+  },
+  {
+   "key": "v3seis/noise/noise/2023-11-16.json",
+   "bytes": 489857,
+   "sha256": "1e1491f127794d2af8d7a6043e80ba42c3d60598c3db0310104eed2de99cef87"
+  },
+  {
+   "key": "v3seis/noise/noise/2023-11-16_p.npz",
+   "bytes": 620246815,
+   "sha256": "0d083b65b3dbaf62f57523c7d5b0f64078def460280bce7fd6dad98983adcbb0"
+  },
+  {
+   "key": "v3seis/noise/noise/2023-11-16_w.npz",
+   "bytes": 128004965,
+   "sha256": "f981100a0ae8ea3b76e25f58aaa0986c12e2cf23ab1a6af44830ca9ac30290b7"
+  },
+  {
+   "key": "v3seis/noise/noise/2024-02-18.json",
+   "bytes": 452704,
+   "sha256": "d56ed2e73fb02dcb31ef10f17258b641fef7e9f1b23a5f1cc1270c6c1db7ab17"
+  },
+  {
+   "key": "v3seis/noise/noise/2024-02-18_p.npz",
+   "bytes": 607350938,
+   "sha256": "9ac1b9c807de00cb5f83f3edf985152e73edd1907311f3c90ff7206a1a6041ec"
+  },
+  {
+   "key": "v3seis/noise/noise/2024-02-18_w.npz",
+   "bytes": 125559888,
+   "sha256": "d6ae329aa90b5e4c7d0be748c56f9c59a90e566ec175fd0ac577ce43f379daf0"
+  },
+  {
+   "key": "v3seis/noise/noise/2024-03-14.json",
+   "bytes": 461831,
+   "sha256": "80267e245c768fd8982a19997367b6c91530500027ecf6aa42b4ca5d20e25f03"
+  },
+  {
+   "key": "v3seis/noise/noise/2024-03-14_p.npz",
+   "bytes": 614622642,
+   "sha256": "47604335a285bd1af6437e4765bfbeccabc24bc665ec703d1bc4b86ac1d4c64a"
+  },
+  {
+   "key": "v3seis/noise/noise/2024-03-14_w.npz",
+   "bytes": 127215151,
+   "sha256": "5cd5f506807621264d01eb224b028a545d1f99f8e3d9d331d33569069693372e"
+  },
+  {
+   "key": "v3seis/noise/noise/2024-04-24.json",
+   "bytes": 485645,
+   "sha256": "012827f6728d8bd891128dd19f0b12a92925479d5273fdd5368c7370713597a7"
+  },
+  {
+   "key": "v3seis/noise/noise/2024-04-24_p.npz",
+   "bytes": 576995595,
+   "sha256": "54ed0357659d046e8f206d045693fd4fb60c690eea51923c160eabed98831ad9"
+  },
+  {
+   "key": "v3seis/noise/noise/2024-04-24_w.npz",
+   "bytes": 119915032,
+   "sha256": "79e69c3c1f5814f7d655db8fa3bb6ab42549a23adc6516764654f8f0700cbb57"
+  },
+  {
+   "key": "v3seis/noise/noise/2024-10-02.json",
+   "bytes": 466116,
+   "sha256": "264b881e85229c46295aeb78566d5fb69ec8cd4cebb03b81a112564be11f5e47"
+  },
+  {
+   "key": "v3seis/noise/noise/2024-10-02_p.npz",
+   "bytes": 621114511,
+   "sha256": "f181ffabd7f7a76e7c93c57da5c7a8d0dcf81c082bca5ace7b06a51360436cb7"
+  },
+  {
+   "key": "v3seis/noise/noise/2024-10-02_w.npz",
+   "bytes": 128240104,
+   "sha256": "f1f9e1af0398fd40bed5ed9c7c1812dec6e94fc71042a20e5136630ae20c8a35"
+  },
+  {
+   "key": "v3seis/noise/noise/2024-11-03.json",
+   "bytes": 465340,
+   "sha256": "a2f2a58b04ca89d64cac4676705d8859d88d7512daeb821a8be19c7ddaa34649"
+  },
+  {
+   "key": "v3seis/noise/noise/2024-11-03_p.npz",
+   "bytes": 627658076,
+   "sha256": "0da0d00103a093bdeeb68a3d6f8f84be5d302bf355d01d84e568d928e16e4880"
+  },
+  {
+   "key": "v3seis/noise/noise/2024-11-03_w.npz",
+   "bytes": 129814343,
+   "sha256": "4b76cf54c1fde89ddf784841ce9f1c5bb95fb8ecacbde91f81288ac7ea573193"
+  },
+  {
+   "key": "v3seis/noise/noise/2025-03-02.json",
+   "bytes": 493999,
+   "sha256": "82cc6adddbc1325d15d521e8070c019af928b71079a8a65edf5032d16554ee02"
+  },
+  {
+   "key": "v3seis/noise/noise/2025-03-02_p.npz",
+   "bytes": 601949453,
+   "sha256": "201cab4cfd14856e51ba3816d9cc04f99d299b1056c2a5929cbbfa8be789777f"
+  },
+  {
+   "key": "v3seis/noise/noise/2025-03-02_w.npz",
+   "bytes": 125048340,
+   "sha256": "293a545f740d29965b9d39195aee423d61cab9750e7693bb69286560f2c8c988"
+  },
+  {
+   "key": "v3seis/noise/noise/2025-06-17.json",
+   "bytes": 487721,
+   "sha256": "a9aa884a5eb88306ffa734c844723f872eb60ff828a69bb721f085d222176dc1"
+  },
+  {
+   "key": "v3seis/noise/noise/2025-06-17_p.npz",
+   "bytes": 598432402,
+   "sha256": "331526f3a4e142f96f3c87b2fe1e71a8ef596801e69ab52d658e3102de187ad1"
+  },
+  {
+   "key": "v3seis/noise/noise/2025-06-17_w.npz",
+   "bytes": 124415156,
+   "sha256": "a92b9282b153aa478fde8afa28e3afcdcefe25dba1afec21879197f8cac17ce7"
+  },
+  {
+   "key": "v3seis/noise/noise/2025-07-08.json",
+   "bytes": 484516,
+   "sha256": "148bd78583cab08e11ef19731244f6a3294b6f03aebc2c0e27db6186943fc865"
+  },
+  {
+   "key": "v3seis/noise/noise/2025-07-08_p.npz",
+   "bytes": 603891951,
+   "sha256": "8ea39c6b7f6f22d699882e9170a9a0a288147fdc36e42706a4f61ccb08b2f75b"
+  },
+  {
+   "key": "v3seis/noise/noise/2025-07-08_w.npz",
+   "bytes": 125648846,
+   "sha256": "ddfa7da6d74c5acd2e5cdfb3ddb2ab5b902e43c44571c65a45469b34b1310db2"
+  },
+  {
+   "key": "v3seis/noise/noise/2025-09-04.json",
+   "bytes": 476013,
+   "sha256": "160c6da87f0f600d7047b1bb7ef91c1a06fefdd8d8cc3b92cfc3e08712aaa876"
+  },
+  {
+   "key": "v3seis/noise/noise/2025-09-04_p.npz",
+   "bytes": 613985580,
+   "sha256": "0db4874025ad4549fa6c7e06c34cff5457c05dc4c33806c33391bdc4e0be056c"
+  },
+  {
+   "key": "v3seis/noise/noise/2025-09-04_w.npz",
+   "bytes": 127366231,
+   "sha256": "5dec6526d95b73b783c4fa5f5f4721adad40bd08fcca35062caace0ce72db745"
+  },
+  {
+   "key": "v3seis/noise/noise/2025-11-01.json",
+   "bytes": 488695,
+   "sha256": "e9d68ab4d5b17b5255b917fa45020a57b931a2327a3de7d1684a742a5acc638b"
+  },
+  {
+   "key": "v3seis/noise/noise/2025-11-01_p.npz",
+   "bytes": 646719895,
+   "sha256": "ec99dc67f49422c92e1c56af48b519c5903963091370a2093073eb20fdc194d4"
+  },
+  {
+   "key": "v3seis/noise/noise/2025-11-01_w.npz",
+   "bytes": 133967119,
+   "sha256": "703ca1969ec8ed8f42f7f5714cc1910fcd34b95d3ecd51ad41083a8a38d0f147"
+  },
+  {
+   "key": "v3seis/noise/noise/2025-11-18.json",
+   "bytes": 496337,
+   "sha256": "dccde91494153a131f12f111626e1b96584275ae73b771a0829091d2b5c0457c"
+  },
+  {
+   "key": "v3seis/noise/noise/2025-11-18_p.npz",
+   "bytes": 599585079,
+   "sha256": "1af191be0cd2f09bfb72a23e27b38d13ee54f747f89cf6b045c6bfaec5b33418"
+  },
+  {
+   "key": "v3seis/noise/noise/2025-11-18_w.npz",
+   "bytes": 123919582,
+   "sha256": "1efd903ac6989b38db5a013ae14ca51b328a7a77581ab4baacb2c57150f8f10d"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2016-04-06.tar",
+   "bytes": 2891079680,
+   "sha256": "bdba89180e28d51908a70fbddbac5366cb1a2194ace49627d5b613e80afacb5d"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2016-05-17.tar",
+   "bytes": 2941532160,
+   "sha256": "5fb8e9a206df6c7abe66ab1868d559e027b97ba8fb0681ac15fa2ca08a05567d"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2016-07-11.tar",
+   "bytes": 2911303680,
+   "sha256": "235ba74d78467d098482db3c1b79dde071ce208069e58864a370273d070cbb64"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2016-10-10.tar",
+   "bytes": 3118356480,
+   "sha256": "a4a124bfcc77cc83795ec4ce3962154a6bd82ee96e5b59cba4e0f8fdad18be58"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2016-11-26.tar",
+   "bytes": 3046051840,
+   "sha256": "c849b56099b2f723f28d7893412a2b56c8be2340ed312bf8b85d9c5cf3f595b1"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2017-03-07.tar",
+   "bytes": 3014758400,
+   "sha256": "d1ab35d73b46d30480f6e07853d2683204309d131b7905f8040ddfb318ec7c06"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2017-04-16.tar",
+   "bytes": 2942074880,
+   "sha256": "651ea7bafe817ae5318ca3fb5bd656ce3d22780c081bf761e8c11fcc73918ac5"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2017-06-03.tar",
+   "bytes": 3033784320,
+   "sha256": "b644afca4390a607754fb4d09b5ae7f029028a1927b9d52a65ebac529a1c936d"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2017-10-02.tar",
+   "bytes": 3296061440,
+   "sha256": "a774d8c86b2b71cf7850eb99ce67bfe15771f3439a89d5b9242c144b75984e28"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2017-11-04.tar",
+   "bytes": 3209584640,
+   "sha256": "65b79035f8d61e5bdf13b734d1c3b850363082d749e655977a840f9afc564a04"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2018-04-15.tar",
+   "bytes": 3170846720,
+   "sha256": "d1e62a20b87a1ceec0b133330963b1b2de50678e62c1044745fb02855a392c6a"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2018-06-10.tar",
+   "bytes": 3019008000,
+   "sha256": "dd42da439d07de817face380a5cced0a8e0bb8194b266e1e8a75c6536763eedf"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2018-06-26.tar",
+   "bytes": 3136757760,
+   "sha256": "aa5425d7c8e1a93c3f730f86625b4f3d5721256041e34432eee3a2820493a6fb"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2018-07-12.tar",
+   "bytes": 3088168960,
+   "sha256": "3aab04962e83624a48b3c7f10baa46e966acc06ac5201326d14db3746a3440db"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2018-11-02.tar",
+   "bytes": 3219138560,
+   "sha256": "8b9be2fb7b31ff4e14608e98f2d4f8cb4066e18659e1340f657d319658d26cf9"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2019-02-05.tar",
+   "bytes": 3090309120,
+   "sha256": "f170177459f7592a86385d205b6d0947281a12a9f6e5638e87aa06cdeb99588c"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2019-03-10.tar",
+   "bytes": 3142850560,
+   "sha256": "897469b4c8f745261756c7546bd13ef13bb7171bbc30cac77dfbc420946f507f"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2019-06-03.tar",
+   "bytes": 3177809920,
+   "sha256": "5646780e661cd39089957c70b747b3154e591345ef40c07794c3e644ad0d896a"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2019-07-31.tar",
+   "bytes": 3204689920,
+   "sha256": "8abd0b40fda8465a082137cf7e09b19fe8b5675cf85dd33de565c0643adc2646"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2019-09-13.tar",
+   "bytes": 3348008960,
+   "sha256": "12e8b2cf56416258c6f6cc665b972bba8d755bc885f03902d486b499e1662f95"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2019-11-30.tar",
+   "bytes": 3781109760,
+   "sha256": "9f263c44320f2d8f036c0e9645650823fc8fc129d5122bea11f938300e87a44f"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2020-01-02.tar",
+   "bytes": 3861381120,
+   "sha256": "27657f010f7dd2bbfdbe9281c9d6b49b052c830b8c73bcea139141f0287f0671"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2020-04-23.tar",
+   "bytes": 3073710080,
+   "sha256": "461ef1b3f26f181237d5533ff392b5a401feab2d8510d3ca06f16972c5c65e3b"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2020-08-19.tar",
+   "bytes": 3506769920,
+   "sha256": "fb920cc06f03de27d80c0f7806f4846902370958ddb671695da5629bf7a9217d"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2020-09-14.tar",
+   "bytes": 3553884160,
+   "sha256": "b29e3ec7bff93e94f4e161995d3e68d357890fe9929dea6954455a03e38f54a0"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2020-12-14.tar",
+   "bytes": 3822192640,
+   "sha256": "2319de93f9c32839650dff2b9bf24ccb322dd3f5340e483fa4c34f4f4e0f0a09"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2021-03-31.tar",
+   "bytes": 3738081280,
+   "sha256": "b10c81d82aee896928da1b22950774f5387ae4ff620b5eca027510ba096729d6"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2021-04-16.tar",
+   "bytes": 3562915840,
+   "sha256": "d22d12c7451c0afce9915fefec01ebe75501d59ec1550dab7bed2af1ee277973"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2021-06-04.tar",
+   "bytes": 3525396480,
+   "sha256": "ff53673691a5e4c8b2d07305266138de479a2fdb9564c83b0d935c50ed5abcaf"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2021-07-17.tar",
+   "bytes": 3739801600,
+   "sha256": "a5ccb3271434522a711184c1bbf3d39313c3fe9c1283b2fd5417ebe1f5f0fb87"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2021-09-20.tar",
+   "bytes": 3713064960,
+   "sha256": "912fec08914bdbb2a88f8d6ee0b27718ef3d6250447e3a7b5b4f213c420376c9"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2022-01-19.tar",
+   "bytes": 3910010880,
+   "sha256": "3b40122994a0b44dcb243ba3382506baf4abe7d2ae6ada513a0fe73c8495443f"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2022-03-04.tar",
+   "bytes": 3962572800,
+   "sha256": "8e0e3a6ff961f8a413ece17c0e845ad1918137ab645a4da9140501b430f31afb"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2022-08-11.tar",
+   "bytes": 4174632960,
+   "sha256": "470a53dc251410947095642a28b2c3d191980a34db31d3093a36fed298ff31a5"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2022-09-03.tar",
+   "bytes": 4310179840,
+   "sha256": "f249210cb32df3fb06257edaf5e193f68eef0b25c357ce15c181fdb7f8e359ef"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2022-10-16.tar",
+   "bytes": 4373360640,
+   "sha256": "64a36362c1d82cf174d914201913ded8ffc8db2be295e62ae222a685175afdfb"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2022-12-17.tar",
+   "bytes": 4193587200,
+   "sha256": "e558b1b825422f1e40e65c69d4ac3197d05e8b7b0aa18d0e4850f0c51d6607c0"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2023-03-02.tar",
+   "bytes": 4166471680,
+   "sha256": "5870ba658b3e3abfb4738449058ec0d85dbf84c5bf779e990eeece5c19a57246"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2023-07-02.tar",
+   "bytes": 4170598400,
+   "sha256": "422f11a663830321f6ff3a5849a872debddd7b577c46050f066177aa1b094ca1"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2023-08-12.tar",
+   "bytes": 4139919360,
+   "sha256": "c9a5cda2ce5cb2e6fda8b139ff519ccbc47d85f29aafdbb873a982372c5c57d9"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2023-09-16.tar",
+   "bytes": 4530728960,
+   "sha256": "6fd9ae51f8957c879b35cf3c8e195613eb14ea5155d3052799bec9cdd2418500"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2023-11-16.tar",
+   "bytes": 4414187520,
+   "sha256": "0abae8fee44b26e21ff80b5ee7bfd632d3e242ab7b81fd18754366be19a7f62e"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2024-02-18.tar",
+   "bytes": 4170608640,
+   "sha256": "4e28dd7390c5084f3eebb10346c8ecb99348ec1bac62598ba8d7533c01cbef9d"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2024-03-14.tar",
+   "bytes": 4207411200,
+   "sha256": "fb00cf2b1b9d4ce78a251548c86f363abf0c972820c8f402a8750c7f6613296c"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2024-04-24.tar",
+   "bytes": 4126392320,
+   "sha256": "8fe0e0289107bcbe67b6c7ace7500325a88f3e3645c299c6ba66ece177abfc2c"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2024-10-02.tar.00",
+   "bytes": 2400000000,
+   "sha256": "73d6a594585d9dac96208c0f52898be3e9611990d486b18a5df77f6415ab99ed"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2024-10-02.tar.01",
+   "bytes": 2266204160,
+   "sha256": "74a03c1b09a3e01760a0599b251ee50a15ecc7dc7b6499e162662c76cf46395e"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2024-11-03.tar",
+   "bytes": 4560250880,
+   "sha256": "3784af0fd76103fa352b7bbf0754e61930872a4a23c6caea4708949aa0ead990"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2025-03-02.tar",
+   "bytes": 4503265280,
+   "sha256": "ff1801a7d3629a1d6e040bf50722036664cb2e96f33b7c2538f93fc52f327416"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2025-06-17.tar.00",
+   "bytes": 2400000000,
+   "sha256": "caa9788ea8a1ac3dc61044195601bea420c79e4a0a92bee1da92b19b54b2ccdf"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2025-06-17.tar.01",
+   "bytes": 2325166080,
+   "sha256": "e3b30e390049363975695e96a74af004ab6d08411ec0308d96fbb8b9900e8809"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2025-07-08.tar.00",
+   "bytes": 2400000000,
+   "sha256": "11d32de3507631f8f2d24e2c4a00b4849cbc58e967a6ac83c908d75de2ec0e8c"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2025-07-08.tar.01",
+   "bytes": 2398310400,
+   "sha256": "de35c3d0bad548bf46ff577e7eedb6c49a9a250b3ef08ce351ffa9935e1e551f"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2025-09-04.tar.00",
+   "bytes": 2400000000,
+   "sha256": "4bde6dd0eab2a52651b36ae11c2519988aaf6dd015a412136b816d66f48e21bd"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2025-09-04.tar.01",
+   "bytes": 2400000000,
+   "sha256": "9e90344fe142fb004024594ff042ae6a101c2999c2effbe5c45af6536d1cec37"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2025-09-04.tar.02",
+   "bytes": 103168000,
+   "sha256": "1587bf613399414c1db1e00d416cbabb7a5ef2043810ba4f198448df53af98c2"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2025-11-01.tar.00",
+   "bytes": 2400000000,
+   "sha256": "9c7c15035e1200515b5b8c4c30043dd2c88ed202751f28ac40e267637d20401c"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2025-11-01.tar.01",
+   "bytes": 2400000000,
+   "sha256": "944d084e5113f4b5a524022590ab7befa46d292278b75fcde9168764e931ed82"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2025-11-01.tar.02",
+   "bytes": 42485760,
+   "sha256": "40a638864996c0e0da546734ab7ece5476bf3e6067ecd01b4e1653de1f5601a4"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2025-11-18.tar.00",
+   "bytes": 2400000000,
+   "sha256": "5517d9e29cecf66e8298c49680774b4cc13b4ddab6e4b2da9def993e260ee4c3"
+  },
+  {
+   "key": "v3seis/noise/raw/raw_2025-11-18.tar.01",
+   "bytes": 2269583360,
+   "sha256": "a258c6d2eafc4265c4c5d4c93c53b1cbc2a4978b85cc1f02e39965336fb3d510"
+  }
+ ]
+}

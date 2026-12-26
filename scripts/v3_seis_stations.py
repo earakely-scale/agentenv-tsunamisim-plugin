@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The seismic desk's fixed station set (decision T3 B; docs/v3/seismic_tools.md, 5.7): one set of well-spread
+"""The seismic desk's fixed station set (decision T3 B; docs/v3/seismic_tools.md, 5.8): one set of well-spread
 stations that every episode uses, for the agent's tools and the oracle's likelihood alike.
 
 The rule (deterministic; every number below is a constant of this script):
@@ -163,7 +163,7 @@ def main():
         per_day.append({"day": day["day"], "stations_up": n_up, "cells_with_a_station_up": covered})
     ups = np.array([d["stations_up"] for d in per_day])
     out = {"description": "The seismic desk's fixed station set (decision T3 B), by the rule in "
-                          "scripts/v3_seis_stations.py (docs/v3/seismic_tools.md, 5.7).",
+                          "scripts/v3_seis_stations.py (docs/v3/seismic_tools.md, 5.8).",
            "rule": {"min_share": MIN_SHARE, "max_wphase_misfit_percent": MAX_MISFIT, "min_availability": MIN_AVAIL,
                     "distance_bands_deg": DIST_BANDS_DEG, "azimuth_sector_deg": AZ_SECTOR_DEG, "cover_k": COVER_K,
                     "n_target": N_TARGET},
