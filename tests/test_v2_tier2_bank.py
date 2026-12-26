@@ -101,6 +101,21 @@ def test_worker_claims_in_order_within_cores_blocks_and_life(tmp_path, monkeypat
     w2.start = lambda t, k: started.append(t["id"])
     w2.claim_more()
     assert "b01-s-006" not in started
+    # the control object may widen the window past the lowest unfinished block, never past its highest open block
+    s3.put("tier2/bank1/qt/ctl/maxblock", json.dumps({"block": 3, "window": 2}))
+    w3 = bank.Worker(s3, "qt", "i-c", deadline=1e18, cores=40)
+    w3.tasks = tasks
+    got = []
+    w3.start = lambda t, k: (got.append(t["id"]), w3.active.__setitem__(t["id"], {"threads": int(t["threads"]), "k": k}))
+    w3.check_ctl()
+    assert w3.window == 2 and w3.maxblock == 3
+    w3.claim_more()
+    assert "b03-s-005" in got
+    # a hyperthreaded box (cores > CORES) expects each run to take longer, so a task near its life is left
+    t20 = {"id": "x", "threads": 4, "est_core_h": 40.0}   # 10 h * 1.15 = 11.5 h expected; * 1.25 + 0.25 = 14.6 h
+    deadline = bank.time.time() + 3600.0 * 16
+    assert bank.Worker(s3, "qt", "i-d", deadline=deadline, cores=32).fits_life(t20)
+    assert not bank.Worker(s3, "qt", "i-e", deadline=deadline, cores=64).fits_life(t20)
 
 
 def test_put_sends_content_md5():

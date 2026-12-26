@@ -14,7 +14,8 @@ heartbeats and the box logs:
     fail/<task>                the task failed twice and is not tried again
     res/<task>/a<k>/...        case.json, cost.json, series.npz, run.log.gz, pipe.log.gz
     ctl/stop                   no new claims anywhere (the money stop); ctl/kill: stop every run and give it back
-    ctl/maxblock               the highest block a box may start (JSON {"block": n})
+    ctl/maxblock               the highest block a box may start, and how many blocks past the lowest unfinished
+                               one it may reach (JSON {"block": n, "window": w}; w defaults to 1)
     ctl/deadline-<iid>         a later end for one box (JSON {"deadline": epoch s}); only ever extends it
     ctl/interrupt-<iid>        treated exactly like a spot interruption notice (the requeue test)
     log/<iid>.log              the box's log: task names, attempts, timings and states only
@@ -61,6 +62,8 @@ CORES = 32                 # c7i.16xlarge: 32 physical cores; step 1 measured th
 MAX_FAILS = 2              # failed attempts before a task is given up
 WALL_FACTOR = 1.15         # expected wall = est_core_h / threads * this (the box full)
 LIFE_MARGIN = 1.25         # claim only if expected wall * this + 0.25 h fits the box's remaining life
+HT_WALL = 1.3              # a box run with both hyperthreads of every core (cores > CORES): each run is slower
+                           # (16 x 4 threads took 1.56 x the wall of 8 x 4 on step 1's box, 1.28 x the throughput)
 T2 = Path("/opt/tsunamisim/t2")
 REPO = T2 / "repo"
 EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
@@ -322,6 +325,7 @@ class Worker:
         self.last_hb = self.last_log = self.last_ctl = 0.0
         self.no_claims = False
         self.maxblock = None
+        self.window = 1
 
     def log(self, msg: str) -> None:
         line = f"{_dt.datetime.now(_dt.UTC).strftime('%Y-%m-%dT%H:%M:%SZ')} {self.iid} {msg}"
@@ -367,6 +371,7 @@ class Worker:
         self.no_claims = self.q.ctl("stop") is not None
         mb = self.q.ctl("maxblock")
         self.maxblock = None if mb is None else int(mb["block"])
+        self.window = 1 if mb is None else max(1, int(mb.get("window", 1)))
         d = self.q.ctl(f"deadline-{self.iid}")
         if d is not None and float(d["deadline"]) > self.deadline:
             self.deadline = float(d["deadline"])
@@ -379,7 +384,7 @@ class Worker:
         return self.cores - sum(r["threads"] for r in self.active.values())
 
     def fits_life(self, t: dict) -> bool:
-        wall_h = float(t["est_core_h"]) / int(t["threads"]) * WALL_FACTOR
+        wall_h = float(t["est_core_h"]) / int(t["threads"]) * WALL_FACTOR * (HT_WALL if self.cores > CORES else 1.0)
         return time.time() + 3600.0 * (wall_h * LIFE_MARGIN + 0.25) < self.deadline
 
     def start(self, t: dict, k: int) -> None:
@@ -485,7 +490,7 @@ class Worker:
             if free <= 0:
                 break
             b = int(t["block"])
-            if b > lo + 1 or (self.maxblock is not None and b > self.maxblock):
+            if b > lo + self.window or (self.maxblock is not None and b > self.maxblock):
                 break
             if t["id"] in self.active or int(t["threads"]) > free or not self.fits_life(t):
                 continue

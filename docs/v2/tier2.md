@@ -11,7 +11,7 @@ the behaviour track it fed is dropped from V3; in V3 the runs serve only this ga
 | Code | `src/tsunamisim_v2/tier2.py` (numpy only: source as dtopo, topo readers and writers, gauge placement, gauge reading, pairing metrics, cost projection); `scripts/v2_tier2_pilot.py` (the runs' stages); `scripts/v2_tier2_gate.py` (the gate's policies, their Tier-1 rows, the power analysis); `tests/test_v2_tier2.py` |
 | Solver | Clawpack 5.15.0 (GeoClaw, BSD-3-Clause), which has the moving-seafloor fix upstream (decision T2-6 B; "GeoClaw fix"), SWE and SGN Boussinesq (`bouss`, with PETSc 3.24.6, BSD-2-Clause). The pilot ran 5.14.0 with our patch |
 | Pilot | done 2026-12-24: cost over the stop rule; the 4′ configuration under-resolves the far field ("Pilot results") |
-| The 2′ bank | configuration fixed (decisions of 2026-12-24 and T2-12 B); capped at $500 all-in (T2-8); the free-list fix works ("Fixes and tests on one box"); runs on spot boxes from a queue in the bucket, tested end to end ("The spot bank"); episodes from the five final seasons (T2-13 A) |
+| The 2′ bank | configuration fixed (decisions of 2026-12-24 and T2-12 B); capped at $500 all-in (T2-8); the free-list fix works ("Fixes and tests on one box"); runs on spot boxes from a queue in the bucket, tested end to end ("The spot bank"); episodes from the five final seasons (T2-13 A); running since 19:44 UTC on 2026-12-26 (375 episodes queued in 15 blocks, blocks opened by money) |
 | Gate | fixed 2026-12-25 and amended twice on 2026-12-26 before any gate result (up to 75 per zone, blocks, stop by money; V2's calibration rule; "The gate"); not run: it needs the final seasons labelled by V2's fixed oracle |
 | Model-error term | not built: it is fitted on the bank (decision T2-8) |
 
@@ -420,6 +420,11 @@ Written before the bank's first episode ran; no Tier-2 gate data exist.
 - **An interrupted run starts again from zero** (a restart from a checkpoint changes the time steps: "Fixes and
   tests on one box"), so no result depends on interruptions.
 - At most 25 boxes at once (maintainer), and more than 10 only after the first block has finished cleanly.
+- *Added 2026-12-26 20:30 UTC, the bank running, no episode finished:* a box also starts a task only within `window`
+  blocks of the lowest unfinished block (`ctl/maxblock`'s `window`, 1 at first, so at most two blocks are open at
+  the start), which caps how many episodes run at once. The window is widened only to keep the boxes busy and never
+  past the highest block the money opens; no result is read to set it. Packing (threads per box) does not change a
+  result.
 
 ## The 2′ bank (decision T2-1 C, 2026-12-24)
 
@@ -535,9 +540,17 @@ run restarted. A driver ran everything without the laptop and stopped the box.
 episode 2 (Mw 8.00; stopped at 20.4 h before) to 34.1 h in 54.6 core-hours, and episode 0 (Mw 8.28; stopped at
 12.7 h) to 32.9 h in 72.5 core-hours, 8 threads each with the box full. On two runs far from the limit the new
 build is bit-identical to the stock build: episodes 22 and 3 again (the cost runs' configuration, 4 threads), every
-one of the 239 receivers over the whole record (largest difference 0 m). On episodes 2 and 0 the series equal the
-stopped runs' exactly up to 16.3 h and 9.6 h, then differ by at most 2.5 mm and 7.9 mm (125 and 162 of the 239
-receivers stay identical throughout). Why they differ is being tested (the stock build again on episode 0, to 10.5 h, 8 threads).
+one of the 239 receivers over the whole record (largest difference 0 m). On episodes 0 and 2, compared row by row
+with the gauge files the stopped runs wrote (stock build, 4 threads), the new runs (8 threads) are identical on every
+row: all 239 receivers of episode 0 (the stopped run's rows end between 9.5 and 12.7 h) and 212 of episode 2's (rows end
+between 16.3 and 20.0 h). On the other 27 receivers of episode 2 the level-2 step times move by about 0.1 s from 19.99 h,
+0.44 h before the stopped run's end; values at equal times are identical. That last shift comes from the build or the
+thread count; it was not tested further. The differences first reported from the collected series (from 9.6 h and
+16.3 h, at most 7.9 mm and 2.5 mm) are explained: a run that stops on an error never writes its buffered gauge rows, and
+the collector holds a receiver's last value for 30 s after its last row; every differing sample of episode 0 (77) lies
+in that hold, and of episode 2's 519, 104 lie in it and 415 after the 19.99 h shift. The stock build run again on
+episode 0 at 8 threads, to 37,800 s (49.7 min with the box shared), equals the lfdim run on every row of every receiver
+to 37,700 s (the last step to 37,800 s differs by construction) and the stopped run on every row it wrote.
 
 **Thread packing with the box full** (identical copies started together; box-minutes per copy = the round's wall
 time over the number of copies):
@@ -550,6 +563,13 @@ time over the number of copies):
 Throughput hardly depends on the split (within 4 %), so the bank runs 4 threads per episode, and 8 for those it
 expects to cost 40 core-hours or more (shorter wall time for the same cost). Every copy's gauge output was
 bit-identical across 1, 2, 4 and 8 threads in both windows: the solver's results do not depend on the thread count.
+
+**Hyperthreads** (season-12 again, 20:06–20:27 UTC, the first window, 4 threads per copy): 8 copies (32 threads, one
+per core) took 486 s, 16 copies (64 threads, both hyperthreads of every core) 758 s, so the box does 1.28 times the
+work with all 64 threads, each run taking 1.56 times as long. The copies' gauge output was identical to the 8-thread
+round's and to the first packing round's. This window is the cheapest part of a run (0.7 GB per copy); later, larger
+grids may gain less. Boxes launched from now on run 64 threads (`worker --cores 64`), and claim a task only if its
+expected wall time × 1.3 fits their remaining life (`HT_WALL`).
 
 **Restarts.** The restarted copies' values equal the continuous run's wherever their output times coincide, but
 after a restart the time steps differ (the step sequence restarts from the checkpoint's state), so 71 of 239
@@ -608,6 +628,11 @@ of each):
 - Box 4 (with the fixed catalogues) ran the Kuril-Kamchatka episode: its series are identical, array for array, to
   the same case run on season-12.
 - Every stored file matched the SHA-256 in its done record; no box, volume or spot request was left.
+
+**The bank** (queue `q1`, code 8157eeb0, the five final lists pinned): 375 episodes, the first 75 of each final
+season, in 15 blocks of 25 (5 per zone, in list order; within a block the costliest first). Launched 19:44 UTC on
+2026-12-26: 10 boxes in us-west-2b, 24 h maximum life each, blocks 1–3 open; by 19:47 all 25 episodes of block 1 and
+20 of block 2 were running.
 
 ### Projection of the gate bank
 
