@@ -1127,17 +1127,18 @@ def generate(cfg: SeasonConfig, start: int, stop: int, workers: int = 1, pool: R
     return out
 
 
-def new_seed_file(path: Path, season: str, adopt: Path | None = None) -> None:
+def new_seed_file(path: Path, season: str, adopt: Path | None = None, adopt_season: str = "") -> None:
     """A rebuilt season's private seed, drawn once (docs/v2/oracle.md, "Seeds are drawn once"): {"season", "seed"}
-    written to ``path`` (mode 0600), which must not exist. ``adopt``: a season directory of the same season whose
-    season.json seed is taken instead of a new draw (m2r3's v08-law pilot). Every later build of the season reads the
-    file (``rebuild --seed-file``); nothing else draws a rebuilt season's seed. Never printed."""
+    written to ``path`` (mode 0600), which must not exist. ``adopt``: a season directory whose season.json seed is
+    taken instead of a new draw; its season must be ``adopt_season`` (default: ``season``). The pilot season m2r3p
+    adopts the seed of the v08-law pilot, which was built under the name m2r3. Every later build of the season reads
+    the file (``rebuild --seed-file``); nothing else draws a rebuilt season's seed. Never printed."""
     p = Path(path)
     if p.exists():
         raise SystemExit(f"{p} exists: a season's seed is drawn once")
     if adopt is not None:
         sj = json.loads((Path(adopt) / "season.json").read_text())
-        if sj.get("season") != season:
+        if sj.get("season") != (adopt_season or season):
             raise SystemExit(f"{adopt} is another season's directory")
         seed = int(sj["seed"])
         del sj
@@ -1573,7 +1574,8 @@ def main() -> int:
     sd_ = sub.add_parser("seed", help="draw a rebuilt season's private seed once, into its seed file")
     sd_.add_argument("--season", required=True)
     sd_.add_argument("--seed-file", required=True)
-    sd_.add_argument("--adopt", default=None, help="a directory of the same season whose seed is taken instead")
+    sd_.add_argument("--adopt", default=None, help="a season directory whose seed is taken instead of a new draw")
+    sd_.add_argument("--adopt-season", default="", help="the adopted directory's season name (default: --season)")
     ql = sub.add_parser("eqlist", help="the earthquakes of a rebuilt season's first episodes, without the seed")
     ql.add_argument("--from", dest="src", required=True, help="the released season's directory")
     ql.add_argument("--season", required=True)
@@ -1609,7 +1611,7 @@ def main() -> int:
     m.add_argument("--out", default="")
     a = ap.parse_args()
     if a.cmd == "seed":
-        new_seed_file(Path(a.seed_file), a.season, Path(a.adopt) if a.adopt else None)
+        new_seed_file(Path(a.seed_file), a.season, Path(a.adopt) if a.adopt else None, a.adopt_season)
         log(f"wrote season {a.season}'s seed file")
         return 0
     if a.cmd == "eqlist":

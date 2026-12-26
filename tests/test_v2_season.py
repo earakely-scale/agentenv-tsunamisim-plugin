@@ -822,6 +822,10 @@ def test_a_seed_file_is_written_once_and_can_adopt_a_season_seed(toy, tmp_path):
     with pytest.raises(SystemExit, match="another season's directory"):
         gen.new_seed_file(tmp_path / "x.json", "toye", adopt=cfg.dir)
     assert not (tmp_path / "x.json").exists()
+    gen.new_seed_file(tmp_path / "p.json", "toyp", adopt=cfg.dir, adopt_season="toy")   # a pilot under a new name
+    assert json.loads((tmp_path / "p.json").read_text()) == {"season": "toyp", "seed": cfg.seed}
+    with pytest.raises(SystemExit, match="another season's directory"):
+        gen.new_seed_file(tmp_path / "q.json", "toyq", adopt=cfg.dir, adopt_season="other")
 
 
 def test_the_cli_rebuild_needs_a_seed_file(toy, tmp_path, monkeypatch, capsys):

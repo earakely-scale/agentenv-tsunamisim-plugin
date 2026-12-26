@@ -3579,8 +3579,15 @@ and in any call. Exact enumeration is still unchanged.
 pilot, so the seasons are built again under a later generator version. Their earthquakes must stay the same,
 because Tier 2's wave runs use them. So the seed is no longer drawn by `rebuild`:
 - `seed --season S --seed-file F` draws it once from the operating system into a seed file `{"season", "seed"}`
-  (mode 0600). It refuses if the file exists. `m2r3` adopts the seed of its v08-law pilot (`--adopt`), so the
-  pilot's episodes 0–499 have the same earthquakes, days and origins in the final season.
+  (mode 0600). It refuses if the file exists. All five final seasons, `m2r3` included, have fresh seeds.
+- **The pilot is its own season, `m2r3p`.** The v08-law pilot was built under the name `m2r3`, before this
+  amendment. Its seed and files are kept under the pilot name `m2r3p` (`seed --adopt <its directory>
+  --adopt-season m2r3`). The Gaussian-law pilot is built as `m2r3p` too: the same seed gives the same earthquakes,
+  real days, origins and site terms, so the two laws are compared on paired episodes. The final `m2r3` has a fresh
+  seed, so its episodes are new cases.
+- **No final-season episode is built or scored in any pilot, rule-setting or tuning step.** Pilots use `m2r3p`
+  only. Rules (the calibration rule, G3's bar) are set from simulations and pilot seasons before any final season
+  is labelled, and they are not changed after a final season's results are seen.
 - `rebuild` needs `--seed-file`. It never draws, and a season.json already in its directory must hold the same seed.
 - `eqlist` writes, without the seed, each listed episode's index, catalogue row, the physics catalogue's index,
   Mw and hypocentre. The catalogue must hash to the released season.json's. `eqcheck` compares a built season's
