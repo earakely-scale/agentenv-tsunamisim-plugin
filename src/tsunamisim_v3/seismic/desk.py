@@ -1,0 +1,454 @@
+"""The seismic desk as a session serves it: an episode's published records (``seismic/`` in its event folder,
+format ``tsunamisim-seismic/1``), each sample released at the time its station's stream delivers it, and the four
+analysis tools run on what is released at the desk's current time.
+
+What the session needs besides the event folder is the release schedule (``world.release_of``: per station and band
+the packet span, the delay and the packet phase; it is measured from the origin, so it is never published) and a
+private key for the W-phase run times. Nothing else of the episode's private draws is read.
+
+Rules (each has a test in tests/test_v3_seis_desk.py):
+
+- **Release.** A sample is served, picked, integrated or inverted only once ``world.stream_release`` says its packet
+  has arrived; until then the trace ends before it. The released part only grows with time, so a result computed at
+  one time is reproduced at any later time from the same samples.
+- **The caller's hypocentre.** ``predicted_arrivals`` (``tools.arrivals.call``), ``mwp`` (the distance and the S
+  window) and ``wphase`` (the inversion's starting location and time) use only the latitude, longitude, depth and,
+  for ``wphase``, the origin time the caller gives. A call without them is refused; nothing is filled in.
+- **W-phase time.** A ``wphase`` run takes ``tools.wphase.processing_time_s(key, n)`` seconds of desk time for the
+  session's n-th run, under the session's private key; every other tool takes the fixed time in ``COSTS_S``.
+- **Station list.** Every station of the desk's fixed set is listed in the file's order whatever the source; a band
+  with no record is listed as having no data.
+
+Times the caller sees and gives are UTC ISO strings on the data clock (the samples' own times). The session's
+presenter moves dates as it does for every other tool.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import tempfile
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+
+import numpy as np
+
+from tsunamisim_core import data as D
+
+from . import realnoise as RN
+from .tools import TOOL_DESCRIPTIONS
+from .tools import arrivals as AR
+from .tools import mwp as MWP
+from .tools import picker as PK
+from .tools import wphase as WP
+
+DESK_VERSION = "v3-desk-1"
+FORMAT = "tsunamisim-seismic/1"
+BANDS = {"w": 1.0, "p": 0.2}                 # sampling interval (s) per band
+GAP = np.int32(-2_147_483_648)
+COSTS_S = {"list_seismic_stations": 0, "get_seismogram": 30, "predicted_arrivals": 10, "pick_p": 10, "mwp": 30}
+WPHASE = "wphase"                            # its cost is the run's own (``processing_time_s``)
+TOOLS = ("list_seismic_stations", "get_seismogram", "predicted_arrivals", "pick_p", "mwp", WPHASE)
+MAX_POINTS = 600                             # get_seismogram: samples shown as they are up to this many, else bins
+MAX_MINUTES = 60
+DEFAULT_MINUTES = 10
+WPHASE_TIMEOUT_S = 1800.0
+
+
+def stream_release(span_s: float, delay_s: float, phase_s: float, t: np.ndarray) -> np.ndarray:
+    """``world.stream_release`` (one law for the generator, the likelihood and the desk): when each sample at t (s
+    from the origin) is released, s from the origin."""
+    from . import world
+    return world.stream_release(RN.StreamLatency(span_s, delay_s, phase_s), t)
+
+
+def decode(z: np.ndarray) -> np.ndarray:
+    """The format's int32 samples from their stored byte planes (``scripts/hub_seismic.py``'s ``encode``)."""
+    z = np.asarray(z, dtype=np.uint8)
+    if z.size % 4:
+        raise ValueError("encoded samples: the length is not a multiple of 4")
+    zz = z.reshape(4, -1).T.copy().view("<u4").reshape(-1)
+    d = (zz >> np.uint32(1)) ^ (np.uint32(0) - (zz & np.uint32(1)))
+    return np.cumsum(d, dtype=np.uint32).view(np.int32)
+
+
+def read_band(d: Path, band: str) -> dict[str, tuple[float, np.ndarray]]:
+    """{channel id: (epoch of the first sample, float counts, NaN in gaps)}."""
+    with np.load(Path(d) / f"{band}.npz", allow_pickle=False) as f:
+        ids, t0, ptr, x = [str(i) for i in f["ids"]], f["t0"], f["ptr"], decode(f["z"])
+    if len(ptr) != len(ids) + 1 or ptr[-1] != x.size:
+        raise ValueError(f"{band}.npz: the trace pointers do not fit the samples")
+    out = {}
+    for k, i in enumerate(ids):
+        seg = x[ptr[k]:ptr[k + 1]]
+        v = seg.astype(np.float64)
+        v[seg == GAP] = np.nan
+        out[i] = (float(t0[k]), v)
+    return out
+
+
+@dataclass
+class Trace:
+    sid: str
+    band: str
+    cid: str                 # network.station.channel
+    t0: float                # epoch of the first sample
+    dt: float
+    x: np.ndarray            # counts, NaN = gap
+    rel: np.ndarray          # epoch each sample is released
+    entry: dict              # the station's published band entry (channel, units, sensitivity, response, ...)
+
+    def n_released(self, now: float) -> int:
+        return int(np.searchsorted(self.rel, now + 1e-9, side="right"))
+
+    def times(self, n: int | None = None) -> np.ndarray:
+        return self.t0 + self.dt * np.arange(self.x.size if n is None else n)
+
+
+def iso_ms(t: float) -> str:
+    """UTC ISO time to the millisecond (P-band samples are 0.2 s apart)."""
+    ms = round(float(t) * 1000.0)
+    return datetime.fromtimestamp(ms // 1000, tz=UTC).strftime("%Y-%m-%dT%H:%M:%S") + f".{ms % 1000:03d}Z"
+
+
+def _epoch(v, name: str) -> float:
+    if not isinstance(v, str):
+        raise ValueError(f"{name} must be a UTC time (YYYY-MM-DDTHH:MM:SSZ)")  # noqa: TRY004 (the session reports ValueError)
+    try:
+        return float(D.iso_to_epoch(v))
+    except (ValueError, TypeError) as e:
+        raise ValueError(f"{name} must be a UTC time (YYYY-MM-DDTHH:MM:SSZ)") from e
+
+
+def _num(v, name: str, lo: float, hi: float, default=None) -> float:
+    if v is None and default is not None:
+        return float(default)
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
+        raise ValueError(f"{name} must be a number between {lo:g} and {hi:g}")
+    if not lo <= float(v) <= hi:
+        raise ValueError(f"{name} must be a number between {lo:g} and {hi:g}")
+    return float(v)
+
+
+def _r(x, n: int = 3):
+    return None if x is None or not math.isfinite(float(x)) else round(float(x), n)
+
+
+def _hypocentre(args: dict, name: str) -> tuple[float, float, float]:
+    """The caller's (lat, lon, depth_km), checked as ``tools.arrivals.check_hypocentre`` checks them; the refusal
+    names the tool called."""
+    try:
+        return AR.check_hypocentre(args.get("lat"), args.get("lon"), args.get("depth_km"))
+    except AR.HypocentreError as e:
+        raise AR.HypocentreError(str(e).replace("predicted_arrivals", name)) from None
+
+
+def wp_response(entry: dict) -> WP.Response:
+    """ga-wphase's response of a published band entry: its poles and zeros (velocity input), A0 at the sensitivity
+    frequency from the poles and zeros, and the overall sensitivity."""
+    r = entry.get("response")
+    if not r:
+        raise ValueError("no response")
+    sc = 2.0 * math.pi if str(r.get("transfer", "")).upper().startswith("LAPLACE (HERTZ)") else 1.0
+    poles = [complex(a, b) for a, b in r["poles"]]
+    zeros = [complex(a, b) for a, b in r["zeros"]]
+    f = float(r["sensitivity_freq"])
+    s = 2j * math.pi * f / sc
+    h = np.prod([s - z for z in zeros]) / np.prod([s - p for p in poles]) if poles else np.prod([s - z for z in zeros])
+    a0 = 1.0 / abs(h) if abs(h) > 0 else 1.0
+    return WP.Response(poles=poles, zeros=zeros, normalization=float(a0), normalization_freq=f,
+                       sensitivity=float(entry["sensitivity"]), sensitivity_freq=f,
+                       transfer=str(r.get("transfer", "LAPLACE (RADIANS/SECOND)")))
+
+
+class SeismicDesk:
+    """One episode's seismic desk. ``origin``: the internal origin (epoch), which the release schedule is measured
+    from; ``release``: {station: {band: [span_s, delay_s, phase_s]}}; ``session_key``: the private key of the W-phase
+    run times (16 bytes or more). ``wphase_run``: (records, hypocentre, t_release) -> ga-wphase's summary; None runs
+    ``tools.wphase`` (job files under ``work_dir``, the Green's functions ``gf_h5``, ``python`` the runner's
+    interpreter)."""
+
+    def __init__(self, seismic_dir, origin: float, release: dict, session_key: bytes | str, *, wphase_run=None,
+                 gf_h5: str | None = None, python: str | None = None, work_dir: str | None = None):
+        d = Path(seismic_dir)
+        meta = json.loads((d / "stations.json").read_text())
+        if meta.get("format") != FORMAT:
+            raise ValueError(f"stations.json: format {meta.get('format')!r}, not {FORMAT}")
+        key = session_key.encode() if isinstance(session_key, str) else bytes(session_key)
+        if len(key) < 16:
+            raise ValueError("session_key must be at least 16 bytes")
+        self._key = key
+        self.origin = float(origin)
+        self.stations = list(meta["stations"])
+        self.coords = {s["id"]: (float(s["lat"]), float(s["lon"])) for s in self.stations}
+        self.traces: dict[tuple[str, str], Trace] = {}
+        for band, dt in BANDS.items():
+            for cid, (t0, x) in read_band(d, band).items():
+                sid = cid.rsplit(".", 1)[0]
+                st = next((s for s in self.stations if s["id"] == sid), None)
+                if st is None or band not in st["bands"]:
+                    raise ValueError(f"{band}.npz: {cid} is not a listed station's {band} channel")
+                span, delay, phase = release[sid][band]
+                t = (t0 - self.origin) + dt * np.arange(x.size)
+                rel = self.origin + stream_release(span, delay, phase, t)
+                if np.any(np.diff(rel) < 0):
+                    raise ValueError(f"{cid}: samples must be released in time order")
+                self.traces[(sid, band)] = Trace(sid, band, cid, float(t0), dt, x, rel, st["bands"][band])
+        self.n_wphase = 0
+        self._wphase_run = wphase_run
+        self._gf, self._python, self._work = gf_h5, python, work_dir
+
+    # ------------------------------------------------------------ helpers
+
+    def _station(self, sid) -> dict:
+        if not isinstance(sid, str) or sid not in self.coords:
+            raise ValueError(f"station {sid!r} is not on the station list (list_seismic_stations)")
+        return next(s for s in self.stations if s["id"] == sid)
+
+    def _trace(self, sid, band: str) -> Trace:
+        self._station(sid)
+        tr = self.traces.get((sid, band))
+        if tr is None:
+            raise ValueError(f"no {band.upper()}-band data from {sid}")
+        return tr
+
+    def released(self, tr: Trace, now: float) -> tuple[np.ndarray, int]:
+        n = tr.n_released(now)
+        return tr.x[:n], n
+
+    # ------------------------------------------------------------ the tools
+
+    def call(self, name: str, now: float, args: dict) -> tuple[dict, float]:
+        """Run one tool at desk time ``now`` (epoch): (its output, the desk time it takes in s). ValueError for a
+        refused call (nothing is charged for it by the session)."""
+        if name not in TOOLS:
+            raise ValueError(f"no request named {name!r}")
+        if not isinstance(args, dict):
+            raise ValueError("arguments must be a JSON object")  # noqa: TRY004 (the session reports ValueError)
+        if name == WPHASE:
+            out = self.wphase(now, args)
+            cost = WP.processing_time_s(self._key, self.n_wphase)
+            self.n_wphase += 1
+            return out, cost
+        return getattr(self, name)(now, args), float(COSTS_S[name])
+
+    def list_seismic_stations(self, now: float, args: dict) -> dict:
+        rows = []
+        for s in self.stations:
+            bands = {}
+            for band, dt in BANDS.items():
+                e = s["bands"].get(band)
+                tr = self.traces.get((s["id"], band))
+                if e is None or tr is None:
+                    bands[band] = {"data": False}
+                    continue
+                _x, n = self.released(tr, now)
+                bands[band] = {"data": True, "channel": e["channel"], "units": "counts", "input_units": e["units"],
+                               "sensitivity": e["sensitivity"], "sample_interval_s": dt,
+                               "last_sample_utc": iso_ms(tr.times(n)[-1]) if n else None}
+                if "lowpass_hz" in e:
+                    bands[band]["use_below_hz"] = e["lowpass_hz"]
+            rows.append({"station": s["id"], "lat": s["lat"], "lon": s["lon"], "latency_s": s.get("latency_s"),
+                         "bands": bands})
+        return {"now_utc": iso_ms(now), "stations": rows}
+
+    def get_seismogram(self, now: float, args: dict) -> dict:
+        band = args.get("band", "p")
+        if band not in BANDS:
+            raise ValueError("band must be 'w' or 'p'")
+        tr = self._trace(args.get("station"), band)
+        minutes = _num(args.get("minutes"), "minutes", 1, MAX_MINUTES, DEFAULT_MINUTES)
+        x, n = self.released(tr, now)
+        t = tr.times(n)
+        keep = t > now - 60.0 * minutes
+        x, t = x[keep], t[keep]
+        out = {"now_utc": iso_ms(now), "station": tr.sid, "channel": tr.entry["channel"], "band": band,
+               "units": "counts", "sensitivity": tr.entry["sensitivity"], "sample_interval_s": tr.dt}
+        if x.size == 0:
+            return {**out, "samples": [], "note": "no samples received in this window"}
+        out["start_utc"] = iso_ms(t[0])
+        out["last_sample_utc"] = iso_ms(t[-1])
+        if x.size <= MAX_POINTS:
+            out["samples"] = [None if not np.isfinite(v) else int(v) for v in x]
+            return out
+        k = math.ceil(x.size / MAX_POINTS)
+        m = (x.size // k) * k
+        b = x[x.size - m:].reshape(-1, k)
+        fin = np.isfinite(b)
+        lo = np.where(fin, b, np.inf).min(axis=1)
+        hi = np.where(fin, b, -np.inf).max(axis=1)
+        out["start_utc"] = iso_ms(t[x.size - m])
+        out["step_s"] = k * tr.dt
+        out["min"] = [int(v) if np.isfinite(v) else None for v in lo]
+        out["max"] = [int(v) if np.isfinite(v) else None for v in hi]
+        return out
+
+    def predicted_arrivals(self, now: float, args: dict) -> dict:
+        try:
+            res = AR.call(args, self.coords)
+        except ImportError as e:
+            raise ValueError("predicted_arrivals is unavailable") from e
+        return {"model": AR.MODEL, "arrivals": {sid: {"distance_deg": _r(v["distance_deg"]),
+                                                      "azimuth": _r(v["azimuth"], 1),
+                                                      "back_azimuth": _r(v["back_azimuth"], 1),
+                                                      "times_s": {k: _r(x, 2) for k, x in v["times"].items()}}
+                                                for sid, v in res.items()}}
+
+    def pick_p(self, now: float, args: dict) -> dict:
+        tr = self._trace(args.get("station"), "p")
+        a = _epoch(args.get("search_from_utc"), "search_from_utc")
+        b = _epoch(args.get("search_to_utc"), "search_to_utc")
+        if not b > a or b - a > 3600.0:
+            raise ValueError("the search window must end after it starts and span at most 60 minutes")
+        thr = _num(args.get("threshold"), "threshold", 2, 50, PK.THRESHOLD)
+        x, n = self.released(tr, now)
+        pk = PK.pick_p(x, tr.t0, tr.dt, (a, b), threshold=thr) if n else None
+        out = {"now_utc": iso_ms(now), "station": tr.sid, "channel": tr.entry["channel"], "threshold": thr}
+        if pk is None:
+            return {**out, "pick": None, "note": "no onset reached the threshold in the window"}
+        return {**out, "pick": {"onset_utc": iso_ms(pk.time), "trigger_utc": iso_ms(pk.trigger_time),
+                                "peak_ratio": _r(pk.peak_ratio, 2), "snr": _r(pk.snr, 2)}}
+
+    def mwp(self, now: float, args: dict) -> dict:
+        la, lo, de = _hypocentre(args, "mwp")
+        picks = args.get("picks")
+        if not isinstance(picks, dict) or not picks:
+            raise ValueError("picks must map station ids to P onset times (UTC)")
+        rows, ok = [], []
+        for sid in sorted(picks):
+            tr = self._trace(sid, "p")
+            tp = _epoch(picks[sid], f"picks[{sid}]")
+            try:
+                dist, _az, _baz = AR.distance_azimuth(la, lo, *self.coords[sid])
+                tt = AR.travel_times(dist, de, ("P", "p", "S", "s"))
+            except ImportError as e:
+                raise ValueError("mwp is unavailable") from e
+            p_tt = tt.get("P", tt.get("p"))
+            s_tt = tt.get("S", tt.get("s"))
+            ts = tp + (s_tt - p_tt) if (p_tt is not None and s_tt is not None) else None
+            x, _n = self.released(tr, now)
+            sens = float(tr.entry["sensitivity"])
+            if str(tr.entry.get("units", "m/s")).lower() != "m/s":
+                st = MWP.StationMwp(False, "the channel does not record velocity", None, None, None, None, None)
+            else:
+                st = MWP.station_mwp(x / sens, tr.t0, tr.dt, tp, ts, dist)
+            ok.append(st)
+            rows.append({"station": sid, "distance_deg": _r(dist), "ok": st.ok, "reason": st.reason or None,
+                         "mwp": _r(st.mwp, 2), "snr": _r(st.snr, 2),
+                         "window_utc": [iso_ms(st.window[0]), iso_ms(st.window[1])] if st.window else None})
+        net = MWP.network_mwp(ok)
+        return {"now_utc": iso_ms(now), "stations": rows,
+                "network": {"n": net["n"], "mwp": _r(net["mwp"], 2), "mwp_mean": _r(net["mwp_mean"], 2),
+                            "sd": _r(net["sd"], 2)}}
+
+    def wphase(self, now: float, args: dict) -> dict:
+        la, lo, de = _hypocentre(args, "wphase")
+        t_origin = _epoch(args.get("origin_utc"), "origin_utc")
+        ids = args.get("stations")
+        if ids is None:
+            ids = [s["id"] for s in self.stations]
+        if not isinstance(ids, list) or not ids or not all(isinstance(x, str) for x in ids):
+            raise ValueError("stations must be a non-empty list of station ids")
+        recs = []
+        for sid in ids:
+            st = self._station(sid)
+            tr = self.traces.get((sid, "w"))
+            if tr is None:
+                continue
+            x, n = self.released(tr, now)
+            if n == 0 or "response" not in tr.entry:
+                continue
+            net, sta = sid.split(".", 1)
+            recs.append(WP.Record(net=net, sta=sta, loc=tr.entry.get("location", ""), cha=tr.entry["channel"],
+                                  lat=float(st["lat"]), lon=float(st["lon"]),
+                                  elevation=float(st.get("elevation_m") or 0.0), t0=tr.t0, dt=tr.dt, data=x,
+                                  response=wp_response(tr.entry),
+                                  dip=-90.0 if float(tr.entry["response"].get("polarity", 1.0)) > 0 else 90.0))
+        if not recs:
+            raise ValueError("no W-band data received from these stations")
+        hyp = {"latitude": la, "longitude": lo, "depth": de, "time": t_origin}
+        res = self._wphase_run(recs, hyp, now) if self._wphase_run else self._run_wphase(recs, hyp, now)
+        return {"now_utc": iso_ms(now), "stations_given": len(recs), **res}
+
+    def _run_wphase(self, recs, hyp: dict, now: float) -> dict:
+        if not (self._gf and self._python):
+            raise ValueError("wphase is unavailable")
+        with tempfile.TemporaryDirectory(dir=self._work) as tmp:
+            job = WP.make_job(recs, {"id": "event", **hyp}, now, Path(tmp), self._gf)
+            return WP.run_job(job, self._python, timeout_s=WPHASE_TIMEOUT_S)
+
+
+def session_key(secret: bytes, episode_id: str) -> bytes:
+    """The private key of an episode's W-phase run times: HMAC-SHA256 of the episode id under the operator's secret
+    (16 bytes or more, never published, never derived from anything published)."""
+    import hashlib
+    import hmac
+
+    secret = bytes(secret)
+    if len(secret) < 16:
+        raise ValueError("the desk's secret must be at least 16 bytes")
+    return hmac.new(secret, f"{DESK_VERSION}|wphase|{episode_id}".encode(), hashlib.sha256).digest()
+
+
+def open_desk(seismic_dir, fields_path, origin: float, secret: bytes, episode_id: str, **wphase) -> SeismicDesk:
+    """An episode's desk from its event folder's ``seismic/``, its hidden fields (``<season>/seismic/<id>.json``,
+    of which only the release schedule is read) and the operator's secret. ``wphase``: SeismicDesk's W-phase
+    options (gf_h5, python, work_dir or wphase_run)."""
+    fields = json.loads(Path(fields_path).read_text())
+    if fields.get("episode_id") != episode_id:
+        raise ValueError(f"{fields_path}: another episode's fields")
+    return SeismicDesk(seismic_dir, origin, fields["release"], session_key(secret, episode_id), **wphase)
+
+
+def tool_specs(costs: dict | None = None) -> list[dict]:
+    """The desk's tools in OpenAI format: the published texts (``tools.TOOL_DESCRIPTIONS``) for the four analysis
+    tools, after the time a request takes; ``wphase``'s time is its run's own."""
+    from tsunamisim_core.prompt import takes
+
+    c = {**COSTS_S, **(costs or {})}
+
+    def t(name: str) -> str:
+        return f"Takes {takes(c[name])}. "
+
+    hyp = {"lat": {"type": "number", "description": "Your hypocentre's latitude (degrees)."},
+           "lon": {"type": "number", "description": "Your hypocentre's longitude (degrees)."},
+           "depth_km": {"type": "number", "description": "Your hypocentre's depth (km)."}}
+    station = {"type": "string", "description": "A station id from list_seismic_stations (network.station)."}
+    ids = {"type": "array", "items": {"type": "string"}, "description": "Station ids from list_seismic_stations."}
+
+    def fn(name, desc, props, required):
+        return {"type": "function", "function": {"name": name, "description": desc,
+                                                 "parameters": {"type": "object", "properties": props,
+                                                                "required": required}}}
+
+    return [
+        fn("list_seismic_stations",
+           f"{t('list_seismic_stations')}Every broadband station of the desk: id, coordinates, typical data delay, and "
+           "per band (w: long-period vertical at 1 sample/s; p: vertical at 5 samples/s) its channel, sensitivity "
+           "(counts per input unit) and the time of the last sample received, or no data.",
+           {}, []),
+        fn("get_seismogram",
+           f"{t('get_seismogram')}The samples (counts) received from one station's band over the last `minutes` (1 to "
+           f"60, default {DEFAULT_MINUTES}). Up to {MAX_POINTS} samples are shown as they are; a longer window is "
+           "shown as the minimum and maximum of each step. Use the long-period channel below 10 mHz only.",
+           {"station": station, "band": {"type": "string", "enum": ["w", "p"], "description": "w or p (default p)."},
+            "minutes": {"type": "number", "description": "Window length in minutes (1 to 60)."}},
+           ["station"]),
+        fn("predicted_arrivals", t("predicted_arrivals") + TOOL_DESCRIPTIONS["predicted_arrivals"],
+           {**hyp, "stations": ids}, ["lat", "lon", "depth_km", "stations"]),
+        fn("pick_p", t("pick_p") + TOOL_DESCRIPTIONS["pick_p"],
+           {"station": station,
+            "search_from_utc": {"type": "string", "description": "Start of the search window (UTC)."},
+            "search_to_utc": {"type": "string", "description": "End of the search window (UTC), at most 60 min on."},
+            "threshold": {"type": "number", "description": "STA/LTA trigger level (default 6)."}},
+           ["station", "search_from_utc", "search_to_utc"]),
+        fn("mwp", t("mwp") + TOOL_DESCRIPTIONS["mwp"],
+           {"picks": {"type": "object", "additionalProperties": {"type": "string"},
+                      "description": "P onset time (UTC) per station id."}, **hyp},
+           ["picks", "lat", "lon", "depth_km"]),
+        fn(WPHASE, TOOL_DESCRIPTIONS[WPHASE],
+           {**hyp, "origin_utc": {"type": "string", "description": "Your origin time (UTC)."},
+            "stations": {**ids, "description": "Station ids (default: every station with W-band data)."}},
+           ["lat", "lon", "depth_km", "origin_utc"]),
+    ]

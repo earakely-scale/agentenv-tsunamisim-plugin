@@ -25,17 +25,20 @@ TOOL_DESCRIPTIONS = {
         "iasp91 Earth model. lat, lon and depth_km are required. Amplitudes and times at single stations are often "
         "off by tens of percent and some seconds."),
     "pick_p": (
-        "pick_p(trace, search, threshold=6): the first P onset in a search window on a P-band vertical "
+        "pick_p(station, search_from_utc, search_to_utc, threshold=6): the first P onset in a search window on a "
+        "station's P-band vertical "
         "(5 samples/s): an STA/LTA trigger (2 s / 60 s, 0.5-2 Hz) refined by an AIC onset, with its SNR. It reads "
         "only released samples, so a pick does not change as more data arrive. Lower thresholds pick weaker "
         "arrivals and trigger on noise more often (at 4, in about a third of 60 s windows of background noise)."),
     "mwp": (
-        "mwp(stations, picks): Mwp (Tsuboi et al. 1995) as PTWC computes it: the P-band velocity (counts divided by "
-        "the channel's sensitivity), double-integrated from the P onset to S or P + 120 s, per station with SNR "
-        "above 5, the network mean and the Whitmore et al. (2002) correction."),
+        "mwp(picks, lat, lon, depth_km): Mwp (Tsuboi et al. 1995) as PTWC computes it: the P-band velocity (counts "
+        "divided by the channel's sensitivity), double-integrated from your P onset to S or P + 120 s, per station "
+        "with SNR above 5, the network mean and the Whitmore et al. (2002) correction. Distances and the S time come "
+        "from your hypocentre."),
     "wphase": (
-        "wphase(stations, hypocentre): Geoscience Australia's W-phase inversion (ga-wphase) on the W band's "
-        "verticals (1 sample/s): Mww, the moment tensor, the centroid and the channels used. Use the long-period "
+        "wphase(lat, lon, depth_km, origin_utc, stations): Geoscience Australia's W-phase inversion (ga-wphase) from "
+        "your hypocentre and origin time on the W band's verticals (1 sample/s): Mww, the moment tensor, the "
+        "centroid and the channels used. Use the long-period "
         "channel below 10 mHz only. ga-wphase chooses its passband from a preliminary magnitude (1-5 mHz at Mw 8 "
         "and above). A run takes some seconds of desk time."),
 }

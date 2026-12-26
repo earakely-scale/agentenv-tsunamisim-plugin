@@ -36,8 +36,10 @@ NO_P = {STATIONS[2].sid}                             # a station with no P-band 
 class FakeDays:
     def __init__(self):
         self.days = {DAY}
-        self.resp = {"rw": {"input_units": "M/S", "sensitivity": 6.3e8},
-                     "rp": {"input_units": "M/S", "sensitivity": 1.2e9}}
+        pz = {"poles": [[-0.037, 0.037], [-0.037, -0.037]], "zeros": [[0.0, 0.0], [0.0, 0.0]],
+              "transfer": "LAPLACE (RADIANS/SECOND)", "sensitivity_freq": 0.05, "polarity": 1.0}
+        self.resp = {"rw": {"input_units": "M/S", "sensitivity": 6.3e8, **pz},
+                     "rp": {"input_units": "M/S", "sensitivity": 1.2e9, **pz}}
 
     def channel(self, day, sid, band):
         if band == "p" and sid in NO_P:
@@ -194,3 +196,12 @@ def test_station_set_is_one_list_for_every_zone():
     """The station set every zone writes is the whole fixed set, sorted by id (data/v3/seismic/stations_v1.json)."""
     st = SW.load_station_set(ROOT / "data" / "v3" / "seismic" / "stations_v1.json")
     assert len(st) == 144 and [s.sid for s in st] == sorted(s.sid for s in st)
+
+
+def test_band_entry_publishes_the_channels_response():
+    resp = {"input_units": "M/S", "sensitivity": 6.3e8, "poles": [[-0.037, 0.037]], "zeros": [[0.0, 0.0]],
+            "transfer": "LAPLACE (RADIANS/SECOND)", "sensitivity_freq": 0.05, "polarity": -1.0, "fs": 1.0}
+    e = SW._band_entry("LHZ", resp, "w")
+    assert e == {"channel": "LHZ", "units": "m/s", "sensitivity": 6.3e8, "lowpass_hz": SW.config.W_LOWPASS_HZ,
+                 "response": {"poles": [[-0.037, 0.037]], "zeros": [[0.0, 0.0]], "transfer": "LAPLACE (RADIANS/SECOND)",
+                              "sensitivity_freq": 0.05, "polarity": -1.0}}

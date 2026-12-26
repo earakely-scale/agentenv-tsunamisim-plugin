@@ -46,7 +46,8 @@ from . import realnoise as RN
 from . import store as S
 from . import synth as Y
 
-WORLD_VERSION = "v3seis-world-3"       # 3: the hidden switch, the P band continuous (2a B, 2b A)
+WORLD_VERSION = "v3seis-world-4"       # 4: the P responses past the store's end padded, not shifted (pz3); 3: the
+                                       # hidden switch, the P band continuous (2a B, 2b A)
 FORMAT = "tsunamisim-seismic/1"            # scripts/hub_seismic.py
 BAND_OF = {"lh": "w", "pw": "p"}           # store key -> band in the files
 KEY_OF = {v: k for k, v in BAND_OF.items()}
@@ -125,7 +126,10 @@ def _build_one(args):
     gf, basis, stations, hi, comps = _G[key]
     if not os.path.exists(path):
         R1 = Y.build_responses(gf, basis, [stations[s]], MU, hi=hi, comps=comps)
-        np.save(path + ".tmp.npy", R1.data[0])
+        a = R1.data[0]
+        if R1.hi < hi:              # the store ends before hi (the P band's 2b A): zeros from its end, so that the file
+            a = np.concatenate([a, np.zeros((*a.shape[:-1], hi - R1.hi), a.dtype)], axis=-1)    # ends at hi
+        np.save(path + ".tmp.npy", a)
         os.replace(path + ".tmp.npy", path)
     return path
 
@@ -145,7 +149,9 @@ def responses_cached(key: str, gf: S.GFStore, basis, stations: list[Y.Station], 
         with mp.get_context("fork").Pool(max(1, workers)) as pool:
             pool.map(_build_one, [(key, s, paths[s]) for s in missing], chunksize=1)
     data = [np.load(p, mmap_mode="r") for p in paths]
-    lo = np.array([hi - d.shape[-1] for d in data], np.int64)
+    lo = np.array([hi - d.shape[-1] for d in data], np.int64)     # every file ends at hi (``_build_one``)
+    if np.any(lo < 0):
+        raise SystemExit(f"{key}: a cached response is longer than the lattice up to hi = {hi}")
     return Y.Responses(store=key, dt=gf.dt, t0=gf.t0, comps=tuple(comps), stations=list(stations),
                        patches=np.arange(basis.n), lo=lo, hi=hi, first=np.zeros((basis.n, len(stations)), np.int64),
                        data=data, meta={"key": key})
@@ -250,7 +256,9 @@ class Setup:
 def keys_of(zone: str) -> dict:
     """The response caches' keys (the bench's for the W band: low-passed at 10 mHz, Z only; the P store's Z with
     its end taper on 0 .. config.P_RESP_S, 2b A)."""
-    return {"lh": f"{zone}_lh_zp{round(config.W_LOWPASS_HZ * 1e4)}_Z", "pw": f"{zone}_pz2"}
+    # pz3: the responses padded with zeros to P_RESP_S past the P store's end (pz2 files ended at the store's end and
+    # were read as ending at P_RESP_S: every P response 620.8 s late)
+    return {"lh": f"{zone}_lh_zp{round(config.W_LOWPASS_HZ * 1e4)}_Z", "pw": f"{zone}_pz3"}
 
 
 def p_taper(dt: float) -> tuple[int, int]:
@@ -515,9 +523,15 @@ def to_counts(y: np.ndarray) -> np.ndarray:
 
 
 def _band_entry(cha: str, resp: dict, band: str) -> dict:
-    """The published band entry of a channel: its code, units (the response's input) and overall sensitivity."""
+    """The published band entry of a channel: its code, units (the response's input), overall sensitivity and the
+    real channel's response as its StationXML states it (poles, zeros, transfer, the sensitivity's frequency and the
+    polarity), which the desk's W-phase inversion needs."""
     e = {"channel": cha, "units": str(resp.get("input_units", "m/s")).lower(),
-         "sensitivity": float(resp["sensitivity"])}
+         "sensitivity": float(resp["sensitivity"]),
+         "response": {"poles": [[float(a), float(b)] for a, b in resp["poles"]],
+                      "zeros": [[float(a), float(b)] for a, b in resp["zeros"]],
+                      "transfer": str(resp["transfer"]), "sensitivity_freq": float(resp["sensitivity_freq"]),
+                      "polarity": float(resp.get("polarity", 1.0))}}
     if band == "w":
         e["lowpass_hz"] = config.W_LOWPASS_HZ
     return e

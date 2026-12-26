@@ -323,9 +323,10 @@ class Session:
 
     # ------------------------------------------------------------ clock and turns
 
-    def charge(self, name: str) -> float:
-        """Advance the clock by the tool's cost; ends the episode at the horizon."""
-        cost = float(self.settings["costs_s"].get(name, 0))
+    def charge(self, name: str, cost_s: float | None = None) -> float:
+        """Advance the clock by the tool's cost (``cost_s``: this call's own, for a tool whose time varies by call);
+        ends the episode at the horizon."""
+        cost = float(self.settings["costs_s"].get(name, 0)) if cost_s is None else float(cost_s)
         self.now = min(self.now + cost, self.horizon)
         self._apply_scheduled()
         if self.now >= self.horizon:

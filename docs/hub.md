@@ -246,7 +246,7 @@ An event folder's `seismic/` holds three files, format `tsunamisim-seismic/1` (`
 
 | File | What |
 |---|---|
-| `stations.json` | the noise day, the networks and, per station, its id, position, release delay and, per band, its channel, units and sensitivity |
+| `stations.json` | the noise day, the networks and, per station, its id, position, release delay and, per band, its channel, units, sensitivity and response (poles, zeros, transfer, the sensitivity's frequency, polarity) |
 | `w.npz` | the long-period band, 1 sample/s |
 | `p.npz` | the P band, 5 samples/s, vertical |
 

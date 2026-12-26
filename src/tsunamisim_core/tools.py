@@ -449,13 +449,18 @@ IMPL = {"get_situation": t_get_situation, "get_earthquake": t_get_earthquake, "g
         "set_reminder": t_set_reminder}
 
 
-def call_tool(s: Session, name: str, args: dict | str | None = None, *, names: dict[str, str] | None = None) -> dict:
+def call_tool(s: Session, name: str, args: dict | str | None = None, *, names: dict[str, str] | None = None,
+              extra: dict | None = None) -> dict:
     """Run one tool at the current virtual time, charge its cost and record the call. Returns the tool output.
 
     `names` (a driver that offers its own tool list, such as tsunamisim_v2.present for V2 episodes): the names it
     offers, each mapped to this module's tool name ({"stand_by": "end_turn", "get_gauge": "get_gauge", ...}). A name
     outside it is an unknown tool, even if this module has a tool of that name. The call is recorded under this
-    module's name. None (every V1 driver): the twelve names of TOOL_SPECS."""
+    module's name. None (every V1 driver): the twelve names of TOOL_SPECS.
+
+    `extra` (a driver with tools of its own, such as tsunamisim_v3's seismic desk): {name: fn(session, args) -> output}
+    beside this module's tools, run and recorded the same way; an output may carry "_cost_s", the time that call takes
+    in place of the session's fixed cost for the name (the key is removed). None: this module's tools only."""
     unknown = False
     if names is not None:
         unknown = name not in names
@@ -500,11 +505,11 @@ def call_tool(s: Session, name: str, args: dict | str | None = None, *, names: d
         out = {"ended_turn": True, **({"done": True, "reason": w["reason"]} if w.get("done") else
                                       {"wake": {"turn": w["turn"], "t_utc": w["t_utc"], "reasons": w["reasons"],
                                                 "digest": w["digest"]}})}
-    elif name not in IMPL:
+    elif name not in IMPL and name not in (extra or {}):
         out = {"error": f"unknown tool {name!r}; tools: {', '.join(TOOL_NAMES)}"}
     else:
         try:
-            out = IMPL[name](s, args)
+            out = (extra[name] if extra and name in extra else IMPL[name])(s, args)
             if "_issue" in out:
                 levels, headline = out.pop("_issue")
                 cost = s.charge(name)
@@ -512,7 +517,7 @@ def call_tool(s: Session, name: str, args: dict | str | None = None, *, names: d
                 out = {"accepted": True, "issued_utc": p["issued_utc"], "headline": p["headline"],
                        "levels_set": p["levels"], "levels_in_effect": describe_levels(s.levels_now())}
             else:
-                cost = s.charge(name)
+                cost = s.charge(name, out.pop("_cost_s", None))
         except ValueError as e:
             out = {"error": str(e)}
         except Exception as e:  # noqa: BLE001 - a bug in a data module must not kill the episode; it is logged

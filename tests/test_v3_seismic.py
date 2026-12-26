@@ -1276,3 +1276,24 @@ def test_records_past_the_responses_whiten_rows_or_responses_alike(stores):
     full = term.loglik(np.arange(len(rows)), LONG_TIMES)                       # 6 rows: the responses whitened
     for r in range(len(rows)):                                                  # 1 row: its synthetic whitened
         np.testing.assert_allclose(term.loglik(np.array([r]), LONG_TIMES), full[[r]], rtol=1e-12, atol=1e-8)
+
+
+@pytest.mark.parametrize("extra", [0, 777])
+def test_cached_responses_past_the_store_end_are_padded_not_shifted(tmp_path, monkeypatch, stores, extra):
+    """world.responses_cached with hi beyond the store's lattice (the P band's P_RESP_S, 2b A): each file ends at
+    hi with zeros after the store's end, so every response keeps its lattice times (pz2 read files that ended at
+    the store's end as ending at hi, every response 620.8 s late)."""
+    from tsunamisim_v3.seismic import world as SW
+
+    _, pw, _, Rp = stores
+    monkeypatch.setattr(SW.Y, "build_responses",
+                        lambda gf, basis, sts, mu, hi=None, comps=("Z",), _f=Y.build_responses:
+                        _f(gf, basis, sts, 4e10, hi=hi, comps=comps, geom=geom))
+    hi = pw.n_t + extra
+    R = SW.responses_cached("t_pw", pw, BASIS, STATIONS, hi, ("Z",), tmp_path, workers=1, build=True)
+    assert R.hi == hi
+    for s in range(len(STATIONS)):
+        assert R.lo[s] == Rp.lo[s]
+        d = np.asarray(R.data[s])
+        np.testing.assert_array_equal(d[..., :Rp.hi - Rp.lo[s]], Rp.data[s])
+        assert not np.any(d[..., Rp.hi - Rp.lo[s]:])
