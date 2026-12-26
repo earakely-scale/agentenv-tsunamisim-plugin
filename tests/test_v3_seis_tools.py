@@ -3,6 +3,7 @@ helpers (docs/v3/seismic_tools.md)."""
 
 import json
 import math
+import re
 from pathlib import Path
 
 import numpy as np
@@ -172,7 +173,7 @@ def test_obspy_is_the_seismic_extra():
     except ImportError:
         from tsunamisim_v3.seismic.tools import arrivals as AR
 
-        with pytest.raises(ImportError, match=r"\[seismic\]"):
+        with pytest.raises(ImportError, match=r"seismic extra"):
             AR.travel_times(30.0, 0.0)
 
 
@@ -648,3 +649,126 @@ def test_tools_world_counts_through_a_response():
     c = tw.to_counts(x, dt, ep)
     mid = slice(8000, 16000)
     assert abs(np.sqrt(2) * c[mid].std() / (2.0e9 * 2 * np.pi * f * amp) - 1.0) < 0.02
+
+
+def test_tools_world_tensor_helpers():
+    """The world-records report's tensor helpers: NED to ga-wphase's (r, t, p) order keeps the scalar moment, and the
+    best double couple's dips come back for thrust, normal, strike-slip and oblique sources."""
+    from tsunamisim_v3.seismic import store as S
+
+    tw = _script("v3_seis_tools_world")
+    for strike, dip, rake, want in ((30, 12, 90, (12.0, 78.0)), (45, 45, -90, (45.0, 45.0)), (10, 90, 0, (90.0, 90.0)),
+                                    (200, 20, 90, (20.0, 70.0))):
+        mt = tw._use(S.fault_m6(strike, dip, rake, 1e20))
+        assert abs(tw.WP.mw_from_tensor(mt) - (20.0 - 9.1) / 1.5) < 1e-9
+        assert np.allclose(tw._dips(mt), want, atol=1e-6)
+
+
+# ---------------------------------------------------------------- what the agent can read (leak checks)
+
+_TOOLS_DIR = Path(__file__).resolve().parents[1] / "src" / "tsunamisim_v3" / "seismic" / "tools"
+# Words that point at design notes, a simulation, a test or the scoring, none of which a real desk's tools would name.
+_LEAK_WORDS = ("docs/", ".md", "seismic_tools", "design note", "decision", "virtual", "simulat", "synthetic",
+               "oracle", "benchmark", "episode", "season", "generator", "store", "gate", "scor", "truth",
+               "hidden", "stand-in", "made-up", "world", "agent", "exercise", "likelihood", "tsunamisim")
+_LEAK_RE = re.compile(r"\b(tests?|rows?|gates?|reference)\b")
+
+
+def _agent_readable_texts():
+    """Every tool module's full source (docstrings, comments, messages) and the tool descriptions."""
+    from tsunamisim_v3.seismic import tools as T
+
+    out = {f.name: f.read_text() for f in sorted(_TOOLS_DIR.glob("*.py"))}
+    out.update({f"TOOL_DESCRIPTIONS[{k}]": v for k, v in T.TOOL_DESCRIPTIONS.items()})
+    return out
+
+
+def test_tool_texts_name_no_design_notes_simulation_or_test():
+    hits = []
+    for name, text in _agent_readable_texts().items():
+        low = text.lower()
+        for w in _LEAK_WORDS:
+            for line in low.splitlines():
+                if w in line and not (w == "tsunamisim" and line.strip().startswith(("from tsunamisim", "import "))):
+                    hits.append((name, w, line.strip()[:100]))
+        hits += [(name, m.group(0), "") for m in _LEAK_RE.finditer(low)]
+    assert not hits, hits
+
+
+def test_tool_descriptions_cover_the_tools_and_the_w_band_rule():
+    from tsunamisim_v3.seismic import tools as T
+
+    assert set(T.TOOL_DESCRIPTIONS) == {"predicted_arrivals", "pick_p", "mwp", "wphase"}
+    assert "Use the long-period channel below 10 mHz only." in T.TOOL_DESCRIPTIONS["wphase"]
+    assert "lat, lon and depth_km are required" in T.TOOL_DESCRIPTIONS["predicted_arrivals"]
+    assert "below 10 mHz only" in T.__doc__ and "recorded noise" not in T.__doc__
+
+
+def test_predicted_arrivals_refuses_without_the_callers_hypocentre():
+    """No default, no fallback: every way of leaving the hypocentre out, or giving a value that is not a finite number
+    in range, is refused before anything is computed (and before ObsPy is needed)."""
+    import inspect
+
+    from tsunamisim_v3.seismic.tools import arrivals as AR
+
+    sig = inspect.signature(AR.predicted_arrivals)
+    for p in ("src_lat", "src_lon", "depth_km", "stations"):
+        assert sig.parameters[p].default is inspect.Parameter.empty
+    coords = {"IU.ANMO": (34.95, -106.46), "II.KDAK": (57.78, -152.58)}
+    good = {"lat": 10.0, "lon": 140.0, "depth_km": 20.0, "stations": ["IU.ANMO"]}
+    for drop in ("lat", "lon", "depth_km"):
+        args = {k: v for k, v in good.items() if k != drop}
+        with pytest.raises(AR.HypocentreError, match=drop):
+            AR.call(args, coords)
+        with pytest.raises(AR.HypocentreError, match=drop):
+            AR.call({**good, drop: None}, coords)
+    for bad in (float("nan"), float("inf"), "10", True, [10.0]):
+        with pytest.raises(AR.HypocentreError):
+            AR.call({**good, "lat": bad}, coords)
+    for k, v in (("lat", 91.0), ("lon", -181.0), ("depth_km", -1.0), ("depth_km", 801.0)):
+        with pytest.raises(AR.HypocentreError):
+            AR.call({**good, k: v}, coords)
+    for args in ({}, None, {"stations": ["IU.ANMO"]}):
+        with pytest.raises(AR.HypocentreError):
+            AR.call(args, coords)
+    with pytest.raises(AR.HypocentreError):
+        AR.predicted_arrivals(None, None, None, coords)
+    with pytest.raises(ValueError, match="XX.NONE"):
+        AR.call({**good, "stations": ["XX.NONE"]}, coords)
+    with pytest.raises(ValueError):
+        AR.call({**good, "stations": []}, coords)
+
+
+def test_predicted_arrivals_call_uses_the_given_hypocentre():
+    pytest.importorskip("obspy")
+    from tsunamisim_v3.seismic.tools import arrivals as AR
+
+    coords = {"B.X": (30.0, 0.0), "A.Y": (0.0, 60.0), "C.Z": (-40.0, 170.0)}
+    out = AR.call({"lat": 0.0, "lon": 0.0, "depth_km": 10.0, "stations": ["B.X", "A.Y"]}, coords)
+    assert out == AR.predicted_arrivals(0.0, 0.0, 10.0, {"B.X": (30.0, 0.0), "A.Y": (0.0, 60.0)})
+    other = AR.call({"lat": 20.0, "lon": 5.0, "depth_km": 10.0, "stations": ["B.X"]}, coords)
+    assert other["B.X"]["distance_deg"] != pytest.approx(out["B.X"]["distance_deg"])
+
+
+def test_wphase_processing_time_varies_deterministically_and_only_with_key_and_call():
+    import inspect
+
+    assert list(inspect.signature(WP.processing_time_s).parameters) == ["session_key", "call_index"]
+    key = "k" * 32
+    times = [WP.processing_time_s(key, i) for i in range(4000)]
+    assert times == [WP.processing_time_s(key, i) for i in range(4000)]               # replays are exact
+    q = WP.RUN_TIME_QUANTILES_S
+    assert min(times) >= round(q[0], 1) and max(times) <= round(q[-1], 1)
+    assert len(set(times[:50])) > 25                                                   # not one fixed time
+    assert abs(float(np.median(times)) - q[10]) < 0.3                                  # the measured distribution
+    assert abs(float(np.percentile(times, 25)) - q[5]) < 0.3
+    assert all(t == round(t, 1) for t in times[:100])
+    other = [WP.processing_time_s(b"x" * 32, i) for i in range(50)]
+    assert other != times[:50]                                                         # another session, other times
+    assert WP.processing_time_s(key.encode(), 7) == WP.processing_time_s(key, 7)
+    for bad_key in ("short", b""):
+        with pytest.raises(ValueError):
+            WP.processing_time_s(bad_key, 0)
+    for bad_i in (-1, 1.0, True):
+        with pytest.raises(ValueError):
+            WP.processing_time_s(key, bad_i)

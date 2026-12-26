@@ -1,4 +1,4 @@
-"""Arrival picks: an STA/LTA trigger with an AIC onset on a released vertical trace (docs/v3/seismic_tools.md, 2).
+"""Arrival picks: an STA/LTA trigger with an AIC onset on a released vertical trace.
 
 The picker is a fixed function of the samples it is given: a causal band-pass (Butterworth, second-order sections,
 zero initial state at the first finite sample of each gap-free run), the classic STA/LTA ratio of the squared filtered
@@ -8,9 +8,9 @@ raw trace around the trigger (Maeda 1985). Samples after the release time are ne
 time stays the same when more data is released later, as long as the search window lies before both release times.
 Meant for the P band (5 samples/s, vertical, the P wave to about 1 Hz).
 
-Version v3pick-2 (decision T12 A, 2026-12-26) triggers at STA/LTA >= 6. v3pick-1 triggered at 4, which fired on
-background noise alone in 30-33 % of 60 s search windows (6: 3-5 %; docs/v3/seismic_tools.md, 3.1). A caller may
-still pass its own ``threshold``; every pick records the version and the threshold it was made with.
+Version v3pick-2 triggers at STA/LTA >= 6. v3pick-1 triggered at 4, which fired on background noise alone in about a
+third of 60 s search windows (at 6: 3-5 %). A caller may still pass its own ``threshold``; every pick records the
+version and the threshold it was made with.
 
 numpy and scipy only. Times are seconds on the trace's own clock (t0 + k dt).
 """
@@ -24,7 +24,7 @@ from scipy.signal import butter, sosfilt
 
 PICKER_VERSION = "v3pick-2"     # v3pick-1: THRESHOLD 4
 
-# Defaults for a 5 samples/s P-band trace (decision S3, B).
+# Defaults for a 5 samples/s P-band trace.
 BAND_HZ = (0.5, 2.0)      # causal band-pass of the characteristic function
 FILTER_ORDER = 4
 STA_S = 2.0               # short-term window

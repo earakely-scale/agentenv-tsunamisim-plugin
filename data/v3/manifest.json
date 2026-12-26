@@ -2302,6 +2302,24 @@
    "redistributable": true
   },
   {
+   "path": "data/v3/seismic/tools_world_t13.json",
+   "sha256": "6782624183620bb442f9a73a7ec6e1917c1764db5c060e384f16717aac4ca2ae",
+   "bytes": 442518,
+   "description": "T13: picks, Mwp and W-phase Mww on the world's own finite-fault records with real noise, the generator's instrument, the 144-station set and the 10 mHz low-pass on W; three runs (C9 B window, the P band inside its window only, the old 10 s lead) (docs/v3/seismic_tools.md, 3.2; scripts/v3_seis_tools_world.py)",
+   "source_url": "scripts/v3_seis_tools_world.py on the bucket's v3seis/wstore_v1_1/, v3seis/pstore_v1/ and 12 real noise days (pins in data/v3/seismic/noise_full.json)",
+   "licence": "our own file (Apache-2.0); derived from noise of the networks credited in docs/v3/seismic_tools.md 5.6",
+   "redistributable": true
+  },
+  {
+   "path": "data/v3/seismic/mwp_real.json",
+   "sha256": "8c1ca71ab64b31426059e9d8da903291e160be92e5787daf33e8f5cdaaa2f5a5",
+   "bytes": 41587,
+   "description": "Mwp and the P picker on 42 real earthquakes (40 used), USGS M >= 7.5: network Mwp with and without the Whitmore correction minus the USGS magnitude, by magnitude, and each event's values (docs/v3/seismic_tools.md, 3.3; scripts/v3_seis_mwp_real.py)",
+   "source_url": "USGS FDSN event service (earthquake.usgs.gov/fdsnws/event/1/) and FDSN dataselect of the networks in data/v3/seismic/stations_v1.json; queries listed in the file",
+   "licence": "our own file (Apache-2.0); event parameters from the USGS catalogue (U.S. Government work, public domain); measurements from waveforms of the networks credited in docs/v3/seismic_tools.md 5.6",
+   "redistributable": true
+  },
+  {
    "path": "data/v3/seismic/noise_full.json",
    "sha256": "85cfb5a3fce6bb6f3e288a8181da1625c49be45f9cd67f35c34eadb874ca1cf8",
    "bytes": 60517,

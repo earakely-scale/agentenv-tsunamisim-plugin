@@ -1,0 +1,2283 @@
+{
+ "version": "v3seis-mwpreal-1",
+ "queries": [
+  {
+   "events": 35,
+   "response_sha256": "2a731e88c9ea14a54163c298efd08583f62b2bb2640daeed8ae3efc6dfde48f9",
+   "retrieved_utc": "2026-12-26T19:45:48Z",
+   "source": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2016-01-01&endtime=2026-01-01&minmagnitude=7.5&maxdepth=70.0&orderby=time-asc",
+   "user_agent": "TsunamiSimEnv-build/0.1 (+https://github.com/earakely-scale/agentenv-tsunamisim-plugin)"
+  },
+  {
+   "events": 7,
+   "response_sha256": "a62b27dc9300cb60596b1fce42d09e8c6a78ef42d51ff246f18199a948d2ad1c",
+   "retrieved_utc": "2026-12-26T19:45:49Z",
+   "source": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2010-01-01&endtime=2016-01-01&minmagnitude=8.0&maxdepth=70.0&orderby=time-asc",
+   "user_agent": "TsunamiSimEnv-build/0.1 (+https://github.com/earakely-scale/agentenv-tsunamisim-plugin)"
+  }
+ ],
+ "picker": "v3pick-2",
+ "threshold": 6.0,
+ "mwp": "v3mwp-1",
+ "summary": {
+  "7.5-7.8": {
+   "all_iasp91_mean_minus_mw": {
+    "mean": -0.145,
+    "median": -0.169,
+    "n": 22,
+    "p05": -0.235,
+    "p95": 0.029,
+    "sd": 0.081
+   },
+   "all_iasp91_stations": {
+    "mean": 60.909,
+    "median": 59.5,
+    "n": 22,
+    "p05": 39.15,
+    "p95": 86.85,
+    "sd": 16.321
+   },
+   "all_iasp91_whitmore_minus_mw": {
+    "mean": 0.018,
+    "median": -0.011,
+    "n": 22,
+    "p05": -0.067,
+    "p95": 0.209,
+    "sd": 0.087
+   },
+   "all_pick_mean_minus_mw": {
+    "mean": -0.134,
+    "median": -0.148,
+    "n": 22,
+    "p05": -0.227,
+    "p95": -0.022,
+    "sd": 0.075
+   },
+   "all_pick_stations": {
+    "mean": 61.136,
+    "median": 60.5,
+    "n": 22,
+    "p05": 40.05,
+    "p95": 84.95,
+    "sd": 16.334
+   },
+   "all_pick_whitmore_minus_mw": {
+    "mean": 0.032,
+    "median": 0.014,
+    "n": 22,
+    "p05": -0.058,
+    "p95": 0.163,
+    "sd": 0.08
+   },
+   "events": 22,
+   "tele_iasp91_mean_minus_mw": {
+    "mean": -0.158,
+    "median": -0.175,
+    "n": 22,
+    "p05": -0.262,
+    "p95": 0.023,
+    "sd": 0.082
+   },
+   "tele_iasp91_stations": {
+    "mean": 57.409,
+    "median": 57.5,
+    "n": 22,
+    "p05": 32.35,
+    "p95": 83.7,
+    "sd": 16.118
+   },
+   "tele_iasp91_whitmore_minus_mw": {
+    "mean": 0.003,
+    "median": -0.014,
+    "n": 22,
+    "p05": -0.099,
+    "p95": 0.202,
+    "sd": 0.088
+   },
+   "tele_pick_mean_minus_mw": {
+    "mean": -0.147,
+    "median": -0.16,
+    "n": 22,
+    "p05": -0.253,
+    "p95": -0.032,
+    "sd": 0.076
+   },
+   "tele_pick_stations": {
+    "mean": 57.636,
+    "median": 58.0,
+    "n": 22,
+    "p05": 33.25,
+    "p95": 81.85,
+    "sd": 16.176
+   },
+   "tele_pick_whitmore_minus_mw": {
+    "mean": 0.015,
+    "median": -0.004,
+    "n": 22,
+    "p05": -0.089,
+    "p95": 0.155,
+    "sd": 0.083
+   }
+  },
+  "7.5-9.4": {
+   "all_iasp91_mean_minus_mw": {
+    "mean": -0.267,
+    "median": -0.205,
+    "n": 40,
+    "p05": -0.858,
+    "p95": -0.018,
+    "sd": 0.222
+   },
+   "all_iasp91_stations": {
+    "mean": 59.175,
+    "median": 61.0,
+    "n": 40,
+    "p05": 23.8,
+    "p95": 85.1,
+    "sd": 19.821
+   },
+   "all_iasp91_whitmore_minus_mw": {
+    "mean": -0.078,
+    "median": -0.032,
+    "n": 40,
+    "p05": -0.548,
+    "p95": 0.206,
+    "sd": 0.194
+   },
+   "all_pick_mean_minus_mw": {
+    "mean": -0.254,
+    "median": -0.193,
+    "n": 40,
+    "p05": -0.835,
+    "p95": -0.021,
+    "sd": 0.22
+   },
+   "all_pick_stations": {
+    "mean": 59.45,
+    "median": 61.5,
+    "n": 40,
+    "p05": 23.8,
+    "p95": 85.05,
+    "sd": 19.928
+   },
+   "all_pick_whitmore_minus_mw": {
+    "mean": -0.062,
+    "median": -0.02,
+    "n": 40,
+    "p05": -0.528,
+    "p95": 0.167,
+    "sd": 0.192
+   },
+   "events": 40,
+   "tele_iasp91_mean_minus_mw": {
+    "mean": -0.279,
+    "median": -0.222,
+    "n": 40,
+    "p05": -0.85,
+    "p95": -0.02,
+    "sd": 0.221
+   },
+   "tele_iasp91_stations": {
+    "mean": 55.4,
+    "median": 57.5,
+    "n": 40,
+    "p05": 22.8,
+    "p95": 80.2,
+    "sd": 18.801
+   },
+   "tele_iasp91_whitmore_minus_mw": {
+    "mean": -0.092,
+    "median": -0.041,
+    "n": 40,
+    "p05": -0.539,
+    "p95": 0.204,
+    "sd": 0.194
+   },
+   "tele_pick_mean_minus_mw": {
+    "mean": -0.265,
+    "median": -0.215,
+    "n": 40,
+    "p05": -0.833,
+    "p95": -0.029,
+    "sd": 0.219
+   },
+   "tele_pick_stations": {
+    "mean": 55.675,
+    "median": 58.0,
+    "n": 40,
+    "p05": 22.8,
+    "p95": 80.1,
+    "sd": 18.902
+   },
+   "tele_pick_whitmore_minus_mw": {
+    "mean": -0.076,
+    "median": -0.037,
+    "n": 40,
+    "p05": -0.517,
+    "p95": 0.16,
+    "sd": 0.192
+   }
+  },
+  "7.8-8.1": {
+   "all_iasp91_mean_minus_mw": {
+    "mean": -0.254,
+    "median": -0.27,
+    "n": 9,
+    "p05": -0.39,
+    "p95": -0.077,
+    "sd": 0.113
+   },
+   "all_iasp91_stations": {
+    "mean": 64.444,
+    "median": 63.0,
+    "n": 9,
+    "p05": 40.0,
+    "p95": 81.4,
+    "sd": 15.637
+   },
+   "all_iasp91_whitmore_minus_mw": {
+    "mean": -0.064,
+    "median": -0.087,
+    "n": 9,
+    "p05": -0.21,
+    "p95": 0.14,
+    "sd": 0.127
+   },
+   "all_pick_mean_minus_mw": {
+    "mean": -0.232,
+    "median": -0.241,
+    "n": 9,
+    "p05": -0.36,
+    "p95": -0.063,
+    "sd": 0.109
+   },
+   "all_pick_stations": {
+    "mean": 65.0,
+    "median": 63.0,
+    "n": 9,
+    "p05": 41.0,
+    "p95": 82.4,
+    "sd": 15.716
+   },
+   "all_pick_whitmore_minus_mw": {
+    "mean": -0.038,
+    "median": -0.055,
+    "n": 9,
+    "p05": -0.174,
+    "p95": 0.156,
+    "sd": 0.122
+   },
+   "events": 9,
+   "tele_iasp91_mean_minus_mw": {
+    "mean": -0.266,
+    "median": -0.287,
+    "n": 9,
+    "p05": -0.414,
+    "p95": -0.072,
+    "sd": 0.124
+   },
+   "tele_iasp91_stations": {
+    "mean": 59.889,
+    "median": 62.0,
+    "n": 9,
+    "p05": 35.2,
+    "p95": 74.2,
+    "sd": 15.02
+   },
+   "tele_iasp91_whitmore_minus_mw": {
+    "mean": -0.079,
+    "median": -0.109,
+    "n": 9,
+    "p05": -0.238,
+    "p95": 0.146,
+    "sd": 0.139
+   },
+   "tele_pick_mean_minus_mw": {
+    "mean": -0.243,
+    "median": -0.267,
+    "n": 9,
+    "p05": -0.384,
+    "p95": -0.058,
+    "sd": 0.118
+   },
+   "tele_pick_stations": {
+    "mean": 60.444,
+    "median": 62.0,
+    "n": 9,
+    "p05": 36.2,
+    "p95": 74.6,
+    "sd": 14.984
+   },
+   "tele_pick_whitmore_minus_mw": {
+    "mean": -0.051,
+    "median": -0.086,
+    "n": 9,
+    "p05": -0.202,
+    "p95": 0.162,
+    "sd": 0.133
+   }
+  },
+  "8.1-8.4": {
+   "all_iasp91_mean_minus_mw": {
+    "mean": -0.387,
+    "median": -0.398,
+    "n": 5,
+    "p05": -0.495,
+    "p95": -0.275,
+    "sd": 0.095
+   },
+   "all_iasp91_stations": {
+    "mean": 61.4,
+    "median": 61.0,
+    "n": 5,
+    "p05": 35.8,
+    "p95": 83.0,
+    "sd": 20.659
+   },
+   "all_iasp91_whitmore_minus_mw": {
+    "mean": -0.153,
+    "median": -0.167,
+    "n": 5,
+    "p05": -0.267,
+    "p95": -0.036,
+    "sd": 0.1
+   },
+   "all_pick_mean_minus_mw": {
+    "mean": -0.381,
+    "median": -0.378,
+    "n": 5,
+    "p05": -0.511,
+    "p95": -0.267,
+    "sd": 0.107
+   },
+   "all_pick_stations": {
+    "mean": 61.6,
+    "median": 62.0,
+    "n": 5,
+    "p05": 35.6,
+    "p95": 83.8,
+    "sd": 21.031
+   },
+   "all_pick_whitmore_minus_mw": {
+    "mean": -0.147,
+    "median": -0.143,
+    "n": 5,
+    "p05": -0.286,
+    "p95": -0.026,
+    "sd": 0.114
+   },
+   "events": 5,
+   "tele_iasp91_mean_minus_mw": {
+    "mean": -0.398,
+    "median": -0.405,
+    "n": 5,
+    "p05": -0.517,
+    "p95": -0.267,
+    "sd": 0.108
+   },
+   "tele_iasp91_stations": {
+    "mean": 55.8,
+    "median": 56.0,
+    "n": 5,
+    "p05": 33.8,
+    "p95": 72.6,
+    "sd": 17.598
+   },
+   "tele_iasp91_whitmore_minus_mw": {
+    "mean": -0.167,
+    "median": -0.175,
+    "n": 5,
+    "p05": -0.293,
+    "p95": -0.026,
+    "sd": 0.115
+   },
+   "tele_pick_mean_minus_mw": {
+    "mean": -0.391,
+    "median": -0.384,
+    "n": 5,
+    "p05": -0.534,
+    "p95": -0.255,
+    "sd": 0.12
+   },
+   "tele_pick_stations": {
+    "mean": 56.0,
+    "median": 57.0,
+    "n": 5,
+    "p05": 33.6,
+    "p95": 73.4,
+    "sd": 17.958
+   },
+   "tele_pick_whitmore_minus_mw": {
+    "mean": -0.159,
+    "median": -0.15,
+    "n": 5,
+    "p05": -0.313,
+    "p95": -0.012,
+    "sd": 0.13
+   }
+  },
+  "8.4-8.7": {
+   "all_iasp91_mean_minus_mw": {
+    "mean": -0.659,
+    "median": -0.659,
+    "n": 1,
+    "p05": -0.659,
+    "p95": -0.659,
+    "sd": null
+   },
+   "all_iasp91_stations": {
+    "mean": 31.0,
+    "median": 31.0,
+    "n": 1,
+    "p05": 31.0,
+    "p95": 31.0,
+    "sd": null
+   },
+   "all_iasp91_whitmore_minus_mw": {
+    "mean": -0.402,
+    "median": -0.402,
+    "n": 1,
+    "p05": -0.402,
+    "p95": -0.402,
+    "sd": null
+   },
+   "all_pick_mean_minus_mw": {
+    "mean": -0.663,
+    "median": -0.663,
+    "n": 1,
+    "p05": -0.663,
+    "p95": -0.663,
+    "sd": null
+   },
+   "all_pick_stations": {
+    "mean": 31.0,
+    "median": 31.0,
+    "n": 1,
+    "p05": 31.0,
+    "p95": 31.0,
+    "sd": null
+   },
+   "all_pick_whitmore_minus_mw": {
+    "mean": -0.406,
+    "median": -0.406,
+    "n": 1,
+    "p05": -0.406,
+    "p95": -0.406,
+    "sd": null
+   },
+   "events": 1,
+   "tele_iasp91_mean_minus_mw": {
+    "mean": -0.67,
+    "median": -0.67,
+    "n": 1,
+    "p05": -0.67,
+    "p95": -0.67,
+    "sd": null
+   },
+   "tele_iasp91_stations": {
+    "mean": 30.0,
+    "median": 30.0,
+    "n": 1,
+    "p05": 30.0,
+    "p95": 30.0,
+    "sd": null
+   },
+   "tele_iasp91_whitmore_minus_mw": {
+    "mean": -0.415,
+    "median": -0.415,
+    "n": 1,
+    "p05": -0.415,
+    "p95": -0.415,
+    "sd": null
+   },
+   "tele_pick_mean_minus_mw": {
+    "mean": -0.673,
+    "median": -0.673,
+    "n": 1,
+    "p05": -0.673,
+    "p95": -0.673,
+    "sd": null
+   },
+   "tele_pick_stations": {
+    "mean": 30.0,
+    "median": 30.0,
+    "n": 1,
+    "p05": 30.0,
+    "p95": 30.0,
+    "sd": null
+   },
+   "tele_pick_whitmore_minus_mw": {
+    "mean": -0.419,
+    "median": -0.419,
+    "n": 1,
+    "p05": -0.419,
+    "p95": -0.419,
+    "sd": null
+   }
+  },
+  "8.7-9.4": {
+   "all_iasp91_mean_minus_mw": {
+    "mean": -0.869,
+    "median": -0.861,
+    "n": 3,
+    "p05": -0.885,
+    "p95": -0.859,
+    "sd": 0.016
+   },
+   "all_iasp91_stations": {
+    "mean": 36.333,
+    "median": 20.0,
+    "n": 3,
+    "p05": 7.4,
+    "p95": 76.7,
+    "sd": 41.016
+   },
+   "all_iasp91_whitmore_minus_mw": {
+    "mean": -0.595,
+    "median": -0.604,
+    "n": 3,
+    "p05": -0.633,
+    "p95": -0.551,
+    "sd": 0.046
+   },
+   "all_pick_mean_minus_mw": {
+    "mean": -0.849,
+    "median": -0.842,
+    "n": 3,
+    "p05": -0.869,
+    "p95": -0.835,
+    "sd": 0.02
+   },
+   "all_pick_stations": {
+    "mean": 36.333,
+    "median": 20.0,
+    "n": 3,
+    "p05": 7.4,
+    "p95": 76.7,
+    "sd": 41.016
+   },
+   "all_pick_whitmore_minus_mw": {
+    "mean": -0.572,
+    "median": -0.573,
+    "n": 3,
+    "p05": -0.613,
+    "p95": -0.53,
+    "sd": 0.046
+   },
+   "events": 3,
+   "tele_iasp91_mean_minus_mw": {
+    "mean": -0.87,
+    "median": -0.861,
+    "n": 3,
+    "p05": -0.895,
+    "p95": -0.851,
+    "sd": 0.025
+   },
+   "tele_iasp91_stations": {
+    "mean": 35.0,
+    "median": 19.0,
+    "n": 3,
+    "p05": 7.3,
+    "p95": 73.9,
+    "sd": 39.509
+   },
+   "tele_iasp91_whitmore_minus_mw": {
+    "mean": -0.596,
+    "median": -0.604,
+    "n": 3,
+    "p05": -0.644,
+    "p95": -0.542,
+    "sd": 0.057
+   },
+   "tele_pick_mean_minus_mw": {
+    "mean": -0.85,
+    "median": -0.835,
+    "n": 3,
+    "p05": -0.877,
+    "p95": -0.833,
+    "sd": 0.028
+   },
+   "tele_pick_stations": {
+    "mean": 35.0,
+    "median": 19.0,
+    "n": 3,
+    "p05": 7.3,
+    "p95": 73.9,
+    "sd": 39.509
+   },
+   "tele_pick_whitmore_minus_mw": {
+    "mean": -0.572,
+    "median": -0.573,
+    "n": 3,
+    "p05": -0.623,
+    "p95": -0.52,
+    "sd": 0.057
+   }
+  }
+ },
+ "excluded": {
+  "us6000f53e": [
+   "us6000f4ly"
+  ],
+  "usp000jhjb": [
+   "official20120411083836720_20"
+  ]
+ },
+ "pick_minus_iasp91": {
+  "mean": 2.029,
+  "median": 1.47,
+  "n": 2626,
+  "p05": -2.687,
+  "p95": 11.077,
+  "sd": 5.169
+ },
+ "events": [
+  {
+   "event": {
+    "depth_km": 22.9,
+    "id": "official20100227063411530_30",
+    "lat": -36.122,
+    "lon": -72.898,
+    "mag": 8.8,
+    "mag_type": "mww",
+    "place": "2010 Maule, Chile Earthquake",
+    "time": 1267252451.53,
+    "utc": "2010-02-27T06:34:11"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.9652,
+    "n": 6,
+    "whitmore": 8.2268
+   },
+   "tele_iasp91": {
+    "mean": 7.9394,
+    "n": 6,
+    "whitmore": 8.1962
+   },
+   "all_pick": {
+    "mean": 7.9652,
+    "n": 6,
+    "whitmore": 8.2268
+   },
+   "all_iasp91": {
+    "mean": 7.9394,
+    "n": 6,
+    "whitmore": 8.1962
+   },
+   "stations_measured": 6,
+   "why": {
+    "no data": 3
+   }
+  },
+  {
+   "event": {
+    "depth_km": 29,
+    "id": "official20110311054624120_30",
+    "lat": 38.297,
+    "lon": 142.373,
+    "mag": 9.1,
+    "mag_type": "mww",
+    "place": "2011 Great Tohoku Earthquake, Japan",
+    "time": 1299822384.12,
+    "utc": "2011-03-11T05:46:24"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 8.2676,
+    "n": 19,
+    "whitmore": 8.5855
+   },
+   "tele_iasp91": {
+    "mean": 8.2502,
+    "n": 19,
+    "whitmore": 8.5648
+   },
+   "all_pick": {
+    "mean": 8.2583,
+    "n": 20,
+    "whitmore": 8.5745
+   },
+   "all_iasp91": {
+    "mean": 8.2417,
+    "n": 20,
+    "whitmore": 8.5548
+   },
+   "stations_measured": 20,
+   "why": {
+    "no data": 3
+   }
+  },
+  {
+   "event": {
+    "depth_km": 20,
+    "id": "official20120411083836720_20",
+    "lat": 2.327,
+    "lon": 93.063,
+    "mag": 8.6,
+    "mag_type": "mw",
+    "place": "2012 Wharton Basin Earthquake",
+    "time": 1334133516.72,
+    "utc": "2012-04-11T08:38:36"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.9266,
+    "n": 30,
+    "whitmore": 8.181
+   },
+   "tele_iasp91": {
+    "mean": 7.9303,
+    "n": 30,
+    "whitmore": 8.1854
+   },
+   "all_pick": {
+    "mean": 7.9373,
+    "n": 31,
+    "whitmore": 8.1937
+   },
+   "all_iasp91": {
+    "mean": 7.9409,
+    "n": 31,
+    "whitmore": 8.198
+   },
+   "stations_measured": 31,
+   "why": {
+    "no data": 1
+   }
+  },
+  {
+   "event": {
+    "depth_km": 25.1,
+    "id": "usp000jhjb",
+    "lat": 0.802,
+    "lon": 92.463,
+    "mag": 8.2,
+    "mag_type": "mwc",
+    "place": "2012 Wharton Basin Aftershock",
+    "time": 1334140990.85,
+    "utc": "2012-04-11T10:43:10"
+   },
+   "preceded_by": [
+    "official20120411083836720_20"
+   ],
+   "tele_pick": {
+    "mean": 8.4226,
+    "n": 28,
+    "whitmore": 8.7694
+   },
+   "tele_iasp91": {
+    "mean": 8.4043,
+    "n": 28,
+    "whitmore": 8.7477
+   },
+   "all_pick": {
+    "mean": 8.4132,
+    "n": 29,
+    "whitmore": 8.7583
+   },
+   "all_iasp91": {
+    "mean": 8.3948,
+    "n": 29,
+    "whitmore": 8.7364
+   },
+   "stations_measured": 31,
+   "why": {
+    "no data": 1,
+    "snr below 5": 2
+   }
+  },
+  {
+   "event": {
+    "depth_km": 24,
+    "id": "usc000f1s0",
+    "lat": -10.799,
+    "lon": 165.114,
+    "mag": 8,
+    "mag_type": "mww",
+    "place": "2013 Santa Cruz Islands Earthquake",
+    "time": 1360113145.83,
+    "utc": "2013-02-06T01:12:25"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.5889,
+    "n": 29,
+    "whitmore": 7.7804
+   },
+   "tele_iasp91": {
+    "mean": 7.5419,
+    "n": 30,
+    "whitmore": 7.7247
+   },
+   "all_pick": {
+    "mean": 7.6217,
+    "n": 33,
+    "whitmore": 7.8193
+   },
+   "all_iasp91": {
+    "mean": 7.5752,
+    "n": 34,
+    "whitmore": 7.7642
+   },
+   "stations_measured": 42,
+   "why": {
+    "no data": 2,
+    "snr below 5": 8
+   }
+  },
+  {
+   "event": {
+    "depth_km": 25,
+    "id": "usc000nzvd",
+    "lat": -19.6097,
+    "lon": -70.7691,
+    "mag": 8.2,
+    "mag_type": "mww",
+    "place": "2014 Iquique, Chile Earthquake",
+    "time": 1396396007.26,
+    "utc": "2014-04-01T23:46:47"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.8159,
+    "n": 30,
+    "whitmore": 8.0497
+   },
+   "tele_iasp91": {
+    "mean": 7.795,
+    "n": 30,
+    "whitmore": 8.0249
+   },
+   "all_pick": {
+    "mean": 7.8222,
+    "n": 31,
+    "whitmore": 8.0572
+   },
+   "all_iasp91": {
+    "mean": 7.8009,
+    "n": 31,
+    "whitmore": 8.0319
+   },
+   "stations_measured": 34,
+   "why": {
+    "no data": 2,
+    "snr below 5": 3
+   }
+  },
+  {
+   "event": {
+    "depth_km": 22.44,
+    "id": "us20003k7a",
+    "lat": -31.5729,
+    "lon": -71.6744,
+    "mag": 8.3,
+    "mag_type": "mww",
+    "place": "2015 Illapel Earthquake, Chile",
+    "time": 1442444072.86,
+    "utc": "2015-09-16T22:54:32"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.7354,
+    "n": 48,
+    "whitmore": 7.9543
+   },
+   "tele_iasp91": {
+    "mean": 7.7628,
+    "n": 49,
+    "whitmore": 7.9867
+   },
+   "all_pick": {
+    "mean": 7.7558,
+    "n": 54,
+    "whitmore": 7.9784
+   },
+   "all_iasp91": {
+    "mean": 7.7809,
+    "n": 55,
+    "whitmore": 8.0082
+   },
+   "stations_measured": 55,
+   "why": {
+    "no data": 6
+   }
+  },
+  {
+   "event": {
+    "depth_km": 24,
+    "id": "us10004u1y",
+    "lat": -4.9521,
+    "lon": 94.3299,
+    "mag": 7.8,
+    "mag_type": "mww",
+    "place": "southwest of Sumatra, Indonesia",
+    "time": 1456922988.11,
+    "utc": "2016-03-02T12:49:48"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.5327,
+    "n": 62,
+    "whitmore": 7.7138
+   },
+   "tele_iasp91": {
+    "mean": 7.5254,
+    "n": 62,
+    "whitmore": 7.7051
+   },
+   "all_pick": {
+    "mean": 7.5376,
+    "n": 63,
+    "whitmore": 7.7196
+   },
+   "all_iasp91": {
+    "mean": 7.5301,
+    "n": 63,
+    "whitmore": 7.7107
+   },
+   "stations_measured": 65,
+   "why": {
+    "no data": 1,
+    "snr below 5": 2
+   }
+  },
+  {
+   "event": {
+    "depth_km": 20.59,
+    "id": "us20005j32",
+    "lat": 0.3819,
+    "lon": -79.9218,
+    "mag": 7.8,
+    "mag_type": "mww",
+    "place": "27 km SSE of Muisne, Ecuador",
+    "time": 1460851116.98,
+    "utc": "2016-04-16T23:58:36"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.555,
+    "n": 57,
+    "whitmore": 7.7402
+   },
+   "tele_iasp91": {
+    "mean": 7.4838,
+    "n": 57,
+    "whitmore": 7.6558
+   },
+   "all_pick": {
+    "mean": 7.5678,
+    "n": 62,
+    "whitmore": 7.7554
+   },
+   "all_iasp91": {
+    "mean": 7.5026,
+    "n": 62,
+    "whitmore": 7.6781
+   },
+   "stations_measured": 66,
+   "why": {
+    "no data": 7,
+    "snr below 5": 4
+   }
+  },
+  {
+   "event": {
+    "depth_km": 15.11,
+    "id": "us1000778i",
+    "lat": -42.7373,
+    "lon": 173.054,
+    "mag": 7.8,
+    "mag_type": "mww",
+    "place": "53 km NNE of Amberley, New Zealand",
+    "time": 1479034976.34,
+    "utc": "2016-11-13T11:02:56"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.6477,
+    "n": 47,
+    "whitmore": 7.8502
+   },
+   "tele_iasp91": {
+    "mean": 7.6547,
+    "n": 43,
+    "whitmore": 7.8584
+   },
+   "all_pick": {
+    "mean": 7.6361,
+    "n": 53,
+    "whitmore": 7.8364
+   },
+   "all_iasp91": {
+    "mean": 7.6399,
+    "n": 49,
+    "whitmore": 7.841
+   },
+   "stations_measured": 60,
+   "why": {
+    "no data": 1,
+    "snr below 5": 11
+   }
+  },
+  {
+   "event": {
+    "depth_km": 40,
+    "id": "us20007z80",
+    "lat": -10.6812,
+    "lon": 161.3273,
+    "mag": 7.8,
+    "mag_type": "mww",
+    "place": "69 km WSW of Kirakira, Solomon Islands",
+    "time": 1481218726.28,
+    "utc": "2016-12-08T17:38:46"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.8041,
+    "n": 68,
+    "whitmore": 8.0357
+   },
+   "tele_iasp91": {
+    "mean": 7.7771,
+    "n": 68,
+    "whitmore": 8.0037
+   },
+   "all_pick": {
+    "mean": 7.8039,
+    "n": 72,
+    "whitmore": 8.0355
+   },
+   "all_iasp91": {
+    "mean": 7.7789,
+    "n": 72,
+    "whitmore": 8.0058
+   },
+   "stations_measured": 74,
+   "why": {
+    "no data": 2,
+    "snr below 5": 2
+   }
+  },
+  {
+   "event": {
+    "depth_km": 38,
+    "id": "us10007mn3",
+    "lat": -43.4064,
+    "lon": -73.9413,
+    "mag": 7.6,
+    "mag_type": "mww",
+    "place": "41 km SW of Quell\u00f3n, Chile",
+    "time": 1482675747.01,
+    "utc": "2016-12-25T14:22:27"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.5688,
+    "n": 42,
+    "whitmore": 7.7566
+   },
+   "tele_iasp91": {
+    "mean": 7.5144,
+    "n": 43,
+    "whitmore": 7.692
+   },
+   "all_pick": {
+    "mean": 7.5751,
+    "n": 47,
+    "whitmore": 7.7641
+   },
+   "all_iasp91": {
+    "mean": 7.5193,
+    "n": 48,
+    "whitmore": 7.6978
+   },
+   "stations_measured": 55,
+   "why": {
+    "no data": 3,
+    "snr below 5": 7
+   }
+  },
+  {
+   "event": {
+    "depth_km": 10,
+    "id": "us20009x42",
+    "lat": 54.4434,
+    "lon": 168.857,
+    "mag": 7.7,
+    "mag_type": "mww",
+    "place": "Komandorskiye Ostrova, Russia region",
+    "time": 1500334453.74,
+    "utc": "2017-07-17T23:34:13"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.4398,
+    "n": 71,
+    "whitmore": 7.6036
+   },
+   "tele_iasp91": {
+    "mean": 7.405,
+    "n": 70,
+    "whitmore": 7.5623
+   },
+   "all_pick": {
+    "mean": 7.449,
+    "n": 76,
+    "whitmore": 7.6145
+   },
+   "all_iasp91": {
+    "mean": 7.4165,
+    "n": 75,
+    "whitmore": 7.5759
+   },
+   "stations_measured": 90,
+   "why": {
+    "no data": 5,
+    "snr below 5": 15
+   }
+  },
+  {
+   "event": {
+    "depth_km": 47.39,
+    "id": "us2000ahv0",
+    "lat": 15.0222,
+    "lon": -93.8993,
+    "mag": 8.2,
+    "mag_type": "mww",
+    "place": "2017 Tehuantepec, Mexico Earthquake",
+    "time": 1504846159.18,
+    "utc": "2017-09-08T04:49:19"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.8317,
+    "n": 71,
+    "whitmore": 8.0684
+   },
+   "tele_iasp91": {
+    "mean": 7.8289,
+    "n": 71,
+    "whitmore": 8.0651
+   },
+   "all_pick": {
+    "mean": 7.839,
+    "n": 75,
+    "whitmore": 8.0771
+   },
+   "all_iasp91": {
+    "mean": 7.8364,
+    "n": 75,
+    "whitmore": 8.074
+   },
+   "stations_measured": 77,
+   "why": {
+    "no data": 5,
+    "outage or no data around P": 1,
+    "snr below 5": 1
+   }
+  },
+  {
+   "event": {
+    "depth_km": 19,
+    "id": "us1000c2zy",
+    "lat": 17.4825,
+    "lon": -83.52,
+    "mag": 7.5,
+    "mag_type": "mww",
+    "place": "203 km NNE of Barra Patuca, Honduras",
+    "time": 1515552693.29,
+    "utc": "2018-01-10T02:51:33"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.3658,
+    "n": 58,
+    "whitmore": 7.5158
+   },
+   "tele_iasp91": {
+    "mean": 7.3877,
+    "n": 58,
+    "whitmore": 7.5417
+   },
+   "all_pick": {
+    "mean": 7.3921,
+    "n": 62,
+    "whitmore": 7.547
+   },
+   "all_iasp91": {
+    "mean": 7.4164,
+    "n": 62,
+    "whitmore": 7.5758
+   },
+   "stations_measured": 77,
+   "why": {
+    "no data": 3,
+    "snr below 5": 15
+   }
+  },
+  {
+   "event": {
+    "depth_km": 14.06,
+    "id": "us2000cmy3",
+    "lat": 56.0039,
+    "lon": -149.1658,
+    "mag": 7.9,
+    "mag_type": "mww",
+    "place": "261 km SE of Chiniak, Alaska",
+    "time": 1516699900.89,
+    "utc": "2018-01-23T09:31:40"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.6142,
+    "n": 73,
+    "whitmore": 7.8104
+   },
+   "tele_iasp91": {
+    "mean": 7.5976,
+    "n": 72,
+    "whitmore": 7.7907
+   },
+   "all_pick": {
+    "mean": 7.6318,
+    "n": 80,
+    "whitmore": 7.8313
+   },
+   "all_iasp91": {
+    "mean": 7.6167,
+    "n": 79,
+    "whitmore": 7.8135
+   },
+   "stations_measured": 84,
+   "why": {
+    "no data": 4,
+    "outage or no data around P": 1,
+    "snr below 5": 4
+   }
+  },
+  {
+   "event": {
+    "depth_km": 25.21,
+    "id": "us2000d7q6",
+    "lat": -6.0699,
+    "lon": 142.7536,
+    "mag": 7.5,
+    "mag_type": "mww",
+    "place": "32 km SW of Tari, Papua New Guinea",
+    "time": 1519580684.14,
+    "utc": "2018-02-25T17:44:44"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.3561,
+    "n": 62,
+    "whitmore": 7.5043
+   },
+   "tele_iasp91": {
+    "mean": 7.3661,
+    "n": 62,
+    "whitmore": 7.5161
+   },
+   "all_pick": {
+    "mean": 7.3762,
+    "n": 67,
+    "whitmore": 7.5281
+   },
+   "all_iasp91": {
+    "mean": 7.3857,
+    "n": 67,
+    "whitmore": 7.5394
+   },
+   "stations_measured": 69,
+   "why": {
+    "no data": 7,
+    "snr below 5": 2
+   }
+  },
+  {
+   "event": {
+    "depth_km": 20,
+    "id": "us1000h3p4",
+    "lat": -0.2559,
+    "lon": 119.8462,
+    "mag": 7.5,
+    "mag_type": "mww",
+    "place": "72 km N of Palu, Indonesia",
+    "time": 1538128965.25,
+    "utc": "2018-09-28T10:02:45"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.3361,
+    "n": 56,
+    "whitmore": 7.4806
+   },
+   "tele_iasp91": {
+    "mean": 7.3778,
+    "n": 55,
+    "whitmore": 7.53
+   },
+   "all_pick": {
+    "mean": 7.3361,
+    "n": 56,
+    "whitmore": 7.4806
+   },
+   "all_iasp91": {
+    "mean": 7.3778,
+    "n": 55,
+    "whitmore": 7.53
+   },
+   "stations_measured": 72,
+   "why": {
+    "no data": 3,
+    "snr below 5": 17
+   }
+  },
+  {
+   "event": {
+    "depth_km": 10,
+    "id": "us1000i2gt",
+    "lat": -21.9496,
+    "lon": 169.4266,
+    "mag": 7.5,
+    "mag_type": "mww",
+    "place": "166 km ESE of Tadine, New Caledonia",
+    "time": 1543983488.42,
+    "utc": "2018-12-05T04:18:08"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.4483,
+    "n": 48,
+    "whitmore": 7.6136
+   },
+   "tele_iasp91": {
+    "mean": 7.4549,
+    "n": 49,
+    "whitmore": 7.6215
+   },
+   "all_pick": {
+    "mean": 7.4779,
+    "n": 54,
+    "whitmore": 7.6488
+   },
+   "all_iasp91": {
+    "mean": 7.4763,
+    "n": 55,
+    "whitmore": 7.6468
+   },
+   "stations_measured": 66,
+   "why": {
+    "no data": 1,
+    "snr below 5": 11
+   }
+  },
+  {
+   "event": {
+    "depth_km": 10,
+    "id": "us70003kyy",
+    "lat": -4.051,
+    "lon": 152.5967,
+    "mag": 7.6,
+    "mag_type": "mww",
+    "place": "48 km NE of Kokopo, Papua New Guinea",
+    "time": 1557838705.939,
+    "utc": "2019-05-14T12:58:25"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.4154,
+    "n": 63,
+    "whitmore": 7.5746
+   },
+   "tele_iasp91": {
+    "mean": 7.4252,
+    "n": 61,
+    "whitmore": 7.5862
+   },
+   "all_pick": {
+    "mean": 7.4195,
+    "n": 65,
+    "whitmore": 7.5795
+   },
+   "all_iasp91": {
+    "mean": 7.429,
+    "n": 63,
+    "whitmore": 7.5908
+   },
+   "stations_measured": 73,
+   "why": {
+    "no data": 2,
+    "outage or no data in the baseline": 2,
+    "snr below 5": 8
+   }
+  },
+  {
+   "event": {
+    "depth_km": 14.86,
+    "id": "us60007idc",
+    "lat": 19.4193,
+    "lon": -78.756,
+    "mag": 7.7,
+    "mag_type": "mww",
+    "place": "123 km NNW of Lucea, Jamaica",
+    "time": 1580238624.918,
+    "utc": "2020-01-28T19:10:24"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.4462,
+    "n": 57,
+    "whitmore": 7.6112
+   },
+   "tele_iasp91": {
+    "mean": 7.4368,
+    "n": 54,
+    "whitmore": 7.6001
+   },
+   "all_pick": {
+    "mean": 7.4719,
+    "n": 61,
+    "whitmore": 7.6416
+   },
+   "all_iasp91": {
+    "mean": 7.4643,
+    "n": 58,
+    "whitmore": 7.6327
+   },
+   "stations_measured": 79,
+   "why": {
+    "no data": 3,
+    "snr below 5": 21
+   }
+  },
+  {
+   "event": {
+    "depth_km": 57.8,
+    "id": "us70008fi4",
+    "lat": 48.9638,
+    "lon": 157.6955,
+    "mag": 7.5,
+    "mag_type": "mww",
+    "place": "221 km SSE of Severo-Kuril\u2019sk, Russia",
+    "time": 1585104561.16,
+    "utc": "2020-03-25T02:49:21"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.4513,
+    "n": 89,
+    "whitmore": 7.6172
+   },
+   "tele_iasp91": {
+    "mean": 7.5263,
+    "n": 89,
+    "whitmore": 7.7062
+   },
+   "all_pick": {
+    "mean": 7.4585,
+    "n": 91,
+    "whitmore": 7.6257
+   },
+   "all_iasp91": {
+    "mean": 7.5319,
+    "n": 91,
+    "whitmore": 7.7128
+   },
+   "stations_measured": 92,
+   "why": {
+    "no data": 3,
+    "snr below 5": 1
+   }
+  },
+  {
+   "event": {
+    "depth_km": 28,
+    "id": "us7000asvb",
+    "lat": 55.0715,
+    "lon": -158.596,
+    "mag": 7.8,
+    "mag_type": "mww",
+    "place": "2020 Perryville, Alaska Earthquake",
+    "time": 1595398364.81,
+    "utc": "2020-07-22T06:12:44"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.5331,
+    "n": 74,
+    "whitmore": 7.7142
+   },
+   "tele_iasp91": {
+    "mean": 7.513,
+    "n": 73,
+    "whitmore": 7.6904
+   },
+   "all_pick": {
+    "mean": 7.5587,
+    "n": 84,
+    "whitmore": 7.7447
+   },
+   "all_iasp91": {
+    "mean": 7.5412,
+    "n": 83,
+    "whitmore": 7.7238
+   },
+   "stations_measured": 88,
+   "why": {
+    "no data": 2,
+    "outage or no data around P": 1,
+    "snr below 5": 4
+   }
+  },
+  {
+   "event": {
+    "depth_km": 28.37,
+    "id": "us6000c9hg",
+    "lat": 54.602,
+    "lon": -159.6258,
+    "mag": 7.6,
+    "mag_type": "mww",
+    "place": "2020 Sand Point, Alaska Earthquake",
+    "time": 1603140878.95,
+    "utc": "2020-10-19T20:54:38"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.3648,
+    "n": 73,
+    "whitmore": 7.5146
+   },
+   "tele_iasp91": {
+    "mean": 7.3606,
+    "n": 73,
+    "whitmore": 7.5096
+   },
+   "all_pick": {
+    "mean": 7.3905,
+    "n": 84,
+    "whitmore": 7.545
+   },
+   "all_iasp91": {
+    "mean": 7.3869,
+    "n": 84,
+    "whitmore": 7.5408
+   },
+   "stations_measured": 88,
+   "why": {
+    "no data": 2,
+    "outage in the P window": 1,
+    "snr below 5": 3
+   }
+  },
+  {
+   "event": {
+    "depth_km": 10,
+    "id": "us6000dg77",
+    "lat": -23.0511,
+    "lon": 171.6566,
+    "mag": 7.7,
+    "mag_type": "mww",
+    "place": "southeast of the Loyalty Islands",
+    "time": 1612963195.53,
+    "utc": "2021-02-10T13:19:55"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.4837,
+    "n": 33,
+    "whitmore": 7.6557
+   },
+   "tele_iasp91": {
+    "mean": 7.4935,
+    "n": 32,
+    "whitmore": 7.6673
+   },
+   "all_pick": {
+    "mean": 7.4947,
+    "n": 40,
+    "whitmore": 7.6687
+   },
+   "all_iasp91": {
+    "mean": 7.5025,
+    "n": 39,
+    "whitmore": 7.6779
+   },
+   "stations_measured": 64,
+   "why": {
+    "no data": 3,
+    "snr below 5": 25
+   }
+  },
+  {
+   "event": {
+    "depth_km": 28.93,
+    "id": "us7000dflf",
+    "lat": -29.7228,
+    "lon": -177.2794,
+    "mag": 8.1,
+    "mag_type": "mww",
+    "place": "2021 Kermadec Islands, New Zealand Earthquake",
+    "time": 1614886113.178,
+    "utc": "2021-03-04T19:28:33"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.873,
+    "n": 57,
+    "whitmore": 8.1175
+   },
+   "tele_iasp91": {
+    "mean": 7.8593,
+    "n": 56,
+    "whitmore": 8.1012
+   },
+   "all_pick": {
+    "mean": 7.8568,
+    "n": 62,
+    "whitmore": 8.0982
+   },
+   "all_iasp91": {
+    "mean": 7.847,
+    "n": 61,
+    "whitmore": 8.0866
+   },
+   "stations_measured": 70,
+   "why": {
+    "no data": 2,
+    "outage or no data around P": 1,
+    "snr below 5": 8
+   }
+  },
+  {
+   "event": {
+    "depth_km": 35,
+    "id": "ak0219neiszm",
+    "lat": 55.3635,
+    "lon": -157.8876,
+    "mag": 8.2,
+    "mag_type": "mww",
+    "place": "2021 Chignik, Alaska Earthquake",
+    "time": 1627539349.188,
+    "utc": "2021-07-29T06:15:49"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.7874,
+    "n": 74,
+    "whitmore": 8.0159
+   },
+   "tele_iasp91": {
+    "mean": 7.7639,
+    "n": 73,
+    "whitmore": 7.9881
+   },
+   "all_pick": {
+    "mean": 7.8211,
+    "n": 86,
+    "whitmore": 8.0559
+   },
+   "all_iasp91": {
+    "mean": 7.8016,
+    "n": 85,
+    "whitmore": 8.0327
+   },
+   "stations_measured": 87,
+   "why": {
+    "no data": 3,
+    "snr below 5": 2
+   }
+  },
+  {
+   "event": {
+    "depth_km": 47.23,
+    "id": "us6000f4ly",
+    "lat": -57.5674,
+    "lon": -25.0316,
+    "mag": 7.5,
+    "mag_type": "mww",
+    "place": "South Sandwich Islands region",
+    "time": 1628793172.464,
+    "utc": "2021-08-12T18:32:52"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.4437,
+    "n": 23,
+    "whitmore": 7.6082
+   },
+   "tele_iasp91": {
+    "mean": 7.32,
+    "n": 23,
+    "whitmore": 7.4615
+   },
+   "all_pick": {
+    "mean": 7.4494,
+    "n": 24,
+    "whitmore": 7.615
+   },
+   "all_iasp91": {
+    "mean": 7.3287,
+    "n": 24,
+    "whitmore": 7.4718
+   },
+   "stations_measured": 43,
+   "why": {
+    "no data": 7,
+    "snr below 5": 19
+   }
+  },
+  {
+   "event": {
+    "depth_km": 22.79,
+    "id": "us6000f53e",
+    "lat": -58.3753,
+    "lon": -25.2637,
+    "mag": 8.1,
+    "mag_type": "mww",
+    "place": "2021 South Sandwich Islands Earthquake",
+    "time": 1628793317.231,
+    "utc": "2021-08-12T18:35:17"
+   },
+   "preceded_by": [
+    "us6000f4ly"
+   ],
+   "tele_pick": {
+    "mean": null,
+    "n": 0,
+    "whitmore": null
+   },
+   "tele_iasp91": {
+    "mean": null,
+    "n": 0,
+    "whitmore": null
+   },
+   "all_pick": {
+    "mean": null,
+    "n": 0,
+    "whitmore": null
+   },
+   "all_iasp91": {
+    "mean": null,
+    "n": 0,
+    "whitmore": null
+   },
+   "stations_measured": 43,
+   "why": {
+    "no data": 7,
+    "snr below 5": 43
+   }
+  },
+  {
+   "event": {
+    "depth_km": 26.943,
+    "id": "us7000i9bw",
+    "lat": 18.4552,
+    "lon": -102.9561,
+    "mag": 7.6,
+    "mag_type": "mww",
+    "place": "35 km SSW of Aguililla, Mexico",
+    "time": 1663610708.217,
+    "utc": "2022-09-19T18:05:08"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.4701,
+    "n": 62,
+    "whitmore": 7.6395
+   },
+   "tele_iasp91": {
+    "mean": 7.4255,
+    "n": 61,
+    "whitmore": 7.5866
+   },
+   "all_pick": {
+    "mean": 7.4701,
+    "n": 62,
+    "whitmore": 7.6395
+   },
+   "all_iasp91": {
+    "mean": 7.4255,
+    "n": 61,
+    "whitmore": 7.5866
+   },
+   "stations_measured": 78,
+   "why": {
+    "no data": 4,
+    "snr below 5": 17
+   }
+  },
+  {
+   "event": {
+    "depth_km": 10,
+    "id": "us6000jllz",
+    "lat": 37.2256,
+    "lon": 37.0143,
+    "mag": 7.8,
+    "mag_type": "mww",
+    "place": "Pazarcik earthquake, Kahramanmaras earthquake sequence",
+    "time": 1675646254.342,
+    "utc": "2023-02-06T01:17:34"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.4571,
+    "n": 59,
+    "whitmore": 7.624
+   },
+   "tele_iasp91": {
+    "mean": 7.4509,
+    "n": 59,
+    "whitmore": 7.6167
+   },
+   "all_pick": {
+    "mean": 7.4672,
+    "n": 61,
+    "whitmore": 7.6361
+   },
+   "all_iasp91": {
+    "mean": 7.4614,
+    "n": 61,
+    "whitmore": 7.6292
+   },
+   "stations_measured": 69,
+   "why": {
+    "no data": 1,
+    "snr below 5": 8
+   }
+  },
+  {
+   "event": {
+    "depth_km": 7.432,
+    "id": "us6000jlqa",
+    "lat": 38.0106,
+    "lon": 37.1962,
+    "mag": 7.5,
+    "mag_type": "mww",
+    "place": "Elbistan earthquake, Kahramanmaras earthquake sequence",
+    "time": 1675679088.811,
+    "utc": "2023-02-06T10:24:48"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.5335,
+    "n": 58,
+    "whitmore": 7.7148
+   },
+   "tele_iasp91": {
+    "mean": 7.5294,
+    "n": 58,
+    "whitmore": 7.7099
+   },
+   "all_pick": {
+    "mean": 7.5457,
+    "n": 60,
+    "whitmore": 7.7292
+   },
+   "all_iasp91": {
+    "mean": 7.5418,
+    "n": 60,
+    "whitmore": 7.7246
+   },
+   "stations_measured": 69,
+   "why": {
+    "no data": 1,
+    "snr below 5": 9
+   }
+  },
+  {
+   "event": {
+    "depth_km": 18.053,
+    "id": "us6000kd0n",
+    "lat": -23.2063,
+    "lon": 170.7423,
+    "mag": 7.7,
+    "mag_type": "mww",
+    "place": "southeast of the Loyalty Islands",
+    "time": 1684465023.172,
+    "utc": "2023-05-19T02:57:03"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.5449,
+    "n": 52,
+    "whitmore": 7.7282
+   },
+   "tele_iasp91": {
+    "mean": 7.5265,
+    "n": 53,
+    "whitmore": 7.7064
+   },
+   "all_pick": {
+    "mean": 7.5643,
+    "n": 58,
+    "whitmore": 7.7513
+   },
+   "all_iasp91": {
+    "mean": 7.547,
+    "n": 59,
+    "whitmore": 7.7307
+   },
+   "stations_measured": 61,
+   "why": {
+    "no data": 4,
+    "snr below 5": 2
+   }
+  },
+  {
+   "event": {
+    "depth_km": 40,
+    "id": "us7000lff4",
+    "lat": 8.5266,
+    "lon": 126.4161,
+    "mag": 7.6,
+    "mag_type": "mww",
+    "place": "19 km E of Gamut, Philippines",
+    "time": 1701527824.454,
+    "utc": "2023-12-02T14:37:04"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.4789,
+    "n": 70,
+    "whitmore": 7.6499
+   },
+   "tele_iasp91": {
+    "mean": 7.4258,
+    "n": 70,
+    "whitmore": 7.5869
+   },
+   "all_pick": {
+    "mean": 7.4789,
+    "n": 70,
+    "whitmore": 7.6499
+   },
+   "all_iasp91": {
+    "mean": 7.4258,
+    "n": 70,
+    "whitmore": 7.5869
+   },
+   "stations_measured": 80,
+   "why": {
+    "no data": 3,
+    "snr below 5": 10
+   }
+  },
+  {
+   "event": {
+    "depth_km": 10,
+    "id": "us6000m0xl",
+    "lat": 37.4874,
+    "lon": 137.271,
+    "mag": 7.5,
+    "mag_type": "mww",
+    "place": "2024 Noto Peninsula, Japan Earthquake",
+    "time": 1704093009.476,
+    "utc": "2024-01-01T07:10:09"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.3155,
+    "n": 82,
+    "whitmore": 7.4561
+   },
+   "tele_iasp91": {
+    "mean": 7.3187,
+    "n": 84,
+    "whitmore": 7.4599
+   },
+   "all_pick": {
+    "mean": 7.3264,
+    "n": 85,
+    "whitmore": 7.469
+   },
+   "all_iasp91": {
+    "mean": 7.3293,
+    "n": 87,
+    "whitmore": 7.4724
+   },
+   "stations_measured": 94,
+   "why": {
+    "snr below 5": 7
+   }
+  },
+  {
+   "event": {
+    "depth_km": 14.326,
+    "id": "us7000pcdl",
+    "lat": 17.6506,
+    "lon": -82.395,
+    "mag": 7.6,
+    "mag_type": "mww",
+    "place": "210 km SSW of George Town, Cayman Islands",
+    "time": 1739056994.697,
+    "utc": "2025-02-08T23:23:14"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.387,
+    "n": 49,
+    "whitmore": 7.5409
+   },
+   "tele_iasp91": {
+    "mean": 7.3709,
+    "n": 50,
+    "whitmore": 7.5218
+   },
+   "all_pick": {
+    "mean": 7.4205,
+    "n": 53,
+    "whitmore": 7.5807
+   },
+   "all_iasp91": {
+    "mean": 7.4062,
+    "n": 54,
+    "whitmore": 7.5637
+   },
+   "stations_measured": 69,
+   "why": {
+    "no data": 10,
+    "outage or no data around P": 1,
+    "snr below 5": 14
+   }
+  },
+  {
+   "event": {
+    "depth_km": 10,
+    "id": "us7000pn9s",
+    "lat": 22.011,
+    "lon": 95.9363,
+    "mag": 7.7,
+    "mag_type": "mww",
+    "place": "2025 Mandalay, Burma (Myanmar) Earthquake",
+    "time": 1743142852.715,
+    "utc": "2025-03-28T06:20:52"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.5266,
+    "n": 59,
+    "whitmore": 7.7065
+   },
+   "tele_iasp91": {
+    "mean": 7.4855,
+    "n": 57,
+    "whitmore": 7.6578
+   },
+   "all_pick": {
+    "mean": 7.5266,
+    "n": 59,
+    "whitmore": 7.7065
+   },
+   "all_iasp91": {
+    "mean": 7.4855,
+    "n": 57,
+    "whitmore": 7.6578
+   },
+   "stations_measured": 72,
+   "why": {
+    "no data": 2,
+    "snr below 5": 15
+   }
+  },
+  {
+   "event": {
+    "depth_km": 35,
+    "id": "us6000qw60",
+    "lat": 52.4948,
+    "lon": 160.2395,
+    "mag": 8.8,
+    "mag_type": "mww",
+    "place": "2025 Kamchatka Peninsula, Russia Earthquake",
+    "time": 1753831492.483,
+    "utc": "2025-07-29T23:24:52"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.9183,
+    "n": 80,
+    "whitmore": 8.1712
+   },
+   "tele_iasp91": {
+    "mean": 7.9017,
+    "n": 80,
+    "whitmore": 8.1515
+   },
+   "all_pick": {
+    "mean": 7.9282,
+    "n": 83,
+    "whitmore": 8.183
+   },
+   "all_iasp91": {
+    "mean": 7.9122,
+    "n": 83,
+    "whitmore": 8.164
+   },
+   "stations_measured": 90,
+   "why": {
+    "no data": 5,
+    "snr below 5": 7
+   }
+  },
+  {
+   "event": {
+    "depth_km": 10,
+    "id": "us6000r2xq",
+    "lat": -60.3187,
+    "lon": -61.9221,
+    "mag": 7.5,
+    "mag_type": "mww",
+    "place": "2025 Southern Drake Passage Earthquake",
+    "time": 1755828978.246,
+    "utc": "2025-08-22T02:16:18"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.3429,
+    "n": 44,
+    "whitmore": 7.4887
+   },
+   "tele_iasp91": {
+    "mean": 7.3183,
+    "n": 44,
+    "whitmore": 7.4594
+   },
+   "all_pick": {
+    "mean": 7.3714,
+    "n": 47,
+    "whitmore": 7.5225
+   },
+   "all_iasp91": {
+    "mean": 7.3374,
+    "n": 47,
+    "whitmore": 7.4821
+   },
+   "stations_measured": 55,
+   "why": {
+    "no data": 2,
+    "snr below 5": 8
+   }
+  },
+  {
+   "event": {
+    "depth_km": 27,
+    "id": "us7000qx2g",
+    "lat": 53.1426,
+    "lon": 160.7206,
+    "mag": 7.8,
+    "mag_type": "mww",
+    "place": "140 km E of Petropavlovsk-Kamchatsky, Russia",
+    "time": 1758221894.939,
+    "utc": "2025-09-18T18:58:14"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.5806,
+    "n": 75,
+    "whitmore": 7.7706
+   },
+   "tele_iasp91": {
+    "mean": 7.558,
+    "n": 75,
+    "whitmore": 7.7438
+   },
+   "all_pick": {
+    "mean": 7.5897,
+    "n": 77,
+    "whitmore": 7.7814
+   },
+   "all_iasp91": {
+    "mean": 7.5678,
+    "n": 77,
+    "whitmore": 7.7554
+   },
+   "stations_measured": 90,
+   "why": {
+    "no data": 6,
+    "snr below 5": 13
+   }
+  },
+  {
+   "event": {
+    "depth_km": 5.639,
+    "id": "us6000rgf4",
+    "lat": -60.1875,
+    "lon": -61.8164,
+    "mag": 7.6,
+    "mag_type": "mww",
+    "place": "Drake Passage",
+    "time": 1760128160.075,
+    "utc": "2025-10-10T20:29:20"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.4172,
+    "n": 38,
+    "whitmore": 7.5767
+   },
+   "tele_iasp91": {
+    "mean": 7.425,
+    "n": 39,
+    "whitmore": 7.5861
+   },
+   "all_pick": {
+    "mean": 7.4388,
+    "n": 41,
+    "whitmore": 7.6023
+   },
+   "all_iasp91": {
+    "mean": 7.4389,
+    "n": 42,
+    "whitmore": 7.6024
+   },
+   "stations_measured": 52,
+   "why": {
+    "no data": 5,
+    "outage or no data around P": 1,
+    "snr below 5": 9
+   }
+  },
+  {
+   "event": {
+    "depth_km": 40.72,
+    "id": "us6000rtdt",
+    "lat": 40.9984,
+    "lon": 142.1836,
+    "mag": 7.6,
+    "mag_type": "mww",
+    "place": "2025 Aomori Prefecture, Japan Earthquake",
+    "time": 1765203309.896,
+    "utc": "2025-12-08T14:15:09"
+   },
+   "preceded_by": [],
+   "tele_pick": {
+    "mean": 7.4186,
+    "n": 79,
+    "whitmore": 7.5784
+   },
+   "tele_iasp91": {
+    "mean": 7.425,
+    "n": 78,
+    "whitmore": 7.5859
+   },
+   "all_pick": {
+    "mean": 7.426,
+    "n": 83,
+    "whitmore": 7.5872
+   },
+   "all_iasp91": {
+    "mean": 7.4323,
+    "n": 82,
+    "whitmore": 7.5947
+   },
+   "stations_measured": 92,
+   "why": {
+    "no data": 4,
+    "outage or no data around P": 1,
+    "snr below 5": 9
+   }
+  }
+ ],
+ "description": "Mwp on real earthquakes (scripts/v3_seis_mwp_real.py, 2026-12-26): USGS events M >= 7.5, depth <= 70 km, 2016-2025, and M >= 8.0, 2010-2015; P-band channels of the station set at 5-90 degrees from FDSN; the desk's picker and Mwp; network values minus the USGS magnitude (docs/v3/seismic_tools.md 3.3)"
+}
