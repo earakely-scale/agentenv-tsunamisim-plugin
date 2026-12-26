@@ -1095,7 +1095,7 @@ def gauge_fit_deviation(ed, origin: float, rmap: dict, gauge_mix: dict | None, g
         if (r.get("mix") or {}).get("class") != (m.get("mix") or m.get("pre_mix") or {}).get("class"):
             n_class += 1
         if m.get("lags") is not None:
-            rl = GN.gauss_model(r, g.t, e, origin)["lags"]["e"]
+            rl = GN.gauss_model(r, g.t, e, origin, m["lags"].get("rule", "lag-clean-1"))["lags"]["e"]
             dlag = max(dlag, float(np.max(np.abs(np.asarray(rl) - np.asarray(m["lags"]["e"])))))
     return {"version": gauge_fits.get("version"), "n_stored": len(models), "n_refit": n, "max_dphi": dphi,
             "max_dsigma_rel": dsig, "max_dmean_m": dmean, "n_class_differs": n_class, "max_dlag_m": dlag}

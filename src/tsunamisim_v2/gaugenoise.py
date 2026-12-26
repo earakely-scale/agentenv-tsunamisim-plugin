@@ -23,14 +23,15 @@ import numpy as np
 
 from . import oracle as O
 
-VERSION = "v2-gnoise-2"
+VERSION = "v2-gnoise-3"                          # 3: the start state by lag-clean-2
 DELTA_M = 1e-3                                    # the gauge files' rounding (eventdir._r3): 1 mm
 # the post-origin laws (docs/v2/oracle.md, "The Gaussian law"): "model" draws the oracle's fit as it stands (v2-oracle-0.8's
 # AR with the scale-mixture innovations, from the real pre-origin samples; the v08-law pilot); "gauss" draws the same
 # AR with Gaussian innovations of the fit's core sd, from a start state whose pre-origin spikes are removed
 LAWS = ("model", "gauss")
 GAUSS_LAW = "gauss-core-1"
-LAG_RULE = "lag-clean-1"
+LAG_RULE = "lag-clean-2"                          # 2 (2026-12-26): a spike is replaced only toward the 24-h median
+LAG_RULES = ("lag-clean-1", "lag-clean-2")        # 1 (v2-gnoise-2) is kept so its seasons can still be audited
 LAG_CLEAN_Z = 5.0                                 # a pre-origin innovation beyond this many core sd is a spike
 LAG_CLEAN_W = 10                                  # the samples before the origin examined for spikes
 LAG_CLEAN_RUN = 3                                 # this many consecutive spikes are a level change: kept as recorded
@@ -151,12 +152,22 @@ def _filled_deviation(e: np.ndarray, k0: int, mean: float) -> np.ndarray:
     return y
 
 
-def start_state(y: np.ndarray, phi, sigma: float) -> tuple[np.ndarray, int]:
-    """The continuation's start state (rule lag-clean-1): y [k0] the filled pre-origin deviations. Each of the last
-    LAG_CLEAN_W samples, in time order, whose innovation (from the samples before it, as cleaned) is beyond
-    LAG_CLEAN_Z core sd is replaced by its one-step prediction: a spike. A run of LAG_CLEAN_RUN or more consecutive
-    spikes is a level change and keeps its recorded values (the pass is made again with that run left as it is).
+def start_state(y: np.ndarray, phi, sigma: float, med: float | None = None,
+                rule: str = LAG_RULE) -> tuple[np.ndarray, int]:
+    """The continuation's start state: y [k0] the filled pre-origin deviations. Each of the last LAG_CLEAN_W
+    samples, in time order, whose innovation (from the samples before it, as cleaned) is beyond LAG_CLEAN_Z core sd
+    is a spike candidate. A run of LAG_CLEAN_RUN or more consecutive replaced samples is a level change and keeps
+    its recorded values (the pass is made again with that run left as it is).
+    - lag-clean-1 (v2-gnoise-2): every candidate is replaced by its one-step prediction.
+    - lag-clean-2 (v2-gnoise-3): a candidate is replaced only if its prediction lies nearer ``med`` (the record's
+      24-h median before the origin, as a deviation) than its recorded value does; otherwise it keeps its value. So
+      cleaning never moves a sample away from the median: a return to the usual level after a kept level change (a
+      two-level record) is not mistaken for a spike.
     Returns the cleaned copy and the number of samples replaced. The file keeps every recorded sample."""
+    if rule not in LAG_RULES:
+        raise ValueError(f"unknown start-state rule {rule!r}")
+    if rule == "lag-clean-2" and (med is None or not math.isfinite(med)):
+        raise ValueError("lag-clean-2 needs the record's median")
     phi = [float(v) for v in phi]
     p = len(phi)
     raw = np.asarray(y, np.float64)
@@ -170,7 +181,8 @@ def start_state(y: np.ndarray, phi, sigma: float) -> tuple[np.ndarray, int]:
             pred = 0.0
             for q in range(p):
                 pred += phi[q] * out[k - 1 - q]
-            if k not in keep and abs(raw[k] - pred) > LAG_CLEAN_Z * sigma:
+            if k not in keep and abs(raw[k] - pred) > LAG_CLEAN_Z * sigma and (
+                    rule == "lag-clean-1" or abs(pred - med) < abs(raw[k] - med)):
                 out[k] = pred
                 spikes.append(k)
         runs, cur = [], []
@@ -187,13 +199,14 @@ def start_state(y: np.ndarray, phi, sigma: float) -> tuple[np.ndarray, int]:
         keep.update(long)
 
 
-def gauss_model(m: dict, t: np.ndarray, e: np.ndarray, origin: float) -> dict:
+def gauss_model(m: dict, t: np.ndarray, e: np.ndarray, origin: float, rule: str = LAG_RULE) -> dict:
     """The Gaussian law of a fit (docs/v2/oracle.md, "The Gaussian law"): the same AR order, phi, mean and sigma --
     sigma the core sd of the scale-mixture fit (``realday.fit_ar_mix``: the sd of the unit component, the pre-origin
     spikes taken by the wide ones), floored at 1 mm -- with Gaussian innovations of sd sigma after the origin (no
     "mix": the oracle's innovation law is then N(0, sigma^2)); the record's pre-origin class kept as "pre_mix"; and
     "lags": the residual values the recursion starts from at the p samples before the origin (``start_state``),
-    which the oracle reads in place of the file's values there."""
+    which the oracle reads in place of the file's values there. ``rule``: the start-state rule (``start_state``);
+    the median it needs is that of the finite residuals in the fit window."""
     out = {k: v for k, v in m.items() if k != "mix"}
     mx = m.get("mix")
     if mx is not None:
@@ -203,8 +216,11 @@ def gauss_model(m: dict, t: np.ndarray, e: np.ndarray, origin: float) -> dict:
     k0 = int(np.searchsorted(t, origin))
     p = int(m["p"])
     mean = float(m["mean"])
-    y, n = start_state(_filled_deviation(np.asarray(e, np.float64), k0, mean), m["phi"], float(m["sigma"]))
-    out["lags"] = {"rule": LAG_RULE, "e": [float(y[k0 - p + q] + mean) for q in range(p)], "n_cleaned": int(n)}
+    e = np.asarray(e, np.float64)
+    w = e[fit_window(t, origin)]
+    med = float(np.median(w[np.isfinite(w)])) - mean if np.isfinite(w).any() else None
+    y, n = start_state(_filled_deviation(e, k0, mean), m["phi"], float(m["sigma"]), med, rule)
+    out["lags"] = {"rule": rule, "e": [float(y[k0 - p + q] + mean) for q in range(p)], "n_cleaned": int(n)}
     return out
 
 
