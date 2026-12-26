@@ -33,7 +33,7 @@ import time
 from pathlib import Path
 
 import numpy as np
-from scipy import linalg, signal
+from scipy import linalg
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -98,10 +98,25 @@ def run(ph, ed, cfg, index, n, fits, seis, prune, screen_min):
 # ------------------------------------------------------------------ C: the dense Gaussian (independent of lik.py)
 
 def stationary_cov(phi, sigma, m):
-    imp = np.zeros(20000)
-    imp[0] = 1.0
-    psi = signal.lfilter([1.0], np.r_[1.0, -np.asarray(phi)], imp)
-    g = np.array([sigma ** 2 * np.dot(psi[:psi.size - h], psi[h:]) for h in range(m)])
+    """The AR's stationary covariance of m consecutive samples, independent of noise.py: the companion form's
+    discrete Lyapunov equation gives gamma_0..gamma_{p-1} exactly (an MA(infinity) sum truncated at any length is
+    not exact for a root near the unit circle), then gamma_h = sum_l phi_l gamma_{h-l}."""
+    phi = np.asarray(phi, np.float64)
+    p = phi.size
+    g = np.zeros(max(m, p + 1))
+    if p == 0:
+        g[0] = sigma ** 2
+    else:
+        A = np.zeros((p, p))
+        A[0] = phi
+        A[1:, :-1] = np.eye(p - 1)
+        Q = np.zeros((p, p))
+        Q[0, 0] = sigma ** 2
+        P = linalg.solve_discrete_lyapunov(A, Q)
+        g[:p] = P[0, :p]
+        for h in range(p, g.size):
+            g[h] = phi @ g[h - p:h][::-1]
+    g = g[:m]
     return g[np.abs(np.arange(m)[:, None] - np.arange(m)[None, :])]
 
 
@@ -171,8 +186,11 @@ def dense_check(term, channels, Rs, cat, timing, rows, times_s, setup):
         for (_sid, band), chs in groups.items():
             me = setup.merr[band]
             taus, lp = me.taus()
-            shifts = sorted({int(x) + int(y) for x in taus for y in te})
-            sidx = {s: k for k, s in enumerate(shifts)}
+            dtb = chs[0].dt
+            qs = np.rint((np.asarray(taus, np.float64)[:, None] + np.asarray(te, np.float64)[None, :]) / dtb)
+            qs = qs.astype(np.int64)                                   # [tau, tau_e] -> shift in samples
+            shifts = np.unique(qs)
+            sidx = {int(q): k for k, q in enumerate(shifts)}
             for j in range(len(times_s)):
                 al = np.zeros(len(shifts))
                 be = np.zeros(len(shifts))
@@ -185,9 +203,8 @@ def dense_check(term, channels, Rs, cat, timing, rows, times_s, setup):
                     idx, Lc, z = f
                     x = xs[band][ch.s, ch.c]
                     S = np.zeros((idx.size, len(shifts)))
-                    for k, s in enumerate(shifts):
-                        q = round(s / ch.dt)
-                        kk = idx - q
+                    for k, q in enumerate(shifts):
+                        kk = idx - int(q)
                         okk = (kk >= 0) & (kk < x.size)
                         S[okk, k] = x[kk[okk]]
                     D = linalg.solve_triangular(Lc, S, lower=True)
@@ -197,8 +214,8 @@ def dense_check(term, channels, Rs, cat, timing, rows, times_s, setup):
                     continue
                 for ia, xa in enumerate(a):
                     sc = math.exp(xa)
-                    for it, xt in enumerate(te):
-                        q = [sidx[int(tt) + int(xt)] for tt in taus]
+                    for it in range(te.size):
+                        q = [sidx[int(x)] for x in qs[:, it]]
                         v = lp + me.amp_integral(sc * al[q], sc * sc * be[q])
                         tot[j, ia, it] += float(np.logaddexp.reduce(v))
         w = la[:, None] + lte[None, :]
@@ -243,9 +260,19 @@ def main() -> int:
 
     tB, chB, RsB = fresh()
     t0 = time.time()
-    M = tB.loglik(np.arange(n), grid - origin, 0)
+    # after the last release no sample is added, so the term is constant from that minute on: computed to it, then
+    # carried (a fact of the records, checked here, not an approximation)
+    last = max(float(np.max(ch.release[np.isfinite(ch.y) & np.isfinite(ch.release)])) for ch in chB)
+    c_last = min(int(np.searchsorted(grid - origin, last, side="left")), T - 1)
+    if a.skip_tables:                                   # the dense check alone: the term at the first minutes only
+        M = tB.loglik(np.arange(n), grid[:12] - origin, 0)
+    else:
+        M = np.empty((n, T))
+        M[:, :c_last + 1] = tB.loglik(np.arange(n), grid[:c_last + 1] - origin, 0)
+        M[:, c_last + 1:] = M[:, c_last:c_last + 1]
+        rep["seis_last_release_min"] = round(last / 60.0, 2)
     rep["seis_one_call_s"] = round(time.time() - t0, 1)
-    log(f"{eid}: seismic term of {n} rows x {T} minutes in one call, {rep['seis_one_call_s']} s; "
+    log(f"{eid}: seismic term of {n} rows x {M.shape[1]} minutes in one call, {rep['seis_one_call_s']} s; "
         f"{len(chB)} channels")
     if not a.skip_tables:
         resB, stB, sB = run(ph, ed, cfg, a.index, n, fits, Fixed(M, tB), math.inf, 10 ** 9)
