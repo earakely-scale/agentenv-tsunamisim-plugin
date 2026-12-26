@@ -19,7 +19,9 @@ Differences from PTWC, stated: the SNR band-pass is causal (Butterworth, order 4
 window, so the onset cannot leak into it) and its upper corner is capped at 0.8 of the Nyquist frequency (2 Hz on the
 5 samples/s P window); integration is the trapezoid rule from rest at the P arrival; r is the great-circle arc on a
 sphere of radius 6371 km. Input is ground velocity (m/s, vertical, response removed or flat), NaN marks outages; a
-station whose baseline or window holds an outage is rejected.
+station whose baseline or window holds an outage is rejected. On the desk's P band (counts, 5 samples/s, the P wave
+to about 1 Hz) a broadband channel's counts divided by its stated sensitivity are that velocity in the band PTWC
+uses.
 
 numpy and scipy only; a fixed function of the samples given (and none after ``t_release``).
 """

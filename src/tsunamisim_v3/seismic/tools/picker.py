@@ -5,8 +5,12 @@ zero initial state at the first finite sample of each gap-free run), the classic
 trace (Allen 1978; trailing windows, so a sample's ratio uses only earlier samples), a trigger at the first sample in
 the search window whose ratio reaches the threshold, and an onset refined by the Akaike information criterion of the
 raw trace around the trigger (Maeda 1985). Samples after the release time are never read, so a pick made at one
-virtual time stays the same when more data is released later, as long as the search window lies before both
-release times.
+time stays the same when more data is released later, as long as the search window lies before both release times.
+Meant for the P band (5 samples/s, vertical, the P wave to about 1 Hz).
+
+Version v3pick-2 (decision T12 A, 2026-12-26) triggers at STA/LTA >= 6. v3pick-1 triggered at 4, which fired on
+background noise alone in 30-33 % of 60 s search windows (6: 3-5 %; docs/v3/seismic_tools.md, 3.1). A caller may
+still pass its own ``threshold``; every pick records the version and the threshold it was made with.
 
 numpy and scipy only. Times are seconds on the trace's own clock (t0 + k dt).
 """
@@ -18,14 +22,14 @@ from dataclasses import asdict, dataclass
 import numpy as np
 from scipy.signal import butter, sosfilt
 
-PICKER_VERSION = "v3pick-1"
+PICKER_VERSION = "v3pick-2"     # v3pick-1: THRESHOLD 4
 
 # Defaults for a 5 samples/s P-band trace (decision S3, B).
 BAND_HZ = (0.5, 2.0)      # causal band-pass of the characteristic function
 FILTER_ORDER = 4
 STA_S = 2.0               # short-term window
 LTA_S = 60.0              # long-term window
-THRESHOLD = 4.0           # trigger when STA/LTA >= this
+THRESHOLD = 6.0           # trigger when STA/LTA >= this (v3pick-1: 4)
 AIC_BEFORE_S = 10.0       # AIC onset search: [trigger - AIC_BEFORE_S, trigger + AIC_AFTER_S]
 AIC_AFTER_S = 1.0
 SNR_WINDOW_S = 10.0       # rms of the filtered trace after / before the onset, over this window each
@@ -37,6 +41,7 @@ class Pick:
     trigger_time: float    # first sample with STA/LTA >= threshold
     peak_ratio: float      # largest STA/LTA within SNR_WINDOW_S after the trigger
     snr: float             # filtered rms ratio after / before the onset (SNR_WINDOW_S each)
+    threshold: float = THRESHOLD   # the STA/LTA threshold the pick was made with
     version: str = PICKER_VERSION
 
     def to_dict(self) -> dict:
@@ -139,4 +144,5 @@ def pick_p(x, t0: float, dt: float, search: tuple[float, float], t_release: floa
         np.any(pre != 0) else float("inf")
     rwin = ratio[kt:kt + nw]
     return Pick(time=float(times[ko]), trigger_time=float(times[kt]),
-                peak_ratio=float(np.nanmax(rwin)) if np.any(np.isfinite(rwin)) else float(ratio[kt]), snr=snr)
+                peak_ratio=float(np.nanmax(rwin)) if np.any(np.isfinite(rwin)) else float(ratio[kt]), snr=snr,
+                threshold=float(threshold))

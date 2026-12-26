@@ -1,7 +1,7 @@
 """The W-phase tool: Geoscience Australia's ga-wphase run as a separate program (docs/v3/seismic_tools.md, 4).
 
-ga-wphase (GPL-2-or-later by its LICENSE and README; its pyproject.toml says MIT, a conflict noted in
-docs/v3/seismic.md) is never imported here. This module writes the released records (miniSEED) and their station
+ga-wphase (GPL-2.0-or-later: its README's licence notice and LICENSE text govern; the "MIT" in its pyproject.toml
+is a metadata label without an MIT text or notice, docs/v3/seismic_tools.md, 6) is never imported here. This module writes the released records (miniSEED) and their station
 metadata (StationXML) to a job directory with ObsPy, then starts ``wphase_runner.py`` with the interpreter of a
 separate ga-wphase installation (``python -I``), which calls ga-wphase's ``runwphase`` offline (no FDSN client: the
 waveforms and inventory are files) on a Green's-function database built with Mineos on PREM with its ocean layer.
@@ -11,6 +11,11 @@ A fixed function of the released data: records are cut at ``t_release`` (no samp
 the caller's choice, and every parameter is in ``job.json``. Outages (NaN) split a record into separate miniSEED
 traces; ga-wphase merges them (gaps filled by interpolation, its own rule). Floating-point records are written as
 FLOAT64 miniSEED, integer records as Steim-2.
+
+The input is the desk's W band (1 sample/s, counts with each channel's response). It carries the earthquake's
+signal below about 10 mHz only (low-passed there with zero phase; above 10 mHz it is the station's noise). ga-wphase
+picks its own passband from its preliminary magnitude: 1-5 mHz (200-1,000 s) at Mw 8 and above, up to 4-10 mHz
+(100-250 s) at Mw 6.5, whose upper corner falls on the low-pass's roll-off.
 
 Pinned: ga-wphase commit 82d01638 (version 0.3.14), ObsPy 1.5.2, numpy 1.26.4 in the runner's environment.
 """
@@ -24,6 +29,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+
+from . import require_obspy
 
 WPHASE_TOOL_VERSION = "v3wp-1"
 GA_WPHASE_COMMIT = "82d01638e197336fbfab8b4182ffbd015a419c85"
@@ -87,6 +94,7 @@ def _runs(x: np.ndarray) -> list[tuple[int, int]]:
 
 def write_inputs(records: list[Record], t_release: float, job_dir: Path) -> dict:
     """miniSEED and StationXML of the released records -> job_dir; returns the counts written."""
+    require_obspy()
     from obspy import Stream, Trace, UTCDateTime
     from obspy.core.inventory import Channel, Inventory, Network, PolesZerosResponseStage, Site, Station
     from obspy.core.inventory.response import InstrumentSensitivity
@@ -123,7 +131,7 @@ def write_inputs(records: list[Record], t_release: float, job_dir: Path) -> dict
                      elevation=rec.elevation, depth=0.0, azimuth=rec.azimuth, dip=rec.dip,
                      sample_rate=1.0 / rec.dt, response=resp)
         nets.setdefault(rec.net, {}).setdefault(rec.sta, []).append((rec, ch))
-    inv = Inventory(networks=[], source="TsunamiSimEnv")
+    inv = Inventory(networks=[], source="seismic desk W-phase tool")
     for net in sorted(nets):
         stations = []
         for sta in sorted(nets[net]):
@@ -161,9 +169,27 @@ def make_job(records: list[Record], hypocentre: dict, t_release: float, job_dir,
     return p
 
 
+def _scrub(obj, paths: dict[str, str]):
+    """Every string in obj with the job's local paths replaced by placeholders, so that an error or warning shows
+    nothing of where the job ran."""
+    if isinstance(obj, str):
+        for k, v in paths.items():
+            obj = obj.replace(k, v)
+        return obj
+    if isinstance(obj, list):
+        return [_scrub(x, paths) for x in obj]
+    if isinstance(obj, dict):
+        return {k: _scrub(v, paths) for k, v in obj.items()}
+    return obj
+
+
 def run_job(job_json, python: str, timeout_s: float = 900.0) -> dict:
-    """Run ga-wphase on a job in a separate process (``python -I wphase_runner.py job.json``); returns summarise()."""
+    """Run ga-wphase on a job in a separate process (``python -I wphase_runner.py job.json``); returns summarise().
+    The job's directory and Green's-function path appear as ``<job>`` and ``<greens-functions>`` in what it
+    returns (errors, warnings, the runner's stderr)."""
     job_json = Path(job_json).resolve()
+    gf = json.loads(job_json.read_text()).get("greens_functions", "")
+    paths = {k: v for k, v in ((str(gf), "<greens-functions>"), (str(job_json.parent), "<job>")) if k}
     env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(job_json.parent),
            "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "MPLBACKEND": "Agg"}
     cp = subprocess.run([python, "-I", str(RUNNER), str(job_json)], cwd=job_json.parent, env=env,
@@ -171,8 +197,8 @@ def run_job(job_json, python: str, timeout_s: float = 900.0) -> dict:
     (job_json.parent / "runner.log").write_text(cp.stdout + "\n--- stderr ---\n" + cp.stderr)
     res = job_json.parent / "result.json"
     if cp.returncode != 0 or not res.exists():
-        return {"ok": False, "error": f"runner exit {cp.returncode}", "stderr_tail": cp.stderr[-2000:]}
-    return summarise(json.loads(res.read_text()))
+        return _scrub({"ok": False, "error": f"runner exit {cp.returncode}", "stderr_tail": cp.stderr[-2000:]}, paths)
+    return _scrub(summarise(json.loads(res.read_text())), paths)
 
 
 def mw_from_tensor(m: list[float]) -> float:
