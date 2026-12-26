@@ -1,0 +1,11 @@
+--- a/amrclaw/src/2d/amr_module.f90
++++ b/amrclaw/src/2d/amr_module.f90
+@@ -233,7 +233,7 @@
+     ! ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::\
+     ! :::::   for space management of alloc array
+     ! ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+-    integer, parameter :: lfdim=5000
++    integer, parameter :: lfdim=200000
+     integer lfree(lfdim,2),lenf
+ 
+     ! ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

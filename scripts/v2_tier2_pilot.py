@@ -72,7 +72,10 @@ RUN_PAD_H = 0.25
 # The bank's configuration (decisions T2-1, T2-7 B; docs/v2/tier2.md): level 2 at 2' (20' -> 2' -> 1' -> 15"), zone
 # points read like tide gauges, gauges no zone scores stopped at 1' in a +-0.25 deg box, and each episode run only
 # as long as its horizon and truth windows need (``episode_hours``).
-BANK_2M = {"ratios": (10, 2, 4), "zone_read": "fine", "unscored_max_level": 3, "unscored_l3_half_deg": 0.25}
+# The 16 gauges no zone scores are refined like the scored ones again (decision T2-12 B, 2026-12-25): at 1' they kept
+# 0.60 of their 15" peak, and agents observe them. BANK_2M_1M is the configuration the cost runs of 2026-12-25 used.
+BANK_2M = {"ratios": (10, 2, 4), "zone_read": "fine"}
+BANK_2M_1M = {"ratios": (10, 2, 4), "zone_read": "fine", "unscored_max_level": 3, "unscored_l3_half_deg": 0.25}
 PATCH_HALF_DEG = 1.0
 N15 = 240
 
@@ -296,8 +299,10 @@ def _gauge_list(cfg: tier2.RunConfig) -> tuple[list[list], list[dict]]:
     return gauges, recs
 
 
-def write_rundata(out: Path, cfg: tier2.RunConfig, dtopo: Path, src_box: tuple, t_src_end: float) -> list[dict]:
-    """GeoClaw data files in ``out`` via Clawpack's ClawRunData."""
+def write_rundata(out: Path, cfg: tier2.RunConfig, dtopo: Path, src_box: tuple, t_src_end: float,
+                  restart_file: str | None = None) -> list[dict]:
+    """GeoClaw data files in ``out`` via Clawpack's ClawRunData (``restart_file``: continue from that checkpoint,
+    which must be in ``out``)."""
     from clawpack.clawutil import data as cdata
 
     rd = cdata.ClawRunData("geoclaw", 2)
@@ -332,9 +337,15 @@ def write_rundata(out: Path, cfg: tier2.RunConfig, dtopo: Path, src_box: tuple, 
     cd.bc_lower = ["extrap", "extrap"]
     cd.bc_upper = ["extrap", "extrap"]
     cd.checkpt_style = 0
+    if cfg.checkpt_times:
+        cd.checkpt_style = 2
+        cd.checkpt_times = [float(t) for t in cfg.checkpt_times]
+    if restart_file:
+        cd.restart = True
+        cd.restart_file = restart_file
 
     am = rd.amrdata
-    am.max1d = 60
+    am.max1d = cfg.max1d
     am.amr_levels_max = cfg.max_levels
     rat = list(cfg.ratios[: cfg.max_levels - 1])
     am.refinement_ratios_x = rat
@@ -453,6 +464,13 @@ def cmd_case(a) -> None:
         kw["ratios"] = tuple(int(x) for x in a.ratios.split(","))
     if a.bank:
         kw.update(BANK_2M)
+    if a.bank1m:
+        kw.update(BANK_2M_1M)
+    for k, v in (("cfl", a.cfl), ("max1d", a.max1d)):
+        if v is not None:
+            kw[k] = v
+    if a.checkpt_h:
+        kw["checkpt_times"] = tuple(3600.0 * h for h in a.checkpt_h)
     cfg = tier2.RunConfig(**kw)
     d = PILOT / a.name
     d.mkdir(parents=True, exist_ok=True)
@@ -494,8 +512,10 @@ def cmd_case(a) -> None:
                     "hypo_depth_km": hypo[2]}
             onsets = kinematic.unit_onsets_s(basis, scen, kin)
             rise = kin.rise_s
-        if a.bank:
+        if a.bank or a.bank1m:
             hrs, why = episode_hours(hypo, ep["mw"], cfg)
+            if a.tfinal_h:                   # a test window only: the case is not a bank episode
+                hrs, why = min(hrs, a.tfinal_h), {**why, "test_window_h": a.tfinal_h}
             cfg = dataclasses.replace(cfg, hours=hrs)
             case.update({"config": cfg.to_json(), "run_length": why})
         case.update({"kind": "episode", **ep, "catalogue": Path(a.catalogue).name, "basis": a.basis,
@@ -522,6 +542,31 @@ def cmd_case(a) -> None:
     print(a.name, "dtopo", dt["dz"].shape, "t_end", t_src_end, "max", case["dtopo"]["max_up_m"])
 
 
+# ------------------------------------------------------------------ restart
+
+def cmd_restart(a) -> None:
+    """A new case that continues RUN from one of its checkpoints (``case --checkpt-h``) to ``--hours``: the same
+    data files with restart on, the checkpoint copied in. Run it with ``run --name NEW``."""
+    src = PILOT / a.src
+    case = json.loads((src / "case.json").read_text())
+    cfg = dataclasses.replace(tier2.RunConfig.from_json(case["config"]), hours=a.hours, checkpt_times=())
+    d = PILOT / a.name
+    out = d / "_output"
+    out.mkdir(parents=True, exist_ok=True)
+    chk = src / "_output" / a.chk
+    if not chk.exists():
+        raise SystemExit(f"{chk}: no such checkpoint")
+    shutil.copy2(chk, out / a.chk)
+    tck = chk.with_name(a.chk.replace("chk", "tck"))
+    if tck.exists():
+        shutil.copy2(tck, out / tck.name)
+    write_rundata(out, cfg, src / "dtopo.tt3", tuple(case["source_box"]), float(case["dtopo"]["t_end_s"]),
+                  restart_file=a.chk)
+    case.update({"name": a.name, "config": cfg.to_json(), "restart_of": a.src, "restart_file": a.chk})
+    tier2.dump(d / "case.json", case)
+    print(a.name, "restarts", a.src, "from", a.chk, "to", a.hours, "h")
+
+
 # ------------------------------------------------------------------ run
 
 def cmd_run(a) -> None:
@@ -532,6 +577,7 @@ def cmd_run(a) -> None:
     exe = Path(os.environ["T2_EXE_BOUSS" if bouss else "T2_EXE"])
     tree = os.environ["T2_TREE_BOUSS" if bouss else "T2_TREE"]           # the Clawpack tree the exe was built from
     topo_sha = tier2.check_geoclaw_tree(tree)
+    lfdim, amr_sha = tier2.check_amr_tree(tree)
     env = dict(os.environ, OMP_NUM_THREADS=str(a.threads), OMP_STACKSIZE="64M")
     cmd = [str(exe)]
     if bouss:
@@ -548,6 +594,7 @@ def cmd_run(a) -> None:
                            sim_hours=case["config"]["hours"],
                            notes={"returncode": p.returncode, "bouss": bouss, "omp_threads": a.threads,
                                   "exe_sha256": sha256(exe), "topo_module_sha256": topo_sha,
+                                  "amr_lfdim": lfdim, "amr_module_sha256": amr_sha,
                                   "mpi": a.mpi if bouss else 0, "host_cpus": os.cpu_count(),
                                   "timing": tier2.parse_timing(log_text),
                                   "final_t_s": tier2.last_sim_time(log_text),
@@ -862,6 +909,16 @@ def main() -> None:
     p.add_argument("--zone-read", choices=("fine", "cell", "point"), default="fine")
     p.add_argument("--ratios", default="", help="refinement ratios, e.g. 10 for a 2' level 2 (default 5,4,4)")
     p.add_argument("--bank", action="store_true", help="the bank's configuration (BANK_2M) and run length")
+    p.add_argument("--bank1m", action="store_true", help="the cost runs' configuration (BANK_2M_1M) and run length")
+    p.add_argument("--cfl", type=float, help="cfl_desired (default RunConfig.cfl)")
+    p.add_argument("--max1d", type=int, help="AMRClaw max1d (default RunConfig.max1d)")
+    p.add_argument("--checkpt-h", type=float, nargs="*", help="write restart checkpoints at these simulated hours")
+    p.add_argument("--tfinal-h", type=float, help="stop at this simulated hour (a test window, not a bank episode)")
+    p = sub.add_parser("restart")
+    p.add_argument("--name", required=True)
+    p.add_argument("--from", dest="src", required=True)
+    p.add_argument("--chk", required=True, help="checkpoint file name in the source run's _output")
+    p.add_argument("--hours", type=float, required=True)
     p = sub.add_parser("run")
     p.add_argument("--name", required=True)
     p.add_argument("--threads", type=int, default=8)
@@ -891,7 +948,7 @@ def main() -> None:
     p.add_argument("--season", required=True)
     p.add_argument("--out", required=True)
     a = ap.parse_args()
-    {"topo": cmd_topo, "topo1m": cmd_topo1m, "case": cmd_case, "run": cmd_run, "collect": cmd_collect, "compare": cmd_compare,
+    {"topo": cmd_topo, "topo1m": cmd_topo1m, "case": cmd_case, "restart": cmd_restart, "run": cmd_run, "collect": cmd_collect, "compare": cmd_compare,
      "linear": cmd_linear, "report": cmd_report, "project": cmd_project, "episodes": cmd_episodes}[a.cmd](a)
 
 

@@ -1,6 +1,8 @@
 """Tier 2 (docs/v2/tier2.md): the GeoClaw source is the Tier-1 uplift, the file writers, gauge placement on the fine
 patches, gauge resampling, the pairing metrics and the cost projection. No Clawpack needed."""
 
+import json
+
 import numpy as np
 import pytest
 
@@ -235,3 +237,21 @@ def test_run_complete_needs_the_end_time():
     assert tier2.run_complete(done, 34.3, 0)
     assert not tier2.run_complete(done, 34.3, 1)
     assert tier2.last_sim_time("no steps") is None
+
+
+def test_amr_free_list_check(tmp_path):
+    f = tmp_path / tier2.AMR_LFDIM_PATCH["file"]
+    f.parent.mkdir(parents=True)
+    f.write_text("module amr_module\n    integer, parameter :: lfdim=5000\nend module\n")
+    assert tier2.amr_lfdim(tmp_path)[0] == 5000
+    with pytest.raises(RuntimeError, match="lfdim 5000"):
+        tier2.check_amr_tree(tmp_path)
+    f.write_text(f"module amr_module\n    integer, parameter :: lfdim = {tier2.AMR_LFDIM}\nend module\n")
+    n, h = tier2.check_amr_tree(tmp_path)
+    assert n == tier2.AMR_LFDIM and len(h) == 64
+
+
+def test_run_config_json_round_trip():
+    cfg = tier2.RunConfig(ratios=(10, 2, 4), checkpt_times=(14400.0,), max1d=120, cfl=0.9)
+    back = tier2.RunConfig.from_json(json.loads(json.dumps(cfg.to_json())))
+    assert back == cfg
