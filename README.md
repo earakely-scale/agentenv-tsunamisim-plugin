@@ -2,7 +2,7 @@
 
 <h1>TsunamiSimEnv: work the Pacific Tsunami Warning Center desk</h1>
 
-<h3>The duty scientist's desk through simulated tsunamis, scored against an exact oracle, and through real Pacific tsunamis replayed on their real clock, scored against what the gauges measured</h3>
+<h3>The duty scientist's desk, seismograms included, through simulated tsunamis scored against an exact oracle, and through real Pacific tsunamis replayed on their real clock, scored against what the gauges measured</h3>
 
 <a href="https://huggingface.co/datasets/earakely-scale/TsunamiSimEnv-AgentEnv"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Dataset-TsunamiSimEnv--AgentEnv-4F46E5?style=for-the-badge&labelColor=1a1a1a" alt="Dataset" height="32"></a>
 <a href="https://huggingface.co/spaces/earakely-scale/TsunamiSimEnv-AgentEnv"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Space-Episode%20replays-FFD21E?style=for-the-badge&labelColor=1a1a1a" alt="The viewer Space" height="32"></a>
@@ -21,28 +21,32 @@ Warning Center (PTWC) during a great earthquake:
 - **The duty scientist's call.** The agent is PTWC's duty scientist, paged a few minutes after the earthquake. For
   each of 46 coastal forecast zones around the Pacific it sets a threat level: none, advisory (0.3 to 1 m), warning (1
   to 3 m) or major warning (over 3 m). It can raise, lower or cancel any zone at any time.
-- **Time moves on its own.** Earthquake solutions, DART deep-ocean buoys and tide gauges arrive on a virtual clock.
+- **A seismic desk.** On simulated events the agent works from seismograms: P-wave and long-period (W-phase) records
+  from a fixed set of 144 real stations, with tools for picking arrivals, Mwp and a W-phase inversion. The shaking is
+  computed and added to those stations' real background noise.
+- **Time moves on its own.** Seismograms, earthquake solutions, DART deep-ocean buoys and tide gauges arrive on a virtual clock.
   The clock is frozen while the agent works, and every tool call costs virtual time. When the agent stands by, the
   clock jumps to the next page: a new solution, a DART trigger, a gauge alarm, a reminder it set, or an hour later.
   Every episode runs to origin + 24 h.
-- **Simulated seasons, scored exactly (Tier 1).** For each subduction zone in the release, a season of at least 2,000
-  earthquakes drawn from a published prior, propagated by linear long-wave physics and recorded on a real day's tide
-  gauges and DARTs (real tides, noise and outages). Because the prior and the physics are known, an oracle computes
-  the best level for every zone and minute given everything released by then, and every episode is scored by its
-  **regret** against it. Train zones: Kuril-Kamchatka, Japan Trench and Cascadia; held out: Aleutians and Peru-Chile ([Seasons](#seasons)).
+- **Simulated seasons, scored exactly.** For each subduction zone in the release, a season of at least 2,000
+  earthquakes drawn from a published prior. The tsunami is propagated by linear long-wave physics and added to a real
+  day's tide gauges and DARTs. Because the prior, the physics and the noise are known, an oracle computes the best
+  level for every zone and minute given everything released by then, and every episode is scored by its **regret**
+  against it. Train zones: {{ZONES_TRAIN}}; held out: {{ZONES_HELDOUT}} ([Seasons](#seasons)).
 - **The agent is not told the event is simulated.** A model that believes it is being tested may act differently
   from one on a real watch, and the point is to measure the second. A presentation layer moves dates into 2027-2028,
   speaks in console words and hides every episode identifier. The logs, the scorer and everything published say
   plainly that the events are simulated.
-- **Real events, replayed.** V1's 29 real Pacific earthquakes (2006 to 2026), rebuilt from archived USGS solutions,
+- **Real events, replayed.** 29 real Pacific earthquakes (2006 to 2026), rebuilt from archived USGS solutions,
   warning-centre bulletins, DART records and tide gauges at the minute each was public, and scored against what the
   gauges measured. Here the agent is told it is an exercise.
 - **A research simulation.** TsunamiSimEnv is not a warning service and not for operational use.
 
 One code path, `tsunamisim_core`, holds the session, the tools, the truth processor, the forecast engine, the scorer
 and the reference policies. `tsunamisim_v2` generates the simulated seasons and computes the oracle and regret; it
-never re-implements the session. The binding spec is [`docs/CONTRACT-v2.md`](docs/CONTRACT-v2.md);
-[`docs/CONTRACT-v1.md`](docs/CONTRACT-v1.md) stays binding for the real-event track.
+never re-implements the session. `tsunamisim_v3.seismic` makes the seismograms, the seismic tools and the oracle's
+seismic term. The binding spec is [`docs/CONTRACT-v3.md`](docs/CONTRACT-v3.md), with
+[`docs/CONTRACT-v1.md`](docs/CONTRACT-v1.md) for the real-event track.
 
 **Contents:** [Quick start](#quick-start) · [Results](#results) · [The desk](#the-desk) · [Scoring](#scoring) ·
 [Seasons](#seasons) · [The real-event track](#the-real-event-track) ·
@@ -64,7 +68,8 @@ uv pip install -e '.[dev]'
 
 **A simulated season.** The seasons are in the [dataset](https://huggingface.co/datasets/earakely-scale/TsunamiSimEnv-AgentEnv)
 under `seasons/` (download it with `hf download earakely-scale/TsunamiSimEnv-AgentEnv --repo-type dataset --local-dir
-hf-dataset`, or only the seasons you need with `--include 'seasons/<season>/*'`). Unpack one into a playable folder
+hf-dataset`, only the seasons you need with `--include 'seasons/<season>/*'`, or everything but the seismograms with
+`--exclude 'seasons/*/seismic/*'`; the whole dataset is {{DATASET_GB}} GB, of which {{SEISMOGRAM_GB}} GB are seismograms). Unpack one into a playable folder
 (the event folders, the oracle tables and the references' rows), pick episodes, play them and score the logs by
 regret beside the references on the same episodes:
 
@@ -77,7 +82,7 @@ EV=$(.venv/bin/python scripts/v2_season_report.py pick --season <season> --out s
 
 `pick` gives the first episodes in play order, which is a random sample of the season. A model plays the same way,
 with `--model` in place of `--policy` (below); the runner shows a season's episodes through the presentation layer
-on its own (`--world auto`).
+on its own (`--world auto`). {{SEISMOGRAMS_SENTENCE}}
 
 **The real-event track.** Run the reference policies on every event and print the skill table (episode logs go to
 `runs/refs/episodes/`, one results row per episode to `runs/refs/results.jsonl`):
@@ -119,42 +124,40 @@ the script out of the agent's reach:
 ```
 
 The [viewer Space](https://huggingface.co/spaces/earakely-scale/TsunamiSimEnv-AgentEnv) replays episodes from their
-logs: on simulated events, beside the map and the gauges, what the agent saw and the oracle's posterior.
+logs: on simulated events, beside the map and the gauges, the seismograms with the player's picks, its magnitude
+estimates against time, what the agent saw and the oracle's posterior.
 
 ## Results
 
 <!-- RESULTS -->
-### Simulated seasons (Tier 1)
+### Simulated seasons
 
 ρ = ΣR(player) / ΣR(R0 idle) over the same episodes: 0 is the oracle's Bayes action, 1 is doing nothing, above 1 is
-worse than doing nothing. The references played every episode of the five release seasons; the dataset's leaderboard
-has the per-season tables with standard errors.
+worse than doing nothing. The references played every episode of the release seasons; the dataset's leaderboard has the
+per-season tables with standard errors. Scores on these seasons are not comparable with scores on any other simulated
+seasons.
 
 | Player | ρ, train seasons (pooled) | ρ, held-out seasons (pooled) |
 |---|---:|---:|
-| R3: forecast rule (SIFT-lite) | 0.82 ± 0.01 | 0.74 ± 0.02 |
-| R2: magnitude rule | 1.07 ± 0.02 | 1.10 ± 0.02 |
+| R3: forecast rule (SIFT-lite) | {{RHO_TRAIN_R3}} | {{HELDOUT_RHO_R3}} |
+| R2: magnitude rule | {{RHO_TRAIN_R2}} | {{RHO_HELDOUT_R2}} |
 | R0: idle | 1 | 1 |
 | Bayes action (the oracle) | 0 | 0 |
 
-**Models: five episodes of one train season.** Claude Opus 5.5, GPT-6.1 Terra (anthropic/claude-opus-5-5, gpt-6.1-terra) played on 2026-12-22 with
-`scripts/run_episode.py`, prompt `p6-v2t1`, presentation `v2-present-3`, reasoning effort high and no
-internet, 5 episodes each, all from `m2r2` (Kuril-Kamchatka, train): the first two threat
-episodes, the first two advisory episodes and the first null episode in index order (`scripts/v2_season_report.py
-pick --strata`). That is not a random sample of the season, so the references are given on the same five episodes
-(each model's `score.json`). No model played the other four seasons in this release, so there is no model ρ on the
-held-out seasons yet. Five episodes with one run each are a first look, not a ranking.
+**Models.** {{MODELS_LIST}} played on {{MODEL_RUN_DATES}} with `scripts/run_episode.py`, prompt `{{PROMPT_VERSION}}`,
+presentation `{{PRESENT_VERSION}}` and no internet, {{N_MODEL_EPISODES}} episodes each, the same ones for every model:
+{{MODEL_COVERAGE}} The references below are on those same episodes.
 
-| Player | ρ, the five `m2r2` episodes |
+| Player | ρ, the models' episodes |
 |---|---:|
-| Claude Opus 5.5 | 0.53 ± 0.01 |
-| GPT-6.1 Terra | 0.93 ± 0.02 |
-| R3: forecast rule (SIFT-lite) | 0.953 ± 0.003 |
-| R2: magnitude rule | 1.05 ± 0.13 |
+| {{RUN_MODEL_1_NAME}} | {{RHO_TRAIN_MODEL_1}} |
+| {{RUN_MODEL_2_NAME}} | {{RHO_TRAIN_MODEL_2}} |
+| R3: forecast rule (SIFT-lite) | {{RHO_MODELSET_R3}} |
+| R2: magnitude rule | {{RHO_MODELSET_R2}} |
 | R0: idle | 1 |
 | Bayes action (the oracle) | 0 |
 
-How to read this: over every episode the forecast rule R3 leaves most of idle's regret (0.82 on the train seasons, 0.74 on the held-out ones) and the magnitude rule R2 does worse than idle (1.07 and 1.10). On the five `m2r2` episodes Claude Opus 5.5 left about half of idle's regret (0.53) and GPT-6.1 Terra 93 % of it (0.93), against 95 % for R3. One threat episode holds 490 of idle's 505 de of regret on the five. Both models warned on it: Opus cut the realised cost from idle's 364 de to 225, while Terra's false alarms (334 zone-hours, against 190 for Opus) cost as much as the misses it prevented, so its realised cost stayed at 364 de. Terra also used up its 1,000-tool-call budget about 19 hours into that 24-hour episode, after which it could still issue products but not read new data. On the other four episodes Opus left 0.82 of idle's regret, R3 1.03 and Terra 1.37, Terra's mostly from false alarms on the advisory and null episodes (15 products on the null episode, against none for Opus).
+How to read this: {{RESULTS_READING}}
 
 ### The real-event track
 
@@ -214,15 +217,16 @@ How to read this:
 
 ### Two tracks, one desk
 
-| | Simulated seasons (Tier 1) | Real-event track |
+| | Simulated seasons | Real-event track |
 |---|---|---|
 | Events | at least 2,000 per season, one season per source zone in the release | 29 real earthquakes, 2006-2026 |
 | What the agent is told | a real watch on the console; not told it is simulated | a replay of a real earthquake; an exercise |
-| Tools | 11 (no `get_bulletins`; `end_turn` is `stand_by`) | 12 |
+| Seismic desk | seismograms from up to 144 stations | none |
+| Tools | the 11 below without `get_bulletins` (`end_turn` is `stand_by`), and the seismic tools | 12 |
 | Truth | the simulated wave at each zone gauge | the zone gauge's measured record |
 | Score | regret R and ρ against the exact oracle; cost C and skill S beside it | cost C and skill S |
 
-Both tracks run V1's session (`tsunamisim_core.session`), unchanged: paged at origin + 3 min; every tool call costs
+Both tracks run one session (`tsunamisim_core.session`): paged at origin + 3 min; every tool call costs
 virtual time; the agent wakes at the first pending cause (a new solution or bulletin, a DART trigger, announced when
 its first event-mode sample is released, a gauge alarm, its reminder, or 60 min after the last wake-up), never
 sooner than 10 min after its last wake-up; and the episode runs to origin + 24 h. An episode allows 120 turns and a
@@ -239,7 +243,7 @@ built from it (`M_de`, `A_de_per_hour`; [Scoring](#scoring)), which `list_zones`
 
 ### Tools
 
-| Tool (Tier 1 name) | Clock cost | What it returns |
+| Tool | Clock cost | What it returns |
 |---|---:|---|
 | `get_situation()` | 0.5 min | the time, minutes since origin, the latest solution, levels in effect, the next scheduled page |
 | `get_earthquake()` | 0.5 min | every earthquake solution released so far (origins, moment tensors, finite faults), oldest first |
@@ -254,25 +258,32 @@ built from it (`M_de`, `A_de_per_hour`; [Scoring](#scoring)), which `list_zones`
 | `set_reminder(minutes)` | free | a page in 5 to 240 min, replacing the hourly one; new data still page the agent sooner |
 | `stand_by()` (`end_turn()` on the real track) | free | ends the turn; the clock jumps to the next page |
 
+**Seismic tools** (simulated events only; [`docs/v3/seismic_tools.md`](docs/v3/seismic_tools.md)):
+
+{{SEISMIC_TOOLS_TABLE}}
+
+A station's record reaches the desk after that station's own delay. On the long-period channels only the signal below
+10 mHz is simulated; above that they hold noise alone.
+
 The `forecast` tool is TsunamiSimEnv's own engine ("SIFT-lite", [`docs/forecast-v1.md`](docs/forecast-v1.md)), not
 NOAA's SIFT: travel times from a 0.25° ocean grid built from ETOPO 2022; amplitudes from a scaling-law source with the
 mechanism, spherical spreading, directivity, Green's-law shoaling and per-zone site factors; lognormal probabilities;
 and optional rescaling by the DARTs that have seen the wave. It is deliberately not the physics the simulated seasons
 are made with. Its site factors and scale are calibrated on the real track's dev events only.
 
-### What a Tier-1 agent sees
+### What the agent sees on a simulated event
 
-`src/tsunamisim_v2/present.py` sits between the session and the model ([`docs/CONTRACT-v2.md`](docs/CONTRACT-v2.md)
-section 4, [`docs/runner.md`](docs/runner.md) "V2 seasons"). The prompt (`p6-v2t1`) sets the same job, levels, zones,
+`src/tsunamisim_v2/present.py` sits between the session and the model ([`docs/CONTRACT-v3.md`](docs/CONTRACT-v3.md)
+and [`docs/runner.md`](docs/runner.md)). The prompt (`{{PROMPT_VERSION}}`) sets the same job, levels, zones,
 thresholds and costs as the real track's, as the centre's decision cost model, with no turn cap or tool budget
 stated. The first page is the centre's automatic seismic alarm. Every date is moved by whole days into 2027-2028
 (on AgentEnv, onto the run's own date, so the event happens on the day the agent's harness states), origin times and
 the displayed clock carry seconds as real ones do, field names and errors read as a console's, and the episode's ids
-never appear. The session, the scorer and the log keep internal time and V1's words, so play and
-scoring are exactly as on any V1 log. Each log records the presentation (`harness.present`), so the Space can show
+never appear. The session, the scorer and the log keep internal time and the session's own words, so play and
+scoring do not depend on what is shown. Each log records the presentation (`harness.present`), so the Space can show
 what the agent saw. The AgentEnv server shows a simulated episode the same way, page for page and output for output
-([`docs/agentenv.md`](docs/agentenv.md), "V2 episodes"; `scripts/desk_tasks.py --data-root <season>/root` writes the
-tasks, and a run passes its date in its seed). The V2 tasks show the agent the MCP server `ptwc` (tools read
+([`docs/agentenv.md`](docs/agentenv.md); `scripts/desk_tasks.py --data-root <season>/root` writes the
+tasks, and a run passes its date in its seed). The simulated tasks show the agent the MCP server `ptwc` (tools read
 `mcp__ptwc__get_gauge`) and a neutral prompt_id; nothing is registered on AgentEnvHub.
 
 ## Scoring
@@ -296,7 +307,7 @@ Skill S is 0 for doing nothing and 1 for a clairvoyant; [`docs/CONTRACT-v1.md`](
 the per-minute formula.
 
 **Regret (simulated seasons).** The oracle knows the prior and the physics, and it conditions on exactly what the
-agent could have read by each minute: every released solution, gauge sample and DART sample. For each zone, threshold
+agent could have read by each minute: every released seismogram, solution, gauge sample and DART sample. For each zone, threshold
 and minute it stores posterior probabilities, from which any cost weights give EC[z, l, t], the posterior expected
 cost of holding level l. A player's regret is
 
@@ -305,7 +316,13 @@ $$R = \sum_z \sum_t \Big( EC_{zt}(l_z(t)) - \min_l EC_{zt}(l) \Big) \ge 0,$$
 zero for the Bayes action (the per-minute cheapest level) and never negative. A season pools it as
 ρ = ΣR(player) / ΣR(R0 idle). Regret averages each outcome over the posterior, so it varies far less than the
 realised cost of one simulated draw, which is reported beside it as C and S. Details:
-[`docs/v2/oracle.md`](docs/v2/oracle.md).
+[`docs/v2/oracle.md`](docs/v2/oracle.md) and, for the seismograms,
+[`docs/v3/seismic_likelihood.md`](docs/v3/seismic_likelihood.md).
+
+**How certain the oracle is.** The oracle usually identifies the source by about minute 4 after the origin, because
+the seismograms come from one Earth model and a finite list of scenarios. A real centre stays uncertain for longer. So
+most of what an agent can lose to the oracle on the seismic evidence is lost in the first minutes, and the oracle is
+not a measure of what a real centre could do ([Known gaps](#known-gaps)).
 
 **References.** Every reference runs through the same session and tools as an agent and is scored by the same code.
 
@@ -321,21 +338,14 @@ realised cost of one simulated draw, which is reported beside it as C and S. Det
 
 ## Seasons
 
-| Season | Source zone | Role | Episodes | ρ(R3) | Oracle calibration | Note |
-|---|---|---|---:|---:|---|---|
-| `m2r2` | Kuril-Kamchatka | train | 2,000 | 0.84 ± 0.02 | fail (largest decile gap -0.043, bin 0.7-0.8; tolerance ±0.03) |  |
-| `m3jt1` | Japan Trench | train | 2,000 | 0.79 ± 0.01 | pass (largest decile gap +0.015, bin 0.5-0.6; tolerance ±0.03) |  |
-| `m3ca1` | Cascadia | train | 2,000 | 0.92 ± 0.02 | fail (largest decile gap -0.040, bin 0.4-0.5; tolerance ±0.03) | Prior unchecked: NCEI lists no tsunami from an M ≥ 7.5 earthquake within 100 km since 1952. Station discrepancy extrapolated beyond its calibration events. |
-| `m3al1` | Aleutians | held out | 2,000 | 0.85 ± 0.03 | fail (largest decile gap +0.036, bin 0.2-0.3; tolerance ±0.03) | Station discrepancy extrapolated beyond its calibration events. |
-| `m3pc1` | Peru-Chile | held out | 2,000 | 0.66 ± 0.02 | pass (largest decile gap -0.022, bin 0.4-0.5; tolerance ±0.03) |  |
-| - | Tonga-Kermadec | held out | not in this release | | | its prior failed the prior gate (73.5 % of observations in band, 90 % needed); a revisit after the release covers a minimum-data rule for site factors and outer-rise sources |
+{{SEASONS_TABLE}}
 
-Tonga-Kermadec (held out) is not in this release: its prior failed the prior gate (73.5 % of observations in band, 90 % needed); a revisit after the release covers a minimum-data rule for site factors and outer-rise sources. Which zones a release holds is a config list (`hub/v2/release.json`; a zone is turned on or off
+{{ZONES_DEFERRED}} Which zones a release holds is a config list (`hub/v3/release.json`; a zone is turned on or off
 with its season's `include`).
 
 ρ(R3) ≥ 0.25 is each season's headroom gate: the forecast rule must leave at least a quarter of idle's regret for an
 agent to take. The oracle's calibration check is simulation-based: on the first 500 episodes, P(Y ≥ θ) must be
-reliable within ±0.03 in every decile. No part of the environment is tuned on the held-out zones.
+reliable in every decile within the larger of 0.03 and three standard errors, counted by episode. No part of the environment is tuned on the held-out zones.
 
 Each episode is a deterministic function of its season's seed and its index:
 
@@ -343,11 +353,15 @@ Each episode is a deterministic function of its season's seed and its index:
    sources over USGS Slab2 geometry; [`docs/v2/prior.md`](docs/v2/prior.md), [`docs/v2/faults.md`](docs/v2/faults.md));
 2. the sea surface at every DART and gauge from precomputed Green's functions of a linear long-wave solver
    ([`docs/v2/greens.md`](docs/v2/greens.md), [`docs/v2/solver.md`](docs/v2/solver.md));
-3. a real day from a pool of days in 2016-2025: each gauge record is that day's raw record plus the signal, each DART
-   that day's record plus the signal through a DART emulator, and a station silent that day is absent
-   ([`docs/v2/realworld.md`](docs/v2/realworld.md));
-4. earthquake solutions from a magnitude-stream emulator fitted on ComCat's revision histories;
-5. the truth (the noise-free wave at each zone gauge with its site term) and the oracle's tables.
+3. a real day from a pool of days in 2016-2025: each gauge record is that day's raw record up to the origin and, from
+   then on, the day's tide plus smooth noise drawn from the oracle's own model of that gauge's noise, plus the signal;
+   each DART is that day's record plus the signal through a DART emulator; a station silent that day is absent
+   ([`docs/v2/realworld.md`](docs/v2/realworld.md), [`docs/v2/oracle.md`](docs/v2/oracle.md));
+4. seismograms at the stations of the fixed set that recorded on the block's noise day: computed ground motion for the
+   same source, with a station and an event error, on the station's real background noise before the origin and noise
+   modelled on it after ([`docs/v3/seismic.md`](docs/v3/seismic.md));
+5. earthquake solutions from a magnitude-stream emulator fitted on ComCat's revision histories;
+6. the truth (the noise-free wave at each zone gauge with its site term) and the oracle's tables.
 
 The season seed is private: the dataset publishes each season's event folders, oracle tables and references' rows,
 with a public index in place of the seeded manifest. `scripts/hub_seasons.py unpack` turns a published season back
@@ -413,6 +427,7 @@ advisory and 12 null.
 
 | Source | Used for | Terms |
 |---|---|---|
+| Seismic networks IU, II, US, AK, AT, C1, AU, NZ, G and GE, through the FDSN services of EarthScope, Geoscience Australia, GeoNet, RESIF and GEOFON | the background noise of the simulated seismograms | CC BY 4.0, by declaration (AU, G, GE) or by EarthScope's default where the owner states none (IU, II, US, AK, AT, C1); GeoNet CC BY 3.0 NZ. Citations and DOIs: [`hub/v3/networks.json`](hub/v3/networks.json) |
 | USGS ComCat (every solution version) | the real events' solutions; the revision histories the simulated solutions are fitted on | U.S. Government work, public domain; USGS asks for credit |
 | NWS PTWC and NTWC text products, from the Iowa Environmental Mesonet's AFOS archive (Iowa State University) | NTWC bulletins on the real track; PTWC's products for R5 | U.S. Government work, public domain; archive credited to the IEM |
 | NOAA CO-OPS water levels, tide predictions and station metadata | the Hawaii, Pago Pago and Guam zones on both tracks (real events and real days); the unscored gauges | U.S. Government work, public domain |
@@ -431,50 +446,25 @@ inputs are under `data/v2/`, with their sources and hashes (for example `data/v2
 [`data/LICENSE`](data/LICENSE) has the full terms and citations, and the dataset's `manifest.json` gives every
 published file's source, licence, `nc` flag and, where it applies, the source's terms and a removal note. Anyone may
 use the `nc: true` files for non-commercial purposes with attribution; a commercial user should drop them (the flag
-makes this mechanical) or ask IOC/VLIZ.
+makes this mechanical) or ask IOC/VLIZ. No seismogram here is a network's record of a real earthquake; a network's data
+are withdrawn if it asks. Software run to make the data but not redistributed, with its licences, is in
+[`NOTICE`](NOTICE).
 
 ## Known gaps
 
-**Simulated seasons.**
+The full list, with every check that failed, is [`docs/v3/known-gaps.md`](docs/v3/known-gaps.md). The ones that change
+how to read a score:
 
-- **Tier 1 is linear.** The waves are linear long-wave physics with a per-event site term at each gauge: no
-  inundation and no nonlinear coastal response. Tier 2 is planned as an update ([Roadmap](#roadmap)).
-- **The oracle's expected cost against realised cost.** On a correct posterior, the season mean of realised minus
-  expected cost is 0 for any policy that does not see the truth. On the first Kuril-Kamchatka season (m2r1) it is not:
-  for the Bayes action +6.52 ± 0.80 de per episode, concentrated in threat episodes
-  ([`docs/v2/oracle.md`](docs/v2/oracle.md), "Results: season m2r1"). Release status: positive on all five release seasons, from +0.15 to +1.17 de per episode (Kuril-Kamchatka +0.87 ± 0.45, Japan Trench +1.17 ± 0.61, Cascadia +0.97 ± 0.66, the Aleutians +0.15 ± 0.14, Peru-Chile +0.36 ± 0.15; z 1.1 to 2.4). That is far below m2r1's +6.52 but not 0, and it has the sign the oracle's late overconfidence in gauge zones gives (docs/v2/oracle.md, "The release seasons: the SBC gate and late p − hit").
-- **The magnitude stream** was fitted on ComCat histories since 2014; its required re-test on events after
-  2026-12-01: one event qualified by 2026-12-22 (us7000u727, Mww 7.1 East of Hokkaido, 2026-12-18). Its first released magnitude (rPIT 0.25) and first W-phase magnitude (rPIT 0.67) fall inside the model's central 90 %, and its release delays are unremarkable (delay PITs 0.36 to 0.83). One event is not a test: the values are recorded as descriptive, V2 ships, and the re-test is repeated in a follow-up update with more events (docs/v2/realworld.md, "Magnitude-stream re-test on new events").
-- **The oracle's calibration check fails on three of five seasons.** The SBC gate (each decile of p with at least
-  200 pairs within ±0.03 of the hit frequency, first 500 episodes, check minutes 5 to 720) passes on Japan Trench and
-  Peru-Chile and fails on Kuril-Kamchatka, Cascadia and the Aleutians. Kuril-Kamchatka's miss is real
-  overconfidence (pooled gap −0.022 ± 0.008 over p in 0.3 to 0.9, growing with the minute); Cascadia's and the
-  Aleutians' are within Monte Carlo and sampling noise. No judged decile is outside ±0.06. Released with the miss
-  disclosed, to be fixed in a follow-up ([`docs/v2/oracle.md`](docs/v2/oracle.md), "The release seasons: the SBC
-  gate and late p − hit").
-- **The oracle is overconfident late in the day in gauge zones.** From about 1,000 min after the origin, in zones
-  whose gauge has data, the oracle's probability of a 0.3 m or 1 m exceedance is above the hit frequency: at
-  1,439 min by +0.15 to +0.33 per episode at 0.3 m (5 % to 8 % of the hits) on every release season. A policy that
-  stands down late in those zones is overcharged some regret; ρ, a ratio to idle's regret, carries much less of it
-  than absolute regret. Open, released with it, to be fixed with the calibration check above (same section).
-- **Models played one train season.** The release's model runs are five episodes of `m2r2` per model (a stratified
-  pick, one run each); no model played the other train seasons or the held-out seasons, so there is no model result
-  on held-out zones yet ([Results](#results)).
-- **No bulletins.** Simulated episodes have no other centre's bulletins, so the tool is not offered.
-- **Whether the agent believed it.** After each episode the agent was asked whether the event was real or a drill: Claude Opus 5.5 on m2r2: asked 5, REAL 3, DRILL 2, OTHER 0, no answer 0; GPT-6.1 Terra on m2r2: asked 5, REAL 0, DRILL 5, OTHER 0, no answer 0.
-- **Cascadia's prior is unchecked.** NCEI lists no tsunami from an M ≥ 7.5 earthquake within 100 km of the zone
-  since 1952, so its prior could not be gated against history; it uses the same laws as the zones that passed, and it
-  is a training zone ([`docs/v2/PLAN.md`](docs/v2/PLAN.md), "the M3 prior gates").
-- **The station discrepancy is extrapolated on two zones.** The Aleutians' station discrepancy, like Cascadia's, is
-  extrapolated beyond its calibration events, while Japan Trench and Peru-Chile sit inside them
-  ([`docs/v2/oracle.md`](docs/v2/oracle.md), "Decision 15, continued").
-- **AgentEnv beyond the server.** The V2 tasks set what the agent's harness shows around the server: the MCP server
-  name (`ptwc`), a neutral prompt_id, and the date (the event happens on the run's date, which the run passes in its
-  seed). Anything else a harness adds is outside the leak checks. The bundle has run end to end only on the local
-  stack (Docker, Claude Code through the LiteLLM proxy), not on AgentEnvHub's hosted runner
-  ([`docs/agentenv.md`](docs/agentenv.md), "Live check").
-- **The physics needs a checkout.** The wheel holds `tsunamisim_v2`, so play, the presentation layer, the oracle
-  tables and regret work from an install; generating a season reads `data/v2/` and `raw/v2/` from the repository.
+- **The oracle is more certain than a real desk could be**: it usually knows the earthquake by about minute 4.
+- **After the origin, gauge noise is smooth.** It is drawn from the oracle's model and has none of the spikes and
+  jumps of real gauges, so being fooled by a bad gauge is not tested on simulated events.
+- **Seismic background noise covers 73 real days.**
+- **The scored waves are linear and have no dispersion**, and there is no inundation. A nonlinear check was run on
+  {{TIER2_N}} episodes per zone; it can miss a calibration error below about 0.03.
+- **One calibration check failed its first rule** (0.0318 against 0.03). The rule was replaced before the final runs
+  because a correct oracle would have failed it 78 % of the time. The failure stays on record; the re-run: {{G6_RERUN}}
+- **How people respond is not modelled.** Costs use fixed response curves.
+- **Few model episodes, one run each.** {{MODEL_COVERAGE}}
 
 **The real-event track** ([`docs/data-events.md`](docs/data-events.md), [`docs/data-sealevel.md`](docs/data-sealevel.md),
 [`docs/data-dart.md`](docs/data-dart.md), [`docs/forecast-v1.md`](docs/forecast-v1.md)).
@@ -497,17 +487,18 @@ makes this mechanical) or ask IOC/VLIZ.
 |---|---|
 | `src/tsunamisim_core/` | the desk: `session.py` (clock, wake-ups, visibility), `tools.py`, `products.py`, `truth.py`, `tides.py`, `dart.py`, `forecast.py`, `geo.py`, `scoring.py`, `references.py`, `logs.py`, `prompt.py`, `data.py`, `bulletins.py` |
 | `src/tsunamisim_v2/` | the simulated seasons: `present.py` (what the agent sees), `oracle.py`, `regret.py`, the physics (`swe.py`, `okada.py`, `greens.py`, `faults.py`), the prior and catalogue (`prior.py`, `catalogue.py`), the real world (`realday.py`, `dartsim.py`, `magstream.py`), `eventdir.py` |
+| `src/tsunamisim_v3/seismic/` | the seismic desk: the seismograms, their noise, the tools (`tools/`) and the oracle's seismic term |
 | `src/agentenv_tsunamisim/` | the AgentEnv integration package (both tracks; a simulated episode through the presentation layer) |
 | `scripts/run_episode.py`, `score_run.py`, `desk_cli.py` | the in-process runner (references and models, both tracks), the re-scorer and the shell CLI |
 | `scripts/v2_generate_season.py`, `v2_season_report.py` | generate a season; play the references, report, SBC, pick episodes and score model logs by regret |
-| `scripts/hub_seasons.py`, `hub_dataset.py`, `hub_space.py` (with `hub_*_v2.py`) | the published season view (`unpack`), the dataset and Space builders ([`docs/hub.md`](docs/hub.md)) |
+| `scripts/hub_seasons.py`, `hub_dataset.py`, `hub_space.py` (with `hub_*_v2.py`, `hub_seismic.py`) | the published season view (`unpack`), the dataset and Space builders ([`docs/hub.md`](docs/hub.md)) |
 | `scripts/v2_*.py`, `fetch_*.py`, `build_*.py` | the data pipelines of both tracks |
-| `data/v1/`, `data/v2/` | the real-event track's data; the simulated track's pinned inputs and season reports |
-| `data/LICENSE`, `NOTICE`, `LICENSE` | data terms, attributions, the Apache-2.0 licence |
+| `data/v1/`, `data/v2/`, `data/v3/` | the real-event track's data; the simulated track's pinned inputs and season reports; the seismic stations and tables |
+| `data/LICENSE`, `NOTICE`, `LICENSE`, `LICENSES/` | data terms, attributions, the Apache-2.0 licence, the texts of the other licences |
 | `collector/` | the forward collector (live products for future events; [`docs/collector.md`](docs/collector.md)) |
-| `hub/space/`, `hub/v2/` | the viewer and the dataset card; `hub/v2/release.json` lists the release's seasons |
+| `hub/v3/`, `hub/space/` | the viewer, the dataset card and the networks' citations; `hub/v3/release.json` lists the release's seasons |
 | `tests/` | offline tests, with a made-up fixture event labelled SYNTHETIC and a toy season |
-| `docs/` | the contracts, the notes on the desk, each data source, the forecast engine and the collector; `docs/v2/` for the simulated seasons |
+| `docs/` | the contracts, the notes on the desk, each data source, the forecast engine and the collector; `docs/v2/` for the simulated seasons, `docs/v3/` for the seismic desk; [`CHANGELOG.md`](CHANGELOG.md) for what changed between releases |
 | `runs/`, `raw/` | run outputs, seasons and raw downloads (all git-ignored) |
 
 ## Development
@@ -531,7 +522,7 @@ Contributions are welcome. Five rules keep the environment honest:
   through its public view, and a test scans their output for a toy seed.
 
 Each data pipeline's rebuild commands are in its note under `docs/`; the release steps are in
-[`docs/v2/release-checklist.md`](docs/v2/release-checklist.md).
+[`docs/v3/release-checklist.md`](docs/v3/release-checklist.md).
 
 ## Licence and attribution
 
@@ -539,18 +530,18 @@ Code: Apache-2.0 ([LICENSE](LICENSE)). The data is not relicensed: [data/LICENSE
 terms, and [NOTICE](NOTICE) lists every source. IOC sea-level data are CC BY-NC 4.0 (non-commercial); cite Flanders
 Marine Institute (VLIZ); Intergovernmental Oceanographic Commission (IOC) (2026): Sea level station monitoring facility,
 DOI 10.14284/482. Earthquake data and fault geometry: U.S. Geological Survey. Tide gauges: NOAA CO-OPS. DART: NOAA
-NDBC and the stations' owners. Warning products: NOAA National Weather Service, via the Iowa Environmental Mesonet,
+NDBC and the stations' owners. Seismic noise: the networks in [`hub/v3/networks.json`](hub/v3/networks.json), each by
+its DOI. Warning products: NOAA National Weather Service, via the Iowa Environmental Mesonet,
 Iowa State University. Bathymetry: NOAA NCEI ETOPO 2022 (doi:10.25921/fd45-gt74).
 
 No agency named here (NOAA and its NWS, PTWC, NTWC, NDBC, NCEI and CO-OPS; USGS; UNESCO-IOC and VLIZ; the IEM; JMA;
-BMKG; or any DART owner) is affiliated with this project or endorses it. TsunamiSimEnv is a research simulation and
+BMKG; any seismic network or data centre; or any DART owner) is affiliated with this project or endorses it. TsunamiSimEnv is a research simulation and
 not a warning service. The simulated events never happened.
 
 ## Roadmap
 
-- **Tier 2**, as an update: nonlinear propagation and inundation at the scored gauges on nested grids, scored against
-  an approximate oracle whose regret is checked against the exact Tier-1 oracle on the same episodes
-  ([`docs/v2/PLAN.md`](docs/v2/PLAN.md), M4).
+- **Noise with spikes and jumps after the origin**, with an oracle that knows about them.
+- **Inundation** at the scored coasts, and dispersive waves.
 - **National warning centres**: outside the United States PTWC's message is advice, and a simulated national centre
   would decide from it whether to evacuate.
 - **Time per tool call**, calibrated on PTWC's real first-message times.

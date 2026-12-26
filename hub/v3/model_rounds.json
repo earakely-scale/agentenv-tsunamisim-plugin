@@ -1,0 +1,26 @@
+{
+ "note": "Paired model rounds on the simulated seasons (scripts/v3_model_round.py, docs/v3/model-runs.md). Every model plays the same episodes, one pair at a time in the order of picks, until the cap would be passed. A price or prompt version that is null stops a run. Prices are USD per million tokens; Anthropic's are its list prices as cached on 2026-12-10: check them, and enter the endpoint's own price for the second model.",
+ "round": "r1",
+ "cap_usd": 100.0,
+ "episode_cap_usd": 30.0,
+ "turn_reserve_usd": 1.5,
+ "reserve_factor": 1.5,
+ "prompt_version": null,
+ "reasoning_effort": "high",
+ "models": [
+  {"tag": "claude-opus-5-5", "model": "anthropic/claude-opus-5-5",
+   "usd_per_mtok": {"input": 4.0, "cached": 0.2, "cache_write": 5.0, "output": 20.0},
+   "tokens_seen": {"input": 501, "cached": 4753239, "cache_write": 1061716, "output": 103237}},
+  {"tag": "gpt-6.1-terra", "model": "gpt-6.1-terra",
+   "usd_per_mtok": {"input": null, "cached": null, "cache_write": null, "output": null},
+   "tokens_seen": {"input": 971, "cached": 8505312, "cache_write": 2759461, "output": 41456}}
+ ],
+ "picks": [
+  {"season": "m2r3", "stratum": "threat", "n": 1},
+  {"season": "m3pc2", "stratum": "threat", "n": 1},
+  {"season": "m2r3", "stratum": "advisory", "n": 1},
+  {"season": "m3al2", "stratum": "threat", "n": 1},
+  {"season": "m2r3", "stratum": "null", "n": 1},
+  {"season": "m3pc2", "stratum": "advisory", "n": 1}
+ ]
+}

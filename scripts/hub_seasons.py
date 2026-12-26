@@ -51,6 +51,9 @@ ROOT_FILES = ("events.json", "zones.json", "gauges_extra.json")
 EVENT_FILES = ("comcat_versions.json", "bulletins.json", "truth.json")
 EVENT_DIRS = ("gauges", "dart")
 EPISODES_PER_SHARD = 100
+SEISMIC_PER_SHARD = 50                                     # about 0.4 GB a shard with both bands in full
+SEISMIC_MODES = ("all", "models", "none")                  # or an int: the first N published episodes in play order
+HUB = ROOT / "hub" / "v2"                                  # the card, terms, viewer and list of a config without "hub"
 PLACEHOLDER = re.compile(r"\{\{[A-Z0-9_]+\}\}")
 SELECT_MODES = ("all", "played", "available", "models")   # or an int: the first N in play order
 ROLES = ("train", "held-out")
@@ -123,6 +126,8 @@ class SeasonSpec:
     model_runs: list[ModelRun] = field(default_factory=list)
     episodes_per_shard: int = EPISODES_PER_SHARD
     note: str | None = None
+    seismic: str | int | None = None          # whose seismograms are published; None: the season has none
+    seismic_per_shard: int = SEISMIC_PER_SHARD
 
 
 def _path(x: str | None, base: Path) -> Path | None:
@@ -158,7 +163,7 @@ def load_config(path: str | Path, allow_placeholders: bool = False) -> dict:
     cfg = active(raw)
     left = sorted(set(placeholders_in(cfg)))
     if left and not allow_placeholders:
-        raise SystemExit(f"{path}: unfilled placeholders {', '.join(left)} (fill them, see docs/v2/release-checklist.md)")
+        raise SystemExit(f"{path}: unfilled placeholders {', '.join(left)} (fill them, see the release checklist)")
     base = ROOT
     runs_base = os.environ.get("TSUNAMISIM_RUNS")
     seasons = []
@@ -168,6 +173,12 @@ def load_config(path: str | Path, allow_placeholders: bool = False) -> dict:
         ep = s.get("episodes", "all")
         if not (isinstance(ep, int) and ep > 0) and ep not in SELECT_MODES:
             raise SystemExit(f"season {s.get('name')}: episodes must be a positive count or one of {SELECT_MODES}")
+
+        sm = s.get("seismic")
+        if isinstance(sm, str) and sm.isdigit():      # a filled placeholder is a string
+            sm = int(sm)
+        if sm is not None and not PLACEHOLDER.fullmatch(str(sm)) and sm not in SEISMIC_MODES and not (type(sm) is int and sm > 0):
+            raise SystemExit(f"season {s.get('name')}: seismic must be a positive count or one of {SEISMIC_MODES}")
 
         def p(x, _rb=runs_base):
             if x is None:
@@ -180,7 +191,8 @@ def load_config(path: str | Path, allow_placeholders: bool = False) -> dict:
             name=s["name"], dir=p(s.get("dir") or f"runs/v2/seasons/{s['name']}"), zone=s["zone"], role=s["role"],
             episodes=ep, report=p(s.get("report")), sbc=p(s.get("sbc")),
             model_runs=[ModelRun(p(m["dir"]), m.get("tag"), m.get("label")) for m in s.get("model_runs", [])],
-            episodes_per_shard=int(s.get("episodes_per_shard", EPISODES_PER_SHARD)), note=s.get("note")))
+            episodes_per_shard=int(s.get("episodes_per_shard", EPISODES_PER_SHARD)), note=s.get("note"),
+            seismic=sm, seismic_per_shard=int(s.get("seismic_per_shard", SEISMIC_PER_SHARD))))
     names = [s.name for s in seasons]
     if len(set(names)) != len(names):
         raise SystemExit(f"duplicate season names: {names}")
@@ -190,10 +202,26 @@ def load_config(path: str | Path, allow_placeholders: bool = False) -> dict:
     out["real_track"] = {**real, "runs": [_path(r, base) if not (runs_base and str(r).startswith("runs/")) else
                                           Path(runs_base) / str(r)[len("runs/"):] for r in real.get("runs", [])]}
     out["labels"] = cfg.get("labels") or {}
+    out["hub_named"] = "hub" in cfg
+    out["hub"] = _path(cfg.get("hub"), base) or HUB
     out["deferred"] = deferred
     out["placeholders_left"] = left
     out["path"] = str(path)
     return out
+
+
+def require_filled(cfg: dict) -> None:
+    """A release build of a config that names its ``hub`` folder needs every placeholder of that folder's list filled,
+    in every file the list covers (the README, the contract, the card and the config), not only in the files it
+    builds from."""
+    if not (cfg.get("release") and cfg.get("hub_named")):
+        return
+    import hub_placeholders as HP
+
+    left = HP.left(HP.load_registry(cfg["hub"] / "placeholders.json"))
+    if left:
+        raise SystemExit("unfilled placeholders, not for a release: "
+                         + "; ".join(f"{n} ({', '.join(fs)})" for n, fs in sorted(left.items())))
 
 
 # ---------------------------------------------------------------- reading a season through the allow-list
@@ -256,19 +284,44 @@ class Season:
 
     def event_files(self, eid: str) -> list[tuple[str, Path]]:
         """(path in the season, file) for every file of one event folder; anything outside the five known kinds stops
-        the build (a new file kind needs a licence rule and a leak check before it is published)."""
+        the build (a new file kind needs a licence rule and a leak check before it is published). With ``seismic``
+        set in the config, the event's seismograms are left to ``seismic_files``; without it they stop the build."""
         d = self.path(f"root/events/{eid}")
         out = []
         for p in sorted(d.rglob("*")):
             if p.is_dir():
                 continue
             rel = p.relative_to(d).as_posix()
+            if self.spec.seismic is not None and rel.startswith("seismic/"):
+                continue
             ok = rel in EVENT_FILES or (rel.count("/") == 1 and rel.split("/")[0] in EVENT_DIRS and rel.endswith(".json"))
             if not ok:
                 raise SystemExit(f"season {self.spec.name}: unknown file root/events/{eid}/{rel}; add a licence rule and "
                                  "a leak check before publishing it")
             out.append((f"root/events/{eid}/{rel}", p))
         return out
+
+    def seismic_files(self, eid: str) -> list[tuple[str, Path]]:
+        """(path in the season, file) of one episode's seismograms (scripts/hub_seismic.py, the format)."""
+        import hub_seismic as SEIS
+
+        d = self.path(f"root/events/{eid}/seismic")
+        names = sorted(p.name for p in d.iterdir()) if d.is_dir() else []
+        if names != sorted(SEIS.FILES):
+            raise SystemExit(f"season {self.spec.name}: root/events/{eid}/seismic has {names}, not {list(SEIS.FILES)}")
+        return [(f"root/events/{eid}/seismic/{n}", d / n) for n in names]
+
+    def seismic_ids(self, selected: list[dict]) -> list[str]:
+        """The published episodes whose seismograms are published too, in play order (the config's ``seismic``)."""
+        ids, mode = [r["episode_id"] for r in selected], self.spec.seismic
+        if mode in (None, "none"):
+            return []
+        if mode == "models":
+            logged = {p.name.split(".")[0] for mr in self.spec.model_runs for p in (mr.dir / "episodes").glob("*.json")}
+            return [e for e in ids if e in logged]
+        if mode != "all" and not isinstance(mode, int):
+            raise SystemExit(f"season {self.spec.name}: seismic is {mode!r}: choose whose seismograms are published")
+        return ids if mode == "all" else ids[:mode]
 
     def select(self) -> list[dict]:
         """The published episodes, in index order: {episode_id, index, oracle_path, oracle_kind}. Every published
@@ -320,10 +373,13 @@ def season_index(season: Season, selected: list[dict], report: dict) -> dict:
     on (``harness.events_sha256``); it is published unchanged."""
     root_files = {f: sha256_file(season.path(f"root/{f}")) for f in ROOT_FILES}
     eps = []
+    seis = set(season.seismic_ids(selected))
     for r in selected:
         eps.append({"episode_id": r["episode_id"], "index": r["index"],
                     "oracle": {"path": f"oracle/{r['episode_id']}.npz", "sha256": sha256_file(r["oracle_path"]),
                                "kind": r["oracle_kind"]}})
+        if season.spec.seismic is not None:
+            eps[-1]["seismograms"] = r["episode_id"] in seis
     return {"index_version": INDEX_VERSION, "season": {"season": report.get("season", season.spec.name),
                                                        "mode": report.get("mode")},
             "zone": season.spec.zone, "role": season.spec.role, "dry_run": bool(report.get("dry_run")),
@@ -365,20 +421,26 @@ def _tarinfo(name: str, size: int) -> tarfile.TarInfo:
 
 
 def write_tar(members: list[tuple[str, Path]], out: Path, gz: bool) -> dict:
-    """A deterministic tar (gzip optional) of (arcname, file), sorted by arcname."""
+    """A deterministic tar (gzip optional) of (arcname, file), sorted by arcname. An uncompressed tar is written
+    straight to disk, one member in memory at a time (the seismogram shards are large)."""
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if not gz:
+        with tarfile.open(out, mode="w", format=tarfile.PAX_FORMAT) as tf:
+            for name, p in sorted(members):
+                assert_public(name)
+                data = Path(p).read_bytes()
+                tf.addfile(_tarinfo(name, len(data)), io.BytesIO(data))
+        return {"bytes": out.stat().st_size, "sha256": sha256_file(out), "members": len(members)}
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w", format=tarfile.PAX_FORMAT) as tf:
         for name, p in sorted(members):
             assert_public(name)
             data = Path(p).read_bytes()
             tf.addfile(_tarinfo(name, len(data)), io.BytesIO(data))
-    raw = buf.getvalue()
-    if gz:
-        zb = io.BytesIO()
-        with gzip.GzipFile(filename="", mode="wb", fileobj=zb, mtime=0, compresslevel=9) as f:
-            f.write(raw)
-        raw = zb.getvalue()
-    out.parent.mkdir(parents=True, exist_ok=True)
+    zb = io.BytesIO()
+    with gzip.GzipFile(filename="", mode="wb", fileobj=zb, mtime=0, compresslevel=9) as f:
+        f.write(buf.getvalue())
+    raw = zb.getvalue()
     out.write_bytes(raw)
     return {"bytes": len(raw), "sha256": sha256_bytes(raw), "members": len(members)}
 
@@ -407,9 +469,11 @@ def chunks(xs: list, n: int) -> list[list]:
 
 def load_licence_rules(path: Path) -> dict:
     rules = read_json(path)
+    if rules.get("then"):                       # a later release's own rules first, then the ones it builds on
+        rules = {**rules, "rules": rules["rules"] + read_json(ROOT / rules["then"])["rules"]}
     for r in rules["rules"]:
-        if "from_file" not in r and not {"licence", "nc", "source"} <= set(r):
-            raise SystemExit(f"{path}: rule {r.get('match')} needs licence, nc and source (or from_file)")
+        if not ({"from_file", "from_networks"} & set(r)) and not {"licence", "nc", "source"} <= set(r):
+            raise SystemExit(f"{path}: rule {r.get('match')} needs licence, nc and source (or from_file, from_networks)")
     return rules
 
 
@@ -442,6 +506,10 @@ def licence_row(rel: str, file: Path, rules: dict, pub: dict[str, dict] | None =
     for r in rules["rules"]:
         if not any(fnmatch.fnmatchcase(rel, m) for m in ([r["match"]] if isinstance(r["match"], str) else r["match"])):
             continue
+        if r.get("from_networks"):          # an event's seismograms: the terms of the networks it holds
+            import hub_seismic as SEIS
+
+            return SEIS.licence_row(Path(file).parent / "stations.json")
         if r.get("from_file"):
             d = read_json(file)
             if "licence" not in d or "nc" not in d:
@@ -460,7 +528,7 @@ def licence_row(rel: str, file: Path, rules: dict, pub: dict[str, dict] | None =
         if "not permitted" in row["licence"] or row["licence"].startswith("no explicit licence"):
             row.setdefault("removal_note", REMOVAL_NOTE)
         return row
-    raise SystemExit(f"no licence rule matches {rel} (add one to hub/v2/licences.json)")
+    raise SystemExit(f"no licence rule matches {rel} (add one to the release's licences.json)")
 
 
 # ---------------------------------------------------------------- unpack and expand
@@ -491,6 +559,8 @@ def unpack(dataset: Path, season: str, dest: Path) -> Path:
     for p in sorted((src / "root").glob("events-*.tar.gz")):
         _extract(p, dest)
     for p in sorted((src / "oracle").glob("oracle-*.tar")):
+        _extract(p, dest)
+    for p in sorted((src / "seismic").glob("seismic-*.tar")):       # absent when the seismograms were not downloaded
         _extract(p, dest)
     (dest / "rows").mkdir(exist_ok=True)
     for line in (src / "rows.jsonl").read_text().splitlines():

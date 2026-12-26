@@ -161,6 +161,12 @@ this work or endorses it.
   oracle's probability of a 0.3 m or 1 m exceedance is above the hit frequency (at 1,439 min by +0.15 to +0.33 per
   episode at 0.3 m, on every season; `report.json` `late_p_hit`). A policy that stands down late there is overcharged
   some regret; rho carries much less of it than absolute regret. Open, to be fixed with the calibration check.
+  **Cause found 2026-12-26:** it is the oracle's model of gauge noise. Fed real gauge records with no tsunami in
+  them, the oracle's evidence favours a tsunami by more than 10 to 1 on about a third of records by 1,439 min after
+  the origin. If the noise matched the model, that would happen on fewer than 1 in 100. Until it is fixed, read the
+  regret of late decisions in gauge zones with care. The next release is planned to fix it by rebuilding the simulated seasons so
+  that the noise after the origin matches the oracle's model, so scores on these seasons and the rebuilt ones will
+  not be directly comparable.
 - **Models played one train season.** Five episodes of `m2r2` per model, one run each; no model result on the
   held-out seasons yet.
 - **Cascadia's prior is unchecked.** NCEI lists no tsunami from an M ≥ 7.5 earthquake within 100 km of the zone since

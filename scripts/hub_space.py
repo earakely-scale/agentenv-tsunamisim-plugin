@@ -897,7 +897,7 @@ def main(argv=None) -> int:
 
         cfg = HSN.load_config(a.config, a.allow_placeholders)
         cfg["labels"] = {**cfg["labels"], **labels}
-        res = V2.build(cfg, Path(a.out), not a.no_isochrones)
+        res = V2.build(cfg, Path(a.out), not a.no_isochrones, allow_placeholders=a.allow_placeholders)
         sz = sorted(res["sizes"].values())
         print(json.dumps({"out": a.out, "replays": len(sz), "default": res["index"]["default"],
                           "max_bytes": sz[-1], "median_bytes": sz[len(sz) // 2], "total_bytes": sum(sz),
