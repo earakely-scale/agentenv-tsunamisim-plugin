@@ -16,7 +16,7 @@ Stages:
   seed       draw a rebuilt season's private seed once, into its seed file (or adopt a pilot's)
   rebuild    generate a new season with a released season's inputs, the seed in its seed file and (by default)
              gauge_noise "gauss": the gauge records from the origin on are draws of the oracle's own noise model,
-             Gaussian with the fit's core sd, plus the wave (v2-season-10; docs/v2/oracle.md, "Option A" and "The
+             Gaussian with the fit's core sd, plus the wave (v2-season-11; docs/v2/oracle.md, "Option A" and "The
              Gaussian law"; "model", v2-season-9's law, draws the fit's scale mixture)
   eqlist     the earthquakes of a rebuilt season's first episodes, without the seed; eqcheck a built season against it
   nowave     no-wave twins of generated episodes (the gauge false-signal test's records).
@@ -84,12 +84,15 @@ from tsunamisim_v2 import zonedisc as ZD
 from tsunamisim_v2 import zoneint as ZI
 
 SEASONS = ROOT / "runs" / "v2" / "seasons"
-GENERATOR_VERSION = "v2-season-10"
+GENERATOR_VERSION = "v2-season-11"
+# v2-season-11 (2026-12-26): the Gaussian law's start state by lag-clean-2 (gaugenoise v2-gnoise-3: a pre-origin
+# spike is replaced only toward the record's 24-h median; docs/v2/oracle.md, "The start state, lag-clean-2")
 # A season with the seismic desk (V3, SeasonConfig.seismic; tsunamisim_v3.seismic.world): this version in its
 # season.json and manifest rows. A season without it keeps GENERATOR_VERSION, and its files are V2's byte for byte
 # (the desk draws only from its own streams, after the gauges and DARTs).
-GENERATOR_VERSION_SEIS = "v3-season-3"      # 3: the channels' responses in stations.json; 2: world-3 (the hidden
-                                            # switch, the P band continuous)
+GENERATOR_VERSION_SEIS = "v3-season-4"      # 4: V2's part as v2-season-11 (lag-clean-2); 3: the channels' responses
+                                            # in stations.json, world 4; 2: world-3 (the hidden switch, the P band
+                                            # continuous)
 # v2-season-8 (red team round 3): discrepancy v2-disc-3 at DARTs (the base series smoothed after the first wave, a
 # late mean amplitude and a smooth Matern-3/2 residual; the maintainer's choice, 2026-12-22, docs/v2/oracle.md,
 # "v2-disc-3"); gauges keep v2-disc-2's class
@@ -255,8 +258,8 @@ class SeasonConfig:
     gauge_noise: str = "real"           # the gauge records from the origin on: "real" (the real day's record plus the
     #                                     wave; left out of season.json), "model" (v2-season-9, docs/v2/oracle.md
     #                                     "Option A": draws of the oracle's own noise model plus the wave) or "gauss"
-    #                                     (v2-season-10: the same fit with Gaussian core-sd innovations, "The Gaussian
-    #                                     law"); both gaugenoise.py, the fits kept in <season>/noise/, which the
+    #                                     (v2-season-10/11: the same fit with Gaussian core-sd innovations, "The
+    #                                     Gaussian law"; 11: start state lag-clean-2); both gaugenoise.py, the fits kept in <season>/noise/, which the
     #                                     oracle reads
     out: str = ""                       # season dir (default runs/v2/seasons/<season>)
     inputs: dict = field(default_factory=lambda: {k: str(v) for k, v in DEFAULT_INPUTS.items()})
@@ -1692,7 +1695,7 @@ def main() -> int:
     rb.add_argument("--seed-file", required=True, help="the season's seed file (``seed``); a seed is never drawn here")
     rb.add_argument("--out", default="")
     rb.add_argument("--gauge-noise", default="gauss", choices=["real", "model", "gauss"],
-                    help="gauss (v2-season-10, the default: Gaussian core-sd draws), model (the v08 law) or real")
+                    help="gauss (v2-season-11, the default: Gaussian core-sd draws), model (the v08 law) or real")
     rb.add_argument("--start", type=int, default=0)
     rb.add_argument("--stop", type=int, default=None)
     rb.add_argument("--workers", type=int, default=1)

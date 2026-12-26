@@ -251,11 +251,28 @@ def test_report_and_sbc_label_dry_runs(toy):
     assert out["n_rows"] == N_EP
     assert out["rho"]["R1"] is None or math.isfinite(out["rho"]["R1"])
     assert out["bayes_regret_total"] == 0.0
-    s = rep.sbc(sd, 500)
-    assert s["label"] == "DRY RUN" and s["n_episodes"] == N_EP
+    s = rep.sbc(sd, 500, bins_out=sd / "sbc_bins.npz")
+    assert s["label"] == "DRY RUN" and s["n_episodes"] == N_EP and s["start"] == 0
     assert s["reliability"]["n_pairs"] == N_EP * 46 * 3 * len(O.SBC_CHECK_MIN)
     assert s["sbc_version"] == rep.SBC_VERSION and len(s["cluster"]["cluster_se"]) == 10
     assert s["cluster"]["n_episodes"] == N_EP
+    assert s["gate"]["season_part"] == rep.sbc_rule(s["reliability"]["bins"], s["cluster"]["cluster_se"], 4.0)
+    with np.load(sd / "sbc_bins.npz") as z:      # the decile sums reproduce the season's table and bootstrap
+        assert z["n"].shape == (N_EP, 10) and z["index"].tolist() == list(range(N_EP))
+        tb = rep.table_from_bins(z["n"], z["sum_p"], z["sum_y"])
+        assert rep.cluster_from_bins(z["n"], z["sum_p"], z["sum_y"]) == s["cluster"]
+    for a, b in zip(tb["bins"], s["reliability"]["bins"]):
+        assert a["n"] == b["n"] and (a["n"] == 0 or (a["gap"] == pytest.approx(b["gap"], abs=2e-5)
+                                                     and a["judged"] == b["judged"]))
+    (sd / "sbc.json").write_bytes(E.dumps(s, indent=1))
+    s1 = rep.sbc(sd, 2, start=1)
+    assert s1["start"] == 1 and s1["n_episodes"] == 2 and s1["cluster"]["n_episodes"] == 2
+    pool = rep.sbc_pool([sd, sd])                  # a season pooled with itself: twice the pairs, the same gaps
+    assert pool["label"] == "DRY RUN" and pool["n_episodes"] == 2 * N_EP and pool["n_seasons"] == 2
+    for a, b in zip(pool["pooled"]["table"]["bins"], tb["bins"]):
+        assert a["n"] == 2 * b["n"] and (a["n"] == 0 or a["gap"] == pytest.approx(b["gap"], abs=1e-5))
+    assert pool["pooled"]["part"]["z"] == 3.0 and pool["seasons"][0]["season_part"] == s["gate"]["season_part"]
+    assert pool["pass"] == (pool["pooled"]["part"]["pass"] and s["gate"]["season_part"]["pass"])
     lv = RG.levels_from_log({"products": []}, ["a"], np.array([0.0]))
     assert lv.tolist() == [[0]]
 
@@ -636,6 +653,29 @@ def test_label_adds_the_tables_the_generator_would_have_written(toy, monkeypatch
         gen.label(out, 0, N_EP)
 
 
+def test_sbc_rule_and_pooled_table():
+    """The gate's test (v2-sbc-3): a judged decile fails when |gap| exceeds max(0.03, z se), the floor binding for a
+    small se; unjudged deciles never fail; the pooled table from decile sums is oracle.reliability's table."""
+    rep = T.load_script("v2_season_report")
+    bins = [{"bin": [0.0, 0.1], "n": 500, "gap": 0.029, "judged": True},
+            {"bin": [0.1, 0.2], "n": 500, "gap": 0.05, "judged": True},
+            {"bin": [0.2, 0.3], "n": 50, "gap": 0.4, "judged": False},
+            {"bin": [0.3, 0.4], "n": 0}]
+    assert rep.sbc_rule(bins, [0.001, 0.0124, 0.5, None], 4.0)["failing_deciles"] == [[0.1, 0.2]]   # 0.05 > 0.0496
+    assert rep.sbc_rule(bins, [0.001, 0.0126, 0.5, None], 4.0)["pass"]                               # 0.05 <= 0.0504
+    assert rep.sbc_rule(bins, [0.001, 0.0126, 0.5, None], 3.0)["failing_deciles"] == [[0.1, 0.2]]
+    assert not rep.sbc_rule(bins, [None, 0.02, 0.5, None], 3.0)["pass"]       # a judged decile without an se fails
+    rng = np.random.default_rng(3)
+    ps = [rng.uniform(size=400) ** 2 for _ in range(30)]
+    ys = [(rng.uniform(size=400) < p).astype(float) for p in ps]
+    n, sp, sy = rep.episode_bins(ps, ys)
+    tb, rel = rep.table_from_bins(n, sp, sy), O.reliability(np.concatenate(ps), np.concatenate(ys))
+    for a, b in zip(tb["bins"], rel["bins"]):
+        assert a["n"] == b["n"] and a["judged"] == b["judged"]
+        assert a["gap"] == pytest.approx(b["gap"], abs=2e-5) and a["mean_p"] == pytest.approx(b["mean_p"], abs=2e-5)
+    assert tb["n_pairs"] == rel["n_pairs"] and rep.sbc_cluster(ps, ys) == rep.cluster_from_bins(n, sp, sy)
+
+
 def test_sbc_cluster_bootstrap():
     """sbc's episode-cluster bootstrap: identical episodes give se 0 and the pooled band gap is the direct one;
     episodes that disagree give a positive se; the draws are seeded."""
@@ -672,7 +712,7 @@ def test_season_config_pins_the_gauge_noise_mode():
     base = {"season": "s", "seed": 1, "n": 2, "catalogue": "c.npz", "store": "g.npz"}
     on, off = G.SeasonConfig(**base, gauge_noise="model").to_json(), G.SeasonConfig(**base).to_json()
     assert on["gauge_noise"] == "model" and "gauge_noise" not in off
-    assert on["generator_version"] == G.GENERATOR_VERSION == "v2-season-10"
+    assert on["generator_version"] == G.GENERATOR_VERSION == "v2-season-11"
     assert G.SeasonConfig(**base, gauge_noise="gauss").to_json()["gauge_noise"] == "gauss"
 
 
@@ -714,7 +754,7 @@ def test_model_noise_fits_are_hidden_and_read_by_the_oracle(toy_model):
         assert hashlib.sha256(blob).hexdigest() == gn["sha256"]
         assert not (sd / gn["path"]).resolve().is_relative_to((sd / "root").resolve())
         d = json.loads(blob)
-        assert d["version"] == "v2-gnoise-2" and d["gauge_mix"] is None        # the toy's oracle is the plain one
+        assert d["version"] == "v2-gnoise-3" and d["gauge_mix"] is None        # the toy's oracle is the plain one
         assert sorted(d["gauges"]) == sorted(T.GAUGES_WITH_DATA)
         assert all(r["status"] == "model" for r in d["gauges"].values()) and gn["n_model"] == len(d["gauges"])
         res = O.read_result(sd / row["oracle"]["path"])
@@ -791,7 +831,7 @@ def test_gauss_noise_season_stores_the_law_and_the_oracle_reads_it(toy, toy_mode
     for row, mrow in zip(toy_gauss["man"]["episodes"], toy_model["man"]["episodes"]):
         d = json.loads((cfg.dir / row["gauge_noise"]["path"]).read_bytes())
         dm = json.loads((toy_model["cfg"].dir / mrow["gauge_noise"]["path"]).read_bytes())
-        assert d["version"] == "v2-gnoise-2"
+        assert d["version"] == "v2-gnoise-3"
         for gid, r in d["gauges"].items():
             m, mm = r["model"], dm["gauges"][gid]["model"]
             assert m["law"] == "gauss-core-1" and "mix" not in m and len(m["lags"]["e"]) == m["p"]

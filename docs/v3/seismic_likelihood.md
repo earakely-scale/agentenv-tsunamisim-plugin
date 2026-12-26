@@ -1460,6 +1460,10 @@ window is padded with zeros to the window's end; `responses_cached` refuses a ne
 P band's first response sample equals the W band's at every station (249 station-episodes, difference 0.0 s; world
 3: +620.8 s), and 3 stations carry P signal at 2 minutes, 6 at 3 minutes.
 
+Merged with `v3-start` at `9521c270`, a seismic season's generator is `v3-season-4`: world 4's seismic part with V2's
+gauges as `v2-season-11` (the start state by lag-clean-2). The pilot below was built as `v3-season-3`, on
+`v2-season-10`'s gauges; its seismic files and the seismic-only results do not depend on the gauges.
+
 ### World 4 pilot: decisiveness, cost and the short G6-style check (m2r3p episodes 1700–1899, fresh)
 
 Built with the generator as a final season would be (`v3_season.py rebuild --seismic`, world 4, 200 episodes in
