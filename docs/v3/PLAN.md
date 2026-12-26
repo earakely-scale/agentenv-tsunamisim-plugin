@@ -430,6 +430,15 @@ stated as a limitation).
 - T10 B for V3: it ships on the 73 days of real seismic noise held, one per block. The other 292 days need about a
   week at EarthScope's daily limit and about 65–70 box-hours, so they go to V3.1. This replaces T3's "all 365 days".
 
+**Decided 2026-12-26 (maintainer): four changes to ship V3 sooner. No accuracy check is dropped.**
+
+1. The seismic desk is joined to V2's oracle now, on the noise pilot's season (`m2r3p`), not after the rebuild.
+2. No separate V2 update. The gauge fix ships with V3. The five rebuilt seasons are labelled in full once, with the
+   seismic data included. Before that, the gauge fix is gated on its own on 500 episodes per season. V2's public
+   pages state the cause of the late overconfidence and the planned fix (added 2026-12-26).
+3. Up to 25 spot boxes at once per job. The $400 (rebuild) and $500 (Tier 2) limits stay.
+4. The release work (docs, dataset builder, replay Space) starts now, with results filled in at the end.
+
 The streams' results (2026-12-24) are in `behaviour.md` and `ho2.md`, `seismic_tools.md`, `seismic_likelihood.md`,
 `pstore.md`, `docs/v2/tier2.md` and `flowdepth.md`.
 
