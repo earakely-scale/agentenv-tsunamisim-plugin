@@ -672,7 +672,8 @@ def test_season_config_pins_the_gauge_noise_mode():
     base = {"season": "s", "seed": 1, "n": 2, "catalogue": "c.npz", "store": "g.npz"}
     on, off = G.SeasonConfig(**base, gauge_noise="model").to_json(), G.SeasonConfig(**base).to_json()
     assert on["gauge_noise"] == "model" and "gauge_noise" not in off
-    assert on["generator_version"] == G.GENERATOR_VERSION == "v2-season-9"
+    assert on["generator_version"] == G.GENERATOR_VERSION == "v2-season-10"
+    assert G.SeasonConfig(**base, gauge_noise="gauss").to_json()["gauge_noise"] == "gauss"
 
 
 def test_model_noise_changes_only_the_gauge_records_after_the_origin(toy, toy_model):
@@ -713,7 +714,7 @@ def test_model_noise_fits_are_hidden_and_read_by_the_oracle(toy_model):
         assert hashlib.sha256(blob).hexdigest() == gn["sha256"]
         assert not (sd / gn["path"]).resolve().is_relative_to((sd / "root").resolve())
         d = json.loads(blob)
-        assert d["version"] == "v2-gnoise-1" and d["gauge_mix"] is None        # the toy's oracle is the plain one
+        assert d["version"] == "v2-gnoise-2" and d["gauge_mix"] is None        # the toy's oracle is the plain one
         assert sorted(d["gauges"]) == sorted(T.GAUGES_WITH_DATA)
         assert all(r["status"] == "model" for r in d["gauges"].values()) and gn["n_model"] == len(d["gauges"])
         res = O.read_result(sd / row["oracle"]["path"])
@@ -773,6 +774,50 @@ def test_nowave_twins_match_the_season_until_the_wave(toy, toy_model, tmp_path):
             assert not np.array_equal(tw.raw, se.raw, equal_nan=True)
 
 
+@pytest.fixture(scope="module")
+def toy_gauss(toy):
+    """The toy season again, same name and seed, with gauge_noise "gauss" (docs/v2/oracle.md, "The Gaussian law")."""
+    gen = toy["gen"]
+    cfg = T.season_config(gen, toy["tmp"], toy["tmp"] / "cat.npz", toy["store"], out=str(toy["tmp"] / "gauss"),
+                          gauge_noise="gauss")
+    gen.generate(cfg, 0, N_EP, 1, pool=toy["pool"])
+    return {"cfg": cfg, "man": gen.merge(cfg.dir)}
+
+
+def test_gauss_noise_season_stores_the_law_and_the_oracle_reads_it(toy, toy_model, toy_gauss):
+    gen, cfg = toy["gen"], toy_gauss["cfg"]
+    ph = gen.Physics(cfg)
+    assert E.audit(cfg.dir / "root", [str(toy["cfg"].seed), toy["cat"].tag]) == []
+    for row, mrow in zip(toy_gauss["man"]["episodes"], toy_model["man"]["episodes"]):
+        d = json.loads((cfg.dir / row["gauge_noise"]["path"]).read_bytes())
+        dm = json.loads((toy_model["cfg"].dir / mrow["gauge_noise"]["path"]).read_bytes())
+        assert d["version"] == "v2-gnoise-2"
+        for gid, r in d["gauges"].items():
+            m, mm = r["model"], dm["gauges"][gid]["model"]
+            assert m["law"] == "gauss-core-1" and "mix" not in m and len(m["lags"]["e"]) == m["p"]
+            assert all(m[k] == mm[k] for k in ("p", "phi", "sigma", "mean"))       # the same fit as the v08 law
+        res = O.read_result(cfg.dir / row["oracle"]["path"])
+        fd = res.meta["gauge_fits"]
+        assert fd["max_dphi"] == 0.0 and fd["max_dsigma_rel"] == 0.0 and fd["max_dlag_m"] == 0.0
+        by = {s["sid"].split(":", 1)[1]: s for s in res.meta["streams"] if s["kind"] == "gauge"}
+        assert all(by[gid]["model"] == r["model"] for gid, r in d["gauges"].items())
+        # the oracle's innovations at the true wave: Gaussian with the model's sd, none beyond 6.5 sd
+        origin = D.iso_to_epoch(row["real_day"]["origin_utc"])
+        sc = gen.scenario_of(cfg, ph, row["index"], row["scenario"]["row"])
+        draws = json.loads((cfg.dir / row["discrepancy"]["path"]).read_bytes())["draws"]
+        ed = D.load_event_data(cfg.dir / "root", row["episode_id"])
+        sts = O.streams_from_event(ed, origin, origin + 180.0, origin + 86400.0, ph.rmap, ph.site_table,
+                                   ph.gauge_cols, ph.dart_noise, gauge_fits=O.stored_gauge_fits(
+                                       cfg.dir / row["gauge_noise"]["path"]))
+        for st in (s for s in sts if s.kind == "gauge"):
+            gid = st.sid.split(":", 1)[1]
+            sig = gen.gauge_signal(ph, sc, gid, st.t, origin, draws.get(gid))
+            it = O.innovation_terms(st, origin)
+            r = (it["u"] - np.sum(it["coef"] * sig[it["lags"]], axis=1)) / st.model["sigma"]
+            if r.size >= 200:
+                assert abs(np.std(r) - 1.0) < 5 / math.sqrt(2 * r.size) and np.max(np.abs(r)) < 6.5, gid
+
+
 def test_rebuild_reads_the_seed_file_and_keeps_the_inputs(toy, tmp_path, monkeypatch):
     gen, cfg = toy["gen"], toy["cfg"]
     sf = tmp_path / "seeds" / "toyb.json"
@@ -785,7 +830,7 @@ def test_rebuild_reads_the_seed_file_and_keeps_the_inputs(toy, tmp_path, monkeyp
 
     monkeypatch.setattr(gen.secrets, "randbits", no_draw)
     new = gen.rebuild_config(cfg.dir, "toyb", sf, out=str(tmp_path / "toyb"))
-    assert new.seed == seed != cfg.seed and new.gauge_noise == "model" and new.season == "toyb"
+    assert new.seed == seed != cfg.seed and new.gauge_noise == "gauss" and new.season == "toyb"
     keep = ("n", "catalogue", "store", "mode", "truth_rows", "dry_run", "dart_te", "refresh_any", "gauge_mix",
             "inputs")
     assert all(getattr(new, k) == getattr(cfg, k) for k in keep)

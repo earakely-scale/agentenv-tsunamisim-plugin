@@ -3688,12 +3688,30 @@ jobs, play). The rebuild goes on only while the running total stays below the ca
 the cap would be crossed. From the release's figures, labels alone are about 15 box-hours per 1,000 episodes,
 which already puts the full rebuild near the cap.
 
-### Pilot results (2026-12-25/26, measured)
+### Pilot results: the v08 law (2026-12-25/26, measured)
 
-**Setup.** `m2r3` episodes 0–499 were rebuilt from `m2r2`'s inputs with a fresh seed (`rebuild`,
-`V2_SKIP_ORACLE=1`: 257 s on 48 workers) and labelled on four boxes (125 episodes each, 44 workers). P1 (the
-false-signal harness on the twins) and P2 (merge, SBC, play, report) were still running when this was written; their
-results are added below when they are in.
+**Setup.** The pilot season was built under the name `m2r3`. It is now the pilot season `m2r3p` (see "Seeds are
+drawn once"); the final `m2r3` has another seed. Episodes 0–499 were rebuilt from `m2r2`'s inputs with a fresh seed
+(`rebuild`, `V2_SKIP_ORACLE=1`: 257 s on 48 workers) and labelled on four boxes (125 episodes each, 44 workers).
+
+**Summary: the v08 law passes P1–P4.**
+
+| Check | Result |
+|---|---|
+| P1, false signal (twins of episodes 0–99, 4,199 zone records, draws sim0 and sim1) | passes at every minute |
+| f(1), model twin / simulated, at 360, 720, 1,080, 1,439 min | 0.0005 / 0.0002, 0.0014 / 0.0017, 0.0010 / 0.0002, 0.0010 / 0.0014 |
+| f(2) | at most 0.0002 at every minute |
+| mean min(BF, 1e3) at 1,439 min | 0.213, simulated 0.230 |
+| P2, SBC v2-sbc-2 (500 episodes, 897,000 pairs) | passes: every decile within 0.03 (largest gap −0.021, decile 0.4–0.5) |
+| G1, ρ(R3) | 0.756 ± 0.080 |
+| G3, late p − hit, gauge zones, 0.3 m, 1,439 min | +0.083 ± 0.026 (+0.050 at 720 min, +0.061 at 1,080 min) |
+| P3, exactness | passes (below) |
+| P4, audit | passes: 0 problems in 42,855 agent-visible files, nothing visible under noise/, every stored fit equal to a refit |
+
+The false-signal rate fell from about 33 % of real records at 24 h (stage 1) to 0.1 %, the simulated level. That is
+what drawing the noise from the oracle's own model buys. G3's late p − hit at 0.3 m is positive at every late minute,
+about 3 se at 1,439 min. Labels took 469 core-hours (mean 3,376 s per episode, longest 9,429 s). The pilot used about
+17 box-hours.
 No-wave twins of episodes 0–99 were exported three ways: model noise on the zone gauges (the harness's records),
 model noise on all gauges, and real noise on all gauges (the realism reference). The zone-gauge twins are byte-identical
 to the same gauges in the all-gauge model export (4,225 of 4,225 files).
@@ -3793,6 +3811,43 @@ each) were labelled twice: once by the release code (`470f34f6`) and once by 0.8
 - Wall time is unchanged (2,731–7,114 s per episode, within ±3 % between the two codes).
 
 So the change removes the call dependence at no measurable cost to the released numbers.
+
+**Spikes at the continuation's start (measured on the same twins).** 26 of the 5,777 continued records start from
+a pre-origin sample whose innovation is beyond 5 core sd: 13 beyond 10 sd, 6 beyond 100 sd. Most are `ioc:tumc2`,
+whose record carries spikes of about 1.6 m. The v08 draw continues from the spike. Over the first 6 h such records
+held a median level offset of 0.20 m beyond 5 sd and 0.46 m beyond 100 sd. The real twins held 0.02 m, as quiet
+records do in both.
+
+### The Gaussian law (v2-gnoise-2, generator v2-season-10, oracle v2-oracle-0.8.2; chosen 2026-12-26)
+
+The maintainer chose Gaussian post-origin noise with the core sd after the pilot's realism comparison. Generator
+and oracle share it through the stored fit, as before.
+
+- **The fit is unchanged.** The model is still `oracle.fit_noise` on the 24 h before the origin, with the gauge's
+  scale mixture (gauge-mix-2): AR order, φ, the mean and σ. σ is the **core sd**: the sd of the mixture's unit
+  component in the EM fit (`realday.fit_ar_mix`), floored at 1 mm. The pre-origin spikes are taken by the wide
+  components, so they do not inflate σ.
+- **After the origin the innovations are N(0, σ²).** The stored model has no `mix`, so the oracle's innovation
+  density is the Gaussian with that σ (`gauge_mix_terms` returns nothing). The record's pre-origin mixture class is
+  kept as `pre_mix` for diagnostics only. The lattice draw is exact as before, since σ ≥ 1 mm.
+- **Spikes in the visible pre-origin record.** The file keeps every recorded sample, spikes included: they are real
+  data. The fit is robust to them. Only the continuation's start state is cleaned (rule lag-clean-1,
+  `gaugenoise.start_state`):
+  - the last 10 samples before the origin are taken in time order, with missing samples filled as before (the last
+    finite value);
+  - a sample whose innovation, computed from the cleaned samples before it, is beyond 5 core sd is a spike, and is
+    replaced by its one-step prediction;
+  - a run of 3 or more consecutive spikes is a level change and keeps its recorded values.
+
+  The cleaned values at the p samples before the origin are stored as the model's `lags`. The oracle reads them in
+  place of the file's values there (`oracle.gauge_stream`), so its first innovations are the generator's draws
+  exactly. Elsewhere the oracle reads the file.
+- **Exactness, tested.** The oracle's innovations equal the generator's drawn residuals within 1e-12 m. The lattice
+  pmf equals the Gaussian density times 1 mm up to Z, also with a spike on the last or third-last pre-origin sample.
+  The draws have sd σ and nothing beyond 6.5 σ. A toy season under the law stores no mixture and the oracle reads
+  the start state back with no difference. A stored start state that does not fit the record's grid is refused.
+- **What is lost.** The drawn noise has no spikes at all after the origin, while real records have some. The share
+  of real innovations beyond 5 and 10 core sd was 0.77 % and 0.20 % in the pilot's twins.
 
 ## Choices made where the plan left room
 

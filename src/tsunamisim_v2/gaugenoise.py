@@ -23,8 +23,17 @@ import numpy as np
 
 from . import oracle as O
 
-VERSION = "v2-gnoise-1"
+VERSION = "v2-gnoise-2"
 DELTA_M = 1e-3                                    # the gauge files' rounding (eventdir._r3): 1 mm
+# the post-origin laws (docs/v2/oracle.md, "The Gaussian law"): "model" draws the oracle's fit as it stands (v2-oracle-0.8's
+# AR with the scale-mixture innovations, from the real pre-origin samples; the v08-law pilot); "gauss" draws the same
+# AR with Gaussian innovations of the fit's core sd, from a start state whose pre-origin spikes are removed
+LAWS = ("model", "gauss")
+GAUSS_LAW = "gauss-core-1"
+LAG_RULE = "lag-clean-1"
+LAG_CLEAN_Z = 5.0                                 # a pre-origin innovation beyond this many core sd is a spike
+LAG_CLEAN_W = 10                                  # the samples before the origin examined for spikes
+LAG_CLEAN_RUN = 3                                 # this many consecutive spikes are a level change: kept as recorded
 MIN_FIT_FINITE = 5 * O.AR_ORDER + 5               # the oracle's own condition for a usable fit window (gauge_stream)
 _INV_SQRT2PI = 1.0 / math.sqrt(2.0 * math.pi)
 _SQRT2 = math.sqrt(2.0)
@@ -113,15 +122,90 @@ def fit_window(t: np.ndarray, origin: float) -> np.ndarray:
     return (t >= origin - O.GAUGE_FIT_S) & (t < origin)
 
 
-def fit_model(t: np.ndarray, e: np.ndarray, origin: float, gauge_id: str, gmix: dict | None) -> dict | None:
+def fit_model(t: np.ndarray, e: np.ndarray, origin: float, gauge_id: str, gmix: dict | None,
+              law: str = "model") -> dict | None:
     """The oracle's noise model of a gauge record (residual e = R3(raw) - R3(tide_agent) as the file holds it):
     ``oracle.fit_noise`` on the fit window with the gauge's mixture (``oracle.gauge_mix_of``; Gaussian AR without
-    one); None where the window has fewer than MIN_FIT_FINITE finite residuals (the oracle leaves the gauge out)."""
+    one); None where the window has fewer than MIN_FIT_FINITE finite residuals (the oracle leaves the gauge out).
+    ``law`` "gauss": that fit made Gaussian (``gauss_model``)."""
+    if law not in LAWS:
+        raise ValueError(f"unknown post-origin law {law!r}")
     fit = fit_window(t, origin)
     x = np.asarray(e, np.float64)[fit]
     if np.isfinite(x).sum() < MIN_FIT_FINITE:
         return None
-    return O.fit_noise(x, "gauge", O.gauge_mix_of(gmix, gauge_id))
+    m = O.fit_noise(x, "gauge", O.gauge_mix_of(gmix, gauge_id))
+    return gauss_model(m, t, e, origin) if law == "gauss" else m
+
+
+def _filled_deviation(e: np.ndarray, k0: int, mean: float) -> np.ndarray:
+    """y = e - mean over the samples before the origin, a missing one taking the last finite value before it (the
+    mean before the first): the recursion's lags, as ``continue_record`` has always filled them."""
+    y = np.asarray(e[:k0], np.float64) - mean
+    last = 0.0
+    for k in range(k0):
+        if math.isfinite(y[k]):
+            last = y[k]
+        else:
+            y[k] = last
+    return y
+
+
+def start_state(y: np.ndarray, phi, sigma: float) -> tuple[np.ndarray, int]:
+    """The continuation's start state (rule lag-clean-1): y [k0] the filled pre-origin deviations. Each of the last
+    LAG_CLEAN_W samples, in time order, whose innovation (from the samples before it, as cleaned) is beyond
+    LAG_CLEAN_Z core sd is replaced by its one-step prediction: a spike. A run of LAG_CLEAN_RUN or more consecutive
+    spikes is a level change and keeps its recorded values (the pass is made again with that run left as it is).
+    Returns the cleaned copy and the number of samples replaced. The file keeps every recorded sample."""
+    phi = [float(v) for v in phi]
+    p = len(phi)
+    raw = np.asarray(y, np.float64)
+    k0 = raw.size
+    lo = max(p, k0 - LAG_CLEAN_W)
+    keep: set[int] = set()
+    while True:
+        out = raw.copy()
+        spikes = []
+        for k in range(lo, k0):
+            pred = 0.0
+            for q in range(p):
+                pred += phi[q] * out[k - 1 - q]
+            if k not in keep and abs(raw[k] - pred) > LAG_CLEAN_Z * sigma:
+                out[k] = pred
+                spikes.append(k)
+        runs, cur = [], []
+        for k in spikes:
+            if cur and k != cur[-1] + 1:
+                runs.append(cur)
+                cur = []
+            cur.append(k)
+        if cur:
+            runs.append(cur)
+        long = [k for r in runs if len(r) >= LAG_CLEAN_RUN for k in r]
+        if not long:
+            return out, len(spikes)
+        keep.update(long)
+
+
+def gauss_model(m: dict, t: np.ndarray, e: np.ndarray, origin: float) -> dict:
+    """The Gaussian law of a fit (docs/v2/oracle.md, "The Gaussian law"): the same AR order, phi, mean and sigma --
+    sigma the core sd of the scale-mixture fit (``realday.fit_ar_mix``: the sd of the unit component, the pre-origin
+    spikes taken by the wide ones), floored at 1 mm -- with Gaussian innovations of sd sigma after the origin (no
+    "mix": the oracle's innovation law is then N(0, sigma^2)); the record's pre-origin class kept as "pre_mix"; and
+    "lags": the residual values the recursion starts from at the p samples before the origin (``start_state``),
+    which the oracle reads in place of the file's values there."""
+    out = {k: v for k, v in m.items() if k != "mix"}
+    mx = m.get("mix")
+    if mx is not None:
+        out["pre_mix"] = {"class": mx["class"], "f5": mx["f5"]}
+    out["law"] = GAUSS_LAW
+    t = np.asarray(t, np.float64)
+    k0 = int(np.searchsorted(t, origin))
+    p = int(m["p"])
+    mean = float(m["mean"])
+    y, n = start_state(_filled_deviation(np.asarray(e, np.float64), k0, mean), m["phi"], float(m["sigma"]))
+    out["lags"] = {"rule": LAG_RULE, "e": [float(y[k0 - p + q] + mean) for q in range(p)], "n_cleaned": int(n)}
+    return out
 
 
 def _components(model: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -187,6 +271,12 @@ def continue_record(t: np.ndarray, e: np.ndarray, tide3: np.ndarray, origin: flo
             last = y[k]
         else:
             y[k] = last
+    lg = model.get("lags")
+    if lg is not None:                                  # the Gaussian law's start state (the oracle reads the same)
+        if len(lg["e"]) != p or k0 < p:
+            raise ValueError("the stored start state does not fit the record")
+        for q in range(p):
+            y[k0 - p + q] = float(lg["e"][q]) - mean
     e_out = np.asarray(e, np.float64).copy()
     raw = np.full(n, np.nan)
     minute = np.rint((t[k0:] - origin) / 60.0)

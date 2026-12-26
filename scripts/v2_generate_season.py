@@ -13,9 +13,12 @@ Stages:
              model on (the default) the oracle needs a zone-int catalogue (catalogue --zone-int, meta "zone_int");
              generate refuses any other catalogue before the first episode (``check_oracle_inputs``), and one built
              on another store.
-  rebuild    generate a new season with a released season's inputs, a fresh private seed and (by default)
-             gauge_noise "model": the gauge records from the origin on are draws of the oracle's own noise model plus
-             the wave (v2-season-9; docs/v2/oracle.md, "Option A").
+  seed       draw a rebuilt season's private seed once, into its seed file (or adopt a pilot's)
+  rebuild    generate a new season with a released season's inputs, the seed in its seed file and (by default)
+             gauge_noise "gauss": the gauge records from the origin on are draws of the oracle's own noise model,
+             Gaussian with the fit's core sd, plus the wave (v2-season-10; docs/v2/oracle.md, "Option A" and "The
+             Gaussian law"; "model", v2-season-9's law, draws the fit's scale mixture)
+  eqlist     the earthquakes of a rebuilt season's first episodes, without the seed; eqcheck a built season against it
   nowave     no-wave twins of generated episodes (the gauge false-signal test's records).
   merge      <season>/root/events.json, zones.json, gauges_extra.json and <season>/manifest.json from the rows.
 
@@ -24,7 +27,8 @@ A season directory (default runs/v2/seasons/<season>/, git-ignored):
   root/          the data root an agent plays (V1 layout; tsunamisim_v2.eventdir)
   oracle/        <episode_id>.npz: the oracle's tables (tsunamisim_v2.oracle.write_result)
   manifest.d/    <episode_id>.json: scenario, real day, seeds, hashes of every file (never agent-visible)
-  noise/         <episode_id>.json (gauge_noise "model"): each gauge's noise model, which the oracle reads (hidden)
+  noise/         <episode_id>.json (gauge_noise "model" or "gauss"): each gauge's noise model, which the oracle reads
+                 (hidden)
   timing/        per-episode wall times (not part of the manifest, so re-runs stay byte-identical)
   season.json    the season's inputs and their hashes
 
@@ -80,7 +84,7 @@ from tsunamisim_v2 import zonedisc as ZD
 from tsunamisim_v2 import zoneint as ZI
 
 SEASONS = ROOT / "runs" / "v2" / "seasons"
-GENERATOR_VERSION = "v2-season-9"
+GENERATOR_VERSION = "v2-season-10"
 # v2-season-8 (red team round 3): discrepancy v2-disc-3 at DARTs (the base series smoothed after the first wave, a
 # late mean amplitude and a smooth Matern-3/2 residual; the maintainer's choice, 2026-12-22, docs/v2/oracle.md,
 # "v2-disc-3"); gauges keep v2-disc-2's class
@@ -244,9 +248,11 @@ class SeasonConfig:
     #                                     Gaussian, 0.8-no-mix). Off is left out, so a season begun without it resumes
     #                                     without it
     gauge_noise: str = "real"           # the gauge records from the origin on: "real" (the real day's record plus the
-    #                                     wave; left out of season.json) or "model" (v2-season-9, docs/v2/oracle.md
-    #                                     "Option A": draws of the oracle's own noise model plus the wave,
-    #                                     gaugenoise.py; the fits kept in <season>/noise/, which the oracle reads)
+    #                                     wave; left out of season.json), "model" (v2-season-9, docs/v2/oracle.md
+    #                                     "Option A": draws of the oracle's own noise model plus the wave) or "gauss"
+    #                                     (v2-season-10: the same fit with Gaussian core-sd innovations, "The Gaussian
+    #                                     law"); both gaugenoise.py, the fits kept in <season>/noise/, which the
+    #                                     oracle reads
     out: str = ""                       # season dir (default runs/v2/seasons/<season>)
     inputs: dict = field(default_factory=lambda: {k: str(v) for k, v in DEFAULT_INPUTS.items()})
 
@@ -309,11 +315,11 @@ class Physics:
         self.zs = None
         self.zi = self.cat.meta.get("zone_int")
         self.zprior = None
-        if cfg.gauge_noise not in ("real", "model"):
-            raise SystemExit(f"gauge_noise is real or model, not {cfg.gauge_noise!r}")
+        if cfg.gauge_noise not in ("real", *GN.LAWS):
+            raise SystemExit(f"gauge_noise is real, model or gauss, not {cfg.gauge_noise!r}")
         # the gauge noise model the season's oracle reads (gauge_noise "model" draws from it): the zone-int oracle
         # with the mixture reads oracle.gauge_mix_params(); the others a Gaussian AR
-        self.gmix = O.gauge_mix_params() if cfg.gauge_noise == "model" and self.zi and cfg.gauge_mix else None
+        self.gmix = O.gauge_mix_params() if cfg.gauge_noise in GN.LAWS and self.zi and cfg.gauge_mix else None
         if self.zi:
             # v2-oracle-0.4: the rows carry no zone residual; the world draws it per episode and the oracle integrates
             # it, with the catalogue's packed prior draws (zoneint.build_prior), which must use the season's model
@@ -708,11 +714,11 @@ def gauge_record(cfg: SeasonConfig, ph: Physics, rec: dict, gid: str, index: int
     raw0 = np.asarray(rec["raw"], np.float64)
     q = R.native_quantum(E._r3(raw0[t < origin]))
     rawd = raw0 + R.dither(q, len(raw0), seed_of("dither", cfg.season, cfg.seed, index, gid))
-    if cfg.gauge_noise != "model":
+    if cfg.gauge_noise not in GN.LAWS:
         return E.gauge_doc(rec, rawd + sig), None
     tide3 = np.asarray(E._r3(rec["tide_agent"]), np.float64)
     e = np.asarray(E._r3(rawd), np.float64) - tide3           # the residual as the oracle reads it from the file
-    model = GN.fit_model(t, e, origin, gid, ph.gmix)
+    model = GN.fit_model(t, e, origin, gid, ph.gmix, cfg.gauge_noise)
     if model is None:
         return E.gauge_doc(rec, rawd + sig), {"status": "real", "reason": "fit_window",
                                               "n_fit_finite": int(np.isfinite(e[GN.fit_window(t, origin)]).sum())}
@@ -767,7 +773,7 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
                            "dart_level_step_v4": []}
     despiked: dict[str, int] = {}
     spike_steps = {"before": [], "after": []}
-    noise: dict[str, dict] = {}             # gauge id -> its hidden noise entry (gauge_noise "model")
+    noise: dict[str, dict] = {}             # gauge id -> its hidden noise entry (gauge_noise "model" or "gauss")
     for gid in sorted({g for g in ph.cat.gauge_ids if g}):
         if gid not in ph.rmap["gauge"]:
             dropped["gauge_no_receiver"].append(gid)
@@ -863,7 +869,7 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
         disc_row = {"version": ph.disc["version"], "path": f"disc/{eid}.json", "sha256": sha256_bytes(blob),
                     "tau": {k: v["tau"] for k, v in sorted(draws.items())}}
     noise_row = None
-    if cfg.gauge_noise == "model":
+    if cfg.gauge_noise in GN.LAWS:
         blob = noise_blob(ph, eid, noise)
         ndir = cfg.dir / "noise"
         ndir.mkdir(parents=True, exist_ok=True)
@@ -891,7 +897,7 @@ def oracle_tables(cfg: SeasonConfig, ph: Physics, ed, eid: str, index: int, orig
     The generator calls it as each episode is built; ``label`` calls it later on an episode built with
     V2_SKIP_ORACLE=1. The zone-int oracle's conditional draws are seeded by the episode, so both give the same
     tables. With gauge_noise "model" the oracle reads the gauge noise models the generator stored (noise/)."""
-    fits = O.stored_gauge_fits(cfg.dir / "noise" / f"{eid}.json") if cfg.gauge_noise == "model" else None
+    fits = O.stored_gauge_fits(cfg.dir / "noise" / f"{eid}.json") if cfg.gauge_noise in GN.LAWS else None
     if ph.zi:
         res = oracle_int(ph, ed, [ph.cat.n], index, cfg, gauge_fits=fits)[ph.cat.n]
     else:
@@ -1160,7 +1166,7 @@ def read_seed_file(path: Path, season: str) -> int:
 
 
 def rebuild_config(src_dir: Path, season: str, seed_file: Path, out: str = "",
-                   gauge_noise: str = "model") -> SeasonConfig:
+                   gauge_noise: str = "gauss") -> SeasonConfig:
     """A new season with a released season's inputs (catalogue, store, stations, prior, oracle settings, episode
     count; its season.json) under a new name, with ``gauge_noise`` and the season's seed from its seed file
     (docs/v2/oracle.md, "Option A": the released seasons publish their truths, and a season's seed fixes each
@@ -1283,7 +1289,7 @@ def nowave_export(season_dir: Path, indices: list[int], dest: Path, gauge_noise:
                 noise[gid] = nrec
         E._write(out / "meta.json", E.dumps({"index": i, "gauge_noise": cfg.gauge_noise, "files": files}, indent=1))
         E._write(out / "event_row.json", E.dumps(row["event_row"], indent=1))
-        if cfg.gauge_noise == "model":
+        if cfg.gauge_noise in GN.LAWS:
             E._write(out / "noise.json", noise_blob(ph, eid, noise))
     return n_files
 
@@ -1593,7 +1599,8 @@ def main() -> int:
     rb.add_argument("--season", required=True)
     rb.add_argument("--seed-file", required=True, help="the season's seed file (``seed``); a seed is never drawn here")
     rb.add_argument("--out", default="")
-    rb.add_argument("--gauge-noise", default="model", choices=["real", "model"])
+    rb.add_argument("--gauge-noise", default="gauss", choices=["real", "model", "gauss"],
+                    help="gauss (v2-season-10, the default: Gaussian core-sd draws), model (the v08 law) or real")
     rb.add_argument("--start", type=int, default=0)
     rb.add_argument("--stop", type=int, default=None)
     rb.add_argument("--workers", type=int, default=1)
@@ -1603,7 +1610,7 @@ def main() -> int:
     nw.add_argument("--out", default="")
     nw.add_argument("--dest", required=True)
     nw.add_argument("--indices", required=True, help="a file of episode indices (whitespace-separated) or a-b")
-    nw.add_argument("--gauge-noise", default=None, choices=["real", "model"],
+    nw.add_argument("--gauge-noise", default=None, choices=["real", "model", "gauss"],
                     help="the season's own mode by default")
     nw.add_argument("--all-gauges", action="store_true", help="every gauge, not only the zone gauges")
     m = sub.add_parser("merge")
