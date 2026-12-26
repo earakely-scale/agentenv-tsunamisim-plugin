@@ -1958,6 +1958,10 @@ class ZoneEngine:
 
 STAGES_MIN = O.STAGES_MIN    # stage ends (min after the origin; run 2's), then the horizon
 PRUNE_NATS = 50.0
+# With the seismic desk (V3, ``seis``): the tables start at minute 2 and the stages end early too, where the seismic
+# records settle the source (the likelihood bench's stage ends, then V2's)
+SEIS_T_START_S = 120.0
+SEIS_STAGES_MIN = (2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30, 45, 60, 90, 120, 240, 480, 960)
 SCREEN_MIN_ROWS = 2000        # the screening of a stage's rows (run_episode) applies above this many rows
 SCREEN_MARGIN = 30.0          # nats beyond prune_nats
 TOP_EXACT = 32                # rows per oracle made exact first (the best of them sets the screening's reference)
@@ -2008,7 +2012,7 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
                 seed: int = 0, log=None, dart_te: bool | None = None,
                 refresh_any: bool | None = None,
                 gauge_mix: bool | None = None,
-                gauge_fits: dict | None = None) -> tuple[dict[int, O.OracleResult], list[dict]]:
+                gauge_fits: dict | None = None, seis=None) -> tuple[dict[int, O.OracleResult], list[dict]]:
     """The integrated oracles of one episode over the first N rows of a zone-int catalogue (``cat.meta["zone_int"]``)
     for every N in ``sizes``, from one staged pass (``oracle.run_episode_nested``'s pruning: a row leaves an oracle
     at a stage's end once its log posterior is ``prune_nats`` below that oracle's best). ``seed``: the episode's
@@ -2018,7 +2022,12 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
     REFRESH_ANY. ``gauge_mix``: the gauge innovations a Gaussian scale mixture (v2-oracle-0.8, with the refreshes;
     ``oracle.gauge_mix_params``); None: GAUGE_MIX. ``gauge_fits``: the gauge noise models stored with the episode
     (``oracle.stored_gauge_fits``; v2-oracle-0.8.1): used in place of the refits, which are recorded beside them as a
-    diagnostic (meta ``gauge_fits``). Returns ({N: OracleResult}, a log per stage)."""
+    diagnostic (meta ``gauge_fits``). ``seis``: the seismic desk's term (V3; ``tsunamisim_v3.seismic.lik.SeismicTerm``
+    over the catalogue's rows, ``world.term``): its log likelihood of everything released by each minute joins the
+    magnitude stream's at every stage, so the pruning and the exact refinement both include it; once every oracle
+    holds one row it moves no weight and is not computed. The caller starts the grid and the stages early with it
+    (``SEIS_T_START_S``, ``SEIS_STAGES_MIN``). None: V2's oracle, unchanged. Returns ({N: OracleResult}, a log per
+    stage)."""
     from . import prior
 
     t_wall = time.perf_counter()
@@ -2037,6 +2046,8 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
     any_on = REFRESH_ANY if refresh_any is None else bool(refresh_any)
     mix_on = GAUGE_MIX if gauge_mix is None else bool(gauge_mix)
     version = oracle_version(te_on, any_on, mix_on)
+    if seis is not None:
+        version = f"{version}+{seis.version}"
     dart_te = O.te_params() if te_on else None
     gmix = O.gauge_mix_params() if mix_on else None
     streams = O.streams_from_event(ed, origin, t_start, horizon, rmap, site_table, {}, dart_noise, dart_te, gmix,
@@ -2072,8 +2083,13 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
         times = grid[:cb]
         sub = cat if U.size == cat.n else cat.subset(U)
         L_cc = O.comcat_loglik(vis, sub, ms_params, origin, times, layer=layer)[:, c0:cb].copy()
-        L = L_cc.copy()
         t_cc = time.perf_counter() - t0
+        t_sz = None
+        if seis is not None and U.size > 1:
+            ts_ = time.perf_counter()
+            L_cc += seis.loglik(U, times - origin, c0)
+            t_sz = time.perf_counter() - ts_
+        L = L_cc.copy()
         snaps: dict[int, dict] = {}
         snapf: dict = {}
         sinfo = []
@@ -2214,6 +2230,9 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
                                                                   "widened", "narrowed", "tail_over", "quad_over",
                                                                   "levels", "screened", "state_kept", "s")}
                             for q in sinfo if q.get("n_active")]}
+        if seis is not None:
+            rec["seismic"] = None if t_sz is None else {"s": round(t_sz, 3), **{
+                k: seis.stats.get(k) for k in ("stations_with_signal", "filter", "synth", "bc", "logz")}}
         stage_log.append(rec)
         if log is not None:
             log(f"stage to {rec['t_end_min']:.0f} min: rows {rec['rows']}, kept {rec['kept']}, comcat "
@@ -2244,6 +2263,9 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
                 "seconds": round(time.perf_counter() - t_wall, 2)}
         if n < cat.n:
             meta["catalogue_rows"] = f"first {n} of {cat.n}"
+        if seis is not None:
+            meta["seismic"] = {"version": seis.version, "channels": len(seis.channels),
+                               "stations": len({ch.sid for ch in seis.channels}), "t_start_s": float(t_start - origin)}
         out[n] = O.OracleResult(tables=tb, t_grid=grid, origin=origin, horizon=horizon, zone_ids=list(cat.zone_ids),
                                 meta=meta)
     return out, stage_log

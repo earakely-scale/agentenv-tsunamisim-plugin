@@ -4526,7 +4526,7 @@ references on the same episodes.
   - every date moved by whole days into 2027-2028 (`offset_days` from the episode id, in the log's
     `harness.present`, never shown);
   - the first page as the centre's automatic seismic alarm (an origin time, no location);
-  - origin times off the whole minute, for display only: the alarm's origin 3-57 s after the internal one
+  - origin times off the whole minute, for display only: the alarm's origin 0-59 whole seconds after the internal one (3-57 before `v2-present-4`)
     (`origin_offset_s`). Each origin solution shows that plus its own jitter (1-10 s for early or unreviewed
     solutions, 0.1-2 s for later reviewed ones; `solution_jitter_s`). Since v2-present-3, a moment tensor shows the
     generator's centroid time moved by `origin_offset_s`, and a finite fault shows its NEIC origin's displayed time.

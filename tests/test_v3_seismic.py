@@ -1,6 +1,7 @@
 """V3 seismic desk: the store, the generator's synthesis, the noise model and the oracle's seismic likelihood
 (docs/v3/seismic_likelihood.md). Small synthetic stores and catalogues; the likelihood is checked against a dense
-brute force that shares no code with it (dense Gaussian conditionals, numerical amplitude integral)."""
+brute force that shares no code with it (dense Gaussian conditionals, numerical amplitude integral). The instrument
+responses (phase 5) are checked against their analog definition and in the time domain."""
 
 from __future__ import annotations
 
@@ -11,6 +12,7 @@ import numpy as np
 import pytest
 from scipy import integrate, linalg, signal, stats
 
+from tsunamisim_v3.seismic import instrument as I
 from tsunamisim_v3.seismic import lik as LK
 from tsunamisim_v3.seismic import noise as N
 from tsunamisim_v3.seismic import store as S
@@ -451,17 +453,19 @@ def brute_loglik(stores, rows, channels, merr, times, scale=1.0, shift_s=0):
         by_sid.setdefault((ch.sid, ch.store), []).append(ch)
     fac = {}
     for ch in channels:
-        k0 = ch.k0
-        y_post = ch.y[k0:]
+        kn = ch.k_noise                       # the switch (2a B): the model's samples given the real ones before it
+        y_post = ch.y[kn:]
         present = np.isfinite(y_post)
-        mean, cov = dense_conditional(ch.model, ch.y[:k0], present)
+        mean, cov = dense_conditional(ch.model, ch.y[:kn], present)
         for j, t in enumerate(times):
-            idx = np.flatnonzero(present & (ch.release[k0:] <= t))
+            idx = np.flatnonzero(present & (ch.release[kn:] <= t))
             if idx.size:
                 Lc = np.linalg.cholesky(cov[np.ix_(idx, idx)])
                 fac[id(ch), j] = (idx, Lc, linalg.solve_triangular(Lc, y_post[idx] - mean[idx], lower=True))
     for i, (units, slip, on, rise) in enumerate(rows):
-        xs = {k: Y.row_synthetic(RR, units, slip, on, rise) for k, RR in Rs.items()}
+        # each row's synthetic to where it is exactly zero (its units' responses, zero after R.hi, delayed by their
+        # onsets), so records past the responses (2b A) read it as the oracle and the generator do
+        xs = {k: Y.row_synthetic(RR, units, slip, on, rise, k_range=(0, RR.hi + 200)) for k, RR in Rs.items()}
         for j in range(len(times)):
             tot = 0.0
             for (_, band), chs in by_sid.items():
@@ -475,7 +479,7 @@ def brute_loglik(stores, rows, channels, merr, times, scale=1.0, shift_s=0):
                         idx, Lc, a = fac[id(ch), j]
                         x = scale * xs[ch.store][ch.s, ch.c]
                         q = round((tau + shift_s) / ch.dt)
-                        k = np.arange(ch.y.size - ch.k0) - q
+                        k = np.arange(ch.y.size - ch.k_noise) - (ch.k0 - ch.k_noise) - q
                         ok = (k >= 0) & (k < x.size)
                         sg = np.zeros(k.size)
                         sg[ok] = x[k[ok]]
@@ -777,12 +781,12 @@ def test_event_error_draws_and_grids():
 
 
 def test_window_leaves_room_for_the_timing_errors():
-    """C2 C: lead 10 s, taper 5 s; on store v1.1's first-P table the window starts late enough after the origin
+    """C9 B: lead 2 s, taper 2 s; on store v1.1's first-P table the window starts late enough after the origin
     for the station and event shifts together (the signal must be zero for that long after the origin)."""
     import json
     from pathlib import Path
     w = S.PWindow(tp_s=np.zeros((1, 1)))
-    assert (w.pre_s, w.taper_s) == (10.0, 5.0)
+    assert (w.pre_s, w.taper_s) == (2.0, 2.0)
     pt = json.loads((Path(__file__).resolve().parents[1] / "data/v3/seismic/wstore_v1_1_ptimes.json").read_text())
     start = float(np.min(pt["tp_s"])) - w.pre_s
     assert start >= LK.W_BAND_ERROR.tau_max_s + LK.EVENT_ERROR_C5.max_shift_s() + 10
@@ -972,8 +976,324 @@ def test_v3_config(tmp_path):
     _, t0s = write_pstore(tmp_path, [4.0, 5.0, 6.0], [np.round(np.arange(5.0, 5.35, 0.1), 6)], 300, 0.2, 5)
     gp = CF.p_store(tmp_path)
     np.testing.assert_allclose(gp.window.tp_s, t0s + 60.07, atol=1e-9)
-    assert (gp.window.pre_s, gp.window.taper_s, gp.window.base_s) == (10.0, 5.0, 20.0)
+    assert (gp.window.pre_s, gp.window.taper_s, gp.window.base_s) == (2.0, 2.0, 20.0)
     assert CF.W_LOWPASS_HZ == 0.01 and CF.EVENT_ERROR is LK.EVENT_ERROR_C5
     me = CF.model_error()
     assert me["lh"] is LK.W_BAND_ERROR and (("pw" in me) == (CF.P_BAND_ERROR is not None))
     assert CF.describe()["version"] == CF.CONFIG_VERSION
+
+
+# ============================================================================ phase 5: instrument responses
+
+# An STS-2-like first stage (velocity input, rad/s), as a book epoch states it.
+STS2 = {"poles": [[-0.037004, 0.037016], [-0.037004, -0.037016], [-251.33, 0.0], [-131.04, -467.29],
+                  [-131.04, 467.29]], "zeros": [[0.0, 0.0], [0.0, 0.0]], "sensitivity": 6.0e9, "sensitivity_freq": 0.02,
+        "input_units": "M/S", "transfer": "LAPLACE (RADIANS/SECOND)", "dip": -90.0}
+
+
+def _resp(**kw):
+    return I.Response.from_epoch({**STS2, **kw})
+
+
+def test_instrument_gain_units_and_polarity():
+    """The analog response is counts per m of displacement: its modulus over (2 pi f)^n at the sensitivity frequency
+    is the sensitivity (n = 1 for velocity input, 2 for acceleration); dip +90 flips the sign."""
+    r = _resp()
+    f = STS2["sensitivity_freq"]
+    h = I.analog_response(r, 1.0, [f])[0]
+    assert abs(abs(h) / (2 * math.pi * f) - 6.0e9) <= 1e-6
+    acc = _resp(input_units="m/s**2", zeros=[[0.0, 0.0]], sensitivity=1.2e6, sensitivity_freq=1.0)
+    ha = I.analog_response(acc, 5.0, [1.0])[0]
+    assert abs(abs(ha) / (2 * math.pi) ** 2 - 1.2e6) <= 1e-6
+    hd = I.analog_response(_resp(dip=90.0), 1.0, [0.01, 0.05])
+    np.testing.assert_allclose(hd, -I.analog_response(r, 1.0, [0.01, 0.05]), rtol=1e-14)
+    with pytest.raises(ValueError):
+        _resp(input_units="COUNTS")
+    with pytest.raises(ValueError):
+        _resp(dip=0.0)
+
+
+def test_instrument_hertz_roots_equal_radian_roots():
+    """The same response stated in Hz (LAPLACE (HERTZ)) gives the same analog and digital filter."""
+    hz = _resp(transfer="LAPLACE (HERTZ)", poles=[[a / (2 * math.pi), b / (2 * math.pi)] for a, b in STS2["poles"]])
+    z0, p0, k0 = I.analog_zpk(_resp(), 1.0)
+    z1, p1, k1 = I.analog_zpk(hz, 1.0)
+    np.testing.assert_allclose(p1, p0, rtol=1e-12)
+    np.testing.assert_allclose(z1, z0, atol=0)
+    assert abs(k1 / k0 - 1.0) <= 1e-12
+    np.testing.assert_allclose(I.digital_sos(hz, 5.0), I.digital_sos(_resp(), 5.0), rtol=1e-9, atol=1e-12)
+
+
+def test_instrument_digital_is_the_warped_analog():
+    """The digital filter's response at f is the analog response at (fs / pi) tan(pi f / fs) (the bilinear
+    transform), so it equals the analog to 1e-3 at 10 mHz and 1 sample/s (near the corner); flat-velocity sensors read 15.6 % strong
+    at 1 Hz and 5 samples/s (the warp of the displacement-to-velocity factor)."""
+    r = _resp()
+    for fs, f in ((1.0, np.array([0.001, 0.003, 0.01, 0.05])), (5.0, np.array([0.01, 0.1, 0.5, 1.0]))):
+        sos = I.digital_sos(r, fs)
+        fa = fs / math.pi * np.tan(math.pi * f / fs)
+        np.testing.assert_allclose(I.digital_response(sos, fs, f), I.analog_response(r, fs, fa), rtol=1e-8)
+    sos1 = I.digital_sos(r, 1.0)
+    assert np.max(np.abs(I.digital_response(sos1, 1.0, [0.01]) / I.analog_response(r, 1.0, [0.01]) - 1)) < 1e-3
+    g = abs(I.digital_response(I.digital_sos(r, 5.0), 5.0, [1.0])[0] / I.analog_response(r, 5.0, [1.0])[0])
+    assert abs(g - 1.156) < 0.01
+
+
+def test_instrument_filter_in_the_time_domain():
+    """Brute force: a long sinusoid through the filter comes out, once the start-up has died away, with the
+    digital response's amplitude and phase (least squares on the last 2,000 samples)."""
+    r = _resp()
+    for fs, f in ((1.0, 0.004), (5.0, 0.7)):
+        sos = I.digital_sos(r, fs)
+        t = np.arange(40000) / fs
+        y = I.apply(sos, np.sin(2 * math.pi * f * t))
+        tt = t[-2000:]
+        X = np.stack([np.sin(2 * math.pi * f * tt), np.cos(2 * math.pi * f * tt)], axis=1)
+        a, b = np.linalg.lstsq(X, y[-2000:], rcond=None)[0]
+        h = I.digital_response(sos, fs, [f])[0]
+        assert abs(complex(a, b) / h - 1.0) < 1e-6
+
+
+def test_instrument_causal_shift_invariant_and_linear():
+    """Zero before the first non-zero input stays exactly zero; a shift of the input shifts the output bit for bit;
+    the filter is linear."""
+    sos = I.digital_sos(_resp(), 1.0)
+    rng = np.random.default_rng(3)
+    x = np.zeros(3000)
+    x[700:] = rng.standard_normal(2300)
+    y = I.apply(sos, x)
+    assert np.all(y[:700] == 0.0) and np.any(y[700:] != 0.0)
+    ys = I.apply(sos, Y.shift_samples(x, 37))
+    assert np.array_equal(ys, Y.shift_samples(y, 37))
+    x2 = rng.standard_normal(3000)
+    np.testing.assert_allclose(I.apply(sos, 2.5 * x - 0.5 * x2), 2.5 * y - 0.5 * I.apply(sos, x2), rtol=1e-9,
+                               atol=1e-9 * np.abs(y).max())
+    X = np.stack([x, x2])
+    np.testing.assert_array_equal(I.apply(sos, X, axis=-1)[0], y)
+
+
+def test_instrument_improper_first_stage():
+    """A first stage with more zeros than poles (after the displacement zero) gets poles far above the band: the
+    filter exists and its response in the band is the stated one (modulus to 1e-4, phase to 0.02 rad)."""
+    zs = [[0.0, 0.0], [0.0, 0.0], [-400.0, 0.0], [-600.0, 0.0], [-800.0, 0.0]]
+    pl = [STS2["poles"][i] for i in (0, 1, 3, 4)]
+    r = _resp(zeros=zs, poles=pl)
+    z, p, _ = I.analog_zpk(r, 5.0)
+    assert z.size == p.size == 6 and np.allclose(p[4:], -2 * math.pi * I.AUX_POLE_X * 5.0)
+    sos = I.digital_sos(r, 5.0)
+    assert np.all(np.isfinite(sos))
+    f = np.array([0.02, 0.1, 0.3])
+    s = 1j * 2 * math.pi * f[:, None]
+    zz = np.array([complex(a, b) for a, b in zs] + [0j])
+    pp = np.array([complex(a, b) for a, b in pl])
+    stated = np.prod(s - zz, axis=1) / np.prod(s - pp, axis=1)
+    ratio = I.analog_response(r, 5.0, f) / stated
+    assert np.max(np.abs(np.abs(ratio / ratio[0]) - 1.0)) < 1e-4       # modulus
+    assert np.max(np.abs(ratio / ratio[0] - 1.0)) < 2e-2                # and phase (11 mrad, 6 ms, at 0.3 Hz)
+
+
+def test_instrument_key_and_epochs():
+    """The key is a fixed function of the response and the rate (not of the epoch's other fields or key order);
+    the epoch lookup takes the epoch open at the time."""
+    k = I.key(_resp(), 1.0)
+    assert I.key(I.Response.from_epoch(dict(reversed(list({**STS2, "sta": "X"}.items())))), 1.0) == k
+    assert I.key(_resp(), 5.0) != k and I.key(_resp(sensitivity=6.0e9 + 1.0), 1.0) != k
+    assert I.key(_resp(input_units="m/s"), 1.0) == k and I.key(_resp(dip=90.0), 1.0) != k
+    assert I.Response.from_json({"fs": 1.0, **_resp().to_json()}) == _resp()
+    eps = [{**STS2, "net": "IU", "sta": "ABC", "loc": "00", "cha": "LHZ", "start": 0.0, "end": 100.0},
+           {**STS2, "net": "IU", "sta": "ABC", "loc": "00", "cha": "LHZ", "start": 100.0, "end": None,
+            "sensitivity": 7.0e9}]
+    idx = I.book_index(eps)
+    assert I.channel_epoch(idx, "IU.ABC", "00", "LHZ", 50.0)["sensitivity"] == 6.0e9
+    assert I.channel_epoch(idx, "IU.ABC", "00", "LHZ", 100.0)["sensitivity"] == 7.0e9
+    with pytest.raises(KeyError):
+        I.channel_epoch(idx, "IU.ABC", "10", "LHZ", 50.0)
+
+
+def test_instrument_filtered_responses_give_the_filtered_synthetic(stores):
+    """Each unit source's response filtered once gives every row's synthetic filtered (the synthesis's shifts, sums
+    and rise-time filter commute with the instrument), zero before the first sample."""
+    import dataclasses
+    lh = stores[0]
+    R0 = Y.build_responses(lh, BASIS, STATIONS, 4e10, geom=geom)
+    sos = I.digital_sos(_resp(), 1.0 / lh.dt)
+    R1 = dataclasses.replace(R0, data=[I.apply(sos, d).astype(np.float32) for d in R0.data])
+    for units, slip, on, rise in catalogue()[2]:
+        x0 = Y.row_synthetic(R0, units, slip, on, rise)
+        x1 = Y.row_synthetic(R1, units, slip, on, rise)
+        want = I.apply(sos, x0)
+        assert np.abs(x1 - want).max() <= 1e-5 * np.abs(want).max()
+        assert np.all(x1[..., :int(R1.lo.min())] == 0.0)
+
+
+# ============================================================================ the switch and the continuous P band
+
+
+def tapered_stores(stores):
+    """The test stores' responses with their last samples tapered to exactly zero (world.end_taper, 2b A)."""
+    import dataclasses
+
+    from tsunamisim_v3.seismic import world as SW
+
+    lh, pw, R, Rp = stores
+
+    def tapered(RR, n_taper, n_zero):
+        w = SW.end_taper(n_taper, n_zero)
+        data = []
+        for d in RR.data:
+            d = np.array(d, np.float64)
+            d[..., d.shape[-1] - w.size:] *= w
+            data.append(d)
+        return dataclasses.replace(RR, data=data)
+    return lh, pw, tapered(R, 40, 8), tapered(Rp, 200, 40)
+
+
+def make_episode_switch(stores, sw_s=37.0, post_s=470.0, truth=2, merr=None, seed=23, event=None):
+    """Channels as world-3 writes them: the real record before a switch ``sw_s`` before the origin, the noise
+    model's continuation from the switch, the signal from the origin, records ``post_s`` long after the origin
+    (past both stores' responses: lh 420 s, pw 400 s), the synthetic computed to where it is exactly zero; XX.C
+    with gaps before the switch, across the origin and after it."""
+    from tsunamisim_v3.seismic import world as SW
+
+    _, _, R, Rp = stores
+    cat, timing, rows = catalogue()
+    merr = merr or LK.ModelError(sigma_a=0.3, sigma_tau_s=1.5, tau_max_s=3)
+    rng = np.random.default_rng(seed)
+    ea, et = event.draw(rng) if event is not None else (0.0, 0)
+    units, slip, on, rise = rows[truth]
+    Rs = {"lh": R, "pw": Rp}
+    xs = {k: Y.row_synthetic(RR, units, slip, on, rise, k_range=(0, SW.synth_end(RR, on, rise)))
+          for k, RR in Rs.items()}
+    layout = [("XX.A", 0, [("lh", "Z"), ("lh", "N")]), ("XX.B", 1, [("lh", "Z"), ("pw", "Z")]),
+              ("XX.C", 2, [("lh", "Z"), ("pw", "Z")])]
+    phis = {"Z": [0.9, -0.3], "N": [1.3, -0.6, 0.15]}
+    channels = []
+    for (sid, s, chans), lat in zip(layout, (7.0, 4.0, 12.0)):
+        ae = {key: (merr[key] if isinstance(merr, dict) else merr).draw(rng) for key in dict.fromkeys(k for k, _ in chans)}
+        for key, comp in chans:
+            A, tau = ae[key]
+            RR = Rs[key]
+            dt = RR.dt
+            npre, k_sh, npost = round(600 / dt), round(sw_s / dt), round(post_s / dt)
+            scale = 0.02 * np.abs(xs[key][s]).max()
+            y_pre = ar_series(rng, phis[comp], scale, npre) + 0.1 * scale
+            rel_pre = np.arange(-npre - k_sh, -k_sh) * dt + lat
+            present = np.ones(k_sh + npost, bool)
+            if sid == "XX.C":
+                y_pre[100:120] = np.nan
+                present[k_sh - round(5 / dt):k_sh + round(3 / dt)] = False       # a gap across the origin
+                present[k_sh + round(90 / dt):k_sh + round(97 / dt)] = False
+            model = N.fit_at_origin(y_pre, rel_pre, npre, dt, p_max=6)
+            y = LK.record(xs[key][s, RR.comps.index(comp)], A * math.exp(ea), round((tau + et) / dt), model, y_pre,
+                          present, rng, k_shift=k_sh, zero_after=True)
+            assert np.array_equal(y[:npre], y_pre, equal_nan=True)               # real before the switch
+            release = np.r_[rel_pre, np.arange(-k_sh, npost) * dt + lat]
+            channels.append(LK.Channel(sid=sid, comp=comp, store=key, s=s, c=RR.comps.index(comp),
+                                       t0=-(npre + k_sh) * dt, dt=dt, y=y, release=release, model=model,
+                                       k_switch=npre))
+    return cat, timing, rows, channels, merr
+
+
+LONG_TIMES = np.array([0.0, 60.0, 100.0, 210.0, 400.0, 470.0])
+
+
+@pytest.mark.parametrize("merr", [LK.ModelError(0.3, 1.5, 3), {"lh": MIX, "pw": LK.ModelError(0.1, 1.0, 2)}])
+def test_switch_and_records_past_the_responses_equal_dense_brute_force(stores, merr):
+    """2a B and 2b A: the noise model drawn from a switch before the origin (the oracle conditions on the real record
+    before it, and on the model's samples between it and the origin), and records running past the responses,
+    whose last samples are zero: SeismicTerm equals the dense Gaussian brute force, which reads the synthetic as zero
+    past where every unit's delayed response ends."""
+    st = tapered_stores(stores)
+    _, _, R, Rp = st
+    cat, timing, rows, channels, merr = make_episode_switch(st, merr=merr)
+    term = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr, event=None)
+    got = term.loglik(np.arange(len(rows)), LONG_TIMES)
+    want = brute_loglik(st, rows, channels, merr, LONG_TIMES)
+    assert np.abs(want[:, -1] - want[2, -1]).max() > 5.0
+    np.testing.assert_allclose(got - got[2], want - want[2], atol=2e-6)
+
+
+def test_switch_with_the_event_error_equals_dense_brute_force(stores):
+    st = tapered_stores(stores)
+    _, _, R, Rp = st
+    merr = LK.ModelError(0.3, 1.5, 3)
+    cat, timing, rows, channels, merr = make_episode_switch(st, merr=merr, event=EV, seed=29)
+    term = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr, event=EV)
+    got = term.loglik(np.arange(len(rows)), SHAPE_TIMES)
+    want, _ = brute_event(st, rows, channels, merr, SHAPE_TIMES, EV)
+    np.testing.assert_allclose(got, want, atol=2e-6)
+
+
+def test_records_past_responses_without_a_zero_tail_are_refused(stores):
+    """Past the responses the synthetic is taken as zero only if their last samples are: otherwise an error."""
+    _, _, R, Rp = stores
+    cat, timing, rows, channels, merr = make_episode_switch(tapered_stores(stores))
+    term = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr, event=None)
+    with pytest.raises(ValueError, match="past the responses"):
+        term.loglik(np.arange(len(rows)), LONG_TIMES)
+
+
+def test_record_keeps_the_real_samples_and_shifts_the_signal_by_the_switch():
+    """record(k_shift): the real samples before the switch unchanged; the noise from the switch is simulate's draw;
+    the signal starts at the origin, k_shift samples after the switch."""
+    rng = np.random.default_rng(4)
+    model = {"phi": [0.6], "sigma": 1.0, "mean": 3.0}
+    y_pre = rng.normal(3.0, 1.2, 50)
+    x = np.r_[np.zeros(5), np.arange(1.0, 11.0)]
+    present = np.ones(40, bool)
+    y = LK.record(x, 2.0, 1, model, y_pre, present, np.random.default_rng(9), k_shift=12, zero_after=True)
+    noise = N.simulate(model, y_pre, present, np.random.default_rng(9))
+    sig = np.zeros(40)
+    k = np.arange(40) - 12 - 1
+    ok = (k >= 0) & (k < x.size)
+    sig[ok] = 2.0 * x[k[ok]]
+    np.testing.assert_array_equal(y[:50], y_pre)
+    np.testing.assert_allclose(y[50:], noise + sig, rtol=0, atol=1e-12)
+    with pytest.raises(ValueError):
+        LK.record(x, 2.0, 1, model, y_pre, present, rng, k_shift=12)              # past x's end, not zero_after
+
+
+def test_p_window_end_taper():
+    """The P store's end taper: the trace falls to exactly zero at its last sample, unchanged before the taper."""
+    tp = np.array([[20.0]])
+    g = np.ones((10, 400))
+    w0 = S.PWindow(tp_s=tp, pre_s=2.0, taper_s=2.0, base_s=0.0)
+    w1 = S.PWindow(tp_s=tp, pre_s=2.0, taper_s=2.0, base_s=0.0, end_taper_s=10.0)
+    k0, a = w0.apply(0, 0, g, 0, 0.2)
+    k1, b = w1.apply(0, 0, g, 0, 0.2)
+    assert k0 == k1 and b[:, -1].max() == 0.0
+    np.testing.assert_array_equal(a[:, :-50], b[:, :-50])
+    assert np.all(np.diff(b[0, -51:]) <= 0)
+
+
+def test_records_past_the_responses_whiten_rows_or_responses_alike(stores):
+    """Past the responses' end the two whitening paths (the responses whitened once, for many rows; each row's
+    synthetic whitened, for few) give the same numbers, because the responses' last samples are zero."""
+    st = tapered_stores(stores)
+    _, _, R, Rp = st
+    cat, timing, rows, channels, merr = make_episode_switch(st)
+    term = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr, event=None)
+    full = term.loglik(np.arange(len(rows)), LONG_TIMES)                       # 6 rows: the responses whitened
+    for r in range(len(rows)):                                                  # 1 row: its synthetic whitened
+        np.testing.assert_allclose(term.loglik(np.array([r]), LONG_TIMES), full[[r]], rtol=1e-12, atol=1e-8)
+
+
+@pytest.mark.parametrize("extra", [0, 777])
+def test_cached_responses_past_the_store_end_are_padded_not_shifted(tmp_path, monkeypatch, stores, extra):
+    """world.responses_cached with hi beyond the store's lattice (the P band's P_RESP_S, 2b A): each file ends at
+    hi with zeros after the store's end, so every response keeps its lattice times (pz2 read files that ended at
+    the store's end as ending at hi, every response 620.8 s late)."""
+    from tsunamisim_v3.seismic import world as SW
+
+    _, pw, _, Rp = stores
+    monkeypatch.setattr(SW.Y, "build_responses",
+                        lambda gf, basis, sts, mu, hi=None, comps=("Z",), _f=Y.build_responses:
+                        _f(gf, basis, sts, 4e10, hi=hi, comps=comps, geom=geom))
+    hi = pw.n_t + extra
+    R = SW.responses_cached("t_pw", pw, BASIS, STATIONS, hi, ("Z",), tmp_path, workers=1, build=True)
+    assert R.hi == hi
+    for s in range(len(STATIONS)):
+        assert R.lo[s] == Rp.lo[s]
+        d = np.asarray(R.data[s])
+        np.testing.assert_array_equal(d[..., :Rp.hi - Rp.lo[s]], Rp.data[s])
+        assert not np.any(d[..., Rp.hi - Rp.lo[s]:])

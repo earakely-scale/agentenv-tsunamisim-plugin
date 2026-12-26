@@ -172,7 +172,7 @@ class ModelError:
 
 # The W band's calibrated law (docs/v3/seismic_likelihood.md, decisions C1 B and C2 C): the three-component scale
 # mixture fitted on the whole two-hour window (22 events, 4,291 records), sigma_tau 8.9 s on |tau| <= 27 s (the
-# 10 s pre-P lead keeps the signal zero for 60 s after the origin at the nearest store distance).
+# pre-P lead, 2 s since C9 B, keeps the signal zero for over 60 s after the origin at the nearest store distance).
 W_BAND_ERROR = ModelError(sigma_tau_s=8.9, tau_max_s=27,
                           amp_mix=((0.664779, 0.120257), (0.334592, 0.828017), (0.000629, 506.118)))
 # The P band's (amendment 3, 2026-12-25): the main P band (10 mHz-1 Hz), window all (t_P - 10 s to t_P + 240 s), finite
@@ -299,10 +299,11 @@ class Channel:
 
     Sample i is at t0 + i dt seconds from the origin (t0 <= 0 a whole number of samples: the record starts before
     the origin); ``y`` NaN where the channel has no sample; ``release`` the time (s from the origin) sample i is
-    released to the agent (inf: never); ``model`` the AR noise model (``noise.fit_ar`` on the samples before the
-    origin). ``sid`` is the station; its channels on one ``store`` (one band) share A and tau, the model-error group
-    (decision L4 B); ``store`` the key of its ``synth.Responses`` in the term, ``s`` and ``c`` the station's and
-    component's index there."""
+    released to the agent (inf: never); ``model`` the AR noise model (``noise.fit_ar`` on the real samples before
+    the switch). ``sid`` is the station; its channels on one ``store`` (one band) share A and tau, the model-error
+    group (decision L4 B); ``store`` the key of its ``synth.Responses`` in the term, ``s`` and ``c`` the station's
+    and component's index there. ``k_switch``: the sample index from which the record is the model's (2a B: the
+    real record before it, the AR continued from it); None = the origin's."""
     sid: str
     comp: str
     store: str
@@ -313,22 +314,37 @@ class Channel:
     y: np.ndarray
     release: np.ndarray
     model: dict
+    k_switch: int | None = None
 
     @property
     def k0(self) -> int:
         """The origin's sample index."""
         return round(-self.t0 / self.dt)
 
+    @property
+    def k_noise(self) -> int:
+        """The first sample the noise model draws (the switch; at or before the origin)."""
+        k = self.k0 if self.k_switch is None else int(self.k_switch)
+        if k > self.k0:
+            raise ValueError(f"{self.sid}.{self.comp}: the switch is after the origin")
+        return k
+
 
 def record(x: np.ndarray, A: float, tau_samples: int, model: dict, y_pre: np.ndarray, present: np.ndarray,
-           rng: np.random.Generator, shape: list | tuple = ()) -> np.ndarray:
-    """The generator's record of one channel: the real samples before the origin (``y_pre``) as they are, then for
-    sample k >= 0 after it noise (``noise.simulate``; NaN where ``present`` is False) plus A x[k - tau], x the
-    row's synthetic on the store's lattice from the origin (x[k] at k dt; zero before 0), plus the shape filter's
-    sum_k g_k x[k - tau - l_k] (``shape``: [(g_k, l_k in samples)], ``ModelError.draw_shape``)."""
+           rng: np.random.Generator, shape: list | tuple = (), k_shift: int = 0, zero_after: bool = False
+           ) -> np.ndarray:
+    """The generator's record of one channel: the real samples before the switch (``y_pre``) as they are, then for
+    sample j >= 0 from the switch noise (``noise.simulate``; NaN where ``present`` is False) plus A x[k - tau] at
+    k = j - k_shift samples from the origin (``k_shift``: the switch's samples before the origin; 0 = the switch
+    at the origin), x the row's synthetic on the store's lattice from the origin (x[k] at k dt; zero before 0),
+    plus the shape filter's sum_k g_k x[k - tau - l_k] (``shape``: [(g_k, l_k in samples)],
+    ``ModelError.draw_shape``). ``zero_after``: x is exactly zero after its last sample (the caller computed it to
+    where every contribution has ended); otherwise a sample past it is an error."""
     present = np.asarray(present, bool)
     n = present.size
-    if np.any((np.arange(n) - int(tau_samples))[present] >= x.size):
+    if k_shift < 0:
+        raise ValueError("record: the switch is after the origin")
+    if not zero_after and np.any((np.arange(n) - int(k_shift) - int(tau_samples))[present] >= x.size):
         raise ValueError("record: samples past the synthetic's end")
 
     def delayed(q: int) -> np.ndarray:
@@ -338,11 +354,11 @@ def record(x: np.ndarray, A: float, tau_samples: int, model: dict, y_pre: np.nda
         out[ok] = x[k[ok]]
         return out
 
-    sig = A * delayed(tau_samples)
+    sig = A * delayed(int(k_shift) + int(tau_samples))
     for g, lag in shape:
         if int(lag) <= 0:
             raise ValueError("record: shape delays must be positive")
-        sig += g * delayed(int(tau_samples) + int(lag))
+        sig += g * delayed(int(k_shift) + int(tau_samples) + int(lag))
     post = N.simulate(model, y_pre, present, rng) + sig
     return np.concatenate([np.asarray(y_pre, np.float64), post])
 
@@ -364,6 +380,15 @@ class _ChanPrep:
     sp_avail: np.ndarray
     c: np.ndarray                 # the AR filter (1, -phi)
     p: int
+
+
+def _zero_tail(U: np.ndarray, p: int, kb: int, R: Y.Responses, ch: Channel) -> None:
+    """Rows read the synthetic past the responses' end (R.hi), where it is taken as zero: exact only if every
+    response's last p + 1 samples are zero (the whitened responses' tail then ends inside them, and a row's
+    synthetic past R.hi is its units' responses delayed by their onsets, which the zero padding gives exactly)."""
+    if U.shape[-1] < p + 1 or np.any(np.asarray(U[:, U.shape[-1] - (p + 1):]) != 0.0):
+        raise ValueError(f"{ch.sid}.{ch.comp}: samples up to {kb} past the responses' end {R.hi}, whose last "
+                         f"{p + 1} samples are not zero")
 
 
 def _row_chunks(starts: np.ndarray, per_pair: int, per_row: int) -> list[tuple[int, int]]:
@@ -431,7 +456,7 @@ class SeismicTerm:
         fin = np.isfinite(np.asarray(ch.y, np.float64))
         if np.any(np.diff(np.asarray(ch.release, np.float64)[fin]) < 0):
             raise ValueError(f"{ch.sid}.{ch.comp}: samples must be released in time order")
-        inn = N.innovations(ch.y, ch.model, ch.k0, ch.release)
+        inn = N.innovations(ch.y, ch.model, ch.k_noise, ch.release)
         off = -ch.k0                                          # store-lattice index = channel index + off
         reg = inn["regular"]
         s2 = inn["sigma"] ** 2
@@ -494,14 +519,18 @@ class SeismicTerm:
         U = R.data[ch.s][:, ch.c, :]
         added = False
 
+        # the rows' synthetics end before x_end (each unit's response delayed by its onset, through the rise kernel):
+        # a row reading only samples at or after it has no signal (records may run past the responses, 2b A)
+        x_end = R.hi + int(pl.max(initial=0)) + nb
+
         # ---- AR rows: V_i(tau) = FR[k_i - tau]
         m_reg = np.maximum(np.searchsorted(times, cp.reg_avail, side="left"), c0 - 1)
-        use = (m_reg < T) & (cp.reg_k + tmax >= lo_s)
+        use = (m_reg < T) & (cp.reg_k + tmax >= lo_s) & (cp.reg_k - tmax - lmax - cp.p < x_end)
         if use.any():
             k_r = cp.reg_k[use]
             ka, kb = int(k_r.min()) - tmax - lmax, int(k_r.max()) + tmax + 1
             if kb > R.hi:
-                raise ValueError(f"{ch.sid}.{ch.comp}: samples up to {kb} past the responses' end {R.hi}")
+                _zero_tail(U, cp.p, kb, R, ch)
             t1 = time.perf_counter()
             used = np.unique(pu)
             pu_c = np.searchsorted(used, pu)
@@ -565,14 +594,15 @@ class SeismicTerm:
 
         # ---- start-up rows of fresh runs: V_i(tau) = sum_l coef_il x[lag_il - tau], x the raw synthetic
         m_sp = np.maximum(np.searchsorted(times, cp.sp_avail, side="left"), c0 - 1)
-        use = (m_sp < T) & (cp.sp_lags.max(axis=1) + tmax >= lo_s) if cp.sp_lags.size else np.zeros(0, bool)
+        use = ((m_sp < T) & (cp.sp_lags.max(axis=1) + tmax >= lo_s) & (cp.sp_lags.min(axis=1) - tmax - lmax < x_end)
+               if cp.sp_lags.size else np.zeros(0, bool))
         if use.any():
             lg, cf = cp.sp_lags[use], cp.sp_coef[use]
             w_s, v_s = cp.sp_w[use], cp.sp_v[use]
             gi = np.searchsorted(groups, m_sp[use])
             ka, kb = int(lg.min()) - tmax - lmax, int(lg.max()) + tmax + 1
             if kb > R.hi:
-                raise ValueError(f"{ch.sid}.{ch.comp}: samples up to {kb} past the responses' end {R.hi}")
+                _zero_tail(U, cp.p, kb, R, ch)
             used = np.unique(pu)
             pu_c = np.searchsorted(used, pu)
             sh = Y.Shifter(U[used, :max(0, kb - lo_s)], lo_s, kb - ka + nb - 1, kb, ka - (nb - 1),

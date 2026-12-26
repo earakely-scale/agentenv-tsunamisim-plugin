@@ -33,10 +33,11 @@ has its mean over [tP - pre - base, tP - pre) removed and is multiplied by a win
 rises as a raised cosine to 1 at tP - pre + taper; tP is the node's first P arrival in the store's own model. Nothing
 physical arrives before P at 5-90 degrees, so this removes only the numerical part; it also makes every trace exactly
 0 before its window, which the synthesis and the likelihood use to skip work. The generator and the oracle apply the
-same window (``WINDOW_VERSION``). The lead is 10 s with a 5 s taper (decision C2 C): store v1.1 carries a ramp
-before its model's first P (0.56-0.74 of the P minute's rms over [tP - 10, tP - 2) at 5-10 degrees) that real
-records lack, and a shorter lead keeps less of it; the window still starts 60 s after the origin at the nearest
-distance, room for the timing errors (``lik.W_BAND_ERROR``, ``lik.EVENT_ERROR_C5``).
+same window (``WINDOW_VERSION``). The lead is 2 s with a 2 s taper (decision C9 B, both bands; C2 C's 10 s and 5 s
+before it): store v1.1 carries a ramp before its model's first P (0.56-0.74 of the P minute's rms over
+[tP - 10, tP - 2) at 5-10 degrees) that real records lack, and a shorter lead keeps less of it; the window still
+starts more than 60 s after the origin at the nearest distance, room for the timing errors (``lik.W_BAND_ERROR``,
+``lik.EVENT_ERROR_C5``).
 
 **The W band's low-pass** (decision C6 C, ``GFStore.lowpass_hz``): every node trace is low-passed with zero phase (a
 4-pole Butterworth run forward and back, ``ZERO_PHASE_PAD`` zeros before the trace's first sample, nothing after it)
@@ -71,7 +72,8 @@ AK135F_AVERAGE_INTERFACES_KM = (3.0, 3.3, 10.0, 18.0, 80.0)
 # The P store's Earth model, ak135-f-average without its ocean (pstore.md): layers 0-10, 10-18, 18-80 km and below.
 AK135F_NO_OCEAN_INTERFACES_KM = (10.0, 18.0, 80.0)
 PSTORE_SLOTS = (5, 6, 7, 9)               # the P store's four vertical traces in the elastic10 scheme
-WINDOW_VERSION = "seis-pwindow-2"          # 2: lead 10 s, taper 5 s (C2 C; 1: 60 s, 20 s)
+WINDOW_VERSION = "seis-pwindow-4"          # 4: an optional end taper (the P store's, 2b A); 3: lead 2 s, taper 2 s
+                                           # (C9 B; 2: 10 s, 5 s, C2 C; 1: 60 s, 20 s)
 LOWPASS_VERSION = "seis-lp-zp-1"           # zero-phase 4-pole Butterworth of the node traces before the window (C6 C)
 ZERO_PHASE_PAD = 600                       # zeros before a node trace when it is low-passed
 EARTH_RADIUS_KM = 6371.0
@@ -168,14 +170,17 @@ class PWindow:
     """The pre-P window (module docstring): tp_s [n_depth, n_dist] the store model's first P arrival at each node
     (s after the origin)."""
     tp_s: np.ndarray
-    pre_s: float = 10.0
-    taper_s: float = 5.0
+    pre_s: float = 2.0
+    taper_s: float = 2.0
     base_s: float = 20.0
+    end_taper_s: float = 0.0                  # a raised cosine to zero over the trace's last end_taper_s (0: none)
     version: str = WINDOW_VERSION
 
     def apply(self, iz: int, ix: int, g: np.ndarray, i0: int, dt: float, t0: float = 0.0) -> tuple[int, np.ndarray]:
         """Window node (iz, ix)'s trace g [10, n] (first sample i0 on the lattice t0 + k dt). Returns (first
-        non-zero sample, the trace from there on) as float64."""
+        non-zero sample, the trace from there on) as float64. With ``end_taper_s`` the trace falls to zero at its
+        last stored sample (a store cut at a fixed time after its P, as the P store is, would otherwise end in a
+        step)."""
         ts = float(self.tp_s[iz, ix]) - self.pre_s
         t = t0 + dt * (i0 + np.arange(g.shape[-1]))
         g = np.asarray(g, np.float64)
@@ -183,6 +188,9 @@ class PWindow:
         base = g[:, b].mean(axis=1, keepdims=True) if b.any() else g[:, :1]
         x = np.clip((t - ts) / self.taper_s, 0.0, 1.0) if self.taper_s > 0 else (t >= ts).astype(np.float64)
         w = 0.5 - 0.5 * np.cos(np.pi * x)
+        if self.end_taper_s > 0:
+            xe = np.clip((t[-1] - t) / self.end_taper_s, 0.0, 1.0)
+            w = w * (0.5 - 0.5 * np.cos(np.pi * xe))
         on = np.flatnonzero(w > 0.0)
         if on.size == 0:
             return i0 + g.shape[-1], np.zeros((g.shape[0], 0))
@@ -191,7 +199,7 @@ class PWindow:
 
     def to_json(self) -> dict:
         return {"version": self.version, "pre_s": self.pre_s, "taper_s": self.taper_s, "base_s": self.base_s,
-                "tp_sha": _sha(np.ascontiguousarray(self.tp_s, np.float64))}
+                "end_taper_s": self.end_taper_s, "tp_sha": _sha(np.ascontiguousarray(self.tp_s, np.float64))}
 
 
 def _sha(a: np.ndarray) -> str:

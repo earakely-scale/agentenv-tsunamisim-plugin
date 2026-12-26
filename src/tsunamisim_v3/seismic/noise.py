@@ -2,8 +2,10 @@
 (docs/v3/seismic_likelihood.md, "The noise: what the generator injects and what the oracle assumes").
 
 **The model.** A channel's noise is an AR(p) process with mean ``mean``, coefficients ``phi`` and innovation sd
-``sigma``, fitted by ``fit_ar`` on the record before the origin: the channel's real samples in [origin - FIT_S,
-origin), which the agent sees. The fit is Burg's (reflection coefficients from the forward and backward prediction
+``sigma``, fitted by ``fit_ar`` on the record before the switch: the channel's real samples in [switch - FIT_S,
+switch), which the agent sees. The switch is a hidden time 10-60 minutes before the origin (decision 2a B,
+``config.SWITCH_S``; before it the origin itself): the record is real before it and the model's after it, so its
+character does not change at the origin. Below, "the origin" in k0 is that switch. The fit is Burg's (reflection coefficients from the forward and backward prediction
 errors, each of modulus below 1, so the model is always stationary) on the window's longest run of finite samples,
 with the order chosen by BIC up to ``p_max``. It is a fixed function of those samples, so the generator and the
 oracle compute the same model from the same visible data.
@@ -256,7 +258,7 @@ def innovations(y: np.ndarray, model: dict, k0: int, release: np.ndarray | None 
     rel = np.zeros(n) if release is None else np.asarray(release, np.float64)
     c = np.concatenate([[1.0], -phi])
     L = p + 1
-    ks, lags, coefs, sds, reg = [], [], [], [], []
+    ks, lags, coefs, sds, reg = [], [], [], [], []          # blocks of rows
     for a, b, cont in post_runs(np.isfinite(y), k0, p):
         start_reg = a if cont else min(b, a + p)
         if not cont:                                            # fresh stationary run: exact start-up rows
@@ -272,33 +274,35 @@ def innovations(y: np.ndarray, model: dict, k0: int, release: np.ndarray | None 
                     row_c[1:i + 1] = -preds[i]
                     if i + 1 < L:
                         row_l[i + 1:] = pos[-1]
-                    ks.append(a + i)
-                    lags.append(row_l)
-                    coefs.append(row_c)
-                    sds.append(float(sdm[i]))
-                    reg.append(False)
+                    ks.append(np.array([a + i], np.int64))
+                    lags.append(row_l[None, :])
+                    coefs.append(row_c[None, :])
+                    sds.append(np.array([float(sdm[i])]))
+                    reg.append(np.zeros(1, bool))
             if p == 0 and b > a:
                 start_reg = a
         if b > start_reg:
-            kk = np.arange(start_reg, b)
-            ks.extend(kk.tolist())
-            lags.extend(list(kk[:, None] - np.arange(L)[None, :]))
-            coefs.extend([c] * kk.size)
-            sds.extend([sig] * kk.size)
-            reg.extend([True] * kk.size)
+            kk = np.arange(start_reg, b, dtype=np.int64)
+            ks.append(kk)
+            lags.append(kk[:, None] - np.arange(L)[None, :])
+            coefs.append(np.broadcast_to(c, (kk.size, L)))
+            sds.append(np.full(kk.size, sig))
+            reg.append(np.ones(kk.size, bool))
     if not ks:
         z = np.zeros(0)
         return {"k": np.zeros(0, np.int64), "lags": np.zeros((0, L), np.int64), "coef": np.zeros((0, L)),
                 "sigma": z, "u": z, "avail": z, "regular": np.zeros(0, bool), "p": p, "c": c}
-    k = np.asarray(ks, np.int64)
-    lg = np.asarray(lags, np.int64)
-    cf = np.asarray(coefs, np.float64)
+    k = np.concatenate(ks)
+    lg = np.concatenate(lags).astype(np.int64, copy=False)
+    cf = np.concatenate(coefs).astype(np.float64, copy=False)
+    sds = np.concatenate(sds)
+    reg = np.concatenate(reg)
     on = cf != 0.0
     u = np.sum(np.where(on, cf * np.where(np.isfinite(yc[lg]), yc[lg], 0.0), 0.0), axis=1)
     av = np.max(np.where(on, rel[lg], -np.inf), axis=1)
     order = np.argsort(k, kind="stable")
-    return {"k": k[order], "lags": lg[order], "coef": cf[order], "sigma": np.asarray(sds)[order], "u": u[order],
-            "avail": av[order], "regular": np.asarray(reg, bool)[order], "p": p, "c": c}
+    return {"k": k[order], "lags": lg[order], "coef": cf[order], "sigma": sds[order], "u": u[order],
+            "avail": av[order], "regular": reg[order], "p": p, "c": c}
 
 
 def loglik_dense_terms(inn: dict, signal: np.ndarray) -> float:

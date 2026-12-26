@@ -17,8 +17,10 @@ PROMPT_VERSION = "p5"
 # and no turn cap, per-turn cap or tool budget stated. The agent sees it through tsunamisim_v2.present (11 tools,
 # shifted dates, console messages). p5-v2t1 (decision 6, 2026-12-18 to 2026-12-21) told the agent the event was
 # simulated.
-WORLDS = ("v1", "v2t1")
-PROMPT_VERSIONS = {"v1": PROMPT_VERSION, "v2t1": "p6-v2t1"}
+# V3 episodes with the seismic desk (world "v3s1", tsunamisim_v3.present): p6-v2t1 plus one paragraph on the desk's
+# stations, bands and tools (p7-v3s1).
+WORLDS = ("v1", "v2t1", "v3s1")
+PROMPT_VERSIONS = {"v1": PROMPT_VERSION, "v2t1": "p6-v2t1", "v3s1": "p7-v3s1"}
 
 _WORLD_TEXT = {
     "v1": {
@@ -95,6 +97,8 @@ def system_prompt(zones: list[dict], settings: dict | None = None, max_calls_per
         raise ValueError(f"unknown world {world!r}")
     if world == "v2t1":
         return system_prompt_v2t1(zones, settings, context_note=context_note)
+    if world == "v3s1":
+        return system_prompt_v3s1(zones, settings, context_note=context_note)
     wt = _WORLD_TEXT[world]
     s = {**DEFAULTS, **(settings or {})}
     costs = {**COSTS_S, **(s.get("costs_s") or {})}
@@ -332,3 +336,29 @@ Keep requests purposeful: every request takes time while the tsunami travels.
 ZONES
 {zone_table(zones)}
 """
+
+
+DESK_COSTS_S = {"list_seismic_stations": 0, "get_seismogram": 30, "predicted_arrivals": 10, "pick_p": 10, "mwp": 30}
+_FORECAST_BULLET = "- forecast: a fast engine"
+
+
+def system_prompt_v3s1(zones: list[dict], settings: dict | None = None, context_note: bool = False,
+                       desk_costs: dict | None = None) -> str:
+    """p7-v3s1, the prompt of a V3 episode with the seismic desk: p6-v2t1 (``system_prompt_v2t1``) with one more
+    paragraph under THE DATA, before the forecast's, on the desk's stations, bands and tools (tsunamisim_v3.present).
+    ``desk_costs``: the desk's request times (tsunamisim_v3.seismic.desk.COSTS_S, which this copy must equal)."""
+    c = {**DESK_COSTS_S, **(desk_costs or {})}
+    base = system_prompt_v2t1(zones, settings, context_note=context_note)
+    if base.count(_FORECAST_BULLET) != 1:
+        raise ValueError("p6-v2t1 changed: the seismic desk's paragraph has no place")
+    desk = (
+        "- The seismic desk: broadband seismograms from a fixed set of stations around the Pacific and beyond, each "
+        "sample reaching the desk with its station's delay. Each station has up to two vertical channels: w, the "
+        "long-period channel at 1 sample/s (use it below 10 mHz only), and p, at 5 samples/s. list_seismic_stations "
+        f"takes {takes(c['list_seismic_stations'])} and get_seismogram {takes(c['get_seismogram'])}. The analysis "
+        f"tools read only the samples received so far: predicted_arrivals ({takes(c['predicted_arrivals'])}) from a "
+        f"hypocentre you give, pick_p ({takes(c['pick_p'])}), mwp from your picks and hypocentre "
+        f"({takes(c['mwp'])}), and wphase, the W-phase moment tensor from your hypocentre and origin time (a run takes "
+        "some seconds). Amplitudes and times at single stations are often off by tens of percent and some seconds.\n")
+    return base.replace(_FORECAST_BULLET, desk + _FORECAST_BULLET)
+

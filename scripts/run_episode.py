@@ -543,7 +543,11 @@ class ModelDriver:
         tools, shifted dates and console words, while `s` runs in internal time. `record`, if given, receives the
         presentation's record (`present`) and, with --awareness-probe, the probe's (`awareness_probe`)."""
         world = episode_world(self.a, s.event_id)
-        pres = PRES.Presenter(s, getattr(self.a, "anchor_date", None)) if world == PRES.WORLD else None
+        if world == "v3s1":
+            from tsunamisim_v3 import present as P3
+            pres = P3.Presenter(s, seismic_desk(self.a, s), getattr(self.a, "anchor_date", None))
+        else:
+            pres = PRES.Presenter(s, getattr(self.a, "anchor_date", None)) if world == PRES.WORLD else None
         system = system_prompt(s.zones, s.settings, MAX_CALLS_PER_TURN, context_note=True, world=world)
         tools = None
         if pres is not None:
@@ -668,6 +672,22 @@ class ModelDriver:
 
 
 # ---------------------------------------------------------------- episodes
+
+def seismic_desk(a, s: Session):
+    """A V3 episode's seismic desk (world v3s1): the event folder's seismic/, the release schedule from the season's
+    hidden fields (--seismic-fields DIR: <season>/seismic), the W-phase run times' key from the operator's secret
+    (--desk-secret-file, 16 bytes or more, never published) and the shown clock (the presenter's origin offset);
+    ga-wphase with --wphase-gf and --wphase-python."""
+    from tsunamisim_v2 import present as P2
+    from tsunamisim_v3.seismic import desk as DK
+    if not (getattr(a, "seismic_fields", None) and getattr(a, "desk_secret_file", None)):
+        raise SystemExit("world v3s1 needs --seismic-fields and --desk-secret-file")
+    edir = paths.event_dir(Path(a.data_root), s.event_id) / "seismic"
+    secret = Path(a.desk_secret_file).read_bytes().strip()
+    return DK.open_desk(edir, Path(a.seismic_fields) / f"{s.event_id}.json", s.origin, secret, s.event_id,
+                        shift_s=P2.origin_offset_s(s.event_id), gf_h5=getattr(a, "wphase_gf", None),
+                        python=getattr(a, "wphase_python", None))
+
 
 def episode_world(a, event_id: str) -> str:
     """The prompt's world: --world, or (auto) a V2 Tier-1 synthetic episode for a V2 season id, else a V1 replay."""
@@ -850,6 +870,12 @@ def main(argv=None) -> int:
                     help="the world the agent sees: v1 (a real replay, V1's prompt and tools), v2t1 (a V2 Tier-1 "
                          "synthetic episode shown as a real one: prompt p6-v2t1 and tsunamisim_v2.present); auto picks "
                          "v2t1 for V2 season episode ids (v2-...)")
+    ap.add_argument("--seismic-fields", metavar="DIR",
+                    help="world v3s1: the season's hidden seismic fields (<season>/seismic), for the release schedule")
+    ap.add_argument("--desk-secret-file", metavar="FILE",
+                    help="world v3s1: the operator's private secret (16 bytes or more) for the W-phase run times")
+    ap.add_argument("--wphase-gf", metavar="H5", help="world v3s1: ga-wphase's Green's-function database")
+    ap.add_argument("--wphase-python", metavar="PY", help="world v3s1: the interpreter with ga-wphase installed")
     ap.add_argument("--anchor-date", metavar="YYYY-MM-DD",
                     help="a V2 episode's displayed origin falls on this date (time of day kept), as the AgentEnv "
                          "server shows it with the run's date; default: the deterministic day in 2027-2028")

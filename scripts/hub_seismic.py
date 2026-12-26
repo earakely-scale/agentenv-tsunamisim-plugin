@@ -7,7 +7,7 @@ checks, the terms per network, the size estimate and the display block. Nothing 
 **Format** (``tsunamisim-seismic/1``; docs/hub.md, "Seismograms"). Three files under ``root/events/<id>/seismic/``:
 
 - ``stations.json``: ``format``, ``noise_day``, ``bands`` (sampling interval per band), ``networks`` and one entry per
-  station (position, latency, and per band its channel, units and sensitivity). ``stand_in: true`` marks made-up
+  station (position, latency, and per band its channel, units, sensitivity and response). ``stand_in: true`` marks made-up
   data: a release build refuses it.
 - ``w.npz`` (1 sample/s) and ``p.npz`` (5 samples/s): ``ids`` (network.station.channel), ``t0`` (epoch seconds of each
   trace's first sample), ``ptr`` (trace k is samples ptr[k] to ptr[k+1]) and ``z``: the int32 samples, stored as the
@@ -33,7 +33,7 @@ BANDS = {"w": 1.0, "p": 0.2}                       # sampling interval, s
 GAP = np.int32(-2_147_483_648)
 TOP_KEYS = {"format", "noise_day", "bands", "networks", "stations", "stand_in", "note"}
 STATION_KEYS = {"id", "lat", "lon", "elevation_m", "latency_s", "bands"}
-BAND_KEYS = {"channel", "units", "sensitivity", "lowpass_hz"}
+BAND_KEYS = {"channel", "units", "sensitivity", "lowpass_hz", "response"}
 NPZ_KEYS = {"ids", "t0", "ptr", "z"}
 NETWORKS = ROOT / "hub" / "v3" / "networks.json"
 TOOLS = ("predicted_arrivals", "pick_p", "mwp", "wphase")          # the seismic tools' names (seismic_tools.md, 10)

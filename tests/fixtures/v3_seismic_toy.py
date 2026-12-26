@@ -92,7 +92,8 @@ def add_seismograms(season_dir: Path) -> None:
 
 def seismic_calls(season_dir: Path, log: dict, n_stations: int = 8) -> dict:
     """The log with a scripted player's seismic calls put in its first turns (no clock cost, so the rest still
-    replays): arrivals and picks at the first pages, then Mwp, then a typed-in W-phase answer."""
+    replays): picks at the first pages, predicted arrivals for a trial hypocentre the player types in (its second
+    page: the tool refuses without one), then Mwp, then a typed-in W-phase answer."""
     log = json.loads(json.dumps(log))
     eid = log["event"]["event_id"]
     ev = D.get_event(season_dir / "root", eid)
@@ -100,6 +101,7 @@ def seismic_calls(season_dir: Path, log: dict, n_stations: int = 8) -> dict:
     origin = D.iso_to_epoch(ev["origin_utc"])
     meta, band = SEIS.read_stations(d), SEIS.read_band(d, "p")
     st = sorted(meta["stations"], key=lambda s: SEIS.distance_deg(ev["lat"], ev["lon"], s["lat"], s["lon"]))[:n_stations]
+    trial = (round(float(ev["lat"]) + 0.4, 2), round(float(ev["lon"]) - 0.3, 2), 35.0)     # the player's own guess
     for k, turn in enumerate(log["turns"][:3]):
         now = D.iso_to_epoch(turn["t_utc"])
         out: list[tuple[str, dict, dict]] = []
@@ -108,13 +110,15 @@ def seismic_calls(season_dir: Path, log: dict, n_stations: int = 8) -> dict:
             deg = SEIS.distance_deg(ev["lat"], ev["lon"], s["lat"], s["lon"])
             t0, x = band[f"{s['id']}.BHZ"]
             v, rel, tp = x / SENS["p"], now - s["latency_s"], origin + p_time(deg)
-            arr[s["id"]] = {"distance_deg": round(deg, 2), "times": {"P": round(tp - origin, 1)}}
+            dtr = SEIS.distance_deg(trial[0], trial[1], s["lat"], s["lon"])
+            arr[s["id"]] = {"distance_deg": round(dtr, 2), "times": {"P": round(p_time(dtr), 1)}}
             pk = picker.pick_p(v, t0, 0.2, (tp - 30, tp + 60), rel)
             if pk is not None:
                 picks.append({"station": s["id"], "time_utc": D.epoch_to_iso(pk.time), "snr": round(min(pk.snr, 999), 1)})
                 mags.append(MWP.station_mwp(v, t0, 0.2, pk.time, origin + 1.8 * p_time(deg), deg, rel))
-        if k == 0:
-            out.append(("predicted_arrivals", {"stations": [s["id"] for s in st]}, arr))
+        if k == 1:
+            out.append(("predicted_arrivals", {"lat": trial[0], "lon": trial[1], "depth_km": trial[2],
+                                               "stations": [s["id"] for s in st]}, arr))
         if picks:
             out.append(("pick_p", {"stations": [p["station"] for p in picks]}, {"picks": picks}))
         net = MWP.network_mwp(mags)

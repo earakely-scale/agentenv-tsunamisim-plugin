@@ -87,6 +87,12 @@ SEASONS = ROOT / "runs" / "v2" / "seasons"
 GENERATOR_VERSION = "v2-season-11"
 # v2-season-11 (2026-12-26): the Gaussian law's start state by lag-clean-2 (gaugenoise v2-gnoise-3: a pre-origin
 # spike is replaced only toward the record's 24-h median; docs/v2/oracle.md, "The start state, lag-clean-2")
+# A season with the seismic desk (V3, SeasonConfig.seismic; tsunamisim_v3.seismic.world): this version in its
+# season.json and manifest rows. A season without it keeps GENERATOR_VERSION, and its files are V2's byte for byte
+# (the desk draws only from its own streams, after the gauges and DARTs).
+GENERATOR_VERSION_SEIS = "v3-season-4"      # 4: V2's part as v2-season-11 (lag-clean-2); 3: the channels' responses
+                                            # in stations.json, world 4; 2: world-3 (the hidden switch, the P band
+                                            # continuous)
 # v2-season-8 (red team round 3): discrepancy v2-disc-3 at DARTs (the base series smoothed after the first wave, a
 # late mean amplitude and a smooth Matern-3/2 residual; the maintainer's choice, 2026-12-22, docs/v2/oracle.md,
 # "v2-disc-3"); gauges keep v2-disc-2's class
@@ -257,6 +263,8 @@ class SeasonConfig:
     #                                     oracle reads
     out: str = ""                       # season dir (default runs/v2/seasons/<season>)
     inputs: dict = field(default_factory=lambda: {k: str(v) for k, v in DEFAULT_INPUTS.items()})
+    seismic: dict = field(default_factory=dict)     # V3: the seismic desk's inputs (world.INPUT_KEYS: paths); empty:
+    #                                                 none (left out of season.json, so a V2 season is unchanged)
 
     @property
     def dir(self) -> Path:
@@ -274,7 +282,9 @@ class SeasonConfig:
             d.pop("gauge_mix")
         if d["gauge_noise"] == "real":
             d.pop("gauge_noise")
-        d["generator_version"] = GENERATOR_VERSION
+        if not d["seismic"]:
+            d.pop("seismic")
+        d["generator_version"] = GENERATOR_VERSION_SEIS if self.seismic else GENERATOR_VERSION
         return d
 
 
@@ -862,6 +872,13 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
         # a zone-int catalogue's row: the source is the row, the zone residual this episode's own draw
         truth = continuous_truth(ph, sc, origin, eid, draws if disc_on else None)
     files = E.write_event(root, eid, comcat, gauges, darts, truth)
+    seis_row = None
+    if cfg.seismic:
+        # step 5b (V3): the seismic desk's records, on its own streams (after write_event, which replaces the folder)
+        t0 = time.time()
+        sfiles, seis_row = seismic_step(cfg, ph, block, origin, eid, index, sc, root)
+        files.update(sfiles)
+        timing["seismic_s"] = time.time() - t0
     disc_row = None
     if disc_on:
         ddir = cfg.dir / "disc"
@@ -887,11 +904,11 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
     t0 = time.time()
     if os.environ.get("V2_SKIP_ORACLE") == "1":
         return _finish(cfg, eid, index, sc, delta, block, origin_utc, erow, dropped, disc_row, gauges, darts, comcat,
-                       files, None, None, timing, t_wall, despiked, spike_steps, noise_row)
+                       files, None, None, timing, t_wall, despiked, spike_steps, noise_row, seis_row)
     res, opath = oracle_tables(cfg, ph, load_event(root, erow), eid, index, origin, disc_on)
     timing["oracle_s"] = time.time() - t0
     return _finish(cfg, eid, index, sc, delta, block, origin_utc, erow, dropped, disc_row, gauges, darts, comcat,
-                   files, res, opath, timing, t_wall, despiked, spike_steps, noise_row)
+                   files, res, opath, timing, t_wall, despiked, spike_steps, noise_row, seis_row)
 
 
 def oracle_tables(cfg: SeasonConfig, ph: Physics, ed, eid: str, index: int, origin: float, disc_on: bool):
@@ -900,8 +917,11 @@ def oracle_tables(cfg: SeasonConfig, ph: Physics, ed, eid: str, index: int, orig
     V2_SKIP_ORACLE=1. The zone-int oracle's conditional draws are seeded by the episode, so both give the same
     tables. With gauge_noise "model" the oracle reads the gauge noise models the generator stored (noise/)."""
     fits = O.stored_gauge_fits(cfg.dir / "noise" / f"{eid}.json") if cfg.gauge_noise in GN.LAWS else None
+    seis = seismic_term(cfg, ph, ed, eid, origin) if cfg.seismic else None
+    if seis is not None and not ph.zi:
+        raise SystemExit("the seismic desk is joined to the zone-integrated oracle only (a zone-int catalogue)")
     if ph.zi:
-        res = oracle_int(ph, ed, [ph.cat.n], index, cfg, gauge_fits=fits)[ph.cat.n]
+        res = oracle_int(ph, ed, [ph.cat.n], index, cfg, gauge_fits=fits, seis=seis)[ph.cat.n]
     else:
         res = O.run_episode(ph.cat, ph.store, ed, ed.comcat, ph.ms, ph.rmap, ph.site_table, ph.gauge_cols,
                             ph.dart_noise, origin + 180.0, origin + 86400.0, layer=ph.layer,
@@ -917,21 +937,24 @@ def oracle_row(eid: str, res, opath) -> dict:
 
 
 def oracle_int(ph: Physics, ed, sizes, index: int, cfg: SeasonConfig, prune_nats: float = INT.PRUNE_NATS,
-               log=None, gauge_fits: dict | None = None):
+               log=None, gauge_fits: dict | None = None, seis=None):
     """The integrated oracles (v2-oracle-0.8 with the season's ``dart_te``, ``refresh_any`` and ``gauge_mix``,
     0.8-no-mix without ``gauge_mix``, 0.8-marks with ``dart_te`` alone, else 0.8-no-te) of an episode of a zone-int catalogue, for each N in
-    ``sizes``; the conditional zone draws are seeded by the episode."""
+    ``sizes``; the conditional zone draws are seeded by the episode. ``seis`` (V3): the seismic desk's term joined,
+    the tables from minute 2 and the stages early (``integrated.SEIS_T_START_S``, ``SEIS_STAGES_MIN``)."""
     origin = float(ed.origin)
+    extra = {} if seis is None else {"seis": seis, "stages_min": INT.SEIS_STAGES_MIN}
+    t_start = origin + (180.0 if seis is None else INT.SEIS_T_START_S)
     res, _ = INT.run_episode(ph.cat, ph.store, ed, ed.comcat, ph.ms, ph.rmap, ph.site_table, ph.dart_noise,
-                             origin + 180.0, origin + 86400.0, ph.disc, ph.zprior, ph.zones, sizes=list(sizes),
+                             t_start, origin + 86400.0, ph.disc, ph.zprior, ph.zones, sizes=list(sizes),
                              prune_nats=prune_nats, layer=ph.layer, seed=seed_of("oracle-int", cfg.season, cfg.seed,
                                                                                  index), log=log, dart_te=cfg.dart_te,
-                             refresh_any=cfg.refresh_any, gauge_mix=cfg.gauge_mix, gauge_fits=gauge_fits)
+                             refresh_any=cfg.refresh_any, gauge_mix=cfg.gauge_mix, gauge_fits=gauge_fits, **extra)
     return res
 
 
 def _finish(cfg, eid, index, sc, delta, block, origin_utc, erow, dropped, disc_row, gauges, darts, comcat, files, res,
-            opath, timing, t_wall, despiked=None, spike_steps=None, noise_row=None) -> dict:
+            opath, timing, t_wall, despiked=None, spike_steps=None, noise_row=None, seis_row=None) -> dict:
     srow = {k: v for k, v in sc.items() if k not in ("units", "slip", "eps", "geom", "kin", "kin_scenario")}
     if sc.get("kin") is not None:
         srow["kinematics"] = sc["kin"].to_json()
@@ -940,13 +963,16 @@ def _finish(cfg, eid, index, sc, delta, block, origin_utc, erow, dropped, disc_r
                  "final_error_delta": {k: round(v, 6) for k, v in delta.items()}})
     orow = None if res is None else oracle_row(eid, res, opath)
     row = {"episode_id": eid, "index": index, "season": cfg.season, "season_seed": cfg.seed, "mode": cfg.mode,
-           "dry_run": cfg.dry_run, "generator_version": GENERATOR_VERSION, "scenario": srow,
+           "dry_run": cfg.dry_run, "generator_version": GENERATOR_VERSION_SEIS if cfg.seismic else GENERATOR_VERSION,
+           "scenario": srow,
            "real_day": {"block_id": block["block_id"], "origin_utc": origin_utc}, "event_row": erow,
            "dropped": dropped, "discrepancy": disc_row, "n_gauges": len(gauges), "n_darts": len(darts),
            "despiked": despiked or {}, "pre_origin_spike_steps": spike_steps or {"before": [], "after": []},
            "n_comcat_rows": len(comcat), "files": files, "oracle": orow}
     if noise_row is not None:
         row["gauge_noise"] = noise_row
+    if seis_row is not None:
+        row["seismic"] = seis_row
     mdir = cfg.dir / "manifest.d"
     mdir.mkdir(parents=True, exist_ok=True)
     tmp = mdir / f".{eid}.json.tmp"           # written last and whole: a manifest row marks a finished episode
@@ -957,6 +983,65 @@ def _finish(cfg, eid, index, sc, delta, block, origin_utc, erow, dropped, disc_r
     tdir.mkdir(parents=True, exist_ok=True)
     (tdir / f"{eid}.json").write_text(json.dumps({"episode_id": eid, "index": index, **timing}) + "\n")
     return row
+
+
+# ============================================================================================ seismic desk (V3)
+
+def seismic_setup(cfg: SeasonConfig, ph: Physics):
+    """The season's seismic desk (``tsunamisim_v3.seismic.world.Setup``), loaded once per process and kept on the
+    Physics; its timing file must be the catalogue's."""
+    st = ph.__dict__.get("_seis")
+    if st is None:
+        from tsunamisim_v3.seismic import world as SW
+        st = SW.load_setup(cfg.seismic, ph.zone, ph.basis)
+        digest = st.timing.meta.get("catalogue_digest")
+        if digest != ph.cat.digest():
+            raise SystemExit(f"the seismic timing file {cfg.seismic['timing']} is another catalogue's")
+        ph.__dict__["_seis"] = st
+    return st
+
+
+def seismic_step(cfg: SeasonConfig, ph: Physics, block: dict, origin: float, eid: str, index: int, sc: dict,
+                 root: Path) -> tuple[dict, dict]:
+    """Step 5b (V3): the episode's seismic records (``world.draw_episode``) on the real noise of the block's held day
+    (its first), from the desk's own streams; the agent's files in the event folder (seismic/, the published
+    format), the hidden fields (noise models, release schedule, the draws) in <season>/seismic/. Returns
+    ({file: sha256}, the manifest row's ``seismic`` entry)."""
+    import hub_seismic as HS
+
+    from tsunamisim_v3.seismic import world as SW
+
+    if cfg.mode != "catalogue":
+        raise SystemExit("the seismic desk needs catalogue mode (the truth is a catalogue row with its timing)")
+    st = seismic_setup(cfg, ph)
+    onsets, rise = SW.row_timing_of(st.timing, ph.cat, sc["row"])
+    ep = SW.draw_episode(st, sc["units"], sc["slip"], onsets, rise, block["days"][0],
+                         rng_from(seed_of("seismic", cfg.season, cfg.seed, index)),
+                         rng_from(seed_of("seismic-event", cfg.season, cfg.seed, index)),
+                         rng_from(seed_of("seismic-far", cfg.season, cfg.seed, index)))
+    files = SW.write_files(paths.event_dir(root, eid), origin, ep, st, HS.write_event)
+    blob = E.dumps(SW.hidden_fields(ep, eid, sc["units"], onsets, rise,
+                                    hindcast.sha256_file(cfg.seismic["timing"])))
+    sdir = cfg.dir / SW.FIELDS_DIR
+    sdir.mkdir(parents=True, exist_ok=True)
+    (sdir / f"{eid}.json").write_bytes(blob)
+    row = {"version": SW.WORLD_VERSION, "path": f"{SW.FIELDS_DIR}/{eid}.json", "sha256": sha256_bytes(blob),
+           "n_channels": len(ep["channels"]), "n_modelled": sum(c.s >= 0 for c in ep["channels"]),
+           "n_dropped": len(ep["dropped"])}
+    return files, row
+
+
+def seismic_term(cfg: SeasonConfig, ph: Physics, ed, eid: str, origin: float):
+    """The episode's SeismicTerm from its records as written and the hidden fields' release schedule and noise
+    models (``world.read_channels``, ``world.term``)."""
+    import hub_seismic as HS
+
+    from tsunamisim_v3.seismic import world as SW
+
+    st = seismic_setup(cfg, ph)
+    fields = json.loads((cfg.dir / SW.FIELDS_DIR / f"{eid}.json").read_text())
+    channels, Rs_ep = SW.read_channels(Path(ed.path), origin, fields, st, HS.read_band)
+    return SW.term(st, ph.cat, channels, Rs_ep)
 
 
 def load_event(root: Path, erow: dict) -> D.EventData:
@@ -982,7 +1067,7 @@ def label_episode(cfg: SeasonConfig, ph: Physics, index: int) -> dict:
     ed = load_event(cfg.dir / "root", row["event_row"])
     res, opath = oracle_tables(cfg, ph, ed, eid, index, float(ed.origin), Dz.params_on(ph.disc))
     row["oracle"] = {**oracle_row(eid, res, opath),
-                     "labelled": {"generator_version": GENERATOR_VERSION,
+                     "labelled": {"generator_version": GENERATOR_VERSION_SEIS if cfg.seismic else GENERATOR_VERSION,
                                   "oracle_version": res.meta.get("oracle_version")}}
     tmp = mpath.with_name(f".{eid}.json.tmp")
     tmp.write_bytes(E.dumps(row, indent=1))
@@ -1028,6 +1113,10 @@ def season_json(cfg: SeasonConfig) -> dict:
     h = {k: hindcast.sha256_file(v) for k, v in cfg.inputs.items()}
     h["catalogue"] = hindcast.sha256_file(cfg.catalogue)
     h["store"] = hindcast.sha256_file(cfg.store)
+    if cfg.seismic:
+        from tsunamisim_v3.seismic import world as SW
+        h.update({f"seismic_{k}": hindcast.sha256_file(cfg.seismic[k]) for k in SW.HASHED})
+        h["seismic_realdays_index"] = hindcast.sha256_file(Path(cfg.seismic["realdays"]) / "index.json")
     return {**cfg.to_json(), "input_sha256": h}
 
 
@@ -1119,6 +1208,8 @@ def generate(cfg: SeasonConfig, start: int, stop: int, workers: int = 1, pool: R
         ctx = _context()
         if ctx.get_start_method() == "fork":
             _W.update(cfg=cfg, ph=Physics(cfg), pool=pool or RealDays(cfg.inputs["stations"], cfg.inputs["pool"]))
+            if cfg.seismic:
+                seismic_setup(cfg, _W["ph"])
         w = workers
         for attempt in range(restarts + 1):
             done, broken = _pool_pass(cfg, ctx, w, todo, out, failed, t0, cap_file)
@@ -1348,6 +1439,8 @@ def label(season_dir: Path, start: int = 0, stop: int | None = None, workers: in
         ctx = _context()
         if ctx.get_start_method() == "fork":
             _W.update(cfg=cfg, ph=Physics(cfg))
+            if cfg.seismic:
+                seismic_setup(cfg, _W["ph"])
         w = workers
         for attempt in range(restarts + 1):
             done, broken = _pool_pass(cfg, ctx, w, todo, out, failed, t0, cap_file, job=_label_job)
