@@ -7,15 +7,17 @@ calibration (W band), the decisiveness measured again and phase 3 (what was buil
 C5 B check, and what the remaining uncertainty means for the score) are below. Decisions C6–C8 were taken on
 2026-12-25 (C6 C; C7 B, by the maintainer: accept the decisive desk, the event error on, stated in the docs; C8 to
 V3.1); phase 4 (the desk finished for V3: the zero-phase low-pass in the store, the event error on, the P band
-calibrated and added, G6 and G7) is its own section below.
+calibrated and added, G7 passed, G6 failed by a rule a correct oracle could not pass on this desk: C12) is its own
+section below.
 This file is the design and the results for the synthesis and the likelihood that `seismic.md`, section 6, left as
 the next step. It does not change `seismic.md` or `oracle.md`.
 
 Code: `src/tsunamisim_v3/seismic/` (`store.py`, `synth.py`, `noise.py`, `lik.py`; numpy and scipy only),
-`tests/test_v3_seismic.py`, and six scripts: `v3_seis_ptimes.py` (the first-P table, pinned as
+`tests/test_v3_seismic.py`, and scripts, among them `v3_seis_ptimes.py` (the first-P table, pinned as
 `data/v3/seismic/wstore_v1_ptimes.json`), `v3_seis_engine_check.py` (against Pyrocko), `v3_seis_lik_bench.py` (cost),
 `v3_seis_superposition.py` (G1 on the real store), `v3_seis_false_signal.py` (the false-signal test, ready for real
-noise) and `v3_seis_sbc.py` (the seismic-only SBC, prepared, not run).
+noise), `v3_seis_sbc.py` (G6 and G7 on the bench's runs) and `v3_seis_g6_power.py` (how often G6's rule fails a
+correct oracle).
 
 ## What the oracle conditions on
 
@@ -336,11 +338,13 @@ started box should hold off the daily apt jobs or be restartable per episode.
   and autocorrelation, by network. Under (A) this is a realism gate (how far real noise is from what the generator
   injects); under (B) or (C) it is the correctness gate.
 - **G6 SBC**: V2's protocol, 500 episodes, check minutes 5–720, with the seismic term on. Phase 4 runs the
-  seismic-only form on V3's configuration (criteria fixed before the run: "Phase 4", below); the combined gate with
-  the gauges waits for V2's noise rebuild.
+  seismic-only form on V3's configuration (criteria fixed before the run: "Phase 4", below): failed on one decile,
+  by a rule a correct oracle fails 78 % of the time on this desk (C12); the combined gate with the gauges waits for
+  V2's noise rebuild.
 - **G7 Pruning**: V2's 50 against 150 nats check, rerun with the seismic term (it prunes far earlier than V2's
-  terms); phase 4, criteria below.
-- **G8 Cost**: under 10 box-hours per 2,000-episode season, measured on the release zones.
+  terms); phase 4, criteria below: passed (max |Δp| = 0, no level changes, the truth kept in all 500).
+- **G8 Cost**: under 10 box-hours per 2,000-episode season, measured on the release zones. Phase 4: 4.7 for
+  Kuril–Kamchatka with V3's configuration (the other zones not run).
 
 ## Model-error calibration on real earthquakes: the protocol (fixed 2026-12-25, before any misfit was computed)
 
@@ -1043,6 +1047,80 @@ W band's signal clears the noise long after P at most stations; P band −0.36 s
   the seeds unchanged. **Pass**: max |Δp| ≤ 0.01 over every episode, zone, threshold and check minute (2 to 720), and
   no change in any zone's most probable level (0–3, from the table's p); the truth row kept under both.
 
+### G6 and G7: results (2026-12-26)
+
+Run on m3-2 and m3-3 (`v3_seis_lik_bench.py --random 500 --truth-seed 6`, V3's configuration as fixed above, prune
+50 nats for G6 and 150 for G7; the analysis `scripts/v3_seis_sbc.py`). Two deviations from the criteria as written:
+the runs' stage ends also include 45 and 90 minutes (the posterior at the check minutes 45 and 90 is that stage's,
+not the 30- and 60-minute one; from 4 minutes on there is one row in every episode, so it changes nothing), and the
+episodes were spread over parts and boxes to finish sooner (each episode's seeds depend only on its index, and the
+episodes computed on both boxes matched byte for byte).
+
+**G7 passes.** Over the 500 episodes, 46 zones, three thresholds and the 16 minutes from 2 to 720: max |Δp| = 0
+exactly, no zone's most probable level changes (0 of 368,000 zone-minutes), and the truth row is kept under both
+prunings in all 500. Δp is exactly 0 because every row the 150-nat run keeps beyond the 50-nat one (137,823
+row-stages) has a weight of exactly 0 in double precision at the next saved stage end: it is by then more than 745
+nats down. A side finding: the rows both runs keep do not have bit-identical log likelihoods in 130 of the 6,000
+episode-stage ends (minutes 3 and 4), by at most 4.0e-5 nats among the rows within 50 nats of the best and 2.3e-8
+of |L| overall; the batch of rows differs between the runs and with it the order of the floating-point sums (not
+traced further). No weight differs.
+
+**G6 fails V2's rule, on one decile.** 500 episodes, 69,000 (episode, zone, threshold) pairs per minute, 897,000
+over the 13 check minutes pooled:
+
+| decile of p | pairs | mean p | observed | gap | episode-cluster se |
+|---|---|---|---|---|---|
+| 0.0–0.1 | 826,462 | 0.0020 | 0.0019 | −0.0001 | 0.0002 |
+| 0.1–0.2 | 11,895 | 0.1454 | 0.1432 | −0.0022 | 0.0112 |
+| 0.2–0.3 | 7,891 | 0.2463 | 0.2471 | +0.0008 | 0.0158 |
+| 0.3–0.4 | 6,136 | 0.3477 | 0.3305 | −0.0172 | 0.0203 |
+| **0.4–0.5** | 4,498 | 0.4509 | 0.4827 | **+0.0318** | 0.0268 |
+| 0.5–0.6 | 4,719 | 0.5493 | 0.5317 | −0.0176 | 0.0276 |
+| 0.6–0.7 | 4,355 | 0.6500 | 0.6687 | +0.0187 | 0.0257 |
+| 0.7–0.8 | 4,394 | 0.7492 | 0.7337 | −0.0155 | 0.0253 |
+| 0.8–0.9 | 4,966 | 0.8528 | 0.8482 | −0.0046 | 0.0189 |
+| 0.9–1.0 | 21,684 | 0.9781 | 0.9808 | +0.0027 | 0.0033 |
+
+The pooled gap over the deciles in [0.3, 0.9] is −0.0019 ± 0.0101. The 0.4–0.5 decile's +0.0318 is past the 0.03
+tolerance and 1.2 episode-cluster standard errors from 0.
+
+What the failure is: from minute 4 the oracle holds one row, the truth, in all 500 episodes (6,500 of 6,500
+episode-minutes at the check minutes), so at every check minute p is the truth row's own Φ(ln(Y_truth / θ) / 0.38),
+which is right by construction for an outcome drawn from that site term. Scored with the truth row's p alone, the
+same pairs give the same ten gaps to four decimals. The 13 check minutes pool 13 copies of one table (69,000 × 13),
+so the 0.4–0.5 decile's 4,498 pairs are 346 outcomes, and 0.03 is about one standard error. The rule as
+pre-registered could not pass a correct oracle on a desk this decisive; that should have been seen when it was
+fixed. Neither the rule nor the site term's seed (606) was changed after the run.
+
+How often rules fail (`scripts/v3_seis_g6_power.py`): the site term redrawn with fresh seeds, p the truth row's
+(right by construction) or the truth row's with every amplitude stated 10 % or 25 % too high (wrong):
+
+| rule | correct, G6's 500 truths | correct, 1,000 | correct, 2,000 | 10 % too high, 500 |
+|---|---|---|---|---|
+| V2's: every judged decile within 0.03 (G6 as fixed) | 0.78 | 0.38 | 0.09 | 1.00 |
+| within max(0.03, 2 × the decile's cluster se) | 0.33 | 0.24 | 0.09 | 1.00 |
+| within max(0.03, 2.5 × cluster se) | 0.12 | 0.09 | 0.06 | 1.00 |
+| within max(0.03, 3 × cluster se) | 0.035 | 0.035 | 0.03 | 1.00 |
+| the gap pooled over [0.3, 0.9] within 2 se | 0.065 | 0.065 | 0.05 | 1.00 |
+
+(200 seeds for 500 and 1,000 truths, 100 for 2,000; the 1,000 and 2,000 truths drawn uniformly over the catalogue
+with seeds 7001 and 7002; 25 % too high is caught in every draw too.) On G6's own table the cluster rules and the
+pooled one pass (largest |gap| / cluster se 1.19; pooled −0.0019 ± 0.0101); that is after the fact and is not a
+pass of G6 as fixed (C12).
+
+Reported, not gated: the seismic posterior where it is spread.
+
+| minute | episodes with more than one row within 50 nats (ESS > 1.05) | judged deciles past 0.03 (gap, cluster se) | Mw PIT deciles |
+|---|---|---|---|
+| 2 | 452 (446) | 0.3–0.4: +0.032 (0.032) | 0.074–0.136 |
+| 3 | 110 (102) | 0.5–0.6: −0.061 (0.042); 0.6–0.7: −0.072 (0.057) | 0.074–0.118 |
+| 4 | 0 (0) | 0.4–0.5: +0.032 (0.027) (the check minutes' table) | 0.082–0.120 |
+
+(a decile is judged with at least 200 pairs; at 2 minutes the deciles 0.4–0.5 and 0.6–1.0 have 20–105 pairs and
+are not judged; the PIT deciles' binomial se is 0.013.) Every gap is within 1.4 cluster standard errors; the test has
+little power there (about 110 spread episodes at 3 minutes). The truth row was never pruned: at no saved minute in
+any episode, and every episode's log ends with the truth kept (G6 and G7 alike).
+
 ### The P band's calibration (amendment 3; 22 events)
 
 Downloads (BHZ, else HHZ) at 102–668 stations per event; 5,055 vertical records passed the data checks. 98,018
@@ -1098,9 +1176,33 @@ plan's regret on the truth, in de; "site terms alone" is the floor no seismic de
 From minute 4 every measure is 0 in both. **Minute 3 still carries real uncertainty, about half of what the W band
 alone leaves:** in 8 of 62 episodes (13 %) the posterior still spans rows whose warnings differ (a median 39 zones
 unsettled in those 8), and the Bayes plan's expected loss from not knowing the row (84 de over the 62) is as large
-as the site terms' floor (81 de). Before 3 minutes the desk knows almost nothing (at 2 minutes the posterior keeps
-all 20,000 rows in 55 episodes). The P band does not settle decisions before minute 3; it settles 11 more episodes
+as the site terms' floor (81 de). Before 3 minutes the desk knows almost nothing: at 2 minutes the posterior's
+effective number of rows is a median 18,000 of the 20,000, and 7 episodes are settled. The P band does not settle decisions before minute 3; it settles 11 more episodes
 at minute 3 than the W band alone does.
+
+### Cost with V3's configuration (G8)
+
+Kuril–Kamchatka only (the other release zones were not run in phase 4; the Aleutians cost most at 2 minutes in
+phase 2). Per episode, one core, both bands, measured in G6's runs (400 episode runs at 28 processes on a
+64-vCPU box, prune 50 nats):
+
+| | mean | median | 90 % | max |
+|---|---|---|---|---|
+| generator | 10.3 s | 5.0 s | 24 s | 108 s |
+| preparation (the oracle's channels and noise models) | 11.5 s | 11.7 s | | |
+| total until one row is left | 236 s | 190 s | 518 s | 698 s |
+| the bench's whole loop (every stage to 120 minutes) | 424 s | 375 s | 700 s | 914 s |
+
+The integrated oracle skips the seismic term once one row is left (the hook below), so the total until one row
+is left is what a season pays: **2,000 × 236 s on 28 processes = 4.7 box-hours per season for this zone** (the
+target is under 10); the bench's whole loop would be 8.4. The generator's mean is raised by each process's first
+episode (it loads the stores). The 62 decisiveness truths, on a box loaded beyond its cores, gave 275 s and 456 s.
+Phase 2 measured 1.4 box-hours with simulated AR(2) noise, an emulated P band and no event error; the difference is
+the event error's grid (C5 B: every row scored at each of its points in the first stages), the real noise's higher
+AR orders, and the P store's longer records. Memory caps the processes per box: each holds about 2.2 GB of its own
+(half of it the two noise pools) and the zone's responses (46 GB) must stay in the page cache; with 44 processes on
+a 123 GB box the runs waited on the disk (iowait 39 %; G6's first 108 episodes: 257 s and 559 s), with 28 they did
+not.
 
 ### The hook in `integrated.run_episode` (prepared, not merged)
 
@@ -1142,13 +1244,14 @@ season generator must write the seismic channels with the same `seismic.config`.
 
 **For the agent** (the desk and its data only; for `seismic_tools.md` 5.1 "Bands" and the tools' docstrings):
 
-> The W band (1 sample/s) carries the earthquake's signal below about 10 mHz only: the synthetic part is low-passed
-> there with a zero-phase filter, so it is not delayed, and above 10 mHz the channel is the station's recorded noise.
-> The P band (5 samples/s, vertical) carries the P wave to about 1 Hz. Both bands are ground displacement through
-> each channel's response. Each station's records differ from any one Earth model's prediction in amplitude (by tens
-> of percent, at some stations by a factor of two or more) and in arrival time (by seconds), and part of that
-> difference is shared by every station recording the same earthquake. Expect a source's centre, depth and slip
-> pattern to stay uncertain for longer than a fit to one model suggests, and weigh early estimates accordingly.
+> The W band (1 sample/s) carries the earthquake's signal below about 10 mHz only (low-passed there with a
+> zero-phase filter, so it is not delayed); above 10 mHz the channel is the station's recorded noise. The P band
+> (5 samples/s, vertical) carries the P wave to about 1 Hz. Both bands are ground displacement through each channel's
+> response. Each station's records differ from any one Earth model's prediction in amplitude (by tens of percent, at
+> some stations by a factor of two or more) and in timing (a few seconds in the P band, up to tens of seconds in the
+> W band), and part of that difference is shared by every station recording the same earthquake. Expect a source's
+> centre, depth and slip pattern to stay uncertain for longer than a fit to one model suggests, and weigh early
+> estimates accordingly.
 
 (Nothing in this text describes the oracle, the catalogue or the benchmark's reference. It says nothing about
 neighbouring stations sharing errors: V3's records do not have that (C8, V3.1). If C9 B is taken, nothing changes
@@ -1160,22 +1263,34 @@ here; if C11 B is, the P band's sentence becomes "to about 0.2 Hz".)
 > with the same Green's functions, noise model and model-error laws the generator used, including an earthquake-wide
 > amplitude and timing error shared by all stations (calibrated on 22 real earthquakes). Because the synthetic
 > seismograms come from one 1-D Earth model and the scenarios are a finite catalogue, the reference typically
-> identifies the scenario 3 to 4 minutes after the origin: at 2 minutes it knows almost nothing, at 3 minutes its
-> warning decisions are still uncertain in about one episode in eight, and from 4 minutes they are settled (measured
-> on 62 Kuril–Kamchatka episodes, both bands). Real duty scientists cannot be this certain, partly because the real
-> Earth differs from any model; regional correlated errors (planned for V3.1) would make the desk less decisive. The
-> W band's synthetic is low-passed at 10 mHz (zero phase), where the 1-D model is reliable; the P band's is not
-> low-passed, and above about 0.2 Hz its waveforms match real records poorly.
+> identifies the scenario 3 to 4 minutes after the origin: by 2 minutes in about one episode in ten, by 3 minutes
+> in about four in five, and by 4 minutes in every episode, after which its warning decisions are settled (measured
+> on 500 Kuril–Kamchatka episodes drawn over the catalogue, both bands). Real duty scientists cannot be this
+> certain, partly because the real Earth differs from any model; regional correlated errors (planned for V3.1)
+> would make the desk less decisive. The W band's synthetic is low-passed at 10 mHz (zero phase), where the 1-D
+> model is reliable; the P band's is not low-passed, and above about 0.2 Hz its waveforms match real records
+> poorly.
 
 ### Lines to change in files the plan's owner keeps
 
-- `docs/v3/PLAN.md`: the "Decided 2026-12-24 … The seismic desk is too decisive" item (lines 334–338) needs the
-  outcome: calibrated, C1–C8 taken, the desk accepted as decisive with the event error on (C7 B) and the statement
-  in the public docs; the P band calibrated and added. The "Gates" list (lines 271–276): SBC is the seismic-only G6
-  now, the combined gate after V2's noise rebuild.
+Line numbers in `origin/v3-start` at `114bacf2`.
+
+- `docs/v3/PLAN.md`:
+  - "Gates" under "The seismic desk" (lines 271–276): error calibration is done for both bands (the P band's law
+    misses its held-out check on two of four, C10); SBC is the seismic-only G6 (failed V2's rule; C12), the
+    combined gate after V2's noise rebuild, whose rule must change first if its oracle also settles by 4 minutes;
+    G7 passed; G8 4.7 box-hours per season (Kuril–Kamchatka).
+  - "The seismic desk is too decisive" (lines 334–338): the outcome: calibrated on 22 real earthquakes in both bands,
+    C1–C8 taken, the desk accepted as decisive (C7 B) with the shared event error on.
+  - "Seismic calibration C1–C5" (lines 373–383, "W band only so far"): the P band is calibrated too (amendment 3).
+  - "Seismic desk, C5 B's check" (lines 397–401): add the phase-4 result: with both bands one row is left by
+    3 minutes in 52 of 62 episodes (390 of G6's 500) and by 4 in all; minute 3 still carries real uncertainty
+    (8 of 62 with EVPI 84 de; 102 of 500 with more than one row weighted); G7 passed; G6 failed V2's rule on one
+    decile, a rule a correct oracle fails four times in five on this desk (C12 open); C9–C11 open; cost 4.7
+    box-hours per season for Kuril–Kamchatka.
 - `docs/v3/seismic.md`: section 2's first paragraph (line 45, "W-phase needs only 1 sample/s …"): the W band's
-  synthetic is low-passed at 10 mHz with zero phase (C6 C); S3 (line 308): built as B (the P-window store v1),
-  calibrated (amendment 3).
+  synthetic is low-passed at 10 mHz with zero phase (C6 C) and the P band comes from the P-window store; S3
+  (line 308): built as B (the P-window store v1), calibrated (amendment 3).
 - `docs/v2/oracle.md`: no seismic text today; V3's oracle section needs the public statement above and the
   seismic term's place in the staged loop (the hook).
 
@@ -1188,10 +1303,11 @@ here; if C11 B is, the P band's sentence becomes "to about 0.2 Hz".)
    with its fitted AR model, so labelling runs will have real noise levels; the decisiveness runs with real noise
    below show what that changes. The AR model is fitted by Burg's method since phase 3: Yule–Walker did not
    continue real hours, so phase 2's runs with real noise had the wrong noise after the origin.
-2. **The P band.** Its store (design B) is another task's and may now be finished. Its calibration (the same
-   protocol, its own records and laws: the P band's error does not share the W band's, L4 B) is the next task, and
-   its decisiveness waits for it. Its cost was emulated (store v1
-   resampled to 5 samples/s, vertical only, a window per station from the zone's first-P range).
+2. **The P band** is built from the P-window store v1 and calibrated (phase 4, amendment 3); its law misses the
+   held-out check on two of four, in the conservative direction (C10). Above 0.2 Hz its store does not match real
+   records, which the generator's world does not know (C11). The store's onset carries QSSP's ringing a fraction of
+   a second before its model's P, which an agent's picker sees (the precursor section); with the 10 s lead the
+   window also admits its earlier pre-P content (C9).
 3. **The W store's signal before P and its late drift.** Store v1.1 carries a ramp before its model's first P,
    0.46–0.74 of the P minute's rms in the 30 s before P at 5–10° (the decisiveness section), and energy after
    3,600 s up to 8 times the early part at 5° (`seismic.md`). Both are in the responses that the generator and the
@@ -1199,8 +1315,10 @@ here; if C11 B is, the P band's sentence becomes "to about 0.2 Hz".)
    tighter one for the P store; four W test stores built with that setting keep it (phase 3), so its cause is
    something else and untested. The 10 s lead (C2 C) and cutting the horizon at 3,600 s for the nearest stations
    work around them.
-4. **The desk stays decisive** after the calibration and with the event error (W band; the decisiveness section
-   and phase 3): one row settles the source part of every warning by 4 minutes. Decisions C7 and C8.
+4. **The desk stays decisive** after the calibration and with the event error, more so with the P band: one row
+   by 3 minutes in 52 of 62 episodes and by 4 in all; in G6's 500 episodes drawn over the catalogue, one row by 2
+   minutes in 48, by 3 in 390 and by 4 in all 500 (C7 B accepted it; the public text says so). Minute 3 still
+   carries real uncertainty in about one episode in five. C8 (regional errors, V3.1) is the next lever.
 5. **The amplitude law's tails.** The truncated normal does not fit the real tails; the scale mixture does (C1 B,
    built). Near stations (5–30°) in the 2-hour window are not determined by these 22 events (aftershocks, probably
    clipping).
@@ -1212,7 +1330,8 @@ here; if C11 B is, the P band's sentence becomes "to about 0.2 Hz".)
    represent (C3).
 8. **Integration.** The hook in `integrated.run_episode` is one line, but that file belongs to the V2-fix stream;
    it goes in at the switch-over. The V3 catalogue must carry the rupture onsets per (row, unit) and the rise per
-   row (L8). The fine early stages (L5) are V2's `STAGES_MIN` for every term. SBC (G6) waits for the V2 fix.
+   row (L8). The fine early stages (L5) are V2's `STAGES_MIN` for every term. The combined SBC waits for the V2
+   fix, and its rule for C12.
 9. **The noise model across machines.** The generator and the oracle each fit the AR model from the same samples
    (float64 Burg recursion). To rule out last-bit differences between machines, the generator should store each channel's
    fitted model (order, coefficients, sd, mean) in the episode's hidden data and the oracle should read it.
@@ -1220,12 +1339,19 @@ here; if C11 B is, the P band's sentence becomes "to about 0.2 Hz".)
     Real SeedLink backfills gaps late; that needs L2 (B).
 11. **Disk.** The responses take 35–46 GB per zone; all five zones do not fit the box's free disk at once.
     Episodes should be grouped by zone, building a zone's responses on the box and deleting them after.
-12. **G7 (pruning)** with the seismic term: phase 4 (below the phase-4 section's criteria). The truth row survived
-    every stage in every timed episode, and the C5 B check without pruning gave the staged oracle's results.
+12. **G6's rule cannot pass a correct oracle on this desk** (C12). With the oracle on one row (the truth) from 4
+    minutes in every episode, the SBC at 5–720 minutes tests the site term's own sampling, not the seismic
+    posterior: the truth row's p alone gives the same table, and an oracle right by construction fails V2's rule
+    on 500 episodes about four times in five. G6 failed it on one decile (+0.0318). The posterior is spread only
+    at 2–3 minutes, where G6 reports but does not gate. The combined gate with the gauges inherits this if its
+    oracle also holds the truth row alone from 4 minutes.
 13. **The rise time** is V2's discrete boxcar (`lag_weights`), 0.001–5 % rms from Pyrocko's `BoxcarSTF`. The
     generator and the oracle share it, so it is exact; it is a realism note only.
 14. **Correlated station errors.** Neighbouring stations of one event share much of their error (phase 3: log A
     rank correlation 0.76 at 0–2°, 0.36 at 5–10°), which the station laws and the generator leave out (C8).
+15. **Memory per process.** Each bench process holds about 2.2 GB of its own, half of it the two noise pools read
+    whole from compressed npz; the season pipeline should memory-map its noise windows (or read only the channels it
+    needs) so that more processes fit beside the zone's responses in the page cache (G8 section).
 
 ## Decisions for the maintainer
 
@@ -1234,7 +1360,7 @@ L6 (B), geocentric latitudes, both now built; L9: calibrate the model error on r
 the decisiveness again (the three sections above). **Taken on 2026-12-25:** C1 B, C2 C, C3 B, C4 B, C5 B (phase 3).
 **Taken on 2026-12-25 (phase 4):** C6 C (as
 recommended), C7 B (by the maintainer: accept the decisive desk, keep the event error on for realism, and state it
-in the docs), C8 to V3.1. **Open (phase 4):** C9–C11 below. The record of C6–C8, C1–C5 and L1–L9 as they were put
+in the docs), C8 to V3.1. **Open (phase 4):** C9–C12 below. The record of C6–C8, C1–C5 and L1–L9 as they were put
 follows them.
 
 ### Phase 4 decisions (open)
@@ -1249,7 +1375,8 @@ early in 5.1 %). (A) Keep the 10 s lead (built; every phase-4 run).
 (B) A 2 s lead with a 2 s taper, both bands: the oracle's first information about 1 s (W) and 1.7 s (P) before the
 arrival; an agent sees the W band's precursor in 0.02 % of records and the P band's onset more than 1 s early
 in 0.55 %. τ_max still fits (the first P at 5° is at 70.5 s). Cost: the W responses rebuilt per zone (2.5 min
-on 32 processes), the decisiveness and G6/G7 rerun (about 6 box-hours), the store tests' window constants. (C) No
+on 32 processes), the decisiveness and G6/G7 rerun (about 5 box-hours: G6 and G7 measured 2.1 each at 28
+processes), the store tests' window constants. (C) No
 lead, cut at the store's first P: nothing before it by construction, but a step wherever the trace is not at rest
 there (the ringing, the ramp), and it cuts the store's own early onsets (thrusts at 18–29 km, 0.5–2.65 s early;
 regional onsets from 18–80 km up to 7 s ahead of the ray), which `pstore.md` has not explained. **Recommend B**:
@@ -1291,6 +1418,22 @@ synthetic onset rises over seconds under broadband real noise, so the agents' pi
 real ones. **Recommend A**: minute 3 still carries real uncertainty with the P band to 1 Hz, and B buys the oracle's
 realism with the agents' (their onsets); a better fix, a random waveform error above 0.2 Hz that the oracle
 integrates out, is not a V3 task.
+
+**C12. G6 failed, and its rule cannot pass a correct oracle on this desk.** G6 as fixed before the run failed V2's
+rule on one decile (0.4–0.5: +0.0318 against 0.03; 1.2 episode-cluster se). From 4 minutes the oracle holds the
+truth row alone in every episode, so the check minutes test only the site term's sampling: the truth row's p alone
+gives the same table, and a correct oracle fails that rule on 500 episodes in 78 % of draws (the G6 results
+section). The truth row was never pruned, G7 passed, and at 2–3 minutes, where the seismic posterior is spread, no
+gap is beyond 1.4 cluster se. The combined gate with the gauges inherits the problem if its oracle also settles by
+4 minutes. (A) Accept the seismic desk on this evidence, G6 recorded as failed by its rule with the analysis
+beside it; no rerun. (B) Fix the rule now, before anything else runs: every judged decile within max(0.03,
+3 × the decile's episode-cluster se) at the check minutes, and the same rule gated at 2 and 3 minutes, where the
+seismic posterior is tested (a correct oracle fails it 3.5 % of the time on 500 episodes; amplitudes 10 % too high
+fail it every time); rerun the seismic-only G6 on fresh truth and site-term seeds (500 episodes: about 2 box-hours,
+about an hour on two boxes). (C) Fix the rule as in B and make the combined gate, after V2's noise rebuild, the
+SBC of record; no seismic-only rerun. **Recommend C**: it gates V3 on a rule fixed before its run and with the
+power to fail a wrong oracle, at no extra box time; B if the seismic desk must be gated on its own before the
+gauges are ready. Either way G6's failure stays in the record.
 
 ### Phase 3 decisions (taken 2026-12-25: C6 C, C7 B, C8 to V3.1; as they were put)
 

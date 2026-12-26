@@ -91,6 +91,9 @@ def main():
     minutes = sorted(set(DIAG_MIN) | set(SBC_CHECK_MIN))
     R = run_tables(Path(a.runs), oc, minutes)
     ps, ys, diag_p, diag_y = [], [], {m: [] for m in DIAG_MIN}, {m: [] for m in DIAG_MIN}
+    # the rows saved at a stage end are those alive when it began; kept: still within 50 nats at its end (G6's prune)
+    diag_pt, spread, spread_ess = {m: [] for m in DIAG_MIN}, {m: 0 for m in DIAG_MIN}, {m: 0 for m in DIAG_MIN}
+    pts, single = [], [0, 0]                 # the truth row alone (the same pairs): the site term's own sampling
     pit = {m: [] for m in DIAG_MIN}
     pruned = {m: 0 for m in minutes}
     for ie, (truth, tab) in sorted(R.items()):
@@ -99,7 +102,8 @@ def main():
         yt = outcome_y(oc, np.array([truth]))[0] * np.exp(eps)[:, None]
         hit = (yt >= THETA).astype(np.float64)
         mask = np.broadcast_to(oc["observed"][truth][:, None], hit.shape)
-        pe, ye = [], []
+        pe, ye, pt = [], [], []
+        p_truth = reach_p(outcome_y(oc, np.array([truth])))[0]
         for m in minutes:
             rows, w = tab[m]
             pruned[m] += int(truth not in set(rows.tolist()))
@@ -107,20 +111,36 @@ def main():
             if m in SBC_CHECK_MIN:
                 pe.append(p[mask])
                 ye.append(hit[mask])
+                pt.append(p_truth[mask])
+                single[0] += int(rows.size == 1 and int(rows[0]) == truth)
+                single[1] += 1
             if m in DIAG_MIN:
                 diag_p[m].append(p[mask])
                 diag_y[m].append(hit[mask])
+                diag_pt[m].append(p_truth[mask])
+                spread[m] += int((w / w.max() >= np.exp(-50.0)).sum() > 1)
+                spread_ess[m] += int(1.0 / float(w @ w) > 1.05)
                 below = w[mw[rows] < mw[truth]].sum()
                 at = w[mw[rows] == mw[truth]].sum()
                 pit[m].append(float(below + rng.uniform() * at))
         ps.append(np.concatenate(pe))
         ys.append(np.concatenate(ye))
+        pts.append(np.concatenate(pt))
     out = {"n_episodes": len(R), "check_minutes": list(SBC_CHECK_MIN), "site_sd": SITE_SD,
            "G6": {"reliability": reliability(np.concatenate(ps), np.concatenate(ys)), "cluster": sbc_cluster(ps, ys)},
-           "truth_pruned_episodes": pruned, "diagnostics": {}}
+           "truth_pruned_episodes": pruned, "diagnostics": {},
+           # reported, not gated: the same pairs scored with the truth row's p alone, which is calibrated by
+           # construction (the outcome is drawn from the site term it states), so its gaps are the test's own sampling
+           "truth_only": {"reliability": reliability(np.concatenate(pts), np.concatenate(ys)),
+                          "cluster": sbc_cluster(pts, ys)},
+           "episode_minutes_single_truth_row": single}
     for m in DIAG_MIN:
         h = np.histogram(pit[m], bins=10, range=(0, 1))[0] / max(1, len(pit[m]))
         out["diagnostics"][str(m)] = {"reliability": reliability(np.concatenate(diag_p[m]), np.concatenate(diag_y[m])),
+                                      "cluster": sbc_cluster(diag_p[m], diag_y[m]),
+                                      "truth_only": reliability(np.concatenate(diag_pt[m]), np.concatenate(diag_y[m])),
+                                      "episodes_more_than_one_row_kept": spread[m],
+                                      "episodes_ess_above_1_05": spread_ess[m],
                                       "mw_pit_deciles": h.round(4).tolist()}
     if a.runs150:
         R2 = run_tables(Path(a.runs150), oc, minutes)
@@ -152,7 +172,16 @@ def main():
     print("G6 pass", g["pass"], "pairs", g["n_pairs"])
     for b in g["bins"]:
         print(b)
-    print("truth pruned", pruned)
+    print("truth pruned", pruned, "| check minutes with the truth row alone:", single)
+    print("cluster se:", out["G6"]["cluster"]["cluster_se"])
+    t = out["truth_only"]["reliability"]
+    print("truth row alone, same pairs: pass", t["pass"], [round(b["gap"], 4) for b in t["bins"]])
+    for m in DIAG_MIN:
+        d = out["diagnostics"][str(m)]
+        print(f"min {m}: episodes with more than one row kept {d['episodes_more_than_one_row_kept']}, ESS > 1.05 "
+              f"{d['episodes_ess_above_1_05']}; gaps",
+              [round(b["gap"], 4) for b in d["reliability"]["bins"]], "cluster se", d["cluster"]["cluster_se"],
+              "truth row alone", [round(b["gap"], 4) for b in d["truth_only"]["bins"]])
     if "G7" in out:
         print("G7", {k: v for k, v in out["G7"].items()})
 
