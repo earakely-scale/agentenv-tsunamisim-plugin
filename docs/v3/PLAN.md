@@ -413,6 +413,23 @@ tolerance (0.03), and less with fewer; the docs state the size reached and what 
 recommended or cheapest: T2-9 A, T2-11 A, T2-12 B, and T2-10 A (no dispersion runs; the partial run's effect is
 stated as a limitation).
 
+**Decided 2026-12-26 (maintainer), on the V2 noise pilot and the seismic gates:**
+
+- **Gauge noise after the origin is Gaussian with the model's core σ.** The mixture law built first is about twice as
+  strong as real noise in the tsunami band and wanders up to 103 m. The Gaussian law measures 1.0–1.35 times real
+  there. It has no spikes, which the docs state. It gets a new pilot.
+- **The calibration rule is fixed before the final runs.** With this many episodes, V2's limit of 0.03 per decile
+  fails a correct oracle in 78 % of draws on the seismic desk. The new limit comes from the expected sampling
+  variation: each decile within max(0.03, 3 × its episode-cluster se). It is written down, with its false-failure
+  rate and its power, before any final season is scored. **G6's failure on the old rule stays on record** (C12 C), and
+  G6 is rerun on fresh seeds.
+- **The five-season rebuild runs on spot capacity**, projected at $220–400, apart from Tier 2's $500.
+- Taken as recommended:
+  - seismic C9 B (a 2 s lead before P, which also settles T11), C10 A and C11 A;
+  - tools T12 A (picker threshold 6), T13 A, and T14 B.
+- T10 B for V3: it ships on the 73 days of real seismic noise held, one per block. The other 292 days need about a
+  week at EarthScope's daily limit and about 65–70 box-hours, so they go to V3.1. This replaces T3's "all 365 days".
+
 The streams' results (2026-12-24) are in `behaviour.md` and `ho2.md`, `seismic_tools.md`, `seismic_likelihood.md`,
 `pstore.md`, `docs/v2/tier2.md` and `flowdepth.md`.
 
