@@ -6,13 +6,13 @@ and nonlinear runs). Decision 9 moved the nested gauge grids here from M1. Flow 
 (`docs/v3/flowdepth.md`), which was to reuse these runs with town grids added, moved to V3.1 (2026-12-24), and
 the behaviour track it fed is dropped from V3; in V3 the runs serve only this gate.
 
-| Item | State (2026-12-25) |
+| Item | State (2026-12-26) |
 |---|---|
 | Code | `src/tsunamisim_v2/tier2.py` (numpy only: source as dtopo, topo readers and writers, gauge placement, gauge reading, pairing metrics, cost projection); `scripts/v2_tier2_pilot.py` (the runs' stages); `scripts/v2_tier2_gate.py` (the gate's policies, their Tier-1 rows, the power analysis); `tests/test_v2_tier2.py` |
 | Solver | Clawpack 5.15.0 (GeoClaw, BSD-3-Clause), which has the moving-seafloor fix upstream (decision T2-6 B; "GeoClaw fix"), SWE and SGN Boussinesq (`bouss`, with PETSc 3.24.6, BSD-2-Clause). The pilot ran 5.14.0 with our patch |
 | Pilot | done 2026-12-24: cost over the stop rule; the 4′ configuration under-resolves the far field ("Pilot results") |
-| The 2′ bank | configuration fixed (decisions of 2026-12-24); cost measured on 16 runs, 10 complete; the 200-per-zone bank projects above the $1,000 limit, so it was not built ("The 2′ bank", decision T2-8) |
-| Gate | fixed before any gate run, with its size from a power analysis ("The gate"); not run: it needs V2's oracle fix (branch `v2-noisefix`) |
+| The 2′ bank | configuration fixed (decisions of 2026-12-24 and T2-12 B); cost measured on 16 runs, 10 complete; capped at $500 all-in (T2-8, 2026-12-25); the free-list fix built and under test; not started: its episodes come from the rebuilt seasons, which do not exist yet (T2-13), and the boxes cannot write to the bucket on their own (T2-14) |
+| Gate | fixed 2026-12-25 and amended 2026-12-26 before any gate result (up to 75 per zone, blocks, stop by money; "The gate"); not run: it needs V2's oracle fix (branch `v2-noisefix`) |
 | Model-error term | not built: it is fitted on the bank (decision T2-8) |
 
 ## What a Tier-2 episode is
@@ -31,14 +31,17 @@ Same episode as Tier 1, different physics between the source and the stations:
   (dry tolerance 1 mm), g × 0.985² as Tier 1's speed factor (Watada et al. 2014's slowing applied everywhere,
   kept so the two tiers differ only in what Tier 2 adds). Extrapolating (open) boundaries on Tier 1's domain
   (110–295°E, 62°S–65°N).
-- **Dispersion.** SGN Boussinesq (GeoClaw `bouss`, Bonneton et al. 2011 form, α = 1.153) for outer-rise and
-  near-field sources (roadmap), on levels 1–2 where deeper than 10 m.
+- **Dispersion: none in V2's Tier 2 (decision T2-10 A, 2026-12-25).** The code keeps SGN Boussinesq (GeoClaw
+  `bouss`, Bonneton et al. 2011 form, α = 1.153, on levels 1–2 where deeper than 10 m), but at 2′ it costs 80–140
+  times SWE. Stated limitation: in the one SGN run (Mw 7.66, its first 10.3 h, partial), SGN over SWE was 0.91 at
+  the DART peaks and 0.975 at the scored gauges, and no gauge changed warning band ("The 2′ bank").
 - **Refinement (the bank, `BANK_2M`; decided 2026-12-24).** Level 1 20′; level 2 2′ wherever |η| > 1 mm, and
   forced over the rupture (±1°) until rupture end + 10 min; level 3 1′ within ±0.75° of each scored tide gauge;
   level 4 15″ within ±0.15° of it. Ratios 10, 2, 4 in space and variable in time. The 16 gauges no zone scores
-  (observation only; mostly US gauges in Hawaii, on the west coast and in Alaska) stop at level 3, within ±0.25° of
-  their 1′ node. The pilot used level 2 at 4′ (ratios 5, 4, 4) and refined all 62 gauges alike; at 4′ GeoClaw
-  under-reads the far field ("Pilot results"). Topography: Tier 1's 4′ grid (ETOPO 2022 means, as GeoClaw nodes,
+  (observation only; mostly US gauges in Hawaii, on the west coast and in Alaska) are refined and read like the
+  scored ones (decision T2-12 B; the cost runs of 2026-12-25 stopped them at 1′, `BANK_2M_1M`). The pilot used
+  level 2 at 4′ (ratios 5, 4, 4) and refined all 62 gauges alike; at 4′ GeoClaw under-reads the far field ("Pilot
+  results"). Topography: Tier 1's 4′ grid (ETOPO 2022 means, as GeoClaw nodes,
   padded by one edge-replicated row/column) under 15″ ETOPO 2022 patches of ±1° around every tide gauge (NOAA
   CoastWatch ERDDAP `ETOPO_2022_v1_15s`, public domain; each patch's request URL and SHA-256 in
   `data/v2/tier2/gauges_fine.json`).
@@ -335,13 +338,53 @@ point `TSUNAMISIM_CACHE_DIR` at a directory it clears per season. Three zones ar
   over the three zones (`m2r2` 5.0 and 25.0, `m3jt1` 9.9 and 32.3, `m3ca1` 3.7 and 34.3). With n per zone the
   tolerance is about 30.7 / √(5n): 1.6 at n = 75, 1.1 at 160, 0.97 at 200.
 
-**What the gate needs: 200 episodes per zone (1,000).** The calibration check sets the size; the ranking check
-needs a tenth of it. 200 per zone is the smallest size that works under either SBC rule: under V2's present rule
+**What the gate needed at first: 200 episodes per zone (1,000)** (superseded 2026-12-26: "Amended" below). The
+calibration check sets the size; the ranking check needs a tenth of it. 200 per zone is the smallest size that works under either SBC rule: under V2's present rule
 a calibrated approximate oracle passes with probability 0.91, and under a cluster-aware rule the check has 88 %
 power to fail a Kuril-size miss (0.02). It also sees a late p − hit gap of 0.10 per episode with 99 % power. With
 fewer episodes the gate can still run, but with a weaker check: 160 per zone needs the cluster-aware rule (0.84
 under V2's rule), and 75 per zone sees only misses of the full tolerance (0.03). The cost of each is in "The 2′
 bank".
+
+### Amended 2026-12-26, before any Tier-2 gate result (decision T2-8: $500 for everything)
+
+The maintainer capped the bank at $500, everything included, on spot capacity, at most 75 episodes per zone
+(2026-12-25; `docs/v3/PLAN.md`). This replaces the size above; nothing else of the gate changes unless written here.
+It is fixed before any Tier-2 gate data exist.
+
+- **Episodes.** The seasons V2's fixed oracle is gated on: the rebuilt `m2r3`, `m3jt2`, `m3ca2`, `m3al2`, `m3pc2`
+  (`docs/v2/oracle.md` on `v2-noisefix`, "New seasons, fresh seeds"). They get fresh seeds, and a season's seed fixes
+  each episode's real day, origin and scenario, so their earthquakes are not the released seasons'. The bank's
+  episodes are therefore known only once those seasons exist (decision T2-13). Tier 1's side of the ranking check is
+  the same episodes played on Tier 1 with the fixed oracle.
+- **Blocks.** Block b is episodes 5(b − 1) to 5b − 1 in index order of every one of the five seasons: 25 episodes,
+  5 per zone. Blocks 1 to 15 (75 per zone) are queued in order; inside a block the largest earthquakes start first.
+- **Stop by money only.** No new box is launched once money spent plus money committed (running boxes to their
+  fixed maximum life) reaches $480. The gate uses every complete block at that point and nothing else. No result
+  of the gate, or of any comparison of Tier 2 with Tier 1, is computed before the bank has stopped.
+- **A block counts only when all 25 of its runs are complete** (the run log reaches the run length:
+  `tier2.run_complete`). A block missing a run is left out whole, so expensive large earthquakes cannot drop out on
+  their own.
+- **Calibration rule.** SBC with the cluster-aware rule: the pooled gap over p 0.3–0.9 within 2 episode-cluster se,
+  and each judged decile within 0.03 + 2 se (the five zones judged together). Late p − hit at 0.3 m, 1,439 min by
+  the rule V2's fix adopts (T2-9 A; today its G3: below +0.25). Ranking: Kendall τ-b ≥ 0.7 over the nine
+  policies. Regret tolerance beside them (T2-4 A).
+- **What each size can detect** (`v2_tier2_gate.py`'s `sbc_power` on the released seasons' cluster se, scaled as
+  1/√episodes; to be recomputed on the rebuilt seasons):
+
+| Episodes per zone | 40 | 50 | 60 | 75 |
+|---|---:|---:|---:|---:|
+| Pooled SBC gap se | 0.014 | 0.013 | 0.012 | 0.010 |
+| A calibrated oracle passes the cluster-aware rule | 0.94 | 0.95 | 0.95 | 0.95 |
+| Power to fail a pooled miss of 0.03 (the tolerance) | 0.55 | 0.65 | 0.73 | 0.82 |
+| Power to fail a pooled miss of 0.02 | 0.28 | 0.34 | 0.40 | 0.48 |
+| Smallest pooled miss failed with 80 % power | 0.040 | 0.036 | 0.033 | 0.029 |
+| Late p − hit se (0.3 m, 1,439 min, pooled) | 0.049 | 0.044 | 0.040 | 0.036 |
+| Ranking: P(τ ≥ 0.7) from sampling alone | ≥ 0.997 | ≥ 0.997 | ≥ 0.997 | ≥ 0.997 |
+| Regret tolerance (one cluster se of the Bayes action's cost) | 2.2 | 1.9 | 1.8 | 1.6 |
+
+  (V2's strict rule, every decile within ±0.03, would pass a calibrated oracle with probability 0.15–0.44 at
+  these sizes; it is not the gate's rule. τ: at 25 per zone the split-sample probability was already 0.997.)
 
 ## The 2′ bank (decision T2-1 C, 2026-12-24)
 
@@ -349,10 +392,11 @@ Only the gate's episodes, one season per zone, at 2′, with the savings that do
 (`BANK_2M`, `case --bank`; "What a Tier-2 episode is"):
 
 - level 2 at 2′ (the resolution at which GeoClaw reproduces the 4′ leapfrog at the DARTs, "Pilot results");
-- the 16 unscored gauges at 1′ in ±0.25° boxes instead of 15″ in ±0.75° and ±0.15° boxes;
+- (the cost runs only, `BANK_2M_1M`: the 16 unscored gauges at 1′ in ±0.25° boxes; undone by T2-12 B);
 - each episode's own run length (24–36 h) instead of 36 h;
 - zone points read at their gauge's node, at no cost (T2-7 B);
-- SWE for interface episodes, SGN where T2-5 B applies (its scope at 2′: decision T2-10).
+- SWE only (T2-10 A);
+- AMRClaw built with a longer free list (`tier2.AMR_LFDIM_PATCH`), which the `run` stage requires.
 
 Per episode the bank keeps the dtopo, case.json, the series at every receiver (series.npz, 2–9 MB) and the
 cost, no frames.
@@ -398,11 +442,15 @@ on the boxes under `/opt/tsunamisim/t2/repo/runs/v2/tier2/pilot/b_*` (series, ca
   stop exits with status 0. The `run` stage now compares the run log's last simulated time with the run length
   (`tier2.run_complete`) and fails the run otherwise; `report` and `project` use only complete runs. The fix is a
   build with a larger `lfdim` (an array size; the numerics are unchanged), pinned as a patch with its hashes like
-  the 5.14.0 fix. Not built yet.
+  the 5.14.0 fix. Built 2026-12-26: `lfdim` 200,000 (`data/v2/tier2/amrclaw-5.15.0-lfdim.patch`, hashes in
+  `tier2.AMR_LFDIM_PATCH`), with the same gfortran (13.3.0) as the stock build; `run` refuses a tree whose `lfdim`
+  is smaller and records the value and the file's hash. Its test (b_i2 and b_i0 again in full, and a same-build
+  rerun of b_i22 to compare with the stock build's series) was started 2026-12-26 on one box; no result yet.
 - **Restarts (open; fix before the bank).** Ubuntu's unattended upgrades with `needrestart` restarted the runs'
   systemd units, and every run restarted from zero: season-13 at 02:41 (all eight runs, 0.9 h each lost),
   season-12 at 06:12 (four runs, 5.1 h each) and compute at 06:42 (the SGN run, 4.5 h). The table counts only the
   last attempt. A bank box needs the upgrade timers off (or the units excluded from `needrestart`) while it runs.
+  The test box of 2026-12-26 runs with `apt-daily`, `apt-daily-upgrade` and `unattended-upgrades` stopped.
 
 **The savings leave the scored stations unchanged** (b_i3 against the pilot's e3 at 2′, the same episode with all
 62 gauges at 15″ and 36 h): DART peaks 1.000 [0.999, 1.000] (101), scored gauges 1.001 [0.985, 1.009] (45); CPU
@@ -493,6 +541,7 @@ as new versions. Tier 2 has two kinds of pieces:
 | Clawpack 5.14.0: the pilot's solver | BSD-3-Clause | release tarball SHA-256 `ecf9297c…` (`tier2.GEOCLAW_514`) |
 | xarray 2026.12.0, pandas 3.1.2, python-dateutil 4.0.0, tzdata 2026.6 (Python packages 5.15.0's data writer imports; box venv only) | Apache-2.0; BSD-3-Clause; BSD-3-Clause; Apache-2.0 | PyPI wheel names and SHA-256 in `tier2.GEOCLAW_PY_DEPS` |
 | Our fix to GeoClaw's `topo_module.f90` | BSD-3-Clause (as GeoClaw) | `data/v2/tier2/geoclaw-5.14.0-topo0save.patch`; file hashes before and after in `tier2.GEOCLAW_PATCH` |
+| Our change to AMRClaw 5.15.0's `amr_module.f90` (free list `lfdim` 5,000 to 200,000) | BSD-3-Clause (as AMRClaw) | `data/v2/tier2/amrclaw-5.15.0-lfdim.patch`; file hashes before and after in `tier2.AMR_LFDIM_PATCH` |
 | PETSc 3.24.6 (with MPICH 4.3.2, downloaded by its configure) | BSD-2-Clause; MPICH permissive | release tarball SHA-256 `d6ad1465…` (`tier2.PETSC`) |
 | ETOPO 2022 15″ patches | public domain (NOAA NCEI, doi:10.25921/fd45-gt74) | per patch in `data/v2/tier2/gauges_fine.json` |
 | USGS finite-fault models | public domain | existing pins (`data/v2/m1/prospective/ffm_sources.json`) |
@@ -518,7 +567,17 @@ own venv, through Clawpack's writer.
   release-gate calibration checks; it runs only on V2's fixed oracle (branch `v2-noisefix`).
 - Flow depth on land moves to V3.1 (`docs/v3/flowdepth.md`); no flow-depth work in V3.
 
-**Open**
+**Decided 2026-12-25** (the maintainer; `docs/v3/PLAN.md`, "V2 Tier 2 bank"):
+
+- **T2-8: at most $500, everything included**, on spot capacity, in blocks balanced over the five zones, up to 75
+  per zone; the size and the calibration rule fixed again before any gate result ("The gate", "Amended").
+- **T2-9 A.** V2's rules as its fix sets them (late p − hit: the fix's rule); SBC by the cluster-aware rule as the
+  amendment fixes it.
+- **T2-10 A.** No dispersion runs; the partial SGN run's effect is stated as a limitation.
+- **T2-11 A.** The model-error term's amplitude factor per station class and time since arrival (early, late).
+- **T2-12 B.** The unscored gauges refined and read at 15″ like the scored ones.
+
+The options as they were put (2026-12-25):
 
 - **T2-8. The gate bank's size and cost.** The 200-per-zone bank projects to $2,230–3,850 on demand, above the
   $1,000 limit (T2-1 C), so it was not built. Whatever the choice, two fixes come first: the AMRClaw free list and
@@ -554,3 +613,18 @@ own venv, through Clawpack's writer.
   not). B: return them to 15″ in ±0.75° and ±0.15° boxes (less than the 17 % both savings save together).
   C: keep 1′ and scale their series by a per-gauge factor fitted on paired runs. Recommendation: B (what agents
   observe stays as realistic as what is scored, for a few per cent).
+
+**Open**
+
+- **T2-13. Which earthquakes the bank runs.** The rebuilt seasons have fresh seeds, so their episodes are new
+  earthquakes, known only once each season is generated. A: wait for the five rebuilt seasons and run their first
+  episodes (the amendment as written; V2's work exports seed-free episode lists: index, catalogue row, Mw,
+  hypocentre). B: gate on the released seasons' earthquakes, with their gauge files rebuilt under the fixed noise
+  model under the released seeds (their truths are public, which does not matter to reference policies, but this
+  needs V2's generator run for the Tier-2 gate alone). Recommendation: A.
+- **T2-14. Box access to the bucket.** The boxes' role (the SSM quick-setup role) has no S3 permission and the bucket
+  has no policy, so a box can upload only through presigned URLs, which expire with the laptop's sign-in (a few
+  hours). The bank cannot then run on its own as T2-8 requires. A: the maintainer adds a narrow policy to the role
+  (put and get on the bucket's `tier2/bank1/` prefix, list on that prefix). B: a separate instance profile with
+  that policy for the spot boxes only. C: no change; the bank runs only while the laptop's sign-in lasts, with
+  boxes keeping results on disk until fetched. Recommendation: B (nothing else gains access).

@@ -23,7 +23,7 @@ from __future__ import annotations
 import json
 import math
 import re
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 import numpy as np
@@ -52,6 +52,15 @@ GEOCLAW_PATCH = {"file": "geoclaw/src/2d/shallow/topo_module.f90",
 # patched 5.14.0 (kept so its runs stay reproducible).
 GEOCLAW_BUILDS = {"d2e679771c86eba19b3204aa3ea2ea3049b1f25ede7d278444044c2381b7114f": "5.15.0",
                   GEOCLAW_PATCH["sha256_patched"]: "5.14.0+topo0save"}
+# AMRClaw keeps its storage's free blocks in a list of fixed length (``lfdim`` in amr_module.f90, 5000 in 5.15.0).
+# Large sources overflow it late in a run ("free list full with 5000 items"), and AMRClaw then STOPs with exit status
+# 0 (6 of 9 bank runs at Mw >= 8, 2026-12-25). The bank builds with a longer list: an array length, no change to the
+# numerics (checked: the rerun of a stopped run is bit-identical up to where the old build stopped).
+AMR_LFDIM = 200000
+AMR_LFDIM_PATCH = {"file": "amrclaw/src/2d/amr_module.f90", "lfdim_upstream": 5000, "lfdim": AMR_LFDIM,
+                   "sha256_upstream": "01e7dc8e84892c6ed2df7d28554b76b8bf921f547ad3f744c09327ab6e8780ce",
+                   "sha256_patched": "bb59eafbaddbbc40c32534a120dd8bd97966ae928e6812de28f4156e8505f41c",
+                   "patch": "data/v2/tier2/amrclaw-5.15.0-lfdim.patch", "licence": "BSD-3-Clause (as AMRClaw)"}
 PETSC = {"name": "PETSc", "version": "3.24.6",
          "url": "https://web.cels.anl.gov/projects/petsc/download/release-snapshots/petsc-3.24.6.tar.gz",
          "sha256": "d6ad14652996b0e0d3da51068eec902118057f275de867e8cf258ffd64d90a7d", "licence": "BSD-2-Clause",
@@ -94,7 +103,9 @@ class RunConfig:
     earth_radius_m: float = 6371000.0         # as Tier 1 (GeoClaw's default is 6367.5 km)
     coriolis: bool = True
     dry_tol_m: float = 1e-3
-    cfl: float = 0.75
+    cfl: float = 0.75                         # GeoClaw's cfl_desired (cfl_max 1.0)
+    max1d: int = 60                           # AMRClaw's largest grid patch, cells per side
+    checkpt_times: tuple = ()                 # simulated seconds at which to write a restart checkpoint
     bouss: bool = False                       # SGN (Bonneton et al. 2011 form, alpha 1.153) where deeper than min depth
     bouss_alpha: float = 1.153
     bouss_min_depth_m: float = 10.0
@@ -121,8 +132,18 @@ class RunConfig:
     def to_json(self) -> dict:
         d = asdict(self)
         d["ratios"] = list(self.ratios)
+        d["checkpt_times"] = list(self.checkpt_times)
         d["level_arcsec"] = self.level_arcsec()
         return d
+
+    @classmethod
+    def from_json(cls, d: dict) -> RunConfig:
+        names = {f.name for f in fields(cls)}
+        kw = {k: v for k, v in d.items() if k in names}
+        for k in ("ratios", "checkpt_times"):
+            if k in kw:
+                kw[k] = tuple(kw[k])
+        return cls(**kw)
 
 
 # ------------------------------------------------------------------ source as dtopo
@@ -463,6 +484,27 @@ def check_geoclaw_tree(tree: str | Path) -> str:
     if h not in GEOCLAW_BUILDS:
         raise RuntimeError(f"{p} has sha256 {h}, not the pinned file of an accepted build")
     return h
+
+
+def amr_lfdim(tree: str | Path) -> tuple[int, str]:
+    """The free-list length ``lfdim`` of the Clawpack tree's AMRClaw ``amr_module.f90``, and the file's SHA-256."""
+    import hashlib
+
+    p = Path(tree) / AMR_LFDIM_PATCH["file"]
+    b = p.read_bytes()
+    m = re.search(rb"lfdim\s*=\s*(\d+)", b)
+    if m is None:
+        raise RuntimeError(f"{p}: no lfdim parameter")
+    return int(m.group(1)), hashlib.sha256(b).hexdigest()
+
+
+def check_amr_tree(tree: str | Path) -> tuple[int, str]:
+    """``amr_lfdim``, raising unless the free list is at least AMR_LFDIM long (the upstream 5000 overflows)."""
+    n, h = amr_lfdim(tree)
+    if n < AMR_LFDIM:
+        raise RuntimeError(f"{Path(tree) / AMR_LFDIM_PATCH['file']}: lfdim {n} < {AMR_LFDIM}; large sources overflow "
+                           f"AMRClaw's free list and stop with exit status 0 (build with {AMR_LFDIM_PATCH['patch']})")
+    return n, h
 
 
 def geoclaw_build(topo_module_sha256: str | None) -> str:
