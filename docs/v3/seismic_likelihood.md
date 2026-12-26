@@ -1245,16 +1245,17 @@ season generator must write the seismic channels with the same `seismic.config`.
 
 **For the agent** (the desk and its data only; for `seismic_tools.md` 5.1 "Bands" and the tools' docstrings):
 
-> The W band (1 sample/s) carries the earthquake's signal below about 10 mHz only (low-passed there with a
-> zero-phase filter, so it is not delayed); above 10 mHz the channel is the station's recorded noise. The P band
-> (5 samples/s, vertical) carries the P wave to about 1 Hz. Both bands are ground displacement through each channel's
-> response. Each station's records differ from any one Earth model's prediction in amplitude (by tens of percent, at
-> some stations by a factor of two or more) and in timing (a few seconds in the P band, up to tens of seconds in the
-> W band), and part of that difference is shared by every station recording the same earthquake. Expect a source's
-> centre, depth and slip pattern to stay uncertain for longer than a fit to one model suggests, and weigh early
-> estimates accordingly.
+> The W band (1 sample/s) carries the earthquake's signal below about 10 mHz (low-passed there with a zero-phase
+> filter, so it is not delayed). Use the long-period channel below 10 mHz only. The P band (5 samples/s, vertical)
+> carries the P wave to about 1 Hz. Both bands are ground displacement through each channel's response. Amplitudes
+> and times at single stations are often off by tens of percent and some seconds (at some stations by a factor of two
+> or more in amplitude, and in the W band by up to tens of seconds), and part of that is shared by every station
+> recording the same earthquake. Expect a source's centre, depth and slip pattern to stay uncertain for longer than a
+> single fit suggests, and weigh early estimates accordingly.
 
-(Nothing in this text describes the oracle, the catalogue or the benchmark's reference. It says nothing about
+(Release review, 2026-12-26: the W band's description above 10 mHz and the comparison with an Earth model are gone,
+as the release checklist's leaks 3 and 4 ask. Nothing in this text describes
+the oracle, the catalogue or the benchmark's reference. It says nothing about
 neighbouring stations sharing errors: V3's records do not have that (C8, V3.1). If C9 B is taken, nothing changes
 here; if C11 B is, the P band's sentence becomes "to about 0.2 Hz".)
 

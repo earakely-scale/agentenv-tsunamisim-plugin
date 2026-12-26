@@ -221,13 +221,13 @@ def main():
     print("truth pruned", pruned, "| check minutes with the truth row alone:", single)
     print("cluster se:", out["G6"]["cluster"]["cluster_se"])
     t = out["truth_only"]["reliability"]
-    print("truth row alone, same pairs: pass", t["pass"], [round(b["gap"], 4) for b in t["bins"]])
+    print("truth row alone, same pairs: pass", t["pass"], [(round(b["gap"], 4) if "gap" in b else None) for b in t["bins"]])
     for m in DIAG_MIN:
         d = out["diagnostics"][str(m)]
         print(f"min {m}: episodes with more than one row kept {d['episodes_more_than_one_row_kept']}, ESS > 1.05 "
               f"{d['episodes_ess_above_1_05']}; gaps",
-              [round(b["gap"], 4) for b in d["reliability"]["bins"]], "cluster se", d["cluster"]["cluster_se"],
-              "truth row alone", [round(b["gap"], 4) for b in d["truth_only"]["bins"]])
+              [(round(b["gap"], 4) if "gap" in b else None) for b in d["reliability"]["bins"]], "cluster se", d["cluster"]["cluster_se"],
+              "truth row alone", [(round(b["gap"], 4) if "gap" in b else None) for b in d["truth_only"]["bins"]])
     if "G7" in out:
         print("G7", {k: v for k, v in out["G7"].items()})
     g5 = out["G6_phase5"]

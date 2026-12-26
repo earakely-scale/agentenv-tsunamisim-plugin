@@ -27,9 +27,13 @@ rms in 0.01-1 Hz (the P band's calibrated band). The P store's own pre-P energy 
 from QSSP's cut at 1.25 Hz, 1.2-1.8 s before P; onsets up to 7 s ahead of the ray at 5-15 deg from 18-80 km) is
 what this measures there.
 
-usage: python scripts/v3_seis_precursor.py --store DIR --ptimes JSON --stations FILE --noise-pool NPZ --out JSON
-       [--zone kuril_kamchatka_r14] [--kin ...] [--rows 20000] [--seed 1] [--random 62 --truth-seed 0] [--procs 32]
-       [--pstore DIR --pnoise-pool NPZ [--bands w,p | p]]"""
+``--final`` (phase 5): only the configuration's own form of each band (``w_config``: the zero-phase low-pass with
+``config.window``; ``p_config``: ``config.p_store``), which under C9 B is the 2 s lead and 2 s taper; with
+``--station-set`` the fixed station set (``stations_v1``) cut to the zone as the bench cuts it.
+
+usage: python scripts/v3_seis_precursor.py --store DIR --ptimes JSON (--stations FILE | --station-set JSON)
+       --noise-pool NPZ --out JSON [--zone kuril_kamchatka_r14] [--kin ...] [--rows 20000] [--seed 1]
+       [--random 62 --truth-seed 0] [--procs 32] [--pstore DIR --pnoise-pool NPZ [--bands w,p | p]] [--final]"""
 
 from __future__ import annotations
 
@@ -73,12 +77,17 @@ def one_row(args):
         gf, gz = g["gf"], g["gz"]
         runs = (("none", gf, 0.0), ("causal", gf, config.W_LOWPASS_HZ), ("zero_phase", gz, 0.0),
                 ("none_lead2", g["gf2"], 0.0), ("zero_phase_lead2", g["gz2"], 0.0))
-        dt, n_t, variants, pool, sos = 1.0, BN.HORIZON_S, W_VARIANTS, g["pool"], g["sos_w"]
+        if g["final"]:
+            runs = (("w_config", gz, 0.0),)
+        dt, n_t, pool, sos = 1.0, BN.HORIZON_S, g["pool"], g["sos_w"]
     else:
         gf = g["gp"]
         runs = (("p_lead10", gf, 0.0), ("p_lead2", g["gp2"], 0.0))
-        dt, variants, pool, sos = gf.dt, P_VARIANTS, g["ppool"], g["sos_p"]
+        if g["final"]:
+            runs = (("p_config", gf, 0.0),)
+        dt, pool, sos = gf.dt, g["ppool"], g["sos_p"]
         n_t = min(round(P_HI_S / dt), gf.n_t)
+    variants = tuple(r[0] for r in runs)
     xs = {v: [] for v in variants}
     for c0 in range(0, len(stations), 8):                  # 8 stations at a time (memory)
         sub = stations[c0:c0 + 8]
@@ -148,8 +157,11 @@ def one_row_all(args):
 
 def main():
     ap = argparse.ArgumentParser()
-    for k in ("--store", "--ptimes", "--stations", "--noise-pool", "--out"):
+    for k in ("--store", "--ptimes", "--noise-pool", "--out"):
         ap.add_argument(k, required=True)
+    ap.add_argument("--stations", default="", help="a station list (load_stations)")
+    ap.add_argument("--station-set", default="", help="the fixed station set (stations_v1.json)")
+    ap.add_argument("--final", action="store_true", help="only the configuration's own form of each band")
     ap.add_argument("--zone", default="kuril_kamchatka_r14")
     ap.add_argument("--kin", default="data/v2/prior/kuril_kamchatka_kinematic.json")
     ap.add_argument("--rows", type=int, default=20000)
@@ -173,7 +185,10 @@ def main():
     pool = {"noise": z["noise"], "sid": z["sid"], "by_sid": {}}
     for k, sid in enumerate(z["sid"]):
         pool["by_sid"].setdefault(str(sid), []).append(k)
-    _G.update(cat=cat, timing=timing, basis=basis, stations=BN.zone_stations(basis, BN.load_stations(a.stations)),
+    if bool(a.stations) == bool(a.station_set):
+        raise SystemExit("give --stations or --station-set")
+    sts = BN.load_station_set(a.station_set) if a.station_set else BN.load_stations(a.stations)
+    _G.update(cat=cat, timing=timing, basis=basis, stations=BN.zone_stations(basis, sts), final=a.final,
               gf=gf, gz=dataclasses.replace(gf, lowpass_hz=config.W_LOWPASS_HZ), pool=pool, seed=a.seed + 77,
               gf2=dataclasses.replace(gf, window=w2), gz2=dataclasses.replace(gf, window=w2,
                                                                                lowpass_hz=config.W_LOWPASS_HZ),
@@ -192,7 +207,10 @@ def main():
     with mp.get_context("fork").Pool(a.procs) as pool_:
         res = [r for rs in pool_.map(one_row_all, list(enumerate(truths)), chunksize=1) for r in rs]
     summ = {}
-    variants = [v for b in bands for v in (W_VARIANTS if b == "w" else P_VARIANTS)]
+    if a.final:
+        variants = [v for b in bands for v in (("w_config",) if b == "w" else ("p_config",))]
+    else:
+        variants = [v for b in bands for v in (W_VARIANTS if b == "w" else P_VARIANTS)]
     for v in variants:
         st = [r[v] for e in res for r in e["stations"] if v in r]
         q = {}
