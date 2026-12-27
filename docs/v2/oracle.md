@@ -5370,6 +5370,29 @@ coordinator together with the test's loose-pass errors.
 - **Quadrature counts** (tier, all_tight): direct 7,194 and 7,261; res_over 3,614 and 3,524; bound_over 0 and 0.
 - **So the loose tier is dropped** (v2-oracle-0.9.2, below). This follows the coordinator's rule.
 
+**The 0.0053, traced (2026-12-27).** The coordinator asked for the zone Monte Carlo to be confirmed, not assumed.
+- **The run.** That episode was labelled again under both variants on an m7a box, with the zone engine recorded
+  for that zone at every stage to minute 45: its inputs (rows and weights), every conditional and prior draw set,
+  the tail sample, and its tables (`spot/zflip.py` in the private scratch; the episode and zone are named only in a
+  private file).
+- **Reproduced.** Both labels match the c7a labels above byte for byte. That is also two more m7a against c7a
+  matches (see "m7a against c7a" below).
+- **To minute 15:** the weights, draw sets and tables are identical.
+- **Stage 16–30 minutes**, where the difference sits:
+  - The weights differ by at most 4 × 10⁻⁸ (relative 4 × 10⁻⁴ for weights above 10⁻⁶), as EPS_TOL allows.
+  - All 60 conditional draw sets of the zone are identical, with identical gauge snapshots. So the guess above,
+    that the eps grids moved a draw, was wrong.
+  - What changed is the zone's tail. A zone gives its own draw sets to at most DYN_MAX_ROWS (256) rows, by weight,
+    and samples the rest (TAIL_DRAWS = 256 draws, in proportion to weight).
+  - Two rows of equal weight (1.075 × 10⁻⁴, apart by 10⁻⁵ relative) swap order at that cap. One row enters the
+    sampled tail and the other leaves it. Every later position in the tail's list moves, so 185 of the 256 tail
+    draws land on other rows: in effect a new tail sample.
+  - The zone's p moves by its sampling error: 0.0053 at the largest cell, where the engine's own standard error of
+    p is 0.0041.
+- **From minute 31:** the weights agree to 4 × 10⁻¹¹ and the zone's tables are identical again.
+- **So it is the zone Monte Carlo**, through the tail sample's order at the cap, and within the label's own stated
+  error.
+
 ### v2-oracle-0.9.2: no loose tier (2026-12-27)
 
 **The change.**
@@ -5449,6 +5472,47 @@ The extension settled three more episodes on a wrong row: E and F (`cv1al`) and 
 - In each, an eps integral at one gauge sits far above its unpruned value, for the wrong row (in F, for both rows,
   the wrong one more).
 - Replayed under 0.9 or 0.9.1, these terms match the unpruned integrals to 0.0003 nats.
+
+### The station filter's state in place: tried, not used (2026-12-27)
+
+The profile of one 0.9.1 label put 25 % of its time in `discrepancy._append`, which copies the filter's whole
+state (mean and covariance per (row, shift) pair) for each residual minute it adds. The coordinator asked for this
+copy to be avoided, alongside the pilot, only if the labels stay bit-identical, and under its own version tag.
+
+**What was tried.**
+- Buffers with spare room after the state: a new component is written into the room, and the filter works on the
+  buffers' leading block (a view).
+- Then a narrower form: when components are dropped, the kept ones are copied run by run into buffers with room
+  for exactly the components the next innovation adds, so the state is contiguous again when the filter uses it.
+
+**Bit-identical: yes.**
+- 20 unit tests compared both forms with 0.9.2's copies: AR(1) and carma21 residuals, the tide error, the noise
+  mixture, pruning with groups, saved, merged and resumed states, and the record for backward sampling. Every
+  output and state had the same bits.
+- 900 random trials of the filter's operations on views against contiguous arrays, on an m7a box: 0 differences.
+
+**Faster: no.** On a synthetic station with 14,000 (row, shift) pairs:
+- AR(1): 0.292 s with 0.9.2's copies, 0.304 s in place. carma21: 0.486 s and 0.557 s.
+- The covariance update on a view with room takes 1.8 times as long as on a contiguous array (2.3 against 1.3 ms
+  at 14,000 pairs and 10 components). That outweighs the copy it saves (0.5 ms).
+- Copying the kept components run by run is slower than NumPy's fancy index when a drop leaves two runs.
+
+**So nothing changed.** There is no v2-oracle-0.9.3; 0.9.2 stays. The attempt is kept as a patch in the private
+scratch.
+
+### m7a against c7a: the same bytes (2026-12-27)
+
+AWS reclaimed c7a spot boxes in us-west-2b three times this evening. The coordinator allowed m7a boxes as well, but
+only once an m7a label matched a c7a label byte for byte, as c7a against c7i did before.
+
+**The check.**
+- Four runs of the paired timing run, labelled first on c7a.16xlarge boxes, were labelled again on the
+  m7a.16xlarge box: three under 0.8.2, and one under 0.9.1 without the loose tier (`spot/mcheck.py` in the private
+  scratch; the list of runs is private).
+- Compared: the zone tables p, the eps-quadrature counts, each stage's row counts, and the version.
+
+**Result: identical in all four**, on every item. The zone trace above adds two more: its tier and all_tight labels
+on m7a match the c7a labels byte for byte. So m7a boxes may run the pilot and the later labelling.
 
 ## Choices made where the plan left room
 
