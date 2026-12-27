@@ -1379,8 +1379,9 @@ What these rates show:
 
 **The combined gate (agreed with the V2 gauge stream, 2026-12-26).**
 - **Rule:** the same.
-- **Episodes:** the joined-oracle gate reads episodes 500–999 of each final season only. The gauge-only gate reads
-  0–499, and Tier 2's bank 0–74 (inside 0–499), so no joined-gate episode has been looked at.
+- **Episodes:** the joined-oracle gate reads episodes 500–1499 of each final season only (1,000 per season, decided
+  2026-12-27; first agreed as 500–999). The gauge-only gate reads 0–499, and Tier 2's bank 0–74 (inside 0–499), so
+  no joined-gate episode has been looked at.
 - **Tables:** minutes 2–3 pooled and the later minutes pooled, as above. The joined posterior is one row from
   minute 4 on, so V2's check minutes alone (5–720) would test only the site term.
 - **When:** written down before any final season is scored.
@@ -1585,17 +1586,21 @@ clock**: the files' times plus `origin_offset_s`, with dates moved by `offset_da
   Haswell, Prescott) 28–96 of 120 entries differ by ≤ 1.1e-7 nats (≤ 4e-15 relative). The joined labels are
   bit-reproducible on one CPU type only; a mixed spot fleet should pin `OPENBLAS_CORETYPE`.
 - **The calibration rule for the joined gate** is the pooled rule in `docs/v2/oracle.md`, "The gate at 500 episodes
-  per season" (commit 6387a6a1 on `v2-noisefix`), on episodes 500–999, applied to the two tables agreed in phase 5
-  (minutes 2–3 pooled, minutes 4–720 pooled), each of which must pass both parts. `v2_season_report.py sbc --tables
-  joined` builds them (4126efbe). In simulation a correct oracle fails it 2–6 % of the time (3.8 % at the
-  per-table fits; "The joined gate's false-failure rate" below).
+  per season" (commit 6387a6a1 on `v2-noisefix`), on episodes 500–1499 of each final season (1,000 per season,
+  decided 2026-12-27), applied to the two tables agreed in phase 5 (minutes 2–3 pooled, minutes 4–720 pooled), each
+  of which must pass both parts. `v2_season_report.py sbc --tables joined` builds them and reads 500–1499 by
+  default; `sbc-pool` refuses a joined run on other episodes. In simulation **a correct oracle** fails it 0.3–1.5 %
+  of the time for ρ between 0 and 0.5 (6.1 % at ρ = 1). The range is for a correct oracle only: it does not include
+  the gauge-only gate's lean (`docs/v2/oracle.md`, "Before the joined gate"), which is not modelled ("The joined
+  gate's false-failure rate" below).
 - **Sizes.** World 4's published `seismic/` folder: median 14.6 MB per episode (12.4–17.3; `p.npz` about 12.3 MB, `w.npz`
   2.9 MB, `stations.json` 0.27 MB with the responses), against 5.6–6.2 MB in world 1, because the P band is now
   continuous over the whole record (up to 4 h 10 min at 5 samples/s). A whole event folder is about 18.9 MB; the
   hidden seismic fields 239 KB per episode. World 5's 500 episodes hold 7.38 GB of seismic files with the hidden
   fields (14.8 MB per episode). At 2,000 episodes a season that is about 29 GB of seismograms, 143–150 GB for five
-  seasons (the earlier estimate, 60 GB, was world 1's). The best lossless coding measured saves about 11 % (about
-  128 GB); none comes near 60 GB ("Size" below).
+  seasons in format 1 (the earlier estimate, 60 GB, was world 1's). **Every episode's seismograms are published
+  (decided 2026-12-27), in format 2** (`tsunamisim-seismic/2`: a fixed predictor per trace, deflated; no new
+  dependency): 13.5 MB per episode on five pilot episodes, about 135 GB for five seasons ("Size" below).
 
 ### Lines to change in files others keep (phase 5 and the integration)
 
@@ -1696,15 +1701,20 @@ Only world 3 asked for one (`P_RESP_S` = 2,000 s, commit 17eb73b9); world 4 fixe
 
 ### The joined gate's tables in `v2_season_report.py`
 
-- `sbc --season S --start 500 --tables joined` runs the approved rule (`v2-sbc-3`) on the joined gate's two tables:
+- `sbc --season S --tables joined` runs the approved rule (`v2-sbc-3`) on the joined gate's two tables:
   `JOINED_TABLES`, minutes 2–3 and minutes 4, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360 and 720 after the
   origin. Each table is V2's reliability table with its own episode-cluster bootstrap (2,000 resamples, seed 0) and
   the season's part (every judged decile within max(0.03, 4 se)). The season's part passes when both tables' do.
+- **Its sample (decided 2026-12-27): episodes 500–1499 of each final season**, 1,000 per season (`JOINED_START`,
+  `JOINED_N`). With `--tables joined`, `sbc` reads them by default (`--start 500 --max-n 1000`); V2's defaults stay
+  `--start 0 --max-n 500`. `sbc.json` records the episodes read (`sample`: first and last index, and `gate_sample`,
+  true only for exactly 500–1499 in order).
 - `sbc.json` then has `"tables_set": "joined"` and one entry per table, and `sbc_bins.npz` holds each table's
   per-episode decile sums (`n_<table>`, `sum_p_<table>`, `sum_y_<table>`).
 - `sbc-pool` reads the first season's run. For a joined run it applies both parts per table (pooled within
   max(0.03, 3 se), each season within max(0.03, 4 se)) and passes only when both tables pass both parts. It refuses
-  a mix of joined and V2 runs.
+  a mix of joined and V2 runs, and a joined run that is not the gate's sample; `--any-sample` pools such runs
+  (tests, pilots) and labels the result `NOT THE GATE SAMPLE`.
 - Without `--tables`, `sbc` and `sbc-pool` give exactly V2's output as before (a test checks it), so the gauge-only
   gate is unchanged. Its agent (running from 79c196f6, no `--tables`) was told.
 
@@ -1743,6 +1753,24 @@ today, per band:
 - Reaching 60 GB needs a change in content or a lossy step: quantizing below the noise (the options already put to
   the coordinator), a shorter record, a lower P sampling rate, fewer stations, or seismograms for fewer episodes.
   None is taken here.
+
+**Decided 2026-12-27: publish every episode's seismograms, in the fixed-predictor format with deflate** (about
+135 GB, no new dependency; `stations.json` as it is). Built in 5333b1c1 (`v3-integration`), nothing published:
+- **Format 2** (`tsunamisim-seismic/2`, `scripts/hub_seismic.py`). `w.npz` and `p.npz` hold `ids`, `t0`, `ptr`,
+  `order` (uint8 per trace) and `z`. `z` is the byte planes of each trace's zigzagged order-k difference (k = 1–4,
+  modulo 2³², restarting at the trace's first sample), k chosen per trace by the smallest sum of absolute
+  residuals; `savez_compressed` deflates them. `stations.json` is unchanged apart from its format string.
+- **Readers.** `hub_seismic.read_band` and `check_event` and the desk's own reader (`desk.read_band`) take format 2
+  and format 1 (the pilot builds; format 1 is exactly order 1 over all traces in one run). `check_event` requires
+  the arrays of the format `stations.json` names. `write_event` writes format 2 only.
+- **Generator** `v3-season-6` (the files' bytes change; the samples, hidden fields and oracle inputs do not).
+- **Exact round trip, tested** (`tests/test_hub_v3.py`): traces that pick each order, the int32 extremes, gaps
+  (`GAP`) and empty traces, one trace at a time and as a band; files written and read back in both formats by
+  both readers; a bad order, an order count or a pointer that does not fit stops the reader.
+- **On five real pilot episodes** (world 4, rewritten from format 1): every sample the same bit for bit, every
+  folder passes `check_event`; 13.46 MB per episode against 14.31 (−5.9 %), so 134.6 GB for 10,000 episodes; both
+  bands read in 0.09 s (format 1: 0.07 s). In the P band the orders chosen were 1 / 2 / 3 / 4 for 9 / 25 / 60 / 7
+  % of the traces.
 
 ### World 5: the gates rerun on fresh episodes (m2r3p 1000–1499, the final generator)
 
@@ -1865,7 +1893,12 @@ whether the truth is among them; and the first minute the held rows differ.
   4–720: decile 0's gap is −0.00017 on 206,299 pairs and decile 9's +0.0009 on 4,786; 79 % of its p are exactly 0
   or 1 (minutes 2–3: 32 %).
 
-**At 500 episodes per season (episodes 500–999, as approved):**
+**Decided 2026-12-27: option B below**, the same rule on episodes 500–1499 (1,000 per season), both tables, each
+passing both parts. For a correct oracle the gate then fails 0.3 / 0.9 / 1.2 / 1.5 % of the time at ρ = 0 / 0.05 /
+0.2 / 0.5 (6.1 % at ρ = 1), from the simulation below. That range is for a correct oracle and does not include the
+gauge-only gate's lean. The tools, tests and docs are changed to it ("The joined gate's tables", above).
+
+**At 500 episodes per season (episodes 500–999, the sample first agreed):**
 
 | Truth surrogate | Joined gate fails | Minutes 2–3 (a) | 2–3 (b) | 4–720 (a) | 4–720 (b) |
 |---|---:|---:|---:|---:|---:|
@@ -1884,7 +1917,7 @@ whether the truth is among them; and the first minute the held rows differ.
 - This simulates a correct oracle only. The gauge-only gate's lean (`docs/v2/oracle.md`, "Before the joined gate")
   is not modelled here.
 
-**Options for the coordinator (the rule is not changed here):**
+**Options put to the coordinator (the rule is not changed; B was chosen):**
 - **A. Keep the gate as approved** (episodes 500–999). False failure 2–6 % (3.8 % at the per-table fits).
 - **B. The same rule on 1,000 episodes per season (500–1499).** False failure 0.3, 0.9, 1.2 and 1.5 % at ρ = 0,
   0.05, 0.2 and 0.5 (6.1 % at ρ = 1). Power at ρ = 0.5 (100 sets): 100, 99, 97, 100 and 100 % for the five misses
@@ -1949,6 +1982,17 @@ Line numbers in `origin/v3-start` at `77787e45`.
   - The size is 143–150 GB; the best lossless coding measured gives about 128 GB.
 - `docs/v3/seismic.md` section 4 (lines 77–81): channels whose record is flat before the hidden switch, or whose
   fitted noise is under 3 counts, are left out and look like outages.
+
+### Lines to change after the 2026-12-27 decisions (joined gate 500–1499, every seismogram published)
+
+`origin/v3-start` at `baca6dfc` already carries both decisions (`docs/v2/oracle.md` lines 4057 and 4104,
+`docs/v3/PLAN.md`'s "Decided by the maintainer after the gauge-only gate passed"). Left:
+- `docs/v3/PLAN.md` line 449: "the joined gate 500–999" in the 2026-12-26 block; the later block in the same file
+  supersedes it.
+- `docs/v2/oracle.md` lines 4383, 4427 and 4430 ("Before the joined gate"): written for episodes 500–999. At 1,000
+  episodes per season the correct-oracle rate is 0.3–1.5 % for ρ 0–0.5, not including the lean.
+- `docs/v3/PLAN.md`, "losslessly compressed, about 135 GB": the format is `tsunamisim-seismic/2` (5333b1c1), 13.5
+  MB per episode measured.
 
 ## Open problems
 

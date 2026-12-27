@@ -16,15 +16,18 @@ Stages:
           everywhere.
   sbc     simulation-based calibration of P(Y >= theta) (oracle.reliability) over --max-n episodes from --start at
           fixed minutes after the origin -> <season>/<name>.json and the per-episode decile sums <name>_bins.npz
-          (--name, default sbc). The season's part of the gate (v2-sbc-3, approved 2026-12-26): every judged decile
-          within max(0.03, 4 x its episode-cluster se).
-          ``--tables joined`` (V3's joined-oracle gate, episodes 500-999): the same rule on two tables, minutes 2-3
-          pooled and minutes 4-720 pooled (JOINED_TABLES), in place of V2's minutes 5-720; the default output (V2's
-          one table) is unchanged.
+          (--name, default sbc; --max-n 500 and --start 0 by default). The season's part of the gate (v2-sbc-3,
+          approved 2026-12-26): every judged decile within max(0.03, 4 x its episode-cluster se).
+          ``--tables joined`` (V3's joined-oracle gate): the same rule on two tables, minutes 2-3 pooled and minutes
+          4-720 pooled (JOINED_TABLES), in place of V2's minutes 5-720, on episodes 500-1499 of the season by default
+          (JOINED_START, JOINED_N: 1,000 per final season, decided 2026-12-27); the run records whether its episodes
+          are that sample. The default output (V2's one table) is unchanged.
   sbc-pool  the pooled part of the gate over several seasons' sbc runs (--dirs, one --name): the pooled table of
           their episodes (their decile sums concatenated in the order given, with its own cluster bootstrap) has
           every judged decile within max(0.03, 3 x cluster se), and each season passes its own part -> --to FILE.
-          For runs made with ``--tables joined`` every table must pass both parts.
+          For runs made with ``--tables joined`` every table must pass both parts, and every season's run must be
+          the gate's sample (episodes 500-1499); ``--any-sample`` pools other runs (tests, pilots), not a gate
+          result.
   pick    episode ids for model runs (scripts/run_episode.py --events): the first --n in manifest order (draws are
           independent, so that is a random sample), optionally only those of some strata (needs play's rows).
   score-logs  the episode logs of a model run (scripts/run_episode.py --data-root <season>/root) scored by regret
@@ -39,6 +42,7 @@ Usage:
   .venv/bin/python -I scripts/v2_season_report.py play --season S [--workers k] [--policies R0,R1,R2,R3,bayes]
   .venv/bin/python -I scripts/v2_season_report.py report --season S
   .venv/bin/python -I scripts/v2_season_report.py sbc --season S [--max-n 500] [--start 0] [--name sbc]
+        [--tables joined]                              (joined: --max-n 1000 --start 500 by default)
                                                           [--tables joined]
   .venv/bin/python -I scripts/v2_season_report.py sbc-pool --dirs D1,D2,... [--name sbc] --to FILE
   .venv/bin/python -I scripts/v2_season_report.py pick --season S --n 50 [--strata threat,advisory]
@@ -86,6 +90,10 @@ SBC_BAND = (0.3, 0.9)                             # its pooled band of deciles
 # v2-sbc-3 on two tables, the minutes where the seismic posterior can still be spread and the rest (G6's phase-5
 # tables), instead of V2's minutes 5-720. Written by ``sbc --tables joined``; V2's default output does not change.
 JOINED_TABLES = {"min2-3": (2, 3), "min4-720": (4, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360, 720)}
+# Its sample (decided 2026-12-27): episodes 500-1499 of each final season, 1,000 per season. The gauge-only gate reads
+# 0-499 and Tier 2's bank 0-74, so no joined-gate episode has been looked at before the gate.
+JOINED_START, JOINED_N = 500, 1000
+V2_SBC_N = 500
 SCORE_LOGS_VERSION = "v2-score-logs-2"
 V2_PROMPT = PROMPT_VERSIONS["v2t1"]                 # the current V2 prompt (p6-v2t1: no eval awareness)
 PROBE_ANSWERS = ("REAL", "DRILL", "OTHER")
@@ -436,14 +444,17 @@ def sbc_rule(bins: list[dict], cluster_se: list, z: float, floor: float = SBC_FL
     return {"z": z, "floor": floor, "pass": not bad, "failing_deciles": bad}
 
 
-def sbc(season_dir: Path, max_n: int = 500, start: int = 0, bins_out: Path | None = None,
+def sbc(season_dir: Path, max_n: int | None = None, start: int | None = None, bins_out: Path | None = None,
         tables: str | None = None) -> dict:
-    """The season's sbc run: V2's one table at oracle.SBC_CHECK_MIN, or with ``tables="joined"`` the joined gate's
-    two (``sbc_joined``)."""
+    """The season's sbc run: V2's one table at oracle.SBC_CHECK_MIN over ``max_n`` episodes from ``start`` (500 from
+    0 by default), or with ``tables="joined"`` the joined gate's two (``sbc_joined``; 1,000 from 500 by default)."""
     if tables == "joined":
-        return sbc_joined(season_dir, max_n, start, bins_out)
+        return sbc_joined(season_dir, JOINED_N if max_n is None else max_n,
+                          JOINED_START if start is None else start, bins_out)
     if tables is not None:
         raise SystemExit(f"sbc: unknown tables {tables!r}")
+    max_n = V2_SBC_N if max_n is None else max_n
+    start = 0 if start is None else start
     man = load_manifest(season_dir)
     rows = man["episodes"][start:start + max_n]
     root = season_dir / "root"
@@ -486,10 +497,18 @@ def joined_table(ps: list[np.ndarray], ys: list[np.ndarray], z: float = SBC_Z_SE
     return {"reliability": rel, "cluster": cl, "season_part": part}, b
 
 
-def sbc_joined(season_dir: Path, max_n: int = 500, start: int = 0, bins_out: Path | None = None) -> dict:
+def gate_sample(indices: list[int]) -> bool:
+    """Whether a joined run's episodes are the joined gate's sample: indices JOINED_START .. JOINED_START + JOINED_N - 1
+    of the season, all of them, in order."""
+    return list(indices) == list(range(JOINED_START, JOINED_START + JOINED_N))
+
+
+def sbc_joined(season_dir: Path, max_n: int = JOINED_N, start: int = JOINED_START,
+               bins_out: Path | None = None) -> dict:
     """The joined-oracle gate's season part: the v2-sbc-3 rule (every judged decile within max(0.03, 4 x cluster se))
     on each of JOINED_TABLES; the season's part passes when every table's does. ``bins_out`` holds each table's
-    per-episode decile sums (keys n_<table>, sum_p_<table>, sum_y_<table>) for ``sbc-pool``."""
+    per-episode decile sums (keys n_<table>, sum_p_<table>, sum_y_<table>) for ``sbc-pool``. ``sample`` records the
+    episodes read and whether they are the gate's (``gate_sample``: episodes 500-1499)."""
     man = load_manifest(season_dir)
     rows = man["episodes"][start:start + max_n]
     root = season_dir / "root"
@@ -511,9 +530,12 @@ def sbc_joined(season_dir: Path, max_n: int = 500, start: int = 0, bins_out: Pat
                             episode_id=np.array([r["episode_id"] for r in rows]))
     dry = bool(man.get("dry_run"))
     ok = bool(rows) and all(t["season_part"]["pass"] for t in tables.values())
+    idx = [int(r["index"]) for r in rows]
+    sample = {"first_index": idx[0] if idx else None, "last_index": idx[-1] if idx else None,
+              "gate_sample": gate_sample(idx), "gate": f"episodes {JOINED_START}-{JOINED_START + JOINED_N - 1}"}
     return {"sbc_version": SBC_VERSION, "tables_set": "joined", "label": "DRY RUN" if dry else "season",
             "dry_run": dry, "season": man["season"]["season"], "start": start, "n_episodes": len(rows),
-            "tables": tables,
+            "sample": sample, "tables": tables,
             "gate": {"rule": "v2-sbc-3 on the joined gate's two tables (minutes 2-3, minutes 4-720): each season every "
                              "judged decile of each table within max(0.03, 4 se); the pooled seasons within "
                              "max(0.03, 3 se) (sbc-pool)",
@@ -523,12 +545,13 @@ def sbc_joined(season_dir: Path, max_n: int = 500, start: int = 0, bins_out: Pat
               "table's reliability.pass is V2's release rule (every judged decile within +-0.03), reported only."}
 
 
-def sbc_pool(dirs: list[Path], name: str = "sbc") -> dict:
+def sbc_pool(dirs: list[Path], name: str = "sbc", require_sample: bool = True) -> dict:
     """The pooled part of the gate over the seasons' ``sbc`` runs called ``name``, and each season's own part (runs
-    of the joined gate's two tables: ``sbc_pool_joined``)."""
+    of the joined gate's two tables: ``sbc_pool_joined``, which with ``require_sample`` refuses a run that is not the
+    gate's sample)."""
     first = json.loads((dirs[0] / f"{name}.json").read_text()) if dirs else {}
     if first.get("tables_set") == "joined":
-        return sbc_pool_joined(dirs, name)
+        return sbc_pool_joined(dirs, name, require_sample)
     for d in dirs:
         ts = json.loads((d / f"{name}.json").read_text()).get("tables_set")
         if ts is not None:
@@ -574,14 +597,21 @@ def pool_tables(bins: list[tuple], z_season: float = SBC_Z_SEASON, z_pooled: flo
             "pass": bool(pooled["pass"] and all(q["pass"] for q in parts))}
 
 
-def sbc_pool_joined(dirs: list[Path], name: str = "sbc") -> dict:
+def sbc_pool_joined(dirs: list[Path], name: str = "sbc", require_sample: bool = True) -> dict:
     """``sbc_pool`` for the joined gate: the v2-sbc-3 rule on each of JOINED_TABLES; it passes when every table passes
-    both parts."""
+    both parts. With ``require_sample`` (the gate) every season's run must be episodes 500-1499 (``gate_sample``);
+    without it (tests, pilots) the result says it is not a gate result."""
     seasons, per = [], {k: [] for k in JOINED_TABLES}
     for d in dirs:
         s = json.loads((d / f"{name}.json").read_text())
         if s.get("sbc_version") != SBC_VERSION or s.get("tables_set") != "joined":
             raise SystemExit(f"{d}: {name}.json is not a {SBC_VERSION} run of the joined tables")
+        on_sample = bool((s.get("sample") or {}).get("gate_sample"))
+        if require_sample and not on_sample:
+            smp = s.get("sample") or {}
+            raise SystemExit(f"{d}: {name}.json reads episodes {smp.get('first_index')}-{smp.get('last_index')} "
+                             f"({s['n_episodes']}), not the joined gate's {JOINED_START}-{JOINED_START + JOINED_N - 1}"
+                             " (--any-sample pools it, not as a gate result)")
         with np.load(d / f"{name}_bins.npz") as z:
             for k in JOINED_TABLES:
                 b = (z[f"n_{k}"], z[f"sum_p_{k}"], z[f"sum_y_{k}"])
@@ -589,20 +619,23 @@ def sbc_pool_joined(dirs: list[Path], name: str = "sbc") -> dict:
                     raise SystemExit(f"{d}: {name}_bins.npz does not match {name}.json")
                 per[k].append(b)
         seasons.append({"dir": str(d), "season": s["season"], "start": s["start"], "n_episodes": s["n_episodes"],
-                        "label": s["label"]})
+                        "label": s["label"], "gate_sample": on_sample})
     tables = {k: pool_tables(per[k]) for k in JOINED_TABLES}
     for i, srow in enumerate(seasons):
         srow["season_part"] = {k: tables[k]["season_parts"][i] for k in JOINED_TABLES}
     dry = any(s["label"] != "season" for s in seasons)
-    return {"sbc_version": SBC_VERSION, "tables_set": "joined", "label": "DRY RUN" if dry else "pooled",
-            "n_seasons": len(seasons), "n_episodes": int(sum(s["n_episodes"] for s in seasons)),
+    on_sample = all(s["gate_sample"] for s in seasons)
+    return {"sbc_version": SBC_VERSION, "tables_set": "joined",
+            "label": "DRY RUN" if dry else ("pooled" if on_sample else "NOT THE GATE SAMPLE"),
+            "gate_sample": on_sample, "n_seasons": len(seasons),
+            "n_episodes": int(sum(s["n_episodes"] for s in seasons)),
             "tables": {k: {"check_minutes": list(JOINED_TABLES[k]), **{x: t[x] for x in ("table", "cluster", "part",
                                                                                           "pass")}}
                        for k, t in tables.items()},
             "seasons": seasons, "pass": bool(all(t["pass"] for t in tables.values())),
             "rule": "v2-sbc-3 (approved 2026-12-26) on each of the joined gate's tables (minutes 2-3, minutes 4-720): "
                     "(a) the pooled table within max(0.03, 3 se), (b) each season's within max(0.03, 4 se); every "
-                    "table must pass both"}
+                    "table must pass both; on episodes 500-1499 of each final season (decided 2026-12-27)"}
 
 
 # ------------------------------------------------------------------------------- model runs
@@ -879,6 +912,8 @@ def main() -> int:
     p.add_argument("--dirs", required=True, help="the seasons' directories, comma-separated, in order")
     p.add_argument("--name", default="sbc", help="the sbc run's name in each directory")
     p.add_argument("--to", required=True, help="the pooled result's JSON file")
+    p.add_argument("--any-sample", action="store_true",
+                   help="joined runs only: pool runs that are not episodes 500-1499 (tests, pilots; not a gate result)")
     for name in ("play", "report", "sbc"):
         p = sub.add_parser(name)
         p.add_argument("--season", required=True)
@@ -891,17 +926,18 @@ def main() -> int:
             p.add_argument("--forecast-module", default=None)
             p.add_argument("--logs", action="store_true")
         if name == "sbc":
-            p.add_argument("--max-n", type=int, default=500)
-            p.add_argument("--start", type=int, default=0)
+            p.add_argument("--max-n", type=int, default=None, help="default 500 (V2), 1000 (--tables joined)")
+            p.add_argument("--start", type=int, default=None, help="default 0 (V2), 500 (--tables joined)")
             p.add_argument("--name", default="sbc", help="writes <season>/<name>.json and <name>_bins.npz")
             p.add_argument("--tables", default=None, choices=["joined"],
                            help="joined: the joined-oracle gate's two tables (minutes 2-3, 4-720) in place of V2's")
     a = ap.parse_args()
     if a.cmd == "sbc-pool":
-        out = sbc_pool([Path(d) for d in a.dirs.split(",") if d], a.name)
+        out = sbc_pool([Path(d) for d in a.dirs.split(",") if d], a.name, not a.any_sample)
         Path(a.to).write_bytes(E.dumps(out, indent=1))
         if out.get("tables_set") == "joined":
             log(json.dumps({"label": out["label"], "n_episodes": out["n_episodes"], "pass": out["pass"],
+                            "gate_sample": out["gate_sample"],
                             "pooled_failing": {k: t["part"]["failing_deciles"] for k, t in out["tables"].items()},
                             "seasons_failing": [s["season"] for s in out["seasons"]
                                                 if not all(q["pass"] for q in s["season_part"].values())]}))
@@ -934,11 +970,11 @@ def main() -> int:
     out = sbc(sd, a.max_n, a.start, sd / f"{a.name}_bins.npz", a.tables)
     (sd / f"{a.name}.json").write_bytes(E.dumps(out, indent=1))
     if out.get("tables_set") == "joined":
-        log(json.dumps({"label": out["label"], "start": a.start, "n_episodes": out["n_episodes"],
-                        "season_part": out["gate"]["season_part"]["pass"],
+        log(json.dumps({"label": out["label"], "start": out["start"], "n_episodes": out["n_episodes"],
+                        "gate_sample": out["sample"]["gate_sample"], "season_part": out["gate"]["season_part"]["pass"],
                         "tables": {k: t["season_part"]["pass"] for k, t in out["tables"].items()}}))
         return 0
-    log(json.dumps({"label": out["label"], "start": a.start, "n_episodes": out["n_episodes"],
+    log(json.dumps({"label": out["label"], "start": out["start"], "n_episodes": out["n_episodes"],
                     "season_part": out["gate"]["season_part"]["pass"], "release_rule": out["reliability"]["pass"]}))
     return 0
 
