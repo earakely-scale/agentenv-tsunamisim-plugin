@@ -4992,8 +4992,12 @@ gauge-only check on the final seasons. This section records the fix and the chec
    - it is done when two successive point sets agree to the tolerance at every minute. It raises after 12 rounds or
      4,096 points;
    - the zone draws for such a row use its points as they are (`eps_posterior_grid`'s new `eg`, `lg`).
-3. **An exact term above its node bound is an error.** A converged interpolated term above its node bound by
-   more than 0.01 nats raises. There is no cap and no fitted correction.
+3. **An exact term above its bound is an error.** The bound is the node bound (the interval's width times the
+   largest node value of the integrand, plus the prior mass outside times the largest node value of L). Where a
+   converged interpolated term is above it, log L is also filtered at the interpolant's peak of each such minute
+   (`peak_bound`, with the row's nodes, one set of shifts), and the bound is taken again. A term still above it by
+   more than 0.01 nats plus its own tolerance raises. There is no cap and no fitted correction. (The first launch
+   of the pilot used the node bound alone; see below.)
 4. **The widest interval is ±30 prior sd,** up from ±10. The prior beyond it is below e⁻⁴⁵⁰. At ±10, A's other
    row was cut short by 152 nats.
 
@@ -5013,7 +5017,7 @@ generator does not change (`v2-season-11`), so the built seasons do not change.
 - **Nothing is fitted.** The new constants (point counts, rounds, the 0.01-nat bound tolerance) set accuracy and
   memory only, and no value was chosen from data.
 
-**Tests** (laptop; full suite 1,152 passed, 18 skipped):
+**Tests** (laptop; full suite 1,153 passed, 18 skipped, with the bound change below):
 - `test_eps_integral_never_above_the_unpruned_integral` now passes. The xfail is removed. The step makes the
   interpolant end "tail_over", and the direct rule then gives the dense integral of the stepped function to 0.01
   nats, never above the unpruned one.
@@ -5028,6 +5032,7 @@ generator does not change (`v2-season-11`), so the built seasons do not change.
   resumed between them. It uses four unit rows, one matching the data and three not. Every row's term at every
   minute is within 0.01 nats of the unpruned integral. This holds with the interpolant, and again with every row
   sent to the direct rule.
+- `test_peak_bound_covers_a_peak_between_nodes` (added after the first launch, below).
 
 **The four traced episodes, replayed under 0.9.** The replay runs offline on each episode's own stream (private
 scratch `zb/repro/gauge6.py`). The reference is the same integral with no pruning at all: `direct_quadrature` on
@@ -5110,7 +5115,8 @@ This was written before any run of v2-oracle-0.9 on a box.
   - the label's counts of "tail_over", "quad_over", "rounds_over" and direct rows;
   - the rows screened per stage;
   - "refresh_no_snapshot".
-- **New prefix:** results go to `diag/cvar2/`, and nothing of step 1 is overwritten.
+- **New prefix:** results go to `diag/cvar3/` (after the first launch, below, `diag/cvar2/`), and nothing of step 1
+  is overwritten.
 
 **Boxes, and the time per label measured as it runs.**
 - **Boxes as in step 1:** five spot boxes start together, one per scratch season (c7a.16xlarge, 60 workers). Each
@@ -5140,6 +5146,23 @@ This was written before any run of v2-oracle-0.9 on a box.
    98.4 %).
 4. **Time per label: 1–2.5 times 0.8.2's,** reported as measured, with a projection of the whole job: the
    gauge-only gate's redo on episodes 0–499 of the five final seasons, and the joined full labelling.
+
+**The first launch, stopped (2026-12-27, 16:43–17:02 UTC).**
+- **What happened.** Five boxes started on commit 17b616bc. Within 15 minutes, 149 runs had stopped on the bound
+  check, raising "above its node bound" by 0.02–7.5 nats. Only 1 run finished. No other error appeared. The boxes
+  were terminated after 19 minutes, for about $2.
+- **Why the check was wrong.** Near its peak, log L is close to a quadratic. The interpolant represents a quadratic
+  exactly with few nodes, however narrow the posterior. So a converged row's peak can sit between nodes, far above
+  every node value, and the node values alone are not a bound. The pre-registered tests had no such row.
+- **The change.** Before raising, log L is filtered at the interpolant's peak (part 3 above). The integral is at
+  most the interval's width times the interpolant's largest grid value. That value is the filtered value at that
+  point, up to the interpolation error. So a term can now be above its bound only by its interpolation error.
+  - The change touches no term's value, only when the check raises.
+  - It is not tuned on the launch's numbers.
+  - A new test, `test_peak_bound_covers_a_peak_between_nodes`, has peaks 41 nats and more above the node bound, and the
+    term is within 0.01 nats of the new bound.
+- **The relaunch.** It runs under the same design, with results under `diag/cvar3/`. The one run of the first
+  launch stays in `diag/cvar2/` and is not used.
 
 **Rules.**
 - **Budget:** the pilot costs at most $20, inside the $400 cap. It stops and reports if its projection passes that.

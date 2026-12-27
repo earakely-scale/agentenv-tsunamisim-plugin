@@ -258,6 +258,34 @@ def test_shared_shifts_give_the_unpruned_eps_integral():
         assert np.max(np.abs(v - ref)) < 0.01
 
 
+def test_peak_bound_covers_a_peak_between_nodes():
+    """(v2-oracle-0.9) log L close to a quadratic is interpolated exactly by few nodes however narrow its peak, so the
+    integral can sit far above the bound read off the node values alone (the first 0.9 pilot raised on this, by up to
+    7.5 nats). With log L filtered at the interpolant's peak too (``peak_bound``), the integral is within the
+    interpolation error of the bound."""
+    c, L, n = 0.5, 0.5, 9
+    en = c + L * INT.cheb_level(n)[0]
+    cols = [(0.5957, 0.01), (0.6, 0.003)]           # peaks between the central nodes (0.5, 0.691, ...)
+
+    def logL(e):
+        e = np.asarray(e, np.float64)
+        return np.stack([1e4 - 0.5 * ((e - e0) / s) ** 2 for e0, s in cols], axis=-1)
+
+    f = logL(en)                                                                # [n, C]
+    ei = INT.eps_integral(f[None], np.array([c]), np.array([L]), SIG_EPS)
+    v = ei["logI"][0]
+    lc = -math.log(math.sqrt(2 * math.pi) * SIG_EPS)
+    lout = float(np.logaddexp(INT.log_ndtr((c - L) / SIG_EPS), INT.log_ndtr(-(c + L) / SIG_EPS)))
+    node_bound = np.logaddexp((f + (-0.5 * (en / SIG_EPS) ** 2 + lc)[:, None]).max(axis=0) + math.log(2 * L),
+                              lout + np.maximum(f.max(axis=0), 0.0))
+    assert np.all(v > node_bound + 30.0)
+    b = INT.peak_bound(f, c, L, SIG_EPS, np.arange(len(cols)), logL)
+    assert np.all(v <= b + INT.BOUND_TOL)
+    for k, (e0, s) in enumerate(cols):                                          # and the integral is right
+        ref = 1e4 + math.log(math.sqrt(2 * math.pi) * s) - 0.5 * (e0 / SIG_EPS) ** 2 + lc
+        assert abs(v[k] - ref) < 0.01
+
+
 @pytest.mark.parametrize("force_direct", [False, True])
 def test_station_int_terms_are_the_unpruned_eps_integrals(force_direct, monkeypatch):
     """(v2-oracle-0.9) StationInt over two stages (coarse, refine, result; the filter resumed between them) on one

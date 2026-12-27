@@ -131,7 +131,8 @@ DIRECT_ROUNDS = 12            # DIRECT_WIN - 1 steps across each minute's window
 DIRECT_MAX_POINTS = 4096      # points (else its intervals halved); every round refilters all of the row's points in
                               # one call; done when two successive point sets agree to the tolerance at every minute
                               # (trapezoid rule)
-BOUND_TOL = 0.01              # nats: an exact interpolated term above its node bound by more is an error
+BOUND_TOL = 0.01              # nats: an exact interpolated term above its bound (peak_bound: the node values and log L
+                              # filtered at the interpolant's peaks) by more than this plus its tolerance is an error
 REGRID_FACTOR = 2.0           # a row's interval is narrowed at a stage's start once it is this many times wider than
                               # EPS_POST_SPAN posterior sd (and it uses 17 or more nodes)
 REFRESH_MIN = 15              # conditional zone draws are refreshed at these marks (minutes on the episode grid)
@@ -416,6 +417,15 @@ def eps_posterior_grid(f: np.ndarray, c: float, L: float, sigma: float, eg: np.n
         d = np.exp(g - g.max())
         cdf = np.concatenate([[0.0], np.cumsum(0.5 * (d[1:] + d[:-1]) * np.diff(eg))])
         return eg, cdf / cdf[-1]
+    eg, g = _interp_grid(f, c, L, sigma)
+    d = np.exp(g - g.max())
+    cdf = np.concatenate([[0.0], np.cumsum(0.5 * (d[1:] + d[:-1]))])
+    return eg, cdf / cdf[-1]
+
+
+def _interp_grid(f: np.ndarray, c: float, L: float, sigma: float) -> tuple[np.ndarray, np.ndarray]:
+    """The interpolant's log integrand (log L - eps^2 / (2 sigma^2), no normaliser) on the uniform fine grid of
+    [c - L, c + L], or on the zoomed window when that grid does not resolve it (``eps_integral``'s rule)."""
     n = f.size
     eg = c + L * np.linspace(-1.0, 1.0, FINE_G)
     g = local_level(n) @ f - 0.5 * (eg / sigma) ** 2
@@ -427,9 +437,31 @@ def eps_posterior_grid(f: np.ndarray, c: float, L: float, sigma: float, eg: np.n
     if rr.size:
         z = _zoom(f[None, :, None], rr, cc, np.array([c]), np.array([L]), sigma, None, lo_w, hi_w, grid=True)
         eg, g = z["grid"], z["g"]
-    d = np.exp(g - g.max())
-    cdf = np.concatenate([[0.0], np.cumsum(0.5 * (d[1:] + d[:-1]))])
-    return eg, cdf / cdf[-1]
+    return eg, g
+
+
+def peak_bound(f: np.ndarray, c: float, L: float, sigma: float, cols: np.ndarray, evaluate) -> np.ndarray:
+    """(v2-oracle-0.9) The node bound [C] of an interpolated eps integral (``StationInt._integrate``), with log L also
+    filtered at the interpolant's peak of each minute in ``cols``: ``evaluate(points [k])`` gives log L [k, C] there.
+    The node values alone bound the integral only when the integrand does not peak between nodes: log L near its peak
+    is close to a quadratic, which the interpolant represents with few nodes however narrow the posterior, so the
+    peak can sit far above every node. The integral (a positive-weight rule on the interval) is at most the
+    interval's width times the interpolant's largest grid value, which is the filtered value at that point up to the
+    interpolation error: so the integral is above this bound only by the interpolation error there. f [n, C]: the
+    node values (Chebyshev-Lobatto order)."""
+    n = f.shape[0]
+    pk = []
+    for q in np.asarray(cols, np.int64):
+        eg, g = _interp_grid(f[:, q], c, L, sigma)
+        pk.append(float(eg[int(np.argmax(g))]))
+    pk = np.unique(np.array(pk))
+    Fx = np.asarray(evaluate(pk), np.float64)
+    lc = -math.log(math.sqrt(2.0 * math.pi) * sigma)
+    en = c + L * cheb_level(n)[0]
+    inside = np.maximum((f + (-0.5 * (en / sigma) ** 2 + lc)[:, None]).max(axis=0),
+                        (Fx + (-0.5 * (pk / sigma) ** 2 + lc)[:, None]).max(axis=0)) + math.log(2.0 * L)
+    lout = float(np.logaddexp(log_ndtr((c - L) / sigma), log_ndtr(-(c + L) / sigma)))
+    return np.logaddexp(inside, lout + np.maximum(np.maximum(f.max(axis=0), Fx.max(axis=0)), 0.0))
 
 
 def eps_interval(state: dict | None, sigma: float) -> tuple[float, float]:
@@ -1024,10 +1056,18 @@ class StationInt:
             else:
                 direct.pop(r, None)
                 v, b = ig[r]["logI"], ig[r]["bound"]
-                if np.any(v > b + BOUND_TOL + 1e-12 * np.abs(b)):
-                    q = int(np.argmax(v - b))
-                    raise RuntimeError(f"{self.key}: an exact eps integral is above its node bound by "
-                                       f"{float(v[q] - b[q]):.3g} nats (column {q} of the stage)")
+                slack = BOUND_TOL + np.broadcast_to(np.asarray(tol_of(r), np.float64), v.shape) + 1e-12 * np.abs(b)
+                bad = np.flatnonzero(v > b + slack)
+                if bad.size:
+                    # the integrand peaks between nodes: log L filtered at the interpolant's peaks too (peak_bound)
+                    b = peak_bound(nodes[r], self.rows[r]["c"], self.rows[r]["L"], self.sigma, bad,
+                                   lambda e, r=r: self._points(r, e))
+                    info["bound_refiltered"] = info.get("bound_refiltered", 0) + 1
+                    if np.any(v[bad] > b[bad] + slack[bad]):
+                        q = int(bad[np.argmax(v[bad] - b[bad])])
+                        raise RuntimeError(f"{self.key}: an exact eps integral is above its bound by "
+                                           f"{float(v[q] - b[q]):.3g} nats (column {q} of the stage), log L "
+                                           "filtered at the interpolant's peak included")
                 cx["exact"][r] = v
                 self.rows[r].update(mu=ig[r]["mu"], sd=ig[r]["sd"])
             lev[r] = int(self.rows[r]["n"])
@@ -1109,6 +1149,16 @@ class StationInt:
                               "tot": self.state["Lp"] + self.state["lp"]}}, self.ps["row"], tmp)
             self.last_best = tmp.get(0, {})
         return out, info
+
+    def _points(self, r: int, eps: np.ndarray) -> np.ndarray:
+        """log L [k, C] of row r at the points eps over this stage's minutes, filtered from the origin in one call
+        with the row's current nodes (one set of shifts; the nodes' values are not kept)."""
+        cx = self.ctx
+        st = self.rows[r]
+        en = st["c"] + st["L"] * cheb_level(int(st["n"]))[0]
+        e = np.r_[en, np.asarray(eps, np.float64)]
+        F = self._filter(np.full(e.size, r, np.int64), e, cx["n_use"], cx["last_idx"], [], {})[0]
+        return F[en.size:]
 
     def _direct(self, r: int, tol) -> dict:
         """``direct_quadrature`` for row r over this stage's minutes: its points filtered from the origin, all in one
@@ -2385,7 +2435,8 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
                                                                   "new_pseudo_rows", "refined_rows", "refined",
                                                                   "widened", "narrowed", "tail_over", "quad_over",
                                                                   "rounds_over", "direct", "direct_points",
-                                                                  "direct_evals", "levels", "screened",
+                                                                  "direct_evals", "bound_refiltered", "levels",
+                                                                  "screened",
                                                                   "state_kept", "s")}
                             for q in sinfo if q.get("n_active")]}
         stage_log.append(rec)
