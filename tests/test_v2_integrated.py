@@ -206,6 +206,14 @@ def _run_row_rule(logL, c, L, n, tol, resolution=True):
     return act, float(d["logI"][-1])
 
 
+LOOSE_09 = 0.5     # 0.9 / 0.9.1's EPS_TOL_LOOSE, the tolerance of the failing row (0.9.2 has no loose tier)
+
+
+def test_no_loose_tier():
+    """(v2-oracle-0.9.2) Every wanted row is integrated to EPS_TOL: the first pass is no looser than the second."""
+    assert INT.EPS_TOL_LOOSE == INT.EPS_TOL
+
+
 def test_resolution_rule_on_shift_mixture_likelihoods():
     """(v2-oracle-0.9.1) log L(eps) of a gauge is a sum over the shifts, each sharp in eps once the wave is in: a
     mixture of 2-5 amplitude likelihoods (sd 3-30 % of the amplitude), started as the 0.9 pilot's failing row was
@@ -228,10 +236,10 @@ def test_resolution_rule_on_shift_mixture_likelihoods():
 
         lg = f(eg) - 0.5 * (eg / SIG_EPS) ** 2 - math.log(math.sqrt(2 * math.pi) * SIG_EPS)
         ref = lg.max() + math.log(np.trapezoid(np.exp(lg - lg.max()), eg))
-        old.append(_run_row_rule(f, 2.28, 4.56, 9, INT.EPS_TOL_LOOSE, resolution=False)[1] - ref)
-        new.append(_run_row_rule(f, 2.28, 4.56, 9, INT.EPS_TOL_LOOSE)[1] - ref)
+        old.append(_run_row_rule(f, 2.28, 4.56, 9, LOOSE_09, resolution=False)[1] - ref)
+        new.append(_run_row_rule(f, 2.28, 4.56, 9, LOOSE_09)[1] - ref)
     assert np.max(np.abs(old)) > 2.0                    # 0.9's rule: accepted well outside the tolerance
-    assert np.max(np.abs(new)) <= INT.EPS_TOL_LOOSE
+    assert np.max(np.abs(new)) <= LOOSE_09
 
 
 def test_resolution_refuses_nodes_far_apart_for_the_posterior():
@@ -725,12 +733,12 @@ def test_draw_sets_settle_only_after_the_window_for_conditional_draws():
 # ------------------------------------------------------------------ v2-oracle-0.7: refreshes at any minute
 
 def test_oracle_version_labels():
-    assert INT.oracle_version(True, True, True) == INT.VERSION == "v2-oracle-0.9.1"
+    assert INT.oracle_version(True, True, True) == INT.VERSION == "v2-oracle-0.9.2"
     with pytest.raises(ValueError):
         INT.oracle_version(True, False, True)
-    assert INT.oracle_version(True, True) == INT.VERSION_NO_MIX == "v2-oracle-0.9.1-no-mix"
-    assert INT.oracle_version(True, False) == INT.VERSION_MARKS == "v2-oracle-0.9.1-marks"
-    assert INT.oracle_version(False, False) == INT.VERSION_NO_TE == "v2-oracle-0.9.1-no-te"
+    assert INT.oracle_version(True, True) == INT.VERSION_NO_MIX == "v2-oracle-0.9.2-no-mix"
+    assert INT.oracle_version(True, False) == INT.VERSION_MARKS == "v2-oracle-0.9.2-marks"
+    assert INT.oracle_version(False, False) == INT.VERSION_NO_TE == "v2-oracle-0.9.2-no-te"
     with pytest.raises(ValueError):
         INT.oracle_version(False, True)
     # the default run is 0.8.2 (0.8's model)

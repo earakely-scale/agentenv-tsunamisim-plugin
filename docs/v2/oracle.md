@@ -5351,6 +5351,46 @@ coordinator needs its price to weigh it against the margin above.
 **The coordinator's rule for it (2026-12-27, before any result).** If dropping the loose tier costs under 15 %
 more time per label, it is dropped: safe by construction is worth that. If it costs more, the price goes to the
 coordinator together with the test's loose-pass errors.
+- Later the same evening, the maintainer raised the whole job's budget to $600. The coordinator then said to drop
+  the loose tier whenever the job still fits that cap, even above 15 %.
+
+**Result (2026-12-27, measured).**
+- **The box was cut short.** AWS reclaimed it at 19:36 UTC with 27 of its 60 runs uploaded, so 13 episodes have
+  both variants. It was not relaunched, because the answer below was already clear.
+- **Time:** all_tight over tier is 1.025 in total over the 13 pairs (mean 1.023, median 1.039, range 0.925–1.119).
+  Dropping the loose tier costs about 2.5 % more time per label.
+- **Why it is cheap:** 97.2 % of the wanted rows were already in the tight tier (322,936 of 332,361 over the stages).
+  At the first stage, every row is usually within 35 nats of the best.
+- **The labels:** the largest |Δp| between the two is 1.7 × 10⁻⁶ at the median episode, and 0.0053 in one
+  episode. That one is above the 0.005 expected.
+  - The difference sits in one zone, at 16 cells of minutes 13–27 (p 0.0456 against 0.0403).
+  - It is most likely the zone Monte Carlo: equally valid EPS_TOL node sets give slightly different eps posterior
+    grids, so a draw or two near the outcome's threshold flips. One draw out of 256 moves p by 0.0039 times the row's
+    weight. The Monte Carlo's own standard error at p = 0.04 with 256 draws is about 0.012.
+- **Quadrature counts** (tier, all_tight): direct 7,194 and 7,261; res_over 3,614 and 3,524; bound_over 0 and 0.
+- **So the loose tier is dropped** (v2-oracle-0.9.2, below). This follows the coordinator's rule.
+
+### v2-oracle-0.9.2: no loose tier (2026-12-27)
+
+**The change.**
+- EPS_TOL_LOOSE = EPS_TOL, so every wanted row is integrated to EPS_TOL in the first pass.
+- The second pass stays, as in the run above: it re-checks the rows within TIER_NATS + TIER_MARGIN of a best,
+  which are already at EPS_TOL. It also takes to EPS_TOL a screened row that came within reach, as before.
+- So no term rests on the loose tolerance any more. Every term rests on the same rule: the resolution rule, the
+  nested estimate at most EPS_TOL, and the node and peak bound with direct quadrature behind it.
+- VERSION is "v2-oracle-0.9.2". The eps-quadrature metadata adds tol_loose_nats.
+
+**What the test above still covers.**
+- Its tight-minute checks measure the EPS_TOL terms that 0.9.2 uses for every row.
+- Its loose-minute checks describe 0.9.1 only.
+- Its tiering check no longer applies.
+- The screening check still applies.
+
+**Tests.**
+- `test_no_loose_tier` checks that EPS_TOL_LOOSE equals EPS_TOL.
+- The resolution test keeps 0.9.1's loose tolerance (0.5 nats) as a literal, because that is where the failing row
+  sat.
+- `tests/test_v2_integrated.py` passes (35 tests), and the full suite passes (1,156 passed, 18 skipped).
 
 ### The time ratio, old against new (written 2026-12-27, before any result)
 

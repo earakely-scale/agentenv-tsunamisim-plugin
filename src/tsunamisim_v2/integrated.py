@@ -41,6 +41,10 @@ Likelihood of a row:
   directly ("res_over"). This holds in both passes (EPS_TOL_LOOSE and EPS_TOL). An interpolated term above its
   node bound (after ``peak_bound``) is integrated directly ("bound_over", counted per station and episode); a
   direct integral above the bound of its own points raises.
+- (v2-oracle-0.9.2; docs/v2/oracle.md, "v2-oracle-0.9.2: no loose tier") The loose tier is dropped: every wanted
+  row is integrated to EPS_TOL (EPS_TOL_LOOSE = EPS_TOL). A row left at the loose tolerance rested on an estimated
+  error, not a proven bound; at EPS_TOL it rests on the same rule as every other term. The two passes stay as they
+  were (the second re-checks the rows within TIER_NATS + TIER_MARGIN of a best, already at EPS_TOL).
 
 Zone outcomes (``ZoneEngine``): for row r and zone z the oracle needs the predictive of the zone's outcome given r
 and the zone gauge's visible data. It is Monte Carlo over the zone residual (eps_z, the shift, the block
@@ -105,10 +109,10 @@ from . import oracle as O
 # an exact term above its node bound an error, and the widest interval +-30 prior sd. The variants carry the same.
 # v2-oracle-0.9.1 (docs/v2/oracle.md, "v2-oracle-0.9.1"): 0.9 with the resolution rule (RES_RATIO, both passes) and
 # a term above its node bound integrated directly ("bound_over"). The variants carry the same.
-VERSION = "v2-oracle-0.9.1"
-VERSION_NO_MIX = "v2-oracle-0.9.1-no-mix"   # run_episode with gauge_mix=False (0.7's model with round 2)
-VERSION_MARKS = "v2-oracle-0.9.1-marks"     # and refresh_any=False (0.6 with round 2; round 2's v2-oracle-rt1)
-VERSION_NO_TE = "v2-oracle-0.9.1-no-te"     # and dart_te=False (0.5 with round 2; round 2's v2-oracle-rt1-no-te)
+VERSION = "v2-oracle-0.9.2"
+VERSION_NO_MIX = "v2-oracle-0.9.2-no-mix"   # run_episode with gauge_mix=False (0.7's model with round 2)
+VERSION_MARKS = "v2-oracle-0.9.2-marks"     # and refresh_any=False (0.6 with round 2; round 2's v2-oracle-rt1)
+VERSION_NO_TE = "v2-oracle-0.9.2-no-te"     # and dart_te=False (0.5 with round 2; round 2's v2-oracle-rt1-no-te)
 EPS_TOL = 0.005               # nats: the Chebyshev tail allowed in log L(eps) at any minute of a stage
 EPS_LEVELS = (3, 5, 9, 17, 33, 65, 129)
 NEW_LEVEL = 3                 # a row new to a gauge starts with 3 nodes on the prior interval
@@ -2248,9 +2252,9 @@ PRUNE_NATS = 50.0
 SCREEN_MIN_ROWS = 2000        # the screening of a stage's rows (run_episode) applies above this many rows
 SCREEN_MARGIN = 30.0          # nats beyond prune_nats
 TOP_EXACT = 32                # rows per oracle made exact first (the best of them sets the screening's reference)
-TIER_NATS = 25.0              # at a minute where a row's value (to EPS_TOL_LOOSE) is TIER_NATS + TIER_MARGIN below
-TIER_MARGIN = 10.0            # every oracle's best, its terms need only EPS_TOL_LOOSE: with N <= 160k such rows'
-EPS_TOL_LOOSE = 0.5           # weights sum to below 160k e^-25 = 2e-6 of the best row's there
+TIER_NATS = 25.0              # (to 0.9.1) at a minute where a row's value (to EPS_TOL_LOOSE) was TIER_NATS +
+TIER_MARGIN = 10.0            # TIER_MARGIN below every oracle's best, its terms needed only EPS_TOL_LOOSE (0.5 nats)
+EPS_TOL_LOOSE = EPS_TOL       # (v2-oracle-0.9.2) no loose tier: every wanted row to EPS_TOL in the first pass
 
 
 def _dbg(msg: str) -> None:
@@ -2427,6 +2431,8 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
         del B
         # the tolerance per row and minute, in two passes: every wanted row to EPS_TOL_LOOSE; then, from those
         # values, the minutes at which a row is within TIER_NATS + TIER_MARGIN of an oracle's best get EPS_TOL
+        # (v2-oracle-0.9.2: EPS_TOL_LOOSE = EPS_TOL, so the first pass already takes every wanted row to EPS_TOL and
+        # the second re-checks; it also takes a screened row that came within reach to EPS_TOL, as before)
         # (with N <= 160k the other rows' weights sum to below 160k e^-25 = 2e-6 of the best row's there)
         for key, si in stations.items():
             if key in skip:
@@ -2533,7 +2539,7 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
                 "gauge_fits": fit_dev,
                 "tables": "integrated zone residual",
                 "prune_nats": prune_nats, "seed": int(seed), "stages": stage_log,
-                "eps_quadrature": {"tol_nats": EPS_TOL, "levels": list(EPS_LEVELS), "local_k": LOCAL_K,
+                "eps_quadrature": {"tol_nats": EPS_TOL, "tol_loose_nats": EPS_TOL_LOOSE, "levels": list(EPS_LEVELS), "local_k": LOCAL_K,
                                    "tail_over": tail_over, "quad_over": quad_over, "rounds_over": rounds_over,
                                    "direct": n_direct, "max_span_sd": EPS_MAX_SPAN, "shared_shifts": True,
                                    "res_ratio": RES_RATIO, "res_over": res_over, "bound_over": bound_over,
