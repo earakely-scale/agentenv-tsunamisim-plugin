@@ -4054,7 +4054,7 @@ below is run on those. The full labelling comes later, with the oracle joined to
 
 **Freshness (decided).** No episode is used by two gates:
 - the gauge-only gate reads episodes 0–499 of each final season;
-- the joined-oracle gate reads episodes 500–999 only, with the same rules;
+- the joined-oracle gate reads episodes 500–1499 only (500–999 until the amendment below), with the same rules;
 - Tier 2's wave runs use episodes 0–74, which lie inside the gauge-only gate's range.
 
 This was agreed with the seismic integration work before any final season was built or scored.
@@ -4101,7 +4101,7 @@ approved rule pools the five seasons. Both parts must hold:
   judged decile within max(0.03, 3 × cluster se); and
 - (b) each season's table has every judged decile within max(0.03, 4 × cluster se).
 
-The joined-oracle gate on episodes 500–999 uses the same rule on those episodes.
+The joined-oracle gate uses the same rule on episodes 500–1499 (500–999 until the amendment below).
 
 Its measured rates:
 - **False failure:** 0.6 %, 1.1 % and 1.8 % for a correct oracle (ρ = 0, 0.05, 0.2). Part (a) alone gives
@@ -4417,6 +4417,12 @@ the truth drawn from p shifted by the lean, using the final seasons' p as a stan
 **Cost of this diagnosis:** $0.41 (one spot box). The total for the final build is $56.24, within the $400 cap.
 
 ### Before the joined gate: a failure that matches this lean is still a failure (written 2026-12-27)
+
+**Amended by the maintainer, before any episode from 500 on was labelled:** the joined gate reads 1,000 episodes per
+season (500–1499), not 500. It has two tables, minutes 2–3 and minutes 4–720 (`sbc --tables joined`), and each must pass
+parts (a) and (b). The rule and its bars don't change. A correct oracle fails it 0.3–1.5 % of the time for ρ up to 0.5,
+against 2–6 % at 500 episodes (`docs/v3/seismic_likelihood.md`, "World 5 and the joined gate"). The failure rates
+below were simulated for one table and 500 episodes; if the lean is real, more episodes make a failure likelier.
 
 This was written before the joined gate (episodes 500–999) was run, and before any of those episodes was labelled.
 

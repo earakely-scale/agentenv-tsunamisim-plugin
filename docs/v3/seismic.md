@@ -77,7 +77,8 @@ same QSSP runs.
 ### 4. Real noise and outages
 
 Noise comes from the same real days as V2's DART and gauge records (the real-day pool's blocks), at real stations.
-Outages are the records' own gaps. EarthScope's availability service was retired in July 2026, so the gaps are read
+Outages are the records' own gaps. Channels whose noise is under 3 counts, or flat before the hidden switch, are left
+out and look like outages. EarthScope's availability service was retired in July 2026, so the gaps are read
 from the downloaded data (MUSTANG metrics and the GEOFON and RESIF availability services are cross-checks).
 
 | Network | Licence or terms | Use |

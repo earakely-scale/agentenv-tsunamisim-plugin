@@ -138,10 +138,31 @@ def fit_at_origin(y: np.ndarray, release: np.ndarray, k0: int, dt: float, p_max:
     [origin - FIT_S, origin) released by the origin time (release <= 0; a sample released later is taken as missing,
     so the model is a function of what the agent sees at the origin and the oracle's likelihood at every later time
     conditions on nothing the agent lacks)."""
+    return fit_ar(fit_window(y, release, k0, dt), p_max, method=method)
+
+
+def fit_window(y: np.ndarray, release: np.ndarray, k0: int, dt: float) -> np.ndarray:
+    """The samples ``fit_at_origin`` fits: [origin - FIT_S, origin) of ``y`` (k0 the origin's index; here the switch),
+    a sample released after the origin time (release > 0) or missing as NaN."""
     n = round(FIT_S / dt)
     seg = np.asarray(y[max(0, k0 - n):k0], np.float64).copy()
     seg[~(np.asarray(release[max(0, k0 - n):k0], np.float64) <= 0.0)] = np.nan
-    return fit_ar(seg, p_max, method=method)
+    return seg
+
+
+def quiet_reason(model: dict, y: np.ndarray, release: np.ndarray, k0: int, dt: float, sd_min: float) -> str | None:
+    """Option B's rule: why a channel is left out of the files and the likelihood, or None to keep it. "flat": its
+    finite samples in the fit window (``fit_window``) are all one value; "sd": its noise model's innovation sd is
+    below ``sd_min`` counts (whole counts add 1/12 count^2 of rounding, which the likelihood does not model). It reads
+    only the record before the switch (k0) and the model fitted on it, never a sample after the switch, the signal
+    or the source, so the generator and the oracle reach the same answer from what each holds."""
+    seg = fit_window(y, release, k0, dt)
+    fin = seg[np.isfinite(seg)]
+    if fin.size and float(fin.max()) == float(fin.min()):
+        return "flat"
+    if not float(model["sigma"]) >= float(sd_min):
+        return "sd"
+    return None
 
 
 # ============================================================================ stationary covariance

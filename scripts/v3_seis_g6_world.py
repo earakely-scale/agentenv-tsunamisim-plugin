@@ -17,7 +17,10 @@ row and zone at the season's zones; Z is the outcome for 1 m and for 3 m, decisi
 the forecast travel-time field): a zone-integrated catalogue (V2's) stores no outcomes in its rows. ``--cat`` writes
 its Mw. Both feed those two scripts.
 
+``--prune`` sets the staging's pruning (50 nats, G6's; 150 for G7's second run, read by ``v3_seis_sbc.py --runs150``).
+
 usage: v3_seis_g6_world.py --season-dir DIR --indices 1500,1501,... | --start a --stop b --out-dir DIR [--workers k]
+                           [--prune 150]
        v3_seis_g6_world.py --season-dir DIR --outc OUT.npz --cat CAT.npz [--workers k]
        v3_seis_g6_world.py --summary DIR --out JSON     (decisiveness, cost and the channels' sigma of a finished run)
 """
@@ -96,7 +99,7 @@ def episode(cfg, ph, index: int, out_dir: Path, minutes=MINUTES, prune: float = 
 
 def _job(index: int):
     try:
-        st = episode(_W["cfg"], _W["ph"], index, _W["out"])
+        st = episode(_W["cfg"], _W["ph"], index, _W["out"], prune=_W.get("prune", PRUNE_NATS))
         return index, round(st["build_s"] + sum(s["s"] for s in st["stages"]), 1), None
     except Exception as e:                                    # noqa: BLE001 (reported per episode, then raised)
         return index, None, f"{type(e).__name__}: {e}"
@@ -111,8 +114,8 @@ def run(a) -> None:
     todo = [i for i in idx if not (out / f"ep_{i}.npz").exists()]
     ph = G.Physics(cfg)
     G.seismic_setup(cfg, ph)
-    _W.update(cfg=cfg, ph=ph, out=out)
-    log(f"g6-world: {len(todo)} of {len(idx)} episodes, minutes {list(MINUTES)}")
+    _W.update(cfg=cfg, ph=ph, out=out, prune=float(a.prune))
+    log(f"g6-world: {len(todo)} of {len(idx)} episodes, minutes {list(MINUTES)}, pruning at {a.prune} nats")
     t0 = time.time()
     failed = {}
     if a.workers <= 1:
@@ -226,6 +229,7 @@ def main() -> None:
     ap.add_argument("--stop", type=int, default=0)
     ap.add_argument("--out-dir", default="")
     ap.add_argument("--workers", type=int, default=1)
+    ap.add_argument("--prune", type=float, default=PRUNE_NATS, help="the staging's pruning (nats; G7: 150)")
     ap.add_argument("--outc", default="")
     ap.add_argument("--cat", default="")
     ap.add_argument("--summary", default="")

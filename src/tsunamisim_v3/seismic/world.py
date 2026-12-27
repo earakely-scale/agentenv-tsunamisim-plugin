@@ -17,6 +17,13 @@ per episode, after the gauges and DARTs and on its own random streams, and write
   event error, the release schedule (span, delay, packet phase per station and band: ``stream_release``), each
   channel's noise model, A, tau and shape, the channels left out, and the truth row's rupture onsets.
 
+A channel is left out of both the records and the hidden fields' channels when its record before the switch is too
+short for a model (``dropped``) or when it is quiet (``quiet``, option B: ``noise.quiet_reason`` with
+``config.QUIET_SD_COUNTS``: a flat record in the fit window, or an innovation sd below 3 counts). The quiet rule reads
+only the record before the switch and its model. A quiet channel's draws are still made, so the other channels'
+records are the ones they would be without the rule; ``read_channels`` applies the same rule to the records it reads
+and refuses a quiet one.
+
 The oracle reads the records as written, the release schedule, the switch and the stored noise models
 (``read_channels``) and builds ``SeismicTerm`` over the catalogue's rows with the catalogue's rupture timing
 (``catalogue_timing``), the day's instrument-filtered responses and ``config``'s laws: the same numbers as the
@@ -46,8 +53,9 @@ from . import realnoise as RN
 from . import store as S
 from . import synth as Y
 
-WORLD_VERSION = "v3seis-world-4"       # 4: the P responses past the store's end padded, not shifted (pz3); 3: the
-                                       # hidden switch, the P band continuous (2a B, 2b A)
+WORLD_VERSION = "v3seis-world-5"       # 5: quiet channels left out (option B, noise.quiet_reason); 4: the P responses
+                                       # past the store's end padded, not shifted (pz3); 3: the hidden switch, the P
+                                       # band continuous (2a B, 2b A)
 FORMAT = "tsunamisim-seismic/1"            # scripts/hub_seismic.py
 BAND_OF = {"lh": "w", "pw": "p"}           # store key -> band in the files
 KEY_OF = {v: k for k, v in BAND_OF.items()}
@@ -407,6 +415,12 @@ def synth_end(R: Y.Responses, onsets, rise: float) -> int:
                + Y.kernels_of(np.array([float(rise)]), R.dt).shape[1])
 
 
+def quiet_of(model: dict, pre: np.ndarray, rel_pre: np.ndarray, k_sw: int, dt: float) -> str | None:
+    """Option B for one channel (``noise.quiet_reason`` with ``config.QUIET_SD_COUNTS``): the record before the
+    switch and the model fitted on it, nothing else."""
+    return N.quiet_reason(model, pre, rel_pre, k_sw, dt, config.QUIET_SD_COUNTS)
+
+
 def draw_channels(setup: Setup, Rs_ep: dict, sidx: dict, units, slip, onsets, rise: float, day: str, u: int,
                   sw: int, rng: np.random.Generator, ev: tuple[float, int]) -> tuple[list[Drawn], list[str]]:
     """The modelled stations' channels of one episode (the bench's ``episode_real`` with the switch and the
@@ -414,7 +428,8 @@ def draw_channels(setup: Setup, Rs_ep: dict, sidx: dict, units, slip, onsets, ri
     day's start), the stream latency, A, tau and shape, the AR model fitted on the real hour before the switch
     (``sw`` s before the origin) as released by the origin, its continuation from the switch over the real record's
     own gaps, plus exp(a) A x[k - tau - tau_e] from the origin. A channel whose released samples before the switch
-    are too few for a model is left out. Returns (channels, ids left out)."""
+    are too few for a model is left out; a quiet one (``quiet_of``) is drawn and then left out. Returns (channels,
+    ids left out, quiet channels [{id, reason, sd}])."""
     ea, et = ev
     T_end = end_s(setup)
     # the W band's records end inside its responses; the P band's run past them, where its synthetic is computed to
@@ -422,7 +437,7 @@ def draw_channels(setup: Setup, Rs_ep: dict, sidx: dict, units, slip, onsets, ri
     xs = {k: Y.row_synthetic(R, units, slip, onsets, rise,
                              k_range=(0, synth_end(R, onsets, rise)) if k == "pw" else None)
           for k, R in Rs_ep.items()}
-    out, dropped = [], []
+    out, dropped, quiet = [], [], []
     for key, R in Rs_ep.items():
         band, me, dt = BAND_OF[key], setup.merr[key], R.dt
         arr = setup.rd.array(day, band)
@@ -448,16 +463,21 @@ def draw_channels(setup: Setup, Rs_ep: dict, sidx: dict, units, slip, onsets, ri
             present = np.isfinite(y_all[k_sw:])
             y = LK.record(xs[key][j, 0], A * np.exp(ea), round((tau + et) / dt), model, pre, present, rng,
                           [(g, round(lag / dt)) for g, lag in shape], k_shift=npre - k_sw, zero_after=key == "pw")
+            why = quiet_of(model, pre, rel[:k_sw], k_sw, dt)
+            if why is not None:
+                quiet.append({"id": f"{st.sid}.{band}", "reason": why, "sd": float(model["sigma"])})
+                continue
             out.append(Drawn(sid=st.sid, key=key, s=j, first=-npre, y=y, lat=lat, model=model, A=float(A),
                              tau_s=float(tau), shape=[[float(g), float(lag)] for g, lag in shape], k_switch=k_sw))
-    return out, dropped
+    return out, dropped, quiet
 
 
 def draw_far(setup: Setup, day: str, u: int, sw: int, rng: np.random.Generator,
-             ends: dict) -> tuple[list[Drawn], list[str]]:
+             ends: dict) -> tuple[list[Drawn], list[str], list[dict]]:
     """The stations the stores do not model for the zone: the same kind of record (the same switch), noise only, on
-    their own stream. ``ends``: per band the record's samples after the origin (the modelled stations')."""
-    out, dropped = [], []
+    their own stream, quiet ones drawn and left out as in ``draw_channels``. ``ends``: per band the record's samples
+    after the origin (the modelled stations')."""
+    out, dropped, quiet = [], [], []
     mod = set(setup.modelled)
     for key in ("lh", "pw"):
         band = BAND_OF[key]
@@ -484,8 +504,12 @@ def draw_far(setup: Setup, day: str, u: int, sw: int, rng: np.random.Generator,
                 continue
             present = np.isfinite(y_all[k_sw:])
             y = np.concatenate([pre, N.simulate(model, pre, present, rng)])
+            why = quiet_of(model, pre, rel[:k_sw], k_sw, dt)
+            if why is not None:
+                quiet.append({"id": f"{st.sid}.{band}", "reason": why, "sd": float(model["sigma"])})
+                continue
             out.append(Drawn(sid=st.sid, key=key, s=-1, first=-npre, y=y, lat=lat, model=model, k_switch=k_sw))
-    return out, dropped
+    return out, dropped, quiet
 
 
 def draw_episode(setup: Setup, units, slip, onsets, rise: float, day: str, rng: np.random.Generator,
@@ -499,11 +523,11 @@ def draw_episode(setup: Setup, units, slip, onsets, rise: float, day: str, rng: 
     sw = int(rng.integers(config.SWITCH_S[0], config.SWITCH_S[1] + 1))
     ev = setup.event.draw(erng) if setup.event is not None and setup.event.on else (0.0, 0)
     Rs_ep, sidx = day_responses(setup.Rs, setup.F, setup.rd, day)
-    chans, dropped = draw_channels(setup, Rs_ep, sidx, units, slip, onsets, rise, day, u, sw, rng, ev)
+    chans, dropped, quiet = draw_channels(setup, Rs_ep, sidx, units, slip, onsets, rise, day, u, sw, rng, ev)
     ends = {k: round(end_s(setup) / BAND_DT[BAND_OF[k]]) for k in ("lh", "pw")}
-    far, dropped_far = draw_far(setup, day, u, sw, frng, ends)
+    far, dropped_far, quiet_far = draw_far(setup, day, u, sw, frng, ends)
     return {"day": day, "u": u, "switch_s": sw, "event": ev, "channels": chans + far,
-            "dropped": dropped + dropped_far}
+            "dropped": dropped + dropped_far, "quiet": quiet + quiet_far}
 
 
 # ============================================================================ files
@@ -606,7 +630,7 @@ def hidden_fields(ep: dict, eid: str, units, onsets, rise: float, timing_sha256:
             "release": release_of(ep),
             "channels": [{"id": c.sid, "band": BAND_OF[c.key], "modelled": c.s >= 0, "model": c.model, "A": c.A,
                           "tau_s": c.tau_s, "shape": c.shape} for c in ep["channels"]],
-            "dropped": ep["dropped"],
+            "dropped": ep["dropped"], "quiet": ep.get("quiet", []),
             "rupture": {"units": [int(x) for x in units], "onset_s": [float(x) for x in onsets],
                         "rise_s": float(rise), "timing_sha256": timing_sha256}}
 
@@ -640,8 +664,12 @@ def read_channels(edir: Path, origin: float, fields: dict, setup: Setup, read_ba
             k_sw = round(-sw / R.dt) - first
             if k_sw <= 0:
                 raise ValueError(f"{cid}: the record starts after the switch")
+            y = np.asarray(x, np.float64)
+            why = quiet_of(models[(sid, band)], y[:k_sw], rel[:k_sw], k_sw, R.dt)
+            if why is not None:
+                raise ValueError(f"{cid}: the records hold a channel the quiet rule leaves out ({why})")
             out.append(LK.Channel(sid=sid, comp="Z", store=key, s=pos[key][sid], c=0, t0=first * R.dt, dt=R.dt,
-                                  y=np.asarray(x, np.float64), release=rel, model=models[(sid, band)],
+                                  y=y, release=rel, model=models[(sid, band)],
                                   k_switch=k_sw))
     return out, Rs_ep
 

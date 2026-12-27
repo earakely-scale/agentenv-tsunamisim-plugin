@@ -1489,9 +1489,9 @@ V2's zone-integrated catalogue stores none in its rows.
   2 minutes in 2 episodes, from 3 minutes in 10 and from 4 minutes in 8. V2's label alone took a median 860 s per
   episode on an earlier 10-episode pilot.
 - **The brute-force check on a world-4 episode** (`v3_seis_join_check.py`, episode 1700, 200 rows, the dense check
-  on 4 rows): running at hand-back. Its first step, the seismic term of all 200 rows at every minute in one call,
-  took 3,573 s (world 2: 400 rows in 1,118 s, when the P band was a window around P); the brute force came next. The
-  box stops itself when it ends.
+  on 4 rows): its first step, the seismic term of all 200 rows at every minute in one call, took 3,573 s (world 2:
+  400 rows in 1,118 s, when the P band was a window around P). It ended on 2026-12-27, but the truth was not among
+  its rows, so it did not test the pruning (World 5, "The brute-force checks").
 
 ### The session wrapper: world `v3s1`
 
@@ -1559,16 +1559,20 @@ clock**: the files' times plus `origin_offset_s`, with dates moved by `offset_da
 - **The noise's day/night level.** A station's noise comes from its real record at the drawn second of a real day,
   whatever the episode's local time of day, so the P band's cultural (day/night) noise level need not match the
   local time the episode shows.
-- **Whole counts.** The records are int32 counts, as real data are; the likelihood treats them as continuous.
-  Measured on world 4's 200 episodes (noise sd = the AR model's innovation sd, in counts): W band 16,311
+- **Whole counts and quiet channels.** The records are int32 counts, as real data are; the likelihood treats them
+  as continuous. Since world 5 a channel whose real record in the hour before the hidden switch is flat, or whose
+  fitted noise is under 3 counts, is left out of the published records and of the likelihood, and looks like an
+  outage: 3.6 of about 287 channels per episode in the pilot, at most 10 ("World 5" below). For every channel kept,
+  the unmodelled rounding (1/12 count²) is under 0.93 % of the innovation variance. The measurement that led to the
+  rule, on world 4's 200 episodes (noise sd = the AR model's innovation sd, in counts): W band 16,311
   channel-episodes, 41 below 1 count and 73 below 3 (0.45 %), 1 % quantile 10.6, median 130; P band 16,309, 41 below
   1 and 203 below 3 (1.24 %), 1 % quantile 2.8, median 48. The unmodelled rounding adds 1/12 count² to the
   innovation variance: under 0.9 % of it for every channel above 3 counts. Three kinds lie below: records that are
   flat before the switch (one distinct value; GE.SUMG in 2 of 40 episodes checked; the fit's sd is the floor,
   1e-30), records that are nearly flat (4–21 distinct values, sd 0.33–0.49 counts; IU.CHTO, IU.KIP, II.XPFO,
   IU.DAV), and real noisy records whose high-order AR leaves innovations of 2–3 counts (US.BMO's P band, IU.TIXI).
-  In the runs so far the low channels' signal arrived after one row was left, and the truth was never pruned; no
-  guarantee holds for a zone where the posterior stays spread longer. Options are with the coordinator.
+  In the runs before world 5 the low channels' signal arrived after one row was left, and the truth was never
+  pruned; the coordinator chose to leave such channels out (option B).
 - **Clocks.** The published `seismic/` folders, every other file of a season and the public dataset are in internal
   time (the generator's and the oracle's: the real date, the whole-minute origin). The player never opens them: the
   desk's tools show the seismograms on the shown clock (above), and no tool returns a seismic time in internal time.
@@ -1581,14 +1585,17 @@ clock**: the files' times plus `origin_offset_s`, with dates moved by `offset_da
   Haswell, Prescott) 28–96 of 120 entries differ by ≤ 1.1e-7 nats (≤ 4e-15 relative). The joined labels are
   bit-reproducible on one CPU type only; a mixed spot fleet should pin `OPENBLAS_CORETYPE`.
 - **The calibration rule for the joined gate** is the pooled rule in `docs/v2/oracle.md`, "The gate at 500 episodes
-  per season" (commit 6387a6a1 on `v2-noisefix`), on episodes 500–999. Its tables are the two agreed in phase 5
-  (minutes 2–3 pooled, minutes 4–720 pooled); `v2_season_report.py sbc` (`v2-sbc-3`) tables V2's check minutes
-  5–720 only today, so the joined gate needs the two tables added there before it runs.
+  per season" (commit 6387a6a1 on `v2-noisefix`), on episodes 500–999, applied to the two tables agreed in phase 5
+  (minutes 2–3 pooled, minutes 4–720 pooled), each of which must pass both parts. `v2_season_report.py sbc --tables
+  joined` builds them (4126efbe). In simulation a correct oracle fails it 2–6 % of the time (3.8 % at the
+  per-table fits; "The joined gate's false-failure rate" below).
 - **Sizes.** World 4's published `seismic/` folder: median 14.6 MB per episode (12.4–17.3; `p.npz` about 12.3 MB, `w.npz`
   2.9 MB, `stations.json` 0.27 MB with the responses), against 5.6–6.2 MB in world 1, because the P band is now
   continuous over the whole record (up to 4 h 10 min at 5 samples/s). A whole event folder is about 18.9 MB; the
-  hidden seismic fields 239 KB per episode. At 2,000 episodes a season that is about 29 GB of seismograms, about
-  150 GB for five seasons (the earlier estimate, 60 GB, was world 1's).
+  hidden seismic fields 239 KB per episode. World 5's 500 episodes hold 7.38 GB of seismic files with the hidden
+  fields (14.8 MB per episode). At 2,000 episodes a season that is about 29 GB of seismograms, 143–150 GB for five
+  seasons (the earlier estimate, 60 GB, was world 1's). The best lossless coding measured saves about 11 % (about
+  128 GB); none comes near 60 GB ("Size" below).
 
 ### Lines to change in files others keep (phase 5 and the integration)
 
@@ -1611,6 +1618,310 @@ Line numbers in `origin/v3-start` at `9521c270` (`PLAN.md` and `docs/v2/oracle.m
 - `docs/v2/oracle.md` lines 4529–4533 (`v2-present-3`'s list): "the alarm's origin 3-57 s after the
   internal one" is 0–59 whole seconds since `v2-present-4`; the seismic desk shows its times on the same displayed
   origin (`v3-desk-2`). `docs/runner.md` and `docs/CONTRACT-v2.md`: done here.
+
+## World 5 and the joined gate (2026-12-27)
+
+### World 5: quiet channels left out (option B, decided 2026-12-26)
+
+**The rule** (`noise.quiet_reason`, `config.QUIET_SD_COUNTS` = 3 counts; `v3seis-world-5`, `seis-config-4`,
+generator `v3-season-5`). A channel is left out of the published records and of the likelihood when its record in
+the noise fit's window, the hour before the hidden switch, is flat (every finite sample equal), or when the noise
+model fitted there has an innovation sd under 3 counts.
+- The rule reads only the record before the switch and the model fitted on it: never the synthetic, the source or
+  anything after the switch.
+- The generator and the oracle apply the same function. The generator still makes a quiet channel's draws, so every
+  other channel's samples stay as they were (a test compares them with the rule on and off). It leaves the channel
+  out of the files and of the hidden fields' `channels`, and lists it in the hidden fields' `quiet` (id, reason, sd).
+- The oracle recomputes the rule on the published record before the switch and refuses records that still hold a
+  quiet channel.
+- A station whose channels are all quiet stays in `stations.json` with no band, as a station with an outage does.
+- Seismic-off output is unchanged.
+- Above 3 counts, the unmodelled rounding (1/12 count²) is under 0.93 % of the innovation variance.
+
+Tests (`tests/test_v3_seis_world.py`): a flat record, a low sd and a kept channel; the rule reads only the record
+before the switch (changing samples after it changes nothing); the generator leaves quiet channels out and draws the
+rest exactly as before; the oracle refuses records holding a quiet channel (sd and flat); the hidden fields list them.
+
+**What it leaves out** (world 5's 500 episodes, m2r3p 1000–1499, Kuril–Kamchatka; per episode, from the hidden
+fields). The rule depends only on a station's real record, so the other zones' rows apply the same episodes' real
+days to each zone's modelled stations (by the 5–90° geometry: 85, 92, 35, 71 and 79 stations; phase 5's table counts
+one station fewer in each of the last four).
+
+| Stations | Channels | Quiet channels, mean (median, max) | Episodes with any | Stations with a quiet channel, mean (max) | Stations left with no channel, mean (max) |
+|---|---|---|---|---|---|
+| All 144 (the files) | 287.3 | 3.61 (4, 10) | 451 of 500 | 2.21 (6) | 1.40 (4) |
+| Kuril–Kamchatka (85) | 169.5 | 1.48 (1, 6) | 379 | 1.12 (4) | 0.36 (2) |
+| Japan Trench (92) | 183.5 | 1.55 (1, 6) | 389 | 1.15 (4) | 0.39 (2) |
+| Peru–Chile (35) | 69.8 | 0.41 (0, 4) | 93 | 0.21 (2) | 0.20 (2) |
+| Aleutians (71) | 141.6 | 1.37 (1, 6) | 359 | 1.03 (4) | 0.34 (2) |
+| Cascadia (79) | 157.8 | 0.99 (0, 5) | 215 | 0.60 (4) | 0.40 (2) |
+
+- "Left with no channel" counts a station whose other channel was already missing from its real record.
+- By reason: sd under 3 counts, 1,084 P and 697 W channels; flat, 12 P and 12 W (all 500 episodes together).
+- Most often left out: US.BMO's P band (264 of 500 episodes), C1.LL07 (W 245, P 242), C1.LL06 (182, 180), IU.TIXI
+  (76, 76) and IU.SDV (56, 56).
+
+**Disclosure for the release.** Channels whose real record in the hour before the hidden switch is flat, or whose
+fitted noise is under 3 counts, are left out of the published records and of the oracle's likelihood; they look like
+outages. In the pilot that was 3.6 of about 287 channels per episode on average (at most 10).
+
+### Which results used world 3's late P responses
+
+The fault (every P response 620.8 s late; above) needs a P response window longer than the P store's 1,379.2 s.
+Only world 3 asked for one (`P_RESP_S` = 2,000 s, commit 17eb73b9); world 4 fixed it (f49baa7d, cache key `pz3`).
+- **Used them:** world 3's pilot only (m2r3p 1500–1699, generator `v3-season-2`). It was set aside when the fault was
+  found and is quoted above only as the fault's evidence. No gate result rests on it.
+- **Did not use them:**
+  - G6, G7, G8 and the other four zones (phases 4 and 5). The likelihood bench (`v3_seis_lik_bench.py`) builds the
+    P responses only to the end of its P window: the zone's last first P plus 250 s, about 1,030 s at 90°, inside
+    the store (cache key `pz1`).
+  - Worlds 1 and 2: the integration's pilots (`off`, `on`, `on2`, `addon`), the first joined labels, and the dense
+    and brute-force checks on world 2. `world.py` before 17eb73b9 sized the P responses by the same window.
+  - The tools on the world's own records (T13, `v3_seis_tools_world.py`; docs/v3/seismic_tools.md 3.2). It builds
+    its own responses to the bench's window.
+- **Rerun on world 4** (fresh m2r3p 1700–1899; above): decisiveness, cost, the short G6-style check and its null, the
+  joined label, and a brute-force check (episode 1700; it did not test the pruning, below).
+- **Rerun on world 5, the final version** (fresh m2r3p 1000–1499; below): G6 on 500 episodes, G7, G8, the rule's null,
+  decisiveness, the joined label (120 episodes) and a brute-force check (episode 1010; it did not test the
+  pruning, below).
+- **Not covered by a rerun on world 5:**
+  - The other four zones. No season of theirs has been built with the desk, so their decisiveness and cost are phase
+    5's bench figures (no hidden switch, a P band cut to its window, no quiet rule).
+  - The tools on the world's records (T13). They were not rerun on world 5's files; that check belongs to the tools
+    stream (`docs/v3/seismic_tools.md`).
+  - Exactness against a brute force. The dense check passes on worlds 2, 4 and 5. The three brute-force checks
+    (worlds 2, 4 and 5) ran to their end, but none had the truth among its rows, so none tested the pruning: not
+    done (below).
+  - The joined label and both nulls (G6's rule, the joined gate's) cover Kuril–Kamchatka only.
+
+### The joined gate's tables in `v2_season_report.py`
+
+- `sbc --season S --start 500 --tables joined` runs the approved rule (`v2-sbc-3`) on the joined gate's two tables:
+  `JOINED_TABLES`, minutes 2–3 and minutes 4, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360 and 720 after the
+  origin. Each table is V2's reliability table with its own episode-cluster bootstrap (2,000 resamples, seed 0) and
+  the season's part (every judged decile within max(0.03, 4 se)). The season's part passes when both tables' do.
+- `sbc.json` then has `"tables_set": "joined"` and one entry per table, and `sbc_bins.npz` holds each table's
+  per-episode decile sums (`n_<table>`, `sum_p_<table>`, `sum_y_<table>`).
+- `sbc-pool` reads the first season's run. For a joined run it applies both parts per table (pooled within
+  max(0.03, 3 se), each season within max(0.03, 4 se)) and passes only when both tables pass both parts. It refuses
+  a mix of joined and V2 runs.
+- Without `--tables`, `sbc` and `sbc-pool` give exactly V2's output as before (a test checks it), so the gauge-only
+  gate is unchanged. Its agent (running from 79c196f6, no `--tables`) was told.
+
+### Size: lossless options measured on the pilot (nothing published)
+
+Measured on five world-4 episodes (local copies; the samples are the published int32 counts, gaps included). Today's
+format is the samples' first differences, zigzagged, split into four byte planes and deflated in an `.npz`: 14.3 MB
+per episode, 12.44 bits per sample in the W band (2.7 MB) and 10.37 in the P band (11.3 MB), plus `stations.json`
+(0.27 MB) and the small index arrays. World 5 leaves out about 1.3 % of the channels (above). Sizes relative to
+today, per band:
+
+| Option | W band | P band | Per episode | Five seasons (10,000 episodes) | Read, both bands, per episode | Encode per episode | New dependency |
+|---|---|---|---|---|---|---|---|
+| Today | 1 | 1 | 14.3 MB | 143 GB | 0.07 s | | |
+| Same, zlib level 9 | 0.998 | 0.996 | 14.3 MB | 143 GB | 0.07 s | 3.4 s | none |
+| Same, bz2 | 0.988 | 0.975 | 14.0 MB | 140 GB | 1.15 s | 3.0 s | none (standard library) |
+| Same, lzma (xz, preset 6) | 0.961 | 0.960 | 13.8 MB | 138 GB | 0.66 s | 13.3 s | none (standard library) |
+| Fixed predictor per trace (FLAC's fixed orders 1–4, the smallest sum of residuals), deflate | 1.000 | 0.925 | 13.5 MB | 135 GB | 0.09 s | 0.8 s | none |
+| Fixed predictor, lzma | 0.962 | 0.893 | 13.0 MB | 130 GB | 0.70 s | 12.6 s | none (standard library) |
+| Fixed predictor, Rice code in two streams (unary quotients, fixed-width remainders; numpy, exact round trip) | 0.967 | 0.900 | 13.1 MB | 131 GB | 0.40 s | 1.2 s | none (our own codec) |
+| MiniSEED Steim2 (size estimated on one trace in ten) | 1.190 | 1.126 | 16.3 MB | 163 GB | | | obspy (the `seismic` extra) |
+| P band in hourly members per trace (deflate) | | 1.027 | 14.6 MB | 146 GB | one channel-hour 0.13 ms (a whole band 58 ms) | | none |
+| Bound: entropy of a 16-term linear predictor's rounded residual | 0.789 | 0.856 | 12.1 MB | 121 GB | | | a FLAC-like coder: numba or C, or libFLAC |
+
+- Every option measured round-trips exactly.
+- `stations.json` deflates from 0.27 MB to 0.011 MB per episode (2.6 GB over five seasons), but it is an
+  agent-visible file, so compressing it changes the published format.
+- **No lossless option comes near 60 GB.** The best measured, the fixed predictor with lzma and a deflated station
+  list, gives about 128 GB (−11 %). Even the predictor bound gives about 119 GB (−17 %). The real noise is close to
+  incompressible: the P band's median innovation sd is 50 counts (about 7.6 bits per sample as a Gaussian), and the W
+  band's is 133 counts.
+- FLAC itself does not fit as is. libsndfile's FLAC takes at most 24-bit samples, while the counts reach about
+  ±4.7 × 10⁷ (27 bits).
+- Splitting the P band by hour helps reading only if the desk reads lazily. Today the desk and the oracle read both
+  bands once per session or label, in 0.07 s, so the split would only add 2.7 %.
+- Reaching 60 GB needs a change in content or a lossy step: quantizing below the noise (the options already put to
+  the coordinator), a shorter record, a lower P sampling rate, fewer stations, or seismograms for fewer episodes.
+  None is taken here.
+
+### World 5: the gates rerun on fresh episodes (m2r3p 1000–1499, the final generator)
+
+Built as a final season would be (`v3_season.py rebuild --seismic`, `v3-season-5` on `v2-season-11`, 500 episodes in
+about 5 minutes on 40 processes) in the pilot season `m2r3p`, on indices no earlier run had used. The rule and
+the seeds of G6 are phase 5's (design C, site-term seed 1212, truth = the episode's own row). The posterior is each
+episode's own `SeismicTerm` (`v3_seis_g6_world.py`: no ComCat, no gauges), staged at G6's minutes.
+
+- **G6 passes, both tables** (500 episodes; 69,000 pairs a minute). Minutes 2–3 pooled: every judged decile within its
+  bar; the largest gap −0.044 in decile 0.6–0.7 against a bar of 0.101 (decile 0.7–0.8 holds fewer than 200 pairs
+  and is not judged). Minutes 4–720 pooled: every decile within; the largest gap −0.021 in decile 0.8–0.9 against
+  0.050. The truth was never pruned at any minute.
+- **The rule's null on these posteriors** (2,000 replicates; it reads the posteriors, never the outcomes): design C
+  fails a correct oracle 4.85 % of the time (minutes 2–3: 2.7 %, 4+: 2.4 %); amp10 1.00; w² at 2–3 0.0485; MAP at
+  2–3 1.00. Phase 5's bench gave 5.7 %, world 4's 200 episodes 6.65 %.
+- **G7 passes:** max |p₅₀ − p₁₅₀| = 0 over 500 episodes × 46 zones × 3 thresholds × 16 minutes; 0 level changes in
+  368,000 zone-minutes; the truth kept in all 500 at both pruning levels. More than one row within 150 nats at 2 /
+  3 / 4 minutes: 469 / 162 / 6.
+- **Decisiveness** (more than one row within 50 nats; ESS > 1.05 in brackets): 469 (469) of 500 at 2 minutes,
+  160 (159) at 3, 6 (6) at 4, 0 from 5. Phase 5's bench: 464 / 135 / 1; world 4's 200: 190 / 62 / 0.
+- **G8, cost** (the seismic term alone, every stage to 720 minutes, prune 50; 48 processes on the 64-vCPU box beside
+  the brute-force checks): mean 207 s per episode (median 160, 90 % 402, max 753); building the term 9.7 s; the
+  stages at 2, 3 and 4 minutes 29, 94 and 69 s on average. At prune 150 (26 processes beside the labels): mean 217 s.
+  Phase 5: mean 269 s at 56 processes.
+- **The channels in the likelihood** (the oracle's own view, 500 episodes): W 40,642 channel-episodes, P 40,289; the
+  smallest noise sd 3.0007 and 3.0001 counts (none under 3); 1 % quantiles 12.5 and 3.6, medians 133 and 50; the
+  rounding's share of the innovation variance at most 0.93 %. Every record is whole counts.
+
+### The brute-force checks: they ended, but they did not test the pruning (not done)
+
+All three checks ran to their end; the timer cut none of them off. Their units (`integ-join3`, `w4-join`,
+`w5-join`) ended with success, and the box stopped itself at 03:47 UTC on 2026-12-27 once all of them had ended.
+
+| Check | World, episode | Rows | Seismic term, one call | B: no row pruned | A: pruned; pruned and screened | C: dense check, 4 rows |
+|---|---|---:|---:|---:|---:|---|
+| `join3` | 2, episode 3 | 400 | 1,118 s | 18,650 s | 1,610 s; 1,353 s | not run |
+| `join1700` | 4, episode 1700 | 200 | 3,573 s | 11,406 s | 928 s; 924 s | max \|term − dense\| 1.6e-4 nats on values up to 1.05e9 (between rows: 1.5e-4) |
+| `join1010` | 5, episode 1010 | 100 | 2,251 s | 7,836 s | 1,185 s; 1,108 s | max \|term − dense\| 2.3e-4 nats (between rows: 3.1e-4) |
+
+- **The dense check passes** on worlds 4 and 5. The seismic term equals the dense Gaussian computation, which shares
+  no code with `lik.py`, to within 2.3e-4 nats; world 4's values reach 1.05e9 nats, so that is about 2e-13 relative.
+- **A and B differ.** The largest differences of the tables, A against B, are the same with and without screening:
+  - world 5: p 1.0, b 1.0, a1/a2/a3 0.62/0.61/0.87, apost 0.008, p_se 0.16;
+  - world 4: p 0.82, a1/a2/a3 0.23/0.35/0.60, apost 0.001, p_se 0.074;
+  - world 2: p 0.996, a1/a2/a3 0.86/0.86/0.95, apost 0.003, p_se 0.16.
+- **Both sit on one row, but not the same row.** The ESS agrees at every minute to 1e-13. From 3 minutes (world 2:
+  from 5) B has one row above 1e-6 and an ESS of 1.0, and A has kept one or two rows (rows kept after each stage:
+  world 5 100, 2, 1, …; world 4 200, 1, …; world 2 400, 400, 395, 1, …). Yet the per-row weights differ by 1.0
+  within the first 10 minutes.
+- **Why: the truth was not among the checks' rows.** The check runs the oracle on the catalogue's first N rows (the
+  zone-int catalogue is nested, so they form a catalogue of their own). In all three episodes the truth's row is far
+  outside them: row 15,616 (world 2), 16,435 (world 4) and 4,509 (world 5) of 20,000. The seasons draw the truth from
+  every row (`truth_rows` 0).
+  - So every row in the checks is a wrong source. Their log likelihoods reach about 1e9 nats, and the posterior sits
+    on whichever wrong row fits least badly. That row changes as more stations' P waves arrive.
+  - A drops a row once it is 50 nats below the best at a stage's end, and never takes it back. B keeps every row, so
+    it can move to a row that A dropped.
+  - This matches what was measured, but the check does not record which row each held. It is the likely cause, not a
+    measured one.
+- **What this means.**
+  - These checks do not test the pruning in the case that matters. The labels run on the whole catalogue, which
+    always holds the truth (catalogue mode).
+  - The dense check shows that the term itself is right.
+  - The pruning's guarantee is V2's. A row has under e⁻⁵⁰ of the weight when it is dropped. It could change a table
+    later only by overtaking the best row by more than 50 nats, which wrong rows do here within minutes.
+  - The evidence with the truth present is G7, for the seismic term alone: pruning at 50 and at 150 nats gave
+    identical p over world 5's 500 episodes, and the truth was kept in all of them.
+  - **Under the rule, a check that did not test its question is not done. The joined oracle's exactness against a
+    brute force is not checked yet.**
+- **The rerun that would check it** (not started; it needs the coordinator's go). Run the same script on episodes
+  whose truth is among the first N rows:
+  - world 5: episodes 1486 (truth row 37) and 1123 (row 63) at N = 100; 1426 (row 105, Mw 8.86), 1016 (135), 1176
+    (179) and 1190 (188) at N = 200;
+  - world 4: episode 1827 (row 66).
+  - At world 5's measured times, one check takes about 3.5 hours on one core at N = 100 (the one call 2,250 s, B
+    7,800 s, A twice 2,300 s, the dense check 3 minutes) and about 6.5 hours at N = 200. Three at once on m3-2 take
+    3.5–6.5 box-hours.
+
+### The joined gate's false-failure rate for a correct oracle (simulated before any final episode was scored)
+
+**Method** (`joinsim.py`, private scratch, on the V2-fix stream's `calsim`):
+- The rule is the approved one, `v2-sbc-3`, on both tables: each table's parts (a) and (b), with the cluster
+  bootstrap as `sbc` runs it (2,000 resamples, seed 0).
+- The truth is the gauge-only gate's surrogate. There is one latent uniform per episode and zone,
+  U = Φ(√ρ F_e + √(1 − ρ) G_ez), shared by the three thresholds, every minute and both tables; a hit is 1[U < p].
+- Each season is 500 episodes drawn with replacement from 119 of world 5's 120 joined labels (Kuril–Kamchatka,
+  m2r3p 1000–1119; one label finished after the extraction). There are five seasons per set and 2,000 sets (Monte
+  Carlo se 0.3–0.7 %).
+- ρ comes from the pilot: the simulated cluster se against the labels' real cluster se in the middle deciles.
+  Minutes 2–3 fit ρ ≈ 0.5 and minutes 4–720 fit ρ ≈ 0 (mean log se ratio −0.023 and −0.007). One latent cannot have
+  both.
+- The pilot's own tables (one season of 119 episodes, a diagnostic only) are within both parts' bars. Minutes
+  4–720: decile 0's gap is −0.00017 on 206,299 pairs and decile 9's +0.0009 on 4,786; 79 % of its p are exactly 0
+  or 1 (minutes 2–3: 32 %).
+
+**At 500 episodes per season (episodes 500–999, as approved):**
+
+| Truth surrogate | Joined gate fails | Minutes 2–3 (a) | 2–3 (b) | 4–720 (a) | 4–720 (b) |
+|---|---:|---:|---:|---:|---:|
+| ρ = 0 | 2.05 % | 0.35 % | 0.6 % | 0.15 % | 1.1 % |
+| ρ = 0.05 | 2.75 % | 1.1 % | 0.95 % | 0.65 % | 0.55 % |
+| ρ = 0.2 | 3.65 % | 1.05 % | 1.0 % | 1.15 % | 1.1 % |
+| ρ = 0.5 (minutes 2–3's fit, for both tables) | **6.15 %** | 1.6 % | 2.05 % | 1.95 % | 1.8 % |
+| ρ = 1 | 11.0 % | 1.85 % | 4.6 % | 2.4 % | 4.85 % |
+| Each table at its own fit (0.5 and 0), separate latents | 3.8 % | 1.05 % | 1.6 % | 0.3 % | 1.0 % |
+
+- **The rate is 2–6 % for ρ between the two tables' fits, and 3.8 % with each table at its own fit. At the upper
+  end (ρ = 0.5 for both) it is 6.15 %, above the 5 % target.** ρ = 1 is far outside both fits.
+- The last row is not fully consistent either: both tables score the same outcomes, which separate latents ignore.
+- **Power** at ρ = 0.5 (200 sets; the miss in all five seasons): a miss of +0.05 in decile 0.4–0.5, 86 %; −0.05 in
+  decile 0.7–0.8, 75.5 %; +0.03 over deciles 0.1–0.9, 93 %; amplitudes 10 % above or below the oracle's, 100 %.
+- This simulates a correct oracle only. The gauge-only gate's lean (`docs/v2/oracle.md`, "Before the joined gate")
+  is not modelled here.
+
+**Options for the coordinator (the rule is not changed here):**
+- **A. Keep the gate as approved** (episodes 500–999). False failure 2–6 % (3.8 % at the per-table fits).
+- **B. The same rule on 1,000 episodes per season (500–1499).** False failure 0.3, 0.9, 1.2 and 1.5 % at ρ = 0,
+  0.05, 0.2 and 0.5 (6.1 % at ρ = 1). Power at ρ = 0.5 (100 sets): 100, 99, 97, 100 and 100 % for the five misses
+  above.
+  - It needs no extra labelling: the full labelling labels all 2,000 episodes of each season.
+  - Its episodes stay apart from the gauge-only gate's (0–499) and Tier 2's (0–74).
+  - It changes the gate's agreed sample, so it would have to be fixed before any of those episodes is scored.
+- **C. 1,500 episodes per season (500–1999).** False failure 0.8, 0.5, 0.9, 1.7 and 3.7 % at ρ = 0, 0.05, 0.2, 0.5
+  and 1; 1.1 % at the per-table fits. The notes for B apply.
+- **D. A different rule.** This is listed only because it was simulated on the same draws; it changes the rule.
+  - With (a) at 3.5 se and (b) at 4.5 se: 0.45, 0.8, 2.4 and 5.25 % at ρ = 0, 0.2, 0.5 and 1; power 70, 54, 85, 99
+    and 99.5 %.
+  - With one merged table (minutes 2–720): 0.95, 1.95, 3.3 and 6.1 %; power 77.5, 70.5, 85, 100 and 100 %.
+- B keeps the rule, costs nothing extra and has the most power, so it is the recommendation.
+
+### Cost: the joined labelling of the five final seasons, projected
+
+**Measured** (world 5, Kuril–Kamchatka, m2r3p 1000–1119; `v3_season.py label`):
+- 120 joined labels at 34 processes on one c7i.16xlarge (64 vCPUs, 32 cores). Each label is one process with one
+  BLAS thread (`OPENBLAS_NUM_THREADS`, `OMP_NUM_THREADS` and `MKL_NUM_THREADS` all 1), so one core.
+- The box also ran G7's 26 processes for the first 72 minutes, and the three brute-force checks throughout.
+- Per label (119 of the 120 extracted): wall time mean 2,235 s (median 1,921, max 5,759); CPU time mean 2,244 s; of
+  it the seismic term mean 215 s (median 180, max 591; 10.6 %).
+- All 120 took 9,466 s. After G7 ended, 80 labels finished in 4,351 s: 66 labels an hour at 34 processes.
+- World 4's 20 labels: mean 1,476 s (seismic term 157 s). V2's gauge-only label: 3,376 s at 44 processes
+  (`docs/v2/oracle.md`). The joined label is cheaper because the seismic data leave one row by 2–4 minutes.
+
+**Projection for 10,000 labels** (five seasons of 2,000):
+- 6,233 core-hours at one core per label.
+- 152 box-hours at 66 labels an hour; about 120 if about 60 processes per box add 25 % (not measured).
+- Spot prices for c7i.16xlarge in us-west-2, 20–27 Dec, were $0.99–1.59 an hour by zone ($1.15 in 2b at the last
+  reading). That gives $119–242 for the labelling ($138–175 at $1.15). At on-demand prices ($2.856 an hour) it would
+  cost $343–434.
+- Building the five seasons with the desk adds about 2 box-hours (500 episodes in about 5 minutes on 40 processes).
+
+**Against the $400 cap:**
+- The gauge-only work stands at $56.24 for the final build (`docs/v2/oracle.md`).
+- Total at spot: $175–298, or $187–323 with 10 % added for interrupted spot runs. **It stays under $400 at spot.**
+  At on-demand prices it would pass $400 ($399–490).
+- Caveats:
+  - Measured on Kuril–Kamchatka only. The other zones' catalogues, stations and decisiveness differ; Peru–Chile's
+    posterior stays spread longer (phase 5), so its labels may cost more.
+  - Spot capacity in one zone may not hold 60 processes on several boxes for the whole run.
+  - A mixed spot fleet should pin `OPENBLAS_CORETYPE` (Reproducibility, above).
+
+### Lines to change in files others keep (world 5)
+
+Line numbers in `origin/v3-start` at `77787e45`.
+
+- `docs/v2/oracle.md` line 4104 and lines 4136–4137: the joined gate runs `sbc --start 500 --tables joined --name
+  NAME`, then `sbc-pool --name NAME`. It has two tables (minutes 2–3; minutes 4–720), and each must pass both parts.
+  Its false-failure rate for a correct oracle is 2–6 % (3.8 % at the per-table fits); options B and C above would
+  change its episodes.
+- `docs/v2/oracle.md` lines 4419–4450 ("Before the joined gate"): its figures (2.75 % for a correct oracle) are for
+  V2's one table, with the gauge-only p standing in. With the joined pilot's p over both tables: 2.05–6.15 % for ρ
+  0–0.5, and 3.8 % at the per-table fits.
+- `docs/v3/PLAN.md` lines 465–470 ("Seismic integration, state on 2026-12-26"): the open items now have results.
+  - Quiet channels are left out (world 5).
+  - The two tables are built (4126efbe on `v3-integration`); their false-failure rate is 2–6 %, with options.
+  - The brute-force checks ended without testing the pruning (the truth was not among their rows); a rerun is
+    proposed.
+  - The size is 143–150 GB; the best lossless coding measured gives about 128 GB.
+- `docs/v3/seismic.md` section 4 (lines 77–81): channels whose record is flat before the hidden switch, or whose
+  fitted noise is under 3 counts, are left out and look like outages.
 
 ## Open problems
 
