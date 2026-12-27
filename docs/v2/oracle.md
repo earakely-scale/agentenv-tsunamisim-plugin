@@ -5243,8 +5243,10 @@ proven bound, not on an estimated error, or else that the docs say what the marg
      least 35 nats below the best.
   4. The test below measures it: the loose pass's errors, and whether any row left loose is in truth within 25
      nats of the best.
-- **The safe-by-construction choice is to drop the loose tier:** every wanted row to EPS_TOL. The test records each
-  stage's loose-only and tight rows and the time each pass takes, so this choice can be priced before the pilot.
+- **The safe-by-construction choice is to drop the loose tier:** every wanted row to EPS_TOL. It is priced before
+  the pilot by a paired run of its own ("The price of dropping the loose tier", below).
+  - *Correction (2026-12-27, before any result):* this item first said the test records each stage's loose-only
+    and tight rows and the time of each pass. The test as launched records neither.
 - **Screening has the same footing.** A row whose coarse bound (3 nodes) stays more than 80 nats below the best
   exact row is not refined. That bound is node values times the interval's width, which is not proven either (item 5
   above). The test checks the screened rows nearest the best against their dense unpruned totals.
@@ -5315,6 +5317,36 @@ If any limit fails, that goes to the coordinator before the pilot. No change wil
   60 workers, as in step 1, so the label's time is comparable.
 - The work resumes: each episode uploads its result, and a replacement box skips episodes already done.
 - Expected cost: about $2–3, counted inside the $400 cap and outside the new pilot's $25.
+
+**The launch.**
+- The first box stopped itself after a minute and a half: its script fetched the overlay before the input folder
+  existed.
+- The fixed script (helper revision r13) started a second box at 18:02 UTC.
+
+### The price of dropping the loose tier (pre-registered 2026-12-27)
+
+This was written before any result of the test above or of this run. It measures a cost only: nothing is tuned,
+and no limit is set.
+
+**Why.** Dropping the loose tier makes tiering safe by construction: every wanted row is integrated to EPS_TOL. The
+coordinator needs its price to weigh it against the margin above.
+
+**The run.**
+- Episodes 100–105 of each scratch season (30 episodes), rebuilt as for the test, with the 0.9.1 overlay.
+- Each episode is labelled twice by the normal oracle, at the same time on the same box:
+  - "tier": 0.9.1 as it is;
+  - "all_tight": EPS_TOL_LOOSE set to EPS_TOL, so the first pass already takes every wanted row to EPS_TOL. The
+    second pass then re-checks rows that have converged, which costs little.
+- One c7a.16xlarge spot box with 60 runs at once, as in step 1 (`spot/ttier.py` in the private scratch; results
+  under `diag/ttier/`).
+
+**Reported.**
+- The time ratio all_tight / tier, paired per episode: mean, median and range.
+- Each stage's rows, screened rows and tight rows under each variant.
+- How far apart the two labels are: the largest |Δp| per episode over zones, levels and minutes.
+  - Expected (not a limit): at most 0.005 everywhere.
+  - Tiering leaves rows loose only where their weight is below e⁻²⁵ of the best row's.
+- Cost: about $2–3, inside the $400 cap and outside the pilot's $25.
 
 ### The extension's three wrong-row episodes, E–G: the same cause (2026-12-27)
 
