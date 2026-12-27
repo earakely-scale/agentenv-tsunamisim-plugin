@@ -2512,8 +2512,10 @@ Versions: world `v3seis-world-6`, file format `tsunamisim-seismic/3`, likelihood
   - "record": any real sample before the switch has |y| ≥ L. Every published sample before the switch is then
     well inside full scale, and the oracle can apply the same rule to the files: the generator's record before the
     switch contains the oracle's;
-  - "noise": 10 σ_m + 2 max|fit − μ| + 1 ≥ m, with σ_m the AR model's marginal sd. An unclipped noise sample at or
-    past L would then need a 10 σ_m excursion; the world raises if one ever occurs.
+  - "noise": 10 σ_m + 2 max|fit − μ| + 1 ≥ m, with σ_m the AR model's marginal sd. An unclipped sample (its
+    value below L before the noise) can still be published a little above L, but it reaches full scale only with a
+    noise excursion of more than 10 σ_m; the world raises if one ever occurs. So a published sample is either
+    exactly ±FS (clipped) or below about 0.94 FS, and the tools' flag at 0.98 FS sees only the clipped ones.
   None of the three reads the signal, the row or any hidden value.
 
 ### The oracle
