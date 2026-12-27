@@ -1821,6 +1821,33 @@ All three checks ran to their end; the timer cut none of them off. Their units (
     7,800 s, A twice 2,300 s, the dense check 3 minutes) and about 6.5 hours at N = 200. Three at once on m3-2 take
     3.5–6.5 box-hours.
 
+### The brute-force rerun: the pass limit (fixed 2026-12-27, before the reruns)
+
+The coordinator approved the rerun on 2026-12-27. This limit was written and pushed before any rerun started.
+
+**The episodes** (world 5, built as above; the truth among the N rows):
+- 1486 (truth row 37) and 1123 (row 63) at N = 100, and 1426 (row 105) at N = 200.
+- The same script as before (`v3_seis_join_check.py`): A at `--screen-min` 2000 and 100, and the dense check on 2
+  rows.
+- Episode 1010 (truth row 4,509) is run again at N = 100 with the new row log, only to confirm the cause of the
+  earlier disagreements. It is not a test.
+
+**The row log** (`rows` in each A run's entry): the truth's row and whether it is among the N; the row each run
+holds (the largest weight) at every grid minute, as runs of minutes; the rows A drops at each stage's end, and
+whether the truth is among them; and the first minute the held rows differ.
+
+**Pass**, for every episode and both A runs, needs both parts:
+1. **Rows.** A never drops the truth's row, and the per-row posterior weights agree: max |W_A − W_B| ≤ 1e-6 over
+   every row and grid minute. So the held row is the same at every minute where it has more than half the weight.
+2. **The p table.** max |p_A − p_B| ≤ 0.01.
+   - The zone tables are Monte Carlo, and their draws are shared among the rows present. A different set of rows
+     can therefore move them slightly even when the row posterior is the same.
+   - V2's pruning check (50 against 150 nats, the same seed) moved p by at most 0.002 (`docs/v2/oracle.md`,
+     "Pruning at 50 nats against 150"). 0.01 is five times that.
+- The other tables (a1–a3, apost, b, p_se, ess) are reported, not judged.
+- **If any episode fails either part, the work stops and goes to the coordinator, as a defect until shown
+  otherwise.**
+
 ### The joined gate's false-failure rate for a correct oracle (simulated before any final episode was scored)
 
 **Method** (`joinsim.py`, private scratch, on the V2-fix stream's `calsim`):

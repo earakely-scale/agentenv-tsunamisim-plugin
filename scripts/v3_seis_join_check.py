@@ -18,7 +18,12 @@ For one episode of a season built with the seismic desk:
 
 Prints and writes (--out) the largest differences of every table and of the per-row weights, and how spread the
 posterior is (rows above 1e-6 and the ESS at the first minutes), so a check on a posterior that is one row
-throughout is visible as such.
+throughout is visible as such. It also logs the rows (``rows``): the truth's row and whether it is among the N, the
+row each run holds (the largest weight) at every grid minute as runs of minutes, the rows A drops at each stage's
+end, the first minute the held rows differ, and the verdict under the pass limit fixed before the reruns
+(docs/v3/seismic_likelihood.md, "The brute-force rerun: the pass limit"): (1) A never drops the truth's row and
+max |W_A - W_B| <= ``W_TOL`` over all rows and minutes; (2) max |p_A - p_B| <= ``P_TOL``. A check whose truth is
+not among the N is reported as not a test (``rows.valid`` False).
 
 usage: v3_seis_join_check.py --season-dir DIR --index I --n N [--screen-min 2000,100] [--dense 4] --out OUT.json
 """
@@ -47,9 +52,65 @@ from tsunamisim_v3.seismic import noise as N
 from tsunamisim_v3.seismic import synth as Y
 from tsunamisim_v3.seismic import world as SW
 
+W_TOL = 1e-6        # the pass limit on the per-row posterior weights, A against B (fixed before the reruns)
+P_TOL = 0.01        # the pass limit on the p table, A against B (5 x V2's largest same-seed pruning difference, 0.002)
+
 
 def log(msg: str) -> None:
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
+def held_runs(W: np.ndarray, minutes: np.ndarray) -> list[dict]:
+    """The row with the largest weight at every column, as runs of columns: [{from_min, to_min, row, w_min}]."""
+    top = W.argmax(axis=0)
+    wt = W[top, np.arange(W.shape[1])]
+    out: list[dict] = []
+    for c in range(W.shape[1]):
+        if out and out[-1]["row"] == int(top[c]):
+            out[-1]["to_min"] = round(float(minutes[c]), 3)
+            out[-1]["w_min"] = min(out[-1]["w_min"], round(float(wt[c]), 9))
+        else:
+            out.append({"from_min": round(float(minutes[c]), 3), "to_min": round(float(minutes[c]), 3),
+                        "row": int(top[c]), "w_min": round(float(wt[c]), 9)})
+    return out
+
+
+def drops(stages: list, minutes: np.ndarray, truth: int) -> list[dict]:
+    """The rows A leaves at each stage's end: the stage's rows less the next stage's."""
+    out = []
+    for k in range(len(stages) - 1):
+        U, _w, _c0, cb = stages[k]
+        gone = np.setdiff1d(U, stages[k + 1][0])
+        out.append({"stage_end_min": round(float(minutes[cb - 1]), 3), "rows": len(U), "dropped": int(gone.size),
+                    "kept_rows": [int(r) for r in stages[k + 1][0]] if len(stages[k + 1][0]) <= 5 else None,
+                    "dropped_rows": [int(r) for r in gone] if gone.size <= 10 else None,
+                    "truth_dropped": bool(truth in set(gone.tolist()))})
+    return out
+
+
+def rows_report(WA, WB, stA, minutes, truth: int, n: int, p_max_abs: float) -> dict:
+    valid = truth < n
+    ha, hb = held_runs(WA, minutes), held_runs(WB, minutes)
+    ta, tb = WA.argmax(axis=0), WB.argmax(axis=0)
+    diff = np.flatnonzero(ta != tb)
+    dW = np.abs(WA - WB)
+    over = np.flatnonzero(dW.max(axis=0) > W_TOL)
+    dr = drops(stA, minutes, truth)
+    truth_dropped = any(d["truth_dropped"] for d in dr)
+    rows_ok = (not truth_dropped) and float(dW.max()) <= W_TOL
+    p_ok = p_max_abs <= P_TOL
+    rep = {"truth_row": int(truth), "valid": bool(valid), "held_A": ha, "held_B": hb,
+           "first_min_held_differ": round(float(minutes[diff[0]]), 3) if diff.size else None,
+           "minutes_held_differ": int(diff.size), "weights_max_abs": float(dW.max()),
+           "first_min_weights_over_tol": round(float(minutes[over[0]]), 3) if over.size else None,
+           "drops_A": dr, "truth_dropped_A": bool(truth_dropped)}
+    if valid:
+        rep["truth_weight_B_min"] = float(WB[truth].min())
+        rep["truth_weight_A_min"] = float(WA[truth].min())
+    rep["verdict"] = {"W_TOL": W_TOL, "P_TOL": P_TOL, "rows_pass": bool(rows_ok), "p_pass": bool(p_ok),
+                      "pass": bool(valid and rows_ok and p_ok),
+                      "note": None if valid else "the truth is not among the N rows: not a test of the pruning"}
+    return rep
 
 
 class Fixed:
@@ -260,13 +321,15 @@ def main() -> int:
     row = json.loads((sd / "manifest.d" / f"{eid}.json").read_text())
     ed = G.load_event(sd / "root", row["event_row"])
     origin = float(ed.origin)
+    truth = int(row["scenario"]["row"])
     fits = O.stored_gauge_fits(sd / "noise" / f"{eid}.json") if cfg.gauge_noise in G.GN.LAWS else None
     setup = G.seismic_setup(cfg, ph)
     import hub_seismic as HS
 
     fields = json.loads((sd / SW.FIELDS_DIR / f"{eid}.json").read_text())
     n = a.n
-    rep = {"episode_id": eid, "n": n}
+    rep = {"episode_id": eid, "n": n, "truth_row": truth, "truth_in_rows": truth < n}
+    log(f"truth row {truth}; among the first {n} rows: {truth < n}")
     grid = O.episode_grid(origin, origin + INT.SEIS_T_START_S, origin + 86400.0)
     T = grid.size
 
@@ -313,7 +376,10 @@ def main() -> int:
                 "kept": [r["kept"][str(n)] for r in resA.meta["stages"]],
                 "screened_rows": [r["screened"] for r in resA.meta["stages"]],
                 "stage_minutes": [r["t_end_min"] for r in resA.meta["stages"]], "time_s": round(sA, 1)}
+            rep["A"][str(smin)]["rows"] = rows_report(WA, WB, stA, (grid - origin) / 60.0, truth, n,
+                                                      diff["p"]["max_abs"])
             log(json.dumps(rep["A"][str(smin)])[:3000])
+            Path(a.out).write_text(json.dumps(rep, indent=1) + "\n")     # kept as each A ends
         rep["time_B_s"] = round(sB, 1)
         spread = {}
         for c in range(min(T, 12)):
