@@ -5323,6 +5323,35 @@ If any limit fails, that goes to the coordinator before the pilot. No change wil
   existed.
 - The fixed script (helper revision r13) started a second box at 18:02 UTC.
 
+**Result (2026-12-27, measured; all 60 episodes): every limit holds.**
+- **The boxes.** AWS reclaimed the c7a.16xlarge box twice in us-west-2b. The test finished on a c7a.12xlarge box in
+  us-west-2a (48 vCPUs, the same 60 workers), which skipped the episodes already uploaded.
+- **1. Tight minutes** (tolerance 0.005): 6,650 checks over all passes.
+  - The worst error is +0.00098 nats, and none is above 0.005 (limits: 0.05 nats, and 1 %).
+  - The 99th percentile of |error| is 9.3 × 10⁻⁵ nats.
+- **2. Loose minutes** (tolerance 0.5; these describe 0.9.1 only): 10,086 checks.
+  - The worst error is −0.128 nats, and none is above 0.5 (limits: 5 nats, and 1 %).
+  - 0.30 % of checks are above 0.005 on the high side and 0.37 % on the low side.
+- **By method:** the rows done by direct quadrature have a worst error of 3.9 × 10⁻⁵ nats (1,832 checks). The
+  interpolated rows have −0.128, at a loose minute (14,904 checks).
+- **3. Tiering** (0.9.1 only): 658 checks of the loose rows nearest the tight tier.
+  - None of them was in the tight tier.
+  - The highest true total is 35.00 nats below the best (limit: 25).
+  - The oracle's own total differs from the true one by at most 0.030 nats.
+- **4. Screening:** 8 checks. The highest true total at the stage's last minute is 83.27 nats below the best (limit:
+  50).
+  - A screened row's coarse total sits up to 473 nats below its true total. That does not weaken the screen: it
+    compares each row's upper bound, not its coarse total, with the best exact row.
+- **5. No run raised.** Every episode has its result, and the last box's logs report no failed run.
+  - bound_over is 0 in every episode (largest excess 0).
+  - res_over is above 0 in 59 of the 60 episodes (median 43, maximum 9,292). Those minutes went to direct
+    quadrature, as the resolution rule says.
+- **Time per label**, less the checks' own time: mean 2,961 s, median 2,959 s, range 626–6,456 s. The checks added
+  a mean of 1,649 s. Part of the episodes ran on the 12xlarge with 60 workers on 48 vCPUs, so these times are not
+  compared with step 1's. The paired timing run below gives the ratio.
+- **So 0.9.2's terms meet the test.** Its every term is an EPS_TOL term, which is what the tight-minute checks
+  measure, and its screen passes.
+
 ### The price of dropping the loose tier (pre-registered 2026-12-27)
 
 This was written before any result of the test above or of this run. It measures a cost only: nothing is tuned,
@@ -5436,6 +5465,35 @@ and a high value, from a small paired run rather than from the pilot's first run
 - The profile's top functions, and from them estimates of the savings that do not touch exactness.
 - Cost: about $2–3, inside the $400 cap.
 
+**Result (2026-12-27, measured).**
+- **The boxes.** AWS reclaimed the first c7a box and then a second, so the run finished on an m7a.16xlarge box.
+  All 50 labels were uploaded, and every log reports no failed run.
+  - Ratios are taken only between labels made on the same box, so that a box's speed does not enter them.
+  - That leaves 10 tier/old pairs (2 on c7a, 8 on m7a) and 8 all_tight/old pairs (all on m7a). The m7a box
+    relabelled the runs the reclaims had lost.
+- **all_tight over old** (the ratio for 0.9.2): **1.422** in total, with a 90 % bootstrap interval over the
+  episodes of **1.290–1.605**. Per episode: median 1.433, range 1.130–2.234.
+- **tier over old** (0.9.1 as it was): 1.389 in total (1.269–1.552); per episode median 1.343, range 1.116–2.791.
+- Taking any pairs, across boxes, gives about the same: all_tight 1.404 (1.293–1.540) over 15 pairs, tier 1.332.
+- **Where the extra time is.**
+  - The station terms take 2.16 times as long (1.79–2.92). Under 0.8.2 they were 44 % of a stage's time.
+  - The rest of a stage takes 0.90 times as long. Fewer rows survive the stage's pruning once no term is inflated,
+    so the zone work shrinks a little.
+- **The labels:** the largest |Δp| per episode between old and all_tight has median 0.060 and maximum 0.109
+  (between old and tier: median 0.029, maximum 0.109). This is expected, since 0.8.2 carries the defect.
+- **The profile** (five 0.9.1 labels under cProfile, one per season; shares of the top 40 functions' own time):
+  - `station_loglik` 43 %, then `_append` 18 %. The station filter is most of the time.
+  - Then SciPy's banded Cholesky 3 %, the zone draws 3 % and their factorisation 2 %.
+  - The one saving looked for without touching exactness was `_append`'s copy of the filter state. It was tried and
+    was not faster (see "The station filter's state in place" below).
+- **The projection** (spend so far $87.50 at the time):
+  - The pilot: $18.32 at 1.422, $20.29 at 1.605, against its $34.53.
+  - The whole job: $305–384 at 1.290, $313–394 at 1.422 and $329–413 at 1.605, under the $550 stop and the $600 cap.
+  - The whole job adds three parts to the spend so far:
+    - the pilot;
+    - the gate redo, scaled by the total ratio;
+    - the joined gate, scaled by its station and zone shares.
+
 ### The extension's three wrong-row episodes, E–G: the same cause (2026-12-27)
 
 The extension settled three more episodes on a wrong row: E and F (`cv1al`) and G (`cv1kk`).
@@ -5513,6 +5571,74 @@ only once an m7a label matched a c7a label byte for byte, as c7a against c7i did
 
 **Result: identical in all four**, on every item. The zone trace above adds two more: its tier and all_tight labels
 on m7a match the c7a labels byte for byte. So m7a boxes may run the pilot and the later labelling.
+
+### The v2-oracle-0.9.2 pilot on check C's scratch episodes (pre-registered 2026-12-27)
+
+This was written before any pilot run of v2-oracle-0.9.2, while the test against dense unpruned integrals (above)
+was still running.
+- **When it launches.** The coordinator gave the go for this pilot once four things hold:
+  - all 60 test episodes pass the test's written limits;
+  - the paired timing run is complete;
+  - the whole job's projection stays under $550;
+  - this pre-registration names 0.9.2.
+- The coordinator gets the projection at launch. If any of the four fails, nothing launches and it is reported.
+
+**Episodes.**
+- The same 500 scratch episodes as the 0.9 pilot: episodes 0–99 of the five scratch seasons, with the same seed
+  files.
+- Each is rebuilt by the same generator (`v2-season-11`, commit 79c196f6's tarball, checked by hash).
+- The 0.9.2 oracle's two files (commit 49d71fe4) are laid over that checkout after the build, also by hash.
+- No episode or truth of the final seasons is read.
+
+**Design: check C's step 1, unchanged, as in the 0.9 pilot.**
+- **Per episode:** the normal oracle and the true-row oracle, with the 0.9 pilot's record.
+- **Added to the record:** each label's res_over and bound_over counts and its largest bound_over excess.
+- **A failed run's traceback is uploaded as soon as the run fails.** In the 0.9 relaunch, four logs were lost with
+  their boxes.
+- **New prefix:** results go to `diag/cvar4/`. Nothing of step 1 or of the 0.9 pilots is overwritten.
+
+**Boxes, and the time per label measured as it runs.**
+- **Capacity, as the coordinator set it:** one-time spot boxes only, no on-demand box, spread over c7a and m7a and
+  over several zones.
+  - c7a.16xlarge and m7a.16xlarge at most $1.60 an hour (60 workers); c7a.32xlarge at most $1.80 an hour (120
+    workers), where it is cheaper per core.
+  - An m7a box is used only because an m7a label matched a c7a label byte for byte (the check is above).
+  - From step 1's run times scaled by the paired ratio, a 32xlarge finishes any season in under 3 hours, and a
+    16xlarge finishes `cv1ca` (the smallest) in about 2.5 hours, or any half-season in under 3 hours. So a season runs
+    on one 32xlarge, on two 16xlarge boxes taking episodes 0–49 and 50–99, or (`cv1ca` only) on one 16xlarge. No box
+    holds more than about 3 hours of work.
+  - The plan at launch, by the prices then: `cv1jt` and `cv1kk` on c7a.32xlarge (us-west-2a); `cv1pc` on two
+    c7a.16xlarge (us-west-2b and 2c); `cv1al` on two m7a.16xlarge (us-west-2c and 2a); `cv1ca` on one m7a.16xlarge
+    (us-west-2b). If a type or zone has no capacity, another allowed one takes its place.
+  - Runs start longest first, by step 1's time for the same run. Each run is uploaded as it finishes, so a
+    reclaimed box loses only its runs in progress. A replacement box skips the runs already uploaded.
+- **The time per label is paired:** each finished run's seconds are divided by step 1's for the same episode and
+  variant. Step 1 averaged 2,021 s for the normal oracle and 1,221 s for the true-row oracle.
+- **The pilot's projection** is made at launch from the paired timing run's ratio, and again once 50 and 150
+  normal runs have finished, from the pilot's own ratios. It is the pilot's spend so far, plus for each box its
+  remaining runs (step 1's time for the same run times the ratio, packed longest first on its workers) at its price,
+  plus each box's setup. The first runs to finish are the shortest, so the 150-run check matters more.
+- **Budget:** $40 for all the oracle pilots together; the coordinator raised it from $25 along with the job's cap.
+  - The 0.9 pilots spent $5.47, so this pilot may spend $34.53, counting setup, builds and any replacement boxes.
+  - If the pilot's projection passes that, the boxes are stopped (the uploaded results are kept) and the projection
+    is reported before anything else runs.
+  - The same happens if the whole job's projection passes $550, against the job's hard cap of $600.
+
+**Expected, written before the run.**
+1. **Wrong-row settlements: 0.** A settlement is a gate minute with top weight ≥ 0.99 on a wrong row, as in step 1.
+   Any wrong settlement is reported and traced.
+2. **D within 2 se of 0, about +0.001 to +0.002.** The verdict uses check C's written rule, unchanged: the source
+   part if D ≥ 3 se and D ≥ 0.005; not the source part if D + 2 se < 0.01; otherwise inconclusive. Whatever D is,
+   it is reported.
+3. **Reliability:** a top weight ≥ 0.99999 is the true row in at least 99.9 % of episode-minutes (step 1: 98.4 %).
+4. **No run raises.** Every label's bound_over and res_over counts are reported.
+5. **Time per label** as measured, with the projection of the whole job: the gauge-only gate's redo on episodes
+   0–499 of the five final seasons, and the joined full labelling.
+
+**Rules.**
+- No box is left running.
+- Nothing is relabelled before the coordinator has the pilot's result.
+- The 0.9 failure and the first gate's results stay on record.
 
 ## Choices made where the plan left room
 
