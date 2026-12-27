@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 
 from tsunamisim_v3.seismic import realnoise as RN
+from tsunamisim_v3.seismic.tools import clip as CL
 from tsunamisim_v3.seismic.tools import mwp as MWP
 from tsunamisim_v3.seismic.tools import picker as PK
 from tsunamisim_v3.seismic.tools import wphase as WP
@@ -255,6 +256,156 @@ def test_wphase_summarise_and_tensor_mw():
     assert s["ok"] and s["mww"] == 7.27 and s["ol3"]["n_channels"] == 2 and s["centroid"]["depth"] == 30.5
     m0 = math.sqrt(0.5 * (1 + 0.25 + 0.25 + 2 * (0.09 + 0.01))) * 1e20
     assert WP.mw_from_tensor(m) == pytest.approx((math.log10(m0) - 9.1) / 1.5)
+
+
+# ---------------------------------------------------------------- clipped records (full scale)
+
+
+def test_clip_rule_counts_samples_near_full_scale():
+    fs = 1000.0
+    x = np.array([0.0, 979.9, 980.0, -980.0, 1000.0, -1000.0, np.nan, 500.0])
+    assert CL.CLIP_FRACTION == 0.98
+    assert CL.n_clipped(x, fs) == 4                     # 0.98 FS and beyond, either sign; outages not counted
+    assert CL.n_clipped(x.astype(np.float32), fs) == 4
+    assert CL.n_clipped(np.array([5, -7], dtype=np.int32), None) == 0
+    assert CL.n_clipped(np.array([8388608, 0], dtype=np.int32), 2 ** 23) == 1
+    for bad in (0.0, -1.0, float("nan"), float("inf")):
+        with pytest.raises(ValueError):
+            CL.n_clipped(x, bad)
+    assert CL.clipped_reason(1) == "clipped (1 sample at full scale)"
+    assert CL.not_used("IU.MAJO BHZ", CL.clipped_reason(2)) == "IU.MAJO BHZ: clipped (2 samples at full scale), not used"
+
+
+def _clipped_pulse(seed=21):
+    dt, p, dist = 0.2, 900.0, 12.0
+    t, v, _ = far_field_velocity(7.8, dist, p, 15.0, int(1500 / dt), dt)
+    v = v + 1e-9 * np.random.default_rng(seed).standard_normal(v.size) + 2e-7
+    fs = 0.4 * float(np.max(np.abs(v)))            # the pulse peaks at 2.5 x full scale
+    return t, v, np.clip(v, -fs, fs), fs, dt, p, dist
+
+
+def test_mwp_does_not_use_a_clipped_station():
+    t, v, vc, fs, dt, p, dist = _clipped_pulse()
+    s = MWP.station_mwp(vc, 0.0, dt, p, None, dist, full_scale=fs)
+    n = int(np.count_nonzero(np.abs(vc[(t >= p - 360.0) & (t <= p + 120.0 + 1e-9)]) >= 0.98 * fs))
+    assert n > 0 and not s.ok and s.mwp is None and s.reason == f"clipped ({n} samples at full scale)"
+    # the same record without the check, or with a full scale above its peak, gives v3mwp-1's value
+    good = MWP.station_mwp(v, 0.0, dt, p, None, dist)
+    assert good.ok and MWP.station_mwp(v, 0.0, dt, p, None, dist, full_scale=10 * fs) == good
+    net = MWP.network_mwp([good, s], channels=["IU.ANMO BHZ", "IU.MAJO BHZ"])
+    assert net["n"] == 1 and net["mwp_mean"] == pytest.approx(good.mwp)
+    assert net["not_used"] == [f"IU.MAJO BHZ: clipped ({n} samples at full scale), not used"]
+    assert "not_used" not in MWP.network_mwp([good, s])
+    with pytest.raises(ValueError):
+        MWP.network_mwp([good, s], channels=["IU.ANMO BHZ"])
+    none = MWP.network_mwp([s], channels=["IU.MAJO BHZ"])
+    assert none["n"] == 0 and none["mwp"] is None and len(none["not_used"]) == 1
+
+
+def test_mwp_clip_window_is_what_it_reads():
+    """A clip before P - 360 s, after the windows or after the release time is not read and does not matter; one in
+    the baseline (an earlier event) does."""
+    t, v, _vc, fs, dt, p, dist = _clipped_pulse(seed=22)
+    v = np.clip(v, -1.5 * np.max(np.abs(v)), None)          # unclipped at fs x 10 below
+    big = 10 * fs
+    good = MWP.station_mwp(v, 0.0, dt, p, None, dist, full_scale=big)
+    assert good.ok
+    for a, b in ((p - 400.0, p - 361.0), (p + 121.0, p + 200.0)):
+        w = v.copy()
+        w[(t >= a) & (t <= b)] = big
+        assert MWP.station_mwp(w, 0.0, dt, p, None, dist, full_scale=big) == good
+    w = v.copy()
+    w[(t >= p - 200.0) & (t <= p - 199.0)] = -big
+    s = MWP.station_mwp(w, 0.0, dt, p, None, dist, full_scale=big)
+    assert not s.ok and s.reason == "clipped (6 samples at full scale)"
+    rel = p + 70.0
+    w = v.copy()
+    w[t > rel] = big
+    a = MWP.station_mwp(w, 0.0, dt, p, None, dist, t_release=rel, full_scale=big)
+    assert a.ok and a == MWP.station_mwp(v, 0.0, dt, p, None, dist, t_release=rel)
+    # the window ends at S when S comes first: a clip after S is not read
+    w = v.copy()
+    w[(t > p + 61.0) & (t < p + 110.0)] = big
+    s_lim = MWP.station_mwp(w, 0.0, dt, p, p + 60.0, dist, full_scale=big)
+    assert s_lim.ok and s_lim == MWP.station_mwp(v, 0.0, dt, p, p + 60.0, dist)
+
+
+def test_pick_on_a_clipped_record_is_the_onset():
+    """The onset comes before the clip: a record clipped from its second P sample on (an abrupt onset peaking at 10
+    and 100 x full scale) is picked at the same sample as the unclipped record. Full scale is 1,000 x the noise sd
+    here; a broadband's is far higher (2^23 counts against noise of tens of counts)."""
+    fs = 1000.0
+    for k in (10.0, 100.0):
+        for seed in range(10):
+            _t, x = onset_trace(amp=k * fs, seed=30 + seed)
+            a = PK.pick_p(x, 0.0, 0.2, (700.0, 900.0))
+            c = np.clip(x, -fs, fs)
+            assert CL.n_clipped(c, fs) > 10
+            b = PK.pick_p(c, 0.0, 0.2, (700.0, 900.0))
+            assert a is not None and b is not None
+            assert b.time == a.time and abs(b.time - 800.0) <= 0.6
+
+
+def _wrec(sta, data, fs, t0=1.0e9, dt=1.0):
+    return WP.Record("XX", sta, "00", "LHZ", 10.0, 20.0, 5.0, t0, dt, np.asarray(data, float), sts1_like(),
+                     full_scale=fs)
+
+
+def test_wphase_leaves_out_clipped_channels(tmp_path, monkeypatch):
+    """A channel clipped before the end of its W-phase window is left out and listed; a clip after the window, after
+    the release time, or a channel without a full scale is kept. ga-wphase never runs on an empty job."""
+    hyp = {"latitude": 1.0, "longitude": 2.0, "depth": 30.0, "time": 1.0e9 - 600.0}
+    t_end = 1.0e9 + 300.0
+    monkeypatch.setattr(WP, "w_window_end", lambda rec, h, f: None if rec.sta == "NOP" else t_end)
+    fs = 1000.0
+    base = np.zeros(800)
+    early = base.copy()
+    early[250:253] = fs                                     # three samples at full scale inside the window
+    late = base.copy()
+    late[301:320] = fs                                      # after the window end (sample 300)
+    after = base.copy()
+    after[500:] = -fs                                       # after the release time
+    edge = base.copy()
+    edge[300] = 0.985 * fs                                  # the window's last sample, within 2 % of full scale
+    recs = [_wrec("EARLY", early, fs), _wrec("LATE", late, fs), _wrec("AFTER", after, fs),
+            _wrec("NOFS", early, None), _wrec("EDGE", edge, fs), _wrec("NOP", late, fs)]
+    keep, out = WP.screen_clipped(recs, hyp, t_release=1.0e9 + 450.0)
+    assert sorted(r.sta for r in keep) == ["AFTER", "LATE", "NOFS"]
+    assert out == ["XX.EARLY.00.LHZ: clipped (3 samples at full scale), not used",
+                   "XX.EDGE.00.LHZ: clipped (1 sample at full scale), not used",
+                   "XX.NOP.00.LHZ: clipped (19 samples at full scale), not used"]
+    # every channel clipped: the job says so and the runner is never started
+    job = WP.make_job([recs[0], recs[4]], hyp, 1.0e9 + 450.0, tmp_path / "job", "/x/db.h5")
+    j = json.loads(job.read_text())
+    assert j["tool"] == "v3wp-2" and j["inputs"]["n_records"] == 0 and len(j["not_used"]) == 2
+    assert not (tmp_path / "job" / "waveforms.mseed").exists()
+    res = WP.run_job(job, str(tmp_path / "no-such-python"))
+    assert res == {"ok": False, "error": "no channels left to invert", "warnings": [], "not_used": j["not_used"]}
+
+
+def test_wphase_window_end_is_ga_wphase_rule():
+    pytest.importorskip("obspy")
+    from tsunamisim_v3.seismic.tools import arrivals as AR
+
+    hyp = {"latitude": 38.3, "longitude": 142.4, "depth": 25.0, "time": 1.0e9}
+    rec = _wrec("AAA", np.zeros(10), 1000.0)
+    rec.lat, rec.lon = 13.5, 144.9
+    d, _, _ = AR.distance_azimuth(38.3, 142.4, 13.5, 144.9)
+    tp = AR.travel_times(d, 25.0, ("P",))["P"]
+    assert WP.w_window_end(rec, hyp, 15.0) == pytest.approx(1.0e9 + tp + 15.0 * d, abs=0.5)
+
+
+def test_wphase_job_without_clips_is_unchanged(tmp_path):
+    obspy = pytest.importorskip("obspy")
+    data = 100.0 * np.sin(np.arange(900.0) / 50.0)
+    a = WP.Record("XX", "AAA", "00", "LHZ", 10.0, 20.0, 5.0, 1.0e9, 1.0, data, sts1_like())
+    b = WP.Record("XX", "AAA", "00", "LHZ", 10.0, 20.0, 5.0, 1.0e9, 1.0, data, sts1_like(), full_scale=2.0 ** 23)
+    hyp = {"latitude": 1.0, "longitude": 2.0, "depth": 30.0, "time": 1.0e9 - 600.0}
+    ja = json.loads(WP.make_job([a], hyp, 1.0e9 + 800.0, tmp_path / "a", "/x/db.h5").read_text())
+    jb = json.loads(WP.make_job([b], hyp, 1.0e9 + 800.0, tmp_path / "b", "/x/db.h5").read_text())
+    assert ja == jb and ja["not_used"] == []
+    sa, sb = obspy.read(str(tmp_path / "a" / "waveforms.mseed")), obspy.read(str(tmp_path / "b" / "waveforms.mseed"))
+    assert len(sa) == len(sb) == 1 and np.array_equal(sa[0].data, sb[0].data)
 
 
 # ---------------------------------------------------------------- real noise: channel choice, decimation, response test

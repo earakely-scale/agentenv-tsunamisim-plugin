@@ -2465,7 +2465,8 @@ as in a real digitizer. This section is what was built (`e9e4738b`, branch `v3-i
 before any run of it.
 
 Versions: world `v3seis-world-6`, file format `tsunamisim-seismic/3`, likelihood `seis-lik-6`, synthesis
-`seis-synth-5`, configuration `seis-config-5`, desk `v3-desk-3`, generator `v3-season-7`.
+`seis-synth-5`, configuration `seis-config-5`, desk `v3-desk-4` (the full scale passed to the tools), generator
+`v3-season-7`.
 
 ### The rule (one function for the generator and the oracle)
 
@@ -2578,13 +2579,24 @@ record it continuously at high rate, or with an exact treatment of rounding belo
 - **The band's own samples clip.** The W band (1 sample/s) and the P band (5 samples/s) clip on their own samples.
   A real LH or BH channel is decimated from a clipped high-rate stream, so its record of a clip shows filter
   ringing, not a flat top.
-- **Clipping at the specified range.** Real loggers' last code lies 12–35 % above the nominal full scale (tools
-  stream); V3 clips at the specified range, slightly early.
-- **Assumed and nominal full scales** (table above), and the share of clipped records that rests on one (pilot).
+- **Clipping at the specified range, slightly early.** Real records often pass the nominal full scale: the tools
+  stream measured real loggers' last code 12–35 % above it, and Q330HR loggers pin at 1.12–1.14 × 2²⁵. V3 clips
+  at the specified range, so its records clip slightly earlier than real ones would.
+- **Assumed full scales: 360 channel-days.** AU.MAW (102), G.DZM (146) and G.TAOE (112) name no datalogger, so
+  their full scale is assumed to be a 24-bit logger's 2²³. The Centaurs' 8 × 10⁶ (522 channel-days) comes from
+  their nominal gain alone. The share of clipped records that rests on an assumed full scale is counted per run
+  (pilot).
 - **No low-gain W channels (LN\*) and no strong-motion band.**
 - **Loud channels left out**, with the counts per zone (pilot).
-- **The tools** (agreed with the tools stream, on its branch): every tool flags samples at or above 0.98 FS; the
-  W-phase and Mwp tools refuse clipped traces; the P picker is unchanged.
+- **The tools** (the tools stream's `tools/clip.py`, merged from `v3-start`): a sample at 0.98 FS or more counts
+  as clipped; `mwp` leaves out a station with a clipped sample from P − 360 s to the end of its windows, `wphase` a
+  channel with one before the end of its W-phase window, and both list them under `not_used`; `pick_p` is
+  unchanged. The desk (`v3-desk-4`) passes each channel's full scale to both, refuses a format-3 folder without
+  it, and shows it in the station list and the seismograms (session-level test:
+  `test_session_passes_the_full_scale_to_mwp_and_wphase_and_leaves_clipped_channels_out`).
+- **The world against the tools' rule.** Every clipped sample is exactly ±FS, so the 0.98 rule flags all of them.
+  An unclipped sample is at most L plus its noise, below about 0.94 FS: reaching 0.98 FS would need a noise
+  excursion of 0.0425 FS, more than 6.8 σ_m, since the loud rule keeps 10 σ_m below m (pilot: measured below).
 
 ### The pilot: runs, seeds and pass criteria (fixed 2026-12-27, before any world-6 run)
 

@@ -446,7 +446,7 @@ stated as a limitation).
   within max(0.03, 3 se), and (b) each season has every judged decile within max(0.03, 4 se). It fails a correct oracle
   0.6–1.8 % of the time. It catches a 0.05 miss shared by all seasons at least 99 % of the time, but a 0.05 miss in
   one middle decile of one season only 10–17 %. G1 and G3 don't change. The gauge-only gate uses episodes 0–499 and
-  the joined gate 500–999.
+  the joined gate 500–999 (later 500–1499, below).
 - **The seismic noise switches at a hidden time, not at the origin.** Real noise runs until 10–60 minutes before the
   origin (one draw per episode, the same for all channels), then the model's noise. The P band is continuous over the
   record, not cut to a window around P, which gave away the source region.
@@ -480,6 +480,26 @@ Still open before the joined gate:
 - exactness against a brute force: three checks ended without testing it, because the true source was not among the
   rows they used. They are rerun with it included;
 - the other four zones through the full joined pipeline.
+
+**Decided 2026-12-27 (maintainer):**
+
+- **Strong shaking: real strong-motion or low-gain channels in V3.** The simulated world had no full scale. About 4.5 %
+  of P-band channels pass a 24-bit digitizer's range, and 2 of 20 Cascadia scratch episodes overflow the file format.
+  The lead recommended a lower gain with a disclosure for V3; the maintainer chose the real channels, though V3 may
+  then miss January 15. The design and its time estimate come first.
+  **Changed the same day (maintainer), on the noise sample:** V3 uses no strong-motion channels. Most are triggered or
+  record 1 sample/s, and 52 of 57 sampled channel-days have noise under 3 counts, where whole-count rounding would make
+  the oracle inexact. Instead every broadband clips at its real digitizer's full scale, and the oracle integrates the
+  amplitude over exactly the interval that gives the clips seen. Strong motion is an open question for V3.1.
+- **The gauge oracle's eps integral is fixed.** With metre-scale waves, pruning puts jumps in log L(eps), the
+  interpolant overshoots them, and an unconverged value is kept, so a wrong catalogue row can win with certainty (7 of
+  500 scratch episodes settled on a wrong row; 4 were traced, all to this). The built seasons follow the law; only labels
+  change. Order: fix, pilot on scratch episodes, relabel episodes 0–499, rerun the gauge-only gate under the same
+  rule. The first gate's results stay on record as the faulty oracle's.
+- V2 gets no public note about this, because V3 replaces it.
+
+The brute-force rerun passed on three episodes that include the true source. All three settle by minute 3–4, so one
+with several rows alive for longer is still to be compared. The other four zones passed their 20-episode checks.
 
 The streams' results (2026-12-24) are in `behaviour.md` and `ho2.md`, `seismic_tools.md`, `seismic_likelihood.md`,
 `pstore.md`, `docs/v2/tier2.md` and `flowdepth.md`.

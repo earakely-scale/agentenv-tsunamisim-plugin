@@ -458,3 +458,73 @@ def test_replays_are_exact(tmp_path):
     (tmp_path / "b").mkdir()
     a, b = play(tmp_path / "a"), play(tmp_path / "b")
     assert json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
+
+
+# ---------------------------------------------------------------- full scale: the clip checks (v3-desk-4)
+
+FS = 2**23
+
+
+def _clip_folder(d, origin: float) -> None:
+    """make_folder with IU.AAA's P pulse clipped (two samples at +-FS, as world 6 writes them) and one W sample of
+    II.BBB at -FS 300 s after the origin (inside any W-phase window)."""
+    make_folder(d, origin)
+    stj = json.loads((d / "stations.json").read_text())
+    tr = {b: HS.read_band(d, b) for b in DK.BANDS}
+    k = round((600.0 + 302.0) / DK.BANDS["p"])
+    t0, x = tr["p"]["IU.AAA.BHZ"]
+    x = x.copy()
+    x[k], x[k + 5] = FS, -FS
+    tr["p"]["IU.AAA.BHZ"] = (t0, x)
+    t0, x = tr["w"]["II.BBB.LHZ"]
+    x = x.copy()
+    x[round(900.0 / DK.BANDS["w"])] = -FS
+    tr["w"]["II.BBB.LHZ"] = (t0, x)
+    traces = {b: [(cid, t0, np.where(np.isfinite(x), x, HS.GAP).astype(np.int32)) for cid, (t0, x) in tr[b].items()]
+              for b in DK.BANDS}
+    HS.write_event(d, {k_: v for k_, v in stj.items() if k_ != "format"}, traces)
+
+
+def test_session_passes_the_full_scale_to_mwp_and_wphase_and_leaves_clipped_channels_out(tmp_path, monkeypatch):
+    """At the session level (the presenter's calls): the station list shows each band's full scale; mwp refuses the
+    clipped station and lists it under not_used, the unclipped one is judged on its own merits; every W-phase record
+    carries its channel's full scale (with None the tools would not check clipping at all, so this fails if the
+    full scale is not wired through)."""
+    s = session()
+    d = tmp_path / "seismic"
+    _clip_folder(d, s.origin)
+    HS.check_event(d)
+    fake = FakeWphase()
+    desk = DK.SeismicDesk(d, s.origin, RELEASE, KEY, shift_s=P2.origin_offset_s(s.event_id), wphase_run=fake)
+    p = P3.Presenter(s, desk, anchor="2027-06-15")
+    monkeypatch.setattr(DK.AR, "distance_azimuth", lambda *a: (30.0, 10.0, 190.0))      # no ObsPy needed
+    monkeypatch.setattr(DK.AR, "travel_times", lambda dist, dep, ph=None: {"P": 360.0, "S": 650.0})
+    s.now = s.origin + 1200.0
+    out, _ = p.call(s, "list_seismic_stations", {})
+    for r in out["stations"][:2]:
+        assert r["bands"]["w"]["full_scale_counts"] == FS and r["bands"]["p"]["full_scale_counts"] == FS
+    pick = p.text(D.epoch_to_iso(s.origin + 300.0))
+    out, _ = p.call(s, "mwp", {"picks": {"IU.AAA": pick, "II.BBB": pick}, "lat": 40.0, "lon": 150.0,
+                               "depth_km": 20.0})
+    rows = {r["station"]: r for r in out["stations"]}
+    assert rows["IU.AAA"]["ok"] is False and rows["IU.AAA"]["reason"] == "clipped (2 samples at full scale)"
+    assert "clipped" not in (rows["II.BBB"]["reason"] or "")
+    assert "IU.AAA BHZ: clipped (2 samples at full scale), not used" in out["not_used"]
+    args = {"lat": 40.0, "lon": 150.0, "depth_km": 20.0, "origin_utc": p.text(D.epoch_to_iso(s.origin))}
+    out, _ = p.call(s, "wphase", args)
+    assert out.get("mww") == 8.1, out
+    recs = fake.calls[-1][0]
+    assert recs and all(r.full_scale == float(FS) for r in recs)
+    left = [r.id for r in recs if WP.n_clipped(r.data, r.full_scale)]
+    assert left == ["II.BBB..LHZ"]                         # what make_job would leave out
+
+
+def test_a_format_3_folder_without_full_scale_is_refused(tmp_path):
+    s = session()
+    d = tmp_path / "seismic"
+    make_folder(d, s.origin)
+    stj = json.loads((d / "stations.json").read_text())
+    del stj["stations"][1]["bands"]["w"]["full_scale_counts"]
+    (d / "stations.json").write_text(json.dumps(stj))
+    with pytest.raises(ValueError, match="full_scale_counts"):
+        DK.SeismicDesk(d, s.origin, RELEASE, KEY)

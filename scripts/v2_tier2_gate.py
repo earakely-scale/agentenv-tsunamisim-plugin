@@ -311,6 +311,82 @@ def _pooled_deciles(n: int) -> dict:
             "cluster_p_pass_calibrated": (2 * _phi(Z2) - 1) * dec_ok}
 
 
+Z3 = 3.0                # V2's rule fixed 2026-12-26 (docs/v3/PLAN.md): each decile within max(0.03, 3 x its cluster se)
+
+
+def v2rule_power(ns: list[int], misses=(0.02, 0.03, 0.05)) -> dict:
+    """V2's calibration rule as fixed on 2026-12-26 (each judged decile's gap within max(0.03, 3 x its episode-cluster
+    se)), which the Tier-2 gate adopts: for the five zones judged together, n episodes each, the probability that a
+    calibrated oracle passes, the power to fail a miss of d in every decile of p 0.3-0.9 (normal approximation, deciles
+    independent), and the smallest such miss failed with 80 % power."""
+    def dec(n: int):
+        f = math.sqrt(SBC_N0 / n)
+        return [1.0 / math.sqrt(sum(1.0 / (max(v[k], 1e-4) * f) ** 2 for v in SBC_DECILE_SE.values()))
+                for k in range(10)]
+
+    def p_pass(se, d):
+        out = 1.0
+        for k, sk in enumerate(se):
+            t = max(SBC_TOL, Z3 * sk)
+            dk = d if 3 <= k <= 8 else 0.0
+            out *= _phi((t - dk) / sk) - _phi((-t - dk) / sk)
+        return out
+
+    res = {}
+    for n in ns:
+        se = dec(n)
+        d80 = next(d / 1000 for d in range(1, 300) if 1 - p_pass(se, d / 1000) >= 0.80)
+        res[str(n)] = {"decile_se": se, "tolerance": [max(SBC_TOL, Z3 * x) for x in se],
+                       "p_pass_calibrated": p_pass(se, 0.0),
+                       "power_uniform_miss": {f"{d:.2f}": 1 - p_pass(se, d) for d in misses},
+                       "miss_failed_with_80pct_power": d80}
+    return res
+
+
+def _g2_rates(e: np.ndarray, miss: np.ndarray, se: np.ndarray, w: np.ndarray, se_pool: np.ndarray) -> dict:
+    """Pass rates of the three readings of G2 for draws e (draws x zones x deciles) shifted by miss."""
+    g = e + miss
+    gp = (g * w).sum(axis=1)
+    zone3 = (np.abs(g) <= np.maximum(SBC_TOL, 3 * se)).all(axis=2).all(axis=1)
+    zone4 = (np.abs(g) <= np.maximum(SBC_TOL, 4 * se)).all(axis=2).all(axis=1)
+    pool3 = (np.abs(gp) <= np.maximum(SBC_TOL, 3 * se_pool)).all(axis=1)
+    return {"per_zone": float(zone3.mean()), "pooled": float(pool3.mean()),
+            "proposal": float((pool3 & zone4).mean())}
+
+
+def v2rule_modes_power(ns: list[int], draws: int = 200_000, seed: int = 20261226) -> dict:
+    """V2's G2 applied to Tier 2 three ways, each zone's Tier-2 episodes standing for that zone's season (Monte Carlo
+    over normal decile gaps; se from the release seasons scaled as 1/sqrt(episodes); deciles independent):
+    - per_zone: V2's current rule (docs/v2/oracle.md, G2): in every zone every judged decile within max(0.03, 3 se);
+    - pooled: amendment 2's reading: the five zones' pairs as one table (inverse-variance), every decile within
+      max(0.03, 3 se);
+    - proposal: V2's pending proposal: the pooled table within max(0.03, 3 se) and every zone within max(0.03, 4 se).
+    For each: P(pass) of a calibrated oracle; power to fail a miss of d in every decile of p 0.3-0.9 in all zones, or
+    in one zone only (averaged over which zone)."""
+    rng = np.random.default_rng(seed)
+    zones = list(SBC_DECILE_SE)
+    K = np.zeros(10, bool)
+    K[3:9] = True
+    out = {}
+    for n in ns:
+        f = math.sqrt(SBC_N0 / n)
+        se = np.array([[max(v, 1e-4) * f for v in SBC_DECILE_SE[z]] for z in zones])      # zones x deciles
+        w = (1 / se ** 2) / (1 / se ** 2).sum(axis=0)
+        se_pool = 1 / np.sqrt((1 / se ** 2).sum(axis=0))
+        e = rng.standard_normal((draws, len(zones), 10)) * se
+
+        zero = np.zeros_like(se)
+        res = {"p_pass_calibrated": _g2_rates(e, zero, se, w, se_pool)}
+        for d in (0.03, 0.05, 0.10):
+            allz = _g2_rates(e, np.where(K, d, 0.0) * np.ones_like(se), se, w, se_pool)
+            one = [_g2_rates(e, np.where((np.arange(len(zones))[:, None] == j) & K, d, 0.0), se, w, se_pool)
+                   for j in range(len(zones))]
+            res[f"power_all_zones_{d:.2f}"] = {m: 1 - v for m, v in allz.items()}
+            res[f"power_one_zone_{d:.2f}"] = {m: float(np.mean([1 - o[m] for o in one])) for m in allz}
+        out[str(n)] = res
+    return out
+
+
 def n_needed() -> dict:
     """The smallest n per zone (five zones pooled) meeting each target."""
     def first(ok) -> int:
@@ -351,6 +427,8 @@ def cmd_power(a) -> None:
                                "mean_C_bayes": float(cb.mean()), "sd_per_episode": sd,
                                "se_by_n": {str(n): sd / math.sqrt(n) for n in ns}}
     out["calibration"] = sbc_power(ns)
+    out["calibration_v2_rule_2026_12_26"] = v2rule_power(ns)
+    out["calibration_v2_g2_three_readings"] = v2rule_modes_power([n for n in ns if n <= 200], draws=50_000)
     out["n_needed_per_zone"] = n_needed()
     tier2.dump(Path(a.out), out)
     print(json.dumps({k: out[k] for k in ("n_rows", "policies", "rho_full")}, indent=1))
