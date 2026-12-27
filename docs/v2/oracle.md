@@ -4159,6 +4159,118 @@ These rules are fixed before any final season is labelled. They are not changed 
 are seen. Because the pilot failed its written ±0.03 rule at decile 0.8–0.9 (above), every final gate table
 reports that decile explicitly, per season and pooled, whatever it shows.
 
+### Results: the gauge-only gate on the final seasons (episodes 0–499, measured 2026-12-27)
+
+**Setup.**
+- **Seasons.** The five final seasons: `m2r3` (Kuril-Kamchatka), `m3jt2` (Japan Trench), `m3ca2` (Cascadia),
+  `m3al2` (the Aleutians) and `m3pc2` (Peru-Chile).
+- **Build.** Each was built in full (2,000 episodes) from commit 79c196f6, under generator v2-season-11
+  (gaugenoise v2-gnoise-3, lag-clean-2), with fresh seeds and earthquake lists. Before launch, both were checked
+  by hash to be the fresh ones and not the pilot's. Neither is in git or a log.
+- **Build checks.** The equivalence check found 0 differences on the 75 listed episodes of each season, and the
+  input hashes matched on every box.
+- **Labels.** Episodes 0–499 of each season were labelled by v2-oracle-0.8.2. No episode from 500 on was
+  labelled.
+- **The gate.** One box per season ran G1, G3, G2 part (b), P3 on episodes 0–24 and P4 on the season. The
+  pooled part (a) of G2 (`v2-sbc-3`) was computed from the five seasons' per-episode decile sums.
+
+**Verdict: the gate passes.** It was accepted as passed under the approved rule (2026-12-27).
+
+| Season | G1 ρ(R3) | G3, late p − hit | G2 (b), per season | V2's ±0.03 rule (reported only) | P3, exactness | P4, visibility |
+|---|---|---|---|---|---|---|
+| `m2r3` | 0.793 ± 0.044 | +0.017 ± 0.027 | pass | fails | pass: 1,434 records, max 1.0·10⁻¹⁵ m | pass: 0 problems, 171,008 files |
+| `m3jt2` | 0.774 ± 0.032 | −0.027 ± 0.029 | pass | fails | pass: 1,457 records, max 1.3·10⁻¹⁵ m | pass: 0 problems, 169,305 files |
+| `m3ca2` | 0.859 ± 0.064 | −0.007 ± 0.013 | pass | fails | pass: 1,451 records, max 5.3·10⁻¹⁵ m | pass: 0 problems, 170,335 files |
+| `m3al2` | 0.850 ± 0.033 | +0.003 ± 0.020 | pass | fails | pass: 1,447 records, max 2.8·10⁻¹⁴ m | pass: 0 problems, 174,182 files |
+| `m3pc2` | 0.701 ± 0.036 | −0.015 ± 0.028 | pass | passes | pass: 1,445 records, max 7.1·10⁻¹⁵ m | pass: 0 problems, 149,058 files |
+
+- **G2 (a), the pooled table** of the five seasons' 2,500 episodes (4,485,000 pairs), passes: every decile is within
+  max(0.03, 3 × its cluster se).
+- **G2 (b)** passes in every season: every judged decile is within max(0.03, 4 × its cluster se).
+- **The earlier 3-se rule** also passes in every season.
+- **P3 and P4.** P3 found no latent reads and no class differences. P4 found 500 of 500 noise files in order and
+  nothing visible under `noise/`.
+
+**Every decile, gap (cluster se).** The gap is frequency − mean p, so a negative gap means p is above the hit
+frequency. Decile 0.8–0.9 is marked ←, as the pilot's recorded P2 failure requires. Every cell is within its bar:
+max(0.03, 4 se) for a season, max(0.03, 3 se) pooled.
+
+| Decile of p | `m2r3` | `m3jt2` | `m3ca2` | `m3al2` | `m3pc2` | Pooled | Pooled bar |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 0.0–0.1 | −0.0001 (0.0004) | +0.0011 (0.0011) | −0.0003 (0.0002) | +0.0001 (0.0003) | +0.0014 (0.0014) | +0.0004 (0.0004) | 0.0300 |
+| 0.1–0.2 | −0.0029 (0.0065) | −0.0079 (0.0074) | −0.0178 (0.0098) | +0.0024 (0.0075) | −0.0072 (0.0067) | −0.0058 (0.0034) | 0.0300 |
+| 0.2–0.3 | −0.0026 (0.0097) | −0.0058 (0.0110) | −0.0004 (0.0177) | −0.0114 (0.0127) | −0.0010 (0.0104) | −0.0042 (0.0051) | 0.0300 |
+| 0.3–0.4 | −0.0006 (0.0134) | −0.0067 (0.0127) | −0.0324 (0.0233) | −0.0003 (0.0181) | +0.0005 (0.0145) | −0.0043 (0.0068) | 0.0300 |
+| 0.4–0.5 | −0.0319 (0.0170) | −0.0211 (0.0157) | −0.0201 (0.0304) | +0.0002 (0.0219) | −0.0221 (0.0160) | −0.0196 (0.0084) | 0.0300 |
+| 0.5–0.6 | −0.0077 (0.0181) | −0.0144 (0.0176) | −0.0235 (0.0343) | −0.0340 (0.0252) | −0.0179 (0.0202) | −0.0181 (0.0096) | 0.0300 |
+| 0.6–0.7 | +0.0112 (0.0201) | −0.0144 (0.0186) | −0.0095 (0.0352) | +0.0227 (0.0233) | +0.0110 (0.0186) | +0.0059 (0.0100) | 0.0300 |
+| 0.7–0.8 | −0.0178 (0.0208) | −0.0437 (0.0182) | −0.0442 (0.0578) | −0.0343 (0.0243) | −0.0188 (0.0218) | −0.0296 (0.0109) | 0.0328 |
+| **0.8–0.9 ←** | **−0.0180 (0.0133)** | **−0.0184 (0.0154)** | **−0.0630 (0.0585)** | **−0.0294 (0.0192)** | **−0.0082 (0.0236)** | **−0.0213 (0.0094)** | **0.0300** |
+| 0.9–1.0 | −0.0009 (0.0033) | −0.0035 (0.0043) | −0.0436 (0.0376) | −0.0207 (0.0151) | −0.0086 (0.0081) | −0.0097 (0.0044) | 0.0300 |
+
+Pairs per decile:
+
+| Decile of p | `m2r3` | `m3jt2` | `m3ca2` | `m3al2` | `m3pc2` | Pooled |
+|---|---:|---:|---:|---:|---:|---:|
+| 0.0–0.1 | 796,427 | 799,154 | 865,489 | 824,061 | 795,172 | 4,080,303 |
+| 0.1–0.2 | 29,597 | 30,726 | 10,417 | 17,275 | 28,334 | 116,349 |
+| 0.2–0.3 | 14,915 | 13,118 | 5,136 | 9,057 | 13,974 | 56,200 |
+| 0.3–0.4 | 9,174 | 8,813 | 3,054 | 6,865 | 9,698 | 37,604 |
+| 0.4–0.5 | 5,996 | 5,908 | 2,625 | 5,181 | 7,174 | 26,884 |
+| 0.5–0.6 | 6,109 | 5,394 | 1,736 | 4,645 | 5,632 | 23,516 |
+| 0.6–0.7 | 5,017 | 5,083 | 1,599 | 4,561 | 5,104 | 21,364 |
+| 0.7–0.8 | 4,663 | 4,604 | 1,317 | 4,251 | 4,516 | 19,351 |
+| 0.8–0.9 | 5,393 | 5,092 | 1,573 | 4,567 | 5,306 | 21,931 |
+| 0.9–1.0 | 19,709 | 19,108 | 4,054 | 16,537 | 22,090 | 81,498 |
+
+**Decile 0.8–0.9, stated explicitly.** The pilot's +0.036 at this decile did not recur. In the final seasons the
+gap there is negative in every season: −0.018, −0.018, −0.063, −0.029 and −0.008, each within its bar. Pooled it
+is −0.0213, cluster se 0.0094, against a bar of 0.03.
+
+**V2's ±0.03 rule fails in four of the five seasons** (reported only; the approved rule replaced it before any
+final season was built):
+- `m2r3`: 0.4–0.5 at −0.032;
+- `m3jt2`: 0.7–0.8 at −0.044;
+- `m3ca2`: 0.3–0.4 at −0.032, 0.7–0.8 at −0.044, 0.8–0.9 at −0.063 and 0.9–1.0 at −0.044;
+- `m3al2`: 0.5–0.6 and 0.7–0.8, both at −0.034;
+- `m3pc2`: none.
+
+Every one of these misses is negative.
+
+**The lean: p runs a little above the hit frequency.**
+- The pooled gap is negative in 8 of the 10 deciles. The exceptions are 0.0–0.1 (+0.0004) and 0.6–0.7 (+0.0059).
+- Over p in 0.1–0.9, the gap pooled over pairs is negative in all five seasons: −0.0061 (`m2r3`), −0.0120
+  (`m3jt2`), −0.0201 (`m3ca2`), −0.0070 (`m3al2`) and −0.0068 (`m3pc2`).
+- Pooled over the five seasons it is −0.0091. The episode-cluster bootstrap gives se 0.0036 and a 95 % interval of
+  −0.0163 to −0.0021, which puts it 2.5 se from 0.
+- **The pooled decile nearest its bar** is 0.7–0.8: −0.0296, cluster se 0.0109 (2.7 se), against a bar of 0.0328.
+- **Earlier seasons.** The release seasons (v2-oracle-0.8, generator v2-season-8; "The release seasons" above)
+  leaned the same way: pooled gaps over 0.3–0.9 of −0.022 to +0.007, four of the five negative. The 200-episode
+  Gaussian-law pilot leaned the other way: +0.012 ± 0.017 over 0.3–0.9.
+- **Its size and cause** are examined in the next section.
+
+**What went wrong during the run, and what changed** (none of it touches a result):
+- **Spot reclaim.** At 23:58 UTC AWS reclaimed 10 label boxes in us-west-2b (instance-terminated-no-capacity).
+  - Replacement boxes resumed from the episodes already uploaded; labels are uploaded one episode at a time.
+  - The orchestrator was then changed to try up to four boxes per slot and to prefer zones without a loss in the
+    last hour. It was restarted between rounds.
+- **Cost ledger.** Reclaimed boxes that had aged out of the instance list were charged up to the time the ledger
+  first saw them ended. The ledger now uses the spot request's own time, and the over-count was removed.
+- **A tooling failure in the gate, not a gate result.** The first gate revision's `report` step reads every
+  manifest row (`oracle_quality`), including the unlabelled episodes 500–1,999, and stopped on three seasons.
+  - Revision r5 trims the gate box's working copy of the manifest to episodes 0–499. It asserts that the rows
+    kept are exactly 0..499, and the season in the bucket is not touched.
+  - The three gates were re-run from scratch on new boxes.
+- **Capacity.** One gate launch found no c7a capacity and ran on a c7i box in another zone.
+- **Cost.** $55.83 in all:
+  - labelling $46.09, including the reclaimed boxes' lost work;
+  - gates $5.56;
+  - generation $1.40;
+  - smoke and plumbing tests $2.78.
+
+  All of it falls within the $400 cap. At the measured rate, labelling episodes 500–1,999 would cost about $140, or
+  $160 with a 15 % margin.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
