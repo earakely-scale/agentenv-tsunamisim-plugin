@@ -4791,6 +4791,141 @@ The controls should show no |z| > 8 at the minutes that carry their changes.
 - The lists and results stay under the private diagnostic prefix. No episode id or row number goes into git, a log
   or the report.
 
+### The confident wrong row: the cause (2026-12-27)
+
+**The runs.** Wave 1 (stage 1's four wrong episodes and six controls) ran on three spot boxes with nothing failed.
+Every discrepancy shift rebuilt on the generator's side matched the manifest's, with no generator errors. Episodes
+are numbered A–D here; no episode id or row number is given.
+
+**Which term carries the collapse.**
+
+| Episode | Collapse window | Term carrying it | Its share | Change of L(true) − L(other) | True-noise \|z\| there |
+|---|---|---|---:|---:|---:|
+| A | 12–15 min | one near-field gauge (3.4 m wave) | 101 % | −92,554 nats | ≤ 1.9 |
+| B | 22–27 min | one near-field gauge (5 m wave) | 102 % | −6,006 nats | ≤ 1.2 |
+| C, D | | *pending (their box is still running)* | | | |
+
+- **The controls** settled through a DART's 1-min stream, or through ComCat, by +12 to +240 nats in the true row's
+  favour. None of their gauges moved them.
+- **One DART sample in one control reads |z| = 8.3.** It sits 7 min after the origin, inside that stream's seismic
+  transient window. This run's true-noise filter is the plain AR filter, with no transient and no tide error, so
+  in that window its z is not the model's innovation. The pre-registered "no |z| > 8 in the controls" is therefore
+  not met as written, for a reason outside the gauges.
+
+**The generated data follow the law.**
+- The true signal at the gauge equals f_g · exp(ε) · `discrepancy.apply(x, draw)` exactly, using the stored
+  draw. Its shift matches the manifest's.
+- The true noise is within the law up to 30 min: |z| ≤ 2.1 in A and ≤ 1.4 in B.
+- The oracle's true-row term equals the offline filter's exactly. It sits just below the generator-law conditional
+  at the true hidden values (A: 4,839,707.9 against 4,839,769.6; B: 202,738.6 against 202,819.1). The marginal lies
+  below the conditional by the Occam factor, as it should.
+
+**The oracle's term for the other row is above any valid likelihood.** The values below are offline, from each
+episode's own stream. "Valid" means a 1,801-point evaluation of log L(ε), filter included, integrated against the
+prior.
+
+| Episode, minute | True row: oracle (= valid) | Other row: oracle | Other row: valid, \|ε\| ≤ 10 prior sd | Other row: valid, all ε | Oracle's excess |
+|---|---:|---:|---:|---:|---:|
+| A, 15 min | 4,839,707.9 | 4,933,192.3 | 4,839,462.1 | 4,839,613.7 | +93,730 |
+| B, 30 min | 202,738.6 | 208,961.8 | 202,729.9 | 202,729.9 | +6,232 |
+
+Under the valid integral the true row leads in both episodes: by 94–246 nats in A and by 8.7 nats in B. The
+oracle puts the other row 93,484 and 6,223 nats ahead instead.
+
+**How the value arises.** A replay of `StationInt`'s steps for the two rows (coarse, regrid, widen, refine, narrow)
+reproduces every recorded term to 0.1 nat. That replay is `zb/repro/gauge4.py` in the private scratch, run from the
+worktree. The defect has three parts:
+
+1. **The pruning puts a jump in log L(ε).**
+   - The filter drops a shift once its running log-likelihood is 50 nats behind its pseudo-row's best (`KF_PRUNE`,
+     `discrepancy.station_loglik`'s pruning step). A pseudo-row is one row at one ε node, so each ε prunes on its
+     own.
+   - With metre-scale waves and millimetre noise, a shift 50 nats behind after a few innovations can be favoured
+     by 10⁵–10⁶ nats later. Where it was dropped, log L(ε) falls far below the unpruned value: by up to 1.5 × 10⁶
+     nats in A and 1.15 × 10⁵ in B.
+   - Between grid points 5.5 × 10⁻⁵ apart in ε, the pruned function jumps by up to 1.5 × 10⁶ nats in A and
+     1.1 × 10⁵ in B. The unpruned function jumps by at most 14 and 1 nats.
+   - The pruned value is always the lower one.
+2. **The degree-5 local interpolant overshoots the jump** (`local_weights`, used by `eps_integral` and `_zoom`).
+   - Next to the jump, the interpolant rises 1.36 × 10⁶ nats (A) and 1.06 × 10⁵ nats (B) above the function.
+   - That puts a spike above the row's true peak, at ε +0.20 in A and −2.01 in B. The row's posterior becomes that
+     spike, with sd 10⁻⁴.
+3. **The value is kept although it never converged.**
+   - Refinement reaches 129 nodes with the interpolation error at 4.5 × 10⁵ nats (A) and 4.5 × 10⁴ nats (B).
+     Narrowing is refused because the stage's earlier minutes are broad, so `eps_step` returns "tail_over".
+   - `StationInt._check` only notes the action. `StationInt.refine` then stores the integral as the row's exact
+     term (`cx["exact"][r] = ig[r]["logI"]`).
+   - A screened row's term is capped by its node bound (`terms()`: the smaller of the coarse value and the bound).
+     An exact row's term is not.
+   - In stage 2, A's other row is regridded around the spike, at width 10⁻³, and stays wrong.
+
+**The assumption that failed.** v2-oracle-0.5 chose the local interpolant because "pruning far from the peak no
+longer reaches it". That holds near the peak. But next to a jump, the interpolant overshoots by a share of the
+jump. Where the jump is larger than the fall of log L from the peak to that point, the overshoot rises above the
+peak. In A the jump, 1.5 × 10⁶ nats, is ten times that fall, 1.6 × 10⁵ nats. The dry-run note above ("a handful
+of far-field gauges … end above the tail tolerance") judged "tail_over" rows harmless on six episodes. Stage 1
+here had 1,957 such rows at A's gauge alone.
+
+**A test that fails today.** `tests/test_v2_integrated.py::test_eps_integral_never_above_the_unpruned_integral`
+is marked xfail(strict=True) with this bug as its reason.
+- **Setup:** a likelihood peaked at ε 0.5 or 1.0, lowered by a step of 10⁵ or 10⁶ nats 20 or 80 posterior sd away.
+  It runs through `StationInt`'s rules.
+- **The assertion:** the integral must not exceed the unpruned integral. Pruning only lowers log L, so it cannot.
+- **Today:** it gives 8.8 × 10³ and 9.2 × 10⁴ nats more, with the posterior a spike at the step.
+
+**The outcome by the pre-registered rule.** Outcome 1, the oracle departing from the law, holds in both episodes
+analysed so far: one gauge term carries ≥ 80 % of the collapse, with the true noise within the law. The rule asks
+for three quarters of the wrong episodes, so it is final once C and D are in.
+
+**The physically correct fix.** It is not made here: it needs approval. The term must be the law's marginal
+likelihood, log ∫ N(ε; 0, σ_ε²) Σ_τ P(τ) p(data | row, ε, τ) dε, integrated to its tolerance. Two parts:
+
+1. **Make log L(ε) smooth in ε.** Either prune shifts per row, with one set of shifts for every ε node of a row,
+   dropped only once they are 50 nats behind at every node; or do not prune at gauges.
+   - A pruned value stays a lower bound on the exact one.
+   - Under the law, the true row's own shift is dropped with probability at most e⁻⁵⁰ per shift (Ville's
+     inequality), so pruning is safe for the truth.
+   - With a smooth log L, the local interpolant converges as the 0.5 design assumed.
+2. **Never keep a non-converged integral.** A row that ends "tail_over" or "quad_over" is evaluated directly:
+   log L is filtered at the quadrature points themselves, with no interpolation, and those values are integrated.
+   Every exact term is checked against its node bound, and the run fails loudly above it.
+
+**What changes.**
+- **The built seasons do not change:** data, truths, manifests and hidden files. The generated data follow the
+  law.
+- **Every gauge term of the oracle changes, and with it the labels.** The things to rerun are:
+  - the labels of the five final seasons: episodes 0–499 already labelled, and the rest when labelled;
+  - the gauge-only gate's tables;
+  - check C's step 1, whose D these episodes carry;
+  - the joined oracle's labels and gate, since it shares `StationInt` (the integration agent has been told).
+- **The released V2 (0.2.0)** was labelled by v2-oracle-0.8, which has the same pruning and interpolant. Its
+  labels are likely affected too.
+
+**Cost and time, estimated.**
+- **Pruning costs nothing for the truth.** On the two gauges, on 129 nodes to 60 min, the true row's unpruned
+  log L equals its pruned log L at every node. The other row's unpruned value is up to 2.7 × 10⁶ nats (A) and
+  2.4 × 10⁵ nats (B) higher.
+- **Switching pruning off** makes the filter 1.6–3.9 times slower per pseudo-row on these gauges. Gauges take most
+  of the oracle's time, so pruning off would roughly double or triple the labels' cost.
+- **Per-row pruning and the direct evaluation of non-converged rows** should cost far less. A pilot measures it.
+- **Labels at today's cost:**
+  - episodes 0–499 of the five seasons cost $46 on spot boxes, so all 10,000 episodes come to about $185;
+  - plus the fix's overhead;
+  - plus a pilot of the fixed oracle on check C's 500 scratch episodes, about $7–14 (this also gives step 1's D
+    again);
+  - at 25 spot boxes, about 7–10 h of wall time.
+- **Implementing and testing the fix:** about half a day before the pilot.
+
+**Seismic data hide the defect but do not remove it.**
+- A row that falls more than 50 nats behind is pruned at its stage's end and never returns. So in the joined
+  oracle, a strong seismic lead protects every stage after the first.
+- Inside the first stage, as in A (12–15 min), every row is still in. A spike larger than the seismic margin still
+  wins.
+- The gauge terms are wrong whether or not they flip the posterior.
+- The joined labels record "tail_over" integrals in 20 of 120 world-5 pilot episodes (27 integrals, at most 3 per
+  episode) and in 5 of 20 world-4 episodes.
+- The joined brute-force checks share `StationInt` on both sides, so they cannot see this defect.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).

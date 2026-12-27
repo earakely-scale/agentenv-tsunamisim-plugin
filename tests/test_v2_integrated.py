@@ -133,6 +133,37 @@ def test_eps_integral_ignores_pruning_far_from_the_peak():
     assert abs(phi.max() + math.log(np.trapezoid(np.exp(phi - phi.max()), gx)) - ref) > 1.0
 
 
+@pytest.mark.xfail(strict=True, reason=(
+    "v2-oracle-0.8.2 bug (docs/v2/oracle.md, 'The confident wrong row: the cause'): the filter's shift pruning "
+    "(KF_PRUNE) puts a jump in log L(eps); the degree-5 local interpolant (local_weights) overshoots it by a share "
+    "of the jump, refinement never converges ('tail_over' at 129 nodes, eps_step), and StationInt.refine stores "
+    "that integral as the row's exact term"))
+@pytest.mark.parametrize("mu0, s0, jump, at", [(0.5, 0.05, 1e5, -0.5), (1.0, 0.01, 1e6, 0.2)])
+def test_eps_integral_never_above_the_unpruned_integral(mu0, s0, jump, at):
+    """Pruning only drops shifts, so the pruned log L(eps) is at most the unpruned one at every eps, and so is its
+    integral. A likelihood peaked at eps mu0 (amplitude sd s0), lowered by ``jump`` nats below eps ``at`` (a step,
+    as the filter's pruning makes it: 20 and 80 posterior sd from the peak): StationInt's rules (widen, refine,
+    narrow; at most 16 rounds, after which ``refine`` keeps the value whatever the last action) must not give more
+    than the unpruned integral over the widest interval. Today they give 8.8e3 and 9.2e4 nats more, the posterior
+    a spike at the jump (the scratch episodes' confident wrong rows: 9.4e4 and 6.2e3 nats)."""
+
+    def clean(e):
+        e = np.asarray(e, np.float64)
+        return -0.5 * ((np.exp(e) - math.exp(mu0)) / (s0 * math.exp(mu0))) ** 2
+
+    def pruned(e):
+        e = np.asarray(e, np.float64)
+        return clean(e) - jump * (e < at)
+
+    cap = INT.EPS_MAX_SPAN * SIG_EPS
+    eg = np.linspace(-cap, cap, 400001)
+    lg = clean(eg) - 0.5 * (eg / SIG_EPS) ** 2 - math.log(math.sqrt(2 * math.pi) * SIG_EPS)
+    mx = lg.max()
+    ref = mx + math.log(np.trapezoid(np.exp(lg - mx), eg))
+    _act, ei = _run_steps(pruned, 0.0, INT.EPS_PRIOR_SPAN * SIG_EPS, 3, rounds=16)
+    assert float(ei["logI"][0, -1]) <= ref + INT.EPS_TOL
+
+
 def test_eps_integral_posterior_cut_off_at_the_cap():
     """A row whose likelihood would put eps beyond the widest interval (+10 prior sd): the posterior piles up at the
     interval's end, falling off exponentially (slopes 10^2 to 10^6 nats per unit eps). The zoom brackets it and
