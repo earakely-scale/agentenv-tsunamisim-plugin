@@ -64,8 +64,9 @@ from scipy.special import erf, log_ndtr
 from . import noise as N
 from . import synth as Y
 
-LIK_VERSION = "seis-lik-6"  # 2: (station, band) groups (L4 B); 3: shape; 4: C1 B, C5 B; 5: tau_step_s, event on (C7 B);
-                            # 6: full scale, clipped samples and the amplitude interval (option B, b2)
+LIK_VERSION = "seis-lik-7"  # 2: (station, band) groups (L4 B); 3: shape; 4: C1 B, C5 B; 5: tau_step_s, event on (C7 B);
+                            # 6: full scale, clipped samples and the amplitude interval (option B, b2); 7: a group
+                            # whose clip bounds bound nothing is skipped as before clipping (speed; values as 6's)
 SHAPE_ROW_BLOCK = 2000            # rows per block when the shape term is on (its products are (K+1)(K+4)/2 per tau)
 CHUNK_BYTES = 64 << 20            # rows per chunk so that one [rows, samples] float64 block stays under this
 EVENT_EXACT_BELOW = 1e-250        # event error: below this the sum over tau is redone by log-sum-exp
@@ -373,6 +374,19 @@ def clip_thresholds(x: np.ndarray, clip: Clip, log_a: float) -> np.ndarray:
     with np.errstate(divide="ignore"):
         t = num / np.abs(x)
     return t * math.exp(-float(log_a))
+
+
+def _nontrivial(cb: tuple | None) -> tuple | None:
+    """The clip bounds (lo, hi, bad) of a station group, or None where they bound nothing: lo = 0, hi = inf and
+    no sample impossible for any row, time or shift. The amplitude integral over (0, inf] is then the plain one
+    (``log_amp_integral_interval`` equals ``log_amp_integral`` to the bit), and a group without signal adds
+    nothing, as before clipping: such a group (a station the waves have not reached) is skipped."""
+    if cb is None:
+        return None
+    lo, hi, bad = cb
+    if (lo > 0.0).any() or np.isfinite(hi).any() or bad.any():
+        return cb
+    return None
 
 
 def _sparse_tables(X: np.ndarray, fn) -> list[np.ndarray]:
@@ -979,8 +993,8 @@ class SeismicTerm:
             for cp in cps:
                 R = self.responses[cp.ch.store]
                 any_sig |= self._channel_bc(cp, R, pairs[cp.ch.store], n, times, c0, groups, B, C, tm)
-            cb = self._clip_bounds(cps, pairs, n, times, c0, groups,
-                                   self._taus(grp[1], self.responses[grp[1]].dt), tm)
+            cb = _nontrivial(self._clip_bounds(cps, pairs, n, times, c0, groups,
+                                               self._taus(grp[1], self.responses[grp[1]].dt), tm))
             if not any_sig and cb is None:
                 continue
             nst += 1
@@ -1088,7 +1102,7 @@ class SeismicTerm:
                 for cp in cps:
                     R = self.responses[cp.ch.store]
                     any_sig |= self._channel_bc(cp, R, pairs[cp.ch.store], n, times, c0, groups, B, C, tm, tq=ext)
-                cb = self._clip_bounds(cps, pairs, n, times, c0, groups, ext, tm)
+                cb = _nontrivial(self._clip_bounds(cps, pairs, n, times, c0, groups, ext, tm))
                 if not any_sig and cb is None:
                     continue
                 nst += 1
