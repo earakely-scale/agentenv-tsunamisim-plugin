@@ -1297,3 +1297,448 @@ def test_cached_responses_past_the_store_end_are_padded_not_shifted(tmp_path, mo
         d = np.asarray(R.data[s])
         np.testing.assert_array_equal(d[..., :Rp.hi - Rp.lo[s]], Rp.data[s])
         assert not np.any(d[..., Rp.hi - Rp.lo[s]:])
+
+
+# ============================================================================ option B (b2): clipping
+
+
+def amp_interval_numeric(al, be, s, lo, hi):
+    """log int_lo^hi TN(A; 1, s^2) exp(al A - be A^2 / 2) dA over lo < A <= hi by quadrature around the integrand's
+    peak inside the interval; -inf for an empty interval."""
+    lo = max(float(lo), 0.0)
+    if not lo < hi:
+        return -math.inf
+    if s == 0.0:
+        return al - 0.5 * be if lo < 1.0 <= hi else -math.inf
+    P = be + 1.0 / s ** 2
+    mode, sd = (al + 1.0 / s ** 2) / P, 1.0 / math.sqrt(P)
+    m = min(max(mode, lo), hi)
+
+    def g(A):
+        return -0.5 * ((A - 1.0) / s) ** 2 + al * A - 0.5 * be * A * A
+    ref = g(m)
+    a_, b_ = max(lo, m - 40 * sd), min(hi, m + 40 * sd)
+    pts = [m] if a_ < m < b_ else None
+    val, _ = integrate.quad(lambda A: math.exp(g(A) - ref), a_, b_, points=pts, epsabs=0.0, epsrel=1e-12, limit=500)
+    return ref + math.log(val) - 0.5 * math.log(2 * math.pi * s * s) - float(stats.norm.logcdf(1.0 / s))
+
+
+def amp_interval_law(me, al, be, lo, hi):
+    if me.amp_mix:
+        return float(np.logaddexp.reduce([math.log(w) + amp_interval_numeric(al, be, sg, lo, hi)
+                                          for w, sg in me.amp_mix]))
+    return amp_interval_numeric(al, be, me.sigma_a, lo, hi)
+
+
+def test_interval_integral_closed_form():
+    """The interval's closed form (log_amp_integral_interval) against quadrature: intervals around the peak, cutting
+    either side, narrow ones and ones in either tail; the whole half-line is log_amp_integral to the bit; the
+    mixture is the weighted sum of its components'; A = 1 exactly when sigma_a = 0."""
+    rng = np.random.default_rng(31)
+    n = 0
+    for _ in range(25):
+        c = float(rng.uniform(0.01, 400))
+        b = float(rng.normal(c, 3 * math.sqrt(c) + 1))
+        for s in (0.05, 0.3, 1.0, 50.0):
+            P = c + 1.0 / s ** 2
+            m, sd = (b + 1.0 / s ** 2) / P, 1.0 / math.sqrt(P)
+            cases = [(0.0, math.inf), (m - sd, math.inf), (0.0, m + 0.5 * sd), (m - 2 * sd, m + 0.3 * sd),
+                     (m + 3 * sd, m + 9 * sd), (m - 9 * sd, m - 3 * sd), (m + 0.1 * sd, m + 0.1001 * sd),
+                     (m + 12 * sd, math.inf), (0.0, m - 12 * sd), (1.0, 1.0)]
+            for lo, hi in cases:
+                lo, hi = max(lo, 0.0), max(hi, 0.0)
+                got = float(LK.log_amp_integral_interval(np.array([b]), np.array([c]), s, np.array([lo]),
+                                                         np.array([hi]))[0])
+                want = amp_interval_numeric(b, c, s, lo, hi)
+                if math.isinf(want):
+                    assert got == want
+                else:
+                    assert got == pytest.approx(want, abs=1e-7, rel=1e-9), (b, c, s, lo, hi)
+                    n += 1
+            free = LK.log_amp_integral_interval(np.array([b]), np.array([c]), s, 0.0, np.inf)
+            assert free[0] == LK.log_amp_integral(np.array([b]), np.array([c]), s)[0]
+    assert n > 600
+    me = LK.ModelError(sigma_tau_s=1.5, tau_max_s=3, amp_mix=((0.6, 0.12), (0.39, 0.83), (0.01, 50.0)))
+    for b, c, lo, hi in ((40.0, 35.0, 0.9, 1.4), (3.0, 2.0, 0.0, 0.5), (300.0, 280.0, 1.2, np.inf), (5.0, 1.0, 7.0, 9.0)):
+        got = float(me.amp_integral(np.array([b]), np.array([c]), np.array([lo]), np.array([hi]))[0])
+        assert got == pytest.approx(amp_interval_law(me, b, c, lo, hi), abs=1e-7)
+    z = LK.log_amp_integral_interval(np.array([3.0, 3.0, 3.0]), np.array([2.0, 2.0, 2.0]), 0.0,
+                                     np.array([0.0, 1.0, 0.5]), np.array([1.0, 2.0, 0.9]))
+    assert z[0] == 2.0 and np.isneginf(z[1:]).all()
+
+
+def test_rows_shifted_equal_each_rows_own_synthesis_bit_for_bit(stores):
+    """The clip thresholds need the oracle's synthetic to be the generator's to the bit: a row's samples from a batch
+    of rows (other rows, longer rise kernels, other orders) on any window equal its own row_synthetic's."""
+    _, _, R, Rp = tapered_stores(stores)
+    _, _, rows = catalogue()
+    for RR in (R, Rp):
+        own = [Y.row_synthetic(RR, u, s_, o, r, k_range=(-40, RR.hi + 300)) for u, s_, o, r in rows]
+        for order in ([0, 1, 2, 3, 4, 5], [5, 2, 0], [3], [4, 1, 5, 2]):
+            sel = [rows[i] for i in order]
+            pr, pu, pl, ps = Y.pairs_of([np.asarray(r[0]) for r in sel], [np.asarray(r[1]) for r in sel],
+                                        [np.asarray(r[2], float) for r in sel], RR)
+            ker = Y.kernels_of(np.array([r[3] for r in sel]), RR.dt)
+            for ka, kb in ((-40, RR.hi + 300), (7, 90), (RR.hi - 33, RR.hi + 120), (150, 151)):
+                for s in range(len(RR.stations)):
+                    for c in range(len(RR.comps)):
+                        X = Y.rows_channel(RR, s, c, pr, pu, pl, ps, len(sel), (ka, kb), ker)
+                        for j, i in enumerate(order):
+                            assert np.array_equal(X[j], own[i][s, c, ka + 40:kb + 40])
+
+
+def test_clip_rule_thresholds_and_record():
+    """clip_thresholds is the rule |mu + exp(a) A x| > L = fs - fs/16 (away from the boundary); record_clipped
+    clips exactly the present samples with A > thr, publishes them at +-fs with x's sign, leaves every other sample
+    on scale and the record before the switch as it was."""
+    rng = np.random.default_rng(41)
+    x = rng.normal(0.0, 1.0, 400) * np.r_[np.zeros(30), np.ones(370)]
+    for mu, la in ((0.0, 0.0), (90.0, 0.2), (-130.0, -0.35)):
+        cl = LK.Clip(1600.0, mu)
+        assert cl.level == 1500.0 == 1600.0 - LK.clip_margin(1600.0)
+        thr = LK.clip_thresholds(x, cl, la)
+        assert np.isposinf(thr[:30]).all()
+        for A in (300.0, 700.0, 1500.0):
+            direct = np.abs(mu + math.exp(la) * A * x) > cl.level
+            away = np.abs(np.abs(mu + math.exp(la) * A * x) - cl.level) > 1e-9 * cl.level
+            assert np.array_equal((A > thr)[away], direct[away])
+    model = {"phi": [0.7, -0.2], "sigma": 2.0, "mean": 40.0}
+    y_pre = 40.0 + ar_series(rng, model["phi"], 2.0, 80)
+    present = np.ones(450, bool)
+    present[200:210] = False
+    clip = LK.Clip(1600.0, 40.0)
+    y, C = LK.record_clipped(x, 1300.0, 0.1, 3, model, y_pre, present, np.random.default_rng(5), clip, k_shift=40,
+                             zero_after=True)
+    xu = np.zeros(450)
+    xu[43:443] = x[:400]
+    assert np.array_equal(C, present & (1300.0 > LK.clip_thresholds(xu, clip, 0.1)))
+    assert C.sum() > 10 and (C & (xu > 0)).any() and (C & (xu < 0)).any()
+    post = y[80:]
+    assert np.array_equal(post[C], np.where(xu[C] > 0, 1600.0, -1600.0))
+    assert np.all(np.abs(post[present & ~C]) < 1600.0)
+    assert np.isnan(post[~present]).all() and np.array_equal(y[:80], y_pre)
+    with pytest.raises(ValueError, match="past full scale"):           # noise past the margin stops the record
+        LK.record_clipped(x, 1300.0, 0.1, 3, {**model, "sigma": 400.0}, y_pre, present, np.random.default_rng(5),
+                          clip, k_shift=40, zero_after=True)
+
+
+def test_clipped_noise_says_nothing_beyond_the_mask():
+    """The noise on the samples left on scale depends on the clip mask only: two hidden worlds (other A, event
+    amplitude, shift and synthetic) that clip the same samples give the same noise to the bit; and the stream's
+    use is the same whatever clips (one standard normal per sample), so later channels' draws do not depend on it."""
+    rng = np.random.default_rng(43)
+    model = {"phi": [0.8, -0.3], "sigma": 3.0, "mean": -25.0}
+    y_pre = -25.0 + ar_series(rng, model["phi"], 3.0, 60)
+    present = np.ones(300, bool)
+    present[120:125] = False
+    x1 = rng.normal(0.0, 1.0, 290)
+    clip = LK.Clip(2000.0, -25.0)
+    y1, C1 = LK.record_clipped(x1, 1500.0, 0.0, 0, model, y_pre, present, np.random.default_rng(8), clip,
+                               zero_after=True)
+    # another world: the same signal (so the same clipped samples) made of another A, event amplitude and shift
+    x2 = np.r_[np.zeros(2), x1] * (1500.0 / (900.0 * math.exp(0.3)))
+    y2, C2 = LK.record_clipped(x2, 900.0, 0.3, -2, model, y_pre, present, np.random.default_rng(8), clip,
+                               zero_after=True)
+    assert np.array_equal(C1, C2) and C1.sum() > 5
+    un = present & ~C1
+    sig1 = np.zeros(300)
+    sig1[:290] = 1500.0 * x1
+    n1 = N.simulate(model, y_pre, un, np.random.default_rng(8), keyed=True)
+    np.testing.assert_allclose(y1[60:][un] - sig1[un], n1[un], rtol=0, atol=1e-9)
+    sig2 = np.zeros(300)
+    sig2[:290] = (900.0 * math.exp(0.3)) * x2[2:]
+    np.testing.assert_allclose(y2[60:][un] - sig2[un], n1[un], rtol=0, atol=1e-9)
+    states = []
+    for A in (10.0, 1500.0, 3000.0):                                  # nothing, some, many samples clipped
+        r = np.random.default_rng(8)
+        _, C = LK.record_clipped(x1, A, 0.0, 0, model, y_pre, present, r, clip, zero_after=True)
+        states.append((int(C.sum()), r.standard_normal(4).tolist()))
+    assert len({s[0] for s in states}) == 3 and all(s[1] == states[0][1] for s in states)
+
+
+CLIP_PLAN = {("XX.A", "lh", "Z"): ("clips", 0.0), ("XX.A", "lh", "N"): ("could", 0.3),
+             ("XX.B", "lh", "Z"): ("could", -0.2), ("XX.B", "pw", "Z"): ("clips", 0.25),
+             ("XX.C", "lh", "Z"): ("clips", -0.3), ("XX.C", "pw", "Z"): ("tight", 0.0)}
+
+
+def make_episode_clip(stores, merr, event=None, seed=51, truth=2, noise=0.005, q_clip=0.93, plan=None, quiet=None):
+    """Channels as world 6 writes them (``make_episode_switch`` with full scales): per channel a full scale set from
+    its noise-free record mu + exp(a) A x so that "clips" channels clip their largest 1 - q_clip of samples (both
+    signs) and "could" channels stay on scale with a level only 3% above their peak ("tight": 0.05%; larger rows or
+    amplitudes would clip them); the offset mu is the given fraction of the level. XX.B clips in the P band only; XX.C has
+    gaps. ``quiet``: the noise's innovation sd at most the level / quiet (as the loud rule keeps channels whose
+    noise stays well under the margin, level / 15). Returns (cat, timing, rows, channels, merr, truth draws
+    {(sid, key): (A, tau)}, (log a, tau_e))."""
+    from tsunamisim_v3.seismic import world as SW
+
+    plan = plan or CLIP_PLAN
+    _, _, R, Rp = stores
+    cat, timing, rows = catalogue()
+    rng = np.random.default_rng(seed)
+    ea, et = event.draw(rng) if event is not None else (0.0, 0)
+    units, slip, on, rise = rows[truth]
+    Rs = {"lh": R, "pw": Rp}
+    xs = {k: Y.row_synthetic(RR, units, slip, on, rise, k_range=(0, SW.synth_end(RR, on, rise)))
+          for k, RR in Rs.items()}
+    layout = [("XX.A", 0, [("lh", "Z"), ("lh", "N")]), ("XX.B", 1, [("lh", "Z"), ("pw", "Z")]),
+              ("XX.C", 2, [("lh", "Z"), ("pw", "Z")])]
+    phis = {"Z": [0.9, -0.3], "N": [1.3, -0.6, 0.15]}
+    sw_s, post_s = 37.0, 470.0
+    channels, draws = [], {}
+    for (sid, s, chans), lat in zip(layout, (7.0, 4.0, 12.0)):
+        for key in dict.fromkeys(k for k, _ in chans):
+            draws[sid, key] = (merr[key] if isinstance(merr, dict) else merr).draw(rng)
+        for key, comp in chans:
+            A, tau = draws[sid, key]
+            RR = Rs[key]
+            dt = RR.dt
+            c = RR.comps.index(comp)
+            npre, k_sh, npost = round(600 / dt), round(sw_s / dt), round(post_s / dt)
+            q = k_sh + round((tau + et) / dt)
+            xu = np.zeros(k_sh + npost)
+            k = np.arange(xu.size) - q
+            ok = (k >= 0) & (k < xs[key].shape[-1])
+            xu[ok] = xs[key][s, c, k[ok]]
+            peak = A * math.exp(ea) * np.abs(xu)
+            kind, off = plan[sid, key, comp]
+            if kind == "clips":
+                lev = float(np.quantile(peak[peak > 0], q_clip))
+            else:
+                lev = (1.03 if kind == "could" else 1.0005) * float(peak.max()) / (1.0 - abs(off))
+            mu = off * lev
+            fs = float(round(lev * 16.0 / 15.0))
+            scale = noise * float(np.abs(xs[key][s]).max())
+            if quiet is not None:
+                scale = min(scale, lev / quiet)
+            y_pre = ar_series(rng, phis[comp], scale, npre) + mu
+            rel_pre = np.arange(-npre - k_sh, -k_sh) * dt + lat
+            present = np.ones(k_sh + npost, bool)
+            if sid == "XX.C":
+                y_pre[100:120] = np.nan
+                present[k_sh - round(5 / dt):k_sh + round(3 / dt)] = False
+                present[k_sh + round(90 / dt):k_sh + round(97 / dt)] = False
+            model = N.fit_at_origin(y_pre, rel_pre, npre, dt, p_max=6)
+            y, _C = LK.record_clipped(xs[key][s, c], A, ea, round((tau + et) / dt), model, y_pre, present, rng,
+                                      LK.Clip(fs, float(model["mean"])), k_shift=k_sh, zero_after=True)
+            release = np.r_[rel_pre, np.arange(-k_sh, npost) * dt + lat]
+            channels.append(LK.Channel(sid=sid, comp=comp, store=key, s=s, c=c, t0=-(npre + k_sh) * dt, dt=dt,
+                                       y=y, release=release, model=model, k_switch=npre, fs=fs))
+    return cat, timing, rows, channels, merr, draws, (ea, et)
+
+
+def bisect_flip(pred, n, lo=1e-12, hi=1e12, iters=160):
+    """A* [n]: per sample where a monotone predicate of A (False below, True above) flips, by bisection on A itself
+    (0 if True everywhere, inf if never)."""
+    a, b = np.full(n, lo), np.full(n, hi)
+    always, never = pred(a), ~pred(b)
+    for _ in range(iters):
+        m = np.sqrt(a * b)
+        p = pred(m)
+        b, a = np.where(p, m, b), np.where(p, a, m)
+    out = b.copy()
+    out[always] = 0.0
+    out[never] = np.inf
+    return out
+
+
+def feasible_interval(cons):
+    """(lo, hi): the A > 0 that reproduce a group's clip pattern, found from the rule itself (a clipped sample has
+    |mu + A x| > L with the published sign; one on scale |mu + A x| <= L) by bisection per sample, then checked
+    inside and just outside; (1, 1) (empty) when none."""
+    lo, hi = 0.0, math.inf
+    for xc, sgn, xu, mu, L in cons:
+        if xc.size:
+            t = bisect_flip(lambda A, xc=xc, sgn=sgn, mu=mu, L=L: (np.abs(mu + A * xc) > L)
+                            & (np.sign(mu + A * xc) == sgn), xc.size)
+            lo = max(lo, float(t.max()))
+        if xu.size:
+            t = bisect_flip(lambda A, xu=xu, mu=mu, L=L: np.abs(mu + A * xu) > L, xu.size)
+            hi = min(hi, float(t.min()))
+
+    def ok(A):
+        return all(np.all((np.abs(mu + A * xc) > L) & (np.sign(mu + A * xc) == sgn))
+                   and np.all(np.abs(mu + A * xu) <= L) for xc, sgn, xu, mu, L in cons)
+    if not lo < hi:
+        return 1.0, 1.0
+    mid = 0.5 * (lo + hi) if math.isfinite(hi) else 2.0 * lo + 1.0
+    assert ok(mid)
+    assert lo == 0.0 or not ok(lo * (1 - 1e-9))
+    assert math.isinf(hi) or not ok(hi * (1 + 1e-9))
+    return lo, hi
+
+
+def brute_clip(stores, rows, channels, merr, times, scale=1.0, shift_s=0):
+    """``brute_loglik`` with clipping: per station group, log sum_tau P(tau) int over the A that reproduce the group's
+    clipped and on-scale released samples (``feasible_interval``, from the rule) of p(A) prod_channels N(on-scale
+    released samples | the record before the switch, A, tau) dA; the noise's runs split at the clipped samples."""
+    _, _, R, Rp = stores
+    Rs = {"lh": R, "pw": Rp}
+    out = np.zeros((len(rows), len(times)))
+    by_sid = {}
+    for ch in channels:
+        by_sid.setdefault((ch.sid, ch.store), []).append(ch)
+    prep = {}
+    for ch in channels:
+        kn = ch.k_noise
+        yp = ch.y[kn:]
+        clipped = np.isfinite(yp) & (np.abs(yp) == ch.fs)
+        unc = np.isfinite(yp) & ~clipped
+        mean, cov = dense_conditional(ch.model, ch.y[:kn], unc)
+        rel = ch.release[kn:]
+        for j, t in enumerate(times):
+            idx = np.flatnonzero(unc & (rel <= t))
+            cl = np.flatnonzero(clipped & (rel <= t))
+            fac = None
+            if idx.size:
+                Lc = np.linalg.cholesky(cov[np.ix_(idx, idx)])
+                fac = (Lc, linalg.solve_triangular(Lc, yp[idx] - mean[idx], lower=True))
+            prep[id(ch), j] = (fac, idx, cl, np.sign(yp[cl]))
+    for i, (units, slip, on, rise) in enumerate(rows):
+        xs = {k: Y.row_synthetic(RR, units, slip, on, rise, k_range=(0, RR.hi + 200)) for k, RR in Rs.items()}
+        for j in range(len(times)):
+            tot = 0.0
+            for (_, band), chs in by_sid.items():
+                me = merr[band] if isinstance(merr, dict) else merr
+                terms = []
+                for tau, lp in zip(*me.taus()):
+                    al = be = 0.0
+                    cons = []
+                    for ch in chs:
+                        fac, idx, cl, sgn = prep[id(ch), j]
+                        x = scale * xs[ch.store][ch.s, ch.c]
+                        q = round((tau + shift_s) / ch.dt)
+                        k = np.arange(ch.y.size - ch.k_noise) - (ch.k0 - ch.k_noise) - q
+                        ok = (k >= 0) & (k < x.size)
+                        sg = np.zeros(k.size)
+                        sg[ok] = x[k[ok]]
+                        if fac is not None:
+                            Lc, a = fac
+                            d = linalg.solve_triangular(Lc, sg[idx], lower=True)
+                            al += float(a @ d)
+                            be += float(d @ d)
+                        cons.append((sg[cl], sgn, sg[idx], float(ch.model["mean"]), ch.fs - ch.fs / 16.0))
+                    lo, hi = feasible_interval(cons)
+                    terms.append(lp + amp_interval_law(me, al, be, lo, hi))
+                tot += float(np.logaddexp.reduce(terms))
+            out[i, j] = tot
+    return out
+
+
+def clip_times(channels):
+    """The checking times: before any signal, just after each clipping channel's first clipped sample is released
+    (where A is still loosely known, so the interval cuts its law), and later."""
+    t = [0.0, 150.0, 300.0, 470.0]
+    for ch in channels:
+        yp = ch.y[ch.k_noise:]
+        cl = np.flatnonzero(np.isfinite(yp) & (np.abs(yp) == ch.fs))
+        if cl.size:
+            t += [float(ch.release[ch.k_noise + cl[0]]) + 0.1, float(ch.release[ch.k_noise + cl[0]]) + 2.5]
+    return np.unique(np.round(t, 6))
+
+
+def clip_counts(channels):
+    out = {}
+    for ch in channels:
+        yp = ch.y[ch.k_noise:]
+        out[ch.sid, ch.store, ch.comp] = (int(np.sum(yp == ch.fs)), int(np.sum(yp == -ch.fs)))
+    return out
+
+
+CLIP_MERR = [LK.ModelError(0.3, 1.5, 3), {"lh": MIX, "pw": LK.ModelError(0.1, 1.0, 2)}]
+
+
+@pytest.mark.parametrize("merr", CLIP_MERR)
+def test_clipped_records_equal_dense_brute_force(stores, merr):
+    """Option B (b2): the oracle's interval (the extremes of the thresholds over the clipped and the on-scale
+    samples, every channel of the group with a full scale counting) and its closed-form integral, against the
+    dense brute force that finds the feasible A from the clip rule itself and integrates numerically. The episode
+    clips several samples of both signs in one record (XX.A Z, XX.C Z), clips in one band only (XX.B: P, not W),
+    and has channels that never clip but would for larger amplitudes (XX.A N, XX.B Z, XX.C P), whose on-scale
+    samples bound A from above: a group with no clipped sample has a finite upper bound, and where it cuts A's law
+    (XX.C P, on scale by 0.05%) the oracle differs when that full scale is dropped."""
+    import dataclasses
+
+    st = tapered_stores(stores)
+    _, _, R, Rp = st
+    cat, timing, rows, channels, merr, _, _ = make_episode_clip(st, merr)
+    n = clip_counts(channels)
+    assert n["XX.A", "lh", "Z"][0] >= 2 and n["XX.A", "lh", "Z"][1] >= 2 and sum(n["XX.C", "lh", "Z"]) >= 3
+    assert sum(n["XX.B", "pw", "Z"]) > 0 and sum(n["XX.B", "lh", "Z"]) == 0
+    assert sum(n["XX.A", "lh", "N"]) == 0 and sum(n["XX.C", "pw", "Z"]) == 0
+    times = clip_times(channels)
+    term = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr, event=None)
+    got = term.loglik(np.arange(len(rows)), times)
+    want = brute_clip(st, rows, channels, merr, times)
+    assert np.isfinite(want[2]).all() and np.isfinite(got[2]).all()                 # the truth is always possible
+    assert np.isneginf(want).any() and np.isfinite(want[[0, 1, 3, 4, 5]]).any()
+    np.testing.assert_array_equal(np.isneginf(got), np.isneginf(want))
+    fin = np.isfinite(want)
+    np.testing.assert_allclose((got - got[2])[fin], (want - want[2])[fin], atol=2e-6, rtol=1e-10)
+    iv = term.clip_intervals(np.array([2]), times)
+    for grp in (("XX.B", "lh"), ("XX.C", "pw")):              # groups that never clipped still bound A
+        assert not any(sum(v) for k, v in n.items() if k[:2] == grp)
+        assert np.isfinite(iv[grp][2][0, :, -1]).all() and (iv[grp][1] == 0.0).all()
+    i = next(i for i, ch in enumerate(channels) if (ch.sid, ch.store) == ("XX.C", "pw"))
+    alt = list(channels)
+    alt[i] = dataclasses.replace(channels[i], fs=None)
+    g2 = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, alt, merr, event=None).loglik(np.arange(len(rows)), times)
+    assert np.abs(g2[2] - got[2]).max() > 1e-3
+
+
+EV_CLIP = LK.EventError(log_a=(-0.2, 0.25), sigma_log_a=0.2, taus_s=(-1, 2), sigma_tau_s=2.0)
+
+
+def test_clipped_records_with_the_event_error_equal_dense_brute_force(stores):
+    """The same with the shared event amplitude and shift: A's interval at grid amplitude exp(a) is the one at 1
+    times exp(-a), across every channel of the group; the 3-component mixture in the W band."""
+    st = tapered_stores(stores)
+    _, _, R, Rp = st
+    merr = {"lh": MIX, "pw": LK.ModelError(0.1, 1.0, 2)}
+    cat, timing, rows, channels, merr, _, _ = make_episode_clip(st, merr, event=EV_CLIP, seed=53)
+    assert sum(n[0] > 0 and n[1] > 0 for n in clip_counts(channels).values()) >= 2
+    times = clip_times(channels)[::2]
+    term = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr, event=EV_CLIP)
+    got, got_g = term.loglik(np.arange(len(rows)), times, grid=True)
+    a, la, t, lt = EV_CLIP.grids()
+    want_g = np.stack([np.stack([brute_clip(st, rows, channels, merr, times, math.exp(x), int(y)) for y in t], axis=-1)
+                       for x in a], axis=-2)
+    want = np.logaddexp.reduce((want_g + la[:, None] + lt[None, :]).reshape(*want_g.shape[:2], -1), axis=-1)
+    assert np.isfinite(want[2]).all()
+    np.testing.assert_array_equal(np.isneginf(got_g), np.isneginf(want_g))
+    fin = np.isfinite(want_g)
+    np.testing.assert_allclose(got_g[fin], want_g[fin], atol=2e-6, rtol=1e-10)
+    fin = np.isfinite(want)
+    np.testing.assert_allclose(got[fin], want[fin], atol=2e-6, rtol=1e-10)
+
+
+def test_the_truth_is_always_inside_the_clip_interval(stores):
+    """Over many episodes (rows, amplitudes, shifts, event errors, full scales and offsets drawn), the oracle's
+    interval at the true shift holds the true A to the bit at every time, lo exp(-a) < A <= hi exp(-a), and the
+    truth is never 'bad' (the generator's and the oracle's thresholds are the same numbers)."""
+    st = tapered_stores(stores)
+    _, _, R, Rp = st
+    merr = {"lh": LK.ModelError(0.3, 1.5, 3), "pw": LK.ModelError(0.2, 1.0, 2)}
+    ev = LK.EventError(log_a=(-0.3, -0.05, 0.0, 0.15, 0.4), sigma_log_a=0.2, taus_s=(-2, 0, 1, 3), sigma_tau_s=2.0)
+    rng = np.random.default_rng(57)
+    n_clip = n_cut = 0
+    for it in range(200):
+        truth = int(rng.integers(0, 6))
+        plan = {k: (str(rng.choice(["clips", "could"])), float(rng.uniform(-0.4, 0.4))) for k in CLIP_PLAN}
+        evi = ev if it % 2 else None
+        cat, timing, _rows, channels, merr_, draws, (ea, et) = make_episode_clip(
+            st, merr, event=evi, seed=1000 + it, truth=truth, q_clip=float(rng.uniform(0.8, 0.995)), plan=plan,
+            quiet=400.0)
+        n_clip += sum(sum(v) for v in clip_counts(channels).values())
+        term = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr_, event=evi)
+        times = clip_times(channels)
+        iv = term.clip_intervals(np.array([truth]), times)
+        assert sorted(iv) == sorted({(c.sid, c.store) for c in channels})
+        E = math.exp(-float(ea))
+        for (sid, key), (shifts, lo, hi, bad) in iv.items():
+            A, tau = draws[sid, key]
+            dt = {"lh": R, "pw": Rp}[key].dt
+            j = int(np.flatnonzero(shifts == round((tau + et) / dt))[0])
+            assert not bad[0, j].any()
+            assert np.all(lo[0, j] * E < A) and np.all(hi[0, j] * E >= A), (it, sid, key)
+            n_cut += int(np.sum((lo[0, j] > 0) | np.isfinite(hi[0, j])))
+    assert n_clip > 1000 and n_cut > 500

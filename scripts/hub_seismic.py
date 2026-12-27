@@ -4,10 +4,11 @@ checks, the terms per network, the size estimate and the display block. Nothing 
     .venv/bin/python scripts/hub_seismic.py sizes [--episodes 10000] [--measured <season dir>]
     .venv/bin/python scripts/hub_seismic.py check <event folder>/seismic
 
-**Format** (``tsunamisim-seismic/2``; docs/hub.md, "Seismograms"). Three files under ``root/events/<id>/seismic/``:
+**Format** (``tsunamisim-seismic/3``; docs/hub.md, "Seismograms"). Three files under ``root/events/<id>/seismic/``:
 
 - ``stations.json``: ``format``, ``noise_day``, ``bands`` (sampling interval per band), ``networks`` and one entry per
-  station (position, latency, and per band its channel, units, sensitivity and response). ``stand_in: true`` marks made-up
+  station (position, latency, and per band its channel, units, sensitivity, response and ``full_scale_counts``, the
+  digitizer's range: a sample at +-full scale is clipped). ``stand_in: true`` marks made-up
   data: a release build refuses it.
 - ``w.npz`` (1 sample/s) and ``p.npz`` (5 samples/s), deflated (``numpy.savez_compressed``): ``ids``
   (network.station.channel), ``t0`` (epoch seconds of each trace's first sample), ``ptr`` (trace k is samples ptr[k]
@@ -16,8 +17,10 @@ checks, the terms per network, the size estimate and the display block. Nothing 
   2**32 and restarting at the trace's first sample, whichever has the smallest sum of absolute residuals (FLAC's
   fixed predictors). A gap is the value ``GAP``. About 135 GB for five seasons of 2,000 episodes.
 
-Format 1 (``tsunamisim-seismic/1``, the pilot builds; never published) had no ``order``: ``z`` was the first
-differences of all the traces' samples in one run. The readers take both; ``write_event`` writes format 2.
+Format 2 (``tsunamisim-seismic/2``, world 5 pilots; never published) had no ``full_scale_counts`` and never
+clipped. Format 1 (``tsunamisim-seismic/1``, the first pilot builds; never published) also had no ``order``: ``z`` was
+the first differences of all the traces' samples in one run. The readers take all three; ``write_event`` writes
+format 3.
 
 Every key is on an allow-list: a file with any other key stops the build, so a private draw, seed or catalogue row
 cannot be published by accident."""
@@ -33,16 +36,19 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-FORMAT = "tsunamisim-seismic/2"                   # 2: per-trace fixed predictor, ``order``; 1: one first difference
+FORMAT = "tsunamisim-seismic/3"                   # 3: full_scale_counts per band (clipping); 2: per-trace fixed
+FORMAT_2 = "tsunamisim-seismic/2"                 # predictor, ``order``; 1: one first difference
 FORMAT_1 = "tsunamisim-seismic/1"
-NPZ_KEYS_OF = {FORMAT_1: frozenset({"ids", "t0", "ptr", "z"}), FORMAT: frozenset({"ids", "t0", "ptr", "order", "z"})}
+_K2 = frozenset({"ids", "t0", "ptr", "order", "z"})
+NPZ_KEYS_OF = {FORMAT_1: frozenset({"ids", "t0", "ptr", "z"}), FORMAT_2: _K2, FORMAT: _K2}
 ORDERS = (1, 2, 3, 4)                              # the fixed predictors' orders
 FILES = ("stations.json", "w.npz", "p.npz")
 BANDS = {"w": 1.0, "p": 0.2}                       # sampling interval, s
 GAP = np.int32(-2_147_483_648)
 TOP_KEYS = {"format", "noise_day", "bands", "networks", "stations", "stand_in", "note"}
 STATION_KEYS = {"id", "lat", "lon", "elevation_m", "latency_s", "bands"}
-BAND_KEYS = {"channel", "units", "sensitivity", "lowpass_hz", "response"}
+BAND_KEYS_2 = {"channel", "units", "sensitivity", "lowpass_hz", "response"}
+BAND_KEYS = BAND_KEYS_2 | {"full_scale_counts"}
 NPZ_KEYS = NPZ_KEYS_OF[FORMAT]
 NETWORKS = ROOT / "hub" / "v3" / "networks.json"
 TOOLS = ("predicted_arrivals", "pick_p", "mwp", "wphase")          # the seismic tools' names (seismic_tools.md, 10)
@@ -152,12 +158,18 @@ def read_stations(d: Path) -> dict:
 
     only(m, TOP_KEYS, "stations.json")
     if m.get("format") not in NPZ_KEYS_OF:
-        raise SystemExit(f"stations.json: format {m.get('format')!r}, not {FORMAT} (or {FORMAT_1})")
+        raise SystemExit(f"stations.json: format {m.get('format')!r}, not {FORMAT} (or {FORMAT_2}, {FORMAT_1})")
+    keys = BAND_KEYS if m["format"] == FORMAT else BAND_KEYS_2
     for s in m["stations"]:
         only(s, STATION_KEYS, f"stations.json {s.get('id')}")
         only(s["bands"], set(BANDS), f"stations.json {s['id']} bands")
         for b in s["bands"].values():
-            only(b, BAND_KEYS, f"stations.json {s['id']} band")
+            only(b, keys, f"stations.json {s['id']} band")
+            if m["format"] == FORMAT:
+                fs = b.get("full_scale_counts")
+                if not (isinstance(fs, int) and 0 < fs < -int(GAP)):
+                    raise SystemExit(f"stations.json {s['id']} band: full_scale_counts {fs!r} is not a count in "
+                                     f"(0, 2**31)")
     nets = sorted({s["id"].split(".")[0] for s in m["stations"]})
     if sorted(m["networks"]) != nets:
         raise SystemExit(f"stations.json: networks {m['networks']} differ from the stations' {nets}")
@@ -169,12 +181,11 @@ def read_band(d: Path, band: str, fmt: str | None = None) -> dict[str, tuple[flo
     format's (``fmt``, stations.json's, when given)."""
     with np.load(d / f"{band}.npz", allow_pickle=False) as f:
         keys = set(f.files)
-        got = next((k for k, v in NPZ_KEYS_OF.items() if v == keys), None)
-        if got is None or (fmt is not None and got != fmt):
-            want = NPZ_KEYS_OF.get(fmt, NPZ_KEYS)
-            raise SystemExit(f"{band}.npz: arrays {sorted(keys)}, the format has {sorted(want)}")
+        want = NPZ_KEYS_OF.get(fmt) if fmt is not None else None
+        if (keys != want) if want is not None else keys not in NPZ_KEYS_OF.values():
+            raise SystemExit(f"{band}.npz: arrays {sorted(keys)}, the format has {sorted(want or NPZ_KEYS)}")
         ids, t0, ptr, z = [str(i) for i in f["ids"]], f["t0"], np.asarray(f["ptr"], np.int64), f["z"]
-        order = f["order"] if got == FORMAT else None
+        order = f["order"] if "order" in keys else None
     if (len(ptr) != len(ids) + 1 or len(t0) != len(ids) or ptr[0] != 0 or 4 * ptr[-1] != z.size
             or np.any(np.diff(ptr) < 0) or (order is not None and len(order) != len(ids))):
         raise SystemExit(f"{band}.npz: the trace pointers do not fit the samples")
@@ -192,7 +203,8 @@ def read_band(d: Path, band: str, fmt: str | None = None) -> dict[str, tuple[flo
 
 
 def check_event(d: Path) -> dict:
-    """The format's checks on one event: allow-listed keys, every channel belongs to a listed station."""
+    """The format's checks on one event: allow-listed keys, every channel belongs to a listed station, and (format 3)
+    no sample past its channel's full scale."""
     names = sorted(p.name for p in d.iterdir())
     if names != sorted(FILES):
         raise SystemExit(f"{d.name}: files {names}, the format has {sorted(FILES)}")
@@ -204,6 +216,13 @@ def check_event(d: Path) -> dict:
         if set(tr) != want:
             raise SystemExit(f"{b}.npz: channels differ from stations.json: {sorted(set(tr) ^ want)[:5]}")
         n[b] = {"traces": len(tr), "samples": int(sum(v.size for _t, v in tr.values()))}
+        if m["format"] == FORMAT:
+            fs = {f"{s['id']}.{s['bands'][b]['channel']}": s["bands"][b]["full_scale_counts"]
+                  for s in m["stations"] if b in s["bands"]}
+            over = [i for i, (_t, v) in tr.items() if np.nanmax(np.abs(v), initial=0.0) > fs[i]]
+            if over:
+                raise SystemExit(f"{b}.npz: samples past full scale in {over[:5]}")
+            n[b]["clipped"] = int(sum(np.count_nonzero(np.abs(v) == fs[i]) for i, (_t, v) in tr.items()))
     return {"stations": len(m["stations"]), "stand_in": bool(m.get("stand_in")), **n}
 
 

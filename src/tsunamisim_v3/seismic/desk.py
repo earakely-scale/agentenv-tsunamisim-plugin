@@ -1,6 +1,6 @@
 """The seismic desk as a session serves it: an episode's published records (``seismic/`` in its event folder,
-format ``tsunamisim-seismic/2``, or the pilot builds' format 1), each sample released at the time its station's stream delivers it, and the four
-analysis tools run on what is released at the desk's current time.
+format ``tsunamisim-seismic/3``, or the earlier builds' formats 2 and 1), each sample released at the time its
+station's stream delivers it, and the four analysis tools run on what is released at the desk's current time.
 
 What the session needs besides the event folder is the release schedule (``world.release_of``: per station and band
 the packet span, the delay and the packet phase; it is measured from the origin, so it is never published) and a
@@ -18,6 +18,10 @@ Rules (each has a test in tests/test_v3_seis_desk.py):
   session's n-th run, under the session's private key; every other tool takes the fixed time in ``COSTS_S``.
 - **Station list.** Every station of the desk's fixed set is listed in the file's order whatever the source; a band
   with no record is listed as having no data.
+- **Full scale** (v3-desk-4). In format 3 every band names its digitizer's full scale (``full_scale_counts``); a
+  folder without it is refused. The station list and the seismograms show it, and ``mwp`` and ``wphase`` receive
+  each channel's full scale, so they leave out clipped channels (``tools.clip``: |counts| at 0.98 of full scale or
+  more) and list them under ``not_used``. Formats 1 and 2 have no full scale and no clip check.
 
 - **The shown clock** (``shift_s``; v3-desk-2). Every time the desk shows or reads is on the shown clock: the
   files' (internal) times plus the episode's origin offset (``tsunamisim_v2.present.origin_offset_s``, whole seconds,
@@ -53,9 +57,10 @@ from .tools import mwp as MWP
 from .tools import picker as PK
 from .tools import wphase as WP
 
-DESK_VERSION = "v3-desk-2"                   # 2: the shown clock (shift_s) and the crop; 1: first
-FORMAT = "tsunamisim-seismic/2"              # scripts/hub_seismic.py: 2 per-trace fixed predictors; 1 pilot builds
-FORMATS = (FORMAT, "tsunamisim-seismic/1")
+DESK_VERSION = "v3-desk-4"                   # 4: the full scale passed to mwp and wphase (clip checks); 3: full scale
+#                                              shown; 2: the shown clock (shift_s), the crop
+FORMAT = "tsunamisim-seismic/3"              # scripts/hub_seismic.py: 3 full_scale_counts; 2 per-trace fixed
+FORMATS = (FORMAT, "tsunamisim-seismic/2", "tsunamisim-seismic/1")  # predictors; 1 pilot builds
 ORDERS = (1, 2, 3, 4)
 BANDS = {"w": 1.0, "p": 0.2}                 # sampling interval (s) per band
 GAP = np.int32(-2_147_483_648)
@@ -226,7 +231,15 @@ class SeismicDesk:
             raise ValueError("shift_s must be whole seconds in [0, 600)")
         self.shift_s = int(shift_s)
         self.origin = float(origin)
+        self.format = meta["format"]
         self.stations = list(meta["stations"])
+        if self.format == FORMAT:
+            for s in self.stations:
+                for band, e in s["bands"].items():
+                    fs = e.get("full_scale_counts")
+                    if isinstance(fs, bool) or not isinstance(fs, int) or fs <= 0:
+                        raise ValueError(f"stations.json: {s['id']} {band}: format 3 needs an integer "
+                                         "full_scale_counts")
         self.coords = {s["id"]: (float(s["lat"]), float(s["lon"])) for s in self.stations}
         self.traces: dict[tuple[str, str], Trace] = {}
         for band, dt in BANDS.items():
@@ -267,6 +280,13 @@ class SeismicDesk:
         n = tr.n_released(now)
         return tr.x[:n], n
 
+    def full_scale(self, tr: Trace) -> float | None:
+        """The channel's full scale in counts (format 3, always there: checked when the folder is read); None for
+        the earlier formats, which have none."""
+        if self.format != FORMAT:
+            return None
+        return float(tr.entry["full_scale_counts"])
+
     # ------------------------------------------------------------ the tools
 
     def call(self, name: str, now: float, args: dict) -> tuple[dict, float]:
@@ -303,6 +323,8 @@ class SeismicDesk:
                                "last_sample_utc": iso_ms(tr.times(n)[-1]) if n else None}
                 if "lowpass_hz" in e:
                     bands[band]["use_below_hz"] = e["lowpass_hz"]
+                if "full_scale_counts" in e:
+                    bands[band]["full_scale_counts"] = e["full_scale_counts"]
             rows.append({"station": s["id"], "lat": s["lat"], "lon": s["lon"], "latency_s": s.get("latency_s"),
                          "bands": bands})
         return {"now_utc": iso_ms(now), "stations": rows}
@@ -319,6 +341,8 @@ class SeismicDesk:
         x, t = x[keep], t[keep]
         out = {"now_utc": iso_ms(now), "station": tr.sid, "channel": tr.entry["channel"], "band": band,
                "units": "counts", "sensitivity": tr.entry["sensitivity"], "sample_interval_s": tr.dt}
+        if "full_scale_counts" in tr.entry:
+            out["full_scale_counts"] = tr.entry["full_scale_counts"]
         if x.size == 0:
             return {**out, "samples": [], "note": "no samples received in this window"}
         out["start_utc"] = iso_ms(t[0])
@@ -369,7 +393,7 @@ class SeismicDesk:
         picks = args.get("picks")
         if not isinstance(picks, dict) or not picks:
             raise ValueError("picks must map station ids to P onset times (UTC)")
-        rows, ok = [], []
+        rows, ok, names = [], [], []
         for sid in sorted(picks):
             tr = self._trace(sid, "p")
             tp = _epoch(picks[sid], f"picks[{sid}]")
@@ -386,15 +410,19 @@ class SeismicDesk:
             if str(tr.entry.get("units", "m/s")).lower() != "m/s":
                 st = MWP.StationMwp(False, "the channel does not record velocity", None, None, None, None, None)
             else:
-                st = MWP.station_mwp(x / sens, tr.t0, tr.dt, tp, ts, dist)
+                fs = self.full_scale(tr)
+                st = MWP.station_mwp(x / sens, tr.t0, tr.dt, tp, ts, dist,
+                                     full_scale=None if fs is None else fs / sens)
             ok.append(st)
+            names.append(f"{sid} {tr.entry['channel']}")
             rows.append({"station": sid, "distance_deg": _r(dist), "ok": st.ok, "reason": st.reason or None,
                          "mwp": _r(st.mwp, 2), "snr": _r(st.snr, 2),
                          "window_utc": [iso_ms(st.window[0]), iso_ms(st.window[1])] if st.window else None})
-        net = MWP.network_mwp(ok)
+        net = MWP.network_mwp(ok, channels=names)
         return {"now_utc": iso_ms(now), "stations": rows,
                 "network": {"n": net["n"], "mwp": _r(net["mwp"], 2), "mwp_mean": _r(net["mwp_mean"], 2),
-                            "sd": _r(net["sd"], 2)}}
+                            "sd": _r(net["sd"], 2)},
+                "not_used": net["not_used"]}
 
     def wphase(self, now: float, args: dict) -> dict:
         la, lo, de = _hypocentre(args, "wphase")
@@ -418,7 +446,8 @@ class SeismicDesk:
                                   lat=float(st["lat"]), lon=float(st["lon"]),
                                   elevation=float(st.get("elevation_m") or 0.0), t0=tr.t0, dt=tr.dt, data=x,
                                   response=wp_response(tr.entry),
-                                  dip=-90.0 if float(tr.entry["response"].get("polarity", 1.0)) > 0 else 90.0))
+                                  dip=-90.0 if float(tr.entry["response"].get("polarity", 1.0)) > 0 else 90.0,
+                                  full_scale=self.full_scale(tr)))
         if not recs:
             raise ValueError("no W-band data received from these stations")
         hyp = {"latitude": la, "longitude": lo, "depth": de, "time": t_origin}

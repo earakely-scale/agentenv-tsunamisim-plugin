@@ -53,10 +53,13 @@ from . import realnoise as RN
 from . import store as S
 from . import synth as Y
 
-WORLD_VERSION = "v3seis-world-5"       # 5: quiet channels left out (option B, noise.quiet_reason); 4: the P responses
+WORLD_VERSION = "v3seis-world-6"       # 6: real full scales, clipped records, loud channels left out, noise drawn one
+                                       # normal per sample (option B, b2); 5: quiet channels left out (option B,
+                                       # noise.quiet_reason); 4: the P responses
                                        # past the store's end padded, not shifted (pz3); 3: the hidden switch, the P
                                        # band continuous (2a B, 2b A)
-FORMAT = "tsunamisim-seismic/2"            # scripts/hub_seismic.py (2: per-trace fixed predictors)
+FORMAT = "tsunamisim-seismic/3"            # scripts/hub_seismic.py (3: full_scale_counts per band; 2: per-trace
+                                           # fixed predictors)
 BAND_OF = {"lh": "w", "pw": "p"}           # store key -> band in the files
 KEY_OF = {v: k for k, v in BAND_OF.items()}
 BAND_DT = {"w": 1.0, "p": 0.2}
@@ -235,8 +238,8 @@ def sha256_file(path) -> str:
     return h.hexdigest()
 
 
-INPUT_KEYS = ("wstore", "ptimes", "pstore", "stations", "latency", "realdays", "cache", "timing")
-HASHED = ("ptimes", "stations", "latency", "timing")         # small files: hashed into the season's inputs
+INPUT_KEYS = ("wstore", "ptimes", "pstore", "stations", "latency", "realdays", "cache", "timing", "fullscale")
+HASHED = ("ptimes", "stations", "latency", "timing", "fullscale")   # small files: hashed into the season's inputs
 
 
 @dataclass
@@ -254,9 +257,23 @@ class Setup:
     timing: Y.RowTiming | None
     inputs: dict
     meta: dict = field(default_factory=dict)
+    fullscale: dict = field(default_factory=dict)  # day -> station -> band -> [full scale counts, assumed, loc, cha]
+
+    def fs_of(self, day: str, sid: str, band: str) -> tuple[float, bool]:
+        """(full scale in counts, assumed) of the station's channel in the band that day (``read_fullscale``)."""
+        try:
+            e = self.fullscale[day][sid][band]
+        except KeyError:
+            raise SystemExit(f"seismic: no full scale for {sid} {band} on {day} (the fullscale input)") from None
+        ch = self.rd.channel(day, sid, band)
+        if ch is None or [e[2], e[3]] != [ch[0], ch[1]]:
+            raise SystemExit(f"seismic: the full scale of {sid} {band} on {day} is another channel's")
+        return float(e[0]), bool(e[1])
 
     def describe(self) -> dict:
         return {"version": WORLD_VERSION, "config": config.describe(), "stations": len(self.stations),
+                "fullscale_assumed": sum(bool(b[1]) for d in self.fullscale.values() for st in d.values()
+                                         for b in st.values()),
                 "modelled": len(self.modelled), "realdays_index_sha256": self.rd.index_sha256,
                 "instrument": I.INSTRUMENT_VERSION, "noise": N.NOISE_VERSION, "synth": Y.SYNTH_VERSION}
 
@@ -298,7 +315,27 @@ def load_setup(inp: dict, zone: str, basis, workers: int = 1, build: bool = Fals
     lat = json.loads(Path(inp["latency"]).read_text())["networks"]
     tm = read_timing(inp["timing"]) if timing and inp.get("timing") else None
     return Setup(zone=zone, stations=stations, modelled=mod, Rs=Rs, F=F, rd=rd, latency=lat,
-                 merr=config.model_error(), event=config.EVENT_ERROR, timing=tm, inputs=dict(inp))
+                 merr=config.model_error(), event=config.EVENT_ERROR, timing=tm, inputs=dict(inp),
+                 fullscale=read_fullscale(inp["fullscale"]))
+
+
+FULLSCALE_FORMAT = "v3seis-fullscale-1"
+
+
+def read_fullscale(path) -> dict:
+    """The full scales of the real days' channels (scripts/v3_seis_fullscale.py, from the tools stream's full-scale
+    table: the digitizer's range in counts, 2^23, 2^25 or a Centaur's 8,000,000; ``assumed`` where the digitizer is
+    not identified or the channel has no row, and then 2^23): {day: {station: {band: [counts, assumed, loc, cha,
+    status]}}}."""
+    d = json.loads(Path(path).read_text())
+    if d.get("format") != FULLSCALE_FORMAT:
+        raise SystemExit(f"{path}: not a {FULLSCALE_FORMAT} file")
+    for day in d["days"].values():
+        for st in day.values():
+            for e in st.values():
+                if not (float(e[0]) == round(float(e[0])) and 0 < float(e[0]) < INT_MAX):
+                    raise SystemExit(f"{path}: a full scale that is not a whole count inside int32: {e[0]}")
+    return d["days"]
 
 
 # ============================================================================ the catalogue's rupture timing
@@ -384,6 +421,9 @@ class Drawn:
     tau_s: float = 0.0
     shape: list = field(default_factory=list)
     k_switch: int = 0               # index in y of the switch (the first sample the noise model draws)
+    fs: float = 0.0                 # full scale (counts) and whether it is assumed; clipped samples after the switch
+    fs_assumed: bool = False
+    n_clip: int = 0
 
     @property
     def dt(self) -> float:
@@ -421,6 +461,12 @@ def quiet_of(model: dict, pre: np.ndarray, rel_pre: np.ndarray, k_sw: int, dt: f
     return N.quiet_reason(model, pre, rel_pre, k_sw, dt, config.QUIET_SD_COUNTS)
 
 
+def loud_of(model: dict, pre: np.ndarray, rel_pre: np.ndarray, k_sw: int, dt: float, fs: float) -> str | None:
+    """World 6's rule against noise near full scale (``noise.loud_reason`` with the clip margin and
+    ``config.LOUD_SD``): the record before the switch, the model fitted on it and the published full scale only."""
+    return N.loud_reason(model, pre, rel_pre, k_sw, dt, fs, LK.clip_margin(fs), config.LOUD_SD)
+
+
 def draw_channels(setup: Setup, Rs_ep: dict, sidx: dict, units, slip, onsets, rise: float, day: str, u: int,
                   sw: int, rng: np.random.Generator, ev: tuple[float, int]) -> tuple[list[Drawn], list[str]]:
     """The modelled stations' channels of one episode (the bench's ``episode_real`` with the switch and the
@@ -429,7 +475,10 @@ def draw_channels(setup: Setup, Rs_ep: dict, sidx: dict, units, slip, onsets, ri
     (``sw`` s before the origin) as released by the origin, its continuation from the switch over the real record's
     own gaps, plus exp(a) A x[k - tau - tau_e] from the origin. A channel whose released samples before the switch
     are too few for a model is left out; a quiet one (``quiet_of``) is drawn and then left out. Returns (channels,
-    ids left out, quiet channels [{id, reason, sd}])."""
+    ids left out, quiet channels [{id, reason, sd}], loud channels [{id, reason, sd}]). World 6: the channel's real
+    full scale (``Setup.fs_of``), the clip rule (``lik.record_clipped``), and a quiet or loud channel's noise draws
+    made but nothing recorded (one standard normal per sample, as a kept channel's), so the other channels' records
+    are those they would be without the rules."""
     ea, et = ev
     T_end = end_s(setup)
     # the W band's records end inside its responses; the P band's run past them, where its synthetic is computed to
@@ -437,7 +486,7 @@ def draw_channels(setup: Setup, Rs_ep: dict, sidx: dict, units, slip, onsets, ri
     xs = {k: Y.row_synthetic(R, units, slip, onsets, rise,
                              k_range=(0, synth_end(R, onsets, rise)) if k == "pw" else None)
           for k, R in Rs_ep.items()}
-    out, dropped, quiet = [], [], []
+    out, dropped, quiet, loud = [], [], [], []
     for key, R in Rs_ep.items():
         band, me, dt = BAND_OF[key], setup.merr[key], R.dt
         arr = setup.rd.array(day, band)
@@ -461,23 +510,30 @@ def draw_channels(setup: Setup, Rs_ep: dict, sidx: dict, units, slip, onsets, ri
                 dropped.append(f"{st.sid}.{band}")
                 continue
             present = np.isfinite(y_all[k_sw:])
-            y = LK.record(xs[key][j, 0], A * np.exp(ea), round((tau + et) / dt), model, pre, present, rng,
-                          [(g, round(lag / dt)) for g, lag in shape], k_shift=npre - k_sw, zero_after=key == "pw")
-            why = quiet_of(model, pre, rel[:k_sw], k_sw, dt)
-            if why is not None:
-                quiet.append({"id": f"{st.sid}.{band}", "reason": why, "sd": float(model["sigma"])})
+            if shape:
+                raise SystemExit("world 6: the shape term and clipped records are not built together")
+            fs, fs_ass = setup.fs_of(day, st.sid, band)
+            why_q = quiet_of(model, pre, rel[:k_sw], k_sw, dt)
+            why_l = None if why_q is not None else loud_of(model, pre, rel[:k_sw], k_sw, dt, fs)
+            if why_q is not None or why_l is not None:
+                rng.standard_normal(present.size)          # the draws a kept channel's noise makes (keyed)
+                (quiet if why_q is not None else loud).append(
+                    {"id": f"{st.sid}.{band}", "reason": why_q or why_l, "sd": float(model["sigma"])})
                 continue
+            y, C = LK.record_clipped(xs[key][j, 0], A, ea, round((tau + et) / dt), model, pre, present, rng,
+                                     LK.Clip(fs, float(model["mean"])), k_shift=npre - k_sw, zero_after=key == "pw")
             out.append(Drawn(sid=st.sid, key=key, s=j, first=-npre, y=y, lat=lat, model=model, A=float(A),
-                             tau_s=float(tau), shape=[[float(g), float(lag)] for g, lag in shape], k_switch=k_sw))
-    return out, dropped, quiet
+                             tau_s=float(tau), shape=[], k_switch=k_sw, fs=fs, fs_assumed=fs_ass,
+                             n_clip=int(C.sum())))
+    return out, dropped, quiet, loud
 
 
 def draw_far(setup: Setup, day: str, u: int, sw: int, rng: np.random.Generator,
              ends: dict) -> tuple[list[Drawn], list[str], list[dict]]:
     """The stations the stores do not model for the zone: the same kind of record (the same switch), noise only, on
-    their own stream, quiet ones drawn and left out as in ``draw_channels``. ``ends``: per band the record's samples
-    after the origin (the modelled stations')."""
-    out, dropped, quiet = [], [], []
+    their own stream, quiet and loud ones drawn and left out as in ``draw_channels``. ``ends``: per band the record's
+    samples after the origin (the modelled stations')."""
+    out, dropped, quiet, loud = [], [], [], []
     mod = set(setup.modelled)
     for key in ("lh", "pw"):
         band = BAND_OF[key]
@@ -503,13 +559,19 @@ def draw_far(setup: Setup, day: str, u: int, sw: int, rng: np.random.Generator,
                 dropped.append(f"{st.sid}.{band}")
                 continue
             present = np.isfinite(y_all[k_sw:])
-            y = np.concatenate([pre, N.simulate(model, pre, present, rng)])
-            why = quiet_of(model, pre, rel[:k_sw], k_sw, dt)
-            if why is not None:
-                quiet.append({"id": f"{st.sid}.{band}", "reason": why, "sd": float(model["sigma"])})
+            fs, fs_ass = setup.fs_of(day, st.sid, band)
+            why_q = quiet_of(model, pre, rel[:k_sw], k_sw, dt)
+            why_l = None if why_q is not None else loud_of(model, pre, rel[:k_sw], k_sw, dt, fs)
+            if why_q is not None or why_l is not None:
+                rng.standard_normal(present.size)
+                (quiet if why_q is not None else loud).append(
+                    {"id": f"{st.sid}.{band}", "reason": why_q or why_l, "sd": float(model["sigma"])})
                 continue
-            out.append(Drawn(sid=st.sid, key=key, s=-1, first=-npre, y=y, lat=lat, model=model, k_switch=k_sw))
-    return out, dropped, quiet
+            y, _ = LK.record_clipped(np.zeros(1), 1.0, 0.0, 0, model, pre, present, rng, LK.Clip(fs, float(model["mean"])),
+                                     zero_after=True)
+            out.append(Drawn(sid=st.sid, key=key, s=-1, first=-npre, y=y, lat=lat, model=model, k_switch=k_sw, fs=fs,
+                             fs_assumed=fs_ass))
+    return out, dropped, quiet, loud
 
 
 def draw_episode(setup: Setup, units, slip, onsets, rise: float, day: str, rng: np.random.Generator,
@@ -523,11 +585,11 @@ def draw_episode(setup: Setup, units, slip, onsets, rise: float, day: str, rng: 
     sw = int(rng.integers(config.SWITCH_S[0], config.SWITCH_S[1] + 1))
     ev = setup.event.draw(erng) if setup.event is not None and setup.event.on else (0.0, 0)
     Rs_ep, sidx = day_responses(setup.Rs, setup.F, setup.rd, day)
-    chans, dropped, quiet = draw_channels(setup, Rs_ep, sidx, units, slip, onsets, rise, day, u, sw, rng, ev)
+    chans, dropped, quiet, loud = draw_channels(setup, Rs_ep, sidx, units, slip, onsets, rise, day, u, sw, rng, ev)
     ends = {k: round(end_s(setup) / BAND_DT[BAND_OF[k]]) for k in ("lh", "pw")}
-    far, dropped_far, quiet_far = draw_far(setup, day, u, sw, frng, ends)
+    far, dropped_far, quiet_far, loud_far = draw_far(setup, day, u, sw, frng, ends)
     return {"day": day, "u": u, "switch_s": sw, "event": ev, "channels": chans + far,
-            "dropped": dropped + dropped_far, "quiet": quiet + quiet_far}
+            "dropped": dropped + dropped_far, "quiet": quiet + quiet_far, "loud": loud + loud_far}
 
 
 # ============================================================================ files
@@ -546,12 +608,13 @@ def to_counts(y: np.ndarray) -> np.ndarray:
     return out
 
 
-def _band_entry(cha: str, resp: dict, band: str) -> dict:
-    """The published band entry of a channel: its code, units (the response's input), overall sensitivity and the
-    real channel's response as its StationXML states it (poles, zeros, transfer, the sensitivity's frequency and the
-    polarity), which the desk's W-phase inversion needs."""
+def _band_entry(cha: str, resp: dict, band: str, fs: float) -> dict:
+    """The published band entry of a channel: its code, units (the response's input), overall sensitivity, full scale
+    in counts (format 3: the digitizer's range; a sample at +-full scale is clipped) and the real channel's response as
+    its StationXML states it (poles, zeros, transfer, the sensitivity's frequency and the polarity), which the desk's
+    W-phase inversion needs."""
     e = {"channel": cha, "units": str(resp.get("input_units", "m/s")).lower(),
-         "sensitivity": float(resp["sensitivity"]),
+         "sensitivity": float(resp["sensitivity"]), "full_scale_counts": round(fs),
          "response": {"poles": [[float(a), float(b)] for a, b in resp["poles"]],
                       "zeros": [[float(a), float(b)] for a, b in resp["zeros"]],
                       "transfer": str(resp["transfer"]), "sensitivity_freq": float(resp["sensitivity_freq"]),
@@ -606,7 +669,7 @@ def write_files(edir: Path, origin: float, ep: dict, setup: Setup, write_event) 
             if c is None:
                 continue
             _loc, cha, rid = setup.rd.channel(day, st.sid, band)
-            bands[band] = _band_entry(cha, setup.rd.resp[rid], band)
+            bands[band] = _band_entry(cha, setup.rd.resp[rid], band, c.fs)
             i0, i1 = shown_window(origin, c.first, c.y.size, c.dt, ep["switch_s"])
             traces[band].append((f"{st.sid}.{cha}", float(origin) + (c.first + i0) * c.dt, to_counts(c.y[i0:i1])))
         entry = {"id": st.sid, "lat": st.lat, "lon": st.lon, "bands": bands}
@@ -629,8 +692,9 @@ def hidden_fields(ep: dict, eid: str, units, onsets, rise: float, timing_sha256:
             "event": {"log_a": ep["event"][0], "tau_s": ep["event"][1]},
             "release": release_of(ep),
             "channels": [{"id": c.sid, "band": BAND_OF[c.key], "modelled": c.s >= 0, "model": c.model, "A": c.A,
-                          "tau_s": c.tau_s, "shape": c.shape} for c in ep["channels"]],
-            "dropped": ep["dropped"], "quiet": ep.get("quiet", []),
+                          "tau_s": c.tau_s, "shape": c.shape, "fs": c.fs, "fs_assumed": c.fs_assumed,
+                          "n_clip": c.n_clip} for c in ep["channels"]],
+            "dropped": ep["dropped"], "quiet": ep.get("quiet", []), "loud": ep.get("loud", []),
             "rupture": {"units": [int(x) for x in units], "onset_s": [float(x) for x in onsets],
                         "rise_s": float(rise), "timing_sha256": timing_sha256}}
 
@@ -645,6 +709,8 @@ def read_channels(edir: Path, origin: float, fields: dict, setup: Setup, read_ba
     pos = {key: {st.sid: j for j, st in enumerate(R.stations)} for key, R in Rs_ep.items()}
     models = {(c["id"], c["band"]): c["model"] for c in fields["channels"] if c["modelled"]}
     release = fields["release"]
+    meta = json.loads((Path(edir) / "seismic" / "stations.json").read_text())
+    fsp = {(s["id"], b): e.get("full_scale_counts") for s in meta["stations"] for b, e in s["bands"].items()}
     out = []
     for band in ("w", "p"):
         key = KEY_OF[band]
@@ -668,9 +734,14 @@ def read_channels(edir: Path, origin: float, fields: dict, setup: Setup, read_ba
             why = quiet_of(models[(sid, band)], y[:k_sw], rel[:k_sw], k_sw, R.dt)
             if why is not None:
                 raise ValueError(f"{cid}: the records hold a channel the quiet rule leaves out ({why})")
+            fs = fsp.get((sid, band))
+            if fs is not None:
+                why = loud_of(models[(sid, band)], y[:k_sw], rel[:k_sw], k_sw, R.dt, float(fs))
+                if why is not None:
+                    raise ValueError(f"{cid}: the records hold a channel the loud rule leaves out ({why})")
             out.append(LK.Channel(sid=sid, comp="Z", store=key, s=pos[key][sid], c=0, t0=first * R.dt, dt=R.dt,
                                   y=y, release=rel, model=models[(sid, band)],
-                                  k_switch=k_sw))
+                                  k_switch=k_sw, fs=None if fs is None else float(fs)))
     return out, Rs_ep
 
 

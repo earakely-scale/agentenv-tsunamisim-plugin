@@ -93,12 +93,13 @@ def test_files_round_trip_exactly_in_both_formats(mods, tmp_path):
     assert DK.FORMAT == S.FORMAT and set(DK.FORMATS) == set(S.NPZ_KEYS_OF) and DK.ORDERS == S.ORDERS
     tr = _traces(np.random.default_rng(2), S)
     st = [{"id": f"IU.S{k:02d}", "lat": 0.0, "lon": float(k), "latency_s": 1.0,
-           "bands": {"w": {"channel": "LHZ"}, "p": {"channel": "BHZ"}}} for k in range(len(tr))]
+           "bands": {"w": {"channel": "LHZ", "full_scale_counts": 2**31 - 1},
+                     "p": {"channel": "BHZ", "full_scale_counts": 2**31 - 1}}} for k in range(len(tr))]
     traces = {"w": [(f"IU.S{k:02d}.LHZ", 1.7e9 + k, x) for k, x in enumerate(tr)],
               "p": [(f"IU.S{k:02d}.BHZ", 1.7e9 - k, x[::-1].copy()) for k, x in enumerate(tr)]}
     d = tmp_path / "seismic"
     S.write_event(d, {"noise_day": None, "networks": ["IU"], "stations": st}, traces)
-    assert json.loads((d / "stations.json").read_text())["format"] == S.FORMAT == "tsunamisim-seismic/2"
+    assert json.loads((d / "stations.json").read_text())["format"] == S.FORMAT == "tsunamisim-seismic/3"
     assert S.check_event(d)["w"]["traces"] == len(tr)
 
     def same(back):
@@ -115,8 +116,25 @@ def test_files_round_trip_exactly_in_both_formats(mods, tmp_path):
     same(lambda b: DK.read_band(d, b))                         # the desk's own reader (the installed package's)
     with np.load(d / "w.npz") as f:
         assert set(f.files) == S.NPZ_KEYS and f["order"].dtype == np.uint8
-    m = json.loads((d / "stations.json").read_text())          # a format-1 folder (the pilot builds) still reads
-    m["format"] = S.FORMAT_1
+    m = json.loads((d / "stations.json").read_text())
+    bad = json.loads(json.dumps(m))                            # format 3 needs a whole full scale per band
+    bad["stations"][0]["bands"]["w"]["full_scale_counts"] = 1.5
+    (d / "stations.json").write_text(json.dumps(bad))
+    with pytest.raises(SystemExit, match="full_scale_counts"):
+        S.check_event(d)
+    bad["stations"][0]["bands"]["w"]["full_scale_counts"] = 2**31 - 1
+    bad["stations"][2]["bands"]["w"]["full_scale_counts"] = 5    # a sample past full scale stops the check
+    (d / "stations.json").write_text(json.dumps(bad))
+    with pytest.raises(SystemExit, match="past full scale"):
+        S.check_event(d)
+    for b in m["stations"]:                                    # a format-2 folder (world-5 pilots) still reads,
+        for e in b["bands"].values():                          # without full scales
+            e.pop("full_scale_counts")
+    m["format"] = S.FORMAT_2
+    (d / "stations.json").write_text(json.dumps(m))
+    S.check_event(d)
+    same(lambda b: S.read_band(d, b, S.FORMAT_2))
+    m["format"] = S.FORMAT_1                                   # a format-1 folder (the pilot builds) still reads
     (d / "stations.json").write_text(json.dumps(m))
     for b in S.BANDS:
         with np.load(d / f"{b}.npz") as f:
@@ -127,7 +145,7 @@ def test_files_round_trip_exactly_in_both_formats(mods, tmp_path):
     S.check_event(d)
     same(lambda b: S.read_band(d, b, S.FORMAT_1))
     same(lambda b: DK.read_band(d, b))
-    m["format"] = S.FORMAT                                     # format 2 named, format-1 arrays: refused
+    m["format"] = S.FORMAT_2                                   # format 2 named, format-1 arrays: refused
     (d / "stations.json").write_text(json.dumps(m))
     with pytest.raises(SystemExit, match="arrays"):
         S.check_event(d)
@@ -135,7 +153,8 @@ def test_files_round_trip_exactly_in_both_formats(mods, tmp_path):
 
 def test_a_bad_order_or_pointer_stops_the_reader(mods, tmp_path):
     S = mods["hub_seismic"]
-    st = [{"id": "IU.AAA", "lat": 0.0, "lon": 0.0, "latency_s": 1.0, "bands": {"w": {"channel": "LHZ"}}}]
+    st = [{"id": "IU.AAA", "lat": 0.0, "lon": 0.0, "latency_s": 1.0,
+           "bands": {"w": {"channel": "LHZ", "full_scale_counts": 2**23}}}]
     d = tmp_path / "seismic"
     S.write_event(d, {"noise_day": None, "networks": ["IU"], "stations": st},
                   {"w": [("IU.AAA.LHZ", 1.7e9, np.arange(50, dtype=np.int32) ** 2)]})

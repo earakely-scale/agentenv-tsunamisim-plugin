@@ -59,15 +59,18 @@ from dataclasses import dataclass, field
 
 import numpy as np
 from scipy.signal import lfilter
-from scipy.special import log_ndtr
+from scipy.special import erf, log_ndtr
 
 from . import noise as N
 from . import synth as Y
 
-LIK_VERSION = "seis-lik-5"  # 2: (station, band) groups (L4 B); 3: shape; 4: C1 B, C5 B; 5: tau_step_s, event on (C7 B)
+LIK_VERSION = "seis-lik-7"  # 2: (station, band) groups (L4 B); 3: shape; 4: C1 B, C5 B; 5: tau_step_s, event on (C7 B);
+                            # 6: full scale, clipped samples and the amplitude interval (option B, b2); 7: a group
+                            # whose clip bounds bound nothing is skipped as before clipping (speed; values as 6's)
 SHAPE_ROW_BLOCK = 2000            # rows per block when the shape term is on (its products are (K+1)(K+4)/2 per tau)
 CHUNK_BYTES = 64 << 20            # rows per chunk so that one [rows, samples] float64 block stays under this
 EVENT_EXACT_BELOW = 1e-250        # event error: below this the sum over tau is redone by log-sum-exp
+CLIP_MARGIN_DIV = 16              # option B (b2): the clip level is full scale less full scale / 16 (clip_level)
 
 
 # ============================================================================ model error
@@ -113,13 +116,16 @@ class ModelError:
             return [(math.log(float(a)), float(b)) for a, b in self.amp_mix]
         return [(0.0, float(self.sigma_a))]
 
-    def amp_integral(self, b: np.ndarray, c: np.ndarray) -> np.ndarray:
+    def amp_integral(self, b: np.ndarray, c: np.ndarray, lo=None, hi=None) -> np.ndarray:
         """log int p(A) exp(A b - A^2 c / 2) dA under this law (``log_amp_integral`` per component, then their
-        weighted log-sum-exp)."""
+        weighted log-sum-exp); with ``lo`` and ``hi`` (arrays like b) over lo < A <= hi only
+        (``log_amp_integral_interval``: the clipped samples, option B)."""
         comps = self.amp_components()
+        f = ((lambda sg: log_amp_integral(b, c, sg)) if lo is None and hi is None else
+             (lambda sg: log_amp_integral_interval(b, c, sg, lo, hi)))
         if len(comps) == 1:
-            return log_amp_integral(b, c, comps[0][1])
-        z = np.stack([lw + log_amp_integral(b, c, sg) for lw, sg in comps])
+            return f(comps[0][1])
+        z = np.stack([lw + f(sg) for lw, sg in comps])
         return np.logaddexp.reduce(z, axis=0)
 
     def draw_amp(self, rng: np.random.Generator) -> float:
@@ -266,6 +272,148 @@ def log_amp_integral(b: np.ndarray, c: np.ndarray, sigma_a: float) -> np.ndarray
             - float(log_ndtr(1.0 / sigma_a)))
 
 
+def log_phi_diff(al: np.ndarray, be: np.ndarray) -> np.ndarray:
+    """log(Phi(be) - Phi(al)) for al <= be (elementwise; be may be +inf, al -inf), without cancellation: both in the
+    upper tail (al >= 0) by the complements' logs, both in the lower (be <= 0) by the logs, and across 0 by erf (a sum
+    of two positive terms). -inf where al >= be."""
+    al = np.asarray(al, np.float64)
+    be = np.asarray(be, np.float64)
+    al, be = np.broadcast_arrays(al, be)
+    out = np.full(al.shape, -np.inf)
+    ok = al < be
+    up = ok & (al >= 0.0)
+    dn = ok & (be <= 0.0) & ~up
+    mid = ok & ~up & ~dn
+    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+        if up.any():
+            la, lb = log_ndtr(-al[up]), log_ndtr(-be[up])
+            out[up] = la + np.log1p(-np.exp(lb - la))
+        if dn.any():
+            la, lb = log_ndtr(al[dn]), log_ndtr(be[dn])
+            out[dn] = lb + np.log1p(-np.exp(la - lb))
+        if mid.any():
+            r2 = math.sqrt(0.5)
+            out[mid] = np.log(0.5 * (erf(be[mid] * r2) - erf(al[mid] * r2)))
+    return out
+
+
+def log_amp_integral_interval(b: np.ndarray, c: np.ndarray, sigma_a: float, lo, hi) -> np.ndarray:
+    """log int_lo^hi N(A; 1, sigma_a^2) / Phi(1/sigma_a) exp(A b - A^2 c / 2) dA over lo < A <= hi (0 <= lo, hi up
+    to +inf), the clipped samples' interval (option B): with P = c + 1/s^2 and q = b + 1/s^2 the integrand is a
+    normal in A of mean q/P and sd 1/sqrt(P), so the integral is ``log_amp_integral``'s with log Phi(q / sqrt(P))
+    replaced by log(Phi((hi - q/P) sqrt(P)) - Phi((lo - q/P) sqrt(P))) (``log_phi_diff``). Where lo = 0 and hi = inf
+    it is ``log_amp_integral`` itself, to the bit. sigma_a = 0 (A = 1): b - c/2 if lo < 1 <= hi, else -inf."""
+    b = np.asarray(b, np.float64)
+    c = np.asarray(c, np.float64)
+    lo = np.broadcast_to(np.asarray(lo, np.float64), b.shape)
+    hi = np.broadcast_to(np.asarray(hi, np.float64), b.shape)
+    if sigma_a <= 0.0:
+        return np.where((lo < 1.0) & (1.0 <= hi), b - 0.5 * c, -np.inf)
+    s2 = sigma_a * sigma_a
+    u = 1.0 / s2
+    P = c + u
+    q = b + u
+    free = (lo == 0.0) & np.isposinf(hi)
+    out = log_amp_integral(b, c, sigma_a)
+    cons = ~free
+    if cons.any():
+        Pc, qc = P[cons], q[cons]
+        mean = qc / Pc
+        rP = np.sqrt(Pc)
+        with np.errstate(invalid="ignore"):
+            be = np.where(np.isposinf(hi[cons]), np.inf, (hi[cons] - mean) * rP)
+        al = (lo[cons] - mean) * rP
+        bc, cc = b[cons], c[cons]
+        out[cons] = (0.5 * (bc * bc + u * (2.0 * bc - cc)) / Pc - 0.5 * np.log1p(cc * s2) + log_phi_diff(al, be)
+                     - float(log_ndtr(1.0 / sigma_a)))
+    return out
+
+
+# ============================================================================ clipping (option B, b2)
+
+
+def clip_margin(fs: float) -> float:
+    """The clip margin m of a channel of full scale ``fs`` (counts): fs / CLIP_MARGIN_DIV, a fixed fraction of the
+    published full scale and nothing else (no hidden value)."""
+    return float(fs) / CLIP_MARGIN_DIV
+
+
+@dataclass(frozen=True)
+class Clip:
+    """One channel's clip rule (option B, b2). Full scale ``fs`` (counts, published), the level L = fs - m
+    (``clip_margin``) and the noise model's mean ``mu`` (the channel's offset, which the oracle's innovations use
+    already). Sample k is clipped when the noise-free record is past the level, |mu + exp(a) A x_k| > L with x_k
+    the row's unit-amplitude synthetic at the sample (x(k - tau - tau_e)); since A > 0 that is A > thr_k
+    (``clip_thresholds``). A clipped sample is published as +fs or -fs with x_k's sign; an unclipped one as
+    mu + exp(a) A x_k + noise, the noise in runs split at the clipped samples."""
+    fs: float
+    mu: float
+
+    @property
+    def level(self) -> float:
+        return float(self.fs) - clip_margin(self.fs)
+
+    @property
+    def num_pos(self) -> float:
+        """L - mu: the numerator of a sample with x_k > 0."""
+        return self.level - float(self.mu)
+
+    @property
+    def num_neg(self) -> float:
+        """L + mu: the numerator of a sample with x_k < 0."""
+        return self.level + float(self.mu)
+
+
+def clip_thresholds(x: np.ndarray, clip: Clip, log_a: float) -> np.ndarray:
+    """thr_k = ((L - mu sign x_k) / |x_k|) exp(-log_a): the station amplitude A above which sample k is clipped at
+    the event amplitude exp(log_a) (inf where x_k = 0: never). The generator clips where A > thr_k; the oracle takes
+    the same numbers (the extreme |x| over the clipped and the unclipped samples, then the same two operations, both
+    monotone in |x| under IEEE rounding), so the truth's A lies in the oracle's interval to the bit."""
+    x = np.asarray(x, np.float64)
+    num = np.where(x > 0.0, clip.num_pos, clip.num_neg)
+    with np.errstate(divide="ignore"):
+        t = num / np.abs(x)
+    return t * math.exp(-float(log_a))
+
+
+def _nontrivial(cb: tuple | None) -> tuple | None:
+    """The clip bounds (lo, hi, bad) of a station group, or None where they bound nothing: lo = 0, hi = inf and
+    no sample impossible for any row, time or shift. The amplitude integral over (0, inf] is then the plain one
+    (``log_amp_integral_interval`` equals ``log_amp_integral`` to the bit), and a group without signal adds
+    nothing, as before clipping: such a group (a station the waves have not reached) is skipped."""
+    if cb is None:
+        return None
+    lo, hi, bad = cb
+    if (lo > 0.0).any() or np.isfinite(hi).any() or bad.any():
+        return cb
+    return None
+
+
+def _sparse_tables(X: np.ndarray, fn) -> list[np.ndarray]:
+    """Range-extreme tables of X [n, W] along its last axis (fn: np.maximum or np.minimum): level l holds fn over
+    windows of 2^l samples starting at each column."""
+    out = [X]
+    w = 1
+    while 2 * w <= X.shape[1]:
+        prev = out[-1]
+        out.append(fn(prev[:, :prev.shape[1] - w], prev[:, w:]))
+        w *= 2
+    return out
+
+
+def _range_query(tab: list[np.ndarray], a: np.ndarray, length: np.ndarray, fn) -> np.ndarray:
+    """fn of X[:, a_i .. a_i + length_i - 1] for every i (a, length int arrays of one shape S; length >= 1):
+    [n, *S]."""
+    lv = np.floor(np.log2(length)).astype(np.int64)
+    out = np.empty((tab[0].shape[0],) + a.shape)
+    for l in np.unique(lv):
+        sel = lv == l
+        T = tab[int(l)]
+        a1, a2 = a[sel], a[sel] + length[sel] - (1 << int(l))
+        out[:, sel] = fn(T[:, a1], T[:, a2])
+    return out
+
+
 def _shape_integral(Bv: np.ndarray, Cv: np.ndarray, amp, sigma_g: float) -> np.ndarray:
     """The station's log term with the shape filter (module docstring): Bv [m, K+1] the products with the data
     (main copy first), Cv [m, (K+1)(K+2)/2] the Gram matrix's upper triangle by rows, ``amp(b, c)`` the amplitude
@@ -303,7 +451,9 @@ class Channel:
     the switch). ``sid`` is the station; its channels on one ``store`` (one band) share A and tau, the model-error
     group (decision L4 B); ``store`` the key of its ``synth.Responses`` in the term, ``s`` and ``c`` the station's
     and component's index there. ``k_switch``: the sample index from which the record is the model's (2a B: the
-    real record before it, the AR continued from it); None = the origin's."""
+    real record before it, the AR continued from it); None = the origin's. ``fs``: the channel's full scale (option
+    B, b2; ``Clip``): its samples after the switch at exactly +-fs are clipped, gaps in the noise whose place bounds
+    A (``SeismicTerm``); None: no full scale (the records before world 6)."""
     sid: str
     comp: str
     store: str
@@ -315,6 +465,7 @@ class Channel:
     release: np.ndarray
     model: dict
     k_switch: int | None = None
+    fs: float | None = None       # full scale (counts, published; option B): samples at +-fs after the switch are clipped
 
     @property
     def k0(self) -> int:
@@ -363,6 +514,39 @@ def record(x: np.ndarray, A: float, tau_samples: int, model: dict, y_pre: np.nda
     return np.concatenate([np.asarray(y_pre, np.float64), post])
 
 
+def record_clipped(x: np.ndarray, A: float, log_a: float, tau_samples: int, model: dict, y_pre: np.ndarray,
+                   present: np.ndarray, rng: np.random.Generator, clip: Clip | None, k_shift: int = 0,
+                   zero_after: bool = False) -> tuple[np.ndarray, np.ndarray]:
+    """World 6's record of one channel (option B, b2): ``record`` without the shape term, the event amplitude
+    exp(log_a) given apart from the station's A, the noise drawn with one standard normal per sample (``noise.simulate``
+    keyed) and, with ``clip``, the clipped samples: C = present samples with A > thr_k (``clip_thresholds`` of the
+    unit-amplitude synthetic at the sample, x(k - tau)), the noise drawn in runs split at C (present and not C),
+    the signal exp(log_a) A x added, and the samples of C published as +-fs with x's sign. Returns (record, C after
+    the switch). Raises if an unclipped sample would round to full scale or past it (noise past the margin: the
+    loud rule, ``noise.loud_reason``, leaves such channels out, so this never happens)."""
+    present = np.asarray(present, bool)
+    n = present.size
+    if k_shift < 0:
+        raise ValueError("record: the switch is after the origin")
+    q = int(k_shift) + int(tau_samples)
+    if not zero_after and np.any((np.arange(n) - q)[present] >= x.size):
+        raise ValueError("record: samples past the synthetic's end")
+    xu = np.zeros(n)
+    k = np.arange(n) - q
+    ok = (k >= 0) & (k < x.size)
+    xu[ok] = x[k[ok]]
+    C = np.zeros(n, bool)
+    if clip is not None:
+        C = present & (float(A) > clip_thresholds(xu, clip, log_a))
+    post = N.simulate(model, y_pre, present & ~C, rng, keyed=True) + (float(A) * float(np.exp(log_a))) * xu
+    if clip is not None:
+        un = present & ~C
+        if un.any() and not float(np.max(np.abs(np.rint(post[un])))) < clip.fs:
+            raise ValueError("record: an unclipped sample at or past full scale (noise past the clip margin)")
+        post[C] = np.where(xu[C] > 0.0, clip.fs, -clip.fs)
+    return np.concatenate([np.asarray(y_pre, np.float64), post]), C
+
+
 # ============================================================================ the term
 
 
@@ -380,6 +564,12 @@ class _ChanPrep:
     sp_avail: np.ndarray
     c: np.ndarray                 # the AR filter (1, -phi)
     p: int
+    clip: Clip | None = None      # option B: the channel's clip rule, and its samples after the switch:
+    cl_k: np.ndarray | None = None        # clipped: store-lattice index, release, published sign (+)
+    cl_avail: np.ndarray | None = None
+    cl_pos: np.ndarray | None = None
+    un_k: np.ndarray | None = None        # present and not clipped: store-lattice index, release
+    un_avail: np.ndarray | None = None
 
 
 def _zero_tail(U: np.ndarray, p: int, kb: int, R: Y.Responses, ch: Channel) -> None:
@@ -453,17 +643,35 @@ class SeismicTerm:
     def _prepare(ch: Channel, R: Y.Responses) -> _ChanPrep:
         if abs(ch.dt - R.dt) > 1e-12 or abs(ch.t0 / ch.dt - round(ch.t0 / ch.dt)) > 1e-9:
             raise ValueError(f"{ch.sid}.{ch.comp}: not on store {ch.store}'s lattice")
-        fin = np.isfinite(np.asarray(ch.y, np.float64))
-        if np.any(np.diff(np.asarray(ch.release, np.float64)[fin]) < 0):
+        y = np.asarray(ch.y, np.float64)
+        fin = np.isfinite(y)
+        rel = np.asarray(ch.release, np.float64)
+        if np.any(np.diff(rel[fin]) < 0):
             raise ValueError(f"{ch.sid}.{ch.comp}: samples must be released in time order")
-        inn = N.innovations(ch.y, ch.model, ch.k_noise, ch.release)
         off = -ch.k0                                          # store-lattice index = channel index + off
+        extra = {}
+        if ch.fs is not None:
+            # option B: the samples after the switch at full scale are clipped; they are gaps in the noise (its runs
+            # restart after them, as the generator draws it) and bound A (``_clip_bounds``)
+            clip = Clip(float(ch.fs), float(ch.model["mean"]))
+            if not (clip.num_pos > 0.0 and clip.num_neg > 0.0):
+                raise ValueError(f"{ch.sid}.{ch.comp}: the noise model's mean is past the clip level")
+            idx = np.arange(y.size)
+            post = (idx >= ch.k_noise) & fin
+            cl = post & (np.abs(y) == clip.fs)
+            un = post & ~cl
+            extra = {"clip": clip, "cl_k": idx[cl] + off, "cl_avail": rel[cl], "cl_pos": y[cl] > 0.0,
+                     "un_k": idx[un] + off, "un_avail": rel[un]}
+            if cl.any():
+                y = y.copy()
+                y[cl] = np.nan
+        inn = N.innovations(y, ch.model, ch.k_noise, ch.release)
         reg = inn["regular"]
         s2 = inn["sigma"] ** 2
         return _ChanPrep(ch=ch, reg_k=inn["k"][reg] + off, reg_w=inn["u"][reg] / s2[reg], reg_v=1.0 / s2[reg],
                          reg_avail=inn["avail"][reg], sp_lags=inn["lags"][~reg] + off, sp_coef=inn["coef"][~reg],
                          sp_w=inn["u"][~reg] / s2[~reg], sp_v=1.0 / s2[~reg], sp_avail=inn["avail"][~reg],
-                         c=inn["c"], p=int(inn["p"]))
+                         c=inn["c"], p=int(inn["p"]), **extra)
 
     # ---------------------------------------------------------------- rows
 
@@ -621,6 +829,122 @@ class SeismicTerm:
             added = True
         return added
 
+    def _clip_bounds(self, cps: list, pairs: dict, n: int, times: np.ndarray, c0: int, groups: np.ndarray,
+                     tq: np.ndarray, tm: dict) -> tuple | None:
+        """Option B (b2): the interval of A that reproduces the station group's clipped samples, per row, shift and
+        time group: (lo, hi, bad) [n, len(tq), len(groups)], cumulative over the groups like b and c, in units of
+        the event amplitude (A's interval at event-grid amplitude exp(a) is (lo, hi] times exp(-a), as
+        ``clip_thresholds``). Over the samples released by each group, with x the row's raw synthetic at the
+        sample less the shift (``synth.rows_shifted``, the generator's own sums):
+        lo = max over the clipped samples of num / |x| (num = L - mu for a positive sample, L + mu for a negative),
+        hi = min over the unclipped ones (the samples that stayed on scale bound A from above: every channel with a
+        full scale counts, clipped or not), and bad where a clipped sample's x is 0 or of the other sign (the row
+        cannot clip it). Across the group's channels lo is the largest, hi the smallest. None when no channel of
+        the group has a full scale. The unclipped samples' extremes come from range-extreme tables of x over runs of
+        consecutive samples in one time group, so the cost is that of the synthetic times log of its length, not
+        times the number of shifts."""
+        cps = [cp for cp in cps if cp.clip is not None]
+        if not cps:
+            return None
+        t1 = time.perf_counter()
+        T, G, nt = times.size, groups.size, tq.size
+        lo = np.zeros((n, nt, G))
+        hi = np.full((n, nt, G), np.inf)
+        bad = np.zeros((n, nt, G), bool)
+        tmin, tmax = int(tq.min()), int(tq.max())
+        for cp in cps:
+            ch, cl = cp.ch, cp.clip
+            R = self.responses[ch.store]
+            pr, pu, pl, ps, ker, starts = pairs[ch.store]
+            nb = ker.shape[1]
+            lo_s = int(R.lo[ch.s])
+            x_end = R.hi + int(pl.max(initial=0)) + nb
+            mu_ = np.maximum(np.searchsorted(times, cp.un_avail, side="left"), c0 - 1)
+            ku = (mu_ < T) & (cp.un_k >= lo_s + tmin) & (cp.un_k < x_end + tmax)
+            uk, ug = cp.un_k[ku], np.searchsorted(groups, mu_[ku])
+            mc = np.maximum(np.searchsorted(times, cp.cl_avail, side="left"), c0 - 1)
+            kc = mc < T
+            ck, cg, cpos = cp.cl_k[kc], np.searchsorted(groups, mc[kc]), cp.cl_pos[kc]
+            if uk.size == 0 and ck.size == 0:
+                continue
+            kall = np.concatenate([uk, ck])
+            ka, kb = int(kall.min()) - tmax, int(kall.max()) - tmin + 1
+            U = R.data[ch.s][:, ch.c, :]
+            if kb > R.hi:
+                _zero_tail(U, cp.p, kb, R, ch)
+            used = np.unique(pu)
+            pu_c = np.searchsorted(used, pu)
+            sh = Y.Shifter(U[used, :max(0, kb - lo_s)], lo_s, kb - ka + nb - 1, kb, ka - (nb - 1),
+                           int(pl.min(initial=0)), int(pl.max(initial=0)))
+            # the unclipped samples as runs of consecutive indices in one time group
+            if uk.size:
+                brk = np.flatnonzero((np.diff(uk) != 1) | (np.diff(ug) != 0)) + 1
+                p0 = np.r_[0, brk]
+                plen = np.diff(np.r_[p0, uk.size])
+                pa = uk[p0][:, None] - tq[None, :] - ka                   # [P, nt] window starts in X
+                pln = np.broadcast_to(plen[:, None], pa.shape)
+                pg = ug[p0]
+                gst = np.flatnonzero(np.r_[True, pg[1:] != pg[:-1]])     # pieces' group boundaries (pg sorted)
+                gid = pg[gst]
+            W = kb - ka
+            nlev = max(1, math.floor(math.log2(max(W, 1))) + 1)
+            per_row = W * (2 * nlev + 4) + (4 * pa.size if uk.size else 0) + 4 * nt * G + 3 * ck.size * nt
+            for r0, r1 in _row_chunks(starts, kb - ka + nb, per_row):
+                a, b = starts[r0], starts[r1]
+                t2 = time.perf_counter()
+                X = Y.rows_shifted(sh, pr[a:b] - r0, pu_c[a:b], pl[a:b], ps[a:b], r1 - r0, ka, ker[r0:r1])
+                tm["synth"] += time.perf_counter() - t2
+                if uk.size:
+                    tmx = _sparse_tables(X, np.maximum)
+                    mx = _range_query(tmx, pa, pln, np.maximum)            # [rows, P, nt]
+                    del tmx
+                    tmn = _sparse_tables(X, np.minimum)
+                    mn = _range_query(tmn, pa, pln, np.minimum)
+                    del tmn
+                    gp = np.zeros((r1 - r0, nt, G))
+                    gn = np.zeros((r1 - r0, nt, G))
+                    gp[:, :, gid] = np.maximum.reduceat(np.maximum(mx, 0.0), gst, axis=1).transpose(0, 2, 1)
+                    gn[:, :, gid] = np.maximum.reduceat(np.maximum(-mn, 0.0), gst, axis=1).transpose(0, 2, 1)
+                    np.maximum.accumulate(gp, axis=2, out=gp)
+                    np.maximum.accumulate(gn, axis=2, out=gn)
+                    with np.errstate(divide="ignore"):
+                        h = np.minimum(cl.num_pos / gp, cl.num_neg / gn)  # inf where nothing of that sign
+                    np.minimum(hi[r0:r1], h, out=hi[r0:r1])
+                if ck.size:
+                    V = X[:, ck[:, None] - tq[None, :] - ka]                # [rows, nc, nt]
+                    val = np.where(cpos[None, :, None], V, -V)
+                    bk = ~(val > 0.0)
+                    num = np.where(cpos, cl.num_pos, cl.num_neg)[None, :, None]
+                    with np.errstate(divide="ignore", invalid="ignore"):
+                        lk = np.where(bk, 0.0, num / np.where(bk, 1.0, val))
+                    o = np.argsort(cg, kind="stable")
+                    cgo = cg[o]
+                    cst = np.flatnonzero(np.r_[True, cgo[1:] != cgo[:-1]])
+                    gl = np.zeros((r1 - r0, nt, G))
+                    gb = np.zeros((r1 - r0, nt, G), bool)
+                    gl[:, :, cgo[cst]] = np.maximum.reduceat(lk[:, o], cst, axis=1).transpose(0, 2, 1)
+                    gb[:, :, cgo[cst]] = np.logical_or.reduceat(bk[:, o], cst, axis=1).transpose(0, 2, 1)
+                    np.maximum.accumulate(gl, axis=2, out=gl)
+                    np.logical_or.accumulate(gb, axis=2, out=gb)
+                    np.maximum(lo[r0:r1], gl, out=lo[r0:r1])
+                    bad[r0:r1] |= gb
+        tm["clip"] = tm.get("clip", 0.0) + time.perf_counter() - t1
+        return lo, hi, bad
+
+    def _group_ms(self, cps: list, times: np.ndarray, c0: int) -> np.ndarray:
+        """The time indices at which the group's terms change: its innovations' and (option B) its clipped and
+        unclipped samples' release, each the first of ``times`` at or after it (c0 - 1 for anything before c0)."""
+        T = times.size
+        ms = []
+        for cp in cps:
+            avs = [cp.reg_avail, cp.sp_avail]
+            if cp.clip is not None:
+                avs += [cp.cl_avail, cp.un_avail]
+            for av in avs:
+                m = np.searchsorted(times, av, side="left")
+                ms.append(np.maximum(m[m < T], c0 - 1))
+        return np.concatenate(ms) if ms else np.zeros(0, np.int64)
+
     # ---------------------------------------------------------------- rows x times
 
     def loglik(self, rows, times, c0: int = 0, grid: bool = False):
@@ -658,12 +982,7 @@ class SeismicTerm:
         for grp in sorted(self._stations):
             cps = [self._prep[i] for i in self._stations[grp]]
             taus_s, lp = self._tau[grp[1]]
-            ms = []
-            for cp in cps:
-                for av in (cp.reg_avail, cp.sp_avail):
-                    m = np.searchsorted(times, av, side="left")
-                    ms.append(np.maximum(m[m < T], c0 - 1))
-            ms = np.concatenate(ms)
+            ms = self._group_ms(cps, times, c0)
             if ms.size == 0:
                 continue
             groups = np.unique(ms)
@@ -674,7 +993,9 @@ class SeismicTerm:
             for cp in cps:
                 R = self.responses[cp.ch.store]
                 any_sig |= self._channel_bc(cp, R, pairs[cp.ch.store], n, times, c0, groups, B, C, tm)
-            if not any_sig:
+            cb = _nontrivial(self._clip_bounds(cps, pairs, n, times, c0, groups,
+                                               self._taus(grp[1], self.responses[grp[1]].dt), tm))
+            if not any_sig and cb is None:
                 continue
             nst += 1
             t1 = time.perf_counter()
@@ -683,7 +1004,14 @@ class SeismicTerm:
             Z = np.zeros(B.shape[:3])
             on = C[..., 0] > 0.0
             me = self._merr[grp[1]]
-            if K1 == 1:
+            if cb is not None:
+                if K1 != 1:
+                    raise ValueError("clipped records and the shape term are not built together")
+                lo, hi, bad = cb
+                on |= (lo > 0.0) | np.isfinite(hi) | bad
+                Z[on] = me.amp_integral(B[..., 0][on], C[..., 0][on], lo[on], hi[on])   # exp(-0) = 1: no event error
+                Z[bad] = -np.inf
+            elif K1 == 1:
                 Z[on] = me.amp_integral(B[..., 0][on], C[..., 0][on])
             else:
                 Z[on] = _shape_integral(B[on], C[on], me.amp_integral, me.shape_sigma)
@@ -694,6 +1022,42 @@ class SeismicTerm:
             tm["logz"] += time.perf_counter() - t1
         self.stats = {"rows": int(n), "times": int(T - c0), "stations_with_signal": nst,
                       "s": round(time.perf_counter() - t_start, 3), **{k: round(v, 3) for k, v in tm.items()}}
+        return out
+
+    def clip_intervals(self, rows, times, c0: int = 0) -> dict:
+        """Option B (b2), for checks: {(station, store): (shifts, lo, hi, bad)} for every station group with a full
+        scale. ``shifts``: the lattice of the shift in samples (tau's, or tau + tau_e's with the event error, as
+        ``loglik`` sums them); lo, hi [len(rows), len(shifts), len(times) - c0]: A's interval (lo, hi] from the
+        samples released by each time, in units of the event amplitude (at exp(a) it is (lo, hi] times exp(-a), as
+        ``clip_thresholds``); bad where the row cannot clip a sample that was clipped. The numbers ``loglik``
+        integrates over (``_clip_bounds``)."""
+        rows = np.asarray(rows, np.int64)
+        times = np.asarray(times, np.float64)
+        T, n = times.size, rows.size
+        pairs = {key: self._pairs(rows, R) for key, R in self.responses.items()}
+        ev = self.event is not None and self.event.on
+        out = {}
+        for grp in sorted(self._stations):
+            cps = [self._prep[i] for i in self._stations[grp]]
+            if all(cp.clip is None for cp in cps):
+                continue
+            R = self.responses[grp[1]]
+            ts = self._taus(grp[1], R.dt)
+            if ev:
+                te = self.event.grids()[2]
+                ts = np.unique((ts[:, None] + np.rint(te / R.dt).astype(np.int64)[None, :]).ravel())
+            lo = np.zeros((n, ts.size, T - c0))
+            hi = np.full((n, ts.size, T - c0), np.inf)
+            bad = np.zeros((n, ts.size, T - c0), bool)
+            ms = self._group_ms(cps, times, c0)
+            if n and ms.size:
+                groups = np.unique(ms)
+                cb = self._clip_bounds(cps, pairs, n, times, c0, groups, ts, {"synth": 0.0})
+                gi = np.searchsorted(groups, np.arange(c0, T), side="right") - 1
+                has = np.flatnonzero(gi >= 0)
+                if cb is not None and has.size:
+                    lo[:, :, has], hi[:, :, has], bad[:, :, has] = (v[:, :, gi[has]] for v in cb)
+            out[grp] = (ts, lo, hi, bad)
         return out
 
     def _loglik_event(self, rows, times, c0: int, grid: bool):
@@ -727,12 +1091,7 @@ class SeismicTerm:
                     lat[key] = (ext, W, np.log(W))
             for grp in sorted(self._stations):
                 cps = [self._prep[i] for i in self._stations[grp]]
-                ms = []
-                for cp in cps:
-                    for av in (cp.reg_avail, cp.sp_avail):
-                        m = np.searchsorted(times, av, side="left")
-                        ms.append(np.maximum(m[m < T], c0 - 1))
-                ms = np.concatenate(ms)
+                ms = self._group_ms(cps, times, c0)
                 if ms.size == 0:
                     continue
                 groups = np.unique(ms)
@@ -743,7 +1102,8 @@ class SeismicTerm:
                 for cp in cps:
                     R = self.responses[cp.ch.store]
                     any_sig |= self._channel_bc(cp, R, pairs[cp.ch.store], n, times, c0, groups, B, C, tm, tq=ext)
-                if not any_sig:
+                cb = _nontrivial(self._clip_bounds(cps, pairs, n, times, c0, groups, ext, tm))
+                if not any_sig and cb is None:
                     continue
                 nst += 1
                 t1 = time.perf_counter()
@@ -751,6 +1111,10 @@ class SeismicTerm:
                 c = np.cumsum(C[..., 0], axis=2)
                 del B, C
                 on = c > 0.0
+                if cb is not None:
+                    clo, chi, cbad = cb
+                    on |= (clo > 0.0) | np.isfinite(chi) | cbad
+                    clo, chi = clo[on], chi[on]
                 bo, co = b[on], c[on]
                 me = self._merr[grp[1]]
                 gi = np.searchsorted(groups, np.arange(c0, T), side="right") - 1
@@ -758,8 +1122,14 @@ class SeismicTerm:
                 G = groups.size
                 for ia, a in enumerate(ae):
                     Z = np.zeros(b.shape)
-                    Z[on] = me.amp_integral(math.exp(a) * bo, math.exp(2.0 * a) * co)
+                    if cb is None:
+                        Z[on] = me.amp_integral(math.exp(a) * bo, math.exp(2.0 * a) * co)
+                    else:
+                        ea = math.exp(-float(a))                 # A's interval at this amplitude (clip_thresholds)
+                        Z[on] = me.amp_integral(math.exp(a) * bo, math.exp(2.0 * a) * co, clo * ea, chi * ea)
+                        Z[cbad] = -np.inf
                     mx = Z.max(axis=1)                                           # [n, G]
+                    mx[np.isneginf(mx)] = 0.0                    # every shift impossible: the sum below is 0
                     P = np.exp(Z - mx[:, None, :]).transpose(0, 2, 1).reshape(n * G, ext.size)
                     S = (P @ W).reshape(n, G, te.size)
                     with np.errstate(divide="ignore"):
@@ -785,4 +1155,5 @@ def version_info(term: SeismicTerm) -> dict:
             "event_error": term.event.to_json() if term.event is not None and term.event.on else None,
             "n_channels": len(term.channels), "n_stations": len({c.sid for c in term.channels}),
             "n_groups": len({(c.sid, c.store) for c in term.channels}),
+            "clip": {"margin_div": CLIP_MARGIN_DIV, "n_channels_fs": sum(c.fs is not None for c in term.channels)},
             "stores": {k: {"dt": R.dt, "hi": R.hi, "n_patch": int(R.patches.size)} for k, R in term.responses.items()}}

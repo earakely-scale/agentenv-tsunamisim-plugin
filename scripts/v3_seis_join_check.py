@@ -14,7 +14,10 @@ For one episode of a season built with the seismic desk:
      from the switch given the real record before it as one dense mean and covariance per channel (the AR continued
      across the switch, stationary after a gap), every released sample's likelihood by Cholesky factors, tau and
      the event error's grid enumerated, the amplitude integral in closed form (``ModelError.amp_integral``, which
-     the unit tests check against quadrature).
+     the unit tests check against quadrature). World 6: samples at full scale are gaps and A's integral runs over
+     the interval the clips allow (``clip_bounds_dense``, its own thresholds). ``--dense-rows`` names the rows
+     ("truth" for the episode's own row; with ``--skip-tables`` only these rows' term is computed). A -inf must be
+     -inf on both sides; the finite values are compared (``max_abs``, and ``rel_scale``: over the largest |value|).
 
 Prints and writes (--out) the largest differences of every table and of the per-row weights, and how spread the
 posterior is (rows above 1e-6 and the ESS at the first minutes), so a check on a posterior that is one row
@@ -25,7 +28,8 @@ end, the first minute the held rows differ, and the verdict under the pass limit
 max |W_A - W_B| <= ``W_TOL`` over all rows and minutes; (2) max |p_A - p_B| <= ``P_TOL``. A check whose truth is
 not among the N is reported as not a test (``rows.valid`` False).
 
-usage: v3_seis_join_check.py --season-dir DIR --index I --n N [--screen-min 2000,100] [--dense 4] --out OUT.json
+usage: v3_seis_join_check.py --season-dir DIR --index I --n N [--screen-min 2000,100] [--dense 4]
+       [--dense-rows truth,5] --out OUT.json
 """
 
 from __future__ import annotations
@@ -223,12 +227,47 @@ def cond_start(ch, lead_s: float = 120.0) -> int:
     return kn
 
 
+def clip_bounds_dense(chs, cl, un, xs, shifts, kofs):
+    """World 6, independent of lik.py's tables: per shift, A's interval (lo, hi] at the event amplitude 1 from the
+    rule |mu + A x_k| > L (L = fs - fs/16, mu the model's mean): lo the largest (L - mu sign x)/|x| over the
+    released clipped samples, hi the smallest over the released samples on scale; bad where a clipped sample's x is
+    0 or of the other sign than its published value."""
+    lo = np.zeros(len(shifts))
+    hi = np.full(len(shifts), np.inf)
+    bad = np.zeros(len(shifts), bool)
+    for ch, ci, ui, k0 in zip(chs, cl, un, kofs, strict=True):
+        if ch.fs is None:
+            continue
+        L, mu = ch.fs - ch.fs / 16.0, float(ch.model["mean"])
+        x = xs[ch.store][ch.s, ch.c]
+        sgn = np.sign(ch.y[ci + k0[1]])
+        for k, q in enumerate(shifts):
+            for idx, clipped in ((ci, True), (ui, False)):
+                if not idx.size:
+                    continue
+                kk = idx - k0[0] - int(q)
+                v = np.zeros(idx.size)
+                okk = (kk >= 0) & (kk < x.size)
+                v[okk] = x[kk[okk]]
+                num = np.where(v > 0, L - mu, L + mu)
+                with np.errstate(divide="ignore"):
+                    t = num / np.abs(v)
+                if clipped:
+                    bad[k] |= bool(np.any(~(v * sgn > 0)))
+                    lo[k] = max(lo[k], float(np.max(np.where(v * sgn > 0, t, 0.0))))
+                else:
+                    hi[k] = min(hi[k], float(np.min(t)))
+    return lo, hi, bad
+
+
 def dense_check(term, channels, Rs, cat, timing, rows, times_s, setup):
-    """[len(rows), len(times_s)] by the dense Gaussian; the event error's grid and tau enumerated."""
+    """[len(rows), len(times_s)] by the dense Gaussian; the event error's grid and tau enumerated. World 6: a
+    channel's samples at +-full scale after the switch are clipped: gaps in the dense Gaussian (runs split there),
+    and with the samples on scale they bound A (``clip_bounds_dense``), integrated over that interval."""
     ev = setup.event
     a, la, te, lte = ev.grids()
     tmax = float(max(times_s))
-    fac = {}
+    fac, cix, uix = {}, {}, {}
     t0 = time.time()
     for ch in channels:
         me = setup.merr[ch.store]
@@ -241,10 +280,17 @@ def dense_check(term, channels, Rs, cat, timing, rows, times_s, setup):
             continue
         m = int(ok.max()) + 1
         y_post = ch.y[kn:kn + m]
-        present = np.isfinite(y_post)
+        clipped = np.zeros(m, bool)
+        if ch.fs is not None:
+            clipped = np.isfinite(y_post) & (np.abs(y_post) == ch.fs)
+            if np.any(np.isfinite(ch.y[ch.k_noise:kn]) & (np.abs(ch.y[ch.k_noise:kn]) == ch.fs)):
+                raise SystemExit("dense check: a clipped sample before the conditioning start")
+        present = np.isfinite(y_post) & ~clipped
         mean, cov = dense_conditional(ch.model, ch.y[:kn], present)
         for j, t in enumerate(times_s):
             idx = np.flatnonzero(present & (rel[:m] <= t))
+            cix[id(ch), j] = np.flatnonzero(clipped & (rel[:m] <= t))
+            uix[id(ch), j] = idx
             if idx.size:
                 Lc = np.linalg.cholesky(cov[np.ix_(idx, idx)])
                 fac[id(ch), j] = (idx, Lc, linalg.solve_triangular(Lc, y_post[idx] - mean[idx], lower=True))
@@ -287,13 +333,23 @@ def dense_check(term, channels, Rs, cat, timing, rows, times_s, setup):
                     D = linalg.solve_triangular(Lc, S, lower=True)
                     al += z @ D
                     be += (D * D).sum(axis=0)
-                if not hit:
+                has_fs = any(ch.fs is not None for ch in chs)
+                if not hit and not has_fs:
                     continue
+                if has_fs:
+                    e = np.zeros(0, np.int64)
+                    lo0, hi0, bad0 = clip_bounds_dense(
+                        chs, [cix.get((id(ch), j), e) for ch in chs], [uix.get((id(ch), j), e) for ch in chs], xs,
+                        shifts, [(ch.k0 - cond_start(ch), cond_start(ch)) for ch in chs])
                 for ia, xa in enumerate(a):
                     sc = math.exp(xa)
                     for it in range(te.size):
                         q = [sidx[int(x)] for x in qs[:, it]]
-                        v = lp + me.amp_integral(sc * al[q], sc * sc * be[q])
+                        if has_fs:
+                            v = lp + me.amp_integral(sc * al[q], sc * sc * be[q], lo0[q] / sc, hi0[q] / sc)
+                            v[bad0[q]] = -np.inf
+                        else:
+                            v = lp + me.amp_integral(sc * al[q], sc * sc * be[q])
                         tot[j, ia, it] += float(np.logaddexp.reduce(v))
         w = la[:, None] + lte[None, :]
         out[i] = [float(np.logaddexp.reduce((tot[j] + w).ravel())) for j in range(len(times_s))]
@@ -309,6 +365,7 @@ def main() -> int:
     ap.add_argument("--screen-min", default=f"{INT.SCREEN_MIN_ROWS},100")
     ap.add_argument("--dense", type=int, default=0)
     ap.add_argument("--dense-min", default="2,3,4,6")
+    ap.add_argument("--dense-rows", default="", help="rows for the dense check ('truth' allowed), e.g. truth,5")
     ap.add_argument("--skip-tables", action="store_true")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
@@ -343,8 +400,12 @@ def main() -> int:
     # carried (a fact of the records, checked here, not an approximation)
     last = max(float(np.max(ch.release[np.isfinite(ch.y) & np.isfinite(ch.release)])) for ch in chB)
     c_last = min(int(np.searchsorted(grid - origin, last, side="left")), T - 1)
+    drows = [truth if r == "truth" else int(r) for r in a.dense_rows.split(",") if r]
+    if a.dense_rows and not a.skip_tables and max(drows) >= n:
+        raise SystemExit("--dense-rows beyond the first N rows need --skip-tables")
+    rowset = np.array(drows if (a.skip_tables and drows) else np.arange(n), np.int64)
     if a.skip_tables:                                   # the dense check alone: the term at the first minutes only
-        M = tB.loglik(np.arange(n), grid[:12] - origin, 0)
+        M = tB.loglik(rowset, grid[:12] - origin, 0)
     else:
         M = np.empty((n, T))
         M[:, :c_last + 1] = tB.loglik(np.arange(n), grid[:c_last + 1] - origin, 0)
@@ -395,14 +456,26 @@ def main() -> int:
         mins = [int(x) for x in a.dense_min.split(",")]
         cols = [int(np.searchsorted(grid - origin, 60.0 * m)) for m in mins]
         rng = np.random.default_rng(0)
-        pick = list(dict.fromkeys([int(r) for r in best3[:max(1, a.dense // 2)]]
-                                  + [int(r) for r in rng.permutation(n)]))[:a.dense]
+        if drows:
+            pick = drows
+        else:
+            pick = list(dict.fromkeys([int(rowset[r]) for r in best3[:max(1, a.dense // 2)]]
+                                      + [int(r) for r in rng.permutation(n)]))[:a.dense]
         Dn = dense_check(tB, chB, RsB, ph.cat, setup.timing, pick, [60.0 * m for m in mins], setup)
-        got = M[np.ix_(pick, cols)]
-        rep["dense"] = {"rows": pick, "minutes": mins, "max_abs": float(np.abs(got - Dn).max()),
-                        "rel_max_abs": float(np.abs((got - got[0]) - (Dn - Dn[0])).max()),
+        pos = {int(r): j for j, r in enumerate(rowset)}
+        got = M[np.ix_([pos[r] for r in pick], cols)]
+        fin = np.isfinite(got) & np.isfinite(Dn)
+        same_inf = bool(np.array_equal(np.isneginf(got), np.isneginf(Dn)) and np.all(np.isfinite(got) | np.isneginf(got))
+                        and np.all(np.isfinite(Dn) | np.isneginf(Dn)))
+        d = np.abs(got - Dn)[fin]
+        scale = float(np.abs(Dn[fin]).max()) if fin.any() else 0.0
+        rep["dense"] = {"rows": pick, "truth_in_rows": truth in pick, "minutes": mins,
+                        "max_abs": float(d.max()) if d.size else 0.0,
+                        "rel_scale": float(d.max() / scale) if d.size and scale > 0 else 0.0,
+                        "neg_inf_same": same_inf, "n_finite": int(fin.sum()), "n_neg_inf": int(np.isneginf(Dn).sum()),
                         "values_term": got.round(6).tolist(), "values_dense": Dn.round(6).tolist()}
-        log(f"dense: max |term - dense| {rep['dense']['max_abs']:.3g} nats")
+        log(f"dense: max |term - dense| {rep['dense']['max_abs']:.3g} nats over the finite values; "
+            f"-inf the same: {same_inf}")
     Path(a.out).write_text(json.dumps(rep, indent=1) + "\n")
     return 0
 

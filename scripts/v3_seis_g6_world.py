@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 import time
 from pathlib import Path
@@ -64,6 +65,52 @@ def channel_stats(seis) -> list[dict]:
     return out
 
 
+def clip_check(cfg, seis, eid: str, truth: int, minutes) -> dict:
+    """World 6 (option B, b2): at every minute, the truth row's interval of A at its true shift (``SeismicTerm.
+    clip_intervals``) holds the station's drawn A (hidden fields), lo exp(-a) < A <= hi exp(-a) with the event
+    amplitude a, and the truth is never 'bad'. Counts the groups with a full scale, those that clipped, their clipped
+    samples (and how many of them have an assumed full scale), the violations and the (group, minute) pairs where
+    the interval is not (0, inf)."""
+    from tsunamisim_v3.seismic import world as SW
+
+    out = {"groups": 0, "clipped_groups": 0, "clipped_samples": 0, "clipped_channels": 0,
+           "clipped_channels_fs_assumed": 0, "clipped_samples_fs_assumed": 0, "violations": 0, "bad": 0,
+           "cut": 0}
+    if not any(ch.fs is not None for ch in seis.channels):
+        return out
+    fields = json.loads((cfg.dir / SW.FIELDS_DIR / f"{eid}.json").read_text())
+    ev_a, ev_t = float(fields["event"]["log_a"]), float(fields["event"]["tau_s"])
+    draw: dict = {}
+    for c in fields["channels"]:
+        if c["modelled"]:
+            g = draw.setdefault((c["id"], SW.KEY_OF[c["band"]]), {"A": float(c["A"]), "tau": float(c["tau_s"]),
+                                                                  "n": 0, "ch": 0, "na": 0, "cha": 0})
+            n = int(c.get("n_clip", 0))
+            g["n"] += n
+            g["ch"] += int(n > 0)
+            g["na"] += n if c.get("fs_assumed") else 0
+            g["cha"] += int(n > 0 and bool(c.get("fs_assumed")))
+    iv = seis.clip_intervals(np.array([truth]), 60.0 * np.asarray(minutes, np.float64))
+    E = math.exp(-ev_a)
+    for (sid, key), (shifts, lo, hi, bad) in iv.items():
+        g = draw[(sid, key)]
+        out["groups"] += 1
+        out["clipped_groups"] += int(g["n"] > 0)
+        out["clipped_samples"] += g["n"]
+        out["clipped_channels"] += g["ch"]
+        out["clipped_samples_fs_assumed"] += g["na"]
+        out["clipped_channels_fs_assumed"] += g["cha"]
+        j = np.flatnonzero(shifts == round((g["tau"] + ev_t) / seis.responses[key].dt))
+        if j.size != 1:
+            out["violations"] += 1
+            continue
+        lo_, hi_, bad_ = lo[0, j[0]], hi[0, j[0]], bad[0, j[0]]
+        out["bad"] += int(bad_.sum())
+        out["violations"] += int(np.sum(~((lo_ * E < g["A"]) & (g["A"] <= hi_ * E))))
+        out["cut"] += int(np.sum((lo_ > 0.0) | np.isfinite(hi_)))
+    return out
+
+
 def episode(cfg, ph, index: int, out_dir: Path, minutes=MINUTES, prune: float = PRUNE_NATS) -> dict:
     eid = G.episode_id(cfg.season, cfg.seed, index)
     row = json.loads((cfg.dir / "manifest.d" / f"{eid}.json").read_text())
@@ -89,7 +136,7 @@ def episode(cfg, ph, index: int, out_dir: Path, minutes=MINUTES, prune: float = 
                        "stations_with_signal": seis.stats.get("stations_with_signal") if alive.size > 1 else None})
         alive = kept
     stats = {"index": index, "build_s": round(t_build, 3), "stages": stages, "channels": channel_stats(seis),
-             "prune_nats": prune, "version": seis.version}
+             "prune_nats": prune, "version": seis.version, "clip": clip_check(cfg, seis, eid, truth, minutes)}
     arrays["stats"] = np.array(json.dumps(stats))
     tmp = out_dir / f"ep_{index}.tmp.npz"
     np.savez(tmp, **arrays)
@@ -213,7 +260,11 @@ def summary(a) -> None:
                      # the rounding's variance against the innovation's: (1/12) / sigma^2
                      "rounding_var_share_max": float(1.0 / 12.0 / v.min() ** 2),
                      "rounding_var_share_median": float(1.0 / 12.0 / np.median(v) ** 2)}
-    out = {"episodes": E, "prune_nats": S[0]["prune_nats"] if S else None, "decisiveness": dec,
+    clip = {k: int(sum(x.get("clip", {}).get(k, 0) for x in S)) for k in
+            ("groups", "clipped_groups", "clipped_samples", "clipped_channels", "clipped_channels_fs_assumed",
+             "clipped_samples_fs_assumed", "violations", "bad", "cut")}
+    clip["episodes_with_clipping"] = int(sum(x.get("clip", {}).get("clipped_groups", 0) > 0 for x in S))
+    out = {"episodes": E, "prune_nats": S[0]["prune_nats"] if S else None, "decisiveness": dec, "clip": clip,
            "cost_s": {"mean": float(cost.mean()), "median": float(np.median(cost)), "q90": float(np.quantile(cost, 0.9)),
                       "max": float(cost.max()), "build_mean": float(build.mean()), "stage_mean_s": first},
            "channel_sigma": sig, "version": S[0]["version"] if S else None}
