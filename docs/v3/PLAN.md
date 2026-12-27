@@ -487,6 +487,10 @@ Still open before the joined gate:
   of P-band channels pass a 24-bit digitizer's range, and 2 of 20 Cascadia scratch episodes overflow the file format.
   The lead recommended a lower gain with a disclosure for V3; the maintainer chose the real channels, though V3 may
   then miss January 15. The design and its time estimate come first.
+  **Changed the same day (maintainer), on the noise sample:** V3 uses no strong-motion channels. Most are triggered or
+  record 1 sample/s, and 52 of 57 sampled channel-days have noise under 3 counts, where whole-count rounding would make
+  the oracle inexact. Instead every broadband clips at its real digitizer's full scale, and the oracle integrates the
+  amplitude over exactly the interval that gives the clips seen. Strong motion is an open question for V3.1.
 - **The gauge oracle's eps integral is fixed.** With metre-scale waves, pruning puts jumps in log L(eps), the
   interpolant overshoots them, and an unconverged value is kept, so a wrong catalogue row can win with certainty (7 of
   500 scratch episodes settled on a wrong row; 4 were traced, all to this). The built seasons follow the law; only labels
