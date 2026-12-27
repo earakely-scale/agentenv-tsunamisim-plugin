@@ -49,13 +49,104 @@ def built(tmp_path_factory, mods, standin):
 
 # ---------------------------------------------------------------- the format
 
+def _traces(rng, S):
+    """Traces that pick every predictor order, with the int32 extremes, gaps and empty traces among them."""
+    t = np.arange(4000, dtype=np.float64)
+    walk = np.cumsum(rng.integers(-50, 51, t.size))
+    ends = np.array([-2**31, 2**31 - 1, 0, -1, 1, S.GAP, 2**31 - 1, -2**31, S.GAP, S.GAP], np.int32)
+    gappy = np.rint(3e4 * np.sin(t / 40.0)).astype(np.int64)
+    gappy[100:350] = S.GAP
+    gappy[-7:] = S.GAP
+    out = [np.zeros(0, np.int64), ends.astype(np.int64), rng.integers(-2**31, 2**31, 5000),
+           rng.integers(-1000, 1001, 3000), walk, np.cumsum(walk), np.rint(2e6 * np.sin(t / 300.0) + rng.normal(0, 0.3, t.size)),   # smooth: 3-4
+           np.rint(1e-5 * t**3 - 0.2 * t**2), np.zeros(0, np.int64), gappy,
+           np.full(9, 2**31 - 1), np.array([S.GAP]), np.rint(1e9 * np.sin(t / 7.0))]
+    return [np.asarray(x).astype(np.int64).clip(-2**31, 2**31 - 1).astype(np.int32) for x in out]
+
+
 def test_samples_round_trip_exactly(mods):
     S = mods["hub_seismic"]
-    rng = np.random.default_rng(1)
-    ends = np.array([-2**31, 2**31 - 1, 0, -1, 1, S.GAP, 2**31 - 1], np.int32)
-    for x in (np.zeros(0, np.int32), ends, rng.integers(-2**31, 2**31, 5000).astype(np.int32)):
-        y = S.decode(S.encode(x))
+    tr = _traces(np.random.default_rng(1), S)
+    for x in tr:                                               # one trace at a time
+        z, order = S.encode(x)
+        assert z.dtype == np.uint8 and z.size == 4 * x.size and order.shape == (1,)
+        y = S.decode(z, None, order)
         assert y.dtype == np.int32 and np.array_equal(x, y)
+    flat = np.concatenate(tr)                                  # all of them, as write_event stores a band
+    ptr = np.concatenate([[0], np.cumsum([x.size for x in tr])]).astype(np.int64)
+    z, order = S.encode(flat, ptr)
+    assert np.array_equal(S.decode(z, ptr, order), flat)
+    assert set(order.tolist()) == set(S.ORDERS)                # every order is chosen by some trace
+    assert order[3] == 1 and order[6] >= 3                    # white noise keeps order 1; a smooth trace goes higher
+    for k in range(len(tr)):                                   # each trace's order is its smallest sum |residual|
+        u = tr[k].view("<u4")
+        cost = [np.abs(S.residuals(u, j).view("<i4").astype(np.int64)).sum() for j in S.ORDERS]
+        assert order[k] == S.ORDERS[int(np.argmin(cost))]
+    old = S._planes(S._zig(np.diff(flat.view("<u4"), prepend=np.uint32(0)).astype("<u4")))
+    assert np.array_equal(S.decode(old), flat)                 # format 1: one run of first differences
+
+
+def test_files_round_trip_exactly_in_both_formats(mods, tmp_path):
+    from tsunamisim_v3.seismic import desk as DK
+
+    S = mods["hub_seismic"]
+    assert DK.FORMAT == S.FORMAT and set(DK.FORMATS) == set(S.NPZ_KEYS_OF) and DK.ORDERS == S.ORDERS
+    tr = _traces(np.random.default_rng(2), S)
+    st = [{"id": f"IU.S{k:02d}", "lat": 0.0, "lon": float(k), "latency_s": 1.0,
+           "bands": {"w": {"channel": "LHZ"}, "p": {"channel": "BHZ"}}} for k in range(len(tr))]
+    traces = {"w": [(f"IU.S{k:02d}.LHZ", 1.7e9 + k, x) for k, x in enumerate(tr)],
+              "p": [(f"IU.S{k:02d}.BHZ", 1.7e9 - k, x[::-1].copy()) for k, x in enumerate(tr)]}
+    d = tmp_path / "seismic"
+    S.write_event(d, {"noise_day": None, "networks": ["IU"], "stations": st}, traces)
+    assert json.loads((d / "stations.json").read_text())["format"] == S.FORMAT == "tsunamisim-seismic/2"
+    assert S.check_event(d)["w"]["traces"] == len(tr)
+
+    def same(back):
+        for b in S.BANDS:
+            got = back(b)
+            assert list(got) == [i for i, _t, _x in traces[b]]
+            for i, t0, x in traces[b]:
+                g0, v = got[i]
+                assert g0 == t0 and v.dtype == np.float64
+                assert np.array_equal(np.isnan(v), x == S.GAP)
+                assert np.array_equal(v[x != S.GAP].astype(np.int64), x[x != S.GAP].astype(np.int64))
+
+    same(lambda b: S.read_band(d, b))
+    same(lambda b: DK.read_band(d, b))                         # the desk's own reader (the installed package's)
+    with np.load(d / "w.npz") as f:
+        assert set(f.files) == S.NPZ_KEYS and f["order"].dtype == np.uint8
+    m = json.loads((d / "stations.json").read_text())          # a format-1 folder (the pilot builds) still reads
+    m["format"] = S.FORMAT_1
+    (d / "stations.json").write_text(json.dumps(m))
+    for b in S.BANDS:
+        with np.load(d / f"{b}.npz") as f:
+            a = dict(f)
+        flat = S.decode(a["z"], a["ptr"], a.pop("order"))
+        a["z"] = S._planes(S._zig(np.diff(flat.view("<u4"), prepend=np.uint32(0)).astype("<u4")))
+        np.savez_compressed(d / f"{b}.npz", **a)
+    S.check_event(d)
+    same(lambda b: S.read_band(d, b, S.FORMAT_1))
+    same(lambda b: DK.read_band(d, b))
+    m["format"] = S.FORMAT                                     # format 2 named, format-1 arrays: refused
+    (d / "stations.json").write_text(json.dumps(m))
+    with pytest.raises(SystemExit, match="arrays"):
+        S.check_event(d)
+
+
+def test_a_bad_order_or_pointer_stops_the_reader(mods, tmp_path):
+    S = mods["hub_seismic"]
+    st = [{"id": "IU.AAA", "lat": 0.0, "lon": 0.0, "latency_s": 1.0, "bands": {"w": {"channel": "LHZ"}}}]
+    d = tmp_path / "seismic"
+    S.write_event(d, {"noise_day": None, "networks": ["IU"], "stations": st},
+                  {"w": [("IU.AAA.LHZ", 1.7e9, np.arange(50, dtype=np.int32) ** 2)]})
+    with np.load(d / "w.npz") as f:
+        good = dict(f)
+    assert good["order"].tolist() == [3]
+    for bad in ({"order": np.array([5], np.uint8)}, {"order": np.array([0], np.uint8)},
+                {"order": np.array([1, 1], np.uint8)}, {"ptr": np.array([0, 49], np.int64)}):
+        np.savez_compressed(d / "w.npz", **{**good, **bad})
+        with pytest.raises(SystemExit, match="w.npz"):
+            S.check_event(d)
 
 
 def test_a_private_key_or_array_stops_the_build(mods, standin, tmp_path):
@@ -134,7 +225,7 @@ def test_the_build_carries_the_seismograms_apart_and_no_seed(standin, built):
             assert SEED.encode() not in b
             if n.endswith(".npz"):
                 with np.load(io.BytesIO(b), allow_pickle=False) as f:
-                    assert set(f.files) == {"ids", "t0", "ptr", "z"}
+                    assert set(f.files) == {"ids", "t0", "ptr", "order", "z"}
     for sh in d.glob("seasons/toy/*/*.tar"):
         if sh.parent.name != "seismic":
             with tarfile.open(sh) as tf:

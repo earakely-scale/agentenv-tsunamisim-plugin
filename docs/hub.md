@@ -242,7 +242,7 @@ the known gaps included, and it refuses seismograms marked `stand_in`. `docs/v3/
 
 ### Seismograms
 
-An event folder's `seismic/` holds three files, format `tsunamisim-seismic/1` (`scripts/hub_seismic.py`):
+An event folder's `seismic/` holds three files, format `tsunamisim-seismic/2` (`scripts/hub_seismic.py`):
 
 | File | What |
 |---|---|
@@ -251,10 +251,14 @@ An event folder's `seismic/` holds three files, format `tsunamisim-seismic/1` (`
 | `p.npz` | the P band, 5 samples/s, vertical |
 
 Each `.npz` has `ids`, `t0` (epoch seconds of each trace's first sample), `ptr` (trace k is samples `ptr[k]` to
-`ptr[k+1]`) and `z`: whole counts, stored losslessly as the byte planes of their first differences. `read_band` gives
-them back; a gap is NaN. Every key and array is on an allow-list, so a private draw, the true row or a seed cannot be
-published by accident. The archives are `seasons/<season>/seismic/seismic-NNNNN.tar`, apart from the event archives,
-so everything else can be downloaded without them. `hub_seasons.py unpack` puts them back if they are there.
+`ptr[k+1]`), `order` and `z`: whole counts, stored losslessly as the byte planes of each trace's fixed-predictor
+residuals, deflated. Per trace the residual is the difference of order `order[k]` (1 to 4, FLAC's fixed predictors,
+whichever leaves the smallest sum of absolute residuals), modulo 2³², zigzagged; `order[k]` running sums give the
+trace back bit for bit. `read_band` gives them back; a gap is NaN. The pilot builds' format 1 (one run of first
+differences over all traces, no `order`) still reads. Every key and array is on an allow-list, so a private draw, the
+true row or a seed cannot be published by accident. The archives are `seasons/<season>/seismic/seismic-NNNNN.tar`,
+apart from the event archives, so everything else can be downloaded without them. `hub_seasons.py unpack` puts them
+back if they are there.
 
 **Clocks.** The files are in internal time, as every other file of a season is: the times the generator and the
 oracle use, with the episode's real date and its whole-minute origin. A player never opens them: during play the
@@ -269,7 +273,11 @@ build.
 
 ### Seismograms: sizes
 
-`scripts/hub_seismic.py sizes`: 137 stations with data in an average episode, 1.3 to 1.7 bytes per sample (real noise
+**Measured (format 2, decided 2026-12-27: every episode's seismograms are published):** 13.5 MB per episode on five
+pilot episodes (format 1: 14.3 MB), so about 135 GB for five seasons of 2,000 episodes; reading both bands takes
+about 0.09 s per episode. `docs/v3/seismic_likelihood.md`, "Size", has the options measured.
+
+The first estimates, before the P band was continuous: `scripts/hub_seismic.py sizes`: 137 stations with data in an average episode, 1.3 to 1.7 bytes per sample (real noise
 from the pool measured about 1.5), 10,000 episodes. Everything else in the dataset is about 9 GB.
 
 | Option | MB per episode | Total |

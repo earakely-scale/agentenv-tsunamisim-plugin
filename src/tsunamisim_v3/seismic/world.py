@@ -5,7 +5,7 @@ The season generator (scripts/v2_generate_season.py, a season with ``seismic`` i
 per episode, after the gauges and DARTs and on its own random streams, and writes:
 
 - the agent's records, ``root/events/<id>/seismic/``, in the published format (``scripts/hub_seismic.py``,
-  ``tsunamisim-seismic/1``), the only seismic files in the event folder: every station of the fixed set
+  ``tsunamisim-seismic/2``), the only seismic files in the event folder: every station of the fixed set
   (``data/v3/seismic/stations_v1.json``) whatever the zone, each band's channel the real day has, int32 counts;
   the real record before a hidden switch 10-60 minutes before the origin (2a B, ``config.SWITCH_S``), the AR
   model's continuation from the switch on, and the row's synthetic at the stations the stores model for the zone
@@ -56,7 +56,7 @@ from . import synth as Y
 WORLD_VERSION = "v3seis-world-5"       # 5: quiet channels left out (option B, noise.quiet_reason); 4: the P responses
                                        # past the store's end padded, not shifted (pz3); 3: the hidden switch, the P
                                        # band continuous (2a B, 2b A)
-FORMAT = "tsunamisim-seismic/1"            # scripts/hub_seismic.py
+FORMAT = "tsunamisim-seismic/2"            # scripts/hub_seismic.py (2: per-trace fixed predictors)
 BAND_OF = {"lh": "w", "pw": "p"}           # store key -> band in the files
 KEY_OF = {v: k for k, v in BAND_OF.items()}
 BAND_DT = {"w": 1.0, "p": 0.2}
