@@ -3918,6 +3918,16 @@ simulation (in "The gate at 500 episodes per season" below) puts the chance that
 rule in one season at 37–58 %, so this failure says little about the oracle. It is reported because the pilot's
 written P2 uses that rule.
 
+**The P2 failure stays on record, and the build went ahead (the maintainer's decision, 2026-12-26).** The pilot
+failed its written P2 rule (every judged decile within ±0.03) at decile 0.8–0.9: gap +0.0363, cluster se 0.0206,
+1.8 se. The maintainer chose to build the five final seasons anyway, for two reasons:
+- the approved per-season rule, every judged decile within max(0.03, 4 × cluster se), passes at every decile;
+- a correct oracle fails the old rule in one season 37–58 % of the time, so the failure is weak evidence of a real
+  miscalibration, though it does not rule one out.
+
+No pilot episode was relabelled. Every final gate table reports decile 0.8–0.9 explicitly, per season and pooled,
+whatever it shows.
+
 **G1: ρ(R3) = 0.832 ± 0.039, passes.** Strata: 81 threat, 69 advisory and 50 null episodes.
 
 **G3: late p − hit at 0.3 m, 1,439 min, gauge zones = +0.033 ± 0.036, passes** (the v08 pilot: +0.083 ± 0.026). At
@@ -4044,7 +4054,7 @@ below is run on those. The full labelling comes later, with the oracle joined to
 
 **Freshness (decided).** No episode is used by two gates:
 - the gauge-only gate reads episodes 0–499 of each final season;
-- the joined-oracle gate reads episodes 500–999 only, with the same rules;
+- the joined-oracle gate reads episodes 500–1499 only (500–999 until the amendment below), with the same rules;
 - Tier 2's wave runs use episodes 0–74, which lie inside the gauge-only gate's range.
 
 This was agreed with the seismic integration work before any final season was built or scored.
@@ -4091,7 +4101,7 @@ approved rule pools the five seasons. Both parts must hold:
   judged decile within max(0.03, 3 × cluster se); and
 - (b) each season's table has every judged decile within max(0.03, 4 × cluster se).
 
-The joined-oracle gate on episodes 500–999 uses the same rule on those episodes.
+The joined-oracle gate uses the same rule on episodes 500–1499 (500–999 until the amendment below).
 
 Its measured rates:
 - **False failure:** 0.6 %, 1.1 % and 1.8 % for a correct oracle (ρ = 0, 0.05, 0.2). Part (a) alone gives
@@ -4146,7 +4156,428 @@ seasons; an error confined to one mid decile of one season will usually pass it.
 fails only if R3's headroom collapses to a quarter of what the pilot shows.
 
 These rules are fixed before any final season is labelled. They are not changed after a final season's results
-are seen.
+are seen. Because the pilot failed its written ±0.03 rule at decile 0.8–0.9 (above), every final gate table
+reports that decile explicitly, per season and pooled, whatever it shows.
+
+### Results: the gauge-only gate on the final seasons (episodes 0–499, measured 2026-12-27)
+
+**Setup.**
+- **Seasons.** The five final seasons: `m2r3` (Kuril-Kamchatka), `m3jt2` (Japan Trench), `m3ca2` (Cascadia),
+  `m3al2` (the Aleutians) and `m3pc2` (Peru-Chile).
+- **Build.** Each was built in full (2,000 episodes) from commit 79c196f6, under generator v2-season-11
+  (gaugenoise v2-gnoise-3, lag-clean-2), with fresh seeds and earthquake lists. Before launch, both were checked
+  by hash to be the fresh ones and not the pilot's. Neither is in git or a log.
+- **Build checks.** The equivalence check found 0 differences on the 75 listed episodes of each season, and the
+  input hashes matched on every box.
+- **Labels.** Episodes 0–499 of each season were labelled by v2-oracle-0.8.2. No episode from 500 on was
+  labelled.
+- **The gate.** One box per season ran G1, G3, G2 part (b), P3 on episodes 0–24 and P4 on the season. The
+  pooled part (a) of G2 (`v2-sbc-3`) was computed from the five seasons' per-episode decile sums.
+
+**Verdict: the gate passes.** It was accepted as passed under the approved rule (2026-12-27).
+
+| Season | G1 ρ(R3) | G3, late p − hit | G2 (b), per season | V2's ±0.03 rule (reported only) | P3, exactness | P4, visibility |
+|---|---|---|---|---|---|---|
+| `m2r3` | 0.793 ± 0.044 | +0.017 ± 0.027 | pass | fails | pass: 1,434 records, max 1.0·10⁻¹⁵ m | pass: 0 problems, 171,008 files |
+| `m3jt2` | 0.774 ± 0.032 | −0.027 ± 0.029 | pass | fails | pass: 1,457 records, max 1.3·10⁻¹⁵ m | pass: 0 problems, 169,305 files |
+| `m3ca2` | 0.859 ± 0.064 | −0.007 ± 0.013 | pass | fails | pass: 1,451 records, max 5.3·10⁻¹⁵ m | pass: 0 problems, 170,335 files |
+| `m3al2` | 0.850 ± 0.033 | +0.003 ± 0.020 | pass | fails | pass: 1,447 records, max 2.8·10⁻¹⁴ m | pass: 0 problems, 174,182 files |
+| `m3pc2` | 0.701 ± 0.036 | −0.015 ± 0.028 | pass | passes | pass: 1,445 records, max 7.1·10⁻¹⁵ m | pass: 0 problems, 149,058 files |
+
+- **G2 (a), the pooled table** of the five seasons' 2,500 episodes (4,485,000 pairs), passes: every decile is within
+  max(0.03, 3 × its cluster se).
+- **G2 (b)** passes in every season: every judged decile is within max(0.03, 4 × its cluster se).
+- **The earlier 3-se rule** also passes in every season.
+- **P3 and P4.** P3 found no latent reads and no class differences. P4 found 500 of 500 noise files in order and
+  nothing visible under `noise/`.
+
+**Every decile, gap (cluster se).** The gap is frequency − mean p, so a negative gap means p is above the hit
+frequency. Decile 0.8–0.9 is marked ←, as the pilot's recorded P2 failure requires. Every cell is within its bar:
+max(0.03, 4 se) for a season, max(0.03, 3 se) pooled.
+
+| Decile of p | `m2r3` | `m3jt2` | `m3ca2` | `m3al2` | `m3pc2` | Pooled | Pooled bar |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 0.0–0.1 | −0.0001 (0.0004) | +0.0011 (0.0011) | −0.0003 (0.0002) | +0.0001 (0.0003) | +0.0014 (0.0014) | +0.0004 (0.0004) | 0.0300 |
+| 0.1–0.2 | −0.0029 (0.0065) | −0.0079 (0.0074) | −0.0178 (0.0098) | +0.0024 (0.0075) | −0.0072 (0.0067) | −0.0058 (0.0034) | 0.0300 |
+| 0.2–0.3 | −0.0026 (0.0097) | −0.0058 (0.0110) | −0.0004 (0.0177) | −0.0114 (0.0127) | −0.0010 (0.0104) | −0.0042 (0.0051) | 0.0300 |
+| 0.3–0.4 | −0.0006 (0.0134) | −0.0067 (0.0127) | −0.0324 (0.0233) | −0.0003 (0.0181) | +0.0005 (0.0145) | −0.0043 (0.0068) | 0.0300 |
+| 0.4–0.5 | −0.0319 (0.0170) | −0.0211 (0.0157) | −0.0201 (0.0304) | +0.0002 (0.0219) | −0.0221 (0.0160) | −0.0196 (0.0084) | 0.0300 |
+| 0.5–0.6 | −0.0077 (0.0181) | −0.0144 (0.0176) | −0.0235 (0.0343) | −0.0340 (0.0252) | −0.0179 (0.0202) | −0.0181 (0.0096) | 0.0300 |
+| 0.6–0.7 | +0.0112 (0.0201) | −0.0144 (0.0186) | −0.0095 (0.0352) | +0.0227 (0.0233) | +0.0110 (0.0186) | +0.0059 (0.0100) | 0.0300 |
+| 0.7–0.8 | −0.0178 (0.0208) | −0.0437 (0.0182) | −0.0442 (0.0578) | −0.0343 (0.0243) | −0.0188 (0.0218) | −0.0296 (0.0109) | 0.0328 |
+| **0.8–0.9 ←** | **−0.0180 (0.0133)** | **−0.0184 (0.0154)** | **−0.0630 (0.0585)** | **−0.0294 (0.0192)** | **−0.0082 (0.0236)** | **−0.0213 (0.0094)** | **0.0300** |
+| 0.9–1.0 | −0.0009 (0.0033) | −0.0035 (0.0043) | −0.0436 (0.0376) | −0.0207 (0.0151) | −0.0086 (0.0081) | −0.0097 (0.0044) | 0.0300 |
+
+Pairs per decile:
+
+| Decile of p | `m2r3` | `m3jt2` | `m3ca2` | `m3al2` | `m3pc2` | Pooled |
+|---|---:|---:|---:|---:|---:|---:|
+| 0.0–0.1 | 796,427 | 799,154 | 865,489 | 824,061 | 795,172 | 4,080,303 |
+| 0.1–0.2 | 29,597 | 30,726 | 10,417 | 17,275 | 28,334 | 116,349 |
+| 0.2–0.3 | 14,915 | 13,118 | 5,136 | 9,057 | 13,974 | 56,200 |
+| 0.3–0.4 | 9,174 | 8,813 | 3,054 | 6,865 | 9,698 | 37,604 |
+| 0.4–0.5 | 5,996 | 5,908 | 2,625 | 5,181 | 7,174 | 26,884 |
+| 0.5–0.6 | 6,109 | 5,394 | 1,736 | 4,645 | 5,632 | 23,516 |
+| 0.6–0.7 | 5,017 | 5,083 | 1,599 | 4,561 | 5,104 | 21,364 |
+| 0.7–0.8 | 4,663 | 4,604 | 1,317 | 4,251 | 4,516 | 19,351 |
+| 0.8–0.9 | 5,393 | 5,092 | 1,573 | 4,567 | 5,306 | 21,931 |
+| 0.9–1.0 | 19,709 | 19,108 | 4,054 | 16,537 | 22,090 | 81,498 |
+
+**Decile 0.8–0.9, stated explicitly.** The pilot's +0.036 at this decile did not recur. In the final seasons the
+gap there is negative in every season: −0.018, −0.018, −0.063, −0.029 and −0.008, each within its bar. Pooled it
+is −0.0213, cluster se 0.0094, against a bar of 0.03.
+
+**V2's ±0.03 rule fails in four of the five seasons** (reported only; the approved rule replaced it before any
+final season was built):
+- `m2r3`: 0.4–0.5 at −0.032;
+- `m3jt2`: 0.7–0.8 at −0.044;
+- `m3ca2`: 0.3–0.4 at −0.032, 0.7–0.8 at −0.044, 0.8–0.9 at −0.063 and 0.9–1.0 at −0.044;
+- `m3al2`: 0.5–0.6 and 0.7–0.8, both at −0.034;
+- `m3pc2`: none.
+
+Every one of these misses is negative.
+
+**The lean: p runs a little above the hit frequency.**
+- The pooled gap is negative in 8 of the 10 deciles. The exceptions are 0.0–0.1 (+0.0004) and 0.6–0.7 (+0.0059).
+- Over p in 0.1–0.9, the gap pooled over pairs is negative in all five seasons: −0.0061 (`m2r3`), −0.0120
+  (`m3jt2`), −0.0201 (`m3ca2`), −0.0070 (`m3al2`) and −0.0068 (`m3pc2`).
+- Pooled over the five seasons it is −0.0091. The episode-cluster bootstrap gives se 0.0036 and a 95 % interval of
+  −0.0163 to −0.0021, which puts it 2.5 se from 0.
+- **The pooled decile nearest its bar** is 0.7–0.8: −0.0296, cluster se 0.0109 (2.7 se), against a bar of 0.0328.
+- **Earlier seasons.** The release seasons (v2-oracle-0.8, generator v2-season-8; "The release seasons" above)
+  leaned the same way: pooled gaps over 0.3–0.9 of −0.022 to +0.007, four of the five negative. The 200-episode
+  Gaussian-law pilot leaned the other way: +0.012 ± 0.017 over 0.3–0.9.
+- **Its size and cause** are examined in the next section.
+
+**What went wrong during the run, and what changed** (none of it touches a result):
+- **Spot reclaim.** At 23:58 UTC AWS reclaimed 10 label boxes in us-west-2b (instance-terminated-no-capacity).
+  - Replacement boxes resumed from the episodes already uploaded; labels are uploaded one episode at a time.
+  - The orchestrator was then changed to try up to four boxes per slot and to prefer zones without a loss in the
+    last hour. It was restarted between rounds.
+- **Cost ledger.** Reclaimed boxes that had aged out of the instance list were charged up to the time the ledger
+  first saw them ended. The ledger now uses the spot request's own time, and the over-count was removed.
+- **A tooling failure in the gate, not a gate result.** The first gate revision's `report` step reads every
+  manifest row (`oracle_quality`), including the unlabelled episodes 500–1,999, and stopped on three seasons.
+  - Revision r5 trims the gate box's working copy of the manifest to episodes 0–499. It asserts that the rows
+    kept are exactly 0..499, and the season in the bucket is not touched.
+  - The three gates were re-run from scratch on new boxes.
+- **Capacity.** One gate launch found no c7a capacity and ran on a c7i box in another zone.
+- **Cost.** $55.83 in all:
+  - labelling $46.09, including the reclaimed boxes' lost work;
+  - gates $5.56;
+  - generation $1.40;
+  - smoke and plumbing tests $2.78.
+
+  All of it falls within the $400 cap. At the measured rate, labelling episodes 500–1,999 would cost about $140, or
+  $160 with a 15 % margin.
+
+### The lean: its size, where it sits and its likely causes (read-only diagnosis, 2026-12-27)
+
+**What was done.** Nothing was relabelled, no rule or oracle code was changed, and no episode from 500 on was read.
+- **The arrays.** One box (spot-53, 21 min, $0.41) re-read the five seasons as built and their uploaded labels. For
+  episodes 0–499 it wrote each pair's p, its Monte Carlo se (`p_se`), the hit, the zone type, the episode's ESS and
+  true Mw, and each episode's stratum from the gate's played rows.
+- **A check of the arrays.** They reproduce each gate's per-episode decile sums exactly.
+- **Where the rest ran.** Everything else ran on the laptop.
+- **The gap.** As above, the gap is frequency − mean p. "The band" is p in 0.1–0.9, with the gap pooled over its
+  pairs. The se is the episode-cluster bootstrap's.
+
+**(a) The lean as a whole.**
+
+| | `m2r3` | `m3jt2` | `m3ca2` | `m3al2` | `m3pc2` | Pooled |
+|---|---:|---:|---:|---:|---:|---:|
+| Band gap | −0.0061 | −0.0120 | −0.0201 | −0.0070 | −0.0068 | −0.0091 |
+| Cluster se | 0.0065 | 0.0073 | 0.0142 | 0.0084 | 0.0076 | 0.0036 |
+| 95 % interval (bootstrap, B = 10,000) | −0.019 to +0.006 | −0.026 to +0.002 | −0.050 to +0.006 | −0.024 to +0.009 | −0.022 to +0.008 | −0.016 to −0.002 |
+
+The mean of the eight decile gaps, each decile weighted equally, is −0.0121 ± 0.0046 pooled.
+
+**Against a correct oracle (simulation).**
+- **The method** is `calsim`'s truth surrogate ("The gate at 500 episodes per season"), run on each final season's
+  own p. ρ was fitted per season to its real cluster se: 0.05, 0.1, 0.3, 0.1 and 0.2 for `m2r3`, `m3jt2`, `m3ca2`,
+  `m3al2` and `m3pc2`. There were 2,000 sets of five seasons.
+- **The band gap** a correct oracle gives, pooled: sd 0.0041, 95 % range −0.0079 to +0.0084.
+- **How often a correct oracle does what the final seasons did:**
+
+  | Event | Rate |
+  |---|---|
+  | A pooled band gap of −0.0091 or below | 1.2 % |
+  | V2's ±0.03 rule failing in four or more seasons | 23.7 % |
+  | Both at once | 0.75 % |
+  | All five seasons' band gaps negative | 3.1 % |
+  | Eight or more of the nine deciles above 0.1 negative | 12.6 % |
+
+- **The approved rule** fails this simulated correct oracle 2.75 % of the time: part (a) 1.05 %, part (b) 1.75 %.
+
+So the four failures of the old rule are ordinary for a correct oracle. The lean is not: a correct oracle gives one
+as large as this about once in 90 sets of five seasons. Sampling noise does not explain it well.
+
+**(b) Where it sits (exploratory).**
+- **How many cuts.** 48 cells were looked at: 45 in 10 families, plus three in the ESS-by-threshold split below.
+  None was chosen in advance.
+- **Two of the families condition on the outcome.** The stratum is defined from what the wave did, and the true Mw
+  is hidden from the oracle. Under a calibrated oracle the gap is 0 only within cuts the oracle can see at that
+  minute. So those two cuts show the conditioning, not miscalibration:
+  - by stratum: threat +0.023, advisory −0.049, null −0.220;
+  - by true Mw quartile: from −0.127 below Mw 7.63 to +0.020 at Mw 8.11 and above.
+- **In their place,** "oracle size" cuts by what the oracle expects at that minute: the sum over zones of p at
+  0.3 m.
+
+The cells the oracle can see, gap (se) over the band:
+
+| Family | Cells |
+|---|---|
+| Minute | 5: −0.006 (0.006); 10: −0.004 (0.007); 15: −0.017 (0.007); 20: −0.019 (0.006); 30: −0.008 (0.005); 45: −0.008 (0.004); 60: −0.010 (0.004); 90: −0.008 (0.004); 120: −0.009 (0.004); 180: −0.008 (0.004); 240: −0.007 (0.004); 360: −0.007 (0.004); 720: −0.012 (0.004) |
+| Threshold | 0.3 m: −0.005 (0.004); 1 m: −0.016 (0.006); 3 m: −0.026 (0.012) |
+| Zone type | gauge: −0.009 (0.004); no gauge: −0.006 (0.010) |
+| Minutes × zone type | 5–20 gauge −0.011 (0.005), no gauge −0.003 (0.010); 30–120 gauge −0.008 (0.004), no gauge −0.008 (0.011); 180–720 gauge −0.008 (0.004), no gauge −0.007 (0.012) |
+| Table MC se (`p_se` tercile) | ≤ 0.011: −0.009 (0.006); 0.011–0.028: −0.010 (0.004); > 0.028: −0.009 (0.005) |
+| Source ESS (cut at its terciles; ties at 1.0 put 48 % of the pairs in the first cell) | ≤ 1.0: −0.009 (0.005); 1.0–5.7: −0.012 (0.005); > 5.7: −0.008 (0.006) |
+| Oracle size (Σ p at 0.3 m) | ≤ 5.8: −0.003 (0.004); 5.8–17.7: −0.009 (0.005); > 17.7: −0.015 (0.008) |
+| Season | as in (a) |
+
+- **Its extent.** It is present at every minute from 15 min on, in gauge and no-gauge zones alike, and at every
+  level of the tables' Monte Carlo se and of the source ESS.
+- **It grows with the threshold.** It is largest at 3 m in the upper deciles: −0.081 at 0.7–0.8 and −0.064 at
+  0.8–0.9 (about 1,100 pairs each).
+- **It grows with the event's size** as the oracle sees it.
+- **With the source posterior collapsed onto one catalogue row** (ESS ≤ 1.0, about half of the band's pairs), it is
+  only in the 1 m and 3 m thresholds:
+  - 0.3 m: −0.002 ± 0.004;
+  - 1 m: −0.020 ± 0.007;
+  - 3 m: −0.028 ± 0.015.
+- **The same size as an amplitude error.** A uniform 2.4 % overstatement of amplitudes would give the pooled band
+  gap: c = 1.024, computed with `calsim`'s probit slopes. It predicts a ratio of 0.7 : 1 : 1 across 0.3, 1 and
+  3 m, against the observed 0.3 : 1 : 1.6.
+
+**(c) Likely causes, ranked.** Guesses are marked as such.
+1. **The zone part's model of Z given the source row.** This is the best supported, but the mechanism is a guess.
+   - 0.3 m is scored on H2, and 1 m and 3 m on Z (decision D1).
+   - With the source pinned to one row, the lean is in the Z thresholds and absent at 0.3 m. There p comes from the
+     zone part alone: the site term, the zone discrepancy and the conditional draws.
+   - So the oracle's distribution of Z given the row puts slightly too much probability above 1 m and 3 m,
+     relative to the generator's truth.
+   - *Guess:* a mismatch between the oracle's zone draws for Z (the packed prior draws, the top-up, or how ε enters
+     Z) and the generator's truth draw (`prior.draw_site_eps` and the truth computation).
+   - *Untested.*
+2. **The tables' Monte Carlo noise: a small, measured share.**
+   - Regression to the mean, from each pair's own `p_se`, predicts a band gap of −0.0015 pooled (−0.0012 to −0.0018
+     by season). That is about a sixth of the lean, and it falls in deciles 0.5–0.9.
+   - The lean is the same across the `p_se` terciles, so this is not the main cause.
+3. **The source part, unlikely.** Suspects here: pruning at 50 nats, or the DART likelihood against real DART
+   noise.
+   - The lean is unchanged where the source posterior has collapsed onto one row.
+   - *Guess, not excluded:* a collapse onto a wrong row. The arrays do not say which row the posterior chose.
+4. **The variational draws: unlikely.** Their known bias is extra late probability at 0.3 m in gauge zones, in a
+   heavier-noise world. Here 0.3 m is calibrated, and G3 (late, 0.3 m, gauge zones) averages −0.006 over the five
+   seasons.
+5. **The Gaussian post-origin gauge noise and lag-clean-2: unlikely.**
+   - The oracle's likelihood for a continued gauge is the generator's law (P3).
+   - The lean is as large in zones without gauge data.
+   - The release seasons, built before either, leaned the same way.
+6. **The catalogue weights: unlikely.**
+   - The truth row is drawn uniformly from the catalogue that the oracle enumerates uniformly.
+   - The lean is unchanged where the posterior has collapsed onto one row, where the prior weights no longer
+     matter.
+
+**(d) The joined gate (episodes 500–999, the same rule) if the lean is real.** The same simulation was run with
+the truth drawn from p shifted by the lean, using the final seasons' p as a stand-in for the joined oracle's.
+
+| Truth in the simulation | Joined gate fails | Pooled part (a) fails | Some season's part (b) fails |
+|---|---:|---:|---:|
+| A correct oracle | 2.75 % | 1.05 % | 1.75 % |
+| p − 0.0091 over 0.1–0.9 | 8.8 % | 6.5 % | 3.2 % |
+| Half the measured gap of each decile | 11.1 % | 10.1 % | 1.7 % |
+| The measured gap of each decile | 59.5 % | 58.5 % | 5.0 % |
+
+- **The last row is a high case.** It takes each decile's measured gap, sampling noise included, as true. Decile
+  0.7–0.8 (−0.0296) then sits at its bar.
+- **The likelier range** is about 9–11 %, against 2.75 % for a correct oracle.
+- **Limits.** The joined oracle's p will be sharper, because of the seismic data, and its lean may differ. The
+  stand-in ignores both.
+
+**(e) The effect on scores.**
+- **p does not enter the score.** Regret is computed from the expected-cost tables (a1, a2, a3, apost, b), which
+  come from the same posterior as p. Only the SBC reads p.
+- **The direct check in scoring units** is realised against expected cost, C − EC, in de per episode. Pooled over
+  the five seasons' 2,500 episodes, with EC in brackets:
+  - idle: −0.49 ± 1.87 (43.4);
+  - R2: −0.95 ± 1.69 (48.0);
+  - R3: −0.85 ± 1.74 (34.8);
+  - always-max: +0.08 ± 0.23 (675.2).
+
+  So for the reference policies no misstatement of expected cost is detectable. For idle, whose expected cost is
+  the denominator of ρ, the 95 % interval runs from −9.6 % to +7.3 % of it.
+- **The Bayes action pays more than it expects:** +1.86 ± 0.92 per episode (expected 4.2; z 2.0). That is 4.7 % of
+  idle's mean regret (39.2). It is consistent with the optimiser's curse on noisy tables, measured before ("Monte
+  Carlo noise of the zone tables": a noise floor of about 0.7 per episode).
+- **Weighted by the cost of a miss** (M), the band gap is dominated by 3 m: 76–87 % of the weight. It changes sign
+  between seasons: +0.058, −0.038, −0.022, +0.046 and −0.065.
+
+**Cost of this diagnosis:** $0.41 (one spot box). The total for the final build is $56.24, within the $400 cap.
+
+### Before the joined gate: a failure that matches this lean is still a failure (written 2026-12-27)
+
+**Amended by the maintainer, before any episode from 500 on was labelled:** the joined gate reads 1,000 episodes per
+season (500–1499), not 500. It has two tables, minutes 2–3 and minutes 4–720 (`sbc --tables joined`), and each must pass
+parts (a) and (b). The rule and its bars don't change. A correct oracle fails it 0.3–1.5 % of the time for ρ up to 0.5,
+against 2–6 % at 500 episodes (`docs/v3/seismic_likelihood.md`, "World 5 and the joined gate"). The failure rates
+below were simulated for one table and 500 episodes; if the lean is real, more episodes make a failure likelier.
+
+This was written before the joined gate (episodes 500–999) was run, and before any of those episodes was labelled.
+
+**The rule.**
+- The joined gate runs as approved: `v2-sbc-3`, parts (a) and (b), on episodes 500–999 of the five final seasons.
+- **If it fails, it has failed.** That holds even when the failing cells look like this lean: negative gaps in the
+  0.1–0.9 band, largest at 1 m and 3 m and in the upper deciles.
+- **A failure goes to the maintainer,** with this diagnosis: the section above and check B below.
+- **The rule does not change after the result is seen.** No new cut of the pairs, no rerun with other seeds, no
+  correction of p for the lean, and no change to the bars or to the pass condition.
+
+**How likely a failure is.** These are the estimates from (d) above.
+
+| If the truth is | Joined gate fails |
+|---|---:|
+| A correct oracle | 2.75 % |
+| The lean at its measured pooled size (p − 0.0091 over 0.1–0.9) | 8.8 % |
+| Half of each decile's measured gap | 11.1 % |
+| Each decile's measured gap (the high case) | 59.5 % |
+
+- **The likelier range is about 9–11 %.**
+- **The 59.5 % is a high case.** It takes each decile's measured gap as true, sampling noise included. Decile
+  0.7–0.8 (−0.0296) then sits at its bar.
+
+**The assumptions behind these figures.**
+- **A stand-in for the joined oracle.** The final seasons' gauge-only p (episodes 0–499) stands in for the joined
+  oracle's p.
+- **The joined oracle may differ.** It also reads the seismic data, so its p will be sharper. Its lean may be
+  larger, smaller or absent. The stand-in ignores both.
+- **The truth surrogate is `calsim`'s.** It draws one latent uniform per episode and zone. The correlation ρ was
+  fitted per season to the real cluster se: 0.05, 0.1, 0.3, 0.1 and 0.2 for `m2r3`, `m3jt2`, `m3ca2`, `m3al2` and
+  `m3pc2`.
+- **The lean enters as a shift.** It is added to the truth's probability. It is not a model of the lean's cause.
+- **2,000 sets** of five seasons were simulated per row.
+
+**Earlier seasons leaned the same way.**
+- **The V2 release seasons** (`v2-oracle-0.8`, generator `v2-season-8`, the first 500 episodes of each; "The
+  release seasons" above). Their pooled gaps over p in 0.3–0.9 (cluster se):
+
+  | `m2r2` | `m3jt1` | `m3ca1` | `m3al1` | `m3pc1` |
+  |---:|---:|---:|---:|---:|
+  | −0.022 (0.008) | +0.007 (0.008) | −0.016 (0.013) | −0.005 (0.010) | −0.009 (0.008) |
+
+  Four of the five are negative.
+- **The Bayes action paid more than it expected there too.** C − EC per episode was +0.87 ± 0.45, +1.17 ± 0.61,
+  +0.97 ± 0.66, +0.15 ± 0.14 and +0.36 ± 0.15, in the same order. The final seasons give +1.86 ± 0.92 pooled.
+- **`m2r1`** (2026-12-21): its upper deciles leaned −0.016 to −0.028.
+- **One exception.** The 200-episode Gaussian-law pilot leaned the other way: +0.012 ± 0.017 over 0.3–0.9.
+
+### Check B: the zone part against the generator's truth for fixed rows (pre-registered 2026-12-27)
+
+This was written before any of its draws was made.
+
+**The question.** Once the source is pinned to one catalogue row, p comes from the zone part alone. Does the
+oracle's zone prior for a row give the same distribution of H2 and Z as the generator's truth draws for that row? The
+lean is the size of a 2.4 % amplitude overstatement (0.024 in log).
+
+**What is compared,** per row and zone:
+- **The truth:** the generator's own functions, run with a scratch season name and scratch seeds. `scenario_of`
+  gives the site terms, `disc_draw` gives each zone's discrepancy as `build_episode` draws it, and
+  `continuous_truth` gives V1's truth.
+- **Oracle A:** fresh `zoneint.prior_series` draws over the whole series, on streams the oracle never uses. Their
+  H2 and Z come from `truth_batch` in its exact mode, on the ETAs the oracle reads.
+- **Oracle B:** fresh packed flags from `zoneint.prior_outcomes`, the function that made the catalogue's packed
+  draws. It uses windowed draws and lite mode.
+- **The packed flags:** the row's own 32 packed flags, which the oracle reads.
+
+**Rows and draws.**
+- **Regions:** the five final seasons' source inputs: Kuril-Kamchatka, Japan Trench, Cascadia, Aleutians and
+  Peru-Chile.
+- **Rows per region:** 300 drawn uniformly from the rows with Mw ≥ 8.0, and 100 from the rest.
+- **Draws per row:** 64 truth, 64 oracle A and 64 oracle B, plus the 32 packed.
+- **No gate data.** No season episode, truth, manifest or list is read.
+
+**Statistics,** per region and pooled:
+- **Which pairs:** each a (row, zone) pair whose unperturbed peak f_g max|x| is at least 0.1 m.
+- **Each statistic** is the mean over pairs of truth minus oracle. Its se is the sd of the pair differences over √pairs.
+- **The comparisons:**
+  - the mean and the sd of log Z and of log H2 (floored at 1 mm);
+  - the hit rates at 0.3 m (H2) and at 1 m and 3 m (Z), against oracle A, oracle B and the packed flags;
+  - the hit rates again, within the pairs whose packed rate is 0.1–0.9. The packed draws are independent of both
+    fresh sets, so this selection does not bias the comparison.
+
+**Size.**
+- **Log amplitude.** One draw's log Z has an sd of about 0.45, so a pair difference has an sd of about 0.08. With 500
+  or more pairs per region, the se is at most 0.0036. The smallest detectable shift (two-sided 5 %, power 80 %)
+  is then at most 0.010 per region and 0.005 pooled. Both are well below 0.024.
+- **Hit rates.** 300 pairs in the band give an se of about 0.005 and a detectable shift of 0.014. A 2.4 % amplitude
+  error shifts the band's hit rates by about 0.015–0.02.
+- **The achieved se** is reported with the results.
+
+**The decision rule.**
+- **A mismatch** is declared if the pooled mean of log Z or log H2 is at least 3 se and at least 0.005 from 0, or if
+  any pooled hit rate is at least 3 se from 0.
+- **Regions** are reported against the same bar. With five regions, one region alone at 3 se is weak evidence.
+- **If there is a mismatch,** it is located in the code before any number is fitted. No fix is made without approval.
+
+**Result (measured 2026-12-27): no mismatch.** The zone prior matches the generator's truth for fixed rows to well
+within 0.2 % in amplitude. It is not the cause of the lean.
+
+**The code, read side by side.** No difference was found.
+
+| Step | Generator (truth) | Oracle (zone prior) |
+|---|---|---|
+| Site term | `scenario_of`: 62 independent N(0, 0.38²) terms, zone i takes term i; its gauge's record takes the same term (the 46 zones have 46 distinct gauges, listed first) | N(0, σ_ε²) per draw; σ_ε from the prior's meta, checked equal at load |
+| f_g | `site_factor` of the zone gauge | the same, same site table (grid checked) |
+| Discrepancy | `Dz.draw` and `Dz.apply` per zone, fresh per episode (a zone-int catalogue carries no `zone_disc`) | `prior_series`: the same model, vectorised, params checked equal; v2-disc-3's DART-only parts refused |
+| Series | `series_sparse` of the row's units | the same |
+| Window | `C.zone_etas` at run time | `ZonePrior.etas` from the catalogue build: identical (largest difference 0.0 s) |
+| Truth | `truth_record` (V1: despike, Z = max of the record, H2 = largest zigzag half-swing, mm rounding) | `truth_batch`, tested equal; lite mode skips only H2 values that cannot reach 0.3 m, `draw_bound` only zones that cannot reach 0.075 m |
+| Y and hits | H2 for 0.3 m, Z for 1 m and 3 m; hit = observed and reached | the same, from the packed flags |
+
+**What ran.** One spot box (spot-54, 23 min, $0.43) ran 400 rows per region, 2,000 in all. Of their pairs, 54,828
+were informative.
+
+**The statistics (truth − oracle A; se from the pairs).**
+
+| | Pairs | Mean log Z | sd of log Z | Mean log H2 | sd of log H2 |
+|---|---:|---:|---:|---:|---:|
+| Kuril-Kamchatka | 12,906 | −0.0001 (0.0007) | +0.0005 (0.0005) | +0.0002 (0.0007) | +0.0003 (0.0005) |
+| Japan Trench | 13,304 | −0.0009 (0.0007) | +0.0007 (0.0005) | −0.0011 (0.0007) | +0.0002 (0.0005) |
+| Cascadia | 7,246 | −0.0008 (0.0010) | −0.0007 (0.0007) | −0.0003 (0.0009) | −0.0001 (0.0006) |
+| Aleutians | 9,561 | −0.0020 (0.0009) | −0.0006 (0.0006) | −0.0011 (0.0008) | −0.0005 (0.0006) |
+| Peru-Chile | 11,811 | +0.0002 (0.0008) | +0.0010 (0.0006) | +0.0001 (0.0007) | +0.0003 (0.0005) |
+| Pooled | 54,828 | −0.0007 (0.0004) | +0.0003 (0.0003) | −0.0004 (0.0003) | +0.0001 (0.0002) |
+
+- **The lean would need about −0.024** in mean log Z. The pooled value is −0.0007, and its 95 % interval is
+  −0.0015 to +0.0001.
+- **The smallest detectable shift** (2.8 se) is 0.0011 pooled and at most 0.0028 per region. The pre-registered
+  bound was 0.005 pooled.
+- **Aleutians,** the largest region value, is 2.2 se from 0, below the 3-se bar.
+
+**Hit rates, truth − oracle (se), pooled.**
+
+| | 0.3 m | 1 m | 3 m |
+|---|---:|---:|---:|
+| All informative pairs, against oracle A | −0.0001 (0.0002) | +0.0000 (0.0002) | −0.0001 (0.0001) |
+| All informative pairs, against oracle B | +0.0003 (0.0002) | +0.0001 (0.0002) | −0.0001 (0.0001) |
+| All informative pairs, against the packed flags | +0.0001 (0.0003) | +0.0001 (0.0002) | +0.0000 (0.0001) |
+| Pairs with a packed rate of 0.1–0.9, against oracle A | −0.0002 (0.0005) | −0.0000 (0.0007) | −0.0008 (0.0013) |
+| Pairs in that band | 21,684 | 11,418 | 3,158 |
+
+- **No region** reaches 3 se at any threshold.
+- **The gate's band gaps** were −0.005, −0.016 and −0.026 at 0.3, 1 and 3 m. A 2.4 % amplitude error would shift
+  the hit rates in this band by about 0.015–0.02. The measured shifts are 0.001 or less.
+
+**What check B does not cover.**
+- **The zone draws after a zone gauge records the wave:** the importance weights, the conditional refreshes and the
+  proposal under the gauge mixture. Most of the band's pairs are in gauge zones.
+- **The source part:** whether a posterior collapsed onto one row sits on the true row.
+- **An exploratory look** at the gate arrays (not pre-registered; zone type, minute and ESS are all visible to the
+  oracle) points the same way. With ESS ≤ 1, the 1 m lean is in gauge zones: −0.021 (0.008) over 41,759 pairs, at
+  30–120 min and at 180–720 min alike. Zones without gauge data are too few to say: +0.005 (0.023), 3,535 pairs.
+
+**Cost:** $0.43. The total for the final build is $56.66, within the $400 cap.
 
 ## Choices made where the plan left room
 
@@ -4526,7 +4957,7 @@ references on the same episodes.
   - every date moved by whole days into 2027-2028 (`offset_days` from the episode id, in the log's
     `harness.present`, never shown);
   - the first page as the centre's automatic seismic alarm (an origin time, no location);
-  - origin times off the whole minute, for display only: the alarm's origin 3-57 s after the internal one
+  - origin times off the whole minute, for display only: the alarm's origin 0-59 whole seconds after the internal one (3-57 before `v2-present-4`)
     (`origin_offset_s`). Each origin solution shows that plus its own jitter (1-10 s for early or unreviewed
     solutions, 0.1-2 s for later reviewed ones; `solution_jitter_s`). Since v2-present-3, a moment tensor shows the
     generator's centroid time moved by `origin_offset_s`, and a finite fault shows its NEIC origin's displayed time.

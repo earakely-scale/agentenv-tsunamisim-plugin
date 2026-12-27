@@ -462,6 +462,25 @@ stated as a limitation).
 - Lead's choice, as a minor fix: the gauge noise's start-state rule becomes `lag-clean-2`. The first rule could start
   one two-level gauge (`ioc:tumc2`) at the wrong level, about 1.5 m off for hours.
 
+**Seismic integration, state on 2026-12-26 (pilot season `m2r3p` only):** the hidden switch, the continuous P band and
+the shown clock are built, and the desk is served in sessions. Phase 5's G6, G7 and G8 passed. World 3's P responses
+were 620.8 s late; world 4 fixes them, and any gate result that used the old ones is rerun or marked. Lead's choice:
+channels with noise under 3 counts, or flat before the switch, are dropped from the files and the likelihood (0.45 %
+of W and 1.24 % of P channel records are under 3 counts).
+
+**Decided by the maintainer after the gauge-only gate passed** (all five final seasons, episodes 0–499; tables and the
+small lean in `docs/v2/oracle.md`):
+
+- **The joined gate reads 1,000 episodes per season (500–1499),** in two tables that must both pass. Same rule.
+- **Every episode's seismograms are published**, losslessly compressed, about 135 GB for five seasons.
+
+Still open before the joined gate:
+
+- the cause of the lean (probabilities about 0.9 points high on average; the zone model is ruled out);
+- exactness against a brute force: three checks ended without testing it, because the true source was not among the
+  rows they used. They are rerun with it included;
+- the other four zones through the full joined pipeline.
+
 The streams' results (2026-12-24) are in `behaviour.md` and `ho2.md`, `seismic_tools.md`, `seismic_likelihood.md`,
 `pstore.md`, `docs/v2/tier2.md` and `flowdepth.md`.
 
