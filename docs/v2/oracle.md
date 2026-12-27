@@ -4573,6 +4573,99 @@ were informative.
 
 **Cost:** $0.43. The total for the final build is $56.66, within the $400 cap.
 
+### Check C: the zone draws after a gauge records the wave, or the source part (pre-registered 2026-12-27)
+
+This was written before any episode of the scratch seasons was built.
+
+**Where the lean can still be.** Check B cleared the zone prior. Two places are left:
+- **the zone draws once a zone gauge has recorded the wave:** the importance weights, the conditional refreshes and
+  the proposal under the gauge mixture;
+- **the source part:** the posterior over catalogue rows.
+
+**Data.** Five fresh scratch seasons, `cv1kk`, `cv1jt`, `cv1ca`, `cv1al` and `cv1pc`.
+- **Inputs:** the final seasons' sources (catalogue, store, oracle settings), with `gauge_noise` gauss and the same
+  code (generator `v2-season-11`, commit 79c196f6).
+- **Seeds:** each season has its own new seed, drawn once into a private seed file and never printed.
+- **No gate data:** no episode or truth of the final seasons is read.
+
+**The order.** The cheapest and most telling step runs first. C stops as soon as the cause is clear.
+
+**Step 1: the true-row variant.**
+- **Two oracles per episode:**
+  - the normal oracle, which is the season's own labelling;
+  - the true-row oracle, the same code with the catalogue restricted from the first stage to the episode's true
+    row.
+- **How it is done.** Nothing in the repo changes. `integrated.run_episode` is rebuilt in memory from its own source
+  with two inserted lines: the true-row start, and a record of the source posterior before each stage's zone tables.
+- **What is recorded** at each gate minute: the top five rows and their weights, the true row's weight, the source
+  ESS, and for each zone gauge the posterior mass of rows whose signal can already be visible at the gauge
+  (`vis_col`), now and 30 min earlier.
+- **Episodes:** 50 per season, 250 in all (stage 1).
+- **Why the paired difference answers the question.** Both oracles use the same zone engine on the same data. If the
+  posterior over rows is correct, then p_normal is the posterior mean of p_true. So the mean of p_normal − p_true is
+  0 in any set of pairs chosen by what the normal oracle can see. A positive mean means the source posterior pushes
+  p up, which is the source part.
+
+**The primary statistic, D,** is the mean of p_normal − p_true over the following pairs:
+- the episode is in a scratch season;
+- the zone has a zone gauge stream;
+- the minute is a gate minute (5–720);
+- the threshold is 1 m or 3 m;
+- the wave has been in the gauge's data for at least 30 min under the normal oracle's posterior (mass ≥ 0.9);
+- p_normal is in 0.1–0.9, as in the gate's band.
+
+Its se is the episode-cluster bootstrap's (2,000 resamples of episodes).
+
+**Secondary statistics.**
+- D at 1 m and at 3 m separately, and at 0.3 m.
+- D over all such pairs without the band. This has no selection on p_normal's Monte Carlo noise.
+- D split by the normal posterior's state: collapsed on the true row, collapsed on a wrong row, or not collapsed
+  (collapsed: top weight ≥ 0.99). The split conditions on the truth, so it describes D; it does not test it.
+- **How often a posterior settled on one row has the wrong row:** the share of (episode, minute) with top weight
+  ≥ 0.99 whose top row is not the true row, overall, by minute and by season.
+- The calibration gaps hit − p_true and hit − p_normal in the band. These have low power at 250 episodes and are
+  reported only.
+
+**Power.**
+- **The target** is to resolve a 0.01 shift in mean p: se(D) ≤ 0.0036, so that 0.01 is 2.8 se (two-sided 5 %, power
+  80 %).
+- **Why the variance is not known in advance.** Pairs whose posterior has settled on the true row give a difference
+  of nearly 0, because both oracles' conditional draws for that row use the same seeds. The rest carry the variance.
+- **So the episode count is set from stage 1's own se, and from nothing else:**
+  - if se(D) after the 250 episodes is above 0.0036, the episodes are extended to 250 × (se / 0.0036)²;
+  - the extension is capped at 500 episodes in all, and by the budget;
+  - the decision to extend reads only the se, never D.
+- **The size that can be resolved** is reported with the result.
+
+**What the outcomes mean (step 1).**
+- **The source part:** D ≥ 3 se and D ≥ 0.005. The gate's band gaps are −0.016 at 1 m and −0.026 at 3 m, and D's
+  share of them is reported. Next is step 3.
+- **Not the source part:** the upper end of D (D + 2 se) is below 0.01. The source part cannot account for the lean,
+  so the zone draws are left. Next is step 2.
+- **Otherwise:** extend within the budget; if that is not enough, report as inconclusive.
+
+**Step 2, only if step 1 points at the zone draws.**
+- **The comparison.** On a small set of zone records from the scratch seasons (episode, zone, minute; the normal
+  posterior settled on the true row; p in the band at 1 m or 3 m), the current draws are compared with a long
+  reference sampler, for Z and for H2 separately. The current draws are the oracle's own machinery for that row and
+  zone, repeated with fresh seeds to get its mean and its Monte Carlo se.
+- **The reference sampler:** a very large number of prior draws, weighted by the exact gauge likelihood.
+- **The reference is validated first** on cases with a known answer: data before the wave, where the answer is the
+  prior predictive that check B validated, and simulation-based calibration on records drawn from the model itself.
+- **Pre-registered here before it runs:** the records, draw counts, statistics and bars.
+
+**Step 3, only if step 1 points at the source part.**
+- **The order:** the normal oracle with pruning off, then with the DART likelihood terms removed one at a time.
+- **What is measured:** each variant's D and wrong-row share on the same episodes.
+- **Pre-registered here before it runs:** the variants, statistics and bars.
+
+**Rules.**
+- No fix is made. The cause, the physically correct fix, whether the built seasons or only the labels change, what
+  must be rerun, and the cost and time are reported.
+- C costs at most $25, inside the $400 cap. No box is left running.
+- If C finds nothing, that is reported, and the choice is to accept and disclose.
+- The joined gate and the full labelling stay on hold.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
