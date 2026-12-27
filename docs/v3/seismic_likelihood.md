@@ -1693,11 +1693,12 @@ Only world 3 asked for one (`P_RESP_S` = 2,000 s, commit 17eb73b9); world 4 fixe
   - The other four zones. No season of theirs has been built with the desk, so their decisiveness and cost are phase
     5's bench figures (no hidden switch, a P band cut to its window, no quiet rule).
   - The tools on the world's records (T13). They were not rerun on world 5's files; that check belongs to the tools
-    stream (`docs/v3/seismic_tools.md`).
+    stream (`docs/v3/seismic_tools.md`). (Rerun on 2026-12-27: the picks did not move; below.)
   - Exactness against a brute force. The dense check passes on worlds 2, 4 and 5. The three brute-force checks
     (worlds 2, 4 and 5) ran to their end, but none had the truth among its rows, so none tested the pruning: not
-    done (below).
-  - The joined label and both nulls (G6's rule, the joined gate's) cover Kuril–Kamchatka only.
+    done (below). (Rerun on 2026-12-27 with the truth among the rows: all three pass; below.)
+  - The joined label and both nulls (G6's rule, the joined gate's) cover Kuril–Kamchatka only. (The other four
+    zones' joined labels, on scratch seasons, were run on 2026-12-27; below.)
 
 ### The joined gate's tables in `v2_season_report.py`
 
@@ -1842,7 +1843,7 @@ All three checks ran to their end; the timer cut none of them off. Their units (
   - The evidence with the truth present is G7, for the seismic term alone: pruning at 50 and at 150 nats gave
     identical p over world 5's 500 episodes, and the truth was kept in all of them.
   - **Under the rule, a check that did not test its question is not done. The joined oracle's exactness against a
-    brute force is not checked yet.**
+    brute force is not checked yet.** (Checked on 2026-12-27; "The brute-force rerun: results".)
 - **The rerun that would check it** (not started; it needs the coordinator's go). Run the same script on episodes
   whose truth is among the first N rows:
   - world 5: episodes 1486 (truth row 37) and 1123 (row 63) at N = 100; 1426 (row 105, Mw 8.86), 1016 (135), 1176
@@ -2006,27 +2007,33 @@ rerun and T13 read world 5's pilot files. No final-season episode was built with
 ### The brute-force rerun: results (m3-2, 2026-12-27; the limit above, fixed before)
 
 World 5 episodes, with the truth among the N rows. B is the brute force: every row to the end, with the seismic
-term computed in one call. A is the label as it runs, at `--screen-min` 2000 and 100.
+term computed in one call. A is the label as it runs, at `--screen-min` 2000 and 100. **All three pass both parts
+of the limit, at both settings.**
 
 | Episode (truth row, N) | Seismic term, one call | B | A (2000) | A (100) | max abs(W_A − W_B) | max abs(p_A − p_B) | Truth dropped | Verdict |
 |---|---|---|---|---|---|---|---|---|
 | 1123 (63, 100) | 1,628 s | 4,649 s | 1,300 s | 1,157 s | 3.5e-18 | 0 (every table identical) | never | **pass** |
 | 1486 (37, 100) | 1,574 s | 5,734 s | 1,455 s | 1,155 s | 5.2e-18 | 0 (every table identical) | never | **pass** |
-| 1426 (105, 200) | 3,942 s | running | | | | | | running |
+| 1426 (105, 200) | 3,942 s | 10,682 s | 3,042 s | 3,066 s (screened) | 1.0e-17 | 0 (every table identical) | never | **pass** |
 
 - **The rows.**
   - 1123: at minute 2 the posterior is nearly flat over the 100 rows (the largest weight is 0.011, row 93). From
     minute 3 on, A and B both hold the truth's row with weight 1. A leaves 99 rows at minute 3's end and keeps
     only the truth.
   - 1486: the same pattern (row 93 at 0.0102 at minute 2, then the truth from minute 3).
-  - 1426: still running when this was written (B over 200 rows, about 3 hours).
+  - 1426: the posterior stays nearly flat through minute 3 (row 93 at 0.0055), then holds the truth from minute 4.
+    A leaves 199 rows at minute 4's end.
+- **Screening.** `--screen-min` screens only when N is above it. So 1123's and 1486's two A runs (N = 100) took the
+  same path, and only 1426's second run screens: it skipped 199 rows in the stage that ends at minute 4. It agrees
+  with B exactly.
 - **The dense check** of the seismic term against the dense brute force (minutes 2, 3, 4 and 6) agrees to rounding:
   - 1123 (rows 63 and 82): 0.16 nats on values up to 3.3 × 10¹², relative 5e-14;
-  - 1486 (rows 37 and 82): 0.013 nats on values up to 5.2 × 10¹⁰, relative 3e-13.
-- **The test is exact but easy.** In both episodes the posterior is nearly flat at minute 2 (no row above 0.012) and
-  on the truth alone from minute 3, so A drops 99 rows once, at minute 3's end. Episodes where several rows survive
-  several stages (Peru–Chile: more than one row at minute 4 in 10 of 20) exercise the pruning harder. No such
-  episode has been run against the brute force.
+  - 1486 (rows 37 and 82): 0.013 nats on values up to 5.2 × 10¹⁰, relative 3e-13;
+  - 1426 (rows 93 and 105): 0.0003 nats on values up to 1.3 × 10¹¹, relative 2e-15.
+- **The test is exact but easy.** In all three episodes the posterior is nearly flat and then on the truth alone:
+  from minute 3 in 1123 and 1486, from minute 4 in 1426. So A drops every other row once. Episodes where several
+  rows survive several stages (Peru–Chile: more than one row at minute 4 in 10 of 20) would exercise the pruning
+  harder. No such episode has been run against the brute force.
 - **What this tests, and what it does not.** It tests the pruning and the screening of rows against the brute
   force, with the truth among the rows, and they agree exactly. It does not test the gauges' eps quadrature: A and B
   share `StationInt`, so the defect the V2-fix stream found there (below) cannot show up here.
@@ -2230,8 +2237,8 @@ changes the oracle:
 
 Line numbers in `origin/v3-start` at `baca6dfc`.
 - `docs/v3/PLAN.md` lines 478–482 ("Still open before the joined gate"):
-  - The brute-force rerun passes on 1123 and 1486, exactly: weights to 5e-18 and every table identical. 1426 is
-    running.
+  - The brute-force rerun passes on 1123, 1486 and 1426 (N = 200, the only run that screens), exactly: weights to
+    1e-17 and every table identical.
   - The other four zones have been through the full joined pipeline on scratch seasons. G7, the visibility and leak
     checks, the dense checks and the truth kept all pass.
   - Add an open item: the world has no full scale. Two of 20 Cascadia scratch episodes exceed int32 and do not
