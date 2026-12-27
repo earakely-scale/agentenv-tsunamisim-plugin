@@ -4935,6 +4935,39 @@ likelihood, log ∫ N(ε; 0, σ_ε²) Σ_τ P(τ) p(data | row, ε, τ) dε, int
   episode) and in 5 of 20 world-4 episodes.
 - The joined brute-force checks share `StationInt` on both sides, so they cannot see this defect.
 
+### Check C, step 1: the verdict at the cap (2026-12-27)
+
+**The run.** Five spot boxes ran episodes 50–99 of each scratch season under both oracles: 500 runs, none failed.
+Step 1 now covers 500 episodes, its cap. C has cost $15.66 in all: step 1 $14.35, step 3 $1.31.
+
+| Statistic | Value (cluster se) | Pairs | Episodes |
+|---|---|---:|---:|
+| **primary D** (1 m and 3 m, band) | **+0.0049 (0.0028)** | 2,497 | 243 |
+| 1 m only | +0.0047 (0.0029) | 1,932 | 233 |
+| 3 m only | +0.0053 (0.0037) | 565 | 95 |
+| 0.3 m, 1 m and 3 m | +0.0067 (0.0029) | 3,163 | 357 |
+| outside the band | +0.0002 (0.0001) | 56,260 | 500 |
+| settled on the true row | +0.0013 (0.0006) | 2,314 | 227 |
+| settled on a wrong row | +0.151 (0.093) | 74 | 3 |
+
+**The verdict by the written rule: inconclusive.**
+- **The source part** needs D ≥ 3 se (0.0084) and D ≥ 0.005. D is 1.75 se.
+- **Not the source part** needs D + 2 se < 0.01. Here D + 2 se = 0.0105.
+- **The extension is at its cap,** so neither step 2 nor step 3 follows from step 1.
+- **What it can resolve:** with se 0.0028, the 3-se bar is 0.0084. A true shift of 0.01 would clear it with about
+  70 % power.
+
+**What it reads as (descriptive, not a test).**
+- **D's numerator sits where the posterior settled on a wrong row.** Where it settled on the true row, D is +0.0013
+  (0.0006).
+- **Over all 500 episodes, a top row's weight of 0.99999 or more is the true row in 98.4 % of 3,455
+  episode-minutes.** Seven episodes settle on a wrong row: stage 1's four, all with the cause above, and three in
+  the extension.
+- **The extension's three were not replayed.** Wave 2 was not run, because wave 1 made the cause clear. In one of
+  the three, the wrong row holds the weight at a single gate minute (20 min), and the true row is back by 30 min.
+- **Step 1 will be run again after any fix.** The fix changes the oracle's gauge terms, so step 1 then measures
+  the fixed oracle.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
