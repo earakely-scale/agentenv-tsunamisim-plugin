@@ -4514,6 +4514,65 @@ lean is the size of a 2.4 % amplitude overstatement (0.024 in log).
 - **Regions** are reported against the same bar. With five regions, one region alone at 3 se is weak evidence.
 - **If there is a mismatch,** it is located in the code before any number is fitted. No fix is made without approval.
 
+**Result (measured 2026-12-27): no mismatch.** The zone prior matches the generator's truth for fixed rows to well
+within 0.2 % in amplitude. It is not the cause of the lean.
+
+**The code, read side by side.** No difference was found.
+
+| Step | Generator (truth) | Oracle (zone prior) |
+|---|---|---|
+| Site term | `scenario_of`: 62 independent N(0, 0.38²) terms, zone i takes term i; its gauge's record takes the same term (the 46 zones have 46 distinct gauges, listed first) | N(0, σ_ε²) per draw; σ_ε from the prior's meta, checked equal at load |
+| f_g | `site_factor` of the zone gauge | the same, same site table (grid checked) |
+| Discrepancy | `Dz.draw` and `Dz.apply` per zone, fresh per episode (a zone-int catalogue carries no `zone_disc`) | `prior_series`: the same model, vectorised, params checked equal; v2-disc-3's DART-only parts refused |
+| Series | `series_sparse` of the row's units | the same |
+| Window | `C.zone_etas` at run time | `ZonePrior.etas` from the catalogue build: identical (largest difference 0.0 s) |
+| Truth | `truth_record` (V1: despike, Z = max of the record, H2 = largest zigzag half-swing, mm rounding) | `truth_batch`, tested equal; lite mode skips only H2 values that cannot reach 0.3 m, `draw_bound` only zones that cannot reach 0.075 m |
+| Y and hits | H2 for 0.3 m, Z for 1 m and 3 m; hit = observed and reached | the same, from the packed flags |
+
+**What ran.** One spot box (spot-54, 23 min, $0.43) ran 400 rows per region, 2,000 in all. Of their pairs, 54,828
+were informative.
+
+**The statistics (truth − oracle A; se from the pairs).**
+
+| | Pairs | Mean log Z | sd of log Z | Mean log H2 | sd of log H2 |
+|---|---:|---:|---:|---:|---:|
+| Kuril-Kamchatka | 12,906 | −0.0001 (0.0007) | +0.0005 (0.0005) | +0.0002 (0.0007) | +0.0003 (0.0005) |
+| Japan Trench | 13,304 | −0.0009 (0.0007) | +0.0007 (0.0005) | −0.0011 (0.0007) | +0.0002 (0.0005) |
+| Cascadia | 7,246 | −0.0008 (0.0010) | −0.0007 (0.0007) | −0.0003 (0.0009) | −0.0001 (0.0006) |
+| Aleutians | 9,561 | −0.0020 (0.0009) | −0.0006 (0.0006) | −0.0011 (0.0008) | −0.0005 (0.0006) |
+| Peru-Chile | 11,811 | +0.0002 (0.0008) | +0.0010 (0.0006) | +0.0001 (0.0007) | +0.0003 (0.0005) |
+| Pooled | 54,828 | −0.0007 (0.0004) | +0.0003 (0.0003) | −0.0004 (0.0003) | +0.0001 (0.0002) |
+
+- **The lean would need about −0.024** in mean log Z. The pooled value is −0.0007, and its 95 % interval is
+  −0.0015 to +0.0001.
+- **The smallest detectable shift** (2.8 se) is 0.0011 pooled and at most 0.0028 per region. The pre-registered
+  bound was 0.005 pooled.
+- **Aleutians,** the largest region value, is 2.2 se from 0, below the 3-se bar.
+
+**Hit rates, truth − oracle (se), pooled.**
+
+| | 0.3 m | 1 m | 3 m |
+|---|---:|---:|---:|
+| All informative pairs, against oracle A | −0.0001 (0.0002) | +0.0000 (0.0002) | −0.0001 (0.0001) |
+| All informative pairs, against oracle B | +0.0003 (0.0002) | +0.0001 (0.0002) | −0.0001 (0.0001) |
+| All informative pairs, against the packed flags | +0.0001 (0.0003) | +0.0001 (0.0002) | +0.0000 (0.0001) |
+| Pairs with a packed rate of 0.1–0.9, against oracle A | −0.0002 (0.0005) | −0.0000 (0.0007) | −0.0008 (0.0013) |
+| Pairs in that band | 21,684 | 11,418 | 3,158 |
+
+- **No region** reaches 3 se at any threshold.
+- **The gate's band gaps** were −0.005, −0.016 and −0.026 at 0.3, 1 and 3 m. A 2.4 % amplitude error would shift
+  the hit rates in this band by about 0.015–0.02. The measured shifts are 0.001 or less.
+
+**What check B does not cover.**
+- **The zone draws after a zone gauge records the wave:** the importance weights, the conditional refreshes and the
+  proposal under the gauge mixture. Most of the band's pairs are in gauge zones.
+- **The source part:** whether a posterior collapsed onto one row sits on the true row.
+- **An exploratory look** at the gate arrays (not pre-registered; zone type, minute and ESS are all visible to the
+  oracle) points the same way. With ESS ≤ 1, the 1 m lean is in gauge zones: −0.021 (0.008) over 41,759 pairs, at
+  30–120 min and at 180–720 min alike. Zones without gauge data are too few to say: +0.005 (0.023), 3,535 pairs.
+
+**Cost:** $0.43. The total for the final build is $56.66, within the $400 cap.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
