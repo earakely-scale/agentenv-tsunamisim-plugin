@@ -90,7 +90,8 @@ GENERATOR_VERSION = "v2-season-11"
 # A season with the seismic desk (V3, SeasonConfig.seismic; tsunamisim_v3.seismic.world): this version in its
 # season.json and manifest rows. A season without it keeps GENERATOR_VERSION, and its files are V2's byte for byte
 # (the desk draws only from its own streams, after the gauges and DARTs).
-GENERATOR_VERSION_SEIS = "v3-season-5"      # 5: world 5, quiet channels left out (option B); 4: V2's part as
+GENERATOR_VERSION_SEIS = "v3-season-6"      # 6: the seismograms in format 2 (per-trace fixed predictors; the same
+                                            # samples); 5: world 5, quiet channels left out (option B); 4: V2's part as
                                             # v2-season-11 (lag-clean-2); 3: the channels' responses in stations.json,
                                             # world 4; 2: world-3 (the hidden switch, the P band continuous)
 # v2-season-8 (red team round 3): discrepancy v2-disc-3 at DARTs (the base series smoothed after the first wave, a

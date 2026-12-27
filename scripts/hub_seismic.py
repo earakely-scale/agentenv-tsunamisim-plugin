@@ -4,15 +4,20 @@ checks, the terms per network, the size estimate and the display block. Nothing 
     .venv/bin/python scripts/hub_seismic.py sizes [--episodes 10000] [--measured <season dir>]
     .venv/bin/python scripts/hub_seismic.py check <event folder>/seismic
 
-**Format** (``tsunamisim-seismic/1``; docs/hub.md, "Seismograms"). Three files under ``root/events/<id>/seismic/``:
+**Format** (``tsunamisim-seismic/2``; docs/hub.md, "Seismograms"). Three files under ``root/events/<id>/seismic/``:
 
 - ``stations.json``: ``format``, ``noise_day``, ``bands`` (sampling interval per band), ``networks`` and one entry per
   station (position, latency, and per band its channel, units, sensitivity and response). ``stand_in: true`` marks made-up
   data: a release build refuses it.
-- ``w.npz`` (1 sample/s) and ``p.npz`` (5 samples/s): ``ids`` (network.station.channel), ``t0`` (epoch seconds of each
-  trace's first sample), ``ptr`` (trace k is samples ptr[k] to ptr[k+1]) and ``z``: the int32 samples, stored as the
-  byte planes of their zigzagged first differences (``encode``), which compresses about a quarter better than the
-  byte planes of the samples. A gap is the value ``GAP``.
+- ``w.npz`` (1 sample/s) and ``p.npz`` (5 samples/s), deflated (``numpy.savez_compressed``): ``ids``
+  (network.station.channel), ``t0`` (epoch seconds of each trace's first sample), ``ptr`` (trace k is samples ptr[k]
+  to ptr[k+1]), ``order`` (uint8 per trace) and ``z``: the int32 samples, stored exactly as the byte planes of the
+  zigzagged residuals of a fixed predictor (``encode``): per trace the difference of order 1, 2, 3 or 4, modulo
+  2**32 and restarting at the trace's first sample, whichever has the smallest sum of absolute residuals (FLAC's
+  fixed predictors). A gap is the value ``GAP``. About 135 GB for five seasons of 2,000 episodes.
+
+Format 1 (``tsunamisim-seismic/1``, the pilot builds; never published) had no ``order``: ``z`` was the first
+differences of all the traces' samples in one run. The readers take both; ``write_event`` writes format 2.
 
 Every key is on an allow-list: a file with any other key stops the build, so a private draw, seed or catalogue row
 cannot be published by accident."""
@@ -20,6 +25,7 @@ cannot be published by accident."""
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import sys
 from pathlib import Path
@@ -27,14 +33,17 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-FORMAT = "tsunamisim-seismic/1"
+FORMAT = "tsunamisim-seismic/2"                   # 2: per-trace fixed predictor, ``order``; 1: one first difference
+FORMAT_1 = "tsunamisim-seismic/1"
+NPZ_KEYS_OF = {FORMAT_1: frozenset({"ids", "t0", "ptr", "z"}), FORMAT: frozenset({"ids", "t0", "ptr", "order", "z"})}
+ORDERS = (1, 2, 3, 4)                              # the fixed predictors' orders
 FILES = ("stations.json", "w.npz", "p.npz")
 BANDS = {"w": 1.0, "p": 0.2}                       # sampling interval, s
 GAP = np.int32(-2_147_483_648)
 TOP_KEYS = {"format", "noise_day", "bands", "networks", "stations", "stand_in", "note"}
 STATION_KEYS = {"id", "lat", "lon", "elevation_m", "latency_s", "bands"}
 BAND_KEYS = {"channel", "units", "sensitivity", "lowpass_hz", "response"}
-NPZ_KEYS = {"ids", "t0", "ptr", "z"}
+NPZ_KEYS = NPZ_KEYS_OF[FORMAT]
 NETWORKS = ROOT / "hub" / "v3" / "networks.json"
 TOOLS = ("predicted_arrivals", "pick_p", "mwp", "wphase")          # the seismic tools' names (seismic_tools.md, 10)
 SHOWN = 12                                         # stations in the replay's record section
@@ -43,22 +52,80 @@ WINDOW = {"w": (-600.0, 3600.0, 10.0), "p": (-60.0, 1500.0, 2.0)}  # from, to, b
 
 # ---------------------------------------------------------------- samples
 
-def encode(x: np.ndarray) -> np.ndarray:
-    """int32 samples as the byte planes (uint8) of their zigzagged first differences, modulo 2**32: exact."""
-    u = np.asarray(x, dtype="<i4").view("<u4")
-    d = np.diff(u, prepend=np.uint32(0)).astype("<u4")
-    s = d.view("<i4")
-    zz = ((d << np.uint32(1)) ^ (s >> 31).view("<u4")).astype("<u4")
-    return zz.view(np.uint8).reshape(-1, 4).T.reshape(-1).copy()
+def _planes(zz: np.ndarray) -> np.ndarray:
+    return np.asarray(zz, "<u4").view(np.uint8).reshape(-1, 4).T.reshape(-1).copy()
 
 
-def decode(z: np.ndarray) -> np.ndarray:
+def _unplanes(z: np.ndarray) -> np.ndarray:
     z = np.asarray(z, dtype=np.uint8)
     if z.size % 4:
         raise ValueError("encoded samples: the length is not a multiple of 4")
-    zz = z.reshape(4, -1).T.copy().view("<u4").reshape(-1)
-    d = (zz >> np.uint32(1)) ^ (np.uint32(0) - (zz & np.uint32(1)))
-    return np.cumsum(d, dtype=np.uint32).view(np.int32)
+    return z.reshape(4, -1).T.copy().view("<u4").reshape(-1)
+
+
+def _zig(d: np.ndarray) -> np.ndarray:
+    return ((d << np.uint32(1)) ^ (d.view("<i4") >> 31).view("<u4")).astype("<u4")
+
+
+def _unzig(zz: np.ndarray) -> np.ndarray:
+    return (zz >> np.uint32(1)) ^ (np.uint32(0) - (zz & np.uint32(1)))
+
+
+def residuals(u: np.ndarray, k: int) -> np.ndarray:
+    """The order-k fixed predictor's residuals of one trace (uint32): its k-th difference modulo 2**32, each
+    difference taken with a 0 before the first sample, so the trace stands alone and k running sums give it back."""
+    r = np.asarray(u, "<u4")
+    for _ in range(k):
+        r = np.diff(r, prepend=np.uint32(0)).astype("<u4")
+    return r
+
+
+def best_order(u: np.ndarray) -> int:
+    """The order in ``ORDERS`` whose residuals (as int32) have the smallest sum of absolute values; the lowest on a
+    tie."""
+    cost = [int(np.abs(residuals(u, k).view("<i4").astype(np.int64)).sum()) for k in ORDERS]
+    return ORDERS[int(np.argmin(cost))]
+
+
+def _ptr_of(n: int, ptr) -> np.ndarray:
+    return np.array([0, n], np.int64) if ptr is None else np.asarray(ptr, np.int64)
+
+
+def encode(x: np.ndarray, ptr=None) -> tuple[np.ndarray, np.ndarray]:
+    """int32 samples (trace k is ``x[ptr[k]:ptr[k + 1]]``; one trace without ``ptr``) as (``z``, ``order``): the
+    byte planes (uint8) of each trace's zigzagged fixed-predictor residuals (``residuals``, ``best_order``) and the
+    order per trace (uint8). Exact: ``decode(z, ptr, order)`` gives ``x`` back bit for bit."""
+    u = np.asarray(x, dtype="<i4").view("<u4")
+    ptr = _ptr_of(u.size, ptr)
+    if ptr[0] != 0 or ptr[-1] != u.size or np.any(np.diff(ptr) < 0):
+        raise ValueError("the trace pointers do not fit the samples")
+    zz = np.empty_like(u)
+    order = np.zeros(len(ptr) - 1, np.uint8)
+    for t, (a, b) in enumerate(itertools.pairwise(ptr)):
+        order[t] = k = best_order(u[a:b])
+        zz[a:b] = _zig(residuals(u[a:b], k))
+    return _planes(zz), order
+
+
+def decode(z: np.ndarray, ptr=None, order=None) -> np.ndarray:
+    """The int32 samples of ``encode``'s (z, order) with the traces' ``ptr``. Without ``order`` it is format 1's:
+    one run of first differences over every trace."""
+    d = _unzig(_unplanes(z))
+    if order is None:
+        return np.cumsum(d, dtype=np.uint32).view(np.int32)
+    ptr = _ptr_of(d.size, ptr)
+    order = np.asarray(order)
+    if len(order) != len(ptr) - 1 or ptr[0] != 0 or ptr[-1] != d.size or np.any(np.diff(ptr) < 0):
+        raise ValueError("the trace pointers or orders do not fit the samples")
+    if not np.isin(order, ORDERS).all():
+        raise ValueError(f"a predictor order outside {ORDERS}")
+    out = np.empty_like(d)
+    for (a, b), k in zip(itertools.pairwise(ptr), order, strict=True):
+        r = d[a:b]
+        for _ in range(int(k)):
+            r = np.cumsum(r, dtype=np.uint32)
+        out[a:b] = r
+    return out.view(np.int32)
 
 
 def write_event(dest: Path, meta: dict, traces: dict[str, list[tuple[str, float, np.ndarray]]]) -> None:
@@ -69,8 +136,9 @@ def write_event(dest: Path, meta: dict, traces: dict[str, list[tuple[str, float,
         tr = traces.get(b) or []
         ptr = np.concatenate([[0], np.cumsum([len(x) for _i, _t, x in tr])]).astype(np.int64)
         flat = np.concatenate([np.asarray(x, np.int32) for _i, _t, x in tr]) if tr else np.zeros(0, np.int32)
+        z, order = encode(flat, ptr)
         np.savez_compressed(dest / f"{b}.npz", ids=np.array([i for i, _t, _x in tr], dtype=np.str_),
-                            t0=np.array([t for _i, t, _x in tr], np.float64), ptr=ptr, z=encode(flat))
+                            t0=np.array([t for _i, t, _x in tr], np.float64), ptr=ptr, order=order, z=z)
 
 
 def read_stations(d: Path) -> dict:
@@ -83,8 +151,8 @@ def read_stations(d: Path) -> dict:
             raise SystemExit(f"{where}: keys outside the published format: {extra} (scripts/hub_seismic.py)")
 
     only(m, TOP_KEYS, "stations.json")
-    if m.get("format") != FORMAT:
-        raise SystemExit(f"stations.json: format {m.get('format')!r}, not {FORMAT}")
+    if m.get("format") not in NPZ_KEYS_OF:
+        raise SystemExit(f"stations.json: format {m.get('format')!r}, not {FORMAT} (or {FORMAT_1})")
     for s in m["stations"]:
         only(s, STATION_KEYS, f"stations.json {s.get('id')}")
         only(s["bands"], set(BANDS), f"stations.json {s['id']} bands")
@@ -96,14 +164,24 @@ def read_stations(d: Path) -> dict:
     return m
 
 
-def read_band(d: Path, band: str) -> dict[str, tuple[float, np.ndarray]]:
-    """{channel id: (epoch of the first sample, float samples in counts, NaN in gaps)}."""
+def read_band(d: Path, band: str, fmt: str | None = None) -> dict[str, tuple[float, np.ndarray]]:
+    """{channel id: (epoch of the first sample, float samples in counts, NaN in gaps)}. The arrays must be one
+    format's (``fmt``, stations.json's, when given)."""
     with np.load(d / f"{band}.npz", allow_pickle=False) as f:
-        if set(f.files) != NPZ_KEYS:
-            raise SystemExit(f"{band}.npz: arrays {sorted(f.files)}, the format has {sorted(NPZ_KEYS)}")
-        ids, t0, ptr, x = [str(i) for i in f["ids"]], f["t0"], f["ptr"], decode(f["z"])
-    if len(ptr) != len(ids) + 1 or len(t0) != len(ids) or ptr[0] != 0 or ptr[-1] != x.size or np.any(np.diff(ptr) < 0):
+        keys = set(f.files)
+        got = next((k for k, v in NPZ_KEYS_OF.items() if v == keys), None)
+        if got is None or (fmt is not None and got != fmt):
+            want = NPZ_KEYS_OF.get(fmt, NPZ_KEYS)
+            raise SystemExit(f"{band}.npz: arrays {sorted(keys)}, the format has {sorted(want)}")
+        ids, t0, ptr, z = [str(i) for i in f["ids"]], f["t0"], np.asarray(f["ptr"], np.int64), f["z"]
+        order = f["order"] if got == FORMAT else None
+    if (len(ptr) != len(ids) + 1 or len(t0) != len(ids) or ptr[0] != 0 or 4 * ptr[-1] != z.size
+            or np.any(np.diff(ptr) < 0) or (order is not None and len(order) != len(ids))):
         raise SystemExit(f"{band}.npz: the trace pointers do not fit the samples")
+    try:
+        x = decode(z, ptr, order)
+    except ValueError as e:
+        raise SystemExit(f"{band}.npz: {e}") from None
     out = {}
     for k, i in enumerate(ids):
         seg = x[ptr[k]:ptr[k + 1]]
@@ -121,7 +199,7 @@ def check_event(d: Path) -> dict:
     m = read_stations(d)
     n = {}
     for b in BANDS:
-        tr = read_band(d, b)
+        tr = read_band(d, b, m["format"])
         want = {f"{s['id']}.{s['bands'][b]['channel']}" for s in m["stations"] if b in s["bands"]}
         if set(tr) != want:
             raise SystemExit(f"{b}.npz: channels differ from stations.json: {sorted(set(tr) ^ want)[:5]}")

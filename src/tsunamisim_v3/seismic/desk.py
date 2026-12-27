@@ -1,5 +1,5 @@
 """The seismic desk as a session serves it: an episode's published records (``seismic/`` in its event folder,
-format ``tsunamisim-seismic/1``), each sample released at the time its station's stream delivers it, and the four
+format ``tsunamisim-seismic/2``, or the pilot builds' format 1), each sample released at the time its station's stream delivers it, and the four
 analysis tools run on what is released at the desk's current time.
 
 What the session needs besides the event folder is the release schedule (``world.release_of``: per station and band
@@ -54,7 +54,9 @@ from .tools import picker as PK
 from .tools import wphase as WP
 
 DESK_VERSION = "v3-desk-2"                   # 2: the shown clock (shift_s) and the crop; 1: first
-FORMAT = "tsunamisim-seismic/1"
+FORMAT = "tsunamisim-seismic/2"              # scripts/hub_seismic.py: 2 per-trace fixed predictors; 1 pilot builds
+FORMATS = (FORMAT, "tsunamisim-seismic/1")
+ORDERS = (1, 2, 3, 4)
 BANDS = {"w": 1.0, "p": 0.2}                 # sampling interval (s) per band
 GAP = np.int32(-2_147_483_648)
 COSTS_S = {"list_seismic_stations": 0, "get_seismogram": 30, "predicted_arrivals": 10, "pick_p": 10, "mwp": 30}
@@ -74,20 +76,37 @@ def stream_release(span_s: float, delay_s: float, phase_s: float, t: np.ndarray)
     return world.stream_release(RN.StreamLatency(span_s, delay_s, phase_s), t)
 
 
-def decode(z: np.ndarray) -> np.ndarray:
-    """The format's int32 samples from their stored byte planes (``scripts/hub_seismic.py``'s ``encode``)."""
+def decode(z: np.ndarray, ptr=None, order=None) -> np.ndarray:
+    """The format's int32 samples from their stored byte planes (``scripts/hub_seismic.py``'s ``encode``): per
+    trace (``ptr``) ``order`` running sums of the zigzagged residuals; without ``order`` (format 1) one running sum
+    over every trace."""
     z = np.asarray(z, dtype=np.uint8)
     if z.size % 4:
         raise ValueError("encoded samples: the length is not a multiple of 4")
     zz = z.reshape(4, -1).T.copy().view("<u4").reshape(-1)
     d = (zz >> np.uint32(1)) ^ (np.uint32(0) - (zz & np.uint32(1)))
-    return np.cumsum(d, dtype=np.uint32).view(np.int32)
+    if order is None:
+        return np.cumsum(d, dtype=np.uint32).view(np.int32)
+    ptr = np.array([0, d.size], np.int64) if ptr is None else np.asarray(ptr, np.int64)
+    order = np.asarray(order)
+    if len(order) != len(ptr) - 1 or ptr[0] != 0 or ptr[-1] != d.size or np.any(np.diff(ptr) < 0):
+        raise ValueError("the trace pointers or orders do not fit the samples")
+    if not np.isin(order, ORDERS).all():
+        raise ValueError(f"a predictor order outside {ORDERS}")
+    out = np.empty_like(d)
+    for k in range(len(order)):
+        r = d[ptr[k]:ptr[k + 1]]
+        for _ in range(int(order[k])):
+            r = np.cumsum(r, dtype=np.uint32)
+        out[ptr[k]:ptr[k + 1]] = r
+    return out.view(np.int32)
 
 
 def read_band(d: Path, band: str) -> dict[str, tuple[float, np.ndarray]]:
     """{channel id: (epoch of the first sample, float counts, NaN in gaps)}."""
     with np.load(Path(d) / f"{band}.npz", allow_pickle=False) as f:
-        ids, t0, ptr, x = [str(i) for i in f["ids"]], f["t0"], f["ptr"], decode(f["z"])
+        ids, t0, ptr = [str(i) for i in f["ids"]], f["t0"], np.asarray(f["ptr"], np.int64)
+        x = decode(f["z"], ptr, f["order"] if "order" in f.files else None)
     if len(ptr) != len(ids) + 1 or ptr[-1] != x.size:
         raise ValueError(f"{band}.npz: the trace pointers do not fit the samples")
     out = {}
@@ -197,8 +216,8 @@ class SeismicDesk:
                  wphase_run=None, gf_h5: str | None = None, python: str | None = None, work_dir: str | None = None):
         d = Path(seismic_dir)
         meta = json.loads((d / "stations.json").read_text())
-        if meta.get("format") != FORMAT:
-            raise ValueError(f"stations.json: format {meta.get('format')!r}, not {FORMAT}")
+        if meta.get("format") not in FORMATS:
+            raise ValueError(f"stations.json: format {meta.get('format')!r}, not one of {FORMATS}")
         key = session_key.encode() if isinstance(session_key, str) else bytes(session_key)
         if len(key) < 16:
             raise ValueError("session_key must be at least 16 bytes")

@@ -281,14 +281,21 @@ def test_sbc_joined_tables_leave_v2s_output_unchanged(toy, tmp_path):
     """sbc --tables joined (V3's joined-oracle gate): the v2-sbc-3 rule on two tables, minutes 2-3 and 4-720, each
     the reliability of its own pairs with its own bootstrap; V2's default run is the same as before (no new keys, the
     same numbers); sbc-pool joins joined runs per table, refuses to mix them with V2's runs, and passes only when
-    every table passes both parts."""
+    every table passes both parts. The joined gate reads episodes 500-1499 of each season by default (decided
+    2026-12-27); sbc-pool refuses a joined run on other episodes unless told it is not a gate result."""
     rep = T.load_script("v2_season_report")
     sd = toy["cfg"].dir
     v2a = rep.sbc(sd, 500)
     v2b = rep.sbc(sd, 500, tables=None)
-    assert v2a == v2b and "tables" not in v2a and "tables_set" not in v2a
-    assert v2a["check_minutes"] == list(O.SBC_CHECK_MIN)
-    j = rep.sbc(sd, 500, bins_out=tmp_path / "joined_bins.npz", tables="joined")
+    assert v2a == v2b == rep.sbc(sd) == rep.sbc(sd, 500, 0) and "tables" not in v2a and "tables_set" not in v2a
+    assert v2a["check_minutes"] == list(O.SBC_CHECK_MIN) and v2a["start"] == 0 and "sample" not in v2a
+    assert (rep.JOINED_START, rep.JOINED_N) == (500, 1000)
+    assert rep.gate_sample(range(500, 1500)) and not rep.gate_sample(range(500, 1000))
+    assert not rep.gate_sample(range(1000)) and not rep.gate_sample([*range(500, 1499), 1500])
+    d = rep.sbc(sd, tables="joined")                 # the default sample: episodes 500-1499 (the toy has 3)
+    assert d["start"] == 500 and d["n_episodes"] == 0 and d["sample"]["gate_sample"] is False
+    j = rep.sbc(sd, 500, 0, bins_out=tmp_path / "joined_bins.npz", tables="joined")
+    assert j["sample"] == {"first_index": 0, "last_index": N_EP - 1, "gate_sample": False, "gate": "episodes 500-1499"}
     assert j["tables_set"] == "joined" and sorted(j["tables"]) == ["min2-3", "min4-720"]
     assert rep.JOINED_TABLES["min4-720"] == (4, *O.SBC_CHECK_MIN) and rep.JOINED_TABLES["min2-3"] == (2, 3)
     man = rep.load_manifest(sd)
@@ -314,16 +321,25 @@ def test_sbc_joined_tables_leave_v2s_output_unchanged(toy, tmp_path):
         d.mkdir()
         (d / "joined.json").write_bytes(E.dumps(j, indent=1))
         (d / "joined_bins.npz").write_bytes((tmp_path / "joined_bins.npz").read_bytes())
-    pool = rep.sbc_pool([a, b], "joined")
+    with pytest.raises(SystemExit, match="not the joined gate's 500-1499"):
+        rep.sbc_pool([a, b], "joined")
+    pool = rep.sbc_pool([a, b], "joined", require_sample=False)
+    assert pool["gate_sample"] is False and pool["label"] == "DRY RUN"
     assert pool["tables_set"] == "joined" and pool["n_seasons"] == 2 and pool["n_episodes"] == 2 * N_EP
     for k in rep.JOINED_TABLES:
         assert pool["tables"][k]["part"]["z"] == 3.0
         assert pool["seasons"][0]["season_part"][k] == j["tables"][k]["season_part"]
         assert pool["tables"][k]["pass"] == (pool["tables"][k]["part"]["pass"] and j["tables"][k]["season_part"]["pass"])
     assert pool["pass"] == all(t["pass"] for t in pool["tables"].values())
+    on = json.loads(E.dumps(j))                     # a run on the gate's sample is pooled without the override
+    on["sample"]["gate_sample"] = True
+    (a / "joined.json").write_bytes(E.dumps(on, indent=1))
+    (b / "joined.json").write_bytes(E.dumps(on, indent=1))
+    assert rep.sbc_pool([a, b], "joined")["gate_sample"] is True
+    (a / "joined.json").write_bytes(E.dumps(j, indent=1))
     (b / "joined.json").write_bytes(E.dumps(v2a, indent=1))
     with pytest.raises(SystemExit, match="not a v2-sbc-3 run of the joined tables"):
-        rep.sbc_pool([a, b], "joined")
+        rep.sbc_pool([a, b], "joined", require_sample=False)
     with pytest.raises(SystemExit, match="joined run"):
         rep.sbc_pool([b, a], "joined")
 

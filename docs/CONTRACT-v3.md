@@ -53,7 +53,7 @@ a band has no signal, or that a list of scenarios exists.
 ## 5. Published files (adds to section 9)
 
 An episode's seismograms are in `seismic/` in its event folder: `stations.json`, `w.npz`, `p.npz`, format
-`tsunamisim-seismic/1` ([`hub.md`](hub.md), "Seismograms"). {{SEISMOGRAMS_SENTENCE}} The
+`tsunamisim-seismic/2` ([`hub.md`](hub.md), "Seismograms"). {{SEISMOGRAMS_SENTENCE}} The
 private draws (seeds, the true row, the station and event errors) are never published.
 
 ## 6. Not in this version
