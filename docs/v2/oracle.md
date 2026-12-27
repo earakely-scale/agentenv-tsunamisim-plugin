@@ -4801,9 +4801,10 @@ are numbered A–D here; no episode id or row number is given.
 
 | Episode | Collapse window | Term carrying it | Its share | Change of L(true) − L(other) | True-noise \|z\| there |
 |---|---|---|---:|---:|---:|
-| A | 12–15 min | one near-field gauge (3.4 m wave) | 101 % | −92,554 nats | ≤ 1.9 |
-| B | 22–27 min | one near-field gauge (5 m wave) | 102 % | −6,006 nats | ≤ 1.2 |
-| C, D | | *pending (their box is still running)* | | | |
+| A | 12–15 min | one gauge (3.4 m wave) | 101 % | −92,554 nats | ≤ 1.9 |
+| B | 22–27 min | one gauge (5 m wave) | 102 % | −6,006 nats | ≤ 1.2 |
+| C | 29–30 min | one gauge (3.5 m wave) | 100 % | −455 nats | ≤ 1.6 |
+| D | 28–30 min | one gauge (3.7 m wave) | 100 % | −876 nats | ≤ 1.7 |
 
 - **The controls** settled through a DART's 1-min stream, or through ComCat, by +12 to +240 nats in the true row's
   favour. None of their gauges moved them.
@@ -4815,9 +4816,10 @@ are numbered A–D here; no episode id or row number is given.
 **The generated data follow the law.**
 - The true signal at the gauge equals f_g · exp(ε) · `discrepancy.apply(x, draw)` exactly, using the stored
   draw. Its shift matches the manifest's.
-- The true noise is within the law up to 30 min: |z| ≤ 2.1 in A and ≤ 1.4 in B.
+- The true noise is within the law up to 30 min: |z| ≤ 2.1, 1.4, 1.8 and 1.8 in A–D.
 - The oracle's true-row term equals the offline filter's exactly. It sits just below the generator-law conditional
-  at the true hidden values (A: 4,839,707.9 against 4,839,769.6; B: 202,738.6 against 202,819.1). The marginal lies
+  at the true hidden values (A: 4,839,707.9 against 4,839,769.6; B: 202,738.6 against 202,819.1; C: 18,925.7
+  against 18,977.4; D: 43,970.7 against 44,031.9). The marginal lies
   below the conditional by the Occam factor, as it should.
 
 **The oracle's term for the other row is above any valid likelihood.** The values below are offline, from each
@@ -4828,9 +4830,11 @@ prior.
 |---|---:|---:|---:|---:|---:|
 | A, 15 min | 4,839,707.9 | 4,933,192.3 | 4,839,462.1 | 4,839,613.7 | +93,730 |
 | B, 30 min | 202,738.6 | 208,961.8 | 202,729.9 | 202,729.9 | +6,232 |
+| C, 30 min | 18,925.7 | 19,353.1 | 18,898.1 | 18,898.1 | +455 |
+| D, 30 min | 43,970.7 | 44,840.4 | 43,963.7 | 43,963.7 | +877 |
 
-Under the valid integral the true row leads in both episodes: by 94–246 nats in A and by 8.7 nats in B. The
-oracle puts the other row 93,484 and 6,223 nats ahead instead.
+Under the valid integral the true row leads in all four episodes: by 94–246 nats in A, 8.7 in B, 27.6 in C and
+7.0 in D. The oracle puts the other row 93,484, 6,223, 427 and 870 nats ahead instead.
 
 **How the value arises.** A replay of `StationInt`'s steps for the two rows (coarse, regrid, widen, refine, narrow)
 reproduces every recorded term to 0.1 nat. That replay is `zb/repro/gauge4.py` in the private scratch, run from the
@@ -4841,17 +4845,20 @@ worktree. The defect has three parts:
      `discrepancy.station_loglik`'s pruning step). A pseudo-row is one row at one ε node, so each ε prunes on its
      own.
    - With metre-scale waves and millimetre noise, a shift 50 nats behind after a few innovations can be favoured
-     by 10⁵–10⁶ nats later. Where it was dropped, log L(ε) falls far below the unpruned value: by up to 1.5 × 10⁶
-     nats in A and 1.15 × 10⁵ in B.
-   - Between grid points 5.5 × 10⁻⁵ apart in ε, the pruned function jumps by up to 1.5 × 10⁶ nats in A and
-     1.1 × 10⁵ in B. The unpruned function jumps by at most 14 and 1 nats.
+     by 10⁴–10⁶ nats later. Where it was dropped, log L(ε) falls far below the unpruned value: by up to 1.5 × 10⁶
+     nats in A, 1.15 × 10⁵ in B, 9.6 × 10³ in C and 1.6 × 10⁴ in D.
+   - Between neighbouring grid points (10⁻⁴ apart in ε or less), the pruned function jumps by up to 1.5 × 10⁶
+     nats in A, 1.1 × 10⁵ in B, 9.1 × 10³ in C and 1.5 × 10⁴ in D. The unpruned function jumps by at most 14,
+     1, 0.1 and 0.1 nats.
    - The pruned value is always the lower one.
 2. **The degree-5 local interpolant overshoots the jump** (`local_weights`, used by `eps_integral` and `_zoom`).
-   - Next to the jump, the interpolant rises 1.36 × 10⁶ nats (A) and 1.06 × 10⁵ nats (B) above the function.
-   - That puts a spike above the row's true peak, at ε +0.20 in A and −2.01 in B. The row's posterior becomes that
-     spike, with sd 10⁻⁴.
+   - Next to the jump, the interpolant rises above the function by 1.36 × 10⁶ nats in A, 1.06 × 10⁵ in B,
+     6.7 × 10³ in C and 1.1 × 10⁴ in D.
+   - That puts a spike above the row's true peak, at ε +0.20, −2.01, +0.14 and −1.51 in A–D. The row's posterior
+     becomes that spike, with sd 10⁻⁴ to 4 × 10⁻⁴.
 3. **The value is kept although it never converged.**
-   - Refinement reaches 129 nodes with the interpolation error at 4.5 × 10⁵ nats (A) and 4.5 × 10⁴ nats (B).
+   - Refinement reaches 129 nodes with the interpolation error still at 4.5 × 10⁵, 4.5 × 10⁴, 154 and 521 nats
+     in A–D.
      Narrowing is refused because the stage's earlier minutes are broad, so `eps_step` returns "tail_over".
    - `StationInt._check` only notes the action. `StationInt.refine` then stores the integral as the row's exact
      term (`cx["exact"][r] = ig[r]["logI"]`).
@@ -4873,9 +4880,11 @@ is marked xfail(strict=True) with this bug as its reason.
 - **The assertion:** the integral must not exceed the unpruned integral. Pruning only lowers log L, so it cannot.
 - **Today:** it gives 8.8 × 10³ and 9.2 × 10⁴ nats more, with the posterior a spike at the step.
 
-**The outcome by the pre-registered rule.** Outcome 1, the oracle departing from the law, holds in both episodes
-analysed so far: one gauge term carries ≥ 80 % of the collapse, with the true noise within the law. The rule asks
-for three quarters of the wrong episodes, so it is final once C and D are in.
+**The outcome by the pre-registered rule: outcome 1, the oracle departs from the law.** In all four wrong episodes,
+one gauge term carries at least 80 % of the collapse (100–102 %), with the true noise within the law (|z| ≤ 1.9 in
+the window). Every one of the four is the same defect, at a gauge recording a 3.4–5 m wave. The replay
+reproduces each recorded term to 0.1 nat. The episodes' own windows and terms are in the table above; wave 2
+(the extension's wrong episodes) is not needed, since the cause is clear.
 
 **The physically correct fix.** It is not made here: it needs approval. The term must be the law's marginal
 likelihood, log ∫ N(ε; 0, σ_ε²) Σ_τ P(τ) p(data | row, ε, τ) dε, integrated to its tolerance. Two parts:

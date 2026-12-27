@@ -145,7 +145,7 @@ def test_eps_integral_never_above_the_unpruned_integral(mu0, s0, jump, at):
     as the filter's pruning makes it: 20 and 80 posterior sd from the peak): StationInt's rules (widen, refine,
     narrow; at most 16 rounds, after which ``refine`` keeps the value whatever the last action) must not give more
     than the unpruned integral over the widest interval. Today they give 8.8e3 and 9.2e4 nats more, the posterior
-    a spike at the jump (the scratch episodes' confident wrong rows: 9.4e4 and 6.2e3 nats)."""
+    a spike at the jump (the scratch episodes' confident wrong rows: 455 to 9.4e4 nats)."""
 
     def clean(e):
         e = np.asarray(e, np.float64)
