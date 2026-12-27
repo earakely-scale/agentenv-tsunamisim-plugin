@@ -2457,14 +2457,15 @@ Calendar:
 - **Worst: 6 days (2027-01-02 to 03).** The strong-motion archives miss many of the 73 days, a check fails and needs
   a fix, or the eps fix is late. The joined labels and the brute force wait for it.
 
-## World 6: clipping at the real full scale (2026-12-27; built, pilot not yet run)
+## World 6: clipping at the real full scale (2026-12-27; built, pilot passed)
 
 The maintainer chose option A on 2026-12-27: (b2) as designed above, **without any strong-motion band**. Every
 broadband channel clips at its real digitizer's full scale, in both bands. The DC offset is part of the clip rule,
-as in a real digitizer. This section is what was built (`e9e4738b`, branch `v3-integration`) and the gates fixed
-before any run of it.
+as in a real digitizer. This section is what was built (`e9e4738b`, branch `v3-integration`), the gates fixed
+before any run of it, and the pilot's results (all passed).
 
-Versions: world `v3seis-world-6`, file format `tsunamisim-seismic/3`, likelihood `seis-lik-6`, synthesis
+Versions: world `v3seis-world-6`, file format `tsunamisim-seismic/3`, likelihood `seis-lik-7` (6 at the build;
+7 skips groups whose clip bounds bound nothing, below), synthesis
 `seis-synth-5`, configuration `seis-config-5`, desk `v3-desk-4` (the full scale passed to the tools), generator
 `v3-season-7`.
 
@@ -2641,6 +2642,207 @@ per episode and for five seasons; T13 on the pilot.
 including one Peru–Chile episode where several rows survive several stages and one clipped episode. The limit
 stays stated until then: no episode where several rows survive several stages has been compared with brute force.
 
+### The pilot: results (m3-2, 2026-12-27; the criteria above, fixed before)
+
+**Every gate passes.** G6 (both tables), G7, G8, exactness in all five zones, the dense checks, the non-seismic
+check and visibility. No criterion was changed. The joined labels, the joined gate's null and the brute force are
+still held for the eps fix (`v2-oracle-0.9.2` on `v2-noisefix`, 49d71fe4, not merged).
+
+**A change before the gates: `seis-lik-7` (speed only).**
+- **Why.** The first G6 launch, on `seis-lik-6`, ran far slower than world 5: the minute-2 stage took 212–282 s
+  against 29 s, and episodes 500–1,000 s. With a full scale on every channel, `_clip_bounds` returned bounds for every
+  station group, so every group was evaluated, also where no row puts signal on it (160 groups instead of about 4 at
+  minute 2).
+- **The change.** `seis-lik-7` (`f38d4cc3`) treats a group whose bounds bound nothing (lo = 0, hi = ∞, no impossible
+  sample) as it was before clipping. On one episode the minute-2 stage on 20,000 rows went from 303 s to 68 s.
+- **Same values.** The first launch was stopped after 92 Kuril–Kamchatka episodes (and Cascadia `s1` 2 and 6), and
+  every gate below ran on `seis-lik-7`. On those 94 episodes (1,598 stages) the two versions keep the same rows at
+  every stage, the −∞ patterns are equal, and the largest difference is 7.5e-9 nats (relative 1.3e-13).
+- **Kept from the first launch:** the builds, the non-seismic check, visibility, the statistics and the outcomes. None
+  of them depends on the term.
+- **Tests:** V2's integrated, season and M3 tests (71) and the seismic, world, desk and hub tests (207) pass; the
+  full suite at the desk wiring (`a9c13f74`) was 1,265 passed.
+
+**Built.**
+- Kuril–Kamchatka `v3w6-kk-s1` 0–499: 500 built, 0 failed.
+- `v3z-{jt,pc,al,ca}-s2`: 20 / 20 each.
+- Cascadia `s1` episodes 2 and 6, which did not build in world 5: 2 / 2.
+
+**Non-seismic files byte-identical: pass.** `v3_season.py compare` of `m2r3p` 1000–1099, world 6 against world 5:
+- 8,657 event files identical, 0 different outside `seismic/`, and 300 seismic files different (3 per episode);
+- `noise/` and `disc/` identical in 100 / 100;
+- in the manifest rows only `files` (the seismic entries alone), `seismic`, `generator_version` (`v3-season-5` →
+  `v3-season-7`) and `oracle` differ. `oracle` differs because the world-6 rebuild has no labels yet (held for the
+  eps fix).
+
+**Visibility and leaks: pass** (every pilot episode, all five zones):
+- `check_event` passes on every folder; every `stations.json` is format 3, and every band names an integer full
+  scale; the npz arrays are the format's.
+- No channel the world left out appears in the files.
+- No hidden field's name, no seed and no truth row appear in any published file.
+- No published sample before the switch is at or past L.
+
+**G6 passes, both tables** (Kuril–Kamchatka, 500 episodes, design C, site-term seed 1212):
+- **Minutes 2–3 pooled:** every judged decile is within its bar. The largest gap, also the closest to its bar, is
+  −0.076 in decile 0.6–0.7, against a bar of 0.095. World 5: −0.044 against 0.101.
+- **Minutes 4–720 pooled:** every decile is within its bar. The largest gap is −0.036 in decile 0.6–0.7, against
+  0.079; the closest to its bar is −0.024 in 0.1–0.2, against 0.033. World 5: −0.021 against 0.050.
+- The truth was never pruned, at any minute of any episode.
+- **The rule's null on these posteriors** (2,000 replicates; it reads the posteriors, never the outcomes): design C
+  fails a correct oracle 5.55 % of the time (minutes 2–3: 2.95 %, 4+: 3.15 %); amp10 1.00; conf2 5.6 %; MAP at 2–3
+  1.00. World 5: 4.85 %.
+
+**Decisiveness** (more than one row within 50 nats; ESS > 1.05 in brackets): 472 (471) of 500 at 2 minutes,
+152 (150) at 3, 1 (1) at 4, and 0 from 5. World 5's 500: 469 / 160 / 6 / 0.
+
+**G7 passes** (the same 500 episodes pruned at 150 nats):
+- max |p₅₀ − p₁₅₀| = 0 over 500 episodes × 46 zones × 3 thresholds × 16 minutes;
+- 0 level changes in 368,000 zone-minutes;
+- the truth kept in all 500 at both pruning levels.
+- More than one row within 150 nats at 2 / 3 / 4 minutes: 474 / 156 / 1.
+
+**G8 passes.** The seismic term alone, every stage to 720 minutes, prune 50, on 36 processes on the 64-vCPU box
+beside the Aleutians and Cascadia chains (8 processes):
+- mean 291 s per episode (median 222, 90 % 563, max 949); building the term 6.5 s; the stages at 2, 3 and 4 minutes
+  41, 144 and 98 s on average.
+- The 500 episodes took 4,258 s of wall time, so a 2,000-episode season takes about **4.7 box-hours** (limit 10).
+- World 5: mean 207 s at 48 processes, stages 29 / 94 / 69 s. **World 6's term costs about 1.4 times world 5's**:
+  each channel that never clips still bounds A from above, so every group with signal computes its interval.
+- At prune 150 (40 processes): mean 411 s.
+
+**Exactness on real episodes: pass** (`clip_check` at every G6 minute and event-grid point; the truth's A against
+its interval):
+
+| | Station-band groups | Clipped groups | Bounded intervals checked | Outside | "Bad" |
+|---|---:|---:|---:|---:|---:|
+| Kuril–Kamchatka (500) | 80,364 | 1,212 | 900,664 | 0 | 0 |
+| Japan Trench (20) | 3,480 | 25 | 38,576 | 0 | 0 |
+| Peru–Chile (20) | 1,322 | 18 | 14,750 | 0 | 0 |
+| Aleutians (20) | 2,711 | 55 | 30,727 | 0 | 0 |
+| Cascadia (20; `s1` 2 and 6) | 2,995; 288 | 93; 21 | 34,450; 3,304 | 0; 0 | 0; 0 |
+
+This also tests the bit-identical thresholds on the box's CPU. The G7 runs (prune 150) also had 0 outside and 0
+"bad" in every zone.
+
+**The dense check with clipping: pass** (`v3_seis_join_check.py --skip-tables --dense 2 --dense-rows truth,0`,
+minutes 2, 3, 4 and 6; the episode with the most clipped channels per zone, and Kuril–Kamchatka's two):
+
+| Episode | Largest \|value\| | Max abs difference (nats) | Relative | −∞ patterns |
+|---|---:|---:|---:|---|
+| Kuril–Kamchatka 383 | 4.4e11 | 0.17 | 3.8e-13 | equal (1 of 8) |
+| Kuril–Kamchatka 348 | 4.4e11 | 5.26 | 1.2e-11 | equal (0 of 8) |
+| Japan Trench 16 | 3.1e11 | 0.0019 | 6.1e-15 | equal (1 of 8) |
+| Peru–Chile 10 | 7.8e9 | 8.4e-5 | 1.1e-14 | equal (0 of 8) |
+| Aleutians 7 | 2.7e10 | 0.0015 | 5.5e-14 | equal (0 of 8) |
+| Cascadia 18 | 6.1e13 | 112 | 1.8e-12 | equal (2 of 8) |
+| Cascadia `s1` 2 | 5.4e13 | 12.4 | 2.3e-13 | equal (3 of 8) |
+
+Every relative difference is within the limit of 10⁻¹⁰ (world 5's checks: at most 2.6e-13). The largest, 1.2e-11, is
+the truth row at minute 6, 4.4 × 10¹¹ nats above the noise-only value, where the dense Cholesky and the filter sum
+differently; rows that compete are never within such errors of each other at those magnitudes.
+
+**The world against the tools' 0.98 rule** (every pilot episode, both bands, the published files):
+- Every sample at ±FS is flagged by the rule, and no sample below FS is. Flagged samples: Kuril–Kamchatka W 2,931
+  and P 258,753; Japan Trench P 2,526; Peru–Chile P 4,751; Aleutians P 10,960; Cascadia P 18,586; Cascadia `s1` 2
+  and 6 P 7,856.
+- The largest unclipped |x| is 0.9439 FS (P) and 0.9374 FS (W), and no unclipped sample is above 0.95 FS.
+- A few unclipped samples are at or just past L = 0.9375 FS: P 59 in Kuril–Kamchatka's 500 episodes; 1, 0, 3 and 1
+  in the zones' 20 (Japan Trench, Peru–Chile, Aleutians, Cascadia). There the noise lifts a sample that was below L
+  before it; they stay far below the 0.98 flag.
+
+**Clipping and the assumed full scales** (P band; W in brackets where any):
+
+| | Kuril–Kamchatka (500) | Japan Trench (20) | Peru–Chile (20) | Aleutians (20) | Cascadia (20) |
+|---|---|---|---|---|---|
+| Episodes with a clipped record | 397 | 13 | 13 | 18 | 18 |
+| Clipped channels | 1,202 (W 10) | 25 | 18 | 55 | 93 |
+| Clipped samples (drawn records) | 258,753 (W 3,094) | 2,526 | 4,751 | 10,960 | 18,586 |
+| On an assumed full scale | 2 channels, 302 samples (W 1, 52) | 0 | 0 | 0 | 0 |
+
+- **The share that rests on an assumed full scale.** In Kuril–Kamchatka, 3 of 1,212 clipped channels (0.25 %) and
+  354 of 261,847 clipped samples (0.14 %); none in the zones' 80 episodes. No record clipped on a Centaur's nominal
+  full scale. Every other clipped record is on a family full scale.
+- **One W record is cut inside a clip.** Its clipped run goes on past the published end (6,840 s after the origin).
+  The hidden fields count the drawn record (W 3,094 samples); the files show 2,931. The oracle reads only the
+  published samples.
+
+**How well the visible hour pins μ** (every kept modelled channel of the first 100 Kuril–Kamchatka episodes and of
+every zone episode):
+- The fit window [s − FIT_S, s) is published. An agent knows the switch s only up to the switches consistent with the
+  record's shown start.
+- Over all of them, the window's mean moves by at most 0.037 m in Kuril–Kamchatka (zones 0.005–0.021 m; median about
+  10⁻⁵ m). That is at most 0.53 % of the headroom L − |μ| (zones at most 0.14 %).
+- So an agent knows the clip level L − μ·sign x to within 0.0023 FS. Only a sample that close to the level could say
+  anything about s.
+- Clipped samples come only with signal, after the first P arrival, which says far more about the origin than the
+  switch does. So the clip pattern adds nothing hidden that matters.
+
+**Channels left out as loud** (both bands; reasons "record", "noise", "offset"):
+
+| | Kuril–Kamchatka (500) | Japan Trench (20) | Peru–Chile (20) | Aleutians (20) | Cascadia (20) |
+|---|---|---|---|---|---|
+| Loud channels (per episode) | 574 (1.15) | 16 (0.8) | 18 (0.9) | 16 (0.8) | 25 (1.25) |
+| record / noise / offset | 75 / 359 / 140 | 4 / 10 / 2 | 4 / 6 / 8 | 4 / 10 / 2 | 3 / 20 / 2 |
+| IU.QSPA | 2 episodes ("record", both bands) | 2 episodes (1 "record", 1 "noise"; both bands) | 0 | 0 | 0 |
+
+- **Kuril–Kamchatka's 574** are 0.42 % of its channels. The estimate from world 5, made before any run, was
+  0.37–0.38 % (it left out the fit-deviation term). The most frequent stations are IU.BILL, IU.MIDW, IU.CHTO, NZ.WVZ
+  and IU.TIXI.
+- **IU.QSPA.** Every time it was left out, the real day was 2018-06-26, whose hour before the switch sits near 98 % of
+  full scale.
+  - In three episodes a real sample before the switch reached L ("record").
+  - In one Japan Trench episode the record before that episode's switch stayed below L, but the noise term
+    (10 σ_m + 2 max|fit − μ| + 1) reached m ("noise").
+  - On its other days (71 in Kuril–Kamchatka, 16 in Japan Trench, 18 in each other zone) the channel is kept.
+  - That is the rule working as intended: it reads only the record before the switch, never the signal or a hidden
+    value.
+
+**The other four zones** (20 episodes each; G7, the dense checks and exactness are above):
+
+| | Japan Trench | Peru–Chile | Aleutians | Cascadia |
+|---|---|---|---|---|
+| More than one row at minutes 2 / 3 / 4 / 5 / 6 | 15 / 1 / 0 / 0 / 0 | 20 / 12 / 10 / 1 / 0 | 20 / 9 / 0 / 0 / 0 | 12 / 0 / 0 / 0 / 0 |
+| World 5 (`s1`, other episodes) | 16 / 0 / 0 / 0 / 0 | 20 / 14 / 10 / 4 / 0 | 19 / 6 / 0 / 0 / 0 | 11 / 0 / 0 / 0 / 0 |
+| Truth pruned (prune 50) | 0 | 0 | 0 | 0 |
+| G6's rule on 20 episodes (a diagnostic only) | passes | passes | passes | passes |
+| Seismic-only run, mean s (90 %, max), loaded box | 242 (327, 337) | 579 (1,070, 1,566) | 640 (1,098, 1,181) | 427 (832, 918) |
+| World 5 | 83 (120, 124) | 254 (518, 730) | 207 (372, 426) | 197 (363, 397) |
+| Seismic files per episode (format 3) | 13.53 MB | 13.22 MB | 13.96 MB | 13.69 MB |
+
+- **The zones' times are from a loaded box.** They ran with about 58 processes, and page-cache re-reads at 90–110
+  MB/s. A rerun of 29 of these episodes at about 40 processes was 1.06–1.40 times faster, and bit-identical in every
+  row and value. Adjusted by 1.3 (the middle of that range), world 6's seismic-only time is about 1.7–2.4 times world 5's in the zones, against 1.4 in
+  Kuril–Kamchatka.
+- **Execution details.**
+  - The zones' outcomes depend only on the zone's catalogue and physics. The Aleutians' and Cascadia's new outcome
+    files are bit-identical to world 5's `s1` ones, so Japan Trench's and Peru–Chile's were copied from `s1`.
+  - Japan Trench and Peru–Chile ran beside G7.
+  - The Aleutians' G7 ran in two processes (episodes 6–19 in the second), with the same code and arguments.
+
+**Size.** Kuril–Kamchatka: 13.60 MB per episode (`w.npz` 2.73, `p.npz` 10.60, `stations.json` 0.27); the zones
+13.22–13.96. Five 2,000-episode seasons: about **136 GB** (format 2's estimate was 134.6 GB).
+
+**Cost: the joined labelling, projected with world 6.** Each label's seismic part (world 5's labels, from their stage
+logs) is scaled by world 6's ratio. The rest is as before (oracle 0.8.2; the eps fix's own change comes on top).
+
+| Season | Seismic part of a world-5 label (s) | Ratio world 6 / world 5 | Mean label (s) | Core-hours | Box-hours |
+|---|---:|---:|---:|---:|---:|
+| Kuril–Kamchatka | 215 | 1.41 | 2,323 | 1,291 | 31.5 |
+| Japan Trench | 79 | 2.2 (2.9) | 1,683 | 935 | 22.8 |
+| Peru–Chile | 309 | 1.75 (2.3) | 2,276 | 1,264 | 30.9 |
+| Aleutians | 217 | 2.4 (3.1) | 2,412 | 1,340 | 32.7 |
+| Cascadia | 251 | 1.7 (2.2) | 1,627 | 904 | 22.1 |
+| **All five** | | | | **5,734** | **140** |
+
+- In brackets: the ratios as measured on the loaded box. With those the total is 6,013 core-hours and 147 box-hours.
+- **The share.** A label's time is still mostly the zone engine (78–91 % in world 5's labels). The seismic part was
+  5–17 % and the gauge stations' integrals 3–5 %. So world 6 adds about 9–15 % to the labelling (5,238 core-hours before).
+- **Spot cost.** At $0.99–1.59 an hour: $139–223 for the labelling, $152–245 with 10 % for interrupted runs. With the
+  gauge-only build ($56.24): $209–301 (upper ratios $216–313). That stays under the $400 cap.
+
+**Box-hours.** This pilot used 4.0 box-hours on m3-2 (17:23–21:25 UTC, both launches) and 0.03 on m3-3: about
+22.2 of 60 in total.
+
 ## Open problems
 
 1. **Real noise in the gates.** G5 waits for the tools stream's S4 noise windows. The cost runs used simulated noise
@@ -2701,8 +2903,8 @@ stays stated until then: no episode where several rows survive several stages ha
     needs) so that more processes fit beside the zone's responses in the page cache (G8 section).
 16. **Full scale** (2026-12-27). World 5 kept amplitudes no real instrument records (1.75 % of Kuril–Kamchatka's
     P records pass the real full scales), and two of 20 Cascadia scratch episodes passed int32 and did not build.
-    World 6 clips every broadband at its real digitizer's full scale, exactly ("World 6" above); its pilot has not
-    run yet, and Cascadia's final season waits on it. Real strong motion is not used (noise under 3 counts,
+    World 6 clips every broadband at its real digitizer's full scale, exactly ("World 6" above); its pilot passed
+    every gate on 2026-12-27, and Cascadia `s1` episodes 2 and 6 now build. Real strong motion is not used (noise under 3 counts,
     triggered recording); whether it can come back is an open question for V3.1. The disclosures are listed in
     "World 6".
 
