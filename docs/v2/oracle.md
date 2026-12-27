@@ -4416,6 +4416,104 @@ the truth drawn from p shifted by the lean, using the final seasons' p as a stan
 
 **Cost of this diagnosis:** $0.41 (one spot box). The total for the final build is $56.24, within the $400 cap.
 
+### Before the joined gate: a failure that matches this lean is still a failure (written 2026-12-27)
+
+This was written before the joined gate (episodes 500–999) was run, and before any of those episodes was labelled.
+
+**The rule.**
+- The joined gate runs as approved: `v2-sbc-3`, parts (a) and (b), on episodes 500–999 of the five final seasons.
+- **If it fails, it has failed.** That holds even when the failing cells look like this lean: negative gaps in the
+  0.1–0.9 band, largest at 1 m and 3 m and in the upper deciles.
+- **A failure goes to the maintainer,** with this diagnosis: the section above and check B below.
+- **The rule does not change after the result is seen.** No new cut of the pairs, no rerun with other seeds, no
+  correction of p for the lean, and no change to the bars or to the pass condition.
+
+**How likely a failure is.** These are the estimates from (d) above.
+
+| If the truth is | Joined gate fails |
+|---|---:|
+| A correct oracle | 2.75 % |
+| The lean at its measured pooled size (p − 0.0091 over 0.1–0.9) | 8.8 % |
+| Half of each decile's measured gap | 11.1 % |
+| Each decile's measured gap (the high case) | 59.5 % |
+
+- **The likelier range is about 9–11 %.**
+- **The 59.5 % is a high case.** It takes each decile's measured gap as true, sampling noise included. Decile
+  0.7–0.8 (−0.0296) then sits at its bar.
+
+**The assumptions behind these figures.**
+- **A stand-in for the joined oracle.** The final seasons' gauge-only p (episodes 0–499) stands in for the joined
+  oracle's p.
+- **The joined oracle may differ.** It also reads the seismic data, so its p will be sharper. Its lean may be
+  larger, smaller or absent. The stand-in ignores both.
+- **The truth surrogate is `calsim`'s.** It draws one latent uniform per episode and zone. The correlation ρ was
+  fitted per season to the real cluster se: 0.05, 0.1, 0.3, 0.1 and 0.2 for `m2r3`, `m3jt2`, `m3ca2`, `m3al2` and
+  `m3pc2`.
+- **The lean enters as a shift.** It is added to the truth's probability. It is not a model of the lean's cause.
+- **2,000 sets** of five seasons were simulated per row.
+
+**Earlier seasons leaned the same way.**
+- **The V2 release seasons** (`v2-oracle-0.8`, generator `v2-season-8`, the first 500 episodes of each; "The
+  release seasons" above). Their pooled gaps over p in 0.3–0.9 (cluster se):
+
+  | `m2r2` | `m3jt1` | `m3ca1` | `m3al1` | `m3pc1` |
+  |---:|---:|---:|---:|---:|
+  | −0.022 (0.008) | +0.007 (0.008) | −0.016 (0.013) | −0.005 (0.010) | −0.009 (0.008) |
+
+  Four of the five are negative.
+- **The Bayes action paid more than it expected there too.** C − EC per episode was +0.87 ± 0.45, +1.17 ± 0.61,
+  +0.97 ± 0.66, +0.15 ± 0.14 and +0.36 ± 0.15, in the same order. The final seasons give +1.86 ± 0.92 pooled.
+- **`m2r1`** (2026-12-21): its upper deciles leaned −0.016 to −0.028.
+- **One exception.** The 200-episode Gaussian-law pilot leaned the other way: +0.012 ± 0.017 over 0.3–0.9.
+
+### Check B: the zone part against the generator's truth for fixed rows (pre-registered 2026-12-27)
+
+This was written before any of its draws was made.
+
+**The question.** Once the source is pinned to one catalogue row, p comes from the zone part alone. Does the
+oracle's zone prior for a row give the same distribution of H2 and Z as the generator's truth draws for that row? The
+lean is the size of a 2.4 % amplitude overstatement (0.024 in log).
+
+**What is compared,** per row and zone:
+- **The truth:** the generator's own functions, run with a scratch season name and scratch seeds. `scenario_of`
+  gives the site terms, `disc_draw` gives each zone's discrepancy as `build_episode` draws it, and
+  `continuous_truth` gives V1's truth.
+- **Oracle A:** fresh `zoneint.prior_series` draws over the whole series, on streams the oracle never uses. Their
+  H2 and Z come from `truth_batch` in its exact mode, on the ETAs the oracle reads.
+- **Oracle B:** fresh packed flags from `zoneint.prior_outcomes`, the function that made the catalogue's packed
+  draws. It uses windowed draws and lite mode.
+- **The packed flags:** the row's own 32 packed flags, which the oracle reads.
+
+**Rows and draws.**
+- **Regions:** the five final seasons' source inputs: Kuril-Kamchatka, Japan Trench, Cascadia, Aleutians and
+  Peru-Chile.
+- **Rows per region:** 300 drawn uniformly from the rows with Mw ≥ 8.0, and 100 from the rest.
+- **Draws per row:** 64 truth, 64 oracle A and 64 oracle B, plus the 32 packed.
+- **No gate data.** No season episode, truth, manifest or list is read.
+
+**Statistics,** per region and pooled:
+- **Which pairs:** each a (row, zone) pair whose unperturbed peak f_g max|x| is at least 0.1 m.
+- **Each statistic** is the mean over pairs of truth minus oracle. Its se is the sd of the pair differences over √pairs.
+- **The comparisons:**
+  - the mean and the sd of log Z and of log H2 (floored at 1 mm);
+  - the hit rates at 0.3 m (H2) and at 1 m and 3 m (Z), against oracle A, oracle B and the packed flags;
+  - the hit rates again, within the pairs whose packed rate is 0.1–0.9. The packed draws are independent of both
+    fresh sets, so this selection does not bias the comparison.
+
+**Size.**
+- **Log amplitude.** One draw's log Z has an sd of about 0.45, so a pair difference has an sd of about 0.08. With 500
+  or more pairs per region, the se is at most 0.0036. The smallest detectable shift (two-sided 5 %, power 80 %)
+  is then at most 0.010 per region and 0.005 pooled. Both are well below 0.024.
+- **Hit rates.** 300 pairs in the band give an se of about 0.005 and a detectable shift of 0.014. A 2.4 % amplitude
+  error shifts the band's hit rates by about 0.015–0.02.
+- **The achieved se** is reported with the results.
+
+**The decision rule.**
+- **A mismatch** is declared if the pooled mean of log Z or log H2 is at least 3 se and at least 0.005 from 0, or if
+  any pooled hit rate is at least 3 se from 0.
+- **Regions** are reported against the same bar. With five regions, one region alone at 3 se is weak evidence.
+- **If there is a mismatch,** it is located in the code before any number is fitted. No fix is made without approval.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
