@@ -2247,7 +2247,7 @@ Line numbers in `origin/v3-start` at `baca6dfc`.
   channels pass a 24-bit range; near stations in large events reach ground velocities a real broadband would clip
   at.
 
-## Option B: real strong-motion channels and real full scales (design, 2026-12-27; not built)
+## Option B: real strong-motion channels and real full scales (design, 2026-12-27; built without strong motion as world 6)
 
 The maintainer chose option B on 2026-12-27: real strong-motion or low-gain channels where a broadband would go off
 scale. This section is the design. Nothing below is built; the build waits for the coordinator's go.
@@ -2457,6 +2457,176 @@ Calendar:
 - **Worst: 6 days (2027-01-02 to 03).** The strong-motion archives miss many of the 73 days, a check fails and needs
   a fix, or the eps fix is late. The joined labels and the brute force wait for it.
 
+## World 6: clipping at the real full scale (2026-12-27; built, pilot not yet run)
+
+The maintainer chose option A on 2026-12-27: (b2) as designed above, **without any strong-motion band**. Every
+broadband channel clips at its real digitizer's full scale, in both bands. The DC offset is part of the clip rule,
+as in a real digitizer. This section is what was built (`e9e4738b`, branch `v3-integration`) and the gates fixed
+before any run of it.
+
+Versions: world `v3seis-world-6`, file format `tsunamisim-seismic/3`, likelihood `seis-lik-6`, synthesis
+`seis-synth-5`, configuration `seis-config-5`, desk `v3-desk-3`, generator `v3-season-7`.
+
+### The rule (one function for the generator and the oracle)
+
+- **Full scale** FS per channel and real day: `fullscale_v1.json`, built by `scripts/v3_seis_fullscale.py` from the
+  tools stream's table (20,966 channel-days, every day and channel of the real-day pool). How each value is known:
+
+  | Status | Meaning | Channel-days | FS (counts) |
+  |---|---|---|---|
+  | family | the counts per volt match a logger family's nominal gain | 14,448 / 5,484 | 2²⁵ / 2²³ |
+  | nominal | a Centaur, range from its nominal gain alone (AU.KDU, AU.MTN, AU.NFK, GE.SUMG, GE.TIRR) | 522 | 8 × 10⁶ |
+  | metadata | the datalogger description states the range (AU.RABL) | 108 | 8 × 10⁶ |
+  | measured | a real record's flat top (AU.MAW, part of the days) | 44 | 2²³ |
+  | **assumed** | no datalogger named: 24-bit assumed (AU.MAW 102, G.DZM 146, G.TAOE 112 channel-days) | **360** | 2²³ |
+
+  Each episode's hidden fields carry every channel's FS and whether it is assumed (`fs`, `fs_assumed`), so the
+  share of clipped records that rests on an assumed full scale is counted per run.
+- **Margin.** L = FS − m with **m = FS/16** (`lik.CLIP_MARGIN_DIV`, public, shown in `config.describe()["clip"]`).
+  It was fixed from world 5's noise before any world-6 run. On Kuril–Kamchatka's 500 world-5 episodes (modelled
+  channels, the rule below without its fit-deviation term), the channels left out would be:
+
+  | m | FS/4 | FS/8 | **FS/16** | FS/32 | FS/64 |
+  |---|---|---|---|---|---|
+  | W band (40,282 channel-episodes) | 0.34 % | 0.33 % | **0.37 %** | 0.50 % | 1.02 % |
+  | P band (39,917) | 0.34 % | 0.33 % | **0.38 %** | 0.53 % | 1.06 % |
+
+  FS/16 is the smallest margin before the noise term starts to remove channels, so it clips as close to the real
+  range as the noise allows. The offset and the real hour remove the same channels at every margin.
+- **Clip.** Sample k of a channel clips when |μ + e^a A x_k| > L, with μ the AR model's mean (the fit before the
+  switch), e^a the event amplitude, A the station amplitude and x_k the synthetic. It is published as ±FS with the
+  sign of x_k. Because |μ| < L (the rule below), that is the same as k entering at
+  A > thr_k = (L − μ·sign x_k) / |x_k| · e^(−a).
+  `lik.clip_thresholds` computes thr_k for both sides, from the same x: the oracle's thresholds use
+  `synth.rows_shifted`, which now sums lag 0 first, so each row's own synthesis and the shifted stack give the same
+  bits, and IEEE monotonicity gives the same comparisons.
+- **Noise after a clip.** After the switch, every sample has its own keyed standard normal. The AR recursion runs
+  between clips and restarts after each clipped run from its start-up rows (Levinson), with the same keyed normals.
+  So the unclipped samples' joint law, given which samples clipped, is the AR law with gaps at the clips. That is
+  what the oracle computes, and the published noise depends on the clip mask only: two hidden worlds that clip the
+  same samples publish the same noise to the bit, and later channels' draws do not depend on what clipped (test
+  below).
+- **The rule against loud channels** (`noise.loud_reason`, K = 10): a channel is left out of the files and the
+  likelihood, like a quiet one in world 5, when
+  - "offset": |μ| ≥ L;
+  - "record": any real sample before the switch has |y| ≥ L. Every published sample before the switch is then
+    well inside full scale, and the oracle can apply the same rule to the files: the generator's record before the
+    switch contains the oracle's;
+  - "noise": 10 σ_m + 2 max|fit − μ| + 1 ≥ m, with σ_m the AR model's marginal sd. An unclipped noise sample at or
+    past L would then need a 10 σ_m excursion; the world raises if one ever occurs.
+  None of the three reads the signal, the row or any hidden value.
+
+### The oracle
+
+- Samples at ±FS after the switch are gaps in the innovations; the gaps are the same for every row.
+- Per row, shift on the lattice and time group, `SeismicTerm` takes lo = the largest thr_k over the clipped samples
+  and hi = the smallest over the unclipped ones; a clipped sample whose x_k is 0 or has the wrong sign makes the
+  term −∞. With the event error on, the shifts are the lattice of ts + rint(τ_e/dt), and the interval is (lo·e^(−a),
+  hi·e^(−a)] at each event-grid point, shared by every channel of the station's model-error group (station and
+  band).
+- The A integral runs over that interval, for the truncated normal and for each component of the three-component
+  mixture (`log_amp_integral_interval`; the log-difference of Φ in erfc form). Nothing else changes: the shape term
+  stays off (C3 B), and the sums over τ and the event grid are as before.
+- A channel that never clips still bounds A from above (hi). That is counted for every broadband.
+- `SeismicTerm.clip_intervals` returns (shifts, lo, hi, bad) per station group, for the checks below.
+
+### Tests (`tests/test_v3_seismic.py`, `tests/test_v3_seis_world.py`, `tests/test_hub_v3.py`)
+
+- The interval integral against quadrature, for the truncated normal and the mixture, including
+  intervals deep in either tail.
+- The shifted synthesis equal to each row's own synthesis bit for bit.
+- The clip rule: thresholds, the published record, both signs.
+- The leak test above.
+- **Clipped records against a dense brute force** that shares no code with the intervals: per sample, a black-box
+  bisection of "does this sample clip at A" in the generator's own record function, then numeric integration of
+  the dense Gaussian density over A on the feasible interval. The plan mixes several clips in one record, clips of
+  both signs, a station that clips in one band only, channels that could have clipped and did not (one set 0.05 %
+  above its peak), the truncated normal, the mixture, and the event error. The −∞ patterns are equal and the finite
+  values agree to 2e-6 absolute and 1e-10 relative. Dropping the never-clipped channel's full scale changes the
+  truth row's value by more than 10⁻³, so that information is used.
+- The truth inside its interval in 200 random draws (more than 1,000 clipped samples and 500 intervals cut by
+  never-clipped channels).
+- The rule against loud channels (each reason and a channel kept); the oracle refusing records that hold a loud
+  channel; clipped samples written at full scale and read back.
+- Format 3: the round trip, full scales up to 2³¹ − 1, a non-integer full scale refused, a count past full scale
+  refused, formats 1 and 2 still read.
+- Full suite: 1,251 passed.
+
+### Why real strong motion is not used
+
+Real strong-motion channels were the first design (option B). The tools stream's noise sample showed they do not
+work in V3:
+- **Too quiet for whole counts.** At the P band's 5 samples/s, 52 of 57 strong-motion channel-days have an
+  innovation sd below 3 counts. World 5 leaves out channels under 3 counts, because rounding to whole counts would
+  then make the scoring inexact.
+- **Triggered, not continuous.** GSN strong-motion channels are saved in bursts of about 7 minutes around
+  triggers: IU's HNZ is continuous on 2 of 117 channel-days, II's ENZ on 0 of 80, US's HNZ on 0 of 32.
+- **Too slow where continuous.** The continuous low-rate channels (LNZ, 1 sample/s) cannot time P arrivals, and their
+  innovation sd is 0.37–0.47 counts.
+
+**Open question for V3.1 (not a promise):** whether strong motion can come back, for example from networks that
+record it continuously at high rate, or with an exact treatment of rounding below 3 counts.
+
+### Disclosures for the release
+
+- **The onset step.** A sample clips when it passes L = FS − m and is published at FS, so a record can jump by up
+  to m (6.25 % of full scale) at the first clipped sample, where a real one rises to full scale.
+- **Clean flat tops.** Clipped samples are exactly ±FS. Real clipped records ring, glitch and drift. The world has
+  no sensor nonlinearity, no mass recentring after a large event, and no feedback limit before the digitizer's.
+- **The band's own samples clip.** The W band (1 sample/s) and the P band (5 samples/s) clip on their own samples.
+  A real LH or BH channel is decimated from a clipped high-rate stream, so its record of a clip shows filter
+  ringing, not a flat top.
+- **Clipping at the specified range.** Real loggers' last code lies 12–35 % above the nominal full scale (tools
+  stream); V3 clips at the specified range, slightly early.
+- **Assumed and nominal full scales** (table above), and the share of clipped records that rests on one (pilot).
+- **No low-gain W channels (LN\*) and no strong-motion band.**
+- **Loud channels left out**, with the counts per zone (pilot).
+- **The tools** (agreed with the tools stream, on its branch): every tool flags samples at or above 0.98 FS; the
+  W-phase and Mwp tools refuse clipped traces; the P picker is unchanged.
+
+### The pilot: runs, seeds and pass criteria (fixed 2026-12-27, before any world-6 run)
+
+The rules are phase 5's. A failure under any of them stops the work and goes to the coordinator.
+
+**Episodes and seeds** (new seeds drawn with `v2_generate_season.py seed`, never printed):
+- **Kuril–Kamchatka:** a fresh scratch season `v3w6-kk-s1` built from `m2r2`'s sources like `m2r3p`, episodes
+  0–499, world 6. No run has seen it.
+- **The other four zones:** fresh scratch seasons `v3z-{jt,pc,al,ca}-s2`, 20 episodes each (0–19).
+- **Cascadia `v3z-ca-s1` episodes 2 and 6** (the two that did not build in world 5), rebuilt with world 6 to show
+  they build; used for no gate.
+- **The non-seismic check:** `m2r3p` episodes 1000–1099 rebuilt with world 6, against world 5's build of them.
+
+**Gates (Kuril–Kamchatka, 500 episodes):**
+- **G6:** the posterior is each episode's own `SeismicTerm` (no ComCat, no gauges), staged at G6's minutes, pruned
+  at 50 nats; design C, both tables (minutes 2–3 pooled; 4–720 pooled), site-term seed 1212, truth = the
+  episode's own row. **Pass:** every judged decile of both tables has |gap| ≤ max(0.03, 3 se_c). The rule's null
+  on these posteriors (2,000 replicates) is reported beside it.
+- **G7:** the same episodes pruned at 150 nats. **Pass:** max |Δp| ≤ 0.01 over every episode, zone, threshold and
+  minute; no change in any zone's most probable level; the truth kept under both.
+- **G8:** cost of the seismic term per episode (every stage to 720 minutes, prune 50). **Pass:** under 10
+  box-hours for a 2,000-episode season on one 64-vCPU box. The joined labelling's cost is projected again.
+- **Exactness on real episodes:** at every G6 minute of every pilot episode (all five zones), the truth row's A at
+  its true shift and event-grid point lies inside its interval (`clip_check`). **Pass:** 0 outside, 0 "bad". This
+  also tests the bit-identical thresholds on the box's CPU.
+- **The dense check with clipping** (`v3_seis_join_check.py --skip-tables --dense`, its own thresholds): on the
+  two Kuril–Kamchatka episodes with the most clipped channels and on one clipped episode per other zone (Cascadia
+  `s1` episode 2 if it clips), minutes 2, 3, 4 and 6, the truth row and one other. **Pass:** equal −∞ patterns,
+  and every finite value within 10⁻¹⁰ of the episode's largest |value| (world 5's checks: at most 2.6e-13).
+- **Non-seismic files byte-identical:** `v3_season.py compare` of `m2r3p` 1000–1099, world 6 against world 5.
+  **Pass:** every event file outside `seismic/`, and every `noise/` and `disc/` file, identical; manifest rows
+  differ only in the seismic entry.
+- **Visibility and leaks** (as world 5): `check_event` on every pilot episode (format 3, no count past full scale,
+  the clipped counts reported), no left-out channel in the files, no seed and no truth row in any published file.
+
+**Reported, not gated:** clipped records per zone and band, and the share that rests on an assumed full scale;
+channels left out per zone and reason (and IU.QSPA's); decisiveness; how well the visible hour pins μ (the spread
+of the real window's mean over every switch time an agent cannot rule out, against m and against L − |μ|); size
+per episode and for five seasons; T13 on the pilot.
+
+**Held for the eps fix** (still not merged): the joined labels, the joined gate's null, and the brute force,
+including one Peru–Chile episode where several rows survive several stages and one clipped episode. The limit
+stays stated until then: no episode where several rows survive several stages has been compared with brute force.
+
 ## Open problems
 
 1. **Real noise in the gates.** G5 waits for the tools stream's S4 noise windows. The cost runs used simulated noise
@@ -2515,10 +2685,12 @@ Calendar:
 15. **Memory per process.** Each bench process holds about 2.2 GB of its own, half of it the two noise pools read
     whole from compressed npz; the season pipeline should memory-map its noise windows (or read only the channels it
     needs) so that more processes fit beside the zone's responses in the page cache (G8 section).
-16. **The world has no full scale** (2026-12-27). Records keep amplitudes no real instrument records: with the
-    real full scales, 1.75 % of Kuril–Kamchatka's P records pass them. Two of 20 Cascadia scratch episodes pass
-    int32 and do not build. The maintainer chose option B (real strong-motion channels); the design is in "Option
-    B" above (recommended: (b2), exact). It is not built yet, and Cascadia's final season waits on it.
+16. **Full scale** (2026-12-27). World 5 kept amplitudes no real instrument records (1.75 % of Kuril–Kamchatka's
+    P records pass the real full scales), and two of 20 Cascadia scratch episodes passed int32 and did not build.
+    World 6 clips every broadband at its real digitizer's full scale, exactly ("World 6" above); its pilot has not
+    run yet, and Cascadia's final season waits on it. Real strong motion is not used (noise under 3 counts,
+    triggered recording); whether it can come back is an open question for V3.1. The disclosures are listed in
+    "World 6".
 
 ## Decisions for the maintainer
 
