@@ -4579,6 +4579,401 @@ were informative.
 
 **Cost:** $0.43. The total for the final build is $56.66, within the $400 cap.
 
+### Check C: the zone draws after a gauge records the wave, or the source part (pre-registered 2026-12-27)
+
+This was written before any episode of the scratch seasons was built.
+
+**Where the lean can still be.** Check B cleared the zone prior. Two places are left:
+- **the zone draws once a zone gauge has recorded the wave:** the importance weights, the conditional refreshes and
+  the proposal under the gauge mixture;
+- **the source part:** the posterior over catalogue rows.
+
+**Data.** Five fresh scratch seasons, `cv1kk`, `cv1jt`, `cv1ca`, `cv1al` and `cv1pc`.
+- **Inputs:** the final seasons' sources (catalogue, store, oracle settings), with `gauge_noise` gauss and the same
+  code (generator `v2-season-11`, commit 79c196f6).
+- **Seeds:** each season has its own new seed, drawn once into a private seed file and never printed.
+- **No gate data:** no episode or truth of the final seasons is read.
+
+**The order.** The cheapest and most telling step runs first. C stops as soon as the cause is clear.
+
+**Step 1: the true-row variant.**
+- **Two oracles per episode:**
+  - the normal oracle, which is the season's own labelling;
+  - the true-row oracle, the same code with the catalogue restricted from the first stage to the episode's true
+    row.
+- **How it is done.** Nothing in the repo changes. `integrated.run_episode` is rebuilt in memory from its own source
+  with two inserted lines: the true-row start, and a record of the source posterior before each stage's zone tables.
+- **What is recorded** at each gate minute: the top five rows and their weights, the true row's weight, the source
+  ESS, and for each zone gauge the posterior mass of rows whose signal can already be visible at the gauge
+  (`vis_col`), now and 30 min earlier.
+- **Episodes:** 50 per season, 250 in all (stage 1).
+- **Why the paired difference answers the question.** Both oracles use the same zone engine on the same data. If the
+  posterior over rows is correct, then p_normal is the posterior mean of p_true. So the mean of p_normal − p_true is
+  0 in any set of pairs chosen by what the normal oracle can see. A positive mean means the source posterior pushes
+  p up, which is the source part.
+
+**The primary statistic, D,** is the mean of p_normal − p_true over the following pairs:
+- the episode is in a scratch season;
+- the zone has a zone gauge stream;
+- the minute is a gate minute (5–720);
+- the threshold is 1 m or 3 m;
+- the wave has been in the gauge's data for at least 30 min under the normal oracle's posterior (mass ≥ 0.9);
+- p_normal is in 0.1–0.9, as in the gate's band.
+
+Its se is the episode-cluster bootstrap's (2,000 resamples of episodes).
+
+**Secondary statistics.**
+- D at 1 m and at 3 m separately, and at 0.3 m.
+- D over all such pairs without the band. This has no selection on p_normal's Monte Carlo noise.
+- D split by the normal posterior's state: collapsed on the true row, collapsed on a wrong row, or not collapsed
+  (collapsed: top weight ≥ 0.99). The split conditions on the truth, so it describes D; it does not test it.
+- **How often a posterior settled on one row has the wrong row:** the share of (episode, minute) with top weight
+  ≥ 0.99 whose top row is not the true row, overall, by minute and by season.
+- The calibration gaps hit − p_true and hit − p_normal in the band. These have low power at 250 episodes and are
+  reported only.
+
+**Power.**
+- **The target** is to resolve a 0.01 shift in mean p: se(D) ≤ 0.0036, so that 0.01 is 2.8 se (two-sided 5 %, power
+  80 %).
+- **Why the variance is not known in advance.** Pairs whose posterior has settled on the true row give a difference
+  of nearly 0, because both oracles' conditional draws for that row use the same seeds. The rest carry the variance.
+- **So the episode count is set from stage 1's own se, and from nothing else:**
+  - if se(D) after the 250 episodes is above 0.0036, the episodes are extended to 250 × (se / 0.0036)²;
+  - the extension is capped at 500 episodes in all, and by the budget;
+  - the decision to extend reads only the se, never D.
+- **The size that can be resolved** is reported with the result.
+
+**What the outcomes mean (step 1).**
+- **The source part:** D ≥ 3 se and D ≥ 0.005. The gate's band gaps are −0.016 at 1 m and −0.026 at 3 m, and D's
+  share of them is reported. Next is step 3.
+- **Not the source part:** the upper end of D (D + 2 se) is below 0.01. The source part cannot account for the lean,
+  so the zone draws are left. Next is step 2.
+- **Otherwise:** extend within the budget; if that is not enough, report as inconclusive.
+
+**Step 2, only if step 1 points at the zone draws.**
+- **The comparison.** On a small set of zone records from the scratch seasons (episode, zone, minute; the normal
+  posterior settled on the true row; p in the band at 1 m or 3 m), the current draws are compared with a long
+  reference sampler, for Z and for H2 separately. The current draws are the oracle's own machinery for that row and
+  zone, repeated with fresh seeds to get its mean and its Monte Carlo se.
+- **The reference sampler:** a very large number of prior draws, weighted by the exact gauge likelihood.
+- **The reference is validated first** on cases with a known answer: data before the wave, where the answer is the
+  prior predictive that check B validated, and simulation-based calibration on records drawn from the model itself.
+- **Pre-registered here before it runs:** the records, draw counts, statistics and bars.
+
+**Step 3, only if step 1 points at the source part.**
+- **The order:** the normal oracle with pruning off, then with the DART likelihood terms removed one at a time.
+- **What is measured:** each variant's D and wrong-row share on the same episodes.
+- **Pre-registered here before it runs:** the variants, statistics and bars.
+
+**Rules.**
+- No fix is made. The cause, the physically correct fix, whether the built seasons or only the labels change, what
+  must be rerun, and the cost and time are reported.
+- C costs at most $25, inside the $400 cap. No box is left running.
+- If C finds nothing, that is reported, and the choice is to accept and disclose.
+- The joined gate and the full labelling stay on hold.
+
+### Check C, step 1, stage 1: the record, and the extension its rule asks for (2026-12-27)
+
+- **The run.** Five spot boxes, one per scratch season, episodes 0–49 of each. Each episode ran under the normal
+  oracle and the true-row oracle: 500 runs, none failed, $6.97.
+- **The primary D:** +0.0091, cluster se 0.0056, over 1,171 pairs in 113 episodes.
+- **Neither outcome is met.** D is 1.6 se, not 3. Its upper end, D + 2 se = 0.020, is above 0.01.
+- **The extension, by the rule, which reads only se:** 250 × (0.0056 / 0.0036)² = 605 episodes, capped at 500. So
+  episodes 50–99 of each scratch season run under the same design, and the result is judged by the same written
+  rule.
+
+### The confident wrong row: an investigation started before D met its bar (pre-registered 2026-12-27)
+
+This was written before any run of it, while the extension above was running.
+
+**Why it starts now.** Step 3 was to run only if D reached its bar. It starts early, with the coordinator's
+approval, because of what step 1's recorded source posteriors show. Those records are descriptive: they condition
+on the truth, so they test nothing by the step's rule.
+
+- **The top row's weight against how often it is the true row,** over every (episode, gate minute) of stage 1. A
+  calibrated posterior makes the two equal.
+
+  | Top row's weight | Episode-minutes | Mean weight | Share where it is the true row |
+  |---|---:|---:|---:|
+  | below 0.5 | 984 | 0.105 | 0.106 |
+  | 0.5–0.9 | 225 | 0.696 | 0.698 |
+  | 0.9–0.99 | 142 | 0.952 | 0.951 |
+  | 0.99–0.99999 | 199 | 0.998 | 1.000 |
+  | 0.99999 and above | 1,700 | 1.000 | **0.978** |
+
+- **Four of the 250 episodes settle with certainty on a wrong row.**
+  - In all four, the true row was still in, not pruned, when it fell behind.
+  - It fell 160 nats, 420 nats, and more than 745 nats (in two episodes) below the wrong row within 5–10 minutes:
+    between 20 and 30 min in three episodes, and between 10 and 15 min in one.
+- **Why that cannot happen under the generator's law.** If a row's likelihood is the generator's density, then
+  E[L(r) / L(true)] = 1 for every other row r. So the chance that some row of N leads the true row by c nats is at
+  most N e^−c: about 1e-17 per stage for N = 20,000 and c = 50. Some term of the source likelihood, or the generated
+  data, therefore departs from the law in its tail.
+- **This is what carries D.** The four episodes give +0.15 per pair, over 74 pairs. Where the posterior settled on
+  the true row, D is +0.0016 (0.0008).
+- **How it relates to the verdict.** The extension still runs to its 500-episode cap and is judged by its written
+  rule. This investigation does not change that verdict.
+
+**The episodes.**
+- **Wrong episodes:** every episode of step 1 (both stages) whose normal posterior gives a row other than the true
+  row a weight of at least 0.99 at some gate minute.
+  - Wave 1 is stage 1's four.
+  - Wave 2 is the extension's, once it is in.
+- **Controls:** two per affected season, drawn at random (fixed seed) from the episodes settled on the true row by
+  60 min.
+- **The other row kept:**
+  - in a wrong episode, the wrong row at the first wrong-settled minute;
+  - in a control, the row other than the true one with the largest weight before 60 min.
+
+**The run.** The normal oracle on each episode, unchanged except in three ways. Nothing in the repo changes:
+`integrated.run_episode` is rebuilt in memory from its own source, as in step 1.
+- **The two rows stay in at every stage and are always made exact,** never screened. This is pruning switched off
+  for the two rows that matter.
+- **Every term of both rows' log likelihood is recorded at every minute:** ComCat (with the final-solution layer),
+  and each DART and each gauge separately. Also recorded: each row's weight and total, the best row's total, and the
+  top row.
+- **The true row's 12 nearest rows** (by centroid distance over 50 km and Mw difference over 0.1) are watched: their
+  weights and totals wherever they are in.
+
+With the two rows kept, the totals are sums of the terms. So removing term k would move the true row's deficit by
+exactly that term's share. One run therefore answers "pruning off, then the DART terms one at a time", for every
+term at once.
+
+**What else is recorded,** per episode:
+- **every stream:**
+  - its data and release times;
+  - its noise model: AR coefficients, sd, start state, mixture, seismic transient window and tide error;
+  - its innovations: index, availability, value and sd;
+  - both rows' modelled series;
+- **the manifest's entries:** dropped stations, despiked samples, spike steps, gauge-noise counts, the discrepancy
+  shifts and the final-solution delta;
+- **the hidden noise and discrepancy files;**
+- **ComCat's released rows;**
+- **the catalogue entries** of the kept and watched rows.
+
+**The generator's side.** Rebuilt from the scratch season's seed and hidden files:
+- **The true scenario:** its site terms, and every station's discrepancy draw, drawn as `build_episode` draws them.
+  The shifts are checked against the manifest's.
+- **The true signal** at every stream's samples, as the generator wrote it.
+- **The true noise:** the data minus the true signal, filtered by each stream's own model.
+  - For a gauge after the origin, that model is the generator's law: the Gaussian continuation.
+  - For a DART it is the oracle's model of the real background.
+- This shows whether the generated data depart from the law (an outlying true-noise innovation where the deficit
+  grows) or the oracle departs from it (the true noise is within the law, yet the true row's term falls).
+
+**What is computed.**
+- **Each wrong episode's collapse window** runs from the last minute at which the true row's weight is at least
+  1e-3, to the first wrong-settled gate minute.
+- **Per term:**
+  - the change over the window of L_term(true row) − L_term(other row);
+  - its share of the change in the total;
+  - its largest one-minute step;
+  - the true-noise innovations of that term's stream (standardized) at the minutes that carry it.
+- **Controls:** the same over the 30 min up to their first settled minute.
+
+**What the outcomes mean.**
+1. **The oracle departs from the law.** One term, or one kind of term, carries at least 80 % of the collapse in at
+   least three quarters of the wrong episodes, and the true-noise innovations there are within the law (|z| ≤ 5).
+   Next: the exact line or assumption, and a small test that fails today.
+2. **The generated data depart from the law the oracle assumes.** The same term or kind carries the collapse, but
+   the true-noise innovations at the minutes that carry it are outside the law (|z| > 8). Next: where in the
+   generator this comes from (the real background, the emulator, or the gap, spike or start-state handling), and a
+   small test that fails today.
+3. **Otherwise:** no single term or kind carries it, or the episodes differ. Each episode's table is reported as it
+   is.
+
+The controls should show no |z| > 8 at the minutes that carry their changes.
+
+**Then the investigation stops.** No fix is made. The report gives:
+- the cause and the physically correct fix;
+- whether the built seasons change or only the labels;
+- what must be rerun (the integration agent is told too, since the joined oracle shares this code);
+- the cost and time;
+- whether the seismic data would mask the cause or remove it.
+
+**Cost and limits.**
+- One spot box per affected season, about 1 h each. Wave 1 needs three boxes, about $4.
+- All of C stays within $25, inside the $400 cap. No box is left running.
+- The lists and results stay under the private diagnostic prefix. No episode id or row number goes into git, a log
+  or the report.
+
+### The confident wrong row: the cause (2026-12-27)
+
+**The runs.** Wave 1 (stage 1's four wrong episodes and six controls) ran on three spot boxes with nothing failed.
+Every discrepancy shift rebuilt on the generator's side matched the manifest's, with no generator errors. Episodes
+are numbered A–D here; no episode id or row number is given.
+
+**Which term carries the collapse.**
+
+| Episode | Collapse window | Term carrying it | Its share | Change of L(true) − L(other) | True-noise \|z\| there |
+|---|---|---|---:|---:|---:|
+| A | 12–15 min | one gauge (3.4 m wave) | 101 % | −92,554 nats | ≤ 1.9 |
+| B | 22–27 min | one gauge (5 m wave) | 102 % | −6,006 nats | ≤ 1.2 |
+| C | 29–30 min | one gauge (3.5 m wave) | 100 % | −455 nats | ≤ 1.6 |
+| D | 28–30 min | one gauge (3.7 m wave) | 100 % | −876 nats | ≤ 1.7 |
+
+- **The controls** settled through a DART's 1-min stream, or through ComCat, by +12 to +240 nats in the true row's
+  favour. None of their gauges moved them.
+- **One DART sample in one control reads |z| = 8.3.** It sits 7 min after the origin, inside that stream's seismic
+  transient window. This run's true-noise filter is the plain AR filter, with no transient and no tide error, so
+  in that window its z is not the model's innovation. The pre-registered "no |z| > 8 in the controls" is therefore
+  not met as written, for a reason outside the gauges.
+
+**The generated data follow the law.**
+- The true signal at the gauge equals f_g · exp(ε) · `discrepancy.apply(x, draw)` exactly, using the stored
+  draw. Its shift matches the manifest's.
+- The true noise is within the law up to 30 min: |z| ≤ 2.1, 1.4, 1.8 and 1.8 in A–D.
+- The oracle's true-row term equals the offline filter's exactly. It sits just below the generator-law conditional
+  at the true hidden values (A: 4,839,707.9 against 4,839,769.6; B: 202,738.6 against 202,819.1; C: 18,925.7
+  against 18,977.4; D: 43,970.7 against 44,031.9). The marginal lies
+  below the conditional by the Occam factor, as it should.
+
+**The oracle's term for the other row is above any valid likelihood.** The values below are offline, from each
+episode's own stream. "Valid" means a 1,801-point evaluation of log L(ε), filter included, integrated against the
+prior.
+
+| Episode, minute | True row: oracle (= valid) | Other row: oracle | Other row: valid, \|ε\| ≤ 10 prior sd | Other row: valid, all ε | Oracle's excess |
+|---|---:|---:|---:|---:|---:|
+| A, 15 min | 4,839,707.9 | 4,933,192.3 | 4,839,462.1 | 4,839,613.7 | +93,730 |
+| B, 30 min | 202,738.6 | 208,961.8 | 202,729.9 | 202,729.9 | +6,232 |
+| C, 30 min | 18,925.7 | 19,353.1 | 18,898.1 | 18,898.1 | +455 |
+| D, 30 min | 43,970.7 | 44,840.4 | 43,963.7 | 43,963.7 | +877 |
+
+Under the valid integral the true row leads in all four episodes: by 94–246 nats in A, 8.7 in B, 27.6 in C and
+7.0 in D. The oracle puts the other row 93,484, 6,223, 427 and 870 nats ahead instead.
+
+**How the value arises.** A replay of `StationInt`'s steps for the two rows (coarse, regrid, widen, refine, narrow)
+reproduces every recorded term to 0.1 nat. That replay is `zb/repro/gauge4.py` in the private scratch, run from the
+worktree. The defect has three parts:
+
+1. **The pruning puts a jump in log L(ε).**
+   - The filter drops a shift once its running log-likelihood is 50 nats behind its pseudo-row's best (`KF_PRUNE`,
+     `discrepancy.station_loglik`'s pruning step). A pseudo-row is one row at one ε node, so each ε prunes on its
+     own.
+   - With metre-scale waves and millimetre noise, a shift 50 nats behind after a few innovations can be favoured
+     by 10⁴–10⁶ nats later. Where it was dropped, log L(ε) falls far below the unpruned value: by up to 1.5 × 10⁶
+     nats in A, 1.15 × 10⁵ in B, 9.6 × 10³ in C and 1.6 × 10⁴ in D.
+   - Between neighbouring grid points (10⁻⁴ apart in ε or less), the pruned function jumps by up to 1.5 × 10⁶
+     nats in A, 1.1 × 10⁵ in B, 9.1 × 10³ in C and 1.5 × 10⁴ in D. The unpruned function jumps by at most 14,
+     1, 0.1 and 0.1 nats.
+   - The pruned value is always the lower one.
+2. **The degree-5 local interpolant overshoots the jump** (`local_weights`, used by `eps_integral` and `_zoom`).
+   - Next to the jump, the interpolant rises above the function by 1.36 × 10⁶ nats in A, 1.06 × 10⁵ in B,
+     6.7 × 10³ in C and 1.1 × 10⁴ in D.
+   - That puts a spike above the row's true peak, at ε +0.20, −2.01, +0.14 and −1.51 in A–D. The row's posterior
+     becomes that spike, with sd 10⁻⁴ to 4 × 10⁻⁴.
+3. **The value is kept although it never converged.**
+   - Refinement reaches 129 nodes with the interpolation error still at 4.5 × 10⁵, 4.5 × 10⁴, 154 and 521 nats
+     in A–D.
+     Narrowing is refused because the stage's earlier minutes are broad, so `eps_step` returns "tail_over".
+   - `StationInt._check` only notes the action. `StationInt.refine` then stores the integral as the row's exact
+     term (`cx["exact"][r] = ig[r]["logI"]`).
+   - A screened row's term is capped by its node bound (`terms()`: the smaller of the coarse value and the bound).
+     An exact row's term is not.
+   - In stage 2, A's other row is regridded around the spike, at width 10⁻³, and stays wrong.
+
+**The assumption that failed.** v2-oracle-0.5 chose the local interpolant because "pruning far from the peak no
+longer reaches it". That holds near the peak. But next to a jump, the interpolant overshoots by a share of the
+jump. Where the jump is larger than the fall of log L from the peak to that point, the overshoot rises above the
+peak. In A the jump, 1.5 × 10⁶ nats, is ten times that fall, 1.6 × 10⁵ nats. The dry-run note above ("a handful
+of far-field gauges … end above the tail tolerance") judged "tail_over" rows harmless on six episodes. Stage 1
+here had 1,957 such rows at A's gauge alone.
+
+**A test that fails today.** `tests/test_v2_integrated.py::test_eps_integral_never_above_the_unpruned_integral`
+is marked xfail(strict=True) with this bug as its reason.
+- **Setup:** a likelihood peaked at ε 0.5 or 1.0, lowered by a step of 10⁵ or 10⁶ nats 20 or 80 posterior sd away.
+  It runs through `StationInt`'s rules.
+- **The assertion:** the integral must not exceed the unpruned integral. Pruning only lowers log L, so it cannot.
+- **Today:** it gives 8.8 × 10³ and 9.2 × 10⁴ nats more, with the posterior a spike at the step.
+
+**The outcome by the pre-registered rule: outcome 1, the oracle departs from the law.** In all four wrong episodes,
+one gauge term carries at least 80 % of the collapse (100–102 %), with the true noise within the law (|z| ≤ 1.9 in
+the window). Every one of the four is the same defect, at a gauge recording a 3.4–5 m wave. The replay
+reproduces each recorded term to 0.1 nat. The episodes' own windows and terms are in the table above; wave 2
+(the extension's wrong episodes) is not needed, since the cause is clear.
+
+**The physically correct fix.** It is not made here: it needs approval. The term must be the law's marginal
+likelihood, log ∫ N(ε; 0, σ_ε²) Σ_τ P(τ) p(data | row, ε, τ) dε, integrated to its tolerance. Two parts:
+
+1. **Make log L(ε) smooth in ε.** Either prune shifts per row, with one set of shifts for every ε node of a row,
+   dropped only once they are 50 nats behind at every node; or do not prune at gauges.
+   - A pruned value stays a lower bound on the exact one.
+   - Under the law, the true row's own shift is dropped with probability at most e⁻⁵⁰ per shift (Ville's
+     inequality), so pruning is safe for the truth.
+   - With a smooth log L, the local interpolant converges as the 0.5 design assumed.
+2. **Never keep a non-converged integral.** A row that ends "tail_over" or "quad_over" is evaluated directly:
+   log L is filtered at the quadrature points themselves, with no interpolation, and those values are integrated.
+   Every exact term is checked against its node bound, and the run fails loudly above it.
+
+**What changes.**
+- **The built seasons do not change:** data, truths, manifests and hidden files. The generated data follow the
+  law.
+- **Every gauge term of the oracle changes, and with it the labels.** The things to rerun are:
+  - the labels of the five final seasons: episodes 0–499 already labelled, and the rest when labelled;
+  - the gauge-only gate's tables;
+  - check C's step 1, whose D these episodes carry;
+  - the joined oracle's labels and gate, since it shares `StationInt` (the integration agent has been told).
+- **The released V2 (0.2.0)** was labelled by v2-oracle-0.8, which has the same pruning and interpolant. Its
+  labels are likely affected too.
+
+**Cost and time, estimated.**
+- **Pruning costs nothing for the truth.** On the two gauges, on 129 nodes to 60 min, the true row's unpruned
+  log L equals its pruned log L at every node. The other row's unpruned value is up to 2.7 × 10⁶ nats (A) and
+  2.4 × 10⁵ nats (B) higher.
+- **Switching pruning off** makes the filter 1.6–3.9 times slower per pseudo-row on these gauges. Gauges take most
+  of the oracle's time, so pruning off would roughly double or triple the labels' cost.
+- **Per-row pruning and the direct evaluation of non-converged rows** should cost far less. A pilot measures it.
+- **Labels at today's cost:**
+  - episodes 0–499 of the five seasons cost $46 on spot boxes, so all 10,000 episodes come to about $185;
+  - plus the fix's overhead;
+  - plus a pilot of the fixed oracle on check C's 500 scratch episodes, about $7–14 (this also gives step 1's D
+    again);
+  - at 25 spot boxes, about 7–10 h of wall time.
+- **Implementing and testing the fix:** about half a day before the pilot.
+
+**Seismic data hide the defect but do not remove it.**
+- A row that falls more than 50 nats behind is pruned at its stage's end and never returns. So in the joined
+  oracle, a strong seismic lead protects every stage after the first.
+- Inside the first stage, as in A (12–15 min), every row is still in. A spike larger than the seismic margin still
+  wins.
+- The gauge terms are wrong whether or not they flip the posterior.
+- The joined labels record "tail_over" integrals in 20 of 120 world-5 pilot episodes (27 integrals, at most 3 per
+  episode) and in 5 of 20 world-4 episodes.
+- The joined brute-force checks share `StationInt` on both sides, so they cannot see this defect.
+
+### Check C, step 1: the verdict at the cap (2026-12-27)
+
+**The run.** Five spot boxes ran episodes 50–99 of each scratch season under both oracles: 500 runs, none failed.
+Step 1 now covers 500 episodes, its cap. C has cost $15.66 in all: step 1 $14.35, step 3 $1.31.
+
+| Statistic | Value (cluster se) | Pairs | Episodes |
+|---|---|---:|---:|
+| **primary D** (1 m and 3 m, band) | **+0.0049 (0.0028)** | 2,497 | 243 |
+| 1 m only | +0.0047 (0.0029) | 1,932 | 233 |
+| 3 m only | +0.0053 (0.0037) | 565 | 95 |
+| 0.3 m, 1 m and 3 m | +0.0067 (0.0029) | 3,163 | 357 |
+| outside the band | +0.0002 (0.0001) | 56,260 | 500 |
+| settled on the true row | +0.0013 (0.0006) | 2,314 | 227 |
+| settled on a wrong row | +0.151 (0.093) | 74 | 3 |
+
+**The verdict by the written rule: inconclusive.**
+- **The source part** needs D ≥ 3 se (0.0084) and D ≥ 0.005. D is 1.75 se.
+- **Not the source part** needs D + 2 se < 0.01. Here D + 2 se = 0.0105.
+- **The extension is at its cap,** so neither step 2 nor step 3 follows from step 1.
+- **What it can resolve:** with se 0.0028, the 3-se bar is 0.0084. A true shift of 0.01 would clear it with about
+  70 % power.
+
+**What it reads as (descriptive, not a test).**
+- **D's numerator sits where the posterior settled on a wrong row.** Where it settled on the true row, D is +0.0013
+  (0.0006).
+- **Over all 500 episodes, a top row's weight of 0.99999 or more is the true row in 98.4 % of 3,455
+  episode-minutes.** Seven episodes settle on a wrong row: stage 1's four, all with the cause above, and three in
+  the extension.
+- **The extension's three were not replayed.** Wave 2 was not run, because wave 1 made the cause clear. In one of
+  the three, the wrong row holds the weight at a single gate minute (20 min), and the true row is back by 30 min.
+- **Step 1 will be run again after any fix.** The fix changes the oracle's gauge terms, so step 1 then measures
+  the fixed oracle.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
