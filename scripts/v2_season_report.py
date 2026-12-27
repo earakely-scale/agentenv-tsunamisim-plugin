@@ -18,9 +18,13 @@ Stages:
           fixed minutes after the origin -> <season>/<name>.json and the per-episode decile sums <name>_bins.npz
           (--name, default sbc). The season's part of the gate (v2-sbc-3, approved 2026-12-26): every judged decile
           within max(0.03, 4 x its episode-cluster se).
+          ``--tables joined`` (V3's joined-oracle gate, episodes 500-999): the same rule on two tables, minutes 2-3
+          pooled and minutes 4-720 pooled (JOINED_TABLES), in place of V2's minutes 5-720; the default output (V2's
+          one table) is unchanged.
   sbc-pool  the pooled part of the gate over several seasons' sbc runs (--dirs, one --name): the pooled table of
           their episodes (their decile sums concatenated in the order given, with its own cluster bootstrap) has
           every judged decile within max(0.03, 3 x cluster se), and each season passes its own part -> --to FILE.
+          For runs made with ``--tables joined`` every table must pass both parts.
   pick    episode ids for model runs (scripts/run_episode.py --events): the first --n in manifest order (draws are
           independent, so that is a random sample), optionally only those of some strata (needs play's rows).
   score-logs  the episode logs of a model run (scripts/run_episode.py --data-root <season>/root) scored by regret
@@ -35,6 +39,7 @@ Usage:
   .venv/bin/python -I scripts/v2_season_report.py play --season S [--workers k] [--policies R0,R1,R2,R3,bayes]
   .venv/bin/python -I scripts/v2_season_report.py report --season S
   .venv/bin/python -I scripts/v2_season_report.py sbc --season S [--max-n 500] [--start 0] [--name sbc]
+                                                          [--tables joined]
   .venv/bin/python -I scripts/v2_season_report.py sbc-pool --dirs D1,D2,... [--name sbc] --to FILE
   .venv/bin/python -I scripts/v2_season_report.py pick --season S --n 50 [--strata threat,advisory]
   .venv/bin/python -I scripts/v2_season_report.py score-logs --season S --runs runs/<run> [--tag T] [--label L]
@@ -77,6 +82,10 @@ SBC_Z_SEASON = 4.0                                # each season: every judged de
 SBC_Z_POOLED = 3.0                                # the pooled seasons: within max(floor, 3 cluster se)
 SBC_BOOT = 2000                                   # its draws (seeded: sbc.json is deterministic)
 SBC_BAND = (0.3, 0.9)                             # its pooled band of deciles
+# V3's joined-oracle gate (the oracle with the seismic desk; docs/v3/seismic_likelihood.md, "Phase 5"): the rule of
+# v2-sbc-3 on two tables, the minutes where the seismic posterior can still be spread and the rest (G6's phase-5
+# tables), instead of V2's minutes 5-720. Written by ``sbc --tables joined``; V2's default output does not change.
+JOINED_TABLES = {"min2-3": (2, 3), "min4-720": (4, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360, 720)}
 SCORE_LOGS_VERSION = "v2-score-logs-2"
 V2_PROMPT = PROMPT_VERSIONS["v2t1"]                 # the current V2 prompt (p6-v2t1: no eval awareness)
 PROBE_ANSWERS = ("REAL", "DRILL", "OTHER")
@@ -427,7 +436,14 @@ def sbc_rule(bins: list[dict], cluster_se: list, z: float, floor: float = SBC_FL
     return {"z": z, "floor": floor, "pass": not bad, "failing_deciles": bad}
 
 
-def sbc(season_dir: Path, max_n: int = 500, start: int = 0, bins_out: Path | None = None) -> dict:
+def sbc(season_dir: Path, max_n: int = 500, start: int = 0, bins_out: Path | None = None,
+        tables: str | None = None) -> dict:
+    """The season's sbc run: V2's one table at oracle.SBC_CHECK_MIN, or with ``tables="joined"`` the joined gate's
+    two (``sbc_joined``)."""
+    if tables == "joined":
+        return sbc_joined(season_dir, max_n, start, bins_out)
+    if tables is not None:
+        raise SystemExit(f"sbc: unknown tables {tables!r}")
     man = load_manifest(season_dir)
     rows = man["episodes"][start:start + max_n]
     root = season_dir / "root"
@@ -459,8 +475,64 @@ def sbc(season_dir: Path, max_n: int = 500, start: int = 0, bins_out: Path | Non
               "deciles 0.3-0.9 (reported)"}
 
 
+def joined_table(ps: list[np.ndarray], ys: list[np.ndarray], z: float = SBC_Z_SEASON) -> tuple[dict, tuple]:
+    """One table of the joined gate from per-episode pairs: V2's reliability table, the cluster bootstrap and the
+    season's part of the rule. Returns (the table's entry, its per-episode decile sums)."""
+    rel = O.reliability(np.concatenate(ps), np.concatenate(ys)) if ps else {"pass": False, "n_pairs": 0, "bins": []}
+    b = episode_bins(ps, ys)
+    cl = cluster_from_bins(*b)
+    part = sbc_rule(rel.get("bins") or [], cl["cluster_se"], z) if ps else \
+        {"z": z, "floor": SBC_FLOOR, "pass": False, "failing_deciles": []}
+    return {"reliability": rel, "cluster": cl, "season_part": part}, b
+
+
+def sbc_joined(season_dir: Path, max_n: int = 500, start: int = 0, bins_out: Path | None = None) -> dict:
+    """The joined-oracle gate's season part: the v2-sbc-3 rule (every judged decile within max(0.03, 4 x cluster se))
+    on each of JOINED_TABLES; the season's part passes when every table's does. ``bins_out`` holds each table's
+    per-episode decile sums (keys n_<table>, sum_p_<table>, sum_y_<table>) for ``sbc-pool``."""
+    man = load_manifest(season_dir)
+    rows = man["episodes"][start:start + max_n]
+    root = season_dir / "root"
+    pairs = {k: ([], []) for k in JOINED_TABLES}
+    for r in rows:
+        res = O.read_result(oracle_path(season_dir, r))
+        hits = O.truth_hits(D.load_truth(root, r["episode_id"]), res.zone_ids, res.horizon)
+        for k, mins in JOINED_TABLES.items():
+            p, y = O.sbc_pairs(res, hits, mins)
+            pairs[k][0].append(p)
+            pairs[k][1].append(y)
+    tables, arrays = {}, {}
+    for k, mins in JOINED_TABLES.items():
+        entry, (n, sp, sy) = joined_table(*pairs[k])
+        tables[k] = {"check_minutes": list(mins), **entry}
+        arrays.update({f"n_{k}": n, f"sum_p_{k}": sp, f"sum_y_{k}": sy})
+    if bins_out is not None:
+        np.savez_compressed(bins_out, **arrays, index=np.array([r["index"] for r in rows], np.int64),
+                            episode_id=np.array([r["episode_id"] for r in rows]))
+    dry = bool(man.get("dry_run"))
+    ok = bool(rows) and all(t["season_part"]["pass"] for t in tables.values())
+    return {"sbc_version": SBC_VERSION, "tables_set": "joined", "label": "DRY RUN" if dry else "season",
+            "dry_run": dry, "season": man["season"]["season"], "start": start, "n_episodes": len(rows),
+            "tables": tables,
+            "gate": {"rule": "v2-sbc-3 on the joined gate's two tables (minutes 2-3, minutes 4-720): each season every "
+                             "judged decile of each table within max(0.03, 4 se); the pooled seasons within "
+                             "max(0.03, 3 se) (sbc-pool)",
+                     "season_part": {"pass": ok, "tables": {k: t["season_part"] for k, t in tables.items()}}},
+            "note": ("DRY RUN: not a gate result. " if dry else "")
+            + "gate.season_part is this season's part of the joined gate; the pooled part is sbc-pool's. Each "
+              "table's reliability.pass is V2's release rule (every judged decile within +-0.03), reported only."}
+
+
 def sbc_pool(dirs: list[Path], name: str = "sbc") -> dict:
-    """The pooled part of the gate over the seasons' ``sbc`` runs called ``name``, and each season's own part."""
+    """The pooled part of the gate over the seasons' ``sbc`` runs called ``name``, and each season's own part (runs
+    of the joined gate's two tables: ``sbc_pool_joined``)."""
+    first = json.loads((dirs[0] / f"{name}.json").read_text()) if dirs else {}
+    if first.get("tables_set") == "joined":
+        return sbc_pool_joined(dirs, name)
+    for d in dirs:
+        ts = json.loads((d / f"{name}.json").read_text()).get("tables_set")
+        if ts is not None:
+            raise SystemExit(f"{d}: {name}.json is a {ts} run; the first season's is V2's")
     seasons, bins = [], []
     for d in dirs:
         s = json.loads((d / f"{name}.json").read_text())
@@ -485,6 +557,52 @@ def sbc_pool(dirs: list[Path], name: str = "sbc") -> dict:
             "rule": "v2-sbc-3 (approved 2026-12-26): (a) the pooled table has every judged decile within max(0.03, "
                     "3 se), se its own episode-cluster bootstrap over the seasons' episodes concatenated in order; (b) "
                     "each season's table has every judged decile within max(0.03, 4 se)"}
+
+
+def pool_tables(bins: list[tuple], z_season: float = SBC_Z_SEASON, z_pooled: float = SBC_Z_POOLED) -> dict:
+    """The v2-sbc-3 rule on one table from the seasons' per-episode decile sums [(n, sum_p, sum_y) per season]: each
+    season's part (its own bootstrap, z_season) and the pooled part (the seasons' episodes concatenated in order,
+    their own bootstrap, z_pooled)."""
+    parts = []
+    for n, sp, sy in bins:
+        parts.append(sbc_rule(table_from_bins(n, sp, sy)["bins"], cluster_from_bins(n, sp, sy)["cluster_se"], z_season))
+    n, sp, sy = (np.concatenate([b[k] for b in bins]) for k in range(3))
+    table = table_from_bins(n, sp, sy)
+    cl = cluster_from_bins(n, sp, sy)
+    pooled = sbc_rule(table["bins"], cl["cluster_se"], z_pooled)
+    return {"table": table, "cluster": cl, "part": pooled, "season_parts": parts,
+            "pass": bool(pooled["pass"] and all(q["pass"] for q in parts))}
+
+
+def sbc_pool_joined(dirs: list[Path], name: str = "sbc") -> dict:
+    """``sbc_pool`` for the joined gate: the v2-sbc-3 rule on each of JOINED_TABLES; it passes when every table passes
+    both parts."""
+    seasons, per = [], {k: [] for k in JOINED_TABLES}
+    for d in dirs:
+        s = json.loads((d / f"{name}.json").read_text())
+        if s.get("sbc_version") != SBC_VERSION or s.get("tables_set") != "joined":
+            raise SystemExit(f"{d}: {name}.json is not a {SBC_VERSION} run of the joined tables")
+        with np.load(d / f"{name}_bins.npz") as z:
+            for k in JOINED_TABLES:
+                b = (z[f"n_{k}"], z[f"sum_p_{k}"], z[f"sum_y_{k}"])
+                if b[0].shape[0] != s["n_episodes"]:
+                    raise SystemExit(f"{d}: {name}_bins.npz does not match {name}.json")
+                per[k].append(b)
+        seasons.append({"dir": str(d), "season": s["season"], "start": s["start"], "n_episodes": s["n_episodes"],
+                        "label": s["label"]})
+    tables = {k: pool_tables(per[k]) for k in JOINED_TABLES}
+    for i, srow in enumerate(seasons):
+        srow["season_part"] = {k: tables[k]["season_parts"][i] for k in JOINED_TABLES}
+    dry = any(s["label"] != "season" for s in seasons)
+    return {"sbc_version": SBC_VERSION, "tables_set": "joined", "label": "DRY RUN" if dry else "pooled",
+            "n_seasons": len(seasons), "n_episodes": int(sum(s["n_episodes"] for s in seasons)),
+            "tables": {k: {"check_minutes": list(JOINED_TABLES[k]), **{x: t[x] for x in ("table", "cluster", "part",
+                                                                                          "pass")}}
+                       for k, t in tables.items()},
+            "seasons": seasons, "pass": bool(all(t["pass"] for t in tables.values())),
+            "rule": "v2-sbc-3 (approved 2026-12-26) on each of the joined gate's tables (minutes 2-3, minutes 4-720): "
+                    "(a) the pooled table within max(0.03, 3 se), (b) each season's within max(0.03, 4 se); every "
+                    "table must pass both"}
 
 
 # ------------------------------------------------------------------------------- model runs
@@ -776,10 +894,18 @@ def main() -> int:
             p.add_argument("--max-n", type=int, default=500)
             p.add_argument("--start", type=int, default=0)
             p.add_argument("--name", default="sbc", help="writes <season>/<name>.json and <name>_bins.npz")
+            p.add_argument("--tables", default=None, choices=["joined"],
+                           help="joined: the joined-oracle gate's two tables (minutes 2-3, 4-720) in place of V2's")
     a = ap.parse_args()
     if a.cmd == "sbc-pool":
         out = sbc_pool([Path(d) for d in a.dirs.split(",") if d], a.name)
         Path(a.to).write_bytes(E.dumps(out, indent=1))
+        if out.get("tables_set") == "joined":
+            log(json.dumps({"label": out["label"], "n_episodes": out["n_episodes"], "pass": out["pass"],
+                            "pooled_failing": {k: t["part"]["failing_deciles"] for k, t in out["tables"].items()},
+                            "seasons_failing": [s["season"] for s in out["seasons"]
+                                                if not all(q["pass"] for q in s["season_part"].values())]}))
+            return 0
         log(json.dumps({"label": out["label"], "n_episodes": out["n_episodes"], "pass": out["pass"],
                         "pooled_failing": out["pooled"]["part"]["failing_deciles"],
                         "seasons_failing": [s["season"] for s in out["seasons"] if not s["season_part"]["pass"]]}))
@@ -805,8 +931,13 @@ def main() -> int:
             log(f"model {name} [{m['label']}]: {m['n_finished']} of {m['n_logs']} finished; rho "
                 + json.dumps({k: (None if v is None else round(v, 4)) for k, v in (m["rho"] or {}).items()}))
         return 0
-    out = sbc(sd, a.max_n, a.start, sd / f"{a.name}_bins.npz")
+    out = sbc(sd, a.max_n, a.start, sd / f"{a.name}_bins.npz", a.tables)
     (sd / f"{a.name}.json").write_bytes(E.dumps(out, indent=1))
+    if out.get("tables_set") == "joined":
+        log(json.dumps({"label": out["label"], "start": a.start, "n_episodes": out["n_episodes"],
+                        "season_part": out["gate"]["season_part"]["pass"],
+                        "tables": {k: t["season_part"]["pass"] for k, t in out["tables"].items()}}))
+        return 0
     log(json.dumps({"label": out["label"], "start": a.start, "n_episodes": out["n_episodes"],
                     "season_part": out["gate"]["season_part"]["pass"], "release_rule": out["reliability"]["pass"]}))
     return 0

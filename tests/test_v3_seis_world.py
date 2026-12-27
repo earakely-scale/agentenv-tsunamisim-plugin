@@ -5,7 +5,9 @@ order, with no band where a station has no record (1); the event's seismic folde
 (scripts/hub_seismic.py's write_event) and nothing else is added to the event folder (6); the release schedule (the
 drawn packet phases, measured from the origin) is session-only, in the hidden fields, as is the switch from the real
 record to the noise model (2a B); the written records start and end on whole 10 minutes of the data clock, the start
-from the hidden switch and the end the same length after the origin for both bands and every zone (2, 2b A)."""
+from the hidden switch and the end the same length after the origin for both bands and every zone (2, 2b A). Quiet
+channels (option B: flat before the switch, or a noise sd below 3 counts) are left out of the files and the
+likelihood by one rule that reads only the record before the switch, in the generator and the oracle alike."""
 
 from __future__ import annotations
 
@@ -22,6 +24,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import hub_seismic as HS
 
+from tsunamisim_v3.seismic import noise as N
 from tsunamisim_v3.seismic import realnoise as RN
 from tsunamisim_v3.seismic import synth as Y
 from tsunamisim_v3.seismic import world as SW
@@ -58,7 +61,7 @@ def drawn(rng, st_i: int, key: str, s: int, sw: int, npost_s: float = 900.0) -> 
     y[npre + 50:npre + 60] = np.nan
     lat = RN.StreamLatency(float(rng.choice([1.0, 4.0, 8.0])), float(rng.uniform(2, 30)), float(rng.uniform(0, 1)))
     return SW.Drawn(sid=STATIONS[st_i].sid, key=key, s=s, first=-npre, y=y, lat=lat,
-                    model={"phi": [0.5], "sigma": 1.0, "mean": 0.0}, k_switch=npre - round(sw / dt))
+                    model={"phi": [0.5], "sigma": 300.0, "mean": 0.0}, k_switch=npre - round(sw / dt))
 
 
 def episode(rng, modelled: list[int], sw: int = 1234) -> dict:
@@ -205,3 +208,133 @@ def test_band_entry_publishes_the_channels_response():
     assert e == {"channel": "LHZ", "units": "m/s", "sensitivity": 6.3e8, "lowpass_hz": SW.config.W_LOWPASS_HZ,
                  "response": {"poles": [[-0.037, 0.037]], "zeros": [[0.0, 0.0]], "transfer": "LAPLACE (RADIANS/SECOND)",
                               "sensitivity_freq": 0.05, "polarity": -1.0}}
+
+
+# ============================================================================ option B: quiet channels
+
+
+def _pre(rng, n, sd, dt=1.0):
+    """A record of n samples (whole counts) with the switch at its end, every sample released before the origin."""
+    y = np.round(rng.normal(0.0, sd, n)) if sd > 0 else np.full(n, 1234.0)
+    return y, np.full(n, -5.0), n
+
+
+def test_quiet_rule_flat_low_sd_and_kept():
+    """Flat in the fit window -> "flat"; an innovation sd below 3 counts -> "sd"; otherwise kept. The flat test
+    ignores gaps and samples released after the origin."""
+    rng = np.random.default_rng(11)
+    y, rel, k0 = _pre(rng, 5000, 40.0)
+    m = N.fit_at_origin(y, rel, k0, 1.0)
+    assert N.quiet_reason(m, y, rel, k0, 1.0, 3.0) is None
+    assert N.quiet_reason({**m, "sigma": 2.999}, y, rel, k0, 1.0, 3.0) == "sd"
+    assert N.quiet_reason({**m, "sigma": 3.0}, y, rel, k0, 1.0, 3.0) is None
+    f, rel, k0 = _pre(rng, 5000, 0.0)
+    f[100:120] = np.nan                                   # gaps
+    f[-30:] = 99.0
+    rel = rel.copy()
+    rel[-30:] = 2.0                                       # released after the origin: not in the fit window
+    mf = N.fit_at_origin(f, rel, k0, 1.0)
+    assert N.quiet_reason(mf, f, rel, k0, 1.0, 3.0) == "flat"
+    q, rel_q, _ = _pre(rng, 5000, 0.45)                   # nearly flat: a few distinct values, sd well below 1
+    mq = N.fit_at_origin(q, rel_q, k0, 1.0)
+    assert 1 < np.unique(q).size < 10 and N.quiet_reason(mq, q, rel_q, k0, 1.0, 3.0) == "sd"
+
+
+def test_quiet_rule_reads_only_the_record_before_the_switch():
+    """The answer is the same whatever the samples after the switch hold (signal or noise), and samples before the
+    fit window do not count either."""
+    rng = np.random.default_rng(12)
+    pre, rel_pre, k0 = _pre(rng, 4000, 2.0)
+    m = N.fit_at_origin(pre, rel_pre, k0, 1.0)
+    want = N.quiet_reason(m, pre, rel_pre, k0, 1.0, 3.0)
+    assert want == "sd"
+    for post in (np.zeros(500), rng.normal(0, 1e5, 500), np.full(500, np.nan)):
+        y = np.concatenate([pre, post])
+        rel = np.concatenate([rel_pre, np.full(500, 60.0)])
+        assert N.quiet_reason(m, y, rel, k0, 1.0, 3.0) == want
+    early = np.concatenate([rng.normal(0, 1e4, 3000), pre])  # before the window (FIT_S = 3600 s at 1 s)
+    assert N.quiet_reason(m, early, np.full(early.size, -5.0), early.size, 1.0, 3.0) == want
+
+
+class FarDays:
+    """Real-day arrays for draw_far: per station a noisy, flat or quiet record over the drawn span."""
+
+    def __init__(self, kinds, n_by_band, rng):
+        self.days = {DAY}
+        self.row = {STATIONS[i].sid: i for i in range(len(kinds))}
+        self.arr = {}
+        for band, n in n_by_band.items():
+            a = np.zeros((len(kinds), n), np.int32)
+            for i, k in enumerate(kinds):
+                a[i] = {"noisy": np.round(rng.normal(0, 200, n)), "flat": np.full(n, 77.0),
+                        "quiet": np.round(rng.normal(0, 0.4, n))}[k]
+            self.arr[band] = a
+
+    def array(self, day, band):
+        return self.arr[band]
+
+    def channel(self, day, sid, band):
+        return ("00", "LHZ" if band == "w" else "BHZ", "r")
+
+
+def _far_setup(kinds, post_s=300.0):
+    rng = np.random.default_rng(21)
+    n_by_band = {b: round((SW.NPRE_S + post_s) / dt) for b, dt in SW.BAND_DT.items()}
+    rd = FarDays(kinds, n_by_band, rng)
+    lat = {n: {b: {"pairs": [[1.0, 4.0]]} for b in ("w", "p")} for n in NETS}
+    setup = SimpleNamespace(stations=STATIONS[:len(kinds)], rd=rd, modelled=[], latency=lat)
+    ends = {k: round(post_s / SW.BAND_DT[b]) for k, b in SW.BAND_OF.items()}
+    return setup, ends
+
+
+def test_generator_leaves_quiet_channels_out_and_draws_the_rest_as_before(monkeypatch):
+    """draw_far leaves the flat and the low-sd stations' channels out (both bands), lists them with the reason, and
+    the kept channels are exactly those drawn with the rule off: the quiet channels' draws are still made."""
+    kinds = ["noisy", "flat", "quiet", "noisy"]
+    setup, ends = _far_setup(kinds)
+    u, sw = SW.U_MIN_S, 1800
+    out, dropped, quiet = SW.draw_far(setup, DAY, u, sw, np.random.default_rng(5), ends)
+    assert dropped == []
+    assert sorted((q["id"], q["reason"]) for q in quiet) == sorted(
+        [(f"{STATIONS[1].sid}.{b}", "flat") for b in ("w", "p")] + [(f"{STATIONS[2].sid}.{b}", "sd") for b in ("w", "p")])
+    assert all(q["sd"] < 3.0 for q in quiet)
+    assert sorted((c.sid, c.key) for c in out) == sorted((STATIONS[i].sid, k) for i in (0, 3) for k in ("lh", "pw"))
+    monkeypatch.setattr(SW, "quiet_of", lambda *a, **k: None)
+    off, _, quiet_off = SW.draw_far(setup, DAY, u, sw, np.random.default_rng(5), ends)
+    assert quiet_off == [] and len(off) == 8
+    by_off = {(c.sid, c.key): c for c in off}
+    for c in out:
+        np.testing.assert_array_equal(c.y, by_off[c.sid, c.key].y)
+        assert c.model == by_off[c.sid, c.key].model
+
+
+def test_oracle_refuses_records_holding_a_quiet_channel(tmp_path, monkeypatch):
+    """read_channels applies the same rule to the records it reads: a written channel whose model's sd is below
+    3 counts (or whose record before the switch is flat) stops the oracle."""
+    origin = ORIGINS[1]
+    modelled = [1, 3, 5]
+    Rs_ep = {key: SimpleNamespace(stations=[STATIONS[i] for i in modelled
+                                            if key == "lh" or STATIONS[i].sid not in NO_P], dt=SW.BAND_DT[b])
+             for key, b in SW.BAND_OF.items()}
+    monkeypatch.setattr(SW, "day_responses", lambda Rs, F, rd, day: (Rs_ep, None))
+    setup = SimpleNamespace(Rs=None, F=None, rd=None)
+    for spoil in ("sd", "flat"):
+        ep = episode(np.random.default_rng(8), modelled)
+        c = next(c for c in ep["channels"] if c.s >= 0 and c.key == "lh")
+        if spoil == "sd":
+            c.model = {**c.model, "sigma": 2.5}
+        else:
+            c.y[:c.k_switch] = 5.0
+        edir = tmp_path / spoil / "events" / "ev"
+        SW.write_files(edir, origin, ep, setup_of(modelled), HS.write_event)
+        fields = json.loads(json.dumps(SW.hidden_fields(ep, "ev", [1, 2], [0.0, 3.0], 4.0, None)))
+        with pytest.raises(ValueError, match=f"quiet rule leaves out \\({spoil}\\)"):
+            SW.read_channels(edir, origin, fields, setup, HS.read_band)
+
+
+def test_hidden_fields_list_the_quiet_channels():
+    ep = episode(np.random.default_rng(9), [0, 1])
+    ep["quiet"] = [{"id": f"{STATIONS[4].sid}.p", "reason": "sd", "sd": 0.4}]
+    f = SW.hidden_fields(ep, "ev", [1], [0.0], 4.0, None)
+    assert f["quiet"] == ep["quiet"] and f["version"] == SW.WORLD_VERSION == "v3seis-world-5"
+    assert SW.config.QUIET_SD_COUNTS == 3.0 and SW.config.describe()["quiet_sd_counts"] == 3.0

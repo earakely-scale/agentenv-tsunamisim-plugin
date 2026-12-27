@@ -90,9 +90,9 @@ GENERATOR_VERSION = "v2-season-11"
 # A season with the seismic desk (V3, SeasonConfig.seismic; tsunamisim_v3.seismic.world): this version in its
 # season.json and manifest rows. A season without it keeps GENERATOR_VERSION, and its files are V2's byte for byte
 # (the desk draws only from its own streams, after the gauges and DARTs).
-GENERATOR_VERSION_SEIS = "v3-season-4"      # 4: V2's part as v2-season-11 (lag-clean-2); 3: the channels' responses
-                                            # in stations.json, world 4; 2: world-3 (the hidden switch, the P band
-                                            # continuous)
+GENERATOR_VERSION_SEIS = "v3-season-5"      # 5: world 5, quiet channels left out (option B); 4: V2's part as
+                                            # v2-season-11 (lag-clean-2); 3: the channels' responses in stations.json,
+                                            # world 4; 2: world-3 (the hidden switch, the P band continuous)
 # v2-season-8 (red team round 3): discrepancy v2-disc-3 at DARTs (the base series smoothed after the first wave, a
 # late mean amplitude and a smooth Matern-3/2 residual; the maintainer's choice, 2026-12-22, docs/v2/oracle.md,
 # "v2-disc-3"); gauges keep v2-disc-2's class
@@ -1027,7 +1027,7 @@ def seismic_step(cfg: SeasonConfig, ph: Physics, block: dict, origin: float, eid
     (sdir / f"{eid}.json").write_bytes(blob)
     row = {"version": SW.WORLD_VERSION, "path": f"{SW.FIELDS_DIR}/{eid}.json", "sha256": sha256_bytes(blob),
            "n_channels": len(ep["channels"]), "n_modelled": sum(c.s >= 0 for c in ep["channels"]),
-           "n_dropped": len(ep["dropped"])}
+           "n_dropped": len(ep["dropped"]), "n_quiet": len(ep["quiet"])}
     return files, row
 
 

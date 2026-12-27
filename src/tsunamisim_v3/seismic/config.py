@@ -11,6 +11,11 @@
 - The noise model: an AR fit by Burg (``noise.fit_ar(method="burg")``) on the real hour before a hidden switch
   SWITCH_S before the origin (2a B: one switch per episode, drawn uniform over whole seconds), continued from the
   switch on; the records are real before it.
+- Quiet channels are left out (option B, ``QUIET_SD_COUNTS``): a channel whose AR model has an innovation sd below
+  3 counts, or whose record in the fit window is flat, is in neither the files nor the likelihood. Whole counts add
+  1/12 count^2 to the noise, which the likelihood does not model; above 3 counts that is under 0.93 % of the
+  innovation variance. The rule reads only the record before the switch (``noise.quiet_reason``), and the generator
+  and the oracle apply the same function.
 - The P band is continuous over the whole record (2b A): the P store's node traces fall to zero over their last
   P_END_TAPER_S (``store.PWindow.end_taper_s``), and the station responses hold P_RESP_S of the lattice, the last
   RESP_TAPER_S tapered and RESP_ZERO_S exactly zero (``world``), so the synthetic is exactly zero after them."""
@@ -24,8 +29,9 @@ import numpy as np
 from . import lik as LK
 from . import store as S
 
-CONFIG_VERSION = "seis-config-3"           # 3: the hidden switch, the P band continuous (2a B, 2b A); 2: the window
-                                           # lead 2 s, taper 2 s (C9 B; 1: 10 s, 5 s)
+CONFIG_VERSION = "seis-config-4"           # 4: quiet channels left out (QUIET_SD_COUNTS, option B); 3: the hidden
+                                           # switch, the P band continuous (2a B, 2b A); 2: the window lead 2 s, taper
+                                           # 2 s (C9 B; 1: 10 s, 5 s)
 W_LOWPASS_HZ = 0.01               # C6 C: zero-phase, 4 poles, on the node traces before the window
 WINDOW_PRE_S = 2.0                # C9 B: the window starts this long before the store's first P
 WINDOW_TAPER_S = 2.0              # its raised-cosine taper (C9 B)
@@ -33,6 +39,9 @@ WINDOW_BASE_S = 20.0              # the trace's mean over this long before the w
 P_STORE_LEAD_S = 60.0             # the P store's traces start this long before its own first P (docs/v3/pstore.md)
 NOISE_FIT = "burg"
 SWITCH_S = (600, 3600)            # 2a B: the switch from the real record to the model, before the origin (s, inclusive)
+QUIET_SD_COUNTS = 3.0             # option B: a channel whose noise model's innovation sd is below this many counts, or
+#                                   whose record before the switch is flat, is left out of the files and the likelihood
+#                                   (noise.quiet_reason: a function of the record before the switch only)
 P_END_TAPER_S = 60.0              # 2b A: the P store's traces (P - 60 s .. P + 600 s) fall to zero over their last 60 s
 P_RESP_S = 2000.0                 # 2b A: the P band's station responses on 0 .. P_RESP_S (the store ends at 1,379.2 s)
 RESP_TAPER_S = 120.0              # ... their last RESP_TAPER_S + RESP_ZERO_S: a raised cosine to zero ...
@@ -74,6 +83,6 @@ def describe() -> dict:
     me = model_error()
     return {"version": CONFIG_VERSION, "w_lowpass_hz": W_LOWPASS_HZ, "window": [WINDOW_PRE_S, WINDOW_TAPER_S,
             WINDOW_BASE_S], "noise_fit": NOISE_FIT, "model_error": {k: v.to_json() for k, v in me.items()},
-            "event": EVENT_ERROR.to_json(), "switch_s": list(SWITCH_S),
+            "event": EVENT_ERROR.to_json(), "switch_s": list(SWITCH_S), "quiet_sd_counts": QUIET_SD_COUNTS,
             "p_band": {"continuous": True, "end_taper_s": P_END_TAPER_S, "resp_s": P_RESP_S,
                        "resp_taper_s": RESP_TAPER_S, "resp_zero_s": RESP_ZERO_S}}
