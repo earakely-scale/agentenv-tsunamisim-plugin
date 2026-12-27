@@ -5316,6 +5316,43 @@ If any limit fails, that goes to the coordinator before the pilot. No change wil
 - The work resumes: each episode uploads its result, and a replacement box skips episodes already done.
 - Expected cost: about $2–3, counted inside the $400 cap and outside the new pilot's $25.
 
+### The extension's three wrong-row episodes, E–G: the same cause (2026-12-27)
+
+The extension settled three more episodes on a wrong row: E and F (`cv1al`) and G (`cv1kk`).
+
+**How they were traced.**
+- Step 3's record was run on them as wave 2, with the same design as wave 1: the true row kept alive, and every
+  term of the kept rows recorded under 0.8.2.
+- The gauge that carried each collapse was then replayed offline: under 0.9 for E and F, under 0.9.1 for G, and
+  against the integral with no pruning.
+
+**E.**
+- The rerun, with the true row kept, never settles on a wrong row.
+- At the 15-minute stage end, one gauge (gauge:coops:9457292, A's gauge) put 0.8.2's term for the other row 85.5
+  nats above its unpruned integral.
+- At that gauge, L(true) − L(other) is −84.6 under 0.8.2, against +0.90 unpruned and under 0.9.
+- The true row was 108.6 nats behind the best there. So the normal run's stage-end prune (50 nats) drops it.
+
+**F.**
+- The collapse at 12–13 minutes is carried entirely by gauge:coops:9459450: −39.1 nats. The largest |z| of the
+  true noise there is 1.4, so the record is not unusual.
+- At 15 minutes, L(true) − L(other) at that gauge is −34.3 under 0.8.2, against +0.99 unpruned and under 0.9.
+- 0.8.2 was above the unpruned integral for both rows, by 66 and 102 nats.
+
+**G.**
+- At 18–19 minutes, the true row's weight falls from 1.0 to 9 × 10⁻⁸⁸, with L(true) − L(other) changing by −247
+  nats.
+- One gauge, gauge:ioc:kuri, carries 104 % of that change. The largest |z| of the true noise there is 0.5.
+- At 19 minutes, 0.8.2's term for the other row is 258.0 nats above its unpruned integral, while the true row's
+  term matches.
+- At that gauge, L(true) − L(other) is −257.7 under 0.8.2, against +0.34 unpruned and under 0.9.1.
+- At 15 and 30 minutes, 0.8.2 agrees with the unpruned integral.
+
+**So all seven wrong-row episodes, A–G, have the defect that 0.9 fixed.**
+- In each, an eps integral at one gauge sits far above its unpruned value, for the wrong row (in F, for both rows,
+  the wrong one more).
+- Replayed under 0.9 or 0.9.1, these terms match the unpruned integrals to 0.0003 nats.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
