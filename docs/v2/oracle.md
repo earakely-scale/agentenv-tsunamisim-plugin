@@ -5348,6 +5348,31 @@ coordinator needs its price to weigh it against the margin above.
   - Tiering leaves rows loose only where their weight is below e⁻²⁵ of the best row's.
 - Cost: about $2–3, inside the $400 cap and outside the pilot's $25.
 
+**The coordinator's rule for it (2026-12-27, before any result).** If dropping the loose tier costs under 15 %
+more time per label, it is dropped: safe by construction is worth that. If it costs more, the price goes to the
+coordinator together with the test's loose-pass errors.
+
+### The time ratio, old against new (written 2026-12-27, before any result)
+
+The coordinator asked for the whole job's projection to use a measured time ratio of 0.9.1 over 0.8.2, with a low
+and a high value, from a small paired run rather than from the pilot's first runs.
+
+**The run.**
+- Episodes 112–114 of each scratch season: 15 episodes in five zones, unseen by any check.
+- Each is labelled by the normal oracle three times, all at once on one c7a.16xlarge spot box:
+  - "old": v2-oracle-0.8.2, the base checkout, checked by its VERSION line;
+  - "tier": v2-oracle-0.9.1 as it is, on a copy of the checkout with the overlay laid by hash;
+  - "all_tight": 0.9.1 without the loose tier, as in the run above.
+- One more 0.9.1 label per season runs under cProfile, to show where the time goes.
+- Script: `spot/tpair.py` in the private scratch. Results go under `diag/tpair/`.
+
+**Reported.**
+- The ratio of total times, new over old, for tier and for all_tight, with a 90 % bootstrap interval over the
+  episodes as the low and high values. The per-episode ratios' range is reported too.
+- How far apart the labels are: the largest |Δp| per episode, old against tier.
+- The profile's top functions, and from them estimates of the savings that do not touch exactness.
+- Cost: about $2–3, inside the $400 cap.
+
 ### The extension's three wrong-row episodes, E–G: the same cause (2026-12-27)
 
 The extension settled three more episodes on a wrong row: E and F (`cv1al`) and G (`cv1kk`).
