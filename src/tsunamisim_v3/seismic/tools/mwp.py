@@ -19,11 +19,15 @@ Differences from PTWC, stated: the SNR band-pass is causal (Butterworth, order 4
 window, so the onset cannot leak into it) and its upper corner is capped at 0.8 of the Nyquist frequency (2 Hz on the
 5 samples/s P band); integration is the trapezoid rule from rest at the P arrival; r is the great-circle arc on a
 sphere of radius 6371 km. Input is ground velocity (m/s, vertical, response removed or flat), NaN marks outages; a
-station whose baseline or window holds an outage is rejected. On the desk's P band (counts, 5 samples/s, the P wave
+station whose baseline or window holds an outage is rejected, and so is one with a clipped sample (|x| at or above
+0.98 of the channel's full scale, ``clip.py``) anywhere the computation reads, from the start of the baseline to the
+end of the integration and SNR windows. On the desk's P band (counts, 5 samples/s, the P wave
 to about 1 Hz) a broadband channel's counts divided by its stated sensitivity are that velocity in the band PTWC
 uses.
 
 numpy and scipy only; a fixed function of the samples given (and none after ``t_release``).
+
+v3mwp-2 adds the clip check (``full_scale``); on records without a clipped sample it gives the same values as v3mwp-1.
 """
 
 from __future__ import annotations
@@ -34,7 +38,9 @@ from dataclasses import asdict, dataclass
 import numpy as np
 from scipy.signal import butter, sosfilt
 
-MWP_VERSION = "v3mwp-1"
+from .clip import clipped_reason, n_clipped, not_used
+
+MWP_VERSION = "v3mwp-2"
 
 RHO = 3.4e3               # kg/m^3 (Tsuboi et al. 1995)
 ALPHA = 7.9e3             # m/s
@@ -86,12 +92,14 @@ def _slice(times: np.ndarray, a: float, b: float) -> slice:
 
 
 def station_mwp(v, t0: float, dt: float, p_time: float, s_time: float | None, distance_deg: float,
-                t_release: float | None = None) -> StationMwp:
+                t_release: float | None = None, full_scale: float | None = None) -> StationMwp:
     """Mwp at one station from vertical ground velocity v (m/s) sampled at t0 + k dt.
 
     p_time: the P onset (a pick or a predicted time) and s_time: the predicted S time (None: no S limit), both on
     the trace clock. Only samples at or before ``t_release`` are used; the window then ends at the release time if
-    that comes first (a partial window gives a lower bound)."""
+    that comes first (a partial window gives a lower bound). full_scale: the channel's full scale in the units of v
+    (full_scale_counts divided by the sensitivity when v is counts divided by the sensitivity); a station with a
+    clipped sample between the start of the baseline and the end of the windows is not used. None: no clip check."""
     v = np.asarray(v, float)
     times = t0 + dt * np.arange(v.size)
     if t_release is not None:
@@ -103,6 +111,13 @@ def station_mwp(v, t0: float, dt: float, p_time: float, s_time: float | None, di
 
     if v.size == 0 or times[-1] < p_time + dt:
         return bad("no data after P")
+    t_end = p_time + WINDOW_MAX_S
+    if s_time is not None:
+        t_end = min(t_end, s_time)
+    t_end = min(t_end, float(times[-1]))
+    nc = n_clipped(v[_slice(times, p_time - BASELINE_GAP_S - BASELINE_S, max(t_end, p_time + SNR_S))], full_scale)
+    if nc:
+        return bad(clipped_reason(nc))
     nyq = 0.5 / dt
     hi = min(SNR_BAND_HZ[1], 0.8 * nyq)
     sb = _slice(times, p_time - SNR_S - SNR_LEAD_S, p_time + SNR_S)
@@ -122,10 +137,6 @@ def station_mwp(v, t0: float, dt: float, p_time: float, s_time: float | None, di
     base = v[bsl]
     if base.size < 2 or not np.all(np.isfinite(base)) or times[bsl][0] > p_time - BASELINE_GAP_S - BASELINE_S + dt:
         return bad("outage or no data in the baseline", snr)
-    t_end = p_time + WINDOW_MAX_S
-    if s_time is not None:
-        t_end = min(t_end, s_time)
-    t_end = min(t_end, float(times[-1]))
     ws = _slice(times, p_time, t_end)
     w = v[ws] - float(base.mean())
     if w.size < 2 or not np.all(np.isfinite(w)):
@@ -141,12 +152,20 @@ def station_mwp(v, t0: float, dt: float, p_time: float, s_time: float | None, di
                       (float(times[ws][0]), float(times[ws][-1])))
 
 
-def network_mwp(stations: list[StationMwp], whitmore: bool = True) -> dict:
-    """Mean of the accepted station values, and PTWC's magnitude-dependent correction (Whitmore et al. 2002)."""
+def network_mwp(stations: list[StationMwp], whitmore: bool = True, channels: list[str] | None = None) -> dict:
+    """Mean of the accepted station values, and PTWC's magnitude-dependent correction (Whitmore et al. 2002).
+
+    channels: each station's name as the desk shows it (e.g. "IU.MAJO BHZ"), in the order of ``stations``; with
+    them the result lists the stations left out and why (``not_used``)."""
+    if channels is not None and len(channels) != len(stations):
+        raise ValueError("channels must name every station, in order")
     vals = [s.mwp for s in stations if s.ok and s.mwp is not None]
     if not vals:
-        return {"n": 0, "mwp": None, "mwp_mean": None, "sd": None}
-    mean = float(np.mean(vals))
-    out = {"n": len(vals), "mwp_mean": mean, "sd": float(np.std(vals, ddof=1)) if len(vals) > 1 else None}
-    out["mwp"] = (mean - WHITMORE[0]) / WHITMORE[1] if whitmore else mean
+        out = {"n": 0, "mwp": None, "mwp_mean": None, "sd": None}
+    else:
+        mean = float(np.mean(vals))
+        out = {"n": len(vals), "mwp_mean": mean, "sd": float(np.std(vals, ddof=1)) if len(vals) > 1 else None}
+        out["mwp"] = (mean - WHITMORE[0]) / WHITMORE[1] if whitmore else mean
+    if channels is not None:
+        out["not_used"] = [not_used(c, s.reason) for c, s in zip(channels, stations, strict=True) if not s.ok]
     return out

@@ -12,11 +12,18 @@ the caller's choice, and every parameter is in ``job.json``. Outages (NaN) split
 traces; ga-wphase merges them (gaps filled by interpolation, its own rule). Floating-point records are written as
 FLOAT64 miniSEED, integer records as Steim-2.
 
+Clipped channels are left out before the job is written: a record with a sample at 0.98 of its full scale or more
+(``Record.full_scale``, ``clip.py``) between its start and the end of its W-phase window (the iasp91 P time plus
+``wp_tw_factor`` s per degree, ga-wphase's window; its deconvolution and filters are causal, so later samples cannot
+reach the window) is not written, and the job and the result list it under ``not_used``.
+
 The input is the desk's W band (1 sample/s, counts with each channel's response), the long-period channel: use it
 below 10 mHz only. ga-wphase picks its own passband from its preliminary magnitude: 1-5 mHz (200-1,000 s) at Mw 8
 and above, up to 4-10 mHz (100-250 s) at Mw 6.5, whose upper corner reaches 10 mHz.
 
 Pinned: ga-wphase commit 82d01638 (version 0.3.14), ObsPy 1.5.2, numpy 1.26.4 in the runner's environment.
+
+v3wp-2 adds the clip check; with no clipped record it writes the same waveforms and inventory as v3wp-1.
 """
 
 from __future__ import annotations
@@ -30,8 +37,9 @@ from pathlib import Path
 import numpy as np
 
 from . import require_obspy
+from .clip import clipped_reason, n_clipped, not_used
 
-WPHASE_TOOL_VERSION = "v3wp-1"
+WPHASE_TOOL_VERSION = "v3wp-2"
 GA_WPHASE_COMMIT = "82d01638e197336fbfab8b4182ffbd015a419c85"
 RUNNER = Path(__file__).with_name("wphase_runner.py")
 
@@ -58,7 +66,8 @@ class Response:
 
 @dataclass
 class Record:
-    """One released channel: samples at t0 + k dt (epoch seconds, UTC), NaN marks an outage."""
+    """One released channel: samples at t0 + k dt (epoch seconds, UTC), NaN marks an outage. full_scale: the
+    digitizer's full scale in the record's units (full_scale_counts for counts); None: no clip check."""
     net: str
     sta: str
     loc: str
@@ -73,6 +82,7 @@ class Record:
     dip: float = -90.0
     azimuth: float = 0.0
     extra: dict = field(default_factory=dict)
+    full_scale: float | None = None
 
     @property
     def id(self) -> str:
@@ -146,23 +156,63 @@ def write_inputs(records: list[Record], t_release: float, job_dir: Path) -> dict
     return {"n_records": len(records), "n_traces": len(st), "n_samples": n_samples}
 
 
+def w_window_end(rec: Record, hypocentre: dict, wp_tw_factor: float) -> float | None:
+    """The end of a record's W-phase window as ga-wphase sets it: origin + first P (iasp91) + wp_tw_factor s per
+    degree of epicentral distance. None where iasp91 has no P at that distance."""
+    from .arrivals import distance_azimuth, travel_times
+
+    dist, _, _ = distance_azimuth(float(hypocentre["latitude"]), float(hypocentre["longitude"]), rec.lat, rec.lon)
+    tp = travel_times(dist, float(hypocentre["depth"]), ("P", "p", "Pn"))
+    if not tp:
+        return None
+    return float(hypocentre["time"]) + min(tp.values()) + wp_tw_factor * dist
+
+
+def screen_clipped(records: list[Record], hypocentre: dict, t_release: float,
+                   wp_tw_factor: float = DEFAULTS["wp_tw_factor"]) -> tuple[list[Record], list[str]]:
+    """(the records to invert, the lines for those left out): a record with a clipped sample between its start and
+    the end of its W-phase window (or its last released sample, if earlier) is left out."""
+    keep, out = [], []
+    for rec in sorted(records, key=lambda r: r.id):
+        if rec.full_scale is None:
+            keep.append(rec)
+            continue
+        x = cut_released(rec, t_release)
+        t_end = w_window_end(rec, hypocentre, wp_tw_factor)
+        if t_end is not None:
+            x = x[: max(0, int(np.floor((t_end - rec.t0) / rec.dt + 1e-9)) + 1)]
+        nc = n_clipped(x, rec.full_scale)
+        if nc:
+            out.append(not_used(rec.id, clipped_reason(nc)))
+        else:
+            keep.append(rec)
+    return keep, out
+
+
 def make_job(records: list[Record], hypocentre: dict, t_release: float, job_dir, gf_h5: str, *,
              n_workers: int = 8, **overrides) -> Path:
     """Write a job: the released records, their metadata and job.json. hypocentre: {latitude, longitude, depth (km),
-    time (epoch s)}, the caller's own location. Returns job.json's path."""
+    time (epoch s)}, the caller's own location. Clipped records are left out (``screen_clipped``) and listed in
+    job.json's ``not_used``. Returns job.json's path."""
     job_dir = Path(job_dir)
-    counts = write_inputs(records, t_release, job_dir)
     params = dict(DEFAULTS)
     for k, v in overrides.items():
         if k not in DEFAULTS:
             raise KeyError(f"unknown ga-wphase parameter {k}")
         params[k] = v
+    used, left_out = screen_clipped(records, hypocentre, t_release, float(params["wp_tw_factor"]))
+    if used:
+        counts = write_inputs(used, t_release, job_dir)
+    else:
+        job_dir.mkdir(parents=True, exist_ok=True)
+        counts = {"n_records": 0, "n_traces": 0, "n_samples": 0}
     job = {"tool": WPHASE_TOOL_VERSION, "ga_wphase_commit": GA_WPHASE_COMMIT,
            "event": {"id": hypocentre.get("id", "event"), "latitude": float(hypocentre["latitude"]),
                      "longitude": float(hypocentre["longitude"]), "depth": float(hypocentre["depth"]),
                      "time": float(hypocentre["time"])},
            "t_release": float(t_release), "waveforms": "waveforms.mseed", "inventory": "inventory.xml",
-           "greens_functions": str(gf_h5), "n_workers": int(n_workers), "params": params, "inputs": counts}
+           "greens_functions": str(gf_h5), "n_workers": int(n_workers), "params": params, "inputs": counts,
+           "not_used": left_out}
     p = job_dir / "job.json"
     p.write_text(json.dumps(job, indent=1, sort_keys=True) + "\n")
     return p
@@ -187,8 +237,12 @@ def run_job(job_json, python: str, timeout_s: float = 900.0) -> dict:
     The job's directory and Green's-function path appear as ``<job>`` and ``<greens-functions>`` in what it
     returns (errors, warnings, the runner's stderr)."""
     job_json = Path(job_json).resolve()
-    gf = json.loads(job_json.read_text()).get("greens_functions", "")
+    job = json.loads(job_json.read_text())
+    gf = job.get("greens_functions", "")
     paths = {k: v for k, v in ((str(gf), "<greens-functions>"), (str(job_json.parent), "<job>")) if k}
+    left_out = list(job.get("not_used") or [])
+    if (job.get("inputs") or {}).get("n_records", 1) == 0:
+        return {"ok": False, "error": "no channels left to invert", "warnings": [], "not_used": left_out}
     env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(job_json.parent),
            "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "MPLBACKEND": "Agg"}
     cp = subprocess.run([python, "-I", str(RUNNER), str(job_json)], cwd=job_json.parent, env=env,
@@ -196,8 +250,9 @@ def run_job(job_json, python: str, timeout_s: float = 900.0) -> dict:
     (job_json.parent / "runner.log").write_text(cp.stdout + "\n--- stderr ---\n" + cp.stderr)
     res = job_json.parent / "result.json"
     if cp.returncode != 0 or not res.exists():
-        return _scrub({"ok": False, "error": f"runner exit {cp.returncode}", "stderr_tail": cp.stderr[-2000:]}, paths)
-    return _scrub(summarise(json.loads(res.read_text())), paths)
+        return _scrub({"ok": False, "error": f"runner exit {cp.returncode}", "stderr_tail": cp.stderr[-2000:],
+                       "not_used": left_out}, paths)
+    return _scrub({**summarise(json.loads(res.read_text())), "not_used": left_out}, paths)
 
 
 # How long one run takes, as quantiles (0, 5, ..., 100 %) of ga-wphase's own run time, from the runner's first imports

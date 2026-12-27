@@ -15,6 +15,7 @@ Code (Apache-2.0):
 | `src/tsunamisim_v3/seismic/tools/mwp.py` | Mwp (Tsuboi et al. 1995), as PTWC computes it |
 | `src/tsunamisim_v3/seismic/tools/wphase.py` | the W-phase tool: job files, the separate-program call, the summary |
 | `src/tsunamisim_v3/seismic/tools/wphase_runner.py` | the separate program: ga-wphase on one job, offline |
+| `src/tsunamisim_v3/seismic/tools/clip.py` | the clipped-sample rule (0.98 of full scale) and the desk's not-used lines |
 | `src/tsunamisim_v3/seismic/realnoise.py` | real days, channel choice, decimation, availability, response test, latency |
 | `scripts/v3_seis_rt_pyrocko.py` | round-trip records: Pyrocko's engine on the fomosto W-phase store (separate program) |
 | `scripts/v3_seis_npy2store.py` | a fomosto store rebuilt from the store build's exported arrays (separate program) |
@@ -25,14 +26,16 @@ Code (Apache-2.0):
 | `scripts/v3_seis_pcheck.py` | Mwp and the picker on the P-window store's records (section 3.1) |
 | `scripts/v3_seis_tools_world.py` | the tools on the world's own records (decision T13 A, section 3.2) |
 | `scripts/v3_seis_mwp_real.py` | Mwp and the picker on real earthquakes (section 3.3) |
-| `tests/test_v3_seis_tools.py` | 43 tests (4 skip without ObsPy) |
+| `tests/test_v3_seis_tools.py` | 50 tests (6 skip without ObsPy) |
 
 Data, all listed in `data/v3/manifest.json`, in `data/v3/seismic/`: `latency.json` (the latency model, section 5.5),
 `noise_pilot.json` (pins of the pilot and round-trip files in the bucket, section 5.6), `noise_full.json` (pins of the
 full build's files and the index of every real day held, section 5.7), `stations_v1.json` (the fixed station set,
 section 5.8), `tool_error.json` (the tool's error by depth and mechanism, section 4.2), `mwp_picker_check.json`
 (Mwp and the picker on the P-window store, section 3.1), `tools_world_t13.json` (the tools on the world's own
-records, section 3.2) and `mwp_real.json` (Mwp on real earthquakes, section 3.3).
+records, section 3.2), `mwp_real.json` (Mwp on real earthquakes, section 3.3), `fullscale_v3.json` (each broadband
+channel's full scale by day, section 5.10) and `strongmotion_v31.json` (the strong-motion channels and their noise,
+for V3.1, section 5.10).
 
 Every tool is a fixed function of the waveforms released at the call: it never reads a sample after the release time,
 and the same call on the same data gives the same answer (checked byte for byte for the W-phase tool, section 4).
@@ -753,6 +756,138 @@ availability floor and is not in the fixed set, so its silence is not counted as
 uses. BN2S, GLAD and CORO are up on 32–37 % of the 73 days and are not candidates. The 8 AU stations in the set are
 up on at least 85 % of the days.
 
+### 5.10 Full scale, clipped records and strong-motion channels (2026-12-27)
+
+**Decision (maintainer, "Real limits only"):** V3 uses no strong-motion channels. Each broadband channel clips at
+its digitizer's real full scale, and the tools treat clipped records the way a real desk does. The strong-motion
+findings below are the starting point for V3.1.
+
+**Full scale of every broadband channel** (`data/v3/seismic/fullscale_v3.json`, 701 segments covering 20,966
+channel-days). Coverage is each (day, station, band) that the real-days index names: 144 stations, the p and w bands,
+73 days. Each channel-day is the channel that day's record actually comes from. The value is the digitizer's full
+scale in counts (`full_scale_counts`, carried in `stations.json` format 3 for each band). It comes from d = total
+sensitivity / sensor gain (counts per volt) in the response-level StationXML:
+
+| Status | Channel-days | Rule and source |
+|---|---|---|
+| family | 20,454 | d matches a logger family's nominal gain. Quanterra Q330 family, from the metadata and the Q330S+ datasheet ("Input Range 40V P-P at gain=1", 24-bit): about 419,430 counts/V gives 2^23 counts. About 1,677,722 counts/V gives 2^25: the Q330HR's channels 1-3 have 26 bits (Slad and Merchant, Sandia SAND2018-9105, 2018). Nanometrics Centaur at 400,000 or 1,000,000 counts/V gives 8.0e6 counts, from the gain alone; no datasheet was read (522 channel-days, "nominal" in the world's input). |
+| metadata | 108 | the datalogger description states the input range (Centaur "Full-Scale_Voltage 40 Vpp") |
+| measured | 44 | a real record's flat top: AU.MAW (Europa-T) at 8,382,024 counts on 2016-02-18 (12 samples), so 2^23. The metadata's "8 Vpp, preamp 2" would give 4.0e6. |
+| assumed | 360 | no known family at the stated gain (G.DZM; G.TAOE to 2023-09-16; AU.MAW from 2019-03-10, after its Europa-T epoch): 2^23 assumed |
+
+664 of the channel-days have no sample that day (share 0 in the day's noise summary; `has_data` false). Their value
+comes from the metadata alone, and the noise fit drops those stations anyway.
+
+**IU.QSPA** (South Pole), 00 BHZ and LHZ: Q330HR, 26-bit, 2^25 = 33,554,432 counts on all 73 days, from one epoch.
+The raw BHZ record of 2018-06-26 reaches -33,749,929 counts (1.006 x 2^25, one sample, on a DC offset of -3.66e6).
+Its 5-sample/s record reaches 1.004 x.
+
+**Real records go past the nominal value.** Measured on all 73 real days at every station, 88 channel-days exceed it:
+
+- Q330HR channels pinned at 3.76-3.81e7 counts, 1.12-1.14 x 2^25: IU.BILL 00, all day on 2017-06-03; IU.TIXI 00 on
+  2020-01-02; IU.CHTO 00 on 2017-03-30.
+- AU.NFK BHZ at -4.07e7 (1.22-1.23 x) on 2019-03-10.
+- Single excursions to -4.52e7 at II.MSVF (1.35 x).
+- 24-bit records to 9.9e6-1.03e7 (1.18-1.23 x 2^23): C1.LL07, US.KSU1, AK.HDA.
+
+So the nominal value is where a channel's specified range ends, and a real logger's last code lies 12-35% higher. The
+world clips at the nominal value, slightly early. IU.BILL's 3.8e7 counts are on location 00: the raw 10.BHZ record
+of 2021-11-18 peaks at 160,970.
+
+The file also lists the records that sit near one value all day:
+
+- Railed, at or above full scale: IU.TIXI on 11 days (2020-2022), IU.BILL on 5 days (2017), IU.CHTO on 3 days
+  (2017) and AU.NFK on 2019-03-10.
+- Near-constant offsets of 0.5-0.98 x full scale: GE.SUMG (3 days, a constant value), IU.TIXI (3), AU.RABL (2),
+  G.FUTU (2), IU.GUMO (2), AK.BESE, AK.HOM, AU.MOO and US.PKME.
+- One corrupt sample: US.TZTN 00 BHZ, 2020-04-02 23:59:51, 170,340,326 counts (20 x 2^23).
+
+The world's loud rule (m = FS/16) leaves out channels whose real record sits near full scale.
+
+**The tools on clipped records** (`tools/clip.py`; `mwp` v3mwp-2, `wphase` v3wp-2; `pick_p` unchanged, v3pick-2).
+A sample counts as clipped when |x| >= 0.98 x full scale. The world clips after decimation, so a clipped sample is
+exactly +-FS in the 5- or 1-sample/s record. The 2% margin also catches a record clipped before a FIR filter, as a
+real logger's LHZ is. A channel the tools leave out is reported the way a desk tool reports it, for example
+`IU.MAJO BHZ: clipped (2 samples at full scale), not used`.
+
+- `mwp.station_mwp(..., full_scale=)` takes the full scale in the units of its input (full_scale_counts / sensitivity
+  for velocity from counts). It refuses a station with a clipped sample anywhere it reads, from P - 360 s (the start
+  of the baseline) to the end of the integration and SNR windows. `network_mwp(..., channels=)` lists every station
+  left out and why (`not_used`). Without a clipped sample the values are v3mwp-1's.
+- `wphase` leaves out a record with a clipped sample between its start and the end of its W-phase window: the iasp91
+  first P plus `wp_tw_factor` (15) s per degree, ga-wphase's own window. ga-wphase's deconvolution (`RTdeconv`) and
+  band-pass (`sosfilt`) are causal and run before it trims to that window (`wphase/psi/core.py` at the pinned
+  commit), so a clip after the window cannot reach it and one before it can. The job and the result list the
+  channels left out under `not_used`. A job with every channel clipped says "no channels left to invert" and never
+  starts the runner. With no clipped record, the waveforms and inventory written are v3wp-1's.
+- `pick_p` reads clipped records as they are. Measured on 1 Hz P onsets with noise sd 1, clipped at full scale
+  (onset ramps of 0, 1 and 2 s; peaks 3, 10 and 100 x full scale; 40 seeds each; an abrupt onset clips from its
+  second sample):
+  - with full scale 100 x the noise sd or more, the pick never moved;
+  - at 30 x it moved by at most one sample (0.2 s), and only for ramped onsets peaking at 3 x;
+  - at 8 x it moved by up to 0.4 s, by more than one sample in up to 65% of cases.
+
+  A broadband's full scale is 2^23 counts or more, against a noise sd of 7-146 counts at 5 samples/s (below), so
+  real channels are far in the first regime. The tool text says "Clipping after the onset does not move the
+  pick."
+- This matches observatory practice. PTWC's Mwp uses broadband records, and "the records are often clipped very early
+  at short distances; thus, Kanamori and Rivera ... removed all of the stations at distances shorter than 5°" (Hirshorn
+  et al. 2019, doi 10.1007/978-3-642-27737-5_160-2). Zhao, Duputel and Yao (2017, JGR, doi 10.1002/2017JB014950)
+  likewise find clipping within 5° and suggest high-rate GPS for regional W-phase. ga-wphase's `dist_range` [5, 90]
+  is kept.
+- Tests (`tests/test_v3_seis_tools.py`): the clip rule; mwp refusing a clipped station and listing it; the mwp clip
+  window (a clip before P - 360 s, after S, after the windows or after the release is not read, and one in the
+  baseline is); a pick on a clipped record; wphase leaving out clipped channels and never running an empty job; the
+  W-phase window end against TauP; an unclipped job unchanged. All 50 tests pass with ObsPy 1.5.2 (season-8, the
+  runner's environment). On the workstation, without ObsPy, 44 pass and 6 skip. The leak-word test covers `clip.py`
+  and the new tool text.
+
+**Strong-motion channels, for V3.1** (`data/v3/seismic/strongmotion_v31.json`). The data came from FDSN station
+metadata at response level (EarthScope, RESIF, GEOFON, GeoNet) and a 3-day noise sample: 2017-11-04, 2021-07-17 and
+2024-10-02, 10:00-13:00 UTC, 1,384 channel-days, fetched 2026-12-27 with the project's User-Agent.
+
+- **Who has one.** 97 of the 144 stations have a strong-motion (?N?) or low-gain (?L?) Z channel at 5 samples/s or
+  more on all 73 days. 15 have one on some days. 32 have none: AK.GCSA, AT.SIT, AU.MAW, 16 G stations, GE.MALK,
+  GE.SNAA, GE.SUMG, II.LVZ, II.OBN, II.XPFO, IU.BILL, IU.MA2, IU.PET, IU.QSPA, IU.TIXI, IU.YAK and IU.YSS. IU.MA2,
+  PET and YSS have only LNZ at 1 sample/s. Near-source stations without one: IU.PET (1.8° from Kuril-Kamchatka),
+  G.INU (3.0° from the Japan Trench), IU.YSS (4.4°), AK.GCSA (6.9° from the Aleutians), G.FUTU (6.6° from
+  Tonga-Kermadec), AT.SIT (7.5°) and G.COYC (9.0° from Peru-Chile).
+- **Triggered or continuous.** Archive coverage of each 3-hour window:
+
+  | Network, channel | Continuous | Partial | None |
+  |---|---|---|---|
+  | IU HNZ (loc 20) | 2 (IU.MACI) | 18 | 97 |
+  | II ENZ (loc 00) | 0 | 3 (4 s stubs) | 77 |
+  | US HNZ | 0 | 2 | 30 |
+  | AK HNZ / BNZ | 15 / 5 | 0 | 0 / 1 |
+  | NZ HNZ / BNZ | 14 / 7 | 0 | 0 |
+  | G HNZ (HDC, NOUC, UNM) | 9 | 0 | 0 |
+  | AU BNZ / HNZ | 2 (LHI, MOO) / 0 | 0 | 10 / 1 |
+  | C1 BNZ, BLZ, LLZ | 2 (VA02), 1, 1 | 0 | 18, 0, 0 |
+  | GE BNZ / HNZ | 0 | 0 | 3 / 3 |
+
+  The GSN's strong-motion channels at EarthScope are triggered: about 7-minute segments around events, so there is
+  no continuous noise to record them under. LNZ at 1 sample/s is continuous (IU 114 of 122 channel-days, II 76/80,
+  US 29/32).
+- **Noise in counts.** The innovation sd of an AR fit (Burg, BIC, order up to 32) to the record decimated to 5
+  samples/s, median per network: strong motion AK 0.26, AU 0.29, C1 1.1, G 0.38, IU 0.36 and NZ 0.60 counts.
+  Broadband: US 7, GE 14, AK 16, AT 17, NZ 41, C1 51, AU 86, IU 86, II 90 and G 146 counts. 52 of the 57
+  strong-motion records are below 3 counts, the world's quiet rule (`QUIET_SD_COUNTS`). The exceptions are noisy
+  sites: AK.HOM, NZ.WCZ and NZ.MWZ BNZ. LNZ at 1 sample/s: GE 0.47, II 0.47, IU 0.37 and US 0.41. Whole-count
+  rounding of such quiet records would make the scoring inexact, which is why V3 leaves them out.
+- **Signal against noise.** Acceleration PSD of strong motion minus broadband, medians: +3 dB at 2-5 s, +28 dB at
+  10 s, +44 at 20 s, +60 at 50 s and +64 at 100 s. In the W band (1-10 mHz) the strong-motion rms is about 3,600
+  times the broadband's (71 dB). Mwp of noise alone (5 samples/s, 120 s, baseline removed): the noise-equivalent Mwp
+  at 5-30° is 6.2-6.7 on broadbands and 9.0-9.5 on accelerometers (a triple integral). Mwp and W-phase on
+  accelerometers are unusable. ElarmS integrates acceleration once, to velocity, and notes that double integration
+  "introduces errors" (Brown et al. 2011, Soil Dyn. Earthq. Eng. 31:188).
+- **Volume, if V3.1 fetches them.** About 16 GB of continuous strong motion for the 73 days (AK 4.5, NZ 12, G 1.6,
+  the others under 1), plus 0.9 GB of LNZ. Not downloaded.
+- **Licences.** These are the same networks and terms as the broadbands (section 5.6): IU, II, US, AK, AT and C1 CC
+  BY 4.0 by EarthScope's default (credit the network and the NSF NGF operated by EarthScope); AU, G and GE CC BY 4.0;
+  NZ CC BY 3.0 NZ with GeoNet's acknowledgement; CN held back. Both summary files are derived data under those terms
+  and carry the credit (`credit`), with the citations in `hub/v3/networks.json`.
+
 ## 6. Licences of the tools
 
 | Program | Pin | Licence (file, SHA-256) | Use |
@@ -850,7 +985,12 @@ Phase 2, 2026-12-25 and 26:
 Phase 3, 2026-12-26 (cap 10): season-8 19:19–20:17 (0.95 h): the T13 runs `f1`, `f2_window` and `f0_lead10`, their
 diagnostics (section 3.2) and the real-earthquake Mwp (section 3.3). season-9 was not started.
 
-Phase 1 took 9.2 box-hours, phase 2 12.2 (cap 110) and phase 3 0.95 (cap 10), 22.4 in all. The station rule and the tool-error fit ran
+Strong-motion job, 2026-12-27 (cap 10): season-8 16:12-17:05 (about 0.9 h): the 3-day noise sample, the strong-motion
+counts and Mwp-of-noise runs, and the full-scale check of all 73 real days; 17:20-17:25 (0.08 h): the tool tests
+with ObsPy (section 5.10). season-9 was not started.
+
+Phase 1 took 9.2 box-hours, phase 2 12.2 (cap 110), phase 3 0.95 (cap 10) and the strong-motion job about 1.0
+(cap 10), 23.4 in all. The station rule and the tool-error fit ran
 on the workstation. Uploads went to the bucket as presigned PUTs from the boxes and copies from the workstation;
 nothing was deleted there. Both boxes were stopped at the end of each session (confirmed stopped).
 
@@ -1056,6 +1196,10 @@ simulations, benchmarks or oracles, and leak nothing of the truth through errors
    `test_predicted_arrivals_call_uses_the_given_hypocentre`. The stand-in replay's call with stations only
    (`tests/fixtures/v3_seismic_toy.py`) is a typed-in log entry, not a call of this function; the integration stream
    fixes it and checks the same rule at the session level.
+9. **Clipped records** (2026-12-27, section 5.10). `mwp` and `wphase` leave out clipped channels and list them the
+   way a desk tool does ("IU.MAJO BHZ: clipped (2 samples at full scale), not used"); `pick_p` is unchanged. The
+   rule (0.98 of `full_scale_counts`) and the windows are in the tool text. `clip.py` and the new text pass the
+   leak-word test.
 
 **Found outside the tools (for the generator's and the environment's owners):**
 
@@ -1088,16 +1232,20 @@ reading):
 > model. lat, lon and depth_km are required. Amplitudes and times at single stations are often off by tens of percent
 > and some seconds.
 >
-> **pick_p(trace, search, threshold=6)**: the first P onset in a search window on a P-band vertical (5 samples/s): an
-> STA/LTA trigger (2 s / 60 s, 0.5-2 Hz) refined by an AIC onset, with its SNR. It reads only released samples, so a
-> pick does not change as more data arrive. Lower thresholds pick weaker arrivals and trigger on noise more often (at
-> 4, in about a third of 60 s windows of background noise).
+> **pick_p(trace, search, threshold=6)**: the first P onset in a search window on a P-band vertical (5 samples/s):
+> an STA/LTA trigger (2 s / 60 s, 0.5-2 Hz) refined by an AIC onset, with its SNR. It reads only released samples,
+> so a pick does not change as more data arrive. Lower thresholds pick weaker arrivals and trigger on noise more
+> often (at 4, in about a third of 60 s windows of background noise). Clipping after the onset does not move the
+> pick.
 >
 > **mwp(stations, picks)**: Mwp (Tsuboi et al. 1995) as PTWC computes it: the P-band velocity (counts divided by the
 > channel's sensitivity), double-integrated from the P onset to S or P + 120 s, per station with SNR above 5, the
-> network mean and the Whitmore et al. (2002) correction.
+> network mean and the Whitmore et al. (2002) correction. A station with a clipped sample (|counts| at 0.98 of the
+> channel's full_scale_counts or more) between P - 360 s (the start of its baseline) and the end of its windows is
+> not used; the result lists the stations left out and why.
 >
-> **wphase(stations, hypocentre)**: Geoscience Australia's W-phase inversion (ga-wphase) on the W band's verticals (1
-> sample/s): Mww, the moment tensor, the centroid and the channels used. Use the long-period channel below 10 mHz
-> only. ga-wphase chooses its passband from a preliminary magnitude (1-5 mHz at Mw 8 and above). A run takes some
-> seconds of desk time.
+> **wphase(stations, hypocentre)**: Geoscience Australia's W-phase inversion (ga-wphase) on the W band's verticals
+> (1 sample/s): Mww, the moment tensor, the centroid and the channels used. Use the long-period channel below 10 mHz
+> only. ga-wphase chooses its passband from a preliminary magnitude (1-5 mHz at Mw 8 and above). Channels clipped
+> (|counts| at 0.98 of full_scale_counts or more) before the end of their W-phase window (P + 15 s per degree) are
+> not used; the result lists them. A run takes some seconds of desk time.
