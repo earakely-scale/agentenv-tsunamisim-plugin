@@ -467,8 +467,10 @@ Only the gate's episodes, one season per zone, at 2′, with the savings that do
 - SWE only (T2-10 A);
 - AMRClaw built with a longer free list (`tier2.AMR_LFDIM_PATCH`), which the `run` stage requires.
 
-Per episode the bank keeps the dtopo, case.json, the series at every receiver (series.npz, 2–9 MB) and the
-cost, no frames.
+Per episode the bank keeps case.json, the series at every receiver (series.npz, 2–9 MB), the cost and the logs,
+no frames. The dtopo is not stored (corrected 2026-12-27; an earlier draft said it was): the `case` stage rebuilds it
+from the catalogue row that case.json names, and case.json records its grid shape and largest uplift and subsidence
+to check the rebuild against.
 
 ### Measured cost (2026-12-25)
 
@@ -662,6 +664,22 @@ of each):
 season, in 15 blocks of 25 (5 per zone, in list order; within a block the costliest first). Launched 19:44 UTC on
 2026-12-26: 10 boxes in us-west-2b, 24 h maximum life each, blocks 1–3 open; by 19:47 all 25 episodes of block 1 and
 20 of block 2 were running.
+
+Progress to 2026-12-27 16:45 UTC (costs only; no Tier-2 result has been read):
+
+- 152 episodes done, none failed. Blocks 2 and 3 complete; blocks 4–9 opened one by one, each only when the
+  projected cost of every open block fitted under $480 with what was spent.
+- One spot interruption (06:10 UTC, the price flat at $1.15): the box gave back an episode 10.4 h in, and another
+  box claimed it 4 s later as attempt 2, from zero (about 2.6 box-hours lost).
+- Boxes launched from 00:55 UTC run 64 threads. The $500 bound, counting every live box to its maximum life at
+  $1.60, holds the bank to about 10 boxes with lives up to 24 h, so the maintainer's 25 were not used.
+- A controller fault: from 10:00 to 13:56 UTC the laptop controller replaced exiting boxes with boxes whose lives
+  (16–20 h, what the bound left) fitted none of the remaining episodes, so 42 boxes started and exited at once (7.5
+  box-hours, $8.84, no work). The money checks held throughout. The controller now launches only when a waiting
+  episode fits the new box's life, and stops if a box it launched exits within 20 minutes.
+- **Projection after two blocks** (16:42 UTC; spend so far per scheduling-estimate core-hour, the running episodes
+  credited as none, half or all done, the $8.84 left out): 10, 12 or 14 blocks under $480, i.e. 50, 60 or 70
+  episodes per zone. Every zone is above 40, so the bank continues.
 
 ### Projection of the gate bank
 
