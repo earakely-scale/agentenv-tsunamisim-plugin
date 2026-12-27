@@ -497,6 +497,8 @@ Still open before the joined gate:
   change. Order: fix, pilot on scratch episodes, relabel episodes 0–499, rerun the gauge-only gate under the same
   rule. The first gate's results stay on record as the faulty oracle's.
 - V2 gets no public note about this, because V3 replaces it.
+- The rebuild and labelling budget goes from $400 to at most $600, if needed: the fixed oracle takes longer per label.
+  Tier 2's $500 is separate and unchanged.
 
 The brute-force rerun passed on three episodes that include the true source. All three settle by minute 3–4, so one
 with several rows alive for longer is still to be compared. The other four zones passed their 20-episode checks.
