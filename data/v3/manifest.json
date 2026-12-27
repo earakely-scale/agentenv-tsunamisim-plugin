@@ -2336,6 +2336,24 @@
    "source_url": "scripts/v3_seis_stations.py on the station book and the 73 days' summaries",
    "licence": "our own file (Apache-2.0); station metadata from the networks (docs/v3/seismic_tools.md, 5.6)",
    "redistributable": true
+  },
+  {
+   "path": "data/v3/seismic/fullscale_v3.json",
+   "sha256": "8baed27840510956fc8f9a9c204dbe50a4163646eafe1b1111e7a7d8e984089d",
+   "bytes": 659524,
+   "description": "Digitizer full scale (counts) of every broadband channel of the 144 stations on the 73 real noise days, by station, band and run of days, with each value's source and status (family, metadata, measured, assumed), the real records' peaks against it, railed and corrupt records (docs/v3/seismic_tools.md, 5.10)",
+   "source_url": "derived from FDSN station metadata at response level (EarthScope, RESIF, GEOFON, GeoNet; fetched 2026-12-27), the Quanterra Q330S+ datasheet and Sandia SAND2018-9105, and each real day's extracted records (largest |count| per channel)",
+   "licence": "our own file (Apache-2.0); derived from network metadata and waveforms under CC BY 4.0 (IU, II, US, AK, AT, C1, AU, G, GE) and CC BY 3.0 NZ (NZ), credited in the file and in hub/v3/networks.json",
+   "redistributable": true
+  },
+  {
+   "path": "data/v3/seismic/strongmotion_v31.json",
+   "sha256": "8a6600e1309d2d30176960ee29bb68c553f1351dca21ef8c55a7217e4d1fd9fb",
+   "bytes": 563639,
+   "description": "Strong-motion and low-gain vertical channels co-located with the 144 stations over the 73 real noise days (rates, sensors, full scale, days open) and a 3-day noise sample of each station's broadband and strong-motion channels (archive coverage, noise in counts at 5 and 1 samples/s, velocity rms); not used in V3, the starting point for V3.1 (docs/v3/seismic_tools.md, 5.10)",
+   "source_url": "derived from FDSN station metadata at response level and FDSN dataselect (EarthScope, RESIF, GEOFON, GeoNet; 2017-11-04, 2021-07-17 and 2024-10-02, 10:00-13:00 UTC; fetched 2026-12-27)",
+   "licence": "our own file (Apache-2.0); derived from network metadata and waveforms under CC BY 4.0 (IU, II, US, AK, AT, C1, AU, G, GE) and CC BY 3.0 NZ (NZ), credited in the file and in hub/v3/networks.json",
+   "redistributable": true
   }
  ],
  "raw_sources": [
