@@ -41,8 +41,9 @@ from tsunamisim_v2 import kinematic
 
 from . import store as S
 
-SYNTH_VERSION = "seis-synth-4"         # 2: geocentric latitudes (L6 B); 3: no depth node across a layer interface;
-                                  # 4: optional low-pass of the responses (C4)
+SYNTH_VERSION = "seis-synth-5"         # 2: geocentric latitudes (L6 B); 3: no depth node across a layer interface;
+                                  # 4: optional low-pass of the responses (C4); 5: rise kernel summed lag 0 first (a
+                                  # row's samples bit for bit the same in any batch, for the clip thresholds)
 ONSET_DT_S = 1.0                  # rupture onsets are rounded to whole seconds
 COMPS = ("Z", "N", "E")
 
@@ -267,8 +268,11 @@ def rows_shifted(sh: Shifter, pair_row: np.ndarray, pair_pos: np.ndarray, pair_l
     K = sh.K - (nb - 1)
     if nb == 1:
         return Y * kernels[:, :1]
-    out = kernels[:, nb - 1:nb] * Y[:, 0:K]
-    for n in range(nb - 1):
+    # lag 0 first, then lags 1, 2, ...: a row's zero padding (a shorter kernel than the batch's longest) only adds
+    # exact zeros at the end, so each row's samples are bit for bit those of its own synthesis (``row_synthetic``),
+    # whatever rows share the batch: the clip thresholds rely on it (lik.clip_thresholds)
+    out = kernels[:, 0:1] * Y[:, nb - 1:nb - 1 + K]
+    for n in range(1, nb):
         out += kernels[:, n:n + 1] * Y[:, nb - 1 - n:nb - 1 - n + K]
     return out
 

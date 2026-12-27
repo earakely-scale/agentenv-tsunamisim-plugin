@@ -16,6 +16,10 @@
   1/12 count^2 to the noise, which the likelihood does not model; above 3 counts that is under 0.93 % of the
   innovation variance. The rule reads only the record before the switch (``noise.quiet_reason``), and the generator
   and the oracle apply the same function.
+- Real full scales (option B, b2; world 6): every broadband channel clips at its digitizer's range in counts. Sample k
+  is clipped when the noise-free record |mean + exp(a) A x_k| passes full scale less a margin of full scale / 16
+  (``lik.Clip``, ``lik.clip_thresholds``); clipped samples are published at +-full scale and are gaps in the noise.
+  A channel whose noise could reach the margin is left out (``LOUD_SD``, ``noise.loud_reason``).
 - The P band is continuous over the whole record (2b A): the P store's node traces fall to zero over their last
   P_END_TAPER_S (``store.PWindow.end_taper_s``), and the station responses hold P_RESP_S of the lattice, the last
   RESP_TAPER_S tapered and RESP_ZERO_S exactly zero (``world``), so the synthetic is exactly zero after them."""
@@ -29,7 +33,8 @@ import numpy as np
 from . import lik as LK
 from . import store as S
 
-CONFIG_VERSION = "seis-config-4"           # 4: quiet channels left out (QUIET_SD_COUNTS, option B); 3: the hidden
+CONFIG_VERSION = "seis-config-5"           # 5: real full scales, clipping, loud channels left out (LOUD_SD, option B
+                                           # b2); 4: quiet channels left out (QUIET_SD_COUNTS, option B); 3: the hidden
                                            # switch, the P band continuous (2a B, 2b A); 2: the window lead 2 s, taper
                                            # 2 s (C9 B; 1: 10 s, 5 s)
 W_LOWPASS_HZ = 0.01               # C6 C: zero-phase, 4 poles, on the node traces before the window
@@ -42,6 +47,10 @@ SWITCH_S = (600, 3600)            # 2a B: the switch from the real record to the
 QUIET_SD_COUNTS = 3.0             # option B: a channel whose noise model's innovation sd is below this many counts, or
 #                                   whose record before the switch is flat, is left out of the files and the likelihood
 #                                   (noise.quiet_reason: a function of the record before the switch only)
+LOUD_SD = 10.0                    # option B (b2): a channel is left out when LOUD_SD stationary sds of its noise model
+#                                   plus twice its largest deviation in the fit window plus 1 count reach the clip
+#                                   margin (lik.clip_margin, full scale / 16), or its mean or a fit-window sample is
+#                                   at or past the clip level (noise.loud_reason: the record before the switch only)
 P_END_TAPER_S = 60.0              # 2b A: the P store's traces (P - 60 s .. P + 600 s) fall to zero over their last 60 s
 P_RESP_S = 2000.0                 # 2b A: the P band's station responses on 0 .. P_RESP_S (the store ends at 1,379.2 s)
 RESP_TAPER_S = 120.0              # ... their last RESP_TAPER_S + RESP_ZERO_S: a raised cosine to zero ...
@@ -84,5 +93,6 @@ def describe() -> dict:
     return {"version": CONFIG_VERSION, "w_lowpass_hz": W_LOWPASS_HZ, "window": [WINDOW_PRE_S, WINDOW_TAPER_S,
             WINDOW_BASE_S], "noise_fit": NOISE_FIT, "model_error": {k: v.to_json() for k, v in me.items()},
             "event": EVENT_ERROR.to_json(), "switch_s": list(SWITCH_S), "quiet_sd_counts": QUIET_SD_COUNTS,
+            "clip": {"margin_div": LK.CLIP_MARGIN_DIV, "loud_sd": LOUD_SD, "offset_in_rule": True},
             "p_band": {"continuous": True, "end_taper_s": P_END_TAPER_S, "resp_s": P_RESP_S,
                        "resp_taper_s": RESP_TAPER_S, "resp_zero_s": RESP_ZERO_S}}

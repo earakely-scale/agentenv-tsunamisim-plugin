@@ -77,7 +77,8 @@ def add_seismograms(season_dir: Path) -> None:
         near = sorted((x for x in near if 5 <= x[0] <= 90), key=lambda x: x[0])[::4]
         st, tr = [], {"w": [], "p": []}
         for deg, s in near:
-            bands = {b: {"channel": c, "units": "counts", "sensitivity": SENS[b]} for b, c in (("w", "LHZ"), ("p", "BHZ"))}
+            bands = {b: {"channel": c, "units": "counts", "sensitivity": SENS[b], "full_scale_counts": 2**25}
+                     for b, c in (("w", "LHZ"), ("p", "BHZ"))}
             st.append({"id": s["id"], "lat": s["lat"], "lon": s["lon"], "latency_s": round(float(rng.uniform(5, 30)), 1),
                        "bands": bands})
             for b, v in _traces(rng, float(ev["mw_final"]), deg).items():

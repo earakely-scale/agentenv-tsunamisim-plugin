@@ -165,6 +165,39 @@ def quiet_reason(model: dict, y: np.ndarray, release: np.ndarray, k0: int, dt: f
     return None
 
 
+def marginal_sd(model: dict) -> float:
+    """The AR's stationary sd (its marginal sd: what a run that starts fresh is drawn with)."""
+    return float(math.sqrt(stationary_autocov(np.asarray(model["phi"], np.float64), float(model["sigma"]), 1)[0]))
+
+
+def loud_reason(model: dict, y: np.ndarray, release: np.ndarray, k0: int, dt: float, fs: float, margin: float,
+                k_sd: float) -> str | None:
+    """World 6's rule against noise near full scale: why a channel is left out of the files and the likelihood, or
+    None to keep it. A clipped sample is published at full scale ``fs`` and an unclipped one is mean + signal +
+    noise with |mean + signal| <= fs - ``margin``, so the noise must stay under the margin. "offset": |mean| >=
+    fs - margin; "record": a real sample before the switch at or past fs - margin (so no published sample before
+    the switch is near full scale either); "noise": k_sd stationary sds (``marginal_sd``) plus twice the largest
+    deviation from the mean in the fit window (``fit_window``, where the run that continues the record starts) plus
+    1 reach the margin. Like ``quiet_reason`` it reads only the record before the switch (k0) and the model fitted
+    on it, nothing after the switch, the signal or the source. The generator holds more of the record before the
+    switch than the files show (the oracle's ``y``); the fit window is in both, so a channel the generator keeps
+    passes the rule on the files too."""
+    mu = float(model["mean"])
+    lev = float(fs) - float(margin)
+    if not abs(mu) < lev:
+        return "offset"
+    pre = np.asarray(y[:k0], np.float64)
+    pre = pre[np.isfinite(pre)]
+    if pre.size and not float(np.max(np.abs(pre))) < lev:
+        return "record"
+    seg = fit_window(y, release, k0, dt)
+    fin = seg[np.isfinite(seg)]
+    dev = float(np.max(np.abs(fin - mu))) if fin.size else 0.0
+    if not float(k_sd) * marginal_sd(model) + 2.0 * dev + 1.0 < float(margin):
+        return "noise"
+    return None
+
+
 # ============================================================================ stationary covariance
 
 
@@ -337,10 +370,14 @@ def loglik_dense_terms(inn: dict, signal: np.ndarray) -> float:
 # ============================================================================ the generator's draw
 
 
-def simulate(model: dict, y_pre: np.ndarray, present: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+def simulate(model: dict, y_pre: np.ndarray, present: np.ndarray, rng: np.random.Generator,
+             keyed: bool = False) -> np.ndarray:
     """The generator's noise after the origin: ``y_pre`` the channel's samples before the origin (real; NaN =
     missing), ``present`` [n] which samples after it the channel has. Returns [n] noise including the mean (NaN where
-    absent), drawn in runs as the module docstring says."""
+    absent), drawn in runs as the module docstring says. ``keyed``: one standard normal per sample after the origin
+    is drawn first (n of them, present or not) and sample k's run uses the k-th, so the stream's use does not depend
+    on ``present`` (the clipped samples, world 6: the draws of every later channel are then the same whatever
+    clips)."""
     phi = np.asarray(model["phi"], np.float64)
     p = phi.size
     sig = float(model["sigma"])
@@ -351,6 +388,8 @@ def simulate(model: dict, y_pre: np.ndarray, present: np.ndarray, rng: np.random
     x = np.full(full.size, np.nan)
     x[:k0] = y_pre - mu
     ar = np.concatenate([[1.0], -phi])
+    zk = rng.standard_normal(full.size - k0) if keyed else None
+    draw = (lambda a_, b_: zk[a_ - k0:b_ - k0]) if keyed else (lambda a_, b_: rng.standard_normal(b_ - a_))
     for a, b, cont in post_runs(full, k0, p):
         if cont:
             i0 = a
@@ -358,13 +397,13 @@ def simulate(model: dict, y_pre: np.ndarray, present: np.ndarray, rng: np.random
             m = min(p, b - a)
             if m:
                 preds, sdm = startup_rows(model, m)
-                z = rng.standard_normal(m)
+                z = draw(a, a + m)
                 for i in range(m):
                     x[a + i] = float(np.dot(preds[i], x[a:a + i][::-1])) + sdm[i] * z[i]
             i0 = a + m
         if b <= i0:
             continue
-        e = sig * rng.standard_normal(b - i0)
+        e = sig * draw(i0, b)
         if p:
             zi = lfiltic([1.0], ar, x[i0 - p:i0][::-1])
             x[i0:b] = lfilter([1.0], ar, e, zi=zi)[0]

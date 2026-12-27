@@ -61,7 +61,7 @@ def drawn(rng, st_i: int, key: str, s: int, sw: int, npost_s: float = 900.0) -> 
     y[npre + 50:npre + 60] = np.nan
     lat = RN.StreamLatency(float(rng.choice([1.0, 4.0, 8.0])), float(rng.uniform(2, 30)), float(rng.uniform(0, 1)))
     return SW.Drawn(sid=STATIONS[st_i].sid, key=key, s=s, first=-npre, y=y, lat=lat,
-                    model={"phi": [0.5], "sigma": 300.0, "mean": 0.0}, k_switch=npre - round(sw / dt))
+                    model={"phi": [0.5], "sigma": 300.0, "mean": 0.0}, k_switch=npre - round(sw / dt), fs=2.0**23)
 
 
 def episode(rng, modelled: list[int], sw: int = 1234) -> dict:
@@ -184,6 +184,7 @@ def test_release_schedule_is_hidden_and_read_back(tmp_path, monkeypatch):
         want = c.y[n0 - c.first:n0 - c.first + ch.y.size]
         np.testing.assert_array_equal(np.isnan(ch.y), np.isnan(want))
         assert ch.model == c.model
+        assert ch.fs == c.fs == 2.0**23                                         # the published full scale
 
 
 def test_counts_refuse_overflow_and_mark_gaps():
@@ -204,8 +205,9 @@ def test_station_set_is_one_list_for_every_zone():
 def test_band_entry_publishes_the_channels_response():
     resp = {"input_units": "M/S", "sensitivity": 6.3e8, "poles": [[-0.037, 0.037]], "zeros": [[0.0, 0.0]],
             "transfer": "LAPLACE (RADIANS/SECOND)", "sensitivity_freq": 0.05, "polarity": -1.0, "fs": 1.0}
-    e = SW._band_entry("LHZ", resp, "w")
+    e = SW._band_entry("LHZ", resp, "w", 8388608.0)
     assert e == {"channel": "LHZ", "units": "m/s", "sensitivity": 6.3e8, "lowpass_hz": SW.config.W_LOWPASS_HZ,
+                 "full_scale_counts": 8388608,
                  "response": {"poles": [[-0.037, 0.037]], "zeros": [[0.0, 0.0]], "transfer": "LAPLACE (RADIANS/SECOND)",
                               "sensitivity_freq": 0.05, "polarity": -1.0}}
 
@@ -267,7 +269,7 @@ class FarDays:
             a = np.zeros((len(kinds), n), np.int32)
             for i, k in enumerate(kinds):
                 a[i] = {"noisy": np.round(rng.normal(0, 200, n)), "flat": np.full(n, 77.0),
-                        "quiet": np.round(rng.normal(0, 0.4, n))}[k]
+                        "quiet": np.round(rng.normal(0, 0.4, n)), "loud": np.round(rng.normal(0, 4e4, n))}[k]
             self.arr[band] = a
 
     def array(self, day, band):
@@ -282,26 +284,31 @@ def _far_setup(kinds, post_s=300.0):
     n_by_band = {b: round((SW.NPRE_S + post_s) / dt) for b, dt in SW.BAND_DT.items()}
     rd = FarDays(kinds, n_by_band, rng)
     lat = {n: {b: {"pairs": [[1.0, 4.0]]} for b in ("w", "p")} for n in NETS}
-    setup = SimpleNamespace(stations=STATIONS[:len(kinds)], rd=rd, modelled=[], latency=lat)
+    setup = SimpleNamespace(stations=STATIONS[:len(kinds)], rd=rd, modelled=[], latency=lat,
+                            fs_of=lambda day, sid, band: (2.0**23, False))
     ends = {k: round(post_s / SW.BAND_DT[b]) for k, b in SW.BAND_OF.items()}
     return setup, ends
 
 
 def test_generator_leaves_quiet_channels_out_and_draws_the_rest_as_before(monkeypatch):
-    """draw_far leaves the flat and the low-sd stations' channels out (both bands), lists them with the reason, and
-    the kept channels are exactly those drawn with the rule off: the quiet channels' draws are still made."""
-    kinds = ["noisy", "flat", "quiet", "noisy"]
+    """draw_far leaves the flat and the low-sd stations' channels out (both bands), and (world 6) the one whose noise
+    could reach the clip margin, lists them with the reason, and the kept channels are exactly those drawn with the
+    rules off: the left-out channels' draws are still made."""
+    kinds = ["noisy", "flat", "quiet", "noisy", "loud"]
     setup, ends = _far_setup(kinds)
     u, sw = SW.U_MIN_S, 1800
-    out, dropped, quiet = SW.draw_far(setup, DAY, u, sw, np.random.default_rng(5), ends)
+    out, dropped, quiet, loud = SW.draw_far(setup, DAY, u, sw, np.random.default_rng(5), ends)
     assert dropped == []
     assert sorted((q["id"], q["reason"]) for q in quiet) == sorted(
         [(f"{STATIONS[1].sid}.{b}", "flat") for b in ("w", "p")] + [(f"{STATIONS[2].sid}.{b}", "sd") for b in ("w", "p")])
     assert all(q["sd"] < 3.0 for q in quiet)
+    assert sorted((q["id"], q["reason"]) for q in loud) == [(f"{STATIONS[4].sid}.{b}", "noise") for b in ("p", "w")]
     assert sorted((c.sid, c.key) for c in out) == sorted((STATIONS[i].sid, k) for i in (0, 3) for k in ("lh", "pw"))
+    assert all(c.fs == 2.0**23 and c.n_clip == 0 for c in out)
     monkeypatch.setattr(SW, "quiet_of", lambda *a, **k: None)
-    off, _, quiet_off = SW.draw_far(setup, DAY, u, sw, np.random.default_rng(5), ends)
-    assert quiet_off == [] and len(off) == 8
+    monkeypatch.setattr(SW, "loud_of", lambda *a, **k: None)
+    off, _, quiet_off, loud_off = SW.draw_far(setup, DAY, u, sw, np.random.default_rng(5), ends)
+    assert quiet_off == [] and loud_off == [] and len(off) == 10
     by_off = {(c.sid, c.key): c for c in off}
     for c in out:
         np.testing.assert_array_equal(c.y, by_off[c.sid, c.key].y)
@@ -336,5 +343,93 @@ def test_hidden_fields_list_the_quiet_channels():
     ep = episode(np.random.default_rng(9), [0, 1])
     ep["quiet"] = [{"id": f"{STATIONS[4].sid}.p", "reason": "sd", "sd": 0.4}]
     f = SW.hidden_fields(ep, "ev", [1], [0.0], 4.0, None)
-    assert f["quiet"] == ep["quiet"] and f["version"] == SW.WORLD_VERSION == "v3seis-world-5"
+    assert f["quiet"] == ep["quiet"] and f["version"] == SW.WORLD_VERSION == "v3seis-world-6"
     assert SW.config.QUIET_SD_COUNTS == 3.0 and SW.config.describe()["quiet_sd_counts"] == 3.0
+
+
+# ============================================================================ world 6: full scale, clipping, loud channels
+
+
+def test_loud_rule_offset_record_noise_and_kept():
+    """noise.loud_reason (world.loud_of): "offset" when the mean is at or past the clip level, "record" when a real
+    sample before the switch is, "noise" when 10 stationary sds plus twice the fit window's largest deviation plus 1
+    reach the margin (full scale / 16); otherwise kept. It reads only the record before the switch."""
+    rng = np.random.default_rng(13)
+    fs = 2.0**23
+    lev = fs - SW.LK.clip_margin(fs)
+    n = 5000
+    base = {"phi": [0.5], "sigma": 300.0, "mean": 1000.0}
+    y = 1000.0 + np.round(rng.normal(0, 340, n))
+    rel = np.full(n, -5.0)
+    assert SW.loud_of(base, y, rel, n, 1.0, fs) is None
+    assert SW.loud_of({**base, "mean": lev}, y, rel, n, 1.0, fs) == "offset"
+    assert SW.loud_of({**base, "mean": -lev - 1.0}, y, rel, n, 1.0, fs) == "offset"
+    early = y.copy()
+    early[10] = -lev                                         # before the fit window, but before the switch
+    assert SW.loud_of(base, early, rel, n, 1.0, fs) == "record"
+    big = {**base, "sigma": fs / 16 / 10 / 1.1547}           # 10 marginal sds (AR(1), phi 0.5) = the margin
+    assert SW.loud_of(big, y, rel, n, 1.0, fs) == "noise"
+    wild = y.copy()
+    wild[-20] = 1000.0 + fs / 32                             # twice the deviation reaches the margin
+    assert SW.loud_of(base, wild, rel, n, 1.0, fs) == "noise"
+    post = np.r_[y, np.full(300, lev + 5.0)]                 # samples after the switch are never read
+    assert SW.loud_of(base, post, np.r_[rel, np.full(300, 10.0)], n, 1.0, fs) is None
+    assert SW.config.LOUD_SD == 10.0 and SW.config.describe()["clip"]["margin_div"] == 16
+
+
+def test_oracle_refuses_records_holding_a_loud_channel(tmp_path, monkeypatch):
+    """read_channels applies the loud rule to the records it reads, with the published full scale: a written channel
+    whose model's mean is at the clip level, or whose record before the switch reaches it, stops the oracle."""
+    origin = ORIGINS[1]
+    modelled = [1, 3, 5]
+    Rs_ep = {key: SimpleNamespace(stations=[STATIONS[i] for i in modelled
+                                            if key == "lh" or STATIONS[i].sid not in NO_P], dt=SW.BAND_DT[b])
+             for key, b in SW.BAND_OF.items()}
+    monkeypatch.setattr(SW, "day_responses", lambda Rs, F, rd, day: (Rs_ep, None))
+    setup = SimpleNamespace(Rs=None, F=None, rd=None)
+    lev = 2.0**23 - SW.LK.clip_margin(2.0**23)
+    for spoil in ("offset", "record"):
+        ep = episode(np.random.default_rng(8), modelled)
+        c = next(c for c in ep["channels"] if c.s >= 0 and c.key == "lh")
+        if spoil == "offset":
+            c.model = {**c.model, "mean": lev}
+        else:
+            c.y[c.k_switch - 5] = lev + 3.0
+        edir = tmp_path / spoil / "events" / "ev"
+        SW.write_files(edir, origin, ep, setup_of(modelled), HS.write_event)
+        fields = json.loads(json.dumps(SW.hidden_fields(ep, "ev", [1, 2], [0.0, 3.0], 4.0, None)))
+        with pytest.raises(ValueError, match=f"loud rule leaves out \\({spoil}\\)"):
+            SW.read_channels(edir, origin, fields, setup, HS.read_band)
+
+
+def test_clipped_samples_are_published_at_full_scale_and_read_back(tmp_path, monkeypatch):
+    """Format 3: a channel's clipped samples are written as +-full_scale_counts, the band entry carries the full
+    scale, the format's check counts them and refuses a sample past it, and the oracle reads them back as its
+    channel's clipped samples (Channel.fs)."""
+    origin = ORIGINS[0]
+    modelled = [1, 3, 5]
+    ep = episode(np.random.default_rng(12), modelled)
+    c = next(c for c in ep["channels"] if c.s >= 0 and c.key == "pw")
+    fs = c.fs
+    k = c.k_switch + np.array([400, 401, 402, 900])
+    c.y[k] = [fs, fs, -fs, fs]
+    c.n_clip = 4
+    edir = tmp_path / "events" / "ev"
+    SW.write_files(edir, origin, ep, setup_of(modelled), HS.write_event)
+    m = json.loads((edir / "seismic" / "stations.json").read_text())
+    assert m["format"] == HS.FORMAT == SW.FORMAT == "tsunamisim-seismic/3"
+    assert all(e["full_scale_counts"] == 2**23 for s in m["stations"] for e in s["bands"].values())
+    assert HS.check_event(edir / "seismic")["p"]["clipped"] == 4
+    Rs_ep = {key: SimpleNamespace(stations=[STATIONS[i] for i in modelled
+                                            if key == "lh" or STATIONS[i].sid not in NO_P], dt=SW.BAND_DT[b])
+             for key, b in SW.BAND_OF.items()}
+    monkeypatch.setattr(SW, "day_responses", lambda Rs, F, rd, day: (Rs_ep, None))
+    fields = json.loads(json.dumps(SW.hidden_fields(ep, "ev", [1, 2], [0.0, 3.0], 4.0, None)))
+    assert next(x for x in fields["channels"] if x["id"] == c.sid and x["band"] == "p")["n_clip"] == 4
+    chans, _ = SW.read_channels(edir, origin, fields, SimpleNamespace(Rs=None, F=None, rd=None), HS.read_band)
+    ch = next(x for x in chans if x.sid == c.sid and x.store == "pw")
+    assert ch.fs == fs and int(np.sum(np.abs(ch.y[ch.k_switch:]) == fs)) == 4
+    c.y[k[0]] = fs + 1.0                                     # past full scale: the format's check stops it
+    SW.write_files(tmp_path / "bad" / "events" / "ev", origin, ep, setup_of(modelled), HS.write_event)
+    with pytest.raises(SystemExit, match="past full scale"):
+        HS.check_event(tmp_path / "bad" / "events" / "ev" / "seismic")

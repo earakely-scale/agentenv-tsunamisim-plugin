@@ -68,7 +68,8 @@ def make_folder(d, origin: float) -> None:
                 x[round(100 / dt):round(130 / dt)] = np.nan           # an outage before the origin
                 q = np.where(np.isfinite(x), np.rint(x), HS.GAP).astype(np.int32)
                 traces[band].append((f"{sid}.{cha}", origin - 600.0, q))
-                bands[band] = {"channel": cha, "units": "m/s", "sensitivity": 1.0e9, "response": RESP}
+                bands[band] = {"channel": cha, "units": "m/s", "sensitivity": 1.0e9, "response": RESP,
+                               "full_scale_counts": 2**23}
                 if band == "w":
                     bands[band]["lowpass_hz"] = 0.01
         stations.append({"id": sid, "lat": lat, "lon": lon, "latency_s": 15.0, "bands": bands})
@@ -157,6 +158,9 @@ def test_station_list_is_fixed_with_no_data_bands(world):
     assert [r["station"] for r in out["stations"]] == [x[0] for x in STATIONS]
     assert out["stations"][2]["bands"] == {"w": {"data": False}, "p": {"data": False}}
     assert out["stations"][0]["bands"]["w"]["use_below_hz"] == 0.01
+    assert out["stations"][0]["bands"]["p"]["full_scale_counts"] == 2**23          # the digitizer's range is shown
+    g = desk.get_seismogram(s.origin + 60.0, {"station": "IU.AAA", "band": "p"})
+    assert g["full_scale_counts"] == 2**23
 
 
 @pytest.mark.parametrize("name", ["predicted_arrivals", "mwp", "wphase"])

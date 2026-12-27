@@ -53,9 +53,9 @@ from .tools import mwp as MWP
 from .tools import picker as PK
 from .tools import wphase as WP
 
-DESK_VERSION = "v3-desk-2"                   # 2: the shown clock (shift_s) and the crop; 1: first
-FORMAT = "tsunamisim-seismic/2"              # scripts/hub_seismic.py: 2 per-trace fixed predictors; 1 pilot builds
-FORMATS = (FORMAT, "tsunamisim-seismic/1")
+DESK_VERSION = "v3-desk-3"                   # 3: full scale shown (clipping); 2: the shown clock (shift_s), the crop
+FORMAT = "tsunamisim-seismic/3"              # scripts/hub_seismic.py: 3 full_scale_counts; 2 per-trace fixed
+FORMATS = (FORMAT, "tsunamisim-seismic/2", "tsunamisim-seismic/1")  # predictors; 1 pilot builds
 ORDERS = (1, 2, 3, 4)
 BANDS = {"w": 1.0, "p": 0.2}                 # sampling interval (s) per band
 GAP = np.int32(-2_147_483_648)
@@ -303,6 +303,8 @@ class SeismicDesk:
                                "last_sample_utc": iso_ms(tr.times(n)[-1]) if n else None}
                 if "lowpass_hz" in e:
                     bands[band]["use_below_hz"] = e["lowpass_hz"]
+                if "full_scale_counts" in e:
+                    bands[band]["full_scale_counts"] = e["full_scale_counts"]
             rows.append({"station": s["id"], "lat": s["lat"], "lon": s["lon"], "latency_s": s.get("latency_s"),
                          "bands": bands})
         return {"now_utc": iso_ms(now), "stations": rows}
@@ -319,6 +321,8 @@ class SeismicDesk:
         x, t = x[keep], t[keep]
         out = {"now_utc": iso_ms(now), "station": tr.sid, "channel": tr.entry["channel"], "band": band,
                "units": "counts", "sensitivity": tr.entry["sensitivity"], "sample_interval_s": tr.dt}
+        if "full_scale_counts" in tr.entry:
+            out["full_scale_counts"] = tr.entry["full_scale_counts"]
         if x.size == 0:
             return {**out, "samples": [], "note": "no samples received in this window"}
         out["start_utc"] = iso_ms(t[0])
