@@ -185,6 +185,66 @@ def test_eps_integral_never_above_the_unpruned_integral(mu0, s0, jump, at):
     assert abs(v - dense(pruned, -cap, cap)) < 0.01
 
 
+def _run_row_rule(logL, c, L, n, tol, resolution=True):
+    """``_run_row`` with or without v2-oracle-0.9.1's resolution rule (without it: 0.9's rule, the nested error
+    estimate alone)."""
+    act, lo0, hi0, ei = None, c - L, c + L, None
+    for _ in range(16):
+        x = INT.cheb_level(n)[0]
+        ei = INT.eps_integral(logL(c + L * x)[None, :, None], np.array([c]), np.array([L]), SIG_EPS)
+        e = {k: v[0] for k, v in ei.items()}
+        if not resolution:
+            e.pop("mu_c")
+        act, c2, L2, n2 = INT.eps_step(c, L, n, e, SIG_EPS, tol)
+        if act not in ("refine", "widen", "narrow"):
+            break
+        c, L, n = c2, L2, n2
+    if act == "ok":
+        return act, float(ei["logI"][0, -1])
+    lo, hi = min(lo0, c - L), max(hi0, c + L)
+    d = INT.direct_quadrature(lambda e: logL(e)[:, None], 0.5 * (lo + hi), 0.5 * (hi - lo), SIG_EPS, tol)
+    return act, float(d["logI"][-1])
+
+
+def test_resolution_rule_on_shift_mixture_likelihoods():
+    """(v2-oracle-0.9.1) log L(eps) of a gauge is a sum over the shifts, each sharp in eps once the wave is in: a
+    mixture of 2-5 amplitude likelihoods (sd 3-30 % of the amplitude), started as the 0.9 pilot's failing row was
+    (9 nodes on a 24-prior-sd interval) at the loose tolerance (0.5 nats). With the nested error estimate alone
+    (0.9) some rows are accepted far outside the tolerance (up to 7 nats here; the pilot's row 4.6); with the
+    resolution rule every row is within it, against a dense integral of the same function."""
+    from scipy.special import logsumexp
+
+    cap = INT.EPS_MAX_SPAN * SIG_EPS
+    eg = np.linspace(-cap, cap, 200001)
+    rng = np.random.default_rng(5)
+    old, new = [], []
+    for _ in range(100):
+        k = int(rng.integers(2, 6))
+        m, w, a = rng.uniform(0.3, 2.0, k), 10 ** rng.uniform(-1.5, -0.5, k), rng.uniform(-20.0, 0.0, k)
+
+        def f(e, m=m, w=w, a=a):
+            u = np.exp(np.asarray(e, np.float64))[:, None]
+            return logsumexp(a[None] - 0.5 * ((u - np.exp(m)[None]) / (w * np.exp(m))[None]) ** 2, axis=1) + 700.0
+
+        lg = f(eg) - 0.5 * (eg / SIG_EPS) ** 2 - math.log(math.sqrt(2 * math.pi) * SIG_EPS)
+        ref = lg.max() + math.log(np.trapezoid(np.exp(lg - lg.max()), eg))
+        old.append(_run_row_rule(f, 2.28, 4.56, 9, INT.EPS_TOL_LOOSE, resolution=False)[1] - ref)
+        new.append(_run_row_rule(f, 2.28, 4.56, 9, INT.EPS_TOL_LOOSE)[1] - ref)
+    assert np.max(np.abs(old)) > 2.0                    # 0.9's rule: accepted well outside the tolerance
+    assert np.max(np.abs(new)) <= INT.EPS_TOL_LOOSE
+
+
+def test_resolution_refuses_nodes_far_apart_for_the_posterior():
+    """The 0.9 pilot's failing row: 9 nodes on [-2.28, 6.84], a posterior of sd 0.21 at eps 1.17 (prior sd 0.38).
+    The node interval there is 14 times RES_RATIO of the likelihood's sd: not resolved, so not accepted however
+    small the nested estimate. A flat log L (the posterior is the prior) needs no nodes."""
+    assert INT.resolution(9, 2.28, 4.56, np.array([1.17]), np.array([0.21]), SIG_EPS)[0] > 10.0
+    assert INT.resolution(3, 0.0, 2.28, np.array([0.0]), np.array([SIG_EPS]), SIG_EPS)[0] == 0.0
+    h = INT.node_spacing(9, 0.0, 1.0, np.array([-1.0, 0.0, 0.99]))
+    x = INT.cheb_level(9)[0]
+    assert np.allclose(h, [x[7] - x[8], x[3] - x[4], x[0] - x[1]])
+
+
 def test_direct_quadrature_matches_a_dense_integral():
     """``direct_quadrature`` on smooth likelihoods (broad, sharp, and cut off at the widest interval) is within the
     tolerance of a dense trapezoid, and widens an interval whose end is not negligible."""
@@ -665,12 +725,12 @@ def test_draw_sets_settle_only_after_the_window_for_conditional_draws():
 # ------------------------------------------------------------------ v2-oracle-0.7: refreshes at any minute
 
 def test_oracle_version_labels():
-    assert INT.oracle_version(True, True, True) == INT.VERSION == "v2-oracle-0.9"
+    assert INT.oracle_version(True, True, True) == INT.VERSION == "v2-oracle-0.9.1"
     with pytest.raises(ValueError):
         INT.oracle_version(True, False, True)
-    assert INT.oracle_version(True, True) == INT.VERSION_NO_MIX == "v2-oracle-0.9-no-mix"
-    assert INT.oracle_version(True, False) == INT.VERSION_MARKS == "v2-oracle-0.9-marks"
-    assert INT.oracle_version(False, False) == INT.VERSION_NO_TE == "v2-oracle-0.9-no-te"
+    assert INT.oracle_version(True, True) == INT.VERSION_NO_MIX == "v2-oracle-0.9.1-no-mix"
+    assert INT.oracle_version(True, False) == INT.VERSION_MARKS == "v2-oracle-0.9.1-marks"
+    assert INT.oracle_version(False, False) == INT.VERSION_NO_TE == "v2-oracle-0.9.1-no-te"
     with pytest.raises(ValueError):
         INT.oracle_version(False, True)
     # the default run is 0.8.2 (0.8's model)

@@ -5171,6 +5171,151 @@ This was written before any run of v2-oracle-0.9 on a box.
 - **The first gate's results stay on record** as made with the faulty oracle. Episodes 0–499 of the final seasons
   were seen by that gate; the redo says so.
 
+**The relaunch, stopped (2026-12-27, 17:09–17:50 UTC).** Five boxes started on commit 503b51a6.
+- **A run failed the bound check.** One normal run (`cv1ca`) raised "above its bound by 1.75 nats", with log L at
+  the interpolant's peak included. It was rerun on its box with the failing row's state recorded (private
+  scratch), and the failure reproduces.
+  - It happened in the loose pass (EPS_TOL_LOOSE, 0.5 nats: the pass that sets which rows get EPS_TOL). The row
+    had 9 nodes on a widened interval 24 prior sd wide. Its posterior sd was 0.21 at that minute, while the node
+    interval holding the posterior mean was about 1.5.
+  - The nested error estimate was 0.475 nats, under 0.5, so the row was accepted. Against log L filtered at 3,080
+    points, the interpolated integral was 4.6 nats too high, and the interpolant was 8.45 nats too high at one
+    point.
+  - The bound check caught this only because it was an overestimate. An underestimate never trips the check.
+- **The coordinator stopped the pilot.** An error estimate that can be ten times too small is not acceptable in an
+  exact oracle, so 0.9 cannot be the version labelled with. The coordinator asked for v2-oracle-0.9.1 (below) and
+  a new pilot after a test against dense unpruned integrals.
+- **How the boxes ended.** AWS reclaimed four of the five boxes at 17:46–17:47, so their logs are lost; the results
+  each run had uploaded are kept. The fifth box's log was uploaded (33 runs ok, 1 failed), and the box was
+  terminated at 17:50. The pilot cost $3.63 (the first launch $1.84).
+- **Kept as diagnostics of 0.9, not as the pilot's result.** 115 normal runs finished, the shortest first, and no
+  true-row run did, so D cannot be computed.
+  - Time per label, paired with step 1's: a ratio of 1.29 (median 1.28, range 0.94–2.09).
+  - Wrong-row settlements: 0. The true row is never out.
+  - Rows integrated directly: 458, in 30 of the 115 runs (407 "tail_over", 27 "rounds_over").
+  - Failures: 1 known. The four lost logs leave the other boxes' failures unknown.
+- **The 0.9 failure stays on record.**
+
+### v2-oracle-0.9.1: the interpolant accepted only where it resolves the posterior (2026-12-27)
+
+**Why.** The relaunch's failure (above) shows that the nested error estimate (this level against the previous
+one) can be far too small when the nodes are far apart for the posterior. With 9 nodes over 24 prior sd, both
+levels miss the posterior's shape in a similar way. A synthetic family shows the same: 100 sums of 2–5 amplitude
+likelihoods, the shape of log L at a gauge once each shift's wave is in. Each was started as the failing row was, at
+the loose tolerance. Under 0.9's rule some rows were accepted up to 7 nats off.
+
+**What changes** (`integrated.py`; VERSION "v2-oracle-0.9.1", and the variants alike).
+1. **The resolution rule** (`resolution`, `eps_step`). An interpolant is accepted only where its nodes resolve the
+   posterior: at every minute of the stage, the node interval that holds the posterior mean must be at most
+   RES_RATIO = 0.5 of the likelihood's own sd there. Otherwise the row is refined, by as many levels as halve that
+   interval below the limit. At the last level it is narrowed to the posterior's span, or else integrated directly
+   ("res_over"). The rule applies in both passes: the loose pass, the tight pass, and the TOP_EXACT rows.
+   - **The likelihood's own sd** is (1 / sd_post² − 1 / σ²)^(−1/2), from the posterior sd and the prior sd σ. Only
+     log L is interpolated; the prior is computed exactly. So a flat log L, whose posterior is the prior, needs no
+     nodes. Once the data dominate, this sd is the posterior sd.
+   - **0.5 means two nodes per sd.** A degree-5 interpolant through 6 nodes then spans 2.5 sd, where log L is close
+     to its quadratic and the difference between two levels measures what is left. This is a choice, not a fit: it
+     is set before any test of 0.9.1 on episodes.
+2. **A term above its bound is integrated directly** ("bound_over"). An interpolated term above its bound (node
+   values and log L at the interpolant's peaks, `peak_bound`), by more than BOUND_TOL plus its tolerance, means
+   the interpolant is wrong there. The row then goes to `direct_quadrature`, where 0.9 raised.
+   - It is counted per station, stage and episode (`bound_over_events`, `bound_over_max`, and
+     `eps_quadrature.bound_over`).
+   - A direct integral above the bound of its own points (`direct_bound`) raises. The trapezoid rule cannot exceed
+     that bound, so this is a check of the code.
+3. **Records.** The metadata adds `res_ratio`, `res_over`, `bound_over` and `bound_over_max_nats`, and the stage
+   log adds the same per station.
+
+**Tiering: what the margin rests on.** The coordinator asked that a row be left at loose accuracy only on a
+proven bound, not on an estimated error, or else that the docs say what the margin rests on.
+- **No proven bound is available at a cost that fits.**
+  - A proven upper bound on ∫ N(ε) L(ε) dε needs a bound on log L between the points where it is filtered.
+  - At a gauge, L(ε) is the discrepancy filter's likelihood with the series scaled by e^ε. The scale enters the
+    observation matrix, so the innovations' variances depend on ε, and with the scale mixture the innovations' law
+    is not Gaussian. That leaves no closed form, and no Lipschitz or curvature constant short of interval arithmetic
+    through the whole filter.
+  - The node and peak values give a bound only if the integrand's highest point is at one of them. That is likely
+    once the nodes resolve the posterior, but it is not proven.
+- **What 0.9.1's margin rests on:**
+  1. The loose value is accepted only under the resolution rule, with the nested estimate at most 0.5 nats.
+  2. A loose value above its node and peak bound is integrated directly.
+  3. TIER_MARGIN is 10 nats, 20 times the loose tolerance. A row is left loose only when its loose total is at
+     least 35 nats below the best.
+  4. The test below measures it: the loose pass's errors, and whether any row left loose is in truth within 25
+     nats of the best.
+- **The safe-by-construction choice is to drop the loose tier:** every wanted row to EPS_TOL. The test records each
+  stage's loose-only and tight rows and the time each pass takes, so this choice can be priced before the pilot.
+- **Screening has the same footing.** A row whose coarse bound (3 nodes) stays more than 80 nats below the best
+  exact row is not refined. That bound is node values times the interval's width, which is not proven either (item 5
+  above). The test checks the screened rows nearest the best against their dense unpruned totals.
+
+**Tests.**
+- `test_resolution_rule_on_shift_mixture_likelihoods`: the synthetic family above. 0.9's rule (the nested estimate
+  alone) is off by more than 2 nats on some rows. Under 0.9.1 every row is within the loose tolerance of a dense
+  integral.
+- `test_resolution_refuses_nodes_far_apart_for_the_posterior`: the failing row's geometry is not resolved (14
+  times the limit), and a flat log L is.
+- `tests/test_v2_integrated.py` passes, and so does the full suite.
+
+### The test against dense unpruned integrals (pre-registered 2026-12-27)
+
+This was written before any run of v2-oracle-0.9.1 on an episode. It replaces the offline check planned after the
+relaunch's failure.
+
+**Episodes.**
+- Episodes 100–111 of each scratch season: 60 episodes that no check has read (step 1 read 0–49, the extension
+  50–99, and the pilot will read 0–99).
+- Rebuilt as for the pilot (code_g11 by hash; the 0.9.1 overlay by hash after the build).
+- Each episode is labelled once by the normal oracle (`spot/t091.py` in the private scratch, using cvar3.py's
+  in-memory patch for the stage hook).
+
+**What is checked** (the hooks change nothing in the label: no state is kept, and the filter is called as
+`StationInt._points` calls it).
+- **Station terms.** At each stage, a random sample of up to 8 gauges is drawn. After each of their refine calls,
+  the sample covers the TOP_EXACT pass, the loose pass and the tight pass:
+  - rows: 2 at random and the row with the largest term at the stage's last minute; the loose pass takes 3 at
+    random;
+  - minutes: the term at up to 4 of the stage's minutes (the last and 3 at random), against the dense unpruned
+    integral;
+  - the error is the oracle's term minus that integral, kept with its sign and the minute's tolerance.
+- **Tiering.** Before the zone tables, with all passes done, two groups are checked: the loose-only rows closest to
+  the tight tier (the 3 with the largest total relative to the best, and 1 at random), and the 2 screened rows
+  closest to the best.
+  - Each is checked at every gauge where it is live, at the stage's last minute and at the minute where it is
+    closest to the best.
+  - Its true total is the oracle's total less the station terms' errors, taken relative to the best.
+- **The dense unpruned integral.**
+  - log L is filtered with no pruning of shifts (KF_PRUNE = ∞ for the call; at least the pruned value).
+  - The points start as 1,025 uniform points on the row's interval joined with ±6 prior sd. An end is extended (up to
+    ±30 prior sd) while the integrand there is within 30 nats of its peak at a checked minute.
+  - At each checked minute, 401 more points go over its window while the window holds fewer than 200 points (at
+    most 8 times). The window is the points within 30 nats of the peak, and one either side.
+  - The integral is the trapezoid rule on all the points.
+
+**Pass limits, written before the run.** All of them must hold:
+1. **Tight minutes** (tolerance EPS_TOL = 0.005): the largest |error| is at most 0.05 nats, and at most 1 % of
+   checks are above 0.005.
+2. **Loose minutes** (tolerance 0.5): the largest |error| is at most 5 nats (half of TIER_MARGIN), and at most 1 %
+   of checks are above 0.5.
+3. **Tiering:** no row left loose has a true total within TIER_NATS (25 nats) of the best at a checked minute.
+4. **Screening:** no screened row has a true total within PRUNE_NATS (50 nats) of the best at the stage's last
+   minute. Such a row would have survived the stage's pruning had it been exact.
+5. **No run raises.**
+
+**Reported whatever the result:**
+- per pass and per tolerance, the worst error with its sign, the 99th percentile of |error|, and the share of checks
+  above 0.005, 0.5, 5 and 10 nats, each split by sign;
+- the bound_over and res_over counts per episode;
+- the label's time, without the hooks' time.
+
+If any limit fails, that goes to the coordinator before the pilot. No change will be tuned on these episodes.
+
+**Boxes and cost.**
+- One c7a.16xlarge spot box builds the five seasons' episodes and runs the five seasons at once, 12 workers each:
+  60 workers, as in step 1, so the label's time is comparable.
+- The work resumes: each episode uploads its result, and a replacement box skips episodes already done.
+- Expected cost: about $2–3, counted inside the $400 cap and outside the new pilot's $25.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
