@@ -4666,6 +4666,131 @@ Its se is the episode-cluster bootstrap's (2,000 resamples of episodes).
 - If C finds nothing, that is reported, and the choice is to accept and disclose.
 - The joined gate and the full labelling stay on hold.
 
+### Check C, step 1, stage 1: the record, and the extension its rule asks for (2026-12-27)
+
+- **The run.** Five spot boxes, one per scratch season, episodes 0–49 of each. Each episode ran under the normal
+  oracle and the true-row oracle: 500 runs, none failed, $6.97.
+- **The primary D:** +0.0091, cluster se 0.0056, over 1,171 pairs in 113 episodes.
+- **Neither outcome is met.** D is 1.6 se, not 3. Its upper end, D + 2 se = 0.020, is above 0.01.
+- **The extension, by the rule, which reads only se:** 250 × (0.0056 / 0.0036)² = 605 episodes, capped at 500. So
+  episodes 50–99 of each scratch season run under the same design, and the result is judged by the same written
+  rule.
+
+### The confident wrong row: an investigation started before D met its bar (pre-registered 2026-12-27)
+
+This was written before any run of it, while the extension above was running.
+
+**Why it starts now.** Step 3 was to run only if D reached its bar. It starts early, with the coordinator's
+approval, because of what step 1's recorded source posteriors show. Those records are descriptive: they condition
+on the truth, so they test nothing by the step's rule.
+
+- **The top row's weight against how often it is the true row,** over every (episode, gate minute) of stage 1. A
+  calibrated posterior makes the two equal.
+
+  | Top row's weight | Episode-minutes | Mean weight | Share where it is the true row |
+  |---|---:|---:|---:|
+  | below 0.5 | 984 | 0.105 | 0.106 |
+  | 0.5–0.9 | 225 | 0.696 | 0.698 |
+  | 0.9–0.99 | 142 | 0.952 | 0.951 |
+  | 0.99–0.99999 | 199 | 0.998 | 1.000 |
+  | 0.99999 and above | 1,700 | 1.000 | **0.978** |
+
+- **Four of the 250 episodes settle with certainty on a wrong row.**
+  - In all four, the true row was still in, not pruned, when it fell behind.
+  - It fell 160 nats, 420 nats, and more than 745 nats (in two episodes) below the wrong row within 5–10 minutes:
+    between 20 and 30 min in three episodes, and between 10 and 15 min in one.
+- **Why that cannot happen under the generator's law.** If a row's likelihood is the generator's density, then
+  E[L(r) / L(true)] = 1 for every other row r. So the chance that some row of N leads the true row by c nats is at
+  most N e^−c: about 1e-17 per stage for N = 20,000 and c = 50. Some term of the source likelihood, or the generated
+  data, therefore departs from the law in its tail.
+- **This is what carries D.** The four episodes give +0.15 per pair, over 74 pairs. Where the posterior settled on
+  the true row, D is +0.0016 (0.0008).
+- **How it relates to the verdict.** The extension still runs to its 500-episode cap and is judged by its written
+  rule. This investigation does not change that verdict.
+
+**The episodes.**
+- **Wrong episodes:** every episode of step 1 (both stages) whose normal posterior gives a row other than the true
+  row a weight of at least 0.99 at some gate minute.
+  - Wave 1 is stage 1's four.
+  - Wave 2 is the extension's, once it is in.
+- **Controls:** two per affected season, drawn at random (fixed seed) from the episodes settled on the true row by
+  60 min.
+- **The other row kept:**
+  - in a wrong episode, the wrong row at the first wrong-settled minute;
+  - in a control, the row other than the true one with the largest weight before 60 min.
+
+**The run.** The normal oracle on each episode, unchanged except in three ways. Nothing in the repo changes:
+`integrated.run_episode` is rebuilt in memory from its own source, as in step 1.
+- **The two rows stay in at every stage and are always made exact,** never screened. This is pruning switched off
+  for the two rows that matter.
+- **Every term of both rows' log likelihood is recorded at every minute:** ComCat (with the final-solution layer),
+  and each DART and each gauge separately. Also recorded: each row's weight and total, the best row's total, and the
+  top row.
+- **The true row's 12 nearest rows** (by centroid distance over 50 km and Mw difference over 0.1) are watched: their
+  weights and totals wherever they are in.
+
+With the two rows kept, the totals are sums of the terms. So removing term k would move the true row's deficit by
+exactly that term's share. One run therefore answers "pruning off, then the DART terms one at a time", for every
+term at once.
+
+**What else is recorded,** per episode:
+- **every stream:**
+  - its data and release times;
+  - its noise model: AR coefficients, sd, start state, mixture, seismic transient window and tide error;
+  - its innovations: index, availability, value and sd;
+  - both rows' modelled series;
+- **the manifest's entries:** dropped stations, despiked samples, spike steps, gauge-noise counts, the discrepancy
+  shifts and the final-solution delta;
+- **the hidden noise and discrepancy files;**
+- **ComCat's released rows;**
+- **the catalogue entries** of the kept and watched rows.
+
+**The generator's side.** Rebuilt from the scratch season's seed and hidden files:
+- **The true scenario:** its site terms, and every station's discrepancy draw, drawn as `build_episode` draws them.
+  The shifts are checked against the manifest's.
+- **The true signal** at every stream's samples, as the generator wrote it.
+- **The true noise:** the data minus the true signal, filtered by each stream's own model.
+  - For a gauge after the origin, that model is the generator's law: the Gaussian continuation.
+  - For a DART it is the oracle's model of the real background.
+- This shows whether the generated data depart from the law (an outlying true-noise innovation where the deficit
+  grows) or the oracle departs from it (the true noise is within the law, yet the true row's term falls).
+
+**What is computed.**
+- **Each wrong episode's collapse window** runs from the last minute at which the true row's weight is at least
+  1e-3, to the first wrong-settled gate minute.
+- **Per term:**
+  - the change over the window of L_term(true row) − L_term(other row);
+  - its share of the change in the total;
+  - its largest one-minute step;
+  - the true-noise innovations of that term's stream (standardized) at the minutes that carry it.
+- **Controls:** the same over the 30 min up to their first settled minute.
+
+**What the outcomes mean.**
+1. **The oracle departs from the law.** One term, or one kind of term, carries at least 80 % of the collapse in at
+   least three quarters of the wrong episodes, and the true-noise innovations there are within the law (|z| ≤ 5).
+   Next: the exact line or assumption, and a small test that fails today.
+2. **The generated data depart from the law the oracle assumes.** The same term or kind carries the collapse, but
+   the true-noise innovations at the minutes that carry it are outside the law (|z| > 8). Next: where in the
+   generator this comes from (the real background, the emulator, or the gap, spike or start-state handling), and a
+   small test that fails today.
+3. **Otherwise:** no single term or kind carries it, or the episodes differ. Each episode's table is reported as it
+   is.
+
+The controls should show no |z| > 8 at the minutes that carry their changes.
+
+**Then the investigation stops.** No fix is made. The report gives:
+- the cause and the physically correct fix;
+- whether the built seasons change or only the labels;
+- what must be rerun (the integration agent is told too, since the joined oracle shares this code);
+- the cost and time;
+- whether the seismic data would mask the cause or remove it.
+
+**Cost and limits.**
+- One spot box per affected season, about 1 h each. Wave 1 needs three boxes, about $4.
+- All of C stays within $25, inside the $400 cap. No box is left running.
+- The lists and results stay under the private diagnostic prefix. No episode id or row number goes into git, a log
+  or the report.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
