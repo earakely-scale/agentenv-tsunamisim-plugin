@@ -2996,6 +2996,65 @@ Also reported, not judged:
 means option A (model the rounding in the likelihood) or B (records not in whole counts), a choice for the
 maintainer. Either way the result is reported before anything is implemented in the package.
 
+### Items 18 and 19: the pruning and the screening on the joined oracle (fixed 2026-12-28, before any run)
+
+**Why.** Of the fixed limits in the seismic term and the joined oracle, two can change a label: the pruning
+(`PRUNE_NATS` 50, item 18) and the screening (`SCREEN_MIN_ROWS` 2000 and `SCREEN_MARGIN` 30, item 19). The joined
+evidence for them is thin: three easy world-5 brute-force episodes, and one run that screened. This check measures
+them directly, on full joined labels, after check C and the brute-force runs.
+
+**The runs.** Each episode's joined label, run as `label` runs it (the full catalogue), four ways (`sens.py`, private
+scratch):
+- (a) the defaults;
+- (b) `PRUNE_NATS` 150;
+- (c) no screening (`SCREEN_MIN_ROWS` above any stage's rows). If (c) proves too slow, `SCREEN_MARGIN` 90 replaces
+  it for every episode, and the results say so.
+
+The oracle is 0.9.3 if the V2-fix stream has delivered it when the runs start; otherwise 0.9.2, and the results say
+which.
+
+**The episodes** (`sel18.py`, private scratch). The pool is the 582 world-6 pilot episodes with a G6 run (the
+seismic term alone over the 20,000 rows, staged, pruned at 50 nats), in season and index order. From the G6 run
+only, using the rows entering each stage and their log likelihood L at the stage's minute:
+- n19: over the stages entering with more than 2,000 rows, the rows with L between 80 and 140 nats below the best.
+  The screening skips them at `SCREEN_MARGIN` 30 and refines them at 90.
+- n18: over every stage, the rows with L between 50 and 150 nats below the best. They are pruned at 50 and kept at
+  150. The more such rows, and the longer they last, the more rows survive.
+
+The five episodes with the largest n19 are chosen first (ties: larger n18, then pool order). Then come the five
+others with the largest n18 (ties: larger n19, then pool order).
+
+A first version of the rule scored the rows more than 80 nats below the best, and the rows kept. It gave 19,999
+and 60,014 to nearly every episode, so it could not choose between them. It was replaced before any run.
+
+In most episodes, every row is either within 50 nats of the best or more than 150 below it: the median of both
+counts is 0, and so is the 90th percentile.
+
+| Group | Episode | n19 | n18 | Rows kept after minute 2, 3 |
+|---|---|---|---|---|
+| screening | kk 222 | 18,941 | 19,959 | 41, 1 |
+| screening | kk 229 | 17,640 | 17,643 | 2,357, 1 |
+| screening | kk 124 | 1,527 | 2,355 | 20,000, 1,808 |
+| screening | kk 168 | 1,114 | 5,722 | 20,000, 2,187 |
+| screening | kk 459 | 1,042 | 1,714 | 20,000, 462 |
+| pruning | al 3 | 1 | 1,844 | 20,000, 18,156 |
+| pruning | al 1 | 0 | 1,174 | 20,000, 18,826 |
+| pruning | al 19 | 4 | 1,171 | 20,000, 18,829 |
+| pruning | al 4 | 0 | 1,133 | 20,000, 18,867 |
+| pruning | al 15 | 4 | 1,064 | 20,000, 18,936 |
+
+G6 is the seismic term alone. In the joined oracle, the gauges and the magnitude stream also move the rows, so the
+runs report whether the screening skipped any row in each one.
+
+**The bar** (the coordinator's, fixed now). For each episode, and for (b) and (c) each against (a):
+- max |dp| ≤ 1e-3 at every decision time, over every zone and threshold of the label's `p` table;
+- the truth's row is among every stage's rows in every run, so no setting ever prunes it.
+
+Also reported: the rows each defaults run screened, the stage counts, the run times, and whether the tables are
+identical.
+
+**If any episode fails either part, the work stops and goes to the coordinator.**
+
 ## Open problems
 
 1. **Real noise in the gates.** G5 waits for the tools stream's S4 noise windows. The cost runs used simulated noise
