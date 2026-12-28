@@ -5965,6 +5965,82 @@ If any of these fails, nothing is launched.
 The projection is updated from measured times after about 10% of the runs. The joined labelling (episodes 500–1499)
 is not started here.
 
+### The relabel under v2-oracle-0.9.3: results (2026-12-28)
+
+**The gauge-only gate passes in every season and pooled.** No episode raised.
+
+**The pinned commit, and the check that caught a bug.**
+- The first pinned commit (a356edec) failed the pre-launch check. Both test labels raised an `IndexError` in
+  `run_episode`. The new `source_top` record used a dict named `top`, and `run_episode` already uses that name for
+  the rows it makes exact first.
+- No season file changed. The fix (e4d2659f) renames the dict. The full suite passed (1,171, 18 skipped).
+- On the second try every condition held:
+  - the season files, `root/` and `noise/` were unchanged;
+  - the rows were the same apart from their `oracle` entry;
+  - `labelled` read v2-season-12, v2-oracle-0.9.3 and e4d2659f;
+  - `source_top` had its 14 minutes;
+  - P and p_se were byte-identical to the comparison's 0.9.3 labels of the same two episodes.
+- **The pinned commit is e4d2659fa9e7374837d3bfd1a5ecde7e70da8f2a.** All 2,500 labels record it, in the row and in
+  the tables' meta. The settle check found no label from another commit.
+
+**The labels.**
+- 2,500 labels: 20 slices of 125 episodes on c7a.16xlarge spot boxes, 60 workers each.
+- Every upload was checked against its sha256 and size before it counted. Every slice's done file reads 125
+  expected, 125 labelled, 125 uploaded, 0 raised.
+- 2,861 process-hours in all. That is 2.23 times the 0.8.2 labels' time (median ratio 1.92). By quintile of the 0.8.2
+  time, the ratio was 2.73, 2.21, 2.10, 2.19 and 2.17.
+- One episode took 305 minutes (53 under 0.8.2) and held its slice's box for 5.2 hours.
+
+**The gate (v2-sbc-3).**
+
+| Season | G1 ρ(R3) | G2 (b) | G3 late p − hit | P3 | P4 | Pinned |
+|---|---|---|---|---|---|---|
+| m2r3 | 0.792 | pass | +0.015 | pass | pass | pass |
+| m3jt2 | 0.781 | pass | −0.026 | pass | pass | pass |
+| m3al2 | 0.850 | pass | −0.001 | pass | pass | pass |
+| m3pc2 | 0.670 | pass | −0.022 | pass | pass | pass |
+| m3ca2 | 0.847 | pass | −0.018 | pass | pass | pass |
+
+G2 (a), the pooled table of 2,500 episodes, passes too:
+- Every judged decile lies within max(0.03, 3 se), and every season's part passes.
+- The largest gaps are 0.7–0.8 at −0.019 (se 0.010), 0.4–0.5 at −0.018 (se 0.008) and 0.6–0.7 at +0.011 (se 0.009).
+
+**The lean (hit − p), beside the gate.**
+- Pooled over p in [0.1, 0.9): −0.0066 (se 0.0032), against 0.8.2's −0.0091 (0.0036). The paired difference is
+  +0.0025 (0.0016).
+- By threshold:
+
+  | Threshold | 0.9.3 | 0.8.2 |
+  |---|---|---|
+  | 0.3 m | −0.0037 | −0.0050 |
+  | 1 m | −0.0117 | −0.0162 |
+  | 3 m | −0.0178 | −0.0260 |
+
+- By season, 0.9.3: m2r3 −0.0051, m3jt2 −0.0137, m3ca2 −0.0073 (0.8.2: −0.0201), m3al2 +0.0003, m3pc2 −0.0058.
+- The lean is about a quarter smaller than under 0.8.2. It is still below zero, at about 2 se.
+
+**Settled on a wrong row.**
+- 8 of 21,777 settled minutes, in 5 of 2,500 episodes: m3jt2 1, m3pc2 4 (one episode, minutes 30–90, gone by
+  120), m3ca2 3 (minute 30, and minute 1,439 twice).
+- Of the 19,935 minutes with a top weight of at least 0.99999, all but one are on the true row. The exception is one
+  of the m3ca2 episodes at minute 1,439, with weight 1.0.
+- At each m3ca2 wrong settlement, the label's p equals the episode's hit on all 138 scored cells. The wrong row has
+  the same outcomes as the true one, so the label does not suffer.
+
+**Check C with the pilot's 4 failed runs.** Under 0.9.3, with the pilot's record, check C was run again:
+- **Without the 4:** D = +0.00055 (se 0.00085), from 2,407 pairs in 241 episodes.
+- **With the 4:** D = +0.00054 (0.00082), from 2,466 pairs in 245 episodes.
+- The 4 runs never settled on a wrong row, and they kept the true row throughout.
+- D + 2 se is about 0.0022, below 0.01 either way.
+
+**Money.**
+- At about 10% of the episodes, the measured times projected $563–639 for the whole job. That figure included the
+  joined labelling's high estimate, so launching stopped.
+- The maintainer approved the last slice and the gates, with this stage's own line at $300. The joined estimate was
+  left out of that line.
+- This stage cost about $119 on spot: labels $111.93 (87.6 box-hours), gates $4.58, and the check-C reruns $2.72.
+- Total spot spend of the rebuild so far: $250.93 mine, plus the peer's.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
