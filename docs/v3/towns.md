@@ -33,8 +33,9 @@ as A/B/C.
 
   The behaviour model stays out. Across the stated range of c, the deaths among people still there move by up to
   about 1.9 times.
-- **Traffic.** SUMO in both towns, report only. No evacuation traffic record for either town is public, so no SUMO
-  output is validated well enough to score.
+- **Traffic.** SUMO in both towns, report only. No evacuation traffic study for either town is public. Hawaii DOT's
+  hourly counts for July 2025 (received 2026-12-28, section 4) allow a normal-day check and a reported warning-day
+  comparison in Hilo, but cannot calibrate evacuation demand, so no SUMO output is validated well enough to score.
 - **Scoring is feasible and exact,** in two forms:
   - **cheapest:** the two zones' miss costs recalibrated from the town runs, re-scored from the labels already made,
     with no new oracle run;
@@ -124,6 +125,14 @@ the sea is upsampled from 50 m.
 - **B.** GtTM, CC BY 4.0, as an explicit exception to "no NIED record is fetched, stored or redistributed" (PLAN).
   That rule was written for MOWLAS records, whose policy forbids redistribution, but GtTM's own licence allows it.
 - **C.** Neither clears: Ofunato is modelled for a report only, or V3 scores Hilo alone.
+
+**Why Ofunato is waiting (2026-12-28).** The maintainer approved Hilo first. T-2 stays open until a person has read
+the Cabinet Office dataset's page on the G-spatial Information Center. That site is offline for a security shutdown,
+planned from 2026-12-29 00:00 to 2027-01-03 24:00 JST (notice: https://aigid.jp/2026/12/3563/), with services
+returning in stages after that. The licence is read once it is back. Until then:
+- no copy of the dataset or of its page is sought from archives or mirrors;
+- nothing is downloaded from the Cabinet Office, NIED or GSI;
+- Hilo goes on alone.
 
 The 2011 hindcast can use the 2005 grid's pre-2011 land at 50 m, which gives a fairer 2011 town than today's DEM.
 
@@ -248,14 +257,62 @@ A no-evacuation figure (D0) is reported under every option, as the hazard's scal
 | Roads | OpenStreetMap through `netconvert`; lane counts and speeds checked against imagery-free defaults | ODbL 1.0: attribution; a published SUMO network is a derived database and must be ODbL |
 | Population | section 1's cells | as above |
 | Destinations | Hawaii's Tsunami Safe Zones (state open data); GSI's 指定緊急避難場所 data for Ofunato | state terms not read; GSI terms |
-| Demand | option A's evacuees: c × residents in the zone; departures by F after the level; car share 0.55 (Kamchatka 2025 in-zone), range 0.40–0.75 (Iwate 2026 in-zone 0.70); walkers at 1.2 m/s (Wood and Schmidtlein 2012); background traffic by hour; shadow evacuees from outside the zone at 0, 1× and 12.5× (Honolulu 2025, uncalibrated), reported | — |
+| Demand | option A's evacuees: c × residents in the zone; departures by F after the level; car share 0.55 (Kamchatka 2025 in-zone), range 0.40–0.75 (Iwate 2026 in-zone 0.70); walkers at 1.2 m/s (Wood and Schmidtlein 2012); background traffic by hour (Hilo: from Hawaii DOT's July 2025 Tuesday counts, below); shadow evacuees from outside the zone at 0, 1× and 12.5× (Honolulu 2025, uncalibrated), reported | — |
 | Outputs | clearance time (90 % and 100 % of evacuees at a destination), delay per vehicle, longest queue, vehicles on cells wet before they clear (from the town run's first-wet times) | — |
 
-**What it can be validated against.** No evacuation traffic record for Hilo or Ofunato is public. Japan's 2011 probe
-data are proprietary, and Hawaii DOT's July 2025 study is behind a pending records request. What is possible:
+**What it can be validated against.** No evacuation traffic study for Hilo or Ofunato is public, and Japan's 2011
+probe data are proprietary.
+
+**What Hawaii DOT sent (received 2026-12-28, in reply to the project's records request).** Hourly volumes by station,
+direction and lane for every day of July 2025, at 90 permanent count stations (179 station-directions) on Oahu,
+Hawaii Island, Maui County and Kauai, with a station list giving each station's location. The files are FHWA
+Traffic Monitoring Guide 2013 hourly volume records. Their column layout was checked against the guide's table 7-9:
+- every record is 143 columns long, one per lane per day;
+- the day-of-week codes agree with the calendar;
+- no hour is blank;
+- every record's restriction code (column 143) is 0, so the counters flagged no device problem.
+
+The reply stated no reuse terms. The raw files are therefore not committed. Ratios derived from them, citing the
+source, are.
+
+What the counts allow:
+1. **G10's normal-day check in Hilo, a weak test.** Only one station lies inside Hilo's town box: Kanoelehua Avenue at
+   MP 1.3, two directions, 3 and 4 lanes. Three more lie 8–10 km out:
+   - Hawaii Belt Road MP 5.29;
+   - Hawaii Belt Road (Route 19) MP 8.01;
+   - Kaumana Drive MP 5.98, one of whose directions fails a sensor screen (a deviation over 25 % before the warning,
+     or an hour of zero).
+
+   They count only if the SUMO network reaches them. "GEH < 5 on ≥ 85 % of counted links" over 2 to 8 links checks
+   the main southern artery, not the downtown grid or the routes to the safe zones.
+2. **A reported warning-day comparison, not a gate.** The 29 July 2025 warning (issued 14:43 HST; first arrival
+   estimated at 19:17) shows in the counts. The table compares 29 July with the mean of the four earlier Tuesdays
+   (1, 8, 15, 22 July); each hour column covers the hour starting then.
+
+   | Hour starting (HST) | 15:00 | 16:00 | 17:00 | 18:00 | 19:00 | 20:00 |
+   |---|---|---|---|---|---|---|
+   | Hawaii Island, 30 station-directions combined | 1.16 | 0.90 | 0.76 | 0.71 | 0.53 | 0.59 |
+
+   - Over the same hours, those four Tuesdays stayed within 0.97–1.05 of their mean.
+   - At Kanoelehua Avenue, direction 1 fell to 0.22 by the 16:00 hour.
+   - Direction 5 rose to 1.30 in the 15:00 hour, then fell to 0.53.
+   - Codes 1 and 5 are north and south in the guide's section 7.2, which was not among the files received.
+
+   SUMO's warning-day volumes at the counted links will be reported beside these ratios.
+3. **Hilo's background traffic by hour**, from the mean of the four Tuesdays.
+
+What the counts do not allow: calibrating evacuation demand.
+- They carry no trip purpose, origin or destination.
+- They cannot separate evacuees from people going home early or staying off the road.
+- Under congestion a count measures throughput, not demand.
+
+The shadow loads 0, 1× and 12.5× therefore stay reported cases, still uncalibrated, and the car share keeps its
+survey range.
+
+The remaining checks:
 1. Network sanity: no teleports, and under 1 % of trips unrouted.
-2. Normal-day volumes against Hawaii DOT counts and MLIT's road traffic census (全国道路・街路交通情勢調査), with the GEH
-   statistic. This applies only if the counts can be obtained.
+2. Normal-day volumes in Ofunato against MLIT's road traffic census (全国道路・街路交通情勢調査), with the GEH
+   statistic, if those counts can be obtained.
 3. Ofunato's congestion share against the Iwate 2026 survey (51 % of car evacuees saw congestion). That survey is
    tuning data the project has already read, so this is a check, not a test.
 
@@ -478,6 +535,11 @@ Lead's choices, unless the maintainer says otherwise:
 - USGS, pedestrian tsunami evacuation results for Hawaii's standard and extreme zones:
   https://usgs.gov/data/pedestrian-tsunami-evacuation-results-two-tsunami-evacuation-zones-standard-and-extreme-and
 - Eclipse SUMO licences: https://sumo.dlr.de/docs/Libraries_Licenses.html
+- Hawaii Department of Transportation, hourly traffic volumes at permanent count stations, July 2025, sent in reply
+  to a records request (received 2026-12-28; no reuse terms stated, so not redistributed). Format: FHWA Traffic
+  Monitoring Guide (2013), section 7.3, table 7-9
+- G-spatial Information Center (AIGID), notice of the security shutdown, 2026-12-29 to 2027-01-03 JST:
+  https://aigid.jp/2026/12/3563/
 - HEC-LifeSim Technical Reference Manual 2.0:
   https://usace-rmc.github.io/RMC-Software-Documentation/source-documents/desktop-applications/lifesim/technical-reference-manual/LifeSim-Technical-Reference-Manual.pdf
 - USBR RCEM (2015): https://www.usbr.gov/damsafety/documents/RCEM-Methodology2015.pdf
