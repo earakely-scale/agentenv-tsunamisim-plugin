@@ -3220,6 +3220,100 @@ The −inf entries match in every episode.
 - As before, A and B share `StationInt` and the seismic likelihood. So these runs cannot see the gauges' eps
   quadrature or the rounding to whole counts; check C and the V2-fix stream's dense-integral test cover those.
 
+## World 7: rupture speeds times 1.13 (decided 2026-12-28; built on the laptop, nothing run)
+
+**The decision** (the maintainer's, 2026-12-28). Every rupture speed is multiplied by 1.13, and the seismic files
+are rebuilt. Rupture lengths, areas, slip and the V2 catalogues do not change. Regional station errors stay out of
+V3 (option C, `docs/v3/regional_errors.md`). The prior was fixed before any world-7 result, and nothing is tuned
+afterwards to a gate, a model score or a W-phase result.
+
+**The prior** (`data/v3/seismic/kinematic_v3w7.json`, V3 only; world 6 used the kinematic block of
+`data/v2/prior/kuril_kamchatka_kinematic.json`, which stays as it was):
+- below 15 km: v_r ~ U[1.695, 2.825] km/s, mean 2.26 (Ye, Lay, Kanamori & Rivera 2016, JGR Solid Earth 121, 826–844,
+  doi:10.1002/2015JB012426);
+- above 15 km: v_shallow ~ U[1.13, 1.695] km/s, not above v_r;
+- the rise time and the onset paths are unchanged.
+
+**Paired with world 6, row by row.** The draws come from the same stream, PCG64([seed, index, 2]), as
+v = lo + (hi − lo)·u. So each catalogue row's v_r and v_shallow are world 6's times 1.13 (to the 6-decimal
+rounding), its rise time is world 6's, and its unit onsets are world 6's divided by 1.13 before they are rounded to
+whole seconds. `tests/test_v3_seis_world.py` checks this on twelve prior draws and on `catalogue_timing` itself.
+The episodes' noise, latency, station errors and event errors come from the desk's own streams, which do not depend
+on the timing. They are the same draw for draw, so only the signal changes, and with it the clipping.
+
+**Versions.**
+- `WORLD_VERSION` is `v3seis-world-7` (it is written into the hidden fields).
+- `GENERATOR_VERSION_SEIS` is `v3-season-8`.
+- `TIMING_VERSION` stays `v3seis-timing-1`: the format is unchanged, and the file records the kinematic file's
+  sha256 and block.
+- The generator refuses a timing file whose kinematic block is not the world-7 file's (`seismic_step`).
+- The oracle's version does not change.
+
+**What depends on the timing.**
+- The five timing files, one per catalogue: Kuril–Kamchatka (also the KK pilot and `m2r3p`), Japan Trench,
+  Peru–Chile, Aleutians, Cascadia (also `ca1`).
+- The seasons' seismic-inputs file and so `season.json`'s input hashes.
+- Every season's seismic files and hidden fields (the pilot and the five finals).
+- Every joined label and seismic-only posterior on world 6. The seismic term computes the rows' synthetics from
+  the timing. Gauge-only labels are unaffected.
+- The two audit episodes' desk copies and labels.
+- The final build's pin and pre-launch hashes.
+- The other 307 files of the final build's inputs do not depend on the timing, and neither do the response
+  caches.
+- The build pin is world 6's (`b5469c44`) plus the world-7 commit, so everything outside the seismic files matches
+  world 6's build.
+
+### World 7: the pilot and the checks (fixed 2026-12-28, before any world-7 run)
+
+The rules are world 6's (above, "The pilot: runs, seeds and pass criteria"). A failure under any of them stops the
+work and goes to the coordinator before the final build. The final build starts only after the pilot passes.
+
+**Episodes.** The world-6 pilot seasons are rebuilt with world 7 and their own seeds:
+- Kuril–Kamchatka `v3w6-kk-s1` 0–499;
+- `v3z-{jt,pc,al,ca}-s2` 0–19;
+- `v3z-ca-s1` 2 and 6;
+- `m2r3p` 1000–1119.
+
+So every pilot episode is paired with its world-6 build. Nothing is chosen by a world-7 result.
+
+**Gates:** G6, G7, G8, exactness (`clip_check`), the dense check and visibility and leaks, as world 6 had them.
+
+The non-seismic check is widened. Every rebuilt episode is compared with its world-6 build: every file outside
+`seismic/` and every `noise/` and `disc/` file must be identical, and manifest rows may differ only in the seismic
+entry.
+
+**Check C again: whole counts, the deciding comparison only** (the coordinator's, 2026-12-28). Clipping and signal
+strength can change which rows compete, so the world-6 result is not carried over on the noise argument alone.
+- *Episodes:* ten, in two groups of five.
+  - *Rounding:* the first five of world 6's high group, rebuilt with world 7: jt 8, jt 12, kk 234, jt 10, kk 458.
+  - *Clipping:* the five other pilot episodes with the most clipped samples in world 7, read from the built files
+    before any p (ties go by pool order).
+- *Method and bar:* the method, the oracle and the bar are world 6's. For each group, the 99th percentile of
+  |dp| ≤ 0.003 and max |dp| ≤ 0.01, for the joined and the seismic-only p.
+
+**Items 18 and 19 again.** The same rule (`sel18.py` on the world-7 G6 runs, five screening and five pruning
+episodes), runs (a), (b), (c), the oracle 0.9.3 and the bar (max |dp| ≤ 1e-3; the truth kept in every stage).
+
+**Reported, not gated:**
+- the rupture-duration table on the world-7 timing files (centroid time against Ye et al.'s scaling: the median
+  ratio, and the shares above 2×, above 3× and below 0.5×, by catalogue and by episode);
+- the moment check;
+- clipped records per zone and band;
+- channels left out;
+- size.
+
+**The final build** (spot, after the pilot passes). The worker count comes from `getconf _NPROCESSORS_ONLN` before
+`OMP_NUM_THREADS` is set. Before the build is trusted, its output on `m2r3p` 1100–1104 must equal a one-worker run
+byte for byte.
+
+**Carried over:**
+- the likelihood's unit tests (toy stores; they run in the suite);
+- the C8 decision (option C);
+- the rupture areas, lengths and moment, which are unchanged.
+
+**To be redone, not carried over:** the brute-force runs. They belong to the labelling plan and run there on
+world 7 with 0.9.3.
+
 ## Open problems
 
 1. **Real noise in the gates.** G5 waits for the tools stream's S4 noise windows. The cost runs used simulated noise

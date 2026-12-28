@@ -1,9 +1,12 @@
 # Regional correlated errors in the seismic world (C8): design
 
-Status: design only, written 2026-12-28. Nothing is built. The numbers up to the toy come from laptop runs on the
-calibration data already measured (`docs/v3/seismic_likelihood.md`, "Model-error calibration on real earthquakes").
-The exact-row measurement ("Expected effect on desk decisiveness") ran the same day on m3-2, with no change to the
-generator or the oracle; it found no material difference between world 6 and law B.
+Status: **decided 2026-12-28: option C** (no change; disclosed in `docs/v3/known-gaps.md`). The maintainer chose C
+together with faster ruptures (seismic world 7, `docs/v3/seismic_likelihood.md`, "World 7"). The design below is kept
+as the record and as the starting point if regional errors are modelled later. Design written 2026-12-28. Nothing is
+built. The numbers up to the toy come from laptop runs on the calibration data already measured
+(`docs/v3/seismic_likelihood.md`, "Model-error calibration on real earthquakes"). The exact-row measurement ("Expected
+effect on desk decisiveness") ran the same day on m3-2, with no change to the generator or the oracle; it found no
+material difference between world 6 and law B.
 
 ## What changes and why
 
@@ -287,6 +290,10 @@ A failure under any of these stops the work and goes to the coordinator.
   the final seasons.
 
 ## Options
+
+**Decided 2026-12-28: C.** Regional station errors stay out of V3. `known-gaps.md` states that each station's error is
+independent given the event error, while real errors are correlated over 10–20°, and that the exact-row measurement
+found no change in how fast the oracle settles. The options as they were put:
 
 - **A. Regional terms per band.** Exact. Labelling +19–25 % (+27–35 box-hours, +$29–61). About 3–4 days before the
   final seasons.

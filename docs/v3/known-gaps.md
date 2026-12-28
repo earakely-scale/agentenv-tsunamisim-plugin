@@ -23,7 +23,10 @@ here. Every check that failed stays on this list, with what was changed after it
   from the block's own day. After the origin the noise continues as a Gaussian model fitted to that hour, without the
   transients of the real record. Seasons and episodes that share a block share its background.
 - **Station errors are not shared by neighbours.** Each station has its own amplitude and timing error, plus one
-  shared by the whole earthquake. Real errors are correlated within a region.
+  shared by the whole earthquake. On real earthquakes, stations within about 10 to 20 degrees of each other err alike.
+  A regional error was designed and left out of this release: measured on the reference, it did not change how fast
+  the reference settles on the earthquake. What is lost is realism: nearby stations here do not agree with each other
+  as they would on the real Earth.
 - **One Earth model.** The seismograms come from a one-dimensional Earth. Above about 0.2 Hz the P waveforms match
   real records poorly, and on the long-period channels only the signal below 10 mHz is
   simulated.
@@ -42,6 +45,30 @@ here. Every check that failed stays on this list, with what was changed after it
   all. After that its warning decisions are settled. Real duty scientists stay uncertain for much longer, partly
   because the real Earth differs from any model. Read the regret of the first few minutes as the interesting part, and
   do not read the oracle as what a real centre could do. Decisiveness on the other four zones: {{DECISIVE_OTHER_ZONES}}
+- **Stations near and far from the earthquake have no data.** Seismograms are simulated only between about 5 and
+  90 degrees from the rupture. A station closer or farther shows as having no data, exactly like a station with a
+  real outage. Of about 136 stations with a channel on the day, on average the long-period band has, per episode:
+
+  | Zone | Simulated | No data, nearer than about 5° | No data, beyond about 90° |
+  |---|---|---|---|
+  | Kuril-Kamchatka | 81 | 3 | 53 |
+  | Japan Trench | 88 | 3 | 45 |
+  | Peru-Chile | 33 | 8 | 96 |
+  | Aleutians | 68 | 7 | 62 |
+  | Cascadia | 75 | 3 | 58 |
+
+  The short-period band is much the same. Which stations are dark depends on where the earthquake is, so the station
+  list hints at the source zone before any wave arrives. The first P wave from a simulated station reaches the agent
+  within 3 minutes of the origin in 100 % of Cascadia episodes, 98 % of Japan Trench, 76 % of Kuril-Kamchatka, 63 %
+  of Aleutians and 35 % of Peru-Chile episodes, and within 6 minutes in all of them. So the hint is worth at most 3
+  minutes, and it gives the zone only, not the size. Simulating the nearest and the farthest stations is later work.
+- **Some simulated ruptures last longer than real ones.** Rupture speeds are drawn from about 1.7 to 2.8 km/s (1.1 to
+  1.7 km/s where the fault is shallower than 15 km), with a mean of 2.26 km/s (Ye, Lay, Kanamori & Rivera 2016, JGR
+  Solid Earth 121, 826-844, doi:10.1002/2015JB012426). Against the centroid times that paper's scaling gives for each
+  earthquake's size: {{RUPTURE_DURATION_TAIL}}
+- **Official magnitudes do not react to slow ruptures.** The official magnitude updates depend on the true magnitude
+  and their own noise, not on how fast or how long the rupture is. On the real Earth, early magnitudes of slow, long
+  ruptures (the "tsunami earthquakes") can read well below the final one. That warning sign is missing here.
 - **Mwp may read high.** With PTWC's correction it reads 0.2 to 0.3 above the true magnitude on simulated point
   sources, where the correction (fitted to real earthquakes) does not apply as it should. {{MWP_CHECK}}
 
