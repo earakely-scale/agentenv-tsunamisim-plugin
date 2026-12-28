@@ -2996,6 +2996,65 @@ Also reported, not judged:
 means option A (model the rounding in the likelihood) or B (records not in whole counts), a choice for the
 maintainer. Either way the result is reported before anything is implemented in the package.
 
+### Whole counts: the result (2026-12-28): both groups pass, so the rounding is disclosed, not modelled
+
+All 60 runs finished without error on m3-2, from 01:52 to 08:03 UTC: 20 episodes × three likelihoods. The scripts are
+private scratch: `meas.py` (sha256 `7455a9eb…`), `ana.py` (`ddac6001…`) and `llr.py` (`a6da2098…`).
+
+Each group has 1,984,440 joined p values (46 zones × 3 thresholds × 1,438 minutes × 10 episodes) and 23,460
+seismic-only values (10 episodes × 17 minutes × 46 zones × 3 thresholds). Every value is finite in every run.
+
+**The deciding comparison:** the same integer records, under the rounding-aware likelihood against the current one.
+
+| Group | Joined p: p99 / max \|dp\| / signed mean | Seismic-only p: p99 / max \|dp\| / signed mean | Bar |
+|---|---|---|---|
+| random | 0 / 3.8e-4 / 7e-10 | 3.2e-6 / 2.6e-4 / −3e-8 | **pass** |
+| high | 0 / 6.4e-6 / 7e-11 | 4.0e-7 / 6.6e-6 / 5e-9 | **pass** |
+
+**The supporting comparison:** the records unrounded (redrawn, and checked to round to the files) against rounded,
+both under the current likelihood.
+
+| Group | Joined p: p99 / max \|dp\| / signed mean | Seismic-only p: p99 / max \|dp\| / signed mean | Bar |
+|---|---|---|---|
+| random | 0 / 1.5e-3 / −7e-10 | 9.9e-6 / 6.0e-4 / −2e-7 | pass |
+| high | 0 / 4.7e-5 / 5e-10 | 2.4e-6 / 4.6e-5 / 3e-8 | pass |
+
+**Reported, not judged:**
+- *Best actions.* No Bayes level changes in any comparison: 0 of 661,480 zone-minutes per group.
+- *Leading rows.* Neither variant ever prunes either of the current likelihood's two leading rows.
+- *The leading pair's log-likelihood ratio,* the seismic term alone, at G6's minutes. Its largest raw change is large:
+
+  | Comparison | Largest raw change | Where | Current LLR there |
+  |---|---|---|---|
+  | rounding-aware, random | 8.4e7 nats | PC 2, minute 5 | 7.5e8 |
+  | rounding-aware, high | 3.2e8 nats | KK 84, minute 3 | 6.8e10 |
+  | unrounded, random | 7.0e3 nats | KK 274, minute 4 | 2.4e9 |
+  | unrounded, high | 2.2e4 nats | KK 84, minute 3 | 6.8e10 |
+
+  At those minutes the evidence already separates the pair by 10⁸–10¹⁰ nats, so the change moves no weight. Where
+  the pair is within 50 nats of each other, the largest change is small:
+
+  | Comparison | Minutes within 50 nats | Largest change |
+  |---|---|---|
+  | rounding-aware, random | 15 | 0.012 nats |
+  | rounding-aware, high | 12 | 0.002 nats |
+  | unrounded, random | 15 | 0.029 nats |
+  | unrounded, high | 12 | 0.006 nats |
+
+  At decisive minutes the rounding-aware likelihood changes the pair's ratio by up to 88%, more than the largest
+  variance share (26%). The likely reason: the mismatches that separate the rows sit where the noise spectrum is
+  lowest, and there the white 1/12 floor dominates.
+
+**What this means.** The likelihood leaves out the whole-count rounding. That changes what the oracle concludes, and
+what it does, by far less than the bar, in random episodes and in those with the most rounding. Under the rule
+fixed above, the approximation is disclosed with the corrected numbers in the section before this one (and in
+`config.py` and `lik.py`), and nothing changes in the package.
+
+Caveats:
+- The check ran on oracle 0.9.2 (repo9). The rounding enters only the seismic likelihood, which 0.9.3 does not change.
+- The large changes in decisive likelihood ratios mean anyone who reads the seismic term's raw log-likelihoods,
+  rather than its weights, should not take them as exact to better than tens of percent.
+
 ### Items 18 and 19: the pruning and the screening on the joined oracle (fixed 2026-12-28, before any run)
 
 **Why.** Of the fixed limits in the seismic term and the joined oracle, two can change a label: the pruning
