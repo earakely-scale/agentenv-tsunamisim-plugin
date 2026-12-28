@@ -792,6 +792,23 @@ def test_window_leaves_room_for_the_timing_errors():
     assert start >= LK.W_BAND_ERROR.tau_max_s + LK.EVENT_ERROR_C5.max_shift_s() + 10
 
 
+def test_p_window_leaves_room_for_the_timing_errors():
+    """The same for the P band, whose store (outside the repository) windows each node from its own first P
+    (config.p_store). The stations the stores model are at least world.ZONE_DEG[0] from every unit source
+    (world.zone_stations), so no P reaches them sooner than the shortest straight line from any source depth to the
+    station, R sin(distance), at the fastest P speed in the Earth (under 14 km/s; PREM's largest is 13.72). That,
+    less the window's lead, must leave the P band's station and event shifts together (lik's runtime guard: 7.2 +
+    12 s), with the W test's 10 s to spare. The store itself starts at 5 degrees and its first P at 5 degrees is
+    later still."""
+    from tsunamisim_v3.seismic import config as C
+    from tsunamisim_v3.seismic import world as SW
+
+    need = LK.P_BAND_ERROR.tau_max_s + LK.EVENT_ERROR_C5.max_shift_s()
+    assert need == pytest.approx(19.2)
+    earliest_p = 6371.0 * math.sin(math.radians(SW.ZONE_DEG[0])) / 14.0
+    assert earliest_p - C.WINDOW_PRE_S >= need + 10
+
+
 def test_lowpass_responses_give_the_lowpassed_synthetic(stores):
     """C4: responses low-passed once give every row's synthetic low-passed (linear, time-invariant), zero before
     the first sample."""
@@ -1709,6 +1726,53 @@ def test_clipped_records_with_the_event_error_equal_dense_brute_force(stores):
     np.testing.assert_allclose(got_g[fin], want_g[fin], atol=2e-6, rtol=1e-10)
     fin = np.isfinite(want)
     np.testing.assert_allclose(got[fin], want[fin], atol=2e-6, rtol=1e-10)
+
+
+def test_clipped_term_stages_and_chunks(stores, monkeypatch):
+    """The clipped path, like the plain one (test_seismic_term_stages_and_chunks): a later stage (c0 > 0), a subset
+    of rows, one row, and small chunks (CHUNK_BYTES 3000, so every chunk is one row) give the same numbers, and the
+    same impossible rows, with and without the event error."""
+    import sys
+
+    st = tapered_stores(stores)
+    _, _, R, Rp = st
+    merr = {"lh": MIX, "pw": LK.ModelError(0.1, 1.0, 2)}
+    real_chunks = LK._row_chunks
+    n_chunks = []
+
+    def spy(*a, **k):                                   # the chunk counts of the clipped path's loop
+        out = real_chunks(*a, **k)
+        if sys._getframe(1).f_code.co_name == "_clip_bounds":
+            n_chunks.append(len(out))
+        return out
+
+    monkeypatch.setattr(LK, "_row_chunks", spy)
+    for ev, seed in ((None, 51), (EV_CLIP, 53)):
+        cat, timing, rows, channels, merr_, _, _ = make_episode_clip(st, merr, event=ev, seed=seed)
+        assert sum(sum(v) for v in clip_counts(channels).values()) > 0
+        times = clip_times(channels)
+        c0 = times.size // 2
+        allr = np.arange(len(rows))
+
+        def same(got, want):
+            np.testing.assert_array_equal(np.isneginf(got), np.isneginf(want))
+            fin = np.isfinite(want)
+            assert np.isfinite(got[fin]).all()
+            np.testing.assert_allclose(got[fin], want[fin], rtol=1e-12, atol=1e-9)
+
+        monkeypatch.setattr(LK, "CHUNK_BYTES", 64 << 20)
+        n_chunks.clear()
+        term = LK.SeismicTerm(cat, timing, {"lh": R, "pw": Rp}, channels, merr_, event=ev)
+        full = term.loglik(allr, times)
+        assert np.isneginf(full).any() and np.isfinite(full[2]).all()
+        same(term.loglik(allr, times, c0=c0), full[:, c0:])
+        same(term.loglik(np.array([4, 1]), times), full[[4, 1]])
+        same(term.loglik(np.array([2]), times), full[[2]])
+        assert n_chunks and max(n_chunks) == 1
+        n_chunks.clear()
+        monkeypatch.setattr(LK, "CHUNK_BYTES", 3000)
+        same(term.loglik(allr, times), full)
+        assert max(n_chunks) == len(rows)
 
 
 def test_the_truth_is_always_inside_the_clip_interval(stores):
