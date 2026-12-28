@@ -17,10 +17,11 @@ PROMPT_VERSION = "p5"
 # and no turn cap, per-turn cap or tool budget stated. The agent sees it through tsunamisim_v2.present (11 tools,
 # shifted dates, console messages). p5-v2t1 (decision 6, 2026-12-18 to 2026-12-21) told the agent the event was
 # simulated.
-# V3 episodes with the seismic desk (world "v3s1", tsunamisim_v3.present): p6-v2t1 plus one paragraph on the desk's
-# stations, bands and tools (p7-v3s1).
+# V3 episodes with the seismic desk (world "v3s1", tsunamisim_v3.present). p7-v3s1: p6-v2t1 plus one paragraph on the
+# desk's stations, bands and tools. p8-v3s1 (maintainer decision 2026-12-28, after two audit episodes): the same rules,
+# numbers and data; the costs are written as the desk's warning policy and the working times once, as a desk guide.
 WORLDS = ("v1", "v2t1", "v3s1")
-PROMPT_VERSIONS = {"v1": PROMPT_VERSION, "v2t1": "p6-v2t1", "v3s1": "p7-v3s1"}
+PROMPT_VERSIONS = {"v1": PROMPT_VERSION, "v2t1": "p6-v2t1", "v3s1": "p8-v3s1"}
 
 _WORLD_TEXT = {
     "v1": {
@@ -342,13 +343,97 @@ DESK_COSTS_S = {"list_seismic_stations": 0, "get_seismogram": 30, "predicted_arr
 _FORECAST_BULLET = "- forecast: a fast engine"
 
 
+def _policy_v3s1(zones: list[dict]) -> str:
+    """p8-v3s1's WARNING POLICY: p6-v2t1's DECISION COSTS (every rule and number) in a watch desk's words."""
+    def pct(lead_min):
+        return f"{5 * round(float(F(lead_min)) * 20):.0f}%"
+
+    t1, t2, t3 = (f"{x:g} m" for x in THETA)
+    sc = cost_scale(zones)
+    m1, m2, m3 = (_sig(x) for x in sc["M"])
+    a1, a2, a3 = (_sig(x) for x in sc["A"])
+    h1, h2, h3 = ("-" if x is None else _sig(x) for x in sc["hours"])
+    n0 = sc["n_zero"]
+    zero = ((" One zone has" if n0 == 1 else f" {n0} zones have") + " nobody exposed (all figures 0): any level there "
+            "is harmless either way." if n0 else "")
+    return f"""WARNING POLICY
+Two kinds of harm are weighed: people caught by a wave they were not warned of in time, and the injuries, lost time and \
+disruption of clearing a coast that did not need it. A zone's threat is the tsunami wave at its tide gauge, taken \
+separately at three thresholds: {t1} (advisory), {t2} (warning) and {t3} (major warning). The {t1} threshold is \
+measured on half the largest trough-to-crest swing; the {t2} and {t3} thresholds on the highest crest above the \
+predicted tide. A level of k covers every threshold up to k. Both harms are estimated in deaths-equivalent (de): one \
+statistical death, with injuries, lost time and disruption converted to it at one value of a statistical life. \
+list_zones gives each zone's estimates, two per threshold: M_de, the harm if the threshold is reached and the zone is \
+never warned, and A_de_per_hour, the harm of each hour at that level or above when it is not needed, on top of the \
+level below. They follow the people exposed: beach and harbour users for the advisory, people in the evacuation zones \
+for the warnings. For each zone and threshold:
+- Warning too late or too low (the zone reaches the threshold and your level is below it): up to M_de in total. \
+{BETA:.0%} of it falls on people not warned before the first wave arrives - a level in place 60 min before arrival \
+avoids all of that part, 30 min about {pct(30)}, 15 min about {pct(15)}, at arrival nothing. The other {1 - BETA:.0%} \
+is spread evenly over the minutes from the first wave until an hour after the last wave above the threshold, for each \
+of those minutes your level is below it. A zone never warned suffers exactly M_de.
+- Level not needed: every hour a zone holds a level whose threshold it never reaches, or still holds it after that \
+threat has passed (an hour after the last wave above the threshold), adds that threshold's A_de_per_hour: level 1 adds \
+the advisory's, level 2 also the warning's, level 3 also the major warning's.
+- Raising a level early does no extra harm while the threat is still to come, if the zone does reach the threshold; \
+but a level raised more than an hour before arrival protects no more people than one raised an hour ahead, and if the \
+threat does not come, every hour of it was not needed.
+Rule of thumb: if a zone reaches threshold k with probability p, holding level k for H hours is right when \
+p x M_de > (1 - p) x A_de_per_hour x H, that is when p > A x H / (A x H + M). Typical values (medians over the zones): \
+M_de {m1}, {m2} and {m3}; A_de_per_hour {a1}, {a2} and {a3} (advisory, warning, major warning). In a typical zone a \
+missed threat does as much harm as about {h1} unneeded advisory hours, {h2} unneeded warning hours or {h3} unneeded \
+major-warning hours. Zones differ by orders of magnitude, so look at each zone's figures.{zero}
+
+"""
+
+
+def _desk_v3s1(s: dict, costs: dict, context_note: bool) -> str:
+    """p8-v3s1's WORKING THE DESK: p6-v2t1's TIME AND PAGES (every rule and number) in a watch desk's words. It is the
+    only place that gives the V2 tools' times: v3-present-3's tool descriptions leave them out."""
+    note = ("Before you stand by, write one or two plain sentences with your assessment and plan: older pages stay in "
+            "your shift log only as their page message, the products you issued and that note (long outputs from "
+            "earlier pages are cleared from the console; request them again)." if context_note else
+            "Before you stand by, write one or two plain sentences with your assessment and plan.")
+    if any(costs[n] for n in ("list_zones", "list_gauges", "list_darts", "set_reminder")):
+        raise ValueError("p8-v3s1 says the lists and set_reminder take no time")
+    return f"""WORKING THE DESK
+The seismic alarm pages you first, a few minutes after the earthquake. The console pages you again when something new \
+arrives: a new earthquake solution, a DART buoy entering event mode, or a tide gauge whose residual first reaches 0.1 m \
+after its ETA - 30 min; at your reminder (set_reminder, {s['reminder_min']}-{s['reminder_max']} min); or otherwise \
+{s['heartbeat_s'] // 60} min after the previous page. Pages closer than {s['merge_s'] // 60} min apart are merged. Each \
+page lists what came in since the last one and the levels in effect.
+The clock runs while you work. Pulling up and reading one record (get_situation, get_earthquake, get_gauge, get_dart) \
+takes {takes(costs['get_gauge'])}, so ten gauges take {costs['get_gauge'] * 10 / 60:g} minutes: choose what to read. A \
+forecast run takes {takes(costs['forecast'])}. Writing and sending a product takes {takes(costs['issue_product'])}, and \
+its levels take effect when it goes out. The lists (list_zones, list_gauges, list_darts) are always up on the console \
+and take no time, and neither does set_reminder or standing by. Data arrive on the networks' schedules, so asking for a record again does not make \
+new samples or solutions arrive sooner. When you have done what you can for now, stand by (stand_by): you are paged as \
+soon as anything new is released, or at your reminder. A reply with no request also stands by. {note}
+
+"""
+
+
+def _swap_section(text: str, head: str, next_head: str, new: str) -> str:
+    if text.count(f"\n{head}\n") != 1 or text.count(f"\n{next_head}\n") != 1:
+        raise ValueError(f"p6-v2t1 changed: no single {head!r} section before {next_head!r}")
+    a, b = text.index(f"\n{head}\n") + 1, text.index(f"\n{next_head}\n") + 1
+    if b <= a:
+        raise ValueError(f"p6-v2t1 changed: {next_head!r} comes before {head!r}")
+    return text[:a] + new + text[b:]
+
+
 def system_prompt_v3s1(zones: list[dict], settings: dict | None = None, context_note: bool = False,
                        desk_costs: dict | None = None) -> str:
-    """p7-v3s1, the prompt of a V3 episode with the seismic desk: p6-v2t1 (``system_prompt_v2t1``) with one more
-    paragraph under THE DATA, before the forecast's, on the desk's stations, bands and tools (tsunamisim_v3.present).
+    """p8-v3s1, the prompt of a V3 episode with the seismic desk: p6-v2t1 (``system_prompt_v2t1``) with DECISION COSTS
+    and TIME AND PAGES reworded (``_policy_v3s1``, ``_desk_v3s1``: same rules and numbers) and one more paragraph under
+    THE DATA, before the forecast's, on the desk's stations, bands and tools (tsunamisim_v3.present).
     ``desk_costs``: the desk's request times (tsunamisim_v3.seismic.desk.COSTS_S, which this copy must equal)."""
     c = {**DESK_COSTS_S, **(desk_costs or {})}
     base = system_prompt_v2t1(zones, settings, context_note=context_note)
+    s = {**DEFAULTS, **(settings or {})}
+    costs = {**COSTS_S, **(s.get("costs_s") or {})}
+    base = _swap_section(base, "DECISION COSTS", "TIME AND PAGES", _policy_v3s1(zones))
+    base = _swap_section(base, "TIME AND PAGES", "THE DATA", _desk_v3s1(s, costs, context_note))
     if base.count(_FORECAST_BULLET) != 1:
         raise ValueError("p6-v2t1 changed: the seismic desk's paragraph has no place")
     desk = (

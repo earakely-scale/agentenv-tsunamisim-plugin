@@ -120,7 +120,7 @@ def test_v2_prompt_is_p6_and_keeps_v1_numbers():
                                                                                  v2.index("\n\nTIME AND PAGES")]
     assert v1[v1.index("ZONES\n"):] == v2[v2.index("ZONES\n"):]
     assert world_of("v2-m2t1-0123456789ab") == "v2t1" and world_of("2021-07-29-chignik") == "v1"
-    assert PROMPT_VERSIONS == {"v1": "p5", "v2t1": "p6-v2t1", "v3s1": "p7-v3s1"}       # v3s1: tests/test_v3_seis_desk.py
+    assert PROMPT_VERSIONS == {"v1": "p5", "v2t1": "p6-v2t1", "v3s1": "p8-v3s1"}       # v3s1: tests/test_v3_seis_desk.py
     with pytest.raises(ValueError):
         system_prompt(zones, world="v3")
 

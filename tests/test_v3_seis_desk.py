@@ -1,4 +1,4 @@
-"""The seismic desk in the session (src/tsunamisim_v3/seismic/desk.py, src/tsunamisim_v3/present.py, prompt p7-v3s1).
+"""The seismic desk in the session (src/tsunamisim_v3/seismic/desk.py, src/tsunamisim_v3/present.py, prompt p8-v3s1).
 
 On the SYNTHETIC V1 fixture event with a made-up seismic folder (three stations: two with both bands, one with no
 data; noise counts and a P-band pulse):
@@ -296,13 +296,51 @@ def test_what_the_agent_reads_names_nothing_of_how_it_was_made(world):
     assert not bad, bad
 
 
-def test_prompt_v3s1_is_p6_plus_the_desk_paragraph():
+def _section(text: str, head: str, next_head: str) -> str:
+    return text[text.index(f"\n{head}\n"):text.index(f"\n{next_head}\n")]
+
+
+def _numbers(text: str) -> list[str]:
+    return sorted(re.findall(r"[0-9]+(?:\.[0-9]+)?", text))
+
+
+@pytest.mark.parametrize("note", [False, True])
+def test_prompt_v3s1_is_p6_reworded_plus_the_desk_paragraph(note):
     s = session()
-    v2, v3 = system_prompt(s.zones, world="v2t1"), system_prompt(s.zones, world="v3s1")
+    v2 = system_prompt(s.zones, context_note=note, world="v2t1")
+    v3 = system_prompt(s.zones, context_note=note, world="v3s1")
     para = v3[v3.index("- The seismic desk"):v3.index("- forecast: a fast engine")]
-    assert v3.replace(para, "") == v2
-    assert PROMPT_VERSIONS["v3s1"] == "p7-v3s1" and PROMPT_VERSIONS["v2t1"] == "p6-v2t1"
+    pairs = (("DECISION COSTS", "TIME AND PAGES", "WARNING POLICY", "WORKING THE DESK"),
+             ("TIME AND PAGES", "THE DATA", "WORKING THE DESK", "THE DATA"))
+    back = v3.replace(para, "")
+    for h2, n2, h3, n3 in pairs:                    # the same numbers, in other words
+        old, new = _section(v2, h2, n2), _section(v3, h3, n3)
+        assert old != new
+        assert set(_numbers(old)) == set(_numbers(new))
+        for name in re.findall(r"[a-z]+_[a-z_]+|M_de|A_de_per_hour", old):
+            assert name in new
+        back = back.replace(new, old)
+    assert back == v2                               # and nothing else differs
+    assert ("shift log" in v3) == note
+    low = v3.lower()
+    assert not [w for w in ("cost model", "decision cost", "scored", "score", "turn cap", "budget") if w in low]
+    assert PROMPT_VERSIONS["v3s1"] == "p8-v3s1" and PROMPT_VERSIONS["v2t1"] == "p6-v2t1"
     assert DESK_COSTS_S == DK.COSTS_S
+
+
+def test_the_prompt_gives_every_time_the_tool_descriptions_leave_out():
+    s = session()
+    v3 = system_prompt(s.zones, world="v3s1")
+    specs = {t["function"]["name"]: t["function"]["description"] for t in P3.tool_specs()}
+    assert list(specs) == list(P3.TOOL_ORDER)
+    assert not [n for n, d in specs.items() if d.startswith("Takes ") or not d.strip()]
+    timed = {t["function"]["name"] for t in (*P2.tool_specs(), *DK.tool_specs())
+             if t["function"]["description"].startswith("Takes ")}
+    assert timed == set(specs) - {"wphase"}
+    for n in timed - {"issue_product", "forecast"}:
+        assert n in v3
+    assert "A forecast run takes about 2 min." in v3 and "sending a product takes about 1 min" in v3
+    assert "decision cost" not in specs["list_zones"] and "M_de" in specs["list_zones"]
 
 
 def test_call_tool_and_charge_unchanged_for_v1_tools():

@@ -2,8 +2,10 @@
 every rule unchanged) plus the desk's six tools (tsunamisim_v3.seismic.desk).
 
 - **Tools.** V2's 11 and, before stand_by, list_seismic_stations, get_seismogram, predicted_arrivals, pick_p, mwp and
-  wphase. The four analysis tools are described by ``seismic.tools.TOOL_DESCRIPTIONS`` (after the time a request
-  takes; wphase's time is its run's own, which its text says).
+  wphase. The four analysis tools are described by ``seismic.tools.TOOL_DESCRIPTIONS``. The descriptions leave out
+  "Takes about 30 s." and the like, which V2's and the desk's own specs start with: the prompt gives every time once
+  (wphase's is its run's own, which its text says). The list_zones text speaks of the zone's estimates of harm, as the
+  prompt's warning policy does.
 - **Runs through V1's session.** A desk call goes through ``call_tool`` like every other request (the same budget,
   the same call record, the same errors), at the session's current time; it charges the desk's time for it
   (``desk.COSTS_S``, and for wphase ``tools.wphase.processing_time_s`` under the session's private key).
@@ -11,7 +13,7 @@ every rule unchanged) plus the desk's six tools (tsunamisim_v3.seismic.desk).
   alarm's offset after the internal origin, traces cropped to whole 10 minutes of it), so the seismograms, the
   alarm's origin, the solutions and the ETAs agree. Dates are moved like every other date the agent sees, and a time
   the agent gives (a search window, a pick, an origin time) has its date moved back before the desk reads it.
-- **The displayed clock** (v3-present-2) is V2's plus ``origin_offset_s``: the internal time plus the offset plus
+- **The displayed clock** (since v3-present-2) is V2's plus ``origin_offset_s``: the internal time plus the offset plus
   the page delay and step jitter. A seismic sample released at internal time r is shown at r + offset or earlier, so
   no shown sample time and no shown release comes after the shown now, and the desk reads exactly what the session
   has released (the oracle's information). Tsunami data keep their internal times (whole minutes): they look
@@ -32,18 +34,40 @@ from tsunamisim_v2 import present as V2
 
 from .seismic import desk as DK
 
-PRESENT_VERSION = "v3-present-2"     # 2: the shown seismic clock (origin offset); 1: first
+# 3: the tool descriptions leave out the working times (prompt p8-v3s1 gives them all); 2: the shown seismic clock
+# (origin offset); 1: first
+PRESENT_VERSION = "v3-present-3"
 WORLD = "v3s1"
 TOOL_ORDER = (*V2.TOOL_ORDER[:-1], *DK.TOOLS, V2.STAND_BY)
 NAMES = {n: V2.ALIASES.get(n, n) for n in TOOL_ORDER}
+_TAKES = re.compile(r"^Takes (?:no time|about [0-9.]+ (?:s|min))\. ")
+_ZONES_TEXT = (("the zone's decision costs:", "the zone's estimates of harm:"),
+               ("(deaths-equivalent of a full miss of the 0.3 m, 1 m and 3 m thresholds)",
+                "(deaths-equivalent if the 0.3 m, 1 m or 3 m threshold is reached and the zone is never warned)"),
+               ("(deaths-equivalent per needless hour at level >= 1, 2, 3, each over the level below)",
+                "(deaths-equivalent per unneeded hour at level >= 1, 2, 3, each over the level below)"))
 _ISO_TIME = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T")
 
 
 def tool_specs(costs: dict | None = None, desk_costs: dict | None = None) -> list[dict]:
-    """V2's tools and the desk's, in TOOL_ORDER."""
+    """V2's tools and the desk's, in TOOL_ORDER, without the leading "Takes ..." sentence (the prompt has the times)."""
     v2 = {t["function"]["name"]: t for t in V2.tool_specs(costs)}
     dk = {t["function"]["name"]: t for t in DK.tool_specs(desk_costs)}
-    return [v2[n] if n in v2 else dk[n] for n in TOOL_ORDER]
+    out = [v2[n] if n in v2 else dk[n] for n in TOOL_ORDER]
+    for t in out:
+        f = t["function"]
+        f["description"] = _TAKES.sub("", f["description"])
+        if f["name"] == "list_zones":
+            f["description"] = _reword_zones(f["description"])
+    return out
+
+
+def _reword_zones(text: str) -> str:
+    for old, new in _ZONES_TEXT:
+        if text.count(old) != 1:
+            raise ValueError(f"the V2 list_zones description changed: {old!r}")
+        text = text.replace(old, new)
+    return text
 
 
 class Presenter(V2.Presenter):
