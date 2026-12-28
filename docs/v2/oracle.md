@@ -5640,6 +5640,132 @@ was still running.
 - Nothing is relabelled before the coordinator has the pilot's result.
 - The 0.9 failure and the first gate's results stay on record.
 
+### The site term's truncated prior (v2-season-12, v2-oracle-0.9.3; decided 2026-12-28)
+
+**What changed.** The site term is now drawn from N(0, sigma_eps^2) cut at ±8 sigma_eps, by the generator
+(`prior.draw_site_eps`; a draw beyond the cut is drawn again), and the oracle integrates over the same law. The
+oracle's normaliser carries the truncated mass, log(1 − 2 Φ(−8)) = −1.2e-15. This applies everywhere eps is drawn or
+integrated: the episode draws, the catalogue rows, the zone prior's streams, the conditional draws, the refiner's
+proposals, the zone engine's top-ups, and the eps integral of `integrated.py`.
+
+**Why.**
+- **The 0.9.2 pilot's four failed runs.** Every over-cap call had its integrand's maximum at the +30 prior-sd cap,
+  still rising there.
+- **Without a cap, the modes sat at 33–35 prior sd.** There the gain over the cap was 72–458 nats. The rows were
+  1,047–26,402 nats behind the best even with the gain, and none was the true row.
+- **No cap can be certified under an untruncated prior.** At a gauge that records a metre-scale wave, any row with
+  a nonzero envelope can have a far mode where the discrepancy explains the wave. A proven bound of that mass needs
+  a scan out to about ±35–45 prior sd at every such gauge and row. The 0.9.2 cap's reason ("the prior is below
+  e^-450 there") fails there, because the likelihood gains more than the prior loses.
+- **With one law for both, the integral has a finite support.** The oracle stays exact for the world that draws
+  the episodes, and no mass beyond 8 sd exists to be missed.
+
+**Effect on the seasons: none.**
+- **Checked on the boxes, 2026-12-28.** No site-term draw passed 8 sd, in any of these:
+  - the five final seasons and the five scratch seasons (all 2,000 episodes of each);
+  - their five catalogues' row draws;
+  - the five zone priors' streams.
+- **So the truncated law draws exactly the same numbers.**
+- **Three scratch episodes were rebuilt under `v2-season-12`.**
+  - 235 of 242 files are byte-identical.
+  - 4 differ only in the generator label (season.json and three manifest rows).
+  - 3 differ only in wall-clock timing fields.
+- **The seasons stand as built.** They are not rebuilt.
+
+### v2-oracle-0.9.3, and its comparison with 0.9.2 (pre-registered 2026-12-28, before any 0.9.3 run on a box)
+
+**The oracle (commit bd65660b).**
+- **The support.** Each wanted row's eps integral runs over the support ±8 prior sd, with the truncated normaliser.
+  Every interval is cut to the support.
+- **The domain.** The row's interpolant interval, or its direct points, is integrated as in 0.9.2: nested levels,
+  the resolution rule, and the peak bound.
+- **The rest of the support is scanned.**
+  - From each end of the domain, points are spaced geometrically outward. They start at the row's smallest
+    posterior sd over the stage and double, up to `SCAN_MAX_STEP` = 0.5 prior sd. The support's end is always a
+    point.
+  - Each point is filtered from the origin with its own shifts.
+- **A region that could matter joins the domain.** This is a segment, a local maximum, or a value still rising at
+  the support's end that could carry more than 0.1 × `EPS_TOL` of the row's integral, shared over the scanned
+  segments. The hull is then integrated by local refinement, and the rest is scanned again.
+- **No silent fallback.** A row still flagged after 4 joins raises.
+- **Where 0.9.2 raised at `DIRECT_MAX_POINTS`,** local refinement continues from its last points. It splits only the
+  intervals that carry the error, and it still raises when it does not converge.
+
+**What is proven and what is tested.** The scan is a tested rule, not a bound: a mode narrower than the scan's
+spacing, far from the domain, can fall between its points. Two bounds are proven for Gaussian innovations; the
+final seasons use the Gaussian law, so no mixture.
+- **The variance floor** (`discrepancy.station_loglik`, `vbound`). It bounds every (row, shift) pair's cumulative
+  log-likelihood for all eps ≥ a.
+- **The piece bound** (`whiten`). It is the variance floor at a piece's low end, less half the smallest whitened
+  misfit over the piece's scale factors.
+- **Checked against the exact log L,** unpruned and pruned, at 41 points of each piece: no violation (worst
+  value − bound 1e-13).
+- **On 0.05–0.1 sd pieces next to a peak,** the bound is 0.05–10 nats above the largest value. On wide pieces it is
+  15–360 nats above, and the slack grows with the signal's length times the piece's width.
+- **Labels are described as "tested, with a proven bound checked on N runs",** never as "proven".
+
+**The comparison (box side `cmp093.py`, helper r27).**
+- **Episodes: 31 of the 0.9.2 pilot's normal runs.**
+  - Per scratch season, the two finished runs with the largest direct-quadrature work in the pilot. That is a proxy
+    for big-wave gauges.
+  - Per scratch season, two finished runs drawn at random (`default_rng(930 + k)`, k the season's position in jt,
+    kk, pc, al, ca).
+  - The pilot's four failed runs.
+  - The wrong-row episodes A–G.
+- **The build.** Each is rebuilt on the box by `v2-season-11` (commit 79c196f6's tarball, checked by hash), as the
+  pilot built it.
+- **The checkouts.** The 0.9.3 checkout lays commit bd65660b's integrated, discrepancy, prior and zoneint over it.
+  The 0.9.2 checkout lays 49d71fe4's two files.
+- **Modes:**
+  - `label` (0.9.3), on all 31;
+  - `label92`: 0.9.2 on the same box, at the same time, for each run the pilot finished. These are same-box time
+    pairs, and a check that 0.9.2 gives the pilot's labels again;
+  - `p150` and `wide`: `PRUNE_NATS` 150, and the screening 100 nats wider, on the two big-wave runs per season;
+  - `audit`, on all 31.
+- **Boxes.** Two m7a.16xlarge one-time spot boxes, at most $1.60 an hour, with a 6-hour life. One takes jt, kk and
+  ca; the other takes pc and al.
+
+**The audit rule, fixed here.**
+- **Which rows.** At each stage, a row matters if it holds at least 1e-3 of the posterior at some minute of the
+  stage, or if it is the true row. Each gauge where the oracle refined such a row is an item.
+- **Order and budget.** Items are taken in this order: the true row, then by weight, then by the station's largest
+  |data|. Each episode has 40 minutes of audit; the items left over are counted "not audited".
+- **The pieces.** The support outside each item's final domain is cut into pieces: per side, first the whole side,
+  then halves of every piece not certified. This stops at 10 halvings or 512 pieces per item.
+- **When a piece is certified.** Its bound must stay at least log(0.1 `EPS_TOL` / 2) − d log 2 below the row's
+  integral at every minute of the stage, where d is the piece's depth. So all the certified pieces together carry at
+  most 0.1 `EPS_TOL`.
+- **Pieces left uncertified** are integrated densely and unpruned on their own points. That integral is the mass
+  the domain left out.
+- **Reported:**
+  - items certified, uncertified, with the noise mixture, and not audited;
+  - pieces certified and not certified;
+  - the mass left out.
+- **The stop.** If any mass left out is above `EPS_TOL` (nats of the row's integral), that is a stop. It is
+  reported, not tuned around.
+- **Not passes.** Uncertified pieces are counted as uncertified, not as passes.
+- **The dense check.** Per stage, up to four items are checked: the two heaviest and two at random. At the last
+  minute and two others, the term is compared with the dense unpruned integral over the whole support. That
+  integral uses 2,049 uniform points, with windows refined as in the dense test above. The limit is the dense test's
+  own: no more than `EPS_TOL` off.
+
+**Expected, written before the run.**
+1. **The four failed runs finish.** Their labels are reported separately.
+2. **Every other label matches 0.9.2's within 2 p_se** at every zone, outcome and gate minute, except where a region
+   joined or an interval was cut to the support. Each such case is listed with its station, stage and change. A
+   difference larger than that elsewhere is traced, as the 0.0053 was in the loose-tier result.
+3. **`label92` reproduces the pilot's labels byte for byte.**
+4. **The audit leaves out no mass above 0.1 `EPS_TOL`** in any item. `SCAN_MAX_STEP` = 0.5 prior sd stands only on
+   that. Otherwise the audit's result goes to the coordinator before anything else.
+5. **The dense check:** every term within `EPS_TOL`.
+6. **The time ratio of 0.9.3 against 0.9.2** comes from the same-box pairs, with the pilot pairs as a second
+   estimate. It goes with the projection of the whole job, counting what has been spent, against the $550 stop.
+
+**Rules.**
+- No new pilot and no relabelling without the coordinator's go.
+- No box is left running.
+- The 0.9.2 pilot's failures stay on record.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
