@@ -596,6 +596,37 @@ and the same 2′ propagation level:
 - a shortfall from Satake's slip model alone would not carry over, since the bank uses catalogue sources;
 - a local cause would concern the town nest and the survey comparison, not the bank's gauges.
 
+**Tier 1 check: the reading rule (written and committed before any Tier 1 result was compared).** The DART result
+put the shortfall offshore, already at the near-source DARTs (below). The check separates Tier 2's runner from the
+source physics.
+- **Runs.** V2's linear Tier-1 solver (`scripts/v2_m1a.py run`) on the same Satake source:
+  - vertical-only (`tohoku2011-satake2013-vertical-only`), as Tier 2 ran it;
+  - with the horizontal term (`tohoku2011-satake2013`), as the authors' own forward model.
+- **Grids.** The 4′ grid (`pacific_4m.npz`): the Tier-1 stores' grid and the bathymetry Tier 2 refines (its base
+  topography is that grid). The 2′ grid (`pacific_2m_r3.npz`) is also run, as a numerics sensitivity.
+- **Measures.** The same DART receivers and the same first-crest metric as above, at the same 15-s sampling.
+- **Direct ratio.** R = Tier 2 first crest / Tier 1 first crest at each DART, vertical-only against vertical-only,
+  so observation noise drops out. Read by group median:
+  - near source (4 DARTs);
+  - path to Hawaii (51407 alone, so single-station evidence).
+- **Thresholds.** They come from the existing Tier 2 / Tier 1 comparison on catalogue sources (`docs/v2/tier2.md`,
+  "2′ against 4′"): the first-wave medians at the DARTs were 0.90–1.02 over the six Kuril–Kamchatka pilot episodes.
+  The outer band is V2's DART band, 0.8–1.25.
+  - **No amplitude loss:** median R ≥ 0.90.
+  - **Possible loss:** 0.80 ≤ R < 0.90.
+  - **Amplitude loss:** R < 0.80.
+  - **Tier 2 higher:** R > 1.25.
+- **At 51407, as well:**
+  - a Tier 2 / Tier 1 first-wave period ratio above 1.2 is read as damping of the shorter components;
+  - a correlation of the two first-wave shapes below 0.9 (model arrival −10 to +60 min) is read as distortion.
+- **Inputs matched and compared.** Fault patches, slip, rigidity, the initial uplift's peak and volume, smoothing,
+  start time and output sampling. Every remaining difference is listed with the result.
+- **What the source explains.** Tier 1 with the horizontal term over Tier 1 vertical-only, per DART, gives how much
+  of the shortfall against the records this one source explains.
+- **If Tier 2 loses amplitude** (R < 0.90 in either group), the bank runs already on disk are compared with their
+  Tier-1 twins by magnitude and distance, with no new runs. The bank's own rule is "no Tier 2 against Tier 1 before
+  the bank stops", so that comparison waits for the coordinator to confirm it overrides the rule.
+
 **Rule for proposals.** No physics change is chosen because it brings K into the band. Any proposal needs evidence
 other than these 7 points, its cost, and a statement of whether the Tier 2 bank would have to change too.
 
