@@ -1,8 +1,9 @@
 # Regional correlated errors in the seismic world (C8): design
 
-Status: design only, written 2026-12-28. Nothing is built, and no box was used. Every number below comes from laptop
-runs on the calibration data already measured (`docs/v3/seismic_likelihood.md`, "Model-error calibration on real
-earthquakes"). The coordinator reads this before any build or box compute.
+Status: design only, written 2026-12-28. Nothing is built. The numbers up to the toy come from laptop runs on the
+calibration data already measured (`docs/v3/seismic_likelihood.md`, "Model-error calibration on real earthquakes").
+The exact-row measurement ("Expected effect on desk decisiveness") ran the same day on m3-2, with no change to the
+generator or the oracle; it found no material difference between world 6 and law B.
 
 ## What changes and why
 
@@ -71,6 +72,12 @@ sets with the event mean removed, and the result compared with the table above.
 - **What the data support:** a large share (at least 0.6) of the station variance is common over 10–30°. They do not
   fix the share much closer than that, nor the split between levels. Fixed cells also cannot represent a smooth
   decay: two stations 1° apart across a cell edge are uncorrelated.
+
+**The data limit (accepted for the measurement).** The 22 calibration events pin the regional share only loosely:
+at least 0.6, with fits running to the 0.9 edge of the grid. The finite-fault residuals are also an upper bound on the
+Earth's part, since some of the shared error is source-model error. Results below are therefore given at both ends,
+ρ 0.6 and 0.9, and at cell heights 15°, 20° and 30°, so the range is visible. More events, not a finer fit, would
+narrow it.
 
 ## Candidate laws
 
@@ -192,20 +199,58 @@ relative timing, because their shared error cancels in the differences. Contrast
 - The toy leaves out the W band, amplitudes, waveform shape and the lattice laws. It shows direction and size, not
   the oracle's numbers.
 
-**A cheap exact-row measurement before building (about 1–2 box-hours, half a day).** Take 20 Kuril–Kamchatka pilot
-episodes at minutes 2–6 and the rows that survive pruning there (from world 6's oracle outputs). From the store's
-synthetics, compute each row's per-station (log A, τ) difference from the truth row, through the calibration's own
-estimator (cross-correlation shift and least-squares amplitude). Then compare the expected log-likelihood ratios and
-the implied probability of the truth under world 6's covariance against B's at the fitted (h, ρ). This needs no
-change to the generator or the oracle. It uses the real rows and both bands, and tells which way, and how far, the
-oracle's settling minute would move.
+**The exact-row measurement (run 2026-12-28, pre-registered).** The toy only covers nearby epicentres and P
+timing. The measurement uses the oracle's real competitors instead.
+
+- **Episodes and rows:** the first 20 Kuril–Kamchatka world-6 pilot episodes with seismic data and a G6 output. At
+  each of minutes 2, 3, 4, 5, 6, 10, 15 and 30, the 30 alive rows with the highest exact seismic term L_m (world 6's
+  oracle output, pruning 50 nats), the truth left out.
+- **Estimator:** each row's synthetics from the store, on every modelled channel of both bands with released data
+  (gaps and clipped samples masked). Per channel, the whitened least-squares time shift and amplitude of the row's
+  record against the truth row's, as in the calibration. Then the Gaussian expected log-likelihood ratio
+  E = ½ Σ residual²/σ² + ½ dᵀ(Σ_law + Σ_meas)⁻¹ d, where d holds the per-channel (log A, τ) differences and Σ_law is
+  world 6's covariance (station terms plus the event term) or law B's at (h, ρ).
+- **Read-out:** P(truth) = 1/(1 + Σ e^−E); the settling minute is the first with P ≥ 0.99. **Material** if, for any
+  (h, ρ), (i) the settling minute differs from world 6's in at least 5 of 20 episodes, or (ii) the median ratio
+  B / world 6 of the nearest competitor's E is ≥ 2 or ≤ 0.5 at any minute.
+
+Results:
+
+| law | episodes whose settling minute moves | median E ratio, nearest competitor (minutes 2 / 3 / 4) | material |
+|---|---|---|---|
+| B, 15°, ρ 0.6 | 0 of 20 | 1.000 / 1.000 / 1.000 | no |
+| B, 15°, ρ 0.9 | 0 of 20 | 1.000 / 1.000 / 1.000 | no |
+| B, 20°, ρ 0.6 | 0 of 20 | 1.000 / 1.000 / 1.000 | no |
+| B, 20°, ρ 0.9 | 0 of 20 | 1.000 / 1.000 / 1.000 | no |
+| B, 30°, ρ 0.6 | 0 of 20 | 1.000 / 1.000 / 1.000 | no |
+| B, 30°, ρ 0.9 | 0 of 20 | 1.000 / 1.000 / 1.000 | no |
+
+- **Settling minutes, world 6 and every B cell alike:** minute 2 in 1 episode, 3 in 13, and 4 in 6. From minute 5 on,
+  no competitor is left alive in any of the 20 episodes, so nothing can move there. The ratio at minutes 2–4 is over
+  the episodes with a competitor that has any evidence against it (1, 13 and 6 episodes).
+- **Why nothing moves:** the evidence against the nearest competitor is almost all waveform shape, the residual
+  left after the best shift and amplitude per channel. That part does not depend on the error law. The (log A, τ)
+  part, the only part B changes, is at most 1.3 % of the nearest competitor's E at minutes 2–4 (median 0). The
+  surviving rows are other ruptures in the catalogue, with a different extent and slip, so their waveforms differ in
+  shape and not only in amplitude and timing at each station.
+- **The approximation:** pooled over episodes, E ranks the competitors like the exact oracle term from minute 3
+  (Spearman 0.30 at minute 2, before most signals arrive; 0.86 at minute 3; 0.99 at minute 4). Within one episode
+  the agreement is weaker (median 0.24 at minute 3, 0.52 at minute 4), and E overstates the size of the evidence:
+  about 10 times the exact log-likelihood ratio on one strong episode. The conclusion rests on the share of the
+  evidence B can touch, not on its size or ranking.
+- **What this does not cover:** rows already pruned at 50 nats are left out, the episodes are from one zone, and the
+  error laws enter only through their Gaussian covariance. None of these could turn a 1.3 % share into a moved
+  settling minute.
+- **So B, at any (h, ρ) in the supported range, would not change how fast the desk's evidence settles.** Its value
+  is realism in what the tools show (nearby stations with similar amplitude and timing errors), not the oracle's
+  decisiveness.
 
 ## Redo list
 
 | step | where | box-hours | cost | wall time |
 |---|---|---|---|---|
 | fit (h, ρ) and refit the station law within cells; gate R1; held-out checks | laptop | 0 | 0 | 0.5 day |
-| exact-row decisiveness measurement (above) | m3-2 | 1–2 | $2–4 | 0.5 day |
+| exact-row decisiveness measurement (above): done 2026-12-28, not material | m3-2 | under 0.5, in a shared session | under $1 | done |
 | generator draws and oracle terms (A or B), unit tests, brute force on toy stores (R3) | laptop | 0 | 0 | 1.5–2 days |
 | pilot: rebuild the world-6 pilot's seismic files (500 Kuril–Kamchatka + 4 × 20), then G6/G7/G8, `clip_check`, dense check and compare | m3-2 | about 8 (world 6's pilot took 4.0, with the seismic term about ×2) | $8–25 (spot to on-demand) | 0.5–1 day |
 | brute-force runs on the new world (as for world 6) | m3-2 | 1–2 | $2–5 | included above |
@@ -214,8 +259,8 @@ oracle's settling minute would move.
 - **Before the final seasons:** if C8 lands before the final seasons are built, nothing else is rebuilt. If it lands
   after, the seismic files of every built season are rebuilt too: about 66 min per season at one worker, $8.72 spot
   for the last full build.
-- **My box budget:** 41.4 of 60 box-hours are used. The pilot steps (10–12) would take it to about 52–54, past the
-  50 at which I check with the coordinator.
+- **My box budget:** about 42.2 of 60 box-hours are used. The pilot steps (10–12) would take it to about 52–54,
+  past the 50 at which I check with the coordinator.
 
 ## Gates and pass marks (fixed now, before any fit or build)
 
@@ -249,13 +294,15 @@ A failure under any of these stops the work and goes to the coordinator.
   as A (+0.5 day for the coupled refit). It follows the one cross-band fact the data show clearly (amplitude shared,
   timing not) and extends the event error's existing structure.
 - **C. No change, with a disclosure.** No cost. `known-gaps.md` would state that station errors are independent
-  given the event error, while real ones are correlated over 10–20° (the table above). It would also state that the
-  desk can be more or less decisive than reality because of this.
+  given the event error, while real ones are correlated over 10–20° (the table above). The exact-row measurement
+  says this does not change how fast the oracle settles; what an agent sees is less realistic (nearby stations'
+  errors do not agree as they would on the real Earth).
 
 **Recommendation: B**, on two conditions:
-1. Run the exact-row measurement first (1–2 box-hours) and report it before building.
+1. The exact-row measurement first: done. It found no material difference at any (h, ρ); see above.
 2. Treat any R5 move as a decision for the maintainer, not a pass or fail.
 
 Say plainly to the maintainer: B is a realism gain (between-region contrasts noisier, no free averaging over many
 stations later in the episode) and keeps the verifier exact, but it is not a way to make minutes 3–5 less decisive.
-If that is the goal, the toy says coarse cells push the other way.
+The exact-row measurement found it moves the oracle's settling neither way, because the evidence that settles it is
+waveform shape.
