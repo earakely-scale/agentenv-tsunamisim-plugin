@@ -85,6 +85,7 @@ from tsunamisim_v2 import zoneint as ZI
 
 SEASONS = ROOT / "runs" / "v2" / "seasons"
 GENERATOR_VERSION = "v2-season-12"
+CODE_COMMIT_ENV = "TSUNAMISIM_CODE_COMMIT"   # a relabel's pinned commit, recorded in each table's meta and labelled row
 # v2-season-12 (2026-12-28): the site term eps is drawn from N(0, sigma^2) truncated to +-8 sigma (a draw beyond is
 # redrawn; prior.draw_site_eps; docs/v2/oracle.md, "The site term's truncated prior"). No site-term draw of the five
 # final seasons, the five scratch seasons or their catalogues' zone priors passed 8 sigma (checked 2026-12-28), so
@@ -911,6 +912,9 @@ def oracle_tables(cfg: SeasonConfig, ph: Physics, ed, eid: str, index: int, orig
                             ph.dart_noise, origin + 180.0, origin + 86400.0, layer=ph.layer,
                             disc=ph.disc if disc_on else None, zs=ph.zs, gauge_fits=fits)
     res.meta.update({"episode_id": eid, "mode": cfg.mode})
+    commit = os.environ.get(CODE_COMMIT_ENV)
+    if commit:                          # the pinned commit a relabel ran (set by its job; checked against the code there)
+        res.meta["code_commit"] = commit
     return res, O.write_result(cfg.dir / "oracle" / f"{eid}.npz", res)
 
 
@@ -987,7 +991,8 @@ def label_episode(cfg: SeasonConfig, ph: Physics, index: int) -> dict:
     res, opath = oracle_tables(cfg, ph, ed, eid, index, float(ed.origin), Dz.params_on(ph.disc))
     row["oracle"] = {**oracle_row(eid, res, opath),
                      "labelled": {"generator_version": GENERATOR_VERSION,
-                                  "oracle_version": res.meta.get("oracle_version")}}
+                                  "oracle_version": res.meta.get("oracle_version"),
+                                  "code_commit": res.meta.get("code_commit")}}
     tmp = mpath.with_name(f".{eid}.json.tmp")
     tmp.write_bytes(E.dumps(row, indent=1))
     os.replace(tmp, mpath)
@@ -1313,7 +1318,8 @@ def label(season_dir: Path, start: int = 0, stop: int | None = None, workers: in
     without a manifest row are not built yet and are skipped, those with tables are left alone. The season's inputs
     must hash to its season.json's (the catalogue and the store included), and the catalogue must pass the oracle's
     check (``check_oracle_inputs``, without the skip). The episode files keep the generator version that wrote them;
-    each labelled row records the code that labelled it. Exits non-zero listing the episodes that failed."""
+    each labelled row records the code that labelled it (its generator and oracle versions, and the commit a
+    relabel's job sets in TSUNAMISIM_CODE_COMMIT). Exits non-zero listing the episodes that failed."""
     cfg = season_config(season_dir)
     sj = json.loads((season_dir / "season.json").read_text())
     now = season_json(cfg)["input_sha256"]

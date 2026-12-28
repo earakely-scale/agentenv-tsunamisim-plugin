@@ -128,6 +128,8 @@ from . import prior as PR
 # 0.9.2's direct_quadrature raised for its point cap, local refinement (_direct_local) from its last points. A term
 # changes from 0.9.2's where a region joined, where a raise is gone, by the truncated normaliser (1e-15 nats), and,
 # within EPS_TOL, through a new row's first interval (the support, +-8 sd; 0.9.2: +-6 sd), which moves its nodes.
+# Its results also record meta ``source_top`` (``source_top``: the heaviest row at the gate's minutes), a record only
+# that no table reads (added 2026-12-28 for the relabel's count of minutes settled on a wrong row; label unchanged).
 VERSION = "v2-oracle-0.9.3"
 VERSION_NO_MIX = "v2-oracle-0.9.3-no-mix"   # run_episode with gauge_mix=False (0.7's model with round 2)
 VERSION_MARKS = "v2-oracle-0.9.3-marks"     # and refresh_any=False (0.6 with round 2; round 2's v2-oracle-rt1)
@@ -2562,6 +2564,25 @@ def _dbg(msg: str) -> None:
         print(f"[int] {msg} (maxrss {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e9:.1f} GB)", flush=True)
 
 
+SOURCE_TOP_MIN = (*O.SBC_CHECK_MIN, 1439)   # minutes of the source posterior's record (the gate's minutes and G3's)
+
+
+def source_top(U: np.ndarray, W: np.ndarray, grid_min: np.ndarray, c0: int,
+               minutes=SOURCE_TOP_MIN) -> dict[int, tuple[int, float]]:
+    """A record only, read by no table: minute -> (row, weight) of the heaviest row of a stage's source posterior W
+    [len(U), C] (columns c0 .. c0 + C - 1 of the episode grid ``grid_min``, rows U) at each of ``minutes`` that lies
+    on those columns; ties go to the first row in U's order. run_episode keeps it per oracle as meta
+    ``source_top``, so the gate can count the minutes settled on a row that is not the episode's true row."""
+    out = {}
+    cols = grid_min[c0:c0 + W.shape[1]]
+    for m in minutes:
+        c = np.flatnonzero(cols == m)
+        if c.size and U.size:
+            k = int(np.argmax(W[:, c[0]]))
+            out[int(m)] = (int(U[k]), float(W[k, c[0]]))
+    return out
+
+
 def zone_draws() -> str:
     """The mixture's conditional zone draws as the module is set: "gibbs" (MIX_GIBBS), "is" (MIX_IS) or
     "variational" (recorded in each result's meta, and in the label when it is not ZONE_DRAWS_0_8)."""
@@ -2651,6 +2672,7 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
     alive = {n: np.arange(n) for n in sizes}
     acc = {n: {k: np.zeros((Z, 3, T)) for k in (*O.TABLE_KEYS, "p_se")} for n in sizes}
     ess = {n: np.zeros(T) for n in sizes}
+    top = {n: {} for n in sizes}
     stage_log = []
     c0 = 0
     for cb in bounds:
@@ -2778,6 +2800,7 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
             W = np.zeros((U.size, cb - c0))
             W[pos] = O.posterior(L[pos])
             Ws.append(W)
+            top[n].update(source_top(U, W, eng.grid_min, c0))
         _dbg(f"stations done {time.perf_counter() - t1:.1f} s")
         tbs, zinfo = eng.stage(U, Ws, c0, cb, snaps, snapf)
         for i, n in enumerate(sizes):
@@ -2851,6 +2874,8 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
                                    "bound_over_max_nats": bound_over_max, "direct_local": n_local, **scan},
                 "zone_engine": {k: (v if k != "ess_min" else (float(np.min(v)) if v else None))
                                 for k, v in eng.stats.items()},
+                "source_top": {"minutes": sorted(top[n]), "row": [top[n][m][0] for m in sorted(top[n])],
+                               "w": [top[n][m][1] for m in sorted(top[n])]},
                 "seconds": round(time.perf_counter() - t_wall, 2)}
         if n < cat.n:
             meta["catalogue_rows"] = f"first {n} of {cat.n}"

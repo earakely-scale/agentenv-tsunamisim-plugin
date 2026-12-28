@@ -985,3 +985,24 @@ def test_vectorised_despike_equals_published():
         a = G.despike(x)
         b = published.despike(x)
         assert np.array_equal(a, b, equal_nan=True)
+
+
+# ------------------------------------------------------------------ the source posterior's record
+
+def test_source_top_records_the_heaviest_row_at_the_gate_minutes():
+    """(v2-oracle-0.9.3 record) source_top: at each record minute on the stage's columns, the heaviest row of the
+    source posterior and its weight (ties to the first row in U's order); minutes off the stage are absent."""
+    grid_min = np.arange(3.0, 1441.0)                       # the episode grid from 3 min, one column a minute
+    U = np.array([7, 2, 40, 11])
+    c0 = int(np.flatnonzero(grid_min == 10)[0])              # the stage covers minutes 10 .. 59
+    W = np.full((U.size, 50), 0.25)                          # a tie at every minute
+    W[:, 20 - 10] = [0.1, 0.6, 0.2, 0.1]
+    W[:, 45 - 10] = [0.0, 0.0, 0.01, 0.99]
+    got = INT.source_top(U, W, grid_min, c0)
+    assert sorted(got) == [10, 15, 20, 30, 45]               # the gate minutes in 10 .. 59 (5 and 60 are off it)
+    assert got[20] == (2, 0.6) and got[45] == (11, 0.99)
+    assert got[10] == got[15] == got[30] == (7, 0.25)        # ties: the first row
+    assert INT.SOURCE_TOP_MIN[-1] == 1439 and set(INT.SOURCE_TOP_MIN[:-1]) == set(INT.O.SBC_CHECK_MIN)
+    last = INT.source_top(U, np.eye(4)[:, [1]], grid_min, int(np.flatnonzero(grid_min == 1439)[0]))
+    assert last == {1439: (2, 1.0)}
+    assert INT.source_top(U[:0], W[:0], grid_min, c0) == {}
