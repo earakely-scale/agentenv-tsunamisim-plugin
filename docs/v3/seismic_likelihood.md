@@ -3114,6 +3114,50 @@ identical.
 
 **If any episode fails either part, the work stops and goes to the coordinator.**
 
+### Items 18 and 19: the result (2026-12-28): every episode passes, and every table is identical
+
+**The runs.** All 30 runs used oracle 0.9.3 (`v2-oracle-0.9.3+v3seis-world-6+seis-config-5`, the code at
+`cacef1d2`, with the V2-fix stream's `c0e1e9de` merged). The V2-fix stream had delivered 0.9.3 before the runs
+started; it is not yet approved for labelling. Variant (c) is no screening: its runs took as long as the defaults'
+(within 4%), so `SCREEN_MARGIN` 90 was not used. The runs ran on m3-2 from 08:04 to 10:28 UTC, and every one exited
+with code 0. Hashes (first 8 hex): `sel18.py` 502549ed, `selection.json` b10538f7, `sens.py` ca60bbcc, `ana18.py`
+377486d3, the verdict 8f57a729.
+
+| Group | Episode | Rows screened: (a), (b), (c) | max \|dp\|: (b), (c) | Run time, s: (a), (b), (c) |
+|---|---|---|---|---|
+| screening | kk 222 | 18,941, 19,999, 0 | 0, 0 | 760, 900, 786 |
+| screening | kk 229 | 19,996, 19,999, 0 | 0, 0 | 1,120, 1,230, 1,138 |
+| screening | kk 124 | 17,502, 19,781, 0 | 0, 0 | 1,435, 1,460, 1,451 |
+| screening | kk 168 | 18,876, 7,913, 0 | 0, 0 | 820, 906, 823 |
+| screening | kk 459 | 19,032, 19,646, 0 | 0, 0 | 2,956, 2,804, 2,885 |
+| pruning | al 3 | 18,155, 19,999, 0 | 0, 0 | 1,387, 1,416, 1,380 |
+| pruning | al 1 | 18,825, 19,999, 0 | 0, 0 | 1,465, 1,460, 1,443 |
+| pruning | al 19 | 18,831, 19,999, 0 | 0, 0 | 1,678, 1,683, 1,669 |
+| pruning | al 4 | 18,865, 19,999, 0 | 0, 0 | 2,935, 2,854, 2,900 |
+| pruning | al 15 | 18,939, 19,999, 0 | 0, 0 | 1,352, 1,334, 1,349 |
+
+- **Bar, part 1:** max |dp| is 0 in all 20 comparisons, so no decision minute is over 1e-3. More than that: all six
+  tables (`p`, the three action tables, `apost` and `b`) are identical, byte for byte, to the defaults'.
+- **Bar, part 2:** the truth's row is among every stage's rows in all 30 runs, the defaults' included.
+- **Every episode passes.**
+
+**What it means.** On these ten episodes neither setting changes a label. They were chosen to favour the cases
+where screening fires and where many rows sit in the band the two settings treat differently. A row 50 nats below
+the best has relative weight e^-50, about 2e-22. That is far below the 2.2e-16 resolution of a double next to the
+best row's weight, so dropping it cannot move a probability. The runs confirm that the staging handles this
+exactly. The risk the bar guards against is different: a row pruned early that would have become the best later.
+That never happened here; the brute-force runs test it on the rows themselves.
+
+**Notes.**
+- The screening fired in every defaults run (17,502 to 19,996 rows), though G6 found more than 2,000 n19 rows in
+  only two of the ten. In the joined oracle the gauges and the magnitude stream also move the rows.
+- The screened counts change under (b) because the screening threshold is `prune_nats + SCREEN_MARGIN`
+  (`integrated.py`). At 150 nats, more rows are refined and then pruned at the stage's end instead of skipped. In
+  kk 168, 2,188 rows survive minute 3 at the defaults and 7,914 at 150; both are down to one row after minute 4.
+- Ten episodes test these settings on these episodes only. They do not show that no episode can fail.
+- If the oracle that is accepted for labelling changes the staging, pruning or screening code, these runs are
+  repeated.
+
 ## Open problems
 
 1. **Real noise in the gates.** G5 waits for the tools stream's S4 noise windows. The cost runs used simulated noise
