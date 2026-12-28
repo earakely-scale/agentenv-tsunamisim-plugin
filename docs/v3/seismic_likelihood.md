@@ -3158,6 +3158,68 @@ That never happened here; the brute-force runs test it on the rows themselves.
 - If the oracle that is accepted for labelling changes the staging, pruning or screening code, these runs are
   repeated.
 
+### The brute-force runs on world 6: the result (2026-12-28; provisional on 0.9.2): all three episodes pass
+
+**The runs.** These ran on m3-2 from 00:18 to 16:42 UTC, with the code at `b5469c44`
+(`v2-oracle-0.9.2+v3seis-world-6+seis-config-5`), the choice and the limit fixed above, and one process per episode.
+Every process exited with code 0. Two checks came first:
+- the row-set plumbing (Kuril–Kamchatka 119, `row_set` = the first 12 rows): tables identical (8 of 8), stages
+  identical;
+- the 6-row run of the whole script: it passes, with tables identical and a weight difference of 0.
+
+Hashes of the results (first 8 hex): Peru–Chile 9 7a966030, Peru–Chile 10 44f31fda, Kuril–Kamchatka 119 1ee1201d,
+the 6-row run a22788a7, the plumbing log 6f68ed75.
+
+| Episode | B, s | A at 2000, A at 100, s | Rows A keeps at the end of minutes 2–6 | Rows A at 100 screens | max \|W_A − W_B\| | max \|p_A − p_B\| | Tables identical (of 8) | Truth dropped by A | Result |
+|---|---|---|---|---|---|---|---|---|---|
+| Peru–Chile 9 | 28,143 | 713, 716 | 150, 150, 150, 102, 1 | 101 (minute 6) | 6e-18 | 0 | 7 (`ess` differs by 2.1e-14) | never | **pass** |
+| Peru–Chile 10 (clipped) | 24,726 | 583, 589 | 150, 150, 150, 1, 1 | 149 (minute 5) | 2e-18 | 0 | 6 (`p_se` by 1.1e-16, `ess` by 2.8e-14) | never | **pass** |
+| Kuril–Kamchatka 119 (clipped) | 46,442 | 3,605, 3,511 | 150, 150, 1, 1, 1 | 149 (minute 4) | 8.7e-19 | 0 | 7 (`p_se` by 8.9e-17) | never | **pass** |
+
+Both A runs give the same figures in every episode. The tables that differ are the ones the bar does not judge:
+`p_se` and `ess`, at rounding level.
+
+**The rows B keeps alive** (rows with weight above 1e-6, and the effective sample size), at minutes 2 to 6:
+
+| Episode | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|
+| Peru–Chile 9 | 150 (150) | 90 (83.0) | 81 (79.1) | 73 (55.5) | 1 |
+| Peru–Chile 10 | 150 (150) | 150 (140.4) | 149 (127.8) | 1 | 1 |
+| Kuril–Kamchatka 119 | 150 (150) | 150 (150.0) | 1 | 1 | 1 |
+
+**The dense check** (reported, not judged). It used two rows per episode: the best row at minute 3 under B, and one
+row at random. Minutes 2, 3, 4 and 6:
+- **Peru–Chile 9** (the truth, 15,664, and row 9,014): minutes 2 to 4 are exact. At minute 6 the truth's row is off
+  by 0.0192 nats on 2.6e7, which is 7e-10 relative; row 9,014 is exact. That is larger than the 1e-13 to 1e-15 of
+  world 5's dense checks. At that minute the truth alone holds the weight, so it moves nothing.
+- **Peru–Chile 10** (the truth, 8,294, and row 10,412): at most 8.8e-5 nats, on values up to 7.8e9 (1e-14
+  relative).
+- **Kuril–Kamchatka 119** (rows 7,225 and 9,899): the 150 rows are tied at minute 3, so B's best there is not the
+  truth. Both rows' terms are 0 at minutes 2 and 3 (no seismic signal yet) and exact at minute 4. At minute 6 they
+  are off by 0.0057 and 0.0098 nats, on 3.5e9 and 2.1e10 (4.7e-13 relative).
+
+The −inf entries match in every episode.
+
+**What it means.**
+- In all three episodes, pruning and screening drop only rows that B also gives no weight: the weights agree to
+  within 6e-18, and `p` is identical.
+- **Peru–Chile 9 is the real test of the pruning.** 73 to 102 rows stay alive through minute 5 and all but one go at
+  minute 6, with the screened run screening 101 of them there.
+- **Peru–Chile 10** keeps 149 rows alive through minute 4, and all but one go at minute 5.
+- **Kuril–Kamchatka 119 is a weak test of the pruning,** in the way the choice above allowed for. Its rows are tied
+  through minute 3, because no seismic signal has arrived, and fall to the truth alone at minute 4. Its value is the
+  clipped path in a full joined run: 9 clipped channels and 7,048 clipped samples. B's seismic term comes from one
+  unstaged call over all 1,438 minutes and A's from the staged calls, so the match also checks the staging of the
+  clipped channels' bounds against the single call.
+
+**Limits.**
+- **Provisional on 0.9.2.** The V2-fix stream has since delivered 0.9.3 (`bd65660b`, then `c0e1e9de`). By the rule
+  above, these runs are rerun if the oracle changes before it is accepted. A rerun costs about 16 to 18 box-hours on
+  one box: the three episodes run in parallel, Kuril–Kamchatka 119 takes 16.1 h on 0.9.2, and 0.9.3 runs about 1.13
+  times slower.
+- As before, A and B share `StationInt` and the seismic likelihood. So these runs cannot see the gauges' eps
+  quadrature or the rounding to whole counts; check C and the V2-fix stream's dense-integral test cover those.
+
 ## Open problems
 
 1. **Real noise in the gates.** G5 waits for the tools stream's S4 noise windows. The cost runs used simulated noise
