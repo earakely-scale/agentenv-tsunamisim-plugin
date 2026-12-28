@@ -53,7 +53,8 @@ from . import realnoise as RN
 from . import store as S
 from . import synth as Y
 
-WORLD_VERSION = "v3seis-world-6"       # 6: real full scales, clipped records, loud channels left out, noise drawn one
+WORLD_VERSION = "v3seis-world-7"       # 7: rupture speeds x 1.13, the same draws (data/v3/seismic/kinematic_v3w7.json;
+                                       # the generator refuses a timing file drawn from other kinematics); 6: real full scales, clipped records, loud channels left out, noise drawn one
                                        # normal per sample (option B, b2); 5: quiet channels left out (option B,
                                        # noise.quiet_reason); 4: the P responses
                                        # past the store's end padded, not shifted (pz3); 3: the hidden switch, the P

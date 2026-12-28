@@ -343,7 +343,7 @@ def test_hidden_fields_list_the_quiet_channels():
     ep = episode(np.random.default_rng(9), [0, 1])
     ep["quiet"] = [{"id": f"{STATIONS[4].sid}.p", "reason": "sd", "sd": 0.4}]
     f = SW.hidden_fields(ep, "ev", [1], [0.0], 4.0, None)
-    assert f["quiet"] == ep["quiet"] and f["version"] == SW.WORLD_VERSION == "v3seis-world-6"
+    assert f["quiet"] == ep["quiet"] and f["version"] == SW.WORLD_VERSION == "v3seis-world-7"
     assert SW.config.QUIET_SD_COUNTS == 3.0 and SW.config.describe()["quiet_sd_counts"] == 3.0
 
 
@@ -433,3 +433,49 @@ def test_clipped_samples_are_published_at_full_scale_and_read_back(tmp_path, mon
     SW.write_files(tmp_path / "bad" / "events" / "ev", origin, ep, setup_of(modelled), HS.write_event)
     with pytest.raises(SystemExit, match="past full scale"):
         HS.check_event(tmp_path / "bad" / "events" / "ev" / "seismic")
+
+
+# ============================================================================ world 7: rupture speeds x 1.13
+
+KIN6 = ROOT / "data" / "v2" / "prior" / "kuril_kamchatka_kinematic.json"
+KIN7 = ROOT / "data" / "v3" / "seismic" / "kinematic_v3w7.json"
+
+
+def test_world7_kinematics_are_world6s_with_both_speed_ranges_times_1_13():
+    import v2_generate_season as G
+
+    k6, k7 = json.loads(KIN6.read_text())["kinematic"], json.loads(KIN7.read_text())["kinematic"]
+    for key in ("v_r_km_s", "v_shallow_km_s"):
+        assert k7[key] == [round(1.13 * v, 9) for v in k6[key]]
+    assert {k: v for k, v in k7.items() if k not in ("v_r_km_s", "v_shallow_km_s", "sources", "status")} == \
+        {k: v for k, v in k6.items() if k not in ("v_r_km_s", "v_shallow_km_s", "sources", "status")}
+    assert G.seis_kinematic() == k7 and G.SEIS_KINEMATIC == KIN7
+    assert "doi:10.1002/2015JB012426" in k7["sources"]["v_r_km_s"]
+
+
+def test_world7_timing_pairs_with_world6_row_by_row():
+    """The same draws: each row's speeds are world 6's times 1.13 (to the 6-decimal rounding), its rise time is world
+    6's, and its unit onsets are world 6's divided by 1.13 before the onset lattice."""
+    from tsunamisim_v2 import faults, kinematic, prior
+
+    params = prior.load_params("kuril_kamchatka")
+    basis = faults.load_basis("kuril_kamchatka")
+    pr = prior.Prior(params, basis)
+    seed, idx = 4242, list(range(12))
+    scs = [pr.scenario(seed, i) for i in idx]
+    ip = np.concatenate([[0], np.cumsum([len(s.units) for s in scs])])
+    cat = SimpleNamespace(n=len(scs), indptr=ip, index=np.array(idx),
+                          scenario_slip=lambda i: (list(scs[i].units), list(scs[i].slip_m)))
+    k6, k7 = json.loads(KIN6.read_text()), json.loads(KIN7.read_text())
+    t6 = SW.catalogue_timing(cat, params, basis, k6, seed)
+    t7 = SW.catalogue_timing(cat, params, basis, k7, seed)
+    assert np.allclose(t7["v_r_km_s"], 1.13 * t6["v_r_km_s"], rtol=0, atol=1.2e-6)
+    assert np.allclose(t7["v_shallow_km_s"], 1.13 * t6["v_shallow_km_s"], rtol=0, atol=1.2e-6)
+    assert np.array_equal(t7["rise_s"], t6["rise_s"])
+    for i, sc in enumerate(scs):
+        a = kinematic.unit_onsets_s(basis, sc, kinematic.draw(k6, seed, i, sc.m0_nm))
+        b = kinematic.unit_onsets_s(basis, sc, kinematic.draw(k7, seed, i, sc.m0_nm))
+        assert np.allclose(b, a / 1.13, rtol=1e-5, atol=1e-9)
+    dt = Y.ONSET_DT_S
+    assert np.all(np.abs(t7["onset_s"] - t6["onset_s"] / 1.13) <= dt / 2 + dt / (2 * 1.13) + 1e-9)
+    assert t7["onset_s"].max() < t6["onset_s"].max()
