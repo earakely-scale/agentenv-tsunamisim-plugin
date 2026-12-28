@@ -20,7 +20,7 @@ Season seeds never reach the output: seed files are read by v2_generate_season.r
 and file names are printed.
 
 usage:
-  v3_season.py timing --catalogue CAT.npz --kin data/v2/prior/kuril_kamchatka_kinematic.json --out T.npz [--workers k]
+  v3_season.py timing --catalogue CAT.npz --kin data/v3/seismic/kinematic_v3w7.json --out T.npz [--workers k]
   v3_season.py prep --seismic SEIS.json --catalogue CAT.npz [--workers k]
   v3_season.py rebuild --from SRC_DIR --season S --seed-file F --out DIR [--seismic SEIS.json] (--indices 0,3,... |
         --start a --stop b) [--workers k]          (V2_SKIP_ORACLE=1 to build without tables)

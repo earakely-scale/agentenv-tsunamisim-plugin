@@ -90,7 +90,8 @@ GENERATOR_VERSION = "v2-season-11"
 # A season with the seismic desk (V3, SeasonConfig.seismic; tsunamisim_v3.seismic.world): this version in its
 # season.json and manifest rows. A season without it keeps GENERATOR_VERSION, and its files are V2's byte for byte
 # (the desk draws only from its own streams, after the gauges and DARTs).
-GENERATOR_VERSION_SEIS = "v3-season-7"      # 7: world 6, real full scales and clipping, format 3 (option B, b2);
+GENERATOR_VERSION_SEIS = "v3-season-8"      # 8: world 7, rupture speeds x 1.13 (data/v3/seismic/kinematic_v3w7.json);
+                                            # 7: world 6, real full scales and clipping, format 3 (option B, b2);
                                             # 6: the seismograms in format 2 (per-trace fixed predictors; the same
                                             # samples); 5: world 5, quiet channels left out (option B); 4: V2's part as
                                             # v2-season-11 (lag-clean-2); 3: the channels' responses in stations.json,
@@ -992,6 +993,15 @@ def _finish(cfg, eid, index, sc, delta, block, origin_utc, erow, dropped, disc_r
 
 # ============================================================================================ seismic desk (V3)
 
+SEIS_KINEMATIC = ROOT / "data" / "v3" / "seismic" / "kinematic_v3w7.json"     # world 7's rupture speeds
+
+
+@functools.lru_cache(maxsize=1)
+def seis_kinematic() -> dict:
+    """The kinematic block every seismic season's timing file must be drawn from (world 7: rupture speeds x 1.13)."""
+    return json.loads(SEIS_KINEMATIC.read_text())["kinematic"]
+
+
 def seismic_setup(cfg: SeasonConfig, ph: Physics):
     """The season's seismic desk (``tsunamisim_v3.seismic.world.Setup``), loaded once per process and kept on the
     Physics; its timing file must be the catalogue's."""
@@ -1019,6 +1029,9 @@ def seismic_step(cfg: SeasonConfig, ph: Physics, block: dict, origin: float, eid
     if cfg.mode != "catalogue":
         raise SystemExit("the seismic desk needs catalogue mode (the truth is a catalogue row with its timing)")
     st = seismic_setup(cfg, ph)
+    if st.timing.meta.get("kinematic") != seis_kinematic():
+        raise SystemExit(f"the seismic timing file {cfg.seismic['timing']} is not drawn from {SEIS_KINEMATIC.name} "
+                         f"({SW.WORLD_VERSION}'s rupture speeds)")
     onsets, rise = SW.row_timing_of(st.timing, ph.cat, sc["row"])
     ep = SW.draw_episode(st, sc["units"], sc["slip"], onsets, rise, block["days"][0],
                          rng_from(seed_of("seismic", cfg.season, cfg.seed, index)),
