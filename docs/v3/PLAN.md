@@ -503,6 +503,20 @@ Still open before the joined gate:
 The brute-force rerun passed on three episodes that include the true source. All three settle by minute 3–4, so one
 with several rows alive for longer is still to be compared. The other four zones passed their 20-episode checks.
 
+**Decided 2026-12-28:**
+
+- **Models (maintainer): the release round plays Claude Opus 5.6 instead of Claude Opus 5.5,** beside GPT-6.1 Terra. The
+  list prices are the same and the $100 cap stays. Its rows are not comparable with the last release's 5.5 rows.
+- **Labelling budget (maintainer).** The whole-job projection passed $550, so launches stopped. Approved: the last label
+  slice, the gauge-only gates and the final seismic build. The joined labelling (episodes 500-1499) and the brute-force
+  rerun need a new decision on a costed plan.
+- **Oracle 0.9.3 (lead).** The site term's prior is cut at 8 sd in the generator and the oracle. No draw of a final or
+  scratch season passes 8 sd, so no season is rebuilt. Each row is integrated over the whole support; what lies outside
+  the core is scanned, and a proven bound was checked on 31 runs. The labels are tested, not proven.
+- **Whole-count rounding (lead).** The seismic likelihood leaves it out, and the old bound of 0.93 % was wrong (99th
+  percentile 14.8 %). The check fixed beforehand passed (largest change of p 3.8e-4 against 0.01, 20 episodes), so it is
+  disclosed and not modelled.
+
 The streams' results (2026-12-24) are in `behaviour.md` and `ho2.md`, `seismic_tools.md`, `seismic_likelihood.md`,
 `pstore.md`, `docs/v2/tier2.md` and `flowdepth.md`.
 

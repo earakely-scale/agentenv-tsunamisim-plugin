@@ -23,6 +23,10 @@ The last round's five episodes per model on `m2r2`, the prompt then in use, no s
 | Claude Opus 5.5 | 5.82 M, 4.75 M; 0.10 M | $8.33 (4.00 to 18.82) |
 | GPT-6.1 Terra | 11.27 M, 8.51 M; 0.04 M | $16.33 at Claude's price; its own price is not known here |
 
+This release plays Claude Opus 5.6 instead of 5.5 (the maintainer's choice, 2026-12-28). Its list prices are the same
+(read 2026-12-28), and 5.5's token use stands in for it until its first episode. Results for 5.6 are not comparable with
+the last release's 5.5 rows: the model, the seasons and the tools all differ.
+
 So $100 buys about three to five pairs, fewer if the seismic tools make episodes longer, which is likely. The reserves for the
 first pair are $12.49 for Opus and, at Claude's price, $24.49 for Terra. Episodes took 10 to 45 minutes each.
 
@@ -53,7 +57,7 @@ the card must say so, and the references are given on the same episodes.
 .venv/bin/python scripts/v3_model_round.py run --base-url https://<endpoint>/v1    # prints the first commands, runs nothing
 .venv/bin/python scripts/v3_model_round.py run --base-url https://<endpoint>/v1 --go
 .venv/bin/python scripts/v3_model_round.py status                                  # spending, pairs, the config's model_runs
-for S in <each season in status>; do for T in claude-opus-5-5 gpt-6.1-terra; do
+for S in <each season in status>; do for T in claude-opus-5-6 gpt-6.1-terra; do
   .venv/bin/python scripts/v2_season_report.py score-logs --season $S --runs runs/$S-$T --tag $T; done; done
 ```
 
