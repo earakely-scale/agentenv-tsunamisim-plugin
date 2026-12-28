@@ -149,3 +149,32 @@ def test_blocks_are_balanced_in_index_order_largest_first():
         assert mws == sorted(mws, reverse=True)
     assert [t["block"] for t in tasks] == sorted(t["block"] for t in tasks)
     assert bank.threads_for(bank.est_core_h(7.5)) == 4 and bank.threads_for(bank.est_core_h(8.5)) == 8
+
+
+def test_town_task_runs_the_town_case_and_post(tmp_path, monkeypatch):
+    s3 = FakeS3()
+    t = {"id": "t-hilo-alu-09912", "kind": "town", "town": "hilo", "row": 9912, "block": 1, "threads": 16,
+         "est_core_h": 12.3, "catalogue": "cat.npz", "basis": "aleutians_zone",
+         "town_topo": "runs/v3/towns/hilo/topo_hilo_town.tt3", "extra": ["--town-third"]}
+    s3.put("tier2/bank1/towns1/q/tasks.json", json.dumps({"tasks": [t], "lists": {}}))
+    monkeypatch.setattr(bank, "T2", tmp_path)
+    monkeypatch.setattr(bank, "REPO", tmp_path / "repo")
+    cmds = []
+
+    class P:
+        pid = 1
+
+        def __init__(self, args, **kw):
+            cmds.append(args[-1])
+
+    monkeypatch.setattr(bank.subprocess, "Popen", P)
+    w = bank.Worker(s3, "towns1/q", "i-a", deadline=1e18, cores=32)
+    w.T = {"tasks": [t], "lists": {}}
+    w.heartbeat = lambda tid: None
+    w.start(t, 0)
+    c = cmds[0]
+    assert "--cat-row 9912 --catalogue raw/v2/catalogue/cat.npz --basis aleutians_zone --town hilo" in c
+    assert "--town-topo runs/v3/towns/hilo/topo_hilo_town.tt3 --town-third" in c
+    assert "--bank" not in c and "--episodes" not in c
+    assert c.endswith("scripts/v3_towns.py post --run runs/v2/tier2/pilot/t-hilo-alu-09912.a0")
+    assert bank.t_kind(w.T, t["id"]) == "town" and bank.t_kind({"tasks": [{"id": "b"}]}, "b") == ""

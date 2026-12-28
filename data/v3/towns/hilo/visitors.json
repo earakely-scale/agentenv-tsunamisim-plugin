@@ -1,0 +1,153 @@
+{
+ "cells_with_visitors": 161,
+ "default_rooms": 18,
+ "factor": 1.1,
+ "osm_file_sha256": "b0492c4d537f0e03d55281cb5b42e5587d14c9a82485989af2a6ca373f9b739b",
+ "osm_licence": "OpenStreetMap contributors, ODbL 1.0 (the visitors layer is a derived database)",
+ "properties": [
+  {
+   "cells": 11,
+   "name": "SCP Hotel",
+   "osm": "node/984329776",
+   "rooms": 128,
+   "rooms_source": "OSM rooms tag",
+   "tourism": "hotel",
+   "visitors": 584.2323651452282
+  },
+  {
+   "cells": 11,
+   "name": "Arnott's Lodge",
+   "osm": "node/1248988843",
+   "rooms": 20,
+   "rooms_source": "DLNR 2014 Table 19",
+   "tourism": "hostel",
+   "visitors": 91.28630705394191
+  },
+  {
+   "cells": 12,
+   "name": "Howzit Hostel",
+   "osm": "node/1457211765",
+   "rooms": 18,
+   "rooms_source": "default",
+   "tourism": "hostel",
+   "visitors": 82.15767634854772
+  },
+  {
+   "cells": 14,
+   "name": "Ala Moana Apartments",
+   "osm": "node/4574487493",
+   "rooms": 18,
+   "rooms_source": "default",
+   "tourism": "hotel",
+   "visitors": 82.15767634854772
+  },
+  {
+   "cells": 8,
+   "name": "Reeds Bay Hotel",
+   "osm": "node/5458080238",
+   "rooms": 25,
+   "rooms_source": "DLNR 2014 Table 19",
+   "tourism": "hotel",
+   "visitors": 114.10788381742739
+  },
+  {
+   "cells": 12,
+   "name": "Big Island Boutique Hostel",
+   "osm": "node/5609962822",
+   "rooms": 18,
+   "rooms_source": "default",
+   "tourism": "hostel",
+   "visitors": 82.15767634854772
+  },
+  {
+   "cells": 14,
+   "name": "Hale Kahakai Condominium",
+   "osm": "node/7880412119",
+   "rooms": 18,
+   "rooms_source": "default",
+   "tourism": "apartment",
+   "visitors": 82.15767634854772
+  },
+  {
+   "cells": 6,
+   "name": "Hilo Bay Oceanfront Bed and Breakfast",
+   "osm": "node/11224366537",
+   "rooms": 18,
+   "rooms_source": "default",
+   "tourism": "guest_house",
+   "visitors": 82.15767634854772
+  },
+  {
+   "cells": 9,
+   "name": "Hilo Beach House Inn",
+   "osm": "node/13166785001",
+   "rooms": 18,
+   "rooms_source": "default",
+   "tourism": "hotel",
+   "visitors": 82.15767634854772
+  },
+  {
+   "cells": 9,
+   "name": "Bayview Banyan",
+   "osm": "way/248906456",
+   "rooms": 18,
+   "rooms_source": "default",
+   "tourism": "apartment",
+   "visitors": 82.15767634854772
+  },
+  {
+   "cells": 13,
+   "name": "Grand Naniloa Hotel",
+   "osm": "way/248906460",
+   "rooms": 325,
+   "rooms_source": "DLNR 2014 Table 19",
+   "tourism": "hotel",
+   "visitors": 1483.402489626556
+  },
+  {
+   "cells": 10,
+   "name": "Hilo Hawaiian Hotel",
+   "osm": "way/248966840",
+   "rooms": 286,
+   "rooms_source": "DLNR 2014 Table 19",
+   "tourism": "hotel",
+   "visitors": 1305.3941908713693
+  },
+  {
+   "cells": 11,
+   "name": "Pakalana Inn",
+   "osm": "way/274712164",
+   "rooms": 18,
+   "rooms_source": "default",
+   "tourism": "hotel",
+   "visitors": 82.15767634854772
+  },
+  {
+   "cells": 10,
+   "name": "Mauna Loa Shores",
+   "osm": "way/638172311",
+   "rooms": 18,
+   "rooms_source": "default",
+   "tourism": "hotel",
+   "visitors": 82.15767634854772
+  },
+  {
+   "cells": 14,
+   "name": "Wild Ginger Hotel",
+   "osm": "way/715147261",
+   "rooms": 18,
+   "rooms_source": "default",
+   "tourism": "hotel",
+   "visitors": 82.15767634854772
+  }
+ ],
+ "properties_in_standard_zone": 15,
+ "properties_named": 16,
+ "radius_m": 60.0,
+ "rooms_source": "OSM rooms tag; else DLNR (2014) Tourism Market Study, Banyan Drive, Hilo, Table 19 (Munekiyo & Hiraga for the State of Hawaii DLNR; room counts used as facts); else the default",
+ "rooms_total": 964,
+ "total": 4400.0,
+ "town": "hilo",
+ "visitors_extreme_band": 0.0,
+ "visitors_placed": 4400.0
+}

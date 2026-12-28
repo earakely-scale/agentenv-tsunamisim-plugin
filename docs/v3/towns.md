@@ -108,6 +108,22 @@ drawn with a recorded seed:
 - **screen:** a row is run only if its Tier-1 crest at the town is at least 0.3 m. Below that, D0 = 0 is assigned,
   and the rule is checked on 10 rows below the screen.
 
+**Hilo's draw (fixed 2026-12-28, before the draw; `towns.DRAW`, `towns.draw_rows`, `scripts/v3_towns.py draw`).**
+- **Frame:** every row of the five season catalogues (n20000 each). Each row's Tier-1 crest Z at HI-HILO comes from
+  `crest`: the store's unperturbed series × the gauge's site factor (3.43), through V1's truth record, with eps = 0.
+- **No hidden truth:** only catalogue rows are used. No season's episode list is read, so "no final-season episode"
+  is met by never selecting from a season. Reading the lists to exclude their rows would itself use the hidden truth.
+- **Strata, in this order:**
+  - 10 rows below the screen (series peak 0.2–0.3 m, so Z < 0.3 m);
+  - 10 rows with Z 0.3–1 m;
+  - 25 rows with Z 1–3 m;
+  - 25 rows with Z ≥ 3 m.
+- **Drawing:** uniform without replacement, with one numpy PCG64 generator, seed 20261228. The frame is sorted by
+  (catalogue, row) first.
+- **Class means:** pooling the catalogues weights each one by how often it gives a crest in the class. Means per
+  catalogue are reported beside them.
+- **G3's row:** the drawn row with the largest Z.
+
 ### Elevation data and licences (FD-2 resolved)
 
 | Town | Data | Resolution | Licence | State |
@@ -145,12 +161,30 @@ data carries PDL 1.0's attribution and a note of the processing.
 |---|---|---|---|
 | US Census 2020 P.L. 94-171 block populations and TIGER/Line blocks | Hilo residents per 1″ land cell (uniform within the block's land cells) | public domain | not pulled |
 | e-Stat 2020 census, 1/4 regional mesh (250 m) | Ofunato residents per cell (the behaviour track pinned 500 m squares) | e-Stat terms (CC BY 4.0 compatible) | not pulled |
-| Hawaii Statewide GIS Program: Tsunami Evacuation Zones and Extreme Tsunami Evacuation Zones (Hawaii County, 2025) | which cells a warning (standard zone) or a major warning (extreme zone) moves | state open data; terms not read | found |
+| Hawaii Statewide GIS Program: Tsunami Evacuation Zones and Extreme Tsunami Evacuation Zones (Hawaii County, 2025) | which cells a warning (standard zone) or a major warning (extreme zone) moves | no licence stated; only the State's disclaimer. Used as input. The source files stay out of the repository and the dataset (maintainer, 2026-12-28); derived per-zone numbers are published with the source cited | pinned by SHA-256 (standard `3fe8701c…`, extreme `1f33a253…`) |
 | Ofunato: Iwate Prefecture's 津波浸水想定 (2022) or the city's hazard map | Japan empties the whole mapped zone under a warning (as V1's A_z2 assumes) | terms not checked | not found yet |
 
 People present follow V1's conventions (D2 section 3):
 - residents × 1.1 (24-hour mean);
-- Hawaii's hotel visitors added inside the standard zone (Hilo 4,400, as in E2).
+- Hawaii's hotel visitors added inside the standard zone (Hilo 4,400, as in E2). E2 is (P_warn + V) × 1.1, so
+  visitors also take the 1.1. E3's 26 % more visitors in the extreme zone is not added in the town.
+
+**Hilo's visitors (fixed 2026-12-28, before any deaths are reported; `towns.VISITORS`, `towns.place_visitors`,
+`scripts/v3_towns.py visitors`).**
+- **Properties:** OSM lodging features (tourism = hotel, hostel, guest_house, apartment or motel) in the box, one per
+  name, whose cell is in the standard zone. That gives 15 properties.
+- **Weights (rooms):**
+  - OSM's rooms tag where present (SCP Hotel, 128; it is the former Hilo Seaside Hotel at 126 Banyan Way);
+  - else the room counts in Table 19 of the 2014 Banyan Drive tourism market study for the State's DLNR (Grand
+    Naniloa 325, Hilo Hawaiian 286, Reed's Bay 25 of its 60 units, Arnott's Lodge 20), used as facts;
+  - else 18, the smallest property in that table.
+  - Total: 964 rooms.
+- **Placement:** each property's share of the 4,400 goes evenly to the standard-zone land cells within 60 m of it.
+- **Result:** 161 cells.
+- **Visitors per room:** the 4,400 is V1's figure, about 4.6 per room here. It is kept as V1's exposure, not
+  re-derived.
+- **Licence:** OSM is ODbL 1.0, so the visitors layer is a derived database. It goes into the dataset only with
+  ODbL's attribution and share-alike.
 
 The town's share of its zone's exposure is computed. For Hilo it is most of HI-HILO's E2. Ofunato is part of
 JP-SANRIKU's 100 km extent.
@@ -176,10 +210,17 @@ time per cell, so they are reported, not gated.
   `data/v3/towns/hilo/g4_obs_2011_tohoku.json`. The tide-gauge record (1.33 m) is reported only.
 - **Model height.** The largest maximum surface elevation (h + B, MSL) over cells ever wet within 50 m of the point,
   else within 150 m. A point with no wet cell within 150 m is counted as dry in the model and left out of K and κ.
-- **Hilo 1960.** NCEI's 24 records in the box mostly share one rounded position (19.733° N, 155.067° W), so they
-  can't be compared point by point. No machine-readable, tsunami-constrained 1960 source was found in a short search.
-  Ho et al. (2019, JGR 124, 2812–2828) is the candidate. 1960 is not run unless a located set of heights and a source
-  are pinned. The gate allows this, because it needs one passing event per town.
+- **The 2011 source leaves out horizontal motion.** Satake et al. computed their tsunami with the horizontal-motion
+  term; the hindcast uses vertical Okada only, as the Tier 2 bank does.
+- **No Chile-source event is checked for Hilo** (maintainer, 2026-12-28). 1960 Chile was Hilo's deadliest tsunami
+  after 1946 (61 deaths in Hilo, NCEI). It was left out for two reasons:
+  - NCEI's 24 records in the box mostly share one rounded position (19.733° N, 155.067° W), so they can't be
+    compared point by point;
+  - no machine-readable, tsunami-constrained source was found in a short search (Ho et al. 2019, JGR 124, 2812–2828,
+    is the candidate).
+
+  G4 needs one passing event per town, so 2011 carries Hilo. Hilo's validation therefore covers a Japan source only,
+  not Chile's long-period waves.
 
 ## 2. Deaths per cell
 
@@ -433,7 +474,7 @@ Extensions that would give the agent something to do are outside this design and
 |---|---|---|
 | G1 Data | every file pinned with URL, SHA-256 and licence; the 1″ town grids reproduce their sources at cell centres | median absolute difference ≤ 0.1 m; datum offsets recorded |
 | G2 Setup | one scratch episode per town: the town run against the same run without town levels | gauge series row-by-row identical until the town levels start (as the bank's stock-build test) |
-| G3 Convergence | the largest-crest fit row per town at 1″ and at 1/3″ | inundated area within ± 15 %; median absolute difference of maximum depth over cells wet in both ≤ 0.3 m or 15 %; D0 within a factor 1.5. A failure means 1/3″ for the town bank (nest cost about 27 times) or a report |
+| G3 Convergence | the largest-crest fit row per town at 1″ and at 1/3″ | inundated area within ± 15 %; median absolute difference of maximum depth over cells wet in both ≤ 0.3 m or 15 %; D0 within a factor 1.5. A failure means 1/3″ for the town bank (nest cost about 27 times) or a report. How (fixed 2026-12-28, before the run; `towns.G3`, `scripts/v3_towns.py g3`): the 1/3″ run adds level 7 (ratio 3) over the same box, with fgmax on the 1/3″ cells and fgout on the 1″ cells (each sub-cell takes its 1″ cell's rise rate). The 1″ side uses the scored rule (land and people on the 1″ cells). In the 1/3″ run each 1″ cell's people are spread evenly over its sub-cells that are land by that run's own topography. Depths are compared at the 1″ cell centres, over land wet in both. "15 %" is of the median 1″ depth there |
 | G4 Hindcasts | Aida's K and κ against observed heights: Hilo 1960 and 2011; Ofunato 2010 and 2011 | per event 0.8 ≤ K ≤ 1.25 and κ ≤ 1.6, and at least one event per town passes (JSCE's design standard is 0.95–1.05 and 1.45; real-event sources are uncertain). 1946 and 1960 deaths reported only |
 | G5 Population | cell populations against the census totals of the units covered | within 1 % |
 | G6 Lethality | Jonkman's branches against values computed by hand from the published equations at 12 listed points; monotone in h, v and w | exact to 1e-12 |
@@ -486,6 +527,20 @@ times these.
 
 Storage is a few MB per run, under $2 a month. Nothing here uses Tier 2's $500, and no run starts before a budget is
 approved.
+
+### Hilo, measured (2026-12-28)
+
+Budget: $300 for Hilo (maintainer), with a separate ledger. G3 and the town bank together are capped at $120 inside
+it. Ofunato waits (see "Why Ofunato is waiting").
+
+| Step | Result |
+|---|---|
+| G1 | **pass.** The 1″ topography file reproduces the DEM to a median 0.00025 m (max 0.0005 m). The 1″ cell averages are within a median 0.009 m of the DEM at cell centres (land 0.013 m). The topography GeoClaw used (fgmax B) agrees with them equally well. `data/v3/towns/hilo/g1_topo.json` |
+| G5 | **pass.** The 612 Census 2020 blocks inside the margin are conserved exactly (38,436 people). Hawaii County reads 200,629, as published. The box holds 17,046 residents (standard zone 5,258; extreme band 4,365). `g5_population.json` |
+| G6 | **pass.** Exact to 1e-12 at the 12 hand-computed points; monotone (`tests/test_v3_towns.py`) |
+| Scratch run (G2) | **pass.** Aleutians row 9912 (Mw 8.87, Tier-1 crest 2.79 m at the gauge, ETA 4.29 h, run to 10.3 h): all 239 gauges are row-by-row identical to the run without town levels until the levels start at 13,639 s. `g2_scratch_row9912.json` |
+| Cost of a town run | 12.3 core-h (16 threads, 46 min). The 2′ level takes 56 % of the wall time and the 3″ and 1″ nest 31 %, at 1.24 × 10⁶ cell updates per CPU-second. About $0.45 at the bank's spot rate. The box was shared for about a third of the run, so this is an upper figure. Longer runs (farther sources) cost more: `towns.COST` |
+| Scratch flooding | 2.38 km² of land inundated; deepest 2.87 m on land; fastest flow 5.6 m/s. With visitors placed: 23,591 people present in the box and 3,600 in wet cells. D0 is 15.1 by Jonkman (15.0 of it in the standard zone) and 32.5 by Koshimura. Without visitors: 9.3 and 10.8 |
 
 ## Decisions for the maintainer
 

@@ -9,6 +9,9 @@
   deaths D0 of a town run over the town's people (Jonkman 2008; Koshimura 2009 reported)
   obs    observed heights of one event in the town's box from NCEI's runup records (G4)
   g4     Aida's K and kappa of a hindcast run against those observations
+  g3     the 1" run of a row against its 1/3" run: inundated area, depth, D0
+  visitors  the town's hotel visitors per 1" cell from OSM lodging and room counts
+  draw   the town bank's stratified catalogue rows and G3's row, with a cost projection
 
 Untrusted downloads are read with python -I from their own directories; nothing here writes into them.
 
@@ -264,9 +267,10 @@ def cmd_g2(a) -> None:
 # ------------------------------------------------------------------------------------------------------------- post
 
 def cmd_post(a) -> None:
-    """A town run's fgmax and fgout (needs Clawpack) -> fields.npz on the town's 1" cells ([lat, lon] arrays):
-    maximum depth h, speed s, h s, h s^2 and the times of h's maximum and of arrival; the topography B GeoClaw used
-    (MSL); the rise rate w over the 30 minutes before the maximum depth; and fgout's frame times."""
+    """A town run's fgmax and fgout (needs Clawpack) -> fields.npz on the town's fgmax cells ([lat, lon] arrays; 1",
+    or 1/3" in G3's run): maximum depth h, speed s, h s, h s^2 and the times of h's maximum and of arrival; the
+    topography B GeoClaw used (MSL); the rise rate w over the 30 minutes before the maximum depth, from fgout on the 1"
+    cells (in G3's run each 1/3" cell takes its 1" cell's w); and fgout's frame times."""
     from clawpack.geoclaw import fgmax_tools, fgout_tools
 
     run = Path(a.run)
@@ -290,12 +294,18 @@ def cmd_post(a) -> None:
     for k in range(1, int(fo.nout) + 1):
         fr = fo.read_frame(k)
         hk = np.asarray(fr.h, np.float32)
-        H.append(hk.T if hk.shape == (nx, ny) and nx != ny else hk)
+        fnx, fny = int(fo.nx), int(fo.ny)
+        H.append(hk.T if hk.shape == (fnx, fny) and fnx != fny else hk)    # [lat, lon] like fgmax
         ts.append(float(fr.t))
     H = np.stack(H)
     ts = np.asarray(ts)
     th = np.where(np.isfinite(f["h_time"]), f["h_time"], ts[0])
-    w = towns.rise_rate(ts, H, th, np.nan_to_num(f["h"]))
+    r = ny // H.shape[1]                      # 3 in G3's 1/3" run: fgout stays on the 1" cells
+    if r * H.shape[1] != ny or r * H.shape[2] != nx:
+        raise SystemExit("fgmax and fgout grids do not nest")
+    c = r // 2                                # the 1" cell centre is the centre of its middle sub-cell
+    w = towns.rise_rate(ts, H, th[c::r, c::r], np.nan_to_num(f["h"])[c::r, c::r])
+    w = np.repeat(np.repeat(w, r, axis=0), r, axis=1)    # each sub-cell takes its 1" cell's rise rate
     np.savez_compressed(run / "fields.npz", lon=xs, lat=ys, w=w, t_frames=ts, **f)
     land_wet = np.nan_to_num(f["h"]) > 0
     rec = {"case": case["name"], "town": town["name"], "cells": [int(nx), int(ny)], "frames": int(ts.size),
@@ -317,7 +327,7 @@ def cmd_deaths(a) -> None:
     c = np.load(a.cells)
     if f["h"].shape != c["residents"].shape or not (np.allclose(f["lon"], c["lon"]) and np.allclose(f["lat"], c["lat"])):
         raise SystemExit("fields and cells are not on the same 1\" cells")
-    people = c["residents"] * a.resident_factor + (c["visitors"] if "visitors" in c.files else 0.0)
+    people = c["residents"] * a.resident_factor + (c["visitors"] * a.visitor_factor if "visitors" in c.files else 0.0)
     land = c["land"]
     h = np.nan_to_num(f["h"])
     s = np.nan_to_num(f["s"])
@@ -333,7 +343,8 @@ def cmd_deaths(a) -> None:
     zone_any = c["zone_standard"] | c["zone_extreme"]
     b_diff = np.abs((f["B"] - off) - c["z_mhw"])
     rec = {"town": a.town, "fields": Path(a.fields).name, "resident_factor": a.resident_factor,
-           "visitors_placed": "visitors" in c.files, "people": float(people.sum()),
+           "visitors_placed": "visitors" in c.files, "visitor_factor": a.visitor_factor,
+           "visitors": float(c["visitors"].sum()) if "visitors" in c.files else 0.0, "people": float(people.sum()),
            "people_wet_cells": float(people[wet].sum()), "inundated_land_km2": float((cell_km2 * wet).sum()),
            "inundated_land_outside_zones_km2": float((cell_km2 * (wet & ~zone_any)).sum()),
            "max_depth_land_m": float(hl.max()), "max_speed_wet_land_ms": float(s[wet].max()) if wet.any() else 0.0,
@@ -410,6 +421,145 @@ def cmd_g4(a) -> None:
     print(json.dumps({k_: v for k_, v in rec.items() if k_ != "rows"}, indent=1))
 
 
+# ------------------------------------------------------------------------------------------------- G3 convergence
+
+def _flood(f, land: np.ndarray, people: np.ndarray) -> tuple[float, float, np.ndarray]:
+    """Inundated land (km²) over ``land``, D0 by Jonkman (depth counted on ``land`` only), and the wet land mask."""
+    lat = np.asarray(f["lat"], np.float64)
+    d = float(abs(lat[1] - lat[0]))
+    h = np.where(land, np.nan_to_num(f["h"]), 0.0)
+    wet = land & (h > 0)
+    cell_km2 = (np.radians(d) * 6371.0) ** 2 * np.cos(np.radians(lat))[:, None]
+    fj = towns.jonkman(h, np.nan_to_num(f["s"]), np.nan_to_num(f["w"]), hv=np.nan_to_num(f["hs"]))
+    return float((cell_km2 * wet).sum()), towns.d0(people, fj), wet
+
+
+def cmd_g3(a) -> None:
+    """Gate G3: the 1" run against the 1/3" run of the same row. The 1" run uses the scored rule (``deaths``): land
+    and people on the town's 1" cells. In the 1/3" run each 1" cell's people are spread evenly over its sub-cells
+    that are land by that run's own topography (above MHW; towns.split_people, a cell with none keeps them on its
+    middle sub-cell). Depths are compared at the 1" cell centres (the middle sub-cells) over land wet in both."""
+    off = towns.msl_offset(a.town)
+    f1, f3, c = np.load(a.fields_1s), np.load(a.fields_third), np.load(a.cells)
+    if f1["h"].shape != c["residents"].shape or not np.allclose(f1["lat"], c["lat"]):
+        raise SystemExit("the 1\" fields and the cells differ")
+    people = c["residents"] * a.resident_factor + (c["visitors"] * a.visitor_factor if "visitors" in c.files else 0.0)
+    r = f3["h"].shape[0] // f1["h"].shape[0]
+    if r != 3 or f3["h"].shape != (3 * f1["h"].shape[0], 3 * f1["h"].shape[1]):
+        raise SystemExit("the 1/3\" fields do not nest in the 1\" fields")
+    area1, d01, wet1 = _flood(f1, c["land"], people)
+    land3 = (np.nan_to_num(f3["B"], nan=-1e9) - off) > 0
+    people3, nfall = towns.split_people(people, land3, r)
+    area3, d03, wet3 = _flood(f3, land3 | (people3 > 0), people3)
+    k = r // 2
+    both = wet1 & wet3[k::r, k::r]
+    res = towns.g3_compare(area1, area3, np.nan_to_num(f1["h"])[both], np.nan_to_num(f3["h"])[k::r, k::r][both],
+                           d01, d03)
+    rec = {"town": a.town, "fields_1s": Path(a.fields_1s).name, "fields_1s_sha256": sha256(Path(a.fields_1s)),
+           "fields_third": Path(a.fields_third).name, "fields_third_sha256": sha256(Path(a.fields_third)),
+           "visitors_placed": "visitors" in c.files, "resident_factor": a.resident_factor,
+           "visitor_factor": a.visitor_factor,
+           "people_cells_fallback": nfall, **res}
+    dump(Path(a.out), rec)
+    print(json.dumps(rec, indent=1))
+
+# ------------------------------------------------------------------------------------------------- hotel visitors
+
+def cmd_visitors(a) -> None:
+    """The town's hotel visitors per 1" cell (towns.place_visitors) from OSM lodging features (an Overpass JSON saved
+    in its own folder; ODbL 1.0), added to the cells file as ``visitors``."""
+    src = Path(a.osm)
+    d = json.loads(src.read_text())
+    props, seen = [], set()
+    for e in d.get("elements", []):
+        t = e.get("tags", {})
+        la = e.get("lat", (e.get("center") or {}).get("lat"))
+        lo = e.get("lon", (e.get("center") or {}).get("lon"))
+        name = t.get("name")
+        if la is None or lo is None or not name or name in seen:
+            continue
+        seen.add(name)
+        props.append({"name": name, "osm": f"{e['type']}/{e['id']}", "tourism": t.get("tourism"),
+                      "lat": float(la), "lon": float(lo), "rooms": t.get("rooms")})
+    c = dict(np.load(a.cells))
+    vis, rows = towns.place_visitors(props, c["lat"], c["lon"], c["land"], c["zone_standard"], a.town)
+    c["visitors"] = vis
+    np.savez_compressed(a.out_cells, **c)
+    v = towns.VISITORS[a.town]
+    rec = {"town": a.town, "total": v["total"], "factor": v["factor"], "radius_m": v["radius_m"],
+           "default_rooms": v["default_rooms"], "osm_file_sha256": sha256(src),
+           "osm_licence": "OpenStreetMap contributors, ODbL 1.0 (the visitors layer is a derived database)",
+           "rooms_source": "OSM rooms tag; else DLNR (2014) Tourism Market Study, Banyan Drive, Hilo, Table 19 "
+                           "(Munekiyo & Hiraga for the State of Hawaii DLNR; room counts used as facts); else the default",
+           "properties_named": len(props), "properties_in_standard_zone": len(rows),
+           "rooms_total": sum(r["rooms"] for r in rows), "visitors_placed": float(vis.sum()),
+           "visitors_extreme_band": float(vis[c["zone_extreme"] & ~c["zone_standard"]].sum()),
+           "cells_with_visitors": int((vis > 0).sum()),
+           "properties": [{k: r[k] for k in ("name", "osm", "tourism", "rooms", "rooms_source", "visitors", "cells")}
+                          for r in rows]}
+    dump(Path(a.out), rec)
+    print(json.dumps(rec, indent=1))
+
+
+# ---------------------------------------------------------------------------------------------- the town bank draw
+
+BASIS = {"aleutians_zone": "aleutians_zone", "cascadia_zone": "cascadia_zone", "japan_trench_r18": "japan_trench_r18",
+         "kuril_kamchatka_r14": "kuril_kamchatka_r14", "peru_chile_r14": "peru_chile_r14"}
+
+
+def _basis_of(cat_name: str) -> str:
+    return next(b for k, b in BASIS.items() if f"oracle_catalogue_{k}_" in cat_name)
+
+
+def cmd_draw(a) -> None:
+    """The town bank's rows (towns.draw_rows) from the crest tables of the season catalogues, with each row's run
+    length (ETA + 6 h), its expected cost (towns.est_core_h, an estimate) and G3's row (the drawn row with the largest
+    Tier-1 crest)."""
+    frame, srcs = [], []
+    for spec in a.crest:
+        cat, path = spec.split("=", 1)
+        z = np.load(path)
+        srcs.append({"catalogue": cat, "crest_file": Path(path).name, "crest_sha256": sha256(Path(path)),
+                     "rows": int(z["index"].size), "site_factor": float(z["site_factor"])})
+        for k in range(z["index"].size):
+            frame.append({"catalogue": cat, "basis": _basis_of(cat), "row": int(z["index"][k]),
+                          "mw": float(z["mw"][k]), "hypo": [float(x) for x in z["hypo"][k]],
+                          "peak": float(z["peak"][k]), "Z": float(z["Z"][k]), "eta_s": float(z["eta"][k])})
+    rows = towns.draw_rows(frame)
+    from tsunamisim_v2 import catalogue as C
+    for r in rows:
+        if not np.isfinite(r["eta_s"]):          # below the screen: the ETA was not computed by crest
+            zt = next(zz for zz in C.zone_table(C.receiver_ids(_receivers())) if zz["zone_id"] == towns.TOWNS[a.town]["zone"])
+            r["eta_s"] = float(C.zone_etas(r["hypo"][0], r["hypo"][1], r["mw"], [zt])[0])
+        r["hours"] = float(np.ceil((r["eta_s"] / 3600.0 + towns.DRAW["after_h"]) * 10.0 - 1e-9) / 10.0)
+        r["est_core_h"] = towns.est_core_h(r["hours"])
+    fit = [r for r in rows if r["stratum"] != "below_screen"]
+    g3 = max(fit, key=lambda r: r["Z"])
+    usd = towns.COST["usd_per_core_h"]
+    bank_ch = sum(r["est_core_h"] for r in rows)
+    g3_ch = towns.est_core_h(g3["hours"], third=True)
+    per = {}
+    for r in rows:
+        q = per.setdefault(r["stratum"], {})
+        q[r["basis"]] = q.get(r["basis"], 0) + 1
+    rec = {"town": a.town, "seed": towns.DRAW["seed"], "strata": towns.DRAW["strata"], "frame_rows": len(frame),
+           "frame_by_stratum": {s[0]: sum(1 for r in frame if np.isfinite(r[s[1]]) and s[2] <= r[s[1]] < s[3])
+                                for s in towns.DRAW["strata"]},
+           "sources": srcs, "rule": "catalogue rows only (no season episode list is read); strata in order, uniform "
+           "without replacement, numpy PCG64(seed), frame sorted by (catalogue, row)",
+           "drawn_by_stratum_and_basis": per, "g3_row": {k: g3[k] for k in ("catalogue", "basis", "row", "mw", "Z", "hours")},
+           "projection": {"model": towns.COST, "bank_core_h": round(bank_ch, 1), "bank_usd": round(bank_ch * usd, 2),
+                          "g3_core_h": g3_ch, "g3_usd": round(g3_ch * usd, 2),
+                          "note": "estimates from the scratch run's measured rate (shared box: an upper figure)"},
+           "rows": rows}
+    dump(Path(a.out), rec)
+    print(json.dumps({k: v for k, v in rec.items() if k != "rows"}, indent=1))
+
+
+def _receivers() -> list[dict]:
+    return json.loads((ROOT / "data" / "v2" / "greens" / "receivers_pacific_4m.json").read_text())["receivers"]   # as the pilot
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -441,6 +591,7 @@ def main() -> None:
     p.add_argument("--fields", required=True)
     p.add_argument("--cells", required=True)
     p.add_argument("--resident-factor", type=float, default=1.1)
+    p.add_argument("--visitor-factor", type=float, default=1.1, help="V1's E2 applies 1.1 to visitors too")
     p.add_argument("--out", required=True)
     p = sub.add_parser("g2")
     p.add_argument("--town-run", required=True)
@@ -456,8 +607,26 @@ def main() -> None:
     p.add_argument("--fields", required=True)
     p.add_argument("--obs", required=True)
     p.add_argument("--out", required=True)
+    p = sub.add_parser("g3")
+    p.add_argument("--town", default="hilo")
+    p.add_argument("--fields-1s", required=True)
+    p.add_argument("--fields-third", required=True)
+    p.add_argument("--cells", required=True)
+    p.add_argument("--resident-factor", type=float, default=1.1)
+    p.add_argument("--visitor-factor", type=float, default=1.1, help="V1's E2 applies 1.1 to visitors too")
+    p.add_argument("--out", required=True)
+    p = sub.add_parser("visitors")
+    p.add_argument("--town", default="hilo")
+    p.add_argument("--osm", required=True, help="Overpass JSON of the box's lodging (tourism=*) features")
+    p.add_argument("--cells", required=True)
+    p.add_argument("--out-cells", required=True)
+    p.add_argument("--out", required=True)
+    p = sub.add_parser("draw")
+    p.add_argument("--town", default="hilo")
+    p.add_argument("--crest", action="append", required=True, help="CATALOGUE_FILE=CREST.npz, once per catalogue")
+    p.add_argument("--out", required=True)
     a = ap.parse_args()
-    {"obs": cmd_obs, "g4": cmd_g4, "topo": cmd_topo, "pop": cmd_pop, "crest": cmd_crest, "g2": cmd_g2, "post": cmd_post, "deaths": cmd_deaths}[a.cmd](a)
+    {"draw": cmd_draw, "visitors": cmd_visitors, "g3": cmd_g3, "obs": cmd_obs, "g4": cmd_g4, "topo": cmd_topo, "pop": cmd_pop, "crest": cmd_crest, "g2": cmd_g2, "post": cmd_post, "deaths": cmd_deaths}[a.cmd](a)
 
 
 if __name__ == "__main__":

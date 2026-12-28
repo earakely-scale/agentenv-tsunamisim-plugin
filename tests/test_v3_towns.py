@@ -118,3 +118,52 @@ def test_g4_aida_and_dedupe():
     wet2 = np.array([[False], [False], [True]])
     assert towns.model_height(19.7300, -155.07, lat, lon, eta, wet2) == (5.0, 150.0)
     assert towns.model_height(19.7300, -155.07, lat, lon, eta, np.zeros((3, 1), bool)) == (None, None)
+
+
+def test_g3_split_and_compare():
+    people = np.array([[9.0, 3.0]])
+    land = np.zeros((3, 6), bool)
+    land[:, :3] = True                       # cell 0: all 9 sub-cells land
+    land[0, 3] = True                        # cell 1: one land sub-cell
+    fine, nfall = towns.split_people(people, land)
+    assert nfall == 0 and abs(fine.sum() - 12.0) < 1e-12
+    assert np.allclose(fine[:, :3], 1.0) and fine[0, 3] == 3.0
+    fine2, nfall2 = towns.split_people(people, np.zeros((3, 6), bool))
+    assert nfall2 == 2 and fine2[1, 1] == 9.0 and fine2[1, 4] == 3.0 and abs(fine2.sum() - 12.0) < 1e-12
+    r = towns.g3_compare(2.0, 2.2, np.array([1.0, 2.0, 3.0]), np.array([1.1, 2.4, 3.0]), 10.0, 14.0)
+    assert r["tests"] == {"area": True, "depth": True, "d0": True} and r["pass"]
+    r = towns.g3_compare(2.0, 2.4, np.array([1.0]), np.array([2.0]), 10.0, 16.0)
+    assert r["tests"] == {"area": False, "depth": False, "d0": False}
+
+
+def test_place_visitors_conserves_and_weights():
+    lat = 19.72 + np.arange(20) / 3600.0
+    lon = (204.93 + np.arange(20) / 3600.0)
+    land = np.ones((20, 20), bool)
+    std = np.zeros((20, 20), bool)
+    std[:, :10] = True
+    props = [{"name": "Grand Naniloa Hotel", "lat": lat[5], "lon": lon[3], "rooms": None, "tourism": "hotel"},
+             {"name": "X", "lat": lat[5], "lon": lon[5], "rooms": "128", "tourism": "hotel"},
+             {"name": "Y", "lat": lat[5], "lon": lon[15], "rooms": None, "tourism": "hotel"},     # outside the zone
+             {"name": "Z", "lat": lat[15], "lon": lon[2], "rooms": None, "tourism": "camp_site"}]  # not lodging
+    vis, rows = towns.place_visitors(props, lat, lon, land, std)
+    assert [r["name"] for r in rows] == ["Grand Naniloa Hotel", "X"]
+    assert abs(vis.sum() - 4400.0) < 1e-9 and vis[:, 10:].sum() == 0.0
+    assert abs(rows[0]["visitors"] - 4400.0 * 325 / (325 + 128)) < 1e-9
+
+
+def test_draw_rows_reproducible_and_stratified():
+    rng = np.random.default_rng(1)
+    frame = [{"catalogue": c, "row": i, "peak": p, "Z": (z if p >= 0.3 else np.nan)}
+             for c in ("a.npz", "b.npz") for i, (p, z) in enumerate(zip(rng.uniform(0, 4, 800), rng.uniform(0, 8, 800)))]
+    for r in frame:
+        if np.isfinite(r["Z"]):
+            r["Z"] = min(r["Z"], r["peak"])
+    d1 = towns.draw_rows(frame)
+    d2 = towns.draw_rows(list(reversed(frame)))
+    assert [(r["catalogue"], r["row"]) for r in d1] == [(r["catalogue"], r["row"]) for r in d2]
+    n = {s[0]: s[4] for s in towns.DRAW["strata"]}
+    for name, key, lo, hi, _ in towns.DRAW["strata"]:
+        rows = [r for r in d1 if r["stratum"] == name]
+        assert len(rows) == n[name] and all(lo <= r[key] < hi for r in rows)
+    assert len({(r["catalogue"], r["row"]) for r in d1}) == len(d1)

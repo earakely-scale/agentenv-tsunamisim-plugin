@@ -382,3 +382,140 @@ def aida(obs: np.ndarray, mod: np.ndarray) -> tuple[float, float]:
     """Aida's (1978) K (geometric mean of obs/model) and kappa (its geometric standard deviation)."""
     x = np.log(np.asarray(obs, np.float64) / np.asarray(mod, np.float64))
     return float(np.exp(x.mean())), float(np.exp(np.sqrt(max(0.0, float((x ** 2).mean() - x.mean() ** 2)))))
+
+
+# ------------------------------------------------------------------------------------------------ G3 convergence
+
+G3 = {"area_rel": 0.15, "depth_abs_m": 0.3, "depth_rel": 0.15, "d0_factor": 1.5}   # docs/v3/towns.md, gate G3
+
+
+def split_people(people_1s: np.ndarray, land_fine: np.ndarray, r: int = 3) -> tuple[np.ndarray, int]:
+    """People of each 1" cell spread evenly over its r x r sub-cells that are land on the fine grid; a cell with no
+    land sub-cell puts its people on its middle sub-cell. Returns the fine array and how many cells fell back."""
+    ny, nx = people_1s.shape
+    lf = land_fine.reshape(ny, r, nx, r)
+    n_land = lf.sum(axis=(1, 3))
+    share = np.where(n_land[:, None, :, None] > 0, lf / np.maximum(n_land, 1)[:, None, :, None], 0.0)
+    fall = (n_land == 0) & (people_1s > 0)
+    c = r // 2
+    share[:, c, :, c] = np.where(fall, 1.0, share[:, c, :, c])
+    out = (share * people_1s[:, None, :, None]).reshape(ny * r, nx * r)
+    return out, int(fall.sum())
+
+
+def g3_compare(area_1s: float, area_fine: float, h_1s_wet_both: np.ndarray, h_fine_wet_both: np.ndarray,
+               d0_1s: float, d0_fine: float) -> dict:
+    """G3's three tests (1" against 1/3"): inundated land area, the median absolute difference of maximum depth over
+    land cells wet in both (at the 1" cell centres), and D0."""
+    g = G3
+    area_rel = area_fine / area_1s - 1.0 if area_1s > 0 else (0.0 if area_fine == 0 else float("inf"))
+    dd = np.abs(np.asarray(h_fine_wet_both, np.float64) - np.asarray(h_1s_wet_both, np.float64))
+    med = float(np.median(dd)) if dd.size else 0.0
+    med_h = float(np.median(h_1s_wet_both)) if dd.size else 0.0
+    if d0_1s > 0 and d0_fine > 0:
+        fac = max(d0_1s / d0_fine, d0_fine / d0_1s)
+    else:
+        fac = 1.0 if d0_1s == d0_fine else float("inf")
+    tests = {"area": abs(area_rel) <= g["area_rel"],
+             "depth": med <= g["depth_abs_m"] or med <= g["depth_rel"] * med_h,
+             "d0": fac <= g["d0_factor"]}
+    return {"area_1s_km2": area_1s, "area_fine_km2": area_fine, "area_rel_diff": area_rel,
+            "cells_wet_both": int(dd.size), "depth_median_abs_diff_m": med, "depth_median_1s_m": med_h,
+            "d0_1s": d0_1s, "d0_fine": d0_fine, "d0_factor": fac, "tests": tests, "pass": all(tests.values()),
+            "pass_mark": dict(g)}
+
+
+# ------------------------------------------------------------------------------------------------- hotel visitors
+
+VISITORS = {
+    "hilo": {
+        "total": 4400.0,     # V1's E2: 44 % of the 2024 average daily visitor census (docs/weights-d2.md)
+        "factor": 1.1,       # E2 = (P_warn + V) x tau_res: visitors take the residents' 24-hour factor too
+        "radius_m": 60.0,    # each property's visitors over the standard-zone land cells this close to it
+        "default_rooms": 18,  # a property with no count: the smallest in the 2014 study's Table 19 (Dolphin Bay Hotel)
+        "rooms": {           # rooms where OSM has no rooms tag: DLNR (2014), Tourism Market Study, Banyan Drive, Table 19
+            "Grand Naniloa Hotel": 325,     # "Naniloa Volcanoes Resort"
+            "Hilo Hawaiian Hotel": 286,
+            "Reeds Bay Hotel": 25,          # "Reed's Bay Resort": 25 of its 60 units in hotel use
+            "Arnott's Lodge": 20,
+        },
+        "tourism": ("hotel", "hostel", "guest_house", "apartment", "motel"),
+    },
+}
+
+
+def place_visitors(props: list[dict], lat: np.ndarray, lon: np.ndarray, land: np.ndarray, zone_std: np.ndarray,
+                   town: str = "hilo") -> tuple[np.ndarray, list[dict]]:
+    """Hotel visitors per 1" cell. props: lodging features {name, lat, lon, rooms (or None), tourism}; one per name.
+    A property counts if its cell is in the standard zone; its weight is its rooms (OSM's tag, else VISITORS' table,
+    else the default); its share of the total goes evenly to the standard-zone land cells within radius_m of it (the
+    nearest such cell if none)."""
+    v = VISITORS[town]
+    L, O = np.meshgrid(lat, lon % 360.0, indexing="ij")
+    std_land = land & zone_std
+    rows = []
+    for p in props:
+        i = int(np.argmin(np.abs(lat - p["lat"])))
+        j = int(np.argmin(np.abs(lon % 360.0 - p["lon"] % 360.0)))
+        if p.get("tourism") not in v["tourism"] or not zone_std[i, j]:
+            continue
+        if p.get("rooms"):
+            rooms, src = int(p["rooms"]), "OSM rooms tag"
+        elif p["name"] in v["rooms"]:
+            rooms, src = int(v["rooms"][p["name"]]), "DLNR 2014 Table 19"
+        else:
+            rooms, src = int(v["default_rooms"]), "default"
+        d = _dist_m(p["lat"], p["lon"] % 360.0, L, O)
+        m = std_land & (d <= v["radius_m"])
+        if not m.any():
+            m = np.zeros_like(std_land)
+            k = np.unravel_index(np.argmin(np.where(std_land, d, np.inf)), d.shape)
+            m[k] = True
+        rows.append({**p, "rooms": rooms, "rooms_source": src, "cells": int(m.sum()), "_m": m})
+    tot = sum(r["rooms"] for r in rows)
+    out = np.zeros(land.shape)
+    for r in rows:
+        r["visitors"] = v["total"] * r["rooms"] / tot
+        m = r.pop("_m")
+        out[m] += r["visitors"] / m.sum()
+    return out, rows
+
+
+# ---------------------------------------------------------------------------------------------- the town bank draw
+
+DRAW = {
+    "seed": 20261228,      # published; not a season seed
+    # (name, key, lo, hi, n): rows with lo <= key < hi; "peak" is the unperturbed series' peak |x| (>= Z), so rows
+    # with peak < 0.3 m have Z < 0.3 m (below the screen, D0 = 0 assigned; these 10 check that rule)
+    "strata": [("below_screen", "peak", 0.2, 0.3, 10), ("Z_0.3_1", "Z", 0.3, 1.0, 10),
+               ("Z_1_3", "Z", 1.0, 3.0, 25), ("Z_ge_3", "Z", 3.0, 1e9, 25)],     # 1e9: no upper bound
+    "after_h": 6.0,
+}
+
+
+def draw_rows(frame: list[dict], seed: int = DRAW["seed"], strata=DRAW["strata"]) -> list[dict]:
+    """The town bank's rows: frame = every catalogue row {catalogue, row, Z, peak, ...} of the season catalogues
+    (never a season's episode list). Sorted by (catalogue, row); then each stratum in order draws n rows uniformly
+    without replacement with one numpy PCG64 generator. Every row is a catalogue row, so no hidden truth is used."""
+    fr = sorted(frame, key=lambda r: (r["catalogue"], int(r["row"])))
+    g = np.random.Generator(np.random.PCG64(seed))
+    out = []
+    for name, key, lo, hi, n in strata:
+        pool = [r for r in fr if np.isfinite(r[key]) and lo <= r[key] < hi]
+        if len(pool) < n:
+            raise ValueError(f"stratum {name}: {len(pool)} rows < {n}")
+        for k in sorted(g.choice(len(pool), size=n, replace=False)):
+            out.append({**pool[int(k)], "stratum": name})
+    return out
+
+
+# Cost model for scheduling and the projection only (never for results): the scratch run (row 9912, 10.3 h, 16
+# threads) took 12.3 core-h, 32 % of it in the nest; the nest's span is always 6.5 h, the 2' base grows with the run.
+COST = {"nest_core_h": 3.9, "base_core_h": 8.4, "base_hours": 10.3, "base_exp": 1.5, "third_nest_factor": 27.0,
+        "usd_per_core_h": 1.18 / 32.0}
+
+
+def est_core_h(hours: float, third: bool = False) -> float:
+    c = COST
+    nest = c["nest_core_h"] * (c["third_nest_factor"] if third else 1.0)
+    return round(nest + c["base_core_h"] * (float(hours) / c["base_hours"]) ** c["base_exp"], 1)

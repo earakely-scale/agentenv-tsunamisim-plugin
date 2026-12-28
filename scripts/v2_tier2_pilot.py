@@ -453,8 +453,8 @@ def write_rundata(out: Path, cfg: tier2.RunConfig, dtopo: Path, src_box: tuple, 
 
 
 def _town_outputs(rd, cfg: tier2.RunConfig, town: dict) -> None:
-    """fgmax (h, speed, h s, h s^2, hmin and arrival) at the town's 1" cell centres on its finest level, and fgout
-    (h) on the same points every town['fgout_dt_s'] from t_start_s to the end."""
+    """fgmax (h, speed, h s, h s^2, hmin and arrival) at the town's cell centres (1", or 1/3" for G3) on its finest
+    level, and fgout (h) on the 1" cell centres every town['fgout_dt_s'] from t_start_s to the end."""
     from clawpack.geoclaw import fgmax_tools, fgout_tools
 
     w, e, s, n = town["box"]
@@ -473,6 +473,8 @@ def _town_outputs(rd, cfg: tier2.RunConfig, town: dict) -> None:
     fg.interp_method = 0
     rd.fgmax_data.num_fgmax_val = 5
     rd.fgmax_data.fgmax_grids = [fg]
+    dfo = town.get("fgout_arcsec", town["cell_arcsec"]) / 3600.0
+    nx, ny = round((e - w) / dfo), round((n - s) / dfo)
     fo = fgout_tools.FGoutGrid()
     fo.fgno = 1
     fo.point_style = 2
@@ -487,9 +489,10 @@ def _town_outputs(rd, cfg: tier2.RunConfig, town: dict) -> None:
 
 
 def town_spec(name: str, topo: Path, hypo: list, mw: float, after_h: float, lead_min: float, levels: bool,
-              tfinal_h: float | None) -> tuple[dict, float]:
+              tfinal_h: float | None, third: bool = False) -> tuple[dict, float]:
     """A town case's ``town`` record and run length: levels 5 and 6 from the zone's ETA - lead_min to ETA + after_h
-    (docs/v3/towns.md, "Grids"), the hours rounded up to 0.1 h (``tfinal_h`` caps them: a reference or test run)."""
+    (docs/v3/towns.md, "Grids"), the hours rounded up to 0.1 h (``tfinal_h`` caps them: a reference or test run).
+    ``third`` (gate G3): a level 7 of 1/3" cells in the same box, fgmax on those cells; fgout stays on the 1" cells."""
     from tsunamisim_v2 import catalogue as C
     from tsunamisim_v3 import towns
 
@@ -502,7 +505,8 @@ def town_spec(name: str, topo: Path, hypo: list, mw: float, after_h: float, lead
         hrs = min(hrs, tfinal_h)
     topo = Path(topo).resolve()                  # GeoClaw runs in _output: the path must be absolute
     spec = {"name": name, "zone": t["zone"], "gauge": t["gauge"], "topo": str(topo), "topo_sha256": sha256(topo),
-            "box": list(towns.town_box(name)), "max_level": 6, "cell_arcsec": 1.0, "levels": levels,
+            "box": list(towns.town_box(name)), "max_level": 7 if third else 6,
+            "cell_arcsec": 1.0 / 3.0 if third else 1.0, "fgout_arcsec": 1.0, "levels": levels,
             "eta_s": eta, "t_start_s": max(0.0, eta - 60.0 * lead_min), "after_h": after_h, "lead_min": lead_min,
             "fgout_dt_s": 30.0, "hours": hrs}
     return spec, hrs
@@ -533,6 +537,8 @@ def cmd_case(a) -> None:
         kw.update(BANK_2M_1M)
     if a.town:                                   # the bank's ladder to 15", then 3" and 1" in the town's box
         kw.update({**BANK_2M, "ratios": (10, 2, 4, 5, 3), "max_levels": 6})
+        if a.town_third:                         # G3: one more level, 1/3" (ratio 3), in the same box
+            kw.update({"ratios": (10, 2, 4, 5, 3, 3), "max_levels": 7})
     for k, v in (("cfl", a.cfl), ("max1d", a.max1d)):
         if v is not None:
             kw[k] = v
@@ -573,7 +579,7 @@ def cmd_case(a) -> None:
                                      f"the authors' horizontal-motion term: {bool(src.get('horizontal'))}, not modelled"})
         if a.town:
             town, hrs = town_spec(a.town, Path(a.town_topo), hypo, mw, a.town_after_h, a.town_lead_min,
-                                  not a.town_no_levels, a.tfinal_h)
+                                  not a.town_no_levels, a.tfinal_h, a.town_third)
             cfg = dataclasses.replace(cfg, hours=hrs)
             case.update({"config": cfg.to_json(), "town": town})
     else:
@@ -612,7 +618,7 @@ def cmd_case(a) -> None:
             case.update({"config": cfg.to_json(), "run_length": why})
         if a.town:
             town, hrs = town_spec(a.town, Path(a.town_topo), hypo, ep["mw"], a.town_after_h, a.town_lead_min,
-                                  not a.town_no_levels, a.tfinal_h)
+                                  not a.town_no_levels, a.tfinal_h, a.town_third)
             cfg = dataclasses.replace(cfg, hours=hrs)
             case.update({"config": cfg.to_json(), "town": town})
         case.update({"kind": "episode", **ep, "catalogue": Path(a.catalogue).name, "basis": a.basis,
@@ -1017,6 +1023,7 @@ def main() -> None:
     p.add_argument("--town-topo", help="the town's topography file (scripts/v3_towns.py topo)")
     p.add_argument("--town-after-h", type=float, default=6.0, help="run to the town's ETA + this")
     p.add_argument("--town-lead-min", type=float, default=30.0, help="force the town levels from ETA - this")
+    p.add_argument("--town-third", action="store_true", help="gate G3: 1/3\" cells in the town box (level 7)")
     p.add_argument("--town-no-levels", action="store_true", help="the G2 reference: the town's data, no levels")
     p = sub.add_parser("restart")
     p.add_argument("--name", required=True)

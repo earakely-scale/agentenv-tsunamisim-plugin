@@ -12,7 +12,8 @@ heartbeats and the box logs:
     rel/<task>.a<k>.<why>      the attempt given back: reclaim (spot notice), life (the box's end), failed, kill
     done/<task>                the task finished: created once, after its results are stored and checked
     fail/<task>                the task failed twice and is not tried again
-    res/<task>/a<k>/...        case.json, cost.json, series.npz, run.log.gz, pipe.log.gz
+    res/<task>/a<k>/...        case.json, cost.json, series.npz, run.log.gz, pipe.log.gz (town tasks, kind "town":
+                               also fields.npz, fields.json, timing.csv)
     ctl/stop                   no new claims anywhere (the money stop); ctl/kill: stop every run and give it back
     ctl/maxblock               the highest block a box may start, and how many blocks past the lowest unfinished
                                one it may reach (JSON {"block": n, "window": w}; w defaults to 1)
@@ -251,6 +252,11 @@ class S3:
                 return out
 
 
+def t_kind(T: dict, tid: str) -> str:
+    """A task's kind: "town" for V3 town runs, "" for the bank's episodes."""
+    return next((t.get("kind", "") for t in T["tasks"] if t["id"] == tid), "")
+
+
 def sha256_file(p: Path) -> str:
     h = hashlib.sha256()
     with open(p, "rb") as f:
@@ -389,13 +395,20 @@ class Worker:
 
     def start(self, t: dict, k: int) -> None:
         tid, th = t["id"], int(t["threads"])
-        li = self.T["lists"][t["season"]]
         name = f"{tid}.a{k}"
         py = f"{T2}/venv/bin/python -I scripts/v2_tier2_pilot.py"
-        case = (f"{py} case --name {name} --episodes runs/v2/tier2/lists/{t['season']}.json "
-                f"--catalogue raw/v2/catalogue/{li['catalogue']} --basis {li['basis']} --index {int(t['index'])} --bank "
-                + " ".join(t.get("extra", [])))
-        cmd = f"{case} && {py} run --name {name} --threads {th} && {py} collect --name {name}"
+        post = ""
+        if t.get("kind") == "town":            # V3 towns (docs/v3/towns.md): a catalogue row with the town nest
+            case = (f"{py} case --name {name} --cat-row {int(t['row'])} --catalogue raw/v2/catalogue/{t['catalogue']} "
+                    f"--basis {t['basis']} --town {t['town']} --town-topo {t['town_topo']} "
+                    + " ".join(t.get("extra", [])))
+            post = f" && {T2}/venv/bin/python -I scripts/v3_towns.py post --run runs/v2/tier2/pilot/{name}"
+        else:
+            li = self.T["lists"][t["season"]]
+            case = (f"{py} case --name {name} --episodes runs/v2/tier2/lists/{t['season']}.json "
+                    f"--catalogue raw/v2/catalogue/{li['catalogue']} --basis {li['basis']} --index {int(t['index'])} "
+                    "--bank " + " ".join(t.get("extra", [])))
+        cmd = f"{case} && {py} run --name {name} --threads {th} && {py} collect --name {name}{post}"
         plog = REPO / "runs" / "v2" / "tier2" / "pilot" / f"{name}.pipe.log"
         plog.parent.mkdir(parents=True, exist_ok=True)
         env = dict(os.environ, T2_EXE=str(T2 / "build/swe515lf/xgeoclaw"), T2_TREE=str(T2 / "clawpack-v5.15.0-lf"),
@@ -460,8 +473,11 @@ class Worker:
             return
         up = {}
         if not self.dry:
-            for n in ("case.json", "cost.json", "series.npz"):
+            for n in ("case.json", "cost.json", "series.npz") + (
+                    ("fields.npz", "fields.json") if t_kind(self.T, tid) == "town" else ()):
                 up[n] = d / n
+            if t_kind(self.T, tid) == "town":
+                up["timing.csv"] = d / "_output" / "timing.csv"
             for n, src in (("run.log.gz", d / "run.log"), ("pipe.log.gz", r["plog"])):
                 gz = d / n
                 gz.write_bytes(gzip.compress(src.read_bytes()))
