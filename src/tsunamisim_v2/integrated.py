@@ -5,8 +5,8 @@ docs/v2/oracle.md, "Amendment 1", "v2-oracle-0.6", "Realised against expected co
 
 The source is a catalogue row (exact enumeration over the first N rows, staged with the 50-nat pruning of
 ``oracle.run_episode_nested``). The zone-level randomness is not carried by the row: every gauge's site term eps ~
-N(0, sigma_eps^2) and every station's discrepancy are drawn per episode by the generator, and this oracle integrates
-them.
+N(0, sigma_eps^2) truncated to +-8 sigma_eps (v2-season-12 and v2-oracle-0.9.3; ``prior.SITE_TRUNC_SD``) and every
+station's discrepancy are drawn per episode by the generator, and this oracle integrates them.
 
 Likelihood of a row:
 
@@ -45,6 +45,18 @@ Likelihood of a row:
   row is integrated to EPS_TOL (EPS_TOL_LOOSE = EPS_TOL). A row left at the loose tolerance rested on an estimated
   error, not a proven bound; at EPS_TOL it rests on the same rule as every other term. The two passes stay as they
   were (the second re-checks the rows within TIER_NATS + TIER_MARGIN of a best, already at EPS_TOL).
+- (v2-oracle-0.9.3; docs/v2/oracle.md, "v2-oracle-0.9.3") The eps integral is over the prior's support, +-8 prior
+  sd, with the truncated prior's normaliser (``_lc``, ``log_mass``); the world draws from the same law. A row's
+  domain (its interpolant's interval or its direct points) is integrated as before; the rest of the support is
+  scanned (``scan_points``: spacing geometric outward from each end of the domain, from the row's smallest
+  posterior sd over the stage up to SCAN_MAX_STEP prior sd, each point filtered from the origin with its own
+  shifts). A region that could carry more than SCAN_FRAC x EPS_TOL of the row's integral (``scan_flags``: a
+  segment's larger end value times its width, a local maximum or a value still rising at the support's end) joins
+  the domain: the hull is integrated by local refinement (``_direct_local``) and the rest scanned again; a row still
+  flagged after SCAN_ROUNDS joins raises. Where 0.9.2's ``direct_quadrature`` raised for its point cap, local
+  refinement goes on from its last points. The scan is a tested rule, not a bound: a mode narrower than the scan's
+  spacing far from the domain can fall between its points; a proven bound of the outside (``discrepancy`` vbound /
+  whiten, Gaussian innovations) is checked offline on a sample of runs.
 
 Zone outcomes (``ZoneEngine``): for row r and zone z the oracle needs the predictive of the zone's outcome given r
 and the zone gauge's visible data. It is Monte Carlo over the zone residual (eps_z, the shift, the block
@@ -92,6 +104,7 @@ from scipy.special import log_ndtr
 
 from . import discrepancy as Dz
 from . import oracle as O
+from . import prior as PR
 
 # v2-oracle-0.8 (set at the merge of the generator's round 2): 0.7 with the gauge noise mixture, on the likelihood of
 # the red team's round 2 (docs/v2/oracle.md, "The seismic transient", "Native quantum at gauges": a DART's seismic
@@ -109,17 +122,23 @@ from . import oracle as O
 # an exact term above its node bound an error, and the widest interval +-30 prior sd. The variants carry the same.
 # v2-oracle-0.9.1 (docs/v2/oracle.md, "v2-oracle-0.9.1"): 0.9 with the resolution rule (RES_RATIO, both passes) and
 # a term above its node bound integrated directly ("bound_over"). The variants carry the same.
-VERSION = "v2-oracle-0.9.2"
-VERSION_NO_MIX = "v2-oracle-0.9.2-no-mix"   # run_episode with gauge_mix=False (0.7's model with round 2)
-VERSION_MARKS = "v2-oracle-0.9.2-marks"     # and refresh_any=False (0.6 with round 2; round 2's v2-oracle-rt1)
-VERSION_NO_TE = "v2-oracle-0.9.2-no-te"     # and dart_te=False (0.5 with round 2; round 2's v2-oracle-rt1-no-te)
+# v2-oracle-0.9.2 (docs/v2/oracle.md, "v2-oracle-0.9.2"): no loose tier (EPS_TOL_LOOSE = EPS_TOL).
+# v2-oracle-0.9.3 (docs/v2/oracle.md, "v2-oracle-0.9.3"): the eps prior truncated to +-8 sd as in the world
+# (v2-season-12), the support outside a row's domain scanned and joined where it could matter (_outside), and where
+# 0.9.2's direct_quadrature raised for its point cap, local refinement (_direct_local) from its last points. A term
+# changes from 0.9.2's only where a region joined, a raise is gone, or (by 1e-15 nats) the truncated normaliser.
+VERSION = "v2-oracle-0.9.3"
+VERSION_NO_MIX = "v2-oracle-0.9.3-no-mix"   # run_episode with gauge_mix=False (0.7's model with round 2)
+VERSION_MARKS = "v2-oracle-0.9.3-marks"     # and refresh_any=False (0.6 with round 2; round 2's v2-oracle-rt1)
+VERSION_NO_TE = "v2-oracle-0.9.3-no-te"     # and dart_te=False (0.5 with round 2; round 2's v2-oracle-rt1-no-te)
 EPS_TOL = 0.005               # nats: the Chebyshev tail allowed in log L(eps) at any minute of a stage
 EPS_LEVELS = (3, 5, 9, 17, 33, 65, 129)
 NEW_LEVEL = 3                 # a row new to a gauge starts with 3 nodes on the prior interval
 REGRID_LEVEL = 9              # a narrowed interval starts with 9 nodes
-EPS_PRIOR_SPAN = 6.0          # the first interval: +-6 prior sd
-EPS_MAX_SPAN = 30.0           # widest interval: +-30 prior sd: the prior beyond is below e^-450 (v2-oracle-0.9; up to
-                              # 0.8.2 +-10 sd, which cut off rows whose likelihood rises beyond: 152 nats in one case)
+EPS_MAX_SPAN = PR.SITE_TRUNC_SD   # the support: eps's prior is N(0, sigma^2) truncated to +-8 prior sd, in the world
+                              # and here (v2-oracle-0.9.3, prior.SITE_TRUNC_SD; docs/v2/oracle.md, "The site term's
+                              # truncated prior"); 0.9 to 0.9.2: the widest interval +-30 sd, up to 0.8.2 +-10 sd
+EPS_PRIOR_SPAN = PR.SITE_TRUNC_SD   # a new row's first interval: the whole support (0.9.3; up to 0.9.2 +-6 sd)
 EPS_POST_SPAN = 7.0           # later intervals: +-7 posterior sd around the posterior mean
 EPS_EDGE_NATS = 15.0          # the log integrand at either end of the interval must be this far below its peak
 FINE_G = 129                  # fine grid of the eps integral (uniform, trapezoid: for a posterior sd above 1.2 grid
@@ -145,6 +164,13 @@ DIRECT_ROUNDS = 12            # DIRECT_WIN - 1 steps across each minute's window
 DIRECT_MAX_POINTS = 4096      # points (else its intervals halved); every round refilters all of the row's points in
                               # one call; done when two successive point sets agree to the tolerance at every minute
                               # (trapezoid rule)
+DIRECT_LOCAL_ROUNDS = 16      # (v2-oracle-0.9.3) where 0.9.2 raised for DIRECT_MAX_POINTS: local refinement
+DIRECT_LOCAL_MAX_POINTS = 65536   # (_direct_local) for at most this many more rounds and points, else it raises
+SCAN_GROWTH = 2.0             # (v2-oracle-0.9.3) the scan outside a wanted row's domain (scan_points): spacing from
+SCAN_MAX_STEP = 0.5           # the domain's edge outward, starting at the row's smallest posterior sd over the stage
+SCAN_MIN_STEP = 1e-6          # and growing by SCAN_GROWTH up to SCAN_MAX_STEP prior sd (at least SCAN_MIN_STEP sd)
+SCAN_FRAC = 0.1               # a scanned region that could carry more than SCAN_FRAC x the tolerance of the row's
+SCAN_ROUNDS = 4               # integral joins its domain (local refinement); still more after SCAN_ROUNDS: raise
 BOUND_TOL = 0.01              # nats: an interpolated term above its bound (peak_bound: the node values and log L
                               # filtered at the interpolant's peaks) by more than this plus its tolerance is integrated
                               # directly (v2-oracle-0.9.1; an error in 0.9), and a direct one above its own bound raises
@@ -179,6 +205,40 @@ ZONE_DRAWS_TAG = {"variational": "var", "gibbs": "gibbs", "is": "is"}
 
 
 # ============================================================================ eps quadrature
+
+def _lc(sigma: float) -> float:
+    """log of the truncated prior's normaliser: its density on the support is N(eps; 0, sigma^2) / (1 - 2 Phi(-8)),
+    so log N(eps) + _lc - (-eps^2 / (2 sigma^2)) (v2-oracle-0.9.3; the mass term is -1.2e-15, carried for the
+    record)."""
+    return -math.log(math.sqrt(2.0 * math.pi) * sigma) - PR.SITE_LOG_MASS
+
+
+def log_mass(a, b, sigma: float) -> np.ndarray:
+    """log of the truncated prior's mass on [a, b] (clipped to the support +-EPS_MAX_SPAN sigma; -inf if empty),
+    from the tails nearest the interval (no cancellation)."""
+    K = EPS_MAX_SPAN
+    za = np.maximum(np.asarray(a, np.float64) / sigma, -K)
+    zb = np.minimum(np.asarray(b, np.float64) / sigma, K)
+    za, zb = np.broadcast_arrays(za, zb)
+    out = np.full(za.shape, -np.inf)
+    ok = zb > za
+    with np.errstate(divide="ignore", invalid="ignore"):
+        up = ok & (za >= 0.0)                       # both in the upper half: upper tails
+        lo_ = ok & (zb <= 0.0)                      # both in the lower half: lower tails
+        mid = ok & ~up & ~lo_
+        la, lb_ = log_ndtr(-za), log_ndtr(-zb)
+        out = np.where(up, la + np.log1p(-np.exp(np.minimum(lb_ - la, 0.0))), out)
+        la2, lb2 = log_ndtr(zb), log_ndtr(za)
+        out = np.where(lo_, la2 + np.log1p(-np.exp(np.minimum(lb2 - la2, 0.0))), out)
+        out = np.where(mid, np.log1p(-(np.exp(log_ndtr(za)) + np.exp(log_ndtr(-zb)))), out)
+    return out - PR.SITE_LOG_MASS
+
+
+def log_mass_outside(lo, hi, sigma: float) -> np.ndarray:
+    """log of the truncated prior's mass outside [lo, hi] (within the support)."""
+    K = EPS_MAX_SPAN * sigma
+    return np.logaddexp(log_mass(-K, lo, sigma), log_mass(hi, K, sigma))
+
 
 _CC: dict[int, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
 _LOC: dict[int, np.ndarray] = {}
@@ -277,7 +337,7 @@ def _zoom(F: np.ndarray, rr: np.ndarray, cc: np.ndarray, c: np.ndarray, L: np.nd
     P = rr.size
     t = np.linspace(0.0, 1.0, ZOOM_G)
     s1, s2 = _simpson(ZOOM_G), _simpson((ZOOM_G + 1) // 2)
-    lc = -math.log(math.sqrt(2.0 * math.pi) * sigma)
+    lc = _lc(sigma)
     lo_w, hi_w = lo_w.astype(np.float64).copy(), hi_w.astype(np.float64).copy()
     out = {k: np.zeros(P) for k in ("logI", "qerr", "mu", "sd", "ierr")}
     todo = np.arange(P)
@@ -375,7 +435,7 @@ def eps_integral(F: np.ndarray, c: np.ndarray, L: np.ndarray, sigma: float) -> d
     E = local_level(n)
     xg = np.linspace(-1.0, 1.0, FINE_G)
     eg = c[:, None] + L[:, None] * xg[None, :]                                  # [R, G]
-    lp = -0.5 * (eg / sigma) ** 2 - math.log(math.sqrt(2.0 * math.pi) * sigma)
+    lp = -0.5 * (eg / sigma) ** 2 + _lc(sigma)
     h = 2.0 * L / (FINE_G - 1)
     lw = np.log(h)[:, None] + np.where((np.arange(FINE_G) == 0) | (np.arange(FINE_G) == FINE_G - 1),
                                        math.log(0.5), 0.0)[None, :]
@@ -498,20 +558,32 @@ def peak_bound(f: np.ndarray, c: float, L: float, sigma: float, cols: np.ndarray
         pk.append(float(eg[int(np.argmax(g))]))
     pk = np.unique(np.array(pk))
     Fx = np.asarray(evaluate(pk), np.float64)
-    lc = -math.log(math.sqrt(2.0 * math.pi) * sigma)
+    lc = _lc(sigma)
     en = c + L * cheb_level(n)[0]
     inside = np.maximum((f + (-0.5 * (en / sigma) ** 2 + lc)[:, None]).max(axis=0),
                         (Fx + (-0.5 * (pk / sigma) ** 2 + lc)[:, None]).max(axis=0)) + math.log(2.0 * L)
-    lout = float(np.logaddexp(log_ndtr((c - L) / sigma), log_ndtr(-(c + L) / sigma)))
+    lout = float(log_mass_outside(c - L, c + L, sigma))
     return np.logaddexp(inside, lout + np.maximum(np.maximum(f.max(axis=0), Fx.max(axis=0)), 0.0))
 
 
+def on_support(c: float, L: float, sigma: float, min_half: float = 1e-4) -> tuple[float, float]:
+    """(v2-oracle-0.9.3) (centre, half-width) of [c - L, c + L] cut to the prior's support +-EPS_MAX_SPAN sigma (the
+    truncated prior has no mass beyond it), at least ``min_half`` wide inside it."""
+    cap = EPS_MAX_SPAN * sigma
+    lo, hi = max(c - L, -cap), min(c + L, cap)
+    if hi - lo < 2.0 * min_half:
+        m = min(max(0.5 * (lo + hi), -cap + min_half), cap - min_half)
+        lo, hi = m - min_half, m + min_half
+    return 0.5 * (lo + hi), 0.5 * (hi - lo)
+
+
 def eps_interval(state: dict | None, sigma: float) -> tuple[float, float]:
-    """(centre, half-width) of the next stage's interval from the previous stage's posterior (mean, sd)."""
+    """(centre, half-width) of the next stage's interval from the previous stage's posterior (mean, sd), on the
+    support."""
     if state is None:
         return 0.0, EPS_PRIOR_SPAN * sigma
     half = min(EPS_POST_SPAN * state["sd"], EPS_PRIOR_SPAN * sigma)
-    return float(state["mu"]), max(half, 1e-3)
+    return on_support(float(state["mu"]), max(half, 1e-3), sigma)
 
 
 def eps_step(c: float, L: float, n: int, e: dict, sigma: float, tol=EPS_TOL) -> tuple[str, float, float, int]:
@@ -551,7 +623,7 @@ def eps_step(c: float, L: float, n: int, e: dict, sigma: float, tol=EPS_TOL) -> 
         h = 2.0 * L / (FINE_G - 1)
         L_new = max(0.5 * (e["hi"] - e["lo"]), 4.0 * h, 1e-4)
         if L_new < 0.75 * L:
-            return "narrow", 0.5 * (e["lo"] + e["hi"]), L_new, REGRID_LEVEL
+            return "narrow", *on_support(0.5 * (e["lo"] + e["hi"]), L_new, sigma), REGRID_LEVEL
         return ("tail_over" if ratio > 1.0 else "res_over"), c, L, n
     if np.any(np.asarray(e.get("qerr_c", e["qerr"])) > tol):
         return "quad_over", c, L, n
@@ -589,7 +661,7 @@ def direct_quadrature(evaluate, c: float, L: float, sigma: float, tol=EPS_TOL) -
     cap = EPS_MAX_SPAN * sigma
     lo, hi = max(c - L, -cap), min(c + L, cap)
     tol = np.asarray(tol, np.float64)
-    lc = -math.log(math.sqrt(2.0 * math.pi) * sigma)
+    lc = _lc(sigma)
     pts = np.linspace(lo, hi, DIRECT_G)
     prev = None
     rnd = widened = evals = 0
@@ -633,19 +705,157 @@ def direct_quadrature(evaluate, c: float, L: float, sigma: float, tol=EPS_TOL) -
                 new.append(_dyadic_points(float(pts[a]), float(pts[b]), DIRECT_WIN))
             else:
                 new.append(0.5 * (pts[a:b] + pts[a + 1:b + 1]))
+        cand = np.unique(np.concatenate(new))
+        if cand.size > DIRECT_MAX_POINTS:
+            # (v2-oracle-0.9.3) 0.9.2 raised here. The proposed points are dropped, and the last filtered set goes
+            # on by local refinement (_direct_local): everything up to here is as in 0.9.2.
+            return _direct_local(evaluate, pts, F, g, err, tol, sigma, rnd, widened, evals)
         prev = pts
-        pts = np.unique(np.concatenate(new))
-        if pts.size > DIRECT_MAX_POINTS:
-            raise RuntimeError(f"direct eps quadrature: more than {DIRECT_MAX_POINTS} points (round {rnd})")
+        pts = cand
+    return _direct_result(pts, F, g, logI, err, rnd, widened, evals)
+
+
+def _direct_result(pts, F, g, logI, err, rnd, widened, evals, local=0) -> dict:
+    """``direct_quadrature``'s result from its last points: the posterior mean and sd at the last minute, and its
+    span over the minutes."""
+    mx = g.max(axis=0)
     dx = np.diff(pts)
     wt = 0.5 * (np.r_[dx, 0.0] + np.r_[0.0, dx])
     wq = np.exp(g - mx[None]) * wt[:, None]
     wq /= wq.sum(axis=0, keepdims=True)
     mu = (wq * pts[:, None]).sum(axis=0)
     sd = np.sqrt(np.maximum((wq * (pts[:, None] - mu[None]) ** 2).sum(axis=0), 0.0))
-    return {"logI": logI, "err": err, "mu": float(mu[-1]), "sd": float(sd[-1]),
-            "lo": float((mu - EPS_POST_SPAN * sd).min()), "hi": float((mu + EPS_POST_SPAN * sd).max()),
-            "pts": pts, "F": F, "rounds": rnd, "widened": widened, "evals": evals}
+    out = {"logI": logI, "err": err, "mu": float(mu[-1]), "sd": float(sd[-1]), "sd_min": float(sd.min()),
+           "lo": float((mu - EPS_POST_SPAN * sd).min()), "hi": float((mu + EPS_POST_SPAN * sd).max()),
+           "pts": pts, "F": F, "rounds": rnd, "widened": widened, "evals": evals}
+    if local:
+        out["local"] = local
+    return out
+
+
+def _local_errors(pts: np.ndarray, g: np.ndarray) -> np.ndarray:
+    """(v2-oracle-0.9.3) The trapezoid rule's error per interval and minute, relative to the minute's integral (so in
+    nats of log I to first order): h^3 |f''| / 12, f = exp(g) scaled to its peak, f'' the larger of the second divided
+    differences at the interval's two ends (the one end's for the first and last intervals). [m - 1, C]."""
+    mx = g.max(axis=0)
+    f = np.exp(g - mx[None])
+    h = np.diff(pts)
+    s = np.diff(f, axis=0) / h[:, None]
+    d2 = np.abs(2.0 * np.diff(s, axis=0) / (h[1:] + h[:-1])[:, None])         # at the interior points [m - 2, C]
+    f2 = np.zeros_like(s)
+    f2[:-1] = d2
+    f2[1:] = np.maximum(f2[1:], d2)
+    integral = (0.5 * (f[1:] + f[:-1]) * h[:, None]).sum(axis=0)
+    return h[:, None] ** 3 * f2 / 12.0 / np.maximum(integral, 1e-300)[None]
+
+
+def _direct_local(evaluate, pts, F, g, err, tol, sigma, rnd, widened, evals) -> dict:
+    """(v2-oracle-0.9.3) ``direct_quadrature`` where 0.9.2 raised for its point cap: its halving of whole windows (up
+    to ZOOM_DROP nats below the peak) spends its points on the broad shoulders of a sharp peak. From the last
+    filtered points, each round splits only the intervals that carry the error: per minute, the intervals with the
+    largest estimated error (``_local_errors``) until the rest sum to at most a quarter of the tolerance. All points
+    are refiltered in one call, as before. Done when both the change from the previous points (0.9.2's rule) and the
+    estimated error left are within the tolerance at every minute. Raises after DIRECT_LOCAL_ROUNDS more rounds or
+    above DIRECT_LOCAL_MAX_POINTS points. An end that turns hot is widened as before."""
+    cap = EPS_MAX_SPAN * sigma
+    tol = np.asarray(tol, np.float64)
+    tolc = np.broadcast_to(tol, (g.shape[1],))
+    lc = _lc(sigma)
+    local = 0
+    logI = _trap_log(pts, g)
+    while True:
+        est = _local_errors(pts, g)
+        left = est.sum(axis=0)
+        if err is not None and np.all(err <= tolc) and np.all(left <= tolc):
+            break
+        local += 1
+        if local > DIRECT_LOCAL_ROUNDS:
+            raise RuntimeError(f"direct eps quadrature: not within {float(np.max(tol))} nats after "
+                               f"{DIRECT_LOCAL_ROUNDS} local rounds (change {float(np.max(err)):.3g}, "
+                               f"estimated {float(np.max(left)):.3g})")
+        # the target per minute: a quarter of the tolerance, scaled down where the measured change exceeds the
+        # estimate (the estimate is then too low by about that factor)
+        tgt = 0.25 * tolc if err is None else 0.25 * tolc * np.minimum(1.0, left / np.maximum(err, 1e-300))
+        split = np.zeros(pts.size - 1, bool)
+        for j in np.flatnonzero((left > tgt) | (err > tolc if err is not None else True)):
+            o = np.argsort(-est[:, j], kind="stable")
+            rest = left[j] - np.cumsum(est[o, j])
+            k = int(np.searchsorted(-rest, -tgt[j], side="left"))
+            split[o[:k + 1]] = True
+        prev = pts
+        pts = np.unique(np.concatenate([pts, 0.5 * (pts[:-1] + pts[1:])[split]]))
+        if pts.size > DIRECT_LOCAL_MAX_POINTS:
+            raise RuntimeError(f"direct eps quadrature: more than {DIRECT_LOCAL_MAX_POINTS} points (local round "
+                               f"{local})")
+        F = np.asarray(evaluate(pts), np.float64)
+        evals += pts.size
+        g = F + (-0.5 * (pts / sigma) ** 2 + lc)[:, None]
+        mx = g.max(axis=0)
+        lo_hot = bool((g[0] > mx - EPS_EDGE_NATS).any()) and pts[0] > -cap + 1e-12
+        hi_hot = bool((g[-1] > mx - EPS_EDGE_NATS).any()) and pts[-1] < cap - 1e-12
+        if lo_hot or hi_hot:
+            w = max(pts[-1] - pts[0], EPS_PRIOR_SPAN * sigma)
+            add = [pts]
+            if lo_hot:
+                add.append(np.linspace(max(pts[0] - w, -cap), pts[0], DIRECT_G))
+            if hi_hot:
+                add.append(np.linspace(pts[-1], min(pts[-1] + w, cap), DIRECT_G))
+            pts = np.unique(np.concatenate(add))
+            F = np.asarray(evaluate(pts), np.float64)
+            evals += pts.size
+            g = F + (-0.5 * (pts / sigma) ** 2 + lc)[:, None]
+            widened += 1
+            logI, err = _trap_log(pts, g), None
+            continue
+        logI = _trap_log(pts, g)
+        keep = np.isin(pts, prev)
+        err = np.abs(logI - _trap_log(pts[keep], g[keep]))
+    return _direct_result(pts, F, g, logI, err, rnd + local, widened, evals, local=local)
+
+
+def scan_points(edge: float, outward: int, h0: float, end: float, hmax: float) -> np.ndarray:
+    """(v2-oracle-0.9.3) The scan of one side outside a row's domain: points from the domain's edge outward
+    (``outward`` +1 or -1) to the support's end ``end``, spaced h0, h0 g, h0 g^2, .. (g = SCAN_GROWTH) up to hmax,
+    the last one the end itself. Empty when the edge is at the end."""
+    dist = (end - edge) * outward
+    if dist <= 1e-12 * max(1.0, abs(end)):
+        return np.zeros(0)
+    offs, o, h = [], 0.0, h0
+    while True:
+        o += h
+        if o >= dist * (1.0 - 1e-12):
+            break
+        offs.append(o)
+        h = min(h * SCAN_GROWTH, hmax)
+    offs.append(dist)
+    return edge + outward * np.asarray(offs)
+
+
+def scan_flags(edge: float, g_edge: np.ndarray, pts: np.ndarray, G: np.ndarray, thr: np.ndarray) -> list:
+    """(v2-oracle-0.9.3) The regions of one side's scan (points ``pts`` outward from ``edge``, log integrand G [k, C]
+    there and g_edge [C] at the edge) that could carry more than exp(thr) [C] at some minute: a segment between
+    neighbouring points whose larger end value times its width is above it, and a local maximum (a point not below
+    its inner neighbour and not below its outer one, or the last point still rising: the support's end) whose value
+    times the width of its two segments is above it. Returns [(a, b)] (a < b)."""
+    if pts.size == 0:
+        return []
+    P = np.r_[edge, pts]
+    GG = np.vstack([np.asarray(g_edge, np.float64)[None], G])                    # [k + 1, C], outward
+    w = np.abs(np.diff(P))
+    out = []
+    E = np.maximum(GG[1:], GG[:-1]) + np.log(w)[:, None]
+    for j in np.flatnonzero((E > thr[None]).any(axis=1)):
+        out.append((float(min(P[j], P[j + 1])), float(max(P[j], P[j + 1]))))
+    k = P.size - 1
+    for j in range(1, k + 1):
+        up = GG[j] >= GG[j - 1]
+        if j < k:
+            up &= GG[j] >= GG[j + 1]
+        jb = min(j + 1, k)
+        est = GG[j] + math.log(max(abs(P[jb] - P[j - 1]), 1e-300))
+        if np.any(up & (est > thr)):
+            out.append((float(min(P[j - 1], P[jb])), float(max(P[j - 1], P[jb]))))
+    return out
 
 
 def direct_bound(d: dict, sigma: float) -> np.ndarray:
@@ -653,9 +863,9 @@ def direct_bound(d: dict, sigma: float) -> np.ndarray:
     largest filtered integrand, plus the prior mass outside the span times the larger of 1 and the largest filtered
     L. The trapezoid rule on those points is never above it (positive weights summing to the span)."""
     pts, F = d["pts"], np.asarray(d["F"], np.float64)
-    lc = -math.log(math.sqrt(2.0 * math.pi) * sigma)
+    lc = _lc(sigma)
     inside = (F + (-0.5 * (pts / sigma) ** 2 + lc)[:, None]).max(axis=0) + math.log(max(pts[-1] - pts[0], 1e-300))
-    lout = float(np.logaddexp(log_ndtr(pts[0] / sigma), log_ndtr(-pts[-1] / sigma)))
+    lout = float(log_mass_outside(pts[0], pts[-1], sigma))
     return np.logaddexp(inside, lout + np.maximum(F.max(axis=0), 0.0))
 
 
@@ -766,7 +976,7 @@ class StationInt:
         if self.F.shape[0]:
             self.F = self.F[keep]
 
-    def _filter(self, ps_rows, ps_eps, n_use, last_idx, snap_list, best, resume=None, i0=0, base=None):
+    def _filter(self, ps_rows, ps_eps, n_use, last_idx, snap_list, best, resume=None, i0=0, base=None, shared=True):
         """Filter pseudo-rows over the innovations [i0, n_use) (from ``resume``, else from the origin, i0 = 0),
         ``PAIR_CHUNK`` pairs at a time. Returns (F [n_ps, C] cumulative at the stage's columns, total [n_ps], the
         merged state or None, started [n_ps] bool)."""
@@ -808,7 +1018,7 @@ class StationInt:
             inc = Dz.station_loglik(X, T, self.p, sq["lags_k"][:n_use], sq["coef"][:n_use], sq["u"][:n_use],
                                     sq["sigma"][:n_use], self.taus, lpt, prune_nats=KF_PRUNE, snap_at=snaps,
                                     resume=rs, save=sv, te=self.te, mix=mix,
-                                    prune_group=inv if self.sigma is not None else None)
+                                    prune_group=inv if (self.sigma is not None and shared) else None)
             self.calls += 1
             if not sv.get("started"):
                 continue
@@ -928,13 +1138,11 @@ class StationInt:
                 cc = np.array([self.rows[r]["c"] for r in g])
                 LL = np.array([self.rows[r]["L"] for r in g])
                 ei = eps_integral(Fg, cc, LL, self.sigma)
-                lo = log_ndtr((cc - LL) / self.sigma)
-                hi = log_ndtr(-(cc + LL) / self.sigma)
-                lout = np.logaddexp(lo, hi)
+                lout = log_mass_outside(cc - LL, cc + LL, self.sigma)
                 nmax = Fg.max(axis=1)                                             # [g, C]
                 xn = cheb_level(n)[0]
                 en = cc[:, None] + LL[:, None] * xn[None, :]                      # [g, n]
-                lpn = -0.5 * (en / self.sigma) ** 2 - math.log(math.sqrt(2.0 * math.pi) * self.sigma)
+                lpn = -0.5 * (en / self.sigma) ** 2 + _lc(self.sigma)
                 inside = (Fg + lpn[:, :, None]).max(axis=1) + np.log(2.0 * LL)[:, None]
                 bound = np.logaddexp(inside, lout[:, None] + np.maximum(nmax, 0.0))
                 for k, r in enumerate(g):
@@ -996,7 +1204,8 @@ class StationInt:
                     continue
                 want = max(EPS_POST_SPAN * st["sd"], 1e-3)
                 if st["L"] > REGRID_FACTOR * want and st["n"] >= 2 * REGRID_LEVEL - 1:
-                    st.update(c=float(st["mu"]), L=want, n=REGRID_LEVEL)
+                    c_, L_ = on_support(float(st["mu"]), want, self.sigma)   # (0.9.3) cut to the support
+                    st.update(c=c_, L=L_, n=REGRID_LEVEL)
                     regrid.append(int(r))
             if regrid:
                 self._subset(np.flatnonzero(~np.isin(self.ps["row"], regrid)))
@@ -1117,22 +1326,32 @@ class StationInt:
                         info["bound_over_events"] = info.get("bound_over_events", 0) + 1
                         q = int(bad[np.argmax(v[bad] - b[bad])])
                         info["bound_over_max"] = max(info.get("bound_over_max", 0.0), float(v[q] - b[q]))
+            d = None
             if r in over:
                 # (v2-oracle-0.9) no interpolant kept that did not converge: log L filtered at the points themselves
                 d = self._direct(r, tol_of(r))
-                bd = direct_bound(d, self.sigma)
-                tq = np.broadcast_to(np.asarray(tol_of(r), np.float64), d["logI"].shape)
-                if np.any(d["logI"] > bd + BOUND_TOL + tq + 1e-12 * np.abs(bd)):
-                    q = int(np.argmax(d["logI"] - bd))
-                    raise RuntimeError(f"{self.key}: a direct eps integral is above the bound of its own points by "
-                                       f"{float(d['logI'][q] - bd[q]):.3g} nats (column {q} of the stage; "
-                                       f"{over[r]})")
-                direct[r] = d
-                cx["exact"][r] = d["logI"]
-                self.rows[r].update(mu=d["mu"], sd=d["sd"])
+                self._check_direct(d, tol_of(r), over[r])
                 info["direct"] = info.get("direct", 0) + 1
                 info["direct_points"] = max(info.get("direct_points", 0), int(d["pts"].size))
                 info["direct_evals"] = info.get("direct_evals", 0) + int(d["evals"])
+                if d.get("local"):      # (v2-oracle-0.9.3) where 0.9.2 raised: local refinement
+                    info["direct_local"] = info.get("direct_local", 0) + 1
+                core = {"lo": float(d["pts"][0]), "hi": float(d["pts"][-1]), "logI": d["logI"], "sd_min": d["sd_min"],
+                        "pts": d["pts"], "g": d["F"] + (-0.5 * (d["pts"] / self.sigma) ** 2 + _lc(self.sigma))[:, None]}
+            else:
+                st = self.rows[r]
+                en = st["c"] + st["L"] * cheb_level(int(st["n"]))[0]                 # +1 .. -1: descending
+                core = {"lo": float(en[-1]), "hi": float(en[0]), "logI": ig[r]["logI"],
+                        "sd_min": float(np.min(ig[r]["sd_c"])), "pts": en[::-1],
+                        "g": (nodes[r] + (-0.5 * (en / self.sigma) ** 2 + _lc(self.sigma))[:, None])[::-1]}
+            # (v2-oracle-0.9.3) the rest of the support: scanned, and joined to the domain where it could matter
+            dj = self._outside(r, tol_of(r), core, info)
+            if dj is not None:
+                d = dj
+            if d is not None:
+                direct[r] = d
+                cx["exact"][r] = d["logI"]
+                self.rows[r].update(mu=d["mu"], sd=d["sd"])
             else:
                 direct.pop(r, None)
                 cx["exact"][r] = ig[r]["logI"]
@@ -1245,6 +1464,84 @@ class StationInt:
             return F
 
         return direct_quadrature(evaluate, 0.5 * (lo + hi), 0.5 * (hi - lo), self.sigma, tol)
+
+    def _check_direct(self, d: dict, tol, why: str) -> None:
+        """A direct (or joined) integral above the bound of its own points raises (v2-oracle-0.9.1)."""
+        bd = direct_bound(d, self.sigma)
+        tq = np.broadcast_to(np.asarray(tol, np.float64), d["logI"].shape)
+        if np.any(d["logI"] > bd + BOUND_TOL + tq + 1e-12 * np.abs(bd)):
+            q = int(np.argmax(d["logI"] - bd))
+            raise RuntimeError(f"{self.key}: a direct eps integral is above the bound of its own points by "
+                               f"{float(d['logI'][q] - bd[q]):.3g} nats (column {q} of the stage; {why})")
+
+    def _evaluator(self, r: int):
+        """log L [m, C] of row r at points [m] over this stage's minutes, filtered from the origin in one call (one set
+        of shifts; their totals at the marks join the row's, for the zone draws), as ``_direct`` filters them."""
+        cx = self.ctx
+
+        def evaluate(eps):
+            return self._filter(np.full(np.size(eps), r, np.int64), np.asarray(eps, np.float64), cx["n_use"],
+                                cx["last_idx"], cx["snap_list"], cx["best"])[0]
+
+        return evaluate
+
+    def _outside(self, r: int, tol, core: dict, info: dict) -> dict | None:
+        """(v2-oracle-0.9.3; docs/v2/oracle.md, "v2-oracle-0.9.3") The support outside row r's domain (``core``: its
+        ends lo, hi, its integral logI [C], its smallest posterior sd over the stage, its filtered points and the log
+        integrand g there, ascending): scanned on each side (``scan_points``, each point filtered from the origin
+        with its own shifts), and every region that could carry more than SCAN_FRAC x the tolerance (``scan_flags``,
+        shared out over the scanned segments) joins the domain: the hull is integrated by local refinement
+        (``_direct_local``) on the domain's points, the scan's points inside it and a dyadic grid across every flagged
+        region, all filtered in one call; then the rest is scanned again. None when nothing joined (the domain's
+        integral stands), else the joined integral (as ``direct_quadrature``'s). Raises when the scan still flags a
+        region after SCAN_ROUNDS joins."""
+        sig = self.sigma
+        Kc = EPS_MAX_SPAN * sig
+        lc = _lc(sig)
+        C = core["logI"].shape[0]
+        tolv = np.broadcast_to(np.asarray(tol, np.float64), (C,))
+        cache = self.ctx.setdefault("scan", {})
+        key = (core["lo"], core["hi"], core["pts"].size, core["logI"].tobytes())
+        hit = cache.get(r)
+        if hit is not None and hit[0] == key and np.all(tolv >= hit[1]):
+            return hit[2]
+        lo, hi, logI, sd_min, pts_in, g_in = core["lo"], core["hi"], core["logI"], core["sd_min"], core["pts"], core["g"]
+        joined = None
+        for rnd in range(SCAN_ROUNDS + 1):
+            h0 = max(sd_min, SCAN_MIN_STEP * sig)
+            pl = scan_points(lo, -1, h0, -Kc, SCAN_MAX_STEP * sig)
+            ph = scan_points(hi, +1, h0, Kc, SCAN_MAX_STEP * sig)
+            m = pl.size + ph.size
+            if m == 0:
+                break
+            ps = np.r_[pl, ph]
+            G = self._filter(np.full(m, r, np.int64), ps, self.ctx["n_use"], self.ctx["last_idx"], [], {},
+                             shared=False)[0] + (-0.5 * (ps / sig) ** 2 + lc)[:, None]
+            info["scan_rows"] = info.get("scan_rows", 0) + 1
+            info["scan_points"] = info.get("scan_points", 0) + int(m)
+            thr = logI + np.log(SCAN_FRAC * tolv) - math.log(m)
+            flags = scan_flags(lo, g_in[0], pl, G[:pl.size], thr) + scan_flags(hi, g_in[-1], ph, G[pl.size:], thr)
+            if not flags:
+                break
+            if rnd == SCAN_ROUNDS:
+                raise RuntimeError(f"{self.key}: the scan outside a row's eps domain still flags {len(flags)} regions "
+                                   f"after {SCAN_ROUNDS} joins")
+            nlo = min(lo, min(a for a, _ in flags))
+            nhi = max(hi, max(b for _, b in flags))
+            parts = [pts_in, ps[(ps >= nlo) & (ps <= nhi)]] + [_dyadic_points(a, b, DIRECT_WIN) for a, b in flags]
+            pts0 = np.unique(np.clip(np.concatenate(parts), nlo, nhi))
+            evaluate = self._evaluator(r)
+            F = np.asarray(evaluate(pts0), np.float64)
+            g0 = F + (-0.5 * (pts0 / sig) ** 2 + lc)[:, None]
+            joined = _direct_local(evaluate, pts0, F, g0, None, tol, sig, 0, 0, int(pts0.size))
+            self._check_direct(joined, tol, "scan_join")
+            info["scan_joined"] = info.get("scan_joined", 0) + 1
+            info["scan_join_points"] = max(info.get("scan_join_points", 0), int(joined["pts"].size))
+            lo, hi, logI, sd_min = float(joined["pts"][0]), float(joined["pts"][-1]), joined["logI"], joined["sd_min"]
+            pts_in = joined["pts"]
+            g_in = joined["F"] + (-0.5 * (pts_in / sig) ** 2 + lc)[:, None]
+        cache[r] = (key, tolv.copy(), joined)
+        return joined
 
     def _check(self, rs: list[int], nodes: dict, info, tol_of) -> list[tuple[int, int | None]]:
         """Rows among ``rs`` that need more nodes: [(row, None)]. Their nodes start over: a new level, as a new
@@ -2506,7 +2803,8 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
                                                                   "new_pseudo_rows", "refined_rows", "refined",
                                                                   "widened", "narrowed", "tail_over", "quad_over",
                                                                   "rounds_over", "direct", "direct_points",
-                                                                  "direct_evals", "bound_refiltered", "levels",
+                                                                  "direct_evals", "direct_local",
+                                                                  "bound_refiltered", "levels",
                                                                   "screened", "res_over", "bound_over",
                                                                   "bound_over_events", "bound_over_max",
                                                                   "state_kept", "s")}
@@ -2521,6 +2819,7 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
     quad_over = sum(q.get("quad_over", 0) for r in stage_log for q in r["stations"])
     rounds_over = sum(q.get("rounds_over", 0) for r in stage_log for q in r["stations"])
     n_direct = sum(q.get("direct", 0) for r in stage_log for q in r["stations"])
+    n_local = sum(q.get("direct_local", 0) for r in stage_log for q in r["stations"])
     res_over = sum(q.get("res_over", 0) for r in stage_log for q in r["stations"])
     bound_over = sum(q.get("bound_over_events", 0) for r in stage_log for q in r["stations"])
     bound_over_max = max([q.get("bound_over_max", 0.0) for r in stage_log for q in r["stations"]] or [0.0])
@@ -2543,7 +2842,7 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
                                    "tail_over": tail_over, "quad_over": quad_over, "rounds_over": rounds_over,
                                    "direct": n_direct, "max_span_sd": EPS_MAX_SPAN, "shared_shifts": True,
                                    "res_ratio": RES_RATIO, "res_over": res_over, "bound_over": bound_over,
-                                   "bound_over_max_nats": bound_over_max},
+                                   "bound_over_max_nats": bound_over_max, "direct_local": n_local},
                 "zone_engine": {k: (v if k != "ess_min" else (float(np.min(v)) if v else None))
                                 for k, v in eng.stats.items()},
                 "seconds": round(time.perf_counter() - t_wall, 2)}
