@@ -518,8 +518,7 @@ with several rows alive for longer is still to be compared. The other four zones
   disclosed and not modelled.
 - **Scope (maintainer).** V3 also gets regional errors in the seismic data, and towns: flooding on land, deaths and
   evacuation traffic, Hilo first. More noise days, the near-field desk, the behaviour model, strong motion, sub-minute
-  origins and the return model are parked. The regional errors are designed (`regional_errors.md` on `v3-integration`);
-  they are measured on 20 pilot episodes before the maintainer decides whether to build them.
+  origins and the return model are parked. The regional errors were dropped later the same day (below).
 - **Towns budget (maintainer).** Hard cap $300, separate from the other budgets. The Hilo runs may use the Tier 2 job's
   temporary role on spot machines. That role is deleted once both jobs have ended.
 - **Hilo hindcast (lead).** The check is the 2011 tsunami. The 1960 one is not attempted, and this is disclosed.
@@ -530,6 +529,17 @@ with several rows alive for longer is still to be compared. The other four zones
 - **Stations without modelled signal (maintainer, option A).** The audit found that stations within 5 degrees of a unit
   source or beyond 90 degrees carry noise only, in every episode. V3 shows them all as having no data, and their traces are
   left out of the public files. The oracle never read them, so labels and built seasons do not change.
+- **Regional seismic errors stay out (maintainer).** On 20 pilot episodes they moved none of the minutes at which the
+  oracle settles. Their effect on an agent was not measured. Station errors stay independent given the event's error, and
+  this is disclosed (`regional_errors.md` on `v3-integration`).
+- **Faster ruptures (maintainer).** Centroid times ran 20 % longer than Ye et al. (2016) at the median, and 11 % of the
+  episodes were above twice that relation. Every rupture speed is multiplied by 1.13, so the mean below 15 km is their
+  2.26 km/s. This was fixed before any result. Only V3's seismic files are rebuilt; the V2 catalogue, the tsunami bank and
+  the gauge-only labels do not change. The joined labelling waits for the rebuild.
+- **Gauge-only gate: pass** in all five seasons and pooled, on 2,500 episodes with oracle 0.9.3 (`v2-noisefix`, 9b7d5e9d).
+  A lean of hit - p = -0.0066 (se 0.0032) remains and is disclosed.
+- **Hilo 2011 hindcast (G4): fail.** The model is about 2 times too low at 7 survey points (K 2.09 against 0.8-1.25,
+  spread 2.02 against 1.6). No town runs start until the cause is known and the maintainer has decided.
 
 The streams' results (2026-12-24) are in `behaviour.md` and `ho2.md`, `seismic_tools.md`, `seismic_likelihood.md`,
 `pstore.md`, `docs/v2/tier2.md` and `flowdepth.md`.
