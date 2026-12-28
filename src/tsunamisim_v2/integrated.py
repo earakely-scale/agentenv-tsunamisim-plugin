@@ -2672,7 +2672,7 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
     alive = {n: np.arange(n) for n in sizes}
     acc = {n: {k: np.zeros((Z, 3, T)) for k in (*O.TABLE_KEYS, "p_se")} for n in sizes}
     ess = {n: np.zeros(T) for n in sizes}
-    top = {n: {} for n in sizes}
+    src_top = {n: {} for n in sizes}     # (not ``top``: the stage loop's rows made exact first use that name)
     stage_log = []
     c0 = 0
     for cb in bounds:
@@ -2800,7 +2800,7 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
             W = np.zeros((U.size, cb - c0))
             W[pos] = O.posterior(L[pos])
             Ws.append(W)
-            top[n].update(source_top(U, W, eng.grid_min, c0))
+            src_top[n].update(source_top(U, W, eng.grid_min, c0))
         _dbg(f"stations done {time.perf_counter() - t1:.1f} s")
         tbs, zinfo = eng.stage(U, Ws, c0, cb, snaps, snapf)
         for i, n in enumerate(sizes):
@@ -2874,8 +2874,8 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
                                    "bound_over_max_nats": bound_over_max, "direct_local": n_local, **scan},
                 "zone_engine": {k: (v if k != "ess_min" else (float(np.min(v)) if v else None))
                                 for k, v in eng.stats.items()},
-                "source_top": {"minutes": sorted(top[n]), "row": [top[n][m][0] for m in sorted(top[n])],
-                               "w": [top[n][m][1] for m in sorted(top[n])]},
+                "source_top": {"minutes": sorted(src_top[n]), "row": [src_top[n][m][0] for m in sorted(src_top[n])],
+                               "w": [src_top[n][m][1] for m in sorted(src_top[n])]},
                 "seconds": round(time.perf_counter() - t_wall, 2)}
         if n < cat.n:
             meta["catalogue_rows"] = f"first {n} of {cat.n}"
