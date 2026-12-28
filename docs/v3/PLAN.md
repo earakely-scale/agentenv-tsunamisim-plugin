@@ -516,6 +516,20 @@ with several rows alive for longer is still to be compared. The other four zones
 - **Whole-count rounding (lead).** The seismic likelihood leaves it out, and the old bound of 0.93 % was wrong (99th
   percentile 14.8 %). The check fixed beforehand passed (largest change of p 3.8e-4 against 0.01, 20 episodes), so it is
   disclosed and not modelled.
+- **Scope (maintainer).** V3 also gets regional errors in the seismic data, and towns: flooding on land, deaths and
+  evacuation traffic, Hilo first. More noise days, the near-field desk, the behaviour model, strong motion, sub-minute
+  origins and the return model are parked. The regional errors are designed (`regional_errors.md` on `v3-integration`);
+  they are measured on 20 pilot episodes before the maintainer decides whether to build them.
+- **Towns budget (maintainer).** Hard cap $300, separate from the other budgets. The Hilo runs may use the Tier 2 job's
+  temporary role on spot machines. That role is deleted once both jobs have ended.
+- **Hilo hindcast (lead).** The check is the 2011 tsunami. The 1960 one is not attempted, and this is disclosed.
+- **Pilot audit.** Claude Opus 5.6 played two pilot episodes with prompt p7-v3s1 and again with a reworded p8-v3s1. It
+  avoided 53 % of the idle desk's loss over the two with p7 and 30 % with p8, at about $52 in all. Two episodes are not a
+  result, and the scores are provisional because of the stations below.
+- **Prompt (lead).** p7-v3s1 stays. p8 did not change the model's belief that it was a drill, and it scored worse.
+- **Stations without modelled signal (maintainer, option A).** The audit found that stations within 5 degrees of a unit
+  source or beyond 90 degrees carry noise only, in every episode. V3 shows them all as having no data, and their traces are
+  left out of the public files. The oracle never read them, so labels and built seasons do not change.
 
 The streams' results (2026-12-24) are in `behaviour.md` and `ho2.md`, `seismic_tools.md`, `seismic_likelihood.md`,
 `pstore.md`, `docs/v2/tier2.md` and `flowdepth.md`.
