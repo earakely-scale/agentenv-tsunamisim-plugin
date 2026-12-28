@@ -2843,6 +2843,78 @@ logs) is scaled by world 6's ratio. The rest is as before (oracle 0.8.2; the eps
 **Box-hours.** This pilot used 4.0 box-hours on m3-2 (17:23–21:25 UTC, both launches) and 0.03 on m3-3: about
 22.2 of 60 in total.
 
+### The brute-force runs on world 6: the choice and the pass limit (fixed 2026-12-28, before the runs; provisional on 0.9.2)
+
+On 2026-12-27 the coordinator asked for the two runs held for the eps fix: a Peru–Chile episode where several rows
+survive several stages, and a clipped episode. This section was written and pushed before any of them started.
+
+**The code.** `v3-integration` with this section: `v3-start` (699da242) merged with `v2-noisefix`
+(`v2-oracle-0.9.2`, 0c988244), plus the row-set option below. 0.9.2 is not accepted yet (its 500-episode pilot is
+running), so **these results are provisional: if the oracle changes before it is accepted, they are rerun.**
+
+**Why a set of rows and not the first N.** The check needs the truth among its rows: with the truth missing, a
+dropped row can come back (episode 1010, above). This causes two problems with the first N rows:
+- **Cost.** The truth rows of the 20 Peru–Chile episodes run from 644 to 19,528. The first N rows hold the truth only
+  at N ≥ 645, about a day on one core.
+- **Too easy.** With the truth among the first rows, the posterior goes flat and then to the truth alone (1123, 1486,
+  1426).
+
+So each run uses a set of 150 rows that holds the truth and its strongest competitors:
+- `v3_seis_join_check.py --rows-file` passes the set to the oracle through `integrated.run_episode`'s new `row_set`.
+  Only this check uses it; with it left out (every label) the oracle is unchanged.
+- Every row keeps its position in the catalogue. So its seismic, magnitude and gauge terms and its zone draws are
+  the ones it has in the whole catalogue, and the prior over the set is uniform, as over the catalogue.
+- With `row_set` set to the first n rows, the oracle must give the same tables and stages as without it. A joined
+  label takes about an hour even on a few rows, so this runs on the box beside the runs (Kuril–Kamchatka 119,
+  n = 12), with a 6-row run of the whole script. If either fails, the runs are stopped and rerun after the fix. The
+  script's row-set helpers were checked first on synthetic stages: with the first n rows they give the old results.
+
+**The episodes.** They come from the pilot's G6 runs: the seismic term alone over the 20,000 rows, pruned at 50
+nats. They are chosen by the rows kept and the clipping, never by a brute-force result.
+
+| Episode | How it was chosen | Stages ending with more than one row kept | Clipping | Truth row |
+|---|---|---|---|---|
+| **Peru–Chile 9** | The Peru–Chile pilot episode with the most such stages (it is the only one with four) | 4: all 20,000 rows through minute 4, 19,691 after minute 5, 1 after minute 6 | none | 15,664 |
+| **Peru–Chile 10** (clipped, by rows kept) | Of the pilot episodes in all six seasons with a clipped channel: the most such stages, then the most clipped channels, then the most clipped samples | 3 | 3 channels, 634 samples | 8,294 |
+| **Kuril–Kamchatka 119** (clipped, by clipping) | Of the pilot episodes with at least two such stages: the most clipped channels, then the most clipped samples | 2 | 9 channels, 7,048 samples | 17,015 |
+
+The third episode is added because "the clipped episode" can be read either way. It costs no box time, since the
+runs share the box.
+
+**The row sets** (N = 150, made by `select_bf.py`, which is private scratch). In each episode's G6 run, let s be the
+last stage that starts with more than one row, and s′ the stage before it. The set is:
+- the truth;
+- the 99 other rows with the highest seismic log likelihood at the end of s. These are the strongest competitors;
+  G6 drops all of them there.
+- the 50 rows dropped at the end of s′ with the highest log likelihood there: the rows nearest the 50-nat line when
+  they were dropped. If s′ dropped fewer than 50, the next rows at s fill the set.
+
+| Episode | s | s′ | Make-up | sha256 of the rows file |
+|---|---|---|---|---|
+| Peru–Chile 9 | minute 6 | minute 5 (309 dropped) | 1 + 99 + 50 | `4edbc95807af9c064cd37a556af0b55968e1566a8f6aaab5ecb273f56f933bde` |
+| Peru–Chile 10 | minute 5 | minute 4 (none dropped) | 1 + 149 | `143a5cb34bb034f550dd88899610cdf6225961c030d3480ba764d544a88e2e6d` |
+| Kuril–Kamchatka 119 | minute 4 | minute 3 (none dropped) | 1 + 149 | `1087b3fd9add83195c70043fa6cb3ba23c18e02433ae8b5bed5e1610711fd2f2` |
+
+**The runs.** The same script as before, on m3-2, one process per episode:
+- B, the brute force: no row is ever pruned or screened, and the seismic term of all 150 rows comes from one
+  unstaged call.
+- A at `--screen-min` 2000 and 100. With N = 150, the second A screens.
+- The dense check on 2 rows: the best row at minute 3 under B, and one row from the set at random. Minutes 2, 3, 4
+  and 6.
+
+**Pass.** The limit is the one in "The brute-force rerun: the pass limit", unchanged. It applies to every episode
+and to both A runs:
+1. A never drops the truth's row, and max |W_A − W_B| ≤ 1e-6 over every row of the set and every grid minute.
+2. max |p_A − p_B| ≤ 0.01.
+
+The other tables and the dense check are reported, not judged. **If any run fails either part, the work stops and
+goes to the coordinator.**
+
+The row log gives the rows A keeps at each stage's end. A set that falls to the truth at once is visible as such.
+
+**What this does not test.** As before, A and B share `StationInt`, so the gauges' eps quadrature is not tested
+here. That is the defect the V2-fix stream fixed in 0.9.2; its dense-integral test covers it.
+
 ## Open problems
 
 1. **Real noise in the gates.** G5 waits for the tools stream's S4 noise windows. The cost runs used simulated noise

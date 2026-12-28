@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """The joined oracle (V2's integrated oracle with the V3 seismic desk's term) against a brute force, on the first N
-rows of a season's zone-int catalogue (a nested catalogue: its first N rows are a catalogue of their own).
+rows of a season's zone-int catalogue (a nested catalogue: its first N rows are a catalogue of their own), or on a
+set of rows written down before the run (``--rows-file``, a JSON list of catalogue rows; N their number): every row
+keeps its position in the catalogue (``integrated.run_episode``'s ``row_set``), so its terms and draws are those it
+has in the whole catalogue, and the prior over the set is uniform like the catalogue's.
 
 For one episode of a season built with the seismic desk:
 
@@ -28,8 +31,8 @@ end, the first minute the held rows differ, and the verdict under the pass limit
 max |W_A - W_B| <= ``W_TOL`` over all rows and minutes; (2) max |p_A - p_B| <= ``P_TOL``. A check whose truth is
 not among the N is reported as not a test (``rows.valid`` False).
 
-usage: v3_seis_join_check.py --season-dir DIR --index I --n N [--screen-min 2000,100] [--dense 4]
-       [--dense-rows truth,5] --out OUT.json
+usage: v3_seis_join_check.py --season-dir DIR --index I (--n N | --rows-file ROWS.json) [--screen-min 2000,100]
+       [--dense 4] [--dense-rows truth,5] --out OUT.json
 """
 
 from __future__ import annotations
@@ -64,10 +67,12 @@ def log(msg: str) -> None:
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
 
 
-def held_runs(W: np.ndarray, minutes: np.ndarray) -> list[dict]:
-    """The row with the largest weight at every column, as runs of columns: [{from_min, to_min, row, w_min}]."""
-    top = W.argmax(axis=0)
-    wt = W[top, np.arange(W.shape[1])]
+def held_runs(W: np.ndarray, minutes: np.ndarray, rset: np.ndarray) -> list[dict]:
+    """The row with the largest weight at every column, as runs of columns: [{from_min, to_min, row, w_min}] (W's
+    rows are the row set's, ``row`` the catalogue row)."""
+    pos = W.argmax(axis=0)
+    wt = W[pos, np.arange(W.shape[1])]
+    top = rset[pos]
     out: list[dict] = []
     for c in range(W.shape[1]):
         if out and out[-1]["row"] == int(top[c]):
@@ -92,9 +97,9 @@ def drops(stages: list, minutes: np.ndarray, truth: int) -> list[dict]:
     return out
 
 
-def rows_report(WA, WB, stA, minutes, truth: int, n: int, p_max_abs: float) -> dict:
-    valid = truth < n
-    ha, hb = held_runs(WA, minutes), held_runs(WB, minutes)
+def rows_report(WA, WB, stA, minutes, truth: int, rset: np.ndarray, p_max_abs: float) -> dict:
+    valid = bool(np.isin(truth, rset))
+    ha, hb = held_runs(WA, minutes, rset), held_runs(WB, minutes, rset)
     ta, tb = WA.argmax(axis=0), WB.argmax(axis=0)
     diff = np.flatnonzero(ta != tb)
     dW = np.abs(WA - WB)
@@ -109,22 +114,28 @@ def rows_report(WA, WB, stA, minutes, truth: int, n: int, p_max_abs: float) -> d
            "first_min_weights_over_tol": round(float(minutes[over[0]]), 3) if over.size else None,
            "drops_A": dr, "truth_dropped_A": bool(truth_dropped)}
     if valid:
-        rep["truth_weight_B_min"] = float(WB[truth].min())
-        rep["truth_weight_A_min"] = float(WA[truth].min())
+        tp = int(np.searchsorted(rset, truth))
+        rep["truth_weight_B_min"] = float(WB[tp].min())
+        rep["truth_weight_A_min"] = float(WA[tp].min())
     rep["verdict"] = {"W_TOL": W_TOL, "P_TOL": P_TOL, "rows_pass": bool(rows_ok), "p_pass": bool(p_ok),
                       "pass": bool(valid and rows_ok and p_ok),
-                      "note": None if valid else "the truth is not among the N rows: not a test of the pruning"}
+                      "note": None if valid else "the truth is not among the rows: not a test of the pruning"}
     return rep
 
 
 class Fixed:
-    """A seismic term that returns a precomputed matrix [catalogue rows, grid minutes] (the brute force's)."""
+    """A seismic term that returns a precomputed matrix [the row set's rows, grid minutes] (the brute force's)."""
 
-    def __init__(self, M: np.ndarray, like):
+    def __init__(self, M: np.ndarray, like, rset: np.ndarray):
         self.M, self.version, self.channels, self.stats = M, like.version, like.channels, {}
+        self.rset = rset
 
     def loglik(self, rows, times, c0: int = 0):
-        return self.M[np.asarray(rows, np.int64), c0:len(times)].copy()
+        rows = np.asarray(rows, np.int64)
+        pos = np.searchsorted(self.rset, rows)
+        if not np.array_equal(self.rset[np.minimum(pos, self.rset.size - 1)], rows):
+            raise RuntimeError("Fixed: a row outside the row set")
+        return self.M[pos, c0:len(times)].copy()
 
 
 def capture(store: list):
@@ -139,21 +150,23 @@ def capture(store: list):
     return orig
 
 
-def weights(stages: list, n: int, T: int) -> np.ndarray:
-    W = np.zeros((n, T))
+def weights(stages: list, rset: np.ndarray, T: int) -> np.ndarray:
+    """[the row set's rows, T]: each stage's weights (its rows U are catalogue rows of the set)."""
+    W = np.zeros((rset.size, T))
     for U, w, c0, cb in stages:
-        W[U, c0:cb] = w
+        W[np.searchsorted(rset, U), c0:cb] = w
     return W
 
 
-def run(ph, ed, cfg, index, n, fits, seis, prune, screen_min):
+def run(ph, ed, cfg, index, n, fits, seis, prune, screen_min, row_set=None):
     st: list = []
     orig = capture(st)
     old = INT.SCREEN_MIN_ROWS
     INT.SCREEN_MIN_ROWS = screen_min
     try:
         t0 = time.time()
-        res = G.oracle_int(ph, ed, [n], index, cfg, prune_nats=prune, gauge_fits=fits, seis=seis)[n]
+        res = G.oracle_int(ph, ed, [n], index, cfg, prune_nats=prune, gauge_fits=fits, seis=seis,
+                           row_set=row_set)[n]
         return res, st, time.time() - t0
     finally:
         INT.ZoneEngine.stage = orig
@@ -362,6 +375,7 @@ def main() -> int:
     ap.add_argument("--season-dir", required=True)
     ap.add_argument("--index", type=int, required=True)
     ap.add_argument("--n", type=int, default=500)
+    ap.add_argument("--rows-file", default="", help="a JSON list of catalogue rows (in place of the first N)")
     ap.add_argument("--screen-min", default=f"{INT.SCREEN_MIN_ROWS},100")
     ap.add_argument("--dense", type=int, default=0)
     ap.add_argument("--dense-min", default="2,3,4,6")
@@ -384,9 +398,22 @@ def main() -> int:
     import hub_seismic as HS
 
     fields = json.loads((sd / SW.FIELDS_DIR / f"{eid}.json").read_text())
-    n = a.n
-    rep = {"episode_id": eid, "n": n, "truth_row": truth, "truth_in_rows": truth < n}
-    log(f"truth row {truth}; among the first {n} rows: {truth < n}")
+    if a.rows_file:
+        raw = Path(a.rows_file).read_bytes()
+        rset = np.asarray(json.loads(raw), np.int64)
+        if np.unique(rset).size != rset.size:
+            raise SystemExit("--rows-file: repeated rows")
+        rset = np.sort(rset)
+        row_set = rset
+    else:
+        rset, row_set = np.arange(a.n), None
+    n = int(rset.size)
+    t_in = bool(np.isin(truth, rset))
+    rep = {"episode_id": eid, "n": n, "truth_row": truth, "truth_in_rows": t_in}
+    if a.rows_file:
+        import hashlib
+        rep["row_set"] = {"file": Path(a.rows_file).name, "sha256": hashlib.sha256(raw).hexdigest(), "n": n}
+    log(f"truth row {truth}; among the {'set of' if a.rows_file else 'first'} {n} rows: {t_in}")
     grid = O.episode_grid(origin, origin + INT.SEIS_T_START_S, origin + 86400.0)
     T = grid.size
 
@@ -401,29 +428,29 @@ def main() -> int:
     last = max(float(np.max(ch.release[np.isfinite(ch.y) & np.isfinite(ch.release)])) for ch in chB)
     c_last = min(int(np.searchsorted(grid - origin, last, side="left")), T - 1)
     drows = [truth if r == "truth" else int(r) for r in a.dense_rows.split(",") if r]
-    if a.dense_rows and not a.skip_tables and max(drows) >= n:
-        raise SystemExit("--dense-rows beyond the first N rows need --skip-tables")
-    rowset = np.array(drows if (a.skip_tables and drows) else np.arange(n), np.int64)
+    if a.dense_rows and not a.skip_tables and not np.isin(drows, rset).all():
+        raise SystemExit("--dense-rows outside the rows need --skip-tables")
+    rowset = np.array(drows if (a.skip_tables and drows) else rset, np.int64)
     if a.skip_tables:                                   # the dense check alone: the term at the first minutes only
         M = tB.loglik(rowset, grid[:12] - origin, 0)
     else:
         M = np.empty((n, T))
-        M[:, :c_last + 1] = tB.loglik(np.arange(n), grid[:c_last + 1] - origin, 0)
+        M[:, :c_last + 1] = tB.loglik(rset, grid[:c_last + 1] - origin, 0)
         M[:, c_last + 1:] = M[:, c_last:c_last + 1]
         rep["seis_last_release_min"] = round(last / 60.0, 2)
     rep["seis_one_call_s"] = round(time.time() - t0, 1)
-    log(f"{eid}: seismic term of {n} rows x {M.shape[1]} minutes in one call, {rep['seis_one_call_s']} s; "
+    log(f"seismic term of {n} rows x {M.shape[1]} minutes in one call, {rep['seis_one_call_s']} s; "
         f"{len(chB)} channels")
     if not a.skip_tables:
-        resB, stB, sB = run(ph, ed, cfg, a.index, n, fits, Fixed(M, tB), math.inf, 10 ** 9)
+        resB, stB, sB = run(ph, ed, cfg, a.index, n, fits, Fixed(M, tB, rset), math.inf, 10 ** 9, row_set)
         log(f"B (brute force): {sB:.0f} s")
-        WB = weights(stB, n, T)
+        WB = weights(stB, rset, T)
         rep["A"] = {}
         for smin in [int(x) for x in a.screen_min.split(",")]:
             tA, _, _ = fresh()
-            resA, stA, sA = run(ph, ed, cfg, a.index, n, fits, tA, INT.PRUNE_NATS, smin)
+            resA, stA, sA = run(ph, ed, cfg, a.index, n, fits, tA, INT.PRUNE_NATS, smin, row_set)
             log(f"A (joined, pruned{', screened' if smin < n else ''}): {sA:.0f} s")
-            WA = weights(stA, n, T)
+            WA = weights(stA, rset, T)
             diff = {}
             for k in resA.tables:
                 x, y = np.asarray(resA.tables[k], np.float64), np.asarray(resB.tables[k], np.float64)
@@ -437,9 +464,9 @@ def main() -> int:
                 "kept": [r["kept"][str(n)] for r in resA.meta["stages"]],
                 "screened_rows": [r["screened"] for r in resA.meta["stages"]],
                 "stage_minutes": [r["t_end_min"] for r in resA.meta["stages"]], "time_s": round(sA, 1)}
-            rep["A"][str(smin)]["rows"] = rows_report(WA, WB, stA, (grid - origin) / 60.0, truth, n,
+            rep["A"][str(smin)]["rows"] = rows_report(WA, WB, stA, (grid - origin) / 60.0, truth, rset,
                                                       diff["p"]["max_abs"])
-            log(json.dumps(rep["A"][str(smin)])[:3000])
+            log("A " + json.dumps({k: rep["A"][str(smin)][k] for k in ("kept", "weights_max_abs", "time_s")}))
             Path(a.out).write_text(json.dumps(rep, indent=1) + "\n")     # kept as each A ends
         rep["time_B_s"] = round(sB, 1)
         spread = {}
@@ -460,7 +487,7 @@ def main() -> int:
             pick = drows
         else:
             pick = list(dict.fromkeys([int(rowset[r]) for r in best3[:max(1, a.dense // 2)]]
-                                      + [int(r) for r in rng.permutation(n)]))[:a.dense]
+                                      + [int(rowset[r]) for r in rng.permutation(rowset.size)]))[:a.dense]
         Dn = dense_check(tB, chB, RsB, ph.cat, setup.timing, pick, [60.0 * m for m in mins], setup)
         pos = {int(r): j for j, r in enumerate(rowset)}
         got = M[np.ix_([pos[r] for r in pick], cols)]

@@ -939,13 +939,16 @@ def oracle_row(eid: str, res, opath) -> dict:
 
 
 def oracle_int(ph: Physics, ed, sizes, index: int, cfg: SeasonConfig, prune_nats: float = INT.PRUNE_NATS,
-               log=None, gauge_fits: dict | None = None, seis=None):
+               log=None, gauge_fits: dict | None = None, seis=None, row_set=None):
     """The integrated oracles (v2-oracle-0.8 with the season's ``dart_te``, ``refresh_any`` and ``gauge_mix``,
     0.8-no-mix without ``gauge_mix``, 0.8-marks with ``dart_te`` alone, else 0.8-no-te) of an episode of a zone-int catalogue, for each N in
     ``sizes``; the conditional zone draws are seeded by the episode. ``seis`` (V3): the seismic desk's term joined,
-    the tables from minute 2 and the stages early (``integrated.SEIS_T_START_S``, ``SEIS_STAGES_MIN``)."""
+    the tables from minute 2 and the stages early (``integrated.SEIS_T_START_S``, ``SEIS_STAGES_MIN``).
+    ``row_set`` (brute-force checks only): ``integrated.run_episode``'s, with ``sizes`` its number."""
     origin = float(ed.origin)
     extra = {} if seis is None else {"seis": seis, "stages_min": INT.SEIS_STAGES_MIN}
+    if row_set is not None:
+        extra["row_set"] = row_set
     t_start = origin + (180.0 if seis is None else INT.SEIS_T_START_S)
     res, _ = INT.run_episode(ph.cat, ph.store, ed, ed.comcat, ph.ms, ph.rmap, ph.site_table, ph.dart_noise,
                              t_start, origin + 86400.0, ph.disc, ph.zprior, ph.zones, sizes=list(sizes),

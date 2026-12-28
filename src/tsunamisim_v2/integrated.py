@@ -2303,7 +2303,8 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
                 seed: int = 0, log=None, dart_te: bool | None = None,
                 refresh_any: bool | None = None,
                 gauge_mix: bool | None = None,
-                gauge_fits: dict | None = None, seis=None) -> tuple[dict[int, O.OracleResult], list[dict]]:
+                gauge_fits: dict | None = None, seis=None,
+                row_set=None) -> tuple[dict[int, O.OracleResult], list[dict]]:
     """The integrated oracles of one episode over the first N rows of a zone-int catalogue (``cat.meta["zone_int"]``)
     for every N in ``sizes``, from one staged pass (``oracle.run_episode_nested``'s pruning: a row leaves an oracle
     at a stage's end once its log posterior is ``prune_nats`` below that oracle's best). ``seed``: the episode's
@@ -2317,8 +2318,10 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
     over the catalogue's rows, ``world.term``): its log likelihood of everything released by each minute joins the
     magnitude stream's at every stage, so the pruning and the exact refinement both include it; once every oracle
     holds one row it moves no weight and is not computed. The caller starts the grid and the stages early with it
-    (``SEIS_T_START_S``, ``SEIS_STAGES_MIN``). None: V2's oracle, unchanged. Returns ({N: OracleResult}, a log per
-    stage)."""
+    (``SEIS_T_START_S``, ``SEIS_STAGES_MIN``). None: V2's oracle, unchanged. ``row_set`` (the brute-force checks
+    only, never a label): the oracle over these catalogue rows (positions, any order, no repeats) in place of the
+    first N, with one size N = their number; every row keeps its position in ``cat``, so its terms and draws are
+    those it has in the whole catalogue. None: the first N rows. Returns ({N: OracleResult}, a log per stage)."""
     from . import prior
 
     t_wall = time.perf_counter()
@@ -2333,6 +2336,12 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
     sizes = sorted({int(n) for n in (sizes or [cat.n])})
     if sizes[0] < 1 or sizes[-1] > cat.n:
         raise ValueError(f"sizes {sizes} outside 1..{cat.n}")
+    if row_set is not None:
+        row_set = np.asarray(row_set, np.int64)
+        if np.unique(row_set).size != row_set.size or len(sizes) != 1 or sizes[0] != row_set.size \
+                or row_set.min() < 0 or row_set.max() >= cat.n:
+            raise ValueError("row_set: distinct catalogue rows, and sizes their number")
+        row_set = np.sort(row_set)
     te_on = DART_TE if dart_te is None else bool(dart_te)
     any_on = REFRESH_ANY if refresh_any is None else bool(refresh_any)
     mix_on = GAUGE_MIX if gauge_mix is None else bool(gauge_mix)
@@ -2361,7 +2370,7 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
     bounds = [b for b in bounds if b > 0]
     marks = np.flatnonzero(np.rint(t_rel / 60.0).astype(np.int64) % REFRESH_MIN == 0)
     Z = len(cat.zone_ids)
-    alive = {n: np.arange(n) for n in sizes}
+    alive = {n: np.arange(n) for n in sizes} if row_set is None else {sizes[0]: row_set}
     acc = {n: {k: np.zeros((Z, 3, T)) for k in (*O.TABLE_KEYS, "p_se")} for n in sizes}
     ess = {n: np.zeros(T) for n in sizes}
     stage_log = []
@@ -2566,7 +2575,9 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
                 "zone_engine": {k: (v if k != "ess_min" else (float(np.min(v)) if v else None))
                                 for k, v in eng.stats.items()},
                 "seconds": round(time.perf_counter() - t_wall, 2)}
-        if n < cat.n:
+        if row_set is not None:
+            meta["catalogue_rows"] = f"a set of {n} of {cat.n} (a brute-force check, not a label)"
+        elif n < cat.n:
             meta["catalogue_rows"] = f"first {n} of {cat.n}"
         if seis is not None:
             meta["seismic"] = {"version": seis.version, "channels": len(seis.channels),
