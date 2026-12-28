@@ -541,6 +541,63 @@ it. Ofunato waits (see "Why Ofunato is waiting").
 | Scratch run (G2) | **pass.** Aleutians row 9912 (Mw 8.87, Tier-1 crest 2.79 m at the gauge, ETA 4.29 h, run to 10.3 h): all 239 gauges are row-by-row identical to the run without town levels until the levels start at 13,639 s. `g2_scratch_row9912.json` |
 | Cost of a town run | 12.3 core-h (16 threads, 46 min). The 2′ level takes 56 % of the wall time and the 3″ and 1″ nest 31 %, at 1.24 × 10⁶ cell updates per CPU-second. About $0.45 at the bank's spot rate. The box was shared for about a third of the run, so this is an upper figure. Longer runs (farther sources) cost more: `towns.COST` |
 | Scratch flooding | 2.38 km² of land inundated; deepest 2.87 m on land; fastest flow 5.6 m/s. With visitors placed: 23,591 people present in the box and 3,600 in wet cells. D0 is 15.1 by Jonkman (15.0 of it in the standard zone) and 32.5 by Koshimura. Without visitors: 9.3 and 10.8 |
+| G4, Hilo 2011 | **fail.** K = 2.09 (pass 0.8–1.25) and κ = 2.02 (pass ≤ 1.6) over the 7 observations, none dry in the model. The model's maximum surface is about half the surveyed heights: median ratio 1.87; 0.98–2.14 in Hilo Bay and 10.6 at Kings Landing, Keaukaha. Without Kings Landing, K = 1.60 and κ = 1.29 (reported only). The run completed to 13.7 h (Satake et al. 2013, Mw 9.01, vertical Okada, SWE, MSL, no tide). It cost 20.1 core-h at 24 threads; `towns.COST` estimated 16.8. As the rule says, no town bank or G3 run was launched and the draw was not pushed. The result went to the maintainer, and the gate's rule and points stay as fixed. `g4_2011.json` |
+
+### G4 diagnosis (2026-12-28): what each result would mean, written before any DART or gauge comparison
+
+G4 failed (above). The diagnosis runs on the laptop only, from the hindcast already run, with no new run. It does
+not re-score the gate: the rule and the 7 points stay as fixed. The criteria below were written and committed before
+any comparison was made. "Within the band" means a model/observed ratio between 0.8 and 1.25, G4's own band for K.
+
+**Data.**
+- DART: NDBC bottom-pressure records of the event, as already pinned for V1
+  (`data/v1/events/2011-03-11-tohoku/dart/`). The tide is removed with V1's harmonic fit (M2 S2 N2 K1 O1, mean and
+  drift) to the 3 days before origin.
+- Model: the hindcast's 15-s DART series, at the receiver placed at each DART's March 2011 deployment.
+- Hilo gauge: CO-OPS 1617760 one-minute water level minus CO-OPS's tide prediction (V1's
+  `gauges/coops_1617760.json`).
+
+**Groups.**
+- **Near source:** DARTs within 1,500 km of the epicentre.
+- **Path to Hawaii:** DARTs farther than 1,500 km from the epicentre and within 1,000 km of the great circle from the
+  epicentre to Hilo.
+- **Elsewhere:** all other DARTs, reported for the basin as a whole.
+
+**Measures, per DART.**
+- **Arrival:** the first time |η| exceeds 10 % of its maximum in the window. For the observed record the threshold
+  is max(10 % of its maximum, 3 × its pre-origin residual RMS), so noise cannot set it. The difference is observed minus model; the
+  cross-correlation lag over the model's arrival −0.5 h to +2 h is also given.
+- **First-wave amplitude:** the largest crest within 1 h of each one's own arrival.
+- **Maximum:** the largest |η| from arrival to the end of the run (13.7 h).
+- **First-wave period:** twice the time from that crest to the next trough.
+
+**What would point where.**
+- **Offshore cause:** on the path DARTs, and above all 51407 (about 150 km from Hilo), the model's first-wave
+  amplitude is below the band (ratio < 0.8), by a factor similar to Hilo's.
+  - If the near-source DARTs are also below the band, the source is suspected (the slip model, or vertical-only
+    motion).
+  - If the near-source DARTs are within the band and the path ones below it, propagation is suspected (damping over
+    the Pacific on the 2′ level).
+  - A model first-wave period more than 20 % longer than observed would support damping of the shorter components.
+  - An arrival-time difference of more than 5 minutes on the path would point to the bathymetry or grid.
+- **Local cause:** the path DARTs, above all 51407, are within the band for first-wave amplitude and maximum while
+  Hilo's points are about 2 times low. Then the shortfall arises between 51407 and the shore, and the Hilo gauge
+  separates the two local readings:
+  - the gauge's nearest always-wet cell within the band (series and maximum) points to the survey comparison (what
+    the heights are measured from, tide, runup against surface elevation);
+  - the gauge also about 2 times low points to the local hydrodynamics (the town nest, the bathymetry, the bay's
+    resonance or late waves).
+- **Mixed:** results between these, or groups disagreeing, are reported as inconclusive. No cause is then named.
+
+**What it would mean for the Tier 2 bank,** which uses the same source physics (vertical Okada, total slip at once)
+and the same 2′ propagation level:
+- an offshore shortfall from propagation, or from vertical-only motion, would bias the bank's far-field amplitudes
+  low too, and is reported to the coordinator at once;
+- a shortfall from Satake's slip model alone would not carry over, since the bank uses catalogue sources;
+- a local cause would concern the town nest and the survey comparison, not the bank's gauges.
+
+**Rule for proposals.** No physics change is chosen because it brings K into the band. Any proposal needs evidence
+other than these 7 points, its cost, and a statement of whether the Tier 2 bank would have to change too.
 
 ## Decisions for the maintainer
 

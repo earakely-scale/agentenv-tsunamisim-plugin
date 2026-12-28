@@ -533,6 +533,8 @@ def cmd_draw(a) -> None:
             r["eta_s"] = float(C.zone_etas(r["hypo"][0], r["hypo"][1], r["mw"], [zt])[0])
         r["hours"] = float(np.ceil((r["eta_s"] / 3600.0 + towns.DRAW["after_h"]) * 10.0 - 1e-9) / 10.0)
         r["est_core_h"] = towns.est_core_h(r["hours"])
+        if not np.isfinite(r["Z"]):              # below the screen: Z was not computed (null in the JSON, not NaN)
+            r["Z"] = None
     fit = [r for r in rows if r["stratum"] != "below_screen"]
     g3 = max(fit, key=lambda r: r["Z"])
     usd = towns.COST["usd_per_core_h"]

@@ -1,0 +1,120 @@
+{
+ "K": 2.093772463266605,
+ "datum_note": "model at MSL with no tide; NCEI survey heights are as reported by the survey",
+ "event": "2011",
+ "fields": "fields.npz",
+ "fields_sha256": "508d6f7c9807198a8ecc48cd3e5713f09fc8d4112ca559027617cd18b83ee4b4",
+ "kappa": 2.0228319905051553,
+ "n_dry_in_model": 0,
+ "n_obs": 7,
+ "n_used": 7,
+ "obs": "g4_obs_2011_tohoku.json",
+ "pass": false,
+ "pass_mark": {
+  "K": [
+   0.8,
+   1.25
+  ],
+  "kappa_max": 1.6
+ },
+ "rows": [
+  {
+   "height_m": 2.13,
+   "ids": [
+    29275
+   ],
+   "lat": 19.72315,
+   "lon": -155.078083,
+   "model_m": 0.9953706,
+   "name": "HILO-PAUAHI ST., HAWAII, HI",
+   "radius_m": 50.0,
+   "ratio": 2.139906483072737,
+   "type": 5
+  },
+  {
+   "height_m": 1.52,
+   "ids": [
+    29276
+   ],
+   "lat": 19.725917,
+   "lon": -155.06995,
+   "model_m": 0.8142927600000001,
+   "name": "HILO-NEAR SUISAN, HAWAII, HI",
+   "radius_m": 50.0,
+   "ratio": 1.8666505152274717,
+   "type": 5
+  },
+  {
+   "height_m": 1.22,
+   "ids": [
+    29277
+   ],
+   "lat": 19.7303,
+   "lon": -155.0687,
+   "model_m": 0.8239433,
+   "name": "MOKUOLA-COCONUT IS, HILO, HAWAII",
+   "radius_m": 50.0,
+   "ratio": 1.4806844111724677,
+   "type": 5
+  },
+  {
+   "height_m": 0.74,
+   "ids": [
+    29284
+   ],
+   "lat": 19.72088,
+   "lon": -155.0714,
+   "model_m": 0.75444221,
+   "name": "WAILOA BOAT LAUNCH, HAWAII, HI",
+   "radius_m": 50.0,
+   "ratio": 0.9808571023617567,
+   "type": 5
+  },
+  {
+   "height_m": 1.24,
+   "ids": [
+    29287,
+    29288,
+    29289,
+    29290
+   ],
+   "lat": 19.72978375,
+   "lon": -155.0684035,
+   "model_m": 0.8432335999999998,
+   "name": "MOKUOLA-COCONUT IS, HILO, HAWAII",
+   "radius_m": 50.0,
+   "ratio": 1.4705296373389298,
+   "type": 5
+  },
+  {
+   "height_m": 1.67,
+   "ids": [
+    29297,
+    29298,
+    29299,
+    29300
+   ],
+   "lat": 19.72353425,
+   "lon": -155.07164625000001,
+   "model_m": 0.8573834,
+   "name": "HILO-BAY FRONT, HAWAII, HI",
+   "radius_m": 50.0,
+   "ratio": 1.9477867194536305,
+   "type": 5
+  },
+  {
+   "height_m": 2.26,
+   "ids": [
+    29362,
+    29363
+   ],
+   "lat": 19.734976500000002,
+   "lon": -155.00899550000003,
+   "model_m": 0.212884131,
+   "name": "KINGS LANDING, KEAUKAHA,HAWAII, HI",
+   "radius_m": 50.0,
+   "ratio": 10.616103649360317,
+   "type": 5
+  }
+ ]
+}
