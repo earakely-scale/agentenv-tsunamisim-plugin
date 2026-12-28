@@ -271,6 +271,173 @@ def test_direct_quadrature_matches_a_dense_integral():
         assert abs(float(d["logI"][0])) < INT.EPS_TOL or c - L > -cap      # the flat minute: the prior's mass
 
 
+def _peak_on_shoulder(e, m):
+    """log L of the shape the 0.9.2 pilot's raises had: a sharp peak (sd 0.0015) on a broad heavy-tailed shoulder
+    that stays within 40 nats of it over several prior sd, at minutes whose peaks drift (m [C])."""
+    e = np.asarray(e, np.float64)[:, None]
+    m = np.asarray(m, np.float64)[None, :]
+    return np.logaddexp(-0.5 * ((e - m) / 0.0015) ** 2, -22.0 - 2.0 * np.abs(e - m))
+
+
+def _dense_ref(f, lo, hi, n=2000001):
+    eg = np.linspace(lo, hi, n)
+    lg = f(eg) + (-0.5 * (eg / SIG_EPS) ** 2 - math.log(math.sqrt(2 * math.pi) * SIG_EPS))[:, None]
+    mx = lg.max(axis=0)
+    return mx + np.log(np.trapezoid(np.exp(lg - mx[None]), eg, axis=0))
+
+
+def test_direct_local_goes_on_where_the_point_cap_was_reached():
+    """(v2-oracle-0.9.3) A peak on a broad shoulder takes 0.9.2's halving of whole windows past DIRECT_MAX_POINTS;
+    the local refinement goes on from the last points and lands within the tolerance of a dense integral, with far
+    fewer points. Where the cap is not reached, nothing changes (no "local" in the result)."""
+    m = np.array([0.40, 0.405, 0.41, 0.418, 0.425])
+    f = lambda e: _peak_on_shoulder(e, m)
+    c, L = 0.0, INT.EPS_MAX_SPAN * SIG_EPS                                      # the whole support
+    ref = _dense_ref(f, c - L, c + L, n=4000001)
+    d = INT.direct_quadrature(f, c, L, SIG_EPS)
+    assert d.get("local", 0) >= 1
+    assert d["pts"].size < INT.DIRECT_MAX_POINTS + 2000
+    assert np.all(np.abs(d["logI"] - ref) < INT.EPS_TOL)
+    assert np.all(d["err"] <= INT.EPS_TOL)
+    # a smooth case below the cap: as before
+    g = lambda e: -0.5 * ((np.asarray(e)[:, None] - 0.3) / 0.3) ** 2
+    d2 = INT.direct_quadrature(g, 0.0, 2.28, SIG_EPS)
+    assert "local" not in d2
+
+
+def test_direct_local_with_a_small_cap_and_its_limits(monkeypatch):
+    """(v2-oracle-0.9.3) With the cap made small, smooth likelihoods (broad, sharp, two peaks) go through the local
+    refinement and match a dense integral; with no local rounds allowed it raises, as 0.9.2 did."""
+    cap = INT.EPS_MAX_SPAN * SIG_EPS
+    monkeypatch.setattr(INT, "DIRECT_MAX_POINTS", 135)
+    cases = [(lambda e: -0.5 * ((np.asarray(e)[:, None] - 0.3) / 0.05) ** 2, 0.0, 2.28),
+             (lambda e: -0.5 * ((np.asarray(e)[:, None] - 0.62) / 0.002) ** 2, 0.0, 2.28),
+             (lambda e: np.logaddexp(-0.5 * ((np.asarray(e)[:, None] + 0.4) / 0.01) ** 2,
+                                     -0.5 * ((np.asarray(e)[:, None] - 0.5) / 0.02) ** 2), 0.0, 2.28)]
+    for f, c, L in cases:
+        d = INT.direct_quadrature(f, c, L, SIG_EPS)
+        assert d.get("local", 0) >= 1
+        ref = _dense_ref(f, max(c - L - 2.0, -cap), min(c + L + 2.0, cap))
+        assert np.all(np.abs(d["logI"] - ref) < INT.EPS_TOL)
+    monkeypatch.setattr(INT, "DIRECT_LOCAL_ROUNDS", 0)
+    with pytest.raises(RuntimeError, match="local rounds"):
+        INT.direct_quadrature(cases[1][0], 0.0, 2.28, SIG_EPS)
+
+
+def test_log_mass_of_the_truncated_prior():
+    """(v2-oracle-0.9.3) The truncated prior's mass on [a, b] and outside [lo, hi]: against scipy's quad of the
+    normalised density on the support, deep in the tails and across the middle; clipped to the support."""
+    from scipy.integrate import quad
+    from scipy.stats import norm
+
+    K = INT.EPS_MAX_SPAN * SIG_EPS
+    Z = 1.0 - 2.0 * norm.sf(INT.EPS_MAX_SPAN)
+    for a, b in [(-K, K), (0.1, 0.4), (-0.4, -0.1), (-0.2, 0.3), (2.0, K), (-K, -2.5), (2.9, 3.0), (-5.0, 5.0)]:
+        aa, bb = max(a, -K), min(b, K)
+        pts = [x for x in (0.0, -1.0, 1.0) if aa < x < bb]
+        ref = quad(lambda e: norm.pdf(e, 0.0, SIG_EPS) / Z, aa, bb, points=pts or None, epsabs=0.0, epsrel=1e-13,
+                   limit=200)[0]
+        assert abs(float(INT.log_mass(a, b, SIG_EPS)) - math.log(ref)) < 1e-9, (a, b)
+    assert float(INT.log_mass(-K, K, SIG_EPS)) == pytest.approx(0.0, abs=1e-15)
+    assert float(INT.log_mass(K, K + 1.0, SIG_EPS)) == -math.inf
+    lo, hi = -0.3, 0.5
+    out = float(INT.log_mass_outside(lo, hi, SIG_EPS))
+    assert out == pytest.approx(math.log(1.0 - math.exp(float(INT.log_mass(lo, hi, SIG_EPS)))), abs=1e-12)
+
+
+def test_intervals_stay_on_the_support():
+    """(v2-oracle-0.9.3) An interval is cut to the prior's support (+-8 prior sd): the truncated prior has no mass
+    beyond it, so no node or grid point goes there; a narrow one at the end keeps its minimum width inside."""
+    K = INT.EPS_MAX_SPAN * SIG_EPS
+    assert INT.on_support(0.0, 1.0, SIG_EPS) == (0.0, 1.0)
+    c, L = INT.on_support(2.9, 0.5, SIG_EPS)
+    assert c - L == pytest.approx(2.4) and c + L == pytest.approx(K)
+    c, L = INT.on_support(-K, 1e-6, SIG_EPS)
+    assert c - L >= -K - 1e-15 and L == pytest.approx(1e-4)
+    c, L = INT.eps_interval({"mu": 3.0, "sd": 0.02}, SIG_EPS)
+    assert c + L == pytest.approx(K) and c - L == pytest.approx(3.0 - 0.14)
+
+
+def test_scan_points_and_flags():
+    """(v2-oracle-0.9.3) The scan outside a domain: spacing h0, 2 h0, 4 h0, .. up to hmax from the edge, the last
+    point the support's end; nothing when the edge is the end. Its flags: a segment or a local maximum (or a value
+    still rising at the support's end) that could carry more than the threshold."""
+    p = INT.scan_points(0.5, +1, 0.01, 3.04, 0.19)
+    d = np.diff(np.r_[0.5, p])
+    assert p[-1] == 3.04 and np.all(d > 0)
+    assert np.allclose(d[:4], [0.01, 0.02, 0.04, 0.08]) and np.all(d[:-1] <= 0.19 + 1e-15)
+    q = INT.scan_points(-0.5, -1, 0.01, -3.04, 0.19)
+    assert q[-1] == -3.04 and np.all(np.diff(q) < 0)
+    assert INT.scan_points(3.04, +1, 0.01, 3.04, 0.19).size == 0
+    thr = np.array([-20.0])
+    G = np.array([[-60.0], [-30.0], [-15.0], [-40.0], [-80.0]])
+    pts = 0.5 + np.cumsum([0.01, 0.02, 0.04, 0.08, 0.16])
+    fl = INT.scan_flags(0.5, np.array([-50.0]), pts, G, thr)
+    assert fl and all(a < b for a, b in fl)
+    assert min(a for a, _ in fl) <= pts[2] <= max(b for _, b in fl)          # the bump at the third point
+    assert INT.scan_flags(0.5, np.array([-50.0]), pts, G - 100.0, thr) == []  # far below: nothing
+    rising = np.array([[-90.0], [-80.0], [-70.0], [-60.0], [-25.0]])           # still rising at the end
+    fl2 = INT.scan_flags(0.5, np.array([-100.0]), pts, rising, np.array([-28.0]))
+    assert any(b == pts[-1] for _, b in fl2)
+
+
+def _fake_station(logL):
+    """A StationInt whose filter gives log L(eps) [m, C] from a function, for ``_outside`` alone."""
+    si = object.__new__(INT.StationInt)
+    si.sigma, si.key = SIG_EPS, "gauge:toy"
+    si.ctx = {"n_use": 0, "last_idx": None, "snap_list": [], "best": {}}
+    si._filter = lambda rows, eps, *a, **k: (logL(np.asarray(eps, np.float64)), None, None, None)
+    return si
+
+
+def _core_of(f, c, L):
+    d = INT.direct_quadrature(f, c, L, SIG_EPS)
+    g = d["F"] + (-0.5 * (d["pts"] / SIG_EPS) ** 2 + INT._lc(SIG_EPS))[:, None]
+    return d, {"lo": float(d["pts"][0]), "hi": float(d["pts"][-1]), "logI": d["logI"], "sd_min": d["sd_min"],
+               "pts": d["pts"], "g": g}
+
+
+def _two_modes(e, w2, at2, sd2, at1=0.1, sd1=0.01):
+    e = np.asarray(e, np.float64)[:, None]
+    return np.logaddexp(-0.5 * ((e - at1) / sd1) ** 2 + np.zeros((1, 2)),
+                        w2 + np.array([[0.0, -3.0]]) - 0.5 * ((e - at2) / sd2) ** 2)
+
+
+@pytest.mark.parametrize("at2,sd2", [(0.9, 0.06), (0.24, 0.01), (-1.2, 0.1), (2.9, 0.08)])
+def test_outside_scan_joins_a_mode_beyond_the_domain(at2, sd2):
+    """(v2-oracle-0.9.3) A row whose domain covers only its main peak (+-7 sd) and a second mode outside it carrying
+    about 1% of the posterior mass (far out and broad, or narrow and 7 sd beside the domain, as wide as the main peak,
+    where the domain's ends do not see it): the scan finds it, the hull joins the domain and the joined integral is
+    the dense integral over the whole support to the tolerance, at both minutes. The same mode 1e-7 as heavy is left
+    out (nothing joined: the domain's integral stands, within 0.1 x the tolerance)."""
+    K = INT.EPS_MAX_SPAN * SIG_EPS
+    prior = 0.5 * (at2 / SIG_EPS) ** 2 - 0.5 * (0.1 / SIG_EPS) ** 2           # the second mode's mass in the posterior
+    for w2, joins in ((math.log(0.01 * 0.01 / sd2) + prior, True), (math.log(1e-7 * 0.01 / sd2) + prior, False)):
+        f = lambda e, w2=w2: _two_modes(e, w2, at2, sd2)
+        d, core = _core_of(f, 0.1, 0.07)
+        assert core["hi"] < at2 or core["lo"] > at2
+        ref = _dense_ref(f, -K, K, n=4000001)
+        info = {}
+        out = _fake_station(f)._outside(0, INT.EPS_TOL, core, info)
+        assert info["scan_rows"] >= 1
+        if joins:
+            assert out is not None and info["scan_joined"] >= 1
+            assert np.all(np.abs(out["logI"] - ref) < INT.EPS_TOL)
+            assert out["pts"][0] <= at2 <= out["pts"][-1]
+        else:
+            assert out is None
+            assert np.all(np.abs(d["logI"] - ref) < 0.1 * INT.EPS_TOL)
+
+
+def test_outside_scan_raises_when_joins_run_out(monkeypatch):
+    """(v2-oracle-0.9.3) No silent fallback: with no joins allowed, a flagged region raises."""
+    monkeypatch.setattr(INT, "SCAN_ROUNDS", 0)
+    f = lambda e: _two_modes(e, math.log(0.01 * 0.01 / 0.06), 0.9, 0.06)
+    _d, core = _core_of(f, 0.1, 0.07)
+    with pytest.raises(RuntimeError, match="still flags"):
+        _fake_station(f)._outside(0, INT.EPS_TOL, core, {})
+
+
 def test_shared_shifts_give_the_unpruned_eps_integral():
     """(v2-oracle-0.9) A gauge with a metre-scale wave (two arrivals, 2 m and 3 m) in millimetre AR(2) noise, and
     rows whose shape does not match it. The filter's pruning with one shared set of shifts per row
@@ -399,6 +566,8 @@ def test_station_int_terms_are_the_unpruned_eps_integrals(force_direct, monkeypa
         out, info = si.result()
         if force_direct:
             assert info["direct"] == R
+        if cn == 91:                    # (0.9.3) narrower domains in the second stage: the rest of the support scanned
+            assert info.get("scan_rows", 0) >= 1
         m = np.searchsorted(times, seq["avail"], side="left")
         n_use = int(np.searchsorted(m, cn, side="left"))
         last = np.searchsorted(m[:n_use], np.arange(c0, cn), side="right") - 1
@@ -733,12 +902,12 @@ def test_draw_sets_settle_only_after_the_window_for_conditional_draws():
 # ------------------------------------------------------------------ v2-oracle-0.7: refreshes at any minute
 
 def test_oracle_version_labels():
-    assert INT.oracle_version(True, True, True) == INT.VERSION == "v2-oracle-0.9.2"
+    assert INT.oracle_version(True, True, True) == INT.VERSION == "v2-oracle-0.9.3"
     with pytest.raises(ValueError):
         INT.oracle_version(True, False, True)
-    assert INT.oracle_version(True, True) == INT.VERSION_NO_MIX == "v2-oracle-0.9.2-no-mix"
-    assert INT.oracle_version(True, False) == INT.VERSION_MARKS == "v2-oracle-0.9.2-marks"
-    assert INT.oracle_version(False, False) == INT.VERSION_NO_TE == "v2-oracle-0.9.2-no-te"
+    assert INT.oracle_version(True, True) == INT.VERSION_NO_MIX == "v2-oracle-0.9.3-no-mix"
+    assert INT.oracle_version(True, False) == INT.VERSION_MARKS == "v2-oracle-0.9.3-marks"
+    assert INT.oracle_version(False, False) == INT.VERSION_NO_TE == "v2-oracle-0.9.3-no-te"
     with pytest.raises(ValueError):
         INT.oracle_version(False, True)
     # the default run is 0.8.2 (0.8's model)

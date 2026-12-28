@@ -121,6 +121,57 @@ def test_site_term_api(tmp_path):
     assert prior.site_table_path(p, "pacific_4m").name == "site_factors_pacific_4m.json"
 
 
+class _Fixed:
+    """A generator stub: standard normals from a list, in order."""
+
+    def __init__(self, vals):
+        self.vals = list(vals)
+
+    def standard_normal(self, n):
+        out, self.vals = np.array(self.vals[:n], float), self.vals[n:]
+        return out
+
+
+def test_site_term_is_truncated_at_8_sd_by_redrawing():
+    """v2-oracle-0.9.3: eps ~ N(0, sigma^2) truncated to +-8 sigma. With no draw beyond, the draw and the generator's
+    stream are the plain normal's (every season built before); a value beyond is redrawn, from ``redraw`` if given."""
+    for seed in range(3):
+        a, b = np.random.default_rng(seed), np.random.default_rng(seed)
+        assert np.array_equal(prior.truncated_standard_normal(a, 5000), b.standard_normal(5000))
+        assert a.random() == b.random()
+    z = prior.truncated_standard_normal(_Fixed([0.5, 9.0, -8.5, 1.0, 12.0, 2.0, -3.0]), 4)
+    assert z.tolist() == [0.5, -3.0, 2.0, 1.0]           # 9, -8.5 redrawn as 12, 2; then 12 as -3
+    z = prior.truncated_standard_normal(_Fixed([8.0, -9.0, 7.0]), 2, redraw=_Fixed([20.0, 0.25]))
+    assert z.tolist() == [8.0, 0.25]                     # 8 itself is in the support
+    sig = 0.38
+    e = np.array([-8.0 * sig, -1.0, 0.0, 0.7, 8.0 * sig, 8.0 * sig + 1e-9, -3.1])
+    lp = prior.site_logpdf(e, sig)
+    want = -0.5 * (e / sig) ** 2 - math.log(sig * math.sqrt(2 * math.pi)) - prior.SITE_LOG_MASS
+    assert np.allclose(lp[:5], want[:5], rtol=0, atol=1e-14) and np.isneginf(lp[5:]).all()
+    assert -1.3e-15 < prior.SITE_LOG_MASS < -1.2e-15
+
+
+def test_zone_prior_draws_follow_the_truncated_site_term(monkeypatch):
+    """The zone engine's prior draws (``zoneint.prior_series``) redraw an eps beyond the support from a fifth child
+    stream: shown with the support shrunk to +-0.3 sd, the other draws (shift, chains, residual) do not move."""
+    from tsunamisim_v2 import discrepancy as Dz
+    from tsunamisim_v2 import zoneint as ZI
+
+    x = np.zeros(400)
+    x[100:300] = np.sin(np.linspace(0, 6 * np.pi, 200)) * np.linspace(1, 0.2, 200)
+    p = Dz.ClassParams(s_tau=1.0, c0=0.1, c1=0.1, e0=0.2, e1=0.2, rho=0.5, kappa0=0.2, kappa1=0.2)
+    ss = np.random.SeedSequence([1, 2, 3])
+    a, ia = ZI.prior_series(ss, x, p, 64, 1.3, 0.38)
+    monkeypatch.setattr(prior, "SITE_TRUNC_SD", 0.3)
+    b, ib = ZI.prior_series(ss, x, p, 64, 1.3, 0.38)
+    assert np.all(np.abs(ib["eps"]) <= 0.3 * 0.38 + 1e-15) and np.array_equal(ia["tau"], ib["tau"])
+    keep = np.abs(ia["eps"]) <= 0.3 * 0.38
+    assert 0 < keep.sum() < keep.size and np.array_equal(ia["eps"][keep], ib["eps"][keep])
+    assert np.array_equal(a[keep], b[keep])
+    r = np.exp(ib["eps"] - ia["eps"])[~keep]                                 # the rest: only the scale moves
+    assert np.allclose(b[~keep], a[~keep] * r[:, None], rtol=1e-12, atol=1e-15)
+
+
 def _script(name):
     import importlib.util
 

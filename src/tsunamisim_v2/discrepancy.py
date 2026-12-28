@@ -624,6 +624,30 @@ def _append(m, P, idx: list, A: np.ndarray, v: float):
     return m2, P2
 
 
+def _mean_transition(m, rho, nw):
+    """``_transition``'s and ``_transition_full``'s map of the mean alone (v2-oracle-0.9.3, the whitening pass's
+    second mean; the map is linear and homogeneous)."""
+    n = 2 * nw
+    src = np.array([i for i in range(n) if i % nw != 0], dtype=np.int64)
+    dst = np.array([i for i in range(n) if i % nw != nw - 1], dtype=np.int64)
+    new = np.array([nw - 1, 2 * nw - 1], dtype=np.int64)
+    m2 = m.copy()
+    m2[..., dst] = m[..., src]
+    m2[..., new] = rho * m[..., new]
+    return m2
+
+
+def _mean_append(m, idx: list, A: np.ndarray, d: int = 1):
+    """``_append``'s (d = 1, A [|idx|]) and ``_append_block``'s (A [d, |idx|]) map of the mean alone."""
+    M, ns = m.shape
+    m2 = np.zeros((M, ns + d))
+    m2[:, :ns] = m
+    if idx:
+        ix = np.asarray(idx, np.int64)
+        m2[:, ns:] = (m[:, ix] @ A)[:, None] if d == 1 and np.ndim(A) == 1 else m[:, ix] @ np.atleast_2d(A).T
+    return m2
+
+
 def _prior_window(nw: int, rho: float) -> tuple[np.ndarray, np.ndarray]:
     """Stationary joint prior of nw consecutive blocks of both standardized chains."""
     d = np.arange(nw)
@@ -792,7 +816,8 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
                    prune_nats: float = PRUNE_NATS, pairs_out: dict | None = None,
                    record: list | None = None, snap_at: dict | None = None, resume: dict | None = None,
                    save: dict | None = None, te: dict | None = None, mix: tuple | None = None,
-                   prune_group: np.ndarray | None = None) -> np.ndarray:
+                   prune_group: np.ndarray | None = None, vbound: bool = False, whiten: bool = False,
+                   pairs_at: dict | None = None) -> np.ndarray:
     """Per-innovation log-likelihood increments [R, n] of one station, the discrepancy and the shift integrated out,
     relative to the scenario-free term -u^2 / (2 sigma^2) (so a zero signal gives 0, as the oracle's plain terms).
 
@@ -832,7 +857,42 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
     scenario-free mixture density of u_i, and the filtered state is collapsed to the predictive mixture's posterior
     mean and covariance (assumed-density filtering: exact for one innovation, a Gaussian approximation after it).
     With ``te`` (its reference computed with the same mixture) the increments are against the reference's predictive
-    (``te_reference``'s lref0). Not with ``record``."""
+    (``te_reference``'s lref0). Not with ``record``.
+
+    ``vbound`` (v2-oracle-0.9.3; docs/v2/oracle.md, "The variance-floor bound"): instead of the log-likelihood, an
+    upper bound on it that holds for this X scaled by any factor >= 1 (in the oracle: every eps at or above the eps
+    that scaled X). Every shift is kept (no pruning) and each innovation's predictive density is bounded by its peak,
+    sum_c w_ic (2 pi (V_i + lam_c^2 sigma_i^2))^-1/2 (one component without ``mix``), with V_i the predictive variance
+    of the signal and tide-error part from the Gaussian filter whose noise is the narrowest component's,
+    N(0, (lam_min sigma_i)^2). That V_i is at most the assumed-density filter's (its collapsed covariance is at least
+    that filter's update of the same covariance, and every step is monotone in the covariance) and does not fall as
+    X is scaled up (the scaled signal's covariance grows, and a conditional variance grows with the joint covariance),
+    so the bound holds at every scale >= 1, for the pruned and the unpruned likelihood alike (it ignores how well the
+    predictive mean fits, so it is loose where it does). Not with ``record``, ``resume``, ``save`` or ``snap_at``.
+
+    ``whiten`` (v2-oracle-0.9.3; docs/v2/oracle.md, "The box bound"; Gaussian innovations only, no ``mix``): the
+    filter at this X also runs, with the same gains, on the signal's mean V (the mean of this X) as data, from a zero
+    mean: per pair the whitened sums Quu = sum v^2 / S, Quv = sum v v_V / S and Qvv = sum v_V^2 / S over the
+    innovations from the pair's row's first that can see its signal (v the data's innovation at this X, v_V the
+    mean track's, S the innovation variance at this X). The filter is linear in the data, so for the same X scaled by
+    a in (0, 1] the data's whitened misfit under this X's covariance is Quu + 2 (1 - a) Quv + (1 - a)^2 Qvv. Every
+    shift is kept. Not with ``record``, ``resume``, ``save``, ``snap_at`` or ``mix``; the increments returned are the
+    plain ones.
+
+    ``pairs_at`` (a dict with "at": innovation indices, ascending; with ``vbound`` or ``whiten``, where every pair is
+    kept): filled with the pairs (rr, ss, lp) and, per pair and index, the running sum of the pair's increments Lp
+    (log-likelihood or bound, relative to the reference) after that innovation, and with ``whiten`` the running
+    Quu, Quv, Qvv [M, len(at)] (0 at an index before the first innovation that can see any signal)."""
+    if vbound or whiten:
+        if record is not None or resume is not None or save is not None or snap_at is not None:
+            raise ValueError("the variance-floor bound and the whitening pass are plain forward passes")
+        if vbound and whiten:
+            raise ValueError("vbound and whiten are separate passes")
+        if whiten and mix is not None:
+            raise ValueError("the whitening pass needs Gaussian innovations (no mix)")
+        prune_nats = np.inf
+    if pairs_at is not None and not (vbound or whiten):
+        raise ValueError("pairs_at needs a pass that keeps every pair (vbound or whiten)")
     X = base_of(np.asarray(X, np.float64), np.asarray(T, np.float64), p)   # (v2-disc-3; X itself by default)
     R = X.shape[0]
     n = lags_k.shape[0]
@@ -862,6 +922,16 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
         prior_snap = {"rr": rr0, "ss": ss0, "tot": np.asarray(logp_tau, np.float64)[rr0, ss0]}
         for key in snap_at:
             snap_at[key] = prior_snap
+    at_idx = None
+    if pairs_at is not None:
+        at_idx = np.asarray(pairs_at["at"], np.int64)
+        if at_idx.size and (np.any(np.diff(at_idx) < 0) or at_idx[-1] >= n):
+            raise ValueError("pairs_at['at'] must be ascending innovation indices below n")
+        rr0, ss0 = np.nonzero(np.isfinite(np.asarray(logp_tau, np.float64)))
+        z0 = np.zeros((rr0.size, at_idx.size))
+        pairs_at.update(rr=rr0, ss=ss0, lp=np.asarray(logp_tau, np.float64)[rr0, ss0], Lp=z0.copy())
+        if whiten:
+            pairs_at.update(quu=z0.copy(), quv=z0.copy(), qvv=z0.copy())
     nz = np.flatnonzero(np.any(X != 0.0, axis=0))
     if nz.size == 0:
         return out
@@ -944,6 +1014,13 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
         m = np.broadcast_to(m0, (M, 2 * nw)).copy()
         P = np.broadcast_to(P0, (M, 2 * nw, 2 * nw)).copy()
     Lp = np.zeros(M)
+    if whiten:                                  # the signal mean's track (from zero) and the whitened sums
+        m2 = np.zeros_like(m)
+        quu, quv, qvv = np.zeros(M), np.zeros(M), np.zeros(M)
+    if at_idx is not None:
+        at_pos = {}
+        for j, ia in enumerate(at_idx.tolist()):
+            at_pos.setdefault(ia, []).append(j)
     Jcur = int(jn_all[first])
     prev = np.zeros(R)
     i0 = first
@@ -974,6 +1051,8 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
             if record is not None:
                 record.append((Jcur, rr.copy(), m.copy(), P.copy()))
             m, P = _transition(m, P, p.rho, nw) if m.shape[1] == off else _transition_full(m, P, p.rho, nw)
+            if whiten:
+                m2 = _mean_transition(m2, p.rho, nw)
             Jcur += 1
         if res_on:
             for kq in need[i]:
@@ -984,10 +1063,15 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
                         A_x, nb_x, V_x = _carma_cond(held, int(kq), lam_c)
                         ix = [off + slots.index((t_, hh)) for hh in nb_x for t_ in ("x", "v")]
                         m, P = _append_block(m, P, ix, A_x, V_x)
+                        if whiten:
+                            m2 = _mean_append(m2, ix, A_x, d=int(V_x.shape[0]))
                         slots += [("x", int(kq)), ("v", int(kq))]
                     else:
                         A_x, nb_x, var_x = _xi_cond(held, int(kq), phi)
-                        m, P = _append(m, P, [off + slots.index(("x", hh)) for hh in nb_x], A_x, var_x)
+                        ix = [off + slots.index(("x", hh)) for hh in nb_x]
+                        m, P = _append(m, P, ix, A_x, var_x)
+                        if whiten:
+                            m2 = _mean_append(m2, ix, A_x)
                         slots.append(("x", int(kq)))
                     held.append(int(kq))
         if te_on:
@@ -997,7 +1081,10 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
                     if kq <= max_dropped_l:
                         raise RuntimeError("tide-error level needed after it was dropped")
                     A_l, nb_l, var_l = _l_cond(held_l, kq, int(te["k_end"]), float(te["var0"]), float(te["q"]))
-                    m, P = _append(m, P, [off + slots.index(("l", hh)) for hh in nb_l], A_l, var_l)
+                    ix = [off + slots.index(("l", hh)) for hh in nb_l]
+                    m, P = _append(m, P, ix, A_l, var_l)
+                    if whiten:
+                        m2 = _mean_append(m2, ix, A_l)
                     held_l.append(kq)
                     slots.append(("l", kq))
         if sig_key != (J, M):                       # per block and pair set (M only falls, by pruning)
@@ -1041,7 +1128,31 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
         Ph = np.matmul(P, h[:, :, None])[:, :, 0]
         sv = s2 + np.einsum("mi,mi->m", h, Ph)
         v = u[i] - V - np.einsum("mi,mi->m", h, m)
-        if mix is not None:
+        if vbound:
+            hPh = sv - s2
+            if mix is not None:
+                lb = mix_lw[i][None, :] - 0.5 * np.log(hPh[:, None] + s2 * mix_l2[None, :])
+                bmx = lb.max(axis=1)
+                bt = bmx + np.log(np.exp(lb - bmx[:, None]).sum(axis=1))
+                if te_on:
+                    bt = bt - float(te["lref0"][i])
+                else:
+                    l0 = mix_lw[i] - 0.5 * np.log(s2 * mix_l2) - 0.5 * u[i] * u[i] / (s2 * mix_l2)
+                    l0m = float(l0.max())
+                    bt = bt - (l0m + math.log(float(np.exp(l0 - l0m).sum())))
+                svm = hPh + s2 * float(mix_l2.min())
+            else:
+                if te_on:
+                    e0 = u[i] - mu0[i]
+                    bt = 0.5 * e0 * e0 / v0[i] - 0.5 * np.log(sv / v0[i])
+                else:
+                    bt = u[i] * u[i] / (2.0 * s2) - 0.5 * np.log(sv / s2)
+                svm = sv
+            # before a row's own first innovation that can see its signal its predictive is the reference's: the
+            # increment is 0 exactly there (the filter's covariance stays at most the assumed-density filter's)
+            Lp += np.where(row_first[rr] > i, 0.0, bt)
+            P -= (Ph[:, :, None] * Ph[:, None, :]) / svm[:, None, None]
+        elif mix is not None:
             hPh = sv - s2
             svc = hPh[:, None] + s2 * mix_l2[None, :]                          # [M, K]
             lc = mix_lw[i][None, :] - 0.5 * np.log(svc) - 0.5 * (v * v)[:, None] / svc
@@ -1065,6 +1176,13 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
             else:
                 Lp += (u[i] * u[i] - v * v * (s2 / sv)) / (2.0 * s2) - 0.5 * np.log(sv / s2)
             g = Ph / sv[:, None]
+            if whiten:
+                v2 = V - np.einsum("mi,mi->m", h, m2)
+                act = row_first[rr] <= i
+                quu += np.where(act, v * v / sv, 0.0)
+                quv += np.where(act, v * v2 / sv, 0.0)
+                qvv += np.where(act, v2 * v2 / sv, 0.0)
+                m2 += g * v2[:, None]
             m += g * v[:, None]
             P -= g[:, :, None] * Ph[:, None, :]
         tot = Lp + lp
@@ -1076,6 +1194,11 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
         prev[rows] = cur
         if snap_at is not None and i in snap_at:
             snap_at[i] = {"rr": rr.copy(), "ss": ss.copy(), "tot": tot.copy()}
+        if at_idx is not None and i in at_pos:
+            for j in at_pos[i]:
+                pairs_at["Lp"][:, j] = Lp
+                if whiten:
+                    pairs_at["quu"][:, j], pairs_at["quv"][:, j], pairs_at["qvv"][:, j] = quu, quv, qvv
         if (res_on or te_on) and not (save is not None and i == n - 1):  # a saved state keeps what later data needs
             gone: list[tuple[str, int]] = []
             if res_on:
@@ -1103,6 +1226,8 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
                 kc[[off + slots.index(g_) for g_ in gone]] = False
                 kc = np.flatnonzero(kc)
                 m = m[:, kc]
+                if whiten:
+                    m2 = m2[:, kc]
                 P = P[:, kc[:, None], kc[None, :]]
                 slots = [g_ for g_ in slots if g_ not in gone]
         if np.isfinite(prune_nats) and i % PRUNE_EVERY == PRUNE_EVERY - 1:

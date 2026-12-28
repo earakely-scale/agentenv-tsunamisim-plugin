@@ -779,7 +779,7 @@ def test_season_config_pins_the_gauge_noise_mode():
     base = {"season": "s", "seed": 1, "n": 2, "catalogue": "c.npz", "store": "g.npz"}
     on, off = G.SeasonConfig(**base, gauge_noise="model").to_json(), G.SeasonConfig(**base).to_json()
     assert on["gauge_noise"] == "model" and "gauge_noise" not in off
-    assert on["generator_version"] == G.GENERATOR_VERSION == "v2-season-11"
+    assert on["generator_version"] == G.GENERATOR_VERSION == "v2-season-12"
     assert G.SeasonConfig(**base, gauge_noise="gauss").to_json()["gauge_noise"] == "gauss"
 
 
