@@ -5916,6 +5916,55 @@ argument that has not been measured to the oracle's tolerance.
 - Measured on 150 scratch episodes (8,723 model gauges): smallest s 1.000, median 6.1–6.3. The bound over a whole
   episode was at most 4.6e-5 nats (median 2–3e-8), well under `EPS_TOL`.
 
+### The relabel under v2-oracle-0.9.3, and the gauge-only gate again (pre-registered 2026-12-28, before any label is read)
+
+**What runs.** Episodes 0–499 of the five final seasons (`m2r3`, `m3jt2`, `m3ca2`, `m3al2`, `m3pc2`) are labelled
+again, gauge-only, by v2-oracle-0.9.3.
+- The code is one pinned commit of this branch, the same on every box. Each label records it with the oracle version,
+  in the tables' meta (`code_commit`, `oracle_version`) and in the manifest row's `labelled` entry.
+- The season files are the ones built from 79c196f6 (v2-season-11). They are read as they are, not rebuilt.
+- The labels go to a new prefix. The 0.8.2 labels stay untouched, as the faulty oracle's record.
+- 0.9.3's results also record the source posterior's heaviest row at the gate's minutes (meta `source_top`). No table
+  reads it, so P is unchanged.
+
+**Before launch, on one scratch season built by v2-season-11.** The pinned code's `label` is run on a few rebuilt
+episodes. It must:
+- pass the season's input hashes and `check_oracle_inputs`;
+- leave every season file unchanged, apart from the new tables, the timing file and the row's `oracle` entry;
+- record v2-oracle-0.9.3, the pinned commit and `source_top`;
+- give the same P, byte for byte, as the comparison's 0.9.3 labels of the same episodes.
+
+If any of these fails, nothing is launched.
+
+**The gate, unchanged (v2-sbc-3).**
+- G1: ρ(R3) ≥ 0.25 in each season.
+- G2 (a): the pooled table of the five seasons' 2,500 episodes; every judged decile within max(0.03, 3 cluster se)
+  (`sbc-pool`).
+- G2 (b): in each season, every judged decile within max(0.03, 4 cluster se).
+- G3: the late p − hit at 0.3 m and 1,439 min, gauge zones, below +0.25.
+- P3: exactness on episodes 0–24 of each season. P3 rebuilds those episodes and compares their files and manifest
+  rows, so it runs from the 79c196f6 checkout that built them. It reads no label.
+- P4: the visibility audit.
+- Merge, sbc, play, report, the summary and P4 run from the pinned checkout.
+
+**Reported beside the gate, not gates.**
+- The signed lean (hit − p) over p in [0.1, 0.9), with its episode-cluster bootstrap se. It is reported pooled, per
+  season, per decile and per threshold (0.3, 1, 3 m), next to 0.8.2's values (pooled −0.0091 ± 0.0036).
+- The settled-on-wrong-row count. A gate minute (the 13, and 1,439) counts as settled if the heaviest row's weight
+  is ≥ 0.99, and as wrong if that row is not the episode's true row. Reported: settled minutes, wrong ones, episodes
+  with any, and minutes ≥ 0.99999 with how many are the true row.
+
+**Failures.**
+- An episode that raises counts as a failure. It is reported with its traceback, never dropped from the gate, and
+  never run again with other limits.
+- A season's gate does not run on fewer than its 500 episodes.
+- Any raise or failed gate stops the job and goes to the coordinator, and from there to the maintainer. Nothing is
+  tuned on what has been seen.
+
+**Money.** The whole job, both agents together, is capped at $600. Launching stops if the projection passes $550.
+The projection is updated from measured times after about 10% of the runs. The joined labelling (episodes 500–1499)
+is not started here.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
