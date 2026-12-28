@@ -5640,6 +5640,30 @@ was still running.
 - Nothing is relabelled before the coordinator has the pilot's result.
 - The 0.9 failure and the first gate's results stay on record.
 
+### The v2-oracle-0.9.2 pilot: results (2026-12-28)
+
+All 500 scratch episodes ran on seven m7a.16xlarge one-time spot boxes. No box is left running. The four failed
+runs are reported apart, and the statistics below are over the runs that finished.
+
+**Runs.** 496 normal runs and all 500 true-row runs finished. Four normal runs raised: two `cv1pc` runs at one IOC
+gauge and two `cv1al` runs at one CO-OPS gauge.
+
+**Against the expectations written before the run.**
+1. **Wrong-row settlements: 0** of 4,286 settled gate minutes (top weight ≥ 0.99). Met.
+2. **D = +0.0006 (se 0.0008)**, on 2,407 pairs in 241 episodes. Check C's rule gives **not the source part**
+   (D + 2 se = 0.0022 < 0.01), and D is within 2 se of 0. Met. The four failed episodes are not in it. The other
+   variants: k1 +0.0003 (0.0010), k3 +0.0013 (0.0009), k03 +0.0024 (0.0011), state_true +0.0015 (0.0006).
+3. **Reliability: 100 %.** All 3,896 episode-minutes with a top weight ≥ 0.99999 are on the true row. The true row
+   was never out at a gate minute. Met.
+4. **"No run raises": failed.** The four runs raised at `DIRECT_MAX_POINTS`. With no cap (the diagnosis run), each
+   of their integrands peaked at 33–35 prior sd, gaining 72–458 nats over the cap. Even with that gain the rows were
+   527–26,402 nats behind the best, and none was the true row. This failure stays on record. It led to the site
+   term's truncated prior and to v2-oracle-0.9.3 (below), which reruns these four runs in its comparison.
+5. **Time per label,** as total ratios to step 1's runs: normal 1.688 (per-run median 1.589, range 0.99–5.67),
+   true-row 1.173. A normal run took 3,397 s on average, at most 12,590 s.
+
+**Spend.** $29.89 for this pilot; $35.36 with the 0.9 pilots.
+
 ### The site term's truncated prior (v2-season-12, v2-oracle-0.9.3; decided 2026-12-28)
 
 **What changed.** The site term is now drawn from N(0, sigma_eps^2) cut at ±8 sigma_eps, by the generator
