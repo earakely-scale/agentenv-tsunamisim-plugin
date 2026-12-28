@@ -605,3 +605,52 @@ def test_ffbs_draws_follow_the_exact_conditional():
     assert np.allclose(np.cov(Zs[:, held].T), Ppost[np.ix_(held, held)], atol=0.06)
     late = np.arange(12, nb)                     # blocks well past the data: the stationary prior
     assert np.all(np.abs(Zs[:, late].std(axis=0) - 1.0) < 0.06)
+
+
+def _piece_bound(X, a, b, T, pp, lags, coef, u, sig, te):
+    """(v2-oracle-0.9.3 audit) The proven bound of log L over eps in [a, b] per row and innovation: per pair, the
+    variance floor at a (vbound) plus the smallest whitened misfit over the scale factors in [e^(a-b), 1] of X e^b
+    (whiten); a log-sum-exp over the pairs."""
+    n = lags.shape[0]
+    pv, pw = {"at": np.arange(n)}, {"at": np.arange(n)}
+    Dz.station_loglik(X * np.exp(a), T, pp, lags, coef, u, np.full(n, sig), te=te, vbound=True, pairs_at=pv)
+    Dz.station_loglik(X * np.exp(b), T, pp, lags, coef, u, np.full(n, sig), te=te, whiten=True, pairs_at=pw)
+    assert np.array_equal(pv["rr"], pw["rr"]) and np.array_equal(pv["ss"], pw["ss"])
+    quu, quv, qvv = pw["quu"], pw["quv"], pw["qvv"]
+    beta = np.clip(np.where(qvv > 0, -quv / np.maximum(qvv, 1e-300), 0.0), 0.0, 1.0 - math.exp(a - b))
+    tot = pv["lp"][:, None] + pv["Lp"] - 0.5 * (quu + 2 * beta * quv + beta * beta * qvv)
+    out = np.full((X.shape[0], n), -np.inf)
+    for r in range(X.shape[0]):
+        k = pv["rr"] == r
+        if k.any():
+            mx = tot[k].max(axis=0)
+            out[r] = mx + np.log(np.exp(tot[k] - mx).sum(axis=0))
+    return out
+
+
+@pytest.mark.parametrize("seed", [0, 3])
+def test_piece_bound_is_above_the_likelihood_over_the_piece(seed):
+    """(v2-oracle-0.9.3) The offline audit's bound of the cumulative log L over a piece of eps (variance floor at its
+    low end, smallest whitened misfit over the piece's scales): never below the exact (unpruned or pruned) value at 41
+    points of the piece, with and without the residual and the tide error, on narrow and wide pieces, a strong wave
+    in the data or not."""
+    rng = np.random.default_rng(seed)
+    X = series(R=5, seed=seed)
+    T = Dz.arrival_index(X)
+    coef = np.array([1.0, -0.5, 0.2])
+    ks = -5 + np.arange(140)
+    lags = np.stack([ks[2:] - lag for lag in range(3)], axis=1)
+    n = lags.shape[0]
+    sig = 0.004
+    u = rng.normal(0, sig, n)
+    kk = np.clip(lags[:, 0], 0, X.shape[1] - 1)
+    u += rng.uniform(0.2, 5.0) * X[rng.integers(0, X.shape[0]), kk] * (lags[:, 0] >= 0) * 0.7
+    for pp in (P, PR):
+        for te in (None, Dz.te_reference(lags, coef, u, sig, 0, TE_P0, TE_Q)):
+            for a, b in ((-3.0, -2.9), (-1.0, 1.0), (0.0, 0.05), (-3.04, 3.04)):
+                B = _piece_bound(X, a, b, T, pp, lags, coef, u, sig, te)
+                for e in np.linspace(a, b, 41):
+                    for pr in (np.inf, 50.0):
+                        v = np.cumsum(Dz.station_loglik(X * np.exp(e), T, pp, lags, coef, u, np.full(n, sig), te=te,
+                                                        prune_nats=pr), axis=1)
+                        assert np.all(v <= B + 1e-9 * np.maximum(1.0, np.abs(B))), (a, b, e)
