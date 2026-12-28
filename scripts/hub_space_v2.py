@@ -408,6 +408,8 @@ def seismic_blocks(ev_dir: Path, ev: dict, origin: float, logs: list[dict], out:
 
 def build(cfg: dict, out: Path, isochrones: bool = True, quiet: bool = False,
           allow_placeholders: bool = False) -> dict:
+    from tsunamisim_core.logs import public_log
+
     if not allow_placeholders:
         HSN.require_filled(cfg)
     viewer = Path(cfg.get("hub") or HSN.HUB) / "space"
@@ -435,7 +437,7 @@ def build(cfg: dict, out: Path, isochrones: bool = True, quiet: bool = False,
             by_ep: dict[str, list[dict]] = {}
             for mr in spec.model_runs:
                 for p in sorted((mr.dir / "episodes").glob("*.json")):
-                    lg = json.loads(p.read_text())
+                    lg = public_log(json.loads(p.read_text()))
                     if mr.tag and lg["tag"] != mr.tag:
                         continue
                     if lg["event"]["event_id"] in rows:

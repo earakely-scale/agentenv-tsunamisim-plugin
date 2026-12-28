@@ -199,6 +199,30 @@ def test_wphase_charges_the_runs_own_time_under_the_key(world):
     assert [other.call("wphase", s.now, args | {"origin_utc": D.epoch_to_iso(s.origin)})[1] for _ in range(3)] != times
 
 
+def test_wphase_failures_read_like_a_desk_and_keep_paths_out(world):
+    """A W-phase run past its timeout is an answer ("did not finish in time"), charged as a run; an exception in the
+    desk reads as a console failure, its text (a local path) only in the session's record."""
+    s, _desk, p, _fake, _d = world
+    s.now = s.origin + 900.0
+    args = {"lat": 40.0, "lon": 150.0, "depth_km": 20.0, "origin_utc": p.text(D.epoch_to_iso(s.origin))}
+    p.desk._wphase_run = lambda recs, hyp, t: {"ok": False, "error": WP.TIMEOUT_ERROR, "not_used": []}
+    t0 = s.now
+    out, _ = p.call(s, "wphase", args)
+    assert out["error"] == "wphase: the inversion did not finish in time" and out["ok"] is False
+    assert s.now - t0 == pytest.approx(WP.processing_time_s(KEY, 0))
+    secret = "/srv/build/venv/bin/python"
+
+    def boom(recs, hyp, t):
+        raise RuntimeError(f"Command '[{secret!r}, '-I']' timed out after 1800 seconds")
+
+    p.desk._wphase_run = boom
+    t0 = s.now
+    out, _ = p.call(s, "wphase", args)
+    assert out == {"error": "Console: wphase failed; try again later."} and s.now == t0
+    assert s.calls[-1]["output"] == {"error": "wphase: internal error", "internal": True}
+    assert secret in s.calls[-1]["internal_error"]
+
+
 def test_fixed_costs_and_the_record(world):
     s, _desk, p, _f, _d = world
     for name, args in (("list_seismic_stations", {}), ("get_seismogram", {"station": "II.BBB", "band": "w"}),

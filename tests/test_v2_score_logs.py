@@ -267,6 +267,77 @@ def test_score_logs_refuses_logs_from_elsewhere(season, runs, rep, tmp_path):
         rep.score_logs(sd, runs["out"], label="x")
 
 
+# ---------------------------------------------------------------- a V3 label from minute 2, logs from minute 3
+
+def test_log_minutes_drops_only_a_v3_labels_minute_2(rep):
+    """score-logs leaves out the label's first minute only when it is minute 2 and the log's minutes are the rest."""
+    import types
+
+    origin = 1_000_000_000.0
+    lab = types.SimpleNamespace(origin=origin, t_grid=scoring.minute_grid(origin + 120.0, origin + 600.0))
+    v2 = types.SimpleNamespace(origin=origin, t_grid=scoring.minute_grid(origin + 180.0, origin + 600.0))
+    assert rep.log_minutes(_log(origin + 120.0, 8, []), lab) == 0          # the label's own minutes
+    assert rep.log_minutes(_log(origin + 180.0, 7, []), lab) == 1          # a v3s1 log: minute 2 left out
+    assert rep.log_minutes(_log(origin + 180.0, 7, []), v2) == 0           # V2: unchanged
+    for t0, n, res in ((origin + 240.0, 6, lab),                           # two minutes short
+                       (origin + 240.0, 6, v2),                            # a V2 label's minute 3: never dropped
+                       (origin + 180.0, 6, lab),                           # the end differs
+                       (origin + 150.0, 7, lab)):                          # off the label's grid
+        with pytest.raises(ValueError, match="scored minutes"):
+            rep.log_minutes(_log(t0, n, []), res)
+    ec = np.ones((2, 4, 3))
+    ec[0, :, 0] = [3.0, 2.5, 1.0, 4.0]                                     # zone 0, minute 0: idle 3, best 1
+    ec[1, 0, 1] = 9.0                                                      # minute 1: not counted below
+    assert rep.idle_regret(ec[:, :, :1]) == pytest.approx(2.0) and rep.idle_regret(ec[:, :, :0]) == 0.0
+
+
+@pytest.fixture(scope="module")
+def season_v3(tmp_path_factory, season, rep):
+    """The toy season with a V3-like label: each oracle's tables start a minute earlier, at minute 2, with the copy
+    of its costliest-to-ignore minute there (so that minute carries regret), and play rerun on them."""
+    sd = tmp_path_factory.mktemp("v3score") / "season"
+    shutil.copytree(season["dir"], sd, ignore=shutil.ignore_patterns("rows", "models"))
+    zones = D.load_zones(sd / "root")
+    w = O.Weights.from_zones(zones, [z["zone_id"] for z in zones])
+    r2 = {}
+    for m in season["man"]["episodes"]:
+        path = sd / m["oracle"]["path"]
+        res = O.read_result(path)
+        assert res.t_grid[0] - res.origin == pytest.approx(180.0)          # the toy's V2 labels start at minute 3
+        ec = res.ec(w)
+        k = int(np.argmax((ec[:, 0, :] - ec.min(axis=1)).sum(axis=0)))
+        tb = {key: np.concatenate([v[..., k:k + 1], v], axis=-1) for key, v in res.tables.items()}
+        new = O.OracleResult(tables=tb, t_grid=np.r_[res.t_grid[0] - 60.0, res.t_grid], origin=res.origin,
+                             horizon=res.horizon, zone_ids=res.zone_ids, meta=res.meta)
+        O.write_result(path, new)
+        r2[m["episode_id"]] = rep.idle_regret(new.ec(w)[:, :, :1])
+    rep.play(sd, ("R0", "R3", "bayes"), 1, {"forecast_module": STUB_FORECAST})
+    return {"dir": sd, "r2": r2, "w": w, "zones": zones}
+
+
+def test_score_logs_on_a_v3_label_leaves_out_minute_2_for_model_and_references(season, season_v3, runs, rep):
+    sd = season_v3["dir"]
+    assert max(season_v3["r2"].values()) > 0.0                              # the dropped minute carries regret
+    outs = {o["tag"]: o for o in rep.score_logs(sd, runs["out"])}
+    v2 = {o["tag"]: o for o in rep.score_logs(season["dir"], runs["out"])}
+    for tag in ("idle", "warn"):
+        assert any("minute 2 is left out" in x for x in outs[tag]["warnings"])
+        assert not any("minute 2" in x for x in v2[tag]["warnings"])
+        for e, e2 in zip(outs[tag]["episodes"], v2[tag]["episodes"], strict=True):
+            row = json.loads((sd / "rows" / f"{e['episode_id']}.json").read_text())
+            r2 = season_v3["r2"][e["episode_id"]]
+            assert e["minutes_cut"] == 1 and e["R_idle_cut"] == pytest.approx(r2) and e2["minutes_cut"] == 0
+            # the minutes after minute 2 are the V2 label's: the model's regret and realised cost are unchanged
+            assert e["R"] == pytest.approx(e2["R"]) and e["C"] == pytest.approx(e2["C"])
+            # play scored each reference over minute 2 too, at level 0; score-logs takes that minute off
+            for p in ("R0", "R3", "bayes"):
+                assert row["policies"][p]["R"] - e["refs"][p]["R"] == pytest.approx(r2)
+                assert e["refs"][p]["R"] == pytest.approx(e2["refs"][p]["R"])
+                assert e["refs"][p]["C"] == pytest.approx(e2["refs"][p]["C"])
+            if tag == "idle":
+                assert e["R"] == pytest.approx(e["refs"]["R0"]["R"])          # idle is still R0, minute for minute
+
+
 def test_pick_first_n_and_by_stratum(season, rep):
     sd = season["dir"]
     eps = sorted(season["man"]["episodes"], key=lambda r: r["index"])

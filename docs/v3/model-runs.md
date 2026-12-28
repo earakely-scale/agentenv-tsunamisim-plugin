@@ -61,6 +61,30 @@ for S in <each season in status>; do for T in claude-opus-5-5 gpt-6.1-terra; do
 broken pair's log out of the run folder before the dataset is built (move it to `runs/rounds/<round>/incomplete/`).
 A second round is a copy of the config with another `round` name and later picks; its $100 is a new decision.
 
+## Scored minutes
+
+A V3 label with the seismic desk starts at minute 2 after the origin (`integrated.SEIS_T_START_S`), a minute before the
+first page of any session: a model's v3s1 log, like V1's sessions and every reference, starts at minute 3. Score-logs
+(`v2-score-logs-3`) then leaves the label's minute 2 out, for the model and for the references alike:
+
+- **The model.** Its regret, expected cost and Bayes expected cost are taken over the log's own minutes, 3 to 1,439.
+  Only minute 2 may be left out: a log whose minutes are the label's from minute 2 on is scored as before, and any
+  other difference (another first minute, another horizon, a V2 label's minute 3) is refused as before.
+- **The references.** `play` scores each reference over every minute of the label, minute 2 included. A reference holds
+  level 0 there, as no session can issue before minute 3, so its regret carries the idle regret of minute 2. Score-logs
+  takes that amount off each reference's regret (R0 to R3 and bayes alike), so ρ compares model and references over
+  the same minutes. The bayes reference itself is the label's Bayes action from minute 3 on (`play` refused V3 labels
+  before: the session's minutes were not the label's).
+- **Realised cost (C)** does not depend on the label's minutes: it is the log's products against the truth, and no
+  session can issue before minute 3.
+- The report warns when a log was scored this way, with the number of logs.
+
+How much minute 2 weighs, on the model audit's two labels (Kuril–Kamchatka, world 6, joined 0.9.3): the idle regret
+of minute 2 is 0.0324 in both (three zones where the Bayes action at minute 2 is above level 0), against R0's 6.770 on
+the threat episode (0.5 %) and 0.302 on the advisory (10.7 %); the Bayes expected cost of minute 2 is 0.016 in both,
+against totals of 2.185 and 0.701. Left in the references and out of the model, it would understate a model's ρ by
+that share; on null episodes, where R0 is small, by more. Score-logs removes it exactly, episode by episode.
+
 ## Stop rules
 
 Stop the round and ask the maintainer when: a tool output or prompt is found to hint that the event is not real; a

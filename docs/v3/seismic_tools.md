@@ -270,6 +270,14 @@ and writes miniSEED (float64 or Steim-2) and StationXML (one poles-and-zeros sta
 wall-clock `CreationTime`; `summarise` returns OL1 (preliminary magnitude), OL2 and OL3 (moment tensor, M0, Mw, misfit,
 depth, time delay, channels used), Mww, the centroid, nodal planes, quality and warnings.
 
+**The runner's environment.** `run_job` gives the runner a fixed PATH (`/usr/bin:/bin:/usr/sbin:/sbin`, not the
+caller's), its job directory as HOME, one BLAS thread, and no stdin. ObsPy's import runs `git rev-parse` to look up its
+own version; in the model-audit dry run (2026-12-28) a git wrapper placed first on the caller's PATH waited
+indefinitely there, and the runner hung until the desk's timeout (1,800 s), when the agent would have been told
+"runner exit". The result does not depend on these settings: on four test jobs (all 138 stations at 25 minutes; the
+same at 200 km depth; the 15 farthest stations; 94 stations at 60 minutes) `result.json` is byte-identical with the
+old environment and the new one.
+
 **Determinism.** A job rerun on the same box gave a result identical in every field but `CreationTime` (now dropped).
 The Green's-function database, rebuilt independently on two boxes from the same pins, is byte-identical
 (SHA-256 `811b6288…49e1`, 16,702,350,240 bytes).

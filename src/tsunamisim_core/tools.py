@@ -479,6 +479,7 @@ def call_tool(s: Session, name: str, args: dict | str | None = None, *, names: d
     t_call = s.now
     turn = s.turn
     cost = 0.0
+    internal_error = None
     if s.done:
         out = {"error": f"the episode is over ({s.end_reason})"}
     elif s.budget_exhausted() and name not in PAST_CAP_TOOLS:
@@ -521,9 +522,15 @@ def call_tool(s: Session, name: str, args: dict | str | None = None, *, names: d
         except ValueError as e:
             out = {"error": str(e)}
         except Exception as e:  # noqa: BLE001 - a bug in a data module must not kill the episode; it is logged
-            out = {"error": f"internal error in {name}: {type(e).__name__}: {str(e)[:200]}", "internal": True}
-    s.calls.append({"turn": turn, "name": name, "args": args if isinstance(args, dict) else {"_raw": str(args)},
-                    "t_utc": _iso(t_call), "cost_s": cost, "output": out})
+            # the caller reads only that the tool failed: an exception's text can name local paths or files. The
+            # exception itself goes to the call's record (the episode log's "internal_error"), never to the caller.
+            out = {"error": f"{name}: internal error", "internal": True}
+            internal_error = f"{type(e).__name__}: {str(e)[:500]}"
+    rec = {"turn": turn, "name": name, "args": args if isinstance(args, dict) else {"_raw": str(args)},
+           "t_utc": _iso(t_call), "cost_s": cost, "output": out}
+    if internal_error is not None:
+        rec["internal_error"] = internal_error
+    s.calls.append(rec)
     n = len(s.calls)
     if not s.done and s.tool_cap_t is None and n >= s.tool_cap:
         s.tool_cap_t = s.now

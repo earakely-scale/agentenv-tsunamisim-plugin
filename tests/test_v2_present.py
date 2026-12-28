@@ -728,6 +728,25 @@ def test_a_source_with_only_moment_tensors_and_finite_faults(season, tmp_path):
 
 # ---------------------------------------------------------------- console words (red team findings 8 and 13)
 
+def test_an_unexpected_failure_shows_no_exception_text(season, monkeypatch):
+    """Through the presenter an internal error reads as a console failure; the exception's text (here a local path)
+    stays in the session's record of the call."""
+    from tsunamisim_core import tools as TL
+
+    secret = str(season["dir"] / "root" / "events")
+
+    def boom(s, args):
+        raise KeyError(secret)
+
+    monkeypatch.setitem(TL.IMPL, "list_gauges", boom)
+    s = Session(season["eid"], season["dir"] / "root", {"forecast_module": STUB_FORECAST})
+    pres = P.Presenter(s)
+    out, internal = pres.call(s, "list_gauges", {})
+    assert out == {"error": "Console: list_gauges failed; try again later."} and internal == "list_gauges"
+    assert s.calls[-1]["output"] == {"error": "list_gauges: internal error", "internal": True}
+    assert secret in s.calls[-1]["internal_error"] and secret not in json.dumps(out)
+
+
 def test_errors_and_fields_read_like_a_console(season):
     s = Session(season["eid"], season["dir"] / "root", {"forecast_module": STUB_FORECAST})
     pres = P.Presenter(s)

@@ -4,6 +4,12 @@ Two builders turn run folders (`runs/<run>/results.jsonl` and `runs/<run>/episod
 episode logs of `src/tsunamisim_core/logs.py`) into folders ready to upload. Neither uploads anything; `build/` is
 git-ignored.
 
+A log is published without its private keys (`logs.PRIVATE_CALL_KEYS`: a call's `internal_error`, the exception
+behind an "internal error", which can name local paths): the V1 and V2/V3 dataset builders copy each log through
+`logs.public_log_bytes` (a log with no private key keeps its bytes) and the Space builders read logs through
+`logs.public_log`. `tests/test_hub.py` and `tests/test_hub_v2.py` check that a path in one reaches no built file
+(as built, 2026-12-28).
+
 ```bash
 # the viewer Space: build/hf-space/
 .venv/bin/python scripts/hub_space.py runs/refs runs/<model-run> [...]

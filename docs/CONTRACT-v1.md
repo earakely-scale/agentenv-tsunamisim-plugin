@@ -371,6 +371,11 @@ which follow the wave's swing, and a warning by coastal flooding, which follows 
   `get_dart` refuse a non-finite `minutes`, and `issue_product` a non-finite level. A refused call costs nothing.
   Reason: JSON parsing accepts NaN and Infinity, which otherwise reached the log as invalid JSON or an internal error
   (red team G1).
+- **(as built, 2026-12-28)** A tool that fails for a reason other than its arguments returns
+  `{"error": "<tool>: internal error", "internal": true}` and costs nothing; the exception (type and text) is kept only
+  in the episode log, as the call's `internal_error`. V2 and V3 show it as "Console: <tool> failed; try again later.".
+  Reason: an exception's text can name local paths and files (found in the V3 model-audit dry run); before, the caller
+  read `internal error in <tool>: <type>: <text>`. Errors about the arguments (ValueError) are unchanged.
 
 ## 6a. Forecast engine (`tsunamisim_core.forecast`) (as built)
 

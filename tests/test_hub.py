@@ -16,13 +16,15 @@ from fixtures.common import EID, FIXTURE_ROOT, REPO, session
 sys.path.insert(0, str(REPO / "scripts"))
 
 import hub_dataset as HD
+import hub_seasons as HSN
 import hub_space as HS
 
-from tsunamisim_core.logs import episode_log, result_row, write_log
+from tsunamisim_core.logs import episode_log, public_log_bytes, result_row, write_log
 from tsunamisim_core.references import make_policy, run_policy
 from tsunamisim_core.scoring import skill
 
 POLICIES = ("R0", "R1", "R3", "R5", "clairvoyant")
+NEEDLE = "/srv/build/runs/hub-needle/coops.json"   # a path in an internal error's exception text
 
 
 @pytest.fixture(scope="module")
@@ -41,6 +43,8 @@ def run_dirs(tmp_path_factory):
             m = copy.deepcopy(log)
             m.update(policy="model", model="synthetic/gpt-0.1-test", tag="gpt-0.1-test", reasoning_effort="high")
             m["turns"][0]["agent"] = {"text": ["SYNTHETIC note: watching the DART."]}
+            # one call failed unexpectedly: the run's own log keeps the exception, which names a local path
+            next(c for t in m["turns"] for c in t.get("calls") or [])["internal_error"] = f"OSError: cannot open {NEEDLE}"
             write_log(m, model / "episodes" / f"{EID}.gpt-0.1-test.json")
             with (model / "results.jsonl").open("a") as f:
                 row = {**result_row(m), "log": f"episodes/{EID}.gpt-0.1-test.json",
@@ -369,3 +373,17 @@ def test_rescore_variants_are_exact(run_dirs):
                    "A_de_per_hour": [v["fa_factor"] * x for x in z["A_de_per_hour"]]} for z in zones]
         c = score_levels(zids, truth, grid, lv, scaled, hz, beta=v["beta"])["C"]
         assert res[v["key"]][0] == pytest.approx(c, rel=1e-7, abs=1e-8), v["key"]
+
+
+def test_a_logs_internal_error_reaches_no_published_file(run_dirs, space, dataset):
+    assert HSN.scan_text(run_dirs[1], [NEEDLE]), "the run folder's own log holds the exception text"
+    assert HSN.scan_text(space[0], [NEEDLE]) == []
+    assert HSN.scan_text(dataset[0], [NEEDLE]) == []
+    # the published log keeps the call itself, less the private key
+    pub = [json.loads(gzip.decompress(p.read_bytes()))
+           for p in (dataset[0] / "runs" / run_dirs[1].name / "episodes").glob("*.json.gz")]
+    calls = [c for lg in pub for t in lg["turns"] for c in t.get("calls") or []]
+    assert pub and calls and not any("internal_error" in c for c in calls)
+    # a log without private keys is published byte for byte
+    ref = (run_dirs[0] / "episodes" / f"{EID}.R3.json").read_bytes()
+    assert public_log_bytes(ref) == ref

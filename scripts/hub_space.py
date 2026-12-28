@@ -155,7 +155,7 @@ def truth_level(h2: float | None, z: float | None) -> int:
 
 def load_runs(run_dirs: list[Path], data_root=None, rescore: bool = False) -> dict:
     """{(event_id, tag): {"log", "run", "path"}}; later run folders override earlier ones."""
-    from tsunamisim_core.logs import rescore_log
+    from tsunamisim_core.logs import public_log, rescore_log
 
     out = {}
     for rd in run_dirs:
@@ -163,7 +163,7 @@ def load_runs(run_dirs: list[Path], data_root=None, rescore: bool = False) -> di
         if not eps:
             print(f"warning: no episode logs under {rd}/episodes", file=sys.stderr)
         for p in eps:
-            log = json.loads(p.read_text())
+            log = public_log(json.loads(p.read_text()))      # no replay sees a log's private keys
             if rescore:
                 log["score"] = rescore_log(log, data_root)
             key = (log["event"]["event_id"], log["tag"])

@@ -36,7 +36,9 @@ Stages:
           sum R(R0) pooled over the model's finished episodes with R0..R3 and bayes on the same rows, V1 skill,
           tokens, cost and wall time, and the awareness probe's REAL/DRILL/OTHER tally when the run asked it
           (run_episode.py --awareness-probe). It warns on logs not played with the current V2 prompt (p6-v2t1).
-          ``report`` adds every scored model to report.json.
+          A V3 label with the seismic desk starts at minute 2 (integrated.SEIS_T_START_S) and a v3s1 log at minute 3:
+          the label's minute 2 is then left out, for the model and for the references alike (``log_minutes``); no
+          other difference of minutes is accepted. ``report`` adds every scored model to report.json.
 
 Usage:
   .venv/bin/python -I scripts/v2_season_report.py play --season S [--workers k] [--policies R0,R1,R2,R3,bayes]
@@ -94,7 +96,11 @@ JOINED_TABLES = {"min2-3": (2, 3), "min4-720": (4, 5, 10, 15, 20, 30, 45, 60, 90
 # 0-499 and Tier 2's bank 0-74, so no joined-gate episode has been looked at before the gate.
 JOINED_START, JOINED_N = 500, 1000
 V2_SBC_N = 500
-SCORE_LOGS_VERSION = "v2-score-logs-2"
+SCORE_LOGS_VERSION = "v2-score-logs-3"           # 3: a V3 label's minute 2 left out for a log from minute 3
+# The one label minute score-logs may leave out: minute 2, where a V3 label with the seismic desk starts
+# (integrated.SEIS_T_START_S) a minute before the first page of any session (V1's Session, the v3s1 runner and every
+# reference alike start at minute 3).
+CUT_MINUTE_S = 120.0
 V2_PROMPT = PROMPT_VERSIONS["v2t1"]                 # the current V2 prompt (p6-v2t1: no eval awareness)
 PROBE_ANSWERS = ("REAL", "DRILL", "OTHER")
 FINISHED = ("horizon", "turn_cap", "tool_cap")      # scripts/run_episode.py: an episode that ran to its end
@@ -118,10 +124,11 @@ class BayesPolicy(REF.Policy):
             return
         res = O.read_result(self.path)
         grid = scoring.minute_grid(s.t_start, s.horizon)
-        if not np.array_equal(grid, res.t_grid):
+        k = minutes_cut(grid, res)
+        if k is None:
             raise ValueError(f"{s.event_id}: the oracle's minute grid differs from the session's")
         w = O.Weights.from_zones(s.zones, res.zone_ids)
-        L = O.bayes_levels(res.ec(w))
+        L = O.bayes_levels(res.ec(w)[:, :, k:])            # a V3 label's minute 2 comes before the session's start
         pos = {z: i for i, z in enumerate(res.zone_ids)}
         L = L[[pos[z] for z in s.zone_ids]]
         prev = np.zeros(len(s.zone_ids), dtype=np.int8)
@@ -691,27 +698,65 @@ def score_log(season_dir: Path, mrow: dict, lg: dict) -> dict:
     if zone_ids != res.zone_ids:
         raise ValueError(f"{eid}: zones.json order differs from the oracle's zones")
     ec = res.ec(O.Weights.from_zones(zones, zone_ids))
-    r = RG.log_regret(lg, ec, zone_ids, res.t_grid)
+    k = log_minutes(lg, res)
+    r = RG.log_regret(lg, ec[:, :, k:], zone_ids, res.t_grid[k:])
     sc = rescore_log(lg, root)
     logged = (lg.get("score") or {}).get("C")
     return {"R": r["R"], "EC": r["EC_policy"], "EC_bayes": r["EC_bayes"], "n_minutes_off_bayes":
             r["n_minutes_off_bayes"], "C": sc["C"], "C_idle": sc["C_idle"], "miss": sc["miss"], "fa": sc["fa"],
             "fa_zone_hours": sc["fa_zone_hours"], "stratum": sc["stratum"],
-            "C_logged_agrees": None if logged is None else bool(abs(logged - sc["C"]) <= 1e-9 * max(1.0, abs(sc["C"])))}
+            "C_logged_agrees": None if logged is None else bool(abs(logged - sc["C"]) <= 1e-9 * max(1.0, abs(sc["C"]))),
+            "minutes_cut": k, "R_idle_cut": idle_regret(ec[:, :, :k])}
 
 
-def _refs(season_dir: Path, mrow: dict) -> dict:
+def minutes_cut(grid: np.ndarray, res) -> int | None:
+    """How many of the label's first minutes these scored minutes leave out: 0 when they are the label's t_grid; 1
+    when they are the label's from its second minute on and that first minute is minute 2 (``CUT_MINUTE_S``: a V3
+    label, a session from minute 3); None for anything else."""
+    grid = np.asarray(grid, np.float64)
+    tg = np.asarray(res.t_grid, np.float64)
+    if grid.shape == tg.shape and np.array_equal(grid, tg):
+        return 0
+    if (tg.size > 1 and abs(float(tg[0]) - float(res.origin) - CUT_MINUTE_S) < 1e-6 and grid.shape == tg[1:].shape
+            and np.array_equal(grid, tg[1:])):
+        return 1
+    return None
+
+
+def log_minutes(lg: dict, res) -> int:
+    """``minutes_cut`` for a log's scored minutes (``scoring.minute_grid`` of its t_start and horizon); any other
+    difference raises, as ``regret.log_regret`` does."""
+    k = minutes_cut(scoring.minute_grid(D.iso_to_epoch(lg["t_start_utc"]), D.iso_to_epoch(lg["horizon_utc"])), res)
+    if k is None:
+        raise ValueError(f"{lg['event']['event_id']}: the log's scored minutes ({lg['t_start_utc']} to "
+                         f"{lg['horizon_utc']}) differ from the oracle's")
+    return k
+
+
+def idle_regret(ec: np.ndarray) -> float:
+    """The regret of level 0 in every zone over these minutes of EC [Z, 4, T] (0 for no minutes): what each reference
+    of play's rows carries in the minutes before its session's first page, where it holds no product."""
+    if ec.shape[2] == 0:
+        return 0.0
+    return RG.regret_of_levels(ec, np.zeros((ec.shape[0], ec.shape[2]), np.int8))["R"]
+
+
+def _refs(season_dir: Path, mrow: dict, cut: float = 0.0) -> dict:
     """The references' regret and realised cost on one episode from play's row. Without a row, R0 alone: idle issues
-    nothing, so its regret is that of the all-zero level matrix."""
+    nothing, so its regret is that of the all-zero level matrix. ``cut``: the idle regret of the label minutes the
+    model's log leaves out (``score_log``'s R_idle_cut), taken off every reference's regret so that model and
+    references are compared over the same minutes: play scores each reference over the label's every minute, and a
+    reference holds level 0 before its session's first page (minute 3), so that is its regret there. Realised costs
+    do not depend on the label's minutes."""
     rp = season_dir / "rows" / f"{mrow['episode_id']}.json"
     if rp.exists():
         row = json.loads(rp.read_text())
-        return {p: {"R": v["R"], "C": v["C"], "C_idle": v["C_idle"], "stratum": v["stratum"], "fa": v["fa"],
+        return {p: {"R": v["R"] - cut, "C": v["C"], "C_idle": v["C_idle"], "stratum": v["stratum"], "fa": v["fa"],
                     "fa_zone_hours": v["fa_zone_hours"]} for p, v in row["policies"].items()}
     res = O.read_result(oracle_path(season_dir, mrow))
     zones = D.load_zones(season_dir / "root")
     ec = res.ec(O.Weights.from_zones(zones, res.zone_ids))
-    return {"R0": {"R": RG.regret_of_levels(ec, np.zeros((ec.shape[0], ec.shape[2]), np.int8))["R"]}}
+    return {"R0": {"R": idle_regret(ec) - cut}}
 
 
 def pool_model(eps: list[dict]) -> dict:
@@ -797,9 +842,10 @@ def score_logs(season_dir: Path, runs_dir: Path, tag: str | None = None, label: 
             if hz.get("events_sha256") and events_sha and hz["events_sha256"] != events_sha:
                 raise SystemExit(f"{eid}: the log was played on another data root (events.json hash differs)")
             rrow = results.get((eid, tg)) or {}
+            sl = score_log(season_dir, mrow, lg)
             e = {"episode_id": eid, "index": mrow["index"], "end_reason": lg.get("end_reason"),
                  "error": lg.get("error"), "finished": lg.get("end_reason") in FINISHED and not lg.get("error"),
-                 **score_log(season_dir, mrow, lg), "refs": _refs(season_dir, mrow),
+                 **sl, "refs": _refs(season_dir, mrow, sl["R_idle_cut"]),
                  "n_products": len(lg["products"]), "n_turns": lg.get("n_turns"),
                  "n_tool_calls": lg.get("n_tool_calls"), "usage": lg.get("usage"), "wall_s": rrow.get("wall_s"),
                  "prompt_version": hz.get("prompt_version"), "world": hz.get("world"),
@@ -818,6 +864,10 @@ def score_logs(season_dir: Path, runs_dir: Path, tag: str | None = None, label: 
                         f"{V2_PROMPT}: p5-v2t1 told the agent the event was simulated")
         if any(e["data_check"] != "events.json hash matches" for e in eps):
             warn.append("some logs carry no events.json hash: not checked against this season's data root")
+        n_cut = sum(1 for e in eps if e["minutes_cut"])
+        if n_cut:
+            warn.append(f"{n_cut} log(s) start at minute 3 on a label from minute 2 (V3): the label's minute 2 is left "
+                        f"out for the model and the references alike")
         if any(e["C_logged_agrees"] is False for e in eps):
             warn.append("some logs' realised cost differs from a rescore against this season's truth")
         models = sorted({lg.get("model") or lg.get("policy") for lg in logs[tg]})

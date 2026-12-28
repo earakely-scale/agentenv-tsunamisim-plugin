@@ -877,7 +877,9 @@ def build(run_dirs: list[Path], out: Path, data_root=None, gzip_mode: str = "aut
         eps = sorted((rd / "episodes").glob("*.json"))
         total = sum(p.stat().st_size for p in eps)
         gz[rd.name] = gzip_mode == "all" or (gzip_mode == "auto" and total > GZIP_AUTO_BYTES)
-    # the latest run wins per (event, tag): copy only the logs the rows point at
+    # the latest run wins per (event, tag): copy only the logs the rows point at, as published (public_log_bytes)
+    from tsunamisim_core.logs import public_log_bytes
+
     for r in rows_raw:
         rd = Path(r["_run_dir"])
         src = rd / (r.get("log") or f"episodes/{r['event_id']}.{r['tag']}.json")
@@ -891,7 +893,7 @@ def build(run_dirs: list[Path], out: Path, data_root=None, gzip_mode: str = "aut
         if not card_only:
             dst = out / dst_rel
             dst.parent.mkdir(parents=True, exist_ok=True)
-            raw = src.read_bytes()
+            raw = public_log_bytes(src.read_bytes())
             dst.write_bytes(gz_bytes(raw) if gz[rd.name] else raw)
     rows = [normalize(r, labels, logpath.get(id(r))) for r in rows_raw]
     events = D.load_events(root)

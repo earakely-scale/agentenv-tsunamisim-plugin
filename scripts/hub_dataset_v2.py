@@ -166,8 +166,11 @@ def season_tasks(stage: Path, selected: list[dict], mode) -> tuple[dict | None, 
 
 def model_run(stage: Path, mr: HSN.ModelRun, published: set[str], rep, dest: Path, labels: dict) -> list[dict]:
     """One run folder on one season: copy its logs (gzipped, mtime 0) and rows for the published episodes, score it
-    with v2_season_report.score_logs on the public view, and write score.json. One entry per tag."""
+    with v2_season_report.score_logs on the public view, and write score.json. One entry per tag. A log is published
+    without its private keys (tsunamisim_core.logs.public_log_bytes)."""
     import hub_space as HS
+
+    from tsunamisim_core.logs import public_log_bytes
 
     logs, results = rep.read_run(mr.dir)
     tags = [mr.tag] if mr.tag else sorted(logs)
@@ -189,7 +192,7 @@ def model_run(stage: Path, mr: HSN.ModelRun, published: set[str], rep, dest: Pat
         for lg in sorted(mine, key=lambda x: x["event"]["event_id"]):
             eid = lg["event"]["event_id"]
             src = mr.dir / "episodes" / f"{eid}.{tag}.json"
-            (out / "episodes" / f"{eid}.{tag}.json.gz").write_bytes(gz_bytes(src.read_bytes()))
+            (out / "episodes" / f"{eid}.{tag}.json.gz").write_bytes(gz_bytes(public_log_bytes(src.read_bytes())))
             row = dict(results.get((eid, tag)) or {"event_id": eid, "tag": tag})
             row["log"] = f"episodes/{eid}.{tag}.json.gz"
             rows.append(row)

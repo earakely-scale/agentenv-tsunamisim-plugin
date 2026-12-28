@@ -14,9 +14,11 @@ from fixtures import v2_season_toy as T
 from fixtures.common import STUB_FORECAST
 
 from tsunamisim_core import data as D
+from tsunamisim_core.logs import write_log
 
 N_EP = 2
 SEED = "987654321987"            # the toy season's seed (fixtures/v2_season_toy.season_config)
+NEEDLE = "/srv/build/runs/hub-needle/coops.json"   # a path in an internal error's exception text
 DEFERRED = {"include": False, "zone": "Tonga-Kermadec", "role": "held-out", "deferred": "its toy gate failed"}
 
 
@@ -72,6 +74,12 @@ def season(tmp_path_factory, mods):
         driver = run_mod.ModelDriver(a, client=client)
         for m in man["episodes"]:
             run_mod.run_one(m["episode_id"], a, runs, tag, driver)
+    # one call of one log failed unexpectedly: the run's own log keeps the exception, which names a local path
+    lp = runs / "episodes" / f"{man['episodes'][0]['episode_id']}.warn.json"
+    lg = json.loads(lp.read_text())
+    call = next(c for t in lg["turns"] for c in t.get("calls") or [])
+    call["internal_error"] = f"OSError: cannot open {NEEDLE}"
+    write_log(lg, lp)
     return {"tmp": tmp, "dir": cfg.dir, "man": man, "runs": runs}
 
 
@@ -132,6 +140,17 @@ def test_published_dataset_holds_no_seed_and_no_private_file(mods, season, datas
     assert members and all(m["licence"] and m["sha256"] and m["source"] for m in members)
     assert {m["shard"] for m in members} == {f"root/events-{k:05d}.tar.gz" for k in range(N_EP)} | {
         f"oracle/oracle-{k:05d}.tar" for k in range(N_EP)}
+
+
+def test_a_logs_internal_error_reaches_no_published_file(mods, season, dataset, space):
+    HSN = mods["HSN"]
+    assert HSN.scan_text(season["runs"], [NEEDLE]), "the run folder's own log holds the exception text"
+    assert HSN.scan_text(dataset["out"], [NEEDLE]) == []
+    assert HSN.scan_text(space["out"], [NEEDLE]) == []
+    # the published log keeps the call itself, less the private key
+    pub = [json.loads(gzip.decompress(p.read_bytes())) for p in dataset["out"].rglob("*.warn.json.gz")]
+    calls = [c for lg in pub for t in lg["turns"] for c in t.get("calls") or []]
+    assert pub and calls and not any("internal_error" in c for c in calls)
 
 
 def test_the_allow_list_refuses_private_paths(mods):

@@ -122,6 +122,30 @@ def test_tool_costs():
     assert "error" in bad and s.now - t == 60     # errors cost nothing
 
 
+def test_an_unexpected_failure_reads_as_internal_error_and_stays_in_the_log(monkeypatch):
+    """A tool that raises (not a ValueError about its arguments) returns "<tool>: internal error" and costs nothing;
+    the exception's text, here naming local files, reaches only the call's record and the episode log."""
+    from tsunamisim_core import tools as TL
+
+    secret = "/srv/build/season-3/events/v2-x/gauges/coops.json"
+
+    def boom(s, args):
+        raise OSError(f"cannot open {secret}")
+
+    monkeypatch.setitem(TL.IMPL, "get_gauge", boom)
+    s = session()
+    t = s.now
+    out = call_tool(s, "get_gauge", {"gauge_id": "coops:9000001"})
+    assert out == {"error": "get_gauge: internal error", "internal": True} and s.now == t
+    assert s.calls[-1]["internal_error"] == f"OSError: cannot open {secret}" and s.calls[-1]["cost_s"] == 0.0
+    lg = episode_log(s, "test", "t", score=False)
+    rec = next(c for tr in lg["turns"] for c in tr["calls"] if c["name"] == "get_gauge")
+    assert rec["output"] == out and rec["internal_error"].endswith(secret)
+    monkeypatch.undo()
+    bad = call_tool(s, "get_gauge", {"gauge_id": "nope"})          # an argument error reads as before
+    assert "internal" not in bad and "internal error" not in bad["error"] and "internal_error" not in s.calls[-1]
+
+
 def test_gauge_visibility_latency():
     s = session()
     call_tool(s, "end_turn")                      # 00:10

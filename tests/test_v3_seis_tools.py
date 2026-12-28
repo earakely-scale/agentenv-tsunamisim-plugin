@@ -3,7 +3,9 @@ helpers (docs/v3/seismic_tools.md)."""
 
 import json
 import math
+import os
 import re
+import time
 from pathlib import Path
 
 import numpy as np
@@ -242,6 +244,61 @@ def test_wphase_errors_hide_local_paths(tmp_path):
     assert not out["ok"] and out["error"] == "runner exit 3"
     assert "<greens-functions>" in out["stderr_tail"] and "<job>" in out["stderr_tail"]
     assert "season-x" not in out["stderr_tail"] and str(tmp_path) not in out["stderr_tail"]
+
+
+_OK_RESULT = {"Error": None, "Warnings": [], "OL1": {"magnitude": 7.4, "nstations": 30},
+              "MomentTensor": {"drmag": 7.27, "drmagt": "Mww", "drlat": 1.0, "drlon": 2.0, "drdepth": 30.5}}
+
+
+def _fake_runner(tmp_path: Path, first_line: str) -> tuple[Path, Path]:
+    """A job directory and a stand-in for the runner's interpreter: it runs ``first_line``, then writes a result."""
+    job = tmp_path / "job"
+    job.mkdir(parents=True)
+    (job / "job.json").write_text(json.dumps({"greens_functions": "/x/db.h5"}))
+    fake = tmp_path / "fake_python.sh"
+    fake.write_text(f"#!/bin/sh\n{first_line}\nprintf '%s' '{json.dumps(_OK_RESULT)}' > result.json\nexit 0\n")
+    fake.chmod(0o755)
+    return job / "job.json", fake
+
+
+def test_wphase_runner_ignores_a_hanging_git_on_the_callers_path(tmp_path, monkeypatch):
+    """ObsPy's import runs `git rev-parse`; a git that hangs, first on the caller's PATH, is not the runner's: it
+    gets a fixed system PATH (``RUNNER_PATH``), so the run ends at once and the fake git never starts."""
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    mark = tmp_path / "fake_git_ran"
+    (bindir / "git").write_text(f"#!/bin/sh\ntouch '{mark}'\nsleep 30\n")
+    (bindir / "git").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bindir}:{os.environ.get('PATH', '')}")
+    job, fake = _fake_runner(tmp_path, "git rev-parse --show-toplevel > /dev/null 2>&1")
+    t0 = time.monotonic()
+    out = WP.run_job(job, str(fake), timeout_s=10.0)
+    assert out["ok"] and out["mww"] == 7.27 and not mark.exists() and time.monotonic() - t0 < 10.0
+    assert WP.RUNNER_PATH == "/usr/bin:/bin:/usr/sbin:/sbin" and str(bindir) not in WP.RUNNER_PATH
+
+
+def test_wphase_runner_gets_no_stdin(tmp_path):
+    """The runner reads no stdin: a program in it that reads stdin sees its end at once, even when the caller's
+    stdin is a pipe that stays open (as under a driver that holds one)."""
+    job, fake = _fake_runner(tmp_path, "cat > /dev/null")
+    r, w = os.pipe()
+    saved = os.dup(0)
+    try:
+        os.dup2(r, 0)
+        out = WP.run_job(job, str(fake), timeout_s=10.0)
+    finally:
+        os.dup2(saved, 0)
+        for fd in (r, w, saved):
+            os.close(fd)
+    assert out["ok"] and out["mww"] == 7.27
+
+
+def test_wphase_runner_timeout_is_an_answer_without_paths(tmp_path):
+    """A run past the timeout is a failed run with a plain error, not an exception naming local paths."""
+    job, fake = _fake_runner(tmp_path / "season-x", "sleep 20")
+    out = WP.run_job(job, str(fake), timeout_s=1.0)
+    assert out == {"ok": False, "error": "wphase: the inversion did not finish in time", "not_used": []}
+    assert "runner" not in WP.TIMEOUT_ERROR and "/" not in WP.TIMEOUT_ERROR
 
 
 def test_wphase_summarise_and_tensor_mw():

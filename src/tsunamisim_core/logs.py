@@ -41,8 +41,11 @@ def episode_log(s: Session, policy: str, tag: str, *, model: str | None = None, 
     """Build the episode JSON from a finished (or stopped) session."""
     by_turn: dict[int, list] = {}
     for c in s.calls:
-        by_turn.setdefault(c["turn"], []).append({"name": c["name"], "args": truncate(c["args"]), "t_utc": c["t_utc"],
-                                                  "cost_s": c["cost_s"], "output": truncate(c["output"])})
+        row = {"name": c["name"], "args": truncate(c["args"]), "t_utc": c["t_utc"], "cost_s": c["cost_s"],
+               "output": truncate(c["output"])}
+        if "internal_error" in c:                  # the exception behind an internal error (call_tool); not shown
+            row["internal_error"] = c["internal_error"]
+        by_turn.setdefault(c["turn"], []).append(row)
     turns = []
     for w in s.wakes:
         row = {"turn": w["turn"], "t_utc": w["t_utc"], "reasons": w["reasons"], "released": w["released"],
@@ -95,6 +98,33 @@ def write_log(log: dict, path: str | Path) -> Path:
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(log, separators=(",", ":"), ensure_ascii=False) + "\n")
     return p
+
+
+PRIVATE_CALL_KEYS = ("internal_error",)     # kept in the run's own log for the maintainer, never published
+
+
+def _has_private(log: dict) -> bool:
+    return any(k in c for t in log.get("turns") or [] for c in t.get("calls") or [] for k in PRIVATE_CALL_KEYS)
+
+
+def public_log(log: dict) -> dict:
+    """The log as the hub's dataset and replays publish it: without PRIVATE_CALL_KEYS in any call row (the exception
+    behind an internal error can name local paths). ``log`` itself is not changed."""
+    if not _has_private(log):
+        return log
+    out = dict(log)
+    out["turns"] = [{**t, "calls": [{k: v for k, v in c.items() if k not in PRIVATE_CALL_KEYS} for c in t["calls"]]}
+                    if t.get("calls") else t for t in log["turns"]]
+    return out
+
+
+def public_log_bytes(raw: bytes) -> bytes:
+    """A log file's bytes as published: unchanged when no call row holds a private key (so logs published before keep
+    their bytes and sha256), else public_log of it written as write_log writes."""
+    log = json.loads(raw)
+    if not _has_private(log):
+        return raw
+    return (json.dumps(public_log(log), separators=(",", ":"), ensure_ascii=False) + "\n").encode()
 
 
 def result_row(log: dict) -> dict:

@@ -29,7 +29,6 @@ v3wp-2 adds the clip check; with no clipped record it writes the same waveforms 
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -42,6 +41,8 @@ from .clip import clipped_reason, n_clipped, not_used
 WPHASE_TOOL_VERSION = "v3wp-2"
 GA_WPHASE_COMMIT = "82d01638e197336fbfab8b4182ffbd015a419c85"
 RUNNER = Path(__file__).with_name("wphase_runner.py")
+RUNNER_PATH = "/usr/bin:/bin:/usr/sbin:/sbin"      # the runner's PATH, whatever the caller's (run_job)
+TIMEOUT_ERROR = "wphase: the inversion did not finish in time"     # run_job past its timeout
 
 # ga-wphase's own defaults, kept (runwphase / settings_schema.py at the pinned commit)
 DEFAULTS = {
@@ -243,10 +244,16 @@ def run_job(job_json, python: str, timeout_s: float = 900.0) -> dict:
     left_out = list(job.get("not_used") or [])
     if (job.get("inputs") or {}).get("n_records", 1) == 0:
         return {"ok": False, "error": "no channels left to invert", "warnings": [], "not_used": left_out}
-    env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(job_json.parent),
+    # A fixed system PATH and no stdin: obspy's import runs `git rev-parse` (its version lookup), and a git wrapper
+    # earlier on the caller's PATH that waits (on stdin, a lock, a prompt) held the runner until the timeout.
+    env = {"PATH": RUNNER_PATH, "HOME": str(job_json.parent),
            "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "MPLBACKEND": "Agg"}
-    cp = subprocess.run([python, "-I", str(RUNNER), str(job_json)], cwd=job_json.parent, env=env,
-                        capture_output=True, text=True, timeout=timeout_s, check=False)
+    try:
+        cp = subprocess.run([python, "-I", str(RUNNER), str(job_json)], cwd=job_json.parent, env=env,
+                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout_s, check=False)
+    except subprocess.TimeoutExpired:
+        # the exception's text names the interpreter, the runner and the job's paths: none of it is returned
+        return {"ok": False, "error": TIMEOUT_ERROR, "not_used": left_out}
     (job_json.parent / "runner.log").write_text(cp.stdout + "\n--- stderr ---\n" + cp.stderr)
     res = job_json.parent / "result.json"
     if cp.returncode != 0 or not res.exists():
