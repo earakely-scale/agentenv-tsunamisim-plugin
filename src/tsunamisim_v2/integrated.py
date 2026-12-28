@@ -126,7 +126,8 @@ from . import prior as PR
 # v2-oracle-0.9.3 (docs/v2/oracle.md, "v2-oracle-0.9.3"): the eps prior truncated to +-8 sd as in the world
 # (v2-season-12), the support outside a row's domain scanned and joined where it could matter (_outside), and where
 # 0.9.2's direct_quadrature raised for its point cap, local refinement (_direct_local) from its last points. A term
-# changes from 0.9.2's only where a region joined, a raise is gone, or (by 1e-15 nats) the truncated normaliser.
+# changes from 0.9.2's where a region joined, where a raise is gone, by the truncated normaliser (1e-15 nats), and,
+# within EPS_TOL, through a new row's first interval (the support, +-8 sd; 0.9.2: +-6 sd), which moves its nodes.
 VERSION = "v2-oracle-0.9.3"
 VERSION_NO_MIX = "v2-oracle-0.9.3-no-mix"   # run_episode with gauge_mix=False (0.7's model with round 2)
 VERSION_MARKS = "v2-oracle-0.9.3-marks"     # and refresh_any=False (0.6 with round 2; round 2's v2-oracle-rt1)
@@ -2829,6 +2830,8 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
                                                                   "widened", "narrowed", "tail_over", "quad_over",
                                                                   "rounds_over", "direct", "direct_points",
                                                                   "direct_evals", "direct_local",
+                                                                  "scan_rows", "scan_points", "scan_joined",
+                                                                  "scan_join_points",
                                                                   "bound_refiltered", "levels",
                                                                   "screened", "res_over", "bound_over",
                                                                   "bound_over_events", "bound_over_max",
@@ -2848,6 +2851,9 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
     rounds_over = sum(q.get("rounds_over", 0) for r in stage_log for q in r["stations"])
     n_direct = sum(q.get("direct", 0) for r in stage_log for q in r["stations"])
     n_local = sum(q.get("direct_local", 0) for r in stage_log for q in r["stations"])
+    scan = {k: sum(q.get(k, 0) for r in stage_log for q in r["stations"])
+            for k in ("scan_rows", "scan_points", "scan_joined")}
+    scan["scan_join_points"] = max([q.get("scan_join_points", 0) for r in stage_log for q in r["stations"]] or [0])
     res_over = sum(q.get("res_over", 0) for r in stage_log for q in r["stations"])
     bound_over = sum(q.get("bound_over_events", 0) for r in stage_log for q in r["stations"])
     bound_over_max = max([q.get("bound_over_max", 0.0) for r in stage_log for q in r["stations"]] or [0.0])
@@ -2870,7 +2876,7 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
                                    "tail_over": tail_over, "quad_over": quad_over, "rounds_over": rounds_over,
                                    "direct": n_direct, "max_span_sd": EPS_MAX_SPAN, "shared_shifts": True,
                                    "res_ratio": RES_RATIO, "res_over": res_over, "bound_over": bound_over,
-                                   "bound_over_max_nats": bound_over_max, "direct_local": n_local},
+                                   "bound_over_max_nats": bound_over_max, "direct_local": n_local, **scan},
                 "zone_engine": {k: (v if k != "ess_min" else (float(np.min(v)) if v else None))
                                 for k, v in eng.stats.items()},
                 "seconds": round(time.perf_counter() - t_wall, 2)}
