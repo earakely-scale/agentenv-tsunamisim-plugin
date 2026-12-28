@@ -5790,6 +5790,132 @@ final seasons use the Gaussian law, so no mixture.
 - No box is left running.
 - The 0.9.2 pilot's failures stay on record.
 
+### v2-oracle-0.9.3 against 0.9.2: results (2026-12-28)
+
+Two m7a.16xlarge one-time spot boxes ran all 109 jobs of the 31 runs (helper r28). r27's two boxes died within a
+minute, before any run, because the role fetched its code before setup had made its folder. No box is left running.
+
+**A recording gap, found during the run.**
+- run_episode's per-station stage log kept a fixed list of keys, and that list left out the scan's counters. So
+  every run's file shows 0 scans, whatever the scan did.
+- Where a region joined is taken from the audit runs instead. They record each audited row's final domain and
+  whether it joined.
+- Each audit run reproduced its label run byte for byte (31 of 31).
+- From commit c0e1e9de on, the log keeps the counters. No label changes.
+
+**A cause of change the pre-registration left out.**
+- 0.9.3 starts a new row's interval on the whole support (±8 prior sd); 0.9.2 started it on ±6 sd.
+- That moves the row's nodes, so its terms change within `EPS_TOL`.
+- The zone engine's draws depend on the weights, so they take slightly different paths.
+- So labels differ from 0.9.2's by Monte Carlo noise even in runs where nothing joined.
+- Expectation 2 named only joins and cuts to the support. This cause is added here; the expectation is not
+  changed.
+
+**Against the expectations written before the run.**
+1. **The four failed runs finish: met.**
+   - All four finished, in 103–161 minutes.
+   - Local refinement took over on 76–166 rows per run, at the point where 0.9.2 raised.
+   - No region joined among their audited rows.
+   - Their labels are not in check C's statistics, because their record lacks the pilot's fields. Added with the
+     true-row run's zone flags (an approximation for these four), D is +0.0005 (0.0008) on 2,466 pairs in 245
+     episodes, against +0.0005 (0.0008) on 2,407 pairs without them. The verdict does not change.
+2. **Labels against the pilot's 0.9.2: met, with the cause above.**
+   - 27 runs (10 big-wave, 10 random, 7 of A–G), at the gate minutes. No region joined in any audited row.
+   - 12,802 of 52,164 finite cells differ (gate minutes and the horizon).
+   - The signed difference over its combined se, √(se93² + se92²), has mean −0.000 and sd 0.047; no cell has
+     |z| > 2.
+   - Against the larger of the two se, one cell is above 2 (2.09: 0.0129 against 0.0119, se 0.0004 each). The
+     largest difference is 0.063, in cells whose se is 0.05–0.10.
+3. **`label92` reproduces the pilot's labels byte for byte: met** (27 of 27).
+4. **The audit leaves out no mass: met.**
+   - 38,411 items in all: rows holding at least 1e-3 of the posterior, or the true row.
+   - 36,479 had a domain that was the whole support, so nothing was left to certify.
+   - 1,932 had a narrower domain, and every one was certified, with 14,134 certified pieces.
+   - 0 uncertified, 0 with the noise mixture, 0 not audited. Mass left out: none.
+   - The audit took at most 882 s of its 2,400 s per run.
+   - So `SCAN_MAX_STEP` = 0.5 prior sd stands, on these runs. In them the scan was in play only for the
+     1,932 narrower domains.
+5. **The dense check: met.** 924 terms, the worst 8.1e-4 nats from the dense unpruned integral, against
+   `EPS_TOL` 0.005.
+6. **Time.**
+   - Same-box pairs, 0.9.3 over 0.9.2: 1.283 overall (27 runs; 90 % 1.20–1.38). By group: random runs 1.044,
+     the big-wave runs 1.521, A–G 1.387. The slowest run took 2.31× as long.
+   - Where it comes from: runs with much direct quadrature. They have about as many direct rows as under 0.9.2, but
+     each costs more, because the whole support is wider and local refinement replaces the raise.
+   - Projected over the pilot's 496 runs, from a fit of the extra time on the pilot's direct work: 1.126 (90 %
+     1.02–1.19). Stratified by the random and big-wave pairs: 1.062 (90 % 1.04–1.10).
+
+**`PRUNE_NATS` 150, and the screening 100 nats wider** (on the 10 big-wave runs): every label is identical
+to 0.9.3's (|dp| = 0), at ×1.01 and ×1.00 the time.
+- So on these runs neither `PRUNE_NATS` 50 nor `SCREEN_MARGIN` 30 drops a row that matters.
+- That is tested, not proven.
+
+**Spend.** $11.40 for the comparison, including r27's $0.15. The oracle pilots and this comparison come to $46.76
+of their $60.
+
+**The whole job's projection,** counting the $132.70 spent by both agents. The time ratio to 0.8.2 is
+1.688 × 1.126 = 1.90 (pilot × fit).
+- **The gauge-only gate's redo:** about $93.
+- **The joined labelling:** $166–296. The gauge stations are 3–5 % of a joined label at 0.8.2, and they scale by
+  7.4×.
+- **The total:** $398–528; at the fit's 90 % upper ratio (1.186), $405–541. That is under the $550 stop.
+- **Running the pilot again on all 500 episodes** would add about $35, and then the top of the range passes $550
+  ($563).
+
+### The oracle's fixed limits, and what each rests on (v2-oracle-0.9.3; 2026-12-28)
+
+Each fixed number of the gauge oracle, by what holds it. "Exact" means no error by construction; "checked" means an
+error test runs every time; "tested" means it was measured, not proven; "assumed" means it rests on a design
+argument that has not been measured to the oracle's tolerance.
+
+**Exact by construction.**
+- The site term's support, ±8 prior sd (`PR.SITE_TRUNC_SD`): the world draws from the same truncated law.
+- The gauss law's Kalman filter per shift: closed form.
+
+**Checked on every term.**
+- `EPS_TOL` 0.005 nats, `EPS_LEVELS`, `NEW_LEVEL` 3, `REGRID_LEVEL` 9: the nested-level error estimate must meet
+  `EPS_TOL` at every minute.
+- `EPS_POST_SPAN` 7, `EPS_EDGE_NATS` 15: the interval's ends must be 15 nats below the peak, else it widens.
+- `FINE_G` 129, `LOCAL_K` 6, `ZOOM_*`: the zoom's own error test.
+- `RES_RATIO` 0.5 (the resolution rule) and `BOUND_TOL` 0.01 (the peak bound).
+- `DIRECT_*` and `DIRECT_LOCAL_*`: a row that does not converge within them raises; no fallback.
+
+**Proven one way, tested the other.**
+- `KF_PRUNE` 50: a pruned term is never above the unpruned one (proven). The mass it drops was tested against dense
+  unpruned integrals (worst 0.00098 nats).
+
+**Tested, with a proven bound checked on 31 runs.**
+- The scan outside the domain: `SCAN_GROWTH` 2, `SCAN_MAX_STEP` 0.5 prior sd, `SCAN_MIN_STEP` 1e-6, `SCAN_FRAC`
+  0.1, `SCAN_ROUNDS` 4. The audit above certified every narrower domain of every row that mattered in the
+  comparison's 31 runs, and found no mass left out.
+
+**Assumed, and tested on the comparison's 10 big-wave runs.**
+- `PRUNE_NATS` 50: rows this far below the best are dropped between stages. At 150, every label was identical.
+- `SCREEN_MIN_ROWS` 2000, `SCREEN_MARGIN` 30 nats: the screening rests on the coarse grid's value, not a proven
+  bound. At a margin 100 nats wider, every label was identical.
+- `TOP_EXACT` 32: the rows made exact first; the best of them sets the screening's reference. Not varied.
+
+**Performance or memory only.**
+- `REGRID_FACTOR` 2: when an interval is narrowed. It moves nodes, so terms change within the checked tolerance.
+- `PAIR_CHUNK`, `RESUME_MAX_PAIRS`, `INTEGRATE_CELLS`, `ZOOM_CHUNK`, `TRUTH_BATCH`: no effect on a label.
+- `TIER_NATS`, `TIER_MARGIN`: inactive since 0.9.2 (`EPS_TOL_LOOSE` = `EPS_TOL`).
+
+**The zone engine (importance sampling; its error is in p_se).**
+- Unbiased by design: `M_HIGH`, `W_HIGH`, `TOP_MASS`, `REFRESH_*`, `COND_*`, `ESS_REFRESH`, `DYN_MAX_ROWS`,
+  `TAIL_DRAWS`.
+- Assumed: `TAU_KEEP_NATS` 30 and `TAU_SCREEN_NATS` 50 (shifts left out of a draw); `POST_PAD_MIN` 120.
+- `zoneint.TRIVIAL_SD` 8: exact for eps (the support); for block chains and xi assumed below 1e-11 per draw.
+
+**The gauge quantum: approximate, bounded.**
+- The gauss law writes each post-origin file value as an exact draw from a discrete Gaussian on the 1 mm lattice
+  (`gaugenoise.continue_record`). The oracle uses the continuous density, so the dither does not make it exact.
+- Per observed innovation, the two differ by −log Z(μ/Δ, s), with Z ≈ 1 + 2 cos(2π μ/Δ) e^(−2π² s²), where s is
+  the innovation's sd in lattice steps.
+- The generator refuses s < 1, so the error is at most 4 e^(−2π²) = 1.07e-8 nats per innovation, between any two
+  rows. Since each factor lies in [1/(1+ε), 1/(1−ε)], the bound holds through the latent integrals.
+- Measured on 150 scratch episodes (8,723 model gauges): smallest s 1.000, median 6.1–6.3. The bound over a whole
+  episode was at most 4.6e-5 nats (median 2–3e-8), well under `EPS_TOL`.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
