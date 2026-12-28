@@ -357,10 +357,12 @@ def _g2_rates(e: np.ndarray, miss: np.ndarray, se: np.ndarray, w: np.ndarray, se
 def v2rule_modes_power(ns: list[int], draws: int = 200_000, seed: int = 20261226) -> dict:
     """V2's G2 applied to Tier 2 three ways, each zone's Tier-2 episodes standing for that zone's season (Monte Carlo
     over normal decile gaps; se from the release seasons scaled as 1/sqrt(episodes); deciles independent):
-    - per_zone: V2's current rule (docs/v2/oracle.md, G2): in every zone every judged decile within max(0.03, 3 se);
+    - per_zone: V2's first written rule (superseded): in every zone every judged decile within max(0.03, 3 se);
     - pooled: amendment 2's reading: the five zones' pairs as one table (inverse-variance), every decile within
       max(0.03, 3 se);
-    - proposal: V2's pending proposal: the pooled table within max(0.03, 3 se) and every zone within max(0.03, 4 se).
+    - proposal: V2's rule in force (v2-sbc-3, adopted 2026-12-26; docs/v2/oracle.md, G2), which Tier 2 uses: the
+      pooled table within max(0.03, 3 se) and every zone within max(0.03, 4 se). (V2 pools pairs; this model
+      weights the pooled gap by inverse variance, an approximation.)
     For each: P(pass) of a calibrated oracle; power to fail a miss of d in every decile of p 0.3-0.9 in all zones, or
     in one zone only (averaged over which zone)."""
     rng = np.random.default_rng(seed)

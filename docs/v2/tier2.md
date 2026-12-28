@@ -455,6 +455,23 @@ form and its se but judged the five zones as one table, which V2 does not. So th
   the tolerance in the deciles 0.4–0.7 is 0.10–0.33 by zone. The pooled readings fail it about 2 % of the time and
   see a miss shared by the zones better, but a miss in one zone much worse: the trade V2's proposal describes.
 
+**Which reading applies (recorded 2026-12-28, before any Tier-2 gate result).** The maintainer adopted V2's proposal
+on 2026-12-26, before any final season was built or scored (`docs/v2/oracle.md`, "G2, the rule in force",
+`v2-sbc-3`). Amendment 3 therefore resolves to its third reading, with no new choice:
+
+- (a) the five zones' Tier-2 episodes joined into one table, with its own episode-cluster bootstrap (2,000 seeded
+  episode resamples), have every judged decile within max(0.03, 3 × cluster se); and
+- (b) each zone's table has every judged decile within max(0.03, 4 × cluster se).
+
+A decile is judged when it has at least 200 pairs, as in V2; a judged decile without a se fails, as in V2. The
+coordinator's note of 2026-12-26 (each decile within max(0.03, 3 × its cluster se), per season) described the rule
+before this adoption. The check will use V2's own `sbc` / `sbc-pool` arithmetic (`scripts/v2_season_report.py`), not
+a copy. Note: the power model above weights the pooled table by inverse variance. V2's part (a) pools pairs, so the
+power figures are approximate.
+
+What the rule can detect at the size the bank reached is below ("The bank's result"). The model and seed are the
+same as in the table above, with 200,000 draws.
+
 ## The 2′ bank (decision T2-1 C, 2026-12-24)
 
 Only the gate's episodes, one season per zone, at 2′, with the savings that do not touch the scored gauges
