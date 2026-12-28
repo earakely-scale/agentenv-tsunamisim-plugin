@@ -1,0 +1,236 @@
+{
+ "api": "https://www.ngdc.noaa.gov/hazel/hazard-service/api/v1/tsunamis/runups?tsunamiEventId=<id>&page=<n>",
+ "licence": "NOAA NCEI/WDS Global Historical Tsunami Database (doi:10.7289/V5PN93H7): U.S. Government work, public domain",
+ "ncei_tsunami_event_id": 5413,
+ "observations": [
+  {
+   "height_m": 2.13,
+   "ids": [
+    29275
+   ],
+   "lat": 19.72315,
+   "lon": -155.078083,
+   "name": "HILO-PAUAHI ST., HAWAII, HI",
+   "type": 5
+  },
+  {
+   "height_m": 1.52,
+   "ids": [
+    29276
+   ],
+   "lat": 19.725917,
+   "lon": -155.06995,
+   "name": "HILO-NEAR SUISAN, HAWAII, HI",
+   "type": 5
+  },
+  {
+   "height_m": 1.22,
+   "ids": [
+    29277
+   ],
+   "lat": 19.7303,
+   "lon": -155.0687,
+   "name": "MOKUOLA-COCONUT IS, HILO, HAWAII",
+   "type": 5
+  },
+  {
+   "height_m": 0.74,
+   "ids": [
+    29284
+   ],
+   "lat": 19.72088,
+   "lon": -155.0714,
+   "name": "WAILOA BOAT LAUNCH, HAWAII, HI",
+   "type": 5
+  },
+  {
+   "height_m": 1.24,
+   "ids": [
+    29287,
+    29288,
+    29289,
+    29290
+   ],
+   "lat": 19.72978375,
+   "lon": -155.0684035,
+   "name": "MOKUOLA-COCONUT IS, HILO, HAWAII",
+   "type": 5
+  },
+  {
+   "height_m": 1.67,
+   "ids": [
+    29297,
+    29298,
+    29299,
+    29300
+   ],
+   "lat": 19.72353425,
+   "lon": -155.07164625000001,
+   "name": "HILO-BAY FRONT, HAWAII, HI",
+   "type": 5
+  },
+  {
+   "height_m": 2.26,
+   "ids": [
+    29362,
+    29363
+   ],
+   "lat": 19.734976500000002,
+   "lon": -155.00899550000003,
+   "name": "KINGS LANDING, KEAUKAHA,HAWAII, HI",
+   "type": 5
+  }
+ ],
+ "pages": [
+  {
+   "name": "ru_5413_p1.json",
+   "sha256": "d3c5b3f443cd7d9256189f9de9f0bf96ba5fc7c1dd21000933ab65ab93b8f69c"
+  },
+  {
+   "name": "ru_5413_p10.json",
+   "sha256": "9643ab857442566f63da469656c4baf83880a1c94630e19dfd7c92a4dc8cbfc7"
+  },
+  {
+   "name": "ru_5413_p11.json",
+   "sha256": "8e647d96d191e8a7da377e055b4fd98fcb92fc4d1157c55ba5cd68b2f5d78cb2"
+  },
+  {
+   "name": "ru_5413_p12.json",
+   "sha256": "afb9929c8854322c1dd8f7e6e2def3df6d251322025950fe1345c73d495a3d87"
+  },
+  {
+   "name": "ru_5413_p13.json",
+   "sha256": "dcb6b4613087d302388b9746f8651e4343b00e4663d0d3631536c23b033c918f"
+  },
+  {
+   "name": "ru_5413_p14.json",
+   "sha256": "db1e842335220c4ecc55afe36962092a988cbc68abb15149c68f2e2373368f11"
+  },
+  {
+   "name": "ru_5413_p15.json",
+   "sha256": "ea3ce8e7c141e13d954a5cddb5e9c21e379ad93a68cb2396434899bf7a2a2a00"
+  },
+  {
+   "name": "ru_5413_p16.json",
+   "sha256": "77a4b572fd0f03eb7ae0749d79816f1eb77809d6da47f47c4f2d7caece017d22"
+  },
+  {
+   "name": "ru_5413_p17.json",
+   "sha256": "f78c185d38d1b420898d2e81de2d8a0641ae71643924ac789bf1783de648bca4"
+  },
+  {
+   "name": "ru_5413_p18.json",
+   "sha256": "f0ba4f812696b387009d05a8711b4c5f272f3ebee7210d3cd3578b89309a5d65"
+  },
+  {
+   "name": "ru_5413_p19.json",
+   "sha256": "15a9a5c405d6312c65f956a39ec16dcb186d21257157e459305909239c4a3595"
+  },
+  {
+   "name": "ru_5413_p2.json",
+   "sha256": "1006802508c05b5d44acba2b75b74570a43eef06d5f8cf8a5d2aeeb0516adb51"
+  },
+  {
+   "name": "ru_5413_p20.json",
+   "sha256": "6cb56d2d6c7166ce23cc874c7f942081662e87d6681a41bb9aeb20655af34316"
+  },
+  {
+   "name": "ru_5413_p21.json",
+   "sha256": "2e090332340182febb77a0f5b9dfdec22ec3ad248b6582620d59d21fd0e70a92"
+  },
+  {
+   "name": "ru_5413_p22.json",
+   "sha256": "aa3c00a9d7dd0d57422211d5b60934be51d18896ec03ea8dbba0b19526549a6a"
+  },
+  {
+   "name": "ru_5413_p23.json",
+   "sha256": "7be24aa0917aef3f1883ccd45bc67b17ec82962b832166c78e8b8af2be685ae4"
+  },
+  {
+   "name": "ru_5413_p24.json",
+   "sha256": "2c8fd39762d92b87c3ae86e36ac78470635820c4b8ec7933d4ff1f75f4b654a2"
+  },
+  {
+   "name": "ru_5413_p25.json",
+   "sha256": "04f02467d65fa23fdf3ad637bfc475cc588e695b908d3c6e91793ac5d90af96e"
+  },
+  {
+   "name": "ru_5413_p26.json",
+   "sha256": "eebe78599d6d4c326fea339e6920f595966b232eaf5c2aa8bd59c0fdabd048ed"
+  },
+  {
+   "name": "ru_5413_p27.json",
+   "sha256": "bb77b18425b1534ee1556313da30ffba5510fc9c59d8cdeb548899aecc3c4ab0"
+  },
+  {
+   "name": "ru_5413_p28.json",
+   "sha256": "c8297add65e5391e5de10aba3ea681f308c63a1143a1ffee5ba08164a9835cfc"
+  },
+  {
+   "name": "ru_5413_p29.json",
+   "sha256": "30c36145ac651e0f2d7d68220456cf4e67bfea8da9f02cb0fb7a98c302bc328a"
+  },
+  {
+   "name": "ru_5413_p3.json",
+   "sha256": "f173b23fc257790e6416d2151df9caffcfc226911cd764b6d4e99e4f0d69736b"
+  },
+  {
+   "name": "ru_5413_p30.json",
+   "sha256": "2b1b05c940809bfaba49e26b697fe561dd0660b54e55d7eb4ff2c5ee732289a2"
+  },
+  {
+   "name": "ru_5413_p31.json",
+   "sha256": "4d3ec5a683acb05f912886a5ed5a78665de813404c4ed74aa8d400438f7ac035"
+  },
+  {
+   "name": "ru_5413_p32.json",
+   "sha256": "33501a91456f14900a1d27a191493dcbee3e7a8e940c14350770dfc903a31ad0"
+  },
+  {
+   "name": "ru_5413_p33.json",
+   "sha256": "c6aefa14d61582a47d5034ea9139a0a51522351f674ebbea2f26b8920199814b"
+  },
+  {
+   "name": "ru_5413_p4.json",
+   "sha256": "cc0aa1f1eebd5a6bd641a8f2566bfa22d8f8de0be9fb04165effab612b80b081"
+  },
+  {
+   "name": "ru_5413_p5.json",
+   "sha256": "0273427ed35020e3792e84e76afd2ce077c08ba1f6d2c070233b3ec0449f4dc4"
+  },
+  {
+   "name": "ru_5413_p6.json",
+   "sha256": "4f0b257959b035375377282f8f90b78c01a6670e767f74c3c2497295aba19708"
+  },
+  {
+   "name": "ru_5413_p7.json",
+   "sha256": "201420280841e3790a31758dc33788a7e3ebb8c625d6e8d818f12e12064300fc"
+  },
+  {
+   "name": "ru_5413_p8.json",
+   "sha256": "74ba4ba814536c84e45fddbedfc13dd8720e5668cce22b7c0c00e4771130b977"
+  },
+  {
+   "name": "ru_5413_p9.json",
+   "sha256": "2e3a7ef0e949329568af3170c76dfd02dbd69ed0c8a4d1c07ba1f7b114123cc3"
+  }
+ ],
+ "records_in_box": 25,
+ "records_survey_with_height": 14,
+ "records_total": 6429,
+ "rule": {
+  "dedupe": "same place name and height within dedupe_m: one observation at the records' mean position",
+  "dedupe_m": 150.0,
+  "types": "5 (post-tsunami survey) with a height; type 2 (tide gauge) reported only"
+ },
+ "tide_gauge_records": [
+  {
+   "height_m": 1.33,
+   "id": 19035,
+   "lat": 19.7303,
+   "lon": -155.0553,
+   "name": "HILO, HAWAII, HI"
+  }
+ ],
+ "town": "hilo"
+}

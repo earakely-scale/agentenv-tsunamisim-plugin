@@ -185,6 +185,31 @@ def points_in_rings(lat: np.ndarray, lon: np.ndarray, rings: list[np.ndarray]) -
     return inside
 
 
+def read_shp_polygons(path: Path) -> list[list[np.ndarray]]:
+    """The polygons (shape types 5, 15, 25) of an ESRI shapefile, in record order: per record its rings as (n, 2)
+    arrays of x, y (a null shape gives no rings)."""
+    b = Path(path).read_bytes()
+    if struct.unpack(">i", b[0:4])[0] != 9994:
+        raise ValueError(f"{path}: not a shapefile")
+    end = struct.unpack(">i", b[24:28])[0] * 2
+    off, out = 100, []
+    while off < end:
+        clen = struct.unpack(">i", b[off + 4: off + 8])[0] * 2
+        off += 8
+        st = struct.unpack("<i", b[off: off + 4])[0]
+        if st == 0:
+            out.append([])
+        elif st in (5, 15, 25):
+            nparts, npts = struct.unpack("<ii", b[off + 36: off + 44])
+            parts = list(np.frombuffer(b, "<i4", nparts, off + 44)) + [npts]
+            pts = np.frombuffer(b, "<f8", 2 * npts, off + 44 + 4 * nparts).reshape(npts, 2)
+            out.append([pts[parts[k]: parts[k + 1]].copy() for k in range(nparts)])
+        else:
+            raise ValueError(f"{path}: shape type {st} is not a polygon")
+        off += clen
+    return out
+
+
 def geojson_rings(geom: dict) -> list[list[np.ndarray]]:
     """Polygons of a GeoJSON Polygon or MultiPolygon as lists of rings (lon, lat arrays)."""
     polys = [geom["coordinates"]] if geom["type"] == "Polygon" else geom["coordinates"]

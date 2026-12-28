@@ -300,9 +300,12 @@ def _gauge_list(cfg: tier2.RunConfig) -> tuple[list[list], list[dict]]:
 
 
 def write_rundata(out: Path, cfg: tier2.RunConfig, dtopo: Path, src_box: tuple, t_src_end: float,
-                  restart_file: str | None = None) -> list[dict]:
+                  restart_file: str | None = None, town: dict | None = None) -> list[dict]:
     """GeoClaw data files in ``out`` via Clawpack's ClawRunData (``restart_file``: continue from that checkpoint,
-    which must be in ``out``)."""
+    which must be in ``out``). ``town`` (V3 towns, docs/v3/towns.md; None leaves every file as before): its
+    topography file is added; 15" is allowed only around its own gauge; levels 5 and 6 are forced over its box from
+    t_start_s (unless ``levels`` is False: the G2 reference); fgmax at its 1" cell centres and fgout every
+    ``fgout_dt_s`` from t_start_s."""
     from clawpack.clawutil import data as cdata
 
     rd = cdata.ClawRunData("geoclaw", 2)
@@ -376,6 +379,8 @@ def write_rundata(out: Path, cfg: tier2.RunConfig, dtopo: Path, src_box: tuple, 
     fine = json.loads(GAUGES_FINE.read_text())["gauges"]
     for g in fine:
         rd.topo_data.topofiles.append([3, str(TOPO / g["patch"])])
+    if town:
+        rd.topo_data.topofiles.append([3, str(town["topo"])])
     rd.dtopo_data.dtopofiles = [[3, str(dtopo)]]
     rd.dtopo_data.dt_max_dtopo = cfg.frame_dt_s
     rd.qinit_data.qinit_type = 0
@@ -411,10 +416,14 @@ def write_rundata(out: Path, cfg: tier2.RunConfig, dtopo: Path, src_box: tuple, 
         if cfg.max_levels >= 3:
             h = cfg.gauge_l3_half_deg
             region(f"l3_{g['id']}", 1, 3, 0.0, 1e10, (lo - h / c, lo + h / c, la - h, la + h))
-        if cfg.max_levels >= 4:
+        if cfg.max_levels >= 4 and not (town and g["id"] != town["gauge"]):
             h = cfg.gauge_l4_half_deg
             region(f"l4_{g['id']}", 1, 4, 0.0, 1e10, (lo - h / c, lo + h / c, la - h, la + h))
+    if town and town.get("levels", True):
+        region(f"town_{town['name']}", town["max_level"], town["max_level"], town["t_start_s"], 1e10, town["box"])
     rd.flagregiondata.flagregions = fr
+    if town:
+        _town_outputs(rd, cfg, town)
 
     gauges, recs = _gauge_list(cfg)
     rd.gaugedata.gauges = gauges
@@ -443,6 +452,62 @@ def write_rundata(out: Path, cfg: tier2.RunConfig, dtopo: Path, src_box: tuple, 
     return recs
 
 
+def _town_outputs(rd, cfg: tier2.RunConfig, town: dict) -> None:
+    """fgmax (h, speed, h s, h s^2, hmin and arrival) at the town's 1" cell centres on its finest level, and fgout
+    (h) on the same points every town['fgout_dt_s'] from t_start_s to the end."""
+    from clawpack.geoclaw import fgmax_tools, fgout_tools
+
+    w, e, s, n = town["box"]
+    d = town["cell_arcsec"] / 3600.0
+    nx, ny = round((e - w) / d), round((n - s) / d)
+    fg = fgmax_tools.FGmaxGrid()
+    fg.fgno = 1
+    fg.point_style = 2
+    fg.x1, fg.x2, fg.y1, fg.y2 = w + d / 2, e - d / 2, s + d / 2, n - d / 2
+    fg.dx = d
+    fg.min_level_check = town["max_level"]
+    fg.tstart_max = town["t_start_s"]
+    fg.tend_max = 1e10
+    fg.dt_check = 0.0
+    fg.arrival_tol = 0.01
+    fg.interp_method = 0
+    rd.fgmax_data.num_fgmax_val = 5
+    rd.fgmax_data.fgmax_grids = [fg]
+    fo = fgout_tools.FGoutGrid()
+    fo.fgno = 1
+    fo.point_style = 2
+    fo.output_format = "binary32"
+    fo.x1, fo.x2, fo.y1, fo.y2 = w, e, s, n
+    fo.nx, fo.ny = nx, ny
+    fo.tstart = town["t_start_s"]
+    fo.tend = cfg.hours * 3600.0
+    fo.nout = round((fo.tend - fo.tstart) / town["fgout_dt_s"]) + 1
+    fo.q_out_vars = [1]
+    rd.fgout_data.fgout_grids = [fo]
+
+
+def town_spec(name: str, topo: Path, hypo: list, mw: float, after_h: float, lead_min: float, levels: bool,
+              tfinal_h: float | None) -> tuple[dict, float]:
+    """A town case's ``town`` record and run length: levels 5 and 6 from the zone's ETA - lead_min to ETA + after_h
+    (docs/v3/towns.md, "Grids"), the hours rounded up to 0.1 h (``tfinal_h`` caps them: a reference or test run)."""
+    from tsunamisim_v2 import catalogue as C
+    from tsunamisim_v3 import towns
+
+    t = towns.TOWNS[name]
+    zones = C.zone_table(C.receiver_ids(receivers()))
+    zt = next(z for z in zones if z["zone_id"] == t["zone"])
+    eta = float(C.zone_etas(float(hypo[0]), float(hypo[1]), float(mw), [zt])[0])
+    hrs = math.ceil((eta / 3600.0 + after_h) * 10.0 - 1e-9) / 10.0
+    if tfinal_h:
+        hrs = min(hrs, tfinal_h)
+    topo = Path(topo).resolve()                  # GeoClaw runs in _output: the path must be absolute
+    spec = {"name": name, "zone": t["zone"], "gauge": t["gauge"], "topo": str(topo), "topo_sha256": sha256(topo),
+            "box": list(towns.town_box(name)), "max_level": 6, "cell_arcsec": 1.0, "levels": levels,
+            "eta_s": eta, "t_start_s": max(0.0, eta - 60.0 * lead_min), "after_h": after_h, "lead_min": lead_min,
+            "fgout_dt_s": 30.0, "hours": hrs}
+    return spec, hrs
+
+
 def episode_hours(hypo: list, mw: float, cfg: tier2.RunConfig) -> tuple[float, dict]:
     """How long an episode's run must be: to the session's horizon (origin + 24 h) and to the end of every zone's truth
     window (``catalogue.truth_record``: ETA - 30 min + 12 h, plus the despiker's 7 samples), with RUN_PAD_H after,
@@ -466,6 +531,8 @@ def cmd_case(a) -> None:
         kw.update(BANK_2M)
     if a.bank1m:
         kw.update(BANK_2M_1M)
+    if a.town:                                   # the bank's ladder to 15", then 3" and 1" in the town's box
+        kw.update({**BANK_2M, "ratios": (10, 2, 4, 5, 3), "max_levels": 6})
     for k, v in (("cfl", a.cfl), ("max1d", a.max1d)):
         if v is not None:
             kw[k] = v
@@ -489,10 +556,35 @@ def cmd_case(a) -> None:
         case.update({"kind": "ffm", "event_id": a.ffm, "fsp_sha256": fsp["sha256"], "mw": float(
             prior.m0_to_mw(ffm.moment_nm(subs))), "n_sources": len(subs),
             "kinematics": {"from": "FSP TRUP, median RISE", "rise_s": rise} if a.kinematic else None})
+    elif a.published:                            # a pinned published slip model (town hindcasts, docs/v3/towns.md G4)
+        from tsunamisim_v2 import hindcast, published
+        src = next(s for s in published.load_sources() if s["id"] == a.published)
+        if src["kind"] != "fsp":
+            raise SystemExit(f"{a.published}: only slip models (kind fsp) can be a dtopo")
+        subs = published.subfaults(src)          # checks the pinned SHA-256
+        sources, slips, onsets, rise = subs, [s.slip_m for s in subs], None, 0.0
+        ev = hindcast.event_record(src["event_id"])
+        hypo, mw = [float(ev["lat"]), float(ev["lon"]), float(ev["depth_km"])], float(ev["mw_final"])
+        case.update({"kind": "published", "source_id": src["id"], "event_id": src["event_id"],
+                     "origin_utc": ev["origin_utc"], "hypo": hypo, "mw_event": mw,
+                     "mw": float(prior.m0_to_mw(ffm.moment_nm(subs))), "n_sources": len(subs),
+                     "citation": src["citation"], "licence": src["licence"],
+                     "physics_note": "instantaneous total slip, vertical Okada only (the Tier 2 bank's source physics); "
+                                     f"the authors' horizontal-motion term: {bool(src.get('horizontal'))}, not modelled"})
+        if a.town:
+            town, hrs = town_spec(a.town, Path(a.town_topo), hypo, mw, a.town_after_h, a.town_lead_min,
+                                  not a.town_no_levels, a.tfinal_h)
+            cfg = dataclasses.replace(cfg, hours=hrs)
+            case.update({"config": cfg.to_json(), "town": town})
     else:
         from tsunamisim_v2 import oracle
-        ep = _episode_row(Path(a.episodes), a.index)
         cat = oracle.read_catalogue(a.catalogue)
+        if a.cat_row is not None:                # a catalogue row itself (town runs: never a season's episode)
+            kr = int(np.nonzero(cat.index == a.cat_row)[0][0])
+            ep = {"index": int(a.cat_row), "row": int(a.cat_row), "mw": float(cat.mw[kr]),
+                  "hypo": [float(x) for x in cat.hypo[kr]], "season": "catalogue"}
+        else:
+            ep = _episode_row(Path(a.episodes), a.index)
         k = int(np.nonzero(cat.index == ep["row"])[0][0])
         units, slip = cat.scenario_slip(k)
         basis = faults.load_basis(a.basis)
@@ -518,6 +610,11 @@ def cmd_case(a) -> None:
                 hrs, why = min(hrs, a.tfinal_h), {**why, "test_window_h": a.tfinal_h}
             cfg = dataclasses.replace(cfg, hours=hrs)
             case.update({"config": cfg.to_json(), "run_length": why})
+        if a.town:
+            town, hrs = town_spec(a.town, Path(a.town_topo), hypo, ep["mw"], a.town_after_h, a.town_lead_min,
+                                  not a.town_no_levels, a.tfinal_h)
+            cfg = dataclasses.replace(cfg, hours=hrs)
+            case.update({"config": cfg.to_json(), "town": town})
         case.update({"kind": "episode", **ep, "catalogue": Path(a.catalogue).name, "basis": a.basis,
                      "n_units": len(units), "hypo_unit": hu, "units": [int(u) for u in units],
                      "slip_m": [float(s) for s in slip],
@@ -534,7 +631,7 @@ def cmd_case(a) -> None:
     c = max(0.2, math.cos(math.radians(max(abs(min(lats)), abs(max(lats))))))
     src_box = (min(lons) - m / c, max(lons) + m / c, min(lats) - m, max(lats) + m)
     t_src_end = float(dt["t"][-1])
-    recs = write_rundata(d / "_output", cfg, dtopo, src_box, t_src_end)
+    recs = write_rundata(d / "_output", cfg, dtopo, src_box, t_src_end, town=case.get("town"))
     case.update({"dtopo": {"shape": list(dt["dz"].shape), "t_end_s": t_src_end, "max_up_m": float(dt["dz"][-1].max()),
                            "max_down_m": float(dt["dz"][-1].min()), "build_s": round(time.time() - t0, 1)},
                  "source_box": list(src_box), "receivers": recs})
@@ -899,6 +996,7 @@ def main() -> None:
     p.add_argument("--catalogue")
     p.add_argument("--basis", default="kuril_kamchatka_r14")
     p.add_argument("--ffm")
+    p.add_argument("--published", help="a slip model id of data/v2/hindcast/published_sources.json (town hindcasts)")
     p.add_argument("--ffm-pins", default="data/v2/m1/prospective/ffm_sources.json")
     p.add_argument("--kinematic", action="store_true")
     p.add_argument("--bouss", action="store_true")
@@ -914,6 +1012,12 @@ def main() -> None:
     p.add_argument("--max1d", type=int, help="AMRClaw max1d (default RunConfig.max1d)")
     p.add_argument("--checkpt-h", type=float, nargs="*", help="write restart checkpoints at these simulated hours")
     p.add_argument("--tfinal-h", type=float, help="stop at this simulated hour (a test window, not a bank episode)")
+    p.add_argument("--cat-row", type=int, help="run this catalogue row (index) itself instead of an episode")
+    p.add_argument("--town", help="V3 towns: add this town's grid and levels (docs/v3/towns.md)")
+    p.add_argument("--town-topo", help="the town's topography file (scripts/v3_towns.py topo)")
+    p.add_argument("--town-after-h", type=float, default=6.0, help="run to the town's ETA + this")
+    p.add_argument("--town-lead-min", type=float, default=30.0, help="force the town levels from ETA - this")
+    p.add_argument("--town-no-levels", action="store_true", help="the G2 reference: the town's data, no levels")
     p = sub.add_parser("restart")
     p.add_argument("--name", required=True)
     p.add_argument("--from", dest="src", required=True)

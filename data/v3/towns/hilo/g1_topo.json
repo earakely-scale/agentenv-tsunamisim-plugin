@@ -1,0 +1,63 @@
+{
+ "box": [
+  204.89583333333334,
+  205.02083333333334,
+  19.695833333333333,
+  19.779166666666665
+ ],
+ "datum": {
+  "coops_datums_url": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/1617760/datums.json",
+  "mhw_minus_msl_m": {
+   "coops_1983_2001": 0.25,
+   "dem_report": 0.35052
+  },
+  "used": "dem_report"
+ },
+ "dem": {
+  "bytes": 513915672,
+  "datum": "MHW",
+  "doi": "10.25923/t53r-vs76",
+  "file": "hilo_13_mhw_2011.nc",
+  "licence": "U.S. Government work (NOAA), public domain; data.gov lists it under CC0",
+  "name": "Hilo, Hawaii 1/3 arc-second MHW Coastal Digital Elevation Model (NOAA NGDC, 2011)",
+  "report_sha256": "1ccc9b860cbe509313b23f0808c9df526d989827342bc60f28de84cf79d3f059",
+  "report_url": "https://www.ngdc.noaa.gov/thredds/fileServer/regional/hilo_13_mhw_2011.pdf",
+  "sha256": "e1983997f445b48e50448786e662a83647fe51669c9c66cf97eb5cb48ee7388d",
+  "sha256_checked": "e1983997f445b48e50448786e662a83647fe51669c9c66cf97eb5cb48ee7388d",
+  "url": "https://www.ngdc.noaa.gov/thredds/fileServer/regional/hilo_13_mhw_2011.nc"
+ },
+ "extent": [
+  204.87592592591625,
+  205.04083333331903,
+  19.675925925911763,
+  19.799166666649054
+ ],
+ "g1": {
+  "cells_1s": 135000,
+  "cells_max_abs_m": 3.6215210410399763,
+  "cells_median_abs_m": 0.008618995427456921,
+  "cells_p90_abs_m": 0.05371834566677745,
+  "file_max_abs_m": 0.0004999997881054985,
+  "file_median_abs_m": 0.00024974822998125035,
+  "file_nodes": 2373624,
+  "land_cells_median_abs_m": 0.013201577399859943,
+  "land_cells_p90_abs_m": 0.10590100833200466,
+  "offset_m": 0.35052,
+  "pass_median_le_0.1": true
+ },
+ "land_share_box": 0.4516,
+ "margin_deg": 0.02,
+ "nodes": [
+  1782,
+  1332
+ ],
+ "offset_used_m": 0.35052,
+ "offsets_m": {
+  "coops_1983_2001": 0.25,
+  "dem_report": 0.35052
+ },
+ "spacing_arcsec": 0.33333333328755543,
+ "topo_file": "topo_hilo_town.tt3",
+ "topo_sha256": "a04a79699cdd226da35b8911a0b126bdf1f3e78d1427a1def8339d7d6eee66cd",
+ "town": "hilo"
+}

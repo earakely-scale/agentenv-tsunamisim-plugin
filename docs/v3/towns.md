@@ -165,6 +165,22 @@ JP-SANRIKU's 100 km extent.
 The deaths of 1946 and 1960 are a tempting check of Jonkman's function on tsunamis. They need the population of that
 time per cell, so they are reported, not gated.
 
+**How G4 is computed (fixed 2026-12-28, before any hindcast run).** Code: `towns.dedupe_observations`,
+`towns.model_height`, `towns.aida`; `scripts/v3_towns.py obs` and `g4`.
+- **Hilo 2011.** Source: Satake et al. (2013), already pinned for V2 (`tohoku2011-satake2013`). It runs with the
+  Tier 2 bank's source physics: the total slip at once, vertical Okada only. The authors' horizontal-motion term is not
+  modelled. Sea level is MSL, with no tide.
+- **Observations.** NCEI's runup records of the event (tsunami event 5413) inside the town box: survey records (type 5)
+  with a height. Records with the same place name and height within 150 m are one observation at their mean position
+  (the database repeats survey points). This gives 7 observations from 14 records, 0.74–2.26 m, in
+  `data/v3/towns/hilo/g4_obs_2011_tohoku.json`. The tide-gauge record (1.33 m) is reported only.
+- **Model height.** The largest maximum surface elevation (h + B, MSL) over cells ever wet within 50 m of the point,
+  else within 150 m. A point with no wet cell within 150 m is counted as dry in the model and left out of K and κ.
+- **Hilo 1960.** NCEI's 24 records in the box mostly share one rounded position (19.733° N, 155.067° W), so they
+  can't be compared point by point. No machine-readable, tsunami-constrained 1960 source was found in a short search.
+  Ho et al. (2019, JGR 124, 2812–2828) is the candidate. 1960 is not run unless a located set of heights and a source
+  are pinned. The gate allows this, because it needs one passing event per town.
+
 ## 2. Deaths per cell
 
 ### The search (2026-12-28, brief)

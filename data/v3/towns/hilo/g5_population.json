@@ -1,0 +1,51 @@
+{
+ "allocation": {
+  "crossing": {
+   "empty": 21,
+   "land_cells": 39,
+   "nearest_land_cell": 1
+  },
+  "inside": {
+   "empty": 172,
+   "land_cells": 440
+  }
+ },
+ "blocks_crossing_margin": 61,
+ "blocks_inside_margin": 612,
+ "box": [
+  204.89583333333334,
+  205.02083333333334,
+  19.695833333333333,
+  19.779166666666665
+ ],
+ "cells": [
+  450,
+  300
+ ],
+ "cells_both": 0,
+ "cells_extreme_zone": 21814,
+ "cells_standard_zone": 13754,
+ "g5": {
+  "blocks": 612,
+  "blocks_pop": 38436.0,
+  "cells_pop": 38436.0,
+  "county_published": 200629.0,
+  "county_read": 200629.0,
+  "county_rel_diff": 0.0,
+  "pass_within_1pct": true,
+  "rel_diff": 0.0
+ },
+ "land_cells": 60966,
+ "margin_deg": 0.03,
+ "residents_both_zone_flags": 0.0,
+ "residents_box": 17046.203996778648,
+ "residents_box_from_crossing_blocks": 15.323341817365625,
+ "residents_extreme_zone": 4364.6401527520875,
+ "residents_standard_zone": 5257.67826815347,
+ "sources": {
+  "tiger_zip_sha256": "c29683118cd7eada4bd4672e30de6bdd5638a752c1d0f7f795b4dd580c02259e",
+  "zone_extreme_sha256": "1f33a253938643adcfdd1ef3985b8f7830e7ef89add89c7b732948f35c53a78f",
+  "zone_standard_sha256": "3fe8701cbe0c3b692bd158201a6d011cfcb120c72ecf9e7fc1359995a91b6992"
+ },
+ "town": "hilo"
+}
