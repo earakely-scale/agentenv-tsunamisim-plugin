@@ -1,0 +1,489 @@
+# V3 towns: flooding on land, deaths and town traffic (M4 and M5 in V3)
+
+Status: design only, 2026-12-28. Nothing here is built or run. There is no paid compute until the maintainer approves
+a budget, and Tier 2's $500 is not used for any of it. This page starts from `flowdepth.md` (towns, grids, the three
+open choices FD-1 to FD-3), `behaviour.md`, `PLAN.md` (M4, M5, decision 6) and V1/V2's cost code
+(`src/tsunamisim_core/scoring.py`, `src/tsunamisim_v2/oracle.py`, `docs/weights-d2.md`). The decisions are at the end,
+as A/B/C.
+
+## Summary
+
+- **Towns.** Hilo (zone HI-HILO) and Ofunato (JP-SANRIKU; FD-1 A).
+  - Crescent City can't be scored. V1's 46 zones are PTWC's area of responsibility, and California is NTWC's, so no
+    product the agent issues applies there.
+  - It can be modelled for a report only (decision T-1).
+- **Elevation data (FD-2).** Japan does have open nearshore bathymetry finer than 15″:
+  - the Cabinet Office's 2005 grid for the Japan Trench and Kuril Trench, 50 m along the whole Pacific coast from
+    Hokkaido to Shizuoka, on the G-spatial Information Center;
+  - GtTM, a 2″ (about 50 m) grid derived from it, under CC BY 4.0.
+
+  The Cabinet Office grid's licence could not be read (the site refuses automated access). GtTM is hosted by NIED,
+  which collides with V3's rule against NIED records. Land comes from GSI's 5 m DEM at 1″.
+- **No finished bank run can be reused as a town run.** The bank keeps no checkpoints and no frames, and restarts
+  aren't bit-identical. Town runs are new runs, using the bank's build, configuration and case files.
+- **Deaths (FD-3).** Recommended: Jonkman et al. (2008). It is still the only published function found that meets all
+  three of the maintainer's conditions: depth and speed, people still exposed, no evacuation inside.
+  - It was fitted to river and coastal floods.
+  - Its rapidly-rising-water branch (50 % at 4.3 m) is close to the Banda Aceh tsunami fragility of Koshimura et al.
+    (2009), which gives 50 % at 3.9 m by depth alone, after an event with almost no warning.
+- **Who is still there.** By default V1/V2's own inputs:
+  - the share each level moves, c (warning 0.35, range 0.25–0.60);
+  - the Miyagi departure curve F;
+  - the pre-arrival share BETA = 0.5.
+
+  The behaviour model stays out. Across the stated range of c, the deaths among people still there move by up to
+  about 1.9 times.
+- **Traffic.** SUMO in both towns, report only. No evacuation traffic record for either town is public, so no SUMO
+  output is validated well enough to score.
+- **Scoring is feasible and exact,** in two forms:
+  - **cheapest:** the two zones' miss costs recalibrated from the town runs, re-scored from the labels already made,
+    with no new oracle run;
+  - **full:** deaths per catalogue row from a surrogate fitted to town runs. The oracle is exact by construction, the
+    surrogate's error is measured, and the two zones need new tables.
+
+  Neither version gives the agent anything new to see or do. Only two zones' prices change, which weakens the case for
+  scoring (section 6).
+- **Cost** at the bank's measured spot rates ($1.18 per box-hour, all-in):
+  - cheapest useful version (two towns, scored through recalibrated constants, no SUMO): **$80–300**;
+  - full version (surrogate, SUMO, hindcasts): **$120–480**, plus relabelling the two zones at the labelling stream's
+    rate, not costed here.
+
+  The engineering, not the compute, sets the wall time:
+  - about 2 weeks for the cheapest version once the Japanese data is cleared;
+  - 5–6 weeks for the full one.
+
+  V3's January 10–15 target is at risk even for the cheapest version.
+
+## 1. Flooding
+
+### Towns (FD-1 resolved)
+
+| Town | Zone (V1) | Source zones of V2 that reach it | Why | Validation events |
+|---|---|---|---|---|
+| Hilo, Hawai'i | HI-HILO (E2 7,069; E3 15,486) | all five (Kuril-Kamchatka, Japan Trench, Aleutians, Cascadia, Peru-Chile), far field | the far-field reference: 96 deaths in Hilo in 1946 and 61 in 1960; 2011 harbour currents | 1946, 1960, 2011 |
+| Ofunato, Iwate | JP-SANRIKU (E2 110,000; E3 345,384) | Japan Trench near field; Kuril-Kamchatka regional; the rest far field | near field and far field in one town; 53 deaths in Ofunato in 1960 (Chile, no warning before arrival); the 2011 joint survey's dense heights; the 2026 Iwate survey (tuning data) has car shares and congestion | 1960, 2010, 2011 |
+
+**FD-1: Ofunato (A)**, not Hanasaki (B) or Kushimoto (C).
+- The near-field desk, on which `flowdepth.md`'s case for Hanasaki rested, has moved to V3.1.
+- Ofunato's zone is one of V2's five source zones' near field (Japan Trench). Its validation set is the richest:
+  1960, 2010 and 2011.
+- Kushimoto lies on the Nankai Trough, which V2 doesn't model.
+
+**Ofunato's caveat:** its coast was rebuilt after 2011. The bay-mouth breakwater was rebuilt by 2017, and there are
+new seawalls and raised land. Today's DEM is not the 2011 town, so a 2011 hindcast tests the hydrodynamics only
+approximately (gate G4). Hilo's 1960 downtown is parkland today, which has the same effect. The breakwater has to be
+added to the grid from its published dimensions if the DEM leaves it out.
+
+**Crescent City.** `flowdepth.md` listed it under "(northern California)", but V1 has no such zone. V1's zones are
+PTWC's area of responsibility: Hawaii, the US Pacific territories and other nations. The US West Coast and Alaska are
+NTWC's. A town whose warnings the agent doesn't issue can't enter the agent's cost. Decision T-1 offers it as
+reported only, or a second PTWC town instead (Kahului or Pago Pago, both with NCEI DEMs).
+
+### Grids
+
+As in `flowdepth.md`, with three changes to cut cost:
+- **Nest.** GeoClaw levels 5 (3″, ratio 5) and 6 (1″, ratio 3) are allowed only in a box of about 10 × 10 km around
+  the town and its harbour. They are forced from the first wave's arrival at the town's gauge (`coops:1617760`,
+  `ioc:ofun`).
+- **Build.** The bank's build: Clawpack 5.15.0 with the topography fix and the longer AMR free list, exe `76d62ba4…`.
+  Town DEMs are more topography files over a moving seafloor, which needs the fix.
+- **Outputs.**
+  - fgmax at 1″: maximum depth, speed, momentum flux and first-wet time;
+  - fgout every 30 s over the box: the rise rate (Jonkman's rapid-rise branch) and the flow's time history.
+
+  A few MB per run.
+- **Change 1: stop early.** A town run ends 6 h after the first wave reaches the town, not at the bank's 24–36 h. From
+  Japan, Hilo's run is about 14 h; for Ofunato from the Japan Trench it is 6 h.
+- **Change 2: refine only the town.** No 15″ refinement around other gauges.
+- **Change 3: sea level at MSL** (lead's choice), the datum of Tier 2's outer grids. The town DEMs (NCEI's are at mean
+  high water) are shifted by the local tidal datum offset. MHW is reported as a sensitivity: it floods more.
+- **Physics.** SWE only, as in Tier 2 (T2-10 A). Manning n 0.025, with 0.035 reported. Dispersion and debris are not
+  modelled, which is a stated limitation.
+
+**Which episodes get a town run.** Rows from the catalogue, stratified by the Tier-1 crest at the town's gauge and
+drawn with a recorded seed:
+- **classes:** Tier-1 crest below 1 m, 1–3 m and at least 3 m, which are V1's thresholds;
+- **exclusions:** no final-season episode, so no hidden truth is involved;
+- **screen:** a row is run only if its Tier-1 crest at the town is at least 0.3 m. Below that, D0 = 0 is assigned,
+  and the rule is checked on 10 rows below the screen.
+
+### Elevation data and licences (FD-2 resolved)
+
+| Town | Data | Resolution | Licence | State |
+|---|---|---|---|---|
+| Hilo | NOAA NCEI "Hilo, Hawaii 1/3 arc-second MHW Coastal DEM" (Tsunami Inundation Gridding Project, 2011; doi:10.25923/t53r-vs76), built for NOAA's tsunami forecast models | 1/3″ | U.S. Government work, public domain | found and confirmed in NCEI's catalogue; not downloaded |
+| Ofunato, land | GSI 基盤地図情報 数値標高モデル, 5 m (DEM5A, laser) | 5 m | GSI content terms (Public Data License 1.0: attribution and a note of processing). Whether a published resampled grid needs a Survey Act (測量法) application is unanswered | found; the question to GSI (FD-2 A) is still to be sent, by the maintainer, not by me |
+| Ofunato, sea (1) | Cabinet Office, Central Disaster Management Council, 日本海溝・千島海溝周辺海溝型地震に関する専門調査会, terrain data (2005). Built from Japan Coast Guard digital bathymetry, basic sea maps and charts, and GSI's 50 m land grid. Covers the whole Pacific coast from Hokkaido to Shizuoka at 50 m, nested in 150, 450 and 1,350 m; Tokyo Datum, its own transverse Mercator | 50 m (≈ 2″) | distributed on the G-spatial Information Center; **licence not read**: the site refused automated access (403/503), so a person has to read the dataset page | found (described in GtTM's build notes, below) |
+| Ofunato, sea (2) | GtTM, Global tsunami Terrain Model (Chikasada 2020, OpenTSUNAMI-kiyuu; doi:10.17598/NIED.0021). All Japan at 2″, from the Cabinet Office's Nankai (2012) and Japan Trench/Kuril (2005) grids and GEBCO 2019 | 2″ | **CC BY 4.0** (verbatim on its page: "permits use, sharing, adaptation, distribution and reproduction in any medium or format as long as you give appropriate credit to Naotaka CHIKASADA 2020 and the source"). Hosted by NIED (bosai.go.jp) under an NIED DOI | found |
+| fallback, sea | GEBCO 2024 / ETOPO 2022 | 15″ | open | Ofunato Bay is 1.5–3 km wide, 3–6 cells at 15″: not usable for inundation |
+
+**FD-2 resolved, with a decision (T-2).** Open nearshore data at about 50 m does exist for Ofunato (and Hanasaki).
+It is coarser than the 1″ target at sea but adequate under a 1″ land grid. The land then comes from GSI 5 m at 1″, and
+the sea is upsampled from 50 m.
+- **A.** The Cabinet Office grid directly, if its G-spatial page allows redistribution.
+- **B.** GtTM, CC BY 4.0, as an explicit exception to "no NIED record is fetched, stored or redistributed" (PLAN).
+  That rule was written for MOWLAS records, whose policy forbids redistribution, but GtTM's own licence allows it.
+- **C.** Neither clears: Ofunato is modelled for a report only, or V3 scores Hilo alone.
+
+The 2011 hindcast can use the 2005 grid's pre-2011 land at 50 m, which gives a fairer 2011 town than today's DEM.
+
+Each file pulled gets its URL, SHA-256 and licence in the manifest, as the existing pins do. A grid derived from GSI
+data carries PDL 1.0's attribution and a note of the processing.
+
+### Population and evacuation zones
+
+| Data | Use | Licence | State |
+|---|---|---|---|
+| US Census 2020 P.L. 94-171 block populations and TIGER/Line blocks | Hilo residents per 1″ land cell (uniform within the block's land cells) | public domain | not pulled |
+| e-Stat 2020 census, 1/4 regional mesh (250 m) | Ofunato residents per cell (the behaviour track pinned 500 m squares) | e-Stat terms (CC BY 4.0 compatible) | not pulled |
+| Hawaii Statewide GIS Program: Tsunami Evacuation Zones and Extreme Tsunami Evacuation Zones (Hawaii County, 2025) | which cells a warning (standard zone) or a major warning (extreme zone) moves | state open data; terms not read | found |
+| Ofunato: Iwate Prefecture's 津波浸水想定 (2022) or the city's hazard map | Japan empties the whole mapped zone under a warning (as V1's A_z2 assumes) | terms not checked | not found yet |
+
+People present follow V1's conventions (D2 section 3):
+- residents × 1.1 (24-hour mean);
+- Hawaii's hotel visitors added inside the standard zone (Hilo 4,400, as in E2).
+
+The town's share of its zone's exposure is computed. For Hilo it is most of HI-HILO's E2. Ofunato is part of
+JP-SANRIKU's 100 km extent.
+
+### Validation (hindcasts)
+
+| Town | Event | Source model | Observations |
+|---|---|---|---|
+| Hilo | 1946 Aleutian, 1960 Chile, 2011 Tohoku | published source models (one per event, cited when chosen) | NCEI/WDS historical runup database (public domain); 1960 inundation limit (USGS Circular 1187) |
+| Ofunato | 1960 Chile, 2010 Chile, 2011 Tohoku | same | 2011 Tohoku Earthquake Tsunami Joint Survey Group heights (terms to check); NCEI database |
+
+The deaths of 1946 and 1960 are a tempting check of Jonkman's function on tsunamis. They need the population of that
+time per cell, so they are reported, not gated.
+
+## 2. Deaths per cell
+
+### The search (2026-12-28, brief)
+
+| | Function | Depth and speed? | Exposure separate (no evacuation inside)? | Fitted to | Verdict |
+|---|---|---|---|---|---|
+| A | Jonkman, Vrijling and Vrouwenvelder (2008), Natural Hazards 46:353–389 (equations from Jonkman 2007, thesis §7.4): breach zone F = 1 where h v ≥ 7 m²/s and v ≥ 2 m/s; rapidly rising water (w ≥ 0.5 m/h, h ≥ 2.1 m) F = Φ((ln h − 1.46)/0.28); elsewhere F = Φ((ln h − 7.60)/2.75) | yes, plus rise rate | **yes** | river and coastal floods (1953 North Sea, 1959 Ise Bay) | meets all three conditions |
+| B | USACE HEC-LifeSim (Technical Reference Manual 2.0, 2020): people sorted into lethality zones by depth-velocity stability of people, vehicles and buildings; a fatality-rate distribution per zone from historic dam and levee failures | yes | yes (warning and evacuation are a separate module) | dam-break and levee floods (fast, like tsunamis) | meets the conditions in form, but the zones need a building inventory (US National Structure Inventory); none for Japan |
+| C | Koshimura, Namegaya and Yanagisawa (2009), JSCE B 65(4):320–331: death ratio Φ((h − 3.92)/1.15), Banda Aceh 2004 | **depth only** | close: almost no warning | a tsunami | fails the speed condition |
+| D | Suppasri et al. (2016), Front. Built Environ. 2:32: FR = 1.26 H^1.23 (%) | depth only | **no**: 2011's evacuation is inside | a tsunami | fails two conditions |
+| E | USBR RCEM (2015): fatality rate against depth × velocity, by warning class | yes | no: the warning class is part of the curve | dam failures | fails condition 3 |
+| F | Hazus 6.1 tsunami casualties | 2 m depth line | no: its own evacuation model | expert-set | fails conditions 1 and 3 |
+| G | Harbitz et al. (2016), Coastal Engineering: vulnerability by depth and building class | depth | in part | tsunami (Ishinomaki hindcast) | fails the speed condition |
+
+A 2026 study (Stochastic Environmental Research and Risk Assessment, doi:10.1007/s00477-026-03198-y) finds that
+evacuation efficiency explains most of 2011's fatality ratios, ahead of depth. This is why a fatality ratio over the
+whole population (D, E) can't be used with a separate evacuation input.
+
+**Recommendation (FD-3): A, Jonkman 2008**, the maintainer's three conditions applied as written.
+
+**Its mismatch, stated in the docs.**
+- It was fitted to river and coastal floods, with slower currents and no debris-laden bores.
+- Its breach-zone threshold comes from dike breaches.
+- Tsunami water rises far faster than 0.5 m/h, so the rapid-rise branch applies wherever h ≥ 2.1 m. That branch gives
+  50 % at 4.3 m, close to the tsunami fragility C (50 % at 3.9 m after an event with almost no warning).
+- Below 2.1 m it falls back on the slow branch: about 0.6 % at 2 m. That is probably low for a tsunami bore: C gives
+  5 % at 2 m.
+
+C (depth only, tsunami-fitted) and B's zone rates where they apply (Hilo) are reported beside A as sensitivities. Each
+equation is re-read from the thesis before implementation. The extraction here is `flowdepth.md`'s.
+
+### From flow to deaths
+
+For a town run (or a catalogue row through section 5's surrogate):
+
+    D0 = sum over land cells j of P_j × F(h_j, v_j, w_j)
+
+- P_j: the people present in cell j (section 1);
+- h_j, v_j: the fgmax depth and speed;
+- w_j: the rise rate from fgout over the 30 minutes before the maximum depth.
+
+D0 is the deaths if nobody leaves. Cells that never get wet contribute nothing. People in cars are counted at their
+home cell (SUMO, section 4, reports how many are on flooded roads at arrival instead).
+
+## 3. Who is still there
+
+The behaviour model (v3b-1) failed HO-1 and HO-2, and V3 ships nothing experimental. So the default is the evacuation
+input V1/V2's cost already uses (`docs/weights-d2.md` §4.2; `scripts/derive_weights.py`):
+- the share a level moves:
+  - advisory, of beach and harbour users: c1 0.70 (range 0.50–0.90);
+  - warning: c2 0.35 (0.25–0.60), anchored on CAO 2010 (37.5 %), Miyagi 2025 (25.5 %) and Iwate 2026 (26–40 %);
+  - major warning: about 0.40 in the w3 derivation [A], range 0.25–0.70 [A];
+- the departure curve F: 0.393, 0.754 and 1 at 15, 30 and 60 minutes after the level (Miyagi 2025);
+- BETA = 0.5: half of a miss is avoidable only before arrival, and half by holding the level during the hours after
+  it.
+
+A cell in the zone a level empties loses c × F(L) of its people by arrival, L being the lead in minutes. Deaths among
+the people still there are therefore D0 × (1 − c F(L)), cell by cell. The cost charges the avoidable part, c F(L) D0,
+which is how V1's M already works: M is deaths a warning avoids, c × D × footprint.
+
+**How the deaths of those still there move across the stated range** (share of D0 still exposed):
+
+| Lead L | warning, c = 0.25 | 0.35 (V1) | 0.60 | major, c = 0.25 | 0.40 (V1) | 0.70 |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0 min | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
+| 15 min | 0.90 | 0.86 | 0.76 | 0.90 | 0.84 | 0.72 |
+| 30 min | 0.81 | 0.74 | 0.55 | 0.81 | 0.70 | 0.47 |
+| ≥ 60 min | 0.75 | 0.65 | 0.40 | 0.75 | 0.60 | 0.30 |
+
+With an hour's lead, the deaths of those still there move by 1.9 times across the warning's range and 2.5 times across
+the major warning's. The deaths avoided, which is what the score charges for a miss, move by 2.4 and 2.8 times. D0 itself
+(hazard, grid, the lethality function) is the larger uncertainty, and the docs report it as a band. In the full
+version, both towns' deaths are reported over this grid of c, beside the scored central value.
+
+### Alternatives
+
+| | Who is still there | What it would claim | What has been tested |
+|---|---|---|---|
+| **A (recommended)** | V1/V2's c, F and BETA, per cell by evacuation-zone membership | deaths among people a level would not have moved, under V1's assumed compliance; not a prediction of behaviour in these towns | compliance anchored on three Japanese surveys; F fitted exactly to Miyagi 2025; nothing tested in Hilo or Ofunato |
+| B | the behaviour model v3b-1 | response to timing, cancellations, returns and congestion | failed HO-1 (car share) and HO-2 (evacuation 26.6 % against 34.3 %; short trips); excluded from V3 by the maintainer's rule; about 10 % estimated chance of passing on a fresh survey |
+| C | Hazus-style pedestrians: a lognormal departure time and walking times from USGS's Pedestrian Evacuation Analyst (published for Hawaii's standard and extreme zones) | spatial walking realism: people far from high ground are caught | Hazus's parameters are expert-set; USGS's times are modelled, not observed; no Japanese counterpart, so the two towns would differ in method |
+
+A no-evacuation figure (D0) is reported under every option, as the hazard's scale.
+
+## 4. Town traffic (SUMO)
+
+| Item | Choice | Licence |
+|---|---|---|
+| Simulator | Eclipse SUMO (pinned release) | EPL-2.0 OR GPL-2.0-or-later (the core since 2017; bundled foreign code under its own licences) |
+| Roads | OpenStreetMap through `netconvert`; lane counts and speeds checked against imagery-free defaults | ODbL 1.0: attribution; a published SUMO network is a derived database and must be ODbL |
+| Population | section 1's cells | as above |
+| Destinations | Hawaii's Tsunami Safe Zones (state open data); GSI's 指定緊急避難場所 data for Ofunato | state terms not read; GSI terms |
+| Demand | option A's evacuees: c × residents in the zone; departures by F after the level; car share 0.55 (Kamchatka 2025 in-zone), range 0.40–0.75 (Iwate 2026 in-zone 0.70); walkers at 1.2 m/s (Wood and Schmidtlein 2012); background traffic by hour; shadow evacuees from outside the zone at 0, 1× and 12.5× (Honolulu 2025, uncalibrated), reported | — |
+| Outputs | clearance time (90 % and 100 % of evacuees at a destination), delay per vehicle, longest queue, vehicles on cells wet before they clear (from the town run's first-wet times) | — |
+
+**What it can be validated against.** No evacuation traffic record for Hilo or Ofunato is public. Japan's 2011 probe
+data are proprietary, and Hawaii DOT's July 2025 study is behind a pending records request. What is possible:
+1. Network sanity: no teleports, and under 1 % of trips unrouted.
+2. Normal-day volumes against Hawaii DOT counts and MLIT's road traffic census (全国道路・街路交通情勢調査), with the GEH
+   statistic. This applies only if the counts can be obtained.
+3. Ofunato's congestion share against the Iwate 2026 survey (51 % of car evacuees saw congestion). That survey is
+   tuning data the project has already read, so this is a check, not a test.
+
+**Compared only with the simpler queue model:** agreement would show the point queue mimics the network, not that
+either is realistic. With the behaviour model out of V3, that comparison has nothing to check anyway.
+
+**Trustworthy enough to score: nothing.** Report: clearance-time bands, congestion shares and vehicles exposed at
+arrival, each over the car-share and compliance ranges, as a response surface over (level, lead time) per town. Deaths
+in cars are not scored; Jonkman's function is for people on foot or in buildings.
+
+## 5. Scoring
+
+### How it enters the cost
+
+V1's cost (v1c-1) charges a zone's miss of threshold k as M_zk × m_zk(t), where m is the normalised miss density
+(BETA through F before arrival, 1 − BETA after), with M_zk constant per zone (D2):
+- M_z2 = c2 × D2 × I2 × φ2 × E2;
+- M_z3 = w3 × φ3 × E3.
+
+φ is the assumed share of the zone that a wave floods, and D the assumed mortality. The town term replaces these
+assumptions with the computed flooding for the town's share of the zone:
+
+    M_zk(r) = (1 − s_town,k) × M_zk(V1) + I_k × sum over town cells j of [c_k 1(j in Z_k) − c_(k−1) 1(j in Z_(k−1))] × P_j F_j(r)
+
+- r: the catalogue row;
+- s_town,k: the town's share of the zone's exposure E_k;
+- Z_k: the cells that level k empties (Hawaii: standard zone for a warning, extreme zone for a major warning; Japan:
+  the whole mapped zone for both);
+- the k = 2 term subtracts nothing: an advisory moves beach users, not residents;
+- I_2 = 1.3, I_3 = 1.2: de per death, injuries added (D2).
+
+The advisory term (beach users, E1), the false-alarm terms A_zk, BETA, F and the minute grid are unchanged. A row
+whose town stays dry pays only the zone's V1 remainder.
+
+### Exactness: the oracle needs every row, not only the run ones
+
+The oracle's expected cost is linear in posterior sums over catalogue rows (`oracle.tables`: a1, a2, a3, apost, b).
+A row-dependent M stays linear: each sum is weighted by M_zk(r). The oracle is exact for whatever M_zk(r) is, provided
+it is a fixed number for every row, including rows never run. Two ways to give every row a number:
+
+1. **Cheapest: constants per class.** M_z2 and M_z3 of HI-HILO and JP-SANRIKU become the town-run means of the formula
+   above over the rows in each Tier-1 crest class (1–3 m, ≥ 3 m), plus the zone remainder.
+   - V1's tables already condition on exactly those classes. `Weights` re-scores any M from the stored tables (the
+     docstring: "Any M, A, beta … re-score from them without a new run"), so **every label already made re-scores
+     exactly, with no oracle run**.
+   - The error is the spread of town deaths within a class around its mean. It is measured on the town runs and
+     reported.
+   - One approximation is inherited from V1's incremental form. For a row of the ≥ 3 m class, a warning is credited
+     with the 1–3 m class's c2 D0, not with that row's own. Its size is measured and stated.
+2. **Full: a surrogate per row.** log D0(r) = g(the row's Tier-1 crest at the town gauge and, if needed, the period
+   of its largest wave, which the Tier-1 store gives for any row), fitted monotone in the crest on the town runs.
+   - g is defined for every catalogue row, so the oracle is exact for it by construction.
+   - Its error is measured on held-out town runs (gate G7).
+   - The two zones need D-weighted tables. The stored labels keep the tables, not the posterior weights (`OracleResult`),
+     so this means either relabelling those episodes or computing the extra tables in the next planned labelling pass
+     (the joined labelling still waits on a costed plan). The extra tables are cheap next to the likelihood.
+
+In both, the realised cost of an episode uses the same function of its true row. The town run of a scored episode is
+reported beside it ("physics deaths"), with the surrogate's error. Nothing else in the oracle changes. The cost is
+separable by zone, so Bayes levels and regret in the other 44 zones are untouched. The new scoring version (v3c-1) is
+reported beside v1c-1. The Tier-2 gate keeps v1c-1, as pre-registered.
+
+**Effect on the Bayes level.** In HI-HILO and JP-SANRIKU the price of a miss changes:
+- **upward** where the computed flooding is worse than V1's φ assumed (D2 notes Hilo 1946 implies φ3 ≈ 0.2 against
+  V1's 0.07);
+- **downward** where the town stays dry.
+
+So the Bayes action warns earlier or later there. Regret labels of every policy change in those two zones only.
+
+**Reported-only fallback (C).** If gate G7 fails or the decisions come too late, V3 reports town deaths per episode
+(physics and surrogate) and leaves v1c-1 as the score. This is always available, and it needs no oracle change.
+
+**Point 5 is feasible.** Nothing here needs an inexact scorer. The open question is realism: whether a surrogate or
+class constants fitted on about 60 runs per town represent the flooding well enough. That is why gate G7 has a pass
+mark.
+
+## 6. What the agent sees and can do differently
+
+Nothing new.
+- **Observations:** the same feeds (gauges, DARTs, seismograms, solutions).
+- **Actions:** the same zone levels. Products have no town-specific content, so the agent can't warn Hilo apart from
+  HI-HILO.
+- **Prompt:** the decision-cost text would show the two zones' new constants (cheapest) or say that their miss cost
+  depends on the source (full).
+
+The only change is the price of a miss in two zones out of 46. A good agent's warnings in those zones shift a little.
+This weakens the case for scoring:
+- the town term makes the cost more realistic for two zones;
+- it makes the reported harm concrete (deaths in Hilo and Ofunato per episode);
+- it doesn't test any new skill.
+
+Extensions that would give the agent something to do are outside this design and not recommended for V3:
+- a town inundation-forecast tool, like NOAA's forecast models for Hilo. It would be a function of visible data, so
+  the oracle stays exact;
+- town-level products.
+
+## 7. Gates, order of work, wall time and cost
+
+### Gates and pass marks (fixed before any town run)
+
+| Gate | Test | Pass mark |
+|---|---|---|
+| G1 Data | every file pinned with URL, SHA-256 and licence; the 1″ town grids reproduce their sources at cell centres | median absolute difference ≤ 0.1 m; datum offsets recorded |
+| G2 Setup | one scratch episode per town: the town run against the same run without town levels | gauge series row-by-row identical until the town levels start (as the bank's stock-build test) |
+| G3 Convergence | the largest-crest fit row per town at 1″ and at 1/3″ | inundated area within ± 15 %; median absolute difference of maximum depth over cells wet in both ≤ 0.3 m or 15 %; D0 within a factor 1.5. A failure means 1/3″ for the town bank (nest cost about 27 times) or a report |
+| G4 Hindcasts | Aida's K and κ against observed heights: Hilo 1960 and 2011; Ofunato 2010 and 2011 | per event 0.8 ≤ K ≤ 1.25 and κ ≤ 1.6, and at least one event per town passes (JSCE's design standard is 0.95–1.05 and 1.45; real-event sources are uncertain). 1946 and 1960 deaths reported only |
+| G5 Population | cell populations against the census totals of the units covered | within 1 % |
+| G6 Lethality | Jonkman's branches against values computed by hand from the published equations at 12 listed points; monotone in h, v and w | exact to 1e-12 |
+| G7 Surrogate | cheapest: each class mean of M (a bootstrap over town runs, 2,000 resamples, seeded), at least 15 runs with D0 > 0 per class per town; full: held-out test runs (40 per town, never used in the fit) | cheapest: the 90 % interval of each class mean within a factor 2 of the mean; full: \|log10(surrogate / run)\| ≤ 0.3 for ≥ 70 % of test runs with D0 ≥ 1, and the test set's total within ± 35 % |
+| G8 Exactness | the oracle's expected cost with the town term against a brute-force sum over rows, 20 episodes; the term switched off | equal to 1e-12 relative; v1c-1 reproduced to the last digit |
+| G9 Monotonicity | earlier or higher levels never raise the town miss cost | by construction; tested on 1,000 random level paths |
+| G10 SUMO (reported) | network sanity; normal-day volumes (if counts are obtained); Ofunato's congestion share | no teleports, < 1 % unrouted; GEH < 5 on ≥ 85 % of counted links; within ± 10 points of the Iwate 2026 share, labelled a tuning-data check |
+
+### Order of work and wall time
+
+| Step | Work | Days | Needs |
+|---|---|---:|---|
+| 0 | maintainer's decisions T-1 to T-7; GSI and Cabinet Office terms read by a person | — | — |
+| 1 | DEMs: download, pin, datum, 1″ town grids, Ofunato breakwater; G1 | 2–4 | T-2 |
+| 2 | population cells and evacuation zones; G5 | 2 | T-1 |
+| 3 | town nest on one scratch episode per town: G2 and the cost measured (cap $20) | 2 | 1 |
+| 4 | convergence G3 and hindcasts G4 | 3–4 | 3 |
+| 5 | Jonkman and the D0 code; G6 | 1 | — |
+| 6 | the town bank: stratified rows, about 60 per town (cheapest) or 100 (full) | 1–2 of compute on up to 25 spot boxes | 4 |
+| 7 | class constants or surrogate; G7; the oracle's town term; G8, G9; v3c-1 re-score | 3 (cheapest), 6–8 (full) | 6 |
+| 8 | SUMO networks, demand, response surfaces; G10 | 7–10, in parallel from step 2 | 2 |
+| 9 | docs, dataset card, known gaps | 2 | all |
+
+- **Cheapest useful version:** steps 0–7 and 9, about 2 weeks after the Japanese data clears.
+- **Full version:** all steps, 5–6 weeks.
+- **V3's January 10–15 target:** the cheapest version makes it only with decisions by about December 30 and no wait
+  on Japanese terms. Otherwise, Hilo first and Ofunato in a point release.
+
+### Cost (spot, us-west-2, the bank's measured rates)
+
+**Basis.** Measured in Tier 2's bank (265 finished 2′ episodes, 2026-12-26 to 28):
+- $1.18 per box-hour all-in (c7i.16xlarge spot $1.15 plus volume and address);
+- $1.43 per episode at a mean of 43.6 core-hours (median 33.9);
+- GeoClaw at a median of 1.0 × 10⁶ cell updates per CPU-second (10th percentile 0.85 × 10⁶).
+
+**A town run** is the 2′ base for 0.3–1.0 of a bank run's simulated time (the early stop), so 13–44 core-hours. The
+nest adds 2–15 core-hours:
+- cells: about 111,000 (Hilo) to 135,000 (Ofunato) at 1″;
+- steps: 43,000–180,000 over 6 h;
+- margin: 1.5 times for wetting and drying.
+
+That totals **$0.50–1.95 per town run**. A 1/3″ convergence run costs **$2–15**. On-demand prices would be about 2.4
+times these.
+
+| Version | Runs | Compute | Total, low–high |
+|---|---|---|---|
+| **Cheapest useful**: Hilo + Ofunato, scored through class constants (T-5 A), hindcasts, no SUMO | about 134 town runs + 2 at 1/3″ | $67–261 + $4–30 | **$80–300** |
+| **Full**: surrogate (T-5 B) with 40 held-out runs per town, hindcasts, SUMO response surfaces | about 212 town runs + 4 at 1/3″; SUMO about 600 runs at 0.1–0.3 core-hours | $106–413 + $8–60 + $2–6 | **$120–480**, plus relabelling the two zones at the labelling stream's rate (not costed: the labels keep tables, not posterior weights) |
+| Crescent City reported only (T-1 B) | about 50 more town runs | | + $25–100 |
+
+Storage is a few MB per run, under $2 a month. Nothing here uses Tier 2's $500, and no run starts before a budget is
+approved.
+
+## Decisions for the maintainer
+
+- **T-1. Towns.**
+  - **A: Hilo and Ofunato,** both in scored zones.
+  - **B:** A plus Crescent City, reported only (California is NTWC's; the agent issues nothing there).
+  - **C:** A plus a second PTWC town (Kahului or Pago Pago), scored.
+
+  *Recommend A.*
+- **T-2 (FD-2). Japanese elevation data.**
+  - **A:** GSI 5 m land (PDL 1.0) and the Cabinet Office's 2005 50 m sea grid from the G-spatial Information Center,
+    if its page allows redistribution (read by a person); the maintainer also asks GSI the Survey Act question.
+  - **B:** GtTM's 2″ sea grid (CC BY 4.0), as an explicit exception to the NIED rule.
+  - **C:** neither; Ofunato reported only, or Hilo alone.
+
+  *Recommend A, with B if A's terms don't allow redistribution.*
+- **T-3 (FD-3). Lethality.**
+  - **A: Jonkman 2008,** with its mismatch stated; Koshimura 2009 (depth only, tsunami) and LifeSim's zone rates
+    (Hilo) reported as sensitivities.
+  - **B:** LifeSim's lethality zones (US building inventory; nothing comparable for Ofunato).
+  - **C:** Koshimura 2009, accepting that it ignores speed.
+
+  *Recommend A.*
+- **T-4. Who is still there.**
+  - **A: V1/V2's c, F and BETA** per evacuation zone, with deaths reported over c's stated range.
+  - **B:** the behaviour model (failed HO-1 and HO-2; excluded by the maintainer's rule).
+  - **C:** Hazus-style walking with USGS travel times (US only).
+
+  *Recommend A.*
+- **T-5. Scoring.**
+  - **A: the cheapest version:** the two zones' miss costs recalibrated from town runs; exact; every label re-scores
+    with no oracle run.
+  - **B:** the full version: per-row deaths through a surrogate; exact by construction; new tables for two zones
+    (relabel, or ride along with the next labelling).
+  - **C:** reported only in V3; the score stays v1c-1.
+
+  *Recommend A,* falling back to C if G7 fails. Section 6's weak case argues against B's extra cost in V3.
+- **T-6. Traffic.**
+  - **A: SUMO in both towns, reported only.**
+  - **B:** SUMO also feeding a reported count of deaths in cars (no published lethality for cars meets the conditions).
+  - **C:** no SUMO in V3.
+
+  *Recommend A.*
+- **T-7. Budget.** Approve the cheapest version ($80–300) and SUMO (reported); the full version ($120–480 plus
+  relabelling) only after the cheapest one's gates. *Recommend this.*
+
+Lead's choices, unless the maintainer says otherwise:
+- sea level at MSL with MHW reported;
+- Manning n 0.025 with 0.035 reported;
+- a town run stops 6 h after the first wave;
+- town-run rows come from the catalogue, never from final seasons.
+
+## Sources
+
+- NOAA NCEI, Hilo, Hawaii 1/3 arc-second MHW Coastal DEM: https://catalog-beta.data.gov/dataset/hilo-hawaii-1-3-arc-second-mhw-coastal-digital-elevation-model
+- GtTM, Global tsunami Terrain Model (licence quoted above): https://kiyuu.bosai.go.jp/GtTM/ and its build notes,
+  https://kiyuu.bosai.go.jp/GtTM/GtTM作成手順.pdf (tables 1.1–1.5: the Cabinet Office grids, their mesh sizes,
+  coverage and sources)
+- Cabinet Office, Nankai model data release (download through the G-spatial Information Center; no terms on the
+  page): https://www.bousai.go.jp/jishin/nankai/model/data_teikyou.html
+- Hawaii Statewide GIS Program, Tsunami Evacuation Zones and Extreme Tsunami Evacuation Zones:
+  https://geodata.hawaii.gov/arcgis/rest/services/Hazards/MapServer/2 and /12
+- USGS, pedestrian tsunami evacuation results for Hawaii's standard and extreme zones:
+  https://usgs.gov/data/pedestrian-tsunami-evacuation-results-two-tsunami-evacuation-zones-standard-and-extreme-and
+- Eclipse SUMO licences: https://sumo.dlr.de/docs/Libraries_Licenses.html
+- HEC-LifeSim Technical Reference Manual 2.0:
+  https://usace-rmc.github.io/RMC-Software-Documentation/source-documents/desktop-applications/lifesim/technical-reference-manual/LifeSim-Technical-Reference-Manual.pdf
+- USBR RCEM (2015): https://www.usbr.gov/damsafety/documents/RCEM-Methodology2015.pdf
+- FEMA Hazus 6.1 Tsunami Model Technical Manual: https://www.fema.gov/sites/default/files/documents/Hazus_6.1_Tsunami_Model_Technical_Manual.pdf
+- Suppasri et al. 2016: https://www.frontiersin.org/articles/10.3389/fbuil.2016.00032
+- Harbitz et al. 2016, Coastal Engineering Journal (the RAPSODI project; NGI hosts a copy on ngi.no)
+- Fatality factors in 2011 (2026): https://link.springer.com/article/10.1007/s00477-026-03198-y
+- Jonkman, Vrijling and Vrouwenvelder 2008, doi:10.1007/s11069-008-9227-5; Koshimura, Namegaya and Yanagisawa 2009
+  (as cited in `docs/weights-d2.md`)
