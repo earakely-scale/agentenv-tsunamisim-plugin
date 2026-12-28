@@ -84,7 +84,11 @@ from tsunamisim_v2 import zonedisc as ZD
 from tsunamisim_v2 import zoneint as ZI
 
 SEASONS = ROOT / "runs" / "v2" / "seasons"
-GENERATOR_VERSION = "v2-season-11"
+GENERATOR_VERSION = "v2-season-12"
+# v2-season-12 (2026-12-28): the site term eps is drawn from N(0, sigma^2) truncated to +-8 sigma (a draw beyond is
+# redrawn; prior.draw_site_eps; docs/v2/oracle.md, "The site term's truncated prior"). No site-term draw of the five
+# final seasons, the five scratch seasons or their catalogues' zone priors passed 8 sigma (checked 2026-12-28), so
+# those seasons are byte-identical under it apart from this label
 # v2-season-11 (2026-12-26): the Gaussian law's start state by lag-clean-2 (gaugenoise v2-gnoise-3: a pre-origin
 # spike is replaced only toward the record's 24-h median; docs/v2/oracle.md, "The start state, lag-clean-2")
 # v2-season-8 (red team round 3): discrepancy v2-disc-3 at DARTs (the base series smoothed after the first wave, a

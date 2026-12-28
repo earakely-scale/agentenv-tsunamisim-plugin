@@ -2,8 +2,8 @@
 every V1 zone, in V1's truth conventions (docs/v2/catalogue.md).
 
 A scenario is (source, site terms): the source is ``Prior.scenario(seed, index)``; the site terms eps_g ~ N(0,
-sigma_site^2), one per zone gauge, come from their own stream PCG64([seed, index, SITE_STREAM]) so the source draw
-does not depend on them. Outcomes per scenario and zone:
+sigma_site^2) truncated to +-8 sigma_site (``prior.draw_site_eps``), one per zone gauge, come from their own stream
+PCG64([seed, index, SITE_STREAM]) so the source draw does not depend on them. Outcomes per scenario and zone:
 
   series  x_z(t) = f_g exp(eps_g) sum_j s_j G_j,g(t): the zone gauge's noise-free Tier-1 truth signal (decision 11),
           from the packed Green's functions (``greens.GreensStore``), 60-s samples from the origin, 3 h of zeros
@@ -37,7 +37,10 @@ from tsunamisim_core import forecast, scoring, truth
 
 from . import faults, greens, hindcast, kinematic, prior
 
-CATALOGUE_VERSION = "v2-catalogue-0.1"
+CATALOGUE_VERSION = "v2-catalogue-0.2"
+# v2-catalogue-0.2 (2026-12-28): the rows' site terms from the truncated prior (prior.draw_site_eps, +-8 sigma). A
+# zone-int catalogue stores them as zeros (the world draws them per episode); no row draw of the five zone catalogues
+# in use passed 8 sigma (docs/v2/oracle.md, "The site term's truncated prior")
 SITE_STREAM = 1
 SMALL_M = 0.07
 PRE_S = 3 * 3600.0

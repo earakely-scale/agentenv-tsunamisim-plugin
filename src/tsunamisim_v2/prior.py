@@ -33,9 +33,14 @@ Draw (:meth:`Prior.sample`):
      the mesh corners).
 
 Tier-1 site term (decision 11): truth multiplies the noise-free gauge signal by f_g exp(eps), f_g the gauge's fixed
-site factor (``site_factor``, from the grid's table ``load_site_table``) and eps ~ N(0, sigma_site^2) per gauge and
-episode (``draw_site_eps``). The truth processor itself is not here (it belongs to the episode generator);
-:func:`site_scale` gives the multiplier.
+site factor (``site_factor``, from the grid's table ``load_site_table``) and eps ~ N(0, sigma_site^2) truncated to
++-SITE_TRUNC_SD sigma_site per gauge and episode (``draw_site_eps``; a draw beyond is redrawn). The truncation
+(v2-oracle-0.9.3, docs/v2/oracle.md, "The site term's truncated prior") is fixed, not fitted: a normal draw passes 8 sd
+about once in 1e15, so it changes nothing that could ever be observed (no site-term draw of the five final seasons,
+the five scratch seasons or their catalogues passed it, so those are byte-identical under it), and it gives the oracle
+a bounded support to integrate exactly.
+The truth processor itself is not here (it belongs to the episode generator); :func:`site_scale` gives the
+multiplier.
 """
 
 from __future__ import annotations
@@ -405,9 +410,36 @@ def site_sigma(params: dict) -> float:
     return float(params["site_term"]["sigma_ln"])
 
 
+SITE_TRUNC_SD = 8.0          # the site term's support: +-8 sigma_site (module docstring)
+# log of the truncated normal's mass, log(1 - 2 Phi(-8)) = -1.2e-15: the oracle's prior density is the normal's
+# density minus this (it rounds to the normal's in float64, and is carried for the record)
+SITE_LOG_MASS = math.log1p(-math.erfc(SITE_TRUNC_SD / math.sqrt(2.0)))
+
+
+def truncated_standard_normal(rng: np.random.Generator, n, redraw: np.random.Generator | None = None) -> np.ndarray:
+    """n standard normals truncated to +-SITE_TRUNC_SD: drawn from ``rng`` as ``rng.standard_normal(n)``; any value
+    beyond is redrawn, from ``redraw`` if given (so that ``rng``'s later draws do not move), else from ``rng`` after
+    the n. With no value beyond (all draws so far), the result and the stream are those of the plain draw."""
+    z = rng.standard_normal(n)
+    g = rng if redraw is None else redraw
+    bad = np.abs(z) > SITE_TRUNC_SD
+    while np.any(bad):
+        z[bad] = g.standard_normal(int(np.count_nonzero(bad)))
+        bad = np.abs(z) > SITE_TRUNC_SD
+    return z
+
+
 def draw_site_eps(rng: np.random.Generator, n: int, params: dict) -> np.ndarray:
-    """Per-gauge, per-episode site terms eps ~ N(0, sigma_site^2) (natural log), independent."""
-    return site_sigma(params) * rng.standard_normal(n)
+    """Per-gauge, per-episode site terms eps ~ N(0, sigma_site^2) truncated to +-SITE_TRUNC_SD sigma_site (natural
+    log), independent (``truncated_standard_normal``)."""
+    return site_sigma(params) * truncated_standard_normal(rng, n)
+
+
+def site_logpdf(eps, sigma: float) -> np.ndarray:
+    """log density of the site term's truncated prior at eps (-inf beyond +-SITE_TRUNC_SD sigma)."""
+    e = np.asarray(eps, np.float64)
+    lp = -0.5 * (e / sigma) ** 2 - math.log(sigma * math.sqrt(2.0 * math.pi)) - SITE_LOG_MASS
+    return np.where(np.abs(e) <= SITE_TRUNC_SD * sigma, lp, -np.inf)
 
 
 def site_scale(table: dict | None, gauge_id: str, eps: float) -> float:

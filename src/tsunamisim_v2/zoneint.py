@@ -24,6 +24,7 @@ from scipy.signal import lfilter
 
 from . import catalogue as C
 from . import discrepancy as Dz
+from . import prior as PR
 
 ONSET_LEAD_S = 1800.0
 WINDOW_S = 12 * 3600.0
@@ -274,7 +275,9 @@ def check_params(p: Dz.ClassParams) -> None:
 def prior_series(rng, x: np.ndarray, p: Dz.ClassParams, M: int, scale: float, sigma_eps: float,
                  k_range: tuple[int, int] | None = None) -> tuple[np.ndarray, dict]:
     """M draws of scale exp(eps) x' for one zone gauge (x [K] its unperturbed series on the store lattice, scale its
-    site factor f_g), from the world's own model: eps ~ N(0, sigma_eps^2), the shift, both AR(1) block chains and the
+    site factor f_g), from the world's own model: eps ~ N(0, sigma_eps^2) truncated to +-8 sigma_eps (a draw beyond is
+    redrawn from a fifth child stream, so the others never move; ``prior.SITE_TRUNC_SD``), the shift, both AR(1) block
+    chains and the
     additive residual as ``discrepancy.draw`` and ``apply`` make them (vectorised; the same distribution, not the same
     random numbers). Returns ([M, n], {eps, tau}) on the lattice minutes ``k_range`` = (lo, hi) inclusive (default
     the whole series): the chains are stationary, so a stretch of them is drawn directly.
@@ -293,7 +296,15 @@ def prior_series(rng, x: np.ndarray, p: Dz.ClassParams, M: int, scale: float, si
         ss.entropy, spawn_key=tuple(ss.spawn_key) + (i,)))) for i in range(4))     # fixed children: no spawn state
     if M == 0:
         return np.zeros((0, k.size)), {"eps": np.zeros(0), "tau": np.zeros(0, np.int64)}
-    eps = sigma_eps * g_et.standard_normal(M)
+    z_e = g_et.standard_normal(M)
+    bad = np.abs(z_e) > PR.SITE_TRUNC_SD
+    if bad.any():                       # the truncated prior (v2-oracle-0.9.3), redrawn from a fifth child stream
+        g_r = np.random.Generator(np.random.PCG64(np.random.SeedSequence(ss.entropy,
+                                                                         spawn_key=tuple(ss.spawn_key) + (4,))))
+        while bad.any():
+            z_e[bad] = g_r.standard_normal(int(bad.sum()))
+            bad = np.abs(z_e) > PR.SITE_TRUNC_SD
+    eps = sigma_eps * z_e
     if not p.on():
         return (scale * np.exp(eps))[:, None] * Dz.extended(x, k)[None, :], {"eps": eps, "tau": np.zeros(M, np.int64)}
     T = int(Dz.arrival_index(x))
@@ -353,8 +364,9 @@ def prior_start(x: np.ndarray, p: Dz.ClassParams, k0: int) -> int:
 # ============================================================================ eps quadrature
 
 def eps_grid(center: np.ndarray, sd: np.ndarray, sigma_eps: float, h_max: float, n_sd: float = 8.0,
-             span_sd: float = 6.0) -> tuple[np.ndarray, np.ndarray]:
-    """Per row a uniform eps grid for the trapezoid rule against the prior N(0, sigma_eps^2): spacing
+             span_sd: float = PR.SITE_TRUNC_SD) -> tuple[np.ndarray, np.ndarray]:
+    """(Not used by the oracle or the generator.) Per row a uniform eps grid for the
+    trapezoid rule against the truncated prior N(0, sigma_eps^2) on +-8 sigma_eps (v2-oracle-0.9.3): spacing
     min(h_max, sd / 1.5), covering center +- n_sd sd within +- span_sd sigma_eps. All rows get the same number of nodes
     (the most any row needs; a row with fewer gets a finer spacing over its range). Returns nodes [R, Q] and log
     weights [R, Q] (log of spacing x prior density)."""
@@ -369,7 +381,8 @@ def eps_grid(center: np.ndarray, sd: np.ndarray, sigma_eps: float, h_max: float,
     Q += 1 - Q % 2                                                            # odd: the nested rule (every other node)
     step = (hi - lo) / (Q - 1)
     nodes = lo[:, None] + step[:, None] * np.arange(Q)[None, :]
-    logw = np.log(step)[:, None] - 0.5 * (nodes / sigma_eps) ** 2 - math.log(sigma_eps * math.sqrt(2.0 * math.pi))
+    logw = (np.log(step)[:, None] - 0.5 * (nodes / sigma_eps) ** 2 - math.log(sigma_eps * math.sqrt(2.0 * math.pi))
+            - PR.SITE_LOG_MASS)
     return nodes, logw
 
 

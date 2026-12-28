@@ -435,7 +435,7 @@ class Refiner:
         fs, us, hu, hy, eps, lp, lq = [], [], [], [], [], [], []
         dcols = np.array(self.data_cols, np.int64)
         for _ in range(N):
-            e = self.sigma_site * rng.standard_normal(self.G)
+            e = self.sigma_site * PR.truncated_standard_normal(rng, self.G)     # the truncated prior (v2-oracle-0.9.3)
             if not comps or rng.random() < wB:
                 f, u = self.sample_B(info, rng)
             else:
@@ -447,10 +447,10 @@ class Refiner:
                 e[dcols] = x[c["n"]:]
             fp = self.fp(f)
             k, loc, lpk, lqk = self.finish(info, f, u, rng)
-            lpe = float(np.sum(norm.logpdf(e, scale=self.sigma_site)))
+            lpe = float(np.sum(PR.site_logpdf(e, self.sigma_site)))      # -inf beyond +-8 sd: a zero weight
             lpf = float(log_prior_fu(self.pr, fp, u))
             # mixture density at (f, u, eps of the data gauges)
-            lpe_d = float(np.sum(norm.logpdf(e[dcols], scale=self.sigma_site))) if dcols.size else 0.0
+            lpe_d = float(np.sum(PR.site_logpdf(e[dcols], self.sigma_site))) if dcols.size else 0.0
             terms = [math.log(wB) + self.log_qB(info, f, u, acc) + lpe_d]
             for c in comps:
                 if c["f"] == f:
