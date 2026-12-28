@@ -1564,11 +1564,16 @@ clock**: the files' times plus `origin_offset_s`, with dates moved by `offset_da
   as continuous. Since world 5 a channel whose real record in the hour before the hidden switch is flat, or whose
   fitted noise is under 3 counts, is left out of the published records and of the likelihood, and looks like an
   outage: 3.6 of about 287 channels per episode in the pilot, at most 10 ("World 5" below). For every channel kept,
-  the unmodelled rounding (1/12 count²) is under 0.93 % of the innovation variance. The measurement that led to the
+  the unmodelled rounding adds 1/12 count² to every sample, which through the AR whitening is (1/12)(1 + Σφ²) of
+  innovation variance: a share (1/12)(1 + Σφ²)/σ², not the "under 0.93 %" this paragraph used to state (that figure
+  was wrong: it is (1/12)/3², and it left out the 1 + Σφ²; corrected 2026-12-28, "Whole counts: the corrected
+  share" below). Measured over the world-6 seasons: median 0.44 %, 90 % quantile 7.6 %, 99 % 14.8 %, max 26 %. The
+  measurement that led to the
   rule, on world 4's 200 episodes (noise sd = the AR model's innovation sd, in counts): W band 16,311
   channel-episodes, 41 below 1 count and 73 below 3 (0.45 %), 1 % quantile 10.6, median 130; P band 16,309, 41 below
-  1 and 203 below 3 (1.24 %), 1 % quantile 2.8, median 48. The unmodelled rounding adds 1/12 count² to the
-  innovation variance: under 0.9 % of it for every channel above 3 counts. Three kinds lie below: records that are
+  1 and 203 below 3 (1.24 %), 1 % quantile 2.8, median 48. The unmodelled rounding adds 1/12 count² to each sample,
+  (1/12)(1 + Σφ²) to the innovation variance (this sentence used to say "under 0.9 % of it for every channel above 3
+  counts", which was wrong: corrected 2026-12-28, below). Three kinds lie below: records that are
   flat before the switch (one distinct value; GE.SUMG in 2 of 40 episodes checked; the fit's sd is the floor,
   1e-30), records that are nearly flat (4–21 distinct values, sd 0.33–0.49 counts; IU.CHTO, IU.KIP, II.XPFO,
   IU.DAV), and real noisy records whose high-order AR leaves innovations of 2–3 counts (US.BMO's P band, IU.TIXI).
@@ -1641,7 +1646,9 @@ model fitted there has an innovation sd under 3 counts.
   quiet channel.
 - A station whose channels are all quiet stays in `stations.json` with no band, as a station with an outage does.
 - Seismic-off output is unchanged.
-- Above 3 counts, the unmodelled rounding (1/12 count²) is under 0.93 % of the innovation variance.
+- The unmodelled rounding's share of the innovation variance is (1/12)(1 + Σφ²)/σ²; this line used to say "under
+  0.93 % above 3 counts", which was wrong (corrected 2026-12-28: median 0.44 %, max 26 %; see "Whole counts: the
+  corrected share").
 
 Tests (`tests/test_v3_seis_world.py`): a flat record, a low sd and a kept channel; the rule reads only the record
 before the switch (changing samples after it changes nothing); the generator leaves quiet channels out and draws the
@@ -1798,7 +1805,9 @@ episode's own `SeismicTerm` (`v3_seis_g6_world.py`: no ComCat, no gauges), stage
   Phase 5: mean 269 s at 56 processes.
 - **The channels in the likelihood** (the oracle's own view, 500 episodes): W 40,642 channel-episodes, P 40,289; the
   smallest noise sd 3.0007 and 3.0001 counts (none under 3); 1 % quantiles 12.5 and 3.6, medians 133 and 50; the
-  rounding's share of the innovation variance at most 0.93 %. Every record is whole counts.
+  rounding's share of the innovation variance at most 0.93 % (wrong: that is (1/12)/σ², without the whitening's
+  1 + Σφ²; the corrected share, measured on world 6, has median 0.44 % and max 26 %: "Whole counts: the corrected
+  share"). Every record is whole counts.
 
 ### The brute-force checks: they ended, but they did not test the pruning (not done)
 
@@ -2914,6 +2923,78 @@ The row log gives the rows A keeps at each stage's end. A set that falls to the 
 
 **What this does not test.** As before, A and B share `StationInt`, so the gauges' eps quadrature is not tested
 here. That is the defect the V2-fix stream fixed in 0.9.2; its dense-integral test covers it.
+
+Nor can these runs see the unmodelled rounding to whole counts ("Whole counts: the corrected share" below): A and B
+share the seismic likelihood, so an error in that likelihood is the same on both sides.
+
+### Whole counts: the corrected share, and the check of its effect (fixed 2026-12-28, before any p)
+
+**The error.** The records are whole counts (int32); the likelihood treats them as continuous AR noise plus signal.
+Rounding adds about 1/12 count² of white noise to every sample. The likelihood whitens each channel with its AR
+filter (1, −φ), so the rounding adds (1/12)(1 + Σφ²) to the innovation variance: a share (1/12)(1 + Σφ²)/σ². This
+document and `config.py` used to say "under 0.93 % above 3 counts". That figure was wrong: it is (1/12)/3², and it
+left out the 1 + Σφ². Found by an audit of the seismic term's fixed limits (2026-12-28).
+
+**The measured share.** From the stored noise model of every modelled channel in the world-6 scratch and pilot
+seasons on m3-2 (Kuril–Kamchatka 500, Japan Trench 20, Peru–Chile 20, Aleutians 20, Cascadia 20 + 2, m2r3p 120: 702
+episodes, 110,539 channels, W 55,501 and P 55,038):
+- Σφ²: median 263, 90 % quantile 1,367, 99 % 3,853, max 140,874. These AR(≤ 32) spectra are very coloured.
+- The share: median 0.44 %, 90 % quantile 7.6 %, 99 % 14.8 %, max 26 %. Of the channels, 41.6 % are above 0.93 %,
+  17.7 % above 5 % and 0.04 % above 20 %.
+- Without the 1 + Σφ² (the old formula), the max would be 0.93 %.
+
+So on many channels the likelihood is not the generator's law: it understates the noise where the AR spectrum is low.
+The world-6 pilot's calibration gates passed, but they do not measure this. The check below does.
+
+**The check (option C; the coordinator's design).** Two comparisons, on the same episodes:
+1. *The deciding comparison.* On the same integer records: the current likelihood against one whose noise includes
+   the rounding. For each channel, the stored AR model's autocovariance with 1/12 added at lag 0, whitened by a long
+   AR refit (Levinson–Durbin) of order K = 99. That is the largest order the P band's zero tail allows: 20 s of
+   zeros at 0.2 s, so 100 samples ≥ K + 1.
+   - Convergence is shown, for every channel of the 20 episodes, by v_K / v_∞ − 1 at K = 32, 64, 99 and 200. Here
+     v_∞ = exp(mean over frequency of log S) is the true one-step error of the augmented spectrum S = σ²/|A|² + 1/12
+     (Kolmogorov–Szegő). Also reported: the largest relative error of the order-K spectrum against S.
+   - If some channel has v_99 / v_∞ − 1 > 1e-3, that is reported with the result, not hidden.
+2. *Supporting.* The current likelihood on the records as written (whole counts) against the same records unrounded.
+   The episode's seismic records are redrawn in memory as the generator draws them. Before the comparison, rounding
+   them is checked to give the written files exactly.
+
+**The episodes** (scratch and pilot seasons only, no final season). The rule is written in `sel.py`; the list below
+was fixed before any p was computed.
+- *Pool:* every episode with the seismic desk in w6/{kk, jt, pc, al, ca, ca1, m2r3p}, in that season order, then by
+  index (702).
+- *Random group:* 10 drawn without replacement by `numpy.random.default_rng(20261228).choice` over the pool.
+- *High group:* the 10 others with the highest score. The score is the mean, over the episode's modelled channels
+  (the channels whose rows carry signal), of the rounding share; ties go by pool order. The pool's score has median
+  2.28 % and max 3.37 %.
+
+| group | episodes (season index: score, the episode's largest channel share) |
+|---|---|
+| random | kk 80 (1.98 %, 13.4 %), kk 85 (2.63 %, 15.7 %), kk 274 (2.37 %, 18.1 %), kk 357 (1.91 %, 11.8 %), kk 425 (1.79 %, 12.4 %), pc 2 (1.99 %, 15.6 %), m2r3p 1014 (2.47 %, 15.3 %), m2r3p 1046 (2.52 %, 15.6 %), m2r3p 1103 (1.81 %, 13.1 %), m2r3p 1116 (2.47 %, 17.1 %) |
+| high | jt 8 (3.36 %, 19.5 %), jt 12 (3.14 %, 23.2 %), kk 234 (3.12 %, 20.9 %), jt 10 (2.97 %, 16.3 %), kk 458 (2.95 %, 18.2 %), kk 8 (2.93 %, 17.2 %), kk 125 (2.92 %, 19.8 %), kk 4 (2.91 %, 20.8 %), kk 308 (2.90 %, 19.9 %), kk 84 (2.89 %, 16.5 %) |
+
+**What is compared.** The oracle is repo9 (v3-integration b5469c44: v2-oracle-0.9.2 + world 6). For each episode and
+likelihood:
+- *The joined p:* the label's `p` table at every minute of its grid. It is run as `label` runs it: the full catalogue,
+  pruning at 50 nats, the default screening.
+- *The seismic-only p:* G6's definition (`v3_seis_sbc.py`), p = Σ_r w_r Φ(ln(Y_r/θ)/0.38) with θ = 0.3 m on H2 and
+  1 m and 3 m on Z. The weights w come from the seismic term alone, staged as `v3_seis_g6_world.py` stages it
+  (every row at minute 2, pruning at 50 nats), at its minutes. The outcomes are the season's `outc.npz`.
+
+**The bar** (the coordinator's, fixed now). For each group separately, over all decision times, zones and thresholds,
+and for both the joined and the seismic-only p:
+- the 99th percentile of |dp| ≤ 0.003, and
+- max |dp| ≤ 0.01.
+
+Also reported, not judged:
+- the signed mean dp;
+- the largest change, between the two likelihoods, in the log-likelihood ratio between the two leading rows (the
+  leading rows under the current likelihood, at each seismic-only minute);
+- every changed best action: the Bayes level, argmin over l of the label's expected cost, per zone and minute.
+
+**Outcome.** A pass means the approximation is small enough to disclose with the corrected numbers above. A fail
+means option A (model the rounding in the likelihood) or B (records not in whole counts), a choice for the
+maintainer. Either way the result is reported before anything is implemented in the package.
 
 ## Open problems
 

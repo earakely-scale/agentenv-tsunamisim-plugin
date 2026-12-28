@@ -24,7 +24,9 @@ last of its samples is released, as in V2). The amplitude integral is closed:
 (b - c/2 at s = 0), and tau is summed over its lattice. Stations are independent given the row, so a row's seismic
 log likelihood at time t is the sum over stations of log sum_tau P(tau) Z(b_t(tau), c_t(tau)), b_t and c_t summing
 every innovation released by t. Nothing here is approximate: no quadrature, no reduction of the data; every released
-sample of every channel enters.
+sample of every channel enters. One thing is not modelled: the records are whole counts, and the rounding's
+(1/12)(1 + sum phi^2) of innovation variance (median 0.44 %, max 26 % on world 6) is left out (docs/v3/
+seismic_likelihood.md, "Whole counts: the corrected share").
 
 The AR rows' V_i(tau) = FR[k_i - tau], FR = (1, -phi) * x the whitened synthetic. Whitening is linear and
 time-invariant, so FR is the synthesis applied to the whitened responses (``synth.rows_from``): one filter per

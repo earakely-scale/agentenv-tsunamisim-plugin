@@ -13,9 +13,12 @@
   switch on; the records are real before it.
 - Quiet channels are left out (option B, ``QUIET_SD_COUNTS``): a channel whose AR model has an innovation sd below
   3 counts, or whose record in the fit window is flat, is in neither the files nor the likelihood. Whole counts add
-  1/12 count^2 to the noise, which the likelihood does not model; above 3 counts that is under 0.93 % of the
-  innovation variance. The rule reads only the record before the switch (``noise.quiet_reason``), and the generator
-  and the oracle apply the same function.
+  1/12 count^2 to every sample, which the likelihood does not model; through the AR whitening that is
+  (1/12)(1 + sum phi^2) of innovation variance, a share (1/12)(1 + sum phi^2) / sigma^2 (corrected 2026-12-28: the
+  earlier "under 0.93 %" was wrong, it left out the 1 + sum phi^2). Measured over the world-6 scratch and pilot
+  seasons on m3-2 (702 episodes, 110,539 modelled channels): median 0.44 %, 90 % quantile 7.6 %, 99 % 14.8 %, max
+  26 % (docs/v3/seismic_likelihood.md, "Whole counts"). The rule reads only the record before the switch
+  (``noise.quiet_reason``), and the generator and the oracle apply the same function.
 - Real full scales (option B, b2; world 6): every broadband channel clips at its digitizer's range in counts. Sample k
   is clipped when the noise-free record |mean + exp(a) A x_k| passes full scale less a margin of full scale / 16
   (``lik.Clip``, ``lik.clip_thresholds``); clipped samples are published at +-full scale and are gaps in the noise.
