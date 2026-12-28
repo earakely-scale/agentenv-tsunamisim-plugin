@@ -14,16 +14,37 @@ Likelihood of a row:
 - Every gauge (the 46 zone gauges included) through the same filter with its eps integrated:
   log int N(eps; 0, sigma_eps^2) L(data | row, eps) d eps, the filter giving log L at fixed eps on nested
   Chebyshev-Lobatto levels (3, 5, 9, ..., 129 nodes) of an interval per row (``eps_interval``, around the previous
-  stage's posterior). log L is interpolated locally (degree 5 through the nearest nodes): near its peak it is smooth,
-  but the filter's pruning of shifts can lower it by many nats far from the peak, which a global polynomial would
-  carry to the peak. The interpolant times the prior is integrated on a uniform fine grid, or, at a minute whose
-  posterior that grid does not resolve, on a zoomed window around it. ``eps_step`` widens, refines or narrows a
-  row's interval until, at every minute of the stage, the interpolation error (this level against the previous,
-  nested one) and the grid's own error are below EPS_TOL nats and the posterior is negligible at the ends. The
-  pre-registered Gauss-Hermite rule (8 nodes, checked against 32) failed its own check: once a gauge has seen its
-  wave the posterior of eps is far narrower than the prior, and GH-8 on the prior was off by up to 22 nats; the
-  global Chebyshev interpolant of v2-oracle-0.4 failed on the first catconv episodes (docs/v2/oracle.md,
-  "Amendment 1: implementation notes").
+  stage's posterior). log L is interpolated locally (degree 5 through the nearest nodes). The interpolant times the
+  prior is integrated on a uniform fine grid, or, at a minute whose posterior that grid does not resolve, on a zoomed
+  window around it. ``eps_step`` widens, refines or narrows a row's interval until, at every minute of the stage, the
+  interpolation error (this level against the previous, nested one) and the grid's own error are below EPS_TOL nats
+  and the posterior is negligible at the ends (within +-EPS_MAX_SPAN prior sd). The pre-registered Gauss-Hermite rule
+  (8 nodes, checked against 32) failed its own check: once a gauge has seen its wave the posterior of eps is far
+  narrower than the prior, and GH-8 on the prior was off by up to 22 nats; the global Chebyshev interpolant of
+  v2-oracle-0.4 failed on the first catconv episodes (docs/v2/oracle.md, "Amendment 1: implementation notes").
+- (v2-oracle-0.9; docs/v2/oracle.md, "The confident wrong row: the cause", "The eps integral made exact") The
+  filter's 50-nat pruning of shifts is shared by all of a row's eps nodes: a shift is dropped for all of them at
+  once, only when it is 50 nats behind at every one, and a row's nodes are always filtered together, from the origin
+  (a new level or interval refilters the whole row). log L(eps) is then a sum of exp-smooth terms over one set of
+  shifts: smooth in eps, and at most the unpruned log L. Up to 0.8.2 each (row, node) pruned its own shifts, which
+  put jumps of up to 1.5e6 nats in log L(eps) when a gauge saw a metre-scale wave in millimetre noise; the
+  interpolant overshot them into a spike above the row's peak, the refinement ended "tail_over", and the spike's
+  integral was kept as exact (the scratch episodes' confident wrong rows). Now a row whose interpolant does not
+  converge ("tail_over", "quad_over", or still changing after 16 rounds) is integrated without any interpolant
+  (``direct_quadrature``: log L filtered at the quadrature points themselves), and an exact interpolated term above
+  its node bound raises.
+- (v2-oracle-0.9.1; docs/v2/oracle.md, "v2-oracle-0.9.1: the interpolant accepted only where it resolves the
+  posterior") The nested error estimate can be far too small where the nodes are far apart for the posterior (the
+  0.9 pilot: 9 nodes on a 24-sd interval, the estimate 0.475 nats, the integral 4.6 nats off). An interpolant is
+  now accepted only where, at every minute of the stage, the node interval holding the posterior mean is at most
+  RES_RATIO of the likelihood's own sd there (``resolved``); otherwise the row is refined, narrowed or integrated
+  directly ("res_over"). This holds in both passes (EPS_TOL_LOOSE and EPS_TOL). An interpolated term above its
+  node bound (after ``peak_bound``) is integrated directly ("bound_over", counted per station and episode); a
+  direct integral above the bound of its own points raises.
+- (v2-oracle-0.9.2; docs/v2/oracle.md, "v2-oracle-0.9.2: no loose tier") The loose tier is dropped: every wanted
+  row is integrated to EPS_TOL (EPS_TOL_LOOSE = EPS_TOL). A row left at the loose tolerance rested on an estimated
+  error, not a proven bound; at EPS_TOL it rests on the same rule as every other term. The two passes stay as they
+  were (the second re-checks the rows within TIER_NATS + TIER_MARGIN of a best, already at EPS_TOL).
 
 Zone outcomes (``ZoneEngine``): for row r and zone z the oracle needs the predictive of the zone's outcome given r
 and the zone gauge's visible data. It is Monte Carlo over the zone residual (eps_z, the shift, the block
@@ -82,16 +103,23 @@ from . import oracle as O
 # v2-oracle-0.8.2 (docs/v2/oracle.md, "The Gaussian law"): a stored model may carry the Gaussian law (no mixture
 # after the origin) and the start state its draw began from ("lags", read at the p samples before the origin in
 # place of the file's values, oracle.gauge_stream). A model without them is read as by 0.8.1.
-VERSION = "v2-oracle-0.8.2"
-VERSION_NO_MIX = "v2-oracle-0.8.2-no-mix"   # run_episode with gauge_mix=False (0.7's model with round 2)
-VERSION_MARKS = "v2-oracle-0.8.2-marks"     # and refresh_any=False (0.6 with round 2; round 2's v2-oracle-rt1)
-VERSION_NO_TE = "v2-oracle-0.8.2-no-te"     # and dart_te=False (0.5 with round 2; round 2's v2-oracle-rt1-no-te)
+# v2-oracle-0.9 (docs/v2/oracle.md, "The eps integral made exact"): 0.8.2's model; a gauge row's eps nodes share one
+# set of shifts (discrepancy.station_loglik's prune_group: all of a row's nodes filtered in one call, a new level
+# or interval from the origin), a row whose interpolant does not converge integrated directly (direct_quadrature),
+# an exact term above its node bound an error, and the widest interval +-30 prior sd. The variants carry the same.
+# v2-oracle-0.9.1 (docs/v2/oracle.md, "v2-oracle-0.9.1"): 0.9 with the resolution rule (RES_RATIO, both passes) and
+# a term above its node bound integrated directly ("bound_over"). The variants carry the same.
+VERSION = "v2-oracle-0.9.2"
+VERSION_NO_MIX = "v2-oracle-0.9.2-no-mix"   # run_episode with gauge_mix=False (0.7's model with round 2)
+VERSION_MARKS = "v2-oracle-0.9.2-marks"     # and refresh_any=False (0.6 with round 2; round 2's v2-oracle-rt1)
+VERSION_NO_TE = "v2-oracle-0.9.2-no-te"     # and dart_te=False (0.5 with round 2; round 2's v2-oracle-rt1-no-te)
 EPS_TOL = 0.005               # nats: the Chebyshev tail allowed in log L(eps) at any minute of a stage
 EPS_LEVELS = (3, 5, 9, 17, 33, 65, 129)
 NEW_LEVEL = 3                 # a row new to a gauge starts with 3 nodes on the prior interval
 REGRID_LEVEL = 9              # a narrowed interval starts with 9 nodes
 EPS_PRIOR_SPAN = 6.0          # the first interval: +-6 prior sd
-EPS_MAX_SPAN = 10.0           # widest interval: +-10 prior sd (a row whose eps would lie beyond is 50 nats down)
+EPS_MAX_SPAN = 30.0           # widest interval: +-30 prior sd: the prior beyond is below e^-450 (v2-oracle-0.9; up to
+                              # 0.8.2 +-10 sd, which cut off rows whose likelihood rises beyond: 152 nats in one case)
 EPS_POST_SPAN = 7.0           # later intervals: +-7 posterior sd around the posterior mean
 EPS_EDGE_NATS = 15.0          # the log integrand at either end of the interval must be this far below its peak
 FINE_G = 129                  # fine grid of the eps integral (uniform, trapezoid: for a posterior sd above 1.2 grid
@@ -108,7 +136,22 @@ ZOOM_CHUNK = 8192             # (row, minute) pairs per zoom call (memory)
 INTEGRATE_CELLS = 4_000_000   # fine-grid cells (rows x points x minutes) per eps_integral call (memory: its arrays
                               # are this size; 2e7 until v2-catconv-2 held about 1 GB at once). Any size gives the
                               # same values row by row, up to the BLAS's rounding (it can depend on a product's shape)
-KF_PRUNE = 50.0               # shift pairs this far below their pseudo-row's best are dropped (discrepancy.py)
+KF_PRUNE = 50.0               # shift pairs this far below their pseudo-row's best are dropped (discrepancy.py); at a
+                              # gauge (v2-oracle-0.9) a shift is dropped for all of a row's eps nodes at once, once it
+                              # is this far behind at every one of them
+DIRECT_G = 129                # a row whose interpolant does not converge (v2-oracle-0.9, direct_quadrature): log L
+DIRECT_WIN = 64               # filtered at DIRECT_G uniform points of its interval, then a dyadic grid of at least
+DIRECT_ROUNDS = 12            # DIRECT_WIN - 1 steps across each minute's window that holds fewer than ZOOM_MIN_U
+DIRECT_MAX_POINTS = 4096      # points (else its intervals halved); every round refilters all of the row's points in
+                              # one call; done when two successive point sets agree to the tolerance at every minute
+                              # (trapezoid rule)
+BOUND_TOL = 0.01              # nats: an interpolated term above its bound (peak_bound: the node values and log L
+                              # filtered at the interpolant's peaks) by more than this plus its tolerance is integrated
+                              # directly (v2-oracle-0.9.1; an error in 0.9), and a direct one above its own bound raises
+RES_RATIO = 0.5               # (v2-oracle-0.9.1) an interpolant is accepted only where its nodes resolve the posterior:
+                              # at every minute, the node interval holding the posterior mean is at most RES_RATIO of
+                              # the likelihood's own sd there, (1 / sd_post^2 - 1 / sigma^2)^(-1/2) (the prior is exact,
+                              # not interpolated: a flat log L needs no nodes); two nodes per sd
 REGRID_FACTOR = 2.0           # a row's interval is narrowed at a stage's start once it is this many times wider than
                               # EPS_POST_SPAN posterior sd (and it uses 17 or more nodes)
 REFRESH_MIN = 15              # conditional zone draws are refreshed at these marks (minutes on the episode grid)
@@ -376,15 +419,55 @@ def eps_integral(F: np.ndarray, c: np.ndarray, L: np.ndarray, sigma: float) -> d
     hi = (mu_c + EPS_POST_SPAN * sd_c).max(axis=1)
     return {"logI": logI, "ierr": ierr_c.max(axis=1), "ierr_c": ierr_c, "edge": np.maximum(edge_lo, edge_hi),
             "edge_lo": edge_lo, "edge_hi": edge_hi, "mu": mu_c[:, -1], "sd": sd_c[:, -1], "qerr": qerr.max(axis=1),
-            "qerr_c": qerr, "lo": lo, "hi": hi, "zoomed": np.full(R, zoomed)}
+            "qerr_c": qerr, "lo": lo, "hi": hi, "zoomed": np.full(R, zoomed), "mu_c": mu_c, "sd_c": sd_c}
 
 
-def eps_posterior_grid(f: np.ndarray, c: float, L: float, sigma: float) -> tuple[np.ndarray, np.ndarray]:
+PER_MINUTE = ("logI", "ierr_c", "qerr_c", "mu_c", "sd_c")      # eps_integral's per-minute entries
+
+
+def node_spacing(n: int, c: float, L: float, e: np.ndarray) -> np.ndarray:
+    """The length of the interval between the two nodes of level n (Chebyshev-Lobatto on [c - L, c + L]) that hold
+    each point of e (clipped to the interval)."""
+    x = np.clip((np.asarray(e, np.float64) - c) / L, -1.0, 1.0)
+    th = np.arccos(x) * (n - 1) / math.pi
+    j = np.clip(np.floor(th), 0, n - 2)
+    return L * (np.cos(math.pi * j / (n - 1)) - np.cos(math.pi * (j + 1) / (n - 1)))
+
+
+def resolution(n: int, c: float, L: float, mu_c: np.ndarray, sd_c: np.ndarray, sigma: float) -> np.ndarray:
+    """(v2-oracle-0.9.1) Per minute, the node interval holding the posterior mean over RES_RATIO times the
+    likelihood's own sd there, (1 / sd^2 - 1 / sigma^2)^(-1/2) from the posterior sd (0 where the posterior is as
+    wide as the prior: log L is flat there, and the prior is not interpolated). Above 1: the nodes do not resolve
+    the posterior, and the nested error estimate is not trusted."""
+    sd = np.maximum(np.asarray(sd_c, np.float64), 1e-300)
+    prec = 1.0 / sd ** 2 - 1.0 / sigma ** 2
+    sd_l = np.where(prec > 1e-9 / sigma ** 2, 1.0 / np.sqrt(np.maximum(prec, 1e-300)), np.inf)
+    return node_spacing(n, c, L, mu_c) / (RES_RATIO * sd_l)
+
+
+def eps_posterior_grid(f: np.ndarray, c: float, L: float, sigma: float, eg: np.ndarray | None = None,
+                       lg: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
     """A grid over the posterior of eps from one pseudo-row's node values f [n] (the local interpolant), and the
     posterior CDF on it (0 at the first point, 1 at the last; the density is integrated by the trapezoid rule between
     grid points, so that inverting the CDF by linear interpolation has no offset of half a grid step): the uniform
     fine grid on [c - L, c + L], or the zoomed window when that grid does not resolve the posterior
-    (``eps_integral``'s rule)."""
+    (``eps_integral``'s rule). With ``eg``, ``lg`` (v2-oracle-0.9: a row integrated by ``direct_quadrature``): log L
+    filtered at the points eg, used as they are (no interpolant)."""
+    if eg is not None:
+        eg = np.asarray(eg, np.float64)
+        g = np.asarray(lg, np.float64) - 0.5 * (eg / sigma) ** 2
+        d = np.exp(g - g.max())
+        cdf = np.concatenate([[0.0], np.cumsum(0.5 * (d[1:] + d[:-1]) * np.diff(eg))])
+        return eg, cdf / cdf[-1]
+    eg, g = _interp_grid(f, c, L, sigma)
+    d = np.exp(g - g.max())
+    cdf = np.concatenate([[0.0], np.cumsum(0.5 * (d[1:] + d[:-1]))])
+    return eg, cdf / cdf[-1]
+
+
+def _interp_grid(f: np.ndarray, c: float, L: float, sigma: float) -> tuple[np.ndarray, np.ndarray]:
+    """The interpolant's log integrand (log L - eps^2 / (2 sigma^2), no normaliser) on the uniform fine grid of
+    [c - L, c + L], or on the zoomed window when that grid does not resolve it (``eps_integral``'s rule)."""
     n = f.size
     eg = c + L * np.linspace(-1.0, 1.0, FINE_G)
     g = local_level(n) @ f - 0.5 * (eg / sigma) ** 2
@@ -396,9 +479,31 @@ def eps_posterior_grid(f: np.ndarray, c: float, L: float, sigma: float) -> tuple
     if rr.size:
         z = _zoom(f[None, :, None], rr, cc, np.array([c]), np.array([L]), sigma, None, lo_w, hi_w, grid=True)
         eg, g = z["grid"], z["g"]
-    d = np.exp(g - g.max())
-    cdf = np.concatenate([[0.0], np.cumsum(0.5 * (d[1:] + d[:-1]))])
-    return eg, cdf / cdf[-1]
+    return eg, g
+
+
+def peak_bound(f: np.ndarray, c: float, L: float, sigma: float, cols: np.ndarray, evaluate) -> np.ndarray:
+    """(v2-oracle-0.9) The node bound [C] of an interpolated eps integral (``StationInt._integrate``), with log L also
+    filtered at the interpolant's peak of each minute in ``cols``: ``evaluate(points [k])`` gives log L [k, C] there.
+    The node values alone bound the integral only when the integrand does not peak between nodes: log L near its peak
+    is close to a quadratic, which the interpolant represents with few nodes however narrow the posterior, so the
+    peak can sit far above every node. The integral (a positive-weight rule on the interval) is at most the
+    interval's width times the interpolant's largest grid value, which is the filtered value at that point up to the
+    interpolation error: so the integral is above this bound only by the interpolation error there. f [n, C]: the
+    node values (Chebyshev-Lobatto order)."""
+    n = f.shape[0]
+    pk = []
+    for q in np.asarray(cols, np.int64):
+        eg, g = _interp_grid(f[:, q], c, L, sigma)
+        pk.append(float(eg[int(np.argmax(g))]))
+    pk = np.unique(np.array(pk))
+    Fx = np.asarray(evaluate(pk), np.float64)
+    lc = -math.log(math.sqrt(2.0 * math.pi) * sigma)
+    en = c + L * cheb_level(n)[0]
+    inside = np.maximum((f + (-0.5 * (en / sigma) ** 2 + lc)[:, None]).max(axis=0),
+                        (Fx + (-0.5 * (pk / sigma) ** 2 + lc)[:, None]).max(axis=0)) + math.log(2.0 * L)
+    lout = float(np.logaddexp(log_ndtr((c - L) / sigma), log_ndtr(-(c + L) / sigma)))
+    return np.logaddexp(inside, lout + np.maximum(np.maximum(f.max(axis=0), Fx.max(axis=0)), 0.0))
 
 
 def eps_interval(state: dict | None, sigma: float) -> tuple[float, float]:
@@ -416,10 +521,12 @@ def eps_step(c: float, L: float, n: int, e: dict, sigma: float, tol=EPS_TOL) -> 
 
     - "widen": the posterior is not negligible (EPS_EDGE_NATS) at an end that is inside +-EPS_MAX_SPAN prior sd; that
       side moves out by twice the half-width (new nodes; the level kept);
-    - "refine": the interpolation error is above ``tol``: the next level (two levels up when it is above 1000 tol);
-      at the last level, "narrow" to the posterior's span over the stage's minutes (mean +- EPS_POST_SPAN sd, at
-      least four fine-grid steps either side) at REGRID_LEVEL when that is narrower than 0.75 of the interval, else
-      "tail_over";
+    - "refine": the interpolation error is above ``tol``, or (v2-oracle-0.9.1) the nodes do not resolve the
+      posterior at some minute (``resolution`` above 1): the next level (two levels up when the error is above 1000
+      tol; for the resolution, as many levels as halve the node interval below RES_RATIO sd); at the last level,
+      "narrow" to the posterior's span over the stage's minutes (mean +- EPS_POST_SPAN sd, at least four fine-grid
+      steps either side) at REGRID_LEVEL when that is narrower than 0.75 of the interval, else "tail_over" (the
+      error) or "res_over" (the resolution only);
     - "quad_over": the grid error (after the zoom) is above ``tol``;
     - "ok"."""
     cap = EPS_MAX_SPAN * sigma
@@ -434,18 +541,122 @@ def eps_step(c: float, L: float, n: int, e: dict, sigma: float, tol=EPS_TOL) -> 
         return "widen", 0.5 * (lo + hi), 0.5 * (hi - lo), n
     tol = np.asarray(tol, np.float64)
     ratio = float(np.max(np.asarray(e.get("ierr_c", e["ierr"])) / tol))
-    if ratio > 1.0:
+    res = float(np.max(resolution(n, c, L, e["mu_c"], e["sd_c"], sigma))) if "mu_c" in e else 0.0
+    if ratio > 1.0 or res > 1.0:
         if n < EPS_LEVELS[-1]:
             jump = 2 if ratio > 1e3 and n < EPS_LEVELS[-2] else 1
-            return "refine", c, L, EPS_LEVELS[EPS_LEVELS.index(n) + jump]
+            if res > 1.0:                       # each level halves the node intervals
+                jump = max(jump, math.ceil(math.log2(res)))
+            return "refine", c, L, EPS_LEVELS[min(EPS_LEVELS.index(n) + jump, len(EPS_LEVELS) - 1)]
         h = 2.0 * L / (FINE_G - 1)
         L_new = max(0.5 * (e["hi"] - e["lo"]), 4.0 * h, 1e-4)
         if L_new < 0.75 * L:
             return "narrow", 0.5 * (e["lo"] + e["hi"]), L_new, REGRID_LEVEL
-        return "tail_over", c, L, n
+        return ("tail_over" if ratio > 1.0 else "res_over"), c, L, n
     if np.any(np.asarray(e.get("qerr_c", e["qerr"])) > tol):
         return "quad_over", c, L, n
     return "ok", c, L, n
+
+
+def _trap_log(x: np.ndarray, g: np.ndarray) -> np.ndarray:
+    """log of the trapezoid rule for exp(g) on the ascending points x [m]; g [m, C] -> [C]."""
+    mx = g.max(axis=0)
+    w = np.exp(g - mx[None])
+    s = (0.5 * (w[1:] + w[:-1]) * np.diff(x)[:, None]).sum(axis=0)
+    return mx + np.log(np.maximum(s, 1e-300))
+
+
+def _dyadic_points(a: float, b: float, n: int) -> np.ndarray:
+    """Points of the dyadic grid of step 2^floor(log2((b - a) / (n - 1))) in [a, b] (at least n - 1 intervals): windows
+    that overlap give the same points, so a union of them does not grow with their number."""
+    h = 2.0 ** math.floor(math.log2(max(b - a, 1e-300) / (n - 1)))
+    return np.arange(math.ceil(a / h), math.floor(b / h) + 1) * h
+
+
+def direct_quadrature(evaluate, c: float, L: float, sigma: float, tol=EPS_TOL) -> dict:
+    """(v2-oracle-0.9) log int N(eps; 0, sigma^2) L(eps) d eps at every minute of a stage for one row whose
+    interpolant did not converge, without any interpolant: ``evaluate(points [m])`` gives log L [m, C] filtered at
+    the points themselves, all in one call (one set of shifts). Points: DIRECT_G uniform on [c - L, c + L] (within
+    +-EPS_MAX_SPAN prior sd); an end inside that cap where some minute's integrand is within EPS_EDGE_NATS of its
+    peak moves out by the larger of the interval's width and EPS_PRIOR_SPAN prior sd (DIRECT_G more points). Then,
+    each round, for every minute not yet within ``tol`` (nats, scalar or per minute), its window (the points within
+    ZOOM_DROP nats of its peak and one either side) gets the points of a dyadic grid with at least DIRECT_WIN - 1
+    steps across it if it holds fewer than ZOOM_MIN_U points, else the midpoints of its intervals. The value is the
+    trapezoid rule on all points; its error, the change from the previous round's points (refiltered with the
+    rest). Raises if DIRECT_ROUNDS rounds or DIRECT_MAX_POINTS points are not enough. Returns logI [C], the error
+    [C], the posterior mean and sd at the last minute, the posterior's span over the minutes (lo, hi), the points
+    and log L there [m, C], the rounds, the widenings and the points filtered in all (evals)."""
+    cap = EPS_MAX_SPAN * sigma
+    lo, hi = max(c - L, -cap), min(c + L, cap)
+    tol = np.asarray(tol, np.float64)
+    lc = -math.log(math.sqrt(2.0 * math.pi) * sigma)
+    pts = np.linspace(lo, hi, DIRECT_G)
+    prev = None
+    rnd = widened = evals = 0
+    while True:
+        F = np.asarray(evaluate(pts), np.float64)
+        evals += pts.size
+        g = F + (-0.5 * (pts / sigma) ** 2 + lc)[:, None]
+        mx = g.max(axis=0)
+        lo_hot = bool((g[0] > mx - EPS_EDGE_NATS).any()) and pts[0] > -cap + 1e-12
+        hi_hot = bool((g[-1] > mx - EPS_EDGE_NATS).any()) and pts[-1] < cap - 1e-12
+        if lo_hot or hi_hot:
+            w = max(pts[-1] - pts[0], EPS_PRIOR_SPAN * sigma)
+            add = [pts]
+            if lo_hot:
+                add.append(np.linspace(max(pts[0] - w, -cap), pts[0], DIRECT_G))
+            if hi_hot:
+                add.append(np.linspace(pts[-1], min(pts[-1] + w, cap), DIRECT_G))
+            pts, prev = np.unique(np.concatenate(add)), None
+            widened += 1
+            continue
+        logI = _trap_log(pts, g)
+        if prev is not None:
+            keep = np.isin(pts, prev)
+            err = np.abs(logI - _trap_log(pts[keep], g[keep]))
+        else:
+            err = np.full(logI.shape, np.inf)
+        bad = np.flatnonzero(err > tol)
+        if bad.size == 0:
+            break
+        rnd += 1
+        if rnd > DIRECT_ROUNDS:
+            raise RuntimeError(f"direct eps quadrature: not within {float(np.max(tol))} nats after {DIRECT_ROUNDS} "
+                               f"rounds (largest error {float(err.max()):.3g})")
+        m = pts.size
+        within = g >= mx[None] - ZOOM_DROP
+        il = np.maximum(within.argmax(axis=0) - 1, 0)
+        ih = np.minimum(m - 1 - within[::-1].argmax(axis=0) + 1, m - 1)
+        new = [pts]
+        for a, b in sorted(set(zip(il[bad].tolist(), ih[bad].tolist(), strict=True))):
+            if b - a + 1 < ZOOM_MIN_U:
+                new.append(_dyadic_points(float(pts[a]), float(pts[b]), DIRECT_WIN))
+            else:
+                new.append(0.5 * (pts[a:b] + pts[a + 1:b + 1]))
+        prev = pts
+        pts = np.unique(np.concatenate(new))
+        if pts.size > DIRECT_MAX_POINTS:
+            raise RuntimeError(f"direct eps quadrature: more than {DIRECT_MAX_POINTS} points (round {rnd})")
+    dx = np.diff(pts)
+    wt = 0.5 * (np.r_[dx, 0.0] + np.r_[0.0, dx])
+    wq = np.exp(g - mx[None]) * wt[:, None]
+    wq /= wq.sum(axis=0, keepdims=True)
+    mu = (wq * pts[:, None]).sum(axis=0)
+    sd = np.sqrt(np.maximum((wq * (pts[:, None] - mu[None]) ** 2).sum(axis=0), 0.0))
+    return {"logI": logI, "err": err, "mu": float(mu[-1]), "sd": float(sd[-1]),
+            "lo": float((mu - EPS_POST_SPAN * sd).min()), "hi": float((mu + EPS_POST_SPAN * sd).max()),
+            "pts": pts, "F": F, "rounds": rnd, "widened": widened, "evals": evals}
+
+
+def direct_bound(d: dict, sigma: float) -> np.ndarray:
+    """(v2-oracle-0.9.1) The bound [C] of a ``direct_quadrature`` result from its own points: their span times the
+    largest filtered integrand, plus the prior mass outside the span times the larger of 1 and the largest filtered
+    L. The trapezoid rule on those points is never above it (positive weights summing to the span)."""
+    pts, F = d["pts"], np.asarray(d["F"], np.float64)
+    lc = -math.log(math.sqrt(2.0 * math.pi) * sigma)
+    inside = (F + (-0.5 * (pts / sigma) ** 2 + lc)[:, None]).max(axis=0) + math.log(max(pts[-1] - pts[0], 1e-300))
+    lout = float(np.logaddexp(log_ndtr(pts[0] / sigma), log_ndtr(-pts[-1] / sigma)))
+    return np.logaddexp(inside, lout + np.maximum(F.max(axis=0), 0.0))
 
 
 # ============================================================================ the gauges' integrated terms
@@ -476,14 +687,16 @@ class StationInt:
     (``sigma_eps`` given), its site term eps integrated per row (module docstring). Rows are catalogue positions.
 
     The filter runs on pseudo-rows (row, eps node); a row's nodes are Chebyshev-Lobatto nodes of its level on its
-    interval [c - L, c + L]; refining a level adds the nested nodes (filtered from the origin, then merged into the
-    station's state).
+    interval [c - L, c + L]. At a gauge all of a row's nodes share one set of shifts (v2-oracle-0.9), so a new level
+    or interval refilters all of the row's nodes from the origin, in one call, and they are merged into the station's
+    state together.
 
     A stage has two phases. ``coarse`` filters every row the station's data can see at its current nodes (5 on the
-    prior interval for a new row) and returns the interpolant's integral and an upper bound (the largest node value,
-    or the prior mass outside the interval) per row. ``refine`` then takes the rows the episode needs exactly (see
-    ``run_episode``'s screening) to EPS_TOL, and ``result`` gives every row's term: exact for the refined rows, the
-    smaller of the coarse value and the bound for the others."""
+    prior interval for a new row) and returns the interpolant's integral and a bound (the largest node value, or the
+    prior mass outside the interval; an upper bound only where log L between and beyond the nodes is below its
+    largest node value) per row. ``refine`` then takes the rows the episode needs exactly (see ``run_episode``'s
+    screening) to EPS_TOL (``direct_quadrature`` for a row whose interpolant does not converge), and ``result`` gives
+    every row's term: exact for the refined rows, the smaller of the coarse value and the bound for the others."""
 
     def __init__(self, cat: O.Catalogue, store, sts: list[O.Stream], origin: float, p: Dz.ClassParams,
                  sigma_eps: float | None, S=None):
@@ -594,7 +807,8 @@ class StationInt:
             mix = (sq["mix_lam"], sq["mix_logw"][:n_use]) if "mix_lam" in sq else None
             inc = Dz.station_loglik(X, T, self.p, sq["lags_k"][:n_use], sq["coef"][:n_use], sq["u"][:n_use],
                                     sq["sigma"][:n_use], self.taus, lpt, prune_nats=KF_PRUNE, snap_at=snaps,
-                                    resume=rs, save=sv, te=self.te, mix=mix)
+                                    resume=rs, save=sv, te=self.te, mix=mix,
+                                    prune_group=inv if self.sigma is not None else None)
             self.calls += 1
             if not sv.get("started"):
                 continue
@@ -724,9 +938,9 @@ class StationInt:
                 inside = (Fg + lpn[:, :, None]).max(axis=1) + np.log(2.0 * LL)[:, None]
                 bound = np.logaddexp(inside, lout[:, None] + np.maximum(nmax, 0.0))
                 for k, r in enumerate(g):
-                    out[r] = {k2: (float(ei[k2][k]) if k2 not in ("logI", "ierr_c", "qerr_c") else ei[k2][k])
+                    out[r] = {k2: (ei[k2][k] if k2 in PER_MINUTE else float(ei[k2][k]))
                               for k2 in ("logI", "ierr", "ierr_c", "edge", "edge_lo", "edge_hi", "mu", "sd", "qerr",
-                                         "qerr_c", "lo", "hi", "zoomed")}
+                                         "qerr_c", "lo", "hi", "zoomed", "mu_c", "sd_c")}
                     out[r]["bound"] = bound[k]
         return out
 
@@ -835,6 +1049,8 @@ class StationInt:
                 del self.rows[r]
         live = np.array([int(r) for r in act if int(r) not in quiet], np.int64)
         cx["live"] = live
+        if self.sigma is not None:      # each row's interval at the start of the stage (for direct_quadrature)
+            cx["iv0"] = {int(r): (self.rows[int(r)]["c"], self.rows[int(r)]["L"]) for r in live}
         info["state_kept"] = self.state is not None
         pos = {int(r): i for i, r in enumerate(self.ps["row"])} if self.sigma is None else None
         if self.sigma is None:
@@ -865,6 +1081,10 @@ class StationInt:
         info = cx["info"]
         info["refined_rows"] += sum(1 for r in todo if r not in cx["exact"])
         tol_of = tol.get if isinstance(tol, dict) else (lambda _r: tol)
+        over = cx.setdefault("over", {})
+        direct = cx.setdefault("direct", {})
+        for r in todo:
+            over.pop(r, None)
         cur = todo
         for _round in range(16):
             nodes = self._nodes_all(cur)
@@ -875,12 +1095,48 @@ class StationInt:
             if gone:
                 raise RuntimeError(f"{self.key}: refined nodes of rows {gone[:5]} saw no signal")
             cur = sorted({r for r, _ in more})
+        else:
+            for r in cur:                       # still changing after the last round: not converged either
+                over.setdefault(r, "rounds_over")
         nodes = self._nodes_all(todo)
         ig = self._integrate(todo, nodes)
         lev = cx.setdefault("level_of", {})
         for r in todo:
-            cx["exact"][r] = ig[r]["logI"]
-            self.rows[r].update(mu=ig[r]["mu"], sd=ig[r]["sd"])
+            if r not in over:
+                v, b = ig[r]["logI"], ig[r]["bound"]
+                slack = BOUND_TOL + np.broadcast_to(np.asarray(tol_of(r), np.float64), v.shape) + 1e-12 * np.abs(b)
+                bad = np.flatnonzero(v > b + slack)
+                if bad.size:
+                    # the integrand peaks between nodes: log L filtered at the interpolant's peaks too (peak_bound)
+                    b = peak_bound(nodes[r], self.rows[r]["c"], self.rows[r]["L"], self.sigma, bad,
+                                   lambda e, r=r: self._points(r, e))
+                    info["bound_refiltered"] = info.get("bound_refiltered", 0) + 1
+                    if np.any(v[bad] > b[bad] + slack[bad]):
+                        # (v2-oracle-0.9.1) above a bound of filtered values: the interpolant is wrong there
+                        over[r] = "bound_over"
+                        info["bound_over_events"] = info.get("bound_over_events", 0) + 1
+                        q = int(bad[np.argmax(v[bad] - b[bad])])
+                        info["bound_over_max"] = max(info.get("bound_over_max", 0.0), float(v[q] - b[q]))
+            if r in over:
+                # (v2-oracle-0.9) no interpolant kept that did not converge: log L filtered at the points themselves
+                d = self._direct(r, tol_of(r))
+                bd = direct_bound(d, self.sigma)
+                tq = np.broadcast_to(np.asarray(tol_of(r), np.float64), d["logI"].shape)
+                if np.any(d["logI"] > bd + BOUND_TOL + tq + 1e-12 * np.abs(bd)):
+                    q = int(np.argmax(d["logI"] - bd))
+                    raise RuntimeError(f"{self.key}: a direct eps integral is above the bound of its own points by "
+                                       f"{float(d['logI'][q] - bd[q]):.3g} nats (column {q} of the stage; "
+                                       f"{over[r]})")
+                direct[r] = d
+                cx["exact"][r] = d["logI"]
+                self.rows[r].update(mu=d["mu"], sd=d["sd"])
+                info["direct"] = info.get("direct", 0) + 1
+                info["direct_points"] = max(info.get("direct_points", 0), int(d["pts"].size))
+                info["direct_evals"] = info.get("direct_evals", 0) + int(d["evals"])
+            else:
+                direct.pop(r, None)
+                cx["exact"][r] = ig[r]["logI"]
+                self.rows[r].update(mu=ig[r]["mu"], sd=ig[r]["sd"])
             lev[r] = int(self.rows[r]["n"])
         c0 = cx["c0"]
         for col, i in cx["snap_idx"].items():
@@ -894,6 +1150,8 @@ class StationInt:
                 st = self.rows[r]
                 dcol[r] = {"c": st["c"], "L": st["L"], "f": nodes[r][:, col - c0].copy(), "taus": self.taus[ok],
                            "tau_tot": arr[ok]}
+                if r in direct:
+                    dcol[r].update(eg=direct[r]["pts"], lg=direct[r]["F"][:, col - c0].copy())
 
     def snap_at(self, r: int, col: int) -> dict | None:
         """(v2-oracle-0.7) Row r's snapshot at column ``col`` of the stage just done, as ``refine`` makes one at a mark
@@ -910,7 +1168,11 @@ class StationInt:
         if nd is None:
             nd = cache[int(r)] = self._nodes_all([int(r)])[int(r)]
         st = self.rows[int(r)]
-        return {"c": st["c"], "L": st["L"], "f": nd[:, col - c0].copy()}
+        out = {"c": st["c"], "L": st["L"], "f": nd[:, col - c0].copy()}
+        d = cx.get("direct", {}).get(int(r))
+        if d is not None:
+            out.update(eg=d["pts"], lg=d["F"][:, col - c0].copy())
+        return out
 
     def terms(self) -> np.ndarray:
         """The stage's terms so far [len(rows), Cn] (columns c0.., earlier 0): exact for the refined rows (all rows
@@ -940,6 +1202,9 @@ class StationInt:
         over = list(cx.get("over", {}).values())
         info["tail_over"] = over.count("tail_over")
         info["quad_over"] = over.count("quad_over")
+        info["rounds_over"] = over.count("rounds_over")
+        info["res_over"] = over.count("res_over")
+        info["bound_over"] = over.count("bound_over")
         info["snaps"] = cx["snaps"]
         info["screened"] = int(live.size - len(cx["exact"]))
         info["levels"] = {}
@@ -954,31 +1219,57 @@ class StationInt:
             self.last_best = tmp.get(0, {})
         return out, info
 
+    def _points(self, r: int, eps: np.ndarray) -> np.ndarray:
+        """log L [k, C] of row r at the points eps over this stage's minutes, filtered from the origin in one call
+        with the row's current nodes (one set of shifts; the nodes' values are not kept)."""
+        cx = self.ctx
+        st = self.rows[r]
+        en = st["c"] + st["L"] * cheb_level(int(st["n"]))[0]
+        e = np.r_[en, np.asarray(eps, np.float64)]
+        F = self._filter(np.full(e.size, r, np.int64), e, cx["n_use"], cx["last_idx"], [], {})[0]
+        return F[en.size:]
+
+    def _direct(self, r: int, tol) -> dict:
+        """``direct_quadrature`` for row r over this stage's minutes: its points filtered from the origin, all in one
+        call (no state kept; the row's nodes stay as they are for the next stage). It starts on the union of the
+        row's interval at the start of the stage and its last one: an interpolant that did not converge may have
+        narrowed the interval onto a feature of its own (v2-oracle-0.8.2's spikes)."""
+        cx = self.ctx
+        st = self.rows[r]
+        c0, L0 = cx.get("iv0", {}).get(r, (st["c"], st["L"]))
+        lo, hi = min(c0 - L0, st["c"] - st["L"]), max(c0 + L0, st["c"] + st["L"])
+
+        def evaluate(eps):      # (the points' shift totals at the marks join the row's, for the zone draws)
+            F, _tot, _sv, _started = self._filter(np.full(eps.size, r, np.int64), np.asarray(eps, np.float64),
+                                                  cx["n_use"], cx["last_idx"], cx["snap_list"], cx["best"])
+            return F
+
+        return direct_quadrature(evaluate, 0.5 * (lo + hi), 0.5 * (hi - lo), self.sigma, tol)
+
     def _check(self, rs: list[int], nodes: dict, info, tol_of) -> list[tuple[int, int | None]]:
-        """Rows among ``rs`` that need more nodes: [(row, level whose nodes they keep, or None to start over)]."""
-        more, restart = [], []
+        """Rows among ``rs`` that need more nodes: [(row, None)]. Their nodes start over: a new level, as a new
+        interval, is filtered from the origin for all of the row's nodes in one call (v2-oracle-0.9: one set of
+        shifts for all of them; up to 0.8.2 a refined level added only its new nodes, filtered in another call).
+        A row that cannot go on ("tail_over", "quad_over", "res_over") is noted for ``direct_quadrature``."""
+        more = []
         grp = [r for r in rs if r in nodes]
         if not grp:
             return more
         ig = self._integrate(grp, nodes)
+        over = self.ctx.setdefault("over", {})
         for r in grp:
             st = self.rows[r]
             n = nodes[r].shape[0]
             act, c, L, n2 = eps_step(st["c"], st["L"], n, ig[r], self.sigma, tol_of(r))
-            if act in ("tail_over", "quad_over"):
-                self.ctx.setdefault("over", {})[r] = act
-            elif act == "refine":
-                st["n"] = n2
-                info["refined"] += 1
-                more.append((r, n))
-            elif act in ("widen", "narrow"):
-                info["widened" if act == "widen" else "narrowed"] = \
-                    info.get("widened" if act == "widen" else "narrowed", 0) + 1
+            if act in ("tail_over", "quad_over", "res_over"):
+                over[r] = act
+            elif act != "ok":
+                k = {"refine": "refined", "widen": "widened", "narrow": "narrowed"}[act]
+                info[k] = info.get(k, 0) + 1
                 st.update(c=c, L=L, n=n2)
-                restart.append(r)
                 more.append((r, None))
-        if restart:                 # their nodes start over: one subset for all of them (the same as one per row)
-            self._subset(np.flatnonzero(~np.isin(self.ps["row"], restart)))
+        if more:                    # one subset for all of them (the same as one per row)
+            self._subset(np.flatnonzero(~np.isin(self.ps["row"], [r for r, _ in more])))
         return more
 
 
@@ -1546,7 +1837,7 @@ class ZoneEngine:
         rng = np.random.Generator(np.random.PCG64(np.random.SeedSequence([self.seed, int(self.cat.index[r]), z,
                                                                           int(col)])))
         K_st = max(1, min(8, M // 8))
-        eg, cdf = eps_posterior_grid(snap["f"], snap["c"], snap["L"], self.sigma)
+        eg, cdf = eps_posterior_grid(snap["f"], snap["c"], snap["L"], self.sigma, snap.get("eg"), snap.get("lg"))
         uu = (np.arange(K_st) + rng.random(K_st)) / K_st
         eps_k = np.interp(uu, cdf, eg)
         T = int(Dz.arrival_index(x))
@@ -1965,9 +2256,9 @@ SEIS_STAGES_MIN = (2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30, 45, 60, 90, 120, 240, 4
 SCREEN_MIN_ROWS = 2000        # the screening of a stage's rows (run_episode) applies above this many rows
 SCREEN_MARGIN = 30.0          # nats beyond prune_nats
 TOP_EXACT = 32                # rows per oracle made exact first (the best of them sets the screening's reference)
-TIER_NATS = 25.0              # at a minute where a row's value (to EPS_TOL_LOOSE) is TIER_NATS + TIER_MARGIN below
-TIER_MARGIN = 10.0            # every oracle's best, its terms need only EPS_TOL_LOOSE: with N <= 160k such rows'
-EPS_TOL_LOOSE = 0.5           # weights sum to below 160k e^-25 = 2e-6 of the best row's there
+TIER_NATS = 25.0              # (to 0.9.1) at a minute where a row's value (to EPS_TOL_LOOSE) was TIER_NATS +
+TIER_MARGIN = 10.0            # TIER_MARGIN below every oracle's best, its terms needed only EPS_TOL_LOOSE (0.5 nats)
+EPS_TOL_LOOSE = EPS_TOL       # (v2-oracle-0.9.2) no loose tier: every wanted row to EPS_TOL in the first pass
 
 
 def _dbg(msg: str) -> None:
@@ -2156,6 +2447,8 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
         del B
         # the tolerance per row and minute, in two passes: every wanted row to EPS_TOL_LOOSE; then, from those
         # values, the minutes at which a row is within TIER_NATS + TIER_MARGIN of an oracle's best get EPS_TOL
+        # (v2-oracle-0.9.2: EPS_TOL_LOOSE = EPS_TOL, so the first pass already takes every wanted row to EPS_TOL and
+        # the second re-checks; it also takes a screened row that came within reach to EPS_TOL, as before)
         # (with N <= 160k the other rows' weights sum to below 160k e^-25 = 2e-6 of the best row's there)
         for key, si in stations.items():
             if key in skip:
@@ -2228,7 +2521,11 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
                "stations": [{k: v for k, v in q.items() if k in ("station", "n_active", "pseudo_rows",
                                                                   "new_pseudo_rows", "refined_rows", "refined",
                                                                   "widened", "narrowed", "tail_over", "quad_over",
-                                                                  "levels", "screened", "state_kept", "s")}
+                                                                  "rounds_over", "direct", "direct_points",
+                                                                  "direct_evals", "bound_refiltered", "levels",
+                                                                  "screened", "res_over", "bound_over",
+                                                                  "bound_over_events", "bound_over_max",
+                                                                  "state_kept", "s")}
                             for q in sinfo if q.get("n_active")]}
         if seis is not None:
             rec["seismic"] = None if t_sz is None else {"s": round(t_sz, 3), **{
@@ -2241,6 +2538,11 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
         del L
     tail_over = sum(q.get("tail_over", 0) for r in stage_log for q in r["stations"])
     quad_over = sum(q.get("quad_over", 0) for r in stage_log for q in r["stations"])
+    rounds_over = sum(q.get("rounds_over", 0) for r in stage_log for q in r["stations"])
+    n_direct = sum(q.get("direct", 0) for r in stage_log for q in r["stations"])
+    res_over = sum(q.get("res_over", 0) for r in stage_log for q in r["stations"])
+    bound_over = sum(q.get("bound_over_events", 0) for r in stage_log for q in r["stations"])
+    bound_over_max = max([q.get("bound_over_max", 0.0) for r in stage_log for q in r["stations"]] or [0.0])
     out = {}
     for n in sizes:
         tb = {k: acc[n][k].astype(np.float32) for k in (*O.TABLE_KEYS, "p_se")}
@@ -2256,8 +2558,11 @@ def run_episode(cat: O.Catalogue, store, ed, rows: list[dict], ms_params: dict, 
                 "gauge_fits": fit_dev,
                 "tables": "integrated zone residual",
                 "prune_nats": prune_nats, "seed": int(seed), "stages": stage_log,
-                "eps_quadrature": {"tol_nats": EPS_TOL, "levels": list(EPS_LEVELS), "local_k": LOCAL_K,
-                                   "tail_over": tail_over, "quad_over": quad_over},
+                "eps_quadrature": {"tol_nats": EPS_TOL, "tol_loose_nats": EPS_TOL_LOOSE, "levels": list(EPS_LEVELS), "local_k": LOCAL_K,
+                                   "tail_over": tail_over, "quad_over": quad_over, "rounds_over": rounds_over,
+                                   "direct": n_direct, "max_span_sd": EPS_MAX_SPAN, "shared_shifts": True,
+                                   "res_ratio": RES_RATIO, "res_over": res_over, "bound_over": bound_over,
+                                   "bound_over_max_nats": bound_over_max},
                 "zone_engine": {k: (v if k != "ess_min" else (float(np.min(v)) if v else None))
                                 for k, v in eng.stats.items()},
                 "seconds": round(time.perf_counter() - t_wall, 2)}

@@ -791,7 +791,8 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
                    sigma, taus: np.ndarray | None = None, logp_tau: np.ndarray | None = None,
                    prune_nats: float = PRUNE_NATS, pairs_out: dict | None = None,
                    record: list | None = None, snap_at: dict | None = None, resume: dict | None = None,
-                   save: dict | None = None, te: dict | None = None, mix: tuple | None = None) -> np.ndarray:
+                   save: dict | None = None, te: dict | None = None, mix: tuple | None = None,
+                   prune_group: np.ndarray | None = None) -> np.ndarray:
     """Per-innovation log-likelihood increments [R, n] of one station, the discrepancy and the shift integrated out,
     relative to the scenario-free term -u^2 / (2 sigma^2) (so a zero signal gives 0, as the oracle's plain terms).
 
@@ -806,7 +807,10 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
     for a scenario only from the first innovation that can see its signal, so a row's checkpoints do not depend on
     the other rows of the call (v2-oracle-0.8.1; up to 0.8 they were counted from the first innovation any row of the
     call could see, and a row whose signal came later could be pruned on its prior alone); ``prune_nats`` = inf
-    keeps all).
+    keeps all). ``prune_group`` [R] (v2-oracle-0.9): scenarios of one group share one set of shifts. A shift is
+    dropped for every scenario of its group at once, and only when it is ``prune_nats`` behind in every one of them
+    (the integrated oracle's eps nodes of one catalogue row: their log L(eps) then sums over the same shifts at every
+    eps, a smooth function of eps, where a shift dropped at some nodes and kept at others made it jump).
 
     ``pairs_out`` (a dict, filled in): the (row, shift) pairs and each pair's total log P(tau) + log-likelihood, for
     sampling the shift. ``record`` (a list, appended to): the filtered window (block J, pair rows, mean, covariance)
@@ -1103,6 +1107,9 @@ def station_loglik(X: np.ndarray, T: np.ndarray, p: ClassParams, lags_k: np.ndar
                 slots = [g_ for g_ in slots if g_ not in gone]
         if np.isfinite(prune_nats) and i % PRUNE_EVERY == PRUNE_EVERY - 1:
             keep = (tot >= np.repeat(mx, np.diff(np.r_[starts, M])) - prune_nats) | (row_first[rr] > i)
+            if prune_group is not None and not keep.all():
+                _, gk = np.unique(np.asarray(prune_group, np.int64)[rr] * lp_full.shape[1] + ss, return_inverse=True)
+                keep = np.bincount(gk, weights=keep.astype(np.float64))[gk] > 0.0
             if not keep.all():
                 rr, ss, lp, Lp, m, P = rr[keep], ss[keep], lp[keep], Lp[keep], m[keep], P[keep]
                 M = rr.size

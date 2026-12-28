@@ -133,19 +133,36 @@ def test_eps_integral_ignores_pruning_far_from_the_peak():
     assert abs(phi.max() + math.log(np.trapezoid(np.exp(phi - phi.max()), gx)) - ref) > 1.0
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "v2-oracle-0.8.2 bug (docs/v2/oracle.md, 'The confident wrong row: the cause'): the filter's shift pruning "
-    "(KF_PRUNE) puts a jump in log L(eps); the degree-5 local interpolant (local_weights) overshoots it by a share "
-    "of the jump, refinement never converges ('tail_over' at 129 nodes, eps_step), and StationInt.refine stores "
-    "that integral as the row's exact term"))
+def _run_row(logL, c, L, n, tol=INT.EPS_TOL, rounds=16):
+    """One row through StationInt's rules (v2-oracle-0.9): widen, refine, narrow for at most ``rounds`` rounds;
+    a row that ends anywhere but "ok" is integrated by ``direct_quadrature`` on log L itself, from the union of its
+    first and last intervals."""
+    act = None
+    lo0, hi0 = c - L, c + L
+    for _ in range(rounds):
+        x = INT.cheb_level(n)[0]
+        ei = INT.eps_integral(logL(c + L * x)[None, :, None], np.array([c]), np.array([L]), SIG_EPS)
+        act, c2, L2, n2 = INT.eps_step(c, L, n, {k: v[0] for k, v in ei.items()}, SIG_EPS, tol)
+        if act not in ("refine", "widen", "narrow"):
+            break
+        c, L, n = c2, L2, n2
+    if act == "ok":
+        return act, float(ei["logI"][0, -1])
+    lo, hi = min(lo0, c - L), max(hi0, c + L)
+    d = INT.direct_quadrature(lambda e: logL(e)[:, None], 0.5 * (lo + hi), 0.5 * (hi - lo), SIG_EPS, tol)
+    return act, float(d["logI"][-1])
+
+
 @pytest.mark.parametrize("mu0, s0, jump, at", [(0.5, 0.05, 1e5, -0.5), (1.0, 0.01, 1e6, 0.2)])
 def test_eps_integral_never_above_the_unpruned_integral(mu0, s0, jump, at):
     """Pruning only drops shifts, so the pruned log L(eps) is at most the unpruned one at every eps, and so is its
     integral. A likelihood peaked at eps mu0 (amplitude sd s0), lowered by ``jump`` nats below eps ``at`` (a step,
-    as the filter's pruning makes it: 20 and 80 posterior sd from the peak): StationInt's rules (widen, refine,
-    narrow; at most 16 rounds, after which ``refine`` keeps the value whatever the last action) must not give more
-    than the unpruned integral over the widest interval. Today they give 8.8e3 and 9.2e4 nats more, the posterior
-    a spike at the jump (the scratch episodes' confident wrong rows: 455 to 9.4e4 nats)."""
+    as the filter's per-node pruning made it up to v2-oracle-0.8.2: 20 and 80 posterior sd from the peak). The
+    degree-5 interpolant overshoots the step and never converges ("tail_over"); 0.8.2 kept that integral, 8.8e3 and
+    9.2e4 nats above the unpruned one, its posterior a spike at the step (the scratch episodes' confident wrong
+    rows: 455 to 9.4e4 nats; docs/v2/oracle.md, "The confident wrong row: the cause"). Under 0.9's rules the row
+    is integrated directly: never above the unpruned integral over the widest interval, and equal to a dense
+    integral of the stepped function itself."""
 
     def clean(e):
         e = np.asarray(e, np.float64)
@@ -155,13 +172,249 @@ def test_eps_integral_never_above_the_unpruned_integral(mu0, s0, jump, at):
         e = np.asarray(e, np.float64)
         return clean(e) - jump * (e < at)
 
+    def dense(f, lo, hi):
+        eg = np.linspace(lo, hi, 400001)
+        lg = f(eg) - 0.5 * (eg / SIG_EPS) ** 2 - math.log(math.sqrt(2 * math.pi) * SIG_EPS)
+        mx = lg.max()
+        return mx + math.log(np.trapezoid(np.exp(lg - mx), eg))
+
     cap = INT.EPS_MAX_SPAN * SIG_EPS
-    eg = np.linspace(-cap, cap, 400001)
-    lg = clean(eg) - 0.5 * (eg / SIG_EPS) ** 2 - math.log(math.sqrt(2 * math.pi) * SIG_EPS)
-    mx = lg.max()
-    ref = mx + math.log(np.trapezoid(np.exp(lg - mx), eg))
-    _act, ei = _run_steps(pruned, 0.0, INT.EPS_PRIOR_SPAN * SIG_EPS, 3, rounds=16)
-    assert float(ei["logI"][0, -1]) <= ref + INT.EPS_TOL
+    act, v = _run_row(pruned, 0.0, INT.EPS_PRIOR_SPAN * SIG_EPS, 3)
+    assert act != "ok"                                   # the interpolant cannot converge on a step
+    assert v <= dense(clean, -cap, cap) + INT.EPS_TOL
+    assert abs(v - dense(pruned, -cap, cap)) < 0.01
+
+
+def _run_row_rule(logL, c, L, n, tol, resolution=True):
+    """``_run_row`` with or without v2-oracle-0.9.1's resolution rule (without it: 0.9's rule, the nested error
+    estimate alone)."""
+    act, lo0, hi0, ei = None, c - L, c + L, None
+    for _ in range(16):
+        x = INT.cheb_level(n)[0]
+        ei = INT.eps_integral(logL(c + L * x)[None, :, None], np.array([c]), np.array([L]), SIG_EPS)
+        e = {k: v[0] for k, v in ei.items()}
+        if not resolution:
+            e.pop("mu_c")
+        act, c2, L2, n2 = INT.eps_step(c, L, n, e, SIG_EPS, tol)
+        if act not in ("refine", "widen", "narrow"):
+            break
+        c, L, n = c2, L2, n2
+    if act == "ok":
+        return act, float(ei["logI"][0, -1])
+    lo, hi = min(lo0, c - L), max(hi0, c + L)
+    d = INT.direct_quadrature(lambda e: logL(e)[:, None], 0.5 * (lo + hi), 0.5 * (hi - lo), SIG_EPS, tol)
+    return act, float(d["logI"][-1])
+
+
+LOOSE_09 = 0.5     # 0.9 / 0.9.1's EPS_TOL_LOOSE, the tolerance of the failing row (0.9.2 has no loose tier)
+
+
+def test_no_loose_tier():
+    """(v2-oracle-0.9.2) Every wanted row is integrated to EPS_TOL: the first pass is no looser than the second."""
+    assert INT.EPS_TOL_LOOSE == INT.EPS_TOL
+
+
+def test_resolution_rule_on_shift_mixture_likelihoods():
+    """(v2-oracle-0.9.1) log L(eps) of a gauge is a sum over the shifts, each sharp in eps once the wave is in: a
+    mixture of 2-5 amplitude likelihoods (sd 3-30 % of the amplitude), started as the 0.9 pilot's failing row was
+    (9 nodes on a 24-prior-sd interval) at the loose tolerance (0.5 nats). With the nested error estimate alone
+    (0.9) some rows are accepted far outside the tolerance (up to 7 nats here; the pilot's row 4.6); with the
+    resolution rule every row is within it, against a dense integral of the same function."""
+    from scipy.special import logsumexp
+
+    cap = INT.EPS_MAX_SPAN * SIG_EPS
+    eg = np.linspace(-cap, cap, 200001)
+    rng = np.random.default_rng(5)
+    old, new = [], []
+    for _ in range(100):
+        k = int(rng.integers(2, 6))
+        m, w, a = rng.uniform(0.3, 2.0, k), 10 ** rng.uniform(-1.5, -0.5, k), rng.uniform(-20.0, 0.0, k)
+
+        def f(e, m=m, w=w, a=a):
+            u = np.exp(np.asarray(e, np.float64))[:, None]
+            return logsumexp(a[None] - 0.5 * ((u - np.exp(m)[None]) / (w * np.exp(m))[None]) ** 2, axis=1) + 700.0
+
+        lg = f(eg) - 0.5 * (eg / SIG_EPS) ** 2 - math.log(math.sqrt(2 * math.pi) * SIG_EPS)
+        ref = lg.max() + math.log(np.trapezoid(np.exp(lg - lg.max()), eg))
+        old.append(_run_row_rule(f, 2.28, 4.56, 9, LOOSE_09, resolution=False)[1] - ref)
+        new.append(_run_row_rule(f, 2.28, 4.56, 9, LOOSE_09)[1] - ref)
+    assert np.max(np.abs(old)) > 2.0                    # 0.9's rule: accepted well outside the tolerance
+    assert np.max(np.abs(new)) <= LOOSE_09
+
+
+def test_resolution_refuses_nodes_far_apart_for_the_posterior():
+    """The 0.9 pilot's failing row: 9 nodes on [-2.28, 6.84], a posterior of sd 0.21 at eps 1.17 (prior sd 0.38).
+    The node interval there is 14 times RES_RATIO of the likelihood's sd: not resolved, so not accepted however
+    small the nested estimate. A flat log L (the posterior is the prior) needs no nodes."""
+    assert INT.resolution(9, 2.28, 4.56, np.array([1.17]), np.array([0.21]), SIG_EPS)[0] > 10.0
+    assert INT.resolution(3, 0.0, 2.28, np.array([0.0]), np.array([SIG_EPS]), SIG_EPS)[0] == 0.0
+    h = INT.node_spacing(9, 0.0, 1.0, np.array([-1.0, 0.0, 0.99]))
+    x = INT.cheb_level(9)[0]
+    assert np.allclose(h, [x[7] - x[8], x[3] - x[4], x[0] - x[1]])
+
+
+def test_direct_quadrature_matches_a_dense_integral():
+    """``direct_quadrature`` on smooth likelihoods (broad, sharp, and cut off at the widest interval) is within the
+    tolerance of a dense trapezoid, and widens an interval whose end is not negligible."""
+    cap = INT.EPS_MAX_SPAN * SIG_EPS
+    cases = [(lambda e: -0.5 * ((e - 0.3) / 0.3) ** 2, 0.0, 2.28),
+             (lambda e: -0.5 * ((e - 0.62) / 0.002) ** 2, 0.0, 2.28),
+             (lambda e: -0.5 * ((e - 1.5) / 0.2) ** 2, 0.0, 0.5),            # the posterior beyond the interval
+             (lambda e: 300.0 * e, 0.0, cap)]                                 # cut off at the cap
+    for f, c, L in cases:
+        d = INT.direct_quadrature(lambda e, f=f: np.stack([np.zeros_like(e), f(e)], axis=1), c, L, SIG_EPS)
+        eg = np.linspace(-cap, cap, 2000001)
+        lg = f(eg) - 0.5 * (eg / SIG_EPS) ** 2 - math.log(math.sqrt(2 * math.pi) * SIG_EPS)
+        mx = lg.max()
+        ref = mx + math.log(np.trapezoid(np.exp(lg - mx), eg))
+        assert abs(float(d["logI"][1]) - ref) < INT.EPS_TOL
+        assert abs(float(d["logI"][0])) < INT.EPS_TOL or c - L > -cap      # the flat minute: the prior's mass
+
+
+def test_shared_shifts_give_the_unpruned_eps_integral():
+    """(v2-oracle-0.9) A gauge with a metre-scale wave (two arrivals, 2 m and 3 m) in millimetre AR(2) noise, and
+    rows whose shape does not match it. The filter's pruning with one shared set of shifts per row
+    (``prune_group``) never gives more than the unpruned log L at any eps, and StationInt's rules on it (nodes
+    filtered together, the interpolant or ``direct_quadrature``) give the unpruned eps integral at every minute."""
+    from tsunamisim_v2 import oracle as O
+
+    K = 120
+    rng = np.random.default_rng(11)
+    noise, u = np.zeros(K), rng.normal(0.0, 0.001, K)
+    for i in range(K):
+        noise[i] = u[i] + (0.5 * noise[i - 1] if i else 0.0) - (0.2 * noise[i - 2] if i > 1 else 0.0)
+    data = wave(K, 20, 2.0, 20.0) + wave(K, 45, 3.0, 14.0)
+    tt = 60.0 * np.arange(K)
+    st = O.Stream(sid="gauge:toy", kind="gauge", rkind="gauge", row=0, t=tt, e=math.exp(0.2) * data + noise,
+                  release=tt + 60.0, model={"p": 2, "phi": [0.5, -0.2], "sigma": 0.001, "mean": 0.0}, scale_col=None,
+                  f_g=1.0, uplift=False, te=None)
+    seq = O.disc_sequence([st], 0.0)
+    avail = seq["avail"] / 60.0
+    taus = Dz.tau_support(P, float(K))
+    cols = [30.0, 40.0, 60.0]
+    j_end = int(np.searchsorted(avail, cols[-1] + 1e-9))
+    at = [int(np.searchsorted(avail, c + 1e-9)) - 1 for c in cols]
+
+    def logL(x, eps, prune):
+        eps = np.atleast_1d(np.asarray(eps, np.float64))
+        T = np.repeat(Dz.arrival_index(x[None]), eps.size)
+        kw = {"prune_nats": INT.KF_PRUNE, "prune_group": np.zeros(eps.size, np.int64)} if prune else {}
+        inc = Dz.station_loglik(np.exp(eps)[:, None] * x[None, :], T, P, seq["lags_k"][:j_end], seq["coef"][:j_end],
+                                seq["u"][:j_end], seq["sigma"][:j_end], taus, Dz.tau_logpmf(P, T, taus), **kw)
+        return np.cumsum(inc, axis=1)[:, at]
+
+    cap = INT.EPS_MAX_SPAN * SIG_EPS
+    for x in (wave(K, 20, 0.5, 20.0) + wave(K, 50, 4.0, 18.0), wave(K, 15, 3.0, 25.0)):
+        eg = np.linspace(-3.0, 6.0, 91)
+        assert np.all(logL(x, eg, True) <= logL(x, eg, False) + 1e-6)
+        c, L, n = 0.0, INT.EPS_PRIOR_SPAN * SIG_EPS, INT.NEW_LEVEL
+        lo0, hi0 = c - L, c + L
+        for _ in range(16):
+            ei = INT.eps_integral(logL(x, c + L * INT.cheb_level(n)[0], True)[None], np.array([c]), np.array([L]),
+                                  SIG_EPS)
+            act, c2, L2, n2 = INT.eps_step(c, L, n, {k: v[0] for k, v in ei.items()}, SIG_EPS)
+            if act not in ("refine", "widen", "narrow"):
+                break
+            c, L, n = c2, L2, n2
+        if act == "ok":
+            v = ei["logI"][0]
+        else:
+            lo, hi = min(lo0, c - L), max(hi0, c + L)
+            v = INT.direct_quadrature(lambda e, x=x: logL(x, e, True), 0.5 * (lo + hi), 0.5 * (hi - lo),
+                                      SIG_EPS)["logI"]
+        ref = INT.direct_quadrature(lambda e, x=x: logL(x, e, False), 0.0, cap, SIG_EPS)["logI"]
+        assert np.max(np.abs(v - ref)) < 0.01
+
+
+def test_peak_bound_covers_a_peak_between_nodes():
+    """(v2-oracle-0.9) log L close to a quadratic is interpolated exactly by few nodes however narrow its peak, so the
+    integral can sit far above the bound read off the node values alone (the first 0.9 pilot raised on this, by up to
+    7.5 nats). With log L filtered at the interpolant's peak too (``peak_bound``), the integral is within the
+    interpolation error of the bound."""
+    c, L, n = 0.5, 0.5, 9
+    en = c + L * INT.cheb_level(n)[0]
+    cols = [(0.5957, 0.01), (0.6, 0.003)]           # peaks between the central nodes (0.5, 0.691, ...)
+
+    def logL(e):
+        e = np.asarray(e, np.float64)
+        return np.stack([1e4 - 0.5 * ((e - e0) / s) ** 2 for e0, s in cols], axis=-1)
+
+    f = logL(en)                                                                # [n, C]
+    ei = INT.eps_integral(f[None], np.array([c]), np.array([L]), SIG_EPS)
+    v = ei["logI"][0]
+    lc = -math.log(math.sqrt(2 * math.pi) * SIG_EPS)
+    lout = float(np.logaddexp(INT.log_ndtr((c - L) / SIG_EPS), INT.log_ndtr(-(c + L) / SIG_EPS)))
+    node_bound = np.logaddexp((f + (-0.5 * (en / SIG_EPS) ** 2 + lc)[:, None]).max(axis=0) + math.log(2 * L),
+                              lout + np.maximum(f.max(axis=0), 0.0))
+    assert np.all(v > node_bound + 30.0)
+    b = INT.peak_bound(f, c, L, SIG_EPS, np.arange(len(cols)), logL)
+    assert np.all(v <= b + INT.BOUND_TOL)
+    for k, (e0, s) in enumerate(cols):                                          # and the integral is right
+        ref = 1e4 + math.log(math.sqrt(2 * math.pi) * s) - 0.5 * (e0 / SIG_EPS) ** 2 + lc
+        assert abs(v[k] - ref) < 0.01
+
+
+@pytest.mark.parametrize("force_direct", [False, True])
+def test_station_int_terms_are_the_unpruned_eps_integrals(force_direct, monkeypatch):
+    """(v2-oracle-0.9) StationInt over two stages (coarse, refine, result; the filter resumed between them) on one
+    gauge with a metre-scale wave in millimetre noise, for rows whose shapes match it or not (a catalogue of unit
+    rows): every row's exact term is the unpruned eps integral at every minute (direct_quadrature on the unpruned
+    log L), through the interpolant, and with every row sent to ``direct_quadrature`` (eps_step's "ok" read as
+    "tail_over")."""
+    from tsunamisim_v2 import oracle as O
+
+    K = 150
+    rng = np.random.default_rng(12)
+    noise, u = np.zeros(K), rng.normal(0.0, 0.001, K)
+    for i in range(K):
+        noise[i] = u[i] + (0.5 * noise[i - 1] if i else 0.0) - (0.2 * noise[i - 2] if i > 1 else 0.0)
+    shapes = np.stack([wave(K, 20, 2.0, 20.0) + wave(K, 45, 3.0, 14.0), wave(K, 20, 0.5, 20.0) + wave(K, 50, 4.0, 18.0),
+                       wave(K, 15, 3.0, 25.0), wave(K, 22, 1.0, 20.0)])
+    R = shapes.shape[0]
+    tt = 60.0 * np.arange(K)
+    st = O.Stream(sid="gauge:toy", kind="gauge", rkind="gauge", row=0, t=tt, e=math.exp(0.2) * shapes[0] + noise,
+                  release=tt + 60.0, model={"p": 2, "phi": [0.5, -0.2], "sigma": 0.001, "mean": 0.0}, scale_col=None,
+                  f_g=1.0, uplift=False, te=None)
+    cat = types.SimpleNamespace(n=R, indptr=np.arange(R + 1), units=np.arange(R), slip_matrix=lambda: np.eye(R))
+    store = types.SimpleNamespace(G={"gauge": shapes[:, None, :].astype(np.float32)})
+    if force_direct:
+        step = INT.eps_step
+
+        def never_ok(*a, **k):
+            o = step(*a, **k)
+            return ("tail_over", *o[1:]) if o[0] == "ok" else o
+
+        monkeypatch.setattr(INT, "eps_step", never_ok)
+    si = INT.StationInt(cat, store, [st], 0.0, P, SIG_EPS, S=np.eye(R))
+    seq, taus = si.seq, si.taus
+    xs = shapes.astype(np.float32).astype(np.float64)
+    rows = np.arange(R)
+    c0 = 0
+    for cn in (41, 91):
+        times = tt[:cn]
+        si.release(rows)
+        live, _lc, _bd = si.coarse(rows, times, c0)
+        assert live.size == R
+        si.refine(live)
+        out, info = si.result()
+        if force_direct:
+            assert info["direct"] == R
+        m = np.searchsorted(times, seq["avail"], side="left")
+        n_use = int(np.searchsorted(m, cn, side="left"))
+        last = np.searchsorted(m[:n_use], np.arange(c0, cn), side="right") - 1
+        for r in range(R):
+            def logL(eps, r=r, n_use=n_use, last=last):
+                eps = np.atleast_1d(np.asarray(eps, np.float64))
+                T = np.repeat(Dz.arrival_index(xs[r][None]), eps.size)
+                inc = Dz.station_loglik(np.exp(eps)[:, None] * xs[r][None, :], T, P, seq["lags_k"][:n_use],
+                                        seq["coef"][:n_use], seq["u"][:n_use], seq["sigma"][:n_use], taus,
+                                        Dz.tau_logpmf(P, T, taus))
+                cs = np.c_[np.zeros(eps.size), np.cumsum(inc, axis=1)]
+                return cs[:, last + 1]
+
+            ref = INT.direct_quadrature(logL, 0.0, INT.EPS_MAX_SPAN * SIG_EPS, SIG_EPS)["logI"]
+            assert np.max(np.abs(out[r, c0:] - ref)) < 0.01, (r, cn)
+        c0 = cn
 
 
 def test_eps_integral_posterior_cut_off_at_the_cap():
@@ -480,12 +733,12 @@ def test_draw_sets_settle_only_after_the_window_for_conditional_draws():
 # ------------------------------------------------------------------ v2-oracle-0.7: refreshes at any minute
 
 def test_oracle_version_labels():
-    assert INT.oracle_version(True, True, True) == INT.VERSION == "v2-oracle-0.8.2"
+    assert INT.oracle_version(True, True, True) == INT.VERSION == "v2-oracle-0.9.2"
     with pytest.raises(ValueError):
         INT.oracle_version(True, False, True)
-    assert INT.oracle_version(True, True) == INT.VERSION_NO_MIX == "v2-oracle-0.8.2-no-mix"
-    assert INT.oracle_version(True, False) == INT.VERSION_MARKS == "v2-oracle-0.8.2-marks"
-    assert INT.oracle_version(False, False) == INT.VERSION_NO_TE == "v2-oracle-0.8.2-no-te"
+    assert INT.oracle_version(True, True) == INT.VERSION_NO_MIX == "v2-oracle-0.9.2-no-mix"
+    assert INT.oracle_version(True, False) == INT.VERSION_MARKS == "v2-oracle-0.9.2-marks"
+    assert INT.oracle_version(False, False) == INT.VERSION_NO_TE == "v2-oracle-0.9.2-no-te"
     with pytest.raises(ValueError):
         INT.oracle_version(False, True)
     # the default run is 0.8.2 (0.8's model)

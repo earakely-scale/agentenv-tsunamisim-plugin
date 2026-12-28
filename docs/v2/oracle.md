@@ -4974,6 +4974,678 @@ Step 1 now covers 500 episodes, its cap. C has cost $15.66 in all: step 1 $14.35
 - **Step 1 will be run again after any fix.** The fix changes the oracle's gauge terms, so step 1 then measures
   the fixed oracle.
 
+### The eps integral made exact: v2-oracle-0.9 (2026-12-27)
+
+The maintainer approved the fix proposed above, a pilot on check C's scratch episodes, and then a redo of the
+gauge-only check on the final seasons. This section records the fix and the checks made before any box ran it.
+
+**What changes in the oracle** (`src/tsunamisim_v2/integrated.py`, `discrepancy.py`):
+1. **One set of shifts per row.** At a gauge, all of a row's ε nodes share one set of shifts
+   (`station_loglik`'s new `prune_group`). A shift is dropped for all of them at once, and only once it is 50 nats
+   behind at every node. A row's nodes are always filtered together, from the origin. A new level or interval
+   refilters the whole row. Up to 0.8.2, a refined level added only its new nodes, filtered in another call with
+   their own shifts.
+2. **No integral is kept unless it converged.** A row that ends "tail_over" or "quad_over", or is still changing
+   after 16 rounds (new flag "rounds_over"), goes to `direct_quadrature`, which uses no interpolant:
+   - log L is filtered at the quadrature points themselves, all in one call (one set of shifts);
+   - it starts with 129 uniform points on the union of the row's interval at the stage's start and its last one.
+     In 0.8.2 the last interval had narrowed onto the spike, down to 2 × 10⁻⁴ wide;
+   - an end where some minute's integrand is within 15 nats of its peak moves out by the interval's width, or by
+     6 prior sd if that is more, up to the cap;
+   - then, each round, every minute not yet within the tolerance gets more points in its window (the points within
+     40 nats of its peak). A window with fewer than 16 points gets a dyadic grid of at least 63 steps; otherwise its
+     intervals are halved. The value is the trapezoid rule on all points;
+   - it is done when two successive point sets agree to the tolerance at every minute. It raises after 12 rounds or
+     4,096 points;
+   - the zone draws for such a row use its points as they are (`eps_posterior_grid`'s new `eg`, `lg`).
+3. **An exact term above its bound is an error.** The bound is the node bound (the interval's width times the
+   largest node value of the integrand, plus the prior mass outside times the largest node value of L). Where a
+   converged interpolated term is above it, log L is also filtered at the interpolant's peak of each such minute
+   (`peak_bound`, with the row's nodes, one set of shifts), and the bound is taken again. A term still above it by
+   more than 0.01 nats plus its own tolerance raises. There is no cap and no fitted correction. (The first launch
+   of the pilot used the node bound alone; see below.)
+4. **The widest interval is ±30 prior sd,** up from ±10. The prior beyond it is below e⁻⁴⁵⁰. At ±10, A's other
+   row was cut short by 152 nats.
+
+The version is `v2-oracle-0.9`, with `-no-mix`, `-marks` and `-no-te` variants carrying the same changes. The
+generator does not change (`v2-season-11`), so the built seasons do not change.
+
+**Why the new term is the law's marginal likelihood.**
+- With one set of shifts, the pruned L(ε) is a sum over a fixed set of shifts. Each term is smooth in ε, so the
+  sum is smooth. Dropping positive terms can only lower it, so it is at most the unpruned L(ε) at every ε. The
+  local interpolant then converges, as 0.5 assumed. Where it does not, the direct rule needs no smoothness beyond
+  continuity.
+- **The truth keeps its shift.** Under the law, at the true ε, any shift's likelihood over the true shift's is a
+  nonnegative martingale. By Ville's inequality, the true shift ever falls 50 nats behind with probability at most
+  e⁻⁵⁰ per shift. There are 25 shifts at a gauge. A shared drop needs the shift to be 50 nats behind at every node,
+  the true ε's neighbours included. So the true row's term is exact with probability at least 1 − 25 e⁻⁵⁰ per
+  gauge, and every other row's term is a lower bound.
+- **Nothing is fitted.** The new constants (point counts, rounds, the 0.01-nat bound tolerance) set accuracy and
+  memory only, and no value was chosen from data.
+
+**Tests** (laptop; full suite 1,153 passed, 18 skipped, with the bound change below):
+- `test_eps_integral_never_above_the_unpruned_integral` now passes. The xfail is removed. The step makes the
+  interpolant end "tail_over", and the direct rule then gives the dense integral of the stepped function to 0.01
+  nats, never above the unpruned one.
+- `test_direct_quadrature_matches_a_dense_integral` covers four likelihoods against a 2-million-point trapezoid:
+  broad, sharp (sd 0.002), peaked beyond the starting interval, and cut off at the cap.
+- `test_shared_shifts_give_the_unpruned_eps_integral` uses a synthetic gauge: 2 m and 3 m waves in 1 mm AR(2)
+  noise, with two rows whose shapes do not match it.
+  - The pruned log L is at most the unpruned one at every ε.
+  - StationInt's rules give the unpruned integral at all three minutes, within 0.01 nats. One row goes to the
+    direct rule.
+- `test_station_int_terms_are_the_unpruned_eps_integrals` runs `StationInt` itself over two stages, with the filter
+  resumed between them. It uses four unit rows, one matching the data and three not. Every row's term at every
+  minute is within 0.01 nats of the unpruned integral. This holds with the interpolant, and again with every row
+  sent to the direct rule.
+- `test_peak_bound_covers_a_peak_between_nodes` (added after the first launch, below).
+
+**The four traced episodes, replayed under 0.9.** The replay runs offline on each episode's own stream (private
+scratch `zb/repro/gauge6.py`). The reference is the same integral with no pruning at all: `direct_quadrature` on
+the unpruned log L, checked against a dense uniform grid.
+
+| Episode, minute | Other row: 0.8.2 | Other row: 0.9 | Other row: unpruned | L(true) − L(other): 0.8.2 | L(true) − L(other): 0.9 |
+|---|---:|---:|---:|---:|---:|
+| A, 15 min | 4,933,192.3 | 4,839,613.7 | 4,839,613.7 | −93,484 | **+94.2** |
+| B, 30 min | 208,961.8 | 202,729.9 | 202,729.9 | −6,223 | **+8.7** |
+| C, 30 min | 19,353.1 | 18,898.1 | 18,898.1 | −427 | **+27.6** |
+| D, 30 min | 44,840.4 | 43,963.7 | 43,963.7 | −870 | **+7.0** |
+
+- Over every minute of stages 1–3, for both rows of all four episodes, 0.9 is within 0.005 nats of the unpruned
+  integral.
+- Every row converged through the interpolant, so none needed the direct rule. Each true row's term is the same as
+  0.8.2's.
+- The true row now leads at every stage in all four.
+
+**Where else pruning meets an interpolant, an integral or a bound, and flags noted but not acted on.**
+1. **DARTs: not affected.** A DART row has one pseudo-row (there is no ε), so its pruned term is a lower bound with
+   no interpolant.
+2. **The zone draws' ε: fixed by parts 1–2.** At a mark, ε is drawn from the row's interpolant
+   (`eps_posterior_grid`). Under 0.8.2 a spiky interpolant drew ε at the spike. Under 0.9 the interpolant is smooth,
+   and a direct row draws from its own points. Those points' shift totals join the row's for the draws' shift
+   screening.
+3. **The cap: fixed** (part 4).
+4. **"tail_over", "quad_over" and the new "rounds_over": now acted on** (part 2). Up to 0.8.2 they were counted
+   only. The joined labels show "tail_over" in 20 of 120 world-5 pilot episodes.
+5. **The screening bound: not changed, and open.**
+   - **How it works.** `run_episode` screens a stage's rows when there are more than 2,000. A row whose bound is
+     more than 80 nats below the best exact row at every minute is not refined.
+   - **The bound** is the interval's width times the largest node value of the integrand, plus the prior mass
+     outside the interval times the largest node value of L.
+   - **Why it can fail.** It is an upper bound only when log L between the nodes and beyond the interval stays
+     below its largest node value.
+     - A new row has 3 nodes on ±6 prior sd, 2.28 apart.
+     - Take a posterior of sd 0.1 midway between two nodes. The bound then falls short by about
+       0.5 × (1.14 / 0.1)² ≈ 65 nats.
+     - If the posterior lies outside the interval, there is no limit to how far it can fall short.
+   - **The consequence.** A screened row keeps the smaller of its coarse value and the bound. So a row whose bound
+     falls short can be screened and then dropped at the stage's end, for good. This is the same pattern: a bound
+     read off an interpolant's nodes, followed by pruning.
+   - **It is not part of the approved fix,** so it is unchanged. The pilot measures it: whether the true row is ever
+     dropped, and its log-likelihood gap to the best row at each gate minute.
+   - **In check C's step 1 (0.8.2),** the true row's weight was exactly 0 at 60 episode-minutes, in 6 episodes. All
+     6 are wrong-settled ones. That record cannot tell an underflow from a drop.
+   - **If the pilot shows drops**, the options are: never screen a gauge row whose coarse integrand is within 15
+     nats of its peak at an interval end inside the cap; or screen only on bounds taken after one refinement to the
+     row's posterior span. Either one changes the oracle again and needs approval.
+6. **Rows pruned at a stage's end never return.** That is safe when every exact term is a lower bound for the
+   other rows and exact for the true row, which 0.9 makes so. It is not safe for screened rows (item 5).
+7. **The zone engine's flags.**
+   - "refresh_no_snapshot": a refresh that is due is skipped when the row has no snapshot, because it was not made
+     exact this stage. The set keeps its old, possibly collapsed, draws. It is counted only, and the pilot records
+     how often it happens.
+   - "uncovered_max" is acted on: the sampled tail corrects the uncovered weight, and its variance is in p_se.
+   - The skipped refreshes ("settled", "ess") are by design.
+   - A conditional draw with no data visible yet is skipped, which is benign.
+8. **StationInt's other flags are acted on.** "dropped_unseen" refilters the row from the origin. "refilter_nw"
+   refilters the station from the origin.
+9. **The joined oracle** imports `StationInt`, so it gets the fix by import. Its brute-force checks share
+   `StationInt` on both sides, so only checks like the tests above can see this kind of defect.
+
+### The fixed oracle's pilot on check C's scratch episodes (pre-registered 2026-12-27)
+
+This was written before any run of v2-oracle-0.9 on a box.
+
+**Episodes.**
+- Check C's 500 scratch episodes: episodes 0–99 of `cv1kk`, `cv1jt`, `cv1ca`, `cv1al` and `cv1pc`, with the same
+  seed files.
+- Each is rebuilt by the same generator (`v2-season-11`, commit 79c196f6's tarball, hash-checked as before).
+- The 0.9 oracle's two files are laid over that checkout after the build, also by hash.
+- No episode or truth of the final seasons is read.
+
+**Design: check C's step 1, unchanged.**
+- **Per episode:** the normal oracle and the true-row oracle, with step 1's record.
+- **Added to the record:**
+  - whether the true row is still in at each gate minute;
+  - its log-likelihood gap to the best row, which cannot underflow;
+  - the label's counts of "tail_over", "quad_over", "rounds_over" and direct rows;
+  - the rows screened per stage;
+  - "refresh_no_snapshot".
+- **New prefix:** results go to `diag/cvar3/` (after the first launch, below, `diag/cvar2/`), and nothing of step 1
+  is overwritten.
+
+**Boxes, and the time per label measured as it runs.**
+- **Boxes as in step 1:** five spot boxes start together, one per scratch season (c7a.16xlarge, 60 workers). Each
+  runs its 100 episodes under both oracles, the long normal runs first.
+- **The time per label is measured paired:** each finished run's seconds over step 1's for the same episode and
+  variant. Step 1 averaged 2,021 s for the normal oracle and 1,221 s for the true-row oracle.
+- **The projection** is made once 50 normal runs have finished: step 1's cost ($14.35) times the two mean ratios,
+  weighted by step 1's time in each variant.
+- **If the projection passes $20,** the boxes are stopped (their uploaded results are kept) and the projection is
+  reported before anything else runs.
+
+**Expected, written before the run.**
+1. **Wrong-row settlements: 0.** A settlement here is a gate minute with top weight ≥ 0.99 on a wrong row, as in
+   step 1.
+   - The four traced episodes A–D settle on the true row (replay above).
+   - The extension's three are being traced under 0.8.2 at the same time (step 3's record, wave 2, same design as
+     wave 1). If they share the cause, the pilot has none.
+   - Any wrong settlement is reported and traced.
+2. **D within 2 se of 0, about +0.001 to +0.002.**
+   - In step 1, D (+0.0049, se 0.0028) was carried by the wrong-settled pairs: +0.151 over 74 pairs. Where the
+     posterior settled on the true row, D was +0.0013 (0.0006).
+   - The verdict uses check C's written rule, unchanged: the source part if D ≥ 3 se and D ≥ 0.005; not the source
+     part if D + 2 se < 0.01; otherwise inconclusive.
+   - **Whatever D is, it is reported.** If it stays, that is said plainly: the gate's lean then has a cause beyond
+     this defect.
+3. **Reliability:** a top weight ≥ 0.99999 is the true row in at least 99.9 % of episode-minutes (step 1:
+   98.4 %).
+4. **Time per label: 1–2.5 times 0.8.2's,** reported as measured, with a projection of the whole job: the
+   gauge-only gate's redo on episodes 0–499 of the five final seasons, and the joined full labelling.
+
+**The first launch, stopped (2026-12-27, 16:43–17:02 UTC).**
+- **What happened.** Five boxes started on commit 17b616bc. Within 15 minutes, 149 runs had stopped on the bound
+  check, raising "above its node bound" by 0.02–7.5 nats. Only 1 run finished. No other error appeared. The boxes
+  were terminated after 19 minutes, for about $2.
+- **Why the check was wrong.** Near its peak, log L is close to a quadratic. The interpolant represents a quadratic
+  exactly with few nodes, however narrow the posterior. So a converged row's peak can sit between nodes, far above
+  every node value, and the node values alone are not a bound. The pre-registered tests had no such row.
+- **The change.** Before raising, log L is filtered at the interpolant's peak (part 3 above). The integral is at
+  most the interval's width times the interpolant's largest grid value. That value is the filtered value at that
+  point, up to the interpolation error. So a term can now be above its bound only by its interpolation error.
+  - The change touches no term's value, only when the check raises.
+  - It is not tuned on the launch's numbers.
+  - A new test, `test_peak_bound_covers_a_peak_between_nodes`, has peaks 41 nats and more above the node bound, and the
+    term is within 0.01 nats of the new bound.
+- **The relaunch.** It runs under the same design, with results under `diag/cvar3/`. The one run of the first
+  launch stays in `diag/cvar2/` and is not used.
+
+**Rules.**
+- **Budget:** the pilot costs at most $20, inside the $400 cap. It stops and reports if its projection passes that.
+- **No box is left running.**
+- **Nothing is relabelled** before the coordinator has the pilot's result.
+- **The first gate's results stay on record** as made with the faulty oracle. Episodes 0–499 of the final seasons
+  were seen by that gate; the redo says so.
+
+**The relaunch, stopped (2026-12-27, 17:09–17:50 UTC).** Five boxes started on commit 503b51a6.
+- **A run failed the bound check.** One normal run (`cv1ca`) raised "above its bound by 1.75 nats", with log L at
+  the interpolant's peak included. It was rerun on its box with the failing row's state recorded (private
+  scratch), and the failure reproduces.
+  - It happened in the loose pass (EPS_TOL_LOOSE, 0.5 nats: the pass that sets which rows get EPS_TOL). The row
+    had 9 nodes on a widened interval 24 prior sd wide. Its posterior sd was 0.21 at that minute, while the node
+    interval holding the posterior mean was about 1.5.
+  - The nested error estimate was 0.475 nats, under 0.5, so the row was accepted. Against log L filtered at 3,080
+    points, the interpolated integral was 4.6 nats too high, and the interpolant was 8.45 nats too high at one
+    point.
+  - The bound check caught this only because it was an overestimate. An underestimate never trips the check.
+- **The coordinator stopped the pilot.** An error estimate that can be ten times too small is not acceptable in an
+  exact oracle, so 0.9 cannot be the version labelled with. The coordinator asked for v2-oracle-0.9.1 (below) and
+  a new pilot after a test against dense unpruned integrals.
+- **How the boxes ended.** AWS reclaimed four of the five boxes at 17:46–17:47, so their logs are lost; the results
+  each run had uploaded are kept. The fifth box's log was uploaded (33 runs ok, 1 failed), and the box was
+  terminated at 17:50. The pilot cost $3.63 (the first launch $1.84).
+- **Kept as diagnostics of 0.9, not as the pilot's result.** 115 normal runs finished, the shortest first, and no
+  true-row run did, so D cannot be computed.
+  - Time per label, paired with step 1's: a ratio of 1.29 (median 1.28, range 0.94–2.09).
+  - Wrong-row settlements: 0. The true row is never out.
+  - Rows integrated directly: 458, in 30 of the 115 runs (407 "tail_over", 27 "rounds_over").
+  - Failures: 1 known. The four lost logs leave the other boxes' failures unknown.
+- **The 0.9 failure stays on record.**
+
+### v2-oracle-0.9.1: the interpolant accepted only where it resolves the posterior (2026-12-27)
+
+**Why.** The relaunch's failure (above) shows that the nested error estimate (this level against the previous
+one) can be far too small when the nodes are far apart for the posterior. With 9 nodes over 24 prior sd, both
+levels miss the posterior's shape in a similar way. A synthetic family shows the same: 100 sums of 2–5 amplitude
+likelihoods, the shape of log L at a gauge once each shift's wave is in. Each was started as the failing row was, at
+the loose tolerance. Under 0.9's rule some rows were accepted up to 7 nats off.
+
+**What changes** (`integrated.py`; VERSION "v2-oracle-0.9.1", and the variants alike).
+1. **The resolution rule** (`resolution`, `eps_step`). An interpolant is accepted only where its nodes resolve the
+   posterior: at every minute of the stage, the node interval that holds the posterior mean must be at most
+   RES_RATIO = 0.5 of the likelihood's own sd there. Otherwise the row is refined, by as many levels as halve that
+   interval below the limit. At the last level it is narrowed to the posterior's span, or else integrated directly
+   ("res_over"). The rule applies in both passes: the loose pass, the tight pass, and the TOP_EXACT rows.
+   - **The likelihood's own sd** is (1 / sd_post² − 1 / σ²)^(−1/2), from the posterior sd and the prior sd σ. Only
+     log L is interpolated; the prior is computed exactly. So a flat log L, whose posterior is the prior, needs no
+     nodes. Once the data dominate, this sd is the posterior sd.
+   - **0.5 means two nodes per sd.** A degree-5 interpolant through 6 nodes then spans 2.5 sd, where log L is close
+     to its quadratic and the difference between two levels measures what is left. This is a choice, not a fit: it
+     is set before any test of 0.9.1 on episodes.
+2. **A term above its bound is integrated directly** ("bound_over"). An interpolated term above its bound (node
+   values and log L at the interpolant's peaks, `peak_bound`), by more than BOUND_TOL plus its tolerance, means
+   the interpolant is wrong there. The row then goes to `direct_quadrature`, where 0.9 raised.
+   - It is counted per station, stage and episode (`bound_over_events`, `bound_over_max`, and
+     `eps_quadrature.bound_over`).
+   - A direct integral above the bound of its own points (`direct_bound`) raises. The trapezoid rule cannot exceed
+     that bound, so this is a check of the code.
+3. **Records.** The metadata adds `res_ratio`, `res_over`, `bound_over` and `bound_over_max_nats`, and the stage
+   log adds the same per station.
+
+**Tiering: what the margin rests on.** The coordinator asked that a row be left at loose accuracy only on a
+proven bound, not on an estimated error, or else that the docs say what the margin rests on.
+- **No proven bound is available at a cost that fits.**
+  - A proven upper bound on ∫ N(ε) L(ε) dε needs a bound on log L between the points where it is filtered.
+  - At a gauge, L(ε) is the discrepancy filter's likelihood with the series scaled by e^ε. The scale enters the
+    observation matrix, so the innovations' variances depend on ε, and with the scale mixture the innovations' law
+    is not Gaussian. That leaves no closed form, and no Lipschitz or curvature constant short of interval arithmetic
+    through the whole filter.
+  - The node and peak values give a bound only if the integrand's highest point is at one of them. That is likely
+    once the nodes resolve the posterior, but it is not proven.
+- **What 0.9.1's margin rests on:**
+  1. The loose value is accepted only under the resolution rule, with the nested estimate at most 0.5 nats.
+  2. A loose value above its node and peak bound is integrated directly.
+  3. TIER_MARGIN is 10 nats, 20 times the loose tolerance. A row is left loose only when its loose total is at
+     least 35 nats below the best.
+  4. The test below measures it: the loose pass's errors, and whether any row left loose is in truth within 25
+     nats of the best.
+- **The safe-by-construction choice is to drop the loose tier:** every wanted row to EPS_TOL. It is priced before
+  the pilot by a paired run of its own ("The price of dropping the loose tier", below).
+  - *Correction (2026-12-27, before any result):* this item first said the test records each stage's loose-only
+    and tight rows and the time of each pass. The test as launched records neither.
+- **Screening has the same footing.** A row whose coarse bound (3 nodes) stays more than 80 nats below the best
+  exact row is not refined. That bound is node values times the interval's width, which is not proven either (item 5
+  above). The test checks the screened rows nearest the best against their dense unpruned totals.
+
+**Tests.**
+- `test_resolution_rule_on_shift_mixture_likelihoods`: the synthetic family above. 0.9's rule (the nested estimate
+  alone) is off by more than 2 nats on some rows. Under 0.9.1 every row is within the loose tolerance of a dense
+  integral.
+- `test_resolution_refuses_nodes_far_apart_for_the_posterior`: the failing row's geometry is not resolved (14
+  times the limit), and a flat log L is.
+- `tests/test_v2_integrated.py` passes, and so does the full suite.
+
+### The test against dense unpruned integrals (pre-registered 2026-12-27)
+
+This was written before any run of v2-oracle-0.9.1 on an episode. It replaces the offline check planned after the
+relaunch's failure.
+
+**Episodes.**
+- Episodes 100–111 of each scratch season: 60 episodes that no check has read (step 1 read 0–49, the extension
+  50–99, and the pilot will read 0–99).
+- Rebuilt as for the pilot (code_g11 by hash; the 0.9.1 overlay by hash after the build).
+- Each episode is labelled once by the normal oracle (`spot/t091.py` in the private scratch, using cvar3.py's
+  in-memory patch for the stage hook).
+
+**What is checked** (the hooks change nothing in the label: no state is kept, and the filter is called as
+`StationInt._points` calls it).
+- **Station terms.** At each stage, a random sample of up to 8 gauges is drawn. After each of their refine calls,
+  the sample covers the TOP_EXACT pass, the loose pass and the tight pass:
+  - rows: 2 at random and the row with the largest term at the stage's last minute; the loose pass takes 3 at
+    random;
+  - minutes: the term at up to 4 of the stage's minutes (the last and 3 at random), against the dense unpruned
+    integral;
+  - the error is the oracle's term minus that integral, kept with its sign and the minute's tolerance.
+- **Tiering.** Before the zone tables, with all passes done, two groups are checked: the loose-only rows closest to
+  the tight tier (the 3 with the largest total relative to the best, and 1 at random), and the 2 screened rows
+  closest to the best.
+  - Each is checked at every gauge where it is live, at the stage's last minute and at the minute where it is
+    closest to the best.
+  - Its true total is the oracle's total less the station terms' errors, taken relative to the best.
+- **The dense unpruned integral.**
+  - log L is filtered with no pruning of shifts (KF_PRUNE = ∞ for the call; at least the pruned value).
+  - The points start as 1,025 uniform points on the row's interval joined with ±6 prior sd. An end is extended (up to
+    ±30 prior sd) while the integrand there is within 30 nats of its peak at a checked minute.
+  - At each checked minute, 401 more points go over its window while the window holds fewer than 200 points (at
+    most 8 times). The window is the points within 30 nats of the peak, and one either side.
+  - The integral is the trapezoid rule on all the points.
+
+**Pass limits, written before the run.** All of them must hold:
+1. **Tight minutes** (tolerance EPS_TOL = 0.005): the largest |error| is at most 0.05 nats, and at most 1 % of
+   checks are above 0.005.
+2. **Loose minutes** (tolerance 0.5): the largest |error| is at most 5 nats (half of TIER_MARGIN), and at most 1 %
+   of checks are above 0.5.
+3. **Tiering:** no row left loose has a true total within TIER_NATS (25 nats) of the best at a checked minute.
+4. **Screening:** no screened row has a true total within PRUNE_NATS (50 nats) of the best at the stage's last
+   minute. Such a row would have survived the stage's pruning had it been exact.
+5. **No run raises.**
+
+**Reported whatever the result:**
+- per pass and per tolerance, the worst error with its sign, the 99th percentile of |error|, and the share of checks
+  above 0.005, 0.5, 5 and 10 nats, each split by sign;
+- the bound_over and res_over counts per episode;
+- the label's time, without the hooks' time.
+
+If any limit fails, that goes to the coordinator before the pilot. No change will be tuned on these episodes.
+
+**Boxes and cost.**
+- One c7a.16xlarge spot box builds the five seasons' episodes and runs the five seasons at once, 12 workers each:
+  60 workers, as in step 1, so the label's time is comparable.
+- The work resumes: each episode uploads its result, and a replacement box skips episodes already done.
+- Expected cost: about $2–3, counted inside the $400 cap and outside the new pilot's $25.
+
+**The launch.**
+- The first box stopped itself after a minute and a half: its script fetched the overlay before the input folder
+  existed.
+- The fixed script (helper revision r13) started a second box at 18:02 UTC.
+
+**Result (2026-12-27, measured; all 60 episodes): every limit holds.**
+- **The boxes.** AWS reclaimed the c7a.16xlarge box twice in us-west-2b. The test finished on a c7a.12xlarge box in
+  us-west-2a (48 vCPUs, the same 60 workers), which skipped the episodes already uploaded.
+- **1. Tight minutes** (tolerance 0.005): 6,650 checks over all passes.
+  - The worst error is +0.00098 nats, and none is above 0.005 (limits: 0.05 nats, and 1 %).
+  - The 99th percentile of |error| is 9.3 × 10⁻⁵ nats.
+- **2. Loose minutes** (tolerance 0.5; these describe 0.9.1 only): 10,086 checks.
+  - The worst error is −0.128 nats, and none is above 0.5 (limits: 5 nats, and 1 %).
+  - 0.30 % of checks are above 0.005 on the high side and 0.37 % on the low side.
+- **By method:** the rows done by direct quadrature have a worst error of 3.9 × 10⁻⁵ nats (1,832 checks). The
+  interpolated rows have −0.128, at a loose minute (14,904 checks).
+- **3. Tiering** (0.9.1 only): 658 checks of the loose rows nearest the tight tier.
+  - None of them was in the tight tier.
+  - The highest true total is 35.00 nats below the best (limit: 25).
+  - The oracle's own total differs from the true one by at most 0.030 nats.
+- **4. Screening:** 8 checks. The highest true total at the stage's last minute is 83.27 nats below the best (limit:
+  50).
+  - A screened row's coarse total sits up to 473 nats below its true total. That does not weaken the screen: it
+    compares each row's upper bound, not its coarse total, with the best exact row.
+- **5. No run raised.** Every episode has its result, and the last box's logs report no failed run.
+  - bound_over is 0 in every episode (largest excess 0).
+  - res_over is above 0 in 59 of the 60 episodes (median 43, maximum 9,292). Those minutes went to direct
+    quadrature, as the resolution rule says.
+- **Time per label**, less the checks' own time: mean 2,961 s, median 2,959 s, range 626–6,456 s. The checks added
+  a mean of 1,649 s. Part of the episodes ran on the 12xlarge with 60 workers on 48 vCPUs, so these times are not
+  compared with step 1's. The paired timing run below gives the ratio.
+- **So 0.9.2's terms meet the test.** Its every term is an EPS_TOL term, which is what the tight-minute checks
+  measure, and its screen passes.
+
+### The price of dropping the loose tier (pre-registered 2026-12-27)
+
+This was written before any result of the test above or of this run. It measures a cost only: nothing is tuned,
+and no limit is set.
+
+**Why.** Dropping the loose tier makes tiering safe by construction: every wanted row is integrated to EPS_TOL. The
+coordinator needs its price to weigh it against the margin above.
+
+**The run.**
+- Episodes 100–105 of each scratch season (30 episodes), rebuilt as for the test, with the 0.9.1 overlay.
+- Each episode is labelled twice by the normal oracle, at the same time on the same box:
+  - "tier": 0.9.1 as it is;
+  - "all_tight": EPS_TOL_LOOSE set to EPS_TOL, so the first pass already takes every wanted row to EPS_TOL. The
+    second pass then re-checks rows that have converged, which costs little.
+- One c7a.16xlarge spot box with 60 runs at once, as in step 1 (`spot/ttier.py` in the private scratch; results
+  under `diag/ttier/`).
+
+**Reported.**
+- The time ratio all_tight / tier, paired per episode: mean, median and range.
+- Each stage's rows, screened rows and tight rows under each variant.
+- How far apart the two labels are: the largest |Δp| per episode over zones, levels and minutes.
+  - Expected (not a limit): at most 0.005 everywhere.
+  - Tiering leaves rows loose only where their weight is below e⁻²⁵ of the best row's.
+- Cost: about $2–3, inside the $400 cap and outside the pilot's $25.
+
+**The coordinator's rule for it (2026-12-27, before any result).** If dropping the loose tier costs under 15 %
+more time per label, it is dropped: safe by construction is worth that. If it costs more, the price goes to the
+coordinator together with the test's loose-pass errors.
+- Later the same evening, the maintainer raised the whole job's budget to $600. The coordinator then said to drop
+  the loose tier whenever the job still fits that cap, even above 15 %.
+
+**Result (2026-12-27, measured).**
+- **The box was cut short.** AWS reclaimed it at 19:36 UTC with 27 of its 60 runs uploaded, so 13 episodes have
+  both variants. It was not relaunched, because the answer below was already clear.
+- **Time:** all_tight over tier is 1.025 in total over the 13 pairs (mean 1.023, median 1.039, range 0.925–1.119).
+  Dropping the loose tier costs about 2.5 % more time per label.
+- **Why it is cheap:** 97.2 % of the wanted rows were already in the tight tier (322,936 of 332,361 over the stages).
+  At the first stage, every row is usually within 35 nats of the best.
+- **The labels:** the largest |Δp| between the two is 1.7 × 10⁻⁶ at the median episode, and 0.0053 in one
+  episode. That one is above the 0.005 expected.
+  - The difference sits in one zone, at 16 cells of minutes 13–27 (p 0.0456 against 0.0403).
+  - It is most likely the zone Monte Carlo: equally valid EPS_TOL node sets give slightly different eps posterior
+    grids, so a draw or two near the outcome's threshold flips. One draw out of 256 moves p by 0.0039 times the row's
+    weight. The Monte Carlo's own standard error at p = 0.04 with 256 draws is about 0.012.
+- **Quadrature counts** (tier, all_tight): direct 7,194 and 7,261; res_over 3,614 and 3,524; bound_over 0 and 0.
+- **So the loose tier is dropped** (v2-oracle-0.9.2, below). This follows the coordinator's rule.
+
+**The 0.0053, traced (2026-12-27).** The coordinator asked for the zone Monte Carlo to be confirmed, not assumed.
+- **The run.** That episode was labelled again under both variants on an m7a box, with the zone engine recorded
+  for that zone at every stage to minute 45: its inputs (rows and weights), every conditional and prior draw set,
+  the tail sample, and its tables (`spot/zflip.py` in the private scratch; the episode and zone are named only in a
+  private file).
+- **Reproduced.** Both labels match the c7a labels above byte for byte. That is also two more m7a against c7a
+  matches (see "m7a against c7a" below).
+- **To minute 15:** the weights, draw sets and tables are identical.
+- **Stage 16–30 minutes**, where the difference sits:
+  - The weights differ by at most 4 × 10⁻⁸ (relative 4 × 10⁻⁴ for weights above 10⁻⁶), as EPS_TOL allows.
+  - All 60 conditional draw sets of the zone are identical, with identical gauge snapshots. So the guess above,
+    that the eps grids moved a draw, was wrong.
+  - What changed is the zone's tail. A zone gives its own draw sets to at most DYN_MAX_ROWS (256) rows, by weight,
+    and samples the rest (TAIL_DRAWS = 256 draws, in proportion to weight).
+  - Two rows of equal weight (1.075 × 10⁻⁴, apart by 10⁻⁵ relative) swap order at that cap. One row enters the
+    sampled tail and the other leaves it. Every later position in the tail's list moves, so 185 of the 256 tail
+    draws land on other rows: in effect a new tail sample.
+  - The zone's p moves by its sampling error: 0.0053 at the largest cell, where the engine's own standard error of
+    p is 0.0041.
+- **From minute 31:** the weights agree to 4 × 10⁻¹¹ and the zone's tables are identical again.
+- **So it is the zone Monte Carlo**, through the tail sample's order at the cap, and within the label's own stated
+  error.
+
+### v2-oracle-0.9.2: no loose tier (2026-12-27)
+
+**The change.**
+- EPS_TOL_LOOSE = EPS_TOL, so every wanted row is integrated to EPS_TOL in the first pass.
+- The second pass stays, as in the run above: it re-checks the rows within TIER_NATS + TIER_MARGIN of a best,
+  which are already at EPS_TOL. It also takes to EPS_TOL a screened row that came within reach, as before.
+- So no term rests on the loose tolerance any more. Every term rests on the same rule: the resolution rule, the
+  nested estimate at most EPS_TOL, and the node and peak bound with direct quadrature behind it.
+- VERSION is "v2-oracle-0.9.2". The eps-quadrature metadata adds tol_loose_nats.
+
+**What the test above still covers.**
+- Its tight-minute checks measure the EPS_TOL terms that 0.9.2 uses for every row.
+- Its loose-minute checks describe 0.9.1 only.
+- Its tiering check no longer applies.
+- The screening check still applies.
+
+**Tests.**
+- `test_no_loose_tier` checks that EPS_TOL_LOOSE equals EPS_TOL.
+- The resolution test keeps 0.9.1's loose tolerance (0.5 nats) as a literal, because that is where the failing row
+  sat.
+- `tests/test_v2_integrated.py` passes (35 tests), and the full suite passes (1,156 passed, 18 skipped).
+
+### The time ratio, old against new (written 2026-12-27, before any result)
+
+The coordinator asked for the whole job's projection to use a measured time ratio of 0.9.1 over 0.8.2, with a low
+and a high value, from a small paired run rather than from the pilot's first runs.
+
+**The run.**
+- Episodes 112–114 of each scratch season: 15 episodes in five zones, unseen by any check.
+- Each is labelled by the normal oracle three times, all at once on one c7a.16xlarge spot box:
+  - "old": v2-oracle-0.8.2, the base checkout, checked by its VERSION line;
+  - "tier": v2-oracle-0.9.1 as it is, on a copy of the checkout with the overlay laid by hash;
+  - "all_tight": 0.9.1 without the loose tier, as in the run above.
+- One more 0.9.1 label per season runs under cProfile, to show where the time goes.
+- Script: `spot/tpair.py` in the private scratch. Results go under `diag/tpair/`.
+
+**Reported.**
+- The ratio of total times, new over old, for tier and for all_tight, with a 90 % bootstrap interval over the
+  episodes as the low and high values. The per-episode ratios' range is reported too.
+- How far apart the labels are: the largest |Δp| per episode, old against tier.
+- The profile's top functions, and from them estimates of the savings that do not touch exactness.
+- Cost: about $2–3, inside the $400 cap.
+
+**Result (2026-12-27, measured).**
+- **The boxes.** AWS reclaimed the first c7a box and then a second, so the run finished on an m7a.16xlarge box.
+  All 50 labels were uploaded, and every log reports no failed run.
+  - Ratios are taken only between labels made on the same box, so that a box's speed does not enter them.
+  - That leaves 10 tier/old pairs (2 on c7a, 8 on m7a) and 8 all_tight/old pairs (all on m7a). The m7a box
+    relabelled the runs the reclaims had lost.
+- **all_tight over old** (the ratio for 0.9.2): **1.422** in total, with a 90 % bootstrap interval over the
+  episodes of **1.290–1.605**. Per episode: median 1.433, range 1.130–2.234.
+- **tier over old** (0.9.1 as it was): 1.389 in total (1.269–1.552); per episode median 1.343, range 1.116–2.791.
+- Taking any pairs, across boxes, gives about the same: all_tight 1.404 (1.293–1.540) over 15 pairs, tier 1.332.
+- **Where the extra time is.**
+  - The station terms take 2.16 times as long (1.79–2.92). Under 0.8.2 they were 44 % of a stage's time.
+  - The rest of a stage takes 0.90 times as long. Fewer rows survive the stage's pruning once no term is inflated,
+    so the zone work shrinks a little.
+- **The labels:** the largest |Δp| per episode between old and all_tight has median 0.060 and maximum 0.109
+  (between old and tier: median 0.029, maximum 0.109). This is expected, since 0.8.2 carries the defect.
+- **The profile** (five 0.9.1 labels under cProfile, one per season; shares of the top 40 functions' own time):
+  - `station_loglik` 43 %, then `_append` 18 %. The station filter is most of the time.
+  - Then SciPy's banded Cholesky 3 %, the zone draws 3 % and their factorisation 2 %.
+  - The one saving looked for without touching exactness was `_append`'s copy of the filter state. It was tried and
+    was not faster (see "The station filter's state in place" below).
+- **The projection** (spend so far $87.50 at the time):
+  - The pilot: $18.32 at 1.422, $20.29 at 1.605, against its $34.53.
+  - The whole job: $305–384 at 1.290, $313–394 at 1.422 and $329–413 at 1.605, under the $550 stop and the $600 cap.
+  - The whole job adds three parts to the spend so far:
+    - the pilot;
+    - the gate redo, scaled by the total ratio;
+    - the joined gate, scaled by its station and zone shares.
+
+### The extension's three wrong-row episodes, E–G: the same cause (2026-12-27)
+
+The extension settled three more episodes on a wrong row: E and F (`cv1al`) and G (`cv1kk`).
+
+**How they were traced.**
+- Step 3's record was run on them as wave 2, with the same design as wave 1: the true row kept alive, and every
+  term of the kept rows recorded under 0.8.2.
+- The gauge that carried each collapse was then replayed offline: under 0.9 for E and F, under 0.9.1 for G, and
+  against the integral with no pruning.
+
+**E.**
+- The rerun, with the true row kept, never settles on a wrong row.
+- At the 15-minute stage end, one gauge (gauge:coops:9457292, A's gauge) put 0.8.2's term for the other row 85.5
+  nats above its unpruned integral.
+- At that gauge, L(true) − L(other) is −84.6 under 0.8.2, against +0.90 unpruned and under 0.9.
+- The true row was 108.6 nats behind the best there. So the normal run's stage-end prune (50 nats) drops it.
+
+**F.**
+- The collapse at 12–13 minutes is carried entirely by gauge:coops:9459450: −39.1 nats. The largest |z| of the
+  true noise there is 1.4, so the record is not unusual.
+- At 15 minutes, L(true) − L(other) at that gauge is −34.3 under 0.8.2, against +0.99 unpruned and under 0.9.
+- 0.8.2 was above the unpruned integral for both rows, by 66 and 102 nats.
+
+**G.**
+- At 18–19 minutes, the true row's weight falls from 1.0 to 9 × 10⁻⁸⁸, with L(true) − L(other) changing by −247
+  nats.
+- One gauge, gauge:ioc:kuri, carries 104 % of that change. The largest |z| of the true noise there is 0.5.
+- At 19 minutes, 0.8.2's term for the other row is 258.0 nats above its unpruned integral, while the true row's
+  term matches.
+- At that gauge, L(true) − L(other) is −257.7 under 0.8.2, against +0.34 unpruned and under 0.9.1.
+- At 15 and 30 minutes, 0.8.2 agrees with the unpruned integral.
+
+**So all seven wrong-row episodes, A–G, have the defect that 0.9 fixed.**
+- In each, an eps integral at one gauge sits far above its unpruned value, for the wrong row (in F, for both rows,
+  the wrong one more).
+- Replayed under 0.9 or 0.9.1, these terms match the unpruned integrals to 0.0003 nats.
+
+### The station filter's state in place: tried, not used (2026-12-27)
+
+The profile of one 0.9.1 label put 25 % of its time in `discrepancy._append`, which copies the filter's whole
+state (mean and covariance per (row, shift) pair) for each residual minute it adds. The coordinator asked for this
+copy to be avoided, alongside the pilot, only if the labels stay bit-identical, and under its own version tag.
+
+**What was tried.**
+- Buffers with spare room after the state: a new component is written into the room, and the filter works on the
+  buffers' leading block (a view).
+- Then a narrower form: when components are dropped, the kept ones are copied run by run into buffers with room
+  for exactly the components the next innovation adds, so the state is contiguous again when the filter uses it.
+
+**Bit-identical: yes.**
+- 20 unit tests compared both forms with 0.9.2's copies: AR(1) and carma21 residuals, the tide error, the noise
+  mixture, pruning with groups, saved, merged and resumed states, and the record for backward sampling. Every
+  output and state had the same bits.
+- 900 random trials of the filter's operations on views against contiguous arrays, on an m7a box: 0 differences.
+
+**Faster: no.** On a synthetic station with 14,000 (row, shift) pairs:
+- AR(1): 0.292 s with 0.9.2's copies, 0.304 s in place. carma21: 0.486 s and 0.557 s.
+- The covariance update on a view with room takes 1.8 times as long as on a contiguous array (2.3 against 1.3 ms
+  at 14,000 pairs and 10 components). That outweighs the copy it saves (0.5 ms).
+- Copying the kept components run by run is slower than NumPy's fancy index when a drop leaves two runs.
+
+**So nothing changed.** There is no v2-oracle-0.9.3; 0.9.2 stays. The attempt is kept as a patch in the private
+scratch.
+
+### m7a against c7a: the same bytes (2026-12-27)
+
+AWS reclaimed c7a spot boxes in us-west-2b three times this evening. The coordinator allowed m7a boxes as well, but
+only once an m7a label matched a c7a label byte for byte, as c7a against c7i did before.
+
+**The check.**
+- Four runs of the paired timing run, labelled first on c7a.16xlarge boxes, were labelled again on the
+  m7a.16xlarge box: three under 0.8.2, and one under 0.9.1 without the loose tier (`spot/mcheck.py` in the private
+  scratch; the list of runs is private).
+- Compared: the zone tables p, the eps-quadrature counts, each stage's row counts, and the version.
+
+**Result: identical in all four**, on every item. The zone trace above adds two more: its tier and all_tight labels
+on m7a match the c7a labels byte for byte. So m7a boxes may run the pilot and the later labelling.
+
+### The v2-oracle-0.9.2 pilot on check C's scratch episodes (pre-registered 2026-12-27)
+
+This was written before any pilot run of v2-oracle-0.9.2, while the test against dense unpruned integrals (above)
+was still running.
+- **When it launches.** The coordinator gave the go for this pilot once four things hold:
+  - all 60 test episodes pass the test's written limits;
+  - the paired timing run is complete;
+  - the whole job's projection stays under $550;
+  - this pre-registration names 0.9.2.
+- The coordinator gets the projection at launch. If any of the four fails, nothing launches and it is reported.
+
+**Episodes.**
+- The same 500 scratch episodes as the 0.9 pilot: episodes 0–99 of the five scratch seasons, with the same seed
+  files.
+- Each is rebuilt by the same generator (`v2-season-11`, commit 79c196f6's tarball, checked by hash).
+- The 0.9.2 oracle's two files (commit 49d71fe4) are laid over that checkout after the build, also by hash.
+- No episode or truth of the final seasons is read.
+
+**Design: check C's step 1, unchanged, as in the 0.9 pilot.**
+- **Per episode:** the normal oracle and the true-row oracle, with the 0.9 pilot's record.
+- **Added to the record:** each label's res_over and bound_over counts and its largest bound_over excess.
+- **A failed run's traceback is uploaded as soon as the run fails.** In the 0.9 relaunch, four logs were lost with
+  their boxes.
+- **New prefix:** results go to `diag/cvar4/`. Nothing of step 1 or of the 0.9 pilots is overwritten.
+
+**Boxes, and the time per label measured as it runs.**
+- **Capacity, as the coordinator set it:** one-time spot boxes only, no on-demand box, spread over c7a and m7a and
+  over several zones.
+  - c7a.16xlarge and m7a.16xlarge at most $1.60 an hour (60 workers); c7a.32xlarge at most $1.80 an hour (120
+    workers), where it is cheaper per core.
+  - An m7a box is used only because an m7a label matched a c7a label byte for byte (the check is above).
+  - From step 1's run times scaled by the paired ratio, a 32xlarge finishes any season in under 3 hours, and a
+    16xlarge finishes `cv1ca` (the smallest) in about 2.5 hours, or any half-season in under 3 hours. So a season runs
+    on one 32xlarge, on two 16xlarge boxes taking episodes 0–49 and 50–99, or (`cv1ca` only) on one 16xlarge. No box
+    holds more than about 3 hours of work.
+  - The plan at launch, by the prices then: `cv1jt` and `cv1kk` on c7a.32xlarge (us-west-2a); `cv1pc` on two
+    c7a.16xlarge (us-west-2b and 2c); `cv1al` on two m7a.16xlarge (us-west-2c and 2a); `cv1ca` on one m7a.16xlarge
+    (us-west-2b). If a type or zone has no capacity, another allowed one takes its place.
+  - Runs start longest first, by step 1's time for the same run. Each run is uploaded as it finishes, so a
+    reclaimed box loses only its runs in progress. A replacement box skips the runs already uploaded.
+- **The time per label is paired:** each finished run's seconds are divided by step 1's for the same episode and
+  variant. Step 1 averaged 2,021 s for the normal oracle and 1,221 s for the true-row oracle.
+- **The pilot's projection** is made at launch from the paired timing run's ratio, and again once 50 and 150
+  normal runs have finished, from the pilot's own ratios. It is the pilot's spend so far, plus for each box its
+  remaining runs (step 1's time for the same run times the ratio, packed longest first on its workers) at its price,
+  plus each box's setup. The first runs to finish are the shortest, so the 150-run check matters more.
+- **Budget:** $40 for all the oracle pilots together; the coordinator raised it from $25 along with the job's cap.
+  - The 0.9 pilots spent $5.47, so this pilot may spend $34.53, counting setup, builds and any replacement boxes.
+  - If the pilot's projection passes that, the boxes are stopped (the uploaded results are kept) and the projection
+    is reported before anything else runs.
+  - The same happens if the whole job's projection passes $550, against the job's hard cap of $600.
+
+**Expected, written before the run.**
+1. **Wrong-row settlements: 0.** A settlement is a gate minute with top weight ≥ 0.99 on a wrong row, as in step 1.
+   Any wrong settlement is reported and traced.
+2. **D within 2 se of 0, about +0.001 to +0.002.** The verdict uses check C's written rule, unchanged: the source
+   part if D ≥ 3 se and D ≥ 0.005; not the source part if D + 2 se < 0.01; otherwise inconclusive. Whatever D is,
+   it is reported.
+3. **Reliability:** a top weight ≥ 0.99999 is the true row in at least 99.9 % of episode-minutes (step 1: 98.4 %).
+4. **No run raises.** Every label's bound_over and res_over counts are reported.
+5. **Time per label** as measured, with the projection of the whole job: the gauge-only gate's redo on episodes
+   0–499 of the five final seasons, and the joined full labelling.
+
+**Rules.**
+- No box is left running.
+- Nothing is relabelled before the coordinator has the pilot's result.
+- The 0.9 failure and the first gate's results stay on record.
+
 ## Choices made where the plan left room
 
 1. **Where truth comes from.** Continuous mode is the default (`--mode continuous`, decision 15 above).
