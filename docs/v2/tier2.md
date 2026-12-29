@@ -533,6 +533,40 @@ as new versions. Tier 2 has two kinds of pieces:
   not, the bank's episodes are the new seasons' first n. Tier-2 observation files (the nonlinear signal plus the
   world model and noise) were never built, so nothing built from noisy gauge files is lost.
 
+## Tier-2 observation files
+
+The bank's episodes rebuilt on the nonlinear waves (`v2_generate_season.py tier2`, `tier2_build`). The season
+generator is not changed; only its input is swapped. Each episode is rebuilt by `build_episode` exactly as its
+season built it, with every random stream the same. The one change is that the true source's waves come from a
+substitution file instead of the linear store.
+
+- **The hook.** `SubstStore` stands in for the store: `series_sparse` of the episode's own source returns the
+  file's rows (`X_dart`, `X_gauge`, `X_zone` on the store's 1-min lattice, 0–36 h, in the store's row order). That
+  one call feeds the gauge and DART records, the discrepancy draws made on those series, and the zone series the
+  truth is computed from. A wave of any other source, and any other use of the Green's functions, raises. So
+  nothing in the episode can read the linear store unnoticed.
+- **Substitution files** (built by the bank, one per episode): the GeoClaw sea surface resampled on the lattice.
+  Sample 0 at every receiver is the run's own final uplift there (the store's convention: t = 0 is the uplifted
+  surface, and the DART emulator subtracts it). Past the run's end the last value is held, which is the store's own
+  rule past its end. A receiver GeoClaw leaves dry keeps its linear series and is flagged (`linear_kept_<kind>`).
+- **The control.** A substitution file holding the store's own linear series must reproduce the season's files
+  byte for byte: every visible file, the hidden discrepancy and noise files, and the manifest row (apart from the
+  generator version label and the oracle entry; the build writes no oracle tables). `tier2_compare` checks this.
+- **What stays the same.** The source, site term, real day and origin, magnitude stream, outages and gaps, the
+  DART noise, the DART seismic trigger draw, and the discrepancy's random variates.
+- **What follows the wave.** First, the discrepancy's wave-dependent parts: the arrival T, the tau support, the
+  block sds and the residual envelope. Second, the DART emulator's triggering. Third, the gauge noise realisation
+  from the first sample at which the two waves differ. The gauge noise after the origin is an exact lattice draw
+  from the oracle's model with the wave in its conditional mean. The rejection sampler uses a number of uniforms
+  that depends on that mean. So the stream and the law are the same, but from that sample on the drawn values
+  are not.
+- **The truth** follows the waves only where the season computes it from them. That holds for a zone-int
+  catalogue, which includes the five final seasons, and for continuous mode. A plain catalogue's truth is its row's
+  stored outcomes, so `tier2_build` refuses such a season.
+- **Tests:** `test_tier2_build_control_is_byte_identical_and_new_waves_change_only_the_records` and
+  `test_tier2_subst_store_refuses_another_source_and_bad_files`. Both run on the toy season, which is a plain
+  catalogue (so the guard is lifted there).
+
 ## Licences and pins
 
 | Item | Licence | Pin |

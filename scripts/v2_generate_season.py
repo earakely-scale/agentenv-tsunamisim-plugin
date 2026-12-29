@@ -20,6 +20,7 @@ Stages:
              Gaussian law"; "model", v2-season-9's law, draws the fit's scale mixture)
   eqlist     the earthquakes of a rebuilt season's first episodes, without the seed; eqcheck a built season against it
   nowave     no-wave twins of generated episodes (the gauge false-signal test's records).
+  tier2      Tier-2 builds: episodes rebuilt with given waves of the true source (GeoClaw's), every draw the same.
   merge      <season>/root/events.json, zones.json, gauges_extra.json and <season>/manifest.json from the rows.
 
 A season directory (default runs/v2/seasons/<season>/, git-ignored):
@@ -42,6 +43,8 @@ Usage:
   .venv/bin/python -I scripts/v2_generate_season.py rebuild --from runs/v2/seasons/OLD --season NEW
         [--gauge-noise model] [--start a --stop b] [--workers k]    (a fresh private seed; docs/v2/oracle.md "Option A")
   .venv/bin/python -I scripts/v2_generate_season.py nowave --season S --dest DIR --indices FILE|a-b [--all-gauges]
+  .venv/bin/python -I scripts/v2_generate_season.py tier2 --season S --dest DIR --indices FILE|a-b --subst PATTERN
+      [--compare]
   .venv/bin/python -I scripts/v2_generate_season.py merge --season S
 """
 
@@ -49,8 +52,10 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures as cf
+import copy
 import functools
 import hashlib
+import io
 import json
 import math
 import multiprocessing as mp
@@ -1305,6 +1310,128 @@ def nowave_export(season_dir: Path, indices: list[int], dest: Path, gauge_noise:
     return n_files
 
 
+TIER2_OBS_VERSION = "v2-tier2-obs-1"
+SUBST_KINDS = ("dart", "gauge", "zone")
+
+
+class SubstStore:
+    """The store with one source's waves given (Tier 2: GeoClaw's series on the store lattice, docs/v2/tier2.md,
+    "Tier-2 observation files"): ``series_sparse`` of that source returns the given rows. A wave of any other source,
+    and every other use of the Green's functions, raises, so nothing in the episode reads the linear store unseen."""
+
+    def __init__(self, store, X: dict, units, slips):
+        self.t_s, self.ids, self.n_src = store.t_s, store.ids, store.n_src
+        self.X = X
+        self.source = ([int(u) for u in units], [float(s) for s in slips])
+
+    def series_sparse(self, units, slips, kind: str, rows=None) -> np.ndarray:
+        if ([int(u) for u in units], [float(s) for s in slips]) != self.source:
+            raise ValueError("SubstStore: a wave of another source was asked for")
+        x = self.X[kind]
+        return np.array(x if rows is None else x[list(rows)], dtype=np.float64)
+
+
+def read_subst(path: Path, store) -> dict:
+    """A substitution file: t_s (the store lattice), ids_<kind> (the store's rows) and X_<kind> [row, t] (m, finite)
+    for kind in dart, gauge, zone; optional linear_kept_<kind>. Returns {"X", "sha256", "linear_kept"}."""
+    data = Path(path).read_bytes()
+    with np.load(io.BytesIO(data), allow_pickle=False) as z:
+        if not np.array_equal(np.asarray(z["t_s"], np.float64), store.t_s):
+            raise ValueError(f"{Path(path).name}: t_s is not the store lattice")
+        X = {}
+        for k in SUBST_KINDS:
+            if [str(v) for v in z[f"ids_{k}"]] != list(store.ids[k]):
+                raise ValueError(f"{Path(path).name}: ids_{k} are not the store's rows")
+            x = np.asarray(z[f"X_{k}"], np.float64)
+            if x.shape != (len(store.ids[k]), store.t_s.size) or not np.all(np.isfinite(x)):
+                raise ValueError(f"{Path(path).name}: X_{k} is not [row, t] or not finite")
+            X[k] = x
+        kept = {k: np.asarray(z[f"linear_kept_{k}"]).tolist() for k in SUBST_KINDS if f"linear_kept_{k}" in z.files}
+    return {"X": X, "sha256": hashlib.sha256(data).hexdigest(), "linear_kept": kept}
+
+
+def tier2_build(season_dir: Path, indices: list[int], dest: Path, subst_of, pool: RealDays | None = None,
+                series_truth: bool = True) -> list:
+    """Tier-2 builds of a generated season's episodes (docs/v2/tier2.md, "Tier-2 observation files"): the generator
+    unchanged, its input swapped. Each episode is built by ``build_episode`` exactly as the season built it, every
+    random stream the same, with the true source's waves (``series_sparse``: every gauge, DART and zone series, so
+    the records, the discrepancy draws on them and the truth) taken from ``subst_of(index)``'s file (``read_subst``)
+    instead of the linear store. No oracle tables (V2_SKIP_ORACLE). ``dest`` becomes a season directory of these
+    episodes (root/events, disc, noise, manifest.d, timing); the season's own directory is only read. A substitution
+    file of the store's own linear series (the control) gives the season's files byte for byte (``tier2_compare``).
+    The truth follows the waves only where the season computes it from them (a zone-int catalogue, or continuous
+    mode); a plain catalogue's truth is its row's stored outcomes, so such a season is refused unless
+    ``series_truth`` is False (the toy tests). Returns per episode {index, episode_id, subst_sha256, linear_kept}."""
+    season_dir, dest = Path(season_dir), Path(dest)
+    cfg0 = season_config(season_dir)
+    if dest.resolve() == cfg0.dir.resolve():
+        raise SystemExit("tier2: dest is the season itself")
+    cfg = replace(cfg0, out=str(dest))
+    ph = Physics(cfg0)
+    if series_truth and cfg.mode == "catalogue" and not ph.zi:
+        raise SystemExit("tier2: a plain catalogue's truth is its stored outcomes, not the substituted waves")
+    pool = pool or RealDays(cfg.inputs["stations"], cfg.inputs["pool"])
+    out = []
+    prev = os.environ.get("V2_SKIP_ORACLE")
+    os.environ["V2_SKIP_ORACLE"] = "1"
+    try:
+        for i in indices:
+            eid = episode_id(cfg.season, cfg.seed, i)
+            if (dest / "manifest.d" / f"{eid}.json").exists() or (dest / "root" / "events" / eid).exists():
+                raise SystemExit(f"tier2: episode {i} is already built under {dest}")
+            dr = draw(cfg, i, ph.cat.n, len(pool.blocks))
+            sc = scenario_of(cfg, ph, i, dr["row"])
+            if sc.get("kin") is not None:
+                raise SystemExit(f"tier2: episode {i} has a timed rupture (not supported)")
+            sub = read_subst(subst_of(i), ph.store)
+            ph2 = copy.copy(ph)
+            ph2.store = SubstStore(ph.store, sub["X"], sc["units"], sc["slip"])
+            build_episode(cfg, ph2, pool, i)
+            out.append({"index": i, "episode_id": eid, "subst_sha256": sub["sha256"], "linear_kept": sub["linear_kept"]})
+    finally:
+        if prev is None:
+            os.environ.pop("V2_SKIP_ORACLE", None)
+        else:
+            os.environ["V2_SKIP_ORACLE"] = prev
+    return out
+
+
+def tier2_files(season_dir: Path, eid: str) -> dict[str, Path]:
+    """An episode's files in a season directory, by name: events/<rel> (root/events/<id>/...), disc.json, noise.json."""
+    sd = Path(season_dir)
+    ev = sd / "root" / "events" / eid
+    out = {f"events/{p.relative_to(ev).as_posix()}": p for p in sorted(ev.rglob("*")) if p.is_file()}
+    for name, p in (("disc.json", sd / "disc" / f"{eid}.json"), ("noise.json", sd / "noise" / f"{eid}.json")):
+        if p.exists():
+            out[name] = p
+    return out
+
+
+def tier2_compare(season_dir: Path, dest: Path, indices: list[int]) -> dict:
+    """A Tier-2 build's episodes against the season's own, byte for byte: per episode the files that are the same,
+    differ, or are on one side only, and the manifest row's keys that differ (aside from generator_version, the
+    building code's label, and oracle: a build writes no tables, a labelled season's row has its labels). The control
+    must match in full."""
+    cfg = season_config(Path(season_dir))
+    out = {}
+    for i in indices:
+        eid = episode_id(cfg.season, cfg.seed, i)
+        a, b = tier2_files(dest, eid), tier2_files(season_dir, eid)
+        same = [k for k in sorted(a.keys() & b.keys()) if a[k].read_bytes() == b[k].read_bytes()]
+        ra = json.loads((Path(dest) / "manifest.d" / f"{eid}.json").read_text())
+        rb = json.loads((Path(season_dir) / "manifest.d" / f"{eid}.json").read_text())
+        row_diff = sorted(k for k in ra.keys() | rb.keys()
+                          if k not in ("generator_version", "oracle") and ra.get(k) != rb.get(k))
+        out[i] = {"same": len(same), "differ": sorted(set(a.keys() & b.keys()) - set(same)),
+                  "only_build": sorted(a.keys() - b.keys()), "only_season": sorted(b.keys() - a.keys()),
+                  "row_differ": row_diff}
+    return out
+
+
+def tier2_identical(c: dict) -> bool:
+    return not (c["differ"] or c["only_build"] or c["only_season"] or c["row_differ"])
+
+
 def season_config(season_dir: Path) -> SeasonConfig:
     """The season's SeasonConfig from its season.json (written where it was generated: the inputs are its paths)."""
     sj = json.loads((season_dir / "season.json").read_text())
@@ -1625,6 +1752,15 @@ def main() -> int:
     nw.add_argument("--gauge-noise", default=None, choices=["real", "model", "gauss"],
                     help="the season's own mode by default")
     nw.add_argument("--all-gauges", action="store_true", help="every gauge, not only the zone gauges")
+    t2 = sub.add_parser("tier2", help="Tier-2 builds: episodes rebuilt with given waves of the true source")
+    t2.add_argument("--season", required=True)
+    t2.add_argument("--out", default="")
+    t2.add_argument("--dest", required=True)
+    t2.add_argument("--indices", required=True, help="a file of episode indices (whitespace-separated) or a-b")
+    t2.add_argument("--subst", required=True, help="the substitution files, {index:03d} for the index "
+                                                    "(e.g. in/m2r3/{index:03d}.npz)")
+    t2.add_argument("--compare", action="store_true",
+                    help="then compare with the season's own files, byte for byte (counts only)")
     m = sub.add_parser("merge")
     m.add_argument("--season", required=True)
     m.add_argument("--out", default="")
@@ -1683,6 +1819,21 @@ def main() -> int:
             idx = [int(v) for v in Path(a.indices).read_text().split()]
         n = nowave_export(sd, idx, Path(a.dest), a.gauge_noise, not a.all_gauges)
         log(f"wrote {n} gauge files for {len(idx)} episodes under {a.dest}")
+        return 0
+    if a.cmd == "tier2":
+        if "-" in a.indices and not Path(a.indices).exists():
+            lo, hi = (int(v) for v in a.indices.split("-"))
+            idx = list(range(lo, hi))
+        else:
+            idx = [int(v) for v in Path(a.indices).read_text().split()]
+        rows = tier2_build(sd, idx, Path(a.dest), lambda i: Path(a.subst.format(index=i)))
+        log(f"tier2: built {len(rows)} episodes under {a.dest}")
+        if a.compare:
+            c = tier2_compare(sd, Path(a.dest), idx)
+            log(f"tier2 compare: {sum(tier2_identical(v) for v in c.values())} of {len(c)} episodes identical; "
+                f"{sum(v['same'] for v in c.values())} files same, {sum(len(v['differ']) for v in c.values())} differ, "
+                f"{sum(len(v['only_build']) + len(v['only_season']) for v in c.values())} on one side only, "
+                f"{sum(bool(v['row_differ']) for v in c.values())} manifest rows differ")
         return 0
     if a.cmd == "label":
         label(sd, a.start, a.stop, a.workers, a.cap_file)

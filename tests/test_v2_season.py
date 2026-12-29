@@ -826,6 +826,93 @@ def test_nowave_twins_match_the_season_until_the_wave(toy, toy_model, tmp_path):
             assert not np.array_equal(tw.raw, se.raw, equal_nan=True)
 
 
+def _subst_file(gen, ph, sc, path, scale=1.0):
+    """A substitution file of the source's linear waves (times ``scale``) at every store row."""
+    arrays = {"t_s": ph.store.t_s}
+    for k in gen.SUBST_KINDS:
+        arrays[f"ids_{k}"] = np.array(ph.store.ids[k])
+        arrays[f"X_{k}"] = scale * ph.store.series_sparse(sc["units"], sc["slip"], k)
+    np.savez_compressed(path, **arrays)
+    return path
+
+
+def test_tier2_build_control_is_byte_identical_and_new_waves_change_only_the_records(toy, toy_model, tmp_path):
+    gen, cfg = toy["gen"], toy_model["cfg"]
+    rows = toy_model["man"]["episodes"]
+    idx = [r["index"] for r in rows]
+    ph = gen.Physics(cfg)
+    for r in rows:
+        sc = gen.scenario_of(cfg, ph, r["index"], r["scenario"]["row"])
+        _subst_file(gen, ph, sc, tmp_path / f"lin{r['index']:03d}.npz")
+        _subst_file(gen, ph, sc, tmp_path / f"x15{r['index']:03d}.npz", scale=1.5)
+    with pytest.raises(SystemExit, match="plain catalogue"):
+        gen.tier2_build(cfg.dir, idx, tmp_path / "ctl", lambda i: tmp_path / f"lin{i:03d}.npz", pool=toy["pool"])
+    out = gen.tier2_build(cfg.dir, idx, tmp_path / "ctl", lambda i: tmp_path / f"lin{i:03d}.npz", pool=toy["pool"],
+                          series_truth=False)
+    assert [o["index"] for o in out] == idx and os.environ.get("V2_SKIP_ORACLE") is None
+    cmp = gen.tier2_compare(cfg.dir, tmp_path / "ctl", idx)
+    for i in idx:
+        assert gen.tier2_identical(cmp[i]), (i, cmp[i]["row_differ"])
+        assert cmp[i]["same"] > 5 and "noise.json" not in cmp[i]["only_season"]
+    with pytest.raises(SystemExit, match="already built"):
+        gen.tier2_build(cfg.dir, idx[:1], tmp_path / "ctl", lambda i: tmp_path / f"lin{i:03d}.npz",
+                        pool=toy["pool"], series_truth=False)
+
+    gen.tier2_build(cfg.dir, idx, tmp_path / "x15", lambda i: tmp_path / f"x15{i:03d}.npz", pool=toy["pool"],
+                    series_truth=False)
+    cmp = gen.tier2_compare(cfg.dir, tmp_path / "x15", idx)
+    n_cmp = 0
+    for r in rows:
+        i, eid = r["index"], r["episode_id"]
+        c = cmp[i]
+        assert c["only_build"] == [] and c["only_season"] == []
+        assert any(k.startswith("events/gauges/") for k in c["differ"])
+        assert all(k.startswith(("events/gauges/", "events/dart/", "disc.json", "noise.json")) for k in c["differ"])
+        a = json.loads((tmp_path / "x15" / "manifest.d" / f"{eid}.json").read_text())
+        assert a["scenario"] == r["scenario"] and a["real_day"] == r["real_day"] and a["event_row"] == r["event_row"]
+        origin = D.iso_to_epoch(r["real_day"]["origin_utc"])
+        sc = gen.scenario_of(cfg, ph, i, r["scenario"]["row"])
+        draws = json.loads((cfg.dir / r["discrepancy"]["path"]).read_bytes())["draws"]
+        for k in c["differ"]:
+            if not k.startswith("events/gauges/"):
+                continue
+            tw = D.load_gauge_file(tmp_path / "x15" / "root" / "events" / eid / k.split("/", 1)[1])
+            se = D.load_gauge_file(cfg.dir / "root" / "events" / eid / k.split("/", 1)[1])
+            assert np.array_equal(tw.t, se.t)
+            sig = gen.gauge_signal(ph, sc, se.gauge_id, se.t, origin, draws.get(se.gauge_id))
+            k1 = int(np.flatnonzero(sig != 0.0)[0])
+            assert np.array_equal(tw.raw[:k1], se.raw[:k1], equal_nan=True)
+            assert np.array_equal(np.isnan(tw.raw), np.isnan(se.raw))       # the same samples, outages and gaps
+            n_cmp += 1
+    assert n_cmp > 0
+
+
+def test_tier2_subst_store_refuses_another_source_and_bad_files(toy, tmp_path):
+    gen, cfg = toy["gen"], toy["cfg"]
+    ph = gen.Physics(cfg)
+    sc = gen.scenario_of(cfg, ph, 0, 0)
+    p = _subst_file(gen, ph, sc, tmp_path / "s.npz")
+    sub = gen.read_subst(p, ph.store)
+    st = gen.SubstStore(ph.store, sub["X"], sc["units"], sc["slip"])
+    assert np.array_equal(st.series_sparse(sc["units"], sc["slip"], "gauge", [1]),
+                          ph.store.series_sparse(sc["units"], sc["slip"], "gauge", [1]))
+    with pytest.raises(ValueError, match="another source"):
+        st.series_sparse(sc["units"], 2.0 * np.asarray(sc["slip"]), "gauge", [1])
+    with pytest.raises(AttributeError):
+        st.batch(np.zeros((1, ph.store.n_src)), "gauge")
+    z = dict(np.load(p))
+    z["X_dart"] = z["X_dart"].copy()
+    z["X_dart"][0, 5] = np.nan
+    np.savez(tmp_path / "nan.npz", **z)
+    with pytest.raises(ValueError, match="not finite"):
+        gen.read_subst(tmp_path / "nan.npz", ph.store)
+    z = dict(np.load(p))
+    z["ids_gauge"] = z["ids_gauge"][::-1]
+    np.savez(tmp_path / "ids.npz", **z)
+    with pytest.raises(ValueError, match="store's rows"):
+        gen.read_subst(tmp_path / "ids.npz", ph.store)
+
+
 @pytest.fixture(scope="module")
 def toy_gauss(toy):
     """The toy season again, same name and seed, with gauge_noise "gauss" (docs/v2/oracle.md, "The Gaussian law")."""
