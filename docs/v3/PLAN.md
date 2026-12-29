@@ -540,6 +540,12 @@ with several rows alive for longer is still to be compared. The other four zones
   A lean of hit - p = -0.0066 (se 0.0032) remains and is disclosed.
 - **Hilo 2011 hindcast (G4): fail.** The model is about 2 times too low at 7 survey points (K 2.09 against 0.8-1.25,
   spread 2.02 against 1.6). No town runs start until the cause is known and the maintainer has decided.
+- **Towns: a time-limited attempt (maintainer).** The wave is too low offshore because the source leaves out the horizontal
+  term, Hilo Bay over-responds, and Kings Landing is unexplained. The time and money limits are the lead's: until
+  2027-01-02, at most $40 of the $300. The gate's points and limits do not move, and the first failure stays on record. If
+  it still fails, towns go to the next version unless the maintainer decides otherwise.
+- **Rupture rebuild budget (maintainer).** At most $45 for the rebuild and the repeated checks. The pilot has to pass
+  before the final seasons are rebuilt.
 
 The streams' results (2026-12-24) are in `behaviour.md` and `ho2.md`, `seismic_tools.md`, `seismic_likelihood.md`,
 `pstore.md`, `docs/v2/tier2.md` and `flowdepth.md`.
