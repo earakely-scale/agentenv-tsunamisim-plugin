@@ -42,6 +42,10 @@ dartsim-2 (docs/v2/realworld.md, section 2, "dartsim-2"):
   hours keep their 15-min samples only if their 6-h batch was sent before the trigger (338 of 355 kept, 1,293 of
   1,328 dropped).
 * **Every seismic trigger has its own burst,** also inside a running episode (V1 episodes list several bursts).
+
+dartsim-4: the emulator passes its episodes to the release model, so a re-trigger's back-filled minutes are released at
+that trigger + latency. Before, back-fill that touched the previous episode was read as one run and released live, up
+to 2 hours before the trigger that caused it.
 """
 
 from __future__ import annotations
@@ -54,7 +58,7 @@ import numpy as np
 
 from tsunamisim_core import dart as D
 
-VERSION = "dartsim-3"
+VERSION = "dartsim-4"
 
 # NOAA TDA (North Pacific settings)
 TDA_WEIGHTS = (1.16818457031250, -0.28197558593750, 0.14689746093750, -0.03310644531250)
@@ -591,7 +595,8 @@ def emulate(origin: float, dist_km: float, mw: float, background15: Sequence[tup
             return base(x) + sig_lin(x) + np.interp(x, t15, noise)
 
         rows = ndbc_rows(bt, level15, level_fine, eps, bursts=trig)
-        return D.build_samples(rows, origin), exc, eps
+        known = [{"start": e["start"], "trigger": burst_start(e["trigger"]), "end": e["end"]} for e in eps]
+        return D.build_samples(rows, origin, known_episodes=known), exc, eps
 
     def classified(o: dict) -> list[float]:
         S = o["samples"]

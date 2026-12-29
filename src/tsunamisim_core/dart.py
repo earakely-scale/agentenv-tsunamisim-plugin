@@ -259,12 +259,17 @@ def event_mode_episodes(rows: Sequence[tuple[float, int, float]]
     return eps, blocks, blocks1
 
 
-def build_samples(rows: Sequence[tuple[float, int, float]], origin: float, latency_s: float = LATENCY_S
-                  ) -> dict[str, Any]:
+def build_samples(rows: Sequence[tuple[float, int, float]], origin: float, latency_s: float = LATENCY_S,
+                  known_episodes: Sequence[dict[str, float]] | None = None) -> dict[str, Any]:
     """Window cleaned rows to [origin - 3 d, origin + 24 h], attach release times, keep one sample per timestamp.
 
     Release times follow the module's release model. Where several modes share a timestamp the sample released
     first is kept (ties: the finer mode). Returns {samples, trigger_utc, trigger_basis, episodes, stats}.
+
+    ``known_episodes`` ([{start, trigger, end}], epoch s; the DART emulator knows them) sets the 1-min release times
+    from the episodes themselves. Without it they are inferred from the rows, and a re-trigger's back-fill that
+    touches the episode before it reads as one run: those minutes would come out live, before the trigger that made
+    the buoy send them.
     """
     w0, w1 = origin - WINDOW_BEFORE_S, origin + WINDOW_AFTER_S
     # episodes are found on rows with some margin so a run that starts before the window is seen whole
@@ -282,6 +287,9 @@ def build_samples(rows: Sequence[tuple[float, int, float]], origin: float, laten
                 return e + latency_s if e + latency_s <= origin else w1 + latency_s
         if tt == 3:
             return t + latency_s
+        own = [max(t, k["trigger"]) for k in known_episodes or () if k["start"] - 1.0 <= t <= k["end"] + 1.0]
+        if own:
+            return min(own) + latency_s
         for e in eps:
             if e["start"] - 1.0 <= t <= e["end"] + 1.0:
                 if t < e["trigger"]:
