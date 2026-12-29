@@ -3535,9 +3535,61 @@ changed: `meas.py` `439a2ba3`, `ana.py` `e8ca5e66`, `selC.py` `665829a3`, the se
 **Cost.** m3-2 ran from 00:36 to 06:36 UTC (6.0 box-hours, $17.13), and m3-3 cost $0.20 for the disk check. Every
 result in `/dev/shm` was uploaded and verified (size and MD5) before the box was stopped.
 
-**Next.** The byte-equality check of the fast build against one worker runs on a spot box. Then come the five
-seasons from `v3-world7-pin` (`298493e8`), into the new prefix `seis7`. The 200 W-phase packs (world 7: `m2r3p`
-1000–1118 without 1108, and Kuril–Kamchatka 0–81) were made on m3-2 during the last items 18 and 19 runs.
+**The W-phase packs.** The 200 W-phase packs were made on m3-2 during the last items 18 and 19 runs, from world-7
+episodes: `m2r3p` 1000–1118 without 1108, and Kuril–Kamchatka 0–81.
+
+### World 7: the final build (spot, 2026-12-29; world 6's checks, fixed before)
+
+**The byte-equality check: pass.** It ran on one spot box (c7i.16xlarge, 06:37–06:45 UTC, `job.sh xcheck m2r3p -
+auto`, the pin `298493e8`).
+- `m2r3p` 1100–1104, rebuilt with world 7 on 39 processes, equals m3-2's one-worker build: 460 of 460 files are
+  byte-identical.
+- The worker count came from `getconf _NPROCESSORS_ONLN`, so world 6's one-worker mistake (`nproc` after
+  `OMP_NUM_THREADS=1`) did not recur.
+- The Kuril–Kamchatka response cache equals m3-2's (611 files). The seismic inputs (308 files) and the V2 inputs (10)
+  match their sha256.
+
+**The five seasons: every check passes** (`check_final.py`, P1–P8 as for world 6, from the bucket only).
+- *The build.* Five spot boxes (c7i.16xlarge, one per season, 39 processes each) added the seismic desk to `m2r3`,
+  `m3jt2`, `m3ca2`, `m3al2` and `m3pc2`. Each built from the season's V2 gen tars into `v2rebuild/seasons/<S>/seis7/`;
+  nothing under `seis6/` was touched.
+- *Time.* The seismic step took 6–9 minutes per season, and each box ran 22–25 minutes in all.
+- *Present and uploaded:* 2,000 of 2,000 tars in every season, each with its sha256, and 0 uploads that met a
+  different stored object.
+- *Format, visibility, clipping and errors:* 2,000 episodes pass the event check in format 3 in every season. Left-out
+  channels, hidden names, seeds and truth values in published files: 0. The clipped-sample counts equal the hub
+  check's, and the tools' 0.98 rule flags no sample below full scale. The seismic step returned 0, with no
+  traceback.
+- *Only seismic files added:* in every season, every other file is unchanged. Rows changed only in
+  `generator_version` (`v2-season-11` → `v3-season-8`) and their seismic entries; timing files only gained
+  `seismic_s`.
+- *Size:* 10,000 episodes, 139.1 GB of tars, of which 136.2 GB is event seismic files. That matches world 6's estimate
+  of about 136 GB.
+
+Reported, not judged (clipped P-band channels and samples; episodes with clipping):
+
+| Season | P channels clipped | P samples clipped | W channels clipped | Episodes with clipping |
+|---|---:|---:|---:|---:|
+| `m2r3` | 5,203 | 1,204,107 | 31 | 1,631 |
+| `m3jt2` | 3,082 | 657,370 | 43 | 1,411 |
+| `m3ca2` | 7,730 | 1,723,182 | 41 | 1,537 |
+| `m3al2` | 5,976 | 1,526,015 | 25 | 1,645 |
+| `m3pc2` | 1,645 | 520,338 | 15 | 1,114 |
+
+**Cost of the world-7 rebuild and checks:**
+
+| Item | Cost |
+|---|---:|
+| m3-2 (6.0 box-hours) | $17.13 |
+| m3-3 | $0.20 |
+| The byte-equality box | $0.21 |
+| The five build boxes | $2.27 |
+| **Total** | **$19.81** |
+
+The approved limit was $45.
+
+**Not done here:** the joined labels of the final seasons and the brute-force runs (each needs its own approval), and
+publishing.
 
 ## Option A: unmodelled stations served as no data (desk `v3-desk-5`; approved 2026-12-28)
 
