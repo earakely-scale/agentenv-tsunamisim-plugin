@@ -741,6 +741,130 @@ as new versions. Tier 2 has two kinds of pieces:
   not, the bank's episodes are the new seasons' first n. Tier-2 observation files (the nonlinear signal plus the
   world model and noise) were never built, so nothing built from noisy gauge files is lost.
 
+## After the bank: what is computed and how it is read (fixed 2026-12-29, before any of it is computed)
+
+Written with 274 of the bank's 275 runs stored and the last one running. No Tier-2 run has been compared with Tier 1,
+no approximate oracle exists, and no Tier-2 observation file or label exists. The order is the coordinator's
+(2026-12-29): the twin comparison and the Cascadia check, then the approximate oracle's fit, the Tier-2 observation
+files, the labels and the play, then the gate. The bank's rule holds until the bank has stopped: none of these is
+computed before.
+
+### The twin comparison (a report, not a gate)
+
+- **Pairs.** Every complete bank run (blocks 1–11: the first 55 episodes of each final season, 275) against its
+  Tier-1 twin: the same catalogue row's linear series from the zone's 4′ store (`m3/season/stores/`, SHA-256 checked
+  against the catalogue manifest's `greens_sha256`), by `kinematic.station_series` as the season generator calls it
+  (instantaneous), at all 239 receivers.
+- **Measures.** `tier2.pair_metrics` on 60-s samples over 0–24 h, a pair counted when the linear peak is at least
+  1 cm: the first-wave ratio (Tier 2 over Tier 1, peak |η| from the linear arrival to 40 min after), the 24-h peak ratio
+  and the arrival shift. DARTs are compared on the dynamic part (Tier 2 minus the run's seafloor uplift at the DART,
+  from its dtopo rebuilt from `case.json`; Tier 1 with `dynamic=True`). Each measure is reported **raw and with the
+  8-min low-pass** of the G4 diagnosis (FFT, every component under 8 min removed, the mean kept, both series over
+  0–24 h), side by side.
+- **Groups.** For each receiver kind (DART, gauge, zone point): all pairs; by zone; by Mw (< 7.9, 7.9–8.7, ≥ 8.7);
+  by distance from the hypocentre (≤ 1,500 km, > 1,500 km). The group statistic is the median ratio; a group is read
+  when it has at least 20 pairs and is reported otherwise.
+- **Reading** (the thresholds of the G4 Tier-1 check, `docs/v3/towns.md`): median ≥ 0.90 no loss; 0.80–0.90 possible
+  loss; < 0.80 loss; > 1.25 Tier 2 higher.
+- **What follows.** A loss on the **filtered first-wave** ratio in any read group, of any kind, stops the work: it is
+  reported to the coordinator and the maintainer decides before anything else runs. Raw-only losses, possible losses,
+  Tier 2 higher and the 24-h peak ratios are reported and the work goes on. (The pilot's coast is a warning: at the
+  scored gauges the complete 2′ runs gave 24-h peak medians of 0.82–0.98 with a large spread, from 15″ cells against
+  the store's 4′ cells.)
+
+### The Cascadia check
+
+Neither this page nor `docs/v3/PLAN.md` defines it; this reading was fixed on 2026-12-29. The bank run `b03-m3ca2-010`
+completed in 3.6 min with 1 receiver above 1 cm and 17 above 1 mm. Its Tier-1 twin's counts above 1 cm and 1 mm over
+24 h are reported, with the ratios at every receiver above 1 cm in either tier.
+- Tier 1 has at most 3 receivers above 1 cm: **consistent** (the uplift lies mostly under land or very shallow water).
+- Tier 1 has more than 3 receivers above 1 cm where Tier 2 has none: the run is **suspect** and is reported to the
+  coordinator; it stays in the bank unless the maintainer decides otherwise.
+
+### The approximate oracle (`v2-tier2-approx-0`)
+
+- **Code.** V2's oracle `v2-oracle-0.9.3` unchanged (`integrated.run_episode`, `v2-noisefix` 9b7d5e9d), gauge-only,
+  with the settings of V2's gauge-only relabel. Two inputs change: the discrepancy classes (DART, gauge) and the site
+  term's sd. Each input set records the oracle version and the discrepancy file it combines with (`v2-disc-3`, its
+  SHA-256); a mismatch is refused.
+- **Terms**, fitted on the twin pairs of the training folds (noise-free series, raw, the measures above):
+  - *DART* (dynamic part, linear first-wave peak ≥ 1 cm): a0 and s0, the mean and sd of the ln first-wave ratio; a1
+    and s1, the same for the ln ratio of the rms over [arrival + 70 min, arrival + 6 h] (the class's t2); m and s, the
+    mean and sd of the arrival shift (min). Combined as a factor on the whole perturbed series: mu_a × e^a0,
+    mu_a1 × e^a1, c0 → e^a0 √(c0² + mu_a² s0²), c1 → e^a1 √(c1² + mu_a1² s1²), mu_tau + m, s_tau → √(s_tau² + s²).
+    The per-block c carries what is a per-station factor in the pairs: an approximation, nearly exact for the first
+    wave (one or two blocks).
+  - *Gauges and zone points.* Amplitude through the site term, which a zone gauge's record and its zone's outcomes
+    share: for each zone-episode with Tier-1 H2 and Z both ≥ 0.1 m (`catalogue.truth_record` on the noise-free zone
+    series, the zone's ETA from `catalogue.zone_etas`), u = ½ [ln(H2₂/H2₁) + ln(Z₂/Z₁)]; μ and s its mean and sd.
+    Combined: the site term's sd 0.38 → √(0.38² + s²) (its ±8 sd truncation follows), and the gauge class's mean as a
+    factor e^μ on the whole perturbed series (mu_a, mu_a1, c0, c1, e0, e1, kappa0 and kappa1 each × e^μ, which is exact).
+    The shift from the gauge pairs (linear peak ≥ 1 cm): mu_tau + m, s_tau → √(s_tau² + s²). `coops:9462620` is left
+    out (dry in GeoClaw; its linear series is kept in the Tier-2 files).
+  - Nothing else changes: no term per zone, per Mw or per distance (55 episodes per zone are too few), and the
+    residual and timing terms keep the world's values apart from the gauge factor.
+- **Folds.** Fold f is the episodes with index ≡ f (mod 5): 11 per zone, 55 in all. Fold f is labelled with the terms
+  fitted on the other four folds (220 episodes), so no episode's label uses its own pair. Five input sets, each pinned
+  by SHA-256.
+- **A change from the design.** The design above fits the term "with the same fitting code the discrepancy model
+  uses" (type-II maximum likelihood with the oracle's filter). At this size that fit would cost tens of box-hours,
+  more than the money left, so the term is fitted by the moments above. They fix the same parameters' means and sds
+  on the quantities they act on. The residual and timing-shape terms are not refitted, which is a stated limitation.
+- The terms are fitted after the twin comparison and before any Tier-2 label exists. They are reported, and they are
+  not changed after any gate number is seen.
+
+### The Tier-2 observation files
+
+Built by V2's rebuild job, where the seasons' generator and seeds are (the coordinator's decision of 2026-12-29;
+this job never reads a seed). Each episode is generated again with the true row's linear series replaced by its GeoClaw
+series on the store's 1-min lattice (sample 0 the seafloor uplift at the receiver, as the store's t = 0; the last
+value held past the run's end; `coops:9462620`'s linear series kept). Every random stream is unchanged (site terms,
+noise, outages and gaps, the DART emulator, the discrepancy's random variates); the discrepancy's wave-dependent
+parts follow the new series. Checks before use: three controls with the linear series put back must reproduce the
+original episodes byte for byte; on the Tier-2 files the drawn variates' hashes equal the originals', the file set,
+stations, times and gaps are the same, and samples before either wave can arrive are identical.
+
+### The gate's evaluation
+
+- **Episodes.** The 275 (11 complete blocks, 55 per zone; if the last run fails, block 11 is left out whole and the
+  gate uses 250, as the bank's rule says). Tier 1: the original episodes with V2's
+  `v2-oracle-0.9.3` gauge-only labels. Tier 2: the Tier-2 files with the approximate oracle's labels, scored against
+  the Tier-2 truth.
+- **Play.** The nine policies on both tiers (`v2_tier2_gate.py`'s play; R from each tier's own oracle's Bayes action,
+  as V2's leaderboard).
+- **The bars are the ones fixed above**, unchanged:
+  - Ranking: Kendall τ-b ≥ 0.7 between the two tiers' ρ of the nine policies.
+  - Calibration (amendment 3, its third reading): (a) the five zones' Tier-2 pairs as one table, every judged decile
+    within max(0.03, 3 × cluster se); (b) every zone's table within max(0.03, 4 × cluster se); a decile judged at
+    ≥ 200 pairs, a judged decile without a se failing; V2's `sbc` / `sbc-pool` arithmetic
+    (`scripts/v2_season_report.py`).
+  - Late p − hit at 0.3 m, 1,439 min, gauge zones: below +0.25, V2's G3 (T2-9 A), with each zone's Tier-2 episodes
+    standing for its season as amendment 3 does for the SBC; the pooled value is reported.
+  - Reported beside them: the regret tolerance (T2-4 A), the pooled 0.3–0.9 gap with its se, each zone's table.
+- **What a failure means.** The gate passes only if all of the above pass. If any fails, the work stops and goes to
+  the coordinator; the maintainer decides. No term is refitted and no episode relabelled after a gate number is seen.
+  The failed check stays on record, and V3's known gaps state the result either way.
+- **Compute.** Labels and play run on spot boxes with the job's role, inside the $500: five episodes are measured
+  first, then the rest is projected, and nothing is launched if spent plus committed plus projected would pass $490.
+  The laptop is the fallback, never at the same time as its other jobs.
+
+**The gate's power at 55 episodes per zone** (`v2_tier2_gate.py`'s functions, the released seasons' cluster se scaled
+as 1/√episodes, deciles independent, 200,000 draws for the calibration readings):
+
+| | 55 per zone |
+|---|---|
+| A calibrated oracle passes the calibration rule (a and b) | 0.976 |
+| Fails a miss of 0.03 / 0.05 / 0.10 in every decile of p 0.3–0.9, all zones | 0.30 / 0.83 / 1.00 |
+| Fails such a miss in one zone only | 0.03 / 0.06 / 0.30 |
+| Smallest miss in every decile, all zones, failed with 80 % power (pooled table) | about 0.049 |
+| Pooled 0.3–0.9 gap se (reported) | 0.012 |
+| Late p − hit se, pooled; power to see +0.10 at 2 se | 0.042; 0.66 |
+| Ranking: P(τ ≥ 0.7) from sampling alone (split samples at 25 per zone) | ≥ 0.997 |
+| Regret tolerance (released seasons' sd 30.7) | about 1.9 |
+
+So the gate sees a miscalibration that all zones share once it reaches about 0.05. It will almost never see one
+confined to a single zone unless it is about 0.10 or more.
+
 ## Licences and pins
 
 | Item | Licence | Pin |
