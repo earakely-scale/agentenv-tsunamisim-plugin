@@ -86,7 +86,7 @@ uv pip install --python build/wheelcheck/bin/python build/dist/agentenv_tsunamis
 
 ## 5. Config values
 
-`build/values-config.json`: `{"RUN_MODEL_1": "claude-opus-5-5", "RUN_MODEL_2": "gpt-6.1-terra", "SEISMOGRAMS_PUBLISHED": "<all, models, none or a count>", "TASK_SELECTION_FILE": "runs/selection.json"}`
+`build/values-config.json`: `{"RUN_MODEL_1": "claude-opus-5-6", "RUN_MODEL_2": "gpt-6.1-terra", "SEISMOGRAMS_PUBLISHED": "<all, models, none or a count>", "TASK_SELECTION_FILE": "runs/selection.json"}`
 
 ```bash
 HP="$PY scripts/hub_placeholders.py --registry hub/v3/placeholders.json"
