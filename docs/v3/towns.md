@@ -53,7 +53,8 @@ as A/B/C.
   - A time-limited second try on Hilo (to 2027-01-02, at most $40) is planned in section 7, with its tests and
     readings written before running and the 7 points kept blind until attempt 2's configuration is frozen.
     Before any run: Kuril's recorded gain is 2.8 times 2011's, so 2011's record is atypically low and the model's
-    excess is not shown to be an error; the horizontal term passes its field check.
+    excess is not shown to be an error; the horizontal term passes its field check. R1 (finer, wider, earlier grids)
+    and R3 (cfl 0.5) change nothing beyond their thresholds, so attempt 2 is attempt 1 plus the horizontal term.
 - **Cost** at the bank's measured spot rates ($1.18 per box-hour, all-in):
   - cheapest useful version (two towns, scored through recalibrated constants, no SUMO): **$80–300**;
   - full version (surrogate, SUMO, hindcasts): **$120–480**, plus relabelling the two zones at the labelling stream's
@@ -1342,6 +1343,74 @@ on the original box, for every run.
 **Cost, revised.** The 3″ strip reaches water about 3,000 m deep, where a 3″ cell needs time steps about 3 times
 shorter than in the bay. R1 may therefore cost 2–3 times attempt 1. The six runs are now projected at about $20–25,
 still inside the $35 launch limit.
+
+### G4 second try: R1 and R3, and attempt 2's configuration, frozen before it runs (2026-12-29)
+
+Numbers: `data/v3/towns/hilo/g4_try2_r_runs.json`. No model height at the 7 points, or at any other survey point in
+the box, has been computed for any run of this try.
+
+**R1 (more resolved grids) and R3 (cfl 0.5), against attempt 1.** Both ran side by side on season-12 (32 threads
+each, about 91 minutes, 45 CPU-hours each).
+
+| measure | attempt 1 | R1 | R3 |
+|---|---|---|---|
+| C1 Hilo gauge maximum (record 1.15 m) | 1.085 m | 1.100 m (+1.3 %) | 1.077 m (−0.8 %) |
+| C1 Hilo gauge RMS, 7.61–13.7 h | 0.406 m | 0.421 m (+3.6 %) | 0.403 m (−0.8 %) |
+| C2 Q, common 2-h windows, 8–20 / 20–60 / 8–60 min | 1.57 / 1.12 / 1.05 | 1.60 / 1.12 / 1.05 | 1.57 / 1.13 / 1.05 |
+| C2 Q, D2's windows, 8–15 / 15–25 / 25–40 / 40–70 min | 1.91 / 2.02 / 2.17 / 1.99 | 2.28 / 2.14 / 2.14 / 1.99 | 1.90 / 2.02 / 2.18 / 1.99 |
+| C3 Hilo Bay, median (max) of peak surface, 3,636 cells | 0.302 (0.64) m | 0.338 (0.70) m (+11.7 %) | 0.297 (0.63) m (−1.7 %) |
+| C3 Keaukaha, median (max), 1,536 cells | 0.243 (0.39) m | 0.243 (0.44) m (+0.1 %) | 0.239 (0.36) m (−1.7 %) |
+
+- **Readings, as written before:** no change reaches 10 % on C1 or 25 % on a C3 median. **Neither R1 nor R3 is
+  adopted.** Attempt 1's grids and time step were converged on these measures, and the over-response is not
+  explained by the fine grids' extent, their switch-on time or the time step.
+- **Direction of the largest waves off Keaukaha:** in both runs the largest crest on the 15–25 m cells comes later to
+  the west, so it travels west along the coast, from the east. In attempt 1 most cells' largest crest is the first
+  (8.02–8.03 h); in R1 a quarter of them have it at about 9.2 h or later. R1 leaves the Keaukaha median unchanged, so the box's
+  east edge was not cutting off energy arriving along the coast.
+- **C4, reported:**
+  - Kawaihae's gauge reads zero (dry) in attempt 1 and R3, whose grids allow 15″ only near Hilo's gauge, so it has
+    a value only in R1: model maximum 0.45 m against 1.11 m recorded (0.40), RMS 0.34 of the record. The offshore wave on that side of
+    the island is low too, as at 51407.
+  - The open Puna coast (outside the box; not gated): at the nearest wet 3″ cell, R1's peak surface is 0.17 m at
+    Kapoho Beach Lots (surveyed runup 2.27 m) and 0.18 m at Opihikau (2.13 m). These are about 12–14 times lower,
+    like Kings Landing in attempt 1 (0.21 against 2.26 m), so the shortfall on the open east coast is not specific to
+    Kings Landing and does not go away with a 3″ grid switched on early. **Disclosure:** these two survey points
+    were computed under C4 as the plan allowed, before this freeze; the freeze follows the pre-stated rule
+    mechanically.
+- **Processing note:** C3 uses fgout frames from 7.5 h. Before the town levels exist, fgout's depth comes from coarser
+  cells with other topography, which made the first frame's surface meaningless. fgmax (h + B) gives the same
+  medians within 1 %.
+- **R2 (Manning 0.035) and R4 (van Leer)** are running, and are reported only: by the plan they cannot change attempt
+  2's configuration.
+
+**Attempt 2, frozen:** attempt 1's case (`--published tohoku2011-satake2013 --town hilo`, the same town topography,
+grids, levels, town levels from 7.11 h, cfl 0.75, MC limiter, Manning 0.025, 13.7 h, MSL, no tide) **plus the
+authors' horizontal-motion term** (`--horizontal`). One run, `hilo_t2_a2`.
+- **Gate:** the 7 fixed points, the fixed model-height rule, K in 0.8–1.25 and κ ≤ 1.6 (`v3_towns.py g4`).
+- **Beside it, the MSL version:** the four USGS heights lowered by 0.349 m (Wailoa 0.74, Coconut Island USGS 1.24,
+  Bay Front 1.67 and Kings Landing 2.26 m as fixed); the three UH heights unchanged. If the two versions disagree on
+  pass or fail, the result goes to the maintainer.
+- After the run, the 7 points' heights are computed for every run of this try (attempt 1, R1–R4, attempt 2) and
+  reported.
+
+**The held-out check, frozen:** one run, `hilo_t2_k25`, `--published kamchatka2025-goldberg2026-teleseismic-and-dart
+--town hilo`, with attempt 2's grids and numerics (vertical only, the authors' setting; town levels from the Hilo
+zone's ETA − 30 min, as for every town run).
+- **Path DARTs:** the 2011 diagnosis's rule unchanged (`dart_cmp.py`: groups by distance from the epicentre and
+  distance from the epicentre–Hilo path; first crest within an hour of the model's arrival shifted by the
+  cross-correlation lag; records with a first crest under 10 noise standard deviations left out). The measure is the
+  median model/record first-crest ratio over usable DARTs in "path to Hawaii"; if fewer than two are usable, path and
+  near-source DARTs together.
+- **Hilo's gauge:** from V1's predicted arrival − 5 min to 3 hours later, the same first-crest rule, plus the maximum
+  and the RMS; model over record for each.
+- **Readings** (as in the plan): path DARTs within 0.8–1.25 and Hilo's maximum and RMS too: supported. Path DARTs in
+  the band and Hilo above 1.25: over-response confirmed on an independent event. Path DARTs outside the band:
+  inconclusive for the bay. Hilo below 0.8 with the DARTs in the band was not a pre-stated case and would be reported.
+
+**Runs and money so far.** Tier 2 hindcast runs in this try: R1 and R3 (done), R2 and R4 (running); with attempt 1,
+five. Tier 1 laptop runs: four, as before. season-12 has been on since 01:34:30Z; the six runs are now projected at
+about $14 in all.
 
 ## Decisions for the maintainer
 

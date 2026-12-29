@@ -1,0 +1,321 @@
+{
+ "about": "Second G4 try (docs/v3/towns.md): the diagnostic runs' measures C1-C4 against attempt 1, off the 7 points. C1 Hilo gauge from V1's predicted arrival to 13.7 h; C2 the gain from 51407 on item 1's and item 2(a)'s windows (Q against the record); C3 peak surface over the box's cells 15-25 m deep (fgout frames from 7.5 h, and fgmax beside it), Hilo Bay west of 155.05 W and Keaukaha east of it; C4 Kawaihae's gauge against its record and, in R1, the nearest wet 3\" cell to two Puna survey points (reported only).",
+ "adoption_rule": "a run's change is adopted if C1's maximum or RMS changes by more than 10 % or a C3 median by more than 25 % (R1 and R3 only; R2 and R4 are reported only)",
+ "reference": {
+  "run": "hilo_h2011",
+  "C1": {
+   "window_h": [
+    7.61,
+    13.7
+   ],
+   "max_m": 1.085,
+   "rms_m": 0.406,
+   "record_max_m": 1.146
+  },
+  "C2": {
+   "G_common": {
+    "8-20": 19.31,
+    "20-60": 6.509,
+    "8-60": 6.799
+   },
+   "Q_common": {
+    "8-20": 1.567,
+    "20-60": 1.124,
+    "8-60": 1.049
+   },
+   "G_d2": {
+    "8-15": 29.02,
+    "15-25": 52.84,
+    "25-40": 27.67,
+    "40-70": 2.491
+   },
+   "Q_d2": {
+    "8-15": 1.911,
+    "15-25": 2.022,
+    "25-40": 2.169,
+    "40-70": 1.991
+   }
+  },
+  "C3": {
+   "fgout": {
+    "bay": {
+     "n": 3636,
+     "median_m": 0.3023,
+     "max_m": 0.6382
+    },
+    "keaukaha": {
+     "n": 1536,
+     "median_m": 0.2428,
+     "max_m": 0.386
+    }
+   },
+   "fgmax": {
+    "bay": {
+     "n": 3636,
+     "median_m": 0.3025,
+     "max_m": 0.6386
+    },
+    "keaukaha": {
+     "n": 1536,
+     "median_m": 0.2435,
+     "max_m": 0.3918
+    }
+   }
+  },
+  "direction_keaukaha": {
+   "n": 1536,
+   "slope_s_per_km_east": -83.84,
+   "corr": -0.3906,
+   "t_largest_h_median": 8.034,
+   "t_largest_h_iqr": [
+    8.018,
+    8.034
+   ],
+   "reading": "later to the west: travelling west, from the east"
+  },
+  "C4": {
+   "kawaihae": {
+    "model_max_m": 0.0,
+    "record_max_m": 1.107,
+    "model_rms_m": 0.0,
+    "record_rms_m": 0.5714,
+    "window_h": [
+     7.518,
+     10.52
+    ],
+    "ratio_max": 0.0,
+    "ratio_rms": 0.0
+   }
+  },
+  "cost": {
+   "wall_s": 3019.0,
+   "cpu_h": 18.71,
+   "threads": 24,
+   "complete": true
+  }
+ },
+ "runs": [
+  {
+   "run": "hilo_t2_r1",
+   "C1": {
+    "window_h": [
+     7.61,
+     13.7
+    ],
+    "max_m": 1.1,
+    "rms_m": 0.4207,
+    "record_max_m": 1.146
+   },
+   "C2": {
+    "G_common": {
+     "8-20": 19.68,
+     "20-60": 6.499,
+     "8-60": 6.83
+    },
+    "Q_common": {
+     "8-20": 1.597,
+     "20-60": 1.123,
+     "8-60": 1.054
+    },
+    "G_d2": {
+     "8-15": 34.67,
+     "15-25": 55.81,
+     "25-40": 27.25,
+     "40-70": 2.489
+    },
+    "Q_d2": {
+     "8-15": 2.282,
+     "15-25": 2.136,
+     "25-40": 2.137,
+     "40-70": 1.989
+    }
+   },
+   "C3": {
+    "fgout": {
+     "bay": {
+      "n": 3636,
+      "median_m": 0.3378,
+      "max_m": 0.7013
+     },
+     "keaukaha": {
+      "n": 1536,
+      "median_m": 0.2431,
+      "max_m": 0.4388
+     }
+    },
+    "fgmax": {
+     "bay": {
+      "n": 3636,
+      "median_m": 0.3386,
+      "max_m": 0.7018
+     },
+     "keaukaha": {
+      "n": 1536,
+      "median_m": 0.2434,
+      "max_m": 0.4403
+     }
+    }
+   },
+   "direction_keaukaha": {
+    "n": 1536,
+    "slope_s_per_km_east": -502.0,
+    "corr": -0.6087,
+    "t_largest_h_median": 8.033,
+    "t_largest_h_iqr": [
+     8.017,
+     9.217
+    ],
+    "reading": "later to the west: travelling west, from the east"
+   },
+   "C4": {
+    "kawaihae": {
+     "model_max_m": 0.4453,
+     "record_max_m": 1.107,
+     "model_rms_m": 0.1958,
+     "record_rms_m": 0.5714,
+     "window_h": [
+      7.518,
+      10.52
+     ],
+     "ratio_max": 0.4022,
+     "ratio_rms": 0.3428
+    },
+    "puna_3s": {
+     "Kapoho Beach Lots": {
+      "nearest_wet_km": 0.05155,
+      "peak_surface_m": 0.165,
+      "B_m": 0.06995,
+      "level": 5.0
+     },
+     "Opihikau": {
+      "nearest_wet_km": 0.0461,
+      "peak_surface_m": 0.1801,
+      "B_m": -1.161,
+      "level": 5.0
+     }
+    }
+   },
+   "cost": {
+    "wall_s": 5467.0,
+    "cpu_h": 45.46,
+    "threads": 32,
+    "complete": true
+   },
+   "change_vs_attempt1": {
+    "C1_max": 0.01338,
+    "C1_rms": 0.03621,
+    "C3_fgout_bay_median": 0.1174,
+    "C3_fgout_keaukaha_median": 0.00122,
+    "C3_fgmax_bay_median": 0.1195,
+    "C3_fgmax_keaukaha_median": -0.0005092
+   },
+   "rule": "adopt if |C1 max| or |C1 rms| change > 10 %, or a C3 median (bay or keaukaha; fgout as committed) changes > 25 %",
+   "adopt_by_rule_fgout": false,
+   "adopt_by_rule_fgmax": false
+  },
+  {
+   "run": "hilo_t2_r3",
+   "C1": {
+    "window_h": [
+     7.61,
+     13.7
+    ],
+    "max_m": 1.077,
+    "rms_m": 0.4028,
+    "record_max_m": 1.146
+   },
+   "C2": {
+    "G_common": {
+     "8-20": 19.39,
+     "20-60": 6.534,
+     "8-60": 6.815
+    },
+    "Q_common": {
+     "8-20": 1.573,
+     "20-60": 1.129,
+     "8-60": 1.052
+    },
+    "G_d2": {
+     "8-15": 28.82,
+     "15-25": 52.71,
+     "25-40": 27.83,
+     "40-70": 2.488
+    },
+    "Q_d2": {
+     "8-15": 1.897,
+     "15-25": 2.017,
+     "25-40": 2.182,
+     "40-70": 1.989
+    }
+   },
+   "C3": {
+    "fgout": {
+     "bay": {
+      "n": 3636,
+      "median_m": 0.2972,
+      "max_m": 0.6277
+     },
+     "keaukaha": {
+      "n": 1536,
+      "median_m": 0.2387,
+      "max_m": 0.3583
+     }
+    },
+    "fgmax": {
+     "bay": {
+      "n": 3636,
+      "median_m": 0.2976,
+      "max_m": 0.6277
+     },
+     "keaukaha": {
+      "n": 1536,
+      "median_m": 0.239,
+      "max_m": 0.3586
+     }
+    }
+   },
+   "direction_keaukaha": {
+    "n": 1536,
+    "slope_s_per_km_east": -70.77,
+    "corr": -0.3685,
+    "t_largest_h_median": 8.026,
+    "t_largest_h_iqr": [
+     8.018,
+     8.034
+    ],
+    "reading": "later to the west: travelling west, from the east"
+   },
+   "C4": {
+    "kawaihae": {
+     "model_max_m": 0.0,
+     "record_max_m": 1.107,
+     "model_rms_m": 0.0,
+     "record_rms_m": 0.5714,
+     "window_h": [
+      7.518,
+      10.52
+     ],
+     "ratio_max": 0.0,
+     "ratio_rms": 0.0
+    }
+   },
+   "cost": {
+    "wall_s": 5480.0,
+    "cpu_h": 44.86,
+    "threads": 32,
+    "complete": true
+   },
+   "change_vs_attempt1": {
+    "C1_max": -0.007679,
+    "C1_rms": -0.007974,
+    "C3_fgout_bay_median": -0.0169,
+    "C3_fgout_keaukaha_median": -0.01689,
+    "C3_fgmax_bay_median": -0.01601,
+    "C3_fgmax_keaukaha_median": -0.01851
+   },
+   "rule": "adopt if |C1 max| or |C1 rms| change > 10 %, or a C3 median (bay or keaukaha; fgout as committed) changes > 25 %",
+   "adopt_by_rule_fgout": false,
+   "adopt_by_rule_fgmax": false
+  }
+ ]
+}
