@@ -857,6 +857,12 @@ Like for like, with the USGS heights on MSL (not re-scored; the gate stays as co
   - If real megathrust tsunamis carry the horizontal contribution seen here, both tiers' amplitudes from such
     sources are low together. This is not shown in general: V2 measured the opposite for Kamchatka and Maule (step
     (b) above).
+- **The coordinator's decisions (2026-12-29).**
+  - The hold on the bank's last 2 runs is lifted, because the shortfall is in source physics both tiers share, and
+    Tier 2 matches Tier 1 once the short-period oscillation is filtered out.
+  - It is recorded that the committed raw rule was triggered and that the filter was post hoc.
+  - The comparison of the bank's runs with their Tier-1 twins runs after the bank stops and before the Tier 2 gate
+    evaluation. The raw and the 8-min low-passed measures are reported side by side.
 
 ### G4 diagnosis, option D: what each result would mean, written before looking (2026-12-29)
 
