@@ -9,6 +9,8 @@ import sys
 import pytest
 from fixtures import v2_season_toy as T
 
+from tsunamisim_v2 import regret as RG
+
 PRICE = {"input": 1.0, "cached": 0.0, "cache_write": 0.0, "output": 0.0}      # $1 per million input tokens
 RUNNER = """
 import json, signal, sys, time, pathlib
@@ -113,15 +115,86 @@ def test_the_committed_config_is_paired_capped_and_not_ready(M):
     assert json.dumps(c).count("null") >= 1 or M.missing(c) == []
 
 
-def test_picks_follow_the_season_order_without_repeats(M, tmp_path):
-    d = tmp_path / "s"
+def toy_season(root, strata, sets, name="s"):
+    """A published-style season ``root/name`` with R0 strata in its play rows, and its task selection."""
+    d = root / name
     (d / "rows").mkdir(parents=True)
-    eps_, strata = [], ["threat", "null", "threat", "advisory", "threat"]
+    eps_ = []
     for i, st in enumerate(strata):
         eps_.append({"episode_id": f"e{i}", "index": i})
         (d / "rows" / f"e{i}.json").write_text(json.dumps({"policies": {"R0": {"stratum": st}}}))
-    (d / "season_index.json").write_text(json.dumps({"episodes": eps_}))
-    pk = [{"season": "s", "stratum": s, "n": n} for s, n in (("threat", 1), ("null", 1), ("threat", 2))]
-    assert [e["episode"] for e in M.plan({"picks": pk}, tmp_path)] == ["e0", "e1", "e2", "e4"]
-    with pytest.raises(SystemExit, match="has 1 advisory"):
-        M.plan({"picks": [{"season": "s", "stratum": "advisory", "n": 2}]}, tmp_path)
+    (d / "season_index.json").write_text(json.dumps({"season": {"season": name}, "episodes": eps_}))
+    return {"selection_version": "v3-tasksel-1", "score_version": RG.SCORE_VERSION, "sha256": "f" * 64,
+            "tasks": {name: [{"episode_id": f"e{i}", "set": x} for i, x in enumerate(sets)]}}
+
+
+def test_picks_follow_the_season_order_without_repeats(M, tmp_path):
+    sel = toy_season(tmp_path, ["threat", "null", "threat", "advisory", "threat"], ["main"] * 5)
+    sel["tasks"]["s"][1]["set"] = "quiet"
+    pk = [{"season": "s", "stratum": "threat", "n": 1}, {"season": "s", "set": "quiet", "n": 1},
+          {"season": "s", "stratum": "threat", "n": 2}]
+    got = M.plan({"picks": pk}, tmp_path, sel)
+    assert [e["episode"] for e in got] == ["e0", "e1", "e2", "e4"]
+    assert [e["stratum"] for e in got] == ["threat", "null", "threat", "threat"]
+    with pytest.raises(SystemExit, match="has 1 main advisory tasks left for a pick of 2"):
+        M.plan({"picks": [{"season": "s", "stratum": "advisory", "n": 2}]}, tmp_path, sel)
+
+
+def test_the_round_never_plays_a_dropped_task_and_takes_quiet_tasks_only_where_a_pick_says_so(M, tmp_path):
+    strata = ["threat", "threat", "null", "threat", "null", "advisory", "threat", "null"]
+    sets = ["dropped", "main", "dropped", "main", "quiet", "dropped", "main", "quiet"]
+    sel = toy_season(tmp_path, strata, sets)
+    pk = [{"season": "s", "stratum": "threat", "n": 2}, {"season": "s", "set": "quiet", "n": 1},
+          {"season": "s", "n": 1}]
+    got = M.plan({"picks": pk}, tmp_path, sel)
+    assert [(e["episode"], e["set"]) for e in got] == [("e1", "main"), ("e3", "main"), ("e4", "quiet"), ("e6", "main")]
+    assert not {e["episode"] for e in got} & {"e0", "e2", "e5"}
+    assert M.plan({"picks": pk}, tmp_path, sel) == got                     # the selection and the order decide alone
+    cfg = {"picks": pk, "models": [{"tag": t} for t in "ab"]}
+    assert M.per_model(cfg, got) == {"a": {"main": 3, "quiet": 1}, "b": {"main": 3, "quiet": 1}}
+    with pytest.raises(SystemExit, match="has 0 main advisory"):           # e5 is the only advisory task, and dropped
+        M.plan({"picks": [{"season": "s", "stratum": "advisory", "n": 1}]}, tmp_path, sel)
+    with pytest.raises(SystemExit, match="set is one of"):
+        M.plan({"picks": [{"season": "s", "set": "dropped", "n": 1}]}, tmp_path, sel)
+    with pytest.raises(SystemExit, match="needs the task selection"):
+        M.plan({"picks": pk}, tmp_path, None)
+    with pytest.raises(SystemExit, match="no season 's'"):
+        M.plan({"picks": pk}, tmp_path, {**sel, "tasks": {"other": []}})
+    with pytest.raises(SystemExit, match="score version"):
+        M.plan({"picks": pk}, tmp_path, {**sel, "score_version": "v0"})
+
+
+def test_the_plan_prints_each_models_tasks_and_neither_the_command_nor_the_ledger_carries_the_set(M, cfg, tmp_path,
+                                                                                                capsys):
+    sel = toy_season(tmp_path / "seasons", ["threat", "null", "threat"], ["main", "quiet", "dropped"])
+    del sel["sha256"]
+    (tmp_path / "selection.json").write_text(json.dumps(sel))
+    cfg["picks"] = [{"season": "s", "stratum": "threat", "n": 1}, {"season": "s", "set": "quiet", "n": 1}]
+    (tmp_path / "round.json").write_text(json.dumps(cfg))
+    base = ["--config", str(tmp_path / "round.json"), "--seasons", str(tmp_path / "seasons"),
+            "--runs-dir", str(tmp_path / "runs")]
+    with pytest.raises(SystemExit, match="needs the task selection"):
+        M.main(["plan", *base])
+    assert M.main(["plan", *base, "--selection", str(tmp_path / "selection.json")]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["tasks_per_model"] == {"a": {"main": 1, "quiet": 1}, "b": {"main": 1, "quiet": 1}}
+    assert [e["episode"] for e in out["episodes"]] == ["e0", "e1"] and len(out["selection"]["sha256"]) == 64
+    eps_ = M.plan(cfg, tmp_path / "seasons", {**sel, "sha256": "f" * 64})
+    real = M.command(cfg, cfg["models"][0], eps_[1], tmp_path / "seasons", tmp_path / "runs", "http://x")
+    assert not {"quiet", "main", "dropped"} & set(real) and not any("selection" in x for x in real)
+    calls = []
+    M.run(cfg, eps_, tmp_path, tmp_path / "runs", "http://x", True, maker(calls, turns=1, per_turn=1000),
+          selection_sha="f" * 64)
+    assert len(calls) == 4
+    rows = [json.loads(x) for x in (tmp_path / "runs" / "rounds" / "t" / "ledger.jsonl").read_text().splitlines()]
+    assert rows and all("set" not in r and r["selection_sha256"] == "f" * 64 for r in rows)
+    assert not any(x in (tmp_path / "runs").joinpath("s-a", "results.jsonl").read_text() for x in ("quiet", "main"))
+    with pytest.raises(SystemExit, match="another task selection"):
+        M.run(cfg, eps_, tmp_path, tmp_path / "runs", "http://x", True, maker(calls), selection_sha="0" * 64)
+
+
+def test_the_committed_picks_are_main_set_tasks_and_one_quiet_task(M):
+    c = M.load_config(M.CONFIG)
+    assert len(c["picks"]) == 6 and sum(p["n"] for p in c["picks"]) == 6
+    assert [p.get("set", "main") for p in c["picks"]].count("quiet") == 1
+    assert not any(p.get("stratum") == "null" for p in c["picks"])

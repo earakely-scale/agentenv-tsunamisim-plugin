@@ -68,8 +68,8 @@ or scored. The list to go through is in "Leaks to close" below.
 
 ## 3. Model round
 
-See [`model-runs.md`](model-runs.md). `$PY scripts/v3_model_round.py plan`, then `run ... --go`.
-**Check:** `status` shows spending under the cap and at least two complete pairs; `score-logs` prints no WARNING.
+See [`model-runs.md`](model-runs.md). `$PY scripts/v3_model_round.py plan --selection $RUNS/runs/selection.json`, then `run ... --selection $RUNS/runs/selection.json --go`: the round plays main-set tasks and one quiet task, never a dropped one.
+**Check:** `plan` prints the main and quiet tasks each model plays; `status` shows spending under the cap and at least two complete pairs; `score-logs ... --selection` prints no WARNING.
 **Way back:** stop it with Ctrl-C; the ledger keeps what was spent, and the runs are not published until step 12.
 
 ## 4. Branch and version

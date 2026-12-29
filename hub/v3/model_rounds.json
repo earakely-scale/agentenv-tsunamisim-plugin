@@ -1,5 +1,5 @@
 {
- "note": "Paired model rounds on the simulated seasons (scripts/v3_model_round.py, docs/v3/model-runs.md). Every model plays the same episodes, one pair at a time in the order of picks, until the cap would be passed. A price or prompt version that is null stops a run. Prices are USD per million tokens; Anthropic's are its list prices as cached on 2026-12-10: check them, and enter the endpoint's own price for the second model.",
+ "note": "Paired model rounds on the simulated seasons (scripts/v3_model_round.py, docs/v3/model-runs.md). Every model plays the same episodes, one pair at a time in the order of picks, until the cap would be passed. A price or prompt version that is null stops a run. Picks are tasks of the task selection (--selection, hidden): main-set tasks unless a pick says \"set\": \"quiet\", never a dropped task; a quiet task is scored in the quiet row only. Prices are USD per million tokens; Anthropic's are its list prices as cached on 2026-12-10: check them, and enter the endpoint's own price for the second model.",
  "round": "r1",
  "cap_usd": 100.0,
  "episode_cap_usd": 30.0,
@@ -20,7 +20,7 @@
   {"season": "m3pc2", "stratum": "threat", "n": 1},
   {"season": "m2r3", "stratum": "advisory", "n": 1},
   {"season": "m3al2", "stratum": "threat", "n": 1},
-  {"season": "m2r3", "stratum": "null", "n": 1},
+  {"season": "m2r3", "set": "quiet", "n": 1},
   {"season": "m3pc2", "stratum": "advisory", "n": 1}
  ]
 }

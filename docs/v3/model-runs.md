@@ -30,16 +30,27 @@ first pair are $12.49 for Opus and, at Claude's price, $24.49 for Terra. Episode
 
 The order decides what is left when the money runs out. The config's order is:
 
-1. `m2r3` threat (train), 2. `m3pc2` threat (held out), 3. `m2r3` advisory, 4. `m3al2` threat (held out), 5. `m2r3`
-null, 6. `m3pc2` advisory (held out).
+1. `m2r3` threat (train), 2. `m3pc2` threat (held out), 3. `m2r3` advisory, 4. `m3al2` threat (held out), 5. a
+`m2r3` quiet task, 6. `m3pc2` advisory (held out).
 
-Threat episodes come early because they carry almost all of idle's regret, so they decide ρ. A held-out zone comes second,
-because the last release had no model result on one. This is a stratified pick, not a random sample: the README and
-the card must say so, and the references are given on the same episodes.
+Threat episodes come early because they carry almost all of idle's regret, so they decide the score and ρ. A held-out
+zone comes second, because the last release had no model result on one. This is a stratified pick, not a random sample:
+the README and the card must say so, and the references are given on the same episodes.
+
+**Only selected tasks.** The round plays tasks of the task selection (see "The main score" below) and never a dropped
+one. A pick takes main-set tasks unless it says `"set": "quiet"`; the fifth pick does, and its task is scored in the
+quiet row only, never in the headline. Each pick takes the next tasks of its season, set and stratum, in the season's
+index order, that no earlier pick took. The episodes are therefore fixed by the selection and that order alone, before
+any model runs and whatever any reference or model scores, and both models play the same ones. `plan` and `run` take
+the selection with `--selection` and refuse without it or on a season it does not hold; `plan` prints how many main
+and quiet tasks each model plays (`tasks_per_model`). The set never reaches the runner: the command passes none, so
+the prompt, the desk and the run's logs do not carry it. The ledger records the selection's SHA-256, and `run` refuses a
+ledger started with another selection.
 
 ## Before a round
 
 - The seasons are final, their `play` rows exist (the strata are read from them) and they passed their gates.
+- The task selection is made (release checklist, step 1): the round picks from it.
 - The prompt and the presentation with the seismic tools are final. Put the prompt version in `prompt_version`. A
   finished episode with another version is recorded as failed.
 - Both models' prices are in the config, from the providers' price pages on the day. `run` refuses while one is null.
@@ -49,12 +60,13 @@ the card must say so, and the references are given on the same episodes.
 ## Commands
 
 ```bash
-.venv/bin/python scripts/v3_model_round.py plan                                    # episodes, reserves, what is missing
-.venv/bin/python scripts/v3_model_round.py run --base-url https://<endpoint>/v1    # prints the first commands, runs nothing
-.venv/bin/python scripts/v3_model_round.py run --base-url https://<endpoint>/v1 --go
+SEL=<hidden>/selection.json
+.venv/bin/python scripts/v3_model_round.py plan --selection $SEL                   # episodes, tasks per model, reserves, what is missing
+.venv/bin/python scripts/v3_model_round.py run --selection $SEL --base-url https://<endpoint>/v1   # prints the first commands
+.venv/bin/python scripts/v3_model_round.py run --selection $SEL --base-url https://<endpoint>/v1 --go
 .venv/bin/python scripts/v3_model_round.py status                                  # spending, pairs, the config's model_runs
 for S in <each season in status>; do for T in claude-opus-5-5 gpt-6.1-terra; do
-  .venv/bin/python scripts/v2_season_report.py score-logs --season $S --runs runs/$S-$T --tag $T; done; done
+  .venv/bin/python scripts/v2_season_report.py score-logs --season $S --runs runs/$S-$T --tag $T --selection $SEL; done; done
 ```
 
 `status` prints the `model_runs` lines for `hub/v3/release.json`, listing only seasons with a complete pair. Take a

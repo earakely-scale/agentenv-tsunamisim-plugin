@@ -1,11 +1,21 @@
 #!/usr/bin/env python3
 """A paired round of model runs on the simulated seasons, under a hard spending cap (docs/v3/model-runs.md).
 
-    .venv/bin/python scripts/v3_model_round.py plan   [--config hub/v3/model_rounds.json] [--seasons runs/v2/seasons]
-    .venv/bin/python scripts/v3_model_round.py run    --base-url https://<endpoint>/v1 --go
+    .venv/bin/python scripts/v3_model_round.py plan   --selection <hidden>/selection.json [--config hub/v3/model_rounds.json]
+                                                        [--seasons runs/v2/seasons]
+    .venv/bin/python scripts/v3_model_round.py run    --selection <hidden>/selection.json --base-url https://<endpoint>/v1 --go
     .venv/bin/python scripts/v3_model_round.py status
 
-``plan`` lists the episodes, the reserves and what is missing; it calls no model. ``run`` without ``--go`` prints the
+``plan`` lists the episodes, the reserves, how many main-set and quiet tasks each model plays, and what is missing; it
+calls no model.
+
+**The tasks.** The round plays only tasks of the task selection (scripts/v3_select_tasks.py, hidden): main-set tasks,
+and a quiet task where a pick says ``"set": "quiet"``, never a dropped one. Each pick takes the next tasks of its season,
+set and stratum (if it names one) in the season's index order that no earlier pick took, so the episodes depend on the
+selection and the order only, never on a score. ``plan`` and ``run`` refuse without a selection or on a season it does
+not hold, and ``run`` refuses a ledger started with another selection. The set is never passed to the runner: the
+prompt, the desk and the run's logs do not carry it, and the ledger records the selection's SHA-256 only. Score-logs
+with the same selection puts a quiet task in the quiet row, never in the headline. ``run`` without ``--go`` prints the
 commands and calls no model either. With ``--go`` it plays one episode with every model before the next episode, by
 scripts/run_episode.py, one process at a time. This script never reads, prints or passes on a key: run_episode.py
 takes it from its own environment.
@@ -75,23 +85,46 @@ def usage_tokens(u: dict) -> dict:
                                                    "cache_write_tokens")))
 
 
-def plan(cfg: dict, seasons: Path) -> list[dict]:
-    """The round's episodes in play order: for each pick the next episodes of that season and stratum, in index order,
-    that no earlier pick took."""
+SETS = ("main", "quiet")
+
+
+def plan(cfg: dict, seasons: Path, selection: dict | None) -> list[dict]:
+    """The round's episodes in play order: for each pick the next tasks of that season, task set (``main`` unless the
+    pick says ``quiet``) and stratum (if the pick names one; V1's threat / advisory / null from the play rows), in index
+    order, that no earlier pick took. ``selection``: the task selection (``v2_season_report.load_selection``)."""
     sys.path.insert(0, str(ROOT / "scripts"))
     import v2_season_report as rep
 
-    taken: dict[tuple, int] = {}
+    if selection is None:
+        raise SystemExit("the round needs the task selection (--selection): it plays main-set and quiet tasks only")
+    taken: set[tuple[str, str]] = set()
     out = []
     for p in cfg["picks"]:
-        key = (p["season"], p["stratum"])
-        k = taken.get(key, 0)
-        ids = rep.pick(seasons / p["season"], k + p["n"], [p["stratum"]])
-        if len(ids) < k + p["n"]:
-            raise SystemExit(f"{p['season']} has {len(ids)} {p['stratum']} episodes, the round needs {k + p['n']}")
-        taken[key] = k + p["n"]
-        out += [{"season": p["season"], "stratum": p["stratum"], "episode": e} for e in ids[k:]]
+        want, st = p.get("set", "main"), p.get("stratum")
+        if want not in SETS:
+            raise SystemExit(f"a pick's set is one of {SETS}, not {want!r}")
+        sd = seasons / p["season"]
+        sets = rep.selection_sets(selection, rep.load_manifest(sd)["season"]["season"])
+        ids = [e for e in rep.pick(sd, sys.maxsize, [st] if st else None)
+               if sets.get(e) == want and (p["season"], e) not in taken][:p["n"]]
+        if len(ids) < p["n"]:
+            raise SystemExit(f"{p['season']} has {len(ids)} {want}{' ' + st if st else ''} tasks left for a pick of "
+                             f"{p['n']}")
+        taken.update((p["season"], e) for e in ids)
+        out += [{"season": p["season"], "stratum": st or stratum_of(sd, e), "episode": e, "set": want} for e in ids]
     return out
+
+
+def stratum_of(season_dir: Path, episode: str) -> str | None:
+    """The episode's stratum from its play row (R0's), or None before ``play``."""
+    rp = season_dir / "rows" / f"{episode}.json"
+    return json.loads(rp.read_text())["policies"]["R0"]["stratum"] if rp.exists() else None
+
+
+def per_model(cfg: dict, eps: list[dict]) -> dict:
+    """How many main-set and quiet tasks each model plays (the same tasks: the round is paired)."""
+    n = {k: sum(1 for e in eps if e["set"] == k) for k in SETS}
+    return {m["tag"]: dict(n) for m in cfg["models"]}
 
 
 class Ledger:
@@ -169,11 +202,16 @@ def play(cmd: list[str], price: dict, spent: float, cfg: dict) -> tuple[dict, st
     return tok, why
 
 
-def run(cfg: dict, eps: list[dict], seasons: Path, runs: Path, base_url: str, go: bool, make=command) -> dict:
+def run(cfg: dict, eps: list[dict], seasons: Path, runs: Path, base_url: str, go: bool, make=command,
+        selection_sha: str | None = None) -> dict:
     todo = missing(cfg)
     if todo:
         raise SystemExit("not ready: " + "; ".join(todo))
     led = Ledger(runs / "rounds" / cfg["round"] / "ledger.jsonl")
+    other = {r["selection_sha256"] for r in led.rows.values() if r.get("selection_sha256") not in (None, selection_sha)}
+    if other:
+        raise SystemExit("this round's ledger was started with another task selection: its episodes were picked "
+                         "before the first model run, so go on with that selection or start a new round")
     for ep in eps:
         states = {m["tag"]: led.rows.get((ep["episode"], m["tag"]), {}).get("state", "void") for m in cfg["models"]}
         left = [m for m in cfg["models"] if states[m["tag"]] == "void"]
@@ -190,7 +228,8 @@ def run(cfg: dict, eps: list[dict], seasons: Path, runs: Path, base_url: str, go
                 print(" ".join(cmd))
                 continue
             before = led.spent()
-            row = {"season": ep["season"], "stratum": ep["stratum"], "episode": ep["episode"], "tag": m["tag"]}
+            row = {"season": ep["season"], "stratum": ep["stratum"], "episode": ep["episode"], "tag": m["tag"],
+                   **({"selection_sha256": selection_sha} if selection_sha else {})}      # never the task's set
             led.add(**row, state="started", usd=round(led.reserve(m, cfg["reserve_factor"]), 4))
             tok, why = play(cmd, m["usd_per_mtok"], before, cfg)
             res = result(runs, ep, m["tag"])
@@ -235,6 +274,8 @@ def main(argv=None) -> int:
     ap.add_argument("--runs-dir", default=str(ROOT / "runs"))
     ap.add_argument("--base-url", default="", help="the model endpoint (.../v1)")
     ap.add_argument("--go", action="store_true", help="really call the models; without it, run prints its commands")
+    ap.add_argument("--selection", default=None,
+                    help="the task selection (scripts/v3_select_tasks.py; hidden): plan and run refuse without it")
     a = ap.parse_args(argv)
     cfg = load_config(Path(a.config))
     runs, seasons = Path(a.runs_dir).resolve(), Path(a.seasons).resolve()
@@ -242,18 +283,25 @@ def main(argv=None) -> int:
     if a.cmd == "status":
         print(json.dumps(status(cfg, led), indent=1))
         return 0
-    eps = plan(cfg, seasons)
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import v2_season_report as rep
+
+    selection = rep.load_selection(a.selection)
+    eps = plan(cfg, seasons, selection)
     if a.cmd == "plan":
         todo = missing(cfg)
         priced = [m for m in cfg["models"] if None not in m["usd_per_mtok"].values()]
-        print(json.dumps({"episodes": eps, "cap_usd": cfg["cap_usd"], "spent_usd": round(led.spent(), 2), "missing": todo,
+        print(json.dumps({"episodes": eps, "tasks_per_model": per_model(cfg, eps),
+                          "selection": {"version": selection.get("selection_version"), "sha256": selection["sha256"]},
+                          "cap_usd": cfg["cap_usd"], "spent_usd": round(led.spent(), 2), "missing": todo,
                           "reserve_usd": {m["tag"]: round(led.reserve(m, cfg["reserve_factor"]), 2) for m in priced},
                           "expected_usd": {m["tag"]: round(cost(m["tokens_seen"], m["usd_per_mtok"]), 2)
                                            for m in priced}}, indent=1))
         return 1 if todo else 0
     if not a.base_url:
         raise SystemExit("run needs --base-url")
-    print(json.dumps(run(cfg, eps, seasons, runs, a.base_url, a.go), indent=1))
+    print(f"tasks per model: {json.dumps(per_model(cfg, eps))}", file=sys.stderr)
+    print(json.dumps(run(cfg, eps, seasons, runs, a.base_url, a.go, selection_sha=selection["sha256"]), indent=1))
     return 0
 
 
