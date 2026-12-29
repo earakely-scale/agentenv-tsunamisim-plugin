@@ -334,3 +334,30 @@ def test_every_seismic_trigger_has_its_own_burst():
     burst = [r[0] for r in rows if r[1] == 3]
     assert len(burst) == 2 * S.BURST_N
     assert burst[0] == S.burst_start(t0 + 125.0) and S.burst_start(t0 + 1805.0) in burst
+
+
+@pytest.mark.parametrize("late_h", [7.6, 8.2, 8.7, 9.1, 9.6, 10.3])
+def test_nothing_visible_before_a_later_wave_depends_on_it(late_h):
+    """dartsim-4: a re-trigger's back-fill that touches the first episode is not released before that re-trigger."""
+    params = json.loads((ROOT / "data" / "v2" / "dartsim" / "seismic.json").read_text())
+    noise = {"p": 2, "phi": [0.4, 0.1], "sigma": 0.001, "n": 1000}
+    g = np.arange(math.ceil((ORIGIN - 3 * 86400) / 900) * 900, ORIGIN + 30 * 3600, 900.0)
+    bg = list(zip(g.tolist(), tide(g).tolist(), strict=True))
+    st = ORIGIN + np.arange(0, 24 * 3600 + 1, 60.0)
+    late = ORIGIN + late_h * 3600
+
+    def wave(at):
+        return np.where((st >= at) & (st < at + 1800), 0.08 * np.sin(2 * math.pi * (st - at) / 1800.0), 0.0)
+
+    first = wave(ORIGIN + 3 * 3600 + 420)
+    one, two = (S.emulate(ORIGIN, 4000.0, 8.0, bg, st, eta, noise, params, 11, seismic="off")
+                for eta in (first, first + wave(late)))
+    assert len(one["episodes_model"]) == 1 and len(two["episodes_model"]) == 2
+    trig2 = S.burst_start(D.epoch(two["episodes_model"][1]["trigger"]))
+    for now in np.arange(ORIGIN, late, 300.0):
+        va, vb = D.visible(one["samples"], now), D.visible(two["samples"], now)
+        assert va["t"].tolist() == vb["t"].tolist() and va["h"].tolist() == vb["h"].tolist()
+    a = D._arrays(two["samples"])
+    end1 = D.epoch(two["episodes_model"][0]["end"])
+    fill = (a["mode"] == 1.0) & (a["t"] > end1) & (a["t"] < trig2)
+    assert fill.any() and np.allclose(a["release"][fill], trig2 + D.LATENCY_S)
