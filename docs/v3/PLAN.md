@@ -544,6 +544,9 @@ with several rows alive for longer is still to be compared. The other four zones
   term, Hilo Bay over-responds, and Kings Landing is unexplained. The time and money limits are the lead's: until
   2027-01-02, at most $40 of the $300. The gate's points and limits do not move, and the first failure stays on record. If
   it still fails, towns go to the next version unless the maintainer decides otherwise.
+- **Towns are out of V3 (maintainer).** The second attempt at the Hilo 2011 hindcast also failed (K 1.45, spread 1.95;
+  `towns.md` section 7 on `v3-tier2`). The agent's task never used street-level flooding. Nothing on towns is promised for
+  a later version. The towns budget is closed at about $17 of $300, and the Ofunato licence no longer needs checking.
 - **Rupture rebuild budget (maintainer).** At most $45 for the rebuild and the repeated checks. The pilot has to pass
   before the final seasons are rebuilt.
 - **Main score (maintainer).** One score per simulated task, computed when it ends:
