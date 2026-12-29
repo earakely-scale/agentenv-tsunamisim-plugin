@@ -18,6 +18,12 @@ Rules (each has a test in tests/test_v3_seis_desk.py):
   session's n-th run, under the session's private key; every other tool takes the fixed time in ``COSTS_S``.
 - **Station list.** Every station of the desk's fixed set is listed in the file's order whatever the source; a band
   with no record is listed as having no data.
+- **Dark channels** (v3-desk-5). The channels the episode does not model (``dark``: the hidden fields' channels with
+  ``modelled`` false, the stations nearest the source and those beyond the stores' reach) are served exactly as a
+  band with no record: left out of the station's entry, its ``latency_s`` the remaining bands' (none if no band
+  remains), no trace. So every tool skips or refuses them in the words it uses for a real outage, and nothing
+  tells the two apart. The publish step strips the same traces from the files (scripts/hub_seismic.py
+  ``strip_channels``), so the published folder and the desk agree.
 - **Full scale** (v3-desk-4). In format 3 every band names its digitizer's full scale (``full_scale_counts``); a
   folder without it is refused. The station list and the seismograms show it, and ``mwp`` and ``wphase`` receive
   each channel's full scale, so they leave out clipped channels (``tools.clip``: |counts| at 0.98 of full scale or
@@ -57,8 +63,11 @@ from .tools import mwp as MWP
 from .tools import picker as PK
 from .tools import wphase as WP
 
-DESK_VERSION = "v3-desk-4"                   # 4: the full scale passed to mwp and wphase (clip checks); 3: full scale
-#                                              shown; 2: the shown clock (shift_s), the crop
+DESK_VERSION = "v3-desk-5"                   # 5: unmodelled channels served as no data (dark); 4: the full scale
+#                                              passed to mwp and wphase (clip checks); 3: full scale shown; 2: the shown
+#                                              clock (shift_s), the crop
+WPHASE_KEY_TAG = "v3-desk-4"                 # the W-phase run times' key tag: kept at 4 so that v3-desk-5's run times
+#                                              are v3-desk-4's on every episode
 FORMAT = "tsunamisim-seismic/3"              # scripts/hub_seismic.py: 3 full_scale_counts; 2 per-trace fixed
 FORMATS = (FORMAT, "tsunamisim-seismic/2", "tsunamisim-seismic/1")  # predictors; 1 pilot builds
 ORDERS = (1, 2, 3, 4)
@@ -197,6 +206,27 @@ def wp_response(entry: dict) -> WP.Response:
                        transfer=str(r.get("transfer", "LAPLACE (RADIANS/SECOND)")))
 
 
+def served_station(entry: dict, dark: set, release: dict) -> dict:
+    """A station's entry as the desk serves it: ``entry`` (stations.json's) with the ``dark`` bands left out and, if
+    any is, ``latency_s`` recomputed as the generator writes it for the bands left (``world.write_files``: the
+    smallest stream delay, to 0.1 s), absent when none is left. With nothing dark, ``entry`` itself."""
+    if not dark:
+        return entry
+    out = {k: v for k, v in entry.items() if k != "latency_s"}
+    out["bands"] = {b: e for b, e in entry["bands"].items() if b not in dark}
+    if out["bands"]:
+        out["latency_s"] = round(min(release[entry["id"]][b][1] for b in out["bands"]), 1)
+    return out
+
+
+def dark_channels(fields: dict) -> set[tuple[str, str]]:
+    """The (station, band) channels of an episode's hidden fields that the episode does not model: no row of any
+    scenario carries signal there (the stations nearest the source and those beyond the stores' reach)."""
+    if "channels" not in fields:
+        raise ValueError("the fields list no channels, so the unmodelled ones cannot be left out")
+    return {(c["id"], c["band"]) for c in fields["channels"] if not c["modelled"]}
+
+
 def crop_to_grid(t0: float, dt: float, n: int, align: float = SHOW_ALIGN_S) -> tuple[int, int, float]:
     """[i0, i1) and the new first time: the samples t0 + i dt (n of them, the record ending at t0 + n dt) from the
     first whole ``align`` at or after t0 to the last at or before the end; (0, 0, t0) if none."""
@@ -213,12 +243,14 @@ class SeismicDesk:
     """One episode's seismic desk. ``origin``: the internal origin (epoch), which the release schedule is measured
     from; ``release``: {station: {band: [span_s, delay_s, phase_s]}}; ``session_key``: the private key of the W-phase
     run times (16 bytes or more); ``shift_s``: the shown clock's offset (whole seconds, 0-599; the presenter's
-    origin offset). ``wphase_run``: (records, hypocentre, t_release) -> ga-wphase's summary; None runs
+    origin offset); ``dark``: the (station, band) channels served as no data (each must be a listed station's band).
+    ``wphase_run``: (records, hypocentre, t_release) -> ga-wphase's summary; None runs
     ``tools.wphase`` (job files under ``work_dir``, the Green's functions ``gf_h5``, ``python`` the runner's
     interpreter)."""
 
     def __init__(self, seismic_dir, origin: float, release: dict, session_key: bytes | str, *, shift_s: int = 0,
-                 wphase_run=None, gf_h5: str | None = None, python: str | None = None, work_dir: str | None = None):
+                 dark=(), wphase_run=None, gf_h5: str | None = None, python: str | None = None,
+                 work_dir: str | None = None):
         d = Path(seismic_dir)
         meta = json.loads((d / "stations.json").read_text())
         if meta.get("format") not in FORMATS:
@@ -232,7 +264,12 @@ class SeismicDesk:
         self.shift_s = int(shift_s)
         self.origin = float(origin)
         self.format = meta["format"]
-        self.stations = list(meta["stations"])
+        listed = {s["id"]: s for s in meta["stations"]}
+        dark = {(str(sid), str(band)) for sid, band in dark}
+        for sid, band in sorted(dark):
+            if sid not in listed or band not in listed[sid]["bands"]:
+                raise ValueError(f"dark channel {sid} {band}: not a listed station's band")
+        self.stations = [served_station(s, {b for (i, b) in dark if i == s["id"]}, release) for s in meta["stations"]]
         if self.format == FORMAT:
             for s in self.stations:
                 for band, e in s["bands"].items():
@@ -245,9 +282,11 @@ class SeismicDesk:
         for band, dt in BANDS.items():
             for cid, (t0, x) in read_band(d, band).items():
                 sid = cid.rsplit(".", 1)[0]
-                st = next((s for s in self.stations if s["id"] == sid), None)
+                st = listed.get(sid)
                 if st is None or band not in st["bands"]:
                     raise ValueError(f"{band}.npz: {cid} is not a listed station's {band} channel")
+                if (sid, band) in dark:
+                    continue
                 span, delay, phase = release[sid][band]
                 t = (t0 - self.origin) + dt * np.arange(x.size)
                 rel = self.origin + stream_release(span, delay, phase, t)
@@ -471,20 +510,21 @@ def session_key(secret: bytes, episode_id: str) -> bytes:
     secret = bytes(secret)
     if len(secret) < 16:
         raise ValueError("the desk's secret must be at least 16 bytes")
-    return hmac.new(secret, f"{DESK_VERSION}|wphase|{episode_id}".encode(), hashlib.sha256).digest()
+    return hmac.new(secret, f"{WPHASE_KEY_TAG}|wphase|{episode_id}".encode(), hashlib.sha256).digest()
 
 
 def open_desk(seismic_dir, fields_path, origin: float, secret: bytes, episode_id: str, *, shift_s: int,
               **wphase) -> SeismicDesk:
     """An episode's desk from its event folder's ``seismic/``, its hidden fields (``<season>/seismic/<id>.json``,
-    of which only the release schedule is read), the operator's secret and the shown clock's offset (``shift_s``:
+    of which only the release schedule and which channels are modelled are read; the others are served as no
+    data), the operator's secret and the shown clock's offset (``shift_s``:
     the presenter's ``origin_offset_s`` for the episode). ``wphase``: SeismicDesk's W-phase options (gf_h5, python,
     work_dir or wphase_run)."""
     fields = json.loads(Path(fields_path).read_text())
     if fields.get("episode_id") != episode_id:
         raise ValueError(f"{fields_path}: another episode's fields")
     return SeismicDesk(seismic_dir, origin, fields["release"], session_key(secret, episode_id), shift_s=shift_s,
-                       **wphase)
+                       dark=dark_channels(fields), **wphase)
 
 
 def tool_specs(costs: dict | None = None) -> list[dict]:

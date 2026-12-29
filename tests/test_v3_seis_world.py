@@ -435,6 +435,86 @@ def test_clipped_samples_are_published_at_full_scale_and_read_back(tmp_path, mon
         HS.check_event(tmp_path / "bad" / "events" / "ev" / "seismic")
 
 
+# ============================================================================ the publish strip (option A, v3-desk-5)
+
+MARK = 1_234_567                                     # every unmodelled sample, so a leak shows in any file
+
+
+def _dark_episode(tmp_path, modelled, seed=11):
+    from tsunamisim_v3.seismic import desk as DK
+
+    origin = ORIGINS[1]
+    ep = episode(np.random.default_rng(seed), modelled)
+    for c in ep["channels"]:
+        if c.s < 0:
+            c.y[np.isfinite(c.y)] = MARK
+    full = tmp_path / "full" / "events" / "ev"
+    SW.write_files(full, origin, ep, setup_of(modelled), HS.write_event)
+    fields = json.loads(json.dumps(SW.hidden_fields(ep, "ev", [1, 2], [0.0, 3.0], 4.0, None)))
+    return origin, ep, full, fields, DK.dark_channels(fields)
+
+
+def test_the_strip_writes_what_the_generator_writes_without_the_unmodelled_channels(tmp_path):
+    """Stripping the unmodelled channels gives, byte for byte, the files of the same episode drawn without them (a
+    station without that channel: an outage); none of their samples is left in any file."""
+    modelled = [1, 3, 5, 6]
+    origin, ep, full, fields, dark = _dark_episode(tmp_path, modelled)
+    assert dark == {(c.sid, SW.BAND_OF[c.key]) for c in ep["channels"] if c.s < 0} and len(dark) > 5
+    pub = tmp_path / "pub" / "seismic"
+    chk = HS.strip_channels(full / "seismic", pub, dark, fields["release"])
+    out = tmp_path / "out" / "events" / "ev"
+    SW.write_files(out, origin, {**ep, "channels": [c for c in ep["channels"] if c.s >= 0]}, setup_of(modelled),
+                   HS.write_event)
+    for n in HS.FILES:
+        assert (pub / n).read_bytes() == (out / "seismic" / n).read_bytes(), n
+    assert chk == HS.check_event(out / "seismic") and chk["stations"] == len(STATIONS)
+    for band in ("w", "p"):
+        assert MARK in np.concatenate([x for _t, x in HS.read_band(full / "seismic", band).values()])
+        assert MARK not in np.concatenate([x for _t, x in HS.read_band(pub, band).values()])
+    m = json.loads((pub / "stations.json").read_text())
+    assert [s["id"] for s in m["stations"]] == [s.sid for s in STATIONS]
+    assert all(("latency_s" in s) == bool(s["bands"]) for s in m["stations"])
+
+
+def test_the_strip_with_nothing_dark_copies_the_files(tmp_path):
+    _origin, _ep, full, fields, _dark = _dark_episode(tmp_path, [0, 1, 2, 3, 4, 5, 6, 7, 8])
+    assert _dark == set()
+    HS.strip_channels(full / "seismic", tmp_path / "same", set(), fields["release"])
+    for n in HS.FILES:
+        assert (tmp_path / "same" / n).read_bytes() == (full / "seismic" / n).read_bytes()
+
+
+def test_the_strip_refuses_a_channel_not_listed(tmp_path):
+    _origin, _ep, full, fields, dark = _dark_episode(tmp_path, [1, 3])
+    with pytest.raises(SystemExit, match="not a listed station"):
+        HS.strip_channels(full / "seismic", tmp_path / "x", dark | {("XX.NONE", "w")}, fields["release"])
+    with pytest.raises(SystemExit, match="not a listed station"):
+        HS.strip_channels(full / "seismic", tmp_path / "y", {(next(iter(NO_P)), "p")}, fields["release"])
+    with pytest.raises(SystemExit, match="destination is the source"):
+        HS.strip_channels(full / "seismic", full / "seismic", dark, fields["release"])
+
+
+def test_the_oracles_channels_are_the_same_from_the_published_files(tmp_path, monkeypatch):
+    """The oracle reads the modelled channels only, so its inputs (and so its seismic term) are the same from the
+    season's files and from the published, stripped ones."""
+    modelled = [1, 3, 5]
+    origin, ep, full, fields, dark = _dark_episode(tmp_path, modelled)
+    pub = tmp_path / "pub" / "events" / "ev"
+    HS.strip_channels(full / "seismic", pub / "seismic", dark, fields["release"])
+    Rs_ep = {key: SimpleNamespace(stations=[STATIONS[i] for i in modelled
+                                            if key == "lh" or STATIONS[i].sid not in NO_P], dt=SW.BAND_DT[b])
+             for key, b in SW.BAND_OF.items()}
+    monkeypatch.setattr(SW, "day_responses", lambda Rs, F, rd, day: (Rs_ep, None))
+    setup = SimpleNamespace(Rs=None, F=None, rd=None)
+    a, _ = SW.read_channels(full, origin, fields, setup, HS.read_band)
+    b, _ = SW.read_channels(pub, origin, fields, setup, HS.read_band)
+    assert len(a) == len(b) == sum(c.s >= 0 for c in ep["channels"])
+    for x, y in zip(a, b, strict=True):
+        for k, v in vars(x).items():
+            w = getattr(y, k)
+            assert np.array_equal(v, w, equal_nan=True) if isinstance(v, np.ndarray) else v == w, k
+
+
 # ============================================================================ world 7: rupture speeds x 1.13
 
 KIN6 = ROOT / "data" / "v2" / "prior" / "kuril_kamchatka_kinematic.json"

@@ -266,6 +266,14 @@ true row or a seed cannot be published by accident. The archives are `seasons/<s
 apart from the event archives, so everything else can be downloaded without them. `hub_seasons.py unpack` puts them
 back if they are there.
 
+**Unmodelled channels are left out.** The stations nearest the source and those beyond about 90 degrees carry noise
+and no signal (the hidden fields mark their channels `modelled: false`). The desk serves them as no data (v3-desk-5),
+and the build publishes the same view: `stage_public` writes each published episode's `seismic/` through
+`hub_seismic.strip_channels`, which removes those bands from `stations.json` (a station's `latency_s` becomes its
+remaining bands' delay, and goes when none remains) and their traces from `w.npz` and `p.npz`. The result is byte for
+byte what the generator writes for a station without those channels, so a dark station looks like a real outage.
+Every station is still listed. The season's own files are not changed, and the oracle reads modelled channels only.
+
 **Clocks.** The files are in internal time, as every other file of a season is: the times the generator and the
 oracle use, with the episode's real date and its whole-minute origin. A player never opens them: during play the
 desk serves them through its tools on the shown clock (`tsunamisim_v3.seismic.desk`, `shift_s`), the files' times

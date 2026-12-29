@@ -319,7 +319,9 @@ def test_open_desk_reads_only_the_release_and_keys_per_episode(tmp_path):
     d = tmp_path / "seismic"
     make_folder(d, s.origin)
     f = tmp_path / "fields.json"
-    f.write_text(json.dumps({"episode_id": s.event_id, "release": RELEASE, "switch_s": 1234, "day": "2020-01-01"}))
+    chans = [{"id": sid, "band": b, "modelled": True} for sid in RELEASE for b in ("w", "p")]
+    f.write_text(json.dumps({"episode_id": s.event_id, "release": RELEASE, "switch_s": 1234, "day": "2020-01-01",
+                             "channels": chans}))
     off = P2.origin_offset_s(s.event_id)
     desk = DK.open_desk(d, f, s.origin, b"s" * 16, s.event_id, shift_s=off, wphase_run=FakeWphase())
     assert desk._key == DK.session_key(b"s" * 16, s.event_id) != DK.session_key(b"s" * 16, "other")
@@ -552,3 +554,179 @@ def test_a_format_3_folder_without_full_scale_is_refused(tmp_path):
     (d / "stations.json").write_text(json.dumps(stj))
     with pytest.raises(ValueError, match="full_scale_counts"):
         DK.SeismicDesk(d, s.origin, RELEASE, KEY)
+
+
+# ---------------------------------------------------------------- dark channels (v3-desk-5, option A)
+
+MARK = 1_234_567                                                   # every sample of a dark channel
+STATIONS5 = STATIONS + [("IU.DDD", -35.0, 175.0), ("II.EEE", 55.0, -160.0)]
+RELEASE5 = {**RELEASE, "IU.DDD": {"w": [10.0, 12.0, 2.0], "p": [4.0, 11.0, 0.5]},
+            "II.EEE": {"w": [20.0, 9.0, 4.0], "p": [2.0, 25.0, 1.5]}}
+DARK = {("IU.DDD", "w"), ("IU.DDD", "p"), ("II.EEE", "p"), ("II.BBB", "w")}
+
+
+def make_folder5(d, origin: float, drop=frozenset()) -> None:
+    """Five stations, as world.write_files writes them: G.CCC with no channel; a dark channel's samples all MARK;
+    the channels in ``drop`` left out (an outage), ``latency_s`` the remaining bands' smallest delay."""
+    stations, traces = [], {"w": [], "p": []}
+    for k, (sid, lat, lon) in enumerate(STATIONS5):
+        bands = {}
+        for band, dt in DK.BANDS.items():
+            if sid not in RELEASE5 or (sid, band) in drop:
+                continue
+            rng = np.random.default_rng([k, int(dt * 10)])
+            n = round(4200.0 / dt)
+            x = rng.normal(0.0, 50.0, n)
+            if band == "p":
+                j = round((600.0 + 200.0 + 40.0 * k) / dt)
+                x[j:j + 50] += 4000.0 * np.hanning(50) * np.sin(2.0 * np.pi * 0.2 * np.arange(50))
+            if (sid, band) in DARK:
+                x[:] = MARK
+            cha = "LHZ" if band == "w" else "BHZ"
+            traces[band].append((f"{sid}.{cha}", origin - 600.0, np.rint(x).astype(np.int32)))
+            bands[band] = {"channel": cha, "units": "m/s", "sensitivity": 1.0e9, "response": RESP,
+                           "full_scale_counts": 2**23}
+        entry = {"id": sid, "lat": lat, "lon": lon, "bands": bands}
+        if bands:
+            entry["latency_s"] = round(min(RELEASE5[sid][b][1] for b in bands), 1)
+        stations.append(entry)
+    HS.write_event(d, {"noise_day": None, "stations": stations,
+                       "networks": sorted({s[0].split(".")[0] for s in STATIONS5})}, traces)
+
+
+def _all_calls(desk, origin: float) -> list:
+    """Every tool, at several times, on every station and band, explicit requests for each station included:
+    (call, output or the refusal's text). W-phase's records are kept as their fields."""
+    hyp = {"lat": 0.0, "lon": 175.0, "depth_km": 20.0}
+    out = []
+    ids = [x[0] for x in STATIONS5]
+
+    def one(name, now, args):
+        try:
+            res = desk.call(name, now, args)
+        except ValueError as e:
+            res = ("refused", str(e))
+        out.append((name, now, json.dumps(args, sort_keys=True), json.dumps(res, sort_keys=True, default=str)))
+
+    for now in (origin - 300.0, origin + 120.0, origin + 900.0, origin + 3000.0):
+        one("list_seismic_stations", now, {})
+        for sid in ids + ["XX.NONE"]:
+            for band in ("w", "p"):
+                one("get_seismogram", now, {"station": sid, "band": band, "minutes": 60})
+            one("pick_p", now, {"station": sid, "search_from_utc": D.epoch_to_iso(origin),
+                                "search_to_utc": D.epoch_to_iso(origin + 1800.0)})
+            one("mwp", now, {**hyp, "picks": {sid: D.epoch_to_iso(origin + 300.0)}})
+            one("wphase", now, {**hyp, "origin_utc": D.epoch_to_iso(origin), "stations": [sid]})
+        one("predicted_arrivals", now, {**hyp, "stations": ids})
+        one("wphase", now, {**hyp, "origin_utc": D.epoch_to_iso(origin)})
+    return out
+
+
+def _records(fake) -> list:
+    return [[(r.id, r.t0, r.dt, r.data.tolist(), r.full_scale) for r in recs] + [json.dumps(hyp), t]
+            for recs, hyp, t in fake.calls]
+
+
+def _desks(tmp_path, origin):
+    full, outage = tmp_path / "full", tmp_path / "outage"
+    make_folder5(full, origin)
+    make_folder5(outage, origin, drop=DARK)
+    fa, fb, fc = FakeWphase(), FakeWphase(), FakeWphase()
+    dark = DK.SeismicDesk(full, origin, RELEASE5, KEY, shift_s=37, dark=DARK, wphase_run=fa)
+    out = DK.SeismicDesk(outage, origin, RELEASE5, KEY, shift_s=37, wphase_run=fb)
+    lit = DK.SeismicDesk(full, origin, RELEASE5, KEY, shift_s=37, wphase_run=fc)
+    return (dark, fa), (out, fb), (lit, fc)
+
+
+def test_a_dark_channel_reads_exactly_like_an_outage(tmp_path):
+    """Every tool's output and refusal, at every time, for every station (a fully dark station, a partly dark one,
+    a station with a real outage, an unknown id), and every record W-phase receives: the same from the folder with
+    dark channels as from the folder where those channels are missing."""
+    s = session()
+    (dark, fa), (out, fb), _lit = _desks(tmp_path, s.origin)
+    a, b = _all_calls(dark, s.origin), _all_calls(out, s.origin)
+    assert a == b
+    assert _records(fa) == _records(fb) and fa.calls
+    assert any("no W-band data from II.BBB" in x[3] for x in a)                  # the outage's own words
+    assert any("no P-band data from IU.DDD" in x[3] for x in a)
+    rows = {r["station"]: r for r in dark.list_seismic_stations(s.origin + 60.0, {})["stations"]}
+    assert rows["IU.DDD"] == rows["G.CCC"] | {"station": "IU.DDD", "lat": -35.0, "lon": 175.0}
+    assert rows["IU.DDD"]["latency_s"] is None and rows["II.EEE"]["latency_s"] == 9.0
+    assert rows["II.BBB"]["latency_s"] == 30.0                                   # the P band's delay alone
+
+
+def test_no_dark_sample_reaches_any_output_or_wphase(tmp_path):
+    s = session()
+    (dark, fa), _out, (lit, fc) = _desks(tmp_path, s.origin)
+    a, c = _all_calls(dark, s.origin), _all_calls(lit, s.origin)
+    assert not any(str(MARK) in x[3] for x in a)
+    assert any(str(MARK) in x[3] for x in c)                                     # served when not dark: the mark shows
+    assert all(np.all(r.data != MARK) for recs, _h, _t in fa.calls for r in recs)
+    assert any(np.any(r.data == MARK) for recs, _h, _t in fc.calls for r in recs)
+
+
+def test_the_modelled_channels_read_the_same_with_dark_ones_left_out(tmp_path):
+    """A call that touches only modelled channels gives the same output whether the dark ones are served or not."""
+    s = session()
+    (dark0, _fa), _out, (lit0, _fc) = _desks(tmp_path, s.origin)
+    hyp = {"lat": 0.0, "lon": 175.0, "depth_km": 20.0}
+
+    class Run:                                     # an output, or a refusal's text (mwp needs ObsPy, maybe absent)
+        def __init__(self, desk):
+            self.desk = desk
+
+        def call(self, name, now, args):
+            try:
+                return self.desk.call(name, now, args)
+            except ValueError as e:
+                return "refused", str(e)
+
+        def list_seismic_stations(self, now, args):
+            return self.desk.list_seismic_stations(now, args)
+
+    dark, lit = Run(dark0), Run(lit0)
+    for now in (s.origin + 120.0, s.origin + 900.0, s.origin + 3000.0):
+        for sid, band in (("IU.AAA", "w"), ("IU.AAA", "p"), ("II.BBB", "p"), ("II.EEE", "w")):
+            args = {"station": sid, "band": band, "minutes": 60}
+            assert dark.call("get_seismogram", now, args) == lit.call("get_seismogram", now, args)
+        for sid in ("IU.AAA", "II.BBB"):
+            args = {"station": sid, "search_from_utc": D.epoch_to_iso(s.origin),
+                    "search_to_utc": D.epoch_to_iso(s.origin + 1800.0)}
+            assert dark.call("pick_p", now, args) == lit.call("pick_p", now, args)
+        args = {**hyp, "picks": {"IU.AAA": D.epoch_to_iso(s.origin + 300.0)}}
+        assert dark.call("mwp", now, args) == lit.call("mwp", now, args)
+        args = {**hyp, "origin_utc": D.epoch_to_iso(s.origin), "stations": ["IU.AAA", "II.EEE"]}
+        assert dark.call("wphase", now, args) == lit.call("wphase", now, args)
+        ra = {r["station"]: r for r in dark.list_seismic_stations(now, {})["stations"]}
+        rl = {r["station"]: r for r in lit.list_seismic_stations(now, {})["stations"]}
+        assert ra["IU.AAA"] == rl["IU.AAA"] and ra["G.CCC"] == rl["G.CCC"]
+        assert ra["II.EEE"]["bands"]["w"] == rl["II.EEE"]["bands"]["w"]
+
+
+def test_open_desk_leaves_out_the_unmodelled_channels_and_refuses_fields_without_them(tmp_path):
+    s = session()
+    d = tmp_path / "seismic"
+    make_folder5(d, s.origin)
+    chans = [{"id": sid, "band": b, "modelled": (sid, b) not in DARK}
+             for sid in RELEASE5 for b in ("w", "p")]
+    f = tmp_path / "fields.json"
+    f.write_text(json.dumps({"episode_id": s.event_id, "release": RELEASE5, "channels": chans}))
+    desk = DK.open_desk(d, f, s.origin, b"s" * 16, s.event_id, shift_s=0, wphase_run=FakeWphase())
+    assert DK.dark_channels(json.loads(f.read_text())) == DARK
+    assert set(desk.traces) == {(sid, b) for sid in RELEASE5 for b in ("w", "p")} - DARK
+    f.write_text(json.dumps({"episode_id": s.event_id, "release": RELEASE5}))
+    with pytest.raises(ValueError, match="no channels"):
+        DK.open_desk(d, f, s.origin, b"s" * 16, s.event_id, shift_s=0)
+    with pytest.raises(ValueError, match="not a listed station's band"):
+        DK.SeismicDesk(d, s.origin, RELEASE5, KEY, dark={("G.CCC", "w")})
+    with pytest.raises(ValueError, match="not a listed station's band"):
+        DK.SeismicDesk(d, s.origin, RELEASE5, KEY, dark={("XX.NONE", "p")})
+
+
+def test_the_wphase_run_times_keep_v3_desk_4s_key():
+    import hashlib
+    import hmac
+
+    assert DK.DESK_VERSION == "v3-desk-5" and DK.WPHASE_KEY_TAG == "v3-desk-4"
+    want = hmac.new(b"s" * 16, b"v3-desk-4|wphase|ev-1", hashlib.sha256).digest()
+    assert DK.session_key(b"s" * 16, "ev-1") == want

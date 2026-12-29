@@ -63,8 +63,13 @@ def _burst(rng, t, tp, dur, amp):
     return lfilter([0.3], [1, -0.7], x) * np.where(t >= tp, np.exp(-np.clip(t - tp, 0, None) / (2 * dur)), 0.0)
 
 
+DARK = {-1: ("w", "p"), -2: ("p",)}                   # unmodelled channels: the farthest station's two, the next's P
+
+
 def add_seismograms(season_dir: Path) -> None:
-    """A ``seismic/`` folder in every event folder of a (toy) season."""
+    """A ``seismic/`` folder in every event folder of a (toy) season, and the hidden fields the publish step reads
+    (``<season>/seismic/<id>.json``: the release schedule, and which channels are modelled; ``DARK`` are not, so
+    the published folder leaves them out)."""
     root = season_dir / "root"
     table = json.loads(STATIONS.read_text())["stations"]
     for k, ev in enumerate(json.loads((root / "events.json").read_text())):
@@ -76,11 +81,15 @@ def add_seismograms(season_dir: Path) -> None:
         near = [(SEIS.distance_deg(ev["lat"], ev["lon"], s["lat"], s["lon"]), s) for s in table]
         near = sorted((x for x in near if 5 <= x[0] <= 90), key=lambda x: x[0])[::4]
         st, tr = [], {"w": [], "p": []}
+        release, channels = {}, []
+        dark = {(near[k][1]["id"], b) for k, bs in DARK.items() for b in bs}
         for deg, s in near:
             bands = {b: {"channel": c, "units": "counts", "sensitivity": SENS[b], "full_scale_counts": 2**25}
                      for b, c in (("w", "LHZ"), ("p", "BHZ"))}
             st.append({"id": s["id"], "lat": s["lat"], "lon": s["lon"], "latency_s": round(float(rng.uniform(5, 30)), 1),
                        "bands": bands})
+            release[s["id"]] = {"w": [10.0, st[-1]["latency_s"] + 5.0, 1.0], "p": [4.0, st[-1]["latency_s"], 0.5]}
+            channels += [{"id": s["id"], "band": b, "modelled": (s["id"], b) not in dark} for b in ("w", "p")]
             for b, v in _traces(rng, float(ev["mw_final"]), deg).items():
                 x = np.rint(v * SENS[b]).astype(np.int32)
                 if deg == near[2][0]:
@@ -89,6 +98,9 @@ def add_seismograms(season_dir: Path) -> None:
         meta = {"noise_day": None, "stand_in": True, "note": NOTE, "stations": st,
                 "networks": sorted({s["id"].split(".")[0] for s in st})}
         SEIS.write_event(d / "seismic", meta, tr)
+        (season_dir / "seismic").mkdir(exist_ok=True)
+        (season_dir / "seismic" / f"{ev['event_id']}.json").write_text(json.dumps(
+            {"episode_id": ev["event_id"], "release": release, "channels": channels}))
 
 
 def seismic_calls(season_dir: Path, log: dict, n_stations: int = 8) -> dict:

@@ -18,7 +18,10 @@ public needs (scripts/v2_season_report.py score-logs and pick read it when there
 **The public view.** `stage_public` builds, under a scratch folder, the season as the public will have it after
 `unpack`: `root/` (a link to the season's root), `oracle/<id>.npz` (links to the chosen tables), `rows/<id>.json`,
 `season_index.json`, `report.json`. Both builders score and replay from that view only, so every published number
-can be recomputed from published files.
+can be recomputed from published files. With seismograms (the config's `seismic`), each event folder that has them
+is staged as links to its files plus `seismic/` as published: without the channels the episode does not model
+(`Season.public_seismic`, scripts/hub_seismic.py `strip_channels`), which the desk serves as no data. That reads
+the hidden fields' channel list and release schedule (`seismic/<id>.json`), which are never published.
 
 **Shards.** A season of 2,000 episodes has about 87 files per episode; the Hub advises fewer than about 100,000
 files per repository. Event folders are packed into `root/events-NNNNN.tar.gz` and oracle tables into
@@ -301,15 +304,34 @@ class Season:
             out.append((f"root/events/{eid}/{rel}", p))
         return out
 
-    def seismic_files(self, eid: str) -> list[tuple[str, Path]]:
-        """(path in the season, file) of one episode's seismograms (scripts/hub_seismic.py, the format)."""
+    def seismic_files(self, eid: str, root: Path | None = None) -> list[tuple[str, Path]]:
+        """(path in the season, file) of one episode's seismograms (scripts/hub_seismic.py, the format): the
+        season's, or those under ``root`` (``stage_public``'s ``root/``, the published ones)."""
         import hub_seismic as SEIS
 
-        d = self.path(f"root/events/{eid}/seismic")
+        d = self.path(f"root/events/{eid}/seismic") if root is None else Path(root) / "events" / eid / "seismic"
         names = sorted(p.name for p in d.iterdir()) if d.is_dir() else []
         if names != sorted(SEIS.FILES):
             raise SystemExit(f"season {self.spec.name}: root/events/{eid}/seismic has {names}, not {list(SEIS.FILES)}")
         return [(f"root/events/{eid}/seismic/{n}", d / n) for n in names]
+
+    def public_seismic(self, eid: str, dest: Path) -> dict:
+        """One episode's seismograms as published, written to ``dest``: ``root/events/<id>/seismic`` without the
+        channels the episode does not model (scripts/hub_seismic.py ``strip_channels``). Reads the hidden fields'
+        channel list and release schedule (``seismic/<id>.json``, never published). Returns ``check_event``."""
+        import hub_seismic as SEIS
+
+        from tsunamisim_v3.seismic import desk as DK
+
+        f = self.path(f"seismic/{eid}.json")
+        if not f.is_file():
+            raise SystemExit(f"season {self.spec.name}: no hidden fields seismic/{eid}.json, so the unmodelled "
+                             "channels cannot be left out")
+        fields = read_json(f)
+        if fields.get("episode_id") != eid:
+            raise SystemExit(f"season {self.spec.name}: seismic/{eid}.json is another episode's fields")
+        return SEIS.strip_channels(self.path(f"root/events/{eid}/seismic"), dest, DK.dark_channels(fields),
+                                   fields["release"])
 
     def seismic_ids(self, selected: list[dict]) -> list[str]:
         """The published episodes whose seismograms are published too, in play order (the config's ``seismic``)."""
@@ -402,14 +424,41 @@ def stage_public(season: Season, selected: list[dict], report: dict, dest: Path)
         os.symlink(season.path(f"root/{f}").resolve(), root / f)
     (root / "events").mkdir()
     rows = season.rows()
+    strip = []
     for r in selected:
         eid = r["episode_id"]
-        os.symlink(season.path(f"root/events/{eid}").resolve(), root / "events" / eid)
+        src = season.path(f"root/events/{eid}")
+        if season.spec.seismic is not None and (src / "seismic").is_dir():
+            (root / "events" / eid).mkdir()
+            for c in sorted(src.iterdir()):
+                if c.name != "seismic":
+                    os.symlink(c.resolve(), root / "events" / eid / c.name)
+            strip.append((season.spec, eid, root / "events" / eid / "seismic"))
+        else:
+            os.symlink(src.resolve(), root / "events" / eid)
         os.symlink(Path(r["oracle_path"]).resolve(), dest / "oracle" / f"{eid}.npz")
         (dest / "rows" / f"{eid}.json").write_text(dumps(rows[eid]))
+    _run_jobs(_public_seismic_job, strip)
     (dest / "season_index.json").write_text(dumps(season_index(season, selected, report)))
     (dest / "report.json").write_text(dumps(report))
     return dest
+
+
+def _public_seismic_job(job: tuple) -> dict:
+    spec, eid, dest = job
+    return Season(spec).public_seismic(eid, dest)
+
+
+def _run_jobs(fn, jobs: list, workers: int | None = None) -> list:
+    """``fn`` over ``jobs``, in order, in parallel processes: ``workers``, else $HUB_WORKERS, else the CPU count up to
+    32. Each job's output depends only on its inputs, never on the number of workers."""
+    n = workers or int(os.environ.get("HUB_WORKERS") or min(32, os.cpu_count() or 1))
+    if n <= 1 or len(jobs) < 2:
+        return [fn(j) for j in jobs]
+    from concurrent.futures import ProcessPoolExecutor
+
+    with ProcessPoolExecutor(max_workers=min(n, len(jobs))) as ex:
+        return list(ex.map(fn, jobs))
 
 
 # ---------------------------------------------------------------- shards
@@ -452,13 +501,7 @@ def _write_tar_job(job: tuple) -> dict:
 def write_tars(jobs: list[tuple[list[tuple[str, Path]], Path, bool]], workers: int | None = None) -> list[dict]:
     """write_tar over many shards, in order, in parallel processes: ``workers``, else $HUB_WORKERS, else the CPU count
     up to 32. Each shard's bytes depend only on its members, never on the number of workers."""
-    n = workers or int(os.environ.get("HUB_WORKERS") or min(32, os.cpu_count() or 1))
-    if n <= 1 or len(jobs) < 2:
-        return [write_tar(*j) for j in jobs]
-    from concurrent.futures import ProcessPoolExecutor
-
-    with ProcessPoolExecutor(max_workers=min(n, len(jobs))) as ex:
-        return list(ex.map(_write_tar_job, jobs))
+    return _run_jobs(_write_tar_job, jobs, workers)
 
 
 def chunks(xs: list, n: int) -> list[list]:

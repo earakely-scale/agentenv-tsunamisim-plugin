@@ -23,7 +23,13 @@ the first differences of all the traces' samples in one run. The readers take al
 format 3.
 
 Every key is on an allow-list: a file with any other key stops the build, so a private draw, seed or catalogue row
-cannot be published by accident."""
+cannot be published by accident.
+
+**Unmodelled channels** (``strip_channels``). The channels an episode does not model (the hidden fields' channels
+with ``modelled`` false: the stations nearest the source and those beyond the stores' reach) carry noise and no
+signal. The desk serves them as no data (``tsunamisim_v3.seismic.desk``, v3-desk-5), and the publish step strips
+them from the files the same way, so the published folder is what the generator writes for a station without that
+channel (``world.write_files``)."""
 
 from __future__ import annotations
 
@@ -200,6 +206,49 @@ def read_band(d: Path, band: str, fmt: str | None = None) -> dict[str, tuple[flo
         v[seg == GAP] = np.nan
         out[i] = (float(t0[k]), v)
     return out
+
+
+def strip_channels(src: Path, dest: Path, dark, release: dict) -> dict:
+    """An event's seismic folder (format 3) without its ``dark`` (station, band) channels, written to ``dest``: what
+    ``world.write_files`` writes for the same episode without those channels. The band leaves the station's entry,
+    ``latency_s`` becomes the remaining bands' smallest stream delay (``release``, the hidden fields' schedule; to
+    0.1 s) and goes when no band remains, and the trace leaves its band's file. The other traces' encoded samples
+    are copied as they are (each trace's residuals stand alone). Returns ``check_event`` of ``dest``."""
+    from tsunamisim_v3.seismic.desk import served_station
+
+    src, dest = Path(src), Path(dest)
+    if src.resolve() == dest.resolve():
+        raise SystemExit("strip_channels: the destination is the source")
+    m = read_stations(src)
+    if m["format"] != FORMAT:
+        raise SystemExit(f"strip_channels: format {m['format']!r}, only {FORMAT} is published")
+    listed = {s["id"]: s for s in m["stations"]}
+    dark = {(str(a), str(b)) for a, b in dark}
+    for sid, b in sorted(dark):
+        if sid not in listed or b not in listed[sid]["bands"]:
+            raise SystemExit(f"strip_channels: {sid} {b} is not a listed station's band")
+    meta = {k: v for k, v in m.items() if k not in ("format", "bands")}
+    meta["stations"] = [served_station(s, {b for (i, b) in dark if i == s["id"]}, release) for s in m["stations"]]
+    dest.mkdir(parents=True, exist_ok=True)
+    (dest / "stations.json").write_text(json.dumps({"format": FORMAT, "bands": BANDS, **meta}, indent=1) + "\n")
+    for band in BANDS:
+        drop = {f"{sid}.{listed[sid]['bands'][b]['channel']}" for sid, b in dark if b == band}
+        with np.load(src / f"{band}.npz", allow_pickle=False) as f:
+            if set(f.files) != NPZ_KEYS:
+                raise SystemExit(f"{band}.npz: arrays {sorted(f.files)}, the format has {sorted(NPZ_KEYS)}")
+            ids, t0, ptr = [str(i) for i in f["ids"]], f["t0"], np.asarray(f["ptr"], np.int64)
+            order, zz = f["order"], _unplanes(f["z"])
+        if len(ptr) != len(ids) + 1 or ptr[0] != 0 or ptr[-1] != zz.size or len(order) != len(ids):
+            raise SystemExit(f"{band}.npz: the trace pointers do not fit the samples")
+        if drop - set(ids):
+            raise SystemExit(f"{band}.npz: no trace for {sorted(drop - set(ids))[:5]}")
+        keep = [k for k, i in enumerate(ids) if i not in drop]
+        z = np.concatenate([zz[ptr[k]:ptr[k + 1]] for k in keep]) if keep else np.zeros(0, "<u4")
+        np.savez_compressed(dest / f"{band}.npz", ids=np.array([ids[k] for k in keep], dtype=np.str_),
+                            t0=np.array([float(t0[k]) for k in keep], np.float64),
+                            ptr=np.concatenate([[0], np.cumsum([ptr[k + 1] - ptr[k] for k in keep])]).astype(np.int64),
+                            order=np.array([order[k] for k in keep], np.uint8), z=_planes(z))
+    return check_event(dest)
 
 
 def check_event(d: Path) -> dict:

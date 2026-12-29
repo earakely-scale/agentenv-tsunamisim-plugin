@@ -3314,6 +3314,68 @@ byte for byte.
 **To be redone, not carried over:** the brute-force runs. They belong to the labelling plan and run there on
 world 7 with 0.9.3.
 
+## Option A: unmodelled stations served as no data (desk `v3-desk-5`; approved 2026-12-28)
+
+**What.** The stores reach from about 5 to 90 degrees. A station nearer to every unit or farther from every unit
+has no row with signal, so its records are noise only. The hidden fields mark such a channel `modelled: false`.
+Before option A, the desk served these channels like any other. Now:
+- **The desk** (`open_desk` → `dark_channels(fields)` → `SeismicDesk(dark=...)`) serves each one exactly as a band
+  with no record (`served_station`):
+  - the band leaves the station's entry;
+  - `latency_s` becomes the remaining bands' smallest stream delay, and goes when no band remains (as
+    `world.write_files` writes it for a station without that channel);
+  - there is no trace.
+  So `list_seismic_stations` shows `{"data": false}`, `get_seismogram`, `pick_p` and `mwp` refuse with "no
+  W/P-band data from <station>", and `wphase` skips the station. Every station is still listed. Fields without a
+  channel list are refused.
+- **The W-phase run times** keep the key tag `v3-desk-4` (`WPHASE_KEY_TAG`), so they are unchanged on every
+  episode.
+- **The publish step** (`hub_seismic.strip_channels`, called by `hub_seasons.stage_public` through
+  `Season.public_seismic`) writes the same view into the published folder. Both the dataset shards and the Space
+  read the stripped copy. The season's own files and the oracle are untouched: `read_channels` reads modelled
+  channels only.
+
+**Tests** (`tests/test_v3_seis_desk.py`, `tests/test_v3_seis_world.py`, `tests/test_hub_v3.py`):
+- A dark channel reads exactly like an outage. Every tool's output and refusal is the same at four times, for every
+  station (fully dark, partly dark, a real outage, an unknown id), and so is every record W-phase receives. Both
+  were run with ObsPy as well, so that `predicted_arrivals` and `mwp` run in full.
+- No dark sample (a marker value) reaches any output or W-phase record; without `dark`, the marker shows.
+- Modelled channels' outputs are the same with or without the dark ones.
+- `open_desk` reads the channel list and refuses fields without one. The session key is `v3-desk-4`'s HMAC.
+- The strip is byte-identical to `world.write_files` of the episode drawn without the unmodelled channels, and a
+  strip with nothing dark copies the files byte for byte.
+- The oracle's channels are the same from the stripped files as from the season's.
+- The shards and the Space hold no dark channel, and unpacking gives the stripped files.
+
+**The prompt** (p7-v3s1, unchanged) still holds. The desk lists "a fixed set of stations around the Pacific and
+beyond", all 144. Modelled stations per final season, at most: Kuril-Kamchatka 85, Japan Trench 92, Peru-Chile 35,
+Aleutians 71, Cascadia 79. Among them, outside the Pacific (roughly): 21, 21, 9, 17 and 15.
+
+**Counts per final season** (long-period band, mean over episodes [range]; the short-period band is much the same):
+
+| Zone | Live | Modelled | No data, nearer than 5° | No data, beyond 90° |
+|---|---|---|---|---|
+| Kuril-Kamchatka | 136.2 | 80.8 [75–85] | 2.9 [1–3] | 52.5 [47–56] |
+| Japan Trench | 136.2 | 87.8 [79–92] | 2.9 [1–3] | 45.4 [39–49] |
+| Peru-Chile | 136.1 | 32.9 [28–35] | 7.6 [5–9] | 95.5 [85–100] |
+| Aleutians | 136.3 | 67.8 [59–71] | 6.6 [2–7] | 61.8 [56–66] |
+| Cascadia | 136.2 | 74.9 [65–78] | 3.0 [2–3] | 58.3 [51–62] |
+
+**The zone hint.** Which stations are dark depends on where the source is, so the list tells the zone before any
+wave arrives. The first P sample from a modelled station is released within 180 s of the origin in this share of
+episodes (400 per zone):
+
+| Zone | Within 180 s | Within 210 s | Latest |
+|---|---|---|---|
+| Cascadia | 100 % | 100 % | 166 s |
+| Japan Trench | 98 % | 100 % | 257 s |
+| Kuril-Kamchatka | 76 % | 98 % | 270 s |
+| Aleutians | 63 % | 92 % | 277 s |
+| Peru-Chile | 35 % | 49 % | 360 s |
+
+The head start is therefore at most 3 minutes (Peru-Chile's latest, 360 s, against 180 s), and it gives the zone
+only. These counts depend on geometry, not timing, so world 7 leaves them unchanged.
+
 ## Open problems
 
 1. **Real noise in the gates.** G5 waits for the tools stream's S4 noise windows. The cost runs used simulated noise

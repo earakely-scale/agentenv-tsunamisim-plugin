@@ -254,11 +254,59 @@ def test_the_build_carries_the_seismograms_apart_and_no_seed(standin, built):
     assert "10.21420/G19Y-9D40" in card and (d / "LICENSES" / "CC-BY-4.0.txt").exists()
 
 
-def test_unpack_restores_the_seismograms(mods, standin, built, tmp_path):
+def _dark(season: Path, eid: str) -> set:
+    from tsunamisim_v3.seismic import desk as DK
+
+    return DK.dark_channels(json.loads((season / "seismic" / f"{eid}.json").read_text()))
+
+
+def test_unpack_restores_the_seismograms_without_the_unmodelled_channels(mods, standin, built, tmp_path):
+    S = mods["hub_seismic"]
     mods["hub_seasons"].unpack(built / "dataset", "toy", tmp_path / "toy")
-    src = Path(standin["season"]) / "root" / "events"
-    for f in src.glob("*/seismic/*"):
-        assert (tmp_path / "toy" / "root" / "events" / f.relative_to(src)).read_bytes() == f.read_bytes()
+    season = Path(standin["season"])
+    src = season / "root" / "events"
+    eids = sorted(p.parent.name for p in src.glob("*/seismic"))
+    assert len(eids) == 2
+    for eid in eids:
+        fields = json.loads((season / "seismic" / f"{eid}.json").read_text())
+        want = tmp_path / "want" / eid
+        S.strip_channels(src / eid / "seismic", want, _dark(season, eid), fields["release"])
+        got = tmp_path / "toy" / "root" / "events" / eid / "seismic"
+        assert sorted(p.name for p in got.iterdir()) == sorted(S.FILES)
+        for n in S.FILES:
+            assert (got / n).read_bytes() == (want / n).read_bytes()
+        # the season's own files still have every channel: only the published copy is stripped
+        assert set(S.read_band(src / eid / "seismic", "p")) > set(S.read_band(got, "p"))
+
+
+def test_no_unmodelled_channel_reaches_the_shards_or_the_space(mods, standin, built, tmp_path):
+    S = mods["hub_seismic"]
+    season = Path(standin["season"])
+    mods["hub_seasons"].unpack(built / "dataset", "toy", tmp_path / "toy")
+    waves = {p.stem: json.loads(p.read_text()) for p in sorted((built / "space" / "data" / "seismic").glob("*.json"))}
+    assert len(waves) == 2
+    for eid in sorted(p.parent.name for p in (season / "root" / "events").glob("*/seismic")):
+        dark = _dark(season, eid)
+        assert {b for _s, b in dark} == {"w", "p"} and len({s for s, _b in dark}) == 2
+        orig = S.read_stations(season / "root" / "events" / eid / "seismic")
+        d = tmp_path / "toy" / "root" / "events" / eid / "seismic"
+        m = S.read_stations(d)
+        assert [s["id"] for s in m["stations"]] == [s["id"] for s in orig["stations"]]   # every station still listed
+        assert m["networks"] == orig["networks"]
+        by = {s["id"]: s for s in m["stations"]}
+        cha = {(s["id"], b): e["channel"] for s in orig["stations"] for b, e in s["bands"].items()}
+        for sid, b in dark:
+            assert b not in by[sid]["bands"]
+            assert f"{sid}.{cha[(sid, b)]}" not in S.read_band(d, b)
+        full = [sid for sid in {s for s, _b in dark} if not by[sid]["bands"]]
+        assert len(full) == 1 and "latency_s" not in by[full[0]]                          # a station with no band
+        alive = [s for s in m["stations"] if s["bands"]]
+        assert all("latency_s" in s for s in alive)
+        # the replay lists every station, as the files do, and shows no trace of an unmodelled channel
+        w = waves[eid]
+        assert [s["id"] for s in sorted(w["stations"], key=lambda s: s["id"])] == sorted(by)
+        shown = {(r["id"], b) for b, v in w["bands"].items() for r in v["traces"]}
+        assert shown and not shown & dark
 
 
 def test_a_release_refuses_unfilled_placeholders_and_stand_in_data(mods, standin, tmp_path, monkeypatch):

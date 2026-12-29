@@ -564,13 +564,13 @@ def build(cfg: dict, out: Path, allow_placeholders: bool = False, with_data: boo
                          [(f"oracle/{r['episode_id']}.npz", r["oracle_path"]) for r in chunk])):
                     jobs.append((chunk, kind, name, files))
             seis_ids = season.seismic_ids(sel)
-            checks = check_seismic([season.path(f"root/events/{e}/seismic") for e in seis_ids])
+            checks = check_seismic([stage / "root" / "events" / e / "seismic" for e in seis_ids])
             stand_in = any(c["stand_in"] for c in checks)
             if release and stand_in:
                 raise SystemExit(f"season {spec.name}: stand-in seismograms, not for a release build")
             for k, ids in enumerate(HSN.chunks(seis_ids, spec.seismic_per_shard)):
                 jobs.append(([{"episode_id": e} for e in ids], "seismogram", f"seismic/seismic-{k:05d}.tar",
-                             [x for e in ids for x in season.seismic_files(e)]))
+                             [x for e in ids for x in season.seismic_files(e, stage / "root")]))
             infos = HSN.write_tars([(files, sd / name, name.endswith(".gz")) for _c, _k, name, files in jobs])
             for (chunk, kind, name, files), info in zip(jobs, infos, strict=True):
                 lic = Counter()
