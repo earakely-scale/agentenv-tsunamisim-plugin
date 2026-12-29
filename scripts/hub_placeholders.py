@@ -11,8 +11,9 @@ and the files it is in. Nothing here uploads anything. The list is hub/v2/placeh
 
 ``suggest`` reads a draft dataset build (scripts/hub_dataset.py --config hub/v2/release.json --allow-placeholders)
 and computes every value it can from the published files: the zones and the seasons table (from the leaderboard's
-seasons, each season's report.json and sbc.json, and the config's notes and deferred zones), rho and its standard
-error from the leaderboard, the calibration checks from sbc.json, the cost check from report.json,
+seasons, each season's report.json and sbc.json, and the config's notes and deferred zones), the main score (the
+references per role over the main set, the quiet tasks, the models on their main-set tasks, the task selection's
+counts) and rho with their standard errors from the leaderboard and the models' score.json, the calibration checks from sbc.json, the cost check from report.json,
 the awareness tally from each model's score.json, the oracle version from the published tables. Each value comes
 with its source. Its ``problems`` stop the release: a pyproject.toml version other than the list's ``release_version`` (V2: 0.2.0), published logs played
 with another presentation than the code's. Values that need a person (the readings, the run dates, the magnitude-stream re-test) are listed
@@ -270,6 +271,55 @@ def suggest(dataset: Path, names=None, release_version: str | None = None) -> di
         for ref in ("R3", "R2"):
             put(f"RHO_MODELSET_{ref}", _rho((pooled.get("rho") or {}).get(ref), (pooled.get("rho_se") or {}).get(ref)),
                 f"seasons/*/models/*/score.json pooled.rho.{ref} (the {pooled.get('n')} episodes every model finished)")
+    # the main score (v3-score-1): the references per role over the main set, the quiet tasks, the models
+    for role, tag in (("train", "TRAIN"), ("held-out", "HELDOUT")):
+        rs = slice_rows(role)
+        if len({r["slice"] for r in rs}) > 1:
+            continue
+        for r in rs:
+            if r["kind"] == "reference" and r["player"] in ("R0", "R1", "R2", "R3") and r.get("score") is not None:
+                put(f"SCORE_{tag}_{r['player']}", _rho(r["score"], r.get("score_se")),
+                    f"leaderboard.json slice {r['slice']!r} score (main set)")
+    per = [r for r in rows if not r["slice"].startswith("pooled") and r["kind"] == "reference" and r.get("n_quiet")]
+    if per:
+        words = {"R0": "doing nothing", "R1": "always max", "R3": "R3"}
+        parts, n_q = [], {}
+        for ref, w in words.items():
+            got = [r for r in per if r["player"] == ref and r.get("score_quiet") is not None]
+            n = sum(r["n_quiet"] for r in got)
+            if n:
+                n_q[ref] = n
+                parts.append(f"{w} scores {sum(r['score_quiet'] * r['n_quiet'] for r in got) / n:.2f}")
+        if parts and len(set(n_q.values())) == 1:
+            put("QUIET_SCORES", f"over the {next(iter(n_q.values())):,} quiet tasks of every season, "
+                + _and(parts) + ".", "leaderboard.json per-season reference rows, score_quiet weighted by n_quiet")
+    sel = lb.get("selection")
+    if sel:
+        n_lab = sum(x.get("n_labelled") or 0 for x in sel.get("seasons") or [])
+        short = sel.get("shortfall") or 0
+        put("TASK_SELECTION_SENTENCE",
+            f"Of {n_lab:,} labelled tasks, {sel['n_main']:,} are in the main set and {sel['n_quiet']:,} are quiet tasks"
+            + (f"; {short:,} quiet tasks could not be drawn, as some seasons had too few tasks outside the main set"
+               if short else "") + ".", "leaderboard.json selection")
+    mains: dict[str, list] = {}
+    for p in sorted(dataset.glob("seasons/*/models/*/score.json")):
+        sc = json.loads(p.read_text())
+        mains.setdefault(sc.get("model_label"), []).extend(
+            dict(e, season=sc.get("season")) for e in sc.get("episodes") or []
+            if e.get("finished") and e.get("set") in ("main", None) and "score" in e)
+    for i, m in enumerate(models[:2], 1):
+        x = [e["score"] for e in mains.get(m) or []]
+        if x:
+            se = (sum((v - sum(x) / len(x)) ** 2 for v in x) / (len(x) - 1)) ** 0.5 / len(x) ** 0.5 if len(x) > 1 else None
+            put(f"SCORE_MODEL_{i}", _rho(sum(x) / len(x), se),
+                f"seasons/*/models/*/score.json: the {len(x)} finished main-set episodes of {m}")
+    keys = {tuple(sorted((e["season"], e["episode_id"]) for e in v)) for v in mains.values()}
+    if mains and len(keys) == 1 and next(iter(keys)):
+        eps = next(iter(mains.values()))
+        for ref in ("R3", "R1", "R0"):
+            if all("score" in (e.get("refs") or {}).get(ref, {}) for e in eps):
+                put(f"SCORE_MODELSET_{ref}", _rho(sum(e["refs"][ref]["score"] for e in eps) / len(eps)),
+                    f"seasons/*/models/*/score.json refs.{ref}.score (the {len(eps)} main-set tasks every model finished)")
     tallies = []
     for p in sorted(dataset.glob("seasons/*/models/*/score.json")):
         sc = json.loads(p.read_text())

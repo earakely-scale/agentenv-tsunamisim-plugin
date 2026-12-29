@@ -1,8 +1,9 @@
 {
- "note": "The 0.3.0 release: five simulated seasons, one per source zone, each with a seismic desk, and the real-event track. hub names this folder: its card, terms, viewer and placeholder list. seismic says whose seismograms are published: all, models (the episodes some model played), none, or the first N in play order; the choice is the maintainer's (docs/hub.md, 'Seismograms: sizes') and is a placeholder until it is made. A season with \"include\": false is not built and is listed with its reason. Fill every placeholder first (docs/v3/release-checklist.md); the builders refuse a release while one is left anywhere in the list's files. Paths starting with runs/ are read from $TSUNAMISIM_RUNS when it is set.",
+ "note": "The 0.3.0 release: five simulated seasons, one per source zone, each with a seismic desk, and the real-event track. hub names this folder: its card, terms, viewer and placeholder list. seismic says whose seismograms are published: all, models (the episodes some model played), none, or the first N in play order; the choice is the maintainer's (docs/hub.md, 'Seismograms: sizes') and is a placeholder until it is made. selection is the hidden task selection (scripts/v3_select_tasks.py): the score's headline pools its main set and the quiet tasks are scored apart; it is read at build time and never published. A season with \"include\": false is not built and is listed with its reason. Fill every placeholder first (docs/v3/release-checklist.md); the builders refuse a release while one is left anywhere in the list's files. Paths starting with runs/ are read from $TSUNAMISIM_RUNS when it is set.",
  "release": true,
  "dry_run": false,
  "hub": "hub/v3",
+ "selection": "{{TASK_SELECTION_FILE}}",
  "seasons": [
   {"name": "m2r3", "zone": "Kuril-Kamchatka", "role": "train", "episodes": "all", "seismic": "{{SEISMOGRAMS_PUBLISHED}}",
    "model_runs": [{"dir": "runs/m2r3-{{RUN_MODEL_1}}"}, {"dir": "runs/m2r3-{{RUN_MODEL_2}}"}]},

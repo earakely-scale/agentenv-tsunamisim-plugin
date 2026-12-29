@@ -8,8 +8,11 @@ Writes, under --out (docs/hub.md, "V2"):
 
 - README.md: the card, hub/v2/dataset/README.md with its <!-- blocks --> filled and its {{PLACEHOLDERS}} kept (a
   release build refuses a card with a placeholder left; --allow-placeholders writes the draft).
-- leaderboard.csv / leaderboard.json: Tier-1 regret ratio rho (per season, and pooled over the train and the
-  held-out seasons) with V1 skill S on the simulated truth, and pooled S on the real-event track.
+- leaderboard.csv / leaderboard.json: the main score when the season rows carry it (v3-score-1: the mean over the
+  main set's tasks, with do nothing, always max and R3 on the same tasks and the quiet tasks apart; the config's
+  "selection" says which tasks are which), then the Tier-1 regret ratio rho and V1 skill S on the simulated truth
+  over the same tasks (per season, and pooled over the train and the held-out seasons); pooled S on the real-event
+  track. leaderboard.json adds the selection's rule and counts (never its seed or task list).
 - seasons/<season>/: season_index.json (the public index), report.json, sbc.json, rows.jsonl (the references'
   regret and cost per episode), root/events.json, zones.json, gauges_extra.json, root/events-NNNNN.tar.gz (event
   folders), oracle/oracle-NNNNN.tar (oracle tables), files.jsonl.gz (one row per file inside the shards, with its
@@ -34,9 +37,11 @@ import csv
 import gzip
 import io
 import json
+import math
 import os
 import re
 import shutil
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -57,8 +62,16 @@ REPO = "https://github.com/earakely-scale/agentenv-tsunamisim-plugin"
 DATASET_ID = "earakely-scale/TsunamiSimEnv-AgentEnv"
 SPACE = "https://huggingface.co/spaces/earakely-scale/TsunamiSimEnv-AgentEnv"
 REFS = ("R1", "R2", "R3", "bayes")
-LB_COLUMNS = ("track", "label", "slice", "role", "zone", "player", "name", "kind", "model", "n", "rho", "rho_se", "S",
-              "C", "C_idle", "fa", "fa_zone_hours", "warnings")
+# The main score leads (v3-score-1: score, its SE, before the clip, do nothing / always max / R3 on the same tasks, the
+# quiet tasks apart); rho, S and C follow over the same tasks. Rows played before the score carry None there.
+LB_COLUMNS = ("track", "label", "slice", "role", "zone", "player", "name", "kind", "model", "n", "score", "score_se",
+              "score_raw", "score_idle", "score_max", "score_r3", "n_quiet", "score_quiet", "rho", "rho_se", "S", "C",
+              "C_idle", "fa", "fa_zone_hours", "warnings")
+SCORE_REFS = {"score_idle": "R0", "score_max": "R1", "score_r3": "R3"}     # the headline's companions, same tasks
+SCORE_KEYS = ("score", "score_se", "score_raw", *SCORE_REFS, "n_quiet", "score_quiet")
+# what a published summary of the hidden selection keeps: the rule and the counts, never the seed or the task list
+SELECTION_PUBLIC = ("selection_version", "score_version", "rule", "n_main", "n_quiet", "n_final", "quiet_share",
+                    "shortfall")
 REF_NAMES = {"R0": "R0 idle", "R1": "R1 always level 3", "R2": "R2 magnitude rule", "R3": "R3 forecast rule",
              "bayes": "Bayes action (the oracle)"}
 # words that would tell the agent the event is simulated or an exercise (maintainer decision 2026-12-21)
@@ -164,10 +177,11 @@ def season_tasks(stage: Path, selected: list[dict], mode) -> tuple[dict | None, 
 
 # ---------------------------------------------------------------- model runs
 
-def model_run(stage: Path, mr: HSN.ModelRun, published: set[str], rep, dest: Path, labels: dict) -> list[dict]:
+def model_run(stage: Path, mr: HSN.ModelRun, published: set[str], rep, dest: Path, labels: dict,
+              selection: dict | None = None) -> list[dict]:
     """One run folder on one season: copy its logs (gzipped, mtime 0) and rows for the published episodes, score it
-    with v2_season_report.score_logs on the public view, and write score.json. One entry per tag. A log is published
-    without its private keys (tsunamisim_core.logs.public_log_bytes)."""
+    with v2_season_report.score_logs on the public view (with the task selection, when there is one), and write
+    score.json. One entry per tag. A log is published without its private keys (tsunamisim_core.logs.public_log_bytes)."""
     import hub_space as HS
 
     from tsunamisim_core.logs import public_log_bytes
@@ -185,7 +199,7 @@ def model_run(stage: Path, mr: HSN.ModelRun, published: set[str], rep, dest: Pat
         lg0 = mine[0]
         label = mr.label or labels.get(tag) or HS.model_label(lg0.get("model"), tag)
         safe = "".join(c if c.isalnum() or c in "-_." else "_" for c in label)
-        score = rep.score_logs(stage, mr.dir, tag, safe)[0]
+        score = rep.score_logs(stage, mr.dir, tag, safe, selection=selection)[0]
         out = dest / safe
         (out / "episodes").mkdir(parents=True, exist_ok=True)
         rows = []
@@ -209,20 +223,56 @@ def _skill(rows: list[dict]) -> dict:
     return scoring.skill([{k: r[k] for k in ("C", "C_idle", "stratum", "fa", "fa_zone_hours")} for r in rows])["overall"]
 
 
-def ref_rows(rows: list[dict], label: str, slice_: str, role: str, zone: str) -> list[dict]:
-    """The references over a set of play rows: rho = sum R / sum R(R0) (regret.rho) and pooled V1 skill S."""
+def split_sets(rows: list[dict], sets: dict[str, str] | None) -> tuple[list[dict], list[dict]]:
+    """Play rows by task set: the main set (every row without a selection) and the quiet tasks; the other dropped
+    tasks are in neither."""
+    if sets is None:
+        return rows, []
+    return ([r for r in rows if sets.get(r["episode_id"]) == "main"],
+            [r for r in rows if sets.get(r["episode_id"]) == "quiet"])
+
+
+def _mean_se(x: list[float]) -> tuple[float | None, float | None]:
+    if not x:
+        return None, None
+    return statistics.fmean(x), (statistics.stdev(x) / math.sqrt(len(x)) if len(x) > 1 else None)
+
+
+def ref_scores(main: list[dict], quiet: list[dict], p: str) -> dict:
+    """Reference ``p``'s main score over the main set's play rows (the mean of each task's score, v3-score-1), with
+    do nothing, always max and R3 on the same tasks, and its mean on the quiet tasks apart. None for rows played
+    before the score existed."""
+    out = dict.fromkeys(SCORE_KEYS)
+    if not main or any("score" not in r["policies"].get(p, {}) for r in main + quiet):
+        return out
+    out["score"], out["score_se"] = _mean_se([r["policies"][p]["score"] for r in main])
+    out["score_raw"] = statistics.fmean(r["policies"][p]["score_raw"] for r in main)
+    for k, ref in SCORE_REFS.items():
+        if all("score" in r["policies"].get(ref, {}) for r in main):
+            out[k] = statistics.fmean(r["policies"][ref]["score"] for r in main)
+    out["n_quiet"] = len(quiet)
+    out["score_quiet"] = statistics.fmean(r["policies"][p]["score"] for r in quiet) if quiet else None
+    return out
+
+
+def ref_rows(rows: list[dict], label: str, slice_: str, role: str, zone: str,
+             sets: dict[str, str] | None = None) -> list[dict]:
+    """The references over the main set's play rows (every row without a selection): the main score, then rho = sum R
+    / sum R(R0) (regret.rho) and pooled V1 skill S over the same tasks; the quiet tasks' score apart."""
     from tsunamisim_v2 import regret as RG
 
-    pols = [p for p in REFS if rows and all(p in r["policies"] for r in rows)]
-    if not rows or not all("R0" in r["policies"] for r in rows):
+    main, quiet = split_sets(rows, sets)
+    pols = [p for p in REFS if main and all(p in r["policies"] for r in main)]
+    if not main or not all("R0" in r["policies"] for r in main):
         return []
-    rh = RG.rho([{p: r["policies"][p]["R"] for p in ("R0", *pols)} for r in rows], pols)
+    rh = RG.rho([{p: r["policies"][p]["R"] for p in ("R0", *pols)} for r in main], pols)
     out = []
     for p in ("R0", *pols):
-        pr = [r["policies"][p] for r in rows]
+        pr = [r["policies"][p] for r in main]
         sk = _skill(pr)
         out.append({"track": "tier1", "label": label, "slice": slice_, "role": role, "zone": zone, "player": p,
-                    "name": REF_NAMES[p], "kind": "reference", "model": None, "n": len(rows),
+                    "name": REF_NAMES[p], "kind": "reference", "model": None, "n": len(main),
+                    **ref_scores(main, quiet, p),
                     "rho": 1.0 if p == "R0" and rh["R_baseline"] > 0 else rh["rho"].get(p),
                     "rho_se": 0.0 if p == "R0" else rh["rho_se"].get(p), "S": sk["S"], "C": sk["C"],
                     "C_idle": sk["C_idle"], "fa": sk.get("fa"), "fa_zone_hours": sk.get("fa_zone_hours"),
@@ -230,49 +280,70 @@ def ref_rows(rows: list[dict], label: str, slice_: str, role: str, zone: str) ->
     return out
 
 
-def model_lb_row(pooled: dict, label: str, slice_: str, role: str, zone: str, name: str, model, warnings) -> dict:
+def model_lb_row(eps: list[dict], label: str, slice_: str, role: str, zone: str, name: str, model, warnings,
+                 rep) -> dict:
+    """A model over its finished episodes (score.json's ``episodes``): the main score over those in the main set
+    (every one without a selection), with do nothing, always max and R3 on the same tasks, and the quiet tasks' mean
+    apart; rho, S and C over the same main-set episodes. Episodes on other dropped tasks are counted in a warning."""
+    fin = [e for e in eps if e["finished"]]
+    main = [e for e in fin if e.get("set") in ("main", None)]
+    quiet = [e for e in fin if e.get("set") == "quiet"]
+    other = len(fin) - len(main) - len(quiet)
+    pooled = rep.pool_model(main) if main else {}
     sk = (pooled.get("skill") or {}).get("model") or {}
+    sc = dict.fromkeys(SCORE_KEYS)
+    if main and all("score" in e for e in main + quiet):
+        pm, pq = rep.pool_score(main), rep.pool_score(quiet)
+        sc.update(score=pm["mean"], score_se=pm.get("se"), score_raw=pm["mean_raw"], n_quiet=len(quiet),
+                  score_quiet=pq.get("mean"),
+                  **{k: (pm.get("refs") or {}).get(ref) for k, ref in SCORE_REFS.items()})
+    warn = list(warnings or [])
+    if other:
+        warn.append(f"{other} finished episode(s) on tasks outside the main set and the quiet tasks, not scored here")
     return {"track": "tier1", "label": label, "slice": slice_, "role": role, "zone": zone, "player": name,
-            "name": name, "kind": "model", "model": model, "n": pooled.get("n"),
+            "name": name, "kind": "model", "model": model, "n": len(main), **sc,
             "rho": (pooled.get("rho") or {}).get("model"), "rho_se": (pooled.get("rho_se") or {}).get("model"),
             "S": sk.get("S"), "C": sk.get("C"), "C_idle": sk.get("C_idle"), "fa": sk.get("fa"),
-            "fa_zone_hours": sk.get("fa_zone_hours"), "warnings": "; ".join(warnings or [])}
+            "fa_zone_hours": sk.get("fa_zone_hours"), "warnings": "; ".join(warn)}
 
 
 def leaderboard(seasons: list[dict], real_lb: list[dict], rep) -> list[dict]:
     lb: list[dict] = []
     for s in seasons:
-        lb += ref_rows(s["rows"], s["label"], s["name"], s["role"], s["zone"])
+        lb += ref_rows(s["rows"], s["label"], s["name"], s["role"], s["zone"], s.get("sets"))
         for m in s["models"]:
             sc = m["score"]
-            lb.append(model_lb_row(sc["pooled"], s["label"], s["name"], s["role"], s["zone"], m["label"],
-                                   ", ".join(sc.get("models") or []), sc.get("warnings")))
+            lb.append(model_lb_row(sc["episodes"], s["label"], s["name"], s["role"], s["zone"], m["label"],
+                                   ", ".join(sc.get("models") or []), sc.get("warnings"), rep))
     for role in HSN.ROLES:
         grp = [s for s in seasons if s["role"] == role]
         if len(grp) < 2:              # one season: its own rows already say it
             continue
         label = "DRY RUN" if any(s["label"] == "DRY RUN" for s in grp) else "season"
         zones = ", ".join(sorted({s["zone"] for s in grp}))
-        lb += ref_rows([r for s in grp for r in s["rows"]], label, f"pooled {role}", role, zones)
+        sets = None if all(s.get("sets") is None for s in grp) else {
+            k: v for s in grp for k, v in (s.get("sets") or {r["episode_id"]: "main" for r in s["rows"]}).items()}
+        lb += ref_rows([r for s in grp for r in s["rows"]], label, f"pooled {role}", role, zones, sets)
         by_label: dict[str, list] = {}
         for s in grp:
             for m in s["models"]:
                 by_label.setdefault(m["label"], []).append((s, m))
         for name, items in by_label.items():
-            eps = [e for _, m in items for e in m["score"]["episodes"] if e["finished"]]
+            eps = [e for _, m in items for e in m["score"]["episodes"]]
             if len(items) < len(grp):
                 warn = [f"played {len(items)} of the {len(grp)} {role} seasons"]
             else:
                 warn = []
-            pooled = rep.pool_model(eps)
             models = sorted({x for _, m in items for x in (m["score"].get("models") or [])})
-            lb.append(model_lb_row(pooled, label, f"pooled {role}", role, zones, name, ", ".join(models),
-                                   warn + sorted({w for _, m in items for w in (m["score"].get("warnings") or [])})))
+            lb.append(model_lb_row(eps, label, f"pooled {role}", role, zones, name, ", ".join(models),
+                                   warn + sorted({w for _, m in items for w in (m["score"].get("warnings") or [])}),
+                                   rep))
     for r in real_lb:
         lb.append({"track": "real", "label": "real events", "slice": r["split"], "role": None, "zone": None,
                    "player": r["player"], "name": r["name"], "kind": r["kind"], "model": r.get("model"),
-                   "n": r["n_events"], "rho": None, "rho_se": None, "S": r["S"], "C": r["C"], "C_idle": r["C_idle"],
-                   "fa": r.get("fa"), "fa_zone_hours": r.get("fa_zone_hours"), "warnings": ""})
+                   "n": r["n_events"], **dict.fromkeys(SCORE_KEYS), "rho": None, "rho_se": None, "S": r["S"],
+                   "C": r["C"], "C_idle": r["C_idle"], "fa": r.get("fa"), "fa_zone_hours": r.get("fa_zone_hours"),
+                   "warnings": ""})
     return lb
 
 
@@ -282,16 +353,58 @@ def _f(x, nd=3):
     return "-" if x is None else f"{x:.{nd}f}"
 
 
+def _slices(rows: list[dict]) -> list[str]:
+    out: list[str] = []
+    for r in rows:
+        if r["slice"] not in out:
+            out.append(r["slice"])
+    return out
+
+
+def _pm(x, se, nd=3) -> str:
+    if x is None:
+        return "-"
+    if not se:
+        return f"{x:.{nd}f}"
+    return f"{x:.{nd}f} ± " + (f"{se:.{nd}f}" if se >= 0.5 * 10 ** -nd else f"{se:.1g}")   # a tiny SE keeps a digit
+
+
 def tier1_md(lb: list[dict]) -> str:
+    """The simulated seasons' tables: the main score first when the rows carry it (rho's table otherwise, for seasons
+    played before the score existed)."""
     rows = [r for r in lb if r["track"] == "tier1"]
     if not rows:
         return "_No season in this build._"
+    if not any(r.get("score") is not None for r in rows):
+        return rho_md(rows)
     out = []
-    slices = []
-    for r in rows:
-        if r["slice"] not in slices:
-            slices.append(r["slice"])
-    for sl in slices:
+    for sl in _slices(rows):
+        sel = [r for r in rows if r["slice"] == sl]
+        head = next((r for r in sel if r["kind"] == "reference"), sel[0])
+        tag = " **(DRY RUN: not a result)**" if head["label"] == "DRY RUN" else ""
+        title = f"**{sl}** ({head['role']}; {head['zone']}; {head['n']} tasks in the main set for the references){tag}"
+        cols = ("| Player | Score (± SE) | Do nothing | Always max | R3 forecast rule | Tasks | rho (± SE) | "
+                "S on simulated truth | C (de) |")
+        out += [title, "", cols, "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+        for r in sorted(sel, key=lambda r: (r["kind"] != "model", -(r["score"] if r["score"] is not None else -9e9))):
+            warn = f" ⚠ {r['warnings']}" if r["warnings"] else ""
+            out.append(f"| {r['name']}{warn} | {_pm(r['score'], r['score_se'])} | {_f(r['score_idle'])} | "
+                       f"{_f(r['score_max'])} | {_f(r['score_r3'])} | {r['n']} | {_pm(r['rho'], r['rho_se'])} | "
+                       f"{_f(r['S'])} | {_f(r['C'], 1)} |")
+        quiet = [r for r in sel if r.get("score_quiet") is not None]
+        if quiet:
+            out += ["", "Quiet tasks, not in the score above:", "", "| Player | Score on the quiet tasks | Quiet tasks |",
+                    "|---|---:|---:|"]
+            for r in sorted(quiet, key=lambda r: (r["kind"] != "model", -r["score_quiet"])):
+                out.append(f"| {r['name']} | {_f(r['score_quiet'])} | {r['n_quiet']} |")
+        out.append("")
+    return "\n".join(out)
+
+
+def rho_md(rows: list[dict]) -> str:
+    """rho's table, for seasons whose rows carry no main score."""
+    out = []
+    for sl in _slices(rows):
         sel = [r for r in rows if r["slice"] == sl]
         head = sel[0]
         tag = " **(DRY RUN: not a result)**" if head["label"] == "DRY RUN" else ""
@@ -303,6 +416,32 @@ def tier1_md(lb: list[dict]) -> str:
             warn = f" ⚠ {r['warnings']}" if r["warnings"] else ""
             out.append(f"| {r['name']}{warn} | {rho} | {_f(r['S'])} | {_f(r['C'], 1)} | {_f(r['C_idle'], 1)} | {r['n']} |")
         out.append("")
+    return "\n".join(out)
+
+
+def selection_public(selection: dict | None) -> dict | None:
+    """The hidden selection's public summary: the rule and the counts per season, without the seed or the tasks."""
+    if selection is None:
+        return None
+    keep = ("season", "n_labelled", "n_unlabelled", "n_main", "n_dropped", "quiet_quota", "n_quiet", "shortfall")
+    return {**{k: selection.get(k) for k in SELECTION_PUBLIC},
+            "seasons": [{k: x.get(k) for k in keep if k in x} for x in selection.get("seasons") or []]}
+
+
+def selection_md(seasons: list[dict], selection: dict | None) -> str:
+    """The card's task selection table: per season, the labelled tasks, the main set and the quiet tasks."""
+    if selection is None:
+        return "_No task selection in this build: every task counts in the main set._"
+    by = {x["season"]: x for x in selection["seasons"]}
+    out = ["| Season | Source zone | Labelled tasks | Main set | Quiet tasks | Quiet tasks missing |",
+           "|---|---|---:|---:|---:|---:|"]
+    for s in seasons:
+        x = by.get(s["name"])
+        if x is None:
+            out.append(f"| `{s['name']}` | {s['zone']} | not in the selection | | | |")
+            continue
+        out.append(f"| `{s['name']}` | {s['zone']} | {x['n_labelled']:,} | {x['n_main']:,} | {x['n_quiet']:,} | "
+                   f"{x['shortfall']:,} |")
     return "\n".join(out)
 
 
@@ -365,14 +504,18 @@ def tools_md() -> str:
 
 def inside_md(seasons: list[dict], real: dict | None, n_manifest: int, n_members: int) -> str:
     lines = ["| Path | What |", "|---|---|",
-             "| `leaderboard.csv`, `leaderboard.json` | Tier-1 rho and S per season and pooled over the train and held-out seasons; S per slice on the real-event track (the default config, `leaderboard`) |",
+             "| `leaderboard.csv`, `leaderboard.json` | the simulated seasons' score (main set, with do nothing, always max and R3 on the same tasks, and the quiet tasks apart), then rho and S, per season and pooled over the train and held-out seasons; S per slice on the real-event track (the default config, `leaderboard`). `leaderboard.json` also holds the task selection's rule and counts |",
              "| `seasons/<season>/season_index.json` | the season's public index: episode ids, play order, oracle tables and their sha256, the hash of `root/events.json` |",
-             "| `seasons/<season>/rows.jsonl` | per episode, each reference's regret R, posterior expected cost EC, realised cost C, C(idle), stratum and false-alarm cost (the `seasons` config) |",
+             "| `seasons/<season>/rows.jsonl` | per episode, each reference's regret R, posterior expected cost EC, realised cost C, C(idle), stratum and false-alarm cost"
+             + (", each reference's score and the episode's idle regret R_idle"
+                if any("score_version" in r for s in seasons for r in s["rows"]) else "")
+             + (", and its task set (`main`, `quiet` or `dropped`)" if any(s.get("sets") for s in seasons) else "")
+             + " (the `seasons` config) |",
              "| `seasons/<season>/root/` | `events.json`, `zones.json`, `gauges_extra.json` and `events-NNNNN.tar.gz`: the event folders the session plays (earthquake solutions, gauge and DART records, truth) |",
              "| `seasons/<season>/oracle/oracle-NNNNN.tar` | the oracle's tables per episode (`.npz`: posterior probabilities per zone, threshold and scored minute) |",
              f"| `seasons/<season>/files.jsonl.gz` | one row per file inside the shards ({n_members} in this build): path, shard, sha256, bytes, source, licence, `nc` |",
              "| `seasons/<season>/tasks/` | `task_common.json` (system prompt, tools, settings, as the agent sees them) and `pages.jsonl` (each episode's first page, as the agent sees it) |",
-             "| `seasons/<season>/models/<label>/` | `results.jsonl`, the episode logs (`episodes/*.json.gz`) and `score.json` (regret per episode and pooled, from `scripts/v2_season_report.py score-logs`) |",
+             "| `seasons/<season>/models/<label>/` | `results.jsonl`, the episode logs (`episodes/*.json.gz`) and `score.json` (score and regret per episode and pooled, from `scripts/v2_season_report.py score-logs`) |",
              "| `seasons/<season>/report.json`, `sbc.json` | the season report (rho of the references, the headroom gate, cost calibration) and the oracle's calibration check |"]
     if any(s.get("seismic") for s in seasons):
         lines += ["| `seasons/<season>/seismic/seismic-NNNNN.tar` | the seismograms per episode (`stations.json`, `w.npz`, `p.npz`; `scripts/hub_seismic.py` reads them). Large: download them only if you need them |"]
@@ -385,9 +528,12 @@ def inside_md(seasons: list[dict], real: dict | None, n_manifest: int, n_members
               "uv venv --python 3.11 .venv && uv pip install -e '.[dev]'",
               "# a season back as a playable folder (event folders, oracle tables, play rows):",
               ".venv/bin/python scripts/hub_seasons.py unpack --dataset <this dataset> --season <season> --dest seasons/<season>",
-              "# score your own model's logs by regret, beside the references on the same episodes:",
-              ".venv/bin/python scripts/v2_season_report.py score-logs --season <season> --out seasons/<season> --runs runs/<run>",
-              "```"]
+              "# score your own model's logs (the score, regret and cost), beside the references on the same tasks:",
+              ".venv/bin/python scripts/v2_season_report.py score-logs --season <season> --out seasons/<season> --runs runs/<run>"
+              + (" \\" if any(s.get("sets") for s in seasons) else "")]
+    if any(s.get("sets") for s in seasons):
+        lines += ["    --selection seasons/<season>/selection.json     # the published task sets: the headline is the main set's"]
+    lines += ["```"]
     return "\n".join(lines)
 
 
@@ -440,7 +586,8 @@ def known_gaps_md(path: Path = KNOWN_GAPS) -> str:
 
 
 def card(lb, seasons, real, manifest, members, n_members, allow_placeholders: bool, configs: list[str],
-         n_episodes: int, deferred: list[dict] | None = None, template: Path = CARD) -> str:
+         n_episodes: int, deferred: list[dict] | None = None, template: Path = CARD,
+         selection: dict | None = None) -> str:
     body = template.read_text()
     blocks = {"leaderboard_tier1": tier1_md(lb), "leaderboard_real": real_md(lb),
               "seasons": seasons_md(seasons, deferred), "zones": zones_md(seasons, deferred or []),
@@ -456,6 +603,8 @@ def card(lb, seasons, real, manifest, members, n_members, allow_placeholders: bo
             body = body.replace(f"<!-- {k} -->", f())
     if "<!-- known_gaps -->" in body:
         body = body.replace("<!-- known_gaps -->", known_gaps_md())
+    if "<!-- task_selection -->" in body:              # only a card with the main score has it
+        body = body.replace("<!-- task_selection -->", selection_md(seasons, selection))
     left = sorted(set(HSN.PLACEHOLDER.findall(body)))
     if left and not allow_placeholders:
         raise SystemExit(f"the card has unfilled placeholders: {', '.join(left)} (scripts/hub_placeholders.py fill, "
@@ -539,6 +688,7 @@ def build(cfg: dict, out: Path, allow_placeholders: bool = False, with_data: boo
         shutil.rmtree(out)
     out.mkdir(parents=True)
     release = bool(cfg.get("release"))
+    selection = rep.load_selection(cfg["selection"]) if cfg.get("selection") else None
     shard_rows: dict[str, dict] = {}
     seasons, member_lic, n_members, n_episodes = [], Counter(), 0, 0
     with tempfile.TemporaryDirectory(prefix="hub-v2-stage-") as tmp:
@@ -596,6 +746,16 @@ def build(cfg: dict, out: Path, allow_placeholders: bool = False, with_data: boo
             (sd / "files.jsonl.gz").write_bytes(gz_bytes("".join(json.dumps(m, ensure_ascii=False) + "\n"
                                                                  for m in members).encode()))
             rows = [HSN.read_json(stage / "rows" / f"{r['episode_id']}.json") for r in sel]
+            sets = rep.selection_sets(selection, spec.name) if selection is not None else None
+            if sets is not None:
+                missing = [r["episode_id"] for r in rows if r["episode_id"] not in sets]
+                if missing:
+                    raise SystemExit(f"season {spec.name}: {len(missing)} published episode(s) are not in the task "
+                                     f"selection (another selection, or one made before these labels): {missing[:3]}")
+                rows = [{**r, "set": sets[r["episode_id"]]} for r in rows]     # the scoring files carry it, as the stratum
+            elif release and any("score_version" in r for r in rows):
+                raise SystemExit(f"season {spec.name}: the main score needs the task selection (the config's "
+                                 "\"selection\", scripts/v3_select_tasks.py) for a release build")
             (sd / "rows.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
             shutil.copy2(stage / "season_index.json", sd / "season_index.json")
             (sd / "report.json").write_text(HSN.dumps(report))
@@ -611,7 +771,7 @@ def build(cfg: dict, out: Path, allow_placeholders: bool = False, with_data: boo
             models = []
             published = {r["episode_id"] for r in sel}
             for mr in spec.model_runs:
-                models += model_run(stage, mr, published, rep, sd / "models", cfg["labels"])
+                models += model_run(stage, mr, published, rep, sd / "models", cfg["labels"], selection)
             if release:
                 bad = [(m["label"], m["score"]["warnings"]) for m in models if m["score"].get("warnings")]
                 if bad:
@@ -624,7 +784,8 @@ def build(cfg: dict, out: Path, allow_placeholders: bool = False, with_data: boo
                                      f"--awareness-probe), not for a release: {unasked}")
             n_episodes += len(sel)
             seasons.append({"name": spec.name, "zone": spec.zone, "role": spec.role, "label": label, "report": report,
-                            "index": index, "rows": rows, "models": models, "note": spec.note, "seismic": seis})
+                            "index": index, "rows": rows, "models": models, "note": spec.note, "seismic": seis,
+                            "sets": sets})
             if not quiet:
                 print(f"season {spec.name}: {len(sel)} episodes, {len(members)} shard members, {len(models)} model "
                       f"run(s) [{label}]", file=sys.stderr)
@@ -659,10 +820,17 @@ def build(cfg: dict, out: Path, allow_placeholders: bool = False, with_data: boo
         w.writeheader()
         for r in lb:
             w.writerow({k: ("" if r.get(k) is None else r[k]) for k in LB_COLUMNS})
+    scored = any(r.get("score") is not None for r in lb if r["track"] == "tier1")
     (out / "leaderboard.json").write_text(HSN.dumps({
-        "metric": {"tier1": "rho = sum R(player) / sum R(R0 idle) over the same episodes (tsunamisim_v2.regret), "
-                            "with V1 skill S = 1 - sum C / sum C(idle) on the simulated truth",
+        "metric": {"tier1": ("score: the mean over the main set's tasks of clip(1 - R / max(R_idle, 1), 0, 1) "
+                             "(tsunamisim_v2.regret.task_score, v3-score-1; 1 is the oracle), with do nothing, always "
+                             "max and R3 on the same tasks and the quiet tasks' mean apart; then rho = sum R(player) / "
+                             "sum R(R0 idle) and V1 skill S = 1 - sum C / sum C(idle) on the simulated truth, over the "
+                             "same main-set tasks" if scored else
+                             "rho = sum R(player) / sum R(R0 idle) over the same episodes (tsunamisim_v2.regret), "
+                             "with V1 skill S = 1 - sum C / sum C(idle) on the simulated truth"),
                    "real": "pooled skill S = 1 - sum C / sum C(idle) (tsunamisim_core.scoring.skill)"},
+        "selection": selection_public(selection),
         "units": "de", "seasons": [{"name": s["name"], "zone": s["zone"], "role": s["role"], "label": s["label"],
                                     "note": s["note"], **({"seismograms": s["seismic"]} if s["seismic"] else {})}
                                    for s in seasons],
@@ -682,7 +850,8 @@ def build(cfg: dict, out: Path, allow_placeholders: bool = False, with_data: boo
     (out / "README.md").write_text("draft\n")
     man = manifest_rows(out, rules, pub, shard_rows, real_rows)
     (out / "README.md").write_text(card(lb, seasons, real, man, member_lic, n_members, allow_placeholders, configs,
-                                        n_episodes, cfg.get("deferred") or [], hub / "dataset" / "README.md"))
+                                        n_episodes, cfg.get("deferred") or [], hub / "dataset" / "README.md",
+                                        selection_public(selection)))
     man = manifest_rows(out, rules, pub, shard_rows, real_rows)
     (out / "manifest.json").write_text(HSN.dumps(man))
     return {"seasons": [{k: s[k] for k in ("name", "zone", "role", "label")} | {"n": s["index"]["n_episodes"],

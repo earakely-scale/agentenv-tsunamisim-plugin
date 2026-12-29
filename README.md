@@ -31,8 +31,9 @@ Warning Center (PTWC) during a great earthquake:
 - **Simulated seasons, scored exactly.** For each subduction zone in the release, a season of at least 2,000
   earthquakes drawn from a published prior. The tsunami is propagated by linear long-wave physics and added to a real
   day's tide gauges and DARTs. Because the prior, the physics and the noise are known, an oracle computes the best
-  level for every zone and minute given everything released by then, and every episode is scored by its **regret**
-  against it. Train zones: {{ZONES_TRAIN}}; held out: {{ZONES_HELDOUT}} ([Seasons](#seasons)).
+  level for every zone and minute given everything released by then. Every episode gets a **score** from 0 to 1
+  against it: 1 is the oracle's play, 0 is doing nothing. Train zones: {{ZONES_TRAIN}}; held out: {{ZONES_HELDOUT}}
+  ([Seasons](#seasons)).
 - **The agent is not told the event is simulated.** A model that believes it is being tested may act differently
   from one on a real watch, and the point is to measure the second. A presentation layer moves dates into 2027-2028,
   speaks in console words and hides every episode identifier. The logs, the scorer and everything published say
@@ -70,14 +71,15 @@ uv pip install -e '.[dev]'
 under `seasons/` (download it with `hf download earakely-scale/TsunamiSimEnv-AgentEnv --repo-type dataset --local-dir
 hf-dataset`, only the seasons you need with `--include 'seasons/<season>/*'`, or everything but the seismograms with
 `--exclude 'seasons/*/seismic/*'`; the whole dataset is {{DATASET_GB}} GB, of which {{SEISMOGRAM_GB}} GB are seismograms). Unpack one into a playable folder
-(the event folders, the oracle tables and the references' rows), pick episodes, play them and score the logs by
-regret beside the references on the same episodes:
+(the event folders, the oracle tables, the references' rows and the task sets), pick episodes, play them and score
+the logs beside the references on the same tasks:
 
 ```bash
 .venv/bin/python scripts/hub_seasons.py unpack --dataset hf-dataset --season <season> --dest seasons/<season>
 EV=$(.venv/bin/python scripts/v2_season_report.py pick --season <season> --out seasons/<season> --n 50)
 .venv/bin/python scripts/run_episode.py --policy R3 --data-root seasons/<season>/root --events "$EV" --run <season>-R3
-.venv/bin/python scripts/v2_season_report.py score-logs --season <season> --out seasons/<season> --runs runs/<season>-R3
+.venv/bin/python scripts/v2_season_report.py score-logs --season <season> --out seasons/<season> --runs runs/<season>-R3 \
+    --selection seasons/<season>/selection.json
 ```
 
 `pick` gives the first episodes in play order, which is a random sample of the season. A model plays the same way,
@@ -132,36 +134,42 @@ estimates against time, what the agent saw and the oracle's posterior.
 <!-- RESULTS -->
 ### Simulated seasons
 
-ρ = ΣR(player) / ΣR(R0 idle) over the same episodes: 0 is the oracle's Bayes action, 1 is doing nothing, above 1 is
-worse than doing nothing. The references played every episode of the release seasons; the dataset's leaderboard has the
-per-season tables with standard errors. Scores on these seasons are not comparable with scores on any other simulated
-seasons.
+Each task (one episode) scores from 0 to 1: 1 is the oracle's play, 0 is doing nothing or worse
+([Scoring](#scoring)). The headline is the mean over the main set: the tasks where doing nothing would score at most
+0.3. The tasks were selected for it, and a small share of quiet tasks is scored apart. {{TASK_SELECTION_SENTENCE}}
+The references played every task of the release seasons. The dataset's leaderboard has the per-season tables, with
+standard errors, and regret, ρ and cost beside the score. Scores on these seasons are not comparable with scores on
+any other simulated seasons.
 
-| Player | ρ, train seasons (pooled) | ρ, held-out seasons (pooled) |
+| Player | Score, train seasons (main set) | Score, held-out seasons (main set) |
 |---|---:|---:|
-| R3: forecast rule (SIFT-lite) | {{RHO_TRAIN_R3}} | {{HELDOUT_RHO_R3}} |
-| R2: magnitude rule | {{RHO_TRAIN_R2}} | {{RHO_HELDOUT_R2}} |
-| R0: idle | 1 | 1 |
-| Bayes action (the oracle) | 0 | 0 |
+| R3: forecast rule (SIFT-lite) | {{SCORE_TRAIN_R3}} | {{SCORE_HELDOUT_R3}} |
+| R2: magnitude rule | {{SCORE_TRAIN_R2}} | {{SCORE_HELDOUT_R2}} |
+| R1: always max | {{SCORE_TRAIN_R1}} | {{SCORE_HELDOUT_R1}} |
+| R0: do nothing | {{SCORE_TRAIN_R0}} | {{SCORE_HELDOUT_R0}} |
+| Bayes action (the oracle) | 1 | 1 |
+
+On the quiet tasks, which are not in the headline: {{QUIET_SCORES}}
 
 **Models.** {{MODELS_LIST}} played on {{MODEL_RUN_DATES}} with `scripts/run_episode.py`, prompt `{{PROMPT_VERSION}}`,
 presentation `{{PRESENT_VERSION}}` and no internet, {{N_MODEL_EPISODES}} episodes each, the same ones for every model:
-{{MODEL_COVERAGE}} The references below are on those same episodes.
+{{MODEL_COVERAGE}} The references below are on the same main-set tasks.
 
-| Player | ρ, the models' episodes |
+| Player | Score, the models' main-set tasks (± SE) |
 |---|---:|
-| {{RUN_MODEL_1_NAME}} | {{RHO_TRAIN_MODEL_1}} |
-| {{RUN_MODEL_2_NAME}} | {{RHO_TRAIN_MODEL_2}} |
-| R3: forecast rule (SIFT-lite) | {{RHO_MODELSET_R3}} |
-| R2: magnitude rule | {{RHO_MODELSET_R2}} |
-| R0: idle | 1 |
-| Bayes action (the oracle) | 0 |
+| {{RUN_MODEL_1_NAME}} | {{SCORE_MODEL_1}} |
+| {{RUN_MODEL_2_NAME}} | {{SCORE_MODEL_2}} |
+| R3: forecast rule (SIFT-lite) | {{SCORE_MODELSET_R3}} |
+| R1: always max | {{SCORE_MODELSET_R1}} |
+| R0: do nothing | {{SCORE_MODELSET_R0}} |
+| Bayes action (the oracle) | 1 |
 
 How to read this: {{RESULTS_READING}}
 
 ### The real-event track
 
-Every number below comes from episodes in the [dataset](https://huggingface.co/datasets/earakely-scale/TsunamiSimEnv-AgentEnv)
+The real-event track keeps its own score, skill S against what the gauges measured. It is not part of the simulated
+seasons' score above. Every number below comes from episodes in the [dataset](https://huggingface.co/datasets/earakely-scale/TsunamiSimEnv-AgentEnv)
 (`real/`), scored by `tsunamisim_core.scoring` version v1c-1, with the adopted weights (decision D2: costs in
 deaths-equivalent, de). The models ran on 2026-12-17 and 2026-12-18 through an OpenAI-compatible endpoint with
 `scripts/run_episode.py`, reasoning effort high, prompt version p5, a budget of 1000 tool calls and no internet. Each
@@ -224,7 +232,7 @@ How to read this:
 | Seismic desk | seismograms from up to 144 stations | none |
 | Tools | the 11 below without `get_bulletins` (`end_turn` is `stand_by`), and the seismic tools | 12 |
 | Truth | the simulated wave at each zone gauge | the zone gauge's measured record |
-| Score | regret R and ρ against the exact oracle; cost C and skill S beside it | cost C and skill S |
+| Score | the score from 0 to 1 against the exact oracle; regret R, ρ, cost C and skill S beside it | cost C and skill S |
 
 Both tracks run one session (`tsunamisim_core.session`): paged at origin + 3 min; every tool call costs
 virtual time; the agent wakes at the first pending cause (a new solution or bulletin, a DART trigger, announced when
@@ -284,7 +292,9 @@ scoring do not depend on what is shown. Each log records the presentation (`harn
 what the agent saw. The AgentEnv server shows a simulated episode the same way, page for page and output for output
 ([`docs/agentenv.md`](docs/agentenv.md); `scripts/desk_tasks.py --data-root <season>/root` writes the
 tasks, and a run passes its date in its seed). The simulated tasks show the agent the MCP server `ptwc` (tools read
-`mcp__ptwc__get_gauge`) and a neutral prompt_id; nothing is registered on AgentEnvHub.
+`mcp__ptwc__get_gauge`) and a neutral prompt_id; nothing is registered on AgentEnvHub. A simulated task's reward is
+its score, computed in the env's container from the episode's oracle tables (`TSUNAMISIM_LABELS`), which the agent
+never reads.
 
 ## Scoring
 
@@ -313,11 +323,34 @@ cost of holding level l. A player's regret is
 
 $$R = \sum_z \sum_t \Big( EC_{zt}(l_z(t)) - \min_l EC_{zt}(l) \Big) \ge 0,$$
 
-zero for the Bayes action (the per-minute cheapest level) and never negative. A season pools it as
-ρ = ΣR(player) / ΣR(R0 idle). Regret averages each outcome over the posterior, so it varies far less than the
-realised cost of one simulated draw, which is reported beside it as C and S. Details:
-[`docs/v2/oracle.md`](docs/v2/oracle.md) and, for the seismograms,
+zero for the Bayes action (the per-minute cheapest level) and never negative. Regret averages each outcome over the
+posterior, so it varies far less than the realised cost of one simulated draw, which is reported beside it as C and
+S. Details: [`docs/v2/oracle.md`](docs/v2/oracle.md) and, for the seismograms,
 [`docs/v3/seismic_likelihood.md`](docs/v3/seismic_likelihood.md).
+
+**The score (simulated seasons).** Each task's regret becomes a number from 0 to 1, measured against doing nothing's
+regret R_idle on the same task:
+
+$$\text{score} = \operatorname{clip}\Big(1 - \frac{R}{\max(R_{\text{idle}},\ 1\ \text{de})},\ 0,\ 1\Big)$$
+
+- **The oracle scores 1.** Its regret is 0 by definition, and regret is never negative, so no player scores above it,
+  even one whose levels happen to cost less on the day.
+- **Doing nothing scores 0** wherever it loses 1 de or more. Where it loses less, the divisor stays at 1 de, so a
+  small slip on a quiet day costs little.
+- **The clip:** a player worse than doing nothing scores 0, however much worse. Its regret shows by how much.
+- With the seismic desk the oracle's tables start at minute 2 and a session at minute 3, so minute 2 is left out of
+  both regrets.
+
+The headline is the mean score over the **main set**, the tasks where doing nothing would score at most 0.3
+(R_idle ≥ 0.7); every task in it weighs the same. **The tasks were selected:** the others are left out of the
+headline, and **quiet tasks**, 5 % of the final count, are drawn at random from them, per season in proportion to its
+main set, so that calm days stay in the training mix. Quiet tasks are scored apart, never in the headline. The
+selection read each task's idle regret from the oracle's final tables and nothing else (no model result, no outcome),
+after the oracle's calibration checks had run. The agent is never told: nothing it sees says that tasks were selected
+or which are quiet. Because the selection used the whole day's tables, on average the tasks kept turned out more
+dangerous than the oracle expected in the first minutes ([Known gaps](#known-gaps)). As secondary measures, a set of
+tasks pools regret as ρ = ΣR(player) / ΣR(R0 idle) (0 is the oracle, 1 is doing nothing), and the realised cost gives
+C and S. The binding definition is [`docs/CONTRACT-v3.md`](docs/CONTRACT-v3.md), section 6.
 
 **How certain the oracle is.** The oracle usually identifies the source by about minute 4 after the origin, because
 the seismograms come from one Earth model and a finite list of scenarios. A real centre stays uncertain for longer. So
@@ -490,7 +523,7 @@ how to read a score:
 | `src/tsunamisim_v3/seismic/` | the seismic desk: the seismograms, their noise, the tools (`tools/`) and the oracle's seismic term |
 | `src/agentenv_tsunamisim/` | the AgentEnv integration package (both tracks; a simulated episode through the presentation layer) |
 | `scripts/run_episode.py`, `score_run.py`, `desk_cli.py` | the in-process runner (references and models, both tracks), the re-scorer and the shell CLI |
-| `scripts/v2_generate_season.py`, `v2_season_report.py` | generate a season; play the references, report, SBC, pick episodes and score model logs by regret |
+| `scripts/v2_generate_season.py`, `v2_season_report.py`, `v3_select_tasks.py` | generate a season; play the references, report, SBC, pick episodes, select the tasks of the score's main set and quiet tasks, and score model logs (the score, regret and cost) |
 | `scripts/hub_seasons.py`, `hub_dataset.py`, `hub_space.py` (with `hub_*_v2.py`, `hub_seismic.py`) | the published season view (`unpack`), the dataset and Space builders ([`docs/hub.md`](docs/hub.md)) |
 | `scripts/v2_*.py`, `fetch_*.py`, `build_*.py` | the data pipelines of both tracks |
 | `data/v1/`, `data/v2/`, `data/v3/` | the real-event track's data; the simulated track's pinned inputs and season reports; the seismic stations and tables |

@@ -8,6 +8,7 @@ from __future__ import annotations
 import gzip
 import json
 import shutil
+from pathlib import Path
 
 import pytest
 from fixtures import v2_season_toy as T
@@ -300,12 +301,27 @@ def test_release_build_refuses_a_dry_run_season(mods, season, tmp_path):
         mods["HD2"].build(cfg, tmp_path / "out", with_data=False, quiet=True)
 
 
+def _all_main_selection(season, path: Path) -> str:
+    """A task selection of the toy season with every episode in the main set (scripts/v3_select_tasks.py's shape)."""
+    from tsunamisim_v2 import regret as RG
+
+    man = json.loads((Path(season["dir"]) / "manifest.json").read_text())
+    path.write_text(json.dumps({"selection_version": "v3-tasksel-1", "score_version": RG.SCORE_VERSION, "seed": 1,
+                                "tasks": {"toy": [{"episode_id": m["episode_id"], "set": "main"}
+                                                  for m in man["episodes"]]}}))
+    return str(path)
+
+
 def test_release_build_refuses_model_runs_without_the_awareness_probe(mods, season, tmp_path, monkeypatch):
     HSN = mods["HD2"].HSN
     real = HSN.labelled_report
     # the toy season is a dry run by construction; label it a season so the build reaches the model runs
     monkeypatch.setattr(HSN, "labelled_report", lambda s, c: {**real(s, c), "dry_run": False, "label": "season"})
     cfg = config(mods, season, tmp_path / "c.json", release=True, dry_run=False)
+    with pytest.raises(SystemExit, match="needs the task selection"):        # scored rows: a release needs it
+        mods["HD2"].build(cfg, tmp_path / "out", with_data=False, quiet=True)
+    cfg = config(mods, season, tmp_path / "c.json", release=True, dry_run=False,
+                 selection=_all_main_selection(season, tmp_path / "sel.json"))
     with pytest.raises(SystemExit, match="without the awareness probe"):
         mods["HD2"].build(cfg, tmp_path / "out", with_data=False, quiet=True)
 
@@ -436,3 +452,63 @@ def test_shards_written_in_parallel_are_byte_identical(mods, tmp_path):
     assert one == two and len(one) == 4
     for k in range(4):
         assert (tmp_path / "a" / f"s{k}.tar.gz").read_bytes() == (tmp_path / "b" / f"s{k}.tar.gz").read_bytes()
+
+
+def test_a_build_with_a_task_selection_leads_with_the_main_set_and_scores_quiet_tasks_apart(mods, season, tmp_path):
+    """With the config's task selection: the leaderboard's score pools the main set (references and models alike,
+    with do nothing and R3 on the same tasks) and the quiet tasks are apart; rows.jsonl carries each task's set and
+    leaderboard.json the rule and counts, never the seed or the task list; nothing the agent sees carries the set; and
+    the unpacked season's selection.json gives score-logs the published score."""
+    from tsunamisim_v2 import regret as RG
+
+    HD2, HSN, rep = mods["HD2"], mods["HSN"], mods["rep"]
+    ids = [m["episode_id"] for m in season["man"]["episodes"]]
+    sel = {"selection_version": "v3-tasksel-1", "score_version": RG.SCORE_VERSION, "seed": 424242,
+           "rule": {"main": "R_idle >= 0.7"}, "n_main": 1, "n_quiet": 1, "n_final": 2, "quiet_share": 0.5,
+           "shortfall": 0, "seasons": [{"season": "toy", "n_labelled": 2, "n_main": 1, "n_dropped": 1, "quiet_quota": 1,
+                                        "n_quiet": 1, "shortfall": 0, "n_unlabelled": 0}],
+           "tasks": {"toy": [{"episode_id": ids[0], "set": "main"}, {"episode_id": ids[1], "set": "quiet"}]}}
+    sp = tmp_path / "hidden" / "sel.json"
+    sp.parent.mkdir()
+    sp.write_text(json.dumps(sel))
+    out = tmp_path / "out"
+    HD2.build(config(mods, season, tmp_path / "c.json", selection=str(sp)), out, allow_placeholders=True,
+              with_data=False, quiet=True)
+    rows = {(r := json.loads(x))["episode_id"]: r for x in (out / "seasons/toy/rows.jsonl").read_text().splitlines()}
+    assert {e: r["set"] for e, r in rows.items()} == {ids[0]: "main", ids[1]: "quiet"}
+    text = (out / "leaderboard.json").read_text()
+    lbj = json.loads(text)
+    assert "424242" not in text and "seed" not in lbj["selection"] and "tasks" not in lbj["selection"]
+    assert lbj["selection"]["seasons"] == sel["seasons"] and lbj["selection"]["n_main"] == 1
+    lb = {r["player"]: r for r in lbj["rows"] if r["track"] == "tier1"}
+    main, quiet = rows[ids[0]]["policies"], rows[ids[1]]["policies"]
+    for p in ("R0", "R3", "bayes"):
+        r = lb[p]
+        assert (r["n"], r["n_quiet"]) == (1, 1)
+        assert r["score"] == pytest.approx(main[p]["score"]) and r["score_quiet"] == pytest.approx(quiet[p]["score"])
+        assert r["score_idle"] == pytest.approx(main["R0"]["score"]) and r["score_r3"] == pytest.approx(main["R3"]["score"])
+        assert r["score_max"] is None                                    # the toy plays no R1
+        assert r["rho"] is not None or main["R0"]["R"] == 0              # rho over the same (main) task
+    assert lb["bayes"]["score"] == 1.0
+    for name in ("idle-x", "warn-x"):
+        sc = json.loads((out / "seasons/toy/models" / name / "score.json").read_text())
+        eps = {e["episode_id"]: e for e in sc["episodes"]}
+        assert {e: x["set"] for e, x in eps.items()} == {ids[0]: "main", ids[1]: "quiet"}
+        m, e0 = lb[name], eps[ids[0]]
+        assert m["n"] == 1 and m["score"] == pytest.approx(e0["score"]) and m["score"] == sc["score"]["main"]["mean"]
+        assert m["score_r3"] == pytest.approx(e0["refs"]["R3"]["score"])
+        assert m["score_quiet"] == pytest.approx(eps[ids[1]]["score"])
+    card = (out / "README.md").read_text()
+    assert "Quiet tasks, not in the score above" in card and "| Player | Score (± SE) | Do nothing |" in card
+    assert "| `toy` | Kuril-Kamchatka | 2 | 1 | 1 | 0 |" in HD2.selection_md([{"name": "toy", "zone": "Kuril-Kamchatka"}],
+                                                                           HD2.selection_public(sel))
+    for f in (out / "seasons/toy/tasks").rglob("*"):                      # what the agent sees: no set, no selection
+        if f.is_file():
+            t = f.read_text().lower()
+            assert not any(w in t for w in ("quiet", "main set", "dropped", '"set"', "selection")), f.name
+    u = HSN.unpack(out, "toy", tmp_path / "u")
+    assert (u / "selection.json").exists() and not list((u / "root").rglob("selection*"))
+    again = rep.score_logs(u, season["runs"], "warn", "again", selection=rep.load_selection(u / "selection.json"))[0]
+    published = json.loads((out / "seasons/toy/models/warn-x/score.json").read_text())
+    assert again["score"]["main"]["mean"] == published["score"]["main"]["mean"]
+    assert again["score"]["quiet"]["mean"] == published["score"]["quiet"]["mean"]

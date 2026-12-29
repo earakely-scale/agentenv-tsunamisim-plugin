@@ -159,6 +159,7 @@ TSUNAMISIM_RUNS=<the runs/ folder> .venv/bin/python scripts/hub_space.py --confi
 | `real_track` | `runs`: the real-event run folders (as for V1); `data_root` (default `data/v1`) |
 | `space` | `simulated_episodes` (default: every published episode with a model log), `real_events` (default: all), `default` (`{event, player}`), `real_track` (default true) |
 | `labels` | display names, as `--label` |
+| `selection` | the hidden task selection (`scripts/v3_select_tasks.py`), read at build time: the leaderboard's score pools its main set and scores the quiet tasks apart, `rows.jsonl` and each model's `score.json` carry every task's set, `leaderboard.json` its rule and counts (never its seed or task list), and `unpack` writes the sets back as `selection.json` beside the root. A release whose play rows carry the score refuses to build without it |
 
 Paths starting with `runs/` resolve under `$TSUNAMISIM_RUNS` when it is set: `runs/x` is read as `$TSUNAMISIM_RUNS/x`. A config with a placeholder left is
 refused unless `--allow-placeholders` (a draft). `.venv/bin/python scripts/hub_seasons.py check-config <config>`

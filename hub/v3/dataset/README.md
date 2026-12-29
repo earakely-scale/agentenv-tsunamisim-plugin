@@ -13,7 +13,8 @@ The dataset has two tracks, played through the same session, tools and scorer:
   of 144 real stations and added to those stations' real background noise; its tsunami is propagated by linear
   long-wave physics on that zone's fault basis and added to a real day's gauge and DART records. Because the prior,
   the physics and the noise are known, the best possible level at every minute, given everything released by then, can
-  be computed. Every episode is scored by **regret** against it.
+  be computed. Every episode gets a **score** from 0 to 1 against it: 1 is that best possible play, 0 is doing
+  nothing.
 - **The real-event track**, in `real/`. 29 real Pacific earthquakes from 2006 to 2026, rebuilt from archived USGS
   ComCat solutions, NTWC bulletins, DART records and tide gauges, each released at the minute it was public, and
   scored against what the gauges measured.
@@ -41,20 +42,48 @@ presentation `{{PRESENT_VERSION}}`, {{N_MODEL_EPISODES}} episodes per model. Eve
 {{MODEL_COVERAGE}} Compare a model with the references on those same episodes (each model's `score.json`, and the
 model's own rows below). Every number in the tables is computed by the builder from the files in this dataset.
 
-### Simulated seasons: regret ratio rho
+### Simulated seasons: the score
 
-rho = sum R(player) / sum R(R0 idle) over the same episodes: 0 is the Bayes action, 1 is doing nothing, above 1 is
-worse than doing nothing. The standard error is the delta-method error of a ratio of sums over independent episodes.
-S is the same cost-based skill as on the real-event track, against the simulated truth. "pooled train" and "pooled
-held-out" pool every episode of the seasons of that role.
+Each task (one episode) gets a score between 0 and 1 when it ends:
+
+score = clip(1 − R / max(R_idle, 1), 0, 1)
+
+R is the player's regret on the task and R_idle the regret of doing nothing, both in deaths-equivalent
+([Scoring](#scoring)). In words: the score is the share of doing nothing's loss that the player avoided.
+
+- **1 is the oracle.** Regret measures how much more a player's levels are expected to cost than the cheapest levels
+  given everything released by each minute. The oracle holds those levels, so its regret is 0 and it scores 1. Regret
+  is never negative, so no player scores above the oracle, even one whose levels happen to cost less on the day.
+- **0 is doing nothing.** On a task where doing nothing loses 1 de or more, doing nothing scores 0. Where it loses
+  less, the divisor stays at 1, so a small slip on a quiet day costs little, and doing nothing scores 1 − R_idle.
+- **The clip.** A player worse than doing nothing scores 0, however much worse. Its regret, beside the score in the
+  tables and in the files, shows by how much.
+
+The headline is the mean score over the **main set**: the tasks where doing nothing would score at most 0.3, that
+is R_idle ≥ 0.7. **The tasks were selected.** Tasks outside the main set are left out of the headline. **Quiet
+tasks**, 5 % of the final count, are drawn at random from them, separately per season in proportion to its main
+set, so that calm days stay in the mix. They are scored in their own table, never in the headline. The selection
+read each task's idle regret from the oracle's final tables and nothing else: no model result and no outcome. The
+oracle's calibration checks ran before the selection, on the episodes they name, whatever their idle regret.
+Nothing the agent sees says that tasks were selected or which are quiet. Each task's set is in
+`seasons/<season>/rows.jsonl`.
+
+"Do nothing", "Always max" and "R3" are those references' scores on the same tasks as the player. The SE is the
+standard error of the mean over tasks. rho, S and C follow, on the same tasks ([Scoring](#scoring)). "pooled train"
+and "pooled held-out" pool every task of the seasons of that role.
 
 <!-- leaderboard_tier1 -->
 
-How to read this: {{RESULTS_READING}} Over every episode of the held-out seasons, which no part of the environment
-was tuned on, the forecast rule R3 leaves {{HELDOUT_RHO_R3}} of idle's regret.
+How to read this: {{RESULTS_READING}} On the main set of the held-out seasons, which no part of the environment was
+tuned on, the forecast rule R3 scores {{SCORE_HELDOUT_R3}}.
+
+The tasks of each season:
+
+<!-- task_selection -->
 
 ### The real-event track: skill S
 
+The real-event track keeps its own score, against what the gauges measured, and is not part of the score above.
 S = 1 − sum C / sum C(idle), pooled over the events of a slice: 1 is the clairvoyant, 0 is doing nothing.
 
 <!-- leaderboard_real -->
@@ -94,9 +123,16 @@ without new physics. A player's regret is
 
 R = sum over zones and minutes of [ EC(level held) − min over levels of EC ] ≥ 0,
 
-which is zero for the Bayes action. A season pools it as rho = sum R(player) / sum R(R0 idle). Regret averages each
-outcome over the posterior, so it varies far less than the realised cost of a single draw, which is reported beside
-it as S.
+which is zero for the Bayes action. Regret averages each outcome over the posterior, so it varies far less than the
+realised cost of a single draw, which is reported beside it as S.
+
+**The score (simulated seasons)** turns each task's regret into a number from 0 to 1, against doing nothing's:
+clip(1 − R / max(R_idle, 1), 0, 1), averaged over the main set ([Leaderboard](#leaderboard)). With the seismic desk
+the oracle's tables start at minute 2 and a session at minute 3, so minute 2 is left out of both R and R_idle. As
+secondary measures, a set of tasks pools regret as rho = sum R(player) / sum R(R0 idle) (0 is the Bayes action, 1 is
+doing nothing, with the delta-method standard error of a ratio of sums), and the realised cost gives S. Because the
+main set was chosen on each task's whole-day idle regret, on average its tasks turned out more dangerous than the
+oracle expected in the first minutes, and the tasks left out quieter; see [Known gaps](#known-gaps).
 
 **References.** R0 never issues. R1 sets level 3 everywhere at the first page. R2 sets levels by magnitude. R3 runs
 the forecast tool at every page and picks the level of lowest expected cost from its probabilities. The Bayes action

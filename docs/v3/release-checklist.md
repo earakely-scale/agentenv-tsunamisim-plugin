@@ -41,6 +41,19 @@ per season, G6's re-run, the nonlinear check. The Mwp check and decisiveness on 
 they were not measured.
 **Way back:** none needed; nothing is changed.
 
+**Then the task selection** ([`model-runs.md`](model-runs.md), "The main score"). Every season's play rows are on the
+current code (each row's `score_version` is `v3-score-1`) and the calibration gates have run. Record the quiet draw's seed in the
+notes first, then:
+
+```bash
+$PY scripts/v3_select_tasks.py --seasons $(for S in m2r3 m3jt2 m3ca2 m3al2 m3pc2; do echo $RUNS/runs/v2/seasons/$S; done) \
+    --seed <N> --out $RUNS/runs/selection.json --tasks-out $RUNS/runs/tasks
+```
+
+**Check:** the counts it logs per season (labelled, main, quiet, shortfall, unlabelled); `MAIN_SET_COUNTS` in known-gaps says them,
+a shortfall included. The file stays hidden: it is in no season root and no bundle, and only its rule and counts are published.
+**Way back:** delete the file; nothing else is changed.
+
 ## 2. No leak in what the agent sees
 
 ```bash
@@ -73,7 +86,7 @@ uv pip install --python build/wheelcheck/bin/python build/dist/agentenv_tsunamis
 
 ## 5. Config values
 
-`build/values-config.json`: `{"RUN_MODEL_1": "claude-opus-5-5", "RUN_MODEL_2": "gpt-6.1-terra", "SEISMOGRAMS_PUBLISHED": "<all, models, none or a count>"}`
+`build/values-config.json`: `{"RUN_MODEL_1": "claude-opus-5-5", "RUN_MODEL_2": "gpt-6.1-terra", "SEISMOGRAMS_PUBLISHED": "<all, models, none or a count>", "TASK_SELECTION_FILE": "runs/selection.json"}`
 
 ```bash
 HP="$PY scripts/hub_placeholders.py --registry hub/v3/placeholders.json"
@@ -124,11 +137,12 @@ outside the format. If the size changed after the values were filled, correct `D
 $PY -m pytest tests -q --ignore=tests/test_collector.py
 S=m2r3; $PY scripts/hub_seasons.py unpack --dataset build/hf-dataset --season $S --dest build/rt/$S
 $PY scripts/run_episode.py --policy R3 --data-root build/rt/$S/root --events <three ids> --run rt --runs-dir build/rt/runs
-$PY scripts/v2_season_report.py score-logs --season $S --out build/rt/$S --runs build/rt/runs/rt
+$PY scripts/v2_season_report.py score-logs --season $S --out build/rt/$S --runs build/rt/runs/rt \
+    --selection build/rt/$S/selection.json
 (cd build/hf-space && python3 -m http.server 8000 --bind 127.0.0.1)
 ```
 
-**Check:** the tests pass; R3's regret from the unpacked season equals its published row; in a browser at 1400 and 390 pixels, one
+**Check:** the tests pass; R3's score and regret from the unpacked season equal its published row; in a browser at 1400 and 390 pixels, one
 replay per season opens with an empty console, the SIMULATED banner, its seismograms, picks and magnitudes, and no STAND-IN
 or DRY RUN label anywhere (`grep -rl "STAND-IN\|DRY RUN" build/hf-dataset build/hf-space` lists only code or nothing).
 **Way back:** back to the step that made the error.

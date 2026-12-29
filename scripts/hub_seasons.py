@@ -152,7 +152,9 @@ def load_config(path: str | Path, allow_placeholders: bool = False) -> dict:
 
     A season with ``"include": false`` is not built: it is listed as deferred with its ``deferred`` reason (the card
     and the leaderboard say so), and a placeholder in it does not count. Turning a zone on is that one line. A
-    season's ``note`` (for example an unchecked prior) is shown beside it in the card."""
+    season's ``note`` (for example an unchecked prior) is shown beside it in the card. ``selection`` is the path of the
+    hidden task selection (scripts/v3_select_tasks.py): the main score's headline pools its main set (None when the
+    config has none, or a placeholder in a draft)."""
     raw = read_json(path)
     deferred = []
     for s in raw.get("seasons", []):
@@ -205,6 +207,10 @@ def load_config(path: str | Path, allow_placeholders: bool = False) -> dict:
     out["real_track"] = {**real, "runs": [_path(r, base) if not (runs_base and str(r).startswith("runs/")) else
                                           Path(runs_base) / str(r)[len("runs/"):] for r in real.get("runs", [])]}
     out["labels"] = cfg.get("labels") or {}
+    sel = cfg.get("selection")         # the hidden task selection (scripts/v3_select_tasks.py), read at build time
+    out["selection"] = (None if sel is None or PLACEHOLDER.fullmatch(str(sel)) else
+                        Path(runs_base) / str(sel)[len("runs/"):] if runs_base and str(sel).startswith("runs/") else
+                        _path(sel, base))
     out["hub_named"] = "hub" in cfg
     out["hub"] = _path(cfg.get("hub"), base) or HUB
     out["deferred"] = deferred
@@ -590,8 +596,9 @@ def _extract(tar_path: Path, dest: Path) -> None:
 
 def unpack(dataset: Path, season: str, dest: Path) -> Path:
     """A published season back as a season directory: root/ (with every event folder), oracle/, rows/<id>.json,
-    season_index.json, report.json. Then: run_episode.py --data-root <dest>/root, and
-    v2_season_report.py score-logs --season <name> --out <dest> --runs <run>."""
+    season_index.json, report.json, and selection.json when the rows carry their task set (the main score's main set
+    and quiet tasks; outside root/, so no agent reads it). Then: run_episode.py --data-root <dest>/root, and
+    v2_season_report.py score-logs --season <name> --out <dest> --runs <run> [--selection <dest>/selection.json]."""
     src = dataset / "seasons" / season
     if not (src / "season_index.json").exists():
         raise SystemExit(f"no season {season} under {dataset}/seasons")
@@ -606,14 +613,17 @@ def unpack(dataset: Path, season: str, dest: Path) -> Path:
     for p in sorted((src / "seismic").glob("seismic-*.tar")):       # absent when the seismograms were not downloaded
         _extract(p, dest)
     (dest / "rows").mkdir(exist_ok=True)
-    for line in (src / "rows.jsonl").read_text().splitlines():
-        if line.strip():
-            r = json.loads(line)
-            (dest / "rows" / f"{r['episode_id']}.json").write_text(dumps(r))
+    rows = [json.loads(line) for line in (src / "rows.jsonl").read_text().splitlines() if line.strip()]
+    for r in rows:
+        (dest / "rows" / f"{r['episode_id']}.json").write_text(dumps(r))
     for f in ("season_index.json", "report.json", "sbc.json"):
         if (src / f).exists():
             shutil.copy2(src / f, dest / f)
     idx = read_json(dest / "season_index.json")
+    if rows and all("set" in r for r in rows):        # the published task sets, as score-logs' --selection reads them
+        (dest / "selection.json").write_text(dumps({
+            "selection_version": "v3-tasksel-1 (the published sets)", "score_version": rows[0].get("score_version"),
+            "tasks": {idx["season"]["season"]: [{"episode_id": r["episode_id"], "set": r["set"]} for r in rows]}}))
     bad = [e["episode_id"] for e in idx["episodes"] if sha256_file(dest / e["oracle"]["path"]) != e["oracle"]["sha256"]]
     if bad:
         raise SystemExit(f"oracle tables differ from the index: {bad[:5]}")
