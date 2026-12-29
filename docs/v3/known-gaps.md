@@ -65,7 +65,9 @@ here. Every check that failed stays on this list, with what was changed after it
 - **Some simulated ruptures last longer than real ones.** Rupture speeds are drawn from about 1.7 to 2.8 km/s (1.1 to
   1.7 km/s where the fault is shallower than 15 km), with a mean of 2.26 km/s (Ye, Lay, Kanamori & Rivera 2016, JGR
   Solid Earth 121, 826-844, doi:10.1002/2015JB012426). Against the centroid times that paper's scaling gives for each
-  earthquake's size: {{RUPTURE_DURATION_TAIL}}
+  earthquake's size: across the seasons' 10,000 earthquakes, the median centroid time is 1.08 times the scaling's.
+  One in 15 (6.7 %) takes more than twice as long, and so do 10.8 % of those of Mw 8.5 or more; 0.6 % take more
+  than three times as long.
 - **Official magnitudes do not react to slow ruptures.** The official magnitude updates depend on the true magnitude
   and their own noise, not on how fast or how long the rupture is. On the real Earth, early magnitudes of slow, long
   ruptures (the "tsunami earthquakes") can read well below the final one. That warning sign is missing here.

@@ -3314,6 +3314,50 @@ byte for byte.
 **To be redone, not carried over:** the brute-force runs. They belong to the labelling plan and run there on
 world 7 with 0.9.3.
 
+### World 7: the timing files and the rupture-duration table (m3-2 and the laptop, 2026-12-29)
+
+**The timing files.** `v3_season.py timing` with `data/v3/seismic/kinematic_v3w7.json`, on the pin (`298493e8`, in
+`repo11` on m3-2), one file per catalogue. Each is paired with world 6's file for the same catalogue, row by row:
+
+| Catalogue | Same catalogue (digest and sha256) | Rise times equal | v_r and v_shallow ratio | Largest \|onset₇ − onset₆/1.13\| | Latest onset, world 6 → 7 |
+|---|---|---|---|---|---|
+| Kuril–Kamchatka | yes | yes | 1.13 (±7e-7) | 0.94 s | 1,174 → 1,039 s |
+| Japan Trench | yes | yes | 1.13 (±7e-7) | 0.94 s | 618 → 547 s |
+| Peru–Chile | yes | yes | 1.13 (±7e-7) | 0.94 s | 1,128 → 998 s |
+| Aleutians | yes | yes | 1.13 (±7e-7) | 0.94 s | 1,472 → 1,303 s |
+| Cascadia | yes | yes | 1.13 (±7e-7) | 0.94 s | 934 → 827 s |
+
+Both onsets are rounded to whole seconds, so the bound is 0.5 + 0.5/1.13 = 0.94 s. The box tests (clipping,
+bit-for-bit thresholds, the interval integral, the truth always kept, and world 7's pairing tests) pass on the
+box: 11 passed. The pin's `data/` matches the box's `repo/data` everywhere except `LICENSE` and
+`data/v3/manifest.json`, which no build reads. It also has files the box lacks, none of them a generator input.
+
+**The rupture-duration table** (reported, not gated). Tc is the moment-weighted centroid time of each row's moment
+release (unit onsets plus the boxcar rise). The ratio is Tc / (2.58e-6 · M0^(1/3)), from Ye et al. 2016's
+scaling. The catalogue columns cover all 20,000 rows of each catalogue. The episode columns cover the 10,000 rows
+the five final seasons drew; the draws do not depend on the timing, so world 7's seasons draw the same rows.
+World 6 is in brackets.
+
+| | Median ratio | > 2× | > 3× | < 0.5× | Mw ≥ 8.5: median, > 2× |
+|---|---|---|---|---|---|
+| Catalogues (100,000) | 1.07 (1.20) | 6.3 % (10.4 %) | 0.7 % (1.5 %) | 1.9 % (0.9 %) | 1.18, 10.9 % (16.7 %) |
+| Episodes (10,000) | 1.08 (1.20) | 6.7 % (10.7 %) | 0.6 % (1.5 %) | 2.0 % (1.1 %) | 1.20, 10.8 % (15.6 %) |
+| Episodes, Kuril–Kamchatka | 1.09 (1.22) | 7.1 % (11.8 %) | 0.7 % | 1.3 % | 1.18, 14.3 % (19.6 %) |
+| Episodes, Japan Trench | 1.02 (1.14) | 5.1 % (8.2 %) | 0.2 % | 3.2 % | 1.11, 5.8 % (9.8 %) |
+| Episodes, Peru–Chile | 1.07 (1.20) | 5.5 % (9.1 %) | 0.5 % | 1.5 % | 1.21, 7.2 % (11.3 %) |
+| Episodes, Aleutians | 1.10 (1.23) | 8.2 % (12.8 %) | 1.0 % | 1.8 % | 1.28, 14.9 % (20.6 %) |
+| Episodes, Cascadia | 1.10 (1.24) | 7.4 % (11.6 %) | 0.7 % | 2.2 % | 1.22, 12.2 % (17.2 %) |
+
+- Row by row, world 7's Tc is world 6's times 0.893 (median; 5–95 %: 0.886–0.906). Rise times do not scale, so
+  this is a little above 1/1.13 = 0.885.
+- The numbers match the what-if computed before the decision (median 1.07; above 2× 6.3 %, at Mw ≥ 8.5 10.9 %;
+  above 3× 0.7 %; below 0.5× 2.0 %).
+- The slow example looked at in world 6's analysis (5.42 times the scaling, at its band's 99.8th percentile) is at
+  4.80 times in world 7; its 5–95 % span goes from 462 to 409 s.
+- **The moment check:** the moment from the units' areas and slip gives the catalogue's Mw exactly (largest
+  difference 0.0000) in all five catalogues. The magnitudes, moments, areas, lengths, widths, slip, rise times and
+  shallow moment shares are equal to world 6's in every row.
+
 ## Option A: unmodelled stations served as no data (desk `v3-desk-5`; approved 2026-12-28)
 
 **What.** The stores reach from about 5 to 90 degrees. A station nearer to every unit or farther from every unit

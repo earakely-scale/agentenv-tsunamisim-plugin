@@ -3,7 +3,7 @@
  "release_version": "0.3.0",
  "note": "Every value not known yet in the 0.3.0 release files is a placeholder: two braces, NAME, two braces. This file lists each one once: what it is, how to get it and the files it is in. A release build (hub_dataset.py or hub_space.py without --allow-placeholders) stops while any is left in any of these files. Never type a number that was not computed from the files it describes (docs/v3/release-checklist.md).",
  "files": ["README.md", "docs/CONTRACT-v3.md", "docs/v3/known-gaps.md", "hub/v3/dataset/README.md", "hub/v3/release.json"],
- "needs_a_person": ["MODEL_RUN_DATES", "MODEL_COVERAGE", "HELDOUT_COVERAGE", "RESULTS_READING", "SEISMIC_TOOLS_TABLE", "SBC_STATUS", "LATE_PHIT_STATUS", "EC_HONESTY_STATUS", "G6_RERUN", "DECISIVE_OTHER_ZONES", "MWP_CHECK", "RUPTURE_DURATION_TAIL", "TIER2_N", "TIER2_RESULT", "SEISMOGRAMS_SENTENCE", "PROMPT_VERSION", "SEISMIC_VERSION", "RELEASE_DATE", "RELEASE_YEAR"],
+ "needs_a_person": ["MODEL_RUN_DATES", "MODEL_COVERAGE", "HELDOUT_COVERAGE", "RESULTS_READING", "SEISMIC_TOOLS_TABLE", "SBC_STATUS", "LATE_PHIT_STATUS", "EC_HONESTY_STATUS", "G6_RERUN", "DECISIVE_OTHER_ZONES", "MWP_CHECK", "TIER2_N", "TIER2_RESULT", "SEISMOGRAMS_SENTENCE", "PROMPT_VERSION", "SEISMIC_VERSION", "RELEASE_DATE", "RELEASE_YEAR"],
  "placeholders": {
   "RUN_MODEL_1": {"stage": "config", "what": "the first model's tag: its run folders are runs/<season>-<tag>", "how": "the model round's config, models[0].tag (hub/v3/model_rounds.json)", "files": ["hub/v3/release.json"]},
   "RUN_MODEL_2": {"stage": "config", "what": "the second model's tag", "how": "the model round's config, models[1].tag", "files": ["hub/v3/release.json"]},
