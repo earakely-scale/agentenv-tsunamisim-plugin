@@ -159,14 +159,53 @@ def unit_box_deg(lat: float, lon: float, margin: float) -> tuple[float, float, f
     return lat - margin, lat + margin, lon - margin / cosm, lon + margin / cosm
 
 
-def slip_dtopo(sources: list, slips, cfg: RunConfig, onsets_s=None, rise_s: float = 0.0) -> dict:
+def slope_on_nodes(grid, lat_nodes: np.ndarray, lon_nodes: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """(dh/dx, dh/dy) of the water depth h = max(-z, 0) of ``grid`` (a ``swe.Grid``), as Tier 1's horizontal term
+    takes them (``hindcast.box_uplift``: numpy's centred differences on the grid's cells, metres), interpolated
+    bilinearly to the nodes lat_nodes x lon_nodes. Shapes (n_lat, n_lon)."""
+    R = 6371000.0
+    glat = grid.lats()
+    glon = grid.lons()
+    lon_n = glon[0] + (np.asarray(lon_nodes) - glon[0]) % 360.0
+    j0 = max(int(np.searchsorted(glat, float(np.min(lat_nodes)))) - 2, 0)
+    j1 = min(int(np.searchsorted(glat, float(np.max(lat_nodes)))) + 2, glat.size)
+    i0 = max(int(np.searchsorted(glon, float(np.min(lon_n)))) - 2, 0)
+    i1 = min(int(np.searchsorted(glon, float(np.max(lon_n)))) + 2, glon.size)
+    h = np.maximum(-grid.z[j0:j1, i0:i1], 0.0)
+    la = glat[j0:j1]
+    dy = R * math.radians(grid.d)
+    dx = R * np.cos(np.radians(la))[:, None] * math.radians(grid.d)
+    gy, gx = np.gradient(h, axis=0) / dy, np.gradient(h, axis=1) / dx
+
+    def interp(f):
+        fy = (np.asarray(lat_nodes) - la[0]) / grid.d
+        fx = (lon_n - glon[i0]) / grid.d
+        jj = np.clip(np.floor(fy).astype(int), 0, la.size - 2)
+        ii = np.clip(np.floor(fx).astype(int), 0, i1 - i0 - 2)
+        ty, tx = (fy - jj)[:, None], (fx - ii)[None, :]
+        J, I = jj[:, None], ii[None, :]
+        return ((1 - ty) * (1 - tx) * f[J, I] + (1 - ty) * tx * f[J, I + 1] + ty * (1 - tx) * f[J + 1, I]
+                + ty * tx * f[J + 1, I + 1])
+
+    return interp(gx), interp(gy)
+
+
+def slip_dtopo(sources: list, slips, cfg: RunConfig, onsets_s=None, rise_s: float = 0.0,
+               horizontal_grid=None) -> dict:
     """Seafloor deformation of slip ``slips`` (m) on ``sources`` (``faults.UnitSource`` or ``ffm.Subfault``) as
     GeoClaw dtopo frames: {"lon", "lat", "t", "dz" (n_t, n_lat, n_lon) float32}.
 
     Each source's Okada vertical field is computed on its own box (the source +- ``dtopo_margin_deg``) of one global
     lattice of ``dtopo_arcmin`` spacing, as Tier 1 does on its 4' cells, and summed. Instantaneous (``onsets_s`` None):
     two frames, t = 0 (zero) and t = 1 s (the full field). Timed: frames every ``frame_dt_s`` from 0 to the last
-    source's onset + rise, source j's field ramping linearly from its onset over ``rise_s`` (a boxcar slip rate)."""
+    source's onset + rise, source j's field ramping linearly from its onset over ``rise_s`` (a boxcar slip rate).
+
+    ``horizontal_grid`` (a ``swe.Grid``; instantaneous only): add the horizontal-motion term of Tanioka & Satake
+    (1996), u_e dh/dx + u_n dh/dy, as Tier 1 adds it (``hindcast.box_uplift``), with the Okada horizontal
+    displacements on this lattice and the depth slopes of that grid (:func:`slope_on_nodes`). Only for published
+    sources whose authors used it (V2's rule (ii)); the bank's sources stay vertical-only."""
+    if horizontal_grid is not None and onsets_s is not None:
+        raise ValueError("the horizontal term is implemented for instantaneous sources only")
     d = cfg.dtopo_arcmin / 60.0
     subs = []
     for s, sl in zip(sources, slips):
@@ -194,6 +233,9 @@ def slip_dtopo(sources: list, slips, cfg: RunConfig, onsets_s=None, rise_s: floa
             ramp = (t[None, :] >= on[:, None]).astype(np.float64)
         ramp[:, 0] = 0.0
     dz = np.zeros((t.size, lat_all.size, lon_all.size), dtype=np.float64)
+    if horizontal_grid is not None:
+        ue_all = np.zeros((lat_all.size, lon_all.size))
+        un_all = np.zeros((lat_all.size, lon_all.size))
     for k, (sf, b) in enumerate(zip(subs, boxes)):
         if sf.slip_m == 0.0:
             continue
@@ -203,9 +245,15 @@ def slip_dtopo(sources: list, slips, cfg: RunConfig, onsets_s=None, rise_s: floa
         i1 = int(np.searchsorted(lon_all, b[3] + 1e-9))
         la = lat_all[j0:j1][:, None] * np.ones((1, i1 - i0))
         lo = np.ones((j1 - j0, 1)) * lon_all[i0:i1][None, :]
-        _, _, uz = ffm.deformation([sf], la, lo)       # okada.local_en wraps longitudes to the nearest branch
+        ue, un, uz = ffm.deformation([sf], la, lo)     # okada.local_en wraps longitudes to the nearest branch
         for n in np.nonzero(ramp[k] > 0)[0]:
             dz[n, j0:j1, i0:i1] += ramp[k, n] * uz
+        if horizontal_grid is not None:
+            ue_all[j0:j1, i0:i1] += ue
+            un_all[j0:j1, i0:i1] += un
+    if horizontal_grid is not None:
+        gx, gy = slope_on_nodes(horizontal_grid, lat_all, lon_all)
+        dz[-1] += ue_all * gx + un_all * gy
     return {"lon": lon_all, "lat": lat_all, "t": t, "dz": dz.astype(np.float32)}
 
 

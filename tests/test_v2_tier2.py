@@ -55,6 +55,39 @@ def test_timed_dtopo_ramps_to_the_instantaneous_field(basis):
     assert np.all(timed["dz"][0] == 0.0)
 
 
+def test_horizontal_term_is_tier1s(basis):
+    """With a depth grid, the instantaneous dtopo adds u_e dh/dx + u_n dh/dy: on nodes that are also cells of a 2'
+    grid, exactly Tier 1's box_uplift term (the same Okada displacements and numpy's centred slopes)."""
+    from tsunamisim_v2 import ffm, hindcast
+
+    cfg = tier2.RunConfig()
+    d = cfg.dtopo_arcmin / 60.0
+    u = basis.sources[basis.index(2, 45)]
+    lon0, lat0 = d * np.floor((u.lon - 5.0) / d), d * np.floor((u.lat - 5.0) / d)
+    n = round(10.0 / d)
+    yy, xx = np.meshgrid(np.arange(n), np.arange(n), indexing="ij")
+    z = -4000.0 - 30.0 * xx + 10.0 * yy - 0.5 * xx * yy          # a sloping, twisted seafloor (no land)
+    grid = Grid(z=z, lon0=lon0, lat0=lat0, d=d)
+    vert = tier2.slip_dtopo([u], [3.0], cfg)
+    hor = tier2.slip_dtopo([u], [3.0], cfg, horizontal_grid=grid)
+    sf = faults.subfaults([u], [3.0])[0]
+    jj = np.round((vert["lat"] - lat0) / d).astype(int)
+    ii = np.round((vert["lon"] - lon0) / d).astype(int)
+    js, is_ = slice(int(jj[0]) - 1, int(jj[-1]) + 2), slice(int(ii[0]) - 1, int(ii[-1]) + 2)
+    t1 = hindcast.box_uplift([ffm.Subfault(**{k: getattr(sf, k) for k in ffm.Subfault.__dataclass_fields__})],
+                             grid, js, is_, horizontal=True)
+    t1v = hindcast.box_uplift([ffm.Subfault(**{k: getattr(sf, k) for k in ffm.Subfault.__dataclass_fields__})],
+                              grid, js, is_, horizontal=False)
+    term1 = (t1 - t1v)[1:-1, 1:-1]
+    term2 = hor["dz"][-1].astype(np.float64) - vert["dz"][-1].astype(np.float64)
+    inside = vert["dz"][-1] != 0.0               # the source's own box (+- dtopo_margin_deg); Tier 1 has no box
+    assert np.abs(term1).max() > 0.01 and inside.mean() > 0.9
+    np.testing.assert_allclose(term2[inside], term1[inside], rtol=1e-4, atol=1e-5)
+    assert np.all(term2[~inside] == 0.0)
+    with pytest.raises(ValueError):
+        tier2.slip_dtopo([u], [3.0], cfg, onsets_s=[0.0], rise_s=10.0, horizontal_grid=grid)
+
+
 def test_tt3_writers(tmp_path):
     lon = 150.0 + 0.5 * np.arange(4)
     lat = 40.0 + 0.5 * np.arange(3)

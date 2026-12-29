@@ -95,6 +95,77 @@ def cmd_topo(a) -> None:
     print(json.dumps({k: rec[k] for k in ("topo_file", "nodes", "offset_used_m", "g1")}, indent=1))
 
 
+def cmd_topo_r1(a) -> None:
+    """The second G4 try's run R1 (towns.R1): topography for its 1" extension (the DEM's 1/3" nodes) and its 3" strip
+    (every 3rd node: 1"), on MSL, as for the town file."""
+    from tsunamisim_v2 import tier2
+
+    t = towns.TOWNS[a.town]
+    r1 = towns.R1[a.town]
+    dem = Path(a.dem)
+    got = sha256(dem)
+    if got != t["dem"]["sha256"]:
+        raise SystemExit(f"{dem}: sha256 {got} does not match the pin")
+    lon, lat, z = read_dem(dem)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    rec = {"town": a.town, "dem_sha256": got, "offset_used_m": towns.msl_offset(a.town), "files": {}}
+    for key, box, step in (("ext1", r1["ext1_box"], 1), ("strip3", r1["strip3_box"], r1["strip_topo_step"])):
+        lo, la, zt = towns.box_topo(lon, lat, z, a.town, box, a.margin, step=step)
+        p = out / f"topo_{a.town}_r1_{key}.tt3"
+        tier2.write_topo_tt3(p, lo, la, zt, fmt="%.3f")
+        rec["files"][key] = {"file": p.name, "sha256": sha256(p), "nodes": [int(lo.size), int(la.size)],
+                             "spacing_arcsec": float((lo[1] - lo[0]) * 3600.0), "box": list(box), "margin_deg": a.margin,
+                             "z_min_m": float(zt.min()), "z_max_m": float(zt.max())}
+    dump(out / "topo_r1.json", rec)
+    print(json.dumps(rec, indent=1))
+
+
+def cmd_post_r1(a) -> None:
+    """R1's extra fgmax grids (2: the 1" extension, 3: the 3" strip) -> fields_ext.npz and fields_strip.npz: maximum
+    depth h, the topography B, the times of h's maximum and of arrival, and the level ([lat, lon] arrays)."""
+    from clawpack.geoclaw import fgmax_tools
+
+    run = Path(a.run)
+    out = run / "_output"
+    for fgno, name in ((2, "fields_ext.npz"), (3, "fields_strip.npz")):
+        fg = fgmax_tools.FGmaxGrid()
+        fg.read_fgmax_grids_data(fgno, data_file=str(out / "fgmax_grids.data"))
+        fg.read_output(fgno=fgno, outdir=str(out), verbose=False, indexing="xy")
+        f = {k: np.ma.filled(np.ma.asarray(getattr(fg, k), dtype=np.float64), np.nan)
+             for k in ("h", "h_time", "arrival_time", "B", "level")}
+        np.savez_compressed(run / name, lon=np.asarray(fg.X)[0, :], lat=np.asarray(fg.Y)[:, 0], **f)
+        print(name, f["h"].shape, "levels", np.nanmin(f["level"]), np.nanmax(f["level"]))
+
+
+def cmd_c3series(a) -> None:
+    """The surface on the town box's 1" cells 15-25 m deep (measure C3 of the second G4 try), every fgout frame ->
+    c3series.npz (lon, lat, B of those cells; t; eta [frame, cell], NaN where dry). Off the 2011 survey points: the
+    shallowest of these cells is 15 m deep."""
+    from clawpack.geoclaw import fgout_tools
+
+    run = Path(a.run)
+    out = run / "_output"
+    f = np.load(run / "fields.npz")
+    B = f["B"]
+    sel = np.isfinite(B) & (B >= -25.0) & (B <= -15.0)
+    jj, ii = np.nonzero(sel)
+    fo = fgout_tools.FGoutGrid(1, str(out), "binary32")
+    fo.read_fgout_grids_data(1, data_file="fgout_grids.data")
+    ts, E = [], []
+    for k in range(1, int(fo.nout) + 1):
+        fr = fo.read_frame(k)
+        hk = np.asarray(fr.h, np.float32)
+        if hk.shape == (int(fo.nx), int(fo.ny)) and fo.nx != fo.ny:
+            hk = hk.T
+        hk = hk[jj, ii]
+        E.append(np.where(hk > 0, hk + B[jj, ii], np.nan))
+        ts.append(float(fr.t))
+    np.savez_compressed(run / "c3series.npz", lon=f["lon"][ii], lat=f["lat"][jj], B=B[jj, ii], t=np.asarray(ts),
+                        eta=np.stack(E).astype(np.float32))
+    print("c3series", len(ts), "frames,", ii.size, "cells")
+
+
 # ------------------------------------------------------------------------------------------------------------- pop
 
 HAWAII_COUNTY_POP_2020 = 200629       # Census 2020 (P.L. 94-171), Hawaii County, Hawaii (FIPS 15001)
@@ -570,6 +641,15 @@ def main() -> None:
     p.add_argument("--dem", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--margin", type=float, default=0.02)
+    p = sub.add_parser("topo-r1")
+    p.add_argument("--town", default="hilo")
+    p.add_argument("--dem", required=True)
+    p.add_argument("--out", required=True)
+    p.add_argument("--margin", type=float, default=0.02)
+    p = sub.add_parser("post-r1")
+    p.add_argument("--run", required=True, help="an R1 town run's case folder")
+    p = sub.add_parser("c3series")
+    p.add_argument("--run", required=True, help="a town run's case folder (after post)")
     p = sub.add_parser("pop")
     p.add_argument("--town", default="hilo")
     p.add_argument("--dem", required=True)
@@ -628,7 +708,7 @@ def main() -> None:
     p.add_argument("--crest", action="append", required=True, help="CATALOGUE_FILE=CREST.npz, once per catalogue")
     p.add_argument("--out", required=True)
     a = ap.parse_args()
-    {"draw": cmd_draw, "visitors": cmd_visitors, "g3": cmd_g3, "obs": cmd_obs, "g4": cmd_g4, "topo": cmd_topo, "pop": cmd_pop, "crest": cmd_crest, "g2": cmd_g2, "post": cmd_post, "deaths": cmd_deaths}[a.cmd](a)
+    {"topo-r1": cmd_topo_r1, "post-r1": cmd_post_r1, "c3series": cmd_c3series, "draw": cmd_draw, "visitors": cmd_visitors, "g3": cmd_g3, "obs": cmd_obs, "g4": cmd_g4, "topo": cmd_topo, "pop": cmd_pop, "crest": cmd_crest, "g2": cmd_g2, "post": cmd_post, "deaths": cmd_deaths}[a.cmd](a)
 
 
 if __name__ == "__main__":

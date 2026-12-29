@@ -333,7 +333,7 @@ def write_rundata(out: Path, cfg: tier2.RunConfig, dtopo: Path, src_box: tuple, 
     cd.dimensional_split = "unsplit"
     cd.transverse_waves = 2
     cd.num_waves = 3
-    cd.limiter = ["mc", "mc", "mc"]
+    cd.limiter = [(town or {}).get("limiter", "mc")] * 3     # a town diagnostic may set it (second G4 try, R4)
     cd.use_fwaves = True
     cd.source_split = "godunov"
     cd.num_ghost = 2
@@ -381,6 +381,8 @@ def write_rundata(out: Path, cfg: tier2.RunConfig, dtopo: Path, src_box: tuple, 
         rd.topo_data.topofiles.append([3, str(TOPO / g["patch"])])
     if town:
         rd.topo_data.topofiles.append([3, str(town["topo"])])
+        for f in (town.get("r1") or {}).get("topo", []):        # R1: the 3" strip's and the 1" extension's
+            rd.topo_data.topofiles.append([3, str(f["path"])])
     rd.dtopo_data.dtopofiles = [[3, str(dtopo)]]
     rd.dtopo_data.dt_max_dtopo = cfg.frame_dt_s
     rd.qinit_data.qinit_type = 0
@@ -421,6 +423,11 @@ def write_rundata(out: Path, cfg: tier2.RunConfig, dtopo: Path, src_box: tuple, 
             region(f"l4_{g['id']}", 1, 4, 0.0, 1e10, (lo - h / c, lo + h / c, la - h, la + h))
     if town and town.get("levels", True):
         region(f"town_{town['name']}", town["max_level"], town["max_level"], town["t_start_s"], 1e10, town["box"])
+        r1 = town.get("r1")
+        if r1:                                   # the second G4 try's R1 (towns.R1): a more resolved configuration
+            region("r1_island15", 1, 4, r1["t_start_s"], 1e10, r1["island15_box"])
+            region("r1_strip3", 5, 5, r1["t_start_s"], 1e10, r1["strip3_box"])
+            region("r1_ext1", town["max_level"], town["max_level"], r1["t_start_s"], 1e10, r1["ext1_box"])
     rd.flagregiondata.flagregions = fr
     if town:
         _town_outputs(rd, cfg, town)
@@ -473,6 +480,21 @@ def _town_outputs(rd, cfg: tier2.RunConfig, town: dict) -> None:
     fg.interp_method = 0
     rd.fgmax_data.num_fgmax_val = 5
     rd.fgmax_data.fgmax_grids = [fg]
+    r1 = town.get("r1")
+    if r1:                                       # R1: fgmax 2 on the extension's 1" cells, 3 on the strip's 3" cells
+        for fgno, box, arcsec, lev in ((2, r1["ext1_box"], 1.0, town["max_level"]), (3, r1["strip3_box"], 3.0, 5)):
+            g = fgmax_tools.FGmaxGrid()
+            g.fgno, g.point_style = fgno, 2
+            dd = arcsec / 3600.0
+            g.x1, g.x2, g.y1, g.y2 = box[0] + dd / 2, box[1] - dd / 2, box[2] + dd / 2, box[3] - dd / 2
+            g.dx = dd
+            g.min_level_check = lev
+            g.tstart_max = town["t_start_s"]
+            g.tend_max = 1e10
+            g.dt_check = 0.0
+            g.arrival_tol = 0.01
+            g.interp_method = 0
+            rd.fgmax_data.fgmax_grids.append(g)
     dfo = town.get("fgout_arcsec", town["cell_arcsec"]) / 3600.0
     nx, ny = round((e - w) / dfo), round((n - s) / dfo)
     fo = fgout_tools.FGoutGrid()
@@ -512,6 +534,24 @@ def town_spec(name: str, topo: Path, hypo: list, mw: float, after_h: float, lead
     return spec, hrs
 
 
+def town_variant(town: dict, a) -> dict:
+    """The second G4 try's diagnostic options (docs/v3/towns.md): the limiter (R4) and R1's more resolved
+    configuration (towns.R1: 15" over the island, a 3" strip, a 1" extension, everything from 6.5 h)."""
+    from tsunamisim_v3 import towns
+
+    if a.town_limiter:
+        town["limiter"] = a.town_limiter
+    if a.town_r1:
+        r1 = towns.R1[town["name"]]
+        if not a.town_r1_topo:
+            raise SystemExit("--town-r1 needs --town-r1-topo (scripts/v3_towns.py topo-r1)")
+        topo = [{"path": str(Path(f).resolve()), "sha256": sha256(Path(f))} for f in a.town_r1_topo]
+        town["r1"] = {k: (list(v) if isinstance(v, tuple) else v) for k, v in r1.items()}
+        town["r1"]["topo"] = topo
+        town["t_start_s"] = min(town["t_start_s"], float(r1["t_start_s"]))
+    return town
+
+
 def episode_hours(hypo: list, mw: float, cfg: tier2.RunConfig) -> tuple[float, dict]:
     """How long an episode's run must be: to the session's horizon (origin + 24 h) and to the end of every zone's truth
     window (``catalogue.truth_record``: ETA - 30 min + 12 h, plus the despiker's 7 samples), with RUN_PAD_H after,
@@ -539,7 +579,7 @@ def cmd_case(a) -> None:
         kw.update({**BANK_2M, "ratios": (10, 2, 4, 5, 3), "max_levels": 6})
         if a.town_third:                         # G3: one more level, 1/3" (ratio 3), in the same box
             kw.update({"ratios": (10, 2, 4, 5, 3, 3), "max_levels": 7})
-    for k, v in (("cfl", a.cfl), ("max1d", a.max1d)):
+    for k, v in (("cfl", a.cfl), ("max1d", a.max1d), ("manning", a.manning)):
         if v is not None:
             kw[k] = v
     if a.checkpt_h:
@@ -548,6 +588,7 @@ def cmd_case(a) -> None:
     d = PILOT / a.name
     d.mkdir(parents=True, exist_ok=True)
     case = {"name": a.name, "version": tier2.TIER2_VERSION, "geoclaw": tier2.GEOCLAW, "config": cfg.to_json()}
+    hgrid = None                                 # the 4' grid when --horizontal (published sources only)
     if a.ffm:
         pins = json.loads((ROOT / a.ffm_pins).read_text())
         rec = next(e for e in pins if e["event_id"] == a.ffm)
@@ -571,15 +612,25 @@ def cmd_case(a) -> None:
         sources, slips, onsets, rise = subs, [s.slip_m for s in subs], None, 0.0
         ev = hindcast.event_record(src["event_id"])
         hypo, mw = [float(ev["lat"]), float(ev["lon"]), float(ev["depth_km"])], float(ev["mw_final"])
+        if a.horizontal and not src.get("horizontal"):
+            raise SystemExit(f"{a.published}: its authors did not use the horizontal term (V2's rule (ii))")
+        if a.horizontal:                         # the authors' forward model: the horizontal term on the 4' grid
+            from tsunamisim_v2 import swe
+            hgrid = swe.load_grid(GRID)
+            note = ("instantaneous total slip, vertical Okada plus the authors' horizontal-motion term (Tanioka & "
+                    "Satake 1996), depth slopes from the 4' grid as Tier 1 (second G4 try, attempt 2)")
+        else:
+            note = ("instantaneous total slip, vertical Okada only (the Tier 2 bank's source physics); "
+                    f"the authors' horizontal-motion term: {bool(src.get('horizontal'))}, not modelled")
         case.update({"kind": "published", "source_id": src["id"], "event_id": src["event_id"],
                      "origin_utc": ev["origin_utc"], "hypo": hypo, "mw_event": mw,
                      "mw": float(prior.m0_to_mw(ffm.moment_nm(subs))), "n_sources": len(subs),
-                     "citation": src["citation"], "licence": src["licence"],
-                     "physics_note": "instantaneous total slip, vertical Okada only (the Tier 2 bank's source physics); "
-                                     f"the authors' horizontal-motion term: {bool(src.get('horizontal'))}, not modelled"})
+                     "citation": src["citation"], "licence": src["licence"], "horizontal": bool(a.horizontal),
+                     "physics_note": note})
         if a.town:
             town, hrs = town_spec(a.town, Path(a.town_topo), hypo, mw, a.town_after_h, a.town_lead_min,
                                   not a.town_no_levels, a.tfinal_h, a.town_third)
+            town = town_variant(town, a)
             cfg = dataclasses.replace(cfg, hours=hrs)
             case.update({"config": cfg.to_json(), "town": town})
     else:
@@ -627,7 +678,7 @@ def cmd_case(a) -> None:
                      "kinematics": None if kin is None else {**kin.to_json(), "seed": PILOT_SEED,
                                                               "onset_max_s": float(np.max(onsets))}})
     t0 = time.time()
-    dt = tier2.slip_dtopo(sources, slips, cfg, onsets, rise)
+    dt = tier2.slip_dtopo(sources, slips, cfg, onsets, rise, horizontal_grid=hgrid)
     dtopo = d / "dtopo.tt3"
     tier2.write_dtopo_tt3(dtopo, dt)
     np.savez_compressed(d / "dtopo.npz", **dt)
@@ -1025,6 +1076,13 @@ def main() -> None:
     p.add_argument("--town-lead-min", type=float, default=30.0, help="force the town levels from ETA - this")
     p.add_argument("--town-third", action="store_true", help="gate G3: 1/3\" cells in the town box (level 7)")
     p.add_argument("--town-no-levels", action="store_true", help="the G2 reference: the town's data, no levels")
+    p.add_argument("--town-r1", action="store_true", help="second G4 try: R1's more resolved configuration")
+    p.add_argument("--town-r1-topo", nargs="*", default=[], help="R1's topography files (v3_towns.py topo-r1)")
+    p.add_argument("--town-limiter", choices=("mc", "vanleer", "minmod", "superbee"),
+                   help="second G4 try (R4): the limiter (default MC)")
+    p.add_argument("--manning", type=float, help="Manning's n (default RunConfig.manning)")
+    p.add_argument("--horizontal", action="store_true",
+                   help="published sources whose authors used it: add the horizontal-motion term")
     p = sub.add_parser("restart")
     p.add_argument("--name", required=True)
     p.add_argument("--from", dest="src", required=True)

@@ -1,0 +1,856 @@
+{
+ "about": "Second G4 try on Hilo (docs/v3/towns.md, plan in commit 4f6674ee): items 1, 2(a) and 4, before any run. Derived numbers only; no raw record. Kamchatka 2025 (held out) was not read.",
+ "item1_gain_from_51407": {
+  "measure": "ASD gauge / ASD 51407, Hann, equal 2-h windows from predicted arrival - 5 min, 60-s grid",
+  "processing": {
+   "despike": "V1's spike mask on the DART residual",
+   "detrend": "a least-squares line off each window, then Hann",
+   "noise": "DART: the median band power of 40-min pieces of its 1-min data before arrival - 10 min (51407's pre-origin data are 15-min only); gauge: the 2-h window ending 1 h before origin, gaps up to 10 min",
+   "post_hoc": "all three were added after the first pass (which had none); first pass below"
+  },
+  "events": [
+   {
+    "event": "2011-03-11-tohoku",
+    "mw": 9.1,
+    "dart_51407": {
+     "source": "V1 pin",
+     "position": [
+      19.62,
+      -156.5
+     ]
+    },
+    "dart_tide": "harmonic-M2S2N2K1O1",
+    "arrival_pred_h": {
+     "51407": 7.514,
+     "gauge": 7.61,
+     "51407_src": "V1 travel_times.json",
+     "gauge_src": "V1 travel_times.json"
+    },
+    "window_h": {
+     "51407": [
+      7.431,
+      9.431
+     ],
+     "gauge": [
+      7.526,
+      9.526
+     ]
+    },
+    "coverage": {
+     "51407": "ok",
+     "gauge": "ok",
+     "51407_noise": "229 min (0.01-3.83 h)",
+     "gauge_noise": "ok"
+    },
+    "bands": [
+     {
+      "band_min": [
+       8,
+       20
+      ],
+      "n_freq": 8,
+      "asd_51407": 1.031,
+      "asd_gauge": 12.73,
+      "G_record": 12.34,
+      "snr_51407": 59.88,
+      "snr_gauge": 63.32,
+      "usable": true,
+      "asd_51407_model": 0.28,
+      "asd_gauge_model": 5.326,
+      "G_model": 19.02,
+      "Q": 1.541
+     },
+     {
+      "band_min": [
+       20,
+       60
+      ],
+      "n_freq": 5,
+      "asd_51407": 4.71,
+      "asd_gauge": 27.18,
+      "G_record": 5.772,
+      "snr_51407": 392.2,
+      "snr_gauge": 107.4,
+      "usable": true,
+      "asd_51407_model": 3.238,
+      "asd_gauge_model": 20.92,
+      "G_model": 6.462,
+      "Q": 1.12
+     },
+     {
+      "band_min": [
+       8,
+       60
+      ],
+      "n_freq": 13,
+      "asd_51407": 3.031,
+      "asd_gauge": 19.59,
+      "G_record": 6.465,
+      "snr_51407": 188.5,
+      "snr_gauge": 88.07,
+      "usable": true,
+      "asd_51407_model": 2.02,
+      "asd_gauge_model": 13.63,
+      "G_model": 6.748,
+      "Q": 1.044
+     }
+    ],
+    "usable": true
+   },
+   {
+    "event": "2006-11-15-kuril",
+    "mw": 8.3,
+    "dart_51407": {
+     "source": "V1 pin",
+     "position": [
+      19.63,
+      -156.5
+     ]
+    },
+    "dart_tide": "harmonic-M2S2N2K1O1",
+    "arrival_pred_h": {
+     "51407": 6.661,
+     "gauge": 6.739,
+     "51407_src": "V1 travel_times.json",
+     "gauge_src": "V1 travel_times.json"
+    },
+    "window_h": {
+     "51407": [
+      6.578,
+      8.578
+     ],
+     "gauge": [
+      6.656,
+      8.656
+     ]
+    },
+    "coverage": {
+     "51407": "ok",
+     "gauge": "ok",
+     "51407_noise": "163 min (3.76-6.48 h)",
+     "gauge_noise": "ok"
+    },
+    "bands": [
+     {
+      "band_min": [
+       8,
+       20
+      ],
+      "n_freq": 8,
+      "asd_51407": 0.2762,
+      "asd_gauge": 5.371,
+      "G_record": 19.44,
+      "snr_51407": 14.81,
+      "snr_gauge": 22.95,
+      "usable": true
+     },
+     {
+      "band_min": [
+       20,
+       60
+      ],
+      "n_freq": 5,
+      "asd_51407": 0.3025,
+      "asd_gauge": 4.796,
+      "G_record": 15.85,
+      "snr_51407": 7.985,
+      "snr_gauge": 9.735,
+      "usable": true
+     },
+     {
+      "band_min": [
+       8,
+       60
+      ],
+      "n_freq": 13,
+      "asd_51407": 0.2866,
+      "asd_gauge": 5.157,
+      "G_record": 17.99,
+      "snr_51407": 11.51,
+      "snr_gauge": 14.47,
+      "usable": true
+     }
+    ],
+    "usable": true
+   },
+   {
+    "event": "2012-10-28-haida-gwaii",
+    "mw": 7.8,
+    "dart_51407": {
+     "source": "V1 pin",
+     "position": [
+      19.58,
+      -156.6
+     ]
+    },
+    "dart_tide": "harmonic-M2S2N2K1O1",
+    "arrival_pred_h": {
+     "51407": 5.555,
+     "gauge": 5.323,
+     "51407_src": "V1 travel_times.json",
+     "gauge_src": "V1 travel_times.json"
+    },
+    "window_h": {
+     "51407": [
+      5.472,
+      7.472
+     ],
+     "gauge": [
+      5.24,
+      7.24
+     ]
+    },
+    "coverage": {
+     "51407": "ok",
+     "gauge": "ok",
+     "51407_noise": "149 min (2.90-5.38 h)",
+     "gauge_noise": "ok"
+    },
+    "bands": [
+     {
+      "band_min": [
+       8,
+       20
+      ],
+      "n_freq": 8,
+      "asd_51407": 0.09791,
+      "asd_gauge": 2.579,
+      "G_record": 26.34,
+      "snr_51407": 5.933,
+      "snr_gauge": 21.2,
+      "usable": true
+     },
+     {
+      "band_min": [
+       20,
+       60
+      ],
+      "n_freq": 5,
+      "asd_51407": 0.1294,
+      "asd_gauge": 4.248,
+      "G_record": 32.84,
+      "snr_51407": 3.569,
+      "snr_gauge": 12.63,
+      "usable": true
+     },
+     {
+      "band_min": [
+       8,
+       60
+      ],
+      "n_freq": 13,
+      "asd_51407": 0.1111,
+      "asd_gauge": 3.322,
+      "G_record": 29.91,
+      "snr_51407": 4.812,
+      "snr_gauge": 14.48,
+      "usable": true
+     }
+    ],
+    "usable": true
+   },
+   {
+    "event": "2014-04-01-iquique",
+    "mw": 8.2,
+    "dart_51407": {
+     "source": "NDBC 51407t2014.txt.gz",
+     "position": [
+      19.55,
+      -156.6
+     ]
+    },
+    "dart_tide": "harmonic-M2S2N2K1O1",
+    "arrival_pred_h": {
+     "51407": 13.88,
+     "gauge": 13.64,
+     "51407_src": "V1's travel-time engine at 51407's assumed position",
+     "gauge_src": "V1 travel_times.json"
+    },
+    "window_h": {
+     "51407": [
+      13.79,
+      15.79
+     ],
+     "gauge": [
+      13.56,
+      15.56
+     ]
+    },
+    "coverage": {
+     "51407": "ok",
+     "gauge": "ok",
+     "51407_noise": "88 min (12.24-13.70 h)",
+     "gauge_noise": "ok"
+    },
+    "bands": [
+     {
+      "band_min": [
+       8,
+       20
+      ],
+      "n_freq": 8,
+      "asd_51407": 0.1384,
+      "asd_gauge": 8.059,
+      "G_record": 58.25,
+      "snr_51407": 18.2,
+      "snr_gauge": 86.82,
+      "usable": true
+     },
+     {
+      "band_min": [
+       20,
+       60
+      ],
+      "n_freq": 5,
+      "asd_51407": 0.1048,
+      "asd_gauge": 5.74,
+      "G_record": 54.79,
+      "snr_51407": 4.231,
+      "snr_gauge": 37.75,
+      "usable": true
+     },
+     {
+      "band_min": [
+       8,
+       60
+      ],
+      "n_freq": 13,
+      "asd_51407": 0.1265,
+      "asd_gauge": 7.255,
+      "G_record": 57.36,
+      "snr_51407": 9.02,
+      "snr_gauge": 60.89,
+      "usable": true
+     }
+    ],
+    "usable": true
+   },
+   {
+    "event": "2015-09-16-illapel",
+    "mw": 8.3,
+    "dart_51407": {
+     "source": "NDBC 51407t2015.txt.gz",
+     "position": [
+      19.55,
+      -156.6
+     ]
+    },
+    "dart_tide": "harmonic-M2S2N2K1O1",
+    "arrival_pred_h": {
+     "51407": 14.54,
+     "gauge": 14.36,
+     "51407_src": "V1's travel-time engine at 51407's assumed position",
+     "gauge_src": "V1 travel_times.json"
+    },
+    "window_h": {
+     "51407": [
+      14.46,
+      16.46
+     ],
+     "gauge": [
+      14.28,
+      16.28
+     ]
+    },
+    "coverage": {
+     "51407": "ok",
+     "gauge": "ok",
+     "51407_noise": "136 min (12.11-14.37 h)",
+     "gauge_noise": "ok"
+    },
+    "bands": [
+     {
+      "band_min": [
+       8,
+       20
+      ],
+      "n_freq": 8,
+      "asd_51407": 0.1878,
+      "asd_gauge": 14.2,
+      "G_record": 75.61,
+      "snr_51407": 21.19,
+      "snr_gauge": 66.18,
+      "usable": true
+     },
+     {
+      "band_min": [
+       20,
+       60
+      ],
+      "n_freq": 5,
+      "asd_51407": 0.2491,
+      "asd_gauge": 6.839,
+      "G_record": 27.45,
+      "snr_51407": 9.47,
+      "snr_gauge": 16.87,
+      "usable": true
+     },
+     {
+      "band_min": [
+       8,
+       60
+      ],
+      "n_freq": 13,
+      "asd_51407": 0.2135,
+      "asd_gauge": 11.92,
+      "G_record": 55.84,
+      "snr_51407": 14.02,
+      "snr_gauge": 39.4,
+      "usable": true
+     }
+    ],
+    "usable": true
+   },
+   {
+    "event": "2021-03-04-kermadec",
+    "mw": 8.1,
+    "dart_51407": {
+     "source": "V1 pin",
+     "position": [
+      19.54,
+      -156.5
+     ]
+    },
+    "dart_tide": "harmonic-M2S2N2K1O1",
+    "arrival_pred_h": {
+     "51407": 7.037,
+     "gauge": 7.217,
+     "51407_src": "V1 travel_times.json",
+     "gauge_src": "V1 travel_times.json"
+    },
+    "window_h": {
+     "51407": [
+      6.954,
+      8.954
+     ],
+     "gauge": [
+      7.134,
+      9.134
+     ]
+    },
+    "coverage": {
+     "51407": "ok",
+     "gauge": "ok",
+     "51407_noise": "81 min (5.52-6.87 h)",
+     "gauge_noise": "ok"
+    },
+    "bands": [
+     {
+      "band_min": [
+       8,
+       20
+      ],
+      "n_freq": 8,
+      "asd_51407": 0.03933,
+      "asd_gauge": 0.2675,
+      "G_record": 6.801,
+      "snr_51407": 2.4,
+      "snr_gauge": 2.035,
+      "usable": false
+     },
+     {
+      "band_min": [
+       20,
+       60
+      ],
+      "n_freq": 5,
+      "asd_51407": 0.12,
+      "asd_gauge": 0.6206,
+      "G_record": 5.172,
+      "snr_51407": 4.07,
+      "snr_gauge": 3.002,
+      "usable": true
+     },
+     {
+      "band_min": [
+       8,
+       60
+      ],
+      "n_freq": 13,
+      "asd_51407": 0.08057,
+      "asd_gauge": 0.4384,
+      "G_record": 5.441,
+      "snr_51407": 3.937,
+      "snr_gauge": 2.665,
+      "usable": false
+     }
+    ],
+    "usable": true
+   }
+  ],
+  "first_pass": [
+   {
+    "event": "2011-03-11-tohoku",
+    "bands": [
+     {
+      "band_min": [
+       8,
+       20
+      ],
+      "G_record": 12.34,
+      "snr_51407": 93.32,
+      "snr_gauge": 63.32,
+      "usable": true
+     },
+     {
+      "band_min": [
+       20,
+       60
+      ],
+      "G_record": 5.791,
+      "snr_51407": 147.7,
+      "snr_gauge": 108.1,
+      "usable": true
+     },
+     {
+      "band_min": [
+       8,
+       60
+      ],
+      "G_record": 6.485,
+      "snr_51407": 149.9,
+      "snr_gauge": 88.35,
+      "usable": true
+     }
+    ]
+   },
+   {
+    "event": "2006-11-15-kuril",
+    "bands": [
+     {
+      "band_min": [
+       8,
+       20
+      ],
+      "G_record": 19.44,
+      "snr_51407": 1.09,
+      "snr_gauge": NaN,
+      "usable": false
+     },
+     {
+      "band_min": [
+       20,
+       60
+      ],
+      "G_record": 15.83,
+      "snr_51407": 1.086,
+      "snr_gauge": NaN,
+      "usable": false
+     },
+     {
+      "band_min": [
+       8,
+       60
+      ],
+      "G_record": 17.98,
+      "snr_51407": 1.094,
+      "snr_gauge": NaN,
+      "usable": false
+     }
+    ]
+   },
+   {
+    "event": "2012-10-28-haida-gwaii",
+    "bands": [
+     {
+      "band_min": [
+       8,
+       20
+      ],
+      "G_record": 0.06248,
+      "snr_51407": 0.4904,
+      "snr_gauge": 21.2,
+      "usable": false
+     },
+     {
+      "band_min": [
+       20,
+       60
+      ],
+      "G_record": 0.05408,
+      "snr_51407": 1.314,
+      "snr_gauge": 12.63,
+      "usable": false
+     },
+     {
+      "band_min": [
+       8,
+       60
+      ],
+      "G_record": 0.05678,
+      "snr_51407": 0.7564,
+      "snr_gauge": 14.48,
+      "usable": false
+     }
+    ]
+   },
+   {
+    "event": "2014-04-01-iquique",
+    "bands": [
+     {
+      "band_min": [
+       8,
+       20
+      ],
+      "G_record": 58.26,
+      "snr_51407": 13.54,
+      "snr_gauge": 86.91,
+      "usable": true
+     },
+     {
+      "band_min": [
+       20,
+       60
+      ],
+      "G_record": 55.52,
+      "snr_51407": 2.685,
+      "snr_gauge": 37.41,
+      "usable": false
+     },
+     {
+      "band_min": [
+       8,
+       60
+      ],
+      "G_record": 57.56,
+      "snr_51407": 5.308,
+      "snr_gauge": 60.58,
+      "usable": true
+     }
+    ]
+   },
+   {
+    "event": "2015-09-16-illapel",
+    "bands": [
+     {
+      "band_min": [
+       8,
+       20
+      ],
+      "G_record": 75.62,
+      "snr_51407": 33.15,
+      "snr_gauge": 66.17,
+      "usable": true
+     },
+     {
+      "band_min": [
+       20,
+       60
+      ],
+      "G_record": 27.21,
+      "snr_51407": 5.821,
+      "snr_gauge": 16.8,
+      "usable": true
+     },
+     {
+      "band_min": [
+       8,
+       60
+      ],
+      "G_record": 55.58,
+      "snr_51407": 9.1,
+      "snr_gauge": 39.28,
+      "usable": true
+     }
+    ]
+   },
+   {
+    "event": "2021-03-04-kermadec",
+    "bands": [
+     {
+      "band_min": [
+       8,
+       20
+      ],
+      "G_record": 6.8,
+      "snr_51407": 2.671,
+      "snr_gauge": 2.036,
+      "usable": false
+     },
+     {
+      "band_min": [
+       20,
+       60
+      ],
+      "G_record": 5.176,
+      "snr_51407": 2.628,
+      "snr_gauge": 2.995,
+      "usable": false
+     },
+     {
+      "band_min": [
+       8,
+       60
+      ],
+      "G_record": 5.445,
+      "snr_51407": 2.781,
+      "snr_gauge": 2.661,
+      "usable": false
+     }
+    ]
+   }
+  ],
+  "ndbc_51407": {
+   "url": "https://www.ndbc.noaa.gov/data/historical/dart/51407t{YYYY}.txt.gz",
+   "licence": "public domain (NOAA)",
+   "sha256": {
+    "51407t2010.txt.gz": "005e1b549247ab74e6b724f2f08fff9df3b9d076953aa03f3529e5ae0d871299",
+    "51407t2014.txt.gz": "2e5993769e902a1e36a4df0a3cf8b340e67eb83b30c7eb11792256598ae08f1a",
+    "51407t2015.txt.gz": "16cfb2c38299739707ea40d3d29dafa33c3b2cd852bbbc3f48d1fc5fc778d94d"
+   },
+   "used": [
+    "2014",
+    "2015"
+   ],
+   "note": "2010 was read for the inventory only (15-minute data after the origin)"
+  },
+  "readings": {
+   "kuril_over_2011_G_8_60": 2.783,
+   "kuril_reading": "above 1.5: 2011's recorded gain is atypically low; the model's excess is not shown to be an error",
+   "G_8_60_span": 8.872,
+   "direction_reading": "more than a factor 2: 51407 is a direction-dependent reference",
+   "Q_2011_common_measure": {
+    "8-20": 1.541,
+    "20-60": 1.12,
+    "8-60": 1.044
+   }
+  }
+ },
+ "item2a_gauge_window_to_10_25h": {
+  "window_h": {
+   "rec51": [
+    7.677,
+    9.897
+   ],
+   "mod51": [
+    7.65,
+    9.87
+   ],
+   "recg": [
+    8.03,
+    10.25
+   ],
+   "modg": [
+    8.07,
+    10.29
+   ]
+  },
+  "bands": [
+   {
+    "band_min": [
+     8,
+     15
+    ],
+    "n_freq": 8,
+    "asd_rec51": 0.8172,
+    "asd_mod51": 0.2409,
+    "asd_recg": 12.41,
+    "asd_modg": 6.992,
+    "G_record": 15.19,
+    "G_model": 29.02,
+    "Q": 1.911,
+    "rec51_snr": 599.8,
+    "used": true
+   },
+   {
+    "band_min": [
+     15,
+     25
+    ],
+    "n_freq": 3,
+    "asd_rec51": 0.5535,
+    "asd_mod51": 0.1521,
+    "asd_recg": 14.47,
+    "asd_modg": 8.036,
+    "G_record": 26.13,
+    "G_model": 52.84,
+    "Q": 2.022,
+    "rec51_snr": 150.2,
+    "used": true
+   },
+   {
+    "band_min": [
+     25,
+     40
+    ],
+    "n_freq": 2,
+    "asd_rec51": 2.029,
+    "asd_mod51": 1.213,
+    "asd_recg": 25.88,
+    "asd_modg": 33.57,
+    "G_record": 12.75,
+    "G_model": 27.67,
+    "Q": 2.169,
+    "rec51_snr": 244.7,
+    "used": true
+   },
+   {
+    "band_min": [
+     40,
+     70
+    ],
+    "n_freq": 2,
+    "asd_rec51": 5.84,
+    "asd_mod51": 4.609,
+    "asd_recg": 7.308,
+    "asd_modg": 11.48,
+    "G_record": 1.251,
+    "G_model": 2.491,
+    "Q": 1.991,
+    "rec51_snr": 135.4,
+    "used": true
+   }
+  ],
+  "gauge_main_band_min": [
+   25,
+   40
+  ],
+  "gauge_energy_share": {
+   "8-15": 0.3728,
+   "15-25": 0.1899,
+   "25-40": 0.405,
+   "40-70": 0.0323
+  },
+  "all_8_70": {
+   "G_record": 6.323,
+   "G_model": 8.215
+  },
+  "reading": "Q(25-40 min) 2.17 > 1.25: D2's finding did not depend on the record's later part"
+ },
+ "item4_horizontal_term_field_check": {
+  "vertical": {
+   "peak_up_m": 10.41,
+   "peak_down_m": -10.53,
+   "vol_pos_km3": 108.7,
+   "vol_net_km3": 51.75,
+   "shape": [
+    320,
+    348
+   ],
+   "s": 0.4
+  },
+  "horizontal": {
+   "peak_up_m": 17.75,
+   "peak_down_m": -7.147,
+   "vol_pos_km3": 149.7,
+   "vol_net_km3": 98.28,
+   "shape": [
+    320,
+    348
+   ],
+   "s": 0.4
+  },
+  "check_vs_tier1_4m": {
+   "tier1": {
+    "peak_up_m": 17.75,
+    "vol_pos_km3": 155.2
+   },
+   "rel_diff": {
+    "peak_up_m": -6.104e-05,
+    "vol_pos_km3": -0.03543
+   },
+   "pass": true
+  },
+  "rule": "peak and positive volume each within 7 % of Tier 1's with-term 4' field"
+ }
+}

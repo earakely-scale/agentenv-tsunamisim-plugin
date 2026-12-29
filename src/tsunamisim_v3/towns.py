@@ -56,6 +56,22 @@ TOWNS = {
 }
 
 
+# The second G4 try's run R1 (docs/v3/towns.md, "G4, a time-limited second try"): a more resolved configuration.
+# Every edge is a whole multiple of 15" (level 4's cell). The 3" strip was widened before any run, from the plan's
+# 154.80-155.104 W, 19.45-19.80 N, so that the reported-only points Kapoho (154.813 W) and Opihikau (19.425 N) lie
+# inside it with a margin.
+R1 = {
+    "hilo": {
+        "island15_box": (360.0 - 156.10, 360.0 - 154.75, 18.85, 20.35),     # 15" allowed over the Island of Hawaii
+        "strip3_box": (360.0 - (155.0 + 6.0 / 60 + 15.0 / 3600), 360.0 - (154.0 + 47.0 / 60), 19.40, 19.80),
+        "ext1_box": (360.0 - (154.0 + 58.0 / 60 + 45.0 / 3600), 360.0 - (154.0 + 57.0 / 60),
+                     19.0 + 41.0 / 60 + 45.0 / 3600, 19.0 + 46.0 / 60 + 45.0 / 3600),   # 1" east of the town box
+        "t_start_s": 6.5 * 3600.0,                                           # all of R1's levels, and the town's
+        "strip_topo_step": 3,                                                # the DEM's 1/3" nodes, every 3rd: 1"
+    },
+}
+
+
 def town_box(town: str) -> tuple[float, float, float, float]:
     return tuple(float(x) for x in TOWNS[town]["box"])
 
@@ -82,11 +98,24 @@ def town_topo(lon: np.ndarray, lat: np.ndarray, z_dem: np.ndarray, town: str, ma
               offset_m: float | None = None):
     """The town's topography file content: the DEM's nodes over the box +- margin, unchanged in position, shifted
     to mean sea level. GeoClaw integrates them over each cell itself, so no resampling is done here."""
-    if np.ma.isMaskedArray(z_dem) and np.ma.count_masked(z_dem):
-        raise ValueError("the DEM has missing nodes in the town")
-    lo, la, zz = crop(lon, lat, np.asarray(z_dem, np.float64), town_box(town), margin_deg)
+    return box_topo(lon, lat, z_dem, town, town_box(town), margin_deg, offset_m)
+
+
+def box_topo(lon: np.ndarray, lat: np.ndarray, z_dem: np.ndarray, town: str, box: tuple, margin_deg: float = 0.02,
+             offset_m: float | None = None, step: int = 1):
+    """As town_topo for any box: the DEM's nodes over box +- margin (every ``step``-th node), shifted to MSL."""
+    if np.ma.isMaskedArray(z_dem):
+        lo, la, zz = crop(lon, lat, z_dem, box, margin_deg)
+        if np.ma.count_masked(zz[::step, ::step]):
+            raise ValueError("the DEM has missing nodes in the box")
+        zz = np.ma.filled(zz, np.nan)
+    else:
+        lo, la, zz = crop(lon, lat, np.asarray(z_dem), box, margin_deg)
+    zz = np.asarray(zz, np.float64)[::step, ::step]
+    if not np.isfinite(zz).all():
+        raise ValueError("the DEM has missing nodes in the box")
     off = msl_offset(town) if offset_m is None else float(offset_m)
-    return lo, la, zz + off
+    return lo[::step], la[::step], zz + off
 
 
 def cell_centres(box: tuple, cell_arcsec: float = 1.0) -> tuple[np.ndarray, np.ndarray]:

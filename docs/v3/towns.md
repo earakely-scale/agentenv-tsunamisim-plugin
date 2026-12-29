@@ -52,6 +52,8 @@ as A/B/C.
     not run; the maintainer decides.
   - A time-limited second try on Hilo (to 2027-01-02, at most $40) is planned in section 7, with its tests and
     readings written before running and the 7 points kept blind until attempt 2's configuration is frozen.
+    Before any run: Kuril's recorded gain is 2.8 times 2011's, so 2011's record is atypically low and the model's
+    excess is not shown to be an error; the horizontal term passes its field check.
 - **Cost** at the bank's measured spot rates ($1.18 per box-hour, all-in):
   - cheapest useful version (two towns, scored through recalibrated constants, no SUMO): **$80–300**;
   - full version (surrogate, SUMO, hindcasts): **$120–480**, plus relabelling the two zones at the labelling stream's
@@ -1262,6 +1264,84 @@ failure is for the maintainer.
   fails, or the time or money runs out, stop and report. Towns then move to the next version unless the maintainer
   decides otherwise.
 - No Ofunato work until its licence is known.
+
+### G4 second try: items 1, 2(a) and 4, and one amendment, before any run (2026-12-29)
+
+Numbers: `data/v3/towns/hilo/g4_try2_pre_runs.json` (derived only; no raw record). Kamchatka 2025 was not read. No
+model height at any survey point was computed. Hindcast runs so far: unchanged (attempt 1 and four Tier 1 laptop
+runs); item 4's check builds the seafloor deformation only and runs no wave.
+
+**Item 1: the recorded gain from 51407 to Hilo's gauge** (G on equal 2-hour windows from each site's predicted
+arrival − 5 min):
+
+| event (direction) | G 8–20 min | G 20–60 min | G 8–60 min | usable bands |
+|---|---|---|---|---|
+| 2011 Tohoku, record (NW) | 12.3 | 5.8 | **6.5** | all |
+| 2011 Tohoku, model (attempt 1) | 19.0 | 6.5 | 6.7 | Q = 1.54 / 1.12 / **1.04** |
+| 2006 Kuril (NW) | 19.4 | 15.9 | **18.0** | all (signal/noise 8–23) |
+| 2012 Haida Gwaii (NE) | 26.3 | 32.8 | 29.9 | all |
+| 2014 Iquique (SE) | 58.3 | 54.8 | 57.4 | all |
+| 2015 Illapel (SE) | 75.6 | 27.5 | 55.8 | all |
+| 2021 Kermadec (SW) | (6.8) | 5.2 | (5.4) | 20–60 min only |
+
+- **Readings, as written before:**
+  - Kuril's G(8–60) is **2.78 times** 2011's, above 1.5: 2011's recorded gain is atypically low for a northwest
+    event, and **the model's excess (D2) is not shown to be an error.**
+  - G(8–60) spans 6.5–57 (8.9 times; 3.2 times without 2011): **51407 is a direction-dependent reference.** Only
+    northwest events compare with 2011, and Kuril is the only usable one.
+  - 2011 on the common measure: Q is 1.54, 1.12 and 1.04. Over these windows (about the first 1.5 hours of waves at
+    the gauge) the model's gain is close to the record's except at 8–20 min. D2's Q of about 2 comes from longer
+    windows, so the excess builds in the later waves (item 2(a)).
+- **Disclosures:**
+  - **Processing was changed after a first pass,** which had none of: V1's spike mask on the DART residual, a
+    straight line removed from each window, and a robust DART noise estimate. The first pass left Kuril out (its DART
+    signal/noise was 1.1, from a 10-cm transient at about 5.4 h and residual tide in its noise window) and gave
+    Haida Gwaii a meaningless G of 0.06 (51407's one-minute record there has glitches of tens of metres). Kuril's G
+    was the same in both passes (18.0); Iquique, Illapel and 2011 barely changed (2011's Q(8–60) was 1.05). Under the
+    first pass the Kuril reading could not have been made.
+  - **The DART noise window differs from the plan.** 51407's files hold only 15-minute data before the origin, so its
+    noise is the median band power of 40-minute pieces of its one-minute data before arrival − 10 minutes (81–229
+    minutes available). The gauge's noise is the planned window ending 1 hour before origin, allowing gaps up to 10
+    minutes.
+  - 51407's position in 2014 and 2015 is not in V1; it is taken as 19.55° N, 156.55° W, between its 2011, 2012 and 2021
+    sites (about 5 km apart), and those two events' DART arrivals come from V1's travel-time engine there.
+  - The windows start at predicted arrivals. For 2011 the gauge's first wave (8.03 h, D2's pick) came 25 minutes after
+    the prediction (7.61 h). Model and record share the windows, so Q is unaffected; D2's windows from each record's
+    own arrival give a similar recorded G over 8–70 min (6.3).
+  - 20–60 min holds 5 frequencies, not the 4 the plan said.
+  - D2's signal/noise in an earlier commit was computed from 51407's 15-minute pre-origin data interpolated to one
+    minute, which understates noise at short periods. For 2011 the signal is large enough for it not to matter
+    (signal/noise ≥ 60 here).
+- NDBC's yearly 51407 files for 2014 and 2015 (public domain) are pinned by SHA-256 in the results file.
+
+**Item 2(a): D2 with the gauge's window ending at 10.25 h** (each series 2.22 h from its own arrival; 51407's of the
+same length):
+
+| band (min) | 8–15 | 15–25 | 25–40 | 40–70 | 8–70 |
+|---|---|---|---|---|---|
+| Q = G model / G record | 1.91 | 2.02 | **2.17** | 1.99 | 1.30 |
+
+Q(25–40) stays above 1.25 (the gauge's main band, 40 % of its energy): **D2's finding did not depend on the record's
+later part.** At 51407 the model has 0.29 of the record's amplitude at 8–15 min and 0.60 at 25–40 min; at the gauge
+0.56 and 1.30. Averaging the model to one minute lowers it by at most 2.6 % at 8 minutes.
+
+**Item 4: the horizontal term.** The dtopo path now adds Tier 1's horizontal term for published sources whose
+authors used it, and refuses it otherwise. Its test compares it with `hindcast.box_uplift` on a sloping grid. The
+field check, on Satake et al. (2013) on the 2′ lattice: peak uplift 17.749 m (Tier 1's 4′ field 17.75 m, −0.006 %);
+positive volume 149.7 km³ (155.2 km³, −3.5 %). **It passes** (the rule was 7 % each). The vertical-only path is
+unchanged (10.406 m and 108.7 km³, as attempt 1).
+
+**One amendment to R1, before any run.** The 3″ strip is 154.7833–155.1042° W (154°47′ to 155°06′15″) and
+19.40–19.80° N, instead of 154.80–155.104° W and 19.45–19.80° N. The planned box missed Opihikau (19.425° N) and put
+Cape Kumukahi (154.81° W) and Kapoho about 1 km from its east edge. The NCEI DEM covers the whole strip with no
+missing node, so no ETOPO fill is used. The strip's topography is every third node of the DEM (1″); the 1″
+extension's (154.9792–154.95° W, the box's latitudes) is the DEM's own 1/3″ nodes; both shifted to MSL like the town
+file. R1 also writes fgmax on the extension (1″) and the strip (3″). The C3 series come from the 30-s fgout frames
+on the original box, for every run.
+
+**Cost, revised.** The 3″ strip reaches water about 3,000 m deep, where a 3″ cell needs time steps about 3 times
+shorter than in the bay. R1 may therefore cost 2–3 times attempt 1. The six runs are now projected at about $20–25,
+still inside the $35 launch limit.
 
 ## Decisions for the maintainer
 
