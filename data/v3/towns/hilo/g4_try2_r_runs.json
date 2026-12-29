@@ -316,6 +316,312 @@
    "rule": "adopt if |C1 max| or |C1 rms| change > 10 %, or a C3 median (bay or keaukaha; fgout as committed) changes > 25 %",
    "adopt_by_rule_fgout": false,
    "adopt_by_rule_fgmax": false
+  },
+  {
+   "run": "hilo_t2_r2",
+   "C1": {
+    "window_h": [
+     7.61,
+     13.7
+    ],
+    "max_m": 1.031,
+    "rms_m": 0.3625,
+    "record_max_m": 1.146
+   },
+   "C2": {
+    "G_common": {
+     "8-20": 18.29,
+     "20-60": 6.186,
+     "8-60": 6.459
+    },
+    "Q_common": {
+     "8-20": 1.484,
+     "20-60": 1.069,
+     "8-60": 0.9967
+    },
+    "G_d2": {
+     "8-15": 26.63,
+     "15-25": 51.08,
+     "25-40": 24.88,
+     "40-70": 2.229
+    },
+    "Q_d2": {
+     "8-15": 1.753,
+     "15-25": 1.954,
+     "25-40": 1.951,
+     "40-70": 1.782
+    }
+   },
+   "C3": {
+    "fgout": {
+     "bay": {
+      "n": 3636,
+      "median_m": 0.2734,
+      "max_m": 0.5546
+     },
+     "keaukaha": {
+      "n": 1536,
+      "median_m": 0.2428,
+      "max_m": 0.3852
+     }
+    },
+    "fgmax": {
+     "bay": {
+      "n": 3636,
+      "median_m": 0.2738,
+      "max_m": 0.555
+     },
+     "keaukaha": {
+      "n": 1536,
+      "median_m": 0.2435,
+      "max_m": 0.3908
+     }
+    }
+   },
+   "direction_keaukaha": {
+    "n": 1536,
+    "slope_s_per_km_east": -83.44,
+    "corr": -0.3902,
+    "t_largest_h_median": 8.034,
+    "t_largest_h_iqr": [
+     8.018,
+     8.034
+    ],
+    "reading": "later to the west: travelling west, from the east"
+   },
+   "C4": {
+    "kawaihae": {
+     "model_max_m": 0.0,
+     "record_max_m": 1.107,
+     "model_rms_m": 0.0,
+     "record_rms_m": 0.5714,
+     "window_h": [
+      7.518,
+      10.52
+     ],
+     "ratio_max": 0.0,
+     "ratio_rms": 0.0
+    }
+   },
+   "cost": {
+    "wall_s": 3625.0,
+    "cpu_h": 29.77,
+    "threads": 32,
+    "complete": true
+   },
+   "change_vs_attempt1": {
+    "C1_max": -0.0502,
+    "C1_rms": -0.1073,
+    "C3_fgout_bay_median": -0.09551,
+    "C3_fgout_keaukaha_median": 3.443e-05,
+    "C3_fgmax_bay_median": -0.09486,
+    "C3_fgmax_keaukaha_median": -0.0001068
+   },
+   "role": "reported only (Manning 0.035)"
+  },
+  {
+   "run": "hilo_t2_r4",
+   "C1": {
+    "window_h": [
+     7.61,
+     13.7
+    ],
+    "max_m": 1.055,
+    "rms_m": 0.4004,
+    "record_max_m": 1.146
+   },
+   "C2": {
+    "G_common": {
+     "8-20": 19.7,
+     "20-60": 6.473,
+     "8-60": 6.731
+    },
+    "Q_common": {
+     "8-20": 1.598,
+     "20-60": 1.118,
+     "8-60": 1.039
+    },
+    "G_d2": {
+     "8-15": 29.91,
+     "15-25": 53.7,
+     "25-40": 27.69,
+     "40-70": 2.476
+    },
+    "Q_d2": {
+     "8-15": 1.969,
+     "15-25": 2.055,
+     "25-40": 2.171,
+     "40-70": 1.979
+    }
+   },
+   "C3": {
+    "fgout": {
+     "bay": {
+      "n": 3636,
+      "median_m": 0.2869,
+      "max_m": 0.6173
+     },
+     "keaukaha": {
+      "n": 1536,
+      "median_m": 0.2247,
+      "max_m": 0.2946
+     }
+    },
+    "fgmax": {
+     "bay": {
+      "n": 3636,
+      "median_m": 0.2875,
+      "max_m": 0.6177
+     },
+     "keaukaha": {
+      "n": 1536,
+      "median_m": 0.2248,
+      "max_m": 0.2967
+     }
+    }
+   },
+   "direction_keaukaha": {
+    "n": 1536,
+    "slope_s_per_km_east": -53.58,
+    "corr": -0.3187,
+    "t_largest_h_median": 8.026,
+    "t_largest_h_iqr": [
+     8.018,
+     8.026
+    ],
+    "reading": "later to the west: travelling west, from the east"
+   },
+   "C4": {
+    "kawaihae": {
+     "model_max_m": 0.0,
+     "record_max_m": 1.107,
+     "model_rms_m": 0.0,
+     "record_rms_m": 0.5714,
+     "window_h": [
+      7.518,
+      10.52
+     ],
+     "ratio_max": 0.0,
+     "ratio_rms": 0.0
+    }
+   },
+   "cost": {
+    "wall_s": 3634.0,
+    "cpu_h": 29.84,
+    "threads": 32,
+    "complete": true
+   },
+   "change_vs_attempt1": {
+    "C1_max": -0.0279,
+    "C1_rms": -0.01379,
+    "C3_fgout_bay_median": -0.05097,
+    "C3_fgout_keaukaha_median": -0.07456,
+    "C3_fgmax_bay_median": -0.04951,
+    "C3_fgmax_keaukaha_median": -0.07702
+   },
+   "role": "reported only (van Leer)"
+  },
+  {
+   "run": "hilo_t2_a2",
+   "C1": {
+    "window_h": [
+     7.61,
+     13.7
+    ],
+    "max_m": 1.643,
+    "rms_m": 0.5336,
+    "record_max_m": 1.146
+   },
+   "C2": {
+    "G_common": {
+     "8-20": 22.23,
+     "20-60": 6.207,
+     "8-60": 6.864
+    },
+    "Q_common": {
+     "8-20": 1.804,
+     "20-60": 1.072,
+     "8-60": 1.059
+    },
+    "G_d2": {
+     "8-15": 26.37,
+     "15-25": 41.64,
+     "25-40": 23.83,
+     "40-70": 2.407
+    },
+    "Q_d2": {
+     "8-15": 1.736,
+     "15-25": 1.593,
+     "25-40": 1.869,
+     "40-70": 1.924
+    }
+   },
+   "C3": {
+    "fgout": {
+     "bay": {
+      "n": 3636,
+      "median_m": 0.4396,
+      "max_m": 0.812
+     },
+     "keaukaha": {
+      "n": 1536,
+      "median_m": 0.3914,
+      "max_m": 0.7284
+     }
+    },
+    "fgmax": {
+     "bay": {
+      "n": 3636,
+      "median_m": 0.4403,
+      "max_m": 0.8139
+     },
+     "keaukaha": {
+      "n": 1536,
+      "median_m": 0.3924,
+      "max_m": 0.7296
+     }
+    }
+   },
+   "direction_keaukaha": {
+    "n": 1536,
+    "slope_s_per_km_east": -119.4,
+    "corr": -0.4475,
+    "t_largest_h_median": 8.034,
+    "t_largest_h_iqr": [
+     8.009,
+     8.034
+    ],
+    "reading": "later to the west: travelling west, from the east"
+   },
+   "C4": {
+    "kawaihae": {
+     "model_max_m": 0.0,
+     "record_max_m": 1.107,
+     "model_rms_m": 0.0,
+     "record_rms_m": 0.5714,
+     "window_h": [
+      7.518,
+      10.52
+     ],
+     "ratio_max": 0.0,
+     "ratio_rms": 0.0
+    }
+   },
+   "cost": {
+    "wall_s": 3468.0,
+    "cpu_h": 28.35,
+    "threads": 32,
+    "complete": true
+   },
+   "change_vs_attempt1": {
+    "C1_max": 0.5134,
+    "C1_rms": 0.3142,
+    "C3_fgout_bay_median": 0.454,
+    "C3_fgout_keaukaha_median": 0.612,
+    "C3_fgmax_bay_median": 0.4557,
+    "C3_fgmax_keaukaha_median": 0.6113
+   },
+   "role": "attempt 2 (horizontal term); not a candidate change"
   }
  ]
 }

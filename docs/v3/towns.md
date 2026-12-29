@@ -55,6 +55,9 @@ as A/B/C.
     Before any run: Kuril's recorded gain is 2.8 times 2011's, so 2011's record is atypically low and the model's
     excess is not shown to be an error; the horizontal term passes its field check. R1 (finer, wider, earlier grids)
     and R3 (cfl 0.5) change nothing beyond their thresholds, so attempt 2 is attempt 1 plus the horizontal term.
+  - **Attempt 2 fails too:** K 1.45 and κ 1.95 on the fixed points; K 1.19 and κ 2.16 on the MSL version. κ fails on
+    Kings Landing. The held-out Kamchatka 2025 check supports the model's response at Hilo's gauge. Towns move to the
+    next version unless the maintainer decides otherwise ($10.71 spent of the $40).
 - **Cost** at the bank's measured spot rates ($1.18 per box-hour, all-in):
   - cheapest useful version (two towns, scored through recalibrated constants, no SUMO): **$80–300**;
   - full version (surrogate, SUMO, hindcasts): **$120–480**, plus relabelling the two zones at the labelling stream's
@@ -1411,6 +1414,114 @@ zone's ETA − 30 min, as for every town run).
 **Runs and money so far.** Tier 2 hindcast runs in this try: R1 and R3 (done), R2 and R4 (running); with attempt 1,
 five. Tier 1 laptop runs: four, as before. season-12 has been on since 01:34:30Z; the six runs are now projected at
 about $14 in all.
+
+### G4 second try: results (2026-12-29)
+
+Numbers: `data/v3/towns/hilo/g4_try2_results.json` and `g4_try2_r_runs.json`. The 7 points' model heights were
+computed only after attempt 2 had run.
+
+**Attempt 2 fails G4, on both versions.**
+
+| attempt 2 (attempt 1 + the horizontal term) | K | κ | pass |
+|---|---|---|---|
+| fixed points (the gate) | 1.45 | 1.95 | no |
+| MSL version (USGS heights − 0.349 m) | 1.19 | 2.16 | no |
+
+The two versions agree. Attempt 1 stays on record as failed (K 2.09, κ 2.02). By the rule, **towns move to the next
+version unless the maintainer decides otherwise.**
+
+**The 7 points in every run** (model height, m; observed heights as fixed):
+
+| point (observed) | attempt 1 | R1 | R2 | R3 | R4 | attempt 2 |
+|---|---|---|---|---|---|---|
+| Pauahi St (2.13) | 0.995 | 1.201 | 0.857 | 0.977 | 0.960 | 1.307 |
+| Suisan (1.52) | 0.814 | 1.063 | 0.737 | 0.795 | 0.766 | 1.279 |
+| Coconut Is., UH (1.22) | 0.824 | 0.818 | 0.783 | 0.808 | 0.790 | 1.179 |
+| Wailoa (0.74) | 0.754 | 1.013 | 0.527 | 0.732 | 0.706 | 1.090 |
+| Coconut Is., USGS (1.24) | 0.843 | 0.838 | 0.800 | 0.826 | 0.807 | 1.212 |
+| Bay Front (1.67) | 0.857 | 1.038 | 0.763 | 0.837 | 0.815 | 1.134 |
+| Kings Landing (2.26) | 0.213 | 0.214 | 0.213 | 0.205 | 0.197 | 0.346 |
+| K / κ, fixed | 2.09 / 2.02 | 1.83 / 2.15 | 2.36 / 1.91 | 2.15 / 2.03 | 2.21 / 2.04 | 1.45 / 1.95 |
+| K / κ, MSL | 1.72 / 2.23 | 1.51 / 2.37 | 1.94 / 2.07 | 1.77 / 2.24 | 1.82 / 2.24 | 1.19 / 2.16 |
+
+- **κ fails on Kings Landing.** As a diagnostic only (no point is dropped), the other six give K 1.13 and κ 1.33 on
+  the fixed points, and K 0.92 and κ 1.62 on the MSL version. On the fixed points Kings Landing's model height would
+  have to rise another 1.9 times for κ to reach 1.6, and K would then be 1.32. On the MSL version no Kings Landing
+  height brings κ below 1.56; Wailoa (0.39 m observed against 1.09 m modelled) then sets it.
+- **R1 moved four bay points by 21–34 %** (Pauahi, Suisan, Wailoa, Bay Front), while the pre-stated measure on the
+  15–25 m cells moved 12 % and Kings Landing did not move. So onshore heights in the bay are less converged in the
+  grids than the offshore measure showed. Attempt 2 with R1's grids was not run. Scaling attempt 2's heights by R1's
+  per-point changes (arithmetic, not a run) gives K 1.27 and κ 2.07 on the fixed points, and 1.04 and 2.30 on the MSL
+  version: still a fail, on κ.
+- R2 (Manning 0.035) lowers every bay point by 5–30 %, R4 (van Leer) by 3–6 %; neither moves Kings Landing.
+
+**Offshore, gauge and bay (reported).** The horizontal term closes most of the offshore shortfall, and the gauge then
+over-predicts:
+
+| | attempt 1 | attempt 2 |
+|---|---|---|
+| DART first crests, model/record (robust rule, median): near source (4) | 0.59 | 0.84 |
+| 51407 (path to Hawaii) | 0.44 | 0.77 |
+| elsewhere (15) | 0.62 | 0.91 |
+| Hilo gauge maximum (record 1.15 m) | 1.09 m | 1.64 m (1.43 times) |
+| Hilo gauge RMS, 7.61–13.7 h | 0.41 m | 0.53 m |
+| Q on D2's windows, 8–15 / 15–25 / 25–40 / 40–70 min | 1.91 / 2.02 / 2.17 / 1.99 | 1.74 / 1.59 / 1.87 / 1.92 |
+| C3 medians, Hilo Bay / Keaukaha | 0.30 / 0.24 m | 0.44 / 0.39 m |
+
+With an offshore wave close to the records, the model over-predicts the gauge by 43 % but under-predicts the bay's
+surveyed heights by up to 1.6 times (Wailoa is over-predicted) and Kings Landing by 6.5 times.
+
+**The held-out check, Kamchatka 2025** (attempt 2's grids and numerics, vertical only as its authors computed it;
+rules fixed in commit 30aee120):
+- DARTs: one usable DART in "path to Hawaii" (46413, 1.26), so the measure is path and near source together (five
+  DARTs): **median 1.09**, inside 0.8–1.25.
+- Hilo's gauge, 6.14–9.14 h: first crest 1.49 m against 1.36 m recorded (1.10), **maximum 1.49 against 1.38 m (1.08),
+  RMS 0.64 against 0.53 m (1.21).** The model's first-crest pick is 37 minutes after the record's (7.72 against
+  7.10 h).
+- **Reading, as pre-stated: the configured model's response at Hilo is supported on an independent event.**
+
+**What the try shows.**
+- The bay's response at the gauge is supported on Kamchatka 2025. Kuril 2006's record shows 2011's recorded gain was
+  atypically low. So D2's over-response is not shown to be a model error.
+- The failure is on land and on the open coast. The bay's points are within about 1.6 times either way in attempt 2,
+  but scattered. The open east coast (Kings Landing, and Kapoho and Opihikau reported) is 6–14 times low in every run. No
+  tested change moves it: grid extent, resolution and switch-on time, time step, limiter, friction, and the
+  horizontal term (×1.6). Untested causes include short-period and dispersive waves, runup on steep lava coasts, and
+  the survey method (Kings Landing's height was sighted with binoculars against a rod, USGS OFR 2012-1229).
+**Item 5: Hilo 1960, on paper only (not run).** It is not usable as a second event as things stand:
+- **Survey points.** NCEI holds 24 records of 1960 inside the box. 18 share one rounded position (19.733° N,
+  155.067° W) with heights from 2.1 to 10.7 m, so they cannot be compared point by point with a model. The tide-gauge
+  entry (1.46 m) is far below the surveyed heights, which suggests the gauge did not record the peak. Usable point
+  heights would mean digitising a published map (for example Eaton, Richter & Ault 1961, BSSA 51), with its licence
+  checked first.
+- **Source.** No machine-readable, tsunami-constrained 1960 slip model is pinned. Ho et al. (2019, JGR 124) and
+  Fujii & Satake (2013, PAGEOPH) are candidates; neither has been checked for a downloadable subfault table and
+  terms.
+- **Topography.** The 2011 DEM shows today's town. After 1960, Hilo's flooded waterfront was cleared and is largely
+  parkland today (section 1), so a 1960 hindcast on this DEM tests the bay but not the 1960 land.
+- **Direction.** Item 1 shows that 51407-to-Hilo gains for southeast sources (56–57) are about 9 times 2011's. A
+  Chile event would test a response the 2011 runs do not.
+- **The gate.** G4 asks for at least one passing event per town, so a 1960 pass alone would carry Hilo. Choosing
+  1960 after a 2011 failure is a decision for the maintainer, who left Chile sources out on 2026-12-28 for the first
+  two reasons above.
+- **What it would take:** digitised heights with a licence, a pinned source, a statement on the changed topography,
+  and one run (about $5–8 at attempt 1's cost; more with R1's grids).
+
+**Published studies, reported only.**
+- NTHMP 2015's Hilo benchmark prescribes Manning 0.025 for Hilo Harbor. Its models differ by about 20 % in the first
+  hour and about 40 % over the next three, and it reports the gauge "did not function properly" after about 10.3 h.
+- Arcos & LeVeque's (2015) GeoClaw runs at Hilo used Manning 0.035, the van Leer limiter, Fujii's source, and a 1/3″
+  harbour grid from 7.3 h. R2 and R4 test the first two.
+- Munger & Cheung (2008, GRL, 2006 Kuril) and Cheung, Bai & Yamazaki (2013, JGR Oceans 118, 5703–5719, 2011) describe
+  resonance of the Hawaiian shelves, bays and harbours. Their Hilo periods were not read: the repository holding them
+  blocks automated access.
+
+**Runs and money.**
+- Tier 2 hindcast runs in this try: six (R1, R2, R3, R4, attempt 2, Kamchatka 2025). One more Kamchatka launch
+  stopped at setup, because the source file was missing on the box; it simulated nothing. With attempt 1 that makes
+  seven Tier 2 hindcast runs. Tier 1 laptop runs: four.
+- season-12 ran 01:34:30–05:19:08Z, 3.744 h at $2.86: **$10.71 of new spend** (limit $40). The towns ledger stands
+  at $16.52 of $300.
 
 ## Decisions for the maintainer
 
