@@ -3,8 +3,9 @@
 PLAN M4: the truth comes from a nonlinear, GeoClaw-class solver on nested grids down to the scored gauges, and the
 reference is an approximate oracle (the Tier-1 linear posterior with a model-error term calibrated on paired linear
 and nonlinear runs). Decision 9 moved the nested gauge grids here from M1. Flow depth on land
-(`docs/v3/flowdepth.md`), which was to reuse these runs with town grids added, moved to V3.1 (2026-12-24), and
-the behaviour track it fed is dropped from V3; in V3 the runs serve only this gate.
+(`docs/v3/flowdepth.md`), which was to reuse these runs with town grids added, moved out of V3 (2026-12-24), and
+the behaviour track it fed is dropped from V3; in V3 the runs serve only this gate. On 2026-12-29 the maintainer
+closed towns for V3 with nothing promised for a later version (`docs/v3/towns.md`).
 
 | Item | State (2026-12-26) |
 |---|---|

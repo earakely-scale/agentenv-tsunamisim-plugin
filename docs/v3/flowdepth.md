@@ -1,5 +1,9 @@
 # V3 flow depth on land (M4)
 
+> **Closed for V3 (2026-12-29).** The maintainer decided to skip towns for V3, so V3 has no flow depth on land, no
+> lethality per cell and no town traffic. The outcome of the work that followed this page is in
+> [`towns.md`](towns.md). The page below is kept as written.
+
 V3's behaviour track needs what the water does on land, not only at the tide gauge: depth and speed per cell in a
 few towns, for the episodes whose waves reach them, turned into lethality per cell for the people the behaviour
 model leaves there. This page is the design. Nothing here is built; it waits for the Tier-2 runs it extends

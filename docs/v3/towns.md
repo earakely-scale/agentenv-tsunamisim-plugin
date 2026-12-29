@@ -1,6 +1,14 @@
 # V3 towns: flooding on land, deaths and town traffic (M4 and M5 in V3)
 
-Status: design only, 2026-12-28. Nothing here is built or run. There is no paid compute until the maintainer approves
+> **Closed for V3 (2026-12-29).** The maintainer decided to skip towns for V3. V3 has no town flooding, no deaths
+> per cell and no town traffic, and nothing on this page is promised for a later version. Both G4 hindcast attempts
+> at Hilo failed and stay on record as they are: attempt 1 (K 2.09, κ 2.02) and attempt 2 with the authors'
+> horizontal term (K 1.45, κ 1.95 on the fixed points; K 1.19, κ 2.16 on the MSL version). The held-out Kamchatka
+> 2025 check, run with attempt 2's grids, supported the model's response at Hilo's tide gauge (DARTs 1.09, gauge
+> maximum 1.08, RMS 1.21). No town bank, G3 run or Ofunato work was done. The code and data stay on this branch,
+> unused by V3. The page below is kept as written; its status line and plans describe the work before it closed.
+
+Status (before closing): design only, 2026-12-28. Nothing here is built or run. There is no paid compute until the maintainer approves
 a budget, and Tier 2's $500 is not used for any of it. This page starts from `flowdepth.md` (towns, grids, the three
 open choices FD-1 to FD-3), `behaviour.md`, `PLAN.md` (M4, M5, decision 6) and V1/V2's cost code
 (`src/tsunamisim_core/scoring.py`, `src/tsunamisim_v2/oracle.py`, `docs/weights-d2.md`). The decisions are at the end,
