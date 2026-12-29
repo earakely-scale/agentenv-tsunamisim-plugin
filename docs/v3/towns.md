@@ -46,8 +46,10 @@ as A/B/C.
   scoring (section 6).
 - **Hilo's 2011 hindcast (G4) fails:** K 2.09 and κ 2.02 (section 7).
   - The diagnosis puts the shortfall offshore, from the vertical-only source; Tier 1 is as low on the same source.
-  - Hilo's tide gauge matches its record.
-  - No G3 run or town bank has been launched; they wait for the maintainer.
+  - Hilo's tide gauge matches its record, because the model's bay over-resonates (option D); the nest's bathymetry
+    matches the DEM.
+  - No G3 run or town bank has been launched. A second attempt with the authors' horizontal term is drafted,
+    not run; the maintainer decides.
 - **Cost** at the bank's measured spot rates ($1.18 per box-hour, all-in):
   - cheapest useful version (two towns, scored through recalibrated constants, no SUMO): **$80–300**;
   - full version (surrogate, SUMO, hindcasts): **$120–480**, plus relabelling the two zones at the labelling stream's
@@ -934,6 +936,180 @@ MHW − MSL = 0.351 m, with CO-OPS's 0.250 m reported), and Kings Landing's cell
   - **Neighbours at 0.5 m or less:** Kings Landing is an outlier (a local effect or the measurement), and the model's
     0.2 m agrees with the rest of the coast.
   - **Mixed, or fewer than 2 neighbours:** inconclusive.
+
+### G4 diagnosis, option D: results (2026-12-29)
+
+Laptop only, $0. The criteria are above and were committed first (dc62734b). Derived numbers are in
+`data/v3/towns/hilo/g4_option_d.json`.
+
+**In short.**
+- **D1:** the nest's bathymetry matches the DEM at every feature checked, so it is not the cause.
+- **D2:** the model's gain from 51407 to the gauge is too strong in two of four period bands: the gauge's main band
+  (8–15 min), and the band holding its 30-min peak (25–40 min). By the criteria this points to the bay's resonance.
+  With D1's result, the error lies in the hydrodynamics, not the bathymetry.
+- **D3:** at Kings Landing the first wave runs along the coast from the east, at a glancing angle. The survey point
+  stands: there is a clear debris line and no remark. No other surveyed point lies on that stretch of coast. By the
+  pre-stated rule a timing artefact cannot be excluded.
+
+**D1. The nest's bathymetry against the DEM.**
+- **Breakwater.** It is 2.9 km long, in 30 sections of 100 m.
+  - The DEM's crest has a median of 1.97 m above MSL; the 1″ cells' crest has 1.66 m. The difference is −0.32 m
+    (−0.73 to −0.18 m).
+  - No 1″ section is below MSL; the lowest is 1.37 m.
+  - By the limits, the breakwater does not leak.
+- **Harbour channel and basin.** These are the trough deeper than 9 m behind the breakwater (1.54 km²).
+  - Mean depth: DEM 11.84 m, model 11.84 m.
+  - Mean depth along the axis: 13.28 against 13.23 m.
+  - Deepest point: 15.87 against 15.91 m.
+- **Shallow areas (−2 to 0 m, larger than 0.01 km², 10 areas).** The largest (0.53 km²) is the nearshore strip from
+  Keaukaha down the east coast, which includes the reef flat off Kings Landing.
+  - Mean depth: DEM 0.86 m, model 0.94 m (+0.09 m).
+  - The largest difference in any area is 0.27 m, in a 0.013 km² patch by the harbour. All are within the 0.3 m
+    limit.
+- **Gauge cell.** The model's bed is −11.40 m; the DEM within 46 m averages −11.06 m (range −13.2 to −6.3 m).
+- **Reading:** every feature is within the limits, so the nest's bathymetry is not the cause. Any local error lies in
+  the hydrodynamics (resonance, friction, the coarse-to-fine coupling) or in the DEM itself.
+
+**D2. The bay's gain by period, from 51407 to the gauge.** Each window runs from the site's own arrival to 13.7 h.
+The record's 51407 band amplitudes are 126–696 times its pre-origin noise, so no band is left out.
+
+| Band | Gauge record's share of energy | G record | G model | Q = G model / G record | Model / record at 51407 | Model / record at the gauge |
+|---|---|---|---|---|---|---|
+| 8–15 min | **47 %** (main band) | 17.7 | 45.7 | **2.59** | 0.23 | 0.60 |
+| 15–25 min | 15 % | 14.0 | 16.2 | 1.16 | 0.50 | 0.58 |
+| 25–40 min | 22 % | 22.7 | 64.2 | **2.83** | 0.71 | 2.02 |
+| 40–70 min | 15 % | 2.03 | 1.39 | 0.68 | 0.55 | 0.37 |
+
+- **Reading by the criteria.** Q > 1.25 in the main band, with Q ≤ 1.25 in two other bands. This points to the bay's
+  resonance rather than broad transmission. With D1, the bathymetry is excluded as the cause.
+- **The 25–40 min band** holds the gauge's 30-min peak in both model and record. There the model's gauge has 2.0
+  times the record's amplitude, while its 51407 has 0.71 times. Over 8–70 min, the gain is 10.2 in the model
+  against 5.1 in the record.
+- **Caveat on 8–15 min.** The model's 51407 has very little energy below 15 min (0.23 of the record), so the model's
+  short-period energy at the gauge is probably made in the bay from longer waves, not passed on. The gain there
+  is not a linear transfer, so that band is weaker evidence than 25–40 min.
+
+**D3. The open coast at Kings Landing.**
+- **Coast.** The shore there trends 97° (east–west) and faces north.
+- **Direction of the first wave** (the arrival-time plane fit in water deeper than 20 m):
+  - 300–1,500 m out: coming from 89°, so running west along the coast, at an apparent 42 m/s (3,446 cells; fit RMS
+    2.7 s);
+  - 300–3,000 m out: coming from 74°.
+  - By the criteria this is a glancing arrival. Lower heights on the open coast than in the bay are then plausible,
+    and the survey's 1.9 m (MSL) needs a mechanism the model lacks: edge waves, bores on the reef flat, or wind
+    waves on top.
+  - This measures the first arrival (1 cm), not necessarily the direction of the largest waves.
+- **Arrival order.** The wave reaches the breakwater tip at 7.74 h, the gauge cell at 7.75 h and Kings Landing at
+  7.79 h. The box first sees it at its northwest corner (7.73 h).
+- **Refinement timing.**
+  - Levels 5 and 6 were forced on at 7.11 h, 41 min before the first arrival at Kings Landing.
+  - Kings Landing's maximum (0.21 m) came at 8.02 h, 14 min after arrival and 55 min after the levels came on.
+    Offshore within 1.5 km, the median time of the maximum is the same (8.02 h).
+  - Because the maximum falls within the first hour after the levels came on, the pre-stated rule says a timing
+    artefact cannot be excluded.
+  - Reported, not part of the rule: the levels were on before any wave reached the box. The model's later waves,
+    which give the gauge its maximum at 8.68 h, are smaller still at Kings Landing.
+- **The survey's own notes** (USGS OFR 2012-1229, table 1; NCEI records 29362–29363 and 29462–29463):
+  - field notes Z-5, site KIN, surveyed 23 March 2011 at 20:30 UTC;
+  - raw runup 2.32 m, tide correction −0.06 m, 2.26 m above MLLW;
+  - inundation distance 41.5 m;
+  - no flow direction and no remark; NCEI marks it not doubtful.
+  - The method is the high-water debris line, sighted with binoculars against a 4 m rod held at the water's edge.
+    The report's figure B3 is captioned "King's Landing, near Richardson Ocean Center, Hilo; runup, 2.3 m".
+  - By the criteria, the point stands.
+- **Other surveyed points on that coast.** NCEI has no other record of the event between the breakwater's root and 5
+  km beyond the box. The pre-stated rule (fewer than 2 neighbours) makes this inconclusive.
+  - Reported only, farther along the open east coast: Kapoho Beach Lots, about 30 km southeast, 2.27 m (USGS,
+    MLLW); Opihikau, about 40 km, 2.13 m (NCEI 29278).
+
+**What D adds to the diagnosis.**
+- **The offshore shortfall stands** (source physics, both tiers).
+- **The model's bay over-resonates,** most clearly around its 30-min peak, and that is why the gauge matches.
+  - This is not from bathymetry.
+  - Candidates not tested here: too little dissipation (Manning 0.025 in the bay), the spectrum arriving at the bay,
+    and the coarse-to-fine coupling.
+- **Kings Landing.** The first wave arrives at a glancing angle, and the model has no process that would lift a
+  0.2 m offshore wave to a 1.9 m debris line there. The record itself is clean.
+
+### G4 attempt 2: draft protocol (2026-12-29; NOT run, not coded)
+
+This is drafted for the maintainer's decision after option D. Nothing here has been run, and no rerun has been coded.
+**Attempt 1 stays on record as failed** (K 2.09, κ 2.02), and any attempt 2 is reported beside it, never instead
+of it.
+
+**Source and forward model: Satake et al. (2013), as its authors computed it.**
+- Same file and patches as attempt 1: `tohoku2011-satake2013`, 55 patches, the final model's total slip.
+- **Added: the horizontal-motion term** (Tanioka & Satake 1996), as V2's rule (ii) prescribes for this source
+  (`docs/v2/hindcast.md` lines 140–141; the manifest's `horizontal: true`).
+  - The term is V2's: η += u_e ∂h/∂x + u_n ∂h/∂y (`hindcast.box_uplift`).
+  - The displacements u_e and u_n come from Okada on Tier 2's 2′ dtopo lattice.
+  - The depth slopes come from the 4′ grid. That is the bathymetry Tier 2 actually uses over the source, since its
+    base topography is that grid. They are taken by V2's `np.gradient` and interpolated bilinearly to the 2′ nodes.
+- **Timing:** instantaneous, as in attempt 1 and V2's M1a. The file gives total slip only, so under rule (ii) no
+  timing is added. No Kajiura filter, as the authors used none.
+- **Check before the run:** the uplift field against Tier 1's with-term field on 4′ (peak 17.75 m, positive volume
+  155.2 km³). Peak and positive volume must each be within 7 %. If not, stop and report. For scale, the vertical-only
+  fields agreed to 2.5 % and 4.9 %.
+
+**Everything else exactly as attempt 1.**
+- The case: same GeoClaw build and configuration, levels, town levels forced on from 7.11 h, 13.7 h, MSL, no
+  tide.
+- The gate:
+  - the same 7 observations, deduplicated as fixed (`data/v3/towns/hilo/g4_obs_2011_tohoku.json`);
+  - the same model-height rule (wet cells within 50 m, else 150 m);
+  - the same pass band, K in 0.8–1.25 and κ ≤ 1.6.
+- Reported alongside, not gated: the DART and gauge measures of the diagnosis, and D2's gain by band.
+
+**Height datum of every point.**
+
+| Point | Source | Datum as published | Height as fixed (gate) | Height on MSL |
+|---|---|---|---|---|
+| Pauahi St | UH (Miller & Roeber 2012) | MSL, tide-corrected at survey; ±0.5 ft | 2.13 m | 2.13 m |
+| Suisan | UH | MSL | 1.52 | 1.52 |
+| Coconut Is. (UH) | UH | MSL | 1.22 | 1.22 |
+| Wailoa | USGS OFR 2012-1229 | MLLW, tide-corrected at survey | 0.74 | 0.39 |
+| Coconut Is. (USGS, 4 records) | USGS | MLLW | 1.24 | 0.89 |
+| Bay Front | USGS | MLLW | 1.67 | 1.32 |
+| Kings Landing | USGS | MLLW | 2.26 | 1.91 |
+
+The model is on MSL with no tide. The tide during the largest waves was about MSL (−0.00 m), so the model level is
+right as it stands.
+
+**The USGS datum correction: a separate, disclosed choice.**
+- **What it is.** Subtract 0.349 m from each USGS height: Hilo 1617760's MSL − MLLW, from CO-OPS datums for epoch
+  1983–2001 (MSL 1.545 m, MLLW 1.196 m above station datum). The UH heights are already on MSL and do not change.
+- **Disclosure.** It was found **after attempt 1's result**, during the diagnosis. It is therefore reported as a
+  post hoc choice, never folded into the fixed points silently.
+- **Direction.** Every corrected observation is lower and no model height changes, so **K always decreases**: on
+  attempt 1 it moves K down, towards the band. κ can move either way. The size on attempt 1 is not given, because
+  the gate is not re-scored.
+- **How it would be used.** Before attempt 2 runs, the maintainer chooses one of two options:
+  - **(i) fixed points only:** the gate counts the heights as fixed, and the MSL version is reported beside them;
+  - **(ii) MSL points:** the gate counts the MSL heights, with the disclosure above, and the fixed version is
+    reported beside them.
+
+  Both versions are reported in either case. The choice cannot be made after attempt 2's result.
+
+**What a pass would support.**
+- With an incident wave from a source computed as its authors computed it, Tier 2's propagation to Hilo and the town
+  nest's flooding (1″ topography, friction, wetting and drying) reproduce the surveyed heights within G4's band. The
+  flooding layer is then fit to turn a realistic Japan-source wave into heights on land at Hilo.
+
+**What a pass would not support.**
+- **The town bank's own sources.** They stay vertical-only, like every catalogue source in both tiers (V2 decision
+  16). A hindcast with the horizontal term checks the propagation and the flooding, not those sources. Their
+  amplitudes are untested by it. If megathrust tsunamis do carry the horizontal contribution, the bank's town
+  flooding would be low for such sources.
+- **Compensating errors.** D2 found the model's bay over-resonating, most clearly near 30 min. A pass could be helped
+  by that over-response while the offshore wave is right, so the gauge and D2's gain are reported beside the gate.
+- **Other sources and coasts.** A pass covers neither Chile's long-period waves (no Chile event is checked for Hilo),
+  nor the open east coast (Kings Landing would most likely stay far off), nor Ofunato.
+
+**Cost and order if chosen.**
+- Coding: about half a day for the term on the published-source dtopo path and its test against Tier 1's field.
+- Run: one hindcast, about 20 core-h. That is about $0.75 of spot compute ($1–3 with start-up), or about $6 on
+  season-12 on demand, inside the towns cap.
+- The Tier 2 bank does not change.
 
 ## Decisions for the maintainer
 
