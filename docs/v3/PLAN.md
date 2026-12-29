@@ -546,6 +546,13 @@ with several rows alive for longer is still to be compared. The other four zones
   it still fails, towns go to the next version unless the maintainer decides otherwise.
 - **Rupture rebuild budget (maintainer).** At most $45 for the rebuild and the repeated checks. The pilot has to pass
   before the final seasons are rebuilt.
+- **Main score (maintainer).** One score per simulated task, computed when it ends:
+  clip(1 - R_agent / max(R_idle, 1), 0, 1), with R the expected-cost regret in deaths-equivalent. The oracle scores 1. The
+  raw regret stays beside it as a secondary number.
+- **Task selection (maintainer).** Tasks where doing nothing scores more than 0.3 (R_idle < 0.7) leave the main set.
+  Dropped tasks, drawn at random, come back as a quiet set for the false-alarm check: 5 % of the final count (the lead's
+  pick from the maintainer's 1-8 %). They are in the training mix but not in the headline average. The calibration gates
+  run on all labelled tasks before any selection. Uneven counts by region are accepted.
 
 The streams' results (2026-12-24) are in `behaviour.md` and `ho2.md`, `seismic_tools.md`, `seismic_likelihood.md`,
 `pstore.md`, `docs/v2/tier2.md` and `flowdepth.md`.
