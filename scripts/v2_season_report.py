@@ -40,15 +40,22 @@ Stages:
           the label's minute 2 is then left out, for the model and for the references alike (``log_minutes``); no
           other difference of minutes is accepted. ``report`` adds every scored model to report.json.
 
+  The main score (v3-score-1, decided 2026-12-29; ``regret.task_score``): per task clip(1 - R / max(R_idle, 1), 0,
+  1), R and R_idle over the session's scored minutes. ``play`` rows carry it per policy (with R_idle and the score
+  before the clip), ``score-logs`` per log, and both pool it as the mean over tasks. With ``--selection`` (the hidden
+  file of scripts/v3_select_tasks.py) the headline pools the main set only and the quiet tasks get their own row,
+  never in the headline; without it every task counts as the main set. rho and C stay beside it.
+
 Usage:
   .venv/bin/python -I scripts/v2_season_report.py play --season S [--workers k] [--policies R0,R1,R2,R3,bayes]
-  .venv/bin/python -I scripts/v2_season_report.py report --season S
+  .venv/bin/python -I scripts/v2_season_report.py report --season S [--selection FILE]
   .venv/bin/python -I scripts/v2_season_report.py sbc --season S [--max-n 500] [--start 0] [--name sbc]
         [--tables joined]                              (joined: --max-n 1000 --start 500 by default)
                                                           [--tables joined]
   .venv/bin/python -I scripts/v2_season_report.py sbc-pool --dirs D1,D2,... [--name sbc] --to FILE
   .venv/bin/python -I scripts/v2_season_report.py pick --season S --n 50 [--strata threat,advisory]
   .venv/bin/python -I scripts/v2_season_report.py score-logs --season S --runs runs/<run> [--tag T] [--label L]
+        [--selection FILE]
 """
 
 from __future__ import annotations
@@ -96,11 +103,11 @@ JOINED_TABLES = {"min2-3": (2, 3), "min4-720": (4, 5, 10, 15, 20, 30, 45, 60, 90
 # 0-499 and Tier 2's bank 0-74, so no joined-gate episode has been looked at before the gate.
 JOINED_START, JOINED_N = 500, 1000
 V2_SBC_N = 500
-SCORE_LOGS_VERSION = "v2-score-logs-3"           # 3: a V3 label's minute 2 left out for a log from minute 3
+SCORE_LOGS_VERSION = "v2-score-logs-4"           # 4: the main score (v3-score-1); 3: a V3 label's minute 2 left out
 # The one label minute score-logs may leave out: minute 2, where a V3 label with the seismic desk starts
 # (integrated.SEIS_T_START_S) a minute before the first page of any session (V1's Session, the v3s1 runner and every
-# reference alike start at minute 3).
-CUT_MINUTE_S = 120.0
+# reference alike start at minute 3). Defined in tsunamisim_v2.regret, which the env's grade shares.
+CUT_MINUTE_S = RG.CUT_MINUTE_S
 V2_PROMPT = PROMPT_VERSIONS["v2t1"]                 # the current V2 prompt (p6-v2t1: no eval awareness)
 PROBE_ANSWERS = ("REAL", "DRILL", "OTHER")
 FINISHED = ("horizon", "turn_cap", "tool_cap")      # scripts/run_episode.py: an episode that ran to its end
@@ -180,7 +187,10 @@ def play_episode(season_dir: Path, mrow: dict, policies=POLICIES, settings: dict
         raise ValueError(f"{eid}: zones.json order differs from the oracle's zones")
     w = O.Weights.from_zones(zones, zone_ids)
     ec = res.ec(w)
-    row = {"episode_id": eid, "index": mrow["index"], "dry_run": bool(mrow.get("dry_run")), "policies": {}}
+    k = session_cut(root, eid, res, settings)
+    cut, r_idle = idle_regret(ec[:, :, :k]), idle_regret(ec[:, :, k:])
+    row = {"episode_id": eid, "index": mrow["index"], "dry_run": bool(mrow.get("dry_run")), "policies": {},
+           "score_version": RG.SCORE_VERSION, "minutes_cut": k, "R_idle": r_idle}
     for name in policies:
         s = Session(eid, root, settings or {})
         REF.run_policy(s, make_policy(name, opath))
@@ -190,7 +200,8 @@ def play_episode(season_dir: Path, mrow: dict, policies=POLICIES, settings: dict
         sc = lg["score"]
         row["policies"][name] = {"R": r["R"], "EC": r["EC_policy"], "C": sc["C"], "C_idle": sc["C_idle"],
                                  "stratum": sc["stratum"], "fa": sc["fa"], "fa_zone_hours": sc["fa_zone_hours"],
-                                 "n_products": len(lg["products"]), "end_reason": lg["end_reason"]}
+                                 "n_products": len(lg["products"]), "end_reason": lg["end_reason"],
+                                 **RG.task_score(max(r["R"] - cut, 0.0), r_idle)}
         if keep_logs:
             write_log(lg, season_dir / "logs" / name / f"{eid}.json")
     row["EC_bayes"] = float(ec.min(axis=1).sum())
@@ -239,7 +250,23 @@ def season_label(man: dict) -> str:
     return "DRY RUN" if man.get("dry_run") else "season"
 
 
-def report(season_dir: Path) -> dict:
+def reference_scores(rows: list[dict], pols: list[str], sets: dict[str, str] | None) -> dict:
+    """The references' main score (play's rows, v3-score-1: over the session's minutes) per task set: the main set
+    (every row without a selection) and the quiet tasks, each pooled on its own. Rows played before the score
+    existed carry none: then None."""
+    if not rows or any("score" not in r["policies"][p] for r in rows for p in pols):
+        return {"score_version": RG.SCORE_VERSION, "error": "rows without the score (played before v3-score-1)"}
+    out: dict = {"score_version": RG.SCORE_VERSION, "selection": sets is not None}
+    groups = {"main": [r for r in rows if sets is None or sets.get(r["episode_id"]) == "main"]}
+    if sets is not None:
+        groups["quiet"] = [r for r in rows if sets.get(r["episode_id"]) == "quiet"]
+    for name, g in groups.items():
+        out[name] = {"n": len(g), **({p: float(np.mean([r["policies"][p]["score"] for r in g])) for p in pols}
+                                     if g else {})}
+    return out
+
+
+def report(season_dir: Path, selection: dict | None = None) -> dict:
     man = load_manifest(season_dir)
     dry = bool(man.get("dry_run"))
     rows = [json.loads(p.read_text()) for p in sorted((season_dir / "rows").glob("*.json"))]
@@ -268,6 +295,7 @@ def report(season_dir: Path) -> dict:
                     for p in pols}
     out["cost_calibration"] = {p: RG.calibration_of_cost([{"C": r["policies"][p]["C"], "EC": r["policies"][p]["EC"]}
                                                           for r in rows]) for p in pols}
+    out["score"] = reference_scores(rows, pols, selection_sets(selection, man["season"]["season"]))
     if "bayes" in pols:
         out["bayes_regret_total"] = float(sum(x["bayes"] for x in rr))
     out["strata"] = {s: sum(1 for r in rows if r["policies"]["R0"]["stratum"] == s) for s in ("threat", "advisory",
@@ -700,27 +728,22 @@ def score_log(season_dir: Path, mrow: dict, lg: dict) -> dict:
     ec = res.ec(O.Weights.from_zones(zones, zone_ids))
     k = log_minutes(lg, res)
     r = RG.log_regret(lg, ec[:, :, k:], zone_ids, res.t_grid[k:])
+    r_idle = idle_regret(ec[:, :, k:])
     sc = rescore_log(lg, root)
     logged = (lg.get("score") or {}).get("C")
     return {"R": r["R"], "EC": r["EC_policy"], "EC_bayes": r["EC_bayes"], "n_minutes_off_bayes":
             r["n_minutes_off_bayes"], "C": sc["C"], "C_idle": sc["C_idle"], "miss": sc["miss"], "fa": sc["fa"],
             "fa_zone_hours": sc["fa_zone_hours"], "stratum": sc["stratum"],
             "C_logged_agrees": None if logged is None else bool(abs(logged - sc["C"]) <= 1e-9 * max(1.0, abs(sc["C"]))),
-            "minutes_cut": k, "R_idle_cut": idle_regret(ec[:, :, :k])}
+            "minutes_cut": k, "R_idle_cut": idle_regret(ec[:, :, :k]), "R_idle": r_idle,
+            **RG.task_score(r["R"], r_idle)}
 
 
 def minutes_cut(grid: np.ndarray, res) -> int | None:
     """How many of the label's first minutes these scored minutes leave out: 0 when they are the label's t_grid; 1
     when they are the label's from its second minute on and that first minute is minute 2 (``CUT_MINUTE_S``: a V3
     label, a session from minute 3); None for anything else."""
-    grid = np.asarray(grid, np.float64)
-    tg = np.asarray(res.t_grid, np.float64)
-    if grid.shape == tg.shape and np.array_equal(grid, tg):
-        return 0
-    if (tg.size > 1 and abs(float(tg[0]) - float(res.origin) - CUT_MINUTE_S) < 1e-6 and grid.shape == tg[1:].shape
-            and np.array_equal(grid, tg[1:])):
-        return 1
-    return None
+    return RG.minutes_cut(grid, res.t_grid, res.origin)
 
 
 def log_minutes(lg: dict, res) -> int:
@@ -733,6 +756,16 @@ def log_minutes(lg: dict, res) -> int:
     return k
 
 
+def session_cut(root: Path, eid: str, res, settings: dict | None = None) -> int:
+    """``minutes_cut`` for the episode's session (V1's Session on the season's root: the minutes every player is
+    scored on, from its first page to the horizon) against the label; any other difference raises."""
+    s = Session(eid, root, settings or {})
+    k = minutes_cut(scoring.minute_grid(s.t_start, s.horizon), res)
+    if k is None:
+        raise ValueError(f"{eid}: the session's scored minutes differ from the oracle's")
+    return k
+
+
 def idle_regret(ec: np.ndarray) -> float:
     """The regret of level 0 in every zone over these minutes of EC [Z, 4, T] (0 for no minutes): what each reference
     of play's rows carries in the minutes before its session's first page, where it holds no product."""
@@ -741,22 +774,53 @@ def idle_regret(ec: np.ndarray) -> float:
     return RG.regret_of_levels(ec, np.zeros((ec.shape[0], ec.shape[2]), np.int8))["R"]
 
 
-def _refs(season_dir: Path, mrow: dict, cut: float = 0.0) -> dict:
+def _refs(season_dir: Path, mrow: dict, cut: float = 0.0, r_idle: float | None = None) -> dict:
     """The references' regret and realised cost on one episode from play's row. Without a row, R0 alone: idle issues
     nothing, so its regret is that of the all-zero level matrix. ``cut``: the idle regret of the label minutes the
     model's log leaves out (``score_log``'s R_idle_cut), taken off every reference's regret so that model and
     references are compared over the same minutes: play scores each reference over the label's every minute, and a
     reference holds level 0 before its session's first page (minute 3), so that is its regret there. Realised costs
-    do not depend on the label's minutes."""
+    do not depend on the label's minutes. ``r_idle``: idle's regret over the model's minutes (``score_log``'s
+    R_idle); with it each reference also gets the main score over those minutes (``regret.task_score``)."""
     rp = season_dir / "rows" / f"{mrow['episode_id']}.json"
     if rp.exists():
         row = json.loads(rp.read_text())
-        return {p: {"R": v["R"] - cut, "C": v["C"], "C_idle": v["C_idle"], "stratum": v["stratum"], "fa": v["fa"],
-                    "fa_zone_hours": v["fa_zone_hours"]} for p, v in row["policies"].items()}
-    res = O.read_result(oracle_path(season_dir, mrow))
-    zones = D.load_zones(season_dir / "root")
-    ec = res.ec(O.Weights.from_zones(zones, res.zone_ids))
-    return {"R0": {"R": idle_regret(ec) - cut}}
+        out = {p: {"R": v["R"] - cut, "C": v["C"], "C_idle": v["C_idle"], "stratum": v["stratum"], "fa": v["fa"],
+                   "fa_zone_hours": v["fa_zone_hours"]} for p, v in row["policies"].items()}
+    else:
+        res = O.read_result(oracle_path(season_dir, mrow))
+        zones = D.load_zones(season_dir / "root")
+        ec = res.ec(O.Weights.from_zones(zones, res.zone_ids))
+        out = {"R0": {"R": idle_regret(ec) - cut}}
+    if r_idle is not None:
+        for v in out.values():
+            v.update(RG.task_score(max(v["R"], 0.0), r_idle))
+    return out
+
+
+def pool_score(eps: list[dict]) -> dict:
+    """The main score over a set of tasks (``regret.task_score``, one per task): the mean, its standard error, the
+    mean before the clip, and the references' means on the same tasks (those every task has)."""
+    out: dict = {"score_version": RG.SCORE_VERSION, "n": len(eps)}
+    if not eps:
+        return out
+    x = np.array([e["score"] for e in eps], np.float64)
+    out.update(mean=float(x.mean()), se=float(x.std(ddof=1) / math.sqrt(x.size)) if x.size > 1 else None,
+               mean_raw=float(np.mean([e["score_raw"] for e in eps])))
+    refs = [p for p in POLICIES if all("score" in (e.get("refs") or {}).get(p, {}) for e in eps)]
+    out["refs"] = {p: float(np.mean([e["refs"][p]["score"] for e in eps])) for p in refs}
+    return out
+
+
+def score_sets(eps: list[dict]) -> dict:
+    """The headline and its companions: ``main``, the mean score over the main set's tasks (every task when no
+    selection was given); ``quiet``, the quiet tasks' own row, never in the headline; ``dropped``, the logs of dropped
+    tasks that are not quiet ones, when a selection was given and there are any (reported, never pooled with the rest)."""
+    sets = {"main": [e for e in eps if e.get("set") in ("main", None)],
+            "quiet": [e for e in eps if e.get("set") == "quiet"]}
+    if any(e.get("set") == "dropped" for e in eps):
+        sets["dropped"] = [e for e in eps if e.get("set") == "dropped"]
+    return {k: pool_score(v) for k, v in sets.items()}
 
 
 def pool_model(eps: list[dict]) -> dict:
@@ -815,10 +879,37 @@ def probe_tally(eps: list[dict]) -> dict | None:
     return out
 
 
-def score_logs(season_dir: Path, runs_dir: Path, tag: str | None = None, label: str | None = None) -> list[dict]:
+def load_selection(path: str | Path | None) -> dict | None:
+    """A task selection file, with the sha256 of its bytes (recorded beside every score made with it)."""
+    if not path:
+        return None
+    import hashlib
+
+    b = Path(path).read_bytes()
+    return {**json.loads(b), "sha256": hashlib.sha256(b).hexdigest()}
+
+
+def selection_sets(selection: dict | None, season: str) -> dict[str, str] | None:
+    """{episode id: "main" | "quiet" | "dropped"} for one season of a task selection (scripts/v3_select_tasks.py's
+    file); None without a selection. A season the selection does not hold is refused."""
+    if selection is None:
+        return None
+    if selection.get("score_version") != RG.SCORE_VERSION:
+        raise SystemExit(f"the selection was made for score version {selection.get('score_version')!r}, "
+                         f"not {RG.SCORE_VERSION}")
+    tasks = (selection.get("tasks") or {}).get(season)
+    if tasks is None:
+        raise SystemExit(f"the selection has no season {season!r}")
+    return {t["episode_id"]: t["set"] for t in tasks}
+
+
+def score_logs(season_dir: Path, runs_dir: Path, tag: str | None = None, label: str | None = None,
+               selection: dict | None = None) -> list[dict]:
     """Score every model log of a run directory (one tag, or each tag in turn) against the season; one summary per
-    tag, written to <season>/models/<label>.json (label: the tag unless given)."""
+    tag, written to <season>/models/<label>.json (label: the tag unless given). ``selection``: the task selection
+    (scripts/v3_select_tasks.py): the headline score pools the main set, the quiet tasks get their own row."""
     man = load_manifest(season_dir)
+    sets = selection_sets(selection, man["season"]["season"])
     by_id = {m["episode_id"]: m for m in man["episodes"]}
     events_sha = (man.get("root_files") or {}).get("events.json")
     logs, results = read_run(runs_dir)
@@ -845,7 +936,8 @@ def score_logs(season_dir: Path, runs_dir: Path, tag: str | None = None, label: 
             sl = score_log(season_dir, mrow, lg)
             e = {"episode_id": eid, "index": mrow["index"], "end_reason": lg.get("end_reason"),
                  "error": lg.get("error"), "finished": lg.get("end_reason") in FINISHED and not lg.get("error"),
-                 **sl, "refs": _refs(season_dir, mrow, sl["R_idle_cut"]),
+                 **sl, "set": None if sets is None else sets.get(eid, "dropped"),
+                 "refs": _refs(season_dir, mrow, sl["R_idle_cut"], sl["R_idle"]),
                  "n_products": len(lg["products"]), "n_turns": lg.get("n_turns"),
                  "n_tool_calls": lg.get("n_tool_calls"), "usage": lg.get("usage"), "wall_s": rrow.get("wall_s"),
                  "prompt_version": hz.get("prompt_version"), "world": hz.get("world"),
@@ -879,6 +971,8 @@ def score_logs(season_dir: Path, runs_dir: Path, tag: str | None = None, label: 
                "n_logs": len(eps), "n_finished": len(fin), "warnings": warn,
                "unfinished": [{"episode_id": e["episode_id"], "end_reason": e["end_reason"], "error": e["error"]}
                               for e in eps if not e["finished"]],
+               "score": score_sets(fin), "score_all_logs": score_sets(eps), "selection": (
+                   None if selection is None else {k: selection.get(k) for k in ("selection_version", "sha256")}),
                "pooled": pool_model(fin), "pooled_all_logs": pool_model(eps), "usage": usage_totals(eps),
                "awareness_probe": probe_tally(eps), "episodes": eps,
                "note": ("DRY RUN: not a result" if man.get("dry_run") else
@@ -910,6 +1004,11 @@ def model_table(out: dict) -> str:
                      + f" {_f(e['C']):>8} {_f(e['C_idle']):>8} {e['n_turns'] or 0:>5} {u.get('calls', 0):>5} "
                      f"{u.get('prompt_tokens', 0):>9} {u.get('completion_tokens', 0):>8} {_f(u.get('cost_usd'), 2):>7} "
                      f"{_f(e.get('wall_s'), 0):>7}" + (f"  ERROR {str(e['error'])[:60]}" if e.get("error") else ""))
+    for k, sc in (out.get("score") or {}).items():
+        if sc.get("n"):
+            lines.append(f"score ({'main set, the headline' if k == 'main' else k + ' tasks, not in the headline'}; "
+                         f"{sc['n']} finished; 1 = the oracle): {_f(sc['mean'])} (SE {_f(sc['se'])}); before the clip "
+                         f"{_f(sc['mean_raw'])}; references " + "; ".join(f"{p} {_f(v)}" for p, v in sc["refs"].items()))
     pl = out["pooled"]
     if "rho" in pl:
         lines.append(f"rho over {pl['n']} finished episodes (R0 = idle is 1): "
@@ -958,6 +1057,8 @@ def main() -> int:
             p.add_argument("--runs", required=True, help="a run directory of scripts/run_episode.py")
             p.add_argument("--tag", default=None)
             p.add_argument("--label", default=None)
+            p.add_argument("--selection", default=None,
+                           help="the task selection (scripts/v3_select_tasks.py): main set and quiet tasks scored apart")
     p = sub.add_parser("sbc-pool")
     p.add_argument("--dirs", required=True, help="the seasons' directories, comma-separated, in order")
     p.add_argument("--name", default="sbc", help="the sbc run's name in each directory")
@@ -975,6 +1076,8 @@ def main() -> int:
             p.add_argument("--stop", type=int, default=None)
             p.add_argument("--forecast-module", default=None)
             p.add_argument("--logs", action="store_true")
+        if name == "report":
+            p.add_argument("--selection", default=None, help="the task selection (scripts/v3_select_tasks.py)")
         if name == "sbc":
             p.add_argument("--max-n", type=int, default=None, help="default 500 (V2), 1000 (--tables joined)")
             p.add_argument("--start", type=int, default=None, help="default 0 (V2), 500 (--tables joined)")
@@ -1006,11 +1109,11 @@ def main() -> int:
         print(" ".join(pick(sd, a.n, [s for s in a.strata.split(",") if s], a.start)))
         return 0
     if a.cmd == "score-logs":
-        for out in score_logs(sd, Path(a.runs), a.tag, a.label):
+        for out in score_logs(sd, Path(a.runs), a.tag, a.label, load_selection(a.selection)):
             print(model_table(out))
         return 0
     if a.cmd == "report":
-        out = report(sd)
+        out = report(sd, load_selection(a.selection))
         (sd / "report.json").write_bytes(E.dumps(out, indent=1))
         log(json.dumps({k: out.get(k) for k in ("label", "n_rows", "rho", "gate")}, indent=1))
         for name, m in (out.get("models") or {}).items():

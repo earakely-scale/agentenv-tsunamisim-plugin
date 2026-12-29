@@ -27,6 +27,65 @@ from . import oracle as O
 
 REGRET_VERSION = "v2-regret-1"
 
+# ---------------------------------------------------------------- V3's main score (decided 2026-12-29)
+# One number per task, computed when the task ends, from the regret above over the task's scored minutes (V3's
+# minute-2 cut applies to the agent and to idle alike):
+#     score = clip(1 - R_agent / max(R_idle, IDLE_FLOOR), 0, 1)
+# 1 for the oracle's Bayes action (R = 0); 0 for idle wherever R_idle >= IDLE_FLOOR, and 1 - R_idle where idle costs
+# less than that in expected regret. An agent better than the oracle cannot exist in this measure (R >= 0), so 1 is
+# the ceiling. The raw value before the clip is kept beside it: the clip hides how much worse than idle an agent is.
+SCORE_VERSION = "v3-score-1"
+IDLE_FLOOR = 1.0             # deaths-equivalent: the denominator never falls below one death's expected cost
+IDLE_CUTOFF = 0.7            # a task stays in the main set unless doing nothing scores more than 0.3: R_idle < 0.7
+
+
+def task_score(r: float, r_idle: float) -> dict:
+    """The main score of one task: ``score`` in [0, 1] and ``score_raw`` = 1 - R / max(R_idle, IDLE_FLOOR) before
+    the clip (<= 1; negative when the agent's regret exceeds the denominator). ``r`` and ``r_idle`` are regrets over
+    the same scored minutes, in deaths-equivalent."""
+    r, r_idle = float(r), float(r_idle)
+    if not (math.isfinite(r) and math.isfinite(r_idle)) or r < -1e-9 or r_idle < -1e-9:
+        raise ValueError(f"regrets must be finite and non-negative (R {r}, R_idle {r_idle})")
+    raw = 1.0 - max(r, 0.0) / max(r_idle, IDLE_FLOOR)
+    return {"score": min(1.0, max(0.0, raw)), "score_raw": raw}
+
+
+# The one label minute a task's score may leave out: minute 2, where a V3 label with the seismic desk starts a minute
+# before the first page of any session (V1's Session, the v3s1 runner and every reference start at minute 3).
+CUT_MINUTE_S = 120.0
+
+
+def minutes_cut(grid: np.ndarray, t_grid: np.ndarray, origin: float) -> int | None:
+    """How many of a label's first minutes (``t_grid``, the label's origin ``origin``) a task's scored minutes
+    (``grid``) leave out: 0 when they are the label's; 1 when they are the label's from its second minute on and that
+    first minute is minute 2 (``CUT_MINUTE_S``); None for anything else."""
+    grid = np.asarray(grid, np.float64)
+    tg = np.asarray(t_grid, np.float64)
+    if grid.shape == tg.shape and np.array_equal(grid, tg):
+        return 0
+    if (tg.size > 1 and abs(float(tg[0]) - float(origin) - CUT_MINUTE_S) < 1e-6 and grid.shape == tg[1:].shape
+            and np.array_equal(grid, tg[1:])):
+        return 1
+    return None
+
+
+def scored_regret(ec: np.ndarray, t_grid: np.ndarray, origin: float, grid: np.ndarray, levels: np.ndarray) -> dict:
+    """A task's regret and idle's over its scored minutes ``grid`` (the label's EC [Z, 4, T] on ``t_grid``, cut by
+    ``minutes_cut``), and the main score: {R, R_idle, minutes_cut, score, score_raw}. ``levels`` [Z, len(grid)]."""
+    k = minutes_cut(grid, t_grid, origin)
+    if k is None:
+        raise ValueError("the task's scored minutes differ from its label's")
+    e = np.asarray(ec, np.float64)[:, :, k:]
+    r = regret_of_levels(e, levels)["R"]
+    r_idle = regret_of_levels(e, np.zeros((e.shape[0], e.shape[2]), np.int8))["R"] if e.shape[2] else 0.0
+    return {"R": r, "R_idle": r_idle, "minutes_cut": k, **task_score(r, r_idle)}
+
+
+def in_main_set(r_idle: float) -> bool:
+    """Whether a task stays in the main set: idle's score is at most 0.3, that is R_idle >= IDLE_CUTOFF (compared on
+    R_idle itself, so the cutoff is exact: R_idle = 0.7 stays, anything below goes)."""
+    return float(r_idle) >= IDLE_CUTOFF
+
 
 def levels_from_log(log: dict, zone_ids: list[str], t_grid: np.ndarray) -> np.ndarray:
     """int8 [Z, T]: the levels a V1 episode log held at each scored minute (``products.level_matrix``)."""

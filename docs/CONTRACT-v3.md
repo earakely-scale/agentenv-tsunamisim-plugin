@@ -56,7 +56,38 @@ An episode's seismograms are in `seismic/` in its event folder: `stations.json`,
 `tsunamisim-seismic/2` ([`hub.md`](hub.md), "Seismograms"). {{SEISMOGRAMS_SENTENCE}} The
 private draws (seeds, the true row, the station and event errors) are never published.
 
-## 6. Not in this version
+## 6. The main score (simulated seasons; adds to section 7)
+
+- **Per task**, computed once it ends, scoring version `v3-score-1`:
+
+      score = clip(1 − R / max(R_idle, 1), 0, 1)
+
+  R is the task's regret (section 7), in deaths-equivalent: the agent's levels against the task's final label. R_idle
+  is the regret of doing nothing (level 0 in every zone). Both are summed over the scored minutes: a label with the
+  seismic desk starts at minute 2 and a session at minute 3, so minute 2 is left out of both. The oracle's Bayes
+  action scores 1. Doing nothing scores 0 when R_idle ≥ 1 and 1 − R_idle below that: the floor of 1 de keeps a quiet
+  task from turning a small regret into a large loss. A policy worse than doing nothing scores 0. Neither the labels
+  nor the oracle change.
+- **The headline** is the mean score over the main set, every task weighing the same. It is the reward of an
+  AgentEnv task on a simulated season. R, ρ, the realised cost C and the score before the clip stay beside it.
+  The real-event track is scored as before.
+- **The main set** holds the tasks where doing nothing would score at most 0.3, that is R_idle ≥ 0.7. **Quiet
+  tasks**, 5 % of the final count (main and quiet together), are drawn at random from the other tasks with a fixed,
+  recorded seed, separately per season in proportion to its main count. A season with too few gives what it has,
+  and the shortfall is reported. Quiet tasks are in the training mix and are scored in their own row, never in the
+  headline. Only the hidden files and the scoring files say which tasks are quiet. Nothing the agent sees carries
+  the flag or says that tasks were selected.
+- **What the selection reads:** each task's R_idle from the final joined labels, and nothing else (no model result,
+  no outcome). The calibration checks of section 3 run before the selection, on the episodes they name,
+  whatever their idle regret.
+- **Reading it.** The choice of tasks uses the whole day's label, so it has hindsight. On average the tasks kept
+  turned out more dangerous than the oracle expected in the first minutes, and the dropped tasks quieter. Every task's score is
+  still highest for the oracle's own action, whichever tasks are kept. What leans is the oracle's calibration and
+  the realised costs measured on the main set alone. The clip at 0 hides how much worse than doing nothing a policy
+  was: R and the score before the clip show it. The main set's size differs by zone
+  ([`v3/known-gaps.md`](v3/known-gaps.md)).
+
+## 7. Not in this version
 
 A model of how people respond, traffic, a near-field desk, inundation and flow depth, dispersion, noise with spikes
 after the origin, and station errors shared between neighbours.

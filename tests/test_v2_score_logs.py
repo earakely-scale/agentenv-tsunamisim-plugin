@@ -358,3 +358,150 @@ def test_picked_ids_pass_to_the_runner_as_one_quoted_string(season, rep):
     for given, want in cases:
         a = run_mod.argparse.Namespace(data_root=root, events=given, split=None)
         assert run_mod.select_events(a) == want
+
+
+# ---------------------------------------------------------------- V3's main score on the season (v3-score-1)
+
+def _selection(season, sets: dict[str, str], tmp_path, rep):
+    """A task selection of the toy season (scripts/v3_select_tasks.py's file shape), written outside the root."""
+    sel = {"selection_version": "v3-tasksel-1", "score_version": RG.SCORE_VERSION, "seed": 1,
+           "tasks": {season["man"]["season"]["season"]: [{"episode_id": e, "set": s} for e, s in sets.items()]}}
+    p = tmp_path / "hidden" / "selection.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(sel))
+    return rep.load_selection(p)
+
+
+def test_play_rows_carry_the_main_score_over_the_sessions_minutes(season, season_v3):
+    for sd, cut in ((season["dir"], 0), (season_v3["dir"], 1)):
+        for m in season["man"]["episodes"]:
+            row = json.loads((sd / "rows" / f"{m['episode_id']}.json").read_text())
+            assert row["score_version"] == RG.SCORE_VERSION and row["minutes_cut"] == cut
+            r2 = season_v3["r2"][m["episode_id"]] if cut else 0.0
+            assert row["R_idle"] == pytest.approx(row["policies"]["R0"]["R"] - r2)
+            for v in row["policies"].values():
+                assert v["score"] == pytest.approx(RG.task_score(max(v["R"] - r2, 0.0), row["R_idle"])["score"])
+            assert row["policies"]["R0"]["score"] == pytest.approx(max(0.0, 1.0 - row["R_idle"] / max(row["R_idle"], 1.0)))
+            assert row["policies"]["bayes"]["score"] >= row["policies"]["R0"]["score"]
+
+
+def test_score_logs_headline_pools_the_main_set_and_reports_quiet_tasks_apart(season, season_v3, runs, rep, tmp_path):
+    eids = [m["episode_id"] for m in season["man"]["episodes"]]
+    for sd in (season["dir"], season_v3["dir"]):
+        plain = rep.score_logs(sd, runs["out"], tag="warn", label="warn-plain")[0]
+        assert plain["score"]["main"]["n"] == N_EP and plain["score"]["quiet"]["n"] == 0 and plain["selection"] is None
+        sel = _selection(season, {eids[0]: "main", eids[1]: "quiet"}, tmp_path, rep)
+        out = rep.score_logs(sd, runs["out"], tag="warn", label="warn-sel", selection=sel)[0]
+        e0, e1 = out["episodes"]
+        assert (e0["set"], e1["set"]) == ("main", "quiet")
+        for e in (e0, e1):
+            assert e["score"] == pytest.approx(RG.task_score(e["R"], e["R_idle"])["score"])
+            assert e["refs"]["R0"]["score"] == pytest.approx(RG.task_score(e["refs"]["R0"]["R"], e["R_idle"])["score"])
+        main, quiet = out["score"]["main"], out["score"]["quiet"]
+        assert main["n"] == 1 and main["mean"] == pytest.approx(e0["score"]) and main["refs"]["R0"] == e0["refs"]["R0"]["score"]
+        assert quiet["n"] == 1 and quiet["mean"] == pytest.approx(e1["score"])
+        assert out["selection"]["sha256"] == sel["sha256"] and out["score_logs_version"] == "v2-score-logs-4"
+        txt = rep.model_table(out)
+        assert "main set, the headline" in txt and "quiet tasks, not in the headline" in txt
+        # an idle agent scores what idle scores; its regret over the same minutes is R_idle
+        idle = rep.score_logs(sd, runs["out"], tag="idle", label="idle-sel", selection=sel)[0]
+        for e in idle["episodes"]:
+            row = json.loads((sd / "rows" / f"{e['episode_id']}.json").read_text())
+            assert e["R"] == pytest.approx(e["R_idle"]) and e["score"] == pytest.approx(row["policies"]["R0"]["score"])
+        rpt = rep.report(sd, sel)
+        assert rpt["score"]["main"]["n"] == 1 and rpt["score"]["quiet"]["n"] == 1
+    bad = dict(sel, score_version="v3-score-0")
+    with pytest.raises(SystemExit, match="score version"):
+        rep.score_logs(season["dir"], runs["out"], tag="warn", selection=bad)
+
+
+def test_the_env_reward_on_a_simulated_episode_is_the_main_score(season, season_v3, monkeypatch, tmp_path):
+    """The AgentEnv grade of a simulated episode: reward = the main score against the episode's label over the
+    session's minutes, the same as play's row for the same policy; it refuses without the label."""
+    from agentenv_tsunamisim.grading import grade
+    from tsunamisim_core import references as REF
+    from tsunamisim_core.session import Session
+
+    monkeypatch.delenv("TSUNAMISIM_LABELS", raising=False)
+    for sd in (season["dir"], season_v3["dir"]):
+        for m in season["man"]["episodes"]:
+            row = json.loads((sd / "rows" / f"{m['episode_id']}.json").read_text())
+            for p in ("R0", "R3"):
+                s = Session(m["episode_id"], sd / "root", {"forecast_module": STUB_FORECAST})
+                REF.run_policy(s, REF.make_policy(p))
+                g = grade(s, sd / "oracle")
+                assert g["reward_basis"] == "main_score"
+                assert g["reward"] == pytest.approx(row["policies"][p]["score"], abs=1e-6)
+                assert g["main_score"]["R_idle"] == pytest.approx(row["R_idle"])
+                assert g["main_score"]["minutes_cut"] == row["minutes_cut"]
+                assert g["C"] == pytest.approx(row["policies"][p]["C"]) and "C_max" in g      # secondary fields stay
+    with pytest.raises(ValueError, match="TSUNAMISIM_LABELS"):
+        grade(s)
+    with pytest.raises(ValueError, match="no label"):
+        grade(s, tmp_path)
+    monkeypatch.setenv("TSUNAMISIM_LABELS", str(season["dir"] / "oracle"))
+    assert grade(s)["reward_basis"] == "main_score"
+
+
+def test_no_selection_flag_reaches_what_the_agent_sees_or_the_task_files(season, rep, tmp_path):
+    """Quiet tasks are in the training mix and flagged only in the hidden selection and the scoring files: the task
+    of a quiet episode is byte for byte the task without any selection, and the season's root is untouched."""
+    from agentenv_tsunamisim import desk_tasks
+
+    root = season["dir"] / "root"
+    before = {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+    eids = [m["episode_id"] for m in season["man"]["episodes"]]
+    sel = _selection(season, {eids[0]: "main", eids[1]: "quiet"}, tmp_path, rep)
+    ids = T.load_script("v3_select_tasks").training_ids(sel, season["man"]["season"]["season"])
+    assert ids == eids
+    settings = {"forecast_module": STUB_FORECAST}
+    desk_tasks.generate(tmp_path / "mix", events=ids, data_root=str(root), settings=settings)
+    desk_tasks.generate(tmp_path / "alone", events=[eids[1]], data_root=str(root), settings=settings)
+    for e in eids[1:]:
+        assert (tmp_path / "mix" / "tasks" / f"{e}.json").read_bytes() == \
+            (tmp_path / "alone" / "tasks" / f"{e}.json").read_bytes()
+    for p in (tmp_path / "mix").rglob("*"):
+        if p.is_file() and "artifacts" not in p.parts:      # the verifier's own code names the score's terms
+            txt = p.read_text(errors="replace").lower()
+            for word in ("quiet", "selection", "selected", "r_idle", "main set", "tasksel", "v3-score", "dropped"):
+                assert word not in txt, (p.name, word)
+    assert {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()} == before
+
+
+def test_the_selection_script_on_a_season_selects_on_its_labels_r_idle_only(season, rep, tmp_path, monkeypatch):
+    """scripts/v3_select_tasks.py on the toy season: each task's R_idle is play's (over the session's minutes), the
+    sets follow the cutoff, the task lists carry main and quiet ids only (no flag), an episode without a label is left
+    out and counted, and on a season with the seismic desk a label without the seismic term is refused."""
+    import sys
+
+    sel_mod = T.load_script("v3_select_tasks")
+    sd = tmp_path / "season"
+    shutil.copytree(season["dir"], sd, ignore=shutil.ignore_patterns("models"))
+    man = json.loads((sd / "manifest.json").read_text())
+    rows = {json.loads(p.read_text())["episode_id"]: json.loads(p.read_text()) for p in (sd / "rows").glob("*.json")}
+    gone = man["episodes"][1]["episode_id"]
+    man["episodes"][1]["oracle"] = None                                  # built without a label, never labelled
+    (sd / "manifest.json").write_text(json.dumps(man))
+
+    def run(*extra):
+        monkeypatch.setattr(sys, "argv", ["v3_select_tasks.py", "--seasons", str(sd), "--seed", "7",
+                                          "--out", str(tmp_path / "hidden" / "sel.json"), *extra])
+        (tmp_path / "hidden").mkdir(exist_ok=True)
+        assert sel_mod.main() == 0
+        return json.loads((tmp_path / "hidden" / "sel.json").read_text())
+
+    out = run("--tasks-out", str(tmp_path / "lists"))
+    name = man["season"]["season"]
+    tasks = out["tasks"][name]
+    assert [t["episode_id"] for t in tasks] == [m["episode_id"] for m in man["episodes"] if m["episode_id"] != gone]
+    assert out["seasons"][0]["n_unlabelled"] == 1 and out["seasons"][0]["n_labelled"] == len(tasks)
+    for t in tasks:
+        assert t["R_idle"] == pytest.approx(rows[t["episode_id"]]["R_idle"], rel=1e-12, abs=1e-12)
+        assert (t["set"] == "main") == RG.in_main_set(t["R_idle"])
+    listed = (tmp_path / "lists" / f"{name}.txt").read_text().split()
+    assert listed == [t["episode_id"] for t in tasks if t["set"] in ("main", "quiet")]
+    # a seismic season whose labels have no seismic term: refused, not used
+    man["season"]["seismic"] = {"world": "toy"}
+    (sd / "manifest.json").write_text(json.dumps(man))
+    with pytest.raises(SystemExit, match="not a final joined label"):
+        run()

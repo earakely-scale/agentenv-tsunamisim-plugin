@@ -1,7 +1,8 @@
 # TsunamiSimEnv on port 18765: the PTWC desk MCP server (agentenv_tsunamisim.server) with the V1 event data, behind the
 # AgentEnv gateway. One container plays one episode; urn:tsunamisim:load-event/v1 loads the event. For a V2 Tier-1
 # season, put the unpacked season's root in the container (a volume, or COPY) and set TSUNAMISIM_DATA to it: its
-# episodes are shown to the agent through tsunamisim_v2.present (docs/agentenv.md, "V2 episodes").
+# episodes are shown to the agent through tsunamisim_v2.present (docs/agentenv.md, "V2 episodes"). The grade of such an
+# episode reads its label: put the season's labels (<episode id>.npz) there too and set TSUNAMISIM_LABELS to them.
 #   Build: agent-env tsunamisim setup   (docker build -t agentenv-tsunamisim-env .)
 FROM python:3.12-slim
 LABEL org.opencontainers.image.source="https://github.com/earakely-scale/agentenv-tsunamisim-plugin" \

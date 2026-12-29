@@ -74,6 +74,19 @@ here. Every check that failed stays on this list, with what was changed after it
 - **Mwp may read high.** With PTWC's correction it reads 0.2 to 0.3 above the true magnitude on simulated point
   sources, where the correction (fitted to real earthquakes) does not apply as it should. {{MWP_CHECK}}
 
+### The main score
+
+- **The tasks were chosen with hindsight.** A task is in the main set when doing nothing would score at most 0.3 on
+  it, judged by its final label. The label uses, at each minute, only what was released by then, but the choice looks
+  at the whole day. So on average the tasks kept turned out more dangerous than the reference expected in the first
+  minutes, and the tasks left out turned out quieter. Every task's score is still highest for the reference's own
+  action, whichever tasks are kept, so no policy can beat it. What leans is anything measured on the main set alone:
+  the reference's calibration there, and the realised costs. The calibration checks were run before the choice.
+- **The score stops at 0.** A policy worse than doing nothing scores 0, however much worse. The files keep its regret
+  and its score before the cut.
+- **Uneven counts by zone.** {{MAIN_SET_COUNTS}}
+- **Quiet days are few.** The quiet tasks are 5 % of the tasks and are scored on their own, never in the headline.
+
 ### Checks that failed
 
 - **The seismic term's calibration (gate G6) failed its first rule.** Over 500 episodes one probability decile was off

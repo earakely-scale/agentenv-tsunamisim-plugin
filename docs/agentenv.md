@@ -216,11 +216,30 @@ gives 0.5, 60 gives 0.25, 110 gives 0. On Haida Gwaii 2012 (an advisory, C_idle 
 everywhere from the first minute scores 0.5 C_idle / C_max = 0.113. This rule is this wrapper's choice; the
 leaderboard reports skill S (contract section 7).
 
+**A simulated season's episode** (world `v2t1`) is rewarded by the main score instead (`reward_basis` `main_score`,
+scoring version `v3-score-1`, decided 2026-12-29; [`CONTRACT-v3.md`](CONTRACT-v3.md) section 6):
+
+    reward = clip(1 − R / max(R_idle, 1), 0, 1)
+
+R is the expected-cost regret of the session's levels against the episode's final label, R_idle idle's, both over
+the session's scored minutes (a label with the seismic desk starts at minute 2, the session at minute 3: minute 2 is
+left out). The oracle scores 1; idle scores 0 when R_idle ≥ 1. `grading.main_score` computes it with
+`tsunamisim_v2.regret.scored_regret`, the code `v2_season_report.py play` and `score-logs` use, so the reward equals
+the play row's score for the same levels. The label is `<labels>/<episode id>.npz`, the labels directory being the
+env's `labels_dir` or `$TSUNAMISIM_LABELS` (an unpacked season's `oracle/` directory). It sits in the env's container,
+beside the season root, and no agent tool reads it. Without it the grade refuses (a ToolError naming
+`TSUNAMISIM_LABELS`) rather than fall back to the anchored reward. The grade keeps C, C_idle, C_max, S_event and the
+full score as secondary fields, and adds `main_score` {`score_version`, R, R_idle, `minutes_cut`, score, `score_raw`
+(before the clip), `label_sha256`}. Real events keep the anchored reward above. Which tasks a season's bundle holds
+(the main set and the quiet tasks) is `scripts/v3_select_tasks.py --tasks-out`: plain id lists, no flag
+([`v3/model-runs.md`](v3/model-runs.md), "The main score").
+
 The verifier (`tsunamisim-verifier`) returns one weight-1 row, criterion `tsunamisim`, score = reward,
 `result` true when the run beats idle (S_event > 0; C = 0 on a null event), metadata = the grade (S_event, C, miss,
 fa, C_idle, C_max, fa_zone_hours, stratum, reward, reward_basis and the full score), with the episode log beside it,
-and weight-0 rows S_event, C, miss and fa. The task aggregates with `weighted_average`, which records the reward
-unchanged.
+and weight-0 rows S_event, C, miss and fa. On a simulated episode (`main_score`) `result` is true when R < R_idle, and
+the weight-0 rows R, R_idle and `score_raw` come first. The task aggregates with `weighted_average`, which records
+the reward unchanged.
 
 ## The hook (`artifacts/tsunamisim-hook/hook.py`)
 
@@ -269,7 +288,7 @@ pydantic 2.13.5, numpy 2.4.6 and scipy 1.17.1 (numpy and scipy pinned to the dev
 match the in-process shadow); copies data/v1 to `/app/tsunamisim_core/data/v1` (where `paths.data_root` finds the
 packaged copy), data/LICENSE, LICENSE and NOTICE, and the three packages (`tsunamisim_core`, `tsunamisim_v2` for the
 presentation layer, `agentenv_tsunamisim`); a V2 season's root is added as a volume or a COPY, with `TSUNAMISIM_DATA`
-pointing at it; runs as uid 1000 `tsunamisim`; exposes 18765;
+pointing at it, and its labels likewise, with `TSUNAMISIM_LABELS` pointing at them (the grade needs them); runs as uid 1000 `tsunamisim`; exposes 18765;
 `CMD python -m agentenv_tsunamisim.server`. Built 2026-12-16 for linux/arm64: 730 MB (342 MB pip layer, 74 MB data).
 The image carries data under CC BY-NC 4.0 (IOC gauges and the truth derived from them): publishing it publicly
 redistributes that data under those terms.
@@ -283,7 +302,8 @@ agent-env tsunamisim setup                                         # Docker: bui
 .venv/bin/python scripts/desk_e2e.py --event 2021-03-04-kermadec --policy R3
 .venv/bin/python scripts/desk_tasks.py                             # rewrite bundles/tsunamisim
 agent-env run bundles/tsunamisim --task 2021-03-04-kermadec        # a model agent: needs a model endpoint
-# V2: an image with the season root (TSUNAMISIM_DATA), the season's tasks, and a run with the run's seed
+# V2: an image with the season root (TSUNAMISIM_DATA) and labels (TSUNAMISIM_LABELS), the season's tasks, and a run
+# with the run's seed
 .venv/bin/python scripts/desk_tasks.py --data-root <season>/root --out <bundle>
 agent-env bundle register <bundle>                                 # local stores
 .venv/bin/python scripts/desk_tasks.py --seed-out seed.json         # today's date (UTC)

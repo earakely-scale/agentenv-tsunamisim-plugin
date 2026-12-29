@@ -118,10 +118,14 @@ def parse_time(text: str) -> float:
 
 @environment_card(name=ENV)
 class TsunamiSimEnv(AgentEnvEnvironment):
-    def __init__(self, data_root: str | None = None, http_transport: httpx.AsyncBaseTransport | None = None):
+    def __init__(self, data_root: str | None = None, http_transport: httpx.AsyncBaseTransport | None = None,
+                 labels_dir: str | None = None):
         """``data_root`` overrides where events are read from (tests use the synthetic fixture);
-        ``http_transport`` is the transport the gateway clock is read through (tests mock it)."""
+        ``http_transport`` is the transport the gateway clock is read through (tests mock it); ``labels_dir``: a
+        simulated season's labels (``<episode id>.npz``; default $TSUNAMISIM_LABELS), which grade reads for the
+        main score. They stay in the env's container: no agent tool reads them."""
         self.data_root = data_root
+        self.labels_dir = labels_dir
         self.time_url: str | None = None
         self._http_transport = http_transport
         self.loaded = False
@@ -298,7 +302,10 @@ class TsunamiSimEnv(AgentEnvEnvironment):
         s = self._session()
         if not s.done:
             raise ToolError("the episode is not over: run it to its end with advance_to first")
-        return dumps(grade_session(s))
+        try:
+            return dumps(grade_session(s, self.labels_dir))
+        except ValueError as e:
+            raise ToolError(str(e)) from None
 
     def on_tool_call(self, context):
         """The hidden tools answer the hook role only, whatever the gateway shows to whom."""

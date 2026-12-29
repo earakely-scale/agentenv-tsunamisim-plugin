@@ -85,6 +85,71 @@ the threat episode (0.5 %) and 0.302 on the advisory (10.7 %); the Bayes expecte
 against totals of 2.185 and 0.701. Left in the references and out of the model, it would understate a model's ρ by
 that share; on null episodes, where R0 is small, by more. Score-logs removes it exactly, episode by episode.
 
+## The main score
+
+Decided by the maintainer on 2026-12-29: V3's headline and the AgentEnv reward on simulated seasons. The definition,
+the selection rule and how to read them are in [`../CONTRACT-v3.md`](../CONTRACT-v3.md), section 6; the public
+caveats in [`known-gaps.md`](known-gaps.md), "The main score". In short, per task, once it ends:
+
+    score = clip(1 − R / max(R_idle, 1), 0, 1)        (regret.task_score, SCORE_VERSION v3-score-1)
+
+with R and R_idle over the session's scored minutes (`regret.scored_regret`: the minute-2 cut above applies to both).
+The oracle scores 1, idle 0 wherever R_idle ≥ 1. Raw R, ρ, C and the score before the clip stay as secondary fields.
+The labels and the oracle do not change.
+
+**Where it is computed.** `play` rows carry `score_version`, `minutes_cut`, `R_idle` (the scored minutes') and, per
+policy, `score` and `score_raw`. Rows played before v3-score-1 have none: play again. `score-logs`
+(`v2-score-logs-4`) adds the same per log and pools the mean (`score.main.mean`, its standard error, the mean before
+the clip, the references' means on the same tasks) ahead of ρ. The AgentEnv grade gives the same number for the same
+levels (`grading.main_score`; `docs/agentenv.md`, "The grade and the reward").
+
+**The order at release.** The selection comes after the labels and the gates, never before:
+
+1. The final joined labels of every task to be selected.
+2. The calibration gates (`sbc --tables joined`, `sbc-pool`) on the episodes they name, before any selection:
+   selecting on R_idle first would skew them (below).
+3. `play` on each season (the references' rows, with the score).
+4. Fix the quiet draw's seed and record it (in the notes and the commit) before running the selection. Then:
+
+   ```bash
+   .venv/bin/python -I scripts/v3_select_tasks.py --seasons <S1> <S2> ... --seed <N> \
+       --out <hidden>/selection.json --tasks-out <hidden>/tasks
+   ```
+
+   It reads each labelled task's R_idle from its final label and nothing else. An episode without a label is left
+   out and counted (`n_unlabelled`); on a season with the seismic desk a label without the seismic term is refused.
+   Main set: R_idle ≥ 0.7. Quiet tasks: round(K × 5 / 95) for K main tasks, split between the seasons by their main
+   counts (largest remainders), drawn within a season by SHA-256 of `<seed>|<season>|<episode id>`, lowest first. A
+   season short of dropped tasks gives what it has, and `shortfall` says how many are missing. The file
+   (`v3-tasksel-1`) holds the rule, the seed, the counts per season and every task's R_idle and set. It is hidden:
+   keep it out of the season root and the bundle.
+5. The task bundles from `<hidden>/tasks/<season>.txt` (main and quiet ids together, in index order, no flag):
+   `scripts/desk_tasks.py --data-root <season>/root --events $(cat <hidden>/tasks/<season>.txt) --out <bundle>`.
+6. `score-logs ... --selection <hidden>/selection.json` and `report --season S --selection ...`: the headline
+   pools the main set, the quiet tasks get their own row (`score.quiet`), and logs of dropped tasks that are not
+   quiet, if any, a third (`score.dropped`). Neither of the last two enters the headline. The summary records the
+   selection's version and SHA-256. The per-episode `set` is in the scoring files only, as the stratum is.
+
+**What the agent sees.** Nothing carries the flag or says that tasks were selected: not the season root, not the
+task files, not a tool's output (`tests/test_v2_score_logs.py::test_no_selection_flag_reaches_what_the_agent_sees_or_the_task_files`).
+
+**Hindsight.** R_idle sums the label over the whole day. The label at minute t uses only what was released by t, but
+the sum sees the later minutes too, so selecting on it selects on how the day turned out. On average the dropped tasks
+end quieter than the oracle expected early on, and the kept ones more dangerous. Per task the oracle's action still
+has the least regret, so no policy can score above it on any mix of tasks. What leans is anything measured on the
+main set alone: the oracle's reliability (its early probabilities read low there), and realised costs, C − EC
+included. That is why the gates run before the selection.
+
+**What the clip hides.** A policy worse than idle scores 0 however much worse it is: `score_raw` and R show by how
+much. Every task weighs the same in the mean, unlike ρ, which weighs tasks by their idle regret.
+
+**Uneven regions.** The share of tasks kept differs by zone, so the main set's mix of zones is not the seasons'. The
+counts go into known-gaps (`MAIN_SET_COUNTS`) from the selection file.
+
+**V2 numbers, for scale (not V3's).** The coordinator's check on V2's 10,000 public rows (labels from minute 3, so no
+cut) kept 5,269 tasks under the 0.7 cutoff. Their mean scores on those tasks: idle 0.01, always-max 0.02, the forecast
+rule R3 0.05. V3's will differ (the seismic desk, world 7, new seasons); quote these only as V2's.
+
 ## Stop rules
 
 Stop the round and ask the maintainer when: a tool output or prompt is found to hint that the event is not real; a
