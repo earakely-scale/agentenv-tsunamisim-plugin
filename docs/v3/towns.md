@@ -50,6 +50,8 @@ as A/B/C.
     matches the DEM.
   - No G3 run or town bank has been launched. A second attempt with the authors' horizontal term is drafted,
     not run; the maintainer decides.
+  - A time-limited second try on Hilo (to 2027-01-02, at most $40) is planned in section 7, with its tests and
+    readings written before running and the 7 points kept blind until attempt 2's configuration is frozen.
 - **Cost** at the bank's measured spot rates ($1.18 per box-hour, all-in):
   - cheapest useful version (two towns, scored through recalibrated constants, no SUMO): **$80–300**;
   - full version (surrogate, SUMO, hindcasts): **$120–480**, plus relabelling the two zones at the labelling stream's
@@ -1116,6 +1118,150 @@ right as it stands.
 - Run: one hindcast, about 20 core-h. That is about $0.75 of spot compute ($1–3 with start-up), or about $6 on
   season-12 on demand, inside the towns cap.
 - The Tier 2 bank does not change.
+
+### G4, a time-limited second try: plan, tests and readings, written before running (2026-12-29)
+
+The maintainer asked for one more try to bring towns into V3, on Hilo only. It ends on 2027-01-02 at 18:00 PT and may
+spend at most $40 of new money from the $300 towns budget (separate ledger). The Tier 2 bank comes first whenever it
+needs attention. Everything below was committed before any of its tests ran.
+
+**Rules that do not move.**
+- The 7 points, the K band (0.8–1.25) and the κ limit (1.6) stay. Attempt 1 stays on record as failed. No point is
+  dropped.
+- Attempt 2 is gated on the fixed points, with the MSL-corrected version reported beside it. If the two disagree on
+  pass or fail, the result goes to the maintainer.
+- A change is adopted only for a physical or numerical reason shown on evidence other than the 7 points, never
+  because it improves them. Friction is not a free knob: only a published harbour or land-cover value may be used.
+- **Blind to the 7 points.** No model height at the 7 points, or at any other 2011 survey point in the box, is computed
+  or looked at for any run below until attempt 2's configuration is frozen and committed. After attempt 2, they are
+  computed for every run and reported.
+- **Every hindcast run is counted and listed** (purpose, configuration, core-hours, cost), including stopped or failed
+  ones. So far: Tier 2 attempt 1 (`hilo_h2011`) and four Tier 1 runs on the laptop for the diagnosis (4′ and 2′,
+  vertical-only and with the horizontal term). The G2 scratch run was a catalogue row, not a hindcast.
+
+**The κ arithmetic, checked first.** With the gate's own κ (`towns.aida`, the population standard deviation), Kings
+Landing's model height must rise 2.09 times relative to the other six points (0.213 to 0.445 m) to reach κ = 1.6.
+With the sample standard deviation it would be 2.35 times, close to the lead's estimate of about 2.4. κ ignores the
+overall scale, so with Kings Landing at that threshold K is still about 1.89; passing K would also need every model
+height to rise about 1.5 times. The other six alone give K 1.60 and κ 1.29.
+
+**Why no small forced local run.** GeoClaw cannot force a boundary from a time series without a custom boundary
+routine. The only published offshore wave for Hilo is NTHMP 2015's simulated control-point series (benchmark 2,
+prepared by LeVeque and Cheung); its host is offline and its terms are unstated. A restart from a checkpoint just
+before the wave reaches Hawaii would save only about a quarter of a run, because the Pacific's 2′ level does most of
+its work later. Each test below is therefore a full run (about 19 core-hours). They run on season-12 on demand
+($2.86 an hour), two at a time.
+
+**Item 1. Other evidence for the bay's response (laptop, $0).**
+- **Events, chosen from data coverage alone.** One-minute (or 15-second) records at DART 51407, the DART about 155 km
+  west of Hilo, exist after these events' arrivals, together with Hilo's gauge (CO-OPS 1617760):
+  - **diagnosis, records only:** 2006-11-15 Kuril (from the northwest, like 2011); 2012-10-28 Haida Gwaii (northeast);
+    2014-04-01 Iquique and 2015-09-16 Illapel (southeast); 2021-03-04 Kermadec (southwest); and 2011 itself,
+    recomputed on the same measure, for record and model;
+  - **held out for the final check:** 2025-07-29 Kamchatka (Mw 8.8, from the northwest, like 2011). It has a
+    published source fitted to DART records, already pinned in V2
+    (`kamchatka2025-goldberg2026-teleseismic-and-dart`). 51407 was off station from June to September 2025, so its
+    check uses Hilo's gauge and the path DARTs instead of a gain. Its Hilo record is not analysed until that check.
+  - **left out:** 2010 Maule (51407's file has only 15-minute data then, and Hilo's one-minute record has a gap);
+    every other V1 event (51407 has no one-minute data after its origin).
+  - **Disclosure:** the inventory that chose these printed each event's largest Hilo residual (for example Haida Gwaii
+    0.51 m, Kuril 0.60 m). No 51407 amplitude, gain or spectrum of any event was computed before this commit.
+- **Data.** V1's pinned records, plus 51407's NDBC files for 2014 and 2015 (public domain; SHA-256 recorded with the
+  result). Tides: V1's harmonic fit for the DART, CO-OPS's prediction for the gauge, as in D2.
+- **Measure.** G = the gauge's amplitude spectral density over 51407's (Hann window, square root of the band's mean
+  power), on equal 2-hour windows starting 5 minutes before each site's own predicted arrival (V1's
+  `travel_times.json`). Bands: 8–20 min, 20–60 min and 8–60 min. With 2-hour windows, 8–60 min holds 13 frequencies
+  and 20–60 min only 4, so a ratio's scatter is roughly ±30 %.
+- **Usable band:** each record's band amplitude is at least 3 times its own amplitude in the same band over an equal
+  window ending 1 hour before origin. Bands that fail are left out and listed.
+- **Readings.**
+  - **Kuril against 2011** (both from the northwest): Kuril's recorded G(8–60) within 0.67–1.5 times 2011's means
+    2011's recorded gain is typical for that direction, and the model's excess (D2) is a model property. Above 1.5
+    times, 2011's record is atypically low, and the model's excess is not shown to be an error. Below 0.67 times, the
+    model's excess is larger still.
+  - **Direction:** if the usable events' G(8–60) span more than a factor 2, 51407 is a direction-dependent reference,
+    and only northwest events can be compared with 2011.
+  - **2011 on the common measure:** Q = G model / G record on the 2-hour windows is reported beside D2's.
+- **Published studies,** reported only: the resonance periods found for Hilo (for example Munger & Cheung 2008 for
+  2006 Kuril; Cheung et al. 2013 for 2011), and the friction and grids of published Hilo models (Arcos & LeVeque 2015,
+  GeoClaw; NTHMP 2015's benchmark 2).
+
+**Item 2. Causes of the over-response.** Each is judged on Hilo's gauge and on the gain from 51407, never on the 7
+points.
+- **(a) Gauge sampling and station response (laptop).** The model's series averaged to one minute, as CO-OPS's
+  one-minute data are. The record has an 18-minute gap from 10.25 h, and NTHMP 2015 reports the gauge "did not
+  function properly" after about 10.3 h. D2's gain is recomputed with the gauge's window ending at 10.25 h (51407's
+  of the same length) and reported beside D2. If Q in 25–40 min then falls to 1.25 or below, D2's main finding
+  depended on the record's later part.
+- **(b) Time step: R3,** attempt 1 with cfl 0.5 instead of 0.75. If the gauge's maximum or RMS changes by more than
+  10 %, or a contour median (R1's measure C3) by more than 25 %, attempt 1 was not converged in time, and attempt 2
+  uses cfl 0.5.
+- **(c) Limiter: R4,** attempt 1 with the van Leer limiter instead of MC. Both are standard second-order limiters with
+  no convergence order between them, so **R4 is reported only** and MC stays. A large change would be reported as a
+  sign that the bay's response is not numerically robust.
+- **(d) Friction: R2,** attempt 1 with Manning 0.035, the value of Arcos & LeVeque's (2015) GeoClaw runs at Hilo.
+  0.025, NTHMP 2015's prescribed value for Hilo Harbor, **stays for attempt 2 whatever R2 shows.** R2 is reported
+  only.
+- **(e) Coarse-to-fine coupling, switch-on time and extent of the fine grids:** R1, below.
+- **(f) Dispersion: not run.** SGN at 2′ costs 80–140 times SWE (`docs/v2/tier2.md`); on the fine levels alone it is
+  untested here. It is stated as untested, with the published evidence.
+
+**Item 3. Kings Landing: R1, a more resolved configuration** (attempt 1 otherwise unchanged):
+- 15″ allowed over the whole Island of Hawaii and its shelf (154.75–156.10° W, 18.85–20.35° N) from 6.5 h (in attempt
+  1, 15″ only within 0.15° of the gauge's node);
+- 3″ forced over the Hilo–Puna coast (154.80–155.104° W, 19.45–19.80° N) from 6.5 h, on topography from the same
+  NCEI DEM (filled from ETOPO where it has none);
+- the 1″ box extended east to 154.95° W (from 154.979° W), on the same DEM;
+- the town levels forced from 6.5 h, 74 minutes before the first wave reaches the box (attempt 1: 7.11 h).
+
+The 3″ strip and 15″ island are one bundle, so which part matters is not separated. **Measures, all off the 7
+points:**
+- **C1:** Hilo gauge maximum and RMS (arrival to 13.7 h);
+- **C2:** G from 51407 (2-hour windows and D2's bands);
+- **C3:** the median and the maximum of the peak surface over cells 15–25 m deep, in two stretches of the original
+  box: Hilo Bay (west of 155.05° W) and the Keaukaha coast (east of it);
+- **C4, reported:** Kawaihae's gauge (CO-OPS 1617433, the island's other gauge) against its record, which the
+  island-wide 15″ changes; and the peak surface at the nearest wet 3″ cell to Kapoho and Opihikau (independent, not
+  gated).
+
+**Reading.** If R1 changes C1 by more than 10 % or a C3 median by more than 25 %, attempt 1's configuration was not
+converged, and attempt 2 uses R1's whichever way the change goes. Otherwise attempt 2 keeps attempt 1's.
+- **Direction of the largest waves off Keaukaha** (from the 30-s fgout frames, in attempt 1 and R1): the time of each
+  point's largest crest along the 20 m contour gives its alongshore direction. Reported. If the largest waves run
+  along the coast from the east and R1 raises the Keaukaha median by more than 25 %, attempt 1's box was cutting off
+  energy arriving along the coast from the Puna side.
+- **Reef flat and edge waves:** the alongshore structure of R1's peak surface on the Keaukaha coast is reported. No
+  run tests them separately.
+
+**Item 4. The horizontal term (laptop).** Coded on the published-source dtopo path as the draft protocol says, with
+its test. The check before any run: the uplift's peak and positive volume each within 7 % of Tier 1's with-term field
+on 4′ (17.75 m, 155.2 km³). If not, stop and report.
+
+**Attempt 2: one run.** Only after items 1–3 have settled the configuration, which is frozen and committed first. Its
+configuration is attempt 1's, plus the horizontal term, plus R1's grids if R1 is adopted, plus cfl 0.5 if R3 is
+adopted. Nothing else changes. Gated on the fixed points, with the MSL version beside it.
+
+**The final check: Kamchatka 2025, held out.** One run with attempt 2's frozen grids and numerics. The source is
+`kamchatka2025-goldberg2026-teleseismic-and-dart`, as V2 computes it (vertical only, its authors' setting).
+- **Measures:** the path DARTs' first crests against their records (the groups of the 2011 diagnosis), and Hilo's
+  gauge (first crest, maximum and RMS over the 3 hours after arrival) against its record.
+- **Reading:** if the path DARTs are within 0.8–1.25 of their records and Hilo's maximum and RMS are too, the
+  configured model's response at Hilo is supported on an independent event. If the path DARTs are within the band
+  and Hilo is above 1.25, the over-response is confirmed on an independent event. If the path DARTs are outside the
+  band, the check is inconclusive for the bay.
+- It is reported with attempt 2's result. If attempt 2 passes while this check shows over-response, the pass is
+  reported as possibly helped by compensating errors.
+
+**Item 5. Hilo 1960** is assessed on paper only (data, source, survey points) and not run: choosing it after a 2011
+failure is for the maintainer.
+
+**Money and stopping.**
+- 6 new runs are planned: R1–R4, attempt 2 and the Kamchatka check. At about 1.3 hours of season-12 for each pair,
+  that is about $11–15. No launch after $35 spent and committed; the hard limit is $40.
+- If attempt 2 passes, stop and report before G3 or the town bank (the earlier limits for those still apply). If it
+  fails, or the time or money runs out, stop and report. Towns then move to the next version unless the maintainer
+  decides otherwise.
+- No Ofunato work until its licence is known.
 
 ## Decisions for the maintainer
 
