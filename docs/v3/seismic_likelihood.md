@@ -3220,7 +3220,7 @@ The −inf entries match in every episode.
 - As before, A and B share `StationInt` and the seismic likelihood. So these runs cannot see the gauges' eps
   quadrature or the rounding to whole counts; check C and the V2-fix stream's dense-integral test cover those.
 
-## World 7: rupture speeds times 1.13 (decided 2026-12-28; built on the laptop, nothing run)
+## World 7: rupture speeds times 1.13 (decided 2026-12-28; pilot passed 2026-12-29)
 
 **The decision** (the maintainer's, 2026-12-28). Every rupture speed is multiplied by 1.13, and the seismic files
 are rebuilt. Rupture lengths, areas, slip and the V2 catalogues do not change. Regional station errors stay out of
@@ -3357,6 +3357,187 @@ World 6 is in brackets.
 - **The moment check:** the moment from the units' areas and slip gives the catalogue's Mw exactly (largest
   difference 0.0000) in all five catalogues. The magnitudes, moments, areas, lengths, widths, slip, rise times and
   shallow moment shares are equal to world 6's in every row.
+
+### World 7: the pilot results (m3-2, 2026-12-29; the criteria above, fixed before)
+
+**Every gate passes:**
+- G6 (both tables) and G7;
+- G8;
+- exactness in all five zones;
+- the dense check;
+- the non-seismic check, and visibility and leaks;
+- check C (both groups);
+- items 18 and 19 (every episode).
+
+No criterion was changed. The runs used the pin's code with world 7 (`repo11` on m3-2: `v2-oracle-0.9.2` + world
+7) for the builds, G6, G7, G8, exactness, the dense check and check C. Items 18 and 19 and the audit episodes' labels
+used `repo12` (`3d15ded3`: `v2-oracle-0.9.3` + world 7).
+
+**Built.**
+- Kuril–Kamchatka `v3w6-kk-s1` 0–499: 500 / 500.
+- `v3z-{jt,pc,al,ca}-s2`: 20 / 20 each.
+- Cascadia `s1` 2 and 6: 2 / 2.
+- `m2r3p` 1000–1119: 120 / 120.
+
+**Non-seismic files byte-identical: pass.** Every rebuilt episode was compared with its world-6 build:
+
+| | Episodes | Event files identical | Different outside `seismic/` | `noise/`, `disc/` identical |
+|---|---:|---:|---:|---|
+| Kuril–Kamchatka | 500 | 43,801 | 0 | 500, 500 |
+| Japan Trench | 20 | 1,729 | 0 | 20, 20 |
+| Peru–Chile | 20 | 1,510 | 0 | 20, 20 |
+| Aleutians | 20 | 1,782 | 0 | 20, 20 |
+| Cascadia; `s1` 2 and 6 | 20; 2 | 1,744; 169 | 0; 0 | all |
+| `m2r3p` 1000–1119 | 120 | 10,490 | 0 | 120, 120 |
+
+- Only the seismic files differ, two per event folder in every episode.
+- In the manifest rows only `files` (the seismic entries alone), `generator_version` (`v3-season-7` → `v3-season-8`)
+  and `seismic` differ.
+- One worker against the fast build on `m2r3p` 1100–1104: 460 of 460 files are the same.
+
+**Visibility and leaks: pass** (every pilot episode, all five zones):
+- `check_event` passes on every folder;
+- every `stations.json` is format 3, and every band names an integer full scale;
+- no channel the world left out appears in the files;
+- no hidden field's name, no seed and no truth row appears in any published file;
+- no published sample before the switch is at or past L.
+
+**G6 passes, both tables** (Kuril–Kamchatka, 500 episodes, design C, site-term seed 1212):
+- **Minutes 2–3 pooled:** every judged decile is within its bar. The largest gap, also the closest to its bar, is
+  −0.077 in decile 0.6–0.7, against a bar of 0.099. World 6: −0.076 against 0.095.
+- **Minutes 4–720 pooled:** every decile is within its bar. The largest gap is −0.036 in decile 0.6–0.7, against
+  0.079; the closest to its bar is −0.024 in 0.1–0.2, against 0.033. World 6: the same to three decimals.
+- The truth was never pruned, at any minute of any episode.
+- **The rule's null on these posteriors** (2,000 replicates; it reads the posteriors, never the outcomes): design C
+  fails a correct oracle 4.85 % of the time (minutes 2–3: 2.45 %, 4+: 3.1 %); amp10 1.00; conf2 5.35 %; MAP at 2–3
+  1.00. World 6: 5.55 %.
+
+**Decisiveness** (more than one row within 50 nats; ESS > 1.05 in brackets): 468 (468) of 500 at 2 minutes,
+150 (149) at 3, 1 (1) at 4, and 0 from 5. World 6: 472 / 152 / 1 / 0.
+
+**G7 passes in every zone** (the same episodes pruned at 150 nats):
+
+| | Episodes | max \|p₅₀ − p₁₅₀\| | Level changes | Zone-minutes | Truth kept (50, 150) |
+|---|---:|---:|---:|---:|---|
+| Kuril–Kamchatka | 500 | 0 | 0 | 368,000 | 500, 500 |
+| Japan Trench | 20 | 0 | 0 | 14,720 | 20, 20 |
+| Peru–Chile | 20 | 0 | 0 | 14,720 | 20, 20 |
+| Aleutians | 20 | 0 | 0 | 14,720 | 20, 20 |
+| Cascadia | 20 | 0 | 0 | 14,720 | 20, 20 |
+
+The zones' 20-episode decile tables are reported, not gated, as in world 6.
+
+**G8 passes.** The seismic term alone, every stage to 720 minutes, prune 50, on 36 processes beside six others
+(check C and the audit relabel):
+- mean 340 s per episode (median 268, 90 % 653, max 890);
+- building the term 8.1 s;
+- the stages at 2, 3 and 4 minutes 50, 170 and 112 s on average.
+- The 500 episodes took 4,953 s of wall time, so a 2,000-episode season takes about **5.5 box-hours** (limit 10).
+  World 6: 291 s and 4.7, so world 7's term costs about 1.17 times world 6's here (world 6 ran beside eight
+  other processes, world 7 beside six). The cause was not studied.
+- At prune 150: mean 388 s.
+
+**Exactness on real episodes: pass** (`clip_check` at every G6 minute and event-grid point):
+
+| | Station-band groups | Clipped groups | Bounded intervals checked | Outside | "Bad" |
+|---|---:|---:|---:|---:|---:|
+| Kuril–Kamchatka (500) | 80,364 | 1,212 | 900,813 | 0 | 0 |
+| Japan Trench (20) | 3,480 | 24 | 38,584 | 0 | 0 |
+| Peru–Chile (20) | 1,322 | 21 | 14,751 | 0 | 0 |
+| Aleutians (20) | 2,711 | 54 | 30,732 | 0 | 0 |
+| Cascadia (20; `s1` 2 and 6) | 2,995; 288 | 88; 24 | 34,459; 3,309 | 0; 0 | 0; 0 |
+
+The G7 runs (prune 150) also had 0 outside and 0 "bad" in every zone.
+
+**The dense check: pass** (`v3_seis_join_check.py --skip-tables --dense 2 --dense-rows truth,0`, minutes 2, 3, 4
+and 6; the episode with the most clipped channels per zone, and Kuril–Kamchatka's two):
+
+| Episode | Largest \|value\| | Max abs difference (nats) | Relative | −∞ patterns |
+|---|---:|---:|---:|---|
+| Kuril–Kamchatka 232 | 3.0e11 | 16.3 | 5.4e-11 | equal (1 of 8) |
+| Kuril–Kamchatka 348 | 5.1e11 | 3.02 | 5.9e-12 | equal (0 of 8) |
+| Japan Trench 16 | 3.6e11 | 0.0053 | 1.5e-14 | equal (1 of 8) |
+| Peru–Chile 8 | 2.2e9 | 0.004 | 1.8e-12 | equal (0 of 8) |
+| Aleutians 11 | 9.4e11 | 0.689 | 7.3e-13 | equal (1 of 8) |
+| Cascadia 18 | 5.7e13 | 78.3 | 1.4e-12 | equal (2 of 8) |
+| Cascadia `s1` 2 | 5.7e13 | 8.12 | 1.4e-13 | equal (3 of 8) |
+
+Every relative difference is within the limit of 10⁻¹⁰. The truth's row was among the rows in all seven.
+
+**Check C again: pass, both groups** (oracle 0.9.2 with world 7, `repo11`). The 20 runs ran from 01:29 to 05:39
+UTC, and every one exited with code 0. The scripts are world 6's with the paths, and for `ana.py` the group names,
+changed: `meas.py` `439a2ba3`, `ana.py` `e8ca5e66`, `selC.py` `665829a3`, the selection `0bfc0e80`. Each group has
+992,220 joined and 11,730 seismic-only p values.
+
+| Group | Episodes | Joined p: p99 / max \|dp\| / signed mean | Seismic-only p: p99 / max \|dp\| / signed mean | Bar |
+|---|---|---|---|---|
+| rounding | jt 8, jt 12, kk 234, jt 10, kk 458 | 0 / 6.4e-6 / 3e-11 | 1.6e-7 / 6.5e-6 / 2e-9 | **pass** |
+| clipping | kk 119, 387, 200, 348, 259 | 0 / 6.3e-6 / 1e-10 | 5.9e-7 / 6.0e-6 / 7e-9 | **pass** |
+
+- No Bayes level changes: 0 of 330,740 zone-minutes per group. No variant pruned the leading rows. No NaN mismatch.
+- The leading pair's largest raw log-likelihood change is 3.3e6 nats (rounding) and 2.0e8 nats (clipping), at minutes
+  where the pair is already separated by far more, as in world 6.
+- The clipping group was read from the built files before any p: the five other pilot episodes with the most clipped
+  samples (`checkC_selection.json`).
+- Run times: 1,172–1,961 s (Japan Trench), 1,537–1,582 s (kk 458), 4,548–4,987 s (kk 200, 234, 259, 348) and
+  8,212–8,641 s (kk 119, 387; their G6 kept 20,000 rows to minute 3).
+
+**Items 18 and 19 again: every episode passes, and every table is identical.**
+- *Oracle and episodes.* Oracle 0.9.3 with world 7 (`v2-oracle-0.9.3+v3seis-world-7+seis-config-5`, `repo12`). The
+  episodes came from `sel18.py` on the world-7 G6 runs at 05:00 UTC, before any run. Its rule is world 6's; only the
+  path changed. The pool was 582.
+- *The runs.* All 30 runs ran from 05:00 to 06:33 UTC, and every one exited with code 0.
+- *Hashes* (first 8 hex): `sel18.py` 1dca485a, `selection.json` 09650cf6, `sens.py` ca60bbcc, `ana18.py` 377486d3,
+  the verdict 51d4c996.
+
+| Group | Episode | Rows screened: (a), (b), (c) | max \|dp\|: (b), (c) | Run time, s: (a), (b), (c) |
+|---|---|---|---|---|
+| screening | kk 222 | 18,562, 19,999, 0 | 0, 0 | 845, 977, 822 |
+| screening | kk 168 | 18,883, 7,758, 0 | 0, 0 | 876, 994, 865 |
+| screening | kk 459 | 19,026, 19,638, 0 | 0, 0 | 3,068, 2,878, 2,972 |
+| screening | kk 52 | 19,043, 18,201, 0 | 0, 0 | 952, 959, 933 |
+| screening | kk 228 | 19,696, 19,385, 0 | 0, 0 | 3,290, 3,152, 3,212 |
+| pruning | al 3 | 18,058, 19,999, 0 | 0, 0 | 1,466, 1,532, 1,437 |
+| pruning | al 1 | 18,613, 19,999, 0 | 0, 0 | 1,558, 1,540, 1,542 |
+| pruning | al 19 | 18,738, 19,999, 0 | 0, 0 | 1,792, 1,744, 1,776 |
+| pruning | al 4 | 18,766, 19,999, 0 | 0, 0 | 3,121, 2,932, 2,963 |
+| pruning | al 15 | 18,869, 19,999, 0 | 0, 0 | 1,434, 1,434, 1,453 |
+
+- **Bar, part 1:** max |dp| is 0 in all 20 comparisons. All six tables (`p`, the three action tables, `apost` and
+  `b`) are identical, byte for byte, to the defaults'.
+- **Bar, part 2:** the truth's row is among every stage's rows in all 30 runs.
+- Three of the five screening episodes differ from world 6's (kk 52 and kk 228 instead of kk 229 and kk 124): the
+  rule reads the world-7 G6 runs. The pruning episodes are the same five.
+
+**Reported, not gated.**
+- *The rupture-duration table and the moment check:* the section before this one.
+- *Clipped records* (built files; P band unless stated): Kuril–Kamchatka 1,202 channels and 256,062 samples, and W
+  10 channels and 3,325 samples (401 of 500 episodes have clipping); Japan Trench 24 and 2,410; Peru–Chile 21 and
+  4,818; Aleutians 54 and 10,785; Cascadia 88 and 18,281; Cascadia `s1` 24 and 7,770; `m2r3p` 294 and 51,245, and W 2
+  and 591. World 6 clipped the same 1,212 Kuril–Kamchatka groups.
+- *Channels left out:* Kuril–Kamchatka 5,576 of 135,670; Japan Trench 256.
+- *Size:* the 500 Kuril–Kamchatka episodes take 8.88 GB, 6.80 GB of it seismic (13.6 MB per episode). The zones' 20
+  take 0.34–0.36 GB each.
+
+**What went wrong on the way (no result affected).**
+- *Out of memory, 04:29 UTC.* I started six Japan Trench check C jobs while phase D was running. Phase D had 20 G6
+  workers and five dense checks, and the Japan Trench and Peru–Chile caches held 28 GB in `/dev/shm`. Only 14 GB was
+  free. The kernel's OOM killer took one Peru–Chile G6 worker, and systemd stopped the whole phase-D unit.
+  - What was lost: phase D had just begun (Japan Trench G6 4 of 20, Peru–Chile 0, the dense checks partly done).
+  - Phase D was rerun with fewer processes and the dense checks apart. G6 resumes from the episodes already
+    written, and the results do not depend on the process count. Check C's Japan Trench jobs restarted later.
+  - The Kuril–Kamchatka check C runs were not touched.
+- *The dense check ran once, beside Peru–Chile G6.* The rerun of phase D would have repeated it with the same
+  commands, so it was stopped at that step.
+- *Items 18 and 19 ran beside the end of G7 and check C,* up to 20 at a time. A guard would have killed the
+  youngest run if free memory fell below 4 GiB. It never fired.
+
+**Cost.** m3-2 ran from 00:36 to 06:36 UTC (6.0 box-hours, $17.13), and m3-3 cost $0.20 for the disk check. Every
+result in `/dev/shm` was uploaded and verified (size and MD5) before the box was stopped.
+
+**Next.** The byte-equality check of the fast build against one worker runs on a spot box. Then come the five
+seasons from `v3-world7-pin` (`298493e8`), into the new prefix `seis7`. The 200 W-phase packs (world 7: `m2r3p`
+1000–1118 without 1108, and Kuril–Kamchatka 0–81) were made on m3-2 during the last items 18 and 19 runs.
 
 ## Option A: unmodelled stations served as no data (desk `v3-desk-5`; approved 2026-12-28)
 
