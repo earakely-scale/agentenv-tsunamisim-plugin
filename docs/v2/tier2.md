@@ -555,14 +555,35 @@ substitution file instead of the linear store.
 - **What stays the same.** The source, site term, real day and origin, magnitude stream, outages and gaps, the
   DART noise, the DART seismic trigger draw, and the discrepancy's random variates.
 - **What follows the wave.** First, the discrepancy's wave-dependent parts: the arrival T, the tau support, the
-  block sds and the residual envelope. Second, the DART emulator's triggering. Third, the gauge noise realisation
-  from the first sample at which the two waves differ. The gauge noise after the origin is an exact lattice draw
-  from the oracle's model with the wave in its conditional mean. The rejection sampler uses a number of uniforms
-  that depends on that mean. So the stream and the law are the same, but from that sample on the drawn values
-  are not.
+  block sds and the residual envelope. Second, the DART emulator's triggering, and with it the release times of
+  samples recorded before the trigger: a pre-wave sample keeps its time, height and mode, but it is released with
+  the new trigger's burst. Third, the gauge noise realisation from the first sample at which the two waves
+  differ. The gauge noise after the origin is an exact lattice draw from the oracle's model with the wave in its
+  conditional mean. The rejection sampler uses a number of uniforms that depends on that mean. So the stream and
+  the law are the same, but from that sample on the drawn values are not.
+- **Pairing.** A Tier-2 episode is paired with its Tier-1 episode in every draw. The one exception is the gauge
+  noise values after the waves diverge: they come from the same law but are not the same draws. Reusing the Tier-1
+  deviations would break the exact lattice law, so the builder doesn't. Paired Tier-1/Tier-2 comparisons have to
+  allow for that extra variance.
 - **The truth** follows the waves only where the season computes it from them. That holds for a zone-int
   catalogue, which includes the five final seasons, and for continuous mode. A plain catalogue's truth is its row's
   stored outcomes, so `tier2_build` refuses such a season.
+- **The r1 build** (the bank's 275 episodes, 55 from each final season, at cf9ab882):
+  - All 275 controls are byte-identical.
+  - Against the original episodes, every episode keeps the same source, real day, event row, dropped lists,
+    comcat versions and bulletins, gauge noise models, DART seismic triggers, discrepancy variates and residual
+    seeds.
+  - Of the 16,014 gauge records, none differs in its mask or in any sample before its wave diverges.
+  - Of the 6,401 DART records, 94 differ before their wave diverges (with a 3-minute margin). Every one of those
+    differences is in the event-mode schedule: which samples exist, whether a sample is 1-min or 15-min, and when it
+    is released. The schedule follows a trigger or episode that follows the wave, because the 1-min back-fill
+    starts at the clock hour before a trigger, so it can reach up to 2 hours back.
+  - Heights differ only in records where the sample modes also differ (at most 1 cm, a 1-min value against a
+    15-min one).
+  - In 6 of the 94, the first trigger is the same in both tiers, and a later episode moved instead. In one of
+    them, a 1-min sample that both tiers have is released live in one tier and only at a later trigger in the
+    other, although the two waves agree for about 2 hours after it. The release model works out the episodes from
+    the rows, so its split appears to look ahead. This is the same code in Tier 1.
 - **Tests:** `test_tier2_build_control_is_byte_identical_and_new_waves_change_only_the_records` and
   `test_tier2_subst_store_refuses_another_source_and_bad_files`. Both run on the toy season, which is a plain
   catalogue (so the guard is lifted there).
