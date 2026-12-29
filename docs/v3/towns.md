@@ -796,6 +796,11 @@ The cross-correlation is 0.63, at a 1-min lag. Hourly maxima, record against mod
 survey comparison. The DARTs, however, put the cause offshore. The readings disagree, so no single local cause is
 named. Why the gauge agrees while 51407 is at 0.44 of its record is not explained here.
 
+**Post hoc: the gain from 51407 to the gauge.** The gauge's first crest is 3.9 times 51407's in the records, but 8.5
+times in the model. By RMS (the gauge to 13.7 h; 51407's first-wave window) it is 3.3 against 4.7. The model's gain
+from 51407 to the gauge is therefore 1.4–2.2 times the observed one. A source that raised the offshore wave to the
+records would then likely put the gauge above its record.
+
 **Survey heights: what they are.** All 7 observations are NCEI type 5 records: "Runup Height (Post-tsunami survey
 measurement) - the maximum elevation the wave reaches at the maximum inundation". NCEI adds that "it is not always
 clear which reference level was used." The two sources' own reports say:
