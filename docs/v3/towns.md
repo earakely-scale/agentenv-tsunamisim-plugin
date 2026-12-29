@@ -856,6 +856,85 @@ Like for like, with the USGS heights on MSL (not re-scored; the gate stays as co
     sources are low together. This is not shown in general: V2 measured the opposite for Kamchatka and Maule (step
     (b) above).
 
+### G4 diagnosis, option D: what each result would mean, written before looking (2026-12-29)
+
+The coordinator chose option D: laptop only, $0, from the hindcast already run. It does not re-score G4. Three
+checks follow, each with what its result would mean, committed before any of them is computed. Already known, from
+the results above: G1 (the 1″ grid against the DEM, box-wide medians), the datum shift (the DEM report's
+MHW − MSL = 0.351 m, with CO-OPS's 0.250 m reported), and Kings Landing's cells and shore.
+
+**D1. The nest's bathymetry against the source DEM.**
+- **Data.** NCEI's Hilo 1/3″ DEM shifted to MSL, against GeoClaw's 1″ cell values (fgmax `B`, the topography the
+  run used).
+- **Features.** Each is located in the DEM by its shape. The breakwater is the ridge above MSL running out into Hilo
+  Bay. The harbour channel and basin are the dredged trough inside it. The reef flats are the shallow shelves under
+  2 m deep off Keaukaha and in the bay.
+  - **Breakwater:** cross-sections every 100 m along its length. Compare the highest DEM point in each section with
+    the highest 1″ cell in it, and count the sections where the 1″ crest is below MSL.
+  - **Channel and basin:** the mean depth along the axis, and the deepest point.
+  - **Reef flats:** the mean depth over each flat, and the area shallower than 1 m.
+  - **The gauge's cell and its 3 × 3 neighbours.**
+- **What would mean what.**
+  - **A breakwater that leaks:** a 1″ crest below MSL in more than 20 % of the sections, or a median crest more than
+    1 m below the DEM's. The model then lets more wave energy into the harbour than the real breakwater does. That
+    supports a local cause for the model's strong gain from 51407 to the gauge (point 3 of the diagnosis), and makes
+    the gauge's agreement partly an artefact.
+  - **Channel or basin off by more than 1 m** in mean depth: this changes the harbour's resonance, and is reported as
+    a candidate local cause.
+  - **Reef flats off by more than 0.3 m** in mean depth: this changes the runup at Keaukaha, and is reported.
+  - **All features within these limits:** the nest's bathymetry is not the cause. Any local error then lies in the
+    hydrodynamics (resonance, friction, the coarse-to-fine coupling) or in the DEM itself, which this check cannot
+    test.
+
+**D2. The bay's gain by period, from 51407 to the gauge, model against record.**
+- **Data.** For the record: 51407 with its tide removed as above, and the Hilo gauge minus the CO-OPS prediction.
+  For the model: Tier 2's series at both, on 60-s samples.
+- **Window.** For each site, from its own arrival (as above) to 13.7 h after origin, the run's end. Hann taper.
+- **Gain.** G(T) = gauge amplitude spectrum / 51407 amplitude spectrum, averaged over period bands: 8–15, 15–25,
+  25–40 and 40–70 min. The ratio Q(T) = G_model / G_record is formed for each band. The band holding the most energy
+  of the gauge record is named.
+- **What would mean what.**
+  - **Q > 1.25 in the gauge's main band:** the model's local response is too strong there.
+    - If the excess sits in one band (Q ≤ 1.25 in at least two other bands), it points to the bay's resonance
+      (bathymetry, breakwater, friction), to be read with D1.
+    - If it is broad (Q > 1.25 in three or four bands), it points to transmission into the bay: the breakwater or
+      channel in D1, or the coupling from the coarse levels to the nest.
+  - **Q within 0.8–1.25 in every band:** the bay's gain is right. The 1.4–2.2× found post hoc then comes from a
+    different spectrum arriving at 51407 (the model's first waves have a different shape), not from the bay.
+  - **Q < 0.8 in the main band:** the model's local response is too weak, and the gauge's agreement would need an
+    offshore excess at the gauge's periods that 51407 does not show. This is reported as inconsistent.
+- **Caveats.** 51407 is about 150 km from Hilo, so G includes that last stretch of path, the same in model and
+  record. The model's 51407 is about half the record, so a nonlinear bay response would lower G_model. Bands where
+  either 51407 series is under 3 times its pre-arrival noise are left out.
+
+**D3. The open east coast at Kings Landing.**
+- **Wave direction.** From the model's arrival-time field (fgmax `arrival_time`) in water deeper than 20 m off
+  Keaukaha, the direction of travel at Kings Landing is the arrival-time gradient. Also reported: the order in which
+  the first wave reaches Kings Landing and the bay's head, and the time of Kings Landing's maximum (`h_time`).
+  - **First wave arriving from the north or northeast**, square on to the coast: the coast is exposed, so 0.2 m
+    there against about 1 m in the bay needs a reason in the model's offshore field. The max-surface field offshore
+    is then traced back to the box edge.
+  - **Arriving along the coast from the bay or from the east,** at a glancing angle: lower heights on the open coast
+    than in the bay are plausible. The survey's about 2 m then needs a mechanism the model lacks (edge waves, bores on
+    the reef flat, wind waves on top).
+- **Refinement timing.** When levels 5 and 6 (3″, 1″) were forced on in the box (the region's start, and fgmax's
+  first frame) against the first arrival and the time of the maximum at Kings Landing.
+  - **The fine levels came on less than 30 min before the first arrival there, or the maximum falls in the first
+    hour after they came on:** a timing artefact cannot be excluded.
+  - **On 30 min or more before arrival, with the maximum later:** timing is excluded.
+- **The survey's own notes.** From USGS OFR 2012-1229 (text and table 1) and NCEI's records 29362 and 29363:
+  what was measured at Kings Landing (debris line, water mark or eyewitness), how, and any remark on quality.
+  - **Marked uncertain** (estimated, storm debris possible, an inlet or stream): the point is weak evidence.
+  - **A clear tsunami debris line with no remark:** the point stands.
+- **Other surveyed points on that coast.** NCEI's records of the event on the east-facing coast, from the
+  breakwater's root to Leleiwi Point and up to 5 km beyond the box, from every source. Each is given with its height,
+  datum, source and, inside the box, the model's height by G4's rule.
+  - **Neighbours also at 1.5 m or more:** the survey's about 2 m on that coast is consistent. The model's 0.2 m is
+    then a model shortfall on the open coast, which D3's direction and timing results then locate.
+  - **Neighbours at 0.5 m or less:** Kings Landing is an outlier (a local effect or the measurement), and the model's
+    0.2 m agrees with the rest of the coast.
+  - **Mixed, or fewer than 2 neighbours:** inconclusive.
+
 ## Decisions for the maintainer
 
 - **T-1. Towns.**
