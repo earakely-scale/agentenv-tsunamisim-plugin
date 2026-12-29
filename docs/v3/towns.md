@@ -44,6 +44,10 @@ as A/B/C.
 
   Neither version gives the agent anything new to see or do. Only two zones' prices change, which weakens the case for
   scoring (section 6).
+- **Hilo's 2011 hindcast (G4) fails:** K 2.09 and κ 2.02 (section 7).
+  - The diagnosis puts the shortfall offshore, from the vertical-only source; Tier 1 is as low on the same source.
+  - Hilo's tide gauge matches its record.
+  - No G3 run or town bank has been launched; they wait for the maintainer.
 - **Cost** at the bank's measured spot rates ($1.18 per box-hour, all-in):
   - cheapest useful version (two towns, scored through recalibrated constants, no SUMO): **$80–300**;
   - full version (surrogate, SUMO, hindcasts): **$120–480**, plus relabelling the two zones at the labelling stream's
@@ -630,6 +634,223 @@ source physics.
 **Rule for proposals.** No physics change is chosen because it brings K into the band. Any proposal needs evidence
 other than these 7 points, its cost, and a statement of whether the Tier 2 bank would have to change too.
 
+### G4 diagnosis: results (2026-12-28)
+
+This ran on the laptop only, at $0, from the hindcast already run and from V2's linear solver. G4 stays failed, and
+nothing below re-scores it. Steps added after a result was seen are marked **post hoc**. The derived numbers are in
+`data/v3/towns/hilo/g4_diagnosis.json`; no raw records are committed.
+
+**In short, ranked by evidence.**
+1. **The offshore wave is already low near the source, and Tier 1 is as low as Tier 2 on the same vertical-only
+   source.** Tier 2's first crest is 0.59 of the record near the source (median of 4 DARTs). It is 0.44 at 51407,
+   about 150 km from Hilo, and 0.62 over the other 15 usable DARTs. Tier 1 vertical-only on the 4′ grid gives 0.66,
+   0.79 and 0.61 on the same metric. By the criteria written before the comparison, this is an **offshore cause,
+   with the source suspected**: the slip model, or vertical-only motion.
+2. **Leaving out horizontal motion explains most of it.** Tier 1 with Satake et al.'s horizontal-motion term raises
+   the first crest by a median factor of 1.45 near the source, 1.37 at 51407 and 1.47 elsewhere. Against the records
+   it then gives 0.94, 1.09 and 0.91. V2 found the same for this source: a median of 0.68 without the term and 0.92
+   with it (quoted below). V2's rule (ii) for published sources says to use the authors' term when they used it.
+   G4's setup left it out, as written beforehand.
+3. **No Tier-2-specific loss is shown, but the pre-stated rule was triggered.**
+   - On the rule's own measure, R (Tier 2 over Tier 1) is 0.89 near the source ("possible loss") and 0.55 at 51407
+     ("amplitude loss") on the 4′ grid. On the 2′ grid it is 0.91 and 0.39.
+   - **Post hoc:** Tier 1's series carry a short-period oscillation that sets their first crest at several DARTs. It
+     is absent from both Tier 2 and the records, and stronger on the 2′ grid than on the 4′.
+   - With an 8-min low-pass on every series, R is 1.00 near the source, 1.07–1.08 at 51407 and 1.00–1.01 elsewhere,
+     on both grids.
+4. **Hilo's own gauge matches the record** within 5 % at its first crest, which is also its maximum (1.09 m against
+   1.14 m), with the same timing and period. The shortfall at the survey points is not seen at the gauge.
+5. **The survey comparison was not like for like at 4 of the 7 points.** The USGS heights are above MLLW, which at
+   Hilo is 0.349 m below MSL. The model is at MSL, as are the UH heights.
+6. **Kings Landing (0.21 m against 2.26 m) is not a resolution artefact.** The shore is resolved. In the model the
+   whole east coast, and the open water off it, has about 0.2 m.
+
+**DARTs, pre-stated measures.**
+- The tide is removed by V1's pre-origin harmonic fit.
+- "Obs crest" is the largest observed crest within 1 h of the model's arrival, shifted by the cross-correlation lag.
+  This was **added after seeing the records**. Near the source, the earthquake's own pressure signal sets the
+  pre-stated observed arrival at 3–25 min after origin, before any tsunami could arrive.
+- A record counts as usable if its pre-origin RMS is at most 0.05 m and the crest is at least 10 times that RMS.
+
+| DART | Group | Distance | Model crest | Obs crest | Ratio | Max ratio | Arrival, obs − model | Lag | Period, model / obs |
+|---|---|---|---|---|---|---|---|---|---|
+| 21418 | near source | 552 km | 0.895 m | 1.877 m | 0.48 | 0.48 | (−24.9 min: the quake) | +1.25 min | 9.5 / 6.0 min |
+| 21401 | near source | 987 km | 0.367 | 0.680 | 0.54 | 0.54 | (−49.9: the quake) | +0.25 | 21.5 / 26.0 |
+| 21413 | near source | 1,245 km | 0.591 | 0.803 | 0.74 | 0.74 | (−52.9: the quake) | −0.5 | 13.5 / 18.0 |
+| 21419 | near source | 1,306 km | 0.344 | 0.543 | 0.63 | 0.63 | (−54.6: the quake) | +0.25 | 22.5 / 30.0 |
+| 51407 | path to Hawaii | 6,181 km, 94 km off the great circle | 0.128 | 0.289 | 0.44 | 0.54 | +1.6 | +2.0 | 24 / 12 |
+
+- **Near source:** median ratio 0.59. The pre-stated first-crest pick gives 0.73 and the maximum 0.59.
+- **Path:** 51407 alone gives 0.44.
+  - Its arrival is within 2 min, so there is no bathymetry or grid timing error.
+  - Its model first-wave period is twice the record's (24 against 12 min), which by the criteria would support
+    damping. At the other DARTs the model's period is not longer than the record's: near the source 9.5–22.5 min
+    against 6–30 min, and elsewhere mostly within 20 %.
+- **Elsewhere:** 15 usable DARTs, median 0.62 (range 0.32–1.16).
+  - Left out: 21416's record (pre-origin RMS 5 m); 46409, 46410, 55023 and 56003, whose crests are too weak; 56001,
+    which has no model receiver.
+  - Where noise does not set the record's arrival, arrivals agree within ±10 min.
+
+**Tier 1 check.** The reading rule is above and was committed first. V2's `v2-linear-0.2` ran on the same Satake
+source with `scripts/v2_m1a.py run`, on the 4′ grid (the rule's primary) and on the 2′ grid (`pacific_2m_r3`, a
+numerics sensitivity).
+
+*Inputs.*
+
+| | Tier 2 hindcast | Tier 1 vertical-only, 4′ (2′) | Tier 1 with the horizontal term, 4′ (2′) |
+|---|---|---|---|
+| Fault patches; maximum slip | 55; 69.14 m | same | same |
+| Okada; rigidity | V2's `ffm.deformation`, μ/(λ+μ) = 0.5. Rigidity is not used: the file gives slip | same | same, plus the term |
+| Patches lowered so their top is at the seafloor | 11 | 11 | 11 |
+| Initial uplift, peak up / down | 10.41 / −10.53 m | 10.15 / −10.32 (10.29 / −10.53) m | 17.75 / −7.15 (20.73 / −7.24) m |
+| Uplift volume, positive / net | 108.7 / 51.7 km³ | 114.3 / 43.8 (113.8 / 43.5) km³ | 155.2 / 90.2 (155.0 / 89.9) km³ |
+| Where the uplift is evaluated | a 2′ lattice, each patch within 3° of it | the grid's cells | the grid's cells |
+| Smoothing; start | none; all slip at t = 0 | same | same |
+| Output compared | 15-s series sampled at 60 s | 60 s | 60 s |
+
+**Remaining differences.**
+- **Tier 2:** nonlinear shallow water on adaptive levels: 2′ over the path, with 1′ and 15″ near gauges; 51407 is on
+  the 1′ level. It has Manning friction 0.025, wetting and drying, and GeoClaw's limiter.
+- **Tier 1:** linear on a fixed grid, with no friction, a 10 m wall at the coast, Coriolis, and a 10-s step (5 s on
+  2′).
+- **Both:** no dispersion.
+- **Sampling:** the rule asked for the same 15-s sampling, but Tier 1 writes every 60 s. Tier 2 was therefore sampled
+  at Tier 1's times; 15 s divides 60 s exactly.
+
+*Results, pre-stated measure: the first crest within 1 h of each series' own arrival.*
+
+| Group | R = Tier 2 / Tier 1, 4′ | R, 2′ | Rule's reading (4′) | Tier 2 / obs | Tier 1 v-o / obs, 4′ | Tier 1 + horizontal / obs, 4′ (2′) | Horizontal factor, 4′ (2′) |
+|---|---|---|---|---|---|---|---|
+| Near source (4) | 0.89 (21401 0.82, 21413 0.92, 21418 0.87, 21419 0.96) | 0.91 | possible loss | 0.59 | 0.66 | 0.94 (0.97) | 1.45 (1.44) |
+| 51407 | 0.55 | 0.39 | amplitude loss | 0.44 | 0.79 | 1.09 (1.48) | 1.37 (1.32) |
+| Elsewhere (20 compared; 15 usable records) | 1.03 | 0.97 | no loss | 0.62 | 0.61 | 0.91 (0.93) | 1.47 (1.42) |
+
+At 51407, on the 4′ grid:
+- R of the maximum is 0.54;
+- the first-wave period is 24 min for Tier 2 against 4 min for Tier 1, a ratio of 6;
+- the shape correlation is 0.74.
+
+By the rule these read as damping and distortion.
+
+*Post hoc: what triggered the rule.*
+- **Tier 1's oscillation.** Tier 1's series carry an oscillation near the shortest period the 60-s output can show.
+  It sets Tier 1's first-crest period at 2–6 min at 21418, 21419, 21413 and 51407.
+- **Share of energy at 51407.** Over the first-wave window (arrival −10 to +60 min), periods below 10 min hold:
+  - for Tier 1, 43 % of the energy on 4′ and 76 % on 2′;
+  - for Tier 2, 2 %;
+  - for the record, 4 %.
+
+The same 8-min low-pass was then applied to all four series: Tier 2, both Tier 1 runs and the record.
+
+| Group | R, 4′ (2′) | Tier 2 / obs | Tier 1 v-o / obs, 4′ | Tier 1 + horizontal / obs, 4′ (2′) | Horizontal factor, 4′ (2′) |
+|---|---|---|---|---|---|
+| Near source | 1.00 (1.00); each 0.95–1.02 | 0.55 | 0.54 | 0.83 (0.82) | 1.48 (1.46) |
+| 51407 | 1.07 (1.08) | 0.40 | 0.38 | 0.78 (0.76) | 2.07 (2.03) |
+| Elsewhere | 1.00 (1.01); each 0.96–1.09 (0.97–1.22) | 0.58 | 0.57 | 0.86 (0.85) | 1.48 (1.49) |
+
+At 51407:
+- **Tier 2 and Tier 1:** the low-passed first waves correlate at 0.98 on 4′ and 1.00 on 2′. Their RMS ratio is 0.99
+  and 1.08.
+- **Tier 2 and the record:** they correlate at 0.94 unfiltered and 0.97 filtered. The shape is right and the
+  amplitude low: Tier 2's RMS is 0.61 of the record's.
+- **Tier 1 with the term:** its filtered RMS is 0.97 of the record's.
+
+Near the source the record does carry real short-period energy; 21418's first wave has a 6-min period. A small Tier 2
+loss below 8 min there (R 0.89 on 4′, 0.91 on 2′) is therefore not excluded. It is about 10 %, against the 1.7×
+shortfall from the records.
+
+*V2's recorded reasons for leaving the term out of catalogue sources.*
+- **`docs/v2/hindcast.md` lines 134–136** (PLAN decision 16, item 2): "**The solver is frozen for Tier 1:**
+  `v2-linear-0.2` on the 4′ grid, no Kajiura filter, no horizontal-motion term, no dispersion, instantaneous
+  sources. This is what the M2 Green's functions already use. Ladder steps (a), (b), (d) and (e) are not adopted."
+- **Lines 475–477, ladder step (b):** "**(b) Horizontal term on every slip source** (Tanioka & Satake 1996; Kamchatka
+  and Maule, since Satake already has it): −3. It raises Kamchatka's ratios by about 8% (its initial peak from 3.51
+  to 3.95 m) and Maule's by about 5% (4.61 to 4.88 m). Neither author used the term, and the result is worse on both
+  metrics."
+- **Lines 140–141, rule (ii) for published sources in a hindcast:** "match the source authors' forward model. Use
+  their rupture timing if the file gives it, and their horizontal term if they used it."
+- **Lines 125–126, V2's own Satake sensitivity run:** "Satake without the horizontal term: median 0.68, 7 of 24
+  within 20%, against 0.92 and 14 of 24 with it: the term matters for Tohoku, as Satake et al. found."
+
+**Hilo tide gauge.**
+- **Record:** CO-OPS 1617760 one-minute water level minus CO-OPS's prediction, on MSL.
+- **Model:** the gauge receiver's series, from a cell 126 m from the station whose 1″ bed is 11.4 m below MSL. It
+  stays wet from the town levels' start to the end of the run, with no dry sample after arrival.
+
+| | Arrival | First crest = maximum | Minimum | RMS (to 13.7 h) | Dominant period |
+|---|---|---|---|---|---|
+| Record | 8.03 h | 1.14 m at 8.70 h | −1.65 m | 0.447 m | 30 min |
+| Model | 8.07 h | 1.09 m at 8.68 h | −1.31 m | 0.390 m | 30 min |
+
+The cross-correlation is 0.63, at a 1-min lag. Hourly maxima, record against model:
+
+| Hours after origin | 8–9 | 9–10 | 10–11 | 11–12 | 12–13 | 13–14 |
+|---|---|---|---|---|---|---|
+| Record | 1.14 m | 1.05 | 0.73 | 0.67 | 0.54 | 0.39 |
+| Model | 1.09 m | 0.87 | 0.75 | 0.56 | 0.22 | 0.37 |
+
+- After the run's end, the record's highest crest is 0.83 m at 16.0 h, below its first crest.
+- The predicted tide at the record's maximum was −0.002 m (MSL datum).
+
+**Reading.** By the criteria, a gauge within the band while the survey points are about 2 times low points to the
+survey comparison. The DARTs, however, put the cause offshore. The readings disagree, so no single local cause is
+named. Why the gauge agrees while 51407 is at 0.44 of its record is not explained here.
+
+**Survey heights: what they are.** All 7 observations are NCEI type 5 records: "Runup Height (Post-tsunami survey
+measurement) - the maximum elevation the wave reaches at the maximum inundation". NCEI adds that "it is not always
+clear which reference level was used." The two sources' own reports say:
+- **UH Tsunami Observer Program** (Miller & Roeber 2012; NCEI records 29275–29277: Pauahi St, Suisan, Coconut
+  Island). These are runup heights, surveyed on 5 April 2011. "Our convention is to use Mean Sea Level (MSL) as a
+  baseline. Therefore, the data were corrected to MSL for tidal elevations at the time of our measurements." They are
+  rounded to the foot (±0.5 ft).
+- **USGS OFR 2012-1229** (Trusdell et al. 2012; the other 11 records: Wailoa, Coconut Island, Bay Front, Kings
+  Landing). These are runup heights at the high-water debris line, surveyed on 23 March 2011 with rod and binoculars.
+  "All elevations were measured in meters, corrected to mean lower low water (MLLW); tidal corrections were based on
+  NOAA high-resolution water-level gages."
+- **Neither is a flow depth, and neither adds the tide at the time of the tsunami.** That tide was about MSL during the
+  largest waves (−0.00 m, 8.4–9.5 h after origin), so MSL with no tide is the right model level.
+- At Hilo, MSL is 0.349 m above MLLW (CO-OPS 1617760 datums, epoch 1983–2001).
+
+Like for like, with the USGS heights on MSL (not re-scored; the gate stays as computed):
+
+| Point | Source | As scored | On MSL | Model | Obs / model on MSL |
+|---|---|---|---|---|---|
+| Pauahi St | UH | 2.13 m | 2.13 m | 1.00 m | 2.14 |
+| Suisan | UH | 1.52 | 1.52 | 0.81 | 1.87 |
+| Coconut Is. (UH) | UH | 1.22 | 1.22 | 0.82 | 1.48 |
+| Wailoa | USGS | 0.74 | 0.39 | 0.75 | 0.52 |
+| Coconut Is. (USGS, 4 records) | USGS | 1.24 | 0.89 | 0.84 | 1.06 |
+| Bay Front | USGS | 1.67 | 1.32 | 0.86 | 1.54 |
+| Kings Landing | USGS | 2.26 | 1.91 | 0.21 | 9.0 |
+
+**Kings Landing.**
+- **Coordinates:** the mean of its records is 19.73498° N, 155.00900° W, 13 m from the nearest 1″ cell centre. That
+  cell's ground is 0.29 m above MSL and was never wet. Record 29363's own cell, with ground at 0.07 m, was wet.
+- **Model height:** within 50 m there are 8 cells, 4 of them wet, with a highest surface of 0.21 m. Within 150 m the
+  highest surface is 0.22 m.
+- **Shore:** resolved at 1″. The nearest cell below MSL is 49 m away. Depths beyond 2 m begin at 111 m and beyond
+  5 m at 174 m, over a reef flat 0.5–1.7 m deep.
+- **Nearest larger wave:** the nearest cell with a maximum surface of at least 0.5 m is 4,442 m away, inside Hilo Bay;
+  for 1.0 m it is 4,658 m.
+- **Offshore:** off Keaukaha, in 100–330 m of water, the model's maximum is 0.15–0.27 m, rising to about 1 m into the
+  bay. The whole east coast of the box has about 0.2 m.
+
+**What it means for the Tier 2 bank.**
+- **The shortfall is offshore.** It comes with the vertical-only source, which Tier 1 and Tier 2 share. It was
+  reported to the coordinator when the DART result came in.
+- **Tier 2's runner:**
+  - On the post hoc reading, Tier 2 reproduces Tier 1 in every DART group once Tier 1's oscillation is filtered out.
+    This agrees with the earlier catalogue pilot ("2′ against 4′" in `docs/v2/tier2.md`), whose Tier 2 / Tier 1
+    first-wave ratios at 51407 were 0.89–1.13.
+  - On the pre-stated reading the rule was triggered. Comparing the bank's own runs with their Tier-1 twins waits
+    for the coordinator, because the bank's rule forbids it before the bank stops.
+- **Source physics:**
+  - By V2's decision 16, the bank's catalogue sources are vertical-only in both tiers. The oracle stays exact, and
+    the bank does not have to change.
+  - If real megathrust tsunamis carry the horizontal contribution seen here, both tiers' amplitudes from such
+    sources are low together. This is not shown in general: V2 measured the opposite for Kamchatka and Maule (step
+    (b) above).
+
 ## Decisions for the maintainer
 
 - **T-1. Towns.**
@@ -706,5 +927,13 @@ Lead's choices, unless the maintainer says otherwise:
 - Suppasri et al. 2016: https://www.frontiersin.org/articles/10.3389/fbuil.2016.00032
 - Harbitz et al. 2016, Coastal Engineering Journal (the RAPSODI project; NGI hosts a copy on ngi.no)
 - Fatality factors in 2011 (2026): https://link.springer.com/article/10.1007/s00477-026-03198-y
+- Miller, J. and V. Roeber 2012, Final Report: Tsunami Observer Program and the Tsunami of March 11, 2011,
+  Environmental Center, University of Hawaii (copy hosted by NWS ITIC):
+  https://www.weather.gov/media/itic-car/hawaii_runup_observations/miller_3-2011japantsunamiinhawaii_small.pdf
+- Trusdell, F.A. et al. 2012, Tohoku-Oki earthquake tsunami runup and inundation data for sites around the Island
+  of Hawaii, USGS Open-File Report 2012-1229: https://pubs.usgs.gov/of/2012/1229/
+- NOAA NCEI, Global Historical Tsunami Database (HazEL), runup measurement types and per-record references:
+  https://www.ngdc.noaa.gov/hazel/view/hazards/tsunami/runup-search
+- NOAA CO-OPS, Hilo 1617760 datums (epoch 1983–2001): https://tidesandcurrents.noaa.gov/datums.html?id=1617760
 - Jonkman, Vrijling and Vrouwenvelder 2008, doi:10.1007/s11069-008-9227-5; Koshimura, Namegaya and Yanagisawa 2009
   (as cited in `docs/weights-d2.md`)
