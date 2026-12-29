@@ -766,11 +766,17 @@ computed before.
   when it has at least 20 pairs and is reported otherwise.
 - **Reading** (the thresholds of the G4 Tier-1 check, `docs/v3/towns.md`): median ≥ 0.90 no loss; 0.80–0.90 possible
   loss; < 0.80 loss; > 1.25 Tier 2 higher.
-- **What follows.** A loss on the **filtered first-wave** ratio in any read group, of any kind, stops the work: it is
-  reported to the coordinator and the maintainer decides before anything else runs. Raw-only losses, possible losses,
-  Tier 2 higher and the 24-h peak ratios are reported and the work goes on. (The pilot's coast is a warning: at the
-  scored gauges the complete 2′ runs gave 24-h peak medians of 0.82–0.98 with a large spread, from 15″ cells against
-  the store's 4′ cells.)
+- **What follows** (as amended below, the same day). A loss on the **filtered first-wave** ratio in any read group, of
+  any kind, stops the work: it is reported to the coordinator and the maintainer decides before anything else runs.
+  Raw-only losses, possible losses, Tier 2 higher and the 24-h peak ratios are reported and the work goes on. (The
+  pilot's coast is a warning: at the scored gauges the complete 2′ runs gave 24-h peak medians of 0.82–0.98 with a
+  large spread, from 15″ cells against the store's 4′ cells.)
+- **Amended 2026-12-29 (coordinator), before any twin result exists.** Only **DART** groups stop the work: a loss in
+  the open ocean means the runner is wrong. A gauge or zone-point group whose filtered first-wave median is below 0.80
+  is reported to the coordinator and in the write-up, and the work goes on. The reason: at the coast GeoClaw's 15″
+  cells stand against the store's 4′ cells, which can give such a median without any fault (the pilot's 24-h peak
+  medians at the scored gauges, 0.82–0.98, were known before this rule), and the approximate oracle fits the
+  amplitude difference there.
 
 ### The Cascadia check
 
@@ -846,7 +852,8 @@ stations, times and gaps are the same, and samples before either wave can arrive
   The failed check stays on record, and V3's known gaps state the result either way.
 - **Compute.** Labels and play run on spot boxes with the job's role, inside the $500: five episodes are measured
   first, then the rest is projected, and nothing is launched if spent plus committed plus projected would pass $490.
-  The laptop is the fallback, never at the same time as its other jobs.
+  The laptop is the fallback, never at the same time as its other jobs. The rebuild job's cost of building the Tier-2 files counts in the
+  same $500 ledger (coordinator, 2026-12-29).
 
 **The gate's power at 55 episodes per zone** (`v2_tier2_gate.py`'s functions, the released seasons' cluster se scaled
 as 1/√episodes, deciles independent, 200,000 draws for the calibration readings):
@@ -863,7 +870,8 @@ as 1/√episodes, deciles independent, 200,000 draws for the calibration reading
 | Regret tolerance (released seasons' sd 30.7) | about 1.9 |
 
 So the gate sees a miscalibration that all zones share once it reaches about 0.05. It will almost never see one
-confined to a single zone unless it is about 0.10 or more.
+confined to a single zone unless it is about 0.10 or more. The write-up states plainly that a pass at 55 per zone says
+little about any single zone (power 0.06 against a miss of 0.05 in one zone).
 
 ## Licences and pins
 
